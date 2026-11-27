@@ -39,6 +39,7 @@ import {
   zoomedViewport,
 } from "./architecture-map-viewport.ts"
 import { ancestorIdsOf } from "./map-box-lookup.ts"
+import { MapLayerLegend } from "./map-layer-legend.tsx"
 import { MapLayerSwitch } from "./map-layer-switch.tsx"
 import { useArchitectureMapOverview } from "./use-architecture-map.ts"
 import { useBlockingWheel } from "./use-blocking-wheel.ts"
@@ -303,6 +304,7 @@ function Expanded(props: { readonly overview: MapReady }): ReactElement {
           <ArchitectureMapDiagram
             view={current.view}
             form="full"
+            layer={layer}
             {...(selected === undefined ? {} : { selectedId: selected.box.id })}
             {...(lit === undefined ? {} : { litId: lit })}
             onSelect={onSelect}
@@ -334,7 +336,11 @@ function Expanded(props: { readonly overview: MapReady }): ReactElement {
       </div>
       <p className={styles["expanded-legend"]}>
         <span>{layer === "structure" ? QUESTION[current.view.level] : LAYER_QUESTION[layer]}</span>
-        <span>矢印の数は import の本数</span>
+        {layer === "structure" ? (
+          <span>矢印の数は import の本数</span>
+        ) : (
+          <MapLayerLegend layer={layer} />
+        )}
       </p>
     </div>
   )

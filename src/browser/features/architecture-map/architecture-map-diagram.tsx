@@ -17,6 +17,8 @@ import {
   mapGeometryOf,
   type MapLaneRect,
 } from "./architecture-map-geometry.ts"
+import type { MapLayer } from "./architecture-map-selection.ts"
+import { type ShadeStep, shadeStepsOf } from "./map-layer-shade.ts"
 
 type MiniTitle = { readonly fontSize: number; readonly limit: number }
 
@@ -50,6 +52,8 @@ export function ArchitectureMapDiagram(props: {
   readonly litId?: string
   /** 箱ごとの変えたファイルの件数（レポートのミニマップ）。渡すと、入っていない箱を薄くする。 */
   readonly changes?: ReadonlyMap<string, BoxChangeCount>
+  /** 選んだレイヤー。構造以外では、量を箱の地の濃淡で出す。渡さなければ今のまま。 */
+  readonly layer?: MapLayer
   /** 箱を押したとき。 */
   readonly onSelect: (box: MapViewBox) => void
 }): ReactElement {
@@ -61,6 +65,8 @@ export function ArchitectureMapDiagram(props: {
   const tones = laneTonesOf(props.view.lanes ?? [])
   const miniTitle = props.form === "full" ? undefined : MINI_TITLES[props.form]
   const mini = miniTitle !== undefined
+  const shades = shadeStepsOf(props.view, props.layer ?? "structure")
+  const shaded = props.layer !== undefined && props.layer !== "structure"
   const sizeProps = mini
     ? {
         width: "100%",
@@ -77,6 +83,7 @@ export function ArchitectureMapDiagram(props: {
       role="group"
       aria-label="地図の図"
       data-testid="architecture-map-diagram"
+      {...(shaded ? { "data-shaded": true } : {})}
       {...sizeProps}
     >
       <defs>
@@ -116,6 +123,7 @@ export function ArchitectureMapDiagram(props: {
         const laneTitle = lanes?.titles.get(box.id) ?? geometry.boxTitles?.get(box.id)
         const tone = box.lane === undefined ? undefined : tones.get(box.lane)
         const outer = geometry.outerIds?.has(box.id) === true
+        const shade = shades.get(box.id)
         return (
           rect !== undefined && (
             <BoxNode
@@ -126,6 +134,7 @@ export function ArchitectureMapDiagram(props: {
               {...(laneTitle === undefined ? {} : { laneTitle })}
               {...((laneTitle?.solo === true || outer) && tone !== undefined ? { tone } : {})}
               outer={outer}
+              {...(shade === undefined ? {} : { shade })}
               selected={box.id === props.selectedId}
               lit={box.id === props.litId}
               {...(props.changes === undefined
@@ -310,6 +319,8 @@ function BoxNode(props: {
   readonly tone?: string
   /** フォーカスした図の枠の外の右に並ぶ箱。 */
   readonly outer: boolean
+  /** 選んだレイヤーの量の段。レイヤーを渡さない図と構造では無い。 */
+  readonly shade?: ShadeStep
   readonly selected: boolean
   readonly lit: boolean
   readonly change?: BoxChangeCount
@@ -347,6 +358,7 @@ function BoxNode(props: {
       data-external={box.external}
       data-lane-box={laneTitle?.solo === true}
       {...(props.outer ? { "data-lane-outer": true } : {})}
+      {...(props.shade === undefined ? {} : { "data-shade": props.shade })}
       {...(change === undefined ? {} : { "data-change": changeKind ?? "none" })}
       {...(props.tone === undefined ? {} : { style: toneStyle(props.tone) })}
       className={styles["box"]}

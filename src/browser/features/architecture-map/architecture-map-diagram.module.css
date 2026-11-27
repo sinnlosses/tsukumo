@@ -82,6 +82,25 @@
 .box[data-change="none"] {
   opacity: 0.45;
 }
+/* 選んだレイヤーの量の濃淡。縁は今の規則に任せ、地だけを段の色にする（会話で指された箱は青緑の地を優先する）。 */
+.box[data-shade="1"]:not([data-lit="true"]) .box-body {
+  fill: var(--map-shade-1);
+}
+.box[data-shade="2"]:not([data-lit="true"]) .box-body {
+  fill: var(--map-shade-2);
+}
+.box[data-shade="3"]:not([data-lit="true"]) .box-body {
+  fill: var(--map-shade-3);
+}
+.box[data-shade]:not([data-shade="0"]) .box-title {
+  fill: var(--ink);
+}
+.box[data-shade="0"]:not([data-selected="true"]):not([data-lit="true"]):not(:focus-visible) {
+  opacity: 0.6;
+}
+.diagram-mini[data-shaded] [data-edge] {
+  opacity: 0.22;
+}
 .box-change {
   fill: var(--ink);
   font-weight: 700;

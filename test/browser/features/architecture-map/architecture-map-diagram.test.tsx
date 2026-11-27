@@ -176,6 +176,91 @@ describe("ArchitectureMapDiagram", () => {
   })
 })
 
+describe("ArchitectureMapDiagram のレイヤーの濃淡", () => {
+  const shadeView: MapView = {
+    ...VIEW,
+    boxes: [
+      { ...box("a", "画面"), place: { column: 0, row: 0 }, changeFrequency: { commitCount: 9 } },
+      { ...box("b", "手続き"), place: { column: 1, row: 0 }, changeFrequency: { commitCount: 4 } },
+      { ...box("c", "素材"), place: { column: 2, row: 0 } },
+    ],
+    edges: [],
+    intendedEdges: [],
+  }
+  const shadeOf = (container: HTMLElement, id: string) =>
+    container.querySelector(`[data-box='${id}']`)?.getAttribute("data-shade")
+
+  it("変化では量に応じた段が付き、量0は0で、図に data-shaded が付く", () => {
+    const { container } = render(
+      <ArchitectureMapDiagram
+        view={shadeView}
+        form="mini"
+        layer="change"
+        onSelect={() => undefined}
+      />,
+    )
+
+    expect(["a", "b", "c"].map((id) => shadeOf(container, id))).toEqual(["3", "2", "0"])
+    expect(screen.getByTestId("architecture-map-diagram").hasAttribute("data-shaded")).toBe(true)
+  })
+
+  it("理由では決定の記録の件数で段が付く", () => {
+    const adr = { path: "a.md", title: "題" }
+    const view: MapView = {
+      ...shadeView,
+      boxes: [
+        { ...box("a", "画面"), adrs: [adr, adr, adr] },
+        { ...box("b", "手続き"), adrs: [adr] },
+      ],
+    }
+    const { container } = render(
+      <ArchitectureMapDiagram view={view} form="full" layer="reason" onSelect={() => undefined} />,
+    )
+
+    expect(["a", "b"].map((id) => shadeOf(container, id))).toEqual(["3", "2"])
+  })
+
+  it("layer を渡さないときと構造のときは属性を出さない", () => {
+    for (const layer of [undefined, "structure" as const]) {
+      const { container, unmount } = render(
+        <ArchitectureMapDiagram
+          view={shadeView}
+          form="mini"
+          {...(layer === undefined ? {} : { layer })}
+          onSelect={() => undefined}
+        />,
+      )
+
+      expect(container.querySelector("[data-shade]")).toBeNull()
+      expect(container.querySelector("[data-shaded]")).toBeNull()
+      unmount()
+    }
+  })
+
+  it("レイヤーを替えてもモジュールの矩形の位置は変わらない", () => {
+    const positions = (layer: "structure" | "reason" | "change") => {
+      const { container, unmount } = render(
+        <ArchitectureMapDiagram
+          view={shadeView}
+          form="full"
+          layer={layer}
+          onSelect={() => undefined}
+        />,
+      )
+      const result = [...container.querySelectorAll("[data-box] > rect")].map(
+        (rect) => `${rect.getAttribute("x") ?? ""},${rect.getAttribute("y") ?? ""}`,
+      )
+      unmount()
+      return result
+    }
+
+    const structure = positions("structure")
+    expect(structure).toHaveLength(3)
+    expect(positions("reason")).toEqual(structure)
+    expect(positions("change")).toEqual(structure)
+  })
+})
+
 function box(id: string, title: string): MapViewBox {
   return {
     id,

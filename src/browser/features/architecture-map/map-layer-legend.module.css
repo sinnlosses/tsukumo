@@ -1,0 +1,28 @@
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
+  color: var(--ink-quiet);
+  font-size: var(--font-secondary);
+}
+.swatches {
+  display: inline-flex;
+  gap: var(--inline-tight);
+}
+.swatch-1,
+.swatch-2,
+.swatch-3 {
+  width: 1.25em;
+  height: 0.9em;
+  border: 1px solid var(--ink-quiet);
+  border-radius: var(--radius-sm);
+}
+.swatch-1 {
+  background: var(--map-shade-1);
+}
+.swatch-2 {
+  background: var(--map-shade-2);
+}
+.swatch-3 {
+  background: var(--map-shade-3);
+}

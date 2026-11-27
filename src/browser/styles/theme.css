@@ -88,6 +88,10 @@
   --manpu-vline: #b9b2d9;
 
   --map-focus: oklch(0.8 0.11 185);
+  /* 地図のレイヤーの量を出す、モジュールの地の3段の濃淡。色相は足さず、字の色を地に混ぜる。 */
+  --map-shade-1: color-mix(in srgb, var(--ink) 9%, var(--surface));
+  --map-shade-2: color-mix(in srgb, var(--ink) 19%, var(--surface));
+  --map-shade-3: color-mix(in srgb, var(--ink) 32%, var(--surface));
 
   /* 最終レポートのフェーズごとの時間の帯。一番長い区間だけ `--accent` をわずかに沈めた色、ほかは `--surface` に混ぜて沈めた色で、欠片と色の印も同じ値を読む。
      区間の長さと一覧の割合・時間が必ず添うので、色だけで意味を伝えることにはならない。 */

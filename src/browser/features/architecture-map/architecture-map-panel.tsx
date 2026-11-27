@@ -29,6 +29,7 @@ import {
   RepositoryChange,
   RepositoryReason,
 } from "./map-layer-description.tsx"
+import { MapLayerLegend } from "./map-layer-legend.tsx"
 import { MapLayerSwitch } from "./map-layer-switch.tsx"
 import { useArchitectureMapOverview } from "./use-architecture-map.ts"
 
@@ -86,6 +87,7 @@ function ReadyPanel(props: { readonly ready: MapReady }): ReactElement {
           <ArchitectureMapDiagram
             view={shownView}
             form="mini"
+            layer={layer}
             {...(selected === undefined ? {} : { selectedId: selected.box.id })}
             {...(lit === undefined ? {} : { litId: lit })}
             onSelect={(box) => {
@@ -109,6 +111,7 @@ function ReadyPanel(props: { readonly ready: MapReady }): ReactElement {
             広げる
           </Button>
         </div>
+        {layer !== "structure" && <MapLayerLegend layer={layer} />}
       </div>
       {selected === undefined ? (
         <RepositoryDescription overview={props.ready.overview} view={view} layer={layer} />
