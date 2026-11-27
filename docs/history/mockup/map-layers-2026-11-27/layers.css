@@ -1,0 +1,424 @@
+/* 地図のレイヤーの切り替えの見本。
+   疑似セッションの実物の画面に layers.js が足した DOM と、図のモジュールとエッジの上書きだけを持つ。
+   色と余白は画面のトークンを読む。切り替えの寸法は、見本帳の SegmentedControl と Button を測った値。 */
+
+/* 濃淡の3段。色を足さない文法は字の色を、レイヤーごとに1色の文法は --ml-hue を地に混ぜる。 */
+:root[data-ml-grammar="ink"] {
+  --ml-step-1: color-mix(in srgb, var(--ink) 9%, var(--surface));
+  --ml-step-2: color-mix(in srgb, var(--ink) 19%, var(--surface));
+  --ml-step-3: color-mix(in srgb, var(--ink) 32%, var(--surface));
+  --ml-mark: var(--ink);
+}
+/* 色相の離れた2色を oklch で混ぜると途中の色相へ寄る（黄が桃色になる）ので、srgb で混ぜる。 */
+:root[data-ml-grammar="hue"] {
+  --ml-step-1: color-mix(in srgb, var(--ml-hue) 12%, var(--surface));
+  --ml-step-2: color-mix(in srgb, var(--ml-hue) 24%, var(--surface));
+  --ml-step-3: color-mix(in srgb, var(--ml-hue) 38%, var(--surface));
+  --ml-mark: var(--ml-hue);
+}
+:root {
+  --ml-hue-reason: var(--state-ask);
+  --ml-hue-change: var(--state-warn);
+  --ml-hue-sign: var(--state-info);
+}
+:root[data-ml-lens="reason"] {
+  --ml-hue: var(--ml-hue-reason);
+}
+:root[data-ml-lens="change"] {
+  --ml-hue: var(--ml-hue-change);
+}
+:root[data-ml-lens="sign"] {
+  --ml-hue: var(--ml-hue-sign);
+}
+
+[data-ml-off] {
+  display: none !important;
+}
+
+/* --- 切り替え（1つだけ選ぶ）。Astryx の SegmentedControl の size="sm" の寸法 --- */
+.ml-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.ml-seg > button {
+  all: unset;
+  box-sizing: border-box;
+  height: 20px;
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: rgb(198 198 198);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ml-seg > button[aria-checked="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ml-seg > button:focus-visible {
+  outline: 2px solid var(--map-focus);
+  outline-offset: 1px;
+}
+
+/* --- 切り替え（重ねる）。押した印は、丸の塗りと太字と地の濃さの3つで言う --- */
+.ml-toggles {
+  display: inline-flex;
+  gap: 4px;
+}
+.ml-toggle {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: rgb(198 198 198);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ml-toggle[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ml-dot {
+  box-sizing: border-box;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--ml-dot, var(--ink-quiet));
+  border-radius: 50%;
+}
+.ml-dot[data-on="true"] {
+  background: var(--ml-dot, var(--ink));
+}
+[data-ml-layer="reason"] {
+  --ml-dot: var(--ml-hue-reason);
+}
+[data-ml-layer="change"] {
+  --ml-dot: var(--ml-hue-change);
+}
+[data-ml-layer="sign"] {
+  --ml-dot: var(--ml-hue-sign);
+}
+
+/* --- 地図のタブ: 切り替えを「広げる」の行に入れる --- */
+[data-ml-head] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--stack-block) var(--inline-control);
+}
+[data-ml-head] > [class*="panel-minimap"] {
+  grid-column: 1 / -1;
+}
+[data-ml-head] > .ml-switch {
+  grid-row: 2;
+  grid-column: 1;
+  justify-self: start;
+}
+[data-ml-head] > button {
+  grid-row: 2;
+  grid-column: 2;
+}
+[data-ml-head] > .ml-caption {
+  grid-row: 3;
+  grid-column: 1 / -1;
+}
+.ml-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--inline-control);
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: var(--font-secondary);
+  line-height: 1.5;
+}
+.ml-ramp {
+  display: inline-flex;
+  gap: 2px;
+}
+.ml-ramp > i {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 2px;
+}
+.ml-ramp > i:nth-child(1) {
+  background: var(--ml-step-1);
+}
+.ml-ramp > i:nth-child(2) {
+  background: var(--ml-step-2);
+}
+.ml-ramp > i:nth-child(3) {
+  background: var(--ml-step-3);
+}
+.ml-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* --- 広げた地図の頭 --- */
+.ml-head-switch {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: var(--inline-control);
+}
+.ml-legend-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
+}
+
+/* --- 説明の枠に足す項目。今の変更頻度・依存先の一覧と同じ組み方 --- */
+.ml-section {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink-quiet);
+  font-size: var(--font-secondary);
+  overflow-wrap: anywhere;
+}
+.ml-label {
+  font-weight: 600;
+}
+.ml-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ml-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--inline-control);
+}
+.ml-row > span:last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.ml-record {
+  display: flex;
+  gap: var(--inline-control);
+  color: var(--ink);
+}
+.ml-record-number {
+  flex: none;
+  color: var(--ink-quiet);
+  font-variant-numeric: tabular-nums;
+}
+.ml-sign {
+  display: flex;
+  flex-direction: column;
+  color: var(--ink-quiet);
+  font-size: var(--font-secondary);
+  overflow-wrap: anywhere;
+}
+.ml-sign-kind {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--inline-control);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ml-sign-kind > span:last-child {
+  flex: none;
+  color: var(--ink-quiet);
+  font-weight: 400;
+}
+.ml-ask {
+  margin-inline-start: auto;
+  align-self: center;
+}
+.ml-sign-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--inline-control);
+}
+
+/* --- 説明の枠の見出しで切り替える形 --- */
+.ml-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ml-tab {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+  min-height: 28px;
+  padding-inline: 8px;
+  border-radius: 8px;
+  color: var(--ink-quiet);
+  font-size: var(--font-secondary);
+  cursor: pointer;
+}
+.ml-tab[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.ml-tab svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ml-tab-name {
+  flex: none;
+  color: var(--ink);
+  font-weight: 500;
+}
+.ml-tab[aria-expanded="true"] .ml-tab-name {
+  font-weight: 600;
+}
+.ml-tab-digest {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ml-tabpanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  padding: 4px 8px 8px 30px;
+}
+
+/* --- 重ねる形の説明の枠の、レイヤーごとの見出し --- */
+.ml-layer-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 4px;
+  color: var(--ink);
+  font-size: var(--font-secondary);
+  font-weight: 600;
+}
+
+/* --- 図: モジュールの濃淡 --- */
+svg[data-ml-root] g[data-box][data-ml-step="1"]:not([data-lit="true"]) > rect {
+  fill: var(--ml-step-1);
+}
+svg[data-ml-root] g[data-box][data-ml-step="2"]:not([data-lit="true"]) > rect {
+  fill: var(--ml-step-2);
+}
+svg[data-ml-root] g[data-box][data-ml-step="3"]:not([data-lit="true"]) > rect {
+  fill: var(--ml-step-3);
+}
+svg[data-ml-root] g[data-box][data-ml-step="0"]:not([data-selected="true"]) {
+  opacity: 0.5;
+}
+svg[data-ml-root] g[data-box][data-ml-step="0"][data-selected="true"] > text {
+  opacity: 0.6;
+}
+/* レイヤーごとに1色の文法では、区画の色を引っ込める（区画の青・紫・黄とレイヤーの色がぶつかるため）。 */
+:root[data-ml-grammar="hue"] svg[data-ml-root][data-ml-tinted] [style*="--lane"] {
+  --lane: var(--ink-quiet) !important;
+}
+
+/* --- 図: 広げた地図のモジュールの2行目を、レイヤーの値に替える --- */
+svg[data-ml-root][data-ml-form="full"][data-ml-tinted] g[data-box] > text[class*="box-summary"] {
+  display: none;
+}
+.ml-box-line {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+/* いちばん濃い地の上でも 4.5:1 を保つよう、2行目も字の色のまま、太さだけで主従を付ける。 */
+.ml-box-sub {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ml-box-none {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 400;
+}
+.ml-slot-dot {
+  stroke: none;
+}
+.ml-slot-dot[data-ml-layer="reason"] {
+  fill: var(--ml-hue-reason);
+}
+.ml-slot-dot[data-ml-layer="change"] {
+  fill: var(--ml-hue-change);
+}
+.ml-slot-dot[data-ml-layer="sign"] {
+  fill: var(--ml-hue-sign);
+}
+
+/* --- 図: ミニマップは、レイヤーを出しているあいだエッジを引っ込めてモジュールの濃淡を読ませる --- */
+svg[data-ml-root][data-ml-form="mini"][data-ml-tinted] g[data-edge] {
+  opacity: 0.22;
+}
+
+/* --- 図: エッジ。指していないエッジは薄い線だけにする（段階0の先行するタスクの形を写した） --- */
+svg[data-ml-root][data-ml-form="full"] g[data-edge][data-ml-edge="thin"] {
+  opacity: 0.22;
+}
+svg[data-ml-root][data-ml-form="full"] g[data-edge][data-ml-edge="thin"] > text {
+  display: none;
+}
+svg[data-ml-root] g[data-edge][data-ml-edge="cycle"] > line {
+  stroke: var(--ml-mark);
+  stroke-width: 2.4;
+  stroke-dasharray: none;
+}
+svg[data-ml-root] g[data-edge][data-ml-edge="cycle"] > text {
+  display: none;
+}
+/* 理由のレイヤー: ラベルのある意図したエッジは線を印の色にし、字はモジュールより手前に写したもの（.ml-edge-reason）で読ませる。 */
+svg[data-ml-root] g[data-edge][data-ml-edge="reason"] > line {
+  stroke: var(--ml-mark);
+}
+svg[data-ml-root] g[data-edge][data-ml-edge="reason"] > text {
+  display: none;
+}
+.ml-edge-reason {
+  fill: var(--ink);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.ml-link {
+  fill: none;
+  stroke: var(--ml-mark);
+  stroke-width: 2;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+}
+.ml-link-label {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}

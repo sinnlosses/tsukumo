@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地図のレイヤーの切り替えの候補</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #17151b;
+  --panel: #201d26;
+  --raised: #2b2733;
+  --line: #3d3846;
+  --ink: #ece7ef;
+  --soft: #cbc4d1;
+  --quiet: #a59eae;
+  --mark: #7fd6c8;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.75 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+}
+main { max-width: 1272px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.4; font-weight: 600; }
+h2 { margin: 72px 0 12px; font-size: 20px; line-height: 1.5; font-weight: 600; }
+h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; }
+p, ul, ol, dl { margin: 0 0 12px; max-width: 46em; }
+ul, ol { padding-inline-start: 1.4em; }
+li { margin-block: 2px; }
+code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; background: var(--raised); padding: 1px 6px; border-radius: 5px; }
+a { color: var(--mark); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; border-radius: 4px; }
+.lead { color: var(--soft); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; max-width: 60em; font-size: 14px; color: var(--soft); }
+.facts dt { color: var(--quiet); }
+.facts dd { margin: 0; }
+.toc { position: sticky; top: 0; z-index: 1; margin: 24px -24px 0; padding: 10px 24px; background: var(--bg); border-block-end: 1px solid var(--line); font-size: 14px; }
+.toc ol { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; max-width: none; list-style: none; }
+.toc a { color: var(--soft); text-decoration: none; }
+.toc a:hover { color: var(--ink); text-decoration: underline; }
+
+.tag { display: inline-block; margin-inline-start: 8px; padding: 0 8px; border: 1px solid var(--mark); border-radius: 999px; color: var(--mark); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: 2px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-block: 16px 24px; }
+.card { padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 8px; color: var(--soft); font-size: 14px; }
+.card ul { margin: 0; font-size: 14px; color: var(--soft); }
+
+.viewer { margin-block: 16px 32px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-block-end: 12px; }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.group-name { margin-inline-end: 6px; color: var(--quiet); font-size: 13px; }
+.group label { position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--soft); font-size: 13px; cursor: pointer; }
+.group input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.group label:has(input:checked) { background: var(--raised); border-color: var(--quiet); color: var(--ink); }
+/* 選んだ印は色だけにせず、下線の形でも出す。強制カラーでも残るよう、擬似要素の枠線で引く。 */
+.group label:has(input:checked)::after { content: ""; position: absolute; inset: auto 10px 4px; border-block-end: 2px solid var(--mark); }
+.group label:has(input:focus-visible) { outline: 2px solid var(--mark); outline-offset: 2px; }
+.group label:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+.group label:has(input:disabled) input { cursor: not-allowed; }
+
+figure { margin: 0; }
+.wide img { display: block; width: 100%; max-width: 1100px; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+figcaption { margin-block-start: 6px; max-width: 60em; color: var(--soft); font-size: 13px; line-height: 1.6; }
+.strip { display: flex; gap: 12px; margin-block: 8px 24px; padding-block-end: 8px; overflow-x: auto; }
+.shot { flex: none; width: 295px; }
+.shot img { display: block; width: 295px; height: 668px; border: 1px solid var(--line); border-radius: 8px; }
+.row-title { margin: 24px 0 0; font-size: 14px; font-weight: 600; }
+.row-title small { margin-inline-start: 8px; color: var(--quiet); font-size: 13px; font-weight: 400; }
+
+.table-wrap { margin-block: 12px 24px; overflow-x: auto; }
+table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+th, td { padding: 8px 12px; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
+thead th { color: var(--quiet); font-size: 13px; font-weight: 600; }
+tbody th { width: 11em; color: var(--soft); font-weight: 600; }
+.pick { margin-block: 12px 0; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: 60em; }
+.pick p { margin: 0; max-width: none; }
+.pick p + p { margin-block-start: 6px; color: var(--soft); font-size: 14px; }
+.decide { counter-reset: decide; padding: 0; list-style: none; max-width: 60em; }
+.decide li { counter-increment: decide; margin-block: 0 12px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.decide li::before { content: counter(decide) "　"; color: var(--quiet); font-weight: 600; }
+.decide strong { font-weight: 600; }
+.decide span { display: block; margin-block-start: 4px; color: var(--soft); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>地図のレイヤーの切り替えの候補</h1>
+  <p class="lead">地図の構造の図に、理由・変化・兆候のレイヤーを重ねる。そのレイヤーを地図のタブと広げた地図でどう切り替え、どの色と印で描き、説明の枠に何を並べるか。3つの案を実物の画面に差し込んで撮影した。</p>
+  <dl class="facts">
+    <dt>撮影</dt><dd>疑似セッション（幅1400px・高さ900px）。キャラクターは同梱の既定のもの</dd>
+    <dt>データ</dt><dd><code>.architecture-map.json</code> の実物（画面が受け取る値）。兆候だけは、2026-11-27 の試算の値を仮に入れた</dd>
+    <dt>前提</dt><dd>広げた地図は、先行するタスク2件（始めの倍率を字が読める大きさにする・指していないエッジを薄い線にする）が入ったあとの形を写してある</dd>
+    <dt>作り方</dt><dd><code>layers.css</code> と <code>layers.js</code> を画面に差し込み、<code>shoot.mjs</code> で撮影した</dd>
+    <dt>結果</dt><dd>2026-11-27 に、4つとも推奨の形が選ばれた。決めた形と、この見本から変える点は <code>docs/architecture/adr/0091-architecture-map-layer-switch-and-panel.md</code> にある</dd>
+  </dl>
+</header>
+
+<nav class="toc" aria-label="このページの目次">
+  <ol>
+    <li><a href="#now">今の画面</a></li>
+    <li><a href="#form">1 切り替えの形</a></li>
+    <li><a href="#grammar">2 色と印の文法</a></li>
+    <li><a href="#panel">3 説明の枠の並び</a></li>
+    <li><a href="#ask">4 入力欄へ渡す操作</a></li>
+    <li><a href="#absent">5 兆候の中身が無いあいだ</a></li>
+    <li><a href="#source">出どころと前提</a></li>
+    <li><a href="#decide">決めること</a></li>
+  </ol>
+</nav>
+
+<section id="now" aria-labelledby="now-title">
+  <h2 id="now-title">今の画面</h2>
+  <p>説明の枠は、役割・目的・概要・パス・数・用語・依存先と依存元・変更頻度・決定の記録を、どの場面でも同じ順に全部出す。メインビューでは依存先の途中で見える範囲が終わり、依存元と変更頻度はスクロールしないと読めない。広げた地図は全体を収める倍率で始まり、エッジは全部同じ濃さで描く。</p>
+  <figure class="wide">
+    <img src="now-expanded.png" width="1100" height="636" alt="今の広げた地図。ブラウザの中の18モジュールが小さく収まり、右の列に地図のタブが並ぶ">
+    <figcaption>今の広げた地図と、右の列の地図のタブ（メインビューが会話で指された場面）</figcaption>
+  </figure>
+  <p class="row-title">今の地図のタブ</p>
+  <div class="strip">
+    <figure class="shot"><img src="now-main.png" width="295" height="668" loading="lazy" alt="今の地図のタブ。メインビューの項目が縦に全部並ぶ"><figcaption>メインビュー（中）を指した</figcaption></figure>
+    <figure class="shot"><img src="now-browser.png" width="295" height="668" loading="lazy" alt="今の地図のタブ。ブラウザを選んだ"><figcaption>ブラウザ（大）を選んだ</figcaption></figure>
+    <figure class="shot"><img src="now-none.png" width="295" height="668" loading="lazy" alt="今の地図のタブ。何も選んでいない"><figcaption>何も選んでいない</figcaption></figure>
+  </div>
+</section>
+
+<section id="form" aria-labelledby="form-title">
+  <h2 id="form-title">1 切り替えの形</h2>
+  <p>レイヤーは構造（土台）・理由・変化・兆候の4つ。図の配置は変えず、モジュールとエッジの印と、説明の枠の中身で出す。選んだレイヤーは、地図のタブと広げた地図で1つの状態を共有する。</p>
+  <div class="cards">
+    <article class="card">
+      <h3>案A 1つだけ選ぶ<span class="tag">推奨</span></h3>
+      <p>「構造｜理由｜変化｜兆候」から1つを選ぶ。地図のタブでは「広げる」の行の左、広げた地図では倍率のボタンの左に置く。</p>
+      <ul>
+        <li>図は、モジュールの地の濃淡が選んだレイヤーの量になる</li>
+        <li>説明の枠は、名前・役割・目的と、選んだレイヤーの項目だけ</li>
+        <li>部品は Astryx の SegmentedControl</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>案B 重ねる</h3>
+      <p>「理由」「変化」「兆候」を1つずつオン・オフする。構造はいつも出ている。置き場は案A と同じ。</p>
+      <ul>
+        <li>図は、モジュールの2行目にオンのレイヤーの丸と値を横に並べる</li>
+        <li>説明の枠は、オンのレイヤーの段を見出しつきで積み、その下に構造を出す</li>
+        <li>丸の色でレイヤーを見分けるので、色が3つ要る</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>案C 説明の枠の見出しで選ぶ</h3>
+      <p>図のそばに操作を置かない。説明の枠に4つの見出しを並べ、開いた1つがレイヤーになる。</p>
+      <ul>
+        <li>図の印は案A と同じ</li>
+        <li>閉じた見出しに、そのレイヤーの要約を1行で出す</li>
+        <li>広げた地図の中には切り替えが無い</li>
+      </ul>
+    </article>
+  </div>
+
+  <h3>広げた地図で見比べる</h3>
+  <p>案とレイヤーを切り替えると、同じ位置のスクリーンショットが入れ替わる。右の列の地図のタブも一緒に写っている。</p>
+  <div class="viewer" data-viewer="form">
+    <div class="controls">
+      <div class="group" role="radiogroup" aria-label="場面">
+        <span class="group-name">場面</span>
+        <label><input type="radio" name="form-scene" data-axis="scene" value="inside" checked>ブラウザの中</label>
+        <label><input type="radio" name="form-scene" data-axis="scene" value="top">全体の図</label>
+      </div>
+      <div class="group" role="radiogroup" aria-label="案">
+        <span class="group-name">案</span>
+        <label><input type="radio" name="form-cand" data-axis="cand" value="now">今</label>
+        <label><input type="radio" name="form-cand" data-axis="cand" value="a" checked>案A</label>
+        <label><input type="radio" name="form-cand" data-axis="cand" value="b">案B</label>
+        <label><input type="radio" name="form-cand" data-axis="cand" value="c">案C</label>
+      </div>
+      <div class="group" role="radiogroup" aria-label="レイヤー">
+        <span class="group-name">レイヤー</span>
+        <label><input type="radio" name="form-lens" data-axis="lens" value="structure">構造</label>
+        <label><input type="radio" name="form-lens" data-axis="lens" value="reason">理由</label>
+        <label><input type="radio" name="form-lens" data-axis="lens" value="change" checked>変化</label>
+        <label><input type="radio" name="form-lens" data-axis="lens" value="sign">兆候</label>
+        <label><input type="radio" name="form-lens" data-axis="lens" value="all">3つ重ねる（案B だけ）</label>
+      </div>
+    </div>
+    <figure class="wide">
+      <img src="a-expanded-change.png" width="1100" height="636" alt="">
+      <figcaption aria-live="polite"></figcaption>
+    </figure>
+  </div>
+
+  <h3>地図のタブ（幅293px）で見比べる</h3>
+  <p>メインビューを指した場面。左から構造・理由・変化・兆候。</p>
+  <p class="row-title">案A 1つだけ選ぶ<small>切り替えは「広げる」の行に入り、行は増えない。構造以外では、濃淡の読み方を1行で添える</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="a-main-structure.png" width="295" height="668" loading="lazy" alt="案A の地図のタブ。構造"><figcaption>構造</figcaption></figure>
+    <figure class="shot"><img src="a-main-reason.png" width="295" height="668" loading="lazy" alt="案A の地図のタブ。理由"><figcaption>理由</figcaption></figure>
+    <figure class="shot"><img src="a-main-change.png" width="295" height="668" loading="lazy" alt="案A の地図のタブ。変化"><figcaption>変化</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign.png" width="295" height="668" loading="lazy" alt="案A の地図のタブ。兆候"><figcaption>兆候（仮の値）</figcaption></figure>
+  </div>
+  <p class="row-title">案B 重ねる<small>オンの数だけ段が積まれる。3つ重ねると、理由と変化の段で見える範囲を使い切る</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="b-main-none.png" width="295" height="668" loading="lazy" alt="案B の地図のタブ。全部オフ"><figcaption>全部オフ（構造だけ）</figcaption></figure>
+    <figure class="shot"><img src="b-main-reason.png" width="295" height="668" loading="lazy" alt="案B の地図のタブ。理由をオン"><figcaption>理由をオン</figcaption></figure>
+    <figure class="shot"><img src="b-main-change.png" width="295" height="668" loading="lazy" alt="案B の地図のタブ。変化をオン"><figcaption>変化をオン</figcaption></figure>
+    <figure class="shot"><img src="b-main-sign.png" width="295" height="668" loading="lazy" alt="案B の地図のタブ。兆候をオン"><figcaption>兆候をオン（仮の値）</figcaption></figure>
+    <figure class="shot"><img src="b-main-all.png" width="295" height="668" loading="lazy" alt="案B の地図のタブ。3つ重ねた"><figcaption>3つ重ねた</figcaption></figure>
+  </div>
+  <p class="row-title">案C 説明の枠の見出しで選ぶ<small>見出し4行が常に加わる。構造を開くと、下の3つの見出しが見える範囲の外へ出る</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="c-main-structure.png" width="295" height="668" loading="lazy" alt="案C の地図のタブ。構造を開いた"><figcaption>構造を開いた</figcaption></figure>
+    <figure class="shot"><img src="c-main-reason.png" width="295" height="668" loading="lazy" alt="案C の地図のタブ。理由を開いた"><figcaption>理由を開いた</figcaption></figure>
+    <figure class="shot"><img src="c-main-change.png" width="295" height="668" loading="lazy" alt="案C の地図のタブ。変化を開いた"><figcaption>変化を開いた</figcaption></figure>
+    <figure class="shot"><img src="c-main-sign.png" width="295" height="668" loading="lazy" alt="案C の地図のタブ。兆候を開いた"><figcaption>兆候を開いた（仮の値）</figcaption></figure>
+  </div>
+
+  <h3>3案の比較</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">観点</th><th scope="col">案A 1つだけ選ぶ</th><th scope="col">案B 重ねる</th><th scope="col">案C 見出しで選ぶ</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">同時に読めるレイヤー</th><td>1つ</td><td>構造に加えて3つまで</td><td>1つ。ほかの3つは閉じた見出しの要約1行</td></tr>
+        <tr><th scope="row">図の印</th><td>モジュールの濃淡3段と、モジュールの2行目の値</td><td>モジュールの2行目に丸と値。濃淡は中身の有無の1段だけ</td><td>案A と同じ</td></tr>
+        <tr><th scope="row">ミニマップで読めること</th><td>どのモジュールが多いか</td><td>選んだレイヤーのどれかに中身があるか、だけ</td><td>どのモジュールが多いか</td></tr>
+        <tr><th scope="row">説明の枠の長さ</th><td>選んだレイヤーの項目だけ。今より短い</td><td>オンの数だけ伸びる。3つで見える範囲を超える</td><td>見出し4行が常に加わる。開いた段が長いと、ほかの見出しが見える範囲の外へ出る</td></tr>
+        <tr><th scope="row">操作の場所</th><td>図のすぐ下（タブ）と図の頭（広げた地図）</td><td>案A と同じ</td><td>説明の枠の中だけ。右の列を畳むと、広げた地図では切り替えられない</td></tr>
+        <tr><th scope="row">中身が増えたとき</th><td>説明の枠の1レイヤーぶんが伸びるだけ</td><td>モジュールの2行目は3つで幅を使い切っていて、値を足せない</td><td>開いた段が伸び、見出しがさらに離れる</td></tr>
+        <tr><th scope="row">色の文法との相性</th><td>どちらの文法でも成り立つ</td><td>丸の色に頼るので、色を足さない文法は選べない</td><td>どちらの文法でも成り立つ</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pick">
+    <p><strong>書き手の推奨は案A。</strong>「今のレイヤーの問いに答える項目だけを出す」が、説明の枠にも図にもそのまま当てはまる。濃淡が1つの意味だけを持つので、幅253pxのミニマップでも読める。</p>
+    <p>弱みは、2つのレイヤーを同時に並べて読めないこと。「変更が多いのに決定の記録が無い」のようなレイヤーをまたぐ読みは、作り手が集計した兆候（理由の網羅）として出す。案C は、開いた1つが残りを閉じる作りで、開くたびに下の見出しの位置が動く。</p>
+  </div>
+</section>
+
+<section id="grammar" aria-labelledby="grammar-title">
+  <h2 id="grammar-title">2 色と印の文法</h2>
+  <p>今の地図は、選択を青緑の枠、ずれを赤の枠、会話で指されたモジュールを青緑の地と光、レポートのミニマップの変えたファイルを橙と緑で描く。区画（ブラウザ・サーバ・共有層）にも青・紫・黄の色がある。レイヤーの印は、これらと見分けが付き、後の段階が中身を足せる形にする。</p>
+  <div class="cards">
+    <article class="card">
+      <h3>色を足さない<span class="tag">推奨</span></h3>
+      <p>モジュールの地に、字の色を 9%・19%・32% 混ぜた3段の濃淡だけで量を出す。どのレイヤーかは、切り替えの選択と凡例の字で伝える。</p>
+      <ul>
+        <li>今ある色の意味（選択・ずれ・会話・変えたファイル・区画）と重ならない</li>
+        <li>キャラクターパックが差し色を替えても成り立つ</li>
+        <li>後の段階が、兆候の重さなどに色を使う余地が残る</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>レイヤーごとに1色</h3>
+      <p>理由は紫、変化は橙、兆候は青。その色を地に 12%・24%・38% 混ぜる。図を見ただけで、どのレイヤーかが分かる。</p>
+      <ul>
+        <li>変化の橙が、レポートのミニマップの「変えたファイル」の橙と同じ色になる</li>
+        <li>区画の青・紫・黄とぶつかるので、レイヤーを出しているあいだは区画の色を灰色にする</li>
+        <li>紫と青は、色の見え方によっては見分けにくい</li>
+      </ul>
+    </article>
+  </div>
+  <div class="viewer" data-viewer="grammar">
+    <div class="controls">
+      <div class="group" role="radiogroup" aria-label="場面">
+        <span class="group-name">場面</span>
+        <label><input type="radio" name="grammar-scene" data-axis="scene" value="inside" checked>ブラウザの中</label>
+        <label><input type="radio" name="grammar-scene" data-axis="scene" value="top">全体の図</label>
+      </div>
+      <div class="group" role="radiogroup" aria-label="文法">
+        <span class="group-name">文法</span>
+        <label><input type="radio" name="grammar-kind" data-axis="grammar" value="ink" checked>色を足さない</label>
+        <label><input type="radio" name="grammar-kind" data-axis="grammar" value="hue">レイヤーごとに1色</label>
+      </div>
+      <div class="group" role="radiogroup" aria-label="レイヤー">
+        <span class="group-name">レイヤー</span>
+        <label><input type="radio" name="grammar-lens" data-axis="lens" value="reason">理由</label>
+        <label><input type="radio" name="grammar-lens" data-axis="lens" value="change" checked>変化</label>
+        <label><input type="radio" name="grammar-lens" data-axis="lens" value="sign">兆候</label>
+      </div>
+    </div>
+    <figure class="wide">
+      <img src="a-expanded-change.png" width="1100" height="636" loading="lazy" alt="">
+      <figcaption aria-live="polite"></figcaption>
+    </figure>
+  </div>
+  <p class="row-title">地図のタブでの見え方<small>左の3枚が「レイヤーごとに1色」、右の3枚が「色を足さない」。どちらも理由・変化・兆候の順</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="a-main-reason-hue.png" width="295" height="668" loading="lazy" alt="レイヤーごとに1色。理由は紫"><figcaption>1色・理由</figcaption></figure>
+    <figure class="shot"><img src="a-main-change-hue.png" width="295" height="668" loading="lazy" alt="レイヤーごとに1色。変化は橙"><figcaption>1色・変化</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign-hue.png" width="295" height="668" loading="lazy" alt="レイヤーごとに1色。兆候は青"><figcaption>1色・兆候</figcaption></figure>
+    <figure class="shot"><img src="a-main-reason.png" width="295" height="668" loading="lazy" alt="色を足さない。理由"><figcaption>足さない・理由</figcaption></figure>
+    <figure class="shot"><img src="a-main-change.png" width="295" height="668" loading="lazy" alt="色を足さない。変化"><figcaption>足さない・変化</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign.png" width="295" height="668" loading="lazy" alt="色を足さない。兆候"><figcaption>足さない・兆候</figcaption></figure>
+  </div>
+
+  <h3>どちらの文法でも共通の印</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">印</th><th scope="col">意味</th><th scope="col">出る場所</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">モジュールの地の濃淡（3段）</th><td>選んだレイヤーの量。図の中の最大値の3分の1ごとに1段上がる。0のモジュールは全体を薄くする</td><td>ミニマップと広げた地図</td></tr>
+        <tr><th scope="row">モジュールの2行目の字</th><td>レイヤーの値。理由は決定の記録の件数と題、変化は commits と最終更新日、兆候は件数と種類</td><td>広げた地図</td></tr>
+        <tr><th scope="row">濃いエッジ</th><td>構造は指したモジュールのエッジ、理由は意図したエッジ。変化と兆候では全部を薄い線にする</td><td>広げた地図</td></tr>
+        <tr><th scope="row">エッジの上の字</th><td>理由では、意図したエッジに書かれた理由（「SDK」「読み込み」）をモジュールより手前に出す</td><td>広げた地図（理由）</td></tr>
+        <tr><th scope="row">太い実線のエッジ</th><td>循環依存の輪に入るエッジ</td><td>広げた地図（兆候）</td></tr>
+        <tr><th scope="row">点線と「一緒に n回」</th><td>選んだモジュールの隠れた結合。import が無いのに一緒に変わる相手</td><td>広げた地図（兆候）</td></tr>
+        <tr><th scope="row">3段の見本と1文</th><td>濃淡の読み方（「濃いほど30日の commits が多い」）</td><td>切り替えの下と、図の下の凡例</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>選択の青緑の枠・ずれの赤の枠・会話で指されたモジュールの青緑の地と光は、どのレイヤーでも今のまま出る。濃淡だけで量を伝えるのはミニマップで、広げた地図と説明の枠では同じ量を数字でも出す。いちばん濃い段の上でも、字の色で描いた字の明暗の比は 4.5 対 1 を下回らない（既定のテーマの値で計算して 5.0 対 1）。区画の色で染めた大のモジュールの名前は、いちばん濃い段の上で 3.4〜3.5 対 1 になる（選んだあとの計算で分かった）ので、実装では、濃淡の付いたモジュールの名前を字の色で描く。</p>
+  <div class="pick">
+    <p><strong>書き手の推奨は「色を足さない」。</strong>地図の色にはもう意味が割り当て済みで、どの色を足しても何かと重なる。差し色はキャラクターパックごとに替わるので、色相に頼らない印のほうが崩れにくい。</p>
+  </div>
+</section>
+
+<section id="panel" aria-labelledby="panel-title">
+  <h2 id="panel-title">3 説明の枠の並び</h2>
+  <p>説明の枠は、頭（名前・縮尺・役割）を固定し、その下を選んだレイヤーの項目に替える。今ある項目は次のように振り分けた。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">レイヤー</th><th scope="col">モジュールを選んだとき</th><th scope="col">何も選んでいないとき</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">構造</th><td>概要・パス・ファイル数と子モジュール数・エントリポイント・用語・依存先と依存元</td><td>リポジトリの概要（今のまま）</td></tr>
+        <tr><th scope="row">理由</th><td>決定の記録。無いモジュールではその旨と、親のモジュールの記録。意図したつながりは、理由の書かれたものを行で、書かれていないものを本数で出す</td><td>決定の記録のあるモジュールの一覧と、中のモジュール60のうち記録のある数（12）</td></tr>
+        <tr><th scope="row">変化</th><td>30日の commits・最終更新・この図での順</td><td>大のモジュールを変更の多い順に</td></tr>
+        <tr><th scope="row">兆候</th><td>件数と、種類ごとの根拠・対処。大のモジュールは種類ごとの件数だけにし、根拠と対処は中のモジュールで出す</td><td>種類ごとの件数</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>決定の記録の行は、今の 14px のボタンから、説明の枠のほかの行と同じ 12px に揃えた。押すと記録のファイルを開く動きは変えない。ずれの件数は、今と同じく地図のタブに出さない。</p>
+
+  <h3>目的の置き場</h3>
+  <p>選ぶのは、目的（「会話の中身が集まる領域を独立させ、…」の1文）をどこに出すか。目的は「なぜこの境界か」への答えで、60ある中のモジュールのうち決定の記録を持つのは12なので、理由のレイヤーに目的が無いと、多くのモジュールで「記録は無い」だけになる。一方で、役割・目的・概要を続けて読める今の並びは、2026-11-23 に見本から選ばれた形でもある。</p>
+  <p class="row-title">頭に置く<span class="tag">推奨</span><small>名前・役割・目的を固定し、どのレイヤーでも目的が読める。変化と兆候では2行ぶん下がる</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="a-main-structure.png" width="295" height="668" loading="lazy" alt="目的を頭に置く。構造"><figcaption>構造</figcaption></figure>
+    <figure class="shot"><img src="a-main-reason.png" width="295" height="668" loading="lazy" alt="目的を頭に置く。理由"><figcaption>理由</figcaption></figure>
+    <figure class="shot"><img src="a-main-change.png" width="295" height="668" loading="lazy" alt="目的を頭に置く。変化"><figcaption>変化</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign.png" width="295" height="668" loading="lazy" alt="目的を頭に置く。兆候"><figcaption>兆候</figcaption></figure>
+  </div>
+  <p class="row-title">構造にだけ置く<small>今の振り分けのまま。理由・変化・兆候では目的が消える</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="a-main-structure.png" width="295" height="668" loading="lazy" alt="目的を構造にだけ置く。構造"><figcaption>構造</figcaption></figure>
+    <figure class="shot"><img src="a-main-reason-ps.png" width="295" height="668" loading="lazy" alt="目的を構造にだけ置く。理由"><figcaption>理由</figcaption></figure>
+    <figure class="shot"><img src="a-main-change-ps.png" width="295" height="668" loading="lazy" alt="目的を構造にだけ置く。変化"><figcaption>変化</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign-ps.png" width="295" height="668" loading="lazy" alt="目的を構造にだけ置く。兆候"><figcaption>兆候</figcaption></figure>
+  </div>
+  <p class="row-title">理由にだけ置く<small>意味のうえでは素直。始めに開く構造の画面から目的が消える</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="a-main-structure-pr.png" width="295" height="668" loading="lazy" alt="目的を理由にだけ置く。構造"><figcaption>構造</figcaption></figure>
+    <figure class="shot"><img src="a-main-reason.png" width="295" height="668" loading="lazy" alt="目的を理由にだけ置く。理由"><figcaption>理由</figcaption></figure>
+    <figure class="shot"><img src="a-main-change-ps.png" width="295" height="668" loading="lazy" alt="目的を理由にだけ置く。変化"><figcaption>変化</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign-ps.png" width="295" height="668" loading="lazy" alt="目的を理由にだけ置く。兆候"><figcaption>兆候</figcaption></figure>
+  </div>
+
+  <h3>何も選んでいないとき・大のモジュールを選んだとき</h3>
+  <p class="row-title">何も選んでいない（全体の図）<small>左から構造・理由・変化・兆候</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="a-none-structure.png" width="295" height="668" loading="lazy" alt="何も選んでいない。構造"><figcaption>構造</figcaption></figure>
+    <figure class="shot"><img src="a-none-reason.png" width="295" height="668" loading="lazy" alt="何も選んでいない。理由"><figcaption>理由</figcaption></figure>
+    <figure class="shot"><img src="a-none-change.png" width="295" height="668" loading="lazy" alt="何も選んでいない。変化"><figcaption>変化</figcaption></figure>
+    <figure class="shot"><img src="a-none-sign.png" width="295" height="668" loading="lazy" alt="何も選んでいない。兆候"><figcaption>兆候（仮の値）</figcaption></figure>
+  </div>
+  <p class="row-title">ブラウザ（大）を選んだ<small>左から構造・理由・変化・兆候</small></p>
+  <div class="strip">
+    <figure class="shot"><img src="a-browser-structure.png" width="295" height="668" loading="lazy" alt="ブラウザを選んだ。構造"><figcaption>構造</figcaption></figure>
+    <figure class="shot"><img src="a-browser-reason.png" width="295" height="668" loading="lazy" alt="ブラウザを選んだ。理由"><figcaption>理由</figcaption></figure>
+    <figure class="shot"><img src="a-browser-change.png" width="295" height="668" loading="lazy" alt="ブラウザを選んだ。変化"><figcaption>変化</figcaption></figure>
+    <figure class="shot"><img src="a-browser-sign.png" width="295" height="668" loading="lazy" alt="ブラウザを選んだ。兆候"><figcaption>兆候（仮の値）</figcaption></figure>
+  </div>
+  <p class="row-title">案B・案C の何も選んでいないとき</p>
+  <div class="strip">
+    <figure class="shot"><img src="b-none-all.png" width="295" height="668" loading="lazy" alt="案B で何も選んでいない。3つ重ねた"><figcaption>案B・3つ重ねた</figcaption></figure>
+    <figure class="shot"><img src="c-none-reason.png" width="295" height="668" loading="lazy" alt="案C で何も選んでいない。理由を開いた"><figcaption>案C・理由を開いた</figcaption></figure>
+  </div>
+</section>
+
+<section id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title">4 入力欄へ渡す操作</h2>
+  <p>地図のタブには、2026-11-23 の決定で「この箱について話す」のボタンを置いていない（話し始めるのは入力欄のモジュールのバッジで足りる、という理由）。広げた地図には「このモジュールについて聞く」がある。レイヤーが入ったあとも置かないままにするか、置くならどこに置くかを選ぶ。</p>
+  <div class="cards">
+    <article class="card">
+      <h3>兆候の見出しにだけ置く<span class="tag">推奨</span></h3>
+      <p>兆候のレイヤーの件数の行に「兆候について聞く」を置く。押すと、入力欄にモジュールのバッジと兆候の根拠が入る。</p>
+      <ul>
+        <li>バッジだけでは運べない根拠（種類・相手・回数）を渡せる</li>
+        <li>兆候の中身が契約に入る段階から効く。それまでは何も増えない</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>置かない</h3>
+      <p>2026-11-23 の決定のまま。聞くときは、広げた地図の「このモジュールについて聞く」か、入力欄に自分で書く。</p>
+      <ul>
+        <li>地図のタブに操作が増えない</li>
+        <li>兆候について聞くには、広げてから押し、根拠を自分で書き足す</li>
+      </ul>
+    </article>
+    <article class="card">
+      <h3>題の行に置く</h3>
+      <p>モジュールの名前の行の右に「聞く」を置く。どのレイヤーでも出る。押すと、入力欄にモジュールのバッジが入る。</p>
+      <ul>
+        <li>広げなくても1回で渡せる</li>
+        <li>2026-11-23 に外したボタンを、置き場を替えて戻す形になる</li>
+      </ul>
+    </article>
+  </div>
+  <div class="strip">
+    <figure class="shot"><img src="a-main-sign-asksign.png" width="295" height="668" loading="lazy" alt="兆候の見出しの行に「兆候について聞く」を置いた地図のタブ"><figcaption>兆候の見出しにだけ置く（兆候）</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign.png" width="295" height="668" loading="lazy" alt="ボタンを置かない地図のタブ"><figcaption>置かない（兆候）</figcaption></figure>
+    <figure class="shot"><img src="a-main-structure-ask.png" width="295" height="668" loading="lazy" alt="題の行に「聞く」を置いた地図のタブ。構造"><figcaption>題の行に置く（構造）</figcaption></figure>
+    <figure class="shot"><img src="a-main-sign-ask.png" width="295" height="668" loading="lazy" alt="題の行に「聞く」を置いた地図のタブ。兆候"><figcaption>題の行に置く（兆候）</figcaption></figure>
+  </div>
+</section>
+
+<section id="absent" aria-labelledby="absent-title">
+  <h2 id="absent-title">5 兆候の中身が無いあいだ</h2>
+  <p>兆候は、作り手が集計して地図のファイルの任意の欄に書く。その欄が無い地図では、切り替えに「兆候」を出さず、3つで出す。欄が入った地図では4つになる。目的・概要の欄が無いモジュールで項目を出さない今の扱いと同じにした。</p>
+  <p>「兆候」を常に出して空の案内を添える形は採らなかった。作り手がその欄を書けるかどうかを画面の側は知らないので、押しても何も出ない切り替えが残り続ける。</p>
+  <div class="strip">
+    <figure class="shot"><img src="a-main-structure-nosign.png" width="295" height="668" loading="lazy" alt="兆候の欄が無い地図。切り替えは構造・理由・変化の3つ"><figcaption>兆候の欄が無い地図（今の地図のファイル）</figcaption></figure>
+    <figure class="shot"><img src="a-main-structure.png" width="295" height="668" loading="lazy" alt="兆候の欄がある地図。切り替えは4つ"><figcaption>兆候の欄がある地図</figcaption></figure>
+  </div>
+</section>
+
+<section id="source" aria-labelledby="source-title">
+  <h2 id="source-title">出どころと前提</h2>
+  <h3>兆候の仮の値</h3>
+  <p>調査の記録（<code>docs/research/architecture-map-direction-2026-11-27.md</code>）の「物差しの候補8種」の数え方で、2026-11-27 に試算した値を写した。集計期間は30日。循環依存 2組・隠れた結合 19組・不安定な基盤 4件・変更の集中 5件（上位5モジュールで全体の 35.7%）・検証の追従 4件・理由の網羅 11件の、計45件。</p>
+  <p>検証の追従を「変更にテストの変更が伴った割合が 25% 未満」で切った線と、変更の集中・理由の網羅をモジュール1つごとの印に数えた形は、見本のために仮に置いた。実物の数え方と対処の言い方は、物差しと兆候を契約に足す段階で決める。</p>
+  <h3>実物のデータから読めたこと</h3>
+  <ul>
+    <li>決定の記録を持つのは、大のモジュール3つと外部3つの全部、中のモジュールは60のうち12（ブラウザ 18のうち3、サーバ 24のうち8、共有層 18のうち1）</li>
+    <li>意図したエッジに理由が書かれているのは、サーバから外部への3本だけ（「SDK」と「読み込み」2本）。ブラウザの中のメインビューの意図したエッジ12本には、理由が1本も書かれていない</li>
+    <li>このため理由のレイヤーは、中のモジュールでは中身が薄い。中身を足すのは、理由と規則を境界に出す段階の仕事になる</li>
+  </ul>
+  <h3>先行するタスクの形を写した点</h3>
+  <ul>
+    <li>広げた地図の始めの倍率を、モジュールの名前が 12px になる大きさにした（今は全体を収める倍率）</li>
+    <li>指していないエッジを薄い線だけにし、字を消した（今は全部同じ濃さ）</li>
+  </ul>
+  <h3>書き手が決めた点</h3>
+  <ul>
+    <li>選んだレイヤーは、地図のタブと広げた地図で1つの状態を共有する。レポートのミニマップは、この切り替えの対象にしない</li>
+    <li>切り替えは「広げる」の行に入れ、行を増やさない。4つで行の残りは約40pxになり、5つ目は入らない</li>
+    <li>ミニマップは濃淡だけを出し、レイヤーを出しているあいだはエッジを薄くする</li>
+    <li>決定の記録が無いモジュールでは、親のモジュールの記録を出す</li>
+    <li>兆候の欄が無い地図では、切り替えに兆候を出さない</li>
+  </ul>
+  <h3>撮り直し方</h3>
+  <p><code>pnpm run architecture-map</code> と <code>pnpm run build</code> のあと、<code>node docs/history/mockup/map-layers-2026-11-27/shoot.mjs</code>。スクリーンショットは <code>/tmp/map-layers/out/</code> に出る。</p>
+</section>
+
+<section id="decide" aria-labelledby="decide-title">
+  <h2 id="decide-title">決めること</h2>
+  <ol class="decide">
+    <li><strong>切り替えの形</strong><span>案A 1つだけ選ぶ（推奨）／案B 重ねる／案C 説明の枠の見出しで選ぶ</span></li>
+    <li><strong>色と印の文法</strong><span>色を足さない（推奨）／レイヤーごとに1色</span></li>
+    <li><strong>説明の枠の並び</strong><span>目的を頭に置く（推奨）／構造にだけ置く／理由にだけ置く</span></li>
+    <li><strong>地図のタブの入力欄へ渡す操作</strong><span>兆候の見出しにだけ置く（推奨）／置かない／題の行に置く</span></li>
+  </ol>
+</section>
+</main>
+
+<script>
+(() => {
+  const SCENE = {
+    inside: { key: "expanded", label: "ブラウザの中（メインビューを指した）" },
+    top: { key: "top", label: "全体の図（サーバを選んだ）" },
+  }
+  const LENS = { structure: "構造", reason: "理由", change: "変化", sign: "兆候", all: "3つ重ねる" }
+  const CAND = { now: "今", a: "案A", b: "案B", c: "案C" }
+  const FORM_HINT = {
+    now: "今の広げた地図。全体を収める倍率で始まり、エッジは全部同じ濃さで、切り替えは無い。",
+    "a-structure": "切り替えは図の頭の左。指したモジュールのエッジだけ今の濃さで、ほかは薄い線。",
+    "a-reason": "モジュールの2行目が決定の記録に替わり、意図したエッジだけ今の濃さになる。",
+    "a-change": "モジュールの濃淡と2行目が30日の commits。エッジは全部薄い線にする。",
+    "a-sign": "循環依存の輪は太い実線、選んだモジュールの隠れた結合は点線と回数。値は仮。",
+    "b-structure": "3つともオフ。構造の図のまま。",
+    "b-reason": "オンにした理由の丸と値が、モジュールの2行目に入る。",
+    "b-change": "オンにした変化の丸と値が、モジュールの2行目に入る。",
+    "b-sign": "オンにした兆候の丸と値が、モジュールの2行目に入る。値は仮。",
+    "b-all": "3つ重ねた。モジュールの2行目が横に埋まり、右の説明の枠は理由と変化の段で見える範囲を使い切る。",
+    c: "図の頭に切り替えは無い。右の説明の枠で開いた見出しが、図の濃淡のレイヤーになる。",
+  }
+  const INSIDE_REASON = "この範囲のモジュールに決定の記録は無い（ブラウザの中で記録を持つのは18のうち3つ）。"
+  const TOP_REASON = "理由の書かれた意図したエッジ（「SDK」「読み込み」）の字を、モジュールより手前に出す。"
+  const rules = {
+    form(state) {
+      const scene = SCENE[state.scene]
+      if (state.cand === "now") return { name: `now-${scene.key}`, hint: FORM_HINT.now, title: `${CAND.now}・${scene.label}` }
+      const lens = state.cand === "b" ? state.lens : state.lens === "all" ? "sign" : state.lens
+      const file = state.cand === "b" && lens === "structure" ? "none" : lens
+      const base = state.cand === "c" ? FORM_HINT.c : FORM_HINT[`${state.cand}-${lens}`]
+      const extra = lens === "reason" && state.cand !== "b" ? (state.scene === "inside" ? INSIDE_REASON : TOP_REASON) : ""
+      return { name: `${state.cand}-${scene.key}-${file}`, hint: `${base}${extra}`, title: `${CAND[state.cand]}・${scene.label}・${LENS[lens]}` }
+    },
+    grammar(state) {
+      const scene = SCENE[state.scene]
+      const hue = state.grammar === "hue"
+      return {
+        name: `a-${scene.key}-${state.lens}${hue ? "-hue" : ""}`,
+        hint: hue
+          ? "レイヤーの色を地に混ぜた3段。区画の色は、レイヤーを出しているあいだ灰色にする。"
+          : "字の色を地に混ぜた3段。区画の青・紫・黄は残る。",
+        title: `${hue ? "レイヤーごとに1色" : "色を足さない"}・${scene.label}・${LENS[state.lens]}`,
+      }
+    },
+  }
+  for (const viewer of document.querySelectorAll("[data-viewer]")) {
+    const image = viewer.querySelector("img")
+    const caption = viewer.querySelector("figcaption")
+    const update = () => {
+      const state = {}
+      for (const input of viewer.querySelectorAll("input:checked")) state[input.dataset.axis] = input.value
+      const all = viewer.querySelector('input[value="all"]')
+      if (all !== null) {
+        // 3つ重ねた状態は、重ねる案にしか無い
+        all.disabled = state.cand !== "b"
+        if (all.disabled && all.checked) {
+          viewer.querySelector('input[data-axis="lens"][value="sign"]').checked = true
+          state.lens = "sign"
+        }
+      }
+      const shown = rules[viewer.dataset.viewer](state)
+      image.src = `${shown.name}.png`
+      image.alt = `${shown.title}のスクリーンショット`
+      caption.textContent = `${shown.title}。${shown.hint}`
+    }
+    viewer.addEventListener("change", update)
+    update()
+  }
+})()
+</script>
+</body>
+</html>
