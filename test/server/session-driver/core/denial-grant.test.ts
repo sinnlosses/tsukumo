@@ -22,7 +22,7 @@ function deniedCall(overrides: Partial<DeniedCall> = {}): DeniedCall {
 }
 
 /** 拒否と印、`canUseTool` の側の列をつないだもの（駆動と同じつなぎ方）。 */
-function setup() {
+function setup(unrequestedAtTurnEnd: "drop" | "show" = "drop") {
   const events: SessionEvent[] = []
   const notices: string[] = []
   const asked: (readonly PendingAsk[])[] = []
@@ -32,6 +32,7 @@ function setup() {
       notices.push(text)
       return `notice-${String(notices.length)}`
     },
+    unrequestedAtTurnEnd,
   })
   const queue = createPendingAnswerQueue({
     granted: grants.takeArmed,
@@ -233,6 +234,16 @@ describe("createDenialGrants", () => {
 
     expect(grants.request()).toBe(false)
     expect(events).toEqual([])
+  })
+
+  it("申し出のツールを持たない雑談では、申し出の無い拒否をターンの終わりに知らせる", () => {
+    const { grants, events } = setup("show")
+    grants.deny(deniedCall())
+
+    grants.finishTurn([])
+
+    expect(events.map((event) => event.kind)).toEqual(["permission-denied"])
+    expect(grants.answer("toolu_denied", { kind: "allow" })).toBe(true)
   })
 
   it("お願いに出した拒否は、ターンが終わっても答えを待って残る", () => {

@@ -31,6 +31,11 @@ export type DenialGrantHandlers = {
   readonly onEvent: (event: SessionEvent) => void
   /** モデルへ差し込みの発言を送り、送った発言の uuid を返す。 */
   readonly sendNotice: (text: string) => string
+  /**
+   * 申し出の無いままターンが終わった拒否の扱い。仕事は申し出のツールを持つので `drop`（回避できたものとして捨てる）、
+   * 雑談は申し出のツールを持たないので `show`（ターンの終わりに出す）。
+   */
+  readonly unrequestedAtTurnEnd: "drop" | "show"
 }
 
 export type DenialGrants = {
@@ -61,7 +66,7 @@ export type DenialGrants = {
   /** `canUseTool` に来た呼び出しに通す控えがあれば消して `true`。 */
   readonly takeArmed: (toolUseId: string) => boolean
   /**
-   * ターンが終わった。申し出の無いまま控えていた拒否は、回避できたものとして知らせずに捨てる。
+   * ターンが終わった。申し出の無いまま控えていた拒否は `unrequestedAtTurnEnd` に従って捨てるか知らせる。
    * そのターンが受け取った入力に許可の知らせがあれば、まだ使われていない印を捨てる。
    */
   readonly finishTurn: (consumedInputUuids: readonly string[]) => void
@@ -102,6 +107,11 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
     }
   }
 
+  const show = (id: string, denial: HeldDenial): void => {
+    denials.set(id, { ...denial, shown: true })
+    handlers.onEvent({ kind: "permission-denied", denial: denialOf(denial.call) })
+  }
+
   return {
     deny: (call) => {
       if (call.agentId !== undefined) {
@@ -121,9 +131,7 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
       if (latest === undefined) {
         return false
       }
-      const [id, denial] = latest
-      denials.set(id, { ...denial, shown: true })
-      handlers.onEvent({ kind: "permission-denied", denial: denialOf(denial.call) })
+      show(...latest)
       return true
     },
 
@@ -158,8 +166,13 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
 
     finishTurn: (consumedInputUuids) => {
       for (const [id, denial] of denials) {
-        if (!denial.shown) {
+        if (denial.shown) {
+          continue
+        }
+        if (handlers.unrequestedAtTurnEnd === "drop") {
           denials.delete(id)
+        } else {
+          show(id, denial)
         }
       }
       for (const [key, grant] of grants) {

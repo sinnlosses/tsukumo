@@ -141,6 +141,7 @@ export function startSdkDriver(given: SessionDriverOptions): SessionDriver {
       ledgerIntake.noteSent(uuid, "denial-notice")
       return uuid
     },
+    unrequestedAtTurnEnd: given.mode.kind === "work" ? "drop" : "show",
   })
   const queue = createPendingAnswerQueue({
     granted: denials.takeArmed,
