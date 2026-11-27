@@ -270,19 +270,46 @@ describe("CharacterEdit", () => {
     },
   )
 
-  it.each(IMAGE_FIELDS)(
-    "$label を消す口を押すと characterPack.clear$kind を dispatch する",
-    ({ label, kind, url, present }) => {
-      const calls: unknown[] = []
+  describe.each(IMAGE_FIELDS)("$label を消す前の確かめ", ({ label, kind, url, present }) => {
+    const openConfirm = (calls: unknown[]): void => {
       renderCharacterEdit({ ...FIXTURE_CHARACTER, ...present(url) }, (command) =>
         calls.push(command),
       )
-
       fireEvent.click(screen.getByRole("button", { name: `${label}を消す` }))
+    }
+
+    it("消す口を押しただけでは送らず、確かめの吹き出しを開く", () => {
+      const calls: unknown[] = []
+      openConfirm(calls)
+
+      expect(calls).toEqual([])
+      expect(clearConfirmDialog()?.hasAttribute("open")).toBe(true)
+      expect(screen.getByText(`${label}を消しますか？`)).toBeDefined()
+    })
+
+    it("確かめの「消す」で characterPack.clear$kind を1回だけ dispatch し、閉じる", () => {
+      const calls: unknown[] = []
+      openConfirm(calls)
+
+      fireEvent.click(screen.getByRole("button", { name: "消す" }))
 
       expect(calls).toEqual([{ procedure: `characterPack.clear${kind}`, pack: "fictional" }])
-    },
-  )
+      expect(clearConfirmDialog()).toBeNull()
+    })
+
+    it("「やめる」でも Esc でも何も送らずに閉じる", () => {
+      const calls: unknown[] = []
+      openConfirm(calls)
+      fireEvent.click(screen.getByRole("button", { name: "やめる" }))
+      expect(clearConfirmDialog()).toBeNull()
+
+      fireEvent.click(screen.getByRole("button", { name: `${label}を消す` }))
+      fireEvent.keyDown(document, { key: "Escape" })
+
+      expect(calls).toEqual([])
+      expect(clearConfirmDialog()).toBeNull()
+    })
+  })
 
   it.each(IMAGE_FIELDS)(
     "$label を選ぶと data URL を載せた characterPack.set$kind を dispatch し、入力欄を空に戻す",

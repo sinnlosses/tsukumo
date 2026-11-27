@@ -1,4 +1,4 @@
-// 表情を消す前の確かめ。「消す」アイコンを押した直後だけ組み立て、押したカードに添う小さな吹き出しとして出す。
+// 表情と画像の行（顔・ミニ立ち絵・背景）を消す前の確かめ。「消す」を押した直後だけ組み立て、押した位置に添う小さな吹き出しとして出す。
 //
 // 画面全体は覆わず、押した口の位置（`anchor`）から自分で置き場所を決める。
 // top layer に出すので、`.character-card` の `overflow: hidden` には切り取られない。
@@ -24,11 +24,14 @@ const ESTIMATED_HEIGHT = 190
 type PortraitClearConfirmProps = {
   /** 押した「消す」アイコンを含むカードの位置（開いた瞬間の1回だけ測ったもの）。 */
   readonly anchor: DOMRect
-  /** 消そうとしている表情のラベル。 */
-  readonly label: string
-  /** 消したあとに代わりに出る表情（`default`）のラベル。 */
-  readonly fallbackLabel: string
-  readonly portraitUrl: string
+  /** 下に置くときの吹き出しの上端を、`anchor` の上端から高さのどれだけ下げた所に置くか（0〜1）。カードは重ねて添い、口の行は 1 で口を隠さず真下に置く。 */
+  readonly edgeAt: number
+  readonly ariaLabel: string
+  /** 縮図の横に出す見出し。 */
+  readonly heading: string
+  /** 消したあとどうなるかの一文。 */
+  readonly note: string
+  readonly thumbnailUrl: string
   /** 確かめの「消す」を押したとき。 */
   readonly onConfirm: () => void
   /** 「やめる」・Esc・外側のクリックのいずれでも呼ばれる（開いているかは呼び出し側が持つ）。 */
@@ -40,9 +43,9 @@ export function PortraitClearConfirm(props: PortraitClearConfirmProps): ReactEle
   return (
     <Dialog
       open={true}
-      ariaLabel="表情を消す"
+      ariaLabel={props.ariaLabel}
       backdrop="clear"
-      placement={anchoredPlacement(props.anchor)}
+      placement={anchoredPlacement(props.anchor, props.edgeAt)}
       onClose={props.onClose}
       className={styles["character-clear-confirm"]}
     >
@@ -57,11 +60,11 @@ export function PortraitClearConfirm(props: PortraitClearConfirmProps): ReactEle
       >
         <img
           className={styles["character-clear-confirm-portrait"]}
-          src={props.portraitUrl}
+          src={props.thumbnailUrl}
           alt=""
         />
         <Text element="span" size="secondary" tone="inherit" weight="bold" className="">
-          「{props.label}」を消しますか？
+          {props.heading}
         </Text>
       </HStack>
       <Text
@@ -71,7 +74,7 @@ export function PortraitClearConfirm(props: PortraitClearConfirmProps): ReactEle
         weight="inherit"
         className={styles["character-clear-confirm-note"]}
       >
-        この表情を使う場面では「{props.fallbackLabel}」が出ます。
+        {props.note}
       </Text>
       <HStack
         element="div"
@@ -116,15 +119,15 @@ export function PortraitClearConfirm(props: PortraitClearConfirmProps): ReactEle
  * はみ出さないよう左右・上下を詰める（`anchor` は `position: fixed` と同じ座標系。座標は
  * `<Dialog placement={{ kind: "at" }}>` が inline style へ置く）。
  */
-function anchoredPlacement(anchor: DOMRect): DialogPlacement {
+function anchoredPlacement(anchor: DOMRect, edgeAt: number): DialogPlacement {
   const maxLeft = Math.max(window.innerWidth - CONFIRM_WIDTH - VIEWPORT_MARGIN, VIEWPORT_MARGIN)
   const left = clamp(anchor.left, { min: VIEWPORT_MARGIN, max: maxLeft })
 
-  const below = anchor.top + anchor.height * 0.55
+  const below = anchor.top + anchor.height * edgeAt
   const fitsBelow = below + ESTIMATED_HEIGHT <= window.innerHeight - VIEWPORT_MARGIN
   const top = fitsBelow
     ? below
-    : Math.max(VIEWPORT_MARGIN, anchor.top - ESTIMATED_HEIGHT + anchor.height * 0.45)
+    : Math.max(VIEWPORT_MARGIN, anchor.top - ESTIMATED_HEIGHT + anchor.height * (1 - edgeAt))
 
   return { kind: "at", top, left }
 }

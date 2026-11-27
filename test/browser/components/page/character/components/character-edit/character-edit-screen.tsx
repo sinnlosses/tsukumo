@@ -62,7 +62,7 @@ export function renderCharacterEdit(
   )
 }
 
-/** 表情を消す前の確かめ（`PortraitClearConfirm`）。開いていなければ `null`。 */
+/** 表情と画像の行を消す前の確かめ（`PortraitClearConfirm`）。開いていなければ `null`。 */
 export function clearConfirmDialog(): Element | null {
   return document.querySelector(".character-clear-confirm")
 }

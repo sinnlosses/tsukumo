@@ -180,9 +180,11 @@ export function PortraitCard(props: {
       {confirmClear !== undefined && clear.kind === "shown" && (
         <PortraitClearConfirm
           anchor={confirmClear.anchor}
-          label={card.fullName}
-          fallbackLabel={clear.fallbackLabel}
-          portraitUrl={card.image.url}
+          edgeAt={0.55}
+          ariaLabel="表情を消す"
+          heading={`「${card.fullName}」を消しますか？`}
+          note={`この表情を使う場面では「${clear.fallbackLabel}」が出ます。`}
+          thumbnailUrl={card.image.url}
           onConfirm={() => {
             clear.onClear()
             setConfirmClear(undefined)

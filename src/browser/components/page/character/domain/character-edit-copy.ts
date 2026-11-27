@@ -18,6 +18,18 @@ export const MINI_LABEL = {
   absent: "いつもの立ち絵を縮めて使う",
 } as const
 
+/** 画像の行の「消す」の確かめの見出し。`subject` は行の読み上げの名前（顔・ミニ立ち絵・背景）。 */
+export function imageClearHeading(subject: string): string {
+  return `${subject}を消しますか？`
+}
+
+/** 画像の行を消したあとの状態を言う一文。行の状態の字（`absent`）に合わせる。 */
+export const IMAGE_CLEAR_NOTE = {
+  face: `消すと「${FACE_LABEL.absent}」になります。`,
+  mini: `消すと${MINI_LABEL.absent}ようになります。`,
+  background: `消すと「${BACKGROUND_LABEL.absent}」になります。`,
+} as const
+
 /** ミニ立ち絵に選べる種類。立ち絵と同じ。 */
 export const MINI_FILE_ACCEPT = ".svg,.png,.gif"
 
