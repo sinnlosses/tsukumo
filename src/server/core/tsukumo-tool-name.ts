@@ -18,6 +18,8 @@ export const QUESTION_BRIEF_TOOL_NAME = "question_brief"
 export const PART_CARD_TOOL_NAME = "report_part_card"
 /** 地図の箱の定義を引くツールの名前。載るのは仕事のときだけ。 */
 export const MAP_BOX_TOOL_NAME = "map_box"
+/** 自動判定に止められた呼び出しをお願いに出すよう申し出るツールの名前。載るのは仕事のときだけ。 */
+export const PERMISSION_REQUEST_TOOL_NAME = "permission_request"
 export const REMEMBER_TOOL_NAME = "remember"
 export const FORGET_TOOL_NAME = "forget"
 

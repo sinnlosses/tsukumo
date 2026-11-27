@@ -26,17 +26,11 @@ function setup() {
   const events: SessionEvent[] = []
   const notices: string[] = []
   const asked: (readonly PendingAsk[])[] = []
-  const scheduled = new Set<{ readonly run: () => void }>()
   const grants = createDenialGrants({
     onEvent: (event) => events.push(event),
     sendNotice: (text) => {
       notices.push(text)
       return `notice-${String(notices.length)}`
-    },
-    schedule: (run) => {
-      const entry = { run }
-      scheduled.add(entry)
-      return () => scheduled.delete(entry)
     },
   })
   const queue = createPendingAnswerQueue({
@@ -49,19 +43,12 @@ function setup() {
     review: grants.review("Write", [input], id),
     result: queue.ask({ id, toolName: "Write", input }),
   })
-  /** 予約された知らせを、待つ時間が過ぎたものとして全部走らせる。 */
-  const elapse = () => {
-    for (const entry of scheduled) {
-      scheduled.delete(entry)
-      entry.run()
-    }
-  }
-  /** 拒否して、知らせるまでの待ちを過ぎさせる。 */
+  /** 拒否して、モデルがお願いを申し出る。 */
   const denyShown = (deniedCallValue: DeniedCall) => {
     grants.deny(deniedCallValue)
-    elapse()
+    grants.request()
   }
-  return { events, notices, asked, grants, queue, call, elapse, denyShown, scheduled }
+  return { events, notices, asked, grants, queue, call, denyShown }
 }
 
 describe("createDenialGrants", () => {
@@ -203,25 +190,43 @@ describe("createDenialGrants", () => {
     ])
   })
 
-  it("知らせるまで待つあいだに同じ呼び出しが打ち直されたら、画面へ知らせずに捨てる", () => {
-    const { grants, events, elapse, scheduled } = setup()
+  it("申し出るまでは画面へ知らせず、申し出ると控えていた拒否を知らせて件数を返す", () => {
+    const { grants, events } = setup()
     grants.deny(deniedCall())
-    expect(scheduled.size).toBe(1)
-
-    grants.review("Write", [DENIED_INPUT], "toolu_retry")
-    elapse()
-
     expect(events).toEqual([])
-    expect(grants.answer("toolu_denied", { kind: "allow" })).toBe(false)
+
+    expect(grants.request()).toBe(1)
+
+    expect(events.map((event) => event.kind)).toEqual(["permission-denied"])
+    expect(grants.request()).toBe(0)
   })
 
-  it("待つあいだにターンが終わったら、待たずに知らせる", () => {
-    const { grants, events, scheduled } = setup()
+  it("申し出る前に同じ呼び出しが打ち直されたら、知らせずに捨てる", () => {
+    const { grants, events } = setup()
+    grants.deny(deniedCall())
+
+    grants.review("Write", [DENIED_INPUT], "toolu_retry")
+
+    expect(grants.request()).toBe(0)
+    expect(events).toEqual([])
+  })
+
+  it("申し出の無いままターンが終わったら、回避できたものとして知らせずに捨てる", () => {
+    const { grants, events } = setup()
     grants.deny(deniedCall())
 
     grants.finishTurn([])
 
-    expect(events.map((event) => event.kind)).toEqual(["permission-denied"])
-    expect(scheduled.size).toBe(0)
+    expect(grants.request()).toBe(0)
+    expect(events).toEqual([])
+  })
+
+  it("お願いに出した拒否は、ターンが終わっても答えを待って残る", () => {
+    const { grants, denyShown } = setup()
+    denyShown(deniedCall())
+
+    grants.finishTurn([])
+
+    expect(grants.answer("toolu_denied", { kind: "allow" })).toBe(true)
   })
 })

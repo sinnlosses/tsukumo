@@ -38,6 +38,7 @@ describe("remember / forget ツール", () => {
         () => {},
         () => {},
         allowsRemember,
+        () => 0,
       )
   }
 

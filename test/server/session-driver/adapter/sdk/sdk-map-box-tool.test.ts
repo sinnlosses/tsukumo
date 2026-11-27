@@ -30,6 +30,7 @@ function serverAt(dir: string) {
     () => {},
     () => {},
     () => true,
+    () => 0,
   )
 }
 

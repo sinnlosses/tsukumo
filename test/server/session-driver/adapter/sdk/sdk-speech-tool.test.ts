@@ -43,6 +43,7 @@ describe("speak の差し戻し", () => {
         () => {},
         () => {},
         () => true,
+        () => 0,
       ),
       "speak",
       CLOSING,

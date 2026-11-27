@@ -141,12 +141,6 @@ export function startSdkDriver(given: SessionDriverOptions): SessionDriver {
       ledgerIntake.noteSent(uuid, "denial-notice")
       return uuid
     },
-    schedule: (run, delayMs) => {
-      const timer = setTimeout(run, delayMs)
-      return () => {
-        clearTimeout(timer)
-      }
-    },
   })
   const queue = createPendingAnswerQueue({
     granted: denials.takeArmed,
@@ -225,6 +219,7 @@ export function startSdkDriver(given: SessionDriverOptions): SessionDriver {
           options.onEvent,
           queue.holdBrief,
           externalToolMark.allowsRemember,
+          denials.request,
         ),
       },
       canUseTool: (toolName, toolInput, { signal, toolUseID }) =>

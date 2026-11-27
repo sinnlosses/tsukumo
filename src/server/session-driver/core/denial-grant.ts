@@ -1,5 +1,6 @@
 // 自動判定の拒否と、一度だけの許可の印。セッション1つに1つ。
-// 拒否を画面へ知らせ、利用者が許可したら、同じツール・同じ入力の次の1回だけを `canUseTool` で通す印を持つ。
+// 拒否は黙って控え、モデルが別の手で回避できずにお願いを申し出たときだけ画面へ知らせる。
+// 利用者が許可したら、同じツール・同じ入力の次の1回だけを `canUseTool` で通す印を持つ。
 //
 // 拒否された呼び出しの入力は照合の鍵にだけ使い、イベント・ログ・ファイルへ写さない。
 
@@ -30,16 +31,17 @@ export type DenialGrantHandlers = {
   readonly onEvent: (event: SessionEvent) => void
   /** モデルへ差し込みの発言を送り、送った発言の uuid を返す。 */
   readonly sendNotice: (text: string) => string
-  /** `delayMs` 後に `run` を1回呼ぶ予約をし、取り消す関数を返す。 */
-  readonly schedule: (run: () => void, delayMs: number) => () => void
 }
 
 export type DenialGrants = {
   /**
-   * 拒否を積み、{@link DENIAL_SHOW_DELAY_MS} 待ってから画面へ知らせる。待つあいだに同じ鍵の打ち直しが来たら、知らせずに捨てる。
-   * 同じ鍵の答えていない拒否は下げる。サブエージェントの中の拒否は積まない。
+   * 拒否を画面へ知らせずに控える。同じ鍵の答えていない拒否は下げる。サブエージェントの中の拒否は控えない。
    */
   readonly deny: (call: DeniedCall) => void
+  /**
+   * モデルが回避できずにお願いを申し出た。控えている拒否を全部画面へ知らせ、知らせた件数を返す。
+   */
+  readonly request: () => number
   /**
    * 拒否に答える。`allow` は印を立てて許可を、`deny` は断ったことをモデルへ知らせる。
    * 知らない id・答えの種類が合わないときは何もせず `false`。
@@ -58,25 +60,22 @@ export type DenialGrants = {
   /** `canUseTool` に来た呼び出しに通す控えがあれば消して `true`。 */
   readonly takeArmed: (toolUseId: string) => boolean
   /**
-   * ターンが終わった。待っている拒否はすぐ画面へ知らせる。
+   * ターンが終わった。申し出の無いまま控えていた拒否は、回避できたものとして知らせずに捨てる。
    * そのターンが受け取った入力に許可の知らせがあれば、まだ使われていない印を捨てる。
    */
   readonly finishTurn: (consumedInputUuids: readonly string[]) => void
-  /** 拒否・印・控えを全て捨て、待っている知らせを取り消す（セッションを閉じたとき）。 */
+  /** 拒否・印・控えを全て捨てる（セッションを閉じたとき）。 */
   readonly clear: () => void
 }
-
-/** 拒否を画面へ知らせるまで待つ時間。同じ入力の打ち直しは、ふつうこの間に来る。 */
-const DENIAL_SHOW_DELAY_MS = 15_000
 
 /** 拒否1件と印の照合に使う鍵。 */
 type CallKey = string
 
-/** 積んだ拒否1件。`cancelShow` があるあいだは、まだ画面へ知らせていない。 */
+/** 控えた拒否1件。`shown` が偽のあいだは、まだ画面へ知らせていない。 */
 type HeldDenial = {
   readonly key: CallKey
   readonly call: DeniedCall
-  readonly cancelShow?: () => void
+  readonly shown: boolean
 }
 
 type Grant = { readonly noticeUuid: string }
@@ -89,10 +88,8 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
 
   const drop = (id: string, denial: HeldDenial): void => {
     denials.delete(id)
-    if (denial.cancelShow === undefined) {
+    if (denial.shown) {
       handlers.onEvent({ kind: "permission-denial-settled", toolUseId: id })
-    } else {
-      denial.cancelShow()
     }
   }
 
@@ -104,16 +101,6 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
     }
   }
 
-  const show = (id: string): void => {
-    const denial = denials.get(id)
-    if (denial?.cancelShow === undefined) {
-      return
-    }
-    denial.cancelShow()
-    denials.set(id, { key: denial.key, call: denial.call })
-    handlers.onEvent({ kind: "permission-denied", denial: denialOf(denial.call) })
-  }
-
   return {
     deny: (call) => {
       if (call.agentId !== undefined) {
@@ -121,15 +108,21 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
       }
       const key = callKey(call.toolName, call.input)
       settleSameKey([key])
-      const cancelShow = handlers.schedule(() => {
-        show(call.toolUseId)
-      }, DENIAL_SHOW_DELAY_MS)
-      denials.set(call.toolUseId, { key, call, cancelShow })
+      denials.set(call.toolUseId, { key, call, shown: false })
+    },
+
+    request: () => {
+      const held = [...denials].filter(([, denial]) => !denial.shown)
+      for (const [id, denial] of held) {
+        denials.set(id, { ...denial, shown: true })
+        handlers.onEvent({ kind: "permission-denied", denial: denialOf(denial.call) })
+      }
+      return held.length
     },
 
     answer: (id, answer) => {
       const denial = denials.get(id)
-      if (denial === undefined || denial.cancelShow !== undefined || answer.kind === "answers") {
+      if (denial === undefined || !denial.shown || answer.kind === "answers") {
         return false
       }
       drop(id, denial)
@@ -157,8 +150,10 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
     takeArmed: (toolUseId) => armed.delete(toolUseId),
 
     finishTurn: (consumedInputUuids) => {
-      for (const id of denials.keys()) {
-        show(id)
+      for (const [id, denial] of denials) {
+        if (!denial.shown) {
+          denials.delete(id)
+        }
       }
       for (const [key, grant] of grants) {
         if (consumedInputUuids.includes(grant.noticeUuid)) {
@@ -168,13 +163,31 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
     },
 
     clear: () => {
-      for (const denial of denials.values()) {
-        denial.cancelShow?.()
-      }
       denials.clear()
       grants.clear()
       armed.clear()
     },
+  }
+}
+
+/** モデルがお願いを申し出るツールの説明。 */
+export const PERMISSION_REQUEST_TOOL_DESCRIPTION =
+  "自動判定に止められた呼び出しを、別の手で回避できなかったときだけ呼ぶ。このターンで止められて、まだ打ち直していない呼び出しを、画面の「一度だけ許可」「断る」のお願いに出す。回避できたときは呼ばない。"
+
+/** お願いを申し出たときの返事。`shownCount` は画面へ知らせた件数。 */
+export function permissionRequestReply(shownCount: number): {
+  readonly text: string
+  readonly isError: boolean
+} {
+  if (shownCount === 0) {
+    return {
+      text: "お願いに出す拒否が無い（このターンで止められた呼び出しが無いか、もう打ち直したか、すでにお願いに出ている）。",
+      isError: true,
+    }
+  }
+  return {
+    text: `${String(shownCount)}件をお願いに出した。答えは <tsukumo-permission> で包まれた発言で届く。待つあいだに進められる作業が無ければ、ターンを終えてよい。`,
+    isError: false,
   }
 }
 

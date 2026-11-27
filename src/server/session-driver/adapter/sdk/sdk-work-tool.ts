@@ -1,4 +1,4 @@
-// 仕事のときだけ載る `work_plan` / `phase_result` / `question_brief` ツール。
+// 仕事のときだけ載る `work_plan` / `phase_result` / `question_brief` / `permission_request` ツール。
 
 import { tool } from "@anthropic-ai/claude-agent-sdk"
 import { z } from "zod"
@@ -10,6 +10,7 @@ import {
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { workPlanShape } from "../../../../shared/session/work-plan.ts"
 import {
+  PERMISSION_REQUEST_TOOL_NAME,
   PHASE_RESULT_TOOL_NAME,
   QUESTION_BRIEF_TOOL_NAME,
   WORK_PLAN_TOOL_NAME,
@@ -40,6 +41,10 @@ import {
   WORK_PLAN_TOOL_DESCRIPTION,
 } from "../../../work-plan/core/work-plan-tool.ts"
 import type { CallReview } from "../../core/call-review.ts"
+import {
+  PERMISSION_REQUEST_TOOL_DESCRIPTION,
+  permissionRequestReply,
+} from "../../core/denial-grant.ts"
 
 /**
  * ワークプランを受け取るツール。引数の形は shared の `workPlanShape` に説明文を足したもの。
@@ -94,6 +99,17 @@ export function phaseResultTool(review: CallReview, onEvent: (event: SessionEven
       }
     },
   )
+}
+
+/** 自動判定に止められた呼び出しをお願いに出すよう申し出るツール。引数は持たない。 */
+export function permissionRequestTool(request: () => number) {
+  return tool(PERMISSION_REQUEST_TOOL_NAME, PERMISSION_REQUEST_TOOL_DESCRIPTION, {}, async () => {
+    const answer = permissionRequestReply(request())
+    return {
+      content: [{ type: "text" as const, text: answer.text }],
+      isError: answer.isError,
+    }
+  })
 }
 
 /** 質問の添え書きを受け取るツール。形の外の検査と預け先への受け渡しは `answerQuestionBriefCall`。 */

@@ -1,5 +1,5 @@
 // tsukumo がプロセス内の MCP サーバとして提供するツール。
-// `speak`、雑談のときの `remember` / `forget`、仕事のときの `report` / `work_plan` / `phase_result` / `question_brief` / `report_part_card` / `map_box`。
+// `speak`、雑談のときの `remember` / `forget`、仕事のときの `report` / `work_plan` / `phase_result` / `question_brief` / `report_part_card` / `map_box` / `permission_request`。
 // `diary` と `usage_review_*` はここには載らない（どちらも会話とは別の使い捨ての問い合わせ。`queryDiary` / `queryUsageReview`）。
 //
 // サーバの名前とツールの名前は `TSUKUMO_MCP_SERVER_NAME` と `*_TOOL_NAME` が持つ。
@@ -17,12 +17,17 @@ import { forgetTool, rememberTool } from "./sdk-memory-tool.ts"
 import { partCardTool } from "./sdk-part-card-tool.ts"
 import { reportTool } from "./sdk-report-tool.ts"
 import { speakTool } from "./sdk-speech-tool.ts"
-import { phaseResultTool, questionBriefTool, workPlanTool } from "./sdk-work-tool.ts"
+import {
+  permissionRequestTool,
+  phaseResultTool,
+  questionBriefTool,
+  workPlanTool,
+} from "./sdk-work-tool.ts"
 
 /**
  * プロセス内の MCP サーバ。
  * 戻り値は既定が "ok" だけで、tsukumo の内部の状態や画面の事情がモデルへ戻る経路を作らない（`docs/architecture/adr/0009-speech-via-tool.md`）。
- * 例外は `speak`（仕事のときだけ）と `report` と `work_plan` と `phase_result` と `question_brief` と `report_part_card` と `map_box` と `remember` / `forget`。
+ * 例外は `speak`（仕事のときだけ）と `report` と `work_plan` と `phase_result` と `question_brief` と `report_part_card` と `map_box` と `permission_request` と `remember` / `forget`。
  * `remember` / `forget` が返すのは、書けなかった・消せなかった理由の固定の文面だけ（`rememberReply` / `forgetReply`）。
  * `remember` は `allowsRemember` が偽のあいだ口を呼ばずに断る（外部由来の印）。
  * `phase_result` が返すのは、帯の今の段（帯を動かさなかったらそのこと）か、形の崩れの直し方だけ。
@@ -39,6 +44,7 @@ import { phaseResultTool, questionBriefTool, workPlanTool } from "./sdk-work-too
  * `question_brief` も仕事のときだけで、返すのは崩れた添え書きの直し方だけ。受け付けた添え書きは `holdBrief` に預ける。
  * `report_part_card` も仕事のときだけで、返すのは部品の文法カード（JSON Schema と例）か、引ける名前の一覧だけ。
  * `map_box` も仕事のときだけで、返すのは箱の定義か断る理由だけ。
+ * `permission_request` も仕事のときだけで、返すのはお願いに出した件数か、出すものが無いことだけ。
  *
  * セリフそのものは、この handler ではなく `assistant` メッセージの変換から取り出す（`toSessionEvents`）。
  * 受け取る関数を1つにしておくと、イベントの流れが1本で済む。
@@ -54,6 +60,7 @@ export function tsukumoServer(
   onEvent: (event: SessionEvent) => void,
   holdBrief: (briefs: readonly QuestionBrief[]) => void,
   allowsRemember: () => boolean,
+  requestPermission: () => number,
 ) {
   return createSdkMcpServer({
     name: TSUKUMO_MCP_SERVER_NAME,
@@ -68,6 +75,7 @@ export function tsukumoServer(
             questionBriefTool(holdBrief),
             partCardTool(),
             mapBoxTool(cwd),
+            permissionRequestTool(requestPermission),
           ]
         : []),
       ...(mode.kind === "chat"

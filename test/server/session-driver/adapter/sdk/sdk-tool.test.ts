@@ -9,7 +9,7 @@ import { CHAT_MODE, TOOL_EXPRESSIONS, FAKE_CWD, workServer } from "../../../../f
 // `tools/call` で確かめる（サーバの中身を覗かず、公開された口だけを通す）。
 
 describe("tsukumoServer", () => {
-  it("仕事のときは report と work_plan と phase_result と question_brief と report_part_card が載り、remember / forget と見直しの2つは載らない", async () => {
+  it("仕事のときは report と work_plan と phase_result と question_brief と report_part_card と map_box と permission_request が載り、remember / forget と見直しの2つは載らない", async () => {
     const names = await listedToolNames(workServer())
 
     expect(names).toEqual([
@@ -20,6 +20,7 @@ describe("tsukumoServer", () => {
       "question_brief",
       "report_part_card",
       "map_box",
+      "permission_request",
     ])
   })
 
@@ -34,6 +35,7 @@ describe("tsukumoServer", () => {
         () => {},
         () => {},
         () => true,
+        () => 0,
       ),
     )
 
