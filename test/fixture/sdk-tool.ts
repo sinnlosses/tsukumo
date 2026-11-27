@@ -71,6 +71,6 @@ export function workServer(
       heldBriefs.push(briefs)
     },
     () => true,
-    () => 0,
+    () => false,
   )
 }

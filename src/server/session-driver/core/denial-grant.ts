@@ -39,9 +39,10 @@ export type DenialGrants = {
    */
   readonly deny: (call: DeniedCall) => void
   /**
-   * モデルが回避できずにお願いを申し出た。控えている拒否を全部画面へ知らせ、知らせた件数を返す。
+   * モデルが回避できずにお願いを申し出た。申し出は直前の拒否を指すので、控えている拒否のうち最後の1件だけを画面へ知らせ、
+   * それより前の控えは回避できたものとして知らせずに捨てる。知らせたら `true`。
    */
-  readonly request: () => number
+  readonly request: () => boolean
   /**
    * 拒否に答える。`allow` は印を立てて許可を、`deny` は断ったことをモデルへ知らせる。
    * 知らない id・答えの種類が合わないときは何もせず `false`。
@@ -113,11 +114,17 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
 
     request: () => {
       const held = [...denials].filter(([, denial]) => !denial.shown)
-      for (const [id, denial] of held) {
-        denials.set(id, { ...denial, shown: true })
-        handlers.onEvent({ kind: "permission-denied", denial: denialOf(denial.call) })
+      const latest = held.at(-1)
+      for (const [id] of held) {
+        denials.delete(id)
       }
-      return held.length
+      if (latest === undefined) {
+        return false
+      }
+      const [id, denial] = latest
+      denials.set(id, { ...denial, shown: true })
+      handlers.onEvent({ kind: "permission-denied", denial: denialOf(denial.call) })
+      return true
     },
 
     answer: (id, answer) => {
@@ -172,21 +179,21 @@ export function createDenialGrants(handlers: DenialGrantHandlers): DenialGrants 
 
 /** モデルがお願いを申し出るツールの説明。 */
 export const PERMISSION_REQUEST_TOOL_DESCRIPTION =
-  "自動判定に止められた呼び出しを、別の手で回避できなかったときだけ呼ぶ。このターンで止められて、まだ打ち直していない呼び出しを、画面の「一度だけ許可」「断る」のお願いに出す。回避できたときは呼ばない。"
+  "自動判定に止められた呼び出しを別の手で回避できなかったときだけ、その直後（ほかの止められる呼び出しより前）に呼ぶ。直前に止められた呼び出し1件を、画面の「一度だけ許可」「断る」のお願いに出す。回避できたときは呼ばない。"
 
-/** お願いを申し出たときの返事。`shownCount` は画面へ知らせた件数。 */
-export function permissionRequestReply(shownCount: number): {
+/** お願いを申し出たときの返事。`shown` は画面へ知らせたか。 */
+export function permissionRequestReply(shown: boolean): {
   readonly text: string
   readonly isError: boolean
 } {
-  if (shownCount === 0) {
+  if (!shown) {
     return {
       text: "お願いに出す拒否が無い（このターンで止められた呼び出しが無いか、もう打ち直したか、すでにお願いに出ている）。",
       isError: true,
     }
   }
   return {
-    text: `${String(shownCount)}件をお願いに出した。答えは <tsukumo-permission> で包まれた発言で届く。待つあいだに進められる作業が無ければ、ターンを終えてよい。`,
+    text: "直前に止められた呼び出しをお願いに出した。答えは <tsukumo-permission> で包まれた発言で届く。待つあいだに進められる作業が無ければ、ターンを終えてよい。",
     isError: false,
   }
 }

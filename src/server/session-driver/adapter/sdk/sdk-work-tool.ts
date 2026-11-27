@@ -102,7 +102,7 @@ export function phaseResultTool(review: CallReview, onEvent: (event: SessionEven
 }
 
 /** 自動判定に止められた呼び出しをお願いに出すよう申し出るツール。引数は持たない。 */
-export function permissionRequestTool(request: () => number) {
+export function permissionRequestTool(request: () => boolean) {
   return tool(PERMISSION_REQUEST_TOOL_NAME, PERMISSION_REQUEST_TOOL_DESCRIPTION, {}, async () => {
     const answer = permissionRequestReply(request())
     return {

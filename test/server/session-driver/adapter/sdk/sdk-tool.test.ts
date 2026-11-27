@@ -35,7 +35,7 @@ describe("tsukumoServer", () => {
         () => {},
         () => {},
         () => true,
-        () => 0,
+        () => false,
       ),
     )
 

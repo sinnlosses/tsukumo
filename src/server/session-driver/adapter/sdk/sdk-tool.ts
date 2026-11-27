@@ -60,7 +60,7 @@ export function tsukumoServer(
   onEvent: (event: SessionEvent) => void,
   holdBrief: (briefs: readonly QuestionBrief[]) => void,
   allowsRemember: () => boolean,
-  requestPermission: () => number,
+  requestPermission: () => boolean,
 ) {
   return createSdkMcpServer({
     name: TSUKUMO_MCP_SERVER_NAME,

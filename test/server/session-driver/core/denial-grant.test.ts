@@ -190,15 +190,29 @@ describe("createDenialGrants", () => {
     ])
   })
 
-  it("申し出るまでは画面へ知らせず、申し出ると控えていた拒否を知らせて件数を返す", () => {
+  it("申し出るまでは画面へ知らせず、申し出ると控えていた拒否を知らせる", () => {
     const { grants, events } = setup()
     grants.deny(deniedCall())
     expect(events).toEqual([])
 
-    expect(grants.request()).toBe(1)
+    expect(grants.request()).toBe(true)
 
     expect(events.map((event) => event.kind)).toEqual(["permission-denied"])
-    expect(grants.request()).toBe(0)
+    expect(grants.request()).toBe(false)
+  })
+
+  it("申し出は直前の拒否だけを知らせ、それより前に控えた拒否は回避できたものとして捨てる", () => {
+    const { grants, events } = setup()
+    grants.deny(deniedCall({ toolUseId: "toolu_avoided", input: { n: 1 } }))
+    grants.deny(deniedCall({ toolUseId: "toolu_stuck", input: { n: 2 } }))
+
+    expect(grants.request()).toBe(true)
+
+    expect(
+      events.map((event) => event.kind === "permission-denied" && event.denial.toolUseId),
+    ).toEqual(["toolu_stuck"])
+    expect(grants.request()).toBe(false)
+    expect(grants.answer("toolu_avoided", { kind: "allow" })).toBe(false)
   })
 
   it("申し出る前に同じ呼び出しが打ち直されたら、知らせずに捨てる", () => {
@@ -207,7 +221,7 @@ describe("createDenialGrants", () => {
 
     grants.review("Write", [DENIED_INPUT], "toolu_retry")
 
-    expect(grants.request()).toBe(0)
+    expect(grants.request()).toBe(false)
     expect(events).toEqual([])
   })
 
@@ -217,7 +231,7 @@ describe("createDenialGrants", () => {
 
     grants.finishTurn([])
 
-    expect(grants.request()).toBe(0)
+    expect(grants.request()).toBe(false)
     expect(events).toEqual([])
   })
 
