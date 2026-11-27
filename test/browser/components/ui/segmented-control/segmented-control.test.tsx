@@ -34,6 +34,20 @@ describe("SegmentedControl", () => {
     expect(onChange).toHaveBeenCalledWith("a")
   })
 
+  it("size を渡しても項目と選びは同じに出る", () => {
+    render(
+      <SegmentedControl
+        label="ダミー"
+        size="sm"
+        value="a"
+        items={ITEMS}
+        onChange={vi.fn<() => void>()}
+      />,
+    )
+
+    expect(screen.getByRole("radio", { name: /ダミーA/ }).getAttribute("aria-checked")).toBe("true")
+  })
+
   it("icon が項目の中に出る", () => {
     render(
       <SegmentedControl label="ダミー" value="b" items={ITEMS} onChange={vi.fn<() => void>()} />,

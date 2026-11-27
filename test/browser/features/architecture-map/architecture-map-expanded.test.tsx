@@ -18,6 +18,7 @@ afterEach(() => {
     selected: undefined,
     lit: undefined,
     expanded: false,
+    layer: "structure",
     badge: undefined,
     sidebarTab: "tasks",
     unseenPointCount: 0,
@@ -112,6 +113,33 @@ describe("ArchitectureMapExpanded", () => {
     expect(screen.getByText(/このリポジトリは何で/)).toBeTruthy()
     expect(screen.getByText("矢印の数は import の本数")).toBeTruthy()
     expect(screen.getByText("4")).toBeTruthy()
+  })
+
+  it("レイヤーの切り替えは3つで初めは構造。替えると下端の問いが替わり、図の箱の位置と倍率は変わらない", async () => {
+    renderExpanded()
+    await screen.findByText(/このリポジトリは何で/)
+    const group = screen.getByRole("radiogroup", { name: "レイヤー" })
+    const radios = within(group).getAllByRole("radio")
+    expect(radios.map((radio) => radio.textContent)).toEqual(["構造", "理由", "変化"])
+    expect(screen.getByRole("radio", { name: "構造" }).getAttribute("aria-checked")).toBe("true")
+    const rectsOf = () =>
+      Array.from(
+        screen
+          .getByTestId("architecture-map-diagram")
+          .querySelectorAll("[data-box] > rect:not(clipPath rect)"),
+        (rect) => `${rect.getAttribute("x") ?? ""},${rect.getAttribute("y") ?? ""}`,
+      )
+    const before = { rects: rectsOf(), scale: scale() }
+
+    fireEvent.click(screen.getByRole("radio", { name: "理由" }))
+    expect(screen.getByText("なぜこの境界で、なぜこの向きの依存か")).toBeTruthy()
+    expect(screen.queryByText(/このリポジトリは何で/)).toBeNull()
+    expect(screen.getByText("矢印の数は import の本数")).toBeTruthy()
+    fireEvent.click(screen.getByRole("radio", { name: "変化" }))
+    expect(screen.getByText("何がいつ変わったか")).toBeTruthy()
+
+    expect(before.rects.length).toBeGreaterThan(0)
+    expect({ rects: rectsOf(), scale: scale() }).toEqual(before)
   })
 
   it("子を持つ箱を押すと潜ってパンくずが伸び、パンくずで戻れる。子を持たない箱は選ぶだけ", async () => {

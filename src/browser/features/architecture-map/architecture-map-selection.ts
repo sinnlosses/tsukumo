@@ -16,6 +16,8 @@ export type SelectedBox = {
 
 type SidebarTab = "tasks" | "map"
 
+export type MapLayer = "structure" | "reason" | "change"
+
 type ArchitectureMapSelectionState = {
   readonly selected?: SelectedBox
   /** 本文・セリフのバッジに触れている箱の ID。地図の図が光らせる。 */
@@ -23,6 +25,9 @@ type ArchitectureMapSelectionState = {
   /** 光らせる箱がある図（中・小の箱は親の図）。引けるまでは無い。 */
   readonly litView?: MapView
   readonly expanded: boolean
+  /** 箱を選んでも外しても変わらない。 */
+  readonly layer: MapLayer
+  readonly chooseLayer: (layer: MapLayer) => void
   readonly sidebarTab: SidebarTab
   /** 地図のタブを開いていないあいだに、会話から指された回数。 */
   readonly unseenPointCount: number
@@ -47,6 +52,10 @@ type ArchitectureMapSelectionState = {
 
 export const useArchitectureMapSelection = create<ArchitectureMapSelectionState>()((set) => ({
   expanded: false,
+  layer: "structure",
+  chooseLayer: (layer) => {
+    set({ layer })
+  },
   sidebarTab: "tasks",
   unseenPointCount: 0,
   setLit: (lit) => {

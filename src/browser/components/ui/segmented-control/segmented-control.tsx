@@ -19,6 +19,8 @@ type SegmentedControlProps<T extends string> = {
   readonly value: T
   readonly items: readonly SegmentItem<T>[]
   readonly onChange: (value: T) => void
+  /** 渡さなければ Astryx の既定の大きさ。 */
+  readonly size?: "sm" | "md" | "lg"
 }
 
 export function SegmentedControl<T extends string>(props: SegmentedControlProps<T>): ReactElement {
@@ -26,6 +28,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
     <AstryxSegmentedControl
       label={props.label}
       value={props.value}
+      {...(props.size === undefined ? {} : { size: props.size })}
       onChange={(next) => {
         const item = props.items.find((candidate) => candidate.value === next)
         if (item !== undefined) props.onChange(item.value)

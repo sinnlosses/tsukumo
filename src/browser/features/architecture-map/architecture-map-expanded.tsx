@@ -25,7 +25,11 @@ import { rpc } from "../../stores/rpc.ts"
 import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import styles from "./architecture-map-expanded.module.css"
 import { mapGeometryOf } from "./architecture-map-geometry.ts"
-import { type SelectedBox, useArchitectureMapSelection } from "./architecture-map-selection.ts"
+import {
+  type MapLayer,
+  type SelectedBox,
+  useArchitectureMapSelection,
+} from "./architecture-map-selection.ts"
 import {
   fitViewport,
   movedViewport,
@@ -35,6 +39,7 @@ import {
   zoomedViewport,
 } from "./architecture-map-viewport.ts"
 import { ancestorIdsOf } from "./map-box-lookup.ts"
+import { MapLayerSwitch } from "./map-layer-switch.tsx"
 import { useArchitectureMapOverview } from "./use-architecture-map.ts"
 import { useBlockingWheel } from "./use-blocking-wheel.ts"
 import { useStageGesture } from "./use-stage-gesture.ts"
@@ -44,6 +49,11 @@ const QUESTION = {
   2: "この機能は何を受け持ち、どこから受けてどこへ渡すか",
   3: "このディレクトリには何が置かれ、親の機能の中でどの役か",
 } as const satisfies Record<MapView["level"], string>
+
+const LAYER_QUESTION = {
+  reason: "なぜこの境界で、なぜこの向きの依存か",
+  change: "何がいつ変わったか",
+} as const satisfies Record<Exclude<MapLayer, "structure">, string>
 
 const NO_FRAME: Size = { width: 0, height: 0 }
 
@@ -63,6 +73,7 @@ type Adjustment = { readonly viewport?: Viewport }
 
 function Expanded(props: { readonly overview: MapReady }): ReactElement {
   const collapse = useArchitectureMapSelection((state) => state.collapse)
+  const layer = useArchitectureMapSelection((state) => state.layer)
   const selected = useArchitectureMapSelection((state) => state.selected)
   const selectBox = useArchitectureMapSelection((state) => state.selectBox)
   const attachBadge = useArchitectureMapSelection((state) => state.attachBadge)
@@ -245,6 +256,7 @@ function Expanded(props: { readonly overview: MapReady }): ReactElement {
           }))}
         />
         <div className={styles["expanded-controls"]}>
+          <MapLayerSwitch />
           <ControlButton
             ariaLabel="縮小"
             onClick={() => {
@@ -321,7 +333,7 @@ function Expanded(props: { readonly overview: MapReady }): ReactElement {
         )}
       </div>
       <p className={styles["expanded-legend"]}>
-        <span>{QUESTION[current.view.level]}</span>
+        <span>{layer === "structure" ? QUESTION[current.view.level] : LAYER_QUESTION[layer]}</span>
         <span>矢印の数は import の本数</span>
       </p>
     </div>

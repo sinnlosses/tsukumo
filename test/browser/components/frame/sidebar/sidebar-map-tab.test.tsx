@@ -30,6 +30,7 @@ afterEach(() => {
     selected: undefined,
     lit: undefined,
     expanded: false,
+    layer: "structure",
     sidebarTab: "tasks",
     unseenPointCount: 0,
   })
@@ -157,6 +158,39 @@ describe("Sidebar の地図のタブ", () => {
     expect(screen.getByRole("button", { name: "広げる" })).toBeTruthy()
   })
 
+  it("レイヤーの切り替えは「広げる」と並んで3つあり、初めは構造。地図のタブで替えると広げた地図の状態も同じになる", async () => {
+    renderSidebar(rpcOutput(ready()))
+    fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+
+    const group = await screen.findByRole("radiogroup", { name: "レイヤー" })
+    expect(
+      Array.from(group.querySelectorAll("[role='radio']"), (radio) => radio.textContent),
+    ).toEqual(["構造", "理由", "変化"])
+    expect(screen.getByRole("radio", { name: "構造" }).getAttribute("aria-checked")).toBe("true")
+    expect(group.parentElement?.parentElement).toBe(
+      screen.getByRole("button", { name: "広げる" }).parentElement,
+    )
+
+    fireEvent.click(screen.getByRole("radio", { name: "変化" }))
+
+    expect(useArchitectureMapSelection.getState().layer).toBe("change")
+    expect(screen.getByRole("radio", { name: "変化" }).getAttribute("aria-checked")).toBe("true")
+  })
+
+  it("箱を選んでも外しても、レイヤーは変わらない", async () => {
+    renderSidebar(rpcOutput(ready()))
+    fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+    fireEvent.click(await screen.findByRole("radio", { name: "理由" }))
+
+    fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
+    expect(useArchitectureMapSelection.getState().layer).toBe("reason")
+    act(() => {
+      useArchitectureMapSelection.getState().clearSelection()
+    })
+
+    expect(useArchitectureMapSelection.getState().layer).toBe("reason")
+  })
+
   it("ミニマップで箱を押すと役割・目的・概要・置き場・用語・つながりが出て、adr の字は出ない", async () => {
     renderSidebar(rpcOutput(ready()))
     fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
@@ -262,8 +296,27 @@ describe("Sidebar の地図のタブ", () => {
       )
       fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
       fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
+      fireEvent.click(screen.getByRole("radio", { name: "変化" }))
       return screen.getByRole("region", { name: "アルファの説明" }).textContent
     }
+
+    it("構造では変更頻度の節が出ない", async () => {
+      renderSidebar(
+        rpcOutput({
+          ...ready(),
+          view: {
+            ...WHOLE,
+            boxes: [box("alpha", { title: "アルファ", changeFrequency: { commitCount: 9 } })],
+          },
+        }),
+      )
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
+
+      expect(screen.getByRole("region", { name: "アルファの説明" }).textContent).not.toContain(
+        "変更頻度",
+      )
+    })
 
     it("commits の数と最終更新の日が出る", async () => {
       const text = await descriptionOf({
@@ -288,10 +341,59 @@ describe("Sidebar の地図のタブ", () => {
       expect(await descriptionOf({})).not.toContain("変更頻度")
     })
 
-    it("外の世界の箱には節を出さない", async () => {
-      expect(
-        await descriptionOf({ external: true, changeFrequency: { commitCount: 3 } }),
-      ).not.toContain("変更頻度")
+    it("外の世界の箱は件数を出さず「集計の外」の1行だけを出す", async () => {
+      const text = await descriptionOf({ external: true, changeFrequency: { commitCount: 3 } })
+
+      expect(text).toContain("外部のモジュールは集計の外")
+      expect(text).not.toContain("commits")
+    })
+
+    it("この図での順は、同じ縮尺で外部でなく集計のある相手の中で数える", async () => {
+      renderSidebar(
+        rpcOutput({
+          ...ready(),
+          view: {
+            ...WHOLE,
+            boxes: [
+              box("alpha", { title: "アルファ", changeFrequency: { commitCount: 5 } }),
+              box("beta", { title: "ベータ", changeFrequency: { commitCount: 9 } }),
+              box("gamma", { title: "ガンマ", changeFrequency: { commitCount: 1 } }),
+              box("ext", { title: "外", external: true }),
+              box("none", { title: "未集計" }),
+            ],
+          },
+        }),
+      )
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
+      fireEvent.click(screen.getByRole("radio", { name: "変化" }))
+
+      const text = screen.getByRole("region", { name: "アルファの説明" }).textContent
+      expect(text).toContain("この図での順3モジュール中 2番目")
+    })
+
+    it("何も選ばないと、集計のあるモジュールを commits の多い順に出す", async () => {
+      renderSidebar(
+        rpcOutput({
+          ...ready(),
+          view: {
+            ...WHOLE,
+            boxes: [
+              box("alpha", { title: "アルファ", changeFrequency: { commitCount: 5 } }),
+              box("beta", { title: "ベータ", changeFrequency: { commitCount: 9 } }),
+              box("none", { title: "未集計" }),
+            ],
+          },
+        }),
+      )
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      fireEvent.click(await screen.findByRole("radio", { name: "変化" }))
+
+      const text = screen.getByRole("region", { name: "リポジトリの概要" }).textContent
+      expect(text).toContain("変更の多い順（30日の commits）")
+      expect(text.indexOf("ベータ9件")).toBeLessThan(text.indexOf("アルファ5件"))
+      expect(text).not.toContain("未集計")
+      expect(text).not.toContain("架空のリポジトリの概要")
     })
   })
 
@@ -383,14 +485,143 @@ describe("Sidebar の地図のタブ", () => {
     )
     fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
     fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
+    fireEvent.click(screen.getByRole("radio", { name: "理由" }))
 
     const region = screen.getByRole("region", { name: "アルファの説明" })
-    expect(region.textContent).toContain("ADR")
+    expect(region.textContent).toContain("決定の記録")
     expect(screen.getByRole("button", { name: "notes/9-b.txt" })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "0001 架空の第1の決定" }))
 
     await waitFor(() => {
       expect(sent).toEqual(["notes/0001-a.txt"])
+    })
+  })
+
+  describe("レイヤーごとの説明の枠", () => {
+    const ADR = { path: "notes/0001-a.txt", number: "0001", title: "架空の第1の決定" }
+
+    async function openWith(whole: MapView, layer: string, picked?: SelectedBoxArg): Promise<void> {
+      renderSidebar(rpcOutput({ ...ready(), view: whole }))
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      await screen.findByRole("radiogroup", { name: "レイヤー" })
+      if (picked !== undefined) {
+        act(() => {
+          useArchitectureMapSelection.getState().selectBox({ ...picked, by: "screen" })
+        })
+      }
+      fireEvent.click(screen.getByRole("radio", { name: layer }))
+    }
+
+    type SelectedBoxArg = { readonly box: MapViewBox; readonly view: MapView }
+
+    const WITH_RECORDS: MapView = {
+      ...WHOLE,
+      boxes: [
+        box("alpha", {
+          title: "アルファ",
+          summary: "架空の受け持ち",
+          purpose: "架空の理由",
+          overview: "架空の概要の文",
+          adrs: [ADR],
+          changeFrequency: { commitCount: 7 },
+        }),
+        box("beta", { title: "ベータ" }),
+        box("outer", {
+          title: "外の箱",
+          external: true,
+          adrs: [{ path: "n/2.txt", number: "0002", title: "外の決定" }],
+        }),
+      ],
+    }
+
+    it("構造では決定の記録と変更頻度が出ず、理由と変化では概要と依存先が出ないが役割と目的は出る", async () => {
+      const alpha = WITH_RECORDS.boxes[0]
+      if (alpha === undefined) {
+        throw new Error("alpha が無い")
+      }
+      await openWith(WITH_RECORDS, "構造", { box: alpha, view: WITH_RECORDS })
+      const region = () => screen.getByRole("region", { name: "アルファの説明" }).textContent
+      expect(region()).toContain("架空の概要の文")
+      expect(region()).not.toContain("決定の記録")
+      expect(region()).not.toContain("変更頻度")
+
+      for (const layer of ["理由", "変化"]) {
+        fireEvent.click(screen.getByRole("radio", { name: layer }))
+        expect(region()).toContain("架空の受け持ち")
+        expect(region()).toContain("架空の理由")
+        expect(region()).not.toContain("架空の概要の文")
+        expect(region()).not.toContain("依存先")
+      }
+    })
+
+    it("記録の無い中のモジュールは、その旨と親の記録を出す。小のモジュールでは親の記録を出さない", async () => {
+      const inside: MapView = {
+        level: 2,
+        focus: { id: "alpha", title: "アルファ", level: 1 },
+        boxes: [box("alpha/one", { title: "内側", level: 2 })],
+        edges: [],
+        intendedEdges: [],
+        closedCount: 0,
+        findings: [],
+      }
+      const medium = inside.boxes[0]
+      const small = SMALL.boxes[0]
+      if (medium === undefined || small === undefined) {
+        throw new Error("箱が無い")
+      }
+      await openWith(WITH_RECORDS, "理由", { box: medium, view: inside })
+
+      const text = screen.getByRole("region", { name: "内側の説明" }).textContent
+      expect(text).toContain("このモジュールを名指す記録は無い")
+      expect(text).toContain("親のアルファの決定の記録")
+      expect(screen.getByRole("button", { name: "0001 架空の第1の決定" })).toBeTruthy()
+
+      act(() => {
+        useArchitectureMapSelection.getState().selectBox({ box: small, view: SMALL, by: "screen" })
+      })
+      const smallText = screen.getByRole("region", { name: "葉の箱の説明" }).textContent
+      expect(smallText).toContain("このモジュールを名指す記録は無い")
+      expect(smallText).not.toContain("親の部品の箱の決定の記録")
+      expect(smallText).not.toContain("決定の記録のあるモジュール")
+    })
+
+    it("意図したつながりは、理由のある行と、理由の無い本数を出す", async () => {
+      const view: MapView = {
+        ...WHOLE,
+        boxes: [
+          box("alpha", { title: "アルファ" }),
+          box("beta", { title: "ベータ" }),
+          box("gamma", { title: "ガンマ" }),
+        ],
+        intendedEdges: [
+          { from: "alpha", to: "beta", label: "SDK" },
+          { from: "gamma", to: "alpha", label: "読み込み" },
+          { from: "alpha", to: "gamma" },
+          { from: "beta", to: "gamma" },
+        ],
+      }
+      const alpha = view.boxes[0]
+      if (alpha === undefined) {
+        throw new Error("alpha が無い")
+      }
+      await openWith(view, "理由", { box: alpha, view })
+
+      const text = screen.getByRole("region", { name: "アルファの説明" }).textContent
+      expect(text).toContain("意図したつながり")
+      expect(text).toContain("→ ベータSDK")
+      expect(text).toContain("← ガンマ読み込み")
+      expect(text).toContain("ほか 1本（理由は書かれていない）")
+    })
+
+    it("何も選ばない理由は、記録のあるモジュールを外部でないものから番号つきで出す", async () => {
+      await openWith(WITH_RECORDS, "理由")
+
+      const text = screen.getByRole("region", { name: "リポジトリの概要" }).textContent
+      expect(text).toContain("決定の記録のあるモジュール")
+      expect(text).toContain("アルファ0001")
+      expect(text).toContain("外の箱0002")
+      expect(text.indexOf("アルファ0001")).toBeLessThan(text.indexOf("外の箱0002"))
+      expect(text).not.toContain("ベータ")
     })
   })
 

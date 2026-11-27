@@ -21,6 +21,14 @@ test.describe("アーキテクチャの地図", () => {
     const mapTab = page.getByRole("tab", { name: "地図" })
     await advanceClockUntilVisible(page, mapTab)
     await mapTab.click()
+
+    // レイヤーを理由へ替えると、説明の枠の中身が決定の記録の一覧に替わる（広げた地図と状態を共有するので、構造へ戻す）
+    const layers = page.getByRole("radiogroup", { name: "レイヤー" })
+    await layers.getByRole("radio", { name: "理由" }).click()
+    await expect(page.getByText("決定の記録のあるモジュール")).toBeVisible()
+    await layers.getByRole("radio", { name: "構造" }).click()
+    await expect(page.getByText("決定の記録のあるモジュール")).toBeHidden()
+
     await page.getByRole("button", { name: "広げる" }).click()
 
     const surface = page.getByRole("dialog", { name: "アーキテクチャの地図" })

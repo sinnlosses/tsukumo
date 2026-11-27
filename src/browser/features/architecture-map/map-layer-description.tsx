@@ -1,0 +1,199 @@
+// 説明の枠の、理由と変化のレイヤーの項目。構造の項目は説明の枠の側が持つ。
+// 箱を選んだときは選んだ図（selected）の箱と意図したエッジを、何も選んでいないときと親の記録は全体の図（overview）を読む。
+
+import type { ReactElement, ReactNode } from "react"
+
+import type { MapView, MapViewAdr, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
+import { Button } from "../../components/ui/button/button.tsx"
+import { useSession } from "../../stores/session.ts"
+import { MapBoxChangeFrequency } from "./map-box-change-frequency.tsx"
+import styles from "./map-layer-description.module.css"
+
+const GROUPED = new Intl.NumberFormat("en-US")
+
+export function BoxReason(props: {
+  readonly box: MapViewBox
+  readonly view: MapView
+  readonly overview: MapView
+}): ReactElement {
+  const { box, view, overview } = props
+  const adrs = box.adrs ?? []
+  const parent = overview.boxes.find((candidate) => candidate.id === view.focus?.id)
+  const parentAdrs = parent?.adrs ?? []
+  return (
+    <>
+      <Section label="決定の記録">
+        {adrs.length > 0 ? <AdrList adrs={adrs} /> : <span>このモジュールを名指す記録は無い</span>}
+      </Section>
+      {adrs.length === 0 && parent !== undefined && parentAdrs.length > 0 && (
+        <Section label={`親の${parent.title}の決定の記録`}>
+          <AdrList adrs={parentAdrs} />
+        </Section>
+      )}
+      <IntendedEdges box={box} view={view} />
+    </>
+  )
+}
+
+export function BoxChange(props: {
+  readonly box: MapViewBox
+  readonly view: MapView
+}): ReactElement | false {
+  const { box, view } = props
+  if (box.external) {
+    return (
+      <Section label="変更頻度（30日）">
+        <span>外部のモジュールは集計の外</span>
+      </Section>
+    )
+  }
+  if (box.changeFrequency === undefined) {
+    return false
+  }
+  const peers = view.boxes.filter(
+    (candidate) =>
+      candidate.level === box.level &&
+      !candidate.external &&
+      candidate.changeFrequency !== undefined,
+  )
+  const order =
+    1 +
+    peers.filter(
+      (peer) => (peer.changeFrequency?.commitCount ?? 0) > (box.changeFrequency?.commitCount ?? 0),
+    ).length
+  return (
+    <MapBoxChangeFrequency
+      changeFrequency={box.changeFrequency}
+      rank={{ order, total: peers.length }}
+    />
+  )
+}
+
+export function RepositoryReason(props: { readonly overview: MapView }): ReactElement {
+  const withAdrs = props.overview.boxes.filter((box) => (box.adrs ?? []).length > 0)
+  const ordered = [
+    ...withAdrs.filter((box) => !box.external),
+    ...withAdrs.filter((box) => box.external),
+  ]
+  return (
+    <Section label="決定の記録のあるモジュール">
+      {ordered.length === 0 ? (
+        <span>なし</span>
+      ) : (
+        <Rows>
+          {ordered.map((box) => (
+            <li key={box.id} className={styles["row"]}>
+              <span>{box.title}</span>
+              <span>{(box.adrs ?? []).map((adr) => adr.number ?? adr.title).join("・")}</span>
+            </li>
+          ))}
+        </Rows>
+      )}
+    </Section>
+  )
+}
+
+export function RepositoryChange(props: { readonly overview: MapView }): ReactElement {
+  const counted = props.overview.boxes
+    .flatMap((box) =>
+      box.changeFrequency === undefined
+        ? []
+        : [{ id: box.id, title: box.title, count: box.changeFrequency.commitCount }],
+    )
+    .toSorted((a, b) => b.count - a.count)
+  return (
+    <Section label="変更の多い順（30日の commits）">
+      {counted.length === 0 ? (
+        <span>なし</span>
+      ) : (
+        <Rows>
+          {counted.map((entry) => (
+            <li key={entry.id} className={styles["row"]}>
+              <span>{entry.title}</span>
+              <span>{`${GROUPED.format(entry.count)}件`}</span>
+            </li>
+          ))}
+        </Rows>
+      )}
+    </Section>
+  )
+}
+
+function IntendedEdges(props: {
+  readonly box: MapViewBox
+  readonly view: MapView
+}): ReactElement | false {
+  const { box, view } = props
+  const own = view.intendedEdges.filter((edge) => edge.from === box.id || edge.to === box.id)
+  if (own.length === 0) {
+    return false
+  }
+  const titleOf = (id: string) => view.boxes.find((candidate) => candidate.id === id)?.title ?? id
+  const labeled = own.flatMap((edge) =>
+    edge.label === undefined
+      ? []
+      : [
+          {
+            key: `${edge.from}>${edge.to}`,
+            text: edge.from === box.id ? `→ ${titleOf(edge.to)}` : `← ${titleOf(edge.from)}`,
+            label: edge.label,
+          },
+        ],
+  )
+  const unlabeledCount = own.length - labeled.length
+  return (
+    <Section label="意図したつながり">
+      <Rows>
+        {labeled.map((entry) => (
+          <li key={entry.key} className={styles["row"]}>
+            <span>{entry.text}</span>
+            <span>{entry.label}</span>
+          </li>
+        ))}
+        {unlabeledCount > 0 && (
+          <li className={styles["row"]}>
+            {`${labeled.length > 0 ? "ほか " : ""}${String(unlabeledCount)}本（理由は書かれていない）`}
+          </li>
+        )}
+      </Rows>
+    </Section>
+  )
+}
+
+/** 決定の記録。行（番号と題）を押すと、そのファイルをエディタで開く。 */
+function AdrList(props: { readonly adrs: readonly MapViewAdr[] }): ReactElement {
+  const dispatch = useSession((session) => session.dispatch)
+  return (
+    <>
+      {props.adrs.map((adr) => (
+        <Button
+          key={adr.path}
+          variant="ghost"
+          size="label"
+          pressed="none"
+          disabled={false}
+          disclosure={{ kind: "none" }}
+          className={styles["adr"]}
+          onClick={() => {
+            void dispatch.host.openFile({ path: adr.path })
+          }}
+        >
+          {adr.number === undefined ? adr.title : `${adr.number} ${adr.title}`}
+        </Button>
+      ))}
+    </>
+  )
+}
+
+function Section(props: { readonly label: string; readonly children: ReactNode }): ReactElement {
+  return (
+    <div className={styles["section"]}>
+      <span className={styles["label"]}>{props.label}</span>
+      {props.children}
+    </div>
+  )
+}
+
+function Rows(props: { readonly children: ReactNode }): ReactElement {
+  return <ul className={styles["rows"]}>{props.children}</ul>
+}

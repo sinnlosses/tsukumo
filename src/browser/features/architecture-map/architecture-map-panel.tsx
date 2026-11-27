@@ -1,30 +1,35 @@
 // サイドバーの「地図」のタブの中身。頭はミニマップと「広げる」、その下は選んだ箱の名前と縮尺、
-// 役割（summary）・目的（purpose）・概要（overview）の順で、置き場・数（ファイル・子モジュール）・エントリポイント・用語・依存先と依存元（import 数）・変更頻度（30日）を小さく添える。
-// 何も選んでいないときはリポジトリの概要を出す。地図が読めないときは理由の1行だけを出す。
+// 役割（summary）・目的（purpose）はどのレイヤーでも出し、その下は選んだレイヤーの項目だけを出す。
+// 構造は概要・置き場・数・エントリポイント・用語・依存先と依存元、理由は決定の記録と意図したつながり、変化は変更頻度。
+// 何も選んでいないときはリポジトリの見出しの下に、レイヤーごとの一覧を出す。地図が読めないときは理由の1行だけを出す。
 
 import { type ReactElement, useState } from "react"
 
 import type { MapUnreadableReason } from "../../../shared/architecture-map/architecture-map.ts"
-import type {
-  MapReady,
-  MapView,
-  MapViewAdr,
-  MapViewBox,
-} from "../../../shared/architecture-map/map-view.ts"
+import type { MapReady, MapView, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
 import {
   BreadcrumbTrail,
   type Crumb,
 } from "../../components/ui/breadcrumb-trail/breadcrumb-trail.tsx"
 import { Button } from "../../components/ui/button/button.tsx"
-import { useSession } from "../../stores/session.ts"
 import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import styles from "./architecture-map-panel.module.css"
-import { type SelectedBox, useArchitectureMapSelection } from "./architecture-map-selection.ts"
-import { MapBoxChangeFrequency } from "./map-box-change-frequency.tsx"
+import {
+  type MapLayer,
+  type SelectedBox,
+  useArchitectureMapSelection,
+} from "./architecture-map-selection.ts"
 import { MapBoxConnections } from "./map-box-connection-list.tsx"
 import { MapBoxCounts } from "./map-box-count.tsx"
 import { MapBoxEntrypoints } from "./map-box-entrypoint.tsx"
 import { MAP_LEVEL_TEXT } from "./map-box-mention.ts"
+import {
+  BoxChange,
+  BoxReason,
+  RepositoryChange,
+  RepositoryReason,
+} from "./map-layer-description.tsx"
+import { MapLayerSwitch } from "./map-layer-switch.tsx"
 import { useArchitectureMapOverview } from "./use-architecture-map.ts"
 
 const UNREADABLE_TEXT = {
@@ -51,6 +56,7 @@ function ReadyPanel(props: { readonly ready: MapReady }): ReactElement {
   const selectBox = useArchitectureMapSelection((state) => state.selectBox)
   const clearSelection = useArchitectureMapSelection((state) => state.clearSelection)
   const expand = useArchitectureMapSelection((state) => state.expand)
+  const layer = useArchitectureMapSelection((state) => state.layer)
   const lit = useArchitectureMapSelection((state) => state.lit)
   const litView = useArchitectureMapSelection((state) => state.litView)
   const { view } = props.ready
@@ -87,22 +93,27 @@ function ReadyPanel(props: { readonly ready: MapReady }): ReactElement {
             }}
           />
         </div>
-        <Button
-          variant="ghost"
-          size="label"
-          pressed="none"
-          disabled={false}
-          disclosure={{ kind: "none" }}
-          className={styles["panel-expand"]}
-          onClick={expand}
-        >
-          広げる
-        </Button>
+        <div className={styles["panel-actions"]}>
+          <div className={styles["panel-layer"]}>
+            <MapLayerSwitch />
+          </div>
+          <Button
+            variant="ghost"
+            size="label"
+            pressed="none"
+            disabled={false}
+            disclosure={{ kind: "none" }}
+            className=""
+            onClick={expand}
+          >
+            広げる
+          </Button>
+        </div>
       </div>
       {selected === undefined ? (
-        <RepositoryDescription overview={props.ready.overview} />
+        <RepositoryDescription overview={props.ready.overview} view={view} layer={layer} />
       ) : (
-        <BoxDescription box={selected.box} view={selected.view} />
+        <BoxDescription box={selected.box} view={selected.view} overview={view} layer={layer} />
       )}
     </div>
   )
@@ -148,22 +159,31 @@ function crumbsOf(args: {
   ]
 }
 
-function RepositoryDescription(props: { readonly overview?: string }): ReactElement {
+function RepositoryDescription(props: {
+  readonly overview?: string
+  readonly view: MapView
+  readonly layer: MapLayer
+}): ReactElement {
   return (
     <section className={styles["panel-body"]} aria-label="リポジトリの概要">
       <h3 className={styles["panel-title"]}>リポジトリ</h3>
-      {props.overview !== undefined && <p className={styles["panel-text"]}>{props.overview}</p>}
+      {props.layer === "structure" && props.overview !== undefined && (
+        <p className={styles["panel-text"]}>{props.overview}</p>
+      )}
+      {props.layer === "reason" && <RepositoryReason overview={props.view} />}
+      {props.layer === "change" && <RepositoryChange overview={props.view} />}
     </section>
   )
 }
 
-function BoxDescription(props: { readonly box: MapViewBox; readonly view: MapView }): ReactElement {
-  const { box, view } = props
+function BoxDescription(props: {
+  readonly box: MapViewBox
+  readonly view: MapView
+  readonly overview: MapView
+  readonly layer: MapLayer
+}): ReactElement {
+  const { box, view, layer } = props
   const parent = box.level === 3 ? view.focus : undefined
-  const paths = box.foldedPaths ?? box.paths
-  const terms = box.links?.terms ?? []
-  const adrs = box.adrs ?? []
-  const entrypoints = box.entrypoints ?? []
   return (
     <section className={styles["panel-body"]} aria-label={`${box.title}の説明`}>
       <h3 className={styles["panel-title"]}>
@@ -178,17 +198,27 @@ function BoxDescription(props: { readonly box: MapViewBox; readonly view: MapVie
       )}
       {box.summary !== undefined && <p className={styles["panel-text"]}>{box.summary}</p>}
       {box.purpose !== undefined && <p className={styles["panel-text"]}>{box.purpose}</p>}
+      {layer === "structure" && <BoxStructure box={box} view={view} />}
+      {layer === "reason" && <BoxReason box={box} view={view} overview={props.overview} />}
+      {layer === "change" && <BoxChange box={box} view={view} />}
+    </section>
+  )
+}
+
+function BoxStructure(props: { readonly box: MapViewBox; readonly view: MapView }): ReactElement {
+  const { box, view } = props
+  const paths = box.foldedPaths ?? box.paths
+  const terms = box.links?.terms ?? []
+  const entrypoints = box.entrypoints ?? []
+  return (
+    <>
       {box.overview !== undefined && <p className={styles["panel-text"]}>{box.overview}</p>}
       {paths.length > 0 && <PathList key={box.id} paths={paths} />}
       {!box.external && <MapBoxCounts fileCount={box.fileCount} childCount={box.childCount} />}
       {entrypoints.length > 0 && <MapBoxEntrypoints entrypoints={entrypoints} />}
       {terms.length > 0 && <SmallList label="用語" items={terms} />}
       <MapBoxConnections boxId={box.id} view={view} />
-      {!box.external && box.changeFrequency !== undefined && (
-        <MapBoxChangeFrequency changeFrequency={box.changeFrequency} />
-      )}
-      {adrs.length > 0 && <AdrList adrs={adrs} />}
-    </section>
+    </>
   )
 }
 
@@ -221,32 +251,6 @@ function PathList(props: { readonly paths: readonly string[] }): ReactElement {
         </Button>
       )}
     </>
-  )
-}
-
-/** 決定の記録。行（番号と題）を押すと、そのファイルをエディタで開く。 */
-function AdrList(props: { readonly adrs: readonly MapViewAdr[] }): ReactElement {
-  const dispatch = useSession((session) => session.dispatch)
-  return (
-    <div className={styles["panel-small"]}>
-      <span className={styles["panel-small-label"]}>ADR</span>
-      {props.adrs.map((adr) => (
-        <Button
-          key={adr.path}
-          variant="ghost"
-          size="label"
-          pressed="none"
-          disabled={false}
-          disclosure={{ kind: "none" }}
-          className={styles["panel-adr"]}
-          onClick={() => {
-            void dispatch.host.openFile({ path: adr.path })
-          }}
-        >
-          {adr.number === undefined ? adr.title : `${adr.number} ${adr.title}`}
-        </Button>
-      ))}
-    </div>
   )
 }
 
