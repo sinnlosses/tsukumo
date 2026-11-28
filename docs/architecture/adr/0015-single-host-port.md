@@ -31,6 +31,7 @@
 `browser` の `showView` が返す `close` は、OS のブラウザのタブを閉じる口が無いので失敗を返す。
 VS Code 用・Electron 用・Linux の `xdg-open` などは**まだ書かない**（外部コマンドを足すには
 利用者の承認が要る）。手で確かめるのは Orca と macOS の既定のブラウザで、ほかは落ちずに開ければよい。
+**cmux のアダプタ（`TSUKUMO_HOST=cmux`）を足すことにした**。自動の選び方・ビューの使い回し・開く場所・手で確かめる範囲は `docs/architecture/adr/0098-cmux-host.md`。
 
 **どのアダプタを使うかは環境変数 `TSUKUMO_HOST` で選ぶ**（`orca` / `browser` / `none`。未設定・知らない値は
 `TERM_PROGRAM` が `Orca` なら `orca`、そうでなければ `browser`）。
