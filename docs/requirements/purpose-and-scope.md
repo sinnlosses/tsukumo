@@ -149,7 +149,7 @@
 ### 2.3 想定利用者
 
 個人利用（作者本人）。**macOS の Orca と、macOS の既定のブラウザを並ぶ環境とする**。
-対応ブラウザは `Temporal` を持つもの（Chromium 系と Firefox 139 以降）。持たないブラウザ（Safari など）では描き始めずに案内だけを出す（決定。polyfill は入れない）。
+対応ブラウザは Chromium 系・Firefox 139 以降・WebKit（Safari と、cmux などアプリに埋め込まれたブラウザ）。`Temporal` を持たない WebKit では、画面の入口で読む polyfill（`temporal-polyfill`）が補う（決定。持つブラウザでは何も置き換えない）。手で確かめるのは Chromium 系が主で、WebKit は描けることまでを見る。
 
 **作者の運用が揃っていない環境でも、落ちず、黙って機能を欠かさない**（ユーザー決定）。
 作者の運用とは Beads・`main` という名の主ブランチ・orca を指す。Beads には依存してよく、それを制約とする
