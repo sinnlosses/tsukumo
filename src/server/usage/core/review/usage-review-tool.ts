@@ -14,6 +14,12 @@ import {
   type UsageReviewStage,
   usageProposalKey,
 } from "../../../../shared/usage/usage-review.ts"
+import {
+  type ReadUsageDiagnosis,
+  UNAVAILABLE_USAGE_DIAGNOSIS,
+  type UsageDiagnosisReading,
+} from "../../../session-driver/core/usage-diagnosis.ts"
+import { usageDiagnosisLines } from "./usage-diagnosis-line-list.ts"
 
 /** 段の進みを受け取るツールの名前。 */
 export const USAGE_REVIEW_STAGE_TOOL_NAME = "usage_review_stage"
@@ -31,6 +37,7 @@ export const USAGE_REVIEW_STAGE_TOOL_DESCRIPTION =
   `段は ${USAGE_REVIEW_STAGES.join(" → ")} の順。` +
   "戻り値に利用者が見送った提案の識別子（種類:対象）が並んだら、その提案は usage_review_result に入れない。" +
   "戻り値にタスク運用なしと出たら、提案の followUp に task を使わない。" +
+  "戻り値に Claude Code の診断の行が並んだら、スキルの対応表の読み方に従う。" +
   "見直し以外では呼ばない。"
 
 /** モデルに見せる `usage_review_result` の説明。 */
@@ -63,7 +70,11 @@ export type UsageReviewVerdict =
 /** 2つのツールの handler が呼ぶ窓口。 */
 export type UsageReviewIntake = {
   /** 段に入った。`usage-review-stage` を流し、戻り値の文面（見送った提案の一覧とタスク運用の有無つき）を返す。 */
-  readonly enterStage: (stage: UsageReviewStage, days: number) => Promise<string>
+  readonly enterStage: (
+    stage: UsageReviewStage,
+    days: number,
+    readDiagnosis?: ReadUsageDiagnosis,
+  ) => Promise<string>
   /** 結果を受け付けるか決め、受け付けたら `usage-review-result` を流す。 */
   readonly submit: (findings: UsageReviewFindings) => Promise<UsageReviewVerdict>
 }
@@ -79,9 +90,11 @@ export function createUsageReviewIntake(
   onEvent: (event: SessionEvent) => void,
 ): UsageReviewIntake {
   return {
-    enterStage: async (stage, days) => {
+    enterStage: async (stage, days, readDiagnosis) => {
       onEvent({ kind: "usage-review-stage", stage, days })
-      return usageReviewStageReply(dismissedKeys(), await hasTaskOperation())
+      const diagnosis =
+        stage === "proposal" && readDiagnosis !== undefined ? await readDiagnosis(days) : undefined
+      return usageReviewStageReply(dismissedKeys(), await hasTaskOperation(), diagnosis)
     },
     submit: async (findings) => {
       const violations = usageReviewViolations(findings, dismissedKeys(), await hasTaskOperation())
@@ -167,10 +180,14 @@ function violationLine(violation: UsageReviewViolation): string {
 }
 
 /**
- * `usage_review_stage` の戻り値。見送った提案が無く、タスク運用があれば `"ok"` だけ。
- * 並べるのは tsukumo が記録した識別子と設定から読んだ有無だけで、画面の状態は載せない。
+ * `usage_review_stage` の戻り値。見送った提案が無く、タスク運用があり、診断が付かなければ `"ok"` だけ。
+ * 並べるのは tsukumo が記録した識別子・設定から読んだ有無・`proposal` の段で取れた診断の数と語だけで、画面の状態は載せない。
  */
-function usageReviewStageReply(dismissed: readonly string[], taskOperation: boolean): string {
+function usageReviewStageReply(
+  dismissed: readonly string[],
+  taskOperation: boolean,
+  diagnosis: UsageDiagnosisReading = UNAVAILABLE_USAGE_DIAGNOSIS,
+): string {
   return [
     "ok",
     ...(dismissed.length === 0
@@ -180,6 +197,7 @@ function usageReviewStageReply(dismissed: readonly string[], taskOperation: bool
           ...dismissed.map((key) => `- ${key}`),
         ]),
     ...(taskOperation ? [] : [NO_TASK_OPERATION_LINE]),
+    ...(diagnosis.kind === "ready" ? usageDiagnosisLines(diagnosis.diagnosis) : []),
   ].join("\n")
 }
 

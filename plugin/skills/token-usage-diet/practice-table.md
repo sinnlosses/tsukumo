@@ -18,7 +18,7 @@ SKILL.md の4章「何を候補にするか」で読む参照。15 行すべて�
 | speak だけのステップ       | 記録の `speakOnlySteps`                                  | 日ごとの数が前の週より増えている（仮）                                                                   | `speak` を次のツールと同じ応答に並べる                                                             | なし                                             | なし               | 実測                                                                                                                     | 2026-11-27     |
 | モデルの配分               | モデル別の割合（2 列）                                   | 設けない（表で見せるだけ）                                                                               | 配分は利用者が決める                                                                               | 品質と速さ                                       | `model-choice`     | https://code.claude.com/docs/en/model-config.md                                                                          | 2026-11-27     |
 | 上限の数え方               | 種類の内訳（2 列）                                       | 設けない（物差しの断り書き）                                                                             | 割合を 2 列で言う                                                                                  | なし                                             | なし               | https://support.claude.com/en/articles/9797557-usage-limit-best-practices                                                | 2026-11-27     |
-| Claude Code の診断         | behaviors の割合と推奨                                   | 取得できたときだけ                                                                                       | 推奨を自分の候補と並べて言う                                                                       | なし                                             | なし               | SDK の型定義の `behaviors`                                                                                               | 取得できたとき |
+| Claude Code の診断         | `proposal` の戻り値の診断の行（要因・推奨・帰属の割合）  | 取得できたときだけ                                                                                       | 関係する提案の根拠に 1 句で足す（範囲と概算を断る）                                                | なし                                             | なし               | SDK の型定義の `behaviors`                                                                                               | 取得できたとき |
 
 ## 信号の読み場所
 
@@ -38,7 +38,7 @@ SKILL.md の4章「何を候補にするか」で読む参照。15 行すべて�
 | speak だけのステップ       | `summarize_usage.py` の `speaking[].speakOnlySteps`（日ごと）                                                                                                       |
 | モデルの配分               | `summarize_usage.py` の `totals.by_model`                                                                                                                           |
 | 上限の数え方               | `summarize_usage.py` の `totals.overall.typeSharePct`・`typeSharePctByPrice`                                                                                        |
-| Claude Code の診断         | 集計に無い（取得は別のタスク）。取得できたときだけ使う                                                                                                              |
+| Claude Code の診断         | `usage_review_stage` の `proposal` の戻り値。取得できたときだけ使う                                                                                                 |
 
 ## `kind` と `target`
 
@@ -54,3 +54,13 @@ SKILL.md の4章「何を候補にするか」で読む参照。15 行すべて�
 | モデルの配分               | `model-choice`     | 移す先のモデル（決めないなら空） |
 
 `kind` が「なし」の区分は、候補に挙げて本文で言ってよいが、見直しのツール（`usage_review_result`）へ渡さない。
+
+## 診断の読み方
+
+`proposal` の段の戻り値に「Claude Code の診断」の行が付いたときだけ使う。付かなければ読まない。
+診断は Claude Code が手元の transcript を走査した、この機械の全プロジェクトの概算で、割合は Claude Code の重み付き。
+
+- 要因の鍵と表の区分の対応: `cache_miss` はキャッシュ、`long_context` はコンテキスト長、`always_on_context` はメモリ・スキル一覧・サブエージェントの常駐文書、`subagent_heavy` はサブエージェントの常駐文書、`high_parallel` は並列呼び出し、`large_tool_results` は出力の上限、`workflow` は単発の大口、`cron`・`max_effort` は対応なし
+- 診断だけを根拠に提案を作らない。集計の数で候補になった提案の根拠に、対応する鍵の割合を 1 句で足す
+- 割合は重なりがあるので足し合わせない。「上限の何 %」とは言い換えない
+- tsukumo の記録の数と食い違うときは、範囲の違い（全プロジェクトか・重み付きか）を言って両方書く

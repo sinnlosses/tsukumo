@@ -70,8 +70,8 @@
   本物の本文のこともあり、Claude Code が作ったエラーの文面と見分ける印が無い）
 - **5時間枠と7日間枠の使用状況（プラン使用量）は、知らせを待たずに SDK へ取りに行く**。API は `Query` の `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true })`
   で、Claude Code が自分のログインで `/usage` と同じ値を取ってくる（60秒以内の取り直しは Claude Code の控えで
-  答える）。**tsukumo は認証情報を読まない**。`skipBehaviors` は必ず `true`（手元の transcript の
-  走査を起こさない）。名前のとおり実験中の API なので、呼ぶのは `sdk-` のアダプタ1本に閉じ、読めない形・
+  答える）。**tsukumo は認証情報を読まない**。プラン使用量の読みでは `skipBehaviors` を必ず `true` にする（手元の transcript の
+  走査を起こさない）。走査させるのはトークン消費の見直しの問い合わせだけ（`docs/requirements/token-usage-review.md` 4.12）。名前のとおり実験中の API なので、呼ぶのは `sdk-` のアダプタ1本に閉じ、読めない形・
   失敗は「取れない」に畳む。運ぶのは2つの枠の使用率・戻る時刻・取った時刻だけ（出し方は
   `docs/architecture/display.md` 4.2「各表示物」のサイドバー。調べた結果は `docs/research/plan-usage.md`）
 - **SDK も transcript（JSONL）を書くが、tsukumo はそれを読まない**

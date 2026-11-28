@@ -1,6 +1,7 @@
 import type { McpSdkServerConfigWithInstance, Options } from "@anthropic-ai/claude-agent-sdk"
 import { describe, expect, it } from "vitest"
 
+import type { ReadUsageDiagnosis } from "../../../../../src/server/session-driver/core/usage-diagnosis.ts"
 import {
   usageProposalQueryOptions,
   usageReviewQueryOptions,
@@ -39,7 +40,11 @@ const VALID_FINDINGS = {
 } as const
 
 /** 見直しの `options`。ツールの handler が流したイベントは `events` に積み、見送りの一覧は `dismissed` を返す。 */
-function reviewOptions(events: SessionEvent[] = [], dismissed: readonly string[] = []): Options {
+function reviewOptions(
+  events: SessionEvent[] = [],
+  dismissed: readonly string[] = [],
+  readDiagnosis?: ReadUsageDiagnosis,
+): Options {
   const onEvent = (event: SessionEvent): void => {
     events.push(event)
   }
@@ -51,6 +56,7 @@ function reviewOptions(events: SessionEvent[] = [], dismissed: readonly string[]
       onEvent,
     ),
     onEvent,
+    readDiagnosis,
   )
 }
 
@@ -114,6 +120,36 @@ describe("usageReviewQueryOptions", () => {
 
     expect(reply).toEqual({ text: "ok", isError: false, endsTurn: false })
     expect(events).toEqual([{ kind: "usage-review-result", findings: VALID_FINDINGS }])
+  })
+
+  it("proposal の段の戻り値に、渡した口が返す診断の行が付く（口は見直しの期間を受け取る）", async () => {
+    let receivedDays = 0
+    const options = reviewOptions([], [], async (days) => {
+      receivedDays = days
+      return {
+        kind: "ready",
+        diagnosis: {
+          window: "day",
+          requestCount: 5,
+          sessionCount: 1,
+          factors: [],
+          recommendations: [],
+          attributions: [],
+        },
+      }
+    })
+
+    const reply = await callTool(tsukumoServerOf(options), "usage_review_stage", {
+      stage: "proposal",
+      days: 1,
+    })
+
+    expect(receivedDays).toBe(1)
+    expect(reply.text.split("\n")).toEqual([
+      "ok",
+      expect.stringContaining("直近 24 時間"),
+      "- 要求 5 件 / セッション 1 件",
+    ])
   })
 
   it("段を渡すとイベントが流れ、見送った提案の識別子が戻り値に並ぶ", async () => {

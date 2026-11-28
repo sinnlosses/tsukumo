@@ -184,6 +184,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/summarize_resident.py"
 戻り値が `"ok"` だけならそのまま次へ進む。`"ok"` のあとに「利用者が見送った提案（種類:対象）」の
 一覧が付いていたら、その `kind:target` の組は候補に挙がっても `usage_review_result` の
 `proposals` に入れない。「タスク運用なし」の行が付いていたら、`followUp` に `task` を使わない（7.2）。
+`proposal` の戻り値に「Claude Code の診断」の行が付いていたら、`practice-table.md` の「診断の読み方」に従う。
 
 ### 7.2 提案を `usage_review_result` の引数に写す
 

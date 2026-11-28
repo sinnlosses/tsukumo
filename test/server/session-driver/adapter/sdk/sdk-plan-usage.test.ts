@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { readPlanUsage as readPlanUsageReporting } from "../../../../../src/server/session-driver/adapter/sdk/sdk-plan-usage.ts"
+import {
+  readPlanUsage as readPlanUsageReporting,
+  readUsageDiagnosis,
+} from "../../../../../src/server/session-driver/adapter/sdk/sdk-plan-usage.ts"
 import {
   NOT_APPLICABLE_PLAN_USAGE,
   UNAVAILABLE_PLAN_USAGE,
@@ -24,7 +27,7 @@ const SDK_PLAN_USAGE = {
 /** `readPlanUsage` が要る口だけを持つ偽のセッション。 */
 function fakeSession(value: unknown): {
   usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: (opts: {
-    skipBehaviors: boolean
+    skipBehaviors?: boolean
   }) => Promise<unknown>
 } {
   return {
@@ -132,10 +135,10 @@ describe("readPlanUsage", () => {
   })
 
   it("会話の中身に触らせないため skipBehaviors: true を必ず渡す", async () => {
-    let received: { skipBehaviors: boolean } | undefined
+    let received: { skipBehaviors?: boolean } | undefined
     const session = {
       usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: (opts: {
-        skipBehaviors: boolean
+        skipBehaviors?: boolean
       }) => {
         received = opts
         return Promise.resolve(SDK_PLAN_USAGE)
@@ -145,5 +148,132 @@ describe("readPlanUsage", () => {
     await readPlanUsage(session)
 
     expect(received).toEqual({ skipBehaviors: true })
+  })
+})
+
+/** 診断の窓1つぶんの架空の値（鍵の綴りは SDK の snake_case）。 */
+function sdkWindow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    request_count: 120,
+    session_count: 7,
+    behaviors: [
+      { key: "always_on_context", pct: 34, count: 80 },
+      { key: "unknown_factor", pct: 5, count: 3 },
+    ],
+    recommendations: [
+      { key: "always_on_context", pct: 34, title: "架空の題", detail: "架空の補足" },
+      { key: "unknown_recommendation", pct: 9, title: "架空の題2" },
+    ],
+    fix: { keys: ["always_on_context"], messages: ["架空の直し方"] },
+    agents: [{ name: "example-agent", pct: 21 }],
+    skills: [{ name: "example-skill", pct: 0.4 }],
+    plugins: [],
+    mcp_servers: [{ name: "example-server", pct: 12 }],
+    ...overrides,
+  }
+}
+
+function diagnosisSession(value: unknown): Parameters<typeof readUsageDiagnosis>[0] {
+  return {
+    usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: () => Promise.resolve(value),
+  }
+}
+
+describe("readUsageDiagnosis", () => {
+  const response = { behaviors: { day: sdkWindow(), week: sdkWindow({ request_count: 900 }) } }
+
+  it("指定した窓だけを写し、知らない鍵の件は捨てる", async () => {
+    const diagnosis = await readUsageDiagnosis(diagnosisSession(response), "week")
+
+    expect(diagnosis).toEqual({
+      kind: "ready",
+      diagnosis: {
+        window: "week",
+        requestCount: 900,
+        sessionCount: 7,
+        factors: [{ key: "always_on_context", pct: 34, count: 80 }],
+        recommendations: [{ key: "always_on_context", pct: 34 }],
+        attributions: [
+          { kind: "agent", name: "example-agent", pct: 21 },
+          { kind: "mcp_server", name: "example-server", pct: 12 },
+        ],
+      },
+    })
+  })
+
+  it("推奨の文と fix は写しに現れない", async () => {
+    const diagnosis = await readUsageDiagnosis(diagnosisSession(response), "day")
+
+    const text = JSON.stringify(diagnosis)
+    expect(text).not.toContain("架空の題")
+    expect(text).not.toContain("架空の補足")
+    expect(text).not.toContain("架空の直し方")
+  })
+
+  it("skipBehaviors を渡さずに呼ぶ", async () => {
+    let received: unknown
+    await readUsageDiagnosis(
+      {
+        usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: (opts) => {
+          received = opts
+          return Promise.resolve(response)
+        },
+      },
+      "day",
+    )
+
+    expect(received).toEqual({})
+  })
+
+  it("帰属は種類ごとに割合の大きい順に5件まで、割合1未満は落とし、名前は80字で切る", async () => {
+    const agents = Array.from({ length: 7 }, (_, index) => ({
+      name: `agent-${index}`,
+      pct: 10 + index,
+    }))
+    const diagnosis = await readUsageDiagnosis(
+      diagnosisSession({
+        behaviors: {
+          day: sdkWindow({
+            agents: [...agents, { name: "ー".repeat(100), pct: 99 }, { name: "tiny", pct: 0.9 }],
+            skills: [],
+            mcp_servers: [],
+          }),
+        },
+      }),
+      "day",
+    )
+
+    const names =
+      diagnosis.kind === "ready" ? diagnosis.diagnosis.attributions.map((entry) => entry.name) : []
+    expect(names).toHaveLength(5)
+    expect(names[0]).toBe("ー".repeat(80))
+    expect(names).not.toContain("tiny")
+    expect(names[1]).toBe("agent-6")
+  })
+
+  it("behaviors が null・窓が無い・読めない形・例外は「取れない」", async () => {
+    const unavailable = { kind: "unavailable" }
+    expect(await readUsageDiagnosis(diagnosisSession({ behaviors: null }), "day")).toEqual(
+      unavailable,
+    )
+    expect(await readUsageDiagnosis(diagnosisSession({ behaviors: {} }), "day")).toEqual(
+      unavailable,
+    )
+    expect(
+      await readUsageDiagnosis(
+        diagnosisSession({ behaviors: { day: { request_count: "x" } } }),
+        "day",
+      ),
+    ).toEqual(unavailable)
+    expect(await readUsageDiagnosis(diagnosisSession(undefined), "day")).toEqual(unavailable)
+    expect(
+      await readUsageDiagnosis(
+        {
+          usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET: () =>
+            Promise.reject(new Error("架空の失敗")),
+        },
+        "day",
+      ),
+    ).toEqual(unavailable)
   })
 })

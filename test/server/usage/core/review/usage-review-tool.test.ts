@@ -61,6 +61,71 @@ describe("見送った提案の一覧（usage_review_stage の戻り値）", () 
   })
 })
 
+describe("Claude Code の診断（usage_review_stage の戻り値）", () => {
+  const READY_DIAGNOSIS = {
+    kind: "ready",
+    diagnosis: {
+      window: "week",
+      requestCount: 120,
+      sessionCount: 7,
+      factors: [{ key: "always_on_context", pct: 34, count: 80 }],
+      recommendations: [],
+      attributions: [],
+    },
+  } as const
+
+  const intakeFor = (dismissed: readonly string[] = [], taskOperation = withTaskOperation) =>
+    createUsageReviewIntake(
+      () => dismissed,
+      taskOperation,
+      () => {},
+    )
+
+  it("proposal の段でだけ、見送り・タスク運用なしの行のあとに診断の行が付く", async () => {
+    const reader = async (): Promise<typeof READY_DIAGNOSIS> => READY_DIAGNOSIS
+    const reply = await intakeFor(
+      [usageProposalKey(DISMISSED_PROPOSAL)],
+      withoutTaskOperation,
+    ).enterStage("proposal", 7, reader)
+
+    const lines = reply.split("\n")
+    expect(lines[0]).toBe("ok")
+    expect(lines.findIndex((line) => line.startsWith("利用者が見送った"))).toBe(1)
+    expect(lines.findIndex((line) => line.startsWith("タスク運用なし"))).toBe(3)
+    expect(lines[4]).toMatch(/^Claude Code の診断/)
+    expect(lines.at(-1)).toBe("- 要因 always_on_context: 34%（80 件）")
+  })
+
+  it("取れないときは何も足さず、戻り値は ok のまま", async () => {
+    const reply = await intakeFor().enterStage("proposal", 7, async () => ({
+      kind: "unavailable",
+    }))
+
+    expect(reply).toBe("ok")
+  })
+
+  it("proposal 以外の段では口を呼ばない", async () => {
+    let called = 0
+    const reader = async (): Promise<typeof READY_DIAGNOSIS> => {
+      called += 1
+      return READY_DIAGNOSIS
+    }
+
+    expect(await intakeFor().enterStage("model", 7, reader)).toBe("ok")
+    expect(called).toBe(0)
+  })
+
+  it("口には見直しの期間の日数を渡す", async () => {
+    let received = 0
+    await intakeFor().enterStage("proposal", 3, async (days) => {
+      received = days
+      return { kind: "unavailable" }
+    })
+
+    expect(received).toBe(3)
+  })
+})
+
 describe("タスク運用が無いプロジェクトでの見直し", () => {
   it("usage_review_stage の戻り値で、followUp に task を使わないよう伝える", async () => {
     const intake = createUsageReviewIntake(

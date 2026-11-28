@@ -28,6 +28,7 @@ import {
   tsukumoToolFullName,
 } from "../../../core/tsukumo-tool-name.ts"
 import { workflowPluginDir } from "../../../session-driver/adapter/workflow-plugin.ts"
+import type { ReadUsageDiagnosis } from "../../../session-driver/core/usage-diagnosis.ts"
 import type {
   UsageProposalQueryRequest,
   UsageReviewQueryRequest,
@@ -70,11 +71,12 @@ export function usageReviewQueryOptions(
   request: UsageReviewQueryRequest,
   intake: UsageReviewIntake,
   onEvent: (event: SessionEvent) => void,
+  readDiagnosis?: ReadUsageDiagnosis,
 ): Options {
   const server = createSdkMcpServer({
     name: TSUKUMO_MCP_SERVER_NAME,
     version: "0.0.0",
-    tools: [speakTool(request.expressions, onEvent), ...usageReviewTools(intake)],
+    tools: [speakTool(request.expressions, onEvent), ...usageReviewTools(intake, readDiagnosis)],
   })
   return {
     ...commonOptions(request),
@@ -157,7 +159,7 @@ function speakTool(
  * 形の外の条と、受け付けたときにイベントを流すのは {@link UsageReviewIntake}。
  * 提案の件数の上限を zod に書かないのは、差し戻しの文面を core の1箇所で揃えるため。
  */
-function usageReviewTools(intake: UsageReviewIntake) {
+function usageReviewTools(intake: UsageReviewIntake, readDiagnosis?: ReadUsageDiagnosis) {
   return [
     tool(
       USAGE_REVIEW_STAGE_TOOL_NAME,
@@ -167,7 +169,9 @@ function usageReviewTools(intake: UsageReviewIntake) {
         days: USAGE_REVIEW_DAYS,
       },
       async ({ stage, days }) => ({
-        content: [{ type: "text" as const, text: await intake.enterStage(stage, days) }],
+        content: [
+          { type: "text" as const, text: await intake.enterStage(stage, days, readDiagnosis) },
+        ],
       }),
     ),
     tool(
