@@ -2,7 +2,7 @@
 // 1段目は状態の印と題（2行まで）、2段目は ID・難しさの目盛り・∞ の順。
 // 保留・待ちは状態の印が言うので字にしない。
 // 難しさと ∞ は無いときも幅を取る空欄にして、行をまたいで縦の位置をそろえる。
-// ∞ はループ可の `todo` と `hold` の行に限り、難しさは決まっているときだけ出す。
+// ∞ はループ可の `todo`・`hold`・`doing` の行に限り、難しさは決まっているときだけ出す。
 
 import clsx from "clsx"
 import type { ReactElement } from "react"
@@ -84,7 +84,10 @@ function scrollIntoNearest(element: HTMLButtonElement | null): void {
 }
 
 function showsLoop(task: TaskSummaryItem): boolean {
-  return (hasTaskStatus(task, "todo") || hasTaskStatus(task, "hold")) && task.loopable === "Y"
+  return (
+    (hasTaskStatus(task, "todo") || hasTaskStatus(task, "hold") || hasTaskStatus(task, "doing")) &&
+    task.loopable === "Y"
+  )
 }
 
 function TaskRowLoop(props: { readonly task: TaskSummaryItem }): ReactElement {

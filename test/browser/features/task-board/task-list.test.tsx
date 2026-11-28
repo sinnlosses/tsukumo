@@ -183,7 +183,7 @@ describe("taskList", () => {
     { name: "hold の Y", status: "hold", waitingFor: [], loopable: "Y", loop: "waiting" },
     { name: "N", status: "todo", waitingFor: [], loopable: "N", loop: "none" },
     { name: "未設定", status: "hold", waitingFor: [], loopable: undefined, loop: "none" },
-    { name: "doing の Y", status: "doing", waitingFor: [], loopable: "Y", loop: "absent" },
+    { name: "doing の Y", status: "doing", waitingFor: [], loopable: "Y", loop: "ループ可" },
     { name: "done の Y", status: "done", waitingFor: [], loopable: "Y", loop: "absent" },
     { name: "draft の Y", status: "draft", waitingFor: [], loopable: "Y", loop: "absent" },
   ] as const)("$name の行の ∞ 列は $loop", (expected) => {
