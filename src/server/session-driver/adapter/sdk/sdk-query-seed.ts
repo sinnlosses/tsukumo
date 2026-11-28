@@ -163,8 +163,8 @@ export function buildQuerySeedOptions(options: SessionDriverOptions): QuerySeedO
  *   印は結果のフック（{@link postToolUseHooks}）でも立てる
  * - `mcp__tsukumo__phase_result`: メインの呼び出しを拒み、ワークフロースクリプトの agent の段を `step` に補う（`judgePhaseResultCaller`）
  * - `Edit|Write`: `planMissing` が真のあいだ、メインの呼び出しを拒む（`judgeEditAgainstMissingPlan`。渡さなければ登録しない）
- * - `Agent`: メインの呼び出しを背景に固定する（入力の差し替えだけを返し、許可の判定には触らない）
- * - `Bash`: `command` を `rewriteBash` が返した短い出力の版へ差し替える（同じく入力の差し替えだけ。サブエージェントの中の呼び出しも対象）
+ * - `Agent`: メインの明示の `run_in_background: false` だけを背景へ差し替える（許可を添える）
+ * - `Bash`: `permission_mode` が `auto` でなければ、`command` を `rewriteBash` が返した短い出力の版へ差し替える（入力の差し替えだけ。サブエージェントの中の呼び出しも対象）
  * - 一度だけの許可（`Bash` はその差し替えのあと、ほかは委譲ゲートと同じ範囲から `Bash` を除いた matcher）: 呼び出しを `reviewByGrant` で印と照らし、当たれば `ask` を返して `canUseTool` へ回す。
  *   `Bash` は差し替えの前と後の両方の入力で照らす（拒否が見た入力と打ち直しの入力が、どちらの版でもずれないように）。
  *   差し替えと照合を同じフックで順に行うのは、別のフックに分けると並んで走り、差し替え後の入力が見えないため
@@ -323,7 +323,12 @@ export function preToolUseHooks(
             if (input.hook_event_name !== "PreToolUse") {
               return {}
             }
-            const verdict = await rewriteBashCommand(input.tool_name, input.tool_input, rewriteBash)
+            const verdict = await rewriteBashCommand(
+              input.tool_name,
+              input.tool_input,
+              rewriteBash,
+              input.permission_mode,
+            )
             const rewritten = verdict.kind === "rewrite" ? verdict.input : undefined
             const inputs =
               rewritten === undefined ? [input.tool_input] : [input.tool_input, rewritten]

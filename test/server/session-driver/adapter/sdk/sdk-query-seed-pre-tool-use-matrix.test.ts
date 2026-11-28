@@ -31,6 +31,7 @@ const setupOf = (marks: { gateRaised: boolean; planMissing: boolean }) => ({
   gateRaised: () => marks.gateRaised,
   planMissing: () => marks.planMissing,
   rewriteBash: (command: string) => Promise.resolve(`rtk ${command}`),
+  permissionMode: "default",
 })
 
 describe("preToolUseHooks（サブエージェントの中の呼び出しは、Bash の差し替えを除いて対象にならない）", () => {

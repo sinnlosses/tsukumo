@@ -31,6 +31,8 @@ export type PreToolUseSetup = {
   readonly externalToolMark: ExternalToolMark
   readonly rewriteBash: (command: string) => Promise<string | undefined>
   readonly planMissing?: () => boolean
+  /** 入力の `permission_mode`。渡さなければ入力に欄を付けない。 */
+  readonly permissionMode?: string
   readonly hookClock: ToolHookClock
   readonly onEvent: (event: SessionEvent) => void
   readonly latestPlan: () => LatestWorkPlan
@@ -70,6 +72,7 @@ export async function runPreToolUse(
     tool_name: toolName,
     tool_input: toolInput,
     tool_use_id: TOOL_USE_ID,
+    ...(setup.permissionMode === undefined ? {} : { permission_mode: setup.permissionMode }),
     ...(agentId === undefined ? {} : { agent_id: agentId }),
     ...(agentType === undefined ? {} : { agent_type: agentType }),
   })

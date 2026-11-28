@@ -44,6 +44,7 @@ describe("preToolUseHooks の一度だけの許可の照合", () => {
     const reviewed: unknown[][] = []
     const output = await runPreToolUse("Bash", { command: "git status" }, undefined, {
       rewriteBash: () => Promise.resolve("rtk git status"),
+      permissionMode: "default",
       reviewByGrant: (_toolName, inputs) => {
         reviewed.push([...inputs])
         return "ask"

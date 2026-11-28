@@ -32,6 +32,12 @@ export function toPreToolUseOutput(verdict: ToolVerdict): SyncHookJSONOutput {
         },
       }
     case "rewrite":
-      return { hookSpecificOutput: { hookEventName: "PreToolUse", updatedInput: verdict.input } }
+      return {
+        hookSpecificOutput: {
+          hookEventName: "PreToolUse",
+          ...(verdict.allow === true ? { permissionDecision: "allow" as const } : {}),
+          updatedInput: verdict.input,
+        },
+      }
   }
 }

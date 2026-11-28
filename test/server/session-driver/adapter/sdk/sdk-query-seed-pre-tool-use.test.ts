@@ -132,13 +132,18 @@ describe("preToolUseHooks（Agent を背景に固定し、委譲ゲートで作�
     )
   })
 
-  it("run_in_background の無い Agent は updatedInput で true にし、permissionDecision は返さない", async () => {
-    expect(await runPreToolUse("Agent", { prompt: "手順" })).toEqual({
+  it("明示の run_in_background: false の Agent は updatedInput で true にし、allow を添える", async () => {
+    expect(await runPreToolUse("Agent", { prompt: "手順", run_in_background: false })).toEqual({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
+        permissionDecision: "allow",
         updatedInput: { prompt: "手順", run_in_background: true },
       },
     })
+  })
+
+  it("run_in_background を省いた Agent は差し替えない", async () => {
+    expect(await runPreToolUse("Agent", { prompt: "手順" })).toEqual({})
   })
 })
 
@@ -204,10 +209,10 @@ describe("preToolUseHooks（work_plan の前に Edit・Write を拒む）", () =
 describe("preToolUseHooks（Bash の command を短い出力の版へ差し替える）", () => {
   const shorten = (command: string): Promise<string | undefined> =>
     Promise.resolve(`rtk ${command}`)
-  const rewriting = (toolName: string, toolInput: unknown) =>
-    runPreToolUse(toolName, toolInput, undefined, { rewriteBash: shorten })
+  const rewriting = (toolName: string, toolInput: unknown, permissionMode = "default") =>
+    runPreToolUse(toolName, toolInput, undefined, { rewriteBash: shorten, permissionMode })
 
-  it("メインの Bash は updatedInput で command を差し替え、permissionDecision は返さない", async () => {
+  it("auto 以外の mode のメインの Bash は updatedInput で command を差し替え、permissionDecision は返さない", async () => {
     expect(await rewriting("Bash", { command: "git status" })).toEqual({
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
@@ -216,12 +221,17 @@ describe("preToolUseHooks（Bash の command を短い出力の版へ差し替�
     })
   })
 
+  it("permission_mode が auto のときは差し替えない", async () => {
+    expect(await rewriting("Bash", { command: "git status" }, "auto")).toEqual({})
+  })
+
   it("Bash 以外は差し替えず、委譲ゲートで拒むときは拒否が勝つ", async () => {
     expect(await rewriting("Read", { command: "git status" })).toEqual({})
     expect(
       await runPreToolUse("Bash", { command: "ls" }, undefined, {
         gateRaised: () => true,
         rewriteBash: shorten,
+        permissionMode: "default",
       }),
     ).toEqual({
       hookSpecificOutput: {
