@@ -32,8 +32,35 @@ describe("readConfig", () => {
       "browser",
     ],
     ["明示の none は Orca の中でも効く", { TERM_PROGRAM: "Orca", TSUKUMO_HOST: "none" }, "none"],
+    ["明示の cmux は外でも効く", { TERM_PROGRAM: "iTerm.app", TSUKUMO_HOST: " cmux " }, "cmux"],
+    [
+      "cmux の中で未設定なら cmux",
+      { TERM_PROGRAM: "ghostty", CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
+      "cmux",
+    ],
+    [
+      "Orca の中なら cmux の変数があっても orca",
+      { TERM_PROGRAM: "Orca", CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000" },
+      "orca",
+    ],
+    ["CMUX_WORKSPACE_ID が空白だけならブラウザ", { CMUX_WORKSPACE_ID: "  " }, "browser"],
+    [
+      "明示の browser は cmux の中でも効く",
+      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "browser" },
+      "browser",
+    ],
+    [
+      "cmux の中で知らない値なら cmux",
+      { CMUX_WORKSPACE_ID: "00000000-0000-0000-0000-000000000000", TSUKUMO_HOST: "emacs" },
+      "cmux",
+    ],
   ] as const)("ホスト: %s", (_name, env, expected) => {
     expect(readConfig(env).host).toBe(expected)
+  })
+
+  it("CMUX_WORKSPACE_ID を trim して読み、空白だけなら undefined にする", () => {
+    expect(readConfig({ CMUX_WORKSPACE_ID: " ws-1 " }).cmuxWorkspaceId).toBe("ws-1")
+    expect(readConfig({ CMUX_WORKSPACE_ID: "  " }).cmuxWorkspaceId).toBeUndefined()
   })
 
   it("環境変数をそのまま読む（ポートは解釈せず生のまま渡す）", () => {

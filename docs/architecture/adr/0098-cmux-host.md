@@ -73,7 +73,7 @@ cmux 0.65.2（`cmux --version`）で、cmux の中のターミナルから打っ
 
 ### 論点 3: 開く場所 — tsukumo を起こしたペインに新しいタブで開く
 
-一覧に無かったときは、`cmux --json identify` の `caller.pane_ref` を読み、`cmux --json new-surface --type browser --pane <pane_ref> --url <url> --focus true` で、tsukumo を起こしたターミナルと同じペインに新しいブラウザのタブを開いて前に出す。返った `ref` を `close` に使う。
+一覧に無かったときは、`cmux --json identify` の `caller.pane_ref` を読み、`cmux --json new-surface --type browser --pane <pane_ref> --url <url> --focus true` で、tsukumo を起こしたターミナルと同じペインに新しいブラウザのタブを開いて前に出す。返った `surface_ref`（`tree` の `ref` と同じ値）を `close` に使う。
 
 理由:
 

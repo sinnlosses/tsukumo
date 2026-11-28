@@ -83,7 +83,7 @@ export function assembleStartup(
   })
   const promptImageShelf = createPromptImageShelf(() => crypto.randomUUID())
   const reportImageShelf = createReportImageShelf()
-  const host = createHost(config.host)
+  const host = createHost(config.host, config.cmuxWorkspaceId)
 
   // 成果の画面が Beads の読みを覚える入れ物も1つ（温めはセッション側が起こす）。
   // 印の読み手も1つで、成果のキャッシュとタスク一覧の見張りが同じものを使う（同時の読みは束ねられる）。

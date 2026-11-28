@@ -129,7 +129,7 @@ cd ~/path/to/your-project
 tsukumo
 ```
 
-次の表示が出れば起動できています。この URL のページが、Orca の中なら Orca のタブで、外なら既定のブラウザで自動で開きます。
+次の表示が出れば起動できています。この URL のページが、Orca の中なら Orca のタブで、cmux の中なら cmux のタブで、外なら既定のブラウザで自動で開きます。
 
 ```
 tsukumo is running

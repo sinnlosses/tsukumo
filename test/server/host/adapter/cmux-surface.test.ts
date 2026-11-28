@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest"
+
+import {
+  parseCmuxBrowserSurfaces,
+  parseCmuxCallerPane,
+  parseCmuxCreatedSurface,
+} from "../../../../src/server/host/adapter/cmux-surface.ts"
+import { parseJson } from "../../../../src/shared/utils/parse-json.ts"
+
+describe("parseCmuxBrowserSurfaces", () => {
+  it("入れ子を辿り、ref と url が文字列のブラウザのタブだけを採る", () => {
+    const value = {
+      windows: [
+        {
+          workspaces: [
+            {
+              panes: [
+                {
+                  surfaces: [
+                    parseJson('{"ref":"surface:1","type":"terminal","url":null}'),
+                    { ref: "surface:2", type: "browser", url: "http://127.0.0.1:7327/" },
+                    { ref: "surface:3", type: "markdown", url: "http://127.0.0.1:7328/" },
+                    { ref: 4, type: "browser", url: "http://127.0.0.1:7329/" },
+                    parseJson('{"ref":"surface:5","type":"browser","url":null}'),
+                    "文字列",
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    expect(parseCmuxBrowserSurfaces(value)).toEqual([
+      { ref: "surface:2", url: "http://127.0.0.1:7327/" },
+    ])
+  })
+
+  it("入れ子の途中が欠けた窓は捨て、ほかの窓は読む", () => {
+    const value = {
+      windows: [
+        { workspaces: [{}] },
+        { workspaces: [{ panes: [{ surfaces: "not-an-array" }] }] },
+        {
+          workspaces: [
+            { panes: [{ surfaces: [{ ref: "surface:9", type: "browser", url: "http://a/" }] }] },
+          ],
+        },
+      ],
+    }
+
+    expect(parseCmuxBrowserSurfaces(value)).toEqual([{ ref: "surface:9", url: "http://a/" }])
+  })
+
+  it("最上位が配列・windows が配列でない・値が崩れているときは空にする", () => {
+    expect(parseCmuxBrowserSurfaces([])).toEqual([])
+    expect(parseCmuxBrowserSurfaces({ windows: "x" })).toEqual([])
+    expect(parseCmuxBrowserSurfaces(undefined)).toEqual([])
+    expect(parseCmuxBrowserSurfaces("not-json")).toEqual([])
+  })
+})
+
+describe("parseCmuxCallerPane", () => {
+  it("caller.pane_ref を取り出す", () => {
+    expect(parseCmuxCallerPane({ caller: { pane_ref: "pane:1" } })).toEqual({ paneRef: "pane:1" })
+  })
+
+  it("caller が無い・pane_ref が文字列でない・最上位が配列のときは paneRef を持たない", () => {
+    expect(parseCmuxCallerPane({})).toEqual({})
+    expect(parseCmuxCallerPane({ caller: { pane_ref: 1 } })).toEqual({})
+    expect(parseCmuxCallerPane({ caller: [] })).toEqual({})
+    expect(parseCmuxCallerPane([])).toEqual({})
+  })
+})
+
+describe("parseCmuxCreatedSurface", () => {
+  it("surface_ref を取り出す", () => {
+    expect(parseCmuxCreatedSurface({ surface_ref: "surface:7" })).toEqual({ ref: "surface:7" })
+  })
+
+  it("surface_ref が無い・文字列でない・最上位が配列のときは ref を持たない", () => {
+    expect(parseCmuxCreatedSurface({})).toEqual({})
+    expect(parseCmuxCreatedSurface({ surface_ref: 7 })).toEqual({})
+    expect(parseCmuxCreatedSurface([])).toEqual({})
+  })
+})
