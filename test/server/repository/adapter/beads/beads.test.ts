@@ -38,6 +38,16 @@ function draftOf(extra: Record<string, unknown>): boolean | undefined {
   return outcome.kind === "issues" ? outcome.issues[0]?.draft : undefined
 }
 
+function closeReasonOf(extra: Record<string, unknown>): string | undefined {
+  const outcome = beadsOutcomeOf(JSON.stringify([issueOf(extra)]))
+  return outcome.kind === "issues" ? outcome.issues[0]?.closeReason : undefined
+}
+
+function fromDraftOf(extra: Record<string, unknown>): boolean | undefined {
+  const outcome = beadsOutcomeOf(JSON.stringify([issueOf(extra)]))
+  return outcome.kind === "issues" ? outcome.issues[0]?.fromDraft : undefined
+}
+
 function workRepoOf(extra: Record<string, unknown>): string | undefined {
   const outcome = beadsOutcomeOf(JSON.stringify([issueOf(extra)]))
   return outcome.kind === "issues" ? outcome.issues[0]?.workRepo : undefined
@@ -55,6 +65,19 @@ describe("beadsOutcomeOf の metadata", () => {
     expect(draftOf({ metadata: { draft: "Y" } })).toBe(true)
     expect(draftOf({ metadata: {} })).toBe(false)
     expect(draftOf({ metadata: { draft: "N" } })).toBe(false)
+  })
+
+  it("close_reason は文字列を closeReason に、無い・空は載せない", () => {
+    expect(closeReasonOf({ close_reason: "cancelled" })).toBe("cancelled")
+    expect(closeReasonOf({})).toBeUndefined()
+    expect(closeReasonOf({ close_reason: "" })).toBeUndefined()
+  })
+
+  it("from_draft は空でない文字列のときだけ fromDraft（中身は読まない）", () => {
+    expect(fromDraftOf({ metadata: { from_draft: "架空の印" } })).toBe(true)
+    expect(fromDraftOf({ metadata: {} })).toBe(false)
+    expect(fromDraftOf({ metadata: { from_draft: "" } })).toBe(false)
+    expect(fromDraftOf({ metadata: { from_draft: 1 } })).toBe(false)
   })
 
   it("difficulty と loopable を読む", () => {

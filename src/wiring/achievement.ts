@@ -5,10 +5,13 @@ import {
   type AchievementCache,
   readAchievement,
   readAchievementCalendar,
+  readDiaryDayMaterial,
 } from "../server/achievement/adapter/closed-issue.ts"
 import { todayLocalDateKey } from "../server/adapter/local-time.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import { listDiaryDates, readDiaryDay } from "../server/diary/adapter/diary.ts"
+import { readBeadsIssuesById } from "../server/repository/adapter/beads/beads.ts"
+import { readFakeBeadsIssuesById } from "../server/repository/adapter/beads/fake-beads.ts"
 import type { DoneTodayRead } from "../server/session-driver/core/present-scene.ts"
 import type { SessionCommandPorts } from "../server/session/core/session-command.ts"
 import { resolveAchievementDateKey } from "../shared/achievement/achievement.ts"
@@ -30,6 +33,9 @@ export function wireAchievement(
   readonly doneToday: () => Promise<DoneTodayRead>
 } {
   const reportFailure = failureDiagnostic(diagnosticLog, context.now)
+  // 疑似セッションは偽の読み元のまま（`bd` を起こさない）。
+  const readIssuesById =
+    context.driver.kind === "fake" ? readFakeBeadsIssuesById : readBeadsIssuesById
   const readDay: AchievementProcedurePorts["readAchievementDay"] = async (selection) => {
     const today = parseDateKey(todayLocalDateKey(context.now))
     if (today === undefined) {
@@ -83,8 +89,10 @@ export function wireAchievement(
         if (today === undefined) {
           return undefined
         }
-        const result = await readAchievement(date, today, achievementCache)
-        return result.kind === "ok" ? result.achievement : undefined
+        const result = await readDiaryDayMaterial(date, today, achievementCache, (beadsIds) =>
+          readIssuesById(context.cwd, beadsIds),
+        )
+        return result.kind === "ok" ? result.day : undefined
       },
     },
     warmUp: () => {

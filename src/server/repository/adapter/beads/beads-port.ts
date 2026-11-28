@@ -32,6 +32,10 @@ export type BeadsIssue = {
   readonly urgency: TaskUrgency
   /** metadata の `draft` が `"Y"`（エージェントが積んだドラフトの印）。それ以外・無いときは偽。 */
   readonly draft: boolean
+  /** `close_reason`。無い・空は `undefined`。 */
+  readonly closeReason?: string
+  /** metadata の `from_draft` が空でない文字列か（中身は読まない）。 */
+  readonly fromDraft?: boolean
   readonly createdAtEpochMilliseconds: number
   readonly closedAtEpochMilliseconds?: number
   readonly description: string
@@ -45,6 +49,9 @@ export type BeadsOutcome =
   | { readonly kind: "issues"; readonly issues: readonly BeadsIssue[] }
   | { readonly kind: "failed" }
   | { readonly kind: "timed-out" }
+
+/** `cwd` の課題のうち、Beads の ID（`ids`）で指した課題を本文つきで読む。 */
+export type BeadsIssuesByIdReader = (cwd: string, ids: readonly string[]) => Promise<BeadsOutcome>
 
 /** `cwd` の課題を読む。`stamp` は呼ぶ側が先に読んだ課題の変化の印で、取れないときは `undefined`。 */
 export type BeadsIssuesReader = (cwd: string, stamp?: string) => Promise<BeadsOutcome>

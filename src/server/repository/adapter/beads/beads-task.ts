@@ -36,6 +36,8 @@ export function doneTasksOfBeadsIssues(issues: readonly BeadsIssue[]): readonly 
           {
             id: taskIdOfBeadsId(issue.id),
             summary: issue.title,
+            dropped: issue.closeReason === "cancelled",
+            fromDraft: issue.fromDraft === true,
             createdAtEpochMilliseconds: issue.createdAtEpochMilliseconds,
             closedAtEpochMilliseconds: issue.closedAtEpochMilliseconds,
           },
@@ -43,6 +45,20 @@ export function doneTasksOfBeadsIssues(issues: readonly BeadsIssue[]): readonly 
       : [],
   )
   return sortBy(done, [(task) => task.closedAtEpochMilliseconds, "asc"], [(task) => task.id, "asc"])
+}
+
+/**
+ * Beads の課題の ID（小文字）を、tw がタスクID として見せる形にする。
+ * tw の `to_task_id` と同じ型の番号つきの ID だけを大文字にし、ほかはそのまま返す。
+ */
+export function taskIdOfBeadsId(beadsId: string): string {
+  return NUMBERED_BEADS_ID.test(beadsId) ? beadsId.toUpperCase() : beadsId
+}
+
+/** {@link taskIdOfBeadsId} の逆。番号つきの ID は小文字に戻し、ほかはそのまま返す。 */
+export function beadsIdOfTaskId(taskId: string): string {
+  const lower = taskId.toLowerCase()
+  return NUMBERED_BEADS_ID.test(lower) ? lower : taskId
 }
 
 /**
@@ -85,14 +101,6 @@ function shownClosedIssues(issues: readonly BeadsIssue[]): readonly BeadsIssue[]
 function numberOfTaskId(id: string): number | undefined {
   const matched = /^[A-Za-z]+-(\d+)$/.exec(id)
   return matched?.[1] === undefined ? undefined : Number(matched[1])
-}
-
-/**
- * Beads の課題の ID（小文字）を、tw がタスクID として見せる形にする。
- * tw の `to_task_id` と同じ型の番号つきの ID だけを大文字にし、ほかはそのまま返す。
- */
-function taskIdOfBeadsId(beadsId: string): string {
-  return NUMBERED_BEADS_ID.test(beadsId) ? beadsId.toUpperCase() : beadsId
 }
 
 const NUMBERED_BEADS_ID = /^(?:t-\d{3,}|gh-\d+|[a-z][a-z0-9_]+-\d+)$/

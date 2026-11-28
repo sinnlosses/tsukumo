@@ -7,6 +7,7 @@ import {
   createFakeBeadsStampReader,
   FAKE_BEADS_ISSUES_PATH,
   readFakeBeadsIssues,
+  readFakeBeadsIssuesById,
 } from "../../../../../src/server/repository/adapter/beads/fake-beads.ts"
 import {
   readTaskSummaryMemory,
@@ -54,6 +55,45 @@ describe("readFakeBeadsIssues", () => {
     const outcome = await readFakeBeadsIssues(cwd())
 
     expect(outcome.kind === "issues" ? outcome.issues.map((read) => read.id) : []).toEqual(["t-01"])
+  })
+})
+
+describe("readFakeBeadsIssues の区分の欄", () => {
+  it("close_reason と metadata の from_draft を読む", async () => {
+    writeFakeIssues(cwd(), [
+      { ...issue("t-01", "架空の取り下げ"), close_reason: "cancelled" },
+      { ...issue("t-02", "架空の由来"), metadata: { from_draft: "架空の印" } },
+    ])
+
+    const outcome = await readFakeBeadsIssues(cwd())
+
+    expect(
+      outcome.kind === "issues"
+        ? outcome.issues.map((read) => [read.closeReason, read.fromDraft])
+        : [],
+    ).toEqual([
+      ["cancelled", false],
+      [undefined, true],
+    ])
+  })
+})
+
+describe("readFakeBeadsIssuesById", () => {
+  it("ID の合う課題だけを、本文つきで返す", async () => {
+    writeFakeIssues(cwd(), [
+      { ...issue("t-01", "架空の1"), description: "架空の本文。" },
+      issue("t-02", "架空の2"),
+    ])
+
+    const outcome = await readFakeBeadsIssuesById(cwd(), ["t-01"])
+
+    expect(
+      outcome.kind === "issues" ? outcome.issues.map((read) => [read.id, read.description]) : [],
+    ).toEqual([["t-01", "架空の本文。"]])
+  })
+
+  it("ファイルが読めないと failed", async () => {
+    expect(await readFakeBeadsIssuesById(cwd(), ["t-01"])).toEqual({ kind: "failed" })
   })
 })
 

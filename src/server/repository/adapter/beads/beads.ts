@@ -20,7 +20,12 @@ import {
 } from "../../../../shared/repository/task-summary.ts"
 import { nonBlankString } from "../../../../shared/utils/non-blank-string.ts"
 import { GIT_TIMEOUT_MS, MAX_OUTPUT_BYTES } from "../git.ts"
-import type { BeadsIssue, BeadsIssuesReader, BeadsOutcome } from "./beads-port.ts"
+import type {
+  BeadsIssue,
+  BeadsIssuesByIdReader,
+  BeadsIssuesReader,
+  BeadsOutcome,
+} from "./beads-port.ts"
 import { memoizeByStamp } from "./beads-stamp-memo.ts"
 
 /** タスク板に残す、閉じた課題の件数。 */
@@ -40,6 +45,15 @@ export function isWithinRereadInterval(elapsedMs: number): boolean {
  * `cwd` はどの作業ツリーでもよい（`bd` が本体の作業ツリーの `.beads` を見つける）。
  */
 export const readBeadsIssues: BeadsIssuesReader = memoizeByStamp(listAllBeadsIssues)
+
+/**
+ * ID を指して本文つきで読む（`--brief` を付けない）。呼ぶのは日記の振り返りを受けたときだけで、覚えない。
+ * ID が空なら `bd` を起こさない。
+ */
+export const readBeadsIssuesById: BeadsIssuesByIdReader = (cwd, ids) =>
+  ids.length === 0
+    ? Promise.resolve({ kind: "issues", issues: [] })
+    : listBeadsIssues(cwd, ["--all", "-n", "0", "--id", ids.join(",")])
 
 /** `.beads` が見つからなければ `missing`。あれば課題の変化の印（取れないときは `undefined`）。 */
 export type BeadsStamp =
@@ -129,6 +143,7 @@ const beadsIssueSchema = z.object({
   metadata: z.unknown().optional(),
   created_at: z.iso.datetime({ offset: true }),
   closed_at: z.iso.datetime({ offset: true }).nullish(),
+  close_reason: z.string().nullish(),
   description: z.string().nullish(),
   acceptance_criteria: z.string().nullish(),
   notes: z.string().nullish(),
@@ -275,6 +290,7 @@ const loopableSchema = z.enum(TASK_LOOPABLES)
 const workRepoSchema = z.string().min(1)
 const importanceSchema = z.enum(TASK_IMPORTANCES).catch("normal")
 const urgencySchema = z.enum(TASK_URGENCIES).catch("normal")
+const fromDraftSchema = z.string().min(1)
 const DRAFT_MARK = "Y"
 
 function beadsIssueOf(issue: z.infer<typeof beadsIssueSchema>): BeadsIssue {
@@ -295,6 +311,8 @@ function beadsIssueOf(issue: z.infer<typeof beadsIssueSchema>): BeadsIssue {
     importance: importanceSchema.parse(metadata.data?.["importance"]),
     urgency: urgencySchema.parse(metadata.data?.["urgency"]),
     draft: metadata.data?.["draft"] === DRAFT_MARK,
+    closeReason: nonBlankString(issue.close_reason),
+    fromDraft: fromDraftSchema.safeParse(metadata.data?.["from_draft"]).success,
     createdAtEpochMilliseconds: epochMillisecondsOf(issue.created_at),
     closedAtEpochMilliseconds:
       issue.closed_at === null || issue.closed_at === undefined

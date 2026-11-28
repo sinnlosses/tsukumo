@@ -322,15 +322,38 @@ describe("doneTasksOfBeadsIssues", () => {
       {
         id: "t-2",
         summary: "架空のt-2",
+        dropped: false,
+        fromDraft: false,
         createdAtEpochMilliseconds: 0,
         closedAtEpochMilliseconds: 999,
       },
       {
         id: "t-1",
         summary: "架空のt-1",
+        dropped: false,
+        fromDraft: false,
         createdAtEpochMilliseconds: 5,
         closedAtEpochMilliseconds: 1000,
       },
+    ])
+  })
+
+  it("close_reason が cancelled なら取り下げ、from_draft があれば振り返り由来（どちらも終えた数には数える）", () => {
+    const done = doneTasksOfBeadsIssues([
+      issue({
+        id: "t-1",
+        status: "closed",
+        closedAtEpochMilliseconds: 1,
+        closeReason: "cancelled",
+      }),
+      issue({ id: "t-2", status: "closed", closedAtEpochMilliseconds: 2, fromDraft: true }),
+      issue({ id: "t-3", status: "closed", closedAtEpochMilliseconds: 3, closeReason: "done" }),
+    ])
+
+    expect(done.map((task) => [task.id, task.dropped, task.fromDraft])).toEqual([
+      ["t-1", true, false],
+      ["t-2", false, true],
+      ["t-3", false, false],
     ])
   })
 

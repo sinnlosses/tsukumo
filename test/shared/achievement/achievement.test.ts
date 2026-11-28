@@ -5,7 +5,7 @@ import {
   nextDateKey,
   previousDateKey,
   resolveAchievementDateKey,
-  type AchievementTask,
+  type DiaryMaterialTask,
 } from "../../../src/shared/achievement/achievement.ts"
 import { dateKey } from "../../fixture/date-key.ts"
 
@@ -42,13 +42,30 @@ describe("resolveAchievementDateKey", () => {
   })
 })
 
-const ONE_TASK: readonly AchievementTask[] = [{ id: "T-1", summary: "架空のタスク" }]
+function materialTask(
+  id: string,
+  summary: string,
+  minute = 0,
+  marks: Partial<Pick<DiaryMaterialTask, "dropped" | "fromDraft">> = {},
+): DiaryMaterialTask {
+  return {
+    id,
+    summary,
+    dropped: false,
+    fromDraft: false,
+    ...marks,
+    closedAtEpochMilliseconds: minute * 60_000,
+    closedAtLabel: `10:${String(minute % 60).padStart(2, "0")}`,
+  }
+}
+
+const ONE_TASK: readonly DiaryMaterialTask[] = [materialTask("T-1", "架空のタスク")]
 
 describe("achievementReflectionRequestText", () => {
   const BASE = {
     date: dateKey("2026-09-24"),
     today: dateKey("2026-09-24"),
-    doneTasks: ONE_TASK,
+    materialTasks: ONE_TASK,
     graduations: [],
     milestones: [],
     alreadyWritten: false,
@@ -57,12 +74,12 @@ describe("achievementReflectionRequestText", () => {
   it("今日の依頼文を、終えたタスクの数と一覧としおりの頼みで組む", () => {
     const text = achievementReflectionRequestText({
       ...BASE,
-      doneTasks: [{ id: "T-100", summary: "架空のタスク1" }],
+      materialTasks: [materialTask("T-100", "架空のタスク1", 5)],
     })
     expect(text).toContain(
       "今日の成果を一緒に振り返って、この日の日記を書いてほしい。終えたタスクは 1 件。",
     )
-    expect(text).toContain("- T-100 架空のタスク1")
+    expect(text).toContain("- 10:05 T-100 架空のタスク1")
   })
 
   it("昨日・それより前の言い方", () => {
@@ -73,14 +90,45 @@ describe("achievementReflectionRequestText", () => {
     expect(earlier.startsWith("9月21日の成果")).toBe(true)
   })
 
-  it("20件を超えると「ほか n 件」に畳む", () => {
-    const items = Array.from({ length: 23 }, (_, index) => ({
-      id: `T-${String(index)}`,
-      summary: `架空のタスク${String(index)}`,
-    }))
-    const text = achievementReflectionRequestText({ ...BASE, doneTasks: items })
+  const manyTasks = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      materialTask(`T-${String(index)}`, `架空のタスク${String(index)}`, index),
+    )
+  const listedLines = (text: string) =>
+    text.split("\n").filter((line) => /^- \d\d:\d\d T-/.test(line))
+
+  it("200件までは全件を載せる", () => {
+    const text = achievementReflectionRequestText({ ...BASE, materialTasks: manyTasks(200) })
+    expect(listedLines(text)).toHaveLength(200)
+    expect(text).not.toContain("ほか")
+  })
+
+  it("201件目から「ほか n 件」に畳む", () => {
+    const text = achievementReflectionRequestText({ ...BASE, materialTasks: manyTasks(203) })
     expect(text).toContain("- ほか 3 件")
-    expect(text.split("\n").filter((line) => line.startsWith("- T-"))).toHaveLength(20)
+    expect(listedLines(text)).toHaveLength(200)
+  })
+
+  it("取り下げ・振り返り由来の印を行に付ける。印の無い行には付けない", () => {
+    const text = achievementReflectionRequestText({
+      ...BASE,
+      materialTasks: [
+        materialTask("T-1", "架空の取り下げ", 1, { dropped: true }),
+        materialTask("T-2", "架空の由来", 2, { fromDraft: true }),
+        materialTask("T-3", "架空の通常", 3),
+      ],
+    })
+    expect(text).toContain("- 10:01 T-1 ［取り下げ］架空の取り下げ")
+    expect(text).toContain("- 10:02 T-2 ［振り返り由来］架空の由来")
+    expect(text).toContain("- 10:03 T-3 架空の通常")
+  })
+
+  it("渡された順（閉じた時刻の順）のまま並べる", () => {
+    const text = achievementReflectionRequestText({
+      ...BASE,
+      materialTasks: [materialTask("T-2", "架空の後", 7), materialTask("T-1", "架空の先", 3)],
+    })
+    expect(text.indexOf("10:07 T-2")).toBeLessThan(text.indexOf("10:03 T-1"))
   })
 
   it("小さな驚き（卒業・節目）があれば行を足す", () => {

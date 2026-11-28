@@ -7,7 +7,7 @@ import type {
   CommandSession,
   SessionLaunchRequest,
 } from "../../src/server/session/core/command-session-port.ts"
-import type { DailyAchievement } from "../../src/shared/achievement/achievement.ts"
+import type { DailyAchievement, DiaryDayRead } from "../../src/shared/achievement/achievement.ts"
 import type { GeneratedCharacter } from "../../src/shared/character-pack/generated-character.ts"
 import type {
   CharacterCreate,
@@ -38,6 +38,29 @@ export const GENERATED_CHARACTER = {
 
 /** 振り返りの書き手を気にしないテストに渡す出どころ（起こさない）。 */
 export const NO_DIARY_WRITER: DiaryWriterSource = { kind: "dont-write" }
+
+/** 成果だけを返すテストは、終えたタスクを1分刻みの時刻つきの材料に写して渡す。材料を指定するなら `DiaryDayRead` を返す。 */
+type ReadDayFixture = (date: string) => Promise<DailyAchievement | DiaryDayRead | undefined>
+
+function asDiaryDayRead(read?: DailyAchievement | DiaryDayRead): DiaryDayRead | undefined {
+  if (read === undefined || "achievement" in read) {
+    return read
+  }
+  if (read.kind !== "known") {
+    return { achievement: read, materialTasks: [] }
+  }
+  return {
+    achievement: read,
+    materialTasks: read.doneTasks.map((task, index) => ({
+      id: task.id,
+      summary: task.summary,
+      closedAtEpochMilliseconds: index * 60_000,
+      dropped: false,
+      fromDraft: false,
+      closedAtLabel: `09:${String(index % 60).padStart(2, "0")}`,
+    })),
+  }
+}
 
 export const REQUEST_EVENT = requestEvent()
 export const CHAT_MODE_EVENT = { kind: "chat-mode-changed", chat: true } satisfies SessionEvent
@@ -81,7 +104,7 @@ export function createFakeSession(
 /** 呼ばれた口と引数を積む受け手の口。書き込みの結果は `writeResult` で決める。 */
 export function createRecordingPorts(
   writeResult: "written" | "rejected",
-  readAchievementDay: (date: string) => Promise<DailyAchievement | undefined>,
+  readAchievementDay: ReadDayFixture,
   diary: DiaryWriterSource,
 ) {
   const edits: CharacterEdit[] = []
@@ -130,7 +153,7 @@ export function createRecordingPorts(
         kind: "gear-preferences-changed",
         gearPreferences: { ...BUILTIN_GEAR_PREFERENCES, [change.field]: change.value },
       }),
-      readAchievementDay,
+      readAchievementDay: async (date) => asDiaryDayRead(await readAchievementDay(date)),
       diary,
       reserveSession: (sessionId) => {
         reserved.push(sessionId)
@@ -233,8 +256,7 @@ export function createRecordingPorts(
 
 export function startRouter(
   writeResult: "written" | "rejected" = "written",
-  readAchievementDay: (date: string) => Promise<DailyAchievement | undefined> = () =>
-    Promise.resolve(undefined),
+  readAchievementDay: ReadDayFixture = () => Promise.resolve(undefined),
   diary: DiaryWriterSource = NO_DIARY_WRITER,
 ) {
   const fake = createFakeSession()

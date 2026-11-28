@@ -10,18 +10,32 @@ import {
   achievementCalendarDateKeys,
   type AchievementCalendar,
 } from "../../../shared/achievement/achievement-calendar.ts"
-import type { DailyAchievement } from "../../../shared/achievement/achievement.ts"
+import type {
+  DailyAchievement,
+  DiaryDayRead,
+  DiaryMaterialTask,
+} from "../../../shared/achievement/achievement.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
 import type { DoneTask } from "../../../shared/repository/task-summary.ts"
-import { localDateEpochRange, localDateKey } from "../../adapter/local-time.ts"
-import { doneTasksOfBeadsIssues } from "../../repository/adapter/beads/beads-task.ts"
+import {
+  localDateEpochRange,
+  localDateKey,
+  localPlainDateTimeAt,
+} from "../../adapter/local-time.ts"
+import type { BeadsOutcome } from "../../repository/adapter/beads/beads-port.ts"
+import {
+  beadsIdOfTaskId,
+  doneTasksOfBeadsIssues,
+  taskIdOfBeadsId,
+} from "../../repository/adapter/beads/beads-task.ts"
 import {
   isWithinRereadInterval,
   readBeadsIssues,
   type BeadsStamp,
 } from "../../repository/adapter/beads/beads.ts"
 import { reuseOrReread } from "../core/beads-reread.ts"
-import { dailyAchievementOf } from "../core/daily-achievement.ts"
+import { beforeState } from "../core/before-state.ts"
+import { dailyAchievementOf, dayDoneTasksOf } from "../core/daily-achievement.ts"
 
 /** Beads を読んで終えたタスクに畳んだ結果。`missing` は `.beads` が無い、`unavailable` は `.beads` があるのに読めなかった。 */
 type AchievementBeadsRead = readonly DoneTask[] | "missing" | "unavailable"
@@ -128,6 +142,57 @@ export function readAchievement(
   )
 }
 
+/** {@link readDiaryDayMaterial} の結果。`unknown` は `.beads` が無い。 */
+export type ReadDiaryDayMaterialResult =
+  | { readonly kind: "ok"; readonly day: DiaryDayRead }
+  | { readonly kind: "unknown" }
+  | BeadsUnavailable
+
+/** 課題の ID を指して本文つきで読む口（Beads の ID の並びを受ける）。 */
+export type ReadIssueBodies = (beadsIds: readonly string[]) => Promise<BeadsOutcome>
+
+/**
+ * 成果を1日ぶん読み、日記の依頼文の材料（終えたタスクを閉じた時刻の順に並べたもの）を添えて返す。
+ * 成果の読みは {@link readAchievement} と同じで、本文つきの読み（`readIssueBodies`）をその日の課題の全部に1回だけ起こして着手前の状況を添える。
+ * 本文つきの読みが落ちた・投げた・出力が読めないときは、着手前の状況なしで返す。
+ */
+export async function readDiaryDayMaterial(
+  dateKey: DateKey,
+  today: DateKey,
+  cache: AchievementCache,
+  readIssueBodies: ReadIssueBodies,
+): Promise<ReadDiaryDayMaterialResult> {
+  const beads = await cache.readBeads()
+  if (beads === "unavailable") {
+    return { kind: "unavailable" }
+  }
+  if (beads === "missing") {
+    return { kind: "unknown" }
+  }
+  const range = localDateEpochRange(dateKey)
+  const achievement = dailyAchievementOf({
+    date: dateKey,
+    today,
+    range,
+    done: beads,
+    registeredOn: registeredOnOf(beads),
+  })
+  const dayDone = dayDoneTasksOf({ range, done: beads })
+  const beforeStates = await beforeStatesOf(dayDone, readIssueBodies)
+  const materialTasks = dayDone.map((task): DiaryMaterialTask => ({
+    id: task.id,
+    summary: task.summary,
+    closedAtEpochMilliseconds: task.closedAtEpochMilliseconds,
+    dropped: task.dropped,
+    fromDraft: task.fromDraft,
+    closedAtLabel: localPlainDateTimeAt(task.closedAtEpochMilliseconds)
+      .toPlainTime()
+      .toString({ smallestUnit: "minute" }),
+    beforeState: beforeStates.get(task.id),
+  }))
+  return { kind: "ok", day: { achievement, materialTasks } }
+}
+
 /**
  * 灯りの暦（直近5週ぶん）を、日ごとに閉じた課題の数で読む。`today` はサーバのローカル時刻の今日。
  * `diaryDates` は日記が持つ一覧なので、ここでは常に空を返し、実際の値は配線層が差し替える。
@@ -177,6 +242,28 @@ async function readBeadsWith<Result>(
     return { kind: "unavailable" }
   }
   return beads === "missing" ? missing : toResult(beads)
+}
+
+/** タスクID → 着手前の状況。本文が取れない課題は入れない。読めなかったときは空。 */
+async function beforeStatesOf(
+  tasks: readonly DoneTask[],
+  readIssueBodies: ReadIssueBodies,
+): Promise<ReadonlyMap<string, string>> {
+  try {
+    const outcome = await readIssueBodies(tasks.map((task) => beadsIdOfTaskId(task.id)))
+    if (outcome.kind !== "issues") {
+      return new Map()
+    }
+    return new Map(
+      outcome.issues.flatMap((issue) => {
+        const state = beforeState(issue.description)
+        return state === "" ? [] : [[taskIdOfBeadsId(issue.id), state] as const]
+      }),
+    )
+  } catch {
+    // 本文つきの読みが投げても、着手前の状況なしで振り返りを続ける
+    return new Map()
+  }
 }
 
 /** 終えたタスクごとの作った日（タスクID → ローカルの日付キー）。卒業の登録日に使う。 */

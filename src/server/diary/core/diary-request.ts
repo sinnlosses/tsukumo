@@ -2,14 +2,14 @@
 
 import {
   achievementReflectionRequestText,
-  type DailyAchievement,
+  type DiaryDayRead,
   isEmptyAchievementDay,
 } from "../../../shared/achievement/achievement.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
 import type { DiaryWriteRequest } from "./diary-writer.ts"
 
 /** その日の成果を数え直す口。読めない日は undefined。 */
-export type ReadAchievementDay = (date: DateKey) => Promise<DailyAchievement | undefined>
+export type ReadAchievementDay = (date: DateKey) => Promise<DiaryDayRead | undefined>
 
 /** 依頼を組めた、または、その日の成果が読めない・空の日で断る。 */
 export type DiaryRequestResult =
@@ -25,8 +25,10 @@ export async function buildDiaryWriteRequest(
   model: string,
   readAchievementDay: ReadAchievementDay,
 ): Promise<DiaryRequestResult> {
-  const achievement = await readSafely(date, readAchievementDay)
+  const day = await readSafely(date, readAchievementDay)
+  const achievement = day?.achievement
   if (
+    day === undefined ||
     achievement === undefined ||
     achievement.kind !== "known" ||
     isEmptyAchievementDay(achievement.doneTasks)
@@ -37,7 +39,7 @@ export async function buildDiaryWriteRequest(
   const requestText = achievementReflectionRequestText({
     date,
     today: achievement.today,
-    doneTasks: achievement.doneTasks,
+    materialTasks: day.materialTasks,
     graduations: achievement.graduations,
     milestones: achievement.milestones,
     alreadyWritten: achievement.diary.kind === "written",

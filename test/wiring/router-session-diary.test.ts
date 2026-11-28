@@ -121,6 +121,34 @@ describe("createSocketRouter（session）", () => {
       expect(emitted.map((event) => event.kind)).toEqual(["diary-requested", "diary-failed"])
     })
 
+    it("着手前の状況が無い材料でも、区分の印と一覧を依頼文に載せる", async () => {
+      const writer = createStubDiaryWriter()
+      const { commands } = startRouter(
+        "written",
+        () =>
+          Promise.resolve({
+            achievement: KNOWN_DAY,
+            materialTasks: [
+              {
+                id: "T-1",
+                summary: "架空のタスク",
+                closedAtEpochMilliseconds: 0,
+                closedAtLabel: "09:30",
+                dropped: true,
+                fromDraft: true,
+              },
+            ],
+          }),
+        writer.source,
+      )
+
+      await commands.session.reflectAchievement({ date: "2026-09-23" })
+
+      const text = writer.calls[0]?.requestText ?? ""
+      expect(text).toContain("- 09:30 T-1 ［取り下げ］［振り返り由来］架空のタスク")
+      expect(text).not.toContain("着手前")
+    })
+
     it.each<[string, DailyAchievement | undefined]>([
       ["空の日", EMPTY_DAY],
       ["Beads が読めない日", { kind: "unknown" }],

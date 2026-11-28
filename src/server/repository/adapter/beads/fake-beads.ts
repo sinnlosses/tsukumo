@@ -5,7 +5,7 @@
 import { access, readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-import type { BeadsOutcome } from "./beads-port.ts"
+import type { BeadsIssuesByIdReader, BeadsOutcome } from "./beads-port.ts"
 import { beadsOutcomeOf, type BeadsStamp } from "./beads.ts"
 
 /** 課題を置くファイルの、cwd からの相対パス。 */
@@ -18,6 +18,14 @@ export async function readFakeBeadsIssues(cwd: string): Promise<BeadsOutcome> {
     // 偽の記録ファイルが読めないことは failed の応答にする
     return { kind: "failed" }
   }
+}
+
+/** `readBeadsIssuesById` の疑似セッション版。ファイルの課題から ID の合うものだけを返す。 */
+export const readFakeBeadsIssuesById: BeadsIssuesByIdReader = async (cwd, ids) => {
+  const outcome = await readFakeBeadsIssues(cwd)
+  return outcome.kind === "issues"
+    ? { kind: "issues", issues: outcome.issues.filter((issue) => ids.includes(issue.id)) }
+    : outcome
 }
 
 /** 課題のファイルがあれば `.beads` があるものとする。変化の印は持たない（読み元は見回りのたびにファイルを読み直す）。 */

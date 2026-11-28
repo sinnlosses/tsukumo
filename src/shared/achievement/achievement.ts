@@ -1,5 +1,7 @@
 // 成果の画面が取りに行く応答の型と、見る日の決め方・振り返りの依頼文。
-// 運ぶのはタスクの ID・summary と数だけで、会話の文面は入れない。
+// 画面へ配る応答が運ぶのはタスクの ID・summary と数だけ。
+// 依頼文の材料（閉じた時刻・区分の印・着手前の状況）は依頼文を組む経路だけが持ち、応答には載せない。
+// どちらも会話の文面は入れない。
 
 import { z } from "zod"
 
@@ -96,8 +98,32 @@ export const dailyAchievementSchema = z.discriminatedUnion("kind", [
   }),
 ]) satisfies z.ZodType<DailyAchievement>
 
-/** 依頼文の一覧に並べるタスクの上限。 */
-const MAX_LISTED_REQUEST_TASKS = 20
+/**
+ * 日記の依頼文を組む経路だけが使う、終えたタスク1件の材料。画面へ配る応答（{@link DailyAchievement}）には載せない。
+ * 時刻の書式（ローカルの `HH:MM`）はサーバが作って持たせる。
+ */
+export type DiaryMaterialTask = {
+  readonly id: string
+  readonly summary: string
+  readonly closedAtEpochMilliseconds: number
+  /** 閉じた時刻のローカルの `HH:MM`。 */
+  readonly closedAtLabel: string
+  /** 着手前の状況の1文（課題の本文の最初の地の文）。取れない課題・本文を読めなかったときは無い。依頼文の中だけに載せる。 */
+  readonly beforeState?: string
+  /** 取り下げて閉じた。依頼文の行に［取り下げ］を付ける。 */
+  readonly dropped: boolean
+  /** 振り返り由来。依頼文の行に［振り返り由来］を付ける。 */
+  readonly fromDraft: boolean
+}
+
+/** その日の成果と、依頼文の材料（終えたタスクを閉じた時刻の順に並べたもの）。 */
+export type DiaryDayRead = {
+  readonly achievement: DailyAchievement
+  readonly materialTasks: readonly DiaryMaterialTask[]
+}
+
+/** 依頼文の一覧に並べるタスクの上限（保険。超えた分だけ「ほか n 件」に畳む）。 */
+const MAX_LISTED_REQUEST_TASKS = 200
 
 /** 空の日か（その日に終えたタスクが0）。空の日は振り返れない。 */
 export function isEmptyAchievementDay(doneTasks: readonly AchievementTask[]): boolean {
@@ -113,7 +139,8 @@ export function isEmptyAchievementDay(doneTasks: readonly AchievementTask[]): bo
 export function achievementReflectionRequestText(params: {
   readonly date: DateKey
   readonly today: DateKey
-  readonly doneTasks: readonly AchievementTask[]
+  /** その日に終えたタスク。閉じた時刻の順。 */
+  readonly materialTasks: readonly DiaryMaterialTask[]
   /** 該当が無ければ空の並び。 */
   readonly graduations: readonly AchievementGraduation[]
   /** 該当が無ければ空の並び。 */
@@ -123,9 +150,9 @@ export function achievementReflectionRequestText(params: {
 }): string {
   const dayPhrase = achievementRequestDayPhrase(params.date, params.today)
   const lines = [
-    `${dayPhrase}の成果を一緒に振り返って、この日の日記を書いてほしい。終えたタスクは ${String(params.doneTasks.length)} 件。`,
-    "終えたタスク:",
-    ...achievementTaskListLines(params.doneTasks),
+    `${dayPhrase}の成果を一緒に振り返って、この日の日記を書いてほしい。終えたタスクは ${String(params.materialTasks.length)} 件。`,
+    "終えたタスク（閉じた順。行頭は閉じた時刻）:",
+    ...achievementTaskListLines(params.materialTasks),
   ]
   const surpriseLines = achievementSurpriseLines(params.graduations, params.milestones)
   if (surpriseLines.length > 0) {
@@ -191,10 +218,13 @@ function achievementRequestDayPhrase(date: DateKey, today: DateKey): string {
   return monthDayLabel(Temporal.PlainDate.from(date))
 }
 
-/** 「- <ID> summary」の並び。20件を超えたら「ほか n 件」の1行に畳む。 */
-function achievementTaskListLines(doneTasks: readonly AchievementTask[]): readonly string[] {
-  const shown = doneTasks.slice(0, MAX_LISTED_REQUEST_TASKS)
-  const rest = doneTasks.length - shown.length
-  const lines = shown.map((task) => `- ${task.id} ${task.summary}`)
+/** 「- HH:MM <ID> summary」の並び。200件を超えたら「ほか n 件」の1行に畳む。 */
+function achievementTaskListLines(tasks: readonly DiaryMaterialTask[]): readonly string[] {
+  const shown = tasks.slice(0, MAX_LISTED_REQUEST_TASKS)
+  const rest = tasks.length - shown.length
+  const lines = shown.flatMap((task) => [
+    `- ${task.closedAtLabel} ${task.id} ${task.dropped ? "［取り下げ］" : ""}${task.fromDraft ? "［振り返り由来］" : ""}${task.summary}`,
+    ...(task.beforeState === undefined ? [] : [`  着手前: ${task.beforeState}`]),
+  ])
   return rest > 0 ? [...lines, `- ほか ${String(rest)} 件`] : lines
 }

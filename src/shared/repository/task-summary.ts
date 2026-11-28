@@ -88,6 +88,10 @@ export type TaskSummaryResult =
 export type DoneTask = {
   readonly id: string
   readonly summary: string
+  /** 取り下げて閉じた（`close_reason` が `cancelled`）。数え方には使わない。 */
+  readonly dropped: boolean
+  /** 振り返り由来（metadata の `from_draft` がある）。数え方には使わない。 */
+  readonly fromDraft: boolean
   readonly createdAtEpochMilliseconds: number
   readonly closedAtEpochMilliseconds: number
 }

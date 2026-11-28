@@ -4,13 +4,18 @@ import {
   createAchievementCache as createCacheWith,
   readAchievement,
   readAchievementCalendar,
+  readDiaryDayMaterial,
   type AchievementCache,
   type ReadAchievementCalendarResult,
+  type ReadIssueBodies,
   type ReadAchievementResult,
 } from "../../../../src/server/achievement/adapter/closed-issue.ts"
 import type { BeadsOutcome } from "../../../../src/server/repository/adapter/beads/beads-port.ts"
 import type * as BeadsAdapter from "../../../../src/server/repository/adapter/beads/beads.ts"
-import type { BeadsStamp } from "../../../../src/server/repository/adapter/beads/beads.ts"
+import {
+  beadsOutcomeOf,
+  type BeadsStamp,
+} from "../../../../src/server/repository/adapter/beads/beads.ts"
 import { readBeadsIssues } from "../../../../src/server/repository/adapter/beads/beads.ts"
 import { createTaskBeadsSource } from "../../../../src/server/repository/adapter/task/task-beads-source.ts"
 import type { AchievementCalendar } from "../../../../src/shared/achievement/achievement-calendar.ts"
@@ -199,6 +204,114 @@ describe("readAchievement", () => {
     ).toEqual({
       kind: "unavailable",
     })
+  })
+})
+
+describe("readDiaryDayMaterial", () => {
+  const DAY = dateKey("2026-09-23")
+
+  function seedDay(): void {
+    fakeIntake.issues = [
+      issue("t-002", "後に済んだ", ["2026-09-01", "10:00"], ["2026-09-23", "18:05"]),
+      {
+        ...issue("t-001", "先に済んだ", ["2026-09-01", "10:00"], ["2026-09-23", "09:30"]),
+        metadata: { from_draft: "架空の印" },
+      },
+      {
+        ...issue("t-003", "やめた", ["2026-09-21", "10:00"], ["2026-09-23", "19:00"]),
+        close_reason: "cancelled",
+      },
+    ]
+  }
+
+  const bodies = (...entries: readonly (readonly [string, string])[]) =>
+    beadsOutcomeOf(
+      JSON.stringify(
+        entries.map(([id, description]) => ({
+          id,
+          title: "架空",
+          status: "closed",
+          created_at: isoDateAt("2026-09-01", "10:00"),
+          description,
+        })),
+      ),
+    )
+
+  async function material(readIssueBodies: ReadIssueBodies) {
+    const result = await readDiaryDayMaterial(
+      DAY,
+      TODAY,
+      createAchievementCache(REPOSITORY, fixedClock),
+      readIssueBodies,
+    )
+    if (result.kind !== "ok") {
+      throw new Error("読めるはず")
+    }
+    return result.day
+  }
+
+  it("閉じた時刻の順に、ローカルの HH:MM・区分・着手前の状況をつけて返す。本文は ID を並べた1回で読む", async () => {
+    seedDay()
+    const asked: (readonly string[])[] = []
+
+    const day = await material((ids) => {
+      asked.push(ids)
+      return Promise.resolve(
+        bodies(["t-001", "## 見出し\n\n架空の状況A。続き。"], ["t-002", "# だけ"]),
+      )
+    })
+
+    expect(asked).toEqual([["t-001", "t-002", "t-003"]])
+    expect(
+      day.materialTasks.map((task) => [
+        task.id,
+        task.closedAtLabel,
+        task.dropped,
+        task.fromDraft,
+        task.beforeState,
+      ]),
+    ).toEqual([
+      ["T-001", "09:30", false, true, "架空の状況A。"],
+      ["T-002", "18:05", false, false, undefined],
+      ["T-003", "19:00", true, false, undefined],
+    ])
+  })
+
+  it("画面へ配る成果には区分・着手前の状況を載せず、取り下げも数える", async () => {
+    seedDay()
+
+    const day = await material(() => Promise.resolve(bodies(["t-001", "架空の状況A。"])))
+
+    expect(day.achievement).toMatchObject({
+      doneTasks: [
+        { id: "T-001", summary: "先に済んだ" },
+        { id: "T-002", summary: "後に済んだ" },
+        { id: "T-003", summary: "やめた" },
+      ],
+    })
+    expect(JSON.stringify(day.achievement)).not.toMatch(/架空の状況A|dropped|fromDraft|beforeState/)
+  })
+
+  it.each<[string, ReadIssueBodies]>([
+    ["失敗", () => Promise.resolve({ kind: "failed" })],
+    ["時間切れ", () => Promise.resolve({ kind: "timed-out" })],
+    [
+      "例外",
+      () => {
+        throw new Error("架空の失敗")
+      },
+    ],
+  ])("本文つきの読みが%sでも、区分と一覧は出し、着手前の状況だけ付けない", async (_, read) => {
+    seedDay()
+
+    const day = await material(read)
+
+    expect(day.materialTasks.map((task) => [task.id, task.dropped, task.fromDraft])).toEqual([
+      ["T-001", false, true],
+      ["T-002", false, false],
+      ["T-003", true, false],
+    ])
+    expect(day.materialTasks.every((task) => task.beforeState === undefined)).toBe(true)
   })
 })
 

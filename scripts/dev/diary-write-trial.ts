@@ -14,14 +14,17 @@ import { parseArgs } from "node:util"
 
 import {
   createAchievementCache,
-  readAchievement,
+  readDiaryDayMaterial,
 } from "../../src/server/achievement/adapter/closed-issue.ts"
 import { createServerClock, todayLocalDateKey } from "../../src/server/adapter/local-time.ts"
 import { listCharacterPacks } from "../../src/server/character-pack/adapter/character-pack.ts"
 import { queryDiary } from "../../src/server/diary/adapter/sdk-diary.ts"
 import { buildDiaryWriteRequest } from "../../src/server/diary/core/diary-request.ts"
 import { createDiaryWriter } from "../../src/server/diary/core/diary-writer.ts"
-import { createBeadsStampReader } from "../../src/server/repository/adapter/beads/beads.ts"
+import {
+  createBeadsStampReader,
+  readBeadsIssuesById,
+} from "../../src/server/repository/adapter/beads/beads.ts"
 import { expressionChoices } from "../../src/shared/character-pack/expression-choice.ts"
 import { parseDateKey } from "../../src/shared/diary/date-key.ts"
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
@@ -75,8 +78,10 @@ async function main(argv: readonly string[]): Promise<number> {
     if (today === undefined) {
       return undefined
     }
-    const result = await readAchievement(day, today, cache)
-    return result.kind === "ok" ? result.achievement : undefined
+    const result = await readDiaryDayMaterial(day, today, cache, (beadsIds) =>
+      readBeadsIssuesById(cwd, beadsIds),
+    )
+    return result.kind === "ok" ? result.day : undefined
   })
   if (built.kind === "unavailable") {
     process.stderr.write("その日の成果が読めない、または終えたタスクが無い\n")
