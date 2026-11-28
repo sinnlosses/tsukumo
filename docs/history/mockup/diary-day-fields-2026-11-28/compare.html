@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「この日の名前」「できるようになったこと」の置き場の候補</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #17151b;
+  --panel: #201d26;
+  --raised: #2b2733;
+  --line: #3d3846;
+  --ink: #ece7ef;
+  --soft: #cbc4d1;
+  --quiet: #a59eae;
+  --mark: #e8b964;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+::selection { background: color-mix(in oklch, var(--mark) 35%, transparent); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.75 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+}
+main { max-width: 1440px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.4; font-weight: 600; text-wrap: balance; }
+h2 { margin: 72px 0 12px; font-size: 20px; line-height: 1.5; font-weight: 600; }
+h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; }
+p, ul, ol, dl { margin: 0 0 12px; max-width: 48em; }
+ul, ol { padding-inline-start: 1.4em; }
+code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; background: var(--raised); padding: 1px 6px; border-radius: 5px; }
+a { color: var(--mark); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; border-radius: 4px; }
+.lead { color: var(--soft); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; max-width: 72em; font-size: 14px; color: var(--soft); }
+.facts dt { color: var(--quiet); }
+.facts dd { margin: 0; }
+.toc { position: sticky; top: 0; z-index: 1; margin: 24px -24px 0; padding: 10px 24px; background: var(--bg); border-block-end: 1px solid var(--line); font-size: 14px; }
+.toc ol { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; max-width: none; list-style: none; }
+.toc a { color: var(--soft); text-decoration: none; }
+.toc a:hover { color: var(--ink); text-decoration: underline; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-block: 16px 24px; }
+.card { padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 8px; color: var(--soft); font-size: 14px; }
+.card ul { margin: 0; font-size: 14px; color: var(--soft); }
+
+/* 比べる並び。4列（今・A・B・C）は 1440 の幅で1列 336px ほど。画は縮めて並べ、押すと原寸を開く */
+.row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block: 12px 32px; }
+.row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.row.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.row.narrow { grid-template-columns: repeat(4, minmax(0, 300px)); }
+@media (max-width: 900px) { .row, .row.three, .row.two, .row.narrow { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+figure a { display: block; }
+figcaption { margin-block-start: 8px; color: var(--soft); font-size: 13px; line-height: 1.6; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.wide figure img { max-width: 100%; }
+
+table { border-collapse: collapse; margin-block: 12px 24px; font-size: 14px; width: 100%; }
+th, td { padding: 8px 12px; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
+th { color: var(--quiet); font-weight: 600; }
+td { color: var(--soft); }
+td:first-child, th:first-child { white-space: nowrap; color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+<h1>「この日の名前」「できるようになったこと」を、成果の画面・見開き・目次のどこにどう出すかの候補</h1>
+<p class="lead">ADR 0094 で決まったデータの形（名前は 1〜14字、できるようになったことは 1〜3件で、各件はタスクの ID・40字までの文・写した題）を、今の画面に差し込んだ3案です。どの画も、疑似セッション（<code>TSUKUMO_DRIVER=fake</code>）で起こした実物の画面で、成果の手続きの応答だけを架空の日記に差し替えて撮りました。候補の形は <code>mock.css</code> と <code>mock.js</code> で実物の DOM に差し込んでいます。</p>
+
+<dl class="facts">
+  <dt>中身</dt><dd>日記・タスクはすべて架空です（<code>fixture.mjs</code>）。タスクの ID は「例-」で始まる架空の名で、実物の日記（<code>~/.tsukumo</code> の下）は写していません</dd>
+  <dt>見る日</dt><dd>欄のある日（11月28日。名前とできることが3件、段落2つ、どちらの本文も空行を1つ含む）、欄の無い日記（11月25日。欄を足す前に書いた日記の形）、日記の無い日（11月27日。タスクを2件終えたが、まだ振り返っていない）</dd>
+  <dt>幅</dt><dd>1400×900 と 390×844（狭い画面の基準）。<code>document.documentElement.scrollWidth − clientWidth</code> は全 36 枚で 0（横スクロールなし）</dd>
+  <dt>書き手</dt><dd>同梱の <code>tsukumo</code> のパック。日記の無い日の区画は、いま使っているキャラクター（つくもの精霊）が出ます（今の挙動のまま）</dd>
+  <dt>撮り直し</dt><dd><code>pnpm run build</code> のあと <code>node docs/history/mockup/diary-day-fields-2026-11-28/shoot.mjs all</code>。画は <code>shot/</code> に出ます</dd>
+</dl>
+
+<nav class="toc" aria-label="目次">
+  <ol>
+    <li><a href="#now">今の画面</a></li>
+    <li><a href="#forms">3案の要点</a></li>
+    <li><a href="#representative">代表の画</a></li>
+    <li><a href="#section">論点1 成果の画面</a></li>
+    <li><a href="#spread">論点2 見開き</a></li>
+    <li><a href="#toc">論点3 目次</a></li>
+    <li><a href="#links">論点4 辿り方</a></li>
+    <li><a href="#paragraph">論点5 空行</a></li>
+    <li><a href="#narrow">論点6 狭い画面</a></li>
+    <li><a href="#plain">欄の無い日記・日記の無い日</a></li>
+    <li><a href="#answers">論点への答え</a></li>
+    <li><a href="#mix">論点ごとに選べるか</a></li>
+  </ol>
+</nav>
+
+<h2 id="now">今の画面</h2>
+<p>欄はまだ無いので、欄のある日も今は欄の無い日記と同じに見えます。撮って分かったことは次の4つです。</p>
+<ul>
+  <li><b>吹き出しは最後の段落だけ</b>を出し（<code>bubbleOf</code>）、本文の空行は空白1つに潰れます（「並びます。 三つと…」）。見開きの縦書きも同じく潰れます。</li>
+  <li><b>見開きの左ページ</b>は、しおり → 「この日に終えたこと」（4件まで＋「ほか n 件」）で、しおりのタスクは一覧にも重ねて出ます。</li>
+  <li><b>目次の行は日付と曜日だけ</b>です。画面設計の正典（<code>diary-spread.md</code>）の「日付・曜日・しおりのタスク ID」とは今も食い違っています。</li>
+  <li><b>日記の区画の列が縮む件</b>は、本文の長さでなく<b>立ち絵が無いとき</b>に起きます。区画は <code>grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr)</code> で、立ち絵の要素が無いと本文の塊が1列目（7〜9.5rem）に入ります。書き手にパックの無い日記（<code>writer</code> に <code>pack</code> が無い）で再現し、パックを付けると直りました。また 390px では区画に狭い画面の指定が無く、立ち絵の列が残ったまま本文が約 130px の幅に押し込まれます。</li>
+</ul>
+<div class="row">
+  <figure><a href="shot/now-page.png"><img src="shot/now-page.png" alt="今の成果の画面の全体" loading="lazy"></a><figcaption><b>成果の画面の全体</b>（灯りの暦・日記の区画・しおりの区画）</figcaption></figure>
+  <figure><a href="shot/now-spread.png"><img src="shot/now-spread.png" alt="今の見開き" loading="lazy"></a><figcaption><b>見開き</b>（11月28日）</figcaption></figure>
+  <figure><a href="shot/now-toc.png"><img src="shot/now-toc.png" alt="今の目次" loading="lazy"></a><figcaption><b>目次</b>（日付と曜日だけ）</figcaption></figure>
+  <figure><a href="shot/now-narrow-section.png"><img src="shot/now-narrow-section.png" alt="今の 390px の日記の区画" loading="lazy"></a><figcaption><b>390px の日記の区画</b>。立ち絵の列が残り本文が細い</figcaption></figure>
+</div>
+
+<h2 id="forms">3案の要点</h2>
+<div class="cards">
+  <div class="card">
+    <h3>案A　名前を見出しに、できることは本文の下</h3>
+    <p>今の並び（本文が主役）を保ち、名前を区画の見出しに、できることを吹き出しの下の3行に足す。数の札は「この日に終えたタスク 5 件」の1行に縮める。しおりの区画は残す。</p>
+    <ul><li>見開き: 名前は右ページの日付の隣に縦書き1列。左ページは しおり → できること → ほかに終えたこと</li><li>目次: 日付に続けて名前</li></ul>
+  </div>
+  <div class="card">
+    <h3>案B　名前を題に、しおりをできることへ溶かす</h3>
+    <p>名前を区画の題として大きく置き、その下にできることの3行、その下に本文。しおりのタスクが3件に入る日は、その行にしおりの印と理由を付けてしおりの区画を外す。数の札は外す。</p>
+    <ul><li>見開き: 名前は左ページの題。リボンの帯は外し、ほかに終えたことは小さく畳む</li><li>目次: 名前を主に、日付は右端に小さく</li><li>行は押せる（成果の画面では見開きを開く）</li></ul>
+  </div>
+  <div class="card">
+    <h3>案C　今の並びのまま、札を2枚にする</h3>
+    <p>いちばん小さい変更。名前は頭の行の書き手の後ろに「」付きで続け、数の札の隣に「できるようになったこと」の札を足す。しおりの区画も数も残す。</p>
+    <ul><li>見開き: 名前は頭の行（日記帳の題の隣）。左ページの一覧は全件のまま、該当の行に文を添える</li><li>目次: 日付の下に名前の2行</li><li>ID を開くと写した題が出る</li></ul>
+  </div>
+</div>
+
+<h2 id="representative">代表の画（選んだあとの形）</h2>
+<p>案ごとに1枚。上段の左が成果の画面の日記の区画（としおりの区画）、右が目次、下段が見開きです。</p>
+<div class="row three">
+  <figure><a href="shot/a-overview.png"><img src="shot/a-overview.png" alt="案A の代表の画" loading="lazy"></a><figcaption><b>案A</b>　<code>shot/a-overview.png</code></figcaption></figure>
+  <figure><a href="shot/b-overview.png"><img src="shot/b-overview.png" alt="案B の代表の画" loading="lazy"></a><figcaption><b>案B</b>　<code>shot/b-overview.png</code></figcaption></figure>
+  <figure><a href="shot/c-overview.png"><img src="shot/c-overview.png" alt="案C の代表の画" loading="lazy"></a><figcaption><b>案C</b>　<code>shot/c-overview.png</code></figcaption></figure>
+</div>
+
+<h2 id="section">論点1　成果の画面の日記の区画</h2>
+<p>欄のある日（11月28日）。名前とできることの置き場、数の札の扱い、しおりの区画との関係を見ます。</p>
+<div class="row">
+  <figure><a href="shot/now-section.png"><img src="shot/now-section.png" alt="今の日記の区画" loading="lazy"></a><figcaption><b>今</b>　吹き出し・数の札・ボタン、下にしおりの区画</figcaption></figure>
+  <figure><a href="shot/a-section.png"><img src="shot/a-section.png" alt="案A の日記の区画" loading="lazy"></a><figcaption><b>案A</b>　名前が見出し。できることは吹き出しの下。しおりのタスクの行は題を出さず「しおりのタスク」とだけ書き、題はしおりの区画だけに出す。数は1行</figcaption></figure>
+  <figure><a href="shot/b-section.png"><img src="shot/b-section.png" alt="案B の日記の区画" loading="lazy"></a><figcaption><b>案B</b>　名前が題。できることが本文より上。しおりはその行に溶け、しおりの区画は消える。数の札は無い</figcaption></figure>
+  <figure><a href="shot/c-section.png"><img src="shot/c-section.png" alt="案C の日記の区画" loading="lazy"></a><figcaption><b>案C</b>　名前は書き手の後ろ。数の札の隣にできることの札。しおりの区画は今のまま</figcaption></figure>
+</div>
+
+<h2 id="spread">論点2　見開き</h2>
+<p>名前の置き場は、案A が右ページ・案B が左ページ・案C が頭の行です。左右2ページ・縦書きの本文・署名はどの案も保ちます。</p>
+<div class="row two">
+  <figure><a href="shot/now-spread.png"><img src="shot/now-spread.png" alt="今の見開き" loading="lazy"></a><figcaption><b>今</b>　しおり → この日に終えたこと（4件＋ほか1件）。例-41 はしおりと一覧の2か所に出る</figcaption></figure>
+  <figure><a href="shot/a-spread.png"><img src="shot/a-spread.png" alt="案A の見開き" loading="lazy"></a><figcaption><b>案A</b>　名前は日付の隣の縦書き1列。左ページは しおり → できること（ID と写した題）→ ほかに終えたこと（できることのタスクを除いた残り2件）</figcaption></figure>
+  <figure><a href="shot/b-spread.png"><img src="shot/b-spread.png" alt="案B の見開き" loading="lazy"></a><figcaption><b>案B</b>　名前は左ページの題。しおりはできることの1行目に溶かし、リボンの帯は外す。ほかに終えたことは小さく畳む</figcaption></figure>
+  <figure><a href="shot/c-spread.png"><img src="shot/c-spread.png" alt="案C の見開き" loading="lazy"></a><figcaption><b>案C</b>　名前は頭の行の題の隣。一覧は全件のままで、該当する3行の題の下に文を添える（並べる）</figcaption></figure>
+</div>
+
+<h2 id="toc">論点3　目次</h2>
+<p>名前のある日と無い日（欄の無い日記・読めない日記）が混ざる形で撮りました。しおりのタスク ID はどの案も出しません（名前のほうが日を見分けやすく、ID は見開きを開けば読めるため）。出す場合は、画面設計の正典との食い違いを、正典を直す側で解くことになります。</p>
+<div class="row">
+  <figure><a href="shot/now-toc.png"><img src="shot/now-toc.png" alt="今の目次" loading="lazy"></a><figcaption><b>今</b>　日付と曜日だけ</figcaption></figure>
+  <figure><a href="shot/a-toc.png"><img src="shot/a-toc.png" alt="案A の目次" loading="lazy"></a><figcaption><b>案A</b>　日付・曜日に続けて名前を1行で</figcaption></figure>
+  <figure><a href="shot/b-toc.png"><img src="shot/b-toc.png" alt="案B の目次" loading="lazy"></a><figcaption><b>案B</b>　名前を主に、日付は右端に小さく。名前の無い日は日付だけを薄く</figcaption></figure>
+  <figure><a href="shot/c-toc.png"><img src="shot/c-toc.png" alt="案C の目次" loading="lazy"></a><figcaption><b>案C</b>　日付の下に名前の2行</figcaption></figure>
+</div>
+
+<h2 id="links">論点4　できることから叶えたタスクへの辿り方</h2>
+<ul>
+  <li><b>案A</b>: ID と写した題（<code>summary</code>）を文の下に並べて見せる。押せない。しおりのタスクだけは、題をしおりの側に任せる。</li>
+  <li><b>案B</b>: 行全体が押せる（右端に印）。成果の画面では、押すとその日の見開きが開き、その行が分かる。ID は見せ、題は見開きの中だけに出す。見開きの中で押したときの行き先（タスクのモーダル <code>useTaskBoardRequest.openTask</code> を使うか）は、後段で決める（下の「後段に響く点」）。</li>
+  <li><b>案C</b>: ID を開く（<code>&lt;details&gt;</code>）と写した題が出る。ほかの画面へは行かない。見開きでは一覧の行そのものが題を持つ。</li>
+</ul>
+<div class="row three">
+  <figure><a href="shot/a-section.png"><img src="shot/a-section.png" alt="案A の辿り方" loading="lazy"></a><figcaption><b>案A</b>　ID＋題を見せる・押せない</figcaption></figure>
+  <figure><a href="shot/b-section.png"><img src="shot/b-section.png" alt="案B の辿り方" loading="lazy"></a><figcaption><b>案B</b>　行を押すと見開きへ</figcaption></figure>
+  <figure><a href="shot/c-section.png"><img src="shot/c-section.png" alt="案C の辿り方" loading="lazy"></a><figcaption><b>案C</b>　ID を開くと題</figcaption></figure>
+</div>
+
+<h2 id="paragraph">論点5　本文の空行を段落にするか（案から独立）</h2>
+<p>同じ架空の本文（空行を1つ含む段落2つ）で、左が今のまま（空行を空白1つに潰す）、右が空行を段落にする形です。上段が成果の画面の吹き出し、下段が見開き。段落にすると、吹き出しは段落のあいだに 1 段ぶんの余白が入り、見開きは段落ごとに縦の列を改めます（段落のあいだは今の書き足しの段落と同じく罫1列ぶん）。どの案とも組み合わせられます。</p>
+<div class="wide">
+  <figure><a href="shot/paragraph-compare.png"><img src="shot/paragraph-compare.png" alt="空行を潰す形と段落にする形の比較" loading="lazy"></a><figcaption><b>比較の画</b>　<code>shot/paragraph-compare.png</code>（個別は <code>paragraph-joined-*.png</code>・<code>paragraph-split-*.png</code>）</figcaption></figure>
+</div>
+
+<h2 id="narrow">論点6　狭い画面（390×844）</h2>
+<p>3案とも、今の「立ち絵の列が残って本文が細くなる」を直す同じ指定（1列に積み、立ち絵は右上に 4.5rem で添える）を入れています。この直しは案に依らず選べます。積む順は区画の並びのとおりで、案A は 名前 → 本文 → できること → 数、案B は 名前 → できること → 本文、案C は 本文 → 数の札 → できることの札です。見開きは今と同じく右ページが上、左ページが下に積まれます。</p>
+<div class="row narrow">
+  <figure><a href="shot/now-narrow-section.png"><img src="shot/now-narrow-section.png" alt="今の 390px" loading="lazy"></a><figcaption><b>今</b></figcaption></figure>
+  <figure><a href="shot/a-narrow-section.png"><img src="shot/a-narrow-section.png" alt="案A の 390px" loading="lazy"></a><figcaption><b>案A</b></figcaption></figure>
+  <figure><a href="shot/b-narrow-section.png"><img src="shot/b-narrow-section.png" alt="案B の 390px" loading="lazy"></a><figcaption><b>案B</b></figcaption></figure>
+  <figure><a href="shot/c-narrow-section.png"><img src="shot/c-narrow-section.png" alt="案C の 390px" loading="lazy"></a><figcaption><b>案C</b></figcaption></figure>
+</div>
+<div class="row narrow">
+  <figure><a href="shot/now-narrow-spread.png"><img src="shot/now-narrow-spread.png" alt="今の 390px の見開き" loading="lazy"></a><figcaption><b>今</b>　見開き</figcaption></figure>
+  <figure><a href="shot/a-narrow-spread.png"><img src="shot/a-narrow-spread.png" alt="案A の 390px の見開き" loading="lazy"></a><figcaption><b>案A</b>　名前は右ページの縦の1列のまま</figcaption></figure>
+  <figure><a href="shot/b-narrow-spread.png"><img src="shot/b-narrow-spread.png" alt="案B の 390px の見開き" loading="lazy"></a><figcaption><b>案B</b>　右ページの下に、名前の題から始まる左ページ</figcaption></figure>
+  <figure><a href="shot/c-narrow-spread.png"><img src="shot/c-narrow-spread.png" alt="案C の 390px の見開き" loading="lazy"></a><figcaption><b>案C</b>　頭の行が名前の分だけ折り返して3段になる</figcaption></figure>
+</div>
+
+<h2 id="plain">欄の無い日記・日記の無い日</h2>
+<p>欄の無い日記（今の16件はすべてこれ）は、名前とできることの場所を空けずに、今の形へ戻ります。日記の無い日は、今の吹き出しの文「まだこの日の日記は無い。」のままにしています（誘導の形は GH-2707 が決めます）。</p>
+<div class="row">
+  <figure><a href="shot/now-section-plain.png"><img src="shot/now-section-plain.png" alt="今の欄の無い日記" loading="lazy"></a><figcaption><b>今</b>　欄の無い日記</figcaption></figure>
+  <figure><a href="shot/a-section-plain.png"><img src="shot/a-section-plain.png" alt="案A の欄の無い日記" loading="lazy"></a><figcaption><b>案A</b>　見出しが無いだけ。数は1行</figcaption></figure>
+  <figure><a href="shot/b-section-plain.png"><img src="shot/b-section-plain.png" alt="案B の欄の無い日記" loading="lazy"></a><figcaption><b>案B</b>　題が無く、しおりの区画が残る。数は1行（欄の無い日だけ）</figcaption></figure>
+  <figure><a href="shot/c-section-plain.png"><img src="shot/c-section-plain.png" alt="案C の欄の無い日記" loading="lazy"></a><figcaption><b>案C</b>　今と同じ</figcaption></figure>
+</div>
+<div class="row">
+  <figure><a href="shot/now-section-blank.png"><img src="shot/now-section-blank.png" alt="今の日記の無い日" loading="lazy"></a><figcaption><b>今</b>　日記の無い日</figcaption></figure>
+  <figure><a href="shot/a-section-blank.png"><img src="shot/a-section-blank.png" alt="案A の日記の無い日" loading="lazy"></a><figcaption><b>案A</b>　数は1行</figcaption></figure>
+  <figure><a href="shot/b-section-blank.png"><img src="shot/b-section-blank.png" alt="案B の日記の無い日" loading="lazy"></a><figcaption><b>案B</b>　数は1行</figcaption></figure>
+  <figure><a href="shot/c-section-blank.png"><img src="shot/c-section-blank.png" alt="案C の日記の無い日" loading="lazy"></a><figcaption><b>案C</b>　今と同じ（札）</figcaption></figure>
+</div>
+<div class="row">
+  <figure><a href="shot/now-spread-plain.png"><img src="shot/now-spread-plain.png" alt="今の欄の無い日記の見開き" loading="lazy"></a><figcaption><b>今</b>　欄の無い日記の見開き</figcaption></figure>
+  <figure><a href="shot/a-spread-plain.png"><img src="shot/a-spread-plain.png" alt="案A の欄の無い日記の見開き" loading="lazy"></a><figcaption><b>案A</b>　今と同じ</figcaption></figure>
+  <figure><a href="shot/b-spread-plain.png"><img src="shot/b-spread-plain.png" alt="案B の欄の無い日記の見開き" loading="lazy"></a><figcaption><b>案B</b>　今と同じ（しおりのリボンも残る）</figcaption></figure>
+  <figure><a href="shot/c-spread-plain.png"><img src="shot/c-spread-plain.png" alt="案C の欄の無い日記の見開き" loading="lazy"></a><figcaption><b>案C</b>　今と同じ</figcaption></figure>
+</div>
+
+<h2 id="answers">論点 1〜6 への各案の答え</h2>
+<table>
+  <thead><tr><th>論点</th><th>案A</th><th>案B</th><th>案C</th></tr></thead>
+  <tbody>
+    <tr><td>1 成果の画面</td><td>名前は区画の見出し。できることは吹き出しの下の3行。数の札は外して「この日に終えたタスク n 件」の1行に（数は画面に残る）。しおりの区画は残し、しおりのタスクの行は題を出さない</td><td>名前は区画の題（大）。できることを本文より上に。しおりのタスクが3件に入る日はその行に印と理由を付けてしおりの区画を外す。数の札は外す（欄の無い日・日記の無い日だけ1行で数を出す）</td><td>名前は頭の行で書き手に続ける。数の札を残し、隣にできることの札を足す。しおりの区画は今のまま</td></tr>
+    <tr><td>2 見開き</td><td>名前は右ページ（日付の隣の縦書き1列）。左ページは しおり → できること → ほかに終えたこと（できることのタスクを除く。置き換え）</td><td>名前は左ページの題。しおりはできることへ溶かし、リボンの帯を外す。ほかに終えたことは小さく畳む（置き換え）</td><td>名前は頭の行。左ページの一覧は全件のまま、該当行に文を添える（並べる）。しおりは今のまま</td></tr>
+    <tr><td>3 目次</td><td>日付・曜日に続けて名前（1行）。しおりの ID は出さない</td><td>名前が主、日付は右端に小さく。名前の無い日は日付だけ。しおりの ID は出さない</td><td>日付の下に名前（2行）。しおりの ID は出さない</td></tr>
+    <tr><td>4 辿り方</td><td>ID と写した題を見せる。押せない</td><td>行全体を押せる。成果の画面では見開きを開く。ID を見せ、題は見開きの中だけ</td><td>ID を開くと写した題。ほかの画面へは行かない</td></tr>
+    <tr><td>5 空行</td><td colspan="3">案から独立（<a href="#paragraph">比較の画</a>）。どの案とも組み合わせられる</td></tr>
+    <tr><td>6 狭い画面</td><td>1列に積む（名前 → 本文 → できること → 数）。立ち絵は右上に小さく</td><td>1列に積む（名前 → できること → 本文）。立ち絵は右上に小さく</td><td>1列に積む（本文 → 数の札 → できることの札）。見開きの頭の行が3段に折り返す</td></tr>
+  </tbody>
+</table>
+
+<h3>数の札を外す案の、依頼文の直し方（案B）</h3>
+<p>GH-2714 で入った依頼文の1行「件数から書き始めない（数は画面に出ている）」（<code>src/shared/achievement/achievement.ts</code> の <code>achievementReflectionRequestText</code>、<code>docs/requirements/achievement-reflection.md</code>、ADR 0094）は、画面に件数があることを理由にしています。案B では欄のある日に件数が画面から消えるので、理由の括弧を「（終えたタスクの一覧は日記帳の左ページにある）」に替えます。「件数から書き始めない」という頼みそのものは残します。案A は件数の1行が残り、案C は札が残るので、直しは要りません。</p>
+
+<h2 id="mix">論点ごとに選べるか</h2>
+<ul>
+  <li><b>論点3（目次）・論点5（空行）・論点6 の狭い画面の直し</b>は、ほかの論点と独立に選べます。目次は <a href="#toc">論点3 の並び</a>、空行は <a href="#paragraph">比較の画</a>がそのまま選択肢です。</li>
+  <li><b>論点1 と論点2 は、しおりとの重なりの解き方を揃える必要があります。</b>案B の「しおりをできることへ溶かす」を成果の画面だけで採り、見開きで採らない（または逆）と、片方の画面でだけしおりの区画が消えて読み方が変わります。名前の置き場（見出し・題・頭の行）は、成果の画面と見開きで別々に選べます。</li>
+  <li><b>論点4（辿り方）</b>は論点1 の形に付いてきます。案B の「押せる行」は区画が行の一覧であることが前提で、案C の札の中の細い行には向きません。案A の形に「押せる行」を組み合わせることはできます。</li>
+  <li><b>数の札（論点1 の後半）</b>は、案A の1行・案B の無し・案C の札のどれでも、名前とできることの置き場とは別に選べます。無しを選ぶときだけ、上の依頼文の直しが要ります。</li>
+</ul>
+</main>
+</body>
+</html>
