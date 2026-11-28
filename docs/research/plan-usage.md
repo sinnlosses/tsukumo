@@ -104,9 +104,10 @@ tsukumo の都合で起こさない。`docs/coding-standards.md`「会話内容�
 | ブラウザの取得                              | `useContextUsage(refetchKey)`     | `usePlanUsage(refetchKey)` と `refetch`     |
 | 画面                                        | `context-usage-row.tsx`           | その下の札（新しいファイル）                |
 
-配るのは5時間枠と週の枠（`five_hour` / `seven_day`）の使用率と戻る時刻、取った時刻だけにする。
-`session`・`subscription_type`・`extra_usage`・`model_scoped` は運ばない（画面が要らない。
-`model_scoped` の名前はサーバが決める自由な語で、出す理由がいまは無い）。
+配るのは5時間枠と週の枠（`five_hour` / `seven_day`）・モデルごとの週の枠（`model_scoped`）の使用率と戻る時刻、取った時刻だけにする。
+`model_scoped` は Fable のようにモデルだけに掛かる週の上限を知らせる配列で、利用者がそのモデルの残りを見たいので運ぶ。
+名前（`display_name`）はサーバが決める自由な語なので、80字で切って運び、形の合わない件はその件だけ捨てる。
+`session`・`subscription_type`・`extra_usage` は運ばない（画面が要らない）。
 
 ## 論点3. 「利用上限に達した」の置き場所
 

@@ -1,4 +1,4 @@
-// プラン使用量の語彙。取れた状態（`PlanUsageState`）から描く2つの枠（`WindowDisplay`）を起こし、警告にするかを決める。
+// プラン使用量の語彙。取れた状態（`PlanUsageState`）から描く枠（5時間・7日の2つと、モデルごとの7日）を起こし、警告にするかを決める。
 
 import type { PlanUsage, PlanUsageModelWindow } from "../../../../../shared/usage/plan-usage.ts"
 

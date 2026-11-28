@@ -26,7 +26,7 @@ import { type UsePlanUsageResult, usePlanUsage } from "./use-plan-usage.ts"
 const PLACEHOLDER = "—"
 
 /**
- * 「コンテキスト 61%」のように、語・割合・細い棒で出す帯の1つ分。コンテキスト・5時間・7日の3つが同じ形。
+ * 「ctx 61%」のように、短い語・割合・細い棒で出す帯の1つ分。コンテキスト・5時間・7日・モデルごとの7日が同じ形。
  * `compact` は自動圧縮が始まる位置（棒の縦の線）で、コンテキストだけが持つ。
  */
 export type UsageMeterView = {
