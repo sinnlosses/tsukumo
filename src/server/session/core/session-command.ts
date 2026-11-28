@@ -1,11 +1,6 @@
 // `session` 自身が受けるコマンドの表。手続き（`sessionProcedure`）がここの行へ委ねる。
 // 断る条件は契約 `sessionContract` の `meta` にあり、ここでは見ない。
 
-import {
-  achievementReflectionRequestText,
-  type DailyAchievement,
-  isEmptyAchievementDay,
-} from "../../../shared/achievement/achievement.ts"
 import type { CommandInputs } from "../../../shared/command.ts"
 import type { PromptRouting, sessionContract } from "../../../shared/contract/session.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
@@ -25,8 +20,8 @@ import type { SessionState } from "../../../shared/session/session-state.ts"
 import { greetingOnShow } from "../../../shared/session/shown-reaction.ts"
 import type { SpeakingPace } from "../../../shared/session/speaking-pace.ts"
 import type { DispatchResult } from "../../core/command-receiver.ts"
-import type { DiaryDayTask } from "../../diary/core/diary-tool.ts"
-import type { DiaryWriteRequest, DiaryWriterSource } from "../../diary/core/diary-writer.ts"
+import { buildDiaryWriteRequest, type ReadAchievementDay } from "../../diary/core/diary-request.ts"
+import type { DiaryWriterSource } from "../../diary/core/diary-writer.ts"
 import type { PromptImageShelf } from "../../session-driver/core/prompt-image-shelf.ts"
 import type { PromptOpening, SessionDriver } from "../../session-driver/core/session-driver.ts"
 import type { SessionReservation } from "../../session-driver/core/session/session-claim.ts"
@@ -63,7 +58,7 @@ export type SessionCommandPorts = {
    * 画面が出している手続き `achievement.day` と同じ数え方を使う。
    * `main` が読めない・`git` の呼び出しが失敗したときは undefined。
    */
-  readonly readAchievementDay: (date: DateKey) => Promise<DailyAchievement | undefined>
+  readonly readAchievementDay: ReadAchievementDay
   /** 成果の日記書きの書き手の出どころ（`DiaryWriterSource`）。疑似セッションでは `dont-write`。 */
   readonly diary: DiaryWriterSource
   /** 選んだセッションのIDを占有ファイルに書いてから、別のウィンドウが使っていないかを確かめる（`SessionClaim.reserve`）。 */
@@ -310,24 +305,14 @@ async function reflectAchievement(
   // 数え直しを待つ間に起こし直しても、この振り返りは始めたときの代のまま進める（起こし直した代のイベントに混ざらない。`emit` は代が閉じたら黙って捨てる）。
   const generation = session.generation()
 
-  const achievement = await readAchievementDaySafely(date, ports)
-  if (
-    achievement === undefined ||
-    achievement.kind !== "known" ||
-    isEmptyAchievementDay(achievement.doneTasks)
-  ) {
+  const built = await buildDiaryWriteRequest(
+    date,
+    session.state().model ?? BUILTIN_SESSION_DEFAULT.model,
+    ports.readAchievementDay,
+  )
+  if (built.kind === "unavailable") {
     return declined(FRAME_ERROR_REASON.achievementReflectionUnavailable)
   }
-
-  const doneTasks: readonly DiaryDayTask[] = achievement.doneTasks
-  const text = achievementReflectionRequestText({
-    date,
-    today: achievement.today,
-    doneTasks,
-    graduations: achievement.graduations,
-    milestones: achievement.milestones,
-    alreadyWritten: achievement.diary.kind === "written",
-  })
 
   generation.emit({ kind: "diary-requested", date })
 
@@ -337,26 +322,7 @@ async function reflectAchievement(
     return { kind: "ok" }
   }
 
-  const request: DiaryWriteRequest = {
-    date,
-    doneTasks,
-    requestText: text,
-    model: session.state().model ?? BUILTIN_SESSION_DEFAULT.model,
-  }
   // 待たない（書き手は自分でイベントを流し終える。`reflectAchievement` はここで返す）。
-  void ports.diary.write(request, generation.emit, generation.diarySignal)
+  void ports.diary.write(built.request, generation.emit, generation.diarySignal)
   return { kind: "ok" }
-}
-
-/** `readAchievementDay` が例外を投げても、常駐プロセスは落とさず undefined に畳む。 */
-async function readAchievementDaySafely(
-  date: DateKey,
-  ports: SessionCommandPorts,
-): Promise<DailyAchievement | undefined> {
-  try {
-    return await ports.readAchievementDay(date)
-  } catch {
-    // 成果が読めない日は成果なしとして扱う
-    return undefined
-  }
 }
