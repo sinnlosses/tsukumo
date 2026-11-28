@@ -13,6 +13,15 @@ const THUMBNAIL_MAX_EDGE_PX = 1280
 /** 控えの形式。受け付ける4つのうち、同じ絵をいちばん小さく持てるもの。 */
 const THUMBNAIL_MEDIA_TYPE = "image/webp"
 
+/**
+ * WebP を書き出せないブラウザ（WebKit）での控えの形式。
+ * WebKit は WebP を頼まれると PNG を返し、品質の指定が効かないので、字の多い絵が上限を超えたまま縮まない。
+ */
+const FALLBACK_THUMBNAIL_MEDIA_TYPE = "image/jpeg"
+
+/** JPEG は透明を持てないので、透けた所をこの色で埋める（埋めないと黒になる）。 */
+const FALLBACK_BACKGROUND = "#ffffff"
+
 /** 書き出す品質を高いほうから試す順。字の多い絵が上限（`MAX_PROMPT_IMAGE_THUMBNAIL_BYTES`）を超えたら1段ずつ下げる。 */
 const THUMBNAIL_QUALITIES = [0.9, 0.8, 0.6, 0.4] as const
 
@@ -43,13 +52,37 @@ export async function shrinkToThumbnail(full: string): Promise<string | undefine
   context.imageSmoothingQuality = "high"
   context.drawImage(decoded, 0, 0, canvas.width, canvas.height)
 
+  const preferred = encodeWithinLimit(canvas, THUMBNAIL_MEDIA_TYPE)
+  if (preferred.kind !== "unsupported") {
+    return preferred.kind === "encoded" ? preferred.dataUrl : undefined
+  }
+
+  // 描いた絵の後ろへ下地を敷く（描き直さない）。
+  context.globalCompositeOperation = "destination-over"
+  context.fillStyle = FALLBACK_BACKGROUND
+  context.fillRect(0, 0, canvas.width, canvas.height)
+  const fallback = encodeWithinLimit(canvas, FALLBACK_THUMBNAIL_MEDIA_TYPE)
+  return fallback.kind === "encoded" ? fallback.dataUrl : undefined
+}
+
+type Encoded =
+  | { readonly kind: "encoded"; readonly dataUrl: string }
+  | { readonly kind: "too-large" }
+  /** ブラウザがその形式を書き出せず、別の形式（PNG）を返した。 */
+  | { readonly kind: "unsupported" }
+
+/** 品質を高いほうから下げて書き出し、上限に収まった最初の1枚を返す。 */
+function encodeWithinLimit(canvas: HTMLCanvasElement, mediaType: string): Encoded {
   for (const quality of THUMBNAIL_QUALITIES) {
-    const thumbnail = canvas.toDataURL(THUMBNAIL_MEDIA_TYPE, quality)
-    if (parsePromptImageThumbnail(thumbnail) !== undefined) {
-      return thumbnail
+    const dataUrl = canvas.toDataURL(mediaType, quality)
+    if (!dataUrl.startsWith(`data:${mediaType};`)) {
+      return { kind: "unsupported" }
+    }
+    if (parsePromptImageThumbnail(dataUrl) !== undefined) {
+      return { kind: "encoded", dataUrl }
     }
   }
-  return undefined
+  return { kind: "too-large" }
 }
 
 /** 画像を読み込んだ `<img>`。読めなければ undefined（例外にしない）。 */
