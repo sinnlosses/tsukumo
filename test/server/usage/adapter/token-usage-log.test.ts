@@ -164,7 +164,7 @@ describe("createTokenUsageLog", () => {
       "breakdown",
     ])
     expect(record).toMatchObject({
-      v: 3,
+      v: 4,
       sessionId: "claude-session-1",
       mode: "work",
       models: MODELS,
@@ -262,7 +262,7 @@ describe("着手中のタスクとの結び付き", () => {
     await log.flush()
 
     const [record] = readLines("2026-09-22.jsonl")
-    expect(record).toMatchObject({ v: 3, taskId: "job-7", stage: "accept" })
+    expect(record).toMatchObject({ v: 4, taskId: "job-7", stage: "accept" })
     expect(keysOf(record)).toEqual([
       "v",
       "at",
@@ -496,10 +496,20 @@ describe("readRange", () => {
       models: MODELS,
       breakdown: BREAKDOWN,
     })
+    const version3Line = JSON.stringify({
+      v: 3,
+      at: "2026-09-22T09:04:00+09:00",
+      sessionId: "claude-session-1",
+      mode: "work",
+      taskId: "job-7",
+      stage: "accept",
+      models: MODELS,
+      breakdown: BREAKDOWN,
+    })
     mkdirSync(root(), { recursive: true })
     appendFileSync(
       join(root(), "2026-09-22.jsonl"),
-      `${validLine}\n${oldVersionLine}\nこれはJSONではない\n${missingKeyLine}\n${version2Line}\n\n`,
+      `${validLine}\n${oldVersionLine}\nこれはJSONではない\n${missingKeyLine}\n${version2Line}\n${version3Line}\n\n`,
     )
     const log = createTokenUsageLog(NO_TASK, root())
 
@@ -508,7 +518,9 @@ describe("readRange", () => {
     expect(records.map((record) => record.at)).toEqual([
       "2026-09-22T09:00:00+09:00",
       "2026-09-22T09:03:00+09:00",
+      "2026-09-22T09:04:00+09:00",
     ])
     expect(records[1]).toMatchObject({ v: 2, taskId: undefined, stage: undefined })
+    expect(records[2]).toMatchObject({ v: 3, taskId: "job-7", stage: "accept" })
   })
 })

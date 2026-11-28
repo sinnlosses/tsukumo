@@ -11,6 +11,7 @@ import type { DiagnosticBuffer } from "../../diagnostic/core/diagnostic.ts"
 import type { SessionDriver } from "../../session-driver/core/session-driver.ts"
 import type { ContextUsageRecorder } from "../../usage/core/context-usage.ts"
 import type { ExperienceMetricRecorder } from "../../usage/core/experience/experience-metric.ts"
+import { createTokenUsageBaselines } from "../../usage/core/token-usage-baseline.ts"
 import { createTokenUsageRecorder } from "../../usage/core/token-usage.ts"
 import type { SessionLaunchRequest } from "./command-session-port.ts"
 import { createEventBatch } from "./event/event-batch.ts"
@@ -61,6 +62,8 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
   const { options, stateBox, diagnostic, experienceMetric, contextUsage, archiveOrder } = deps
   // 何代目まで起こしたか。起こし直したとき、前の駆動の最後のイベントが新しい状態に混ざらない。
   let bornCount = 0
+  // トークンの累計の基準。代をまたいで持つ。
+  const tokenUsageBaselines = createTokenUsageBaselines()
 
   /**
    * 駆動から届いたイベント1件を畳んで、それを生んだ代の勘定に積む。
@@ -123,7 +126,10 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
           }
         },
       }),
-      tokenUsage: createTokenUsageRecorder(options.tokenUsageLog),
+      tokenUsage: createTokenUsageRecorder(options.tokenUsageLog, {
+        baselines: tokenUsageBaselines,
+        ...(request.resume.by === "id" ? { resumedSessionId: request.resume.sessionId } : {}),
+      }),
       liveDriver: () => live,
       diarySignal: diaryAbort.signal,
       pendingConclusion: createPendingConclusion(),

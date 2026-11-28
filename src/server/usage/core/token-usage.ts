@@ -3,7 +3,7 @@
 //
 // SDK の `result` に乗る `modelUsage` は `query()` の中の累計（サブエージェントと内部の呼び出しも含む）。
 // `usage` のほうはメインループだけなので使わない。
-// ターンごとの消費を出すには前の `result` との差を取る必要があり、前回の累計を覚えているのは `TokenUsageRecorder`（駆動1代ぶんの持ち物）。
+// ターンごとの消費を出すには前の `result` との差を取る必要があり、前回の累計を覚えているのは `TokenUsageBaselines`（セッションIDごと・代をまたぐ）。
 //
 // 数以外は通らない。ツールの結果はここで長さ（UTF-8 のバイト数）に畳んでから積み、本文は捨てる。
 // 依頼の文面もセリフもツールの引数もここには残らない。
@@ -23,6 +23,7 @@ import type {
   TurnUsageScope,
 } from "../../../shared/usage/token-usage.ts"
 import { byteLength } from "../../../shared/utils/byte-length.ts"
+import { createTokenUsageBaselines, type TokenUsageBaselines } from "./token-usage-baseline.ts"
 
 /** トークン消費の読み書きの関数。書けなくても例外を投げず、受け付けたかどうかは返さない。 */
 export type TokenUsageLog = {
@@ -127,7 +128,7 @@ const EMPTY_TURN_USAGE_TALLY = {
  * 1代ぶんのトークン消費の勘定（駆動1代ぶんの持ち物で、起こし直すと作り直す）。
  * 前の `result` が運んできた累計と、いま進んでいるターンの内訳を持ち、ターンごとに記録へ1行渡す。
  *
- * 起こし直すと `query()` が変わって累計も振り出しに戻るので、作り直すことがそのまま「前の累計を忘れる」になる（前の累計を引くと増分が足りなくなる）。
+ * 前の累計（基準）はセッションIDごとに代をまたぐ入れ物に持つ（{@link TokenUsageBaselines}）。
  */
 export type TokenUsageRecorder = {
   /** ターンの中の内訳（ツール別・持ち場別）を1件積む。駆動由来のイベントだけを渡す。 */
@@ -150,10 +151,20 @@ export type TokenUsageRecorder = {
   readonly finishTurn: () => void
 }
 
+/**
+ * 代をまたぐ基準と、この代が続きで起こしたセッションID（新規なら無い）。
+ * 続きで起こして基準が無いセッションの最初の `result` は、以前の累計を含むが引く基準が無いので行を書かず、基準だけ覚える。
+ */
+export type TokenUsageContinuation = {
+  readonly baselines: TokenUsageBaselines
+  readonly resumedSessionId?: string
+}
+
 /** {@link TokenUsageRecorder} を1代ぶん起こす（書き口はそのまま渡す）。 */
-export function createTokenUsageRecorder(log: TokenUsageLog): TokenUsageRecorder {
-  // 前の `result` が運んできたトークンの累計（`query()` の中の走行合計）。
-  let cumulativeTokenUsage: readonly ModelTokenUsage[] = []
+export function createTokenUsageRecorder(
+  log: TokenUsageLog,
+  continuation: TokenUsageContinuation = { baselines: createTokenUsageBaselines() },
+): TokenUsageRecorder {
   // いま進んでいるターンの内訳（ツールの呼び出し回数と結果の長さ、ステップの使用量）。
   let turnUsage: TurnUsageTally = EMPTY_TURN_USAGE_TALLY
 
@@ -162,10 +173,18 @@ export function createTokenUsageRecorder(log: TokenUsageLog): TokenUsageRecorder
       turnUsage = tallyTurnUsage(turnUsage, event)
     },
     append: (cumulative, at, state) => {
-      const models = tokenUsageDelta(cumulativeTokenUsage, cumulative)
-      cumulativeTokenUsage = cumulative
-      const sessionId = state.session.kind === "starting" ? undefined : state.session.sessionId
-      if (models.length === 0 || sessionId === undefined) {
+      if (state.session.kind === "starting") {
+        return
+      }
+      const sessionId = state.session.sessionId
+      const known = continuation.baselines.has(sessionId)
+      const baseline = continuation.baselines.get(sessionId)
+      continuation.baselines.set(sessionId, cumulative)
+      if (!known && sessionId === continuation.resumedSessionId) {
+        return
+      }
+      const models = tokenUsageDelta(baseline, cumulative)
+      if (models.length === 0) {
         return
       }
       log.append({
@@ -193,7 +212,7 @@ export function roundCost(value: number): number {
  * 前の `result` の累計と今の累計から、そのターンの増分を作る。
  *
  * - 増えていないモデルは返さない（0 だけの行を積まない）。すべてのモデルが増えていなければ空の並びになり、呼ぶ側は行を書かない
- * - 累計が振り出しに戻ったモデルは、いまの累計をそのまま増分にする（負を書かない）。起こし直し（resume）とターンの途中の `/clear` で走行合計がリセットされると SDK の型定義が言っている。1つでも数が減っていたらリセットとみなす（一部だけ引くと、残りの数が実際より大きい増分になる）
+ * - 累計が振り出しに戻ったモデルは、いまの累計をそのまま増分にする（負を書かない）。ターンの途中の `/clear` で走行合計がリセットされる（続きから起こしたセッションは transcript に保存した累計から続くので、リセットされない）と SDK の型定義が言っている。1つでも数が減っていたらリセットとみなす（一部だけ引くと、残りの数が実際より大きい増分になる）
  * - 前の累計にしか無いモデルは落とす（そのターンで使われていない）
  *
  * `costUsd` は引き算で浮動小数の誤差が出る（`0.7 - 0.5` が `0.19999999999999996` になる）ので、小数10桁で丸めてから返す。

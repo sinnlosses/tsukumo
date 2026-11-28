@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { createSpeechReview } from "../../../../src/server/session-driver/core/speech-review.ts"
+import { createTokenUsageBaselines } from "../../../../src/server/usage/core/token-usage-baseline.ts"
 import {
   createTokenUsageRecorder,
   type TokenUsageEntry,
@@ -87,6 +88,77 @@ describe("createTokenUsageRecorder の増分", () => {
     const previous = [usage("opus", 100, 20, 0.5), usage("sonnet", 40, 8, 0.03)]
 
     expect(deltaOf(previous, [usage("opus", 110, 22, 0.55)])).toEqual([usage("opus", 10, 2, 0.05)])
+  })
+})
+
+describe("createTokenUsageRecorder の代をまたぐ基準", () => {
+  /** 代ごとに作り直した作り手が、同じ入れ物を共有する。続きで起こした代は `resumedSessionId` にそのIDを渡す。 */
+  function generations() {
+    const written: TokenUsageEntry[] = []
+    const log = {
+      append: (entry: TokenUsageEntry) => {
+        written.push(entry)
+      },
+      prefetchOpenTask: () => {},
+      readRange: () => [],
+    }
+    const baselines = createTokenUsageBaselines()
+    return {
+      written,
+      start: (resumedSessionId?: string) =>
+        createTokenUsageRecorder(log, {
+          baselines,
+          ...(resumedSessionId === undefined ? {} : { resumedSessionId }),
+        }),
+    }
+  }
+
+  it("同じプロセスで続きから起こした代の最初のターンは、今回ぶんの増分だけを書く", () => {
+    const { written, start } = generations()
+    start().append([usage("opus", 100, 20, 0.5)], 0, STARTED_STATE)
+    start("fictional-session").append([usage("opus", 160, 25, 0.8)], 1, STARTED_STATE)
+
+    expect(written.map((entry) => entry.models)).toEqual([
+      [usage("opus", 100, 20, 0.5)],
+      [usage("opus", 60, 5, 0.3)],
+    ])
+  })
+
+  it("基準の無いまま続きで起こした代の最初のターンは行を書かず、2回目から差を書く", () => {
+    const { written, start } = generations()
+    const recorder = start("fictional-session")
+    recorder.append([usage("opus", 900, 300, 4)], 0, STARTED_STATE)
+    expect(written).toEqual([])
+
+    recorder.append([usage("opus", 950, 310, 4.2)], 1, STARTED_STATE)
+
+    expect(written.map((entry) => entry.models)).toEqual([[usage("opus", 50, 10, 0.2)]])
+  })
+
+  it("新規のセッションの最初のターンは累計をそのまま書く", () => {
+    const { written, start } = generations()
+    start().append([usage("opus", 100, 20, 0.5)], 0, STARTED_STATE)
+
+    expect(written.map((entry) => entry.models)).toEqual([[usage("opus", 100, 20, 0.5)]])
+  })
+
+  it("続きの指定のIDと違うセッションの最初のターンは、累計をそのまま書く", () => {
+    const { written, start } = generations()
+    start("another-session").append([usage("opus", 100, 20, 0.5)], 0, STARTED_STATE)
+
+    expect(written.map((entry) => entry.models)).toEqual([[usage("opus", 100, 20, 0.5)]])
+  })
+
+  it("同じ代で数が減ったら、累計をそのまま書く", () => {
+    const { written, start } = generations()
+    const recorder = start()
+    recorder.append([usage("opus", 900, 300, 4)], 0, STARTED_STATE)
+    recorder.append([usage("opus", 120, 40, 0.6)], 1, STARTED_STATE)
+
+    expect(written.map((entry) => entry.models)).toEqual([
+      [usage("opus", 900, 300, 4)],
+      [usage("opus", 120, 40, 0.6)],
+    ])
   })
 })
 

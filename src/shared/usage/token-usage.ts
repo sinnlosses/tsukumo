@@ -10,9 +10,12 @@
 import { z } from "zod"
 
 /** 行の形の版。形を変えたら上げ、古い行と見分ける。 */
-export const TOKEN_USAGE_FORMAT_VERSION = 3 satisfies number
+export const TOKEN_USAGE_FORMAT_VERSION = 4 satisfies number
 
-/** 読める古い版（`taskId`・`stage` の欄が無い版）。読むときだけ通し、書くのは常に {@link TOKEN_USAGE_FORMAT_VERSION}。 */
+/** 読める古い版（欄は4と同じで、続きのセッションの最初のターンに累計の再計上が混ざりうる）。読むときだけ通し、書くのは常に {@link TOKEN_USAGE_FORMAT_VERSION}。 */
+const TOKEN_USAGE_RESUME_FORMAT_VERSION = 3 satisfies number
+
+/** 読める古い版（3 と違い `taskId`・`stage` の欄が無い）。 */
 const TOKEN_USAGE_LEGACY_FORMAT_VERSION = 2 satisfies number
 
 /** そのターンが仕事だったか雑談だったか。 */
@@ -111,7 +114,11 @@ export type TurnUsageBreakdown = z.infer<typeof turnUsageBreakdownSchema>
  */
 export const tokenUsageRecordSchema = z
   .object({
-    v: z.literal([TOKEN_USAGE_FORMAT_VERSION, TOKEN_USAGE_LEGACY_FORMAT_VERSION]),
+    v: z.literal([
+      TOKEN_USAGE_FORMAT_VERSION,
+      TOKEN_USAGE_RESUME_FORMAT_VERSION,
+      TOKEN_USAGE_LEGACY_FORMAT_VERSION,
+    ]),
     /** ISO 8601（オフセット付き）。行だけで時刻が決まる。 */
     at: z.string().regex(/^\d{4}-\d{2}-\d{2}T/),
     /** claude 側のセッションID（`system/init` の `session_id`）。 */
