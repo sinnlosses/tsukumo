@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest"
 
+import { matcherHits } from "../../../../../src/server/session-driver/adapter/sdk/hook-matcher.ts"
 import { createCallReview } from "../../../../../src/server/session-driver/core/call-review.ts"
 import { createExternalToolMark } from "../../../../../src/server/session-driver/core/external-tool-mark.ts"
 import { createToolHookClock } from "../../../../../src/server/session-driver/core/tool-hook-clock.ts"
 import { createWorkPlanReview } from "../../../../../src/server/work-plan/core/work-plan-review.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import { requestEvent } from "../../../../fixture/session-event.ts"
-import { matcherHits, preTable, runPreToolUse } from "../../../../fixture/tool-use-hook-table.ts"
+import { preTable, runPreToolUse } from "../../../../fixture/tool-use-hook-table.ts"
 import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
 
 describe("preToolUseHooks（matcher で当てるツールを分ける）", () => {
@@ -15,7 +16,7 @@ describe("preToolUseHooks（matcher で当てるツールを分ける）", () =>
       (entry) => entry.matcher !== undefined,
     )
   const hitCount = (toolName: string) =>
-    entries().filter((entry) => matcherHits(entry.matcher, toolName)).length
+    entries().filter((entry) => matcherHits(entry, toolName)).length
 
   it("matcher の無いフックはワークフロースクリプトの手順の1つだけ", () => {
     expect(preTable({ planMissing: () => true }).PreToolUse?.length).toBe(entries().length + 1)
@@ -62,9 +63,9 @@ describe("preToolUseHooks（matcher で当てるツールを分ける）", () =>
   })
 
   it("matcher の当て方の写しは、`,` と空白で区切った列も完全一致の列として扱う", () => {
-    expect(matcherHits("Edit, Write", "Write")).toBe(true)
-    expect(matcherHits("Edit, Write", "Edit")).toBe(true)
-    expect(matcherHits("Edit, Write", "NotebookEdit")).toBe(false)
+    expect(matcherHits({ matcher: "Edit, Write" }, "Write")).toBe(true)
+    expect(matcherHits({ matcher: "Edit, Write" }, "Edit")).toBe(true)
+    expect(matcherHits({ matcher: "Edit, Write" }, "NotebookEdit")).toBe(false)
   })
 
   it("planMissing を渡さなければ Edit|Write のフックを登録しない", () => {

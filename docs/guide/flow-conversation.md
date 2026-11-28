@@ -84,14 +84,14 @@ sequenceDiagram
   participant card as お伺いのカード
   participant server as ビューサーバ
   claude->>driver: question_brief（質問の添え書き。質問のときだけ）
-  claude->>driver: canUseTool（許可要求か AskUserQuestion）
+  claude->>driver: canUseTool（許可要求）か PreToolUse の hook（AskUserQuestion）
   driver->>driver: pending の列に積む
   driver-->>card: pending-changed（状態の pending に載る）
   card->>user: 許可・質問のカードを出す
   user->>card: ボタンか入力欄で答える（質問は問ごとに「任せる」も選べる）
   card->>server: session.answer（id と answer）
   server->>driver: 列の待ちを解決する
-  driver->>claude: canUseTool の戻り値として返す
+  driver->>claude: canUseTool の戻り値か、hook の allow と updatedInput として返す
   driver-->>card: pending-changed（カードが消える）
 ```
 

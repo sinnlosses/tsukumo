@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest"
 
-import { matcherExcluding } from "../../../../../src/server/session-driver/adapter/sdk/hook-matcher.ts"
+import {
+  matcherExcluding,
+  matcherHits,
+} from "../../../../../src/server/session-driver/adapter/sdk/hook-matcher.ts"
 import {
   GATE_EXEMPT_TOOL_NAMES,
   GATE_EXEMPT_TOOL_PREFIX,
   isGatedTool,
 } from "../../../../../src/server/work-plan/core/work-plan-gate.ts"
-import { matcherHits } from "../../../../fixture/tool-use-hook-table.ts"
 
 describe("委譲ゲートの matcher", () => {
-  const matcher = matcherExcluding(GATE_EXEMPT_TOOL_NAMES, GATE_EXEMPT_TOOL_PREFIX)
+  const matcher = { matcher: matcherExcluding(GATE_EXEMPT_TOOL_NAMES, GATE_EXEMPT_TOOL_PREFIX) }
 
   it.each([
     "Read",
@@ -38,7 +40,7 @@ describe("委譲ゲートの matcher", () => {
   )
 
   it("除外の名前の正規表現の特殊文字は逃がし、別の名前を巻き込まない", () => {
-    const excluding = matcherExcluding(["a.b"], GATE_EXEMPT_TOOL_PREFIX)
+    const excluding = { matcher: matcherExcluding(["a.b"], GATE_EXEMPT_TOOL_PREFIX) }
 
     expect(matcherHits(excluding, "a.b")).toBe(false)
     expect(matcherHits(excluding, "aXb")).toBe(true)

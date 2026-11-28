@@ -22,9 +22,10 @@ tsukumo の画面だけになる。
    引数はキャラビューの**セリフと表情**、`tool_use` / `tool_result` はサイドバーの**進行**に
    なる。`applySessionEvent` で畳んだ `SessionState` を、サーバとブラウザが同じ形で持つ
    （「shared」）
-3. **`canUseTool` → 答え待ち → お伺い → 回答**: 許可プロンプトと `AskUserQuestion` はどちらも
-   `canUseTool` に届く。tsukumo は答え待ちの状態にして**メインビューのお伺いのカード**に選択肢を出し（キャラは
-   吹き出しで聞くだけ）、選ばれた答えを `canUseTool` の戻り値として SDK へ返す
+3. **`canUseTool` → 答え待ち → お伺い → 回答**: 許可プロンプトは `canUseTool` に、`AskUserQuestion` は
+   PreToolUse の hook に届く。tsukumo は答え待ちの状態にして**メインビューのお伺いのカード**に選択肢を出し（キャラは
+   吹き出しで聞くだけ）、選ばれた答えを `canUseTool` の戻り値か hook の allow と `updatedInput` として SDK へ返す
+   （質問を hook で受けるのは、PermissionRequest の hook が `canUseTool` より先に問いを拒むことがあるため）
 
 **外へ出る経路は作らない。** SDK は claude を子プロセスとして起こすだけ、`speak` は tsukumo の
 プロセス内の MCP サーバ（戻り値は `"ok"` だけ）、ビューは `127.0.0.1` にだけバインドする。

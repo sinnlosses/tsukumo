@@ -56,7 +56,8 @@ import { isVisibleOutputNudge } from "../../core/visible-output-nudge.ts"
 import { runEventEffect } from "./event-effect-run.ts"
 import { watchProgressNudge } from "./progress-nudge-watch.ts"
 import { createRtkRewrite } from "./rtk-rewrite.ts"
-import { runAskGuard, withAskGuard } from "./sdk-ask-guard.ts"
+import { withAskAnswer } from "./sdk-ask-answer-hook.ts"
+import { askGuardHook, runAskGuard, withAskGuard } from "./sdk-ask-guard.ts"
 import { readContextUsage } from "./sdk-context-usage.ts"
 import { handbackNoteHooks, presentSceneKeeperOf } from "./sdk-handback-note-hook.ts"
 import { implementerStopHooks } from "./sdk-implementer-stop-hook.ts"
@@ -174,37 +175,43 @@ export function startSdkDriver(given: SessionDriverOptions): SessionDriver {
     options: {
       ...buildQuerySeedOptions(options),
       hooks: withLapHook(
-        withAskGuard(
-          {
-            ...stopHooks(options.mode, reportGate, options.onEvent, () => {
-              diagnose({ flow: "report-gate-block" })
-            }),
-            ...preToolUseHooks(
-              callReview.gateRaised,
-              callReview.bandPosition,
-              externalToolMark,
-              createRtkRewrite(),
-              options.mode.kind === "work" ? callReview.planMissing : undefined,
-              toolHookClock,
-              options.onEvent,
-              callReview.latestPlan,
-              callReview.workflowAgentPhase,
-              denials.review,
-            ),
-            ...postToolUseHooks(options.onEvent, externalToolMark, toolHookClock, diagnose),
-            ...permissionDeniedHooks(denials.deny),
-            ...implementerStopHooks(callReview),
-            ...handbackNoteHooks(
-              callReview,
-              () => {
-                failedWithoutError("handback-head-mismatch")
-              },
-              presentScene.take,
-            ),
-          },
-          options.mountWorkflowPlugin,
-          (stdin) => runAskGuard(options.workflowTw, stdin),
-          failedWithoutError,
+        withAskAnswer(
+          withAskGuard(
+            {
+              ...stopHooks(options.mode, reportGate, options.onEvent, () => {
+                diagnose({ flow: "report-gate-block" })
+              }),
+              ...preToolUseHooks(
+                callReview.gateRaised,
+                callReview.bandPosition,
+                externalToolMark,
+                createRtkRewrite(),
+                options.mode.kind === "work" ? callReview.planMissing : undefined,
+                toolHookClock,
+                options.onEvent,
+                callReview.latestPlan,
+                callReview.workflowAgentPhase,
+                denials.review,
+              ),
+              ...postToolUseHooks(options.onEvent, externalToolMark, toolHookClock, diagnose),
+              ...permissionDeniedHooks(denials.deny),
+              ...implementerStopHooks(callReview),
+              ...handbackNoteHooks(
+                callReview,
+                () => {
+                  failedWithoutError("handback-head-mismatch")
+                },
+                presentScene.take,
+              ),
+            },
+            options.mountWorkflowPlugin,
+            (stdin) => runAskGuard(options.workflowTw, stdin),
+            failedWithoutError,
+          ),
+          options.mountWorkflowPlugin
+            ? [askGuardHook((stdin) => runAskGuard(options.workflowTw, stdin), failedWithoutError)]
+            : [],
+          queue.ask,
         ),
         options.mountWorkflowPlugin,
         (stdin) => runLapHook(options.workflowTw, stdin),

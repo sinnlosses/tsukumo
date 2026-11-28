@@ -7,6 +7,7 @@ import type {
   PostToolUseHookInput,
 } from "@anthropic-ai/claude-agent-sdk"
 
+import { matcherHits } from "../../src/server/session-driver/adapter/sdk/hook-matcher.ts"
 import {
   postToolUseHooks,
   preToolUseHooks,
@@ -23,23 +24,6 @@ import {
 } from "../../src/server/session-driver/core/tool-hook-clock.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
 import type { LatestWorkPlan } from "../../src/shared/session/work-plan.ts"
-
-/**
- * Claude Code がツールのイベントの matcher をツール名に当てる規則。
- * 空か `*` なら全部、英数字・`_`・`|`・`,`・空白・`-` だけなら `|` か `,` で区切って前後の空白を落とした名前との完全一致、ほかは正規表現。
- */
-export function matcherHits(matcher: string | undefined, toolName: string): boolean {
-  if (matcher === undefined || matcher === "" || matcher === "*") {
-    return true
-  }
-  if (/^[A-Za-z0-9_|, -]+$/.test(matcher)) {
-    return matcher
-      .split(/[|,]/)
-      .map((name) => name.trim())
-      .includes(toolName)
-  }
-  return new RegExp(matcher).test(toolName)
-}
 
 export type PreToolUseSetup = {
   readonly gateRaised: () => boolean
@@ -152,7 +136,7 @@ async function runMatched(
   input: HookInput & { readonly tool_name: string; readonly tool_use_id: string },
 ): Promise<readonly unknown[]> {
   const hooks = (table[event] ?? [])
-    .filter((entry) => matcherHits(entry.matcher, input.tool_name))
+    .filter((entry) => matcherHits(entry, input.tool_name))
     .flatMap((entry) => entry.hooks)
   return Promise.all(
     hooks.map((hook) => hook(input, input.tool_use_id, { signal: new AbortController().signal })),
