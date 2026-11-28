@@ -38,6 +38,7 @@ from summarize_records import (
     resolve_prior_days,
 )
 from summarize_render import render
+from summarize_speaking import speaking_by_day
 
 
 def main() -> int:
@@ -118,6 +119,7 @@ def build_report(
         "tools": tools(turns["records"]),
         "context": context(sessions["sessions"]),
         "unused_mcp_tools": unused,
+        "speaking": speaking_by_day(turns["records"]),
         "estimates": estimates(turns["records"], sessions["sessions"], unused, assumptions, top),
     }
 

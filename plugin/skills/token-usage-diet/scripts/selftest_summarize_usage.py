@@ -22,6 +22,7 @@ import summarize_memory as sm  # noqa: E402
 import summarize_estimates as se  # noqa: E402
 import summarize_pricing as sp  # noqa: E402
 import summarize_render as sr  # noqa: E402
+import summarize_speaking as ss  # noqa: E402
 import summarize_usage as su  # noqa: E402
 
 failures: list[str] = []
@@ -379,8 +380,33 @@ def test_render_two_columns() -> None:
     with_fake_prices(run)
 
 
+def test_speaking_by_day() -> None:
+    print("speakOnlySteps と progressNudge の日ごとの数")
+    records = [
+        {"at": "2026-11-27T10:00:00+09:00", "speakOnlySteps": 2, "progressNudge": "spoke"},
+        {"at": "2026-11-27T11:00:00+09:00", "speakOnlySteps": 3, "progressNudge": "silent"},
+        {"at": "2026-11-28T09:00:00+09:00"},
+    ]
+    rows = {r["day"]: r for r in ss.speaking_by_day(records)}
+    first = rows["2026-11-27"]
+    check("日ごとに分かれ、speakOnlySteps が合計される", (first["turns"], first["speakOnlySteps"]) == (2, 5), str(first))
+    check("spoke と silent を数える", (first["spoke"], first["silent"]) == (1, 1), str(first))
+    check("欄の無い古い行は 0", rows["2026-11-28"] == {"day": "2026-11-28", "turns": 1, "speakOnlySteps": 0, "spoke": 0, "silent": 0}, str(rows))
+
+    def run() -> None:
+        turns = {"records": records, "found_days": ["2026-11-27"], "missing_days": [], "broken_lines": 0}
+        sessions = {"sessions": [], "found_days": [], "missing_days": [], "lines": 0, "broken_lines": 0}
+        assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
+        report = su.build_report(Path("/nonexistent"), ["2026-11-27", "2026-11-28"], turns, sessions, 5, assumptions)
+        text = sr.render(report, 5)
+        check("render の節に日ごとの行が出る", any("2026-11-27" in l and "spoke" not in l and l.split()[2] == "5" for l in text.splitlines()), text[-600:])
+
+    with_fake_prices(run)
+
+
 if __name__ == "__main__":
     print("summarize_usage.py の自己テスト")
+    test_speaking_by_day()
     test_totals_two_columns()
     test_estimate_item_has_both_shares()
     test_render_two_columns()

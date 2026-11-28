@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""`summarize_resident.py` の自己テスト。
+
+使い方: python3 selftest_summarize_resident.py
+
+標準ライブラリだけで動く。行はすべて架空で、実物の transcript は使わない。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import summarize_pricing as sp  # noqa: E402
+import summarize_resident as sr  # noqa: E402
+import summarize_transcripts as st  # noqa: E402
+from selftest_summarize_transcripts import assistant, check, failures, put, write_rows  # noqa: E402
+
+LEAK = "LEAK-MARKER-55de"
+STAMP = "2026-11-20T10:00:00+09:00"
+
+
+def attachment(body: dict) -> dict:
+    return {"type": "attachment", "timestamp": STAMP, "attachment": body}
+
+
+def build(root: Path) -> None:
+    put(root / "home" / "token-usage" / "2026-11-20.jsonl", json.dumps({"sessionId": "s1", "at": STAMP}) + "\n")
+    project = root / "projects" / "-fake-tsukumo-1"
+    write_rows(
+        project / "s1.jsonl",
+        [
+            attachment({"type": "instructions", "files": [
+                {"path": "/x/AGENTS.md", "type": "Project", "content": LEAK + "a" * 100},
+                {"path": "/y/MEMORY.md", "type": "User", "content": "あ" * 10},
+            ]}),
+            attachment({"type": "skill_listing", "content": LEAK, "skillCount": 3}),
+            attachment({"type": "hook_success", "content": LEAK}),
+            assistant("m1", []),
+        ],
+    )
+    agent = project / "s1" / "subagents" / "workflows" / "wf_1" / "agent-w1.jsonl"
+    write_rows(agent, [attachment({"type": "instructions", "files": [{"path": "/x/AGENTS.md", "content": "b" * 300}]}), assistant("w1", [])])
+    put(agent.with_name("agent-w1.meta.json"), json.dumps({"agentType": "fake-plugin:impl"}))
+
+
+def test_resident(root: Path) -> None:
+    print("常駐文書の本数と平均")
+    cmd = [sys.executable, os.path.join(HERE, "summarize_resident.py"), "--since", "2026-11-20", "--until", "2026-11-20",
+           "--home", str(root / "home"), "--projects-dir", str(root / "projects"), "--json"]
+    out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
+    check("中身の目印が出力に出ない", LEAK not in out)
+    rows = {(r["scope"], r["name"]): r for r in json.loads(out)["resident"]}
+    agents = rows[("main", "AGENTS.md")]
+    check("main の AGENTS.md は 1 本で 100+len(目印) バイト", (agents["loads"], agents["meanBytes"]) == (1, 100 + len(LEAK)), str(agents))
+    check("日本語はバイト数で測る", rows[("main", "MEMORY.md")]["meanBytes"] == 30)
+    check("ワークフローのエージェントの種類ごとに分かれる", rows[("workflow", "AGENTS.md")]["agentType"] == "fake-plugin:impl" and rows[("workflow", "AGENTS.md")]["meanBytes"] == 300)
+    check("スキル一覧は種類の名前で数える", ("main", "skill_listing") in rows and not any(k[1] == LEAK for k in rows))
+    check("対象外の attachment は数えない", len(rows) == 4, str(sorted(rows)))
+
+
+def test_mean() -> None:
+    items = [("main", "", "instructions", "AGENTS.md", 100), ("main", "", "instructions", "AGENTS.md", 200)]
+    row = sr.build_resident(items)[0]
+    check("本数と平均が手計算と合う", (row["loads"], row["meanBytes"]) == (2, 150), str(row))
+
+
+def fake_step(inputs: int) -> st.Step:
+    return st.Step(st.WORKFLOW, "fake-plugin:impl", "fake-model-1", input=inputs, cache_read=0, cache_5m=0, cache_1h=0, output=0, tools=(), time=STAMP)
+
+
+def test_bursts() -> None:
+    print("単発の大口")
+    saved = sp.PRICE_TABLE
+    sp.PRICE_TABLE = {"fake-model-1": {"input": 1.0, "cacheRead": 0.5, "cacheWrite5m": 2.0, "cacheWrite1h": 3.0, "output": 3.0}}
+    try:
+        runs = {"wf_at": [fake_step(10_000_000)], "wf_under": [fake_step(9_000_000)], "wf_over": [fake_step(11_000_000)]}
+        result = sr.build_bursts(runs, 100.0, 10.0)
+    finally:
+        sp.PRICE_TABLE = saved
+    names = sorted(r["run"] for r in result["bursts"])
+    check("しきい値ちょうど・直上は大口、直下は入らない", names == ["wf_at", "wf_over"], str(names))
+    check("恒常分が合計と合う", abs(result["steadyWorkflowPct"] + sum(r["weightedPct"] for r in result["bursts"]) + result["otherScopesPct"] - 100) < 0.2, str(result))
+    check("恒常分は大口を外した分", result["steadyWorkflowPct"] == 9.0 and result["steadyWorkflowRuns"] == 1, str(result))
+    check("プラグイン名が出る", result["bursts"][0]["plugins"] == ["fake-plugin"])
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory() as tmp:
+        build(Path(tmp))
+        test_resident(Path(tmp))
+    test_mean()
+    test_bursts()
+    if failures:
+        print(f"\n{len(failures)} 件が落ちた: {failures}")
+        return 1
+    print("\nすべて通った")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -191,6 +191,13 @@ def render(report: dict, top: int) -> str:
             names = "、".join(f"{r['name']}（{num(r['avgTokens'])}）" for r in unused["uncounted"])
             add(f"  突き合わせから外したもの: {names}")
             add("    ※ 呼び出しが tools[] に残らない作りなので常に0回に見える。**未使用ではない**")
+    speaking = report.get("speaking") or []
+    if speaking:
+        add("")
+        add("speak だけのステップと進みの差し込み（日ごと）")
+        add("  日付        ターン  speakOnlySteps  spoke  silent")
+        for row in speaking:
+            add(f"  {row['day']}  {row['turns']:>6,}  {row['speakOnlySteps']:>14,}  {row['spoke']:>5,}  {row['silent']:>6,}")
     out += render_estimates(report["estimates"])
     return "\n".join(out)
 
