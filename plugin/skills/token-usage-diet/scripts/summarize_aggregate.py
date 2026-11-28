@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from summarize_pricing import analyze, weighted_denominator, weighted_type_shares
+
 # 結果のバイト数をトークンに読み替えるときの粗い目安（英数まじりで約4バイト/トークン）。
 # 日本語が多いと実際はこれより多くなるので、下限の目安として扱う。
 BYTES_PER_TOKEN = 4
@@ -86,7 +88,21 @@ def totals(records: list[dict]) -> dict:
     cache_read = overall["cacheReadInputTokens"]
     cache_creation = overall["cacheCreationInputTokens"]
     overall["cacheReadPerCreation"] = round(cache_read / cache_creation, 2) if cache_creation else None
-    return {"overall": overall, "by_mode": by_mode, "by_model": by_model}
+    converted = analyze(records)
+    overall["typeSharePctByPrice"] = weighted_type_shares(converted["usable"])
+    priced_total = weighted_denominator(converted["priced"])
+    for name, row in by_model.items():
+        row["consumedSharePct"] = round(100 * row["consumedTokens"] / consumed, 2) if consumed else None
+        priced_row = converted["priced"].get(name)
+        row["priceSharePct"] = (
+            round(100 * priced_row["costUsd"] / priced_total, 2) if priced_row and priced_total else None
+        )
+    return {
+        "overall": overall,
+        "by_mode": by_mode,
+        "by_model": by_model,
+        "pricing": converted["pricing"],
+    }
 
 
 def scopes(records: list[dict]) -> dict:

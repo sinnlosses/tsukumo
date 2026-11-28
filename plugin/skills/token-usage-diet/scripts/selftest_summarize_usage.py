@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -18,6 +19,10 @@ sys.path.insert(0, HERE)
 import summarize_aggregate as sa  # noqa: E402
 import summarize_correction as sc  # noqa: E402
 import summarize_memory as sm  # noqa: E402
+import summarize_estimates as se  # noqa: E402
+import summarize_pricing as sp  # noqa: E402
+import summarize_render as sr  # noqa: E402
+import summarize_usage as su  # noqa: E402
 
 failures: list[str] = []
 
@@ -179,8 +184,210 @@ def test_outside_breakdown_and_uncounted_tools() -> None:
     check("4 つのツールが未使用に出ない", names == ["mcp__tsukumo__other"], f"{names}")
 
 
+FAKE_PRICES = {
+    "fake-a": {"input": 1.0, "cacheRead": 0.1, "cacheWrite5m": 1.25, "cacheWrite1h": 2.0, "output": 5.0},
+}
+
+
+def fake_usage(model: str, cost: float, inp: int = 1_000_000, read: int = 1_000_000, create: int = 1_000_000, out: int = 1_000_000) -> dict:
+    return {
+        "model": model,
+        "inputTokens": inp,
+        "cacheReadInputTokens": read,
+        "cacheCreationInputTokens": create,
+        "outputTokens": out,
+        "costUsd": cost,
+    }
+
+
+def with_fake_prices(fn):
+    saved = sp.PRICE_TABLE
+    sp.PRICE_TABLE = FAKE_PRICES
+    try:
+        return fn()
+    finally:
+        sp.PRICE_TABLE = saved
+
+
+def test_unknown_model_is_excluded_and_counted() -> None:
+    print("表に無いモデルは換算から外れ、行数と消費量が出る")
+
+    def run() -> None:
+        records = [
+            {"models": [fake_usage("fake-a-1", 8.35), fake_usage("other-x", 1.0, 10, 20, 30, 40)]},
+            {"models": [fake_usage("other-x", 1.0, 1, 2, 3, 4)]},
+        ]
+        result = sp.analyze(records)
+        un = result["pricing"]["unconvertible"]
+        check("換算できるのは fake-a-1 だけ", list(result["priced"]) == ["fake-a-1"], f"{list(result['priced'])}")
+        check("換算できないモデルの行数 2・消費量 110", un["rows"] == 2 and un["consumedTokens"] == 110, f"{un}")
+        check("名前が出る", un["models"] == ["other-x"], f"{un}")
+        check("出どころと取得日がある", bool(result["pricing"]["source"]) and result["pricing"]["retrievedAt"] == "2026-11-28")
+
+    with_fake_prices(run)
+
+
+def test_cross_check_warns_outside_band() -> None:
+    print("検算: costUsd が幅の外なら警告")
+
+    def run() -> None:
+        # 各 100 万トークン: 基礎 = 1 + 0.1 + 5 = 6.1。下 = 6.1 + 1.25 = 7.35、上 = 6.1 + 2 = 8.1
+        low, high = 7.35, 8.1
+        for cost, expected in (
+            (7.35, False),
+            (8.1, False),
+            (0.9 * low + 0.01, False),
+            (0.9 * low - 0.01, True),
+            (1.1 * high - 0.01, False),
+            (1.1 * high + 0.01, True),
+        ):
+            row = sp.split_models([{"models": [fake_usage("fake-a", cost)]}])[0]["fake-a"]
+            got = sp.cross_check("fake-a", row)
+            check(f"cost={cost:.3f} の警告は {expected}", got is not None and got["warning"] is expected, f"{got}")
+        result = sp.analyze([{"models": [fake_usage("fake-a", 20.0)]}])
+        check("警告の出たモデルは usable から外れる", result["usable"] == {} and result["pricing"]["warnings"] == ["fake-a"], f"{result['pricing']}")
+
+    with_fake_prices(run)
+
+
+def test_cache_creation_share_is_remainder() -> None:
+    print("キャッシュ作成の割合は costUsd から残りで出る")
+
+    def run() -> None:
+        # 各 100 万トークン、costUsd 8.0: 入力 1.0・読み 0.1・出力 5.0 → 作成は残りの 1.9
+        rows = sp.split_models([{"models": [fake_usage("fake-a", 8.0)]}])[0]
+        shares = sp.weighted_type_shares(rows)
+        expected = {"inputTokens": 12.5, "cacheReadInputTokens": 1.25, "cacheCreationInputTokens": 23.75, "outputTokens": 62.5}
+        check("4 種類の割合が手計算と合う", shares == expected, f"{shares}")
+        check("分母は costUsd の合計", abs(sp.weighted_denominator(rows) - 8.0) < 1e-9)
+        avg = sp.average_cache_read_price(rows)
+        check("キャッシュ読みの平均単価（1 トークンあたり 0.1 / 100 万）", avg is not None and abs(avg - 0.1e-6) < 1e-15, f"{avg}")
+
+    with_fake_prices(run)
+
+
+def collect_keys(value: object) -> list[str]:
+    if isinstance(value, dict):
+        return [str(k) for k in value] + [k for v in value.values() for k in collect_keys(v)]
+    if isinstance(value, list):
+        return [k for v in value for k in collect_keys(v)]
+    return []
+
+
+BANNED_KEY_WORDS = ("cost", "usd", "dollar")
+
+
+def banned_keys(value: object) -> list[str]:
+    return [k for k in collect_keys(value) if any(w in k.lower() for w in BANNED_KEY_WORDS)]
+
+
+def test_no_dollar_amount_in_new_output_keys() -> None:
+    print("新しい出力の鍵にドルの額を示す語が無い")
+
+    def run() -> None:
+        records = [{"models": [fake_usage("fake-a", 8.0), fake_usage("other-x", 1.0)]}]
+        result = sp.analyze(records)
+        out = {
+            "pricing": result["pricing"],
+            "typeSharePctByPrice": sp.weighted_type_shares(result["usable"]),
+        }
+        check("鍵に cost・usd・dollar を含む語が無い", banned_keys(out) == [], f"{banned_keys(out)}")
+        check("検査は 1 つ入れた入力で落ちる", banned_keys({"a": [{"totalCostUsd": 1}]}) == ["totalCostUsd"])
+
+    with_fake_prices(run)
+
+
+def totals_records() -> list[dict]:
+    return [{"mode": "chat", "models": [fake_usage("fake-a", 8.0), fake_usage("other-x", 1.0)]}]
+
+
+def test_totals_two_columns() -> None:
+    print("種類の内訳・モデル別が重みなしと API 単価換算の 2 列で出る")
+
+    def run() -> None:
+        data = sa.totals(totals_records())
+        overall = data["overall"]
+        check("重みなしの種類の内訳は 4 種類が 25% ずつ", set(overall["typeSharePct"].values()) == {25.0}, f"{overall['typeSharePct']}")
+        expected = {"inputTokens": 12.5, "cacheReadInputTokens": 1.25, "cacheCreationInputTokens": 23.75, "outputTokens": 62.5}
+        check("API 単価換算の種類の内訳は換算できるモデルだけで手計算と合う", overall["typeSharePctByPrice"] == expected, f"{overall['typeSharePctByPrice']}")
+        a = data["by_model"]["fake-a"]
+        check("モデル別（fake-a）の 2 列は 50.0 と 100.0", (a["consumedSharePct"], a["priceSharePct"]) == (50.0, 100.0), f"{a}")
+        check("換算できないモデルの API 単価換算は None", data["by_model"]["other-x"]["priceSharePct"] is None)
+        check("pricing に換算できないモデルが出る", data["pricing"]["unconvertible"]["rows"] == 1, f"{data['pricing']}")
+
+    with_fake_prices(run)
+
+
+def estimate_records() -> list[dict]:
+    turns = []
+    for n in range(3):
+        main = {
+            "steps": 2,
+            "tokens": {"cacheReadInputTokens": 1_000_000},
+            "tools": [{"name": "Read", "calls": 1, "resultBytes": 400_000}],
+        }
+        turns.append(
+            {
+                "sessionId": "s1",
+                "at": f"2026-11-27T10:0{n}:00+09:00",
+                "mode": "chat",
+                "models": [fake_usage("fake-a", 8.0)],
+                "breakdown": {"main": main},
+            }
+        )
+    return turns
+
+
+def test_estimate_item_has_both_shares() -> None:
+    print("見積もりの件が 2 本の割合を持ち、効きめは重みなしの割合で決まる")
+
+    def run() -> None:
+        records = estimate_records()
+        assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
+        est = se.estimates(records, [], {"rows": []}, assumptions, 10)
+        item = next((i for i in est["items"] if i["kind"] == "tool-result"), None)
+        check("tool-result の件が出る", item is not None, f"{est['status']} {est['reasons']}")
+        if item is None:
+            return
+        tokens = item["estimatedTokens"]
+        check("sharePct は重みなしの分母（12,000,000）で割る", item["sharePct"] == round(100 * tokens / 12_000_000, 2), f"{item['sharePct']}")
+        check(
+            "sharePctByPrice は平均単価 × トークン ÷ 換算の合計",
+            item["sharePctByPrice"] == round(100 * tokens * 0.1e-6 / 24.0, 2),
+            f"{item['sharePctByPrice']}",
+        )
+        check("impact は sharePct から決まる", item["impact"] == se.impact_of(item["sharePct"]))
+        check("assumptions に換算の仮定が載る", se.PRICE_BASIS in item["assumptions"].values(), f"{item['assumptions']}")
+        check("版が 3", est["version"] == 3)
+
+    with_fake_prices(run)
+
+
+def test_render_two_columns() -> None:
+    print("render の出力に 2 列の見出しが出る")
+
+    def run() -> None:
+        records = estimate_records()
+        turns = {"records": records, "found_days": ["2026-11-27"], "missing_days": [], "broken_lines": 0}
+        sessions = {"sessions": [], "found_days": [], "missing_days": [], "lines": 0, "broken_lines": 0}
+        assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
+        report = su.build_report(Path("/nonexistent"), ["2026-11-27", "2026-11-28"], turns, sessions, 5, assumptions)
+        text = sr.render(report, 5)
+        check("種類の内訳の見出しに 重みなし と API 単価換算", any("種類の内訳" in l and "重みなし" in l and "API 単価換算" in l for l in text.splitlines()), text[:400])
+        check("見積もりの表の見出しにも 2 列", any("≈減るトークン" in l and "重みなし" in l and "API 単価換算" in l for l in text.splitlines()))
+
+    with_fake_prices(run)
+
+
 if __name__ == "__main__":
     print("summarize_usage.py の自己テスト")
+    test_totals_two_columns()
+    test_estimate_item_has_both_shares()
+    test_render_two_columns()
+    test_unknown_model_is_excluded_and_counted()
+    test_cross_check_warns_outside_band()
+    test_cache_creation_share_is_remainder()
+    test_no_dollar_amount_in_new_output_keys()
     test_recount_rows_are_replaced()
     test_outside_breakdown_and_uncounted_tools()
     test_rename_before_and_after_are_separate_rows()

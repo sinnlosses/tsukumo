@@ -10,9 +10,12 @@ from summarize_definition import (
     top_items,
 )
 from summarize_memory import memory_estimates
+from summarize_pricing import analyze, average_cache_read_price, weighted_denominator
 
 # 形を変えたら上げる。読む側（スキル・tsukumo の画面）はこの数で形の変わり目に気づく。
-ESTIMATES_VERSION = 2
+ESTIMATES_VERSION = 3
+
+PRICE_BASIS = "キャッシュ読みの平均単価で換算した"
 
 # 効きめの境目（期間のトークンの消費量に占める割合、%）。estimates-format.md「見積もりの節（`estimates`）の形」と揃える。
 # 費用の割合だった v1 と同じ数のまま。上限に照らして較正したものではない。
@@ -40,8 +43,8 @@ def estimates(
       subagent はコンテキストの記録が無く確かめられないので、ステップに掛ける式には使わない
       （そのぶん見積もりは小さめに出る）
     - 定義（MCP・スキル・メモリ）の1トークンは main の1ステップごとに1回読み直される
-    - トークンは種類（入力・キャッシュ読み・キャッシュ作成・出力）を重みなしで足す
-      （CONSUMED_TOKEN_KEYS）。費用には換算しない
+    - sharePct のトークンは種類（入力・キャッシュ読み・キャッシュ作成・出力）を重みなしで足す
+      （CONSUMED_TOKEN_KEYS）。sharePctByPrice は減るトークンをキャッシュ読みの平均単価で換算する
     """
     denominator = estimate_denominator(records)
     base = {
@@ -66,6 +69,7 @@ def estimates(
             "status": "unavailable",
             "reasons": [reason],
             "upperBoundSharePct": None,
+            "upperBoundSharePctByPrice": None,
             "items": [],
             "notEstimated": not_estimated([]),
         }
@@ -88,19 +92,30 @@ def estimates(
     items += tool_result_estimates(by_session, assumptions["resultTrim"])
     items += session_length_estimates(by_session, contexts, assumptions["sessionThreshold"])
     denominator_value = denominator["value"]
+    usable = analyze(records)["usable"]
+    read_price = average_cache_read_price(usable)
+    price_total = weighted_denominator(usable)
     finished = []
     for item in items:
         share = round(100 * item["estimatedTokens"] / denominator_value, 2)
+        by_price = (
+            round(100 * item["estimatedTokens"] * read_price / price_total, 2)
+            if read_price and price_total
+            else None
+        )
         finished.append(
             item
             | {
                 "key": f"{item['kind']}:{item['target'].strip()}",
                 "sharePct": share,
+                "sharePctByPrice": by_price,
                 "impact": impact_of(share),
+                "assumptions": item.get("assumptions", {}) | {"priceBasis": PRICE_BASIS},
             }
         )
     finished.sort(key=lambda r: -r["sharePct"])
     positive = [r for r in finished if r["sharePct"] > 0]
+    upper_price = [r["sharePctByPrice"] for r in positive if r["sharePctByPrice"] is not None]
     main_read = sum(t["cacheRead"] for t in turns)
     main_share = (
         round(100 * main_read / denominator["cacheReadTokens"], 1) if denominator["cacheReadTokens"] else None
@@ -108,8 +123,9 @@ def estimates(
     return base | {
         "mainReadSharePct": main_share,
         "caveats": [
-            "割合の分母は種類を重みなしで足したトークンの消費量。サブスクリプションの上限が種類ごとに"
-            "どう数えられるかは公開されておらず確かめていないので、上限に占める割合とは言えない",
+            "割合は 2 本の物差しで出す。sharePct は種類を重みなしで足した消費量、sharePctByPrice は"
+            "キャッシュ読みの平均単価で換算した API 単価換算。上限が種類ごとにどう数えられるかは公開"
+            "されておらず、どちらも上限に占める割合とは言えない",
             f"式に入るのは main の読みだけ（キャッシュ読みの合計の {main_share}%）。subagent と、"
             "内訳に載らない読みは数えないので、見積もりは小さめに出る",
         ]
@@ -124,6 +140,7 @@ def estimates(
         "status": "ok" if positive else "unavailable",
         "reasons": reasons if positive else reasons + ["どの提案にも正の見積もりが出なかった"],
         "upperBoundSharePct": round(sum(r["sharePct"] for r in positive), 2) if positive else None,
+        "upperBoundSharePctByPrice": round(sum(upper_price), 2) if upper_price else None,
         "items": positive,
         "notEstimated": not_estimated([r["kind"] for r in positive]),
     }

@@ -41,6 +41,21 @@ def render(report: dict, top: int) -> str:
 
     add("")
     add("## 1. 合計（models が正典。ターンの増分の合計）")
+    pricing = report["totals"]["pricing"]
+    unconvertible = pricing["unconvertible"]
+    if pricing["warnings"]:
+        add(
+            "**単価の表が古い疑い**（costUsd が単価 × トークンの幅の外）: "
+            + "、".join(pricing["warnings"])
+            + "。このモデルは種類の内訳の API 単価換算から外した。"
+            "断り書きに写す。summarize_pricing.py の表を /claude-api から写し直す"
+        )
+    if unconvertible["rows"]:
+        add(
+            f"**換算できないモデル**（単価の表に無い）: {'、'.join(unconvertible['models'])}"
+            f"（{unconvertible['rows']} 行、消費 {num(unconvertible['consumedTokens'])}）。API 単価換算の割合から外れる。"
+            "断り書きに写す"
+        )
     overall = report["totals"]["overall"]
     days_with_data = max(len(cov["turn_days"]), 1)
     turns_count = max(overall["turns"], 1)
@@ -71,13 +86,14 @@ def render(report: dict, top: int) -> str:
         "cacheCreationInputTokens": "キャッシュ作成",
         "outputTokens": "出力（思考を含む）",
     }
+    price_shares = overall["typeSharePctByPrice"]
+    add("  種類の内訳                重みなし  API 単価換算")
+    for k in labels:
+        add(f"    {labels[k]:16s} {pct(shares[k]):>10s}  {pct(price_shares[k]):>12s}")
     add(
-        "  種類の内訳: "
-        + " / ".join(
-            f"{labels[k]} {shares[k]}%" if shares[k] is not None else f"{labels[k]} —" for k in labels
-        )
+        "  ※ 上限が種類ごとにどう数えられるかは公開されておらず確かめていない。2 本の物差し"
+        "（重みなし・API 単価換算）のどちらも上限に占める割合とは言えない"
     )
-    add("  ※ 上限が種類ごとにどう数えられるかは公開されておらず確かめていない。この割合は数の比でしかない")
     add(
         f"  参考: API の単価で換算した費用 ${overall['costUsd']:.2f}"
         "（サブスクリプションでは払っていない額。提案の物差しには使わない）"
@@ -89,7 +105,8 @@ def render(report: dict, top: int) -> str:
         )
     for model, row in sorted(report["totals"]["by_model"].items(), key=lambda kv: -kv[1]["consumedTokens"]):
         add(
-            f"  {model}: 消費 {num(row['consumedTokens'])} / 読み {num(row['cacheReadInputTokens'])} / "
+            f"  {model}: 消費 {num(row['consumedTokens'])}（重みなし {pct(row['consumedSharePct'])} / "
+            f"API 単価換算 {pct(row['priceSharePct'])}） / 読み {num(row['cacheReadInputTokens'])} / "
             f"出力 {num(row['outputTokens'])}"
         )
 
@@ -186,10 +203,13 @@ def render_estimates(est: dict) -> list[str]:
         return out
     denominator = est["denominator"]
     out.append(
-        f"  割合の分母: 期間のトークンの消費量 {num(denominator['value'])}（重みなし）/ 効きめ: {est['thresholds']['largePct']}%以上=大、"
+        f"  割合の分母: 重みなし=期間のトークンの消費量 {num(denominator['value'])} / API 単価換算=期間の API 単価換算の合計 / "
+        f"効きめ（重みなしの割合で決める）: {est['thresholds']['largePct']}%以上=大、"
         f"{est['thresholds']['mediumPct']}%以上=中、それ未満=小"
     )
-    out.append("  種類              対象                          ≈減るトークン  割合   効きめ 確かさ 根拠")
+    out.append(
+        "  種類              対象                          ≈減るトークン  重みなし  API 単価換算  効きめ 確かさ 根拠"
+    )
     labels = {"large": "大", "medium": "中", "small": "小", "high": "高", "low": "低"}
     for item in est["items"]:
         basis = item["basis"]
@@ -199,12 +219,12 @@ def render_estimates(est: dict) -> list[str]:
         bound = "（上限）" if item["bound"] == "upper" else ""
         out.append(
             f"  {item['kind']:17s} {target:28s} {num(item['estimatedTokens']):>14s}  "
-            f"{item['sharePct']:>5.2f}%  "
+            f"{item['sharePct']:>6.2f}%  {pct(item['sharePctByPrice']):>11s}  "
             f"{labels.get(item['impact'], '—'):2s}   {labels.get(item['confidence'], '中'):2s}   "
             f"{basis['turns']}ターン/{basis['sessions']}セッション{bound}"
         )
     out.append(
-        f"  上の割合を足すと {est['upperBoundSharePct']}% だが、**同じキャッシュ読みを削り合うので"
+        f"  上の割合を足すと重みなし {est['upperBoundSharePct']}% / API 単価換算 {pct(est['upperBoundSharePctByPrice'])} だが、**同じキャッシュ読みを削り合うので"
         "重なりを除いていない上限**（足した数を「減らせる量」と言わない）"
     )
     assumed = est["assumptions"]
@@ -223,6 +243,10 @@ def fold_days(days: list[str]) -> str:
     if len(days) <= 4:
         return "、".join(days)
     return f"{days[0]}〜{days[-1]} のうち {len(days)} 日"
+
+
+def pct(value: float | None) -> str:
+    return f"{value}%" if value is not None else "—"
 
 
 def num(value: float) -> str:
