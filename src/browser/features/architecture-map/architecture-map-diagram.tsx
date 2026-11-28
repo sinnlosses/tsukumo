@@ -3,7 +3,7 @@
 // 選んだ箱の縁は狐火の青緑、ずれのある箱とずれたエッジは赤。
 
 import clsx from "clsx"
-import { type CSSProperties, type KeyboardEvent, type ReactElement, useId } from "react"
+import { type CSSProperties, type KeyboardEvent, type ReactElement, useId, useState } from "react"
 
 import type { MapView, MapViewBox, MapViewLane } from "../../../shared/architecture-map/map-view.ts"
 import type { BoxChangeCount } from "../../../shared/report/report-map.ts"
@@ -58,6 +58,12 @@ export function ArchitectureMapDiagram(props: {
   readonly onSelect: (box: MapViewBox) => void
 }): ReactElement {
   const markerId = useId()
+  const [hoveredId, setHoveredId] = useState<string>()
+  const [focusedId, setFocusedId] = useState<string>()
+  const selectedId = props.view.boxes.some((box) => box.id === props.selectedId)
+    ? props.selectedId
+    : undefined
+  const pointedId = hoveredId ?? focusedId ?? selectedId
   const arrows = { normal: `${markerId}-arrow`, ng: `${markerId}-arrow-ng` }
   const geometry = mapGeometryOf(props.view, props.form)
   const lanes = geometry.lanes
@@ -115,7 +121,7 @@ export function ArchitectureMapDiagram(props: {
           mini={mini}
         />
       )}
-      {edgeShapesOf(props.view, geometry.rects, mini).map((shape) => (
+      {edgeShapesOf(props.view, geometry.rects, props.form, pointedId).map((shape) => (
         <EdgeLine key={shape.key} shape={shape} arrows={arrows} />
       ))}
       {props.view.boxes.map((box) => {
@@ -141,6 +147,12 @@ export function ArchitectureMapDiagram(props: {
                 ? {}
                 : { change: props.changes.get(box.id) ?? { added: 0, other: 0 } })}
               onSelect={props.onSelect}
+              onPoint={(id) => {
+                setHoveredId(id)
+              }}
+              onFocusBox={(id) => {
+                setFocusedId(id)
+              }}
             />
           )
         )
@@ -242,46 +254,65 @@ type EdgeShape = {
   readonly key: string
   readonly kind: EdgeKind
   readonly label?: string
+  readonly tone: "strong" | "faint"
   readonly ends: ReturnType<typeof edgeEndsOf>
 }
 
+/** 広げた図では、指した箱が端でもずれてもいないエッジを薄い線だけにする。縮めた図は常に濃い。 */
 function edgeShapesOf(
   view: MapView,
   rects: ReadonlyMap<string, MapBoxRect>,
-  mini: boolean,
+  form: MapDiagramForm,
+  pointedId?: string,
 ): readonly EdgeShape[] {
+  const mini = form !== "full"
+  const toneOf = (from: string, to: string, kind: EdgeKind): EdgeShape["tone"] =>
+    mini || kind === "undeclared" || from === pointedId || to === pointedId ? "strong" : "faint"
+  const labelOf = (label: string, tone: EdgeShape["tone"]) =>
+    mini || tone === "faint" ? {} : { label }
   const endsOf = (from: string, to: string) => {
     const start = rects.get(from)
     const end = rects.get(to)
     return start === undefined || end === undefined ? [] : [edgeEndsOf(start, end)]
   }
   const actual = view.edges.flatMap((edge) =>
-    endsOf(edge.from, edge.to).map((ends): EdgeShape => ({
-      key: `a:${edge.from}>${edge.to}`,
-      kind: edge.undeclared ? "undeclared" : "actual",
-      ...(mini ? {} : { label: String(edge.count) }),
-      ends,
-    })),
+    endsOf(edge.from, edge.to).map((ends): EdgeShape => {
+      const kind: EdgeKind = edge.undeclared ? "undeclared" : "actual"
+      const tone = toneOf(edge.from, edge.to, kind)
+      return {
+        key: `a:${edge.from}>${edge.to}`,
+        kind,
+        ...labelOf(String(edge.count), tone),
+        tone,
+        ends,
+      }
+    }),
   )
   const intended = view.intendedEdges.flatMap((edge) =>
-    endsOf(edge.from, edge.to).map((ends): EdgeShape => ({
-      key: `i:${edge.from}>${edge.to}:${edge.label ?? ""}:${edge.origin ?? ""}`,
-      kind: "intended",
-      ...(mini || edge.label === undefined ? {} : { label: edge.label }),
-      ends,
-    })),
+    endsOf(edge.from, edge.to).map((ends): EdgeShape => {
+      const tone = toneOf(edge.from, edge.to, "intended")
+      return {
+        key: `i:${edge.from}>${edge.to}:${edge.label ?? ""}:${edge.origin ?? ""}`,
+        kind: "intended",
+        ...labelOf(edge.label ?? "", tone),
+        tone,
+        ends,
+      }
+    }),
   )
-  return [...actual, ...intended]
+  return [...actual, ...intended].toSorted(
+    (a, b) => Number(b.tone === "faint") - Number(a.tone === "faint"),
+  )
 }
 
 function EdgeLine(props: {
   readonly shape: EdgeShape
   readonly arrows: { readonly normal: string; readonly ng: string }
 }): ReactElement {
-  const { ends, kind, label } = props.shape
+  const { ends, kind, label, tone } = props.shape
   const bad = kind === "undeclared"
   return (
-    <g data-edge={kind}>
+    <g data-edge={kind} data-edge-tone={tone}>
       <line
         x1={ends.x1}
         y1={ends.y1}
@@ -291,6 +322,7 @@ function EdgeLine(props: {
           styles["edge"],
           kind === "intended" && styles["edge-intended"],
           bad && styles["edge-ng"],
+          tone === "faint" && styles["edge-faint"],
         )}
         markerEnd={`url(#${bad ? props.arrows.ng : props.arrows.normal})`}
       />
@@ -325,6 +357,10 @@ function BoxNode(props: {
   readonly lit: boolean
   readonly change?: BoxChangeCount
   readonly onSelect: (box: MapViewBox) => void
+  /** ポインターが入る・出るとき。出るときは id が無い。 */
+  readonly onPoint: (id?: string) => void
+  /** フォーカスが入る・出るとき。出るときは id が無い。 */
+  readonly onFocusBox: (id?: string) => void
 }): ReactElement {
   const { box, rect, miniTitle, laneTitle, change } = props
   const mini = miniTitle !== undefined
@@ -364,6 +400,18 @@ function BoxNode(props: {
       className={styles["box"]}
       onClick={select}
       onKeyDown={onKeyDown}
+      onPointerEnter={() => {
+        props.onPoint(box.id)
+      }}
+      onPointerLeave={() => {
+        props.onPoint(undefined)
+      }}
+      onFocus={() => {
+        props.onFocusBox(box.id)
+      }}
+      onBlur={() => {
+        props.onFocusBox(undefined)
+      }}
       // 地の部分のドラッグ（移動）へ押下を渡さない
       onPointerDown={(event) => {
         event.stopPropagation()

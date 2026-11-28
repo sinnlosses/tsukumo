@@ -112,6 +112,8 @@ describe("ArchitectureMapExpanded", () => {
     expect(await screen.findByText("架空の受け持ち")).toBeTruthy()
     expect(screen.getByText(/このリポジトリは何で/)).toBeTruthy()
     expect(screen.getByText("矢印の数は import の本数")).toBeTruthy()
+    expect(screen.queryByText("4")).toBeNull()
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "アルファ" }))
     expect(screen.getByText("4")).toBeTruthy()
   })
 

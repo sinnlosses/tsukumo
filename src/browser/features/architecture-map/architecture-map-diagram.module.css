@@ -152,6 +152,9 @@
 .edge-ng {
   stroke: var(--state-ng);
 }
+.edge-faint {
+  opacity: 0.22;
+}
 .edge-label {
   fill: var(--ink-quiet);
   font-size: var(--font-secondary);

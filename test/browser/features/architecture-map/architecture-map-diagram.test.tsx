@@ -43,7 +43,7 @@ const VIEW: MapView = {
 describe("ArchitectureMapDiagram", () => {
   it("箱の数・エッジの数・本数とラベルが応答と一致し、summary を1行出す", () => {
     const { container } = render(
-      <ArchitectureMapDiagram view={VIEW} form="full" onSelect={() => undefined} />,
+      <ArchitectureMapDiagram view={VIEW} form="full" selectedId="b" onSelect={() => undefined} />,
     )
 
     expect(container.querySelectorAll("[data-box]")).toHaveLength(2)
@@ -258,6 +258,96 @@ describe("ArchitectureMapDiagram のレイヤーの濃淡", () => {
     expect(structure).toHaveLength(3)
     expect(positions("reason")).toEqual(structure)
     expect(positions("change")).toEqual(structure)
+  })
+})
+
+describe("ArchitectureMapDiagram のエッジの濃淡", () => {
+  const TONED: MapView = {
+    ...VIEW,
+    boxes: [
+      { ...box("a", "画面"), place: { column: 0, row: 0 } },
+      { ...box("b", "手続き"), place: { column: 1, row: 0 } },
+      { ...box("c", "部品"), place: { column: 2, row: 0 } },
+      { ...box("d", "道具"), place: { column: 3, row: 0 } },
+    ],
+    edges: [
+      { from: "a", to: "b", count: 3, undeclared: false },
+      { from: "c", to: "d", count: 5, undeclared: false },
+      { from: "b", to: "d", count: 9, undeclared: true },
+    ],
+    intendedEdges: [{ from: "a", to: "c", label: "頼む" }],
+  }
+
+  const tones = (container: HTMLElement) =>
+    [...container.querySelectorAll("[data-edge]")].map(
+      (edge) =>
+        `${edge.getAttribute("data-edge") ?? ""}:${edge.getAttribute("data-edge-tone") ?? ""}`,
+    )
+  const draw = (form: "full" | "mini" | "report", selectedId?: string) =>
+    render(
+      <ArchitectureMapDiagram
+        view={TONED}
+        form={form}
+        {...(selectedId === undefined ? {} : { selectedId })}
+        onSelect={() => undefined}
+      />,
+    )
+
+  it("何も指さないとき、ずれたエッジのほかは薄く、本数とラベルの字を出さない", () => {
+    const { container } = draw("full")
+
+    expect(tones(container).toSorted()).toEqual([
+      "actual:faint",
+      "actual:faint",
+      "intended:faint",
+      "undeclared:strong",
+    ])
+    expect(screen.queryByText("3")).toBeNull()
+    expect(screen.queryByText("頼む")).toBeNull()
+    expect(screen.getByText("9")).toBeTruthy()
+  })
+
+  it("ホバーした箱が端のエッジだけ濃く字つきで、離れると戻る", () => {
+    const { container } = draw("full")
+    const a = screen.getByRole("button", { name: "画面" })
+
+    fireEvent.pointerEnter(a)
+    expect(screen.getByText("3")).toBeTruthy()
+    expect(screen.getByText("頼む")).toBeTruthy()
+    expect(screen.queryByText("5")).toBeNull()
+    expect(tones(container).filter((tone) => tone.endsWith("strong"))).toHaveLength(3)
+
+    fireEvent.pointerLeave(a)
+    expect(screen.queryByText("3")).toBeNull()
+  })
+
+  it("フォーカスした箱が端のエッジを濃くし、外れると戻る", () => {
+    draw("full")
+    const c = screen.getByRole("button", { name: "部品" })
+
+    fireEvent.focus(c)
+    expect(screen.getByText("5")).toBeTruthy()
+    expect(screen.queryByText("3")).toBeNull()
+
+    fireEvent.blur(c)
+    expect(screen.queryByText("5")).toBeNull()
+  })
+
+  it("選んだ箱が端のエッジを濃くし、ホバーは選んだより優先する", () => {
+    draw("full", "a")
+    expect(screen.getByText("3")).toBeTruthy()
+
+    fireEvent.pointerEnter(screen.getByRole("button", { name: "部品" }))
+    expect(screen.getByText("5")).toBeTruthy()
+    expect(screen.queryByText("3")).toBeNull()
+  })
+
+  it("縮めた図は全部濃いまま", () => {
+    for (const form of ["mini", "report"] as const) {
+      const { container } = draw(form)
+      expect(tones(container).every((tone) => tone.endsWith("strong"))).toBe(true)
+      cleanup()
+    }
   })
 })
 
