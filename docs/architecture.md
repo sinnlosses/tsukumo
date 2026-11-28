@@ -170,3 +170,4 @@
 | `docs/architecture/adr/0089-architecture-map-entrypoints.md`                    | 地図のモジュールに、読み始めるファイルの任意の欄 `entrypoints` を足す                                 | 採用                   |
 | `docs/architecture/adr/0090-architecture-map-layers-and-measures.md`            | 地図の構造の図に理由・変化・兆候のレイヤーを重ね、改善の物差しを変更履歴とタスクの成果から出す        | 採用                   |
 | `docs/architecture/adr/0091-architecture-map-layer-switch-and-panel.md`         | 地図のレイヤーは1つだけ選び、量は色を足さない濃淡で、説明の枠は頭を固定し、聞く操作は兆候にだけ置く   | 採用                   |
+| `docs/architecture/adr/0092-architecture-map-edge-reason.md`                    | 地図の意図したエッジに、理由の任意の欄 `reason` を足す                                                | 採用                   |
