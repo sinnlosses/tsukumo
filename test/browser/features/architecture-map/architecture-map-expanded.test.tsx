@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ArchitectureMapExpanded } from "../../../../src/browser/features/architecture-map/architecture-map-expanded.tsx"
+import { READABLE_BOX_SCALE } from "../../../../src/browser/features/architecture-map/architecture-map-geometry.ts"
 import { useArchitectureMapSelection } from "../../../../src/browser/features/architecture-map/architecture-map-selection.ts"
 import type { MapView, MapViewBox } from "../../../../src/shared/architecture-map/map-view.ts"
 import { createTestQueryClient } from "../../query-client.tsx"
@@ -12,6 +13,7 @@ let fetchStub: RpcFetchStub | undefined = undefined
 
 afterEach(() => {
   cleanup()
+  restoreFrame()
   fetchStub?.restore()
   fetchStub = undefined
   useArchitectureMapSelection.setState({
@@ -99,6 +101,29 @@ function renderExpanded(whole: MapView = WHOLE): void {
       <ArchitectureMapExpanded />
     </QueryClientProvider>,
   )
+}
+
+const FRAME_PROPERTIES = ["clientWidth", "clientHeight"] as const
+
+function useSmallFrame(): void {
+  for (const property of FRAME_PROPERTIES) {
+    Object.defineProperty(HTMLElement.prototype, property, { configurable: true, value: 100 })
+  }
+}
+
+const ORIGINAL_FRAME = FRAME_PROPERTIES.map(
+  (property) =>
+    [property, Object.getOwnPropertyDescriptor(HTMLElement.prototype, property)] as const,
+)
+
+function restoreFrame(): void {
+  for (const [property, original] of ORIGINAL_FRAME) {
+    if (original === undefined) {
+      Reflect.deleteProperty(HTMLElement.prototype, property)
+    } else {
+      Object.defineProperty(HTMLElement.prototype, property, original)
+    }
+  }
 }
 
 function scale(): number {
@@ -237,7 +262,34 @@ describe("ArchitectureMapExpanded", () => {
     })
   })
 
-  it("「+」「−」で倍率が上限・下限で止まり、「全体」で戻る", async () => {
+  it("図が枠に収まらないときは、名前が読める倍率で始まり、「全体を収める」で全体が収まる倍率になる", async () => {
+    useSmallFrame()
+    renderExpanded()
+    await screen.findByRole("button", { name: "ベータ" })
+
+    expect(scale()).toBe(READABLE_BOX_SCALE)
+    fireEvent.click(screen.getByRole("button", { name: "全体を収める" }))
+    expect(scale()).toBeLessThan(READABLE_BOX_SCALE)
+  })
+
+  it("触れているバッジで一時的に替わる図は、収まらなくても全体を収める倍率で出る", async () => {
+    useSmallFrame()
+    renderExpanded()
+    fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
+    await screen.findByRole("button", { name: "内側の箱" })
+    expect(scale()).toBe(READABLE_BOX_SCALE)
+
+    act(() => {
+      useArchitectureMapSelection.getState().setLit("alpha")
+      useArchitectureMapSelection.getState().setLitView("alpha", WHOLE)
+    })
+
+    await waitFor(() => {
+      expect(scale()).toBeLessThan(READABLE_BOX_SCALE)
+    })
+  })
+
+  it("「+」「−」で倍率が上限・下限で止まり、「全体を収める」で収まる倍率へ戻る", async () => {
     renderExpanded()
     await screen.findByRole("button", { name: "ベータ" })
     const start = scale()

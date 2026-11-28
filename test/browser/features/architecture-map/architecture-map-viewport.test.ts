@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   fitViewport,
   movedViewport,
+  startViewport,
   zoomedAround,
   zoomedViewport,
 } from "../../../../src/browser/features/architecture-map/architecture-map-viewport.ts"
@@ -76,6 +77,55 @@ describe("architecture-map-viewport", () => {
 
     expect(zoomedAround(start, 100, anchor, CONTENT, FRAME).scale).toBe(2)
     expect(zoomedAround(start, 0.001, anchor, CONTENT, FRAME).scale).toBe(0.25)
+  })
+
+  describe("startViewport", () => {
+    const WIDE = { width: 4000, height: 2000 }
+
+    it("収まる図は fitViewport と同じ", () => {
+      expect(startViewport(CONTENT, FRAME, 0.4)).toEqual(fitViewport(CONTENT, FRAME))
+    })
+
+    it("収まらない図は読める倍率で、はみ出す軸の先頭を枠の先頭に合わせる", () => {
+      const start = startViewport(WIDE, FRAME, 0.6)
+
+      expect(start.scale).toBe(0.6)
+      expect(start.x).toBe(0)
+      expect(start.y).toBe(0)
+    })
+
+    it("収まる軸は中央に置く", () => {
+      const start = startViewport({ width: 4000, height: 300 }, FRAME, 0.6)
+
+      expect(start.x).toBe(0)
+      expect(start.y).toBe((400 - 300 * 0.6) / 2)
+    })
+
+    it("keep を渡すと、その矩形が枠の中に入る", () => {
+      const keep = { x: 1500, y: 1200, width: 100, height: 50 }
+      const start = startViewport(WIDE, FRAME, 0.6, keep)
+
+      expect(keep.x * 0.6 + start.x).toBeGreaterThanOrEqual(0)
+      expect((keep.x + keep.width) * 0.6 + start.x).toBeLessThanOrEqual(FRAME.width)
+      expect(keep.y * 0.6 + start.y).toBeGreaterThanOrEqual(0)
+      expect((keep.y + keep.height) * 0.6 + start.y).toBeLessThanOrEqual(FRAME.height)
+    })
+
+    it("keep が枠より大きいときは矩形の先頭を枠の先頭に合わせる", () => {
+      const start = startViewport(WIDE, FRAME, 0.6, { x: 1000, y: 0, width: 2000, height: 100 })
+
+      expect(start.x).toBe(-600)
+    })
+
+    it("読める倍率が上限を超えるときは上限で止まる", () => {
+      expect(startViewport(WIDE, FRAME, 5).scale).toBe(2)
+    })
+
+    it("枠が 0 なら fitViewport と同じ", () => {
+      const empty = { width: 0, height: 0 }
+
+      expect(startViewport(WIDE, empty, 0.6)).toEqual(fitViewport(WIDE, empty))
+    })
   })
 
   it("全体の倍率へ戻すには fitViewport を引き直す（動かした位置は捨てる）", () => {

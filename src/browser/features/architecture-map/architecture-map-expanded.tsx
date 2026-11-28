@@ -24,7 +24,7 @@ import { useResizeObservedRef } from "../../hooks/use-observed-ref.ts"
 import { rpc } from "../../stores/rpc.ts"
 import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import styles from "./architecture-map-expanded.module.css"
-import { mapGeometryOf } from "./architecture-map-geometry.ts"
+import { mapGeometryOf, READABLE_BOX_SCALE } from "./architecture-map-geometry.ts"
 import {
   type MapLayer,
   type SelectedBox,
@@ -34,6 +34,7 @@ import {
   fitViewport,
   movedViewport,
   type Size,
+  startViewport,
   type Viewport,
   zoomedAround,
   zoomedViewport,
@@ -69,7 +70,7 @@ export function ArchitectureMapExpanded(): ReactElement | false {
 
 type Step = { readonly title: string; readonly view: MapView }
 
-/** 利用者が動かした倍率と位置。無ければ図全体を収める倍率。 */
+/** 利用者が動かした倍率と位置。無ければ始めの倍率。 */
 type Adjustment = { readonly viewport?: Viewport }
 
 function Expanded(props: { readonly overview: MapReady }): ReactElement {
@@ -109,10 +110,11 @@ function Expanded(props: { readonly overview: MapReady }): ReactElement {
     lit !== undefined && litView !== undefined && !trailTop.view.boxes.some((box) => box.id === lit)
   const current = litSwitch ? { title: trailTop.title, view: litView } : trailTop
   const content = mapGeometryOf(current.view, "full")
+  const asking = selected !== undefined && showsBox(selected.box.id, current.view)
+  const keep = asking ? content.rects.get(selected.box.id) : undefined
   const viewport = litSwitch
     ? fitViewport(content, frame)
-    : (adjustment.viewport ?? fitViewport(content, frame))
-  const asking = selected !== undefined && showsBox(selected.box.id, current.view)
+    : (adjustment.viewport ?? startViewport(content, frame, READABLE_BOX_SCALE, keep))
   const frameRef = useResizeObservedRef<HTMLDivElement>(
     (element) => {
       const next = { width: element.clientWidth, height: element.clientHeight }
@@ -277,7 +279,7 @@ function Expanded(props: { readonly overview: MapReady }): ReactElement {
           <ControlButton
             ariaLabel="全体を収める"
             onClick={() => {
-              setAdjustment({})
+              setAdjustment({ viewport: fitViewport(content, frame) })
             }}
           >
             全体

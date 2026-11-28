@@ -189,6 +189,9 @@ const LANE_METRICS = {
   },
 } as const satisfies Record<MapDiagramForm, LaneMetrics>
 
+/** モジュールの名前の字が画面で 12px になる倍率。区画の無い組み方の図にも同じ値を使う。 */
+export const READABLE_BOX_SCALE = 12 / LANE_METRICS.full.boxFont
+
 const MARGIN = 12
 
 export function mapGeometryOf(view: MapView, form: MapDiagramForm): MapGeometry {
