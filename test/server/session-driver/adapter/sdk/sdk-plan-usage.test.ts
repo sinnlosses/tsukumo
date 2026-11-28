@@ -50,8 +50,28 @@ describe("readPlanUsage", () => {
           utilization: 61,
           resetsAt: Temporal.Instant.from("2027-01-08T00:00:00Z").epochMilliseconds,
         },
+        modelWindows: [],
       },
     })
+  })
+
+  it("モデルごとの7日間枠は名前つきで写し、形の合わない件だけを捨てる", async () => {
+    const report = await readPlanUsage(
+      fakeSession({
+        ...SDK_PLAN_USAGE,
+        rate_limits: {
+          ...SDK_PLAN_USAGE.rate_limits,
+          model_scoped: [
+            { display_name: "Fable", utilization: 42, resets_at: null },
+            { display_name: 7, utilization: 1, resets_at: null },
+          ],
+        },
+      }),
+    )
+
+    expect(report.kind === "ready" ? report.usage.modelWindows : undefined).toEqual([
+      { name: "Fable", utilization: 42, resetsAt: undefined },
+    ])
   })
 
   it("枠が丸ごと null のときは utilization・resetsAt とも undefined", async () => {
@@ -67,6 +87,7 @@ describe("readPlanUsage", () => {
       usage: {
         fiveHour: { utilization: undefined, resetsAt: undefined },
         sevenDay: { utilization: undefined, resetsAt: undefined },
+        modelWindows: [],
       },
     })
   })

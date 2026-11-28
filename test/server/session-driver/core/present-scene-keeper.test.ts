@@ -85,7 +85,7 @@ describe("createPresentSceneKeeper", () => {
 
     keeper.notePlanUsage({
       kind: "ready",
-      usage: { fiveHour: { utilization: 85 }, sevenDay: {} },
+      usage: { fiveHour: { utilization: 85 }, sevenDay: {}, modelWindows: [] },
     })
     expect(await keeper.take()).toContain("- 使用量の集計期間: 5時間の枠が8割を超えた")
   })

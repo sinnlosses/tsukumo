@@ -1,5 +1,5 @@
-// サイドバーの下端の帯。コンテキスト・5時間・7日の3つを、帯の幅いっぱいの3区画に並べる。
-// 3つはどれもボタンで、押すと帯の上に詳しい面（いまのコンテキストのカードとプラン使用量のカード）が開く。
+// サイドバーの下端の帯。コンテキスト・5時間・7日と、モデルごとの7日（サーバが知らせた分）を1行に等分に並べる。
+// どれもボタンで、押すと帯の上に詳しい面（いまのコンテキストのカードとプラン使用量のカード）が開く。
 
 import type { ReactElement } from "react"
 
@@ -39,6 +39,15 @@ export function PresentationalSidebarFooter({
           detailId={detailId}
           onToggle={onToggle}
         />
+        {planGauge.models.map((meter) => (
+          <UsageMeter
+            key={meter.word}
+            meter={meter}
+            open={open}
+            detailId={detailId}
+            onToggle={onToggle}
+          />
+        ))}
       </div>
       {open && (
         <Surface

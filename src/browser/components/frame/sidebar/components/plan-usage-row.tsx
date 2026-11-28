@@ -1,4 +1,4 @@
-// サイドバーの下端の帯の詳しい面の中で、コンテキストのカードの下に5時間枠と7日間枠の使用状況を出す札。
+// サイドバーの下端の帯の詳しい面の中で、コンテキストのカードの下に5時間枠・7日間枠・モデルごとの7日間枠の使用状況を出す札。
 // 取り直すのは開いたとき・ターンが終わるたび・右上の ↻ を押したとき・「該当しない」が返った間の列（`usePlanUsage`）。
 //
 // 取れなかったとき（`unavailable`）は ↻ で取り直せる一言に置き換わり、2段の枠の行の代わりに1行の高さを保つ。
@@ -21,6 +21,7 @@ import { Button } from "../../../ui/button/button.tsx"
 import { RefreshIcon } from "../../../ui/icon/icon.tsx"
 import {
   isPlanWindowWarn,
+  modelWindowsOf,
   windowsOf,
   type PlanUsageState,
   type WindowDisplay,
@@ -81,6 +82,14 @@ export function PlanUsageRow(props: { readonly planUsage: UsePlanUsageResult }):
             window={windows.sevenDay}
             resetLabel={resetText(windows.sevenDay, state)}
           />
+          {modelWindowsOf(state).map((window) => (
+            <PlanUsageWindowRow
+              key={window.name}
+              label={window.name}
+              window={window}
+              resetLabel={resetText(window, state)}
+            />
+          ))}
         </div>
       )}
     </div>

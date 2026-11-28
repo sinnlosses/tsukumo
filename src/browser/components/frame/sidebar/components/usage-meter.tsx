@@ -1,4 +1,5 @@
-// 下端の帯の使用量1つ分。語・割合・細い棒の形で、コンテキスト・5時間・7日が同じ部品を使う。
+// 下端の帯の使用量1つ分。短い語・割合・細い棒の形で、コンテキスト・5時間・7日・モデルごとの7日が同じ部品を使う。
+// 略さない語は `title` に出す。
 // 押すと詳しい面が開く。棒の縦の線は自動圧縮が始まる位置（コンテキストだけ）。
 // 警告の境目を超えたら割合と棒を `--state-warn` にする。
 
@@ -30,7 +31,7 @@ export function UsageMeter(props: {
       title={meter.word}
       onClick={props.onToggle}
     >
-      <span className={styles["usage-meter-word"]}>{meter.word}</span>
+      <span className={styles["usage-meter-word"]}>{meter.label}</span>
       <span className={styles["usage-meter-value"]}>{meter.percentageText}</span>
       <span className={styles["usage-meter-track"]} aria-hidden="true">
         <span

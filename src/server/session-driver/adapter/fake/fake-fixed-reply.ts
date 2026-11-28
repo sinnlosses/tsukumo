@@ -87,4 +87,5 @@ export const FAKE_CONTEXT_USAGE = {
 export const FAKE_PLAN_USAGE = {
   fiveHour: { utilization: 34, resetsAt: 1_800_010_800_000 },
   sevenDay: { utilization: 61, resetsAt: 1_800_270_000_000 },
+  modelWindows: [{ name: "Fable", utilization: 42, resetsAt: 1_800_270_000_000 }],
 } satisfies PlanUsage

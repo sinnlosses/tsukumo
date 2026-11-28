@@ -87,6 +87,7 @@ describe("presentSceneOf: 使用量の帯", () => {
   const usage = (fiveHour: number, sevenDay: number) => ({
     fiveHour: { utilization: fiveHour },
     sevenDay: { utilization: sevenDay },
+    modelWindows: [],
   })
 
   it("80 を超えた枠だけ、80 ちょうどは入らない", () => {

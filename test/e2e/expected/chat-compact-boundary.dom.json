@@ -1089,7 +1089,7 @@
                     "type": "button"
                   },
                   "children": [
-                    "コンテキスト",
+                    "ctx",
                     "61%",
                     {
                       "tag": "span",
@@ -1108,7 +1108,7 @@
                     "type": "button"
                   },
                   "children": [
-                    "5時間",
+                    "5h",
                     "34%",
                     {
                       "tag": "span",
@@ -1127,8 +1127,27 @@
                     "type": "button"
                   },
                   "children": [
-                    "7日",
+                    "7d",
                     "61%",
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "aria-hidden": "true"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "button",
+                  "attributes": {
+                    "aria-label": "7日 Fable 42%",
+                    "aria-expanded": "false",
+                    "data-finished-turn-count": "1",
+                    "type": "button"
+                  },
+                  "children": [
+                    "Fable",
+                    "42%",
                     {
                       "tag": "span",
                       "attributes": {

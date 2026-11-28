@@ -64,6 +64,12 @@ const rateLimitWindowSchema = z
   .nullable()
   .optional()
 
+const modelScopedWindowSchema = z.object({
+  display_name: z.string(),
+  utilization: z.number().nullable(),
+  resets_at: z.string().nullable(),
+})
+
 /**
  * SDK が返す形のうち画面が要る鍵だけを見るスキーマ。
  * `behaviors` は `skipBehaviors: true` を渡すので運ばれてこない前提で、そもそも読まない。
@@ -71,7 +77,11 @@ const rateLimitWindowSchema = z
 const sdkPlanUsageSchema = z.object({
   rate_limits_available: z.boolean(),
   rate_limits: z
-    .object({ five_hour: rateLimitWindowSchema, seven_day: rateLimitWindowSchema })
+    .object({
+      five_hour: rateLimitWindowSchema,
+      seven_day: rateLimitWindowSchema,
+      model_scoped: lenientList,
+    })
     .nullable(),
 })
 
@@ -185,6 +195,10 @@ function toPlanUsage(value: unknown): PlanUsageReport {
     usage: {
       fiveHour: toWindow(rateLimits.five_hour),
       sevenDay: toWindow(rateLimits.seven_day),
+      modelWindows: pickAll(rateLimits.model_scoped, modelScopedWindowSchema).map((window) => ({
+        name: window.display_name.slice(0, DIAGNOSIS_NAME_LIMIT),
+        ...toWindow(window),
+      })),
     },
   }
 }

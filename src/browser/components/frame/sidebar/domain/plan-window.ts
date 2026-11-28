@@ -1,6 +1,6 @@
 // プラン使用量の語彙。取れた状態（`PlanUsageState`）から描く2つの枠（`WindowDisplay`）を起こし、警告にするかを決める。
 
-import type { PlanUsage } from "../../../../../shared/usage/plan-usage.ts"
+import type { PlanUsage, PlanUsageModelWindow } from "../../../../../shared/usage/plan-usage.ts"
 
 /** 高いときの境目（%）。見本（`QUOTA-Sidebar.dc.html`「2 高いとき」）の値。 */
 const WARN_THRESHOLD_PERCENTAGE = 80
@@ -31,6 +31,11 @@ export function windowsOf(
     return { fiveHour: empty, sevenDay: empty }
   }
   return undefined
+}
+
+/** モデルごとの7日間枠。取れていないときは無い（枠の数はサーバの知らせで決まるので、骨組みも出さない）。 */
+export function modelWindowsOf(state: PlanUsageState): readonly PlanUsageModelWindow[] {
+  return state.kind === "ready" ? state.usage.modelWindows : []
 }
 
 /** 警告の色にするか。取れていないときは警告にしない。 */

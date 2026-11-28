@@ -137,7 +137,7 @@ describe("handbackNoteHooks（メインの入力にいまの様子を添える�
     keeper.observe(requestEvent())
     keeper.notePlanUsage({
       kind: "ready",
-      usage: { fiveHour: { utilization: 90 }, sevenDay: { utilization: 10 } },
+      usage: { fiveHour: { utilization: 90 }, sevenDay: { utilization: 10 }, modelWindows: [] },
     })
     return runUserPromptSubmit(review, prompt, undefined, () => {}, keeper.take)
   }

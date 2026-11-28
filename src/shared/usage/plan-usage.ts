@@ -1,5 +1,5 @@
-// プラン使用量（5時間枠と7日間枠それぞれの、いまの使用率と戻る時刻）。
-// SDK の形をそのまま運ばず、画面が要る2つの枠だけに写したのがここの型。
+// プラン使用量（5時間枠・7日間枠・モデルごとの7日間枠それぞれの、いまの使用率と戻る時刻）。
+// SDK の形をそのまま運ばず、画面が要る枠だけに写したのがここの型。
 // SDK の戻り値（`usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET()`）からの写しと検証は `readPlanUsage` が1箇所で行う。
 
 import { z } from "zod"
@@ -15,10 +15,19 @@ export type PlanUsageWindow = {
   readonly resetsAt?: number
 }
 
-/** 5時間枠と7日間枠。 */
+/** モデルごとの7日間枠1つ。`name` はサーバが付けた枠の名前（`Fable` など）。 */
+export type PlanUsageModelWindow = PlanUsageWindow & {
+  readonly name: string
+}
+
+/**
+ * 5時間枠・7日間枠と、モデルごとの7日間枠。
+ * モデルごとの枠はサーバが知らせた分だけで、知らせが無ければ空。
+ */
 export type PlanUsage = {
   readonly fiveHour: PlanUsageWindow
   readonly sevenDay: PlanUsageWindow
+  readonly modelWindows: readonly PlanUsageModelWindow[]
 }
 
 /**
@@ -46,7 +55,11 @@ const planUsageWindowSchema = z.object({
 export const planUsageReportSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("ready"),
-    usage: z.object({ fiveHour: planUsageWindowSchema, sevenDay: planUsageWindowSchema }),
+    usage: z.object({
+      fiveHour: planUsageWindowSchema,
+      sevenDay: planUsageWindowSchema,
+      modelWindows: z.array(planUsageWindowSchema.extend({ name: z.string() })).readonly(),
+    }),
   }),
   z.object({ kind: z.literal("unavailable") }),
   z.object({ kind: z.literal("not-applicable") }),

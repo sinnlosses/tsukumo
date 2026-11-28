@@ -208,6 +208,7 @@ const FOOTER: SidebarFooterView = {
   planUsage: { state: { kind: "pending" }, source: { kind: "none" }, fetching: false, retry: noop },
   contextGauge: {
     word: "コンテキスト",
+    label: "ctx",
     ariaLabel: "コンテキスト 7%",
     percentageText: "7%",
     fillWidth: 7,
@@ -219,6 +220,7 @@ const FOOTER: SidebarFooterView = {
   planGauge: {
     fiveHour: {
       word: "5時間",
+      label: "5h",
       ariaLabel: "5時間 24%",
       percentageText: "24%",
       fillWidth: 24,
@@ -229,6 +231,7 @@ const FOOTER: SidebarFooterView = {
     },
     sevenDay: {
       word: "7日",
+      label: "7d",
       ariaLabel: "7日 61%",
       percentageText: "61%",
       fillWidth: 61,
@@ -237,6 +240,19 @@ const FOOTER: SidebarFooterView = {
       busy: false,
       source: { kind: "after", finishedTurnCount: 3 },
     },
+    models: [
+      {
+        word: "7日 Fable",
+        label: "Fable",
+        ariaLabel: "7日 Fable 42%",
+        percentageText: "42%",
+        fillWidth: 42,
+        compact: { kind: "none" },
+        warn: false,
+        busy: false,
+        source: { kind: "after", finishedTurnCount: 3 },
+      },
+    ],
   },
 }
 

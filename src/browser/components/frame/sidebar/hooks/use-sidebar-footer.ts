@@ -14,7 +14,12 @@ import { rpc } from "../../../../stores/rpc.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { formatCount } from "../../../../utils/format-count.ts"
 import { isContextUsageWarn } from "../domain/context-usage-warn.ts"
-import { isPlanWindowWarn, windowsOf, type WindowDisplay } from "../domain/plan-window.ts"
+import {
+  isPlanWindowWarn,
+  modelWindowsOf,
+  windowsOf,
+  type WindowDisplay,
+} from "../domain/plan-window.ts"
 import type { UsageSource } from "../domain/usage-source.ts"
 import { type UsePlanUsageResult, usePlanUsage } from "./use-plan-usage.ts"
 
@@ -25,8 +30,10 @@ const PLACEHOLDER = "—"
  * `compact` は自動圧縮が始まる位置（棒の縦の線）で、コンテキストだけが持つ。
  */
 export type UsageMeterView = {
-  /** 語。目盛りの字と `title` に同じものを使う。 */
+  /** 略さない語。`title` に使う。 */
   readonly word: string
+  /** 目盛りに出す短い語（`5h` など）。帯を1行に収めるため。 */
+  readonly label: string
   readonly ariaLabel: string
   readonly percentageText: string
   /** 塗る幅（%）。 */
@@ -42,6 +49,8 @@ export type ContextGauge = UsageMeterView
 export type PlanGauge = {
   readonly fiveHour: UsageMeterView
   readonly sevenDay: UsageMeterView
+  /** モデルごとの7日間枠。サーバが知らせた分だけ並ぶ。 */
+  readonly models: readonly UsageMeterView[]
 }
 
 export type SidebarFooterView = {
@@ -89,6 +98,7 @@ export function useSidebarFooter(): SidebarFooterView {
 function toContextGauge(usage: UseContextUsageResult, finishedTurnCount: number): ContextGauge {
   return {
     word: "コンテキスト",
+    label: "ctx",
     ariaLabel: contextGaugeLabel(usage),
     percentageText: usage.kind === "ready" ? `${String(usage.percentage)}%` : PLACEHOLDER,
     fillWidth: usage.kind === "ready" ? Math.min(usage.percentage, 100) : 0,
@@ -115,17 +125,20 @@ function toPlanGauge(planUsage: UsePlanUsageResult): PlanGauge {
     resetsAt: undefined,
   }
   const shown = windows ?? { fiveHour: unreadable, sevenDay: unreadable }
-  const meter = (word: string, window: WindowDisplay): UsageMeterView =>
-    toPlanWindowMeter(word, window, windows !== undefined, planUsage)
+  const meter = (word: string, label: string, window: WindowDisplay): UsageMeterView =>
+    toPlanWindowMeter({ word, label }, window, windows !== undefined, planUsage)
   return {
-    fiveHour: meter("5時間", shown.fiveHour),
-    sevenDay: meter("7日", shown.sevenDay),
+    fiveHour: meter("5時間", "5h", shown.fiveHour),
+    sevenDay: meter("7日", "7d", shown.sevenDay),
+    models: modelWindowsOf(planUsage.state).map((window) =>
+      meter(`7日 ${window.name}`, window.name, window),
+    ),
   }
 }
 
 /** 取れていない枠は棒を塗らず、割合を「—」にする。 */
 function toPlanWindowMeter(
-  word: string,
+  { word, label }: { readonly word: string; readonly label: string },
   window: WindowDisplay,
   readable: boolean,
   planUsage: UsePlanUsageResult,
@@ -135,6 +148,7 @@ function toPlanWindowMeter(
     utilization === undefined ? PLACEHOLDER : `${String(Math.round(utilization))}%`
   return {
     word,
+    label,
     ariaLabel: readable ? `${word} ${percentageText}` : `${word}は取れていない`,
     percentageText,
     fillWidth: utilization === undefined ? 0 : Math.min(Math.max(utilization, 0), 100),
