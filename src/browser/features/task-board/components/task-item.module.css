@@ -17,6 +17,10 @@
   text-align: left;
   cursor: pointer;
 }
+/* 行はスクロールの区画の幅いっぱいで、左右に余白が無い。全体の `:focus-visible`（外側 4px）だと枠の左右が overflow に切られるので、行の内側に描く。 */
+.task-item-row:focus-visible {
+  outline-offset: -2px;
+}
 .task-item-row:hover {
   background: rgb(255 255 255 / 0.035);
 }
