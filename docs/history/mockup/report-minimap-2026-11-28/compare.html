@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レポートのミニマップで変えた中のモジュールを示す形の候補</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #17151b;
+  --panel: #201d26;
+  --raised: #2b2733;
+  --line: #3d3846;
+  --ink: #ece7ef;
+  --soft: #cbc4d1;
+  --quiet: #a59eae;
+  --mark: #7fd6c8;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+::selection { background: color-mix(in oklch, var(--mark) 35%, transparent); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.75 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+}
+main { max-width: 1320px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.4; font-weight: 600; }
+h2 { margin: 72px 0 12px; font-size: 20px; line-height: 1.5; font-weight: 600; }
+h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; }
+p, ul, ol, dl { margin: 0 0 12px; max-width: 46em; }
+ul, ol { padding-inline-start: 1.4em; }
+code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; background: var(--raised); padding: 1px 6px; border-radius: 5px; }
+a { color: var(--mark); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; border-radius: 4px; }
+.lead { color: var(--soft); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; max-width: 64em; font-size: 14px; color: var(--soft); }
+.facts dt { color: var(--quiet); }
+.facts dd { margin: 0; }
+.toc { position: sticky; top: 0; z-index: 1; margin: 24px -24px 0; padding: 10px 24px; background: var(--bg); border-block-end: 1px solid var(--line); font-size: 14px; }
+.toc ol { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; max-width: none; list-style: none; }
+.toc a { color: var(--soft); text-decoration: none; }
+.toc a:hover { color: var(--ink); text-decoration: underline; }
+.tag { display: inline-block; margin-inline-start: 8px; padding: 0 8px; border: 1px solid var(--mark); border-radius: 999px; color: var(--mark); font-size: 12px; font-weight: 600; line-height: 20px; vertical-align: 2px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-block: 16px 24px; }
+.card { padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 8px; color: var(--soft); font-size: 14px; }
+.card ul { margin: 0; font-size: 14px; color: var(--soft); }
+
+/* 撮った画は 612px（レポートの変えたファイルの節 588px ＋ 余白 12px×2）。縮めずに並べる */
+.shots { display: grid; grid-template-columns: repeat(auto-fill, 616px); gap: 24px 32px; margin-block: 16px 32px; }
+figure { margin: 0; }
+figure img { display: block; width: 612px; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+figcaption { margin-block-start: 8px; color: var(--soft); font-size: 13px; line-height: 1.6; max-width: 612px; }
+figcaption b { color: var(--ink); font-weight: 600; }
+figcaption code { font-size: 12px; }
+
+table { border-collapse: collapse; margin-block: 12px 24px; font-size: 14px; }
+th, td { padding: 6px 12px; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
+th { color: var(--quiet); font-weight: 600; }
+td { color: var(--soft); }
+td.num { font-variant-numeric: tabular-nums; text-align: end; }
+</style>
+</head>
+<body>
+<main>
+<h1>レポートのミニマップで、変えた中のモジュールを示す形の候補</h1>
+<p class="lead">今のミニマップは大のモジュールだけに色を付ける。変えた中のモジュールまで分かる形を3案、このリポジトリの実際のコミット2つで撮った。どの画も、疑似セッションの実物のレポートの「変えたファイル」の節に差し込んで、1400×900 の画面で撮っている（潜った図が縦に長い案があるので、撮るあいだだけ縦を 2000 に伸ばした。横幅とレポートの幅は変わらない）。</p>
+
+<dl class="facts">
+  <dt>集まるコミット</dt><dd><code>7937a8d9f</code>（利用者の吹き出しの時刻の脇にコピーを付けた）。8 ファイルのうち地図に当たるのは 6 件で、大はブラウザだけ、中は5つ（会話の画面の土台 2・基本の部品 +1・メインビュー 1・キャラビュー 1・レポートの描画 1）</dd>
+  <dt>またがるコミット</dt><dd><code>44f65fe03</code>（本文とセリフの地図の印を箱のバッジで描いた）。56 ファイルのうち地図に当たるのは 36 件で、大は3つ（ブラウザ 26・サーバ 5・共有層 5）、中は 14</dd>
+  <dt>地図</dt><dd>作業ツリーの <code>.architecture-map.json</code>。値はサーバの <code>readReportMap</code> と <code>mapViewOf</code> で作った実物で、手で書いた箱は無い</dd>
+  <dt>色の文法</dt><dd>ADR 0091 の論点 2 のまま。変更は <code>--state-warn</code>、全部が追加なら <code>--state-ok</code>、変えていない箱は薄く（不透明度 0.45）。量の3段の濃淡は使わず、件数は今の大の箱と同じく字で書く。選んだ箱は <code>--map-focus</code></dd>
+  <dt>出さないもの</dt><dd>ファイル名（変えたファイルの一覧と同じ情報）。モジュールごとの最近のタスクと、最近変更したモジュールの数</dd>
+  <dt>撮り直し</dt><dd><code>pnpm run build</code> のあと <code>node docs/history/mockup/report-minimap-2026-11-28/shoot.mjs</code>。画は <code>/tmp/report-minimap/out/</code> に出る</dd>
+</dl>
+
+<nav class="toc" aria-label="目次">
+  <ol>
+    <li><a href="#now">今の画面</a></li>
+    <li><a href="#forms">3案の要点</a></li>
+    <li><a href="#representative">代表の画</a></li>
+    <li><a href="#a">案A</a></li>
+    <li><a href="#b">案B</a></li>
+    <li><a href="#c">案C</a></li>
+    <li><a href="#many">多くにまたがるとき</a></li>
+    <li><a href="#ask">入力欄へ渡す操作</a></li>
+    <li><a href="#width">幅と字の大きさ</a></li>
+    <li><a href="#server">サーバが運ぶ値</a></li>
+  </ol>
+</nav>
+
+<h2 id="now">今の画面</h2>
+<p>大のモジュールの図に、変えたファイルの件数を付ける。中のモジュールは出ない。集まるコミットでも、またがるコミットでも、「ブラウザのどこを変えたか」は一覧を開くまで分からない。</p>
+<div class="shots">
+  <figure><img src="now-focus.png" alt="今のミニマップ。集まるコミット。ブラウザに 6"><figcaption><b>集まる</b>（<code>7937a8d9f</code>）: ブラウザ 6</figcaption></figure>
+  <figure><img src="now-spread.png" alt="今のミニマップ。またがるコミット。ブラウザ 26・サーバ 5・共有層 5"><figcaption><b>またがる</b>（<code>44f65fe03</code>）: ブラウザ 26・サーバ 5・共有層 5</figcaption></figure>
+</div>
+
+<h2 id="forms">3案の要点</h2>
+<div class="cards">
+  <div class="card">
+    <h3>案A 大の箱の中に描く</h3>
+    <p>全体の図の並びはそのままに、変えた大の箱を伸ばし、その中に変えた中のモジュールを札で並べる。</p>
+    <ul>
+      <li>どの大のどの中か、が1枚の図で読める</li>
+      <li>変えた箱だけ背が伸びる。またがると図の背は 1.8 倍（210→374px）</li>
+      <li>変えていない中のモジュールは出さない</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>案B 潜った図を出す</h3>
+    <p>変えた大のモジュールの札を頭に並べ、その大の中の図（地図のタブと同じ縮めた図）に色を付けて出す。</p>
+    <ul>
+      <li>中の段の全部の箱と矢印が出るので、変えていない隣も見える</li>
+      <li>中の図は横に長く、レポートの幅では箱の名前が 5.7px になる</li>
+      <li>大1つにつき図1枚。全部出すと3枚で 671px</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>案C 図の下に並べる</h3>
+    <p>今の全体の図はそのままにして、その下に大ごとの行で、変えた中のモジュールの札を並べる。</p>
+    <ul>
+      <li>今の図の見た目と字の大きさ（11px）を変えない</li>
+      <li>図の横に置く形も撮ったが、図が縮んで字が 7.2px になる（<a href="#c-side">下の画</a>）</li>
+      <li>札の行は大の件数の多い順</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="representative">代表の画（選んだあとの形）</h2>
+<p>3案を同じ条件（またがるコミット・全部出す・入力欄へ渡す操作は置かない）で撮った。選ぶときに載せる画はこの3枚。</p>
+<div class="shots">
+  <figure><img src="a-spread.png" alt="案A の代表の画"><figcaption><b>案A 大の箱の中に描く</b> <code>a-spread.png</code></figcaption></figure>
+  <figure><img src="b-spread.png" alt="案B の代表の画"><figcaption><b>案B 潜った図を出す</b> <code>b-spread.png</code></figcaption></figure>
+  <figure><img src="c-spread.png" alt="案C の代表の画"><figcaption><b>案C 図の下に並べる</b> <code>c-spread.png</code></figcaption></figure>
+</div>
+
+<h2 id="a">案A 大の箱の中に描く</h2>
+<p>箱の並びは今の図の箱と区画の枠の位置から組み、変えた箱だけを中身に合わせて伸ばす。矢印は伸ばしたあとの箱の縁どうしを直線で結ぶ（今の図の曲がりは写さない）。外部の区画の箱は枠の中に縦に積む。</p>
+<div class="shots">
+  <figure><img src="a-focus.png" alt="案A 集まる"><figcaption><b>集まる</b>: ブラウザの箱の中に5つ。基本の部品は全部が追加なので緑</figcaption></figure>
+  <figure><img src="a-spread.png" alt="案A またがる"><figcaption><b>またがる</b>: 3つの大の箱に 7・3・4 個</figcaption></figure>
+</div>
+
+<h2 id="b">案B 潜った図を出す</h2>
+<p>中の図は、地図のタブが描く縮めた図をそのまま写して色を付けた。中の段の矢印は本数が多いので、箱の色を読めるよう薄くした。図の右端の箱（共有層など）は、その大の外にある大のモジュール。</p>
+<div class="shots">
+  <figure><img src="b-focus.png" alt="案B 集まる"><figcaption><b>集まる</b>: ブラウザの中の図。18 個のうち変えた5つに色</figcaption></figure>
+  <figure><img src="b-spread.png" alt="案B またがる"><figcaption><b>またがる・全部</b>: 大3つの中の図を縦に重ねる</figcaption></figure>
+</div>
+
+<h2 id="c">案C 図の下に並べる</h2>
+<div class="shots">
+  <figure><img src="c-focus.png" alt="案C 集まる"><figcaption><b>集まる</b>: 図の下に「ブラウザ」の行</figcaption></figure>
+  <figure><img src="c-spread.png" alt="案C またがる"><figcaption><b>またがる</b>: 大ごとの行を件数の多い順に3行</figcaption></figure>
+  <figure id="c-side"><img src="c-focus-side.png" alt="案C を図の横に置いた形。集まる"><figcaption><b>参考: 図の横に置いた形（集まる）</b>。図が今の 6 割の幅に縮み、箱の名前が 7.2px になる</figcaption></figure>
+  <figure><img src="c-spread-side.png" alt="案C を図の横に置いた形。またがる"><figcaption><b>参考: 図の横に置いた形（またがる）</b>。縦の列が図より長くなり、図の下が空く</figcaption></figure>
+</div>
+
+<h2 id="many">多くのモジュールにまたがるとき</h2>
+<p>またがるコミット（中 14）で、全部出す形と、上位だけ出して残りを数で示す形を並べた。上位の数は案ごとに、案A は大1つにつき3つ、案B は件数の多い大1つ（残りの大は頭の札で示す）、案C は全体で5つ。</p>
+<div class="shots">
+  <figure><img src="a-spread.png" alt="案A 全部"><figcaption><b>案A 全部</b>: 14 個、背 374px</figcaption></figure>
+  <figure><img src="a-spread-top.png" alt="案A 上位"><figcaption><b>案A 上位</b>: 大ごとに3つ＋「ほか 4 つ」「ほか 1 つ」、背 311px</figcaption></figure>
+  <figure><img src="b-spread.png" alt="案B 全部"><figcaption><b>案B 全部</b>: 中の図3枚、背 671px</figcaption></figure>
+  <figure><img src="b-spread-top.png" alt="案B 上位"><figcaption><b>案B 上位</b>: ブラウザの中の図1枚。頭の札でブラウザを選んだ形、背 255px</figcaption></figure>
+  <figure><img src="c-spread.png" alt="案C 全部"><figcaption><b>案C 全部</b>: 14 個、背 332px</figcaption></figure>
+  <figure><img src="c-spread-top.png" alt="案C 上位"><figcaption><b>案C 上位</b>: 5つ＋「ほか 9 つ（11 件）」、背 300px</figcaption></figure>
+</div>
+
+<h2 id="ask">入力欄へ渡す操作</h2>
+<p>集まるコミットで、中のモジュール（会話の画面の土台）を押して一覧を絞った形を、3通りで撮った。地図のタブはモジュールごとのボタンを置かないと決まっている（ADR 0091 の論点 4）ので、「置かない」を既定の候補にしている。</p>
+<ul>
+  <li><b>置かない</b>: 押すと一覧を絞るだけ（今の大の箱と同じ）。絞りの行は今の「◯◯ の n 件」</li>
+  <li><b>絞りの行に置く</b>: 選んでいるあいだだけ、絞りの行の右端に「このモジュールについて聞く」</li>
+  <li><b>図の下に1つ置く</b>: 選ばなくても、図の下の右端に「変えたところについて聞く」を常に1つ</li>
+</ul>
+<h3>案A</h3>
+<div class="shots">
+  <figure><img src="a-focus-pick.png" alt="案A 置かない"><figcaption><b>置かない</b></figcaption></figure>
+  <figure><img src="a-focus-ask-pick.png" alt="案A 絞りの行に置く"><figcaption><b>絞りの行に置く</b></figcaption></figure>
+  <figure><img src="a-focus-ask-foot.png" alt="案A 図の下に1つ置く"><figcaption><b>図の下に1つ置く</b></figcaption></figure>
+</div>
+<h3>案B</h3>
+<div class="shots">
+  <figure><img src="b-focus-pick.png" alt="案B 置かない"><figcaption><b>置かない</b>。選んだ箱の印は、今の図と同じく変更の色に負けて見えにくい</figcaption></figure>
+  <figure><img src="b-focus-ask-pick.png" alt="案B 絞りの行に置く"><figcaption><b>絞りの行に置く</b></figcaption></figure>
+  <figure><img src="b-focus-ask-foot.png" alt="案B 図の下に1つ置く"><figcaption><b>図の下に1つ置く</b></figcaption></figure>
+</div>
+<h3>案C</h3>
+<div class="shots">
+  <figure><img src="c-focus-pick.png" alt="案C 置かない"><figcaption><b>置かない</b></figcaption></figure>
+  <figure><img src="c-focus-ask-pick.png" alt="案C 絞りの行に置く"><figcaption><b>絞りの行に置く</b></figcaption></figure>
+  <figure><img src="c-focus-ask-foot.png" alt="案C 図の下に1つ置く"><figcaption><b>図の下に1つ置く</b></figcaption></figure>
+</div>
+
+<h2 id="width">幅と字の大きさ</h2>
+<p>撮るときに測った値（<code>shoot.mjs</code> の出力）。節の幅はレポートの「変えたファイル」の節、中身の幅はミニマップの器の <code>scrollWidth</code>、字はミニマップの中の箱の名前の、画面での最小の大きさ。どの画も幅 612px（節 588px ＋ 余白 24px）で、横にはみ出した画は無い。</p>
+<table>
+  <thead><tr><th>画</th><th>節の幅</th><th>中身の幅</th><th>横のはみ出し</th><th>最小の字</th><th>画の背</th></tr></thead>
+  <tbody>
+    <tr><td>今（集まる・またがる）</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">11px</td><td class="num">210</td></tr>
+    <tr><td>案A 集まる</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">12px</td><td class="num">301</td></tr>
+    <tr><td>案A またがる・全部 / 上位</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">12px</td><td class="num">374 / 311</td></tr>
+    <tr><td>案B 集まる</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">5.7px</td><td class="num">255</td></tr>
+    <tr><td>案B またがる・全部 / 上位</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">5.7px</td><td class="num">671 / 255</td></tr>
+    <tr><td>案C 集まる</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">11px</td><td class="num">272</td></tr>
+    <tr><td>案C またがる・全部 / 上位</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">11px</td><td class="num">332 / 300</td></tr>
+    <tr><td>案C 図の横に置いた形</td><td class="num">588</td><td class="num">588</td><td>なし</td><td class="num">7.2px</td><td class="num">205 / 503</td></tr>
+  </tbody>
+</table>
+
+<h2 id="server">サーバが運ぶ値（論点 4）</h2>
+<p>ファイルごとの中のモジュールの ID は、今の <code>ReportMapFile.boxes</code> が既に運ぶ。<code>ReportMap.view</code> は大の段の図だけで、中のモジュールの表示名と位置は運ばない。</p>
+<table>
+  <thead><tr><th>案</th><th>足す値</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr><td>案A</td><td>中のモジュールの ID と表示名の組（変えたものだけ）</td><td>札に名前を出す。位置は大の箱の中で並べるだけなので要らない</td></tr>
+    <tr><td>案B</td><td>変えた大ごとの中の段の図（<code>mapViewOf(map, { kind: "focus", box })</code> の <code>view</code>）</td><td>中の段の全部の箱の名前と位置、矢印が要る。大の数だけ図を運ぶ</td></tr>
+    <tr><td>案C</td><td>中のモジュールの ID と表示名の組（変えたものだけ）</td><td>案A と同じ。全体の図は今の <code>view</code> のまま</td></tr>
+  </tbody>
+</table>
+</main>
+</body>
+</html>
