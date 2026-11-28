@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """委譲先（subagent）の歩を種類ごとに数えて、どの歩が文脈を太らせているかを出す。
 
-読むのは Claude Code の transcript（~/.claude/projects/<プロジェクト>/<セッション>/subagents/agent-*.jsonl）だけ。
+読むのは Claude Code の transcript（~/.claude/projects/<プロジェクト>/<セッション>/subagents/agent-*.jsonl と subagents/workflows/wf_*/agent-*.jsonl）だけ。
 **どこにも書かず、どこへも送らず、transcript を別の場所へ複製しない。**
 歩の種類はツールの名前と引数のパスの形、Bash の先頭の語だけで決め、
 依頼文・応答・ツールの結果の中身は読み取らず、出力にも出さない（出すのは数だけ）。
@@ -17,12 +17,20 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import re
-from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
+
+from summarize_transcripts import (
+    AGENT,
+    LEADING_CD_PATTERN,
+    MAIN,
+    find_session_transcripts,
+    local_day,
+    percentile,
+    read_transcript,
+)
 
 SOURCE_EXTENSIONS = frozenset(
     {".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".py", ".css", ".html", ".json", ".sh", ".toml", ".yml", ".yaml"}
@@ -33,7 +41,6 @@ EXPLORE_COMMANDS = frozenset(
 EDIT_TOOLS = frozenset({"Edit", "Write", "NotebookEdit"})
 EXPLORE_TOOLS = frozenset({"Grep", "Glob"})
 BASH_VERIFY_PATTERN = re.compile(r"\btw\s+verify\b|\bpnpm\b|\bvitest\b|\bplaywright\b")
-BASH_LEADING_CD_PATTERN = re.compile(r"^\s*cd\s+\S+\s*&&\s*")
 BASH_GIT_PATTERN = re.compile(r"(^|[;&|]\s*)git\b")
 
 KIND_ORDER = (
@@ -96,82 +103,21 @@ def resolve_projects_dir(explicit: str | None) -> Path:
 
 
 def find_transcripts(projects_dir: Path, keyword: str) -> list[Path]:
-    if not projects_dir.is_dir():
-        return []
-    return sorted(
-        path
-        for project in projects_dir.iterdir()
-        if project.is_dir() and keyword in project.name
-        for path in project.glob("*/subagents/agent-*.jsonl")
-    )
+    return [path for path, scope in find_session_transcripts(projects_dir, keyword, set()) if scope != MAIN]
 
 
 def read_steps(path: Path, since: date, until: date) -> list[Step]:
-    """1本の transcript から、期間内の歩を時系列で返す。歩は assistant メッセージの id で束ねる。"""
-    usages: dict[str, dict] = {}
-    names: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    result_bytes: dict[str, int] = defaultdict(int)
-    owner: dict[str, str] = {}
-    order: list[str] = []
-    in_period: set[str] = set()
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError:
-        return []
-    for line in lines:
-        try:
-            entry = json.loads(line)
-        except json.JSONDecodeError:
-            continue
-        message = entry.get("message")
-        if not isinstance(message, dict):
-            continue
-        content = message.get("content")
-        if entry.get("type") == "assistant" and isinstance(message.get("usage"), dict):
-            step_id = message.get("id") or entry.get("uuid")
-            if not isinstance(step_id, str):
-                continue
-            if step_id not in usages:
-                order.append(step_id)
-            usages[step_id] = message["usage"]
-            day = local_day(entry.get("timestamp"))
-            if day is not None and since <= day <= until:
-                in_period.add(step_id)
-            for block in content if isinstance(content, list) else []:
-                if isinstance(block, dict) and block.get("type") == "tool_use":
-                    names[step_id].append((str(block.get("name")), classify_input(block)))
-                    owner[str(block.get("id"))] = step_id
-        elif entry.get("type") == "user" and isinstance(content, list):
-            for block in content:
-                if isinstance(block, dict) and block.get("type") == "tool_result":
-                    target = owner.get(str(block.get("tool_use_id")))
-                    if target is not None:
-                        result_bytes[target] += len(json.dumps(block.get("content"), ensure_ascii=False).encode("utf-8"))
+    """1本の transcript から、期間内の歩を時系列で返す。"""
     return [
         Step(
-            context=context_size(usages[step_id]),
-            cache_read=int(usages[step_id].get("cache_read_input_tokens") or 0),
-            result_bytes=result_bytes[step_id],
-            kind=kind_of(names[step_id]),
+            context=raw.context,
+            cache_read=raw.cache_read,
+            result_bytes=raw.result_bytes,
+            kind=kind_of(list(zip((name for name, _ in raw.tools), raw.hints))),
         )
-        for step_id in order
-        if step_id in in_period
+        for raw in read_transcript(path, AGENT, classify_input).steps
+        if (day := local_day(raw.time)) is not None and since <= day <= until
     ]
-
-
-def local_day(timestamp: object) -> date | None:
-    if not isinstance(timestamp, str):
-        return None
-    try:
-        return datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone().date()
-    except ValueError:
-        return None
-
-
-def context_size(usage: dict) -> int:
-    return sum(
-        int(usage.get(key) or 0) for key in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
-    )
 
 
 def classify_input(block: dict) -> str:
@@ -200,7 +146,7 @@ def classify_bash(command: str) -> str:
         return "Bash: 検証"
     if BASH_GIT_PATTERN.search(command):
         return "Bash: git"
-    words = BASH_LEADING_CD_PATTERN.sub("", command).split()
+    words = LEADING_CD_PATTERN.sub("", command).split()
     if words and words[0] == "tw":
         return "Bash: tw"
     if words and words[0] in EXPLORE_COMMANDS:
@@ -224,11 +170,6 @@ def kind_of(calls: list[tuple[str, str]]) -> str:
     if name == "Bash":
         return "Bash: その他"
     return "その他のツール"
-
-
-def percentile(values: list[int], ratio: float) -> int:
-    ordered = sorted(values)
-    return ordered[min(len(ordered) - 1, math.ceil(len(ordered) * ratio) - 1)]
 
 
 def build_report(since: date, until: date, file_count: int, runs: list[list[Step]]) -> dict:
