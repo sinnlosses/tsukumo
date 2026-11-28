@@ -6,9 +6,14 @@ from __future__ import annotations
 # 日本語が多いと実際はこれより多くなるので、下限の目安として扱う。
 BYTES_PER_TOKEN = 4
 
-# 呼び出しが tools[] に残らないツール（speak と report はイベント扱いで常に「0回」に見える）。
+# 呼び出しが tools[] に残らないツール（speak・report・work_plan・phase_result はイベント扱いで常に「0回」に見える）。
 # 未使用と取り違えないよう、突き合わせから外して別に出す。
-UNCOUNTED_TOOL_NAMES = ("mcp__tsukumo__speak", "mcp__tsukumo__report")
+UNCOUNTED_TOOL_NAMES = (
+    "mcp__tsukumo__speak",
+    "mcp__tsukumo__report",
+    "mcp__tsukumo__work_plan",
+    "mcp__tsukumo__phase_result",
+)
 
 # トークンの消費量として足す種類。重みは付けない（上限の数え方は非公開）。
 # 思考（thinkingTokens）は出力に含まれるので足さない。
@@ -92,11 +97,17 @@ def scopes(records: list[dict]) -> dict:
         for scope in ("main", "subagent")
     }
     counted = 0
+    models_read = 0
     for record in records:
         breakdown = record.get("breakdown")
         if not isinstance(breakdown, dict):
             continue
         counted += 1
+        for usage in record.get("models") or []:
+            if isinstance(usage, dict):
+                models_read += int(usage.get("inputTokens", 0) or 0) + int(
+                    usage.get("cacheReadInputTokens", 0) or 0
+                )
         for scope in ("main", "subagent"):
             part = breakdown.get(scope)
             if not isinstance(part, dict):
@@ -112,7 +123,12 @@ def scopes(records: list[dict]) -> dict:
                     continue
                 row["calls"] += int(tool.get("calls", 0) or 0)
                 row["resultBytes"] += int(tool.get("resultBytes", 0) or 0)
-    read_total = sum(rows[s]["inputTokens"] + rows[s]["cacheReadInputTokens"] for s in rows)
+    in_scopes = sum(rows[s]["inputTokens"] + rows[s]["cacheReadInputTokens"] for s in rows)
+    # Workflow のエージェントの消費は models にだけ入り breakdown に無い。差を持ち場の行として出す。
+    outside = max(models_read - in_scopes, 0)
+    rows["outside"] = {k: 0 for k in keys} | {"steps": 0, "calls": 0, "resultBytes": 0}
+    rows["outside"]["inputTokens"] = outside
+    read_total = max(models_read, in_scopes)
     for scope, row in rows.items():
         read = row["inputTokens"] + row["cacheReadInputTokens"]
         row["readTokens"] = read

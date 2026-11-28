@@ -33,6 +33,12 @@ def resolve_days(args: argparse.Namespace) -> list[str]:
     return [(since + timedelta(days=i)).isoformat() for i in range(span)]
 
 
+def resolve_prior_days(days: list[str], count: int) -> list[str]:
+    """窓の開始日の前 count 日（古い順）。補正の基準を作るためだけに読む。"""
+    first = date.fromisoformat(days[0])
+    return [(first - timedelta(days=count - i)).isoformat() for i in range(count)]
+
+
 def is_fake(record: object) -> bool:
     return isinstance(record, dict) and record.get("sessionId") == "fake-session"
 

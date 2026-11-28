@@ -29,7 +29,14 @@ from summarize_estimates import (
     DEFAULT_SESSION_THRESHOLD,
     estimates,
 )
-from summarize_records import read_session_records, read_turn_records, resolve_days, resolve_home
+from summarize_correction import BASELINE_DAYS, correct_records
+from summarize_records import (
+    read_session_records,
+    read_turn_records,
+    resolve_days,
+    resolve_home,
+    resolve_prior_days,
+)
 from summarize_render import render
 
 
@@ -38,13 +45,14 @@ def main() -> int:
     home = resolve_home(args.home)
     days = resolve_days(args)
     turns = read_turn_records(home, days)
+    prior = read_turn_records(home, resolve_prior_days(days, BASELINE_DAYS))
     sessions = read_session_records(home, days)
     assumptions = {
         "resultTrim": clamp_ratio(args.result_trim),
         "memoryTrim": clamp_ratio(args.memory_trim),
         "sessionThreshold": max(args.session_threshold, 1),
     }
-    report = build_report(home, days, turns, sessions, top=args.top, assumptions=assumptions)
+    report = build_report(home, days, turns, sessions, top=args.top, assumptions=assumptions, prior=prior)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
@@ -82,10 +90,22 @@ def parse_args() -> argparse.Namespace:
 
 
 def build_report(
-    home: Path, days: list[str], turns: dict, sessions: dict, top: int, assumptions: dict
+    home: Path,
+    days: list[str],
+    turns: dict,
+    sessions: dict,
+    top: int,
+    assumptions: dict,
+    prior: dict | None = None,
 ) -> dict:
+    prior = prior or {"records": [], "found_days": []}
+    corrected, correction = correct_records(
+        turns["records"], prior["records"], len(prior["found_days"])
+    )
+    turns = {**turns, "records": corrected}
     unused = unused_mcp_tools(turns["records"], sessions["sessions"])
     return {
+        "correction": correction,
         "range": {
             "since": days[0],
             "until": days[-1],

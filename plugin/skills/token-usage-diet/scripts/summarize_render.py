@@ -16,6 +16,12 @@ def render(report: dict, top: int) -> str:
         f"ターンの記録: {len(cov['turn_days'])}/{rng['requested_days']} 日ぶん、{cov['turns']} 行"
         f"（内訳の取れた行 {cov['turns_with_breakdown']}/{cov['turns']}）"
     )
+    corr = report.get("correction")
+    if corr:
+        add(
+            f"  補正（見積もり）: 再計上の疑いの行 {corr['replacedRows']} 行を、直前までの合計を引いた差に置き換えた"
+            f"（引いたキャッシュ読み {num(corr['removedCacheReadTokens'])}、基準に読んだ日 {corr['baselineDaysRead']} 日）"
+        )
     if cov["turn_days_missing"]:
         add(f"  記録の無い日: {fold_days(cov['turn_days_missing'])}")
     add(
@@ -94,6 +100,12 @@ def render(report: dict, top: int) -> str:
     for scope, row in scope_data["rows"].items():
         share = f"{row['readShare']}%" if row["readShare"] is not None else "—"
         per_step = num(row["readPerStep"]) if row["readPerStep"] is not None else "—"
+        if scope == "outside":
+            add(
+                f"  内訳の外（Workflow のエージェントなど） 読み込み {num(row['readTokens'])}（{share}）"
+                "  ※ models の読み込み − main − subagent。ステップ・ツールは数えられない"
+            )
+            continue
         add(
             f"  {scope:9s} 読み込み {num(row['readTokens'])}（{share}） / ステップ {row['steps']}"
             f"（1歩あたり {per_step}） / "

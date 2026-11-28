@@ -15,6 +15,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import summarize_aggregate as sa  # noqa: E402
+import summarize_correction as sc  # noqa: E402
 import summarize_memory as sm  # noqa: E402
 
 failures: list[str] = []
@@ -115,8 +117,72 @@ def test_each_row_counts_only_its_own_day() -> None:
     )
 
 
+def row(sid: str, v: int, cache_read: int, inp: int = 10, out: int = 5, cache_creation: int = 20) -> dict:
+    usage = {
+        "model": "m1",
+        "inputTokens": inp,
+        "outputTokens": out,
+        "cacheReadInputTokens": cache_read,
+        "cacheCreationInputTokens": cache_creation,
+    }
+    return {"sessionId": sid, "v": v, "mode": "chat", "models": [usage]}
+
+
+def replaced_of(window: list[dict], prior: list[dict] | None = None) -> tuple[list[dict], dict]:
+    return sc.correct_records(window, prior or [], 0)
+
+
+def test_recount_rows_are_replaced() -> None:
+    print("再計上の疑いの行の補正")
+    big = 2_000_000
+    first = row("a", 3, big)
+    second = row("a", 3, big, inp=8, out=6, cache_creation=25)
+    # 2 行目は入力が 1 行目より小さいので疑われない。
+    # 3 行目 = 1・2 行目の合計（入力 18・出力 11・作成 45）+ 今回ぶん
+    third = row("a", 3, 2 * big + 700_000, inp=18 + 3, out=11 + 4, cache_creation=45 + 5)
+    out, info = replaced_of([first, second, third])
+    cache = out[2]["models"][0]["cacheReadInputTokens"]
+    check("(a) v=3 の再計上の行が今回ぶんに置き換わり 1 行と数える", info["replacedRows"] == 1 and cache == 700_000 and out[2]["models"][0]["inputTokens"] == 3, f"{info} cache={cache}")
+    check("(a) 引いたキャッシュ読みが出る", info["removedCacheReadTokens"] == 2 * big, f"{info}")
+    out, info = replaced_of([row("b", 4, big), row("b", 4, big), row("b", 4, 3 * big + 1, 99, 99, 99)])
+    check("(b) v=4 は置き換わらない", info["replacedRows"] == 0, f"{info}")
+    out, info = replaced_of([row("c", 3, 100), row("c", 3, 500, 99, 99, 99)])
+    check("(c) S のキャッシュ読みが 100 万未満なら置き換わらない", info["replacedRows"] == 0, f"{info}")
+    out, info = replaced_of([row("d", 3, big), row("d", 3, big + 1, 5, 99, 99)])
+    check("(d) 1 つの欄でも S を下回れば置き換わらない", info["replacedRows"] == 0, f"{info}")
+    out, info = replaced_of([row("e", 3, big + 5, 99, 99, 99)], [row("e", 3, big)])
+    check(
+        "(e) 窓の前の日にしか前の行が無くても置き換わり、窓の外の行は出力に入らない",
+        info["replacedRows"] == 1 and len(out) == 1 and out[0]["models"][0]["cacheReadInputTokens"] == 5,
+        f"{info} {out}",
+    )
+
+
+def test_outside_breakdown_and_uncounted_tools() -> None:
+    print("内訳の外と数えられないツール")
+    models = [{"model": "m1", "inputTokens": 100, "cacheReadInputTokens": 900}]
+    part = {"steps": 1, "tokens": {"inputTokens": 100, "cacheReadInputTokens": 400}, "tools": []}
+    sub = {"steps": 1, "tokens": {"inputTokens": 0, "cacheReadInputTokens": 100}, "tools": []}
+    rec = {"models": models, "breakdown": {"main": part, "subagent": sub}}
+    data = sa.scopes([rec])
+    outside = data["rows"].get("outside")
+    check("内訳の外 = models − main − subagent（読み込み 1000 − 500 − 100 = 400）", bool(outside) and outside["readTokens"] == 400, f"{outside}")
+    check("割合の分母は models の読み込み（main 50%）", data["rows"]["main"]["readShare"] == 50.0, f"{data['rows']['main']}")
+    neg = sa.scopes([{"models": [{"model": "m1", "inputTokens": 1}], "breakdown": {"main": part, "subagent": sub}}])
+    check("負は 0 にする", neg["rows"]["outside"]["readTokens"] == 0, f"{neg['rows']['outside']}")
+    sessions = [
+        {"usage": {"mcpTools": [{"name": n, "source": "tsukumo", "tokens": 10} for n in (
+            "mcp__tsukumo__speak", "mcp__tsukumo__report", "mcp__tsukumo__work_plan", "mcp__tsukumo__phase_result", "mcp__tsukumo__other")]}}
+    ]
+    unused = sa.unused_mcp_tools([], sessions)
+    names = [r["name"] for r in unused["rows"]]
+    check("4 つのツールが未使用に出ない", names == ["mcp__tsukumo__other"], f"{names}")
+
+
 if __name__ == "__main__":
     print("summarize_usage.py の自己テスト")
+    test_recount_rows_are_replaced()
+    test_outside_breakdown_and_uncounted_tools()
     test_rename_before_and_after_are_separate_rows()
     test_same_name_same_day_merges()
     test_each_row_counts_only_its_own_day()
