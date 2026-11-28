@@ -214,7 +214,12 @@ overview = "tsukumo は Claude Code を子プロセスとして起こし、依�
 external = true
 lane = "external"
 place = { column = 0, row = 0 }
-links = { adr = ["docs/architecture/adr/0008-sdk-instead-of-tui.md"], terms = ["セッションドライバ"] }
+links = { adr = [
+  "docs/architecture/adr/0008-sdk-instead-of-tui.md",
+  "docs/architecture/adr/0009-speech-via-tool.md",
+], terms = [
+  "セッションドライバ",
+] }
 
 [[boxes]]
 id = "tsukumo-plugins"
@@ -225,7 +230,11 @@ overview = "取り込んだプラグイン群を、会話のセッションへ�
 external = true
 lane = "external"
 place = { column = 0, row = 1 }
-links = { adr = ["docs/architecture/adr/0024-no-skill-dependency.md"] }
+links = { adr = [
+  "docs/architecture/adr/0024-no-skill-dependency.md",
+  "docs/architecture/adr/0045-workflow-script-orchestration.md",
+  "docs/architecture/adr/0079-workflow-part-contract.md",
+] }
 
 [[boxes]]
 id = "character-pack"
@@ -238,6 +247,7 @@ lane = "external"
 place = { column = 0, row = 2 }
 links = { adr = [
   "docs/architecture/adr/0014-no-bundled-character-asset.md",
+  "docs/architecture/adr/0084-expression-role-names-in-system.md",
 ], terms = [
   "キャラクターパック",
 ] }
@@ -284,6 +294,7 @@ summary = "機能の語彙を名乗らない外の世界との境界を、複数
 purpose = "ファイルや子プロセスなど外の世界に触る所を1ファイル1境界で集め、判断から隔てる"
 overview = "ファイルの書き込みや使い捨ての問い合わせなど、複数の機能が使う境界を持つ。判断の層は読めるが、判断の層からは読まれない。"
 paths = ["src/server/adapter/**"]
+links = { adr = ["docs/architecture/adr/0020-mixed-purity-in-adapter-file.md"] }
 
 [[boxes.children]]
 id = "server/session"
@@ -300,7 +311,15 @@ summary = "Claude Code を起こして動かし、返るメッセージを会話
 purpose = "Claude Code との接点を1つの機能に閉じ込め、本物と疑似の実装を同じ契約で差し替えられるようにする"
 overview = "契約と、SDK を使う実装と、疑似セッションの実装を持つ。答え待ちや続きからの再開もここで扱い、受け取ったメッセージを共有層の出来事に畳んで上へ渡す。"
 paths = ["src/server/session-driver/**"]
-links = { terms = ["セッションドライバ", "疑似セッション"] }
+links = { adr = [
+  "docs/architecture/adr/0008-sdk-instead-of-tui.md",
+  "docs/architecture/adr/0040-report-staged-drawing.md",
+  "docs/architecture/adr/0050-eperm-is-alive.md",
+  "docs/architecture/adr/0088-auto-mode-denial-as-once-grant.md",
+], terms = [
+  "セッションドライバ",
+  "疑似セッション",
+] }
 
 [[boxes.children]]
 id = "server/report"
@@ -309,7 +328,24 @@ summary = "レポートの記法を受け付けて検査し、書き手へ差し
 purpose = "レポートの文法と検査を1か所で持ち、書き手の外の見張りとして働かせる"
 overview = "レポートのツールの受け付けと、本文の記法・部品の検査を持つ。部品の使われ方の記録や文法の説明もここで扱い、基準を外れた書き方は理由を添えて差し戻す。"
 paths = ["src/server/report/**"]
-links = { adr = ["docs/architecture/adr/0010-report-via-tool.md"], terms = ["最終レポート"] }
+links = { adr = [
+  "docs/architecture/adr/0010-report-via-tool.md",
+  "docs/architecture/adr/0032-free-html-block.md",
+  "docs/architecture/adr/0038-declare-then-decide-form.md",
+  "docs/architecture/adr/0035-optional-figure-plugin.md",
+  "docs/architecture/adr/0036-optional-figure-and-preference.md",
+  "docs/architecture/adr/0039-report-via-a2ui-catalog.md",
+  "docs/architecture/adr/0040-report-staged-drawing.md",
+  "docs/architecture/adr/0047-compare-relation.md",
+  "docs/architecture/adr/0048-report-parameters-and-expressions.md",
+  "docs/architecture/adr/0060-report-figure-first.md",
+  "docs/architecture/adr/0067-remove-report-ask-and-request.md",
+  "docs/architecture/adr/0077-report-drop-redundant-basic-parts.md",
+  "docs/architecture/adr/0078-report-citation-and-term-note.md",
+  "docs/architecture/adr/0087-figure-escape-rejected-for-chart-preference.md",
+], terms = [
+  "最終レポート",
+] }
 
 [[boxes.children]]
 id = "server/work-plan"
@@ -327,6 +363,7 @@ summary = "選択肢つきの質問の添え書きを検査し、利用者への
 purpose = "質問の書き方の規約を機能として独立させ、書き手が質問を投げる形をそろえる"
 overview = "質問に添える説明の検査と、利用者に出す質問との突き合わせを持つ。質問の書き方の規約もここにまとめる。"
 paths = ["src/server/question/**"]
+links = { adr = ["docs/architecture/adr/0054-question-design-human-ai-guidelines.md"] }
 
 [[boxes.children]]
 id = "server/system-prompt"
@@ -335,6 +372,10 @@ summary = "Claude Code へ追加する指示文を組み立てる"
 purpose = "指示文の組み立てを1つの機能に置き、会話の規約が変わる場所を絞る"
 overview = "雑談の作法・レポート・計画・質問の規約を集めて、追加の指示文に組み上げる。セリフの間合いの規約もここで持つ。"
 paths = ["src/server/system-prompt/**"]
+links = { adr = [
+  "docs/architecture/adr/0020-mixed-purity-in-adapter-file.md",
+  "docs/architecture/adr/0084-expression-role-names-in-system.md",
+] }
 
 [[boxes.children]]
 id = "server/chat"
@@ -351,7 +392,11 @@ summary = "キャラクターパックを選び、読み込み、画面からの
 purpose = "キャラクターの素材と定義の出入りを1つの機能に集め、コードにキャラクターの中身を持たせない"
 overview = "ホームと同梱の置き場にあるパックを探して読み込み、画面からの編集をファイルへ戻す。立ち絵からの生成は使い捨ての問い合わせで行う。"
 paths = ["src/server/character-pack/**"]
-links = { terms = ["キャラクターパック"] }
+links = { adr = [
+  "docs/architecture/adr/0014-no-bundled-character-asset.md",
+], terms = [
+  "キャラクターパック",
+] }
 
 [[boxes.children]]
 id = "server/diary"
@@ -396,6 +441,11 @@ summary = "ホストの口を定義し、Orca と何もしない実装を切り�
 purpose = "起動先のホストの違いを1つの契約の裏へ隠し、判断がホストを知らなくて済むようにする"
 overview = "契約と、Orca の実装と、何もしない実装を持つ。ホストへ渡す前に内容を検査する門番もここに置く。"
 paths = ["src/server/host/**"]
+links = { adr = [
+  "docs/architecture/adr/0011-separate-shell-and-app.md",
+  "docs/architecture/adr/0013-tolerate-missing-display.md",
+  "docs/architecture/adr/0015-single-host-port.md",
+] }
 
 [[boxes.children]]
 id = "server/view-server"
@@ -404,7 +454,15 @@ summary = "画面を配る HTTP と WebSocket を立て、ブラウザの組み�
 purpose = "外へ開く口を1つの機能に集め、127.0.0.1 にだけ開く決まりの検査を1か所にする"
 overview = "ポートの決定と HTTP・WebSocket の受け付けを持つ。ブラウザのファイルの組み立てと、同梱ライブラリの配りもここで行い、画面の描画は読まない。"
 paths = ["src/server/view-server/**"]
-links = { adr = ["docs/architecture/adr/0015-single-host-port.md"], terms = ["ビューサーバ"] }
+links = { adr = [
+  "docs/architecture/adr/0006-prebuild-browser.md",
+  "docs/architecture/adr/0007-vite-build-cli.md",
+  "docs/architecture/adr/0012-bundle-vendor-library.md",
+  "docs/architecture/adr/0015-single-host-port.md",
+  "docs/architecture/adr/0017-serve-from-local-http.md",
+], terms = [
+  "ビューサーバ",
+] }
 
 [[boxes.children]]
 id = "server/repository"
@@ -413,7 +471,10 @@ summary = "作業ディレクトリの git リポジトリとタスクの一覧�
 purpose = "リポジトリの読み取りを外の世界の境界として1か所に閉じる"
 overview = "git を起こす関数、管理下のファイルと行の抜き書き、タスクの一覧の読み出しを持つ。タスクの解釈は1つのアダプタに閉じる。"
 paths = ["src/server/repository/**"]
-links = { adr = ["docs/architecture/adr/0024-no-skill-dependency.md"] }
+links = { adr = [
+  "docs/architecture/adr/0024-no-skill-dependency.md",
+  "docs/architecture/adr/0025-no-project-settings.md",
+] }
 
 [[boxes.children]]
 id = "server/recommendation"
@@ -438,6 +499,7 @@ summary = "打った場所と自分の根を比べ、違えば打った側へ委
 purpose = "別の作業ツリーの起動を取り違えない仕組みを、起動の入口だけに閉じ込める"
 overview = "起動の入口が呼ぶ判断で、チェックアウトの違いを見つけたときだけ働く。判断と、外へ委ねる境界を分けて持つ。"
 paths = ["src/server/checkout/**"]
+links = { adr = ["docs/architecture/adr/0003-orca-owns-worktree.md"] }
 
 [[boxes.children]]
 id = "server/workflow-setting"
@@ -446,7 +508,10 @@ summary = "ワークフローの設定の読み書きを、設定コマンド越
 purpose = "ワークフローの設定を tsukumo が持たず、元の置き場のまま読み書きする窓口を独立させる"
 overview = "設定コマンドを起こす関数と、読み書きの手続きを持つ。設定の解釈は元の道具に任せる。"
 paths = ["src/server/workflow-setting/**"]
-links = { adr = ["docs/architecture/adr/0022-three-setting-homes.md"] }
+links = { adr = [
+  "docs/architecture/adr/0022-three-setting-homes.md",
+  "docs/architecture/adr/0025-no-project-settings.md",
+] }
 
 [[boxes.children]]
 id = "server/item"
@@ -463,7 +528,11 @@ summary = "地図のファイルを読み、縮尺ごとに束ねた箱と矢印
 purpose = "検証が書く地図のファイルを画面の形へ変える判断を、ほかの機能から切り離す"
 overview = "地図のファイルを契約の型で読み、無い・壊れている・知らない版を区別する。縮尺と注目する箱ごとに、出す箱と矢印を束ねて手続きで返す。"
 paths = ["src/server/architecture-map/**"]
-links = { adr = ["docs/architecture/adr/0082-architecture-map-contract.md"] }
+links = { adr = [
+  "docs/architecture/adr/0082-architecture-map-contract.md",
+  "docs/architecture/adr/0090-architecture-map-layers-and-measures.md",
+  "docs/architecture/adr/0091-architecture-map-layer-switch-and-panel.md",
+] }
 
 # ---------------------------------------------------------------------------
 # ブラウザ
@@ -478,7 +547,12 @@ lane = "browser"
 place = { column = 2, row = 0 }
 links = { adr = [
   "docs/architecture/adr/0001-render-in-browser.md",
+  "docs/architecture/adr/0002-render-migration-tech-choice.md",
+  "docs/architecture/adr/0016-html-instead-of-terminal.md",
+  "docs/architecture/adr/0041-design-system-tokens-and-gallery.md",
   "docs/architecture/adr/0052-astryx-design-system.md",
+  "docs/architecture/adr/0053-astryx-look.md",
+  "docs/architecture/adr/0058-three-column-single-stream.md",
 ], terms = [
   "会話の画面",
 ] }
@@ -514,7 +588,11 @@ summary = "語彙を持たない見た目の基本部品を提供する"
 purpose = "見た目の部品から tsukumo の語彙を外し、画面や枠から使い回せるようにする"
 overview = "ボタン・入力・ダイアログ・リストなど、値と呼び先を全部受け取る部品が1部品1フォルダで並ぶ。デザインシステムの部品を包み、tsukumo の語彙は知らない。"
 paths = ["src/browser/components/ui/**"]
-links = { adr = ["docs/architecture/adr/0052-astryx-design-system.md"] }
+links = { adr = [
+  "docs/architecture/adr/0052-astryx-design-system.md",
+  "docs/architecture/adr/0053-astryx-look.md",
+  "docs/architecture/adr/0080-report-parts-through-astryx.md",
+] }
 
 [[boxes.children]]
 id = "browser/conversation"
@@ -532,7 +610,14 @@ paths = [
   "src/browser/components/page/conversation/components/stream-row/**",
   "src/browser/components/page/conversation/components/requested-task-board/**",
 ]
-links = { terms = ["会話の画面"] }
+links = { adr = [
+  "docs/architecture/adr/0018-single-page-view.md",
+  "docs/architecture/adr/0058-three-column-single-stream.md",
+  "docs/architecture/adr/0072-center-read-width-in-center-column.md",
+  "docs/architecture/adr/0075-chat-mode-two-pane.md",
+], terms = [
+  "会話の画面",
+] }
 
 [[boxes.children]]
 id = "browser/main-view"
@@ -541,7 +626,14 @@ summary = "メインビューに、利用者の依頼・手順・レポートの
 purpose = "会話の中身が集まる領域を独立させ、ほかの領域の変更に巻き込まれないようにする"
 overview = "依頼のブロック・いまの作業・手順の一覧・ターンごとのカード・始め方の一覧を縦の流れで描く。レポートの描画は置かれる機能から借りる。"
 paths = ["src/browser/components/page/conversation/components/main-view/**"]
-links = { terms = ["メインビュー"] }
+links = { adr = [
+  "docs/architecture/adr/0059-progress-and-report-in-stream.md",
+  "docs/architecture/adr/0062-stream-grammar-groups-now-line-inquiry-keys.md",
+  "docs/architecture/adr/0069-closing-speech-below-paper.md",
+  "docs/architecture/adr/0071-waiting-line-in-stream.md",
+], terms = [
+  "メインビュー",
+] }
 
 [[boxes.children]]
 id = "browser/character-view"
@@ -553,7 +645,12 @@ paths = [
   "src/browser/components/page/conversation/components/character-view/**",
   "src/browser/components/page/conversation/components/chat-view/**",
 ]
-links = { terms = ["キャラビュー"] }
+links = { adr = [
+  "docs/architecture/adr/0063-character-voice-place-and-bearing.md",
+  "docs/architecture/adr/0075-chat-mode-two-pane.md",
+], terms = [
+  "キャラビュー",
+] }
 
 [[boxes.children]]
 id = "browser/dispatch"
@@ -567,6 +664,12 @@ paths = [
   "src/browser/components/page/conversation/components/pending-ask-card/**",
   "src/browser/components/page/conversation/components/prompt-image/**",
 ]
+links = { adr = [
+  "docs/architecture/adr/0054-question-design-human-ai-guidelines.md",
+  "docs/architecture/adr/0068-next-step-tray-above-composer.md",
+  "docs/architecture/adr/0074-latest-speech-in-voice-band.md",
+  "docs/architecture/adr/0088-auto-mode-denial-as-once-grant.md",
+] }
 
 [[boxes.children]]
 id = "browser/achievement-page"
@@ -599,7 +702,29 @@ summary = "レポートの本文と図と部品を、複数の画面から使え
 purpose = "レポートの描画は複数の領域が置くので、画面に属さない機能にして共有する"
 overview = "レポートの記法を解いて部品に当て、本文・図・出典などを描く。書き出しのための整形もここで持つ。"
 paths = ["src/browser/features/report/**"]
-links = { adr = ["docs/architecture/adr/0010-report-via-tool.md"], terms = ["最終レポート"] }
+links = { adr = [
+  "docs/architecture/adr/0010-report-via-tool.md",
+  "docs/architecture/adr/0027-markdown-component-entry.md",
+  "docs/architecture/adr/0031-report-body-as-regions.md",
+  "docs/architecture/adr/0033-timeline-block.md",
+  "docs/architecture/adr/0034-figure-description-drawn-by-tsukumo.md",
+  "docs/architecture/adr/0040-report-staged-drawing.md",
+  "docs/architecture/adr/0042-report-leaf-direct-react.md",
+  "docs/architecture/adr/0043-report-internal-on-components.md",
+  "docs/architecture/adr/0047-compare-relation.md",
+  "docs/architecture/adr/0048-report-parameters-and-expressions.md",
+  "docs/architecture/adr/0060-report-figure-first.md",
+  "docs/architecture/adr/0064-report-draft-paper-and-margin-on-demand.md",
+  "docs/architecture/adr/0065-report-grid-layout-part.md",
+  "docs/architecture/adr/0066-continue-request-draft.md",
+  "docs/architecture/adr/0067-remove-report-ask-and-request.md",
+  "docs/architecture/adr/0073-report-html-export.md",
+  "docs/architecture/adr/0078-report-citation-and-term-note.md",
+  "docs/architecture/adr/0080-report-parts-through-astryx.md",
+  "docs/architecture/adr/0083-report-type-scale-plan-b.md",
+], terms = [
+  "最終レポート",
+] }
 
 [[boxes.children]]
 id = "browser/task-board"
@@ -608,6 +733,7 @@ summary = "タスクの一覧と詳細を、サイドバーや画面に置ける
 purpose = "タスクの一覧は複数の領域から置くので、画面に属さない機能にして共有する"
 overview = "タスクの一覧・並べ替え・詳細のシートと、依頼の文面の組み立てを持つ。始め方の一覧からもサイドバーからも同じ部品で出す。"
 paths = ["src/browser/features/task-board/**"]
+links = { adr = ["docs/architecture/adr/0061-sidebar-task-stages-and-side-sheet.md"] }
 
 [[boxes.children]]
 id = "browser/architecture-map"
@@ -616,7 +742,11 @@ summary = "リポジトリの地図を、サイドバーのタブと広げた図
 purpose = "地図はサイドバーと会話の画面の両方から置くので、画面に属さない機能にして共有する"
 overview = "地図のファイルから引いた図を格子に置いて描き、箱を選んで潜る・拡大・縮小・移動を受ける。選んだ箱の役割と目的と概要はサイドバーの地図のタブに出す。"
 paths = ["src/browser/features/architecture-map/**"]
-links = { adr = ["docs/architecture/adr/0082-architecture-map-contract.md"] }
+links = { adr = [
+  "docs/architecture/adr/0082-architecture-map-contract.md",
+  "docs/architecture/adr/0090-architecture-map-layers-and-measures.md",
+  "docs/architecture/adr/0091-architecture-map-layer-switch-and-panel.md",
+] }
 
 [[boxes.children]]
 id = "browser/current-work"
@@ -625,6 +755,10 @@ summary = "いま進んでいる作業の段と背景のタスクを描く"
 purpose = "進行の表示は複数の領域が置くので、画面に属さない機能にして共有する"
 overview = "進行中の段の一覧、段のグループ、背景で動く作業を描く。値の算出はこの機能の中の状態が受け持つ。"
 paths = ["src/browser/features/current-work/**"]
+links = { adr = [
+  "docs/architecture/adr/0070-work-strip-pill-with-now-and-segments.md",
+  "docs/architecture/adr/0081-workflow-agents-diagram-in-steps.md",
+] }
 
 [[boxes.children]]
 id = "browser/run-setting"
@@ -633,6 +767,10 @@ summary = "モデル・権限・思考の段など実行の設定の選び方を
 purpose = "実行の設定の部品は入力欄と設定の画面から置かれるので、画面に属さない機能にして共有する"
 overview = "モデルの選択・権限のモード・思考の段を選ぶ部品と、その表記の対応を持つ。"
 paths = ["src/browser/features/run-setting/**"]
+links = { adr = [
+  "docs/architecture/adr/0036-optional-figure-and-preference.md",
+  "docs/architecture/adr/0076-gear-preferences-in-state-json.md",
+] }
 
 [[boxes.children]]
 id = "browser/session-switcher"
@@ -641,6 +779,7 @@ summary = "セッションの一覧の行・短縮ID・使用中の取得を組�
 purpose = "一覧の行・使用中・詳細は帯の札と会話の画面の札の両方から置かれるので、画面に属さない機能にして共有する"
 overview = "セッションの一覧を日の区切りつきの行にし、別のウィンドウが開いているセッションの印と短縮IDを付ける。切り替え画面と左の札のセッション側が同じ行を読む。"
 paths = ["src/browser/features/session-switcher/**"]
+links = { adr = ["docs/architecture/adr/0086-left-card-session-side-and-detail.md"] }
 
 [[boxes.children]]
 id = "browser/support"
@@ -671,6 +810,7 @@ lane = "shared"
 place = { column = 2, row = 1 }
 links = { adr = [
   "docs/architecture/adr/0019-layer-as-directory.md",
+  "docs/architecture/adr/0037-dependency-cruiser-edge-check.md",
   "docs/architecture/adr/0049-sdk-tool-boundary-and-shared-drawing-vocabulary.md",
 ], terms = [
   "共有層",
@@ -715,6 +855,12 @@ summary = "会話の出来事と状態を定義し、出来事を状態へ畳む
 purpose = "サーバとブラウザが同じ状態を持つため、畳む規則を両側で1つにする"
 overview = "会話の出来事・状態・畳む関数と、状態から導ける表示の判断を持つ。各機能の語彙を束ねるので、ほかの機能を読む向きの依存が集まる。"
 paths = ["src/shared/session/**"]
+links = { adr = [
+  "docs/architecture/adr/0004-turn-number-from-record.md",
+  "docs/architecture/adr/0021-feature-state-fold-in-feature.md",
+  "docs/architecture/adr/0040-report-staged-drawing.md",
+  "docs/architecture/adr/0088-auto-mode-denial-as-once-grant.md",
+] }
 
 [[boxes.children]]
 id = "shared/session-driver"
@@ -731,6 +877,17 @@ summary = "レポートの本文・部品・図の型と、純粋な導出を定
 purpose = "サーバの検査とブラウザの描画が同じ形を読むため、レポートの語彙を共有層に置く"
 overview = "レポートの部品の一覧・入力の形・変更ファイルの整理・図の記述を持つ。検査はサーバ、描画はブラウザが担うが、型はここで1つにそろえる。"
 paths = ["src/shared/report/**"]
+links = { adr = [
+  "docs/architecture/adr/0033-timeline-block.md",
+  "docs/architecture/adr/0034-figure-description-drawn-by-tsukumo.md",
+  "docs/architecture/adr/0043-report-internal-on-components.md",
+  "docs/architecture/adr/0047-compare-relation.md",
+  "docs/architecture/adr/0048-report-parameters-and-expressions.md",
+  "docs/architecture/adr/0065-report-grid-layout-part.md",
+  "docs/architecture/adr/0067-remove-report-ask-and-request.md",
+  "docs/architecture/adr/0077-report-drop-redundant-basic-parts.md",
+  "docs/architecture/adr/0078-report-citation-and-term-note.md",
+] }
 
 [[boxes.children]]
 id = "shared/chat"
@@ -755,6 +912,7 @@ summary = "日記の型と日付の鍵を定義する"
 purpose = "日記の保存と描画が同じ日付の決まりを使えるようにする"
 overview = "日記の型と日付の鍵の作り方を持つ。"
 paths = ["src/shared/diary/**"]
+links = { adr = ["docs/architecture/adr/0021-feature-state-fold-in-feature.md"] }
 
 [[boxes.children]]
 id = "shared/achievement"
@@ -771,6 +929,7 @@ summary = "トークンの消費・使える量・見直しの型を定義する
 purpose = "消費の集計をサーバが作り画面が読むため、形を共有層に置く"
 overview = "消費の記録と集計・コンテキストの内訳・契約の使用量・見直しの提案の型を持つ。"
 paths = ["src/shared/usage/**"]
+links = { adr = ["docs/architecture/adr/0021-feature-state-fold-in-feature.md"] }
 
 [[boxes.children]]
 id = "shared/diagnostic"
@@ -803,7 +962,11 @@ summary = "地図のファイルの形と、画面に出す箱と矢印の型を
 purpose = "地図の契約をサーバと画面が同じ形で読めるよう共有層へ置く"
 overview = "地図のファイルの契約の型と、縮尺ごとに束ねた見え方の型を持つ。"
 paths = ["src/shared/architecture-map/**"]
-links = { adr = ["docs/architecture/adr/0082-architecture-map-contract.md"] }
+links = { adr = [
+  "docs/architecture/adr/0082-architecture-map-contract.md",
+  "docs/architecture/adr/0085-architecture-map-lanes.md",
+  "docs/architecture/adr/0089-architecture-map-entrypoints.md",
+] }
 
 [[boxes.children]]
 id = "shared/item"
@@ -828,3 +991,4 @@ summary = "ソケットのやり取りと同梱の素材とポートの型を定
 purpose = "ビューサーバとブラウザが、接続の最初のやり取りで同じ形を使えるようにする"
 overview = "ソケットの接続の型、同梱の外部素材の型、ポートの型を持つ。"
 paths = ["src/shared/view-server/**"]
+links = { adr = ["docs/architecture/adr/0012-bundle-vendor-library.md"] }
