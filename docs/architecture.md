@@ -172,3 +172,4 @@
 | `docs/architecture/adr/0091-architecture-map-layer-switch-and-panel.md`         | 地図のレイヤーは1つだけ選び、量は色を足さない濃淡で、説明の枠は頭を固定し、聞く操作は兆候にだけ置く   | 採用                   |
 | `docs/architecture/adr/0092-architecture-map-edge-reason.md`                    | 地図の意図したエッジに、理由の任意の欄 `reason` を足す                                                | 採用                   |
 | `docs/architecture/adr/0093-architecture-map-measures-and-signs.md`             | 地図の契約に、物差しと兆候の任意の欄 `measures` を足す                                                | 採用                   |
+| `docs/architecture/adr/0094-diary-material-and-day-fields.md`                   | 成果の日記の材料を広げ、「この日の名前」と「できるようになったこと」を日単位の欄で持つ                | 採用                   |

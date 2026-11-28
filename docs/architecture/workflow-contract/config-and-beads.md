@@ -8,14 +8,19 @@
 
 ## Beads の欄
 
-**タスクは Beads の組み込みの欄と、metadata の2つの属性（`difficulty`・`loopable`）だけから作る。** 写すのは Beads アダプタ（`server/**/adapter/`）の1か所で、shared・画面・各機能の core は
-一般の形（`TaskSummaryItem`・`DoneTask`）だけを扱う。
+**タスクは Beads の組み込みの欄と、同梱の `tsukumo-plugins` が決めた metadata の属性（下の箇条の7つ）だけから作る。** 写すのは Beads アダプタ（`server/**/adapter/`）の1か所で、shared・画面・各機能の core は
+一般の形（`TaskSummaryItem`・`DoneTask`）だけを扱う。属性はどれも任意で、無い・表に無い値は「無い」（または既定）として読み、課題ごと落とさない。label からは読まない。
 
 - ID（そのまま）・題（`title`）・依存（`blocks` の依存先）
 - 状態: `open` → todo・`in_progress` → doing・`deferred` → hold・`closed` → done。ほかの値は生のまま出す
 - 作った時刻（`created_at`）・閉じた時刻（`closed_at`）・置き場所（`https://` で始まる `external_ref`）
-- metadata の `difficulty`（`haiku`・`sonnet`・`opus`）・`loopable`（`Y`・`N`）: 板に出すだけで、おすすめの選びには使わない。
-  無い・表に無い値は「無い」として読み、label からは読まない
+- 閉じた理由（`close_reason`）: `cancelled` だけを取り下げとして読み、ほかの値は印なし。使うのは振り返りの依頼文の印と、できるようになったことの照合だけで、
+  成果の数・灯り・画面の数には使わない（取り下げた課題も終えたタスクに数える。`docs/architecture/adr/0094-diary-material-and-day-fields.md`）
+- metadata の `difficulty`（`haiku`・`sonnet`・`opus`）・`loopable`（`Y`・`N`）: 板に出すだけで、おすすめの選びには使わない
+- metadata の `work_repo`（作業先。空でない文字列）: タスク一覧の作業先で絞る帯に使う
+- metadata の `importance`・`urgency`（`high`・`normal`・`low`。無い・表に無い値は `normal`）: おすすめの並びに使う
+- metadata の `draft`（`Y` のときだけエージェントが積んだドラフトの印）: 状態の「ドラフト」に使う
+- metadata の `from_draft`（空でない文字列のとき、振り返りで見つけて積んだ課題）: 振り返りの依頼文の印にだけ使い、値の中身は読まない
 - `labels`: 字のまま並べるだけで、意味は解釈せず、並べ替え・絞り込み・色分けに使わない。属性とは別の欄
 - 本文: `description`・`acceptance_criteria`・`notes` を Beads の欄の順に、tsukumo が決めた見出しで並べる
 
