@@ -31,7 +31,7 @@ import {
 } from "./map-layer-description.tsx"
 import { MapLayerLegend } from "./map-layer-legend.tsx"
 import { MapLayerSwitch } from "./map-layer-switch.tsx"
-import { useArchitectureMapOverview } from "./use-architecture-map.ts"
+import { useArchitectureMapOverview, useMapSinceViewed } from "./use-architecture-map.ts"
 
 const UNREADABLE_TEXT = {
   "not-json": "地図のファイルが壊れていて読めません（JSON ではありません）",
@@ -60,6 +60,7 @@ function ReadyPanel(props: { readonly ready: MapReady }): ReactElement {
   const layer = useArchitectureMapSelection((state) => state.layer)
   const lit = useArchitectureMapSelection((state) => state.lit)
   const litView = useArchitectureMapSelection((state) => state.litView)
+  const sinceViewed = useMapSinceViewed()
   const { view } = props.ready
   // 会話で指された箱は、その箱がある図（中・小の箱は親の図）で描く。画面で選んだときは全体の図のまま
   const baseView = selected?.by === "conversation" ? selected.view : view
@@ -88,6 +89,7 @@ function ReadyPanel(props: { readonly ready: MapReady }): ReactElement {
             view={shownView}
             form="mini"
             layer={layer}
+            sinceViewed={sinceViewed}
             {...(selected === undefined ? {} : { selectedId: selected.box.id })}
             {...(lit === undefined ? {} : { litId: lit })}
             onSelect={(box) => {

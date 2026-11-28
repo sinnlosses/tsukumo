@@ -60,4 +60,18 @@ describe("layerRowsOf", () => {
     ])
     expect(layerRowsOf(box(), "change")).toEqual([{ text: "集計の外", emphasis: "main" }])
   })
+
+  it("差分があるあいだの変化は、1行目を前回から、2行目を30日にする。変わっていない箱は0", () => {
+    const sinceViewed = { kind: "diff", commits: new Map([["a", 3]]) } as const
+    const frequent = { changeFrequency: { commitCount: 12 } }
+
+    expect(layerRowsOf(box(frequent), "change", sinceViewed)).toEqual([
+      { text: "前回から 3 commits", emphasis: "main" },
+      { text: "30日 12 commits", emphasis: "sub" },
+    ])
+    expect(layerRowsOf(box({ id: "z", ...frequent }), "change", sinceViewed)).toEqual([
+      { text: "前回から 0 commits", emphasis: "main" },
+      { text: "30日 12 commits", emphasis: "sub" },
+    ])
+  })
 })

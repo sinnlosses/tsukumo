@@ -22,6 +22,7 @@ import { Button } from "../../components/ui/button/button.tsx"
 import { useMountEffect } from "../../hooks/use-mount-effect.ts"
 import { useResizeObservedRef } from "../../hooks/use-observed-ref.ts"
 import { rpc } from "../../stores/rpc.ts"
+import { useSession } from "../../stores/session.ts"
 import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import styles from "./architecture-map-expanded.module.css"
 import { mapGeometryOf, READABLE_BOX_SCALE } from "./architecture-map-geometry.ts"
@@ -42,7 +43,11 @@ import {
 import { ancestorIdsOf } from "./map-box-lookup.ts"
 import { MapLayerLegend } from "./map-layer-legend.tsx"
 import { MapLayerSwitch } from "./map-layer-switch.tsx"
-import { useArchitectureMapOverview } from "./use-architecture-map.ts"
+import {
+  useArchitectureMapOverview,
+  useMapSinceViewed,
+  useMarkMapViewed,
+} from "./use-architecture-map.ts"
 import { useBlockingWheel } from "./use-blocking-wheel.ts"
 import { useStageGesture } from "./use-stage-gesture.ts"
 
@@ -74,7 +79,17 @@ type Step = { readonly title: string; readonly view: MapView }
 type Adjustment = { readonly viewport?: Viewport }
 
 function Expanded(props: { readonly overview: MapReady }): ReactElement {
-  const collapse = useArchitectureMapSelection((state) => state.collapse)
+  const collapseMap = useArchitectureMapSelection((state) => state.collapse)
+  const noBeads = useSession((session) => session.state.tasks.kind === "no-beads")
+  const markViewed = useMarkMapViewed()
+  const sinceViewed = useMapSinceViewed()
+  // 広げた地図を閉じたとき、地図のタブも開いていなければ基準を進める
+  const collapse = () => {
+    collapseMap()
+    if (!noBeads && useArchitectureMapSelection.getState().sidebarTab !== "map") {
+      markViewed()
+    }
+  }
   const layer = useArchitectureMapSelection((state) => state.layer)
   const selected = useArchitectureMapSelection((state) => state.selected)
   const selectBox = useArchitectureMapSelection((state) => state.selectBox)
@@ -307,6 +322,7 @@ function Expanded(props: { readonly overview: MapReady }): ReactElement {
             view={current.view}
             form="full"
             layer={layer}
+            sinceViewed={sinceViewed}
             {...(selected === undefined ? {} : { selectedId: selected.box.id })}
             {...(lit === undefined ? {} : { litId: lit })}
             onSelect={onSelect}

@@ -46,13 +46,15 @@ const WHOLE: MapView = {
 
 describe("ArchitectureMapPanel の濃淡の凡例", () => {
   it("構造では出ず、理由と変化ではそれぞれの1文が切り替えの下に出る", async () => {
-    fetchStub = stubRpcFetch(() =>
-      rpcOutput({
-        kind: "ready",
-        source: { producer: "架空 0.0.1", commit: "abc" },
-        overview: "架空の概要",
-        view: WHOLE,
-      }),
+    fetchStub = stubRpcFetch((call) =>
+      call.procedure === "architectureMap/changesSinceViewed"
+        ? rpcOutput({ kind: "ready", modules: [] })
+        : rpcOutput({
+            kind: "ready",
+            source: { producer: "架空 0.0.1", commit: "abc" },
+            overview: "架空の概要",
+            view: WHOLE,
+          }),
     )
     render(
       <QueryClientProvider client={createTestQueryClient()}>

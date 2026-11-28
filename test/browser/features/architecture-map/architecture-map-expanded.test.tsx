@@ -86,6 +86,9 @@ function renderExpanded(whole: MapView = WHOLE): void {
     if (call.procedure === "architectureMap/boxes") {
       return rpcOutput({ kind: "ready", boxes: [] })
     }
+    if (call.procedure === "architectureMap/changesSinceViewed") {
+      return rpcOutput({ kind: "ready", modules: [] })
+    }
     const input: unknown = call.input
     const focus = typeof input === "object" && input !== null && "box" in input
     return rpcOutput({
@@ -187,9 +190,9 @@ describe("ArchitectureMapExpanded", () => {
     fireEvent.click(screen.getByRole("button", { name: "アルファ" }))
     expect(await screen.findByRole("button", { name: "内側の箱" })).toBeTruthy()
     expect(screen.getByText(/この機能は何を受け持ち/)).toBeTruthy()
-    expect(fetchStub?.calls().some((call) => JSON.stringify(call.input).includes("alpha"))).toBe(
-      true,
-    )
+    expect(
+      fetchStub?.calls().some((call) => JSON.stringify(call.input ?? "").includes("alpha")),
+    ).toBe(true)
 
     fireEvent.click(screen.getByRole("button", { name: "全体" }))
     await waitFor(() => {

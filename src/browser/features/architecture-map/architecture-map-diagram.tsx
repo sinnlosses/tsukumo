@@ -23,6 +23,7 @@ import { type EdgeKind, type EdgeTone, edgeToneOf, labelInFront } from "./map-ed
 import { layerRowsOf } from "./map-layer-row-list.ts"
 import { LayerRows } from "./map-layer-row-list.tsx"
 import { type ShadeStep, shadeStepsOf } from "./map-layer-shade.ts"
+import { type MapSinceViewed, NO_MAP_SINCE_VIEWED } from "./map-since-viewed.ts"
 
 type MiniTitle = { readonly fontSize: number; readonly limit: number }
 
@@ -58,6 +59,8 @@ export function ArchitectureMapDiagram(props: {
   readonly changes?: ReadonlyMap<string, BoxChangeCount>
   /** 選んだレイヤー。構造以外では、量を箱の地の濃淡で出す。渡さなければ今のまま。 */
   readonly layer?: MapLayer
+  /** 前回の閲覧からの変更。変化のレイヤーの量と2行目が、差分があるあいだこちらに替わる。渡さなければ30日のまま。 */
+  readonly sinceViewed?: MapSinceViewed
   /** 箱を押したとき。 */
   readonly onSelect: (box: MapViewBox) => void
 }): ReactElement {
@@ -82,7 +85,8 @@ export function ArchitectureMapDiagram(props: {
     props.layer ?? "structure",
     pointedId,
   )
-  const shades = shadeStepsOf(props.view, props.layer ?? "structure")
+  const sinceViewed = props.sinceViewed ?? NO_MAP_SINCE_VIEWED
+  const shades = shadeStepsOf(props.view, props.layer ?? "structure", sinceViewed)
   const shaded = props.layer !== undefined && props.layer !== "structure"
   const sizeProps = mini
     ? {
@@ -153,6 +157,7 @@ export function ArchitectureMapDiagram(props: {
               outer={outer}
               {...(shade === undefined ? {} : { shade })}
               {...(props.layer === undefined ? {} : { layer: props.layer })}
+              sinceViewed={sinceViewed}
               selected={box.id === props.selectedId}
               lit={box.id === props.litId}
               {...(props.changes === undefined
@@ -390,6 +395,7 @@ function BoxNode(props: {
   readonly shade?: ShadeStep
   /** 選んだレイヤー。理由と変化では、箱の2行目をレイヤーの値にする。 */
   readonly layer?: MapLayer
+  readonly sinceViewed: MapSinceViewed
   readonly selected: boolean
   readonly lit: boolean
   readonly change?: BoxChangeCount
@@ -409,7 +415,7 @@ function BoxNode(props: {
         ? "added"
         : "modified"
   const clipId = `${useId()}-clip`
-  const layerRows = layerRowsOf(box, props.layer ?? "structure")
+  const layerRows = layerRowsOf(box, props.layer ?? "structure", props.sinceViewed)
   const select = () => {
     props.onSelect(box)
   }

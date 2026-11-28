@@ -8,6 +8,8 @@ import { Button } from "../../components/ui/button/button.tsx"
 import { useSession } from "../../stores/session.ts"
 import { MapBoxChangeFrequency } from "./map-box-change-frequency.tsx"
 import styles from "./map-layer-description.module.css"
+import { commitsSinceViewedOf } from "./map-since-viewed.ts"
+import { useMapSinceViewed } from "./use-architecture-map.ts"
 
 const GROUPED = new Intl.NumberFormat("en-US")
 
@@ -40,6 +42,7 @@ export function BoxChange(props: {
   readonly view: MapView
 }): ReactElement | false {
   const { box, view } = props
+  const sinceViewed = useMapSinceViewed()
   if (box.external) {
     return (
       <Section label="変更頻度（30日）">
@@ -61,11 +64,24 @@ export function BoxChange(props: {
     peers.filter(
       (peer) => (peer.changeFrequency?.commitCount ?? 0) > (box.changeFrequency?.commitCount ?? 0),
     ).length
+  const since = commitsSinceViewedOf(sinceViewed, box.id)
   return (
-    <MapBoxChangeFrequency
-      changeFrequency={box.changeFrequency}
-      rank={{ order, total: peers.length }}
-    />
+    <>
+      {since !== undefined && (
+        <Section label="前回の閲覧から">
+          <Rows>
+            <li className={styles["row"]}>
+              <span>commits</span>
+              <span>{`${GROUPED.format(since)}件`}</span>
+            </li>
+          </Rows>
+        </Section>
+      )}
+      <MapBoxChangeFrequency
+        changeFrequency={box.changeFrequency}
+        rank={{ order, total: peers.length }}
+      />
+    </>
   )
 }
 
@@ -94,6 +110,7 @@ export function RepositoryReason(props: { readonly overview: MapView }): ReactEl
 }
 
 export function RepositoryChange(props: { readonly overview: MapView }): ReactElement {
+  const sinceViewed = useMapSinceViewed()
   const counted = props.overview.boxes
     .flatMap((box) =>
       box.changeFrequency === undefined
@@ -101,21 +118,45 @@ export function RepositoryChange(props: { readonly overview: MapView }): ReactEl
         : [{ id: box.id, title: box.title, count: box.changeFrequency.commitCount }],
     )
     .toSorted((a, b) => b.count - a.count)
+  const changed = props.overview.boxes
+    .flatMap((box) => {
+      const count = commitsSinceViewedOf(sinceViewed, box.id) ?? 0
+      return count > 0 ? [{ id: box.id, title: box.title, count }] : []
+    })
+    .toSorted((a, b) => b.count - a.count)
   return (
-    <Section label="変更の多い順（30日の commits）">
-      {counted.length === 0 ? (
-        <span>なし</span>
-      ) : (
-        <Rows>
-          {counted.map((entry) => (
-            <li key={entry.id} className={styles["row"]}>
-              <span>{entry.title}</span>
-              <span>{`${GROUPED.format(entry.count)}件`}</span>
-            </li>
-          ))}
-        </Rows>
+    <>
+      {sinceViewed.kind === "diff" && (
+        <Section label="前回の閲覧から変わった順（commits）">
+          <CountRows entries={changed} />
+        </Section>
       )}
-    </Section>
+      <Section label="変更の多い順（30日の commits）">
+        <CountRows entries={counted} />
+      </Section>
+    </>
+  )
+}
+
+function CountRows(props: {
+  readonly entries: readonly {
+    readonly id: string
+    readonly title: string
+    readonly count: number
+  }[]
+}): ReactElement {
+  if (props.entries.length === 0) {
+    return <span>なし</span>
+  }
+  return (
+    <Rows>
+      {props.entries.map((entry) => (
+        <li key={entry.id} className={styles["row"]}>
+          <span>{entry.title}</span>
+          <span>{`${GROUPED.format(entry.count)}件`}</span>
+        </li>
+      ))}
+    </Rows>
   )
 }
 

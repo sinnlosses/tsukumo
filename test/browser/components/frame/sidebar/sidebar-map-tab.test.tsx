@@ -36,6 +36,11 @@ afterEach(() => {
   })
 })
 
+/** 地図の図を引く手続き。前回の閲覧からの変更は別の応答を持つので、図の応答を返さない。 */
+function isMapViewCall(procedure: string): boolean {
+  return procedure.includes("architectureMap") && !procedure.includes("changesSinceViewed")
+}
+
 function box(id: string, overrides: Partial<MapViewBox> = {}): MapViewBox {
   return {
     id,
@@ -88,9 +93,7 @@ function ready(): MapViewResponse {
 }
 
 function renderSidebar(reply: RpcStubReply, stateOverrides = {}): void {
-  fetchStub = stubRpcFetch((call) =>
-    call.procedure.includes("architectureMap") ? reply : rpcError(500),
-  )
+  fetchStub = stubRpcFetch((call) => (isMapViewCall(call.procedure) ? reply : rpcError(500)))
   putSession({ ...INITIAL_SESSION_STATE, ...stateOverrides })
   render(
     <QueryClientProvider client={createTestQueryClient()}>
@@ -214,7 +217,7 @@ describe("Sidebar の地図のタブ", () => {
     const others = ["p", "q", "r", "s", "t"].map((id) => box(id, { title: `相手${id}` }))
     const counts = [2, 9, 5, 7, 1]
     fetchStub = stubRpcFetch((call) =>
-      call.procedure.includes("architectureMap")
+      isMapViewCall(call.procedure)
         ? rpcOutput({
             ...ready(),
             view: {
@@ -401,7 +404,7 @@ describe("Sidebar の地図のタブ", () => {
     it("入口のある箱は末尾の2区切りの字が並び、行を押すと全パスで host.openFile を1回送る", async () => {
       const sent: unknown[] = []
       fetchStub = stubRpcFetch((call) =>
-        call.procedure.includes("architectureMap")
+        isMapViewCall(call.procedure)
           ? rpcOutput({
               ...ready(),
               view: {
@@ -455,7 +458,7 @@ describe("Sidebar の地図のタブ", () => {
   it("ADR の節に番号と題が並び、行を押すとそのパスで host.openFile を1回送る", async () => {
     const sent: unknown[] = []
     fetchStub = stubRpcFetch((call) =>
-      call.procedure.includes("architectureMap")
+      isMapViewCall(call.procedure)
         ? rpcOutput({
             ...ready(),
             view: {
@@ -628,7 +631,7 @@ describe("Sidebar の地図のタブ", () => {
   it("パスは畳んだ1件を出し、3件を超える箱は「ほか n 件」を押すと全部が出る", async () => {
     const many = ["a/**", "b/**", "c/**", "d/**", "e/**"]
     fetchStub = stubRpcFetch((call) =>
-      call.procedure.includes("architectureMap")
+      isMapViewCall(call.procedure)
         ? rpcOutput({
             ...ready(),
             view: {
@@ -754,5 +757,143 @@ describe("Sidebar の地図のタブ", () => {
     const text = (await screen.findByRole("region", { name: "葉の箱の説明" })).textContent
     expect(text).toContain("部品の箱")
     expect(text).toContain("親の役割")
+  })
+
+  describe("前回の閲覧からの変更", () => {
+    const FREQUENT: MapView = {
+      ...WHOLE,
+      boxes: [
+        box("alpha", { title: "アルファ", changeFrequency: { commitCount: 40 } }),
+        box("beta", { title: "ベータ", changeFrequency: { commitCount: 8 } }),
+      ],
+    }
+
+    function renderWithChanges(
+      changes: unknown = { kind: "ready", modules: [{ id: "alpha", commitCount: 3 }] },
+    ): void {
+      fetchStub = stubRpcFetch((call) => {
+        if (call.procedure === "architectureMap/changesSinceViewed") {
+          return rpcOutput(changes)
+        }
+        if (call.procedure === "architectureMap/markViewed") {
+          return rpcOutput({ kind: "marked" })
+        }
+        return call.procedure.includes("architectureMap")
+          ? rpcOutput({ ...ready(), view: FREQUENT })
+          : rpcError(500)
+      })
+      putSession({ ...INITIAL_SESSION_STATE })
+      render(
+        <QueryClientProvider client={createTestQueryClient()}>
+          <Sidebar />
+        </QueryClientProvider>,
+      )
+    }
+
+    function countOf(procedure: string): number {
+      return fetchStub?.calls().filter((call) => call.procedure === procedure).length ?? 0
+    }
+
+    it("地図のタブを開くと変更を引き、見ているあいだは基準を進めない", async () => {
+      renderWithChanges()
+      expect(countOf("architectureMap/changesSinceViewed")).toBe(0)
+
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      await waitFor(() => {
+        expect(countOf("architectureMap/changesSinceViewed")).toBe(1)
+      })
+      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
+
+      expect(countOf("architectureMap/markViewed")).toBe(0)
+    })
+
+    it("地図のタブから別のタブへ替えると基準を進める", async () => {
+      renderWithChanges()
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      await waitFor(() => {
+        expect(countOf("architectureMap/changesSinceViewed")).toBe(1)
+      })
+
+      fireEvent.click(screen.getByRole("tab", { name: "タスク" }))
+
+      await waitFor(() => {
+        expect(countOf("architectureMap/markViewed")).toBe(1)
+      })
+    })
+
+    it("広げた地図が開いているあいだは、地図のタブを離れても基準を進めない", async () => {
+      renderWithChanges()
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      act(() => {
+        useArchitectureMapSelection.getState().expand()
+      })
+
+      fireEvent.click(screen.getByRole("tab", { name: "タスク" }))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+
+      expect(countOf("architectureMap/markViewed")).toBe(0)
+    })
+
+    it("差分があると、切り替えの「変化」に変わったモジュールの数が添い、凡例の1文が差分の読み方に替わる", async () => {
+      renderWithChanges()
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+
+      fireEvent.click(await screen.findByRole("radio", { name: "変化 1" }))
+
+      expect(screen.getByRole("radio", { name: "変化 1" }).textContent).toBe("変化 1")
+      expect(screen.getByTestId("map-layer-legend").textContent).toContain(
+        "濃いほど前回の閲覧からの commits が多い",
+      )
+      expect(screen.queryByTestId("map-since-viewed-notice")).toBeNull()
+    })
+
+    it("説明の枠の変化は、前回の閲覧からと変更頻度（30日）を見出しで分け、何も選ばないと変わった順に出す", async () => {
+      renderWithChanges()
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+      fireEvent.click(await screen.findByRole("radio", { name: "変化 1" }))
+
+      const overview = screen.getByRole("region", { name: "リポジトリの概要" })
+      expect(overview.textContent).toContain("前回の閲覧から変わった順（commits）")
+      expect(overview.textContent).toContain("アルファ3件")
+      expect(overview.textContent).toContain("変更の多い順（30日の commits）")
+
+      fireEvent.click(screen.getByRole("button", { name: "アルファ" }))
+      const text = screen.getByRole("region", { name: "アルファの説明" }).textContent
+      expect(text).toContain("前回の閲覧から")
+      expect(text).toContain("3件")
+      expect(text).toContain("変更頻度（30日）")
+      expect(text).toContain("40件")
+    })
+
+    it("差分が無いときは、字も凡例も30日のままで、前回の閲覧からの見出しを出さない", async () => {
+      renderWithChanges({ kind: "ready", modules: [] })
+      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+
+      fireEvent.click(await screen.findByRole("radio", { name: "変化" }))
+
+      expect(screen.getByTestId("map-layer-legend").textContent).toContain("30日の commits")
+      expect(screen.getByRole("region", { name: "リポジトリの概要" }).textContent).not.toContain(
+        "前回の閲覧から",
+      )
+    })
+
+    it.each([
+      ["no-base", "初めての閲覧"],
+      ["not-ancestor", "比べられない"],
+    ] as const)(
+      "基準と比べられないとき（%s）は差分を出さず、そのことの1行が出て、濃淡は30日のまま",
+      async (reason, text) => {
+        renderWithChanges({ kind: "incomparable", reason })
+        fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+
+        fireEvent.click(await screen.findByRole("radio", { name: "変化" }))
+
+        expect(screen.getByTestId("map-since-viewed-notice").textContent).toContain(text)
+        expect(screen.getByTestId("map-layer-legend").textContent).toContain("30日の commits")
+        expect(screen.getByRole("region", { name: "リポジトリの概要" }).textContent).not.toContain(
+          "前回の閲覧から",
+        )
+      },
+    )
   })
 })

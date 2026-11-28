@@ -68,4 +68,26 @@ describe("shadeStepsOf", () => {
 
     expect(shadeStepsOf(view, "structure").size).toBe(0)
   })
+
+  it("変化は、前回の閲覧との差分があるあいだ、その commits の数で段にする（30日の数は使わない）", () => {
+    const view = viewOf([commits("busy", 100), commits("changed", 1), commits("quiet", 50)])
+
+    const steps = shadeStepsOf(view, "change", {
+      kind: "diff",
+      commits: new Map([["changed", 4]]),
+    })
+
+    expect(steps.get("changed")).toBe(3)
+    expect(steps.get("busy")).toBe(0)
+    expect(steps.get("quiet")).toBe(0)
+  })
+
+  it("基準と比べられないときは30日の commits のまま", () => {
+    const view = viewOf([commits("max", 9), commits("one", 1)])
+
+    const steps = shadeStepsOf(view, "change", { kind: "incomparable", reason: "no-base" })
+
+    expect(steps.get("max")).toBe(3)
+    expect(steps.get("one")).toBe(1)
+  })
 })

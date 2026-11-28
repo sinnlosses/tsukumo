@@ -16,7 +16,10 @@ import type { ReactElement } from "react"
 
 import { ArchitectureMapPanel } from "../../../features/architecture-map/architecture-map-panel.tsx"
 import { useArchitectureMapSelection } from "../../../features/architecture-map/architecture-map-selection.ts"
-import { useArchitectureMapOverview } from "../../../features/architecture-map/use-architecture-map.ts"
+import {
+  useArchitectureMapOverview,
+  useMarkMapViewed,
+} from "../../../features/architecture-map/use-architecture-map.ts"
 import { useSession } from "../../../stores/session.ts"
 import { TabList } from "../../ui/tab-list/tab-list.tsx"
 import { PersonaMemorySection } from "./components/persona-memory-section.tsx"
@@ -66,10 +69,18 @@ function MapTabEndContent(props: { readonly count: number }): ReactElement {
 
 function WorkBody(props: { readonly noBeads: boolean; readonly hasMapTab: boolean }): ReactElement {
   const chosen = useArchitectureMapSelection((state) => state.sidebarTab)
-  const chooseTab = useArchitectureMapSelection((state) => state.chooseSidebarTab)
+  const chooseSidebarTab = useArchitectureMapSelection((state) => state.chooseSidebarTab)
   const unseenPointCount = useArchitectureMapSelection((state) => state.unseenPointCount)
+  const markViewed = useMarkMapViewed()
   // `.beads` が無いときはタスクのタブに中身が無いので、地図のタブで始める
   const tab = props.noBeads ? "map" : chosen
+  // 地図のタブから離れたとき、広げた地図も開いていなければ基準を進める
+  const chooseTab = (next: "tasks" | "map") => {
+    chooseSidebarTab(next)
+    if (tab === "map" && next === "tasks" && !useArchitectureMapSelection.getState().expanded) {
+      markViewed()
+    }
+  }
   const tabs = [
     { value: "tasks", label: "タスク", id: "sidebar-tab-tasks" },
     {

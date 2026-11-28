@@ -2,18 +2,28 @@
 
 import type { MapViewBox } from "../../../shared/architecture-map/map-view.ts"
 import type { MapLayer } from "./architecture-map-selection.ts"
+import {
+  commitsSinceViewedOf,
+  type MapSinceViewed,
+  NO_MAP_SINCE_VIEWED,
+} from "./map-since-viewed.ts"
 
 export type LayerRow = { readonly text: string; readonly emphasis: "main" | "sub" }
 
-const ROWS_OF = {
-  structure: () => [],
-  reason: reasonRowsOf,
-  change: changeRowsOf,
-} as const satisfies Record<MapLayer, (box: MapViewBox) => readonly LayerRow[]>
-
 /** レイヤーごとの2行目。構造は役割を別に描くので空。 */
-export function layerRowsOf(box: MapViewBox, layer: MapLayer): readonly LayerRow[] {
-  return ROWS_OF[layer](box)
+export function layerRowsOf(
+  box: MapViewBox,
+  layer: MapLayer,
+  sinceViewed: MapSinceViewed = NO_MAP_SINCE_VIEWED,
+): readonly LayerRow[] {
+  switch (layer) {
+    case "structure":
+      return []
+    case "reason":
+      return reasonRowsOf(box)
+    case "change":
+      return changeRowsOf(box, sinceViewed)
+  }
 }
 
 function reasonRowsOf(box: MapViewBox): readonly LayerRow[] {
@@ -30,10 +40,17 @@ function reasonRowsOf(box: MapViewBox): readonly LayerRow[] {
   ]
 }
 
-function changeRowsOf(box: MapViewBox): readonly LayerRow[] {
+function changeRowsOf(box: MapViewBox, sinceViewed: MapSinceViewed): readonly LayerRow[] {
   const frequency = box.changeFrequency
   if (frequency === undefined) {
     return [{ text: "集計の外", emphasis: "main" }]
+  }
+  const since = commitsSinceViewedOf(sinceViewed, box.id)
+  if (since !== undefined) {
+    return [
+      { text: `前回から ${String(since)} commits`, emphasis: "main" },
+      { text: `30日 ${String(frequency.commitCount)} commits`, emphasis: "sub" },
+    ]
   }
   return [
     { text: `${String(frequency.commitCount)} commits`, emphasis: "main" },
