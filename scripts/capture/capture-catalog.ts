@@ -51,6 +51,7 @@ import {
 } from "../../src/server/session-driver/adapter/fake/fake-session.ts"
 import { applyPreparations, openPage, SKIP_REVEAL_KEY, settlePage } from "./lib/capture-page.ts"
 import { describeCatalogMiss } from "./lib/capture-preparation.ts"
+import { stubRpc } from "./lib/capture-route.ts"
 import { type CatalogEntry, type CatalogSize, CATALOG, sizesOf } from "./lib/catalog-entry.ts"
 import { indexHtml, type Shot } from "./lib/catalog-index.ts"
 import { applyHomeSetup, workspaceOf } from "./lib/catalog-setup.ts"
@@ -186,6 +187,9 @@ async function captureShot(
   try {
     // 接続は遷移の途中で開くので、フレームを数え始めるのは遷移より前。
     const watch = watchSceneEvents(page)
+    for (const stub of entry.stubs ?? []) {
+      await stubRpc(page, stub)
+    }
     await openPage(page, url)
     // 疑似セッションが流れ終わってから操作を当てる。 流れている途中で押すと、狙った状態の手前で
     // 画面が組み直されて操作が空振りする。

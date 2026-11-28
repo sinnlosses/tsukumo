@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import { CATALOG } from "../../../../scripts/capture/lib/catalog-entry.ts"
 import { workspaceOf } from "../../../../scripts/capture/lib/catalog-setup.ts"
 import { FAKE_BEADS_ISSUES_PATH } from "../../../../src/server/repository/adapter/beads/fake-beads.ts"
+import { dailyAchievementSchema } from "../../../../src/shared/achievement/achievement.ts"
 
 let outDir = ""
 
@@ -31,6 +32,16 @@ function issuesOfTaskBoard(): readonly Record<string, unknown>[] {
   )
   return issues
 }
+
+describe("diary-book の件", () => {
+  test("成果の手続きの応答を、契約に合う架空の成果と日記で差し替える", () => {
+    const entry = CATALOG.find((candidate) => candidate.name === "diary-book")
+    const stub = entry?.stubs?.find((candidate) => candidate.procedure === "achievement.day")
+    const parsed = dailyAchievementSchema.parse(stub?.body)
+    expect(parsed.kind).toBe("known")
+    expect(parsed.kind === "known" && parsed.diary.kind).toBe("written")
+  })
+})
 
 describe("workspaceOf の task-list", () => {
   test("実機で区画が溢れて転がる6件より多い", () => {

@@ -67,10 +67,9 @@ export const DRAWER_TASKS_TAB_SELECTOR = '[role="tab"]:has-text("タスク")'
 export const TASK_BOARD_SELECTOR = 'button:has-text("一覧を見る")'
 
 /**
- * 書き終わりの知らせ（`DiaryNotice`）の「日記帳で開く」。成果の画面（`#achievement`）
- * だけに出る（`App` の `<Activity>`）。
+ * 成果の画面（`#achievement`）の日記の区画にある「日記帳で読む」。
  */
-export const DIARY_NOTICE_OPEN_SELECTOR = 'button:has-text("日記帳で開く")'
+export const DIARY_OPEN_SELECTOR = 'button:has-text("日記帳で読む")'
 
 /**
  * キャラクター画面、表情のカードの「消す」（`PortraitCard`）。見える字は無くアイコン

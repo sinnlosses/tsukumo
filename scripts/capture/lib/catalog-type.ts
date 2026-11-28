@@ -2,6 +2,7 @@
 
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import type { Preparation } from "./capture-preparation.ts"
+import type { RpcStub } from "./capture-stub.ts"
 
 /**
  * 撮る前に、その件専用の `TSUKUMO_HOME` へ置いておくもの。既定のホーム（利用者の
@@ -80,6 +81,11 @@ export type CatalogEntry = {
   readonly label: string
   readonly homeSetup: HomeSetup
   readonly workspaceSetup: WorkspaceSetup
+  /**
+   * 手続きの応答を差し替える（省くと差し替えない）。疑似セッションは成果の課題を読む口（`bd`）を
+   * 持たないので、成果が要る件は架空の応答を置く。
+   */
+  readonly stubs?: readonly RpcStub[]
   readonly prepare: readonly Preparation[]
   readonly skipReveal: boolean
   readonly settle: Settle
