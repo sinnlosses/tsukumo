@@ -1,9 +1,9 @@
 // サイドバーの下端の帯の詳しい面の中で、コンテキストのカードの下に5時間枠・7日間枠・モデルごとの7日間枠の使用状況を出す札。
 // 取り直すのは開いたとき・ターンが終わるたび・右上の ↻ を押したとき・「該当しない」が返った間の列（`usePlanUsage`）。
 //
-// 取れなかったとき（`unavailable`）は ↻ で取り直せる一言に置き換わり、2段の枠の行の代わりに1行の高さを保つ。
+// 取れなかったとき（`unavailable`）は ↻ で取り直せる一言に置き換わり、枠の行の代わりに1行の高さを保つ。
 //
-// 取得中に前の値があれば、2段の枠の行を薄く残したまま「取得中…」を出す（`fetching` が `true` のとき）。
+// 取得中に前の値があれば、枠の行を薄く残したまま「取得中…」を出す（`fetching` が `true` のとき）。
 //
 // 取り直しのあいだは札に `aria-busy` を立てる。
 
@@ -96,7 +96,7 @@ export function PlanUsageRow(props: { readonly planUsage: UsePlanUsageResult }):
   )
 }
 
-/** 取れないときの一言（2段の枠の行と同じ高さぶんの1行）。 */
+/** 取れないときの一言（5時間・7日の枠の行と同じ高さぶんの1行）。 */
 function PlanUsageNote(): ReactElement {
   return (
     <div className={styles["plan-usage-row-note"]}>

@@ -50,7 +50,7 @@
 .plan-usage-row-refresh-spinning svg {
   color: var(--accent);
 }
-/* 取れない・該当しないときの一言。2段の枠の行と同じ高さぶんで、行の高さで揃うので固定しない。 */
+/* 取れない・該当しないときの一言。5時間・7日の枠の行と同じ高さぶんで、行の高さで揃うので固定しない。 */
 .plan-usage-row-note {
   display: flex;
   align-items: center;
