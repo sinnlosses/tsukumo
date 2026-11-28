@@ -224,7 +224,7 @@ function writtenRowOf(events: readonly SessionEvent[]): TokenUsageEntry {
     readRange: () => [],
   })
   for (const event of events) {
-    recorder.tally(event)
+    recorder.tally(event, 0)
   }
   recorder.append([usage("opus", 1, 1, 0.01)], 0, STARTED_STATE)
   const [row] = written
@@ -497,11 +497,29 @@ describe("createTokenUsageRecorder の進みの差し込みの印", () => {
       prefetchOpenTask: () => {},
       readRange: () => [],
     })
-    recorder.tally(nudged)
+    recorder.tally(nudged, 0)
     recorder.append([usage("opus", 1, 1, 0.01)], 0, STARTED_STATE)
     recorder.finishTurn()
     recorder.append([usage("opus", 2, 2, 0.02)], 1, STARTED_STATE)
 
     expect(written.map((entry) => entry.progressNudge)).toEqual(["silent", undefined])
+  })
+
+  it("ターンを開く最初のイベントの時刻を openTaskSince に載せ、終わりで捨てる", () => {
+    const written: TokenUsageEntry[] = []
+    const recorder = createTokenUsageRecorder({
+      append: (entry) => {
+        written.push(entry)
+      },
+      prefetchOpenTask: () => {},
+      readRange: () => [],
+    })
+    recorder.tally({ kind: "turn-resumed" }, 500)
+    recorder.tally({ kind: "turn-started" }, 600)
+    recorder.append([usage("opus", 1, 1, 0.01)], 700, STARTED_STATE)
+    recorder.finishTurn()
+    recorder.append([usage("opus", 2, 2, 0.02)], 800, STARTED_STATE)
+
+    expect(written.map((entry) => entry.openTaskSince)).toEqual([500, undefined])
   })
 })

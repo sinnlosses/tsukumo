@@ -18,6 +18,7 @@ import {
   reportUsageEntryOf,
 } from "../../../report/core/usage/report-usage.ts"
 import type { ContextUsageRecorder } from "../../../usage/core/context-usage.ts"
+import { isTurnOpening } from "../../../usage/core/token-usage.ts"
 import type { SessionManagerOptions } from "../session-manager-port.ts"
 import type { GenerationTally } from "./session-generation.ts"
 
@@ -57,11 +58,13 @@ export function recordSessionEvent(
   if (event.kind === "report") {
     tally.pendingConclusion.hold(conclusionWithTaskName(event.conclusion, event.task))
   }
-  if (event.kind === "request") {
-    ports.tokenUsageLog.prefetchOpenTask(at)
+  if (isTurnOpening(event)) {
+    ports.tokenUsageLog.prefetchOpenTask(at, "turn-open")
+  } else if (event.kind === "step-usage" && event.scope === "main") {
+    ports.tokenUsageLog.prefetchOpenTask(at, "midway")
   }
   // ターンの中の内訳（ツール別・持ち場別）を積む。
-  tally.tokenUsage.tally(event)
+  tally.tokenUsage.tally(event, at)
   // そのターンのトークン消費を1行書く。
   if (event.kind === "token-usage") {
     tally.tokenUsage.append(event.cumulative, at, state)

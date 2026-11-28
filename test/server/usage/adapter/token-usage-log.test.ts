@@ -399,6 +399,63 @@ describe("着手中のタスクとの結び付き", () => {
     expect(runner.calls()).toBe(2)
   })
 
+  it("ターンを開く呼び出しは重ねず、走行中なら終わったあとに1回だけ読み直す", async () => {
+    const runner = claimsRunner([{ task: "job-7", stage: "delegate" }])
+    const reader = createOpenTaskReader(runner.run)
+
+    reader.prefetch(at(10, 30), "turn-open")
+    reader.prefetch(at(10, 30) + 1, "turn-open")
+    reader.prefetch(at(10, 30) + 2, "turn-open")
+    expect(runner.calls()).toBe(1)
+    await settled()
+    expect(runner.calls()).toBe(2)
+    await settled()
+    expect(runner.calls()).toBe(2)
+
+    reader.prefetch(at(10, 30) + 3, "turn-open")
+    await settled()
+    expect(runner.calls()).toBe(3)
+  })
+
+  it("途中の呼び出しは10秒以内なら起動せず、超えたら1回起動する", async () => {
+    const runner = claimsRunner([])
+    const reader = createOpenTaskReader(runner.run)
+
+    reader.prefetch(at(10, 30), "turn-open")
+    await settled()
+    reader.prefetch(at(10, 30) + 9_000, "midway")
+    await settled()
+    expect(runner.calls()).toBe(1)
+    reader.prefetch(at(10, 30) + 10_000, "midway")
+    await settled()
+    expect(runner.calls()).toBe(2)
+  })
+
+  it("起点より前の控えは結ばず、起点以降に着手ありと読めれば結ぶ", async () => {
+    let claims: readonly Claim[] = [{ task: "job-7", stage: "plan" }]
+    const reader = createOpenTaskReader(async () =>
+      JSON.stringify({ claims: claims.map((claim) => ({ ...claim, claim: "t" })) }),
+    )
+
+    reader.prefetch(at(10, 30), "turn-open")
+    await settled()
+    // 次のターン: 起点は後で、その後は着手なししか読めていない
+    claims = []
+    expect(reader.read(at(10, 31))).toBeUndefined()
+    reader.prefetch(at(10, 31), "turn-open")
+    await settled()
+    expect(reader.read(at(10, 31))).toBeUndefined()
+
+    // 途中で着手が見えたら結ぶ。そのあと外れても、同じターンの行には結ぶ
+    claims = [{ task: "job-8", stage: null }]
+    reader.prefetch(at(10, 31) + 20_000, "midway")
+    await settled()
+    claims = []
+    reader.prefetch(at(10, 31) + 40_000, "midway")
+    await settled()
+    expect(reader.read(at(10, 31))).toEqual({ taskId: "job-8", stage: undefined })
+  })
+
   it("失敗も控える", async () => {
     let calls = 0
     const reader = createOpenTaskReader(async () => {

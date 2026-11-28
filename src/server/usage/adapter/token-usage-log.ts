@@ -56,7 +56,7 @@ function tokenUsageDir(): string {
 }
 
 function toRecord(entry: TokenUsageEntry, openTask: OpenTaskReader): TokenUsageRecord {
-  const task = openTask.read()
+  const task = openTask.read(entry.openTaskSince)
   return {
     v: TOKEN_USAGE_FORMAT_VERSION,
     at: isoWithOffset(entry.at),

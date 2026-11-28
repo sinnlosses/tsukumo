@@ -29,8 +29,11 @@ import { createTokenUsageBaselines, type TokenUsageBaselines } from "./token-usa
 export type TokenUsageLog = {
   /** 子プロセスを起こさない。着手中のタスクは `prefetchOpenTask` が控えたものだけを結ぶ。 */
   readonly append: (entry: TokenUsageEntry) => void
-  /** 依頼の始まりに、着手中のタスクの読みを非同期に始めさせる。 */
-  readonly prefetchOpenTask: (now: number) => void
+  /**
+   * 着手中のタスクの読みを非同期に始めさせる。
+   * `turn-open` はターンを開くイベントごとに読む。`midway`（既定）はターンの途中のメインのステップで、一定の間隔までに1回だけ読む。
+   */
+  readonly prefetchOpenTask: (now: number, trigger?: "turn-open" | "midway") => void
   /**
    * 期間に入る行を、日付の範囲からファイルを選んで古い→新しい順に返す。
    * 壊れた行・版が記録の形の版と違う行は読まずに落とす（黙って飛ばして続ける）。
@@ -64,6 +67,21 @@ export type TokenUsageEntry = {
   readonly progressNudge?: ProgressNudgeMark
   /** メインの assistant メッセージのうち、描かれた `speak` だけを呼んだものの数（{@link speakOnlySteps}）。 */
   readonly speakOnlySteps: number
+  /** そのターンを開いたイベントの時刻。これ以降に「着手あり」と読めた控えだけを行に結ぶ。 */
+  readonly openTaskSince?: number
+}
+
+/** ターンを開くイベントがまだ来ていないことを表す時刻。 */
+const NOT_OPENED = Number.NEGATIVE_INFINITY
+
+/** ターンを開くイベントか（通知で始まるターンの `turn-resumed` を含む）。 */
+export function isTurnOpening(event: SessionEvent): boolean {
+  return (
+    event.kind === "request" ||
+    event.kind === "aside" ||
+    event.kind === "turn-started" ||
+    event.kind === "turn-resumed"
+  )
 }
 
 type ProgressNudgeMark = NonNullable<TokenUsageRecord["progressNudge"]>
@@ -132,7 +150,7 @@ const EMPTY_TURN_USAGE_TALLY = {
  */
 export type TokenUsageRecorder = {
   /** ターンの中の内訳（ツール別・持ち場別）を1件積む。駆動由来のイベントだけを渡す。 */
-  readonly tally: (event: SessionEvent) => void
+  readonly tally: (event: SessionEvent, at: number) => void
   /**
    * そのターンのトークン消費を記録に1行足す。
    * 1行 = 1ターンで、モデルが複数出たターン（サブエージェントが別のモデルで動いたとき）は同じ行の `models` に並ぶ。
@@ -167,9 +185,14 @@ export function createTokenUsageRecorder(
 ): TokenUsageRecorder {
   // いま進んでいるターンの内訳（ツールの呼び出し回数と結果の長さ、ステップの使用量）。
   let turnUsage: TurnUsageTally = EMPTY_TURN_USAGE_TALLY
+  // このターンを開いた最初のイベントの時刻
+  let turnOpenedAt = NOT_OPENED
 
   return {
-    tally: (event) => {
+    tally: (event, at) => {
+      if (turnOpenedAt === NOT_OPENED && isTurnOpening(event)) {
+        turnOpenedAt = at
+      }
       turnUsage = tallyTurnUsage(turnUsage, event)
     },
     append: (cumulative, at, state) => {
@@ -195,10 +218,12 @@ export function createTokenUsageRecorder(
         breakdown: turnUsageBreakdown(turnUsage),
         progressNudge: progressNudgeMark(turnUsage.progressNudge),
         speakOnlySteps: speakOnlySteps(turnUsage),
+        openTaskSince: turnOpenedAt === NOT_OPENED ? undefined : turnOpenedAt,
       })
     },
     finishTurn: () => {
       turnUsage = EMPTY_TURN_USAGE_TALLY
+      turnOpenedAt = NOT_OPENED
     },
   }
 }

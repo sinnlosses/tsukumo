@@ -120,13 +120,13 @@ describe("createSessionManager", () => {
       return { manager, stub, entries }
     }
 
-    it("依頼の始まりで着手中のタスクの先読みを1回起こし、token-usage・turn-finished では起こさない", async () => {
+    it("ターンを開くイベントと main のステップで先読みを起こし、サブエージェントのステップ・token-usage・turn-finished では起こさない", async () => {
       const stub = createStubDriver()
-      const prefetched: number[] = []
+      const prefetched: [number, string | undefined][] = []
       createSessionManager({
         tokenUsageLog: {
           append: () => {},
-          prefetchOpenTask: (now) => prefetched.push(now),
+          prefetchOpenTask: (now, trigger) => prefetched.push([now, trigger]),
           readRange: () => [],
         },
         launchSession: launchWith(stub),
@@ -135,11 +135,34 @@ describe("createSessionManager", () => {
 
       stub.emit(SESSION_INFO)
       stub.emit(requestEvent("依頼"))
+      stub.emit({ kind: "aside", text: "脇", images: [] })
+      stub.emit({ kind: "turn-started" })
+      stub.emit({ kind: "turn-resumed" })
+      stub.emit({ kind: "step-usage", messageId: "msg-1", scope: "main", usage: STEP_USAGE })
+      stub.emit({ kind: "step-usage", messageId: "msg-2", scope: "subagent", usage: STEP_USAGE })
       stub.emit({ kind: "token-usage", cumulative: cumulative(100, 20, 0.5) })
       stub.emit({ kind: "turn-finished", outcome: { kind: "completed" } })
       await waitForBatch()
 
-      expect(prefetched).toEqual([1_000])
+      expect(prefetched.map(([, trigger]) => trigger)).toEqual([
+        "turn-open",
+        "turn-open",
+        "turn-open",
+        "turn-open",
+        "midway",
+      ])
+    })
+
+    it("turn-resumed で始まるターンの行に、その時刻を openTaskSince として載せる", async () => {
+      const { stub, entries } = startTokenUsageManagerWithStub()
+      await waitForBatch()
+
+      stub.emit(SESSION_INFO)
+      stub.emit({ kind: "turn-resumed" })
+      stub.emit({ kind: "token-usage", cumulative: cumulative(100, 20, 0.5) })
+      await waitForBatch()
+
+      expect(entries.map((entry) => entry.openTaskSince)).toEqual([1_000])
     })
 
     it("ターンごとに、前の累計との差を1行ぶん渡す", async () => {

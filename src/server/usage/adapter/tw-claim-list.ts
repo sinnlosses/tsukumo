@@ -15,16 +15,28 @@ export type OpenTask = { readonly taskId: string; readonly stage?: string }
 
 /** 着手中のタスクの読み手。 */
 export type OpenTaskReader = {
-  /** `now` は呼んだ時刻（エポックミリ秒）。控えが古く、読みが走っていなければ、口を非同期に打って結果を控える。 */
-  readonly prefetch: (now: number) => void
-  /** 最後に読めた控えを、古くても返す。一度も控えていなければ `undefined`。 */
-  readonly read: () => OpenTask | undefined
+  /**
+   * `now` は呼んだ時刻（エポックミリ秒）。口を非同期に打って結果を控える。
+   * `turn-open`（ターンを開くイベント）は新しさを見ずに読む（読みが走っていれば、終わったあとに1回だけ読み直す）。
+   * `midway`（既定。ターンの途中）は、控えが古く読みが走っていないときだけ読む。
+   */
+  readonly prefetch: (now: number, trigger?: PrefetchTrigger) => void
+  /**
+   * 「着手あり」と読めた最後の控えを返す（着手なしの読みでは消えない）。
+   * `since` があれば、その時刻以降に始めた読みの控えだけを返す。一度も控えていなければ `undefined`。
+   */
+  readonly read: (since?: number) => OpenTask | undefined
 }
+
+/** 先読みの契機。 */
+export type PrefetchTrigger = "turn-open" | "midway"
 
 /** 口の出力（1行 JSON）を返す。打てなければ `undefined`。拒否しない。 */
 export type TwClaimsRunner = () => Promise<string | undefined>
 
 const CLAIMS_TTL_MS = 10_000
+/** まだ読んでいない・予約が無いことを表す時刻。どの呼び出しの時刻よりも前。 */
+const NEVER = Number.NEGATIVE_INFINITY
 const TW_CLAIMS_TIMEOUT_MS = 5000
 
 /** `tw status --claims` の出力（1行 JSON）の形。 */
@@ -53,26 +65,52 @@ export function twClaimsRunner(tw: string, cwd: string): TwClaimsRunner {
 }
 
 export function createOpenTaskReader(run: TwClaimsRunner): OpenTaskReader {
-  let cached: { readonly readAt: number; readonly task?: OpenTask } | undefined
+  // 「着手あり」と読めた最後の控え。「着手なし」の読みでは消さない。
+  let found: { readonly readAt: number; readonly task: OpenTask } | undefined
+  let lastReadAt = NEVER
   let running = false
-  const isFresh = (now: number): boolean =>
-    cached !== undefined && now >= cached.readAt && now - cached.readAt < CLAIMS_TTL_MS
+  // 走っている間に来たターンを開く呼び出し（終わったあとに1回だけ読み直す。時刻は新しいほう）
+  let rerunAt = NEVER
+  const isFresh = (now: number): boolean => now >= lastReadAt && now - lastReadAt < CLAIMS_TTL_MS
+  const start = (now: number): void => {
+    running = true
+    lastReadAt = now
+    const settle = (output?: string): void => {
+      const task = parseOpenTask(output)
+      if (task !== undefined) {
+        found = { readAt: now, task }
+      }
+      running = false
+      if (rerunAt !== NEVER) {
+        const next = rerunAt
+        rerunAt = NEVER
+        start(next)
+      }
+    }
+    // tw が無い・失敗したときは、着手中のタスクが無いものとして扱う
+    void run().then(settle, () => {
+      settle()
+    })
+  }
   return {
-    prefetch: (now) => {
+    prefetch: (now, trigger = "midway") => {
+      if (trigger === "turn-open") {
+        if (running) {
+          rerunAt = Math.max(rerunAt, now)
+        } else {
+          start(now)
+        }
+        return
+      }
       if (running || isFresh(now)) {
         return
       }
-      running = true
-      const settle = (output?: string): void => {
-        cached = { readAt: now, task: parseOpenTask(output) }
-        running = false
-      }
-      // tw が無い・失敗したときは、着手中のタスクが無いものとして扱う
-      void run().then(settle, () => {
-        settle()
-      })
+      start(now)
     },
-    read: () => cached?.task,
+    read: (since) =>
+      found !== undefined && (since === undefined || found.readAt >= since)
+        ? found.task
+        : undefined,
   }
 }
 
