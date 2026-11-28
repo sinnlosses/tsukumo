@@ -90,6 +90,7 @@ edges = [
   { from = "browser/ui", to = "browser/support" },
   { from = "server/achievement", to = "server/adapter" },
   { from = "server/adapter", to = "server/core" },
+  { from = "server/architecture-map", to = "server/adapter" },
   { from = "server/character-pack", to = "server/adapter" },
   { from = "server/character-pack", to = "server/core" },
   { from = "server/chat", to = "server/adapter" },

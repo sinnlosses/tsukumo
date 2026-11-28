@@ -35,6 +35,7 @@ export const TSUKUMO_HOME_PLACES = {
   sessionClaim: "session-claim",
   inputLedger: "input-ledger",
   taskSummary: "task-summary.json",
+  architectureMapViewed: "architecture-map-viewed.json",
   previousUsageReview: "usage-review.json",
   dismissedUsageProposal: "usage-review-dismissed.json",
   chatSummary: "chat-summary",

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -10,6 +11,15 @@ import {
   readMapBoxes,
   readMapView,
 } from "../../../../src/server/architecture-map/adapter/architecture-map-view.ts"
+import {
+  type MapViewedPorts,
+  markMapViewed,
+  readMapChanges,
+} from "../../../../src/server/architecture-map/adapter/map-change-since-viewed.ts"
+import {
+  readViewedBase,
+  writeViewedBase,
+} from "../../../../src/server/architecture-map/adapter/map-viewed-base.ts"
 import { RPC_PATH, type RpcClient } from "../../../../src/shared/rpc.ts"
 import {
   closeRunningView,
@@ -198,5 +208,92 @@ describe("architectureMap.view", () => {
     )
 
     expect(response.status).toBe(400)
+  })
+})
+
+type SinceLog = Awaited<ReturnType<MapViewedPorts["listCommitsSince"]>>
+
+/** 基準の記憶は本物のファイル、HEAD と履歴だけ手で決める。 */
+async function clientWithViewed(head: string, sinceBase: (base: string) => SinceLog) {
+  const basePath = join(cwd, "architecture-map-viewed.json")
+  const ports: MapViewedPorts = {
+    readBase: () => readViewedBase(cwd, basePath),
+    writeBase: (commit) => writeViewedBase(cwd, commit, basePath),
+    readHead: () => Promise.resolve({ kind: "read", sha: head }),
+    listCommitsSince: (base) => Promise.resolve(sinceBase(base)),
+  }
+  const server = await startView(noCharacterAsset, noPromptImage, {
+    readArchitectureMapChanges: () => readMapChanges(cwd, ports),
+    markArchitectureMapViewed: () => markMapViewed(ports),
+  })
+  const url = new URL(`${viewOrigin(server)}${RPC_PATH}`)
+  url.searchParams.set("t", TOKEN)
+  const client: RpcClient = createORPCClient(new RPCLink({ url: url.toString() }))
+  return { client, basePath }
+}
+
+describe("architectureMap.changesSinceViewed / markViewed", () => {
+  const commits = [
+    { date: "2026-11-25", paths: ["src/ui/b.ts", "README.md"] },
+    { date: "2026-11-20", paths: ["src/ui/part/a.ts", "src/server/store/x.ts"] },
+  ]
+
+  it("基準があれば、変わったモジュールだけを commit の数で返し、基準は進めない", async () => {
+    await writeFile(join(cwd, MAP_FILE_NAME), JSON.stringify(sampleMap()))
+    const { client, basePath } = await clientWithViewed("head1", () => ({
+      kind: "read",
+      commits,
+    }))
+    writeViewedBase(cwd, "base0", basePath)
+
+    const response = await client.architectureMap.changesSinceViewed()
+
+    expect(response).toEqual({
+      kind: "ready",
+      modules: [
+        { id: "app", commitCount: 2 },
+        { id: "app/ui", commitCount: 2 },
+        { id: "src/ui/part", commitCount: 1 },
+        { id: "server", commitCount: 1 },
+        { id: "server/store", commitCount: 1 },
+        { id: "src/server/store", commitCount: 1 },
+      ],
+    })
+    expect(readViewedBase(cwd, basePath)).toEqual({ kind: "known", commit: "base0" })
+  })
+
+  it("基準が無いときと祖先でないときは、数を返さず incomparable", async () => {
+    await writeFile(join(cwd, MAP_FILE_NAME), JSON.stringify(sampleMap()))
+    const { client, basePath } = await clientWithViewed("head1", () => ({ kind: "not-ancestor" }))
+
+    expect(await client.architectureMap.changesSinceViewed()).toEqual({
+      kind: "incomparable",
+      reason: "no-base",
+    })
+
+    writeViewedBase(cwd, "gone", basePath)
+    expect(await client.architectureMap.changesSinceViewed()).toEqual({
+      kind: "incomparable",
+      reason: "not-ancestor",
+    })
+  })
+
+  it("見終えたあとは基準が HEAD に進み、変更は無くなる。記憶はファイルに残る", async () => {
+    await writeFile(join(cwd, MAP_FILE_NAME), JSON.stringify(sampleMap()))
+    const { client, basePath } = await clientWithViewed("head1", (base) =>
+      base === "head1" ? { kind: "read", commits: [] } : { kind: "read", commits },
+    )
+    writeViewedBase(cwd, "base0", basePath)
+
+    expect(await client.architectureMap.markViewed()).toEqual({ kind: "marked" })
+
+    expect(await client.architectureMap.changesSinceViewed()).toEqual({
+      kind: "ready",
+      modules: [],
+    })
+    expect(JSON.parse(readFileSync(basePath, "utf8"))).toEqual({
+      v: 1,
+      entries: [{ cwd, commit: "head1" }],
+    })
   })
 })

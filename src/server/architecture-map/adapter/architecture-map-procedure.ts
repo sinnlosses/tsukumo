@@ -3,6 +3,10 @@
 import { implement } from "@orpc/server"
 
 import type {
+  MapChangesResponse,
+  MapViewedResponse,
+} from "../../../shared/architecture-map/map-change-since-viewed.ts"
+import type {
   MapBoxIndexResponse,
   MapSelection,
   MapViewResponse,
@@ -15,6 +19,10 @@ export type ArchitectureMapProcedurePorts = {
   readonly readArchitectureMapView: (selection: MapSelection) => Promise<MapViewResponse>
   /** 大・中・小の全部の箱の索引。地図が無い・読めないときは理由つきの応答。 */
   readonly readArchitectureMapBoxes: () => Promise<MapBoxIndexResponse>
+  /** 前回見終えた時点からの変更。読むだけで、基準は進めない。 */
+  readonly readArchitectureMapChanges: () => Promise<MapChangesResponse>
+  /** 前回見終えた時点を今の HEAD に進める。 */
+  readonly markArchitectureMapViewed: () => Promise<MapViewedResponse>
 }
 
 export function architectureMapProcedure(ports: ArchitectureMapProcedurePorts) {
@@ -22,5 +30,9 @@ export function architectureMapProcedure(ports: ArchitectureMapProcedurePorts) {
   return procedure.router({
     view: procedure.view.handler(({ input }) => ports.readArchitectureMapView(input)),
     boxes: procedure.boxes.handler(() => ports.readArchitectureMapBoxes()),
+    changesSinceViewed: procedure.changesSinceViewed.handler(() =>
+      ports.readArchitectureMapChanges(),
+    ),
+    markViewed: procedure.markViewed.handler(() => ports.markArchitectureMapViewed()),
   })
 }

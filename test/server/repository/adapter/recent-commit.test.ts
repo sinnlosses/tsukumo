@@ -4,7 +4,11 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { listRecentCommits } from "../../../../src/server/repository/adapter/recent-commit.ts"
+import {
+  listCommitsSince,
+  listRecentCommits,
+  readHeadCommit,
+} from "../../../../src/server/repository/adapter/recent-commit.ts"
 import { runSubprocessOrThrow } from "../../../fixture/subprocess.ts"
 
 // ここは本物の `git` を一時のリポジトリで起こす（打つ引数と出力の割り方そのものが検査の対象）。
@@ -42,5 +46,63 @@ describe("listRecentCommits", () => {
     const plain = mkdtempSync(join(tmpdir(), "tsukumo-recent-commit-plain-"))
 
     expect(await listRecentCommits(plain, "2026-10-01")).toEqual({ kind: "uncounted" })
+  })
+})
+
+async function headOf(repository: string): Promise<string> {
+  const read = await readHeadCommit(repository)
+  if (read.kind !== "read") {
+    throw new Error("HEAD を読めなかった")
+  }
+  return read.sha
+}
+
+describe("listCommitsSince", () => {
+  it("基準の次から HEAD までの commit を新しい順に返す", async () => {
+    const repository = mkdtempSync(join(tmpdir(), "tsukumo-since-base-"))
+    await runSubprocessOrThrow("git", ["init", "--quiet"], { cwd: repository })
+    await commitOn(repository, "2026-11-01T12:00:00+0000", "dir/one.txt")
+    const base = await headOf(repository)
+    await commitOn(repository, "2026-11-02T12:00:00+0000", "dir/two.txt")
+    await commitOn(repository, "2026-11-03T12:00:00+0000", "dir/three.txt")
+
+    expect(await listCommitsSince(repository, base)).toEqual({
+      kind: "read",
+      commits: [
+        { date: "2026-11-03", paths: ["dir/three.txt"] },
+        { date: "2026-11-02", paths: ["dir/two.txt"] },
+      ],
+    })
+  })
+
+  it("基準が HEAD と同じなら commit は空", async () => {
+    const repository = mkdtempSync(join(tmpdir(), "tsukumo-since-head-"))
+    await runSubprocessOrThrow("git", ["init", "--quiet"], { cwd: repository })
+    await commitOn(repository, "2026-11-01T12:00:00+0000", "dir/one.txt")
+
+    expect(await listCommitsSince(repository, await headOf(repository))).toEqual({
+      kind: "read",
+      commits: [],
+    })
+  })
+
+  it("基準が祖先でない（別の枝・消えた commit）ときは not-ancestor", async () => {
+    const repository = mkdtempSync(join(tmpdir(), "tsukumo-since-branch-"))
+    await runSubprocessOrThrow("git", ["init", "--quiet"], { cwd: repository })
+    await commitOn(repository, "2026-11-01T12:00:00+0000", "dir/one.txt")
+    await runSubprocessOrThrow("git", ["switch", "--quiet", "-c", "other"], { cwd: repository })
+    await commitOn(repository, "2026-11-02T12:00:00+0000", "dir/two.txt")
+    const otherTip = await headOf(repository)
+    await runSubprocessOrThrow("git", ["switch", "--quiet", "-"], { cwd: repository })
+    await commitOn(repository, "2026-11-03T12:00:00+0000", "dir/three.txt")
+
+    expect(await listCommitsSince(repository, otherTip)).toEqual({ kind: "not-ancestor" })
+    expect(await listCommitsSince(repository, "0".repeat(40))).toEqual({ kind: "not-ancestor" })
+  })
+
+  it("git のリポジトリでないディレクトリでは uncounted", async () => {
+    const plain = mkdtempSync(join(tmpdir(), "tsukumo-since-plain-"))
+
+    expect(await listCommitsSince(plain, "0".repeat(40))).toEqual({ kind: "uncounted" })
   })
 })

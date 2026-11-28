@@ -48,6 +48,8 @@ const emptyViewServerOptions: ViewServerOptions = {
     readAchievementCalendar: () => Promise.resolve({ kind: "ok", calendar: { kind: "unknown" } }),
     readArchitectureMapView: () => Promise.resolve({ kind: "absent" }),
     readArchitectureMapBoxes: () => Promise.resolve({ kind: "absent" }),
+    readArchitectureMapChanges: () => Promise.resolve({ kind: "absent" }),
+    markArchitectureMapViewed: () => Promise.resolve({ kind: "failed" }),
     readWorkflowEntries: () => Promise.resolve([]),
     readWorkflowSetting: () =>
       Promise.resolve({

@@ -17,11 +17,45 @@ export type RecentCommitLog =
 
 /** `since` 以降の commit を新しい順に返す。 */
 export async function listRecentCommits(cwd: string, since: string): Promise<RecentCommitLog> {
+  return readCommitLog(cwd, [`--since=${since}`])
+}
+
+/** 基準が今の HEAD の祖先でないときは `not-ancestor`（基準が消えたときを含む）。 */
+export type CommitsSinceBase = RecentCommitLog | { readonly kind: "not-ancestor" }
+
+/** `base` の次から今の HEAD までの commit を新しい順に返す。`base` が HEAD と同じなら空。 */
+export async function listCommitsSince(cwd: string, base: string): Promise<CommitsSinceBase> {
+  const head = await readHeadCommit(cwd)
+  if (head.kind !== "read") {
+    return { kind: "uncounted" }
+  }
+  const ancestry = await runGit(cwd, ["merge-base", "--is-ancestor", base, "HEAD"])
+  if (ancestry.kind === "timed-out") {
+    return { kind: "uncounted" }
+  }
+  if (ancestry.kind === "failed") {
+    return { kind: "not-ancestor" }
+  }
+  return readCommitLog(cwd, [`${base}..HEAD`])
+}
+
+/** 今の HEAD の commit（SHA）。読めなかったとき（git でない・commit が無い・時間切れ）は `uncounted`。 */
+export async function readHeadCommit(
+  cwd: string,
+): Promise<{ readonly kind: "read"; readonly sha: string } | { readonly kind: "uncounted" }> {
+  const outcome = await runGit(cwd, ["rev-parse", "--verify", "HEAD"])
+  if (outcome.kind !== "output" || outcome.stdout.trim() === "") {
+    return { kind: "uncounted" }
+  }
+  return { kind: "read", sha: outcome.stdout.trim() }
+}
+
+async function readCommitLog(cwd: string, range: readonly string[]): Promise<RecentCommitLog> {
   const outcome = await runGit(cwd, [
     "-c",
     "core.quotePath=false",
     "log",
-    `--since=${since}`,
+    ...range,
     "--relative",
     "--no-renames",
     "--name-only",

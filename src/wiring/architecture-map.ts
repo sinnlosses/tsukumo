@@ -7,9 +7,22 @@ import {
   readMapView,
 } from "../server/architecture-map/adapter/architecture-map-view.ts"
 import { rememberBySourceCommit } from "../server/architecture-map/adapter/map-change-log.ts"
+import {
+  type MapViewedPorts,
+  markMapViewed,
+  readMapChanges,
+} from "../server/architecture-map/adapter/map-change-since-viewed.ts"
+import {
+  readViewedBase,
+  writeViewedBase,
+} from "../server/architecture-map/adapter/map-viewed-base.ts"
 import { changeWindowStartOf } from "../server/architecture-map/core/map-change-frequency.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
-import { listRecentCommits } from "../server/repository/adapter/recent-commit.ts"
+import {
+  listCommitsSince,
+  listRecentCommits,
+  readHeadCommit,
+} from "../server/repository/adapter/recent-commit.ts"
 import { listRepositoryFiles } from "../server/repository/adapter/repository-file.ts"
 import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
@@ -32,6 +45,12 @@ export function wireArchitectureMap(
   const readChangeLog = rememberBySourceCommit(() =>
     listRecentCommits(context.cwd, changeWindowStartOf(context.now())),
   )
+  const viewedPorts: MapViewedPorts = {
+    readBase: () => readViewedBase(context.cwd),
+    writeBase: (commit) => writeViewedBase(context.cwd, commit),
+    readHead: () => readHeadCommit(context.cwd),
+    listCommitsSince: (base) => listCommitsSince(context.cwd, base),
+  }
   return {
     // 疑似セッションは場面の JSON が `report-map` を流すので、ここでは何も読まない
     manager: {
@@ -53,6 +72,18 @@ export function wireArchitectureMap(
         { feature: "architecture-map", place: "read-boxes" },
         { kind: "unreadable", reason: "read-failed" },
         () => readMapBoxes(context.cwd),
+      ),
+      readArchitectureMapChanges: foldPortFailure(
+        reportFailure,
+        { feature: "architecture-map", place: "read-changes" },
+        { kind: "incomparable", reason: "history-unreadable" },
+        () => readMapChanges(context.cwd, viewedPorts),
+      ),
+      markArchitectureMapViewed: foldPortFailure(
+        reportFailure,
+        { feature: "architecture-map", place: "mark-viewed" },
+        { kind: "failed" },
+        () => markMapViewed(viewedPorts),
       ),
     },
   }
