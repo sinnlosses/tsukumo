@@ -128,6 +128,28 @@ describe("mapGeometryOf", () => {
     expect(titles?.get("over")?.lines).toEqual(["あいうえおか", "きくけこさ…"])
   })
 
+  it("レイヤーの行の基線は、名前の下から矩形の余白までに入る数だけ持つ", () => {
+    const grid = viewOf([
+      box("tall", "高い箱", {
+        summary: "共有の状態を受け取り、会話の画面を描いてコマンドを送る",
+        place: { column: 0, row: 0 },
+      }),
+      box("low", "低い箱", { place: { column: 1, row: 1 } }),
+    ])
+
+    const geometry = mapGeometryOf(grid, "full")
+    const tall = geometry.boxTitles?.get("tall")
+    const low = geometry.boxTitles?.get("low")
+    const rect = geometry.rects.get("tall")
+
+    expect(tall?.rowBaselines.length).toBeGreaterThanOrEqual(2)
+    expect(low?.rowBaselines).toHaveLength(0)
+    for (const baseline of tall?.rowBaselines ?? []) {
+      expect(baseline).toBeLessThan((rect?.y ?? 0) + (rect?.height ?? 0))
+    }
+    expect(mapGeometryOf(grid, "mini").boxTitles?.get("tall")).toBeUndefined()
+  })
+
   it("広げた図は名前も summary も字を省かずに折り返し、箱をその分だけ高くする", () => {
     const longSummary = "共有の状態を受け取り、会話の画面を描いてコマンドを送る"
     const laned = viewOf(

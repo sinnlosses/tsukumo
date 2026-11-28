@@ -54,6 +54,8 @@ export type MapBoxTitle = {
   readonly x: number
   /** 行ごとの字の基線の y。 */
   readonly baselines: readonly number[]
+  /** 名前の下から矩形の下端の余白までに入る、レイヤーの行の基線。入らなければ空。 */
+  readonly rowBaselines: readonly number[]
   /** 名前の下に描く summary（箱の幅で折り返し済み・字は省かない）。広げた図の箱で summary を持つときだけある。 */
   readonly summary?: {
     readonly lines: readonly string[]
@@ -458,6 +460,7 @@ function placedTitle(title: TitleLayout, rect: MapBoxRect, metrics: LaneMetrics)
     solo: title.solo,
     x: rect.x + metrics.boxPadX,
     baselines,
+    rowBaselines: rowBaselinesOf(lastLine, rect, metrics),
     ...(title.summary === undefined
       ? {}
       : {
@@ -474,6 +477,20 @@ function placedTitle(title: TitleLayout, rect: MapBoxRect, metrics: LaneMetrics)
           },
         }),
   }
+}
+
+/** 名前の最後の行の下から、矩形の下端の余白の線までに収まる行の基線。行を描かない形では空。 */
+function rowBaselinesOf(lastLine: number, rect: MapBoxRect, metrics: LaneMetrics): number[] {
+  if (metrics.summaryLine <= 0) {
+    return []
+  }
+  const floor = rect.y + rect.height - metrics.boxPadY
+  const first = lastLine + SUMMARY_GAP
+  const count = Math.max(0, Math.floor((floor - first + 0.001) / metrics.summaryLine))
+  return Array.from(
+    { length: count },
+    (_, index) => first + (index + 0.5) * metrics.summaryLine + metrics.summaryFont * 0.35,
+  )
 }
 
 function gridGeometryOf(view: MapView, form: MapDiagramForm): MapGeometry {

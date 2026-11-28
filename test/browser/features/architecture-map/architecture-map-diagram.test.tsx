@@ -261,6 +261,68 @@ describe("ArchitectureMapDiagram のレイヤーの濃淡", () => {
   })
 })
 
+describe("ArchitectureMapDiagram のモジュールの2行目", () => {
+  const adr = (n: number) => ({
+    path: `${String(n)}.md`,
+    number: String(n),
+    title: `題${String(n)}`,
+  })
+  const rowsView: MapView = {
+    ...VIEW,
+    boxes: [
+      {
+        ...box("a", "画面"),
+        summary: "共有の状態を受け取り、会話の画面を描いてコマンドを送る",
+        place: { column: 0, row: 0 },
+        adrs: [adr(1), adr(2), adr(3), adr(4), adr(5), adr(6)],
+        changeFrequency: { commitCount: 4, lastChangedOn: "2026-11-20" },
+      },
+    ],
+    edges: [],
+    intendedEdges: [],
+  }
+  const draw = (form: "full" | "mini" | "report", layer?: "structure" | "reason" | "change") =>
+    render(
+      <ArchitectureMapDiagram
+        view={rowsView}
+        form={form}
+        {...(layer === undefined ? {} : { layer })}
+        onSelect={() => undefined}
+      />,
+    )
+
+  it("構造では役割、変化では値が出る", () => {
+    const structure = draw("full", "structure")
+    expect(structure.container.querySelector("[data-box='a']")?.textContent).toContain("共有の状態")
+    expect(screen.queryByText("4 commits")).toBeNull()
+    cleanup()
+
+    const change = draw("full", "change")
+    expect(change.container.querySelector("[data-box='a']")?.textContent).not.toContain(
+      "共有の状態",
+    )
+    expect(screen.getByText("4 commits")).toBeTruthy()
+    expect(screen.getByText("最終 2026-11-20")).toBeTruthy()
+  })
+
+  it("理由の行は矩形に入る数を超えて描かれない", () => {
+    const { container } = draw("full", "reason")
+
+    const rows = container.querySelectorAll("[data-layer-rows] tspan")
+    expect(rows.length).toBeGreaterThanOrEqual(1)
+    expect(rows.length).toBeLessThan(7)
+    expect(screen.getByText("決定の記録 6件")).toBeTruthy()
+  })
+
+  it("縮めた図には出ない", () => {
+    for (const form of ["mini", "report"] as const) {
+      const { container } = draw(form, "change")
+      expect(container.querySelector("[data-layer-rows]")).toBeNull()
+      cleanup()
+    }
+  })
+})
+
 describe("ArchitectureMapDiagram のエッジの濃淡", () => {
   const TONED: MapView = {
     ...VIEW,
@@ -340,6 +402,72 @@ describe("ArchitectureMapDiagram のエッジの濃淡", () => {
     fireEvent.pointerEnter(screen.getByRole("button", { name: "部品" }))
     expect(screen.getByText("5")).toBeTruthy()
     expect(screen.queryByText("3")).toBeNull()
+  })
+
+  describe("レイヤーごと", () => {
+    const LAYERED: MapView = {
+      ...TONED,
+      intendedEdges: [
+        { from: "a", to: "c", label: "頼む" },
+        { from: "c", to: "d" },
+        { from: "a", to: "d" },
+      ],
+    }
+    const drawLayer = (layer: "structure" | "reason" | "change", selectedId?: string) =>
+      render(
+        <ArchitectureMapDiagram
+          view={LAYERED}
+          form="full"
+          layer={layer}
+          {...(selectedId === undefined ? {} : { selectedId })}
+          onSelect={() => undefined}
+        />,
+      )
+    const intendedTones = (container: HTMLElement) =>
+      [...container.querySelectorAll("[data-edge='intended']")].map((edge) =>
+        edge.getAttribute("data-edge-tone"),
+      )
+    const actualTones = (container: HTMLElement) =>
+      [...container.querySelectorAll("[data-edge='actual']")].map((edge) =>
+        edge.getAttribute("data-edge-tone"),
+      )
+
+    it("理由は、理由のある意図したエッジと指した箱の意図したエッジだけ濃く、実際のエッジは指しても薄い", () => {
+      const idle = drawLayer("reason")
+      expect(intendedTones(idle.container)).toEqual(["faint", "faint", "strong"])
+      expect(actualTones(idle.container)).toEqual(["faint", "faint"])
+      cleanup()
+
+      const pointed = drawLayer("reason", "d")
+      expect(intendedTones(pointed.container)).toEqual(["strong", "strong", "strong"])
+      expect(actualTones(pointed.container)).toEqual(["faint", "faint"])
+    })
+
+    it("理由の字はモジュールより後ろ（手前）に描かれ、線の組には入らない", () => {
+      const { container } = drawLayer("reason")
+
+      const label = screen.getByText("頼む")
+      expect(label.closest("[data-edge]")).toBeNull()
+      const lastBox = [...container.querySelectorAll("[data-box]")].at(-1)
+      expect(lastBox?.compareDocumentPosition(label)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    })
+
+    it("変化は、指しても全部の線が薄い", () => {
+      const { container } = drawLayer("change", "a")
+
+      expect(intendedTones(container)).toEqual(["faint", "faint", "faint"])
+      expect(actualTones(container)).toEqual(["faint", "faint"])
+    })
+
+    it("ずれたエッジはどのレイヤーでも濃い", () => {
+      for (const layer of ["structure", "reason", "change"] as const) {
+        const { container } = drawLayer(layer)
+        expect(
+          container.querySelector("[data-edge='undeclared']")?.getAttribute("data-edge-tone"),
+        ).toBe("strong")
+        cleanup()
+      }
+    })
   })
 
   it("縮めた図は全部濃いまま", () => {

@@ -18,6 +18,10 @@ import {
   type MapLaneRect,
 } from "./architecture-map-geometry.ts"
 import type { MapLayer } from "./architecture-map-selection.ts"
+import { LabelMark, labelPointOf } from "./map-edge-label.tsx"
+import { type EdgeKind, type EdgeTone, edgeToneOf, labelInFront } from "./map-edge-tone.ts"
+import { layerRowsOf } from "./map-layer-row-list.ts"
+import { LayerRows } from "./map-layer-row-list.tsx"
 import { type ShadeStep, shadeStepsOf } from "./map-layer-shade.ts"
 
 type MiniTitle = { readonly fontSize: number; readonly limit: number }
@@ -71,6 +75,13 @@ export function ArchitectureMapDiagram(props: {
   const tones = laneTonesOf(props.view.lanes ?? [])
   const miniTitle = props.form === "full" ? undefined : MINI_TITLES[props.form]
   const mini = miniTitle !== undefined
+  const edgeShapes = edgeShapesOf(
+    props.view,
+    geometry.rects,
+    props.form,
+    props.layer ?? "structure",
+    pointedId,
+  )
   const shades = shadeStepsOf(props.view, props.layer ?? "structure")
   const shaded = props.layer !== undefined && props.layer !== "structure"
   const sizeProps = mini
@@ -121,7 +132,7 @@ export function ArchitectureMapDiagram(props: {
           mini={mini}
         />
       )}
-      {edgeShapesOf(props.view, geometry.rects, props.form, pointedId).map((shape) => (
+      {edgeShapes.map((shape) => (
         <EdgeLine key={shape.key} shape={shape} arrows={arrows} />
       ))}
       {props.view.boxes.map((box) => {
@@ -141,6 +152,7 @@ export function ArchitectureMapDiagram(props: {
               {...((laneTitle?.solo === true || outer) && tone !== undefined ? { tone } : {})}
               outer={outer}
               {...(shade === undefined ? {} : { shade })}
+              {...(props.layer === undefined ? {} : { layer: props.layer })}
               selected={box.id === props.selectedId}
               lit={box.id === props.litId}
               {...(props.changes === undefined
@@ -157,6 +169,12 @@ export function ArchitectureMapDiagram(props: {
           )
         )
       })}
+      {edgeShapes.map(
+        ({ key, frontLabel }) =>
+          frontLabel !== undefined && (
+            <LabelMark key={key} text={frontLabel.text} at={frontLabel.at} />
+          ),
+      )}
     </svg>
   )
 }
@@ -248,28 +266,38 @@ function ArrowHead(props: {
   )
 }
 
-type EdgeKind = "actual" | "undeclared" | "intended"
-
 type EdgeShape = {
   readonly key: string
   readonly kind: EdgeKind
+  /** 線のそばに描く字。手前に描く字は frontLabel に分ける。 */
   readonly label?: string
-  readonly tone: "strong" | "faint"
+  readonly frontLabel?: {
+    readonly text: string
+    readonly at: { readonly x: number; readonly y: number }
+  }
+  readonly tone: EdgeTone
   readonly ends: ReturnType<typeof edgeEndsOf>
 }
 
-/** 広げた図では、指した箱が端でもずれてもいないエッジを薄い線だけにする。縮めた図は常に濃い。 */
+/** 広げた図では、レイヤーの問いに合わないエッジを薄い線だけにする。縮めた図は常に濃い。 */
 function edgeShapesOf(
   view: MapView,
   rects: ReadonlyMap<string, MapBoxRect>,
   form: MapDiagramForm,
+  layer: MapLayer,
   pointedId?: string,
 ): readonly EdgeShape[] {
   const mini = form !== "full"
-  const toneOf = (from: string, to: string, kind: EdgeKind): EdgeShape["tone"] =>
-    mini || kind === "undeclared" || from === pointedId || to === pointedId ? "strong" : "faint"
-  const labelOf = (label: string, tone: EdgeShape["tone"]) =>
-    mini || tone === "faint" ? {} : { label }
+  const toneOf = (from: string, to: string, kind: EdgeKind, label?: string): EdgeTone =>
+    mini
+      ? "strong"
+      : edgeToneOf(
+          layer,
+          kind,
+          label !== undefined && label !== "",
+          from === pointedId || to === pointedId,
+        )
+  const labelOf = (label: string, tone: EdgeTone) => (mini || tone === "faint" ? {} : { label })
   const endsOf = (from: string, to: string) => {
     const start = rects.get(from)
     const end = rects.get(to)
@@ -290,11 +318,18 @@ function edgeShapesOf(
   )
   const intended = view.intendedEdges.flatMap((edge) =>
     endsOf(edge.from, edge.to).map((ends): EdgeShape => {
-      const tone = toneOf(edge.from, edge.to, "intended")
+      const tone = toneOf(edge.from, edge.to, "intended", edge.label)
+      const from = rects.get(edge.from)
+      const to = rects.get(edge.to)
+      const front =
+        !mini && labelInFront(layer, "intended") && edge.label !== undefined && edge.label !== ""
       return {
         key: `i:${edge.from}>${edge.to}:${edge.label ?? ""}:${edge.origin ?? ""}`,
         kind: "intended",
-        ...labelOf(edge.label ?? "", tone),
+        ...(front ? {} : labelOf(edge.label ?? "", tone)),
+        ...(front && from !== undefined && to !== undefined && edge.label !== undefined
+          ? { frontLabel: { text: edge.label, at: labelPointOf(ends, from, to) } }
+          : {}),
         tone,
         ends,
       }
@@ -353,6 +388,8 @@ function BoxNode(props: {
   readonly outer: boolean
   /** 選んだレイヤーの量の段。レイヤーを渡さない図と構造では無い。 */
   readonly shade?: ShadeStep
+  /** 選んだレイヤー。理由と変化では、箱の2行目をレイヤーの値にする。 */
+  readonly layer?: MapLayer
   readonly selected: boolean
   readonly lit: boolean
   readonly change?: BoxChangeCount
@@ -372,6 +409,7 @@ function BoxNode(props: {
         ? "added"
         : "modified"
   const clipId = `${useId()}-clip`
+  const layerRows = layerRowsOf(box, props.layer ?? "structure")
   const select = () => {
     props.onSelect(box)
   }
@@ -470,7 +508,16 @@ function BoxNode(props: {
             : String(change.added + change.other)}
         </text>
       )}
-      {laneTitle?.summary !== undefined && (
+      {laneTitle !== undefined && layerRows.length > 0 && (
+        <LayerRows
+          rows={layerRows}
+          baselines={laneTitle.rowBaselines}
+          x={laneTitle.x}
+          fontSize={laneTitle.summary?.fontSize ?? laneTitle.fontSize}
+          clipId={clipId}
+        />
+      )}
+      {laneTitle?.summary !== undefined && layerRows.length === 0 && (
         <text
           fontSize={laneTitle.summary.fontSize}
           clipPath={`url(#${clipId})`}

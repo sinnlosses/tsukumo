@@ -135,6 +135,13 @@
 .box-summary:not([font-size]) {
   font-size: var(--font-secondary);
 }
+.box-row-main {
+  fill: var(--ink);
+  font-weight: 700;
+}
+.box-row-sub {
+  fill: var(--ink);
+}
 .box-dive {
   fill: var(--ink-quiet);
   font-size: var(--font-subheading);
@@ -158,6 +165,10 @@
 .edge-label {
   fill: var(--ink-quiet);
   font-size: var(--font-secondary);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 .edge-label-ng {
   fill: var(--state-ng);
