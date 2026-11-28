@@ -12,6 +12,7 @@ import {
   type DateKey,
 } from "../diary/date-key.ts"
 import { dailyDiaryStatusSchema, type DailyDiaryStatus } from "../diary/diary.ts"
+import { clipText } from "../utils/clip-text.ts"
 import { monthDayLabel } from "../utils/month-day-label.ts"
 
 /**
@@ -120,6 +121,8 @@ export type DiaryMaterialTask = {
 export type DiaryDayRead = {
   readonly achievement: DailyAchievement
   readonly materialTasks: readonly DiaryMaterialTask[]
+  /** 対象の日より前のいちばん新しい日記の最後の段落の本文（字数は切らない）。依頼文の組み立てが切る。無ければ無い。 */
+  readonly recentDiaryParagraph?: string
 }
 
 /** 依頼文の一覧に並べるタスクの上限（保険。超えた分だけ「ほか n 件」に畳む）。 */
@@ -145,8 +148,10 @@ export function achievementReflectionRequestText(params: {
   readonly graduations: readonly AchievementGraduation[]
   /** 該当が無ければ空の並び。 */
   readonly milestones: readonly AchievementMilestone[]
-  /** その日に既に日記があるか（続きとして書き足す1行を足す）。 */
-  readonly alreadyWritten: boolean
+  /** その日の既にある段落の本文（古い順）。あれば続きとして書き足す頼みと一緒に載せる。無ければ空の並び。 */
+  readonly sameDayParagraphs: readonly string[]
+  /** 対象の日より前のいちばん新しい日記の最後の段落。あれば繰り返しを避けるために見せる。 */
+  readonly recentDiaryParagraph?: string
 }): string {
   const dayPhrase = achievementRequestDayPhrase(params.date, params.today)
   const lines = [
@@ -158,14 +163,42 @@ export function achievementReflectionRequestText(params: {
   if (surpriseLines.length > 0) {
     lines.push("小さな驚き:", ...surpriseLines)
   }
-  if (params.alreadyWritten) {
-    lines.push("この日の日記は既にあるので、続きとして書き足す。")
+  if (params.sameDayParagraphs.length > 0) {
+    lines.push(
+      "この日の日記は既にあるので、続きとして書き足す。同じ中身を繰り返さず、続きを書く。",
+      "この日の既にある段落:",
+      newestSide(params.sameDayParagraphs.join("\n\n"), SAME_DAY_PARAGRAPHS_MAX_CHARS),
+    )
+  }
+  if (params.recentDiaryParagraph !== undefined) {
+    lines.push(
+      "直近の日記の最後の段落（同じ書き出し・言い回し・締め方を繰り返さないために見せる。中身に触れなくてよい）:",
+      clipText(params.recentDiaryParagraph, RECENT_DIARY_PARAGRAPH_MAX_CHARS).head,
+    )
   }
   lines.push(
-    "日記は diary ツールで1回書いて。本文はこの日の仕事の感想とねぎらいを短く。しおりには終えたタスクから1件を選び、選んだ理由を添える。ファイルやログは読みに行かず、この一覧だけで書いてほしい。次にやることの提案はいらない。",
+    "日記は diary ツールで1回書いて。本文は次のとおりに書く。",
+    "- 件数から書き始めない（数は画面に出ている）。",
+    "- この日のタスクから1つを選び、その仕事の前に何に困っていて、今は何ができるかを具体的に書く。",
+    "- 心が動いた所をひとつ、その訳と一緒に書く。",
+    "- 材料に無い出来事・会話・場面を作らない。材料に書かれていないことを、利用者が言った・決めた・気づいたことにしない。",
+    "- この頼みの言い回しを、本文でそのまま使わない。",
+    "- 記法（*・#・バッククォート）を使わず、段落は空行で区切る。",
+    `- ${String(DIARY_REQUEST_BODY_CHARS)}字までにする。`,
+    "一覧の［取り下げ］は終えずに閉じたタスク、［振り返り由来］はエージェントが振り返りで見つけて積んだタスク。",
+    "しおりには終えたタスクから1件を選び、選んだ理由を添える。ファイルやログは読みに行かず、この一覧だけで書いてほしい。次にやることの提案はいらない。",
   )
   return lines.join("\n")
 }
+
+/** 書き足しの日に見せる、その日の既にある段落の字数の上限（コードポイント）。 */
+const SAME_DAY_PARAGRAPHS_MAX_CHARS = 600
+
+/** 直近の日記の最後の段落を見せる字数の上限（コードポイント）。 */
+const RECENT_DIARY_PARAGRAPH_MAX_CHARS = 300
+
+/** 依頼文で頼む本文の字数（受け付けの上限とは別）。 */
+const DIARY_REQUEST_BODY_CHARS = 400
 
 /** 前の日の日付キー（`Temporal.PlainDate` の引き算。時計は読まない）。 */
 export function previousDateKey(dateKey: DateKey): DateKey {
@@ -190,6 +223,12 @@ export function resolveAchievementDateKey(
     return today
   }
   return selection.date > today ? today : selection.date
+}
+
+/** 上限を超えるときは、新しい側（末尾）を残す。 */
+function newestSide(text: string, maxLength: number): string {
+  const codePoints = [...text]
+  return codePoints.length <= maxLength ? text : codePoints.slice(-maxLength).join("")
 }
 
 /** 「小さな驚き:」の下に並べる行（卒業→節目の順）。該当が無ければ空。 */

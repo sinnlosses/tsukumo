@@ -103,9 +103,7 @@ function diaryServer(intake: DiaryIntake, expressions: readonly ExpressionChoice
         DIARY_TOOL_NAME,
         DIARY_TOOL_DESCRIPTION,
         {
-          body: z
-            .string()
-            .describe("日記の本文。キャラクターの口調で、この日の仕事の感想とねぎらいを短く"),
+          body: z.string().describe("日記の本文。キャラクターの口調で、400字まで"),
           expression: z
             .enum(diaryExpressionEnum(expressions))
             .describe(diaryExpressionGuide(expressions)),

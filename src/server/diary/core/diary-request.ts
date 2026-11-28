@@ -42,7 +42,13 @@ export async function buildDiaryWriteRequest(
     materialTasks: day.materialTasks,
     graduations: achievement.graduations,
     milestones: achievement.milestones,
-    alreadyWritten: achievement.diary.kind === "written",
+    sameDayParagraphs:
+      achievement.diary.kind === "written"
+        ? achievement.diary.diary.paragraphs.map((paragraph) => paragraph.body)
+        : [],
+    ...(day.recentDiaryParagraph === undefined
+      ? {}
+      : { recentDiaryParagraph: day.recentDiaryParagraph }),
   })
   return {
     kind: "request",

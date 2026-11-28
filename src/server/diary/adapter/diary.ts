@@ -12,6 +12,7 @@ import { basename, dirname, join } from "node:path"
 
 import { identity, sortBy } from "remeda"
 
+import type { DiaryDayRead } from "../../../shared/achievement/achievement.ts"
 import type { CharacterPackName } from "../../../shared/character-pack/character-pack-name.ts"
 import { parseDateKey, type DateKey } from "../../../shared/diary/date-key.ts"
 import {
@@ -126,6 +127,36 @@ export async function listDiaryDates(
     return date === undefined ? [] : [date]
   })
   return sortBy(dates, [identity(), "desc"])
+}
+
+/**
+ * 日記の依頼文の材料に、その日の日記の状態と、対象の日より前のいちばん新しい日記の最後の段落を合わせる。
+ * 成果が `known` でないときはそのまま返す。前の日記が無い・読めないときは `recentDiaryParagraph` を足さない。
+ */
+export async function readDiaryDayWithRecent(
+  cwd: string,
+  day: DiaryDayRead,
+  root: string = tsukumoHomePath("diary"),
+): Promise<DiaryDayRead> {
+  if (day.achievement.kind !== "known") {
+    return day
+  }
+  const { date } = day.achievement
+  const [diary, dates] = await Promise.all([
+    readDiaryDay(cwd, date, root),
+    listDiaryDates(cwd, root),
+  ])
+  const merged: DiaryDayRead = { ...day, achievement: { ...day.achievement, diary } }
+  const previous = dates.find((listed) => listed < date)
+  if (previous === undefined) {
+    return merged
+  }
+  const previousDiary = await readDiaryDay(cwd, previous, root)
+  const lastParagraph =
+    previousDiary.kind === "written" ? previousDiary.diary.paragraphs.at(-1) : undefined
+  return lastParagraph === undefined
+    ? merged
+    : { ...merged, recentDiaryParagraph: lastParagraph.body }
 }
 
 function diaryFilePath(root: string, repositoryId: string, date: DateKey): string {

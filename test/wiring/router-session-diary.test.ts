@@ -7,7 +7,7 @@ import type {
 import type { DailyAchievement } from "../../src/shared/achievement/achievement.ts"
 import { FRAME_ERROR_REASON } from "../../src/shared/frame-error-reason.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
-import { characterChangedEvent } from "../fixture/character.ts"
+import { characterChangedEvent, characterPackName } from "../fixture/character.ts"
 import { REQUEST_EVENT, startRouter } from "../fixture/command-router.ts"
 import { dateKey } from "../fixture/date-key.ts"
 
@@ -147,6 +147,45 @@ describe("createSocketRouter（session）", () => {
       const text = writer.calls[0]?.requestText ?? ""
       expect(text).toContain("- 09:30 T-1 ［取り下げ］［振り返り由来］架空のタスク")
       expect(text).not.toContain("着手前")
+    })
+
+    it("日記のある日は書き足しの頼みと既にある段落、直近の日記を依頼文に載せる", async () => {
+      const writer = createStubDiaryWriter()
+      const { commands } = startRouter(
+        "written",
+        () =>
+          Promise.resolve({
+            achievement: {
+              ...KNOWN_DAY,
+              diary: {
+                kind: "written",
+                diary: {
+                  version: 1,
+                  date: dateKey("2026-09-23"),
+                  paragraphs: [
+                    {
+                      writtenAt: "2026-09-23T10:00:00+00:00",
+                      body: "架空の既にある段落",
+                      expression: "default",
+                      writer: { pack: characterPackName("tsukumo"), name: "つくも" },
+                    },
+                  ],
+                  bookmark: { kind: "none" },
+                },
+              },
+            },
+            materialTasks: [],
+            recentDiaryParagraph: "架空の前の日の最後",
+          }),
+        writer.source,
+      )
+
+      await commands.session.reflectAchievement({ date: "2026-09-23" })
+
+      const text = writer.calls[0]?.requestText ?? ""
+      expect(text).toContain("続きとして書き足す")
+      expect(text).toContain("架空の既にある段落")
+      expect(text).toContain("架空の前の日の最後")
     })
 
     it.each<[string, DailyAchievement | undefined]>([

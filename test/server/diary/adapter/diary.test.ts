@@ -9,7 +9,9 @@ import {
   appendDiaryParagraph,
   listDiaryDates,
   readDiaryDay,
+  readDiaryDayWithRecent,
 } from "../../../../src/server/diary/adapter/diary.ts"
+import type { DiaryDayRead } from "../../../../src/shared/achievement/achievement.ts"
 import type { DateKey } from "../../../../src/shared/diary/date-key.ts"
 import { characterPackName } from "../../../fixture/character.ts"
 import { dateKey } from "../../../fixture/date-key.ts"
@@ -165,6 +167,47 @@ describe("listDiaryDates", () => {
     await appendDiaryParagraph(repository, paragraphInput(DAY_22, "架空の本文"), diary)
 
     expect(await listDiaryDates(repository, diary)).toEqual([DAY_23, DAY_22, DAY_20])
+  })
+})
+
+describe("readDiaryDayWithRecent", () => {
+  const knownDay = (date: DateKey): DiaryDayRead => ({
+    achievement: {
+      kind: "known",
+      date,
+      today: date,
+      doneTasks: [],
+      graduations: [],
+      milestones: [],
+      diary: { kind: "none" },
+    },
+    materialTasks: [],
+  })
+
+  it("前の日が2つあるときはいちばん新しい日を選び、その日の最後の段落を取る", async () => {
+    await appendDiaryParagraph(repository, paragraphInput(DAY_20, "架空の古い日"), diary)
+    await appendDiaryParagraph(repository, paragraphInput(DAY_22, "架空の前の日の1段落目"), diary)
+    await appendDiaryParagraph(repository, paragraphInput(DAY_22, "架空の前の日の2段落目"), diary)
+
+    const read = await readDiaryDayWithRecent(repository, knownDay(DAY_23), diary)
+
+    expect(read.recentDiaryParagraph).toBe("架空の前の日の2段落目")
+    expect(read.achievement).toMatchObject({ diary: { kind: "none" } })
+  })
+
+  it("同じ日だけの日記では欄を足さず、その日の日記を合わせる", async () => {
+    await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の本文"), diary)
+
+    const read = await readDiaryDayWithRecent(repository, knownDay(DAY_23), diary)
+
+    expect(read).not.toHaveProperty("recentDiaryParagraph")
+    expect(read.achievement).toMatchObject({ diary: { kind: "written" } })
+  })
+
+  it("成果が unknown ならそのまま返す", async () => {
+    const day: DiaryDayRead = { achievement: { kind: "unknown" }, materialTasks: [] }
+
+    expect(await readDiaryDayWithRecent(repository, day, diary)).toBe(day)
   })
 })
 

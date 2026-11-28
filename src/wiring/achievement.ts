@@ -9,7 +9,11 @@ import {
 } from "../server/achievement/adapter/closed-issue.ts"
 import { todayLocalDateKey } from "../server/adapter/local-time.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
-import { listDiaryDates, readDiaryDay } from "../server/diary/adapter/diary.ts"
+import {
+  listDiaryDates,
+  readDiaryDay,
+  readDiaryDayWithRecent,
+} from "../server/diary/adapter/diary.ts"
 import { readBeadsIssuesById } from "../server/repository/adapter/beads/beads.ts"
 import { readFakeBeadsIssuesById } from "../server/repository/adapter/beads/fake-beads.ts"
 import type { DoneTodayRead } from "../server/session-driver/core/present-scene.ts"
@@ -92,7 +96,7 @@ export function wireAchievement(
         const result = await readDiaryDayMaterial(date, today, achievementCache, (beadsIds) =>
           readIssuesById(context.cwd, beadsIds),
         )
-        return result.kind === "ok" ? result.day : undefined
+        return result.kind === "ok" ? readDiaryDayWithRecent(context.cwd, result.day) : undefined
       },
     },
     warmUp: () => {

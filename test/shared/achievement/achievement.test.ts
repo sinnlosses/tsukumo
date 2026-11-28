@@ -61,6 +61,8 @@ function materialTask(
 
 const ONE_TASK: readonly DiaryMaterialTask[] = [materialTask("T-1", "架空のタスク")]
 
+const NO_PARAGRAPHS: readonly string[] = []
+
 describe("achievementReflectionRequestText", () => {
   const BASE = {
     date: dateKey("2026-09-24"),
@@ -68,7 +70,7 @@ describe("achievementReflectionRequestText", () => {
     materialTasks: ONE_TASK,
     graduations: [],
     milestones: [],
-    alreadyWritten: false,
+    sameDayParagraphs: NO_PARAGRAPHS,
   }
 
   it("今日の依頼文を、終えたタスクの数と一覧としおりの頼みで組む", () => {
@@ -148,8 +150,52 @@ describe("achievementReflectionRequestText", () => {
     expect(achievementReflectionRequestText(BASE)).not.toContain("小さな驚き")
   })
 
-  it("その日に既に日記があれば、続きとして書き足す1行を足す", () => {
-    const text = achievementReflectionRequestText({ ...BASE, alreadyWritten: true })
-    expect(text).toContain("この日の日記は既にあるので、続きとして書き足す。")
+  it("その日に既に日記があれば、続きとして書き足す頼みと既にある段落を載せる", () => {
+    const text = achievementReflectionRequestText({
+      ...BASE,
+      sameDayParagraphs: ["架空の1段落目", "架空の2段落目"],
+    })
+    expect(text).toContain(
+      "この日の日記は既にあるので、続きとして書き足す。同じ中身を繰り返さず、続きを書く。",
+    )
+    expect(text).toContain("この日の既にある段落:\n架空の1段落目\n\n架空の2段落目")
+  })
+
+  it("既にある段落が600字を超えたら、新しい側を600字残す", () => {
+    const old = "古".repeat(400)
+    const recent = "新".repeat(300)
+    const text = achievementReflectionRequestText({ ...BASE, sameDayParagraphs: [old, recent] })
+    expect(text).toContain(`${"古".repeat(298)}\n\n${recent}`)
+    expect(text).not.toContain("古".repeat(299))
+  })
+
+  it("既にある段落が無ければ、書き足しの頼みを出さない", () => {
+    const text = achievementReflectionRequestText(BASE)
+    expect(text).not.toContain("既にある")
+  })
+
+  it("直近の日記があれば、繰り返しを避けるために300字まで載せる", () => {
+    const text = achievementReflectionRequestText({
+      ...BASE,
+      recentDiaryParagraph: "前".repeat(350),
+    })
+    expect(text).toContain(
+      "直近の日記の最後の段落（同じ書き出し・言い回し・締め方を繰り返さないために見せる。中身に触れなくてよい）:\n" +
+        "前".repeat(300),
+    )
+    expect(text).not.toContain("前".repeat(301))
+  })
+
+  it("直近の日記が無ければ行を出さない", () => {
+    expect(achievementReflectionRequestText(BASE)).not.toContain("直近の日記")
+  })
+
+  it("末尾の指示が、件数から書き始めない・1つを選ぶ・材料に無いことを作らない・400字までを頼む", () => {
+    const text = achievementReflectionRequestText(BASE)
+    expect(text).toContain("件数から書き始めない")
+    expect(text).toContain("その仕事の前に何に困っていて、今は何ができるか")
+    expect(text).toContain("心が動いた所をひとつ、その訳と一緒に書く")
+    expect(text).toContain("利用者が言った・決めた・気づいたことにしない")
+    expect(text).toContain("400字までにする")
   })
 })

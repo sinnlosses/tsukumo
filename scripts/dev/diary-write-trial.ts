@@ -18,6 +18,7 @@ import {
 } from "../../src/server/achievement/adapter/closed-issue.ts"
 import { createServerClock, todayLocalDateKey } from "../../src/server/adapter/local-time.ts"
 import { listCharacterPacks } from "../../src/server/character-pack/adapter/character-pack.ts"
+import { readDiaryDayWithRecent } from "../../src/server/diary/adapter/diary.ts"
 import { queryDiary } from "../../src/server/diary/adapter/sdk-diary.ts"
 import { buildDiaryWriteRequest } from "../../src/server/diary/core/diary-request.ts"
 import { createDiaryWriter } from "../../src/server/diary/core/diary-writer.ts"
@@ -81,7 +82,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const result = await readDiaryDayMaterial(day, today, cache, (beadsIds) =>
       readBeadsIssuesById(cwd, beadsIds),
     )
-    return result.kind === "ok" ? result.day : undefined
+    return result.kind === "ok" ? readDiaryDayWithRecent(cwd, result.day) : undefined
   })
   if (built.kind === "unavailable") {
     process.stderr.write("その日の成果が読めない、または終えたタスクが無い\n")
