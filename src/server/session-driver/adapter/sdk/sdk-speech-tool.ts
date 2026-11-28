@@ -52,6 +52,7 @@ export function speakTool(
         ? { content: [{ type: "text" as const, text: rejection.text }], isError: true }
         : { content: [{ type: "text" as const, text: "ok" }] }
     },
+    { alwaysLoad: true },
   )
 }
 

@@ -71,6 +71,7 @@ export function workPlanTool(review: CallReview) {
         isError: answer.isError,
       }
     },
+    { alwaysLoad: true },
   )
 }
 
@@ -98,6 +99,7 @@ export function phaseResultTool(review: CallReview, onEvent: (event: SessionEven
         isError: answer.isError,
       }
     },
+    { alwaysLoad: true },
   )
 }
 

@@ -35,6 +35,8 @@ import {
  * `report` が返すのは差し戻すときの規約違反だけ、`work_plan` が返すのは `CallReview` が受け付けなかったときの直し方だけ。
  *
  * 常に載るのは `speak` で、`remember` / `forget` は雑談モードのときだけ載る。
+ * `speak` と `work_plan` と `phase_result` は `alwaysLoad` で常時読み込みにし、ツールの検索（`ToolSearch`）で引く往復を省く。
+ * サーバ単位の `alwaysLoad` にしないのは、遅延のままにしたい `report` まで常駐するため。
  * 仕事のときに `remember` / `forget` を出すと、作業の文脈が人格に入り込む経路になる。
  *
  * `report` は仕事のときだけ載る（仕事ではレポートを常にこれで受け取る。雑談は本文を書かない決まりなので載せない）。

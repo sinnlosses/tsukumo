@@ -7,7 +7,11 @@ import { z } from "zod"
 /** `tools/list` の応答のうち、ここで読む形（名前の並び）。 */
 const TOOLS_LIST_REPLY = z.object({
   id: z.literal(1),
-  result: z.object({ tools: z.array(z.object({ name: z.string() })) }),
+  result: z.object({
+    tools: z.array(
+      z.object({ name: z.string(), _meta: z.record(z.string(), z.unknown()).optional() }),
+    ),
+  }),
 })
 
 /** `tools/call` の応答のうち、ここで読む形（文面と `isError` と、ターンを閉じる印）。 */
@@ -24,6 +28,16 @@ const TOOLS_CALL_REPLY = z.object({
 export async function listedToolNames(server: McpSdkServerConfigWithInstance): Promise<string[]> {
   const reply = await mcpRequest(server, "tools/list", {}, TOOLS_LIST_REPLY)
   return reply.result.tools.map((tool) => tool.name)
+}
+
+/** 常時読み込みの印（`_meta["anthropic/alwaysLoad"]`）が付いたツールの名前の並び。 */
+export async function alwaysLoadedToolNames(
+  server: McpSdkServerConfigWithInstance,
+): Promise<string[]> {
+  const reply = await mcpRequest(server, "tools/list", {}, TOOLS_LIST_REPLY)
+  return reply.result.tools
+    .filter(({ _meta: meta }) => meta?.["anthropic/alwaysLoad"] === true)
+    .map((tool) => tool.name)
 }
 
 /** ツールを1回呼び、文面・`isError`・ターンを閉じる印を読む。 */
