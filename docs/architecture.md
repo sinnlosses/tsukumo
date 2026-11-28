@@ -175,3 +175,4 @@
 | `docs/architecture/adr/0094-diary-material-and-day-fields.md`                   | 成果の日記の材料を広げ、「この日の名前」と「できるようになったこと」を日単位の欄で持つ                | 採用                   |
 | `docs/architecture/adr/0095-report-minimap-middle-modules.md`                   | レポートのミニマップは、変えた中のモジュールを大のモジュールの箱の中に札で描く                        | 採用                   |
 | `docs/architecture/adr/0096-diary-day-name-as-title.md`                         | 日記の「この日の名前」を題にし、しおりを「できるようになったこと」へ溶かす                            | 採用                   |
+| `docs/architecture/adr/0097-usage-proposal-fields-and-tracking.md`              | 見直しの提案に欄を足して畳み、採用した提案の効果を次の見直しで1回だけ比べる                           | 採用                   |

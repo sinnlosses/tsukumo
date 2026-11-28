@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>見直しの提案カード — 場面（?form=a|b|c&amp;open=1）</title>
+<style>
+  /* 色・字の段・余白は src/browser/styles/theme.css と usage-review-card.module.css の値を写した。
+     差し色はキャラクターのパックが上書きするので、撮った実物の色（ティール）に合わせた。 */
+  :root {
+    color-scheme: dark;
+    --ground: #191720;
+    --accent: #79d9c3;
+    --state-warn: #f2b544;
+    --state-ok: #8fd6a8;
+    --usage-card: #1d1c26;
+    --usage-well: #15141b;
+    --usage-rule: #2e2d38;
+    --usage-rule-quiet: #26252f;
+    --usage-ink: #eceaf1;
+    --usage-ink-cell: #d4d2dc;
+    --usage-ink-soft: #c9c7d1;
+    --usage-ink-label: #9a98a6;
+    --usage-ink-note: #8a8896;
+    --usage-ink-faint: #6f6d7a;
+    --usage-bar-track: #26252f;
+    --font-label: 0.75rem;
+    --font-body: 0.875rem;
+    --font-mono: ui-monospace, SFMono-Regular, monospace;
+    --space-2xs: 0.125rem;
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 0.75rem;
+    --space-lg: 1rem;
+    --space-xl: 1.25rem;
+    --space-2xl: 1.5rem;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 1rem;
+    --inset-control: var(--space-sm) var(--space-md);
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+  body { margin: 0; background: var(--ground); color: var(--usage-ink); font: 14px/1.6 system-ui, "Hiragino Sans", sans-serif; }
+  .stage { padding: 20px; }
+  .review {
+    max-width: 952px; margin: 0 auto;
+    display: flex; flex-direction: column; gap: var(--space-xl);
+    padding: var(--space-xl) var(--space-2xl);
+    border-radius: var(--radius-xl);
+    border: 1px solid color-mix(in srgb, var(--usage-rule), var(--accent) 30%);
+    background: color-mix(in srgb, var(--usage-card), var(--accent) 6%);
+  }
+  .head { display: flex; align-items: flex-start; gap: var(--space-lg); }
+  .face { width: 2.75rem; height: 2.75rem; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 2px var(--accent); background: radial-gradient(circle at 50% 38%, #e9e6f0 0 30%, #9aa3b8 31% 100%); }
+  .bubble { flex: 1 1 auto; min-width: 0; padding: var(--space-sm) var(--space-lg); border-radius: var(--radius-sm) var(--radius-xl) var(--radius-xl) var(--radius-xl); border: 1px solid color-mix(in srgb, var(--usage-rule), var(--accent) 30%); background: color-mix(in srgb, var(--usage-well), var(--accent) 10%); }
+  .bubble b { display: block; color: var(--accent); font-size: var(--font-label); letter-spacing: 0.04em; }
+  .bubble p { margin: 0; font-size: var(--font-body); line-height: 1.7; }
+  .meta { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-sm); flex-shrink: 0; }
+  .stamp { color: var(--usage-ink-faint); font-family: var(--font-mono); font-size: var(--font-label); white-space: nowrap; }
+  .quiet-btn { padding: var(--inset-control); border: 1px solid var(--usage-rule); border-radius: var(--radius-md); background: none; color: var(--usage-ink-cell); font: inherit; font-size: var(--font-label); white-space: nowrap; }
+
+  .list { display: flex; flex-direction: column; gap: var(--space-md); }
+  .group-title { margin: var(--space-sm) 0 0; color: var(--usage-ink-label); font-size: var(--font-label); font-weight: 700; letter-spacing: 0.04em; }
+  .group-title span { color: var(--usage-ink-faint); font-weight: 400; margin-left: var(--space-sm); }
+
+  .card {
+    container-type: inline-size;
+    border: 1px solid var(--usage-rule);
+    border-radius: var(--radius-xl);
+    background: var(--usage-well);
+  }
+  .card-in { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg) var(--space-xl); }
+  .row { display: flex; align-items: flex-start; gap: var(--space-lg); }
+  .body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--space-xs); }
+  .title { margin: 0; color: var(--usage-ink); font-size: var(--font-body); font-weight: 700; }
+  .line { margin: 0; font-size: var(--font-label); line-height: 1.7; color: var(--usage-ink-cell); }
+  .line .k { color: var(--usage-ink-note); }
+  .line.soft { color: var(--usage-ink-label); }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  code { font-family: var(--font-mono); font-size: var(--font-label); color: var(--usage-ink-soft); background: var(--usage-card); border: 1px solid var(--usage-rule); border-radius: var(--radius-sm); padding: 0 var(--space-xs); }
+
+  /* 効きめの札（今と同じ3段の色）。 */
+  .impact { display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; width: 3.5rem; height: 3.5rem; border-radius: var(--radius-lg); font-size: var(--font-label); font-weight: 700; }
+  .impact-large { background: var(--accent); color: var(--ground); }
+  .impact-medium { background: var(--state-warn); color: var(--ground); }
+  .impact-small { background: var(--usage-rule); color: var(--usage-ink-label); }
+
+  /* 分類の札。色を足さず、枠と字だけで分ける。 */
+  .cat { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 0 var(--space-sm); border: 1px solid var(--usage-rule); border-radius: 999px; color: var(--usage-ink-label); font-size: var(--font-label); font-weight: 400; white-space: nowrap; vertical-align: 1px; margin-left: var(--space-sm); }
+
+  details.more { border-top: 1px solid var(--usage-rule-quiet); margin-top: var(--space-xs); }
+  details.more > summary { cursor: pointer; padding: var(--space-sm) 0 0; color: var(--usage-ink-label); font-size: var(--font-label); list-style: none; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::before { content: ""; display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: var(--space-sm); border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); vertical-align: 2px; }
+  details.more[open] > summary::before { transform: rotate(45deg); }
+  details.more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-xs) var(--space-lg); margin: var(--space-sm) 0 0; font-size: var(--font-label); line-height: 1.7; }
+  dl.facts dt { color: var(--usage-ink-note); }
+  dl.facts dd { margin: 0; color: var(--usage-ink-cell); min-width: 0; overflow-wrap: anywhere; }
+  dl.facts a { color: color-mix(in srgb, var(--usage-ink), var(--accent) 55%); text-underline-offset: 3px; }
+
+  /* ボタンの行はカードの下側。 */
+  .actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-sm); padding: var(--space-sm) var(--space-xl); border-top: 1px solid var(--usage-rule-quiet); }
+  .actions .hint { margin-right: auto; color: var(--usage-ink-faint); font-size: var(--font-label); }
+  .primary { padding: var(--inset-control); border: 1px solid color-mix(in srgb, var(--usage-rule), var(--accent) 45%); border-radius: var(--radius-md); background: none; color: color-mix(in srgb, var(--usage-ink), var(--accent) 55%); font: inherit; font-size: var(--font-label); white-space: nowrap; }
+  .dismiss { padding: var(--space-sm); border: none; background: none; color: var(--usage-ink-faint); font: inherit; font-size: var(--font-label); }
+
+  /* 前後（採用した提案の効果）。 */
+  .effects { border: 1px solid var(--usage-rule); border-radius: var(--radius-xl); background: var(--usage-well); padding: var(--space-md) var(--space-xl); display: flex; flex-direction: column; gap: var(--space-sm); }
+  .effects h3 { margin: 0; font-size: var(--font-label); color: var(--usage-ink-label); font-weight: 700; letter-spacing: 0.04em; }
+  .effect { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs) var(--space-lg); align-items: center; font-size: var(--font-label); }
+  .effect .name { color: var(--usage-ink-cell); }
+  .effect .delta { font-family: var(--font-mono); color: var(--usage-ink); white-space: nowrap; }
+  .effect .delta .down { color: var(--state-ok); }
+  .effect .sub { grid-column: 1 / -1; color: var(--usage-ink-faint); }
+  .bars { grid-column: 1 / -1; display: grid; grid-template-columns: 3.5rem 1fr; gap: 2px var(--space-sm); align-items: center; color: var(--usage-ink-faint); }
+  .bar { height: 0.375rem; border-radius: var(--radius-sm); background: var(--usage-bar-track); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--usage-ink-faint); }
+  .bar.after i { background: var(--state-ok); }
+
+  /* 単発の大口。 */
+  .burst { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); align-items: baseline; padding: var(--space-sm) var(--space-lg); border: 1px dashed var(--usage-rule); border-radius: var(--radius-lg); font-size: var(--font-label); color: var(--usage-ink-label); }
+  .burst b { color: var(--usage-ink-cell); font-weight: 700; }
+
+  /* 案B: 数を主役にする左の列。 */
+  .figure { flex-shrink: 0; width: 6.5rem; display: flex; flex-direction: column; gap: 2px; padding-left: var(--space-md); border-left: 3px solid var(--usage-rule); }
+  .figure.large { border-left-color: var(--accent); }
+  .figure.medium { border-left-color: var(--state-warn); }
+  .figure .big { font-family: var(--font-mono); font-size: 1.25rem; font-weight: 700; color: var(--usage-ink); line-height: 1.2; }
+  .figure .small { font-size: var(--font-label); color: var(--usage-ink-label); }
+
+  /* 案C: 1行に畳んだ提案。 */
+  details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: var(--space-md); padding: var(--space-md) var(--space-xl); }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary::after { content: ""; flex-shrink: 0; width: 0.45rem; height: 0.45rem; border-right: 1.5px solid var(--usage-ink-label); border-bottom: 1.5px solid var(--usage-ink-label); transform: rotate(45deg); margin-left: var(--space-sm); }
+  details.fold[open] > summary::after { transform: rotate(-135deg); }
+  details.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-xl); }
+  .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; flex-shrink: 0; background: var(--usage-ink-faint); }
+  .dot.large { background: var(--accent); }
+  .dot.medium { background: var(--state-warn); }
+  details.fold .title { flex: 1 1 auto; min-width: 0; }
+  details.fold .pct { font-family: var(--font-mono); font-size: var(--font-label); color: var(--usage-ink-cell); white-space: nowrap; }
+  details.fold .open-body { padding: 0 var(--space-xl) var(--space-md) calc(var(--space-xl) + 0.5rem + var(--space-md)); display: flex; flex-direction: column; gap: var(--space-xs); }
+
+  @container (max-width: 560px) {
+    .row { flex-wrap: wrap; }
+    .figure { width: auto; flex-direction: row; align-items: baseline; gap: var(--space-sm); border-left: none; padding-left: 0; border-top: 3px solid var(--usage-rule); padding-top: var(--space-xs); }
+    .figure.large { border-top-color: var(--accent); }
+    .figure.medium { border-top-color: var(--state-warn); }
+    .actions { justify-content: flex-start; flex-wrap: wrap; }
+    .actions .hint { flex-basis: 100%; }
+    dl.facts { grid-template-columns: 1fr; gap: 0; }
+    dl.facts dd { margin-bottom: var(--space-xs); }
+    details.fold .open-body { padding-left: var(--space-xl); }
+    details.fold > summary { flex-wrap: wrap; row-gap: var(--space-xs); }
+    details.fold .title { flex: 1 1 0; }
+    details.fold > summary::after { order: 1; }
+    details.fold .pct { order: 2; flex-basis: 100%; padding-left: calc(0.5rem + var(--space-md)); }
+  }
+  @media (max-width: 760px) {
+    .stage { padding: 12px; }
+    .review { padding: var(--space-lg); }
+    .head { flex-wrap: wrap; }
+    .meta { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="stage"><section class="review" id="review" aria-label="減らし方を見てもらう"></section></div>
+<script>
+// 中身はすべて架空。実際の見直しの結果（~/.tsukumo/ の下）は写していない。
+const PROPOSALS = [
+  {
+    impact: "large", category: "setting", title: "使っていない MCP サーバ demo-files を外す",
+    change: ["設定", "mcpServers.demo-files"],
+    estimate: { plain: 4.1, priced: 2.6, tokens: "約 1.2M", bound: "upper", confidence: "高" },
+    loss: "demo-files のツールが使えなくなる",
+    action: "設定から demo-files のサーバを外す。",
+    evidence: "7 日 · 312 ターン / 41 セッション",
+    source: ["MCP（公式）", "https://code.claude.com/docs/en/mcp.md"],
+    metric: "MCP ツール定義の読みの割合（いま 4.1%）",
+    basis: "定義は毎ステップ読まれ、期間中の呼び出しは 0 回。全部外した場合の上限。",
+    followUp: "delegate",
+  },
+  {
+    impact: "medium", category: "design", title: "レビュー役のサブエージェントに常駐文書を載せない",
+    change: ["定義", ".claude/agents/reviewer.md"],
+    estimate: { plain: 2.2, priced: 1.9, tokens: "約 640k", bound: "expected", confidence: "中" },
+    loss: "規約とメモリがレビュー役に届かなくなる",
+    action: "定義に omitClaudeMd を足し、要る規約だけを skills で読み込ませる。",
+    evidence: "7 日 · 58 回の起動",
+    source: ["サブエージェント（公式）", "https://code.claude.com/docs/en/sub-agents.md"],
+    metric: "エージェントの読みに占める常駐文書（いま 11%）",
+    basis: "1 回の起動で常駐文書が約 11k トークン。半分に絞れたら、の見積もり。",
+    followUp: "task",
+  },
+  {
+    impact: "small", category: "habit", title: "タスクの区切りでセッションを新しくする",
+    change: ["なし（設定もファイルも変えない）", ""],
+    estimate: { plain: 1.3, priced: 1.1, tokens: "約 380k", bound: "expected", confidence: "低" },
+    loss: "区切ると会話の文脈が消える",
+    action: "1 つのタスクが終わったら新しいセッションで次を始める。",
+    evidence: "7 日 · 20 万超のステップ 96 回",
+    source: ["モデルの設定（公式）", "https://code.claude.com/docs/en/model-config.md"],
+    metric: "20 万を超えたステップの超過分（いま 6.0%）",
+    basis: "超過分の 2 割が区切りの後ろで起きている、という仮定。",
+    followUp: "none",
+  },
+]
+
+const EFFECTS = [
+  { title: "架空のツールの結果を絞る", adopted: "11-20 に tsukumo に頼んだ", metric: "架空のツールの結果の割合", before: 9.8, after: 3.1, days: 7 },
+]
+
+const BURST = { name: "架空のワークフロー audit-sweep", count: 1, tokens: "約 3.4M", share: 11 }
+
+const CATEGORY = {
+  setting: ["設定 1 行", "設定を 1 か所変えれば済む"],
+  habit: ["使い方", "設定は変えず、使い方を変える"],
+  design: ["設計の変更", "定義やファイルの組み直しが要る"],
+}
+const IMPACT = { large: "大", medium: "中", small: "小" }
+const FOLLOW_UP = { delegate: "tsukumo に頼む", task: "タスクにする" }
+const BOUND = { upper: "全部外した場合の上限", expected: "見込み" }
+
+const params = new URLSearchParams(location.search)
+const form = params.get("form") ?? "a"
+const open = params.get("open") === "1"
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+
+function head(bubble) {
+  return `<div class="head"><div class="face" role="img" aria-label="キャラクターの顔（架空）"></div>
+    <div class="bubble"><b>tsukumo</b><p>${esc(bubble)}</p></div>
+    <div class="meta"><span class="stamp">11-28 20:10 · 直近 7 日</span><button class="quiet-btn" type="button">もう一度見てもらう</button></div></div>`
+}
+
+function estimateText(e) {
+  return `<span class="num">${e.plain}%</span>（API 単価換算 <span class="num">${e.priced}%</span>）· ${BOUND[e.bound]} · 確かさ ${e.confidence}`
+}
+
+function actions(p, hint) {
+  const primary = p.followUp === "none"
+    ? `<button class="primary" type="button">自分でやった</button>`
+    : `<button class="primary" type="button">${FOLLOW_UP[p.followUp]}</button>`
+  const h = hint ? `<span class="hint">${esc(hint)}</span>` : ""
+  return `<div class="actions">${h}${primary}<button class="dismiss" type="button">見送る</button></div>`
+}
+
+function changeText(p) {
+  return p.change[1] === "" ? esc(p.change[0]) : `${esc(p.change[0])} <code>${esc(p.change[1])}</code>`
+}
+
+function facts(p, keys) {
+  const all = {
+    change: ["変えるもの", changeText(p)],
+    estimate: ["見積もり", `${estimateText(p.estimate)} · <span class="num">${p.estimate.tokens}</span> トークン`],
+    loss: ["失うもの", esc(p.loss)],
+    evidence: ["根拠の件数", esc(p.evidence)],
+    source: ["出典", `<a href="${esc(p.source[1])}">${esc(p.source[0])}</a>`],
+    metric: ["確かめる数", esc(p.metric)],
+    basis: ["根拠", esc(p.basis)],
+  }
+  return `<dl class="facts">${keys.map((k) => `<dt>${all[k][0]}</dt><dd>${all[k][1]}</dd>`).join("")}</dl>`
+}
+
+function effectsBlock(withBars) {
+  return `<div class="effects"><h3>前に採用した提案のいま</h3>${EFFECTS.map((e) => `
+    <div class="effect"><span class="name">${esc(e.title)}</span>
+      <span class="delta"><span class="num">${e.before}%</span> → <span class="num down">${e.after}%</span></span>
+      ${withBars ? `<div class="bars"><span>採用時</span><span class="bar"><i style="width:${e.before * 6}%"></i></span><span>いま</span><span class="bar after"><i style="width:${e.after * 6}%"></i></span></div>` : ""}
+      <span class="sub">${esc(e.adopted)} · ${esc(e.metric)} · どちらも直近 ${e.days} 日</span></div>`).join("")}</div>`
+}
+
+function burstBlock() {
+  return `<div class="burst"><b>1 回きりの大口</b><span>${esc(BURST.name)} を ${BURST.count} 回 · <span class="num">${BURST.tokens}</span> トークン（期間の <span class="num">${BURST.share}%</span>）</span><span>提案の割合は、これを除いた恒常の消費で数えた</span></div>`
+}
+
+// 案A: 今のカードに欄を足し、常に見せる3行（見積もり・失うもの・やること）の下に残りを畳む。
+function formA() {
+  const cards = PROPOSALS.map((p) => `
+    <article class="card"><div class="card-in"><div class="row">
+      <span class="impact impact-${p.impact}"><span>効きめ</span><span>${IMPACT[p.impact]}</span></span>
+      <div class="body">
+        <h3 class="title">${esc(p.title)}<span class="cat">${CATEGORY[p.category][0]}</span></h3>
+        <p class="line"><span class="k">減る見込み：</span>${estimateText(p.estimate)}</p>
+        <p class="line"><span class="k">失うもの：</span>${esc(p.loss)}</p>
+        <p class="line"><span class="k">やること：</span>${esc(p.action)}</p>
+        <details class="more"${open ? " open" : ""}><summary>変えるもの・根拠・出典・確かめる数</summary>${facts(p, ["change", "evidence", "basis", "source", "metric"])}</details>
+      </div></div></div>
+      ${actions(p, p.followUp === "none" ? "使い方の提案なので頼む中身は無い。やったら押すと、次の見直しで前後を比べる" : "")}
+    </article>`).join("")
+  return head("架空の一言。いちばん効くのは MCP の 1 件だったよ。") + effectsBlock(false) + `<div class="list">${cards}</div>` + burstBlock()
+}
+
+// 案B: 効きめの札を数に替え、変えるものを見出しの下に常に出す。前後は棒で見せる。
+function formB() {
+  const cards = PROPOSALS.map((p) => `
+    <article class="card"><div class="card-in"><div class="row">
+      <div class="figure ${p.impact}"><span class="big">${p.estimate.plain}%</span><span class="small">単価換算 ${p.estimate.priced}%</span><span class="small">${p.estimate.bound === "upper" ? "上限" : "見込み"} · 確かさ ${p.estimate.confidence}</span></div>
+      <div class="body">
+        <h3 class="title">${esc(p.title)}</h3>
+        <p class="line soft">${CATEGORY[p.category][0]}${p.change[1] === "" ? "" : ` · ${changeText(p)}`}</p>
+        <p class="line"><span class="k">失うもの：</span>${esc(p.loss)}</p>
+        <p class="line"><span class="k">やること：</span>${esc(p.action)}</p>
+        <details class="more"${open ? " open" : ""}><summary>根拠と確かめる数</summary>${facts(p, ["evidence", "basis", "source", "metric"])}</details>
+      </div></div></div>
+      ${actions(p, p.followUp === "none" ? "頼む中身は無い。やったら押す" : "")}
+    </article>`).join("")
+  return head("架空の一言。いちばん効くのは MCP の 1 件だったよ。") + `<div class="list">${cards}</div>` + burstBlock() + effectsBlock(true)
+}
+
+// 案C: 分類ごとに束ね、1 件を 1 行に畳む。開くと残りの欄とボタンが出る。
+function formC() {
+  const groups = ["setting", "design", "habit"].map((c) => {
+    const items = PROPOSALS.filter((p) => p.category === c)
+    if (items.length === 0) return ""
+    return `<h3 class="group-title">${CATEGORY[c][0]}<span>${CATEGORY[c][1]}</span></h3>` + items.map((p, i) => `
+      <article class="card"><details class="fold"${open && c === "setting" ? " open" : ""}>
+        <summary><span class="dot ${p.impact}" aria-hidden="true"></span><span class="title">${esc(p.title)}</span><span class="pct">${p.estimate.plain}% · 単価 ${p.estimate.priced}%</span></summary>
+        <div class="open-body">${facts(p, ["change", "estimate", "loss", "evidence", "basis", "source", "metric"])}
+          <p class="line"><span class="k">やること：</span>${esc(p.action)}</p></div>
+        ${actions(p, p.followUp === "none" ? "頼む中身は無い。やったら押す" : "")}
+      </details></article>`).join("")
+  }).join("")
+  return head("架空の一言。いちばん効くのは MCP の 1 件だったよ。") + effectsBlock(false) + `<div class="list">${groups}</div>` + burstBlock()
+}
+
+document.getElementById("review").innerHTML = { a: formA, b: formB, c: formC }[form]()
+</script>
+</body>
+</html>

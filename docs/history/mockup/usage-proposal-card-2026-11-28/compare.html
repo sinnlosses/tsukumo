@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>見直しの提案カードの欄と効果の追跡 — 今と3案（2026-11-28）</title>
+<style>
+  :root { color-scheme: dark; --bg: #15131b; --ink: #ece7ef; --ink-soft: color-mix(in srgb, var(--ink) 74%, transparent); --ink-quiet: color-mix(in srgb, var(--ink) 54%, transparent); --line: color-mix(in srgb, var(--ink) 12%, transparent); --accent: #79d9c3; }
+  * { box-sizing: border-box; }
+  ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 40px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  h3 { font-size: 14px; margin: 20px 0 6px; }
+  p, li, td { color: var(--ink-soft); }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  code { font: 12.5px/1.5 ui-monospace, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-quiet); font-weight: 600; }
+  .pair { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
+  figure { margin: 8px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--ink-quiet); font-size: 12px; margin-top: 4px; text-align: center; }
+  ol.answers { margin: 8px 0 0; padding-left: 1.6em; }
+  ol.answers li { margin: 2px 0; }
+  .note { font-size: 13px; color: var(--ink-quiet); }
+  .rec { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>見直しの提案カードの欄と効果の追跡 — 今と3案</h1>
+  <p>トークン消費の見直しの提案（<code>UsageProposal</code>）は今、種類・対象・効きめ・見出し・根拠・やること・ボタンの7欄で運ばれ、「どれだけ減るか」「失うもの」「根拠の件数」は根拠の1欄の文に混ざる。どの設定を変えるのか、見積もりが上限か見込みか、確かさ、出典、採用したあと本当に減ったのかが読めない。この見本は、欄を足したカードの形を3案描き、論点 1〜8 への答えの候補を案ごとに並べる。</p>
+  <p class="note">見本の HTML は <code>scene.html?form=a|b|c</code>（<code>&amp;open=1</code> で畳んだ欄を開く）。色・字の段・余白は <code>usage-review-card.module.css</code> と <code>theme.css</code> の値を写し、差し色は撮った実物のティールに合わせた。中身はすべて架空で、実際の見直しの結果は写していない。金額は書かず、割合とトークンの数で書く。広い幅は 1000px、狭い幅は 390px（畳んだ欄を開いた状態）で撮った。</p>
+
+  <h2>今</h2>
+  <div class="pair">
+    <figure><img src="now-wide.png" alt="今の結果の区画。効きめの札・見出し・根拠・やることの3行と、右にボタン" /><figcaption>広い幅（1400×900 の実物。疑似セッションで撮影）</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今の結果の区画の狭い幅" /><figcaption>720px（760px 以下の並び）</figcaption></figure>
+  </div>
+  <p>ボタンはカードの右にあり、根拠の1行に「どれだけ」「失うもの」「件数」が混ざる。種類（設定か使い方か）・見積もりの種類・出典・確かめる数はどこにも無い。</p>
+
+  <h2>案A 今のカードに欄を足し、残りを畳む</h2>
+  <div class="pair">
+    <figure><img src="a-wide.png" alt="案Aの広い幅" /><figcaption>広い幅（畳んだ状態）</figcaption></figure>
+    <figure><img src="a-narrow.png" alt="案Aの狭い幅" /><figcaption>390px（開いた状態）</figcaption></figure>
+  </div>
+  <p>効きめの札と見出しは今のまま。見出しの横に分類の札を置き、常に見せるのは「減る見込み（割合2列・上限か見込みか・確かさ）」「失うもの」「やること」の3行。変えるもの・根拠の件数・根拠の文・出典・確かめる数は1つの畳みに入れる。ボタンはカードの下の帯へ移す。前に採用した提案の前後は区画の頭（吹き出しの下）に1か所、単発の大口は区画の末尾に1行。</p>
+  <ol class="answers">
+    <li>欄の分け方: 分類・変えるもの・見積もり（割合2列・上限か見込みか・確かさ・トークン数）・失うもの・根拠の件数・出典・確かめる数の値を構造の欄にし、根拠の文（<code>basis</code>）は仮定と言い分だけにする。確かめる数の値だけ任意、ほかは必須</li>
+    <li>分類とボタン: 分類は欄（<code>category</code>）にし、見出しの横の札で見せる。「使い方」はボタンを「自分でやった」に替える（押すと採用として控える）</li>
+    <li>種類の語彙: 4つ足す（<code>deferred-tool</code>・<code>parallel-calls</code>・<code>auto-mode-denial</code>・<code>speak-only-step</code>）。単発の大口・上限の数え方・診断は種類にしない</li>
+    <li>単発の大口: 提案とは別の欄（<code>bursts</code>）で渡し、末尾の1行に出す。提案の割合は大口を除いた恒常の消費で数える</li>
+    <li>効果の追跡: 採用は「tsukumo に頼む」が済んだ・「タスクにする」で登録した・「自分でやった」を押した、の3つ。前後は区画の頭の帯に出す</li>
+    <li>件数の上限: 5件のまま（大口と前後は数えない）</li>
+    <li>効きめの物差し: 札は残し、決め方を API 単価換算の割合へ替える</li>
+    <li>カードの形: 3行を常に見せ、5つの欄を1つの畳みに入れる。ボタンは下の帯</li>
+  </ol>
+
+  <h2>案B 数を主役にする</h2>
+  <div class="pair">
+    <figure><img src="b-wide.png" alt="案Bの広い幅" /><figcaption>広い幅（畳んだ状態）</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案Bの狭い幅" /><figcaption>390px（開いた状態）</figcaption></figure>
+  </div>
+  <p>効きめの札を外し、左の列に割合を大きく出す（下に単価換算・上限か見込みか・確かさ）。効きめは左の線の色（大は差し色・中は警告色・小は無地。今の札と同じ3段）に移す。見出しの下に「分類 · 変えるもの」を常に出し、畳むのは根拠の件数・根拠の文・出典・確かめる数。前後は区画の末尾に、採用時といまの棒で出す。</p>
+  <ol class="answers">
+    <li>欄の分け方: 案Aと同じ欄。常に見せるのは割合・分類と変えるもの・失うもの・やること</li>
+    <li>分類とボタン: 分類は欄にし、変えるものの行の頭に文字で出す（札を増やさない）。「使い方」は「自分でやった」</li>
+    <li>種類の語彙: 案Aと同じ4つを足す</li>
+    <li>単発の大口: 別の欄で渡し、提案の並びのすぐ下に1行</li>
+    <li>効果の追跡: 採用の範囲は案Aと同じ。前後は区画の末尾に棒2本（採用時・いま）で出す</li>
+    <li>件数の上限: 5件のまま</li>
+    <li>効きめの物差し: 重みなしの割合のまま（大きな数も重みなし。単価換算は添える）</li>
+    <li>カードの形: 数を左の列に大きく出し、根拠と確かめる数だけを畳む。ボタンは下の帯</li>
+  </ol>
+
+  <h2>案C 分類で束ね、1件を1行に畳む</h2>
+  <div class="pair">
+    <figure><img src="c-wide.png" alt="案Cの広い幅" /><figcaption>広い幅（畳んだ状態）</figcaption></figure>
+    <figure><img src="c-narrow.png" alt="案Cの狭い幅" /><figcaption>390px（「設定 1 行」の1件を開いた状態）</figcaption></figure>
+  </div>
+  <p>提案を「設定 1 行」「設計の変更」「使い方」の見出しで束ね、1件を「効きめの点・見出し・割合2列」の1行に畳む。開くと残りの欄・やること・ボタンが出る。前後は区画の頭、大口は末尾。一覧は短いが、ボタンを押すには1回開く手間が増える。</p>
+  <ol class="answers">
+    <li>欄の分け方: 案Aと同じ欄。畳んだ行に見せるのは見出しと割合2列だけで、残りは開いたときだけ</li>
+    <li>分類とボタン: 分類は欄にし、見出しで束ねる。「使い方」は「自分でやった」</li>
+    <li>種類の語彙: 案Aと同じ4つを足す</li>
+    <li>単発の大口: 別の欄で渡し、末尾に1行</li>
+    <li>効果の追跡: 採用の範囲は案Aと同じ。前後は区画の頭</li>
+    <li>件数の上限: 分類ごとに3件まで（合わせて9件まで）。畳むので件数が増えても並びが短い</li>
+    <li>効きめの物差し: 2列のうち大きいほうで決め、点の色で見せる</li>
+    <li>カードの形: 分類で束ね、1件を1行に畳む。ボタンは開いた中の下の帯</li>
+  </ol>
+
+  <h2>見比べ</h2>
+  <table>
+    <thead><tr><th>観点</th><th>案A</th><th>案B</th><th>案C</th></tr></thead>
+    <tbody>
+      <tr><td>開かずに読めること</td><td>見込み・失うもの・やること・分類</td><td>割合・分類と変えるもの・失うもの・やること</td><td>見出しと割合だけ</td></tr>
+      <tr><td>1件の高さ（広い幅・畳んだ状態）</td><td>今より約2行高い</td><td>案Aとほぼ同じ</td><td>1行</td></tr>
+      <tr><td>ボタンまでの手数</td><td>0（下の帯）</td><td>0（下の帯）</td><td>1（開いてから）</td></tr>
+      <tr><td>今のカードとの差</td><td>欄を足し、ボタンを下へ</td><td>効きめの札を数と線に替える</td><td>並べ方から作り直す</td></tr>
+      <tr><td>前後の置き場</td><td>区画の頭</td><td>区画の末尾（棒）</td><td>区画の頭</td></tr>
+    </tbody>
+  </table>
+  <p>3案とも、利用者が動くボタンはカードの下側に置き、同じ情報（割合・分類・前後）は1か所にだけ出す。どの案も <code>@container</code>（カード自身の幅）で狭い幅の並びを替える。</p>
+
+  <h2>区分ごとの当てはめ（<code>practice-table.md</code> の全15区分）</h2>
+  <p>欄・分類・種類の案を、対応表の区分に1行ずつ当てた。当てはめて分かったこと: 「コンテキスト長」「出力の上限」「スキル一覧」は対策が2通りあり、同じ種類でも分類が変わる。分類を種類から導くと決められないので、分類は欄にする案へ直した。</p>
+  <table>
+    <thead><tr><th>区分</th><th>今の <code>kind</code></th><th>分類</th><th>変えるもの（例）</th><th>種類の案</th><th><code>target</code> の案</th><th>扱い</th></tr></thead>
+    <tbody>
+      <tr><td>ツール定義の遅延</td><td>なし</td><td>設定 1 行</td><td>MCP サーバの <code>alwaysLoad</code></td><td><code>deferred-tool</code>（足す）</td><td>ツール名</td><td>提案</td></tr>
+      <tr><td>未使用の MCP ツール</td><td><code>unused-mcp</code></td><td>設定 1 行</td><td><code>mcpServers.&lt;名&gt;</code></td><td>そのまま</td><td>サーバ名</td><td>提案</td></tr>
+      <tr><td>スキル一覧</td><td><code>skill-definition</code></td><td>設定 1 行（プラグインのスキルは <code>/plugin</code> で扱うので使い方）</td><td><code>skillOverrides</code></td><td>そのまま</td><td>スキル名</td><td>提案。分類は欄で選ぶ</td></tr>
+      <tr><td>メモリ</td><td><code>memory-file</code></td><td>設計の変更</td><td>MEMORY.md のパス</td><td>そのまま</td><td>パス</td><td>提案</td></tr>
+      <tr><td>キャッシュ</td><td><code>cache-reuse</code></td><td>使い方</td><td>なし</td><td>そのまま</td><td>空</td><td>提案（ボタンは「自分でやった」）</td></tr>
+      <tr><td>コンテキスト長</td><td><code>session-length</code></td><td>設定 1 行（<code>autoCompactWindow</code>）か使い方（区切る）</td><td><code>autoCompactWindow</code> かなし</td><td>そのまま</td><td>空</td><td>提案。分類は欄で選ぶ</td></tr>
+      <tr><td>サブエージェントの常駐文書</td><td><code>subagent-share</code></td><td>設計の変更</td><td>エージェントの定義</td><td>そのまま</td><td>空（識別子を変えないため）</td><td>提案</td></tr>
+      <tr><td>並列呼び出し</td><td>なし</td><td>設計の変更</td><td>エージェントの定義と指示</td><td><code>parallel-calls</code>（足す）</td><td>持ち場（<code>main</code>・<code>agent</code>・<code>workflow</code>）</td><td>提案。確かさは低</td></tr>
+      <tr><td>出力の上限</td><td><code>tool-result</code></td><td>設定 1 行（<code>MAX_MCP_OUTPUT_TOKENS</code>）か設計の変更（絞り込み）</td><td>環境変数かツールの呼び方</td><td>そのまま</td><td>ツール名</td><td>提案。分類は欄で選ぶ</td></tr>
+      <tr><td>自動判定の拒否</td><td>なし</td><td>設計の変更</td><td>フック</td><td><code>auto-mode-denial</code>（足す）</td><td>拒否の種類</td><td>提案</td></tr>
+      <tr><td>単発の大口</td><td>なし</td><td>—</td><td>—</td><td>種類にしない</td><td>—</td><td>別の欄（<code>bursts</code>）。ワークフローの名前・回数・トークン・期間の割合</td></tr>
+      <tr><td>speak だけのステップ</td><td>なし</td><td>設計の変更</td><td>エージェントの指示</td><td><code>speak-only-step</code>（足す）</td><td>空</td><td>提案</td></tr>
+      <tr><td>モデルの配分</td><td><code>model-choice</code></td><td>設定 1 行</td><td>モデルの設定</td><td>そのまま</td><td>移す先のモデル</td><td>提案</td></tr>
+      <tr><td>上限の数え方</td><td>なし</td><td>—</td><td>—</td><td>種類にしない</td><td>—</td><td>提案ではない。割合を2列で出す欄そのものが答え</td></tr>
+      <tr><td>Claude Code の診断</td><td>なし</td><td>—</td><td>—</td><td>種類にしない</td><td>—</td><td>提案ではない。出典の1種（診断）として関係する提案に添える</td></tr>
+    </tbody>
+  </table>
+
+  <h2>論点ごとの候補</h2>
+  <p class="note">「好み」と付けた論点は、段2で利用者に聞く。<span class="rec">推し</span>は実装役の推す候補。</p>
+
+  <h3>論点 1 欄の分け方</h3>
+  <table>
+    <thead><tr><th></th><th>候補</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">推し</td><td>構造の欄を足す: <code>category</code>・<code>change</code>（変えるもの。設定の鍵かファイル・定義の名前、使い方なら空）・<code>estimate</code>（<code>estimated</code> なら割合2列・トークン数・<code>bound</code>〔上限か見込み〕・<code>confidence</code>、<code>not-estimated</code> なら割合を持たない）・<code>loss</code>（失うもの。無ければ「なし」）・<code>evidence</code>（件数・数える単位〔ターン・セッション・起動・呼び出し〕・日数）・<code>source</code>（公式の URL・リポジトリの文書のパス・実測のどれか）・<code>metricValue</code>（確かめる数のいまの値。任意）。<code>basis</code> は仮定と言い分の文だけに縮める</td><td>見積もりの種類・確かさは <code>summarize_estimates.py</code> がすでに <code>bound</code>・<code>confidence</code> として出しており、文に混ぜ直す理由が無い。数と決まった語は境界で検査でき、書き間違い（範囲の外の割合・列挙の外の語・空の欄）を画面へ出す前に断れる</td></tr>
+      <tr><td>採らない</td><td>今のまま <code>basis</code> の1欄に文で書く</td><td>課題の4つ（変える場所・見積もりの種類・出典・効果）が読めないまま残る。効果を比べる数が文の中にあると機械で読めない</td></tr>
+      <tr><td>採らない</td><td>確かめる数の名前もスキルが書く</td><td>名前が言い回しで揺れると、次の見直しで同じ数を比べられない。名前は種類ごとに <code>shared</code> の表（予定の <code>USAGE_PROPOSAL_KIND_METRICS</code>）で決め、スキルは値だけを書く</td></tr>
+    </tbody>
+  </table>
+  <p class="note">必須と任意の線: 確かめる数の値だけ任意（測れない種類と、記録が足りないとき）。ほかは必須で、空の文字列は今の「空の欄」と同じく断る。書き間違えたとき: 列挙の外・範囲の外・<code>category</code> と <code>followUp</code> の食い違いは <code>isError</code> で理由を返して呼び直させる（今と同じ線）。<code>change</code>・<code>loss</code> の中身の正しさは検査できず、書いたとおりに出る。</p>
+
+  <h3>論点 2 分類とボタン（好み: 使い方のボタン）</h3>
+  <table>
+    <thead><tr><th></th><th>候補</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">推し</td><td>分類を欄（<code>category</code>: <code>setting</code>・<code>habit</code>・<code>design</code>）にし、<code>followUp</code> に「自分でやった」（予定の <code>self</code>）を足す。<code>habit</code> は <code>self</code> だけ、ほかは <code>delegate</code> か <code>task</code> を境界で縛る</td><td>当てはめで、同じ種類でも分類が変わる区分が3つあった。使い方の提案には tsukumo に頼む中身が無いが、やったかどうかは追跡に要る</td></tr>
+      <tr><td>好み</td><td>「使い方」はボタンを出さず「見送る」だけ</td><td>押す手間は減るが、採用を控えられず効果を比べられない</td></tr>
+      <tr><td>採らない</td><td>分類を種類から導く</td><td>コンテキスト長・出力の上限・スキル一覧で決められない</td></tr>
+      <tr><td>採らない</td><td>分類からボタンを導き <code>followUp</code> を消す</td><td>設計の変更でも小さければ頼めるなど、分類とボタンは1対1でない</td></tr>
+    </tbody>
+  </table>
+
+  <h3>論点 3 種類の語彙</h3>
+  <table>
+    <thead><tr><th></th><th>候補</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">推し</td><td>4つ足す（<code>deferred-tool</code>・<code>parallel-calls</code>・<code>auto-mode-denial</code>・<code>speak-only-step</code>）。今の8つの <code>target</code> は変えない。前回の結果のファイルは版を上げ、古い版は「無いもの」として読む（「前回の提案」のリンクが次の見直しまで消える）。見送りの控えは識別子の形が変わらないのでそのまま</td><td>行動の伴う区分はすべて提案にでき、ボタンで頼める。<code>target</code> を変えないので、見送った識別子が黙って効かなくなることが無い</td></tr>
+      <tr><td>採らない</td><td>単発の大口・上限の数え方・診断も種類にする</td><td>この3つには「やること」が無い（大口は1回きり、数え方は物差し、診断は根拠の出どころ）。見送りの識別子にしても意味を持たない</td></tr>
+      <tr><td>採らない</td><td>古い版の前回の結果を新しい欄の既定値で読み替える</td><td>見積もりの種類・確かさを作り出すことになる。直前の1回だけの控えなので、消えても次の見直しで戻る</td></tr>
+    </tbody>
+  </table>
+
+  <h3>論点 4 単発の大口</h3>
+  <table>
+    <thead><tr><th></th><th>候補</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">推し</td><td>結果に別の欄（予定の <code>bursts</code>: ワークフローの名前・回数・トークン数・期間の割合）を足し、提案の割合の分母から外す（恒常の消費で数える）</td><td>1回きりの消費が分母に入ると、恒常の提案の割合が小さく見える。分けて見せると「いつもの消費」と「今週だけの大口」を取り違えない</td></tr>
+      <tr><td>採らない</td><td>提案の1種類にする</td><td>やることが無く、見送りの識別子にしても次は出ない</td></tr>
+      <tr><td>採らない</td><td>見出しの一言（<code>headline</code>）にだけ書く</td><td>数が文に埋もれ、分母から外したことが読めない</td></tr>
+    </tbody>
+  </table>
+
+  <h3>論点 5 効果の追跡（好み: 追跡を終える時）</h3>
+  <table>
+    <thead><tr><th></th><th>候補</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">推し</td><td>採用は「tsukumo に頼む」の実行が <code>succeeded</code>・「タスクにする」の実行が <code>succeeded</code>・「自分でやった」を押した、の3つ。採用の控え（予定の <code>~/.tsukumo/usage-proposal-adoptions.json</code>。版つき・読めなければ無い）に、識別子・確かめる数の名前と単位・採用時の値・採用時の日数・採用の時刻・採用の口（<code>delegate</code>・<code>task</code>・<code>self</code>）を書く。次の見直しは控えを最初の段の戻り値でスキルへ渡し、スキルが同じ日数で今の値を測って結果の効果の欄（予定の <code>effects</code>: 識別子と今の値）に書く。前後の差は tsukumo が控えの値と並べて出す。1回比べたら控えから外す</td><td>保存するのは数・決まった語・識別子だけで、見出しや根拠の文は入れない（効果の行の名前は種類の見出しと対象で組む）。tsukumo は分析しない（4.12）ので、測り直しはスキルの集計がする。採用時の値は控えの値を使うので、スキルが前の値を書き違えても比べ方は揺れない</td></tr>
+      <tr><td>好み</td><td>追跡は利用者が「見送る」まで続ける</td><td>長く効くかが見えるが、前後の区画が増え続ける</td></tr>
+      <tr><td>好み</td><td>「タスクにする」は採用に数えない</td><td>登録しただけで直っていないことが多い。ただしタスクの完了と提案は結び付いておらず、後で採用に変える口が要る</td></tr>
+      <tr><td>採らない</td><td>tsukumo の集計で前後を測る</td><td>確かめる数の多くはスキルのスクリプトの出す値で、tsukumo が測ると分析を本体へ持ち込む</td></tr>
+      <tr><td>採らない</td><td>前回の結果のファイルに採用を書き足す</td><td>前回の結果は直前の1回で置き換わるので、採用の控えが次の見直しで消える</td></tr>
+    </tbody>
+  </table>
+  <p class="note">採用中の識別子は見送りと同じく段の戻り値で渡し、比べ終えるまでスキルは同じ提案を出さない。効果は結果の一部なので、前回の結果にも残る（置き場は1つ）。</p>
+
+  <h3>論点 6 件数の上限（好み）</h3>
+  <table>
+    <thead><tr><th></th><th>候補</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">推し</td><td><code>MAX_USAGE_PROPOSALS</code> は 5 のまま。大口と効果は数えない</td><td>スキルの「3〜5件。多く挙げるほど選べない」と同じ。畳むと高さは減るが、選ぶ手間は件数で決まる</td></tr>
+      <tr><td>好み</td><td>分類ごとに3件まで（案C）</td><td>分類で束ねる形なら並びは短いが、合わせて9件まで増える</td></tr>
+    </tbody>
+  </table>
+
+  <h3>論点 7 効きめの物差し（好み）</h3>
+  <table>
+    <thead><tr><th></th><th>候補</th><th>理由</th></tr></thead>
+    <tbody>
+      <tr><td class="rec">推し</td><td>API 単価換算の割合で決める（案A）</td><td>定義の重さはほとんどキャッシュ読みで、重みなしでは大きく見えても上限への効きは小さい。単価換算のほうが体感の減り方に近い</td></tr>
+      <tr><td>好み</td><td>重みなしのまま（案B）</td><td>トークンの数として説明しやすく、今の <code>impact_of</code> を変えずに済む</td></tr>
+      <tr><td>好み</td><td>2列の大きいほう（案C）</td><td>どちらの数えでも効くものを落とさないが、何を基準に「大」かが読みにくい</td></tr>
+    </tbody>
+  </table>
+  <p class="note"><code>impact_of</code> を変えるなら、見積もりの欄を足す契約の後段が <code>summarize_estimates.py</code> と SKILL.md の3章ごと持つ。</p>
+
+  <h3>論点 8 カードの形（好み）</h3>
+  <p>案A・案B・案C から選ぶ。<span class="rec">推し</span>は案A（今のカードからの差が小さく、開かずに「どれだけ・何を失う・何をする」が読め、ボタンまでの手数が0）。</p>
+</main>
+</body>
+</html>
