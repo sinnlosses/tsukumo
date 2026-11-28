@@ -19,7 +19,7 @@ export type WindowDisplay = {
   readonly resetsAt?: number
 }
 
-/** 描く2つの枠。取れないときは `undefined`（一言に置き換える）。 */
+/** 描く5時間枠と7日間枠の2つ（モデルごとの枠は `modelWindowsOf`）。取れないときは `undefined`（一言に置き換える）。 */
 export function windowsOf(
   state: PlanUsageState,
 ): { readonly fiveHour: WindowDisplay; readonly sevenDay: WindowDisplay } | undefined {

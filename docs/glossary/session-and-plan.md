@@ -122,7 +122,7 @@
 ### プラン使用量
 
 - **英語識別子**: `planUsage`
-- **定義**: 5時間枠と7日間枠それぞれの、いまの使用率（0〜100 の百分率）と戻る時刻。Agent SDK の
+- **定義**: 5時間枠・7日間枠と、モデルごとの7日間枠（Fable など、サーバが知らせた分）それぞれの、いまの使用率（0〜100 の百分率）と戻る時刻。Agent SDK の
   `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET()` が返すもので、中身は Claude Code の
   `/usage` と同じ（`docs/research/plan-usage.md`）
 - **注記**: サイドバーの下端の帯に2つの円で出し、押すと開く面のコンテキストのカードの下で、再読み込みのボタンで取り直す
