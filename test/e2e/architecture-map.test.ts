@@ -1,4 +1,8 @@
-import { sampleLanedMap, sampleMap } from "../server/architecture-map/sample-map.ts"
+import {
+  sampleLanedMap,
+  sampleMap,
+  sampleMeasuredMap,
+} from "../server/architecture-map/sample-map.ts"
 import { expect, test } from "./room-fixture.ts"
 import { advanceClockUntilVisible } from "./scenario-wait.ts"
 
@@ -124,5 +128,35 @@ test.describe("アーキテクチャの地図", () => {
     await room.waitForEvent("request")
     await expect(page.getByTestId("map-box-badge")).toHaveCount(1)
     await expect(page.getByTestId("map-box-badge").first()).toContainText("server")
+  })
+
+  test("兆候のレイヤーで選んだモジュールの「兆候について聞く」を押すと、入力欄にバッジと下書きが入り、送られない", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "architecture-map",
+      scene: "none",
+      viewport: "wide",
+      domRoots: [],
+      cwdFiles: [{ path: ".architecture-map.json", content: JSON.stringify(sampleMeasuredMap()) }],
+    })
+    const page = room.page
+
+    const mapTab = page.getByRole("tab", { name: "地図" })
+    await advanceClockUntilVisible(page, mapTab)
+    await mapTab.click()
+    await page.getByRole("radio", { name: "兆候" }).click()
+    await expect(page.getByRole("button", { name: /兆候について聞く/ })).toHaveCount(0)
+
+    await page.getByRole("button", { name: "広げる" }).click()
+    const surface = page.getByRole("dialog", { name: "アーキテクチャの地図" })
+    await surface.waitFor()
+    await surface.getByRole("button", { name: "server", exact: true }).click()
+    await page.keyboard.press("Escape")
+
+    await page.getByRole("button", { name: /の兆候について聞く$/ }).click()
+
+    await expect(page.getByTestId("map-box-badge")).toHaveCount(1)
+    await expect(page.locator("textarea")).toHaveValue(/について聞きたい$/)
   })
 })

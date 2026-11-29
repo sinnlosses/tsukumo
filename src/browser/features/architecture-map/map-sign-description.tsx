@@ -4,7 +4,9 @@ import type { ReactElement } from "react"
 
 import type { MapSign } from "../../../shared/architecture-map/architecture-map.ts"
 import type { MapView, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
+import { Button } from "../../components/ui/button/button.tsx"
 import { localTimeZoneId, zonedDateTime } from "../../utils/clock.ts"
+import { useArchitectureMapSelection } from "./architecture-map-selection.ts"
 import styles from "./map-layer-description.module.css"
 import { Rows, Section } from "./map-layer-description.tsx"
 import { remedyLabelOf, signKindLabelOf } from "./map-sign-label.ts"
@@ -20,7 +22,7 @@ export function BoxSign(props: { readonly box: MapViewBox; readonly view: MapVie
   const signs = box.signs
   return (
     <>
-      <Section label={`兆候 ${String(count.total)}件`}>
+      <Section label={`兆候 ${String(count.total)}件`} action={<AskSignButton box={box} />}>
         <MeasureNotes measures={view.measures} />
         {signs === undefined && (
           <>
@@ -67,6 +69,26 @@ export function RepositorySign(props: { readonly overview: MapView }): ReactElem
       <MeasureNotes measures={props.overview.measures} />
       <KindCounts byKind={byKind} />
     </Section>
+  )
+}
+
+function AskSignButton(props: { readonly box: MapViewBox }): ReactElement {
+  const askSign = useArchitectureMapSelection((state) => state.askSign)
+  return (
+    <Button
+      variant="ghost"
+      size="label"
+      pressed="none"
+      disabled={false}
+      ariaLabel={`${props.box.title}の兆候について聞く`}
+      disclosure={{ kind: "none" }}
+      className=""
+      onClick={() => {
+        askSign(props.box)
+      }}
+    >
+      兆候について聞く
+    </Button>
   )
 }
 

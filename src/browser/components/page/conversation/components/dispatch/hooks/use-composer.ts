@@ -32,6 +32,7 @@ import { useRestartRefused, useSession, useTurnRunning } from "../../../../../..
 import { clearSessionDraft, saveSessionDraft } from "../../../domain/composer-draft-storage.ts"
 import { isClearWithArgs } from "../../../domain/slash-clear.ts"
 import "../../../stores/composer-draft-session.ts"
+import "../../../stores/composer-sign-ask.ts"
 import { useAwaySeam } from "../../../stores/away-seam.ts"
 import { EMPTY_DRAFT, useComposerDraft, type Draft } from "../../../stores/composer-draft.ts"
 import {

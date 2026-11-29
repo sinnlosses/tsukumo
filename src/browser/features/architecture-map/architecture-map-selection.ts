@@ -5,6 +5,16 @@ import { create } from "zustand"
 
 import type { MapView, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
 import type { MapBoxBadgeValue } from "./map-box-mention.ts"
+import { signAskDraftOf } from "./map-sign-ask.ts"
+
+function badgeOf(box: MapViewBox): MapBoxBadgeValue {
+  return {
+    id: box.id,
+    title: box.title,
+    level: box.level,
+    ...(box.summary === undefined ? {} : { summary: box.summary }),
+  }
+}
 
 export type SelectedBox = {
   readonly box: MapViewBox
@@ -42,6 +52,10 @@ type ArchitectureMapSelectionState = {
   readonly badge?: MapBoxBadgeValue
   readonly attachBadge: (box: MapViewBox) => void
   readonly detachBadge: () => void
+  /** 兆候について聞く。バッジを付け、入力欄へ足す下書きを1回限りで置く。送らない。 */
+  readonly signAsk?: string
+  readonly askSign: (box: MapViewBox) => void
+  readonly consumeSignAsk: () => void
   /** 箱を選ぶ口。会話で箱を指す側もここから選ぶ。 */
   readonly selectBox: (selected: SelectedBox) => void
   /** 選びを外す。サイドバーの地図は全体の図とリポジトリの説明に戻る。 */
@@ -78,14 +92,16 @@ export const useArchitectureMapSelection = create<ArchitectureMapSelectionState>
     }))
   },
   attachBadge: (box) => {
-    set({
-      badge: {
-        id: box.id,
-        title: box.title,
-        level: box.level,
-        ...(box.summary === undefined ? {} : { summary: box.summary }),
-      },
-    })
+    set({ badge: badgeOf(box) })
+  },
+  askSign: (box) => {
+    if ((box.signCount?.total ?? 0) === 0) {
+      return
+    }
+    set({ badge: badgeOf(box), signAsk: signAskDraftOf(box) })
+  },
+  consumeSignAsk: () => {
+    set({ signAsk: undefined })
   },
   detachBadge: () => {
     set({ badge: undefined })

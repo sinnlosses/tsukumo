@@ -8,6 +8,13 @@
 .label {
   font-weight: 600;
 }
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--inline-control);
+}
 .rows {
   display: flex;
   flex-direction: column;

@@ -143,10 +143,19 @@ export function RepositoryChange(props: { readonly overview: MapView }): ReactEl
 export function Section(props: {
   readonly label: string
   readonly children: ReactNode
+  /** ラベルの行の右に置く操作。 */
+  readonly action?: ReactNode
 }): ReactElement {
   return (
     <div className={styles["section"]}>
-      <span className={styles["label"]}>{props.label}</span>
+      {props.action === undefined ? (
+        <span className={styles["label"]}>{props.label}</span>
+      ) : (
+        <div className={styles["labelRow"]}>
+          <span className={styles["label"]}>{props.label}</span>
+          {props.action}
+        </div>
+      )}
       {props.children}
     </div>
   )
