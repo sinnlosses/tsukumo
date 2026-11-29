@@ -91,3 +91,21 @@ describe("shadeStepsOf", () => {
     expect(steps.get("one")).toBe(1)
   })
 })
+
+describe("shadeStepsOf の兆候", () => {
+  it("signCount の多い箱は3段・少ない箱は1段・無い箱は0段", () => {
+    const view = viewOf([
+      box("many", { signCount: { total: 6, byKind: { cycle: 6 } } }),
+      box("few", { signCount: { total: 1, byKind: { cycle: 1 } } }),
+      box("none"),
+    ])
+
+    const steps = shadeStepsOf(view, "sign")
+
+    expect([...steps]).toEqual([
+      ["many", 3],
+      ["few", 1],
+      ["none", 0],
+    ])
+  })
+})

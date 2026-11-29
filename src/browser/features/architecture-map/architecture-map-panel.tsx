@@ -31,6 +31,7 @@ import {
 } from "./map-layer-description.tsx"
 import { MapLayerLegend } from "./map-layer-legend.tsx"
 import { MapLayerSwitch } from "./map-layer-switch.tsx"
+import { BoxSign, RepositorySign } from "./map-sign-description.tsx"
 import { useArchitectureMapOverview, useMapSinceViewed } from "./use-architecture-map.ts"
 
 const UNREADABLE_TEXT = {
@@ -177,6 +178,7 @@ function RepositoryDescription(props: {
       )}
       {props.layer === "reason" && <RepositoryReason overview={props.view} />}
       {props.layer === "change" && <RepositoryChange overview={props.view} />}
+      {props.layer === "sign" && <RepositorySign overview={props.view} />}
     </section>
   )
 }
@@ -206,6 +208,7 @@ function BoxDescription(props: {
       {layer === "structure" && <BoxStructure box={box} view={view} />}
       {layer === "reason" && <BoxReason box={box} view={view} overview={props.overview} />}
       {layer === "change" && <BoxChange box={box} view={view} />}
+      {layer === "sign" && <BoxSign box={box} view={view} />}
     </section>
   )
 }

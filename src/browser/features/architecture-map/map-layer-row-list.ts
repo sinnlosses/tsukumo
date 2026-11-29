@@ -2,6 +2,7 @@
 
 import type { MapViewBox } from "../../../shared/architecture-map/map-view.ts"
 import type { MapLayer } from "./architecture-map-selection.ts"
+import { signKindLabelOf } from "./map-sign-label.ts"
 import {
   commitsSinceViewedOf,
   type MapSinceViewed,
@@ -23,7 +24,23 @@ export function layerRowsOf(
       return reasonRowsOf(box)
     case "change":
       return changeRowsOf(box, sinceViewed)
+    case "sign":
+      return signRowsOf(box)
   }
+}
+
+function signRowsOf(box: MapViewBox): readonly LayerRow[] {
+  const count = box.signCount
+  if (count === undefined || count.total === 0) {
+    return [{ text: "兆候なし", emphasis: "main" }]
+  }
+  const kinds = Object.entries(count.byKind).map(([kind, n]) =>
+    n >= 2 ? `${signKindLabelOf(kind)} ${String(n)}件` : signKindLabelOf(kind),
+  )
+  return [
+    { text: `兆候 ${String(count.total)}件`, emphasis: "main" },
+    { text: kinds.join("・"), emphasis: "sub" },
+  ]
 }
 
 function reasonRowsOf(box: MapViewBox): readonly LayerRow[] {

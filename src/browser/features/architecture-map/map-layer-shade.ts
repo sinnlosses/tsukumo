@@ -37,6 +37,9 @@ function layerAmountOf(
   if (layer === "reason") {
     return box.adrs?.length ?? 0
   }
+  if (layer === "sign") {
+    return box.signCount?.total ?? 0
+  }
   return commitsSinceViewedOf(sinceViewed, box.id) ?? box.changeFrequency?.commitCount ?? 0
 }
 

@@ -161,6 +161,13 @@
 .edge-intended {
   stroke-dasharray: 5 4;
 }
+.edge-cycle {
+  stroke-width: 3;
+}
+.edge-coupling {
+  stroke-dasharray: 1.5 4;
+  stroke-linecap: round;
+}
 .edge-ng {
   stroke: var(--state-ng);
 }

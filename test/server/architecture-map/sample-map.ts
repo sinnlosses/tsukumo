@@ -21,6 +21,45 @@ export function sampleLanedMap() {
   }
 }
 
+/** 物差しと兆候の欄を足した `sampleMap()`。循環依存の輪・隠れた結合・知らない種類の兆候を含む。 */
+export function sampleMeasuredMap() {
+  const remedies = ["split-boundary"]
+  return {
+    ...sampleMap(),
+    measures: {
+      window: { days: 30, start: "2026-10-30", end: "2026-11-28", commits: 120, complete: true },
+      measured: ["commits", "co-changes"],
+      signs: [
+        {
+          kind: "cycle",
+          boxes: ["app/view", "server/store"],
+          remedies: ["split-boundary", "invert-dependency"],
+          edges: [
+            { from: "app/view", to: "server/store", count: 4 },
+            { from: "server/store", to: "app/view", count: 1 },
+          ],
+          commits: 14,
+        },
+        {
+          kind: "hidden-coupling",
+          boxes: ["app/ui", "app/view"],
+          remedies: ["declare-contract"],
+          coChanges: 9,
+        },
+        {
+          kind: "unstable-base",
+          boxes: ["server/store"],
+          remedies: ["separate-stable-part"],
+          dependents: 3,
+          commits: 11,
+        },
+        { kind: "reason-gap", boxes: ["app/view"], remedies: ["link-adr"], commits: 6 },
+        { kind: "future-sign", boxes: ["app/ui"], remedies },
+      ],
+    },
+  }
+}
+
 export function sampleMap() {
   return {
     version: 1,

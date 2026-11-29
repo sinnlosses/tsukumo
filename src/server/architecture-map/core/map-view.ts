@@ -15,7 +15,7 @@ import type {
   MapViewBox,
   MapViewLane,
 } from "../../../shared/architecture-map/map-view.ts"
-import { cycleEdgesOf, parentsOf, signFieldsOf } from "./map-sign.ts"
+import { cycleEdgesOf, parentsOf, signCountByKindOf, signFieldsOf } from "./map-sign.ts"
 
 export type MapViewOutcome =
   | MapReady
@@ -179,7 +179,10 @@ function viewOf(map: ArchitectureMap, index: BoxIndex, plan: ViewPlan): MapView 
     ...(measures === undefined
       ? {}
       : {
-          measures: { complete: measures.window.complete },
+          measures: {
+            complete: measures.window.complete,
+            signCountByKind: signCountByKindOf(measures.signs),
+          },
           cycleEdges: cycleEdgesOf(measures.signs, (from, to) => endsOf(from, to, plan.resolve)),
         }),
   }

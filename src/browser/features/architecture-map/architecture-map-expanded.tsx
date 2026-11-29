@@ -60,6 +60,7 @@ const QUESTION = {
 const LAYER_QUESTION = {
   reason: "なぜこの境界で、なぜこの向きの依存か",
   change: "何がいつ変わったか",
+  sign: "どこを改善すると効果があるか",
 } as const satisfies Record<Exclude<MapLayer, "structure">, string>
 
 const NO_FRAME: Size = { width: 0, height: 0 }

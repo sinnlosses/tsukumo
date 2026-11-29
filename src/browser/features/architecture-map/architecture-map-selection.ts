@@ -16,7 +16,7 @@ export type SelectedBox = {
 
 type SidebarTab = "tasks" | "map"
 
-export type MapLayer = "structure" | "reason" | "change"
+export type MapLayer = "structure" | "reason" | "change" | "sign"
 
 type ArchitectureMapSelectionState = {
   readonly selected?: SelectedBox

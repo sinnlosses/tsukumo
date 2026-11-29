@@ -23,6 +23,7 @@ import { type EdgeKind, type EdgeTone, edgeToneOf, labelInFront } from "./map-ed
 import { layerRowsOf } from "./map-layer-row-list.ts"
 import { LayerRows } from "./map-layer-row-list.tsx"
 import { type ShadeStep, shadeStepsOf } from "./map-layer-shade.ts"
+import { signEdgesOf } from "./map-sign-edge.ts"
 import { type MapSinceViewed, NO_MAP_SINCE_VIEWED } from "./map-since-viewed.ts"
 import type { MiddleTags } from "./report-middle-tag.ts"
 import { middleTagsExtraHeightOf } from "./report-minimap-tag.ts"
@@ -359,7 +360,19 @@ function edgeShapesOf(
       }
     }),
   )
-  return [...actual, ...intended].toSorted(
+  const signs =
+    layer === "sign" && !mini
+      ? signEdgesOf(view, pointedId).flatMap((edge) =>
+          endsOf(edge.from, edge.to).map((ends): EdgeShape => ({
+            key: `s:${edge.kind}:${edge.from}>${edge.to}`,
+            kind: edge.kind,
+            ...(edge.label === undefined ? {} : { label: edge.label }),
+            tone: "strong",
+            ends,
+          })),
+        )
+      : []
+  return [...actual, ...intended, ...signs].toSorted(
     (a, b) => Number(b.tone === "faint") - Number(a.tone === "faint"),
   )
 }
@@ -380,6 +393,8 @@ function EdgeLine(props: {
         className={clsx(
           styles["edge"],
           kind === "intended" && styles["edge-intended"],
+          kind === "cycle" && styles["edge-cycle"],
+          kind === "coupling" && styles["edge-coupling"],
           bad && styles["edge-ng"],
           tone === "faint" && styles["edge-faint"],
         )}

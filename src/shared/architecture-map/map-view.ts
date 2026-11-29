@@ -132,7 +132,13 @@ const mapViewSchema = z.object({
   closedCount: z.number().int().min(0),
   findings: z.array(mapFindingSchema).readonly(),
   /** 物差しの欄がある地図にだけ付く。`complete` が false なら履歴が集計期間まで遡れていない。 */
-  measures: z.object({ complete: z.boolean() }).optional(),
+  measures: z
+    .object({
+      complete: z.boolean(),
+      /** 兆候を種類ごとに数えた全体の件数。組の兆候も1件と数える。 */
+      signCountByKind: z.record(z.string(), z.number().int().min(1)).readonly(),
+    })
+    .optional(),
   /** 循環依存の輪のエッジを図の段の祖先に置き換えたもの。両端が同じになったものは含まない。 */
   cycleEdges: z
     .array(z.object({ from: z.string(), to: z.string(), count: z.number().int().min(1) }))

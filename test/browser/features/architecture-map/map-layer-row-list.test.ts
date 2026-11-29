@@ -3,6 +3,24 @@ import { describe, expect, it } from "vitest"
 import { layerRowsOf } from "../../../../src/browser/features/architecture-map/map-layer-row-list.ts"
 import type { MapViewBox } from "../../../../src/shared/architecture-map/map-view.ts"
 
+describe("layerRowsOf の兆候", () => {
+  it("件数を主、種類を「・」でつないだ行を従にし、同じ種類が2件以上なら件数をつける", () => {
+    const signCount = { total: 4, byKind: { cycle: 2, "hidden-coupling": 1, 架空の種類: 1 } }
+
+    expect(layerRowsOf(box({ signCount }), "sign")).toEqual([
+      { text: "兆候 4件", emphasis: "main" },
+      { text: "循環依存 2件・隠れた結合・架空の種類", emphasis: "sub" },
+    ])
+  })
+
+  it("total が0か signCount が無いと「兆候なし」", () => {
+    const none = [{ text: "兆候なし", emphasis: "main" }]
+
+    expect(layerRowsOf(box({ signCount: { total: 0, byKind: {} } }), "sign")).toEqual(none)
+    expect(layerRowsOf(box(), "sign")).toEqual(none)
+  })
+})
+
 function box(extra: Partial<MapViewBox> = {}): MapViewBox {
   return {
     id: "a",

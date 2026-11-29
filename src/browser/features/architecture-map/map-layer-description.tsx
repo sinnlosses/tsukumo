@@ -140,6 +140,22 @@ export function RepositoryChange(props: { readonly overview: MapView }): ReactEl
   )
 }
 
+export function Section(props: {
+  readonly label: string
+  readonly children: ReactNode
+}): ReactElement {
+  return (
+    <div className={styles["section"]}>
+      <span className={styles["label"]}>{props.label}</span>
+      {props.children}
+    </div>
+  )
+}
+
+export function Rows(props: { readonly children: ReactNode }): ReactElement {
+  return <ul className={styles["rows"]}>{props.children}</ul>
+}
+
 function CountRows(props: {
   readonly entries: readonly {
     readonly id: string
@@ -215,17 +231,4 @@ function AdrList(props: { readonly adrs: readonly MapViewAdr[] }): ReactElement 
       ))}
     </>
   )
-}
-
-function Section(props: { readonly label: string; readonly children: ReactNode }): ReactElement {
-  return (
-    <div className={styles["section"]}>
-      <span className={styles["label"]}>{props.label}</span>
-      {props.children}
-    </div>
-  )
-}
-
-function Rows(props: { readonly children: ReactNode }): ReactElement {
-  return <ul className={styles["rows"]}>{props.children}</ul>
 }

@@ -17,10 +17,12 @@ export function MapLayerSwitch(): ReactElement {
     sinceViewed.kind === "diff" && overview.kind === "ready"
       ? overview.view.boxes.filter((box) => (sinceViewed.commits.get(box.id) ?? 0) > 0).length
       : 0
+  const hasMeasures = overview.kind === "ready" && overview.view.measures !== undefined
   const items = [
     { value: "structure", label: "構造" },
     { value: "reason", label: "理由" },
     { value: "change", label: changedCount > 0 ? `変化 ${String(changedCount)}` : "変化" },
+    ...(hasMeasures ? [{ value: "sign", label: "兆候" } as const] : []),
   ] as const
   return (
     <SegmentedControl

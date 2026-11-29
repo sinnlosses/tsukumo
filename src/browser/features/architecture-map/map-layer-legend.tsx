@@ -11,6 +11,7 @@ import { useMapSinceViewed } from "./use-architecture-map.ts"
 const LEGEND_SENTENCE = {
   reason: "濃いほど決定の記録が多い",
   change: "濃いほど30日の commits が多い",
+  sign: "濃いほど兆候が多い",
 } as const satisfies Record<Exclude<MapLayer, "structure">, string>
 
 const SINCE_VIEWED_SENTENCE = "濃いほど前回の閲覧からの commits が多い"

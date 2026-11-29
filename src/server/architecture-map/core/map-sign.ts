@@ -25,6 +25,16 @@ export function signCountOf(signs: readonly MapSign[], parents: Parents, boxId: 
   return signCountsOf(signs, parents).get(boxId) ?? emptyCount()
 }
 
+/** 兆候を種類ごとに数えた全体の件数。組の兆候も1件。 */
+export function signCountByKindOf(signs: readonly MapSign[]): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = {}
+  for (const sign of signs) {
+    const kind = kindNameOf(sign)
+    counts[kind] = (counts[kind] ?? 0) + 1
+  }
+  return counts
+}
+
 /** 指した箱か子孫を場所に含む元の兆候。 */
 export function signsWithin(
   signs: readonly MapSign[],

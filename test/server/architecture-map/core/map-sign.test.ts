@@ -74,7 +74,7 @@ describe("図のビューの兆候", () => {
   it("欄があって兆候が0件の地図は measures が付き、全部の件数が0で、欄の無い地図と区別できる", () => {
     const view = viewOf(mapWith({ signs: [] }), 2)
 
-    expect(view.measures).toEqual({ complete: true })
+    expect(view.measures).toEqual({ complete: true, signCountByKind: {} })
     expect(view.boxes.map((box) => box.signCount)).toEqual(
       view.boxes.map(() => ({ total: 0, byKind: {} })),
     )
@@ -93,6 +93,7 @@ describe("図のビューの兆候", () => {
   it("組の両端が同じ大のモジュールの子なら、その大のモジュールに1件", () => {
     const view = viewOf(mapWith({ signs: [cycle] }), 1)
 
+    expect(view.measures?.signCountByKind).toEqual({ cycle: 1 })
     expect(view.boxes.find((box) => box.id === "app")?.signCount).toEqual({
       total: 1,
       byKind: { cycle: 1 },
@@ -136,6 +137,7 @@ describe("図のビューの兆候", () => {
   it("window.complete が false なら運ぶ", () => {
     expect(viewOf(mapWith({ signs: [], complete: false }), 2).measures).toEqual({
       complete: false,
+      signCountByKind: {},
     })
   })
 })

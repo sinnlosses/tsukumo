@@ -2,7 +2,7 @@
 
 import type { MapLayer } from "./architecture-map-selection.ts"
 
-export type EdgeKind = "actual" | "undeclared" | "intended"
+export type EdgeKind = "actual" | "undeclared" | "intended" | "cycle" | "coupling"
 export type EdgeTone = "strong" | "faint"
 
 type EdgeToneInput = {
@@ -18,6 +18,7 @@ const TONE_OF = {
   reason: ({ kind, hasReason, touchesPointed }) =>
     kind === "intended" && (hasReason || touchesPointed) ? "strong" : "faint",
   change: () => "faint",
+  sign: () => "faint",
 } as const satisfies Record<MapLayer, (input: EdgeToneInput) => EdgeTone>
 
 /** ずれたエッジはどのレイヤーでも濃い。 */

@@ -323,6 +323,85 @@ describe("ArchitectureMapDiagram のモジュールの2行目", () => {
   })
 })
 
+describe("ArchitectureMapDiagram の兆候のエッジ", () => {
+  const SIGNED: MapView = {
+    ...VIEW,
+    boxes: [
+      {
+        ...box("a", "画面"),
+        place: { column: 0, row: 0 },
+        couplings: [
+          { box: "c", coChanges: 5 },
+          { box: "ghost", coChanges: 2 },
+        ],
+      },
+      { ...box("b", "手続き"), place: { column: 1, row: 0 } },
+      { ...box("c", "部品"), place: { column: 2, row: 0 } },
+    ],
+    edges: [
+      { from: "a", to: "b", count: 3, undeclared: false },
+      { from: "b", to: "c", count: 5, undeclared: true },
+    ],
+    intendedEdges: [],
+    measures: { complete: true, signCountByKind: {} },
+    cycleEdges: [
+      { from: "a", to: "b", count: 1 },
+      { from: "b", to: "a", count: 1 },
+    ],
+  }
+  const draw = (
+    layer: "structure" | "reason" | "change" | "sign",
+    form: "full" | "mini" = "full",
+    selectedId?: string,
+  ) =>
+    render(
+      <ArchitectureMapDiagram
+        view={SIGNED}
+        form={form}
+        layer={layer}
+        {...(selectedId === undefined ? {} : { selectedId })}
+        onSelect={() => undefined}
+      />,
+    )
+  const tones = (container: HTMLElement, kind: string) =>
+    [...container.querySelectorAll(`[data-edge='${kind}']`)].map((edge) =>
+      edge.getAttribute("data-edge-tone"),
+    )
+
+  it("輪のエッジを濃い線で足し、実際のエッジは薄く、ずれたエッジは濃い", () => {
+    const { container } = draw("sign")
+
+    expect(tones(container, "cycle")).toEqual(["strong", "strong"])
+    expect(tones(container, "actual")).toEqual(["faint"])
+    expect(tones(container, "undeclared")).toEqual(["strong"])
+  })
+
+  it("選んだ箱の隠れた結合の相手へ線と字を足し、図に無い相手は足さない。選ばなければ出ない", () => {
+    const selected = draw("sign", "full", "a")
+
+    expect(tones(selected.container, "coupling")).toEqual(["strong"])
+    expect(screen.getByText("一緒に 5回")).toBeTruthy()
+    cleanup()
+
+    const none = draw("sign")
+    expect(none.container.querySelector("[data-edge='coupling']")).toBeNull()
+  })
+
+  it("兆候のレイヤー以外と縮めた図では、輪も結合も出ない", () => {
+    for (const [layer, form] of [
+      ["structure", "full"],
+      ["reason", "full"],
+      ["change", "full"],
+      ["sign", "mini"],
+    ] as const) {
+      const { container } = draw(layer, form, "a")
+      expect(container.querySelector("[data-edge='cycle']")).toBeNull()
+      expect(container.querySelector("[data-edge='coupling']")).toBeNull()
+      cleanup()
+    }
+  })
+})
+
 describe("ArchitectureMapDiagram のエッジの濃淡", () => {
   const TONED: MapView = {
     ...VIEW,
