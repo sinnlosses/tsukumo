@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>狭い画面の仕事画面 — 見本の1場面（2026-11-29）</title>
+<!--
+  scene.html?head=a|b&char=a|b|c&state=run|done
+  390×844 の1画面を描く。値は src/browser/styles/theme.css と広い画面の部品の CSS から写した近似。
+  差し色は同梱のキャラクター（characters/tsukumo）の青緑。
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #191720;
+    --surface: #221f2b;
+    --ink: #e8e3ea;
+    --accent: #7fdccb;
+    --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+    --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 6%);
+    --surface-accent: color-mix(in srgb, var(--surface), var(--accent) 12%);
+    --surface-raised: color-mix(in srgb, var(--ink) 10%, transparent);
+    --state-ok: #5fd38a;
+    --panel-edge: color-mix(in srgb, var(--ink) 10%, transparent);
+    --panel-glass: color-mix(in srgb, var(--surface) 82%, transparent);
+    --panel-glass-dense: color-mix(in srgb, var(--surface) 92%, transparent);
+    --panel-lift: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent) inset, 0 8px 24px rgb(0 0 0 / 0.35);
+    --mono: ui-monospace, SFMono-Regular, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    width: 390px; height: 844px; overflow: hidden;
+    background: var(--ground); color: var(--ink);
+    font: 14px/1.6 system-ui, "Hiragino Sans", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  /* ===== 頭 ===== */
+  .head { flex: none; padding: 10px 12px 8px; border-bottom: 1px solid var(--rule-quiet); display: flex; flex-direction: column; gap: 8px; }
+  .row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .face { width: 40px; height: 40px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 70%, transparent); background: #2b2833 url("../../../../characters/tsukumo/face.png") center/cover; flex: none; }
+  .title { flex: 1 1 0; min-width: 0; font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer { flex: none; width: 44px; height: 44px; border: 1px solid var(--rule); border-radius: 12px; display: grid; place-items: center; color: var(--ink-soft); }
+  .drawer svg { width: 20px; height: 20px; }
+  /* 広い画面のステータスピル（work-strip.css の min-width: 761px の値） */
+  .pill {
+    position: relative; flex: 1 1 0; min-width: 0; min-height: 40px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 6px 6px 14px;
+    border: 1px solid var(--panel-edge); border-radius: 999px;
+    background: var(--panel-glass); box-shadow: var(--panel-lift);
+    font-size: 12.5px;
+  }
+  .pill .mark { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .pill .ok { flex: none; color: var(--state-ok); font-size: 13px; }
+  .pill .phase { flex: 1 1 0; min-width: 0; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill .meta { flex: none; color: var(--ink-quiet); font-family: var(--mono); font-size: 11.5px; }
+  .pill .steps { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--ink-soft); font-size: 12px; white-space: nowrap; }
+  .pill .segs { position: absolute; left: 18px; right: 18px; bottom: 3px; display: flex; gap: 3px; }
+  .pill .segs i { flex: 1; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+  .pill .segs i.done { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .pill .segs i.cur { background: linear-gradient(90deg, var(--accent) 45%, color-mix(in srgb, var(--ink) 14%, transparent) 45%); }
+  /* ===== 本文 ===== */
+  .stream { flex: 1 1 0; min-height: 0; overflow: hidden; padding: 14px 18px 0; display: flex; flex-direction: column; gap: 14px; }
+  .req { align-self: flex-end; max-width: 86%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { padding: 0 8px; line-height: 22px; border-radius: 6px; background: var(--surface-raised); color: var(--ink-soft); font-size: 12px; font-family: var(--mono); }
+  .chip.task { background: var(--surface-accent); color: var(--accent); }
+  .req .bubble {
+    padding: 9px 14px; border-radius: 18px 18px 6px 18px;
+    background: color-mix(in srgb, var(--ink) 12%, var(--surface));
+    border: 1px solid var(--panel-edge);
+    color: var(--ink); font-size: 14px; line-height: 1.6;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .req .at { color: var(--ink-quiet); font: 11px var(--mono); }
+  .sec { color: var(--ink-quiet); font-size: 13px; border-bottom: 1px solid var(--rule); padding-bottom: 6px; }
+  .line { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+  .line .ck { color: var(--state-ok); }
+  .line .n { color: var(--ink-quiet); font-family: var(--mono); font-size: 12px; }
+  .line .t { flex: 1; }
+  .line .d { color: var(--ink-quiet); font-family: var(--mono); font-size: 12px; }
+  .now { color: var(--ink-quiet); font-size: 13px; }
+  /* ===== キャラクターの段（入力欄の上） ===== */
+  .stage { flex: none; position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 0 12px 10px; }
+  .portrait { flex: none; background: url("../../../../characters/tsukumo/default.png") no-repeat; }
+  .voice { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .balloon {
+    padding: 8px 12px; border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--surface-accent), var(--accent) 25%);
+    background: var(--surface-accent); color: var(--ink); font-size: 13px; line-height: 1.65;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  }
+  .time { color: var(--ink-quiet); font: 11px var(--mono); }
+  /* 案A: 胸から上を左に。吹き出しの下に時刻 */
+  .char-a .portrait { width: 84px; height: 112px; background-size: 230px auto; background-position: 46% 3%; -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
+  .char-a .balloon { border-bottom-left-radius: 4px; }
+  .char-a .time { align-self: flex-start; padding-left: 4px; }
+  /* 案B: 全身を左下に大きく。本文の下端に重ねる */
+  .char-b { margin-top: -64px; }
+  .char-b .portrait { width: 124px; height: 150px; background-size: contain; background-position: 50% 100%; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.5)); }
+  .char-b .voice { padding-bottom: 46px; }
+  .char-b .balloon { border-bottom-left-radius: 4px; }
+  .char-b .time { align-self: flex-end; padding-right: 4px; }
+  /* 案C: 吹き出しを全幅で上に、立ち絵は右下から見上げる */
+  .char-c { flex-direction: row-reverse; }
+  .char-c .portrait { width: 96px; height: 120px; background-size: 150px auto; background-position: 50% 4%; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
+  .char-c .voice { flex: 1 1 0; padding-bottom: 18px; }
+  .char-c .balloon { border-bottom-right-radius: 4px; }
+  .char-c .time { align-self: flex-end; }
+  /* ===== 入力欄 ===== */
+  .composer { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px 18px; border-top: 1px solid var(--rule-quiet); }
+  .plus { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule); display: grid; place-items: center; color: var(--ink-soft); font-size: 22px; }
+  .field { flex: 1 1 0; min-width: 0; height: 44px; border-radius: 22px; border: 1px solid var(--panel-edge); background: var(--panel-glass-dense); box-shadow: var(--panel-lift); padding: 0 16px; display: flex; align-items: center; color: var(--ink-quiet); font-size: 15px; }
+  /* 広い画面の RoundButton（送る＝差し色の塗り・止める＝中立） */
+  .act { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+  .act.send { background: var(--accent); color: var(--ground); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+  .act.stop { background: var(--surface-raised); border: 1px solid var(--panel-edge); color: var(--ink); }
+  .act svg { width: 16px; height: 16px; }
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search)
+const head = q.get("head") ?? "b"
+const char = q.get("char") ?? "a"
+const state = q.get("state") ?? "run"
+const run = state === "run"
+const svgMenu = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+const svgUp = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>'
+const svgSq = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'
+const segs = run
+  ? '<span class="segs"><i class="done"></i><i class="cur"></i><i></i><i></i></span>'
+  : '<span class="segs"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></span>'
+const pill = run
+  ? `<div class="pill"><span class="mark"></span><span class="phase">2/4 集計の関数とスクリプト</span><span class="meta">9秒</span><span class="steps">手順 1件 ▾</span>${segs}</div>`
+  : `<div class="pill"><span class="ok">✓</span><span class="phase">できました</span><span class="meta">所要 23秒</span><span class="steps">手順 4件 ▾</span>${segs}</div>`
+const title = "集計の関数とスクリプトを足したい（架空の依頼）"
+const headHtml = head === "a"
+  ? `<div class="head"><div class="row"><span class="face"></span><span class="title">${title}</span><span class="drawer">${svgMenu}</span></div><div class="row">${pill}</div></div>`
+  : `<div class="head"><div class="row">${pill}<span class="drawer">${svgMenu}</span></div></div>`
+const stream = `<div class="stream">
+  <div class="req"><div class="chips"><span class="chip">/next-task</span><span class="chip task">GH-2680</span></div><div class="bubble">${title}</div><span class="at">15:14</span></div>
+  <div class="sec">済んだフェーズ・中間レポート</div>
+  <div class="line"><span class="ck">✓</span><span class="n">1</span><span class="t">今の形を調べる</span><span class="d">0:09 ›</span></div>
+  ${run ? '<div class="now">いまのフェーズ・2 集計の関数とスクリプト<br>考えている</div>' : '<div class="line"><span class="ck">✓</span><span class="n">2</span><span class="t">集計の関数とスクリプト</span><span class="d">0:08 ›</span></div><div class="line"><span class="ck">✓</span><span class="n">3</span><span class="t">文書を合わせる</span><span class="d">0:03 ›</span></div><div class="line"><span class="ck">✓</span><span class="n">4</span><span class="t">検証する</span><span class="d">0:03 ›</span></div>'}
+</div>`
+const say = run
+  ? "フェーズ1が済んだよ。数え方は1か所にまとまっていたから、そこに関数を足していくね。"
+  : "4つのフェーズを終えたよ。レポートの結論から読んでね。"
+const stage = `<div class="stage char-${char}"><span class="portrait"></span><div class="voice"><div class="balloon">${say}</div><span class="time">15:15</span></div></div>`
+const composer = `<div class="composer"><span class="plus">＋</span><span class="field">つくも への依頼を書く</span><span class="act ${run ? "stop" : "send"}" aria-label="${run ? "中断する" : "送る"}">${run ? svgSq : svgUp}</span></div>`
+document.body.insertAdjacentHTML("beforeend", headHtml + stream + stage + composer)
+</script>
+</body>
+</html>

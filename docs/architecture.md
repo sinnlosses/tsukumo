@@ -179,3 +179,4 @@
 | `docs/architecture/adr/0097-usage-proposal-fields-and-tracking.md`              | 見直しの提案に欄を足して畳み、採用した提案の効果を次の見直しで1回だけ比べる                           | 採用                   |
 | `docs/architecture/adr/0098-cmux-host.md`                                       | cmux のホストを足し、ビューは呼んだペインのタブに、ファイルはプレビューのタブに開く                   | 採用                   |
 | `docs/architecture/adr/0099-architecture-map-outcome-measure.md`                | 地図の物差しに、タスクの成果（受け入れのやり直し）の種類 `outcome` を足す                             | 採用                   |
+| `docs/architecture/adr/0100-phone-work-screen-parity.md`                        | 狭い画面の仕事画面を広い画面に寄せる: ピルと ≡ の頭・依頼の吹き出し・全身の立ち絵・同じボタン         | 採用                   |
