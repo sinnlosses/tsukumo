@@ -9,7 +9,7 @@
 import type { CharacterPackName } from "../../../shared/character-pack/character-pack-name.ts"
 import type { Expression } from "../../../shared/character-pack/expression.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
-import type { DiaryBookmark } from "../../../shared/diary/diary.ts"
+import type { DiaryAbility, DiaryBookmark } from "../../../shared/diary/diary.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 
 /** ツールの名前。 */
@@ -17,6 +17,15 @@ export const DIARY_TOOL_NAME = "diary"
 
 /** `body` の上限（仮。文字はコードポイントで数える）。 */
 const DIARY_BODY_MAX_CHARS = 600
+
+/** `dayName` の上限（コードポイント）。 */
+const DIARY_DAY_NAME_MAX_CHARS = 14
+
+/** `abilities` の各件の `text` の上限（コードポイント）。 */
+const DIARY_ABILITY_TEXT_MAX_CHARS = 40
+
+/** `abilities` の件数の上限。 */
+const DIARY_ABILITIES_MAX_COUNT = 3
 
 /** `bookmark.reason` の上限（仮）。 */
 const DIARY_BOOKMARK_REASON_MAX_CHARS = 120
@@ -30,8 +39,21 @@ export const DIARY_BOOKMARK_DESCRIPTION =
   "この日のいちばん。依頼に並んだ終えたタスクから1件の id と、選んだ理由を1文で。" +
   "終えたタスクが無い日は省く。"
 
-/** 依頼に並んだ、その日の終えたタスク1件（しおりの検査に使う）。 */
-export type DiaryDayTask = { readonly id: string; readonly summary: string }
+/** `dayName` 引数の説明。 */
+export const DIARY_DAY_NAME_DESCRIPTION = `この日の名前。あとで目次で見て思い出せる短い名前。改行なしで${String(DIARY_DAY_NAME_MAX_CHARS)}字まで。`
+
+/** `abilities` 引数の説明。 */
+export const DIARY_ABILITIES_DESCRIPTION =
+  `この日できるようになったこと・困らなくなったこと。1〜${String(DIARY_ABILITIES_MAX_COUNT)}件。` +
+  `各件は叶えたタスクの id と、${String(DIARY_ABILITY_TEXT_MAX_CHARS)}字までの文。` +
+  "［取り下げ］のタスクは選ばない。同じ id は2度使わない。"
+
+/** 依頼に並んだ、その日の終えたタスク1件（しおりと欄の検査に使う）。`dropped` は取り下げて閉じたもの。 */
+export type DiaryDayTask = {
+  readonly id: string
+  readonly summary: string
+  readonly dropped: boolean
+}
 
 /** 書く日（`session.reflectAchievement` を受けたときに数え直した結果）。 */
 export type DiaryDay = {
@@ -41,6 +63,8 @@ export type DiaryDay = {
 
 /** `diary` ツールに渡る引数（zod の形を通ったあと）。 */
 export type DiarySubmission = {
+  readonly dayName: string
+  readonly abilities: readonly { readonly taskId: string; readonly text: string }[]
   readonly body: string
   readonly expression: Expression
   /** 省略できる（終えたタスクが無い日だけ）。 */
@@ -61,6 +85,8 @@ export type SaveDiaryParagraph = (params: {
   /** 書いたときのパック（ディレクトリ名と表示名）。窓口を作るときに1回だけ受け取る。 */
   readonly writer: { readonly pack: CharacterPackName; readonly name: string }
   readonly bookmark: DiaryBookmark
+  readonly dayName: string
+  readonly abilities: readonly DiaryAbility[]
 }) => Promise<boolean>
 
 /** `diary` の handler が呼ぶ窓口。 */
@@ -94,6 +120,16 @@ export function createDiaryIntake(
         return { kind: "rejected", text: bodyViolation }
       }
 
+      const nameVerdict = diaryDayNameVerdict(submission.dayName)
+      if (nameVerdict.kind === "rejected") {
+        return nameVerdict
+      }
+
+      const abilities = diaryAbilitiesOf(submission.abilities, day.doneTasks)
+      if (abilities.kind === "rejected") {
+        return { kind: "rejected", text: abilities.text }
+      }
+
       const bookmark = diaryBookmarkOf(submission.bookmark, day.doneTasks)
       if (bookmark.kind === "rejected") {
         return { kind: "rejected", text: bookmark.text }
@@ -106,6 +142,8 @@ export function createDiaryIntake(
         expression: submission.expression,
         writer,
         bookmark: bookmark.bookmark,
+        dayName: submission.dayName,
+        abilities: abilities.abilities,
       })
       if (!saved) {
         return { kind: "rejected", text: DIARY_SAVE_FAILED_REASON }
@@ -183,6 +221,77 @@ function diaryBodyViolation(body: string): string | undefined {
     return `\`body\` が長すぎる（${String(DIARY_BODY_MAX_CHARS)}文字まで）。短くして呼び直すこと。`
   }
   return undefined
+}
+
+function diaryDayNameVerdict(dayName: string): DiaryVerdict {
+  if (dayName.trim() === "") {
+    return { kind: "rejected", text: "`dayName` が空。この日の名前を書くこと。" }
+  }
+  if (/[\r\n]/.test(dayName)) {
+    return { kind: "rejected", text: "`dayName` に改行は入れられない。1行で。" }
+  }
+  if ([...dayName].length > DIARY_DAY_NAME_MAX_CHARS) {
+    return {
+      kind: "rejected",
+      text: `\`dayName\` が長すぎる（${String(DIARY_DAY_NAME_MAX_CHARS)}文字まで）。短くして呼び直すこと。`,
+    }
+  }
+  return { kind: "accepted" }
+}
+
+type DiaryAbilitiesOutcome =
+  | { readonly kind: "resolved"; readonly abilities: readonly DiaryAbility[] }
+  | { readonly kind: "rejected"; readonly text: string }
+
+/**
+ * `abilities` 引数を検査し、通れば保存する形にする。
+ * 選べる id が無い日（終えたタスクがすべて取り下げ）だけ0件を受け付ける。
+ */
+function diaryAbilitiesOf(
+  submitted: readonly { readonly taskId: string; readonly text: string }[],
+  doneTasks: readonly DiaryDayTask[],
+): DiaryAbilitiesOutcome {
+  const selectable = doneTasks.filter((task) => !task.dropped)
+  if (submitted.length === 0 && selectable.length === 0) {
+    return { kind: "resolved", abilities: [] }
+  }
+  if (submitted.length === 0 || submitted.length > DIARY_ABILITIES_MAX_COUNT) {
+    return {
+      kind: "rejected",
+      text: `\`abilities\` は1〜${String(DIARY_ABILITIES_MAX_COUNT)}件。いまは${String(submitted.length)}件。`,
+    }
+  }
+
+  const ids = selectable.map((task) => task.id).join("、")
+  const seen = new Set<string>()
+  const abilities: DiaryAbility[] = []
+  for (const ability of submitted) {
+    const task = doneTasks.find((candidate) => candidate.id === ability.taskId)
+    if (task === undefined || task.dropped) {
+      return {
+        kind: "rejected",
+        text: `\`abilities.taskId\` がその日の取り下げでない終えたタスクに無い。選べる id: ${ids}`,
+      }
+    }
+    if (seen.has(task.id)) {
+      return {
+        kind: "rejected",
+        text: `\`abilities.taskId\` に同じ id を2度使えない。選べる id: ${ids}`,
+      }
+    }
+    seen.add(task.id)
+    if (ability.text.trim() === "") {
+      return { kind: "rejected", text: "`abilities.text` が空。できるようになったことを書くこと。" }
+    }
+    if ([...ability.text].length > DIARY_ABILITY_TEXT_MAX_CHARS) {
+      return {
+        kind: "rejected",
+        text: `\`abilities.text\` が長すぎる（${String(DIARY_ABILITY_TEXT_MAX_CHARS)}文字まで）。`,
+      }
+    }
+    abilities.push({ taskId: task.id, text: ability.text, summary: task.summary })
+  }
+  return { kind: "resolved", abilities }
 }
 
 type DiaryBookmarkOutcome =

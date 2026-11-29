@@ -52,6 +52,17 @@ describe("readDiary", () => {
     expect(readDiary(diary)).toEqual(diary)
   })
 
+  it("この日の名前とできるようになったことが付いた形を読む。欄の形が崩れていれば undefined", () => {
+    const withFields = {
+      ...FIXTURE_DIARY,
+      dayName: "架空の日",
+      abilities: [{ taskId: "T-1", text: "架空のこと", summary: "架空のタスク" }],
+    } satisfies Diary
+    expect(readDiary(withFields)).toEqual(withFields)
+    expect(readDiary({ ...withFields, dayName: 1 })).toBeUndefined()
+    expect(readDiary({ ...withFields, abilities: [{ taskId: "T-1" }] })).toBeUndefined()
+  })
+
   it("版が違う・段落が0件・形が崩れていれば undefined", () => {
     expect(readDiary({ ...FIXTURE_DIARY, version: 2 })).toBeUndefined()
     expect(readDiary({ ...FIXTURE_DIARY, paragraphs: [] })).toBeUndefined()

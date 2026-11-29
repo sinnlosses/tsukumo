@@ -20,6 +20,7 @@ import {
   readDiary,
   type DailyDiaryStatus,
   type Diary,
+  type DiaryAbility,
   type DiaryBookmark,
   type DiaryParagraph,
 } from "../../../shared/diary/diary.ts"
@@ -43,10 +44,12 @@ export type DiaryParagraphInput = {
   readonly expression: string
   readonly writer: { readonly pack: CharacterPackName; readonly name: string }
   readonly bookmark: DiaryBookmark
+  readonly dayName?: string
+  readonly abilities?: readonly DiaryAbility[]
 }
 
 /**
- * その日の日記に1段落を書き足す（無ければ新しく作る）。しおりは渡した値に差し替える（前の段落のしおりは残らない）。
+ * その日の日記に1段落を書き足す（無ければ新しく作る）。しおり・この日の名前・できるようになったことは渡した値に差し替える（前の段落の値は残らない。渡さなければ欄を持たない形で書く）。
  * 読めない・版の違う既存ファイルは、新しい1段落だけのファイルで置き換える（壊れたファイルのために書けなくしない）。
  * 一時ファイルに書いてから置き換えるので、途中で落ちても前の版が残る。
  *
@@ -77,10 +80,12 @@ export async function appendDiaryParagraph(
     writer: input.writer,
   }
   const next: Diary = {
-    ...base,
+    version: base.version,
     date: input.date,
     paragraphs: [...base.paragraphs, paragraph],
     bookmark: input.bookmark,
+    ...(input.dayName === undefined ? {} : { dayName: input.dayName }),
+    ...(input.abilities === undefined ? {} : { abilities: input.abilities }),
   }
   return writeDiaryFileAtomic(path, next)
 }

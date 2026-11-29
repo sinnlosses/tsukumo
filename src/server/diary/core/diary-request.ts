@@ -52,7 +52,12 @@ export async function buildDiaryWriteRequest(
   })
   return {
     kind: "request",
-    request: { date, doneTasks: achievement.doneTasks, requestText, model },
+    request: {
+      date,
+      doneTasks: day.materialTasks.map(({ id, summary, dropped }) => ({ id, summary, dropped })),
+      requestText,
+      model,
+    },
   }
 }
 

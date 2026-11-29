@@ -104,6 +104,53 @@ describe("appendDiaryParagraph / readDiaryDay", () => {
     })
   })
 
+  it("この日の名前とできるようになったことを保存して読み直すと同じ値、書き足しで新しいほうに差し替わる", async () => {
+    const first = [{ taskId: "T-1", text: "架空その1", summary: "架空のタスク1" }]
+    const second = [{ taskId: "T-2", text: "架空その2", summary: "架空のタスク2" }]
+    await appendDiaryParagraph(
+      repository,
+      { ...paragraphInput(DAY_23, "架空の本文1"), dayName: "架空の日", abilities: first },
+      diary,
+    )
+    const afterFirst = await readDiaryDay(repository, DAY_23, diary)
+    if (afterFirst.kind !== "written") {
+      throw new Error("written ではなかった")
+    }
+    expect(afterFirst.diary.version).toBe(1)
+    expect(afterFirst.diary.dayName).toBe("架空の日")
+    expect(afterFirst.diary.abilities).toEqual(first)
+
+    await appendDiaryParagraph(
+      repository,
+      { ...paragraphInput(DAY_23, "架空の本文2"), dayName: "別の日", abilities: second },
+      diary,
+    )
+    const afterSecond = await readDiaryDay(repository, DAY_23, diary)
+    if (afterSecond.kind !== "written") {
+      throw new Error("written ではなかった")
+    }
+    expect(afterSecond.diary.dayName).toBe("別の日")
+    expect(afterSecond.diary.abilities).toEqual(second)
+
+    await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の本文3"), diary)
+    const afterThird = await readDiaryDay(repository, DAY_23, diary)
+    if (afterThird.kind !== "written") {
+      throw new Error("written ではなかった")
+    }
+    expect(afterThird.diary).not.toHaveProperty("dayName")
+    expect(afterThird.diary).not.toHaveProperty("abilities")
+  })
+
+  it("欄の無い既存のファイルも読める", async () => {
+    await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の本文1"), diary)
+    const status = await readDiaryDay(repository, DAY_23, diary)
+    expect(status.kind).toBe("written")
+    if (status.kind === "written") {
+      expect(status.diary.dayName).toBeUndefined()
+      expect(status.diary.abilities).toBeUndefined()
+    }
+  })
+
   it("壊れたファイルは unreadable。書き足すと新しい1段落だけのファイルで置き換わる", async () => {
     const dir = diary
     mkdirSync(dir, { recursive: true })

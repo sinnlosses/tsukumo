@@ -1,6 +1,6 @@
 // 成果の日記を、本番の依頼文と書き手で1日ぶん試し書きする。
 // 依頼の組み立て（buildDiaryWriteRequest）と書き手（createDiaryWriter・queryDiary）は本番のものをそのまま通し、保存の口だけ --out への書き出しに替える。
-// 標準出力には数だけを出す（依頼文の字数・所要・受け付けの結果・本文の字数・しおりの位置・表情）。
+// 標準出力には数だけを出す（依頼文の字数・所要・受け付けの結果・本文の字数・しおりの位置・表情・名前の字数・できるようになったことの件数・拒まれた回数）。
 // 依頼文と日記の全文は --out の request.txt と diary.json にだけ書く。--out がリポジトリの中なら書かずに終わる。
 // 利用者の日記の置き場（~/.tsukumo/diary/）には書かない。材料はこの作業ディレクトリの Beads と、指定したキャラクターパックの人格。
 //
@@ -21,6 +21,7 @@ import { listCharacterPacks } from "../../src/server/character-pack/adapter/char
 import { readDiaryDayWithRecent } from "../../src/server/diary/adapter/diary.ts"
 import { queryDiary } from "../../src/server/diary/adapter/sdk-diary.ts"
 import { buildDiaryWriteRequest } from "../../src/server/diary/core/diary-request.ts"
+import type { DiaryIntake } from "../../src/server/diary/core/diary-tool.ts"
 import { createDiaryWriter } from "../../src/server/diary/core/diary-writer.ts"
 import {
   createBeadsStampReader,
@@ -101,6 +102,8 @@ async function main(argv: readonly string[]): Promise<number> {
         body: paragraph.body,
         expression: paragraph.expression,
         bookmark: paragraph.bookmark,
+        dayName: paragraph.dayName,
+        abilities: paragraph.abilities,
       })
       return Promise.resolve(true)
     },
@@ -112,8 +115,32 @@ async function main(argv: readonly string[]): Promise<number> {
       env: process.env,
     }),
     query: (query, intake, onEvent, signal) =>
-      queryDiary(query, intake, onEvent, signal, { record: () => undefined, now: clock }),
+      queryDiary(query, countingIntake(intake), onEvent, signal, {
+        record: () => undefined,
+        now: clock,
+      }),
   })
+
+  const droppedIds = new Set(
+    request.doneTasks.filter((task) => task.dropped).map((task) => task.id),
+  )
+  let rejectedCount = 0
+  let rejectedWithDroppedId = 0
+  /** 拒まれた回数と、拒まれた呼び出しに取り下げの ID が入っていた回数だけを数える（文面は見ない）。 */
+  function countingIntake(intake: DiaryIntake): DiaryIntake {
+    return {
+      submit: async (submission) => {
+        const verdict = await intake.submit(submission)
+        if (verdict.kind === "rejected") {
+          rejectedCount += 1
+          if (submission.abilities.some((ability) => droppedIds.has(ability.taskId))) {
+            rejectedWithDroppedId += 1
+          }
+        }
+        return verdict
+      },
+    }
+  }
 
   const startedAt = clock()
   await write(request, () => undefined, new AbortController().signal)
@@ -125,6 +152,7 @@ async function main(argv: readonly string[]): Promise<number> {
     doneTasks: request.doneTasks,
     elapsedMs,
     paragraphs,
+    rejections: { count: rejectedCount, withDroppedId: rejectedWithDroppedId },
   })
   process.stdout.write(`${measureLines(measure).join("\n")}\n`)
   return measure.outcome === "written" ? 0 : 1

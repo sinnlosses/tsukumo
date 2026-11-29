@@ -84,6 +84,13 @@ describe("achievementReflectionRequestText", () => {
     expect(text).toContain("- 10:05 T-100 架空のタスク1")
   })
 
+  it("この日の名前とできるようになったことの上限を頼み、取り下げを選ばない頼みを持つ", () => {
+    const text = achievementReflectionRequestText(BASE)
+    expect(text).toContain("dayName）は14字まで")
+    expect(text).toContain("abilities）は1〜3件で、各40字まで")
+    expect(text).toContain("［取り下げ］のタスクは選ばない")
+  })
+
   it("昨日・それより前の言い方", () => {
     const yesterday = achievementReflectionRequestText({ ...BASE, date: dateKey("2026-09-23") })
     expect(yesterday.startsWith("昨日の成果")).toBe(true)

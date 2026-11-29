@@ -1,5 +1,5 @@
 // 日記の型と、保存の形の読み手。置き場と書き方は `appendDiaryParagraph` が持ち、ここは型と読み取りだけを持つ。
-// 運ぶのは日記の本文・しおり・表情・書いた時刻とパックだけ（日記はモデルが書いた成果物で、逐語の会話とは別に扱う）。
+// 運ぶのは日記の本文・この日の名前・できるようになったこと・しおり・表情・書いた時刻とパックだけ（日記はモデルが書いた成果物で、逐語の会話とは別に扱う）。
 
 import { z } from "zod"
 
@@ -23,6 +23,14 @@ export type DiaryBookmark =
       readonly reason: string
     }
 
+/** この日できるようになったこと・困らなくなったこと1件。叶えたタスクの ID と一緒に持つ。 */
+export type DiaryAbility = {
+  readonly taskId: string
+  readonly text: string
+  /** 選んだ時点のタスクの題の写し。あとでタスクが一覧から消えても読めるよう持つ。 */
+  readonly summary: string
+}
+
 /** 日記の1段落（1回の振り返りぶん）。 */
 export type DiaryParagraph = {
   /** 書いた時刻（ローカル時刻のオフセット付き ISO）。 */
@@ -37,10 +45,15 @@ export type DiaryParagraph = {
   readonly writer: { readonly pack?: CharacterPackName; readonly name: string }
 }
 
-/** ある1日ぶんの日記。同じ日に2回振り返ると段落が末尾に足され、しおりは新しいほうに差し替わる。 */
+/**
+ * ある1日ぶんの日記。同じ日に2回振り返ると段落が末尾に足され、しおり・この日の名前・できるようになったことは新しいほうに差し替わる。
+ * 名前と欄は後から足した欄で、無い日記（欄を足す前のもの）もある。
+ */
 export type Diary = {
   readonly version: typeof DIARY_VERSION
   readonly date: DateKey
+  readonly dayName?: string
+  readonly abilities?: readonly DiaryAbility[]
   /** 書いた順。1つ以上。 */
   readonly paragraphs: readonly DiaryParagraph[]
   readonly bookmark: DiaryBookmark
@@ -100,6 +113,11 @@ const diaryParagraphSchema = z.object({
 const diarySchema = z.object({
   version: z.literal(DIARY_VERSION),
   date: dateKeySchema,
+  dayName: z.string().optional(),
+  abilities: z
+    .array(z.object({ taskId: z.string(), text: z.string(), summary: z.string() }))
+    .readonly()
+    .optional(),
   paragraphs: z.array(diaryParagraphSchema).min(1).readonly(),
   bookmark: diaryBookmarkSchema,
 })

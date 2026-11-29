@@ -27,7 +27,9 @@ import {
 } from "../../adapter/sdk-throwaway-query.ts"
 import { TSUKUMO_MCP_SERVER_NAME, tsukumoToolFullName } from "../../core/tsukumo-tool-name.ts"
 import {
+  DIARY_ABILITIES_DESCRIPTION,
   DIARY_BOOKMARK_DESCRIPTION,
+  DIARY_DAY_NAME_DESCRIPTION,
   DIARY_TOOL_DESCRIPTION,
   DIARY_TOOL_NAME,
   type DiaryIntake,
@@ -103,6 +105,16 @@ function diaryServer(intake: DiaryIntake, expressions: readonly ExpressionChoice
         DIARY_TOOL_NAME,
         DIARY_TOOL_DESCRIPTION,
         {
+          dayName: z.string().describe(DIARY_DAY_NAME_DESCRIPTION),
+          abilities: z
+            .array(
+              z.object({
+                taskId: z.string().describe("叶えたタスクの id（取り下げのタスクは選ばない）"),
+                text: z.string().describe("できるようになったこと・困らなくなったこと。40字まで"),
+              }),
+            )
+            .max(3)
+            .describe(DIARY_ABILITIES_DESCRIPTION),
           body: z.string().describe("日記の本文。キャラクターの口調で、400字まで"),
           expression: z
             .enum(diaryExpressionEnum(expressions))
@@ -115,8 +127,8 @@ function diaryServer(intake: DiaryIntake, expressions: readonly ExpressionChoice
             .optional()
             .describe(DIARY_BOOKMARK_DESCRIPTION),
         },
-        async ({ body, expression, bookmark }) => {
-          const verdict = await intake.submit({ body, expression, bookmark })
+        async ({ dayName, abilities, body, expression, bookmark }) => {
+          const verdict = await intake.submit({ dayName, abilities, body, expression, bookmark })
           return verdict.kind === "rejected"
             ? { content: [{ type: "text" as const, text: verdict.text }], isError: true }
             : { content: [{ type: "text" as const, text: "ok" }] }

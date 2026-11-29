@@ -101,6 +101,14 @@ export async function applyHomeSetup(setup: HomeSetup, homeDir: string): Promise
       writtenAtEpochMilliseconds: diaryEpochMilliseconds(setup.date),
       body: setup.body,
       expression: "proud",
+      dayName: "架空の日",
+      abilities: [
+        {
+          taskId: "架空-1",
+          text: "架空のことができるようになった",
+          summary: "架空の要約（capture-catalog.ts が撮るためのダミー）",
+        },
+      ],
       writer: { pack: characterPackNameSchema.parse("tsukumo"), name: "tsukumo" },
       bookmark: {
         kind: "placed",
