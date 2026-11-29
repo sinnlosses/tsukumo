@@ -99,7 +99,8 @@
     padding: var(--inset-control);
     border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
     border-radius: var(--radius-md);
-    background: var(--surface-raised);
+    /* 札は本文の次の行に重なるので、浮く段の地を不透明な surface に敷いて下の字を透かさない。 */
+    background: linear-gradient(var(--surface-raised), var(--surface-raised)) var(--surface);
     box-shadow: var(--shadow-raised);
     font-size: var(--font-label);
     line-height: 1.6;
