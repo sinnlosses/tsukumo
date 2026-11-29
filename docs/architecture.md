@@ -45,7 +45,7 @@
 
 | ファイル                                        | 説明                                                                                                                                                                                                                                                |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/architecture/architecture-map-measure.md` | 地図のファイル（`.architecture-map.json`）の任意の欄 `measures` — 集計期間・集計した物差しの種類・兆候の欄・種類ごとの根拠の欄・対処の類型・並び順・成果の入力 — を持つ。                                                                           |
+| `docs/architecture/architecture-map-measure.md` | 地図のファイル（`.architecture-map.json`）の任意の欄 `measures` — 集計期間・集計した物差しの種類・兆候の欄・種類ごとの根拠の欄・対処の類型・並び順・承知した兆候と地図の定義の承知の書式・傾向・成果の入力 — を持つ。                               |
 | `docs/architecture/architecture-map.md`         | tsukumo が地図のファイル（`.architecture-map.json`）に対して定める契約 — 置き場・欄と必須か・モジュールの ID とパス・版・作り手の義務・読まないものと読めないとき・モジュールを指す語 — を1か所に持つ。                                             |
 | `docs/architecture/browser-box.md`              | `src/browser/` の箱ごとに置くものと import してよい先、上げる・下ろす引き金、領域の機能（枠・画面）と置かれる機能のエッジを持つ（ディレクトリの節の後半と、領域の機能の節）。                                                                       |
 | `docs/architecture/browser.md`                  | ブラウザ側（`src/browser/`）の中の規則。                                                                                                                                                                                                            |
@@ -182,3 +182,4 @@
 | `docs/architecture/adr/0098-cmux-host.md`                                       | cmux のホストを足し、ビューは呼んだペインのタブに、ファイルはプレビューのタブに開く                   | 採用                   |
 | `docs/architecture/adr/0099-architecture-map-outcome-measure.md`                | 地図の物差しに、タスクの成果（受け入れのやり直し）の種類 `outcome` を足す                             | 採用                   |
 | `docs/architecture/adr/0100-phone-work-screen-parity.md`                        | 狭い画面の仕事画面を広い画面に寄せる: ピルと ≡ の頭・依頼の吹き出し・全身の立ち絵・同じボタン         | 採用                   |
+| `docs/architecture/adr/0101-architecture-map-acknowledgment-and-trend.md`       | 兆候の承知を地図の定義に書き、承知した兆候と傾向を地図のファイルに書き出す。地図の効果は集計しない    | 採用                   |
