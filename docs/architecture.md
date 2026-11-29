@@ -184,3 +184,4 @@
 | `docs/architecture/adr/0100-phone-work-screen-parity.md`                        | 狭い画面の仕事画面を広い画面に寄せる: ピルと ≡ の頭・依頼の吹き出し・全身の立ち絵・同じボタン         | 採用                   |
 | `docs/architecture/adr/0101-architecture-map-acknowledgment-and-trend.md`       | 兆候の承知を地図の定義に書き、承知した兆候と傾向を地図のファイルに書き出す。地図の効果は集計しない    | 採用                   |
 | `docs/architecture/adr/0102-diary-nudge-and-reply.md`                           | 白紙の今日だけを区画の中で誘い、日記へのひとことは区画で返して次の日記の材料にする                    | 採用                   |
+| `docs/architecture/adr/0103-browser-app-frame-support-boundaries.md`            | ブラウザの画面の切り替え・枠・共有の語彙と状態の境界を分ける                                          | 採用                   |

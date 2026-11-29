@@ -576,6 +576,7 @@ summary = "出す画面を選び、すべての画面を組み合わせる"
 purpose = "すべての画面を知る役を1つに集め、枠が画面を読む逆向きの依存を作らない"
 overview = "根の部品と、どの画面を出すかを選ぶ部品を持つ。見た目の見本のページもここから出る。"
 paths = ["src/browser/components/app/**"]
+links = { adr = ["docs/architecture/adr/0103-browser-app-frame-support-boundaries.md"] }
 
 [[boxes.children]]
 id = "browser/frame"
@@ -584,6 +585,7 @@ summary = "全画面で共有する枠と、tsukumo の語彙を持つ部品を�
 purpose = "画面の外にある共通の枠を、語彙のない基本部品と画面のあいだに分けて置く"
 overview = "サイドバー・コマンドパレット・画面の移動など全画面で共有する枠と、立ち絵のような語彙を持つ部品からなる。画面は読まず、基本部品と機能と共有の状態を使う。"
 paths = ["src/browser/components/frame/**"]
+links = { adr = ["docs/architecture/adr/0103-browser-app-frame-support-boundaries.md"] }
 
 [[boxes.children]]
 id = "browser/ui"
@@ -800,6 +802,7 @@ paths = [
   "src/browser/types/**",
   "src/browser/utils/**",
 ]
+links = { adr = ["docs/architecture/adr/0103-browser-app-frame-support-boundaries.md"] }
 
 # ---------------------------------------------------------------------------
 # 共有層
