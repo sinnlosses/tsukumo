@@ -43,6 +43,7 @@
 }
 .achievement-surprise-card-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-sm);
   margin: 0;
@@ -51,6 +52,10 @@
   font-size: var(--font-label);
   color: var(--diary-gold-ink-quiet);
 }
-.achievement-surprise-card-spacer {
-  flex-grow: 1;
+.achievement-surprise-card-age {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--inline-control);
+  flex-shrink: 0;
+  white-space: nowrap;
 }

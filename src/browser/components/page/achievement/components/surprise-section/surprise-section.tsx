@@ -66,16 +66,17 @@ function GraduationCard(props: { readonly graduation: AchievementGraduation }): 
         {graduation.summary}
       </p>
       <p className={styles["achievement-surprise-card-footer"]}>
-        <Text element="span" size="inherit" tone="inherit" weight="inherit" className="">
-          登録から
-        </Text>
-        <span className={styles["achievement-surprise-card-number"]}>
-          {String(graduation.days)}
+        <span className={styles["achievement-surprise-card-age"]}>
+          <Text element="span" size="inherit" tone="inherit" weight="inherit" className="">
+            登録から
+          </Text>
+          <span className={styles["achievement-surprise-card-number"]}>
+            {String(graduation.days)}
+          </span>
+          <Text element="span" size="inherit" tone="inherit" weight="inherit" className="">
+            日
+          </Text>
         </span>
-        <Text element="span" size="inherit" tone="inherit" weight="inherit" className="">
-          日
-        </Text>
-        <span className={styles["achievement-surprise-card-spacer"]} />
         <Text element="span" size="inherit" tone="inherit" weight="inherit" className="">
           {monthDayLabel(Temporal.PlainDate.from(graduation.registeredOn))}から、おつかれさまでした
         </Text>
