@@ -25,6 +25,10 @@ const MAP: ReportMap = {
     { path: "src/view/c.ts", boxes: ["app", "app/view"] },
     { path: "src/server/d.ts", boxes: ["server"] },
   ],
+  middles: [
+    { id: "app/ui", title: "部品" },
+    { id: "app/view", title: "表示" },
+  ],
   drift: [],
 }
 

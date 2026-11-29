@@ -256,3 +256,38 @@ describe("mapGeometryOf", () => {
     })
   })
 })
+
+describe("mapGeometryOf の伸ばした箱", () => {
+  const stretched = new Map([["tsukumo-plugins", 40]])
+
+  it("伸ばした箱の下の箱の y は、追加の高さだけずれる", () => {
+    const base = mapGeometryOf(TSUKUMO_LIKE, "report")
+    const geometry = mapGeometryOf(TSUKUMO_LIKE, "report", stretched)
+
+    expect(geometry.rects.get("tsukumo-plugins")?.height).toBe(
+      (base.rects.get("tsukumo-plugins")?.height ?? 0) + 40,
+    )
+    expect(geometry.rects.get("character-pack")?.y).toBe(
+      (base.rects.get("character-pack")?.y ?? 0) + 40,
+    )
+    expect(geometry.rects.get("claude-code")).toEqual(base.rects.get("claude-code"))
+  })
+
+  it("追加の高さを渡さないと、座標は今と同じ", () => {
+    const base = mapGeometryOf(TSUKUMO_LIKE, "report")
+    const empty = mapGeometryOf(TSUKUMO_LIKE, "report", new Map())
+
+    expect(empty.rects).toEqual(base.rects)
+    expect([empty.width, empty.height]).toEqual([base.width, base.height])
+  })
+
+  it("区画の枠は、伸ばした箱を囲む", () => {
+    const geometry = mapGeometryOf(TSUKUMO_LIKE, "report", stretched)
+    const external = geometry.lanes?.rects.find((lane) => lane.lane.id === "external")
+    const bottom = geometry.rects.get("character-pack")
+
+    expect(external?.height).toBeGreaterThanOrEqual(
+      (bottom?.y ?? 0) + (bottom?.height ?? 0) - (external?.y ?? 0),
+    )
+  })
+})

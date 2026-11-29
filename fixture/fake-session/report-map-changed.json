@@ -61,11 +61,17 @@
         "changed": [
           { "path": "src/ui/card.ts", "change": "modified" },
           { "path": "src/ui/badge.ts", "change": "added" },
+          { "path": "src/ui/chip.ts", "change": "modified" },
+          { "path": "src/view/page.ts", "change": "modified" },
+          { "path": "src/view/list.ts", "change": "modified" },
+          { "path": "src/form/field.ts", "change": "added" },
+          { "path": "src/nav/menu.ts", "change": "modified" },
+          { "path": "src/hook/focus.ts", "change": "modified" },
           { "path": "src/server/store/db.ts", "change": "modified" },
           { "path": "src/vault/seed.ts", "change": "added" },
           { "path": "src/vault/index.ts", "change": "added" }
         ],
-        "files": 5,
+        "files": 11,
         "added": 120,
         "removed": 18,
         "mixed": false
@@ -79,6 +85,12 @@
         "map": {
           "view": {
             "level": 1,
+            "lanes": [
+              { "id": "app", "title": "アプリ", "kind": "runtime" },
+              { "id": "server", "title": "手続き", "kind": "runtime" },
+              { "id": "vault", "title": "保管庫", "kind": "runtime" },
+              { "id": "docs", "title": "文書", "kind": "crosscut" }
+            ],
             "boxes": [
               {
                 "id": "app",
@@ -88,7 +100,7 @@
                 "external": false,
                 "hasChildren": true,
                 "paths": ["src/ui/**"],
-                "place": { "column": 0, "row": 0 },
+                "lane": "app",
                 "problems": []
               },
               {
@@ -99,7 +111,7 @@
                 "external": false,
                 "hasChildren": true,
                 "paths": ["src/server/**"],
-                "place": { "column": 1, "row": 0 },
+                "lane": "server",
                 "problems": []
               },
               {
@@ -110,7 +122,7 @@
                 "external": false,
                 "hasChildren": true,
                 "paths": ["src/vault/**"],
-                "place": { "column": 2, "row": 0 },
+                "lane": "vault",
                 "problems": []
               },
               {
@@ -121,7 +133,7 @@
                 "external": false,
                 "hasChildren": true,
                 "paths": ["docs/**"],
-                "place": { "column": 0, "row": 1 },
+                "lane": "docs",
                 "problems": []
               }
             ],
@@ -136,9 +148,23 @@
           "files": [
             { "path": "src/ui/card.ts", "boxes": ["app", "app/ui"] },
             { "path": "src/ui/badge.ts", "boxes": ["app", "app/ui"] },
+            { "path": "src/ui/chip.ts", "boxes": ["app", "app/ui"] },
+            { "path": "src/view/page.ts", "boxes": ["app", "app/view"] },
+            { "path": "src/view/list.ts", "boxes": ["app", "app/view"] },
+            { "path": "src/form/field.ts", "boxes": ["app", "app/form"] },
+            { "path": "src/nav/menu.ts", "boxes": ["app", "app/nav"] },
+            { "path": "src/hook/focus.ts", "boxes": ["app", "app/hook"] },
             { "path": "src/server/store/db.ts", "boxes": ["server", "server/store"] },
             { "path": "src/vault/seed.ts", "boxes": ["vault"] },
             { "path": "src/vault/index.ts", "boxes": ["vault"] }
+          ],
+          "middles": [
+            { "id": "app/ui", "title": "部品" },
+            { "id": "app/view", "title": "画面" },
+            { "id": "app/form", "title": "入力" },
+            { "id": "app/nav", "title": "移動" },
+            { "id": "app/hook", "title": "フック" },
+            { "id": "server/store", "title": "保管" }
           ],
           "drift": []
         }

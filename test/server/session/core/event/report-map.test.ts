@@ -17,6 +17,7 @@ const CHANGED: readonly ChangedFile[] = [{ path: "src/a.ts", change: "modified" 
 const MAP: ReportMap = {
   view: { level: 1, boxes: [], edges: [], intendedEdges: [], closedCount: 0, findings: [] },
   files: [],
+  middles: [],
   drift: [],
 }
 

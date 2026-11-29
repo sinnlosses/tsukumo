@@ -1,0 +1,37 @@
+.tag {
+  cursor: pointer;
+}
+.tag:focus {
+  outline: none;
+}
+/* 縁の色は変えず、選んだ札と、キーボードのフォーカスは外側の輪で示す。 */
+.tag-ring {
+  fill: none;
+  stroke: var(--map-focus);
+  stroke-width: 2;
+  opacity: 0;
+}
+.tag[data-selected="true"] .tag-ring,
+.tag:focus-visible .tag-ring {
+  opacity: 1;
+}
+.tag-body {
+  stroke-width: 1.25;
+}
+.tag[data-change="modified"] .tag-body {
+  stroke: var(--state-warn);
+  fill: color-mix(in oklch, var(--state-warn) 16%, var(--surface));
+}
+.tag[data-change="added"] .tag-body {
+  stroke: var(--state-ok);
+  fill: color-mix(in oklch, var(--state-ok) 16%, var(--surface));
+}
+.tag-text {
+  fill: var(--ink);
+  font-weight: 600;
+  pointer-events: none;
+}
+.rest {
+  fill: var(--ink-quiet);
+  pointer-events: none;
+}

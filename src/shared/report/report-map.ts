@@ -17,14 +17,22 @@ export type ReportMapFile = {
   readonly boxes: readonly string[]
 }
 
+/** 変えたファイルが当たった中の箱1つの ID と表示名。 */
+export type ReportMapMiddle = {
+  readonly id: string
+  readonly title: string
+}
+
 /**
  * レポートの時点の地図。
  * `view` は縮尺が大の全体の図で、木が地図のファイルの `source.tree` と一致したときだけ赤の印（`problems`・`undeclared`）を残す。
  * `drift` も同じ条件のときだけ入る。どの箱にも当たらないファイルは `files` に入らない。
+ * `middles` は変えたファイルが当たった中の箱（重複なし）で、ずれの有無に関わらず入る。
  */
 export type ReportMap = {
   readonly view: MapView
   readonly files: readonly ReportMapFile[]
+  readonly middles: readonly ReportMapMiddle[]
   readonly drift: readonly ReportMapDrift[]
 }
 

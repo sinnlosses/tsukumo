@@ -124,6 +124,7 @@
             { "path": "src/ui/card.ts", "boxes": ["app", "app/ui"] },
             { "path": "src/vault/index.ts", "boxes": ["vault"] }
           ],
+          "middles": [{ "id": "app/ui", "title": "app/ui" }],
           "drift": [
             {
               "from": "app",

@@ -204,6 +204,7 @@ describe("作業の記録", () => {
       ({
         view: { level: 1, boxes: [], edges: [], intendedEdges: [], closedCount: 0, findings: [] },
         files: [],
+        middles: [],
         drift,
       }) as const
 

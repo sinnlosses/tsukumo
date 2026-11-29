@@ -191,15 +191,23 @@ const LANE_METRICS = {
   },
 } as const satisfies Record<MapDiagramForm, LaneMetrics>
 
+/** レポートのミニマップで、大の箱の内側に使える幅（列の幅から枠の余白を左右で引く）。 */
+export const REPORT_BOX_INNER_WIDTH = LANE_METRICS.report.column - LANE_METRICS.report.pad * 2
+
 /** モジュールの名前の字が画面で 12px になる倍率。区画の無い組み方の図にも同じ値を使う。 */
 export const READABLE_BOX_SCALE = 12 / LANE_METRICS.full.boxFont
 
 const MARGIN = 12
 
-export function mapGeometryOf(view: MapView, form: MapDiagramForm): MapGeometry {
+/** `extraHeights` は区画の組み方の箱ごとに縦へ足す高さ（箱の ID から高さ）。渡さなければ足さない。 */
+export function mapGeometryOf(
+  view: MapView,
+  form: MapDiagramForm,
+  extraHeights: ReadonlyMap<string, number> = new Map(),
+): MapGeometry {
   const layout = mapLaneLayoutOf(view)
   if (layout.kind === "lanes") {
-    return laneGeometryOf(view, layout, form)
+    return laneGeometryOf(view, layout, form, extraHeights)
   }
   const frame = mapFocusFrameOf(view)
   return frame.kind === "none"
@@ -285,8 +293,10 @@ function laneGeometryOf(
   view: MapView,
   layout: Extract<MapLaneLayout, { kind: "lanes" }>,
   form: MapDiagramForm,
+  extraHeights: ReadonlyMap<string, number>,
 ): MapGeometry {
   const metrics: LaneMetrics = LANE_METRICS[form]
+  const extraOf = (id: string) => extraHeights.get(id) ?? 0
   const { margin } = metrics
   const boxesById = new Map(view.boxes.map((box) => [box.id, box]))
   const columnWidths = layout.columns.map((kind) =>
@@ -305,7 +315,7 @@ function laneGeometryOf(
       return {
         cell,
         width,
-        need: Math.max(metrics.soloMinHeight, titleBlockHeight(title, metrics)),
+        need: Math.max(metrics.soloMinHeight, titleBlockHeight(title, metrics)) + extraOf(id),
         titles: [[id, title] as const],
         boxHeight: 0,
       }
@@ -325,6 +335,7 @@ function laneGeometryOf(
       metrics.heading +
       metrics.pad +
       cell.boxIds.length * boxHeight +
+      cell.boxIds.reduce((sum, id) => sum + extraOf(id), 0) +
       Math.max(0, cell.boxIds.length - 1) * metrics.boxGap
     return { cell, width, need, titles, boxHeight }
   })
@@ -366,17 +377,22 @@ function laneGeometryOf(
       : cell.boxIds.map((id, index) => ({
           id,
           x: x + metrics.pad,
-          y: y + metrics.heading + index * (plan.boxHeight + metrics.boxGap),
+          y:
+            y +
+            metrics.heading +
+            index * (plan.boxHeight + metrics.boxGap) +
+            cell.boxIds.slice(0, index).reduce((sum, above) => sum + extraOf(above), 0),
           width: plan.width - metrics.pad * 2,
-          height: plan.boxHeight,
+          height: plan.boxHeight + extraOf(id),
         }))
     for (const rect of boxRects) {
       rects.set(rect.id, rect)
     }
     for (const [id, title] of plan.titles) {
       const rect = rects.get(id)
+      // 伸ばした箱の名前は、伸ばす前の高さの中央に置く
       if (rect !== undefined) {
-        titles.set(id, placedTitle(title, rect, metrics))
+        titles.set(id, placedTitle(title, { ...rect, height: rect.height - extraOf(id) }, metrics))
       }
     }
   }

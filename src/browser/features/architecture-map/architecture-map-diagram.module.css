@@ -64,19 +64,24 @@
 }
 /* レポートで変えた箱。変更は黄、追加は緑。選んだ箱の青緑・ずれの赤には混ぜない。変えていない箱は薄くする。 */
 .box[data-change="modified"] .box-body {
-  stroke: var(--state-warn);
-  stroke-width: 2;
   fill: color-mix(in oklch, var(--state-warn) 16%, var(--surface));
 }
 .box[data-change="added"] .box-body {
-  stroke: var(--state-ok);
-  stroke-width: 2;
   fill: color-mix(in oklch, var(--state-ok) 16%, var(--surface));
 }
-.diagram-mini .box[data-change] .box-body {
+/* 縁の色は選んだ箱を除く。選んだ箱の縁は上の選んだ印の規則が決める。 */
+.box[data-change="modified"]:not([data-selected="true"]) .box-body {
+  stroke: var(--state-warn);
+  stroke-width: 2;
+}
+.box[data-change="added"]:not([data-selected="true"]) .box-body {
+  stroke: var(--state-ok);
+  stroke-width: 2;
+}
+.diagram-mini .box[data-change]:not([data-selected="true"]) .box-body {
   stroke-width: 1.25;
 }
-.box[data-problem="true"][data-change] .box-body {
+.box[data-problem="true"][data-change]:not([data-selected="true"]) .box-body {
   stroke: var(--state-ng);
 }
 .box[data-change="none"] {

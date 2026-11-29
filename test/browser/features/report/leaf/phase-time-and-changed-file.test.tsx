@@ -135,6 +135,7 @@ describe("ChangedFilesFold のミニマップ", () => {
       { path: "src/ui/a.ts", boxes: ["app"] },
       { path: "src/server/b.ts", boxes: ["server"] },
     ],
+    middles: [],
     drift: [],
   }
   // 代わりの描き手。箱の ID のボタンを並べる

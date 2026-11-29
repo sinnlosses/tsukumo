@@ -7,6 +7,7 @@ import type { ChangedFile } from "../../../shared/report/changed-file.ts"
 import { changedBoxCountsOf, type ReportMap } from "../../../shared/report/report-map.ts"
 import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import { useArchitectureMapSelection } from "./architecture-map-selection.ts"
+import { changedMiddleTagsOf } from "./report-middle-tag.ts"
 
 export function ReportMinimap(props: {
   readonly map: ReportMap
@@ -20,6 +21,8 @@ export function ReportMinimap(props: {
       view={props.map.view}
       form="report"
       changes={changedBoxCountsOf(props.map, props.changed)}
+      middleTags={changedMiddleTagsOf(props.map, props.changed)}
+      onSelectTag={props.onSelect}
       {...(props.selectedId === undefined ? {} : { selectedId: props.selectedId })}
       {...(lit === undefined ? {} : { litId: lit })}
       onSelect={(box) => {

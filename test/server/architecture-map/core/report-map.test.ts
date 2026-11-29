@@ -81,6 +81,31 @@ describe("reportMapOf の箱への当て方", () => {
   })
 })
 
+describe("reportMapOf の変えた中の箱", () => {
+  it("変えたファイルが当たった中の箱が、重複なく表示名つきで入る", () => {
+    const map = reportMapOf(loadedMap(), MATCHING.map(modified), KNOWN, matchesGlob)
+
+    expect(map.middles).toEqual([
+      { id: "app/ui", title: "app/ui" },
+      { id: "app/view", title: "app/view" },
+      { id: "server/store", title: "server/store" },
+    ])
+  })
+
+  it("中を持たない大の箱だけの変更では middles が空になる", () => {
+    const map = reportMapOf(loadedMap(), [modified("src/server/other.ts")], KNOWN, matchesGlob)
+
+    expect(map.files.map((file) => file.boxes)).toEqual([["server"]])
+    expect(map.middles).toEqual([])
+  })
+
+  it("どの箱にも当たらない変更では middles が空になる", () => {
+    const map = reportMapOf(loadedMap(), [modified("outside/readme.txt")], KNOWN, matchesGlob)
+
+    expect(map.middles).toEqual([])
+  })
+})
+
 describe("reportMapOf のずれ", () => {
   it("木が source.tree と一致したときは、赤の印と drift が残る", () => {
     const map = reportMapOf(loadedMap("tree-aaaa"), [], KNOWN, matchesGlob)

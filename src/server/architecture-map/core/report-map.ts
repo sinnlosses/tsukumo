@@ -5,7 +5,11 @@
 import type { ArchitectureMap } from "../../../shared/architecture-map/architecture-map.ts"
 import type { MapView } from "../../../shared/architecture-map/map-view.ts"
 import type { ChangedFile } from "../../../shared/report/changed-file.ts"
-import type { ReportMap, ReportMapFile } from "../../../shared/report/report-map.ts"
+import type {
+  ReportMap,
+  ReportMapFile,
+  ReportMapMiddle,
+} from "../../../shared/report/report-map.ts"
 import { type BoxIndex, boxIndexOf, mapViewOf } from "./map-view.ts"
 
 /** レポートの時点の作業ツリーの木。取れなければ `unknown`。 */
@@ -27,6 +31,7 @@ export function reportMapOf(
     const boxes = deepestChain(index, rootIds(index), file.path, matches)
     return boxes.length === 0 ? [] : [{ path: file.path, boxes }]
   })
+  const middles = middlesOf(index, files)
   const outcome = mapViewOf(map, { kind: "level", level: 1 })
   if (outcome.kind !== "ready") {
     throw new Error("縮尺が大の図は必ず引ける")
@@ -34,17 +39,25 @@ export function reportMapOf(
   const treeMatches =
     tree.kind === "known" && map.source.tree !== undefined && tree.sha === map.source.tree
   if (!treeMatches) {
-    return { view: withoutDrift(outcome.view), files, drift: [] }
+    return { view: withoutDrift(outcome.view), files, middles, drift: [] }
   }
   return {
     view: outcome.view,
     files,
+    middles,
     drift: map.findings.flatMap((finding) =>
       finding.kind === "undeclared-edge"
         ? [{ from: finding.from, to: finding.to, sample: finding.sample }]
         : [],
     ),
   }
+}
+
+function middlesOf(index: BoxIndex, files: readonly ReportMapFile[]): readonly ReportMapMiddle[] {
+  const ids = [
+    ...new Set(files.flatMap((file) => (file.boxes[1] === undefined ? [] : [file.boxes[1]]))),
+  ]
+  return ids.map((id) => ({ id, title: index.nodes.get(id)?.title ?? id }))
 }
 
 function withoutDrift(view: MapView): MapView {

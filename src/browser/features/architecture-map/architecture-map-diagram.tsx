@@ -24,6 +24,9 @@ import { layerRowsOf } from "./map-layer-row-list.ts"
 import { LayerRows } from "./map-layer-row-list.tsx"
 import { type ShadeStep, shadeStepsOf } from "./map-layer-shade.ts"
 import { type MapSinceViewed, NO_MAP_SINCE_VIEWED } from "./map-since-viewed.ts"
+import type { MiddleTags } from "./report-middle-tag.ts"
+import { middleTagsExtraHeightOf } from "./report-minimap-tag.ts"
+import { MiddleTagList } from "./report-minimap-tag.tsx"
 
 type MiniTitle = { readonly fontSize: number; readonly limit: number }
 
@@ -57,6 +60,10 @@ export function ArchitectureMapDiagram(props: {
   readonly litId?: string
   /** 箱ごとの変えたファイルの件数（レポートのミニマップ）。渡すと、入っていない箱を薄くする。 */
   readonly changes?: ReadonlyMap<string, BoxChangeCount>
+  /** 大の箱ごとの、変えた中の箱の札（レポートのミニマップ）。渡すと、その大の箱を縦に伸ばして札を並べる。 */
+  readonly middleTags?: ReadonlyMap<string, MiddleTags>
+  /** 札を押したとき。中の箱の ID を渡す。 */
+  readonly onSelectTag?: (middleId: string) => void
   /** 選んだレイヤー。構造以外では、量を箱の地の濃淡で出す。渡さなければ今のまま。 */
   readonly layer?: MapLayer
   /** 前回の閲覧からの変更。変化のレイヤーの量と2行目が、差分があるあいだこちらに替わる。渡さなければ30日のまま。 */
@@ -72,7 +79,11 @@ export function ArchitectureMapDiagram(props: {
     : undefined
   const pointedId = hoveredId ?? focusedId ?? selectedId
   const arrows = { normal: `${markerId}-arrow`, ng: `${markerId}-arrow-ng` }
-  const geometry = mapGeometryOf(props.view, props.form)
+  const middleTags = props.form === "report" ? props.middleTags : undefined
+  const extraHeights = new Map(
+    [...(middleTags ?? [])].map(([id, middle]) => [id, middleTagsExtraHeightOf(middle)]),
+  )
+  const geometry = mapGeometryOf(props.view, props.form, extraHeights)
   const lanes = geometry.lanes
   const focusFrame = geometry.focusFrame
   const tones = laneTonesOf(props.view.lanes ?? [])
@@ -174,6 +185,21 @@ export function ArchitectureMapDiagram(props: {
           )
         )
       })}
+      {lanes !== undefined &&
+        [...(middleTags ?? [])].map(([id, middle]) => {
+          const rect = geometry.rects.get(id)
+          return (
+            rect !== undefined && (
+              <MiddleTagList
+                key={id}
+                middle={middle}
+                rect={rect}
+                {...(props.selectedId === undefined ? {} : { selectedId: props.selectedId })}
+                onSelect={(middleId) => props.onSelectTag?.(middleId)}
+              />
+            )
+          )
+        })}
       {edgeShapes.map(
         ({ key, frontLabel }) =>
           frontLabel !== undefined && (
