@@ -10,13 +10,14 @@
  */
 export const REPORT_PART_CHOICE_GUIDE =
   "**部品は材料の形から引く。** 書く前に、読み手が決めることと材料の形を決める。" +
-  "2 案の比較・前後は `Compare`（`relation: before-after`）、案の採否と理由は `Options`、名前がつながる流れと分岐は `Graph`、" +
+  "2 案の比較・前後は `Compare`（`relation: before-after`）、案の採否と理由は `Options`、名前がつながる流れ・分岐・状態の移り変わりは `Graph`（原因の型分け・層は囲み）、" +
+  "主体どうしのやり取りの順だけ `Mermaid`、" +
   "数の大きさと前後は `Chart`・`keyFigures`、済み・未了の並びは `ItemList` の check、" +
   "試した手の成否は `Trace`、" +
   "名前と値の対は `DescriptionList`、" +
   "複数の観点で揃える 3 行以上だけ `Table`、文で足りる説明は `Paragraph`。" +
   "題材が合えば: いつ何が起きどこで延びたかは `Timeline`（区間の長さを比べるだけなら `Chart` の span）、" +
-  "やり取りの順・状態の移り変わりは `Mermaid`（名前のつながりと分岐は `Graph`）、案×観点の可否の格子は `Matrix`、" +
+  "案×観点の可否の格子は `Matrix`、" +
   "相関・分布・目標に対する値は `Plot`、同じ軸の図を群ごとに並べるなら `ChartGrid`、" +
   "原文をそのまま引くなら `Quote`（コード・コマンド・エラー文は `Code`）、前提の値で結論が変わるなら `ParameterSlider`"
 

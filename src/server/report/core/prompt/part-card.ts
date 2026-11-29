@@ -4,7 +4,10 @@
 import { omit } from "remeda"
 import { z } from "zod"
 
-import { REPORT_COMPONENT_SCHEMAS } from "../../../../shared/report/a2ui-report-catalog.ts"
+import {
+  LEAF_COMPONENT_USAGES,
+  REPORT_COMPONENT_SCHEMAS,
+} from "../../../../shared/report/a2ui-report-catalog.ts"
 import { PART_CARD_NOTES, partCardNote } from "../../../../shared/report/part-card-note.ts"
 import { PART_EXAMPLES } from "../../../../shared/report/part-example-list.ts"
 import { REPORT_FIELD_CARD_NOTES, REPORT_SECTIONS_CARD_NOTE } from "./field-card-note.ts"
@@ -35,6 +38,7 @@ export function partCardOf(component: string): PartCard {
     kind: "card",
     text: [
       `部品 ${component} の文法（report の定義の部品と同じ形の JSON Schema に、欄の書き方の説明を足したもの）`,
+      ...usageLines(component),
       "JSON Schema:",
       JSON.stringify(omit(cardJsonSchema(CARD_SCHEMAS[component]), ["$schema"])),
       "例（components の要素。id は例の中で閉じている）:",
@@ -42,6 +46,15 @@ export function partCardOf(component: string): PartCard {
       ...expressionExampleLines(component),
     ].join("\n"),
   }
+}
+
+function usageLines(component: string): readonly string[] {
+  const usage = isLeafComponentName(component) ? LEAF_COMPONENT_USAGES[component] : ""
+  return usage === "" ? [] : [`使いどころ: ${usage}`]
+}
+
+function isLeafComponentName(name: string): name is keyof typeof LEAF_COMPONENT_USAGES {
+  return Object.hasOwn(LEAF_COMPONENT_USAGES, name)
 }
 
 /** カードの JSON Schema。`report` の定義と同じ形に、カードにだけ載せる欄の説明（`PART_CARD_NOTES`）を定義の説明のあとへ足す。 */

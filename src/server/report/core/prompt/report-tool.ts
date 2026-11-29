@@ -66,7 +66,7 @@ export function reportFigureDescription(preference: FigurePreference): string {
   const parts = "図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）"
   const notFigure = "表（Table）・箇条書きは図の部品ではないので、節に置く。"
   const conditions =
-    "名前が3つ以上出てきてつながる・流れや分岐がある・構造の前後がある・数が3つ以上ある"
+    "名前が3つ以上出てきてつながる・流れや分岐がある・主体どうしのやり取りの順や状態の移り変わりがある・構造の前後がある・数が3つ以上ある"
   if (preference === "text") {
     return (
       `${head}利用者は文を主に読む設定なので、次のどれかがあるセクションがなければ図は置かない（figure を省く。省くと何も描かれない）: ${conditions}。` +

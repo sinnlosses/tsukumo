@@ -56,6 +56,29 @@ describe("partCardOf", () => {
     },
   )
 
+  it.each([
+    { name: "Graph", usage: "状態の移り変わりもこれで書く" },
+    { name: "Mermaid", usage: "graph で描けない時間の順だけに使う" },
+    { name: "Timeline", usage: "" },
+  ] as const)(
+    "$name のカードは、写し元の塊の使いどころを載せ、定義には載せない",
+    ({ name, usage }) => {
+      const definition = JSON.stringify(
+        z.toJSONSchema(REPORT_COMPONENT_SCHEMAS[name], { io: "input" }),
+      )
+      const usageLine = cardText(name)
+        .split("\n")
+        .find((line) => line.startsWith("使いどころ: "))
+
+      expect(usageLine).toContain(usage)
+      expect(definition).not.toContain(usageLine?.slice("使いどころ: ".length) ?? "")
+    },
+  )
+
+  it("使いどころを持たない部品のカードには、使いどころの行を出さない", () => {
+    expect(cardText("Paragraph")).not.toContain("使いどころ: ")
+  })
+
   it("$defs を持つ部品のカードは $defs ごと載せる", () => {
     for (const name of ["Compare", "Graph", "Svg"]) {
       expect(cardText(name)).toContain('"$defs"')

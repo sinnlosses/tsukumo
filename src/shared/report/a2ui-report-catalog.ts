@@ -126,6 +126,38 @@ export const LEAF_COMPONENT_KINDS = {
   Markdown: markdownBlockSchema.shape.kind.value,
 } as const satisfies Record<keyof typeof LEAF_COMPONENTS, string>
 
+/**
+ * 内容部品名と、写し元の塊の使いどころ（塊の `describe`。無ければ空文字）。
+ * `leafComponent` は塊の `describe` を写さず `report` の定義にも載らないので、部品カードだけがこれを載せる。
+ */
+export const LEAF_COMPONENT_USAGES = mapValues(
+  {
+    Paragraph: textBlockSchema,
+    ItemList: listBlockSchema,
+    Table: tableBlockSchema,
+    Matrix: matrixBlockSchema,
+    Compare: compareBlockSchema,
+    Note: noteBlockSchema,
+    Stats: statsBlockSchema,
+    Code: codeBlockSchema,
+    Mermaid: mermaidBlockSchema,
+    Graph: graphBlockSchema,
+    Chart: chartBlockSchema,
+    ChartGrid: chartGridBlockSchema,
+    Svg: svgBlockSchema,
+    Timeline: timelineBlockSchema,
+    Options: optionsBlockSchema,
+    Claims: claimsBlockSchema,
+    Quote: quoteBlockSchema,
+    DescriptionList: descriptionListBlockSchema,
+    Trace: traceBlockSchema,
+    Picture: imageBlockSchema,
+    Plot: plotBlockSchema,
+    Markdown: markdownBlockSchema,
+  } satisfies Record<keyof typeof LEAF_COMPONENTS, z.ZodType>,
+  (schema): string => schema.description ?? "",
+)
+
 /** 書き手に渡す塊の `kind`（内容部品の写し先）の一覧。 */
 export const LEAF_COMPONENT_KIND_LIST: readonly string[] = Object.values(LEAF_COMPONENT_KINDS)
 
