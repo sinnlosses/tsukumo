@@ -196,10 +196,14 @@ describe("useAchievement", () => {
       wrapper: achievementWrapper(client),
     })
 
-    expect(reopened.result.current.diarySection).toMatchObject({ doneTaskCount: "1" })
+    expect(reopened.result.current.diarySection).toMatchObject({
+      dayFields: { kind: "count", label: "この日に終えたタスク 1 件" },
+    })
 
     await waitFor(() => {
-      expect(reopened.result.current.diarySection).toMatchObject({ doneTaskCount: "2" })
+      expect(reopened.result.current.diarySection).toMatchObject({
+        dayFields: { kind: "count", label: "この日に終えたタスク 2 件" },
+      })
     })
   })
 })
@@ -355,7 +359,7 @@ describe("useAchievement（書いている進み）", () => {
 })
 
 describe("useAchievement（日記の区画）", () => {
-  it("日記が書き上がっていれば、最後の段落と時刻の字・数のカードを畳む", async () => {
+  it("日記が書き上がっていれば、最後の段落と時刻の字・数の1行を畳む", async () => {
     stubAchievementFetch(() => rpcOutput(WRITTEN_TODAY))
     const { result } = renderHook(() => useAchievement(), {
       wrapper: achievementWrapper(createTestQueryClient()),
@@ -371,10 +375,10 @@ describe("useAchievement（日記の区画）", () => {
       bubble: {
         kind: "written",
         key: "2026-09-24-2026-09-24T21:40:00+09:00",
-        body: "架空の日記の本文。",
+        paragraphs: ["架空の日記の本文。"],
         revisionId: 1,
       },
-      doneTaskCount: "1",
+      dayFields: { kind: "count", label: "この日に終えたタスク 1 件" },
     })
   })
 
@@ -402,11 +406,11 @@ describe("useAchievement（日記の区画）", () => {
     })
     expect(empty.result.current.diarySection).toMatchObject({
       bubble: { kind: "notes", notes: ["この日に終えたタスクは無い。"] },
-      doneTaskCount: "0",
+      dayFields: { kind: "count", label: "この日に終えたタスク 0 件" },
     })
   })
 
-  it("読み込み中は札が「…」で吹き出しは空", () => {
+  it("読み込み中は数の1行が「…」で吹き出しは空", () => {
     stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
     const { result } = renderHook(() => useAchievement(), {
       wrapper: achievementWrapper(createTestQueryClient()),
@@ -414,7 +418,7 @@ describe("useAchievement（日記の区画）", () => {
 
     expect(result.current.diarySection).toMatchObject({
       bubble: { kind: "blank" },
-      doneTaskCount: "…",
+      dayFields: { kind: "count", label: "この日に終えたタスク … 件" },
     })
   })
 

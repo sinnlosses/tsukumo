@@ -31,6 +31,12 @@ import { rpc } from "../../../../stores/rpc.ts"
 import { useSession, type SessionDispatch } from "../../../../stores/session.ts"
 import { dayLabel } from "../../../../utils/day-label.ts"
 import { DIARY_BOOK_TITLE } from "../domain/diary-book-title.ts"
+import {
+  diaryDayFieldOf,
+  paragraphsOfBody,
+  tasksBesideAbilities,
+  type DiaryDayField,
+} from "../domain/diary-day-field.ts"
 import { currentWriterPortraitOf } from "../domain/diary-writer.ts"
 import { kanjiDateLabel, kanjiNumeral, kanjiWeekdayLabel } from "../domain/kanji-date.ts"
 import { LAMP_LABEL } from "../domain/lamp-label.ts"
@@ -57,6 +63,8 @@ type BookState =
       readonly source: DiaryBookOpenSource
       readonly date: DateKey
       readonly tocOpen: boolean
+      /** 成果の画面のできるようになったことの行から開いたとき、その行のタスク。開いた日を離れると外す。 */
+      readonly focusedTaskId?: string
     }
 
 /** 左下に並べる丸い印（卒業・節目）。 */
@@ -68,7 +76,7 @@ export type DiaryBookBadge =
       readonly countLabel: string
     }
 
-/** 「この日に終えたこと」。 */
+/** 「この日に終えたこと」（欄のある日は「ほかに終えたこと」）。先頭の4件と残りの数。 */
 export type DiaryBookTaskList = {
   readonly items: readonly AchievementTask[]
   readonly moreCount: number
@@ -85,7 +93,10 @@ export type DiaryBookBookmark =
       readonly reason: string
     }
 
-/** 右ページの1段落。2つ目以降だけ書いた時刻を持つ。 */
+/**
+ * 右ページの1段落。書き足しの段落を、本文の空行でさらに分けたもの。
+ * 時刻は2つ目以降の書き足しの段落の頭にだけ持ち、空行で分けた続きの段落は持たない。
+ */
 type DiaryBookParagraph = {
   readonly key: string
   readonly body: string
@@ -106,12 +117,18 @@ export type DiaryBookPage =
       readonly weekday: string
       readonly lampLevel: LampLevel
       readonly lampLabel: string
+      /** しおりができるようになったことの行に溶けた日は `none`（リボンを出さない）。 */
       readonly bookmark: DiaryBookBookmark
+      /** 名前とできるようになったこと。欄の無い日記と白紙の日は `none`。 */
+      readonly dayField: DiaryDayField
+      /** 欄のある日は、できるようになったことのタスクを除いた残り（「ほかに終えたこと」）。 */
       readonly tasks: DiaryBookTaskList
       readonly badges: readonly DiaryBookBadge[]
       readonly right: DiaryBookRight
       readonly portraitName: string
       readonly portrait: PortraitAppearance
+      /** 押して開いたできるようになったことの行のタスク。 */
+      readonly focusedTaskId?: string
     }
 
 type DiaryBookTocDay = { readonly date: DateKey; readonly label: string }
@@ -128,8 +145,11 @@ export type DiaryBookModel = {
   readonly previous?: { readonly date: DateKey; readonly label: string }
   readonly next?: { readonly date: DateKey; readonly label: string }
   readonly toc: { readonly open: boolean; readonly months: readonly DiaryBookTocMonth[] }
-  /** 日記の区画の「日記帳で読む」から、いま見ている日で開く。日が分からなければ何もしない。 */
-  readonly onOpenFromDiarySection: () => void
+  /**
+   * 日記の区画から、いま見ている日で開く。日が分からなければ何もしない。
+   * できるようになったことの行から開くときは、その行のタスク ID を渡す。
+   */
+  readonly onOpenFromDiarySection: (taskId?: string) => void
   readonly onPrevious: () => void
   readonly onNext: () => void
   readonly onToggleToc: () => void
@@ -174,11 +194,17 @@ export function useDiaryBook(params: {
   const onClose = (): void => {
     setState({ kind: "closed" })
   }
-  const onOpenFromDiarySection = (): void => {
+  const onOpenFromDiarySection = (taskId?: string): void => {
     if (viewedDate === undefined) {
       return
     }
-    setState({ kind: "open", source: "diary-section", date: viewedDate, tocOpen: false })
+    setState({
+      kind: "open",
+      source: "diary-section",
+      date: viewedDate,
+      tocOpen: false,
+      focusedTaskId: taskId,
+    })
   }
 
   if (state.kind !== "open") {
@@ -215,6 +241,7 @@ export function useDiaryBook(params: {
           params.onDateSelected,
           dispatch,
           onClose,
+          state.focusedTaskId,
         )
 
   return {
@@ -234,19 +261,19 @@ export function useDiaryBook(params: {
     onOpenFromDiarySection,
     onPrevious: () => {
       if (previousDate !== undefined) {
-        setState({ ...state, date: previousDate })
+        setState({ ...state, date: previousDate, focusedTaskId: undefined })
       }
     },
     onNext: () => {
       if (nextDate !== undefined) {
-        setState({ ...state, date: nextDate })
+        setState({ ...state, date: nextDate, focusedTaskId: undefined })
       }
     },
     onToggleToc: () => {
       setState({ ...state, tocOpen: !state.tocOpen })
     },
     onSelectTocDate: (date) => {
-      setState({ ...state, date, tocOpen: false })
+      setState({ ...state, date, tocOpen: false, focusedTaskId: undefined })
     },
     onClose,
   }
@@ -262,6 +289,7 @@ function pageOf(
   onDateSelected: (date: DateKey) => void,
   dispatch: SessionDispatch,
   onClose: () => void,
+  focusedTaskId?: string,
 ): DiaryBookPage {
   if (data.kind === "unknown" || isError) {
     return { kind: "failed" }
@@ -286,10 +314,12 @@ function pageOf(
         }
       : { kind: "written", paragraphs: paragraphsOf(written) }
 
+  const dayField = diaryDayFieldOf(written)
   const bookmark: DiaryBookBookmark =
     written === undefined
       ? { kind: "pending" }
-      : written.bookmark.kind === "placed"
+      : written.bookmark.kind === "placed" &&
+          !(dayField.kind === "fields" && dayField.bookmarkMelted)
         ? written.bookmark
         : { kind: "none" }
   const lamp = lampLevel(data.doneTasks.length)
@@ -302,22 +332,29 @@ function pageOf(
     lampLevel: lamp,
     lampLabel: `灯り　${LAMP_LABEL[lamp]}`,
     bookmark,
-    tasks: taskListOf(data.doneTasks),
+    dayField,
+    tasks: taskListOf(tasksBesideAbilities(data.doneTasks, dayField)),
     badges: badgesOf(data.graduations, data.milestones),
     right,
     portraitName: portrait.name,
     portrait: portrait.portrait,
+    focusedTaskId,
   }
 }
 
 function paragraphsOf(diary: Diary): readonly DiaryBookParagraph[] {
-  return diary.paragraphs.map((paragraph, index) => {
+  return diary.paragraphs.flatMap((paragraph, index) => {
     const time = writtenTimeOf(paragraph.writtenAt)
-    return {
-      key: `${diary.date}-${String(index)}`,
-      body: paragraph.body,
-      timeLabel: index === 0 || time === undefined ? undefined : `〔${time}〕`,
-    }
+    const split = paragraphsOfBody(paragraph.body)
+    return (split.length === 0 ? [paragraph.body] : split).map((body, part): DiaryBookParagraph =>
+      part === 0
+        ? {
+            key: `${diary.date}-${String(index)}`,
+            body,
+            timeLabel: index === 0 || time === undefined ? undefined : `〔${time}〕`,
+          }
+        : { key: `${diary.date}-${String(index)}-${String(part)}`, body },
+    )
   })
 }
 

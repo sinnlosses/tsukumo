@@ -19,8 +19,8 @@ const UNAVAILABLE_NOTE = "このディレクトリでは成果を数えられな
 
 export type PresentationalAchievementProps = UseAchievementResult & {
   readonly calendar: AchievementCalendarView
-  /** 日記の区画の「日記帳で読む」。 */
-  readonly onOpenDiaryBook: () => void
+  /** 日記の区画の「日記帳で読む」と、できるようになったことの行（その行のタスク ID を渡す）。 */
+  readonly onOpenDiaryBook: (taskId?: string) => void
   readonly diaryBook: DiaryBookModel
 }
 
@@ -42,6 +42,10 @@ export function PresentationalAchievement(props: PresentationalAchievementProps)
   }
 
   const viewedDate = props.daySwitch.kind === "known" ? props.daySwitch.date : undefined
+  const bookmarkMelted =
+    props.diarySection.kind === "shown" &&
+    props.diarySection.dayFields.kind === "fields" &&
+    props.diarySection.dayFields.bookmarkMelted
 
   return (
     <>
@@ -65,9 +69,12 @@ export function PresentationalAchievement(props: PresentationalAchievementProps)
           reveal={props.diaryReveal}
           onRevealed={props.onDiaryRevealed}
           review={props.review}
-          onOpenDiaryBook={props.onOpenDiaryBook}
+          onOpenDiaryBook={() => {
+            props.onOpenDiaryBook()
+          }}
+          onOpenAbility={props.onOpenDiaryBook}
         />
-        {props.view.kind === "ready" && (
+        {props.view.kind === "ready" && !bookmarkMelted && (
           <BookmarkSection
             bookmark={
               props.view.diary.kind === "written" ? props.view.diary.diary.bookmark : undefined

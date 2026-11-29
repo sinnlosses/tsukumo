@@ -1,7 +1,10 @@
-/* 日記の区画。地・枠にキャラクターの色をわずかに載せる（--surface-accent と、accent を混ぜた枠）。 */
+/* 日記の区画。地・枠にキャラクターの色をわずかに載せる（--surface-accent と、accent を混ぜた枠）。
+   立ち絵の要素がある区画だけ2列にする（無いと本文の塊が1列目の細い列に入る）。 */
 .achievement-diary {
+  --achievement-diary-narrow-portrait: 4.5rem;
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-xl);
   align-items: end;
   padding: var(--space-xl) var(--space-2xl);
@@ -9,12 +12,26 @@
   border-radius: var(--radius-xl);
   background: var(--surface-accent);
 }
+.achievement-diary:has(> .achievement-diary-portrait) {
+  grid-template-columns: minmax(7rem, 9.5rem) minmax(0, 1fr);
+}
 .achievement-diary.is-fetching {
   opacity: 0.5;
 }
 .achievement-diary-portrait {
   width: 100%;
   align-self: end;
+}
+/* この日の名前。区画の題として大きく置く。 */
+.achievement-diary-day-name {
+  margin: 0;
+  font-family: var(--font-diary);
+  font-size: var(--font-heading-1);
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+  text-wrap: balance;
 }
 .achievement-diary-body {
   display: flex;
@@ -53,6 +70,12 @@
 .achievement-diary-bubble p {
   font-family: var(--font-diary);
   line-height: 2;
+}
+/* 本文の空行で分けた段落のあいだに1段ぶんの余白（行の高さ 2 の1行ぶん）。 */
+.achievement-diary-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 2em;
 }
 /* 書き上がった段落を、吹き出しの中で少しだけ持ち上げて浮かべる。 */
 .achievement-diary-pop {
@@ -125,22 +148,9 @@
   border-top-color: transparent;
 }
 
-/* 数のカード（終えたタスク）。札は列の半分の幅に置く。 */
-.achievement-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-lg);
-}
-.achievement-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2xs);
-  padding: var(--inset-card);
-  min-width: 0;
-}
-/* 字の段・色は `Text` が持つ。書体・桁揃えだけここに置く。 */
-.achievement-card-value {
-  font-family: var(--font-mono);
+/* 欄の無い日記と日記の無い日の「この日に終えたタスク n 件」。字の段・色は `Text` が持つ。 */
+.achievement-diary-count {
+  margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -156,4 +166,32 @@
   height: 2.5rem;
   padding: 0 var(--space-xl);
   border-radius: var(--radius-md);
+}
+
+/* 狭い画面は1列に積み（名前 → できるようになったこと → 本文）、立ち絵は区画の右上に小さく添える。
+   広い幅の規則を上書きするので、ファイルの末尾に置く。 */
+@media (max-width: 760px) {
+  .achievement-diary,
+  .achievement-diary:has(> .achievement-diary-portrait) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--gutter-page);
+  }
+  .achievement-diary-portrait {
+    position: absolute;
+    top: var(--gutter-region);
+    right: var(--gutter-region);
+    width: var(--achievement-diary-narrow-portrait);
+  }
+  .achievement-diary:has(> .achievement-diary-portrait) .achievement-diary-header,
+  .achievement-diary:has(> .achievement-diary-portrait) .achievement-diary-day-name {
+    padding-right: calc(var(--achievement-diary-narrow-portrait) + var(--inline-control));
+  }
+  .achievement-diary-open-book {
+    margin-left: 0;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .achievement-diary-day-name {
+    font-size: var(--font-heading-2);
+  }
 }

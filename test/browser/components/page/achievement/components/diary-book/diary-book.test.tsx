@@ -29,6 +29,7 @@ const WRITTEN_PAGE: DiaryBookPage = {
   lampLevel: "bright",
   lampLabel: "灯り　明るい",
   bookmark: { kind: "placed", taskId: "T-1", summary: "架空のタスク", reason: "架空の理由" },
+  dayField: { kind: "none" },
   tasks: {
     items: [{ id: "T-1", summary: "架空のタスク" }],
     moreCount: 0,
@@ -56,6 +57,7 @@ const BLANK_PAGE: DiaryBookPage = {
   lampLevel: "bright",
   lampLabel: "灯り　明るい",
   bookmark: { kind: "pending" },
+  dayField: { kind: "none" },
   tasks: { items: [], moreCount: 0 },
   badges: [],
   right: {

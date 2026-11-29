@@ -118,6 +118,108 @@
   padding-top: var(--space-sm);
 }
 
+/* 欄のある日の「ほかに終えたこと」。題を一段小さい字に畳み、行を詰める。 */
+.diary-book-tasks[data-tone="folded"] .diary-book-task-row {
+  padding: var(--stack-tight) 0;
+  border-bottom: 0;
+}
+
+/* 左ページ — この日の名前（題）。 */
+.diary-book-day-name {
+  margin: 0;
+  font-family: var(--font-diary);
+  font-size: var(--font-heading-1);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* 左ページ — できるようになったこと。読むだけの行。 */
+.diary-book-abilities {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  min-width: 0;
+}
+.diary-book-abilities-heading {
+  margin: 0;
+  font-size: var(--font-label);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--diary-gold-ink);
+}
+.diary-book-ability-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.diary-book-ability {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  padding: var(--inset-control);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: var(--radius-md);
+}
+.diary-book-ability[data-bookmark="true"] {
+  background: color-mix(in srgb, var(--diary-gold) 10%, transparent);
+}
+/* 成果の画面で押して開いた行。金色の枠で見分ける。 */
+.diary-book-ability[data-focused="true"] {
+  outline: 1.5px solid var(--diary-gold);
+  outline-offset: -1.5px;
+}
+.diary-book-ability-text {
+  font-family: var(--font-diary);
+  font-size: var(--font-body);
+  line-height: 1.7;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+.diary-book-ability-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--stack-tight) var(--inline-control);
+  font-size: var(--font-secondary);
+}
+.diary-book-ability-id {
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  color: var(--ink-quiet);
+}
+.diary-book-ability-summary {
+  font-family: var(--font-serif);
+  line-height: 1.6;
+  color: var(--diary-gold-ink-quiet);
+}
+.diary-book-ability-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  font-size: var(--font-label);
+  font-weight: 700;
+  color: var(--diary-gold-ink);
+}
+.diary-book-ability-mark::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.8rem;
+  background: var(--diary-gold);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+.diary-book-ability-reason {
+  flex-basis: 100%;
+  font-family: var(--font-serif);
+  line-height: 1.6;
+  color: var(--diary-gold-ink);
+  quotes: "「" "」";
+}
+
 .diary-book-left {
   flex: 1 1 50%;
   min-width: 0;

@@ -1,6 +1,7 @@
 // 状態のカタログのうち、件専用のホーム（日記・消せるキャラクターパック）を立てて撮る場面。
 
 import type { DailyAchievement } from "../../../src/shared/achievement/achievement.ts"
+import { characterPackNameSchema } from "../../../src/shared/character-pack/character-pack-name.ts"
 import { dateKeySchema } from "../../../src/shared/diary/date-key.ts"
 import {
   DIARY_FIXTURE_BODY,
@@ -8,57 +9,119 @@ import {
   SAMPLE_CHARACTER_PACK_NAME,
 } from "./catalog-fixture.ts"
 import {
+  ACHIEVEMENT_DIARY_SELECTOR,
   CHARACTER_DELETE_BAND_BUTTON_SELECTOR,
   DIARY_BODY_SELECTOR,
+  DIARY_NOTICE_DISMISS_SELECTOR,
   DIARY_OPEN_SELECTOR,
   PORTRAIT_CLEAR_BUTTON_SELECTOR,
 } from "./catalog-selector.ts"
 import { SCENE_END_SETTLE, type CatalogEntry } from "./catalog-type.ts"
 
-/** 見開きの左右のページが出る、架空の成果と日記（`achievement.day` の応答）。 */
-function diaryFixtureAchievement(): DailyAchievement {
+/**
+ * 架空の成果と日記（`achievement.day` の応答）の形。
+ * `melted` は名前とできるようになったことの欄があり、しおりのタスクが行に入る日、`kept` は欄があって入らない日、
+ * `plain` は欄の無い日記、`blank` は日記の無い日。
+ */
+type DiaryFixtureKind = "melted" | "kept" | "plain" | "blank"
+
+/** 終えたタスク。できるようになったことの3件を除いても「ほかに終えたこと」が4件の上限を越えて畳まれる数。 */
+const FIXTURE_DONE_TASKS = Array.from({ length: 8 }, (_, index) => ({
+  id: `架空-${String(index + 1)}`,
+  summary: `架空のタスクの題${String(index + 1)}`,
+}))
+
+const FIXTURE_ABILITIES = [
+  {
+    taskId: "架空-1",
+    text: "架空の手順を迷わずに進められるようになった",
+    summary: "架空のタスクの題1",
+  },
+  {
+    taskId: "架空-2",
+    text: "架空の画面を狭い幅でも読めるようになった",
+    summary: "架空のタスクの題2",
+  },
+  {
+    taskId: "架空-3",
+    text: "架空の一覧から日を見分けられるようになった",
+    summary: "架空のタスクの題3",
+  },
+]
+
+/** 空行で2つの段落に分かれる架空の本文。 */
+const FIXTURE_FIELD_BODY =
+  "今日は日記帳の見開きを撮るための架空の日記。実物の作業内容は含まない。\n\n" +
+  "ここからが空行のあとの段落。段落のあいだが一段空くことを確かめるための架空の文。"
+
+function diaryFixtureAchievement(kind: DiaryFixtureKind): DailyAchievement {
   const date = dateKeySchema.parse(DIARY_FIXTURE_DATE)
+  const fields = kind === "melted" || kind === "kept"
   return {
     kind: "known",
     date,
     today: date,
-    doneTasks: [{ id: "架空-1", summary: "架空のタスク" }],
+    doneTasks: FIXTURE_DONE_TASKS,
     graduations: [],
     milestones: [],
-    diary: {
-      kind: "written",
-      diary: {
-        version: 1,
-        date,
-        paragraphs: [
-          {
-            writtenAt: `${DIARY_FIXTURE_DATE}T14:32:00+09:00`,
-            body: DIARY_FIXTURE_BODY,
-            expression: "proud",
-            writer: { name: "tsukumo" },
+    diary:
+      kind === "blank"
+        ? { kind: "none" }
+        : {
+            kind: "written",
+            diary: {
+              version: 1,
+              date,
+              ...(fields ? { dayName: "架空の日の名前", abilities: FIXTURE_ABILITIES } : {}),
+              paragraphs: [
+                {
+                  writtenAt: `${DIARY_FIXTURE_DATE}T14:32:00+09:00`,
+                  body: fields ? FIXTURE_FIELD_BODY : DIARY_FIXTURE_BODY,
+                  expression: "proud",
+                  writer: { pack: characterPackNameSchema.parse("tsukumo"), name: "tsukumo" },
+                },
+              ],
+              bookmark: {
+                kind: "placed",
+                taskId: kind === "kept" ? "架空-5" : "架空-1",
+                summary: kind === "kept" ? "架空のタスクの題5" : "架空のタスクの題1",
+                reason: "架空の理由",
+              },
+            },
           },
-        ],
-        bookmark: {
-          kind: "placed",
-          taskId: "架空-1",
-          summary: "架空のタスク",
-          reason: "架空の理由",
-        },
-      },
-    },
+  }
+}
+
+/** 成果の画面の日記の区画を撮る件。中身は `stubs` の架空の応答から来る。 */
+function achievementDiaryEntry(name: string, label: string, kind: DiaryFixtureKind): CatalogEntry {
+  return {
+    name,
+    scene: "diary-written",
+    label,
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    stubs: [{ procedure: "achievement.day", body: diaryFixtureAchievement(kind) }],
+    // 場面の書き終わりの知らせが区画に重なるので消してから、区画まで送る。
+    prepare: [
+      { kind: "hash", hash: "#achievement" },
+      { kind: "click-if-shown", selector: DIARY_NOTICE_DISMISS_SELECTOR },
+      { kind: "scroll", selector: ACHIEVEMENT_DIARY_SELECTOR },
+    ],
+    skipReveal: false,
+    settle: { kind: "selector", selector: ACHIEVEMENT_DIARY_SELECTOR, phase: "after-prepare" },
   }
 }
 
 export const HOME_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "diary-book",
-    // 成果の画面の「日記帳で読む」で見開きを開く。中身（本文・しおり）は
-    // `stubs` の架空の成果と日記から来る。
+    // 成果の画面の「日記帳で読む」で見開きを開く。中身（名前・できるようになったこと・本文・しおり）は
+    // `stubs` の架空の成果と日記から来る。しおりはできるようになったことの行に溶ける日。
     scene: "diary-written",
     label: "日記帳の見開き",
     homeSetup: { kind: "diary", date: DIARY_FIXTURE_DATE, body: DIARY_FIXTURE_BODY },
     workspaceSetup: { kind: "repository" },
-    stubs: [{ procedure: "achievement.day", body: diaryFixtureAchievement() }],
+    stubs: [{ procedure: "achievement.day", body: diaryFixtureAchievement("melted") }],
     prepare: [
       { kind: "hash", hash: "#achievement" },
       { kind: "click", selector: DIARY_OPEN_SELECTOR },
@@ -66,6 +129,18 @@ export const HOME_ENTRIES: readonly CatalogEntry[] = [
     skipReveal: false,
     settle: { kind: "selector", selector: DIARY_BODY_SELECTOR, phase: "after-prepare" },
   },
+  achievementDiaryEntry(
+    "achievement-diary-field",
+    "成果の画面の日記（名前とできるようになったこと・しおりは区画に残る）",
+    "kept",
+  ),
+  achievementDiaryEntry(
+    "achievement-diary-melted",
+    "成果の画面の日記（しおりができるようになったことの行に溶ける）",
+    "melted",
+  ),
+  achievementDiaryEntry("achievement-diary-plain", "成果の画面の日記（欄の無い日記）", "plain"),
+  achievementDiaryEntry("achievement-diary-blank", "成果の画面の日記（日記の無い日）", "blank"),
   {
     name: "portrait-clear-confirm",
     // 消せるパックが要るので `homeSetup` が件専用のホームへ同梱の `chou` のコピーを置く。

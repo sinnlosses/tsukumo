@@ -35,6 +35,12 @@ import {
   useAchievementDateSelection,
 } from "../../../../stores/screen.tsx"
 import { useSession, type SessionDispatch } from "../../../../stores/session.ts"
+import {
+  diaryDayFieldOf,
+  doneTaskCountLine,
+  paragraphsOfBody,
+  type DiaryDayField,
+} from "../domain/diary-day-field.ts"
 import { currentWriterPortraitOf, type DiaryWriterPortrait } from "../domain/diary-writer.ts"
 import {
   reviewAvailabilityOf,
@@ -100,9 +106,15 @@ export type DiarySectionBubble =
   | {
       readonly kind: "written"
       readonly key: string
-      readonly body: string
+      /** いちばん新しい書き足しの本文を、空行で分けた段落。 */
+      readonly paragraphs: readonly string[]
       readonly revisionId: number
     }
+
+/** 名前とできるようになったことの欄。欄の無い日記・日記の無い日・読み込み中は、終えたタスクの数の1行。 */
+export type DiarySectionDayFields =
+  | Extract<DiaryDayField, { readonly kind: "fields" }>
+  | { readonly kind: "count"; readonly label: string }
 
 /** 日記の区画が置く値。`view` から畳んだもの。 */
 export type DiarySectionModel =
@@ -115,8 +127,7 @@ export type DiarySectionModel =
         | { readonly kind: "shown"; readonly label: string }
       readonly canOpenBook: boolean
       readonly bubble: DiarySectionBubble
-      /** 「終えたタスク」の札の数。取れるまでは `LOADING_VALUE`。 */
-      readonly doneTaskCount: string
+      readonly dayFields: DiarySectionDayFields
     }
 
 export type UseAchievementResult = {
@@ -250,7 +261,20 @@ function diarySectionOf(view: AchievementView, writing: AchievementWriting): Dia
         : { kind: "shown", label: reviewLabelOf(latest.writtenAt) },
     canOpenBook: latest.kind === "shown",
     bubble: bubbleOf(view, writing, latest),
-    doneTaskCount: view.kind === "ready" ? String(view.doneTasks.length) : LOADING_VALUE,
+    dayFields: dayFieldsOf(view),
+  }
+}
+
+function dayFieldsOf(view: AchievementView): DiarySectionDayFields {
+  const field = diaryDayFieldOf(
+    view.kind === "ready" && view.diary.kind === "written" ? view.diary.diary : undefined,
+  )
+  if (field.kind === "fields") {
+    return field
+  }
+  return {
+    kind: "count",
+    label: doneTaskCountLine(view.kind === "ready" ? String(view.doneTasks.length) : LOADING_VALUE),
   }
 }
 
@@ -311,7 +335,7 @@ function bubbleOf(
   return {
     kind: "written",
     key: `${latest.date}-${latest.writtenAt}`,
-    body: latest.body,
+    paragraphs: paragraphsOfBody(latest.body),
     revisionId: latest.paragraphCount,
   }
 }

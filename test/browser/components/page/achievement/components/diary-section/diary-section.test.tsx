@@ -37,7 +37,7 @@ const LOADING = {
   reviewedLabel: { kind: "none" },
   canOpenBook: false,
   bubble: { kind: "blank" },
-  doneTaskCount: "…",
+  dayFields: { kind: "count", label: "この日に終えたタスク … 件" },
 } satisfies DiarySectionModel
 
 const READY_WITH_DIARY = {
@@ -47,10 +47,10 @@ const READY_WITH_DIARY = {
   bubble: {
     kind: "written",
     key: "2026-09-24-2026-09-24T21:40:00+09:00",
-    body: "架空の日記の本文。",
+    paragraphs: ["架空の日記の本文。"],
     revisionId: 1,
   },
-  doneTaskCount: "1",
+  dayFields: { kind: "count", label: "この日に終えたタスク 1 件" },
 } satisfies DiarySectionModel
 
 const READY_NO_DIARY = {
@@ -58,13 +58,13 @@ const READY_NO_DIARY = {
   reviewedLabel: { kind: "none" },
   canOpenBook: false,
   bubble: { kind: "notes", notes: ["まだこの日の日記は無い。"] },
-  doneTaskCount: "1",
+  dayFields: { kind: "count", label: "この日に終えたタスク 1 件" },
 } satisfies DiarySectionModel
 
 const READY_EMPTY_DAY = {
   ...READY_NO_DIARY,
   bubble: { kind: "notes", notes: ["この日に終えたタスクは無い。"] },
-  doneTaskCount: "0",
+  dayFields: { kind: "count", label: "この日に終えたタスク 0 件" },
 } satisfies DiarySectionModel
 
 const WRITE_FAILED = {
@@ -90,6 +90,7 @@ function renderSection(overrides: {
       onRevealed={NOOP}
       review={overrides.review ?? AVAILABLE_REVIEW}
       onOpenDiaryBook={overrides.onOpenDiaryBook ?? NOOP}
+      onOpenAbility={NOOP}
     />,
   )
 }
@@ -98,10 +99,10 @@ describe("DiarySection", () => {
   it("取れなかったときは1行だけ", () => {
     renderSection({ diary: { kind: "failed" } })
     expect(screen.getByText("成果を取れなかった。")).toBeDefined()
-    expect(document.querySelector(".achievement-card")).toBeNull()
+    expect(document.querySelector(".achievement-diary-count")).toBeNull()
   })
 
-  it("読み込み中は札が「…」で、振り返りのボタンは押せない状態で出る", () => {
+  it("読み込み中は数の1行が「…」で、振り返りのボタンは押せない状態で出る", () => {
     renderSection({
       diary: LOADING,
       review: {
@@ -111,10 +112,10 @@ describe("DiarySection", () => {
       },
     })
 
-    const values = [...document.querySelectorAll(".achievement-card-value")].map(
+    const lines = [...document.querySelectorAll(".achievement-diary-count")].map(
       (node) => node.textContent,
     )
-    expect(values).toEqual(["…"])
+    expect(lines).toEqual(["この日に終えたタスク … 件"])
     const button = screen.getByRole("button", { name: "架空の名前と振り返る" })
     expect(button.getAttribute("aria-disabled")).toBe("true")
   })

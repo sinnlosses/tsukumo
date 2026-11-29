@@ -4,12 +4,17 @@ import { Text } from "../../../../ui/text/text.tsx"
 import type { DiaryBookTaskList } from "../../hooks/use-diary-book.ts"
 import styles from "./diary-book.module.css"
 
-const DONE_HEADING = "この日に終えたこと"
+/** `folded` は欄のある日の「ほかに終えたこと」で、題を一段小さい字に畳む。 */
+type TaskListingTone = "plain" | "folded"
 
-export function TaskListing(props: { readonly tasks: DiaryBookTaskList }): ReactElement {
+export function TaskListing(props: {
+  readonly tasks: DiaryBookTaskList
+  readonly heading: string
+  readonly tone: TaskListingTone
+}): ReactElement {
   const { tasks } = props
   return (
-    <div>
+    <div className={styles["diary-book-tasks"]} data-tone={props.tone}>
       <Text
         element="p"
         size="secondary"
@@ -17,7 +22,7 @@ export function TaskListing(props: { readonly tasks: DiaryBookTaskList }): React
         weight="inherit"
         className={styles["diary-book-tasks-heading"]}
       >
-        {DONE_HEADING}
+        {props.heading}
       </Text>
       <ul className={styles["diary-book-task-list"]}>
         {tasks.items.map((task) => (
@@ -33,8 +38,8 @@ export function TaskListing(props: { readonly tasks: DiaryBookTaskList }): React
             </Text>
             <Text
               element="span"
-              size="secondary"
-              tone="ink"
+              size={props.tone === "folded" ? "label" : "secondary"}
+              tone={props.tone === "folded" ? "ink-quiet" : "ink"}
               weight="inherit"
               className={styles["diary-book-task-summary"]}
             >

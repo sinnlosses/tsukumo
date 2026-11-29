@@ -52,6 +52,12 @@ export const PROGRESS_FOLD_SUMMARY_SELECTOR = `${MAIN_REGION_SELECTOR} details[c
 /** 最終レポートの器。最終 `report` が届くまで現れず、中間レポートの器（`is-interim`）とは別。 */
 export const WORK_PLAN_FINAL_SELECTOR = `${MAIN_REGION_SELECTOR} [class*="is-final_"]`
 
+/** 成果の画面の日記の区画（`achievement-diary-body_` などの子の class と区切りの `_` で見分ける）。 */
+export const ACHIEVEMENT_DIARY_SELECTOR = '[class*="achievement-diary_"]'
+
+/** 成果の画面の書き終わりの知らせの「×」。 */
+export const DIARY_NOTICE_DISMISS_SELECTOR = 'button[aria-label="知らせを消す"]'
+
 /** 日記帳の見開きの右ページの本文。白紙のページは別の class なので、日記が書けていないと現れない。 */
 export const DIARY_BODY_SELECTOR = '[class*="diary-book-body_"]'
 

@@ -1,6 +1,5 @@
 // 日記の区画。
-// 立ち絵・頭の行・吹き出し・数のカード・振り返りのボタン（または3段の進み）を持つ。
-
+// 立ち絵・頭の行・この日の名前・できるようになったこと・吹き出し・振り返りのボタン（または3段の進み）を持つ。
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
@@ -9,8 +8,6 @@ import { useReportReveal } from "../../../../../domain/reveal/use-report-reveal.
 import { revealMotionNow } from "../../../../../stores/gear-preference-seed.ts"
 import { Portrait } from "../../../../frame/portrait.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
-import { Heading } from "../../../../ui/heading/heading.tsx"
-import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { DiaryWriterPortrait } from "../../domain/diary-writer.ts"
 import type {
@@ -19,9 +16,8 @@ import type {
   DiarySectionBubble,
   DiarySectionModel,
 } from "../../hooks/use-achievement.ts"
+import { AbilityList } from "../ability-list/ability-list.tsx"
 import styles from "./diary-section.module.css"
-
-const DONE_TASK_CARD_LABEL = "終えたタスク"
 
 const STAGE_LABEL = {
   read: "この日のタスクを読む",
@@ -40,6 +36,8 @@ type DiarySectionProps = {
   readonly review: AchievementReviewButton
   /** 頭の行の「日記帳で読む」。押すとこの日の見開きが開く。 */
   readonly onOpenDiaryBook: () => void
+  /** できるようになったことの行。押すとこの日の見開きを、その行のタスクに印を付けて開く。 */
+  readonly onOpenAbility: (taskId: string) => void
 }
 
 export function DiarySection(props: DiarySectionProps): ReactElement {
@@ -51,6 +49,8 @@ export function DiarySection(props: DiarySectionProps): ReactElement {
       </Text>
     )
   }
+
+  const { dayFields } = diary
 
   return (
     <section
@@ -73,9 +73,25 @@ export function DiarySection(props: DiarySectionProps): ReactElement {
           writing={props.writing}
           onOpenDiaryBook={props.onOpenDiaryBook}
         />
+        {dayFields.kind === "fields" && (
+          <>
+            <h2 className={styles["achievement-diary-day-name"]}>{dayFields.name}</h2>
+            <AbilityList abilities={dayFields.abilities} onOpenAbility={props.onOpenAbility} />
+          </>
+        )}
         <Bubble bubble={diary.bubble} reveal={props.reveal} onRevealed={props.onRevealed} />
         {props.writing.kind === "writing" && <Progress stage={props.writing.stage} />}
-        <DoneTaskCard value={diary.doneTaskCount} />
+        {dayFields.kind === "count" && (
+          <Text
+            element="p"
+            size="secondary"
+            tone="ink-quiet"
+            weight="inherit"
+            className={styles["achievement-diary-count"]}
+          >
+            {dayFields.label}
+          </Text>
+        )}
         <Controls writing={props.writing} review={props.review} />
       </div>
     </section>
@@ -153,7 +169,7 @@ function Bubble(props: {
   return (
     <WrittenBubble
       key={bubble.key}
-      body={bubble.body}
+      paragraphs={bubble.paragraphs}
       reveal={props.reveal}
       onRevealed={props.onRevealed}
     />
@@ -161,7 +177,7 @@ function Bubble(props: {
 }
 
 function WrittenBubble(props: {
-  readonly body: string
+  readonly paragraphs: readonly string[]
   readonly reveal: boolean
   readonly onRevealed: () => void
 }): ReactElement {
@@ -173,9 +189,18 @@ function WrittenBubble(props: {
   )
   return (
     <div ref={rootRef} className={styles["achievement-diary-bubble"]}>
-      <Text element="p" size="body" tone="ink" weight="inherit" className="">
-        {props.body}
-      </Text>
+      {props.paragraphs.map((paragraph, index) => (
+        <Text
+          key={`${String(index)}-${paragraph}`}
+          element="p"
+          size="body"
+          tone="ink"
+          weight="inherit"
+          className=""
+        >
+          {paragraph}
+        </Text>
+      ))}
     </div>
   )
 }
@@ -196,29 +221,6 @@ function Progress(props: { readonly stage: DiaryStage }): ReactElement {
         </li>
       ))}
     </ol>
-  )
-}
-
-function DoneTaskCard(props: { readonly value: string }): ReactElement {
-  return (
-    <div className={styles["achievement-cards"]}>
-      <Surface element="div" tone="surface" space="none" radius="lg" shadow="none" className="">
-        <section className={styles["achievement-card"]}>
-          <Heading level={3} size="label" tone="ink-quiet" weight="normal" className="">
-            {DONE_TASK_CARD_LABEL}
-          </Heading>
-          <Text
-            element="p"
-            size="heading"
-            tone="ink"
-            weight="inherit"
-            className={styles["achievement-card-value"]}
-          >
-            {props.value}
-          </Text>
-        </section>
-      </Surface>
-    </div>
   )
 }
 

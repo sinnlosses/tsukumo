@@ -68,7 +68,7 @@ const DEFAULT_PROPS: PresentationalAchievementProps = {
     reviewedLabel: { kind: "none" },
     canOpenBook: false,
     bubble: { kind: "notes", notes: ["まだこの日の日記は無い。"] },
-    doneTaskCount: "0",
+    dayFields: { kind: "count", label: "この日に終えたタスク 0 件" },
   },
   isFetching: false,
   onPreviousDay: NOOP,
