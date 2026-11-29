@@ -37,7 +37,7 @@ const SETTINGS_LABEL = "設定"
 const BACK_LABEL = "‹ 戻る"
 const GATES_LABEL = "ほかの画面"
 
-/** 頭の1行目の右端に置く、引き出しを開く ≡。 */
+/** 頭の右端に置く、引き出しを開く ≡。 */
 export function NavDrawerToggle(props: { readonly drawer: NavDrawerView }): ReactElement {
   // 預け先はここで分解して受ける（`drawer.toggleRef` の形のまま `ref` に渡すと `react(refs)` が落ちる）。
   const { toggleRef, open, onOpen } = props.drawer

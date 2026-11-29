@@ -1,7 +1,6 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { ScreenNav } from "../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { useInquiryJump } from "../../../../src/browser/stores/inquiry-jump.ts"
 import { readHashRoute } from "../../../../src/browser/stores/location-hash.ts"
 import { useNavDrawer } from "../../../../src/browser/stores/nav-drawer.ts"
@@ -13,10 +12,7 @@ import {
 } from "../../../../src/shared/session/session-state.ts"
 import { renderCurrentWork, workToggle } from "../../../fixture/current-work.tsx"
 import { requestRecord, toolRecord } from "../../../fixture/session-record.ts"
-import { EMPTY_NAV_DRAWER_SLOTS } from "../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../phone-width.ts"
-import { queryClientWrapper } from "../../query-client.tsx"
-import { putSession, putState } from "../../session-store.ts"
+import { putState } from "../../session-store.ts"
 
 afterEach(() => {
   cleanup()
@@ -129,33 +125,5 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
     fireEvent.keyDown(document, { key: "Escape" })
     expect(document.querySelector(".current-work-list")).toBeNull()
     expect(document.activeElement).toBe(toggle)
-  })
-
-  // 狭い画面では一覧を頭の「手順 n」が開き、引き出しには札を置かない（同じ一覧が2つ開いて重ならない）。
-  it("会話の画面では頭の「手順 n」が一覧を開き、Esc でその口へフォーカスを戻す。引き出しには札が無い", () => {
-    stubPhoneWidth(true)
-    window.location.hash = "#conversation"
-    putSession({
-      ...INITIAL_SESSION_STATE,
-      turn: { kind: "running", startedAt: 0 },
-      records: [requestRecord()],
-    })
-    render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
-    const steps = screen.getByRole("button", { name: /^手順/u })
-
-    fireEvent.click(screen.getByRole("button", { name: "やり取りとタスクを開く" }))
-    screen.getByRole("dialog", { name: "引き出し" })
-    act(() => {
-      useNavDrawer.getState().close()
-    })
-
-    steps.focus()
-    fireEvent.click(steps)
-    expect(document.querySelectorAll(".current-work-list")).toHaveLength(1)
-
-    fireEvent.keyDown(document, { key: "Escape" })
-
-    expect(document.querySelector(".current-work-list")).toBeNull()
-    expect(document.activeElement).toBe(steps)
   })
 })

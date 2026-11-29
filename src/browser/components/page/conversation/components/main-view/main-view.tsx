@@ -219,9 +219,10 @@ export function MainView(): ReactElement {
                   />
                 </div>
               )}
-              {!viewingPast && (
+              {/* 狭い画面のプログレスバーは画面の頭が持つ（2つ置くと、開閉の store と id を取り合う）。 */}
+              {!phoneWidth && !viewingPast && (
                 <TurnCardHead>
-                  <WorkStrip />
+                  <WorkStrip stepsOpener="popover" />
                 </TurnCardHead>
               )}
               {/* 過去を見ているあいだは、プログレスバーの席に最新のやり取りの知らせを出す。 */}

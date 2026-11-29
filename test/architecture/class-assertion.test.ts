@@ -21,7 +21,7 @@ import { listSourceFiles, parseSourceProgram } from "./source-file.ts"
 // `expect` の外で要素を引くだけの `querySelector(".名前")`、JSX の `className=` 属性、`x.className = …` の代入は数えない。
 // 既存はファイルごとの現在の件数を上限に固定し、増やさない。減らしたら上限も下げる。
 const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
-  "test/browser/components/frame/screen-nav/components/phone-head.test.tsx": 18,
+  "test/browser/components/frame/screen-nav/components/phone-head.test.tsx": 3,
   "test/browser/components/frame/screen-nav/screen-nav-mode.test.tsx": 3,
   "test/browser/components/frame/screen-nav/screen-nav.test.tsx": 13,
   "test/browser/components/page/achievement/components/day-switch/day-switch.test.tsx": 3,
@@ -49,7 +49,7 @@ const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
   "test/browser/components/page/token-usage/components/usage-review-card/usage-review-card.test.tsx": 6,
   "test/browser/components/page/token-usage/presentational-token-usage.test.tsx": 6,
   "test/browser/features/current-work/current-work-detail.test.tsx": 12,
-  "test/browser/features/current-work/current-work.test.tsx": 11,
+  "test/browser/features/current-work/current-work.test.tsx": 9,
   "test/browser/features/report/renderer/markdown-renderer-code.test.tsx": 6,
   "test/browser/features/report/renderer/markdown-renderer-html.test.tsx": 1,
   "test/browser/features/report/renderer/markdown-renderer-image.test.tsx": 5,

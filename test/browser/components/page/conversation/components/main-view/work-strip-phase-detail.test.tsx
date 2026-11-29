@@ -33,7 +33,7 @@ function renderProgressed(): void {
       bashStarted("toolu_2"),
     ]),
   )
-  render(<WorkStrip />)
+  render(<WorkStrip stepsOpener="popover" />)
 }
 
 function dot(name: RegExp): HTMLElement {
@@ -142,7 +142,7 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
 
   it("今のフェーズが無い並び（全部済み）でも、済んだフェーズは済みの印で描かれる", () => {
     putSession(stateAfter([REQUEST, plan(2, "", ["架空の段A", "架空の段B"])]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
     click(screen.getByRole("button", { name: /^手順/ }))
 
     const list = screen.getByRole("region", { name: "依頼の手順" })

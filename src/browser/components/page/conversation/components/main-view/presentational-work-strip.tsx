@@ -1,10 +1,14 @@
 // 進み具合のプログレスバーの器。状態の印・見出し・一文・位置・経過・手順の口の1行と、その下端に沿う区間の下線と、押すと開く依頼の手順の一覧。
+// 広い画面と狭い画面の頭が同じ器を使い、違うのは「手順」の口の開き先（`WorkStripStepsOpener`）だけ。狭い幅で落とす要素は CSS の `@media` が決める。
 //
 // `aria-live` は付けない。
 
 import clsx from "clsx"
-import type { ReactElement, RefObject } from "react"
+import type { ReactElement, Ref, RefObject } from "react"
 
+import { CurrentWorkList } from "../../../../../features/current-work/current-work-list.tsx"
+import type { CurrentWork } from "../../../../../features/current-work/use-current-work.ts"
+import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { CheckIcon, ChevronRightIcon, CloseIcon } from "../../../../ui/icon/icon.tsx"
 import { Popover } from "../../../../ui/popover/popover.tsx"
@@ -35,14 +39,26 @@ const PHASE_DETAIL_LABEL = "フェーズの詳細"
 /** 「手順」の口の赤い点の読み上げの名前。 */
 const FAILED_AGENT_LABEL = "失敗したエージェントがある"
 
+/**
+ * 「手順」の口の開き先。広い画面は帯の下に重なる面（`popover`）、狭い画面は下から上がる板と「いまの作業」の一覧（`sheet`）。
+ * `sheet` の `boundaryRef` は帯の箱に結び、その外を押すと板を閉じる。
+ */
+export type WorkStripStepsOpener =
+  | { readonly kind: "popover"; readonly pop: WorkStripStepsPop }
+  | {
+      readonly kind: "sheet"
+      readonly work: CurrentWork
+      readonly boundaryRef: RefObject<HTMLElement | null>
+    }
+
 export function PresentationalWorkStrip(props: {
   readonly strip: WorkStripModel
   readonly now: WorkStripNow
   readonly track: WorkStripSegmentsModel
   readonly phaseDetail: WorkStripPhaseDetail
-  readonly stepsPop: WorkStripStepsPop
+  readonly stepsOpener: WorkStripStepsOpener
 }): ReactElement | undefined {
-  const { strip, now, track, phaseDetail, stepsPop } = props
+  const { strip, now, track, phaseDetail, stepsOpener } = props
 
   if (strip.kind === "none") {
     return undefined
@@ -54,6 +70,8 @@ export function PresentationalWorkStrip(props: {
       className={styles["work-strip"]}
       data-work-strip={strip.kind}
       data-result={strip.result}
+      data-steps-opener={stepsOpener.kind}
+      ref={stepsOpener.kind === "sheet" ? stepsOpener.boundaryRef : undefined}
     >
       <div className={styles["work-strip-line"]}>
         <StateMark result={strip.result} mark={strip.mark} />
@@ -116,25 +134,46 @@ export function PresentationalWorkStrip(props: {
         >
           {strip.steps.elapsedLabel}
         </Text>
-        <StepsToggle steps={strip.steps} toggleRef={stepsPop.toggleRef} />
-        <Popover
-          open={strip.steps.list.kind === "open"}
-          anchorRef={stepsPop.toggleRef}
-          ariaLabel={STEPS_LABEL}
-          width={stepsPop.place.width}
-          placement={{ kind: "at", left: stepsPop.place.left, top: stepsPop.place.top }}
-          onClose={stepsPop.onClose}
-          className=""
-        >
-          {strip.steps.list.kind === "open" && (
-            <PresentationalStepsList
-              id={STEPS_ID}
+        {stepsOpener.kind === "popover" ? (
+          <>
+            <StepsToggle
               steps={strip.steps}
-              landing={strip.steps.list.landing}
+              open={strip.steps.list.kind === "open"}
+              toggleRef={stepsOpener.pop.toggleRef}
+              onToggle={strip.steps.onToggle}
             />
-          )}
-        </Popover>
-        {track.kind === "shown" && <SegmentTrack track={track} phaseDetail={phaseDetail} />}
+            <Popover
+              open={strip.steps.list.kind === "open"}
+              anchorRef={stepsOpener.pop.toggleRef}
+              ariaLabel={STEPS_LABEL}
+              width={stepsOpener.pop.place.width}
+              placement={{
+                kind: "at",
+                left: stepsOpener.pop.place.left,
+                top: stepsOpener.pop.place.top,
+              }}
+              onClose={stepsOpener.pop.onClose}
+              className=""
+            >
+              {strip.steps.list.kind === "open" && (
+                <PresentationalStepsList
+                  id={STEPS_ID}
+                  steps={strip.steps}
+                  landing={strip.steps.list.landing}
+                />
+              )}
+            </Popover>
+          </>
+        ) : (
+          <StepsSheet steps={strip.steps} work={stepsOpener.work} />
+        )}
+        {track.kind === "shown" && (
+          <SegmentTrack
+            track={track}
+            phaseDetail={phaseDetail}
+            pressable={stepsOpener.kind === "popover"}
+          />
+        )}
       </div>
     </section>
   )
@@ -286,13 +325,37 @@ function StateMark(props: {
 /**
  * 帯の下端に沿う、フェーズを等分した区間の並び。区間はそれぞれボタンで、名前は読み上げと `title` で持つ。
  * 押すとその区間の下にフェーズの詳細が重なって出る。面は最後に押した区間を口にする。
+ * `pressable` でないとき（狭い画面）は押せない飾りの線だけを描く。
  */
 function SegmentTrack(props: {
   readonly track: Extract<WorkStripSegmentsModel, { readonly kind: "shown" }>
   readonly phaseDetail: WorkStripPhaseDetail
+  readonly pressable: boolean
 }): ReactElement {
   const { track, phaseDetail } = props
   const { popup, place, anchorRef, onSegmentPress } = phaseDetail
+  if (!props.pressable) {
+    return (
+      <ol aria-hidden="true" className={styles["work-strip-segment-list"]}>
+        {track.segments.map((segment) => (
+          <li key={segment.key}>
+            <span
+              className={styles["work-strip-segment"]}
+              data-segment-key={segment.key}
+              data-segment-state={segment.state}
+              data-unseen={segment.unseen ? "true" : undefined}
+              data-landing={segment.landing ? "true" : undefined}
+              onAnimationEnd={() => {
+                track.onLanded(segment.key)
+              }}
+            >
+              <span className={styles["work-strip-segment-line"]} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    )
+  }
   return (
     <>
       <ol className={styles["work-strip-segment-list"]}>
@@ -335,12 +398,48 @@ function SegmentTrack(props: {
   )
 }
 
+/** 狭い画面の「手順」の口と、押すと下から上がる板の中の「いまの作業」の一覧。 */
+function StepsSheet(props: {
+  readonly steps: WorkStripSteps
+  readonly work: CurrentWork
+}): ReactElement {
+  const { work } = props
+  // 預け先はここで分解して受ける（`work.toggleRef` の形のまま `ref` に渡すと `react(refs)` が落ちる）。
+  const { toggleRef } = work
+  return (
+    <>
+      <StepsToggle
+        steps={props.steps}
+        open={work.open}
+        toggleRef={toggleRef}
+        onToggle={work.onToggle}
+      />
+      <BottomSheet
+        open={work.open}
+        contentKey="steps"
+        ariaLabel={STEPS_LABEL}
+        onClose={work.onClose}
+        header={
+          <Text element="span" size="subheading" tone="ink" weight="bold" className="">
+            {STEPS_LABEL}
+          </Text>
+        }
+        footer={{ kind: "none" }}
+      >
+        <CurrentWorkList id={STEPS_ID} work={work} className={styles["work-strip-sheet-list"]} />
+      </BottomSheet>
+    </>
+  )
+}
+
 /** 「手順」の口。山形は閉じていれば下、開いていれば上を向く。 */
 function StepsToggle(props: {
   readonly steps: WorkStripSteps
-  readonly toggleRef: RefObject<HTMLButtonElement | null>
+  readonly open: boolean
+  readonly toggleRef: Ref<HTMLButtonElement>
+  readonly onToggle: () => void
 }): ReactElement {
-  const open = props.steps.list.kind === "open"
+  const { open } = props
   return (
     <Button
       variant="outline"
@@ -358,7 +457,7 @@ function StepsToggle(props: {
         controls: STEPS_ID,
       }}
       className={styles["work-strip-toggle"]}
-      onClick={props.steps.onToggle}
+      onClick={props.onToggle}
     >
       {props.steps.hasFailedAgent && <StatusDot tone="ng" label={FAILED_AGENT_LABEL} />}
       {props.steps.toggleLabel}

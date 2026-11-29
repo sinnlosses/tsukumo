@@ -45,7 +45,7 @@ describe("WorkStrip", () => {
         bashStarted("toolu_2"),
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
     const toggle = screen.getByRole("button", { name: /^手順 \d+件$/ })
 
     act(() => {
@@ -66,7 +66,7 @@ describe("WorkStrip", () => {
 
   it("作業中は縦線の右にいまの手順の一文と秒を出し、答え待ちでは一文を出さず状態の表の「許可 n件」を出す", () => {
     putSession(stateAfter([REQUEST, plan(0), bashStarted("toolu_1")]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     const sentence = strip().querySelector("[data-work-strip-now]")
     expect(sentence?.querySelector("[class*='work-strip-now-head']")?.textContent).toBe(
@@ -119,7 +119,7 @@ describe("WorkStrip", () => {
         },
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     expect(strip().getAttribute("data-work-strip")).toBe("working")
     expect(strip().querySelector("[data-result]")?.getAttribute("data-result")).toBe("working")
@@ -141,7 +141,7 @@ describe("WorkStrip", () => {
         { kind: "turn-finished", outcome: { kind: "completed" } },
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     const chip = strip().querySelector("[data-result]")
     expect(strip().getAttribute("data-work-strip")).toBe("working")
@@ -155,7 +155,7 @@ describe("WorkStrip", () => {
 
   it("作業中のチップも今の区間も回る印を持たない", () => {
     putSession(stateAfter([REQUEST, plan(1)]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     const chip = strip().querySelector("[data-result]")
     expect(chip?.getAttribute("data-result")).toBe("working")
@@ -176,7 +176,7 @@ describe("WorkStrip", () => {
         { kind: "turn-finished", outcome: { kind: "completed" } },
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     expect(strip().getAttribute("data-work-strip")).toBe("finished")
     expect(headLabel()).toBe("できました")
@@ -194,7 +194,7 @@ describe("WorkStrip（フェーズが多いとき）", () => {
 
   function renderAt(current: number, count: number): void {
     putSession(stateAfter([REQUEST, plan(current, "", NAMES(count))]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
   }
 
   it("フェーズが多くても、済んだ区間をまとめず区間の数だけ並べ、位置は今/全体で言う", () => {
@@ -215,7 +215,7 @@ describe("WorkStrip（フェーズが多いとき）", () => {
         { kind: "turn-finished", outcome: { kind: "completed" } },
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     expect(strip().querySelectorAll("[data-segment-state='done']")).toHaveLength(3)
     expect(strip().textContent).not.toContain("3/3")
@@ -250,7 +250,7 @@ describe("WorkStrip（下線の区間）", () => {
         ...extra,
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
   }
 
   function dot(name: RegExp): HTMLElement {
@@ -396,7 +396,7 @@ describe("WorkStrip（下線の区間）", () => {
         bashStarted("toolu_2"),
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
     const skipped = dot(/架空の段A/)
 
     expect(skipped.getAttribute("data-segment-state")).toBe("done")
@@ -444,7 +444,7 @@ describe("WorkStrip（下線の区間）", () => {
         plan(1, "架空の段Aのまとめ。", ["架空の段A", ["架空の段B", "架空の段C"]]),
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     expect(strip().querySelectorAll("[data-segment-state]")).toHaveLength(2)
 
@@ -475,7 +475,7 @@ describe("WorkStrip（目安の残り）", () => {
   function renderAt(now: number): void {
     vi.spyOn(Temporal.Now, "instant").mockReturnValue(Temporal.Instant.fromEpochMilliseconds(now))
     putSession(foldTimed(TIMED_EVENTS))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
   }
 
   it("位置の右に「あと1〜2分」の形で出す", () => {
@@ -517,7 +517,7 @@ describe("WorkStrip（所要時間）", () => {
 
   it("済んだ姿で手順を開くと、一覧の末尾に計とフェーズの数と帯が出て、一覧の行は重ねない", () => {
     putSession(stateAfter(FINISHED_EVENTS))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     const list = openSteps()
 
@@ -528,7 +528,7 @@ describe("WorkStrip（所要時間）", () => {
 
   it("作業中は帯を出さない", () => {
     putSession(stateAfter([REQUEST, plan(0), plan(1, "架空の段Aのまとめ。")]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     const list = openSteps()
 
@@ -545,10 +545,49 @@ describe("WorkStrip（所要時間）", () => {
         { kind: "turn-finished", outcome: { kind: "completed" } },
       ]),
     )
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
 
     const list = openSteps()
 
     expect(list.querySelector("[class*='phase-band']")).toBeNull()
+  })
+})
+
+describe("WorkStrip（狭い画面の板）", () => {
+  function renderSheet(): void {
+    putSession(
+      stateAfter([
+        REQUEST,
+        plan(0),
+        bashStarted("toolu_1"),
+        bashFinished("toolu_1"),
+        plan(1),
+        bashStarted("toolu_2"),
+      ]),
+    )
+    render(<WorkStrip stepsOpener="sheet" />)
+  }
+
+  it("「手順 n」を押すと下から上がる板に依頼の手順の一覧が開き、Esc で閉じて口へフォーカスを戻す", () => {
+    renderSheet()
+    const toggle = screen.getByRole("button", { name: /^手順 \d+件$/ })
+
+    toggle.focus()
+    fireEvent.click(toggle)
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true")
+    const sheet = screen.getByRole("dialog", { name: "依頼の手順" })
+    expect(sheet.textContent).toContain("架空のコマンド toolu_2")
+
+    fireEvent.keyDown(document, { key: "Escape" })
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("false")
+    expect(document.activeElement).toBe(toggle)
+  })
+
+  it("区間は押せる口にしない", () => {
+    renderSheet()
+
+    expect(screen.queryByRole("button", { name: /架空の段/ })).toBeNull()
   })
 })

@@ -111,8 +111,9 @@ export function useWorkStrip(): WorkStripModel {
   const now = useNowWhile(shown && isTurnCounting(turn, backgroundTasks.length))
   const phoneWidth = usePhoneWidth()
   const planned = plan.kind === "planned" ? plannedPhasesOf(plan) : []
+  // 狭い画面は帯の幅が足りず、経過と「手順 n」を押し出すので出さない。
   const readingLabel = useReadingSection((state) =>
-    state.outlineCollapsed ? readingLabelOf(readingSectionOf(state)) : "",
+    state.outlineCollapsed && !phoneWidth ? readingLabelOf(readingSectionOf(state)) : "",
   )
 
   if (content.kind === "welcome" || turnStepList.kind !== "turn" || result === undefined) {
@@ -143,7 +144,12 @@ export function useWorkStrip(): WorkStripModel {
       : { kind: "closed" }
   const elapsedWord =
     result === "failed" ? FINISHED_LABEL : turnElapsedLabel(turn, backgroundTasks.length)
-  const elapsedLabel = `${elapsedWord} ${turnElapsedText(turn, backgroundTasks.length, now)}`
+  const elapsedText = turnElapsedText(turn, backgroundTasks.length, now)
+  // 狭い画面は数えているあいだ「経過」の語を落とし、フェーズ名の幅を空ける（終わったあとの「所要」は残す）。
+  const elapsedLabel =
+    phoneWidth && result !== "failed" && isTurnCounting(turn, backgroundTasks.length)
+      ? elapsedText
+      : `${elapsedWord} ${elapsedText}`
   const recaps =
     list.kind === "closed"
       ? NO_RECAPS

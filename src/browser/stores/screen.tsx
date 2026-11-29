@@ -27,6 +27,14 @@ import {
 const IN_USE: PackSelection = { kind: "in-use" }
 const TODAY: AchievementDateSelection = { kind: "today" }
 
+/** 会話の画面のいちばん新しいやり取りへ入る `<a href>`（見ているやり取りを運ばない）。 */
+export const LATEST_CONVERSATION_HREF = formatHash({
+  screen: "conversation",
+  turn: "newest",
+  pack: IN_USE,
+  achievementDate: TODAY,
+})
+
 export function useScreen(): Screen {
   return useHashRoute((route) => route.screen)
 }

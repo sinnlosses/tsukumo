@@ -1,30 +1,22 @@
-/* 進み具合のプログレスバー。札の頭の中身として、札の右の側の上端に貼り付く。 */
+/* 進み具合のプログレスバー。広い画面は札の頭の中身として札の右の側の上端に貼り付き、狭い画面は画面の頭の ≡ の左に置かれる。
+   どちらの幅でも高さ 40px のカプセルの透ける面（値は `conversation-layout/panel/panel.css`）。
+   帯の中で無限に動くのは、今の区間の線だけ（transform だけを動かす）。 */
 
 .work-strip {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-md) var(--space-xl);
-  border-bottom: 1px solid var(--rule-quiet);
-  background: var(--ground);
-}
-/* 広い画面では高さ 40px のカプセルの透ける面（値は `conversation-layout/panel/panel.css`）。
-   帯の中で無限に動くのは、今の区間の線だけ（transform だけを動かす）。 */
-@media (min-width: 761px) {
-  .work-strip {
-    box-sizing: border-box;
-    justify-content: center;
-    container: work-strip / inline-size;
-    min-height: 40px;
-    padding: var(--stack-tight) var(--inline-control) var(--stack-tight) var(--inline-group);
-    border: 1px solid var(--panel-edge);
-    border-radius: var(--radius-pill);
-    background: var(--panel-glass);
-    box-shadow: var(--panel-lift);
-    backdrop-filter: var(--panel-filter);
-    --ink-quiet: var(--ink-soft);
-  }
+  box-sizing: border-box;
+  justify-content: center;
+  container: work-strip / inline-size;
+  min-height: 40px;
+  padding: var(--stack-tight) var(--inline-control) var(--stack-tight) var(--inline-group);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-pill);
+  background: var(--panel-glass);
+  box-shadow: var(--panel-lift);
+  backdrop-filter: var(--panel-filter);
+  --ink-quiet: var(--ink-soft);
 }
 /* 1行目。「フェーズ名 | 作業内容 その他」の並びで、フェーズ名と作業内容は上限の幅で止め、超えた分は末尾を「…」にする
    （7段でも狭いビューポートでも1行。右の位置・経過・手順のボタンを帯の外へ押し出さない）。 */
@@ -395,4 +387,41 @@
   .work-strip-toggle {
     padding-inline: var(--inline-control);
   }
+}
+/* 狭い画面（760px 以下）では、一文（作業の文・いまの手順）と残りの見込みを落とし、状態の印・見出し・位置・経過・「手順 n」だけを並べる。
+   区間は押せない飾りになる（`SegmentTrack` が板の開き先のときボタンにしない）ので、指の形にしない。 */
+@media (max-width: 760px) {
+  .work-strip-rule,
+  .work-strip-statement,
+  .work-strip-now,
+  .work-strip-eta {
+    display: none;
+  }
+  .work-strip-segment {
+    cursor: auto;
+  }
+  /* 位置は見出しの前に置き、帯の幅に関わらず出す。 */
+  .work-strip-mark-box {
+    order: -2;
+  }
+  .work-strip-position {
+    display: inline;
+    order: -1;
+  }
+  /* 詰め物を外して間隔1つ分をフェーズ名へ回し、見出しが余りの幅を取って右の群を右端へ寄せる。 */
+  .work-strip-line::before {
+    display: none;
+  }
+  .work-strip-head {
+    flex-grow: 1;
+    max-inline-size: none;
+  }
+}
+/* 「手順 n」で開く板の中の一覧。一覧の箱の枠と地は板が持つので、領域の中の箱から外す（属性で詳細度を上げ、箱の class に勝つ）。 */
+.work-strip-sheet-list[role="region"] > div {
+  padding: 0;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }

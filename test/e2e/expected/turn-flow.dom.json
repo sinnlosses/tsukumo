@@ -518,7 +518,8 @@
                               "attributes": {
                                 "aria-label": "進み具合",
                                 "data-work-strip": "finished",
-                                "data-result": "done"
+                                "data-result": "done",
+                                "data-steps-opener": "popover"
                               },
                               "children": [
                                 {

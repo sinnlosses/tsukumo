@@ -93,13 +93,13 @@ Network タブで `/ws` の upgrade が101を返し、`hello` フレーム（購
 フェーズ2を一度も今にしないまま閉じ、最終レポートのフェーズごとの時間でフェーズ2が「不明」になることを見る
 （`docs/architecture/display.md`「ワークプラン」）。
 
-**狭い画面の頭の点と経過（`phone-head-dot`・`phone-head-elapsed`）と、トークンの画面の結果のカード
+**狭い画面の頭のプログレスバーと経過（`work-strip`・`work-strip-elapsed`）と、トークンの画面の結果のカード
 （`usage-review-card` の結果の場面。class は `usage-review-result`）は、場面を足さず次の1コマンドずつで撮れる。**
-点と経過は作業が走っているあいだだけ出るので、場面の終わりでは消えている。`--until-step` で途中の手に止める。
+作業中の姿と経過は作業が走っているあいだだけ出るので、場面の終わりでは済んだ姿に替わっている。`--until-step` で途中の手に止める。
 
 ```bash
 node scripts/capture/capture-view.ts --scene phone-phases --size 390x844 --until-step 3 \
-  --measure '[class*="phone-head-dot"]' --measure '[class*="phone-head-elapsed"]'
+  --measure '[class*="work-strip"]' --measure '[class*="work-strip-elapsed"]'
 node scripts/capture/capture-view.ts --scene report --size 1400x900 --hash '#token-usage' \
   --wait-after 'section[aria-label="減らし方を見てもらう"]' --click 'button:has-text("減らし方を見てもらう")' \
   --wait-after '[class*="usage-review-result"]' --measure '[class*="usage-review-result"]'

@@ -11,7 +11,6 @@ import type {
   WorkStripSegmentsModel,
   WorkStripSegmentView,
 } from "../../page/conversation/components/main-view/hooks/use-work-strip-segment-list.ts"
-import type { WorkStripStepsPop } from "../../page/conversation/components/main-view/hooks/use-work-strip-steps-pop.ts"
 import type { WorkStripModel } from "../../page/conversation/components/main-view/hooks/use-work-strip.ts"
 import { PresentationalCurrentStep } from "../../page/conversation/components/main-view/presentational-current-step.tsx"
 import { PresentationalPhaseDetail } from "../../page/conversation/components/main-view/presentational-phase-detail.tsx"
@@ -20,7 +19,10 @@ import { PresentationalReportOutline } from "../../page/conversation/components/
 import { PresentationalSessionDetailPanel } from "../../page/conversation/components/main-view/presentational-session-detail-panel.tsx"
 import { PresentationalSessionOutline } from "../../page/conversation/components/main-view/presentational-session-outline.tsx"
 import { PresentationalStepsList } from "../../page/conversation/components/main-view/presentational-steps-list.tsx"
-import { PresentationalWorkStrip } from "../../page/conversation/components/main-view/presentational-work-strip.tsx"
+import {
+  PresentationalWorkStrip,
+  type WorkStripStepsOpener,
+} from "../../page/conversation/components/main-view/presentational-work-strip.tsx"
 import type { ScreenPartExample } from "./screen-part-example-type.ts"
 
 const noop = (): void => {}
@@ -78,10 +80,13 @@ const CLOSED_PHASE_DETAIL: WorkStripPhaseDetail = {
   onClose: noop,
 }
 
-const STEPS_POP: WorkStripStepsPop = {
-  toggleRef: createRef<HTMLButtonElement>(),
-  place: { left: 0, top: 0, width: 0 },
-  onClose: noop,
+const STEPS_POP: WorkStripStepsOpener = {
+  kind: "popover",
+  pop: {
+    toggleRef: createRef<HTMLButtonElement>(),
+    place: { left: 0, top: 0, width: 0 },
+    onClose: noop,
+  },
 }
 
 const SESSION_DETAIL_POP: SessionDetailPop = {
@@ -247,14 +252,14 @@ export const MAIN_VIEW_EXAMPLES: readonly ScreenPartExample[] = [
           now={{ kind: "none" }}
           track={WORKING_TRACK}
           phaseDetail={CLOSED_PHASE_DETAIL}
-          stepsPop={STEPS_POP}
+          stepsOpener={STEPS_POP}
         />
         <PresentationalWorkStrip
           strip={FINISHED_STRIP}
           now={{ kind: "none" }}
           track={FINISHED_TRACK}
           phaseDetail={CLOSED_PHASE_DETAIL}
-          stepsPop={STEPS_POP}
+          stepsOpener={STEPS_POP}
         />
       </>
     ),

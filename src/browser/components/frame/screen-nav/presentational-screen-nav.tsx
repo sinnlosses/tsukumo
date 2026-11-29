@@ -11,7 +11,7 @@
 //
 // 引き出しは `<nav>` の中に置く（キャラクターの選択メニューなどが「帯の外側を押した」かを `ref` の中かで見るため）。
 
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
 
 import { NavDrawer, NavDrawerToggle, type NavDrawerSlots } from "./components/nav-drawer.tsx"
 import { PhoneHead } from "./components/phone-head.tsx"
@@ -25,6 +25,8 @@ import styles from "./screen-nav.module.css"
 
 type PresentationalScreenNavProps = ScreenNavView & {
   readonly slots: NavDrawerSlots
+  /** 狭い画面の頭で ≡ の左に置く、進み具合のプログレスバー。 */
+  readonly workStrip?: ReactNode
 }
 
 /**
@@ -40,6 +42,7 @@ export function PresentationalScreenNav({
   headSource,
   ref,
   slots,
+  workStrip,
 }: PresentationalScreenNavProps): ReactElement {
   const modeGates = parts.gates.filter((gate) => gate.screen === "conversation")
   const screenGates = parts.gates.filter((gate) => gate.screen !== "conversation")
@@ -61,7 +64,11 @@ export function PresentationalScreenNav({
         </div>
         <ScreenNavSettingsGear settings={parts.settings} />
         {headSource !== undefined && (
-          <PhoneHead source={headSource} drawerToggle={<NavDrawerToggle drawer={drawer} />} />
+          <PhoneHead
+            source={headSource}
+            drawerToggle={<NavDrawerToggle drawer={drawer} />}
+            workStrip={workStrip}
+          />
         )}
         <NavDrawer parts={parts} drawer={drawer} slots={slots} />
         <SessionSwitcher switcher={switcher} character={parts.character.face} />

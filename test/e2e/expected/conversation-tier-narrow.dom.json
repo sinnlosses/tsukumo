@@ -33,51 +33,26 @@
           },
           "children": [
             {
-              "tag": "img",
-              "attributes": {
-                "alt": "つくもの精霊",
-                "src": "/character/tsukumo-spirit/face.svg"
-              }
-            },
-            {
               "tag": "div",
               "attributes": {
-                "data-work-state": "idle",
-                "data-chat-idle": "false"
+                "data-phone-head": "work"
               },
               "children": [
                 {
-                  "tag": "span",
+                  "tag": "button",
                   "attributes": {
-                    "aria-hidden": "true"
+                    "aria-label": "やり取りとタスクを開く",
+                    "aria-expanded": "false",
+                    "aria-haspopup": "dialog",
+                    "type": "button"
                   },
                   "children": [
-                    "○"
+                    {
+                      "tag": "svg"
+                    }
                   ]
-                },
-                "依頼待ち"
-              ]
-            },
-            "<port>",
-            {
-              "tag": "button",
-              "attributes": {
-                "aria-label": "やり取りとタスクを開く",
-                "aria-expanded": "false",
-                "aria-haspopup": "dialog",
-                "type": "button"
-              },
-              "children": [
-                {
-                  "tag": "svg"
                 }
               ]
-            },
-            {
-              "tag": "div",
-              "attributes": {
-                "aria-hidden": "true"
-              }
             }
           ]
         },

@@ -199,7 +199,6 @@ export function useScreenNav(): ScreenNavView {
         current,
         work,
         face: character.face,
-        roomName: currentRoom,
         conversationHref: screenHref("conversation"),
       }
     : undefined

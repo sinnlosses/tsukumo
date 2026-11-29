@@ -58,7 +58,7 @@ const progressOf = (agents: readonly WorkflowAgent[]): SessionEvent => ({
 
 function openSteps(events: readonly SessionEvent[]): HTMLElement {
   putSession(stateAfter([requestEvent(), workPlan, ...events]))
-  render(<WorkStrip />)
+  render(<WorkStrip stepsOpener="popover" />)
   act(() => {
     fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
   })
@@ -128,7 +128,7 @@ describe("WorkStrip のワークフローの図の範囲の箱", () => {
 
   it("実装役の箱は受け持った段ごとの目盛りを持ち、今の段の目盛りだけが「いま」になる", () => {
     putSession(stateAfter([requestEvent(), spanPlan, tasksChanged, progressOf([implementer])]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
     })
@@ -141,7 +141,7 @@ describe("WorkStrip のワークフローの図の範囲の箱", () => {
 
   it("範囲の箱が受け持った段も図の列として数え、手順の一覧の行には出さない", () => {
     putSession(stateAfter([requestEvent(), spanPlan, tasksChanged, progressOf([implementer])]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
     })
@@ -235,12 +235,12 @@ describe("WorkStrip のワークフローの図の手元", () => {
   it("失敗したエージェントがいるときだけ、閉じた「手順」の口に赤い点が付く", () => {
     const failed: WorkflowAgent = { ...reviewer(1), state: "error", stopReason: "failed" }
     putSession(stateAfter([requestEvent(), workPlan, tasksChanged, progressOf([failed])]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
     expect(screen.getByRole("button", { name: /失敗したエージェントがある/ })).toBeTruthy()
     cleanup()
 
     putSession(stateAfter([requestEvent(), workPlan, tasksChanged, progressOf([reviewer(1)])]))
-    render(<WorkStrip />)
+    render(<WorkStrip stepsOpener="popover" />)
     expect(screen.queryByRole("button", { name: /失敗したエージェントがある/ })).toBeNull()
   })
 })
