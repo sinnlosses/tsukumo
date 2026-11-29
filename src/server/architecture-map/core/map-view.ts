@@ -145,7 +145,7 @@ function viewOf(map: ArchitectureMap, index: BoxIndex, plan: ViewPlan): MapView 
   const signFields =
     measures === undefined
       ? undefined
-      : signFieldsOf(measures.signs, parentsOf(index.order), (id) => {
+      : signFieldsOf(measures.signs, measures.acknowledged ?? [], parentsOf(index.order), (id) => {
           const end = plan.resolve(id)
           return end.kind === "box" ? [end.id] : []
         })
@@ -185,6 +185,7 @@ function viewOf(map: ArchitectureMap, index: BoxIndex, plan: ViewPlan): MapView 
               ? {}
               : { outcomeSince: measures.window.outcomeSince }),
             signCountByKind: signCountByKindOf(measures.signs),
+            ...(measures.trend === undefined ? {} : { trend: measures.trend }),
           },
           cycleEdges: cycleEdgesOf(measures.signs, (from, to) => endsOf(from, to, plan.resolve)),
         }),

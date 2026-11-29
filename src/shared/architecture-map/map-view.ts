@@ -8,10 +8,12 @@ import {
   MAP_UNREADABLE_REASONS,
   mapLaneKindSchema,
   mapLevelSchema,
+  mapAcknowledgedSchema,
   mapLinksSchema,
   mapPlaceSchema,
   mapSignSchema,
   mapSourceSchema,
+  mapTrendSchema,
   severitySchema,
 } from "./architecture-map.ts"
 
@@ -73,6 +75,8 @@ const mapViewBoxSchema = z.object({
     .optional(),
   /** 場所が中の段のモジュールの兆候（元の ID のまま）。 */
   signs: z.array(mapSignSchema).readonly().optional(),
+  /** 場所が中の段のモジュールの承知した兆候。件数には数えない。 */
+  acknowledged: z.array(mapAcknowledgedSchema).readonly().optional(),
   /** 隠れた結合の相手（図の段の祖先）と一緒に変わった回数。 */
   couplings: z
     .array(z.object({ box: z.string(), coChanges: z.number().int().min(0) }))
@@ -139,6 +143,8 @@ const mapViewSchema = z.object({
       outcomeSince: z.string().optional(),
       /** 兆候を種類ごとに数えた全体の件数。組の兆候も1件と数える。 */
       signCountByKind: z.record(z.string(), z.number().int().min(1)).readonly(),
+      /** 種類ごとの件数の推移（承知した兆候も含む地図全体の件数）。欄の無い地図には無い。 */
+      trend: mapTrendSchema.optional(),
     })
     .optional(),
   /** 循環依存の輪のエッジを図の段の祖先に置き換えたもの。両端が同じになったものは含まない。 */

@@ -2,13 +2,15 @@
 
 import type {
   ArchitectureMap,
+  MapAcknowledged,
   MapLevel,
   MapLinks,
   MapMeasures,
   MapSign,
+  MapTrend,
 } from "../../../shared/architecture-map/architecture-map.ts"
 import type { MapBoxIndexEntry, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
-import { parentsOf, signCountOf, signsWithin } from "./map-sign.ts"
+import { acknowledgedWithin, parentsOf, signCountOf, signsWithin } from "./map-sign.ts"
 import { type BoxIndex, type BoxNode, boxIndexOf, mapViewOf } from "./map-view.ts"
 
 type BoxSummary = {
@@ -47,6 +49,9 @@ export type MapBoxOutcome =
       /** 物差しの欄がある地図だけ。件数・元の兆候・集計期間。 */
       readonly signCount?: NonNullable<MapViewBox["signCount"]>
       readonly signs?: readonly MapSign[]
+      /** 承知した兆候。件数には数えない。 */
+      readonly acknowledged?: readonly MapAcknowledged[]
+      readonly trend?: MapTrend
       readonly window?: MapMeasures["window"]
     }
   | { readonly kind: "unknown-box" }
@@ -116,6 +121,10 @@ function signsOf(map: ArchitectureMap, index: BoxIndex, boxId: string) {
   return {
     signCount: signCountOf(map.measures.signs, parents, boxId),
     signs: signsWithin(map.measures.signs, parents, boxId),
+    ...(map.measures.acknowledged === undefined
+      ? {}
+      : { acknowledged: acknowledgedWithin(map.measures.acknowledged, parents, boxId) }),
+    ...(map.measures.trend === undefined ? {} : { trend: map.measures.trend }),
     window: map.measures.window,
   }
 }

@@ -9,6 +9,7 @@ import { localTimeZoneId, zonedDateTime } from "../../utils/clock.ts"
 import { useArchitectureMapSelection } from "./architecture-map-selection.ts"
 import styles from "./map-layer-description.module.css"
 import { Rows, Section } from "./map-layer-description.tsx"
+import { AcknowledgedSigns, kindNameOf, SignTrend } from "./map-sign-acknowledged.tsx"
 import { remedyLabelOf, signKindLabelOf } from "./map-sign-label.ts"
 
 const SHALLOW_NOTE = "浅い履歴で数えた件数"
@@ -16,8 +17,23 @@ const SHALLOW_NOTE = "浅い履歴で数えた件数"
 export function BoxSign(props: { readonly box: MapViewBox; readonly view: MapView }): ReactElement {
   const { box, view } = props
   const count = box.signCount
+  const acknowledged = box.acknowledged ?? []
+  const kinds = [...Object.keys(count?.byKind ?? {}), ...acknowledged.map(kindNameOf)]
+  const extra = (
+    <>
+      {acknowledged.length > 0 && <AcknowledgedSigns acknowledged={acknowledged} />}
+      {view.measures?.trend !== undefined && (
+        <SignTrend trend={view.measures.trend} kinds={kinds} />
+      )}
+    </>
+  )
   if (count === undefined || count.total === 0) {
-    return <Section label="兆候">このモジュールに兆候は無い</Section>
+    return (
+      <>
+        <Section label="兆候">このモジュールに兆候は無い</Section>
+        {extra}
+      </>
+    )
   }
   const signs = box.signs
   return (
@@ -50,25 +66,36 @@ export function BoxSign(props: { readonly box: MapViewBox; readonly view: MapVie
             </Rows>
           </Section>
         ))}
+      {extra}
     </>
   )
 }
 
 export function RepositorySign(props: { readonly overview: MapView }): ReactElement {
   const byKind = props.overview.measures?.signCountByKind ?? {}
+  const trend = props.overview.measures?.trend
+  const trendSection = trend !== undefined && (
+    <SignTrend trend={trend} kinds={trend.map((entry) => entry.kind)} />
+  )
   if (Object.keys(byKind).length === 0) {
     return (
-      <Section label="兆候">
-        <span>兆候は 0件</span>
-        <MeasureNotes measures={props.overview.measures} />
-      </Section>
+      <>
+        <Section label="兆候">
+          <span>兆候は 0件</span>
+          <MeasureNotes measures={props.overview.measures} />
+        </Section>
+        {trendSection}
+      </>
     )
   }
   return (
-    <Section label="兆候">
-      <MeasureNotes measures={props.overview.measures} />
-      <KindCounts byKind={byKind} />
-    </Section>
+    <>
+      <Section label="兆候">
+        <MeasureNotes measures={props.overview.measures} />
+        <KindCounts byKind={byKind} />
+      </Section>
+      {trendSection}
+    </>
   )
 }
 

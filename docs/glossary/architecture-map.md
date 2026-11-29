@@ -117,7 +117,7 @@
 
 ### 承知
 
-- **英語識別子（予定）**: `acknowledged`（`measures` の中の承知した兆候の配列の欄。**地図の定義**では `[[measures.acknowledged]]`）、`acknowledgedCount`（承知した時点の根拠の数の欄）
+- **英語識別子**: `MapAcknowledged`（型）、`acknowledged`（`measures` の中の承知した兆候の配列の欄。**地図の定義**では `[[measures.acknowledged]]`）、`acknowledgedCount`（承知した時点の根拠の数の欄）
 - **定義**: 利用者が、ある**兆候**を分かっていて今は対処しないと決めた記録。人が**地図の定義**に、兆候の種類・場所・承知した時点の根拠の数・理由（1行・80字以内）を書く。根拠の数がそれを超えるか場所が変わるまで、その兆候は知らせる兆候（`signs`）に入らない
 - **注記**: **作り手**が承知した兆候を**地図のファイル**の `acknowledged` に理由つきで書き出し、tsukumo はそれを読む。書くのは人で、エージェントは利用者が頼んだときだけ書く。
   書式と「増えた」の判定は `docs/architecture/architecture-map-measure.md`「承知した兆候」、判断は `docs/architecture/adr/0101-architecture-map-acknowledgment-and-trend.md`
@@ -125,7 +125,7 @@
 
 ### 傾向
 
-- **英語識別子（予定）**: `trend`（`measures` の中の傾向の配列の欄）、`points`（点の配列の欄）
+- **英語識別子**: `MapTrend`（型）、`trend`（`measures` の中の傾向の配列の欄）、`points`（点の配列の欄）
 - **定義**: **作り手**が、今と7日ずつ遡った過去の時点で変更履歴を数え直した、**物差し**の種類ごとの**兆候**の件数の並び。過去の値は保存せず、書くたびに数え直す
 - **注記**: 承知した兆候も数える。欄と点の決まりは `docs/architecture/architecture-map-measure.md`「傾向」。
   tsukumo が閲覧の時点を基準に集計する変化（変化の**レイヤー**）とは別物

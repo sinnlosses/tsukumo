@@ -1,7 +1,7 @@
 // 地図のファイルの兆候（`measures.signs`）を、モジュールごとの件数と図の段の根拠に運ぶ。
 // 読んだ値を数えて運ぶだけで、集計の規則も兆候を選ぶ基準も持たない。数え方は architecture-map の「tsukumo が読む意味」。
 
-import type { MapSign } from "../../../shared/architecture-map/architecture-map.ts"
+import type { MapAcknowledged, MapSign } from "../../../shared/architecture-map/architecture-map.ts"
 import type { MapViewBox } from "../../../shared/architecture-map/map-view.ts"
 
 type SignCount = NonNullable<MapViewBox["signCount"]>
@@ -9,7 +9,7 @@ type SignCount = NonNullable<MapViewBox["signCount"]>
 /** 箱の ID から親の箱の ID。大の箱は載らない。 */
 type Parents = ReadonlyMap<string, string>
 
-type SignFields = Pick<MapViewBox, "signCount" | "signs" | "couplings">
+type SignFields = Pick<MapViewBox, "signCount" | "signs" | "acknowledged" | "couplings">
 
 /** 箱の列から、箱の ID と親の ID の対を作る。 */
 export function parentsOf(
@@ -44,12 +44,23 @@ export function signsWithin(
   return signs.filter((sign) => boxesCarrying(sign, parents).has(boxId))
 }
 
+/** 指した箱か子孫を場所に含む承知した兆候。 */
+export function acknowledgedWithin(
+  acknowledged: readonly MapAcknowledged[],
+  parents: Parents,
+  boxId: string,
+): readonly MapAcknowledged[] {
+  return acknowledged.filter((sign) => boxesCarrying(sign, parents).has(boxId))
+}
+
 /**
- * 図の箱の兆候の欄を作る関数。件数は全部の図の箱に付け、根拠（`signs`・`couplings`）は場所が中の段の箱だけに付ける。
+ * 図の箱の兆候の欄を作る関数。件数は全部の図の箱に付け、根拠（`signs`・`acknowledged`・`couplings`）は場所が中の段の箱だけに付ける。
+ * 承知した兆候は件数に数えない。
  * `resolveIds` は箱の ID を図の段の箱の ID に置き換え、置き換えられなければ空。
  */
 export function signFieldsOf(
   signs: readonly MapSign[],
+  acknowledged: readonly MapAcknowledged[],
   parents: Parents,
   resolveIds: (id: string) => readonly string[],
 ): (node: { readonly id: string; readonly level: number }) => SignFields {
@@ -69,9 +80,11 @@ export function signFieldsOf(
             .map((box) => ({ box, coChanges: sign.coChanges }))
         : [],
     )
+    const ownAcknowledged = acknowledged.filter((sign) => sign.boxes.includes(node.id))
     return {
       ...fields,
       ...(own.length === 0 ? {} : { signs: own }),
+      ...(ownAcknowledged.length === 0 ? {} : { acknowledged: ownAcknowledged }),
       ...(couplings.length === 0 ? {} : { couplings }),
     }
   }
@@ -117,7 +130,10 @@ function selfAndAncestors(id: string, parents: Parents): readonly string[] {
 }
 
 /** 兆候の場所のどれかを含む箱（場所の箱と、その祖先）。兆候1件につき箱ごとに1回。 */
-function boxesCarrying(sign: MapSign, parents: Parents): ReadonlySet<string> {
+function boxesCarrying(
+  sign: { readonly boxes: readonly string[] },
+  parents: Parents,
+): ReadonlySet<string> {
   return new Set(sign.boxes.flatMap((id) => selfAndAncestors(id, parents)))
 }
 

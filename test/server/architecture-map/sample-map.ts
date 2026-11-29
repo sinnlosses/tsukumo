@@ -21,6 +21,42 @@ export function sampleLanedMap() {
   }
 }
 
+/**
+ * 承知した兆候と傾向を足した `sampleMeasuredMap()`。
+ * `server/store` の不安定な土台は承知済みで、`app/view` の理由の空白は知らせる兆候のまま。
+ */
+export function sampleAcknowledgedMap() {
+  const map = sampleMeasuredMap()
+  return {
+    ...map,
+    measures: {
+      ...map.measures,
+      signs: map.measures.signs.filter((sign) => sign.kind !== "unstable-base"),
+      acknowledged: [
+        {
+          kind: "unstable-base",
+          boxes: ["server/store"],
+          remedies: ["separate-stable-part"],
+          dependents: 3,
+          commits: 11,
+          reason: "保管庫の形が固まるまでは動く",
+          acknowledgedCount: 11,
+        },
+      ],
+      trend: [
+        {
+          kind: "reason-gap",
+          points: [
+            { end: "2026-11-28", count: 6 },
+            { end: "2026-11-21", count: 8 },
+          ],
+        },
+        { kind: "unstable-base", points: [{ end: "2026-11-28", count: 11 }] },
+      ],
+    },
+  }
+}
+
 /** 物差しと兆候の欄を足した `sampleMap()`。循環依存の輪・隠れた結合・知らない種類の兆候を含む。 */
 export function sampleMeasuredMap() {
   const remedies = ["split-boundary"]

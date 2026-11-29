@@ -269,16 +269,62 @@ export const mapSignSchema = z.union([
     })),
 ])
 
+const acknowledgmentFields = { reason: z.string(), acknowledgedCount: commitCountSchema }
+
+const [cycleSign, couplingSign, unstableSign, gapSign, outcomeSign] = knownSignSchemas
+
+/** 承知した兆候1件。兆候の欄に承知の理由と、承知した時点の根拠の数を足した形。 */
+export const mapAcknowledgedSchema = z.union([
+  z.discriminatedUnion("kind", [
+    cycleSign.extend(acknowledgmentFields),
+    couplingSign.extend(acknowledgmentFields),
+    unstableSign.extend(acknowledgmentFields),
+    gapSign.extend(acknowledgmentFields),
+    outcomeSign.extend(acknowledgmentFields),
+  ]),
+  z
+    .object({
+      kind: z.string().refine((kind) => !KNOWN_SIGN_KINDS.has(kind)),
+      ...signCommon,
+      ...acknowledgmentFields,
+    })
+    .transform(({ kind, boxes, remedies, reason, acknowledgedCount }) => ({
+      kind: "unknown" as const,
+      name: kind,
+      boxes,
+      remedies,
+      reason,
+      acknowledgedCount,
+    })),
+])
+
+export const mapTrendSchema = z
+  .array(
+    z.object({
+      kind: z.string(),
+      points: z
+        .array(z.object({ end: z.string(), count: commitCountSchema }))
+        .min(1)
+        .readonly(),
+    }),
+  )
+  .readonly()
+
 const mapMeasuresSchema = z.object({
   window: mapWindowSchema,
   measured: z.array(z.string()).min(1).readonly(),
   signs: z.array(mapSignSchema).readonly(),
+  acknowledged: z.array(mapAcknowledgedSchema).readonly().optional(),
+  trend: mapTrendSchema.optional(),
 })
 
 /** 物差しと兆候の欄を読んだ型。 */
 export type MapMeasures = z.output<typeof mapMeasuresSchema>
 /** 兆候1件。知らない種類は `unknown` に畳み、根拠の欄を持たない。 */
 export type MapSign = MapMeasures["signs"][number]
+export type MapAcknowledged = z.output<typeof mapAcknowledgedSchema>
+/** 種類ごとの傾向。`points` は新しい順。 */
+export type MapTrend = z.output<typeof mapTrendSchema>
 
 export const mapSourceSchema = z.object({
   producer: z.string(),
@@ -320,7 +366,8 @@ export const architectureMapSchema = z
         reject("実際のエッジの端が小のモジュールを指していない")
       }
     }
-    for (const sign of map.measures?.signs ?? []) {
+    const placed = [...(map.measures?.signs ?? []), ...(map.measures?.acknowledged ?? [])]
+    for (const sign of placed) {
       const ends = sign.kind === "cycle" ? sign.edges.flatMap((e) => [e.from, e.to]) : []
       if ([...sign.boxes, ...ends].some((id) => !levels.byId.has(id))) {
         reject("兆候の場所が今の ID のモジュールを指していない")
