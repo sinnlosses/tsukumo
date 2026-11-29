@@ -21,13 +21,15 @@ import {
   type TokenUsageSummary,
 } from "../../../../../shared/usage/token-usage-summary.ts"
 import {
-  USAGE_REVIEW_STAGE_LABELS,
-  USAGE_REVIEW_STAGES,
   usageProposalKey,
-  type PreviousUsageReview,
   type UsageProposal,
   type UsageProposalImpact,
   type UsageProposalFollowUp,
+} from "../../../../../shared/usage/usage-proposal.ts"
+import {
+  USAGE_REVIEW_STAGE_LABELS,
+  USAGE_REVIEW_STAGES,
+  type PreviousUsageReview,
   type UsageProposalRun,
   type UsageProposalRunOutcome,
   type UsageReviewFindings,
@@ -119,7 +121,7 @@ export type UsageReviewResultProposalView = {
   readonly title: string
   readonly basis: string
   readonly action: string
-  /** 主ボタンの種類（`delegate` / `task`）。文言は見た目の側が持つ。 */
+  /** 主ボタンの種類（`delegate` / `task` / `self`）。文言は見た目の側が持つ。 */
   readonly followUp: UsageProposalFollowUp
   /** 主ボタンを押すと `usageReview.runProposal` を1回送る。 */
   readonly onPrimary: () => void

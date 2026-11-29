@@ -8,8 +8,8 @@ import type { ReactElement } from "react"
 import type {
   UsageProposalFollowUp,
   UsageProposalImpact,
-  UsageProposalRunOutcome,
-} from "../../../../../../shared/usage/usage-review.ts"
+} from "../../../../../../shared/usage/usage-proposal.ts"
+import type { UsageProposalRunOutcome } from "../../../../../../shared/usage/usage-review.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
@@ -54,10 +54,11 @@ const RUN_OUTCOME_LABELS = {
   interrupted: "止めた",
 } as const satisfies Record<UsageProposalRunOutcome, string>
 
-/** 主ボタンの文言（ボタンは2つに固定）。 */
+/** 主ボタンの文言（ボタンは3つに固定）。 */
 const FOLLOW_UP_LABELS = {
   delegate: "tsukumo に頼む",
   task: "タスクにする",
+  self: "自分でやった",
 } as const satisfies Record<UsageProposalFollowUp, string>
 
 type UsageReviewCardProps = {

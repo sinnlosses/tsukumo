@@ -11,11 +11,17 @@ import {
 import type { UsageReviewIntake } from "../../../../../src/server/usage/core/review/usage-review-tool.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import {
-  USAGE_REVIEW_REQUEST_TEXT,
   type UsageProposal,
-  type UsageReviewFindings,
   usageProposalKey,
+} from "../../../../../src/shared/usage/usage-proposal.ts"
+import {
+  USAGE_REVIEW_REQUEST_TEXT,
+  type UsageReviewFindings,
 } from "../../../../../src/shared/usage/usage-review.ts"
+import {
+  EMPTY_FINDINGS_EXTRAS,
+  FICTIONAL_PROPOSAL_DETAIL,
+} from "../../../../fixture/usage-proposal.ts"
 
 // フィクスチャはすべて手で書いた架空の値。
 
@@ -29,6 +35,7 @@ const CONTEXT = {
 const MODEL = "sonnet"
 
 const PROPOSAL = {
+  ...FICTIONAL_PROPOSAL_DETAIL,
   kind: "memory-file",
   target: "/tmp/fictional/CLAUDE.md",
   impact: "medium",
@@ -42,6 +49,7 @@ const FINDINGS = {
   days: 7,
   headline: "架空の冒頭の一言。",
   proposals: [PROPOSAL],
+  ...EMPTY_FINDINGS_EXTRAS,
 } as const satisfies UsageReviewFindings
 
 const KEY = usageProposalKey(PROPOSAL)

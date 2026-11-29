@@ -559,8 +559,22 @@
               {
                 "kind": "tool-result",
                 "target": "ExampleTool",
+                "category": "setting",
                 "impact": "large",
                 "title": "架空のツールの結果が大きい",
+                "change": "EXAMPLE_MAX_OUTPUT",
+                "estimate": {
+                  "kind": "estimated",
+                  "tokens": 120000,
+                  "sharePct": 8.5,
+                  "sharePctByPrice": 6.2,
+                  "bound": "upper",
+                  "confidence": "medium"
+                },
+                "loss": "架空の失うもの。切り捨てで見落とす。",
+                "evidence": { "count": 42, "unit": "call", "days": 7 },
+                "source": { "kind": "measured", "value": "summarize_usage.py" },
+                "metricValue": 3400000,
                 "basis": "架空の根拠。1回の結果が数万字になっている。",
                 "action": "架空のやること。結果を絞る。",
                 "followUp": "delegate"
@@ -568,13 +582,21 @@
               {
                 "kind": "session-length",
                 "target": "",
+                "category": "design",
                 "impact": "small",
                 "title": "架空の会話が長い",
+                "change": "autoCompactWindow",
+                "estimate": { "kind": "not-estimated", "reason": "架空の理由" },
+                "loss": "架空の失うもの。",
+                "evidence": { "count": 5, "unit": "session", "days": 7 },
+                "source": { "kind": "official", "value": "https://example.com/fictional-doc" },
                 "basis": "架空の根拠。",
                 "action": "架空のやること。",
                 "followUp": "task"
               }
-            ]
+            ],
+            "bursts": [],
+            "effects": []
           }
         }
       }

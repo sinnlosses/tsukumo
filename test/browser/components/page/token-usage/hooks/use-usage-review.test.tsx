@@ -3,13 +3,17 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { useUsageReview } from "../../../../../../src/browser/components/page/token-usage/hooks/use-usage-review.ts"
 import type { SessionState } from "../../../../../../src/shared/session/session-state.ts"
+import type { UsageProposal } from "../../../../../../src/shared/usage/usage-proposal.ts"
 import type {
-  UsageProposal,
   UsageProposalRun,
   UsageReview,
   UsageReviewFindings,
   UsageReviewStage,
 } from "../../../../../../src/shared/usage/usage-review.ts"
+import {
+  EMPTY_FINDINGS_EXTRAS,
+  FICTIONAL_PROPOSAL_DETAIL,
+} from "../../../../../fixture/usage-proposal.ts"
 import { createTestQueryClient, queryClientWrapper } from "../../../../query-client.tsx"
 import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../../../rpc-fetch-stub.ts"
 import { type CommandSpy, putSession, stateWith } from "../../../../session-store.ts"
@@ -122,7 +126,7 @@ describe("useUsageReview（ふだん）", () => {
       previousUsageReview: {
         kind: "found",
         reviewedAt: 1_700_000_000_000,
-        findings: { days: 7, headline: "", proposals: [] },
+        findings: { days: 7, headline: "", proposals: [], ...EMPTY_FINDINGS_EXTRAS },
       },
     })
     const { result } = renderUsageReview(state)
@@ -245,6 +249,7 @@ describe("useUsageReview（見直し中）", () => {
 })
 
 const FIXTURE_PROPOSAL: UsageProposal = {
+  ...FICTIONAL_PROPOSAL_DETAIL,
   kind: "tool-result",
   target: "架空ツール",
   impact: "large",
@@ -258,6 +263,7 @@ const FIXTURE_FINDINGS: UsageReviewFindings = {
   days: 7,
   headline: "架空の一言。",
   proposals: [FIXTURE_PROPOSAL],
+  ...EMPTY_FINDINGS_EXTRAS,
 }
 
 describe("useUsageReview（結果）", () => {

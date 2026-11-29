@@ -2,9 +2,14 @@ import { describe, expect, it } from "vitest"
 
 import { createUsageReviewIntake } from "../../../../../src/server/usage/core/review/usage-review-tool.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
-import { usageProposalKey } from "../../../../../src/shared/usage/usage-review.ts"
+import { usageProposalKey } from "../../../../../src/shared/usage/usage-proposal.ts"
+import {
+  EMPTY_FINDINGS_EXTRAS,
+  FICTIONAL_PROPOSAL_DETAIL,
+} from "../../../../fixture/usage-proposal.ts"
 
 const DISMISSED_PROPOSAL = {
+  ...FICTIONAL_PROPOSAL_DETAIL,
   kind: "session-length",
   target: "",
   impact: "medium",
@@ -154,6 +159,7 @@ describe("タスク運用が無いプロジェクトでの見直し", () => {
       days: 7,
       headline: "架空の冒頭の一言。",
       proposals: [KEPT_PROPOSAL, TASK_PROPOSAL],
+      ...EMPTY_FINDINGS_EXTRAS,
     })
 
     expect(verdict).toEqual({
@@ -164,5 +170,173 @@ describe("タスク運用が無いプロジェクトでの見直し", () => {
       ].join("\n"),
     })
     expect(events).toEqual([])
+  })
+
+  it("followUp が self（自分でやった）の提案はタスク運用が無くても受け付ける", async () => {
+    const events: SessionEvent[] = []
+    const intake = createUsageReviewIntake(
+      () => [],
+      withoutTaskOperation,
+      (event) => events.push(event),
+    )
+
+    const verdict = await intake.submit({
+      days: 7,
+      headline: "架空の冒頭の一言。",
+      proposals: [HABIT_PROPOSAL],
+      ...EMPTY_FINDINGS_EXTRAS,
+    })
+
+    expect(verdict).toEqual({ kind: "accepted" })
+    expect(events).toHaveLength(1)
+  })
+})
+
+const HABIT_PROPOSAL = {
+  ...KEPT_PROPOSAL,
+  kind: "speak-only-step",
+  target: "",
+  category: "habit",
+  change: "",
+  followUp: "self",
+} as const
+
+describe("提案の欄の条（usage_review_result の差し戻し）", () => {
+  /** 既定の結果の欄を submission で上書きして渡し、差し戻しの直し方の行（先頭の1行を除く）を返す。受け付けたら空の並び。 */
+  async function rejectionLines(
+    submission: Partial<Parameters<ReturnType<typeof createUsageReviewIntake>["submit"]>[0]>,
+  ): Promise<readonly string[]> {
+    const events: SessionEvent[] = []
+    const intake = createUsageReviewIntake(
+      () => [],
+      withTaskOperation,
+      (event) => events.push(event),
+    )
+    const verdict = await intake.submit({
+      days: 7,
+      headline: "架空の冒頭の一言。",
+      proposals: [KEPT_PROPOSAL],
+      ...EMPTY_FINDINGS_EXTRAS,
+      ...submission,
+    })
+    if (verdict.kind === "accepted") {
+      return []
+    }
+    expect(events).toEqual([])
+    return verdict.text.split("\n").slice(1)
+  }
+
+  it("分類とボタンが食い違う提案は、組の直し方を言って差し戻す", async () => {
+    const lines = await rejectionLines({
+      proposals: [
+        { ...HABIT_PROPOSAL, followUp: "delegate" },
+        { ...KEPT_PROPOSAL, followUp: "self" },
+      ],
+    })
+
+    expect(lines).toEqual([
+      "- `category` と `followUp` の組が合わない提案が2件ある。`habit` は `self`、`setting`・`design` は `delegate` か `task` にする",
+    ])
+  })
+
+  it("使い方（habit）の提案に検証指標の今の値が無ければ差し戻す", async () => {
+    const { metricValue: _omitted, ...withoutMetric } = HABIT_PROPOSAL
+
+    expect(await rejectionLines({ proposals: [withoutMetric] })).toEqual([
+      "- `category` が `habit` なのに `metricValue` が無い提案が1件ある。検証指標の今の値を書く（測れないなら提案に入れない）",
+    ])
+  })
+
+  it("分類と変えるもの（change）が食い違う提案は差し戻す", async () => {
+    const lines = await rejectionLines({
+      proposals: [
+        { ...HABIT_PROPOSAL, change: "exampleSetting" },
+        { ...KEPT_PROPOSAL, change: " " },
+      ],
+    })
+
+    expect(lines).toEqual([
+      "- `category` と `change` が合わない提案が2件ある。`habit` は `change` を空に、`setting`・`design` は変える設定の鍵かファイル・定義の名前を書く",
+    ])
+  })
+
+  it("割合が 0〜100 の外にある見積もりと単発の大口は差し戻す", async () => {
+    const lines = await rejectionLines({
+      proposals: [
+        {
+          ...KEPT_PROPOSAL,
+          estimate: { ...FICTIONAL_PROPOSAL_DETAIL.estimate, sharePctByPrice: 120 },
+        },
+        {
+          ...TASK_PROPOSAL,
+          estimate: { ...FICTIONAL_PROPOSAL_DETAIL.estimate, sharePct: -1 },
+        },
+      ],
+      bursts: [{ name: "example-plugin", runs: 1, tokens: 10, sharePctByPrice: 101 }],
+    })
+
+    expect(lines).toEqual([
+      "- 割合（`estimate.sharePct`・`estimate.sharePctByPrice`・`bursts` の `sharePctByPrice`）が 0〜100 の外にあるものが3件ある。集計の見積もりの節の値をそのまま写す",
+    ])
+  })
+
+  it("失うもの・出典の値・見積もれない理由が空の提案は、空の欄として差し戻す", async () => {
+    const lines = await rejectionLines({
+      proposals: [
+        { ...KEPT_PROPOSAL, loss: "" },
+        { ...TASK_PROPOSAL, source: { kind: "official", value: " " } },
+        {
+          ...KEPT_PROPOSAL,
+          target: "opus",
+          estimate: { kind: "not-estimated", reason: "" },
+        },
+      ],
+    })
+
+    expect(lines).toEqual([
+      "- `title` / `basis` / `action` / `loss` / `source.value` / `estimate.reason` のどれかが空の提案が3件ある。空の欄に中身を書く（失うものが無ければ `loss` は「なし」）",
+    ])
+  })
+
+  it("効果（effects）が空でない結果は、空の並びにするよう差し戻す", async () => {
+    const lines = await rejectionLines({
+      effects: [{ kind: "memory-file", target: "", days: 7, currentValue: 1 }],
+    })
+
+    expect(lines).toEqual([
+      "- `effects` に1件入っている。採用の控えがまだ渡っていないので空の並びにする",
+    ])
+  })
+
+  it("欄がすべて揃った提案と単発の大口は受け付け、結果の効果は空の並びで流れる", async () => {
+    const events: SessionEvent[] = []
+    const intake = createUsageReviewIntake(
+      () => [],
+      withTaskOperation,
+      (event) => events.push(event),
+    )
+    const bursts = [{ name: "example-plugin", runs: 2, tokens: 10, sharePctByPrice: 40 }]
+
+    const verdict = await intake.submit({
+      days: 7,
+      headline: "架空の冒頭の一言。",
+      proposals: [KEPT_PROPOSAL, HABIT_PROPOSAL],
+      bursts,
+      effects: [],
+    })
+
+    expect(verdict).toEqual({ kind: "accepted" })
+    expect(events).toEqual([
+      {
+        kind: "usage-review-result",
+        findings: {
+          days: 7,
+          headline: "架空の冒頭の一言。",
+          proposals: [KEPT_PROPOSAL, HABIT_PROPOSAL],
+          bursts,
+          effects: [],
+        },
+      },
+    ])
   })
 })

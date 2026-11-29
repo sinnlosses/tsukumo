@@ -2,17 +2,22 @@
 // ここにあるのはツールの名前・説明文と、受け付けるかを決めて受け付けた呼び出しをイベントにする窓口（`createUsageReviewIntake`）。
 //
 // 引数の形（型・列挙・整数）は zod の形で SDK が先に検査する（崩れていれば handler は呼ばれず、SDK が理由を `isError` 付きで返す）。
-// ここで見るのは形の外の条（空の欄・件数・識別子の重なり・見送った提案）だけ。
+// ここで見るのは形の外の条（空の欄・件数・識別子の重なり・見送った提案・分類とボタンや change の組・割合の範囲・効果の欄）だけ。
 
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import {
+  USAGE_PROPOSAL_KIND_METRICS,
   USAGE_PROPOSAL_KIND_TARGETS,
   USAGE_PROPOSAL_KINDS,
+  type UsageProposal,
+  usageProposalKey,
+} from "../../../../shared/usage/usage-proposal.ts"
+import {
   USAGE_REVIEW_STAGE_LABELS,
   USAGE_REVIEW_STAGES,
+  type UsageProposalEffectReading,
   type UsageReviewFindings,
   type UsageReviewStage,
-  usageProposalKey,
 } from "../../../../shared/usage/usage-review.ts"
 import {
   type ReadUsageDiagnosis,
@@ -43,7 +48,9 @@ export const USAGE_REVIEW_STAGE_TOOL_DESCRIPTION =
 /** モデルに見せる `usage_review_result` の説明。 */
 export const USAGE_REVIEW_RESULT_TOOL_DESCRIPTION =
   "見直しの結果を1回で渡す。tsukumo が提案のカードとして描く。見直し案をまとめ終えたときに呼ぶ。" +
-  `提案は効きめの大きい順に${MAX_USAGE_PROPOSALS}件まで。同じ種類と対象の組を2度入れない。` +
+  `提案は効きめの大きい順に${MAX_USAGE_PROPOSALS}件まで（単発の大口 bursts と効果 effects は数えない）。同じ種類と対象の組を2度入れない。` +
+  "分類とボタンは組で決まる: habit（使い方）は followUp を self にし、change を空にし、metricValue を必ず書く。setting・design は followUp を delegate か task にし、change を書く。" +
+  "割合は 0〜100。effects は空の並びにする。" +
   "受け付けられないときは理由が返るので、直して呼び直す。"
 
 /** `stage` の引数の説明（段の名前と見出しの対応）。 */
@@ -54,11 +61,12 @@ export function usageReviewStageGuide(): string {
   return `いま入った段。${guide}`
 }
 
-/** 提案の `kind` の引数の説明（種類ごとに `target` へ何を入れるか）。 */
+/** 提案の `kind` の引数の説明（種類ごとに `target` へ何を入れるかと、`metricValue` に書く検証指標）。 */
 export function usageProposalKindGuide(): string {
-  const guide = USAGE_PROPOSAL_KINDS.map(
-    (kind) => `${kind}（target: ${USAGE_PROPOSAL_KIND_TARGETS[kind]}）`,
-  ).join(" / ")
+  const guide = USAGE_PROPOSAL_KINDS.map((kind) => {
+    const metric = USAGE_PROPOSAL_KIND_METRICS[kind]
+    return `${kind}（target: ${USAGE_PROPOSAL_KIND_TARGETS[kind]}。metricValue: ${metric.label}〔${metric.unit}〕）`
+  }).join(" / ")
   return `提案の種類。${guide}`
 }
 
@@ -66,6 +74,14 @@ export function usageProposalKindGuide(): string {
 export type UsageReviewVerdict =
   | { readonly kind: "accepted" }
   | { readonly kind: "rejected"; readonly text: string }
+
+/**
+ * `usage_review_result` の引数。結果（{@link UsageReviewFindings}）との違いは `effects` で、
+ * スキルが書くのは測った読みだけ、採用時の値は tsukumo が受け付けで添える。
+ */
+export type UsageReviewSubmission = Omit<UsageReviewFindings, "effects"> & {
+  readonly effects: readonly UsageProposalEffectReading[]
+}
 
 /** 2つのツールの handler が呼ぶ窓口。 */
 export type UsageReviewIntake = {
@@ -76,7 +92,7 @@ export type UsageReviewIntake = {
     readDiagnosis?: ReadUsageDiagnosis,
   ) => Promise<string>
   /** 結果を受け付けるか決め、受け付けたら `usage-review-result` を流す。 */
-  readonly submit: (findings: UsageReviewFindings) => Promise<UsageReviewVerdict>
+  readonly submit: (submission: UsageReviewSubmission) => Promise<UsageReviewVerdict>
 }
 
 /**
@@ -96,11 +112,17 @@ export function createUsageReviewIntake(
         stage === "proposal" && readDiagnosis !== undefined ? await readDiagnosis(days) : undefined
       return usageReviewStageReply(dismissedKeys(), await hasTaskOperation(), diagnosis)
     },
-    submit: async (findings) => {
-      const violations = usageReviewViolations(findings, dismissedKeys(), await hasTaskOperation())
+    submit: async (submission) => {
+      const violations = usageReviewViolations(
+        submission,
+        dismissedKeys(),
+        await hasTaskOperation(),
+      )
       if (violations.length > 0) {
         return { kind: "rejected", text: usageReviewRejectionText(violations) }
       }
+      // 採用の控えがまだ渡らないので、効果は常に空で組む
+      const findings: UsageReviewFindings = { ...submission, effects: [] }
       onEvent({ kind: "usage-review-result", findings })
       return { kind: "accepted" }
     },
@@ -115,29 +137,62 @@ type UsageReviewViolation =
   | { readonly kind: "duplicate-key"; readonly count: number }
   | { readonly kind: "dismissed"; readonly count: number }
   | { readonly kind: "task-without-operation"; readonly count: number }
+  | { readonly kind: "category-follow-up"; readonly count: number }
+  | { readonly kind: "habit-without-metric"; readonly count: number }
+  | { readonly kind: "category-change"; readonly count: number }
+  | { readonly kind: "share-out-of-range"; readonly count: number }
+  | { readonly kind: "effects-not-empty"; readonly count: number }
 
 function usageReviewViolations(
-  findings: UsageReviewFindings,
+  findings: UsageReviewSubmission,
   dismissed: readonly string[],
   taskOperation: boolean,
 ): readonly UsageReviewViolation[] {
-  const keys = findings.proposals.map(usageProposalKey)
+  const { proposals } = findings
+  const keys = proposals.map(usageProposalKey)
+  const countOf = (predicate: (proposal: UsageProposal) => boolean): number =>
+    proposals.filter(predicate).length
+  // 1件は提案か単発の大口1つで、割合が1つでも外れていれば数える
+  const shareGroups = [
+    ...proposals.map((proposal) =>
+      proposal.estimate.kind === "estimated"
+        ? [proposal.estimate.sharePct, proposal.estimate.sharePctByPrice ?? 0]
+        : [],
+    ),
+    ...findings.bursts.map((burst) => [burst.sharePctByPrice]),
+  ]
   const counted = [
-    { kind: "too-many-proposals", count: findings.proposals.length },
-    {
-      kind: "blank-field",
-      count: findings.proposals.filter((proposal) =>
-        [proposal.title, proposal.basis, proposal.action].some((field) => field.trim() === ""),
-      ).length,
-    },
+    { kind: "too-many-proposals", count: proposals.length },
+    { kind: "blank-field", count: countOf((proposal) => blankFields(proposal).length > 0) },
     { kind: "duplicate-key", count: keys.length - new Set(keys).size },
     { kind: "dismissed", count: keys.filter((key) => dismissed.includes(key)).length },
     {
       kind: "task-without-operation",
-      count: taskOperation
-        ? 0
-        : findings.proposals.filter((proposal) => proposal.followUp === "task").length,
+      count: taskOperation ? 0 : countOf((proposal) => proposal.followUp === "task"),
     },
+    {
+      kind: "category-follow-up",
+      count: countOf(
+        (proposal) => (proposal.category === "habit") !== (proposal.followUp === "self"),
+      ),
+    },
+    {
+      kind: "habit-without-metric",
+      count: countOf(
+        (proposal) => proposal.category === "habit" && proposal.metricValue === undefined,
+      ),
+    },
+    {
+      kind: "category-change",
+      count: countOf(
+        (proposal) => (proposal.category === "habit") !== (proposal.change.trim() === ""),
+      ),
+    },
+    {
+      kind: "share-out-of-range",
+      count: shareGroups.filter((group) => group.some((pct) => pct < 0 || pct > 100)).length,
+    },
+    { kind: "effects-not-empty", count: findings.effects.length },
   ] as const satisfies readonly UsageReviewViolation[]
 
   return [
@@ -153,7 +208,24 @@ const VIOLATION_THRESHOLDS = {
   "duplicate-key": 0,
   dismissed: 0,
   "task-without-operation": 0,
+  "category-follow-up": 0,
+  "habit-without-metric": 0,
+  "category-change": 0,
+  "share-out-of-range": 0,
+  "effects-not-empty": 0,
 } as const satisfies Record<Exclude<UsageReviewViolation["kind"], "blank-headline">, number>
+
+/** 提案の空の欄。見積もれないときの理由も欄に数える。 */
+function blankFields(proposal: UsageProposal): readonly string[] {
+  return [
+    proposal.title,
+    proposal.basis,
+    proposal.action,
+    proposal.loss,
+    proposal.source.value,
+    ...(proposal.estimate.kind === "not-estimated" ? [proposal.estimate.reason] : []),
+  ].filter((field) => field.trim() === "")
+}
 
 function usageReviewRejectionText(violations: readonly UsageReviewViolation[]): string {
   return [
@@ -169,13 +241,23 @@ function violationLine(violation: UsageReviewViolation): string {
     case "too-many-proposals":
       return `提案が${violation.count}件ある。効きめの大きい順に${MAX_USAGE_PROPOSALS}件までに絞る`
     case "blank-field":
-      return `\`title\` / \`basis\` / \`action\` のどれかが空の提案が${violation.count}件ある`
+      return `\`title\` / \`basis\` / \`action\` / \`loss\` / \`source.value\` / \`estimate.reason\` のどれかが空の提案が${violation.count}件ある。空の欄に中身を書く（失うものが無ければ \`loss\` は「なし」）`
     case "duplicate-key":
       return `同じ \`kind\` と \`target\` の組が${violation.count}件重なっている。1件にまとめる`
     case "dismissed":
       return `利用者が見送った提案が${violation.count}件入っている。\`usage_review_stage\` の戻り値に並んだ組は除く`
     case "task-without-operation":
       return `タスク運用が無いのに \`followUp\` が \`task\` の提案が${violation.count}件ある。\`delegate\` にする`
+    case "category-follow-up":
+      return `\`category\` と \`followUp\` の組が合わない提案が${violation.count}件ある。\`habit\` は \`self\`、\`setting\`・\`design\` は \`delegate\` か \`task\` にする`
+    case "habit-without-metric":
+      return `\`category\` が \`habit\` なのに \`metricValue\` が無い提案が${violation.count}件ある。検証指標の今の値を書く（測れないなら提案に入れない）`
+    case "category-change":
+      return `\`category\` と \`change\` が合わない提案が${violation.count}件ある。\`habit\` は \`change\` を空に、\`setting\`・\`design\` は変える設定の鍵かファイル・定義の名前を書く`
+    case "share-out-of-range":
+      return `割合（\`estimate.sharePct\`・\`estimate.sharePctByPrice\`・\`bursts\` の \`sharePctByPrice\`）が 0〜100 の外にあるものが${violation.count}件ある。集計の見積もりの節の値をそのまま写す`
+    case "effects-not-empty":
+      return `\`effects\` に${violation.count}件入っている。採用の控えがまだ渡っていないので空の並びにする`
   }
 }
 

@@ -10,6 +10,10 @@ import type { UsageReviewQueryRequest } from "../../../../../src/server/usage/co
 import { createUsageReviewIntake } from "../../../../../src/server/usage/core/review/usage-review-tool.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import { callTool, listedToolNames } from "../../../../fixture/mcp-server.ts"
+import {
+  EMPTY_FINDINGS_EXTRAS,
+  FICTIONAL_PROPOSAL_DETAIL,
+} from "../../../../fixture/usage-proposal.ts"
 
 // 確かめるのは渡す `options`（許す道具と設定）と、載せる MCP サーバの口だけ。フィクスチャはすべて手で書いた架空の値。
 
@@ -24,6 +28,7 @@ const REQUEST = {
 } as const satisfies UsageReviewQueryRequest
 
 const VALID_PROPOSAL = {
+  ...FICTIONAL_PROPOSAL_DETAIL,
   kind: "unused-mcp",
   target: "example-server",
   impact: "small",
@@ -37,6 +42,7 @@ const VALID_FINDINGS = {
   days: 7,
   headline: "架空の冒頭の一言。",
   proposals: [VALID_PROPOSAL],
+  ...EMPTY_FINDINGS_EXTRAS,
 } as const
 
 /** 見直しの `options`。ツールの handler が流したイベントは `events` に積み、見送りの一覧は `dismissed` を返す。 */

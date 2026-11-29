@@ -12,6 +12,7 @@ import { requestEvent } from "../../fixture/session-event.ts"
 import { checkedSessionId } from "../../fixture/session-id.ts"
 import { apply } from "../../fixture/session-state.ts"
 import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
+import { EMPTY_FINDINGS_EXTRAS, FICTIONAL_PROPOSAL_DETAIL } from "../../fixture/usage-proposal.ts"
 
 describe("applySessionEvent（最近の話題）", () => {
   it("chat-topics-changed で丸ごと置き換わる（継ぎ足さない）", () => {
@@ -41,6 +42,7 @@ describe("applySessionEvent（見直し）", () => {
     headline: "架空の冒頭の一言。",
     proposals: [
       {
+        ...FICTIONAL_PROPOSAL_DETAIL,
         kind: "tool-result",
         target: "ExampleTool",
         impact: "large",
@@ -50,6 +52,7 @@ describe("applySessionEvent（見直し）", () => {
         followUp: "task",
       },
     ],
+    ...EMPTY_FINDINGS_EXTRAS,
   } as const
 
   /** 会話のターンが 100 で始まって進行中のところへ、見直しを 300 で始めて段を 500 で渡した姿。 */

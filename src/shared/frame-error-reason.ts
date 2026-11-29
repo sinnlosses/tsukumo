@@ -33,6 +33,7 @@ export const FRAME_ERROR_REASON = {
   usageReviewRunning:
     "見直しか提案の実行が走っている最中は、ほかを始められない（終わるか止めると頼める）",
   usageProposalNotFound: "その提案が見つからない（見直しをやり直すと出てくる）",
+  usageProposalSelfOnly: "「自分でやった」の提案は頼む中身が無いので、実行しない",
   usageReviewInterruptFailed: "見直しを止められなかった",
   openFileFailed: "ファイルを開けなかった",
   reportExportNotFinal:

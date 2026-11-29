@@ -13,7 +13,7 @@ from summarize_memory import memory_estimates
 from summarize_pricing import analyze, average_cache_read_price, weighted_denominator
 
 # 形を変えたら上げる。読む側（スキル・tsukumo の画面）はこの数で形の変わり目に気づく。
-ESTIMATES_VERSION = 3
+ESTIMATES_VERSION = 4
 
 PRICE_BASIS = "キャッシュ読みの平均単価で換算した"
 
@@ -33,7 +33,12 @@ COMPACTION_DROP_RATIO = 0.5
 
 
 def estimates(
-    records: list[dict], sessions: list[dict], unused: dict, assumptions: dict, top: int
+    records: list[dict],
+    sessions: list[dict],
+    unused: dict,
+    assumptions: dict,
+    top: int,
+    bursts: dict | None = None,
 ) -> dict:
     """提案ごとに「実行したら期間中に何トークン減っていたか」を見積もる。
 
@@ -45,8 +50,11 @@ def estimates(
     - 定義（MCP・スキル・メモリ）の1トークンは main の1ステップごとに1回読み直される
     - sharePct のトークンは種類（入力・キャッシュ読み・キャッシュ作成・出力）を重みなしで足す
       （CONSUMED_TOKEN_KEYS）。sharePctByPrice は減るトークンをキャッシュ読みの平均単価で換算する
+    - 分母は単発の大口を除いた恒常の消費。bursts は {"tokens", "weighted"}（summarize_resident.py の
+      bursts.byName の和）で、None なら transcript が読めず引いていない（caveats に断る）
+    - 効きめは sharePctByPrice で決め、換算できない件だけ sharePct で決める
     """
-    denominator = estimate_denominator(records)
+    denominator = estimate_denominator(records, bursts)
     base = {
         "version": ESTIMATES_VERSION,
         "measured": False,
@@ -94,13 +102,13 @@ def estimates(
     denominator_value = denominator["value"]
     usable = analyze(records)["usable"]
     read_price = average_cache_read_price(usable)
-    price_total = weighted_denominator(usable)
+    price_total = weighted_denominator(usable) - (bursts["weighted"] if bursts else 0.0)
     finished = []
     for item in items:
         share = round(100 * item["estimatedTokens"] / denominator_value, 2)
         by_price = (
             round(100 * item["estimatedTokens"] * read_price / price_total, 2)
-            if read_price and price_total
+            if read_price and price_total > 0
             else None
         )
         finished.append(
@@ -109,7 +117,7 @@ def estimates(
                 "key": f"{item['kind']}:{item['target'].strip()}",
                 "sharePct": share,
                 "sharePctByPrice": by_price,
-                "impact": impact_of(share),
+                "impact": impact_of(by_price if by_price is not None else share),
                 "assumptions": item.get("assumptions", {}) | {"priceBasis": PRICE_BASIS},
             }
         )
@@ -136,6 +144,11 @@ def estimates(
             ]
             if 0 < steps_matched < steps_total
             else []
+        )
+        + (
+            []
+            if bursts is not None
+            else ["transcript が読めなかったので、単発の大口を割合の分母から外していない"]
         ),
         "status": "ok" if positive else "unavailable",
         "reasons": reasons if positive else reasons + ["どの提案にも正の見積もりが出なかった"],
@@ -146,20 +159,24 @@ def estimates(
     }
 
 
-def estimate_denominator(records: list[dict]) -> dict:
-    """割合の分母は期間のトークンの消費量（models の CONSUMED_TOKEN_KEYS を重みなしで足したもの）。"""
+def estimate_denominator(records: list[dict], bursts: dict | None = None) -> dict:
+    """割合の分母は期間のトークンの消費量（models の CONSUMED_TOKEN_KEYS を重みなしで足したもの）から
+    単発の大口のトークンを引いたもの。引いた量は excludedBursts（引いていなければ None）。"""
     by_type = {k: 0 for k in CONSUMED_TOKEN_KEYS}
     for record in records:
         for usage in record.get("models", []) or []:
             if isinstance(usage, dict):
                 for key in CONSUMED_TOKEN_KEYS:
                     by_type[key] += int(usage.get(key, 0) or 0)
-    total = sum(by_type.values())
+    total = sum(by_type.values()) - (bursts["tokens"] if bursts else 0)
     return {
         "kind": "consumedTokens",
-        "value": total if total else None,
+        "value": total if total > 0 else None,
         "byType": by_type,
         "cacheReadTokens": by_type["cacheReadInputTokens"],
+        "excludedBursts": (
+            {"tokens": bursts["tokens"], "weighted": bursts["weighted"]} if bursts is not None else None
+        ),
     }
 
 

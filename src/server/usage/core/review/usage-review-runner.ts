@@ -7,13 +7,15 @@
 import type { ExpressionChoice } from "../../../../shared/character-pack/expression-choice.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import {
-  USAGE_REVIEW_REQUEST_TEXT,
-  type UsageProposal,
-  type UsageProposalFollowUp,
-  type UsageProposalRunOutcome,
-  type UsageReviewFindings,
+  type RunnableUsageProposal,
+  type UsageProposalRunFollowUp,
   usageProposalKey,
   usageProposalRequestText,
+} from "../../../../shared/usage/usage-proposal.ts"
+import {
+  USAGE_REVIEW_REQUEST_TEXT,
+  type UsageProposalRunOutcome,
+  type UsageReviewFindings,
 } from "../../../../shared/usage/usage-review.ts"
 import { createUsageReviewIntake, type UsageReviewIntake } from "./usage-review-tool.ts"
 
@@ -59,7 +61,7 @@ export type UsageReviewQueryRequest = {
 
 /** 提案の実行の問い合わせに渡すもの。ボタンで許す道具が変わる。 */
 export type UsageProposalQueryRequest = UsageReviewQueryRequest & {
-  readonly followUp: UsageProposalFollowUp
+  readonly followUp: UsageProposalRunFollowUp
 }
 
 /** 疑似セッションで流し直す1手。`afterMs` はその走りの始まりからの経過。 */
@@ -116,7 +118,7 @@ export type UsageReviewRunner = {
   readonly startReview: (model: string, onEvent: (event: SessionEvent) => void) => boolean
   /** 提案1件を `model` で実行する。断る条件は {@link startReview} と同じ。 */
   readonly runProposal: (
-    proposal: UsageProposal,
+    proposal: RunnableUsageProposal,
     model: string,
     onEvent: (event: SessionEvent) => void,
   ) => boolean
@@ -224,7 +226,7 @@ async function runReview(
 async function runProposal(
   ports: UsageReviewRunnerPorts,
   context: UsageReviewRunnerContext,
-  proposal: UsageProposal,
+  proposal: RunnableUsageProposal,
   onEvent: (event: SessionEvent) => void,
   interruptSignal: AbortSignal,
 ): Promise<UsageProposalRunOutcome> {

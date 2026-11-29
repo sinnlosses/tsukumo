@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tsukumo の使用量の記録を集計して、削減の候補になる数だけを出す。
 
-読むのは $TSUKUMO_HOME（既定 ~/.tsukumo）の token-usage/ と context-usage/ だけ。
+読むのは $TSUKUMO_HOME（既定 ~/.tsukumo）の token-usage/ と context-usage/ と、
+単発の大口を割合の分母から外すための transcript（summarize_resident.py と同じ。長さと usage だけ）。
 **どこにも書かず、どこへも送らず、記録を別の場所へ複製しない。**
 生の JSONL をモデルの文脈へ流し込まないために、ここで畳んだ表だけを標準出力に出す。
 
@@ -38,6 +39,7 @@ from summarize_records import (
     resolve_prior_days,
 )
 from summarize_render import render
+from summarize_resident import collect_bursts
 from summarize_speaking import speaking_by_day
 
 
@@ -53,7 +55,16 @@ def main() -> int:
         "memoryTrim": clamp_ratio(args.memory_trim),
         "sessionThreshold": max(args.session_threshold, 1),
     }
-    report = build_report(home, days, turns, sessions, top=args.top, assumptions=assumptions, prior=prior)
+    report = build_report(
+        home,
+        days,
+        turns,
+        sessions,
+        top=args.top,
+        assumptions=assumptions,
+        prior=prior,
+        bursts=burst_totals(collect_bursts(args, days)),
+    )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
@@ -67,6 +78,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--since", help="開始日 YYYY-MM-DD（--days より優先）")
     parser.add_argument("--until", help="終了日 YYYY-MM-DD（既定は今日）")
     parser.add_argument("--home", help="記録の置き場（既定 $TSUKUMO_HOME か ~/.tsukumo）")
+    parser.add_argument("--projects-dir", help="単発の大口を数える transcript の置き場（既定 ~/.claude/projects）")
+    parser.add_argument("--project", default="tsukumo", help="記録が無いときだけ使う、プロジェクトのディレクトリ名の語")
     parser.add_argument("--top", type=int, default=10, help="各一覧に出す件数（既定 10）")
     parser.add_argument("--json", action="store_true", help="集計を JSON で出す")
     parser.add_argument(
@@ -98,7 +111,9 @@ def build_report(
     top: int,
     assumptions: dict,
     prior: dict | None = None,
+    bursts: dict | None = None,
 ) -> dict:
+    """bursts は割合の分母から外す単発の大口の和（{"tokens", "weighted"}）。None は transcript が読めなかったとき。"""
     prior = prior or {"records": [], "found_days": []}
     corrected, correction = correct_records(
         turns["records"], prior["records"], len(prior["found_days"])
@@ -120,7 +135,19 @@ def build_report(
         "context": context(sessions["sessions"]),
         "unused_mcp_tools": unused,
         "speaking": speaking_by_day(turns["records"]),
-        "estimates": estimates(turns["records"], sessions["sessions"], unused, assumptions, top),
+        "estimates": estimates(
+            turns["records"], sessions["sessions"], unused, assumptions, top, bursts
+        ),
+    }
+
+
+def burst_totals(bursts: dict | None) -> dict | None:
+    """summarize_resident.py の bursts から、分母から引く量（重みなしのトークンと API 単価換算）を足す。"""
+    if bursts is None:
+        return None
+    return {
+        "tokens": sum(r["tokens"] for r in bursts["byName"]),
+        "weighted": sum(r["weighted"] for r in bursts["byName"]),
     }
 
 

@@ -5,6 +5,7 @@ import { implement } from "@orpc/server"
 
 import { usageReviewContract } from "../../../../shared/contract/usage-review.ts"
 import { FRAME_ERROR_REASON } from "../../../../shared/frame-error-reason.ts"
+import { isRunnableUsageProposal } from "../../../../shared/usage/usage-proposal.ts"
 import { refusedUnlessAccepted } from "../../../adapter/command-refusal.ts"
 import { receiveFeatureCommand } from "../../../core/command-receiver.ts"
 import {
@@ -30,8 +31,12 @@ export function usageReviewProcedure(ports: UsageReviewCommandPorts) {
       ),
     ),
     runProposal: procedure.runProposal.handler(({ input, context, errors }) => {
-      if (findUsageProposal(context.session.state(), input) === undefined) {
+      const proposal = findUsageProposal(context.session.state(), input)
+      if (proposal === undefined) {
         throw errors.REFUSED({ data: { reason: FRAME_ERROR_REASON.usageProposalNotFound } })
+      }
+      if (!isRunnableUsageProposal(proposal)) {
+        throw errors.REFUSED({ data: { reason: FRAME_ERROR_REASON.usageProposalSelfOnly } })
       }
       return refusedUnlessAccepted(
         receiveFeatureCommand(

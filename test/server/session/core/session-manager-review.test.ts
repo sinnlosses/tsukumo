@@ -10,6 +10,10 @@ import {
   startManagerWithStub,
   waitForBatch,
 } from "../../../fixture/session-manager.ts"
+import {
+  EMPTY_FINDINGS_EXTRAS,
+  FICTIONAL_PROPOSAL_DETAIL,
+} from "../../../fixture/usage-proposal.ts"
 
 describe("createSessionManager（見直し）", () => {
   it("受け付けた見直しの結果は previousUsageReview にも同時に載る", async () => {
@@ -18,6 +22,7 @@ describe("createSessionManager（見直し）", () => {
       days: 7,
       headline: "架空の冒頭の一言。",
       proposals: [],
+      ...EMPTY_FINDINGS_EXTRAS,
     } as const
 
     stub.emit({ kind: "usage-review-result", findings })
@@ -37,7 +42,12 @@ describe("createSessionManager（見直し）", () => {
     const previous = {
       kind: "found" as const,
       reviewedAt: 500,
-      findings: { days: 7, headline: "架空の前回の一言。", proposals: [] },
+      findings: {
+        days: 7,
+        headline: "架空の前回の一言。",
+        proposals: [],
+        ...EMPTY_FINDINGS_EXTRAS,
+      },
     }
     const manager = createSessionManager({
       launchSession: () => Promise.resolve(createStubDriver().driver),
@@ -53,7 +63,12 @@ describe("createSessionManager（見直し）", () => {
 
   it("起こし直しても、見直しの結果・前回の結果・提案の実行の状態はどれも残る", async () => {
     const { manager, stub } = startManagerWithStub()
-    const findings = { days: 7, headline: "架空の一言。", proposals: [] } as const
+    const findings = {
+      days: 7,
+      headline: "架空の一言。",
+      proposals: [],
+      ...EMPTY_FINDINGS_EXTRAS,
+    } as const
     stub.emit({ kind: "usage-review-result", findings })
     stub.emit({ kind: "usage-proposal-run-started", key: "session-length:" })
     await waitForBatch()
@@ -77,6 +92,7 @@ describe("createSessionManager（見直し）", () => {
   it("見送るとホームへ書く口が1回呼ばれ、いまの結果と前回の提案の両方から取り除かれる", async () => {
     const { manager, stub, dismissedUsageProposals } = startManagerWithStub()
     const dismissed = {
+      ...FICTIONAL_PROPOSAL_DETAIL,
       kind: "session-length",
       target: "",
       impact: "medium",
@@ -91,7 +107,12 @@ describe("createSessionManager（見直し）", () => {
       target: "sonnet",
       title: "残る提案",
     } as const
-    const findings = { days: 7, headline: "架空の一言。", proposals: [dismissed, kept] } as const
+    const findings = {
+      days: 7,
+      headline: "架空の一言。",
+      proposals: [dismissed, kept],
+      ...EMPTY_FINDINGS_EXTRAS,
+    } as const
     stub.emit({ kind: "usage-review-result", findings })
     await waitForBatch()
 

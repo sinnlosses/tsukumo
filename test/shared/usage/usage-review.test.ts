@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  applyUsageReviewEvent,
   type UsageProposal,
+  usageProposalKey,
+  usageProposalRequestText,
+} from "../../../src/shared/usage/usage-proposal.ts"
+import {
+  applyUsageReviewEvent,
   type UsageReviewEvent,
   type UsageReviewFields,
   type UsageReviewFindings,
-  usageProposalKey,
-  usageProposalRequestText,
   withoutDismissedProposals,
 } from "../../../src/shared/usage/usage-review.ts"
+import { EMPTY_FINDINGS_EXTRAS, FICTIONAL_PROPOSAL_DETAIL } from "../../fixture/usage-proposal.ts"
 
 const PROPOSAL = {
+  ...FICTIONAL_PROPOSAL_DETAIL,
   kind: "unused-mcp",
   target: "example-server",
   impact: "small",
@@ -43,6 +47,16 @@ describe("usageProposalRequestText", () => {
     expect(delegate).toContain("やること: 架空のやること")
     expect(delegate).toContain("根拠: 架空の根拠")
   })
+
+  it("変えるものと失うものの行が入り、変えるものが空なら変えるものの行を出さない", () => {
+    const withChange = usageProposalRequestText(PROPOSAL).split("\n")
+    const withoutChange = usageProposalRequestText({ ...PROPOSAL, change: " " }).split("\n")
+
+    expect(withChange).toContain("変えるもの: exampleSetting")
+    expect(withChange).toContain("失うもの: 架空の失うもの")
+    expect(withoutChange.some((line) => line.startsWith("変えるもの:"))).toBe(false)
+    expect(withoutChange).toContain("失うもの: 架空の失うもの")
+  })
 })
 
 describe("withoutDismissedProposals", () => {
@@ -52,7 +66,12 @@ describe("withoutDismissedProposals", () => {
       {
         kind: "found",
         reviewedAt: 1,
-        findings: { days: 7, headline: "架空の一言", proposals: [PROPOSAL, other] },
+        findings: {
+          days: 7,
+          headline: "架空の一言",
+          proposals: [PROPOSAL, other],
+          ...EMPTY_FINDINGS_EXTRAS,
+        },
       },
       [usageProposalKey(PROPOSAL)],
     )
@@ -71,6 +90,7 @@ describe("applyUsageReviewEvent", () => {
     days: 7,
     headline: "架空の冒頭の一言。",
     proposals: [PROPOSAL, { ...PROPOSAL, target: "another-server" }],
+    ...EMPTY_FINDINGS_EXTRAS,
   } as const satisfies UsageReviewFindings
 
   const KEY = usageProposalKey(PROPOSAL)

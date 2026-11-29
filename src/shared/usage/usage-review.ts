@@ -1,5 +1,13 @@
-// 見直しの状態と、その結果の1件である提案。
+// 見直しの状態と、その結果。
 // 入るのはスキルがツールに渡した結果だけで、依頼の文面も本文も入らない。
+
+import {
+  type UsageProposal,
+  type UsageProposalFollowUp,
+  type UsageProposalKind,
+  type UsageProposalMetric,
+  usageProposalKey,
+} from "./usage-proposal.ts"
 
 /** 見直しの段。この並びが段の順で、いまの段より前は済、後は未着手と読む。 */
 export const USAGE_REVIEW_STAGES = ["model", "cache", "tool", "context", "proposal"] as const
@@ -15,55 +23,30 @@ export const USAGE_REVIEW_STAGE_LABELS = {
   proposal: "見直し案をまとめる",
 } as const satisfies Record<UsageReviewStage, string>
 
-/**
- * 提案の種類。提案の識別子の半分（{@link usageProposalKey}）なので、言い回しで揺れない固定の列挙にする。
- * 列挙に無い種類はツールの境界で断る（黙って別の種類に寄せない）。
- * スキル `token-usage-diet` が検討する候補（SKILL.md「何を候補にするか」）に揃える。
- */
-export const USAGE_PROPOSAL_KINDS = [
-  "unused-mcp",
-  "memory-file",
-  "skill-definition",
-  "subagent-share",
-  "tool-result",
-  "cache-reuse",
-  "session-length",
-  "model-choice",
-] as const
+/** 単発の大口1件。`name` はプラグインの名前で、会話の文面は入らない。`sharePctByPrice` は期間の API 単価換算の割合（0〜100）。 */
+export type UsageReviewBurst = {
+  readonly name: string
+  readonly runs: number
+  readonly tokens: number
+  readonly sharePctByPrice: number
+}
 
-export type UsageProposalKind = (typeof USAGE_PROPOSAL_KINDS)[number]
-
-/** 種類ごとに `target` に何を入れるか。ツールの説明文に載せる。 */
-export const USAGE_PROPOSAL_KIND_TARGETS = {
-  "unused-mcp": "使っていない MCP サーバの名前",
-  "memory-file": "メモリファイルのパス",
-  "skill-definition": "スキルの名前（定義全体なら空）",
-  "subagent-share": "空",
-  "tool-result": "ツールの名前",
-  "cache-reuse": "空",
-  "session-length": "空",
-  "model-choice": "移す先のモデル（決めないなら空）",
-} as const satisfies Record<UsageProposalKind, string>
-
-/** 効きめ（大 / 中 / 小）。 */
-export const USAGE_PROPOSAL_IMPACTS = ["large", "medium", "small"] as const
-
-export type UsageProposalImpact = (typeof USAGE_PROPOSAL_IMPACTS)[number]
-
-/** ボタン。`delegate` は「tsukumo に頼む」、`task` は「タスクにする」。 */
-export const USAGE_PROPOSAL_FOLLOW_UPS = ["delegate", "task"] as const
-
-export type UsageProposalFollowUp = (typeof USAGE_PROPOSAL_FOLLOW_UPS)[number]
-
-/** 提案。`target` の「無い」は空の文字列。 */
-export type UsageProposal = {
+/** スキルが測った、採用した提案の検証指標の今の値。`currentValue` が無いのは測れなかったとき。 */
+export type UsageProposalEffectReading = {
   readonly kind: UsageProposalKind
   readonly target: string
-  readonly impact: UsageProposalImpact
-  readonly title: string
-  readonly basis: string
-  readonly action: string
-  readonly followUp: UsageProposalFollowUp
+  readonly days: number
+  readonly currentValue?: number
+}
+
+/** 効果1件。スキルの読みに、tsukumo が採用の控えから採用時の値・検証指標・時刻・口を添えたもの。 */
+export type UsageProposalEffect = UsageProposalEffectReading & {
+  readonly adoption: {
+    readonly value: number
+    readonly metric: UsageProposalMetric
+    readonly adoptedAt: number
+    readonly via: UsageProposalFollowUp
+  }
 }
 
 /** `usage_review_result` ツールが渡す見直しの結果。 */
@@ -74,6 +57,10 @@ export type UsageReviewFindings = {
   readonly headline: string
   /** 効きめの大きい順。 */
   readonly proposals: readonly UsageProposal[]
+  /** 提案の割合の分母から外した単発の大口。提案の件数には数えない。 */
+  readonly bursts: readonly UsageReviewBurst[]
+  /** 採用した提案の前後。 */
+  readonly effects: readonly UsageProposalEffect[]
 }
 
 /** 走っている見直しか提案の実行の、直近のセリフ（`speak`）。まだ無ければ `none`。 */
@@ -133,14 +120,6 @@ export type UsageProposalRun =
     }
 
 /**
- * 提案の識別子。種類と対象の組で、見出しや根拠の言い回しが変わっても同じ提案を指す
- * （見送った提案を次の見直しで出さないための照合に使う）。
- */
-export function usageProposalKey(proposal: Pick<UsageProposal, "kind" | "target">): string {
-  return `${proposal.kind}:${proposal.target.trim()}`
-}
-
-/**
  * 前回の見直しの結果。{@link UsageReview} の `result` とは別の状態。
  * `usageReview` はプロセスの再起動でふだんへ戻るが、こちらはホームのファイル（`~/.tsukumo/usage-review.json`）に残り続け、プロセスの再起動でも消えない。
  *
@@ -176,23 +155,6 @@ export function withoutDismissedProposals(
 /** 「減らし方を見てもらう」を押したときに見直しの問い合わせへ渡す依頼文。期間は書かない（スキルの既定に任せる）。 */
 export const USAGE_REVIEW_REQUEST_TEXT =
   "トークン消費の減らし方を見てほしい。直近の使い方（モデル・ツール・キャッシュ・コンテキスト）から、効きそうな見直しを挙げて。"
-
-/**
- * ボタンを押したときに提案の実行の問い合わせへ渡す依頼文。提案に依頼文を持たせないのは、スキルが書く欄を
- * 増やさず、ボタンごとの頼み方を1箇所で揃えるため。
- */
-export function usageProposalRequestText(proposal: UsageProposal): string {
-  return [
-    `トークン消費の減らし方の提案「${proposal.title}」を${FOLLOW_UP_REQUESTS[proposal.followUp]}`,
-    `やること: ${proposal.action}`,
-    `根拠: ${proposal.basis}`,
-  ].join("\n")
-}
-
-const FOLLOW_UP_REQUESTS = {
-  delegate: "やってほしい。",
-  task: "あとでやるタスクとして登録してほしい（いまは手を付けない）。",
-} as const satisfies Record<UsageProposalFollowUp, string>
 
 /** 見直しの3つの欄（`SessionState.usageReview`・`SessionState.previousUsageReview`・`SessionState.usageProposalRun`）。 */
 export type UsageReviewFields = {

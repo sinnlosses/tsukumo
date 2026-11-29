@@ -19,7 +19,7 @@ import type { SessionDefault } from "../../src/shared/session/session-default.ts
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../src/shared/session/session-state.ts"
-import { usageProposalKey } from "../../src/shared/usage/usage-review.ts"
+import { usageProposalKey } from "../../src/shared/usage/usage-proposal.ts"
 import type { CommandRouterPorts } from "../../src/wiring/router.ts"
 import { createCommandClient } from "./command-client.ts"
 import { UNUSED_REPORT_EXPORT_PORTS } from "./report-export.ts"

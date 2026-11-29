@@ -90,6 +90,12 @@ def test_bursts() -> None:
     check("恒常分が合計と合う", abs(result["steadyWorkflowPct"] + sum(r["weightedPct"] for r in result["bursts"]) + result["otherScopesPct"] - 100) < 0.2, str(result))
     check("恒常分は大口を外した分", result["steadyWorkflowPct"] == 9.0 and result["steadyWorkflowRuns"] == 1, str(result))
     check("プラグイン名が出る", result["bursts"][0]["plugins"] == ["fake-plugin"])
+    by_name = result["byName"]
+    check("大口はプラグインの名前ごとに1件に束ねる", [r["name"] for r in by_name] == ["fake-plugin"], str(by_name))
+    check("束の回数は大口の実行の数", by_name[0]["runs"] == 2, str(by_name))
+    check("束のトークンは大口の 4 種の和（直下の実行を含めない）", by_name[0]["tokens"] == 21_000_000, str(by_name))
+    check("束の換算は大口の換算の和", by_name[0]["weighted"] == sum(r["weighted"] for r in result["bursts"]), str(by_name))
+    check("束の割合は期間の換算に占める割合", by_name[0]["weightedPct"] == 21.0, str(by_name))
 
 
 def main() -> int:

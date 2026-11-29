@@ -340,7 +340,7 @@ def estimate_records() -> list[dict]:
 
 
 def test_estimate_item_has_both_shares() -> None:
-    print("見積もりの件が 2 本の割合を持ち、効きめは重みなしの割合で決まる")
+    print("見積もりの件が 2 本の割合を持ち、効きめは API 単価換算の割合で決まる")
 
     def run() -> None:
         records = estimate_records()
@@ -357,9 +357,45 @@ def test_estimate_item_has_both_shares() -> None:
             item["sharePctByPrice"] == round(100 * tokens * 0.1e-6 / 24.0, 2),
             f"{item['sharePctByPrice']}",
         )
-        check("impact は sharePct から決まる", item["impact"] == se.impact_of(item["sharePct"]))
+        check("impact は sharePctByPrice から決まる", item["impact"] == se.impact_of(item["sharePctByPrice"]))
+        check(
+            "この件は 2 本の物差しで効きめが分かれる（重みなしで決めると別の効きめになる）",
+            se.impact_of(item["sharePct"]) != se.impact_of(item["sharePctByPrice"]),
+            f"{item['sharePct']} {item['sharePctByPrice']}",
+        )
         check("assumptions に換算の仮定が載る", se.PRICE_BASIS in item["assumptions"].values(), f"{item['assumptions']}")
-        check("版が 3", est["version"] == 3)
+        check("版が 4", est["version"] == 4)
+        check("大口を渡さなければ excludedBursts は None", est["denominator"]["excludedBursts"] is None)
+
+    with_fake_prices(run)
+
+
+def test_estimate_denominator_excludes_bursts() -> None:
+    print("単発の大口は 2 本の割合の分母から引かれる")
+
+    def run() -> None:
+        records = estimate_records()
+        assumptions = {"resultTrim": 0.5, "memoryTrim": 0.3, "sessionThreshold": 200_000}
+        bursts = {"tokens": 2_000_000, "weighted": 4.0}
+        est = se.estimates(records, [], {"rows": []}, assumptions, 10, bursts)
+        item = next((i for i in est["items"] if i["kind"] == "tool-result"), None)
+        check("tool-result の件が出る", item is not None, f"{est['status']} {est['reasons']}")
+        if item is None:
+            return
+        tokens = item["estimatedTokens"]
+        check("分母の値は大口のトークンを引いた 10,000,000", est["denominator"]["value"] == 10_000_000, f"{est['denominator']}")
+        check("sharePct は大口を引いた分母で割る", item["sharePct"] == round(100 * tokens / 10_000_000, 2), f"{item['sharePct']}")
+        check(
+            "sharePctByPrice は大口の換算を引いた合計で割る",
+            item["sharePctByPrice"] == round(100 * tokens * 0.1e-6 / 20.0, 2),
+            f"{item['sharePctByPrice']}",
+        )
+        check("引いた量が excludedBursts に出る", est["denominator"]["excludedBursts"] == bursts, f"{est['denominator']}")
+        check(
+            "大口を引いたときは transcript の断り書きが出ない",
+            not any("transcript" in c for c in est["caveats"]),
+            f"{est['caveats']}",
+        )
 
     with_fake_prices(run)
 
@@ -409,6 +445,7 @@ if __name__ == "__main__":
     test_speaking_by_day()
     test_totals_two_columns()
     test_estimate_item_has_both_shares()
+    test_estimate_denominator_excludes_bursts()
     test_render_two_columns()
     test_unknown_model_is_excluded_and_counted()
     test_cross_check_warns_outside_band()

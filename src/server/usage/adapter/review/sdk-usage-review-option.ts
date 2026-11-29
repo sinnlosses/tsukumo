@@ -14,13 +14,8 @@ import {
   expressionGuideForSpeak,
 } from "../../../../shared/character-pack/expression-choice.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
-import {
-  USAGE_PROPOSAL_FOLLOW_UPS,
-  USAGE_PROPOSAL_IMPACTS,
-  USAGE_PROPOSAL_KINDS,
-  USAGE_REVIEW_STAGES,
-  type UsageProposalFollowUp,
-} from "../../../../shared/usage/usage-review.ts"
+import type { UsageProposalRunFollowUp } from "../../../../shared/usage/usage-proposal.ts"
+import { USAGE_REVIEW_STAGES } from "../../../../shared/usage/usage-review.ts"
 import { bundledFilePath } from "../../../adapter/bundled-path.ts"
 import {
   SPEAK_TOOL_NAME,
@@ -39,16 +34,13 @@ import {
   USAGE_REVIEW_STAGE_TOOL_DESCRIPTION,
   USAGE_REVIEW_STAGE_TOOL_NAME,
   type UsageReviewIntake,
-  usageProposalKindGuide,
   usageReviewStageGuide,
 } from "../../core/review/usage-review-tool.ts"
+import { USAGE_REVIEW_DAYS, usageReviewResultInputShape } from "./usage-review-result-input.ts"
 
 /** モデルに見せる、この問い合わせの `speak` の説明。 */
 const USAGE_REVIEW_SPEAK_DESCRIPTION =
   "キャラクターが利用者に向けて、いまの進みや終わったことを一言で話す。手順・数・表は入れない。"
-
-/** 見直しの期間の引数（2つのツールで同じ）。 */
-const USAGE_REVIEW_DAYS = z.number().int().positive().describe("見た期間。今日を含む直近何日か")
 
 /** 見直しで許す組み込みの道具。集計は同梱のスキルが `python3` で走らせる。 */
 const REVIEW_BUILTIN_TOOLS = ["Skill", "Read", "Bash"]
@@ -62,7 +54,7 @@ const PROPOSAL_TOOLS = {
   },
   task: { tools: ["Skill", "Read", "Bash"], allowed: ["Skill", "Read", "Bash(tw new:*)"] },
 } as const satisfies Record<
-  UsageProposalFollowUp,
+  UsageProposalRunFollowUp,
   { readonly tools: readonly string[]; readonly allowed: readonly string[] }
 >
 
@@ -155,7 +147,7 @@ function speakTool(
 
 /**
  * 見直しを受け取る2つのツール（`usage_review_stage` / `usage_review_result`）。
- * 形の検査はここの zod の形で、崩れた引数は handler に届かずに SDK が理由を返す。
+ * 形の検査はここと {@link usageReviewResultInputShape} の zod の形で、崩れた引数は handler に届かずに SDK が理由を返す。
  * 形の外の条と、受け付けたときにイベントを流すのは {@link UsageReviewIntake}。
  * 提案の件数の上限を zod に書かないのは、差し戻しの文面を core の1箇所で揃えるため。
  */
@@ -177,31 +169,9 @@ function usageReviewTools(intake: UsageReviewIntake, readDiagnosis?: ReadUsageDi
     tool(
       USAGE_REVIEW_RESULT_TOOL_NAME,
       USAGE_REVIEW_RESULT_TOOL_DESCRIPTION,
-      {
-        days: USAGE_REVIEW_DAYS,
-        headline: z.string().describe("冒頭の一言。キャラクターの口調で、見てきた結果を1〜2文で"),
-        proposals: z
-          .array(
-            z.object({
-              kind: z.enum(USAGE_PROPOSAL_KINDS).describe(usageProposalKindGuide()),
-              target: z.string().describe("対象の名前（入れ方は kind の説明のとおり。無ければ空）"),
-              impact: z
-                .enum(USAGE_PROPOSAL_IMPACTS)
-                .describe("効きめ。large（大）/ medium（中）/ small（小）"),
-              title: z.string().describe("見出し。何を変えるかが分かる短い1行"),
-              basis: z.string().describe("根拠。どの数から言っているか（記録の件数つき）"),
-              action: z.string().describe("やること。利用者が何をすればよいか"),
-              followUp: z
-                .enum(USAGE_PROPOSAL_FOLLOW_UPS)
-                .describe(
-                  "押すボタン。delegate（tsukumo に頼む。その場で設定やファイルを直せば済む）/ task（タスクにする。あとでやる作業）",
-                ),
-            }),
-          )
-          .describe("提案。効きめの大きい順"),
-      },
-      async (findings) => {
-        const verdict = await intake.submit(findings)
+      usageReviewResultInputShape,
+      async (submission) => {
+        const verdict = await intake.submit(submission)
         return verdict.kind === "rejected"
           ? { content: [{ type: "text" as const, text: verdict.text }], isError: true }
           : { content: [{ type: "text" as const, text: "ok" }] }

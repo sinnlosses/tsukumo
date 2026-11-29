@@ -68,10 +68,33 @@ def build_bursts(workflow_runs: dict[str, list[Step]], total_weight: float, thre
         "thresholdPct": threshold_pct,
         "totalWeighted": total_weight,
         "bursts": sorted(burst, key=lambda r: -r["weighted"]),
+        "byName": bursts_by_name(burst, total_weight),
         "steadyWorkflowPct": pct(sum(r["weighted"] for r in steady), total_weight),
         "steadyWorkflowRuns": len(steady),
         "otherScopesPct": pct(total_weight - sum(r["weighted"] for r in rows), total_weight),
     }
+
+
+def bursts_by_name(burst: list[dict], total_weight: float) -> list[dict]:
+    """大口の実行をプラグインの名前（実行に出たプラグインを「, 」でつないだもの）ごとに束ねる。
+
+    tokens は 4 種（読み込み・キャッシュ読み・作成・出力）を重みなしで足した数で、
+    summarize_estimates.py の分母（CONSUMED_TOKEN_KEYS）と同じ数え方。weighted は分母の API 単価換算から引く量。
+    """
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for row in burst:
+        groups[", ".join(row["plugins"])].append(row)
+    named = [
+        {
+            "name": name,
+            "runs": len(rows),
+            "tokens": sum(r["input"] + r["cacheRead"] + r["cacheCreate"] + r["output"] for r in rows),
+            "weighted": sum(r["weighted"] for r in rows),
+            "weightedPct": pct(sum(r["weighted"] for r in rows), total_weight),
+        }
+        for name, rows in groups.items()
+    ]
+    return sorted(named, key=lambda r: -r["weighted"])
 
 
 def render(report: dict) -> str:
@@ -103,17 +126,26 @@ def render(report: dict) -> str:
     return "\n".join(lines)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="常駐文書の本数と大きさ、単発の大口を数える")
-    add_period_arguments(parser)
-    args = parser.parse_args()
-    days = resolve_days(args)
+def collect_bursts(args: argparse.Namespace, days: list[str]) -> dict | None:
+    """期間の単発の大口（build_bursts の形）。transcript が1本も読めなければ None。
+
+    args は home・projects_dir・project を持つ（summarize_usage.py からも呼ぶ）。
+    """
+    transcripts = read_period_transcripts(args, days)
+    return None if transcripts is None else build_bursts(transcripts["runs"], transcripts["total"])
+
+
+def read_period_transcripts(args: argparse.Namespace, days: list[str]) -> dict | None:
+    """期間の常駐文書の行・ワークフローの実行ごとのステップ・全持ち場の換算の和。transcript が無ければ None。"""
     session_ids = {str(r["sessionId"]) for r in read_turn_records(resolve_home(args.home), days)["records"] if r.get("sessionId")}
     since, until = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
+    found = find_session_transcripts(resolve_projects_dir(args.projects_dir), args.project, session_ids)
+    if not found:
+        return None
     items: list[tuple[str, str, str, str, int]] = []
     runs: dict[str, list[Step]] = {}
     total = 0.0
-    for path, scope in find_session_transcripts(resolve_projects_dir(args.projects_dir), args.project, session_ids):
+    for path, scope in found:
         transcript = read_transcript(path, scope)
         steps = [s for s in transcript.steps if in_period(s.time, since, until)]
         total += sum(w for s in steps if (w := weight(s)) is not None)
@@ -121,10 +153,19 @@ def main() -> int:
         items += [(scope, agent_type, k, n, size) for k, n, size, t in transcript.attachments if in_period(t, since, until)]
         if scope == WORKFLOW and steps:
             runs.setdefault(f"{path.parent.parent.parent.parent.name[:8]}/{path.parent.name}", []).extend(steps)
+    return {"items": items, "runs": runs, "total": total}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="常駐文書の本数と大きさ、単発の大口を数える")
+    add_period_arguments(parser)
+    args = parser.parse_args()
+    days = resolve_days(args)
+    transcripts = read_period_transcripts(args, days) or {"items": [], "runs": {}, "total": 0.0}
     report = {
         "period": {"since": days[0], "until": days[-1]},
-        "resident": build_resident(items),
-        "bursts": build_bursts(runs, total),
+        "resident": build_resident(transcripts["items"]),
+        "bursts": build_bursts(transcripts["runs"], transcripts["total"]),
     }
     print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else render(report))
     return 0

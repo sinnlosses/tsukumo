@@ -41,7 +41,8 @@ import type { TokenUsageLog } from "../server/usage/core/token-usage.ts"
 import { expressionChoices } from "../shared/character-pack/expression-choice.ts"
 import type { UsageProposalKeyInput } from "../shared/contract/usage-review.ts"
 import type { SessionEvent } from "../shared/session/session-event.ts"
-import { usageProposalKey, withoutDismissedProposals } from "../shared/usage/usage-review.ts"
+import { usageProposalKey } from "../shared/usage/usage-proposal.ts"
+import { withoutDismissedProposals } from "../shared/usage/usage-review.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 type ManagedLog = {

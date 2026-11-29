@@ -8,7 +8,11 @@ import { FRAME_ERROR_REASON } from "../../../../shared/frame-error-reason.ts"
 import { BUILTIN_SESSION_DEFAULT } from "../../../../shared/session/session-default.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionState } from "../../../../shared/session/session-state.ts"
-import { type UsageProposal, usageProposalKey } from "../../../../shared/usage/usage-review.ts"
+import {
+  isRunnableUsageProposal,
+  type UsageProposal,
+  usageProposalKey,
+} from "../../../../shared/usage/usage-proposal.ts"
 import type { CommandEventSink, FeatureCommandTable } from "../../../core/command-receiver.ts"
 import type { UsageReviewRunner } from "./usage-review-runner.ts"
 
@@ -44,12 +48,17 @@ export function usageReviewCommands(
       receive: async () => ports.runner.startReview(model(), emit),
       failure: FRAME_ERROR_REASON.usageReviewRunning,
     },
-    // 提案が見つからないときの断りは手続きが先に返す（この行の断りは走っているときだけ）。
+    // 提案が見つからないときと、ボタンが self の提案の断りは手続きが先に返す（この行の断りは走っているときだけ）。
+    // ここでも self を外すのは、手続きを通らない呼び出しで問い合わせを起こさないため。
     runProposal: {
       kind: "call",
       receive: async (input) => {
         const proposal = findUsageProposal(session.state(), input)
-        return proposal !== undefined && ports.runner.runProposal(proposal, model(), emit)
+        return (
+          proposal !== undefined &&
+          isRunnableUsageProposal(proposal) &&
+          ports.runner.runProposal(proposal, model(), emit)
+        )
       },
       failure: FRAME_ERROR_REASON.usageReviewRunning,
     },
