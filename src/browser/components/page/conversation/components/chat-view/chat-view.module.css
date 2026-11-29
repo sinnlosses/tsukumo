@@ -45,13 +45,19 @@
   display: none;
 }
 
-/* 狭い画面（760px 以下）。立ち絵を出さず、ログの下（入力欄のすぐ上）に顔だけを置く。
+/* 狭い画面（760px 以下）。舞台は出さず、ログの下（入力欄のすぐ上）に全身の立ち絵だけを置く（素材が無いときだけ顔）。
    最新のセリフはログの末尾にあるので、顔の横に吹き出しは出さない。 */
 @media (max-width: 760px) {
   .chat-face-row {
     display: flex;
     flex: none;
-    padding-top: var(--space-md);
+    padding: var(--space-md);
+  }
+  .chat-face-portrait {
+    flex: none;
+    width: 124px;
+    height: 150px;
+    pointer-events: none;
   }
   .chat-face {
     width: 34px;

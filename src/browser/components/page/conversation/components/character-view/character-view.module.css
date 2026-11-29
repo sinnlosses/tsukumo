@@ -40,7 +40,7 @@
   --balloon-past-scale: clamp(var(--font-label), 6.19cqh, var(--font-secondary));
 }
 
-/* 狭い画面（760px 以下）。立ち絵を出さず、顔と最新の1件（`<PhoneBalloon>`）だけを中身なりの高さで出す。
+/* 狭い画面（760px 以下）。広い画面の舞台は出さず、全身の立ち絵（素材が無いパックのときだけ顔）と最新の1件（`<PhoneBalloon>`）だけを中身なりの高さで出す。
    領域の高さが中身で決まるので、大きさの封じ込め（`container-type: size`）を外す。 */
 @media (max-width: 760px) {
   .character-region {

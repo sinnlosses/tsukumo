@@ -284,7 +284,21 @@ describe("CharacterView（記録に積んだ反応と時刻）", () => {
     expect(document.querySelector(".portrait")?.getAttribute("data-expression")).toBe("sad")
   })
 
-  it("狭い画面の吹き出しの脇に、最新の1件の時刻を出す（分からなければ出さない）", () => {
+  it("狭い画面の吹き出しの隣には、立ち絵の素材があれば立ち絵を出し、無いときだけ顔を出す", () => {
+    renderCharacterView({
+      speeches: [speech("架空のセリフ")],
+      character: CHARACTER_WITH_THINKING,
+    })
+    const phone = screen.getByTitle("セリフのログを開く").parentElement?.parentElement
+    expect(phone?.querySelector("[data-expression]")).not.toBeNull()
+
+    cleanup()
+    renderCharacterView({ speeches: [speech("架空のセリフ")], character: undefined })
+    const noPortraitPhone = screen.getByTitle("セリフのログを開く").parentElement?.parentElement
+    expect(noPortraitPhone?.querySelector("[data-expression]")).toBeNull()
+  })
+
+  it("狭い画面の吹き出しの下に、最新の1件の時刻を出す（分からなければ出さない）", () => {
     renderCharacterView({
       speeches: [{ text: "架空のセリフ", expression: "default", time: { kind: "stamped", at: 0 } }],
       character: FIXTURE_CHARACTER,

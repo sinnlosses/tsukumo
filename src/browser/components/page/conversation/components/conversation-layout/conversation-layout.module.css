@@ -312,6 +312,10 @@
     min-height: 0;
     height: auto;
   }
+  /* 雑談モードの3列の指定（上の `data-collapse-character`）は詳細度が上なので、狭い画面では1列に戻し直す。 */
+  .layout-grid[data-collapse-character="true"] {
+    grid-template-columns: 1fr;
+  }
   /* 背景の絵は雑談モードだけ敷く。仕事モードでは顔の行を無地にする。 */
   .layout-grid:not([data-narrow-ground="true"]).layout-ground::before {
     display: none;

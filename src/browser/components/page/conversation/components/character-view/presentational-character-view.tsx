@@ -4,7 +4,7 @@
 //
 // 立ち絵の素材（URL）が無いときは `<Portrait>` を出さない。
 //
-// 狭い画面（760px 以下）では立ち絵の代わりに `<PhoneBalloon>`（顔と最新の1件）を出し、そこからセリフのログを開く（どちらを出すかは CSS の `@media`）。
+// 狭い画面（760px 以下）では立ち絵の代わりに `<PhoneBalloon>`（全身の立ち絵と最新の1件。素材が無いときだけ顔）を出し、そこからセリフのログを開く（どちらを出すかは CSS の `@media`）。
 
 import type { ReactElement } from "react"
 
@@ -83,7 +83,15 @@ export function PresentationalCharacterView({
         open={speechLogOpen}
         onClose={onCloseSpeechLog}
       />
-      <PhoneBalloon face={face} line={phoneLine} onOpenLog={onOpenSpeechLog} />
+      <PhoneBalloon
+        portraitUrl={portraitUrl}
+        altText={altText}
+        expression={expression}
+        motion={motion}
+        face={face}
+        line={phoneLine}
+        onOpenLog={onOpenSpeechLog}
+      />
       <div className={styles["character-stage"]} data-character-stage="">
         <HStack
           element="div"

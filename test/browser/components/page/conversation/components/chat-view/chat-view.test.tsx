@@ -91,9 +91,20 @@ describe("ChatView", () => {
     ).toBeTruthy()
   })
 
-  // 狭い画面では入力欄の上に顔だけを出す（広い画面では CSS が消す。ここでは DOM の出し分けだけを見る）。
-  // 最新のセリフはログの末尾にあるので、顔の横に吹き出しを重ねない。
-  it("ログの下に顔だけの行を置き、吹き出しは添えない", () => {
+  // 狭い画面では入力欄の上に全身の立ち絵だけを出し、素材が無いときだけ顔を出す（広い画面では CSS が消す。ここでは DOM の出し分けだけを見る）。
+  // 最新のセリフはログの末尾にあるので、立ち絵の横に吹き出しを重ねない。
+  it("ログの下に立ち絵の行を置き、吹き出しは添えない", () => {
+    renderChatView({
+      records: [speechRecord({ text: "架空のセリフ" })],
+      character: FIXTURE_CHARACTER,
+    })
+
+    const row = document.querySelector(".chat-face-row")
+    expect(row?.querySelector("[data-expression]")).not.toBeNull()
+    expect(row?.textContent).toBe("")
+  })
+
+  it("立ち絵の素材が無いパックでは、ログの下に顔だけを置く", () => {
     renderChatView({
       records: [speechRecord({ text: "架空のセリフ" })],
       character: characterInfo({ face: "/character/face.png" }),

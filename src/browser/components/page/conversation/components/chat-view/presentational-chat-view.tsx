@@ -2,12 +2,13 @@
 //
 // 立ち絵の素材（URL）が無いときは舞台ごと出さず、ログだけで成立させる。
 //
-// 狭い画面（760px 以下）では舞台を出さず、ログの下に顔だけの行を出す（どちらを出すかは CSS の `@media`）。
+// 狭い画面（760px 以下）では舞台を出さず、ログの下に全身の立ち絵の行を出す（素材が無いときだけ顔。どちらを出すかは CSS の `@media`）。
 
 import type { ReactElement } from "react"
 
 import type { ItemSeatMap } from "../../../../../../shared/item/item.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
+import { Portrait } from "../../../../frame/portrait.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { ItemSeats } from "../character-view/character-view.tsx"
 import { ChatLog } from "./chat-log.tsx"
@@ -70,7 +71,16 @@ export function PresentationalChatView({
         />
       </HStack>
       <div className={styles["chat-face-row"]}>
-        <CharacterFace url={face.url} alt={face.alt} className={styles["chat-face"]} />
+        {portraitUrl === undefined ? (
+          <CharacterFace url={face.url} alt={face.alt} className={styles["chat-face"]} />
+        ) : (
+          <Portrait
+            url={portraitUrl}
+            altText={altText}
+            expression={expression}
+            className={styles["chat-face-portrait"]}
+          />
+        )}
       </div>
     </div>
   )

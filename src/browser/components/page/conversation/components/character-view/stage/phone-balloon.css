@@ -1,4 +1,4 @@
-/* 狭い画面（760px 以下）の顔と吹き出し。広い画面では出さない。 */
+/* 狭い画面（760px 以下）の立ち絵と吹き出し。広い画面では出さない。 */
 
 .phone-balloon {
   display: none;
@@ -9,16 +9,32 @@
     display: flex;
     align-items: flex-end;
     gap: var(--space-sm);
-    /* 下の余白は、吹き出しと入力欄の罫線のあいだを空けるため。 */
+    /* 下の余白は、立ち絵の足元と入力欄の罫線のあいだを空けるため。 */
     padding: var(--space-md);
   }
+  /* 立ち絵の段は本文に重ねず段の中で取る。画の縦横比は保ち、下端で揃える。 */
+  .phone-balloon-portrait {
+    flex: none;
+    width: 124px;
+    height: 150px;
+    pointer-events: none;
+  }
+  /* 素材が無いパックのときの顔。 */
   .phone-balloon-face {
     flex: none;
     width: 34px;
     height: 34px;
     border-radius: 50%;
   }
-  /* 顔の側の下の角だけ尖らせる。高さが変わって本文が揺れないよう、字は3行で切る。 */
+  /* 吹き出しと、その下の時刻。立ち絵の足元に下端を揃える。 */
+  .phone-balloon-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+    min-width: 0;
+  }
+  /* 立ち絵の側の下の角だけ尖らせる。高さが変わって本文が揺れないよう、字は3行で切る。 */
   .phone-balloon-bubble {
     min-width: 0;
     padding: var(--space-sm) var(--space-md);
@@ -31,18 +47,15 @@
     text-align: left;
     cursor: pointer;
   }
-  /* 吹き出しの脇の下端の時刻。吹き出しに押されて縮まない。 */
   .phone-balloon-time {
     flex: none;
-    padding-bottom: var(--space-xs);
     color: var(--ink-quiet);
     font-family: var(--font-mono);
     font-size: var(--font-label);
     line-height: 1;
   }
-  /* 入力欄の欄にフォーカスがあるあいだは顔だけにする。 */
-  body:has([data-region="dispatch"] textarea:focus) .phone-balloon-bubble,
-  body:has([data-region="dispatch"] textarea:focus) .phone-balloon-time {
+  /* 入力欄の欄にフォーカスがあるあいだは立ち絵だけにする。 */
+  body:has([data-region="dispatch"] textarea:focus) .phone-balloon-body {
     display: none;
   }
   .phone-balloon-text {

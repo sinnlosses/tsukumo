@@ -79,11 +79,22 @@
                   },
                   "children": [
                     {
-                      "tag": "img",
+                      "tag": "div",
                       "attributes": {
-                        "alt": "つくもの精霊",
-                        "src": "/character/tsukumo-spirit/face.svg"
-                      }
+                        "role": "img",
+                        "aria-label": "つくもの精霊（通常）",
+                        "data-expression": "default",
+                        "data-motion": "reading"
+                      },
+                      "children": [
+                        {
+                          "tag": "img",
+                          "attributes": {
+                            "alt": "つくもの精霊（通常）",
+                            "src": "/character/tsukumo-spirit/default.svg"
+                          }
+                        }
+                      ]
                     },
                     {
                       "tag": "button",
