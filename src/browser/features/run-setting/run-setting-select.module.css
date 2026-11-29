@@ -79,9 +79,10 @@
 }
 
 /* 吊り下げのカードそのもの。`appearance: base-select` を当てた picker に地・枠・角を描く。
-   `display` は `:popover-open` のときだけ書く — 閉じているあいだも書くと、ブラウザが
+   `display` は開いているとき（`select:open`）だけ書く — 閉じているあいだも書くと、ブラウザが
    閉じたときに隠す既定（`display: none`）を上書きしてしまい、閉じた口の上に一覧が乗って見える・
-   他の口を塞いでしまう。 */
+   他の口を塞いでしまう。
+   開いた状態を `::picker(select):popover-open` で読むと WebKit が当てず、一覧が縦に積まれる。 */
 .run-setting-select::picker(select) {
   appearance: base-select;
   min-width: 11rem;
@@ -95,7 +96,7 @@
   position-area: bottom span-left;
   margin: var(--space-sm);
 }
-.run-setting-select::picker(select):popover-open {
+.run-setting-select:open::picker(select) {
   display: flex;
   flex-direction: column;
 }
@@ -155,7 +156,7 @@
 }
 
 /* effort の5本の棒。見出しは1行占めて改行させ、選択肢はその下に横並びにする。 */
-.run-setting-select.is-row::picker(select):popover-open {
+.run-setting-select.is-row:open::picker(select) {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
