@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>白紙の日への誘導と、日記にひとこと返す往復の候補</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #17151b;
+  --panel: #201d26;
+  --raised: #2b2733;
+  --line: #3d3846;
+  --ink: #ece7ef;
+  --soft: #cbc4d1;
+  --quiet: #a59eae;
+  --mark: #e8b964;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+::selection { background: color-mix(in oklch, var(--mark) 35%, transparent); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.75 "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
+}
+main { max-width: 1440px; margin: 0 auto; padding: 40px 24px 96px; }
+h1 { margin: 0 0 12px; font-size: 26px; line-height: 1.4; font-weight: 600; text-wrap: balance; }
+h2 { margin: 72px 0 12px; font-size: 20px; line-height: 1.5; font-weight: 600; }
+h3 { margin: 32px 0 8px; font-size: 15px; font-weight: 600; }
+p, ul, ol, dl { margin: 0 0 12px; max-width: 48em; }
+ul, ol { padding-inline-start: 1.4em; }
+code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; background: var(--raised); padding: 1px 6px; border-radius: 5px; }
+pre { margin: 8px 0 0; padding: 12px 14px; background: var(--raised); border-radius: 8px; overflow-x: auto; font: 12.5px/1.6 ui-monospace, "SF Mono", Menlo, monospace; color: var(--soft); }
+a { color: var(--mark); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; border-radius: 4px; }
+.lead { color: var(--soft); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; max-width: 72em; font-size: 14px; color: var(--soft); }
+.facts dt { color: var(--quiet); }
+.facts dd { margin: 0; }
+.toc { position: sticky; top: 0; z-index: 1; margin: 24px -24px 0; padding: 10px 24px; background: var(--bg); border-block-end: 1px solid var(--line); font-size: 14px; }
+.toc ol { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; max-width: none; list-style: none; }
+.toc a { color: var(--soft); text-decoration: none; }
+.toc a:hover { color: var(--ink); text-decoration: underline; }
+
+.pick { margin: 8px 0 16px; padding: 12px 16px; max-width: 72em; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.pick b { color: var(--mark); font-weight: 600; }
+.pick p { margin: 0; }
+.pick p + p { margin-top: 6px; color: var(--soft); font-size: 14px; }
+.rule { margin: 0 0 12px; padding: 8px 12px; max-width: 72em; border: 1px dashed var(--mark); border-radius: 8px; color: var(--soft); font-size: 14px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-block: 16px 24px; }
+.card { padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.card h3 { margin: 0 0 6px; font-size: 16px; }
+.card p { margin: 0 0 8px; color: var(--soft); font-size: 14px; }
+.card ul { margin: 0; font-size: 14px; color: var(--soft); }
+
+/* 比べる並び。4列（今・案1・案2・案3）は 1440 の幅で1列 336px ほど。画は縮めて並べ、押すと原寸を開く */
+.row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-block: 12px 32px; }
+.row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.row.narrow { grid-template-columns: repeat(4, minmax(0, 260px)); }
+@media (max-width: 900px) { .row, .row.three, .row.narrow { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+figure a { display: block; }
+figcaption { margin-block-start: 8px; color: var(--soft); font-size: 13px; line-height: 1.6; }
+figcaption b { color: var(--ink); font-weight: 600; }
+
+table { border-collapse: collapse; margin-block: 12px 24px; font-size: 14px; width: 100%; }
+th, td { padding: 8px 12px; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
+th { color: var(--quiet); font-weight: 600; }
+td { color: var(--soft); }
+td:first-child, th:first-child { white-space: nowrap; color: var(--ink); }
+tr.recommended td:first-child::after { content: "（推す）"; color: var(--mark); font-size: 12px; margin-inline-start: 4px; }
+</style>
+</head>
+<body>
+<main>
+<h1>白紙の日への誘導と、日記にひとこと返す往復の候補</h1>
+<p class="lead">日記の無い日に成果の画面の中で振り返りへ誘う形（誘導）と、日記に利用者がひとこと返して次の日記の材料にする形（往復）の候補です。どの画も、疑似セッション（<code>TSUKUMO_DRIVER=fake</code>）で起こした実物の画面で、成果の手続きの応答だけを架空の日記に差し替えて撮りました。候補の形は <code>mock.css</code> と <code>mock.js</code> で実物の DOM に差し込んでいます。日記の区画と見開きの左ページの並び（名前の題・できるようになったこと・本文、数の1行）は ADR 0096 のまま触っていません。</p>
+
+<dl class="facts">
+  <dt>中身</dt><dd>日記・タスク・ひとことはすべて架空です（<code>fixture.mjs</code>）。タスクの ID は「例-」で始まる架空の名で、実物の日記（<code>~/.tsukumo</code> の下）は写していません。ホームは <code>/tmp/diary-nudge-reply/home</code></dd>
+  <dt>見る日</dt><dd>11月29日＝今日・日記なし（タスク2件）／11月28日＝欄のある日記で、本文が前の日のひとことに触れる日／11月27日＝ひとことを返した日（欄の無い日記）／11月26日＝過去の日・日記なし（タスク2件）／11月25日＝日記はあるが、ひとことを返していない日</dd>
+  <dt>暦</dt><dd>直近5週（35日）のうち成果のある日が20日、そのうち日記の無い過去の日が15日（<code>fixture.mjs</code> の <code>calendarResponse</code> を数えた値）</dd>
+  <dt>幅</dt><dd>広い画面は 1400×900、狭い画面は 390×844。60枚のうち、ページ全体を撮った <code>now-page.png</code> を除く59枚を測り、すべて横スクロールなし（<code>scrollWidth - clientWidth = 0</code>）</dd>
+  <dt>撮り直し</dt><dd><code>pnpm run build</code> のあと <code>node docs/history/mockup/diary-nudge-reply-2026-11-29/shoot.mjs all</code></dd>
+</dl>
+
+<nav class="toc" aria-label="論点">
+<ol>
+  <li><a href="#summary">推す案の一覧</a></li>
+  <li><a href="#p1">論点 1 置き場</a></li>
+  <li><a href="#p2">論点 2 声</a></li>
+  <li><a href="#p3">論点 3 線引き</a></li>
+  <li><a href="#p4">論点 4 返す場所</a></li>
+  <li><a href="#p5">論点 5 返事</a></li>
+  <li><a href="#p6">論点 6 保存と経路</a></li>
+  <li><a href="#p7">論点 7 依頼文</a></li>
+  <li><a href="#p8">論点 8 読み返し</a></li>
+  <li><a href="#p9">論点 9 狭い幅</a></li>
+</ol>
+</nav>
+
+<h2 id="summary">推す案の一覧</h2>
+<table>
+  <thead><tr><th>論点</th><th>推す案</th><th>ほかの候補</th></tr></thead>
+  <tbody>
+    <tr><td>論点 1 誘導の置き場と形</td><td><b>案 N2 今日だけ誘う</b>。日記の無い今日だけ、区画の空の枠を誘いの枠（文2行・アクセントの細い枠）にし、振り返りのボタンを塗りにする。暦と過去の日と白紙のページは今のまま</td><td>案 N1 暦の印と区画の誘い／案 N3 白紙のページへ誘う</td></tr>
+    <tr><td>論点 2 誰の声で書くか</td><td><b>tsukumo の地の文に、キャラクターの名前だけを差し込む</b>（「&lt;名前&gt;と振り返ると、ここに今日の日記が書かれます。」）</td><td>名前を入れない地の文</td></tr>
+    <tr><td>論点 3 責める見え方の線引き</td><td><b>誘いを出すのは今日1日だけ・強さはアクセントの枠1つとボタンの塗り・数は今の「この日に終えたタスク n 件」の1行だけ</b></td><td>過去の日にも印（N1）</td></tr>
+    <tr><td>論点 4 ひとことを返す場所</td><td><b>案 R1 区画の吹き出しの下</b>。1日1つ・140字まで・改行なし・直すと消すができる。見開きでは読むだけ</td><td>案 R2 見開きの左ページの余白</td></tr>
+    <tr><td>論点 5 キャラクターの返事</td><td><b>次に日記を書くときの材料にするだけ</b>（その場では返さない）</td><td>案 R1+ その場で短く返す（要件 4.11 に触れる）</td></tr>
+    <tr><td>論点 6 保存の形と経路</td><td><b><code>Diary</code> の最上位に任意の欄 <code>reply?: { writtenAt, body }</code> を1つ。<code>DIARY_VERSION</code> は 1 のまま。受け取りは成果の手続きに書き込みを足す</b>（<code>achievement.reply</code> の保存と消す）</td><td>複数の並び／セッションの命令</td></tr>
+    <tr><td>論点 7 依頼文に載せる範囲</td><td><b>論点 6 で見せる直近の日記と同じ日のひとこと1件だけ・140字（全文）</b>。見出しは「その日の日記に利用者が返したひとこと」</td><td>直近3日ぶん／書き足しの日はその日のひとことも</td></tr>
+    <tr><td>論点 8 往復の読み返し</td><td><b>返した日の見開きで、本文の後ろにひとことの列を1つ足す</b>。次の日のページには引かない（本文が触れていれば、それで分かる）</td><td>次の日の左ページに前の日のひとことを引く（R2）</td></tr>
+    <tr><td>論点 9 狭い幅</td><td><b>今の1列の積み方のまま</b>。誘いの枠・ひとことの紙片・入力欄は全幅にする</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<!-- ================= 誘導 ================= -->
+<h2 id="p1">論点 1 誘導の置き場と形</h2>
+<div class="pick"><p><b>推す: 案 N2 今日だけ誘う。</b></p><p>保存済みの日記16件のうち当日に書かれたのは1件で、0〜3時台が9件。誘いが効くのは「今日を終える前」なので、今日の区画に1つだけ置く。過去の日に印や誘いを並べると、暦が「書いていない日」の一覧に変わる（下の N1 の暦では、成果のある20日のうち15日に印が付く）。</p></div>
+<div class="cards">
+  <div class="card"><h3>案 N1 暦の印と区画の誘い</h3><p>成果があって日記の無い過去の日のマスに、点線の紙の印（鈴と同じ右上）。凡例に「まだ白紙」。区画は今日も過去も同じ誘いの文と塗りのボタン。</p><ul><li>判定は暦の応答の <code>days.count</code> と <code>diaryDates</code> だけ</li><li>印が日記より多くなる月がふつう（11月は27日中26日）</li></ul></div>
+  <div class="card"><h3>案 N2 今日だけ誘う</h3><p>日記の無い今日だけ、空の枠を誘いの枠にし、ボタンを塗る。過去の日・暦・白紙のページは今のまま。</p><ul><li>判定は今日の <code>count &gt; 0</code> と <code>diaryDates</code> に今日が無いこと</li><li>過去の日を責めない。足す物が最も少ない</li></ul></div>
+  <div class="card"><h3>案 N3 白紙のページへ誘う</h3><p>区画の空の枠を「白紙のページの写し」にし、押すと見開きの白紙のページが開く（日記帳で読むも押せる）。白紙のページに、この日に終えたタスクの題を罫の上へ薄く並べる。振り返りの入口は白紙のページの1か所。</p><ul><li>区画のボタンが消え、振り返りまで1回押す手が増える</li><li>見開きの頁送りが白紙の日も渡るよう直す必要がある</li></ul></div>
+</div>
+<h3>日記の無い今日（成果の画面の日記の区画）</h3>
+<div class="row">
+  <figure><a href="shot/now-section-blank-today.png"><img src="shot/now-section-blank-today.png" alt="今の画面: 日記の無い今日"></a><figcaption><b>今</b>: 「まだこの日の日記は無い。」と枠線のボタン</figcaption></figure>
+  <figure><a href="shot/n1-section-blank-today.png"><img src="shot/n1-section-blank-today.png" alt="案 N1: 日記の無い今日"></a><figcaption><b>案 N1</b>: 誘いの文2行と塗りのボタン</figcaption></figure>
+  <figure><a href="shot/n2-section-blank-today.png"><img src="shot/n2-section-blank-today.png" alt="案 N2: 日記の無い今日"></a><figcaption><b>案 N2</b>: 今日だけ、誘いの枠（アクセントの細い枠）と塗りのボタン</figcaption></figure>
+  <figure><a href="shot/n3-section-blank-today.png"><img src="shot/n3-section-blank-today.png" alt="案 N3: 日記の無い今日"></a><figcaption><b>案 N3</b>: 白紙のページの写し。押すと見開きへ</figcaption></figure>
+</div>
+<h3>日記の無い過去の日</h3>
+<div class="row">
+  <figure><a href="shot/now-section-blank-past.png"><img src="shot/now-section-blank-past.png" alt="今の画面: 日記の無い過去の日"></a><figcaption><b>今</b></figcaption></figure>
+  <figure><a href="shot/n1-section-blank-past.png"><img src="shot/n1-section-blank-past.png" alt="案 N1: 日記の無い過去の日"></a><figcaption><b>案 N1</b>: 今日と同じ誘い</figcaption></figure>
+  <figure><a href="shot/n2-section-blank-past.png"><img src="shot/n2-section-blank-past.png" alt="案 N2: 日記の無い過去の日"></a><figcaption><b>案 N2</b>: 今のまま（誘わない）</figcaption></figure>
+  <figure><a href="shot/n3-section-blank-past.png"><img src="shot/n3-section-blank-past.png" alt="案 N3: 日記の無い過去の日"></a><figcaption><b>案 N3</b>: 今日と同じ写し</figcaption></figure>
+</div>
+<h3>灯りの暦</h3>
+<div class="row">
+  <figure><a href="shot/now-calendar.png"><img src="shot/now-calendar.png" alt="今の画面: 灯りの暦"></a><figcaption><b>今</b>: 日記のある日に鈴</figcaption></figure>
+  <figure><a href="shot/n1-calendar.png"><img src="shot/n1-calendar.png" alt="案 N1: 灯りの暦に白紙の印"></a><figcaption><b>案 N1</b>: 白紙の印が15日に付く</figcaption></figure>
+  <figure><a href="shot/n2-calendar.png"><img src="shot/n2-calendar.png" alt="案 N2: 灯りの暦"></a><figcaption><b>案 N2</b>: 今のまま</figcaption></figure>
+  <figure><a href="shot/n3-calendar.png"><img src="shot/n3-calendar.png" alt="案 N3: 灯りの暦"></a><figcaption><b>案 N3</b>: 今のまま</figcaption></figure>
+</div>
+<h3>見開きの白紙のページ（11月26日）</h3>
+<div class="row">
+  <figure><a href="shot/now-spread-blank.png"><img src="shot/now-spread-blank.png" alt="今の画面: 白紙のページ"></a><figcaption><b>今</b>: 「このページは、まだ白紙。」と「この日を振り返る」</figcaption></figure>
+  <figure><a href="shot/n1-spread-blank.png"><img src="shot/n1-spread-blank.png" alt="案 N1: 白紙のページ"></a><figcaption><b>案 N1</b>: 今のまま</figcaption></figure>
+  <figure><a href="shot/n2-spread-blank.png"><img src="shot/n2-spread-blank.png" alt="案 N2: 白紙のページ"></a><figcaption><b>案 N2</b>: 今のまま</figcaption></figure>
+  <figure><a href="shot/n3-spread-blank.png"><img src="shot/n3-spread-blank.png" alt="案 N3: 白紙のページに材料の題"></a><figcaption><b>案 N3</b>: 終えたタスクの題を罫の上に薄く並べる</figcaption></figure>
+</div>
+
+<h2 id="p2">論点 2 誘導の文を誰の声で書くか</h2>
+<div class="pick"><p><b>推す: tsukumo の地の文に、キャラクターの名前だけを差し込む。</b></p><p>ボタンが既に「&lt;名前&gt;と振り返る」で名前を差し込んでいる。誘いの文も同じ作りにすれば、キャラクターの中身（口調・言い回し）をコードに書かずに、誰と振り返るかが分かる。</p></div>
+<table>
+  <thead><tr><th>形</th><th>例（上の画の文）</th><th>決まりとの関係</th></tr></thead>
+  <tbody>
+    <tr class="recommended"><td>地の文＋名前だけ</td><td>「今日のページは、まだ白紙です。」「つくもの精霊と振り返ると、ここに今日の日記が書かれます。」</td><td>キャラクターの中身をコードに書かない決まりの内側。ボタンの「&lt;名前&gt;と振り返る」と同じ作り</td></tr>
+    <tr><td>名前を入れない地の文</td><td>「今日のページは、まだ白紙です。振り返ると、ここに今日の日記が書かれます。」</td><td>決まりの内側。誰が書くかはボタンにだけ出る</td></tr>
+    <tr><td>（候補に入れない）キャラクターの言い回し</td><td>—</td><td>画面の固定の文にキャラクターの口調を書くことになり、決まりにぶつかる。セリフで誘う形は要件 4.11 と ADR 0094 論点 10 が採らないと決めた</td></tr>
+  </tbody>
+</table>
+
+<h2 id="p3">論点 3 数を競わせる・責める見え方にならない線引き</h2>
+<div class="pick"><p><b>推す: 誘いを出すのは今日1日だけ。強さは「アクセントの細い枠1つ＋ボタンの塗り」まで。数は今の「この日に終えたタスク n 件」の1行だけ。</b></p><p>N1 の暦の画のとおり、過去の日に印を付けると、成果のある日の4分の3（20日中15日）に「まだ白紙」が並ぶ。誘いの文は「白紙です」と今の状態だけを言い、「書いていない」「n 日ぶん」と欠けを数えない。</p></div>
+<table>
+  <thead><tr><th>線</th><th>N1</th><th>N2</th><th>N3</th></tr></thead>
+  <tbody>
+    <tr><td>誘う日の範囲</td><td>成果のある日記の無い全日</td><td>今日だけ</td><td>成果のある日記の無い全日（区画を開いたときだけ）</td></tr>
+    <tr><td>強さ</td><td>暦の印＋点線の枠＋塗りのボタン</td><td>アクセントの枠＋塗りのボタン</td><td>点線の写しと文字のリンク（ボタンは見開きにだけ）</td></tr>
+    <tr><td>数</td><td>出さない（印の数が目に入る）</td><td>出さない</td><td>出さない</td></tr>
+    <tr><td>見えるもの全体</td><td>暦が「書いていない日」の一覧になる</td><td>今日を開いたときだけ1つ</td><td>過去の日を開くと1つ</td></tr>
+  </tbody>
+</table>
+<p>前日比・連続日数・書いていない日数を数えて見せる案は候補に入れていません（決まっていること）。</p>
+
+<!-- ================= 往復 ================= -->
+<h2 id="p4">論点 4 ひとことを返す場所と入力の形</h2>
+<div class="pick"><p><b>推す: 案 R1 区画の吹き出しの下。1日1つ・140字まで・改行なし・直すと消すができる。見開きでは読むだけ。</b></p><p>日記を最初に読むのは成果の画面の区画（書き上がった吹き出しが出る場所）なので、読んだその場で返せる。返したひとことは吹き出しと向きと顔を分けた右寄せの紙片にし、キャラクターの吹き出しと取り違えないようにする。R2 は日記帳を開かないと返せず、区画では「余白にあります」の1行しか見えない。</p></div>
+<div class="cards">
+  <div class="card"><h3>案 R1 区画の吹き出しの下</h3><p>返していない日は吹き出しの右下に「ひとこと返す」。押すと入力欄（中身に合わせて2〜6行に伸びる・140字まで・字数の表示・「次の日記を書くときに読まれます」）。残すと右寄せの紙片「あなたのひとこと」になり、「直す」「消す」が付く。見開きでは本文の後ろの1列で読むだけ。</p></div>
+  <div class="card"><h3>案 R2 見開きの左ページの余白</h3><p>返すのは見開きの左ページの下（「余白にひとこと書く」）だけ。区画には「日記帳の余白に、あなたのひとことがあります」の1行。余白のひとことは点線の枠で、日記帳の書体。</p></div>
+</div>
+<h3>ひとことを返した日（成果の画面）</h3>
+<div class="row three">
+  <figure><a href="shot/now-section-replied.png"><img src="shot/now-section-replied.png" alt="今の画面: 日記のある日"></a><figcaption><b>今</b>: 返す場所が無い</figcaption></figure>
+  <figure><a href="shot/r1-section-replied.png"><img src="shot/r1-section-replied.png" alt="案 R1: 返したひとこと"></a><figcaption><b>案 R1</b>: 吹き出しの下に右寄せの紙片</figcaption></figure>
+  <figure><a href="shot/r2-section-replied.png"><img src="shot/r2-section-replied.png" alt="案 R2: 余白への案内"></a><figcaption><b>案 R2</b>: 日記帳の余白への案内の1行</figcaption></figure>
+</div>
+<h3>返していない日と、書いている途中</h3>
+<div class="row">
+  <figure><a href="shot/now-section-unreplied.png"><img src="shot/now-section-unreplied.png" alt="今の画面: 返していない日"></a><figcaption><b>今</b></figcaption></figure>
+  <figure><a href="shot/r1-section-unreplied.png"><img src="shot/r1-section-unreplied.png" alt="案 R1: ひとこと返すの口"></a><figcaption><b>案 R1</b>: 「ひとこと返す」</figcaption></figure>
+  <figure><a href="shot/r1-section-composing.png"><img src="shot/r1-section-composing.png" alt="案 R1: 書いている途中"></a><figcaption><b>案 R1</b>: 書いている途中（字数・やめる・残す）</figcaption></figure>
+  <figure><a href="shot/r2-section-unreplied.png"><img src="shot/r2-section-unreplied.png" alt="案 R2: 余白に書く口"></a><figcaption><b>案 R2</b>: 「日記帳の余白にひとこと書く」</figcaption></figure>
+</div>
+<h3>見開き（返した日・返していない日で書いている途中）</h3>
+<div class="row three">
+  <figure><a href="shot/now-spread-replied.png"><img src="shot/now-spread-replied.png" alt="今の画面: 見開き"></a><figcaption><b>今</b></figcaption></figure>
+  <figure><a href="shot/r1-spread-replied.png"><img src="shot/r1-spread-replied.png" alt="案 R1: 見開きの本文の後ろにひとことの列"></a><figcaption><b>案 R1</b>: 本文の後ろに「ひとこと」の列（読むだけ）</figcaption></figure>
+  <figure><a href="shot/r2-spread-replied.png"><img src="shot/r2-spread-replied.png" alt="案 R2: 左ページの余白のひとこと"></a><figcaption><b>案 R2</b>: 左ページの下の余白</figcaption></figure>
+</div>
+<div class="row three">
+  <figure><a href="shot/now-spread-unreplied.png"><img src="shot/now-spread-unreplied.png" alt="今の画面: 返していない日の見開き"></a><figcaption><b>今</b></figcaption></figure>
+  <figure><a href="shot/r1-spread-unreplied.png"><img src="shot/r1-spread-unreplied.png" alt="案 R1: 返していない日の見開き"></a><figcaption><b>案 R1</b>: 見開きでは返さない（区画で返す）</figcaption></figure>
+  <figure><a href="shot/r2-spread-unreplied.png"><img src="shot/r2-spread-unreplied.png" alt="案 R2: 余白に書いている途中"></a><figcaption><b>案 R2</b>: 余白に書いている途中</figcaption></figure>
+</div>
+<table>
+  <thead><tr><th>入力の形</th><th>推す値</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr><td>字数の上限</td><td>140字</td><td>依頼文に全文を載せられる長さ（論点 7）。日記の1段落の上限 400字より十分短く、「ひとこと」の名に合う</td></tr>
+    <tr><td>改行</td><td>なし（1段落）</td><td>紙片と見開きの1列に収まる。Enter は改行にせず、残すのは「残す」のボタン（IME の確定の Enter で送らない）</td></tr>
+    <tr><td>書き直し・削除</td><td>どちらもできる</td><td>利用者の文なので、利用者が消せること。直すと <code>writtenAt</code> も新しくする</td></tr>
+    <tr><td>日記の無い日</td><td>返せない</td><td>返す相手（日記）が無い</td></tr>
+  </tbody>
+</table>
+
+<h2 id="p5">論点 5 キャラクターの返事の形</h2>
+<div class="pick"><p><b>推す: 次に日記を書くときの材料にするだけ。その場では返さない。</b></p><p>要件 4.11 の「区切りでまとめて振り返るだけ。その場で反応するものは作らない」の内側に収まり、使い捨ての問い合わせも増えない。返したひとことが次の日記で拾われる（論点 8 の画）ことが返事になる。</p></div>
+<p class="rule">案 R1+ は、要件 4.11「決まっていること」の<b>「その場で反応するもの（<code>done</code> になった瞬間・節目の数に届いた瞬間）は作らない」</b>に触れます。採るなら、要件に「利用者が日記に返したひとことへの返事は、利用者が押した操作への応答なので、この決まりの外」と線引きを書き足し、ひとことを残すたびに使い捨ての問い合わせを1回足す（料金と待ちが増える）ことになります。</p>
+<div class="row three">
+  <figure><a href="shot/r1-section-replied.png"><img src="shot/r1-section-replied.png" alt="案 R1: 材料にするだけ"></a><figcaption><b>案 R1（推す）</b>: 返したひとことは残るだけ</figcaption></figure>
+  <figure><a href="shot/r1now-section-replied.png"><img src="shot/r1now-section-replied.png" alt="案 R1+: その場の返事"></a><figcaption><b>案 R1+</b>: ひとことの下にキャラクターの短い返事（返事の文は書き手が書く。画の文は架空）。要件 4.11 に触れる</figcaption></figure>
+  <figure><a href="shot/r1now-spread-replied.png"><img src="shot/r1now-spread-replied.png" alt="案 R1+: 見開きの返事の列"></a><figcaption><b>案 R1+</b>: 見開きにも返事の列が並ぶ</figcaption></figure>
+</div>
+
+<h2 id="p6">論点 6 日記のファイルの中での形と、受け取る経路</h2>
+<div class="pick"><p><b>推す: <code>Diary</code> の最上位に任意の欄 <code>reply</code> を1つ（1日に1つ・段落に結び付けない）。<code>DIARY_VERSION</code> は 1 のまま。受け取りは成果の手続きに書き込みを足す。</b></p><p>ひとことは「その日の日記」への返事で、書き足しの段落ごとではない（区画の吹き出しは最新の段落だけを出すが、見開きは全段落を読む）。任意の欄を足すだけなので、ADR 0094 論点 7 と同じ線で版は上げない。振り返りがセッションの命令なのは、使い捨ての問い合わせを起こし進みを <code>SessionState.diaryWriting</code> で配るからで、ひとことはファイルに書くだけなので会話のセッションを通す理由が無い。</p></div>
+<table>
+  <thead><tr><th>形</th><th>日記のファイル（<code>&lt;YYYY-MM-DD&gt;.json</code>）の中</th><th>得と損</th></tr></thead>
+  <tbody>
+    <tr class="recommended"><td>1日に1つ</td><td><pre>{
+  "version": 1,
+  "date": "2026-11-27",
+  "paragraphs": [ … ],
+  "bookmark": { … },
+  "reply": {
+    "writtenAt": "2026-11-27T22:10:00+09:00",
+    "body": "（140字まで・改行なし）"
+  }
+}</pre></td><td>直すと差し替え、消すと欄ごと消す。画面と依頼文が1件だけ見ればよい。版は 1 のまま（任意の欄）</td></tr>
+    <tr><td>複数の並び</td><td><pre>"replies": [
+  { "writtenAt": "…", "body": "…" },
+  …
+]</pre></td><td>同じ日に何度も返せる。依頼文に載せる件数・区画に並べる件数の上限が別に要り、往復が会話の形に近づく</td></tr>
+    <tr><td>段落ごと</td><td><pre>"paragraphs": [
+  { "writtenAt": "…", "body": "…",
+    "reply": { … } }
+]</pre></td><td>書き足しの段落ごとに返せる。区画は最新の段落しか出さないので、古い段落への返事の置き場が区画に無い</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>受け取る経路</th><th>中身</th><th>得と損</th></tr></thead>
+  <tbody>
+    <tr class="recommended"><td>成果の手続きに書き込み</td><td><code>achievement.reply</code>（入力 <code>{ date, body }</code>、<code>body</code> が空なら消す）。書いたあとは <code>achievement.day</code> を取り直す</td><td>成果の手続きは今は読むだけで、初めての書き込みになる。会話のセッションを通らないので「会話のセッションには何も残さない」を形で守れる。日記を書いている最中（<code>diaryWriting</code> が書き中）の同じ日のファイルとぶつからない手当てが要る</td></tr>
+    <tr><td>セッションの命令</td><td><code>reflectAchievement</code>（<code>src/server/session/core/session-command.ts</code>）と並べて <code>replyDiary</code> を足す</td><td>振り返りと同じ道で、書き中の排他を同じ場所で持てる。会話のセッションの命令の口に、会話と関係ない書き込みが入る。命令のログに文面を出さない手当てが要る</td></tr>
+  </tbody>
+</table>
+
+<h2 id="p7">論点 7 依頼文に載せるひとことの件数と字数</h2>
+<div class="pick"><p><b>推す: 論点 6 で見せる「対象の日より前の、いちばん新しい日記の日」のひとこと1件だけ。字数は上限の 140字（全文）。</b></p><p>ADR 0094 論点 6 の枠（直近の日記1日ぶん・最後の段落 300字）と同じ日を見るので、読むファイルは増えない。見出しは「その日の日記に利用者が返したひとこと」とし、書き手には「触れてよい。ひとことに無いことを利用者が言ったことにしない」と頼む（ADR 0094 論点 10）。</p></div>
+<table>
+  <thead><tr><th>範囲</th><th>件数・字数</th><th>得と損</th></tr></thead>
+  <tbody>
+    <tr class="recommended"><td>直近の日記の日だけ</td><td>1件・140字</td><td>論点 6 と同じ1ファイル。ひとことを返した日の次に日記を書いた日だけ拾われる（間に白紙の日があっても、直近の日記の日なら拾う）</td></tr>
+    <tr><td>直近3日ぶん</td><td>3件まで・各140字</td><td>ADR 0094 論点 10 が退けた「前の日の中身に引きずられる」側へ寄る。量を増やした効き目の根拠が無い</td></tr>
+    <tr><td>書き足しの日はその日のひとことも</td><td>2件まで</td><td>同じ日の2回目の振り返りで、午前の日記へのひとことを午後の段落が拾える。書き足しは今は少ない</td></tr>
+  </tbody>
+</table>
+
+<h2 id="p8">論点 8 往復が続いていることを、読み返すときにどう見せるか</h2>
+<div class="pick"><p><b>推す: 案 R1。返した日の見開きで本文の後ろに「ひとこと」の列を1つ足し、次の日のページには引かない。</b></p><p>同じ情報は1か所にだけ出す。次の日の日記が触れていれば本文で分かり、触れていなければ引く理由も無い。R2 のように次の日の左ページへ前の日のひとことを引くと、同じ文が2つのページに出る。</p></div>
+<h3>ひとことに触れた次の日（11月28日）の見開き</h3>
+<div class="row three">
+  <figure><a href="shot/now-spread-touched.png"><img src="shot/now-spread-touched.png" alt="今の画面: 次の日の見開き"></a><figcaption><b>今</b>: 本文が触れている（架空の日記）</figcaption></figure>
+  <figure><a href="shot/r1-spread-touched.png"><img src="shot/r1-spread-touched.png" alt="案 R1: 次の日は本文だけ"></a><figcaption><b>案 R1</b>: 足す物なし（本文が触れるだけ）</figcaption></figure>
+  <figure><a href="shot/r2-spread-touched.png"><img src="shot/r2-spread-touched.png" alt="案 R2: 前の日のひとことを引く"></a><figcaption><b>案 R2</b>: 左ページの終わりに「11月27日の余白から」と前の日へのリンク</figcaption></figure>
+</div>
+<h3>次の日の成果の画面</h3>
+<div class="row three">
+  <figure><a href="shot/now-section-touched.png"><img src="shot/now-section-touched.png" alt="今の画面: 次の日の区画"></a><figcaption><b>今</b></figcaption></figure>
+  <figure><a href="shot/r1-section-touched.png"><img src="shot/r1-section-touched.png" alt="案 R1: 次の日の区画"></a><figcaption><b>案 R1</b>: この日にも「ひとこと返す」が出る</figcaption></figure>
+  <figure><a href="shot/r2-section-touched.png"><img src="shot/r2-section-touched.png" alt="案 R2: 次の日の区画"></a><figcaption><b>案 R2</b></figcaption></figure>
+</div>
+
+<h2 id="p9">論点 9 狭いビューポート（760px 以下）での並び</h2>
+<div class="pick"><p><b>推す: 今の1列の積み方のまま。誘いの枠・ひとことの紙片・入力欄は全幅にする。</b></p><p>狭い幅では区画が「頭の行 → 本文 → 数の1行 → ボタン」の1列に積まれる。誘いの枠は本文の枠と同じ置き場、ひとことは吹き出しの直下で全幅。見開きは右ページが上に来るので、R2 の余白のひとことはページの最後まで送らないと見えない。</p></div>
+<h3>誘導（日記の無い今日・390×844）</h3>
+<div class="row narrow">
+  <figure><a href="shot/now-narrow-blank-today.png"><img src="shot/now-narrow-blank-today.png" alt="今の画面: 狭い幅の日記の無い今日"></a><figcaption><b>今</b></figcaption></figure>
+  <figure><a href="shot/n1-narrow-blank-today.png"><img src="shot/n1-narrow-blank-today.png" alt="案 N1: 狭い幅"></a><figcaption><b>案 N1</b></figcaption></figure>
+  <figure><a href="shot/n2-narrow-blank-today.png"><img src="shot/n2-narrow-blank-today.png" alt="案 N2: 狭い幅"></a><figcaption><b>案 N2</b></figcaption></figure>
+  <figure><a href="shot/n3-narrow-blank-today.png"><img src="shot/n3-narrow-blank-today.png" alt="案 N3: 狭い幅"></a><figcaption><b>案 N3</b></figcaption></figure>
+</div>
+<div class="row narrow">
+  <figure><a href="shot/now-narrow-calendar.png"><img src="shot/now-narrow-calendar.png" alt="今の画面: 狭い幅の暦"></a><figcaption><b>今</b>: 暦</figcaption></figure>
+  <figure><a href="shot/n1-narrow-calendar.png"><img src="shot/n1-narrow-calendar.png" alt="案 N1: 狭い幅の暦"></a><figcaption><b>案 N1</b>: 印は狭いマスでも右上</figcaption></figure>
+  <figure><a href="shot/n2-narrow-calendar.png"><img src="shot/n2-narrow-calendar.png" alt="案 N2: 狭い幅の暦"></a><figcaption><b>案 N2</b></figcaption></figure>
+  <figure><a href="shot/n3-narrow-calendar.png"><img src="shot/n3-narrow-calendar.png" alt="案 N3: 狭い幅の暦"></a><figcaption><b>案 N3</b></figcaption></figure>
+</div>
+<h3>往復（ひとことを返した日・390×844）</h3>
+<div class="row narrow">
+  <figure><a href="shot/now-narrow-section-replied.png"><img src="shot/now-narrow-section-replied.png" alt="今の画面: 狭い幅の区画"></a><figcaption><b>今</b>: 区画</figcaption></figure>
+  <figure><a href="shot/r1-narrow-section-replied.png"><img src="shot/r1-narrow-section-replied.png" alt="案 R1: 狭い幅の区画"></a><figcaption><b>案 R1</b>: 区画</figcaption></figure>
+  <figure><a href="shot/r2-narrow-section-replied.png"><img src="shot/r2-narrow-section-replied.png" alt="案 R2: 狭い幅の区画"></a><figcaption><b>案 R2</b>: 区画</figcaption></figure>
+  <figure><a href="shot/r1now-narrow-section-replied.png"><img src="shot/r1now-narrow-section-replied.png" alt="案 R1+: 狭い幅の区画"></a><figcaption><b>案 R1+</b>: 区画</figcaption></figure>
+</div>
+<div class="row narrow">
+  <figure><a href="shot/now-narrow-spread-replied.png"><img src="shot/now-narrow-spread-replied.png" alt="今の画面: 狭い幅の見開き"></a><figcaption><b>今</b>: 見開き</figcaption></figure>
+  <figure><a href="shot/r1-narrow-spread-replied.png"><img src="shot/r1-narrow-spread-replied.png" alt="案 R1: 狭い幅の見開き"></a><figcaption><b>案 R1</b>: 見開き</figcaption></figure>
+  <figure><a href="shot/r2-narrow-spread-replied.png"><img src="shot/r2-narrow-spread-replied.png" alt="案 R2: 狭い幅の見開き"></a><figcaption><b>案 R2</b>: 見開き（余白まで送った位置）</figcaption></figure>
+  <figure><a href="shot/r1now-narrow-spread-replied.png"><img src="shot/r1now-narrow-spread-replied.png" alt="案 R1+: 狭い幅の見開き"></a><figcaption><b>案 R1+</b>: 見開き</figcaption></figure>
+</div>
+
+<h2>候補に入れなかったもの</h2>
+<ul>
+  <li>ADR 0094 論点 10 が採らなかった案: ひとことを別のファイル・会話のセッション・Beads に置く／ひとことを全日ぶん・全文依頼文に載せる／誘導をセリフや迎える場面に出す／誘導の判定に新しい欄を暦の応答へ足す</li>
+  <li>前日比・連続日数・書いていない日数を数えて見せる案</li>
+  <li>キャラクターの言い回しを画面の固定の文に書く案</li>
+</ul>
+</main>
+</body>
+</html>

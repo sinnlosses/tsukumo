@@ -1,0 +1,411 @@
+/* 候補の形の見た目。mock.js が差し込む要素（dm- で始まる class）と、実物の要素の置き換えだけを持つ。
+   色・字の段・余白は実物のトークン（theme.css）だけを使い、新しい色を足さない。 */
+
+.dm-icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+.dm-hidden {
+  display: none !important;
+}
+
+/* ---- 誘導 n1: 暦の白紙の印 ---- */
+/* 鈴（日記あり）と同じ右上の位置に、点線の小さな紙の輪郭を置く。強調しない（色は罫の色）。 */
+.dm-blank-mark {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.45rem;
+  width: 0.5rem;
+  height: 0.65rem;
+  border: 1px dashed var(--ink-quiet);
+  border-radius: 1px;
+  opacity: 0.8;
+}
+.dm-blank-mark-legend {
+  position: static;
+  display: inline-block;
+}
+.dm-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-left: var(--space-md);
+  font-size: var(--font-secondary);
+  color: var(--ink-quiet);
+}
+
+/* ---- 誘導 n1・n2: 区画の誘い ---- */
+.dm-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-xl);
+  border: 1.5px dashed var(--rule);
+}
+.dm-invite-today {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--surface-accent) 60%, transparent);
+}
+.dm-invite-lead {
+  margin: 0;
+  font-family: var(--font-diary);
+  font-size: var(--font-body);
+  line-height: 1.8;
+  color: var(--ink);
+}
+.dm-invite-sub {
+  margin: 0;
+  font-size: var(--font-secondary);
+  line-height: 1.7;
+  color: var(--ink-quiet);
+}
+.dm-solid {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: var(--surface) !important;
+}
+
+/* ---- 誘導 n3: 白紙のページの写し ---- */
+.dm-blank-thumb {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-lg);
+  width: 100%;
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border: 1.5px dashed var(--rule);
+  border-radius: var(--radius-xl);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.dm-blank-thumb:hover {
+  background: var(--rule-quiet);
+}
+.dm-blank-thumb:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.dm-blank-thumb-paper {
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  width: 3.25rem;
+  height: 5.25rem;
+  padding: var(--space-xs);
+  box-sizing: border-box;
+  border: 1px solid var(--diary-gold-border);
+  border-radius: var(--radius-sm);
+  background: repeating-linear-gradient(to left, transparent 0 0.6rem, var(--rule-quiet) 0.6rem calc(0.6rem + 1px)), var(--diary-gold-surface);
+}
+.dm-blank-thumb-date {
+  writing-mode: vertical-rl;
+  font-family: var(--font-diary);
+  font-size: 0.6rem;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+.dm-blank-thumb-text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--ink-quiet);
+}
+.dm-blank-thumb-text > span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+.dm-blank-thumb-text b {
+  font-family: var(--font-diary);
+  font-weight: 400;
+  font-size: var(--font-body);
+  color: var(--ink);
+}
+.dm-blank-thumb-hint {
+  font-size: var(--font-secondary);
+  color: var(--accent);
+}
+.dm-enabled {
+  opacity: 1 !important;
+  color: var(--ink) !important;
+}
+.dm-blank-material {
+  display: flex;
+  flex-direction: column;
+  gap: var(--diary-line);
+}
+.dm-blank-material-lead {
+  color: var(--ink-soft);
+}
+.dm-blank-material-line {
+  color: var(--ink-quiet);
+  opacity: 0.55;
+  font-size: calc(var(--diary-text) * 0.8);
+}
+
+/* ---- 往復: 区画の中 ---- */
+.dm-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  margin-top: calc(var(--space-sm) * -1);
+}
+.dm-reply-open,
+.dm-reply-pointer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-secondary);
+  color: var(--ink-quiet);
+}
+.dm-reply-open {
+  cursor: pointer;
+}
+.dm-reply-open:hover {
+  background: var(--rule-quiet);
+  color: var(--ink);
+}
+.dm-reply-open:focus-visible,
+.dm-link:focus-visible,
+.dm-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 利用者の文。キャラクターの吹き出し（左・枠線）と向きと顔を分け、右寄せの紙片にする。 */
+.dm-reply-note {
+  width: min(32rem, 85%);
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl);
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px color-mix(in srgb, black 30%, transparent);
+}
+.dm-reply-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+  margin-bottom: var(--space-2xs);
+  font-size: var(--font-label);
+  color: var(--ink-quiet);
+}
+.dm-reply-who {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.dm-reply-time {
+  font-family: var(--font-mono);
+}
+.dm-reply-actions {
+  display: inline-flex;
+  gap: var(--space-xs);
+  margin-left: auto;
+}
+.dm-link {
+  margin: 0;
+  padding: 0 var(--space-2xs);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink-quiet);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.dm-reply-text {
+  margin: 0;
+  font-size: var(--font-body);
+  line-height: 1.7;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.dm-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  width: min(32rem, 100%);
+}
+.dm-reply-label {
+  font-size: var(--font-label);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.dm-reply-input {
+  field-sizing: content;
+  width: 100%;
+  height: auto;
+  min-block-size: 2lh;
+  max-block-size: 6lh;
+  box-sizing: border-box;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--rule-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--font-body);
+  line-height: 1.7;
+  color: var(--ink);
+  resize: none;
+}
+.dm-reply-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.dm-reply-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  font-size: var(--font-label);
+  color: var(--ink-quiet);
+}
+.dm-reply-hint {
+  margin-right: auto;
+}
+.dm-reply-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.dm-button {
+  height: 2rem;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: var(--font-secondary);
+  font-weight: 700;
+  cursor: pointer;
+}
+.dm-button-quiet {
+  border: 1px solid var(--rule-control);
+  background: transparent;
+  color: var(--ink-soft);
+}
+.dm-button-accent {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--surface);
+}
+
+/* r1now: その場の返事。キャラクターの側（左）に小さく添える。 */
+.dm-char-reply {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-sm);
+  align-self: flex-start;
+  max-width: 85%;
+}
+.dm-char-face {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-round);
+  background: var(--surface-raised);
+}
+.dm-char-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+}
+.dm-char-text {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) var(--radius-sm);
+  border: 1.5px solid var(--accent);
+  background: var(--surface-accent);
+  font-family: var(--font-diary);
+  font-size: var(--font-secondary);
+  line-height: 1.7;
+  color: var(--ink);
+}
+
+/* ---- 往復: 見開き ---- */
+/* r1: 右ページの本文の後ろに、利用者の文の列を足す。字の色と大きさで書き手の本文と分ける。 */
+.dm-reply-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-inline-start: var(--diary-line);
+  padding-block: var(--space-md);
+  padding-inline: var(--space-xs);
+  border-inline-start: 1px solid var(--diary-gold-border);
+}
+.dm-reply-column-label {
+  font-size: var(--font-label);
+  letter-spacing: 0.1em;
+  color: var(--diary-gold-ink-quiet);
+}
+.dm-reply-column-text {
+  font-family: var(--font-sans);
+  font-size: calc(var(--diary-text) * 0.82);
+  line-height: var(--diary-line);
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+.dm-reply-column-answer .dm-reply-column-text {
+  font-family: var(--font-diary);
+  color: var(--ink);
+}
+
+/* r2: 左ページの下の余白。 */
+.dm-book-reply-left {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.dm-reply-note-book {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--diary-gold-border);
+  background: transparent;
+  box-shadow: none;
+}
+.dm-reply-note-book .dm-reply-text,
+.dm-prev-reply .dm-reply-text {
+  font-family: var(--font-diary);
+}
+.dm-reply-form-book {
+  width: 100%;
+}
+.dm-prev-reply-end {
+  margin-top: auto !important;
+}
+.dm-prev-reply {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--diary-gold) 8%, transparent);
+}
+.dm-prev-reply .dm-reply-text {
+  font-size: var(--font-secondary);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 760px) {
+  .dm-reply-note {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .dm-blank-thumb {
+    padding: var(--space-sm) var(--space-md);
+  }
+}
