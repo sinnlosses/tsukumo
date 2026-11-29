@@ -26,7 +26,7 @@ export type WrittenReactionKind = (typeof WRITTEN_REACTION_KINDS)[number]
 
 /**
  * 出来事ごとに画面が事実を差し込む位置の印。失敗は印を持たない。
- * 再試行は何回目か・利用上限は戻る時刻・待ちは始め方の一覧の先頭の札。
+ * 再試行は何回目か・利用上限は戻る時刻・待ちは次に着手できるタスク（姿のタスク一覧から導く）。
  */
 export const REACTION_MARKS = {
   retrying: "{回数}",
