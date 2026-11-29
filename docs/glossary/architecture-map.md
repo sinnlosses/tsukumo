@@ -103,14 +103,14 @@
 - **英語識別子**: `MapMeasures`（型）、`measures`（地図のファイルの頭の欄）、`measured`（集計した物差しの種類の欄）、`window`（集計期間の欄）
 - **定義**: 改善の候補を選ぶために、変更履歴・依存の構造・タスクの成果から集計する数。件数と根拠（該当する**モジュール**・ファイル）と傾向で出し、等級・合計点・規模で割った密度・作者ごとの数にはしない。**作り手**が集計して**地図のファイル**に書く
 - **注記**: 候補は循環依存・隠れた結合・変更の広がり・不安定な基盤・変更の集中・検証の追従・理由の網羅・成果の8つ（`docs/architecture/adr/0090-architecture-map-layers-and-measures.md` の論点 3）。
-  最初に載せるのは循環依存（`cycle`）・隠れた結合（`hidden-coupling`）・不安定な基盤（`unstable-base`）・理由の網羅（`reason-gap`）の4つ。欄は `docs/architecture/architecture-map.md`「物差しと兆候」、判断は `docs/architecture/adr/0093-architecture-map-measures-and-signs.md`。
+  最初に載せるのは循環依存（`cycle`）・隠れた結合（`hidden-coupling`）・不安定な基盤（`unstable-base`）・理由の網羅（`reason-gap`）の4つで、成果（`outcome`。受け入れのやり直しが多いモジュール）を5つ目に足した。欄は `docs/architecture/architecture-map-measure.md`、判断は `docs/architecture/adr/0093-architecture-map-measures-and-signs.md`（成果は `docs/architecture/adr/0099-architecture-map-outcome-measure.md`）。
   「案を選ぶ物差し」のような一般の語や、ワークフローの振り返りが改善候補を通す物差しとは別物で、紛れるときは「地図の物差し」と言う
 - **避ける言い方**: 指標・メトリクス（何を選ぶための数かが語から読めない）、スコア・等級（合計の点にまとめない）
 
 ### 兆候
 
 - **英語識別子**: `MapSign`（型）、`signs`（`measures` の中の兆候の配列の欄）、`remedies`（対処の類型の語の欄）
-- **定義**: 地図と実装は合っている（**ずれ**ではない）が、**物差し**から見て改善の価値がある場所。種類・場所（**モジュール**か、モジュールの組）・根拠の数・対処の類型を持つ
+- **定義**: 地図と実装は合っている（**ずれ**ではない）が、**物差し**から見て改善の価値がある場所。種類（`cycle`・`hidden-coupling`・`unstable-base`・`reason-gap`・`outcome`）・場所（**モジュール**か、モジュールの組）・根拠の数・対処の類型を持つ
 - **注記**: 検証の段 `architecture-map` を落とさない。対処するかは利用者が決め、承知した兆候は理由を添えて**地図の定義**に書き、増えるまで知らせない。
   ワークフローの振り返りが判定する兆候（タスク1件の進行で、検証の打ち直しや差し戻しが起きた印）とは別物で、紛れるときは「地図の兆候」と言う
 - **避ける言い方**: ずれ・違反（地図と実装の食い違いではない）、警告（検証の結果と紛れる）、ホットスポット（変更の集中だけを指す語）
