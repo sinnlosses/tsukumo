@@ -9,9 +9,11 @@ import { useState, type ReactElement } from "react"
 import type { TaskSummaryResult } from "../../../../../../shared/repository/task-summary.ts"
 import type { MainViewRequest } from "../../../../../../shared/session/main-view-shape.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
+import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
+import { recordClockStamp, type ClockStamp } from "../../domain/clock-stamp.ts"
 import { PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
 import { requestChips } from "./domain/request-chip-split.ts"
 import { turnRequestLines } from "./domain/turn-title.ts"
@@ -25,6 +27,8 @@ const COLLAPSE_LABEL = "畳む"
 type RequestBlockProps = {
   readonly request: MainViewRequest
   readonly tasks: TaskSummaryResult
+  /** 吹き出しの下に時刻を出すか。広い画面は流れの投稿の行が時刻を持つので出さない。 */
+  readonly withTime: boolean
 }
 
 export function RequestBlock(props: RequestBlockProps): ReactElement {
@@ -36,6 +40,11 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
     chips.command !== undefined || chips.mapBox !== undefined || chips.tasks.length > 0
   const full = turnRequestLines(props.request).join("\n")
   const hasProse = chips.prose !== ""
+  const { at } = props.request
+  const clock: ClockStamp =
+    at === undefined || !props.withTime
+      ? { kind: "unknown" }
+      : recordClockStamp({ kind: "stamped", at }, localTimeZoneId())
 
   return (
     <section className={styles["request-block"]}>
@@ -90,6 +99,11 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
             </Button>
           )}
         </div>
+      )}
+      {clock.kind === "known" && (
+        <time className={styles["request-time"]} dateTime={clock.dateTime}>
+          {clock.text}
+        </time>
       )}
     </section>
   )

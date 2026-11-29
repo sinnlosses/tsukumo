@@ -48,7 +48,11 @@ export function groupIntoTurns(entries: readonly MainViewEntry[]): readonly Grou
         request:
           turn.kind === "pre-request"
             ? undefined
-            : { text: turn.request.text, images: turn.request.images },
+            : {
+                text: turn.request.text,
+                images: turn.request.images,
+                ...(turn.request.at === undefined ? {} : { at: turn.request.at }),
+              },
         steps,
         hasInterimReport: false,
         droppedCount: 0,

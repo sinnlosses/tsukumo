@@ -242,6 +242,7 @@ export function MainView(): ReactElement {
                   <RequestBlock
                     request={cardTurn.turn.request}
                     tasks={tasks}
+                    withTime
                     key={cardTurn.turn.id}
                   />
                 </div>

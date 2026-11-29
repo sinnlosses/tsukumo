@@ -65,6 +65,38 @@
     line-clamp: 10;
   }
 }
+/* 狭い画面は依頼を右寄せの吹き出し（最大幅 86%）にする。札は吹き出しの上、時刻は下に右寄せで置く。 */
+@media (max-width: 760px) {
+  .request-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--stack-tight);
+    color: var(--ink);
+  }
+  .request-chips {
+    justify-content: flex-end;
+    margin-bottom: 0;
+  }
+  .request-row {
+    align-items: flex-end;
+    box-sizing: border-box;
+    max-width: 86%;
+    padding: var(--inset-card);
+    border: 1px solid var(--panel-edge);
+    border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl);
+    background: color-mix(in srgb, var(--ink) 12%, var(--surface));
+  }
+  .request-lines {
+    font-size: var(--font-body);
+    line-height: var(--line-height-body);
+  }
+  .request-time {
+    color: var(--ink-quiet);
+    font-family: var(--font-mono);
+    font-size: var(--font-secondary);
+  }
+}
 /* 開いたあとは全行を折り返して出し、長いときはビューポートの 40% で内側に転がす。 */
 .request-lines.is-expanded {
   display: block;

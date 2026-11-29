@@ -15,7 +15,7 @@ import { a2uiReportView } from "./a2ui-report-view.ts"
 import type { MainViewEntry, MainViewReportRegions } from "./main-view-shape.ts"
 import { finishedPhaseDuration, phaseDurations } from "./phase-duration.ts"
 import { reportDrawnPieces } from "./report-drawn-markdown.ts"
-import type { SessionRecord } from "./session-record.ts"
+import { recordTimeAt, type SessionRecord } from "./session-record.ts"
 import type { SessionState } from "./session-state.ts"
 import {
   advanceTurnContext,
@@ -127,9 +127,17 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
     )
     return [{ kind: "phase-shift", shift, duration }]
   }
-  // `request` は時刻（雑談のログだけが読む）を落として通す。仕事のメインビューには時刻を出さない。
   if (record.kind === "request") {
-    return [{ kind: "request", turnId: record.turnId, text: record.text, images: record.images }]
+    const at = recordTimeAt(record.time)
+    return [
+      {
+        kind: "request",
+        turnId: record.turnId,
+        text: record.text,
+        images: record.images,
+        ...(at === undefined ? {} : { at }),
+      },
+    ]
   }
   if (record.kind === "report") {
     return [

@@ -18,7 +18,7 @@ describe("applySessionEvent", () => {
 
     expect(streaming.partialUtterance).toBe("ダミーの本文")
     expect(mainViewEntries(streaming)).toEqual([
-      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [] },
+      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
       { kind: "detail", markdown: "ダミーの本文" },
     ])
 
@@ -30,7 +30,7 @@ describe("applySessionEvent", () => {
 
     expect(settled.partialUtterance).toBe("")
     expect(mainViewEntries(settled)).toEqual([
-      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [] },
+      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
       { kind: "detail", markdown: "ダミーの本文です。" },
     ])
   })
@@ -60,7 +60,7 @@ describe("applySessionEvent", () => {
 
     expect(view.partialUtterance).toBe("")
     expect(mainViewEntries(view)).toEqual([
-      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [] },
+      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
       { kind: "detail", markdown: "ダミーのレポート" },
     ])
   })
@@ -69,7 +69,7 @@ describe("applySessionEvent", () => {
     const streaming = apply(requestEvent("ダミーの依頼"), { kind: "partial-utterance", text: "​" })
 
     expect(mainViewEntries(streaming)).toEqual([
-      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [] },
+      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
     ])
   })
 
@@ -112,7 +112,7 @@ describe("applySessionEvent", () => {
     ])
     // メインビューにはセリフを出さない（吹き出しだけ。docs/architecture/display.md「表示」）。
     expect(mainViewEntries(view)).toEqual([
-      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [] },
+      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
       { kind: "detail", markdown: "ダミーのレポート" },
     ])
     // `MainViewEntry` には `speech` の種類そのものが無い（型の側でも混ざらない）。
@@ -151,10 +151,10 @@ describe("applySessionEvent", () => {
         time: { kind: "stamped", at: 0 },
       },
     ])
-    // 仕事のメインビューには出さない（docs/architecture/chat-mode.md「雑談モード」）。
+    // 仕事のメインビューにはセリフを出さない（docs/architecture/chat-mode.md「雑談モード」）。依頼は時刻だけ通す。
     expect(mainViewEntries(view)).toEqual([
-      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [] },
-      { kind: "request", turnId: 1, text: "2つめの依頼", images: [] },
+      { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
+      { kind: "request", turnId: 1, text: "2つめの依頼", images: [], at: 0 },
     ])
   })
 

@@ -39,12 +39,22 @@ function image(id: string): MainViewRequest["images"][number] {
 
 function renderBlock(
   text: string,
-  options: { tasks?: TaskSummaryResult; images?: MainViewRequest["images"] } = {},
+  options: {
+    tasks?: TaskSummaryResult
+    images?: MainViewRequest["images"]
+    at?: number
+    withTime?: boolean
+  } = {},
 ): void {
   render(
     <RequestBlock
-      request={{ text, images: options.images ?? [] }}
+      request={{
+        text,
+        images: options.images ?? [],
+        ...(options.at === undefined ? {} : { at: options.at }),
+      }}
       tasks={options.tasks ?? LOADING}
+      withTime={options.withTime ?? false}
     />,
   )
 }
@@ -55,6 +65,14 @@ function pretendClamped(): void {
 }
 
 describe("RequestBlock", () => {
+  it("withTime のときだけ、送った時刻を time 要素で出す", () => {
+    renderBlock("架空の依頼", { at: 1_767_236_640_000, withTime: true })
+    expect(document.querySelector("time")).not.toBeNull()
+    cleanup()
+    renderBlock("架空の依頼", { at: 1_767_236_640_000 })
+    expect(document.querySelector("time")).toBeNull()
+  })
+
   it("コマンドとタスクIDだけの依頼は、3つの札だけを出し、地の文と「全文」は出さない", () => {
     pretendClamped()
     renderBlock("/demo-plugin:next-task tk-2100", { tasks: KNOWN })

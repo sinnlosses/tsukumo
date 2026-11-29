@@ -51,7 +51,9 @@ export function PostRow(props: PostRowProps): ReactElement {
           <PromptImageThumbnails images={row.record.images} />
         </>
       ) : (
-        turn.request !== undefined && <RequestBlock request={turn.request} tasks={props.tasks} />
+        turn.request !== undefined && (
+          <RequestBlock request={turn.request} tasks={props.tasks} withTime={false} />
+        )
       )}
     </StreamPostRow>
   )

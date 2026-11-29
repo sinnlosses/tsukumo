@@ -31,6 +31,7 @@ export type MainViewEntry =
       readonly turnId: number
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly at?: number
     }
   /**
    * キャラクターからの質問（AskUserQuestion）と、それに対する答え。`answers[i]` は
@@ -258,6 +259,8 @@ export type MainViewAside = {
 export type MainViewRequest = {
   readonly text: string
   readonly images: readonly RecordedPromptImage[]
+  /** 依頼を送った時刻（エポックのミリ秒）。記録に時刻が無いときは付かない。 */
+  readonly at?: number
 }
 
 /**
