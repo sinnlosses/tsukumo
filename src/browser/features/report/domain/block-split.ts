@@ -99,7 +99,7 @@ export function splitReportBlocks(markdown: string): readonly string[] {
 /**
  * 並びの中の空行のあとに、字下げした項目の続きか、番号つきの並びの次の項目が来るか。
  * 塊に割ると、項目の中のコードブロックが項目の外へ出て、番号つきの並びは塊ごとに 1 から振り直される。
- * 箇条書きどうしは番号が無いので、今までどおり空行で別の並びに割る。
+ * 箇条書きどうしは番号が無いので、空行で別の並びに割る。
  */
 function continuesList(list: ListKind, next?: string): boolean {
   if (list === "none" || next === undefined) {
