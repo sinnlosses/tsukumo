@@ -7,8 +7,9 @@
 // 迎えるときは、挨拶を書いている途中は「…」、書けていればその文を出し、書けなかったら出さない。
 // 依頼を受けてから最初の `speak` までは「…」を出す。
 // 再試行・失敗・利用上限は、反応の行の問い合わせが書いた行を出し、書けていなければ出さない（挨拶が書けたかは見ない）。
-// 再試行・利用上限・待ちの行は印を持つ文を持ち、値（回数・戻る時刻・先頭の札）が取れれば差し込み、取れなければ印の無い文を出す。
+// 再試行・利用上限・待ちの行は印を持つ文を持ち、値（回数・戻る時刻・次に着手できるタスク）が取れれば差し込み、取れなければ印の無い文を出す。
 // 依頼を待つ間が続いたら、Claude Code が `report` に書いた待ちの一言、無ければ書かせた待ちの行を出す。
+// 待ちの行は、積んだ記録があればその文を出す。サーバが積む文とどの画面の吹き出しも同じ文になるよう、差し込む値は姿のタスク一覧だけから導く。
 // 続きから起こしてまだ依頼が無い間は、前回の待ちの一言、無ければ迎えの挨拶の札の無い文をおかえりとして出す。
 
 import {
@@ -18,6 +19,7 @@ import {
   type ReactionLine,
   type WrittenReactionKind,
 } from "../recommendation/reaction.ts"
+import { readyTasksInOrder } from "../recommendation/recommendation-order.ts"
 import {
   NO_WELCOME_HEAD,
   type WelcomeGreeting,
@@ -230,6 +232,14 @@ function shownWaitingLine(state: SessionState, values: ReactionValues): UntimedR
   if (waitingLine.kind === "speech") {
     return { kind: "shown", reaction: "idle", line: reactionLineOf(waitingLine) }
   }
+  const recorded = recordedReaction(state, "idle")
+  if (recorded !== undefined) {
+    return {
+      kind: "shown",
+      reaction: "idle",
+      line: { text: recorded.text, expression: recorded.expression },
+    }
+  }
   return state.writtenReactions.kind === "written"
     ? shownWrittenLine(state, "idle", values)
     : { kind: "shown", reaction: "idle", line: DEFAULT_WAITING_LINE }
@@ -281,7 +291,7 @@ const NO_MARK_VALUE = { kind: "none" } as const satisfies MarkValue
 function markValue(
   state: SessionState,
   reaction: MarkedReactionKind,
-  { head, now, resetTimeText }: ReactionValues,
+  { now, resetTimeText }: ReactionValues,
 ): MarkValue {
   switch (reaction) {
     case "retrying":
@@ -294,8 +304,10 @@ function markValue(
         resetTimeText !== undefined
         ? { kind: "value", text: resetTimeText(state.rateLimit.resetsAt, now) }
         : NO_MARK_VALUE
-    case "idle":
-      return head.kind === "card" ? { kind: "value", text: head.name } : NO_MARK_VALUE
+    case "idle": {
+      const next = readyTasksInOrder(state.tasks)[0]
+      return next === undefined ? NO_MARK_VALUE : { kind: "value", text: next.id }
+    }
   }
 }
 

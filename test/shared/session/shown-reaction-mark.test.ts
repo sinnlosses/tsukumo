@@ -5,6 +5,8 @@ import {
   NO_WELCOME_HEAD,
   type WelcomeHead,
 } from "../../../src/shared/recommendation/welcome-greeting.ts"
+import { diffTaskSummary } from "../../../src/shared/repository/task-summary-change.ts"
+import type { TaskSummaryItem } from "../../../src/shared/repository/task-summary.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import {
@@ -15,6 +17,7 @@ import { shownReaction } from "../../../src/shared/session/shown-reaction.ts"
 import { characterChangedEvent } from "../../fixture/character.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
+import { knownTaskSummary } from "../../fixture/session-state.ts"
 
 // すべて手で書いた架空の材料。
 
@@ -60,6 +63,30 @@ const REACTED = {
   } satisfies WrittenReactions,
 } as const satisfies SessionEvent
 
+const READY_TASK = {
+  id: "X-001",
+  summary: "架空のタスク",
+  status: { kind: "known", status: "todo" },
+  dependencies: [],
+  waitingFor: [],
+  labels: [],
+  difficulty: undefined,
+  loopable: undefined,
+  importance: "normal",
+  urgency: "normal",
+  body: "",
+  location: { kind: "none" },
+} as const satisfies TaskSummaryItem
+const TASKS = {
+  kind: "tasks-changed",
+  tasks: diffTaskSummary(INITIAL_SESSION_STATE.tasks, knownTaskSummary([READY_TASK])),
+} as const satisfies SessionEvent
+const NO_TASKS = {
+  kind: "tasks-changed",
+  tasks: { kind: "unknown" },
+} as const satisfies SessionEvent
+const DUE = { kind: "waiting-line-due" } as const satisfies SessionEvent
+
 const CARD = { kind: "card", name: "架空の札" } as const satisfies WelcomeHead
 const CLOCK = (resetsAt: number, now: number) => `${String(resetsAt)}@${String(now)}`
 
@@ -96,11 +123,32 @@ describe("shownReaction の印を持つ文への値の差し込み", () => {
     ).toBe("架空の上限")
   })
 
-  it("待ちの行は先頭の札を差し込み、札が無ければ印の無い文を出す", () => {
-    const state = stateAfter([REACTED, REQUEST, SPEECH, COMPLETED])
+  it("待ちの行は姿のタスク一覧の次に着手できるタスクを差し込み、渡した札には依らない", () => {
+    const withTask = stateAfter([TASKS, REACTED, REQUEST, SPEECH, COMPLETED])
 
-    expect(lineText(state, CARD, LATER)).toBe("架空の架空の札から")
-    expect(lineText(state, NO_WELCOME_HEAD, LATER)).toBe("架空の待ち")
+    expect(lineText(withTask, CARD, LATER)).toBe("架空のX-001から")
+    expect(lineText(withTask, NO_WELCOME_HEAD, LATER)).toBe("架空のX-001から")
+  })
+
+  it("待ちの行は、着手できるタスクが無ければ札を渡しても印の無い文を出す", () => {
+    expect(lineText(stateAfter([REACTED, REQUEST, SPEECH, COMPLETED]), CARD, LATER)).toBe(
+      "架空の待ち",
+    )
+  })
+
+  it("待ちの行は、積んだ記録があれば、そのあとタスク一覧が変わっても記録の文を出す", () => {
+    const due = applySessionEvent(
+      stateAfter([TASKS, REACTED, REQUEST, SPEECH, COMPLETED]),
+      DUE,
+      LATER,
+    )
+    const recorded = applySessionEvent(due, NO_TASKS, LATER + 1)
+
+    expect(recorded.records.findLast((record) => record.kind === "reaction")).toMatchObject({
+      reaction: "idle",
+      text: "架空のX-001から",
+    })
+    expect(lineText(recorded, NO_WELCOME_HEAD, LATER + 1)).toBe("架空のX-001から")
   })
 
   it("待ちの一言があれば、札があってもそれが出る", () => {
