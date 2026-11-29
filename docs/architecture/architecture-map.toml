@@ -191,6 +191,12 @@ edges = [
 [measures]
 task_pattern = "GH-\\d+"
 
+[[measures.acknowledged]]
+kind = "cycle"
+boxes = ["shared/contract", "shared/protocol"]
+count = 32
+reason = "ファイルの段では輪でなく、束と封筒が src/shared 直下に同居するため箱の段で輪に見える"
+
 [[lanes]]
 id = "browser"
 title = "ブラウザ"
