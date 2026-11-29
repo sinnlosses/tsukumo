@@ -30,10 +30,12 @@ export const CATALOG: readonly CatalogEntry[] = [
  *
  * 狭いほうだけページ全体を撮る。縦に積み替わるので、ビューポートに収まる範囲だけでは下の領域
  * （吹き出しと答え待ちの箱）が1枚に入らない。
+ * phone は件の名前で選んだ件だけ撮る（全件に足すと撮る枚数が1.5倍になる）。
  */
 const SIZES = [
   { name: "wide", width: 1400, height: 900, fullPage: false },
   { name: "narrow", width: 720, height: 900, fullPage: true },
+  { name: "phone", width: 390, height: 844, fullPage: true },
 ] as const
 
 export type CatalogSize = (typeof SIZES)[number]
@@ -51,6 +53,15 @@ const WIDE_ONLY_NAMES: ReadonlySet<string> = new Set([
   "question-preview-image-missing",
 ])
 
+const PHONE_NAMES: ReadonlySet<string> = new Set([
+  "diary-book",
+  "diary-book-toc",
+  "diary-book-replied",
+])
+
 export function sizesOf(entry: CatalogEntry): readonly CatalogSize[] {
-  return WIDE_ONLY_NAMES.has(entry.name) ? SIZES.filter((size) => size.name === "wide") : SIZES
+  if (WIDE_ONLY_NAMES.has(entry.name)) {
+    return SIZES.filter((size) => size.name === "wide")
+  }
+  return PHONE_NAMES.has(entry.name) ? SIZES : SIZES.filter((size) => size.name !== "phone")
 }
