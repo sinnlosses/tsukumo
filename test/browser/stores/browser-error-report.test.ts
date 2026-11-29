@@ -32,6 +32,45 @@ describe("reportBrowserError", () => {
     expect(JSON.stringify(command)).not.toContain("画面に出た文面")
   })
 
+  it("`message` が複数行でもフレームを拾い、ページと同じ出どころには束のファイル名を添える", async () => {
+    const sent = putRecordingSession()
+    const error = new Error("架空の1行目\n架空の2行目\n架空の3行目")
+    error.stack = [
+      "Error: 架空の1行目",
+      "架空の2行目",
+      "架空の3行目",
+      `    at Speech (${window.location.origin}/markdown-renderer.js:12:34)`,
+      "    at https://example.invalid/other.js:5:6",
+    ].join("\n")
+
+    reportBrowserError("render-failure", error)
+    await flush()
+
+    expect(sent[0]).toMatchObject({
+      frames: [
+        { origin: "bundle", line: 12, column: 34, file: "markdown-renderer.js" },
+        { origin: "other", line: 5, column: 6 },
+      ],
+    })
+    expect(JSON.stringify(sent[0])).not.toContain("架空の2行目")
+  })
+
+  it("部品の並びからは識別子の形の部品名だけを、落ちた部品から順に運ぶ", async () => {
+    const sent = putRecordingSession()
+    const componentStack = [
+      "",
+      `    at SpeechBubble (${window.location.origin}/main.js:1:2)`,
+      "    at div",
+      "    at 架空の名前",
+      `    at ScreenBoundary (${window.location.origin}/main.js:3:4)`,
+    ].join("\n")
+
+    reportBrowserError("render-failure", new Error("架空のエラー"), componentStack)
+    await flush()
+
+    expect(sent[0]).toMatchObject({ components: ["SpeechBubble", "ScreenBoundary"] })
+  })
+
   it("知らない名前は `other` に写す", async () => {
     const sent = putRecordingSession()
     const error = { name: "架空のエラー" } as const

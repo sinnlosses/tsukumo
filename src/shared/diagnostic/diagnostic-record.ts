@@ -4,6 +4,7 @@
 //
 // - 数（時刻・駆動の代）
 // - 決まった語（リテラルの合併。イベントの種類の名前など）
+// - コードの識別子の形に限った名前（ブラウザの例外の束のファイル名と React の部品名。正規表現で形を締める）
 //
 // 書かないもの:
 //
@@ -54,7 +55,7 @@ const BROWSER_ERROR_NAMES = [
 ] as const
 export type BrowserErrorName = (typeof BROWSER_ERROR_NAMES)[number]
 
-/** スタックの1フレームの出どころ。ファイル名は運ばず、ページと同じオリジンかどうかだけに写す。 */
+/** スタックの1フレームの出どころ。ページと同じオリジンかどうかに写す。 */
 const BROWSER_ERROR_ORIGINS = ["bundle", "other"] as const
 
 /** 運ぶスタックフレームの数の上限。 */
@@ -69,22 +70,39 @@ const browserErrorPositionSchema = z
   .min(0)
   .max(DIAGNOSTIC_BROWSER_ERROR_MAX_POSITION)
 
+/** 束のファイル名（入口と `import()` のチャンク）の形。組み立てが付ける名前だけが通り、空白や日本語は通らない。 */
+export const BROWSER_ERROR_FILE_PATTERN = /^[A-Za-z0-9_-]{1,64}\.js$/u
+
 const browserErrorFrameSchema = z.object({
   origin: z.enum(BROWSER_ERROR_ORIGINS),
   line: browserErrorPositionSchema,
   column: browserErrorPositionSchema,
+  /** 出どころが `bundle` のときの束のファイル名。この欄を足す前の行には無い。 */
+  file: z.string().regex(BROWSER_ERROR_FILE_PATTERN).optional(),
 })
 
-/** スタックの1フレーム。ファイル名ではなく、出どころ（閉じた合併）と行・列の数だけを持つ。 */
+/** スタックの1フレーム。出どころ（閉じた合併）と行・列の数と、束のファイル名だけを持つ。 */
 export type BrowserErrorFrame = z.infer<typeof browserErrorFrameSchema>
+
+/** React の部品の名前の形（大文字で始まる識別子）。 */
+export const BROWSER_ERROR_COMPONENT_PATTERN = /^[A-Z][A-Za-z0-9_$]{0,63}$/u
+
+/** 運ぶ部品の名前の数の上限（落ちた部品から根へ向かう順）。 */
+export const DIAGNOSTIC_BROWSER_ERROR_MAX_COMPONENTS = 8
 
 export const browserErrorReportSchema = z.object({
   route: z.enum(BROWSER_ERROR_ROUTES),
   errorName: z.enum(BROWSER_ERROR_NAMES),
   frames: z.array(browserErrorFrameSchema).max(DIAGNOSTIC_BROWSER_ERROR_MAX_FRAMES).readonly(),
+  /** 描画の失敗で React が渡す部品の並び（落ちた部品から根へ）。この欄を足す前の行と、部品の並びが無い経路には無い。 */
+  components: z
+    .array(z.string().regex(BROWSER_ERROR_COMPONENT_PATTERN))
+    .max(DIAGNOSTIC_BROWSER_ERROR_MAX_COMPONENTS)
+    .readonly()
+    .optional(),
 })
 
-/** ブラウザが運ぶ、例外1件の中身（経路・`error.name`・スタックの先頭数フレーム）。 */
+/** ブラウザが運ぶ、例外1件の中身（経路・`error.name`・スタックの先頭数フレーム・部品の並び）。 */
 export type BrowserErrorReport = z.infer<typeof browserErrorReportSchema>
 
 const browserErrorFootprintSchema = browserErrorReportSchema.extend({

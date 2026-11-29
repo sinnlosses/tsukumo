@@ -61,8 +61,8 @@ void loadTaskBody()
 
 if (appRoot !== null) {
   createRoot(appRoot, {
-    onUncaughtError: (error) => {
-      reportBrowserError("render-failure", error)
+    onUncaughtError: (error, errorInfo) => {
+      reportBrowserError("render-failure", error, errorInfo.componentStack)
     },
   }).render(<App />)
 }

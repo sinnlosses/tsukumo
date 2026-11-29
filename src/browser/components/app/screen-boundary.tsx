@@ -25,8 +25,8 @@ export class ScreenBoundary extends Component<ScreenBoundaryProps, ScreenBoundar
     return { kind: "failed" }
   }
 
-  override componentDidCatch(error: unknown, _info: ErrorInfo): void {
-    reportBrowserError("render-failure", error)
+  override componentDidCatch(error: unknown, info: ErrorInfo): void {
+    reportBrowserError("render-failure", error, info.componentStack ?? undefined)
   }
 
   override render(): ReactNode {

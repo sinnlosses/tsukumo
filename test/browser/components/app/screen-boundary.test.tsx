@@ -39,7 +39,11 @@ describe("ScreenBoundary", () => {
     expect(alert.getByText("この画面を描けませんでした。読み込み直してください。")).toBeDefined()
     expect(alert.getByRole("button", { name: "読み込み直す" })).toBeDefined()
     expect(reportBrowserError).toHaveBeenCalledTimes(1)
-    expect(reportBrowserError).toHaveBeenCalledWith("render-failure", RENDER_FAILURE)
+    expect(reportBrowserError).toHaveBeenCalledWith(
+      "render-failure",
+      RENDER_FAILURE,
+      expect.stringContaining("at Thrower"),
+    )
   })
 
   it("読み込み直すボタンを押すとページを読み込み直す", () => {
