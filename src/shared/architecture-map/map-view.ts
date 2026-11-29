@@ -10,6 +10,7 @@ import {
   mapLevelSchema,
   mapLinksSchema,
   mapPlaceSchema,
+  mapSignSchema,
   mapSourceSchema,
   severitySchema,
 } from "./architecture-map.ts"
@@ -63,6 +64,20 @@ const mapViewBoxSchema = z.object({
     .object({ commitCount: z.number().int().min(0), lastChangedOn: z.string().optional() })
     .optional(),
   problems: z.array(mapBoxProblemSchema).readonly(),
+  /** そのモジュールか子孫に掛かる兆候の件数。物差しの欄が無い地図には無い。 */
+  signCount: z
+    .object({
+      total: z.number().int().min(0),
+      byKind: z.record(z.string(), z.number().int().min(1)).readonly(),
+    })
+    .optional(),
+  /** 場所が中の段のモジュールの兆候（元の ID のまま）。 */
+  signs: z.array(mapSignSchema).readonly().optional(),
+  /** 隠れた結合の相手（図の段の祖先）と一緒に変わった回数。 */
+  couplings: z
+    .array(z.object({ box: z.string(), coChanges: z.number().int().min(0) }))
+    .readonly()
+    .optional(),
 })
 
 const mapViewLaneSchema = z.object({
@@ -116,6 +131,13 @@ const mapViewSchema = z.object({
   /** 図の中の同じ箱に閉じた import の本数の合計。 */
   closedCount: z.number().int().min(0),
   findings: z.array(mapFindingSchema).readonly(),
+  /** 物差しの欄がある地図にだけ付く。`complete` が false なら履歴が集計期間まで遡れていない。 */
+  measures: z.object({ complete: z.boolean() }).optional(),
+  /** 循環依存の輪のエッジを図の段の祖先に置き換えたもの。両端が同じになったものは含まない。 */
+  cycleEdges: z
+    .array(z.object({ from: z.string(), to: z.string(), count: z.number().int().min(1) }))
+    .readonly()
+    .optional(),
 })
 
 /** 地図を引く選び方。縮尺で全体を引くか、箱を指してその子の図を引く（箱は ID か別名）。 */

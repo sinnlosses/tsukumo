@@ -203,6 +203,75 @@ const fileFindingSchema = z.union([
     .transform(({ kind, severity }) => ({ kind: "unknown" as const, name: kind, severity })),
 ])
 
+const commitCountSchema = z.number().int().min(0)
+
+/** 集計期間。 */
+const mapWindowSchema = z.object({
+  days: z.number().int().min(1),
+  start: z.string(),
+  end: z.string(),
+  commits: commitCountSchema,
+  complete: z.boolean(),
+})
+
+const signBoxesSchema = z.array(boxIdSchema).min(1).readonly()
+const signRemediesSchema = z.array(z.string()).min(1).readonly()
+
+const signCommon = { boxes: signBoxesSchema, remedies: signRemediesSchema }
+
+const knownSignSchemas = [
+  z.object({
+    kind: z.literal("cycle"),
+    ...signCommon,
+    edges: z
+      .array(z.object({ from: boxIdSchema, to: boxIdSchema, count: z.number().int().min(1) }))
+      .readonly(),
+    commits: commitCountSchema,
+  }),
+  z.object({
+    kind: z.literal("hidden-coupling"),
+    ...signCommon,
+    coChanges: commitCountSchema,
+  }),
+  z.object({
+    kind: z.literal("unstable-base"),
+    ...signCommon,
+    dependents: commitCountSchema,
+    commits: commitCountSchema,
+  }),
+  z.object({ kind: z.literal("reason-gap"), ...signCommon, commits: commitCountSchema }),
+] as const
+
+const KNOWN_SIGN_KINDS: ReadonlySet<string> = new Set(
+  knownSignSchemas.map((schema) => schema.shape.kind.value),
+)
+
+export const mapSignSchema = z.union([
+  z.discriminatedUnion("kind", knownSignSchemas),
+  z
+    .object({
+      kind: z.string().refine((kind) => !KNOWN_SIGN_KINDS.has(kind)),
+      ...signCommon,
+    })
+    .transform(({ kind, boxes, remedies }) => ({
+      kind: "unknown" as const,
+      name: kind,
+      boxes,
+      remedies,
+    })),
+])
+
+const mapMeasuresSchema = z.object({
+  window: mapWindowSchema,
+  measured: z.array(z.string()).min(1).readonly(),
+  signs: z.array(mapSignSchema).readonly(),
+})
+
+/** 物差しと兆候の欄を読んだ型。 */
+export type MapMeasures = z.output<typeof mapMeasuresSchema>
+/** 兆候1件。知らない種類は `unknown` に畳み、根拠の欄を持たない。 */
+export type MapSign = MapMeasures["signs"][number]
+
 export const mapSourceSchema = z.object({
   producer: z.string(),
   commit: z.string(),
@@ -222,6 +291,7 @@ export const architectureMapSchema = z
       actual: z.array(actualEdgeSchema).readonly(),
     }),
     findings: z.array(fileFindingSchema).readonly(),
+    measures: mapMeasuresSchema.optional(),
   })
   .superRefine((map, context) => {
     const levels = boxLevelsOf(map.boxes)
@@ -240,6 +310,12 @@ export const architectureMapSchema = z
     for (const edge of map.edges.actual) {
       if (levels.byId.get(edge.from) !== 3 || levels.byId.get(edge.to) !== 3) {
         reject("実際のエッジの端が小のモジュールを指していない")
+      }
+    }
+    for (const sign of map.measures?.signs ?? []) {
+      const ends = sign.kind === "cycle" ? sign.edges.flatMap((e) => [e.from, e.to]) : []
+      if ([...sign.boxes, ...ends].some((id) => !levels.byId.has(id))) {
+        reject("兆候の場所が今の ID のモジュールを指していない")
       }
     }
   })

@@ -15,7 +15,8 @@ describe("shared の制約", () => {
       .filter((relPath) => layerOf(relPath) === "shared")
       .filter((relPath) => {
         const code = withoutComments(readFileSync(`${SRC_ROOT}/${relPath}`, "utf8"))
-        return /\b(document|window|localStorage)\b/.test(code)
+        // 欄の名前（`window:`・`x.window`）は、ブラウザの大域に触るのでないので数えない
+        return /(?<!\.)\b(document|window|localStorage)\b(?!\s*:)/.test(code)
       })
 
     expect(offenders).toEqual([])

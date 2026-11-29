@@ -266,3 +266,78 @@ describe("parseArchitectureMap のエントリポイント", () => {
     expect(parse({ ...map, boxes })).toEqual(offContract)
   })
 })
+
+describe("measures（物差しと兆候）", () => {
+  const window = {
+    days: 30,
+    start: "2026-10-30T00:00:00+09:00",
+    end: "2026-11-29T00:00:00+09:00",
+    commits: 100,
+    complete: true,
+  }
+  const withMeasures = (signs: readonly unknown[]) => ({
+    ...sampleMap(),
+    measures: { window, measured: ["cycle", "hidden-coupling"], signs },
+  })
+  const offContract = { kind: "unreadable", reason: "off-contract" }
+
+  it("欄の無い地図は今までどおり読め、measures が無い", () => {
+    const parsed = parse(sampleMap())
+
+    expect(parsed.kind === "map" && parsed.map.measures).toBeUndefined()
+  })
+
+  it("signs が空の地図が読め、measures が残る", () => {
+    const parsed = parse(withMeasures([]))
+
+    expect(parsed.kind === "map" && parsed.map.measures?.signs).toEqual([])
+  })
+
+  it("4種類の兆候を読む", () => {
+    const signs = [
+      {
+        kind: "cycle",
+        boxes: ["app/ui", "app/view"],
+        remedies: ["split-boundary"],
+        edges: [{ from: "app/ui", to: "app/view", count: 2 }],
+        commits: 5,
+      },
+      {
+        kind: "hidden-coupling",
+        boxes: ["app/ui", "server/store"],
+        remedies: ["merge-boxes"],
+        coChanges: 7,
+      },
+      {
+        kind: "unstable-base",
+        boxes: ["app/ui"],
+        remedies: ["separate-stable-part"],
+        dependents: 3,
+        commits: 9,
+      },
+      { kind: "reason-gap", boxes: ["server/store"], remedies: ["link-adr"], commits: 4 },
+    ]
+
+    const parsed = parse(withMeasures(signs))
+
+    expect(parsed.kind === "map" && parsed.map.measures?.signs).toEqual(signs)
+  })
+
+  it("知らない種類の兆候は共通の欄だけを読み、知らない対処の語は字のまま残る", () => {
+    const parsed = parse(
+      withMeasures([
+        { kind: "future-sign", boxes: ["app/ui"], remedies: ["new-remedy"], depth: 3 },
+      ]),
+    )
+
+    expect(parsed.kind === "map" && parsed.map.measures?.signs).toEqual([
+      { kind: "unknown", name: "future-sign", boxes: ["app/ui"], remedies: ["new-remedy"] },
+    ])
+  })
+
+  it("boxes が今の ID を指さない兆候は off-contract", () => {
+    const sign = { kind: "reason-gap", boxes: ["nowhere"], remedies: ["link-adr"], commits: 1 }
+
+    expect(parse(withMeasures([sign]))).toEqual(offContract)
+  })
+})

@@ -7,7 +7,7 @@ import { readMapBox } from "../../../architecture-map/adapter/architecture-map-b
 import { MAP_BOX_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
 
 const DESCRIPTION =
-  "リポジトリの地図のモジュール（ディレクトリの束）の定義（置き場・ADR・つながり）を、モジュールの ID で引く。ID を省くと大・中のモジュールの一覧を返す。本文とセリフでモジュールを指すときは {{map: <ID>}} と書く（ID は1つ）。"
+  "リポジトリの地図のモジュール（ディレクトリの束）の定義（置き場・ADR・つながり）を、モジュールの ID で引く。ID を省くと大・中のモジュールの一覧を返す。本文とセリフでモジュールを指すときは {{map: <ID>}} と書く（ID は1つ）。集計済みの地図なら、そのモジュールの兆候（根拠と対処）と集計期間も返す。"
 
 /** 作業ディレクトリの地図のファイルだけを読む。断るときは理由の固定の文面を `isError` 付きで返す。 */
 export function mapBoxTool(cwd: string) {

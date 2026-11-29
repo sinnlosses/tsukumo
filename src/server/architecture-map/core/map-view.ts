@@ -15,6 +15,7 @@ import type {
   MapViewBox,
   MapViewLane,
 } from "../../../shared/architecture-map/map-view.ts"
+import { cycleEdgesOf, parentsOf, signFieldsOf } from "./map-sign.ts"
 
 export type MapViewOutcome =
   | MapReady
@@ -140,6 +141,14 @@ function viewOf(map: ArchitectureMap, index: BoxIndex, plan: ViewPlan): MapView 
   )
   const drawn = new Set([...plan.boxes, ...outerIds])
   const problems = boxProblemsOf(map, undeclared, drawn)
+  const measures = map.measures
+  const signFields =
+    measures === undefined
+      ? undefined
+      : signFieldsOf(measures.signs, parentsOf(index.order), (id) => {
+          const end = plan.resolve(id)
+          return end.kind === "box" ? [end.id] : []
+        })
   return {
     level: plan.level,
     ...(map.lanes === undefined ? {} : { lanes: map.lanes.map(viewLaneOf) }),
@@ -156,7 +165,10 @@ function viewOf(map: ArchitectureMap, index: BoxIndex, plan: ViewPlan): MapView 
         }),
     boxes: index.order
       .filter((node) => drawn.has(node.id))
-      .map((node) => viewBoxOf(index, node, problems.get(node.id) ?? [])),
+      .map((node) => ({
+        ...viewBoxOf(index, node, problems.get(node.id) ?? []),
+        ...signFields?.(node),
+      })),
     edges: bundled.edges.map((edge) => ({
       ...edge,
       undeclared: undeclared.keys.has(edgeKey(edge.from, edge.to)),
@@ -164,6 +176,12 @@ function viewOf(map: ArchitectureMap, index: BoxIndex, plan: ViewPlan): MapView 
     intendedEdges: intended,
     closedCount: bundled.closedCount,
     findings: map.findings,
+    ...(measures === undefined
+      ? {}
+      : {
+          measures: { complete: measures.window.complete },
+          cycleEdges: cycleEdgesOf(measures.signs, (from, to) => endsOf(from, to, plan.resolve)),
+        }),
   }
 }
 

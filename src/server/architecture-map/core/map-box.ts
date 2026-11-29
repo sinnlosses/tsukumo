@@ -4,9 +4,12 @@ import type {
   ArchitectureMap,
   MapLevel,
   MapLinks,
+  MapMeasures,
+  MapSign,
 } from "../../../shared/architecture-map/architecture-map.ts"
 import type { MapBoxIndexEntry, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
-import { type BoxNode, boxIndexOf, mapViewOf } from "./map-view.ts"
+import { parentsOf, signCountOf, signsWithin } from "./map-sign.ts"
+import { type BoxIndex, type BoxNode, boxIndexOf, mapViewOf } from "./map-view.ts"
 
 type BoxSummary = {
   readonly id: string
@@ -41,6 +44,10 @@ export type MapBoxOutcome =
       readonly children: readonly string[]
       readonly edges: readonly BoxEdge[]
       readonly problems: MapViewBox["problems"]
+      /** 物差しの欄がある地図だけ。件数・元の兆候・集計期間。 */
+      readonly signCount?: NonNullable<MapViewBox["signCount"]>
+      readonly signs?: readonly MapSign[]
+      readonly window?: MapMeasures["window"]
     }
   | { readonly kind: "unknown-box" }
 
@@ -85,6 +92,7 @@ export function mapBoxOf(map: ArchitectureMap, id?: string): MapBoxOutcome {
     children: node.childIds,
     edges,
     problems: view.view.boxes.find((box) => box.id === node.id)?.problems ?? [],
+    ...signsOf(map, index, node.id),
   }
 }
 
@@ -98,6 +106,18 @@ export function mapBoxIndexOf(map: ArchitectureMap): readonly MapBoxIndexEntry[]
     ...(node.parentId === undefined ? {} : { parent: node.parentId }),
     aliases: [...index.aliases].filter(([, id]) => id === node.id).map(([alias]) => alias),
   }))
+}
+
+function signsOf(map: ArchitectureMap, index: BoxIndex, boxId: string) {
+  if (map.measures === undefined) {
+    return {}
+  }
+  const parents = parentsOf(index.order)
+  return {
+    signCount: signCountOf(map.measures.signs, parents, boxId),
+    signs: signsWithin(map.measures.signs, parents, boxId),
+    window: map.measures.window,
+  }
 }
 
 function summaryOf(node: BoxNode): BoxSummary {
