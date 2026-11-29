@@ -1,0 +1,45 @@
+{
+  "name": "report-favor-steps",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "架空の部品の版を上げて送って（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1000,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-favor-steps-1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 部品の新しい版で動くようになった。"],
+            "favor": "架空の部品の版を origin へ送る。送るまで、ほかの作業ツリーは版を同期できない。\n\n1. 手元の main を push する\n\n   ```bash\n   git -C ~/src/fake-parts push origin main\n   ```\n\n2. 本体の作業ツリーで版をそろえる\n\n   ```bash\n   git -C ~/src/fake-app submodule update vendor/fake-parts\n   ```",
+            "children": ["s1"]
+          },
+          { "id": "s1", "component": "Section", "heading": "架空の部品の版", "children": ["p1"] },
+          {
+            "id": "p1",
+            "component": "Markdown",
+            "markdown": "架空の部品の版 `a1b2c3d` は手元にしか無い。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1050,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-favor-steps-1",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    { "afterMs": 1800, "event": { "kind": "turn-finished", "outcome": { "kind": "completed" } } }
+  ]
+}

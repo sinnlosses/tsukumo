@@ -21,6 +21,32 @@ describe("splitReportBlocks", () => {
     expect(blocks[1]).toContain("const b = 2")
   })
 
+  it("並びの項目のあいだと、字下げした項目の続きの前の空行では割らない（番号が振り直されない）", () => {
+    const markdown = [
+      "前置き",
+      "",
+      "1. 送る",
+      "",
+      "   ```bash",
+      "   git push origin main",
+      "   ```",
+      "",
+      "2. そろえる",
+      "",
+      "後書き",
+    ].join("\n")
+
+    expect(splitReportBlocks(markdown)).toEqual([
+      "前置き",
+      "1. 送る\n\n   ```bash\n   git push origin main\n   ```\n\n2. そろえる",
+      "後書き",
+    ])
+  })
+
+  it("空行を挟んだ箇条書きどうしは、今までどおり別の塊に割る", () => {
+    expect(splitReportBlocks("- 項目\n\n- [x] 済みの項目")).toEqual(["- 項目", "- [x] 済みの項目"])
+  })
+
   it("閉じていないフェンスは、末尾まで1つの塊のままになる（書きかけの本文。テスト観点9）", () => {
     const markdown = "前置き\n\n```js\nconst a = 1\n\n### 見出しに見える行\n\n| a | b |"
 

@@ -40,6 +40,12 @@ const HTML_TAG_PATTERN = /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*?)?(\/?)>/g
 /** 行頭（インデント3つまで）で始まる開きタグ。CommonMark が HTML ブロックと見なす形に合わせる。 */
 const HTML_BLOCK_START_PATTERN = /^ {0,3}<([a-zA-Z][a-zA-Z0-9-]*)/
 
+/** 行頭（インデント3つまで）の並びの項目。CommonMark の番号つき・箇条書きの印に合わせる。 */
+const ORDERED_ITEM_PATTERN = /^ {0,3}\d{1,9}[.)](?:\s|$)/
+const BULLET_ITEM_PATTERN = /^ {0,3}[-*+](?:\s|$)/
+
+type ListKind = "ordered" | "bullet" | "none"
+
 /** コードスパン（`` `…` ``）。中に書かれたタグは文字であって要素ではない。 */
 const CODE_SPAN_PATTERN = /`[^`]*`/g
 
@@ -53,14 +59,28 @@ export function splitReportBlocks(markdown: string): readonly string[] {
   let current: string[] = []
   const fenced = fencedLineFlags(lines)
   let htmlDepth = 0
+  let list: ListKind = "none"
 
   for (const [index, line] of lines.entries()) {
     const inFence = fenced[index] === true
     if (!inFence && (htmlDepth > 0 || startsHtmlBlock(line))) {
       htmlDepth = Math.max(0, htmlDepth + htmlBlockDepthDelta(line))
     }
+    if (!inFence) {
+      list = listKindAfter(line, list)
+    }
 
     if (line.trim() === "" && !inFence && htmlDepth === 0) {
+      if (
+        continuesList(
+          list,
+          lines.slice(index + 1).find((next) => next.trim() !== ""),
+        )
+      ) {
+        current.push(line)
+        continue
+      }
+      list = "none"
       if (current.length > 0) {
         blocks.push(current.join("\n"))
         current = []
@@ -74,6 +94,28 @@ export function splitReportBlocks(markdown: string): readonly string[] {
   }
 
   return blocks
+}
+
+/**
+ * 並びの中の空行のあとに、字下げした項目の続きか、番号つきの並びの次の項目が来るか。
+ * 塊に割ると、項目の中のコードブロックが項目の外へ出て、番号つきの並びは塊ごとに 1 から振り直される。
+ * 箇条書きどうしは番号が無いので、今までどおり空行で別の並びに割る。
+ */
+function continuesList(list: ListKind, next?: string): boolean {
+  if (list === "none" || next === undefined) {
+    return false
+  }
+
+  return /^\s/.test(next) || (list === "ordered" && ORDERED_ITEM_PATTERN.test(next))
+}
+
+/** 行が並びの項目なら、その並びの種類。項目でない行は、いま開いている並びのまま。 */
+function listKindAfter(line: string, open: ListKind): ListKind {
+  if (ORDERED_ITEM_PATTERN.test(line)) {
+    return "ordered"
+  }
+
+  return BULLET_ITEM_PATTERN.test(line) ? "bullet" : open
 }
 
 function startsHtmlBlock(line: string): boolean {

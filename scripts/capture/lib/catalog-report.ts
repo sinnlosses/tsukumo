@@ -213,6 +213,16 @@ export const REPORT_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "report-favor-steps",
+    scene: "report-favor-steps",
+    label: "お願いの手順（番号つきの順と、打つコマンドのコードブロック）",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: false,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "turn-outline-many",
     scene: "turn-outline-many",
     label: "やり取りの列（ビューポートに収まらない12件）",

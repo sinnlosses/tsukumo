@@ -40,7 +40,8 @@ export const REPORT_FIELD_DESCRIPTIONS = {
   task: "タスクの作業のときだけ渡す。渡したら conclusion に作業の名前・タスクID・変更の量を書かない",
   retrospective: "振り返りの結果。sections に混ぜない",
   notDone: "task のとき、手を付けなかったことを並べる。無ければ空の並び",
-  favor: "利用者が取る行動が残るときだけ1つ。取る手段まで書く",
+  favor:
+    "利用者が取る行動が残るときだけ1つ。打つコマンドはコードブロックにそのまま書き、順番があれば番号つきの並びにする",
   favorOptions: "お願いの選択肢（3つまで）。favor があるときだけ",
   checks: "検証の結果。検証していないターンでは省く。文字に記法を使わない",
   sources: "主張を裏づける外の文書。本文の {{cite: id}} で指すときだけ",
