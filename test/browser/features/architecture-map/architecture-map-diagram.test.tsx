@@ -408,9 +408,9 @@ describe("ArchitectureMapDiagram のエッジの濃淡", () => {
     const LAYERED: MapView = {
       ...TONED,
       intendedEdges: [
-        { from: "a", to: "c", label: "頼む" },
+        { from: "a", to: "c", label: "頼む", reason: "頼む理由" },
         { from: "c", to: "d" },
-        { from: "a", to: "d" },
+        { from: "a", to: "d", label: "字だけ" },
       ],
     }
     const drawLayer = (layer: "structure" | "reason" | "change", selectedId?: string) =>

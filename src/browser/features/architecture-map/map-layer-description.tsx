@@ -7,6 +7,8 @@ import type { MapView, MapViewAdr, MapViewBox } from "../../../shared/architectu
 import { Button } from "../../components/ui/button/button.tsx"
 import { useSession } from "../../stores/session.ts"
 import { MapBoxChangeFrequency } from "./map-box-change-frequency.tsx"
+import { intendedEdgeListOf } from "./map-intended-edge-list.ts"
+import edgeStyles from "./map-intended-edge.module.css"
 import styles from "./map-layer-description.module.css"
 import { commitsSinceViewedOf } from "./map-since-viewed.ts"
 import { useMapSinceViewed } from "./use-architecture-map.ts"
@@ -165,37 +167,26 @@ function IntendedEdges(props: {
   readonly view: MapView
 }): ReactElement | false {
   const { box, view } = props
-  const own = view.intendedEdges.filter((edge) => edge.from === box.id || edge.to === box.id)
-  if (own.length === 0) {
+  const { reasoned, unreasoned } = intendedEdgeListOf(box, view)
+  if (reasoned.length === 0 && unreasoned.length === 0) {
     return false
   }
-  const titleOf = (id: string) => view.boxes.find((candidate) => candidate.id === id)?.title ?? id
-  const labeled = own.flatMap((edge) =>
-    edge.label === undefined
-      ? []
-      : [
-          {
-            key: `${edge.from}>${edge.to}`,
-            text: edge.from === box.id ? `→ ${titleOf(edge.to)}` : `← ${titleOf(edge.from)}`,
-            label: edge.label,
-          },
-        ],
-  )
-  const unlabeledCount = own.length - labeled.length
+  const prefix = reasoned.length > 0 ? "ほか " : ""
   return (
     <Section label="意図したつながり">
       <Rows>
-        {labeled.map((entry) => (
-          <li key={entry.key} className={styles["row"]}>
-            <span>{entry.text}</span>
-            <span>{entry.label}</span>
+        {reasoned.map((entry) => (
+          <li key={entry.key} className={edgeStyles["edge"]}>
+            <span>{`${entry.direction === "out" ? "→" : "←"} ${entry.counterpart}`}</span>
+            <span>{entry.reason}</span>
+            <span className={edgeStyles["origin"]}>{entry.origin}</span>
           </li>
         ))}
-        {unlabeledCount > 0 && (
-          <li className={styles["row"]}>
-            {`${labeled.length > 0 ? "ほか " : ""}${String(unlabeledCount)}本（理由は書かれていない）`}
+        {unreasoned.map((entry) => (
+          <li key={entry.origin} className={styles["row"]}>
+            {`${prefix}${entry.origin} ${String(entry.count)}本`}
           </li>
-        )}
+        ))}
       </Rows>
     </Section>
   )

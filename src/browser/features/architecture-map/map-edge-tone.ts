@@ -7,16 +7,16 @@ export type EdgeTone = "strong" | "faint"
 
 type EdgeToneInput = {
   readonly kind: EdgeKind
-  /** 理由（label）が書かれている。 */
-  readonly hasLabel: boolean
+  /** 理由（reason）が書かれている。 */
+  readonly hasReason: boolean
   /** 指した箱が端にある。 */
   readonly touchesPointed: boolean
 }
 
 const TONE_OF = {
   structure: ({ touchesPointed }) => (touchesPointed ? "strong" : "faint"),
-  reason: ({ kind, hasLabel, touchesPointed }) =>
-    kind === "intended" && (hasLabel || touchesPointed) ? "strong" : "faint",
+  reason: ({ kind, hasReason, touchesPointed }) =>
+    kind === "intended" && (hasReason || touchesPointed) ? "strong" : "faint",
   change: () => "faint",
 } as const satisfies Record<MapLayer, (input: EdgeToneInput) => EdgeTone>
 
@@ -24,10 +24,10 @@ const TONE_OF = {
 export function edgeToneOf(
   layer: MapLayer,
   kind: EdgeKind,
-  hasLabel: boolean,
+  hasReason: boolean,
   touchesPointed: boolean,
 ): EdgeTone {
-  return kind === "undeclared" ? "strong" : TONE_OF[layer]({ kind, hasLabel, touchesPointed })
+  return kind === "undeclared" ? "strong" : TONE_OF[layer]({ kind, hasReason, touchesPointed })
 }
 
 /** エッジの字をモジュールより手前に描くレイヤーと種類。 */

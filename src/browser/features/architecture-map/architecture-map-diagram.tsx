@@ -319,15 +319,8 @@ function edgeShapesOf(
   pointedId?: string,
 ): readonly EdgeShape[] {
   const mini = form !== "full"
-  const toneOf = (from: string, to: string, kind: EdgeKind, label?: string): EdgeTone =>
-    mini
-      ? "strong"
-      : edgeToneOf(
-          layer,
-          kind,
-          label !== undefined && label !== "",
-          from === pointedId || to === pointedId,
-        )
+  const toneOf = (from: string, to: string, kind: EdgeKind, hasReason: boolean): EdgeTone =>
+    mini ? "strong" : edgeToneOf(layer, kind, hasReason, from === pointedId || to === pointedId)
   const labelOf = (label: string, tone: EdgeTone) => (mini || tone === "faint" ? {} : { label })
   const endsOf = (from: string, to: string) => {
     const start = rects.get(from)
@@ -337,7 +330,7 @@ function edgeShapesOf(
   const actual = view.edges.flatMap((edge) =>
     endsOf(edge.from, edge.to).map((ends): EdgeShape => {
       const kind: EdgeKind = edge.undeclared ? "undeclared" : "actual"
-      const tone = toneOf(edge.from, edge.to, kind)
+      const tone = toneOf(edge.from, edge.to, kind, false)
       return {
         key: `a:${edge.from}>${edge.to}`,
         kind,
@@ -349,7 +342,7 @@ function edgeShapesOf(
   )
   const intended = view.intendedEdges.flatMap((edge) =>
     endsOf(edge.from, edge.to).map((ends): EdgeShape => {
-      const tone = toneOf(edge.from, edge.to, "intended", edge.label)
+      const tone = toneOf(edge.from, edge.to, "intended", edge.reason !== undefined)
       const from = rects.get(edge.from)
       const to = rects.get(edge.to)
       const front =

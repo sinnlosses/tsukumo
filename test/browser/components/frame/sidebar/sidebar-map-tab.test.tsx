@@ -597,9 +597,9 @@ describe("Sidebar の地図のタブ", () => {
           box("gamma", { title: "ガンマ" }),
         ],
         intendedEdges: [
-          { from: "alpha", to: "beta", label: "SDK" },
-          { from: "gamma", to: "alpha", label: "読み込み" },
-          { from: "alpha", to: "gamma" },
+          { from: "alpha", to: "beta", reason: "SDK", origin: "definition" },
+          { from: "gamma", to: "alpha", reason: "読み込み", origin: "definition" },
+          { from: "alpha", to: "gamma", origin: "server-feature-edge:規則名" },
           { from: "beta", to: "gamma" },
         ],
       }
@@ -611,9 +611,9 @@ describe("Sidebar の地図のタブ", () => {
 
       const text = screen.getByRole("region", { name: "アルファの説明" }).textContent
       expect(text).toContain("意図したつながり")
-      expect(text).toContain("→ ベータSDK")
-      expect(text).toContain("← ガンマ読み込み")
-      expect(text).toContain("ほか 1本（理由は書かれていない）")
+      expect(text).toContain("→ ベータSDK定義")
+      expect(text).toContain("← ガンマ読み込み定義")
+      expect(text).toContain("ほか server-feature-edge:規則名 1本")
     })
 
     it("何も選ばない理由は、記録のあるモジュールを外部でないものから番号つきで出す", async () => {

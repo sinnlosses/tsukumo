@@ -1,0 +1,7 @@
+.edge {
+  display: flex;
+  flex-direction: column;
+}
+.origin {
+  opacity: 0.7;
+}
