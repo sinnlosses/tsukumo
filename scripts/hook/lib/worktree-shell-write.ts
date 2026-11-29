@@ -7,6 +7,23 @@ import type { BashDenial } from "./bash-denial.ts"
 import type { BashHookCall } from "./bash-hook-call.ts"
 import { findDeniedBashRule } from "./shell-write-rule.ts"
 
+const INSTEAD_OF_SCRIPT = `Python・node のコードで書き換える代わりに、1ファイルなら Edit ツール（複数箇所は replace_all）か Write ツール、複数ファイルの同じ置換・テンプレートからの生成なら \`node scripts/dev/rewrite-file.ts replace|expand\` を使う。`
+const INSTEAD_OF_IN_PLACE = `\`sed -i\`・\`perl -i\` の代わりに、Edit ツール（複数箇所は replace_all）で書き換える。複数ファイルの同じ置換は \`node scripts/dev/rewrite-file.ts replace\`。`
+const INSTEAD_OF_REDIRECT = `リダイレクト（\`>\`・\`>>\`）や \`tee\` の代わりに、Write ツールで書く（追記は Edit ツール）。テンプレートから複数ファイルを作るなら \`node scripts/dev/rewrite-file.ts expand\`。`
+const INSTEAD_OF_COPY = `\`cp\` / \`mv\` で置く代わりに、Write ツールで作業ツリーのパスへ書く。複数ファイルを作るなら \`node scripts/dev/rewrite-file.ts expand\`。`
+
+const FIRST_LINES: Readonly<Record<string, string>> = {
+  "python-write": INSTEAD_OF_SCRIPT,
+  "node-write": INSTEAD_OF_SCRIPT,
+  "sed-in-place": INSTEAD_OF_IN_PLACE,
+  "perl-in-place": INSTEAD_OF_IN_PLACE,
+  "redirect-write": INSTEAD_OF_REDIRECT,
+  "tee-write": INSTEAD_OF_REDIRECT,
+  "copy-write": INSTEAD_OF_COPY,
+}
+
+const GENERIC_FIRST_LINE = `書き換えは Edit ツール（複数箇所は replace_all）か Write ツールで行う。複数ファイルなら \`node scripts/dev/rewrite-file.ts replace|expand\`。`
+
 const REFUSAL = `作業ツリー（CLAUDE_PROJECT_DIR）の中のファイルを Bash のコマンドで書き換えない。
 止める形: \`sed -i\`・\`perl -i\`、リダイレクト（\`>\`・\`>>\`）と \`tee\` での書き込み、作業ツリーの外からの \`cp\` / \`mv\`、Python・node のコードやスクリプトでの書き込み。
 書き先が作業ツリーの外のパス（別のリポジトリ・\`/tmp\`）と決まるものは止めない。
@@ -25,11 +42,17 @@ export function findWorktreeShellWriteDenial(
   workRoot?: string,
 ): BashDenial | undefined {
   const rule = findDeniedBashRule(call.command, call.cwd, workRoot)
-  return rule === undefined ? undefined : { hook: "deny-sed-in-place", rule, refusal: REFUSAL }
+  return rule === undefined
+    ? undefined
+    : { hook: "deny-sed-in-place", rule, refusal: `${firstLineFor(rule)}\n${REFUSAL}` }
 }
 
 /** 作業ツリーの根。`CLAUDE_PROJECT_DIR`、無ければ hook の入力の `cwd`。絶対パスでなければ `undefined`。 */
 export function readWorkRoot(call: BashHookCall): string | undefined {
   const candidate = process.env["CLAUDE_PROJECT_DIR"] || call.cwd
   return candidate !== undefined && isAbsolute(candidate) ? candidate : undefined
+}
+
+function firstLineFor(rule: string): string {
+  return FIRST_LINES[rule.replace(/-unresolved$/, "")] ?? GENERIC_FIRST_LINE
 }
