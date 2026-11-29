@@ -45,6 +45,21 @@ function tokenValuesIn(node: unknown): readonly unknown[] {
   )
 }
 
+/** `adaptations` の規則のうち、字の段を変えるものの条件と字の設定。 */
+function typographyRulesIn(adaptations: {
+  readonly rules: readonly unknown[]
+}): readonly unknown[] {
+  return adaptations.rules.flatMap((rule) => {
+    if (typeof rule !== "object" || rule === null || !("value" in rule) || !("when" in rule)) {
+      return []
+    }
+    const { value, when } = rule
+    return typeof value === "object" && value !== null && "typography" in value
+      ? [{ when, typography: value.typography }]
+      : []
+  })
+}
+
 function overrideValues(node: unknown): readonly unknown[] {
   if (typeof node !== "object" || node === null) {
     return [node]
@@ -87,12 +102,15 @@ describe("tsukumo のテーマの定義", () => {
     ])
   })
 
-  it("写すのは色・コードの書体・本文の行の高さだけで、字の段・本文の書体・余白・角丸・影は Astryx の値のまま", () => {
+  it("写すのは色・コードの書体・本文の行の高さだけで、字の段はスマホの幅で詰めるほかは Astryx の値のまま、本文の書体・余白・角丸・影も Astryx の値のまま", () => {
     const { tokens, adaptations } = ownDefinition()
     const mirrored = /^--(?:color-|shadow-inset-)|^--font-family-code$|^--text-body-leading$/
 
     expect(Object.keys(tokens).filter((name) => !mirrored.test(name))).toEqual([])
-    expect(tokenValuesIn(adaptations)).toEqual(["var(--line-height-reading)"])
+    expect(new Set(tokenValuesIn(adaptations))).toEqual(new Set(["var(--line-height-reading)"]))
+    expect(typographyRulesIn(adaptations)).toEqual([
+      { when: { width: { below: "md" } }, typography: { scale: { base: 13 } } },
+    ])
   })
 
   it("16 進の色・長さの数・宣言の無いトークンを書いた値は、tokens でも adaptations の中でも拾う", () => {

@@ -34,7 +34,7 @@
     gap: var(--space-xs);
     min-width: 0;
   }
-  /* 立ち絵の側の下の角だけ尖らせる。高さが変わって本文が揺れないよう、字は3行で切る。 */
+  /* 立ち絵の側の下の角だけ尖らせる。セリフは切らずに全文を出す。 */
   .phone-balloon-bubble {
     min-width: 0;
     padding: var(--space-sm) var(--space-md);
@@ -58,11 +58,8 @@
   body:has([data-region="dispatch"] textarea:focus) .phone-balloon-body {
     display: none;
   }
+  /* 切らずに出すので、長いパスや URL も吹き出しの幅で折り返す。 */
   .phone-balloon-text {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    overflow-wrap: anywhere;
   }
 }

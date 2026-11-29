@@ -140,7 +140,7 @@ test.describe("会話の画面の段", () => {
     }
   })
 
-  test("390x844 では上から頭・本文・顔と吹き出し・入力欄の縦の1列で、スクロールするのは本文だけ。吹き出しは3行で切れ、境目の 760px は頭のまま、761px は柱の段に戻る。≡ の引き出しも開閉でき、開いたままビューポートを広げても本文が押せる", async ({
+  test("390x844 では上から頭・本文・顔と吹き出し・入力欄の縦の1列で、スクロールするのは本文だけ。吹き出しは切れずに全文が出て、境目の 760px は頭のまま、761px は柱の段に戻る。≡ の引き出しも開閉でき、開いたままビューポートを広げても本文が押せる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -172,11 +172,9 @@ test.describe("会話の画面の段", () => {
     expect(dispatchBox?.bottom).toBe(844)
     expect((await box(balloon)).bottom).toBeLessThanOrEqual(dispatchBox?.top ?? 0)
 
-    const clamped = await balloon.evaluate((element) => {
-      const text = element.firstElementChild
-      return text !== null && text.scrollHeight > text.clientHeight
-    })
-    expect(clamped).toBe(true)
+    const clipped = await balloon.evaluate((element) => element.scrollHeight > element.clientHeight)
+    expect(clipped).toBe(false)
+    await expect(balloon).toContainText(/念のため確かめてから進めたいのだ。$/u)
     const scroll = await page.evaluate(() => ({
       width: document.documentElement.scrollWidth,
       height: document.documentElement.scrollHeight,

@@ -90,10 +90,10 @@
 
 - **レポートの字の太さは 400・600・700 の3つ**。500 と 650 は隣と見分けられないので使わない。どの部品にどの太さを当てるかは部品ごとに決め、ここには役の列挙を置かない（列挙すると実際の使い方と食い違うため）。
 - **字の下限は 12px**（旧い決定は
-  `docs/history/decision.md`「screen-design.md 13.3 Type」）。これを割る字を足さない。Astryx の `--font-size-xs`（10px）より下の段は引かない。印と入口は
+  `docs/history/decision.md`「screen-design.md 13.3 Type」）。これを割る字を足さない。ただしスマホの幅（768px 未満）だけは段ごと1つ詰め、下限は 11px にする（読める大きさのまま1画面に入る量を増やすため。利用者が決めた）。Astryx の `--font-size-xs`（10px）より下の段は引かない。印と入口は
   役が違うので `--font-label` と `--font-action` に分けたまま、値は同じ段にしてある
-- **本文の行の高さだけは Astryx の値（広い画面 1.4286・触る画面 1.5）を使わず、`--line-height-reading`（1.7）で上書きする。** 長い日本語の段落が詰まるため。見出し・名札・ボタンの行の高さは Astryx のまま。狭い画面での字の引き上げは、触る画面の Astryx の組み直しに従い、`theme.css` に `@media (max-width: 760px)` で字の大きさを上げる規則は無い
-- 大きさは**この段だけ**（広い画面で 12・14・15・17・20・24px。触る画面で 14・16・17・19・22・26px。`--report-heading-2`（17px。`--font-size-lg`）と `--report-heading-3`（15px。本文の段 `--font-size-base` より 1px 大きい）は別のつまみで、入力欄の字 `--font-input`（1rem。iOS Safari がフォーカスで画面を拡大しない下限）は Astryx を引かない）。役の行は上の表のとおり複数の役が同じ大きさを使う。これ以外の寸法を足さない。段を増やすのは
+- **本文の行の高さだけは Astryx の値（広い画面 1.4286・触る画面 1.5）を使わず、`--line-height-reading`（1.7）で上書きする。** 長い日本語の段落が詰まるため。見出し・名札・ボタンの行の高さは Astryx のまま。字の段の切り替えは `tsukumo-theme.ts` の Astryx の適応（`adaptations`）だけが持ち、`theme.css` に `@media` で字の大きさを変える規則は無い。スマホの幅の段は、触る画面の組み直しより後ろの規則で上書きする
+- 大きさは**この段だけ**（広い画面で 12・14・15・17・20・24px。触る画面〔768px 以上 1024px 未満〕で 14・16・17・19・22・26px。スマホの幅〔768px 未満。指でもマウスでも〕で 11・13・14・16・19・22px。`--report-heading-2`（17px。`--font-size-lg`）と `--report-heading-3`（15px。本文の段 `--font-size-base` より 1px 大きい）は別のつまみで、入力欄の字 `--font-input`（1rem。iOS Safari がフォーカスで画面を拡大しない下限）は Astryx を引かない）。役の行は上の表のとおり複数の役が同じ大きさを使う。これ以外の寸法を足さない。段を増やすのは
   「差をはっきり見せたい」という要求があるときだけで、寄せられるところは寄せる。
   **`test/architecture/font-size.test.ts` が、`theme.css` 以外の `*.css` の `font-size` を `var(--font-*)`・`var(--report-heading-*)`・
   `em`・`%`・`inherit` と、部品の中で `--font-*` から導いた局所のつまみ（日記の `--diary-text`・`--diary-title` は `--font-heading`・`--font-heading-1` に縮める倍率 `--diary-scale` を掛けた値、

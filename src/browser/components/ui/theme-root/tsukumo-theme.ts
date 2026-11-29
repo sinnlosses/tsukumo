@@ -91,6 +91,10 @@ const tsukumoAdaptations = {
       when: { pointer: "coarse", width: { below: "lg" } },
       value: { tokens: readingLeadingTokens },
     },
+    {
+      when: { width: { below: "md" } },
+      value: { typography: { scale: { base: 13 } }, tokens: readingLeadingTokens },
+    },
   ],
 } satisfies ThemeAdaptations
 

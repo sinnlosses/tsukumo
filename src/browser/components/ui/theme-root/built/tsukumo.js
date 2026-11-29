@@ -580,6 +580,23 @@ export const tsukumoTheme = {
             "--text-body-leading": "var(--line-height-reading)"
           }
         }
+      },
+      {
+        "when": {
+          "width": {
+            "below": "md"
+          }
+        },
+        "value": {
+          "typography": {
+            "scale": {
+              "base": 13
+            }
+          },
+          "tokens": {
+            "--text-body-leading": "var(--line-height-reading)"
+          }
+        }
       }
     ]
   },
