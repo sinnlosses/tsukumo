@@ -44,46 +44,15 @@
 }
 /* 狭い画面だけに出る右の丸ボタン（<PhoneTurnAction>）。広い画面では消す。
    確かめの札は入力欄の `<form>`（位置の基準）の上に重ねる。 */
-.phone-turn-send,
-.phone-turn-stop {
-  display: none;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-.phone-turn-send {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--ground);
-  font-size: var(--font-heading);
-  font-weight: 700;
-}
-.phone-turn-send:disabled {
-  border-color: var(--rule);
-  background: transparent;
-  color: var(--ink-quiet);
-  cursor: not-allowed;
-}
-.phone-turn-stop-mark {
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--ink);
-}
+.phone-turn-action,
 .phone-turn-cover,
 .phone-turn-confirm {
   display: none;
 }
 @media (max-width: 760px) {
-  .phone-turn-send,
-  .phone-turn-stop {
-    display: grid;
+  .phone-turn-action {
+    display: contents;
+    --size-element-md: 44px;
   }
   .phone-turn-cover {
     display: block;

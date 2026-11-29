@@ -17,6 +17,7 @@ export type PhoneTurnActionModel =
       readonly kind: "send"
       readonly label: string
       readonly title: string
+      readonly emphasis: "solid" | "quiet"
       readonly disabled: boolean
     }
 
@@ -45,6 +46,7 @@ export function usePhoneTurnAction(): PhoneTurnActionModel {
     kind: "send",
     label: action.label,
     title: action.title,
+    emphasis: action.emphasis,
     disabled: action.disabled || !drafted,
   }
 }

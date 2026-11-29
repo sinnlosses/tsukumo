@@ -55,16 +55,20 @@ describe("PhoneTurnAction", () => {
 
   it("進行中でなければ ↑ で、打った字が無いあいだは押せず、打つと押せる", () => {
     renderAction({})
-    const send = typedElement(screen.getByRole("button", { name: "送信" }), HTMLButtonElement, "↑")
+    const send = typedElement(
+      screen.getByRole("button", { name: "送信" }),
+      HTMLButtonElement,
+      "送信ボタン",
+    )
     expect(send.type).toBe("submit")
-    expect(send.disabled).toBe(true)
+    expect(send.getAttribute("aria-disabled")).toBe("true")
     expect(screen.queryByRole("button", { name: "中断する" })).toBeNull()
 
     act(() => {
       useComposerDraft.getState().replaceDraft({ text: "架空の依頼", caret: 5 })
     })
 
-    expect(send.disabled).toBe(false)
+    expect(send.getAttribute("aria-disabled")).not.toBe("true")
   })
 
   it("バックグラウンドタスクだけが残っているときは ↑ のまま", () => {

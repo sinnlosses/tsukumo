@@ -120,6 +120,7 @@ export const DISPATCH_EXAMPLES: readonly ScreenPartExample[] = [
           kind="send"
           label="送信"
           title="⌘⏎ で送る"
+          emphasis="solid"
           disabled={false}
         />
         <PresentationalPhoneTurnAction

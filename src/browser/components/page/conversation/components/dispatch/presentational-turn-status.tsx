@@ -14,6 +14,9 @@ import styles from "./dispatch.module.css"
 import type { PhoneTurnActionModel } from "./hooks/use-phone-turn-action.ts"
 import type { TurnStatusModel } from "./hooks/use-turn-status.ts"
 
+/** 送信と中断の円形のボタンの中の絵の一辺（px）。 */
+const ACTION_ICON_SIZE = 16
+
 const PHONE_ASK_LABEL = "中断する"
 const PHONE_STOP_LABEL = "止める"
 const PHONE_KEEP_LABEL = "続ける"
@@ -22,27 +25,34 @@ const PHONE_CONFIRM_LABEL = "作業を止めるか確かめる"
 export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): ReactElement {
   if (props.kind === "send") {
     return (
-      <button
-        type="submit"
-        disabled={props.disabled}
-        className={styles["phone-turn-send"]}
-        aria-label={props.label}
-        title={props.title}
-      >
-        ↑
-      </button>
+      <div className={styles["phone-turn-action"]}>
+        <RoundButton
+          action={{ kind: "submit" }}
+          ariaLabel={props.label}
+          title={props.title}
+          disabled={props.disabled}
+          emphasis={props.emphasis}
+          className=""
+        >
+          <ArrowUp size={ACTION_ICON_SIZE} strokeWidth={2.4} aria-hidden="true" />
+        </RoundButton>
+      </div>
     )
   }
   return (
     <>
-      <button
-        type="button"
-        className={styles["phone-turn-stop"]}
-        aria-label={PHONE_ASK_LABEL}
-        onClick={props.onAsk}
-      >
-        <span className={styles["phone-turn-stop-mark"]} />
-      </button>
+      <div className={styles["phone-turn-action"]}>
+        <RoundButton
+          action={{ kind: "press", onClick: props.onAsk }}
+          ariaLabel={PHONE_ASK_LABEL}
+          title={PHONE_ASK_LABEL}
+          disabled={false}
+          emphasis="neutral"
+          className=""
+        >
+          <Square size={ACTION_ICON_SIZE} strokeWidth={2} fill="currentColor" aria-hidden="true" />
+        </RoundButton>
+      </div>
       {props.confirming && (
         <>
           <button
@@ -93,9 +103,6 @@ export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): Reac
     </>
   )
 }
-
-/** 送信と中断の円形のボタンの中の絵の一辺（px）。 */
-const ACTION_ICON_SIZE = 16
 
 type PresentationalTurnStatusProps = TurnStatusModel & {
   /** 経過の右、送信⇄中断の左に挟むもの（道具の行の「新規」）。 */
