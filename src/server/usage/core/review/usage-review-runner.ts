@@ -2,7 +2,7 @@
 // 始まりと終わりのイベントはここが流し、段・セリフ・結果は問い合わせのツールの handler が流す。
 //
 // 走らせる口は決して reject させない（起こせない・中断・時間切れはどれも終わりのイベント1つに落ちる）。
-// 依頼文・セリフ・結果の本文はログにもファイルにも書かない。ホームに書くのは受け付けた見直しの結果だけ。
+// 依頼文・セリフ・結果の本文はログにもファイルにも書かない。ホームに書くのは受け付けた見直しの結果と、済んだ実行の採用の控えだけ。
 
 import type { ExpressionChoice } from "../../../../shared/character-pack/expression-choice.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
@@ -17,6 +17,10 @@ import {
   type UsageProposalRunOutcome,
   type UsageReviewFindings,
 } from "../../../../shared/usage/usage-review.ts"
+import {
+  buildUsageProposalAdoption,
+  type UsageProposalAdoption,
+} from "./usage-proposal-adoption-record.ts"
 import { createUsageReviewIntake, type UsageReviewIntake } from "./usage-review-tool.ts"
 
 /** 見直しは 10 分で諦める（仮）。 */
@@ -109,6 +113,8 @@ export type UsageReviewRunnerPorts = {
   readonly hasTaskOperation: () => Promise<boolean>
   /** 受け付けた見直しの結果を、次の起動でも「前回の提案」として出せるようにホームへ書く。 */
   readonly writePreviousUsageReview: (reviewedAt: number, findings: UsageReviewFindings) => void
+  /** 実行が済んだ提案を、次の見直しで前後を比べられるようにホームの採用の控えへ書く。失敗しても投げない。 */
+  readonly writeUsageProposalAdoption: (adoption: UsageProposalAdoption) => void
   readonly now: () => number
 }
 
@@ -116,10 +122,11 @@ export type UsageReviewRunnerPorts = {
 export type UsageReviewRunner = {
   /** 見直しを `model` で始める。ほかが走っている・閉じた・パックが決まっていないときは断る。 */
   readonly startReview: (model: string, onEvent: (event: SessionEvent) => void) => boolean
-  /** 提案1件を `model` で実行する。断る条件は {@link startReview} と同じ。 */
+  /** 提案1件を `model` で実行する。`days` は提案が載っていた結果の期間の日数。断る条件は {@link startReview} と同じ。 */
   readonly runProposal: (
     proposal: RunnableUsageProposal,
     model: string,
+    days: number,
     onEvent: (event: SessionEvent) => void,
   ) => boolean
   /** 走っているものを止める。何も走っていなければ何もしない。 */
@@ -160,7 +167,7 @@ export function createUsageReviewRunner(ports: UsageReviewRunnerPorts): UsageRev
         onEvent({ kind: "usage-review-ended" })
       })
     },
-    runProposal: (proposal, model, onEvent) => {
+    runProposal: (proposal, model, days, onEvent) => {
       const pack = ports.readContext()
       if (pack === undefined) {
         return false
@@ -175,6 +182,9 @@ export function createUsageReviewRunner(ports: UsageReviewRunnerPorts): UsageRev
           onEvent,
           interruptSignal,
         )
+        if (outcome === "succeeded") {
+          recordAdoption(ports, proposal, days)
+        }
         onEvent({ kind: "usage-proposal-run-ended", key, outcome })
       })
     },
@@ -250,6 +260,26 @@ async function runProposal(
   } catch {
     // 実行中の失敗は、中断と同じ結果に畳む
     return abortedOutcome(interruptSignal)
+  }
+}
+
+/** 済んだ実行を採用の控えへ書く。疑似セッションの再生は採用に数えない。 */
+function recordAdoption(
+  ports: UsageReviewRunnerPorts,
+  proposal: RunnableUsageProposal,
+  days: number,
+): void {
+  if (ports.source.kind !== "query") {
+    return
+  }
+  const adoption = buildUsageProposalAdoption(proposal, days, ports.now())
+  if (adoption === undefined) {
+    return
+  }
+  try {
+    ports.writeUsageProposalAdoption(adoption)
+  } catch {
+    // 口は投げない約束だが、投げても終わりのイベントを落とすと実行が終わらないまま残る。
   }
 }
 

@@ -3,7 +3,7 @@
 //   疑似セッションの走りは本物の使用量に混ぜないので、context-usage・experience-metric・report-usage・throwaway-query には何も書かない口を渡す。
 //   token-usage と diagnostic は疑似でも本物を作る。
 // - トークン消費の画面の読み口。記録の読み口に「今日」を決めて渡す（`wireTokenUsage`）。
-// - 見直し。前回の結果の読み書きと、見直しの走りと、トークン消費の画面から届くコマンドの中身を選ぶ（`wireUsageReview`）。
+// - 見直し。前回の結果・見送り・採用の控えの読み書きと、見直しの走りと、トークン消費の画面から届くコマンドの中身を選ぶ（`wireUsageReview`）。
 
 import { todayLocalDateKey } from "../server/adapter/local-time.ts"
 import type { CharacterPack } from "../server/character-pack/adapter/character-pack.ts"
@@ -22,6 +22,7 @@ import {
   queryUsageProposal,
   queryUsageReview,
 } from "../server/usage/adapter/review/sdk-usage-review.ts"
+import { writeUsageProposalAdoption } from "../server/usage/adapter/review/usage-proposal-adoption.ts"
 import {
   readDismissedUsageProposalKeys,
   writeDismissedUsageProposalKey,
@@ -30,6 +31,8 @@ import { createThrowawayQueryLog } from "../server/usage/adapter/throwaway-query
 import { createTokenUsageLog } from "../server/usage/adapter/token-usage-log.ts"
 import type { TokenUsageProcedurePorts } from "../server/usage/adapter/token-usage-procedure.ts"
 import type { OpenTaskReader } from "../server/usage/adapter/tw-claim-list.ts"
+import { buildUsageProposalAdoption } from "../server/usage/core/review/usage-proposal-adoption-record.ts"
+import type { FoundUsageProposal } from "../server/usage/core/review/usage-proposal-find.ts"
 import type { UsageReviewCommandPorts } from "../server/usage/core/review/usage-review-command.ts"
 import {
   createUsageReviewRunner,
@@ -138,6 +141,7 @@ export function wireUsageReview(
     dismissedKeys: () => readDismissedUsageProposalKeys(),
     hasTaskOperation: async () => (await readBeadsWorkspace(context.cwd)).kind === "found",
     writePreviousUsageReview,
+    writeUsageProposalAdoption,
     now: context.now,
   })
   return {
@@ -146,7 +150,11 @@ export function wireUsageReview(
       readPreviousUsageReview: () =>
         withoutDismissedProposals(readPreviousUsageReview(), readDismissedUsageProposalKeys()),
     },
-    commands: { dismissUsageProposal, runner },
+    commands: {
+      dismissUsageProposal,
+      adoptUsageProposal: (found) => adoptUsageProposal(context, found),
+      runner,
+    },
     noteLaunched: (seed) => {
       latest = {
         persona: seed.pack.persona ?? "",
@@ -243,4 +251,26 @@ function dismissUsageProposal(dismiss: UsageProposalKeyInput): SessionEvent {
   const key = usageProposalKey(dismiss)
   writeDismissedUsageProposalKey(key)
   return { kind: "usage-proposal-dismissed", key }
+}
+
+/**
+ * 「自分でやった」を押した提案を採用の控えに書く。疑似セッションと、検証指標の値が無い提案は書かない（`recorded: false`）。
+ * 書き込みは失敗しても例外を投げないので、返すイベントは常に1つ。
+ */
+function adoptUsageProposal(
+  context: Pick<WiringContext, "driver" | "now">,
+  { proposal, days }: FoundUsageProposal,
+): SessionEvent {
+  const adoption =
+    context.driver.kind === "fake"
+      ? undefined
+      : buildUsageProposalAdoption(proposal, days, context.now())
+  if (adoption !== undefined) {
+    writeUsageProposalAdoption(adoption)
+  }
+  return {
+    kind: "usage-proposal-adopted",
+    key: usageProposalKey(proposal),
+    recorded: adoption !== undefined,
+  }
 }

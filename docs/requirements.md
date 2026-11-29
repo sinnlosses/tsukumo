@@ -52,7 +52,7 @@
 | `docs/requirements/screen-layout.md`              | 4.7 画面レイアウト（biim 風の3列、1枚の HTML にまとめた形、狭い画面での見せ方）。                        |
 | `docs/requirements/session-restore-condition.md`  | 4.8 セッションの復元の後半。                                                                             |
 | `docs/requirements/session-restore.md`            | 4.8 セッションの復元の前半。                                                                             |
-| `docs/requirements/token-usage-review.md`         | 4.12 トークン消費の見直し（見直しの2つのツール、見直しの寿命、提案の識別子と実行、見送りと前回の結果）。 |
+| `docs/requirements/token-usage-review.md`         | 4.12 トークン消費の見直し（見直しの2つのツール、寿命、提案の識別子と実行、見送り・採用と、前回の結果）。 |
 
 ## 4. 機能要件
 

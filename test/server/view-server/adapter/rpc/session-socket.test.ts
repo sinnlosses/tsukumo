@@ -114,6 +114,7 @@ async function start(openFileResult = true): Promise<Started> {
       chat: { forgetRememberedLine: unexpected },
       usageReview: {
         dismissUsageProposal: unexpected,
+        adoptUsageProposal: unexpected,
         runner: { startReview: unexpected, runProposal: unexpected, interrupt: unexpected },
       },
       host: {

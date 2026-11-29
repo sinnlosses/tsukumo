@@ -125,6 +125,11 @@ function defaultSessionManagerOptions() {
       kind: "usage-proposal-dismissed",
       key: usageProposalKey(dismiss),
     }),
+    adoptUsageProposal: ({ proposal }) => ({
+      kind: "usage-proposal-adopted",
+      key: usageProposalKey(proposal),
+      recorded: false,
+    }),
     runner: { startReview: () => false, runProposal: () => false, interrupt: () => {} },
   } satisfies Partial<SessionManagerOptions & FlatCommandPorts>
 }
@@ -150,6 +155,7 @@ export function createSessionManager(
     deleteCharacter,
     forgetRememberedLine,
     dismissUsageProposal,
+    adoptUsageProposal,
     runner,
     openFile,
     ...rest
@@ -181,7 +187,7 @@ export function createSessionManager(
         clearSeat: () => Promise.resolve(undefined),
       },
       chat: { forgetRememberedLine },
-      usageReview: { dismissUsageProposal, runner },
+      usageReview: { dismissUsageProposal, adoptUsageProposal, runner },
       host: { openFile },
       reportExport: UNUSED_REPORT_EXPORT_PORTS,
       workflowSetting: {

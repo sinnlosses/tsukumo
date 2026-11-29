@@ -30,6 +30,7 @@ export const FRAME_ERROR_REASON = {
   forgetRememberedLineFailed: "覚えたことを消せなかった",
   forgetRememberedLineOutsideChat: "覚えたことを消せるのは雑談モードのときだけ",
   usageProposalDismissFailed: "提案を見送れなかった",
+  usageProposalAdoptFailed: "提案を控えられなかった",
   usageReviewRunning:
     "見直しか提案の実行が走っている最中は、ほかを始められない（終わるか止めると頼める）",
   usageProposalNotFound: "その提案が見つからない（見直しをやり直すと出てくる）",

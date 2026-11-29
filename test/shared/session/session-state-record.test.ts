@@ -84,6 +84,7 @@ describe("applySessionEvent（見直し）", () => {
         outcome: "succeeded",
       },
       { kind: "usage-proposal-dismissed", key: "memory-file:~/.claude/CLAUDE.md" },
+      { kind: "usage-proposal-adopted", key: "memory-file:~/.claude/CLAUDE.md", recorded: true },
     ]
     const after = events.reduce((state, event) => applySessionEvent(state, event, 700), before)
 

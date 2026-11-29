@@ -38,6 +38,7 @@ export const TSUKUMO_HOME_PLACES = {
   architectureMapViewed: "architecture-map-viewed.json",
   previousUsageReview: "usage-review.json",
   dismissedUsageProposal: "usage-review-dismissed.json",
+  usageProposalAdoption: "usage-proposal-adoptions.json",
   chatSummary: "chat-summary",
   chatArchive: "chat-archive",
   diagnostic: "diagnostic",

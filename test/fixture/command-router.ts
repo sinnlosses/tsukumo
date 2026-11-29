@@ -214,9 +214,14 @@ export function createRecordingPorts(
         kind: "usage-proposal-dismissed",
         key: usageProposalKey(dismiss),
       }),
+      adoptUsageProposal: ({ proposal }) => ({
+        kind: "usage-proposal-adopted",
+        key: usageProposalKey(proposal),
+        recorded: true,
+      }),
       runner: {
         startReview: (model, onEvent) => runUsageReview(`start:${model}`, onEvent),
-        runProposal: (proposal, model, onEvent) =>
+        runProposal: (proposal, model, _days, onEvent) =>
           runUsageReview(`runProposal:${usageProposalKey(proposal)}:${model}`, onEvent),
         interrupt: () => {
           usageReviewCalls.push("interrupt")

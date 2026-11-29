@@ -38,4 +38,6 @@ export const usageReviewContract = {
    * 次の見直しでも出さない。取り消す口は無い。
    */
   dismissProposal: commandBase.input(usageProposalKeyInput),
+  /** ボタンが「自分でやった」の提案を押したことを、採用の控えに残す。問い合わせは起こさない。 */
+  adoptProposal: commandBase.input(usageProposalKeyInput),
 }

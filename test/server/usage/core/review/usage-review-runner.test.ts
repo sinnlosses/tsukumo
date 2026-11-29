@@ -98,6 +98,7 @@ function ports(
     dismissedKeys: () => [],
     hasTaskOperation: async () => true,
     writePreviousUsageReview: () => {},
+    writeUsageProposalAdoption: () => {},
     now: () => 1_000,
     ...overrides,
   }
@@ -165,7 +166,7 @@ describe("createUsageReviewRunner（見直し）", () => {
 
     expect(runner.startReview(MODEL, onEvent)).toBe(true)
     expect(runner.startReview(MODEL, onEvent)).toBe(false)
-    expect(runner.runProposal(PROPOSAL, MODEL, onEvent)).toBe(false)
+    expect(runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)).toBe(false)
 
     runner.interrupt()
     await vi.waitFor(() => expect(events.at(-1)).toEqual({ kind: "usage-review-ended" }))
@@ -179,7 +180,7 @@ describe("createUsageReviewRunner（見直し）", () => {
     const { events, onEvent } = recorder()
 
     expect(runner.startReview(MODEL, onEvent)).toBe(false)
-    expect(runner.runProposal(PROPOSAL, MODEL, onEvent)).toBe(false)
+    expect(runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)).toBe(false)
     expect(events).toEqual([])
   })
 
@@ -208,7 +209,7 @@ describe("createUsageReviewRunner（提案の実行）", () => {
     )
     const { events, onEvent } = recorder()
 
-    expect(runner.runProposal(PROPOSAL, MODEL, onEvent)).toBe(true)
+    expect(runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)).toBe(true)
 
     await vi.waitFor(() =>
       expect(events).toEqual([
@@ -231,7 +232,7 @@ describe("createUsageReviewRunner（提案の実行）", () => {
     )
     const { events, onEvent } = recorder()
 
-    runner.runProposal(PROPOSAL, MODEL, onEvent)
+    runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)
 
     await vi.waitFor(() =>
       expect(events.at(-1)).toEqual({
@@ -246,7 +247,7 @@ describe("createUsageReviewRunner（提案の実行）", () => {
     const runner = createUsageReviewRunner(ports(querySource(reviewWithResult, hangingProposal)))
     const { events, onEvent } = recorder()
 
-    runner.runProposal(PROPOSAL, MODEL, onEvent)
+    runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)
     runner.interrupt()
 
     await vi.waitFor(() =>
@@ -281,7 +282,7 @@ describe("createUsageReviewRunner（疑似セッションの再生）", () => {
 
     runner.startReview(MODEL, review.onEvent)
     await vi.waitFor(() => expect(review.events.at(-1)).toEqual({ kind: "usage-review-ended" }))
-    runner.runProposal(PROPOSAL, MODEL, proposal.onEvent)
+    runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, proposal.onEvent)
     await vi.waitFor(() =>
       expect(proposal.events.at(-1)).toEqual({
         kind: "usage-proposal-run-ended",

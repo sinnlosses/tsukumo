@@ -8,12 +8,9 @@ import { FRAME_ERROR_REASON } from "../../../../shared/frame-error-reason.ts"
 import { BUILTIN_SESSION_DEFAULT } from "../../../../shared/session/session-default.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionState } from "../../../../shared/session/session-state.ts"
-import {
-  isRunnableUsageProposal,
-  type UsageProposal,
-  usageProposalKey,
-} from "../../../../shared/usage/usage-proposal.ts"
+import { isRunnableUsageProposal } from "../../../../shared/usage/usage-proposal.ts"
 import type { CommandEventSink, FeatureCommandTable } from "../../../core/command-receiver.ts"
+import { type FoundUsageProposal, findUsageProposalWithDays } from "./usage-proposal-find.ts"
 import type { UsageReviewRunner } from "./usage-review-runner.ts"
 
 export type UsageReviewCommandPorts = {
@@ -22,6 +19,8 @@ export type UsageReviewCommandPorts = {
    * 書き込みは失敗しても投げない口なので、返すイベントは常に1つ。
    */
   readonly dismissUsageProposal: (dismissal: UsageProposalKeyInput) => SessionEvent
+  /** 「自分でやった」の提案を採用の控えに書き、`usage-proposal-adopted` を返す。書かなかったときもイベントは1つ。 */
+  readonly adoptUsageProposal: (adoption: FoundUsageProposal) => SessionEvent
   readonly runner: Pick<UsageReviewRunner, "startReview" | "runProposal" | "interrupt">
 }
 
@@ -53,11 +52,11 @@ export function usageReviewCommands(
     runProposal: {
       kind: "call",
       receive: async (input) => {
-        const proposal = findUsageProposal(session.state(), input)
+        const found = findUsageProposalWithDays(session.state(), input)
         return (
-          proposal !== undefined &&
-          isRunnableUsageProposal(proposal) &&
-          ports.runner.runProposal(proposal, model(), emit)
+          found !== undefined &&
+          isRunnableUsageProposal(found.proposal) &&
+          ports.runner.runProposal(found.proposal, model(), found.days, emit)
         )
       },
       failure: FRAME_ERROR_REASON.usageReviewRunning,
@@ -76,20 +75,16 @@ export function usageReviewCommands(
       receive: ports.dismissUsageProposal,
       failure: FRAME_ERROR_REASON.usageProposalDismissFailed,
     },
+    // 起こし直さない。見つからない提案と、ボタンが self でない提案は断る。
+    adoptProposal: {
+      kind: "write",
+      receive: (input) => {
+        const found = findUsageProposalWithDays(session.state(), input)
+        return found !== undefined && found.proposal.followUp === "self"
+          ? ports.adoptUsageProposal(found)
+          : undefined
+      },
+      failure: FRAME_ERROR_REASON.usageProposalAdoptFailed,
+    },
   }
-}
-
-/** いまの結果、無ければ前回の結果から、識別子が同じ提案を引く。 */
-export function findUsageProposal(
-  state: Pick<SessionState, "usageReview" | "previousUsageReview">,
-  input: UsageProposalKeyInput,
-): UsageProposal | undefined {
-  const key = usageProposalKey(input)
-  const proposals = [
-    ...(state.usageReview.kind === "result" ? state.usageReview.findings.proposals : []),
-    ...(state.previousUsageReview.kind === "found"
-      ? state.previousUsageReview.findings.proposals
-      : []),
-  ]
-  return proposals.find((proposal) => usageProposalKey(proposal) === key)
 }

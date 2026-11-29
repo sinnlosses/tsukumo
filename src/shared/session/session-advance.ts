@@ -412,6 +412,7 @@ const SESSION_EVENT_FOLDS = {
   "usage-proposal-run-started": advanceByUsageReview,
   "usage-proposal-run-ended": advanceByUsageReview,
   "usage-proposal-dismissed": advanceByUsageReview,
+  "usage-proposal-adopted": advanceByUsageReview,
   "diary-requested": advanceByDiary,
   "diary-drafting": advanceByDiary,
   "diary-stage": advanceByDiary,

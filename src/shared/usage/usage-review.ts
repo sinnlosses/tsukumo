@@ -188,6 +188,8 @@ export type UsageReviewEvent =
     }
   /** 提案を1件見送った（画面の `usageReview.dismissProposal` コマンド）。`key` は `usageProposalKey` と同じ形（`kind:target`）。 */
   | { readonly kind: "usage-proposal-dismissed"; readonly key: string }
+  /** 「自分でやった」を押した（画面の `usageReview.adoptProposal` コマンド）。`recorded` は採用の控えに書いたか。 */
+  | { readonly kind: "usage-proposal-adopted"; readonly key: string; readonly recorded: boolean }
 
 /** 見直しのイベント1件を畳む。`at` はイベントの時刻。 */
 export function applyUsageReviewEvent(
@@ -271,6 +273,8 @@ export function applyUsageReviewEvent(
               }
             : fields.previousUsageReview,
       }
+    case "usage-proposal-adopted":
+      return fields
   }
 }
 

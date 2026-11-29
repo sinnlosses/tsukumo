@@ -84,6 +84,7 @@ const SESSION_EVENT_KINDS = {
   "usage-proposal-run-started": true,
   "usage-proposal-run-ended": true,
   "usage-proposal-dismissed": true,
+  "usage-proposal-adopted": true,
   "diary-written": true,
   "diary-requested": true,
   "diary-drafting": true,

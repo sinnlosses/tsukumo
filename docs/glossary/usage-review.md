@@ -87,7 +87,7 @@
 
 ## 提案の欄と効果の追跡
 
-この節の語の形は `docs/architecture/adr/0097-usage-proposal-fields-and-tracking.md` が決めた。分類・検証指標・単発の大口・効果の識別子はコードにあり（`src/shared/usage/usage-proposal.ts`・`src/shared/usage/usage-review.ts`）、「予定」の印の括弧は、まだコードに無い語を持つ後段（採用の控え）を指す。
+この節の語の形は `docs/architecture/adr/0097-usage-proposal-fields-and-tracking.md` が決めた。分類・検証指標・単発の大口・効果・採用の識別子はコードにある（`src/shared/usage/usage-proposal.ts`・`src/shared/usage/usage-review.ts`・`src/server/usage/core/review/usage-proposal-adoption-record.ts`）。
 
 ### 分類
 
@@ -114,14 +114,14 @@
 
 ### 採用
 
-- **英語識別子（予定。採用の控え）**: `adopt`（採用の口は `delegate` / `task` / `self`。`self` は「自分でやった」のボタン）
+- **英語識別子**: `adopt`（画面のコマンドは `usageReview.adoptProposal`、イベントは `usage-proposal-adopted`。採用の口は `delegate` / `task` / `self`。`self` は「自分でやった」のボタン）
 - **定義**: 提案を実際に行ったと数えること。**「tsukumo に頼む」か「タスクにする」の実行が済んだ（`succeeded`）とき**と、**「自分でやった」を押したとき**の3つ
 - **注記**: 失敗・中断・疑似セッションでは採用にしない。「自分でやった」は問い合わせを起こさない
 - **避ける言い方**: 適用、実施済み（実行が済んだだけと紛れる）
 
 ### 採用の控え
 
-- **英語識別子（予定。採用の控え）**: `usageProposalAdoption`（ホームの `usage-proposal-adoptions.json`）
+- **英語識別子**: `usageProposalAdoption`（ホームの `usage-proposal-adoptions.json`。読み書きは `usage-proposal-adoption.ts`）
 - **定義**: 採用した提案を、次の見直しで比べるまで残すホームの1ファイル。1件は提案の識別子・検証指標の名前と単位・採用時の値・期間の日数・採用の時刻と口
 - **注記**: 見送りの控えと同じ扱い（版つき・読めなければ空）。**会話の文面と提案の見出しの文は入れない**。
   同じ識別子は1件で、後の採用で置き換わる。次の見直しの結果を受け付けると、その見直しで渡した控えは外れる

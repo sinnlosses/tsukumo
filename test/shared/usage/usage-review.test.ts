@@ -214,4 +214,13 @@ describe("applyUsageReviewEvent", () => {
 
     expect(fold(running, [[800, { kind: "usage-proposal-dismissed", key: KEY }]])).toEqual(running)
   })
+
+  it("「自分でやった」は控えたかどうかに関わらず何も変えない", () => {
+    expect(
+      fold(RESULT, [
+        [800, { kind: "usage-proposal-adopted", key: KEY, recorded: true }],
+        [900, { kind: "usage-proposal-adopted", key: KEY, recorded: false }],
+      ]),
+    ).toEqual(RESULT)
+  })
 })
