@@ -34,6 +34,7 @@ import {
   answerWorkPlanCall,
   WORK_PLAN_CURRENT_DESCRIPTION,
   WORK_PLAN_DELEGATED_RANGE_DESCRIPTION,
+  WORK_PLAN_ESTIMATE_DESCRIPTION,
   WORK_PLAN_FINISHED_IN_GROUP_DESCRIPTION,
   WORK_PLAN_PHASE_SUMMARY_DESCRIPTION,
   WORK_PLAN_PHASES_DESCRIPTION,
@@ -63,6 +64,7 @@ export function workPlanTool(review: CallReview) {
       phaseSummary: workPlanShape.phaseSummary.describe(WORK_PLAN_PHASE_SUMMARY_DESCRIPTION),
       delegatedRange: workPlanShape.delegatedRange.describe(WORK_PLAN_DELEGATED_RANGE_DESCRIPTION),
       skippedPhases: workPlanShape.skippedPhases.describe(WORK_PLAN_SKIPPED_PHASES_DESCRIPTION),
+      estimate: workPlanShape.estimate.describe(WORK_PLAN_ESTIMATE_DESCRIPTION),
     },
     async (input) => {
       const answer = answerWorkPlanCall(review, input)

@@ -61,6 +61,7 @@ const NO_WORK_PLAN = { kind: "none" } as const satisfies LatestWorkPlan
 export function workPlanOf(plan: WorkPlan): PlannedWorkPlan {
   return {
     kind: "planned",
+    estimate: plan.estimate,
     phases: plan.phases,
     phaseIds: plan.phaseIds,
     current: plan.current,
@@ -231,6 +232,7 @@ function closedByReport(plan: PlannedWorkPlan): PlannedWorkPlan {
   return phaseCount(plan.phases) - finishedPhaseCount(plan) === 1
     ? {
         kind: "planned",
+        estimate: plan.estimate,
         phases: plan.phases,
         phaseIds: plan.phaseIds,
         current: plan.phases.length,

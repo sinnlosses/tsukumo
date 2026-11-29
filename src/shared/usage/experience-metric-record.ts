@@ -16,10 +16,13 @@
 import { z } from "zod"
 
 /** 行の形の版。形を変えたら上げ、古い行と見分ける。 */
-export const EXPERIENCE_METRIC_FORMAT_VERSION = 3 satisfies number
+export const EXPERIENCE_METRIC_FORMAT_VERSION = 5 satisfies number
 
-/** 読める版。版1は `split` の行が無い時代、版2は `reading` の行が無い時代の行で、`conclusion`・`recovery` の形は版3と同じ。 */
-const readableVersionSchema = z.literal([1, 2, EXPERIENCE_METRIC_FORMAT_VERSION])
+/**
+ * 読める版。版1は `split` の行が無い時代、版2は `reading` の行が無い時代の行で、`conclusion`・`recovery` の形は版3と同じ。
+ * 版4は読まずに落とす。版5の `conclusion` の行は、ワークプランの見積もりと付帯の欄を持つ。
+ */
+const readableVersionSchema = z.literal([1, 2, 3, EXPERIENCE_METRIC_FORMAT_VERSION])
 
 /** 会話の画面の3つの仕切り（固定の語彙）。表に並べる順でもある。 */
 export const SPLIT_DIVIDERS = [
@@ -53,6 +56,14 @@ const conclusionRecordSchema = z
     askingMs: z.number(),
     /** 答え待ちに入った回数（重なったお伺いは1回）。 */
     askCount: z.number(),
+    /** 依頼の中で最初に受け取った見積もり（分）。無い依頼は持たない。 */
+    estimate: z.object({ minMinutes: z.number(), maxMinutes: z.number() }).readonly().optional(),
+    /** 委譲したか。版5の行はいつも持ち、版3以前の行には無い。 */
+    delegated: z.boolean().optional(),
+    /** ワークプランの段の数。版5の行はいつも持ち、版3以前の行には無い。 */
+    phaseCount: z.number().optional(),
+    /** `report` のフェーズの閉じ方が `stopped` だったか。版5の行はいつも持ち、版3以前の行には無い。 */
+    planStopped: z.boolean().optional(),
   })
   .readonly()
 
@@ -73,7 +84,7 @@ const recoveryRecordSchema = z
 /** 仕切りを離した1回。動かしている途中は書かない。 */
 const splitRecordSchema = z
   .object({
-    v: z.literal([2, EXPERIENCE_METRIC_FORMAT_VERSION]),
+    v: z.literal([2, 3, EXPERIENCE_METRIC_FORMAT_VERSION]),
     /** ISO 8601（オフセット付き）。離した時刻。 */
     at: isoAtSchema,
     sessionId: z.string(),
@@ -89,7 +100,7 @@ const splitRecordSchema = z
 /** 最終レポートを閉じてから、次の依頼を送るまで。本文は残さず、字数・表率・図の有無だけを持つ。 */
 const readingRecordSchema = z
   .object({
-    v: z.literal(EXPERIENCE_METRIC_FORMAT_VERSION),
+    v: z.literal([3, EXPERIENCE_METRIC_FORMAT_VERSION]),
     /** ISO 8601（オフセット付き）。次の依頼を送った時刻。 */
     at: isoAtSchema,
     sessionId: z.string(),

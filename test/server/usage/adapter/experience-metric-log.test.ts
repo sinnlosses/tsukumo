@@ -43,6 +43,9 @@ function conclusion(when: number): ConclusionEntry {
     untilConclusionMs: 95_000,
     askingMs: 12_000,
     askCount: 1,
+    delegated: false,
+    phaseCount: 0,
+    planStopped: false,
   }
 }
 
@@ -125,8 +128,14 @@ describe("createExperienceMetricLog", () => {
       "untilConclusionMs",
       "askingMs",
       "askCount",
+      "delegated",
+      "phaseCount",
+      "planStopped",
     ])
-    expect(record).toMatchObject({ v: EXPERIENCE_METRIC_FORMAT_VERSION, moment: "deliver" })
+    expect(record).toMatchObject({
+      v: EXPERIENCE_METRIC_FORMAT_VERSION,
+      moment: "deliver",
+    })
     expect(JSON.stringify(record)).toMatch(/"at":"2026-09-22T09:00:00[+-]\d{2}:\d{2}"/)
   })
 
@@ -160,6 +169,9 @@ describe("createExperienceMetricLog", () => {
         "untilConclusionMs",
         "askingMs",
         "askCount",
+        "delegated",
+        "phaseCount",
+        "planStopped",
         "hands",
         "untilRecoveryMs",
         "claude-session-1",
@@ -273,6 +285,66 @@ describe("readRange", () => {
     expect(
       log.readRange({ startDate: "2026-09-22", endDate: "2026-09-22" }).map((e) => e.kind),
     ).toEqual(["conclusion", "recovery"])
+  })
+
+  it("見積もりと付帯の欄を書き、読み戻す。見積もりの無い件は欄ごと書かない", async () => {
+    const log = createExperienceMetricLog(root())
+    const estimated: ConclusionEntry = {
+      ...conclusion(at(9, 0)),
+      estimate: { minMinutes: 10, maxMinutes: 25 },
+      delegated: true,
+      phaseCount: 4,
+      planStopped: true,
+    }
+    log.append(estimated)
+    log.append(conclusion(at(9, 30)))
+    await log.flush()
+
+    const [withEstimate, without] = readLines("2026-09-22.jsonl")
+    expect(withEstimate).toMatchObject({
+      v: EXPERIENCE_METRIC_FORMAT_VERSION,
+      estimate: { minMinutes: 10, maxMinutes: 25 },
+      delegated: true,
+      phaseCount: 4,
+      planStopped: true,
+    })
+    expect(without).not.toHaveProperty("estimate")
+    expect(log.readRange({ startDate: "2026-09-22", endDate: "2026-09-22" })).toEqual([
+      estimated,
+      conclusion(at(9, 30)),
+    ])
+  })
+
+  it("版1〜3の閉じた依頼の行は無い欄を無いものとして読み、版4の行は落とす", async () => {
+    const log = createExperienceMetricLog(root())
+    log.append(conclusion(at(9, 0)))
+    await log.flush()
+    const row = (v: number) => ({
+      v,
+      at: "2026-09-22T10:00:00+09:00",
+      sessionId: "claude-session-1",
+      kind: "conclusion",
+      moment: "deliver",
+      untilConclusionMs: 1000,
+      askingMs: 0,
+      askCount: 0,
+    })
+    const lines = [1, 2, 3, 4].map((v) => JSON.stringify(row(v))).join("\n")
+    appendFileSync(join(root(), "2026-09-22.jsonl"), `${lines}\n`)
+
+    const entries = log.readRange({
+      startDate: "2026-09-22",
+      endDate: "2026-09-22",
+    })
+    expect(entries).toHaveLength(4)
+    for (const entry of entries) {
+      expect(entry).toMatchObject({
+        delegated: false,
+        phaseCount: 0,
+        planStopped: false,
+      })
+      expect(entry).not.toHaveProperty("estimate")
+    }
   })
 
   it("壊れた行・版が違う行は落とし、正しい行は残す", async () => {

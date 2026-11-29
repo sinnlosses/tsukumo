@@ -12,6 +12,7 @@ import {
 } from "../../../../shared/session/conversation-moment.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionState } from "../../../../shared/session/session-state.ts"
+import { phaseCount, type WorkEstimate } from "../../../../shared/session/work-plan.ts"
 import type {
   ClosedMoment,
   SplitDivider,
@@ -57,6 +58,14 @@ export type ConclusionEntry = {
   readonly untilConclusionMs: number
   readonly askingMs: number
   readonly askCount: number
+  /** 依頼の中で最初に受け取った見積もり。`work_plan` を呼ばない依頼と、見積もりを省いた依頼は持たない。 */
+  readonly estimate?: WorkEstimate
+  /** 依頼の中のワークプランが委譲先のフェーズの範囲を持ったか。 */
+  readonly delegated: boolean
+  /** 最後に受け取ったワークプランの段の数。ワークプランが無ければ 0。 */
+  readonly phaseCount: number
+  /** `report` のフェーズの閉じ方が `stopped` だったか。 */
+  readonly planStopped: boolean
 }
 
 /** つまずいてから、次に依頼が `deliver` で閉じるまで。 */
@@ -155,7 +164,22 @@ type OpenExchange = {
   readonly asking: { readonly kind: "idle" } | { readonly kind: "asking"; readonly since: number }
   readonly askingMs: number
   readonly askCount: number
+  readonly plan: PlanTally
 }
+
+/** 開いている依頼のワークプランの勘定。見積もりは最初に受け取ったものから動かさない。 */
+type PlanTally = {
+  readonly estimate?: WorkEstimate
+  readonly delegated: boolean
+  readonly phaseCount: number
+  readonly planStopped: boolean
+}
+
+const NO_PLAN_TALLY = {
+  delegated: false,
+  phaseCount: 0,
+  planStopped: false,
+} as const satisfies PlanTally
 
 type Recovery =
   | { readonly kind: "none" }
@@ -192,6 +216,7 @@ function stepExperience(
             asking: { kind: "idle" },
             askingMs: 0,
             askCount: 0,
+            plan: NO_PLAN_TALLY,
           },
           recovery: countHand(tally.recovery),
         }
@@ -201,7 +226,7 @@ function stepExperience(
   if (requested.last.kind === "unsynced") {
     return { tally: seen, entries: [] }
   }
-  const exchange = followAsking(seen.exchange, moment, at)
+  const exchange = followPlan(followAsking(seen.exchange, moment, at), event)
   if (exchange.kind === "open" && (moment === "deliver" || moment === "stumble")) {
     return closeExchange(seen, exchange, moment, state, at)
   }
@@ -343,6 +368,33 @@ function followAsking(
   return exchange
 }
 
+/** `work_plan` の呼び出しと `report` のフェーズの閉じ方を、開いている依頼の勘定に積む。 */
+function followPlan(
+  exchange: ExperienceTally["exchange"],
+  event: SessionEvent,
+): ExperienceTally["exchange"] {
+  if (exchange.kind === "none") {
+    return exchange
+  }
+  const { plan } = exchange
+  if (event.kind === "work-plan") {
+    const estimate = plan.estimate ?? event.estimate
+    return {
+      ...exchange,
+      plan: {
+        ...(estimate === undefined ? {} : { estimate }),
+        delegated: plan.delegated || event.delegatedRange.kind !== "none",
+        phaseCount: phaseCount(event.phases),
+        planStopped: plan.planStopped,
+      },
+    }
+  }
+  if (event.kind === "report" && event.workPlanClosing === "stopped") {
+    return { ...exchange, plan: { ...plan, planStopped: true } }
+  }
+  return exchange
+}
+
 /**
  * 開いていた依頼が閉じた。閉じた依頼を1行、`deliver` で閉じて立ち直り待ちだったら立ち直りも1行書く。
  * セッションIDが分からないうちは、勘定だけ進めて行は書かない。
@@ -377,6 +429,7 @@ function closeExchange(
     untilConclusionMs: at - exchange.requestedAt,
     askingMs: exchange.askingMs,
     askCount: exchange.askCount,
+    ...exchange.plan,
   }
   const recoveries: readonly RecoveryEntry[] =
     recovered && recovery.kind === "recovering"

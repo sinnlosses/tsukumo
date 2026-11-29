@@ -12,6 +12,7 @@ import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../src/shared/session/session-state.ts"
+import { parseWorkPlan } from "../../../../../src/shared/session/work-plan.ts"
 import { reportOfDrawn } from "../../../../fixture/report-event.ts"
 import { requestEvent } from "../../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
@@ -31,14 +32,22 @@ const SESSION_INFO: SessionEvent = {
 }
 
 const REQUEST = requestEvent(REQUEST_MARK)
-const COMPLETED: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
+const COMPLETED: SessionEvent = {
+  kind: "turn-finished",
+  outcome: { kind: "completed" },
+}
 const FAILED: SessionEvent = {
   kind: "turn-finished",
   outcome: { kind: "failed", cause: { kind: "api-error" } },
 }
 
 function permission(id: string): PendingAsk {
-  return { kind: "permission", id, toolName: "Bash", input: { command: REQUEST_MARK } }
+  return {
+    kind: "permission",
+    id,
+    toolName: "Bash",
+    input: { command: REQUEST_MARK },
+  }
 }
 
 function pending(...asks: readonly PendingAsk[]): SessionEvent {
@@ -87,8 +96,112 @@ describe("createExperienceMetricRecorder", () => {
         untilConclusionMs: 30_000,
         askingMs: 0,
         askCount: 0,
+        delegated: false,
+        phaseCount: 0,
+        planStopped: false,
       },
     ])
+  })
+
+  describe("ワークプランの見積もり", () => {
+    const planCall = (input: object): SessionEvent => {
+      const plan = parseWorkPlan({
+        phases: ["架空の調べ", "架空の実装"],
+        current: 0,
+        ...input,
+      })
+      if (plan === undefined) {
+        throw new Error("fixture plan must parse")
+      }
+      return { kind: "work-plan", ...plan }
+    }
+
+    it("最初に受け取った見積もりを残し、出し直しでは差し替えない", () => {
+      const { entries, send } = createHarness()
+
+      send(10, REQUEST)
+      send(12, planCall({ estimate: { minMinutes: 5, maxMinutes: 10 } }))
+      send(
+        20,
+        planCall({
+          current: 1,
+          phaseSummary: "架空のまとめ",
+          estimate: { minMinutes: 20, maxMinutes: 30 },
+        }),
+      )
+      send(40, COMPLETED)
+
+      expect(entries).toMatchObject([
+        {
+          estimate: { minMinutes: 5, maxMinutes: 10 },
+          delegated: false,
+          phaseCount: 2,
+          planStopped: false,
+        },
+      ])
+    })
+
+    it("あとの呼び出しで初めて渡した見積もりも、最初のものとして残す", () => {
+      const { entries, send } = createHarness()
+
+      send(10, REQUEST)
+      send(12, planCall({}))
+      send(
+        20,
+        planCall({
+          current: 1,
+          phaseSummary: "架空のまとめ",
+          estimate: { minMinutes: 3, maxMinutes: 6 },
+        }),
+      )
+      send(40, COMPLETED)
+
+      expect(entries).toMatchObject([{ estimate: { minMinutes: 3, maxMinutes: 6 } }])
+    })
+
+    it("委譲先の範囲を持つワークプランがあれば delegated が真になる", () => {
+      const { entries, send } = createHarness()
+
+      send(10, REQUEST)
+      send(12, planCall({ delegatedRange: {} }))
+      send(40, COMPLETED)
+
+      expect(entries).toMatchObject([{ delegated: true, phaseCount: 2 }])
+    })
+
+    it("フェーズの閉じ方が stopped の report で planStopped が真になる", () => {
+      const { entries, send } = createHarness()
+
+      send(10, REQUEST)
+      send(12, planCall({}))
+      send(30, reportOfDrawn({ workPlanClosing: "stopped" }))
+      send(40, COMPLETED)
+
+      expect(entries).toMatchObject([{ planStopped: true }])
+    })
+
+    it("ワークプランの無い依頼と、前の依頼の見積もりは持ち越さない", () => {
+      const { entries, send } = createHarness()
+
+      send(10, REQUEST)
+      send(12, planCall({ estimate: { minMinutes: 5, maxMinutes: 10 } }))
+      send(20, COMPLETED)
+      send(30, REQUEST)
+      send(40, COMPLETED)
+
+      expect(entries.findLast((entry) => entry.kind === "conclusion")).toEqual({
+        at: 40_000,
+        sessionId: "claude-session-1",
+        kind: "conclusion",
+        moment: "deliver",
+        untilConclusionMs: 10_000,
+        askingMs: 0,
+        askCount: 0,
+        delegated: false,
+        phaseCount: 0,
+        planStopped: false,
+      })
+    })
   })
 
   it("失敗で閉じたときは局面が stumble になる", () => {
@@ -232,14 +345,33 @@ describe("createExperienceMetricRecorder", () => {
     })
 
     it.each([
-      ["figure の図", { figure: { kind: "mermaid", title: "", source: "x", fold: "", aside: "" } }],
+      [
+        "figure の図",
+        {
+          figure: {
+            kind: "mermaid",
+            title: "",
+            source: "x",
+            fold: "",
+            aside: "",
+          },
+        },
+      ],
       [
         "セクションの中の図の部品",
         {
           sections: [
             {
               heading: "",
-              blocks: [{ kind: "mermaid", title: "", source: "x", fold: "", aside: "" }],
+              blocks: [
+                {
+                  kind: "mermaid",
+                  title: "",
+                  source: "x",
+                  fold: "",
+                  aside: "",
+                },
+              ],
             },
           ],
         },

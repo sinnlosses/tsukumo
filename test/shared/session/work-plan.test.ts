@@ -268,3 +268,33 @@ describe("parseWorkPlan の委譲先のフェーズの範囲", () => {
     expect(parseWorkPlan({ phases: GROUPED, current: 0, delegatedRange: range })).toBeUndefined()
   })
 })
+
+describe("parseWorkPlan の見積もり", () => {
+  const read = (estimate: unknown) => parseWorkPlan({ phases: PHASES, current: 0, estimate })
+
+  it("欄を省けば見積もりは無い", () => {
+    expect(parseWorkPlan({ phases: PHASES, current: 0 })?.estimate).toBeUndefined()
+  })
+
+  it.each([
+    { minMinutes: 1, maxMinutes: 1 },
+    { minMinutes: 10, maxMinutes: 30 },
+    { minMinutes: 160, maxMinutes: 480 },
+  ])("下限以上・下限の3倍以下・480分以下の整数は受け付ける: %j", (estimate) => {
+    expect(read(estimate)?.estimate).toEqual(estimate)
+  })
+
+  it.each([
+    { minMinutes: 1.5, maxMinutes: 3 },
+    { minMinutes: 5, maxMinutes: 10.5 },
+    { minMinutes: 0, maxMinutes: 1 },
+    { minMinutes: -2, maxMinutes: 5 },
+    { minMinutes: 10, maxMinutes: 5 },
+    { minMinutes: 10, maxMinutes: 31 },
+    { minMinutes: 200, maxMinutes: 481 },
+    { minMinutes: 10 },
+    "30分",
+  ])("整数でない・1未満・範囲の逆転・3倍超・480分超は受け付けない: %j", (estimate) => {
+    expect(read(estimate)).toBeUndefined()
+  })
+})

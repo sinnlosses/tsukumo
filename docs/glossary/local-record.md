@@ -20,7 +20,7 @@
 
 ### 見積もりの倍率
 
-- **英語識別子**: `estimateRatio`（予定）
+- **英語識別子（予定）**: `estimateRatio`
 - **定義**: 見積もりの欄つきで `deliver` で閉じた依頼1件の、実際の所要（`untilConclusionMs − askingMs`）÷ 見積もりの上限（`maxMinutes`）。
   直近28日・委譲あり・なしの群ごとに新しい順で30件までの中央値を、いまの様子の「見積もりの当たり」で渡す
   （`docs/architecture/adr/0104-work-estimate-against-actual.md` 論点 2〜4）
@@ -29,7 +29,7 @@
 
 ### 範囲の当たり
 
-- **英語識別子**: `withinRange`（予定）
+- **英語識別子（予定）**: `withinRange`
 - **定義**: 見積もりの倍率と同じ件の並びのうち、実際の所要が見積もりの下限以上・上限以下に入った件数。「n 件中 k 件」で言う
   （`docs/architecture/adr/0104-work-estimate-against-actual.md` 論点 4）
 - **注記**: 倍率が1に近くても幅が狭すぎて外している場合を見分けるために、倍率と並べて渡す

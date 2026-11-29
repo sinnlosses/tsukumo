@@ -46,6 +46,11 @@ export const WORK_PLAN_SKIPPED_PHASES_DESCRIPTION =
   "飛ばした呼び出しの phaseSummary には飛ばしたわけを書く。" +
   "委譲先が phase_result で飛ばしたフェーズは入れなくてよい。飛ばさなかったら省く"
 
+export const WORK_PLAN_ESTIMATE_DESCRIPTION =
+  "着手のときに見込みを言ったら、同じ数をここに入れる（所要の見積もり。分の整数）。" +
+  "minMinutes は下限、maxMinutes は上限で、どちらも1以上、上限は下限の3倍まで、上限は480以下。" +
+  "最初に渡した値だけが記録に残り、あとの呼び出しで出し直しても差し替わらない。見込みを言わない小さな作業では省く"
+
 /** `CallReview` が差し戻した呼び出しに返す直し方。差し戻しの種類ごとに1つ。 */
 const WORK_PLAN_REJECTIONS = {
   malformed:
@@ -54,7 +59,8 @@ const WORK_PLAN_REJECTIONS = {
     "並列のフェーズの配列は、重ならない2つ以上の名前にする。" +
     "段の id は全部の段に、空白でない重ならない値で渡すか、どの段にも渡さない。" +
     "finishedInGroup には current が指す配列の中の名前だけを、全部にならないように入れる（配列を指していなければ省く）。" +
-    "skippedPhases には phases にあり、この呼び出しで済んでいる名前だけを重ねずに入れる。直して呼び直すこと。" +
+    "skippedPhases には phases にあり、この呼び出しで済んでいる名前だけを重ねずに入れる。" +
+    "estimate は minMinutes・maxMinutes ともに1以上の整数で、minMinutes ≤ maxMinutes ≤ minMinutes × 3、maxMinutes ≤ 480 にする（見込みを言わないなら省く）。直して呼び直すこと。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
   "summary-missing":
     "済んだフェーズが1つ以上あり全部は済んでいないのに、phaseSummary が無いか空。" +

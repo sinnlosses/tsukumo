@@ -25,8 +25,10 @@ export type WorkPlanEntry = string | PhaseGroup
  * `skippedPhases` は済んだ段のうち飛ばした段の名前（同じ名前の段は見分けない）。
  * `awaitingSummary` はまとめ待ちのフェーズ（{@link AwaitingSummary}）。
  * `phaseIds` は並びを平らにした読み順の段の id で、`work_plan` が id を渡さなければ空。
+ * `estimate` はこの呼び出しが渡した所要の見積もりで、渡さなければ無い。
  */
 export type WorkPlan = {
+  readonly estimate?: WorkEstimate
   readonly phases: readonly WorkPlanEntry[]
   readonly phaseIds: readonly string[]
   readonly current: number
@@ -58,6 +60,15 @@ export type DelegatedRange =
   | { readonly kind: "range"; readonly first: number; readonly count: number }
 
 export const NO_DELEGATED_RANGE = { kind: "none" } as const satisfies DelegatedRange
+
+/** 所要の見積もり（分）。 */
+export type WorkEstimate = { readonly minMinutes: number; readonly maxMinutes: number }
+
+/** 見積もりの上限が下限の何倍まで許されるか。 */
+const MAX_ESTIMATE_SPREAD = 3
+
+/** 見積もりの上限の分の最大。 */
+const MAX_ESTIMATE_MINUTES = 480
 
 /** ワークプランが持つ段の数の下限。段が無いワークプランは位置を言う意味が無いので受け付けない。 */
 const MIN_WORK_PLAN_PHASES = 1
@@ -130,6 +141,12 @@ export const workPlanShape = {
     })
     .optional(),
   skippedPhases: z.array(phaseNameSchema).optional(),
+  estimate: z
+    .object({
+      minMinutes: z.number().int().min(1),
+      maxMinutes: z.number().int().min(1),
+    })
+    .optional(),
 }
 
 /**
@@ -140,14 +157,23 @@ export const workPlanShape = {
  * 並列のフェーズの中の段が {@link MIN_PHASE_GROUP_SIZE} 個より少ないか名前が重なる・位置が0から要素の数までの整数でない・
  * `finishedInGroup` が今の並列のフェーズの重ならない名前の一部でない・
  * 委譲先のフェーズの範囲が整数でない・並びをはみ出す・並列のフェーズの端をまたぐ・
- * 飛ばした段の名前が重なるか、この呼び出しで済んでいる段の名前でない。
+ * 飛ばした段の名前が重なるか、この呼び出しで済んでいる段の名前でない・
+ * 見積もりが、範囲の逆転・上限が下限の3倍超・上限が480分超のどれか。
  * 途中なのに段のまとめが無いことは、ここでは見ず `WorkPlanReview` が `summary-missing` で差し戻す。
  */
 const workPlanSchema = z.object(workPlanShape).superRefine((value, context) => {
-  const { current, finishedInGroup = [], delegatedRange, skippedPhases = [] } = value
+  const { current, finishedInGroup = [], delegatedRange, skippedPhases = [], estimate } = value
   const phases = phaseNameEntriesOf(value.phases)
   const reject = (path: string): void => {
     context.addIssue({ code: "custom", message: "invalid work plan", path: [path] })
+  }
+  if (
+    estimate !== undefined &&
+    (estimate.minMinutes > estimate.maxMinutes ||
+      estimate.maxMinutes > estimate.minMinutes * MAX_ESTIMATE_SPREAD ||
+      estimate.maxMinutes > MAX_ESTIMATE_MINUTES)
+  ) {
+    reject("estimate")
   }
   if (!hasConsistentPhaseIds(value.phases)) {
     reject("phases")
@@ -211,9 +237,11 @@ export function parseWorkPlanCall(value: unknown): WorkPlanCall | undefined {
     phaseSummary = "",
     delegatedRange,
     skippedPhases = [],
+    estimate,
   } = parsed.data
   return {
     plan: {
+      estimate,
       phases: phaseNameEntriesOf(phases),
       phaseIds: phaseIdsOf(phases),
       current,

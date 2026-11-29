@@ -65,6 +65,10 @@ function toRecord(entry: ExperienceMetricEntry): ExperienceMetricRecord {
         untilConclusionMs: entry.untilConclusionMs,
         askingMs: entry.askingMs,
         askCount: entry.askCount,
+        ...(entry.estimate === undefined ? {} : { estimate: entry.estimate }),
+        delegated: entry.delegated,
+        phaseCount: entry.phaseCount,
+        planStopped: entry.planStopped,
       }
     case "recovery":
       return {
@@ -112,6 +116,10 @@ function fromRecord(record: ExperienceMetricRecord): ExperienceMetricEntry {
         untilConclusionMs: record.untilConclusionMs,
         askingMs: record.askingMs,
         askCount: record.askCount,
+        ...(record.estimate === undefined ? {} : { estimate: record.estimate }),
+        delegated: record.delegated ?? false,
+        phaseCount: record.phaseCount ?? 0,
+        planStopped: record.planStopped ?? false,
       }
     case "recovery":
       return {

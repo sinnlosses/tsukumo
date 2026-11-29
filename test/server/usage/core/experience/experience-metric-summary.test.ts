@@ -20,6 +20,9 @@ function conclusion(
     untilConclusionMs,
     askingMs: 0,
     askCount: 0,
+    delegated: false,
+    phaseCount: 0,
+    planStopped: false,
     ...overrides,
   }
 }

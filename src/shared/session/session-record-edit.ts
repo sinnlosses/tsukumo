@@ -42,6 +42,7 @@ export function workPlanRecordOf(
   const next = nextWorkPlan(currentWorkPlan(records), event)
   return {
     kind: "work-plan",
+    estimate: event.estimate,
     phases: event.phases,
     phaseIds: event.phaseIds,
     current: next.kind === "planned" ? next.current : event.current,

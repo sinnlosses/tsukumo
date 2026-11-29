@@ -53,6 +53,9 @@ async function appendOneOfEach(driver: WiringDriver) {
     untilConclusionMs: 1000,
     askingMs: 0,
     askCount: 0,
+    delegated: false,
+    phaseCount: 0,
+    planStopped: false,
   })
   logs.report.append(reportUsageEntry(at, sessionId))
   logs.tokenUsage.append({
