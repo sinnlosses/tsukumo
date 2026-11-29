@@ -316,6 +316,13 @@ describe("measures（物差しと兆候）", () => {
         commits: 9,
       },
       { kind: "reason-gap", boxes: ["server/store"], remedies: ["link-adr"], commits: 4 },
+      {
+        kind: "outcome",
+        boxes: ["server/store"],
+        remedies: ["add-verification"],
+        tasks: 12,
+        reworked: 9,
+      },
     ]
 
     const parsed = parse(withMeasures(signs))

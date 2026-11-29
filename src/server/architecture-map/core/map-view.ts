@@ -181,6 +181,9 @@ function viewOf(map: ArchitectureMap, index: BoxIndex, plan: ViewPlan): MapView 
       : {
           measures: {
             complete: measures.window.complete,
+            ...(measures.window.outcomeSince === undefined
+              ? {}
+              : { outcomeSince: measures.window.outcomeSince }),
             signCountByKind: signCountByKindOf(measures.signs),
           },
           cycleEdges: cycleEdgesOf(measures.signs, (from, to) => endsOf(from, to, plan.resolve)),

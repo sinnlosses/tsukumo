@@ -77,6 +77,44 @@ describe("BoxSign", () => {
     expect(text.indexOf("循環依存")).toBeLessThan(text.indexOf("隠れた結合"))
   })
 
+  it("成果は件数の根拠と対処を出し、割合は数で出さない", () => {
+    const box = {
+      ...ALPHA,
+      signCount: { total: 1, byKind: { outcome: 1 } },
+      signs: [
+        {
+          kind: "outcome" as const,
+          boxes: ["a"],
+          remedies: ["investigate-cause", "add-verification"],
+          tasks: 12,
+          reworked: 9,
+        },
+      ],
+    }
+    const { container } = render(<BoxSign box={box} view={viewOf([box])} />)
+    const text = container.textContent
+
+    expect(text).toContain("成果 1件")
+    expect(text).toContain("12 件中 9 件がやり直し")
+    expect(text).toContain("原因の調査・検証の手段の追加")
+    expect(text).not.toContain("%")
+  })
+
+  it("outcomeSince の添え書きは、浅い履歴の添え書きとは別に出る", () => {
+    const box = { ...ALPHA, signCount: { total: 1, byKind: { outcome: 1 } } }
+    const view = {
+      ...viewOf([box], false),
+      measures: { complete: false, outcomeSince: "2026-11-08T12:00:00+09:00", signCountByKind: {} },
+    }
+    const { container } = render(<BoxSign box={box} view={view} />)
+    const notes = [...container.querySelectorAll("span")].map((span) => span.textContent)
+
+    expect(notes).toContain("浅い履歴で数えた件数")
+    expect(
+      notes.some((note) => note.includes("成果の件数は") && note.includes("からの記録で数えた")),
+    ).toBe(true)
+  })
+
   it("知らない種類と対処は字のまま出す", () => {
     const box = {
       ...ALPHA,

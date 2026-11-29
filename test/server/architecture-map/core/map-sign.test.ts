@@ -134,6 +134,42 @@ describe("図のビューの兆候", () => {
     expect(viewOf(map, 1).cycleEdges).toEqual([])
   })
 
+  it("成果の兆候を祖先のモジュールに数え、outcomeSince は有るときだけ運ぶ", () => {
+    const outcome = {
+      kind: "outcome",
+      boxes: ["app/ui"],
+      remedies: ["investigate-cause"],
+      tasks: 12,
+      reworked: 9,
+    }
+    const view = viewOf(mapWith({ signs: [outcome] }), 1)
+
+    expect(view.boxes.find((box) => box.id === "app")?.signCount).toEqual({
+      total: 1,
+      byKind: { outcome: 1 },
+    })
+    expect(view.measures).not.toHaveProperty("outcomeSince")
+  })
+
+  it("window.outcomeSince があれば図のビューへ運ぶ", () => {
+    const raw = sampleMap()
+    const parsed = parseArchitectureMap(
+      JSON.stringify({
+        ...raw,
+        measures: {
+          window: { ...window, outcomeSince: "2026-11-08T00:00:00+09:00" },
+          measured: ["outcome"],
+          signs: [],
+        },
+      }),
+    )
+    if (parsed.kind !== "map") {
+      throw new Error("作った地図が読めなかった")
+    }
+
+    expect(viewOf(parsed.map, 2).measures?.outcomeSince).toBe("2026-11-08T00:00:00+09:00")
+  })
+
   it("window.complete が false なら運ぶ", () => {
     expect(viewOf(mapWith({ signs: [], complete: false }), 2).measures).toEqual({
       complete: false,

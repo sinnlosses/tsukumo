@@ -5,6 +5,7 @@ const KIND_LABEL: Readonly<Record<string, string>> = {
   "hidden-coupling": "隠れた結合",
   "unstable-base": "不安定な基盤",
   "reason-gap": "理由の網羅",
+  outcome: "成果",
 }
 
 const REMEDY_LABEL: Readonly<Record<string, string>> = {
@@ -15,6 +16,8 @@ const REMEDY_LABEL: Readonly<Record<string, string>> = {
   "merge-boxes": "統合",
   "separate-stable-part": "安定した部分と変わる部分の分離",
   "link-adr": "決定の記録へのリンクの追加",
+  "investigate-cause": "原因の調査",
+  "add-verification": "検証の手段の追加",
 }
 
 export function remedyLabelOf(remedy: string): string {

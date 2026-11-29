@@ -135,6 +135,8 @@ const mapViewSchema = z.object({
   measures: z
     .object({
       complete: z.boolean(),
+      /** 成果の件数を数えた記録の始まり。成果の物差しが出ているときだけ付く。 */
+      outcomeSince: z.string().optional(),
       /** 兆候を種類ごとに数えた全体の件数。組の兆候も1件と数える。 */
       signCountByKind: z.record(z.string(), z.number().int().min(1)).readonly(),
     })

@@ -212,6 +212,8 @@ const mapWindowSchema = z.object({
   end: z.string(),
   commits: commitCountSchema,
   complete: z.boolean(),
+  /** 成果の件数を数えた記録の始まり。成果の物差しが出ているときだけ付く。 */
+  outcomeSince: z.string().optional(),
 })
 
 const signBoxesSchema = z.array(boxIdSchema).min(1).readonly()
@@ -240,6 +242,12 @@ const knownSignSchemas = [
     commits: commitCountSchema,
   }),
   z.object({ kind: z.literal("reason-gap"), ...signCommon, commits: commitCountSchema }),
+  z.object({
+    kind: z.literal("outcome"),
+    ...signCommon,
+    tasks: commitCountSchema,
+    reworked: commitCountSchema,
+  }),
 ] as const
 
 const KNOWN_SIGN_KINDS: ReadonlySet<string> = new Set(

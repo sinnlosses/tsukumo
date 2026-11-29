@@ -183,6 +183,9 @@ edges = [
   { from = "shared/session-driver", to = "shared/utils", reason = "語彙を名乗らない道具は utils に置き、機能が読む" },
 ]
 
+[measures]
+task_pattern = "GH-\\d+"
+
 [[lanes]]
 id = "browser"
 title = "ブラウザ"

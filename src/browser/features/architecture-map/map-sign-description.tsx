@@ -4,6 +4,7 @@ import type { ReactElement } from "react"
 
 import type { MapSign } from "../../../shared/architecture-map/architecture-map.ts"
 import type { MapView, MapViewBox } from "../../../shared/architecture-map/map-view.ts"
+import { localTimeZoneId, zonedDateTime } from "../../utils/clock.ts"
 import styles from "./map-layer-description.module.css"
 import { Rows, Section } from "./map-layer-description.tsx"
 import { remedyLabelOf, signKindLabelOf } from "./map-sign-label.ts"
@@ -20,7 +21,7 @@ export function BoxSign(props: { readonly box: MapViewBox; readonly view: MapVie
   return (
     <>
       <Section label={`兆候 ${String(count.total)}件`}>
-        {view.measures?.complete === false && <span>{SHALLOW_NOTE}</span>}
+        <MeasureNotes measures={view.measures} />
         {signs === undefined && (
           <>
             <KindCounts byKind={count.byKind} />
@@ -57,16 +58,34 @@ export function RepositorySign(props: { readonly overview: MapView }): ReactElem
     return (
       <Section label="兆候">
         <span>兆候は 0件</span>
-        {props.overview.measures?.complete === false && <span>{SHALLOW_NOTE}</span>}
+        <MeasureNotes measures={props.overview.measures} />
       </Section>
     )
   }
   return (
     <Section label="兆候">
-      {props.overview.measures?.complete === false && <span>{SHALLOW_NOTE}</span>}
+      <MeasureNotes measures={props.overview.measures} />
       <KindCounts byKind={byKind} />
     </Section>
   )
+}
+
+/** 件数の数え方の添え書き。履歴の浅さと成果の記録の始まりは別の添え書きで出す。 */
+function MeasureNotes(props: { readonly measures: MapView["measures"] }): ReactElement {
+  const { measures } = props
+  return (
+    <>
+      {measures?.complete === false && <span>{SHALLOW_NOTE}</span>}
+      {measures?.outcomeSince !== undefined && (
+        <span>{`成果の件数は ${sinceLabelOf(measures.outcomeSince)} からの記録で数えた`}</span>
+      )}
+    </>
+  )
+}
+
+function sinceLabelOf(since: string): string {
+  const at = zonedDateTime(Temporal.Instant.from(since).epochMilliseconds, localTimeZoneId())
+  return `${String(at.month)}/${String(at.day)}`
 }
 
 function KindCounts(props: { readonly byKind: Readonly<Record<string, number>> }): ReactElement {
@@ -108,6 +127,8 @@ function evidenceOf(sign: MapSign, boxId: string): string {
       return `依存される ${String(sign.dependents)}件　${String(sign.commits)} commits`
     case "reason-gap":
       return `${String(sign.commits)} commits`
+    case "outcome":
+      return `${String(sign.tasks)} 件中 ${String(sign.reworked)} 件がやり直し`
     case "unknown":
       return sign.name
   }
