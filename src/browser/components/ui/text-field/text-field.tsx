@@ -5,7 +5,7 @@
 import { TextArea } from "@astryxdesign/core/TextArea"
 import { TextInput } from "@astryxdesign/core/TextInput"
 import clsx from "clsx"
-import type { ReactElement } from "react"
+import type { KeyboardEvent, ReactElement } from "react"
 
 import styles from "./text-field.module.css"
 
@@ -18,12 +18,17 @@ type TextFieldProps = {
   readonly placeholder?: string
   readonly disabled?: boolean
   readonly onChange: (value: string) => void
+  /** 複数行の入力欄のキー（Enter で改行させない欄など）。1行の入力欄には渡らない。 */
+  readonly onTextAreaKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void
 }
 
 export function TextField(props: TextFieldProps): ReactElement {
   if (props.element === "textarea") {
+    // `TextArea` の型に `onKeyDown` は無いが、残りの props として textarea へ通る。
+    const passedToTextArea = { onKeyDown: props.onTextAreaKeyDown }
     return (
       <TextArea
+        {...passedToTextArea}
         label=""
         isLabelHidden
         id={props.id}

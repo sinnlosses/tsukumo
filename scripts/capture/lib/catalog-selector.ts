@@ -81,6 +81,10 @@ export const TASK_BOARD_SELECTOR = 'button:has-text("一覧を見る")'
  */
 export const DIARY_OPEN_SELECTOR = '[class*="achievement-diary-open-book_"]'
 
+/** 成果の画面の日記の区画の「ひとこと返す」と、押すと開く入力欄。 */
+export const DIARY_REPLY_OPEN_SELECTOR = 'button:has-text("ひとこと返す")'
+export const DIARY_REPLY_INPUT_SELECTOR = '[class*="diary-reply-input_"] textarea'
+
 /**
  * キャラクター画面、表情のカードの「消す」（`PortraitCard`）。見える字は無くアイコン
  * だけなので `title` で当てる。

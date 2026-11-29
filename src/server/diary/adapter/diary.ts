@@ -4,13 +4,13 @@
 // `<リポジトリ>` は共有の `.git`（`git rev-parse --path-format=absolute --git-common-dir`）の親ディレクトリの名前と、`.git` の絶対パスの SHA-256 の先頭12桁を `-` でつないだもの。
 // 作業ツリーではなく共有の `.git` で見分けるので、同じリポジトリのどの作業ツリーから書いても同じ日記帳に入る。
 //
-// 書けなくても・読めなくても例外を投げない。日記の文面はログに出さない。
+// 書けなくても・読めなくても例外を投げない。日記と利用者のひとことの文面はログに出さない。
 
 import { createHash } from "node:crypto"
 import { mkdirSync, readdirSync } from "node:fs"
 import { basename, dirname, join } from "node:path"
 
-import { identity, sortBy } from "remeda"
+import { identity, omit, sortBy } from "remeda"
 
 import type { DiaryDayRead } from "../../../shared/achievement/achievement.ts"
 import type { DiaryIndex, DiaryIndexEntry } from "../../../shared/achievement/diary-index.ts"
@@ -24,6 +24,7 @@ import {
   type DiaryAbility,
   type DiaryBookmark,
   type DiaryParagraph,
+  type DiaryReplyWrite,
 } from "../../../shared/diary/diary.ts"
 import { writeFileAtomic } from "../../adapter/lib/atomic-file.ts"
 import { readOptionalFile } from "../../adapter/lib/optional-file.ts"
@@ -87,8 +88,55 @@ export async function appendDiaryParagraph(
     bookmark: input.bookmark,
     ...(input.dayName === undefined ? {} : { dayName: input.dayName }),
     ...(input.abilities === undefined ? {} : { abilities: input.abilities }),
+    ...(base.reply === undefined ? {} : { reply: base.reply }),
   }
   return writeDiaryFileAtomic(path, next)
+}
+
+/** ひとことを書くのに渡すもの。`body` が空なら欄を消す。 */
+export type DiaryReplyInput = {
+  readonly date: DateKey
+  readonly body: string
+  readonly writtenAtEpochMilliseconds: number
+}
+
+/**
+ * その日の日記のひとことを差し替える（空の `body` なら欄を消す）。直すと `writtenAt` も新しくなる。
+ * 日記の無い日はファイルを作らず `no-diary`、読めない日記は置き換えず `unreadable`。
+ * リポジトリが見分けられないときと書き込みが失敗したときは `failed`。
+ *
+ * 書き足し（{@link appendDiaryParagraph}）と交互に挟まらないよう、`await` のあとの読む・組む・置き換えるを同期の1区間で行う。
+ */
+export async function writeDiaryReply(
+  cwd: string,
+  input: DiaryReplyInput,
+  root: string = tsukumoHomePath("diary"),
+): Promise<DiaryReplyWrite> {
+  const repositoryId = await repositoryDiaryId(cwd)
+  if (repositoryId === undefined) {
+    return "failed"
+  }
+
+  const path = diaryFilePath(root, repositoryId, input.date)
+  const raw = readOptionalFile(path)
+  if (raw === undefined) {
+    return "no-diary"
+  }
+  const existing = parseDiaryContent(raw)
+  if (existing === undefined) {
+    return "unreadable"
+  }
+  if (input.body === "" && existing.reply === undefined) {
+    return "saved"
+  }
+  const next: Diary =
+    input.body === ""
+      ? omit(existing, ["reply"])
+      : {
+          ...existing,
+          reply: { writtenAt: isoWithOffset(input.writtenAtEpochMilliseconds), body: input.body },
+        }
+  return writeDiaryFileAtomic(path, next) ? "saved" : "failed"
 }
 
 /**

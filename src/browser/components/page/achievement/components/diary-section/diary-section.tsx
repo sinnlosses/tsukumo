@@ -1,5 +1,5 @@
 // 日記の区画。
-// 立ち絵・頭の行・この日の名前・できるようになったこと・吹き出し・振り返りのボタン（または3段の進み）を持つ。
+// 立ち絵・頭の行・この日の名前・できるようになったこと・吹き出し・利用者のひとこと・振り返りのボタン（または3段の進み）を持つ。
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
@@ -16,7 +16,9 @@ import type {
   DiarySectionBubble,
   DiarySectionModel,
 } from "../../hooks/use-achievement.ts"
+import type { DiaryReplyModel } from "../../hooks/use-diary-reply.ts"
 import { AbilityList } from "../ability-list/ability-list.tsx"
+import { DiaryReply } from "../diary-reply/diary-reply.tsx"
 import styles from "./diary-section.module.css"
 
 const STAGE_LABEL = {
@@ -38,6 +40,8 @@ type DiarySectionProps = {
   readonly onOpenDiaryBook: () => void
   /** できるようになったことの行。押すとこの日の見開きを、その行のタスクに印を付けて開く。 */
   readonly onOpenAbility: (taskId: string) => void
+  /** 吹き出しの直下の、利用者のひとこと。 */
+  readonly reply: DiaryReplyModel
 }
 
 export function DiarySection(props: DiarySectionProps): ReactElement {
@@ -80,6 +84,7 @@ export function DiarySection(props: DiarySectionProps): ReactElement {
           </>
         )}
         <Bubble bubble={diary.bubble} reveal={props.reveal} onRevealed={props.onRevealed} />
+        {props.reply.kind === "shown" && <DiaryReply reply={props.reply} />}
         {props.writing.kind === "writing" && <Progress stage={props.writing.stage} />}
         {dayFields.kind === "count" && (
           <Text

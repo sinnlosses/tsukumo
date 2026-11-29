@@ -47,6 +47,7 @@ function renderSection(bubble: DiarySectionBubble, onReview: () => void = NOOP):
       }}
       onOpenDiaryBook={NOOP}
       onOpenAbility={NOOP}
+      reply={{ kind: "hidden" }}
     />,
   )
 }

@@ -1,0 +1,110 @@
+/* 吹き出しの下の右寄せの列。区画の本文の gap で吹き出しとの間が決まる。 */
+.diary-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--stack-block);
+}
+/* 「ひとこと返す」。顔は `<Button variant="ghost">` が持つ。箱だけここに置く。 */
+.diary-reply-open {
+  gap: var(--inline-tight);
+  padding: var(--inset-control);
+  border-radius: var(--radius-md);
+}
+
+/* 利用者の文。キャラクターの吹き出し（枠線・角が丸いまま）と分け、
+   枠を持たない地の紙片にして、右下の角だけを詰めて右から出た向きにする。 */
+.diary-reply-note {
+  box-sizing: border-box;
+  width: min(32rem, 85%);
+  margin: 0;
+  padding: var(--inset-card);
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl);
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+}
+.diary-reply-note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--stack-tight) var(--inline-control);
+}
+.diary-reply-time {
+  font-family: var(--font-mono);
+}
+.diary-reply-note-actions {
+  display: inline-flex;
+  flex: 1 0 auto;
+  justify-content: flex-end;
+  gap: var(--inline-tight);
+}
+/* 「直す」「消す」。顔は `<Button variant="link">` が持つ。下線と箱の詰めだけここに置く。 */
+.diary-reply-action {
+  min-height: 0;
+  padding: 0 var(--inline-tight);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.diary-reply-body {
+  margin: 0;
+  line-height: 1.7;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.diary-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  width: min(32rem, 100%);
+}
+.diary-reply-label {
+  font-size: var(--font-label);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+/* 中身に合わせて2〜6行に伸びる。 */
+.diary-reply-input textarea {
+  field-sizing: content;
+  min-block-size: calc(2lh + 2 * var(--stack-block));
+  max-block-size: calc(6lh + 2 * var(--stack-block));
+  line-height: 1.7;
+  resize: none;
+}
+.diary-reply-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stack-tight) var(--inline-control);
+}
+.diary-reply-hint {
+  flex: 1 1 auto;
+}
+.diary-reply-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.diary-reply-button {
+  height: 2rem;
+  padding: 0 var(--inline-group);
+  border-radius: var(--radius-md);
+}
+.diary-reply-failure {
+  margin: 0;
+  font-size: var(--font-secondary);
+  color: var(--state-ng);
+}
+
+/* 狭い画面は、紙片と入力欄を区画の幅いっぱいにする。広い幅の規則を上書きするので、ファイルの末尾に置く。 */
+@media (max-width: 760px) {
+  .diary-reply {
+    align-items: stretch;
+  }
+  .diary-reply-open {
+    align-self: flex-end;
+  }
+  .diary-reply-note,
+  .diary-reply-form {
+    width: 100%;
+  }
+}

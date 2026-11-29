@@ -37,6 +37,7 @@ import {
   tasksBesideAbilities,
   type DiaryDayField,
 } from "../domain/diary-day-field.ts"
+import { diaryReplyNoteOf, type DiaryReplyNote } from "../domain/diary-reply.ts"
 import { currentWriterPortraitOf } from "../domain/diary-writer.ts"
 import { kanjiDateLabel, kanjiNumeral, kanjiWeekdayLabel } from "../domain/kanji-date.ts"
 import { LAMP_LABEL } from "../domain/lamp-label.ts"
@@ -105,7 +106,12 @@ type DiaryBookParagraph = {
 }
 
 type DiaryBookRight =
-  | { readonly kind: "written"; readonly paragraphs: readonly DiaryBookParagraph[] }
+  | {
+      readonly kind: "written"
+      readonly paragraphs: readonly DiaryBookParagraph[]
+      /** その日に利用者が返したひとこと（読むだけ）。返していなければ持たない。 */
+      readonly reply?: DiaryReplyNote
+    }
   | { readonly kind: "blank"; readonly review: AchievementReviewButton }
 
 export type DiaryBookPage =
@@ -319,7 +325,11 @@ function pageOf(
             onClose,
           ),
         }
-      : { kind: "written", paragraphs: paragraphsOf(written) }
+      : {
+          kind: "written",
+          paragraphs: paragraphsOf(written),
+          ...(written.reply === undefined ? {} : { reply: diaryReplyNoteOf(written.reply) }),
+        }
 
   const dayField = diaryDayFieldOf(written)
   const bookmark: DiaryBookBookmark =

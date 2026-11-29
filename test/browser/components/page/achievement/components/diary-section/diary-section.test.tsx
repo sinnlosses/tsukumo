@@ -91,6 +91,7 @@ function renderSection(overrides: {
       review={overrides.review ?? AVAILABLE_REVIEW}
       onOpenDiaryBook={overrides.onOpenDiaryBook ?? NOOP}
       onOpenAbility={NOOP}
+      reply={{ kind: "hidden" }}
     />,
   )
 }

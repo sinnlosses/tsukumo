@@ -7,6 +7,7 @@ import type { DiaryBookPage } from "../../hooks/use-diary-book.ts"
 import { Lamp } from "../lamp/lamp.tsx"
 import { BlankReview } from "./blank-review.tsx"
 import styles from "./diary-book.module.css"
+import { DiaryReplyLine } from "./diary-reply-line.tsx"
 import { useFitDiaryPage } from "./hooks/use-fit-diary-page.ts"
 
 const BLANK_BODY = "このページは、まだ白紙。"
@@ -54,6 +55,7 @@ export function RightPage(props: {
               {paragraph.body}
             </p>
           ))}
+          {page.right.reply !== undefined && <DiaryReplyLine reply={page.right.reply} />}
         </div>
       ) : (
         <div ref={bodyRef} className={styles["diary-book-blank-body"]}>

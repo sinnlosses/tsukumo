@@ -67,6 +67,7 @@ function renderSection(
       }}
       onOpenDiaryBook={NOOP}
       onOpenAbility={onOpenAbility}
+      reply={{ kind: "hidden" }}
     />,
   )
 }

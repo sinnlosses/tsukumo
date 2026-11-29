@@ -1,5 +1,6 @@
 // 日記の型と、保存の形の読み手。置き場と書き方は `appendDiaryParagraph` が持ち、ここは型と読み取りだけを持つ。
-// 運ぶのは日記の本文・この日の名前・できるようになったこと・しおり・表情・書いた時刻とパックだけ（日記はモデルが書いた成果物で、逐語の会話とは別に扱う）。
+// 運ぶのは日記の本文・この日の名前・できるようになったこと・しおり・表情・書いた時刻とパックだけ（日記はモデルが書いた成果物で、逐語の会話とは別に扱う）と、
+// 利用者が返したひとこと（利用者が書く文なので、会話の内容と同じに扱う）。
 
 import { z } from "zod"
 
@@ -45,6 +46,37 @@ export type DiaryParagraph = {
   readonly writer: { readonly pack?: CharacterPackName; readonly name: string }
 }
 
+/** 日記を読んだ利用者が返したひとこと（1日に1つ）。利用者が書く文なので、会話の内容と同じに扱う。 */
+export type DiaryReply = {
+  /** 書いた時刻（段落の `writtenAt` と同じ書式）。直すと新しくなる。 */
+  readonly writtenAt: string
+  readonly body: string
+}
+
+/** ひとことの字数の上限（コードポイントで数える）。 */
+export const DIARY_REPLY_MAX_LENGTH = 140
+
+export type DiaryReplyProblem = "too-long" | "has-line-break"
+
+/** ひとことを日記のファイルへ書いた結果。`failed` はリポジトリが見分けられない・書き込みが失敗した。 */
+export type DiaryReplyWrite = "saved" | "no-diary" | "unreadable" | "failed"
+
+/** ひとことの文の判定。中身は見ず、字数と改行だけを見る。 */
+export type DiaryReplyCheck =
+  | { readonly kind: "ok" }
+  | { readonly kind: "rejected"; readonly reason: DiaryReplyProblem }
+
+/** ひとことの文を判定する。空の文は欄を消す指示なので受け付ける。 */
+export function diaryReplyProblemOf(body: string): DiaryReplyCheck {
+  if (/[\r\n]/u.test(body)) {
+    return { kind: "rejected", reason: "has-line-break" }
+  }
+  if ([...body].length > DIARY_REPLY_MAX_LENGTH) {
+    return { kind: "rejected", reason: "too-long" }
+  }
+  return { kind: "ok" }
+}
+
 /**
  * ある1日ぶんの日記。同じ日に2回振り返ると段落が末尾に足され、しおり・この日の名前・できるようになったことは新しいほうに差し替わる。
  * 名前と欄は後から足した欄で、無い日記（欄を足す前のもの）もある。
@@ -57,6 +89,8 @@ export type Diary = {
   /** 書いた順。1つ以上。 */
   readonly paragraphs: readonly DiaryParagraph[]
   readonly bookmark: DiaryBookmark
+  /** 利用者のひとこと。段落には結び付けない。 */
+  readonly reply?: DiaryReply
 }
 
 /**
@@ -120,6 +154,7 @@ const diarySchema = z.object({
     .optional(),
   paragraphs: z.array(diaryParagraphSchema).min(1).readonly(),
   bookmark: diaryBookmarkSchema,
+  reply: z.object({ writtenAt: z.string(), body: z.string() }).optional(),
 })
 
 export const dailyDiaryStatusSchema = z.discriminatedUnion("kind", [

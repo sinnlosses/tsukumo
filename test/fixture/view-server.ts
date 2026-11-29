@@ -54,6 +54,7 @@ export const EMPTY_RPC_PORTS = {
   readAchievementDay: () => Promise.resolve({ kind: "ok", achievement: { kind: "unknown" } }),
   readAchievementCalendar: () => Promise.resolve({ kind: "ok", calendar: { kind: "unknown" } }),
   readDiaryIndex: () => Promise.resolve([]),
+  writeDiaryReply: () => Promise.resolve("saved"),
   readArchitectureMapView: () => Promise.resolve({ kind: "absent" }),
   readArchitectureMapBoxes: () => Promise.resolve({ kind: "absent" }),
   readArchitectureMapChanges: () => Promise.resolve({ kind: "absent" }),

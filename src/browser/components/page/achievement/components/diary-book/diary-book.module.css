@@ -345,6 +345,32 @@
 .diary-book-paragraph-time {
   display: block;
 }
+/* 本文の後ろの、利用者のひとことの列（`DiaryReplyLine`）。縦書きの本文の中なので inline は縦・block は右から左。
+   罫を列の頭（上）に引き、書き手の段落の明朝体と分けて、地の書体で一回り小さく置く。 */
+.diary-book-reply {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  margin: 0;
+  padding-inline-start: var(--stack-block);
+  border-inline-start: 1px solid var(--diary-gold-border);
+  font-size: var(--diary-text);
+}
+.diary-book-reply-head {
+  display: flex;
+  gap: var(--inline-control);
+  font-size: var(--font-label);
+  letter-spacing: 0.1em;
+  color: var(--diary-gold-ink-quiet);
+}
+.diary-book-reply-body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.82em;
+  line-height: var(--diary-line);
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
 .diary-book-blank-body {
   writing-mode: vertical-rl;
   text-orientation: mixed;

@@ -86,6 +86,7 @@ const DEFAULT_PROPS: PresentationalAchievementProps = {
   calendar: { kind: "loading" },
   onOpenDiaryBook: NOOP,
   diaryBook: CLOSED_DIARY_BOOK,
+  diaryReply: { kind: "hidden" },
 }
 
 function renderScreen(

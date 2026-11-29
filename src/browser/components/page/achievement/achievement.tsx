@@ -6,6 +6,7 @@ import type { ReactElement } from "react"
 import { useAchievementCalendar } from "./hooks/use-achievement-calendar.ts"
 import { useAchievement } from "./hooks/use-achievement.ts"
 import { useDiaryBook } from "./hooks/use-diary-book.ts"
+import { useDiaryReply } from "./hooks/use-diary-reply.ts"
 import { PresentationalAchievement } from "./presentational-achievement.tsx"
 
 export function Achievement(): ReactElement {
@@ -16,6 +17,11 @@ export function Achievement(): ReactElement {
     daySwitch: achievement.daySwitch,
     onDateSelected: achievement.onSelectDate,
   })
+  const diaryReply = useDiaryReply({
+    daySwitch: achievement.daySwitch,
+    diary: achievement.view.kind === "ready" ? achievement.view.diary : { kind: "none" },
+    writing: achievement.writing,
+  })
 
   return (
     <PresentationalAchievement
@@ -23,6 +29,7 @@ export function Achievement(): ReactElement {
       calendar={calendar}
       onOpenDiaryBook={diaryBook.onOpenFromDiarySection}
       diaryBook={diaryBook}
+      diaryReply={diaryReply}
     />
   )
 }

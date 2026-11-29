@@ -14,6 +14,7 @@ import {
   readDiaryDay,
   readDiaryIndex,
   readDiaryDayWithRecent,
+  writeDiaryReply,
 } from "../server/diary/adapter/diary.ts"
 import { readBeadsIssuesById } from "../server/repository/adapter/beads/beads.ts"
 import { readFakeBeadsIssuesById } from "../server/repository/adapter/beads/fake-beads.ts"
@@ -92,6 +93,14 @@ export function wireAchievement(
         { feature: "achievement", place: "read-diary-index" },
         [],
         () => readDiaryIndex(context.cwd),
+      ),
+      // 利用者のひとこと。書きが投げた回は足跡（ひとことの文面は載せない）だけを残して `failed` に畳む。
+      writeDiaryReply: foldPortFailure(
+        reportFailure,
+        { feature: "achievement", place: "write-diary-reply" },
+        "failed",
+        (input) =>
+          writeDiaryReply(context.cwd, { ...input, writtenAtEpochMilliseconds: context.now() }),
       ),
     },
     sessionCommands: {

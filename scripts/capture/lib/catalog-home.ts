@@ -14,6 +14,8 @@ import {
   DIARY_BODY_SELECTOR,
   DIARY_NOTICE_DISMISS_SELECTOR,
   DIARY_OPEN_SELECTOR,
+  DIARY_REPLY_INPUT_SELECTOR,
+  DIARY_REPLY_OPEN_SELECTOR,
   DIARY_TOC_BUTTON_SELECTOR,
   DIARY_TOC_SELECTOR,
   PORTRAIT_CLEAR_BUTTON_SELECTOR,
@@ -23,9 +25,15 @@ import { SCENE_END_SETTLE, type CatalogEntry } from "./catalog-type.ts"
 /**
  * 架空の成果と日記（`achievement.day` の応答）の形。
  * `melted` は名前とできるようになったことの欄があり、しおりのタスクが行に入る日、`kept` は欄があって入らない日、
- * `plain` は欄の無い日記、`blank` は日記の無い日。
+ * `plain` は欄の無い日記、`blank` は日記の無い日、`replied` は `kept` に利用者のひとことが付いた日。
  */
-type DiaryFixtureKind = "melted" | "kept" | "plain" | "blank" | "blank-past"
+type DiaryFixtureKind = "melted" | "kept" | "replied" | "plain" | "blank" | "blank-past"
+
+/** 架空のひとこと（利用者が書いた文を写さない）。 */
+const FIXTURE_REPLY = {
+  writtenAt: `${DIARY_FIXTURE_DATE}T22:10:00+09:00`,
+  body: "架空のひとこと。実物の会話は含まない。狭い幅で折り返すかを見るための長さの文。",
+}
 
 /** 終えたタスク。できるようになったことの3件を除いても「ほかに終えたこと」が4件の上限を越えて畳まれる数。 */
 const FIXTURE_DONE_TASKS = Array.from({ length: 8 }, (_, index) => ({
@@ -58,7 +66,7 @@ const FIXTURE_FIELD_BODY =
 
 function diaryFixtureAchievement(kind: DiaryFixtureKind): DailyAchievement {
   const date = dateKeySchema.parse(DIARY_FIXTURE_DATE)
-  const fields = kind === "melted" || kind === "kept"
+  const fields = kind === "melted" || kind === "kept" || kind === "replied"
   return {
     kind: "known",
     date,
@@ -85,17 +93,24 @@ function diaryFixtureAchievement(kind: DiaryFixtureKind): DailyAchievement {
               ],
               bookmark: {
                 kind: "placed",
-                taskId: kind === "kept" ? "架空-5" : "架空-1",
-                summary: kind === "kept" ? "架空のタスクの題5" : "架空のタスクの題1",
+                taskId: kind === "kept" || kind === "replied" ? "架空-5" : "架空-1",
+                summary:
+                  kind === "kept" || kind === "replied" ? "架空のタスクの題5" : "架空のタスクの題1",
                 reason: "架空の理由",
               },
+              ...(kind === "replied" ? { reply: FIXTURE_REPLY } : {}),
             },
           },
   }
 }
 
-/** 成果の画面の日記の区画を撮る件。中身は `stubs` の架空の応答から来る。 */
-function achievementDiaryEntry(name: string, label: string, kind: DiaryFixtureKind): CatalogEntry {
+/** 成果の画面の日記の区画を撮る件。中身は `stubs` の架空の応答から来る。`then` は区画まで送ったあとに当てる手。 */
+function achievementDiaryEntry(
+  name: string,
+  label: string,
+  kind: DiaryFixtureKind,
+  then: CatalogEntry["prepare"] = [],
+): CatalogEntry {
   return {
     name,
     scene: "diary-written",
@@ -108,6 +123,7 @@ function achievementDiaryEntry(name: string, label: string, kind: DiaryFixtureKi
       { kind: "hash", hash: "#achievement" },
       { kind: "click-if-shown", selector: DIARY_NOTICE_DISMISS_SELECTOR },
       { kind: "scroll", selector: ACHIEVEMENT_DIARY_SELECTOR },
+      ...then,
     ],
     skipReveal: false,
     settle: { kind: "selector", selector: ACHIEVEMENT_DIARY_SELECTOR, phase: "after-prepare" },
@@ -188,6 +204,35 @@ export const HOME_ENTRIES: readonly CatalogEntry[] = [
     "成果の画面の日記（日記の無い今日・誘いの枠）",
     "blank",
   ),
+  achievementDiaryEntry(
+    "achievement-diary-reply-composing",
+    "成果の画面の日記（ひとことを書いている入力欄）",
+    "kept",
+    [
+      { kind: "click", selector: DIARY_REPLY_OPEN_SELECTOR },
+      { kind: "type", selector: DIARY_REPLY_INPUT_SELECTOR, text: FIXTURE_REPLY.body },
+    ],
+  ),
+  achievementDiaryEntry(
+    "achievement-diary-replied",
+    "成果の画面の日記（ひとことの紙片）",
+    "replied",
+  ),
+  {
+    name: "diary-book-replied",
+    // ひとことを返した日の見開き。右ページの本文の後ろに、ひとことの列が読むだけで出る。
+    scene: "diary-written",
+    label: "日記帳の見開き（ひとことの列）",
+    homeSetup: { kind: "diary", date: DIARY_FIXTURE_DATE, body: DIARY_FIXTURE_BODY },
+    workspaceSetup: { kind: "repository" },
+    stubs: [{ procedure: "achievement.day", body: diaryFixtureAchievement("replied") }],
+    prepare: [
+      { kind: "hash", hash: "#achievement" },
+      { kind: "click", selector: DIARY_OPEN_SELECTOR },
+    ],
+    skipReveal: false,
+    settle: { kind: "selector", selector: DIARY_BODY_SELECTOR, phase: "after-prepare" },
+  },
   {
     name: "portrait-clear-confirm",
     // 消せるパックが要るので `homeSetup` が件専用のホームへ同梱の `chou` のコピーを置く。

@@ -101,6 +101,7 @@ function renderScreen(
       onSelectTocDate: NOOP_DATE,
       onClose: NOOP,
     },
+    diaryReply: { kind: "hidden" },
   }
   render(<PresentationalAchievement {...props} />)
 }

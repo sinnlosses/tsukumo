@@ -14,6 +14,7 @@ import { SurpriseSection } from "./components/surprise-section/surprise-section.
 import type { AchievementCalendarView } from "./hooks/use-achievement-calendar.ts"
 import type { UseAchievementResult } from "./hooks/use-achievement.ts"
 import type { DiaryBookModel } from "./hooks/use-diary-book.ts"
+import type { DiaryReplyModel } from "./hooks/use-diary-reply.ts"
 
 const UNAVAILABLE_NOTE = "このディレクトリでは成果を数えられない（Beads の課題が読めない）"
 
@@ -22,6 +23,7 @@ export type PresentationalAchievementProps = UseAchievementResult & {
   /** 日記の区画の「日記帳で読む」と、できるようになったことの行（その行のタスク ID を渡す）。 */
   readonly onOpenDiaryBook: (taskId?: string) => void
   readonly diaryBook: DiaryBookModel
+  readonly diaryReply: DiaryReplyModel
 }
 
 export function PresentationalAchievement(props: PresentationalAchievementProps): ReactElement {
@@ -73,6 +75,7 @@ export function PresentationalAchievement(props: PresentationalAchievementProps)
             props.onOpenDiaryBook()
           }}
           onOpenAbility={props.onOpenDiaryBook}
+          reply={props.diaryReply}
         />
         {props.view.kind === "ready" && !bookmarkMelted && (
           <BookmarkSection
