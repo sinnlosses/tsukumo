@@ -89,6 +89,11 @@ export type QuerySeedOptions = {
     readonly append: string
   }
   readonly permissionMode: PermissionMode
+  /**
+   * 起こしたあとに帯から「全部許す」へ切り替えられるようにする。
+   * 無いと SDK が `setPermissionMode("bypassPermissions")` を断る。起こすときのモードは `permissionMode` のまま。
+   */
+  readonly allowDangerouslySkipPermissions: true
   readonly model: string
   readonly effort: EffortLevel
   /**
@@ -135,6 +140,7 @@ export function buildQuerySeedOptions(options: SessionDriverOptions): QuerySeedO
     agentProgressSummaries: true,
     systemPrompt: { type: "preset", preset: "claude_code", append: options.systemPromptAppend },
     permissionMode: options.permissionMode,
+    allowDangerouslySkipPermissions: true,
     model: options.model,
     effort: options.effort,
     resume: options.start.kind === "resume" ? options.start.sessionId : undefined,
