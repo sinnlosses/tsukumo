@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { advanceSessionState } from "../../../src/shared/session/session-advance.ts"
+import { BUILTIN_SESSION_DEFAULT } from "../../../src/shared/session/session-default.ts"
 import type { SessionEvent, StampedEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import {
@@ -407,6 +408,12 @@ describe("設定の点の元（settingMarks）", () => {
       { kind: "model-changed", model: "haiku" },
       { kind: "model-changed", model: "opus" },
     )
+    const effortBack = apply(
+      { kind: "effort-changed", effort: "high" },
+      RUNNING,
+      { kind: "effort-changed", effort: "low" },
+      { kind: "effort-changed", effort: "high" },
+    )
     const stillAway = apply(
       RUNNING,
       { kind: "permission-mode-changed", mode: "plan" },
@@ -415,11 +422,23 @@ describe("設定の点の元（settingMarks）", () => {
 
     expect(reverted.settingMarks.permissionMode.kind).toBe("none")
     expect(viaOther.settingMarks.model.kind).toBe("none")
+    expect(effortBack.settingMarks.effort.kind).toBe("none")
     expect(stillAway.settingMarks.permissionMode).toMatchObject({
       kind: "accepted",
       value: "auto",
       from: { kind: "known", value: "default" },
     })
+  })
+
+  it("続きから起こして init がまだ届かない間は、起こした既定の許可モードへ戻すと印が消える", () => {
+    const state = apply(
+      { kind: "sessions-changed", current: checkedSessionId("s1"), sessions: [] },
+      { kind: "permission-mode-changed", mode: "plan" },
+      { kind: "permission-mode-changed", mode: BUILTIN_SESSION_DEFAULT.permissionMode },
+    )
+
+    expect(state.session.kind).toBe("identified")
+    expect(state.settingMarks.permissionMode.kind).toBe("none")
   })
 
   it("切り替える前の値が分からないときは、戻しても印を消さない", () => {

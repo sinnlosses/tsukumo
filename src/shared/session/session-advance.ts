@@ -151,6 +151,7 @@ const SESSION_EVENT_FOLDS = {
     ),
   // 許可モードは次の `init` まで `session` の値が変わらないので、切り替える前に効いていた値が残っている。
   // 画面は見届ける前の印の値を出す。
+  // `init` が届く前の切り替える前の値は、画面がその間に出している起こした既定。
   "permission-mode-changed": (state, event, at) =>
     withUserAcceptedMark(
       state,
@@ -159,7 +160,7 @@ const SESSION_EVENT_FOLDS = {
       originOf(
         state.session.kind === "running"
           ? permissionModeValue(state.session.permissionMode)
-          : undefined,
+          : state.sessionDefault.permissionMode,
       ),
       at,
     ),
