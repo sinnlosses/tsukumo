@@ -61,6 +61,10 @@ export const DIARY_NOTICE_DISMISS_SELECTOR = 'button[aria-label="知らせを消
 /** 日記帳の見開きの右ページの本文。白紙のページは別の class なので、日記が書けていないと現れない。 */
 export const DIARY_BODY_SELECTOR = '[class*="diary-book-body_"]'
 
+/** 日記帳の見開きの頭の「目次」ボタンと、開いた目次の枠。 */
+export const DIARY_TOC_BUTTON_SELECTOR = 'button:has-text("目次")'
+export const DIARY_TOC_SELECTOR = '[class*="diary-book-toc_"]'
+
 /** 入力欄。ページに `<textarea>` は1つしか無い。 */
 export const COMPOSER_SELECTOR = "textarea"
 

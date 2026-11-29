@@ -77,7 +77,9 @@ async function openBook(
   day: DailyAchievement,
   taskId?: string,
 ): Promise<{ readonly current: DiaryBookModel }> {
-  fetchStub = stubRpcFetch(() => rpcOutput(day))
+  fetchStub = stubRpcFetch((call) =>
+    rpcOutput(call.procedure === "achievement/diaryIndex" ? [] : day),
+  )
   putSession(INITIAL_SESSION_STATE, () => {})
   const { result } = renderHook(
     () =>

@@ -13,6 +13,7 @@ import { basename, dirname, join } from "node:path"
 import { identity, sortBy } from "remeda"
 
 import type { DiaryDayRead } from "../../../shared/achievement/achievement.ts"
+import type { DiaryIndex, DiaryIndexEntry } from "../../../shared/achievement/diary-index.ts"
 import type { CharacterPackName } from "../../../shared/character-pack/character-pack-name.ts"
 import { parseDateKey, type DateKey } from "../../../shared/diary/date-key.ts"
 import {
@@ -132,6 +133,24 @@ export async function listDiaryDates(
     return date === undefined ? [] : [date]
   })
   return sortBy(dates, [identity(), "desc"])
+}
+
+/**
+ * 日記のある日ごとの日付と名前（新しい順）。日記を日数ぶん開く。
+ * 名前を書く前の日記・読めない日記は名前なしの日として返す。
+ */
+export async function readDiaryIndex(
+  cwd: string,
+  root: string = tsukumoHomePath("diary"),
+): Promise<DiaryIndex> {
+  const dates = await listDiaryDates(cwd, root)
+  return Promise.all(
+    dates.map(async (date): Promise<DiaryIndexEntry> => {
+      const status = await readDiaryDay(cwd, date, root)
+      const dayName = status.kind === "written" ? status.diary.dayName : undefined
+      return dayName === undefined ? { date } : { date, dayName }
+    }),
+  )
 }
 
 /**

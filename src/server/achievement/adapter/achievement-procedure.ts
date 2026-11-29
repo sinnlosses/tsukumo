@@ -6,6 +6,7 @@
 import { implement } from "@orpc/server"
 
 import type { AchievementDaySelection } from "../../../shared/achievement/achievement.ts"
+import type { DiaryIndex } from "../../../shared/achievement/diary-index.ts"
 import { achievementContract } from "../../../shared/contract/achievement.ts"
 import type { ReadAchievementCalendarResult, ReadAchievementResult } from "./closed-issue.ts"
 
@@ -20,6 +21,8 @@ export type AchievementProcedurePorts = {
   ) => Promise<ReadAchievementResult>
   /** 灯りの暦（`readAchievementCalendar` と日記のある日を束ねたもの）。 */
   readonly readAchievementCalendar: () => Promise<ReadAchievementCalendarResult>
+  /** 日記のある日ごとの日付と名前。失敗は配線が空の一覧に畳む。 */
+  readonly readDiaryIndex: () => Promise<DiaryIndex>
 }
 
 export function achievementProcedure(ports: AchievementProcedurePorts) {
@@ -39,5 +42,6 @@ export function achievementProcedure(ports: AchievementProcedurePorts) {
       }
       return result.calendar
     }),
+    diaryIndex: procedure.diaryIndex.handler(() => ports.readDiaryIndex()),
   })
 }

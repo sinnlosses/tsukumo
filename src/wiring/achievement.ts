@@ -12,6 +12,7 @@ import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import {
   listDiaryDates,
   readDiaryDay,
+  readDiaryIndex,
   readDiaryDayWithRecent,
 } from "../server/diary/adapter/diary.ts"
 import { readBeadsIssuesById } from "../server/repository/adapter/beads/beads.ts"
@@ -84,6 +85,13 @@ export function wireAchievement(
         { feature: "achievement", place: "read-calendar" },
         { kind: "unavailable" },
         readCalendar,
+      ),
+      // 日記帳の目次の名前。読みが投げた回は足跡（日記の文面は載せない）だけを残して空の一覧に畳む。
+      readDiaryIndex: foldPortFailure(
+        reportFailure,
+        { feature: "achievement", place: "read-diary-index" },
+        [],
+        () => readDiaryIndex(context.cwd),
       ),
     },
     sessionCommands: {

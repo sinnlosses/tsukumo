@@ -8,6 +8,7 @@ import {
   achievementDaySelectionSchema,
   dailyAchievementSchema,
 } from "../achievement/achievement.ts"
+import { diaryIndexSchema } from "../achievement/diary-index.ts"
 
 /**
  * `.beads` があるのに `bd` が落ちた・時間切れ（部分的な数を出さない）。
@@ -20,4 +21,6 @@ export const achievementContract = {
   day: achievementErrors.input(achievementDaySelectionSchema).output(dailyAchievementSchema),
   /** 灯りの暦（今日を含む直近5週ぶん）。 */
   calendar: achievementErrors.output(achievementCalendarSchema),
+  /** 日記のある日ごとの日付と名前。 */
+  diaryIndex: achievementErrors.output(diaryIndexSchema),
 }

@@ -46,6 +46,7 @@ const emptyViewServerOptions: ViewServerOptions = {
     readOccupiedSessionIds: () => Promise.resolve([]),
     readAchievementDay: () => Promise.resolve({ kind: "ok", achievement: { kind: "unknown" } }),
     readAchievementCalendar: () => Promise.resolve({ kind: "ok", calendar: { kind: "unknown" } }),
+    readDiaryIndex: () => Promise.resolve([]),
     readArchitectureMapView: () => Promise.resolve({ kind: "absent" }),
     readArchitectureMapBoxes: () => Promise.resolve({ kind: "absent" }),
     readArchitectureMapChanges: () => Promise.resolve({ kind: "absent" }),

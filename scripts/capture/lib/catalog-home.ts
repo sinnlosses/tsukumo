@@ -14,6 +14,8 @@ import {
   DIARY_BODY_SELECTOR,
   DIARY_NOTICE_DISMISS_SELECTOR,
   DIARY_OPEN_SELECTOR,
+  DIARY_TOC_BUTTON_SELECTOR,
+  DIARY_TOC_SELECTOR,
   PORTRAIT_CLEAR_BUTTON_SELECTOR,
 } from "./catalog-selector.ts"
 import { SCENE_END_SETTLE, type CatalogEntry } from "./catalog-type.ts"
@@ -128,6 +130,42 @@ export const HOME_ENTRIES: readonly CatalogEntry[] = [
     ],
     skipReveal: false,
     settle: { kind: "selector", selector: DIARY_BODY_SELECTOR, phase: "after-prepare" },
+  },
+  {
+    name: "diary-book-toc",
+    // 見開きを開いて「目次」を押す。名前のある日・無い日・長い名前の日が並ぶ（すべて架空）。
+    scene: "diary-written",
+    label: "日記帳の目次（名前のある日と無い日が混ざる）",
+    homeSetup: { kind: "diary", date: DIARY_FIXTURE_DATE, body: DIARY_FIXTURE_BODY },
+    workspaceSetup: { kind: "repository" },
+    stubs: [
+      { procedure: "achievement.day", body: diaryFixtureAchievement("melted") },
+      {
+        procedure: "achievement.calendar",
+        body: {
+          kind: "known",
+          today: DIARY_FIXTURE_DATE,
+          days: [{ date: DIARY_FIXTURE_DATE, count: 3 }],
+          diaryDates: ["2026-09-20", "2026-09-18", "2026-09-02", "2026-08-30"],
+        },
+      },
+      {
+        procedure: "achievement.diaryIndex",
+        body: [
+          { date: "2026-09-20", dayName: "架空の名前の日" },
+          { date: "2026-09-18" },
+          { date: "2026-09-02", dayName: "架空のとても長い名前をつけた日の名前" },
+          { date: "2026-08-30", dayName: "架空の夏の日" },
+        ],
+      },
+    ],
+    prepare: [
+      { kind: "hash", hash: "#achievement" },
+      { kind: "click", selector: DIARY_OPEN_SELECTOR },
+      { kind: "click", selector: DIARY_TOC_BUTTON_SELECTOR },
+    ],
+    skipReveal: false,
+    settle: { kind: "selector", selector: DIARY_TOC_SELECTOR, phase: "after-prepare" },
   },
   achievementDiaryEntry(
     "achievement-diary-field",

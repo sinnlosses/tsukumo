@@ -450,6 +450,10 @@
   gap: var(--space-2xs);
 }
 .diary-book-toc-day {
+  display: flex;
+  align-items: baseline;
+  gap: var(--inline-control);
+  white-space: nowrap;
   width: 100%;
   text-align: left;
   padding: var(--space-sm);
@@ -460,6 +464,21 @@
   font-family: var(--font-sans);
   font-size: var(--font-secondary);
   cursor: pointer;
+}
+/* 日付の欄は固定幅にして名前の頭を縦にそろえる。 */
+.diary-book-toc-date {
+  flex-shrink: 0;
+  width: 7.5em;
+  color: var(--ink-quiet);
+  font-variant-numeric: tabular-nums;
+}
+/* 名前は日付と曜日のあとに1行で続ける。長い名前は枠の幅で省略記号にする。 */
+.diary-book-toc-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-diary);
+  color: var(--ink);
 }
 .diary-book-toc-day:hover {
   background: var(--rule-quiet);

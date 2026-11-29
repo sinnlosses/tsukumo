@@ -3,7 +3,7 @@
 //
 // 1日ぶんの取得は `useAchievement` と同じ手続きを、開いている日だけ別に引く（同じ日ならキャッシュを分け合う）。
 // 前後の日・目次に並べる日は、暦の `diaryDates`（すべての日記のある日、新しい順）をそのまま使う。
-// `diaryDates` は `listDiaryDates` がファイル名の一覧だけから作り中身を読まないので、目次にしおりのタスク ID は載せられない。
+// 目次の行に添える「この日の名前」は、暦とは別の手続き `achievement.diaryIndex` で日記帳を開いたときに取る（`useDiaryIndex`）。
 // 「日記帳で読む」から開いたときの添え書き「この日の日記から開きました」は正典に無い仮の文言。
 
 import { skipToken, useQuery } from "@tanstack/react-query"
@@ -45,6 +45,7 @@ import { writtenTimeOf } from "../domain/written-time.ts"
 import type { AchievementCalendarView } from "./use-achievement-calendar.ts"
 import type { AchievementDaySwitch, AchievementReviewButton } from "./use-achievement.ts"
 import { takeDiaryBookOpenRequest, useDiaryBookOpenRequest } from "./use-diary-book-open-request.ts"
+import { useDiaryIndex } from "./use-diary-index.ts"
 
 const BLANK_REVIEW_LABEL = "この日を振り返る"
 
@@ -131,7 +132,12 @@ export type DiaryBookPage =
       readonly focusedTaskId?: string
     }
 
-type DiaryBookTocDay = { readonly date: DateKey; readonly label: string }
+type DiaryBookTocDay = {
+  readonly date: DateKey
+  readonly label: string
+  /** この日の名前。欄を足す前の日記・読めない日記・まだ届かない間は無い。 */
+  readonly name?: string
+}
 export type DiaryBookTocMonth = {
   readonly heading: string
   readonly days: readonly DiaryBookTocDay[]
@@ -190,6 +196,7 @@ export function useDiaryBook(params: {
       staleTime: 0,
     }),
   )
+  const dayNames = useDiaryIndex(state.kind === "open")
 
   const onClose = (): void => {
     setState({ kind: "closed" })
@@ -257,7 +264,7 @@ export function useDiaryBook(params: {
       nextDate === undefined
         ? undefined
         : { date: nextDate, label: monthDayLabel(Temporal.PlainDate.from(nextDate)) },
-    toc: { open: state.tocOpen, months: tocMonthsOf(diaryDates) },
+    toc: { open: state.tocOpen, months: tocMonthsOf(diaryDates, dayNames) },
     onOpenFromDiarySection,
     onPrevious: () => {
       if (previousDate !== undefined) {
@@ -435,10 +442,15 @@ function closestAfter(dates: readonly DateKey[], date: DateKey): DateKey | undef
 }
 
 /** 月ごとに畳む（新しい順のまま。同じ月が連続する前提で `diaryDates` を1回なめるだけ）。 */
-function tocMonthsOf(diaryDates: readonly DateKey[]): readonly DiaryBookTocMonth[] {
+function tocMonthsOf(
+  diaryDates: readonly DateKey[],
+  dayNames: ReadonlyMap<DateKey, string>,
+): readonly DiaryBookTocMonth[] {
   return diaryDates.reduce<readonly DiaryBookTocMonth[]>((months, date) => {
     const heading = monthHeadingOf(date)
-    const day: DiaryBookTocDay = { date, label: dayLabel(Temporal.PlainDate.from(date)) }
+    const name = dayNames.get(date)
+    const label = dayLabel(Temporal.PlainDate.from(date))
+    const day: DiaryBookTocDay = name === undefined ? { date, label } : { date, label, name }
     const last = months.at(-1)
     if (last !== undefined && last.heading === heading) {
       return [...months.slice(0, -1), { heading, days: [...last.days, day] }]

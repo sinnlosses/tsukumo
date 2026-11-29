@@ -76,7 +76,7 @@
 ウィンドウはその並びの上で自分の形に変え、依頼より前の記録（`PRE_REQUEST_TURN_ID`）をどう扱うかも各所が決める。
 
 **成果は `SessionState` に入れない。** 成果の画面の中身は、画面が開いているときにブラウザが読み取りの
-手続き（`achievement.day` / `achievement.calendar`）で取りに行く（状態に入れるとどの画面でもフレームと
+手続き（`achievement.day` / `achievement.calendar` / `achievement.diaryIndex`）で取りに行く（状態に入れるとどの画面でもフレームと
 再接続のたびに運び、数えるのに `bd` を何度も起こす）。応答の決まり:
 
 - **応答はサーバの今日（`today`）を持つ。** 日の境目を決めるのはサーバの `local-time.ts` の1箇所で、

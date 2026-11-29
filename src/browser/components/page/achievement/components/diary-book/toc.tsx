@@ -48,7 +48,10 @@ export function Toc(props: {
                         props.onSelect(day.date)
                       }}
                     >
-                      {day.label}
+                      <span className={styles["diary-book-toc-date"]}>{day.label}</span>
+                      {day.name !== undefined && (
+                        <span className={styles["diary-book-toc-name"]}>{day.name}</span>
+                      )}
                     </button>
                   </li>
                 ))}

@@ -39,7 +39,9 @@ afterEach(() => {
 })
 
 function stubFetch(reply: (call: RpcCall) => RpcStubReply): void {
-  fetchStub = stubRpcFetch(reply)
+  fetchStub = stubRpcFetch((call) =>
+    call.procedure === "achievement/diaryIndex" ? rpcOutput([]) : reply(call),
+  )
 }
 
 function wrapper(
