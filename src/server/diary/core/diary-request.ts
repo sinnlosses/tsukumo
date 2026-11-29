@@ -49,6 +49,7 @@ export async function buildDiaryWriteRequest(
     ...(day.recentDiaryParagraph === undefined
       ? {}
       : { recentDiaryParagraph: day.recentDiaryParagraph }),
+    ...(day.recentDiaryReply === undefined ? {} : { recentDiaryReply: day.recentDiaryReply }),
   })
   return {
     kind: "request",

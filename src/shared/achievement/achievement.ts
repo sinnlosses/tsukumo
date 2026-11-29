@@ -123,6 +123,8 @@ export type DiaryDayRead = {
   readonly materialTasks: readonly DiaryMaterialTask[]
   /** 対象の日より前のいちばん新しい日記の最後の段落の本文（字数は切らない）。依頼文の組み立てが切る。無ければ無い。 */
   readonly recentDiaryParagraph?: string
+  /** 直近の日記の日に利用者がその日記へ返したひとこと（字数は切らない）。依頼文では利用者の文と分かる見出しで渡す。無ければ無い。 */
+  readonly recentDiaryReply?: string
 }
 
 /** 依頼文の一覧に並べるタスクの上限（保険。超えた分だけ「ほか n 件」に畳む）。 */
@@ -152,6 +154,8 @@ export function achievementReflectionRequestText(params: {
   readonly sameDayParagraphs: readonly string[]
   /** 対象の日より前のいちばん新しい日記の最後の段落。あれば繰り返しを避けるために見せる。 */
   readonly recentDiaryParagraph?: string
+  /** 直近の日記の日に利用者が返したひとこと。全文を、利用者の文と分かる見出しで見せる。 */
+  readonly recentDiaryReply?: string
 }): string {
   const dayPhrase = achievementRequestDayPhrase(params.date, params.today)
   const lines = [
@@ -174,6 +178,12 @@ export function achievementReflectionRequestText(params: {
     lines.push(
       "直近の日記の最後の段落（同じ書き出し・言い回し・締め方を繰り返さないために見せる。中身に触れなくてよい）:",
       clipText(params.recentDiaryParagraph, RECENT_DIARY_PARAGRAPH_MAX_CHARS).head,
+    )
+  }
+  if (params.recentDiaryReply !== undefined) {
+    lines.push(
+      "直近の日記の日に、利用者がその日記に返したひとこと（利用者が書いた文。日記のどこかで一度、受け止めて触れる。ここに無いことを利用者が言った・したことにしない）:",
+      params.recentDiaryReply,
     )
   }
   lines.push(

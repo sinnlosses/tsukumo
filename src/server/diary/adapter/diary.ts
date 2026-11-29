@@ -226,9 +226,12 @@ export async function readDiaryDayWithRecent(
   const previousDiary = await readDiaryDay(cwd, previous, root)
   const lastParagraph =
     previousDiary.kind === "written" ? previousDiary.diary.paragraphs.at(-1) : undefined
-  return lastParagraph === undefined
-    ? merged
-    : { ...merged, recentDiaryParagraph: lastParagraph.body }
+  const reply = previousDiary.kind === "written" ? previousDiary.diary.reply : undefined
+  return {
+    ...merged,
+    ...(lastParagraph === undefined ? {} : { recentDiaryParagraph: lastParagraph.body }),
+    ...(reply === undefined ? {} : { recentDiaryReply: reply.body }),
+  }
 }
 
 function diaryFilePath(root: string, repositoryId: string, date: DateKey): string {
