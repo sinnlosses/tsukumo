@@ -5,22 +5,23 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
+import type { UsageProposalFollowUp } from "../../../../../../shared/usage/usage-proposal.ts"
 import type {
-  UsageProposalFollowUp,
-  UsageProposalImpact,
-} from "../../../../../../shared/usage/usage-proposal.ts"
-import type { UsageProposalRunOutcome } from "../../../../../../shared/usage/usage-review.ts"
+  UsageProposalEffect,
+  UsageReviewBurst,
+} from "../../../../../../shared/usage/usage-review.ts"
+import { localTimeZoneId, zonedDateTime } from "../../../../../utils/clock.ts"
+import { formatCount } from "../../../../../utils/format-count.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
 import type {
-  UsageProposalRunView,
-  UsageReviewResultProposalView,
   UsageReviewStageStatus,
   UsageReviewStageView,
   UseUsageReviewResult,
 } from "../../hooks/use-usage-review.ts"
+import { UsageProposalCard } from "./usage-proposal-card.tsx"
 import styles from "./usage-review-card.module.css"
 
 const SECTION_LABEL = "減らし方を見てもらう"
@@ -35,29 +36,15 @@ const STOP_LABEL = "止める"
 const CONTINUES_NOTE = "ほかの画面に移っても続きます。"
 const RETRY_LABEL = "もう一度見てもらう"
 const CLOSE_LABEL = "閉じる"
-const DISMISS_LABEL = "見送る"
 const EMPTY_PROPOSALS_NOTE = "いま出せる提案は無い。"
-const IMPACT_BADGE_LABEL = "効きめ"
+const EFFECTS_LABEL = "前に採用した提案のいま"
+const EFFECT_UNMEASURED_LABEL = "測れなかった"
+const BURST_LABEL = "1 回きりの大口"
+const BURST_EXCLUDED_NOTE = "提案の割合は、これを除いた恒常の消費で数えた"
 
-/** 効きめの見出し文字。 */
-const IMPACT_LABELS = {
-  large: "大",
-  medium: "中",
-  small: "小",
-} as const satisfies Record<UsageProposalImpact, string>
-
-const RUN_RUNNING_LABEL = "頼んでいる…"
-
-const RUN_OUTCOME_LABELS = {
-  succeeded: "済んだ",
-  failed: "できなかった",
-  interrupted: "止めた",
-} as const satisfies Record<UsageProposalRunOutcome, string>
-
-/** 主ボタンの文言（ボタンは3つに固定）。 */
-const FOLLOW_UP_LABELS = {
-  delegate: "tsukumo に頼む",
-  task: "タスクにする",
+const ADOPTION_VIA_LABELS = {
+  delegate: "tsukumo に頼んだ",
+  task: "タスクにした",
   self: "自分でやった",
 } as const satisfies Record<UsageProposalFollowUp, string>
 
@@ -298,12 +285,14 @@ function ResultReviewCard(props: {
         </div>
       </div>
 
+      {review.effects.length > 0 && <AdoptedEffects effects={review.effects} />}
+
       {review.proposals.length === 0 ? (
         <p className={styles["usage-review-note"]}>{EMPTY_PROPOSALS_NOTE}</p>
       ) : (
         <div className={styles["usage-review-proposals"]}>
           {review.proposals.map((proposal) => (
-            <ProposalCard
+            <UsageProposalCard
               key={proposal.key}
               proposal={proposal}
               disabled={blockedReason !== undefined}
@@ -311,97 +300,55 @@ function ResultReviewCard(props: {
           ))}
         </div>
       )}
+
+      {review.bursts.map((burst) => (
+        <BurstNote key={burst.name} burst={burst} />
+      ))}
     </section>
   )
 }
 
-function ProposalCard(props: {
-  readonly proposal: UsageReviewResultProposalView
-  /** 主ボタンを押せないか（結果の場面の「もう一度見てもらう」と同じ理由。見送るは常に押せる）。 */
-  readonly disabled: boolean
-}): ReactElement {
-  const { proposal, disabled } = props
+/** 採用した提案の前後。「前に採用した提案のいま」を区画の頭（吹き出しの下）に1か所だけ出す。 */
+function AdoptedEffects(props: { readonly effects: readonly UsageProposalEffect[] }): ReactElement {
+  const { effects } = props
 
   return (
-    <article className={styles["usage-review-proposal"]}>
-      <ImpactBadge impact={proposal.impact} />
-      <div className={styles["usage-review-proposal-body"]}>
-        <h3 className={styles["usage-review-proposal-title"]}>{proposal.title}</h3>
-        <p className={styles["usage-review-proposal-basis"]}>
-          <span className={styles["usage-review-proposal-note-label"]}>根拠：</span>
-          {proposal.basis}
-        </p>
-        <p className={styles["usage-review-proposal-action"]}>
-          <span className={styles["usage-review-proposal-note-label"]}>やること：</span>
-          {proposal.action}
-        </p>
-        {proposal.run.kind !== "none" && <ProposalRunRow run={proposal.run} />}
-      </div>
-      <div className={styles["usage-review-proposal-actions"]}>
-        <button
-          type="button"
-          className={styles["usage-review-proposal-primary"]}
-          disabled={disabled}
-          onClick={proposal.onPrimary}
-        >
-          {FOLLOW_UP_LABELS[proposal.followUp]}
-        </button>
-        <button
-          type="button"
-          className={styles["usage-review-proposal-dismiss"]}
-          onClick={proposal.onDismiss}
-        >
-          {DISMISS_LABEL}
-        </button>
-      </div>
-    </article>
+    <section className={styles["usage-review-effects"]} aria-label={EFFECTS_LABEL}>
+      <h3 className={styles["usage-review-effects-title"]}>{EFFECTS_LABEL}</h3>
+      {effects.map((effect) => (
+        <div key={`${effect.kind}:${effect.target}`} className={styles["usage-review-effect"]}>
+          <span className={styles["usage-review-effect-name"]}>{effect.adoption.metric.label}</span>
+          <span className={styles["usage-review-effect-delta"]}>
+            {`${String(effect.adoption.value)}${effect.adoption.metric.unit} → `}
+            {effect.currentValue === undefined
+              ? EFFECT_UNMEASURED_LABEL
+              : `${String(effect.currentValue)}${effect.adoption.metric.unit}`}
+          </span>
+          <span className={styles["usage-review-effect-sub"]}>
+            {`${adoptedOnLabel(effect.adoption.adoptedAt)} に${ADOPTION_VIA_LABELS[effect.adoption.via]} · どちらも直近 ${String(effect.days)} 日`}
+          </span>
+        </div>
+      ))}
+    </section>
   )
 }
 
-function ProposalRunRow(props: {
-  readonly run: Exclude<UsageProposalRunView, { readonly kind: "none" }>
-}): ReactElement {
-  const { run } = props
-  const label = run.kind === "running" ? RUN_RUNNING_LABEL : RUN_OUTCOME_LABELS[run.outcome]
+/** 単発の大口の1行。提案の割合はこれを除いた恒常の消費で数えている、という注記を添える。 */
+function BurstNote(props: { readonly burst: UsageReviewBurst }): ReactElement {
+  const { burst } = props
 
   return (
-    <div
-      className={clsx(
-        styles["usage-review-proposal-run"],
-        run.kind === "running" && styles["usage-review-proposal-run-running"],
-      )}
-      aria-busy={run.kind === "running"}
-    >
-      <span className={styles["usage-review-proposal-run-status"]}>{label}</span>
-      {run.kind === "running" && (
-        <span className={styles["usage-review-elapsed"]}>{run.elapsedText}</span>
-      )}
-      {run.speech.kind === "said" && (
-        <span className={styles["usage-review-speech"]}>{`「${run.speech.text}」`}</span>
-      )}
-      {run.kind === "running" && (
-        <button type="button" className={styles["usage-review-stop"]} onClick={run.onInterrupt}>
-          {STOP_LABEL}
-        </button>
-      )}
-    </div>
+    <p className={styles["usage-review-burst"]}>
+      <b>{BURST_LABEL}</b>
+      <span>
+        {`${burst.name} を ${String(burst.runs)} 回 · ${formatCount(burst.tokens)} トークン（期間の ${String(burst.sharePctByPrice)}%）`}
+      </span>
+      <span>{BURST_EXCLUDED_NOTE}</span>
+    </p>
   )
 }
 
-function ImpactBadge(props: { readonly impact: UsageProposalImpact }): ReactElement {
-  const { impact } = props
-  const toneClass = {
-    large: styles["usage-review-impact-large"],
-    medium: styles["usage-review-impact-medium"],
-    small: styles["usage-review-impact-small"],
-  } as const satisfies Record<UsageProposalImpact, string>
-
-  return (
-    <span className={clsx(styles["usage-review-impact"], toneClass[impact])}>
-      <span className={styles["usage-review-impact-label"]}>{IMPACT_BADGE_LABEL}</span>
-      <Text element="span" size="subheading" tone="inherit" weight="bold" className="">
-        {IMPACT_LABELS[impact]}
-      </Text>
-    </span>
-  )
+function adoptedOnLabel(epochMilliseconds: number): string {
+  const zoned = zonedDateTime(epochMilliseconds, localTimeZoneId())
+  return `${String(zoned.month).padStart(2, "0")}-${String(zoned.day).padStart(2, "0")}`
 }

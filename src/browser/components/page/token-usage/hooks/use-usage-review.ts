@@ -21,17 +21,25 @@ import {
   type TokenUsageSummary,
 } from "../../../../../shared/usage/token-usage-summary.ts"
 import {
+  USAGE_PROPOSAL_KIND_METRICS,
   usageProposalKey,
   type UsageProposal,
+  type UsageProposalCategory,
+  type UsageProposalEstimate,
+  type UsageProposalEvidence,
   type UsageProposalImpact,
   type UsageProposalFollowUp,
+  type UsageProposalMetric,
+  type UsageProposalSource,
 } from "../../../../../shared/usage/usage-proposal.ts"
 import {
   USAGE_REVIEW_STAGE_LABELS,
   USAGE_REVIEW_STAGES,
   type PreviousUsageReview,
+  type UsageProposalEffect,
   type UsageProposalRun,
   type UsageProposalRunOutcome,
+  type UsageReviewBurst,
   type UsageReviewFindings,
   type UsageReviewProgress,
   type UsageReviewSpeech,
@@ -117,8 +125,19 @@ type UsageReviewResultClose =
 export type UsageReviewResultProposalView = {
   /** `usageProposalKey`。React の `key` と `usageReview.dismissProposal` の的の両方に使う。 */
   readonly key: string
+  readonly category: UsageProposalCategory
   readonly impact: UsageProposalImpact
   readonly title: string
+  /** 変えるもの。無ければ空の文字列。 */
+  readonly change: string
+  readonly estimate: UsageProposalEstimate
+  readonly loss: string
+  readonly evidence: UsageProposalEvidence
+  readonly source: UsageProposalSource
+  /** 検証指標のこの期間での値。測れなければ無い。 */
+  readonly metricValue?: number
+  /** 検証指標の名前と単位（種類で決まる）。 */
+  readonly metric: UsageProposalMetric
   readonly basis: string
   readonly action: string
   /** 主ボタンの種類（`delegate` / `task` / `self`）。文言は見た目の側が持つ。 */
@@ -156,6 +175,10 @@ export type UseUsageReviewResult = {
       readonly headline: string
       /** 空なら「いま出せる提案は無い」の一言を出す（見送りきった・スキルが挙げなかったの両方）。 */
       readonly proposals: readonly UsageReviewResultProposalView[]
+      /** 採用した提案の前後。届いた値のまま持ち、割合や差は計算し直さない。届いていなければ空。 */
+      readonly effects: readonly UsageProposalEffect[]
+      /** 提案の割合の分母から外した単発の大口。届いていなければ空。 */
+      readonly bursts: readonly UsageReviewBurst[]
       /**
        * 「もう一度見てもらう」を押せるか。押せないときは各提案の主ボタンも押せない。
        * 押せない理由を主ボタンの数だけ繰り返さずここに1つだけ出す。
@@ -280,23 +303,36 @@ function resultView(
   actions: ProposalActions,
 ): Pick<
   Extract<UseUsageReviewResult, { readonly kind: "result" }>,
-  "reviewedAtLabel" | "periodLabel" | "headline" | "proposals"
+  "reviewedAtLabel" | "periodLabel" | "headline" | "proposals" | "effects" | "bursts"
 > {
   return {
     reviewedAtLabel: reviewedAtLabel(reviewedAt),
     periodLabel: periodLabel(findings.days),
     headline: findings.headline,
+    effects: findings.effects,
+    bursts: findings.bursts,
     proposals: findings.proposals.map((proposal) => {
       const key = usageProposalKey(proposal)
       const target = proposalTarget(proposal)
       return {
         key,
+        category: proposal.category,
         impact: proposal.impact,
         title: proposal.title,
+        change: proposal.change,
+        estimate: proposal.estimate,
+        loss: proposal.loss,
+        evidence: proposal.evidence,
+        source: proposal.source,
+        ...(proposal.metricValue === undefined ? {} : { metricValue: proposal.metricValue }),
+        metric: USAGE_PROPOSAL_KIND_METRICS[proposal.kind],
         basis: proposal.basis,
         action: proposal.action,
         followUp: proposal.followUp,
-        onPrimary: () => actions.dispatch.usageReview.runProposal(target),
+        onPrimary: () =>
+          proposal.followUp === "self"
+            ? actions.dispatch.usageReview.adoptProposal(target)
+            : actions.dispatch.usageReview.runProposal(target),
         onDismiss: () => actions.dispatch.usageReview.dismissProposal(target),
         run: proposalRunView(key, actions),
       }

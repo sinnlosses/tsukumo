@@ -47,7 +47,7 @@ test.describe("トークンの画面の見直し", () => {
     await room.waitForEvent("usage-review-ended")
     const section = tokens.getByRole("region", { name: "減らし方を見てもらう" })
     await section.getByText("架空のツールの結果が大きい").waitFor()
-    expect(await section.getByRole("article").count()).toBe(2)
+    expect(await section.getByRole("article").count()).toBe(3)
 
     await expect.poll(() => mainViewContent(work)).toEqual(before)
     await tokens.close()

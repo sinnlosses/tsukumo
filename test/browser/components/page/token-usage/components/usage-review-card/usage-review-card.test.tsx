@@ -19,6 +19,28 @@ afterEach(() => {
 
 const FIXTURE_FACE = { url: undefined, alt: "" }
 
+function getAllText(container: HTMLElement, selector: string): string[] {
+  return [...container.querySelectorAll(selector)].map((node) => node.textContent ?? "")
+}
+
+/** 提案のカードが見る新しい欄の、架空の値。 */
+const FIXTURE_PROPOSAL_DETAIL = {
+  category: "setting",
+  change: "exampleSetting",
+  estimate: {
+    kind: "estimated",
+    tokens: 1000,
+    sharePct: 1.5,
+    sharePctByPrice: 0.5,
+    bound: "estimate",
+    confidence: "medium",
+  },
+  loss: "架空の失うもの",
+  evidence: { count: 3, unit: "session", days: 7 },
+  source: { kind: "measured", value: "summarize_usage.py" },
+  metric: { label: "架空の指標", unit: "%" },
+} as const satisfies Partial<UsageReviewResultProposalView>
+
 const IDLE_AVAILABLE: UseUsageReviewResult = {
   kind: "idle",
   face: FIXTURE_FACE,
@@ -157,6 +179,7 @@ describe("UsageReviewCard（結果）", () => {
   const FIXTURE_PROPOSALS: readonly UsageReviewResultProposalView[] = [
     {
       key: "tool-result:Bash",
+      ...FIXTURE_PROPOSAL_DETAIL,
       impact: "large",
       title: "Bash の出力を絞る",
       basis: "Bash を多く呼び、結果が大きい。",
@@ -168,6 +191,7 @@ describe("UsageReviewCard（結果）", () => {
     },
     {
       key: "model-choice:",
+      ...FIXTURE_PROPOSAL_DETAIL,
       impact: "medium",
       title: "長いセッションは区切る",
       basis: "キャッシュ読みが多い。",
@@ -186,6 +210,8 @@ describe("UsageReviewCard（結果）", () => {
     periodLabel: "直近 7 日",
     headline: "見てきたぞ！ 効きそうなのは 2 つ。",
     proposals: FIXTURE_PROPOSALS,
+    effects: [],
+    bursts: [],
     retry: { kind: "available" },
     onRetry: () => {},
     close: { kind: "none" },
@@ -203,6 +229,79 @@ describe("UsageReviewCard（結果）", () => {
     expect(getByText("タスクにする")).not.toBeNull()
     expect(getByText("09-23 15:40 · 直近 7 日")).not.toBeNull()
     expect(getByText("見てきたぞ！ 効きそうなのは 2 つ。")).not.toBeNull()
+  })
+
+  it("見出しの横に分類の札、常に見せる3行、畳みの中に残りの欄が出る", () => {
+    const { container, getAllByText } = render(<UsageReviewCard review={resultReview} />)
+
+    expect(getAllText(container, ".usage-review-proposal-category")[0]).toBe("設定 1 行")
+    const lines = getAllText(container, ".usage-review-proposal-line")
+    expect(lines[0]).toBe("減る見込み：1.5%（API 単価換算 0.5%） · 見込み · 確かさ 中")
+    expect(lines[1]).toBe("失うもの：架空の失うもの")
+    expect(lines[2]).toBe("やること：head / tail / grep で必要な行だけ受け取る。")
+    expect(getAllByText("変えるもの・根拠・出典・確かめる数")).toHaveLength(2)
+    const facts = [...container.querySelectorAll(".usage-review-facts")][0]
+    expect([...(facts?.querySelectorAll("dt") ?? [])].map((term) => term.textContent)).toEqual([
+      "変えるもの",
+      "根拠の件数",
+      "根拠",
+      "出典",
+      "確かめる数",
+    ])
+  })
+
+  it("「自分でやった」の提案は頼む中身が無い旨の添え書きが出て、ボタンは主ボタン1つと「見送る」", () => {
+    const first = FIXTURE_PROPOSALS.at(0)
+    if (first === undefined) {
+      throw new Error("提案のフィクスチャが空")
+    }
+    const review: UseUsageReviewResult = {
+      ...resultReview,
+      proposals: [{ ...first, followUp: "self" }],
+    }
+    const { getByText, queryByText } = render(<UsageReviewCard review={review} />)
+
+    expect(getByText("自分でやった")).not.toBeNull()
+    expect(queryByText("tsukumo に頼む")).toBeNull()
+    expect(getByText(/使い方の提案なので頼む中身は無い/)).not.toBeNull()
+  })
+
+  it("効果が届いていなければ「前に採用した提案のいま」を出さず、届いていれば採用時の値といまの値を1か所に出す", () => {
+    const { queryByText } = render(<UsageReviewCard review={resultReview} />)
+    expect(queryByText("前に採用した提案のいま")).toBeNull()
+    cleanup()
+
+    const withEffect: UseUsageReviewResult = {
+      ...resultReview,
+      effects: [
+        {
+          kind: "tool-result",
+          target: "Bash",
+          days: 7,
+          currentValue: 3.1,
+          adoption: {
+            value: 9.8,
+            metric: { label: "架空の指標", unit: "%" },
+            adoptedAt: 0,
+            via: "delegate",
+          },
+        },
+      ],
+    }
+    const { getByText } = render(<UsageReviewCard review={withEffect} />)
+
+    expect(getByText("前に採用した提案のいま")).not.toBeNull()
+    expect(getByText("9.8% → 3.1%")).not.toBeNull()
+  })
+
+  it("単発の大口が届いていれば末尾に1行出す", () => {
+    const review: UseUsageReviewResult = {
+      ...resultReview,
+      bursts: [{ name: "架空のワークフロー", runs: 1, tokens: 3_400_000, sharePctByPrice: 11 }],
+    }
+    const { getByText } = render(<UsageReviewCard review={review} />)
+
+    expect(getByText("架空のワークフロー を 1 回 · 3.40M トークン（期間の 11%）")).not.toBeNull()
   })
 
   it("主ボタンで依頼が1回送られ、「見送る」でコマンドが1回送られる", () => {
@@ -292,6 +391,7 @@ describe("UsageReviewCard（結果）", () => {
 describe("UsageReviewCard（提案の実行の様子）", () => {
   const proposal: UsageReviewResultProposalView = {
     key: "tool-result:Bash",
+    ...FIXTURE_PROPOSAL_DETAIL,
     impact: "large",
     title: "架空の見出し",
     basis: "架空の根拠。",
@@ -307,6 +407,8 @@ describe("UsageReviewCard（提案の実行の様子）", () => {
     reviewedAtLabel: "09-23 15:40",
     periodLabel: "直近 7 日",
     headline: "架空の一言。",
+    effects: [],
+    bursts: [],
     proposals: [
       { ...proposal, run },
       { ...proposal, key: "model-choice:", title: "架空の別の札" },

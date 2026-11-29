@@ -313,6 +313,82 @@ describe("useUsageReview（結果）", () => {
     ])
   })
 
+  it("「自分でやった」の提案の主ボタンは usageReview.adoptProposal を送り、実行は頼まない", () => {
+    const sent: unknown[] = []
+    const selfProposal: UsageProposal = { ...FIXTURE_PROPOSAL, followUp: "self" }
+    const state = stateWith({
+      usageReview: {
+        kind: "result",
+        reviewedAt: 0,
+        findings: { ...FIXTURE_FINDINGS, proposals: [selfProposal] },
+      },
+    })
+    const { result } = renderUsageReview(state, (command) => sent.push(command))
+
+    if (result.current.kind === "result") {
+      result.current.proposals[0]?.onPrimary()
+    }
+
+    expect(sent).toEqual([
+      { procedure: "usageReview.adoptProposal", kind: "tool-result", target: "架空ツール" },
+    ])
+  })
+
+  it("提案の新しい欄を、届いた値のまま写す", () => {
+    const state = stateWith({
+      usageReview: { kind: "result", reviewedAt: 0, findings: FIXTURE_FINDINGS },
+    })
+    const { result } = renderUsageReview(state)
+
+    const proposal = result.current.kind === "result" ? result.current.proposals[0] : undefined
+    expect(proposal).toMatchObject({
+      category: FICTIONAL_PROPOSAL_DETAIL.category,
+      estimate: FICTIONAL_PROPOSAL_DETAIL.estimate,
+      loss: FICTIONAL_PROPOSAL_DETAIL.loss,
+      change: FICTIONAL_PROPOSAL_DETAIL.change,
+      evidence: FICTIONAL_PROPOSAL_DETAIL.evidence,
+      source: FICTIONAL_PROPOSAL_DETAIL.source,
+      metricValue: FICTIONAL_PROPOSAL_DETAIL.metricValue,
+    })
+  })
+
+  it("効果と単発の大口は、届いた値のまま結果に載る", () => {
+    const effect = {
+      kind: "tool-result",
+      target: "架空ツール",
+      days: 7,
+      currentValue: 3.1,
+      adoption: {
+        value: 9.8,
+        metric: { label: "架空の指標", unit: "%" },
+        adoptedAt: 0,
+        via: "delegate",
+      },
+    } as const
+    const burst = { name: "架空の大口", runs: 1, tokens: 3_400_000, sharePctByPrice: 11 }
+    const { result } = renderUsageReview(
+      stateWith({
+        usageReview: {
+          kind: "result",
+          reviewedAt: 0,
+          findings: { ...FIXTURE_FINDINGS, effects: [effect], bursts: [burst] },
+        },
+      }),
+    )
+
+    expect(result.current.kind === "result" ? result.current.effects : undefined).toEqual([effect])
+    expect(result.current.kind === "result" ? result.current.bursts : undefined).toEqual([burst])
+  })
+
+  it("効果も大口も届いていなければ、どちらも空", () => {
+    const { result } = renderUsageReview(
+      stateWith({ usageReview: { kind: "result", reviewedAt: 0, findings: FIXTURE_FINDINGS } }),
+    )
+
+    expect(result.current.kind === "result" ? result.current.effects : undefined).toEqual([])
+    expect(result.current.kind === "result" ? result.current.bursts : undefined).toEqual([])
+  })
+
   it("実行した提案のカードにだけ実行の様子が出て、止めるは usageReview.interrupt を送る", () => {
     const sent: unknown[] = []
     const other = { ...FIXTURE_PROPOSAL, target: "別の架空ツール" }

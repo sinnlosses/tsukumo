@@ -246,13 +246,16 @@
 }
 /* 提案のカード1枚。地は `--usage-well`（区画全体の染めより1段沈め、区画の地とは別の面だと分かるようにする）。 */
 .usage-review-proposal {
+  container-type: inline-size;
+  border: 1px solid var(--usage-rule);
+  border-radius: var(--radius-xl);
+  background: var(--usage-well);
+}
+.usage-review-proposal-main {
   display: flex;
   align-items: flex-start;
   gap: var(--space-lg);
   padding: var(--space-lg) var(--space-xl);
-  border: 1px solid var(--usage-rule);
-  border-radius: var(--radius-xl);
-  background: var(--usage-well);
 }
 /* 効きめの札。
    大は `--accent`（キャラクターの色）、中は `--state-warn`（大小関係を運ぶのも状態の一種として、状態を運ぶ色に相乗り）、小は色を足さず `--usage-rule` の無地（新しい固定色を増やさずに3段を分ける）。 */
@@ -285,30 +288,133 @@
 .usage-review-proposal-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   flex: 1 1 auto;
   min-width: 0;
 }
 .usage-review-proposal-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
   margin: 0;
   color: var(--usage-ink);
   font-size: var(--font-body);
   font-weight: 700;
 }
-.usage-review-proposal-basis,
-.usage-review-proposal-action {
+/* 分類の札。色を足さず、枠と字だけで分ける。 */
+.usage-review-proposal-category {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--inline-control);
+  border: 1px solid var(--usage-rule);
+  border-radius: 999px;
+  color: var(--usage-ink-label);
+  font-size: var(--font-label);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.usage-review-proposal-line {
+  margin: 0;
+  color: var(--usage-ink-cell);
+  font-size: var(--font-label);
+  line-height: 1.7;
+}
+.usage-review-proposal-note-label {
+  color: var(--usage-ink-note);
+}
+.usage-review-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.usage-review-code {
+  padding-inline: var(--inline-tight);
+  border: 1px solid var(--usage-rule);
+  border-radius: var(--radius-sm);
+  background: var(--usage-card);
+  color: var(--usage-ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+}
+/* 畳みの中の欄。広い幅では見出しと値の2列、狭い幅（末尾の @container）では1列。 */
+.usage-review-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  row-gap: var(--stack-tight);
+  column-gap: var(--inline-group);
   margin: 0;
   font-size: var(--font-label);
   line-height: 1.7;
 }
-.usage-review-proposal-basis {
-  color: var(--usage-ink-label);
+.usage-review-facts dt {
+  color: var(--usage-ink-note);
 }
-.usage-review-proposal-action {
+.usage-review-facts dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--usage-ink-cell);
+  overflow-wrap: anywhere;
+}
+.usage-review-source-link {
+  color: color-mix(in srgb, var(--usage-ink), var(--accent) 55%);
+  text-underline-offset: 3px;
+}
+
+/* 採用した提案の前後。区画の頭に1か所。 */
+.usage-review-effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  padding: var(--inset-card);
+  border: 1px solid var(--usage-rule);
+  border-radius: var(--radius-xl);
+  background: var(--usage-well);
+}
+.usage-review-effects-title {
+  margin: 0;
+  color: var(--usage-ink-label);
+  font-size: var(--font-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.usage-review-effect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: var(--stack-tight);
+  column-gap: var(--inline-group);
+  font-size: var(--font-label);
+}
+.usage-review-effect-name {
   color: var(--usage-ink-cell);
 }
-.usage-review-proposal-note-label {
-  color: var(--usage-ink-note);
+.usage-review-effect-delta {
+  color: var(--usage-ink);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.usage-review-effect-sub {
+  grid-column: 1 / -1;
+  color: var(--usage-ink-faint);
+}
+
+/* 単発の大口の1行（提案の割合の分母から外した分）。 */
+.usage-review-burst {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  row-gap: var(--stack-tight);
+  column-gap: var(--gutter-region);
+  margin: 0;
+  padding: var(--inset-card);
+  border: 1px dashed var(--usage-rule);
+  border-radius: var(--radius-lg);
+  color: var(--usage-ink-label);
+  font-size: var(--font-label);
+}
+.usage-review-burst b {
+  color: var(--usage-ink-cell);
+  font-weight: 700;
 }
 /* 提案の実行の様子の行。セリフが長いと折り返す。 */
 .usage-review-proposal-run {
@@ -332,12 +438,19 @@
   flex: 1 1 12rem;
   min-width: 0;
 }
+/* ボタンの行はカードの下側の帯。添え書きは左、ボタンは右。 */
 .usage-review-proposal-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-sm);
-  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--inline-control);
+  padding: var(--space-sm) var(--space-xl);
+  border-top: 1px solid var(--usage-rule-quiet);
+}
+.usage-review-proposal-hint {
+  flex: 1 1 auto;
+  color: var(--usage-ink-faint);
+  font-size: var(--font-label);
 }
 /* 主ボタン。`--usage-rule` に `--accent` を重ねるだけ（素の16進は増やさない）。 */
 .usage-review-proposal-primary {
@@ -360,6 +473,7 @@
   background: none;
   color: var(--usage-ink-faint);
   font-size: var(--font-label);
+  white-space: nowrap;
   cursor: pointer;
 }
 .usage-review-proposal-dismiss:hover {
@@ -380,6 +494,10 @@
   .usage-review-blocked {
     text-align: left;
   }
+  /* 結果の区画は縦並びなので折り返さない（折り返すと末尾の大口の行が別の列へ送られて消える）。 */
+  .usage-review-result {
+    flex-wrap: nowrap;
+  }
   /* 結果の頭の行・提案のカードも同じ境目で折り返す。 */
   .usage-review-result-head {
     flex-wrap: wrap;
@@ -387,12 +505,25 @@
   .usage-review-result-meta {
     align-items: flex-start;
   }
-  .usage-review-proposal {
+}
+
+/* 提案のカード自身の幅で並びを替える（画面の幅ではなく、カードが狭いとき）。 */
+@container (max-width: 560px) {
+  .usage-review-proposal-main {
     flex-wrap: wrap;
   }
   .usage-review-proposal-actions {
-    flex-direction: row;
-    align-items: center;
     flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .usage-review-proposal-hint {
+    flex-basis: 100%;
+  }
+  .usage-review-facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .usage-review-facts dd {
+    padding-bottom: var(--stack-tight);
   }
 }
