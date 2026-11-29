@@ -316,6 +316,10 @@
   .layout-grid[data-collapse-character="true"] {
     grid-template-columns: 1fr;
   }
+  /* 狭い画面は body の padding が 0 で、器が画面の端まである。背景を左右・下へ広げると画面の外へ出て、ページが横にも縦にもスクロールする。 */
+  .layout-ground::before {
+    inset: calc(-1 * var(--screen-nav-gap)) 0 0;
+  }
   /* 背景の絵は雑談モードだけ敷く。仕事モードでは顔の行を無地にする。 */
   .layout-grid:not([data-narrow-ground="true"]).layout-ground::before {
     display: none;
