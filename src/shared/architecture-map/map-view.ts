@@ -107,6 +107,9 @@ const mapViewSchema = z.object({
         to: z.string(),
         label: z.string().optional(),
         origin: z.string().optional(),
+        reason: z.string().optional(),
+        /** 理由を持つエッジの、図の段に置き換える前の両端。 */
+        source: z.object({ from: z.string(), to: z.string() }).optional(),
       }),
     )
     .readonly(),

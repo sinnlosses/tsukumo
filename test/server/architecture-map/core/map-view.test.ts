@@ -108,6 +108,57 @@ describe("mapViewOf の縮尺", () => {
   })
 })
 
+describe("mapViewOf の意図したエッジの理由", () => {
+  function reasonedLevelOne(): MapView["intendedEdges"] {
+    const base = sampleMap()
+    const map = {
+      ...base,
+      edges: {
+        ...base.edges,
+        intended: [
+          { from: "app", to: "server", reason: "手続きの口だけを通す" },
+          { from: "app/ui", to: "server/store", reason: "保管へ直に触れる例外" },
+          { from: "server/store", to: "vault" },
+        ],
+      },
+    }
+    const parsed = parseArchitectureMap(JSON.stringify(map))
+    if (parsed.kind !== "map") {
+      throw new Error("地図が読めない")
+    }
+    const outcome = mapViewOf(parsed.map, { kind: "level", level: 1 })
+    if (outcome.kind !== "ready") {
+      throw new Error("図が引けない")
+    }
+    return outcome.view.intendedEdges
+  }
+
+  it("理由を字のまま運び、理由の無いエッジには欄を付けない", () => {
+    const vault = reasonedLevelOne().find((edge) => edge.to === "vault")
+
+    expect(vault).toEqual({ from: "server", to: "vault" })
+  })
+
+  it("粗い段で両端が重なっても理由を束ねず、元の両端を添えて1本ずつ返す", () => {
+    const edges = reasonedLevelOne().filter((edge) => edge.from === "app" && edge.to === "server")
+
+    expect(edges).toEqual([
+      {
+        from: "app",
+        to: "server",
+        reason: "手続きの口だけを通す",
+        source: { from: "app", to: "server" },
+      },
+      {
+        from: "app",
+        to: "server",
+        reason: "保管へ直に触れる例外",
+        source: { from: "app/ui", to: "server/store" },
+      },
+    ])
+  })
+})
+
 describe("mapViewOf の置き場", () => {
   it("箱に paths が載り、外の世界の箱は空になる", () => {
     const { view } = viewOfLevel(1)

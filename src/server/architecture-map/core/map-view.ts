@@ -207,6 +207,9 @@ function replaceIntendedEdges(map: ArchitectureMap, resolve: Resolve): MapView["
         to: ends.to,
         ...(edge.label === undefined ? {} : { label: edge.label }),
         ...(edge.origin === undefined ? {} : { origin: edge.origin }),
+        ...(edge.reason === undefined
+          ? {}
+          : { reason: edge.reason, source: { from: edge.from, to: edge.to } }),
       })
     }
   }
@@ -214,7 +217,10 @@ function replaceIntendedEdges(map: ArchitectureMap, resolve: Resolve): MapView["
 }
 
 function replacedKey(edge: IntendedEdge, ends: { readonly from: string; readonly to: string }) {
-  return [ends.from, ends.to, edge.label ?? "", edge.origin ?? ""].join("\0")
+  const source = edge.reason === undefined ? "" : `${edge.from}\0${edge.to}`
+  return [ends.from, ends.to, edge.label ?? "", edge.origin ?? "", edge.reason ?? "", source].join(
+    "\0",
+  )
 }
 
 type Undeclared = {

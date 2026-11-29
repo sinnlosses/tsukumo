@@ -83,6 +83,24 @@ describe("parseArchitectureMap", () => {
     expect(parse(withExtraBox({ paths: ["src/.hidden/*", "a/**/b"] })).kind).toBe("map")
   })
 
+  it("意図したエッジの理由は読み、無くても・欄の無い地図でも読める", () => {
+    const base = sampleMap()
+    const withReason = {
+      ...base,
+      edges: {
+        ...base.edges,
+        intended: [{ from: "app", to: "server", reason: "手続きの口だけを通す" }],
+      },
+    }
+    const parsed = parse(withReason)
+
+    expect(parsed.kind === "map" && parsed.map.edges.intended[0]?.reason).toBe(
+      "手続きの口だけを通す",
+    )
+    const plain = parse(base)
+    expect(plain.kind === "map" && plain.map.edges.intended[1]).not.toHaveProperty("reason")
+  })
+
   it("エッジの端が今の ID の箱を指さなければ off-contract（別名・無い箱・小でない箱）", () => {
     const base = sampleMap()
     const withActual = (edge: { from: string; to: string; count: number }) => ({

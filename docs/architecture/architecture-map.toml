@@ -4,11 +4,11 @@ forbidden_prefixes = ["server-feature-edge:"]
 # 意図したエッジ。server の機能どうしは規則（server-feature-edge:）から読むので書かない。
 # 中の箱どうしの組は、依存の規則（.dependency-cruiser.cjs）が許す向きだけを書く。
 edges = [
-  { from = "server", to = "claude-code", label = "SDK" },
-  { from = "server", to = "tsukumo-plugins", label = "読み込み" },
-  { from = "server", to = "character-pack", label = "読み込み" },
-  { from = "server", to = "shared" },
-  { from = "browser", to = "shared" },
+  { from = "server", to = "claude-code", label = "SDK", reason = "Claude Code は別のプロセスで、SDK 越しに起こして会話を受け取る" },
+  { from = "server", to = "tsukumo-plugins", label = "読み込み", reason = "スキルの中身は読まず、契約の口と欄だけを見て会話へ読み込ませる" },
+  { from = "server", to = "character-pack", label = "読み込み", reason = "キャラクターの中身をコードに書かず、置き場のパックを読み込んで使う" },
+  { from = "server", to = "shared", reason = "サーバとブラウザが読む語彙と契約を共有層に置き、形の食い違いを防ぐ" },
+  { from = "browser", to = "shared", reason = "ブラウザが読めるのは共有層だけ（layer-browser）で、サーバと同じ契約を使う" },
   { from = "browser/achievement-page", to = "browser/frame" },
   { from = "browser/achievement-page", to = "browser/support" },
   { from = "browser/achievement-page", to = "browser/ui" },

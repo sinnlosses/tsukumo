@@ -136,6 +136,7 @@ const intendedEdgeSchema = z
     to: boxIdSchema,
     label: z.string().optional(),
     origin: z.string().optional(),
+    reason: z.string().optional(),
   })
   .refine((edge) => edge.from !== edge.to)
 
