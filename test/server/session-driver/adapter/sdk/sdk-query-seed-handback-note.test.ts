@@ -114,6 +114,7 @@ describe("handbackNoteHooks（メインの入力にいまの様子を添える�
     earlierRequestTimes: () => Promise.resolve([]),
     doneToday: () => Promise.resolve({ kind: "unknown" }),
     nextTask: () => ({ kind: "known", id: "bd-a1" }),
+    estimateFit: () => ({}),
   }
 
   const SCENE_WITH_USAGE = [

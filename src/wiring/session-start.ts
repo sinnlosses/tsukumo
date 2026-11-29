@@ -84,6 +84,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
   const presentScene = wirePresentScene({
     doneToday: options.achievement.doneToday,
     nextTask: options.repository.nextTask,
+    experienceMetric: usageLogs.experienceMetric,
     wait: (ms) => sleep(ms),
   })
   const launch = wireSessionLaunch({

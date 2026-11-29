@@ -11,6 +11,7 @@ import {
   presentSceneKinds,
   presentSceneNote,
 } from "./present-scene-delivery.ts"
+import type { EstimateFit } from "./present-scene-estimate-fit.ts"
 import { type DoneTodayRead, type NextTask, presentSceneOf } from "./present-scene.ts"
 
 /** 駆動の外にある材料を読む口。どの口も例外を投げない。 */
@@ -21,6 +22,8 @@ export type PresentSceneSource = {
   readonly earlierRequestTimes: () => Promise<readonly number[]>
   readonly doneToday: () => Promise<DoneTodayRead>
   readonly nextTask: () => NextTask
+  /** その時刻（エポックミリ秒）の見積もりの当たり具合。 */
+  readonly estimateFit: (at: number) => EstimateFit
 }
 
 export type PresentSceneKeeper = {
@@ -73,6 +76,7 @@ export function createPresentSceneKeeper(
         doneToday: done.kind === "known" ? done.count : undefined,
         planUsage: planUsage.kind === "known" ? planUsage.usage : undefined,
         nextTaskId: next.kind === "known" ? next.id : undefined,
+        estimateFit: source.estimateFit(at),
       })
       const decided = deliverPresentScene(memory, scene)
       memory = decided.memory

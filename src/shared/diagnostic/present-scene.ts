@@ -11,6 +11,7 @@ const PRESENT_SCENE_KINDS = [
   "away",
   "plan-usage",
   "next-task",
+  "estimate-fit",
 ] as const
 
 /** いまの様子の材料の種類の語。 */

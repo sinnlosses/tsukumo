@@ -6,6 +6,7 @@ import type { TaskSummaryResult } from "../../../shared/repository/task-summary.
 import type { RestoredEvent } from "../../../shared/session/session-event.ts"
 import type { PlanUsage } from "../../../shared/usage/plan-usage.ts"
 import { type AwayBand, awayBandOf, type TimeBand, timeBandOf } from "../../core/time-band.ts"
+import type { EstimateFit } from "./present-scene-estimate-fit.ts"
 
 /** 使用量の枠の種類。 */
 export type PlanUsageWindowName = "five-hour" | "seven-day"
@@ -21,6 +22,8 @@ export type PresentScene = {
   /** 8 割を超えた枠（超えた枠が無ければ空）。使用量をまだ知らなければ無い。 */
   readonly overUsage?: readonly PlanUsageWindowName[]
   readonly nextTaskId?: string
+  /** 見積もりの当たり具合。下限に満たない群は持たない。 */
+  readonly estimateFit: EstimateFit
 }
 
 /** 今日終えたタスクの数の読み。 */
@@ -42,6 +45,7 @@ export type PresentSceneInput = {
   readonly doneToday?: number
   readonly planUsage?: PlanUsage
   readonly nextTaskId?: string
+  readonly estimateFit: EstimateFit
 }
 
 const HOUR_MS = 3_600_000
@@ -70,6 +74,7 @@ export function presentSceneOf(input: PresentSceneInput): PresentScene {
       input.nextTaskId !== undefined && isTaskIdWord(input.nextTaskId)
         ? input.nextTaskId
         : undefined,
+    estimateFit: input.estimateFit,
   }
 }
 

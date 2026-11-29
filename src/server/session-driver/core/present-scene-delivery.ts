@@ -3,6 +3,12 @@
 
 import type { PresentSceneKind } from "../../../shared/diagnostic/present-scene.ts"
 import type { AwayBand, TimeBand } from "../../core/time-band.ts"
+import {
+  type EstimateFit,
+  type EstimateFitMemory,
+  estimateFitDelivery,
+  estimateFitLine,
+} from "./present-scene-estimate-fit.ts"
 import { isTaskIdWord, type PlanUsageWindowName, type PresentScene } from "./present-scene.ts"
 
 /** 前に渡した値。`doneToday` だけは、渡さなかったときも前に見た数を持つ。 */
@@ -14,10 +20,14 @@ export type PresentSceneMemory = {
   readonly awayRequestAt?: number
   readonly overUsage: readonly PlanUsageWindowName[]
   readonly nextTaskId?: string
+  readonly estimateFit: EstimateFitMemory
 }
 
 /** まだ何も渡していない覚え。 */
-export const EMPTY_PRESENT_SCENE_MEMORY = { overUsage: [] } as const satisfies PresentSceneMemory
+export const EMPTY_PRESENT_SCENE_MEMORY = {
+  overUsage: [],
+  estimateFit: {},
+} as const satisfies PresentSceneMemory
 
 /** いま渡す材料。`?:` の材料は渡さない。 */
 export type PresentSceneDelivery = {
@@ -28,6 +38,7 @@ export type PresentSceneDelivery = {
   /** いま 8 割を超えている枠の全部。 */
   readonly overUsage?: readonly PlanUsageWindowName[]
   readonly nextTaskId?: string
+  readonly estimateFit?: EstimateFit
 }
 
 /** 前に渡した値といまの値から、いま渡すものと次に持つ覚えを決める。 */
@@ -57,8 +68,17 @@ export function deliverPresentScene(
     scene.nextTaskId !== undefined && scene.nextTaskId !== memory.nextTaskId
       ? scene.nextTaskId
       : undefined
+  const fit = estimateFitDelivery(memory.estimateFit, scene.estimateFit)
   return {
-    delivery: { timeBand, workedHours, doneToday, away: away?.band, overUsage, nextTaskId },
+    delivery: {
+      timeBand,
+      workedHours,
+      doneToday,
+      away: away?.band,
+      overUsage,
+      nextTaskId,
+      estimateFit: fit.delivery,
+    },
     memory: {
       timeBand: scene.timeBand,
       workedHours:
@@ -67,6 +87,7 @@ export function deliverPresentScene(
       awayRequestAt: away?.requestAt ?? memory.awayRequestAt,
       overUsage: overUsageMemory(memory.overUsage, scene.overUsage, overUsage !== undefined),
       nextTaskId: nextTaskId ?? memory.nextTaskId,
+      estimateFit: fit.memory,
     },
   }
 }
@@ -114,7 +135,7 @@ function overUsageMemory(
 type PresentSceneLine = { readonly kind: PresentSceneKind; readonly line: string }
 
 function presentSceneLines(delivery: PresentSceneDelivery): readonly PresentSceneLine[] {
-  const { timeBand, workedHours, doneToday, away, overUsage, nextTaskId } = delivery
+  const { timeBand, workedHours, doneToday, away, overUsage, nextTaskId, estimateFit } = delivery
   const groups: readonly (readonly PresentSceneLine[])[] = [
     timeBand === undefined
       ? []
@@ -137,6 +158,9 @@ function presentSceneLines(delivery: PresentSceneDelivery): readonly PresentScen
     nextTaskId === undefined || !isTaskIdWord(nextTaskId)
       ? []
       : [{ kind: "next-task", line: `- 次に着手できるタスク: ${nextTaskId}` }],
+    estimateFit === undefined || estimateFitLine(estimateFit) === ""
+      ? []
+      : [{ kind: "estimate-fit", line: estimateFitLine(estimateFit) }],
   ]
   return groups.flat()
 }

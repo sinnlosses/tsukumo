@@ -17,7 +17,7 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const NOW = 1_000 * HOUR
 
-const BASE: PresentSceneInput = { now: NOW, hour: 12, requestTimes: [NOW] }
+const BASE: PresentSceneInput = { now: NOW, hour: 12, requestTimes: [NOW], estimateFit: {} }
 
 describe("presentSceneOf: 時刻の帯", () => {
   it.each([

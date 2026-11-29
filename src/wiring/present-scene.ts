@@ -1,14 +1,21 @@
 // いまの様子の、駆動の外の材料を読む口の配線。
 // 今日終えた数は成果の読みを短く切って借り、先頭の札は見張りが最後に届けた一覧から引く。フックから問い合わせは起こさない。
 
-import { localCalendarAt } from "../server/adapter/local-time.ts"
+import { localCalendarAt, localDateKey } from "../server/adapter/local-time.ts"
 import type { PresentSceneSource } from "../server/session-driver/core/present-scene-keeper.ts"
 import {
   type DoneTodayRead,
   type NextTask,
   restoredRequestTimes,
 } from "../server/session-driver/core/present-scene.ts"
+import {
+  ESTIMATE_FIT_WINDOW_DAYS,
+  estimateFitOf,
+} from "../server/usage/core/experience/experience-metric-estimate-fit.ts"
+import type { ExperienceMetricLog } from "../server/usage/core/experience/experience-metric.ts"
 import type { RestoredEvent, SessionEvent } from "../shared/session/session-event.ts"
+
+const DAY_MS = 86_400_000
 
 /** 今日終えた数の読みを待つ上限。超えたら `unknown` に倒す（依頼をモデルへ渡すのを待たせない）。 */
 const DONE_TODAY_READ_LIMIT_MS = 300
@@ -16,6 +23,7 @@ const DONE_TODAY_READ_LIMIT_MS = 300
 export function wirePresentScene(ports: {
   readonly doneToday: () => Promise<DoneTodayRead>
   readonly nextTask: () => NextTask
+  readonly experienceMetric: ExperienceMetricLog
   /** `ms` ミリ秒たったら解ける約束。 */
   readonly wait: (ms: number) => Promise<void>
 }): {
@@ -38,6 +46,14 @@ export function wirePresentScene(ports: {
       earlierRequestTimes: async () => restoredRequestTimes(await restored),
       doneToday: readDoneToday,
       nextTask: ports.nextTask,
+      estimateFit: (at) =>
+        estimateFitOf(
+          ports.experienceMetric.readRange({
+            startDate: localDateKey(at - ESTIMATE_FIT_WINDOW_DAYS * DAY_MS),
+            endDate: localDateKey(at),
+          }),
+          at,
+        ),
     }),
     observe: (event) => {
       if (event.kind === "turn-finished") {

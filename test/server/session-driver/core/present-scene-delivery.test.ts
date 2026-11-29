@@ -11,7 +11,7 @@ import type { PresentScene } from "../../../../src/server/session-driver/core/pr
 
 // 値はすべて架空。
 
-const SCENE: PresentScene = { timeBand: "daytime" }
+const SCENE: PresentScene = { timeBand: "daytime", estimateFit: {} }
 
 /** 時刻の帯は渡し済みの覚え。ほかの材料だけを見比べる。 */
 const SEEN: PresentSceneMemory = { ...EMPTY_PRESENT_SCENE_MEMORY, timeBand: "daytime" }
@@ -33,7 +33,7 @@ function run(
 
 describe("deliverPresentScene", () => {
   it("時刻の帯: 変わったら渡し、同じなら渡さない", () => {
-    const [first, same, changed] = run([SCENE, SCENE, { timeBand: "evening" }])
+    const [first, same, changed] = run([SCENE, SCENE, { ...SCENE, timeBand: "evening" }])
     expect(first?.timeBand).toBe(undefined)
     expect(same?.timeBand).toBe(undefined)
     expect(changed?.timeBand).toBe("evening")
@@ -108,6 +108,7 @@ describe("deliverPresentScene", () => {
       away: { band: "1週間以上", requestAt: 5 },
       overUsage: ["seven-day"],
       nextTaskId: "bd-a3",
+      estimateFit: {},
     }
     expect(deliverPresentScene(EMPTY_PRESENT_SCENE_MEMORY, scene).delivery).toEqual({
       timeBand: "late-night",
