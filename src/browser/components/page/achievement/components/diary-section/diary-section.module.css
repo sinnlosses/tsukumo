@@ -108,6 +108,13 @@
   color: var(--ink);
 }
 
+/* 成果があって日記の無い今日の誘いの枠。点線ではなくアクセントの細い枠。 */
+.achievement-diary-bubble-nudge {
+  border-style: solid;
+  border-width: 1px;
+  border-color: var(--accent);
+}
+
 /* 3段の進み。 */
 .achievement-diary-progress {
   display: flex;

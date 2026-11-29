@@ -92,7 +92,11 @@ export function DiarySection(props: DiarySectionProps): ReactElement {
             {dayFields.label}
           </Text>
         )}
-        <Controls writing={props.writing} review={props.review} />
+        <Controls
+          writing={props.writing}
+          review={props.review}
+          nudging={diary.bubble.kind === "nudge"}
+        />
       </div>
     </section>
   )
@@ -166,6 +170,23 @@ function Bubble(props: {
     )
   }
 
+  if (bubble.kind === "nudge") {
+    return (
+      <div
+        className={clsx(
+          styles["achievement-diary-bubble-empty"],
+          styles["achievement-diary-bubble-nudge"],
+        )}
+      >
+        {bubble.lines.map((line) => (
+          <Text key={line} element="p" size="body" tone="ink" weight="inherit" className="">
+            {line}
+          </Text>
+        ))}
+      </div>
+    )
+  }
+
   return (
     <WrittenBubble
       key={bubble.key}
@@ -232,6 +253,8 @@ function Progress(props: { readonly stage: DiaryStage }): ReactElement {
 function Controls(props: {
   readonly writing: AchievementWriting
   readonly review: AchievementReviewButton
+  /** 誘いの枠のとき、ボタンを枠線から塗りにする。 */
+  readonly nudging: boolean
 }): ReactElement {
   if (props.writing.kind === "writing") {
     return (
@@ -258,7 +281,7 @@ function Controls(props: {
   return (
     <div className={styles["achievement-review"]}>
       <Button
-        variant="outline-accent"
+        variant={props.nudging ? "solid-accent" : "outline-accent"}
         size="secondary"
         pressed="none"
         disabled={review.availability.kind === "blocked"}

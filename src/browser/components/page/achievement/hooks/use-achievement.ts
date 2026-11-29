@@ -50,6 +50,7 @@ import {
   EMPTY_DAY_NOTE,
   LOADING_VALUE,
   NO_DIARY_NOTE,
+  nudgeLinesOf,
   WRITE_FAILED_NOTE,
 } from "../domain/review-note.ts"
 import { writtenTimeOf } from "../domain/written-time.ts"
@@ -103,6 +104,7 @@ export type AchievementWriting =
 export type DiarySectionBubble =
   | { readonly kind: "blank" }
   | { readonly kind: "notes"; readonly notes: readonly string[] }
+  | { readonly kind: "nudge"; readonly lines: readonly string[] }
   | {
       readonly kind: "written"
       readonly key: string
@@ -211,7 +213,7 @@ export function useAchievement(): UseAchievementResult {
 
   return {
     view,
-    diarySection: diarySectionOf(view, writing),
+    diarySection: diarySectionOf(view, writing, daySwitch, reviewerNameOf(character)),
     daySwitch,
     isFetching: query.isFetching,
     onPreviousDay: () => {
@@ -246,7 +248,16 @@ export function useAchievement(): UseAchievementResult {
   }
 }
 
-function diarySectionOf(view: AchievementView, writing: AchievementWriting): DiarySectionModel {
+function reviewerNameOf(character?: CharacterInfo): string {
+  return character?.name ?? DEFAULT_CHARACTER_NAME
+}
+
+function diarySectionOf(
+  view: AchievementView,
+  writing: AchievementWriting,
+  daySwitch: AchievementDaySwitch,
+  name: string,
+): DiarySectionModel {
   if (view.kind === "failed") {
     return { kind: "failed" }
   }
@@ -260,7 +271,7 @@ function diarySectionOf(view: AchievementView, writing: AchievementWriting): Dia
         ? { kind: "none" }
         : { kind: "shown", label: reviewLabelOf(latest.writtenAt) },
     canOpenBook: latest.kind === "shown",
-    bubble: bubbleOf(view, writing, latest),
+    bubble: bubbleOf(view, writing, latest, isToday(daySwitch), name),
     dayFields: dayFieldsOf(view),
   }
 }
@@ -315,6 +326,8 @@ function bubbleOf(
   view: AchievementView,
   writing: AchievementWriting,
   latest: LatestParagraph,
+  today: boolean,
+  name: string,
 ): DiarySectionBubble {
   if (view.kind !== "ready") {
     return { kind: "blank" }
@@ -330,6 +343,10 @@ function bubbleOf(
     return { kind: "notes", notes: [EMPTY_DAY_NOTE] }
   }
   if (latest.kind === "none") {
+    // 成果があり日記が無い今日だけ誘う。日記が読めない日（`unreadable`）は誘わない。
+    if (today && view.diary.kind === "none") {
+      return { kind: "nudge", lines: nudgeLinesOf(name) }
+    }
     return { kind: "notes", notes: [NO_DIARY_NOTE] }
   }
   return {
@@ -355,7 +372,7 @@ function reviewButtonOf(
   character: CharacterInfo | undefined,
   dispatch: SessionDispatch,
 ): AchievementReviewButton {
-  const label = `${character?.name ?? DEFAULT_CHARACTER_NAME}と振り返る`
+  const label = `${reviewerNameOf(character)}と振り返る`
 
   if (view.kind !== "ready" || daySwitch.kind !== "known") {
     return { label, availability: { kind: "blocked", reason: "" }, onReview: () => {} }
@@ -375,6 +392,10 @@ function reviewButtonOf(
       void dispatch.session.reflectAchievement({ date: daySwitch.date })
     },
   }
+}
+
+function isToday(daySwitch: AchievementDaySwitch): boolean {
+  return daySwitch.kind === "known" && daySwitch.date === daySwitch.today
 }
 
 /** 見ている日を、いま `diary` ツールで書いているか。 */

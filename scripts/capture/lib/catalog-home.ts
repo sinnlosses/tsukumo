@@ -1,6 +1,6 @@
 // 状態のカタログのうち、件専用のホーム（日記・消せるキャラクターパック）を立てて撮る場面。
 
-import type { DailyAchievement } from "../../../src/shared/achievement/achievement.ts"
+import { nextDateKey, type DailyAchievement } from "../../../src/shared/achievement/achievement.ts"
 import { characterPackNameSchema } from "../../../src/shared/character-pack/character-pack-name.ts"
 import { dateKeySchema } from "../../../src/shared/diary/date-key.ts"
 import {
@@ -25,7 +25,7 @@ import { SCENE_END_SETTLE, type CatalogEntry } from "./catalog-type.ts"
  * `melted` は名前とできるようになったことの欄があり、しおりのタスクが行に入る日、`kept` は欄があって入らない日、
  * `plain` は欄の無い日記、`blank` は日記の無い日。
  */
-type DiaryFixtureKind = "melted" | "kept" | "plain" | "blank"
+type DiaryFixtureKind = "melted" | "kept" | "plain" | "blank" | "blank-past"
 
 /** 終えたタスク。できるようになったことの3件を除いても「ほかに終えたこと」が4件の上限を越えて畳まれる数。 */
 const FIXTURE_DONE_TASKS = Array.from({ length: 8 }, (_, index) => ({
@@ -62,12 +62,12 @@ function diaryFixtureAchievement(kind: DiaryFixtureKind): DailyAchievement {
   return {
     kind: "known",
     date,
-    today: date,
+    today: kind === "blank-past" ? nextDateKey(date) : date,
     doneTasks: FIXTURE_DONE_TASKS,
     graduations: [],
     milestones: [],
     diary:
-      kind === "blank"
+      kind === "blank" || kind === "blank-past"
         ? { kind: "none" }
         : {
             kind: "written",
@@ -178,7 +178,16 @@ export const HOME_ENTRIES: readonly CatalogEntry[] = [
     "melted",
   ),
   achievementDiaryEntry("achievement-diary-plain", "成果の画面の日記（欄の無い日記）", "plain"),
-  achievementDiaryEntry("achievement-diary-blank", "成果の画面の日記（日記の無い日）", "blank"),
+  achievementDiaryEntry(
+    "achievement-diary-blank",
+    "成果の画面の日記（日記の無い過去の日）",
+    "blank-past",
+  ),
+  achievementDiaryEntry(
+    "achievement-diary-nudge",
+    "成果の画面の日記（日記の無い今日・誘いの枠）",
+    "blank",
+  ),
   {
     name: "portrait-clear-confirm",
     // 消せるパックが要るので `homeSetup` が件専用のホームへ同梱の `chou` のコピーを置く。

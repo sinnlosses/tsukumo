@@ -383,7 +383,8 @@ describe("useAchievement（日記の区画）", () => {
   })
 
   it("日記が無い日は「まだこの日の日記は無い。」、空の日は終えたタスクが無い旨", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
+    const pastDay = { ...KNOWN_TODAY, date: dateKey("2026-09-23") }
+    stubAchievementFetch(() => rpcOutput(pastDay))
     const { result } = renderHook(() => useAchievement(), {
       wrapper: achievementWrapper(createTestQueryClient()),
     })
