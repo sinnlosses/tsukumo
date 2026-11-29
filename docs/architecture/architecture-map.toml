@@ -16,6 +16,7 @@ edges = [
   { from = "browser/app", to = "browser/character-page", reason = "app は composition root で、すべての画面を知って組み合わせる" },
   { from = "browser/app", to = "browser/character-view", reason = "app は composition root で、すべての画面を知って組み合わせる" },
   { from = "browser/app", to = "browser/conversation", reason = "app は composition root で、すべての画面を知って組み合わせる" },
+  { from = "browser/app", to = "browser/conversation-entry", reason = "app は composition root で、すべての画面を知って組み合わせる" },
   { from = "browser/app", to = "browser/dispatch", reason = "app は composition root で、すべての画面を知って組み合わせる" },
   { from = "browser/app", to = "browser/frame", reason = "画面の組み立ては枠でなく app が持ち、枠が画面を読む逆向きを作らない" },
   { from = "browser/app", to = "browser/main-view", reason = "app は composition root で、すべての画面を知って組み合わせる" },
@@ -35,11 +36,15 @@ edges = [
   { from = "browser/character-view", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
   { from = "browser/character-view", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/character-view", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
+  { from = "browser/conversation-entry", to = "browser/architecture-map", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
+  { from = "browser/conversation-entry", to = "browser/character-view", reason = "入口が領域の部品を組んで会話の画面にする" },
+  { from = "browser/conversation-entry", to = "browser/conversation", reason = "入口が土台の配置・読み上げ・スクロールを組む" },
+  { from = "browser/conversation-entry", to = "browser/dispatch", reason = "入口が領域の部品を組んで会話の画面にする" },
+  { from = "browser/conversation-entry", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
+  { from = "browser/conversation-entry", to = "browser/main-view", reason = "入口が領域の部品を組んで会話の画面にする" },
+  { from = "browser/conversation-entry", to = "browser/report", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
+  { from = "browser/conversation-entry", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/conversation", to = "browser/architecture-map", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
-  { from = "browser/conversation", to = "browser/character-view" },
-  { from = "browser/conversation", to = "browser/dispatch" },
-  { from = "browser/conversation", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
-  { from = "browser/conversation", to = "browser/main-view" },
   { from = "browser/conversation", to = "browser/report", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/session-switcher", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
@@ -601,13 +606,29 @@ links = { adr = [
 ] }
 
 [[boxes.children]]
+id = "browser/conversation-entry"
+title = "会話の画面の入口"
+summary = "会話の画面全体を組む入口の2ファイルを、土台と領域の部品の上に載せる"
+purpose = "入口は土台も領域の部品も読むので、土台と同じ箱に入れず、上に載る箱として分けて箱の段の輪に見えないようにする"
+overview = "入口が土台の配置・読み上げ・スクロールと、キャラクター・依頼・メインビューの領域の部品を組んで会話の画面にする。土台と領域の部品は入口を知らない。"
+paths = [
+  "src/browser/components/page/conversation/conversation.tsx",
+  "src/browser/components/page/conversation/presentational-conversation.tsx",
+]
+links = { adr = [
+  "docs/architecture/adr/0018-single-page-view.md",
+  "docs/architecture/adr/0058-three-column-single-stream.md",
+], terms = [
+  "会話の画面",
+] }
+
+[[boxes.children]]
 id = "browser/conversation"
 title = "会話の画面の土台"
-summary = "会話の画面の入口と、領域の配置・やり取りの列・スクロールの土台を持つ"
+summary = "会話の画面の領域の配置・やり取りの列・スクロールの土台を持つ"
 purpose = "会話の画面は大きいので、全体を組む部分と領域ごとの部分を分けて、変更の影響を絞る"
-overview = "入口が会話の画面を組み、配置の部品が領域の並びを決める。やり取りの列の行・読み上げ・依頼のタスク一覧・スクロールの制御が加わる。"
+overview = "配置の部品が領域の並びを決める。やり取りの列の行・読み上げ・依頼のタスク一覧・スクロールの制御が加わる。"
 paths = [
-  "src/browser/components/page/conversation/*",
   "src/browser/components/page/conversation/domain/**",
   "src/browser/components/page/conversation/stores/**",
   "src/browser/components/page/conversation/components/hooks/**",
