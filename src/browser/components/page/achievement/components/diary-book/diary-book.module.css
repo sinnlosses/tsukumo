@@ -408,7 +408,7 @@
   }
   /* 右の余白は罫の間隔のまま（本文の列を罫に揃えるため）。 */
   .diary-book-right {
-    padding: var(--space-xl) var(--diary-line) var(--space-xl) var(--space-xl);
+    padding: var(--space-xl) var(--diary-line) var(--space-xl) var(--gutter-region);
   }
   /* ページが低く、左下に重ねると本文の列にかぶる。
      署名は本文の左の列として並べ、本文は下まで使う。 */
@@ -416,6 +416,26 @@
     position: static;
     align-self: flex-end;
     flex-shrink: 0;
+  }
+  /* 署名の画と名前を縦に積み、本文の横に取る列を画の幅だけにする。 */
+  .diary-book-signature-portrait {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--stack-tight);
+  }
+  /* 本文と署名のあいだは空けない。日付との間は本文の右の padding で罫の1列ぶん保つ。 */
+  .diary-book-right {
+    gap: 0;
+  }
+  .diary-book-body,
+  .diary-book-blank-body {
+    padding-right: var(--diary-line);
+  }
+  .diary-book-signature-image {
+    width: calc(var(--diary-line) * 2.2);
+  }
+  .diary-book-signature-name {
+    padding-bottom: 0;
   }
   .diary-book-body,
   .diary-book-blank-body {
