@@ -22,7 +22,11 @@ import {
   queryUsageProposal,
   queryUsageReview,
 } from "../server/usage/adapter/review/sdk-usage-review.ts"
-import { writeUsageProposalAdoption } from "../server/usage/adapter/review/usage-proposal-adoption.ts"
+import {
+  readUsageProposalAdoptions,
+  removeUsageProposalAdoptions,
+  writeUsageProposalAdoption,
+} from "../server/usage/adapter/review/usage-proposal-adoption.ts"
 import {
   readDismissedUsageProposalKeys,
   writeDismissedUsageProposalKey,
@@ -142,6 +146,10 @@ export function wireUsageReview(
     hasTaskOperation: async () => (await readBeadsWorkspace(context.cwd)).kind === "found",
     writePreviousUsageReview,
     writeUsageProposalAdoption,
+    readUsageProposalAdoptions: () => readUsageProposalAdoptions(),
+    removeUsageProposalAdoptions: (keys) => {
+      removeUsageProposalAdoptions(keys)
+    },
     now: context.now,
   })
   return {

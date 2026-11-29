@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest"
 
+import type { UsageProposalAdoption } from "../../../../../src/server/usage/core/review/usage-proposal-adoption-record.ts"
 import { createUsageReviewIntake } from "../../../../../src/server/usage/core/review/usage-review-tool.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
-import { usageProposalKey } from "../../../../../src/shared/usage/usage-proposal.ts"
+import {
+  type UsageProposal,
+  usageProposalKey,
+} from "../../../../../src/shared/usage/usage-proposal.ts"
+import type { UsageProposalEffectReading } from "../../../../../src/shared/usage/usage-review.ts"
 import {
   EMPTY_FINDINGS_EXTRAS,
   FICTIONAL_PROPOSAL_DETAIL,
@@ -131,6 +136,82 @@ describe("Claude Code の診断（usage_review_stage の戻り値）", () => {
   })
 })
 
+describe("採用した提案（usage_review_stage の戻り値）", () => {
+  const ADOPTION = {
+    kind: "unused-mcp",
+    target: "example-server",
+    metric: { label: "架空の検証指標", unit: "件" },
+    value: 345,
+    days: 7,
+    adoptedAt: 1_767_323_045_000,
+    via: "delegate",
+  } as const
+  const adoptionLine = "- unused-mcp:example-server（架空の検証指標〔件〕・採用時の期間 7 日）"
+  const adoptionsOf = (read: () => readonly (typeof ADOPTION)[]) => ({ read, remove: () => {} })
+
+  it("控えがあるとき model の戻り値にだけ、識別子・名前・日数の行が付く（採用時の値と時刻は付かない）", async () => {
+    const intake = createUsageReviewIntake(
+      () => [],
+      withTaskOperation,
+      () => {},
+      adoptionsOf(() => [ADOPTION]),
+    )
+
+    const reply = await intake.enterStage("model", 7)
+
+    expect(reply).toContain(adoptionLine)
+    expect(reply).not.toContain("345")
+    expect(reply).not.toContain(String(ADOPTION.adoptedAt))
+    expect(await intake.enterStage("proposal", 7)).toBe("ok")
+    expect(await intake.enterStage("cache", 7)).toBe("ok")
+  })
+
+  it("見送り・タスク運用なしの行のあとに並ぶ", async () => {
+    const intake = createUsageReviewIntake(
+      () => [usageProposalKey(DISMISSED_PROPOSAL)],
+      withoutTaskOperation,
+      () => {},
+      adoptionsOf(() => [ADOPTION]),
+    )
+
+    const lines = (await intake.enterStage("model", 7)).split("\n")
+
+    expect(lines.findIndex((line) => line.startsWith("利用者が見送った"))).toBe(1)
+    expect(lines.findIndex((line) => line.startsWith("タスク運用なし"))).toBe(3)
+    expect(lines.findIndex((line) => line.startsWith("採用した提案"))).toBe(4)
+    expect(lines.at(-1)).toBe(adoptionLine)
+  })
+
+  it('控えが無ければ戻り値は "ok" のまま', async () => {
+    const intake = createUsageReviewIntake(
+      () => [],
+      withTaskOperation,
+      () => {},
+      adoptionsOf(() => []),
+    )
+
+    expect(await intake.enterStage("model", 7)).toBe("ok")
+  })
+
+  it("控えは model に入ったときに1回だけ読む", async () => {
+    let reads = 0
+    const intake = createUsageReviewIntake(
+      () => [],
+      withTaskOperation,
+      () => {},
+      adoptionsOf(() => {
+        reads += 1
+        return [ADOPTION]
+      }),
+    )
+
+    await intake.enterStage("model", 7)
+    await intake.enterStage("proposal", 7)
+
+    expect(reads).toBe(1)
+  })
+})
+
 describe("タスク運用が無いプロジェクトでの見直し", () => {
   it("usage_review_stage の戻り値で、followUp に task を使わないよう伝える", async () => {
     const intake = createUsageReviewIntake(
@@ -200,6 +281,119 @@ const HABIT_PROPOSAL = {
   change: "",
   followUp: "self",
 } as const
+
+describe("採用した提案の効果（usage_review_result）", () => {
+  const ADOPTED = {
+    kind: "unused-mcp",
+    target: "example-server",
+    metric: { label: "架空の検証指標", unit: "件" },
+    value: 345,
+    days: 7,
+    adoptedAt: 1_767_323_045_000,
+    via: "delegate",
+  } as const
+  const ADOPTED_2 = { ...ADOPTED, kind: "model-choice", target: "sonnet", value: 8 } as const
+  const reading = (
+    adoption: Pick<UsageProposalAdoption, "kind" | "target" | "days">,
+    extra: object = {},
+  ) => ({
+    kind: adoption.kind,
+    target: adoption.target,
+    days: adoption.days,
+    currentValue: 100,
+    ...extra,
+  })
+
+  async function setup(submission: {
+    proposals?: readonly UsageProposal[]
+    effects: readonly UsageProposalEffectReading[]
+  }) {
+    const events: SessionEvent[] = []
+    const removed: (readonly string[])[] = []
+    const intake = createUsageReviewIntake(
+      () => [],
+      withTaskOperation,
+      (event) => events.push(event),
+      {
+        read: (): readonly UsageProposalAdoption[] => [ADOPTED, ADOPTED_2],
+        remove: (keys) => removed.push(keys),
+      },
+    )
+    await intake.enterStage("model", 7)
+    const verdict = await intake.submit({
+      days: 7,
+      headline: "架空の冒頭の一言。",
+      ...EMPTY_FINDINGS_EXTRAS,
+      proposals: submission.proposals ?? [],
+      effects: submission.effects,
+    })
+    return { verdict, events, removed }
+  }
+
+  it("渡した控えすべてに効果があれば受け付け、採用時の値は控えの値になり、控えを外す", async () => {
+    const { verdict, events, removed } = await setup({
+      effects: [
+        reading(ADOPTED),
+        { kind: ADOPTED_2.kind, target: ADOPTED_2.target, days: ADOPTED_2.days },
+      ],
+    })
+
+    expect(verdict).toEqual({ kind: "accepted" })
+    expect(events.at(-1)).toMatchObject({
+      kind: "usage-review-result",
+      findings: {
+        effects: [
+          {
+            kind: "unused-mcp",
+            target: "example-server",
+            days: 7,
+            currentValue: 100,
+            adoption: {
+              value: 345,
+              metric: ADOPTED.metric,
+              adoptedAt: ADOPTED.adoptedAt,
+              via: "delegate",
+            },
+          },
+          { kind: "model-choice", adoption: { value: 8 } },
+        ],
+      },
+    })
+    expect(removed).toEqual([["unused-mcp:example-server", "model-choice:sonnet"]])
+  })
+
+  it("効果が足りないときは差し戻し、控えは外さない", async () => {
+    const { verdict, removed } = await setup({ effects: [reading(ADOPTED)] })
+
+    expect(verdict).toMatchObject({ kind: "rejected" })
+    expect(removed).toEqual([])
+    expect(verdict.kind === "rejected" ? verdict.text : "").toContain("が1件ある")
+  })
+
+  it.each([
+    [
+      "控えに無い識別子",
+      [reading(ADOPTED), reading(ADOPTED_2), reading({ ...ADOPTED, target: "x" })],
+    ],
+    ["日数が違う", [reading(ADOPTED, { days: 14 }), reading(ADOPTED_2)]],
+    ["識別子の重なり", [reading(ADOPTED), reading(ADOPTED), reading(ADOPTED_2)]],
+  ])("%s は差し戻し、控えは外さない", async (_name, effects) => {
+    const { verdict, removed } = await setup({ effects })
+
+    expect(verdict).toMatchObject({ kind: "rejected" })
+    expect(removed).toEqual([])
+  })
+
+  it("控えに在る識別子の提案が proposals に入っていれば差し戻す", async () => {
+    const { verdict, removed } = await setup({
+      proposals: [{ ...KEPT_PROPOSAL, kind: "unused-mcp", target: "example-server" }],
+      effects: [reading(ADOPTED), reading(ADOPTED_2)],
+    })
+
+    expect(verdict).toMatchObject({ kind: "rejected" })
+    expect(removed).toEqual([])
+  })
+})
 
 describe("提案の欄の条（usage_review_result の差し戻し）", () => {
   /** 既定の結果の欄を submission で上書きして渡し、差し戻しの直し方の行（先頭の1行を除く）を返す。受け付けたら空の並び。 */
@@ -298,13 +492,13 @@ describe("提案の欄の条（usage_review_result の差し戻し）", () => {
     ])
   })
 
-  it("効果（effects）が空でない結果は、空の並びにするよう差し戻す", async () => {
+  it("控えを渡していない見直しで効果（effects）が入っていれば、控えに無い効果として差し戻す", async () => {
     const lines = await rejectionLines({
       effects: [{ kind: "memory-file", target: "", days: 7, currentValue: 1 }],
     })
 
     expect(lines).toEqual([
-      "- `effects` に1件入っている。採用の控えがまだ渡っていないので空の並びにする",
+      "- `effects` に、渡した採用した提案に無い・重なっている・日数が行と違うものが1件ある。`effects` に入れる提案は `usage_review_stage` の戻り値に並んだ採用した提案すべてで、日数は行の日数と同じにする。測れない指標は `currentValue` を省く",
     ])
   })
 

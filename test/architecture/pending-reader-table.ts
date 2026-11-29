@@ -41,13 +41,6 @@ export const PENDING_READERS: readonly PendingReader[] = [
       "読むのは `astryx theme build`（`theme:build` と lint の `--check`）で、`src/`・`scripts/` の import には現れない",
     removeWhen: "外部の道具が読む export を、この検査が読み手として数える",
   },
-  {
-    file: "src/server/usage/adapter/review/usage-proposal-adoption.ts",
-    missingReader: "production",
-    exportName: "readUsageProposalAdoptions",
-    reason: "控えを次の見直しの usage_review_stage の戻り値へ渡す読み手が後続の課題で付く",
-    removeWhen: "次の見直しの最初の段が採用の控えを読む",
-  },
 ]
 
 /** `"production"` の行から、`<パス>#<名前>` と理由の対応を作る。 */

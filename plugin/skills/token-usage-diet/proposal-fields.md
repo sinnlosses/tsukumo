@@ -68,7 +68,7 @@ SKILL.md の3章「提案の書き方」と 7.2「提案を `usage_review_result
 ## 単発の大口と効果
 
 - `bursts`: `summarize_resident.py --json` の `bursts.byName` を1件ずつ写す（`name`・`runs`・`tokens`・`weightedPct` を `sharePctByPrice` へ）。無ければ空の並び。提案にはせず、件数の上限にも数えない
-- `effects`: 空の並びにする
+- `effects`: `usage_review_stage` の戻り値（`model`）に採用した提案が並んだら、行の識別子ごとに1件、行の日数と同じ期間で、`practice-table.md` の検証指標の列と「信号の読み場所」から今の値を読んで `currentValue` に写す。集計に無い指標・期間がそろえられない指標は `currentValue` を省く（測れない）。推測で書かない。採用時の値は書かない（tsukumo が控えから添える）。前後の差を新しい提案の効きめ（大・中・小）として言い直さない。採用した提案と同じ識別子の提案は `proposals` に入れない。並んでいなければ空の並びにする
 
 ## 見出しの一言
 
@@ -76,4 +76,4 @@ SKILL.md の3章「提案の書き方」と 7.2「提案を `usage_review_result
 
 ## 差し戻し
 
-`usage_review_result` が受け付けられないと、`isError` 付きの理由が返る。理由は次のどれか: 件数超過・空の欄（`title` / `basis` / `action` / `loss` / `source.value` / 見積もれない理由）・重複・見送り済みの混入・タスク運用なしでの `task`・分類とボタンの食い違い・`habit` の `metricValue` の欠け・分類と `change` の食い違い・0〜100 の外の割合・空でない `effects`。理由に従って直し、`usage_review_stage` はやり直さずに `usage_review_result` だけ呼び直す。
+`usage_review_result` が受け付けられないと、`isError` 付きの理由が返る。理由は次のどれか: 件数超過・空の欄（`title` / `basis` / `action` / `loss` / `source.value` / 見積もれない理由）・重複・見送り済みの混入・タスク運用なしでの `task`・分類とボタンの食い違い・`habit` の `metricValue` の欠け・分類と `change` の食い違い・0〜100 の外の割合・効果の不足と食い違い（採用した提案の効果が無い・識別子や日数が行と違う・重なる）・採用した提案の `proposals` への混入。理由に従って直し、`usage_review_stage` はやり直さずに `usage_review_result` だけ呼び直す。

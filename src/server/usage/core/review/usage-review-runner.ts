@@ -115,6 +115,10 @@ export type UsageReviewRunnerPorts = {
   readonly writePreviousUsageReview: (reviewedAt: number, findings: UsageReviewFindings) => void
   /** 実行が済んだ提案を、次の見直しで前後を比べられるようにホームの採用の控えへ書く。失敗しても投げない。 */
   readonly writeUsageProposalAdoption: (adoption: UsageProposalAdoption) => void
+  /** 次の見直しの最初の段へ渡す採用の控えを読む。 */
+  readonly readUsageProposalAdoptions: () => readonly UsageProposalAdoption[]
+  /** 効果を受け付けた控えを識別子で外す。失敗しても投げない。 */
+  readonly removeUsageProposalAdoptions: (keys: readonly string[]) => void
   readonly now: () => number
 }
 
@@ -210,12 +214,17 @@ async function runReview(
     await replay(ports.source.review, onEvent, signal)
     return
   }
-  const intake = createUsageReviewIntake(ports.dismissedKeys, ports.hasTaskOperation, (event) => {
-    if (event.kind === "usage-review-result") {
-      ports.writePreviousUsageReview(ports.now(), event.findings)
-    }
-    onEvent(event)
-  })
+  const intake = createUsageReviewIntake(
+    ports.dismissedKeys,
+    ports.hasTaskOperation,
+    (event) => {
+      if (event.kind === "usage-review-result") {
+        ports.writePreviousUsageReview(ports.now(), event.findings)
+      }
+      onEvent(event)
+    },
+    { read: ports.readUsageProposalAdoptions, remove: ports.removeUsageProposalAdoptions },
+  )
   try {
     await ports.source.review(
       {

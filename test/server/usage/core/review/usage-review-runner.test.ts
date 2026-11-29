@@ -99,6 +99,8 @@ function ports(
     hasTaskOperation: async () => true,
     writePreviousUsageReview: () => {},
     writeUsageProposalAdoption: () => {},
+    readUsageProposalAdoptions: () => [],
+    removeUsageProposalAdoptions: () => {},
     now: () => 1_000,
     ...overrides,
   }
@@ -141,6 +143,42 @@ describe("createUsageReviewRunner（見直し）", () => {
     expect(requests[0]?.prompt).toBe(USAGE_REVIEW_REQUEST_TEXT)
     expect(requests[0]?.model).toBe(MODEL)
     expect(requests[0]?.systemPromptAppend.startsWith("架空の人格\n\n")).toBe(true)
+  })
+
+  it("採用の控えを読む口と外す口が窓口へ渡り、最初の段の戻り値に控えが載り、結果を受け付けると外す", async () => {
+    const adoption = {
+      kind: "unused-mcp",
+      target: "example-server",
+      metric: { label: "架空の検証指標", unit: "件" },
+      value: 3,
+      days: 7,
+      adoptedAt: 1_000,
+      via: "delegate",
+    } as const
+    const removeUsageProposalAdoptions =
+      vi.fn<UsageReviewRunnerPorts["removeUsageProposalAdoptions"]>()
+    const replies: string[] = []
+    const runner = createUsageReviewRunner(
+      ports(
+        querySource(async (_request, intake) => {
+          replies.push(await intake.enterStage("model", 7))
+          await intake.submit({
+            ...FINDINGS,
+            effects: [{ kind: "unused-mcp", target: "example-server", days: 7 }],
+          })
+        }, hangingProposal),
+        { readUsageProposalAdoptions: () => [adoption], removeUsageProposalAdoptions },
+      ),
+    )
+    const { events, onEvent } = recorder()
+
+    runner.startReview(MODEL, onEvent)
+
+    await vi.waitFor(() => expect(events.at(-1)).toEqual({ kind: "usage-review-ended" }))
+    expect(replies[0]).toContain("- unused-mcp:example-server（")
+    expect(removeUsageProposalAdoptions).toHaveBeenCalledExactlyOnceWith([
+      "unused-mcp:example-server",
+    ])
   })
 
   it("問い合わせが失敗しても、終わりのイベントが1つ流れる", async () => {

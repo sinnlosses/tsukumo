@@ -5,9 +5,11 @@ import { describe, expect, it } from "vitest"
 
 import {
   readUsageProposalAdoptions,
+  removeUsageProposalAdoptions,
   writeUsageProposalAdoption,
 } from "../../../../../src/server/usage/adapter/review/usage-proposal-adoption.ts"
 import type { UsageProposalAdoption } from "../../../../../src/server/usage/core/review/usage-proposal-adoption-record.ts"
+import { usageProposalKey } from "../../../../../src/shared/usage/usage-proposal.ts"
 import { useTempDir } from "../../../../fixture/temp-dir.ts"
 
 const dir = useTempDir("usage-proposal-adoption")
@@ -86,6 +88,40 @@ describe("writeUsageProposalAdoption", () => {
 
     expect(() => {
       writeUsageProposalAdoption(ADOPTION, blocked)
+    }).not.toThrow()
+  })
+})
+
+describe("removeUsageProposalAdoptions", () => {
+  const OTHER = {
+    ...ADOPTION,
+    kind: "model-choice",
+    target: "sonnet",
+  } as const satisfies UsageProposalAdoption
+
+  it("識別子に当たる控えだけを外し、ほかは残る", () => {
+    writeUsageProposalAdoption(ADOPTION, path())
+    writeUsageProposalAdoption(OTHER, path())
+
+    removeUsageProposalAdoptions([usageProposalKey(ADOPTION)], path())
+
+    expect(readUsageProposalAdoptions(path())).toEqual([OTHER])
+  })
+
+  it("当たる控えが無ければそのまま", () => {
+    writeUsageProposalAdoption(ADOPTION, path())
+
+    removeUsageProposalAdoptions(["unused-mcp:none"], path())
+
+    expect(readUsageProposalAdoptions(path())).toEqual([ADOPTION])
+  })
+
+  it("書き込み先が書けなくても投げない", () => {
+    const blocked = join(dir(), "blocked-remove")
+    mkdirSync(blocked)
+
+    expect(() => {
+      removeUsageProposalAdoptions([usageProposalKey(ADOPTION)], blocked)
     }).not.toThrow()
   })
 })

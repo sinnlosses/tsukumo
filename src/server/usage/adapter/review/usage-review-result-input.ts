@@ -121,5 +121,7 @@ export const usageReviewResultInputShape = {
         currentValue: z.number().optional().describe("検証指標の今の値。測れなければ省く"),
       }),
     )
-    .describe("採用した提案の検証指標の今の値。採用の控えが渡っていないので空の並びにする"),
+    .describe(
+      "採用した提案の検証指標の今の値。戻り値に並んだ採用した提案ごとに1件。無ければ空の並び",
+    ),
 }

@@ -58,6 +58,8 @@ function ports(
     hasTaskOperation: async () => true,
     writePreviousUsageReview: () => {},
     writeUsageProposalAdoption,
+    readUsageProposalAdoptions: () => [],
+    removeUsageProposalAdoptions: () => {},
     now: () => NOW,
   }
 }

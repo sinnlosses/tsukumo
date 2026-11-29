@@ -165,6 +165,7 @@ tsukumo の中でツールを呼ぶときは同じ中身を同じファイルの
 戻り値が `"ok"` だけならそのまま次へ進む。`"ok"` のあとに「利用者が見送った提案（種類:対象）」の
 一覧が付いていたら、その `kind:target` の組は候補に挙がっても `usage_review_result` の
 `proposals` に入れない。「タスク運用なし」の行が付いていたら、`followUp` に `task` を使わない（`proposal-fields.md` の「ボタン」）。
+`model` の戻り値に「採用した提案」の行が付いていたら、`proposal-fields.md` の「単発の大口と効果」に従って今の値を測る。
 `proposal` の戻り値に「Claude Code の診断」の行が付いていたら、`practice-table.md` の「診断の読み方」に従う。
 
 ### 7.2 提案を `usage_review_result` の引数に写す
@@ -172,7 +173,7 @@ tsukumo の中でツールを呼ぶときは同じ中身を同じファイルの
 3章で決めた1件の要素の引数への対応（`kind` / `target`・分類とボタンの組・単発の大口 `bursts`・
 効果 `effects`・`headline`・差し戻しの理由と呼び直し方）は、この段で `proposal-fields.md` の
 「ツールの引数への写し方」から「差し戻し」までを読む。単発の大口は `summarize_resident.py --json` の
-`bursts.byName` から写し、`effects` は空の並びにする。
+`bursts.byName` から写し、`effects` は採用した提案の読みだけを入れる。
 
 ### 7.3 report は呼ばない
 

@@ -58,6 +58,17 @@ export function writeUsageProposalAdoption(
   usageProposalAdoptionFile(path).write({ adoptions: [...others, adoption] })
 }
 
+/** 識別子（`usageProposalKey`）の集合に当たる控えを外す。失敗しても例外を投げない。 */
+export function removeUsageProposalAdoptions(
+  keys: readonly string[],
+  path: string = usageProposalAdoptionPath(),
+): void {
+  const remaining = readUsageProposalAdoptions(path).filter(
+    (existing) => !keys.includes(usageProposalKey(existing)),
+  )
+  usageProposalAdoptionFile(path).write({ adoptions: remaining })
+}
+
 function usageProposalAdoptionFile(path: string) {
   return versionedJsonFile({
     version: USAGE_PROPOSAL_ADOPTION_FORMAT_VERSION,

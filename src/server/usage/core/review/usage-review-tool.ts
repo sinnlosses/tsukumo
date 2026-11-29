@@ -24,7 +24,9 @@ import {
   UNAVAILABLE_USAGE_DIAGNOSIS,
   type UsageDiagnosisReading,
 } from "../../../session-driver/core/usage-diagnosis.ts"
+import { buildUsageProposalEffects, usageAdoptionLines } from "./usage-adoption-line-list.ts"
 import { usageDiagnosisLines } from "./usage-diagnosis-line-list.ts"
+import type { UsageProposalAdoption } from "./usage-proposal-adoption-record.ts"
 
 /** 段の進みを受け取るツールの名前。 */
 export const USAGE_REVIEW_STAGE_TOOL_NAME = "usage_review_stage"
@@ -42,6 +44,7 @@ export const USAGE_REVIEW_STAGE_TOOL_DESCRIPTION =
   `段は ${USAGE_REVIEW_STAGES.join(" → ")} の順。` +
   "戻り値に利用者が見送った提案の識別子（種類:対象）が並んだら、その提案は usage_review_result に入れない。" +
   "戻り値にタスク運用なしと出たら、提案の followUp に task を使わない。" +
+  "戻り値に採用した提案が並んだら、同じ期間で検証指標の今の値を測り、usage_review_result の effects に1件ずつ書く。" +
   "戻り値に Claude Code の診断の行が並んだら、スキルの対応表の読み方に従う。" +
   "見直し以外では呼ばない。"
 
@@ -50,7 +53,7 @@ export const USAGE_REVIEW_RESULT_TOOL_DESCRIPTION =
   "見直しの結果を1回で渡す。tsukumo が提案のカードとして描く。見直し案をまとめ終えたときに呼ぶ。" +
   `提案は効きめの大きい順に${MAX_USAGE_PROPOSALS}件まで（単発の大口 bursts と効果 effects は数えない）。同じ種類と対象の組を2度入れない。` +
   "分類とボタンは組で決まる: habit（使い方）は followUp を self にし、change を空にし、metricValue を必ず書く。setting・design は followUp を delegate か task にし、change を書く。" +
-  "割合は 0〜100。effects は空の並びにする。" +
+  "割合は 0〜100。effects は戻り値に並んだ採用した提案ごとに1件。無ければ空の並び。" +
   "受け付けられないときは理由が返るので、直して呼び直す。"
 
 /** `stage` の引数の説明（段の名前と見出しの対応）。 */
@@ -95,35 +98,56 @@ export type UsageReviewIntake = {
   readonly submit: (submission: UsageReviewSubmission) => Promise<UsageReviewVerdict>
 }
 
+/** 採用の控えの読み書きの口。省くと採用の追跡をしない。 */
+export type UsageReviewAdoptions = {
+  readonly read: () => readonly UsageProposalAdoption[]
+  readonly remove: (keys: readonly string[]) => void
+}
+
 /**
  * {@link UsageReviewIntake} を1つ作る。
  * `dismissedKeys` は利用者が見送った提案の識別子（`usageProposalKey`）を呼ぶたびに読み直す口（見直しの途中で見送りが増えても効く）。
  * `hasTaskOperation` は起動先のプロジェクトにタスク運用があるかを呼ぶたびに読み直す口で、無ければ `followUp: "task"` の提案を断る。
+ * `adoptions` の控えは最初の段（`model`）に入ったときに1回だけ読み、その一覧がこの見直しの追跡の対象になる。
  */
 export function createUsageReviewIntake(
   dismissedKeys: () => readonly string[],
   hasTaskOperation: () => Promise<boolean>,
   onEvent: (event: SessionEvent) => void,
+  adoptions?: UsageReviewAdoptions,
 ): UsageReviewIntake {
+  let handedOver: readonly UsageProposalAdoption[] = []
   return {
     enterStage: async (stage, days, readDiagnosis) => {
       onEvent({ kind: "usage-review-stage", stage, days })
       const diagnosis =
         stage === "proposal" && readDiagnosis !== undefined ? await readDiagnosis(days) : undefined
-      return usageReviewStageReply(dismissedKeys(), await hasTaskOperation(), diagnosis)
+      if (stage === "model") {
+        handedOver = adoptions?.read() ?? []
+      }
+      return usageReviewStageReply(
+        dismissedKeys(),
+        await hasTaskOperation(),
+        diagnosis,
+        stage === "model" ? handedOver : [],
+      )
     },
     submit: async (submission) => {
       const violations = usageReviewViolations(
         submission,
         dismissedKeys(),
         await hasTaskOperation(),
+        handedOver,
       )
       if (violations.length > 0) {
         return { kind: "rejected", text: usageReviewRejectionText(violations) }
       }
-      // 採用の控えがまだ渡らないので、効果は常に空で組む
-      const findings: UsageReviewFindings = { ...submission, effects: [] }
+      const findings: UsageReviewFindings = {
+        ...submission,
+        effects: buildUsageProposalEffects(submission.effects, handedOver),
+      }
       onEvent({ kind: "usage-review-result", findings })
+      adoptions?.remove(handedOver.map(usageProposalKey))
       return { kind: "accepted" }
     },
   }
@@ -141,15 +165,20 @@ type UsageReviewViolation =
   | { readonly kind: "habit-without-metric"; readonly count: number }
   | { readonly kind: "category-change"; readonly count: number }
   | { readonly kind: "share-out-of-range"; readonly count: number }
-  | { readonly kind: "effects-not-empty"; readonly count: number }
+  | { readonly kind: "effect-missing"; readonly count: number }
+  | { readonly kind: "effect-unknown"; readonly count: number }
+  | { readonly kind: "adopted-proposal"; readonly count: number }
 
 function usageReviewViolations(
   findings: UsageReviewSubmission,
   dismissed: readonly string[],
   taskOperation: boolean,
+  adoptions: readonly UsageProposalAdoption[],
 ): readonly UsageReviewViolation[] {
   const { proposals } = findings
   const keys = proposals.map(usageProposalKey)
+  const adoptedKeys = adoptions.map(usageProposalKey)
+  const effectKeys = findings.effects.map(usageProposalKey)
   const countOf = (predicate: (proposal: UsageProposal) => boolean): number =>
     proposals.filter(predicate).length
   // 1件は提案か単発の大口1つで、割合が1つでも外れていれば数える
@@ -192,7 +221,20 @@ function usageReviewViolations(
       kind: "share-out-of-range",
       count: shareGroups.filter((group) => group.some((pct) => pct < 0 || pct > 100)).length,
     },
-    { kind: "effects-not-empty", count: findings.effects.length },
+    {
+      kind: "effect-missing",
+      count: adoptedKeys.filter((key) => !effectKeys.includes(key)).length,
+    },
+    {
+      kind: "effect-unknown",
+      count: findings.effects.filter(
+        (effect, index) =>
+          effectKeys.indexOf(usageProposalKey(effect)) !== index ||
+          adoptions.find((entry) => usageProposalKey(entry) === usageProposalKey(effect))?.days !==
+            effect.days,
+      ).length,
+    },
+    { kind: "adopted-proposal", count: keys.filter((key) => adoptedKeys.includes(key)).length },
   ] as const satisfies readonly UsageReviewViolation[]
 
   return [
@@ -212,7 +254,9 @@ const VIOLATION_THRESHOLDS = {
   "habit-without-metric": 0,
   "category-change": 0,
   "share-out-of-range": 0,
-  "effects-not-empty": 0,
+  "effect-missing": 0,
+  "effect-unknown": 0,
+  "adopted-proposal": 0,
 } as const satisfies Record<Exclude<UsageReviewViolation["kind"], "blank-headline">, number>
 
 /** 提案の空の欄。見積もれないときの理由も欄に数える。 */
@@ -256,8 +300,12 @@ function violationLine(violation: UsageReviewViolation): string {
       return `\`category\` と \`change\` が合わない提案が${violation.count}件ある。\`habit\` は \`change\` を空に、\`setting\`・\`design\` は変える設定の鍵かファイル・定義の名前を書く`
     case "share-out-of-range":
       return `割合（\`estimate.sharePct\`・\`estimate.sharePctByPrice\`・\`bursts\` の \`sharePctByPrice\`）が 0〜100 の外にあるものが${violation.count}件ある。集計の見積もりの節の値をそのまま写す`
-    case "effects-not-empty":
-      return `\`effects\` に${violation.count}件入っている。採用の控えがまだ渡っていないので空の並びにする`
+    case "effect-missing":
+      return `採用した提案の効果が \`effects\` に無いものが${violation.count}件ある。\`effects\` に入れる提案は \`usage_review_stage\` の戻り値に並んだ採用した提案すべてで、日数は行の日数と同じにする。測れない指標は \`currentValue\` を省く`
+    case "effect-unknown":
+      return `\`effects\` に、渡した採用した提案に無い・重なっている・日数が行と違うものが${violation.count}件ある。\`effects\` に入れる提案は \`usage_review_stage\` の戻り値に並んだ採用した提案すべてで、日数は行の日数と同じにする。測れない指標は \`currentValue\` を省く`
+    case "adopted-proposal":
+      return `採用した提案と同じ識別子の提案が${violation.count}件入っている。\`usage_review_stage\` の戻り値に並んだ組は \`proposals\` から除く`
   }
 }
 
@@ -269,6 +317,7 @@ function usageReviewStageReply(
   dismissed: readonly string[],
   taskOperation: boolean,
   diagnosis: UsageDiagnosisReading = UNAVAILABLE_USAGE_DIAGNOSIS,
+  adoptions: readonly UsageProposalAdoption[] = [],
 ): string {
   return [
     "ok",
@@ -279,6 +328,7 @@ function usageReviewStageReply(
           ...dismissed.map((key) => `- ${key}`),
         ]),
     ...(taskOperation ? [] : [NO_TASK_OPERATION_LINE]),
+    ...usageAdoptionLines(adoptions),
     ...(diagnosis.kind === "ready" ? usageDiagnosisLines(diagnosis.diagnosis) : []),
   ].join("\n")
 }
