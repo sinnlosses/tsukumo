@@ -62,9 +62,9 @@ const TURN: MainViewTurn = {
   drafts: [],
 }
 
-function renderList(turn: MainViewTurn = TURN): void {
+function renderList(turn: MainViewTurn = TURN, planCount = 5): void {
   putSession(INITIAL_SESSION_STATE)
-  render(<PhaseList turn={turn} planCount={5} turnId={turn.id} />, {
+  render(<PhaseList turn={turn} planCount={planCount} turnId={turn.id} />, {
     wrapper: queryClientWrapper(),
   })
 }
@@ -108,9 +108,15 @@ describe("PhaseList", () => {
     expect(marks(sheet())).toEqual([["✓", false]])
   })
 
-  it("中間レポートが無いときは何も描かない", () => {
-    renderList({ ...TURN, steps: [] })
+  it("中間レポートもワークプランも無いときは何も描かない", () => {
+    renderList({ ...TURN, steps: [] }, 0)
     expect(document.body.textContent).toBe("")
+  })
+
+  it("ワークプランがあって中間レポートがまだ無いときは、読み上げに出ない1行ぶんの場所だけ置く", () => {
+    renderList({ ...TURN, steps: [] })
+    expect(screen.queryByRole("button")).toBeNull()
+    expect(document.querySelector("section[aria-hidden='true']")).not.toBeNull()
   })
 
   it("最終レポートのあるやり取りでは、中間レポートがあっても何も描かない（経過の畳みで読む）", () => {

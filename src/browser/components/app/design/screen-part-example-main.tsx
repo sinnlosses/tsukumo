@@ -237,7 +237,13 @@ export const MAIN_VIEW_EXAMPLES: readonly ScreenPartExample[] = [
       <>
         <PresentationalPhaseList
           turnId={1}
-          list={{ rows: PHASE_ROWS, sheet: { kind: "closed" }, onOpen: noop, onClose: noop }}
+          list={{
+            rows: PHASE_ROWS,
+            reserved: false,
+            sheet: { kind: "closed" },
+            onOpen: noop,
+            onClose: noop,
+          }}
         />
       </>
     ),

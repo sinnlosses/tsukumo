@@ -39,6 +39,8 @@ type PhaseSheet =
 
 export type PhaseListModel = {
   readonly rows: readonly PhaseRow[]
+  /** 行がまだ無いが、ワークプランがあって最初の段の完了で一覧が現れる局面。現れたときに本文が動かないよう、一覧1行ぶんの高さを見えない形で確保する。 */
+  readonly reserved: boolean
   readonly sheet: PhaseSheet
   /** 行を押して開く。板の中の前後へ移るのも同じ(開く行を替える)。 */
   readonly onOpen: (row: PhaseRow) => void
@@ -51,7 +53,8 @@ const CLOSED = { kind: "closed" } as const satisfies OpenStep
 
 export function usePhaseList(props: PhaseListProps): PhaseListModel {
   const [opened, setOpened] = useState<OpenStep>(CLOSED)
-  const rows = arrangeTurn(props.turn).kind === "final-first" ? [] : phaseRowsOf(props.turn)
+  const finalFirst = arrangeTurn(props.turn).kind === "final-first"
+  const rows = finalFirst ? [] : phaseRowsOf(props.turn)
   const total = phaseTotal(rows, props.planCount)
   const positionOf = (row: PhaseRow): string => `${String(row.number)}/${String(total)}`
   const moveOf = (neighbor: PhaseNeighbor): PhaseMove =>
@@ -63,6 +66,7 @@ export function usePhaseList(props: PhaseListProps): PhaseListModel {
 
   return {
     rows,
+    reserved: rows.length === 0 && !finalFirst && props.planCount > 0,
     sheet:
       current === undefined
         ? CLOSED

@@ -11,6 +11,9 @@
     display: block;
     margin: 0 0 var(--space-lg);
   }
+  .phase-list.is-reserved {
+    visibility: hidden;
+  }
   .phase-list-heading {
     margin: 0 0 var(--space-xs);
     font-size: var(--font-label);

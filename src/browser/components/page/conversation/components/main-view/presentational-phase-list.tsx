@@ -25,7 +25,7 @@ export function PresentationalPhaseList(props: {
 }): ReactElement | undefined {
   const { list } = props
   if (list.rows.length === 0) {
-    return undefined
+    return list.reserved ? <PhaseListReserve /> : undefined
   }
   const { sheet } = list
 
@@ -90,6 +90,20 @@ export function PresentationalPhaseList(props: {
           </>
         )}
       </BottomSheet>
+    </section>
+  )
+}
+
+/** 一覧と同じ組みで1行ぶんを見えない形で置く。 */
+function PhaseListReserve(): ReactElement {
+  return (
+    <section className={clsx(styles["phase-list"], styles["is-reserved"])} aria-hidden="true">
+      <h4 className={styles["phase-list-heading"]}>{HEADING}</h4>
+      <ul className={styles["phase-list-rows"]}>
+        <li>
+          <span className={styles["phase-list-row"]} />
+        </li>
+      </ul>
     </section>
   )
 }

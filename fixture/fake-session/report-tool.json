@@ -10,6 +10,62 @@
       }
     },
     {
+      "afterMs": 100,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": [],
+        "delegatedRange": {
+          "kind": "range",
+          "first": 1,
+          "count": 3
+        },
+        "skippedPhases": [],
+        "awaitingSummary": {
+          "kind": "none"
+        },
+        "phases": [
+          "計画を確かめる",
+          "調べる",
+          "直す",
+          "確かめる",
+          "受け入れる",
+          "振り返る",
+          "送り出す"
+        ],
+        "current": 1,
+        "finishedInGroup": [],
+        "phaseSummary": ""
+      }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": [],
+        "delegatedRange": {
+          "kind": "range",
+          "first": 1,
+          "count": 3
+        },
+        "skippedPhases": [],
+        "awaitingSummary": {
+          "kind": "none"
+        },
+        "phases": [
+          "計画を確かめる",
+          "調べる",
+          "直す",
+          "確かめる",
+          "受け入れる",
+          "振り返る",
+          "送り出す"
+        ],
+        "current": 2,
+        "finishedInGroup": [],
+        "phaseSummary": "架空の段のまとめ。"
+      }
+    },
+    {
       "afterMs": 300,
       "event": {
         "kind": "speech",
