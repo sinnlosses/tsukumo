@@ -111,12 +111,6 @@ describe("createPendingAnswerQueue", () => {
     expect(queue.list()).toEqual([])
   })
 
-  it("知らない id に答えても無視する", () => {
-    const queue = createPendingAnswerQueue(noHandlers())
-
-    expect(queue.answer("toolu_unknown", { kind: "allow" })).toBe(false)
-  })
-
   it("答え待ちは積まれた順に並ぶ", () => {
     const queue = createPendingAnswerQueue(noHandlers())
 
@@ -180,7 +174,7 @@ describe("createPendingAnswerQueue", () => {
     })
   })
 
-  it("任せた問には、判断を任せる旨の文を入れる", async () => {
+  it("任せた問には、判断を任せる旨と、おすすめを先に無ければ戻せる案を選ぶ規則（画面の「任せる」の予告と同じ）を入れる", async () => {
     const queue = briefedQueue()
 
     const asked = queue.ask(questionRequest())
@@ -189,23 +183,8 @@ describe("createPendingAnswerQueue", () => {
     expect(await asked).toMatchObject({
       updatedInput: {
         answers: {
-          "どちらにする？": expect.stringContaining("判断を任せる"),
-        },
-      },
-    })
-  })
-
-  it("任せた問の文は、おすすめを先に、無ければ戻せる案を選ぶ規則を言う（画面の「任せる」の予告と同じ規則）", async () => {
-    const queue = briefedQueue()
-
-    const asked = queue.ask(questionRequest())
-    queue.answer("toolu_q", { kind: "answers", answers: [{ kind: "entrusted" }] })
-
-    expect(await asked).toMatchObject({
-      updatedInput: {
-        answers: {
-          "どちらにする？": expect.stringContaining(
-            "おすすめの選択肢があればそれを、無ければあとで戻せる選択肢を選んで",
+          "どちらにする？": expect.stringMatching(
+            /判断を任せる.*おすすめの選択肢があればそれを、無ければあとで戻せる選択肢を選んで/s,
           ),
         },
       },
@@ -524,20 +503,13 @@ describe("選択肢が2つ以上の質問は添え書きが無いと断る", () 
     }
   })
 
-  it("header が当たらない添え書きは断る", async () => {
+  it.each([
+    ["header が当たらない", { ...BRIEF, header: "別の見出し" }],
+    ["選択肢の過不足がある", { ...BRIEF, options: BRIEF.options.slice(0, 1) }],
+  ])("%s添え書きは断る", async (_name, brief) => {
     const queue = createPendingAnswerQueue(noHandlers())
 
-    queue.holdBrief([{ ...BRIEF, header: "別の見出し" }])
-    const result = await queue.ask(questionRequest())
-
-    expect(result.behavior).toBe("deny")
-    expect(queue.list()).toEqual([])
-  })
-
-  it("選択肢の過不足がある添え書きは断る", async () => {
-    const queue = createPendingAnswerQueue(noHandlers())
-
-    queue.holdBrief([{ ...BRIEF, options: BRIEF.options.slice(0, 1) }])
+    queue.holdBrief([brief])
     const result = await queue.ask(questionRequest())
 
     expect(result.behavior).toBe("deny")

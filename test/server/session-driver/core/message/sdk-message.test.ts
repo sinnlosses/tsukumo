@@ -21,14 +21,11 @@ describe("toSessionEvents", () => {
     ])
   })
 
-  it("空白だけのテキストは本文にしない", () => {
-    const message = assistantMessageWithoutUuid([{ type: "text", text: "   \n" }])
-
-    expect(toSessionEvents(message, EXPRESSIONS)).toEqual([])
-  })
-
-  it("ゼロ幅スペースのような見えない文字だけのテキストも本文にしない", () => {
-    const message = assistantMessageWithoutUuid([{ type: "text", text: "​\n﻿" }])
+  it.each([
+    ["空白だけ", "   \n"],
+    ["ゼロ幅スペースのような見えない文字だけ", "​\n﻿"],
+  ])("%sのテキストは本文にしない", (_name, text) => {
+    const message = assistantMessageWithoutUuid([{ type: "text", text }])
 
     expect(toSessionEvents(message, EXPRESSIONS)).toEqual([])
   })
@@ -419,21 +416,19 @@ describe("toSessionEvents", () => {
     ])
   })
 
-  it("result の error_during_execution は、理由が無くても中断を送ったターンなら中断にする", () => {
-    const message = { type: "result", subtype: "error_during_execution" }
+  it.each([
+    [true, { kind: "interrupted" }],
+    [false, { kind: "failed", cause: { kind: "execution-error" } }],
+  ])(
+    "result の error_during_execution は、理由が無いとき中断を送った(%s)かで中断か失敗かを分ける",
+    (interruptSent, outcome) => {
+      const message = { type: "result", subtype: "error_during_execution" }
 
-    expect(toSessionEvents(message, EXPRESSIONS, true)).toEqual([
-      { kind: "turn-finished", outcome: { kind: "interrupted" } },
-    ])
-  })
-
-  it("result の error_during_execution は、理由が無く中断を送っていないなら失敗にする", () => {
-    const message = { type: "result", subtype: "error_during_execution" }
-
-    expect(toSessionEvents(message, EXPRESSIONS, false)).toEqual([
-      { kind: "turn-finished", outcome: { kind: "failed", cause: { kind: "execution-error" } } },
-    ])
-  })
+      expect(toSessionEvents(message, EXPRESSIONS, interruptSent)).toEqual([
+        { kind: "turn-finished", outcome },
+      ])
+    },
+  )
 
   it("result の error_during_execution は、中断の terminal_reason なら送ったかによらず中断にする", () => {
     const messages = [

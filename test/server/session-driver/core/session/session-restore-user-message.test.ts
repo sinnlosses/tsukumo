@@ -96,44 +96,16 @@ describe("toRestoredEvents", () => {
     expect(eventsOf(messages).map((event) => event.kind)).toEqual(["request", "turn-finished"])
   })
 
-  it("origin の kind が human の user メッセージは依頼にする", () => {
-    const messages = [withFields(userMessage("架空の依頼"), { origin: { kind: "human" } })]
-
-    expect(eventsOf(messages)).toEqual([
-      requestEvent(),
-      { kind: "turn-finished", outcome: { kind: "completed" } },
-    ])
-  })
-
-  it("origin が human なら、is_meta が付いていても依頼にする", () => {
+  it.each([
+    ["is_meta が無くても", {}],
+    ["is_meta が付いていても", { is_meta: true }],
+  ])("origin の kind が human の user メッセージは、%s依頼にする", (_name, extra) => {
     const messages = [
-      withFields(userMessage("架空の依頼"), { origin: { kind: "human" }, is_meta: true }),
+      withFields(userMessage("架空の依頼"), { origin: { kind: "human" }, ...extra }),
     ]
 
     expect(eventsOf(messages)).toEqual([
       requestEvent(),
-      { kind: "turn-finished", outcome: { kind: "completed" } },
-    ])
-  })
-
-  it("origin が human でも、isCompletedLocalCommand の出力は依頼として起こさない", () => {
-    const messages = [
-      withFields(
-        userMessage(
-          "<command-name>/架空コマンド</command-name>\n<command-message>架空コマンド</command-message>\n<command-args></command-args>",
-        ),
-        { origin: { kind: "human" }, isCompletedLocalCommand: true },
-      ),
-      withFields(userMessage("<local-command-stdout>架空の出力</local-command-stdout>"), {
-        origin: { kind: "human" },
-        isCompletedLocalCommand: true,
-      }),
-      assistantMessage([{ type: "text", text: "架空の本文" }]),
-    ]
-
-    expect(eventsOf(messages)).toEqual([
-      requestEvent("/架空コマンド"),
-      { kind: "utterance", text: "架空の本文" },
       { kind: "turn-finished", outcome: { kind: "completed" } },
     ])
   })
@@ -189,26 +161,33 @@ describe("toRestoredEvents", () => {
     ])
   })
 
-  it("isCompletedLocalCommand のコマンドの行は依頼に畳み、同じ欄の出力は依頼として起こさない", () => {
-    const messages = [
-      withFields(
-        userMessage(
-          "<command-name>/架空コマンド</command-name>\n<command-message>架空コマンド</command-message>\n<command-args></command-args>",
+  it.each([
+    ["origin が無くても", {}],
+    ["origin が human でも", { origin: { kind: "human" } }],
+  ])(
+    "isCompletedLocalCommand のコマンドの行は依頼に畳み、同じ欄の出力は、%s依頼として起こさない",
+    (_name, origin) => {
+      const messages = [
+        withFields(
+          userMessage(
+            "<command-name>/架空コマンド</command-name>\n<command-message>架空コマンド</command-message>\n<command-args></command-args>",
+          ),
+          { ...origin, isCompletedLocalCommand: true },
         ),
-        { isCompletedLocalCommand: true },
-      ),
-      withFields(userMessage("<local-command-stdout>架空の出力</local-command-stdout>"), {
-        isCompletedLocalCommand: true,
-      }),
-      assistantMessage([{ type: "text", text: "架空の本文" }]),
-    ]
+        withFields(userMessage("<local-command-stdout>架空の出力</local-command-stdout>"), {
+          ...origin,
+          isCompletedLocalCommand: true,
+        }),
+        assistantMessage([{ type: "text", text: "架空の本文" }]),
+      ]
 
-    expect(eventsOf(messages)).toEqual([
-      requestEvent("/架空コマンド"),
-      { kind: "utterance", text: "架空の本文" },
-      { kind: "turn-finished", outcome: { kind: "completed" } },
-    ])
-  })
+      expect(eventsOf(messages)).toEqual([
+        requestEvent("/架空コマンド"),
+        { kind: "utterance", text: "架空の本文" },
+        { kind: "turn-finished", outcome: { kind: "completed" } },
+      ])
+    },
+  )
 
   it("包んだ user メッセージは補足メッセージに戻り、組み直した姿でも札は増えず、知らせのあとの続きのセリフは答えにならない", () => {
     const speak = (id: string, text: string): unknown =>
