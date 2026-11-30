@@ -7,11 +7,8 @@ import {
   useInquiryFocus,
 } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
-import type {
-  Question,
-  QuestionOption,
-} from "../../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { option, question, questionPending } from "../../../../../../fixture/inquiry-pending.ts"
 import { type CommandSpy, putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
@@ -32,32 +29,6 @@ function stubPhoneWidth(matches: boolean): void {
     removeEventListener: () => {},
     dispatchEvent: () => false,
   }))
-}
-
-function option(label: string): QuestionOption {
-  return { label, description: `架空の説明（${label}）`, preview: undefined }
-}
-
-function question(overrides: Partial<Question> = {}): Question {
-  return {
-    header: "架空の選択",
-    text: "架空の質問",
-    multiSelect: false,
-    options: [option("A案"), option("B案")],
-    ...overrides,
-  }
-}
-
-function questionPending(questions: readonly Question[]): StampedPendingAsk {
-  return {
-    kind: "question",
-    id: "ask-1",
-    questions,
-    briefs: [],
-    imageSizes: [],
-    unshelvedImages: [],
-    askedAt: 0,
-  }
 }
 
 const PERMISSION_PENDING = {

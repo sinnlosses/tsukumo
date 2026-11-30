@@ -11,11 +11,9 @@ import {
 import { useInquiryJump } from "../../../../../../../src/browser/stores/inquiry-jump.ts"
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import type { QuestionBrief } from "../../../../../../../src/shared/session-driver/question-brief.ts"
-import type {
-  Question,
-  QuestionOption,
-} from "../../../../../../../src/shared/session-driver/question.ts"
+import type { Question } from "../../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { option, question, questionPending } from "../../../../../../fixture/inquiry-pending.ts"
 import { type CommandSpy, putSession } from "../../../../../session-store.ts"
 
 // 札の寸法の変化を、テストが好きなときに知らせる。
@@ -48,32 +46,6 @@ afterEach(() => {
   // 呼ばれた回数はモジュール単位で残るので、次のテストへ持ち越さない。
   useInquiryJump.setState(useInquiryJump.getInitialState(), true)
 })
-
-function option(label: string, extra: Partial<QuestionOption> = {}): QuestionOption {
-  return { label, description: `架空の説明（${label}）`, preview: undefined, ...extra }
-}
-
-function question(overrides: Partial<Question> = {}): Question {
-  return {
-    header: "架空の選択",
-    text: "架空の質問",
-    multiSelect: false,
-    options: [option("A案"), option("B案")],
-    ...overrides,
-  }
-}
-
-function questionPending(questions: readonly Question[]): StampedPendingAsk {
-  return {
-    kind: "question",
-    id: "ask-1",
-    questions,
-    briefs: [],
-    imageSizes: [],
-    unshelvedImages: [],
-    askedAt: 0,
-  }
-}
 
 const PERMISSION_PENDING = {
   kind: "permission",
@@ -440,22 +412,21 @@ describe("Inquiry の添え書きと詳細のサーフェス", () => {
     expect(card().querySelector("table")).toBeNull()
   })
 
-  it("選択肢を選び替えると、詳細がその選択肢のものに替わる", () => {
-    renderBriefed([brief])
+  it.each(["押して", "数字キーで"] as const)(
+    "選択肢を%s選び替えると、詳細がその選択肢のものに替わる",
+    (way) => {
+      renderBriefed([brief])
 
-    fireEvent.click(screen.getByRole("radio", { name: /B案/ }))
+      if (way === "押して") {
+        fireEvent.click(screen.getByRole("radio", { name: /B案/ }))
+      } else {
+        fireEvent.keyDown(card(), { key: "2" })
+      }
 
-    expect(screen.getByRole("group", { name: "B案 の詳細" })).toBeDefined()
-    expect(screen.queryByRole("group", { name: "A案 の詳細" })).toBeNull()
-  })
-
-  it("数字キーで選んでも、詳細が替わる", () => {
-    renderBriefed([brief])
-
-    fireEvent.keyDown(card(), { key: "2" })
-
-    expect(screen.getByRole("group", { name: "B案 の詳細" })).toBeDefined()
-  })
+      expect(screen.getByRole("group", { name: "B案 の詳細" })).toBeDefined()
+      expect(screen.queryByRole("group", { name: "A案 の詳細" })).toBeNull()
+    },
+  )
 
   it("添え書きが無い質問は、聞く理由を出さず、触る前は案内の1行、押したあとはプレビューを出す", () => {
     renderBriefed([])

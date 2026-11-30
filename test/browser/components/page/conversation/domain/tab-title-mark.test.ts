@@ -9,48 +9,22 @@ import {
 import { GROUPED, PHASES, planned } from "../../../../../fixture/work-plan-draft.ts"
 
 describe("tabTitleMarkOf", () => {
-  it("答え待ちがあれば、ほかの状態より先に「●」", () => {
-    expect(
-      tabTitleMarkOf({ pendingActive: true, newestResult: "working", endedWhileHidden: true }),
-    ).toBe("●")
-  })
-
-  it("作業中は「…」、失敗は「✕」", () => {
-    expect(
-      tabTitleMarkOf({ pendingActive: false, newestResult: "working", endedWhileHidden: false }),
-    ).toBe("…")
-    expect(
-      tabTitleMarkOf({ pendingActive: false, newestResult: "failed", endedWhileHidden: false }),
-    ).toBe("✕")
-  })
-
-  it("完了と止めたは、隠れているあいだに終わったときだけ「✓」「‖」", () => {
-    expect(
-      tabTitleMarkOf({ pendingActive: false, newestResult: "done", endedWhileHidden: true }),
-    ).toBe("✓")
-    expect(
-      tabTitleMarkOf({ pendingActive: false, newestResult: "stopped", endedWhileHidden: true }),
-    ).toBe("‖")
-    expect(
-      tabTitleMarkOf({ pendingActive: false, newestResult: "done", endedWhileHidden: false }),
-    ).toBe("")
-    expect(
-      tabTitleMarkOf({ pendingActive: false, newestResult: "stopped", endedWhileHidden: false }),
-    ).toBe("")
-  })
-
-  it("それ以外は印なし", () => {
-    expect(
-      tabTitleMarkOf({ pendingActive: false, newestResult: "no-report", endedWhileHidden: true }),
-    ).toBe("")
-    expect(
-      tabTitleMarkOf({
-        pendingActive: false,
-        newestResult: "awaiting-answer",
-        endedWhileHidden: true,
-      }),
-    ).toBe("")
-  })
+  it.each([
+    [true, "working", true, "●"],
+    [false, "working", false, "…"],
+    [false, "failed", false, "✕"],
+    [false, "done", true, "✓"],
+    [false, "stopped", true, "‖"],
+    [false, "done", false, ""],
+    [false, "stopped", false, ""],
+    [false, "no-report", true, ""],
+    [false, "awaiting-answer", true, ""],
+  ] as const)(
+    "答え待ち %s・最新の結果 %s・隠れて終わった %s なら印は「%s」",
+    (pendingActive, newestResult, endedWhileHidden, mark) => {
+      expect(tabTitleMarkOf({ pendingActive, newestResult, endedWhileHidden })).toBe(mark)
+    },
+  )
 })
 
 describe("endedWhileHiddenOf", () => {

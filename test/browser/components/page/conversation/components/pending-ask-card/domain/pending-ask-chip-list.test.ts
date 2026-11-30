@@ -87,10 +87,6 @@ describe("pendingAskChips", () => {
     expect(chips.all).toHaveLength(11)
   })
 
-  it("list が無い質問は空", () => {
-    expect(pendingAskChips(question([])).all).toEqual([])
-  })
-
   it("許可は対象の1行を出し、対象が無ければ空", () => {
     const permission = (targetText: string): InquiryModel => ({
       ...COMMON,
@@ -104,7 +100,8 @@ describe("pendingAskChips", () => {
     expect(pendingAskChips(permission("")).all).toEqual([])
   })
 
-  it("答え待ちが無ければ空", () => {
+  it("list が無い質問と答え待ちが無いときは空", () => {
+    expect(pendingAskChips(question([])).all).toEqual([])
     expect(pendingAskChips({ kind: "none" }).all).toEqual([])
   })
 })

@@ -13,11 +13,8 @@ import {
 import type { StampedPendingAsk } from "../../../../../../src/shared/session-driver/pending-ask.ts"
 import type { StampedPermissionDenial } from "../../../../../../src/shared/session-driver/permission-denial.ts"
 import type { QuestionBrief } from "../../../../../../src/shared/session-driver/question-brief.ts"
-import type {
-  Question,
-  QuestionOption,
-} from "../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../src/shared/session/session-state.ts"
+import { option, question, questionPending } from "../../../../../fixture/inquiry-pending.ts"
 import { type CommandSpy, putSession } from "../../../../session-store.ts"
 
 /**
@@ -46,32 +43,6 @@ const answered = (...answers: unknown[]) => ({
   id: "ask-1",
   answer: { kind: "answers", answers },
 })
-
-function option(label: string, extra: Partial<QuestionOption> = {}): QuestionOption {
-  return { label, description: `架空の説明（${label}）`, preview: undefined, ...extra }
-}
-
-function question(overrides: Partial<Question> = {}): Question {
-  return {
-    header: "架空の選択",
-    text: "架空の質問",
-    multiSelect: false,
-    options: [option("A案"), option("B案")],
-    ...overrides,
-  }
-}
-
-function questionPending(questions: readonly Question[]): StampedPendingAsk {
-  return {
-    kind: "question",
-    id: "ask-1",
-    questions,
-    briefs: [],
-    imageSizes: [],
-    unshelvedImages: [],
-    askedAt: 0,
-  }
-}
 
 function renderModel(
   pending: readonly StampedPendingAsk[],
@@ -195,24 +166,19 @@ describe("useInquiryAnswer の許可要求", () => {
   })
 
   it.each([
-    ["許可", "allow"],
-    ["拒否", "deny"],
-  ] as const)("「%s」を選んで「これで答える」を押すと %s を送る", (label, kind) => {
+    ["許可", "allow", "toggle"],
+    ["拒否", "deny", "toggle"],
+    ["許可", "allow", "choose"],
+    ["拒否", "deny", "choose"],
+  ] as const)("「%s」を %s の送り方 %s で答える", (label, kind, way) => {
     const { result, calls } = renderRecording([PERMISSION_PENDING])
 
-    act(() => permission(result.current).onToggle(label))
-    act(() => permission(result.current).onAnswer())
-
-    expect(calls).toEqual([{ procedure: "session.answer", id: "ask-perm", answer: { kind } }])
-  })
-
-  it.each([
-    ["許可", "allow"],
-    ["拒否", "deny"],
-  ] as const)("「%s」は選んだ瞬間に %s を送る", (label, kind) => {
-    const { result, calls } = renderRecording([PERMISSION_PENDING])
-
-    act(() => permission(result.current).onChoose(label))
+    if (way === "toggle") {
+      act(() => permission(result.current).onToggle(label))
+      act(() => permission(result.current).onAnswer())
+    } else {
+      act(() => permission(result.current).onChoose(label))
+    }
 
     expect(calls).toEqual([{ procedure: "session.answer", id: "ask-perm", answer: { kind } }])
   })

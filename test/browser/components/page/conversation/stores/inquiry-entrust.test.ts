@@ -13,6 +13,7 @@ import {
 import type { StampedPendingAsk } from "../../../../../../src/shared/session-driver/pending-ask.ts"
 import type { Question } from "../../../../../../src/shared/session-driver/question.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../src/shared/session/session-state.ts"
+import { questionPending } from "../../../../../fixture/inquiry-pending.ts"
 import { putSession } from "../../../../session-store.ts"
 
 /** 質問の「任せる」（その1問を任せた答えにして次へ進む）を、部品を描かずに測る。 */
@@ -30,18 +31,6 @@ function question(header: string, labels: readonly string[]): Question {
     text: `架空の質問（${header}）`,
     multiSelect: false,
     options: labels.map((label) => ({ label, description: "", preview: undefined })),
-  }
-}
-
-function pendingOf(questions: readonly Question[]): StampedPendingAsk {
-  return {
-    kind: "question",
-    id: "ask-1",
-    questions,
-    briefs: [],
-    imageSizes: [],
-    unshelvedImages: [],
-    askedAt: 0,
   }
 }
 
@@ -64,7 +53,7 @@ function asking(model: InquiryModel): Extract<InquiryModel, { kind: "question" }
 
 describe("useInquiryAnswer の任せる", () => {
   it("1問だけの質問は、任せると任せた答えを送る", () => {
-    const { result, calls } = renderRecording(pendingOf([question("一", ["A案", "B案"])]))
+    const { result, calls } = renderRecording(questionPending([question("一", ["A案", "B案"])]))
 
     act(() => asking(result.current).onEntrust())
 
@@ -79,7 +68,7 @@ describe("useInquiryAnswer の任せる", () => {
 
   it("2問のとき、1問目を任せると送らず次の問へ進み、2問目を選ぶと任せた問と選んだ問を混ぜて送る", () => {
     const { result, calls } = renderRecording(
-      pendingOf([question("1問目", ["A案", "B案"]), question("2問目", ["C案", "D案"])]),
+      questionPending([question("1問目", ["A案", "B案"]), question("2問目", ["C案", "D案"])]),
     )
 
     act(() => asking(result.current).onEntrust())
@@ -101,7 +90,7 @@ describe("useInquiryAnswer の任せる", () => {
 
   it("入力欄の字は答えに使わず、下書きのまま残す", () => {
     useComposerDraft.getState().replaceDraft({ text: "架空の下書き", caret: 6 })
-    const { result, calls } = renderRecording(pendingOf([question("一", ["A案", "B案"])]))
+    const { result, calls } = renderRecording(questionPending([question("一", ["A案", "B案"])]))
 
     act(() => asking(result.current).onEntrust())
 
@@ -141,25 +130,28 @@ describe("useInquiryAnswer の任せるの予告と2段の確定", () => {
     }
   }
 
-  it("おすすめがあるときは、選ばれる案の名前を口に言う", () => {
-    const { result } = renderRecording(briefed(["A案", "B案 (推奨)"], []))
-    expect(asking(result.current).entrust).toEqual({
-      kind: "offered",
-      label: "おすすめに任せる（B案）",
-    })
-  })
-
-  it("おすすめが無いときは、案を名指さない", () => {
-    const { result } = renderRecording(briefed(["A案", "B案"], []))
-    expect(asking(result.current).entrust).toEqual({
-      kind: "offered",
-      label: "任せる（戻せる案から選ぶ）",
-    })
-  })
-
-  it("おすすめが戻せない案のときは、口を出さない", () => {
-    const { result } = renderRecording(briefed(["A案", "B案 (推奨)"], ["B案 (推奨)"]))
-    expect(asking(result.current).entrust).toEqual({ kind: "hidden" })
+  it.each([
+    {
+      name: "おすすめがあるときは、選ばれる案の名前を口に言う",
+      labels: ["A案", "B案 (推奨)"],
+      irreversible: [],
+      entrust: { kind: "offered", label: "おすすめに任せる（B案）" },
+    },
+    {
+      name: "おすすめが無いときは、案を名指さない",
+      labels: ["A案", "B案"],
+      irreversible: [],
+      entrust: { kind: "offered", label: "任せる（戻せる案から選ぶ）" },
+    },
+    {
+      name: "おすすめが戻せない案のときは、口を出さない",
+      labels: ["A案", "B案 (推奨)"],
+      irreversible: ["B案 (推奨)"],
+      entrust: { kind: "hidden" },
+    },
+  ])("$name", ({ labels, irreversible, entrust }) => {
+    const { result } = renderRecording(briefed(labels, irreversible))
+    expect(asking(result.current).entrust).toEqual(entrust)
   })
 
   it("戻せない案を選ぶと確定が2段になり、戻せる案へ選び替えると1段に戻る", () => {
