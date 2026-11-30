@@ -15,7 +15,7 @@ import {
   type SessionState,
 } from "../../../../src/shared/session/session-state.ts"
 import { characterInfo } from "../../../fixture/character.ts"
-import { knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { type CommandSpy, putSession } from "../../session-store.ts"
 import { TaskList } from "./task-list-harness.tsx"
@@ -32,34 +32,8 @@ function known(items: readonly TaskSummaryItem[]): TaskSummaryResult {
 }
 
 const TASKS: readonly TaskSummaryItem[] = [
-  {
-    id: "X-001",
-    summary: "架空の済んだタスク",
-    status: taskStatusOfWord("done"),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  },
-  {
-    id: "X-002",
-    summary: "架空の未着手タスク",
-    status: taskStatusOfWord("todo"),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  },
+  fakeTaskItem("X-001", { summary: "架空の済んだタスク", status: "done" }),
+  fakeTaskItem("X-002", { summary: "架空の未着手タスク" }),
 ]
 
 const RUNNING_TURN: Partial<SessionState> = { turn: { kind: "running", startedAt: 0 } }
@@ -201,24 +175,8 @@ describe("タスクの実行を頼む", () => {
   })
 
   it("サイドシートの頼む口を押せるのは着手できる todo と待ちの無い保留で、ほかは押せない口と理由を出す", () => {
-    const task = (
-      id: string,
-      status: string,
-      dependencies: readonly string[],
-    ): TaskSummaryItem => ({
-      id,
-      summary: `架空のタスク ${id}`,
-      status: taskStatusOfWord(status),
-      dependencies,
-      waitingFor: dependencies,
-      labels: [],
-      difficulty: undefined,
-      loopable: undefined,
-      importance: "normal",
-      urgency: "normal",
-      body: "",
-      location: { kind: "none" },
-    })
+    const task = (id: string, status: string, dependencies: readonly string[]): TaskSummaryItem =>
+      fakeTaskItem(id, { status, dependencies, waitingFor: dependencies })
     putSession({ ...INITIAL_SESSION_STATE, character: characterInfo() }, () => {})
     render(
       <TaskList
@@ -444,28 +402,11 @@ function holdTask(
   dependencies: readonly string[],
   waitingFor: readonly string[],
 ): TaskSummaryItem {
-  return {
-    id,
-    summary: `架空の保留 ${id}`,
-    status: taskStatusOfWord("hold"),
-    dependencies,
-    waitingFor,
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  }
+  return fakeTaskItem(id, { summary: `架空の保留 ${id}`, status: "hold", dependencies, waitingFor })
 }
 
 function draftTask(id: string): TaskSummaryItem {
-  return {
-    ...holdTask(id, [], []),
-    summary: `架空のドラフト ${id}`,
-    status: taskStatusOfWord("draft"),
-  }
+  return fakeTaskItem(id, { summary: `架空のドラフト ${id}`, status: "draft" })
 }
 
 /** 区画の一覧の行（カード）のボタン。 */

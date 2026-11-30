@@ -8,7 +8,7 @@ import type {
   TaskSummaryResult,
 } from "../../../../src/shared/repository/task-summary.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
-import { knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { putSession } from "../../session-store.ts"
 import {
@@ -34,20 +34,11 @@ afterEach(() => {
 const ISSUE_URL = "https://example.invalid/foo/bar/issues/12"
 
 function beadsTask(location: TaskSummaryItem["location"]): TaskSummaryItem {
-  return {
-    id: "X-012",
+  return fakeTaskItem("X-012", {
     summary: "架空の課題",
-    status: taskStatusOfWord("todo"),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
     body: "## 目的・背景\n\n架空の本文。\n",
     location,
-  }
+  })
 }
 
 function renderBoard(task: TaskSummaryItem): void {

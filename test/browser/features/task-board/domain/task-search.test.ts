@@ -10,25 +10,12 @@ import {
 } from "../../../../../src/browser/features/task-board/domain/task-search.ts"
 import { stageTasks } from "../../../../../src/browser/features/task-board/domain/task-stage.ts"
 import type { TaskSummaryItem } from "../../../../../src/shared/repository/task-summary.ts"
-import { taskStatusOfWord } from "../../../../fixture/session-state.ts"
+import { fakeTaskItem } from "../../../../fixture/session-state.ts"
 
 // フィクスチャはすべて手で書いた架空のタスク（実物のタスクファイルは使わない）。
 
 function taskOf(id: string, status: string, summary: string, body = ""): TaskSummaryItem {
-  return {
-    id,
-    summary,
-    status: taskStatusOfWord(status),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body,
-    location: { kind: "none" },
-  }
+  return fakeTaskItem(id, { summary, status, body })
 }
 
 const ITEMS = [

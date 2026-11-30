@@ -12,7 +12,7 @@ import type {
   TaskSummaryItem,
   TaskSummaryResult,
 } from "../../../../src/shared/repository/task-summary.ts"
-import { knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem, knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
 import { stubPhoneWidth } from "../../phone-width.ts"
 import { sheet, sheetTitle, TaskList } from "./task-list-harness.tsx"
 
@@ -36,62 +36,10 @@ function known(items: readonly TaskSummaryItem[]): TaskSummaryResult {
 }
 
 const TASKS: readonly TaskSummaryItem[] = [
-  {
-    id: "X-001",
-    summary: "架空のタスク1",
-    status: taskStatusOfWord("todo"),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  },
-  {
-    id: "X-002",
-    summary: "架空のタスク2",
-    status: taskStatusOfWord("done"),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  },
-  {
-    id: "X-003",
-    summary: "架空のタスク3",
-    status: taskStatusOfWord(undefined),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  },
-  {
-    id: "X-004",
-    summary: "架空のタスク4",
-    status: taskStatusOfWord("doing"),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  },
+  fakeTaskItem("X-001", { summary: "架空のタスク1" }),
+  fakeTaskItem("X-002", { summary: "架空のタスク2", status: "done" }),
+  { ...fakeTaskItem("X-003", { summary: "架空のタスク3" }), status: taskStatusOfWord(undefined) },
+  fakeTaskItem("X-004", { summary: "架空のタスク4", status: "doing" }),
 ]
 
 describe("taskList", () => {
@@ -493,18 +441,5 @@ function row(id: string): HTMLElement {
 }
 
 function taskOf(id: string, status: string): TaskSummaryItem {
-  return {
-    id,
-    summary: `架空のタスク ${id}`,
-    status: taskStatusOfWord(status),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  }
+  return fakeTaskItem(id, { status })
 }

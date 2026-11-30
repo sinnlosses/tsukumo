@@ -6,7 +6,7 @@ import { useTaskSearchQuery } from "../../../../src/browser/features/task-board/
 import { useComposerFocus } from "../../../../src/browser/stores/composer-focus.ts"
 import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
-import { knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { sheetTitle, TaskList } from "./task-list-harness.tsx"
 
 // フィクスチャはすべて手で書いた架空のタスク。
@@ -23,20 +23,7 @@ afterEach(() => {
 })
 
 function taskOf(id: string, status: string, summary: string): TaskSummaryItem {
-  return {
-    id,
-    summary,
-    status: taskStatusOfWord(status),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-  }
+  return fakeTaskItem(id, { summary, status })
 }
 
 const ITEMS = [

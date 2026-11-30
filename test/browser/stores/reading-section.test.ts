@@ -14,25 +14,15 @@ afterEach(() => {
 })
 
 describe("readingSectionOf", () => {
-  it("位置にいちばん近い手前の `##` を返す", () => {
-    expect(readingSectionOf({ headings: HEADINGS, activeIndex: 0, reached: true })).toEqual({
+  it.each([
+    { name: "`##` の上", activeIndex: 0, text: "変わったこと" },
+    { name: "`##` の上（2つ目）", activeIndex: 2, text: "確かめたこと" },
+    { name: "`###` の途中", activeIndex: 1, text: "変わったこと" },
+    { name: "`###` の途中（2つ目）", activeIndex: 3, text: "確かめたこと" },
+  ])("$name にいれば、位置にいちばん近い手前の `##` を返す", ({ activeIndex, text }) => {
+    expect(readingSectionOf({ headings: HEADINGS, activeIndex, reached: true })).toEqual({
       kind: "shown",
-      text: "変わったこと",
-    })
-    expect(readingSectionOf({ headings: HEADINGS, activeIndex: 2, reached: true })).toEqual({
-      kind: "shown",
-      text: "確かめたこと",
-    })
-  })
-
-  it("`###` の途中にいても親の `##` を返す", () => {
-    expect(readingSectionOf({ headings: HEADINGS, activeIndex: 1, reached: true })).toEqual({
-      kind: "shown",
-      text: "変わったこと",
-    })
-    expect(readingSectionOf({ headings: HEADINGS, activeIndex: 3, reached: true })).toEqual({
-      kind: "shown",
-      text: "確かめたこと",
+      text,
     })
   })
 

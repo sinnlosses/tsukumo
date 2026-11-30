@@ -41,6 +41,29 @@ export function taskStatusOfWord(word?: string): TaskSummaryStatus {
   return status === undefined ? { kind: "other", raw: word } : { kind: "known", status }
 }
 
+/** 手で書いた架空のタスク1件。`overrides` で項目を差し替える。状態は語で、既定は todo。 */
+export function fakeTaskItem(
+  id: string,
+  overrides: Partial<Omit<TaskSummaryItem, "id" | "status">> & { readonly status?: string } = {},
+): TaskSummaryItem {
+  const { status = "todo", ...rest } = overrides
+  return {
+    id,
+    summary: `架空のタスク ${id}`,
+    status: taskStatusOfWord(status),
+    dependencies: [],
+    waitingFor: [],
+    labels: [],
+    difficulty: undefined,
+    loopable: undefined,
+    importance: "normal",
+    urgency: "normal",
+    body: "",
+    location: { kind: "none" },
+    ...rest,
+  }
+}
+
 /** 読めたタスク一覧。切って落とした閉じたタスクの件数は既定で 0。 */
 export function knownTaskSummary(
   items: readonly TaskSummaryItem[],

@@ -9,7 +9,7 @@ import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../src/shared/session/session-state.ts"
-import { knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { type CommandSpy, putSession } from "../../session-store.ts"
 import { TaskList, sheet } from "./task-list-harness.tsx"
@@ -25,20 +25,11 @@ afterEach(() => {
 const RUNNING_TURN: Partial<SessionState> = { turn: { kind: "running", startedAt: 0 } }
 
 function taskOf(id: string, word: "todo" | "draft"): TaskSummaryItem {
-  return {
-    id,
+  return fakeTaskItem(id, {
     summary: `架空の ${id}`,
-    status: taskStatusOfWord(word),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
+    status: word,
     body: "## 目的\n\n架空の本文の頭",
-    location: { kind: "none" },
-  }
+  })
 }
 
 const TASKS = [

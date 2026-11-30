@@ -103,19 +103,14 @@ describe("usePackHref", () => {
 describe("selectPack", () => {
   // 作るダイアログで作れたパックを、閉じたあと一覧で選んだ状態にするために呼ぶ
   // （docs/architecture/screen-design.md「設定の置き場所」）。
-  it("キャラクター画面でそのパックを選んだ状態に書き換える", () => {
-    window.location.hash = "#character?turn=3"
+  it.each(["#character?turn=3", "#?turn=3"])(
+    "%s からでも、キャラクター画面でそのパックを選んだ状態に書き換える",
+    (from) => {
+      window.location.hash = from
 
-    selectPack(characterPackName("fictional-2"))
+      selectPack(characterPackName("fictional-2"))
 
-    expect(window.location.hash).toBe("#character?pack=fictional-2&turn=3")
-  })
-
-  it("会話の画面にいても、キャラクター画面へ移してパックを選ぶ", () => {
-    window.location.hash = "#?turn=3"
-
-    selectPack(characterPackName("fictional-2"))
-
-    expect(window.location.hash).toBe("#character?pack=fictional-2&turn=3")
-  })
+      expect(window.location.hash).toBe("#character?pack=fictional-2&turn=3")
+    },
+  )
 })

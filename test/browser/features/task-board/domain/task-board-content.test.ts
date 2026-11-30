@@ -18,28 +18,18 @@ import type {
   TaskSummaryItem,
   TaskSummaryResult,
 } from "../../../../../src/shared/repository/task-summary.ts"
-import { knownTaskSummary, taskStatusOfWord } from "../../../../fixture/session-state.ts"
+import {
+  fakeTaskItem,
+  knownTaskSummary,
+  taskStatusOfWord,
+} from "../../../../fixture/session-state.ts"
 
 type BoardContentInput = Parameters<typeof boardContent>[7]
 
 // フィクスチャはすべて手で書いた架空のタスク（実物のタスクファイルは使わない）。
 
 function taskOf(id: string, overrides: Partial<TaskSummaryItem>): TaskSummaryItem {
-  return {
-    id,
-    summary: `${id} の要約`,
-    status: taskStatusOfWord("todo"),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
-    ...overrides,
-  }
+  return { ...fakeTaskItem(id, { summary: `${id} の要約` }), ...overrides }
 }
 
 function statesOf(items: readonly TaskSummaryItem[]): readonly TaskStateView[] {

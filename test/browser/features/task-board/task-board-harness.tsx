@@ -5,7 +5,7 @@ import { TaskBoard } from "../../../../src/browser/features/task-board/task-boar
 import type { TaskBoardRequest } from "../../../../src/browser/stores/task-board-request.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
-import { knownTaskSummary, taskStatusOfWord } from "../../../fixture/session-state.ts"
+import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { putSession } from "../../session-store.ts"
 
@@ -15,20 +15,7 @@ import { putSession } from "../../session-store.ts"
 export const OPEN_FIRST: TaskBoardRequest = { kind: "open", focus: { kind: "first" }, query: "" }
 
 export function selectionTask(id: string, status: string, body: string): TaskSummaryItem {
-  return {
-    id,
-    summary: `架空の課題（${id}）`,
-    status: taskStatusOfWord(status),
-    dependencies: [],
-    waitingFor: [],
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body,
-    location: { kind: "none" },
-  }
+  return fakeTaskItem(id, { summary: `架空の課題（${id}）`, status, body })
 }
 
 export const SELECTION_TASKS: readonly TaskSummaryItem[] = [

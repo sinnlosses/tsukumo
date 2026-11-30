@@ -2,24 +2,14 @@ import { describe, expect, it } from "vitest"
 
 import { stageTasks } from "../../../../../src/browser/features/task-board/domain/task-stage.ts"
 import type { TaskSummaryItem } from "../../../../../src/shared/repository/task-summary.ts"
-import { taskStatusOfWord } from "../../../../fixture/session-state.ts"
+import { fakeTaskItem, taskStatusOfWord } from "../../../../fixture/session-state.ts"
 
 // フィクスチャはすべて手で書いた架空のタスク（実物のタスクファイルは使わない）。
 
 function taskOf(id: string, status?: string, waitingFor: readonly string[] = []): TaskSummaryItem {
   return {
-    id,
-    summary: `${id} の要約`,
+    ...fakeTaskItem(id, { summary: `${id} の要約`, waitingFor }),
     status: taskStatusOfWord(status),
-    dependencies: [],
-    waitingFor,
-    labels: [],
-    difficulty: undefined,
-    loopable: undefined,
-    importance: "normal",
-    urgency: "normal",
-    body: "",
-    location: { kind: "none" },
   }
 }
 
