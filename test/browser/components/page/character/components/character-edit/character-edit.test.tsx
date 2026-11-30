@@ -59,18 +59,13 @@ describe("CharacterEdit", () => {
   setUpCharacterEditScreen()
 
   // 必須の1つ（default）は消せない（`docs/requirements.md`「キャラクターパック」）。画面にも口を出さない。
-  it("default には消す口を出さない（立ち絵があっても）", () => {
+  // thinking は立ち絵があれば消せる（`isRemovableExpression`）。
+  it("default には消す口を出さず、立ち絵のある thinking・proud には出す", () => {
     renderCharacterEdit(FIXTURE_CHARACTER)
 
     expect(screen.queryByRole("button", { name: "通常を消す" })).toBeNull()
-    expect(screen.getByRole("button", { name: "得意気（どや顔）を消す" })).toBeDefined()
-  })
-
-  // 必須から外れたので、thinking は立ち絵があれば消せる（`isRemovableExpression`）。
-  it("thinking は立ち絵があれば消す口を出す", () => {
-    renderCharacterEdit(FIXTURE_CHARACTER)
-
     expect(screen.getByRole("button", { name: "考え中（作業中）を消す" })).toBeDefined()
+    expect(screen.getByRole("button", { name: "得意気（どや顔）を消す" })).toBeDefined()
   })
 
   // 立ち絵が無い表情は、その表情の名前を書いた点線の空欄
@@ -170,25 +165,14 @@ describe("CharacterEdit", () => {
     expect(clearConfirmDialog()).toBeNull()
   })
 
-  it("確かめの「やめる」で閉じ、何も送らない", () => {
+  it("表情の確かめの「やめる」でも Esc でも、何も送らずに閉じる", () => {
     const calls: unknown[] = []
     renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command))
-
     fireEvent.click(screen.getByRole("button", { name: "得意気（どや顔）を消す" }))
     fireEvent.click(screen.getByRole("button", { name: "やめる" }))
-
-    expect(calls).toEqual([])
     expect(clearConfirmDialog()).toBeNull()
-  })
-
-  it("Esc で閉じたときも何も送らない", () => {
-    const calls: unknown[] = []
-    renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command))
 
     fireEvent.click(screen.getByRole("button", { name: "得意気（どや顔）を消す" }))
-    if (clearConfirmDialog() === null) {
-      throw new Error("確かめが開いていない")
-    }
     fireEvent.keyDown(document, { key: "Escape" })
 
     expect(calls).toEqual([])

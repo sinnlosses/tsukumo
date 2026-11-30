@@ -66,12 +66,6 @@ describe("CharacterEdit の名前と人格", () => {
       expect(calls).toEqual([])
       expect(profileEditDialog()).toBeNull()
     })
-
-    it("画面から変えられないパックでは口を出さない", () => {
-      renderCharacterEdit({ ...FIXTURE_CHARACTER, editable: false })
-
-      expect(screen.queryByRole("button", { name: "名前と自己紹介文を設定する" })).toBeNull()
-    })
   })
 
   describe("表情の名前を設定する", () => {
@@ -107,12 +101,6 @@ describe("CharacterEdit の名前と人格", () => {
         },
       ])
       expect(document.querySelector('dialog[aria-label="表情の名前を設定する"]')).toBeNull()
-    })
-
-    it("画面から変えられないパックでは口を出さない", () => {
-      renderCharacterEdit({ ...FIXTURE_CHARACTER, editable: false })
-
-      expect(screen.queryByRole("button", { name: "表情の名前を設定する" })).toBeNull()
     })
   })
 
@@ -197,11 +185,17 @@ describe("CharacterEdit の名前と人格", () => {
       expect(calls).toEqual([])
       expect(personaDialog()).toBeNull()
     })
+  })
 
-    it("画面から変えられないパックでは口を出さない", () => {
-      renderCharacterEdit({ ...FIXTURE_CHARACTER, editable: false }, () => {}, PACKS)
+  it("画面から変えられないパックでは、名前・表情の名前・プロフィールの設定の口を出さない", () => {
+    renderCharacterEdit({ ...FIXTURE_CHARACTER, editable: false })
 
-      expect(screen.queryByRole("button", { name: "プロフィールを設定する" })).toBeNull()
-    })
+    for (const name of [
+      "名前と自己紹介文を設定する",
+      "表情の名前を設定する",
+      "プロフィールを設定する",
+    ]) {
+      expect(screen.queryByRole("button", { name })).toBeNull()
+    }
   })
 })

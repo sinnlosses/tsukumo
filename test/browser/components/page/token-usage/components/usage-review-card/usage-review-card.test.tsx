@@ -150,11 +150,15 @@ describe("UsageReviewCard（見直し中）", () => {
     expect(container.querySelectorAll(".usage-review-stage-count")).toHaveLength(3)
   })
 
-  it("経過と直近のセリフが出る", () => {
-    const { getByText } = render(<UsageReviewCard review={runningReview} />)
+  it("経過と直近のセリフが出て、「止める」を押すと interrupt が1回呼ばれる", () => {
+    let interrupted = 0
+    const review: UseUsageReviewResult = { ...runningReview, onInterrupt: () => (interrupted += 1) }
+    const { getByText } = render(<UsageReviewCard review={review} />)
 
     expect(getByText("24秒")).not.toBeNull()
     expect(getByText("「ツールの結果がでっかいのが気になるな…」")).not.toBeNull()
+    fireEvent.click(getByText("止める"))
+    expect(interrupted).toBe(1)
   })
 
   it("まだセリフが無ければ、その行を出さない", () => {
@@ -162,16 +166,6 @@ describe("UsageReviewCard（見直し中）", () => {
     const { container } = render(<UsageReviewCard review={review} />)
 
     expect(container.querySelector(".usage-review-speech")).toBeNull()
-  })
-
-  it("「止める」を押すと interrupt が1回呼ばれる", () => {
-    let interrupted = 0
-    const review: UseUsageReviewResult = { ...runningReview, onInterrupt: () => (interrupted += 1) }
-    const { getByText } = render(<UsageReviewCard review={review} />)
-
-    fireEvent.click(getByText("止める"))
-
-    expect(interrupted).toBe(1)
   })
 })
 
@@ -353,20 +347,11 @@ describe("UsageReviewCard（結果）", () => {
       ...resultReview,
       retry: { kind: "blocked", reason: "架空の押せない理由。" },
     }
-    const { getByText } = render(<UsageReviewCard review={review} />)
+    const { getByText, getAllByText } = render(<UsageReviewCard review={review} />)
 
     expect(getByText("もう一度見てもらう").hasAttribute("disabled")).toBe(true)
     expect(getByText("tsukumo に頼む").hasAttribute("disabled")).toBe(true)
     expect(getByText("架空の押せない理由。")).not.toBeNull()
-  })
-
-  it("「見送る」は押せないときでも押せる", () => {
-    const review: UseUsageReviewResult = {
-      ...resultReview,
-      retry: { kind: "blocked", reason: "架空の押せない理由。" },
-    }
-    const { getAllByText } = render(<UsageReviewCard review={review} />)
-
     for (const dismiss of getAllByText("見送る")) {
       expect(dismiss.hasAttribute("disabled")).toBe(false)
     }
