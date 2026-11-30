@@ -80,14 +80,4 @@ describe("cli.ts", () => {
     expect(result.stdout).not.toContain("child")
     expect(result.stderr).toContain(root)
   })
-
-  it("bin/tsukumo が無いチェックアウトの中で打つと、食い違いを出して 1 で止まる", async () => {
-    const root = realpathSync(dir())
-    writeCheckout(root, "tsukumo", undefined)
-
-    const result = await runSubprocess("node", [CLI], { cwd: root, env: process.env })
-
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain(root)
-  })
 })

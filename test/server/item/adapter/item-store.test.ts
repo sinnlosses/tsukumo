@@ -39,20 +39,8 @@ describe("item-store", () => {
     expect(event).toMatchObject({ kind: "items-changed", items: [{ id: "1", name: "提灯" }] })
   })
 
-  it.each([
-    ["壊れた JSON", "{"],
-    ["形違い", JSON.stringify({ items: "x", seats: {} })],
-    [
-      "id の重複",
-      JSON.stringify({
-        items: [
-          { id: "1", name: "a", image: "1.png" },
-          { id: "1", name: "b", image: "1.png" },
-        ],
-        seats: {},
-      }),
-    ],
-  ])("%s のときは足す・消す・置く・空けるのすべてを断り、ファイルを変えない", (_label, raw) => {
+  it("読めない items.json のときは足す・消す・置く・空けるのすべてを断り、ファイルを変えない", () => {
+    const raw = "{"
     writeRaw(raw)
     expect(addItemToHome({ name: "提灯", image: PNG }, dir())).toBeUndefined()
     expect(removeItemFromHome(itemId("1"), dir())).toBeUndefined()

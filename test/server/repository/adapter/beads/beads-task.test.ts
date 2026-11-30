@@ -100,13 +100,7 @@ describe("knownTaskSummaryOfBeadsIssues の一覧", () => {
     ])
   })
 
-  it("作業先は要約へ写る", () => {
-    const [item] = itemsOf([issue({ id: "gh-5", status: "open", workRepo: "架空の作業先" })])
-
-    expect(item?.workRepo).toBe("架空の作業先")
-  })
-
-  it("番号つきの ID と依存は tw と同じ大文字の形にし、番号の無い ID・題・ラベルは字のまま写す", () => {
+  it("番号つきの ID と依存は tw と同じ大文字の形にし、番号の無い ID・題・ラベルは字のまま写し、作業先も写す", () => {
     const [item] = itemsOf([
       issue({
         id: "gh-12",
@@ -116,10 +110,12 @@ describe("knownTaskSummaryOfBeadsIssues の一覧", () => {
         labels: ["任意のタグ"],
         difficulty: "sonnet",
         loopable: "Y",
+        workRepo: "架空の作業先",
       }),
     ])
 
     expect(item).toEqual({
+      workRepo: "架空の作業先",
       id: "GH-12",
       summary: "架空の題",
       status: { kind: "known", status: "doing" },
@@ -348,20 +344,14 @@ describe("doneTasksOfBeadsIssues", () => {
       }),
       issue({ id: "t-2", status: "closed", closedAtEpochMilliseconds: 2, fromDraft: true }),
       issue({ id: "t-3", status: "closed", closedAtEpochMilliseconds: 3, closeReason: "done" }),
+      issue({ id: "gh-2105", status: "closed", closedAtEpochMilliseconds: 4 }),
     ])
 
     expect(done.map((task) => [task.id, task.dropped, task.fromDraft])).toEqual([
       ["t-1", true, false],
       ["t-2", false, true],
       ["t-3", false, false],
+      ["GH-2105", false, false],
     ])
-  })
-
-  it("番号つきの ID は tw と同じ大文字の形で載せる", () => {
-    const done = doneTasksOfBeadsIssues([
-      issue({ id: "gh-2105", status: "closed", closedAtEpochMilliseconds: 1 }),
-    ])
-
-    expect(done.map((task) => task.id)).toEqual(["GH-2105"])
   })
 })

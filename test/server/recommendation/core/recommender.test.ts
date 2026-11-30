@@ -147,21 +147,15 @@ describe("createRecommender", () => {
     expect(harness.emitted).toEqual([[], []])
   })
 
-  it("一覧が読めないときは何もしない", () => {
-    const harness = createHarness()
+  it.each<TaskSummaryResult>([{ kind: "unknown" }, { kind: "no-beads" }])(
+    "一覧が $kind のときは何もしない",
+    (result) => {
+      const harness = createHarness()
 
-    harness.recommender.observe({ kind: "unknown" })
+      harness.recommender.observe(result)
 
-    expect(harness.queries).toHaveLength(0)
-    expect(harness.emitted).toEqual([])
-  })
-
-  it(".beads が無いときも何もしない", () => {
-    const harness = createHarness()
-
-    harness.recommender.observe({ kind: "no-beads" })
-
-    expect(harness.queries).toHaveLength(0)
-    expect(harness.emitted).toEqual([])
-  })
+      expect(harness.queries).toHaveLength(0)
+      expect(harness.emitted).toEqual([])
+    },
+  )
 })

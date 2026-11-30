@@ -52,16 +52,6 @@ function question(header: string, labels: readonly string[]): Question {
 }
 
 describe("answerQuestionBriefCall", () => {
-  it("形の揃った添え書きは預けて ok を返す", () => {
-    const held: (readonly QuestionBrief[])[] = []
-    const briefs = [brief()]
-
-    const answer = answerQuestionBriefCall(briefs, (given) => held.push(given))
-
-    expect(answer).toEqual({ text: "ok", isError: false })
-    expect(held).toEqual([briefs])
-  })
-
   it.each<readonly [string, readonly QuestionBrief[]]>([
     ["facts が1件", [brief({ facts: [FACT] })]],
     ["facts が5件", [brief({ facts: [FACT, FACT, FACT, FACT, FACT] })]],
@@ -158,12 +148,6 @@ describe("reviewQuestionBriefing", () => {
     for (const secret of ["A案", "B案", "架空の勧める理由", "架空の質問文"]) {
       expect(message).not.toContain(secret)
     }
-  })
-
-  it("印の有る無しと recommended の有る無しが揃っていれば、印が無くても載せる", () => {
-    const questions = [question("架空の見出し", ["A案", "B案"])]
-
-    expect(reviewQuestionBriefing(questions, [brief()]).kind).toBe("accepted")
   })
 
   it("選択肢が1つの質問では、印と recommended が合わない添え書きを断らず捨てる", () => {

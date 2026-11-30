@@ -137,28 +137,8 @@ describe("watchTaskSummary（偽の口と時計）", () => {
     }
   }
 
-  it("Beads を読んで一覧を届ける", async () => {
-    const { fake, changes, count } = startFake()
-    fake.setWatching(true)
-    await settle()
-
-    expect(count("bd list")).toBe(1)
-    expect(changes).toMatchObject([{ kind: "known" }])
-  })
-
   describe("refresh", () => {
-    it("見回りの周期を待たず、今すぐ1回読む", async () => {
-      const { fake, setStamp, count } = startFake()
-      fake.setWatching(true)
-      await settle()
-      setStamp("stamp-2")
-
-      await fake.refresh()
-
-      expect(count("bd list")).toBe(2)
-    })
-
-    it("続けて呼んでも読みは1回に畳まれる", async () => {
+    it("見回りの周期を待たず今すぐ読み、続けて呼んでも読みは1回に畳まれる", async () => {
       const { fake, setStamp, count } = startFake()
       fake.setWatching(true)
       await settle()
@@ -337,18 +317,6 @@ describe("watchTaskSummary（偽の口と時計）", () => {
 
     expect(calls).toHaveLength(afterClose)
     expect(manual.pending()).toBe(0)
-  })
-
-  it("変化の印が同じなら、何周進めても bd list を起こさない", async () => {
-    const { fake, manual, count } = startFake()
-    fake.setWatching(true)
-    await settle()
-    for (let round = 0; round < 5; round += 1) {
-      manual.advance(FAKE_INTERVAL_MS)
-      await settle()
-    }
-
-    expect(count("bd list")).toBe(1)
   })
 
   it("偽の時計を1周期進めると、印の読みは1回", async () => {

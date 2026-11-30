@@ -81,7 +81,6 @@ describe("takeSystemPromptAppend", () => {
         ...expectedMemory,
       ].join("\n\n"),
     )
-    expect(append).not.toContain(CHAT_MANNER_PROMPT)
     expect(summary.read()?.delivered).toBe(true)
   })
 
@@ -101,11 +100,6 @@ describe("takeSystemPromptAppend", () => {
     })
 
     expect(append).toBe([PERSONA, CHAT_MANNER_PROMPT, ...expectedMemory].join("\n\n"))
-    expect(append).not.toContain(REPORT_NOTATION_PROMPT)
-    expect(append).not.toContain(SPEECH_CADENCE_PROMPT)
-    expect(append).not.toContain(WORK_PLAN_PROMPT)
-    expect(append).not.toContain(QUESTION_NOTATION_PROMPT)
-    expect(append).not.toContain(DENIAL_MANNER_PROMPT)
   })
 
   it("続きから始めて写しが渡し済みなら、雑談の記憶は載らない（人格 → 雑談の作法 だけ）", () => {
