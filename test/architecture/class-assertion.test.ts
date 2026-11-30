@@ -44,7 +44,7 @@ const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
   "test/browser/components/page/conversation/components/main-view/turn-list.test.tsx": 4,
   "test/browser/components/page/conversation/components/main-view/turn.test.tsx": 7,
   "test/browser/components/page/conversation/components/pending-ask-card/pending-ask-card.test.tsx": 3,
-  "test/browser/components/page/conversation/components/prompt-image/prompt-image.test.tsx": 2,
+  "test/browser/components/page/conversation/components/prompt-image/prompt-image.test.tsx": 1,
   "test/browser/components/page/token-usage/components/context-usage-card/context-usage-card.test.tsx": 5,
   "test/browser/components/page/token-usage/components/usage-review-card/usage-review-card.test.tsx": 6,
   "test/browser/components/page/token-usage/presentational-token-usage.test.tsx": 6,

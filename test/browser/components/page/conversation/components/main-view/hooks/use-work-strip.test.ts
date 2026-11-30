@@ -18,6 +18,7 @@ import { checkedToolUseId } from "../../../../../../../fixture/tool-use-id.ts"
 import {
   activityTextAt,
   foldTimed,
+  permissionPending,
   plan,
   workRequest,
   START,
@@ -66,20 +67,7 @@ describe("useWorkStrip（時刻に依るもの）", () => {
       [workRequest, START],
       [plan, START + 1_000],
       [bashStarted("toolu_ask"), START + 10_000],
-      [
-        {
-          kind: "pending-changed",
-          pending: [
-            {
-              kind: "permission",
-              id: "toolu_ask",
-              toolName: "Bash",
-              input: { command: "架空のコマンド" },
-            },
-          ],
-        },
-        START + 11_000,
-      ],
+      [permissionPending("toolu_ask"), START + 11_000],
     ])
 
     const strip = stripAt(state, START + 18_000)
@@ -95,20 +83,7 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     const state = foldTimed([
       [workRequest, START],
       [plan, START + 1_000],
-      [
-        {
-          kind: "pending-changed",
-          pending: [
-            {
-              kind: "permission",
-              id: "toolu_unknown",
-              toolName: "Bash",
-              input: { command: "架空のコマンド" },
-            },
-          ],
-        },
-        START + 11_000,
-      ],
+      [permissionPending("toolu_unknown"), START + 11_000],
     ])
 
     expect(activityTextAt(state, START + 18_000)).toBe(
@@ -366,16 +341,17 @@ describe("useWorkStrip（並列のフェーズ）", () => {
 })
 
 describe("useWorkStrip（`/clear` の依頼）", () => {
-  it("依頼の先頭トークンがちょうど `/clear` なら、文は「会話を片付けている」", () => {
-    const state = foldTimed([[requestEvent("/clear"), START]])
+  it.each([
+    [
+      "依頼の先頭トークンがちょうど `/clear` なら、文は「会話を片付けている」",
+      "/clear",
+      "会話を片付けている",
+    ],
+    ["`/clear-foo` のような別名では、文は「考えている」のまま", "/clear-foo", "考えている"],
+  ])("%s", (_name, request, expected) => {
+    const state = foldTimed([[requestEvent(request), START]])
 
-    expect(activityTextAt(state, START + 5_000)).toBe("会話を片付けている")
-  })
-
-  it("`/clear-foo` のような別名では、文は「考えている」のまま", () => {
-    const state = foldTimed([[requestEvent("/clear-foo"), START]])
-
-    expect(activityTextAt(state, START + 5_000)).toBe("考えている")
+    expect(activityTextAt(state, START + 5_000)).toBe(expected)
   })
 })
 
@@ -403,18 +379,17 @@ describe("useWorkStrip（読んでいる節）", () => {
     return strip.kind === "none" ? undefined : strip.readingLabel
   }
 
-  it("列を畳んでいて節があれば「いま: <節>」を持つ", () => {
-    expect(readingLabelWith({ kind: "shown", text: "変わったこと" }, true)).toBe(
+  it.each([
+    [
+      "列を畳んでいて節があれば「いま: <節>」を持つ",
+      { kind: "shown", text: "変わったこと" },
+      true,
       "いま: 変わったこと",
-    )
-  })
-
-  it("列が開いていれば出さない", () => {
-    expect(readingLabelWith({ kind: "shown", text: "変わったこと" }, false)).toBe("")
-  })
-
-  it("節が無ければ出さない", () => {
-    expect(readingLabelWith({ kind: "none" }, true)).toBe("")
+    ],
+    ["列が開いていれば出さない", { kind: "shown", text: "変わったこと" }, false, ""],
+    ["節が無ければ出さない", { kind: "none" }, true, ""],
+  ] as const)("%s", (_name, section, outlineCollapsed, expected) => {
+    expect(readingLabelWith(section, outlineCollapsed)).toBe(expected)
   })
 })
 
@@ -496,20 +471,7 @@ describe("useWorkStrip（目安の残り）", () => {
       [workRequest, START],
       [threePhases(0), START],
       [threePhases(1), START + 120_000],
-      [
-        {
-          kind: "pending-changed",
-          pending: [
-            {
-              kind: "permission",
-              id: "toolu_ask",
-              toolName: "Bash",
-              input: { command: "架空のコマンド" },
-            },
-          ],
-        },
-        START + 130_000,
-      ],
+      [permissionPending("toolu_ask"), START + 130_000],
     ])
 
     expect(estimateAt(state, START + 140_000)).toEqual({ kind: "none" })

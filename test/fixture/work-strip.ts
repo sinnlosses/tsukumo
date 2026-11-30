@@ -27,6 +27,14 @@ export const plan: Extract<SessionEvent, { readonly kind: "work-plan" }> = {
   phaseSummary: "",
 }
 
+/** Bash の許可のお伺いが 1 件届いた状態。 */
+export function permissionPending(id: string): SessionEvent {
+  return {
+    kind: "pending-changed",
+    pending: [{ kind: "permission", id, toolName: "Bash", input: { command: "架空のコマンド" } }],
+  }
+}
+
 export function foldTimed(events: readonly (readonly [SessionEvent, number])[]): SessionState {
   return events.reduce(
     (state, [event, at]) => applySessionEvent(state, event, at),

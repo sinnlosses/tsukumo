@@ -70,6 +70,21 @@ const stepFinished = (name: string, agentId = "agent-1"): SessionEvent => ({
   failed: false,
 })
 const completed: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
+const nestedRead: readonly SessionEvent[] = [
+  {
+    kind: "tool-started",
+    toolUseId: checkedToolUseId("nested-1"),
+    name: "Read",
+    input: { file_path: "/架空/a.ts" },
+    parentToolUseId: checkedToolUseId("parent-1"),
+  },
+  {
+    kind: "tool-finished",
+    toolUseId: checkedToolUseId("nested-1"),
+    content: "架空の結果",
+    isError: false,
+  },
+]
 
 function activityAfter(...events: readonly SessionEvent[]): string | undefined {
   return activityTextAt(
@@ -172,21 +187,6 @@ describe("useWorkStrip（ワークフロースクリプトの中の手順）", (
       kind: "agent",
       description: "架空の委譲",
     } satisfies BackgroundTask
-    const nestedRead: readonly SessionEvent[] = [
-      {
-        kind: "tool-started",
-        toolUseId: checkedToolUseId("nested-1"),
-        name: "Read",
-        input: { file_path: "/架空/a.ts" },
-        parentToolUseId: checkedToolUseId("parent-1"),
-      },
-      {
-        kind: "tool-finished",
-        toolUseId: checkedToolUseId("nested-1"),
-        content: "架空の結果",
-        isError: false,
-      },
-    ]
     const bash = stepStarted("Bash", { command: "架空のコマンド" })
     const head = [tasksChanged(WORKFLOW, agentTask), WORKFLOW_PROGRESS]
     expect(activityAfter(...head, ...nestedRead, bash)).toBe(
@@ -240,19 +240,7 @@ describe("useWorkStrip（ワークフロースクリプトの中の手順）", (
             { taskId: checkedTaskId("agent-task-1"), kind: "agent", description: "架空の委譲" },
           ],
         },
-        {
-          kind: "tool-started",
-          toolUseId: checkedToolUseId("nested-1"),
-          name: "Read",
-          input: { file_path: "/架空/a.ts" },
-          parentToolUseId: checkedToolUseId("parent-1"),
-        },
-        {
-          kind: "tool-finished",
-          toolUseId: checkedToolUseId("nested-1"),
-          content: "架空の結果",
-          isError: false,
-        },
+        ...nestedRead,
         completed,
       ),
     ).toBe("バックグラウンドで · 考えている")

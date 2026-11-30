@@ -183,192 +183,166 @@ describe("useChatView の出すタイミング（docs/architecture/screen-design
     return clock
   }
 
-  /** 偽のタイマー（`performance.now()` も偽）を入れ、`Temporal.Now.instant` を偽の `performance.now()` に写す。 */
-  function mockTickingNow(): ReturnType<typeof vi.spyOn> {
-    vi.useFakeTimers()
-    return vi
-      .spyOn(Temporal.Now, "instant")
-      .mockImplementation(() =>
-        Temporal.Instant.fromEpochMilliseconds(Math.floor(performance.now())),
-      )
+  /** `Temporal.Now.instant` を、偽のタイマーが進める `performance.now()` に写す。 */
+  function mockTickingNow(): void {
+    vi.spyOn(Temporal.Now, "instant").mockImplementation(() =>
+      Temporal.Instant.fromEpochMilliseconds(Math.floor(performance.now())),
+    )
   }
 
   it("開いた時点で並んでいたセリフは、待たずに全部出る", () => {
-    const clock = mockNow(0)
-    try {
-      const { result } = renderUseChatView({ records: RECORDS })
+    mockNow(0)
+    const { result } = renderUseChatView({ records: RECORDS })
 
-      expect(speechRows(result.current.rows)).toHaveLength(2)
-      expect(result.current.showTyping).toBe(false)
-    } finally {
-      clock.mockRestore()
-    }
+    expect(speechRows(result.current.rows)).toHaveLength(2)
+    expect(result.current.showTyping).toBe(false)
   })
 
   it("2件のセリフが続けて届いたとき、2件目は2秒経つまでログに出ず、そのあいだ「...」が出る", () => {
-    const clock = mockTickingNow()
-    try {
-      const { result } = renderUseChatView({ records: [] })
+    mockTickingNow()
+    const { result } = renderUseChatView({ records: [] })
 
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [speechRecord({ text: "1件目の架空のセリフ", expression: "proud" })],
-          speechExpression: "proud",
-          speechCalledInTurn: true,
-        })
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [speechRecord({ text: "1件目の架空のセリフ", expression: "proud" })],
+        speechExpression: "proud",
+        speechCalledInTurn: true,
       })
-      expect(speechRows(result.current.rows)).toHaveLength(1)
+    })
+    expect(speechRows(result.current.rows)).toHaveLength(1)
 
-      // 時計は動かさないまま、続けて2件目が届く。
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [
-            speechRecord({ text: "1件目の架空のセリフ", expression: "proud" }),
-            speechRecord({ text: "2件目の架空のセリフ", expression: "curious" }),
-          ],
-          speechExpression: "curious",
-          speechCalledInTurn: true,
-        })
+    // 時計は動かさないまま、続けて2件目が届く。
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [
+          speechRecord({ text: "1件目の架空のセリフ", expression: "proud" }),
+          speechRecord({ text: "2件目の架空のセリフ", expression: "curious" }),
+        ],
+        speechExpression: "curious",
+        speechCalledInTurn: true,
       })
+    })
 
-      expect(speechRows(result.current.rows)).toHaveLength(1)
-      expect(result.current.showTyping).toBe(true)
+    expect(speechRows(result.current.rows)).toHaveLength(1)
+    expect(result.current.showTyping).toBe(true)
 
-      // 偽の時計を2秒より先へ進める。
-      act(() => {
-        vi.advanceTimersByTime(2001)
-      })
+    // 偽の時計を2秒より先へ進める。
+    act(() => {
+      vi.advanceTimersByTime(2001)
+    })
 
-      expect(speechRows(result.current.rows)).toHaveLength(2)
-      expect(result.current.showTyping).toBe(false)
-    } finally {
-      vi.useRealTimers()
-      clock.mockRestore()
-    }
+    expect(speechRows(result.current.rows)).toHaveLength(2)
+    expect(result.current.showTyping).toBe(false)
   })
 
   it("前の吹き出しから2秒以上空いて届いたセリフは、すぐ出る", () => {
     const clock = mockNow(0)
-    try {
-      const { result } = renderUseChatView({ records: [] })
+    const { result } = renderUseChatView({ records: [] })
 
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [speechRecord({ text: "1件目の架空のセリフ" })],
-          speechCalledInTurn: true,
-        })
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [speechRecord({ text: "1件目の架空のセリフ" })],
+        speechCalledInTurn: true,
       })
-      expect(speechRows(result.current.rows)).toHaveLength(1)
+    })
+    expect(speechRows(result.current.rows)).toHaveLength(1)
 
-      // 2件目が届く前に、時計を2秒より先へ進めておく。
-      clock.mockReturnValue(Temporal.Instant.fromEpochMilliseconds(3000))
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [
-            speechRecord({ text: "1件目の架空のセリフ" }),
-            speechRecord({ text: "2件目の架空のセリフ" }),
-          ],
-          speechCalledInTurn: true,
-        })
+    // 2件目が届く前に、時計を2秒より先へ進めておく。
+    clock.mockReturnValue(Temporal.Instant.fromEpochMilliseconds(3000))
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [
+          speechRecord({ text: "1件目の架空のセリフ" }),
+          speechRecord({ text: "2件目の架空のセリフ" }),
+        ],
+        speechCalledInTurn: true,
       })
+    })
 
-      // タイマーを待たずに、すぐ2件とも出る。
-      expect(speechRows(result.current.rows)).toHaveLength(2)
-    } finally {
-      clock.mockRestore()
-    }
+    // タイマーを待たずに、すぐ2件とも出る。
+    expect(speechRows(result.current.rows)).toHaveLength(2)
   })
 
   it("待たせているあいだ、立ち絵の表情は出した吹き出しのもの", () => {
-    const clock = mockTickingNow()
-    try {
-      const { result } = renderUseChatView({ records: [], character: FIXTURE_CHARACTER })
+    mockTickingNow()
+    const { result } = renderUseChatView({ records: [], character: FIXTURE_CHARACTER })
 
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [speechRecord({ text: "1件目の架空のセリフ", expression: "proud" })],
-          character: FIXTURE_CHARACTER,
-          speechExpression: "proud",
-          speechCalledInTurn: true,
-        })
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [speechRecord({ text: "1件目の架空のセリフ", expression: "proud" })],
+        character: FIXTURE_CHARACTER,
+        speechExpression: "proud",
+        speechCalledInTurn: true,
       })
-      expect(result.current.expression).toBe("proud")
+    })
+    expect(result.current.expression).toBe("proud")
 
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [
-            speechRecord({ text: "1件目の架空のセリフ", expression: "proud" }),
-            speechRecord({ text: "2件目の架空のセリフ", expression: "curious" }),
-          ],
-          character: FIXTURE_CHARACTER,
-          // サーバ側はすでに届いた最新（curious）を持っているが、まだ出していない。
-          speechExpression: "curious",
-          speechCalledInTurn: true,
-        })
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [
+          speechRecord({ text: "1件目の架空のセリフ", expression: "proud" }),
+          speechRecord({ text: "2件目の架空のセリフ", expression: "curious" }),
+        ],
+        character: FIXTURE_CHARACTER,
+        // サーバ側はすでに届いた最新（curious）を持っているが、まだ出していない。
+        speechExpression: "curious",
+        speechCalledInTurn: true,
       })
+    })
 
-      expect(result.current.expression).toBe("proud")
+    expect(result.current.expression).toBe("proud")
 
-      act(() => {
-        vi.advanceTimersByTime(2001)
-      })
+    act(() => {
+      vi.advanceTimersByTime(2001)
+    })
 
-      expect(result.current.expression).toBe("curious")
-    } finally {
-      vi.useRealTimers()
-      clock.mockRestore()
-    }
+    expect(result.current.expression).toBe("curious")
   })
 
   it("新しいターンが始まっても、まだ話していないあいだは直前の吹き出しの表情のまま。新しいセリフが出たら替わる", () => {
-    const clock = mockTickingNow()
-    try {
-      const previous = speechRecord({ text: "前のターンの架空のセリフ", expression: "proud" })
-      const { result } = renderUseChatView({
-        records: [previous],
+    mockTickingNow()
+    const previous = speechRecord({ text: "前のターンの架空のセリフ", expression: "proud" })
+    const { result } = renderUseChatView({
+      records: [previous],
+      character: FIXTURE_CHARACTER,
+      speechExpression: "proud",
+    })
+
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [previous, requestRecord({ turnId: 1, text: "架空の依頼" })],
         character: FIXTURE_CHARACTER,
-        speechExpression: "proud",
+        // `beginTurn` はサーバ側の表情を既定へ戻す。
+        speechExpression: "default",
+        speechCalledInTurn: false,
+        turn: { kind: "running", startedAt: 0 },
       })
+    })
+    expect(result.current.expression).toBe("proud")
 
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [previous, requestRecord({ turnId: 1, text: "架空の依頼" })],
-          character: FIXTURE_CHARACTER,
-          // `beginTurn` はサーバ側の表情を既定へ戻す。
-          speechExpression: "default",
-          speechCalledInTurn: false,
-          turn: { kind: "running", startedAt: 0 },
-        })
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [
+          previous,
+          requestRecord({ turnId: 1, text: "架空の依頼" }),
+          speechRecord({ text: "新しい架空のセリフ", expression: "curious" }),
+        ],
+        character: FIXTURE_CHARACTER,
+        speechExpression: "curious",
+        speechCalledInTurn: true,
+        turn: { kind: "running", startedAt: 0 },
       })
-      expect(result.current.expression).toBe("proud")
-
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [
-            previous,
-            requestRecord({ turnId: 1, text: "架空の依頼" }),
-            speechRecord({ text: "新しい架空のセリフ", expression: "curious" }),
-          ],
-          character: FIXTURE_CHARACTER,
-          speechExpression: "curious",
-          speechCalledInTurn: true,
-          turn: { kind: "running", startedAt: 0 },
-        })
-        vi.advanceTimersByTime(2001)
-      })
-      expect(result.current.expression).toBe("curious")
-    } finally {
-      vi.useRealTimers()
-      clock.mockRestore()
-    }
+      vi.advanceTimersByTime(2001)
+    })
+    expect(result.current.expression).toBe("curious")
   })
 
   it("出した吹き出しがまだ無い最初のターンは default のまま", () => {
@@ -383,37 +357,33 @@ describe("useChatView の出すタイミング（docs/architecture/screen-design
   })
 
   it("ターンが終わったあとも、待たせているセリフが残っていれば「...」が出続ける", () => {
-    const clock = mockNow(0)
-    try {
-      const { result } = renderUseChatView({ records: [] })
+    mockNow(0)
+    const { result } = renderUseChatView({ records: [] })
 
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [speechRecord({ text: "1件目の架空のセリフ" })],
-          speechCalledInTurn: true,
-          turn: { kind: "running", startedAt: 0 },
-        })
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [speechRecord({ text: "1件目の架空のセリフ" })],
+        speechCalledInTurn: true,
+        turn: { kind: "running", startedAt: 0 },
       })
+    })
 
-      act(() => {
-        advanceState({
-          ...INITIAL_SESSION_STATE,
-          records: [
-            speechRecord({ text: "1件目の架空のセリフ" }),
-            speechRecord({ text: "2件目の架空のセリフ" }),
-          ],
-          speechCalledInTurn: true,
-          // ターンはもう終わっている。
-          turn: { kind: "finished", startedAt: 0, finishedAt: 100, ending: { kind: "ended" } },
-        })
+    act(() => {
+      advanceState({
+        ...INITIAL_SESSION_STATE,
+        records: [
+          speechRecord({ text: "1件目の架空のセリフ" }),
+          speechRecord({ text: "2件目の架空のセリフ" }),
+        ],
+        speechCalledInTurn: true,
+        // ターンはもう終わっている。
+        turn: { kind: "finished", startedAt: 0, finishedAt: 100, ending: { kind: "ended" } },
       })
+    })
 
-      expect(speechRows(result.current.rows)).toHaveLength(1)
-      expect(result.current.showTyping).toBe(true)
-    } finally {
-      clock.mockRestore()
-    }
+    expect(speechRows(result.current.rows)).toHaveLength(1)
+    expect(result.current.showTyping).toBe(true)
   })
 })
 

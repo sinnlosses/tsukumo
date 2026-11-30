@@ -164,33 +164,29 @@ afterEach(() => {
   localStorage.removeItem(OUTLINE_PANEL_STORAGE_KEY)
 })
 
+/** 最後の見出しが縁の上端（基準線）まで転がりきらない場面で、その行を押して固定する。 */
+function pinLastHeading(): HTMLElement {
+  render(<Probe />)
+  const [heading0, heading1, heading2] = headings()
+  if (heading0 === undefined || heading1 === undefined || heading2 === undefined) {
+    throw new Error("見出しが見つからない")
+  }
+  stubRect(heading0, 0)
+  stubRect(heading1, 0)
+  stubRect(heading2, 999)
+  fireEvent.click(row(2))
+  return heading2
+}
+
 describe("useReportOutline（押した見出しの固定）", () => {
   it("最後まで転がりきらなくても、押した見出しの行が即座に印を持つ", () => {
-    render(<Probe />)
-    const [heading0, heading1, heading2] = headings()
-    if (heading0 === undefined || heading1 === undefined || heading2 === undefined) {
-      throw new Error("見出しが見つからない")
-    }
-    stubRect(heading0, 0)
-    stubRect(heading1, 0)
-    // 最後の見出しは、縁の上端（基準線）まで転がりきらない状況を固定値で模す。
-    stubRect(heading2, 999)
-
-    fireEvent.click(row(2))
+    pinLastHeading()
 
     expect(row(2).getAttribute("aria-current")).toBe("location")
   })
 
   it("本文が動いても、固定した見出しの位置が変わらなければ固定のまま", async () => {
-    render(<Probe />)
-    const [heading0, heading1, heading2] = headings()
-    if (heading0 === undefined || heading1 === undefined || heading2 === undefined) {
-      throw new Error("見出しが見つからない")
-    }
-    stubRect(heading0, 0)
-    stubRect(heading1, 0)
-    stubRect(heading2, 999)
-    fireEvent.click(row(2))
+    pinLastHeading()
 
     fireEvent.scroll(document)
     await nextFrame()
@@ -199,18 +195,10 @@ describe("useReportOutline（押した見出しの固定）", () => {
   })
 
   it("固定した見出しの位置がずれたら固定を外し、いつもの判定に戻る", async () => {
-    render(<Probe />)
-    const [heading0, heading1, heading2] = headings()
-    if (heading0 === undefined || heading1 === undefined || heading2 === undefined) {
-      throw new Error("見出しが見つからない")
-    }
-    stubRect(heading0, 0)
-    stubRect(heading1, 0)
-    stubRect(heading2, 999)
-    fireEvent.click(row(2))
+    const pinned = pinLastHeading()
 
     // 利用者が自分でスクロールして、固定していた見出しの位置が動いた場面を模す。
-    stubRect(heading2, 500)
+    stubRect(pinned, 500)
     fireEvent.scroll(document)
     await nextFrame()
     notifyHeadings(headings())
@@ -230,14 +218,9 @@ function PanelProbe(): ReactElement {
 }
 
 describe("useReportOutline（畳みの保存）", () => {
-  it("最初は開いている", () => {
-    render(<PanelProbe />)
-
-    expect(screen.getByTestId("toggle").textContent).toBe("畳む")
-  })
-
-  it("畳む/開くを押すたびに反転し、保存した値を次の読み込みで読み戻す", () => {
+  it("最初は開いていて、畳む/開くを押すたびに反転し、保存した値を次の読み込みで読み戻す", () => {
     const { unmount } = render(<PanelProbe />)
+    expect(screen.getByTestId("toggle").textContent).toBe("畳む")
 
     fireEvent.click(screen.getByTestId("toggle"))
     expect(screen.getByTestId("toggle").textContent).toBe("開く")
@@ -382,6 +365,11 @@ function section(): unknown {
   return readingSectionOf(useReadingSection.getState())
 }
 
+/** 実際には転がさず、呼ばれた回数と対象だけを控える（差し替えは `restoreMocks` が戻す）。 */
+function stubScrollIntoView() {
+  return vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined)
+}
+
 function moveHeading(step: "older" | "newer"): void {
   act(() => {
     useReadingSection.getState().move(step)
@@ -470,9 +458,7 @@ describe("useReportOutline（読んでいる節と節の移動）", () => {
   })
 
   it("`newer`・`older` で `##` も `###` も区別なく前後の見出しへ移り、端では動かない", () => {
-    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {
-      // jsdom は転がさない。
-    })
+    const scrollIntoView = stubScrollIntoView()
     render(<StoreProbe />)
     placeHeadings([-100, 300, 600, 900])
 
@@ -485,20 +471,16 @@ describe("useReportOutline（読んでいる節と節の移動）", () => {
 
     moveHeading("older")
     expect(scrollIntoView).toHaveBeenCalledTimes(2)
-    scrollIntoView.mockRestore()
   })
 
   it("どの見出しも通り過ぎていないときの `newer` は最初の見出しへ移る", () => {
-    const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {
-      // jsdom は転がさない。
-    })
+    const scrollIntoView = stubScrollIntoView()
     render(<StoreProbe />)
     placeHeadings([300, 400, 500, 600])
 
     moveHeading("newer")
 
     expect(scrollIntoView.mock.contexts[0]).toBe(outlineHeadings()[0])
-    scrollIntoView.mockRestore()
   })
 
   describe("転がる器の端", () => {
@@ -536,9 +518,7 @@ describe("useReportOutline（読んでいる節と節の移動）", () => {
     })
 
     it("`newer` で最後の見出しへ移った後も、転がし切りと同じ節を出す", () => {
-      vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {
-        // jsdom は転がさない。
-      })
+      stubScrollIntoView()
       renderScrolled({ scrollTop: 400 })
       placeHeadings([-300, -250, -10, 600])
       moveHeading("newer")

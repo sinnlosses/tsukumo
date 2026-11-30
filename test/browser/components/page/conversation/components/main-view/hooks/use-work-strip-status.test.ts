@@ -12,6 +12,7 @@ import { reportEvent } from "../../../../../../../fixture/report-event.ts"
 import { checkedTaskId } from "../../../../../../../fixture/task-id.ts"
 import {
   foldTimed,
+  permissionPending,
   plan,
   workRequest,
   START,
@@ -33,12 +34,7 @@ function taskOf(outcome: "finished" | "stopped" | "awaiting-answer"): SessionEve
 const completed: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
 
 function askedPending(): SessionEvent {
-  return {
-    kind: "pending-changed",
-    pending: [
-      { kind: "permission", id: "toolu_ask", toolName: "Bash", input: { command: "架空" } },
-    ],
-  }
+  return permissionPending("toolu_ask")
 }
 
 function resultAfter(events: readonly SessionEvent[]): string | undefined {
@@ -65,7 +61,6 @@ describe("useWorkStrip（状態）", () => {
     expect(resultAfter([workRequest, plan, left, askedPending(), completed])).toBe(
       "awaiting-answer",
     )
-    expect(resultAfter([workRequest, plan, taskOf("finished"), completed])).toBe("done")
   })
 
   it("閉じたあとは、最後の本文の終わり方で完了・答え待ち・止めたを区別する", () => {
@@ -184,28 +179,21 @@ describe("useWorkStrip（状態の印と見出し）", () => {
     }
   }
 
-  it("作業中は差し色の点と今のフェーズの名前で、一文は空", () => {
-    expect(headOf([workRequest, plan])).toEqual({
-      mark: "dot",
-      headLabel: "架空の段A",
-      statement: "",
-    })
-  })
+  const left: SessionEvent = {
+    kind: "background-tasks-changed",
+    tasks: [{ taskId: checkedTaskId("fake-bg-1"), kind: "shell", description: "架空の待ち" }],
+  }
 
-  it("バックグラウンドで作業中も、点と今のフェーズの名前", () => {
-    const left: SessionEvent = {
-      kind: "background-tasks-changed",
-      tasks: [{ taskId: checkedTaskId("fake-bg-1"), kind: "shell", description: "架空の待ち" }],
-    }
-    expect(headOf([workRequest, plan, left, completed])).toEqual({
-      mark: "dot",
-      headLabel: "架空の段A",
-      statement: "",
-    })
-  })
-
-  it("ワークプランの無いターンの見出しは作業中", () => {
-    expect(headOf([workRequest])).toEqual({ mark: "dot", headLabel: "作業中", statement: "" })
+  it.each([
+    ["作業中は差し色の点と今のフェーズの名前で、一文は空", [workRequest, plan], "架空の段A"],
+    [
+      "バックグラウンドで作業中も、点と今のフェーズの名前",
+      [workRequest, plan, left, completed],
+      "架空の段A",
+    ],
+    ["ワークプランの無いターンの見出しは作業中", [workRequest], "作業中"],
+  ])("%s", (_name, events, headLabel) => {
+    expect(headOf(events)).toEqual({ mark: "dot", headLabel, statement: "" })
   })
 
   it("答え待ちは「返事を待っています」と質問の件数、許可のお伺いは許可の件数で言う", () => {
@@ -289,20 +277,7 @@ describe("useWorkStrip（今の区間）", () => {
       foldTimed([
         [workRequest, START],
         [plan, START + 1_000],
-        [
-          {
-            kind: "pending-changed",
-            pending: [
-              {
-                kind: "permission",
-                id: "toolu_ask",
-                toolName: "Bash",
-                input: { command: "架空のコマンド" },
-              },
-            ],
-          },
-          START + 2_000,
-        ],
+        [askedPending(), START + 2_000],
       ]),
       START + 5_000,
     )

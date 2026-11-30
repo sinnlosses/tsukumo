@@ -169,18 +169,15 @@ describe("ConversationLayout", () => {
     expect(localStorage.getItem("tsukumo-layout-split:v2")).toBeNull()
   })
 
-  it("やり取りの列に仕切りは無く、仕切りは左の列とサイドバーの2本だけ", () => {
-    renderLayout()
+  it.each([{}, { narrowGround: true }])(
+    "旗が %j のとき、左の列を描き、仕切りは左の列とサイドバーの2本だけ（やり取りの列に仕切りは無い）",
+    (flags) => {
+      renderLayout(flags)
 
-    expect(screen.getAllByRole("separator")).toHaveLength(2)
-  })
-
-  it("狭い画面で背景を敷く旗だけでは、左の列と仕切り2本を描く", () => {
-    renderLayout({ narrowGround: true })
-
-    expect(document.querySelector('[data-region="character"]')).not.toBeNull()
-    expect(screen.getAllByRole("separator")).toHaveLength(2)
-  })
+      expect(document.querySelector('[data-region="character"]')).not.toBeNull()
+      expect(screen.getAllByRole("separator")).toHaveLength(2)
+    },
+  )
 
   it("左の列を畳む旗が立つと、左の列と左の仕切りを描かず、サイドバーの仕切りだけ残す", () => {
     renderLayout({ narrowGround: true, collapseCharacter: true })

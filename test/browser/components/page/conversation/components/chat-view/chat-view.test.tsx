@@ -298,11 +298,7 @@ describe("ChatView のセリフを遡る", () => {
       null,
       "true",
     ])
-  })
-
-  it("押せる行はキーボードで辿り着ける（tabindex を持つ）", () => {
-    renderChatView({ records: RECORDS, character: FIXTURE_CHARACTER })
-
+    // 押せる行はキーボードで辿り着ける。
     expect(logEntries().map((entry) => entry.getAttribute("tabindex"))).toEqual([
       null,
       "0",

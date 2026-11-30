@@ -25,7 +25,20 @@ const IMAGE_B: PromptImage = {
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 })
+
+/**
+ * ブラウザの画像の読み込みの代役。jsdom は画像を読み込まないので、読み込みを `error` で終わらせる
+ * （置き場から原寸が消えていた）。
+ */
+class UnreadableImage extends EventTarget {
+  readonly naturalWidth = 0
+  readonly naturalHeight = 0
+  set src(_value: string) {
+    queueMicrotask(() => this.dispatchEvent(new Event("error")))
+  }
+}
 
 function renderChips(
   images: readonly PromptImage[],
@@ -42,13 +55,16 @@ function zoomDialog(): Element | null {
   return document.querySelector("dialog[aria-label='画像の拡大']")
 }
 
+it.each([
+  ["PromptImageChips", () => renderChips([])],
+  ["PromptImageThumbnails", () => render(<PromptImageThumbnails images={[]} />)],
+])("%s は1枚も無ければ何も描かない", (_name, renderEmpty) => {
+  renderEmpty()
+
+  expect(document.querySelector(".prompt-images")).toBeNull()
+})
+
 describe("PromptImageChips", () => {
-  it("1枚も無ければ何も描かない", () => {
-    renderChips([])
-
-    expect(document.querySelector(".prompt-images")).toBeNull()
-  })
-
   it("札の末尾に、添えた枚数と上限を出す", () => {
     renderChips([IMAGE_A])
 
@@ -114,22 +130,6 @@ describe("PromptImageThumbnails", () => {
     await waitFor(() => expect(zoomedImage()?.getAttribute("src")).toBe(RECORDED_A.thumbnail))
   }
 
-  class UnreadableProbe extends EventTarget {
-    set src(_value: string) {
-      queueMicrotask(() => this.dispatchEvent(new Event("error")))
-    }
-  }
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
-  it("1枚も無ければ何も描かない", () => {
-    render(<PromptImageThumbnails images={[]} />)
-
-    expect(document.querySelector(".prompt-images")).toBeNull()
-  })
-
   it("控えを押すと、置き場の原寸を起動トークン付きの経路で拡大の面に開く", () => {
     setPageUrl("http://127.0.0.1:7517/?t=fictional-token")
     render(<PromptImageThumbnails images={[RECORDED_A, RECORDED_B]} />)
@@ -150,7 +150,7 @@ describe("PromptImageThumbnails", () => {
   })
 
   it("原寸を読めなかった（置き場から消えていた）ときは、控えを出して手放したことを1行添える", async () => {
-    vi.stubGlobal("Image", UnreadableProbe)
+    vi.stubGlobal("Image", UnreadableImage)
     render(<PromptImageThumbnails images={[RECORDED_A]} />)
 
     fireEvent.click(screen.getByRole("button", { name: "この画像を拡大" }))
@@ -162,7 +162,7 @@ describe("PromptImageThumbnails", () => {
   })
 
   it("閉じてから開き直すと、また原寸を取りに行く", async () => {
-    vi.stubGlobal("Image", UnreadableProbe)
+    vi.stubGlobal("Image", UnreadableImage)
     render(<PromptImageThumbnails images={[RECORDED_A]} />)
 
     fireEvent.click(screen.getByRole("button", { name: "この画像を拡大" }))
@@ -184,19 +184,6 @@ describe("PromptImageThumbnails（続きから復元した依頼）", () => {
     kind: "restored",
     id: "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
   } as const satisfies RecordedPromptImage
-  /** ブラウザの画像の読み込みの代役。jsdom は画像を読み込まないので、読み込みを `error` で終わらせる（置き場から原寸が消えていた）。 */
-  class UnreadableImage extends EventTarget {
-    readonly naturalWidth = 0
-    readonly naturalHeight = 0
-    set src(_value: string) {
-      queueMicrotask(() => this.dispatchEvent(new Event("error")))
-    }
-  }
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it("棚に原寸が無ければ控えを描かない", async () => {
     vi.stubGlobal("Image", UnreadableImage)
     const client = createTestQueryClient()
