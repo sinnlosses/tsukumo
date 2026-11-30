@@ -3,12 +3,30 @@
 import type { RecordedPromptImage } from "../../src/shared/session-driver/prompt-image.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
 import { characterChangedEvent, shownPortraits } from "./character.ts"
+import { checkedSessionId } from "./session-id.ts"
 
 export function requestEvent(
   text = "架空の依頼",
   images: readonly RecordedPromptImage[] = [],
 ): SessionEvent {
   return { kind: "request", text, images }
+}
+
+/** 何も運ばない `session-info`。要る欄だけ上書きする。 */
+export function sessionInfoEvent(
+  overrides: Partial<Extract<SessionEvent, { kind: "session-info" }>> = {},
+): SessionEvent {
+  return {
+    kind: "session-info",
+    sessionId: checkedSessionId("s-1"),
+    model: undefined,
+    permissionMode: undefined,
+    slashCommands: [],
+    terminalSlashCommands: [],
+    skillNames: [],
+    agentNames: [],
+    ...overrides,
+  }
 }
 
 /** 見た目の編集・作る・消すが書けたときに流し直す `character-changed`（手で書いた架空のパック）。 */

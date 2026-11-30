@@ -3,117 +3,56 @@ import { describe, expect, it } from "vitest"
 import { BUILTIN_GEAR_PREFERENCES } from "../../../src/shared/session/gear-preference.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
+import { sessionInfoEvent } from "../../fixture/session-event.ts"
 import { checkedSessionId } from "../../fixture/session-id.ts"
 import { apply, runningSession } from "../../fixture/session-state.ts"
 
-const SESSION_ID = checkedSessionId("s-1")
+const info = sessionInfoEvent
 
 describe("applySessionEvent", () => {
   it("知らない許可モードの init は unknown のまま running に運ぶ", () => {
-    const view = apply({
-      kind: "session-info",
-      sessionId: SESSION_ID,
-      model: undefined,
-      permissionMode: { kind: "unknown", raw: "dontAsk" },
-      slashCommands: [],
-      terminalSlashCommands: [],
-      skillNames: [],
-      agentNames: [],
-    })
+    const view = apply(info({ permissionMode: { kind: "unknown", raw: "dontAsk" } }))
 
     expect(runningSession(view).permissionMode).toEqual({ kind: "unknown", raw: "dontAsk" })
   })
 
-  it("init のたびにセッション情報を上書きする（端末専用コマンドは候補から除く）", () => {
+  it("init のたびにセッション情報・スキルとエージェントの名前を上書きする（端末専用コマンドは候補から除く）", () => {
     const view = apply(
-      {
-        kind: "session-info",
-        sessionId: SESSION_ID,
-        model: "claude-opus-5",
+      info({
         permissionMode: "auto",
         slashCommands: ["clear"],
-        terminalSlashCommands: [],
-        skillNames: [],
-        agentNames: [],
-      },
-      {
-        kind: "session-info",
-        sessionId: SESSION_ID,
-        model: "claude-opus-5",
+        skillNames: ["fable-review", "tsukumo-workflow:next-task"],
+        agentNames: ["fable-acceptor"],
+      }),
+      info({
         permissionMode: "default",
         slashCommands: ["clear", "model", "doctor"],
         terminalSlashCommands: ["doctor"],
-        skillNames: [],
-        agentNames: [],
-      },
+        skillNames: ["tsukumo-workflow:next-task"],
+        agentNames: ["tsukumo-workflow:acceptor"],
+      }),
     )
 
     expect(runningSession(view).permissionMode).toBe("default")
     expect(view.slashCommands).toEqual(["clear", "model"])
-  })
-
-  it("init のたびにスキルとエージェントの名前を上書きする", () => {
-    const view = apply(
-      {
-        kind: "session-info",
-        sessionId: SESSION_ID,
-        model: undefined,
-        permissionMode: undefined,
-        slashCommands: [],
-        terminalSlashCommands: [],
-        skillNames: ["fable-review", "tsukumo-workflow:next-task"],
-        agentNames: ["fable-acceptor"],
-      },
-      {
-        kind: "session-info",
-        sessionId: SESSION_ID,
-        model: undefined,
-        permissionMode: undefined,
-        slashCommands: [],
-        terminalSlashCommands: [],
-        skillNames: ["tsukumo-workflow:next-task"],
-        agentNames: ["tsukumo-workflow:acceptor"],
-      },
-    )
-
     expect(view.skillNames).toEqual(["tsukumo-workflow:next-task"])
     expect(view.agentNames).toEqual(["tsukumo-workflow:acceptor"])
   })
 
-  it("model-changed は知っている別名（MODEL_ALIASES）のときだけ先回りでモデルを更新する", () => {
-    const view = apply(
-      {
-        kind: "session-info",
-        sessionId: SESSION_ID,
-        model: "claude-sonnet-5",
-        permissionMode: "auto",
-        slashCommands: [],
-        terminalSlashCommands: [],
-        skillNames: [],
-        agentNames: [],
-      },
-      { kind: "model-changed", model: "haiku" },
-    )
+  it.each([
+    ["知っている別名（MODEL_ALIASES）のときだけ先回りでモデルを更新する", "haiku", "haiku"],
+    [
+      "知らない値（MODEL_ALIASES に無い）のときは state.model を変えない",
+      "best",
+      "claude-sonnet-5",
+    ],
+  ])("model-changed は%s", (_name, requested, expected) => {
+    const view = apply(info({ model: "claude-sonnet-5", permissionMode: "auto" }), {
+      kind: "model-changed",
+      model: requested,
+    })
 
-    expect(view.model).toBe("haiku")
-  })
-
-  it("model-changed が知らない値（MODEL_ALIASES に無い）のときは state.model を変えない", () => {
-    const view = apply(
-      {
-        kind: "session-info",
-        sessionId: SESSION_ID,
-        model: "claude-sonnet-5",
-        permissionMode: "auto",
-        slashCommands: [],
-        terminalSlashCommands: [],
-        skillNames: [],
-        agentNames: [],
-      },
-      { kind: "model-changed", model: "best" },
-    )
-
-    expect(view.model).toBe("claude-sonnet-5")
+    expect(view.model).toBe(expected)
   })
 
   // 実機で確かめた回帰: 1件も依頼を送っていない（`init` がまだ届いていない）うちにサイドバーで
@@ -131,21 +70,7 @@ describe("applySessionEvent", () => {
 
   it("model-effort-support はモデルごとの effort の対応をそのまま置き換える", () => {
     expect(INITIAL_SESSION_STATE.modelEffortSupport).toEqual([])
-
-    const view = apply({
-      kind: "model-effort-support",
-      models: [
-        {
-          model: "opus",
-          resolvedModel: "claude-opus-5-5",
-          supportsEffort: true,
-          effortLevels: ["low", "medium", "high"],
-        },
-        { model: "haiku", resolvedModel: "haiku", supportsEffort: false, effortLevels: [] },
-      ],
-    })
-
-    expect(view.modelEffortSupport).toEqual([
+    const models = [
       {
         model: "opus",
         resolvedModel: "claude-opus-5-5",
@@ -153,7 +78,11 @@ describe("applySessionEvent", () => {
         effortLevels: ["low", "medium", "high"],
       },
       { model: "haiku", resolvedModel: "haiku", supportsEffort: false, effortLevels: [] },
-    ])
+    ] as const
+
+    const view = apply({ kind: "model-effort-support", models })
+
+    expect(view.modelEffortSupport).toEqual(models)
   })
 
   it("effort-changed は読み取った effort をそのまま置き換える。届くまでは undefined", () => {
@@ -179,16 +108,7 @@ describe("applySessionEvent", () => {
   // `model` だけを更新できる（`session` はそのまま）。実機で確かめたサイドバーのモデル切り替えが
   // 戻ってしまう不具合はこれが効いていなかったために起きた。
   it("model-changed は identified（permissionMode がまだ）でも model を更新し、session は動かさない", () => {
-    const identified = apply({
-      kind: "session-info",
-      sessionId: checkedSessionId("s-fictional-identified"),
-      model: undefined,
-      permissionMode: undefined,
-      slashCommands: [],
-      terminalSlashCommands: [],
-      skillNames: [],
-      agentNames: [],
-    })
+    const identified = apply(info({ sessionId: checkedSessionId("s-fictional-identified") }))
     expect(identified.session.kind).toBe("identified")
 
     const after = applySessionEvent(identified, { kind: "model-changed", model: "haiku" }, 0)

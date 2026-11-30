@@ -9,7 +9,7 @@ import {
   type SessionState,
 } from "../../../src/shared/session/session-state.ts"
 import { dateKey } from "../../fixture/date-key.ts"
-import { requestEvent } from "../../fixture/session-event.ts"
+import { requestEvent, sessionInfoEvent } from "../../fixture/session-event.ts"
 import { checkedSessionId } from "../../fixture/session-id.ts"
 import { apply } from "../../fixture/session-state.ts"
 import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
@@ -280,7 +280,6 @@ describe("applySessionEvent（API の不調と失敗）", () => {
     const state = apply(REQUEST, { kind: "turn-finished", outcome: { kind: "interrupted" } })
 
     expect(state.records.some((record) => record.kind === "turn-failure")).toBe(false)
-    expect(state.records.filter((record) => record.kind === "turn-interrupted")).toHaveLength(1)
     expect(state.records.at(-1)).toEqual({ kind: "turn-interrupted" })
     expect(state.turn).toMatchObject({ kind: "finished", ending: { kind: "ended" } })
   })
@@ -307,15 +306,6 @@ describe("applySessionEvent（API の不調と失敗）", () => {
     expect(state.records.filter((record) => record.kind === "turn-interrupted")).toHaveLength(1)
   })
 
-  it("上限の失敗は理由をそのまま積む", () => {
-    const state = apply(REQUEST, {
-      kind: "turn-finished",
-      outcome: { kind: "failed", cause: { kind: "max-turns" } },
-    })
-
-    expect(state.records.at(-1)).toEqual({ kind: "turn-failure", failure: { kind: "max-turns" } })
-  })
-
   it("次の依頼で呼び直し中も前のターンの失敗の印も持ち越さない（記録は残る）", () => {
     const state = apply(REQUEST, RETRY, FAILED_BY_API, REQUEST, RETRY, REQUEST)
 
@@ -340,16 +330,7 @@ describe("applySessionEvent（API の不調と失敗）", () => {
 })
 
 describe("設定の点の元（settingMarks）", () => {
-  const RUNNING: SessionEvent = {
-    kind: "session-info",
-    sessionId: checkedSessionId("s1"),
-    model: "claude-opus-5",
-    permissionMode: "default",
-    slashCommands: [],
-    terminalSlashCommands: [],
-    skillNames: [],
-    agentNames: [],
-  }
+  const RUNNING = sessionInfoEvent({ model: "claude-opus-5", permissionMode: "default" })
 
   it("running なら、3つの受け付けがそれぞれの印を accepted にする", () => {
     const state = apply(

@@ -16,20 +16,28 @@ import { apply } from "../../fixture/session-state.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
 import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
 
-describe("applySessionEvent（委譲とワークプラン）", () => {
-  const request = requestEvent()
-  const PHASES = ["架空の計画", "架空の段1", "架空の段2", "架空の受け入れ"]
-  const mainPlan = (current: number, phaseSummary = ""): SessionEvent => ({
+function workPlanEvent(
+  overrides: Partial<Extract<SessionEvent, { kind: "work-plan" }>> = {},
+): SessionEvent {
+  return {
     kind: "work-plan",
+    phases: [],
+    phaseIds: [],
+    current: 0,
+    finishedInGroup: [],
+    phaseSummary: "",
     delegatedRange: { kind: "none" },
     skippedPhases: [],
     awaitingSummary: { kind: "none" },
-    phaseIds: [],
-    phases: PHASES,
-    current,
-    finishedInGroup: [],
-    phaseSummary,
-  })
+    ...overrides,
+  }
+}
+
+describe("applySessionEvent（委譲とワークプラン）", () => {
+  const request = requestEvent()
+  const PHASES = ["架空の計画", "架空の段1", "架空の段2", "架空の受け入れ"]
+  const mainPlan = (current: number, phaseSummary = ""): SessionEvent =>
+    workPlanEvent({ phases: PHASES, current, phaseSummary })
   const currentOf = (state: SessionState) => {
     const plan = currentWorkPlan(state.records)
     return plan.kind === "planned" ? plan.current : undefined
@@ -64,17 +72,13 @@ describe("applySessionEvent（委譲とワークプラン）", () => {
 describe("applySessionEvent（委譲の返却で進むワークプラン）", () => {
   const request = requestEvent()
   const PHASES = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
-  const plan = (current: number, delegatedRange: WorkPlan["delegatedRange"]): SessionEvent => ({
-    kind: "work-plan",
-    phases: PHASES,
-    current,
-    finishedInGroup: [],
-    phaseSummary: current > 0 ? "架空のまとめ。" : "",
-    delegatedRange,
-    skippedPhases: [],
-    awaitingSummary: { kind: "none" },
-    phaseIds: [],
-  })
+  const plan = (current: number, delegatedRange: WorkPlan["delegatedRange"]): SessionEvent =>
+    workPlanEvent({
+      phases: PHASES,
+      current,
+      phaseSummary: current > 0 ? "架空のまとめ。" : "",
+      delegatedRange,
+    })
   const RANGE = { kind: "range", first: 1, count: 2 } as const
   const returned = (handback: DelegateReturn): SessionEvent => ({
     kind: "delegate-returned",
@@ -149,17 +153,10 @@ describe("applySessionEvent（委譲の返却で進むワークプラン）", ()
 
 describe("applySessionEvent（ワークフロースクリプトの写しで進むワークプラン）", () => {
   const request = requestEvent()
-  const plan: SessionEvent = {
-    kind: "work-plan",
+  const plan = workPlanEvent({
     phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
     phaseIds: ["plan", "impl-1", "accept"],
-    current: 0,
-    finishedInGroup: [],
-    phaseSummary: "",
-    delegatedRange: { kind: "none" },
-    skippedPhases: [],
-    awaitingSummary: { kind: "none" },
-  }
+  })
   const progress = (phaseTitle: string): SessionEvent => ({
     kind: "workflow-progress",
     progress: {
@@ -189,17 +186,12 @@ describe("applySessionEvent（ワークフロースクリプトの写しで進�
 describe("applySessionEvent（report のフェーズの閉じ方とワークプラン）", () => {
   const request = requestEvent()
   const PHASES = ["架空の段A", "架空の段B", "架空の段C"]
-  const mainPlan = (current: number): SessionEvent => ({
-    kind: "work-plan",
-    delegatedRange: { kind: "none" },
-    skippedPhases: [],
-    awaitingSummary: { kind: "none" },
-    phaseIds: [],
-    phases: PHASES,
-    current,
-    finishedInGroup: [],
-    phaseSummary: current > 0 && current < PHASES.length ? "架空のまとめ。" : "",
-  })
+  const mainPlan = (current: number): SessionEvent =>
+    workPlanEvent({
+      phases: PHASES,
+      current,
+      phaseSummary: current > 0 && current < PHASES.length ? "架空のまとめ。" : "",
+    })
   const reportOf = (workPlanClosing: WorkPlanClosing): SessionEvent =>
     reportEvent({ toolUseId: "toolu_r1", workPlanClosing })
   const currentPlan = (state: SessionState) => currentWorkPlan(state.records)
@@ -238,17 +230,12 @@ describe("applySessionEvent（report のフェーズの閉じ方とワークプ�
 
 describe("applySessionEvent（ワークプランとレポートの時刻）", () => {
   const request = requestEvent()
-  const mainPlan = (current: number): SessionEvent => ({
-    kind: "work-plan",
-    delegatedRange: { kind: "none" },
-    skippedPhases: [],
-    awaitingSummary: { kind: "none" },
-    phaseIds: [],
-    phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
-    current,
-    finishedInGroup: [],
-    phaseSummary: current > 0 && current < 3 ? "架空のまとめ。" : "",
-  })
+  const mainPlan = (current: number): SessionEvent =>
+    workPlanEvent({
+      phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
+      current,
+      phaseSummary: current > 0 && current < 3 ? "架空のまとめ。" : "",
+    })
   const report: SessionEvent = reportEvent({ toolUseId: "toolu_r1" })
   const applyAt = (...stamped: readonly (readonly [SessionEvent, number])[]): SessionState =>
     stamped.reduce(

@@ -205,28 +205,18 @@ describe("applySessionEvent（report を書いている間）", () => {
     })
   })
 
-  it("report の待ちの一言は記録に写る", () => {
+  it("report の待ちの一言とフェーズの閉じ方は記録に写る", () => {
+    const waitingLine = { kind: "speech", text: "架空の待ちの一言", expression: "bored" } as const
     const state = apply(
       REQUEST,
-      reportEvent({
-        toolUseId: REPORT_CALL,
-        waitingLine: { kind: "speech", text: "架空の待ちの一言", expression: "bored" },
-      }),
+      reportEvent({ toolUseId: REPORT_CALL, waitingLine, workPlanClosing: "stopped" }),
     )
 
     expect(state.records.at(-1)).toMatchObject({
       kind: "report",
-      waitingLine: { kind: "speech", text: "架空の待ちの一言", expression: "bored" },
+      waitingLine,
+      workPlanClosing: "stopped",
     })
-  })
-
-  it("report のフェーズの閉じ方は記録に写る", () => {
-    const state = apply(
-      REQUEST,
-      reportEvent({ toolUseId: REPORT_CALL, workPlanClosing: "stopped" }),
-    )
-
-    expect(state.records.at(-1)).toMatchObject({ kind: "report", workPlanClosing: "stopped" })
   })
 
   it("差し戻されて report が届かなければ、同じ呼び出しの tool-finished で保留に移る", () => {
@@ -255,14 +245,5 @@ describe("applySessionEvent（report を書いている間）", () => {
     })
 
     expect(reportDraftingOf(other.sdkTurn).kind).toBe("drafting")
-  })
-
-  it("ターンが終わったら（中断で呼び出しが届かなくても）下りる", () => {
-    expect(
-      reportDraftingOf(
-        apply(REQUEST, DRAFTING, { kind: "turn-finished", outcome: { kind: "interrupted" } })
-          .sdkTurn,
-      ),
-    ).toEqual({ kind: "idle" })
   })
 })

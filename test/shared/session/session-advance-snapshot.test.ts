@@ -7,7 +7,7 @@ import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
 import { characterChangedEvent, characterInfo, shownPortraits } from "../../fixture/character.ts"
-import { requestEvent } from "../../fixture/session-event.ts"
+import { requestEvent, sessionInfoEvent } from "../../fixture/session-event.ts"
 import { checkedSessionId } from "../../fixture/session-id.ts"
 import { apply, runningSession, sessionIdOf } from "../../fixture/session-state.ts"
 
@@ -25,25 +25,17 @@ describe("applySessionEvent", () => {
   it("conversation-cleared で吹き出しと記録を空にする（/clear。キャラクターとセッション情報は残す）", () => {
     const before = apply(
       CHARACTER_FIXTURE,
-      {
-        kind: "session-info",
+      sessionInfoEvent({
         sessionId: checkedSessionId("session-dummy"),
         model: "claude-opus-5",
         permissionMode: "auto",
         slashCommands: ["clear"],
-        terminalSlashCommands: [],
-        skillNames: [],
-        agentNames: [],
-      },
+      }),
       {
         kind: "welcome-greeting-changed",
         state: {
           kind: "written",
-          greeting: {
-            withCard: "架空の挨拶 {札}",
-            withoutCard: "架空の挨拶",
-            expression: "proud",
-          },
+          greeting: { withCard: "架空の挨拶 {札}", withoutCard: "架空の挨拶", expression: "proud" },
         },
       },
       { kind: "reactions-written", reactions: WRITTEN_REACTIONS },
@@ -147,16 +139,13 @@ describe("applySessionEvent", () => {
   })
 
   it("sessions-changed が running のときに来たら、sessionId だけ差し替えて permissionMode は引き継ぐ（model は session と無関係にそのまま残る）", () => {
-    const withInit = apply({
-      kind: "session-info",
-      sessionId: checkedSessionId("s-fictional-old"),
-      model: "claude-opus-5",
-      permissionMode: "auto",
-      slashCommands: [],
-      terminalSlashCommands: [],
-      skillNames: [],
-      agentNames: [],
-    })
+    const withInit = apply(
+      sessionInfoEvent({
+        sessionId: checkedSessionId("s-fictional-old"),
+        model: "claude-opus-5",
+        permissionMode: "auto",
+      }),
+    )
 
     const listed = applySessionEvent(
       withInit,
@@ -185,16 +174,9 @@ describe("applySessionEvent", () => {
 
   it("sessions-changed が新規（current なし）なら、いまのセッションのIDは変えない", () => {
     // model / permissionMode の片方だけ届いても sessionId だけの identified に畳む。
-    const withId = apply({
-      kind: "session-info",
-      sessionId: checkedSessionId("s-fictional-init"),
-      model: "claude-opus-5",
-      permissionMode: undefined,
-      slashCommands: [],
-      terminalSlashCommands: [],
-      skillNames: [],
-      agentNames: [],
-    })
+    const withId = apply(
+      sessionInfoEvent({ sessionId: checkedSessionId("s-fictional-init"), model: "claude-opus-5" }),
+    )
     expect(withId.session.kind).toBe("identified")
 
     const listed = applySessionEvent(
@@ -215,10 +197,7 @@ describe("applySessionEvent", () => {
         { name: "default", role: "通常", label: "通常" },
         { name: "thinking", role: "考え中", label: "作業中" },
       ],
-      ...shownPortraits({
-        default: "/character/default.svg",
-        thinking: "/character/thinking.svg",
-      }),
+      ...shownPortraits({ default: "/character/default.svg", thinking: "/character/thinking.svg" }),
     })
 
     const view = apply(characterChangedEvent(character))

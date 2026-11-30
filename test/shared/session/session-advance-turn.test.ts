@@ -7,24 +7,8 @@ import { answeringAsideOf } from "../../../src/shared/session/turn-progress.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
-import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
 
 describe("applySessionEvent", () => {
-  it("セッションが終わると理由を持つ（実行中のツールを一覧から落とすのは currentTurnSteps の仕事。test/shared/session/turn-step.test.ts）", () => {
-    const view = apply(
-      {
-        kind: "tool-started",
-        toolUseId: checkedToolUseId("toolu_1"),
-        name: "Read",
-        input: {},
-        parentToolUseId: undefined,
-      },
-      { kind: "session-ended", reason: "セッションが終了した" },
-    )
-
-    expect(view.endedReason).toBe("セッションが終了した")
-  })
-
   it("turn-started はターンを始めるが、記録を1件も積まない（話しかけてもらった一言を残さない）", () => {
     const spoken = apply(requestEvent("ダミーの依頼"), {
       kind: "speech",
@@ -230,7 +214,7 @@ describe("applySessionEvent", () => {
     expect(ended.finishedTurnCount).toBe(0)
   })
 
-  it("session-ended でも終わった時刻を打つ（中断・異常終了でも経過時間表示が止まる）", () => {
+  it("session-ended は理由を持ち、実行中のターンの終わった時刻を打つ（中断・異常終了でも経過時間表示が止まる。実行中のツールを一覧から落とすのは currentTurnSteps の仕事。test/shared/session/turn-step.test.ts）", () => {
     const started = applySessionEvent(INITIAL_SESSION_STATE, requestEvent("ダミーの依頼"), 100)
 
     const ended = applySessionEvent(
@@ -239,6 +223,7 @@ describe("applySessionEvent", () => {
       250,
     )
 
+    expect(ended.endedReason).toBe("セッションが終了した")
     expect(ended.turn).toEqual({
       kind: "finished",
       startedAt: 100,
