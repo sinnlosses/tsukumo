@@ -37,35 +37,20 @@ function estimate(
 const none = { kind: "none" }
 
 describe("remainingEstimateOf", () => {
-  it("済んだ区間が無ければ出さない", () => {
-    expect(estimate([phase(seconds(30)), phase(UNKNOWN)], 0)).toEqual(none)
-  })
-
-  it("済んだ区間が全部測れていなければ出さない", () => {
-    expect(estimate([phase(UNKNOWN), phase(seconds(10)), phase(UNKNOWN)], 1)).toEqual(none)
+  it.each([
+    ["済んだ区間が無い", [phase(seconds(30)), phase(UNKNOWN)], 0, {}],
+    ["済んだ区間が全部測れていない", [phase(UNKNOWN), phase(seconds(10)), phase(UNKNOWN)], 1, {}],
+    ["範囲が未定", [phase(seconds(60)), phase(seconds(0))], 1, { rangePending: true }],
+    ["作業中でない（shown が偽）", [phase(seconds(60)), phase(seconds(0))], 1, { shown: false }],
+    ["今の区間の所要が測れない", [phase(seconds(60)), phase(UNKNOWN)], 1, {}],
+    ["current が行の外", [phase(seconds(60))], 1, {}],
+  ])("%s なら出さない", (_, rows, current, options) => {
+    expect(estimate(rows, current, options)).toEqual(none)
   })
 
   it("飛ばしたフェーズを a・b から外す", () => {
     const rows = [phase(UNKNOWN, "skipped"), phase(seconds(120)), phase(seconds(0)), phase(UNKNOWN)]
     expect(estimate(rows, 2)).toEqual({ kind: "shown", low: 4, high: 5 })
-  })
-
-  it("範囲が未定なら出さない", () => {
-    expect(estimate([phase(seconds(60)), phase(seconds(0))], 1, { rangePending: true })).toEqual(
-      none,
-    )
-  })
-
-  it("作業中でない状態（shown が偽）では出さない", () => {
-    expect(estimate([phase(seconds(60)), phase(seconds(0))], 1, { shown: false })).toEqual(none)
-  })
-
-  it("今の区間の所要が測れなければ出さない", () => {
-    expect(estimate([phase(seconds(60)), phase(UNKNOWN)], 1)).toEqual(none)
-  })
-
-  it("current が行の外なら出さない", () => {
-    expect(estimate([phase(seconds(60))], 1)).toEqual(none)
   })
 
   it("端を分に切り上げる（n×a−t が 2.1 分なら 3）", () => {

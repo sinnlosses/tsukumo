@@ -302,32 +302,29 @@ describe("streamGroupsOf", () => {
   const shapeOf = (items: readonly StreamItem[]) =>
     streamGroupsOf(items).map((group) => group.items.map((item) => item.kind))
 
-  it("セリフ → 札 → セリフは、札が後ろのセリフと組み、前のセリフは単独になる", () => {
-    expect(shapeOf([say1, body(1), say2])).toEqual([["say"], ["body", "say"]])
+  const fold: StreamItem = { kind: "fold", items: [] }
+  it.each([
+    [
+      "セリフ → 札 → セリフは、札が後ろのセリフと組む",
+      [say1, body(1), say2],
+      [["say"], ["body", "say"]],
+    ],
+    ["札 → セリフは1組", [body(1), say1], [["body", "say"]]],
+    ["後ろがセリフでない物は前のセリフと組む", [say1, failure], [["say", "failure"]]],
+    ["投稿は組に入らない", [post, say1], [["post"], ["say"]]],
+    ["セリフどうしは組まない", [say1, say2], [["say"], ["say"]]],
+    ["物どうしは組まない", [body(1), body(2)], [["body"], ["body"]]],
+    [
+      "畳みの後ろの紙は畳みと組まず締めのセリフと組む",
+      [post, fold, body(1), say1],
+      [["post"], ["fold"], ["body", "say"]],
+    ],
+  ])("%s", (_, items, shape) => {
+    expect(shapeOf(items)).toEqual(shape)
   })
 
-  it("札 → セリフは1組になる", () => {
-    expect(shapeOf([body(1), say1])).toEqual([["body", "say"]])
-  })
-
-  it("後ろがセリフでない物は、前のセリフと組む", () => {
-    expect(shapeOf([say1, failure])).toEqual([["say", "failure"]])
-  })
-
-  it("投稿は組に入らず、セリフは単独になる", () => {
-    const groups = streamGroupsOf([post, say1])
-    expect(groups.map((group) => group.speaker)).toEqual(["user", "other"])
-    expect(shapeOf([post, say1])).toEqual([["post"], ["say"]])
-  })
-
-  it("セリフどうし・物どうしは組まない", () => {
-    expect(shapeOf([say1, say2])).toEqual([["say"], ["say"]])
-    expect(shapeOf([body(1), body(2)])).toEqual([["body"], ["body"]])
-  })
-
-  it("畳みの後ろの紙は、畳みと組まず後ろの締めのセリフと組む", () => {
-    const fold: StreamItem = { kind: "fold", items: [] }
-    expect(shapeOf([post, fold, body(1), say1])).toEqual([["post"], ["fold"], ["body", "say"]])
+  it("投稿の組は利用者、セリフの組は相手が話し手", () => {
+    expect(streamGroupsOf([post, say1]).map((group) => group.speaker)).toEqual(["user", "other"])
   })
 
   it("組の start は、組の頭の行が全体で何番目か", () => {
@@ -380,22 +377,12 @@ describe("answer（答えた質問の投稿）", () => {
   })
 
   it("question のあとの say は、answer が間に入るので組まず単独になる", () => {
-    const items = streamItemsOf(rowsOf([questionRecord("q1"), speechRecord()]), turnWith("q1"))
-
-    expect(kindsOf(items)).toEqual(["question", "answer", "say"])
-    expect(shapeOf(items)).toEqual([
-      { kinds: ["question"], speaker: "other" },
-      { kinds: ["answer"], speaker: "user" },
-      { kinds: ["say"], speaker: "other" },
-    ])
-  })
-
-  it("say → question → say は、question が前のセリフと組み、answer と後ろの say は単独", () => {
     const items = streamItemsOf(
       rowsOf([speechRecord(), questionRecord("q1"), speechRecord()]),
       turnWith("q1"),
     )
 
+    expect(kindsOf(items)).toEqual(["say", "question", "answer", "say"])
     expect(shapeOf(items).map((group) => group.kinds)).toEqual([
       ["say", "question"],
       ["answer"],

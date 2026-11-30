@@ -93,10 +93,16 @@ function phase(label: string, duration: number | "unknown"): MainViewPhaseLabel 
 }
 
 describe("arrangeTurn", () => {
-  it("最終レポートの無いやり取り（働くあいだ）は届いた順のまま", () => {
+  it.each([
+    ["働くあいだ", undefined],
+    ["失敗で閉じたあと", { kind: "failed", failure: { kind: "max-turns" } } as const],
+  ])("最終レポートの無いやり取り（%s）は届いた順のまま", (_, failure) => {
     expect(
       arrangeTurn(
-        turn([step(0, { kind: "interim", ...PLAIN }), step(1, { kind: "interim", ...PLAIN })]),
+        turn(
+          [step(0, { kind: "interim", ...PLAIN }), step(1, { kind: "interim", ...PLAIN })],
+          failure,
+        ),
       ),
     ).toEqual({ kind: "arrival", asides: [] })
   })
@@ -112,17 +118,6 @@ describe("arrangeTurn", () => {
         ]),
       ),
     ).toEqual({ kind: "arrival", asides: [first, second] })
-  })
-
-  it("最終レポートの無いまま失敗で閉じたやり取りも届いた順のまま", () => {
-    expect(
-      arrangeTurn(
-        turn([step(0, { kind: "interim", ...PLAIN })], {
-          kind: "failed",
-          failure: { kind: "max-turns" },
-        }),
-      ),
-    ).toEqual({ kind: "arrival", asides: [] })
   })
 
   it("中間レポートが無ければ、最終レポートだけで経過は空", () => {

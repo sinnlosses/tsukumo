@@ -58,23 +58,14 @@ describe("turnTitle（やり取りの題）", () => {
     expect(turnTitle(turn({ request: { text: line, images: [] } }))).toBe("架空の表示名")
   })
 
-  it("先頭の空行と行の中の空白の並びを詰める", () => {
-    expect(turnTitle(turn({ request: { text: "\n\n  架空の   依頼 ", images: [] } }))).toBe(
-      "架空の 依頼",
-    )
-  })
-
-  it("行頭の引用の記号（重ねてあっても全部）はタイトルに出さない", () => {
-    expect(turnTitle(turn({ request: { text: "> 架空の依頼", images: [] } }))).toBe("架空の依頼")
-    expect(turnTitle(turn({ request: { text: "> > 二重の引用", images: [] } }))).toBe("二重の引用")
-  })
-
-  it("記号だけの行はタイトルにならず、次の行がタイトルになる", () => {
-    expect(turnTitle(turn({ request: { text: ">\n> 架空の依頼", images: [] } }))).toBe("架空の依頼")
-  })
-
-  it("記号のあとに空白が無い行（>foo）は落とさない", () => {
-    expect(turnTitle(turn({ request: { text: ">foo", images: [] } }))).toBe(">foo")
+  it.each([
+    ["先頭の空行と行の中の空白の並びを詰める", "\n\n  架空の   依頼 ", "架空の 依頼"],
+    ["行頭の引用の記号は出さない", "> 架空の依頼", "架空の依頼"],
+    ["重ねた引用の記号も全部出さない", "> > 二重の引用", "二重の引用"],
+    ["記号だけの行は飛ばし、次の行を題にする", ">\n> 架空の依頼", "架空の依頼"],
+    ["記号のあとに空白が無い行（>foo）は落とさない", ">foo", ">foo"],
+  ])("%s", (_, text, title) => {
+    expect(turnTitle(turn({ request: { text, images: [] } }))).toBe(title)
   })
 
   it("レポートの先頭行へ下りたときは、引用の記号を落とさない", () => {

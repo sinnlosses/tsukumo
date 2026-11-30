@@ -111,24 +111,13 @@ const TASK_FLOW = runOf([
 ])
 
 describe("workflowDiagramOf（着手の箱）", () => {
-  it("着手があれば最初のエージェントへ矢印を引く", () => {
-    const diagram = workflowDiagramOf(
-      TASK_FLOW,
-      TASK_FLOW_IDS,
-      NOW,
-      { phases: true, columns: [] },
-      undefined,
-      true,
-    )
-    expect(arrowPairs(diagram)[0]).toEqual(["prelude", "0", "settled"])
-  })
+  it("着手があれば最初のエージェントへ矢印を引き、無ければ引かない", () => {
+    const unfold = { phases: true, columns: [] }
+    const withPrelude = workflowDiagramOf(TASK_FLOW, TASK_FLOW_IDS, NOW, unfold, undefined, true)
+    const without = workflowDiagramOf(TASK_FLOW, TASK_FLOW_IDS, NOW, unfold)
 
-  it("着手が無ければ矢印を引かない", () => {
-    const diagram = workflowDiagramOf(TASK_FLOW, TASK_FLOW_IDS, NOW, {
-      phases: true,
-      columns: [],
-    })
-    expect(diagram.arrows.some((arrow) => arrow.from.kind === "prelude")).toBe(false)
+    expect(arrowPairs(withPrelude)[0]).toEqual(["prelude", "0", "settled"])
+    expect(without.arrows.some((arrow) => arrow.from.kind === "prelude")).toBe(false)
   })
 })
 

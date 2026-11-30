@@ -80,15 +80,17 @@ function shapeOf(items: ReturnType<typeof card>): readonly string[] {
 }
 
 describe("stepsPlanCardOf", () => {
-  it("済んだフェーズが2つまでなら畳まない", () => {
-    expect(shapeOf(card(rowsOf(0, 1, 0)))).toEqual(["current:0"])
-    expect(shapeOf(card(rowsOf(2, 1, 0)))).toEqual(["done:0", "done:1", "current:2"])
-  })
-
-  it("済んだフェーズが3つ以上なら1行に畳み、全部測れていれば計の所要を添える", () => {
-    expect(shapeOf(card(rowsOf(3, 1, 0)))).toEqual(["fold:3:3秒", "current:3"])
-    expect(shapeOf(card(rowsOf(8, 1, 0)))).toEqual(["fold:8:8秒", "current:8"])
-  })
+  it.each([
+    [0, ["current:0"]],
+    [2, ["done:0", "done:1", "current:2"]],
+    [3, ["fold:3:3秒", "current:3"]],
+    [8, ["fold:8:8秒", "current:8"]],
+  ])(
+    "済んだフェーズが %i つなら、3つ以上で1行に畳み全部測れていれば計の所要を添える",
+    (done, shape) => {
+      expect(shapeOf(card(rowsOf(done, 1, 0)))).toEqual(shape)
+    },
+  )
 
   it("測れなかったフェーズがあれば畳みの計は空", () => {
     const rows = [
