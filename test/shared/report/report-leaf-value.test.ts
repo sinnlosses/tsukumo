@@ -77,44 +77,18 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
-  it("quote の aside は欄外注になり、図表番号は付かない", () => {
-    const [blocks] = reportLeafValues([
-      section([
-        { kind: "quote", text: "架空の一文", source: "", fold: "", aside: "架空の出どころ" },
-      ]),
-    ])
-
-    expect(blocks?.[0]?.captionNumber).toEqual({ kind: "none" })
-    expect(blocks?.[0]?.gutterNotes).toEqual([{ label: "", text: "架空の出どころ" }])
-  })
-
-  it("descriptionList の aside は欄外注になり、図表番号は付かない", () => {
-    const [blocks] = reportLeafValues([
-      section([
-        {
-          kind: "descriptionList",
-          items: [{ term: "架空の名前", description: "架空の値" }],
-          fold: "",
-          aside: "架空の出どころ",
-        },
-      ]),
-    ])
-
-    expect(blocks?.[0]?.captionNumber).toEqual({ kind: "none" })
-    expect(blocks?.[0]?.gutterNotes).toEqual([{ label: "", text: "架空の出どころ" }])
-  })
-
-  it("trace の aside は欄外注になり、図表番号は付かない", () => {
-    const [blocks] = reportLeafValues([
-      section([
-        {
-          kind: "trace",
-          items: [{ title: "架空の手", status: "ok", supplement: "", output: "" }],
-          fold: "",
-          aside: "架空の出どころ",
-        },
-      ]),
-    ])
+  it.each([
+    ["quote", { kind: "quote", text: "架空の一文", source: "" }],
+    [
+      "descriptionList",
+      { kind: "descriptionList", items: [{ term: "架空の名前", description: "架空の値" }] },
+    ],
+    [
+      "trace",
+      { kind: "trace", items: [{ title: "架空の手", status: "ok", supplement: "", output: "" }] },
+    ],
+  ] as const)("%s の aside は欄外注になり、図表番号は付かない", (_, leaf) => {
+    const [blocks] = reportLeafValues([section([{ ...leaf, fold: "", aside: "架空の出どころ" }])])
 
     expect(blocks?.[0]?.captionNumber).toEqual({ kind: "none" })
     expect(blocks?.[0]?.gutterNotes).toEqual([{ label: "", text: "架空の出どころ" }])

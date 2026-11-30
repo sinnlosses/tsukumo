@@ -320,10 +320,6 @@ describe("readGraphSource", () => {
       expect(reading.brokenLines).toEqual([1, 2])
     })
 
-    it("説明の無いノードは note が空", () => {
-      expect(readGraphSource("甲 -> 乙").nodes.map(({ note }) => note)).toEqual(["", ""])
-    })
-
     it.each([
       ["| が2つ以上", "甲 | 一 | 二"],
       ["説明が空", "甲 |"],

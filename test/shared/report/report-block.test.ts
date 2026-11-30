@@ -37,38 +37,19 @@ describe("parseLeafComponents", () => {
     ).toEqual([text("架空の一。")])
   })
 
-  it("stats の total は省くと空文字になり、渡せば残る", () => {
+  it("stats の total・series・better と table の rest は、省くと空になり、渡せば残る", () => {
     const item = { before: "", value: "1", label: "架空" }
     const parse = (extra: object): unknown =>
       firstOf({ kind: "stats", items: [{ ...item, ...extra }, item, item], fold: "", aside: "" })
-
-    expect(parse({})).toMatchObject({ items: [{ total: "" }, { total: "" }, { total: "" }] })
-    expect(parse({ total: "5" })).toMatchObject({
-      items: [{ total: "5" }, { total: "" }, { total: "" }],
-    })
-  })
-
-  it("stats の series と better は省くと空になり、渡せば残る", () => {
-    const item = { before: "", value: "1", label: "架空" }
-    const parse = (extra: object): unknown =>
-      firstOf({ kind: "stats", items: [{ ...item, ...extra }, item, item], fold: "" })
-
-    expect(parse({})).toMatchObject({ items: [{ series: [], better: "" }, {}, {}] })
-    expect(parse({ series: [1, 2, 3], better: "down" })).toMatchObject({
-      items: [
-        { series: [1, 2, 3], better: "down" },
-        { series: [], better: "" },
-        { series: [], better: "" },
-      ],
-    })
-  })
-
-  it("table の rest は省くと空文字になり、渡せば残る", () => {
-    const parse = (extra: object): unknown =>
+    const empty = { total: "", series: [], better: "" }
+    const given = { total: "5", series: [1, 2, 3], better: "down" }
+    const table = (extra: object): unknown =>
       firstOf({ kind: "table", title: "", columns: ["a", "b"], rows: [["1", "2"]], ...extra })
 
-    expect(parse({})).toMatchObject({ rest: "" })
-    expect(parse({ rest: "ほか 3 件" })).toMatchObject({ rest: "ほか 3 件" })
+    expect(parse({})).toMatchObject({ items: [empty, empty, empty] })
+    expect(parse(given)).toMatchObject({ items: [given, empty, empty] })
+    expect(table({})).toMatchObject({ rest: "" })
+    expect(table({ rest: "ほか 3 件" })).toMatchObject({ rest: "ほか 3 件" })
   })
 
   it("code の marks は省くと空になり、形の違う印は塊ごと受けない", () => {
@@ -254,13 +235,9 @@ describe("parseLeafComponents", () => {
         { name: "架空の後", values: [2] },
       ],
     }
-    const parsed = (chartKind: string) => parseLeafComponents([{ ...chart, chartKind }])
+    const parsed = (chartKind: string) => parseLeafComponents([{ ...chart, chartKind }]).length
 
-    expect(parsed("arrow")).toHaveLength(1)
-    expect(parsed("slope")).toHaveLength(1)
-    expect(parsed("span")).toHaveLength(1)
-    expect(parsed("share")).toHaveLength(1)
-    expect(parsed("radar")).toHaveLength(0)
+    expect(["arrow", "slope", "span", "share", "radar"].map(parsed)).toEqual([1, 1, 1, 1, 0])
   })
 
   it("chart の tones は5つの色の語を受け、省けば欄が無く、ほかの語は受けない", () => {

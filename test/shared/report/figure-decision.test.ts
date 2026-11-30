@@ -100,8 +100,11 @@ describe("決定表の行", () => {
     expect(decision).toMatchObject({ row: FALLBACK_ROW, form: "table", note: "unitInHeader" })
   })
 
-  it("行の名前は重ならない", () => {
-    const names = FIGURE_DECISION_ROWS.map((row) => row.name)
+  it.each([
+    ["行", FIGURE_DECISION_ROWS],
+    ["規則", FIGURE_HARD_RULES],
+  ])("%s の名前は重ならない", (_, entries) => {
+    const names = entries.map((entry) => entry.name)
     expect(new Set(names).size).toBe(names.length)
   })
 })
@@ -180,11 +183,6 @@ describe("置いてはならない形", () => {
     expect(forbiddenFormOf(sample, form)).toBeUndefined()
   })
 
-  it("規則の名前は重ならない", () => {
-    const names = FIGURE_HARD_RULES.map((rule) => rule.name)
-    expect(new Set(names).size).toBe(names.length)
-  })
-
   it.each(FIGURE_DECISION_ROWS)("$name の形はどの既定でも規則に当たらない", (row) => {
     for (const preference of FIGURE_PREFERENCES) {
       const sample = ROW_SAMPLES[row.name]
@@ -201,23 +199,17 @@ describe("書き手の上書き", () => {
     expect(plotFormOf(sample, "bar", "chart")).toMatchObject({ kind: "decided", form: "bar" })
   })
 
-  it("決定表と違い規則に当たらない形は、上書きとして通す", () => {
+  it("決定表と違い規則に当たらない形は上書きとして通し、当たる形は採らず決定表の形で描き、比べる相手は利用者の既定で決まった形", () => {
     expect(plotFormOf(sample, "table", "chart")).toMatchObject({
       kind: "override",
       form: "table",
       decision: { form: "bar" },
     })
-  })
-
-  it("規則に当たる形は採らず、決定表の形で描く", () => {
     expect(plotFormOf(sample, "pie", "chart")).toMatchObject({
       kind: "refused",
       form: "bar",
       rule: "crowded-pie",
     })
-  })
-
-  it("上書きは利用者の既定で決まった形と比べる", () => {
     expect(plotFormOf(sample, "table", "text")).toMatchObject({ kind: "decided", form: "table" })
   })
 })

@@ -21,20 +21,21 @@ describe("表の行の best", () => {
   })
 })
 
+const tableOf = (
+  rows: Extract<LeafComponent, { readonly kind: "table" }>["rows"],
+  emphasisColumn?: number,
+): FigureBlock => ({
+  kind: "table",
+  title: "架空の表",
+  columns: ["項目", "種別"],
+  rows,
+  emphasisColumn,
+  rest: "",
+  fold: "",
+  aside: "",
+})
+
 describe("表の tag と強調の行", () => {
-  const tableOf = (
-    rows: Extract<LeafComponent, { readonly kind: "table" }>["rows"],
-    emphasisColumn?: number,
-  ): FigureBlock => ({
-    kind: "table",
-    title: "架空の表",
-    columns: ["項目", "種別"],
-    rows,
-    emphasisColumn,
-    rest: "",
-    fold: "",
-    aside: "",
-  })
   const tag = (value: string) => ({ tag: value })
   const toneOf = (markdown: string, value: string): string | undefined =>
     new RegExp(`<span class="tag (tag-[a-z0-9]+)">${value}</span>`).exec(markdown)?.[1]
@@ -113,19 +114,7 @@ describe("表の tag と強調の行", () => {
 })
 
 describe("表の行の詳しい中身", () => {
-  const tableOf = (
-    rows: Extract<LeafComponent, { readonly kind: "table" }>["rows"],
-  ): FigureBlock => ({
-    kind: "table",
-    title: "架空の表",
-    columns: ["項目", "種別"],
-    rows,
-    rest: "",
-    fold: "",
-    aside: "",
-  })
-
-  it("detail のある行だけ、表の下に「行の名前: 中身」の箇条で出す", () => {
+  it("detail のある行だけ、表の下に「行の名前: 中身」の箇条で出し、強調でない行に強調の印は付かない", () => {
     const markdown = markdownOf(
       tableOf([
         ["a", "1"],
@@ -136,16 +125,8 @@ describe("表の行の詳しい中身", () => {
 
     expect(markdown).toContain("</span> |\n\n- b: b の詳しい中身\n- c: c の詳しい中身\n")
     expect(markdown).not.toContain("- a:")
-  })
-
-  it("detail が無い表は箇条を出さない", () => {
+    expect(markdown.match(/row-emphasis-mark/g)).toHaveLength(1)
     expect(markdownOf(tableOf([["a", "1"]]))).not.toContain("\n- ")
-  })
-
-  it("detail のある行が強調でなければ、強調の印は付かない", () => {
-    expect(markdownOf(tableOf([{ cells: ["a", "1"], detail: "中身" }]))).not.toContain(
-      "row-emphasis-mark",
-    )
   })
 
   it("depth のある行は1列目の字の前に段の数だけ全角の空白を置き、強調の印はその前に付く", () => {

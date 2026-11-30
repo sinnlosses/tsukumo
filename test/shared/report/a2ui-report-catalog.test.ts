@@ -178,7 +178,7 @@ describe("A2UI のカタログ文書", () => {
     expect(REPORT_COMPONENT_SCHEMAS.Plot.safeParse(plot([5, 3])).success).toBe(true)
   })
 
-  it("Table は sortable・filterable・filterColumn を任意で受け、使わない呼び出しも通る", () => {
+  it("Table は sortable・filterable・filterColumn・emphasisColumn・行の best を任意で受け、数の欄は 0 以上の整数だけ", () => {
     const base = {
       id: "t",
       component: "Table",
@@ -187,45 +187,26 @@ describe("A2UI のカタログ文書", () => {
       rows: [["a", "1"]],
     }
     const schema = REPORT_COMPONENT_SCHEMAS.Table
+    const withBest = (best: number) => ({ ...base, rows: [{ cells: ["a", "1"], best }] })
+    const accepted = [
+      base,
+      { ...base, sortable: true, filterable: true, filterColumn: 0, emphasisColumn: 0 },
+      withBest(1),
+    ]
+    const rejected = [
+      { ...base, filterColumn: -1 },
+      { ...base, emphasisColumn: -1 },
+      { ...base, emphasisColumn: 1.5 },
+      withBest(-1),
+      withBest(1.5),
+    ]
 
-    expect(schema.safeParse(base).success).toBe(true)
-    expect(
-      schema.safeParse({ ...base, sortable: true, filterable: true, filterColumn: 0 }).success,
-    ).toBe(true)
-    expect(schema.safeParse({ ...base, filterColumn: -1 }).success).toBe(false)
+    expect(accepted.map((part) => schema.safeParse(part).success)).toEqual([true, true, true])
+    expect(rejected.map((part) => schema.safeParse(part).success)).toEqual(
+      rejected.map(() => false),
+    )
     expect(JSON.stringify(document.components.Table)).toContain("filterColumn")
-  })
-
-  it("Table は emphasisColumn を任意の 0 以上の整数で受ける", () => {
-    const base = {
-      id: "t",
-      component: "Table",
-      title: "件数",
-      columns: ["名前", "数"],
-      rows: [["a", "1"]],
-    }
-    const schema = REPORT_COMPONENT_SCHEMAS.Table
-
-    expect(schema.safeParse(base).success).toBe(true)
-    expect(schema.safeParse({ ...base, emphasisColumn: 0 }).success).toBe(true)
-    expect(schema.safeParse({ ...base, emphasisColumn: -1 }).success).toBe(false)
-    expect(schema.safeParse({ ...base, emphasisColumn: 1.5 }).success).toBe(false)
     expect(JSON.stringify(document.components.Table)).toContain("emphasisColumn")
-  })
-
-  it("Table の行の best は 0 以上の整数だけ受ける", () => {
-    const table = (best: number) => ({
-      id: "t",
-      component: "Table",
-      title: "件数",
-      columns: ["名前", "数"],
-      rows: [{ cells: ["a", "1"], best }],
-    })
-    const schema = REPORT_COMPONENT_SCHEMAS.Table
-
-    expect(schema.safeParse(table(1)).success).toBe(true)
-    expect(schema.safeParse(table(-1)).success).toBe(false)
-    expect(schema.safeParse(table(1.5)).success).toBe(false)
   })
 
   it("Matrix はセルの補足・emphasisColumn・footer を任意で受け、13字の補足と4行の footer は拒む", () => {
