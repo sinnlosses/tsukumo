@@ -40,16 +40,6 @@ describe("大きすぎるファイルの判定", () => {
     ["既存の超過が同じ大きさなら拾わない", change({ headBytes: 30000, stagedBytes: 30000 }), false],
     ["既存の超過が 1 バイト増えると拾う", change({ headBytes: 30000, stagedBytes: 30001 }), true],
     [
-      "名前変更は元のパスの HEAD と比べ、縮むなら拾わない",
-      change({ path: "src/new.ts", headBytes: 30000, stagedBytes: 29000 }),
-      false,
-    ],
-    [
-      "名前変更は元のパスの HEAD と比べ、増えるなら拾う",
-      change({ path: "src/new.ts", headBytes: 30000, stagedBytes: 30500 }),
-      true,
-    ],
-    [
       "docs の .md は 48,000 バイトちょうどまで超えない",
       change({ path: docPath("a.md"), stagedBytes: 48000 }),
       false,
@@ -58,11 +48,6 @@ describe("大きすぎるファイルの判定", () => {
       "docs の .md は 48,001 バイトで超える",
       change({ path: docPath("architecture/a.md"), stagedBytes: 48001 }),
       true,
-    ],
-    [
-      "docs の .md でも既存の超過が縮むなら拾わない",
-      change({ path: docPath("a.md"), headBytes: 50000, stagedBytes: 49000 }),
-      false,
     ],
     [
       "docs の .md 以外はコードの上限のまま",

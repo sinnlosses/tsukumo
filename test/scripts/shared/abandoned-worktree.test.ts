@@ -5,6 +5,7 @@ import { join, resolve } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { sweepAbandonedWorktrees } from "../../../scripts/shared/abandoned-worktree.ts"
+import { initGitRepository } from "../../fixture/git-repository.ts"
 import { runSubprocess } from "../../fixture/subprocess.ts"
 
 const HOUR = 60 * 60 * 1000
@@ -22,19 +23,8 @@ describe("sweepAbandonedWorktrees", () => {
   beforeEach(async () => {
     repository = realpathSync(mkdtempSync(join(tmpdir(), "abandoned-worktree-test-")))
     scratch = realpathSync(mkdtempSync(join(tmpdir(), "abandoned-worktree-scratch-")))
-    await git(repository, "init", "-q", "-b", "main")
-    await git(
-      repository,
-      "-c",
-      "user.name=t",
-      "-c",
-      "user.email=t@example.com",
-      "commit",
-      "-q",
-      "--allow-empty",
-      "-m",
-      "init",
-    )
+    await initGitRepository(repository)
+    await git(repository, "commit", "-q", "--allow-empty", "-m", "init")
   })
 
   afterEach(() => {

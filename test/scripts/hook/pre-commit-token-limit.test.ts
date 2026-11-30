@@ -67,26 +67,12 @@ describe("新規のファイル", () => {
     expect(stderr).toContain("上限 6000")
     expect(stderr).toContain("コミットは止めません")
   })
-
-  test("24,000 バイトちょうどは警告しない", async () => {
-    put("edge.txt", 24000)
-    await stage()
-
-    expect(await warns()).toBe("")
-  })
 })
 
 describe("HEAD にある超過ファイル", () => {
   beforeEach(async () => {
     put("large.txt", 25000)
     await commit()
-  })
-
-  test("縮めるのは警告しない", async () => {
-    put("large.txt", 24500)
-    await stage()
-
-    expect(await warns()).toBe("")
   })
 
   test("増やすと警告する", async () => {

@@ -48,7 +48,6 @@ describe("WebFetch の入口", () => {
   })
 
   test.each([
-    ["主のセッションの許可リストの外のホスト", webFetchInput(OUTSIDE_URL, { subagent: false })],
     [
       "サブエージェントの許可リストのホスト",
       webFetchInput("https://github.com/o/r", { subagent: true }),

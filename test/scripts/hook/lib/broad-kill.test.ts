@@ -23,7 +23,21 @@ describe("findBroadKillRule", () => {
     ["入れ子の $() の中", "echo $(pkill -f node)"],
     ["&& の後ろ", "echo stopping && pkill -f tsukumo"],
     ["取り合う語を含まない相手でも", "pkill -f my-python-worker"],
-  ])("%s の pkill / killall は拒む", (_name, command) => {
+    ["sudo -u 越し", "sudo -u x pkill node"],
+    ["sudo --user 越し", "sudo --user x pkill node"],
+    ["env -u 越し", "env -u FOO pkill node"],
+    ["env -C 越し", "env -C /tmp pkill node"],
+    ["env -S 越し", "env -S x pkill node"],
+    ["nice -n5 越し", "nice -n5 pkill -f node"],
+    ["nice -n 5 越し", "nice -n 5 pkill -f node"],
+    ["timeout 越し", "timeout 5 pkill -f node"],
+    ["timeout -k 越し", "timeout -k 1 5 pkill -f node"],
+    ["pnpm exec 越し", "pnpm exec pkill -f node"],
+    ["全プロセスを指す kill -1", "kill -1"],
+    ["シグナル付きで全プロセスを指す kill", "kill -9 -1"],
+    ["-- の後ろの全プロセス", "kill -- -1"],
+    ["プロセスグループを指す kill", "kill -TERM -4321"],
+  ])("%s は拒む（pkill-killall）", (_name, command) => {
     expect(findBroadKillRule(command)).toBe("pkill-killall")
   })
 
@@ -36,11 +50,6 @@ describe("findBroadKillRule", () => {
     ["ps aux | grep から xargs kill", "ps aux | grep node | xargs kill -9"],
     ["xargs にオプションを付けて", "pgrep -f node | xargs -r kill"],
     ["bash -c の中の pgrep kill", `bash -c 'kill $(pgrep -f node)'`],
-  ])("%s は名前から引いた kill として拒む", (_name, command) => {
-    expect(findBroadKillRule(command)).toBe("pgrep-piped-kill")
-  })
-
-  test.each([
     ["-I {} の置換文字列を使う xargs kill", "pgrep node | xargs -I{} kill {}"],
     ["-I PID の置換文字列を使う xargs kill", "pgrep node | xargs -I PID kill PID"],
     ["別の文の lsof は数えない", "lsof -ti tcp:7398 -sTCP:LISTEN; pgrep node | xargs kill"],
@@ -57,25 +66,6 @@ describe("findBroadKillRule", () => {
     expect(findBroadKillRule(command)).toBe("pgrep-piped-kill")
   })
 
-  test.each([
-    ["sudo -u 越し", "sudo -u x pkill node"],
-    ["sudo --user 越し", "sudo --user x pkill node"],
-    ["env -u 越し", "env -u FOO pkill node"],
-    ["env -C 越し", "env -C /tmp pkill node"],
-    ["env -S 越し", "env -S x pkill node"],
-    ["nice -n5 越し", "nice -n5 pkill -f node"],
-    ["nice -n 5 越し", "nice -n 5 pkill -f node"],
-    ["timeout 越し", "timeout 5 pkill -f node"],
-    ["timeout -k 越し", "timeout -k 1 5 pkill -f node"],
-    ["pnpm exec 越し", "pnpm exec pkill -f node"],
-    ["全プロセスを指す kill -1", "kill -1"],
-    ["シグナル付きで全プロセスを指す kill", "kill -9 -1"],
-    ["-- の後ろの全プロセス", "kill -- -1"],
-    ["プロセスグループを指す kill", "kill -TERM -4321"],
-  ])("%s は拒む", (_name, command) => {
-    expect(findBroadKillRule(command)).toBe("pkill-killall")
-  })
-
   // 構文解析に置き換える前の正規表現が実際に拒んでいた形。これが通るようになったら弱めた実装である。
   test.each([
     ["pkill を単独で", "pkill -f vitest", "pkill-killall"],
@@ -84,7 +74,6 @@ describe("findBroadKillRule", () => {
     ["; のあと", "echo a; pkill -f vitest", "pkill-killall"],
     ["|| のあと", "true || pkill node", "pkill-killall"],
     ["パイプの受け側", "echo a | pkill node", "pkill-killall"],
-    ["sudo 越しの pkill", "sudo pkill -f node", "pkill-killall"],
     ["pgrep を xargs kill -9 へ", "pgrep node | xargs kill -9", "pgrep-piped-kill"],
     ["sudo 越しの pgrep", "sudo pgrep node | xargs kill", "pgrep-piped-kill"],
     ["pgrep のあとに grep を挟む", "pgrep -f node | grep -v 1 | xargs kill", "pgrep-piped-kill"],

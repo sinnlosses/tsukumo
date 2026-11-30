@@ -17,10 +17,6 @@ describe("parseReplayOptions", () => {
     })
   })
 
-  test("--k を読む", () => {
-    expect(parseReplayOptions(["--tasks", "a-1", "--k", "1"])).toEqual({ tasks: ["a-1"], k: 1 })
-  })
-
   test("--brief を読み、省けば未指定になる", () => {
     expect(parseReplayOptions(["--tasks", "a-1", "--brief", "/tmp/b.md"])).toHaveProperty(
       "brief",

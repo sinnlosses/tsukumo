@@ -134,19 +134,13 @@ describe("集計", () => {
 
   test("規則のキーごとに main / subagent / 不明の件数を出し、actor の欄が無い旧い行は不明に数える", async () => {
     writeRegistration()
-    const directory = join(repoDir, ".git", "hook-denials")
-    mkdirSync(directory)
     const at = Temporal.Now.instant().toString()
-    const lines = [
+    writeDenialLines(at.slice(0, 7), [
       { at, hook: "deny-broad-kill", rule: "pkill-killall", actor: "main" },
       { at, hook: "deny-broad-kill", rule: "pkill-killall", actor: "subagent" },
       { at, hook: "deny-broad-kill", rule: "pkill-killall", actor: "subagent" },
       { at, hook: "deny-broad-kill", rule: "pkill-killall" },
-    ]
-    writeFileSync(
-      join(directory, `${at.slice(0, 7)}.jsonl`),
-      lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
-    )
+    ])
     const result = await runHook(["scripts/hook/hook-denial-tally.ts"], "")
     expect(tallyLines(result.stdout)).toEqual(
       expectedTally({
@@ -160,13 +154,10 @@ describe("集計", () => {
 
   test("登録に無い hook の名前（tw の関門）も、未登録と付けて内訳つきで出す", async () => {
     writeRegistration()
-    const directory = join(repoDir, ".git", "hook-denials")
-    mkdirSync(directory)
     const at = Temporal.Now.instant().toString()
-    writeFileSync(
-      join(directory, `${at.slice(0, 7)}.jsonl`),
-      `${JSON.stringify({ at, hook: "tw-commit-guard", rule: "shell-write", actor: "subagent" })}\n`,
-    )
+    writeDenialLines(at.slice(0, 7), [
+      { at, hook: "tw-commit-guard", rule: "shell-write", actor: "subagent" },
+    ])
     const result = await runHook(["scripts/hook/hook-denial-tally.ts"], "")
     expect(tallyLines(result.stdout)).toEqual([
       ...expectedTally({}),
@@ -183,12 +174,9 @@ describe("集計", () => {
 
   test("期間の外の記録は数えない", async () => {
     writeRegistration()
-    const directory = join(repoDir, ".git", "hook-denials")
-    mkdirSync(directory)
-    writeFileSync(
-      join(directory, "2020-01.jsonl"),
-      `${JSON.stringify({ at: "2020-01-01T00:00:00Z", hook: "deny-broad-kill", rule: "pkill-killall", actor: "main" })}\n`,
-    )
+    writeDenialLines("2020-01", [
+      { at: "2020-01-01T00:00:00Z", hook: "deny-broad-kill", rule: "pkill-killall", actor: "main" },
+    ])
     const result = await runHook(["scripts/hook/hook-denial-tally.ts", "--days", "7"], "")
     expect(tallyLines(result.stdout)).toEqual(expectedTally({}))
   })
@@ -211,6 +199,15 @@ function writeRegistration(commands: readonly string[] = [BASH_GUARD_COMMAND]): 
     JSON.stringify({
       hooks: { PreToolUse: [{ hooks: commands.map((command) => ({ command })) }] },
     }),
+  )
+}
+
+function writeDenialLines(month: string, lines: readonly object[]): void {
+  const directory = join(repoDir, ".git", "hook-denials")
+  mkdirSync(directory)
+  writeFileSync(
+    join(directory, `${month}.jsonl`),
+    lines.map((line) => `${JSON.stringify(line)}\n`).join(""),
   )
 }
 

@@ -20,16 +20,12 @@ describe("サブエージェントの WebFetch のホスト", () => {
     ["https://GitHub.com/o/r"],
     ["https://github.com./o/r"],
     ["http://arxiv.org/abs/0000.00000"],
-  ])("一覧のホストかそのサブドメインの %s は対象にしない", (url) => {
+    ["ftp://example.test/"],
+    ["file:///etc/hosts"],
+    ["not a url"],
+  ])("一覧のホスト・そのサブドメイン・http(s) でない・読めない %s は対象にしない", (url) => {
     expect(subagentFetch(url)).toBeUndefined()
   })
-
-  test.each([["ftp://example.test/"], ["file:///etc/hosts"], ["not a url"]])(
-    "http(s) でないか読めない %s は対象にしない",
-    (url) => {
-      expect(subagentFetch(url)).toBeUndefined()
-    },
-  )
 
   test("主のセッションは一覧の外のホストでも対象にしない", () => {
     expect(

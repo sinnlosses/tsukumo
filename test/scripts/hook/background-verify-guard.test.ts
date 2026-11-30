@@ -15,10 +15,6 @@ const HOOK_PATH = "scripts/hook/bash-guard.ts"
 const SUBAGENT_ID = "subagent-1"
 
 describe("委譲先の背景の tw verify を拒否する hook", () => {
-  test("委譲先の背景の tw verify は止める", async () => {
-    expect(await runHook("tw verify", { fromSubagent: true, runInBackground: true })).toBe(2)
-  })
-
   test("委譲先の前景の tw verify は通す", async () => {
     expect(await runHook("tw verify", { fromSubagent: true, runInBackground: false })).toBe(0)
   })

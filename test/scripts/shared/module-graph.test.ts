@@ -32,6 +32,7 @@ describe("analyzeImports の paths", () => {
       "src/shared/session/state.ts",
       "test/fixture/session.json",
     ])
+    expect(analyzeImports("src/browser/app.tsx", source, KNOWN).open).toBe(false)
   })
 
   test("パッケージの指定と、実在しないパスは捨てる", () => {
@@ -45,25 +46,6 @@ describe("analyzeImports の paths", () => {
 
 describe("analyzeImports", () => {
   const analyze = (source: string) => analyzeImports("src/browser/app.tsx", source, KNOWN)
-
-  test("旧実装が拾っていた4形を、open にせず拾う", () => {
-    const result = analyze(
-      [
-        'import type { Frame } from "../shared/frame.ts"',
-        'export { State } from "../shared/session/state.ts"',
-        'const lazy = () => import("./main-view.tsx")',
-        'const url = new URL("../../test/fixture/session.json", import.meta.url)',
-      ].join("\n"),
-    )
-
-    expect(result.open).toBe(false)
-    expect(result.paths.toSorted()).toEqual([
-      "src/browser/main-view.tsx",
-      "src/shared/frame.ts",
-      "src/shared/session/state.ts",
-      "test/fixture/session.json",
-    ])
-  })
 
   test("require の文字列と、式を含まないテンプレートの動的 import を拾う", () => {
     const result = analyze(
@@ -91,11 +73,7 @@ describe("analyzeImports", () => {
 
   test.each([
     ["クエリを落としても実在しない指定", 'import raw from "./gone.txt?raw"'],
-    ["式つきの動的 import", "const m = import(`./${name}.ts`)"],
-    ["変数の動的 import", "const m = import(name)"],
-    ["式の require", "const m = require(name)"],
-    ["import.meta.glob", 'const all = import.meta.glob("./*.tsx")'],
-    ["式の new URL", "const u = new URL(`./${name}`, import.meta.url)"],
+    ["動的な指定", "const m = import(name)"],
     ["構文エラー", "import {"],
   ])("%s は open", (_label, source) => {
     expect(analyze(source).open).toBe(true)

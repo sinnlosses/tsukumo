@@ -9,6 +9,7 @@ import {
   sweepStaleReplayWorktrees,
   type ReplayWorktree,
 } from "../../../scripts/shared/replay-worktree.ts"
+import { initGitRepository } from "../../fixture/git-repository.ts"
 import { runSubprocess } from "../../fixture/subprocess.ts"
 
 const DEAD_PID = 2_147_483_646
@@ -24,19 +25,8 @@ describe("sweepStaleReplayWorktrees", () => {
 
   beforeEach(async () => {
     repository = mkdtempSync(join(tmpdir(), "replay-worktree-test-"))
-    await git(repository, "init", "-q", "-b", "main")
-    await git(
-      repository,
-      "-c",
-      "user.name=t",
-      "-c",
-      "user.email=t@example.com",
-      "commit",
-      "-q",
-      "--allow-empty",
-      "-m",
-      "init",
-    )
+    await initGitRepository(repository)
+    await git(repository, "commit", "-q", "--allow-empty", "-m", "init")
   })
 
   afterEach(() => {
