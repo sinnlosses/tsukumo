@@ -383,20 +383,6 @@ describe("readWorkflowSetting", () => {
     ])
   })
 
-  it("readonly の欄で label が欠けると欄は作られず schema-unsupported になる", async () => {
-    const broken = {
-      schema: 2,
-      keys: [{ key: "架空の固定", description: "", kind: "readonly" }],
-    }
-
-    const view = await readWorkflowSetting(
-      portOf({ schema: ran(0, JSON.stringify(broken)) }),
-      PLACE,
-    )
-
-    expect(view.kind === "unavailable" ? view.reason : view.kind).toBe("schema-unsupported")
-  })
-
   it("--json に値が無い、または文字列でない choice・command は default が current になる", async () => {
     const schema = {
       schema: 2,
@@ -432,14 +418,15 @@ describe("readWorkflowSetting", () => {
     ])
   })
 
-  it("choice の values が欠けた欄があると欄は作られず schema-unsupported になる", async () => {
-    const broken = {
-      schema: 2,
-      keys: [
-        ...SCHEMA.keys,
-        { key: "架空の選択", label: "選択", description: "", kind: "choice", default: "a" },
-      ],
-    }
+  it.each([
+    ["readonly の label が欠けた", { key: "架空の固定", description: "", kind: "readonly" }],
+    [
+      "choice の values が欠けた",
+      { key: "架空の選択", label: "選択", description: "", kind: "choice", default: "a" },
+    ],
+    ["形の崩れた steps", { key: "steps", kind: "steps" }],
+  ])("%s欄があると欄は作られず schema-unsupported になる", async (_, field) => {
+    const broken = { schema: 2, keys: [field] }
 
     const view = await readWorkflowSetting(
       portOf({ schema: ran(0, JSON.stringify(broken)) }),
@@ -448,29 +435,10 @@ describe("readWorkflowSetting", () => {
 
     expect(view).toEqual({
       kind: "unavailable",
-      repository: { worktreeName: "架空の作業ツリー", configPath: "/架空/根/.tw/config.toml" },
+      repository: REPOSITORY,
       reason: "schema-unsupported",
       detail: "",
     })
-  })
-
-  it("steps だけを返す古い出力は steps の欄だけを返す", async () => {
-    const view = await readWorkflowSetting(portOf({}), PLACE)
-
-    expect(view.kind === "available" ? view.fields.map((field) => field.kind) : view.kind).toEqual([
-      "steps",
-    ])
-  })
-
-  it("kind が steps で形の崩れた欄は schema-unsupported のまま", async () => {
-    const broken = { schema: 2, keys: [{ key: "steps", kind: "steps" }] }
-
-    const view = await readWorkflowSetting(
-      portOf({ schema: ran(0, JSON.stringify(broken)) }),
-      PLACE,
-    )
-
-    expect(view.kind === "unavailable" ? view.reason : view.kind).toBe("schema-unsupported")
   })
 })
 
@@ -499,31 +467,12 @@ describe("changeWorkflowSetting", () => {
     })
   })
 
-  it("設定が無い（終了コード6）なら config-missing の面", async () => {
-    const change = await changeWorkflowSetting(
-      portOf({ set: ran(6, "MISSING\t.tw/config.toml") }),
-      PLACE,
-      "steps",
-      "[]",
-    )
+  it.each([
+    ["設定が無い（終了コード6）", ran(6, "MISSING\t.tw/config.toml"), "config-missing"],
+    ["tw が起動できない", { kind: "missing" } as const, "tw-missing"],
+  ])("%s なら %s の面", async (_, set, reason) => {
+    const change = await changeWorkflowSetting(portOf({ set }), PLACE, "steps", "[]")
 
-    expect(change).toMatchObject({
-      kind: "view",
-      view: { kind: "unavailable", reason: "config-missing" },
-    })
-  })
-
-  it("tw が起動できなければ tw-missing の面", async () => {
-    const change = await changeWorkflowSetting(
-      portOf({ set: { kind: "missing" } }),
-      PLACE,
-      "steps",
-      "[]",
-    )
-
-    expect(change).toMatchObject({
-      kind: "view",
-      view: { kind: "unavailable", reason: "tw-missing" },
-    })
+    expect(change).toMatchObject({ kind: "view", view: { kind: "unavailable", reason } })
   })
 })

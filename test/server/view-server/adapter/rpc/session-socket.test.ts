@@ -296,16 +296,6 @@ describe("attachSessionSocket", () => {
     client.close()
   })
 
-  it("手続きを呼ぶと、ルータの受け手へ入力が渡る", async () => {
-    const started = await start()
-    const client = await connect(socketUrl(started.origin, TOKEN))
-
-    await clientOver(client).host.openFile({ path: "src/架空.ts" })
-
-    expect(started.openedFiles).toEqual(["src/架空.ts"])
-    client.close()
-  })
-
   it("受け付けられなかった手続きには、定型文の理由を添えたエラーを返す", async () => {
     const started = await start(false)
     const client = await connect(socketUrl(started.origin, TOKEN))

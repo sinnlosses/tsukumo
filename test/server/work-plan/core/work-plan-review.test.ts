@@ -136,7 +136,7 @@ describe("WorkPlanReview の判定", () => {
     expect(review.judge(inputOf(1)).kind).toBe("accepted")
   })
 
-  it("その依頼の最初が範囲の無い current 1 以上でも差し戻さず、前の段は済んだ段に数える", () => {
+  it("その依頼の最初が current 1 以上でも（範囲の有無によらず）差し戻さず、範囲の無い呼び出しでは前の段を済んだ段に数える", () => {
     const review = createWorkPlanReview()
 
     expect(review.judge(inputOf(1)).kind).toBe("accepted")
@@ -144,11 +144,6 @@ describe("WorkPlanReview の判定", () => {
 
     review.pass(REQUEST)
     expect(review.judge(inputOf(1)).kind).toBe("accepted")
-  })
-
-  it("最初が current 0 の呼び出しと、最初が範囲付きで current 1 以上の呼び出しは通す", () => {
-    const first = createWorkPlanReview()
-    expect(first.judge(inputOf(0)).kind).toBe("accepted")
 
     const ranged = createWorkPlanReview()
     expect(ranged.judge({ ...inputOf(1), delegatedRange: { first: 1, count: 2 } }).kind).toBe(
@@ -232,6 +227,7 @@ describe("WorkPlanReview の立ち位置", () => {
     review.pass(reportOf("finished"))
 
     expect(review.standing()).toEqual({ kind: "planned", remaining: 0 })
+    expect(review.planMissing()).toBe(false)
   })
 
   it("stopped の report と、段が2つ以上残った finished の report では位置が動かない", () => {
@@ -272,16 +268,6 @@ describe("WorkPlanReview の planMissing", () => {
     review.pass(REQUEST)
 
     expect(review.planMissing()).toBe(true)
-  })
-
-  it("finished の report のあとも偽のまま", () => {
-    const review = createWorkPlanReview()
-    review.judge(inputOf(0))
-    review.judge(inputOf(1))
-    review.judge(inputOf(2))
-    review.pass(reportOf("finished"))
-
-    expect(review.planMissing()).toBe(false)
   })
 
   it("返却で gateRaised が立っても偽のまま", () => {

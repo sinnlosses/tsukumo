@@ -72,14 +72,16 @@ function errnoError(code: string): NodeJS.ErrnoException {
 }
 
 describe("startOnResolvedPort（決定的：ダミーの start 関数）", () => {
-  it("明示指定は EADDRINUSE でも一度しか試さず、そのまま失敗を返す", async () => {
+  it.each([
+    ["明示指定は EADDRINUSE でも", { kind: "explicit", port: 12345 }, "EADDRINUSE"],
+    ["既定指定でも EADDRINUSE 以外（EACCES など）は", { kind: "default", port: 20000 }, "EACCES"],
+  ] as const)("%sずらさず一度しか試さず、そのまま失敗を返す", async (_, resolution, code) => {
     let calls = 0
-    const resolution: ResolvedViewPort = { kind: "explicit", port: 12345 }
 
     const result = await startOnResolvedPort(resolution, (port) => {
       calls += 1
-      expect(port).toBe(12345)
-      return Promise.reject(errnoError("EADDRINUSE"))
+      expect(port).toBe(resolution.port)
+      return Promise.reject(errnoError(code))
     })
 
     expect(calls).toBe(1)
@@ -100,20 +102,6 @@ describe("startOnResolvedPort（決定的：ダミーの start 関数）", () =>
 
     expect(tried).toEqual([20000, 20001, 20002])
     expect(result).toEqual({ kind: "ok", server: { port: 20002 }, port: 20002 })
-  })
-
-  it("EADDRINUSE 以外（EACCES など）はずらさずその場で失敗を返す", async () => {
-    let calls = 0
-    const resolution: ResolvedViewPort = { kind: "default", port: 20000 }
-
-    const result = await startOnResolvedPort(resolution, (port) => {
-      calls += 1
-      expect(port).toBe(20000)
-      return Promise.reject(errnoError("EACCES"))
-    })
-
-    expect(calls).toBe(1)
-    expect(result.kind).toBe("failed")
   })
 
   it("上限まで全部 EADDRINUSE なら、試した範囲を含む理由付きで失敗を返す", async () => {

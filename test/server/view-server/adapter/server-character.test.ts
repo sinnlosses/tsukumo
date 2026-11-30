@@ -159,24 +159,19 @@ describe("キャラクターの素材（使用中以外のパックも配る）"
     return { server, other: { portrait, background } }
   }
 
-  it("使用中以外のパックの立ち絵を、一覧に載った URL のまま GET すると200で配る", async () => {
+  it("使用中以外のパックの立ち絵と背景を、一覧に載った URL のまま GET すると200で配る", async () => {
     const { server, other } = await startWithPacks()
+    const origin = viewOrigin(server)
 
-    const response = await fetch(`${viewOrigin(server)}${other.portrait}`)
+    const portrait = await fetch(`${origin}${other.portrait}`)
+    const background = await fetch(`${origin}${other.background}`)
 
-    expect(response.status).toBe(200)
-    expect(response.headers.get("content-type")).toContain("image/svg+xml")
-    expect(await response.text()).toBe(SVG)
-  })
-
-  it("使用中以外のパックの背景も200で配る", async () => {
-    const { server, other } = await startWithPacks()
-
-    const response = await fetch(`${viewOrigin(server)}${other.background}`)
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get("content-type")).toBe("image/png")
-    expect(Buffer.from(await response.arrayBuffer())).toEqual(PNG_BYTES)
+    expect(portrait.status).toBe(200)
+    expect(portrait.headers.get("content-type")).toContain("image/svg+xml")
+    expect(await portrait.text()).toBe(SVG)
+    expect(background.status).toBe(200)
+    expect(background.headers.get("content-type")).toBe("image/png")
+    expect(Buffer.from(await background.arrayBuffer())).toEqual(PNG_BYTES)
   })
 
   it("そのパックの定義に無いファイル名は、ディスクにあっても404", async () => {

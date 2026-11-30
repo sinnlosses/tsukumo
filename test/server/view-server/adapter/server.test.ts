@@ -68,15 +68,10 @@ function seedOf(body: string): FoldedGearPreferences {
 }
 
 describe("startViewServer", () => {
-  it("ループバックにだけバインドする", async () => {
+  it("ループバックにだけバインドし、layoutUrl は同じサーバの / を指す", async () => {
     const server = await startView()
 
     expect(viewOrigin(server).startsWith("http://127.0.0.1:")).toBe(true)
-  })
-
-  it("layoutUrl は同じサーバの / を指す", async () => {
-    const server = await startView()
-
     expect(server.layoutUrl).toBe(`${viewOrigin(server)}/`)
   })
 
@@ -167,14 +162,18 @@ describe("startViewServer", () => {
     expect(policy).toBe(`${PAGE_POLICY}; script-src 'self'`)
   })
 
-  it("/assets/ui.js が、起動時に組み立てたブラウザ側スクリプトを返す", async () => {
+  it.each([
+    ["ui.js", "text/javascript; charset=utf-8", TEST_UI_SCRIPT],
+    ["style.css", "text/css; charset=utf-8", TEST_STYLE_SHEET],
+    [TEST_CHUNK_NAME, "text/javascript; charset=utf-8", TEST_CHUNK],
+  ])("/assets/%s が、起動時に組み立てた中身をその型で返す", async (name, contentType, content) => {
     const server = await startView()
 
-    const response = await fetch(`${viewOrigin(server)}/assets/ui.js`)
+    const response = await fetch(`${viewOrigin(server)}/assets/${name}`)
 
     expect(response.status).toBe(200)
-    expect(response.headers.get("content-type")).toBe("text/javascript; charset=utf-8")
-    expect(await response.text()).toBe(TEST_UI_SCRIPT)
+    expect(response.headers.get("content-type")).toBe(contentType)
+    expect(await response.text()).toBe(content)
   })
 
   it("成果物は no-cache と ETag で配り、同じ ETag の If-None-Match には 304、違えば 200 を返す", async () => {
@@ -191,26 +190,6 @@ describe("startViewServer", () => {
     expect(same.status).toBe(304)
     expect(await same.text()).toBe("")
     expect(other.status).toBe(200)
-  })
-
-  it("/assets/style.css が、起動時に組み立てた CSS を返す", async () => {
-    const server = await startView()
-
-    const response = await fetch(`${viewOrigin(server)}/assets/style.css`)
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get("content-type")).toBe("text/css; charset=utf-8")
-    expect(await response.text()).toBe(TEST_STYLE_SHEET)
-  })
-
-  it("/assets/<チャンクの名前> が、組み立てたチャンクを返す", async () => {
-    const server = await startView()
-
-    const response = await fetch(`${viewOrigin(server)}/assets/${TEST_CHUNK_NAME}`)
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get("content-type")).toBe("text/javascript; charset=utf-8")
-    expect(await response.text()).toBe(TEST_CHUNK)
   })
 
   it("/assets/ の下で組み立てた名前の一覧に無いものは 404 を返す（ディスクを読みに行かない）", async () => {

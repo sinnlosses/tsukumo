@@ -23,23 +23,13 @@ describe("twConfigPort", () => {
     expect(outcome).toEqual({ kind: "missing" })
   })
 
-  it("schema は config --schema だけを打つ", async () => {
+  it.each(["schema", "entries"] as const)("%s は config --%s だけを打つ", async (name) => {
     const script = join(dir, "tw")
     await writeFile(script, ["#!/bin/sh", 'printf "%s|" "$@"', ""].join("\n"))
     await chmod(script, 0o755)
 
-    expect(await twConfigPort(script, dir).schema()).toMatchObject({
-      stdout: "config|--schema|",
-    })
-  })
-
-  it("entries は config --entries だけを打つ", async () => {
-    const script = join(dir, "tw")
-    await writeFile(script, ["#!/bin/sh", 'printf "%s|" "$@"', ""].join("\n"))
-    await chmod(script, 0o755)
-
-    expect(await twConfigPort(script, dir).entries()).toMatchObject({
-      stdout: "config|--entries|",
+    expect(await twConfigPort(script, dir)[name]()).toMatchObject({
+      stdout: `config|--${name}|`,
     })
   })
 

@@ -11,13 +11,12 @@ const REJECTED = {
 const ACCEPTED = { kind: "accepted" } as const
 
 describe("judgePhaseMention", () => {
-  it("範囲が無ければ、どの番号でも検査しない", () => {
-    expect(judgePhaseMention({ kind: "none" }, 9)).toEqual(ACCEPTED)
-  })
-
-  it("pending でも、どの番号でも検査しない", () => {
-    expect(judgePhaseMention({ kind: "pending", first: 1 }, 9)).toEqual(ACCEPTED)
-  })
+  it.each([{ kind: "none" }, { kind: "pending", first: 1 }] as const)(
+    "範囲が確定していない（%o）ときは、どの番号でも検査しない",
+    (range) => {
+      expect(judgePhaseMention(range, 9)).toEqual(ACCEPTED)
+    },
+  )
 
   it.each([1, 2, 3])("範囲の中の番号 %d は通す", (phase) => {
     expect(judgePhaseMention(RANGE, phase)).toEqual(ACCEPTED)

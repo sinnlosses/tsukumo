@@ -31,25 +31,20 @@ describe("parsePhaseResult", () => {
     ).toEqual({ position: NUMBERED, outcome: "stopped", reason: "架空の理由。" })
   })
 
-  it("step だけなら段の id の位置で読む", () => {
-    expect(parsePhaseResult({ step: "架空の段", outcome: "skipped" })).toEqual({
-      position: { kind: "step", step: "架空の段" },
-      outcome: "skipped",
-    })
-  })
-
-  it("step と phase・count の両方があれば step を使う", () => {
-    expect(parsePhaseResult({ step: "架空の段", phase: 1, count: 2, outcome: "skipped" })).toEqual({
-      position: { kind: "step", step: "架空の段" },
-      outcome: "skipped",
-    })
-  })
-
-  it("step も phase・count も無ければ位置なしで読む", () => {
-    expect(parsePhaseResult({ outcome: "skipped" })).toEqual({
-      position: { kind: "unplaced" },
-      outcome: "skipped",
-    })
+  it.each([
+    [
+      "step だけなら段の id の位置",
+      { step: "架空の段", outcome: "skipped" },
+      { kind: "step", step: "架空の段" },
+    ],
+    [
+      "step と phase・count の両方があれば step",
+      { step: "架空の段", phase: 1, count: 2, outcome: "skipped" },
+      { kind: "step", step: "架空の段" },
+    ],
+    ["どちらも無ければ位置なし", { outcome: "skipped" }, { kind: "unplaced" }],
+  ])("%sで読む", (_, input, position) => {
+    expect(parsePhaseResult(input)).toEqual({ position, outcome: "skipped" })
   })
 
   it.each([

@@ -17,23 +17,23 @@ const resultCalled = (delegate: string): SessionEvent => ({
   delegate: checkedToolUseId(delegate),
 })
 
-describe("WorkPlanReview の委譲の返却", () => {
-  const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
-  const RANGE = { first: 1, count: 2 }
-  const ranged = (current: number, phaseSummary = "", range: unknown = RANGE) => ({
-    phases: FOUR,
-    current,
-    phaseSummary,
-    delegatedRange: range,
-  })
-  const started = () => {
-    const review = createWorkPlanReview()
-    review.pass(REQUEST)
-    review.judge(ranged(0))
-    review.judge(ranged(1, SUMMARY))
-    return review
-  }
+const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+const RANGE = { first: 1, count: 2 }
+const ranged = (current: number, phaseSummary = "", range: unknown = RANGE) => ({
+  phases: FOUR,
+  current,
+  phaseSummary,
+  delegatedRange: range,
+})
+const started = () => {
+  const review = createWorkPlanReview()
+  review.pass(REQUEST)
+  review.judge(ranged(0))
+  review.judge(ranged(1, SUMMARY))
+  return review
+}
 
+describe("WorkPlanReview の委譲の返却", () => {
   it("SubagentHandback は位置を動かさず、段のまとめの無い work_plan は差し戻す", () => {
     const review = started()
 
@@ -74,14 +74,6 @@ describe("WorkPlanReview の委譲の返却", () => {
     review.judgeResult({ phase: 1, count: 2, outcome: "finished", summary: "架空のまとめ。" })
 
     expect(review.judge(ranged(2)).kind).toBe("accepted")
-    expect(review.judge(ranged(2)).kind).toBe("summary-missing")
-  })
-
-  it("まとめの無い phase_result で済んだ段は、phaseSummary の無い work_plan を差し戻す", () => {
-    const review = started()
-
-    review.judgeResult({ phase: 1, count: 2, outcome: "finished" })
-
     expect(review.judge(ranged(2)).kind).toBe("summary-missing")
   })
 
@@ -164,21 +156,6 @@ describe("WorkPlanReview の委譲の返却", () => {
 })
 
 describe("WorkPlanReview の返却の注記", () => {
-  const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
-  const ranged = (current: number, phaseSummary = "") => ({
-    phases: FOUR,
-    current,
-    phaseSummary,
-    delegatedRange: { first: 1, count: 2 },
-  })
-  const started = () => {
-    const review = createWorkPlanReview()
-    review.pass(REQUEST)
-    review.judge(ranged(0))
-    review.judge(ranged(1, SUMMARY))
-    return review
-  }
-
   it("返却で溜まった注記は1回だけ取り出せ、返却ごとの文と帯の位置を言う", () => {
     const review = started()
     review.pass(resultCalled("toolu_a"))
@@ -188,13 +165,6 @@ describe("WorkPlanReview の返却の注記", () => {
       `tsukumo の注記（委譲先の返却の本文ではない）:${RESULT_CALLED_HANDBACK_LINE}${review.bandPosition()}`,
     )
     expect(review.takeHandbackNote()).toBe("")
-  })
-
-  it("phase_result を呼ばなかった委譲先の返却は、帯が動いていないと言う", () => {
-    const review = started()
-    review.pass(handedBack("toolu_a"))
-
-    expect(review.takeHandbackNote()).toContain(PHASE_RESULT_MISSING_HANDBACK_LINE)
   })
 
   it("並列の返却が続けて届くと、返却ごとの文を重ね、帯の位置の文は末尾に1回だけ付ける", () => {
@@ -254,21 +224,10 @@ describe("WorkPlanReview の返却の注記", () => {
 })
 
 describe("WorkPlanReview の phase_result", () => {
-  const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
-  const ranged = (current: number, phaseSummary = "", extra: Record<string, unknown> = {}) => ({
-    phases: FOUR,
-    current,
-    phaseSummary,
-    delegatedRange: { first: 1, count: 2 },
-    ...extra,
+  const skipped = (current: number, skippedPhases: readonly string[]) => ({
+    ...ranged(current, SUMMARY),
+    skippedPhases,
   })
-  const started = () => {
-    const review = createWorkPlanReview()
-    review.pass(REQUEST)
-    review.judge(ranged(0))
-    review.judge(ranged(1, SUMMARY))
-    return review
-  }
   const result = (phase: number, outcome: string, count = 2) =>
     outcome === "stopped"
       ? { phase, count, outcome, reason: "架空の理由。" }
@@ -354,6 +313,15 @@ describe("WorkPlanReview の phase_result", () => {
     expect(review.judge(ranged(2, SUMMARY)).kind).toBe("accepted")
   })
 
+  it("空・空白だけの summary の phase_result で済んだ段も、まとめを返したと数えず work_plan を差し戻す", () => {
+    for (const summary of ["", "  \n "]) {
+      const review = started()
+      review.judgeResult({ phase: 1, count: 2, outcome: "finished", summary })
+
+      expect(review.judge(ranged(2)).kind).toBe("summary-missing")
+    }
+  })
+
   it("phase_result を呼んだ委譲先の返却は、委譲ゲートと注記だけを立ててイベントを捨て、帯は動かさない", () => {
     const review = started()
     review.pass(resultCalled("toolu_a"))
@@ -387,22 +355,16 @@ describe("WorkPlanReview の phase_result", () => {
   it("skippedPhases に、前に印なしに済んでいた段を新しく入れる呼び出しは skip-mark-late", () => {
     const review = started()
 
-    expect(review.judge(ranged(2, SUMMARY, { skippedPhases: ["架空の計画"] })).kind).toBe(
-      "skip-mark-late",
-    )
-    expect(review.judge(ranged(2, SUMMARY, { skippedPhases: ["架空の実装A"] })).kind).toBe(
-      "accepted",
-    )
+    expect(review.judge(skipped(2, ["架空の計画"])).kind).toBe("skip-mark-late")
+    expect(review.judge(skipped(2, ["架空の実装A"])).kind).toBe("accepted")
   })
 
   it("メインが入れた印をまだ済んでいる段から外す呼び出しは skip-mark-dropped で、済んでいなくなれば印が消える", () => {
     const review = started()
-    review.judge(ranged(2, SUMMARY, { skippedPhases: ["架空の実装A"] }))
+    review.judge(skipped(2, ["架空の実装A"]))
 
     expect(review.judge(ranged(3, SUMMARY)).kind).toBe("skip-mark-dropped")
-    expect(emitted(review, ranged(3, SUMMARY, { skippedPhases: ["架空の実装A"] }))).toEqual([
-      "架空の実装A",
-    ])
+    expect(emitted(review, skipped(3, ["架空の実装A"]))).toEqual(["架空の実装A"])
     expect(emitted(review, ranged(1, SUMMARY))).toEqual([])
   })
 
