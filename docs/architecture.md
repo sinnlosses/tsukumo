@@ -186,3 +186,4 @@
 | `docs/architecture/adr/0102-diary-nudge-and-reply.md`                           | 白紙の今日だけを区画の中で誘い、日記へのひとことは区画で返して次の日記の材料にする                    | 採用                   |
 | `docs/architecture/adr/0103-browser-app-frame-support-boundaries.md`            | ブラウザの画面の切り替え・枠・共有の語彙と状態の境界を分ける                                          | 採用                   |
 | `docs/architecture/adr/0104-work-estimate-against-actual.md`                    | 見込みを work_plan の欄で受け取り、結論の行で実際と並べ、倍率をいまの様子で返す                       | 採用                   |
+| `docs/architecture/adr/0105-phone-work-screen-parity-second.md`                 | 狭い画面を広い画面に寄せる第2弾: 背景・席・押せる立ち絵・尾・入力欄の札・2段の頭                      | 採用                   |

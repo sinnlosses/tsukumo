@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>狭い画面の仕事画面を広い画面に寄せる 第2弾 — 今と案（2026-12-01）</title>
+<style>
+  :root { color-scheme: dark; --bg: #15131b; --ink: #ece7ef; --accent: #6fe3cd; --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent); --ink-quiet: color-mix(in srgb, var(--ink) 52%, transparent); --line: color-mix(in srgb, var(--ink) 12%, transparent); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  main { max-width: 1340px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 40px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+  p, li, td { color: var(--ink-soft); }
+  code { font: 12.5px/1.5 ui-monospace, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 1px 5px; border-radius: 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  figure { margin: 0; width: 300px; }
+  figure.w360 { width: 277px; }
+  figure.wide { width: 620px; }
+  figure img { width: 100%; display: block; border-radius: 14px; border: 1px solid var(--line); }
+  figure.rec img { border: 2px solid var(--accent); }
+  figcaption { color: var(--ink-quiet); font-size: 12px; margin-top: 6px; }
+  figcaption b { color: var(--ink); }
+  .mark { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 999px; background: var(--accent); color: #10201c; font-size: 11px; font-weight: 700; line-height: 18px; }
+  figure.pick img { border: 2px solid #f0c674; }
+  .mark.pick { background: #f0c674; color: #2a2210; }
+  .order { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid #f0c674; background: color-mix(in srgb, #f0c674 8%, transparent); color: var(--ink); font-size: 13px; }
+  .why { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--ink-soft); font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; margin: 8px 0; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-quiet); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>狭い画面（760px 以下）の仕事画面を広い画面に寄せる 第2弾 — 今と案</h1>
+  <p>利用者の依頼（2026-12-01）の6点: ①仕事画面の背景 ②アイテムの席 ③立ち絵を押したときのリアクション ④吹き出しの尻尾 ⑤入力欄の最下部のモデル・effort・許可モード ⑥広い画面と同じヘッダー。前提は ADR 0100 の形（ピルと ≡ の頭・右寄せの依頼・124×150px の立ち絵・同じボタン）。</p>
+  <p>案の画は <code>scene.html?…</code>（先頭のコメントに引数の一覧）を 390×844（⑥は 360×844 も）で撮った近似。1枚で動かしたのはその論点だけで、ほかは今の形のまま。今の画は疑似セッション（<code>capture-view --scene report-tool</code>）で撮った実物で、手元のパック（唐傘）で描かれている。案は前回の見本と同じく同梱の tsukumo で描いた。アイテムの画は見本用の仮の絵。緑の枠と「推奨」の札が書き手の推奨。黄の枠と「選んだ案」の札が、利用者が 2026-12-01 に選んだ案（推奨と違うのは ⑤ だけ）。</p>
+
+  <h2>利用者が選んだ案（2026-12-01）</h2>
+  <table>
+    <tr><th>論点</th><th>選んだ案</th><th>添えられた注文</th></tr>
+    <tr><td>① 背景</td><td>A 全面に同じ覆い（<code>bg-a.png</code>）</td><td>—</td></tr>
+    <tr><td>② 席</td><td>A 3席を立ち絵の箱の中に縮めて（<code>seat-a.png</code>）</td><td>—</td></tr>
+    <tr><td>③ 押す</td><td>A 立ち絵は掛け直し・吹き出しはログ／漫符は faceAt（<code>press-a.png</code>）</td><td>—</td></tr>
+    <tr><td>④ 尻尾</td><td>A 左辺から真横（<code>tail-a.png</code>・<code>tail-a-face.png</code>）</td><td>—</td></tr>
+    <tr><td>⑤ 入力欄</td><td>C 3つの札を印だけで並べる（<code>comp-c.png</code>）</td><td>見本の丸いボタン（＋・3つの札・送る）は丸すぎる。角丸の細いスマートなピル状にする（見本に画は無い）</td></tr>
+    <tr><td>⑥ 頭</td><td>A 2段（<code>head-a-390.png</code>・<code>head-a-360.png</code>・<code>head-a-run-360.png</code>）</td><td>—</td></tr>
+  </table>
+  <p>言葉と見本が食い違ったら見本が勝つ。ただし ⑤ のピル状は見本に無いので、形は ADR の「見本と違う決定」が決める。</p>
+
+  <h2>今（比べるときの基準）</h2>
+  <div class="row">
+    <figure><img src="now-done.png" alt="" /><figcaption>今の狭い画面（終わった場面）— 無地の地、アイテムなし、吹き出しは角を1つ尖らせるだけ、モデル・effort・許可モードと名乗り・門・歯車は ≡ の引き出しの中</figcaption></figure>
+    <figure class="wide"><img src="pc-done.png" alt="" /><figcaption>広い画面（寄せる先）— 背景と覆い、立ち絵の足元のアイテム、左辺から出る尻尾、入力欄の下の行のモデル・effort・許可モード、上端の帯（名乗り・門・歯車）</figcaption></figure>
+  </div>
+
+  <h2>推奨を全部当てた形</h2>
+  <div class="row">
+    <figure class="rec"><img src="rec-done.png" alt="" /><figcaption>終わった場面。①A ②A ③A（押した直後）④A ⑤B ⑥A</figcaption></figure>
+    <figure class="rec"><img src="rec-run.png" alt="" /><figcaption>作業中の場面。止めるボタンは ADR 0100 のまま入力欄の箱の右下</figcaption></figure>
+  </div>
+
+  <h2>論点1 仕事画面の背景と、どこまで透かすか</h2>
+  <p>覆い（<code>--character-veil</code>）はパックの既定 0.75・下限 0.7。下限は今も字と地の組で 4.5:1 を保つ値として決めてあり（<code>MIN_BACKGROUND_VEIL</code>・<code>--character-background-veil-floor</code>）、どの案でも本文の字はその上に乗る。</p>
+  <div class="row">
+    <figure><img src="bg-before.png" alt="" /><figcaption><b>前</b> 背景を敷かない（ADR 0100 の形。案の比べる元）</figcaption></figure>
+    <figure class="pick"><img src="bg-a.png" alt="" /><figcaption><b>案A 全面に同じ覆い</b><span class="mark">推奨</span><span class="mark pick">選んだ案</span> — 画面全体に背景と覆い 0.75 を敷き、頭はすりガラスの帯（<code>--panel-glass-strip</code>）、入力欄は今の濃いガラスのまま</figcaption></figure>
+    <figure><img src="bg-b.png" alt="" /><figcaption><b>案B 立ち絵の段の後ろだけ</b> — 頭と本文は無地のまま、立ち絵の段と入力欄の後ろにだけ下限 0.7 で敷き、本文との境は 48px でぼかす</figcaption></figure>
+  </div>
+  <p class="why">推奨A: 広い画面と雑談の狭い画面と同じ1つの敷き方（<code>.layout-ground::before</code> の <code>display: none</code> を外すだけ）で、字の読みやすさは覆いの下限が既に保証している。</p>
+
+  <h2>論点2 アイテムの3つの席</h2>
+  <p>どの案も段の高さ（立ち絵 150px＋余白）は増やさず、本文の上には重ねない。広い画面の席（<code>item-seat.css</code>）は、左上が立ち絵の後ろの頭上・左下と右下が立ち絵の手前の足元。</p>
+  <div class="row">
+    <figure class="pick"><img src="seat-a.png" alt="" /><figcaption><b>案A 3席を立ち絵の箱の中に縮めて</b><span class="mark">推奨</span><span class="mark pick">選んだ案</span> — 左上は立ち絵の後ろの頭の横（高さ約 52px）、左下・右下は足元の手前（約 40px）。広い画面を半分にした同じ置き方</figcaption></figure>
+    <figure><img src="seat-b.png" alt="" /><figcaption><b>案B 足元の2席だけ</b> — 左上の席を出さず、左下・右下を一回り大きく（約 50px）。頭の横が空き、顔が隠れない</figcaption></figure>
+    <figure><img src="seat-c.png" alt="" /><figcaption><b>案C 段の右端に3つ並べる</b> — 立ち絵から離して吹き出しの右の床に並べる。吹き出しの幅が約 120px 狭くなり、セリフの行が倍に増える</figcaption></figure>
+  </div>
+  <p class="why">推奨A: 広い画面で置いた3つがそのまま同じ関係で見え、席を減らさずに段の高さも吹き出しの幅も変えない。</p>
+
+  <h2>論点3 立ち絵を押したときのリアクションと、押し分け</h2>
+  <p>画は押した直後（掛け直しの漫符とエフェクト）を、押せる範囲を破線の注記で重ねて撮った（注記は見本だけのもの）。押す口はどれも 40px 以上。</p>
+  <div class="row">
+    <figure class="pick"><img src="press-a.png" alt="" /><figcaption><b>案A 立ち絵は掛け直し・吹き出しはログ／漫符は faceAt</b><span class="mark">推奨</span><span class="mark pick">選んだ案</span> — 漫符は <code>faceAt</code> で顔の横に、エフェクト（光と粒）は立ち絵の箱いっぱいに重ねる</figcaption></figure>
+    <figure><img src="press-b.png" alt="" /><figcaption><b>案B 押し分けはAと同じ／漫符は箱の右上に固定</b> — <code>faceAt</code> を使わず、漫符は立ち絵の箱の右上の角に出す。パックごとの顔の位置に左右されないが、顔から離れる</figcaption></figure>
+    <figure><img src="press-c.png" alt="" /><figcaption><b>案C 立ち絵と吹き出しを1つの口に</b> — どこを押しても掛け直し。ログは時刻の横の「ログ ›」の札（高さ 32px、押す範囲は 40px）から開く</figcaption></figure>
+  </div>
+  <p class="why">推奨A: 立ち絵と吹き出しは左右に分かれた別の箱で押し間違えにくく、ログの口（吹き出し）が今のまま残る。<code>faceAt</code> は広い画面と同じ値なので、漫符が顔に付く見え方がそろう。</p>
+
+  <h2>論点4 吹き出しの尻尾</h2>
+  <div class="row">
+    <figure class="pick"><img src="tail-a.png" alt="" /><figcaption><b>案A 左辺から真横</b><span class="mark">推奨</span><span class="mark pick">選んだ案</span> — 広い画面（<code>stage/balloon.css</code>）と同じ二重の三角（8px）を左辺の下寄りから。角はすべて丸める</figcaption></figure>
+    <figure><img src="tail-b.png" alt="" /><figcaption><b>案B 左下の角から斜め下へ</b> — 今の尖った角を伸ばした曲線の尾。立ち絵の足元を指し、顔からは遠い</figcaption></figure>
+    <figure><img src="tail-c.png" alt="" /><figcaption><b>案C 左辺の上寄りから顔の方へ</b> — 尾を吹き出しの上端近くに付け、斜め上の顔へ向ける。セリフが短く1行だと位置が下がり顔へ届かない</figcaption></figure>
+    <figure class="pick"><img src="tail-a-face.png" alt="" /><figcaption><b>案A・素材が無いパック</b><span class="mark pick">選んだ案</span> — 丸い顔（34px）のときも同じ三角を左辺の下寄りから。顔の高さと尾の高さがほぼそろう</figcaption></figure>
+  </div>
+  <p class="why">推奨A: 広い画面と同じ形・同じ CSS で済み、立ち絵でも丸い顔でも同じ位置で破綻しない。</p>
+
+  <h2>論点5 入力欄の最下部の1行</h2>
+  <p>3案とも、入力欄を広い画面と同じ「書く欄の下に1行」の箱にする（高さは約 44px から約 96px へ）。モデル・effort・許可モードは引き出しの段から外し、入力欄だけに置く（同じものを2か所に出さない）。</p>
+  <div class="row">
+    <figure><img src="comp-a.png" alt="" /><figcaption><b>案A 送るボタンの隣のメニュー1つに3つとも畳む</b> — ＋ … 「Opus · Medium · 盾 ▾」 ↑。札を押すと下からの板にモデル・effort・許可モード（下の画）</figcaption></figure>
+    <figure class="rec"><img src="comp-b.png" alt="" /><figcaption><b>案B 公式アプリの形＋許可モードの札</b><span class="mark">推奨</span> — ＋・「盾 自動判定 ▾」 … 「Opus · Medium ▾」 ↑。送るボタンの隣のメニューはモデルと effort だけ（下の画）</figcaption></figure>
+    <figure class="pick"><img src="comp-c.png" alt="" /><figcaption><b>案C 3つの札を印だけで並べる</b><span class="mark pick">選んだ案</span> — ＋・モデル・effort・許可モードの印（今の引き出しと同じ印）を左に並べ、↑ は右端。字が無く、今の値は押すまで読めない</figcaption></figure>
+  </div>
+  <p class="order">利用者の注文（2026-12-01）: 案C を採る。ただし画の丸いボタン（＋・3つの札・送る）は丸すぎるので、角丸の細いスマートなピル状にする。ピル状の画は見本に無く、寸法は ADR の「見本と違う決定」が決める。</p>
+  <div class="row" style="margin-top:14px">
+    <figure><img src="comp-a-menu.png" alt="" /><figcaption>案A のメニュー — モデル・effort・許可モードを1枚の板に</figcaption></figure>
+    <figure class="rec"><img src="comp-b-menu.png" alt="" /><figcaption>案B のメニュー — モデルと effort（公式アプリのモデルのメニューと同じ持ち方）</figcaption></figure>
+  </div>
+  <p class="why">推奨B: 送るボタンの隣にモデルのメニューを置くのは公式アプリと同じで、許可モードは安全に関わるので畳まずに今の値を字で見せる。390px でも1行に収まる。</p>
+
+  <h2>論点6 広い画面と同じヘッダーと、ピル・≡ の頭</h2>
+  <p>広い画面の帯（<code>presentational-screen-nav.tsx</code>）は名乗り（顔・セッションの札）・門（仕事・雑談｜キャラ・トークン・成果）・歯車。狭い画面の門は字を落として印だけ（押す範囲 40px）にする。どちらの案も ≡ の引き出しに残るのは「やり取り・タスク・使用量」のタブと「新しいやり取り」だけ。</p>
+  <div class="row">
+    <figure class="pick"><img src="head-a-390.png" alt="" /><figcaption><b>案A 2段（帯の下にピルと ≡）</b><span class="mark">推奨</span><span class="mark pick">選んだ案</span> 390px — 1段目が広い画面と同じ並びの帯、2段目が ADR 0100 の頭。頭は約 62px から約 114px に</figcaption></figure>
+    <figure class="w360 pick"><img src="head-a-360.png" alt="" /><figcaption>案A 360px<span class="mark pick">選んだ案</span> — セッションの札を落として顔だけ（札は顔を押した先の名乗りのメニューで読む）</figcaption></figure>
+    <figure class="w360 pick"><img src="head-a-run-360.png" alt="" /><figcaption>案A 360px・作業中<span class="mark pick">選んだ案</span> — ピルの「位置 フェーズ名」は省略記号で切れる</figcaption></figure>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <figure><img src="head-b-390.png" alt="" /><figcaption><b>案B 1行（顔・ピル・≡）</b> 390px — 顔が名乗りと門のメニューの口を兼ね、右下の小さな印が今の門。頭は約 62px のまま</figcaption></figure>
+    <figure class="w360"><img src="head-b-360.png" alt="" /><figcaption>案B 360px — ピルの幅が約 236px</figcaption></figure>
+    <figure class="w360"><img src="head-b-run-360.png" alt="" /><figcaption>案B 360px・作業中 — フェーズ名は「2/4 集計の関…」まで</figcaption></figure>
+    <figure><img src="head-b-menu.png" alt="" /><figcaption>案B 顔を押したメニュー — 名乗り・仕事・雑談・ほかの画面・設定</figcaption></figure>
+  </div>
+  <p class="why">推奨A: 広い画面と同じ並びが同じ上端にあり、門が1回で押せる。案B は門を開くのが2回押しで、広い画面と並びも違う。代わりに本文の見える高さが約 52px 縮む。</p>
+
+  <h2>推奨のまとめと、見本で決めきれなかったこと</h2>
+  <table>
+    <tr><th>論点</th><th>推奨</th><th>理由（1行）</th></tr>
+    <tr><td>① 背景</td><td>A 全面に同じ覆い</td><td>広い画面・雑談と同じ1つの敷き方で、字は覆いの下限が保証する</td></tr>
+    <tr><td>② 席</td><td>A 3席を立ち絵の箱の中に縮めて</td><td>席を減らさず、段の高さも吹き出しの幅も変えない</td></tr>
+    <tr><td>③ 押す</td><td>A 立ち絵は掛け直し・吹き出しはログ／漫符は faceAt</td><td>押す箱が左右に分かれていて、ログの口が今のまま残る</td></tr>
+    <tr><td>④ 尻尾</td><td>A 左辺から真横</td><td>広い画面と同じ CSS で、丸い顔でも破綻しない</td></tr>
+    <tr><td>⑤ 入力欄</td><td>B 公式アプリの形＋許可モードの札</td><td>モデルの口は公式アプリと同じ位置、許可モードは畳まずに字で見せる</td></tr>
+    <tr><td>⑥ 頭</td><td>A 2段</td><td>広い画面と同じ並びで門が1回で押せる（本文は約 52px 縮む）</td></tr>
+  </table>
+  <ul>
+    <li>①⑥⑤を全部採ると、頭（約 +52px）と入力欄（約 +52px）で本文の見える高さが今より約 100px 縮む（<code>rec-done.png</code>）。キーボードが出たときの縮め方は実装で撮って決める</li>
+    <li>② 左上の席は立ち絵の頭の横に入るので、顔の横に大きく張り出す立ち絵のパックでは顔に重なる。パックごとの差は見本では1つ（tsukumo）しか見ていない</li>
+    <li>③ エフェクトの強さ（光の濃さ・粒の数）は静止画では決めきれない。動きは実装で広い画面と並べて見る</li>
+    <li>⑤ 拡張思考の切り替え（公式アプリのモデルのメニューにある3つ目）を tsukumo が持つかは別の論点。持たないなら案B のメニューはモデルと effort の2つ</li>
+    <li>⑥ 案A の 360px で落とすセッションの札の行き先（顔を押した先で読む、で良いか）と、雑談の頭も同じ2段にするか</li>
+  </ul>
+</main>
+</body>
+</html>
