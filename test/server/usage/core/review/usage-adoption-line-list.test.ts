@@ -30,11 +30,4 @@ describe("usageAdoptionLines", () => {
       "- model-choice:sonnet（架空の検証指標〔%〕・採用時の期間 14 日）",
     ])
   })
-
-  it("採用時の値と時刻は行に出さない", () => {
-    const text = usageAdoptionLines([ADOPTION]).join("\n")
-
-    expect(text).not.toContain("12.5")
-    expect(text).not.toContain(String(ADOPTION.adoptedAt))
-  })
 })

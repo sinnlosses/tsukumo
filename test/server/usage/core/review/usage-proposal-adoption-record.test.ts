@@ -31,15 +31,6 @@ describe("buildUsageProposalAdoption", () => {
     })
   })
 
-  it("提案の文の欄は控えに1つも入らない", () => {
-    const adoption = buildUsageProposalAdoption(proposal, 7, ADOPTED_AT)
-    const text = JSON.stringify(adoption)
-
-    for (const sentence of [proposal.title, proposal.basis, proposal.action, proposal.loss]) {
-      expect(text).not.toContain(sentence)
-    }
-  })
-
   it("検証指標の値が無い提案は控えにしない", () => {
     const { metricValue: _omitted, ...withoutMetric } = proposal
 

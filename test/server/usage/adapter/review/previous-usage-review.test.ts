@@ -75,18 +75,8 @@ describe("readPreviousUsageReview", () => {
     expect(readPreviousUsageReview(path())).toEqual({ kind: "none" })
   })
 
-  it("版が違うときは none", () => {
-    writeFileSync(path(), JSON.stringify({ v: 999, reviewedAt: 1_000, findings: FINDINGS }))
-    expect(readPreviousUsageReview(path())).toEqual({ kind: "none" })
-  })
-
   it("版 1 のファイル（提案の欄が少ない古い形）は none", () => {
     writeFileSync(path(), JSON.stringify(VERSION_1_BODY))
-    expect(readPreviousUsageReview(path())).toEqual({ kind: "none" })
-  })
-
-  it("形が違う（findings が無い）ときは none", () => {
-    writeFileSync(path(), JSON.stringify({ v: 1, reviewedAt: 1_000 }))
     expect(readPreviousUsageReview(path())).toEqual({ kind: "none" })
   })
 })

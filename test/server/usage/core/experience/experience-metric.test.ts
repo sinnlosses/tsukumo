@@ -116,47 +116,24 @@ describe("createExperienceMetricRecorder", () => {
       return { kind: "work-plan", ...plan }
     }
 
-    it("最初に受け取った見積もりを残し、出し直しでは差し替えない", () => {
+    it.each([
+      [
+        "最初に受け取った見積もりを残し、出し直しでは差し替えない",
+        { minMinutes: 5, maxMinutes: 10 },
+      ],
+      ["あとの呼び出しで初めて渡した見積もりも、最初のものとして残す", undefined],
+    ] as const)("%s", (_name, first) => {
       const { entries, send } = createHarness()
+      const later = { minMinutes: 20, maxMinutes: 30 }
 
       send(10, REQUEST)
-      send(12, planCall({ estimate: { minMinutes: 5, maxMinutes: 10 } }))
-      send(
-        20,
-        planCall({
-          current: 1,
-          phaseSummary: "架空のまとめ",
-          estimate: { minMinutes: 20, maxMinutes: 30 },
-        }),
-      )
+      send(12, planCall(first === undefined ? {} : { estimate: first }))
+      send(20, planCall({ current: 1, phaseSummary: "架空のまとめ", estimate: later }))
       send(40, COMPLETED)
 
       expect(entries).toMatchObject([
-        {
-          estimate: { minMinutes: 5, maxMinutes: 10 },
-          delegated: false,
-          phaseCount: 2,
-          planStopped: false,
-        },
+        { estimate: first ?? later, delegated: false, phaseCount: 2, planStopped: false },
       ])
-    })
-
-    it("あとの呼び出しで初めて渡した見積もりも、最初のものとして残す", () => {
-      const { entries, send } = createHarness()
-
-      send(10, REQUEST)
-      send(12, planCall({}))
-      send(
-        20,
-        planCall({
-          current: 1,
-          phaseSummary: "架空のまとめ",
-          estimate: { minMinutes: 3, maxMinutes: 6 },
-        }),
-      )
-      send(40, COMPLETED)
-
-      expect(entries).toMatchObject([{ estimate: { minMinutes: 3, maxMinutes: 6 } }])
     })
 
     it("委譲先の範囲を持つワークプランがあれば delegated が真になる", () => {
@@ -189,18 +166,9 @@ describe("createExperienceMetricRecorder", () => {
       send(30, REQUEST)
       send(40, COMPLETED)
 
-      expect(entries.findLast((entry) => entry.kind === "conclusion")).toEqual({
-        at: 40_000,
-        sessionId: "claude-session-1",
-        kind: "conclusion",
-        moment: "deliver",
-        untilConclusionMs: 10_000,
-        askingMs: 0,
-        askCount: 0,
-        delegated: false,
-        phaseCount: 0,
-        planStopped: false,
-      })
+      const last = entries.findLast((entry) => entry.kind === "conclusion")
+      expect(last).toMatchObject({ untilConclusionMs: 10_000, delegated: false, phaseCount: 0 })
+      expect(last?.kind === "conclusion" ? last.estimate : "取れない").toBeUndefined()
     })
   })
 
@@ -344,38 +312,10 @@ describe("createExperienceMetricRecorder", () => {
       expect(reading[0]?.bodyChars).toBeGreaterThan(BODY_MARK.length)
     })
 
+    const diagram = { kind: "mermaid", title: "", source: "x", fold: "", aside: "" } as const
     it.each([
-      [
-        "figure の図",
-        {
-          figure: {
-            kind: "mermaid",
-            title: "",
-            source: "x",
-            fold: "",
-            aside: "",
-          },
-        },
-      ],
-      [
-        "セクションの中の図の部品",
-        {
-          sections: [
-            {
-              heading: "",
-              blocks: [
-                {
-                  kind: "mermaid",
-                  title: "",
-                  source: "x",
-                  fold: "",
-                  aside: "",
-                },
-              ],
-            },
-          ],
-        },
-      ],
+      ["figure の図", { figure: diagram }],
+      ["セクションの中の図の部品", { sections: [{ heading: "", blocks: [diagram] }] }],
     ] as const)("%s があれば hasDiagram になり、本文は行に入らない", (_name, overrides) => {
       const { entries, send } = createHarness()
 

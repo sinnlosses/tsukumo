@@ -188,35 +188,23 @@ describe("usageReviewQueryOptions", () => {
 
   it("形は合っていても条に外れる結果は、直し方つきで差し戻される", async () => {
     const events: SessionEvent[] = []
-
-    const reply = await callTool(
-      tsukumoServerOf(reviewOptions(events, ["unused-mcp:example-server"])),
-      "usage_review_result",
-      { ...VALID_FINDINGS, headline: " ", proposals: [VALID_PROPOSAL, VALID_PROPOSAL] },
-    )
-
-    expect(reply.isError).toBe(true)
-    expect(reply.text).toContain("`headline` が空")
-    expect(reply.text).toContain("同じ `kind` と `target` の組が1件重なっている")
-    expect(reply.text).toContain("利用者が見送った提案が2件入っている")
-    expect(events).toEqual([])
-  })
-
-  it("提案が上限を超えると差し戻される", async () => {
-    const events: SessionEvent[] = []
-    const proposals = ["a", "b", "c", "d", "e", "f"].map((target) => ({
+    const others = ["a", "b", "c", "d"].map((target) => ({
       ...VALID_PROPOSAL,
       kind: "tool-result",
       target,
     }))
 
-    const reply = await callTool(tsukumoServerOf(reviewOptions(events)), "usage_review_result", {
-      ...VALID_FINDINGS,
-      proposals,
-    })
+    const reply = await callTool(
+      tsukumoServerOf(reviewOptions(events, ["unused-mcp:example-server"])),
+      "usage_review_result",
+      { ...VALID_FINDINGS, headline: " ", proposals: [VALID_PROPOSAL, VALID_PROPOSAL, ...others] },
+    )
 
     expect(reply.isError).toBe(true)
+    expect(reply.text).toContain("`headline` が空")
     expect(reply.text).toContain("提案が6件ある")
+    expect(reply.text).toContain("同じ `kind` と `target` の組が1件重なっている")
+    expect(reply.text).toContain("利用者が見送った提案が2件入っている")
     expect(events).toEqual([])
   })
 })

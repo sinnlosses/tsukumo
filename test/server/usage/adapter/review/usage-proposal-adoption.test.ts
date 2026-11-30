@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs"
+import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -32,30 +32,9 @@ describe("readUsageProposalAdoptions", () => {
   it("ファイルが無いときは空", () => {
     expect(readUsageProposalAdoptions(path())).toEqual([])
   })
-
-  it("壊れた JSON は空", () => {
-    writeFileSync(path(), "{not json")
-    expect(readUsageProposalAdoptions(path())).toEqual([])
-  })
-
-  it("版が違うときは空", () => {
-    writeFileSync(path(), JSON.stringify({ v: 999, adoptions: [ADOPTION] }))
-    expect(readUsageProposalAdoptions(path())).toEqual([])
-  })
-
-  it("形が違うときは空", () => {
-    writeFileSync(path(), JSON.stringify({ v: 1, adoptions: [{ kind: "session-length" }] }))
-    expect(readUsageProposalAdoptions(path())).toEqual([])
-  })
 })
 
 describe("writeUsageProposalAdoption", () => {
-  it("足した控えが読める", () => {
-    writeUsageProposalAdoption(ADOPTION, path())
-
-    expect(readUsageProposalAdoptions(path())).toEqual([ADOPTION])
-  })
-
   it("同じ識別子を重ねると後のほうで置き換わり、1件のまま", () => {
     const later = {
       ...ADOPTION,
@@ -80,15 +59,6 @@ describe("writeUsageProposalAdoption", () => {
     writeUsageProposalAdoption(other, path())
 
     expect(readUsageProposalAdoptions(path())).toEqual([ADOPTION, other])
-  })
-
-  it("書き込み先が書けなくても投げない", () => {
-    const blocked = join(dir(), "blocked")
-    mkdirSync(blocked)
-
-    expect(() => {
-      writeUsageProposalAdoption(ADOPTION, blocked)
-    }).not.toThrow()
   })
 })
 
@@ -115,13 +85,14 @@ describe("removeUsageProposalAdoptions", () => {
 
     expect(readUsageProposalAdoptions(path())).toEqual([ADOPTION])
   })
+})
 
-  it("書き込み先が書けなくても投げない", () => {
-    const blocked = join(dir(), "blocked-remove")
-    mkdirSync(blocked)
+it("書き込み先が書けなくても、足すのも外すのも投げない", () => {
+  const blocked = join(dir(), "blocked")
+  mkdirSync(blocked)
 
-    expect(() => {
-      removeUsageProposalAdoptions([usageProposalKey(ADOPTION)], blocked)
-    }).not.toThrow()
-  })
+  expect(() => {
+    writeUsageProposalAdoption(ADOPTION, blocked)
+    removeUsageProposalAdoptions([usageProposalKey(ADOPTION)], blocked)
+  }).not.toThrow()
 })

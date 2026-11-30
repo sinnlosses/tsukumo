@@ -8,6 +8,7 @@ import { CONTEXT_USAGE_FORMAT_VERSION } from "../../../../src/server/usage/core/
 import type { ContextUsageEntry } from "../../../../src/server/usage/core/context-usage.ts"
 import { contextUsage } from "../../../fixture/context-usage.ts"
 import { keysOf, readJsonLines } from "../../../fixture/jsonl.ts"
+import { localEpochMs } from "../../../fixture/local-time.ts"
 import { expectEveryFieldKept } from "../../../fixture/record-field.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
@@ -18,48 +19,26 @@ function root(): string {
   return join(dir(), "context-usage")
 }
 
-/** ある日のローカル時刻のエポックミリ秒（日をまたぐ心配をしない値）。 */
-function at(hour: number, minute: number, day = 22): number {
-  return Temporal.ZonedDateTime.from({
-    year: 2026,
-    month: 9,
-    day,
-    hour,
-    minute,
-    second: 0,
-    timeZone: Temporal.Now.timeZoneId(),
-  }).epochMilliseconds
-}
-
-function entry(when: number, sessionId = "claude-session-1"): ContextUsageEntry {
-  return { at: when, sessionId, mode: "work", usage: contextUsage() }
-}
-
-function readLines(fileName: string): unknown[] {
-  return readJsonLines(join(root(), fileName))
+function entry(dateTime = "2026-09-22T09:00"): ContextUsageEntry {
+  return {
+    at: localEpochMs(dateTime),
+    sessionId: "claude-session-1",
+    mode: "work",
+    usage: contextUsage(),
+  }
 }
 
 describe("createContextUsageLog", () => {
-  it("日付ごとのファイルに1行ずつ追記する", async () => {
+  it("1行の鍵は版・日時・セッションID・モード・内訳で、日時は ISO 8601（オフセット付き）。内訳の欄は入れ子の中まで全部残る", async () => {
     const log = createContextUsageLog(root())
+    const written = entry()
 
-    log.append(entry(at(9, 0), "claude-session-1"))
-    log.append(entry(at(23, 30), "claude-session-2"))
-    log.append(entry(at(1, 15, 23), "claude-session-3"))
+    log.append(written)
     await log.flush()
 
-    expect(readdirSync(root()).toSorted()).toEqual(["2026-09-22.jsonl", "2026-09-23.jsonl"])
-    expect(readLines("2026-09-22.jsonl").length).toBe(2)
-    expect(readLines("2026-09-23.jsonl").length).toBe(1)
-  })
-
-  it("1行の鍵は版・日時・セッションID・モード・内訳で、日時は ISO 8601（オフセット付き）", async () => {
-    const log = createContextUsageLog(root())
-
-    log.append(entry(at(9, 0)))
-    await log.flush()
-
-    const [record] = readLines("2026-09-22.jsonl")
+    const lines = readJsonLines(join(root(), "2026-09-22.jsonl"))
+    expect(lines).toHaveLength(1)
+    const [record] = lines
     expect(keysOf(record)).toEqual(["v", "at", "sessionId", "mode", "usage"])
     expect(record).toMatchObject({
       v: CONTEXT_USAGE_FORMAT_VERSION,
@@ -67,26 +46,15 @@ describe("createContextUsageLog", () => {
       mode: "work",
       usage: contextUsage(),
     })
+    expectEveryFieldKept(written, record)
     // オフセットはそのマシンのローカル時刻で決まるので、頭だけを見る。
     expect(JSON.stringify(record)).toMatch(/"at":"2026-09-22T09:00:00[+-]\d{2}:\d{2}"/)
   })
 
-  it("渡された内訳の欄は、入れ子の中まで全部行に残る", async () => {
-    const log = createContextUsageLog(root())
-    const written = entry(at(9, 0))
-
-    log.append(written)
-    await log.flush()
-
-    const lines = readLines("2026-09-22.jsonl")
-    expect(lines).toHaveLength(1)
-    expectEveryFieldKept(written, lines[0])
-  })
-
   it("90日を過ぎた日付のファイルだけを消す", async () => {
     const log = createContextUsageLog(root())
-    log.append(entry(at(9, 0, 22)))
-    log.append(entry(at(9, 0, 23)))
+    log.append(entry())
+    log.append(entry("2026-09-23T09:00"))
     await log.flush()
 
     log.pruneExpired("2026-12-22")
@@ -100,7 +68,7 @@ describe("createContextUsageLog", () => {
   it("行に出てくる文字列は、鍵の名前と内訳の名前・セッションID・モード・時刻だけ", async () => {
     const log = createContextUsageLog(root())
 
-    log.append(entry(at(9, 0)))
+    log.append(entry())
     await log.flush()
 
     const [line] = readFileSync(join(root(), "2026-09-22.jsonl"), "utf8").trimEnd().split("\n")

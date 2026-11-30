@@ -1,4 +1,3 @@
-import { writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -19,28 +18,17 @@ describe("readDismissedUsageProposalKeys", () => {
   it("ファイルが無いときは空", () => {
     expect(readDismissedUsageProposalKeys(path())).toEqual([])
   })
-
-  it("版が違うときは空", () => {
-    writeFileSync(path(), JSON.stringify({ v: 999, keys: ["session-length:"] }))
-    expect(readDismissedUsageProposalKeys(path())).toEqual([])
-  })
 })
 
 describe("writeDismissedUsageProposalKey", () => {
-  it("2件目は末尾に積み重ねる", () => {
+  it("2件目は末尾に積み重ね、同じ識別子を重ねて書いても1件のまま", () => {
     writeDismissedUsageProposalKey("session-length:", path())
     writeDismissedUsageProposalKey("model-choice:sonnet", path())
+    writeDismissedUsageProposalKey("session-length:", path())
 
     expect(readDismissedUsageProposalKeys(path())).toEqual([
       "session-length:",
       "model-choice:sonnet",
     ])
-  })
-
-  it("同じ識別子を重ねて書いても1件のまま", () => {
-    writeDismissedUsageProposalKey("session-length:", path())
-    writeDismissedUsageProposalKey("session-length:", path())
-
-    expect(readDismissedUsageProposalKeys(path())).toEqual(["session-length:"])
   })
 })

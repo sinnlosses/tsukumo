@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 
+import type { UsageProposalAdoption } from "../../../../../src/server/usage/core/review/usage-proposal-adoption-record.ts"
 import {
   createUsageReviewRunner,
   type UsageProposalQueryRequest,
@@ -11,6 +12,7 @@ import {
 import type { UsageReviewIntake } from "../../../../../src/server/usage/core/review/usage-review-tool.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import {
+  type RunnableUsageProposal,
   type UsageProposal,
   usageProposalKey,
 } from "../../../../../src/shared/usage/usage-proposal.ts"
@@ -33,6 +35,7 @@ const CONTEXT = {
 } as const satisfies UsageReviewPackContext
 
 const MODEL = "sonnet"
+const NOW = 1_767_323_045_000
 
 const PROPOSAL = {
   ...FICTIONAL_PROPOSAL_DETAIL,
@@ -259,42 +262,98 @@ describe("createUsageReviewRunner（提案の実行）", () => {
     expect(requests[0]?.followUp).toBe("delegate")
     expect(requests[0]?.prompt).toContain("「架空の見出し」をやってほしい。")
   })
+})
 
-  it("問い合わせが失敗したら、できなかったで終わる", async () => {
+describe("createUsageReviewRunner（提案の実行と採用の控え）", () => {
+  const MEASURED = { ...PROPOSAL, metricValue: 4200 } as const satisfies RunnableUsageProposal
+  const succeeding = querySource(reviewWithResult, async () => {})
+
+  /** 提案を1件走らせ、終わりのイベントと書いた控えを返す。`interrupt` なら始めた直後に止める。 */
+  async function runToEnd(
+    source: UsageReviewSource,
+    proposal: RunnableUsageProposal = MEASURED,
+    interrupt = false,
+    writeUsageProposalAdoption: UsageReviewRunnerPorts["writeUsageProposalAdoption"] = () => {},
+  ) {
+    const written: UsageProposalAdoption[] = []
     const runner = createUsageReviewRunner(
-      ports(
-        querySource(reviewWithResult, async () => {
-          throw new Error("API の失敗")
-        }),
-      ),
-    )
-    const { events, onEvent } = recorder()
-
-    runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)
-
-    await vi.waitFor(() =>
-      expect(events.at(-1)).toEqual({
-        kind: "usage-proposal-run-ended",
-        key: KEY,
-        outcome: "failed",
+      ports(source, {
+        now: () => NOW,
+        writeUsageProposalAdoption: (adoption) => {
+          written.push(adoption)
+          writeUsageProposalAdoption(adoption)
+        },
       }),
     )
+    const { events, onEvent } = recorder()
+    runner.runProposal(proposal, MODEL, 14, onEvent)
+    if (interrupt) {
+      runner.interrupt()
+    }
+    await vi.waitFor(() => expect(events.at(-1)?.kind).toBe("usage-proposal-run-ended"))
+    return { ended: events.at(-1), written }
+  }
+
+  it.each(["delegate", "task"] as const)(
+    "%s の実行が済んだら、採用の控えを1件書く",
+    async (followUp) => {
+      const { ended, written } = await runToEnd(succeeding, { ...MEASURED, followUp })
+
+      expect(ended).toEqual({ kind: "usage-proposal-run-ended", key: KEY, outcome: "succeeded" })
+      expect(written).toEqual([
+        {
+          kind: "memory-file",
+          target: "/tmp/fictional/CLAUDE.md",
+          metric: { label: "メモリファイルの大きさ", unit: "トークン" },
+          value: 4200,
+          days: 14,
+          adoptedAt: NOW,
+          via: followUp,
+        },
+      ])
+    },
+  )
+
+  const { metricValue: _omitted, ...withoutMetric } = MEASURED
+
+  it.each<[string, UsageReviewSource, RunnableUsageProposal, boolean, string]>([
+    [
+      "問い合わせが失敗したら、できなかった",
+      querySource(reviewWithResult, async () => {
+        throw new Error("API の失敗")
+      }),
+      MEASURED,
+      false,
+      "failed",
+    ],
+    [
+      "止めると、止めた",
+      querySource(reviewWithResult, hangingProposal),
+      MEASURED,
+      true,
+      "interrupted",
+    ],
+    [
+      "疑似セッションの再生は、済んだ",
+      { kind: "replay", review: [], proposal: [] },
+      MEASURED,
+      false,
+      "succeeded",
+    ],
+    ["検証指標の値が無い提案は、済んだ", succeeding, withoutMetric, false, "succeeded"],
+  ])("%sで終わり、控えに書かない", async (_name, source, proposal, interrupt, outcome) => {
+    const { ended, written } = await runToEnd(source, proposal, interrupt)
+
+    expect(ended).toEqual({ kind: "usage-proposal-run-ended", key: KEY, outcome })
+    expect(written).toEqual([])
   })
 
-  it("止めると、止めたで終わる", async () => {
-    const runner = createUsageReviewRunner(ports(querySource(reviewWithResult, hangingProposal)))
-    const { events, onEvent } = recorder()
+  it("控えの口が投げても、済んだで終わる", async () => {
+    const { ended } = await runToEnd(succeeding, MEASURED, false, () => {
+      throw new Error("書けない")
+    })
 
-    runner.runProposal(PROPOSAL, MODEL, FINDINGS.days, onEvent)
-    runner.interrupt()
-
-    await vi.waitFor(() =>
-      expect(events.at(-1)).toEqual({
-        kind: "usage-proposal-run-ended",
-        key: KEY,
-        outcome: "interrupted",
-      }),
-    )
+    expect(ended).toMatchObject({ outcome: "succeeded" })
   })
 })
 

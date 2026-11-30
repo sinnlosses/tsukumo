@@ -84,18 +84,6 @@ function summarize(
 }
 
 describe("summarizeRecentTokenUsage", () => {
-  it("日またぎの境界: 期間の外の日の行は推移に含めない", () => {
-    const records = [
-      record("2026-09-21T23:59:00+09:00", [usage("opus", 100, 20, 0.5)]),
-      record("2026-09-22T09:00:00+09:00", [usage("opus", 50, 10, 0.2)]),
-      record("2026-09-23T00:00:00+09:00", [usage("opus", 5, 1, 0.01)]),
-    ]
-
-    const summary = summarize(records, "2026-09-22", 1)
-
-    expect(totalOfTrend(summary.trend)).toEqual({ inputTokens: 50, outputTokens: 10 })
-  })
-
   it("複数日にまたがる期間は、日ごとに分けて古い→新しい順に並べ、記録の無い日も0の点で埋める", () => {
     const records = [
       record("2026-09-23T09:00:00+09:00", [usage("opus", 5, 1, 0.01)]),
@@ -120,8 +108,10 @@ describe("summarizeRecentTokenUsage", () => {
     ])
   })
 
-  it("1日だけの期間は時間ごと（0〜23時の24点）に割る", () => {
+  it("1日だけの期間は時間ごと（0〜23時の24点）に割り、日またぎの境界の外の行は含めない", () => {
     const records = [
+      record("2026-09-21T23:59:00+09:00", [usage("opus", 100, 20, 0.5)]),
+      record("2026-09-23T00:00:00+09:00", [usage("opus", 5, 1, 0.01)]),
       record("2026-09-22T00:30:00+09:00", [usage("opus", 7, 1, 0.01)]),
       record("2026-09-22T09:00:00+09:00", [usage("opus", 50, 10, 0.2)]),
       record("2026-09-22T09:40:00+09:00", [usage("opus", 3, 1, 0.01)]),
@@ -170,30 +160,12 @@ describe("summarizeRecentTokenUsage", () => {
     const summary = summarize(records, "2026-09-22", 1)
 
     // opus は出力合計30、haiku は2。出力の多い opus が先に並ぶ。
-    expect(summary.byModel).toEqual([
-      {
-        model: "opus",
-        totals: {
-          inputTokens: 150,
-          outputTokens: 30,
-          thinkingTokens: 0,
-          cacheReadInputTokens: 0,
-          cacheCreationInputTokens: 0,
-          costUsd: 0.7,
-        },
-      },
-      {
-        model: "haiku",
-        totals: {
-          inputTokens: 10,
-          outputTokens: 2,
-          thinkingTokens: 0,
-          cacheReadInputTokens: 0,
-          cacheCreationInputTokens: 0,
-          costUsd: 0.01,
-        },
-      },
-    ])
+    expect(summary.byModel).toEqual(
+      [usage("opus", 150, 30, 0.7), usage("haiku", 10, 2, 0.01)].map(({ model, ...totals }) => ({
+        model,
+        totals,
+      })),
+    )
   })
 
   it("出力が同じ数なら、モデル名の昇順で並べる", () => {
