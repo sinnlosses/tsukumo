@@ -115,7 +115,7 @@ function diaryServer(intake: DiaryIntake, expressions: readonly ExpressionChoice
             )
             .max(3)
             .describe(DIARY_ABILITIES_DESCRIPTION),
-          body: z.string().describe("日記の本文。キャラクターの口調で、400字まで"),
+          body: z.string().describe("日記の本文。人格の口調の節の語尾で、400字まで"),
           expression: z
             .enum(diaryExpressionEnum(expressions))
             .describe(diaryExpressionGuide(expressions)),
