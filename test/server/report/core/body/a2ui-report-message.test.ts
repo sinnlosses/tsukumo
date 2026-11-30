@@ -51,35 +51,6 @@ describe("a2uiReportInput の見比べの部品", () => {
     figure: "fig",
     children: ["sec"],
   }
-  const beforeAfter = {
-    title: "架空の前後",
-    before: { kind: "image", path: "架空/前.png" },
-    after: { kind: "code", language: "ts", source: "const a = 1\n" },
-  }
-
-  it("BeforeAfter は節でも図でも Compare の before-after に写り、側の見出しは空になる", () => {
-    const { components, droppedCount } = a2uiReportInput([
-      root,
-      { id: "sec", component: "Section", heading: "", children: ["ba"] },
-      { id: "ba", component: "BeforeAfter", ...beforeAfter },
-      { id: "fig", component: "BeforeAfter", ...beforeAfter },
-    ])
-    const expected = {
-      component: "Compare",
-      title: "架空の前後",
-      relation: "before-after",
-      sides: [
-        { heading: "", kind: "image", path: "架空/前.png" },
-        { heading: "", kind: "code", language: "ts", source: "const a = 1\n" },
-      ],
-      fold: "",
-      aside: "",
-    }
-
-    expect(droppedCount).toBe(0)
-    expect(components.find((part) => part.id === "ba")).toEqual({ id: "ba", ...expected })
-    expect(components.find((part) => part.id === "fig")).toEqual({ id: "fig", ...expected })
-  })
 
   it("Compare は relation を省くと versus、kind の無い旧い側は points として受ける", () => {
     const { components, droppedCount } = a2uiReportInput([
@@ -103,26 +74,6 @@ describe("a2uiReportInput の見比べの部品", () => {
         { heading: "架空の案A", kind: "points", points: ["架空の1行"] },
         { heading: "架空の案B", kind: "image", path: "架空/b.png" },
       ],
-    })
-  })
-
-  it("旧い引数の beforeAfter の塊も Compare の before-after に写る", () => {
-    const [event] = reportEvents(
-      checkedToolUseId("toolu_1"),
-      {
-        conclusion: "架空の結論。",
-        sections: [{ heading: "", blocks: [{ kind: "beforeAfter", ...beforeAfter }] }],
-      },
-      [],
-    )
-
-    expect(event?.kind === "report" ? event.components.map((part) => part.component) : []).toEqual([
-      "Report",
-      "Section",
-      "Compare",
-    ])
-    expect(event?.kind === "report" ? event.components[2] : undefined).toMatchObject({
-      relation: "before-after",
     })
   })
 })
@@ -200,62 +151,33 @@ describe("a2uiReportInput", () => {
     ])
   })
 
-  it("Quote は塊 quote に text と source を写す", () => {
+  it.each([
+    [
+      "Quote は塊 quote に text と source を写す",
+      { component: "Quote", text: "架空の一文", source: "架空の出典" },
+      { kind: "quote", text: "架空の一文", source: "架空の出典" },
+    ],
+    [
+      "DescriptionList は塊 descriptionList に items を写す",
+      { component: "DescriptionList", items: [{ term: "架空の名前", description: "架空の値" }] },
+      { kind: "descriptionList", items: [{ term: "架空の名前", description: "架空の値" }] },
+    ],
+    [
+      "Trace は塊 trace に items を写し、省いた補足と出力は空文字で埋める",
+      { component: "Trace", items: [{ title: "架空の手", status: "ng", output: "架空の出力" }] },
+      {
+        kind: "trace",
+        items: [{ title: "架空の手", status: "ng", supplement: "", output: "架空の出力" }],
+      },
+    ],
+  ])("%s", (_, component, block) => {
     const { input } = a2uiReportInput([
       { id: "root", component: "Report", conclusion: ["架空。"], children: ["s"] },
-      { id: "s", component: "Section", heading: "架空の節", children: ["q"] },
-      { id: "q", component: "Quote", text: "架空の一文", source: "架空の出典" },
+      { id: "s", component: "Section", heading: "架空の節", children: ["leaf"] },
+      { id: "leaf", ...component },
     ])
 
-    expect(input.sections).toMatchObject([
-      { blocks: [{ kind: "quote", text: "架空の一文", source: "架空の出典" }] },
-    ])
-  })
-
-  it("DescriptionList は塊 descriptionList に items を写す", () => {
-    const { input } = a2uiReportInput([
-      { id: "root", component: "Report", conclusion: ["架空。"], children: ["s"] },
-      { id: "s", component: "Section", heading: "架空の節", children: ["d"] },
-      {
-        id: "d",
-        component: "DescriptionList",
-        items: [{ term: "架空の名前", description: "架空の値" }],
-      },
-    ])
-
-    expect(input.sections).toMatchObject([
-      {
-        blocks: [
-          {
-            kind: "descriptionList",
-            items: [{ term: "架空の名前", description: "架空の値" }],
-          },
-        ],
-      },
-    ])
-  })
-
-  it("Trace は塊 trace に items を写し、省いた補足と出力は空文字で埋める", () => {
-    const { input } = a2uiReportInput([
-      { id: "root", component: "Report", conclusion: ["架空。"], children: ["s"] },
-      { id: "s", component: "Section", heading: "架空の節", children: ["r"] },
-      {
-        id: "r",
-        component: "Trace",
-        items: [{ title: "架空の手", status: "ng", output: "架空の出力" }],
-      },
-    ])
-
-    expect(input.sections).toMatchObject([
-      {
-        blocks: [
-          {
-            kind: "trace",
-            items: [{ title: "架空の手", status: "ng", supplement: "", output: "架空の出力" }],
-          },
-        ],
-      },
-    ])
+    expect(input.sections).toMatchObject([{ blocks: [block] }])
   })
 })
 

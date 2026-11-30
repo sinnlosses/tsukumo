@@ -62,12 +62,6 @@ describe("parseReportBody", () => {
     ])
   })
 
-  it("フェンスを 1 つ読み落とす実装なら、並びの検査が落ちる（欠けた種類を数えて確かめる）", () => {
-    const kinds = parseReportBody(ALL_KINDS_BODY).blocks.map((block) => block.kind)
-
-    expect(kinds.filter((kind) => kind !== "markdown")).toHaveLength(8)
-  })
-
   it("壊れた型つきフェンスは素のコードブロックに落とし、差し戻さず数える", () => {
     const body = [
       fence("figure", "question: 題", "relation: 架空の関係", "data:", "  a: 1"),

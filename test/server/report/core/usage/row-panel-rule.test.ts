@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import { reportViolations } from "../../../../../src/server/report/core/rules/report-violation.ts"
-import { reportUsageEntryOf } from "../../../../../src/server/report/core/usage/report-usage.ts"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 import { draft, markdown, reportDraftText } from "../../../../fixture/report-draft-block.ts"
-import {
-  type LegacySectionInput,
-  reportDraft,
-  reportOfSections,
-} from "../../../../fixture/report-event.ts"
+import { type LegacySectionInput, reportDraft } from "../../../../fixture/report-event.ts"
+import { usageEntryOfBlocks } from "../../../../fixture/report-usage-entry.ts"
 
 const info = (): LeafComponent => ({
   kind: "note",
@@ -128,14 +124,7 @@ describe("row・panel の中と外で同じ並べ方の判定", () => {
       ],
       ["どこにも aside が無い", [panel([reportDraftText("架空")])], []],
     ] as const)("%s", (_, blocks, expected) => {
-      const entry = reportUsageEntryOf(
-        reportOfSections(sectionsOf(blocks)),
-        "claude-session-1",
-        1_000,
-        false,
-      )
-
-      expect(entry.blockFields).toEqual(expected)
+      expect(usageEntryOfBlocks(blocks).blockFields).toEqual(expected)
     })
   })
 })

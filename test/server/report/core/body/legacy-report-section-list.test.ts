@@ -128,22 +128,19 @@ describe("row・panel の受け付け", () => {
     expect(accepted(block)).toBe(false)
   })
 
-  it("読み戻しは row を子ごと残し、知らない種類に数えない", () => {
-    const parsed = parseLegacySections([{ heading: "", blocks: [row([text("甲"), text("乙")])] }])
-
-    expect(parsed.unknownBlockCount).toBe(0)
-    expect(parsed.sections[0]?.blocks.map((block) => block.kind)).toEqual(["row"])
-  })
-
-  it("子を落とすだけの実装なら、子の数を数える検査が落ちる", () => {
+  it("読み戻しは row・panel を子ごと残し、知らない種類に数えない", () => {
     const parsed = parseLegacySections([
       { heading: "", blocks: [row([text("甲"), text("乙")]), panel([text("丙")])] },
     ])
-    const counts = parsed.sections[0]?.blocks.map((block) =>
-      block.kind === "row" || block.kind === "panel" ? block.blocks.length : 0,
-    )
+    const blocks = parsed.sections[0]?.blocks ?? []
 
-    expect(counts).toEqual([2, 1])
+    expect(parsed.unknownBlockCount).toBe(0)
+    expect(blocks.map((block) => block.kind)).toEqual(["row", "panel"])
+    expect(
+      blocks.map((block) =>
+        block.kind === "row" || block.kind === "panel" ? block.blocks.length : 0,
+      ),
+    ).toEqual([2, 1])
   })
 })
 

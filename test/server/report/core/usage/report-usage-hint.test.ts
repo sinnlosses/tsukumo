@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest"
 import type { z } from "zod"
 
-import {
-  isMainImageFileRead,
-  reportUsageEntryOf,
-} from "../../../../../src/server/report/core/usage/report-usage.ts"
+import { isMainImageFileRead } from "../../../../../src/server/report/core/usage/report-usage.ts"
 import type { compareSideSchema } from "../../../../../src/shared/report/report-block-diagram.ts"
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 import type { ReportCheck } from "../../../../../src/shared/report/report-check.ts"
 import type { ToolStartedEvent } from "../../../../../src/shared/session/session-event.ts"
-import { reportEvent, reportOfDrawn, reportOfSections } from "../../../../fixture/report-event.ts"
+import { reportEvent, reportOfDrawn } from "../../../../fixture/report-event.ts"
+import { usageEntryOf, usageEntryOfBlocks } from "../../../../fixture/report-usage-entry.ts"
 import { checkedOptionalToolUseId, checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
 
 describe("reportUsageEntryOf", () => {
@@ -65,7 +63,7 @@ describe("reportUsageEntryOf", () => {
         sections: [{ heading: "", blocks: row.blocks }],
         task: row.task ? task : { kind: "none" },
       })
-      const entry = reportUsageEntryOf(event, "claude-session-1", 1_000, false)
+      const entry = usageEntryOf(event)
 
       expect([entry.hasModifiedFiles, entry.hasComparisonOrImage, entry.forTask]).toEqual(
         row.expected,
@@ -79,31 +77,21 @@ describe("reportUsageEntryOf", () => {
     ["行が3つ", 3, false],
   ] as const)("表の%sなら shortTable は %s", (_, rowCount, expected) => {
     const rows = Array.from({ length: rowCount }, () => ["1", "2"])
-    const entry = reportUsageEntryOf(
-      reportOfSections([
-        {
-          heading: "",
-          blocks: [
-            { kind: "table", title: "", columns: ["a", "b"], rows, rest: "", fold: "", aside: "" },
-          ],
-        },
-      ]),
-      "claude-session-1",
-      1_000,
-      false,
-    )
+    const table: LeafComponent = {
+      kind: "table",
+      title: "",
+      columns: ["a", "b"],
+      rows,
+      rest: "",
+      fold: "",
+      aside: "",
+    }
 
-    expect(entry.shortTable).toBe(expected)
+    expect(usageEntryOfBlocks([table]).shortTable).toBe(expected)
   })
 
   describe("hasFigure", () => {
-    const figureOf = (block: LeafComponent): boolean =>
-      reportUsageEntryOf(
-        reportOfSections([{ heading: "", blocks: [block] }]),
-        "claude-session-1",
-        1_000,
-        false,
-      ).hasFigure
+    const figureOf = (block: LeafComponent): boolean => usageEntryOfBlocks([block]).hasFigure
     const svgShape = { kind: "text", x: 1, y: 1, text: "架空", anchor: "start" } as const
     const codeSide = { kind: "code", language: "ts", source: "x" } as const
     const pointsSide: z.output<typeof compareSideSchema> = { kind: "points", points: ["架空の点"] }
@@ -171,13 +159,7 @@ describe("reportUsageEntryOf", () => {
   })
 
   describe("readImageWithoutImageBlock", () => {
-    const entryOf = (blocks: readonly LeafComponent[], mainReadImageFile: boolean) =>
-      reportUsageEntryOf(
-        reportOfSections([{ heading: "", blocks }]),
-        "claude-session-1",
-        1_000,
-        mainReadImageFile,
-      )
+    const entryOf = usageEntryOfBlocks
     const text: LeafComponent = { kind: "text", text: "架空の根拠。", fold: "", aside: "" }
     const image: LeafComponent = {
       kind: "image",
@@ -208,13 +190,7 @@ describe("reportUsageEntryOf", () => {
   })
 
   describe("強調と graph の数", () => {
-    const entryOf = (blocks: readonly LeafComponent[]) =>
-      reportUsageEntryOf(
-        reportOfSections([{ heading: "", blocks }]),
-        "claude-session-1",
-        1_000,
-        false,
-      )
+    const entryOf = usageEntryOfBlocks
 
     it("強調の対を text・list・表のセルに散らして合計し、インラインコードの中の ** は数えない", () => {
       const entry = entryOf([
@@ -289,7 +265,7 @@ describe("reportUsageEntryOf", () => {
       howToVerify,
     })
     const flagsOf = (checks: readonly ReportCheck[]) => {
-      const entry = reportUsageEntryOf(reportEvent({ checks }), "claude-session-1", 1_000, false)
+      const entry = usageEntryOf(reportEvent({ checks }))
       return [entry.hasUnverifiedCheck, entry.hasHowToVerify]
     }
 
@@ -322,14 +298,13 @@ describe("reportUsageEntryOf", () => {
       ],
       ["task の無いレポート", { kind: "none" }, ["none", "none"]],
     ] as const)("%s は種類と終わり方をそのまま持つ", (_, task, expected) => {
-      const entry = reportUsageEntryOf(reportEvent({ task }), "claude-session-1", 1_000, false)
+      const entry = usageEntryOf(reportEvent({ task }))
 
       expect([entry.taskGenre, entry.taskOutcome]).toEqual(expected)
     })
 
     it("favor が空白だけなら偽、中身があれば真", () => {
-      const favorOf = (favor: string) =>
-        reportUsageEntryOf(reportEvent({ favor }), "claude-session-1", 1_000, false).hasFavor
+      const favorOf = (favor: string) => usageEntryOf(reportEvent({ favor })).hasFavor
 
       expect([favorOf(""), favorOf(" "), favorOf("架空のお願い。")]).toEqual([false, false, true])
     })
@@ -411,11 +386,7 @@ describe("reportUsageEntryOf", () => {
       ],
       ["行番号の無いパス", { kind: "text", text: "src/a.ts を読んだ", fold: "", aside: "" }, false],
     ] as const)("%s なら出典の有無は %s", (_, block, expected) => {
-      const event = reportOfSections([{ heading: "", blocks: [block] }])
-
-      expect(reportUsageEntryOf(event, "claude-session-1", 1_000, false).hasSourceReference).toBe(
-        expected,
-      )
+      expect(usageEntryOfBlocks([block]).hasSourceReference).toBe(expected)
     })
   })
 
@@ -430,13 +401,8 @@ describe("reportUsageEntryOf", () => {
     } as const
 
     it("図を置いた回は種類だけを持ち、none の回は理由を持つ（中身は持たない）", () => {
-      const placed = reportUsageEntryOf(
-        reportOfDrawn({ figure: image }),
-        "claude-session-1",
-        1_000,
-        false,
-      )
-      const none = reportUsageEntryOf(
+      const placed = usageEntryOf(reportOfDrawn({ figure: image }))
+      const none = usageEntryOf(
         reportOfDrawn({
           figure: { kind: "none", reason: "no-material" },
           sections: [
@@ -446,9 +412,6 @@ describe("reportUsageEntryOf", () => {
             },
           ],
         }),
-        "claude-session-1",
-        1_000,
-        false,
       )
 
       expect(placed.figure).toEqual({ figureKind: "image" })
@@ -456,12 +419,7 @@ describe("reportUsageEntryOf", () => {
     })
 
     it("figure の図も塊の種類・段1の図・画像の有無に数える", () => {
-      const entry = reportUsageEntryOf(
-        reportOfDrawn({ figure: image }),
-        "claude-session-1",
-        1_000,
-        true,
-      )
+      const entry = usageEntryOf(reportOfDrawn({ figure: image }), true)
 
       expect(entry.blockKinds).toContain("image")
       expect(entry.hasFigure).toBe(true)

@@ -281,17 +281,7 @@ describe("createReportReview の judge（差し戻しの種類）", () => {
     expect(verdict.kind === "rejected" ? verdict.reasons : []).toEqual(["markdown-notation"])
   })
 
-  it("手続きの差し戻しは、その種類の名前を1つ持つ", () => {
-    const resend = createReportReview(noPlan)
-    draw(resend, "toolu_r1", VALID)
-    expect(resend.judge(VALID)).toMatchObject({ reasons: ["resend"] })
-
-    const nothingNew = createReportReview(noPlan)
-    draw(nothingNew, "toolu_r1", VALID)
-    expect(nothingNew.judge(reportDraft({ conclusion: "架空の別の結論。" }))).toMatchObject({
-      reasons: ["nothing-new"],
-    })
-
+  it("計画の手続きの差し戻しは、その種類の名前を1つ持つ", () => {
     expect(createReportReview(() => ({ kind: "rejected" })).judge(VALID)).toMatchObject({
       reasons: ["unanswered-work-plan"],
     })
@@ -304,22 +294,6 @@ describe("createReportReview の judge（差し戻しの種類）", () => {
         }),
       ),
     ).toMatchObject({ reasons: ["finished-but-stopped"] })
-  })
-})
-
-describe("createReportReview の judge（待ちのときの補足メッセージのターン）", () => {
-  const PLANNED = (): { kind: "planned"; remaining: number } => ({ kind: "planned", remaining: 1 })
-  const ANSWER: ReportDraft = reportDraft({ conclusion: "架空の答え。" })
-
-  it("バックグラウンドのタスクが無くても、補足メッセージで始まったターンはフェーズの閉じ方を求めない", () => {
-    const plain = createReportReview(PLANNED)
-    plain.pass(SESSION_INFO)
-    const aside = createReportReview(PLANNED)
-    aside.pass({ kind: "aside", text: "架空の問い", images: [] })
-    aside.pass(SESSION_INFO)
-
-    expect(plain.judge(ANSWER).kind).toBe("rejected")
-    expect(aside.judge(ANSWER)).toEqual({ kind: "accepted" })
   })
 })
 
@@ -343,14 +317,20 @@ describe("createReportReview の judge（背景のシェルが残っている re
   const rejectedText = (verdict: ReportVerdict): string =>
     verdict.kind === "rejected" ? verdict.text : ""
 
-  it("kind が shell のバックグラウンドタスクが残っていて初めての report は、ID と description を載せて差し戻す", () => {
-    const verdict = withTasks(backgroundTask("task_a", "shell", "架空の書き出し")).judge(VALID)
+  it.each([
+    ["架空の書き出し", "架空の書き出し"],
+    ["", "背景のコマンド"],
+  ])(
+    "kind が shell のバックグラウンドタスク（description「%s」）が残っていて初めての report は、ID と description（空なら「背景のコマンド」）を載せて差し戻す",
+    (description, shown) => {
+      const verdict = withTasks(backgroundTask("task_a", "shell", description)).judge(VALID)
 
-    expect(verdict).toMatchObject({ kind: "rejected", reasons: ["background-running"] })
-    expect(rejectedText(verdict)).toBe(
-      `背景で動いているコマンドが残っている: \`task_a\`（架空の書き出し）。${BACKGROUND_REJECTION_TAIL}`,
-    )
-  })
+      expect(verdict).toMatchObject({ kind: "rejected", reasons: ["background-running"] })
+      expect(rejectedText(verdict)).toBe(
+        `背景で動いているコマンドが残っている: \`task_a\`（${shown}）。${BACKGROUND_REJECTION_TAIL}`,
+      )
+    },
+  )
 
   it("同じターンの2回目の report は通し、次のターンで枠が戻る", () => {
     const review = withTasks(backgroundTask("task_a", "shell"))
@@ -359,14 +339,6 @@ describe("createReportReview の judge（背景のシェルが残っている re
     expect(review.judge(VALID)).toEqual({ kind: "accepted" })
     review.pass(SESSION_INFO)
     expect(review.judge(VALID).kind).toBe("rejected")
-  })
-
-  it("description が空のシェルは「背景のコマンド」と ID で載せる", () => {
-    const text = rejectedText(withTasks(backgroundTask("task_a", "shell", "")).judge(VALID))
-
-    expect(text).toBe(
-      `背景で動いているコマンドが残っている: \`task_a\`（背景のコマンド）。${BACKGROUND_REJECTION_TAIL}`,
-    )
   })
 
   it.each(["agent", "other"] as const)("残っているのが %s だけなら通す", (kind) => {

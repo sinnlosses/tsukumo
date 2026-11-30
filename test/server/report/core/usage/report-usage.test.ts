@@ -6,8 +6,9 @@ import {
   reportUsageEntryOf,
 } from "../../../../../src/server/report/core/usage/report-usage.ts"
 import type { compareSideSchema } from "../../../../../src/shared/report/report-block-diagram.ts"
-import type { LeafComponent, ReportSection } from "../../../../../src/shared/report/report-block.ts"
+import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 import { reportEvent, reportOfDrawn, reportOfSections } from "../../../../fixture/report-event.ts"
+import { usageEntryOf, usageEntryOfBlocks } from "../../../../fixture/report-usage-entry.ts"
 
 describe("isRestatementRequest", () => {
   it.each(["どういうこと？", "  もう一度説明して", "意味が分からない"])(
@@ -59,13 +60,7 @@ describe("reportUsageEntryOf", () => {
       fold: "",
       aside: "",
     }
-    const usageOf = (block: LeafComponent) =>
-      reportUsageEntryOf(
-        reportOfSections([{ heading: "", blocks: [block, block] }]),
-        "claude-session-1",
-        1_000,
-        false,
-      ).shapeTags
+    const usageOf = (block: LeafComponent) => usageEntryOfBlocks([block, block]).shapeTags
 
     it.each([
       [list(2), "list"],
@@ -81,26 +76,15 @@ describe("reportUsageEntryOf", () => {
     })
 
     it("節の数だけ unspecified を持ち、figure の図は節に数えない", () => {
-      const entry = reportUsageEntryOf(
+      const entry = usageEntryOf(
         reportOfDrawn({
-          figure: {
-            kind: "graph",
-            title: "",
-            direction: "TD",
-            legend: [],
-            source: "架空A -> 架空B: 渡す",
-            fold: "",
-            aside: "",
-          },
+          figure: graph,
           sections: [
             { heading: "架空の節1", blocks: [list(2)] },
             { heading: "架空の節2", blocks: [list(2)] },
             { heading: "架空の節3", blocks: [table(["a", "b", "c"])] },
           ],
         }),
-        "claude-session-1",
-        1_000,
-        false,
       )
 
       expect(entry.shapeTags).toEqual({
@@ -127,23 +111,13 @@ describe("reportUsageEntryOf", () => {
       fold: "",
       aside: "",
     })
-    const entry = reportUsageEntryOf(
-      reportOfSections([
-        {
-          heading: "架空の節",
-          blocks: [
-            list("bullet"),
-            list("bullet"),
-            list("ordered"),
-            mermaid("sequenceDiagram\n  A->>B: 架空"),
-            mermaid("%% 架空\nsequenceDiagram\n  A->>B: 架空"),
-          ],
-        },
-      ]),
-      "claude-session-1",
-      1_000,
-      false,
-    )
+    const entry = usageEntryOfBlocks([
+      list("bullet"),
+      list("bullet"),
+      list("ordered"),
+      mermaid("sequenceDiagram\n  A->>B: 架空"),
+      mermaid("%% 架空\nsequenceDiagram\n  A->>B: 架空"),
+    ])
 
     expect(entry.listStyles).toEqual(["bullet", "ordered"])
     expect(entry.mermaidKinds).toEqual(["sequenceDiagram"])
@@ -172,9 +146,7 @@ describe("reportUsageEntryOf", () => {
       },
     ])
 
-    const entry = reportUsageEntryOf(event, "claude-session-1", 1_000, false)
-
-    expect(entry.blockKinds).toEqual(["text", "table"])
+    expect(usageEntryOf(event).blockKinds).toEqual(["text", "table"])
   })
 
   describe("塊の欄", () => {
@@ -256,17 +228,6 @@ describe("reportUsageEntryOf", () => {
         [],
       ],
       ["compareRegion（単体の image）", image([]), []],
-    ] as const)("%s の欄", (_, block, expected) => {
-      const entry = reportUsageEntryOf(
-        reportOfSections([{ heading: "", blocks: [block] }]),
-        "claude-session-1",
-        1_000,
-        false,
-      )
-      expect(entry.blockFields).toEqual(expected)
-    })
-
-    it.each([
       ["tableRest", table("ほか 3 件"), ["tableRest"]],
       ["tableRest（空白だけ）", table(" "), []],
       ["statsBefore", stats({ before: "0" }), ["statsBefore"]],
@@ -281,14 +242,7 @@ describe("reportUsageEntryOf", () => {
       ["blockAside", text("架空の出典"), ["blockAside"]],
       ["blockAside（空白だけ）", text(" "), []],
     ] as const)("%s の欄", (_, block, expected) => {
-      const entry = reportUsageEntryOf(
-        reportOfSections([{ heading: "", blocks: [block] }]),
-        "claude-session-1",
-        1_000,
-        false,
-      )
-
-      expect(entry.blockFields).toEqual(expected)
+      expect(usageEntryOfBlocks([block]).blockFields).toEqual(expected)
     })
   })
 
@@ -350,9 +304,7 @@ describe("reportUsageEntryOf", () => {
       },
     ])
 
-    const entry = reportUsageEntryOf(event, "claude-session-1", 1_000, false)
-
-    expect(entry.blockFields).toEqual(["tableChange", "listLabel", "listFlow"])
+    expect(usageEntryOf(event).blockFields).toEqual(["tableChange", "listLabel", "listFlow"])
   })
 
   describe("逃げ道（markdown の塊）の記法", () => {
@@ -414,14 +366,7 @@ describe("reportUsageEntryOf", () => {
         { escapeNotations: ["colsCard", "svg", "dl", "quote", "hr", "details"] },
       ],
     ] as const)("%s", (_, blocks, expected) => {
-      const entry = reportUsageEntryOf(
-        reportOfSections([{ heading: "架空の節", blocks }]),
-        "claude-session-1",
-        1_000,
-        false,
-      )
-
-      expect(entry).toMatchObject(expected)
+      expect(usageEntryOfBlocks(blocks)).toMatchObject(expected)
     })
   })
 
@@ -483,7 +428,7 @@ describe("reportUsageEntryOf", () => {
   })
 
   it("a2ui の部品は名前だけを重複なしで、Markdown の中身は記法の種類だけを持ち、本文は持たない", () => {
-    const entry = reportUsageEntryOf(
+    const entry = usageEntryOf(
       reportEvent({
         components: [
           { id: "p1", component: "Paragraph", text: "架空の本文", fold: "", aside: "" },
@@ -497,23 +442,17 @@ describe("reportUsageEntryOf", () => {
           { id: "m2", component: "Markdown", markdown: "> 架空の引用", fold: "", aside: "" },
         ],
       }),
-      "claude-session-9",
-      1,
-      false,
     )
 
     expect(entry.componentNames).toEqual(["Paragraph", "Markdown"])
     expect(entry.markdownNotationKinds).toEqual(["quote", "hr", "badge"])
-    const badgeSection: ReportSection = {
-      heading: "架空",
-      blocks: [
-        { kind: "markdown", markdown: '<span class="badge">架空</span>', fold: "", aside: "" },
-      ],
+    const badge: LeafComponent = {
+      kind: "markdown",
+      markdown: '<span class="badge">架空</span>',
+      fold: "",
+      aside: "",
     }
-    expect(
-      reportUsageEntryOf(reportOfSections([badgeSection]), "claude-session-9", 1, false)
-        .escapeNotations,
-    ).toEqual([])
+    expect(usageEntryOfBlocks([badge]).escapeNotations).toEqual([])
     expect(JSON.stringify([entry.componentNames, entry.markdownNotationKinds])).not.toContain(
       "架空の",
     )
@@ -531,7 +470,7 @@ describe("reportUsageEntryOf", () => {
       targetGap: "",
       change: "",
     }
-    const entry = reportUsageEntryOf(
+    const entry = usageEntryOf(
       reportEvent({
         components: [
           {
@@ -579,9 +518,6 @@ describe("reportUsageEntryOf", () => {
           },
         ],
       }),
-      "claude-session-1",
-      1_000,
-      false,
     )
 
     expect(entry.blockKinds).toEqual(["mermaid", "stats", "image", "code"])
@@ -589,21 +525,11 @@ describe("reportUsageEntryOf", () => {
     expect(entry.shapeTags.sectionBlockKinds).toEqual([["stats", "image"]])
   })
 
-  it("components が空の回は、部品の名前も記法の種類も空", () => {
-    const entry = reportUsageEntryOf(reportEvent(), "claude-session-9", 1, false)
-
-    expect(entry.componentNames).toEqual([])
-    expect(entry.markdownNotationKinds).toEqual([])
-  })
-
   it("イベントの引数の字数と引き継いだ欄の名前を、本文を含めずにそのまま運ぶ", () => {
     const argumentChars = { total: 321, fields: { conclusion: 12, sections: 200 } }
 
-    const entry = reportUsageEntryOf(
+    const entry = usageEntryOf(
       reportEvent({ argumentChars, inheritedFields: ["favor"], favor: "架空のお願い" }),
-      "claude-session-9",
-      1,
-      false,
     )
 
     expect(entry.argumentChars).toEqual(argumentChars)

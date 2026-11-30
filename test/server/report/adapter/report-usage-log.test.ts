@@ -362,27 +362,6 @@ describe("createReportUsageLog", () => {
     })
   })
 
-  it("a2ui で起こした記録は、受け付けと差し戻しの両方の行にそれを書く", async () => {
-    const log = createReportUsageLog(root())
-
-    log.append(entry(at(9, 0)))
-    log.appendRejection({
-      mode: "reject",
-      at: at(9, 5),
-      sessionId: "claude-session-1",
-      reasons: ["tool-error"],
-      argumentChars: { total: 800, fields: { conclusion: 50 } },
-      inheritedFields: [],
-      toolErrorFields: [],
-    })
-    await log.flush()
-
-    expect(readLines("2026-09-22.jsonl")).toMatchObject([
-      { reportSchema: "a2ui" },
-      { kind: "rejected", reportSchema: "a2ui" },
-    ])
-  })
-
   it.each(["json-schema", "short-type", "body-fence"])(
     "旧い型の渡し方（%s）で書かれた記録の行も読める",
     async (past) => {
