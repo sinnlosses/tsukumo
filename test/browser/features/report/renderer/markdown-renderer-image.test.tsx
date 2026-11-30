@@ -303,25 +303,23 @@ describe("Markdown（image の塊の画像）", () => {
         return typedElement(document.querySelector("dialog.compare-zoom"), HTMLElement, "前後の面")
       }
 
-      it("押した側から前後の面が開き、塊の題を添える", () => {
-        const { container } = renderPair()
+      it.each([
+        { index: 1, shown: "後", other: "前" },
+        { index: 0, shown: "前", other: "後" },
+      ])(
+        "$shown の画像を押すと $shown から前後の面が開き、塊の題を添える",
+        ({ index, shown, other }) => {
+          const { container } = renderPair()
 
-        fireEvent.click(typedElement(zoomButtons(container)[1] ?? null, HTMLElement, "後の画像"))
-        const dialog = compareDialog()
-        expect(pairPressed(dialog, "後")).toBe("true")
-        expect(pairPressed(dialog, "前")).toBe("false")
-        expect(dialog.textContent).toContain("図1")
-        expect(dialog.textContent).toContain("架空の前後")
-        expect(document.querySelector("dialog[aria-label='画像の拡大']")).toBeNull()
-      })
-
-      it("前の画像を押すと前から開く", () => {
-        const { container } = renderPair()
-
-        fireEvent.click(typedElement(zoomButtons(container)[0] ?? null, HTMLElement, "前の画像"))
-
-        expect(pairPressed(compareDialog(), "前")).toBe("true")
-      })
+          fireEvent.click(typedElement(zoomButtons(container)[index] ?? null, HTMLElement, shown))
+          const dialog = compareDialog()
+          expect(pairPressed(dialog, shown)).toBe("true")
+          expect(pairPressed(dialog, other)).toBe("false")
+          expect(dialog.textContent).toContain("図1")
+          expect(dialog.textContent).toContain("架空の前後")
+          expect(document.querySelector("dialog[aria-label='画像の拡大']")).toBeNull()
+        },
+      )
 
       it("切り替えでは、見せている側でなく押した画像の側から開く", () => {
         const { container } = renderPair()
@@ -473,15 +471,16 @@ describe("Svg の部品の拡大", () => {
     }).container
   }
 
-  it("押せる図で、押すと拡大の面が開き、Esc 相当の閉じるで閉じる", () => {
-    const container = renderSvg()
-    const figure = typedElement(
-      container.querySelector(`[role="button"][aria-label="${FIGURE_NAME}"]`),
+  function svgFigure(): HTMLElement {
+    return typedElement(
+      renderSvg().querySelector(`[role="button"][aria-label="${FIGURE_NAME}"]`),
       HTMLElement,
       "押せる図",
     )
+  }
 
-    fireEvent.click(figure)
+  it("押せる図で、押すと拡大の面が開き、Esc 相当の閉じるで閉じる", () => {
+    fireEvent.click(svgFigure())
 
     const dialog = document.querySelector("dialog[aria-label='画像の拡大']")
     expect(dialog?.querySelector("img")?.getAttribute("src")).toContain("data:image/svg+xml")
@@ -497,14 +496,7 @@ describe("Svg の部品の拡大", () => {
   })
 
   it("Enter でも開く", () => {
-    const container = renderSvg()
-    const figure = typedElement(
-      container.querySelector(`[role="button"][aria-label="${FIGURE_NAME}"]`),
-      HTMLElement,
-      "押せる図",
-    )
-
-    fireEvent.keyDown(figure, { key: "Enter" })
+    fireEvent.keyDown(svgFigure(), { key: "Enter" })
 
     expect(document.querySelector("dialog[aria-label='画像の拡大']")).not.toBeNull()
   })

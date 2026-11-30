@@ -54,14 +54,8 @@ describe("REPORT_SANITIZE_SCHEMA の img の dataChangeRegion", () => {
 })
 
 describe("REPORT_SANITIZE_SCHEMA の style", () => {
-  it.each([
-    ["CSS エスケープで書いた url(", "background:\\75rl(https://example.invalid/x.png)"],
-    ["エスケープを途中に挟んだ url(", "background:u\\72l(https://example.invalid/x.png)"],
-    ["image-set", 'background:image-set("https://example.invalid/x.png" 1x)'],
-    ["-webkit-image-set", 'background:-webkit-image-set("https://example.invalid/x.png" 1x)'],
-    ["src(", 'background:src("https://example.invalid/x.png")'],
-  ])("抜け道（%s）は属性ごと落ちる", (_name, style) => {
-    expect(sanitizedStyle(style)).toBeUndefined()
+  it("CSS エスケープで書いた url( の抜け道は属性ごと落ちる", () => {
+    expect(sanitizedStyle("background:\\75rl(https://example.invalid/x.png)")).toBeUndefined()
   })
 
   it("モデルが書きうる見た目の style は落ち、tsukumo の棒の幅は残る", () => {

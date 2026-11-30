@@ -20,6 +20,10 @@ afterEach(() => {
   stub = undefined
 })
 
+function pathButton(container: HTMLElement): HTMLElement {
+  return typedElement(container.querySelector('[role="button"]'), HTMLElement, "押せるパス")
+}
+
 describe("Markdown（レポートのパスを押して Orca のエディタで開く）", () => {
   /** 一覧を `paths` にした Provider で包む。 */
   function withFiles(paths: readonly string[]): RepositoryFileLinkStub {
@@ -42,11 +46,7 @@ describe("Markdown（レポートのパスを押して Orca のエディタで�
     const { wrap, opened } = withFiles(["src/a/b.ts"])
     const { container } = render(wrap(<Markdown text="見て `src/a/b.ts:3` を直した" />))
 
-    const button = typedElement(
-      container.querySelector('[role="button"]'),
-      HTMLElement,
-      "押せるパス",
-    )
+    const button = pathButton(container)
     expect(button.querySelectorAll("wbr")).toHaveLength(2)
     expect(button.innerHTML).toContain("src/<wbr>a/<wbr>b.ts:3")
     expect(button.textContent).toBe("src/a/b.ts:3")
@@ -60,11 +60,7 @@ describe("Markdown（レポートのパスを押して Orca のエディタで�
       wrap(<Markdown text="見て `src/report-notation.module.css` を直した" />),
     )
 
-    const button = typedElement(
-      container.querySelector('[role="button"]'),
-      HTMLElement,
-      "押せるパス",
-    )
+    const button = pathButton(container)
     const glues = button.querySelectorAll("span")
     expect(glues).toHaveLength(1)
     expect(glues[0]?.previousSibling?.textContent).toBe("report-")
@@ -95,11 +91,7 @@ describe("Markdown（レポートのパスを押して Orca のエディタで�
     const { wrap } = withFiles(["src/a-b/c-d.ts"])
     const container = renderChangedFiles(wrap, [{ path: "src/a-b/c-d.ts", change: "modified" }])
 
-    const button = typedElement(
-      container.querySelector('[role="button"]'),
-      HTMLElement,
-      "押せるパス",
-    )
+    const button = pathButton(container)
     expect(button.textContent).toBe("c-d.ts")
     const folder = container.querySelector("div[class*='file-folder']")
     expect(folder?.textContent).toBe("src/a-b/")
@@ -113,11 +105,7 @@ describe("Markdown（レポートのパスを押して Orca のエディタで�
     const { wrap, opened } = withFiles(["src/foo.ts"])
     const { container } = render(wrap(<Markdown text="見て `src/foo.ts:12` を直した" />))
 
-    const target = typedElement(
-      container.querySelector('[role="button"]'),
-      HTMLElement,
-      "押せるパス",
-    )
+    const target = pathButton(container)
     expect(target.tagName).toBe("SPAN")
     expect(target.getAttribute("tabindex")).toBe("0")
     fireEvent.keyDown(target, { key: "a" })
@@ -130,11 +118,7 @@ describe("Markdown（レポートのパスを押して Orca のエディタで�
   it("文字を選んだままの click ではパスを開かない", () => {
     const { wrap, opened } = withFiles(["src/foo.ts"])
     const { container } = render(wrap(<Markdown text="見て `src/foo.ts` を直した" />))
-    const target = typedElement(
-      container.querySelector('[role="button"]'),
-      HTMLElement,
-      "押せるパス",
-    )
+    const target = pathButton(container)
 
     const range = document.createRange()
     range.selectNodeContents(target)

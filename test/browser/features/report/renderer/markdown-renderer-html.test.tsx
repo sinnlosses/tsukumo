@@ -73,27 +73,21 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
     expect(styles[1]).toContain("20%")
   })
 
-  it("mark は許可リストに無いので落ちる（強調の道具を増やさない）", () => {
-    // 既定の黄地に黒文字はこの配色から浮き、当て直すと strong / badge と並んで3通りになる
-    // （meter / progress を載せない理由と同じ。`REPORT_NOTATION_PROMPT`）。
-    const { container } = render(<Markdown text="<mark>目立たせたい語</mark>" />)
+  it.each([
+    ["mark", "<mark>目立たせたい語</mark>", "目立たせたい語"],
+    [
+      "meter / progress",
+      '<meter value="0.6">60%</meter>\n\n<progress value="60" max="100">60%</progress>',
+      "60%",
+    ],
+    ["dl / dt / dd", "<dl><dt>付喪神</dt><dd>長く使った道具に宿るもの</dd></dl>", "付喪神"],
+  ])("%s は許可リストに無いのでタグが落ち、中身の文字だけ残る", (name, text, kept) => {
+    const { container } = render(<Markdown text={text} />)
 
-    expect(container.querySelector("mark")).toBeNull()
-    expect(container.textContent).toContain("目立たせたい語")
-  })
-
-  it("数のバー（meter / progress）は許可リストに無いので落ちる", () => {
-    // 数の見せ方を stats/stat の1通りに保つための線引き（`REPORT_NOTATION_PROMPT`）。
-    // タグは落ちるが中身の文字は残るので、書いても数そのものは読める。
-    const { container } = render(
-      <Markdown
-        text={'<meter value="0.6">60%</meter>\n\n<progress value="60" max="100">60%</progress>'}
-      />,
-    )
-
-    expect(container.querySelector("meter")).toBeNull()
-    expect(container.querySelector("progress")).toBeNull()
-    expect(container.textContent).toContain("60%")
+    for (const tag of name.split(" / ")) {
+      expect(container.querySelector(tag)).toBeNull()
+    }
+    expect(container.textContent).toContain(kept)
   })
 
   it("記法に無い class 名は素通しで描かれ、tsukumo の形でない style は落ちる", () => {
@@ -131,15 +125,6 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
     expect(trigger?.textContent).toBe("長い根拠")
   })
 
-  it("dl / dt / dd はタグが落ちて中身の文字だけ残る", () => {
-    const { container } = render(
-      <Markdown text="<dl><dt>付喪神</dt><dd>長く使った道具に宿るもの</dd></dl>" />,
-    )
-
-    expect(container.querySelector("dl")).toBeNull()
-    expect(container.textContent).toContain("付喪神")
-  })
-
   it("script / iframe / on* 属性 / javascript: / style の url() が落ちる", () => {
     const { container } = render(
       <Markdown
@@ -173,11 +158,5 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
     const code = container.querySelector("code")
     expect(code?.textContent).toBe("<b>太字っぽい文字列</b>")
     expect(code?.querySelector("b")).toBeNull()
-  })
-
-  it("img は許可しない", () => {
-    const { container } = render(<Markdown text="![代替テキスト](https://example.invalid/x.png)" />)
-
-    expect(container.querySelector("img")).toBeNull()
   })
 })

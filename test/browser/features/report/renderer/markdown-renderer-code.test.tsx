@@ -205,21 +205,14 @@ describe("Markdown（code の marks）", () => {
     }
   })
 
-  it("印のある長い塊も畳まず、全行を出す", () => {
-    const { container } = render(
-      <Markdown text={fenceWith(lines(40), [{ lines: "1", label: "架空の印" }])} />,
-    )
-
-    expect(codeRows(container)).toHaveLength(40)
-  })
-
-  it("コピーは印に関わらず全文を写す", async () => {
+  it("印のある長い塊も畳まず全行を出し、コピーは全文を写す", async () => {
     const { calls } = stubClipboardWriteText()
     const source = lines(40)
     const { container } = render(
       <Markdown text={fenceWith(source, [{ lines: "1", label: "架空の印" }])} />,
     )
 
+    expect(codeRows(container)).toHaveLength(40)
     await clickButton(container.querySelector("pre button"), "コピーのボタン")
 
     expect(calls).toEqual([source.join("\n")])
@@ -240,16 +233,12 @@ describe("Markdown（shell の塊）", () => {
     ])
   })
 
-  it("shell でない言語の `$ ` 始まりは分けず、全文を写す", async () => {
-    expect(await copiedText("```ts\n$ not a command\nout\n```")).toEqual(["$ not a command\nout"])
-  })
-
-  it("言語なしの `$ ` 始まりは分けず、全文を写す", async () => {
-    expect(await copiedText("```\n$ not a command\nout\n```")).toEqual(["$ not a command\nout"])
-  })
-
-  it("コマンドが 1 行も無い shell の塊は分けず、全文を写す", async () => {
-    expect(await copiedText("```bash\nls -la\ncd /tmp\n```")).toEqual(["ls -la\ncd /tmp"])
+  it.each([
+    ["shell でない言語の `$ ` 始まり", "```ts\n$ not a command\nout\n```", "$ not a command\nout"],
+    ["言語なしの `$ ` 始まり", "```\n$ not a command\nout\n```", "$ not a command\nout"],
+    ["コマンドが 1 行も無い shell の塊", "```bash\nls -la\ncd /tmp\n```", "ls -la\ncd /tmp"],
+  ])("%sは分けず、全文を写す", async (_name, text, copied) => {
+    expect(await copiedText(text)).toEqual([copied])
   })
 
   it("写すとボタンの名前が短いあいだ「コピーした」に変わり、やがて戻る", async () => {

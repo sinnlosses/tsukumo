@@ -124,14 +124,6 @@ describe("ChartBlock の入れ物", () => {
     expect(block?.style.height).toBe("356px")
     expect(created[0]).toEqual({ type: "bar" })
   })
-
-  it("目印の chart-block を持ち、高さが無ければ style を付けない", () => {
-    const view = render(<ChartBlock spec={SPEC_A} />)
-
-    const block = view.container.firstElementChild
-    expect(block?.classList.contains("chart-block")).toBe(true)
-    expect(block?.getAttribute("style")).toBeNull()
-  })
 })
 
 describe("ChartBlock の後片付け", () => {
@@ -142,6 +134,7 @@ describe("ChartBlock の後片付け", () => {
       expect(instances).toHaveLength(1)
     })
     expect(instances[0]?.destroy).toHaveBeenCalledTimes(0)
+    expect(view.container.firstElementChild?.getAttribute("style")).toBeNull()
 
     view.unmount()
 
@@ -232,21 +225,17 @@ describe("ChartBlock のキーボード操作", () => {
     }
   }
 
-  it("入れ物に tabIndex と aria-label が付く", async () => {
+  it("入れ物に tabIndex と aria-label が付き、ArrowRight で 0 番目の札が出て読み上げにも同じ字が入り、続けて 1 番目へ移る", async () => {
     const { block } = await renderItems()
 
     expect(block.tabIndex).toBe(0)
     expect(block.getAttribute("aria-label")).toContain("矢印")
-  })
-
-  it("ArrowRight で 0 番目の札が出て、続けて 1 番目へ移る", async () => {
-    const { block } = await renderItems()
-
     press(block, "ArrowRight")
     expect(lastActive()).toEqual([
       { datasetIndex: 0, index: 0 },
       { datasetIndex: 1, index: 0 },
     ])
+    expect(block.querySelector("[role='status']")?.textContent).toBe("A\nx 1\ny 3")
     press(block, "ArrowRight")
     expect(lastActive()).toEqual([
       { datasetIndex: 0, index: 1 },
@@ -264,14 +253,6 @@ describe("ChartBlock のキーボード操作", () => {
     press(block, "ArrowRight")
     press(block, "blur")
     expect(lastActive()).toEqual([])
-  })
-
-  it("読み上げの領域に札と同じ字が入る", async () => {
-    const { block } = await renderItems()
-
-    press(block, "ArrowRight")
-
-    expect(block.querySelector("[role='status']")?.textContent).toBe("A\nx 1\ny 3")
   })
 
   it("controlRef から頼むと同じ札が出る", async () => {

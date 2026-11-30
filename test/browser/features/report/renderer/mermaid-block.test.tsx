@@ -184,17 +184,17 @@ describe("MermaidBlock の幅の段", () => {
     return pre
   }
 
-  it("本文の列で 12px 以上なら body のまま、1回だけ描く", async () => {
-    stubDrawnWidth(() => 750)
+  it.each([
+    ["本文の列で 12px 以上なら body のまま", () => 750, "body"],
+    [
+      "本文の列で足りず 63em で足りるなら wide にする",
+      (measure?: string) => (measure === "body" ? 600 : 800),
+      "wide",
+    ],
+  ])("%s（1回だけ描く）", async (_name, widthOf, expected) => {
+    stubDrawnWidth(widthOf)
     const pre = await drawn("flowchart LR\n  A1 --> B1")
-    expect(pre.dataset["measure"]).toBe("body")
-    expect(renderDiagram).toHaveBeenCalledTimes(1)
-  })
-
-  it("本文の列で足りず 63em で足りるなら wide にする", async () => {
-    stubDrawnWidth((measure) => (measure === "body" ? 600 : 800))
-    const pre = await drawn("flowchart LR\n  A2 --> B2")
-    expect(pre.dataset["measure"]).toBe("wide")
+    expect(pre.dataset["measure"]).toBe(expected)
     expect(renderDiagram).toHaveBeenCalledTimes(1)
   })
 
@@ -207,29 +207,37 @@ describe("MermaidBlock の幅の段", () => {
     expect(pre.style.getPropertyValue("--natural-width")).toBe("")
   })
 
-  it("TD でも足りず、自然幅が本文の列の内幅を超えるときは自然幅で描いて横に転がす", async () => {
+  it.each([
+    [
+      "TD でも足りず自然幅が本文の列の内幅を超えるときは自然幅で描いて横に転がす",
+      630,
+      2,
+      "scroll",
+      "1000px",
+    ],
+    [
+      "自然幅が読む面の内幅を超えても、内幅まで縮めて字が 12px 以上なら内幅に縮める",
+      750,
+      undefined,
+      "scroll",
+      "750px",
+    ],
+    [
+      "足りなくても自然幅が本文の列の内幅に収まるなら、段を上げず自然寸法で描く",
+      1200,
+      undefined,
+      "natural",
+      "1000px",
+    ],
+  ])("%s", async (_name, clientWidth, draws, measure, naturalWidth) => {
     stubDrawnWidth(() => 300)
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(630)
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth)
     const pre = await drawn("flowchart LR\n  A4 --> B4")
-    expect(renderDiagram).toHaveBeenCalledTimes(2)
-    expect(pre.dataset["measure"]).toBe("scroll")
-    expect(pre.style.getPropertyValue("--natural-width")).toBe("1000px")
-  })
-
-  it("自然幅が読む面の内幅を超えても、内幅まで縮めて字が 12px 以上なら内幅に縮める", async () => {
-    stubDrawnWidth(() => 300)
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(750)
-    const pre = await drawn("flowchart LR\n  A9 --> B9")
-    expect(pre.dataset["measure"]).toBe("scroll")
-    expect(pre.style.getPropertyValue("--natural-width")).toBe("750px")
-  })
-
-  it("足りなくても自然幅が本文の列の内幅に収まるなら、段を上げず自然寸法で描く", async () => {
-    stubDrawnWidth(() => 300)
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200)
-    const pre = await drawn("flowchart LR\n  A7 --> B7")
-    expect(pre.dataset["measure"]).toBe("natural")
-    expect(pre.style.getPropertyValue("--natural-width")).toBe("1000px")
+    if (draws !== undefined) {
+      expect(renderDiagram).toHaveBeenCalledTimes(draws)
+    }
+    expect(pre.dataset["measure"]).toBe(measure)
+    expect(pre.style.getPropertyValue("--natural-width")).toBe(naturalWidth)
   })
 
   it("LR でない図は描き直さず、足りなければ自然寸法で描く", async () => {
