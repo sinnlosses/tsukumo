@@ -155,17 +155,37 @@
     padding: 0 var(--space-sm);
   }
 }
-/* 狭い画面（760px 以下）。左に ＋、まん中に丸い欄、右に丸ボタン（<PhoneTurnAction>）。
-   道具の行は API の知らせだけを残して欄の上に置く。 */
+/* 狭い画面（760px 以下）。書く欄の下に1行を持つ箱で、下の1行の左に ＋ とモデル・effort・許可モードの札、右端に送る（<PhoneTurnAction>）。
+   札・＋・送るの見た目は高さ 30px の角丸の札で、押す範囲は透明の余白で上下に足して 40px 以上にする（ADR 0105 論点 1）。
+   道具の行は API の知らせだけを残して箱の上に置く。 */
 @media (max-width: 760px) {
-  .dispatch-input-row {
+  .dispatch-phone-box {
     display: flex;
     flex: 0 0 auto;
-    align-items: flex-end;
-    gap: var(--space-sm);
+    flex-direction: column;
+    padding: var(--stack-tight) var(--inline-control) 0;
+    border: 1px solid var(--rule-control);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+  }
+  .dispatch-phone-box:focus-within {
+    border-color: color-mix(in srgb, var(--accent) 60%, var(--rule));
+  }
+  .dispatch-form.is-answering .dispatch-phone-box:focus-within {
+    border-color: color-mix(in srgb, var(--state-warn) 60%, var(--rule));
+  }
+  /* 3列目が残りの幅を取り、送る（止める）を右端へ寄せる。 */
+  .dispatch-phone-row {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--spacing-1-5);
+    min-width: 0;
+    height: 40px;
   }
   .dispatch-text-wrap {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     min-width: 0;
   }
   .dispatch-toolbar {
@@ -178,17 +198,22 @@
   }
   .phone-attach {
     display: grid;
+    position: relative;
     flex: 0 0 auto;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 34px;
+    height: 30px;
     padding: 0;
-    border: 1px solid var(--rule-control);
-    border-radius: 50%;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
     background: transparent;
-    color: var(--ink-quiet);
-    font-size: var(--font-heading);
+    color: var(--ink-soft);
     cursor: pointer;
+  }
+  .phone-attach::after {
+    content: "";
+    position: absolute;
+    inset: -6px -4px;
   }
   .phone-attach-cover {
     display: block;

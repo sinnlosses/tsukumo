@@ -294,17 +294,6 @@
                       "tag": "form",
                       "children": [
                         {
-                          "tag": "button",
-                          "attributes": {
-                            "aria-label": "添える",
-                            "aria-expanded": "false",
-                            "type": "button"
-                          },
-                          "children": [
-                            "＋"
-                          ]
-                        },
-                        {
                           "tag": "div",
                           "attributes": {
                             "data-direction": "vertical",
@@ -318,6 +307,145 @@
                                 "aria-label": "依頼を書く",
                                 "value": ""
                               }
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "button",
+                          "attributes": {
+                            "aria-label": "添える",
+                            "aria-expanded": "false",
+                            "type": "button"
+                          },
+                          "children": [
+                            {
+                              "tag": "svg"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "div",
+                          "attributes": {
+                            "role": "group",
+                            "aria-label": "実行の設定"
+                          },
+                          "children": [
+                            {
+                              "tag": "select",
+                              "attributes": {
+                                "aria-label": "モデル Opus",
+                                "value": "opus"
+                              },
+                              "children": [
+                                {
+                                  "tag": "button",
+                                  "attributes": {
+                                    "type": "button"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "selectedcontent",
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "aria-hidden": "true"
+                                          },
+                                          "children": [
+                                            "O"
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "svg"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "select",
+                              "attributes": {
+                                "aria-label": "effort Medium",
+                                "value": "medium"
+                              },
+                              "children": [
+                                {
+                                  "tag": "button",
+                                  "attributes": {
+                                    "type": "button"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "selectedcontent",
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "aria-hidden": "true"
+                                          },
+                                          "children": [
+                                            {
+                                              "tag": "span",
+                                              "attributes": {
+                                                "aria-hidden": "true"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "svg"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "select",
+                              "attributes": {
+                                "aria-label": "許可モード 自動判定",
+                                "value": "auto"
+                              },
+                              "children": [
+                                {
+                                  "tag": "button",
+                                  "attributes": {
+                                    "type": "button"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "selectedcontent",
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "aria-hidden": "true"
+                                          },
+                                          "children": [
+                                            {
+                                              "tag": "span",
+                                              "attributes": {
+                                                "data-fill": "dashed"
+                                              },
+                                              "children": [
+                                                {
+                                                  "tag": "svg"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "tag": "svg"
+                                    }
+                                  ]
+                                }
+                              ]
                             }
                           ]
                         },

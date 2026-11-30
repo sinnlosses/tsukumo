@@ -8,6 +8,24 @@ import { expect, test } from "./room-fixture.ts"
 const MIN_SIZE = 39.95
 const MAX_SIZE = 44.05
 const KEYBOARD_HEIGHT = 450
+const SLIM_TAG_HEIGHT = 30
+const HALF_TOUCH_REACH = 19.5
+
+/** 下の1行の札は見た目が 30px で、押す範囲は透明の余白で上下に足して 40px 以上ある。 */
+async function expectSlimTagWithTouchReach(locator: Locator): Promise<void> {
+  const box = await locator.boundingBox()
+  expect(box).not.toBeNull()
+  expect(box?.height).toBeCloseTo(SLIM_TAG_HEIGHT, 0)
+  const centerX = (box?.x ?? 0) + (box?.width ?? 0) / 2
+  const centerY = (box?.y ?? 0) + (box?.height ?? 0) / 2
+  for (const offset of [-HALF_TOUCH_REACH, HALF_TOUCH_REACH]) {
+    const hit = await locator.evaluate(
+      (element, point) => element.contains(document.elementFromPoint(point.x, point.y)),
+      { x: centerX, y: centerY + offset },
+    )
+    expect(hit).toBe(true)
+  }
+}
 
 async function expectTouchSize(locator: Locator): Promise<void> {
   const box = await locator.boundingBox()
@@ -18,7 +36,7 @@ async function expectTouchSize(locator: Locator): Promise<void> {
 }
 
 test.describe("狭い画面の入力欄", () => {
-  test("390x844 で ＋・丸ボタン・＋ の面・■ の確かめのカードの押せる大きさが 40〜44 に収まり、■ は確かめてから止める。キーボードを模した低いビューポートでも入力欄がビューポートに収まる", async ({
+  test("390x844 で ＋・■ は高さ 30 の札で押す範囲は 40 あり、＋ の面・■ の確かめのカードの押せる大きさが 40〜44 に収まり、■ は確かめてから止める。キーボードを模した低いビューポートでも入力欄がビューポートに収まる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -31,8 +49,8 @@ test.describe("狭い画面の入力欄", () => {
     const stop = page.getByRole("button", { name: "中断する" })
     await stop.waitFor()
 
-    await expectTouchSize(page.getByRole("button", { name: "添える", exact: true }))
-    await expectTouchSize(stop)
+    await expectSlimTagWithTouchReach(page.getByRole("button", { name: "添える", exact: true }))
+    await expectSlimTagWithTouchReach(stop)
     expect(await page.locator('meta[name="viewport"]').getAttribute("content")).toContain(
       "interactive-widget=resizes-content",
     )

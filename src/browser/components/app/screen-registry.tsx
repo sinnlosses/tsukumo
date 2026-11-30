@@ -1,7 +1,6 @@
 // 本番の画面の登録表。実物の画面の部品はここで import し、`<Layout>` へ渡す。
 // 画面どうしの import を避けるため、すべての画面を知ってよいこのディレクトリが持つ。
 
-import { RunSettingGroup } from "../../features/run-setting/run-setting-group.tsx"
 import { CommandPalette } from "../frame/command-palette/command-palette.tsx"
 import { ScreenNav } from "../frame/screen-nav/screen-nav.tsx"
 import { SidebarTaskPane } from "../frame/sidebar/components/sidebar-task-pane.tsx"
@@ -31,7 +30,6 @@ export const LAYOUT_SCREENS = {
   nav: (
     <ScreenNav
       drawer={{
-        runSetting: <RunSettingGroup placement="nav-drawer" />,
         turns: <TurnList />,
         tasks: <SidebarTaskPane />,
         usage: <UsagePane />,

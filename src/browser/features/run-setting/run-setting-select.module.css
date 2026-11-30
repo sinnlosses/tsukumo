@@ -21,7 +21,7 @@
 .run-setting-dot[data-dot="confirmed"] {
   background: var(--state-ok);
 }
-/* 絵1つぶんの口。`appearance: base-select` で `<select>` 自身がそのまま押せる的になる。 */
+/* 口の土台。幅と並びは `is-field`・`is-chip` が上書きする。`appearance: base-select` で `<select>` 自身がそのまま押せる的になる。 */
 .run-setting-select {
   appearance: base-select;
   display: flex;
@@ -298,4 +298,35 @@
   flex: none;
   margin-left: auto;
   color: var(--ink-quiet);
+}
+/* 狭い画面（760px 以下）の入力欄の下の1行の札。字を出さずに印と開く印だけを、高さ 30px の角丸の枠に並べる（ADR 0105 論点 1）。
+   押す範囲は `<select>` 自身を 40px にして保ち、枠は中の口が描く。 */
+@media (max-width: 760px) {
+  .run-setting-select.is-chip {
+    height: 40px;
+    border-radius: var(--radius-md);
+  }
+  .run-setting-select.is-chip:hover {
+    background: none;
+  }
+  .run-setting-select.is-chip .run-setting-select-button {
+    gap: var(--inline-tight);
+    height: 30px;
+    padding: 0 var(--inline-tight);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+  }
+  .run-setting-select.is-chip:hover .run-setting-select-button {
+    background: var(--surface-raised);
+  }
+  .run-setting-select.is-chip .run-setting-select-closed [data-part="name"] {
+    display: none;
+  }
+  .run-setting-select.is-chip .run-setting-select-chevron {
+    width: 10px;
+    height: 10px;
+  }
+  .run-setting-select.is-chip + .run-setting-dot {
+    top: 7px;
+  }
 }

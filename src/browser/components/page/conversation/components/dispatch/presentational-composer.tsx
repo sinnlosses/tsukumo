@@ -1,6 +1,6 @@
 // 入力欄本体の器。
 // 広い画面は殻（`<ComposerShell>`）の中に、添付の札・入力欄のサーフェス（`<textarea>` かマークダウンエディタ）と補完の候補一覧・道具（画像・`/`・`@`・面の切り替えのボタン）と、仕切りを挟んでモデル・effort・許可モードの札・「新規」と送信⇄中断の <TurnStatus> を並べる。
-// 狭い画面（760px 以下）は殻を使わず、欄の左右に ＋ と丸ボタンを置く。
+// 狭い画面（760px 以下）は殻を使わず、欄の下の1行に ＋・同じ札・送る（止める）を置く。
 
 import clsx from "clsx"
 import { AtSign, Heading, ImageIcon, Plus, Slash } from "lucide-react"
@@ -226,9 +226,9 @@ export function PresentationalComposer({
       )}
       {phone ? (
         <>
-          <InputRow onPickImages={onPickImages} onInsertTrigger={onInsertTrigger}>
+          <PhoneComposerBox onPickImages={onPickImages} onInsertTrigger={onInsertTrigger}>
             {input}
-          </InputRow>
+          </PhoneComposerBox>
           <div className={styles["dispatch-toolbar"]}>
             {tools}
             {turnStatus}
@@ -241,7 +241,7 @@ export function PresentationalComposer({
             <>
               {tools}
               <span className={styles["dispatch-tool-divider"]} aria-hidden="true" />
-              <RunSettingGroup placement="composer" />
+              <RunSettingGroup />
             </>
           }
           actions={turnStatus}
@@ -298,8 +298,8 @@ function PendingMarkdownSurface({
   )
 }
 
-/** 狭い画面（760px 以下）だけ、欄の左右に ＋ と丸ボタンを置く。 */
-function InputRow({
+/** 狭い画面（760px 以下）だけ、欄を箱にし、下の1行の左に ＋ とモデル・effort・許可モードの札、右端に送る（止める）を置く。 */
+function PhoneComposerBox({
   onPickImages,
   onInsertTrigger,
   children,
@@ -309,10 +309,13 @@ function InputRow({
   readonly children: ReactNode
 }): ReactElement {
   return (
-    <div className={styles["dispatch-input-row"]}>
-      <PhoneAttach onPickImages={onPickImages} onInsertTrigger={onInsertTrigger} />
+    <div className={styles["dispatch-phone-box"]}>
       {children}
-      <PhoneTurnAction />
+      <div className={styles["dispatch-phone-row"]}>
+        <PhoneAttach onPickImages={onPickImages} onInsertTrigger={onInsertTrigger} />
+        <RunSettingGroup />
+        <PhoneTurnAction />
+      </div>
     </div>
   )
 }
@@ -341,7 +344,7 @@ function PhoneAttach({
           setOpen(!open)
         }}
       >
-        ＋
+        <Plus size={16} strokeWidth={2} aria-hidden="true" />
       </button>
       {open && (
         <>

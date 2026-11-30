@@ -50,9 +50,20 @@
   display: none;
 }
 @media (max-width: 760px) {
+  /* 下の1行の右端に置く、高さ 30px・幅 44px の角丸の札。押す範囲は `::after` で上下に足して 40px にする。 */
   .phone-turn-action {
     display: contents;
-    --size-element-md: 44px;
+    --size-element-md: 30px;
+  }
+  .phone-turn-action > * {
+    justify-self: end;
+    --button-icon-only-aspect: 44 / 30;
+    --_button-radius: var(--radius-md);
+  }
+  .phone-turn-action > *::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
   }
   .phone-turn-cover {
     display: block;

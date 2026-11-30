@@ -263,7 +263,7 @@ export const NAV_EXAMPLES: readonly ScreenPartExample[] = [
     render: () => (
       <PresentationalScreenNav
         {...NAV}
-        slots={{ runSetting: undefined, turns: undefined, tasks: undefined, usage: undefined }}
+        slots={{ turns: undefined, tasks: undefined, usage: undefined }}
       />
     ),
   },

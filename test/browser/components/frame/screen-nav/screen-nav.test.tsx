@@ -160,7 +160,7 @@ describe("ScreenNav", () => {
 
   // 狭い画面の ≡ と引き出し（広い画面では CSS が消す。ここでは DOM の有無だけを見る）。
   describe("引き出し", () => {
-    it("≡ を押すと、名乗りの行・動き方の段・3つのタブ・下端の2つのボタンがこの順に出る", () => {
+    it("≡ を押すと、名乗りの行・門の段・3つのタブ・下端の2つのボタンがこの順に出る", () => {
       setPageUrl("http://127.0.0.1:7328/")
       renderScreenNav({
         character: characterInfo({ name: "架空の精霊", face: "/character/face.png" }),
@@ -180,13 +180,12 @@ describe("ScreenNav", () => {
       )
       expect(within(drawer).getByRole("link", { name: "仕事" })).toBeDefined()
       expect(within(drawer).getByRole("link", { name: "雑談" })).toBeDefined()
-      expect(drawer.querySelector('[data-slot="runSetting"]')).not.toBeNull()
       expect(
         ["やり取り", "タスク", "使用量"].map((name) => screen.getByRole("tab", { name })),
       ).toEqual(screen.getAllByRole("tab"))
       const order = [
         typedElement(drawer.querySelector(".nav-drawer-identity"), HTMLElement, "名乗りの行"),
-        typedElement(drawer.querySelector(".nav-drawer-run-setting"), HTMLElement, "動き方の段"),
+        typedElement(drawer.querySelector(".nav-drawer-mode-gates"), HTMLElement, "門の段"),
         within(drawer).getByRole("tablist"),
         within(drawer).getByRole("tabpanel"),
         within(drawer).getByRole("button", { name: "＋ 新しいやり取り" }),

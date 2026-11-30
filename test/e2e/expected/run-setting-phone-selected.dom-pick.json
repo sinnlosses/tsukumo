@@ -1,0 +1,12 @@
+{
+  "dispatch": [
+    { "tag": "section", "attributes": { "data-region": "dispatch", "aria-label": "入力欄" }, "children": [
+      { "tag": "button", "attributes": { "aria-label": "添える" } },
+      { "tag": "div", "attributes": { "role": "group", "aria-label": "実行の設定" }, "children": [
+        { "tag": "select", "attributes": { "aria-label": "モデル Sonnet", "value": "sonnet" } },
+        { "tag": "select", "attributes": { "aria-label": "effort High", "value": "high" } },
+        { "tag": "select", "attributes": { "aria-label": "許可モード プラン", "value": "plan" } }
+      ] }
+    ] }
+  ]
+}

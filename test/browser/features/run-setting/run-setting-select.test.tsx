@@ -34,7 +34,7 @@ function renderSelect(patch: Partial<ComponentProps<typeof RunSettingSelect>> = 
       disabled={false}
       danger={false}
       layout="list"
-      mouth="icon"
+      mouth="chip"
       title={undefined}
       dot="none"
       onChange={() => {}}
@@ -76,16 +76,5 @@ describe("RunSettingSelect", () => {
 
     expect(select().disabled).toBe(true)
     expect(select().title).toBe("架空の理由")
-  })
-
-  it("field の口だけ、閉じた口に開閉の矢印を置く", () => {
-    const rendered = (mouth: "icon" | "field"): number => {
-      cleanup()
-      renderSelect({ options: [OPTION_A], mouth })
-      return select().querySelectorAll("button > svg").length
-    }
-
-    expect(rendered("icon")).toBe(0)
-    expect(rendered("field")).toBe(1)
   })
 })

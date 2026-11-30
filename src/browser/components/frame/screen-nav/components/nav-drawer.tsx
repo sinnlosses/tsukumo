@@ -4,7 +4,7 @@
 // 引き出しはモーダルの `<dialog>` で、閉じ方（覆い・Esc）は `<Dialog>` が持つ。
 // ≡ は覆いの下になるので、開いているあいだに ≡ の位置を押すと覆いに当たって閉じる。
 //
-// 動き方の段のモデル・effort・許可モードとタブの中身はサイドバーと会話の画面の部品で、この枠からは引けないので差し込み口で受ける。
+// タブの中身はサイドバーと会話の画面の部品で、この枠からは引けないので差し込み口で受ける。
 
 import clsx from "clsx"
 import { Menu, Settings } from "lucide-react"
@@ -23,8 +23,6 @@ import { ScreenNavSettingsBody } from "./screen-nav-settings-face.tsx"
 
 /** 引き出しに差し込む中身。 */
 export type NavDrawerSlots = {
-  /** 動き方の段の、仕事・雑談の門の右に置くモデル・effort・許可モードの口。 */
-  readonly runSetting: ReactNode
   readonly turns: ReactNode
   readonly tasks: ReactNode
   readonly usage: ReactNode
@@ -90,15 +88,12 @@ function NavDrawerBody(props: NavDrawerProps): ReactElement {
         <ScreenNavCharacterPicker picker={parts.character} />
         <ScreenNavSessionTag tag={parts.sessionTag} placement="nav-drawer" />
       </div>
-      <div className={styles["nav-drawer-run-setting"]}>
-        <div className={styles["nav-drawer-mode-gates"]}>
-          {parts.gates
-            .filter((gate) => gate.screen === "conversation")
-            .map((gate) => (
-              <ScreenNavGate key={gate.label} gate={gate} onSelect={parts.onSelect} />
-            ))}
-        </div>
-        {slots.runSetting}
+      <div className={styles["nav-drawer-mode-gates"]}>
+        {parts.gates
+          .filter((gate) => gate.screen === "conversation")
+          .map((gate) => (
+            <ScreenNavGate key={gate.label} gate={gate} onSelect={parts.onSelect} />
+          ))}
       </div>
       {drawer.face === "tabs" ? (
         <NavDrawerTabs drawer={drawer} slots={slots} />

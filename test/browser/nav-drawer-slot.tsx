@@ -4,14 +4,12 @@
 import type { NavDrawerSlots } from "../../src/browser/components/frame/screen-nav/components/nav-drawer.tsx"
 
 export const EMPTY_NAV_DRAWER_SLOTS = {
-  runSetting: false,
   turns: false,
   tasks: false,
   usage: false,
 } satisfies NavDrawerSlots
 
 export const MARKED_NAV_DRAWER_SLOTS = {
-  runSetting: <span data-slot="runSetting" />,
   turns: <span data-slot="turns" />,
   tasks: <span data-slot="tasks" />,
   usage: <span data-slot="usage" />,

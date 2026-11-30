@@ -109,8 +109,8 @@
   outline-width: 1px;
   border-color: color-mix(in srgb, var(--accent) 60%, var(--rule));
 }
-/* 狭い画面（760px 以下）の入力欄。右の丸ボタンと丸い欄に替わるので、広い画面の送る・中断は出さない。
-   欄は打つと縦に伸び、上限は画面の高さの 30%。 */
+/* 狭い画面（760px 以下）の入力欄。箱（`form/composer.css` の `.dispatch-phone-box`）の下の1行が送る・止めるを持つので、広い画面の送る・中断は出さない。
+   欄は箱の地に溶かし、枠と輪は箱が描く。打つと縦に伸び、上限は画面の高さの 30%。 */
 @media (max-width: 760px) {
   .dispatch-form {
     position: relative;
@@ -121,12 +121,12 @@
   }
   .dispatch-text {
     box-sizing: border-box;
-    min-height: 44px;
+    min-height: 40px;
     max-height: 30dvh;
-    padding: var(--space-sm) var(--space-lg);
-    border-radius: var(--radius-xl);
-    background: var(--surface);
-    border-color: var(--rule-control);
+    padding: var(--stack-block) var(--inline-tight);
+    border: none;
+    border-radius: 0;
+    background: transparent;
     font-size: var(--font-input);
     field-sizing: content;
     overflow-y: auto;
@@ -148,6 +148,11 @@
     border: none;
     border-top: 1px solid var(--rule);
     border-radius: 0;
+  }
+  /* 欄の輪は色だけ消して幅と線種を残す（強制カラーでは見える）。フォーカスの色は箱の枠が描く。 */
+  .dispatch-text:focus-visible,
+  .dispatch-form.is-answering .dispatch-text:focus-visible {
+    outline-color: transparent;
   }
 }
 

@@ -35,19 +35,18 @@ function stubPhoneWidth(): void {
 }
 
 describe("Composer（モデル・effort・許可モードの札）", () => {
-  it("広い幅の下の行に、モデル・effort・許可モードの3つの札が並ぶ", () => {
+  it.each([
+    { width: "広い幅", phone: false },
+    { width: "狭い画面（760px 以下）", phone: true },
+  ])("$width の入力欄に、モデル・effort・許可モードの3つの札が並ぶ", ({ phone }) => {
+    if (phone) {
+      stubPhoneWidth()
+    }
     renderComposer()
 
     const labels = screen
       .getAllByRole("combobox")
       .map((select) => select.getAttribute("aria-label")?.split(" ")[0])
     expect(labels).toEqual(["モデル", "effort", "許可モード"])
-  })
-
-  it("狭い画面（760px 以下）の入力欄には札を出さない", () => {
-    stubPhoneWidth()
-    renderComposer()
-
-    expect(screen.queryAllByRole("combobox")).toEqual([])
   })
 })

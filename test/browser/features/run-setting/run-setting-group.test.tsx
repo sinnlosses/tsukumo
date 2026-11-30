@@ -27,7 +27,7 @@ function renderGroup(): void {
     modelEffortSupport: [OPUS_SUPPORT],
     effort: "high",
   })
-  render(<RunSettingGroup placement="nav-drawer" />)
+  render(<RunSettingGroup />)
 }
 
 function optionsOf(label: RegExp): readonly HTMLOptionElement[] {
@@ -94,7 +94,7 @@ describe("RunSettingGroup（入力欄の札）", () => {
       { ...INITIAL_SESSION_STATE, model: "claude-opus-5", modelEffortSupport: [OPUS_SUPPORT] },
       (command) => commands.push(command),
     )
-    render(<RunSettingGroup placement="composer" />)
+    render(<RunSettingGroup />)
 
     const model = screen.getByRole("combobox", { name: /^モデル / })
     expect(model.querySelector("[data-part='name']")).toBeTruthy()
@@ -111,7 +111,7 @@ describe("RunSettingGroup（知らないモデル）", () => {
       model: "claude-opus-4-8",
       modelEffortSupport: [OPUS_SUPPORT],
     })
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     expect(screen.getByRole("combobox", { name: "モデル claude-opus-4-8" })).toBeTruthy()
     expect(optionsOf(/^モデル /).map((option) => option.value)).toContain("claude-opus-4-8")
@@ -128,7 +128,7 @@ describe("RunSettingGroup（知らない許可モード）", () => {
         permissionMode: { kind: "unknown", raw: "dontAsk" },
       },
     })
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     expect(screen.getByRole("combobox", { name: "許可モード dontAsk" })).toBeTruthy()
   })
@@ -152,7 +152,7 @@ describe("RunSettingGroup（見届ける前の許可モード）", () => {
         },
       }),
     })
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     expect(screen.getByRole("combobox", { name: /^許可モード プラン/u })).toBeTruthy()
   })
@@ -161,7 +161,7 @@ describe("RunSettingGroup（見届ける前の許可モード）", () => {
 describe("RunSettingGroup（口の右肩の点）", () => {
   it("印が無ければ点を出さない", () => {
     putSession(stateWithMarks(marksWith({})))
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     expect([dotOf(/^モデル /), dotOf(/^effort /), dotOf(/^許可モード /)]).toEqual([
       undefined,
@@ -179,7 +179,7 @@ describe("RunSettingGroup（口の右肩の点）", () => {
           marksWith({ [setting]: { kind: "accepted", value: "x", at, from: NO_ORIGIN } }),
         ),
       )
-      render(<RunSettingGroup placement="nav-drawer" />)
+      render(<RunSettingGroup />)
 
       const dots = {
         model: dotOf(/^モデル /),
@@ -205,7 +205,7 @@ describe("RunSettingGroup（口の右肩の点）", () => {
         marksWith({ model: { kind: "confirmed", value: "opus", at: nowEpochMilliseconds() } }),
       ),
     )
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     expect(dotOf(/^モデル /)).toBe("confirmed")
     expect(screen.getByRole("combobox", { name: /^モデル / }).title).toMatch(/・ 効いた$/)
@@ -222,7 +222,7 @@ describe("RunSettingGroup（口の右肩の点）", () => {
         }),
       ),
     )
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     act(() => {
       vi.advanceTimersByTime(3100)
@@ -243,7 +243,7 @@ describe("RunSettingGroup（口の右肩の点）", () => {
         marksWith({ model: { kind: "accepted", value: "opus", at, from: NO_ORIGIN } }),
       ),
     )
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     act(() => {
       putState(stateWithMarks(marksWith({ model: { kind: "confirmed", value: "opus", at } })))
@@ -272,7 +272,7 @@ describe("RunSettingGroup（口の右肩の点）", () => {
     putSession(
       stateWithMarks(marksWith({ permissionMode: { kind: "confirmed", value: "plan", at: old } })),
     )
-    render(<RunSettingGroup placement="nav-drawer" />)
+    render(<RunSettingGroup />)
 
     expect(dotOf(/^許可モード /)).toBeUndefined()
   })

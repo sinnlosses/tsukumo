@@ -56,18 +56,11 @@
     min-width: 0;
     padding: 0 var(--space-lg);
   }
-  /* 動き方の段（仕事・雑談の門とモデル・effort・許可モード）。 */
+  /* 仕事・雑談の門の段。 */
   .nav-drawer-mode-gates {
     display: flex;
     flex: none;
     gap: var(--space-2xs);
-  }
-  .nav-drawer-run-setting {
-    display: flex;
-    flex: none;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-sm);
     padding: 0 var(--space-lg);
   }
   .nav-drawer-tabs {

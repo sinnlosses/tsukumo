@@ -679,153 +679,144 @@
                               },
                               "children": [
                                 {
-                                  "tag": "div",
+                                  "tag": "select",
                                   "attributes": {
-                                    "data-variant": "default",
-                                    "data-elevation": "none"
+                                    "aria-label": "モデル Opus",
+                                    "value": "opus"
                                   },
                                   "children": [
                                     {
-                                      "tag": "select",
+                                      "tag": "button",
                                       "attributes": {
-                                        "aria-label": "モデル Opus",
-                                        "value": "opus"
+                                        "type": "button"
                                       },
                                       "children": [
                                         {
-                                          "tag": "button",
-                                          "attributes": {
-                                            "type": "button"
-                                          },
+                                          "tag": "selectedcontent",
                                           "children": [
                                             {
-                                              "tag": "selectedcontent",
+                                              "tag": "span",
+                                              "attributes": {
+                                                "aria-hidden": "true"
+                                              },
+                                              "children": [
+                                                "O"
+                                              ]
+                                            },
+                                            {
+                                              "tag": "span",
+                                              "attributes": {
+                                                "data-part": "name"
+                                              },
+                                              "children": [
+                                                "Opus"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "tag": "svg"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "select",
+                                  "attributes": {
+                                    "aria-label": "effort Medium",
+                                    "value": "medium"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "button",
+                                      "attributes": {
+                                        "type": "button"
+                                      },
+                                      "children": [
+                                        {
+                                          "tag": "selectedcontent",
+                                          "children": [
+                                            {
+                                              "tag": "span",
+                                              "attributes": {
+                                                "aria-hidden": "true"
+                                              },
                                               "children": [
                                                 {
                                                   "tag": "span",
                                                   "attributes": {
                                                     "aria-hidden": "true"
-                                                  },
-                                                  "children": [
-                                                    "O"
-                                                  ]
-                                                },
-                                                {
-                                                  "tag": "span",
-                                                  "attributes": {
-                                                    "data-part": "name"
-                                                  },
-                                                  "children": [
-                                                    "Opus"
-                                                  ]
+                                                  }
                                                 }
                                               ]
                                             },
                                             {
-                                              "tag": "svg"
+                                              "tag": "span",
+                                              "attributes": {
+                                                "data-part": "name"
+                                              },
+                                              "children": [
+                                                "Medium"
+                                              ]
                                             }
                                           ]
+                                        },
+                                        {
+                                          "tag": "svg"
                                         }
                                       ]
-                                    },
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "select",
+                                  "attributes": {
+                                    "aria-label": "許可モード 自動判定",
+                                    "value": "auto"
+                                  },
+                                  "children": [
                                     {
-                                      "tag": "select",
+                                      "tag": "button",
                                       "attributes": {
-                                        "aria-label": "effort Medium",
-                                        "value": "medium"
+                                        "type": "button"
                                       },
                                       "children": [
                                         {
-                                          "tag": "button",
-                                          "attributes": {
-                                            "type": "button"
-                                          },
+                                          "tag": "selectedcontent",
                                           "children": [
                                             {
-                                              "tag": "selectedcontent",
+                                              "tag": "span",
+                                              "attributes": {
+                                                "aria-hidden": "true"
+                                              },
                                               "children": [
                                                 {
                                                   "tag": "span",
                                                   "attributes": {
-                                                    "aria-hidden": "true"
+                                                    "data-fill": "dashed"
                                                   },
                                                   "children": [
                                                     {
-                                                      "tag": "span",
-                                                      "attributes": {
-                                                        "aria-hidden": "true"
-                                                      }
+                                                      "tag": "svg"
                                                     }
-                                                  ]
-                                                },
-                                                {
-                                                  "tag": "span",
-                                                  "attributes": {
-                                                    "data-part": "name"
-                                                  },
-                                                  "children": [
-                                                    "Medium"
                                                   ]
                                                 }
                                               ]
                                             },
                                             {
-                                              "tag": "svg"
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "tag": "select",
-                                      "attributes": {
-                                        "aria-label": "許可モード 自動判定",
-                                        "value": "auto"
-                                      },
-                                      "children": [
-                                        {
-                                          "tag": "button",
-                                          "attributes": {
-                                            "type": "button"
-                                          },
-                                          "children": [
-                                            {
-                                              "tag": "selectedcontent",
+                                              "tag": "span",
+                                              "attributes": {
+                                                "data-part": "name"
+                                              },
                                               "children": [
-                                                {
-                                                  "tag": "span",
-                                                  "attributes": {
-                                                    "aria-hidden": "true"
-                                                  },
-                                                  "children": [
-                                                    {
-                                                      "tag": "span",
-                                                      "attributes": {
-                                                        "data-fill": "dashed"
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "tag": "svg"
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                },
-                                                {
-                                                  "tag": "span",
-                                                  "attributes": {
-                                                    "data-part": "name"
-                                                  },
-                                                  "children": [
-                                                    "自動判定"
-                                                  ]
-                                                }
+                                                "自動判定"
                                               ]
-                                            },
-                                            {
-                                              "tag": "svg"
                                             }
                                           ]
+                                        },
+                                        {
+                                          "tag": "svg"
                                         }
                                       ]
                                     }
