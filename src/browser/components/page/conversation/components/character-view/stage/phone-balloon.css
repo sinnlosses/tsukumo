@@ -34,18 +34,45 @@
     gap: var(--space-xs);
     min-width: 0;
   }
-  /* 立ち絵の側の下の角だけ尖らせる。セリフは切らずに全文を出す。 */
+  /* 角は全部丸め、尻尾は左辺から真横（立ち絵の側）へ出す。セリフは切らずに全文を出す。 */
   .phone-balloon-bubble {
+    --phone-tail-bottom: 10px;
+    --phone-tail-edge: color-mix(in srgb, var(--surface-accent), var(--accent) 25%);
+    position: relative;
     min-width: 0;
     padding: var(--space-sm) var(--space-md);
-    border: 1px solid color-mix(in srgb, var(--surface-accent), var(--accent) 25%);
-    border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) var(--radius-sm);
+    border: 1px solid var(--phone-tail-edge);
+    border-radius: var(--radius-xl);
     background: var(--surface-accent);
     color: var(--ink);
     font-size: var(--font-secondary);
     line-height: 1.65;
     text-align: left;
     cursor: pointer;
+  }
+  /* 枠の三角（外 8px）と中身の三角（内 6px）を重ね、枠線が尻尾の先まで続いて見える形にする。 */
+  .phone-balloon-bubble::before,
+  .phone-balloon-bubble::after {
+    content: "";
+    position: absolute;
+    bottom: var(--phone-tail-bottom);
+    right: 100%;
+    width: 0;
+    height: 0;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    border-right: 8px solid var(--phone-tail-edge);
+  }
+  .phone-balloon-bubble::after {
+    bottom: calc(var(--phone-tail-bottom) + 2px);
+    right: calc(100% - 1px);
+    border-top-width: 6px;
+    border-bottom-width: 6px;
+    border-right: 6px solid var(--surface-accent);
+  }
+  /* 丸い顔（34px）のときは尻尾を少し下げる。 */
+  .phone-balloon-face + .phone-balloon-body .phone-balloon-bubble {
+    --phone-tail-bottom: 9px;
   }
   .phone-balloon-time {
     flex: none;
