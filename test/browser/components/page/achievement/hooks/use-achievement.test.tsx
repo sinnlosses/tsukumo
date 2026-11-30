@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { useAchievement } from "../../../../../../src/browser/components/page/achievement/hooks/use-achievement.ts"
 import type { DailyAchievement } from "../../../../../../src/shared/achievement/achievement.ts"
 import type { CharacterPackEntry } from "../../../../../../src/shared/character-pack/character.ts"
+import type { Diary } from "../../../../../../src/shared/diary/diary.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -49,7 +50,23 @@ function achievementWrapper(
   return queryClientWrapper(client)
 }
 
-const KNOWN_TODAY: DailyAchievement = {
+async function renderReady(
+  day: DailyAchievement,
+  state?: SessionState,
+  spy?: CommandSpy,
+  client: QueryClient = createTestQueryClient(),
+) {
+  stubAchievementFetch(() => rpcOutput(day))
+  const rendered = renderHook(() => useAchievement(), {
+    wrapper: achievementWrapper(client, state, spy),
+  })
+  await waitFor(() => {
+    expect(rendered.result.current.view.kind).toBe("ready")
+  })
+  return rendered
+}
+
+const KNOWN_TODAY: Extract<DailyAchievement, { readonly kind: "known" }> = {
   kind: "known",
   date: dateKey("2026-09-24"),
   today: dateKey("2026-09-24"),
@@ -59,25 +76,24 @@ const KNOWN_TODAY: DailyAchievement = {
   diary: { kind: "none" },
 }
 
-const WRITTEN_TODAY: DailyAchievement = {
-  ...KNOWN_TODAY,
-  diary: {
-    kind: "written",
-    diary: {
-      version: 1,
-      date: dateKey("2026-09-24"),
-      paragraphs: [
-        {
-          writtenAt: "2026-09-24T21:40:00+09:00",
-          body: "架空の日記の本文。",
-          expression: "proud",
-          writer: { pack: characterPackName("fixture-pack"), name: "架空の名前" },
-        },
-      ],
-      bookmark: { kind: "none" },
-    },
-  },
+function writtenAt(time: string): DailyAchievement {
+  const diary: Diary = {
+    version: 1,
+    date: dateKey("2026-09-24"),
+    paragraphs: [
+      {
+        writtenAt: `2026-09-24T${time}+09:00`,
+        body: "架空の日記の本文。",
+        expression: "proud",
+        writer: { pack: characterPackName("fixture-pack"), name: "架空の名前" },
+      },
+    ],
+    bookmark: { kind: "none" },
+  }
+  return { ...KNOWN_TODAY, diary: { kind: "written", diary } }
 }
+
+const WRITTEN_TODAY = writtenAt("21:40:00")
 
 const FIXTURE_CHARACTER = characterInfo({
   pack: characterPackName("fixture-pack"),
@@ -87,15 +103,8 @@ const FIXTURE_CHARACTER = characterInfo({
 
 describe("useAchievement", () => {
   it("date が無ければ今日を取りに行く（日付を送らない）", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
+    const { result } = await renderReady(KNOWN_TODAY)
 
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
-    })
-
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
     expect(fetchStub?.calls()).toContainEqual({
       procedure: "achievement/day",
       input: { kind: "today" },
@@ -133,13 +142,7 @@ describe("useAchievement", () => {
   })
 
   it("前の日へ切り替えると hash の date が1日前になる", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(KNOWN_TODAY)
 
     act(() => {
       result.current.onPreviousDay()
@@ -149,13 +152,7 @@ describe("useAchievement", () => {
   })
 
   it("灯りの暦のマスと同じ口（onSelectDate）で日を選べる", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(KNOWN_TODAY)
 
     act(() => {
       result.current.onSelectDate(dateKey("2026-09-10"))
@@ -166,13 +163,7 @@ describe("useAchievement", () => {
 
   it("5分以上離れて開き直しても前回の中身がすぐ描かれ、取り直しのあとで替わる", async () => {
     const client = createTestQueryClient()
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result, unmount } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(client),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { unmount } = await renderReady(KNOWN_TODAY, undefined, undefined, client)
     unmount()
     fetchStub?.restore()
     fetchStub = undefined
@@ -209,23 +200,20 @@ describe("useAchievement", () => {
 })
 
 describe("useAchievement（振り返りのボタン）", () => {
+  const REFLECT = [{ procedure: "session.reflectAchievement", date: "2026-09-24" }]
+
   it("押すと日付だけを送り、画面は移らない（hash はそのまま）", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const spy: CommandSpy = (command) => sent.push(command)
     const sent: unknown[] = []
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient(), stateWith({}), spy),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(KNOWN_TODAY, stateWith({}), (command) =>
+      sent.push(command),
+    )
     expect(result.current.review.availability).toEqual({ kind: "available" })
 
     act(() => {
       result.current.review.onReview()
     })
 
-    expect(sent).toEqual([{ procedure: "session.reflectAchievement", date: "2026-09-24" }])
+    expect(sent).toEqual(REFLECT)
     expect(window.location.hash.startsWith("#achievement")).toBe(false)
   })
 
@@ -235,46 +223,34 @@ describe("useAchievement（振り返りのボタン）", () => {
   ] satisfies readonly (readonly [string, Partial<SessionState>])[])(
     "%sでも押せる（振り返りは会話とは別の使い捨ての問い合わせ）",
     async (_name, state) => {
-      stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-      const spy: CommandSpy = (command) => sent.push(command)
       const sent: unknown[] = []
-      const { result } = renderHook(() => useAchievement(), {
-        wrapper: achievementWrapper(createTestQueryClient(), stateWith(state), spy),
-      })
-      await waitFor(() => {
-        expect(result.current.view.kind).toBe("ready")
-      })
+      const { result } = await renderReady(KNOWN_TODAY, stateWith(state), (command) =>
+        sent.push(command),
+      )
       expect(result.current.review.availability).toEqual({ kind: "available" })
 
       act(() => {
         result.current.review.onReview()
       })
 
-      expect(sent).toEqual([{ procedure: "session.reflectAchievement", date: "2026-09-24" }])
+      expect(sent).toEqual(REFLECT)
     },
   )
 
   it("ほかの日の日記を書いている最中は押せず、押しても送らない", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const spy: CommandSpy = (command) => sent.push(command)
     const sent: unknown[] = []
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({
-          diaryWriting: {
-            kind: "writing",
-            date: dateKey("2026-09-20"),
-            startedAt: 0,
-            stage: "read",
-          },
-        }),
-        spy,
-      ),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(
+      KNOWN_TODAY,
+      stateWith({
+        diaryWriting: {
+          kind: "writing",
+          date: dateKey("2026-09-20"),
+          startedAt: 0,
+          stage: "read",
+        },
+      }),
+      (command) => sent.push(command),
+    )
     expect(result.current.review.availability.kind).toBe("blocked")
 
     act(() => {
@@ -285,88 +261,42 @@ describe("useAchievement（振り返りのボタン）", () => {
   })
 
   it("キャラクターの名前を持たないときは既定の名前でボタンの文言を組む", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient(), stateWith({})),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(KNOWN_TODAY, stateWith({}))
 
     expect(result.current.review.label).toBe("キャラクターと振り返る")
   })
 })
 
 describe("useAchievement（書いている進み）", () => {
-  it("見ている日を書いているときだけ writing になる", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({
-          diaryWriting: {
-            kind: "writing",
-            date: dateKey("2026-09-24"),
-            startedAt: 0,
-            stage: "write",
-          },
-        }),
-      ),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+  it.each([
+    [
+      "見ている日を書いているときだけ writing になる",
+      { kind: "writing", date: dateKey("2026-09-24"), startedAt: 0, stage: "write" },
+      { kind: "writing", stage: "write" },
+    ],
+    [
+      "別の日を書いていれば、見ている日は none のまま",
+      { kind: "writing", date: dateKey("2026-09-20"), startedAt: 0, stage: "read" },
+      { kind: "none" },
+    ],
+    [
+      "見ている日で書けなかったときは failed になる",
+      { kind: "failed", date: dateKey("2026-09-24") },
+      { kind: "failed" },
+    ],
+  ] satisfies readonly (readonly [string, SessionState["diaryWriting"], unknown])[])(
+    "%s",
+    async (_name, diaryWriting, expected) => {
+      const { result } = await renderReady(KNOWN_TODAY, stateWith({ diaryWriting }))
 
-    expect(result.current.writing).toEqual({ kind: "writing", stage: "write" })
-  })
-
-  it("別の日を書いていれば、見ている日は none のまま", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({
-          diaryWriting: {
-            kind: "writing",
-            date: dateKey("2026-09-20"),
-            startedAt: 0,
-            stage: "read",
-          },
-        }),
-      ),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
-
-    expect(result.current.writing).toEqual({ kind: "none" })
-  })
-
-  it("見ている日で書けなかったときは failed になる", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({ diaryWriting: { kind: "failed", date: dateKey("2026-09-24") } }),
-      ),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
-
-    expect(result.current.writing).toEqual({ kind: "failed" })
-  })
+      expect(result.current.writing).toEqual(expected)
+    },
+  )
 })
 
 describe("useAchievement（日記の区画）", () => {
   it("日記が書き上がっていれば、最後の段落と時刻の字・数の1行を畳む", async () => {
-    stubAchievementFetch(() => rpcOutput(WRITTEN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(WRITTEN_TODAY)
 
     expect(result.current.diarySection).toEqual({
       kind: "shown",
@@ -383,28 +313,15 @@ describe("useAchievement（日記の区画）", () => {
   })
 
   it("日記が無い日は「まだこの日の日記は無い。」、空の日は終えたタスクが無い旨", async () => {
-    const pastDay = { ...KNOWN_TODAY, date: dateKey("2026-09-23") }
-    stubAchievementFetch(() => rpcOutput(pastDay))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
-    expect(result.current.diarySection).toMatchObject({
+    const past = await renderReady({ ...KNOWN_TODAY, date: dateKey("2026-09-23") })
+    expect(past.result.current.diarySection).toMatchObject({
       reviewedLabel: { kind: "none" },
       canOpenBook: false,
       bubble: { kind: "notes", notes: ["まだこの日の日記は無い。"] },
     })
 
     fetchStub?.restore()
-    stubAchievementFetch(() => rpcOutput({ ...KNOWN_TODAY, doneTasks: [] }))
-    const empty = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient()),
-    })
-    await waitFor(() => {
-      expect(empty.result.current.view.kind).toBe("ready")
-    })
+    const empty = await renderReady({ ...KNOWN_TODAY, doneTasks: [] })
     expect(empty.result.current.diarySection).toMatchObject({
       bubble: { kind: "notes", notes: ["この日に終えたタスクは無い。"] },
       dayFields: { kind: "count", label: "この日に終えたタスク 0 件" },
@@ -424,36 +341,25 @@ describe("useAchievement（日記の区画）", () => {
   })
 
   it("書いている間は最後の段落の本文を残し、書けなかったときは書き直しの文言を先に置く", async () => {
-    stubAchievementFetch(() => rpcOutput(WRITTEN_TODAY))
-    const writing = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({
-          diaryWriting: {
-            kind: "writing",
-            date: dateKey("2026-09-24"),
-            startedAt: 0,
-            stage: "write",
-          },
-        }),
-      ),
-    })
-    await waitFor(() => {
-      expect(writing.result.current.view.kind).toBe("ready")
-    })
+    const writing = await renderReady(
+      WRITTEN_TODAY,
+      stateWith({
+        diaryWriting: {
+          kind: "writing",
+          date: dateKey("2026-09-24"),
+          startedAt: 0,
+          stage: "write",
+        },
+      }),
+    )
     expect(writing.result.current.diarySection).toMatchObject({
       bubble: { kind: "notes", notes: ["架空の日記の本文。"] },
     })
 
-    const failed = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({ diaryWriting: { kind: "failed", date: dateKey("2026-09-24") } }),
-      ),
-    })
-    await waitFor(() => {
-      expect(failed.result.current.view.kind).toBe("ready")
-    })
+    const failed = await renderReady(
+      WRITTEN_TODAY,
+      stateWith({ diaryWriting: { kind: "failed", date: dateKey("2026-09-24") } }),
+    )
     expect(failed.result.current.diarySection).toMatchObject({
       bubble: {
         kind: "notes",
@@ -465,44 +371,20 @@ describe("useAchievement（日記の区画）", () => {
 
 describe("useAchievement（日記の立ち絵）", () => {
   it("日記が無い日は、いまのパックの名前を default の表情で出す", async () => {
-    stubAchievementFetch(() => rpcOutput(KNOWN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({ character: FIXTURE_CHARACTER }),
-      ),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(KNOWN_TODAY, stateWith({ character: FIXTURE_CHARACTER }))
 
     expect(result.current.diaryPortrait.name).toBe("架空のいまの名前")
   })
 
   it("日記が書き上がっていれば、書いたパックの名前を出す（いまのパックと違ってもよい）", async () => {
-    stubAchievementFetch(() => rpcOutput(WRITTEN_TODAY))
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(
-        createTestQueryClient(),
-        stateWith({ character: FIXTURE_CHARACTER }),
-      ),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(WRITTEN_TODAY, stateWith({ character: FIXTURE_CHARACTER }))
 
     expect(result.current.diaryPortrait.name).toBe("架空の名前")
   })
 
   it("書いたパックが一覧に無ければ、立ち絵は出ず名前だけ残る", async () => {
-    stubAchievementFetch(() => rpcOutput(WRITTEN_TODAY))
     const packs: readonly CharacterPackEntry[] = []
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient(), stateWith({ characterPacks: packs })),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(WRITTEN_TODAY, stateWith({ characterPacks: packs }))
 
     expect(result.current.diaryPortrait.name).toBe("架空の名前")
     expect(result.current.diaryPortrait.portrait.portraitUrl).toBeUndefined()
@@ -514,41 +396,8 @@ describe("useAchievement（書き上げの演出）", () => {
     diaryWriting: { kind: "written", date: dateKey("2026-09-24"), writtenAt: 0 },
   })
 
-  function writtenAt(time: string): DailyAchievement {
-    return {
-      kind: "known",
-      date: dateKey("2026-09-24"),
-      today: dateKey("2026-09-24"),
-      doneTasks: [{ id: "T-1", summary: "架空のタスク" }],
-      graduations: [],
-      milestones: [],
-      diary: {
-        kind: "written",
-        diary: {
-          version: 1,
-          date: dateKey("2026-09-24"),
-          paragraphs: [
-            {
-              writtenAt: `2026-09-24T${time}+09:00`,
-              body: "架空の日記の本文。",
-              expression: "proud",
-              writer: { pack: characterPackName("fixture-pack"), name: "架空の名前" },
-            },
-          ],
-          bookmark: { kind: "none" },
-        },
-      },
-    }
-  }
-
   it("書き上がった直後は真で、見せた合図のあとは同じ段落で偽に戻る", async () => {
-    stubAchievementFetch(() => rpcOutput(writtenAt("20:01:00")))
-    const { result, rerender } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient(), JUST_WRITTEN),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result, rerender } = await renderReady(writtenAt("20:01:00"), JUST_WRITTEN)
     expect(result.current.diaryReveal).toBe(true)
 
     act(() => {
@@ -560,13 +409,7 @@ describe("useAchievement（書き上げの演出）", () => {
   })
 
   it("合図が無ければ何度描き直しても真のまま（描画は印を書かない）", async () => {
-    stubAchievementFetch(() => rpcOutput(writtenAt("20:02:00")))
-    const { result, rerender } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(createTestQueryClient(), JUST_WRITTEN),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result, rerender } = await renderReady(writtenAt("20:02:00"), JUST_WRITTEN)
 
     rerender()
     rerender()
@@ -575,14 +418,8 @@ describe("useAchievement（書き上げの演出）", () => {
   })
 
   it("書き足して最新の段落が変われば、見せた後でも真に戻る", async () => {
-    stubAchievementFetch(() => rpcOutput(writtenAt("20:03:00")))
     const client = createTestQueryClient()
-    const { result } = renderHook(() => useAchievement(), {
-      wrapper: achievementWrapper(client, JUST_WRITTEN),
-    })
-    await waitFor(() => {
-      expect(result.current.view.kind).toBe("ready")
-    })
+    const { result } = await renderReady(writtenAt("20:03:00"), JUST_WRITTEN, undefined, client)
     act(() => {
       result.current.onDiaryRevealed()
     })

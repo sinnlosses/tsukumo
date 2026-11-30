@@ -74,25 +74,23 @@ describe("useAchievementCalendar", () => {
     expect(cells[32]).toEqual({ kind: "future", key: "2026-09-25", dateLabel: "25" })
   })
 
-  it("main が読めなければ unknown", async () => {
-    stubFetch(() => rpcOutput({ kind: "unknown" }))
-    const { result } = renderHook(() => useAchievementCalendar(), {
-      wrapper: queryClientWrapper(createTestQueryClient()),
-    })
+  it.each([
+    ["main が読めなければ", () => rpcOutput({ kind: "unknown" })],
+    [
+      "取りに行って失敗したときも（main が読めないときと同じ1行になる）",
+      () => rpcError(503, "UNAVAILABLE"),
+    ],
+  ] satisfies readonly (readonly [string, () => RpcStubReply])[])(
+    "%s unknown",
+    async (_name, reply) => {
+      stubFetch(reply)
+      const { result } = renderHook(() => useAchievementCalendar(), {
+        wrapper: queryClientWrapper(createTestQueryClient()),
+      })
 
-    await waitFor(() => {
-      expect(result.current.kind).toBe("unknown")
-    })
-  })
-
-  it("取りに行って失敗したときも unknown（main が読めないときと同じ1行になる）", async () => {
-    stubFetch(() => rpcError(503, "UNAVAILABLE"))
-    const { result } = renderHook(() => useAchievementCalendar(), {
-      wrapper: queryClientWrapper(createTestQueryClient()),
-    })
-
-    await waitFor(() => {
-      expect(result.current.kind).toBe("unknown")
-    })
-  })
+      await waitFor(() => {
+        expect(result.current.kind).toBe("unknown")
+      })
+    },
+  )
 })

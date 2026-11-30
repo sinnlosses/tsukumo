@@ -91,35 +91,17 @@ describe("useAchievement（日記の無い今日の誘い）", () => {
     })
   })
 
-  it("過去の日は今の文のまま", async () => {
-    const { result } = await bubbleOf(() =>
-      rpcOutput({ ...TODAY, date: dateKey("2026-09-23") } satisfies DailyAchievement),
-    )
-    expect(bubbleKind(result)).toEqual({
-      kind: "notes",
-      notes: ["まだこの日の日記は無い。"],
-    })
-  })
-
-  it("成果の無い今日は誘わない", async () => {
-    const { result } = await bubbleOf(() =>
-      rpcOutput({ ...TODAY, doneTasks: [] } satisfies DailyAchievement),
-    )
-    expect(bubbleKind(result)).toEqual({
-      kind: "notes",
-      notes: ["この日に終えたタスクは無い。"],
-    })
-  })
-
-  it("日記が読めない今日は誘わない", async () => {
-    const { result } = await bubbleOf(() =>
-      rpcOutput({ ...TODAY, diary: { kind: "unreadable" } } satisfies DailyAchievement),
-    )
-    expect(bubbleKind(result)).toEqual({
-      kind: "notes",
-      notes: ["まだこの日の日記は無い。"],
-    })
-  })
+  it.each([
+    ["過去の日は今の文のまま", { date: dateKey("2026-09-23") }, "まだこの日の日記は無い。"],
+    ["成果の無い今日は誘わない", { doneTasks: [] }, "この日に終えたタスクは無い。"],
+    ["日記が読めない今日は誘わない", { diary: { kind: "unreadable" } }, "まだこの日の日記は無い。"],
+  ] satisfies readonly (readonly [string, Partial<DailyAchievement>, string])[])(
+    "%s",
+    async (_name, override, note) => {
+      const { result } = await bubbleOf(() => rpcOutput({ ...TODAY, ...override }))
+      expect(bubbleKind(result)).toEqual({ kind: "notes", notes: [note] })
+    },
+  )
 
   it("成果が読めないときは failed のまま", async () => {
     const { result } = await bubbleOf(() => rpcError(503, "UNAVAILABLE"))

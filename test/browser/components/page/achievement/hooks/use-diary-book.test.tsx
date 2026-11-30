@@ -123,19 +123,42 @@ const BLANK_DAY: DailyAchievement = {
 
 const EMPTY_BLANK_DAY: DailyAchievement = { ...BLANK_DAY, doneTasks: [] }
 
+type BookOptions = {
+  readonly calendar?: AchievementCalendarView
+  readonly daySwitch?: AchievementDaySwitch
+  readonly onDateSelected?: (date: string) => void
+  readonly state?: SessionState
+  readonly spy?: CommandSpy
+}
+
+function renderBook(options: BookOptions = {}) {
+  return renderHook(
+    () =>
+      useDiaryBook({
+        calendar: options.calendar ?? CALENDAR,
+        daySwitch: options.daySwitch ?? KNOWN_WRITTEN_DAY,
+        onDateSelected: options.onDateSelected ?? (() => {}),
+      }),
+    { wrapper: wrapper(createTestQueryClient(), options.state, options.spy) },
+  )
+}
+
+async function openReadyPage(options: BookOptions = {}) {
+  const rendered = renderBook(options)
+  act(() => {
+    rendered.result.current.onOpenFromDiarySection()
+  })
+  await waitFor(() => {
+    expect(rendered.result.current.page.kind).toBe("ready")
+  })
+  return rendered
+}
+
 describe("useDiaryBook（開閉）", () => {
-  it("既定は閉じていて、「日記帳で読む」からはいま見ている日で開く（見ている日を切り替えない）", async () => {
+  it("既定は閉じていて、「日記帳で読む」からはいま見ている日で開き（見ている日を切り替えない）、閉じると戻る", async () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))
     const selected: string[] = []
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: (date) => selected.push(date),
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const { result } = renderBook({ onDateSelected: (date) => selected.push(date) })
 
     expect(result.current.open).toBe(false)
     expect(result.current.dialogLabel).toBe("つくもの日記帳")
@@ -150,49 +173,21 @@ describe("useDiaryBook（開閉）", () => {
     await waitFor(() => {
       expect(result.current.page).toMatchObject({ kind: "ready", date: "2026-09-16" })
     })
-  })
-
-  it("見ている日が分からないときは「日記帳で読む」を押しても開かない", () => {
-    stubFetch(() => rpcOutput(WRITTEN_DAY))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: UNKNOWN_DAY_SWITCH,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
-
-    act(() => {
-      result.current.onOpenFromDiarySection()
-    })
-
-    expect(result.current.open).toBe(false)
-  })
-
-  it("開いたあとに閉じると open が false に戻る", async () => {
-    stubFetch(() => rpcOutput(WRITTEN_DAY))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
-
-    act(() => {
-      result.current.onOpenFromDiarySection()
-    })
-    await waitFor(() => {
-      expect(result.current.page.kind).toBe("ready")
-    })
 
     act(() => {
       result.current.onClose()
     })
+    expect(result.current.open).toBe(false)
+  })
+
+  it("見ている日が分からないときは「日記帳で読む」を押しても開かない", () => {
+    stubFetch(() => rpcOutput(WRITTEN_DAY))
+    const { result } = renderBook({ daySwitch: UNKNOWN_DAY_SWITCH })
+
+    act(() => {
+      result.current.onOpenFromDiarySection()
+    })
+
     expect(result.current.open).toBe(false)
   })
 })
@@ -200,22 +195,7 @@ describe("useDiaryBook（開閉）", () => {
 describe("useDiaryBook（書かれた日）", () => {
   it("段落は書いた順に並び、2つ目以降だけ時刻を持つ", async () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
-
-    act(() => {
-      result.current.onOpenFromDiarySection()
-    })
-    await waitFor(() => {
-      expect(result.current.page.kind).toBe("ready")
-    })
+    const { result } = await openReadyPage()
 
     const page = result.current.page
     if (page.kind !== "ready" || page.right.kind !== "written") {
@@ -251,22 +231,7 @@ describe("useDiaryBook（書かれた日）", () => {
       },
     }
     stubFetch(() => rpcOutput(noBookmark))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
-
-    act(() => {
-      result.current.onOpenFromDiarySection()
-    })
-    await waitFor(() => {
-      expect(result.current.page.kind).toBe("ready")
-    })
+    const { result } = await openReadyPage()
 
     const page = result.current.page
     expect(page.kind === "ready" ? page.bookmark : undefined).toEqual({ kind: "none" })
@@ -278,22 +243,7 @@ describe("useDiaryBook（書かれた日）", () => {
       summary: `架空のタスク${String(index + 1)}`,
     }))
     stubFetch(() => rpcOutput({ ...WRITTEN_DAY, doneTasks }))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
-
-    act(() => {
-      result.current.onOpenFromDiarySection()
-    })
-    await waitFor(() => {
-      expect(result.current.page.kind).toBe("ready")
-    })
+    const { result } = await openReadyPage()
 
     expect(result.current.page).toMatchObject({
       lampLevel: "lit",
@@ -311,24 +261,13 @@ describe("useDiaryBook（白紙の日）", () => {
           : WRITTEN_DAY,
       ),
     )
-    const spy: CommandSpy = (command) => sent.push(command)
     const sent: unknown[] = []
     const selected: string[] = []
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_BLANK_DAY,
-          onDateSelected: (date) => selected.push(date),
-        }),
-      { wrapper: wrapper(createTestQueryClient(), stateWith({}), spy) },
-    )
-
-    act(() => {
-      result.current.onOpenFromDiarySection()
-    })
-    await waitFor(() => {
-      expect(result.current.page.kind).toBe("ready")
+    const { result } = await openReadyPage({
+      daySwitch: KNOWN_BLANK_DAY,
+      onDateSelected: (date) => selected.push(date),
+      state: stateWith({}),
+      spy: (command) => sent.push(command),
     })
 
     const page = result.current.page
@@ -352,23 +291,11 @@ describe("useDiaryBook（白紙の日）", () => {
 
   it("空の日は押せず、押しても送らない", async () => {
     stubFetch(() => rpcOutput(EMPTY_BLANK_DAY))
-    const spy: CommandSpy = (command) => sent.push(command)
     const sent: unknown[] = []
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_BLANK_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient(), stateWith({}), spy) },
-    )
-
-    act(() => {
-      result.current.onOpenFromDiarySection()
-    })
-    await waitFor(() => {
-      expect(result.current.page.kind).toBe("ready")
+    const { result } = await openReadyPage({
+      daySwitch: KNOWN_BLANK_DAY,
+      state: stateWith({}),
+      spy: (command) => sent.push(command),
     })
 
     const page = result.current.page
@@ -388,15 +315,7 @@ describe("useDiaryBook（白紙の日）", () => {
 describe("useDiaryBook（前後の送りと目次）", () => {
   it("前後は日記のある日だけへ飛び、無ければ undefined", () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const { result } = renderBook()
 
     act(() => {
       result.current.onOpenFromDiarySection()
@@ -413,15 +332,7 @@ describe("useDiaryBook（前後の送りと目次）", () => {
 
   it("目次は月ごとに畳み、選ぶとその日へ移って閉じる", () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const { result } = renderBook()
 
     act(() => {
       result.current.onOpenFromDiarySection()
@@ -448,15 +359,7 @@ describe("useDiaryBook（前後の送りと目次）", () => {
 
   it("暦が取れていないときは前後も目次も空", () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: EMPTY_CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const { result } = renderBook({ calendar: EMPTY_CALENDAR })
 
     act(() => {
       result.current.onOpenFromDiarySection()
@@ -473,17 +376,9 @@ describe("useDiaryBook（書き終わりの知らせから開く）", () => {
   // 以下の3件はファイルの最後に置き、「マウント時に既に無い」ことを見るテストを先に置く
   // （`requestDiaryBookOpen` を呼ぶのはこの3件だけ。呼んだ後の状態が他のテストの初回描画に
   // 混ざらないようにする）。
-  it("マウント中に来た新しい合図も拾って開き直す", async () => {
+  it("マウント中に来た新しい合図も拾って開き直す", () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const { result } = renderBook()
     expect(result.current.open).toBe(false)
 
     act(() => {
@@ -500,15 +395,7 @@ describe("useDiaryBook（書き終わりの知らせから開く）", () => {
       requestDiaryBookOpen(dateKey("2026-09-16"))
     })
 
-    const { result } = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const { result } = renderBook()
 
     expect(result.current.open).toBe(true)
     expect(result.current.openNote).toBe("書き終わりの知らせから開きました")
@@ -522,27 +409,11 @@ describe("useDiaryBook（書き終わりの知らせから開く）", () => {
     act(() => {
       requestDiaryBookOpen(dateKey("2026-09-16"))
     })
-    const first = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const first = renderBook()
     expect(first.result.current.open).toBe(true)
     first.unmount()
 
-    const second = renderHook(
-      () =>
-        useDiaryBook({
-          calendar: CALENDAR,
-          daySwitch: KNOWN_WRITTEN_DAY,
-          onDateSelected: () => {},
-        }),
-      { wrapper: wrapper(createTestQueryClient()) },
-    )
+    const second = renderBook()
     expect(second.result.current.open).toBe(false)
   })
 })

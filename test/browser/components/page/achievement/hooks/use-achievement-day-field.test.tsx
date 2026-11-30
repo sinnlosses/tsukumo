@@ -93,19 +93,12 @@ describe("useAchievement（この日の名前とできるようになったこ�
     })
   })
 
-  it("欄の無い日記は「この日に終えたタスク n 件」の1行", async () => {
-    expect(await diarySectionOf(dayWith({ kind: "written", diary: PLAIN_DIARY }))).toMatchObject({
-      dayFields: { kind: "count", label: "この日に終えたタスク 2 件" },
-    })
-  })
-
-  it("日記の無い日と読めない日も数の1行", async () => {
-    expect(await diarySectionOf(dayWith({ kind: "none" }))).toMatchObject({
-      dayFields: { kind: "count", label: "この日に終えたタスク 2 件" },
-    })
-    cleanup()
-    fetchStub?.restore()
-    expect(await diarySectionOf(dayWith({ kind: "unreadable" }))).toMatchObject({
+  it.each<[string, DailyDiaryStatus]>([
+    ["欄の無い日記", { kind: "written", diary: PLAIN_DIARY }],
+    ["日記の無い日", { kind: "none" }],
+    ["読めない日", { kind: "unreadable" }],
+  ])("%sは「この日に終えたタスク n 件」の1行", async (_name, diary) => {
+    expect(await diarySectionOf(dayWith(diary))).toMatchObject({
       dayFields: { kind: "count", label: "この日に終えたタスク 2 件" },
     })
   })

@@ -108,24 +108,16 @@ describe("useDiaryReply", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: rpc.achievement.key() })
   })
 
-  it("拒まれたら下書きを残して failed になる", async () => {
-    const { rendered } = setUp(WRITTEN, () => rpcError(422, "REPLY_REJECTED"))
-    const current = () => rendered.result.current
-
-    compose(current, "架空のひとこと")
-    act(() => {
-      shown(current()).onSave()
-    })
-
-    await waitFor(() => {
-      expect(shown(current()).editor).toEqual({ kind: "failed", draft: "架空のひとこと" })
-    })
-  })
-
-  it("通信に失敗しても下書きを残して failed になる", async () => {
-    const { rendered } = setUp(WRITTEN, () => {
-      throw new TypeError("架空の通信の失敗")
-    })
+  it.each<[string, () => RpcStubReply]>([
+    ["拒まれたら", () => rpcError(422, "REPLY_REJECTED")],
+    [
+      "通信に失敗しても",
+      () => {
+        throw new TypeError("架空の通信の失敗")
+      },
+    ],
+  ])("%s下書きを残して failed になる", async (_name, reply) => {
+    const { rendered } = setUp(WRITTEN, reply)
     const current = () => rendered.result.current
 
     compose(current, "架空のひとこと")
