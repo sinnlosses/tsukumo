@@ -73,68 +73,36 @@ describe("a2uiStructureFaults の外した基本の部品", () => {
   })
 })
 
-describe("a2uiStructureFaults の DescriptionList", () => {
-  const list = {
-    id: "d",
-    component: "DescriptionList",
-    items: [{ term: "架空の名前", description: "架空の値" }],
-  }
+describe("a2uiStructureFaults の figure に置けない内容部品", () => {
+  const parts = [
+    {
+      name: "DescriptionList",
+      part: {
+        id: "x",
+        component: "DescriptionList",
+        items: [{ term: "架空の名前", description: "架空の値" }],
+      },
+    },
+    {
+      name: "Trace",
+      part: { id: "x", component: "Trace", items: [{ title: "架空の手", status: "ok" }] },
+    },
+    { name: "Quote", part: { id: "x", component: "Quote", text: "架空の一文" } },
+  ]
 
-  it.each([
-    {
-      name: "Section の子",
-      components: [report(["s"]), section("s", ["d"]), list],
-      faults: [],
-    },
-    {
-      name: "Report.figure",
-      components: [report(["s"], { figure: "d" }), section("s", ["p"]), paragraph("p"), list],
-      faults: [{ kind: "figure-not-figure-part", pointer: "/components/0/figure" }],
-    },
-  ])("$name に置いたときの違反", ({ components, faults }) => {
-    expect(a2uiStructureFaults(components)).toEqual(faults)
+  it.each(parts)("$name は Section の子なら通る", ({ part }) => {
+    expect(a2uiStructureFaults([report(["s"]), section("s", ["x"]), part])).toEqual([])
   })
-})
 
-describe("a2uiStructureFaults の Trace", () => {
-  const trace = {
-    id: "r",
-    component: "Trace",
-    items: [{ title: "架空の手", status: "ok" }],
-  }
-
-  it.each([
-    {
-      name: "Section の子",
-      components: [report(["s"]), section("s", ["r"]), trace],
-      faults: [],
-    },
-    {
-      name: "Report.figure",
-      components: [report(["s"], { figure: "r" }), section("s", ["p"]), paragraph("p"), trace],
-      faults: [{ kind: "figure-not-figure-part", pointer: "/components/0/figure" }],
-    },
-  ])("$name に置いたときの違反", ({ components, faults }) => {
-    expect(a2uiStructureFaults(components)).toEqual(faults)
-  })
-})
-
-describe("a2uiStructureFaults の Quote", () => {
-  const quote = { id: "q", component: "Quote", text: "架空の一文" }
-
-  it.each([
-    {
-      name: "Section の子",
-      components: [report(["s"]), section("s", ["q"]), quote],
-      faults: [],
-    },
-    {
-      name: "Report.figure",
-      components: [report(["s"], { figure: "q" }), section("s", ["p"]), paragraph("p"), quote],
-      faults: [{ kind: "figure-not-figure-part", pointer: "/components/0/figure" }],
-    },
-  ])("$name に置いたときの違反", ({ components, faults }) => {
-    expect(a2uiStructureFaults(components)).toEqual(faults)
+  it.each(parts)("$name を Report.figure に置くと違反", ({ part }) => {
+    expect(
+      a2uiStructureFaults([
+        report(["s"], { figure: "x" }),
+        section("s", ["p"]),
+        paragraph("p"),
+        part,
+      ]),
+    ).toEqual([{ kind: "figure-not-figure-part", pointer: "/components/0/figure" }])
   })
 })
 

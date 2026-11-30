@@ -289,11 +289,6 @@ describe("reportViolations", () => {
       expect(kinds(draft([table]))).toEqual(expected)
     })
 
-    it("入力の字数は数えた値と合っている", () => {
-      expect([...cells(35)].length).toBe(35)
-      expect([...cells(34)].length).toBe(34)
-    })
-
     it("差し戻しは表の数と字数の基準を文面に持つ", () => {
       const violations = reportViolations(
         draft([
@@ -383,77 +378,39 @@ describe("reportViolations", () => {
   })
 
   describe("chart の series の値の数は labels と揃える", () => {
-    it("values の数が labels と揃わない系列があれば違反", () => {
-      const chart: LeafComponent = {
-        kind: "chart",
-        title: "",
-        chartKind: "bar",
-        labels: ["架空A", "架空B"],
-        series: [{ name: "架空系列", values: [1] }],
-        horizontal: false,
-        emphasis: [],
-        fold: "",
-        aside: "",
-      }
-      expect(reportViolations(draft([chart]))).toEqual([{ kind: "ragged-chart", count: 1 }])
+    const chartOf = (
+      chartKind: "bar" | "share" | "arrow" | "slope" | "span",
+      seriesValues: readonly (readonly number[])[],
+    ): LeafComponent => ({
+      kind: "chart",
+      title: "",
+      chartKind,
+      labels: ["架空A", "架空B"],
+      series: seriesValues.map((values, index) => ({ name: `架空系列${String(index)}`, values })),
+      horizontal: false,
+      emphasis: [],
+      fold: "",
+      aside: "",
     })
+    const pair = [1, 2]
 
-    it("揃っていれば違反にしない", () => {
-      const chart: LeafComponent = {
-        kind: "chart",
-        title: "",
-        chartKind: "bar",
-        labels: ["架空A", "架空B"],
-        series: [{ name: "架空系列", values: [1, 2] }],
-        horizontal: false,
-        emphasis: [],
-        fold: "",
-        aside: "",
-      }
-      expect(kinds(draft([chart]))).toEqual([])
+    it.each([
+      ["values の数が labels と揃わない系列", "bar", [[1]], ["ragged-chart"]],
+      ["values の数が labels と揃う系列", "bar", [pair], []],
+      ["share の series が1つ", "share", [pair], []],
+      ["share の series が3つ", "share", [pair, pair, pair], []],
+      ["arrow の series が1つ", "arrow", [pair], ["ragged-chart"]],
+      ["arrow の series が3つ", "arrow", [pair, pair, pair], ["ragged-chart"]],
+      ["arrow の series が2つ", "arrow", [pair, pair], []],
+      ["slope の series が1つ", "slope", [pair], ["ragged-chart"]],
+      ["slope の series が3つ", "slope", [pair, pair, pair], ["ragged-chart"]],
+      ["slope の series が2つ", "slope", [pair, pair], []],
+      ["span の series が1つ", "span", [pair], ["ragged-chart"]],
+      ["span の series が3つ", "span", [pair, pair, pair], ["ragged-chart"]],
+      ["span の series が2つ", "span", [pair, pair], []],
+    ] as const)("%s", (_, chartKind, seriesValues, expected) => {
+      expect(kinds(draft([chartOf(chartKind, seriesValues)]))).toEqual(expected)
     })
-
-    it("share は series の数を問わない（値の数が labels と揃えばよい）", () => {
-      const chartOf = (seriesCount: number): LeafComponent => ({
-        kind: "chart",
-        title: "",
-        chartKind: "share",
-        labels: ["架空A", "架空B"],
-        series: Array.from({ length: seriesCount }, (_, index) => ({
-          name: `架空系列${String(index)}`,
-          values: [1, 2],
-        })),
-        horizontal: false,
-        emphasis: [],
-        fold: "",
-        aside: "",
-      })
-      expect(kinds(draft([chartOf(1)]))).toEqual([])
-      expect(kinds(draft([chartOf(3)]))).toEqual([])
-    })
-
-    it.each(["arrow", "slope", "span"] as const)(
-      "%s は series が2つでなければ違反",
-      (chartKind) => {
-        const chartOf = (seriesCount: number): LeafComponent => ({
-          kind: "chart",
-          title: "",
-          chartKind,
-          labels: ["架空A", "架空B"],
-          series: Array.from({ length: seriesCount }, (_, index) => ({
-            name: `架空系列${String(index)}`,
-            values: [1, 2],
-          })),
-          horizontal: false,
-          emphasis: [],
-          fold: "",
-          aside: "",
-        })
-        expect(kinds(draft([chartOf(1)]))).toEqual(["ragged-chart"])
-        expect(kinds(draft([chartOf(3)]))).toEqual(["ragged-chart"])
-        expect(kinds(draft([chartOf(2)]))).toEqual([])
-      },
-    )
   })
 
   describe("chartGrid は図の数・値の数・系列の名前を揃える", () => {

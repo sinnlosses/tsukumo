@@ -56,12 +56,6 @@ describe("plainWordSpellingsIn", () => {
     ).toEqual([])
   })
 
-  it("既知の巻き込み: 言葉の部品と詳細の面倒は、部分一致で当たる", () => {
-    expect(
-      plainWordSpellingsIn(draft([reportDraftText("架空の言葉の部品と詳細の面倒。")])),
-    ).toEqual(["詳細の面", "葉の部品"])
-  })
-
   it("画・節は、前後が漢字でない一字のときだけ当たる", () => {
     expect(
       plainWordSpellingsIn(draft([reportDraftText("架空の前後の画で、二つ目の節を読む。")])),
@@ -86,12 +80,6 @@ describe("plainWordSpellingsIn", () => {
     ])
   })
 
-  it("既知の巻き込み: 本棚から・本棚に置くは、部分一致で当たる", () => {
-    expect(
-      plainWordSpellingsIn(draft([reportDraftText("架空の本を本棚から出し、本棚に置く。")])),
-    ).toEqual(["棚に置", "棚から"])
-  })
-
   it("ワークプランのフェーズの旧称の複合語は、表の順に地の文で見つかる", () => {
     expect(
       plainWordSpellingsIn(
@@ -114,19 +102,6 @@ describe("plainWordSpellingsIn", () => {
         ]),
       ),
     ).toEqual([])
-  })
-
-  it("既知の巻き込み: 並列の段階は、部分一致で当たる", () => {
-    expect(plainWordSpellingsIn(draft([reportDraftText("架空の並列の段階。")]))).toEqual([
-      "並列の段",
-    ])
-  })
-
-  it("段の複合語の差し戻しは、言い換え先を示す", () => {
-    const text = reportRejectionText(
-      reportViolations(draft([reportDraftText("架空の並列の段の話。")])),
-    )
-    expect(text).toContain("「並列の段」は「並列のフェーズ」")
   })
 
   it("口の複合語は、表の順に地の文で見つかる", () => {
@@ -161,21 +136,6 @@ describe("plainWordSpellingsIn", () => {
         ]),
       ),
     ).toEqual([])
-  })
-
-  it("既知の巻き込み: 押す口調は、部分一致で当たる", () => {
-    expect(plainWordSpellingsIn(draft([reportDraftText("架空の押す口調。")]))).toEqual(["押す口"])
-  })
-
-  it("既知の巻き込み: 窓口は、窓に部分一致で当たる", () => {
-    expect(plainWordSpellingsIn(draft([reportDraftText("架空の窓口。")]))).toEqual(["窓"])
-  })
-
-  it("口の複合語の差し戻しは、言い換え先を示す", () => {
-    const text = reportRejectionText(
-      reportViolations(draft([reportDraftText("架空の押す口の話。")])),
-    )
-    expect(text).toContain("「押す口」は「ボタン」")
   })
 
   it("柱・包みの複合語は、長い綴りを優先して地の文で見つかる", () => {
@@ -335,10 +295,6 @@ describe("plainWordSpellingsIn", () => {
     ).toEqual([])
   })
 
-  it("既知の巻き込み: 複数の札束は、部分一致で数の札に当たる", () => {
-    expect(plainWordSpellingsIn(draft([reportDraftText("架空の複数の札束。")]))).toEqual(["数の札"])
-  })
-
   it("部品を指す塊の複合語は見つかり、氷の塊・岩の塊の数のような普通の語は通る", () => {
     expect(
       plainWordSpellingsIn(
@@ -352,24 +308,6 @@ describe("plainWordSpellingsIn", () => {
         ]),
       ),
     ).toEqual([])
-  })
-
-  it("既知の巻き込み: 意図の塊は、部分一致で図の塊に当たる", () => {
-    expect(plainWordSpellingsIn(draft([reportDraftText("架空の意図の塊。")]))).toEqual(["図の塊"])
-  })
-
-  it("塊の複合語の差し戻しは、言い換え先を示す", () => {
-    const text = reportRejectionText(
-      reportViolations(draft([reportDraftText("架空の失敗の塊の話。")])),
-    )
-    expect(text).toContain("「失敗の塊」は「失敗の表示」")
-  })
-
-  it("札の複合語の差し戻しは、言い換え先を示す", () => {
-    const text = reportRejectionText(
-      reportViolations(draft([reportDraftText("架空の答え待ちの札の話。")])),
-    )
-    expect(text).toContain("「答え待ちの札」は「答え待ちのカード」")
   })
 
   it("節の複合語と一字の節は見つかり、節目・季節・小節は通る", () => {
@@ -452,11 +390,29 @@ describe("plainWordSpellingsIn", () => {
     ).toEqual([])
   })
 
-  it("既知の巻き込み: 白紙の末尾と楽器が狭いは、部分一致で当たる", () => {
-    expect(plainWordSpellingsInSpeech("架空の白紙の末尾と楽器が狭い話。")).toEqual([
-      "紙の末尾",
-      "器が狭",
-    ])
+  it.each([
+    ["言葉の部品と詳細の面倒", ["詳細の面", "葉の部品"]],
+    ["本を本棚から出し、本棚に置く", ["棚に置", "棚から"]],
+    ["並列の段階", ["並列の段"]],
+    ["押す口調", ["押す口"]],
+    ["窓口", ["窓"]],
+    ["複数の札束", ["数の札"]],
+    ["意図の塊", ["図の塊"]],
+    ["白紙の末尾と楽器が狭い話", ["紙の末尾", "器が狭"]],
+  ])("既知の巻き込み: %s は、部分一致で当たる", (text, expected) => {
+    expect(plainWordSpellingsIn(draft([reportDraftText(`架空の${text}。`)]))).toEqual(expected)
+  })
+
+  it.each([
+    ["並列の段", "「並列の段」は「並列のフェーズ」"],
+    ["押す口", "「押す口」は「ボタン」"],
+    ["失敗の塊", "「失敗の塊」は「失敗の表示」"],
+    ["答え待ちの札", "「答え待ちの札」は「答え待ちのカード」"],
+  ])("複合語「%s」の差し戻しは、言い換え先を示す", (spelling, expected) => {
+    const text = reportRejectionText(
+      reportViolations(draft([reportDraftText(`架空の${spelling}の話。`)])),
+    )
+    expect(text).toContain(expected)
   })
 })
 
