@@ -90,14 +90,14 @@ describe("ScreenNav", () => {
 
   // 顔は帯の左端、部屋の名前の左（13.9「顔」）。
   describe("顔", () => {
-    it("face が無いパックでは何も出さない（mini や立ち絵からは補わない）", () => {
-      renderScreenNav({ character: characterInfo({ face: undefined }) })
-
-      expect(document.querySelector(".screen-nav-identity .screen-nav-face")).toBeNull()
-    })
-
-    it("character が届く前（undefined）も何も出さない", () => {
-      renderScreenNav()
+    it.each([
+      [
+        "face が無いパックでは（mini や立ち絵からは補わない）",
+        { character: characterInfo({ face: undefined }) },
+      ],
+      ["character が届く前（undefined）も", {}],
+    ])("%s何も出さない", (_case, state) => {
+      renderScreenNav(state)
 
       expect(document.querySelector(".screen-nav-identity .screen-nav-face")).toBeNull()
     })
@@ -250,28 +250,19 @@ describe("ScreenNav", () => {
     })
 
     // 覆いを押したときも Esc のときも、`<dialog>` の `close` が届いて閉じる。
-    it("覆いを押すと閉じ、≡ へフォーカスが戻る", () => {
+    it.each([
+      ["覆いを押す", pressDrawerBackdrop],
+      ["Esc", closeDrawerDialog],
+    ])("%s と引き出しが閉じ、≡ へフォーカスが戻る", (_how, close) => {
       renderScreenNav()
       const toggle = drawerToggle()
       toggle.focus()
       fireEvent.click(toggle)
 
-      pressDrawerBackdrop()
+      close()
 
       expect(screen.queryByRole("dialog", { name: "引き出し" })).toBeNull()
       expect(toggle.getAttribute("aria-expanded")).toBe("false")
-      expect(document.activeElement).toBe(toggle)
-    })
-
-    it("Esc で引き出しが閉じ、≡ へフォーカスが戻る", () => {
-      renderScreenNav()
-      const toggle = drawerToggle()
-      toggle.focus()
-      fireEvent.click(toggle)
-
-      closeDrawerDialog()
-
-      expect(screen.queryByRole("dialog", { name: "引き出し" })).toBeNull()
       expect(document.activeElement).toBe(toggle)
     })
 

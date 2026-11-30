@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
+import type { WorkflowSettingView } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
 import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
@@ -38,6 +39,11 @@ export function renderWorkflowFace(
     return onSet(command)
   })
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
+  openSettingsFace("ワークフロー")
+  return sent
+}
+
+export function openSettingsFace(face?: string): HTMLElement {
   fireEvent.click(
     typedElement(
       document.querySelector(".screen-nav > .screen-nav-settings .screen-nav-settings-toggle"),
@@ -45,8 +51,35 @@ export function renderWorkflowFace(
       "帯の歯車",
     ),
   )
-  fireEvent.click(within(dialog()).getByRole("button", { name: "ワークフロー" }))
-  return sent
+  if (face !== undefined) {
+    showSettingsFace(face)
+  }
+  return dialog()
+}
+
+export function showSettingsFace(face: string): void {
+  fireEvent.click(within(dialog()).getByRole("button", { name: face }))
+}
+
+export function stepsView(current: readonly string[], candidates = 3): WorkflowSettingView {
+  return {
+    kind: "available",
+    repository: REPOSITORY,
+    fields: [
+      {
+        kind: "steps",
+        key: "steps",
+        label: "スキルの並び",
+        description: "架空の並びの説明",
+        values: [
+          { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
+          { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
+          { value: "架空:丙", label: "丙", title: "架空の丙", description: "" },
+        ].slice(0, candidates),
+        current,
+      },
+    ],
+  }
 }
 
 export function dialog(): HTMLElement {

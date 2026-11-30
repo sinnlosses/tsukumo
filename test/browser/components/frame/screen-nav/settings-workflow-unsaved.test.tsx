@@ -1,19 +1,16 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type {
-  WorkflowSettingChange,
-  WorkflowSettingView,
-} from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
+import type { WorkflowSettingChange } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
 import { rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
   bandButton,
   dialog,
   menuItem,
-  REPOSITORY,
   renderWorkflowFace,
   setCommands,
   stepList,
+  stepsView,
   tearDownWorkflowFace,
 } from "./workflow-face.tsx"
 
@@ -22,32 +19,12 @@ import {
 
 afterEach(tearDownWorkflowFace)
 
-function stepsView(current: readonly string[]): WorkflowSettingView {
-  return {
-    kind: "available",
-    repository: REPOSITORY,
-    fields: [
-      {
-        kind: "steps",
-        key: "steps",
-        label: "スキルの並び",
-        description: "架空の並びの説明",
-        values: [
-          { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
-          { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
-        ],
-        current,
-      },
-    ],
-  }
-}
-
 const AFTER = ["架空:乙", "架空:甲"]
 
 function renderDirty(): ReturnType<typeof renderWorkflowFace> {
   return renderWorkflowFace(
-    () => rpcOutput(stepsView(["架空:甲", "架空:乙"])),
-    (): WorkflowSettingChange => ({ kind: "view", view: stepsView(AFTER) }),
+    () => rpcOutput(stepsView(["架空:甲", "架空:乙"], 2)),
+    (): WorkflowSettingChange => ({ kind: "view", view: stepsView(AFTER, 2) }),
   )
 }
 

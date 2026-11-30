@@ -8,6 +8,7 @@ import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { echoGearPreference, putSession, type SentCommand } from "../../../session-store.ts"
+import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「演出」の面の「動き」。OS の設定とは別に、tsukumo だけ動きを減らせる。
 
@@ -47,17 +48,8 @@ function openMotionFace(
     echoGearPreference(sent),
   )
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
-  fireEvent.click(
-    typedElement(
-      document.querySelector(".screen-nav > .screen-nav-settings .screen-nav-settings-toggle"),
-      HTMLElement,
-      "帯の歯車",
-    ),
-  )
-  const dialog = screen.getByRole("dialog", { name: "設定" })
-  fireEvent.click(within(dialog).getByRole("button", { name: "演出" }))
   return typedElement(
-    dialog.querySelector("select[aria-label='動きを減らすか']"),
+    openSettingsFace("演出").querySelector("select[aria-label='動きを減らすか']"),
     HTMLSelectElement,
     "動きの select",
   )

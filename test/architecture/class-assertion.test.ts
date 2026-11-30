@@ -23,7 +23,7 @@ import { listSourceFiles, parseSourceProgram } from "./source-file.ts"
 const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
   "test/browser/components/frame/screen-nav/components/phone-head.test.tsx": 3,
   "test/browser/components/frame/screen-nav/screen-nav-mode.test.tsx": 3,
-  "test/browser/components/frame/screen-nav/screen-nav.test.tsx": 13,
+  "test/browser/components/frame/screen-nav/screen-nav.test.tsx": 12,
   "test/browser/components/page/achievement/components/day-switch/day-switch.test.tsx": 3,
   "test/browser/components/page/achievement/components/diary-book/diary-book.test.tsx": 2,
   "test/browser/components/page/achievement/components/diary-section/diary-section.test.tsx": 4,

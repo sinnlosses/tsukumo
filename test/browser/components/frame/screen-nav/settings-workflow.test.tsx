@@ -1,10 +1,7 @@
 import { fireEvent, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import type {
-  WorkflowSettingChange,
-  WorkflowSettingView,
-} from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
+import type { WorkflowSettingChange } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
 import { typedElement } from "../../../../typed-element.ts"
 import { rpcError, rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
@@ -16,6 +13,7 @@ import {
   renderWorkflowFace,
   setCommands,
   stepList,
+  stepsView,
   tearDownWorkflowFace,
 } from "./workflow-face.tsx"
 
@@ -24,27 +22,6 @@ import {
 // 欄は `workflowSetting.read` が返した形だけから描き、操作は下書きだけを変え、保存で `workflowSetting.set` を送って返った面に替える。
 
 afterEach(tearDownWorkflowFace)
-
-function stepsView(current: readonly string[]): WorkflowSettingView {
-  return {
-    kind: "available",
-    repository: REPOSITORY,
-    fields: [
-      {
-        kind: "steps",
-        key: "steps",
-        label: "スキルの並び",
-        description: "架空の並びの説明",
-        values: [
-          { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
-          { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
-          { value: "架空:丙", label: "丙", title: "架空の丙", description: "" },
-        ],
-        current,
-      },
-    ],
-  }
-}
 
 const MOVE_LABEL = {
   top: "いちばん上へ",

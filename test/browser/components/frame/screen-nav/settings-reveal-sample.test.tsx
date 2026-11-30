@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -9,6 +9,7 @@ import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession } from "../../../session-store.ts"
+import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「演出」の面の頭の見本（吹き出しの文と、書き上げ）。
 // 動きを減らす設定は OS の `prefers-reduced-motion`（`matchMedia` が真）で立てる。
@@ -39,16 +40,7 @@ function openedReveal(speech?: string): HTMLElement {
     () => undefined,
   )
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
-  fireEvent.click(
-    typedElement(
-      document.querySelector(".screen-nav > .screen-nav-settings .screen-nav-settings-toggle"),
-      HTMLElement,
-      "帯の歯車",
-    ),
-  )
-  const dialog = screen.getByRole("dialog", { name: "設定" })
-  fireEvent.click(within(dialog).getByRole("button", { name: "演出" }))
-  return dialog
+  return openSettingsFace("演出")
 }
 
 function bubbleText(dialog: HTMLElement): string {

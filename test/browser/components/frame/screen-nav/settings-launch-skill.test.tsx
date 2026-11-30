@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -15,6 +15,7 @@ import {
   type RpcStubReply,
 } from "../../../rpc-fetch-stub.ts"
 import { putSession, type SentCommand } from "../../../session-store.ts"
+import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「タスクの実行」の面。起動するスキルは、ワークフローが返す入口のスキルから選ぶ。
 
@@ -41,17 +42,8 @@ function renderFace(
     },
   )
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
-  fireEvent.click(
-    typedElement(
-      document.querySelector(".screen-nav > .screen-nav-settings .screen-nav-settings-toggle"),
-      HTMLElement,
-      "帯の歯車",
-    ),
-  )
-  const dialog = screen.getByRole("dialog", { name: "設定" })
-  fireEvent.click(within(dialog).getByRole("button", { name: "タスクの実行" }))
   return typedElement(
-    dialog.querySelector("select[aria-label='起動するスキル']"),
+    openSettingsFace("タスクの実行").querySelector("select[aria-label='起動するスキル']"),
     HTMLSelectElement,
     "起動するスキルの select",
   )

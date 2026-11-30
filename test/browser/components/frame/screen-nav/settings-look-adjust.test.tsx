@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -10,7 +10,6 @@ import {
 } from "../../../../../src/shared/session/gear-preference.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { characterInfo } from "../../../../fixture/character.ts"
-import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
@@ -22,6 +21,7 @@ import {
   type CommandSpy,
   type SentCommand,
 } from "../../../session-store.ts"
+import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「見た目」の面の、背景の暗さ・パネルのぼかし・パネルの濃さの範囲入力。
 
@@ -59,16 +59,7 @@ function openLookFace(
     spy,
   )
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
-  fireEvent.click(
-    typedElement(
-      document.querySelector(".screen-nav > .screen-nav-settings .screen-nav-settings-toggle"),
-      HTMLElement,
-      "帯の歯車",
-    ),
-  )
-  const dialog = screen.getByRole("dialog", { name: "設定" })
-  fireEvent.click(within(dialog).getByRole("button", { name: "見た目" }))
-  return dialog
+  return openSettingsFace("見た目")
 }
 
 function slider(dialog: HTMLElement, name: string): HTMLElement {

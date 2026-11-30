@@ -10,6 +10,7 @@ import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession } from "../../../session-store.ts"
+import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「新しいセッション」の面の、図の既定（`figurePreference`）の行。
 
@@ -35,17 +36,10 @@ function renderWith(figurePreference: FigurePreference, sent: unknown[]): void {
 }
 
 function figureSelect(): HTMLSelectElement {
-  fireEvent.click(
-    typedElement(
-      document.querySelector(".screen-nav > .screen-nav-settings .screen-nav-settings-toggle"),
-      HTMLElement,
-      "帯の歯車",
-    ),
-  )
-  const dialog = screen.getByRole("dialog", { name: "設定" })
-  fireEvent.click(within(dialog).getByRole("button", { name: "新しいセッション" }))
   return typedElement(
-    dialog.querySelector("select[aria-label='新しいセッションの図の既定']"),
+    openSettingsFace("新しいセッション").querySelector(
+      "select[aria-label='新しいセッションの図の既定']",
+    ),
     HTMLSelectElement,
     "図の既定の select",
   )

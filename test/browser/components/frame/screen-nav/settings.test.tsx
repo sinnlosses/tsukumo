@@ -136,28 +136,24 @@ function readToken(name: string): string {
 }
 
 describe("設定の歯車（帯の右端）", () => {
-  it("歯車を押すとダイアログが開き、×で閉じて歯車へフォーカスが戻る", () => {
+  it.each([
+    [
+      "×",
+      () =>
+        fireEvent.click(
+          within(openedSettingsDialog()).getByRole("button", { name: "閉じる（Esc）" }),
+        ),
+    ],
+    ["Esc", () => fireEvent.keyDown(document, { key: "Escape" })],
+  ])("歯車を押すとダイアログが開き、%s で閉じて歯車へフォーカスが戻る", (_how, close) => {
     renderScreenNav()
-
     expect(settingsDialog()).toBeNull()
 
     gear().focus()
     fireEvent.click(gear())
-
     expect(settingsDialog()).not.toBeNull()
 
-    fireEvent.click(within(openedSettingsDialog()).getByRole("button", { name: "閉じる（Esc）" }))
-
-    expect(settingsDialog()).toBeNull()
-    expect(document.activeElement).toBe(gear())
-  })
-
-  it("Esc で閉じて歯車へフォーカスが戻る", () => {
-    renderScreenNav()
-    gear().focus()
-    fireEvent.click(gear())
-
-    fireEvent.keyDown(document, { key: "Escape" })
+    close()
 
     expect(settingsDialog()).toBeNull()
     expect(document.activeElement).toBe(gear())
@@ -361,33 +357,36 @@ describe("設定の歯車（新しいセッションの既定）", () => {
     ])
   })
 
-  it("モデルを選ぶと、いまの effort・許可モードと一緒に session.setSessionDefault を送る", () => {
-    const sent: unknown[] = []
-    renderScreenNav(
+  it.each([
+    [
+      "モデル",
+      { model: "opus", effort: "high", permissionMode: "plan", figurePreference: "chart" },
+      "sonnet",
+      { model: "sonnet", effort: "high", permissionMode: "plan", figurePreference: "chart" },
+    ],
+    [
+      "許可モード",
+      { model: "haiku", effort: "medium", permissionMode: "auto", figurePreference: "chart" },
+      "acceptEdits",
       {
-        sessionDefault: {
-          model: "opus",
-          effort: "high",
-          permissionMode: "plan",
-          figurePreference: "chart",
-        },
-      },
-      (command) => sent.push(command),
-    )
-    openFace("新しいセッション")
-
-    fireEvent.change(defaultSelect("モデル"), { target: { value: "sonnet" } })
-
-    expect(sent).toEqual([
-      {
-        procedure: "session.setSessionDefault",
-        model: "sonnet",
-        effort: "high",
-        permissionMode: "plan",
+        model: "haiku",
+        effort: "medium",
+        permissionMode: "acceptEdits",
         figurePreference: "chart",
       },
-    ])
-  })
+    ],
+  ] as const)(
+    "%s を選ぶと、ほかの欄はいまの値のまま session.setSessionDefault を送る",
+    (label, sessionDefault, chosen, expected) => {
+      const sent: unknown[] = []
+      renderScreenNav({ sessionDefault }, (command) => sent.push(command))
+      openFace("新しいセッション")
+
+      fireEvent.change(defaultSelect(label), { target: { value: chosen } })
+
+      expect(sent).toEqual([{ procedure: "session.setSessionDefault", ...expected }])
+    },
+  )
 
   it("引き出しの設定の面は、引き出しに出す4つの面の見出しをこの順に並べ、見た目の面はテーマの札つきで、ワークフローは出さない", () => {
     renderScreenNav()
@@ -431,34 +430,6 @@ describe("設定の歯車（新しいセッションの既定）", () => {
         model: "sonnet",
         effort: "high",
         permissionMode: "plan",
-        figurePreference: "chart",
-      },
-    ])
-  })
-
-  it("許可モードを選ぶと、いまのモデル・effort と一緒に session.setSessionDefault を送る", () => {
-    const sent: unknown[] = []
-    renderScreenNav(
-      {
-        sessionDefault: {
-          model: "haiku",
-          effort: "medium",
-          permissionMode: "auto",
-          figurePreference: "chart",
-        },
-      },
-      (command) => sent.push(command),
-    )
-    openFace("新しいセッション")
-
-    fireEvent.change(defaultSelect("許可モード"), { target: { value: "acceptEdits" } })
-
-    expect(sent).toEqual([
-      {
-        procedure: "session.setSessionDefault",
-        model: "haiku",
-        effort: "medium",
-        permissionMode: "acceptEdits",
         figurePreference: "chart",
       },
     ])

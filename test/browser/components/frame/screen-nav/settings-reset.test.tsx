@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -12,6 +12,7 @@ import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession, type CommandSpy, type SentCommand } from "../../../session-store.ts"
+import { dialog, openSettingsFace, showSettingsFace } from "./workflow-face.tsx"
 
 // 設定のダイアログの下の帯の「このページを既定に戻す」。開いているページの項目だけを戻す。
 
@@ -44,24 +45,6 @@ function renderScreenNav(state: Partial<SessionState> = {}, spy: CommandSpy = ()
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
 }
 
-function openGear(): void {
-  fireEvent.click(
-    typedElement(
-      document.querySelector(".screen-nav > .screen-nav-settings .screen-nav-settings-toggle"),
-      HTMLElement,
-      "帯の歯車",
-    ),
-  )
-}
-
-function dialog(): HTMLElement {
-  return screen.getByRole("dialog", { name: "設定" })
-}
-
-function showFace(name: string): void {
-  fireEvent.click(within(dialog()).getByRole("button", { name }))
-}
-
 function resetButton(): HTMLElement {
   return within(dialog()).getByRole("button", { name: /^このページを既定に戻す/u })
 }
@@ -82,7 +65,7 @@ function readToken(name: string): string {
 describe("設定の「既定に戻す」（ページごと）", () => {
   it("見た目のページは、変えていなければ件数0で押せない", () => {
     renderScreenNav()
-    openGear()
+    openSettingsFace()
 
     expect(resetButton().textContent).toBe("このページを既定に戻す（0件）")
     expect(resetButton().getAttribute("aria-disabled")).toBe("true")
@@ -93,7 +76,7 @@ describe("設定の「既定に戻す」（ページごと）", () => {
     renderScreenNav({}, (command) => {
       sent.push(command)
     })
-    openGear()
+    openSettingsFace()
 
     fireEvent.change(groundInput(), { target: { value: "#101010" } })
     expect(resetButton().textContent).toBe("このページを既定に戻す（1件）")
@@ -126,9 +109,9 @@ describe("設定の「既定に戻す」（ページごと）", () => {
       },
       (command) => sent.push(command),
     )
-    openGear()
+    openSettingsFace()
     fireEvent.change(groundInput(), { target: { value: "#101010" } })
-    showFace("新しいセッション")
+    showSettingsFace("新しいセッション")
 
     expect(resetButton().textContent).toBe("このページを既定に戻す（1件）")
     fireEvent.click(resetButton())
@@ -145,9 +128,9 @@ describe("設定の「既定に戻す」（ページごと）", () => {
 
   it("変えていないページは、ほかのページで色を変えていても件数0で押せない", () => {
     renderScreenNav()
-    openGear()
+    openSettingsFace()
     fireEvent.change(groundInput(), { target: { value: "#101010" } })
-    showFace("タスクの実行")
+    showSettingsFace("タスクの実行")
 
     expect(resetButton().textContent).toBe("このページを既定に戻す（0件）")
     expect(resetButton().getAttribute("aria-disabled")).toBe("true")
