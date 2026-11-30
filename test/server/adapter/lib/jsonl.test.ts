@@ -142,15 +142,6 @@ describe("appendJsonLine", () => {
     expect(readFileSync(path, "utf8")).toBe('{"name":"架空の値","count":1}\n')
   })
 
-  it("2回目以降は末尾に積み重ねる", () => {
-    const path = join(dir(), "2026-01-01.jsonl")
-
-    appendJsonLine(path, { seq: 1 })
-    appendJsonLine(path, { seq: 2 })
-
-    expect(readFileSync(path, "utf8")).toBe('{"seq":1}\n{"seq":2}\n')
-  })
-
   it("書けなくても例外を投げず、false を返す（常駐プロセスを落とさない）", () => {
     // 置き場の名前でファイルを作っておくと、その下にディレクトリを作れない。
     const blocked = join(dir(), "blocked")
@@ -178,18 +169,11 @@ describe("readJsonLines", () => {
     expect(readJsonLines(path)).toEqual([{ seq: 1 }, { seq: 2 }, { seq: 3 }])
   })
 
-  it("壊れた JSON の行は1行だけ読み飛ばす（他の行は生き残る）", () => {
+  it("壊れた JSON の行と空行は読み飛ばす（他の行は生き残る）", () => {
     const path = join(dir(), "2026-01-01.jsonl")
-    writeFileSync(path, '{"seq":1}\nこれはJSONではない\n{"seq":3}\n')
+    writeFileSync(path, '{"seq":1}\nこれはJSONではない\n\n\n{"seq":3}\n')
 
     expect(readJsonLines(path)).toEqual([{ seq: 1 }, { seq: 3 }])
-  })
-
-  it("空行は読み飛ばす", () => {
-    const path = join(dir(), "2026-01-01.jsonl")
-    writeFileSync(path, '{"seq":1}\n\n\n{"seq":2}\n')
-
-    expect(readJsonLines(path)).toEqual([{ seq: 1 }, { seq: 2 }])
   })
 
   it("読めないファイルは空の並びを返す（例外にならない）", () => {

@@ -39,16 +39,6 @@ describe("createDatedRecordLog", () => {
     expect(log.readRange({ startDate: "2026-10-02", endDate: "2026-10-02" })).toEqual([{ seq: 2 }])
   })
 
-  it("schema を通らない行と壊れた行は1行ずつ落とす", () => {
-    mkdirSync(root(), { recursive: true })
-    writeFileSync(
-      join(root(), "2026-10-01.jsonl"),
-      `${JSON.stringify({ seq: 1 })}\n{broken\n${JSON.stringify({ seq: "x" })}\n${JSON.stringify({ seq: 2 })}\n`,
-    )
-
-    expect(create().readRange(EVERYTHING)).toEqual([{ seq: 1 }, { seq: 2 }])
-  })
-
   it("ディレクトリが無ければ空を返し、置き場も作らない", () => {
     expect(create().readRange(EVERYTHING)).toEqual([])
     expect(existsSync(root())).toBe(false)

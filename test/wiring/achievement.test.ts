@@ -1,19 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { createAchievementCache } from "../../src/server/achievement/adapter/closed-issue.ts"
-import type { DiagnosticLog } from "../../src/server/diagnostic/core/diagnostic.ts"
-import type { DiagnosticEntry } from "../../src/shared/diagnostic/diagnostic-record.ts"
-import { wireAchievement } from "../../src/wiring/achievement.ts"
-import { NOOP_CHAT_ARCHIVE } from "../fixture/chat.ts"
+import { wireFictionalAchievement } from "../fixture/wire-achievement.ts"
 
 function wireWithThrowingClock() {
-  const entries: DiagnosticEntry[] = []
-  const log: DiagnosticLog = {
-    append: (added) => {
-      entries.push(...added)
-    },
-    readRange: () => [],
-  }
   // 読みの最初の1回（今日を決める）だけ投げ、足跡の時刻は取れるようにする。
   let calls = 0
   const now = (): number => {
@@ -23,24 +12,7 @@ function wireWithThrowingClock() {
     }
     return 1_000
   }
-  const cache = createAchievementCache(
-    "/fictional",
-    () => 1_000,
-    () => Promise.resolve({ kind: "missing" }),
-  )
-  const { rpc } = wireAchievement(
-    {
-      cwd: "/fictional",
-      now,
-      inheritedEnv: {},
-      driver: { kind: "sdk" },
-      chatArchive: NOOP_CHAT_ARCHIVE,
-      throwawayQuery: () => undefined,
-    },
-    cache,
-    log,
-  )
-  return { rpc, entries }
+  return wireFictionalAchievement(now)
 }
 
 describe("wireAchievement の rpc", () => {
@@ -57,22 +29,7 @@ describe("wireAchievement の rpc", () => {
   })
 
   it("Beads が無ければ、今日終えた数は unknown", async () => {
-    const { doneToday } = wireAchievement(
-      {
-        cwd: "/fictional",
-        now: () => 1_000,
-        inheritedEnv: {},
-        driver: { kind: "sdk" },
-        chatArchive: NOOP_CHAT_ARCHIVE,
-        throwawayQuery: () => undefined,
-      },
-      createAchievementCache(
-        "/fictional",
-        () => 1_000,
-        () => Promise.resolve({ kind: "missing" }),
-      ),
-      { append: () => {}, readRange: () => [] },
-    )
+    const { doneToday } = wireFictionalAchievement()
 
     expect(await doneToday()).toEqual({ kind: "unknown" })
   })

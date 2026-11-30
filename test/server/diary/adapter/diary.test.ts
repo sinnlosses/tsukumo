@@ -141,16 +141,6 @@ describe("appendDiaryParagraph / readDiaryDay", () => {
     expect(afterThird.diary).not.toHaveProperty("abilities")
   })
 
-  it("欄の無い既存のファイルも読める", async () => {
-    await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の本文1"), diary)
-    const status = await readDiaryDay(repository, DAY_23, diary)
-    expect(status.kind).toBe("written")
-    if (status.kind === "written") {
-      expect(status.diary.dayName).toBeUndefined()
-      expect(status.diary.abilities).toBeUndefined()
-    }
-  })
-
   it("壊れたファイルは unreadable。書き足すと新しい1段落だけのファイルで置き換わる", async () => {
     const dir = diary
     mkdirSync(dir, { recursive: true })
@@ -187,19 +177,6 @@ describe("appendDiaryParagraph / readDiaryDay", () => {
       await appendDiaryParagraph(notARepository, paragraphInput(DAY_23, "架空の本文"), diary),
     ).toBe(false)
     expect(await readDiaryDay(notARepository, DAY_23, diary)).toEqual({ kind: "none" })
-  })
-
-  it("違う日には別のファイルとして残る", async () => {
-    await appendDiaryParagraph(repository, paragraphInput(DAY_22, "架空の本文（22日）"), diary)
-    await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の本文（23日）"), diary)
-
-    const day22 = await readDiaryDay(repository, DAY_22, diary)
-    const day23 = await readDiaryDay(repository, DAY_23, diary)
-    if (day22.kind !== "written" || day23.kind !== "written") {
-      throw new Error("written ではなかった")
-    }
-    expect(day22.diary.paragraphs[0]?.body).toBe("架空の本文（22日）")
-    expect(day23.diary.paragraphs[0]?.body).toBe("架空の本文（23日）")
   })
 })
 

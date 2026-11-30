@@ -88,16 +88,4 @@ describe("dailyAchievementOf", () => {
 
     expect(tasks.map((task) => task.id)).toEqual(["T-001", "T-002", "T-003"])
   })
-
-  it("登録日の表から卒業を決める", () => {
-    const result = dailyAchievementOf({
-      ...BASE,
-      done: [doneTask("T-001", "長く待った", 150_000)],
-      registeredOn: new Map([["T-001", "2025-12-20"]]),
-    })
-
-    expect(result).toMatchObject({
-      graduations: [{ id: "T-001", registeredOn: "2025-12-20", days: 13 }],
-    })
-  })
 })

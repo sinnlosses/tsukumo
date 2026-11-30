@@ -233,40 +233,36 @@ describe("createDiaryIntake", () => {
     expect(verdict.kind).toBe("accepted")
   })
 
-  it("body が空なら断る", async () => {
-    const { intake } = intakeOf()
+  it.each([
+    ["body が空", { body: "   ", bookmark: { taskId: "T-1", reason: "架空の理由" } }, "body"],
+    [
+      "body が長すぎる",
+      { body: "あ".repeat(601), bookmark: { taskId: "T-1", reason: "架空の理由" } },
+      "body",
+    ],
+    ["終えたタスクがある日に bookmark が無い", { body: "架空の本文。", bookmark: undefined }, ""],
+    [
+      "bookmark.taskId がその日の終えたタスクに無い",
+      { body: "架空の本文。", bookmark: { taskId: "T-99", reason: "架空の理由" } },
+      "taskId",
+    ],
+    [
+      "bookmark.reason が空",
+      { body: "架空の本文。", bookmark: { taskId: "T-1", reason: "  " } },
+      "",
+    ],
+    [
+      "bookmark.reason が長すぎる",
+      { body: "架空の本文。", bookmark: { taskId: "T-1", reason: "あ".repeat(121) } },
+      "",
+    ],
+  ] as const)("%s なら断り、保存しない", async (_label, submission, field) => {
+    const { intake, saved } = intakeOf()
 
-    const verdict = await intake.submit({
-      body: "   ",
-      expression: "default",
-      bookmark: { taskId: "T-1", reason: "架空の理由" },
-    })
+    const verdict = await intake.submit({ expression: "default", ...submission })
 
-    expect(verdict).toEqual({ kind: "rejected", text: expect.stringContaining("body") })
-  })
-
-  it("body が長すぎれば断る", async () => {
-    const { intake } = intakeOf()
-
-    const verdict = await intake.submit({
-      body: "あ".repeat(601),
-      expression: "default",
-      bookmark: { taskId: "T-1", reason: "架空の理由" },
-    })
-
-    expect(verdict.kind).toBe("rejected")
-  })
-
-  it("終えたタスクがある日に bookmark が無ければ断る", async () => {
-    const { intake } = intakeOf()
-
-    const verdict = await intake.submit({
-      body: "架空の本文。",
-      expression: "default",
-      bookmark: undefined,
-    })
-
-    expect(verdict.kind).toBe("rejected")
+    expect(verdict).toEqual({ kind: "rejected", text: expect.stringContaining(field) })
+    expect(saved).toEqual([])
   })
 
   it("終えたタスクが無い日は bookmark を省いてよい", async () => {
@@ -281,42 +277,6 @@ describe("createDiaryIntake", () => {
 
     expect(verdict).toEqual({ kind: "accepted" })
     expect(events).toEqual([{ kind: "diary-written", date: "2026-09-24" }])
-  })
-
-  it("bookmark.taskId がその日の終えたタスクに無ければ断る", async () => {
-    const { intake } = intakeOf()
-
-    const verdict = await intake.submit({
-      body: "架空の本文。",
-      expression: "default",
-      bookmark: { taskId: "T-99", reason: "架空の理由" },
-    })
-
-    expect(verdict).toEqual({ kind: "rejected", text: expect.stringContaining("taskId") })
-  })
-
-  it("bookmark.reason が空なら断る", async () => {
-    const { intake } = intakeOf()
-
-    const verdict = await intake.submit({
-      body: "架空の本文。",
-      expression: "default",
-      bookmark: { taskId: "T-1", reason: "  " },
-    })
-
-    expect(verdict.kind).toBe("rejected")
-  })
-
-  it("bookmark.reason が長すぎれば断る", async () => {
-    const { intake } = intakeOf()
-
-    const verdict = await intake.submit({
-      body: "架空の本文。",
-      expression: "default",
-      bookmark: { taskId: "T-1", reason: "あ".repeat(121) },
-    })
-
-    expect(verdict.kind).toBe("rejected")
   })
 
   it("保存に失敗したら断り、次の呼び出しは受け付けられる（同じ枠を消費しない）", async () => {
@@ -348,31 +308,24 @@ describe("createDiaryIntake", () => {
 })
 
 describe("diaryArgumentHasBookmarkKey", () => {
-  it("bookmark が無い断片は false", () => {
-    expect(diaryArgumentHasBookmarkKey('{"body":"架空の本文","expression":"proud"')).toBe(false)
+  const HEAD =
+    '{"dayName":"架空の日","abilities":[{"taskId":"T-1","text":"架空"}],"body":"架空","expression":"proud",'
+
+  it.each([
+    ["bookmark が無い断片", '{"body":"架空の本文","expression":"proud"'],
+    ["値としての「bookmark」（鍵ではない）", '{"body":"bookmark"'],
+    ["bookmark の前で切れた、名前と欄を先に書いた並び", HEAD],
+    ["入れ子の中の bookmark（最上位ではない）", '{"body":{"bookmark":1}}'],
+  ])("%s は拾わない", (_label, fragment) => {
+    expect(diaryArgumentHasBookmarkKey(fragment)).toBe(false)
   })
 
-  it("値としての「bookmark」（鍵ではない）は拾わない", () => {
-    expect(diaryArgumentHasBookmarkKey('{"body":"bookmark"')).toBe(false)
-  })
-
-  it("名前と欄を先に書いた並びでも、bookmark の前で切れば false・鍵が現れたら true", () => {
-    const head =
-      '{"dayName":"架空の日","abilities":[{"taskId":"T-1","text":"架空"}],"body":"架空","expression":"proud",'
-    expect(diaryArgumentHasBookmarkKey(head)).toBe(false)
-    expect(diaryArgumentHasBookmarkKey(`${head}"bookmark":`)).toBe(true)
-  })
-
-  it("最上位の鍵 bookmark が現れたら true（値がまだ閉じていなくても）", () => {
-    expect(diaryArgumentHasBookmarkKey('{"body":"架空","bookmark":{"taskId":"T-1"')).toBe(true)
-  })
-
-  it("鍵と `:` の間に空白があっても拾う", () => {
-    expect(diaryArgumentHasBookmarkKey('{"bookmark" : {')).toBe(true)
-  })
-
-  it("入れ子の中の bookmark（最上位ではない）は拾わない", () => {
-    expect(diaryArgumentHasBookmarkKey('{"body":{"bookmark":1}}')).toBe(false)
+  it.each([
+    ["最上位の鍵が現れた（値がまだ閉じていなくても）", '{"body":"架空","bookmark":{"taskId":"T-1"'],
+    ["鍵と `:` の間に空白がある", '{"bookmark" : {'],
+    ["名前と欄を先に書いた並びのあとに鍵が現れた", `${HEAD}"bookmark":`],
+  ])("%s なら拾う", (_label, fragment) => {
+    expect(diaryArgumentHasBookmarkKey(fragment)).toBe(true)
   })
 
   it("断片の切れ目をまたいでも、累積した文字列を渡し直せば拾える", () => {

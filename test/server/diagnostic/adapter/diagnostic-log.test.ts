@@ -85,17 +85,6 @@ describe("createDiagnosticLog", () => {
     ])
   })
 
-  it("`browser-error` の流れも1件1行で往復する", async () => {
-    const log = createDiagnosticLog(root())
-
-    log.append([browserErrorFootprint(at(9, 0))])
-    await log.flush()
-
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([
-      browserErrorFootprint(at(9, 0)),
-    ])
-  })
-
   it("書いた行に、渡された件の欄が入れ子の中まで全部残る", async () => {
     const log = createDiagnosticLog(root())
     const written = browserErrorFootprint(at(9, 0))
@@ -108,102 +97,57 @@ describe("createDiagnosticLog", () => {
     expectEveryFieldKept(written, lines[0])
   })
 
-  it("握りつぶしていた失敗（swallowed-failure）も、場所の名前と error.name・code で往復する", async () => {
+  it.each<[string, DiagnosticEntry]>([
+    ["browser-error", browserErrorFootprint(at(9, 0))],
+    ["swallowed-failure（場所の名前と error.name・code）", failureFootprint(at(10, 0))],
+    [
+      "prompt-delay（区間のミリ秒）",
+      {
+        flow: "prompt-delay",
+        at: at(10, 0),
+        pushedAt: at(10, 0) - 4000,
+        prepareMs: 3200,
+        writeMs: 3500,
+        replyMs: 500,
+      },
+    ],
+    [
+      "準備の区間を持たない古い prompt-delay",
+      {
+        flow: "prompt-delay",
+        at: at(10, 0),
+        pushedAt: at(10, 0) - 4000,
+        writeMs: 3500,
+        replyMs: 500,
+      },
+    ],
+    [
+      "welcome-writing（各回の結果と所要）",
+      {
+        flow: "welcome-writing",
+        at: at(10, 0),
+        target: "greeting",
+        outcome: "written",
+        durationMs: 9000,
+        attempts: [
+          { result: "rejected", reason: "too-long", ms: 6000 },
+          { result: "written", ms: 3000 },
+        ],
+      },
+    ],
+    ["synopsis-trim", { flow: "synopsis-trim", at: at(10, 0), droppedLines: 4 }],
+    ["report-gate-block", { flow: "report-gate-block", at: at(10, 0) }],
+    [
+      "present-scene（種類の語ごと）",
+      { flow: "present-scene", at: at(10, 0), kinds: ["time-band", "done-today", "next-task"] },
+    ],
+  ])("%s の流れも1件1行で往復する", async (_label, entry) => {
     const log = createDiagnosticLog(root())
 
-    log.append([failureFootprint(at(10, 0))])
+    log.append([entry])
     await log.flush()
 
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([
-      failureFootprint(at(10, 0)),
-    ])
-  })
-
-  it("依頼の遅れ（prompt-delay）も区間のミリ秒で往復する", async () => {
-    const log = createDiagnosticLog(root())
-    const delay: DiagnosticEntry = {
-      flow: "prompt-delay",
-      at: at(10, 0),
-      pushedAt: at(10, 0) - 4000,
-      prepareMs: 3200,
-      writeMs: 3500,
-      replyMs: 500,
-    }
-
-    log.append([delay])
-    await log.flush()
-
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([delay])
-  })
-
-  it("準備の区間を持たない古い依頼の遅れも読める", async () => {
-    const log = createDiagnosticLog(root())
-    const delay: DiagnosticEntry = {
-      flow: "prompt-delay",
-      at: at(10, 0),
-      pushedAt: at(10, 0) - 4000,
-      writeMs: 3500,
-      replyMs: 500,
-    }
-
-    log.append([delay])
-    await log.flush()
-
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([delay])
-  })
-
-  it("迎えの挨拶の書き込み（welcome-writing）も各回の結果と所要で往復する", async () => {
-    const log = createDiagnosticLog(root())
-    const writing: DiagnosticEntry = {
-      flow: "welcome-writing",
-      at: at(10, 0),
-      target: "greeting",
-      outcome: "written",
-      durationMs: 9000,
-      attempts: [
-        { result: "rejected", reason: "too-long", ms: 6000 },
-        { result: "written", ms: 3000 },
-      ],
-    }
-
-    log.append([writing])
-    await log.flush()
-
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([writing])
-  })
-
-  it("あらすじの古い行を落としたこと（synopsis-trim）も往復する", async () => {
-    const log = createDiagnosticLog(root())
-    const trim: DiagnosticEntry = { flow: "synopsis-trim", at: at(10, 0), droppedLines: 4 }
-
-    log.append([trim])
-    await log.flush()
-
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([trim])
-  })
-
-  it("report の関所が止めたこと（report-gate-block）も往復する", async () => {
-    const log = createDiagnosticLog(root())
-    const block: DiagnosticEntry = { flow: "report-gate-block", at: at(10, 0) }
-
-    log.append([block])
-    await log.flush()
-
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([block])
-  })
-
-  it("いまの様子を渡したこと（present-scene）も、種類の語ごと往復する", async () => {
-    const log = createDiagnosticLog(root())
-    const scene: DiagnosticEntry = {
-      flow: "present-scene",
-      at: at(10, 0),
-      kinds: ["time-band", "done-today", "next-task"],
-    }
-
-    log.append([scene])
-    await log.flush()
-
-    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([scene])
+    expect(log.readRange({ startAt: at(0, 0), endAt: at(0, 0, 23) })).toEqual([entry])
   })
 
   it("壊れた行・版が違う行・知らない種類の行は読み飛ばす", async () => {
