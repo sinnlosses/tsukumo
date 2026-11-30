@@ -30,22 +30,15 @@ describe("achievementCalendarDateKeys", () => {
 })
 
 describe("lampLevel", () => {
-  it("0件は灯りなし", () => {
-    expect(lampLevel(0)).toBe("none")
-  })
-
-  it("1〜9件はほのか", () => {
-    expect(lampLevel(1)).toBe("faint")
-    expect(lampLevel(9)).toBe("faint")
-  })
-
-  it("10〜39件はともる", () => {
-    expect(lampLevel(10)).toBe("lit")
-    expect(lampLevel(39)).toBe("lit")
-  })
-
-  it("40件以上は明るい", () => {
-    expect(lampLevel(40)).toBe("bright")
-    expect(lampLevel(1000)).toBe("bright")
+  it.each([
+    [0, "none"],
+    [1, "faint"],
+    [9, "faint"],
+    [10, "lit"],
+    [39, "lit"],
+    [40, "bright"],
+    [1000, "bright"],
+  ] as const)("%i 件は %s", (count, level) => {
+    expect(lampLevel(count)).toBe(level)
   })
 })

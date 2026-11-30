@@ -28,11 +28,8 @@ describe("resolveAchievementDateKey", () => {
 
   const chosen = (date: string) => ({ kind: "chosen", date: dateKey(date) }) as const
 
-  it("選んだ正しい日付キーはそのまま", () => {
+  it("選んだ日付キーは今日までそのまま", () => {
     expect(resolveAchievementDateKey(chosen("2026-09-20"), TODAY)).toBe("2026-09-20")
-  })
-
-  it("今日そのものを選んでもそのまま", () => {
     expect(resolveAchievementDateKey(chosen(TODAY), TODAY)).toBe(TODAY)
   })
 
@@ -153,10 +150,6 @@ describe("achievementReflectionRequestText", () => {
     expect(text).toContain("- 節目: 通算 250 件目のタスク")
   })
 
-  it("小さな驚きが無ければ行を出さない", () => {
-    expect(achievementReflectionRequestText(BASE)).not.toContain("小さな驚き")
-  })
-
   it("その日に既に日記があれば、続きとして書き足す頼みと既にある段落を載せる", () => {
     const text = achievementReflectionRequestText({
       ...BASE,
@@ -176,11 +169,6 @@ describe("achievementReflectionRequestText", () => {
     expect(text).not.toContain("古".repeat(299))
   })
 
-  it("既にある段落が無ければ、書き足しの頼みを出さない", () => {
-    const text = achievementReflectionRequestText(BASE)
-    expect(text).not.toContain("既にある")
-  })
-
   it("直近の日記があれば、繰り返しを避けるために300字まで載せる", () => {
     const text = achievementReflectionRequestText({
       ...BASE,
@@ -193,9 +181,12 @@ describe("achievementReflectionRequestText", () => {
     expect(text).not.toContain("前".repeat(301))
   })
 
-  it("直近の日記が無ければ行を出さない", () => {
-    expect(achievementReflectionRequestText(BASE)).not.toContain("直近の日記")
-  })
+  it.each(["小さな驚き", "既にある", "直近の日記"])(
+    "材料が無ければ「%s」の行を出さない",
+    (phrase) => {
+      expect(achievementReflectionRequestText(BASE)).not.toContain(phrase)
+    },
+  )
 
   it("末尾の指示が、件数から書き始めない・1つを選ぶ・材料に無いことを作らない・400字までを頼む", () => {
     const text = achievementReflectionRequestText(BASE)

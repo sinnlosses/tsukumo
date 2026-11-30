@@ -145,28 +145,20 @@ describe("toCharacterInfo", () => {
     expect(infoOf(withoutMini, "2")?.mini).toBeDefined()
   })
 
-  it("face があればその URL（mini と違い、default の立ち絵には畳まない）", () => {
-    const json = JSON.stringify({ face: "face.png", portraits: { default: "default.svg" } })
+  it.each([
+    ["face", "face.png"],
+    ["diaryFont", "shodo.woff2"],
+  ] as const)(
+    "%s があればその URL（無いパックでは mini や default から補わず undefined）",
+    (key, fileName) => {
+      const portraits = { default: "default.svg" }
+      const withKey = JSON.stringify({ [key]: fileName, portraits })
+      const without = JSON.stringify({ mini: "mini.png", portraits })
 
-    expect(infoOf(json, "2")?.face).toBe("/character/fictional/face.png?v=2")
-  })
-
-  it("face が無いパックでは undefined（mini や portraits.default から補わない）", () => {
-    const json = JSON.stringify({ portraits: { default: "default.svg" }, mini: "mini.png" })
-
-    expect(infoOf(json, "2")?.face).toBeUndefined()
-  })
-
-  it("diaryFont があればその URL（無いパックでは undefined。face と同じくフォールバックしない）", () => {
-    const withFont = JSON.stringify({
-      diaryFont: "shodo.woff2",
-      portraits: { default: "default.svg" },
-    })
-    const withoutFont = JSON.stringify({ portraits: { default: "default.svg" } })
-
-    expect(infoOf(withFont, "2")?.diaryFont).toBe("/character/fictional/shodo.woff2?v=2")
-    expect(infoOf(withoutFont, "2")?.diaryFont).toBeUndefined()
-  })
+      expect(infoOf(withKey, "2")?.[key]).toBe(`/character/fictional/${fileName}?v=2`)
+      expect(infoOf(without, "2")?.[key]).toBeUndefined()
+    },
+  )
 
   it("背景も /character/<pack>/<file> の URL にする（覆いの濃さはそのまま）", () => {
     const json = JSON.stringify({ background: { image: "background.png", veil: 0.8 } })
@@ -215,20 +207,19 @@ describe("toCharacterInfo", () => {
 })
 
 describe("effectiveAccent（雑談中に切り替える accent。docs/architecture/screen-design/color.md 13.2「雑談中の会話の画面では」）", () => {
-  it("仕事中は accent のまま", () => {
-    expect(
-      effectiveAccent(characterInfo({ accent: "#6fe3cd", chatAccent: "#f2984a" }), false),
-    ).toBe("#6fe3cd")
-  })
+  const both = { accent: "#6fe3cd", chatAccent: "#f2984a" }
 
-  it("雑談中は chatAccent があればそちらに切り替わる", () => {
-    expect(effectiveAccent(characterInfo({ accent: "#6fe3cd", chatAccent: "#f2984a" }), true)).toBe(
-      "#f2984a",
-    )
-  })
-
-  it("雑談用の色を持たないパックは、雑談中も accent のまま", () => {
-    expect(effectiveAccent(characterInfo({ accent: "#6fe3cd" }), true)).toBe("#6fe3cd")
+  it.each([
+    ["仕事中は accent のまま", both, false, "#6fe3cd"],
+    ["雑談中は chatAccent があればそちらに切り替わる", both, true, "#f2984a"],
+    [
+      "雑談用の色を持たないパックは、雑談中も accent のまま",
+      { accent: "#6fe3cd" },
+      true,
+      "#6fe3cd",
+    ],
+  ])("%s", (_, overrides, chatting, expected) => {
+    expect(effectiveAccent(characterInfo(overrides), chatting)).toBe(expected)
   })
 
   it("パックそのものが無ければ undefined（既定値に落ちる）", () => {

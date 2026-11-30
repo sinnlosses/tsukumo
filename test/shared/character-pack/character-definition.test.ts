@@ -55,36 +55,23 @@ describe("parseCharacterDefinition", () => {
     expect(info).not.toHaveProperty("outfitAccents")
   })
 
-  it("任意の mini（ミニ立ち絵の素材）を読む。無ければ undefined", () => {
-    expect(parseCharacterDefinition(JSON.stringify({ mini: "mini.png" }))?.mini).toBe("mini.png")
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.mini).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ mini: 3 }))?.mini).toBeUndefined()
+  it.each([
+    ["mini", "mini.png"],
+    ["face", "face.png"],
+    ["tagline", "窓辺に棲む架空の精霊"],
+    ["userCall", "あるじ"],
+    ["miniCall", "架空の使い魔"],
+    ["chatAccent", "#f2984a"],
+  ] as const)("任意の %s を読む。無い・数など壊れた値は undefined", (key, value) => {
+    const parse = (raw: unknown) => parseCharacterDefinition(JSON.stringify({ [key]: raw }))?.[key]
+
+    expect(parse(value)).toBe(value)
+    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.[key]).toBeUndefined()
+    expect(parse(3)).toBeUndefined()
   })
 
-  it("任意の face（帯に出す顔の素材）を読む。無い・壊れた値は undefined", () => {
-    expect(parseCharacterDefinition(JSON.stringify({ face: "face.png" }))?.face).toBe("face.png")
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.face).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ face: 3 }))?.face).toBeUndefined()
-  })
-
-  it("任意の tagline（自己紹介文）を読む。無い・壊れた値・空白だけは undefined", () => {
-    expect(
-      parseCharacterDefinition(JSON.stringify({ tagline: "窓辺に棲む架空の精霊" }))?.tagline,
-    ).toBe("窓辺に棲む架空の精霊")
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.tagline).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ tagline: 3 }))?.tagline).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ tagline: "  " }))?.tagline).toBeUndefined()
-  })
-
-  it("任意の userCall / miniCall（利用者とミニ立ち絵の呼び名）を読む。無い・壊れた値・空白だけは undefined", () => {
-    const parsed = parseCharacterDefinition(
-      JSON.stringify({ userCall: "あるじ", miniCall: "架空の使い魔" }),
-    )
-    expect(parsed?.userCall).toBe("あるじ")
-    expect(parsed?.miniCall).toBe("架空の使い魔")
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.userCall).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ userCall: 3 }))?.userCall).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ miniCall: " " }))?.miniCall).toBeUndefined()
+  it.each(["tagline", "userCall", "miniCall"] as const)("%s は空白だけなら undefined", (key) => {
+    expect(parseCharacterDefinition(JSON.stringify({ [key]: "  " }))?.[key]).toBeUndefined()
   })
 
   it("任意の faceAt（立ち絵の中の顔の位置）を読む。無い・範囲外・数でない値は undefined", () => {
@@ -110,14 +97,6 @@ describe("parseCharacterDefinition", () => {
     expect(parse({ unknown: { x: 0.5, y: 0.5 } })).toEqual({})
     expect(parse("thinking")).toEqual({})
     expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.faceAtByExpression).toEqual({})
-  })
-
-  it("任意の chatAccent（雑談中だけの accent）を読む。無い・壊れた値は undefined", () => {
-    expect(parseCharacterDefinition(JSON.stringify({ chatAccent: "#f2984a" }))?.chatAccent).toBe(
-      "#f2984a",
-    )
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.chatAccent).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ chatAccent: 3 }))?.chatAccent).toBeUndefined()
   })
 
   it("expressions の型が違うときも undefined に落ちる", () => {
@@ -282,17 +261,19 @@ describe("definitionWithBackground / definitionWithoutBackground", () => {
   })
 })
 
-describe("definitionWithMini / definitionWithoutMini", () => {
-  it("ミニ立ち絵の素材を差し替え、ほかのキーは残す", () => {
-    const edited = definitionWithMini(FULL_DEFINITION_JSON, "mini.png")
-    const definition = parseCharacterDefinition(edited)
+describe("definitionWithMini / definitionWithoutMini / definitionWithFace / definitionWithoutFace", () => {
+  it.each([
+    ["mini", definitionWithMini],
+    ["face", definitionWithFace],
+  ] as const)("%s の素材を差し替え、ほかのキーは残す", (key, replace) => {
+    const definition = parseCharacterDefinition(replace(FULL_DEFINITION_JSON, `${key}.png`))
 
-    expect(definition?.mini).toBe("mini.png")
+    expect(definition?.[key]).toBe(`${key}.png`)
     expect(definition?.name).toBe("架空の精霊")
     expect(definition?.portraits.default).toBe("default.svg")
   })
 
-  it("外すとミニ立ち絵なしになり、ほかのキーは残す", () => {
+  it("mini を外すとミニ立ち絵なしになり、ほかのキーは残す", () => {
     const withMini = JSON.stringify({ mini: "old.png", miniCall: "使い魔", face: "face.png" })
     const definition = parseCharacterDefinition(definitionWithoutMini(withMini))
 
@@ -300,19 +281,8 @@ describe("definitionWithMini / definitionWithoutMini", () => {
     expect(definition?.miniCall).toBe("使い魔")
     expect(definition?.face).toBe("face.png")
   })
-})
 
-describe("definitionWithFace / definitionWithoutFace", () => {
-  it("顔の素材を差し替え、ほかのキーは残す", () => {
-    const edited = definitionWithFace(FULL_DEFINITION_JSON, "face.png")
-    const definition = parseCharacterDefinition(edited)
-
-    expect(definition?.face).toBe("face.png")
-    expect(definition?.name).toBe("架空の精霊")
-    expect(definition?.portraits.default).toBe("default.svg")
-  })
-
-  it("消すと顔なしになる", () => {
+  it("face を消すと顔なしになる", () => {
     const withFace = JSON.stringify({ face: "old.png" })
     const edited = definitionWithoutFace(withFace)
 

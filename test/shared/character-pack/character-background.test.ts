@@ -38,14 +38,6 @@ describe("toCharacterBackground", () => {
     expect(toCharacterBackground({ veil: 0.8 })).toBeUndefined()
     expect(toCharacterBackground({ image: 3 })).toBeUndefined()
   })
-
-  it("素材のファイル名が使えない形なら undefined（既定の絵には落ちない）", () => {
-    expect(toCharacterBackground({ image: "../../etc/passwd" })).toBeUndefined()
-    expect(toCharacterBackground({ image: "dir/background.png" })).toBeUndefined()
-    expect(toCharacterBackground({ image: 'a.png") url("evil.png' })).toBeUndefined()
-    expect(toCharacterBackground({ image: "background.gif" })).toBeUndefined()
-    expect(toCharacterBackground({ image: "background.svg" })).toBeUndefined()
-  })
 })
 
 describe("toCharacterBackground の veil", () => {

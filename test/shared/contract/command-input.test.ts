@@ -103,10 +103,13 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
     })
   })
 
-  it("見た目の編集は、パックの名前として通る形なら受け付ける", () => {
-    expect(parseInput("characterPack.clearBackground", { pack: "fictional-2" })).toEqual({
-      pack: "fictional-2",
-    })
+  it.each([
+    ["session.switchSession", { sessionId: "s-fictional" }],
+    ["characterPack.clearBackground", { pack: "fictional-2" }],
+    ["characterPack.delete", { pack: "fictional-2" }],
+    ["characterPack.generateFromPortrait", { portrait: TINY_PNG_DATA_URL }],
+  ] as const)("%s は通る形の入力をそのまま受け付ける", (procedure, input) => {
+    expect(parseInput(procedure, input)).toEqual(input)
   })
 
   it("characterPack.create の名前と人格は空文字でも受け付ける（空なら書き込む側が id へ落とす・人格を書かない）", () => {
@@ -128,12 +131,6 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
     })
   })
 
-  it("session.switchSession を受け付ける", () => {
-    expect(parseInput("session.switchSession", { sessionId: "s-fictional" })).toEqual({
-      sessionId: "s-fictional",
-    })
-  })
-
   it("上限の枚数までは、原寸と控えの対をそのまま通す", () => {
     const images = Array.from({ length: MAX_PROMPT_IMAGES }, () => TINY_PROMPT_IMAGE)
 
@@ -146,18 +143,6 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
 
   it("半角の英数字と `.` `_` `-` だけで `.` で始まらない名前なら、新しいパックを作らせる", () => {
     expect(parseInput("characterPack.create", createCharacter({ id: "my_pack-2.0" }))).toBeDefined()
-  })
-
-  it("characterPack.generateFromPortrait はモデルへ渡せる画像（png など）を受け付ける", () => {
-    expect(
-      parseInput("characterPack.generateFromPortrait", { portrait: TINY_PNG_DATA_URL }),
-    ).toEqual({ portrait: TINY_PNG_DATA_URL })
-  })
-
-  it("characterPack.delete はパックの名前を受け付ける", () => {
-    expect(parseInput("characterPack.delete", { pack: "fictional-2" })).toEqual({
-      pack: "fictional-2",
-    })
   })
 })
 
