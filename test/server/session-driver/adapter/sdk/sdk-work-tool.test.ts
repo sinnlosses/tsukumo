@@ -278,31 +278,27 @@ describe("work_plan（ワークプラン）", () => {
     expect(lone.isError).toBe(true)
   })
 
-  it("段が1つだけのワークプランは受け付ける", async () => {
-    const single = await callTool(workServer(), "work_plan", { phases: ["架空の段A"], current: 0 })
+  it.each([
+    {
+      name: "段が1つだけは受け付ける",
+      input: { phases: ["架空の段A"], current: 0 },
+      isError: false,
+    },
+    { name: "段が0は形の検査で落ちる", input: { phases: [], current: 0 }, isError: true },
+    {
+      name: "空白だけの名前は形の検査で落ちる",
+      input: { phases: ["架空の段A", "  "], current: 0 },
+      isError: true,
+    },
+    {
+      name: "phases を省くと差し戻す",
+      input: { current: 1, phaseSummary: "架空のまとめ。" },
+      isError: true,
+    },
+  ])("ワークプランの形: $name", async ({ input, isError }) => {
+    const reply = await callTool(workServer(), "work_plan", input)
 
-    expect(single).toMatchObject({ isError: false, endsTurn: false })
-  })
-
-  it("段が0・空白だけの名前のワークプランは形の検査で落ちる", async () => {
-    const empty = await callTool(workServer(), "work_plan", { phases: [], current: 0 })
-    const blank = await callTool(workServer(), "work_plan", {
-      phases: ["架空の段A", "  "],
-      current: 0,
-    })
-
-    expect(empty.isError).toBe(true)
-    expect(blank.isError).toBe(true)
-  })
-
-  it("phases を省いた呼び出しは差し戻す", async () => {
-    const reply = await callTool(workServer(), "work_plan", {
-      current: 1,
-      phaseSummary: "架空のまとめ。",
-    })
-
-    expect(reply.isError).toBe(true)
-    expect(reply.endsTurn).toBe(false)
+    expect(reply).toMatchObject({ isError, endsTurn: false })
   })
 
   it.each([

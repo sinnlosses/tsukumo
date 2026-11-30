@@ -74,11 +74,14 @@ describe("readPlanUsage", () => {
     ])
   })
 
-  it("枠が丸ごと null のときは utilization・resetsAt とも undefined", async () => {
+  it.each([
+    ["枠が丸ごと null", null],
+    ["枠はあるが utilization・resets_at が null", { utilization: null, resets_at: null }],
+  ])("%s のときは utilization・resetsAt とも undefined", async (_, fiveHour) => {
     const report = await readPlanUsage(
       fakeSession({
         rate_limits_available: true,
-        rate_limits: { five_hour: null, seven_day: null },
+        rate_limits: { five_hour: fiveHour, seven_day: null },
       }),
     )
 
@@ -89,23 +92,6 @@ describe("readPlanUsage", () => {
         sevenDay: { utilization: undefined, resetsAt: undefined },
         modelWindows: [],
       },
-    })
-  })
-
-  it("枠はあるが utilization・resets_at が null のときはそれぞれ undefined", async () => {
-    const report = await readPlanUsage(
-      fakeSession({
-        rate_limits_available: true,
-        rate_limits: {
-          five_hour: { utilization: null, resets_at: null },
-          seven_day: { utilization: 61, resets_at: "2027-01-08T00:00:00Z" },
-        },
-      }),
-    )
-
-    expect(report.kind === "ready" ? report.usage.fiveHour : undefined).toEqual({
-      utilization: undefined,
-      resetsAt: undefined,
     })
   })
 

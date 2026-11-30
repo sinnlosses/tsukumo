@@ -149,11 +149,30 @@ describe("isFolderTrusted", () => {
     expect(trusted(worktree, config)).toBe(false)
   })
 
-  it("指し戻しの gitdir が作業ツリーを指さなければ、本体の控えを数えない", () => {
+  it.each([
+    [
+      "指し戻しの gitdir が作業ツリーを指さなければ",
+      (gitDir: string) =>
+        writeFileSync(join(gitDir, "gitdir"), `${join(folder("other"), ".git")}\n`),
+    ],
+    [
+      "指し先のファイルが上限より大きければ",
+      (gitDir: string) =>
+        writeFileSync(join(gitDir, "commondir"), `../..${" ".repeat(64 * 1024)}\n`),
+    ],
+    [
+      "指し先のファイルがリンクなら辿らず",
+      (gitDir: string) => {
+        const target = join(folder("elsewhere"), "commondir")
+        writeFileSync(target, "../..\n")
+        rmSync(join(gitDir, "commondir"))
+        symlinkSync(target, join(gitDir, "commondir"))
+      },
+    ],
+  ])("%s、本体の控えを数えない", (_, spoil) => {
     const main = folder("main")
     const worktree = folder("worktree")
-    const gitDir = linkWorktree(folder("main", ".git"), worktree, "worktree")
-    writeFileSync(join(gitDir, "gitdir"), `${join(folder("other"), ".git")}\n`)
+    spoil(linkWorktree(folder("main", ".git"), worktree, "worktree"))
 
     expect(trusted(worktree, trustedFolders(main))).toBe(false)
     expect(openedOutside()).toEqual([])
@@ -168,29 +187,6 @@ describe("isFolderTrusted", () => {
     writeFileSync(join(cloned, "gitdir"), ".git\n")
 
     expect(trusted(cloned, config)).toBe(false)
-    expect(openedOutside()).toEqual([])
-  })
-
-  it("指し先のファイルが上限より大きければ、本体の控えを数えない", () => {
-    const main = folder("main")
-    const worktree = folder("worktree")
-    const gitDir = linkWorktree(folder("main", ".git"), worktree, "worktree")
-    writeFileSync(join(gitDir, "commondir"), `../..${" ".repeat(64 * 1024)}\n`)
-
-    expect(trusted(worktree, trustedFolders(main))).toBe(false)
-    expect(openedOutside()).toEqual([])
-  })
-
-  it("指し先のファイルがリンクなら辿らず、本体の控えを数えない", () => {
-    const main = folder("main")
-    const worktree = folder("worktree")
-    const gitDir = linkWorktree(folder("main", ".git"), worktree, "worktree")
-    const target = join(folder("elsewhere"), "commondir")
-    writeFileSync(target, "../..\n")
-    rmSync(join(gitDir, "commondir"))
-    symlinkSync(target, join(gitDir, "commondir"))
-
-    expect(trusted(worktree, trustedFolders(main))).toBe(false)
     expect(openedOutside()).toEqual([])
   })
 

@@ -67,12 +67,6 @@ describe("preToolUseHooks（matcher で当てるツールを分ける）", () =>
     expect(matcherHits({ matcher: "Edit, Write" }, "Edit")).toBe(true)
     expect(matcherHits({ matcher: "Edit, Write" }, "NotebookEdit")).toBe(false)
   })
-
-  it("planMissing を渡さなければ Edit|Write のフックを登録しない", () => {
-    expect((preTable({}).PreToolUse ?? []).some((entry) => entry.matcher === "Edit|Write")).toBe(
-      false,
-    )
-  })
 })
 
 describe("preToolUseHooks（Agent を背景に固定し、委譲ゲートで作業のツールを拒む）", () => {
@@ -94,10 +88,6 @@ describe("preToolUseHooks（Agent を背景に固定し、委譲ゲートで作�
     expect(await runPreToolUse("Read", {}, undefined, raised)).toEqual({})
     expect(await runPreToolUse("mcp__tsukumo__report", {}, undefined, raised)).toEqual({})
     expect(await runPreToolUse("Bash", {}, "sub-1", raised)).toEqual({})
-  })
-
-  it("印が下りていれば作業のツールを通す", async () => {
-    expect(await runPreToolUse("Bash", { command: "ls" })).toEqual({})
   })
 
   it("返却を受けた CallReview の印に従い、受け付けた work_plan のあとは通す", async () => {
@@ -165,10 +155,6 @@ describe("preToolUseHooks（work_plan の前に Edit・Write を拒む）", () =
   it("ワークプランが無いあいだ、メインの Edit・Write を拒む", async () => {
     expect(await run("Edit", { file_path: "/repo/a.ts" }, undefined, true)).toEqual(DENIED)
     expect(await run("Write", { file_path: "/repo/a.ts" }, undefined, true)).toEqual(DENIED)
-  })
-
-  it("ワークプランがあれば通す", async () => {
-    expect(await run("Edit", { file_path: "/repo/a.ts" }, undefined, false)).toEqual({})
   })
 
   it("無くても、Bash・Read・サブエージェントの中・メモリのパスは通す", async () => {

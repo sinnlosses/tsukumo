@@ -32,13 +32,8 @@ const COMPLETE = {
 }
 
 describe("report でターンを閉じる", () => {
-  it("通った report の結果にだけ claude/endTurn を付ける", async () => {
-    const reply = await callReport(workServer(), COMPLETE)
-
-    expect(reply).toEqual({ text: "架空の結論", isError: false, endsTurn: true })
-  })
-
   it.each([
+    { name: "1要素", conclusion: ["架空の結論"], text: "架空の結論" },
     { name: "2要素", conclusion: ["架空の一文目。", "架空の二文目。"], text: "架空の一文目。" },
     { name: "句点の無い2要素", conclusion: ["架空の結論A", "架空の補足B"], text: "架空の結論A" },
     {
@@ -103,16 +98,11 @@ describe("report でターンを閉じる", () => {
     expect(reply.text.split("\n")[1]).toBe(UNKNOWN_MERMAID_LINE)
   })
 
-  it("引き継ぐ土台が無いのに closing を省いた report は組んだ値の形の検査で落ち、ターンを閉じない", async () => {
-    const reply = await callReport(workServer(), { conclusion: ["架空の結論"] })
-
-    expect(reply.isError).toBe(true)
-    expect(reply.text).toContain("Input validation error")
-    expect(reply.endsTurn).toBe(false)
-  })
-
-  it("conclusion を配列でなく文字列で渡した report は引数の検査で落ち、ターンを閉じない", async () => {
-    const reply = await callReport(workServer(), { ...COMPLETE, conclusion: "架空の結論" })
+  it.each([
+    ["引き継ぐ土台が無いのに closing を省いた", { conclusion: ["架空の結論"] }],
+    ["conclusion を配列でなく文字列で渡した", { ...COMPLETE, conclusion: "架空の結論" }],
+  ])("%s report は検査で落ち、ターンを閉じない", async (_, input) => {
+    const reply = await callReport(workServer(), input)
 
     expect(reply.isError).toBe(true)
     expect(reply.text).toContain("Input validation error")
@@ -328,12 +318,14 @@ describe("report の本文（components）", () => {
         },
       ],
     })
-    const rejected = await callReport(workServer(), {
+    const events: SessionEvent[] = []
+    const rejected = await callReport(workServer(events), {
       ...COMPLETE,
       sections: [{ blocks: [{ kind: "markdown", markdown: "- 架空の項目" }] }],
     })
 
     expect(accepted).toEqual({ text: "架空の結論", isError: false, endsTurn: true })
+    expect(events).toEqual([])
     expect(rejected.isError).toBe(true)
     expect(rejected.text.split("\n")[1]).toBe(
       "- `Markdown` に部品で書ける記法（箇条書き）がある。代わりに`ItemList`を使う",
@@ -341,49 +333,23 @@ describe("report の本文（components）", () => {
   })
 })
 
-describe("report の差し戻しの記録", () => {
-  it("差し戻した report の記録は handler からは流さない（結果を見る CallReview.pass が作る）", async () => {
-    const events: SessionEvent[] = []
-    const reply = await callReport(workServer(events), {
-      ...COMPLETE,
-      sections: [{ blocks: [{ kind: "markdown", markdown: "- 架空の項目" }] }],
-    })
-
-    expect(reply.isError).toBe(true)
-    expect(events).toEqual([])
-  })
-})
-
 describe("report の title", () => {
-  it("通った report の title を渡す", async () => {
+  it.each([
+    ["通った report の title を渡す", { title: "架空の題" }, false, ["架空の題"]],
+    ["title を渡さなくても report は通る", {}, false, []],
+    [
+      "規約違反で差し戻された report の title は渡さない",
+      { conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"], title: "架空の題" },
+      true,
+      [],
+    ],
+  ])("%s", async (_, input, isError, expected) => {
     const titles: string[] = []
 
-    const reply = await callReport(workServer([], titles), { ...COMPLETE, title: "架空の題" })
+    const reply = await callReport(workServer([], titles), { ...COMPLETE, ...input })
 
-    expect(reply.isError).toBe(false)
-    expect(titles).toEqual(["架空の題"])
-  })
-
-  it("title を渡さなくても report は通る", async () => {
-    const titles: string[] = []
-
-    const reply = await callReport(workServer([], titles), COMPLETE)
-
-    expect(reply.isError).toBe(false)
-    expect(titles).toEqual([])
-  })
-
-  it("規約違反で差し戻された report の title は渡さない", async () => {
-    const titles: string[] = []
-
-    const reply = await callReport(workServer([], titles), {
-      ...COMPLETE,
-      conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"],
-      title: "架空の題",
-    })
-
-    expect(reply.isError).toBe(true)
-    expect(titles).toEqual([])
+    expect(reply.isError).toBe(isError)
+    expect(titles).toEqual(expected)
   })
 })
 
