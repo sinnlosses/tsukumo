@@ -59,16 +59,12 @@ describe("findTaskMentions", () => {
     ).toEqual([])
   })
 
-  test("文字列リテラルの中のハイフン無し小文字 `gh` + 3桁以上を拾う", () => {
+  test.each([
+    ["文字列リテラル", (id: string) => `const name = "${id}"`],
+    ["パスの形", (id: string) => `const path = "/tmp/${id}/x.jsonl"`],
+  ])("%s の中のハイフン無し小文字 `gh` + 3桁以上を拾う", (_name, line) => {
     const id = `gh${GH_PLAIN_NUMBER}`
-    expect(findTaskMentions("src/sample.ts", `const name = "${id}"`)).toEqual([
-      { sourcePath: "src/sample.ts", line: 1, id, context: "data" },
-    ])
-  })
-
-  test("パスの形の中のハイフン無し小文字 `gh` + 数も拾う", () => {
-    const id = `gh${GH_PLAIN_NUMBER}`
-    expect(findTaskMentions("src/sample.ts", `const path = "/tmp/${id}/x.jsonl"`)).toEqual([
+    expect(findTaskMentions("src/sample.ts", line(id))).toEqual([
       { sourcePath: "src/sample.ts", line: 1, id, context: "data" },
     ])
   })
@@ -135,25 +131,18 @@ describe("findStrayTaskMentions", () => {
     ).toEqual([])
   })
 
-  test("同じ許したファイルでも、コメントに書いた番号は迷子にする", () => {
-    const mention = {
-      sourcePath: "test/scripts/document/stray-task-mention.test.ts",
-      line: 1,
-      id: SAMPLE_ID,
-      context: "comment",
-    } as const
-    expect(findStrayTaskMentions([mention])).toEqual([mention])
-  })
-
-  test("同じ許したファイルでも、テスト名に書いた番号は迷子にする", () => {
-    const mention = {
-      sourcePath: "test/scripts/document/stray-task-mention.test.ts",
-      line: 1,
-      id: SAMPLE_ID,
-      context: "testName",
-    } as const
-    expect(findStrayTaskMentions([mention])).toEqual([mention])
-  })
+  test.each(["comment", "testName"] as const)(
+    "同じ許したファイルでも、%s に書いた番号は迷子にする",
+    (context) => {
+      const mention = {
+        sourcePath: "test/scripts/document/stray-task-mention.test.ts",
+        line: 1,
+        id: SAMPLE_ID,
+        context,
+      } as const
+      expect(findStrayTaskMentions([mention])).toEqual([mention])
+    },
+  )
 
   test("それ以外は迷子にする", () => {
     const mention = {
@@ -238,49 +227,42 @@ describe("maskAllowedRequirementsPendingTaskColumn", () => {
 // `collectStrayTaskMentions`（ディレクトリ走査 + 伏せる処理 + 除く処理をつなぐ入口）を、
 // 一時ディレクトリの実ファイルで走らせて確かめる。
 describe("collectStrayTaskMentions", () => {
-  test("docs/ のコメントも拾い、docs/history/ 以下は拾わない", () => {
+  function withRepo(run: (dir: string) => void): void {
     const dir = mkdtempSync(join(tmpdir(), "tsukumo-task-mention-"))
     try {
-      mkdirSync(join(dir, "src"), { recursive: true })
-      mkdirSync(join(dir, "test"), { recursive: true })
-      mkdirSync(join(dir, "scripts"), { recursive: true })
-      mkdirSync(join(dir, "docs", "history"), { recursive: true })
-      writeFileSync(join(dir, "docs", "note.md"), `<!-- ${SAMPLE_ID} を書いた -->\n`)
-      writeFileSync(join(dir, "docs", "history", "note.md"), `<!-- ${SAMPLE_ID} を書いた -->\n`)
-      expect(
-        collectStrayTaskMentions(dir).map(({ sourcePath, id }) => ({ sourcePath, id })),
-      ).toEqual([{ sourcePath: "docs/note.md", id: SAMPLE_ID }])
+      for (const sub of ["src", "test", "scripts", "docs"]) {
+        mkdirSync(join(dir, sub), { recursive: true })
+      }
+      run(dir)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
-  })
+  }
 
-  test("test/e2e/output/ 以下は拾わない", () => {
-    const dir = mkdtempSync(join(tmpdir(), "tsukumo-task-mention-"))
-    try {
-      mkdirSync(join(dir, "src"), { recursive: true })
-      mkdirSync(join(dir, "test", "e2e", "output", "x"), { recursive: true })
-      mkdirSync(join(dir, "scripts"), { recursive: true })
-      mkdirSync(join(dir, "docs"), { recursive: true })
-      writeFileSync(join(dir, "src", "a.ts"), `// ${SAMPLE_ID} を直した\n`)
-      writeFileSync(join(dir, "test", "e2e", "output", "x", "a.md"), `<!-- ${SAMPLE_ID} -->\n`)
-      expect(
-        collectStrayTaskMentions(dir).map(({ sourcePath, id }) => ({ sourcePath, id })),
-      ).toEqual([{ sourcePath: "src/a.ts", id: SAMPLE_ID }])
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
+  function put(dir: string, segments: readonly string[], body: string): void {
+    const file = join(dir, ...segments)
+    mkdirSync(join(file, ".."), { recursive: true })
+    writeFileSync(file, body)
+  }
+
+  function collected(dir: string): { sourcePath: string; id: string }[] {
+    return collectStrayTaskMentions(dir).map(({ sourcePath, id }) => ({ sourcePath, id }))
+  }
+
+  test("docs/ のコメントも拾い、docs/history/ ・ test/e2e/output/ 以下は拾わない", () => {
+    withRepo((dir) => {
+      put(dir, ["docs", "note.md"], `<!-- ${SAMPLE_ID} を書いた -->\n`)
+      put(dir, ["docs", "history", "note.md"], `<!-- ${SAMPLE_ID} を書いた -->\n`)
+      put(dir, ["test", "e2e", "output", "x", "a.md"], `<!-- ${SAMPLE_ID} -->\n`)
+      expect(collected(dir)).toEqual([{ sourcePath: "docs/note.md", id: SAMPLE_ID }])
+    })
   })
 
   test("docs/requirements.md「7. 未決事項」の対応タスク列は許すが、未決事項列は許さない", () => {
-    const dir = mkdtempSync(join(tmpdir(), "tsukumo-task-mention-"))
-    try {
-      mkdirSync(join(dir, "src"), { recursive: true })
-      mkdirSync(join(dir, "test"), { recursive: true })
-      mkdirSync(join(dir, "scripts"), { recursive: true })
-      mkdirSync(join(dir, "docs"), { recursive: true })
-      writeFileSync(
-        join(dir, "docs", "requirements.md"),
+    withRepo((dir) => {
+      put(
+        dir,
+        ["docs", "requirements.md"],
         [
           "## 7. 未決事項",
           "",
@@ -290,12 +272,8 @@ describe("collectStrayTaskMentions", () => {
           `| ${OTHER_SAMPLE_ID} が絡む未決事項 | 対応中 |`,
         ].join("\n"),
       )
-      expect(
-        collectStrayTaskMentions(dir).map(({ sourcePath, id }) => ({ sourcePath, id })),
-      ).toEqual([{ sourcePath: "docs/requirements.md", id: OTHER_SAMPLE_ID }])
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
+      expect(collected(dir)).toEqual([{ sourcePath: "docs/requirements.md", id: OTHER_SAMPLE_ID }])
+    })
   })
 
   test("依存物の中・シンボリックリンクは拾わず、ドットで始まるファイルとディレクトリの中は拾う", () => {

@@ -45,17 +45,15 @@ describe("scanPorts", () => {
     expect(ports).toEqual([7327, 7328])
   })
 
-  test("127.0.0.1 以外のホストは足さない", () => {
-    expect(scanPorts([7327], [`http://example.com:9001/?t=${FAKE_TOKEN_A}`])).toEqual([7327])
-  })
-
-  test("URL として読めない値は無視する", () => {
-    expect(scanPorts([7327], ["これは URL ではない"])).toEqual([7327])
-  })
-
-  test("レイアウトページ以外のパスのタブ（格子のタブ自身など）のポートは足さない", () => {
-    const ports = scanPorts([7327], [`http://127.0.0.1:50123${roomGridPath(FAKE_GRID_KEY)}`])
-    expect(ports).toEqual([7327])
+  test.each([
+    ["127.0.0.1 以外のホスト", `http://example.com:9001/?t=${FAKE_TOKEN_A}`],
+    ["URL として読めない値", "これは URL ではない"],
+    [
+      "レイアウトページ以外のパスのタブ（格子のタブ自身など）",
+      `http://127.0.0.1:50123${roomGridPath(FAKE_GRID_KEY)}`,
+    ],
+  ])("%s のポートは足さない", (_name, url) => {
+    expect(scanPorts([7327], [url])).toEqual([7327])
   })
 })
 
@@ -71,9 +69,11 @@ describe("pickRooms", () => {
     ])
   })
 
-  test("タブだけあって待ち受けが無い部屋は落ちる", () => {
-    const rooms = pickRooms([listener(7327, 111)], [`http://127.0.0.1:7399/?t=${FAKE_TOKEN_A}`])
-    expect(rooms).toEqual([])
+  test.each([
+    ["タブだけあって待ち受けが無い部屋", `http://127.0.0.1:7399/?t=${FAKE_TOKEN_A}`],
+    ["レイアウトページ（/）以外のパスのタブ", `http://127.0.0.1:7327/character?t=${FAKE_TOKEN_A}`],
+  ])("%s は拾わない", (_name, url) => {
+    expect(pickRooms([listener(7327, 111)], [url])).toEqual([])
   })
 
   test("待ち受けているだけでタブが無い部屋は落ちる", () => {
@@ -84,14 +84,6 @@ describe("pickRooms", () => {
     expect(rooms).toEqual([
       { port: 7327, pid: 111, url: `http://127.0.0.1:7327/?t=${FAKE_TOKEN_A}` },
     ])
-  })
-
-  test("レイアウトページ（/）以外のパスのタブは拾わない", () => {
-    const rooms = pickRooms(
-      [listener(7327, 111)],
-      [`http://127.0.0.1:7327/character?t=${FAKE_TOKEN_A}`],
-    )
-    expect(rooms).toEqual([])
   })
 
   test("同じポートのタブが複数あっても、部屋は1つにまとまる", () => {
@@ -192,26 +184,14 @@ describe("routeRoomGridRequest", () => {
     expect(routeRoomGridRequest("GET", roomGridPath(FAKE_GRID_KEY), FAKE_GRID_KEY)).toBe("grid")
   })
 
-  test("鍵が無ければ断る", () => {
-    expect(routeRoomGridRequest("GET", ROOM_GRID_PATH, FAKE_GRID_KEY)).toBe("forbidden")
-  })
-
-  test("鍵が違えば断る", () => {
-    expect(routeRoomGridRequest("GET", roomGridPath(FAKE_TOKEN_A), FAKE_GRID_KEY)).toBe("forbidden")
-  })
-
-  test("空の鍵は合わない", () => {
-    expect(routeRoomGridRequest("GET", `${ROOM_GRID_PATH}?t=`, FAKE_GRID_KEY)).toBe("forbidden")
-  })
-
-  test("格子のパス以外は、鍵が合っていても見つからない扱い", () => {
-    expect(routeRoomGridRequest("GET", `/?t=${FAKE_GRID_KEY}`, FAKE_GRID_KEY)).toBe("not-found")
-  })
-
-  test("GET 以外は見つからない扱い", () => {
-    expect(routeRoomGridRequest("POST", roomGridPath(FAKE_GRID_KEY), FAKE_GRID_KEY)).toBe(
-      "not-found",
-    )
+  test.each([
+    ["鍵が無い", "GET", ROOM_GRID_PATH, "forbidden"],
+    ["鍵が違う", "GET", roomGridPath(FAKE_TOKEN_A), "forbidden"],
+    ["鍵が空", "GET", `${ROOM_GRID_PATH}?t=`, "forbidden"],
+    ["格子のパス以外（鍵は合っている）", "GET", `/?t=${FAKE_GRID_KEY}`, "not-found"],
+    ["GET 以外", "POST", roomGridPath(FAKE_GRID_KEY), "not-found"],
+  ])("%s（%s %s）は %s の判定を返す", (_name, method, path, expected) => {
+    expect(routeRoomGridRequest(method, path, FAKE_GRID_KEY)).toBe(expected)
   })
 })
 
