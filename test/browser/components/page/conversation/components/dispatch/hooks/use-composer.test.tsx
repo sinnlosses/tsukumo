@@ -285,6 +285,15 @@ describe("useComposer の送信", () => {
     expect(result.current.input.draft.text).toBe("架空の依頼")
   })
 
+  it("切断の帯は終了の帯より先に出る", () => {
+    const { result } = renderUseComposer({ endedReason: "架空の理由" }, () => {})
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    expect(result.current.band.kind).toBe("disconnected")
+  })
+
   it("接続が切れている間は Command+Enter もフォームの送信も送らず、下書きと添付画像を残す", () => {
     const calls: unknown[] = []
     const { result } = renderUseComposer({}, (command) => calls.push(command))
@@ -300,7 +309,6 @@ describe("useComposer の送信", () => {
 
     expect(calls).toEqual([])
     expect(result.current.input.draft.text).toBe("架空の依頼")
-    expect(result.current.band.kind).toBe("disconnected")
   })
 
   it("会話が終わったあとは帯に終了の旨と口を出し、送らず下書きを残す。口は新しいセッションを頼む", () => {
@@ -328,15 +336,6 @@ describe("useComposer の送信", () => {
     })
 
     expect(calls).toEqual([{ procedure: "session.startNewSession" }])
-  })
-
-  it("切断の帯は終了の帯より先に出す", () => {
-    const { result } = renderUseComposer({ endedReason: "架空の理由" })
-    act(() => {
-      useSession.getState().setConnection("closed")
-    })
-
-    expect(result.current.band.kind).toBe("disconnected")
   })
 
   it("初回の接続中は帯を出さず、切れたあと繋ぎ直している間は出し続け、開いたら消す", () => {
@@ -446,23 +445,19 @@ describe("useComposer の打ちかけの保存", () => {
     expect(savedText("a")).toBe("Aの打ちかけ")
   })
 
-  it("最初にセッションが決まったとき、入力欄が空なら保存済みを戻す", () => {
+  it.each([
+    ["入力欄が空なら保存済みを戻す", undefined, { text: "保存済み", caret: 2 }],
+    ["入力欄に字があれば触らない", "いま打った字", { text: "いま打った字", caret: 6 }],
+  ])("最初にセッションが決まったとき、%s", (_, typed, expected) => {
     saveSessionDraft(checkedSessionId("a"), { text: "保存済み", caret: 2 })
     const { result } = renderUseComposer(startingState)
+    if (typed !== undefined) {
+      type(result, typed)
+    }
     act(() => {
       putState(identified("a"))
     })
-    expect(result.current.input.draft).toEqual({ text: "保存済み", caret: 2 })
-  })
-
-  it("最初にセッションが決まったとき、入力欄に字があれば触らない", () => {
-    saveSessionDraft(checkedSessionId("a"), { text: "保存済み", caret: 2 })
-    const { result } = renderUseComposer(startingState)
-    type(result, "いま打った字")
-    act(() => {
-      putState(identified("a"))
-    })
-    expect(result.current.input.draft.text).toBe("いま打った字")
+    expect(result.current.input.draft).toEqual(expected)
   })
 })
 

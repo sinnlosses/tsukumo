@@ -121,11 +121,10 @@ describe("NextStepTray", () => {
     expect(useComposerDraft.getState().draft.text).toBe("架空の狭い幅でも撮って。")
   })
 
-  it("見出しに押しても送らない案内が出て、下見は先頭の札の文から始まり、フォーカスした札の全文に替わる", () => {
+  it("下見は先頭の札の文から始まり、フォーカスした札の全文に替わる", () => {
     renderTray()
     const group = screen.getByRole("group", { name: "次の一手" })
 
-    expect(group.textContent).toContain("押すと下の入力欄に入る（送らない）")
     expect(group.querySelector("p")?.textContent).toBe("押すと入る文止めたところから再開して。")
 
     fireEvent.focus(screen.getByRole("button", { name: /^確かめる/ }))
@@ -201,26 +200,19 @@ describe("NextStepTray（押したあと）", () => {
       .filter((button) => button.classList.contains("is-held"))
       .map((button) => button.querySelector(".next-step-chip-kind")?.textContent ?? null)
 
-  it("下書きに文が入っている札だけに印が付き、文を消すと印も消える", () => {
+  it("下書きに文が入っている札だけに印が付き、印の付いた札をもう一度押しても足さず、文を消すと印も消える", () => {
     renderTray()
+    const resume = screen.getByRole("button", { name: /^再開する/ })
 
-    fireEvent.click(screen.getByRole("button", { name: /^再開する/ }))
+    fireEvent.click(resume)
     expect(held()).toEqual(["再開する"])
+    fireEvent.click(resume)
+    expect(useComposerDraft.getState().draft.text).toBe("止めたところから再開して。")
 
     act(() => {
       useComposerDraft.getState().replaceDraft({ text: "", caret: 0 })
     })
     expect(held()).toEqual([])
-  })
-
-  it("印の付いた札をもう一度押しても足さない", () => {
-    renderTray()
-    const resume = screen.getByRole("button", { name: /^再開する/ })
-
-    fireEvent.click(resume)
-    fireEvent.click(resume)
-
-    expect(useComposerDraft.getState().draft.text).toBe("止めたところから再開して。")
   })
 
   it("見出しの案内は、下書きが空なら「入る」、字があれば「後ろに足す」", () => {

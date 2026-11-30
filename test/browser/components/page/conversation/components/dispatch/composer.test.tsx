@@ -259,6 +259,7 @@ describe("Composer", () => {
       "src/browser/features/festival/composer.tsx",
       "src/browser/features/festival/file-suggestions.tsx",
     ])
+    expect(screen.queryByText(/一部のみ/)).toBeNull()
 
     fireEvent.keyDown(textArea(), { key: "Tab" })
 
@@ -277,18 +278,6 @@ describe("Composer", () => {
     fireEvent.keyDown(textArea(), { key: "Tab" })
 
     expect(textArea().value).toBe("@src/cli.ts ")
-  })
-
-  it("一覧が全件なら一言は出ない", async () => {
-    stubFileListFetch()
-    renderComposer()
-
-    fireEvent.change(textArea(), { target: { value: "@src/cli" } })
-    await waitFor(() => {
-      expect(screen.getAllByRole("listitem")).toHaveLength(1)
-    })
-
-    expect(screen.queryByText(/一部のみ/)).toBeNull()
   })
 
   it("一覧は1回だけ取りに行く（打鍵ごとに取り直さない）", async () => {
@@ -395,19 +384,12 @@ describe("Composer", () => {
     fireEvent.change(textArea(), { target: { value: "/clear" } })
 
     expect(screen.queryByText(/捨てられるので、送っていません/)).toBeNull()
-  })
 
-  it("`/clear` だけの文は今までどおり送る", () => {
-    const calls: unknown[] = []
-    renderComposer({}, (command) => calls.push(command))
-
-    fireEvent.change(textArea(), { target: { value: "/clear" } })
     fireEvent.keyDown(textArea(), { key: "Enter", metaKey: true })
 
     expect(calls).toEqual([
       { procedure: "session.prompt", text: "/clear", images: [], routing: "aside-when-background" },
     ])
-    expect(screen.queryByText(/捨てられるので、送っていません/)).toBeNull()
   })
 
   it("道具の行の「新規」を押すと新しいセッションを始める", () => {

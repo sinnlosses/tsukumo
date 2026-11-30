@@ -67,30 +67,20 @@ describe("CharacterView", () => {
     expect(screen.queryByRole("button", { name: "ログ" })).toBeNull()
   })
 
-  it("(1) 過去のターンを選ぶと、そのターンの最後のセリフが顔の吹き出しに出る", () => {
+  it.each([
+    ["過去のターンを選ぶと、そのターンの最後のセリフ", 0, "1つ目のセリフB"],
+    ["今回のターンを選ぶと、今のセリフ", 1, "2つ目のセリフ"],
+  ])("%sが顔の吹き出しに出る", (_, turn, text) => {
     renderCharacterView(
       {
         records: TWO_TURN_RECORDS,
         speeches: [speech("2つ目のセリフ")],
         character: FIXTURE_CHARACTER,
       },
-      0,
+      turn,
     )
 
-    expect(document.querySelector(".phone-balloon-text")?.textContent).toBe("1つ目のセリフB")
-  })
-
-  it("(2) 今回のターンを選ぶと、従来どおり今のセリフが出る", () => {
-    renderCharacterView(
-      {
-        records: TWO_TURN_RECORDS,
-        speeches: [speech("2つ目のセリフ")],
-        character: FIXTURE_CHARACTER,
-      },
-      1,
-    )
-
-    expect(document.querySelector(".phone-balloon-text")?.textContent).toBe("2つ目のセリフ")
+    expect(document.querySelector(".phone-balloon-text")?.textContent).toBe(text)
   })
 
   it("(3) セリフが1件も無い過去のターンでも壊れず、顔の吹き出しを出さない", () => {

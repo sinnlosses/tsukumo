@@ -33,7 +33,7 @@ const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
   "test/browser/components/page/character/components/character-create/character-create.test.tsx": 3,
   "test/browser/components/page/character/components/character-edit/character-edit-delete.test.tsx": 1,
   "test/browser/components/page/character/components/character-edit/character-edit.test.tsx": 5,
-  "test/browser/components/page/conversation/components/character-view/character-view.test.tsx": 19,
+  "test/browser/components/page/conversation/components/character-view/character-view.test.tsx": 18,
   "test/browser/components/page/conversation/components/character-view/speech-log.test.tsx": 2,
   "test/browser/components/page/conversation/components/chat-view/chat-view.test.tsx": 2,
   "test/browser/components/page/conversation/components/dispatch/command-suggestion-list.test.tsx": 2,
