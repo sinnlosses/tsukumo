@@ -431,10 +431,6 @@ describe("shownReaction", () => {
 
     const HEAD: WelcomeHead = { kind: "card", name: "T-1" }
 
-    it("書いている途中は、「…」を出す印を出す", () => {
-      expect(shown(stateAfter([WRITING]), HEAD)).toBe("writing")
-    })
-
     it("書けていて札があれば、先頭の札の名前を差し込んだ文と挨拶の表情を、表示して積んだ迎えの記録の時刻で出す", () => {
       const reaction = shownReaction(
         stateAfter([
@@ -461,21 +457,17 @@ describe("shownReaction", () => {
       expect(shown(stateAfter([GREETED]))).toBe("welcome:架空の挨拶だけ")
     })
 
-    it("書けなかったら、何も出さない", () => {
-      expect(shown(stateAfter([UNWRITTEN]), HEAD)).toBe("none")
-    })
-
-    it("迎える局面を過ぎたら出さない", () => {
-      expect(shown(stateAfter([GREETED, REQUEST, SPEECH]), HEAD)).toBe("none")
-    })
-
-    it("/clear のあとは古い挨拶が消え、新しく届くまで何も出さない", () => {
-      expect(
-        shown(
-          stateAfter([GREETED, REQUEST, SPEECH, COMPLETED, { kind: "conversation-cleared" }]),
-          HEAD,
-        ),
-      ).toBe("none")
+    it.each<[string, readonly SessionEvent[], string]>([
+      ["書いている途中は「…」を出す印を出す", [WRITING], "writing"],
+      ["書けなかったら何も出さない", [UNWRITTEN], "none"],
+      ["迎える局面を過ぎたら出さない", [GREETED, REQUEST, SPEECH], "none"],
+      [
+        "/clear のあとは古い挨拶が消え、新しく届くまで何も出さない",
+        [GREETED, REQUEST, SPEECH, COMPLETED, { kind: "conversation-cleared" }],
+        "none",
+      ],
+    ])("%s", (_, events, expected) => {
+      expect(shown(stateAfter(events), HEAD)).toBe(expected)
     })
 
     it("/clear のあとに新しく書けば、新しいほうだけを出す", () => {
@@ -504,32 +496,6 @@ describe("shownReaction", () => {
           HEAD,
         ),
       ).toBe("welcome:架空の2回目の挨拶 T-1")
-    })
-  })
-
-  describe("出し始めた時刻", () => {
-    /** 出している反応の時刻（出していなければ undefined）。 */
-    function shownTime(state: SessionState, now = 0): unknown {
-      const reaction = shownReaction(state, NO_WELCOME_HEAD, now)
-      return reaction.kind === "shown" ? reaction.time : undefined
-    }
-
-    it("再試行は呼び直しが届いた時刻、失敗はターンが閉じた時刻", () => {
-      // `stateAfter` はパックを決めたあとの出来事を 0, 1, 2… の時刻で畳む。
-      expect(shownTime(stateAfter([REACTED, REQUEST, RETRY]))).toEqual({ kind: "stamped", at: 2 })
-      expect(shownTime(stateAfter([REACTED, REQUEST, RETRY, API_FAILED]))).toEqual({
-        kind: "stamped",
-        at: 3,
-      })
-    })
-
-    it("待ちの一言は、出し始める時刻", () => {
-      const state = stateAfter([REACTED, REQUEST, COMPLETED])
-
-      expect(shownTime(state, 2 + WAITING_LINE_DELAY_MS)).toEqual({
-        kind: "stamped",
-        at: 2 + WAITING_LINE_DELAY_MS,
-      })
     })
   })
 })

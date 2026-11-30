@@ -83,23 +83,15 @@ describe("session.setSessionDefault コマンド", () => {
       "知らない figurePreference",
       { model: "sonnet", effort: "medium", permissionMode: "auto", figurePreference: "no-such" },
     ],
+    [
+      "effort が無い（4つで1組）",
+      { model: "sonnet", permissionMode: "auto", figurePreference: "chart" },
+    ],
+    [
+      "figurePreference が無い（4つで1組）",
+      { model: "sonnet", effort: "medium", permissionMode: "auto" },
+    ],
   ])("%s は落とす", (_name, value) => {
     expect(parseSessionDefault(value)).toBeUndefined()
-  })
-
-  it("effort が無いときは落とす（4つで1組）", () => {
-    expect(
-      parseSessionDefault({
-        model: "sonnet",
-        permissionMode: "auto",
-        figurePreference: "chart",
-      }),
-    ).toBeUndefined()
-  })
-
-  it("figurePreference が無いときは落とす（4つで1組）", () => {
-    expect(
-      parseSessionDefault({ model: "sonnet", effort: "medium", permissionMode: "auto" }),
-    ).toBeUndefined()
   })
 })

@@ -124,30 +124,23 @@ describe("advanceWorkPlanTrail", () => {
     expect(shapeOf(trail)).toEqual({ carried: [], times: [at(201)] })
   })
 
-  it("段の並びが変わった再開は、前の依頼の記録を引き継がない", () => {
+  it.each<[string, readonly WorkPlanEntry[], readonly WorkPlanEntry[]]>([
+    ["段の並びが変わった再開", PHASES, ["架空の計画", "架空の実装", "架空の文書", "架空の検証"]],
+    [
+      "並列のフェーズの中の段が変わった再開",
+      ["架空の計画", ["架空のサーバ", "架空の画面"], "架空の検証"],
+      ["架空の計画", ["架空のサーバ"], "架空の検証"],
+    ],
+  ])("%sは、前の依頼の記録を引き継がない", (_, before, after) => {
     const trail = trailOf([
       [requestEvent(), 0],
-      [plan(0), 1],
-      [plan(1), 10],
+      [plan(0, before), 1],
       [stopped, 25],
       [requestEvent("続けて（架空の依頼）"), 100],
-      [plan(1, ["架空の計画", "架空の実装", "架空の文書", "架空の検証"]), 101],
+      [plan(1, after), 101],
     ])
 
     expect(shapeOf(trail)).toEqual({ carried: [], times: [at(101)] })
-  })
-
-  it("並列のフェーズの中の段が変わった再開も、段の並びが変わったとして引き継がない", () => {
-    const grouped = ["架空の計画", ["架空のサーバ", "架空の画面"], "架空の検証"]
-    const trail = trailOf([
-      [requestEvent(), 0],
-      [plan(0, grouped), 1],
-      [stopped, 25],
-      [requestEvent("続けて（架空の依頼）"), 100],
-      [plan(1, ["架空の計画", ["架空のサーバ"], "架空の検証"]), 101],
-    ])
-
-    expect(shapeOf(trail).carried).toEqual([])
   })
 
   it("前の依頼に report が無ければ、区間は次の依頼の時刻で閉じる", () => {

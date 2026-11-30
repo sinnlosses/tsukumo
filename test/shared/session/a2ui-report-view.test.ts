@@ -59,9 +59,7 @@ describe("a2ui の版の記録の本文", () => {
   })
 
   it("markdownLeaves は Markdown の内容部品だけを持ち、欄外注と畳みを包んだ Markdown を当てる", () => {
-    const reported = reportOf({ components: MARKDOWN_PARTS })
-    const { a2ui } = regionsOfEvent(reported)
-    if (a2ui.kind !== "surface") throw new Error("面の値が無い")
+    const a2ui = surfaceOf(reportOf({ components: MARKDOWN_PARTS }))
 
     expect(Object.keys(a2ui.markdownLeaves).toSorted()).toEqual(["m1", "m2"])
     expect(a2ui.markdownLeaves.m1).toBe("> 架空の引用")
@@ -70,21 +68,20 @@ describe("a2ui の版の記録の本文", () => {
   })
 
   it("整形で落ちた Markdown の内容部品は空文字で、ほかの内容部品は持たない", () => {
-    const reported = reportOf({
-      components: MARKDOWN_PARTS.map((part) =>
-        part.id === "m1" ? { ...part, markdown: "以上です" } : part,
-      ),
-    })
-    const { a2ui } = regionsOfEvent(reported)
-    if (a2ui.kind !== "surface") throw new Error("面の値が無い")
+    const a2ui = surfaceOf(
+      reportOf({
+        components: MARKDOWN_PARTS.map((part) =>
+          part.id === "m1" ? { ...part, markdown: "以上です" } : part,
+        ),
+      }),
+    )
 
     expect(a2ui.markdownLeaves.m1).toBe("")
     expect("p1" in a2ui.markdownLeaves).toBe(false)
   })
 
   it("塊の残らない節は欄を持たず、図があると欄の ID は 1 から振る", () => {
-    const { a2ui } = regionsOfEvent(event)
-    if (a2ui.kind !== "surface") throw new Error("面の値が無い")
+    const a2ui = surfaceOf(event)
 
     expect(a2ui.sections).toEqual({
       s1: { regionId: 1, heading: "## 架空の表" },
@@ -123,8 +120,7 @@ describe("a2ui の版の記録の本文", () => {
       },
     ]
     const reported = reportOf({ components: parts })
-    const { a2ui } = regionsOfEvent(reported)
-    if (a2ui.kind !== "surface") throw new Error("面の値が無い")
+    const a2ui = surfaceOf(reported)
 
     expect(Object.keys(a2ui.leafValues).toSorted()).toEqual(["fig", "m1", "rt", "t1"])
     expect(a2ui.leafValues.fig?.captionNumber).toEqual({ kind: "figure", ordinal: 1 })
@@ -154,8 +150,7 @@ describe("a2ui の版の記録の本文", () => {
       { id: "p1", component: "Paragraph", text: "架空の段落。" },
       { id: "rt", component: "Markdown", markdown: "> 架空の引用" },
     ]
-    const { a2ui } = regionsOfEvent(reportOf({ components: parts }))
-    if (a2ui.kind !== "surface") throw new Error("面の値が無い")
+    const a2ui = surfaceOf(reportOf({ components: parts }))
 
     expect(a2ui.figure).toEqual({
       kind: "leaves",
@@ -186,14 +181,12 @@ describe("a2ui の版の記録の本文", () => {
       part.id === "root" ? { ...part, figure: undefined, figureNone: "short-answer" } : part,
     )
     const withoutFigure = reportOf({ components: parts })
-    const { a2ui } = regionsOfEvent(withoutFigure)
     expect(reportFigureOf(staticOf(withoutFigure.components))).toEqual({
       kind: "none",
       reason: "short-answer",
     })
-    if (a2ui.kind !== "surface") throw new Error("面の値が無い")
 
-    expect(a2ui.sections.s1?.regionId).toBe(0)
+    expect(surfaceOf(withoutFigure).sections.s1?.regionId).toBe(0)
   })
 
   it("内容部品の無い Section があっても、その節を飛ばして面ができる", () => {
@@ -203,10 +196,9 @@ describe("a2ui の版の記録の本文", () => {
       { id: "s1", component: "Section", heading: "架空の節", children: ["p1"] },
       { id: "p1", component: "Paragraph", text: "架空の段落。" },
     ]
-    const { a2ui } = regionsOfEvent(reportOf({ components: parts }))
-    if (a2ui.kind !== "surface") throw new Error("面の値が無い")
-
-    expect(a2ui.sections).toEqual({ s1: { regionId: 0, heading: "## 架空の節" } })
+    expect(surfaceOf(reportOf({ components: parts })).sections).toEqual({
+      s1: { regionId: 0, heading: "## 架空の節" },
+    })
   })
 
   it("Report.workDone が面の頭の workDone に載り、省くと空文字になる", () => {
@@ -262,6 +254,12 @@ const MARKDOWN_PARTS = [
     aside: "架空の欄外注",
   },
 ]
+
+function surfaceOf(event: ReportCalledEvent) {
+  const { a2ui } = regionsOfEvent(event)
+  if (a2ui.kind !== "surface") throw new Error("面の値が無い")
+  return a2ui
+}
 
 function reportOf(input: Readonly<Record<string, unknown>>): ReportCalledEvent {
   const [event] = reportEvents(checkedToolUseId("toolu_fictional"), input, [])

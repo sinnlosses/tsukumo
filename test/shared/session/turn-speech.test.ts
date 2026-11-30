@@ -92,6 +92,14 @@ describe("turnSpeeches（依頼を境目にセリフを分ける）", () => {
   })
 })
 
+function viewTurnIdsOf(records: readonly SessionRecord[]): readonly number[] {
+  return mainViewTurns(
+    mainViewEntries({ ...INITIAL_SESSION_STATE, records }),
+    { report: false, utterance: false },
+    true,
+  ).map((turn) => turn.id)
+}
+
 describe("turnSpeeches（通し番号）", () => {
   it("ターンの通し番号が mainViewTurns と揃う", () => {
     const records: readonly SessionRecord[] = [
@@ -105,13 +113,7 @@ describe("turnSpeeches（通し番号）", () => {
       detailRecord("3つ目のレポート"),
     ]
 
-    const viewTurns = mainViewTurns(
-      mainViewEntries({ ...INITIAL_SESSION_STATE, records }),
-      { report: false, utterance: false },
-      true,
-    )
-
-    expect(turnSpeeches(records).map((turn) => turn.id)).toEqual(viewTurns.map((turn) => turn.id))
+    expect(turnSpeeches(records).map((turn) => turn.id)).toEqual(viewTurnIdsOf(records))
   })
 
   it("最初の依頼より前にレポートがあるときも、通し番号が mainViewTurns と揃う", () => {
@@ -124,14 +126,9 @@ describe("turnSpeeches（通し番号）", () => {
       speechRecord({ text: "2つ目のセリフ" }),
     ]
 
-    const viewTurns = mainViewTurns(
-      mainViewEntries({ ...INITIAL_SESSION_STATE, records }),
-      { report: false, utterance: false },
-      true,
-    )
     const speechTurns = turnSpeeches(records)
 
-    expect(speechTurns.map((turn) => turn.id)).toEqual(viewTurns.map((turn) => turn.id))
+    expect(speechTurns.map((turn) => turn.id)).toEqual(viewTurnIdsOf(records))
     // 依頼より前のまとまり（`PRE_REQUEST_TURN_ID`）にも、そのぶんのセリフが入る。
     expect(speechTurns[0]).toEqual({
       id: PRE_REQUEST_TURN_ID,
@@ -155,14 +152,9 @@ describe("turnSpeeches（通し番号）", () => {
       speechRecord({ text: "1つ目のセリフ" }),
     ]
 
-    const viewTurns = mainViewTurns(
-      mainViewEntries({ ...INITIAL_SESSION_STATE, records }),
-      { report: false, utterance: false },
-      true,
-    )
     const speechTurns = turnSpeeches(records)
 
-    expect(speechTurns.map((turn) => turn.id)).toEqual(viewTurns.map((turn) => turn.id))
+    expect(speechTurns.map((turn) => turn.id)).toEqual(viewTurnIdsOf(records))
     expect(speechTurns).toEqual([
       {
         id: 0,
@@ -188,23 +180,17 @@ describe("turnSpeeches（通し番号）", () => {
       detailRecord(`レポート${String(index)}`),
     ]).flat()
 
-    const viewTurns = mainViewTurns(
-      mainViewEntries({ ...INITIAL_SESSION_STATE, records }),
-      { report: false, utterance: false },
-      true,
-    )
+    const viewTurnIds = viewTurnIdsOf(records)
     const speechTurns = turnSpeeches(records)
 
     const expectedIds = Array.from(
       { length: MAX_MAIN_VIEW_TURNS },
       (_, index) => turnCount - MAX_MAIN_VIEW_TURNS + index,
     )
-    expect(viewTurns.map((turn) => turn.id)).toEqual(expectedIds)
+    expect(viewTurnIds).toEqual(expectedIds)
     expect(
-      viewTurns.map((turn) =>
-        speechTurns
-          .find((candidate) => candidate.id === turn.id)
-          ?.speeches.map((speech) => speech.text),
+      viewTurnIds.map((id) =>
+        speechTurns.find((candidate) => candidate.id === id)?.speeches.map((speech) => speech.text),
       ),
     ).toEqual(expectedIds.map((id) => [`セリフ${String(id)}`]))
   })

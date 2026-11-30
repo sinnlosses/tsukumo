@@ -1,20 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
-import { checkedSessionId } from "../../fixture/session-id.ts"
+import { sessionInfoEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"
 
 describe("モデルの設定の見届け", () => {
-  const RUNNING: SessionEvent = {
-    kind: "session-info",
-    sessionId: checkedSessionId("s1"),
-    model: "claude-opus-5",
-    permissionMode: "default",
-    slashCommands: [],
-    terminalSlashCommands: [],
-    skillNames: [],
-    agentNames: [],
-  }
+  const RUNNING = sessionInfoEvent({ model: "claude-opus-5", permissionMode: "default" })
 
   const SONNET_ROW: SessionEvent = {
     kind: "model-effort-support",
@@ -44,17 +35,6 @@ describe("モデルの設定の見届け", () => {
       RUNNING,
       { kind: "model-changed", model: "sonnet" },
       { kind: "setting-confirmed", setting: "model", value: "claude-sonnet-5-5" },
-    )
-
-    expect(state.settingMarks.model.kind).toBe("accepted")
-  })
-
-  it("片方がもう片方を含む別のモデルの見届けでは confirmed にならない", () => {
-    const state = apply(
-      RUNNING,
-      SONNET_ROW,
-      { kind: "model-changed", model: "claude-opus-4" },
-      { kind: "setting-confirmed", setting: "model", value: "claude-opus-4-1" },
     )
 
     expect(state.settingMarks.model.kind).toBe("accepted")

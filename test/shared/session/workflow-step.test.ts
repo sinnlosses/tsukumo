@@ -209,27 +209,17 @@ describe("applySessionEvent（ワークフロースクリプトの手順の終�
     ).toEqual([true])
   })
 
-  it("agent の state が done・error になると、その agent の走っている手順が終わる", () => {
+  it.each([
+    ["done", false],
+    ["error", false],
+    ["progress", true],
+  ] as const)("agent の state が %s になると、走っている手順は running=%s", (state, running) => {
     expect(
       runningOf(
         ...setup,
         stepStarted("agent-1", "Bash", "tu-1"),
-        agentStateOf("wf-1", "agent-1", "done"),
+        agentStateOf("wf-1", "agent-1", state),
       ),
-    ).toEqual([false])
-    expect(
-      runningOf(
-        ...setup,
-        stepStarted("agent-1", "Bash", "tu-1"),
-        agentStateOf("wf-1", "agent-1", "error"),
-      ),
-    ).toEqual([false])
-    expect(
-      runningOf(
-        ...setup,
-        stepStarted("agent-1", "Bash", "tu-1"),
-        agentStateOf("wf-1", "agent-1", "progress"),
-      ),
-    ).toEqual([true])
+    ).toEqual([running])
   })
 })

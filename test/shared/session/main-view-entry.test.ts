@@ -75,22 +75,7 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
   const reportHeads = (entries: readonly MainViewEntry[]) =>
     entries.flatMap((entry) => (entry.kind === "report" ? [headOf(entry.regions)] : []))
 
-  it("report の記録は、呼び出しの toolUseId を持ったまま entry になる", () => {
-    const entries = mainViewEntries(
-      foldTimed([
-        [ask, 0],
-        [report("toolu_r1"), 1_000],
-        [report("toolu_r2"), 2_000],
-      ]),
-    )
-
-    expect(entries.flatMap((entry) => (entry.kind === "report" ? [entry.toolUseId] : []))).toEqual([
-      "toolu_r1",
-      "toolu_r2",
-    ])
-  })
-
-  it("report の sessionRemaining は entry の写しに入る", () => {
+  it("report の記録は、呼び出しの toolUseId と sessionRemaining を持ったまま entry になる", () => {
     const entries = mainViewEntries(
       foldTimed([
         [ask, 0],
@@ -101,12 +86,13 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
           }),
           1_000,
         ],
+        [report("toolu_r2"), 2_000],
       ]),
     )
+    const reports = entries.filter((entry) => entry.kind === "report")
 
-    expect(
-      entries.flatMap((entry) => (entry.kind === "report" ? [entry.sessionRemaining] : [])),
-    ).toEqual([{ kind: "remaining", text: "架空の残り" }])
+    expect(reports.map((entry) => entry.toolUseId)).toEqual(["toolu_r1", "toolu_r2"])
+    expect(reports[0]?.sessionRemaining).toEqual({ kind: "remaining", text: "架空の残り" })
   })
 
   it("記録を足しても、前からある記録の結果は同じ参照のまま返る", () => {
@@ -301,23 +287,11 @@ describe("mainViewEntries（中断で終わったターン）", () => {
   })
 
   it("中断の記録はステップに入らず、やり取りの failure が interrupted になる", () => {
-    const [turn] = mainViewTurns(mainViewEntries(foldInterrupted()), SETTLED, true)
+    const [turn] = mainViewTurns(entriesEndingWith("interrupted"), SETTLED, true)
 
     expect(turn?.failure).toEqual({ kind: "interrupted" })
     expect(turn?.steps).toHaveLength(1)
   })
-
-  function foldInterrupted(): SessionState {
-    const events: readonly SessionEvent[] = [
-      requestEvent(),
-      { kind: "utterance", text: "架空の本文" },
-      { kind: "turn-finished", outcome: { kind: "interrupted" } },
-    ]
-    return events.reduce(
-      (current, event) => applySessionEvent(current, event, 0),
-      INITIAL_SESSION_STATE,
-    )
-  }
 })
 
 describe("mainViewTurns（補足メッセージ）", () => {
@@ -407,22 +381,7 @@ describe("mainViewTurns（補足メッセージ）", () => {
     expect(steps.map(reportOf)).toEqual(["架空の1段目のまとめ。", "架空の2段目のまとめ。"])
   })
 
-  it("指した所つきの補足は target を持ったままステップに入り、無い補足は欄を持たない", () => {
-    const target = {
-      label: { component: "架空の表" },
-      key: { reportToolUseId: "toolu_r1", componentId: "tbl" },
-    }
-    const turns = turnsOf([
-      requestEvent(),
-      { kind: "aside", text: "架空の問い", images: [], target },
-      { kind: "aside", text: "架空の頼み", images: [] },
-    ])
-
-    expect(turns[0]?.steps[0]?.asides.map((aside) => aside.target)).toEqual([target, undefined])
-    expect(turns[0]?.steps[0]?.asides[1]).not.toHaveProperty("target")
-  })
-
-  it("答えたあとも補足の target は残る", () => {
+  it("指した所つきの補足は、答えたあとも target を持ったままステップに入り、無い補足は欄を持たない", () => {
     const target = {
       label: { component: "架空の表" },
       key: { reportToolUseId: "toolu_r1", componentId: "tbl" },
@@ -431,11 +390,14 @@ describe("mainViewTurns（補足メッセージ）", () => {
       requestEvent(),
       { kind: "aside", text: "架空の問い", images: [], target },
       { kind: "speech", text: "架空の答え。", expression: "default" },
+      { kind: "aside", text: "架空の頼み", images: [] },
     ])
 
     expect(turns[0]?.steps[0]?.asides).toEqual([
       { text: "架空の問い", target, answer: { kind: "answered", text: "架空の答え。" } },
+      { text: "架空の頼み", answer: { kind: "waiting" } },
     ])
+    expect(turns[0]?.steps[0]?.asides[1]).not.toHaveProperty("target")
   })
 
   it("何も出ていない依頼の直後の補足メッセージは、本文なしのステップに入る", () => {

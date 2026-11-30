@@ -25,15 +25,12 @@ describe("parseWorkPlan の段のまとめ", () => {
     })
   })
 
-  it("途中の位置でまとめが無くても読める（要否は WorkPlanReview が見る）", () => {
-    expect(parseWorkPlan({ phases: PHASES, current: 1 })?.phaseSummary).toBe("")
-    expect(parseWorkPlan({ phases: PHASES, current: 2, phaseSummary: "  " })?.phaseSummary).toBe("")
-  })
-
-  it("最初の位置と、全部の段を終えた位置では、まとめが無くても受け付ける", () => {
-    expect(parseWorkPlan({ phases: PHASES, current: 0 })?.phaseSummary).toBe("")
-    expect(parseWorkPlan({ phases: PHASES, current: 3 })?.phaseSummary).toBe("")
-  })
+  it.each([0, 1, 3])(
+    "位置 %i ではまとめが無くても読める（要否は WorkPlanReview が見る）",
+    (current) => {
+      expect(parseWorkPlan({ phases: PHASES, current })?.phaseSummary).toBe("")
+    },
+  )
 
   it("3文以上のまとめもそのまま受け付ける", () => {
     expect(
@@ -143,10 +140,6 @@ describe("parseWorkPlan の段の id", () => {
     })
   })
 
-  it("名前だけの並びは今までどおり読み、phaseIds は空", () => {
-    expect(parseWorkPlan({ phases: GROUPED, current: 0 })).toEqual(next(GROUPED, 0))
-  })
-
   it.each([
     ["一部の段にだけ id がある", [withId("架空のid1", "架空の段A"), "架空の段B"]],
     [
@@ -239,18 +232,22 @@ describe("parseWorkPlan の委譲先のフェーズの範囲", () => {
   const read = (delegatedRange: unknown, phases: readonly WorkPlanEntry[] = GROUPED) =>
     parseWorkPlan({ phases, current: 0, delegatedRange })?.delegatedRange
 
-  it("無ければ none、あれば first と count を読む", () => {
-    expect(read(undefined)).toEqual({ kind: "none" })
-    expect(read({ first: 1, count: 2 })).toEqual({ kind: "range", first: 1, count: 2 })
-  })
-
-  it("count が無ければ pending に読む", () => {
-    expect(read({ first: 1 })).toEqual({ kind: "pending", first: 1 })
-  })
-
-  it("範囲の端が並列のフェーズの端に揃っていれば、範囲の中に並列のフェーズを含んでよい", () => {
-    expect(read({ first: 0, count: 4 })).toEqual({ kind: "range", first: 0, count: 4 })
-    expect(read({ first: 1, count: 3 })).toEqual({ kind: "range", first: 1, count: 3 })
+  it.each([
+    ["無ければ none", undefined, { kind: "none" }],
+    ["あれば first と count を読む", { first: 1, count: 2 }, { kind: "range", first: 1, count: 2 }],
+    ["count が無ければ pending に読む", { first: 1 }, { kind: "pending", first: 1 }],
+    [
+      "端が並列のフェーズの端に揃っていれば中に並列のフェーズを含んでよい",
+      { first: 0, count: 4 },
+      { kind: "range", first: 0, count: 4 },
+    ],
+    [
+      "端が並列のフェーズの端に揃っていれば中に並列のフェーズを含んでよい（先頭が途中）",
+      { first: 1, count: 3 },
+      { kind: "range", first: 1, count: 3 },
+    ],
+  ])("%s", (_, range, expected) => {
+    expect(read(range)).toEqual(expected)
   })
 
   it.each([

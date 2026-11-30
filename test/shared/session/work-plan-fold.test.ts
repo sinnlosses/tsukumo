@@ -241,39 +241,27 @@ describe("nextWorkPlan（範囲を初めて宣言した work-plan）", () => {
   })
   const event = (plan: WorkPlan): WorkPlanEvent => ({ kind: "work-plan", ...plan })
 
-  it("pending のあいだは位置を動かさず、返却でも動かない。count 付きで宣言した最初の呼び出しで範囲の前の段を済ませる", () => {
+  const done = {
+    kind: "delegate-returned",
+    handback: {
+      kind: "phase-done",
+      position: { kind: "numbered", phase: 1, count: 2 },
+      summary: "架空",
+    },
+  } as const satisfies WorkPlanEvent
+
+  it("pending のあいだは位置を動かさず、返却でも動かない。count 付きで宣言した最初の呼び出しで範囲の前の段を済ませ、範囲の先頭の段を今の段にする", () => {
     const pending = { kind: "pending", first: 1 } as const
     const plan = nextWorkPlan(
       planned(SERIAL, 0),
       event({ ...declared(0), delegatedRange: pending }),
     )
     expect(plan).toMatchObject({ current: 0, delegatedRange: pending })
-    expect(
-      nextWorkPlan(plan, {
-        kind: "delegate-returned",
-        handback: {
-          kind: "phase-done",
-          position: { kind: "numbered", phase: 1, count: 2 },
-          summary: "架空",
-        },
-      }),
-    ).toEqual(plan)
-    expect(nextWorkPlan(plan, event(declared(0)))).toMatchObject({ current: 1 })
-  })
+    expect(nextWorkPlan(plan, done)).toEqual(plan)
 
-  it("範囲の前の段を済ませ、範囲の先頭の段を今の段にする", () => {
-    const plan = nextWorkPlan(planned(SERIAL, 0), event(declared(0)))
-    expect(plan).toMatchObject({ current: 1 })
-    expect(
-      nextWorkPlan(plan, {
-        kind: "delegate-returned",
-        handback: {
-          kind: "phase-done",
-          position: { kind: "numbered", phase: 1, count: 2 },
-          summary: "架空",
-        },
-      }),
-    ).toMatchObject({ current: 2 })
+    const declaredPlan = nextWorkPlan(plan, event(declared(0)))
+    expect(declaredPlan).toMatchObject({ current: 1 })
+    expect(nextWorkPlan(declaredPlan, done)).toMatchObject({ current: 2 })
   })
 
   it("範囲を宣言済みなら位置を動かさない", () => {

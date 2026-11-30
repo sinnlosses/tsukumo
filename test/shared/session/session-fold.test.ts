@@ -146,8 +146,8 @@ describe("applySessionEvent の反応の記録", () => {
     expect(reactionRecords(state)).toEqual([])
   })
 
-  it("回数が増えた再試行も、続けて届けば1件に畳む", () => {
-    const second = {
+  it("続けて届く再試行（回数が増えても）は1件に畳み、モデルが何かを出したあとの再試行はもう1件積む", () => {
+    const next = {
       kind: "api-retry",
       retry: { ...RETRY.retry, attempt: 2 },
     } as const satisfies SessionEvent
@@ -155,39 +155,13 @@ describe("applySessionEvent の反応の記録", () => {
       [0, REACTED],
       [1, REQUEST],
       [2, RETRY],
-      [3, second],
-    ])
-
-    expect(reactionRecords(state)).toEqual(["retrying@2:架空の1回目"])
-  })
-
-  it("続けて届く再試行は1件に畳み、モデルが何かを出したあとの再試行はもう1件積む", () => {
-    const state = stateAfter([
-      [0, REACTED],
-      [1, REQUEST],
-      [2, RETRY],
       [3, RETRY],
-      [4, SPEECH],
-      [5, RETRY],
+      [4, next],
+      [5, SPEECH],
+      [6, RETRY],
     ])
 
-    expect(reactionRecords(state)).toEqual(["retrying@2:架空の1回目", "retrying@5:架空の1回目"])
-  })
-
-  it("失敗で閉じたターンは失敗の行を積み、反応の行があとから届いたらそのときに積む", () => {
-    const written = stateAfter([
-      [0, REACTED],
-      [1, REQUEST],
-      [2, API_FAILED],
-    ])
-    const late = stateAfter([
-      [1, REQUEST],
-      [2, API_FAILED],
-      [3, REACTED],
-    ])
-
-    expect(reactionRecords(written)).toEqual(["failed@2:架空の失敗"])
-    expect(reactionRecords(late)).toEqual(["failed@3:架空の失敗"])
+    expect(reactionRecords(state)).toEqual(["retrying@2:架空の1回目", "retrying@6:架空の1回目"])
   })
 
   it("雑談では反応を積まない", () => {

@@ -31,15 +31,11 @@ function closedTurnState(waitingLine: "1m" | "2m" | "off"): SessionState {
 }
 
 describe("waitingLineDueAt の間", () => {
-  it("起こしたときの間が1分なら、ターンが閉じて60秒後が時刻になる", () => {
-    expect(waitingLineDueAt(closedTurnState("1m"))).toBe(FINISHED_AT + 60_000)
-  })
-
-  it("既定の2分なら120秒後が時刻になる", () => {
-    expect(waitingLineDueAt(closedTurnState("2m"))).toBe(FINISHED_AT + 120_000)
-  })
-
-  it("「出さない」では時刻が無い", () => {
-    expect(waitingLineDueAt(closedTurnState("off"))).toBeUndefined()
+  it.each([
+    ["1m", FINISHED_AT + 60_000],
+    ["2m", FINISHED_AT + 120_000],
+    ["off", undefined],
+  ] as const)("間が %s なら、ターンが閉じたあとの時刻は %s", (waitingLine, expected) => {
+    expect(waitingLineDueAt(closedTurnState(waitingLine))).toBe(expected)
   })
 })

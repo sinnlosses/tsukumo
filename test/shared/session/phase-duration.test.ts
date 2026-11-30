@@ -76,13 +76,11 @@ function row(
   return { kind: "phase", label, start, duration, absence } as const
 }
 
-function phaseDurations(
+const phaseDurations = (
   trail: WorkPlanTrail,
   closedAt: RecordTime,
   closing: WorkPlanClosing = "none",
-) {
-  return phaseDurationsClosing(trail, closedAt, closing)
-}
+) => phaseDurationsClosing(trail, closedAt, closing)
 
 describe("phaseDurations", () => {
   it("順に進んだ段は、今の段になった時刻から次の段になった時刻まで", () => {
@@ -294,15 +292,16 @@ describe("phaseDurations（未着手と飛ばした）", () => {
     ])
   })
 
-  it("停止以外で終えたなら、済んでいない段も未着手にせず不明のまま", () => {
-    for (const closing of ["finished", "none"] as const) {
+  it.each(["finished", "none"] as const)(
+    "%s で終えたなら、済んでいない段も未着手にせず不明のまま",
+    (closing) => {
       expect(phaseDurations(within([plan(0, at(0)), plan(1, at(10))]), at(25), closing)).toEqual([
         row("1/3 架空の調べ", known(10), known(0)),
         row("2/3 架空の実装", known(15), known(10)),
         row("3/3 架空の検証", UNKNOWN),
       ])
-    }
-  })
+    },
+  )
 
   it("skippedPhases の段は区間が測れていても飛ばしたになり、前後の段は時間を持つ", () => {
     expect(

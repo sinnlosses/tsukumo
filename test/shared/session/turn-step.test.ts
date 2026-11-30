@@ -148,19 +148,47 @@ describe("currentTurnSteps（依頼の手順を最後の依頼から導く）", 
 })
 
 describe("toolDuration（所要時間。tool-started / tool-finished の at から機械で測る）", () => {
-  it("開始・終了の両方が stamped なら known", () => {
-    const list = currentTurnSteps(
-      [
-        requestRecord(),
-        toolRecord({
-          startedAt: { kind: "stamped", at: 1_000 },
-          status: finishedToolStatus({ finishedAt: { kind: "stamped", at: 4_500 } }),
-        }),
-      ],
-      false,
-    )
+  const KNOWN_3_5S = { kind: "known", milliseconds: 3_500 } as const
+  const UNKNOWN_DURATION = { kind: "unknown" } as const
 
-    expect(toolDuration(firstStep(list))).toEqual({ kind: "known", milliseconds: 3_500 })
+  it.each([
+    [
+      "開始・終了の両方が stamped なら known",
+      {
+        startedAt: { kind: "stamped", at: 1_000 },
+        status: finishedToolStatus({ finishedAt: { kind: "stamped", at: 4_500 } }),
+      },
+      KNOWN_3_5S,
+    ],
+    [
+      "transcript から時刻を戻した手順（recovered）は元の時刻の差になる",
+      {
+        startedAt: { kind: "recovered", at: 1_000 },
+        status: finishedToolStatus({ finishedAt: { kind: "recovered", at: 4_500 } }),
+      },
+      KNOWN_3_5S,
+    ],
+    [
+      "開始だけが restored でも unknown",
+      {
+        startedAt: { kind: "restored" },
+        status: finishedToolStatus({ finishedAt: { kind: "stamped", at: 4_500 } }),
+      },
+      UNKNOWN_DURATION,
+    ],
+    ["実行中は unknown", { status: { kind: "running" } }, UNKNOWN_DURATION],
+    [
+      "復元した手順（開始・終了が restored）は unknown（replay の速さを所要時間に見せない）",
+      {
+        startedAt: { kind: "restored" },
+        status: finishedToolStatus({ finishedAt: { kind: "restored" } }),
+      },
+      UNKNOWN_DURATION,
+    ],
+  ] as const)("%s", (_, overrides, expected) => {
+    const list = currentTurnSteps([requestRecord(), toolRecord(overrides)], false)
+
+    expect(toolDuration(firstStep(list))).toEqual(expected)
   })
 
   it("背景で走らせた Bash は、済みでも知らせを待つあいだは unknown、届いたら開始から知らせまで", () => {
@@ -183,45 +211,6 @@ describe("toolDuration（所要時間。tool-started / tool-finished の at か�
       { kind: "unknown" },
       { kind: "known", milliseconds: 60_000 },
     ])
-  })
-
-  it("実行中は unknown", () => {
-    const list = currentTurnSteps(
-      [requestRecord(), toolRecord({ status: { kind: "running" } })],
-      false,
-    )
-
-    expect(toolDuration(firstStep(list))).toEqual({ kind: "unknown" })
-  })
-
-  it("復元した手順（開始・終了が restored）は unknown（replay の速さを所要時間に見せない）", () => {
-    const list = currentTurnSteps(
-      [
-        requestRecord(),
-        toolRecord({
-          startedAt: { kind: "restored" },
-          status: finishedToolStatus({ finishedAt: { kind: "restored" } }),
-        }),
-      ],
-      false,
-    )
-
-    expect(toolDuration(firstStep(list))).toEqual({ kind: "unknown" })
-  })
-
-  it("transcript から時刻を戻した手順（recovered）は元の時刻の差になる", () => {
-    const list = currentTurnSteps(
-      [
-        requestRecord(),
-        toolRecord({
-          startedAt: { kind: "recovered", at: 1_000 },
-          status: finishedToolStatus({ finishedAt: { kind: "recovered", at: 4_500 } }),
-        }),
-      ],
-      false,
-    )
-
-    expect(toolDuration(firstStep(list))).toEqual({ kind: "known", milliseconds: 3_500 })
   })
 })
 

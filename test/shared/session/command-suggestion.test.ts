@@ -2,18 +2,9 @@ import { describe, expect, it } from "vitest"
 
 import type { CommandDescription } from "../../../src/shared/session/command-description.ts"
 import { commandSuggestions } from "../../../src/shared/session/command-suggestion.ts"
-import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
-import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../src/shared/session/session-state.ts"
-import { checkedSessionId } from "../../fixture/session-id.ts"
-
-// 候補は時刻に依らないので、畳み込みは固定の 0 で流す。
-function apply(...events: readonly SessionEvent[]): SessionState {
-  return events.reduce((view, event) => applySessionEvent(view, event, 0), INITIAL_SESSION_STATE)
-}
+import type { SessionState } from "../../../src/shared/session/session-state.ts"
+import { sessionInfoEvent } from "../../fixture/session-event.ts"
+import { apply } from "../../fixture/session-state.ts"
 
 /** 姿から出どころの2つを渡す（呼び出し側 `<Composer>` がしているのと同じこと）。 */
 function suggestionsOf(state: SessionState): readonly CommandDescription[] {
@@ -21,16 +12,10 @@ function suggestionsOf(state: SessionState): readonly CommandDescription[] {
 }
 
 describe("commandSuggestions", () => {
-  const info: SessionEvent = {
-    kind: "session-info",
-    sessionId: checkedSessionId("s-1"),
-    model: undefined,
-    permissionMode: undefined,
+  const info = sessionInfoEvent({
     slashCommands: ["clear", "model", "doctor"],
     terminalSlashCommands: ["doctor"],
-    skillNames: [],
-    agentNames: [],
-  }
+  })
 
   it("説明が届く前は名前だけ（description は undefined）を返す", () => {
     expect(suggestionsOf(apply(info))).toEqual([
