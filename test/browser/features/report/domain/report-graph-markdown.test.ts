@@ -59,6 +59,9 @@ describe("graph の部品の mermaid のソースと凡例", () => {
         ].join("\n"),
       ),
     )
+    expect(graphMarkdown("甲 | 一行目\\n二行目&\\n三行目")).toContain(
+      'n0["甲<br/><small>一行目<br/>二行目#amp;<br/>三行目</small>"]',
+    )
   })
 
   it("graph の囲みを subgraph にして、群の外のノードを先に宣言し、群ごとに地の色の style を足す", () => {
@@ -97,12 +100,6 @@ describe("graph の部品の mermaid のソースと凡例", () => {
         "  end",
       ].join("\n"),
     )
-  })
-
-  it("箱の説明の改行は <br/> でつなぎ、行ごとに実体へ直す", () => {
-    const markdown = graphMarkdown("甲 | 一行目\\n二行目&\\n三行目")
-
-    expect(markdown).toContain('n0["甲<br/><small>一行目<br/>二行目#amp;<br/>三行目</small>"]')
   })
 
   it("色の目印の無い群に地の色を順に当て、3つで巡る。目印のある群は数えない", () => {

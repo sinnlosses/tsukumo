@@ -9,20 +9,15 @@ import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-
 const option = { name: "架空の案", draft: "架空の下書き" }
 
 describe("favorOptionsOf", () => {
-  it("根の Report の favorOptions を取り出す", () => {
+  it.each([
+    ["根の Report の favorOptions を取り出す", { favorOptions: [option] }, [option]],
+    ["欄が無ければ空", {}, []],
+  ])("%s", (_, extra, expected) => {
     const components: readonly A2uiReportComponent[] = [
-      { id: "root", component: "Report", children: ["s"], favorOptions: [option] },
+      { id: "root", component: "Report", children: ["s"], ...extra },
     ]
 
-    expect(favorOptionsOf(components)).toEqual([option])
-  })
-
-  it("欄が無ければ空", () => {
-    const components: readonly A2uiReportComponent[] = [
-      { id: "root", component: "Report", children: ["s"] },
-    ]
-
-    expect(favorOptionsOf(components)).toEqual([])
+    expect(favorOptionsOf(components)).toEqual(expected)
   })
 })
 

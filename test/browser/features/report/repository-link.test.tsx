@@ -108,11 +108,13 @@ describe("RepositoryFileLinkTarget（行の抜き書きの浮き）", () => {
     expect(peek.querySelectorAll("[data-pointed]")).toHaveLength(7)
   })
 
-  it("範囲を指したら範囲をそのまま頼み、範囲の行すべてに印を付ける", async () => {
+  it("キーボードでフォーカスが入ったら 500ms で出る。範囲を指したら範囲をそのまま頼み、範囲の行すべてに印を付ける", async () => {
     const { link, requests } = renderLink("src/fictional.ts:11-13")
 
     focusBy(link, "keyboard")
-    await waitPeekDelay()
+    await waitPeekDelay(FILE_EXCERPT_PEEK_DELAY_MS - 1)
+    expect(requests).toEqual([])
+    await waitPeekDelay(1)
 
     expect(requests).toEqual([{ path: "src/fictional.ts", startLine: 11, endLine: 13 }])
     expect(screen.getByRole("tooltip").querySelectorAll('[data-pointed="true"]')).toHaveLength(3)
@@ -213,18 +215,6 @@ describe("RepositoryFileLinkTarget（行の抜き書きの浮き）", () => {
     expect(screen.getByRole("tooltip")).not.toBeNull()
   })
 
-  it("キーボード（Tab）でフォーカスが入ったら、500ms で出る", async () => {
-    const { link, requests } = renderLink("src/fictional.ts:12")
-
-    focusBy(link, "keyboard")
-    await waitPeekDelay(FILE_EXCERPT_PEEK_DELAY_MS - 1)
-    expect(requests).toEqual([])
-    await waitPeekDelay(1)
-
-    expect(requests).toHaveLength(1)
-    expect(screen.getByRole("tooltip")).not.toBeNull()
-  })
-
   it("指した行がいまのファイルに無ければ、無いことと行数を出す", async () => {
     const { link } = renderLink("src/fictional.ts:40", { kind: "out-of-range", lineCount: 20 })
 
@@ -251,30 +241,15 @@ describe("RepositoryFileLinkTarget（行の抜き書きの浮き）", () => {
 })
 
 describe("repositoryFileTarget", () => {
-  it("末尾の行・行と桁・範囲を指した行にし、裸のパスで照合する", () => {
-    expect(repositoryFileTarget("src/fictional.ts:12", FILES)).toEqual({
-      path: "src/fictional.ts",
-      pointed: { kind: "lines", startLine: 12, endLine: 12 },
-    })
-    expect(repositoryFileTarget("src/fictional.ts:12:5", FILES)?.pointed).toEqual({
-      kind: "lines",
-      startLine: 12,
-      endLine: 12,
-    })
-    expect(repositoryFileTarget("src/fictional.ts:10-14", FILES)?.pointed).toEqual({
-      kind: "lines",
-      startLine: 10,
-      endLine: 14,
-    })
-  })
-
-  it("行の無いパス・0 行目・終わりが頭より前の範囲は、押せるが行を指さない", () => {
-    for (const candidate of ["src/fictional.ts", "src/fictional.ts:0", "src/fictional.ts:14-10"]) {
-      expect(repositoryFileTarget(candidate, FILES)).toEqual({
-        path: "src/fictional.ts",
-        pointed: { kind: "none" },
-      })
-    }
+  it.each([
+    ["末尾の行", "src/fictional.ts:12", { kind: "lines", startLine: 12, endLine: 12 }],
+    ["行と桁", "src/fictional.ts:12:5", { kind: "lines", startLine: 12, endLine: 12 }],
+    ["範囲", "src/fictional.ts:10-14", { kind: "lines", startLine: 10, endLine: 14 }],
+    ["行の無いパス", "src/fictional.ts", { kind: "none" }],
+    ["0 行目", "src/fictional.ts:0", { kind: "none" }],
+    ["終わりが頭より前の範囲", "src/fictional.ts:14-10", { kind: "none" }],
+  ])("%s は裸のパスで照合して指した行にする", (_, candidate, pointed) => {
+    expect(repositoryFileTarget(candidate, FILES)).toEqual({ path: "src/fictional.ts", pointed })
   })
 
   it("一覧に無いパスは押せない", () => {

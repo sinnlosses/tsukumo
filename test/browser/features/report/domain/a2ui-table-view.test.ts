@@ -215,26 +215,21 @@ describe("filterBadges", () => {
     ])
   })
 
-  it("値が 1 種類なら空", () => {
-    expect(filterBadges(badgeTable(repeated(3, "甲")))).toEqual([])
+  const kinds = (count: number) =>
+    ["甲", "乙", "丙", "丁", "戊", "己", "庚"].slice(0, count).map((cell) => [cell, "x"])
+
+  it.each([
+    ["値が 1 種類", badgeTable(repeated(3, "甲"))],
+    ["値が 7 種類", badgeTable(kinds(7))],
+    ["filterable が偽", badgeTable(kinds(2), { filterable: false })],
+    ["filterColumn が無い", badgeTable(kinds(2), { filterColumn: undefined })],
+    ["列が表の外", badgeTable(kinds(2), { filterColumn: 5 })],
+  ])("%s なら空", (_, part) => {
+    expect(filterBadges(part)).toEqual([])
   })
 
-  it("値が 6 種類までは出し、7 種類は空", () => {
-    const kinds = (count: number) => ["甲", "乙", "丙", "丁", "戊", "己", "庚"].slice(0, count)
-
-    expect(filterBadges(badgeTable(kinds(6).map((cell) => [cell, "x"])))).toHaveLength(6)
-    expect(filterBadges(badgeTable(kinds(7).map((cell) => [cell, "x"])))).toEqual([])
-  })
-
-  it("filterable が偽・filterColumn が無い・列が表の外なら空", () => {
-    const rows = [
-      ["甲", "x"],
-      ["乙", "x"],
-    ]
-
-    expect(filterBadges(badgeTable(rows, { filterable: false }))).toEqual([])
-    expect(filterBadges(badgeTable(rows, { filterColumn: undefined }))).toEqual([])
-    expect(filterBadges(badgeTable(rows, { filterColumn: 5 }))).toEqual([])
+  it("値が 6 種類までは出す", () => {
+    expect(filterBadges(badgeTable(kinds(6)))).toHaveLength(6)
   })
 
   it("変わったセルは from と to の両方の値として数える", () => {

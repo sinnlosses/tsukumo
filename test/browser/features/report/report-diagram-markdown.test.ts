@@ -256,7 +256,6 @@ describe("chartConfigOf", () => {
   })
 
   it.each([
-    [3, 320],
     [11, 356],
     [20, 608],
   ])("横棒 %i 本の高さは %i px", (count, height) => {

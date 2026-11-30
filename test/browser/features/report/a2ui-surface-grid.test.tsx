@@ -41,7 +41,7 @@ function renderGrid(width: number): HTMLElement {
 const columnsOf = (grid: HTMLElement) => grid.style.getPropertyValue("--report-grid-columns")
 
 describe("Grid の描画", () => {
-  it("子ごとにセルを1つ置き、子は節の中で格子の中に並ぶ", () => {
+  it("子ごとにセルを1つ置いて格子の中に並べ、広い器では横に並び、狭い器では1列に折り返す", () => {
     const grid = renderGrid(2000)
 
     expect([...grid.children].map((cell) => cell.textContent)).toEqual([
@@ -50,10 +50,7 @@ describe("Grid の描画", () => {
       "架空のn3。",
       "架空のn4。",
     ])
-  })
-
-  it("広い器では子が横に並び、狭い器では1列に折り返す", () => {
-    expect(columnsOf(renderGrid(2000))).toBe("4")
+    expect(columnsOf(grid)).toBe("4")
     cleanup()
     expect(columnsOf(renderGrid(200))).toBe("1")
   })
