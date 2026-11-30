@@ -22,42 +22,26 @@ function ran(overrides: Partial<RanStage>): RanStage {
 }
 
 describe("ranStageVerdict", () => {
-  test("終了コード0でテストが選ばれていれば pass", () => {
-    expect(ranStageVerdict(ran({}))).toBe("pass")
-  })
-
-  test("レポートを書かない段は数が分からないので、終了コード0なら pass", () => {
-    expect(ranStageVerdict(ran({ name: "lint", selectedTestCount: undefined }))).toBe("pass")
-  })
-
-  test("終了コードが0でなければ fail", () => {
-    expect(ranStageVerdict(ran({ status: 1 }))).toBe("fail")
-  })
-
-  test("選ばれたテストが0件で終了コード0なら unobserved", () => {
-    expect(ranStageVerdict(ran({ selectedTestCount: 0 }))).toBe("unobserved")
-  })
-
-  test("0件でも終了コードが0でなければ fail", () => {
-    expect(ranStageVerdict(ran({ status: 1, selectedTestCount: 0 }))).toBe("fail")
-  })
-
-  test("E2E の終了コード2は blocked", () => {
-    expect(ranStageVerdict(ran({ name: "test:e2e", status: 2 }))).toBe("blocked")
-  })
-
-  test("E2E 以外の終了コード2は fail", () => {
-    expect(ranStageVerdict(ran({ name: "lint", status: 2 }))).toBe("fail")
-  })
-
-  test("錠の待ち切れは blocked", () => {
-    expect(ranStageVerdict(ran({ name: "test:e2e", status: 1, lockTimedOut: true }))).toBe(
-      "blocked",
-    )
-  })
-
-  test("止めた段は blocked にせず unobserved", () => {
-    expect(ranStageVerdict(ran({ name: "test:e2e", status: 2, stopped: true }))).toBe("unobserved")
+  test.each([
+    ["終了コード0でテストが選ばれていれば pass", {}, "pass"],
+    [
+      "レポートを書かない段は数が分からないので、終了コード0なら pass",
+      { name: "lint", selectedTestCount: undefined },
+      "pass",
+    ],
+    ["終了コードが0でなければ fail", { status: 1 }, "fail"],
+    ["選ばれたテストが0件で終了コード0なら unobserved", { selectedTestCount: 0 }, "unobserved"],
+    ["0件でも終了コードが0でなければ fail", { status: 1, selectedTestCount: 0 }, "fail"],
+    ["E2E の終了コード2は blocked", { name: "test:e2e", status: 2 }, "blocked"],
+    ["E2E 以外の終了コード2は fail", { name: "lint", status: 2 }, "fail"],
+    ["錠の待ち切れは blocked", { name: "test:e2e", status: 1, lockTimedOut: true }, "blocked"],
+    [
+      "止めた段は blocked にせず unobserved",
+      { name: "test:e2e", status: 2, stopped: true },
+      "unobserved",
+    ],
+  ] as const)("%s", (_label, overrides, expected) => {
+    expect(ranStageVerdict(ran(overrides))).toBe(expected)
   })
 })
 

@@ -101,12 +101,6 @@ describe("runShipPlan", () => {
     expect(calls).toContain("mergeFfOnly")
   })
 
-  test("ff-only のやり直しでは受け入れを呼び直さない", () => {
-    const { hooks, calls } = fakeHooks({ mergeFfOnly: () => "not-fast-forward" })
-    runShipPlan(hooks, 2)
-    expect(calls.filter((name) => name === "review")).toHaveLength(1)
-  })
-
   test("main の作業ツリーが clean でなければ rebase 以降を呼ばない", () => {
     const { hooks, calls } = fakeHooks({ isMainWorktreeClean: () => false })
     expect(runShipPlan(hooks)).toEqual({ outcome: "main-worktree-dirty" })
@@ -144,6 +138,7 @@ describe("runShipPlan", () => {
     expect(calls.filter((name) => name === "rebaseOntoMain")).toHaveLength(3)
     expect(calls.filter((name) => name === "verify")).toHaveLength(3)
     expect(calls.filter((name) => name === "mergeFfOnly")).toHaveLength(3)
+    expect(calls.filter((name) => name === "review")).toHaveLength(1)
     expect(calls).not.toContain("syncSubmodules")
   })
 

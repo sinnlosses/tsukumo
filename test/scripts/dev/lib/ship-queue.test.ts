@@ -261,16 +261,16 @@ describe("ship-queue", () => {
       return () => queue.shift() ?? 99
     }
 
-    test("1回で通れば打ち直さない", () => {
-      expect(verifyWithRetry(runs([0, 1]))).toEqual({ status: 0, verdict: "passed" })
-    })
-
-    test("落ちて打ち直しで通れば flaky", () => {
-      expect(verifyWithRetry(runs([1, 0]))).toEqual({ status: 0, verdict: "flaky" })
-    })
-
-    test("打ち直しでも落ちれば real で、打ち直しの終了コードを返す", () => {
-      expect(verifyWithRetry(runs([1, 2]))).toEqual({ status: 2, verdict: "real" })
+    test.each([
+      ["1回で通れば打ち直さない", [0, 1], { status: 0, verdict: "passed" }],
+      ["落ちて打ち直しで通れば flaky", [1, 0], { status: 0, verdict: "flaky" }],
+      [
+        "打ち直しでも落ちれば real で、打ち直しの終了コードを返す",
+        [1, 2],
+        { status: 2, verdict: "real" },
+      ],
+    ])("%s", (_label, statuses, expected) => {
+      expect(verifyWithRetry(runs(statuses))).toEqual(expected)
     })
   })
 })

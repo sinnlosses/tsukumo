@@ -75,19 +75,21 @@ describe("replace", () => {
 })
 
 describe("expand", () => {
-  test("値の1件ごとに、出力先のパスと本文の {{名前}} を展開して書く", async () => {
-    const template = write("t.txt", "a {{n}}")
-    const values = write("v.json", '[{"n":"1"},{"n":"2"}]')
-
-    const result = await run(
+  function expand(values: string, outDirectory: string, ...extra: readonly string[]) {
+    return run(
       "expand",
       "--template",
-      template,
+      write("t.txt", "a {{n}}"),
       "--values",
-      values,
+      write("v.json", values),
       "--out",
-      join(directory, "o-{{n}}.txt"),
+      join(outDirectory, "o-{{n}}.txt"),
+      ...extra,
     )
+  }
+
+  test("値の1件ごとに、出力先のパスと本文の {{名前}} を展開して書く", async () => {
+    const result = await expand('[{"n":"1"},{"n":"2"}]', directory)
 
     expect(result.exitCode).toBe(0)
     expect(readFileSync(join(directory, "o-1.txt"), "utf8")).toBe("a 1")
@@ -95,19 +97,9 @@ describe("expand", () => {
   })
 
   test("出力先が1つでも既にあれば、--overwrite なしでは、どの出力先にも書かない", async () => {
-    const template = write("t.txt", "a {{n}}")
-    const values = write("v.json", '[{"n":"1"},{"n":"2"}]')
     const existing = write("o-2.txt", "old")
 
-    const result = await run(
-      "expand",
-      "--template",
-      template,
-      "--values",
-      values,
-      "--out",
-      join(directory, "o-{{n}}.txt"),
-    )
+    const result = await expand('[{"n":"1"},{"n":"2"}]', directory)
 
     expect(result.exitCode).toBe(1)
     expect(result.stderr).toContain(existing)
@@ -116,39 +108,18 @@ describe("expand", () => {
   })
 
   test("--overwrite があれば既存のファイルも書き換える", async () => {
-    const template = write("t.txt", "a {{n}}")
-    const values = write("v.json", '[{"n":"2"}]')
     const existing = write("o-2.txt", "old")
 
-    const result = await run(
-      "expand",
-      "--template",
-      template,
-      "--values",
-      values,
-      "--out",
-      join(directory, "o-{{n}}.txt"),
-      "--overwrite",
-    )
+    const result = await expand('[{"n":"2"}]', directory, "--overwrite")
 
     expect(result.exitCode).toBe(0)
     expect(readFileSync(existing, "utf8")).toBe("a 2")
   })
 
   test("出力先がリポジトリの外なら、どこにも書かない", async () => {
-    const template = write("t.txt", "a {{n}}")
-    const values = write("v.json", '[{"n":"1"}]')
     const outsideDirectory = outsideTempDir()
 
-    const result = await run(
-      "expand",
-      "--template",
-      template,
-      "--values",
-      values,
-      "--out",
-      join(outsideDirectory, "o-{{n}}.txt"),
-    )
+    const result = await expand('[{"n":"1"}]', outsideDirectory)
 
     expect(result.exitCode).toBe(1)
     expect(() => readFileSync(join(outsideDirectory, "o-1.txt"), "utf8")).toThrow("ENOENT")

@@ -106,14 +106,12 @@ describe("parseFailedTests", () => {
     expect(parseFailedTests(json, "/repo", "vitest")).toEqual(["test/a.test.ts > a ng"])
   })
 
-  test("全部通ったときは空", () => {
-    const json = report([{ name: "/repo/test/a.test.ts", status: "passed", assertionResults: [] }])
-    expect(parseFailedTests(json, "/repo", "vitest")).toEqual([])
-  })
-
-  test("落ちたファイルに落ちたテストが無いときはファイル名だけ", () => {
-    const json = report([{ name: "/repo/test/a.test.ts", status: "failed", assertionResults: [] }])
-    expect(parseFailedTests(json, "/repo", "vitest")).toEqual(["test/a.test.ts"])
+  test.each([
+    ["全部通ったときは空", "passed", []],
+    ["落ちたファイルに落ちたテストが無いときはファイル名だけ", "failed", ["test/a.test.ts"]],
+  ])("%s", (_label, status, expected) => {
+    const json = report([{ name: "/repo/test/a.test.ts", status, assertionResults: [] }])
+    expect(parseFailedTests(json, "/repo", "vitest")).toEqual(expected)
   })
 
   test("読めない・形が違う JSON は空", () => {

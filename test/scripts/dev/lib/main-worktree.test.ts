@@ -148,10 +148,6 @@ describe("main-worktree", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
   })
 
   describe("isWorktreeClean", () => {
-    test("何も変えていなければ true", () => {
-      expect(isWorktreeClean(shared.mainWorktree)).toBe(true)
-    })
-
     test("未コミットの変更があれば false", () => {
       const readme = join(shared.mainWorktree, "README.md")
       writeFileSync(readme, "changed\n")

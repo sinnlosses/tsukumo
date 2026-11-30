@@ -36,16 +36,12 @@ describe("isDocumentPath", () => {
 })
 
 describe("isDocumentOnlyChange", () => {
-  test("文書だけの変更なら true", () => {
-    expect(isDocumentOnlyChange(["docs/requirements.md", ".tw/task/sample.md"])).toBe(true)
-  })
-
-  test("文書とコードが混ざっていれば false", () => {
-    expect(isDocumentOnlyChange(["docs/requirements.md", "src/cli.ts"])).toBe(false)
-  })
-
-  test("変えたファイルが1件も無ければ false（全段を走らせる）", () => {
-    expect(isDocumentOnlyChange([])).toBe(false)
+  test.each([
+    ["文書だけの変更なら true", ["docs/requirements.md", ".tw/task/sample.md"], true],
+    ["文書とコードが混ざっていれば false", ["docs/requirements.md", "src/cli.ts"], false],
+    ["変えたファイルが1件も無ければ false（全段を走らせる）", [], false],
+  ])("%s", (_name, paths, expected) => {
+    expect(isDocumentOnlyChange(paths)).toBe(expected)
   })
 })
 

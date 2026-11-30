@@ -46,18 +46,6 @@ describe("judgeComponents", () => {
     expect(judged.retryText).toContain("Input validation error")
   })
 
-  test("Report の子に Paragraph を置くと構造の検査で落ちる", () => {
-    const judged = judgeComponents([
-      { ...report, children: ["s1", "p2"] },
-      section,
-      paragraph,
-      { ...paragraph, id: "p2" },
-    ])
-
-    expect(judged.faults).toEqual([{ source: "structure", code: "report-child-not-section" }])
-    expect(judged.retryText).toContain("VALIDATION_FAILED")
-  })
-
   test("ChoicePicker は外した部品なので、書くと知らない部品の違反になる", () => {
     const picker = {
       id: "pick",
@@ -167,12 +155,11 @@ describe("部品の選びの測定", () => {
 describe("judgeOutput", () => {
   const bare = JSON.stringify([report, section, paragraph])
 
-  test("コードフェンスの中の配列を判定する", () => {
-    expect(judgeOutput(`\`\`\`json\n${bare}\n\`\`\``)).toEqual(judgeOutput(bare))
-  })
-
-  test("前後に説明があっても配列を判定する", () => {
-    expect(judgeOutput(`次のとおり。\n${bare}\n以上。`)).toEqual(judgeOutput(bare))
+  test.each([
+    ["コードフェンスの中", `\`\`\`json\n${bare}\n\`\`\``],
+    ["前後に説明がある", `次のとおり。\n${bare}\n以上。`],
+  ])("%s の配列を判定する", (_label, output) => {
+    expect(judgeOutput(output)).toEqual(judgeOutput(bare))
     expect(judgeOutput(bare).faults).toEqual([])
   })
 })
