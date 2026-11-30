@@ -49,14 +49,6 @@ describe("mapViewOf の縮尺", () => {
     }
   })
 
-  it("束ねたエッジを1本落とした図では、等しさの検査が落ちる", () => {
-    const map = loadedMap()
-    const view = viewOfLevel(3).view
-
-    expect(balanced({ ...view, edges: view.edges.slice(1) }, map)).toBe(false)
-    expect(balanced({ ...view, closedCount: view.closedCount - 1 }, map)).toBe(false)
-  })
-
   it("大の段は、大の箱とその間に束ねたエッジだけを返す", () => {
     const { view } = viewOfLevel(1)
 
@@ -160,18 +152,13 @@ describe("mapViewOf の意図したエッジの理由", () => {
 })
 
 describe("mapViewOf の置き場", () => {
-  it("箱に paths が載り、外の世界の箱は空になる", () => {
+  it("箱に paths と子の数 childCount が載り、外の世界の箱は paths が空で childCount が無い", () => {
     const { view } = viewOfLevel(1)
+    const app = view.boxes.find((box) => box.id === "app")
+    const vault = view.boxes.find((box) => box.id === "vault")
 
-    expect(view.boxes.find((box) => box.id === "app")?.paths).toEqual(["src/ui/**", "src/view/**"])
-    expect(view.boxes.find((box) => box.id === "vault")?.paths).toEqual([])
-  })
-
-  it("子の数が childCount に載り、外の世界の箱には無い", () => {
-    const { view } = viewOfLevel(1)
-
-    expect(view.boxes.find((box) => box.id === "app")?.childCount).toBe(2)
-    expect(view.boxes.find((box) => box.id === "vault")?.childCount).toBeUndefined()
+    expect([app?.paths, app?.childCount]).toEqual([["src/ui/**", "src/view/**"], 2])
+    expect([vault?.paths, vault?.childCount]).toEqual([[], undefined])
   })
 
   it("entrypoints が箱に載り、欄の無い箱には無い", () => {

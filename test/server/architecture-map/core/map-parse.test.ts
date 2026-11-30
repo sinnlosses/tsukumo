@@ -122,26 +122,13 @@ describe("parseArchitectureMap", () => {
     }
   })
 
-  it("版が 1 より大きければ、ほかの欄が契約に沿わなくても newer-version", () => {
-    expect(parse({ ...sampleMap(), version: 2 })).toEqual({
-      kind: "unreadable",
-      reason: "newer-version",
-    })
-    expect(parse({ version: 2, boxes: "未来の形" })).toEqual({
-      kind: "unreadable",
-      reason: "newer-version",
-    })
-  })
-
-  it("版が 1 でも整数でもなければ off-contract", () => {
-    expect(parse({ ...sampleMap(), version: 0 })).toEqual({
-      kind: "unreadable",
-      reason: "off-contract",
-    })
-    expect(parse({ ...sampleMap(), version: 1.5 })).toEqual({
-      kind: "unreadable",
-      reason: "off-contract",
-    })
+  it.each([
+    ["2", { ...sampleMap(), version: 2 }, "newer-version"],
+    ["2 でほかの欄が未来の形", { version: 2, boxes: "未来の形" }, "newer-version"],
+    ["0", { ...sampleMap(), version: 0 }, "off-contract"],
+    ["1.5", { ...sampleMap(), version: 1.5 }, "off-contract"],
+  ])("版が %s なら版で判定する", (_name, map, reason) => {
+    expect(parse(map)).toEqual({ kind: "unreadable", reason })
   })
 })
 
@@ -158,51 +145,25 @@ describe("parseArchitectureMap の区画", () => {
     }
   })
 
-  it("lane の書き漏れは off-contract", () => {
+  const withLane = (boxId: string, lane?: string) => {
     const map = sampleLanedMap()
-    const boxes = map.boxes.map((box) => (box.id === "server" ? { ...box, lane: undefined } : box))
-
-    expect(parse({ ...map, boxes })).toEqual(offContract)
-  })
-
-  it("lanes の無い地図に lane があれば off-contract", () => {
-    expect(parse({ ...sampleLanedMap(), lanes: undefined })).toEqual(offContract)
-  })
-
-  it("存在しない区画を指せば off-contract", () => {
+    return { ...map, boxes: map.boxes.map((box) => (box.id === boxId ? { ...box, lane } : box)) }
+  }
+  const withLanes = (extra: object) => {
     const map = sampleLanedMap()
-    const boxes = map.boxes.map((box) => (box.id === "server" ? { ...box, lane: "nowhere" } : box))
+    return { ...map, lanes: [...map.lanes, extra] }
+  }
 
-    expect(parse({ ...map, boxes })).toEqual(offContract)
-  })
-
-  it("external の食い違いは off-contract（外の箱を runtime へ、外でない箱を external へ）", () => {
-    const map = sampleLanedMap()
-    const vaultToRuntime = map.boxes.map((box) =>
-      box.id === "vault" ? { ...box, lane: "back" } : box,
-    )
-    const serverToExternal = map.boxes.map((box) =>
-      box.id === "server" ? { ...box, lane: "outside" } : box,
-    )
-
-    expect(parse({ ...map, boxes: vaultToRuntime })).toEqual(offContract)
-    expect(parse({ ...map, boxes: serverToExternal })).toEqual(offContract)
-  })
-
-  it("大の箱が1つも属さない区画があれば off-contract", () => {
-    const map = sampleLanedMap()
-
-    expect(parse({ ...map, lanes: [...map.lanes, { id: "empty", kind: "runtime" }] })).toEqual(
-      offContract,
-    )
-  })
-
-  it("区画の id が重なれば off-contract", () => {
-    const map = sampleLanedMap()
-
-    expect(parse({ ...map, lanes: [...map.lanes, { id: "front", kind: "runtime" }] })).toEqual(
-      offContract,
-    )
+  it.each([
+    ["lane の書き漏れ", withLane("server")],
+    ["lanes の無い地図に lane がある", { ...sampleLanedMap(), lanes: undefined }],
+    ["存在しない区画を指す", withLane("server", "nowhere")],
+    ["外の箱を runtime の区画へ置く", withLane("vault", "back")],
+    ["外でない箱を external の区画へ置く", withLane("server", "outside")],
+    ["大の箱が1つも属さない区画がある", withLanes({ id: "empty", kind: "runtime" })],
+    ["区画の id が重なる", withLanes({ id: "front", kind: "runtime" })],
+  ])("%s は off-contract", (_name, map) => {
+    expect(parse(map)).toEqual(offContract)
   })
 })
 

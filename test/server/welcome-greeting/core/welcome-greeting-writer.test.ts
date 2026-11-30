@@ -92,10 +92,13 @@ describe("greetWelcome", () => {
   })
 
   it("締め切りを過ぎたら中断して unwritten を配り、その後に届いた答えは配らない", async () => {
-    const { ports, written, emitted, queries, unwritten } = harness()
+    const { ports, written, emitted, queries, unwritten, reported } = harness()
 
     await greetWelcome(ports, MATERIAL, new AbortController().signal, 10)
 
+    expect(
+      reported.map((footprint) => [footprint.outcome, footprint.attempts.map((a) => a.result)]),
+    ).toEqual([["timed-out", ["timed-out"]]])
     expect(emitted).toEqual([{ kind: "writing" }, { kind: "unwritten" }])
     expect(written).toEqual([])
     expect(unwritten.map((entry) => entry.place)).toEqual(["welcome-greeting-timed-out"])
@@ -106,59 +109,43 @@ describe("greetWelcome", () => {
     expect(emitted).toEqual([{ kind: "writing" }, { kind: "unwritten" }])
   })
 
-  it("4回とも失敗し直近があれば、最も古い直近の挨拶を default の written で配り、書き戻さない", async () => {
-    const recent = [
-      { withCard: "架空の新しい挨拶 {札}", withoutCard: "架空の新しい挨拶" },
-      { withCard: "架空の古い挨拶 {札}", withoutCard: "架空の古い挨拶" },
-    ]
-    const { ports, written, emitted, queries, unwritten } = harness(recent)
+  it.each([
+    { cause: "4回とも失敗", place: "welcome-greeting-failed", rounds: 4, timeoutMs: NO_TIMEOUT },
+    {
+      cause: "4回とも検査落ち",
+      place: "welcome-greeting-rejected",
+      rounds: 4,
+      timeoutMs: NO_TIMEOUT,
+    },
+    { cause: "締め切り", place: "welcome-greeting-timed-out", rounds: 0, timeoutMs: 10 },
+  ])(
+    "$cause のとき直近があれば、最も古い直近の挨拶を default の written で配り、書き戻さない",
+    async ({ place, rounds, timeoutMs }) => {
+      const recent = [
+        { withCard: "架空の新しい挨拶 {札}", withoutCard: "架空の新しい挨拶" },
+        { withCard: "架空の古い挨拶 {札}", withoutCard: "架空の古い挨拶" },
+      ]
+      const { ports, written, emitted, queries, unwritten } = harness(recent)
 
-    const promise = greetWelcome(ports, MATERIAL, new AbortController().signal, NO_TIMEOUT)
-    await failEach(queries, 4)
-    await promise
+      const promise = greetWelcome(ports, MATERIAL, new AbortController().signal, timeoutMs)
+      for (let index = 0; index < rounds; index += 1) {
+        if (place === "welcome-greeting-failed") {
+          queries[index]?.fail()
+        } else {
+          queries[index]?.settle({ ...OUTPUT, withCard: "差し込み口なし" })
+        }
+        await flush()
+      }
+      await promise
 
-    expect(emitted).toEqual([
-      { kind: "writing" },
-      { kind: "written", greeting: { ...recent[1], expression: "default" } },
-    ])
-    expect(written).toEqual([])
-    expect(unwritten.map((entry) => entry.place)).toEqual(["welcome-greeting-failed"])
-  })
-
-  it("検査落ちでも直近があれば最も古い挨拶を配る", async () => {
-    const recent = [
-      { withCard: "架空の新しい挨拶 {札}", withoutCard: "架空の新しい挨拶" },
-      { withCard: "架空の古い挨拶 {札}", withoutCard: "架空の古い挨拶" },
-    ]
-    const { ports, emitted, queries, unwritten } = harness(recent)
-
-    const promise = greetWelcome(ports, MATERIAL, new AbortController().signal, NO_TIMEOUT)
-    for (let index = 0; index < 4; index += 1) {
-      queries[index]?.settle({ ...OUTPUT, withCard: "差し込み口なし" })
-      await flush()
-    }
-    await promise
-
-    expect(emitted).toEqual([
-      { kind: "writing" },
-      { kind: "written", greeting: { ...recent[1], expression: "default" } },
-    ])
-    expect(unwritten.map((entry) => entry.place)).toEqual(["welcome-greeting-rejected"])
-  })
-
-  it("締め切りを過ぎても直近があれば最も古い挨拶を配る", async () => {
-    const recent = [{ withCard: "架空の挨拶 {札}", withoutCard: "架空の挨拶" }]
-    const { ports, written, emitted, unwritten } = harness(recent)
-
-    await greetWelcome(ports, MATERIAL, new AbortController().signal, 10)
-
-    expect(emitted).toEqual([
-      { kind: "writing" },
-      { kind: "written", greeting: { ...recent[0], expression: "default" } },
-    ])
-    expect(written).toEqual([])
-    expect(unwritten.map((entry) => entry.place)).toEqual(["welcome-greeting-timed-out"])
-  })
+      expect(emitted).toEqual([
+        { kind: "writing" },
+        { kind: "written", greeting: { ...recent[1], expression: "default" } },
+      ])
+      expect(written).toEqual([])
+      expect(unwritten.map((entry) => entry.place)).toEqual([place])
+    },
+  )
 
   it("直近があっても、signal を中断したときは何も配らない", async () => {
     const { ports, emitted, queries } = harness([
@@ -176,7 +163,7 @@ describe("greetWelcome", () => {
   })
 
   it("外から渡した signal を中断すると、結果に関わらず何も配らない（writing のあとに何も続かない）", async () => {
-    const { ports, written, emitted, queries, unwritten } = harness()
+    const { ports, written, emitted, queries, unwritten, reported } = harness()
     const controller = new AbortController()
 
     const promise = greetWelcome(ports, MATERIAL, controller.signal, NO_TIMEOUT)
@@ -185,6 +172,7 @@ describe("greetWelcome", () => {
     queries[0]?.settle(OUTPUT)
     await flush()
 
+    expect(reported).toEqual([])
     expect(emitted).toEqual([{ kind: "writing" }])
     expect(written).toEqual([])
     expect(unwritten).toEqual([])
@@ -345,25 +333,5 @@ describe("greetWelcome の足跡", () => {
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  it("締め切りで中断した問い合わせは timed-out で、問い合わせ直さない", async () => {
-    const { ports, reported } = harness()
-
-    await greetWelcome(ports, MATERIAL, new AbortController().signal, 10)
-
-    expect(reported.map((footprint) => footprint.outcome)).toEqual(["timed-out"])
-    expect(reported[0]?.attempts.map((attempt) => attempt.result)).toEqual(["timed-out"])
-  })
-
-  it("外から渡した signal で中断したら知らせない", async () => {
-    const { ports, reported } = harness()
-    const controller = new AbortController()
-
-    const promise = greetWelcome(ports, MATERIAL, controller.signal, NO_TIMEOUT)
-    controller.abort()
-    await promise
-
-    expect(reported).toEqual([])
   })
 })

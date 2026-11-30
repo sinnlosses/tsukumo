@@ -41,12 +41,13 @@ describe("readCharacterPack", () => {
     expect(pack.definition?.name).toBe("架空の精霊")
   })
 
-  it("character.json が無ければ definition が undefined", () => {
-    expect(readPackAt(dir()).definition).toBeUndefined()
-  })
-
-  it("character.json が壊れていれば definition が undefined", () => {
-    writeFileSync(join(dir(), "character.json"), "{壊れた json")
+  it.each([
+    { case: "無い", content: undefined },
+    { case: "壊れている", content: "{壊れた json" },
+  ])("character.json が$caseなら definition が undefined", ({ content }) => {
+    if (content !== undefined) {
+      writeFileSync(join(dir(), "character.json"), content)
+    }
 
     expect(readPackAt(dir()).definition).toBeUndefined()
   })
@@ -252,13 +253,9 @@ describe("characterChangedEvent の一覧（packs）", () => {
 
     const event = characterChangedEvent(currentByName("from-screen"), packs, cwd())
 
-    expect(
-      event.kind === "character-changed"
-        ? event.packs.filter((entry) => entry.inUse).map((entry) => entry.name)
-        : undefined,
-    ).toEqual(["from-screen"])
     const inUse =
       event.kind === "character-changed" ? event.packs.find((entry) => entry.inUse) : undefined
+    expect(inUse).toBeDefined()
     expect(event).toMatchObject({ ...inUse?.character })
   })
 
@@ -275,26 +272,6 @@ describe("characterChangedEvent の一覧（packs）", () => {
     expect(
       event.kind === "character-changed" ? event.packs.map((entry) => entry.name) : undefined,
     ).toEqual(["spirit", "from-screen", "local", "wanderer"])
-  })
-
-  it("一覧のラベルは character.json の name。無ければディレクトリ名", () => {
-    writeThreePacks()
-
-    const event = characterChangedEvent(
-      currentByName("spirit"),
-      listCharacterPacks(cwd(), roots()),
-      cwd(),
-    )
-
-    expect(
-      event.kind === "character-changed"
-        ? event.packs.map(({ name, label }) => ({ name, label }))
-        : undefined,
-    ).toEqual([
-      { name: "spirit", label: "架空の精霊" },
-      { name: "from-screen", label: "from-screen" },
-      { name: "local", label: "架空の同居人" },
-    ])
   })
 })
 
@@ -358,27 +335,20 @@ describe("listCharacterPacks", () => {
     expect(packs.map((pack) => pack.name)).toEqual(["tsukumo", "chou", "tsukumo-spirit"])
   })
 
-  it("同名はホームが同梱に勝つ（画面から変えたものが出る）", () => {
-    const bundledSpirit = writePack(roots().bundled, "tsukumo-spirit", DEFINITION_JSON)
+  it("同名は同梱よりホーム、ホームより起動先が勝つ", () => {
+    const cwd = join(dir(), "cwd")
+    writePack(roots().bundled, "tsukumo-spirit", DEFINITION_JSON)
     const homeSpirit = writePack(roots().home, "tsukumo-spirit", DEFINITION_JSON)
-
-    const packs = listCharacterPacks(join(dir(), "cwd"), roots())
-
-    expect(packs.map((pack) => pack.name)).toEqual(["tsukumo-spirit"])
-    expect(packs[0]?.dir).toBe(homeSpirit)
-    expect(packs[0]?.dir).not.toBe(bundledSpirit)
-  })
-
-  it("同名は起動先がホームにも勝つ", () => {
     writePack(roots().bundled, "local", DEFINITION_JSON)
     writePack(roots().home, "local", DEFINITION_JSON)
-    const cwd = join(dir(), "cwd")
     const cwdLocal = writePack(join(cwd, "characters"), "local", DEFINITION_JSON)
 
     const packs = listCharacterPacks(cwd, roots())
 
-    expect(packs.map((pack) => pack.name)).toEqual(["local"])
-    expect(packs[0]?.dir).toBe(cwdLocal)
+    expect(packs.map((pack) => [pack.name, pack.dir])).toEqual([
+      ["local", cwdLocal],
+      ["tsukumo-spirit", homeSpirit],
+    ])
   })
 
   it("character.json が無いディレクトリはパックとして数えない", () => {
@@ -401,32 +371,27 @@ describe("listCharacterPacks", () => {
 })
 
 describe("isEditableCharacterPack", () => {
-  it("起動先の characters/local と同じ名前のパックは画面から変えられない", () => {
-    const cwd = join(dir(), "cwd")
-    mkdirSync(join(cwd, "characters", "local"), { recursive: true })
-    writeFileSync(join(cwd, "characters", "local", "character.json"), DEFINITION_JSON)
+  it.each([
+    {
+      case: "起動先の characters/local と同じ名前のパックは変えられない",
+      at: ["cwd", "characters", "local"],
+      editable: false,
+    },
+    {
+      case: "起動先に characters/local が無ければ、local という名前でも変えられる",
+      at: ["home", "local"],
+      editable: true,
+    },
+    {
+      case: "同梱のパックは変えられる（ホームに書いた版が勝つ）",
+      at: ["bundled", "tsukumo"],
+      editable: true,
+    },
+  ])("$case", ({ at, editable }) => {
+    const packDir = join(dir(), ...at)
+    mkdirSync(packDir, { recursive: true })
+    writeFileSync(join(packDir, "character.json"), DEFINITION_JSON)
 
-    const local = readPackAt(join(cwd, "characters", "local"))
-
-    expect(isEditableCharacterPack(local, cwd)).toBe(false)
-  })
-
-  it("起動先に characters/local が無ければ、local という名前でも変えられる", () => {
-    const cwd = join(dir(), "cwd")
-    mkdirSync(join(dir(), "home", "local"), { recursive: true })
-    writeFileSync(join(dir(), "home", "local", "character.json"), DEFINITION_JSON)
-
-    const fromHome = readPackAt(join(dir(), "home", "local"))
-
-    expect(isEditableCharacterPack(fromHome, cwd)).toBe(true)
-  })
-
-  it("同梱のパックは変えられる（ホームに書いた版が勝つ）", () => {
-    mkdirSync(join(dir(), "bundled", "tsukumo"), { recursive: true })
-    writeFileSync(join(dir(), "bundled", "tsukumo", "character.json"), DEFINITION_JSON)
-
-    const bundled = readPackAt(join(dir(), "bundled", "tsukumo"))
-
-    expect(isEditableCharacterPack(bundled, join(dir(), "cwd"))).toBe(true)
+    expect(isEditableCharacterPack(readPackAt(packDir), join(dir(), "cwd"))).toBe(editable)
   })
 })

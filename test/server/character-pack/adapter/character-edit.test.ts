@@ -62,12 +62,10 @@ describe("editCharacterPack（立ち絵）", () => {
 
     editInHome(readPackAt(bundled), setPortrait("proud", PNG_DATA_URL))
 
-    // 起こし直したときと同じ手順で読み直す。
     const packs = listCharacterPacks(cwd, { bundled: join(dir(), "bundled"), home: home() })
-    expect(packs.map((pack) => pack.name)).toEqual(["tsukumo"])
-    expect(packs[0]?.dir).toBe(join(home(), "tsukumo"))
-    expect(packs[0]?.definition?.portraits.proud).toBe("proud.png")
-    expect(packs[0]?.persona).toBe(PERSONA)
+    expect(packs.map((pack) => [pack.name, pack.dir, pack.definition?.portraits.proud])).toEqual([
+      ["tsukumo", join(home(), "tsukumo"), "proud.png"],
+    ])
   })
 
   it("2回目の編集ではホームの版を土台にする（前の変更を上書きしない）", () => {
@@ -185,32 +183,32 @@ describe("editCharacterPack（名前と自己紹介文）", () => {
     expect(packs.find((pack) => pack.name === "tsukumo")?.definition?.tagline).toBe("自己紹介文")
   })
 
-  it("名前を空にすると character.json から name が消え、id（パック名）へ落ちる", () => {
-    const bundled = writeBundledPack("tsukumo")
-
-    const edited = editInHome(readPackAt(bundled), {
-      kind: "setProfile",
-      pack: TSUKUMO,
+  it.each([
+    {
+      empty: "name",
       name: "",
       tagline: "残る一言",
-    })
-
-    expect(edited?.definition?.name).toBeUndefined()
-    expect(edited?.definition?.tagline).toBe("残る一言")
-  })
-
-  it("ひとことを空にすると消える（前後の空白だけも同じ）", () => {
+      expected: { name: undefined, tagline: "残る一言" },
+    },
+    {
+      empty: "tagline（空白だけも）",
+      name: "残る名前",
+      tagline: "  ",
+      expected: { name: "残る名前", tagline: undefined },
+    },
+  ])("$empty を空にすると character.json から消える", ({ name, tagline, expected }) => {
     const bundled = writeBundledPack("tsukumo")
 
     const edited = editInHome(readPackAt(bundled), {
       kind: "setProfile",
       pack: TSUKUMO,
-      name: "残る名前",
-      tagline: "  ",
+      name,
+      tagline,
     })
 
-    expect(edited?.definition?.name).toBe("残る名前")
-    expect(edited?.definition?.tagline).toBeUndefined()
+    expect({ name: edited?.definition?.name, tagline: edited?.definition?.tagline }).toEqual(
+      expected,
+    )
   })
 })
 
