@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from "vitest"
 import { ArchitectureMapExpanded } from "../../../../src/browser/features/architecture-map/architecture-map-expanded.tsx"
 import { READABLE_BOX_SCALE } from "../../../../src/browser/features/architecture-map/architecture-map-geometry.ts"
 import { useArchitectureMapSelection } from "../../../../src/browser/features/architecture-map/architecture-map-selection.ts"
-import type { MapView, MapViewBox } from "../../../../src/shared/architecture-map/map-view.ts"
+import type { MapView } from "../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox as box } from "../../../fixture/map-view-box.ts"
 import { createTestQueryClient } from "../../query-client.tsx"
 import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../rpc-fetch-stub.ts"
 
@@ -26,19 +27,6 @@ afterEach(() => {
     unseenPointCount: 0,
   })
 })
-
-function box(id: string, overrides: Partial<MapViewBox> = {}): MapViewBox {
-  return {
-    id,
-    title: id,
-    level: 1,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-    ...overrides,
-  }
-}
 
 const WHOLE: MapView = {
   level: 1,

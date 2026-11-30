@@ -45,4 +45,29 @@ describe("兆候について聞く下書き", () => {
     expect(text).toBe("循環依存 1件・不安定な基盤 1件について聞きたい")
     expect(text).not.toContain("\n")
   })
+
+  it("承知した兆候の理由と種類は入らない", () => {
+    const reasonGap = box({
+      signCount: { total: 1, byKind: { "reason-gap": 1 } },
+      signs: [{ kind: "reason-gap", boxes: ["alpha"], commits: 2, remedies: ["link-adr"] }],
+    })
+    const draft = signAskDraftOf({
+      ...reasonGap,
+      acknowledged: [
+        {
+          kind: "unstable-base",
+          boxes: ["alpha"],
+          remedies: ["separate-stable-part"],
+          dependents: 3,
+          commits: 5,
+          reason: "架空の理由",
+          acknowledgedCount: 3,
+        },
+      ],
+    })
+
+    expect(draft).toBe(signAskDraftOf(reasonGap))
+    expect(draft).not.toContain("架空の理由")
+    expect(draft).not.toContain("不安定な基盤")
+  })
 })

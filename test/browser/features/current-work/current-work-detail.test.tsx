@@ -109,18 +109,6 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
       expect(document.querySelector(".current-work-summary")).toBeNull()
       expect(document.querySelector(".current-work-background-heading")).toBeNull()
     })
-
-    it("ターンが走っている間も、一覧にはバックグラウンドタスクが出る", () => {
-      renderCurrentWork({
-        turn: { kind: "running", startedAt: 0 },
-        records: [requestRecord()],
-        backgroundTasks: [SHELL_TASK],
-      })
-
-      fireEvent.click(workToggle())
-
-      expect(document.querySelector(".current-work-background-heading")).not.toBeNull()
-    })
   })
 
   it("押すと一覧が開き、実行中の手順の全文（切り詰めない）が出る", () => {

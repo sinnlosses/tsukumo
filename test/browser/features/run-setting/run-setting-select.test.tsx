@@ -2,6 +2,7 @@
 // 絞り込みをここで測る。地・枠・角などの見た目は目視で確かめる（`docs/architecture/testing.md`）。
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type { ComponentProps } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { RunSettingSelect } from "../../../../src/browser/features/run-setting/run-setting-select.tsx"
@@ -19,27 +20,32 @@ function select(): HTMLSelectElement {
   )
 }
 
+const OPTION_A = { value: "a", disabled: false, icon: "A", row: "A の行" }
+const OPTION_B = { value: "b", disabled: false, icon: "B", row: "B の行" }
+
+function renderSelect(patch: Partial<ComponentProps<typeof RunSettingSelect>> = {}): void {
+  render(
+    <RunSettingSelect
+      id="run-setting-select-fixture"
+      ariaLabel="架空のラベル"
+      heading="架空の見出し"
+      value="a"
+      options={[OPTION_A, OPTION_B]}
+      disabled={false}
+      danger={false}
+      layout="list"
+      mouth="icon"
+      title={undefined}
+      dot="none"
+      onChange={() => {}}
+      {...patch}
+    />,
+  )
+}
+
 describe("RunSettingSelect", () => {
   it("選択肢を出し、いまの値を選択する", () => {
-    render(
-      <RunSettingSelect
-        id="run-setting-select-fixture"
-        ariaLabel="架空のラベル"
-        heading="架空の見出し"
-        value="b"
-        options={[
-          { value: "a", disabled: false, icon: "A", row: "A の行" },
-          { value: "b", disabled: false, icon: "B", row: "B の行" },
-        ]}
-        disabled={false}
-        danger={false}
-        layout="list"
-        mouth="icon"
-        title={undefined}
-        dot="none"
-        onChange={() => {}}
-      />,
-    )
+    renderSelect({ value: "b" })
 
     expect(select().value).toBe("b")
     expect(select().options).toHaveLength(2)
@@ -50,25 +56,7 @@ describe("RunSettingSelect", () => {
 
   it("変更で onChange に選ばれた値を渡す", () => {
     const calls: string[] = []
-    render(
-      <RunSettingSelect
-        id="run-setting-select-fixture"
-        ariaLabel="架空のラベル"
-        heading="架空の見出し"
-        value="a"
-        options={[
-          { value: "a", disabled: false, icon: "A", row: "A の行" },
-          { value: "b", disabled: false, icon: "B", row: "B の行" },
-        ]}
-        disabled={false}
-        danger={false}
-        layout="list"
-        mouth="icon"
-        title={undefined}
-        dot="none"
-        onChange={(value) => calls.push(value)}
-      />,
-    )
+    renderSelect({ onChange: (value) => calls.push(value) })
 
     fireEvent.change(select(), { target: { value: "b" } })
 
@@ -76,25 +64,7 @@ describe("RunSettingSelect", () => {
   })
 
   it("選択肢ごとの disabled がその行だけに効く", () => {
-    render(
-      <RunSettingSelect
-        id="run-setting-select-fixture"
-        ariaLabel="架空のラベル"
-        heading="架空の見出し"
-        value="a"
-        options={[
-          { value: "a", disabled: false, icon: "A", row: "A の行" },
-          { value: "b", disabled: true, icon: "B", row: "B の行" },
-        ]}
-        disabled={false}
-        danger={false}
-        layout="list"
-        mouth="icon"
-        title={undefined}
-        dot="none"
-        onChange={() => {}}
-      />,
-    )
+    renderSelect({ options: [OPTION_A, { ...OPTION_B, disabled: true }] })
 
     const options = select().options
     expect(options[0]?.disabled).toBe(false)
@@ -102,22 +72,7 @@ describe("RunSettingSelect", () => {
   })
 
   it("disabled のとき <select> 自身も選べなくなり、title が理由を見せる", () => {
-    render(
-      <RunSettingSelect
-        id="run-setting-select-fixture"
-        ariaLabel="架空のラベル"
-        heading="架空の見出し"
-        value="a"
-        options={[{ value: "a", disabled: false, icon: "A", row: "A の行" }]}
-        disabled={true}
-        danger={false}
-        layout="list"
-        mouth="icon"
-        title="架空の理由"
-        dot="none"
-        onChange={() => {}}
-      />,
-    )
+    renderSelect({ options: [OPTION_A], disabled: true, title: "架空の理由" })
 
     expect(select().disabled).toBe(true)
     expect(select().title).toBe("架空の理由")
@@ -126,22 +81,7 @@ describe("RunSettingSelect", () => {
   it("field の口だけ、閉じた口に開閉の矢印を置く", () => {
     const rendered = (mouth: "icon" | "field"): number => {
       cleanup()
-      render(
-        <RunSettingSelect
-          id="run-setting-select-fixture"
-          ariaLabel="架空のラベル"
-          heading="架空の見出し"
-          value="a"
-          options={[{ value: "a", disabled: false, icon: "A", row: "A の行" }]}
-          disabled={false}
-          danger={false}
-          layout="list"
-          mouth={mouth}
-          title={undefined}
-          dot="none"
-          onChange={() => {}}
-        />,
-      )
+      renderSelect({ options: [OPTION_A], mouth })
       return select().querySelectorAll("button > svg").length
     }
 

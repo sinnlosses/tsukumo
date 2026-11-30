@@ -2,19 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { shadeStepsOf } from "../../../../src/browser/features/architecture-map/map-layer-shade.ts"
 import type { MapView, MapViewBox } from "../../../../src/shared/architecture-map/map-view.ts"
-
-function box(id: string, extra: Partial<MapViewBox> = {}): MapViewBox {
-  return {
-    id,
-    title: id,
-    level: 1,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-    ...extra,
-  }
-}
+import { mapViewBox as box } from "../../../fixture/map-view-box.ts"
 
 function viewOf(boxes: readonly MapViewBox[]): MapView {
   return { level: 1, boxes: [...boxes], edges: [], intendedEdges: [], closedCount: 0, findings: [] }

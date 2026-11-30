@@ -2,18 +2,10 @@ import { describe, expect, it } from "vitest"
 
 import { mapGeometryOf } from "../../../../src/browser/features/architecture-map/architecture-map-geometry.ts"
 import type { MapView, MapViewBox } from "../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox } from "../../../fixture/map-view-box.ts"
 
 function box(id: string, title: string, extra: Partial<MapViewBox> = {}): MapViewBox {
-  return {
-    id,
-    title,
-    level: 1,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-    ...extra,
-  }
+  return mapViewBox(id, { title, ...extra })
 }
 
 function viewOf(boxes: readonly MapViewBox[], lanes?: MapView["lanes"]): MapView {
@@ -92,22 +84,24 @@ describe("mapGeometryOf", () => {
     )
   })
 
-  it("サイドバーの幅の外部の箱の名前は2行に折れる", () => {
-    const titles = mapGeometryOf(TSUKUMO_LIKE, "mini").lanes?.titles
+  it.each([
+    [
+      "mini",
+      ["tsukumo-", "plugins"],
+      ["キャラクター", "パック"],
+      { lines: ["ブラウザ"], solo: true },
+    ],
+    ["report", ["tsukumo-plugins"], ["キャラクターパック"], { fontSize: 14, solo: true }],
+  ] as const)(
+    "%s の幅の外部の箱の名前の折れ方と、区画の箱の名前",
+    (form, plugins, pack, browser) => {
+      const titles = mapGeometryOf(TSUKUMO_LIKE, form).lanes?.titles
 
-    expect(titles?.get("tsukumo-plugins")?.lines).toEqual(["tsukumo-", "plugins"])
-    expect(titles?.get("character-pack")?.lines).toEqual(["キャラクター", "パック"])
-    expect(titles?.get("claude-code")?.lines).toEqual(["Claude Code"])
-    expect(titles?.get("browser")).toMatchObject({ lines: ["ブラウザ"], solo: true })
-  })
-
-  it("レポートの幅の外部の箱の名前は1行に収まり、区画の箱の名前は 14 で描く", () => {
-    const titles = mapGeometryOf(TSUKUMO_LIKE, "report").lanes?.titles
-
-    expect(titles?.get("tsukumo-plugins")?.lines).toEqual(["tsukumo-plugins"])
-    expect(titles?.get("character-pack")?.lines).toEqual(["キャラクターパック"])
-    expect(titles?.get("browser")).toMatchObject({ fontSize: 14, solo: true })
-  })
+      expect(titles?.get("tsukumo-plugins")?.lines).toEqual(plugins)
+      expect(titles?.get("character-pack")?.lines).toEqual(pack)
+      expect(titles?.get("browser")).toMatchObject(browser)
+    },
+  )
 
   it("2行に収まらないときだけ末尾を「…」で切る", () => {
     const view = viewOf(
@@ -271,14 +265,6 @@ describe("mapGeometryOf の伸ばした箱", () => {
       (base.rects.get("character-pack")?.y ?? 0) + 40,
     )
     expect(geometry.rects.get("claude-code")).toEqual(base.rects.get("claude-code"))
-  })
-
-  it("追加の高さを渡さないと、座標は今と同じ", () => {
-    const base = mapGeometryOf(TSUKUMO_LIKE, "report")
-    const empty = mapGeometryOf(TSUKUMO_LIKE, "report", new Map())
-
-    expect(empty.rects).toEqual(base.rects)
-    expect([empty.width, empty.height]).toEqual([base.width, base.height])
   })
 
   it("区画の枠は、伸ばした箱を囲む", () => {

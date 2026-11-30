@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ArchitectureMapDiagram } from "../../../../src/browser/features/architecture-map/architecture-map-diagram.tsx"
 import type { MapView, MapViewBox } from "../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox } from "../../../fixture/map-view-box.ts"
 
 afterEach(() => {
   cleanup()
@@ -559,13 +560,5 @@ describe("ArchitectureMapDiagram のエッジの濃淡", () => {
 })
 
 function box(id: string, title: string): MapViewBox {
-  return {
-    id,
-    title,
-    level: 1,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-  }
+  return mapViewBox(id, { title })
 }

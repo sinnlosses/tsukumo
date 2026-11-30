@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest"
 
 import { intendedEdgeListOf } from "../../../../src/browser/features/architecture-map/map-intended-edge-list.ts"
-import type { MapView, MapViewBox } from "../../../../src/shared/architecture-map/map-view.ts"
-
-function box(id: string, title: string): MapViewBox {
-  return { id, title, level: 1, external: false, hasChildren: false, paths: [], problems: [] }
-}
+import type { MapView } from "../../../../src/shared/architecture-map/map-view.ts"
+import { mapViewBox as box } from "../../../fixture/map-view-box.ts"
 
 function viewOf(intendedEdges: MapView["intendedEdges"]): MapView {
   return {
     level: 1,
-    boxes: [box("a", "アルファ"), box("b", "ベータ"), box("c", "ガンマ")],
+    boxes: [
+      box("a", { title: "アルファ" }),
+      box("b", { title: "ベータ" }),
+      box("c", { title: "ガンマ" }),
+    ],
     edges: [],
     intendedEdges,
     closedCount: 0,
