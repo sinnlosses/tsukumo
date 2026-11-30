@@ -1,12 +1,9 @@
-import { cleanup, fireEvent, render } from "@testing-library/react"
+import { cleanup, fireEvent } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
+import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 import { firstFold } from "../../../../fixture/report-fold.ts"
 
 beforeAll(async () => {
@@ -16,13 +13,6 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup()
 })
-
-const VALUE: LeafValue = {
-  captionNumber: { kind: "none" },
-  tagTones: {},
-  gutterNotes: [],
-  mergedIntoPrevious: false,
-}
 
 type Item = {
   readonly title: string
@@ -45,19 +35,7 @@ function drawn(extra: {
     fold: extra.fold ?? "",
     aside: "",
   }
-  const view = directLeafViewOf(part)
-  return render(
-    <div data-report-region="section">
-      {view !== undefined && (
-        <DirectLeaf
-          part={part}
-          imageSource={{ kind: "none" }}
-          value={extra.value ?? VALUE}
-          view={view}
-        />
-      )}
-    </div>,
-  ).container
+  return renderDirectLeaf(part, undefined, extra.value).container
 }
 
 describe("Trace の部品", () => {
@@ -105,19 +83,15 @@ describe("Trace の部品", () => {
     expect(pre?.querySelector("strong")).toBeNull()
   })
 
-  it("fold があれば並びごと畳みに入れる", () => {
-    const container = drawn({ fold: "架空の経過" })
+  it("fold があれば並びごと畳みに入れ、欄外注は欄外注の列に付く", () => {
+    const container = drawn({
+      fold: "架空の経過",
+      value: { ...PLAIN_LEAF_VALUE, gutterNotes: [{ label: "", text: "架空の欄外注" }] },
+    })
 
     const { trigger, content } = firstFold(container)
     expect(trigger?.textContent).toBe("架空の経過")
     expect(content?.querySelector("ul > li")).not.toBeNull()
-  })
-
-  it("欄外注があれば欄外注の列に欄外注が付く", () => {
-    const container = drawn({
-      value: { ...VALUE, gutterNotes: [{ label: "", text: "架空の欄外注" }] },
-    })
-
     expect(container.querySelector("aside")?.textContent).toBe("架空の欄外注")
   })
 })

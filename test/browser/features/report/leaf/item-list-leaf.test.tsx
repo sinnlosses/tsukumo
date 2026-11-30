@@ -1,12 +1,12 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { newLeafHtml, oldLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  newLeafHtml,
+  oldLeafHtml,
+  renderDirectLeaf,
+} from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -134,24 +134,7 @@ describe("ItemList の部品", () => {
     (style) => {
       const { part } = pair(style, MANY)
 
-      const view = directLeafViewOf(part)
-      const { container } = render(
-        <div data-report-region="section">
-          {view !== undefined && (
-            <DirectLeaf
-              part={part}
-              imageSource={{ kind: "none" }}
-              value={{
-                captionNumber: { kind: "none" },
-                tagTones: {},
-                gutterNotes: [],
-                mergedIntoPrevious: false,
-              }}
-              view={view}
-            />
-          )}
-        </div>,
-      )
+      const { container } = renderDirectLeaf(part)
       expect(container.querySelectorAll("li")).toHaveLength(11)
       fireEvent.click(screen.getByRole("button", { name: "ほか 2 件" }))
 

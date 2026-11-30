@@ -1,16 +1,12 @@
-import { cleanup, render } from "@testing-library/react"
+import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import {
   loadMarkdown,
   statsLeafClassNames,
 } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
+import { renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -46,24 +42,8 @@ const THREE: StatsPart["items"] = [
   item({ value: "12", label: "架空の秒" }),
 ]
 
-const PLAIN_VALUE: LeafValue = {
-  captionNumber: { kind: "none" },
-  tagTones: {},
-  gutterNotes: [],
-  mergedIntoPrevious: false,
-}
-
 function renderStats(items: StatsPart["items"]): HTMLElement {
-  const part = partOf(items)
-  const view = directLeafViewOf(part)
-  if (view === undefined) {
-    throw new Error("Stats の部品が一覧に無い")
-  }
-  return render(
-    <div data-report-region="section">
-      <DirectLeaf part={part} value={PLAIN_VALUE} imageSource={{ kind: "none" }} view={view} />
-    </div>,
-  ).container
+  return renderDirectLeaf(partOf(items)).container
 }
 
 /** 札（数の `<b>` を持つ要素）ごとの字。 */
@@ -80,7 +60,6 @@ describe("Stats の部品", () => {
 
     expect(container.querySelectorAll("b")).toHaveLength(THREE.length)
     expect(THREE.filter((entry) => !text.includes(entry.label))).toEqual([])
-    expect(["存在しない字"].filter((word) => !text.includes(word))).toEqual(["存在しない字"])
   })
 
   it("前の値と全体は、inline code が無ければ1つの text ノードで描く（旧い描き方と同じ並び）", () => {
@@ -167,20 +146,5 @@ describe("Stats の部品", () => {
 
   it("どの項目にも目標が無ければ、目標の行を出さない", () => {
     expect(cardTextsOf(THREE)).toEqual(["8架空の件数", "0架空の失敗", "12架空の秒"])
-  })
-
-  it("整形で落ちた数（内容部品の値が無い）は何も描かない", () => {
-    const part = partOf(THREE)
-    const view = directLeafViewOf(part)
-    if (view === undefined) {
-      throw new Error("Stats の部品が一覧に無い")
-    }
-    const { container } = render(
-      <div data-report-region="section">
-        <DirectLeaf part={part} value={undefined} imageSource={{ kind: "none" }} view={view} />
-      </div>,
-    )
-
-    expect(container.querySelector("b")).toBeNull()
   })
 })

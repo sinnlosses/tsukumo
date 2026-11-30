@@ -1,12 +1,12 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react"
+import { act, cleanup, fireEvent } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { newLeafHtml, oldLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  newLeafHtml,
+  oldLeafHtml,
+  renderDirectLeaf,
+} from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -136,27 +136,7 @@ async function clickCopy(overrides: Partial<Fields>): Promise<string[]> {
 }
 
 function renderLeaf(overrides: Partial<Fields>): HTMLElement {
-  const { part } = pair(overrides)
-  const view = directLeafViewOf(part)
-  if (view === undefined) {
-    throw new Error("Code の部品が無い")
-  }
-  const { container } = render(
-    <div data-report-region="section">
-      <DirectLeaf
-        part={part}
-        value={{
-          captionNumber: { kind: "none" },
-          tagTones: {},
-          gutterNotes: [],
-          mergedIntoPrevious: false,
-        }}
-        imageSource={{ kind: "none" }}
-        view={view}
-      />
-    </div>,
-  )
-  return container
+  return renderDirectLeaf(pair(overrides).part).container
 }
 
 describe("Code の写しボタン", () => {

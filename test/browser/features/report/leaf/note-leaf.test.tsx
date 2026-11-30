@@ -1,12 +1,8 @@
-import { cleanup, render } from "@testing-library/react"
+import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
+import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -18,34 +14,16 @@ afterEach(() => {
 
 type Tone = "info" | "warn" | "ng" | "ask" | "memo"
 
-function pair(tone: Tone, text: string) {
-  return {
-    block: { kind: "note", tone, text, fold: "", aside: "" } as const,
-    part: { id: "n1", component: "Note", tone, text, fold: "", aside: "" } as const,
-  }
+function noteOf(tone: Tone, text: string) {
+  return { id: "n1", component: "Note", tone, text, fold: "", aside: "" } as const
 }
 
 describe("Note の部品", () => {
   it("種類の名前が題の字として出る", () => {
     const labels = (["info", "warn", "ng", "ask"] as const).map((tone) => {
-      const { block, part } = pair(tone, "架空")
-      const view = directLeafViewOf(part)
-      const value = {
-        captionNumber: { kind: "none" },
-        tagTones: {},
-        gutterNotes: [],
-        mergedIntoPrevious: false,
-      } as const
-      const { container } = render(
-        <div data-report-region="section">
-          {view !== undefined && (
-            <DirectLeaf part={part} value={value} imageSource={{ kind: "none" }} view={view} />
-          )}
-        </div>,
-      )
+      const { container } = renderDirectLeaf(noteOf(tone, "架空"))
       const text = container.querySelector("[data-status]")?.textContent
       cleanup()
-      expect(block.kind).toBe("note")
       return text
     })
 
@@ -53,25 +31,10 @@ describe("Note の部品", () => {
   })
 
   it("memo は何も描かない", () => {
-    const { part } = pair("memo", "架空の覚え書き")
-    const view = directLeafViewOf(part)
-    const { container } = render(
-      <div data-report-region="section">
-        {view !== undefined && (
-          <DirectLeaf
-            part={part}
-            imageSource={{ kind: "none" }}
-            value={{
-              captionNumber: { kind: "none" },
-              tagTones: {},
-              gutterNotes: [],
-              mergedIntoPrevious: true,
-            }}
-            view={view}
-          />
-        )}
-      </div>,
-    )
+    const { container } = renderDirectLeaf(noteOf("memo", "架空の覚え書き"), undefined, {
+      ...PLAIN_LEAF_VALUE,
+      mergedIntoPrevious: true,
+    })
 
     expect(container.querySelector("[data-report-region]")?.children).toHaveLength(0)
   })

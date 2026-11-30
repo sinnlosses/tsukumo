@@ -123,22 +123,17 @@ describe("FoldedLeafFrame", () => {
     ])
   })
 
-  it("欄外注の字の inline code は code 要素で描く", () => {
+  it("題と欄外注の字の inline code は code 要素で描く", () => {
     const { container } = frame(
-      { captionNumber: NO_CAPTION, gutterNotes: [{ label: "", text: "架空の欄外注 `a.ts`" }] },
-      "",
-    )
-
-    expect(container.querySelector("aside code")?.textContent).toBe("a.ts")
-  })
-
-  it("題の字の inline code は code 要素で描く", () => {
-    const { container } = frame(
-      { captionNumber: { kind: "figure", ordinal: 1 }, gutterNotes: [] },
+      {
+        captionNumber: { kind: "figure", ordinal: 1 },
+        gutterNotes: [{ label: "", text: "架空の欄外注 `b.ts`" }],
+      },
       "架空の `a.ts` の題",
     )
 
     expect(container.querySelector(`${CAPTION_SELECTOR} code`)?.textContent).toBe("a.ts")
+    expect(container.querySelector("aside code")?.textContent).toBe("b.ts")
   })
 
   it("fold があれば題つきの外枠を畳みに入れ、欄外注の列は畳みの外に置く", () => {

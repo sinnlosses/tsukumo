@@ -1,14 +1,11 @@
 import { readFileSync } from "node:fs"
 
-import { cleanup, render } from "@testing-library/react"
+import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
+import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -17,6 +14,11 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup()
 })
+
+const FIGURE_VALUE = {
+  ...PLAIN_LEAF_VALUE,
+  captionNumber: { kind: "figure", ordinal: 1 },
+} as const
 
 const SHAPES = [
   {
@@ -70,21 +72,7 @@ describe("Svg の部品", () => {
       fold: "",
       aside: "",
     } satisfies Extract<A2uiReportComponent, { readonly component: "Svg" }>
-    const view = directLeafViewOf(part)
-    if (view === undefined) throw new Error("一覧に Svg が無い")
-    const { container } = render(
-      <DirectLeaf
-        part={part}
-        value={{
-          captionNumber: { kind: "figure", ordinal: 1 },
-          tagTones: {},
-          gutterNotes: [],
-          mergedIntoPrevious: false,
-        }}
-        imageSource={{ kind: "none" }}
-        view={view}
-      />,
-    )
+    const { container } = renderDirectLeaf(part, undefined, FIGURE_VALUE)
 
     expect(container.querySelector("svg")).not.toBeNull()
     expect(
@@ -144,21 +132,7 @@ describe("Svg の部品", () => {
       fold: "",
       aside: "",
     } satisfies Extract<A2uiReportComponent, { readonly component: "Svg" }>
-    const view = directLeafViewOf(part)
-    if (view === undefined) throw new Error("一覧に Svg が無い")
-    const { container } = render(
-      <DirectLeaf
-        part={part}
-        value={{
-          captionNumber: { kind: "figure", ordinal: 1 },
-          tagTones: {},
-          gutterNotes: [],
-          mergedIntoPrevious: false,
-        }}
-        imageSource={{ kind: "none" }}
-        view={view}
-      />,
-    )
+    const { container } = renderDirectLeaf(part, undefined, FIGURE_VALUE)
 
     expect(
       [...container.querySelectorAll("[data-tone]")].map((el) => el.getAttribute("data-tone")),
@@ -181,21 +155,7 @@ describe("Svg の部品", () => {
       fold: "",
       aside: "",
     } satisfies Extract<A2uiReportComponent, { readonly component: "Svg" }>
-    const view = directLeafViewOf(part)
-    if (view === undefined) throw new Error("一覧に Svg が無い")
-    const { container } = render(
-      <DirectLeaf
-        part={part}
-        value={{
-          captionNumber: { kind: "figure", ordinal: 1 },
-          tagTones: {},
-          gutterNotes: [],
-          mergedIntoPrevious: false,
-        }}
-        imageSource={{ kind: "none" }}
-        view={view}
-      />,
-    )
+    const { container } = renderDirectLeaf(part, undefined, FIGURE_VALUE)
 
     expect(
       [...container.querySelectorAll("svg text")].map((el) => el.getAttribute("text-anchor")),

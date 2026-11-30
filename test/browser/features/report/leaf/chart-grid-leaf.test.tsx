@@ -1,12 +1,9 @@
-import { cleanup, render } from "@testing-library/react"
+import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
+import { renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 
 beforeAll(async () => {
@@ -39,14 +36,7 @@ function drawn(headings: readonly string[]) {
     fold: "",
     aside: "",
   }
-  const view = directLeafViewOf(part)
-  return render(
-    <div data-report-region="section">
-      {view !== undefined && (
-        <DirectLeaf part={part} imageSource={{ kind: "none" }} value={VALUE} view={view} />
-      )}
-    </div>,
-  ).container
+  return renderDirectLeaf(part, undefined, VALUE).container
 }
 
 describe("ChartGrid の部品", () => {

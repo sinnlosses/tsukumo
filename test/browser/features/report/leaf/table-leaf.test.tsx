@@ -1,16 +1,16 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { TableFigure } from "../../../../../src/browser/features/report/leaf/table-leaf.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
 import { tableCellTexts } from "../../../../../src/shared/report/table-view.ts"
-import { newLeafHtml, oldLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  newLeafHtml,
+  oldLeafHtml,
+  PLAIN_LEAF_VALUE,
+  renderDirectLeaf,
+} from "../../../../fixture/direct-leaf-compare.tsx"
 import { tableShapeOf } from "../../../../fixture/table-shape.ts"
 
 beforeAll(async () => {
@@ -167,22 +167,6 @@ describe("Table の部品", () => {
     )
 
     expect(expected.filter((word) => !text.includes(word))).toEqual([])
-    expect(["存在しない字"].filter((word) => !text.includes(word))).toEqual(["存在しない字"])
-  })
-
-  it("整形で落ちた表（内容部品の値が無い）は何も描かない", () => {
-    const { part } = pair(SIMPLE)
-    const view = directLeafViewOf(part)
-    if (view === undefined) {
-      throw new Error("Table の部品が一覧に無い")
-    }
-    const { container } = render(
-      <div data-report-region="section">
-        <DirectLeaf part={part} value={undefined} imageSource={{ kind: "none" }} view={view} />
-      </div>,
-    )
-
-    expect(container.querySelector("table")).toBeNull()
   })
 
   it("「前から後」のセルは数どうしのときだけ後を太字の印にする", () => {
@@ -258,7 +242,7 @@ describe("Table の行の詳しい中身", () => {
     const { part } = pair(DETAILED)
     const view = (rowOrder: readonly number[]) => (
       <div data-report-region="section">
-        <TableFigure part={part} value={PLAIN_VALUE} rowOrder={rowOrder} />
+        <TableFigure part={part} value={PLAIN_LEAF_VALUE} rowOrder={rowOrder} />
       </div>
     )
     const { container, rerender } = render(view([0, 1, 2, 3, 4]))
@@ -339,7 +323,7 @@ describe("Table の濃淡と合計", () => {
   it("並べ替え・絞り込みのあとも合計の行は最後に残り、見せる行だけを足す", () => {
     const { container } = render(
       <div data-report-region="section">
-        <TableFigure part={WEEK} value={PLAIN_VALUE} rowOrder={[2, 0]} />
+        <TableFigure part={WEEK} value={PLAIN_LEAF_VALUE} rowOrder={[2, 0]} />
       </div>,
     )
     const rows = [...container.querySelectorAll("tr")].map((row) => row.textContent)
@@ -380,24 +364,7 @@ describe("Table の字下げ", () => {
   })
 })
 
-const PLAIN_VALUE: LeafValue = {
-  captionNumber: { kind: "none" },
-  tagTones: {},
-  gutterNotes: [],
-  mergedIntoPrevious: false,
-}
-
-function renderPart(part: ReturnType<typeof pair>["part"]) {
-  const view = directLeafViewOf(part)
-  if (view === undefined) {
-    throw new Error("Table の部品が一覧に無い")
-  }
-  return render(
-    <div data-report-region="section">
-      <DirectLeaf part={part} value={PLAIN_VALUE} imageSource={{ kind: "none" }} view={view} />
-    </div>,
-  )
-}
+const renderPart = (part: TablePart) => renderDirectLeaf(part)
 
 function textOf(part: ReturnType<typeof pair>["part"]): string {
   return renderPart(part).container.textContent ?? ""

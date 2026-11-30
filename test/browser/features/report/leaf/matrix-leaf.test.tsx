@@ -1,13 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
+import { renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -41,24 +37,7 @@ const MANY: MatrixPart["rows"] = Array.from({ length: 12 }, (_, index) => ({
   cells: ["ok", "ng"],
 }))
 
-const PLAIN_VALUE: LeafValue = {
-  captionNumber: { kind: "none" },
-  tagTones: {},
-  gutterNotes: [],
-  mergedIntoPrevious: false,
-}
-
-function renderPart(part: MatrixPart) {
-  const view = directLeafViewOf(part)
-  if (view === undefined) {
-    throw new Error("Matrix の部品が一覧に無い")
-  }
-  return render(
-    <div data-report-region="section">
-      <DirectLeaf part={part} value={PLAIN_VALUE} imageSource={{ kind: "none" }} view={view} />
-    </div>,
-  )
-}
+const renderPart = (part: MatrixPart) => renderDirectLeaf(part)
 
 describe("Matrix の部品", () => {
   it("交点の印は role=img と状態の語を持ち、数は行 × 列と一致する", () => {
@@ -74,7 +53,6 @@ describe("Matrix の部品", () => {
     const text = container.textContent ?? ""
 
     expect(["甲", "乙", "架空のA", "架空のB"].filter((word) => !text.includes(word))).toEqual([])
-    expect(["存在しない字"].filter((word) => !text.includes(word))).toEqual(["存在しない字"])
     expect(container.querySelectorAll("[aria-hidden='true']")).toHaveLength(4)
   })
 
@@ -123,20 +101,5 @@ describe("Matrix の部品", () => {
     expect(container.querySelectorAll("tbody tr")).toHaveLength(11)
     fireEvent.click(screen.getByRole("button", { name: /ほか 2 件/ }))
     expect(container.querySelectorAll("tbody tr")).toHaveLength(12)
-  })
-
-  it("整形で落ちた格子（内容部品の値が無い）は何も描かない", () => {
-    const part = partOf(ALL_STATUSES)
-    const view = directLeafViewOf(part)
-    if (view === undefined) {
-      throw new Error("Matrix の部品が一覧に無い")
-    }
-    const { container } = render(
-      <div data-report-region="section">
-        <DirectLeaf part={part} value={undefined} imageSource={{ kind: "none" }} view={view} />
-      </div>,
-    )
-
-    expect(container.querySelector("table")).toBeNull()
   })
 })

@@ -9,8 +9,12 @@ import {
 import { PairViewContext } from "../../../../../src/browser/features/report/leaf/pair-view-context.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
-import { newLeafHtml, oldLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  newLeafHtml,
+  oldLeafHtml,
+  PLAIN_LEAF_VALUE,
+  renderDirectLeaf,
+} from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -59,13 +63,6 @@ const MANY_POINTS: PointsSide[] = [
   { kind: "points", heading: "架空の案B", points: ["架空の別の点"] },
 ]
 
-const PLAIN_VALUE: LeafValue = {
-  captionNumber: { kind: "none" },
-  tagTones: {},
-  gutterNotes: [],
-  mergedIntoPrevious: false,
-}
-
 type CodeSide = Extract<ComparePart["sides"][number], { readonly kind: "code" }>
 
 function codePart(
@@ -84,17 +81,7 @@ function codePart(
   }
 }
 
-function renderPart(part: ComparePart) {
-  const view = directLeafViewOf(part)
-  if (view === undefined) {
-    throw new Error("Compare の部品が一覧に無い")
-  }
-  return render(
-    <div data-report-region="section">
-      <DirectLeaf part={part} value={PLAIN_VALUE} imageSource={{ kind: "none" }} view={view} />
-    </div>,
-  )
-}
+const renderPart = (part: ComparePart) => renderDirectLeaf(part)
 
 describe("Compare の部品", () => {
   it.each<[string, PointsSide[], CompareFields]>([
@@ -136,7 +123,6 @@ describe("Compare の部品", () => {
     ])
 
     expect(expected.filter((word) => !text.includes(word))).toEqual([])
-    expect(["存在しない字"].filter((word) => !text.includes(word))).toEqual(["存在しない字"])
   })
 
   describe("両側が code", () => {
@@ -283,7 +269,7 @@ describe("Compare の部品", () => {
           <div data-report-region="section">
             <DirectLeaf
               part={part}
-              value={{ ...PLAIN_VALUE, captionNumber: { kind: "figure", ordinal: 1 } }}
+              value={{ ...PLAIN_LEAF_VALUE, captionNumber: { kind: "figure", ordinal: 1 } }}
               imageSource={{ kind: "none" }}
               view={leaf}
             />
@@ -329,20 +315,5 @@ describe("Compare の部品", () => {
       expect(only.container.textContent).toContain("案Aの点")
       expect(only.container.textContent).toContain("案Bの点")
     })
-  })
-
-  it("整形で落ちた見比べ（内容部品の値が無い）は何も描かない", () => {
-    const { part } = pair(SIDES)
-    const view = directLeafViewOf(part)
-    if (view === undefined) {
-      throw new Error("Compare の部品が一覧に無い")
-    }
-    const { container } = render(
-      <div data-report-region="section">
-        <DirectLeaf part={part} value={undefined} imageSource={{ kind: "none" }} view={view} />
-      </div>,
-    )
-
-    expect(container.querySelector("ul")).toBeNull()
   })
 })

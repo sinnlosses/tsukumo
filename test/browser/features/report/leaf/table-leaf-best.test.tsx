@@ -4,8 +4,11 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { TableFigure } from "../../../../../src/browser/features/report/leaf/table-leaf.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
-import { newLeafHtml, oldLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  newLeafHtml,
+  oldLeafHtml,
+  PLAIN_LEAF_VALUE,
+} from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -16,13 +19,6 @@ afterEach(() => {
 })
 
 type TablePart = Extract<A2uiReportComponent, { readonly component: "Table" }>
-
-const PLAIN_VALUE: LeafValue = {
-  captionNumber: { kind: "none" },
-  tagTones: {},
-  gutterNotes: [],
-  mergedIntoPrevious: false,
-}
 
 function pair(rows: TablePart["rows"]) {
   const base = {
@@ -68,7 +64,7 @@ describe("Table の行の best の印", () => {
     ])
     const { container } = render(
       <div data-report-region="section">
-        <TableFigure part={part} value={PLAIN_VALUE} rowOrder={[1, 0]} />
+        <TableFigure part={part} value={PLAIN_LEAF_VALUE} rowOrder={[1, 0]} />
       </div>,
     )
     const rows = [...container.querySelectorAll("tbody tr")].map((row) => [
