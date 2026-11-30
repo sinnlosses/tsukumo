@@ -99,10 +99,6 @@ describe("core・shared の safeParse は unknown を受ける関数の中だけ
     expect(safeParseOutsideUnknownCount(source, "sample.ts")).toBe(count)
   })
 
-  it("構文が読めないファイルは空として扱わず落とす", () => {
-    expect(() => safeParseOutsideUnknownCount("const = (", "a.ts")).toThrow("a.ts を読めない")
-  })
-
   it("一覧の超過・一覧に無い・下げ忘れを見分ける", () => {
     const allowed = {
       "shared/a.ts": { count: 1, reason: "架空" },

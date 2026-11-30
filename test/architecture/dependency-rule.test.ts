@@ -74,277 +74,141 @@ describe(".dependency-cruiser.cjs の規則", () => {
     )
     const childRules = allChildRules.filter((rule) => rule.name.startsWith(CHILD_PREFIX))
 
-    function childEdgeForbidden(from: string, to: string): boolean {
-      return childRules.some((rule) => {
-        return (
-          new RegExp(rule.from.path ?? "(?!)").test(`${CORE}/${from}`) &&
-          new RegExp(rule.to.path ?? "(?!)").test(`${CORE}/${to}`) &&
-          !new RegExp(rule.to.pathNot ?? "(?!)").test(`${CORE}/${to}`)
-        )
-      })
+    function edgeForbidden(rules: readonly Rule[], from: string, to: string): boolean {
+      return rules.some(
+        (rule) =>
+          new RegExp(rule.from.path ?? "(?!)").test(from) &&
+          new RegExp(rule.to.path ?? "(?!)").test(to) &&
+          !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
+      )
     }
 
     it("逆向きの import を落とし、許すエッジと同じ子の中は通す", () => {
-      expect(childEdgeForbidden("rules/a.ts", "review/b.ts")).toBe(true)
-      expect(childEdgeForbidden("review/a.ts", "usage/b.ts")).toBe(true)
-      expect(childEdgeForbidden("image/a.ts", "usage/b.ts")).toBe(true)
-      expect(childEdgeForbidden("prompt/a.ts", "rules/b.ts")).toBe(true)
-      expect(childEdgeForbidden("review/a.ts", "rules/draft.ts")).toBe(false)
-      expect(childEdgeForbidden("usage/a.ts", "image/b.ts")).toBe(false)
-      expect(childEdgeForbidden("usage/a.ts", "rules/figure/diagram.ts")).toBe(false)
-      expect(childEdgeForbidden("rules/block/a.ts", "rules/prose/b.ts")).toBe(false)
-    })
-
-    it("規則の子は report/core/ の実際のディレクトリと過不足なく一致する", () => {
-      const ruleChildren = childRules.map((rule) => rule.name.slice(CHILD_PREFIX.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/report/core`)
-
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
-
-    it("message/ から core/ 直下のファイルを読む import は通し、別の子への import は落とす", () => {
       const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const CORE_DIR = "src/server/session-driver/core"
+        edgeForbidden(childRules, `${CORE}/${from}`, `${CORE}/${to}`)
 
-      expect(forbids(`${CORE_DIR}/message/a.ts`, `${CORE_DIR}/session-driver.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/message/a.ts`, `${CORE_DIR}/message/b.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/message/a.ts`, `${CORE_DIR}/other/b.ts`)).toBe(true)
+      expect(forbids("rules/a.ts", "review/b.ts")).toBe(true)
+      expect(forbids("review/a.ts", "usage/b.ts")).toBe(true)
+      expect(forbids("image/a.ts", "usage/b.ts")).toBe(true)
+      expect(forbids("prompt/a.ts", "rules/b.ts")).toBe(true)
+      expect(forbids("review/a.ts", "rules/draft.ts")).toBe(false)
+      expect(forbids("usage/a.ts", "image/b.ts")).toBe(false)
+      expect(forbids("usage/a.ts", "rules/figure/diagram.ts")).toBe(false)
+      expect(forbids("rules/block/a.ts", "rules/prose/b.ts")).toBe(false)
     })
 
-    it("session/ から core/ 直下のファイルと message/ を読む import は通し、逆向きと別の子への import は落とす", () => {
-      const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const CORE_DIR = "src/server/session-driver/core"
-
-      expect(forbids(`${CORE_DIR}/session/a.ts`, `${CORE_DIR}/session-driver.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/session/a.ts`, `${CORE_DIR}/message/b.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/message/a.ts`, `${CORE_DIR}/session/b.ts`)).toBe(true)
-      expect(forbids(`${CORE_DIR}/session/a.ts`, `${CORE_DIR}/other/b.ts`)).toBe(true)
-    })
-
-    it("session-driver/core/ の規則の子は実際のディレクトリと過不足なく一致する", () => {
-      const prefix = "server-child-edge:session-driver/core/"
+    it.each([
+      ["report/core", "server/report/core"],
+      ["session-driver/core", "server/session-driver/core"],
+      ["session-driver/adapter", "server/session-driver/adapter"],
+      ["session/core", "server/session/core"],
+      ["view-server/adapter", "server/view-server/adapter"],
+      ["repository/adapter", "server/repository/adapter"],
+      ["usage/core", "server/usage/core"],
+      ["usage/adapter", "server/usage/adapter"],
+      ["core", "server/core"],
+      ["chat/core", "server/chat/core"],
+    ])("%s/ の規則の子は実際のディレクトリと過不足なく一致する", (place, directory) => {
+      const prefix = `server-child-edge:${place}/`
       const ruleChildren = allChildRules
         .filter((rule) => rule.name.startsWith(prefix))
         .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/session-driver/core`, {
-        withFileTypes: true,
-      })
+      const directories = readdirSync(`${SRC_ROOT}/${directory}`, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
 
       expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
     })
 
-    it("session-driver/adapter/ の規則の子は実際のディレクトリと過不足なく一致する", () => {
-      const prefix = "server-child-edge:session-driver/adapter/"
-      const ruleChildren = allChildRules
-        .filter((rule) => rule.name.startsWith(prefix))
-        .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/session-driver/adapter`, {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
-
-    it("session/core/ の規則の子は実際のディレクトリと過不足なく一致する", () => {
-      const prefix = "server-child-edge:session/core/"
-      const ruleChildren = allChildRules
-        .filter((rule) => rule.name.startsWith(prefix))
-        .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/session/core`, {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
-
-    it("event/ から core/ 直下の port を読む import は通し、別の子への import は落とす", () => {
-      const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const CORE_DIR = "src/server/session/core"
-
-      expect(forbids(`${CORE_DIR}/event/a.ts`, `${CORE_DIR}/session-manager-port.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/event/a.ts`, `${CORE_DIR}/event/b.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/event/a.ts`, `${CORE_DIR}/other/b.ts`)).toBe(true)
-    })
-
-    it("sdk/ と fake/ は互いを読む import を落とし、adapter/ 直下のファイルは通す", () => {
-      const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const ADAPTER_DIR = "src/server/session-driver/adapter"
-
-      expect(forbids(`${ADAPTER_DIR}/sdk/a.ts`, `${ADAPTER_DIR}/fake/b.ts`)).toBe(true)
-      expect(forbids(`${ADAPTER_DIR}/fake/a.ts`, `${ADAPTER_DIR}/sdk/b.ts`)).toBe(true)
-      expect(forbids(`${ADAPTER_DIR}/sdk/a.ts`, `${ADAPTER_DIR}/input-ledger-file.ts`)).toBe(false)
-      expect(forbids(`${ADAPTER_DIR}/fake/a.ts`, `${ADAPTER_DIR}/workflow-plugin.ts`)).toBe(false)
-      expect(forbids(`${ADAPTER_DIR}/sdk/a.ts`, `${ADAPTER_DIR}/sdk/b.ts`)).toBe(false)
-    })
-
-    it("view-server/adapter/ の規則の子は実際のディレクトリと過不足なく一致する", () => {
-      const prefix = "server-child-edge:view-server/adapter/"
-      const ruleChildren = allChildRules
-        .filter((rule) => rule.name.startsWith(prefix))
-        .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/view-server/adapter`, {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
-
-    it("build/ と rpc/ は互いを読む import を落とし、adapter/ 直下のファイルは通す", () => {
-      const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const ADAPTER_DIR = "src/server/view-server/adapter"
-
-      expect(forbids(`${ADAPTER_DIR}/build/a.ts`, `${ADAPTER_DIR}/rpc/b.ts`)).toBe(true)
-      expect(forbids(`${ADAPTER_DIR}/rpc/a.ts`, `${ADAPTER_DIR}/build/b.ts`)).toBe(true)
-      expect(forbids(`${ADAPTER_DIR}/build/a.ts`, `${ADAPTER_DIR}/server-port.ts`)).toBe(false)
-      expect(forbids(`${ADAPTER_DIR}/rpc/a.ts`, `${ADAPTER_DIR}/server-port.ts`)).toBe(false)
-      expect(forbids(`${ADAPTER_DIR}/rpc/a.ts`, `${ADAPTER_DIR}/rpc/b.ts`)).toBe(false)
-    })
-
-    it("repository/adapter/ の規則の子は実際のディレクトリと過不足なく一致する", () => {
-      const prefix = "server-child-edge:repository/adapter/"
-      const ruleChildren = allChildRules
-        .filter((rule) => rule.name.startsWith(prefix))
-        .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/repository/adapter`, {
-        withFileTypes: true,
-      })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
-
-    it("task/ から beads/ と adapter/ 直下のファイルを読む import は通し、逆向きと別の子への import は落とす", () => {
-      const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const ADAPTER_DIR = "src/server/repository/adapter"
-
-      expect(forbids(`${ADAPTER_DIR}/task/a.ts`, `${ADAPTER_DIR}/beads/b.ts`)).toBe(false)
-      expect(forbids(`${ADAPTER_DIR}/task/a.ts`, `${ADAPTER_DIR}/git.ts`)).toBe(false)
-      expect(forbids(`${ADAPTER_DIR}/beads/a.ts`, `${ADAPTER_DIR}/git.ts`)).toBe(false)
-      expect(forbids(`${ADAPTER_DIR}/beads/a.ts`, `${ADAPTER_DIR}/task/b.ts`)).toBe(true)
-      expect(forbids(`${ADAPTER_DIR}/task/a.ts`, `${ADAPTER_DIR}/other/b.ts`)).toBe(true)
-    })
-
-    it.each(["core", "adapter"])(
-      "usage/%s/ の規則の子は実際のディレクトリと過不足なく一致する",
-      (layer) => {
-        const prefix = `server-child-edge:usage/${layer}/`
-        const ruleChildren = allChildRules
-          .filter((rule) => rule.name.startsWith(prefix))
-          .map((rule) => rule.name.slice(prefix.length))
-        const directories = readdirSync(`${SRC_ROOT}/server/usage/${layer}`, {
-          withFileTypes: true,
-        })
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => entry.name)
-
-        expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
+    // 各行は [from, to, 落とすか]。パスは `src/server/<dir>/` からの相対。
+    it.each([
+      {
+        name: "session-driver/core/ の message/ と session/",
+        dir: "session-driver/core",
+        edges: [
+          ["message/a.ts", "session-driver.ts", false],
+          ["message/a.ts", "message/b.ts", false],
+          ["message/a.ts", "other/b.ts", true],
+          ["session/a.ts", "session-driver.ts", false],
+          ["session/a.ts", "message/b.ts", false],
+          ["message/a.ts", "session/b.ts", true],
+          ["session/a.ts", "other/b.ts", true],
+        ],
       },
-    )
+      {
+        name: "session/core/ の event/",
+        dir: "session/core",
+        edges: [
+          ["event/a.ts", "session-manager-port.ts", false],
+          ["event/a.ts", "event/b.ts", false],
+          ["event/a.ts", "other/b.ts", true],
+        ],
+      },
+      {
+        name: "session-driver/adapter/ の sdk/ と fake/",
+        dir: "session-driver/adapter",
+        edges: [
+          ["sdk/a.ts", "fake/b.ts", true],
+          ["fake/a.ts", "sdk/b.ts", true],
+          ["sdk/a.ts", "input-ledger-file.ts", false],
+          ["fake/a.ts", "workflow-plugin.ts", false],
+          ["sdk/a.ts", "sdk/b.ts", false],
+        ],
+      },
+      {
+        name: "view-server/adapter/ の build/ と rpc/",
+        dir: "view-server/adapter",
+        edges: [
+          ["build/a.ts", "rpc/b.ts", true],
+          ["rpc/a.ts", "build/b.ts", true],
+          ["build/a.ts", "server-port.ts", false],
+          ["rpc/a.ts", "server-port.ts", false],
+          ["rpc/a.ts", "rpc/b.ts", false],
+        ],
+      },
+      {
+        name: "repository/adapter/ の task/ と beads/",
+        dir: "repository/adapter",
+        edges: [
+          ["task/a.ts", "beads/b.ts", false],
+          ["task/a.ts", "git.ts", false],
+          ["beads/a.ts", "git.ts", false],
+          ["beads/a.ts", "task/b.ts", true],
+          ["task/a.ts", "other/b.ts", true],
+        ],
+      },
+      {
+        name: "usage/core/ の experience/ と review/",
+        dir: "usage/core",
+        edges: [
+          ["experience/a.ts", "review/b.ts", true],
+          ["review/a.ts", "experience/b.ts", true],
+          ["experience/a.ts", "token-usage.ts", false],
+          ["review/a.ts", "token-usage.ts", false],
+          ["review/a.ts", "review/b.ts", false],
+        ],
+      },
+      {
+        name: "chat/core/ の consolidation → archive → memory",
+        dir: "chat/core",
+        edges: [
+          ["memory/a.ts", "archive/b.ts", true],
+          ["memory/a.ts", "consolidation/b.ts", true],
+          ["archive/a.ts", "consolidation/b.ts", true],
+          ["archive/a.ts", "memory/b.ts", false],
+          ["consolidation/a.ts", "memory/b.ts", false],
+          ["consolidation/a.ts", "archive/b.ts", false],
+          ["consolidation/a.ts", "chat-command.ts", false],
+          ["memory/a.ts", "memory/b.ts", false],
+        ],
+      },
+    ] as const)("$name の import は向きを守って落とす・通す", ({ dir, edges }) => {
+      const base = `src/server/${dir}`
+      const actual = edges.map(([from, to]) =>
+        edgeForbidden(allChildRules, `${base}/${from}`, `${base}/${to}`),
+      )
 
-    it("共有モジュールの core/ の規則の子は実際のディレクトリと過不足なく一致する", () => {
-      const prefix = "server-child-edge:core/"
-      const ruleChildren = allChildRules
-        .filter((rule) => rule.name.startsWith(prefix))
-        .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/core`, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
-
-    it("usage/core/ の experience/ と review/ は互いを読む import を落とし、core/ 直下のファイルは通す", () => {
-      const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const CORE_DIR = "src/server/usage/core"
-
-      expect(forbids(`${CORE_DIR}/experience/a.ts`, `${CORE_DIR}/review/b.ts`)).toBe(true)
-      expect(forbids(`${CORE_DIR}/review/a.ts`, `${CORE_DIR}/experience/b.ts`)).toBe(true)
-      expect(forbids(`${CORE_DIR}/experience/a.ts`, `${CORE_DIR}/token-usage.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/review/a.ts`, `${CORE_DIR}/token-usage.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/review/a.ts`, `${CORE_DIR}/review/b.ts`)).toBe(false)
-    })
-
-    it("chat/core/ の規則の子は実際のディレクトリと過不足なく一致する", () => {
-      const prefix = "server-child-edge:chat/core/"
-      const ruleChildren = allChildRules
-        .filter((rule) => rule.name.startsWith(prefix))
-        .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/server/chat/core`, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
-
-    it("chat/core/ は逆向きの import を落とし、consolidation → archive → memory の向きと core/ 直下への import は通す", () => {
-      const forbids = (from: string, to: string): boolean =>
-        allChildRules.some(
-          (rule) =>
-            new RegExp(rule.from.path ?? "(?!)").test(from) &&
-            new RegExp(rule.to.path ?? "(?!)").test(to) &&
-            !new RegExp(rule.to.pathNot ?? "(?!)").test(to),
-        )
-      const CORE_DIR = "src/server/chat/core"
-
-      expect(forbids(`${CORE_DIR}/memory/a.ts`, `${CORE_DIR}/archive/b.ts`)).toBe(true)
-      expect(forbids(`${CORE_DIR}/memory/a.ts`, `${CORE_DIR}/consolidation/b.ts`)).toBe(true)
-      expect(forbids(`${CORE_DIR}/archive/a.ts`, `${CORE_DIR}/consolidation/b.ts`)).toBe(true)
-      expect(forbids(`${CORE_DIR}/archive/a.ts`, `${CORE_DIR}/memory/b.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/consolidation/a.ts`, `${CORE_DIR}/memory/b.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/consolidation/a.ts`, `${CORE_DIR}/archive/b.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/consolidation/a.ts`, `${CORE_DIR}/chat-command.ts`)).toBe(false)
-      expect(forbids(`${CORE_DIR}/memory/a.ts`, `${CORE_DIR}/memory/b.ts`)).toBe(false)
+      expect(actual).toEqual(edges.map(([, , forbidden]) => forbidden))
     })
 
     it("許す先は表の子だけ", () => {

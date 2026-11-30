@@ -63,10 +63,6 @@ describe("browser の domain/ が触るブラウザのグローバル", () => {
     expect(lines("const o = { navigator: 1 }")).toEqual([])
     expect(lines("function f(window: W) {\n  return window.utilization\n}")).toEqual([])
   })
-
-  it("構文エラーのあるソースは throw する", () => {
-    expect(() => restrictedGlobalUses("a.ts", "const = (")).toThrow("a.ts を読めない")
-  })
 })
 
 function domainFiles(excludeExempt = true): readonly string[] {

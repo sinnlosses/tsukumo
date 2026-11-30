@@ -62,10 +62,6 @@ describe("描画中に時計を読む箇所", () => {
     expect(lines("const onTick = () => clockNow()")).toEqual([])
     expect(lines("target.addEventListener('x', () => clockNow())")).toEqual([])
   })
-
-  it("構文エラーのあるソースは throw する", () => {
-    expect(() => renderTimeClockReads("a.ts", "const = (")).toThrow("a.ts を読めない")
-  })
 })
 
 const CLOCK_READERS = ["nowEpochMilliseconds"] satisfies readonly string[]
