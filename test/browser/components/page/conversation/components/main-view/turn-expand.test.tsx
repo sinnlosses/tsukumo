@@ -96,7 +96,7 @@ describe("Turn（最終レポートの「広げる」）", () => {
     expect(screen.getAllByRole("button", { name: "HTML で保存", hidden: true })).toHaveLength(2)
   })
 
-  it("中間レポートには「HTML で保存」が出ない", () => {
+  it.each(["HTML で保存", "広げる"])("中間レポートには「%s」が出ない", (name) => {
     putSession(INITIAL_SESSION_STATE)
     render(
       <Turn
@@ -106,19 +106,6 @@ describe("Turn（最終レポートの「広げる」）", () => {
       />,
     )
 
-    expect(screen.queryByRole("button", { name: "HTML で保存", hidden: true })).toBeNull()
-  })
-
-  it("中間レポートには「広げる」が出ない", () => {
-    putSession(INITIAL_SESSION_STATE)
-    render(
-      <Turn
-        turn={turn([step({ id: 0, body, mark: "interim-kept" })])}
-        newest
-        freshReport={false}
-      />,
-    )
-
-    expect(screen.queryByRole("button", { name: "広げる", hidden: true })).toBeNull()
+    expect(screen.queryByRole("button", { name, hidden: true })).toBeNull()
   })
 })

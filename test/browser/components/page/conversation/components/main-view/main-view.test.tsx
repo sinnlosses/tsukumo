@@ -310,20 +310,15 @@ describe("MainView（狭い画面の「いまの段」）", () => {
   ]
   const RUNNING_TURN = { kind: "running", startedAt: 0 } as const
 
-  it("広い画面では描かない", () => {
-    stubPhoneWidth(false)
+  it.each([
+    ["広い", false],
+    ["狭い", true],
+  ] as const)("%s画面では、見出しを描くのは狭いときだけ", (_name, narrow) => {
+    stubPhoneWidth(narrow)
 
     renderMainView(RUNNING_RECORDS, RUNNING_TURN)
 
-    expect(screen.queryByRole("heading", { name: /^いまのフェーズ/u })).toBeNull()
-  })
-
-  it("狭い画面では描く", () => {
-    stubPhoneWidth(true)
-
-    renderMainView(RUNNING_RECORDS, RUNNING_TURN)
-
-    expect(screen.getByRole("heading", { name: /^いまのフェーズ/u })).toBeTruthy()
+    expect(screen.queryByRole("heading", { name: /^いまのフェーズ/u }) !== null).toBe(narrow)
   })
 })
 

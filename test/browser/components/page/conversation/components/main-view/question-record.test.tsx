@@ -34,19 +34,23 @@ function question(header: string, text: string): MainViewQuestion["questions"][n
   }
 }
 
+function entryOf(
+  questions: MainViewQuestion["questions"],
+  answers: MainViewQuestion["answers"],
+): MainViewQuestion {
+  return { kind: "question", toolUseId: "toolu_fictional", questions, answers, ...NO_BRIEF }
+}
+
 function multiSelectQuestion(header: string, text: string): MainViewQuestion["questions"][number] {
   return { ...question(header, text), multiSelect: true }
 }
 
 describe("QuestionRecord（選んだ印の色）", () => {
   it("選んだ ● は差し色を当てる class を持ち、文字は DOM に残る", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [question("確認", "どちらにする？")],
-      answers: [{ kind: "chosen", labels: ["案B"] }],
-      ...NO_BRIEF,
-    }
+    const entry = entryOf(
+      [question("確認", "どちらにする？")],
+      [{ kind: "chosen", labels: ["案B"] }],
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
 
@@ -61,13 +65,7 @@ describe("QuestionRecord（選んだ印の色）", () => {
 
 describe("QuestionRecord（任せた問）", () => {
   it("任せた問は、どの選択肢も選んだ印にせず、末尾に「任せた」の行を出す", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [question("確認", "どちらにする？")],
-      answers: [{ kind: "entrusted" }],
-      ...NO_BRIEF,
-    }
+    const entry = entryOf([question("確認", "どちらにする？")], [{ kind: "entrusted" }])
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
 
@@ -79,10 +77,8 @@ describe("QuestionRecord（任せた問）", () => {
 
 describe("QuestionRecord（単一選択と複数選択で印が変わる）", () => {
   it("複数選択の preview の札でも ■/□ を出す", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [
+    const entry = entryOf(
+      [
         {
           header: "確認",
           text: "どれにする？",
@@ -93,9 +89,8 @@ describe("QuestionRecord（単一選択と複数選択で印が変わる）", ()
           ],
         },
       ],
-      answers: [{ kind: "chosen", labels: ["案B"] }],
-      ...NO_BRIEF,
-    }
+      [{ kind: "chosen", labels: ["案B"] }],
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
     const details = container.querySelector("details")
@@ -120,10 +115,8 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
   }
 
   it("複数選択の答えは、選んだ選択肢すべてに ■ が付き、選ばなかった選択肢は □ になる", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [
+    const entry = entryOf(
+      [
         {
           ...multiSelectQuestion("確認", "どれを試す？"),
           options: ["案A", "案B", "案C"].map((label) => ({
@@ -133,9 +126,8 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
           })),
         },
       ],
-      answers: [{ kind: "chosen", labels: ["案A", "案C"] }],
-      ...NO_BRIEF,
-    }
+      [{ kind: "chosen", labels: ["案A", "案C"] }],
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
 
@@ -147,13 +139,10 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
   })
 
   it("自由入力の答えは、選択肢の下に別の行で出る", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [question("確認", "どちらにする？")],
-      answers: [{ kind: "chosen", labels: ["どちらでもない架空の答え"] }],
-      ...NO_BRIEF,
-    }
+    const entry = entryOf(
+      [question("確認", "どちらにする？")],
+      [{ kind: "chosen", labels: ["どちらでもない架空の答え"] }],
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
 
@@ -166,10 +155,8 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
   })
 
   it("選択肢は送られた順ではなくラベルの辞書順で出す（並べ替えても答えの印は崩れない）", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [
+    const entry = entryOf(
+      [
         {
           ...question("確認", "どれにする？"),
           options: ["案C", "案A", "案B"].map((label) => ({
@@ -179,9 +166,8 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
           })),
         },
       ],
-      answers: [{ kind: "chosen", labels: ["案B"] }],
-      ...NO_BRIEF,
-    }
+      [{ kind: "chosen", labels: ["案B"] }],
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
 
@@ -190,22 +176,19 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
   })
 
   it("質問が2件あると、答えは質問ごとに突き合わせる", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [
+    const entry = entryOf(
+      [
         question("確認1", "1つ目は？"),
         {
           ...question("確認2", "2つ目は？"),
           options: ["案A", "案C"].map((label) => ({ label, description: "", preview: undefined })),
         },
       ],
-      answers: [
+      [
         { kind: "chosen", labels: ["案B"] },
         { kind: "chosen", labels: ["案A"] },
       ],
-      ...NO_BRIEF,
-    }
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
 
@@ -218,10 +201,8 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
 
 describe("QuestionRecord（残す preview）", () => {
   function entryWithPreview(): MainViewQuestion {
-    return {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [
+    return entryOf(
+      [
         {
           ...question("確認", "どちらにする？"),
           options: [
@@ -230,9 +211,8 @@ describe("QuestionRecord（残す preview）", () => {
           ],
         },
       ],
-      answers: [{ kind: "chosen", labels: ["案B"] }],
-      ...NO_BRIEF,
-    }
+      [{ kind: "chosen", labels: ["案B"] }],
+    )
   }
 
   function openDetails(container: HTMLElement): void {
@@ -247,13 +227,10 @@ describe("QuestionRecord（残す preview）", () => {
   }
 
   it("preview を持つ選択肢が無ければ、折りたたみを作らない", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [question("確認", "どちらにする？")],
-      answers: [{ kind: "chosen", labels: ["案B"] }],
-      ...NO_BRIEF,
-    }
+    const entry = entryOf(
+      [question("確認", "どちらにする？")],
+      [{ kind: "chosen", labels: ["案B"] }],
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="card" />)
 
@@ -338,13 +315,10 @@ describe("QuestionRecord（残す preview）", () => {
 
 describe("QuestionRecord（広い画面の聞いた1行）", () => {
   it("印・題・問いを1行で出し、選択肢の印と一覧は出さない", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [question("確認", "どちらにする？")],
-      answers: [{ kind: "chosen", labels: ["案B"] }],
-      ...NO_BRIEF,
-    }
+    const entry = entryOf(
+      [question("確認", "どちらにする？")],
+      [{ kind: "chosen", labels: ["案B"] }],
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="asked" />)
 
@@ -354,16 +328,13 @@ describe("QuestionRecord（広い画面の聞いた1行）", () => {
   })
 
   it("2問は問ごとに1行を並べる", () => {
-    const entry: MainViewQuestion = {
-      kind: "question",
-      toolUseId: "toolu_fictional",
-      questions: [question("方針", "どちらにする？"), question("名前", "何と呼ぶ？")],
-      answers: [
+    const entry = entryOf(
+      [question("方針", "どちらにする？"), question("名前", "何と呼ぶ？")],
+      [
         { kind: "chosen", labels: ["案A"] },
         { kind: "chosen", labels: ["案B"] },
       ],
-      ...NO_BRIEF,
-    }
+    )
 
     const { container } = render(<QuestionRecord entry={entry} form="asked" />)
 

@@ -186,16 +186,6 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
     expect(outlineTurnRows()).toHaveLength(3)
   })
 
-  it("hello のあと、やり取りが無いあいだは、切り替えだけの帯が出る（やり取り 0・口も行も無い）", () => {
-    renderMainView([])
-
-    expect(emptyOutlineBand()).toEqual({
-      tabs: 2,
-      hasCountLabel: true,
-      buttons: 0,
-    })
-  })
-
   it("帯でセッション側を開いたあと「やり取り」を押すと、切り替えだけの帯へ戻る", () => {
     renderMainView([])
     pressSessionTab()
@@ -218,16 +208,22 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
     expect(screen.queryByRole("navigation", { name: "やり取り" })).toBeNull()
   })
 
-  it("開くを選んでいても、やり取りが無いあいだは同じ帯が出る", () => {
-    chooseOutlineOpen()
-    renderMainView([])
+  it.each([
+    ["既定の開閉", () => {}],
+    ["開くを選んでいても", chooseOutlineOpen],
+  ] as const)(
+    "%s、やり取りが無いあいだは、切り替えだけの帯が出る（口も行も無い）",
+    (_name, choose) => {
+      choose()
+      renderMainView([])
 
-    expect(emptyOutlineBand()).toEqual({
-      tabs: 2,
-      hasCountLabel: true,
-      buttons: 0,
-    })
-  })
+      expect(emptyOutlineBand()).toEqual({
+        tabs: 2,
+        hasCountLabel: true,
+        buttons: 0,
+      })
+    },
+  )
 })
 
 function pressSessionTab(): void {

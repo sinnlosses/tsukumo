@@ -526,25 +526,20 @@ describe("WorkStrip（所要時間）", () => {
     expect(screen.queryByRole("table", { name: "フェーズごとの所要時間" })).toBeNull()
   })
 
-  it("作業中は帯を出さない", () => {
-    putSession(stateAfter([REQUEST, plan(0), plan(1, "架空の段Aのまとめ。")]))
-    render(<WorkStrip stepsOpener="popover" />)
-
-    const list = openSteps()
-
-    expect(list.querySelector("[class*='phase-band']")).toBeNull()
-  })
-
-  it("ワークプランの無い済んだ姿では帯を出さない", () => {
-    putSession(
-      stateAfter([
+  it.each([
+    ["作業中", [REQUEST, plan(0), plan(1, "架空の段Aのまとめ。")]],
+    [
+      "ワークプランの無い済んだ姿",
+      [
         REQUEST,
         bashStarted("toolu_1"),
         bashFinished("toolu_1"),
         reportEvent({ toolUseId: "toolu_r1", conclusion: "架空の結論。" }),
         { kind: "turn-finished", outcome: { kind: "completed" } },
-      ]),
-    )
+      ],
+    ],
+  ] as const)("%s では帯を出さない", (_name, events) => {
+    putSession(stateAfter(events))
     render(<WorkStrip stepsOpener="popover" />)
 
     const list = openSteps()

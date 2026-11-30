@@ -75,8 +75,11 @@ afterEach(() => {
 })
 
 describe("QuestionRecord（質問のときの詳細）", () => {
-  it("添え書きの無い問は畳みの行を足さない", () => {
-    const { container } = render(<QuestionRecord entry={entryOf({})} form="card" />)
+  it.each([
+    ["添え書きの無い問", {}],
+    ["header の合わない添え書き", { briefs: [{ ...BRIEF, header: "別の見出し" }] }],
+  ] as const)("%s は畳みの行を足さない", (_name, overrides) => {
+    const { container } = render(<QuestionRecord entry={entryOf(overrides)} form="card" />)
 
     expect(container.querySelectorAll("summary")).toHaveLength(0)
   })
@@ -206,16 +209,5 @@ describe("QuestionRecord（質問のときの詳細）", () => {
 
     expect(screen.getByText(/架空の聞く理由の文/)).toBeDefined()
     expect(summaryOf(container, "比べた内容").parentElement?.children).toHaveLength(1)
-  })
-
-  it("header の合わない添え書きは出さない", () => {
-    const { container } = render(
-      <QuestionRecord
-        entry={entryOf({ briefs: [{ ...BRIEF, header: "別の見出し" }] })}
-        form="card"
-      />,
-    )
-
-    expect(container.querySelectorAll("summary")).toHaveLength(0)
   })
 })
