@@ -47,7 +47,9 @@
 
 **層の下の子ディレクトリ**: `core/`・`adapter/` の直下に子を切り、その子の中にもう1階層まで切れる
 （`report/core/rules/prose/` が最深。それより深くは切らない）。切るのは、①同じ家族のファイルが3本以上、
-②家族の内部 import が外への import より多い、③子どうしのエッジが一方向にそろう、の3つが揃うとき。
+②家族の内部 import が、同じ層（`core/`・`adapter/`）の直下のファイルへの import より多い（shared・他機能・他層・
+同じ層の別の子への import は数えない）、③子どうしのエッジが一方向にそろう、の3つが揃うとき。3つは子を切るときの
+判定で、切ったあとで数が崩れても子を畳まない。
 名前は家族の語（単数形でなくてよい）。`core/`・`adapter/` 直下の子どうしの許すエッジは `.dependency-cruiser.cjs` の
 `SERVER_CHILD_IMPORTS`（規則は `server-child-edge:`）が持ち、子を切ったら表に1行足す。いまの対象は `SERVER_CHILD_IMPORTS` の表に載っている子。
 
