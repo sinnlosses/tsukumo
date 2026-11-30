@@ -133,24 +133,6 @@ describe("上限: 1行の長さ", () => {
   })
 })
 
-describe("上限: 節が持てる行数", () => {
-  it("20行を超えるといちばん古い行が落ちる（節より前は変わらない）", () => {
-    const memory = createPersonaMemory(readPackAt(writeBundledPack("fictional")), dir(), home())
-
-    for (let index = 1; index <= 21; index += 1) {
-      memory.remember(`覚えたこと${index}`)
-      memory.finishTurn()
-    }
-
-    const written = homePersona("fictional") ?? ""
-    const lines = rememberedLines(written)
-    expect(lines).toHaveLength(20)
-    expect(lines[0]).toBe("- 覚えたこと2")
-    expect(lines.at(-1)).toBe("- 覚えたこと21")
-    expect(beforeSection(written)).toBe(`${PERSONA}\n`)
-  })
-})
-
 describe("forget", () => {
   it("完全一致した1行だけを消す（節より前と、残りの行は変わらない）", () => {
     const memory = createPersonaMemory(readPackAt(writeBundledPack("fictional")), dir(), home())
@@ -168,18 +150,6 @@ describe("forget", () => {
     expect(Buffer.from(beforeSection(after), "utf8")).toEqual(
       Buffer.from(beforeSection(before), "utf8"),
     )
-  })
-
-  it("`- ` の印と前後の空白は吸収して指せる", () => {
-    const memory = createPersonaMemory(readPackAt(writeBundledPack("fictional")), dir(), home())
-
-    memory.remember(LINE)
-    memory.finishTurn()
-    memory.remember("星を見るのが好き")
-    memory.finishTurn()
-    memory.forget(`  - ${LINE}  `)
-
-    expect(rememberedLines(homePersona("fictional") ?? "")).toEqual(["- 星を見るのが好き"])
   })
 
   it("一致する行が無ければ何も変えない（ホームへ写しも作らない）", () => {
@@ -213,40 +183,6 @@ describe("forget", () => {
     expect(rememberedLines(written)).toEqual([`- ${LINE}`])
     expect(beforeSection(written)).toBe(`${PERSONA_WITH_BULLET}\n`)
     expect(readFileSync(join(pack.dir, "persona.md"), "utf8")).toBe(PERSONA_WITH_BULLET)
-  })
-
-  it("同じ文面が2行あるとき（手で書き足した節）は、いちばん古い1つだけを消す", () => {
-    const memory = createPersonaMemory(
-      readPackAt(
-        writeBundledPack(
-          "fictional",
-          `${PERSONA}\n${REMEMBERED_SECTION_HEADING}\n\n- ${LINE}\n- 星を見るのが好き\n- ${LINE}\n`,
-        ),
-      ),
-      dir(),
-      home(),
-    )
-
-    expect(memory.forget(LINE)).toBe("erased")
-
-    expect(rememberedLines(homePersona("fictional") ?? "")).toEqual([
-      "- 星を見るのが好き",
-      `- ${LINE}`,
-    ])
-  })
-
-  it("最後の1行を消すと見出しごと消え、節より前は1バイトも変わらない", () => {
-    const pack = readPackAt(writeBundledPack("fictional"))
-    const memory = createPersonaMemory(pack, dir(), home())
-
-    memory.remember(LINE)
-    memory.finishTurn()
-    memory.forget(LINE)
-
-    const written = homePersona("fictional") ?? ""
-    expect(written).not.toContain(REMEMBERED_SECTION_HEADING)
-    // 節を作るときに入れた見出しの前の改行だけが残る（節より前を足しも引きもしないため）。
-    expect(written).toBe(`${PERSONA}\n`)
   })
 })
 

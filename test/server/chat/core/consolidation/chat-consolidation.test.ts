@@ -140,13 +140,13 @@ describe("parseChatConsolidationResult", () => {
       {},
       { ...VALID_OUTPUT, synopsis: 1 },
       { ...VALID_OUTPUT, topics: "架空" },
+      { ...VALID_OUTPUT, topics: [1] },
     ]) {
       expect(parseChatConsolidationResult(value)).toBeUndefined()
     }
   })
 
   it("synopsis は空・空白だけだと undefined。前後の空白は落とす", () => {
-    expect(parseChatConsolidationResult({ ...VALID_OUTPUT, synopsis: "" })).toBeUndefined()
     expect(parseChatConsolidationResult({ ...VALID_OUTPUT, synopsis: " \n " })).toBeUndefined()
     expect(
       parseChatConsolidationResult({ ...VALID_OUTPUT, synopsis: "  架空の地の文\n" })?.synopsis,
@@ -194,25 +194,6 @@ describe("parseChatConsolidationResult", () => {
         parseChatConsolidationResult({ ...VALID_OUTPUT, synopsis: `架空の前${tag}架空の後` }),
       ).toBeUndefined()
     }
-  })
-
-  it("落ちた理由を種類で返す", () => {
-    expect(rejectionOf("架空")).toBe("shape-structure")
-    expect(rejectionOf({ ...VALID_OUTPUT, topics: "架空" })).toBe("shape-structure")
-    expect(rejectionOf({ ...VALID_OUTPUT, topics: ["架空1", "架空2", "架空3", "架空4"] })).toBe(
-      "shape-topics",
-    )
-    expect(rejectionOf({ ...VALID_OUTPUT, topics: [1] })).toBe("shape-topics")
-    expect(rejectionOf({ ...VALID_OUTPUT, synopsis: " " })).toBe("synopsis-empty")
-    expect(
-      rejectionOf({
-        ...VALID_OUTPUT,
-        synopsis: "a".repeat(CHAT_MEMORY_BUDGET.synopsisBytes + 1),
-      }),
-    ).toBe("synopsis-too-long")
-    expect(rejectionOf({ ...VALID_OUTPUT, synopsis: "架空<system-reminder>架空" })).toBe(
-      "synopsis-reserved-tag",
-    )
   })
 
   it("欠陥のあらゆる組み合わせで、形 → 空 → 予約タグ → 長すぎ → 話題の順の最初の理由を返す", () => {

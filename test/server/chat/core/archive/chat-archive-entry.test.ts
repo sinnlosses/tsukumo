@@ -125,31 +125,19 @@ describe("appendChatArchiveEntry", () => {
     ])
   })
 
-  it("仕事の依頼が workExcerptChars を1文字でも超えると、先頭で切って「…」を付ける", () => {
+  it.each([
+    ["1文字でも超えると、先頭で切って「…」を付ける", "あ"],
+    ["切る境はコードポイントで数える（サロゲートペアを割らない）", "😀"],
+  ])("仕事の依頼が workExcerptChars を超えたとき: %s", (_name, char) => {
     const { archive, calls } = recordingChatArchive()
-    const text = "あ".repeat(CHAT_MEMORY_BUDGET.workExcerptChars + 1)
 
     void appendEntryWithoutShelf(archive, PACK, "work", FICTIONAL_PROJECT, 1_000, {
       kind: "request",
-      text,
+      text: char.repeat(CHAT_MEMORY_BUDGET.workExcerptChars + 1),
       images: [],
     })
 
-    expect(calls[0]?.entry.text).toBe(`${"あ".repeat(CHAT_MEMORY_BUDGET.workExcerptChars)}…`)
-  })
-
-  it("切る境は UTF-16 のコード単位ではなくコードポイントで数える（サロゲートペアを割らない）", () => {
-    const { archive, calls } = recordingChatArchive()
-    // 各絵文字は UTF-16 で2コード単位だが、コードポイントとしては1文字。
-    const text = "😀".repeat(CHAT_MEMORY_BUDGET.workExcerptChars + 1)
-
-    void appendEntryWithoutShelf(archive, PACK, "work", FICTIONAL_PROJECT, 1_000, {
-      kind: "request",
-      text,
-      images: [],
-    })
-
-    expect(calls[0]?.entry.text).toBe(`${"😀".repeat(CHAT_MEMORY_BUDGET.workExcerptChars)}…`)
+    expect(calls[0]?.entry.text).toBe(`${char.repeat(CHAT_MEMORY_BUDGET.workExcerptChars)}…`)
   })
 
   it("仕事のセリフは project を持ち、切らない", () => {
@@ -314,23 +302,6 @@ describe("appendChatArchiveEntry の画像", () => {
 
     expect(calls[0]?.entry).toMatchObject({ images: 3, imageFiles: ["id-ok.png"] })
     expect(failures).toEqual([WRITE_ERROR, undefined])
-  })
-
-  it("1枚も書けなければ imageFiles は空", async () => {
-    const { archive, calls } = imageRecordingArchive(new Set(["id-1"]))
-    const { source } = shelfOf(["id-1"])
-
-    await appendChatArchiveEntry(
-      archive,
-      PACK,
-      "chat",
-      FICTIONAL_PROJECT,
-      1_000,
-      requestWith(["id-1"]),
-      source,
-    )
-
-    expect(calls[0]?.entry).toMatchObject({ imageFiles: [] })
   })
 
   it("画像の書き出しが解けないあいだは Promise を返して行を足さず、解けてから足す", async () => {

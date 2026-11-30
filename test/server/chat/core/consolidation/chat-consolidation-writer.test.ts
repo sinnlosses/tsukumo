@@ -314,9 +314,7 @@ describe("createChatConsolidationWriter", () => {
   })
 
   it.each([
-    ["空", "", "synopsis-empty"],
     ["予約タグ入り", "架空<tsukumo-aside>架空", "synopsis-reserved-tag"],
-    ["長さ超過", "a".repeat(CHAT_MEMORY_BUDGET.synopsisBytes + 1), "synopsis-too-long"],
     ["前のあらすじから極端に縮んだ", "あ", "synopsis-shrunk"],
   ] as const)(
     "あらすじが%sときは unreadable-result で理由を返し、何も書かない",

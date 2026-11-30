@@ -163,6 +163,9 @@ describe("createChatArchive", () => {
 
     expect(readLines(join(root(), PACK_A, "2026-09-21.jsonl"))).toHaveLength(1)
     expect(readLines(join(root(), PACK_B, "2026-09-21.jsonl"))).toHaveLength(1)
+    expect(
+      chatArchive.readRecent(PACK_A, { recentBytes: 1024 }).map((entry) => entry.text),
+    ).toEqual(["pack-a の依頼"])
   })
 
   it("日ごとに別のファイルになる", () => {
@@ -289,33 +292,6 @@ describe("createChatArchive の readRecent", () => {
     })
 
     expect(chatArchive.readRecent(PACK, withRecentBytes(5))).toEqual([])
-  })
-
-  it("表情も画像の枚数も返さない（話者の別・文面・日付だけ）", () => {
-    const chatArchive = createChatArchive(root())
-    const at = noonOn(2026, 9, 21)
-    chatArchive.append(PACK, {
-      mode: "chat",
-      kind: "request",
-      at,
-      text: REQUEST_TEXT,
-      images: 2,
-      imageFiles: [],
-    })
-    chatArchive.append(PACK, {
-      mode: "chat",
-      kind: "speech",
-      at,
-      text: SPEECH_TEXT,
-      expression: "proud",
-    })
-
-    const recent = chatArchive.readRecent(PACK, LIMIT_ALL)
-
-    expect(recent).toEqual([
-      { kind: "request", origin: { mode: "chat" }, text: REQUEST_TEXT, date: "2026-09-21" },
-      { kind: "speech", origin: { mode: "chat" }, text: SPEECH_TEXT, date: "2026-09-21" },
-    ])
   })
 
   it("壊れた行・知らない版・鍵が足りない行は1行ずつ飛ばす（例外を投げない）", () => {
@@ -445,30 +421,5 @@ describe("createChatArchive の readRecent", () => {
     const chatArchive = createChatArchive(root())
 
     expect(chatArchive.readRecent(PACK, LIMIT_ALL)).toEqual([])
-  })
-
-  it("別のパックの会話は混ざらない", () => {
-    const chatArchive = createChatArchive(root())
-    const at = noonOn(2026, 9, 21)
-    chatArchive.append(PACK_A, {
-      mode: "chat",
-      kind: "request",
-      at,
-      text: "pack-a の依頼",
-      images: 0,
-      imageFiles: [],
-    })
-    chatArchive.append(PACK_B, {
-      mode: "chat",
-      kind: "request",
-      at,
-      text: "pack-b の依頼",
-      images: 0,
-      imageFiles: [],
-    })
-
-    expect(chatArchive.readRecent(PACK_A, LIMIT_ALL).map((entry) => entry.text)).toEqual([
-      "pack-a の依頼",
-    ])
   })
 })

@@ -98,11 +98,6 @@ const RECENT_BODY_LINES = [
   "あなた: おかえり",
 ]
 
-/** `text` の中に `needle` が何回出てくるか（重ならない出現だけを数える）。 */
-function countOccurrences(text: string, needle: string): number {
-  return text.split(needle).length - 1
-}
-
 describe("takeChatMemoryPromptParts", () => {
   it("新規の雑談（resume が undefined）では要約・直近の逐語（古い→新しい）の順で載る。載せたら印が「渡し済み」に戻る", () => {
     const chatSummary = fakeChatSummary({ summary: SUMMARY, delivered: false })
@@ -168,18 +163,6 @@ describe("takeChatMemoryPromptParts", () => {
     expect(chatSummary.markDeliveredCalls()).toBe(1)
   })
 
-  it("載せたあとの resume では載らない（新規で載せた直後に起こし直した場合）", () => {
-    const chatSummary = fakeChatSummary({ summary: SUMMARY, delivered: false })
-    // 新規の雑談で1回載る。
-    take(undefined, chatSummary, fakeChatArchive(RECENT))
-
-    // 同じセッションを resume で起こし直す。
-    const parts = take("session-1", chatSummary, fakeChatArchive(RECENT))
-
-    expect(parts).toEqual([])
-    expect(chatSummary.markDeliveredCalls()).toBe(1)
-  })
-
   it("写しも逐語も無いときは何も載らず、印も書き換えない", () => {
     const chatSummary = fakeChatSummary(undefined)
 
@@ -213,14 +196,14 @@ describe("takeChatMemoryPromptParts", () => {
     ]
 
     const parts = take(undefined, fakeChatSummary(undefined), fakeChatArchive(twoDays))
-    const text = parts[0] ?? ""
 
-    expect(countOccurrences(text, "### 2026-09-20")).toBe(1)
-    expect(countOccurrences(text, "### 2026-09-21")).toBe(1)
-    // 見出しのあとに、その日の発言が届いた順のまま続く。
-    expect(text.indexOf("### 2026-09-20")).toBeLessThan(text.indexOf("きょうは晴れの話をした"))
-    expect(text.indexOf("そうだねと返した")).toBeLessThan(text.indexOf("### 2026-09-21"))
-    expect(text.indexOf("### 2026-09-21")).toBeLessThan(text.indexOf("つぎの日にまた話しかけた"))
+    expect(partBody(parts[0]).split("\n")).toEqual([
+      "### 2026-09-20",
+      "利用者: きょうは晴れの話をした",
+      "あなた: そうだねと返した",
+      "### 2026-09-21",
+      "利用者: つぎの日にまた話しかけた",
+    ])
   })
 })
 

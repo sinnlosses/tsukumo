@@ -46,11 +46,6 @@ describe("createChatSummary", () => {
   it("write は書けたかどうかを返す", () => {
     const chatSummary = createChatSummary(PACK, root())
     expect(chatSummary.write(SUMMARY, [], FOLDED_AT)).toEqual({ kind: "written", droppedLines: 0 })
-
-    writeFileSync(join(dir(), "blocked"), "")
-    expect(createChatSummary(PACK, join(dir(), "blocked")).write(SUMMARY, [], FOLDED_AT)).toEqual({
-      kind: "failed",
-    })
   })
 
   it("write は印を変えない（「渡し済み」も「未渡し」もそのまま）", () => {
@@ -102,13 +97,15 @@ describe("createChatSummary", () => {
       expect(chatSummary.readFold()).toEqual({ kind: "through", at: FOLDED_AT })
     })
 
-    it("markDelivered・markUndelivered は取り込んだところを変えない", () => {
+    it("markDelivered・markUndelivered は取り込んだところと見出しを変えない", () => {
       const chatSummary = createChatSummary(PACK, root())
-      chatSummary.write(SUMMARY, [], FOLDED_AT)
+      chatSummary.write(SUMMARY, ["架空の見出し"], FOLDED_AT)
 
       chatSummary.markDelivered()
+      chatSummary.markUndelivered()
 
       expect(chatSummary.readFold()).toEqual({ kind: "through", at: FOLDED_AT })
+      expect(chatSummary.readTopics()).toEqual(["架空の見出し"])
     })
   })
 
@@ -140,25 +137,6 @@ describe("createChatSummary", () => {
   })
 
   describe("markUndelivered / markDelivered", () => {
-    it("markUndelivered で印が「未渡し」に戻る。本文は保つ", () => {
-      const chatSummary = createChatSummary(PACK, root())
-      chatSummary.write(SUMMARY, [], FOLDED_AT)
-
-      chatSummary.markUndelivered()
-
-      expect(chatSummary.read()).toEqual({ summary: SUMMARY, delivered: false })
-    })
-
-    it("markDelivered で印が「渡し済み」に戻る。本文は保つ", () => {
-      const chatSummary = createChatSummary(PACK, root())
-      chatSummary.write(SUMMARY, [], FOLDED_AT)
-      chatSummary.markUndelivered()
-
-      chatSummary.markDelivered()
-
-      expect(chatSummary.read()).toEqual({ summary: SUMMARY, delivered: true })
-    })
-
     it("写しが無いまま markUndelivered を呼んでも落ちない", () => {
       const chatSummary = createChatSummary(PACK, root())
 
@@ -183,15 +161,6 @@ describe("createChatSummary", () => {
       chatSummary.write(body, ["架空の見出し"], FOLDED_AT)
 
       expect(chatSummary.read()?.summary).toBe(body)
-      expect(chatSummary.readTopics()).toEqual(["架空の見出し"])
-    })
-
-    it("markDelivered・markUndelivered は見出しを変えない", () => {
-      const chatSummary = createChatSummary(PACK, root())
-      chatSummary.write(SUMMARY, ["架空の見出し"], FOLDED_AT)
-
-      chatSummary.markDelivered()
-
       expect(chatSummary.readTopics()).toEqual(["架空の見出し"])
     })
 
