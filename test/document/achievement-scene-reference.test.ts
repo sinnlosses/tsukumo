@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
 import { describe, expect, it } from "vitest"
+
+import { listMarkdownFiles } from "../fixture/markdown-file-list.ts"
 
 // 成果で「数えられない・読めない」場面の名前は、要件定義の「数えられない・読めないとき」の表の
 // 1か所だけに書く。ほかの文書は節の名前で引く。場面の名前は表の「場面」列から読む。
@@ -19,16 +21,6 @@ function readSceneNames(canon: string): readonly string[] {
     .slice(2)
     .map((line) => line.split("|")[1]?.trim() ?? "")
     .filter((name) => name !== "")
-}
-
-function listMarkdownFiles(directory: string): readonly string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name)
-    if (entry.isDirectory()) {
-      return entry.name === "history" ? [] : listMarkdownFiles(path)
-    }
-    return entry.name.endsWith(".md") ? [path] : []
-  })
 }
 
 describe("数えられない・読めないときの場面の名前", () => {

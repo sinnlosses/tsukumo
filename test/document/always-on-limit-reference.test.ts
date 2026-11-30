@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs"
+import { readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -11,6 +11,7 @@ import {
   TASK_WRITING_LIMIT,
 } from "../../scripts/shared/addition-budget.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
+import { listMarkdownFiles } from "../fixture/markdown-file-list.ts"
 
 // 常設の文章の上限の値は、各 LIMIT 定数だけが持つ。
 // 文書は定数の名前で指し、値を字数として書き写さない。
@@ -31,16 +32,6 @@ function findLimitCopies(text: string, limits: readonly number[]): readonly numb
   return limits.filter((limit) => {
     const forms = [String(limit), withThousandsSeparator(limit)]
     return forms.some((form) => new RegExp(`(?<![\\d,])${form} ?字`).test(text))
-  })
-}
-
-function listMarkdownFiles(directory: string): readonly string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name)
-    if (entry.isDirectory()) {
-      return entry.name === "history" ? [] : listMarkdownFiles(path)
-    }
-    return entry.name.endsWith(".md") ? [path] : []
   })
 }
 
