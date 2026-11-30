@@ -201,27 +201,19 @@ describe("changeAppearanceColor", () => {
     },
   )
 
-  it("ground を ink と同じ色にしようとすると、差が足りないことを理由に受け取らない", () => {
-    const next = changeAppearanceColor(
-      DEFAULT_APPEARANCE_COLOR_OVERRIDE,
-      "ground",
-      "#e8e3ea",
-      SHOWN,
-    )
-    expect(next).toEqual({ kind: "low-contrast", key: "ground" })
-  })
-
-  it("ink を ground と同じ色にしようとすると、差が足りないことを理由に受け取らない", () => {
-    const next = changeAppearanceColor(DEFAULT_APPEARANCE_COLOR_OVERRIDE, "ink", "#191720", SHOWN)
-    expect(next).toEqual({ kind: "low-contrast", key: "ink" })
-  })
-
-  it("地を決めたあとの判定は、決めた地を相手に測る", () => {
-    const shown = { ground: "#101820", ink: "#e8e3ea" }
-    expect(
-      changeAppearanceColor(DEFAULT_APPEARANCE_COLOR_OVERRIDE, "ink", "#101820", shown),
-    ).toEqual({ kind: "low-contrast", key: "ink" })
-  })
+  it.each([
+    ["ground", "#e8e3ea", SHOWN],
+    ["ink", "#191720", SHOWN],
+    ["ink", "#101820", { ground: "#101820", ink: "#e8e3ea" }],
+  ] as const)(
+    "%s を相手と同じ色にしようとすると（%s）、差が足りないことを理由に受け取らない",
+    (key, value, shown) => {
+      expect(changeAppearanceColor(DEFAULT_APPEARANCE_COLOR_OVERRIDE, key, value, shown)).toEqual({
+        kind: "low-contrast",
+        key,
+      })
+    },
+  )
 
   it("読めるところまで離れた色は受け取る", () => {
     const next = changeAppearanceColor(DEFAULT_APPEARANCE_COLOR_OVERRIDE, "ink", "#f5f5f5", SHOWN)

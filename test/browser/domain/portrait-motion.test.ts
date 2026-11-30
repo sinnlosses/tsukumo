@@ -22,21 +22,13 @@ describe("resolvePortraitMotion", () => {
     ending: { kind: "failed", failure: { kind: "api-error", error: "overloaded" } },
   } satisfies PortraitMotionInput["turn"]
 
-  it("ターンが失敗で終わった直後（期間の内）は「失敗でびくっ」", () => {
+  it("ターンが失敗で終わった直後（期間の内）は「失敗でびくっ」、期間を過ぎても「完了の反応」を出さない", () => {
     const input: PortraitMotionInput = {
       turn: FAILED_TURN,
       lastToolFailureAt: undefined,
       draftingReport: false,
     }
     expect(resolvePortraitMotion(input, 1000 + FAILURE_MOTION_WINDOW_MS - 1)).toBe("failure")
-  })
-
-  it("失敗で終わったターンには、びくっの期間を過ぎても「完了の反応」を出さない", () => {
-    const input: PortraitMotionInput = {
-      turn: FAILED_TURN,
-      lastToolFailureAt: undefined,
-      draftingReport: false,
-    }
     expect(resolvePortraitMotion(input, 1000 + FAILURE_MOTION_WINDOW_MS)).toBe("reading")
     expect(nextPortraitMotionTransitionDelayMs(input, 1000)).toBe(FAILURE_MOTION_WINDOW_MS)
     expect(nextPortraitMotionTransitionDelayMs(input, 1000 + FAILURE_MOTION_WINDOW_MS)).toBe(
@@ -62,21 +54,22 @@ describe("resolvePortraitMotion", () => {
     expect(resolvePortraitMotion(input, 0)).toBe("waiting")
   })
 
-  it("ターンが終わった直後（期間の内）は「完了の反応」", () => {
-    const input: PortraitMotionInput = {
-      turn: { kind: "finished", startedAt: 0, finishedAt: 1000, ending: { kind: "ended" } },
-      lastToolFailureAt: undefined,
-      draftingReport: false,
-    }
-    expect(resolvePortraitMotion(input, 1000 + SUCCESS_MOTION_WINDOW_MS - 1)).toBe("success")
-  })
-
   const ENDED_TURN = {
     kind: "finished",
     startedAt: 0,
     finishedAt: 1000,
     ending: { kind: "ended" },
   } satisfies PortraitMotionInput["turn"]
+
+  it("ターンが終わった直後（期間の内）は「完了の反応」、期間を過ぎたら「読んでいる」に戻る", () => {
+    const input: PortraitMotionInput = {
+      turn: ENDED_TURN,
+      lastToolFailureAt: undefined,
+      draftingReport: false,
+    }
+    expect(resolvePortraitMotion(input, 1000 + SUCCESS_MOTION_WINDOW_MS - 1)).toBe("success")
+    expect(resolvePortraitMotion(input, 1000 + SUCCESS_MOTION_WINDOW_MS)).toBe("reading")
+  })
 
   it("背景の作業が残ったままターンが閉じたら、跳ねずに「待っている」（歩く）", () => {
     const input: PortraitMotionInput = {
@@ -118,15 +111,6 @@ describe("resolvePortraitMotion", () => {
       backgroundRunning: true,
     }
     expect(resolvePortraitMotion(input, 1000 + FAILURE_MOTION_WINDOW_MS)).toBe("reading")
-  })
-
-  it("完了の反応の期間を過ぎたら「読んでいる」に戻る", () => {
-    const input: PortraitMotionInput = {
-      turn: { kind: "finished", startedAt: 0, finishedAt: 1000, ending: { kind: "ended" } },
-      lastToolFailureAt: undefined,
-      draftingReport: false,
-    }
-    expect(resolvePortraitMotion(input, 1000 + SUCCESS_MOTION_WINDOW_MS)).toBe("reading")
   })
 
   it("ツールが失敗した直後（期間の内）は「失敗でびくっ」", () => {
