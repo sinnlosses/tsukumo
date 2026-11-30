@@ -32,17 +32,12 @@ function statePath(): string {
 }
 
 describe("readRememberedCharacter", () => {
-  it("ファイルが無いときは undefined", () => {
-    expect(readRememberedCharacter(statePath())).toBeUndefined()
-  })
-
-  it("JSON が壊れているときは undefined", () => {
-    writeFileSync(statePath(), "{ 壊れた")
-    expect(readRememberedCharacter(statePath())).toBeUndefined()
-  })
-
-  it("形が違う JSON（character が無い）のときは undefined", () => {
-    writeFileSync(statePath(), JSON.stringify({ other: "value" }))
+  it.each([
+    ["ファイルが無い", undefined],
+    ["JSON が壊れている", "{ 壊れた"],
+    ["形が違う JSON（character が無い）", JSON.stringify({ other: "value" })],
+  ])("%sときは undefined", (_label, content) => {
+    if (content !== undefined) writeFileSync(statePath(), content)
     expect(readRememberedCharacter(statePath())).toBeUndefined()
   })
 })
@@ -55,37 +50,29 @@ describe("readRememberedCharacter", () => {
 // 新しいセッションの既定（モデル・effort・許可モード・図の既定。docs/architecture/screen-design.md「設定の置き場所」）。壊れた
 // state.json でも起動を止めないので、読めないときは同梱の既定へ畳む。
 describe("readRememberedSessionDefault", () => {
-  it("ファイルが無いときは同梱の既定", () => {
-    expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
-  })
+  const VALID = {
+    model: "sonnet",
+    effort: "high",
+    permissionMode: "plan",
+    figurePreference: "text",
+  }
 
-  it("JSON が壊れているときは同梱の既定", () => {
-    writeFileSync(statePath(), "{ 壊れた")
-    expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
-  })
-
-  it("欄が無いときは同梱の既定", () => {
-    writeFileSync(statePath(), JSON.stringify({ character: "tsukumo-spirit" }))
-    expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
-  })
-
-  it("知らないモデル名のときは同梱の既定", () => {
-    writeFileSync(
-      statePath(),
-      JSON.stringify({
-        sessionDefault: { model: "no-such-model", effort: "high", permissionMode: "plan" },
-      }),
-    )
-    expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
-  })
-
-  it("「全部許す」が書かれていても受け付けない（同梱の既定に落ちる）", () => {
-    writeFileSync(
-      statePath(),
-      JSON.stringify({
-        sessionDefault: { model: "sonnet", effort: "high", permissionMode: "bypassPermissions" },
-      }),
-    )
+  it.each([
+    ["ファイルが無い", undefined],
+    ["JSON が壊れている", "{ 壊れた"],
+    ["欄が無い", JSON.stringify({ character: "tsukumo-spirit" })],
+    ["知らないモデル名", JSON.stringify({ sessionDefault: { ...VALID, model: "no-such-model" } })],
+    [
+      "「全部許す」",
+      JSON.stringify({ sessionDefault: { ...VALID, permissionMode: "bypassPermissions" } }),
+    ],
+    [
+      "知らない figurePreference",
+      JSON.stringify({ sessionDefault: { ...VALID, figurePreference: "no-such-preference" } }),
+    ],
+    ["知らない effort", JSON.stringify({ sessionDefault: { ...VALID, effort: "no-such-effort" } })],
+  ])("%sときは4つとも同梱の既定に落ちる", (_label, content) => {
+    if (content !== undefined) writeFileSync(statePath(), content)
     expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
   })
 
@@ -132,50 +119,9 @@ describe("readRememberedSessionDefault", () => {
     })
   })
 
-  it("知らない figurePreference が書かれているときは4つとも同梱の既定に落ちる", () => {
-    writeFileSync(
-      statePath(),
-      JSON.stringify({
-        sessionDefault: {
-          model: "sonnet",
-          effort: "high",
-          permissionMode: "plan",
-          figurePreference: "no-such-preference",
-        },
-      }),
-    )
-    expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
-  })
-
-  it("知らない effort が書かれているときは3つとも同梱の既定に落ちる", () => {
-    writeFileSync(
-      statePath(),
-      JSON.stringify({
-        sessionDefault: { model: "sonnet", effort: "no-such-effort", permissionMode: "plan" },
-      }),
-    )
-    expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
-  })
-
-  it("effort が書かれているときはその値を読める", () => {
-    writeFileSync(
-      statePath(),
-      JSON.stringify({
-        sessionDefault: {
-          model: "sonnet",
-          effort: "high",
-          permissionMode: "plan",
-          figurePreference: "text",
-        },
-      }),
-    )
-
-    expect(readRememberedSessionDefault(statePath())).toEqual({
-      model: "sonnet",
-      effort: "high",
-      permissionMode: "plan",
-      figurePreference: "text",
-    })
+  it("全部の欄が書かれているときはその値を読める", () => {
+    writeFileSync(statePath(), JSON.stringify({ sessionDefault: VALID }))
+    expect(readRememberedSessionDefault(statePath())).toEqual(VALID)
   })
 })
 
@@ -186,46 +132,30 @@ describe("writeRememberedSessionDefault", () => {
 
   // 同じファイルを2つの口が書くので、片方の書き込みがもう片方を消さないことを見る
   // （書き込みはファイル丸ごとの置き換え。`writeRememberedSessionDefault`）。
-  it("既定を書いても覚えたキャラクターは残る", () => {
+  it("既定を書いても覚えたキャラクターは残り、キャラクターを覚え直しても既定は残る", () => {
+    const wanted = {
+      model: "sonnet",
+      effort: "high",
+      permissionMode: "plan",
+      figurePreference: "text",
+    } as const
     writeRememberedCharacter("tsukumo", statePath())
-    writeRememberedSessionDefault(
-      { model: "sonnet", effort: "high", permissionMode: "plan", figurePreference: "text" },
-      statePath(),
-    )
-
+    writeRememberedSessionDefault(wanted, statePath())
     expect(readRememberedCharacter(statePath())).toBe("tsukumo")
-    expect(readRememberedSessionDefault(statePath())).toEqual({
-      model: "sonnet",
-      effort: "high",
-      permissionMode: "plan",
-      figurePreference: "text",
-    })
-  })
+    expect(readRememberedSessionDefault(statePath())).toEqual(wanted)
 
-  it("キャラクターを覚え直しても既定は残る", () => {
-    writeRememberedSessionDefault(
-      { model: "sonnet", effort: "high", permissionMode: "plan", figurePreference: "text" },
-      statePath(),
-    )
     writeRememberedCharacter("kagami", statePath())
-
-    expect(readRememberedSessionDefault(statePath())).toEqual({
-      model: "sonnet",
-      effort: "high",
-      permissionMode: "plan",
-      figurePreference: "text",
-    })
+    expect(readRememberedSessionDefault(statePath())).toEqual(wanted)
     expect(readRememberedCharacter(statePath())).toBe("kagami")
   })
 })
 
 describe("readRememberedBackgroundModels", () => {
-  it("ファイルが無いときは4つとも同梱の既定", () => {
-    expect(readRememberedBackgroundModels(statePath())).toEqual(BUILTIN_BACKGROUND_MODELS)
-  })
-
-  it("欄が無いときは4つとも同梱の既定", () => {
-    writeFileSync(statePath(), JSON.stringify({ character: "tsukumo" }))
+  it.each([
+    ["ファイルが無い", undefined],
+    ["欄が無い", JSON.stringify({ character: "tsukumo" })],
+  ])("%sときは4つとも同梱の既定", (_label, content) => {
+    if (content !== undefined) writeFileSync(statePath(), content)
     expect(readRememberedBackgroundModels(statePath())).toEqual(BUILTIN_BACKGROUND_MODELS)
   })
 
@@ -279,12 +209,12 @@ describe("writeRememberedBackgroundModels", () => {
 
   it("キャラクターを覚え直しても裏方のモデルは残る", () => {
     writeRememberedBackgroundModels(
-      { ...BUILTIN_BACKGROUND_MODELS, characterGeneration: "sonnet" },
+      { ...BUILTIN_BACKGROUND_MODELS, chatConsolidation: "sonnet" },
       statePath(),
     )
     writeRememberedCharacter("kagami", statePath())
 
-    expect(readRememberedBackgroundModels(statePath()).characterGeneration).toBe("sonnet")
+    expect(readRememberedBackgroundModels(statePath()).chatConsolidation).toBe("sonnet")
   })
 })
 
