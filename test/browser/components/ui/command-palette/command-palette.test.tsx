@@ -101,22 +101,28 @@ describe("CommandPalette（ui）", () => {
     expect(highlighted()).toBe("beta")
   })
 
-  it("Enter で選んだ行の id を onRun に渡し、onClose も呼ぶ", async () => {
+  it.each([
+    [
+      "Enter で選んだ行",
+      "beta",
+      () => {
+        fireEvent.keyDown(search(), { key: "ArrowDown" })
+        fireEvent.keyDown(search(), { key: "Enter" })
+      },
+    ],
+    [
+      "行のクリックでその行",
+      "gamma",
+      () => {
+        fireEvent.click(screen.getByRole("option", { name: /ガンマ/ }))
+      },
+    ],
+  ] as const)("%s の id を onRun に渡し、onClose も呼ぶ", async (_name, id, act) => {
     const onRun = vi.fn<(id: string) => void>()
     const onClose = vi.fn<() => void>()
     await renderPalette({ onRun, onClose })
-    fireEvent.keyDown(search(), { key: "ArrowDown" })
-    fireEvent.keyDown(search(), { key: "Enter" })
-    expect(onRun).toHaveBeenCalledWith("beta")
-    expect(onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it("行のクリックでもその行の id を onRun に渡し、onClose も呼ぶ", async () => {
-    const onRun = vi.fn<(id: string) => void>()
-    const onClose = vi.fn<() => void>()
-    await renderPalette({ onRun, onClose })
-    fireEvent.click(screen.getByRole("option", { name: /ガンマ/ }))
-    expect(onRun).toHaveBeenCalledWith("gamma")
+    act()
+    expect(onRun).toHaveBeenCalledWith(id)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

@@ -55,11 +55,12 @@ describe("Table", () => {
     expect(table.querySelector("tfoot td")?.textContent).toBe("合計")
   })
 
-  it("揃えは text-align に写り、左は何も付けない", () => {
+  it("揃えは text-align に写り（左は何も付けない）、span は colspan に写る", () => {
     renderTable("unspecified")
     expect(screen.getByRole("columnheader", { name: "件数" }).style.textAlign).toBe("right")
     expect(screen.getByRole("cell", { name: "中身" }).style.textAlign).toBe("center")
     expect(screen.getByRole("cell", { name: "合計" }).style.textAlign).toBe("")
+    expect(screen.getByRole("cell", { name: "中身" }).getAttribute("colspan")).toBe("2")
   })
 
   it("sort は aria-sort に写り、unspecified は付けない", () => {
@@ -70,10 +71,5 @@ describe("Table", () => {
     cleanup()
     renderTable("unspecified")
     expect(screen.getByRole("columnheader", { name: "件数" }).hasAttribute("aria-sort")).toBe(false)
-  })
-
-  it("span は colspan に写る", () => {
-    renderTable("unspecified")
-    expect(screen.getByRole("cell", { name: "中身" }).getAttribute("colspan")).toBe("2")
   })
 })

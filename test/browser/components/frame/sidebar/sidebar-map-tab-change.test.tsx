@@ -13,9 +13,10 @@ import {
   WHOLE,
   box,
   currentFetchStub,
+  describeBox,
+  openLayer,
   ready,
   registerMapTabCleanup,
-  renderSidebar,
   stubFetch,
 } from "./sidebar-map-tab-fixture.tsx"
 
@@ -24,34 +25,24 @@ registerMapTabCleanup()
 describe("Sidebar の地図のタブ", () => {
   describe("変更頻度（30日）の節", () => {
     async function descriptionOf(overrides: Partial<MapViewBox>): Promise<string> {
-      renderSidebar(
-        rpcOutput({
-          ...ready(),
-          view: { ...WHOLE, boxes: [box("alpha", { title: "アルファ", ...overrides })] },
-        }),
+      await describeBox(
+        { ...WHOLE, boxes: [box("alpha", { title: "アルファ", ...overrides })] },
+        "アルファ",
       )
-      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
       fireEvent.click(screen.getByRole("radio", { name: "変化" }))
       return screen.getByRole("region", { name: "アルファの説明" }).textContent
     }
 
     it("構造では変更頻度の節が出ない", async () => {
-      renderSidebar(
-        rpcOutput({
-          ...ready(),
-          view: {
-            ...WHOLE,
-            boxes: [box("alpha", { title: "アルファ", changeFrequency: { commitCount: 9 } })],
-          },
-        }),
+      const text = await describeBox(
+        {
+          ...WHOLE,
+          boxes: [box("alpha", { title: "アルファ", changeFrequency: { commitCount: 9 } })],
+        },
+        "アルファ",
       )
-      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
 
-      expect(screen.getByRole("region", { name: "アルファの説明" }).textContent).not.toContain(
-        "変更頻度",
-      )
+      expect(text).not.toContain("変更頻度")
     })
 
     it("commits の数と最終更新の日が出る", async () => {
@@ -85,23 +76,19 @@ describe("Sidebar の地図のタブ", () => {
     })
 
     it("この図での順は、同じ縮尺で外部でなく集計のある相手の中で数える", async () => {
-      renderSidebar(
-        rpcOutput({
-          ...ready(),
-          view: {
-            ...WHOLE,
-            boxes: [
-              box("alpha", { title: "アルファ", changeFrequency: { commitCount: 5 } }),
-              box("beta", { title: "ベータ", changeFrequency: { commitCount: 9 } }),
-              box("gamma", { title: "ガンマ", changeFrequency: { commitCount: 1 } }),
-              box("ext", { title: "外", external: true }),
-              box("none", { title: "未集計" }),
-            ],
-          },
-        }),
+      await describeBox(
+        {
+          ...WHOLE,
+          boxes: [
+            box("alpha", { title: "アルファ", changeFrequency: { commitCount: 5 } }),
+            box("beta", { title: "ベータ", changeFrequency: { commitCount: 9 } }),
+            box("gamma", { title: "ガンマ", changeFrequency: { commitCount: 1 } }),
+            box("ext", { title: "外", external: true }),
+            box("none", { title: "未集計" }),
+          ],
+        },
+        "アルファ",
       )
-      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
       fireEvent.click(screen.getByRole("radio", { name: "変化" }))
 
       const text = screen.getByRole("region", { name: "アルファの説明" }).textContent
@@ -109,21 +96,17 @@ describe("Sidebar の地図のタブ", () => {
     })
 
     it("何も選ばないと、集計のあるモジュールを commits の多い順に出す", async () => {
-      renderSidebar(
-        rpcOutput({
-          ...ready(),
-          view: {
-            ...WHOLE,
-            boxes: [
-              box("alpha", { title: "アルファ", changeFrequency: { commitCount: 5 } }),
-              box("beta", { title: "ベータ", changeFrequency: { commitCount: 9 } }),
-              box("none", { title: "未集計" }),
-            ],
-          },
-        }),
+      await openLayer(
+        {
+          ...WHOLE,
+          boxes: [
+            box("alpha", { title: "アルファ", changeFrequency: { commitCount: 5 } }),
+            box("beta", { title: "ベータ", changeFrequency: { commitCount: 9 } }),
+            box("none", { title: "未集計" }),
+          ],
+        },
+        "変化",
       )
-      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-      fireEvent.click(await screen.findByRole("radio", { name: "変化" }))
 
       const text = screen.getByRole("region", { name: "リポジトリの概要" }).textContent
       expect(text).toContain("変更の多い順（30日の commits）")

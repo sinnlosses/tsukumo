@@ -1,24 +1,19 @@
-import { QueryClientProvider } from "@tanstack/react-query"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
-import { Sidebar } from "../../../../../src/browser/components/frame/sidebar/sidebar.tsx"
 import { useArchitectureMapSelection } from "../../../../../src/browser/features/architecture-map/architecture-map-selection.ts"
 import type { MapViewBox } from "../../../../../src/shared/architecture-map/map-view.ts"
-import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
-import { createTestQueryClient } from "../../../query-client.tsx"
 import { rpcError, rpcOutput } from "../../../rpc-fetch-stub.ts"
-import { putSession } from "../../../session-store.ts"
 import {
   SMALL,
   WHOLE,
   box,
   currentFetchStub,
-  isMapViewCall,
+  describeBox,
   ready,
+  recordOpenFile,
   registerMapTabCleanup,
   renderSidebar,
-  stubFetch,
 } from "./sidebar-map-tab-fixture.tsx"
 
 registerMapTabCleanup()
@@ -139,34 +134,22 @@ describe("Sidebar の地図のタブ", () => {
   it("つながりは向きで分かれて多い順に並び、4件目からは「ほか n モジュール」を押すと出る", async () => {
     const others = ["p", "q", "r", "s", "t"].map((id) => box(id, { title: `相手${id}` }))
     const counts = [2, 9, 5, 7, 1]
-    stubFetch((call) =>
-      isMapViewCall(call.procedure)
-        ? rpcOutput({
-            ...ready(),
-            view: {
-              ...WHOLE,
-              boxes: [box("alpha", { title: "アルファ" }), ...others],
-              edges: [
-                ...others.map((other, index) => ({
-                  from: "alpha",
-                  to: other.id,
-                  count: counts[index] ?? 0,
-                  undeclared: false,
-                })),
-                { from: "p", to: "alpha", count: 3, undeclared: false },
-              ],
-            },
-          })
-        : rpcError(500),
+    await describeBox(
+      {
+        ...WHOLE,
+        boxes: [box("alpha", { title: "アルファ" }), ...others],
+        edges: [
+          ...others.map((other, index) => ({
+            from: "alpha",
+            to: other.id,
+            count: counts[index] ?? 0,
+            undeclared: false,
+          })),
+          { from: "p", to: "alpha", count: 3, undeclared: false },
+        ],
+      },
+      "アルファ",
     )
-    putSession({ ...INITIAL_SESSION_STATE })
-    render(
-      <QueryClientProvider client={createTestQueryClient()}>
-        <Sidebar />
-      </QueryClientProvider>,
-    )
-    fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-    fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
 
     const region = screen.getByRole("region", { name: "アルファの説明" })
     const items = () => Array.from(region.querySelectorAll("li")).map((li) => li.textContent)
@@ -179,15 +162,10 @@ describe("Sidebar の地図のタブ", () => {
 
   describe("ファイル数と子モジュール数の札", () => {
     async function descriptionOf(overrides: Partial<MapViewBox>): Promise<string> {
-      renderSidebar(
-        rpcOutput({
-          ...ready(),
-          view: { ...WHOLE, boxes: [box("alpha", { title: "アルファ", ...overrides })] },
-        }),
+      return describeBox(
+        { ...WHOLE, boxes: [box("alpha", { title: "アルファ", ...overrides })] },
+        "アルファ",
       )
-      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
-      return screen.getByRole("region", { name: "アルファの説明" }).textContent
     }
 
     it("数があると「1,032 files」と「子モジュール 18」が出る", async () => {
@@ -215,37 +193,20 @@ describe("Sidebar の地図のタブ", () => {
   describe("エントリポイントの節", () => {
     it("入口のある箱は末尾の2区切りの字が並び、行を押すと全パスで host.openFile を1回送る", async () => {
       const sent: unknown[] = []
-      stubFetch((call) =>
-        isMapViewCall(call.procedure)
-          ? rpcOutput({
-              ...ready(),
-              view: {
-                ...WHOLE,
-                boxes: [
-                  box("alpha", {
-                    title: "アルファ",
-                    entrypoints: ["src/alpha/view/view.tsx", "src/alpha/index.ts"],
-                  }),
-                ],
-              },
-            })
-          : rpcError(500),
+      const text = await describeBox(
+        {
+          ...WHOLE,
+          boxes: [
+            box("alpha", {
+              title: "アルファ",
+              entrypoints: ["src/alpha/view/view.tsx", "src/alpha/index.ts"],
+            }),
+          ],
+        },
+        "アルファ",
+        recordOpenFile(sent),
       )
-      putSession({ ...INITIAL_SESSION_STATE }, (command) => {
-        if (command.procedure === "host.openFile") {
-          sent.push(command.path)
-        }
-      })
-      render(
-        <QueryClientProvider client={createTestQueryClient()}>
-          <Sidebar />
-        </QueryClientProvider>,
-      )
-      fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-      fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
-
-      const region = screen.getByRole("region", { name: "アルファの説明" })
-      expect(region.textContent).toContain("エントリポイント")
+      expect(text).toContain("エントリポイント")
       expect(screen.getByRole("button", { name: "alpha/index.ts" })).toBeTruthy()
       fireEvent.click(screen.getByRole("button", { name: "view/view.tsx" }))
 
@@ -269,41 +230,27 @@ describe("Sidebar の地図のタブ", () => {
 
   it("ADR の節に番号と題が並び、行を押すとそのパスで host.openFile を1回送る", async () => {
     const sent: unknown[] = []
-    stubFetch((call) =>
-      isMapViewCall(call.procedure)
-        ? rpcOutput({
-            ...ready(),
-            view: {
-              ...WHOLE,
-              boxes: [
-                box("alpha", {
-                  title: "アルファ",
-                  adrs: [
-                    { path: "notes/0001-a.txt", number: "0001", title: "架空の第1の決定" },
-                    { path: "notes/9-b.txt", title: "notes/9-b.txt" },
-                  ],
-                }),
-              ],
-            },
-          })
-        : rpcError(500),
+    await describeBox(
+      {
+        ...WHOLE,
+        boxes: [
+          box("alpha", {
+            title: "アルファ",
+            adrs: [
+              { path: "notes/0001-a.txt", number: "0001", title: "架空の第1の決定" },
+              { path: "notes/9-b.txt", title: "notes/9-b.txt" },
+            ],
+          }),
+        ],
+      },
+      "アルファ",
+      recordOpenFile(sent),
     )
-    putSession({ ...INITIAL_SESSION_STATE }, (command) => {
-      if (command.procedure === "host.openFile") {
-        sent.push(command.path)
-      }
-    })
-    render(
-      <QueryClientProvider client={createTestQueryClient()}>
-        <Sidebar />
-      </QueryClientProvider>,
-    )
-    fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-    fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
     fireEvent.click(screen.getByRole("radio", { name: "理由" }))
 
-    const region = screen.getByRole("region", { name: "アルファの説明" })
-    expect(region.textContent).toContain("決定の記録")
+    expect(screen.getByRole("region", { name: "アルファの説明" }).textContent).toContain(
+      "決定の記録",
+    )
     expect(screen.getByRole("button", { name: "notes/9-b.txt" })).toBeTruthy()
     fireEvent.click(screen.getByRole("button", { name: "0001 架空の第1の決定" }))
 
@@ -314,34 +261,20 @@ describe("Sidebar の地図のタブ", () => {
 
   it("パスは畳んだ1件を出し、3件を超える箱は「ほか n 件」を押すと全部が出る", async () => {
     const many = ["a/**", "b/**", "c/**", "d/**", "e/**"]
-    stubFetch((call) =>
-      isMapViewCall(call.procedure)
-        ? rpcOutput({
-            ...ready(),
-            view: {
-              ...WHOLE,
-              boxes: [
-                box("alpha", {
-                  title: "アルファ",
-                  paths: ["src/alpha/a/*"],
-                  foldedPaths: ["src/alpha/**"],
-                }),
-                box("beta", { title: "ベータ", paths: many, foldedPaths: many }),
-              ],
-            },
-          })
-        : rpcError(500),
+    const alpha = await describeBox(
+      {
+        ...WHOLE,
+        boxes: [
+          box("alpha", {
+            title: "アルファ",
+            paths: ["src/alpha/a/*"],
+            foldedPaths: ["src/alpha/**"],
+          }),
+          box("beta", { title: "ベータ", paths: many, foldedPaths: many }),
+        ],
+      },
+      "アルファ",
     )
-    putSession({ ...INITIAL_SESSION_STATE })
-    render(
-      <QueryClientProvider client={createTestQueryClient()}>
-        <Sidebar />
-      </QueryClientProvider>,
-    )
-    fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
-
-    fireEvent.click(await screen.findByRole("button", { name: "アルファ" }))
-    const alpha = screen.getByRole("region", { name: "アルファの説明" }).textContent
     expect(alpha).toContain("パス")
     expect(alpha).toContain("src/alpha/**")
     expect(alpha).not.toContain("src/alpha/a/*")

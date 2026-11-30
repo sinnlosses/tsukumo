@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach } from "vitest"
 
 import { Sidebar } from "../../../../../src/browser/components/frame/sidebar/sidebar.tsx"
@@ -13,11 +13,12 @@ import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session
 import { createTestQueryClient } from "../../../query-client.tsx"
 import {
   rpcError,
+  rpcOutput,
   stubRpcFetch,
   type RpcFetchStub,
   type RpcStubReply,
 } from "../../../rpc-fetch-stub.ts"
-import { putSession } from "../../../session-store.ts"
+import { putSession, type CommandSpy } from "../../../session-store.ts"
 
 let fetchStub: RpcFetchStub | undefined = undefined
 
@@ -100,6 +101,44 @@ export function ready(): MapViewResponse {
     overview: "架空のリポジトリの概要",
     view: WHOLE,
   }
+}
+
+export function renderMapView(view: MapView, onCommand?: CommandSpy): void {
+  fetchStub = stubRpcFetch((call) =>
+    isMapViewCall(call.procedure) ? rpcOutput({ ...ready(), view }) : rpcError(500),
+  )
+  putSession({ ...INITIAL_SESSION_STATE }, onCommand)
+  render(
+    <QueryClientProvider client={createTestQueryClient()}>
+      <Sidebar />
+    </QueryClientProvider>,
+  )
+}
+
+export function recordOpenFile(sent: unknown[]): CommandSpy {
+  return (command) => {
+    if (command.procedure === "host.openFile") {
+      sent.push(command.path)
+    }
+  }
+}
+
+export async function openLayer(view: MapView, layer: string): Promise<void> {
+  renderMapView(view)
+  fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+  fireEvent.click(await screen.findByRole("radio", { name: layer }))
+}
+
+/** 地図のタブを開き、箱 `title` を押して、その説明の枠の字を返す。 */
+export async function describeBox(
+  view: MapView,
+  title: string,
+  onCommand?: CommandSpy,
+): Promise<string> {
+  renderMapView(view, onCommand)
+  fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
+  fireEvent.click(await screen.findByRole("button", { name: title }))
+  return screen.getByRole("region", { name: `${title}の説明` }).textContent
 }
 
 export function renderSidebar(reply: RpcStubReply, stateOverrides = {}): void {

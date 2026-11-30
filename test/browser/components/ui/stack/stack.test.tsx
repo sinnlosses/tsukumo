@@ -45,22 +45,14 @@ describe("Stack", () => {
     expect(element.tagName).toBe("SECTION")
   })
 
-  it("name: none は aria-label も aria-labelledby も付けない", () => {
-    const element = renderedElement(BASE_PROPS)
-    expect(element.hasAttribute("aria-label")).toBe(false)
-    expect(element.hasAttribute("aria-labelledby")).toBe(false)
-  })
-
-  it("name: label は aria-label に文字列を付ける", () => {
-    const element = renderedElement({ ...BASE_PROPS, name: { kind: "label", label: "dummy-name" } })
-    expect(element.getAttribute("aria-label")).toBe("dummy-name")
-    expect(element.hasAttribute("aria-labelledby")).toBe(false)
-  })
-
-  it("name: labelledby は aria-labelledby に id を付ける", () => {
-    const element = renderedElement({ ...BASE_PROPS, name: { kind: "labelledby", id: "dummy-id" } })
-    expect(element.getAttribute("aria-labelledby")).toBe("dummy-id")
-    expect(element.hasAttribute("aria-label")).toBe(false)
+  it.each([
+    ["none", { kind: "none" }, null, null],
+    ["label", { kind: "label", label: "dummy-name" }, "dummy-name", null],
+    ["labelledby", { kind: "labelledby", id: "dummy-id" }, null, "dummy-id"],
+  ] as const)("name: %s が付ける名前の属性", (_kind, name, label, labelledby) => {
+    const element = renderedElement({ ...BASE_PROPS, name })
+    expect(element.getAttribute("aria-label")).toBe(label)
+    expect(element.getAttribute("aria-labelledby")).toBe(labelledby)
   })
 
   it("ref に描いた要素が入る", () => {

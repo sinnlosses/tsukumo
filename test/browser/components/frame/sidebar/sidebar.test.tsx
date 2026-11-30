@@ -72,17 +72,11 @@ describe("Sidebar のタスクの節", () => {
     expect(screen.queryByRole("region", { name: "タスク" })).toBeNull()
   })
 
-  it(".beads が無いと分かっていなければ節を出し、見出しに歯車は無い", () => {
+  it(".beads が無いと分かっていなければ節を出し、見出しに歯車は無く「最新化」と「一覧を見る」が並ぶ", () => {
     renderSidebar({})
 
     const section = screen.getByRole("region", { name: "タスク" })
     expect(section.querySelector('button[aria-label="設定"]')).toBeNull()
-  })
-
-  it("見出しに「最新化」と「一覧を見る」が並ぶ", () => {
-    renderSidebar({})
-
-    const section = screen.getByRole("region", { name: "タスク" })
     expect(section.querySelector('button[aria-label="最新化"]')).not.toBeNull()
     expect(section.textContent).toContain("一覧を見る")
   })
@@ -168,12 +162,11 @@ describe("Sidebar（雑談中）", () => {
     expect(screen.queryByText(/まだ話題が無い/u)).toBeNull()
   })
 
-  it("定着を止めていなければ、止めた旨の1行は出さない", () => {
+  it("定着を止めていれば、止めた旨の1行を最近の話題に出し、止めていなければ出さない", () => {
     renderSidebar(CHAT_STATE)
     expect(screen.queryByText(/雑談の記憶の畳みを止めた/u)).toBeNull()
-  })
+    cleanup()
 
-  it("定着を止めていれば、止めた旨の1行を最近の話題に出す", () => {
     renderSidebar({ ...CHAT_STATE, chatConsolidationHalt: { halted: true, failures: 3 } })
     expect(screen.getByText("雑談の記憶の畳みを止めた（3 回続けて失敗）")).toBeDefined()
   })
