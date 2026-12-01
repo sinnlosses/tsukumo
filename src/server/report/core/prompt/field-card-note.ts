@@ -82,7 +82,7 @@ export const REPORT_FIELD_CARD_NOTES = {
   waitingLine:
     "speak と同じ text と expression。利用者が次の依頼を送らないまましばらく経ったら、吹き出しに1回だけ出る。" +
     "次の一手の候補を言う一言にし（いまの様子があればそれも）、closing とレポートの中身を言い直さない。" +
-    "省くと書かせた待ちの行、それも無ければ tsukumo の既定の1文が出る。",
+    "favor やお願いの答え待ちを残したレポートでは、それに応えることを次の一手にし、別のタスクを勧めない。",
 } as const satisfies Record<
   keyof typeof REPORT_FIELD_DESCRIPTIONS | "figure" | "workPlanClosing" | "keyFigures",
   string

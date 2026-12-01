@@ -129,11 +129,13 @@ export function reportTool(
  * 組んだ値で省けない欄。モデルに渡す schema ではどれも任意で、省いた欄は差し戻した呼び出しから引き継ぐ。
  * `sessionRemaining` は作業を終えた（`task.outcome` が `finished`）ときだけ省ける。
  * `figure` は省ける（省くと図なしとして描かれる）。
+ * `waitingLine` を省けないのは、省くと待ちの吹き出しがレポートの中身を知らない控えの行になるため。
  */
 const ALL_REQUIRED_REPORT_FIELDS = [
   "conclusion",
   "sessionRemaining",
   "closing",
+  "waitingLine",
 ] as const satisfies readonly ReportArgumentField[]
 
 function requiredFieldsOf(report: { readonly task: ReportTask }): readonly ReportArgumentField[] {

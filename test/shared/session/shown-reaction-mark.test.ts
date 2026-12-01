@@ -151,6 +151,26 @@ describe("shownReaction の印を持つ文への値の差し込み", () => {
     expect(lineText(recorded, NO_WELCOME_HEAD, LATER + 1)).toBe("架空のX-001から")
   })
 
+  it("待ちの行は、レポートがお願いか答え待ちを残したら、着手できるタスクがあっても印の無い文を出す", () => {
+    const favor = reportEvent({ favor: "架空のお願い" })
+    const awaiting = reportEvent({
+      task: {
+        kind: "task",
+        id: "X-002",
+        name: "架空の作業",
+        outcome: "awaiting-answer",
+        genre: "work",
+      },
+    })
+
+    expect(lineText(stateAfter([TASKS, REACTED, REQUEST, favor, COMPLETED]), CARD, LATER)).toBe(
+      "架空の待ち",
+    )
+    expect(lineText(stateAfter([TASKS, REACTED, REQUEST, awaiting, COMPLETED]), CARD, LATER)).toBe(
+      "架空の待ち",
+    )
+  })
+
   it("待ちの一言があれば、札があってもそれが出る", () => {
     expect(
       lineText(stateAfter([REACTED, REQUEST, SPEECH, WAITING_SPEECH, COMPLETED]), CARD, LATER),

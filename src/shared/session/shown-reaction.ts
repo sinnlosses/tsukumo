@@ -305,18 +305,37 @@ function markValue(
         ? { kind: "value", text: resetTimeText(state.rateLimit.resetsAt, now) }
         : NO_MARK_VALUE
     case "idle": {
+      // 利用者の番が残るレポートのあとに別のタスクを名指すと、残した番と食い違う。
+      if (lastReportLeavesUserTurn(state.records)) {
+        return NO_MARK_VALUE
+      }
       const next = readyTasksInOrder(state.tasks)[0]
       return next === undefined ? NO_MARK_VALUE : { kind: "value", text: next.id }
     }
   }
 }
 
+/** いちばん新しい依頼より後の最後の `report` が、利用者の番（お願い・答え待ち）を残したか。 */
+function lastReportLeavesUserTurn(records: readonly SessionRecord[]): boolean {
+  const report = lastReport(records)
+  return (
+    report?.kind === "report" &&
+    (report.favor.trim() !== "" ||
+      (report.task.kind === "task" && report.task.outcome === "awaiting-answer"))
+  )
+}
+
 /** いちばん新しい依頼より後の最後の `report` の待ちの一言。`report` が無ければ書かれていないのと同じ `none`。 */
 function lastWaitingLine(records: readonly SessionRecord[]): ReportWaitingLine {
-  const report = records
+  const report = lastReport(records)
+  return report?.kind === "report" ? report.waitingLine : NO_WAITING_LINE
+}
+
+/** いちばん新しい依頼より後の最後の `report`。 */
+function lastReport(records: readonly SessionRecord[]) {
+  return records
     .slice(records.findLastIndex(isRequestRecord) + 1)
     .findLast((record) => record.kind === "report")
-  return report?.kind === "report" ? report.waitingLine : NO_WAITING_LINE
 }
 
 function reactionLineOf({ text, expression }: ReactionLine): ReactionLine {

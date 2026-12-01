@@ -158,25 +158,23 @@ describe("report でターンを閉じる", () => {
     expect(await inSections([5, 3])).toMatchObject({ isError: false })
   })
 
-  it("waitingLine・sessionSummary を省いた report は通り、ターンを閉じる", async () => {
+  it("sessionSummary を省いた report は通り、waitingLine を省いた report は差し戻す", async () => {
     const minimal = {
       conclusion: ["架空の結論"],
       figure: FIGURE,
       closing: CLOSING,
       sessionRemaining: REMAINING,
+      waitingLine: WAITING_LINE,
     }
+    const { waitingLine: _waitingLine, ...withoutWaitingLine } = minimal
 
     expect(await callReport(workServer(), minimal)).toMatchObject({
       isError: false,
       endsTurn: true,
     })
-    expect(
-      await callReport(workServer(), {
-        ...minimal,
-        sessionSummary: SESSION_SUMMARY,
-        waitingLine: WAITING_LINE,
-      }),
-    ).toMatchObject({ isError: false, endsTurn: true })
+    const rejected = await callReport(workServer(), withoutWaitingLine)
+    expect(rejected).toMatchObject({ isError: true, endsTurn: false })
+    expect(rejected.text).toContain("waitingLine")
   })
 
   it("sessionRemaining は task.outcome が finished のときだけ省ける", async () => {
@@ -184,6 +182,7 @@ describe("report でターンを閉じる", () => {
       conclusion: ["架空の結論"],
       figure: FIGURE,
       closing: CLOSING,
+      waitingLine: WAITING_LINE,
     }
     const task = (outcome: string) => ({ id: "T-1", name: "架空の作業", outcome })
 
