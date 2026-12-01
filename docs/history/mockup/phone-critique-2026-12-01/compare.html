@@ -30,29 +30,48 @@
 <body>
 <h1>スマホ幅（390×844）の会話画面の改善の見本</h1>
 <p>土台は疑似セッション（架空の会話）の実物の画面。改善後は CSS/JS を差し込んで描き直したもので、ソースは変えていない。画像はスマホの実寸（390px・一部 360px）のまま並べ、拡大していない。</p>
-<p>撮った場面は4つ。答え待ち（phone-inquiry-pick）・レポート（report-before-after）・作業中（current-work-running を3手目で止めたもの）・迎える場面（welcome-recommendation）。数はブラウザの中で測った値で、コントラスト比は字の箱の画素の中央値を背景とし、計算された字の色を重ねて求めた。</p>
+<p>撮った場面は4つ。答え待ち（phone-inquiry-pick）・レポート（report-before-after）・作業中（current-work-running を3手目で止めたもの）・迎える場面（welcome-recommendation）。数はブラウザの中で測った値で、コントラスト比は字の箱の画素の中央値を背景とし、計算された字の色を重ねて求めた。キャラクターは撮影の時点で手元に選ばれていた「つくも」。</p>
 
 <section>
-<h2>1. 読む・答える場面で立ち絵の段を細くする<small>P1</small></h2>
+<h2>1. 本文の場所を増やす（立ち絵は縮めない）<small>P1</small></h2>
 <dl>
   <dt>問題</dt><dd>立ち絵の段が 174px を取り、答え待ちではメインビューが 56px しか残らない。レポートでも 447px（画面の 53%）。</dd>
-  <dt>直した形</dt><dd>読む・答える場面だけ、立ち絵の段を「48px の丸い顔（立ち絵の上半身を切り抜く）＋1行の吹き出し＋時刻」の 64px に縮める。吹き出しは1行に収まらないと末尾を「…」で切る（押すと今のとおりセリフへ戻れる）。足元のアイテムと漫符は細い段では出さない。作業中と迎える場面は今の大きさのまま。</dd>
-  <dt>測った数</dt><dd>
-    <table>
-      <tr><th>場面</th><th>立ち絵の段</th><th>メインビューの高さ</th></tr>
-      <tr><td>答え待ち</td><td class="n">174 → 64px</td><td class="n up">56 → 166px（約3倍）</td></tr>
-      <tr><td>レポート</td><td class="n">174 → 64px</td><td class="n up">447 → 557px（画面の 53% → 66%）</td></tr>
-    </table>
-  </dd>
+  <dt>取り下げ</dt><dd>最初の見本では立ち絵を 48px の丸い顔に縮めたが、「立ち絵は小さくしたくない（キャラと楽しく仕事がしたいので寂しい）」という声を受けて取り下げた。代わりに、立ち絵を今の大きさ・位置のまま本文の場所を増やす案を2つ撮った。</dd>
+  <dt>測り方</dt><dd>「読める面積」は本文の箱（余白を除く）の幅×高さから、立ち絵の箱と吹き出しの箱に重なる部分を引いた値。「字の面積」は、実際に字が載っている行の矩形の合計（立ち絵に重ならない部分と重なる部分に分けた）。レポートは上側が画像なので、字の面積は今と変わらない。</dd>
 </dl>
+
+<h2 style="margin-top:20px">案A 本文が立ち絵の後ろまで流れる</h2>
+<p>立ち絵の段を本文の下端に重ねる層にし、本文の箱を入力欄（答え待ちではカード）の上端まで伸ばす。立ち絵の背中側には、下から地の色へ寄るやわらかい暗がりを敷く。本文の末尾には立ち絵の高さ（174px）の余白を足し、最後まで送れば末尾が立ち絵の上に出る。立ち絵と吹き出しは今のとおり押せる。</p>
+<table>
+  <tr><th>場面</th><th>本文の箱</th><th>読める面積（今 → 案A）</th><th>字の面積（立ち絵に重ならない／重なる）</th></tr>
+  <tr><td>答え待ち</td><td class="n">358×28 → 358×202px</td><td class="n up">9,901 → 45,063px²</td><td class="n">開いたとき 2,081／0（今 2,037）・上まで戻すと 6,547／2,566</td></tr>
+  <tr><td>レポート</td><td class="n">358×419 → 358×593px</td><td class="n up">149,935 → 190,486px²（+27%）</td><td class="n">21,759／194（今 21,759／0）</td></tr>
+</table>
+<p>答え待ちでは、開いた直後は本文が末尾（最新）に送られていて、末尾の余白のぶん字は立ち絵の上の1行だけになり、今と変わらない。上へ戻すと依頼といまのフェーズが見えるが、いまのフェーズの行は立ち絵の後ろに入り、暗がりで沈んで読みにくい（下の右から2枚目）。</p>
 <div class="row">
-  <figure><img src="before-inquiry.png" alt="今の答え待ちの場面" /><figcaption><b>今・答え待ち</b>: 立ち絵の段が 174px。依頼の行は頭の下に隠れ、メインビューは 56px</figcaption></figure>
-  <figure><img src="after1-inquiry.png" alt="立ち絵の段を細くした答え待ちの場面" /><figcaption><b>改善後・答え待ち</b>: 丸い顔と1行の吹き出しの 64px の段。依頼といまのフェーズが読める</figcaption></figure>
+  <figure><img src="before-inquiry.png" alt="今の答え待ちの場面" /><figcaption><b>今・答え待ち</b>: メインビュー 56px。依頼の行は頭の下に隠れる</figcaption></figure>
+  <figure><img src="planA-inquiry.png" alt="案Aの答え待ちの場面（開いたとき）" /><figcaption><b>案A・答え待ち（開いたとき）</b>: 末尾に送られ、字は立ち絵の上の1行だけ</figcaption></figure>
+  <figure><img src="planA-inquiry-top.png" alt="案Aの答え待ちの場面（上まで戻した、字と立ち絵が重なる瞬間）" /><figcaption><b>案A・答え待ち（上まで戻した、重なる瞬間）</b>: 依頼は読めるが、いまのフェーズの行が立ち絵の後ろで暗がりに沈む</figcaption></figure>
 </div>
 <div class="row" style="margin-top:16px">
-  <figure><img src="before-report.png" alt="今のレポートの場面" /><figcaption><b>今・レポート</b>: 前後の画像が立ち絵の段の上で切れる</figcaption></figure>
-  <figure><img src="after1-report.png" alt="立ち絵の段を細くしたレポートの場面" /><figcaption><b>改善後・レポート</b>: 本文が 110px 伸び、前の画像がほぼ見える</figcaption></figure>
+  <figure><img src="before-report.png" alt="今のレポートの場面" /><figcaption><b>今・レポート</b>: 前の画像が立ち絵の段の上で切れる</figcaption></figure>
+  <figure><img src="planA-report.png" alt="案Aのレポートの場面（画像と立ち絵が重なる瞬間）" /><figcaption><b>案A・レポート（重なる瞬間）</b>: 前の画像の下半分が立ち絵の後ろを通り、暗がりで沈む</figcaption></figure>
+  <figure><img src="planA-report-end.png" alt="案Aのレポートの場面（末尾まで送った）" /><figcaption><b>案A・レポート（末尾まで送った）</b>: 図の末尾が立ち絵の上に出る</figcaption></figure>
 </div>
+
+<h2 style="margin-top:24px">案B 立ち絵の横に本文を回り込ませる</h2>
+<p>立ち絵は左下に今の大きさ、吹き出しは今の位置。答え待ちでは、カード（約 332px 必要）が立ち絵の右の幅（約 250px）に入らないので、カードを立ち絵より上で全幅にし、本文を立ち絵の右の列（吹き出しの上まで）に置いた。レポートでは本文を入力欄の上端まで全幅で伸ばし、末尾の帯だけを立ち絵の右へ寄せるつもりだったが、本文の末尾には最新の頭を上に保つための余白が今もあり、末尾まで送っても立ち絵の横に来る塊が無かった。このためレポートでは回り込みが起きず、途中では本文が立ち絵の後ろを通る（案A の暗がりの無い形と同じ）。スクロールする本文の一部分だけを立ち絵の形に沿って流す仕組みは、CSS の shape-outside では作れない。</p>
+<table>
+  <tr><th>場面</th><th>本文の箱</th><th>読める面積（今 → 案B）</th><th>字の面積（立ち絵に重ならない／重なる）</th></tr>
+  <tr><td>答え待ち</td><td class="n">358×28 → 234×136px</td><td class="n up">9,901 → 31,744px²</td><td class="n up">8,946／0（今 2,037、5行）</td></tr>
+  <tr><td>レポート</td><td class="n">358×419 → 358×593px</td><td class="n up">149,935 → 190,486px²</td><td class="n">開いたとき 21,759／194・末尾まで送ると 13,738／320</td></tr>
+</table>
+<div class="row">
+  <figure><img src="planB-inquiry.png" alt="案Bの答え待ちの場面" /><figcaption><b>案B・答え待ち</b>: カードが頭のすぐ下。本文は立ち絵の右の列で、依頼の文の頭は切れて、いまのフェーズの行は「…」で終わる</figcaption></figure>
+  <figure><img src="planB-report.png" alt="案Bのレポートの場面" /><figcaption><b>案B・レポート（開いたとき）</b>: 前の画像が立ち絵の後ろを通る（暗がり無し）</figcaption></figure>
+  <figure><img src="planB-report-end.png" alt="案Bのレポートの場面（末尾まで送った）" /><figcaption><b>案B・レポート（末尾まで送った）</b>: 右へ寄せる塊が無く、「後」の図が立ち絵の後ろを通る</figcaption></figure>
+</div>
+<p style="margin-top:14px">所見: 答え待ちは案B のほうが、開いたときに字が立ち絵と重ならずに5行読める（字の面積 8,946px² で、案A の開いたときの約4倍）。ただし答えのカードが入力欄から離れて頭のすぐ下に来るため、「利用者が動く用件は入力欄のそばに置く」という今の決まりと食い違う。レポートは案B の回り込みが効かないので、案A のほうがよい（暗がりがあるので、画像の下半分に立ち絵が重なっても立ち絵の形が読める）。答え待ちでは案A で開いたときの増え方がほぼ無いので、どちらの案でも答え待ちの本文の狭さは残る。</p>
 </section>
 
 <section>
@@ -142,13 +161,13 @@
   <dt>測った数</dt><dd>
     <table>
       <tr><th>字</th><th>大きさ</th><th>コントラスト比（今 → 改善後）</th></tr>
-      <tr><td>いまのフェーズ（見出し）</td><td class="n">11 → 13px</td><td class="n up">5.70 → 7.66</td></tr>
-      <tr><td>いまのフェーズ（行）</td><td class="n">11 → 13px</td><td class="n up">5.73 → 7.69</td></tr>
+      <tr><td>いまのフェーズ（見出し）</td><td class="n">11 → 13px</td><td class="n up">5.73 → 7.71</td></tr>
+      <tr><td>いまのフェーズ（行）</td><td class="n">11 → 13px</td><td class="n up">5.72 → 7.66</td></tr>
       <tr><td>進み具合の経過</td><td class="n">11 → 12.5px</td><td class="n up">5.48 → 7.26</td></tr>
-      <tr><td>吹き出しの時刻</td><td class="n">11px</td><td class="n up">5.45 → 7.21</td></tr>
-      <tr><td>依頼の時刻</td><td class="n">11px</td><td class="n up">5.70 → 7.64</td></tr>
+      <tr><td>吹き出しの時刻</td><td class="n">11px</td><td class="n up">5.15 → 6.73</td></tr>
+      <tr><td>依頼の時刻</td><td class="n">11px</td><td class="n up">5.60 → 7.47</td></tr>
     </table>
-    この測り方（字の箱の画素の中央値を背景とする）では、今の時刻は 5.45 で、critique の 4.2:1 より高く出た。背景の画の明るい所に重なると下がるので、改善後の 7.2 は明るい所でも 4.5 を割らないための余裕として見る。
+    この測り方（字の箱の画素の中央値を背景とする）では、今の時刻は 5.15 で、critique の 4.2:1 より高く出た。背景の画の明るい所に重なると下がるので、改善後の 6.7 は明るい所でも 4.5 を割らないための余裕として見る。
   </dd>
 </dl>
 <div class="row">
@@ -163,14 +182,18 @@
 </section>
 
 <section>
-<h2>全部入り（1〜7 をすべて当てた形）</h2>
-<p>答え待ちとレポートは立ち絵の段を細くし、作業中と迎える場面は今の大きさのまま。経過の秒数はどの場面でも残している。360px の全部入りでは、手順 n件の札の ▾ と実行の設定の札の ▾ を落とした。</p>
+<h2>全部入り（1 の案A／案B と 2〜7 をすべて当てた形）</h2>
+<p>答え待ちとレポートは案A・案B の両方で並べた。作業中と迎える場面は 1 を当てず、立ち絵は今のまま。経過の秒数はどの場面でも残している。360px の全部入りでは、手順 n件の札の ▾ と実行の設定の札の ▾ を落とした。</p>
 <div class="row">
+  <figure><img src="allA-inquiry.png" alt="全部入り・案Aの答え待ちの場面" /><figcaption><b>答え待ち・案A</b>: 帯の語は「答え待ち」に縮めた。開いたときの字は立ち絵の上の1行</figcaption></figure>
+  <figure><img src="allB-inquiry.png" alt="全部入り・案Bの答え待ちの場面" /><figcaption><b>答え待ち・案B</b>: カードが上、本文は立ち絵の右の列</figcaption></figure>
+  <figure><img src="allA-report.png" alt="全部入り・案Aのレポートの場面" /><figcaption><b>レポート・案A</b>: 帯の語は「完了」に縮めた。画像は暗がりの下で立ち絵の後ろを通る</figcaption></figure>
+  <figure><img src="allB-report.png" alt="全部入り・案Bのレポートの場面" /><figcaption><b>レポート・案B</b>: 回り込みは起きず、画像が立ち絵の後ろを通る（暗がり無し）</figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
   <figure><img src="all-running.png" alt="全部入りの作業中の場面" /><figcaption><b>作業中</b>: メインビュー 447px（立ち絵はそのまま）</figcaption></figure>
-  <figure><img src="all-inquiry.png" alt="全部入りの答え待ちの場面" /><figcaption><b>答え待ち</b>: メインビュー 56 → 166px。帯の語は「答え待ち」に縮めた</figcaption></figure>
-  <figure><img src="all-report.png" alt="全部入りのレポートの場面" /><figcaption><b>レポート</b>: メインビュー 447 → 557px。帯の語は「完了」に縮めた</figcaption></figure>
   <figure><img src="all-welcome.png" alt="全部入りの迎える場面" /><figcaption><b>迎える場面</b>: ピル・使用量・名前なしの頭・2行のおすすめのカード</figcaption></figure>
-  <figure class="w360"><img src="all-running-360.png" alt="全部入りの作業中の場面（360px）" /><figcaption><b>作業中・360×780</b>: 経過「1分02秒」まで残して1行に収まる</figcaption></figure>
+  <figure class="w360"><img src="all-running-360.png" alt="全部入りの作業中の場面（360px）" /><figcaption><b>作業中・360×780</b>: 経過「1分07秒」まで残して1行に収まる</figcaption></figure>
 </div>
 </section>
 </body>
