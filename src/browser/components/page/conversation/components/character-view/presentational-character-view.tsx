@@ -49,21 +49,22 @@ export function PresentationalCharacterView({
     className: styles["portrait"],
   }
   const portrait = portraitUrl !== undefined && <Portrait url={portraitUrl} {...portraitProps} />
-  // 押せるのは舞台の立ち絵だけ。セリフのログの床に立つ立ち絵は押せない。
+  // 押せるのは舞台と狭い画面の立ち絵だけ。セリフのログの床に立つ立ち絵は押せない。
+  const press = {
+    label: `${speakerName ?? altText}${pinnedSpeech === undefined ? PRESS_TO_NEWEST : PRESS_TO_PINNED}`,
+    onPress: onPortraitPress,
+  }
+  const failShade =
+    portraitUrl !== undefined && manpu.kind === "shown" && manpu.manpu === "shock" ? (
+      <FailShade key={manpu.at} url={portraitUrl} />
+    ) : undefined
   const stagePortrait = portraitUrl !== undefined && (
     <Portrait
       url={portraitUrl}
       {...portraitProps}
       listening={listeningPose}
-      overlay={
-        manpu.kind === "shown" && manpu.manpu === "shock" ? (
-          <FailShade key={manpu.at} url={portraitUrl} />
-        ) : undefined
-      }
-      press={{
-        label: `${speakerName ?? altText}${pinnedSpeech === undefined ? PRESS_TO_NEWEST : PRESS_TO_PINNED}`,
-        onPress: onPortraitPress,
-      }}
+      overlay={failShade}
+      press={press}
     />
   )
   return (
@@ -93,6 +94,8 @@ export function PresentationalCharacterView({
         line={phoneLine}
         seats={seats}
         faceAt={packFaceAt}
+        press={press}
+        overlay={failShade}
         onOpenLog={onOpenSpeechLog}
       />
       <div className={styles["character-stage"]} data-character-stage="">
@@ -107,7 +110,7 @@ export function PresentationalCharacterView({
         >
           {stagePortrait}
         </HStack>
-        {portraitUrl !== undefined && manpu.kind === "shown" && (
+        {(portraitUrl !== undefined || face.url !== undefined) && manpu.kind === "shown" && (
           <Manpu
             key={manpu.at}
             manpu={manpu.manpu}

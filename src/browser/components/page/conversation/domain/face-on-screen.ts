@@ -48,6 +48,20 @@ export function faceOnScreen(input: {
   }
 }
 
+/** 素材の無いパックの丸い顔のときの、漫符の錨（顔の丸の右上）と影の箱（顔の丸いっぱい）。 */
+export function faceDotOnScreen(box: {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly width: number
+  readonly height: number
+}): { readonly anchor: Point; readonly gloom: Rect } {
+  return {
+    anchor: { x: box.right, y: box.top },
+    gloom: { left: box.left, top: box.top, width: box.width, height: box.height },
+  }
+}
+
 /** 絵そのものが描かれる矩形。箱の下端に寄せ、縦横比を保って収まる（箱の上側には絵が無い余白が残る）。 */
 export function pictureOnScreen(input: {
   readonly box: {

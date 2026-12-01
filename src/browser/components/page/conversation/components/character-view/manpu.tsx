@@ -9,11 +9,20 @@ import type { FaceAt } from "../../../../../../shared/character-pack/character-d
 import type { EndingManpu } from "../../../../../domain/portrait-motion.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { useMountEffect } from "../../../../../hooks/use-mount-effect.ts"
-import { faceOnScreen, gloomOnScreen, pictureOnScreen } from "../../domain/face-on-screen.ts"
+import {
+  faceDotOnScreen,
+  faceOnScreen,
+  gloomOnScreen,
+  pictureOnScreen,
+} from "../../domain/face-on-screen.ts"
 import type { SpeechManpu } from "../../domain/speech-arrival.ts"
 import styles from "./character-view.module.css"
 
-const PORTRAIT_SELECTOR = "[data-character-stage] [data-expression]"
+const PORTRAIT_SELECTORS =
+  "[data-character-stage] [data-expression], [data-phone-figure] [data-expression]"
+const FACE_DOT_SELECTOR = "[data-phone-face] img"
+/** 狭い画面の立ち絵の箱の幅（px）。丸い顔でも漫符の大きさをこれに揃える。 */
+const PHONE_PORTRAIT_WIDTH = 124
 const AREA_SELECTOR = "[data-character-stage] > *"
 
 /** 顔の位置（原点）からの距離（px）。 */
@@ -121,15 +130,31 @@ export function Manpu({
 
   useExternalSync(() => {
     const anchor = anchorRef.current
-    const portrait = document.querySelector(PORTRAIT_SELECTOR)
-    const image = portrait?.querySelector("img")
-    if (anchor === null || portrait === null || image === null || image === undefined) {
+    if (anchor === null) {
       return
     }
-    const box = portrait.getBoundingClientRect()
-    if (box.width === 0 || box.height === 0) {
+    const [portrait] = visibleBoxes(PORTRAIT_SELECTORS)
+    if (portrait === undefined) {
+      const [dot] = visibleBoxes(FACE_DOT_SELECTOR)
+      if (dot === undefined) {
+        return
+      }
+      const placed = faceDotOnScreen(dot.box)
+      anchor.style.setProperty("--face-x", `${placed.anchor.x}px`)
+      anchor.style.setProperty("--face-y", `${placed.anchor.y}px`)
+      anchor.style.setProperty("--pic-w", `${PHONE_PORTRAIT_WIDTH}px`)
+      anchor.style.setProperty("--gloom-left", `${placed.gloom.left}px`)
+      anchor.style.setProperty("--gloom-top", `${placed.gloom.top}px`)
+      anchor.style.setProperty("--gloom-width", `${placed.gloom.width}px`)
+      anchor.style.setProperty("--gloom-height", `${placed.gloom.height}px`)
+      anchor.dataset["placed"] = ""
       return
     }
+    const image = portrait.element.querySelector("img")
+    if (image === null) {
+      return
+    }
+    const box = portrait.box
     const face = faceOnScreen({
       box,
       naturalWidth: image.naturalWidth,
@@ -181,6 +206,16 @@ export function FailShade({ url }: { readonly url: string }): ReactElement {
       <span className={styles["manpu-fail-rim"]} />
     </span>
   )
+}
+
+/** 合う要素のうち、箱の幅と高さが 0 でないもの。広い画面と狭い画面は片方が `display: none` なので幅 0 になる。 */
+function visibleBoxes(
+  selector: string,
+): readonly { readonly element: Element; readonly box: DOMRect }[] {
+  return Array.from(document.querySelectorAll(selector), (element) => ({
+    element,
+    box: element.getBoundingClientRect(),
+  })).filter(({ box }) => box.width > 0 && box.height > 0)
 }
 
 /** 花びらを頭の上から弧に散らす。`spread` は弧の広さ（π の倍数）、`reach` は飛ぶ距離の倍率。 */

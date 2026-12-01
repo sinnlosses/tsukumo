@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  faceDotOnScreen,
   faceOnScreen,
   gloomOnScreen,
 } from "../../../../../../src/browser/components/page/conversation/domain/face-on-screen.ts"
+
+describe("丸い顔の位置", () => {
+  it("錨は顔の丸の右上、影の箱は顔の丸いっぱいになる", () => {
+    const result = faceDotOnScreen({ left: 20, top: 300, right: 54, width: 34, height: 34 })
+
+    expect(result.anchor).toEqual({ x: 54, y: 300 })
+    expect(result.gloom).toEqual({ left: 20, top: 300, width: 34, height: 34 })
+  })
+})
 
 describe("顔の位置", () => {
   const box = { left: 0, bottom: 900, width: 400, height: 800 }

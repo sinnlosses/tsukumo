@@ -13,6 +13,7 @@ import {
   FIXTURE_CHARACTER,
   renderCharacterView,
 } from "../../../../../../fixture/character-view.tsx"
+import { characterInfo } from "../../../../../../fixture/character.ts"
 import { stubPhoneWidth } from "../../../../../phone-width.ts"
 
 beforeEach(() => {
@@ -89,11 +90,25 @@ describe("CharacterView（セリフが届いた瞬間のエフェクト）", () 
     expect(document.querySelector("[data-manpu]")).toBeNull()
   })
 
-  it("立ち絵の素材が無ければ出ない", () => {
-    renderCharacterView({ character: undefined })
+  it("素材が無いパックでも、顔があれば出る", () => {
+    renderCharacterView({ character: characterInfo({ face: "/character/face.png" }) })
     arriveWith("excited")
 
-    expect(document.querySelector("[data-manpu]")).toBeNull()
+    expect(shownManpu()).toBe("petals")
+  })
+
+  it("狭い画面の立ち絵だけに幅があれば、錨は立ち絵の位置に置かれる（舞台は幅 0）", () => {
+    renderCharacterView({ character: FIXTURE_CHARACTER })
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      return this.closest("[data-phone-figure]") === null
+        ? new DOMRect(0, 0, 0, 0)
+        : new DOMRect(10, 20, 124, 150)
+    })
+    arriveWith("excited")
+
+    expect(document.querySelector("[data-manpu]")?.hasAttribute("data-placed")).toBe(true)
   })
 })
 
@@ -126,15 +141,19 @@ describe("CharacterView（失敗の翳り）", () => {
     expect(manpu[0]?.textContent).not.toContain("ϟ")
   })
 
-  it("暗くする重ねは舞台の立ち絵の中に1つだけあり、立ち絵の画の URL を持つ。セリフのログの床の立ち絵には無い", () => {
+  it("暗くする重ねは舞台の立ち絵の中に1つ・狭い画面の立ち絵の中に1つあり、立ち絵の画の URL を持つ。セリフのログの床の立ち絵には無い", () => {
     renderCharacterView(failedTurn())
 
-    expect(failShade()).toHaveLength(1)
+    expect(failShade()).toHaveLength(2)
     const shade = document.querySelector(`${STAGE_PORTRAIT} [class*="manpu-fail-shade"]`)
     expect(shade?.getAttribute("style")).toContain("/character/default.png")
+    const phoneShade = document.querySelectorAll(
+      "[data-phone-figure] [data-expression] [class*='manpu-fail-shade']",
+    )
+    expect(phoneShade).toHaveLength(1)
   })
 
-  it("動きを減らす設定・窓より前に閉じた記録・立ち絵の素材が無いときは出ない", () => {
+  it("動きを減らす設定・窓より前に閉じた記録のときは出ない。立ち絵も顔も無ければ翳りは出ない", () => {
     stubPhoneWidth(true)
     renderCharacterView(failedTurn())
     expect(document.querySelector('[data-manpu="shock"]')).toBeNull()
@@ -148,7 +167,6 @@ describe("CharacterView（失敗の翳り）", () => {
     cleanup()
 
     renderCharacterView({ ...failedTurn(), character: undefined })
-    expect(document.querySelector('[data-manpu="shock"]')).toBeNull()
     expect(failShade()).toHaveLength(0)
   })
 })

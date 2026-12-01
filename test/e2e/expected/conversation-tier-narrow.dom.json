@@ -81,18 +81,26 @@
                     {
                       "tag": "div",
                       "attributes": {
-                        "role": "img",
-                        "aria-label": "つくもの精霊（通常）",
-                        "data-expression": "default",
-                        "data-motion": "reading"
+                        "data-phone-figure": ""
                       },
                       "children": [
                         {
-                          "tag": "img",
+                          "tag": "div",
                           "attributes": {
-                            "alt": "つくもの精霊（通常）",
-                            "src": "/character/tsukumo-spirit/default.svg"
-                          }
+                            "role": "button",
+                            "aria-label": "つくもの精霊（押すと、いまの一言へ戻る）",
+                            "data-expression": "default",
+                            "data-motion": "reading"
+                          },
+                          "children": [
+                            {
+                              "tag": "img",
+                              "attributes": {
+                                "alt": "つくもの精霊（通常）",
+                                "src": "/character/tsukumo-spirit/default.svg"
+                              }
+                            }
+                          ]
                         }
                       ]
                     },

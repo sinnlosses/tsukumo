@@ -16,7 +16,7 @@ import {
   renderCharacterView,
   speech,
 } from "../../../../../../fixture/character-view.tsx"
-import { shownPortraits } from "../../../../../../fixture/character.ts"
+import { characterInfo, shownPortraits } from "../../../../../../fixture/character.ts"
 import { requestRecord, speechRecord } from "../../../../../../fixture/session-record.ts"
 
 const CHARACTER: NonNullable<SessionState["character"]> = {
@@ -42,6 +42,12 @@ function twoSpeechState(): Partial<SessionState> {
   }
 }
 
+function requireElement(selector: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(selector)
+  if (found === null) throw new Error(`${selector} が無い`)
+  return found
+}
+
 const scrollIntoView = vi.fn<(options: ScrollIntoViewOptions) => void>()
 
 beforeEach(() => {
@@ -62,7 +68,11 @@ afterEach(() => {
 })
 
 describe("CharacterView（立ち絵を押すと、いまの一言へ戻る）", () => {
-  const stagePortrait = (): HTMLElement => screen.getByRole("button", { name: /（押すと、.+）$/ })
+  const stagePortrait = (): HTMLElement =>
+    within(requireElement("[data-character-stage]")).getByRole("button", {
+      name: /（押すと、.+）$/,
+    })
+  const phonePortrait = (): HTMLElement => requireElement(".phone-balloon-figure [data-expression]")
   const pinFirstSpeech = (): void => {
     fireEvent.click(screen.getByTitle("セリフのログを開く"))
     const log = screen.getByRole("dialog", { name: "セリフのログ", hidden: true })
@@ -115,8 +125,54 @@ describe("CharacterView（立ち絵を押すと、いまの一言へ戻る）", 
     pinFirstSpeech()
 
     expect(
-      screen.getByRole("button", { name: /（押すと、選んだ一言の出方をもう一度）$/ }),
+      within(requireElement("[data-character-stage]")).getByRole("button", {
+        name: /（押すと、選んだ一言の出方をもう一度）$/,
+      }),
     ).toBeDefined()
+  })
+
+  it("狭い画面の立ち絵を押すと、留めた一言が外れていまの一言へ戻り、出方を掛け直す", () => {
+    renderCharacterView(twoSpeechState())
+    pinFirstSpeech()
+    expect(portraitExpression()).toBe("default")
+
+    fireEvent.click(phonePortrait())
+
+    expect(portraitExpression()).toBe("default")
+    expect(useSpeechArrival.getState().arrival).toMatchObject({
+      kind: "arrived",
+      index: 0,
+      expression: "default",
+    })
+  })
+
+  it("狭い画面の立ち絵を押すと、いまの一言が届いたものとして出方を掛ける", () => {
+    renderCharacterView(twoSpeechState())
+
+    fireEvent.click(phonePortrait())
+
+    expect(useSpeechArrival.getState().arrival).toMatchObject({
+      kind: "arrived",
+      index: 1,
+      expression: "proud",
+    })
+  })
+
+  it("立ち絵の素材が無いパックでは、狭い画面の顔のボタンを押しても同じになる", () => {
+    renderCharacterView({
+      ...twoSpeechState(),
+      character: characterInfo({ face: "/character/face.png" }),
+    })
+    const face = requireElement("[data-phone-face]")
+    expect(face.getAttribute("aria-label")).toBe(`架空の精霊（押すと、いまの一言へ戻る）`)
+
+    fireEvent.click(face)
+
+    expect(useSpeechArrival.getState().arrival).toMatchObject({
+      kind: "arrived",
+      index: 1,
+      expression: "proud",
+    })
   })
 
   it("いまの一言が届いたものとして、動きと出方をもう一度掛ける", () => {
