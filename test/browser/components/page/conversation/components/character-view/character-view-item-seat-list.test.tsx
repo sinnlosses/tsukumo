@@ -37,6 +37,29 @@ describe("CharacterView（アイテムの席）", () => {
     expect(shownSeats()).toEqual(["topLeft"])
   })
 
+  it("狭い画面の立ち絵の箱には3席を別に置き、顔の位置が左上の席の箱に入るパックでは左上を退く", () => {
+    const all = seats({ topLeft: LANTERN, belowLeft: LANTERN, belowRight: LANTERN })
+    renderCharacterView({
+      character: { ...FIXTURE_CHARACTER, faceAt: { x: 0.2, y: 0.2 } },
+      itemSeats: { [FIXTURE_CHARACTER.pack]: all },
+    })
+
+    const phoneSeats = [...document.querySelectorAll("img[data-phone-seat]")].map((img) =>
+      img instanceof HTMLElement ? img.dataset["phoneSeat"] : undefined,
+    )
+    expect(phoneSeats).toEqual(["belowLeft", "belowRight"])
+  })
+
+  it("顔の位置を持たないパックでは狭い画面の3席とも出す", () => {
+    const all = seats({ topLeft: LANTERN, belowLeft: LANTERN, belowRight: LANTERN })
+    renderCharacterView({
+      character: { ...FIXTURE_CHARACTER, faceAt: undefined },
+      itemSeats: { [FIXTURE_CHARACTER.pack]: all },
+    })
+
+    expect(document.querySelectorAll("img[data-phone-seat]")).toHaveLength(3)
+  })
+
   it("行が無いパックでは何も出さない", () => {
     renderCharacterView({ character: FIXTURE_CHARACTER, itemSeats: {} })
 

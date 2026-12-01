@@ -40,6 +40,7 @@ export function PresentationalCharacterView({
   face,
   phoneLine,
   seats,
+  packFaceAt,
 }: PresentationalCharacterViewProps): ReactElement {
   const portraitProps = {
     altText,
@@ -90,6 +91,8 @@ export function PresentationalCharacterView({
         motion={motion}
         face={face}
         line={phoneLine}
+        seats={seats}
+        faceAt={packFaceAt}
         onOpenLog={onOpenSpeechLog}
       />
       <div className={styles["character-stage"]} data-character-stage="">

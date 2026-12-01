@@ -12,6 +12,7 @@
 
 import { useState } from "react"
 
+import type { FaceAt } from "../../../../../../../shared/character-pack/character-definition.ts"
 import { faceAtOf } from "../../../../../../../shared/character-pack/character.ts"
 import type { Expression } from "../../../../../../../shared/character-pack/expression.ts"
 import type { ItemSeatMap } from "../../../../../../../shared/item/item.ts"
@@ -86,6 +87,8 @@ export type CharacterViewModel = {
   readonly phoneLine: PhoneBalloonLine
   /** 使用中のパックの3つの席に置いたアイテム。行が無ければ全席が空。 */
   readonly seats: ItemSeatMap
+  /** パックが持つ今の表情の顔の位置。持たないパックでは `undefined`（狭い画面の左上の席を退くか決めるのに使う）。 */
+  readonly packFaceAt?: FaceAt
 }
 
 export function useCharacterView(): CharacterViewModel {
@@ -196,6 +199,7 @@ export function useCharacterView(): CharacterViewModel {
     face: characterFaceInfo(character),
     phoneLine: phoneLineOf(reaction, activeSpeeches, now),
     seats: (character === undefined ? undefined : itemSeats[character.pack]) ?? EMPTY_SEATS,
+    packFaceAt: character?.faceAtByExpression?.[expression] ?? character?.faceAt,
   }
 }
 

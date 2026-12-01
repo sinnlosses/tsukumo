@@ -12,12 +12,51 @@
     /* 下の余白は、立ち絵の足元と入力欄の罫線のあいだを空けるため。 */
     padding: var(--space-md);
   }
-  /* 立ち絵の段は本文に重ねず段の中で取る。画の縦横比は保ち、下端で揃える。 */
-  .phone-balloon-portrait {
+  /* 立ち絵の段は本文に重ねず段の中で取る。画の縦横比は保ち、下端で揃える。
+     席は立ち絵の箱を基準に置く（箱の外へ少しはみ出すのは余白の中）。 */
+  .phone-balloon-figure {
+    position: relative;
     flex: none;
     width: 124px;
     height: 150px;
+  }
+  .phone-balloon-portrait {
+    width: 100%;
+    height: 100%;
     pointer-events: none;
+  }
+  /* 席はアイテムの飾りで押せない。重なりは 左上（立ち絵の後ろ）→ 立ち絵 → 足元の2席。 */
+  .phone-seats {
+    display: contents;
+    pointer-events: none;
+  }
+  .phone-seat {
+    position: absolute;
+    display: block;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgb(8 6 14 / 40%));
+  }
+  .phone-seat[data-phone-seat="topLeft"] {
+    top: 2px;
+    left: -4px;
+    z-index: 0;
+    width: 50px;
+    height: 52px;
+  }
+  .phone-seat[data-phone-seat="belowLeft"] {
+    bottom: -4px;
+    left: -6px;
+    z-index: 2;
+    width: 42px;
+    height: 40px;
+  }
+  .phone-seat[data-phone-seat="belowRight"] {
+    right: -8px;
+    bottom: -4px;
+    z-index: 2;
+    width: 44px;
+    height: 40px;
   }
   /* 素材が無いパックのときの顔。 */
   .phone-balloon-face {

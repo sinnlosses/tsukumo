@@ -37,7 +37,7 @@
   width: min(80px, 38%);
 }
 
-/* 狭い画面（760px 以下）では出さない。 */
+/* 狭い画面（760px 以下）の席は立ち絵の箱の中に別に置く（`phone-balloon.css`）ので、ここの席は出さない。 */
 @media (max-width: 760px) {
   .item-seats {
     display: none;

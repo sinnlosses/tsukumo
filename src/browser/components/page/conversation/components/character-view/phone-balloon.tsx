@@ -8,7 +8,9 @@
 
 import type { ReactElement } from "react"
 
+import type { FaceAt } from "../../../../../../shared/character-pack/character-definition.ts"
 import type { Expression } from "../../../../../../shared/character-pack/expression.ts"
+import type { ItemSeatMap } from "../../../../../../shared/item/item.ts"
 import type { CharacterFaceInfo } from "../../../../../domain/character-face.ts"
 import type { PortraitMotion } from "../../../../../domain/portrait-motion.ts"
 import { MapMarkText } from "../../../../../features/architecture-map/map-box-mark.tsx"
@@ -16,6 +18,7 @@ import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Portrait } from "../../../../frame/portrait.tsx"
 import styles from "./character-view.module.css"
 import type { PhoneBalloonLine } from "./domain/phone-line.ts"
+import { PhoneItemSeats } from "./item-seat-list.tsx"
 
 type PhoneBalloonProps = {
   /** 立ち絵の素材が無いパックは `undefined`（そのときは顔を出す）。 */
@@ -25,6 +28,8 @@ type PhoneBalloonProps = {
   readonly motion?: PortraitMotion
   readonly face: CharacterFaceInfo
   readonly line: PhoneBalloonLine
+  readonly seats: ItemSeatMap
+  readonly faceAt?: FaceAt
   readonly onOpenLog: () => void
 }
 
@@ -44,13 +49,16 @@ export function PhoneBalloon(props: PhoneBalloonProps): ReactElement {
           className={styles["phone-balloon-face"]}
         />
       ) : (
-        <Portrait
-          url={props.portraitUrl}
-          altText={props.altText}
-          expression={props.expression}
-          motion={props.motion}
-          className={styles["phone-balloon-portrait"]}
-        />
+        <div className={styles["phone-balloon-figure"]}>
+          <Portrait
+            url={props.portraitUrl}
+            altText={props.altText}
+            expression={props.expression}
+            motion={props.motion}
+            className={styles["phone-balloon-portrait"]}
+          />
+          <PhoneItemSeats seats={props.seats} faceAt={props.faceAt} />
+        </div>
       )}
       {line.kind !== "none" && (
         <div className={styles["phone-balloon-body"]}>
