@@ -188,3 +188,4 @@
 | `docs/architecture/adr/0104-work-estimate-against-actual.md`                    | 見込みを work_plan の欄で受け取り、結論の行で実際と並べ、倍率をいまの様子で返す                                       | 採用                   |
 | `docs/architecture/adr/0105-phone-work-screen-parity-second.md`                 | 狭い画面を広い画面に寄せる第2弾: 背景・席・押せる立ち絵・尾・入力欄の札・2段の頭                                      | 採用                   |
 | `docs/architecture/adr/0106-phone-critique-eight-fixes.md`                      | 狭い画面の点検で決めた8件の直し: 札の字・名乗りの縮め・迎える場面のピル・使用量のカード・本文を立ち絵の後ろまで流す形 | 採用                   |
+| `docs/architecture/adr/0107-pstack-task-flow.md`                                | pstack 流のタスクの流れを、設定の欄 flow の値 pstack として今の流れと切り替えられるように足す                         | 採用                   |
