@@ -217,7 +217,7 @@
 .run-setting-select.is-field:hover {
   background: var(--surface-raised);
 }
-/* 狭い画面の引き出し（幅 330）の中に収める。長い用途は省略記号で縮む。 */
+/* 狭い画面の設定のダイアログの中に収める。長い用途は省略記号で縮む。 */
 .run-setting-select.is-field::picker(select) {
   max-width: 19rem;
 }

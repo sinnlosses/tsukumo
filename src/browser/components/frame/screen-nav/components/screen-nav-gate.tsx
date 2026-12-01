@@ -24,8 +24,6 @@ const GATE_ICONS = {
 
 type ScreenNavGateProps = {
   readonly gate: Gate
-  /** 押したあとに引き出しを閉じる呼び先（広い画面では開いていないので何も起きない）。 */
-  readonly onSelect: () => void
 }
 
 export function ScreenNavGate(props: ScreenNavGateProps): ReactElement {
@@ -37,7 +35,6 @@ export function ScreenNavGate(props: ScreenNavGateProps): ReactElement {
       return
     }
     gate.onGo()
-    props.onSelect()
   }
 
   const markedLabel =
@@ -62,7 +59,7 @@ export function ScreenNavGate(props: ScreenNavGateProps): ReactElement {
       <span className={styles["screen-nav-gate-icon"]} aria-hidden="true">
         {GATE_ICONS[gate.icon]}
       </span>
-      {gate.label}
+      <span className={styles["screen-nav-gate-label"]}>{gate.label}</span>
     </a>
   )
 }

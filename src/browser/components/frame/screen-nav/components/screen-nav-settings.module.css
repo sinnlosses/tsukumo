@@ -1,5 +1,4 @@
-/* 帯の右端の歯車と、設定の面に並ぶ行。
-   狭い画面で帯から消す規則は `screen-nav.module.css` の @media が持つ。 */
+/* 帯の右端の歯車と、設定の面に並ぶ行。 */
 
 /* 設定の歯車。帯のいちばん右端で、モデル・許可モードの右に付く。
    会話の画面では左隣のいまの作業のカードもモデル・許可モードも帯に無いので、自分で右端へ寄る（`margin-left: auto`）。 */
@@ -24,6 +23,13 @@
 }
 .screen-nav-settings-toggle:hover {
   color: var(--ink);
+}
+/* 狭い画面の頭の1段目では、押す範囲を門と同じ 40px の四角にする。 */
+@media (max-width: 760px) {
+  .screen-nav-settings-toggle {
+    width: 40px;
+    height: 40px;
+  }
 }
 /* 群の区切りの見出し。2つ目からは上に余白を置く。字の大きさ・色は `Text` が持つ。 */
 .screen-nav-settings-heading {
@@ -74,7 +80,7 @@
   border-radius: var(--radius-sm);
   background: var(--accent);
 }
-/* 名前は左へ寄せ、操作子と ↺ を右にまとめる（引き出しの狭い幅でも重ならない）。 */
+/* 名前は左へ寄せ、操作子と ↺ を右にまとめる（狭い幅でも重ならない）。 */
 .screen-nav-settings-name {
   display: flex;
   flex: 1;
@@ -104,7 +110,7 @@
 .screen-nav-settings-item-reset:hover {
   color: var(--ink);
 }
-/* ダイアログの面の行。「名前 132 ＋ 操作 1fr」の2列で、行の間に細い罫線を引く。引き出しは外側にこの class を置かないので変わらない。 */
+/* ダイアログの面の行。「名前 132 ＋ 操作 1fr」の2列で、行の間に細い罫線を引く。 */
 .screen-nav-settings-table {
   font-size: var(--font-secondary);
 }
@@ -117,6 +123,20 @@
 .screen-nav-settings-table .screen-nav-settings-row > .screen-nav-settings-name {
   min-width: 132px;
 }
+/* 狭い画面のダイアログでは名前の列の下限を下げ、操作子も縮めて面の右端で切らない（名前と説明は折り返し、長い値は操作子の中で末尾が切れる）。 */
+@media (max-width: 760px) {
+  .screen-nav-settings-table .screen-nav-settings-row > .screen-nav-settings-name {
+    min-width: 96px;
+  }
+  .screen-nav-settings-table .screen-nav-settings-row > :not(.screen-nav-settings-name) {
+    flex: 0 1 200px;
+    min-width: 0;
+  }
+  .screen-nav-settings-table .screen-nav-settings-row > :not(.screen-nav-settings-name) select {
+    width: 100%;
+    min-width: 0;
+  }
+}
 /* 名前は説明より一段大きく中太にして、色だけに頼らず見出しと説明を分ける。 */
 .screen-nav-settings-table .screen-nav-settings-name > :first-child {
   font-size: var(--font-subheading);
@@ -127,8 +147,4 @@
   width: 0;
   min-width: 100%;
   margin: var(--space-xs) 0 0;
-}
-/* 箱だけ（置き方）。顔は `<Button variant="link">` が持つ。 */
-.screen-nav-settings-reset {
-  margin-left: auto;
 }

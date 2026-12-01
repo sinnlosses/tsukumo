@@ -217,7 +217,6 @@ test.describe("会話の画面の段", () => {
     expect(drawerBox).toEqual({ right: 390, width: 330 })
     const tops = await Promise.all(
       [
-        drawer.getByRole("link", { name: "仕事" }),
         drawer.getByRole("tablist"),
         drawer.getByRole("tabpanel"),
         drawer.getByRole("button", { name: "＋ 新しいやり取り" }),
@@ -237,12 +236,6 @@ test.describe("会話の画面の段", () => {
       expect(await drawer.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabId)
       expect(await scrollWidth(page)).toBeLessThanOrEqual(390)
     }
-    await drawer.getByRole("button", { name: "設定", exact: true }).click()
-    await drawer.getByRole("region", { name: "設定" }).waitFor()
-    expect(await scrollWidth(page)).toBeLessThanOrEqual(390)
-    await drawer.getByRole("button", { name: "‹ 戻る" }).click()
-    await drawer.getByRole("tablist").waitFor()
-
     await page.keyboard.press("Escape")
     await drawer.waitFor({ state: "hidden" })
     expect(await toggle.evaluate((element) => element === document.activeElement)).toBe(true)

@@ -1,6 +1,6 @@
 /* 帯の左端のキャラクターの顔と、押すと開く選択メニュー。
    値は見本 `docs/history/mockup/session-switch-2026-09-27/HD-4-IdTag.dc.html` の inline style を `theme.css` のトークンに写したもの。
-   引き出しの中での大きさと位置は `screen-nav.module.css` の @media が持つ。 */
+   狭い画面の頭の1段目での顔の大きさは `screen-nav.module.css` の @media が持つ。 */
 
 /* 選択メニュー（.screen-nav-character-picker-panel）を顔の真下に重ねる基準。 */
 .screen-nav-character-picker {
@@ -43,6 +43,17 @@
   max-width: 20rem;
   max-height: 70dvh;
   overflow-y: auto;
+}
+/* 部屋の名前と短縮IDの1行。帯に札が出ている幅では、同じものを2か所に出さないよう隠す。 */
+.screen-nav-character-picker-head {
+  display: none;
+}
+@media (max-width: 379px) {
+  .screen-nav-character-picker-head {
+    display: flex;
+    padding: var(--inset-control);
+    border-bottom: 1px solid var(--rule-quiet);
+  }
 }
 .screen-nav-character-picker-list {
   display: flex;

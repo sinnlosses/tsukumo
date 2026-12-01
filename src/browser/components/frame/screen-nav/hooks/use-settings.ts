@@ -126,8 +126,6 @@ export type ScreenNavSettings = {
   readonly pageReset: Readonly<Record<ResetFaceKey, ScreenNavSettingsReset>>
   /** 項目ごとの「既定と違うか」と戻す口。 */
   readonly items: Readonly<Record<SettingItemKey, ScreenNavSettingsItem>>
-  /** 全ページをまとめて戻す口。 */
-  readonly resetAll: ScreenNavSettingsReset
   /** 帯の歯車の `<button>` を預ける口（閉じたときのフォーカスの戻り先）。 */
   readonly toggleRef: RefObject<HTMLButtonElement | null>
 }
@@ -242,14 +240,6 @@ export function useSettings(): ScreenNavSettings {
     onChooseTheme: color.onChooseTheme,
     adjust: adjust.adjust,
     pageReset,
-    resetAll: {
-      count: Object.values(pageReset).reduce((sum, page) => sum + page.count, 0),
-      onReset: () => {
-        for (const page of Object.values(pageReset)) {
-          page.onReset()
-        }
-      },
-    },
     sessionDefault: {
       model: sessionDefault.model,
       onChangeModel: (value) => {

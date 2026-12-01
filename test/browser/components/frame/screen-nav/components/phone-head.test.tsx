@@ -117,7 +117,7 @@ describe("PhoneHead（雑談）", () => {
     useReadingSection.getState().clear()
   })
 
-  it("雑談中の依頼待ちは顔と「<名前> とおしゃべり中」と題「雑談」を出し、プログレスバーを置かない", () => {
+  it("雑談中の依頼待ちは「<名前> とおしゃべり中」と ≡ だけを出し、顔・題・プログレスバーを置かない", () => {
     const head = renderHead({
       chatMode: true,
       character: characterInfo({ name: "架空の精霊", face: "/character/face.png" }),
@@ -125,9 +125,10 @@ describe("PhoneHead（雑談）", () => {
     })
 
     expect(word()).toBe("架空の精霊 とおしゃべり中")
-    expect(title()).toBe("雑談")
-    expect(head.querySelector(".phone-head-face")?.getAttribute("src")).toBe("/character/face.png")
+    expect(title()).toBeUndefined()
+    expect(within(head).queryByRole("img")).toBeNull()
     expect(within(head).queryByRole("region", { name: STRIP_LABEL })).toBeNull()
+    expect(within(head).getByRole("button", { name: "やり取りとタスクを開く" })).toBeDefined()
   })
 
   it("読んでいる節があれば状態の語の並びに「いま: <節>」を出す", () => {

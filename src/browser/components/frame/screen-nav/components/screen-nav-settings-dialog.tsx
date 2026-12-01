@@ -26,7 +26,7 @@ const SETTINGS_LABEL = "設定"
 /** 保存するまで書かない面。未保存の印はこの面のナビにだけ出す。 */
 const WORKFLOW_FACE_KEY = "workflow"
 
-/** 帯の右端の歯車とダイアログ。置くのは広い画面の帯だけ（狭い画面では CSS の `@media` が帯から消す）。 */
+/** 帯の右端の歯車とダイアログ。狭い画面でも頭の1段目の右端に同じ歯車が出て、同じダイアログを開く。 */
 export function ScreenNavSettingsGear(props: ScreenNavSettingsProps): ReactElement {
   const { settings } = props
   // 預け先はここで分解して受ける。

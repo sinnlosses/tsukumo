@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -74,14 +74,5 @@ describe("設定の歯車（新しいセッションの図の既定）", () => {
     fireEvent.change(select, { target: { value: "no-such" } })
 
     expect(sent).toEqual([])
-  })
-
-  it("引き出しの設定の面にも図の既定の行が出る", () => {
-    renderWith("chart", [])
-    fireEvent.click(screen.getByRole("button", { name: "やり取りとタスクを開く" }))
-    const drawer = screen.getByRole("dialog", { name: "引き出し" })
-    fireEvent.click(within(drawer).getByRole("button", { name: "設定" }))
-
-    expect(within(drawer).getByLabelText("新しいセッションの図の既定")).toBeDefined()
   })
 })

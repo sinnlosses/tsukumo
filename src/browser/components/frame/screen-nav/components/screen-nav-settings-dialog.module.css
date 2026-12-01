@@ -238,3 +238,30 @@
   flex: none;
   border-radius: var(--radius-md);
 }
+
+/* 狭い画面では左右に並べる幅が無いので、ナビを上に縦に積み、面に全幅を渡す。ナビは高さの上限の中で自分で転がる。 */
+@media (max-width: 760px) {
+  .dialog[open] {
+    height: min(720px, 92dvh);
+  }
+  .main {
+    flex-direction: column;
+  }
+  .nav {
+    width: auto;
+    max-height: 38%;
+    padding: var(--gutter-region);
+    overflow-y: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--rule-quiet);
+  }
+  .nav > * {
+    flex: none;
+  }
+  .nav-spacer {
+    display: none;
+  }
+  .face {
+    min-height: 0;
+  }
+}

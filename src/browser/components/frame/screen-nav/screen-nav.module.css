@@ -7,7 +7,7 @@
    部品ごとの見た目は `screen-nav-*.module.css` に分かれている。
    ここに残すのは、どの部品も単独では持てない帯全体の組み立てと、狭い画面（760px 以下）の `@media` 一式。
 
-   `@media` の中で他の部品の class を指す規則（`.screen-nav > .screen-nav-identity` のように広い画面で隠す・`.nav-drawer-identity .screen-nav-face` のように引き出しの中で大きさを変える）もここに置く。
+   `@media` の中で他の部品の class を指す規則（`.screen-nav > .screen-nav-identity .screen-nav-face` のように狭い画面の頭の1段目で大きさを変える）もここに置く。
    CSS Modules は class 名をファイルごとにハッシュ化するので、ここで参照する class 名はこのファイル自身のハッシュになり、部品側のファイルのものとは一致しない。
    そのため各部品の tsx がこのファイルも import し、このファイルのハッシュを自分の要素にも重ねて渡す。 */
 .screen-nav {
@@ -57,16 +57,21 @@
   min-width: 0;
 }
 @media (max-width: 760px) {
-  /* 帯は頭（`<PhoneHead>`）の入れ物になる。画面の端から端まで出し、下に罫線を引く。
+  /* 帯は2段の頭になる。1段目は広い画面と同じ名乗り・門・歯車の3列、2段目は頭（`<PhoneHead>`）が全幅を取る。
+     閉じた `<dialog>` は描かれず、開いたものは最上層に出るので、どちらも格子の升を取らない。
+     画面の端から端まで出し、下に罫線を引く。
      会話以外の画面は body の余白の中に居るので、帯と同じく負の margin で端まで出す。
      会話の画面は body の余白が 0 で縦の flex の先頭の行になる（page-base.css の @media）。 */
   .screen-nav {
-    display: block;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--inline-control);
     z-index: 20;
     height: auto;
     margin: calc(-1 * var(--page-padding)) calc(-1 * var(--page-padding)) var(--page-padding);
     --screen-nav-phone-top: max(var(--space-sm), env(safe-area-inset-top));
-    padding: var(--screen-nav-phone-top) var(--space-lg) var(--space-md);
+    padding: var(--screen-nav-phone-top) var(--gutter-region) var(--stack-block);
     border-bottom: 1px solid var(--rule);
     background: var(--ground);
   }
@@ -77,29 +82,26 @@
     backdrop-filter: var(--panel-filter);
     --ink-quiet: var(--ink-soft);
   }
-  /* 口・仕切り・左端の名乗りは引き出しへ移る。 */
-  .screen-nav-gates,
-  .screen-nav > .screen-nav-identity,
+  /* 1段目。名乗りが残りの幅を取り、門と歯車は縮めない。 */
+  .screen-nav > .screen-nav-identity {
+    gap: var(--inline-control);
+  }
+  .screen-nav > .screen-nav-identity .screen-nav-face {
+    width: 32px;
+    height: 32px;
+    border-width: 2px;
+  }
+  .screen-nav-divider {
+    height: 20px;
+    margin: 0;
+  }
   .screen-nav > .screen-nav-settings {
+    margin-left: 0;
+  }
+  /* 入力欄にフォーカスがあるあいだは1段目を畳み、2段目（プログレスバーと ≡）だけを残す。 */
+  :global(body):has([data-region="dispatch"] textarea:focus)
+    .screen-nav
+    > :is(.screen-nav-identity, .screen-nav-gates, .screen-nav-settings) {
     display: none;
-  }
-  /* 引き出しの名乗りの行の顔は 28px で、帯の上の輪は掛けない。 */
-  .nav-drawer-identity .screen-nav-face {
-    width: 28px;
-    height: 28px;
-    border: 0;
-  }
-  /* キャラクターの選択メニューは、顔の真下ではなく名乗りの行の下に、引き出しの幅いっぱい（左右 16 を残す）で重ねる。
-     基準を名乗りの行へ移すため、顔の入れ物は静的に置く。 */
-  .nav-drawer-identity .screen-nav-character-picker {
-    position: static;
-  }
-  .nav-drawer-identity .screen-nav-character-picker-panel {
-    top: calc(100% + 0.3rem);
-    right: 16px;
-    left: 16px;
-    width: auto;
-    min-width: 0;
-    max-width: none;
   }
 }

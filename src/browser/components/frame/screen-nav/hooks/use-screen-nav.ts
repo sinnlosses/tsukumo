@@ -5,7 +5,7 @@
 //
 // 動き方の操作子（仕事/雑談の口・モデル・許可モード）の表示はサーバから届いた値だけに従い、押した側へ先に倒さない。
 //
-// 2つの面（広い画面の帯・狭い画面の引き出し）へは、部品の値を1つの束（`ScreenNavParts`）で配る。
+// 帯の部品の値は1つの束（`ScreenNavParts`）で配る。狭い画面でも同じ部品が頭の1段目に並ぶ。
 
 import { useRef, type RefObject } from "react"
 
@@ -18,11 +18,7 @@ import {
 import { useCurrentWork } from "../../../../features/current-work/use-current-work.ts"
 import { usePhoneWidth } from "../../../../hooks/use-phone-width.ts"
 import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../stores/location-hash.ts"
-import {
-  useNavDrawer,
-  type NavDrawerFace,
-  type NavDrawerTab,
-} from "../../../../stores/nav-drawer.ts"
+import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
 import { useScreen, useScreenHref } from "../../../../stores/screen.tsx"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
 import { roomName } from "../domain/room.ts"
@@ -68,18 +64,12 @@ export type ScreenNavGate = {
   readonly onGo: () => void
 }
 
-/**
- * 帯に並ぶ部品の値ひとそろい。
- * 広い画面の帯と狭い画面の引き出しが、この束をそのまま受け取ってそれぞれの並びで置く。
- * どちらを出すかは CSS が決めるので、値の配り方は1本で足りる。
- */
+/** 帯に並ぶ部品の値ひとそろい。狭い画面での並べ方は CSS が決めるので、値の配り方は1本で足りる。 */
 export type ScreenNavParts = {
   readonly character: ScreenNavCharacterPicker
   readonly sessionTag: ScreenNavSessionTag
   readonly gates: readonly ScreenNavGate[]
   readonly settings: ScreenNavSettings
-  /** 口を押したあとに引き出しを閉じる呼び先（広い画面では開いていないので何も起きない）。 */
-  readonly onSelect: () => void
 }
 
 /** 引き出しの切り替えのタブ1つ。 */
@@ -112,12 +102,6 @@ export type NavDrawerView = {
   readonly tab: NavDrawerTab
   readonly onSelectTab: (tab: NavDrawerTab) => void
   readonly newSession: NavDrawerNewSession
-  /** 切り替えとタブの中身を出しているか、歯車で入れ替えた設定の面を出しているか。 */
-  readonly face: NavDrawerFace
-  readonly onShowSettings: () => void
-  readonly onShowTabs: () => void
-  /** 設定の面の先頭に並べる、会話を除いた画面の口。 */
-  readonly screenGates: readonly ScreenNavGate[]
 }
 
 export type ScreenNavView = {
@@ -183,9 +167,6 @@ export function useScreenNav(): ScreenNavView {
   const openDrawer = useNavDrawer((state) => state.openDrawer)
   const closeDrawer = useNavDrawer((state) => state.close)
   const selectTab = useNavDrawer((state) => state.selectTab)
-  const drawerFace = useNavDrawer((state) => state.face)
-  const showSettings = useNavDrawer((state) => state.showSettings)
-  const showTabs = useNavDrawer((state) => state.showTabs)
   const ref = useRef<HTMLElement>(null)
   const drawerToggleRef = useRef<HTMLButtonElement>(null)
   const work = useCurrentWork(ref)
@@ -198,7 +179,6 @@ export function useScreenNav(): ScreenNavView {
     ? {
         current,
         work,
-        face: character.face,
         conversationHref: screenHref("conversation"),
       }
     : undefined
@@ -228,7 +208,7 @@ export function useScreenNav(): ScreenNavView {
   })
 
   // `<dialog>` の `close` はどの閉じ方（覆い・Esc・中から閉じる）でも届くので、≡ へ戻すのはここ1箇所。
-  // 覆いを押した先は `<nav>` の中の `<dialog>` なので、中で開いていたキャラクターの選択メニューは自分では閉じない。ここで一緒に閉じる。
+  // 覆いを押した先は `<nav>` の中の `<dialog>` なので、帯で開いたままのキャラクターの選択メニューは自分では閉じない。ここで一緒に閉じる。
   function onCloseDrawer(): void {
     closeDrawer()
     character.close()
@@ -242,7 +222,6 @@ export function useScreenNav(): ScreenNavView {
       sessionTag,
       gates,
       settings,
-      onSelect: closeDrawer,
     },
     switcher,
     drawer: {
@@ -267,10 +246,6 @@ export function useScreenNav(): ScreenNavView {
           void dispatch.session.startNewSession()
         },
       },
-      face: drawerFace,
-      onShowSettings: showSettings,
-      onShowTabs: showTabs,
-      screenGates: gates.filter((gate) => gate.screen !== "conversation"),
     },
     headSource,
     ref,

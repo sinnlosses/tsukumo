@@ -159,10 +159,8 @@ const PARTS: ScreenNavParts = {
       reveal: { count: 0, onReset: noop },
       "launch-skill": { count: 0, onReset: noop },
     },
-    resetAll: { count: 0, onReset: noop },
     toggleRef: createRef(),
   },
-  onSelect: noop,
 }
 
 const NAV: ScreenNavView = {
@@ -190,10 +188,6 @@ const NAV: ScreenNavView = {
     tab: "turns",
     onSelectTab: noop,
     newSession: { disabled: false, title: undefined, onStart: noop },
-    face: "tabs",
-    onShowSettings: noop,
-    onShowTabs: noop,
-    screenGates: [],
   },
   headSource: undefined,
   ref: createRef(),

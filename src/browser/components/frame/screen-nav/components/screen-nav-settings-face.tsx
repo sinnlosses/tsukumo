@@ -1,18 +1,14 @@
-// 設定の面の表（`FACES`）と、その表から面を縦に並べた引き出しの中身（`ScreenNavSettingsBody`）。
-// 面は `FACES` に1行ずつ宣言し、足すときはここへ1行書けばダイアログのナビと面、引き出しの両方に出る（引き出しに出すかは `inDrawer`）。
+// 設定のダイアログの面の表（`FACES`）。
+// 面は `FACES` に1行ずつ宣言し、足すときはここへ1行書けばダイアログのナビと面に出る。
 
 import { Palette, Play, SlidersHorizontal, Sparkles, Workflow } from "lucide-react"
-import { Fragment, type ComponentType, type ReactElement } from "react"
+import type { ComponentType, ReactElement } from "react"
 
 import { SETTING_FACE_LABEL } from "../../../../domain/setting-entry.ts"
-import { Button } from "../../../ui/button/button.tsx"
-import { HStack } from "../../../ui/h-stack/h-stack.tsx"
-import { Text } from "../../../ui/text/text.tsx"
 import type { ResetFaceKey } from "../hooks/use-settings.ts"
 import { ScreenNavSettingsLookFace } from "./screen-nav-settings-look.tsx"
 import type { ScreenNavSettingsStoreProps } from "./screen-nav-settings-store.tsx"
 import { ScreenNavSettingsWorkflowFace } from "./screen-nav-settings-workflow.tsx"
-import styles from "./screen-nav-settings.module.css"
 import {
   ScreenNavSettingsLaunchSkillFace,
   ScreenNavSettingsRevealFace,
@@ -21,8 +17,8 @@ import {
 } from "./screen-nav-settings.tsx"
 
 /**
- * `reset` の面はダイアログが枠を組み、下の帯にその面の項目だけを戻す「既定に戻す」を置く（`key` は `pageReset` の口の名前）。引き出しにも出せる（`inDrawer`）。
- * `own` の面は色と関わらない値を書くので、自分で `ScreenNavSettingsFaceFrame` を組んで自分の下の帯を渡す。引き出しには置かない。
+ * `reset` の面はダイアログが枠を組み、下の帯にその面の項目だけを戻す「既定に戻す」を置く（`key` は `pageReset` の口の名前）。
+ * `own` の面は色と関わらない値を書くので、自分で `ScreenNavSettingsFaceFrame` を組んで自分の下の帯を渡す。
  */
 export type Face = {
   readonly key: string
@@ -36,12 +32,10 @@ export type Face = {
   | {
       readonly key: ResetFaceKey
       readonly foot: "reset"
-      readonly inDrawer: boolean
       readonly Body: (props: ScreenNavSettingsProps) => ReactElement
     }
   | {
       readonly foot: "own"
-      readonly inDrawer: false
       readonly Body: (props: {
         readonly title: string
         readonly store: ScreenNavSettingsStoreProps
@@ -70,7 +64,6 @@ export const FACES = [
     store: STATE_JSON,
     Body: ScreenNavSettingsLookFace,
     foot: "reset",
-    inDrawer: true,
   },
   {
     key: "session-default",
@@ -80,7 +73,6 @@ export const FACES = [
     store: STATE_JSON,
     Body: ScreenNavSettingsSessionDefaultFace,
     foot: "reset",
-    inDrawer: true,
   },
   {
     key: "reveal",
@@ -90,7 +82,6 @@ export const FACES = [
     store: STATE_JSON,
     Body: ScreenNavSettingsRevealFace,
     foot: "reset",
-    inDrawer: true,
   },
   {
     key: "launch-skill",
@@ -100,7 +91,6 @@ export const FACES = [
     store: STATE_JSON,
     Body: ScreenNavSettingsLaunchSkillFace,
     foot: "reset",
-    inDrawer: true,
   },
   // ワークフローの値は歯車の設定（`settings`）に無く、面が自分で読み書きする。
   {
@@ -111,55 +101,5 @@ export const FACES = [
     store: ".tw/config.toml",
     Body: ScreenNavSettingsWorkflowFace,
     foot: "own",
-    inDrawer: false,
   },
 ] satisfies readonly [Face, ...Face[]]
-
-/** 引き出しの設定の面の中身（`inDrawer` の面を名前の見出し付きで縦に並べ、末尾に既定に戻す）。 */
-export function ScreenNavSettingsBody(props: ScreenNavSettingsProps): ReactElement {
-  const { settings } = props
-
-  return (
-    <>
-      {FACES.map(
-        (face) =>
-          face.foot === "reset" &&
-          face.inDrawer && (
-            <Fragment key={face.key}>
-              <Text
-                element="p"
-                size="label"
-                tone="ink-quiet"
-                weight="inherit"
-                className={styles["screen-nav-settings-heading"]}
-              >
-                {face.label}
-              </Text>
-              <face.Body settings={settings} />
-            </Fragment>
-          ),
-      )}
-      <HStack
-        element="div"
-        name={{ kind: "none" }}
-        gap="lg"
-        align="center"
-        justify="between"
-        wrap="nowrap"
-        className={styles["screen-nav-settings-row"]}
-      >
-        <Button
-          variant="link"
-          size="label"
-          pressed="none"
-          disabled={settings.resetAll.count === 0}
-          disclosure={{ kind: "none" }}
-          className={styles["screen-nav-settings-reset"]}
-          onClick={settings.resetAll.onReset}
-        >
-          既定に戻す
-        </Button>
-      </HStack>
-    </>
-  )
-}

@@ -1,13 +1,16 @@
-// 狭い画面（760px 以下）の頭。広い画面では描かれない（幅を見て出すのは `useScreenNav`）。
+// 狭い画面（760px 以下）の頭の2段目。広い画面では描かれない（幅を見て出すのは `useScreenNav`）。
 // 仕事の会話の画面は、差し込まれた進み具合のプログレスバーと ≡ の1行。プログレスバーの無い局面も1行の高さのまま ≡ だけを出す。
-// 雑談とほかの画面は、顔か「‹ 会話へ」・状態の語と経過・題・≡ の1行。
+// 雑談は状態の語と経過・≡、ほかの画面は「‹ 会話へ」・状態の語と経過・画面の名前・≡ の1行。
 
 import type { ReactElement, ReactNode } from "react"
 
 import { Spinner } from "../../../ui/spinner/spinner.tsx"
-import { CharacterFace } from "../../character-face.tsx"
 import { usePhoneHeadHeight } from "../hooks/use-phone-head-height.ts"
-import { usePhoneHead, type PhoneHead, type PhoneHeadSource } from "../hooks/use-phone-head.ts"
+import {
+  usePhoneHead,
+  type PhoneHeadSource,
+  type PhoneHeadShownStatus,
+} from "../hooks/use-phone-head.ts"
 import styles from "./phone-head.module.css"
 
 type PhoneHeadProps = {
@@ -26,7 +29,7 @@ export function PhoneHead(props: PhoneHeadProps): ReactElement {
 
   return (
     <div className={styles["phone-head"]} ref={headRef} data-phone-head={head.kind}>
-      {head.kind === "work" ? (
+      {head.kind === "work" && (
         <>
           {head.back.kind === "shown" && (
             <a className={styles["phone-head-back"]} href={head.back.href}>
@@ -35,56 +38,50 @@ export function PhoneHead(props: PhoneHeadProps): ReactElement {
           )}
           <div className={styles["phone-head-strip"]}>{props.workStrip}</div>
         </>
-      ) : (
-        <PhoneHeadLine head={head} />
+      )}
+      {head.kind === "chat" && (
+        <div className={styles["phone-head-main"]}>
+          <PhoneHeadStatusLine status={head.status} />
+        </div>
+      )}
+      {head.kind === "screen" && (
+        <>
+          <a className={styles["phone-head-back"]} href={head.backHref}>
+            {BACK_LABEL}
+          </a>
+          <div className={styles["phone-head-main"]}>
+            {head.status.kind === "shown" && <PhoneHeadStatusLine status={head.status} />}
+            <div className={styles["phone-head-title"]}>{head.title}</div>
+          </div>
+        </>
       )}
       {props.drawerToggle}
     </div>
   )
 }
 
-function PhoneHeadLine(props: {
-  readonly head: Extract<PhoneHead, { readonly kind: "line" }>
-}): ReactElement {
-  const { head } = props
+function PhoneHeadStatusLine(props: { readonly status: PhoneHeadShownStatus }): ReactElement {
+  const { status } = props
   return (
-    <>
-      {head.lead.kind === "face" ? (
-        <CharacterFace
-          url={head.lead.face.url}
-          alt={head.lead.face.alt}
-          className={styles["phone-head-face"]}
-        />
+    <div
+      className={styles["phone-head-status"]}
+      data-work-state={status.state}
+      data-chat-idle={status.chatIdle}
+    >
+      {status.mark === "spinner" ? (
+        <Spinner className={styles["phone-head-spinner"]} />
       ) : (
-        <a className={styles["phone-head-back"]} href={head.lead.href}>
-          {BACK_LABEL}
-        </a>
+        <span className={styles["phone-head-mark"]} aria-hidden="true">
+          {status.mark}
+        </span>
       )}
-      <div className={styles["phone-head-main"]}>
-        {head.status.kind === "shown" && (
-          <div
-            className={styles["phone-head-status"]}
-            data-work-state={head.status.state}
-            data-chat-idle={head.status.chatIdle}
-          >
-            {head.status.mark === "spinner" ? (
-              <Spinner className={styles["phone-head-spinner"]} />
-            ) : (
-              <span className={styles["phone-head-mark"]} aria-hidden="true">
-                {head.status.mark}
-              </span>
-            )}
-            <span className={styles["phone-head-word"]}>{head.status.wordLabel}</span>
-            {head.status.elapsedLabel !== "" && (
-              <span className={styles["phone-head-elapsed"]}>{head.status.elapsedLabel}</span>
-            )}
-            {head.status.readingLabel !== "" && (
-              <span className={styles["phone-head-reading"]}>{head.status.readingLabel}</span>
-            )}
-          </div>
-        )}
-        <div className={styles["phone-head-title"]}>{head.title}</div>
-      </div>
-    </>
+      <span className={styles["phone-head-word"]}>{status.wordLabel}</span>
+      {status.elapsedLabel !== "" && (
+        <span className={styles["phone-head-elapsed"]}>{status.elapsedLabel}</span>
+      )}
+      {status.readingLabel !== "" && (
+        <span className={styles["phone-head-reading"]}>{status.readingLabel}</span>
+      )}
+    </div>
   )
 }

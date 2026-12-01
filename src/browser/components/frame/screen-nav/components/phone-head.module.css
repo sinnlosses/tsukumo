@@ -1,9 +1,10 @@
-/* 狭い画面（760px 以下）の頭。広い画面では描かない（`useScreenNav` が幅で決める）。 */
+/* 狭い画面（760px 以下）の頭の2段目。広い画面では描かない（`useScreenNav` が幅で決める）。 */
 
 @media (max-width: 760px) {
-  /* 頭は常に1行で、高さは ≡（44px）が決める。プログレスバーの有無で本文を押し下げない。 */
+  /* 帯の格子の2段目を全幅で取る。高さは ≡（44px）が決め、プログレスバーの有無で本文を押し下げない。 */
   .phone-head {
     display: flex;
+    grid-column: 1 / -1;
     align-items: center;
     gap: var(--space-md);
     min-width: 0;
@@ -13,16 +14,6 @@
   .phone-head-strip {
     flex: 1 1 auto;
     min-width: 0;
-  }
-  /* 顔の丸の二重の輪（地の色の 2px と差し色の 1.5px）。 */
-  .phone-head-face {
-    flex: none;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    box-shadow:
-      0 0 0 2px var(--ground),
-      0 0 0 3.5px var(--accent);
   }
   .phone-head-back {
     display: inline-flex;

@@ -1,6 +1,6 @@
 /* 帯の左端の部屋の名前とセッションの短縮IDの札。
    値は見本 `docs/history/mockup/session-switch-2026-09-27/HD-4-IdTag.dc.html` の inline style を `theme.css` のトークンに写したもの。
-   引き出しの中の見た目は末尾の `.is-drawer` が持つ。 */
+   選択メニューの頭の1行の見た目は末尾の `.is-picker` が持つ。 */
 
 /* 部屋の名前・「-」・短縮IDのボタンを字の並びで揃える。 */
 .screen-nav-session-tag {
@@ -79,13 +79,13 @@
   opacity: 0.65;
 }
 
-/* 引き出しの名乗りの行（狭い画面）。部屋の名前は明朝 16px の太字、短縮IDは等幅 12px の差し色。 */
-.is-drawer {
+/* キャラクターの選択メニューの頭の1行。部屋の名前は明朝 16px の太字、短縮IDは等幅 12px の差し色。 */
+.is-picker {
   align-items: center;
   gap: var(--space-md);
   min-width: 0;
 }
-.screen-nav-session-tag-drawer-room {
+.screen-nav-session-tag-picker-room {
   overflow: hidden;
   color: var(--ink);
   font-family: var(--font-serif);
@@ -95,12 +95,39 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.is-drawer .screen-nav-session-tag-button {
+.is-picker .screen-nav-session-tag-button {
   padding: var(--space-xs) var(--space-sm);
 }
-.is-drawer .screen-nav-session-tag-id {
+.is-picker .screen-nav-session-tag-id {
   border-bottom: none;
   color: var(--accent);
   font-size: var(--font-label);
   letter-spacing: normal;
+}
+
+/* 狭い画面の帯の1段目。門と歯車に幅を譲り、部屋の名前の補足と「-」を落として、主の字の末尾を切る。短縮IDは押す先なので切らない。 */
+@media (max-width: 760px) {
+  .screen-nav-session-tag:not(.is-picker) {
+    gap: var(--inline-tight);
+  }
+  .screen-nav-session-tag:not(.is-picker) :is(.screen-nav-room-note, .screen-nav-session-tag-dash) {
+    display: none;
+  }
+  .screen-nav-session-tag:not(.is-picker) .screen-nav-session-tag-button {
+    padding-inline: 0;
+  }
+  .screen-nav-session-tag:not(.is-picker) .screen-nav-project {
+    min-width: 0;
+  }
+  .screen-nav-session-tag:not(.is-picker) .screen-nav-room {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+/* 帯から札を落とす幅。部屋の名前と短縮IDは、顔を押して開く選択メニューの頭の1行で読む。 */
+@media (max-width: 379px) {
+  .screen-nav-session-tag:not(.is-picker) {
+    display: none;
+  }
 }

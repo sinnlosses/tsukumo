@@ -79,3 +79,25 @@
 .screen-nav-gate.has-return-mark[data-return-tone="stopped"]::after {
   background: var(--state-ng);
 }
+/* 狭い画面の頭の1段目では字を落として印だけにし、押す範囲を 40px の四角にする。
+   字は読み上げの名前になるので、消さずに見えなくするだけにとどめる。 */
+@media (max-width: 760px) {
+  .screen-nav-gate {
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .screen-nav-gate-icon > svg {
+    width: 18px;
+    height: 18px;
+  }
+  .screen-nav-gate-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

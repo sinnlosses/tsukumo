@@ -156,12 +156,34 @@ describe("ScreenNav", () => {
       fireEvent.click(screen.getByRole("button", { name: /^架空の精霊/u }))
       expect(sent).toEqual([])
     })
+
+    // 帯から札を落とす幅では、部屋の名前と短縮IDをメニューの頭で読む（出し分けは CSS の @media。ここでは DOM と押した先だけを見る）。
+    it("帯の選択メニューの頭に部屋の名前と短縮IDの1行があり、短縮IDを押すとメニューを閉じて切り替え画面を開く", () => {
+      setPageUrl("http://127.0.0.1:7328/")
+      renderScreenNav({ character: characterInfo({ name: "架空の精霊" }), characterPacks: PACKS })
+      const [face] = screen.getAllByRole("button", { name: /キャラクターを選ぶ/u })
+      if (face === undefined) {
+        throw new Error("顔の口が無い")
+      }
+      fireEvent.click(face)
+      const panel = typedElement(
+        screen.getByRole("list", { name: "キャラクター" }).parentElement,
+        HTMLElement,
+        "選択メニュー",
+      )
+
+      expect(within(panel).getByText("若葉の間")).toBeDefined()
+      fireEvent.click(within(panel).getByRole("button", { name: /^記録前のセッション/u }))
+
+      expect(face.getAttribute("aria-expanded")).toBe("false")
+      expect(screen.getByRole("dialog", { name: "セッションを切り替える" })).toBeDefined()
+    })
   })
 
   // 狭い画面の ≡ と引き出し（広い画面では CSS が消す。ここでは DOM の有無だけを見る）。
   describe("引き出し", () => {
-    it("≡ を押すと、名乗りの行・門の段・3つのタブ・下端の2つのボタンがこの順に出る", () => {
-      setPageUrl("http://127.0.0.1:7328/")
+    // 名乗り・門・歯車は頭の1段目にあるので、引き出しには重ねて置かない（ADR 0105「引き出し」）。
+    it("≡ を押すと、3つのタブ・中身・「＋ 新しいやり取り」だけがこの順に出て、名乗り・門・歯車は出ない", () => {
       renderScreenNav({
         character: characterInfo({ name: "架空の精霊", face: "/character/face.png" }),
       })
@@ -172,28 +194,21 @@ describe("ScreenNav", () => {
 
       const drawer = openedDrawer()
       expect(toggle.getAttribute("aria-expanded")).toBe("true")
-      expect(drawer.querySelector(".screen-nav-face")?.getAttribute("src")).toBe(
-        "/character/face.png",
-      )
-      expect(drawer.querySelector(".screen-nav-session-tag-drawer-room")?.textContent).toBe(
-        "若葉の間",
-      )
-      expect(within(drawer).getByRole("link", { name: "仕事" })).toBeDefined()
-      expect(within(drawer).getByRole("link", { name: "雑談" })).toBeDefined()
       expect(
         ["やり取り", "タスク", "使用量"].map((name) => screen.getByRole("tab", { name })),
       ).toEqual(screen.getAllByRole("tab"))
       const order = [
-        typedElement(drawer.querySelector(".nav-drawer-identity"), HTMLElement, "名乗りの行"),
-        typedElement(drawer.querySelector(".nav-drawer-mode-gates"), HTMLElement, "門の段"),
         within(drawer).getByRole("tablist"),
         within(drawer).getByRole("tabpanel"),
         within(drawer).getByRole("button", { name: "＋ 新しいやり取り" }),
-        within(drawer).getByRole("button", { name: "設定" }),
       ]
       const all = [...drawer.querySelectorAll("*")]
       const positions = order.map((node) => all.indexOf(node))
       expect(positions).toEqual(positions.toSorted((a, b) => a - b))
+      expect(within(drawer).queryByRole("img")).toBeNull()
+      expect(within(drawer).queryAllByRole("link")).toEqual([])
+      expect(within(drawer).queryByRole("button", { name: "設定" })).toBeNull()
+      expect(within(drawer).queryByRole("button", { name: /キャラクターを選ぶ/u })).toBeNull()
     })
 
     it("タブを押すとその差し込み口の中身に入れ替わり、閉じて開き直しても選んだタブのまま", () => {
@@ -263,70 +278,6 @@ describe("ScreenNav", () => {
       expect(screen.queryByRole("dialog", { name: "引き出し" })).toBeNull()
       expect(toggle.getAttribute("aria-expanded")).toBe("false")
       expect(document.activeElement).toBe(toggle)
-    })
-
-    it("引き出しの中でキャラクターの選択メニューを開いたまま覆いで閉じても、開き直すと閉じている", () => {
-      renderScreenNav()
-      fireEvent.click(drawerToggle())
-      const face = typedElement(
-        openedDrawer().querySelector(".screen-nav-character-picker-toggle"),
-        HTMLElement,
-        "引き出しの顔",
-      )
-      fireEvent.click(face)
-      expect(openedDrawer().querySelector(".screen-nav-character-picker-panel")).not.toBeNull()
-
-      pressDrawerBackdrop()
-      fireEvent.click(drawerToggle())
-
-      expect(openedDrawer().querySelector(".screen-nav-character-picker-panel")).toBeNull()
-    })
-
-    it("歯車を押すと設定の面に入れ替わり、先頭にキャラ・トークン・成果の口がこの順で出る（会話の口は無い）", () => {
-      renderScreenNav()
-      fireEvent.click(drawerToggle())
-
-      fireEvent.click(within(openedDrawer()).getByRole("button", { name: "設定" }))
-
-      const face = within(openedDrawer()).getByRole("region", { name: "設定" })
-      expect(within(openedDrawer()).queryByRole("tablist")).toBeNull()
-      expect(
-        within(within(face).getByRole("navigation", { name: "ほかの画面" }))
-          .getAllByRole("link")
-          .map((link) => link.textContent),
-      ).toEqual(["キャラ›", "トークン›", "成果›"])
-      expect(within(face).getByText("見た目")).toBeDefined()
-      expect(
-        within(openedDrawer()).getByRole("button", { name: "＋ 新しいやり取り" }),
-      ).toBeDefined()
-    })
-
-    it("設定の面の口を押すと引き出しを閉じる", () => {
-      renderScreenNav()
-      fireEvent.click(drawerToggle())
-      fireEvent.click(within(openedDrawer()).getByRole("button", { name: "設定" }))
-
-      fireEvent.click(within(openedDrawer()).getByRole("link", { name: /^トークン/u }))
-
-      expect(screen.queryByRole("dialog", { name: "引き出し" })).toBeNull()
-    })
-
-    it("「‹ 戻る」でタブの面へ戻り、フォーカスは歯車へ戻る。閉じて開き直すとタブの面から始まる", () => {
-      renderScreenNav()
-      fireEvent.click(drawerToggle())
-      fireEvent.click(within(openedDrawer()).getByRole("button", { name: "設定" }))
-
-      fireEvent.click(within(openedDrawer()).getByRole("button", { name: "‹ 戻る" }))
-
-      expect(within(openedDrawer()).getByRole("tablist")).toBeDefined()
-      expect(document.activeElement).toBe(
-        within(openedDrawer()).getByRole("button", { name: "設定" }),
-      )
-
-      fireEvent.click(within(openedDrawer()).getByRole("button", { name: "設定" }))
-      closeDrawerDialog()
-      fireEvent.click(drawerToggle())
-      expect(within(openedDrawer()).getByRole("tablist")).toBeDefined()
     })
 
     it("答え待ちの間も ≡ の名前は変わらない", () => {

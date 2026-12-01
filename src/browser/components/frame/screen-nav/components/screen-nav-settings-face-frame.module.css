@@ -25,6 +25,15 @@
   animation-timeline: scroll(self);
   animation-range: calc(100% - 28px) 100%;
 }
+/* 狭い画面のダイアログでは、左右の余白を詰めて行の操作子に幅を渡す。 */
+@media (max-width: 760px) {
+  .face-scroll {
+    padding: var(--gutter-page);
+  }
+  .foot {
+    padding: var(--inset-card);
+  }
+}
 .face-title {
   margin: 0 0 var(--space-xs);
 }

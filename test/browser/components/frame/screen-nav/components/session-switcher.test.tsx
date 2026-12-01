@@ -148,18 +148,6 @@ describe("セッションのラベルと切り替え画面", () => {
     expect(await screen.findByText(/架空の締めのセリフ/u)).toBeDefined()
   })
 
-  // 切り替え画面は引き出しの上に重なって開く（引き出しは閉じない）。
-  it("引き出しの名乗りの行の短縮IDからも、同じ切り替え画面が開く", () => {
-    renderNav({})
-    fireEvent.click(screen.getByRole("button", { name: "やり取りとタスクを開く" }))
-    const drawer = screen.getByRole("dialog", { name: "引き出し" })
-
-    fireEvent.click(within(drawer).getByRole("button", { name: /セッション FA。/u }))
-
-    expect(switcherOpen()).toBe(true)
-    expect(useNavDrawer.getState().open).toBe(true)
-  })
-
   it("一覧は今日・昨日・それより前に分かれ、いまの行に「いま」が付く", () => {
     renderNav({})
     openByTag()

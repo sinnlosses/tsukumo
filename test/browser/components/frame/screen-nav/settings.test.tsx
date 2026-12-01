@@ -387,53 +387,6 @@ describe("設定の歯車（新しいセッションの既定）", () => {
       expect(sent).toEqual([{ procedure: "session.setSessionDefault", ...expected }])
     },
   )
-
-  it("引き出しの設定の面は、引き出しに出す4つの面の見出しをこの順に並べ、見た目の面はテーマの札つきで、ワークフローは出さない", () => {
-    renderScreenNav()
-    fireEvent.click(screen.getByRole("button", { name: "やり取りとタスクを開く" }))
-    const drawer = screen.getByRole("dialog", { name: "引き出し" })
-    fireEvent.click(within(drawer).getByRole("button", { name: "設定" }))
-
-    expect(
-      within(drawer)
-        .getAllByText(/^(見た目|新しいセッション|演出|タスクの実行|ワークフロー)$/u)
-        .map((heading) => heading.textContent),
-    ).toEqual(["見た目", "新しいセッション", "演出", "タスクの実行"])
-    expect(within(drawer).getByRole("group", { name: "テーマ" })).toBeDefined()
-  })
-
-  // 狭い画面では帯の歯車が消え、同じ中身が引き出しの設定の面に出る。
-  it("引き出しの設定の面でモデルを選んでも、同じ session.setSessionDefault を送る", () => {
-    const sent: unknown[] = []
-    renderScreenNav(
-      {
-        sessionDefault: {
-          model: "opus",
-          effort: "high",
-          permissionMode: "plan",
-          figurePreference: "chart",
-        },
-      },
-      (command) => sent.push(command),
-    )
-    fireEvent.click(screen.getByRole("button", { name: "やり取りとタスクを開く" }))
-    const drawer = screen.getByRole("dialog", { name: "引き出し" })
-    fireEvent.click(within(drawer).getByRole("button", { name: "設定" }))
-
-    fireEvent.change(within(drawer).getByLabelText("新しいセッションの既定のモデル"), {
-      target: { value: "sonnet" },
-    })
-
-    expect(sent).toEqual([
-      {
-        procedure: "session.setSessionDefault",
-        model: "sonnet",
-        effort: "high",
-        permissionMode: "plan",
-        figurePreference: "chart",
-      },
-    ])
-  })
 })
 
 // effort の欄（帯の判定 `resolveEffortSelect` をそのまま再利用する。`docs/architecture/screen-design.md`

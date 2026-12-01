@@ -1,9 +1,9 @@
-// 狭い画面（760px 以下）の頭のロジック。
+// 狭い画面（760px 以下）の頭の2段目のロジック。1段目（名乗り・門・歯車）は広い画面の帯の部品がそのまま並ぶ。
 //
 // 仕事の会話の画面は、差し込まれた進み具合のプログレスバーと ≡ の1行（`work`）。過去のやり取りを見ているあいだだけ、プログレスバーの左に「‹ 会話へ」を置く。
-// 雑談とほかの画面は、顔か「‹ 会話へ」・状態の語と経過・題・≡ の1行（`line`）。
+// 雑談は、状態の語と経過・≡ の1行（`chat`）。
+// ほかの画面は、「‹ 会話へ」・状態の語と経過・画面の名前・≡ の1行（`screen`）。
 
-import type { CharacterFaceInfo } from "../../../../domain/character-face.ts"
 import { isTurnCounting, turnElapsedClock } from "../../../../domain/turn-elapsed.ts"
 import type { CurrentWorkState } from "../../../../features/current-work/current-work-state.ts"
 import type { CurrentWork } from "../../../../features/current-work/use-current-work.ts"
@@ -18,51 +18,46 @@ import { LATEST_CONVERSATION_HREF } from "../../../../stores/screen.tsx"
 import { useSession } from "../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../stores/turn-selection.ts"
 
-/** 左端。雑談は顔、ほかの画面は会話へ戻る口（画面の名前は題が運ぶ）。 */
-type PhoneHeadLead =
-  | { readonly kind: "face"; readonly face: CharacterFaceInfo }
-  | { readonly kind: "back"; readonly href: string }
-
 /** 状態の印。作業中と振り返り中は回る輪、ほかは「いまの作業」の札と同じ字。 */
 type PhoneHeadMark = "spinner" | "○" | "●"
 
-/** 状態の語と経過。会話の画面でないときは答え待ちのときだけ出す。 */
-type PhoneHeadStatus =
-  | { readonly kind: "none" }
-  | {
-      readonly kind: "shown"
-      readonly state: CurrentWorkState
-      readonly chatIdle: boolean
-      readonly mark: PhoneHeadMark
-      readonly wordLabel: string
-      /** 「20:03」の形。数えていないときは空。 */
-      readonly elapsedLabel: string
-      /** 読んでいる節の「いま: <節>」。無いときは空。 */
-      readonly readingLabel: string
-    }
+/** 状態の語と経過。 */
+export type PhoneHeadShownStatus = {
+  readonly kind: "shown"
+  readonly state: CurrentWorkState
+  readonly chatIdle: boolean
+  readonly mark: PhoneHeadMark
+  readonly wordLabel: string
+  /** 「20:03」の形。数えていないときは空。 */
+  readonly elapsedLabel: string
+  /** 読んでいる節の「いま: <節>」。無いときは空。 */
+  readonly readingLabel: string
+}
+
+/** 会話の画面でないときは、状態の語と経過を答え待ちのときだけ出す。 */
+type PhoneHeadStatus = { readonly kind: "none" } | PhoneHeadShownStatus
 
 /** 仕事の画面の「‹ 会話へ」。過去のやり取りを見ているあいだだけ出し、押すといちばん新しいやり取りへ戻る。 */
 type PhoneHeadBack = { readonly kind: "none" } | { readonly kind: "shown"; readonly href: string }
 
 export type PhoneHead =
   | { readonly kind: "work"; readonly back: PhoneHeadBack }
+  | { readonly kind: "chat"; readonly status: PhoneHeadShownStatus }
   | {
-      readonly kind: "line"
-      readonly lead: PhoneHeadLead
+      readonly kind: "screen"
+      /** 会話へ戻る口の行き先。 */
+      readonly backHref: string
       readonly status: PhoneHeadStatus
-      /** 太字の題（雑談は「雑談」、ほかの画面は画面の名前）。 */
+      /** 太字の画面の名前。 */
       readonly title: string
     }
 
 export type PhoneHeadSource = {
   readonly current: Screen
   readonly work: CurrentWork
-  readonly face: CharacterFaceInfo
   /** 会話の画面の href（ほかの画面の「‹ 会話へ」の行き先。見ているやり取りを運ぶ）。 */
   readonly conversationHref: string
 }
-
-const CHAT_TITLE = "雑談"
 
 export function usePhoneHead(source: PhoneHeadSource): PhoneHead {
   const turn = useSession((session) => session.state.turn)
@@ -82,7 +77,7 @@ export function usePhoneHead(source: PhoneHeadSource): PhoneHead {
     }
   }
 
-  const status: PhoneHeadStatus = {
+  const status: PhoneHeadShownStatus = {
     kind: "shown",
     state: work.state,
     chatIdle: work.chatIdle,
@@ -94,19 +89,14 @@ export function usePhoneHead(source: PhoneHeadSource): PhoneHead {
 
   if (source.current !== "conversation") {
     return {
-      kind: "line",
-      lead: { kind: "back", href: source.conversationHref },
+      kind: "screen",
+      backHref: source.conversationHref,
       status: work.state === "pending" ? status : { kind: "none" },
       title: screenLabelOf(source.current),
     }
   }
 
-  return {
-    kind: "line",
-    lead: { kind: "face", face: source.face },
-    status,
-    title: CHAT_TITLE,
-  }
+  return { kind: "chat", status }
 }
 
 function screenLabelOf(screen: Screen): string {

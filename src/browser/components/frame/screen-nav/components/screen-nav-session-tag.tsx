@@ -2,8 +2,8 @@
 // 「浅葱の間 - FA」のうち短縮IDだけがボタンで、押すと切り替え画面が開く（プルダウンにはしない）。
 // ボタンへのホバーかフォーカスで、いまのセッションの一行（ID・始まった時刻・依頼の数・「押して切り替え」）を下に出す。
 //
-// 狭い画面では帯の左端が無いので、同じ部品が引き出しの名乗りの行にも出る。
-// 引き出しでは主の字を部屋の名前にし、区切りの「-」を置かずに短縮IDを並べる。
+// 帯から札を落とすほど狭い画面では、同じ部品がキャラクターの選択メニューの頭の1行にも出る。
+// その1行では主の字を部屋の名前にし、区切りの「-」を置かずに短縮IDを並べる。
 
 import clsx from "clsx"
 import { useState, type ReactElement } from "react"
@@ -18,8 +18,8 @@ import type {
 } from "../hooks/use-session-switcher.ts"
 import styles from "./screen-nav-session-tag.module.css"
 
-/** 札を置く場所。広い画面の帯の左端か、狭い画面の引き出しの名乗りの行か。 */
-type ScreenNavSessionTagPlacement = "screen-nav" | "nav-drawer"
+/** 札を置く場所。帯の左端か、キャラクターの選択メニューの頭の1行か。 */
+type ScreenNavSessionTagPlacement = "screen-nav" | "character-picker"
 
 type ScreenNavSessionTagProps = {
   readonly tag: ScreenNavSessionTag
@@ -39,7 +39,7 @@ export function ScreenNavSessionTag(props: ScreenNavSessionTagProps): ReactEleme
     <span
       className={clsx(
         styles["screen-nav-session-tag"],
-        props.placement === "nav-drawer" && styles["is-drawer"],
+        props.placement === "character-picker" && styles["is-picker"],
       )}
     >
       {props.placement === "screen-nav" ? (
@@ -50,7 +50,7 @@ export function ScreenNavSessionTag(props: ScreenNavSessionTagProps): ReactEleme
           </span>
         </>
       ) : (
-        <span className={styles["screen-nav-session-tag-drawer-room"]}>{tag.title.room}</span>
+        <span className={styles["screen-nav-session-tag-picker-room"]}>{tag.title.room}</span>
       )}
       <Tooltip
         content={<SessionTagTooltip identity={tag.identity} active={peeking} />}
