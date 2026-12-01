@@ -111,11 +111,10 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
   if (step.body.kind !== "text") {
     return undefined
   }
-  // 広い画面の最新のやり取りの所要時間は「手順」の一覧の末尾が持つ
-  const body =
-    props.latest && !phoneWidth
-      ? { ...step.body, report: withoutPhaseTimes(step.body.report) }
-      : step.body
+  // 最新のやり取りの所要時間は「手順」の一覧の末尾が持つ
+  const body = props.latest
+    ? { ...step.body, report: withoutPhaseTimes(step.body.report) }
+    : step.body
   const phoneHidden = props.phoneHidden ? styles["phone-hidden"] : ""
   const label = reportLabel(step, step.body.task, props.hasInterimReport, props.folded)
   const head = (

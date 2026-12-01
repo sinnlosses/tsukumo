@@ -25,7 +25,7 @@ import type { WorkStripStepsPop } from "./hooks/use-work-strip-steps-pop.ts"
 import type { WorkStripModel } from "./hooks/use-work-strip.ts"
 import styles from "./main-view.module.css"
 import { PresentationalPhaseDetail } from "./presentational-phase-detail.tsx"
-import { PresentationalStepsList } from "./presentational-steps-list.tsx"
+import { PresentationalStepsList, WorkStripPhaseTimes } from "./presentational-steps-list.tsx"
 
 /** 「手順」の口が開く全体の詳細の id。 */
 const STEPS_ID = "work-strip-steps"
@@ -427,6 +427,7 @@ function StepsSheet(props: {
         footer={{ kind: "none" }}
       >
         <CurrentWorkList id={STEPS_ID} work={work} className={styles["work-strip-sheet-list"]} />
+        <WorkStripPhaseTimes phaseTimes={props.steps.phaseTimes} />
       </BottomSheet>
     </>
   )

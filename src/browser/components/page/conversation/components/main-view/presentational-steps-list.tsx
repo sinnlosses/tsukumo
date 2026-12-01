@@ -2,8 +2,9 @@
 // 見出し・ワークフローの図・バックグラウンドタスクの区画・フェーズの行・どの行にも付かない手順・所要時間の帯・下端の経過を並べる。
 
 import clsx from "clsx"
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
 
+import type { PhaseTimesView } from "../../../../../../shared/report/report-phase-time.ts"
 import { CurrentWorkBackground } from "../../../../../features/current-work/current-work-background.tsx"
 import { CurrentWorkStepGroup } from "../../../../../features/current-work/current-work-step-group.tsx"
 import {
@@ -29,6 +30,17 @@ type FoldItem = Exclude<StepsPlanItem, PhaseItem>
 type PlanRun =
   | { readonly kind: "phases"; readonly key: string; readonly items: readonly PhaseItem[] }
   | { readonly kind: "fold"; readonly key: string; readonly item: FoldItem }
+
+export function WorkStripPhaseTimes(props: { readonly phaseTimes: PhaseTimesView }): ReactNode {
+  if (props.phaseTimes.kind !== "times") return undefined
+  return (
+    <div className={clsx(detailBlockClassName, styles["work-strip-phase-times"])}>
+      <div className={phaseTimesClassName("phase-times")}>
+        <PhaseTimeSummary view={props.phaseTimes} />
+      </div>
+    </div>
+  )
+}
 
 /**
  * 押すと開く依頼の全体の詳細。ワークプランのフェーズを並べ、行の下にそのフェーズの手順を置く。
@@ -58,13 +70,7 @@ export function PresentationalStepsList(props: {
         )}
       </p>
       <PresentationalWorkflowDiagrams steps={steps} />
-      {steps.phaseTimes.kind === "times" && (
-        <div className={clsx(detailBlockClassName, styles["work-strip-phase-times"])}>
-          <div className={phaseTimesClassName("phase-times")}>
-            <PhaseTimeSummary view={steps.phaseTimes} />
-          </div>
-        </div>
-      )}
+      <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
       <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
       {runsOf(steps.card).map((run) => (
         <PlanRun key={run.key} run={run} steps={steps} />

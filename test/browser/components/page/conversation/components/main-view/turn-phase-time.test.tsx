@@ -57,8 +57,8 @@ describe("Turn（所要時間の置き場）", () => {
     expect(renderFinal({ newest: true, phone: false })).toBe("none")
   })
 
-  it("狭い画面では最新のやり取りでも所要時間を頭に渡す", () => {
-    expect(renderFinal({ newest: true, phone: true })).toBe("times")
+  it("狭い画面の最新のやり取りでも、最終レポートの頭に所要時間を渡さない", () => {
+    expect(renderFinal({ newest: true, phone: true })).toBe("none")
   })
 
   it("過去のやり取りでは所要時間を頭に渡す", () => {
