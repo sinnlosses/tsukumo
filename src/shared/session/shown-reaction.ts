@@ -26,6 +26,7 @@ import {
   type WelcomeHead,
   welcomeGreetingLine,
 } from "../recommendation/welcome-greeting.ts"
+import { isBlankText } from "../utils/blank-text.ts"
 import { conversationMoment } from "./conversation-moment.ts"
 import type { ReportWaitingLine } from "./session-event-report.ts"
 import type { RecordTime, SessionRecord } from "./session-record.ts"
@@ -320,7 +321,7 @@ function lastReportLeavesUserTurn(records: readonly SessionRecord[]): boolean {
   const report = lastReport(records)
   return (
     report?.kind === "report" &&
-    (report.favor.trim() !== "" ||
+    (!isBlankText(report.favor) ||
       (report.task.kind === "task" && report.task.outcome === "awaiting-answer"))
   )
 }
