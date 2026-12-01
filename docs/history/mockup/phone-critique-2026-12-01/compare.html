@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>スマホ幅の会話画面の改善の見本（critique の8件・2026-12-01）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 19px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #a8a3ae; margin-left: 8px; font-size: 13px; }
+  p, ul { margin: 0 0 14px; color: #c4bfca; max-width: 960px; }
+  section { margin: 0 0 40px; padding-top: 18px; border-top: 1px solid #2c2a33; }
+  dl { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 4px 12px; margin: 0 0 16px; max-width: 960px; }
+  dt { color: #a8a3ae; }
+  dd { margin: 0; color: #dcd7e0; }
+  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  figure { margin: 0; width: 390px; }
+  figure.w360 { width: 360px; }
+  img { display: block; width: 100%; height: auto; border-radius: 10px; outline: 1px solid #2c2a33; }
+  figcaption { font-size: 13px; color: #a8a3ae; margin-top: 6px; }
+  figcaption b { color: #ece9ef; }
+  table { border-collapse: collapse; font-size: 13px; margin: 0 0 14px; }
+  th, td { border-bottom: 1px solid #2c2a33; padding: 5px 12px; text-align: left; vertical-align: top; }
+  th { color: #a8a3ae; font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; text-align: right; }
+  .up { color: #8fc79a; }
+</style>
+</head>
+<body>
+<h1>スマホ幅（390×844）の会話画面の改善の見本</h1>
+<p>土台は疑似セッション（架空の会話）の実物の画面。改善後は CSS/JS を差し込んで描き直したもので、ソースは変えていない。画像はスマホの実寸（390px・一部 360px）のまま並べ、拡大していない。</p>
+<p>撮った場面は4つ。答え待ち（phone-inquiry-pick）・レポート（report-before-after）・作業中（current-work-running を3手目で止めたもの）・迎える場面（welcome-recommendation）。数はブラウザの中で測った値で、コントラスト比は字の箱の画素の中央値を背景とし、計算された字の色を重ねて求めた。</p>
+
+<section>
+<h2>1. 読む・答える場面で立ち絵の段を細くする<small>P1</small></h2>
+<dl>
+  <dt>問題</dt><dd>立ち絵の段が 174px を取り、答え待ちではメインビューが 56px しか残らない。レポートでも 447px（画面の 53%）。</dd>
+  <dt>直した形</dt><dd>読む・答える場面だけ、立ち絵の段を「48px の丸い顔（立ち絵の上半身を切り抜く）＋1行の吹き出し＋時刻」の 64px に縮める。吹き出しは1行に収まらないと末尾を「…」で切る（押すと今のとおりセリフへ戻れる）。足元のアイテムと漫符は細い段では出さない。作業中と迎える場面は今の大きさのまま。</dd>
+  <dt>測った数</dt><dd>
+    <table>
+      <tr><th>場面</th><th>立ち絵の段</th><th>メインビューの高さ</th></tr>
+      <tr><td>答え待ち</td><td class="n">174 → 64px</td><td class="n up">56 → 166px（約3倍）</td></tr>
+      <tr><td>レポート</td><td class="n">174 → 64px</td><td class="n up">447 → 557px（画面の 53% → 66%）</td></tr>
+    </table>
+  </dd>
+</dl>
+<div class="row">
+  <figure><img src="before-inquiry.png" alt="今の答え待ちの場面" /><figcaption><b>今・答え待ち</b>: 立ち絵の段が 174px。依頼の行は頭の下に隠れ、メインビューは 56px</figcaption></figure>
+  <figure><img src="after1-inquiry.png" alt="立ち絵の段を細くした答え待ちの場面" /><figcaption><b>改善後・答え待ち</b>: 丸い顔と1行の吹き出しの 64px の段。依頼といまのフェーズが読める</figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
+  <figure><img src="before-report.png" alt="今のレポートの場面" /><figcaption><b>今・レポート</b>: 前後の画像が立ち絵の段の上で切れる</figcaption></figure>
+  <figure><img src="after1-report.png" alt="立ち絵の段を細くしたレポートの場面" /><figcaption><b>改善後・レポート</b>: 本文が 110px 伸び、前の画像がほぼ見える</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>2. 「手順 n件」と短縮ID の札の押せる範囲を広げる<small>P1</small></h2>
+<dl>
+  <dt>問題</dt><dd>「手順 n件」は高さ 24px、短縮ID の札「FA」は幅 17px で、指で押しにくい。</dd>
+  <dt>直した形</dt><dd>見た目は変えず、透明な疑似要素で押せる範囲だけを外へ広げる。「FA」は右隣の「仕事」の門に重ならないよう左へ多めに広げる（部屋の名前を落とす 6 と組むときは左右均等）。</dd>
+  <dt>測った数</dt><dd>
+    <table>
+      <tr><th>部品</th><th>見た目</th><th>押せる範囲（今 → 改善後）</th></tr>
+      <tr><td>手順 n件</td><td class="n">81×24px</td><td class="n up">82×24 → 90×44px</td></tr>
+      <tr><td>短縮ID「FA」</td><td class="n">17×37px</td><td class="n up">18×38 → 41×44px（6 と組むと 40×44px）</td></tr>
+    </table>
+    押せる範囲は、中心から上下左右へ1px ずつ elementFromPoint が同じボタンを返す限り伸ばして測った。
+  </dd>
+</dl>
+<div class="row">
+  <figure><img src="before-running.png" alt="今の作業中の場面" /><figcaption><b>今・作業中</b></figcaption></figure>
+  <figure><img src="after2-running.png" alt="押せる範囲を枠で示した作業中の場面" /><figcaption><b>改善後（押す範囲の可視化）</b>: 点線の枠は押す範囲を見せるための枠で、実装では見えない</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>3. 画面の頭の2段目に、いまの状態を言うピル<small>P1</small></h2>
+<dl>
+  <dt>問題</dt><dd>迎える場面では画面の頭の2段目が ≡ だけで、段が何も言っていない。</dd>
+  <dt>直した形</dt><dd>作業中の進み具合のプログレスバーと同じ器（丸い枠・ガラスの地）に、静かな点と「依頼を待っています」を出す。色は足さず、点も字も一段薄いインク。</dd>
+  <dt>測った数</dt><dd>ピルは 310×40px（≡ の左の残りの幅いっぱい）。答え待ちの場面は、いまの main で既に「返事を待っています」の帯が2段目に出ているので、見本では足していない。</dd>
+</dl>
+<div class="row">
+  <figure><img src="before-welcome.png" alt="今の迎える場面" /><figcaption><b>今・迎える場面</b>: 2段目は ≡ だけ</figcaption></figure>
+  <figure><img src="after3-welcome.png" alt="ピルを足した迎える場面" /><figcaption><b>改善後</b>: 「依頼を待っています」のピル</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>4. モデル・effort・許可モードの札に短い字を添える<small>P2</small></h2>
+<dl>
+  <dt>問題</dt><dd>入力欄の下の実行の設定の札が印だけで、何を選んでいるか読めない。</dd>
+  <dt>直した形</dt><dd>印の右に 12px の短い字「Opus」「Med」「自動」を添える。360px では収まらないので、札の山形の印（▾）を落として幅を空ける。</dd>
+  <dt>測った数</dt><dd>
+    <table>
+      <tr><th>幅</th><th>実行の設定の右端</th><th>送る・止めるボタンの左端</th></tr>
+      <tr><td>390px</td><td class="n">214 → 307px</td><td class="n">325px（18px 空く）</td></tr>
+      <tr><td>360px</td><td class="n">214 → 283px</td><td class="n">295px（12px 空く）</td></tr>
+    </table>
+  </dd>
+</dl>
+<div class="row">
+  <figure><img src="after4-running.png" alt="札に字を添えた作業中の場面（390px）" /><figcaption><b>改善後・390px</b>: 印＋字＋▾</figcaption></figure>
+  <figure class="w360"><img src="before-running-360.png" alt="今の作業中の場面（360px）" /><figcaption><b>今・360×780</b></figcaption></figure>
+  <figure class="w360"><img src="after4-running-360.png" alt="札に字を添えた作業中の場面（360px）" /><figcaption><b>改善後・360×780</b>: ▾ を落として1行に収めた</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>5. 使用量を画面の頭へ出す<small>P2</small></h2>
+<dl>
+  <dt>問題</dt><dd>使用量は引き出しの「使用量」のタブの奥にあり、開かないと逼迫に気づけない。</dd>
+  <dt>直した形</dt><dd>画面の頭の2段目、≡ の左に、いちばん逼迫している1つ（見本では 7日の 61%）を「細い弧＋数字」の札で出す。押すと引き出しの使用量のタブを開く（見本では押した先は撮っていない）。どの枠かは札の読み上げの名前（「使用量 7日 61%」）と押した先で読む。</dd>
+  <dt>測った数</dt><dd>札は 66×44px。進み具合のプログレスバーは 310 → 232px に縮む。経過の秒数は残し、語が切れるときだけ短い語に縮める（「返事を待っています」→「答え待ち」、「できました」→「完了」）。390px で作業中・答え待ち・レポート・迎えるのどれも、手順 n件の札が札の手前に収まった（手順の右端 235〜239px、札の左端 256px）。360px では手順の札の ▾ を落として収めた（手順の右端 207px、札の左端 226px）。</dd>
+</dl>
+<div class="row">
+  <figure><img src="before-running.png" alt="今の作業中の場面" /><figcaption><b>今</b>: 使用量は引き出しの奥</figcaption></figure>
+  <figure><img src="after5-running.png" alt="使用量の札を足した作業中の場面" /><figcaption><b>改善後</b>: ≡ の左に「61%」と細い弧</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>6. 部屋の名前を落とし、おすすめのカードを2行まで折り返す<small>P2</small></h2>
+<dl>
+  <dt>問題</dt><dd>部屋の名前が「ts…」に切れて読めない。おすすめのカードの題と理由が1行で「…」に切れる。</dd>
+  <dt>直した形</dt><dd>390px でも 360px と同じく、部屋の名前を落として顔と短縮ID の札だけにする（名前は顔を押して開く選択メニューで読む）。おすすめのカードの題と理由は2行まで折り返す。</dd>
+  <dt>測った数</dt><dd>題: 1行 19px・切れあり → 2行 37px・切れなし。理由: 1行 18px・切れあり → 2行 35px・切れなし。カードは 34px 高くなる。</dd>
+</dl>
+<div class="row">
+  <figure><img src="before-welcome.png" alt="今の迎える場面" /><figcaption><b>今</b>: 「ts…」と、題・理由の「…」</figcaption></figure>
+  <figure><img src="after6-welcome.png" alt="名前を落とし折り返した迎える場面" /><figcaption><b>改善後</b>: 顔と「FA」だけ。題と理由は全文が読める</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>7. 作業中の小さく薄い字を読みやすくする<small>P2</small></h2>
+<dl>
+  <dt>問題</dt><dd>いまのフェーズの見出しと行、進み具合のプログレスバーの経過が 11px で、色もインクの 60%。吹き出しの時刻も同じ薄さ。</dd>
+  <dt>直した形</dt><dd>いまのフェーズを 13px、進み具合の語と経過を 12.5px に上げ、色を一段濃いインク（既存の --ink-soft。インクの 72%）にする。時刻も同じインクにする。答え待ちの行の注意の色はそのまま残す。</dd>
+  <dt>測った数</dt><dd>
+    <table>
+      <tr><th>字</th><th>大きさ</th><th>コントラスト比（今 → 改善後）</th></tr>
+      <tr><td>いまのフェーズ（見出し）</td><td class="n">11 → 13px</td><td class="n up">5.70 → 7.66</td></tr>
+      <tr><td>いまのフェーズ（行）</td><td class="n">11 → 13px</td><td class="n up">5.73 → 7.69</td></tr>
+      <tr><td>進み具合の経過</td><td class="n">11 → 12.5px</td><td class="n up">5.48 → 7.26</td></tr>
+      <tr><td>吹き出しの時刻</td><td class="n">11px</td><td class="n up">5.45 → 7.21</td></tr>
+      <tr><td>依頼の時刻</td><td class="n">11px</td><td class="n up">5.70 → 7.64</td></tr>
+    </table>
+    この測り方（字の箱の画素の中央値を背景とする）では、今の時刻は 5.45 で、critique の 4.2:1 より高く出た。背景の画の明るい所に重なると下がるので、改善後の 7.2 は明るい所でも 4.5 を割らないための余裕として見る。
+  </dd>
+</dl>
+<div class="row">
+  <figure><img src="before-running.png" alt="今の作業中の場面" /><figcaption><b>今</b></figcaption></figure>
+  <figure><img src="after7-running.png" alt="字を大きく濃くした作業中の場面" /><figcaption><b>改善後</b>: いまのフェーズ 13px・経過 12.5px・一段濃いインク</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>8. viewport-fit=cover が無い<small>P3</small></h2>
+<p>src/server/view-server/adapter/view-response.ts の viewport の meta に viewport-fit=cover が無く、ノッチのある端末で safe-area の余白が効かない。見た目の見本は要らないので文だけ置く。</p>
+</section>
+
+<section>
+<h2>全部入り（1〜7 をすべて当てた形）</h2>
+<p>答え待ちとレポートは立ち絵の段を細くし、作業中と迎える場面は今の大きさのまま。経過の秒数はどの場面でも残している。360px の全部入りでは、手順 n件の札の ▾ と実行の設定の札の ▾ を落とした。</p>
+<div class="row">
+  <figure><img src="all-running.png" alt="全部入りの作業中の場面" /><figcaption><b>作業中</b>: メインビュー 447px（立ち絵はそのまま）</figcaption></figure>
+  <figure><img src="all-inquiry.png" alt="全部入りの答え待ちの場面" /><figcaption><b>答え待ち</b>: メインビュー 56 → 166px。帯の語は「答え待ち」に縮めた</figcaption></figure>
+  <figure><img src="all-report.png" alt="全部入りのレポートの場面" /><figcaption><b>レポート</b>: メインビュー 447 → 557px。帯の語は「完了」に縮めた</figcaption></figure>
+  <figure><img src="all-welcome.png" alt="全部入りの迎える場面" /><figcaption><b>迎える場面</b>: ピル・使用量・名前なしの頭・2行のおすすめのカード</figcaption></figure>
+  <figure class="w360"><img src="all-running-360.png" alt="全部入りの作業中の場面（360px）" /><figcaption><b>作業中・360×780</b>: 経過「1分02秒」まで残して1行に収まる</figcaption></figure>
+</div>
+</section>
+</body>
+</html>
