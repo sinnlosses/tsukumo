@@ -2,7 +2,7 @@
    値は Astryx のテーマにも `theme.css` にも足さない。帯は grid の外にあるので、定義は帯と grid の共通の祖先（body）に置く。
    濃さ・ぼかしは、使う人が歯車で動かした値（`--panel-fill-user`・`--panel-blur-user`。`:root` に差さる）があればそれ、無ければここの既定。
    body の `--panel-fill`・`--panel-blur` を直接書き換えない（`:root` の値は body の宣言に負けるので、利用者の値の入口は別名にしてある）。
-   760px 以下は透ける面を使わないので、面の規則は `@media (min-width: 761px)` の中だけに書く。 */
+   760px 以下は頭の帯（`--panel-glass-strip`）だけ透ける面を使うので、それ以外の面の規則は `@media (min-width: 761px)` の中だけに書く。 */
 :global(body:has([data-screen="conversation"])) {
   --panel-fill: var(--panel-fill-user, 45%);
   --panel-blur: var(--panel-blur-user, 12px);

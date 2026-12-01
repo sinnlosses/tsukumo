@@ -105,7 +105,7 @@
   2回並べ、その下に `url(...)` を重ねる）。`background-size: cover`、
   `background-position: center bottom`。覆いの式は `max(veil, 下限)` のまま（既定 0.75・下限 0.7）。
   利用者が歯車で動かした値は `veil` の前の項に入り（`max(利用者の値, 下限)`）、動かしていなければパックの `veil` が効く。70% と、地と字の色で決まる下限は利用者の値でも守られる。
-  760px 以下では擬似要素を出さない（顔と吹き出しの行は無地の地）。
+  760px 以下でも擬似要素を出し、仕事の画面にも同じ絵と覆いを敷く（顔と吹き出しの行は絵の上にそのまま置く。頭は `--panel-glass-strip` のすりガラスの帯。`docs/architecture/screen-design/narrow-screen.md`）。
   **下端を合わせる**のは、立ち絵が床に立つ見え方（`--portrait-drop`）と地面の位置をそろえるため
 - **セリフのログ（`docs/architecture/display.md` 4.2。狭い画面の開く面）は領域の背景をそのまま上へ伸ばす**（
   ユーザーの指摘「背景が映ってない」）。絵の位置決めを領域の矩形に重ねて `cover` /
@@ -119,11 +119,11 @@
 - **雑談モードでも背景は器の全面に敷く**（ユーザーの指示「雑談モードで、
   メイン画面に背景を設定したい」。**もとは持ち込まない決定だったのを撤回した**）。
   雑談では左の列を出さず、メインビューが枠を外して背景に立ち、その中に立ち絵と席とログが並ぶ（13.7）。
-  狭い画面（760px 以下）の雑談も左の列を出さず、背景を敷く。**素材は仕事モードと同じ**（パックの `background` 1つ。
+  狭い画面（760px 以下）は仕事の画面も背景を敷き、雑談は加えて左の列を出さない。**素材は仕事モードと同じ**（パックの `background` 1つ。
   雑談用の別のキーは持たず、時刻や天気で切り替えもしない）。**`background-size` /
-  `background-position` も同じ値**（`cover` / `center bottom`）。狭い画面で背景を敷くかを決めるのは
-  会話の画面（`src/browser/components/page/conversation/presentational-conversation.tsx` が `<Layout>` に
-  `narrowGround` を渡す）で、**`<Layout>` は「なぜ敷くのか」を知らない**
+  `background-position` も同じ値**（`cover` / `center bottom`）。狭い画面の背景は旗によらず敷く。
+  旗 `narrowGround`（`src/browser/components/page/conversation/presentational-conversation.tsx` が `<Layout>` に
+  渡す）が決めるのは、狭い画面で左の列を出さないことだけで、**`<Layout>` は「なぜ出さないのか」を知らない**
 - **キャラクター画面（`#character`）にも敷かない。** 立ち絵が最大6体並ぶ面で、どれも枠と地を
   持たない（13.6）ため、背後に絵があると輪郭が混ざる数がキャラビューの6倍になる。整える面は
   静かなままにする

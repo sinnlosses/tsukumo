@@ -24,7 +24,7 @@
  背景は画面の上端から全面に敷き（帯の裏まで）、覆いを1枚重ねる
 ```
 
-761px 以上では、メインビューと入力欄の領域は面を持たず（紙と入力欄の殻が背景に直に乗る）、サイドバーは背景の透ける面（`--panel-glass`・縁・影・`--panel-filter`）、やり取りの列も `--panel-glass`、上部の帯は `--panel-glass-strip`、入力欄の本体は `--panel-glass-dense` で、いずれも `--panel-fill` から濃さを導く透ける面になる。値の置き場は `design-token.md`、字の保証は `background.md`。760px 以下は従来の不透明な面のまま。
+761px 以上では、メインビューと入力欄の領域は面を持たず（紙と入力欄の殻が背景に直に乗る）、サイドバーは背景の透ける面（`--panel-glass`・縁・影・`--panel-filter`）、やり取りの列も `--panel-glass`、上部の帯は `--panel-glass-strip`、入力欄の本体は `--panel-glass-dense` で、いずれも `--panel-fill` から濃さを導く透ける面になる。値の置き場は `design-token.md`、字の保証は `background.md`。760px 以下は従来の不透明な面のままで、背景は仕事の画面にも敷き、頭の帯だけ `--panel-glass-strip` のすりガラスにする（`narrow-screen.md`）。
 
 3列は1つの grid に並べ、それぞれに `contain: layout style` を掛ける。仕切りは左の列と中央の境界・中央とサイドバーの境界の2本。
 

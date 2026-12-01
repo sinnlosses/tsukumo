@@ -7,7 +7,7 @@
 // 旗 `collapseCharacter` を立てると、左の列と左の仕切りを描かず、中央・右の2列にする（雑談モード）。
 // 列の幅（`--layout-left-width`）は書き換えないので、旗を外すと覚えた幅の3列に戻る。
 // 印 `data-collapse-character` は旗が立つときだけ付け、仕事の画面の DOM には足さない。
-// 旗 `narrowGround` を立てると、狭い画面（760px 以下）で左の列を出さず背景の絵を敷く（`data-narrow-ground`）。
+// 旗 `narrowGround` を立てると、狭い画面（760px 以下）で左の列を出さない（背景の絵は旗によらず敷く。`data-narrow-ground`）。
 //
 // 狭い画面では縦の1列に積み、サイドバーと仕切りを出さない。
 // 何を隠すかは CSS の `@media` が決めるので、ここは幅を測らない。
@@ -42,7 +42,7 @@ type PresentationalConversationLayoutProps = UseConversationLayoutResult & {
     /** 中くらいのビューポート幅の柱の、開くボタンの中に置くもの。 */
     readonly badge: ReactNode
   }
-  /** 狭い画面（760px 以下）で、左の列を出さず、背景の絵を敷くか（雑談モード）。 */
+  /** 狭い画面（760px 以下）で、左の列を出さないか（雑談モード）。背景の絵は旗によらず敷く。 */
   readonly narrowGround: boolean
   /** 左の列と左の仕切りを描かず、2列にするか（雑談モード）。 */
   readonly collapseCharacter: boolean

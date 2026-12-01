@@ -320,10 +320,6 @@
   .layout-ground::before {
     inset: calc(-1 * var(--screen-nav-gap)) 0 0;
   }
-  /* 背景の絵は雑談モードだけ敷く。仕事モードでは顔の行を無地にする。 */
-  .layout-grid:not([data-narrow-ground="true"]).layout-ground::before {
-    display: none;
-  }
   /* 雑談モードの顔は中央の列の入力欄の上に出るので、左の列は出さない。 */
   .layout-grid[data-narrow-ground="true"] .layout-region.layout-left {
     display: none;
@@ -367,7 +363,7 @@
     background: transparent;
     overflow: visible;
   }
-  /* 顔と吹き出しの行は無地の地に置く。 */
+  /* 顔と吹き出しの行は余白だけ持ち、背景の絵の上にそのまま置く。 */
   .layout-region.layout-left {
     padding: 0;
   }

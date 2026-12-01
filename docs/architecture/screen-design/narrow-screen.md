@@ -65,6 +65,10 @@
 選んでいるタブ・等幅のバッジの地 `#2b2a35` / `#22212b` は `--surface-raised`。書体は見本の3つ
 （見出しの明朝・本文・等幅）を既存の `--font-serif` / `--font-body` / `--font-mono` に宛てる。
 
+**背景**: 仕事の画面にも雑談と同じキャラクターの背景（`--character-background-image`）と覆い（`--character-veil`。既定 0.75・下限 0.7）を画面全体に敷く
+（`docs/architecture/adr/0105-phone-work-screen-parity-second.md` ①）。
+頭はすりガラスの帯 `--panel-glass-strip`、本文は覆いの上にそのまま字を置く。旗 `narrowGround` は左の列を出さないことだけを決める。
+
 **部品の行き先**（いまの狭い画面の部品を1つずつ）:
 
 | いまの部品                                                                     | 行き先                                                                                                                                                                                              |
@@ -95,7 +99,7 @@
 迎えの挨拶を書いている間は「…」の吹き出しから空のログに届き、書き上がると挨拶がセリフとして記録されてログは空でなくなる）。
 
 **頭**は常に1行（外の余白 上 `max(8px, env(safe-area-inset-top))`・左右 14・下 10、間 10、下に `--rule` の罫線。
-高さは右の ≡ の 44px で決まり、プログレスバーの有無で変わらない）。形は `docs/architecture/adr/0100-phone-work-screen-parity.md` 論点 1・2 と、その ADR が名指す見本の頭の案B:
+地は `--panel-glass-strip`（会話の画面だけ。ぼかしは `--panel-filter`）。高さは右の ≡ の 44px で決まり、プログレスバーの有無で変わらない）。形は `docs/architecture/adr/0100-phone-work-screen-parity.md` 論点 1・2 と、その ADR が名指す見本の頭の案B:
 
 - 仕事の画面: 左に**広い画面と同じ進み具合のプログレスバー**（`WorkStrip`。会話の画面が `PhoneHead` の差し込み口へ渡す）、右に ≡（44px 角・
   `--rule-control` の枠・地は透明。`aria-label` は「やり取りとタスクを開く」）。顔と依頼の題は出さない（顔は入力欄の上、題は本文の先頭の依頼が持つ）
