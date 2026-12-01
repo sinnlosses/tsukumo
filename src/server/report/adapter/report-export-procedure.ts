@@ -10,6 +10,7 @@ import { type CommandEventSink, receiveFeatureCommand } from "../../core/command
 import {
   type ReportExportCommandPorts,
   reportExportOpenCommands,
+  saveFigureExport,
   saveReportExport,
 } from "../core/export/report-export-command.ts"
 
@@ -21,6 +22,13 @@ export function reportExportProcedure(ports: ReportExportCommandPorts) {
   return procedure.router({
     save: procedure.save.handler(async ({ input, errors }) => {
       const outcome = await saveReportExport(ports, input)
+      if (outcome.kind === "refused") {
+        throw errors.REFUSED({ data: { reason: outcome.reason } })
+      }
+      return { path: outcome.path, fileName: outcome.fileName }
+    }),
+    saveFigure: procedure.saveFigure.handler(async ({ input, errors }) => {
+      const outcome = await saveFigureExport(ports, input)
       if (outcome.kind === "refused") {
         throw errors.REFUSED({ data: { reason: outcome.reason } })
       }

@@ -1,4 +1,5 @@
-// 書き出すファイルの名前。`tsukumo-report-<タスクID か題>-<YYYYMMDD>-<HHmm>.html`。同じ名前があれば `-2` から足す。
+// 書き出すファイルの名前。レポートは `tsukumo-report-<タスクID か題>-<YYYYMMDD>-<HHmm>.html`、図は `tsukumo-figure-<YYYYMMDD>-<HHmm>.png`。
+// 同じ名前があれば `-2` から足す。
 
 const MAX_TITLE_LENGTH = 24
 const FALLBACK_TITLE = "session"
@@ -13,10 +14,21 @@ export type ReportExportFileNameInput = {
 
 export function reportExportFileName(input: ReportExportFileNameInput): string {
   const label = fileSafe(input.taskId ?? "") || fileSafe(input.sessionTitle) || FALLBACK_TITLE
-  const base = `tsukumo-report-${label}-${stamp(input.now)}`
+  return unusedName(`tsukumo-report-${label}-${stamp(input.now)}`, ".html", input.existingNames)
+}
+
+export function figureExportFileName(input: {
+  /** 利用者のローカル時刻。 */
+  readonly now: Temporal.PlainDateTime
+  readonly existingNames: ReadonlySet<string>
+}): string {
+  return unusedName(`tsukumo-figure-${stamp(input.now)}`, ".png", input.existingNames)
+}
+
+function unusedName(base: string, extension: string, existingNames: ReadonlySet<string>): string {
   for (let n = 1; ; n += 1) {
-    const name = `${base}${n === 1 ? "" : `-${n}`}.html`
-    if (!input.existingNames.has(name)) {
+    const name = `${base}${n === 1 ? "" : `-${n}`}${extension}`
+    if (!existingNames.has(name)) {
       return name
     }
   }

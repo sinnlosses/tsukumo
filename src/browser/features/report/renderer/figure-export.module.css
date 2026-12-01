@@ -1,0 +1,30 @@
+/* 拡大の面の下の帯（Lightbox の caption）に置く、保存のボタンか結果の1行。 */
+.bar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
+  max-width: 100%;
+}
+
+.action {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.mark {
+  flex: 0 0 auto;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.file-name,
+.reason {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-name {
+  font-family: var(--font-mono);
+}

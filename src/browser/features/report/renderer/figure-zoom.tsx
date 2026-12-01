@@ -14,6 +14,7 @@ import {
 
 import { ImageZoom, type ImageZoomFallback } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { reportExportMark } from "../report-export-copy.ts"
+import { FigureExportBar } from "./figure-export.tsx"
 
 const ZOOM_LABEL = "この図を拡大"
 
@@ -101,13 +102,15 @@ type SvgZoomProps = {
 
 /** 開いた状態で組み立てる拡大の面。 */
 export function SvgZoom(props: SvgZoomProps): ReactElement {
+  const src = svgDataUrl(props.svg)
   return (
     <ImageZoom
-      src={svgDataUrl(props.svg)}
+      src={src}
       alt="図"
       size="width"
       fallback={NO_FALLBACK}
       onClose={props.onClose}
+      caption={<FigureExportBar src={src} />}
     />
   )
 }

@@ -9,7 +9,7 @@
 // 収めた大きさに対する割合を変える。割合が 1 に戻ってからは `Lightbox` の拡大に渡す。
 
 import { Lightbox } from "@astryxdesign/core/Lightbox"
-import { type ReactElement, useState } from "react"
+import { type ReactElement, type ReactNode, useState } from "react"
 
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import styles from "./image-zoom.module.css"
@@ -42,6 +42,8 @@ type ImageZoomProps = {
   readonly fallback: ImageZoomFallback
   /** `×`・背景のクリック・Esc のいずれでも呼ばれる（開いているかどうかは呼び出し側が持つ）。 */
   readonly onClose: () => void
+  /** 絵の下の帯に出すもの（操作など）。代わりの絵を出している間は、代わりの1行が優先する。 */
+  readonly caption?: ReactNode
 }
 
 /** 開いた状態で組み立てられる部品。閉じるときは呼び出し側がこの部品ごと外す。 */
@@ -108,7 +110,7 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
       media={{
         src: substitute?.src ?? props.src,
         alt: props.alt,
-        caption: substitute?.note,
+        caption: substitute?.note ?? props.caption,
       }}
       hasZoom={true}
       aria-label={HEADING}

@@ -174,4 +174,33 @@ describe("reportExport の手続き", () => {
       [saved.path, "finder"],
     ])
   })
+
+  it("図の PNG はバイト列のまま書き、同じ名前があれば -2 を足し、書いたパスは Finder で表示できる", async () => {
+    const { client, launched } = setUp()
+    const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff])
+    const input = { png: btoa(String.fromCharCode(...png)) }
+
+    const first = await client.saveFigure(input)
+    const second = await client.saveFigure(input)
+    await client.revealInFinder({ path: first.path })
+
+    expect(first).toEqual({
+      path: join(directory, "tsukumo-figure-20260102-0304.png"),
+      fileName: "tsukumo-figure-20260102-0304.png",
+    })
+    expect(second.fileName).toBe("tsukumo-figure-20260102-0304-2.png")
+    expect(new Uint8Array(await readFile(first.path))).toEqual(png)
+    expect(launched).toEqual([[first.path, "finder"]])
+  })
+
+  it("PNG の頭を持たない・base64 でない図は書かずに断る", async () => {
+    const { client } = setUp()
+
+    for (const png of [btoa("<svg/>"), "base64 でない字"]) {
+      expect(await refusalOf(client.saveFigure({ png }))).toBe(
+        FRAME_ERROR_REASON.figureExportNotPng,
+      )
+    }
+    expect(await readdir(directory)).toEqual([])
+  })
 })

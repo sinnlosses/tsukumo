@@ -14,7 +14,7 @@ import { splitIntoTurns, type Turn, turnIdOf } from "../../../../shared/session/
 import type { CallReceiver } from "../../../core/command-receiver.ts"
 import type { ReportImageShelf } from "../image/report-image-shelf.ts"
 import { buildReportExportDocument, type ReportExportMasthead } from "./report-export-document.ts"
-import { reportExportFileName } from "./report-export-file-name.ts"
+import { figureExportFileName, reportExportFileName } from "./report-export-file-name.ts"
 
 /** 組んだ文書の字数の上限。画像を `data:` で埋めたあとの長さで見る。 */
 const MAX_REPORT_EXPORT_DOCUMENT_LENGTH = 64 * 1024 * 1024
@@ -34,7 +34,7 @@ export type ReportExportFolder = {
    * 書く間に同じ名前ができたときは、名前を決め直して書く。
    */
   readonly write: (
-    content: string,
+    content: string | Uint8Array,
     nameOf: (existingNames: ReadonlySet<string>) => string,
   ) => Promise<ReportExportWrite>
   /** 書いたパスなら外へ渡して開き、開けたかを返す。書いていないパスは開かずに false。 */
@@ -85,6 +85,27 @@ export async function saveReportExport(
       now: ports.localTimeAt(now),
       existingNames,
     }),
+  )
+  return written.kind === "failed"
+    ? { kind: "refused", reason: FRAME_ERROR_REASON.reportExportWriteFailed }
+    : { kind: "saved", path: written.path, fileName: written.fileName }
+}
+
+/** PNG のファイルの頭の8バイト。 */
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const
+
+/** 画面が PNG にした図を書き出す。どのレポートの図かは問わない（押した利用者が見ている図を、そのまま書く）。 */
+export async function saveFigureExport(
+  ports: Pick<ReportExportCommandPorts, "now" | "localTimeAt" | "folder">,
+  input: ReportExportInputs["saveFigure"],
+): Promise<ReportExportOutcome> {
+  const bytes = base64Bytes(input.png)
+  if (!PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) {
+    return { kind: "refused", reason: FRAME_ERROR_REASON.figureExportNotPng }
+  }
+  const now = ports.localTimeAt(ports.now())
+  const written = await ports.folder.write(bytes, (existingNames) =>
+    figureExportFileName({ now, existingNames }),
   )
   return written.kind === "failed"
     ? { kind: "refused", reason: FRAME_ERROR_REASON.reportExportWriteFailed }
@@ -208,4 +229,14 @@ function firstLine(text: string): string {
 
 function displayTime(time: Temporal.PlainDateTime): string {
   return time.toString({ smallestUnit: "minute" }).replace("T", " ")
+}
+
+/** base64 の字をバイト列にする。base64 でなければ空のバイト列。 */
+function base64Bytes(text: string): Uint8Array {
+  try {
+    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0))
+  } catch {
+    // atob は base64 でない字で例外を投げる
+    return new Uint8Array()
+  }
 }

@@ -1,4 +1,4 @@
-// 書き出した最終レポートの保存先。保存先のディレクトリに触るのはここだけ。
+// 書き出した最終レポートと図の保存先。保存先のディレクトリに触るのはここだけ。
 // 書いたパスをプロセスのメモリに覚え、開く・表示するは覚えたパスだけを外のコマンドの口へ渡す（画面から届いた任意のパスを渡さない）。
 // 書いた中身はログに出さない。
 
@@ -40,7 +40,7 @@ export function createReportExportFolder(options: {
 /** 今ある名前と重ならない名前で書く。`wx` で開くので、同じ名前のファイルを上書きしない。 */
 async function writeNew(
   directory: string,
-  content: string,
+  content: string | Uint8Array,
   nameOf: (existingNames: ReadonlySet<string>) => string,
 ): Promise<ReportExportWrite> {
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
@@ -69,10 +69,11 @@ async function readNames(directory: string): Promise<readonly string[]> {
 
 async function writeExclusive(
   path: string,
-  content: string,
+  content: string | Uint8Array,
 ): Promise<"written" | "exists" | "failed"> {
   try {
-    await writeFile(path, content, { encoding: "utf8", flag: "wx" })
+    // 字は utf8（writeFile の既定）で、バイト列はそのまま書く
+    await writeFile(path, content, { flag: "wx" })
     return "written"
   } catch (error) {
     return isObjectType(error) && "code" in error && error.code === "EEXIST" ? "exists" : "failed"
