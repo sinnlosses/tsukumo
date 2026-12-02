@@ -1,0 +1,49 @@
+/* 高さ 44px のピル。弧は 12 時の位置から時計回りに伸びる。 */
+.usage-card {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--inline-tight);
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 var(--inline-control);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-pill);
+  background: var(--panel-glass);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.usage-card:hover {
+  border-color: var(--accent);
+}
+.usage-card-ring {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transform: rotate(-90deg);
+}
+.usage-card-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+  stroke-width: 2;
+}
+.usage-card-arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.usage-card-value {
+  font-size: var(--font-label);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.usage-card.is-warn .usage-card-arc {
+  stroke: var(--state-warn);
+}
+.usage-card.is-warn .usage-card-value {
+  color: var(--state-warn);
+}

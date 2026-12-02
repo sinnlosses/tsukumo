@@ -27,6 +27,8 @@ type PresentationalScreenNavProps = ScreenNavView & {
   readonly slots: NavDrawerSlots
   /** 狭い画面の頭で ≡ の左に置く、進み具合のプログレスバー。 */
   readonly workStrip?: ReactNode
+  /** 狭い画面の頭で ≡ の左に置く使用量のカード。 */
+  readonly usageCard?: ReactNode
 }
 
 /**
@@ -43,6 +45,7 @@ export function PresentationalScreenNav({
   ref,
   slots,
   workStrip,
+  usageCard,
 }: PresentationalScreenNavProps): ReactElement {
   const modeGates = parts.gates.filter((gate) => gate.screen === "conversation")
   const screenGates = parts.gates.filter((gate) => gate.screen !== "conversation")
@@ -68,6 +71,7 @@ export function PresentationalScreenNav({
             source={headSource}
             drawerToggle={<NavDrawerToggle drawer={drawer} />}
             workStrip={workStrip}
+            usageCard={usageCard}
           />
         )}
         <NavDrawer drawer={drawer} slots={slots} />

@@ -57,6 +57,8 @@ export type WorkStripModel =
       readonly readingLabel: string
       readonly mark: WorkStripMark
       readonly headLabel: string
+      /** 狭い頭で `headLabel` が収まらないときに替える短い語。縮めないときは `headLabel` と同じ。 */
+      readonly shortHeadLabel: string
       readonly statement: string
       /** 位置の右に出す目安の残り。出さないときは `none`。 */
       readonly estimate: RemainingEstimate
@@ -68,6 +70,7 @@ export type WorkStripModel =
       readonly readingLabel: string
       readonly mark: WorkStripMark
       readonly headLabel: string
+      readonly shortHeadLabel: string
       readonly statement: string
       readonly estimate: RemainingEstimate
       readonly steps: WorkStripSteps
@@ -225,6 +228,7 @@ export function useWorkStrip(): WorkStripModel {
       readingLabel,
       mark: status.mark,
       headLabel: status.heading,
+      shortHeadLabel: status.shortHeading,
       statement: status.statement,
       estimate: NO_ESTIMATE,
       steps,
@@ -237,6 +241,7 @@ export function useWorkStrip(): WorkStripModel {
     readingLabel,
     mark: status.mark,
     headLabel: status.heading,
+    shortHeadLabel: status.shortHeading,
     statement: status.statement,
     estimate,
     steps,

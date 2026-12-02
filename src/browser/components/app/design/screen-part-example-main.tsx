@@ -162,6 +162,7 @@ const WORKING_STRIP: WorkStripModel = {
   result: "working",
   mark: "dot",
   headLabel: "実装",
+  shortHeadLabel: "実装",
   statement: "",
   estimate: { kind: "shown", low: 3, high: 5 },
 }
@@ -172,6 +173,7 @@ const FINISHED_STRIP: WorkStripModel = {
   result: "done",
   mark: "check",
   headLabel: "できました",
+  shortHeadLabel: "完了",
   statement: "",
 }
 

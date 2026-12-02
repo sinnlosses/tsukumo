@@ -1,6 +1,7 @@
 // 狭い画面（760px 以下）の頭の2段目。広い画面では描かれない（幅を見て出すのは `useScreenNav`）。
 // 仕事の会話の画面は、差し込まれた進み具合のプログレスバーと ≡ の1行。プログレスバーの無い局面も1行の高さのまま ≡ だけを出す。
 // 雑談は状態の語と経過・≡、ほかの画面は「‹ 会話へ」・状態の語と経過・画面の名前・≡ の1行。
+// どの局面も ≡ の左隣に使用量のカードを置く。
 
 import type { ReactElement, ReactNode } from "react"
 
@@ -19,6 +20,8 @@ type PhoneHeadProps = {
   readonly drawerToggle: ReactNode
   /** 仕事の会話の画面で ≡ の左に置く、進み具合のプログレスバー。 */
   readonly workStrip: ReactNode
+  /** ≡ の左隣に置く使用量のカード。どの画面の頭にも出す。 */
+  readonly usageCard: ReactNode
 }
 
 const BACK_LABEL = "‹ 会話へ"
@@ -64,6 +67,7 @@ export function PhoneHead(props: PhoneHeadProps): ReactElement {
           </div>
         </>
       )}
+      {props.usageCard}
       {props.drawerToggle}
     </div>
   )

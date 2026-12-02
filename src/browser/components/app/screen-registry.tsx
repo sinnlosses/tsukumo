@@ -4,6 +4,7 @@
 import { CommandPalette } from "../frame/command-palette/command-palette.tsx"
 import { ScreenNav } from "../frame/screen-nav/screen-nav.tsx"
 import { SidebarTaskPane } from "../frame/sidebar/components/sidebar-task-pane.tsx"
+import { UsageCard } from "../frame/sidebar/components/usage-card.tsx"
 import { UsagePane } from "../frame/sidebar/components/usage-pane.tsx"
 import { SkipLink } from "../frame/skip-link.tsx"
 import { DiaryNotice } from "../page/achievement/components/diary-notice/diary-notice.tsx"
@@ -35,6 +36,7 @@ export const LAYOUT_SCREENS = {
         usage: <UsagePane />,
       }}
       workStrip={<WorkStrip stepsOpener="sheet" />}
+      usageCard={<UsageCard />}
     />
   ),
   commandPalette: <CommandPalette />,

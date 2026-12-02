@@ -25,8 +25,12 @@ afterEach(() => {
 const REQUEST = requestEvent()
 
 /** 状態の印の右の見出し。 */
+/** 短い語を持つ見出しは、幅の足りるときに出す長い語を読む（jsdom は container query を当てない）。 */
 function headLabel(): string | null | undefined {
-  return strip().querySelector("[class*='work-strip-head']")?.textContent
+  return (
+    strip().querySelector("[class*='work-strip-word-long']") ??
+    strip().querySelector("[class*='work-strip-head']")
+  )?.textContent
 }
 
 function strip(): HTMLElement {

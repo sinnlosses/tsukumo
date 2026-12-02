@@ -247,6 +247,19 @@
                 {
                   "tag": "button",
                   "attributes": {
+                    "aria-label": "使用量 コンテキスト 61%。押すと使用量を開く",
+                    "type": "button"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg"
+                    },
+                    "61%"
+                  ]
+                },
+                {
+                  "tag": "button",
+                  "attributes": {
                     "aria-label": "やり取りとタスクを開く",
                     "aria-expanded": "false",
                     "aria-haspopup": "dialog",

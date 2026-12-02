@@ -82,7 +82,14 @@ export function PresentationalWorkStrip(props: {
           weight="bold"
           className={styles["work-strip-head"]}
         >
-          {strip.headLabel}
+          {strip.shortHeadLabel === strip.headLabel ? (
+            strip.headLabel
+          ) : (
+            <>
+              <span className={styles["work-strip-word-long"]}>{strip.headLabel}</span>
+              <span className={styles["work-strip-word-short"]}>{strip.shortHeadLabel}</span>
+            </>
+          )}
         </Text>
         {(strip.statement !== "" || now.kind === "shown") && (
           <span aria-hidden="true" className={styles["work-strip-rule"]} />
