@@ -135,7 +135,7 @@
   }
   .phone-balloon-time {
     flex: none;
-    color: var(--ink-quiet);
+    color: var(--ink-soft);
     font-family: var(--font-mono);
     font-size: var(--font-label);
     line-height: 1;

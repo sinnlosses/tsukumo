@@ -9,18 +9,18 @@
   }
   .current-step-heading {
     margin: 0;
-    font-size: var(--font-label);
+    font-size: var(--font-phone-step);
     font-weight: 400;
     letter-spacing: 0.1em;
-    color: var(--ink-quiet);
+    color: var(--ink-soft);
   }
   .current-step-activity {
     display: flex;
     gap: var(--space-sm);
     min-width: 0;
     margin: calc(-1 * var(--space-sm)) 0 0;
-    font-size: var(--font-label);
-    color: var(--ink-quiet);
+    font-size: var(--font-phone-step);
+    color: var(--ink-soft);
   }
   .current-step-activity.is-mono {
     font-family: var(--font-mono);

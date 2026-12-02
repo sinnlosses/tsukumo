@@ -82,14 +82,16 @@ export function PresentationalWorkStrip(props: {
           weight="bold"
           className={styles["work-strip-head"]}
         >
-          {strip.shortHeadLabel === strip.headLabel ? (
-            strip.headLabel
-          ) : (
-            <>
-              <span className={styles["work-strip-word-long"]}>{strip.headLabel}</span>
-              <span className={styles["work-strip-word-short"]}>{strip.shortHeadLabel}</span>
-            </>
-          )}
+          <span className={styles["work-strip-phone-text"]}>
+            {strip.shortHeadLabel === strip.headLabel ? (
+              strip.headLabel
+            ) : (
+              <>
+                <span className={styles["work-strip-word-long"]}>{strip.headLabel}</span>
+                <span className={styles["work-strip-word-short"]}>{strip.shortHeadLabel}</span>
+              </>
+            )}
+          </span>
         </Text>
         {(strip.statement !== "" || now.kind === "shown") && (
           <span aria-hidden="true" className={styles["work-strip-rule"]} />
@@ -139,7 +141,7 @@ export function PresentationalWorkStrip(props: {
           weight="inherit"
           className={styles["work-strip-elapsed"]}
         >
-          {strip.steps.elapsedLabel}
+          <span className={styles["work-strip-phone-text"]}>{strip.steps.elapsedLabel}</span>
         </Text>
         {stepsOpener.kind === "popover" ? (
           <>

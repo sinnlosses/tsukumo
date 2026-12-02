@@ -160,6 +160,8 @@
 
   /* タイプスケール。字の段は Astryx のトークンを引く（下限は 12px、スマホの幅では 11px。`--font-size-xs` は引かない）。 */
   --font-label: var(--font-size-sm);
+  --font-phone-step: 13px;
+  --font-phone-strip: 12.5px;
   --font-action: var(--font-label);
   --font-secondary: var(--text-supporting-size);
   --font-subheading: var(--font-size-base);

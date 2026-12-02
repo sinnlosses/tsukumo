@@ -429,6 +429,13 @@
     flex-grow: 1;
     max-inline-size: none;
   }
+  .work-strip-position,
+  .work-strip-phone-text {
+    font-size: var(--font-phone-strip);
+  }
+  .work-strip-elapsed > .work-strip-phone-text {
+    color: var(--ink-soft);
+  }
   /* 「手順 n」は見た目 24px のまま、透明な擬似要素で押せる範囲を高さ 44px・幅 +8px へ広げる。 */
   .work-strip-toggle::after {
     position: absolute;
