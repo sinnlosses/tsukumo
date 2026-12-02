@@ -281,7 +281,7 @@
 .run-setting-select.is-chip
   .run-setting-select-closed
   .run-setting-select-row
-  > :not([data-part="name"]) {
+  > :not([data-part="name"], [data-part="short"]) {
   display: none;
 }
 .run-setting-select.is-chip .run-setting-select-closed [data-part="name"] {
@@ -299,7 +299,7 @@
   margin-left: auto;
   color: var(--ink-quiet);
 }
-/* 狭い画面（760px 以下）の入力欄の下の1行の札。字を出さずに印と開く印だけを、高さ 30px の角丸の枠に並べる（ADR 0105 論点 1）。
+/* 狭い画面（760px 以下）の入力欄の下の1行の札。印と今の値の短い語を、高さ 30px の角丸の枠に並べる（開く印は 380px 以上だけ。ADR 0106）。
    押す範囲は `<select>` 自身を 40px にして保ち、枠は中の口が描く。 */
 @media (max-width: 760px) {
   .run-setting-select.is-chip {
@@ -322,11 +322,29 @@
   .run-setting-select.is-chip .run-setting-select-closed [data-part="name"] {
     display: none;
   }
+  /* 名前の代わりに今の値の短い語を印の右へ添える。 */
+  .run-setting-select.is-chip .run-setting-select-closed [data-part="short"] {
+    display: inline;
+    overflow: hidden;
+    color: var(--ink-soft);
+    font-size: var(--font-label);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .run-setting-select.is-chip.is-danger .run-setting-select-closed [data-part="short"] {
+    color: var(--state-ng);
+  }
   .run-setting-select.is-chip .run-setting-select-chevron {
     width: 10px;
     height: 10px;
   }
   .run-setting-select.is-chip + .run-setting-dot {
     top: 7px;
+  }
+}
+/* 379px 以下は開く印を落として、短い語を足した札を1行に収める。 */
+@media (max-width: 379px) {
+  .run-setting-select.is-chip .run-setting-select-chevron {
+    display: none;
   }
 }

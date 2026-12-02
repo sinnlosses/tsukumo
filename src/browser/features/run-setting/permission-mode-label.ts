@@ -19,6 +19,22 @@ export function permissionModeLabel(mode: ReportedPermissionMode): string {
     : mode.raw
 }
 
+/** 狭い画面の札に添える2〜3字の短い語。 */
+const PERMISSION_MODE_SHORT_LABELS = [
+  ["default", "確認"],
+  ["acceptEdits", "編集"],
+  ["auto", "自動"],
+  ["plan", "計画"],
+  ["bypassPermissions", "全許可"],
+] satisfies readonly (readonly [PermissionMode, string])[]
+
+/** 知らない語は届いた語のまま返す。 */
+export function permissionModeShortLabel(mode: ReportedPermissionMode): string {
+  return typeof mode === "string"
+    ? (PERMISSION_MODE_SHORT_LABELS.find(([value]) => value === mode)?.[1] ?? mode)
+    : mode.raw
+}
+
 /** 「全部許す」かどうか。この1つだけは字に意味の色を載せる。 */
 export function isDangerousPermissionMode(mode: ReportedPermissionMode): boolean {
   return mode === DANGEROUS_PERMISSION_MODE

@@ -568,6 +568,15 @@
                                           "children": [
                                             "O"
                                           ]
+                                        },
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "data-part": "short"
+                                          },
+                                          "children": [
+                                            "Opus"
+                                          ]
                                         }
                                       ]
                                     },
@@ -606,6 +615,15 @@
                                                 "aria-hidden": "true"
                                               }
                                             }
+                                          ]
+                                        },
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "data-part": "short"
+                                          },
+                                          "children": [
+                                            "Med"
                                           ]
                                         }
                                       ]
@@ -650,6 +668,15 @@
                                                 }
                                               ]
                                             }
+                                          ]
+                                        },
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "data-part": "short"
+                                          },
+                                          "children": [
+                                            "自動"
                                           ]
                                         }
                                       ]

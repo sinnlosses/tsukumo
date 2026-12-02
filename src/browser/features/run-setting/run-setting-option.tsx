@@ -23,6 +23,7 @@ import {
   EFFORT_LABELS,
   EFFORT_PLACEHOLDER_VALUE,
   effortLabel,
+  effortShortLabel,
   modelEffortNote,
   type EffortSelect,
 } from "../../domain/effort-label.ts"
@@ -31,6 +32,7 @@ import {
   BYPASS_PERMISSIONS_NOTICE,
   PERMISSION_MODE_LABELS,
   permissionModeShieldFill,
+  permissionModeShortLabel,
 } from "./permission-mode-label.ts"
 import styles from "./run-setting-option.module.css"
 import selectStyles from "./run-setting-select.module.css"
@@ -56,7 +58,9 @@ export function modelSelectOptions(
       icon: <ModelIcon letter={label.slice(0, 1)} />,
       row: (
         <>
-          <RunSettingName danger={false}>{label}</RunSettingName>
+          <RunSettingName danger={false} short={label}>
+            {label}
+          </RunSettingName>
           <span className={styles["run-setting-select-detail"]}>
             {description.summary}
             {note !== undefined && ` ・ ${note}`}
@@ -73,7 +77,11 @@ export function unknownModelOption(name: string): RunSettingSelectOption {
     value: name,
     disabled: false,
     icon: <ModelIcon letter={name.slice(0, 1).toUpperCase()} />,
-    row: <RunSettingName danger={false}>{name}</RunSettingName>,
+    row: (
+      <RunSettingName danger={false} short={name}>
+        {name}
+      </RunSettingName>
+    ),
   }
 }
 
@@ -97,7 +105,9 @@ export function effortSelectOptions(effort: EffortSelect): readonly RunSettingSe
     row: (
       <>
         <EffortBar litCount={currentLitCount} atIndex={effortLitCount(value) - 1} />
-        <RunSettingName danger={false}>{effortLabel(value)}</RunSettingName>
+        <RunSettingName danger={false} short={effortShortLabel(value)}>
+          {effortLabel(value)}
+        </RunSettingName>
       </>
     ),
   }))
@@ -113,7 +123,11 @@ export function unknownPermissionModeOption(raw: string): RunSettingSelectOption
         <Shield size={16} strokeWidth={1.9} aria-hidden="true" />
       </span>
     ),
-    row: <RunSettingName danger={false}>{raw}</RunSettingName>,
+    row: (
+      <RunSettingName danger={false} short={raw}>
+        {raw}
+      </RunSettingName>
+    ),
   }
 }
 
@@ -133,7 +147,9 @@ export function permissionModeSelectOptions(
       ),
       row: (
         <>
-          <RunSettingName danger={dangerous}>{label}</RunSettingName>
+          <RunSettingName danger={dangerous} short={permissionModeShortLabel(value)}>
+            {label}
+          </RunSettingName>
           {dangerous && (
             <span className={clsx(styles["run-setting-select-detail"], styles["is-danger"])}>
               {BYPASS_PERMISSIONS_NOTICE}
@@ -149,14 +165,23 @@ export function permissionModeSelectOptions(
 export function RunSettingName(props: {
   readonly children: string
   readonly danger: boolean
+  /** 狭い画面の札だけが名前の代わりに出す短い語（`data-part="short"`）。 */
+  readonly short?: string
 }): ReactElement {
   return (
-    <span
-      className={clsx(styles["run-setting-select-name"], props.danger && styles["is-danger"])}
-      data-part="name"
-    >
-      {props.children}
-    </span>
+    <>
+      <span
+        className={clsx(styles["run-setting-select-name"], props.danger && styles["is-danger"])}
+        data-part="name"
+      >
+        {props.children}
+      </span>
+      {props.short !== undefined && (
+        <span className={styles["run-setting-select-short"]} data-part="short">
+          {props.short}
+        </span>
+      )}
+    </>
   )
 }
 

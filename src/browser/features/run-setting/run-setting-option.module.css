@@ -49,6 +49,10 @@
   flex: none;
   font-weight: 600;
 }
+/* 狭い画面の入力欄の下の札だけが出す（`run-setting-select.module.css`）。 */
+.run-setting-select-short {
+  display: none;
+}
 .run-setting-select-detail {
   flex: 1 1 auto;
   min-width: 0;

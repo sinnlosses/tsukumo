@@ -22,6 +22,20 @@ export function effortLabel(value: EffortLevel): string {
   return EFFORT_LABELS.find(([level]) => level === value)?.[1] ?? value
 }
 
+/** 狭い画面の札に添える短い語。 */
+const EFFORT_SHORT_LABELS = [
+  ["low", "Low"],
+  ["medium", "Med"],
+  ["high", "High"],
+  ["xhigh", "XHigh"],
+  ["max", "Max"],
+] satisfies readonly (readonly [EffortLevel, string])[]
+
+/** 無ければ値をそのまま返す。 */
+export function effortShortLabel(value: EffortLevel): string {
+  return EFFORT_SHORT_LABELS.find(([level]) => level === value)?.[1] ?? value
+}
+
 /** モデルが effort に対応しないときの `title`（disabled の理由）。 */
 const EFFORT_UNSUPPORTED_REASON = "このモデルは effort に対応していない"
 
