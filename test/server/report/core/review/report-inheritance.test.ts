@@ -178,6 +178,94 @@ describe("ReportInheritance", () => {
     })
   })
 
+  describe("根の figure と workDone", () => {
+    const FIG = {
+      id: "fig",
+      component: "Paragraph",
+      text: "架空の図。",
+      fold: "",
+      aside: "",
+    } as const
+    const rootWith = (props: { readonly figure?: string; readonly workDone?: string }) =>
+      ({
+        id: "root",
+        component: "Report",
+        children: ["s1"],
+        ...props,
+      }) satisfies ReportCalledEvent["components"][number]
+    const SECTION = {
+      id: "s1",
+      component: "Section",
+      heading: "架空の節",
+      children: ["p"],
+    } satisfies ReportCalledEvent["components"][number]
+    const PARAGRAPH = {
+      id: "p",
+      component: "Paragraph",
+      text: "架空の文。",
+      fold: "",
+      aside: "",
+    } as const
+    const rejected = () => {
+      const inheritance = createReportInheritance()
+      inheritance.pass(
+        called("toolu_r1", ["workDone", "figure", "sections"], {
+          components: [
+            rootWith({ figure: "fig", workDone: "架空のしたこと" }),
+            SECTION,
+            PARAGRAPH,
+            FIG,
+          ],
+        }),
+      )
+      inheritance.pass(finished("toolu_r1", true))
+      return inheritance
+    }
+
+    it("figure を省いて同じ ID の部品を渡した出し直しは、根の figure を埋めて inheritedFields に入れる", () => {
+      const resent = called("toolu_r2", ["sections", "workDone"], {
+        components: [rootWith({ workDone: "架空の直したこと" }), SECTION, PARAGRAPH, FIG],
+      })
+
+      expect(rejected().pass(resent)).toMatchObject({
+        components: [
+          rootWith({ figure: "fig", workDone: "架空の直したこと" }),
+          SECTION,
+          PARAGRAPH,
+          FIG,
+        ],
+        inheritedFields: ["figure"],
+      })
+    })
+
+    it("前の figure が指す ID の部品が今回の一覧に無ければ、引き継がない", () => {
+      const resent = called("toolu_r2", ["sections", "workDone"], {
+        components: [rootWith({ workDone: "架空の直したこと" }), SECTION, PARAGRAPH],
+      })
+
+      expect(rejected().pass(resent)).toMatchObject({
+        components: [rootWith({ workDone: "架空の直したこと" }), SECTION, PARAGRAPH],
+        inheritedFields: [],
+      })
+    })
+
+    it("workDone を省いた出し直しは、根の workDone を前の値で埋める", () => {
+      const resent = called("toolu_r2", ["sections", "figure"], {
+        components: [rootWith({ figure: "fig" }), SECTION, PARAGRAPH, FIG],
+      })
+
+      expect(rejected().pass(resent)).toMatchObject({
+        components: [
+          rootWith({ figure: "fig", workDone: "架空のしたこと" }),
+          SECTION,
+          PARAGRAPH,
+          FIG,
+        ],
+        inheritedFields: ["workDone"],
+      })
+    })
+  })
+
   it("土台が無ければ report をそのまま返す", () => {
     const inheritance = createReportInheritance()
     const report = called("toolu_r1", ["favor"], { conclusion: "", favor: "架空のお願い" })

@@ -4,6 +4,7 @@
 //
 // 土台は会話の中身なので、このメモリの中にだけ置き、ログにもファイルにも書かない。
 
+import { A2UI_ROOT_ID } from "../../../../shared/report/a2ui-report-outline.ts"
 import {
   REPORT_ARGUMENT_FIELDS,
   type ReportArgumentField,
@@ -86,11 +87,28 @@ const REPORT_INHERITANCE_BOUNDARIES: ReadonlySet<SessionEvent["kind"]> = new Set
   "aside",
 ] as const satisfies readonly SessionEvent["kind"][])
 
-/** 本文を渡す欄。図も本文と一緒に `components` に載るので、どれか1つを渡したら、ほかは引き継がない。 */
+/**
+ * 本文を渡す欄。図も本文と一緒に `components` に載るので、どれか1つを渡したら、ほかは引き継がない。
+ * ただし図は、前の `figure` が指す ID の部品が今回の `components` にあれば、根の `figure` に埋めて引き継ぐ。
+ */
 const BODY_FIELDS = ["sections", "body", "figure"] as const satisfies readonly ReportArgumentField[]
+
+/** 根の `Report` の props。部品の一覧が根を持たなければ undefined。 */
+export function reportRootOf(report: ReportCalledEvent) {
+  return report.components.find(
+    (part): part is Extract<typeof part, { component: "Report" }> =>
+      part.id === A2UI_ROOT_ID && part.component === "Report",
+  )
+}
 
 function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCalledEvent {
   const passedBody = BODY_FIELDS.some((field) => event.argumentChars.fields[field] !== undefined)
+  const baseFigureId = reportRootOf(base)?.figure
+  const keepsFigure =
+    passedBody &&
+    event.argumentChars.fields.figure === undefined &&
+    baseFigureId !== undefined &&
+    event.components.some((part) => part.id === baseFigureId)
   const fields = new Set(
     REPORT_ARGUMENT_FIELDS.filter(
       (field) =>
@@ -99,8 +117,24 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
         !(passedBody && BODY_FIELDS.some((bodyField) => bodyField === field)),
     ),
   )
-  const from = (field: ReportArgumentField): ReportCalledEvent => (fields.has(field) ? base : event)
   const fromBody = BODY_FIELDS.some((field) => fields.has(field)) ? base : event
+  if (keepsFigure) {
+    fields.add("figure")
+  }
+  const from = (field: ReportArgumentField): ReportCalledEvent => (fields.has(field) ? base : event)
+  const baseWorkDone = reportRootOf(base)?.workDone
+  const rootProps = {
+    ...(keepsFigure && baseFigureId !== undefined ? { figure: baseFigureId } : {}),
+    ...(fields.has("workDone") && baseWorkDone !== undefined ? { workDone: baseWorkDone } : {}),
+  }
+  const components =
+    fromBody === base
+      ? base.components
+      : event.components.map((part) =>
+          part.id === A2UI_ROOT_ID && part.component === "Report"
+            ? { ...part, ...rootProps }
+            : part,
+        )
   return {
     ...event,
     inheritedFields: [...fields],
@@ -112,7 +146,7 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
     keyFigures: from("keyFigures").keyFigures,
     droppedCount: fromBody.droppedCount,
     brokenFenceCount: fromBody.brokenFenceCount,
-    components: fromBody.components,
+    components,
     favor: from("favor").favor,
     checks: from("checks").checks,
     title: from("title").title,

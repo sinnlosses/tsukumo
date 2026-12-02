@@ -1,6 +1,7 @@
 // `report` の差し戻しのあとの出し直し。handler が判定と題に使う値と、`CallReview.pass` が描く値が、
 // どの経路（入力検査で落ちる・組んだ値が欠ける・判定で差し戻す・受け付ける）のあとも同じ土台から組まれることを確かめる。
 
+import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import type { ReportDraft } from "../../../../../src/server/report/core/rules/draft.ts"
@@ -62,27 +63,30 @@ function session() {
      * `assistant` メッセージの変換 → handler → 結果の順に流し、`pass` が描いた `report` を返す（描かなければ undefined）。
      * handler に届かない呼び出し（入力検査で落ちる）も、結果は `isError` で流れる。
      */
-    call: async (fields: Readonly<Record<string, unknown>>) => {
-      const input = reportInput(fields)
-      count += 1
-      const toolUseId = `toolu_r${String(count)}`
-      const converted = toSessionEvents(
-        assistantMessage([{ type: "tool_use", id: toolUseId, name: REPORT_TOOL_FULL_NAME, input }]),
-        ["default"],
-      )
-      const before = converted.flatMap((event) => review.pass(event))
-      const reply = await callTool(workServer([], titles, review), "report", input)
-      const after = review.pass({
-        kind: "tool-finished",
-        toolUseId: checkedToolUseId(toolUseId),
-        content: reply.text,
-        isError: reply.isError,
-      })
-      const drawn = [...before, ...after].find(
-        (event): event is ReportCalledEvent => event.kind === "report",
-      )
-      return { reply, drawn }
-    },
+    call: async (fields: Readonly<Record<string, unknown>>) => callInput(reportInput(fields)),
+    /** 組んだ `components` をそのまま渡す（`reportInput` が書かない形の一覧を出し直すとき）。 */
+    callInput,
+  }
+
+  async function callInput(input: { readonly components: readonly unknown[] }) {
+    count += 1
+    const toolUseId = `toolu_r${String(count)}`
+    const converted = toSessionEvents(
+      assistantMessage([{ type: "tool_use", id: toolUseId, name: REPORT_TOOL_FULL_NAME, input }]),
+      ["default"],
+    )
+    const before = converted.flatMap((event) => review.pass(event))
+    const reply = await callTool(workServer([], titles, review), "report", input)
+    const after = review.pass({
+      kind: "tool-finished",
+      toolUseId: checkedToolUseId(toolUseId),
+      content: reply.text,
+      isError: reply.isError,
+    })
+    const drawn = [...before, ...after].find(
+      (event): event is ReportCalledEvent => event.kind === "report",
+    )
+    return { reply, drawn }
   }
 }
 
@@ -111,6 +115,26 @@ describe("report の差し戻しのあとの出し直し", () => {
     expect(resent.drawn).toMatchObject({ conclusion: "架空の直した結論", favor: "架空のお願い" })
     expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
     expect(live.titles).toEqual(["架空の題"])
+  })
+
+  it("差し戻しのあと figure を省いて同じ ID の図の部品を渡すと、部品は捨てられず図として描かれる", async () => {
+    const live = session()
+    const picture = { kind: "image", path: "架空/図.png", caption: "架空の図の説明" }
+
+    await live.call({ ...VIOLATING, figure: picture })
+    const rewritten = reportInput({ conclusion: ["架空の直した結論"], figure: picture })
+    const resent = await live.callInput({
+      components: rewritten.components.map((part) =>
+        part.id === "root" ? omit(part, ["figure"]) : part,
+      ),
+    })
+
+    expect(resent.drawn?.inheritedFields).toContain("figure")
+    expect(resent.drawn?.components.some((part) => part.id === "fig")).toBe(true)
+    expect(resent.drawn?.components.find((part) => part.id === "root")).toMatchObject({
+      figure: "fig",
+    })
+    expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
   })
 
   it.each([

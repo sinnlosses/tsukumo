@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import type { ExpressionChoice } from "../../../../shared/character-pack/expression-choice.ts"
 import { REPORT_COMPONENT_SCHEMAS } from "../../../../shared/report/a2ui-report-catalog.ts"
+import { A2UI_ROOT_ID } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { ReportArgumentField } from "../../../../shared/report/report-argument-size.ts"
 import { reportOutline, sectionLeaves } from "../../../../shared/report/report-outline.ts"
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
@@ -21,7 +22,7 @@ import {
   REPORT_SECTIONS_DESCRIPTION,
   REPORT_TOOL_DESCRIPTION,
 } from "../../../report/core/prompt/report-tool.ts"
-import { hasReportField } from "../../../report/core/review/report-inheritance.ts"
+import { hasReportField, reportRootOf } from "../../../report/core/review/report-inheritance.ts"
 import { REPORT_CHANGED_FIELDS_ONLY_TEXT } from "../../../report/core/rules/procedure-rejection.ts"
 import { a2uiStructureFaults, unreferencedOnlyIds } from "../../../report/core/rules/structure.ts"
 import type { CallReview } from "../../core/call-review.ts"
@@ -106,7 +107,8 @@ export function reportTool(
     REPORT_TOOL_NAME,
     REPORT_TOOL_DESCRIPTION,
     a2uiInputShape(expressions, figurePreference),
-    async (input) => {
+    async (rawInput) => {
+      const input = { ...rawInput, components: withInheritedFigure(rawInput.components) }
       const faults = a2uiStructureFaults(input.components)
       const dropped = unreferencedOnlyIds(input.components, faults)
       if (dropped.length > 0) {
@@ -123,6 +125,24 @@ export function reportTool(
         : answer(input)
     },
   )
+
+  /** 構造の検査を、引き継ぎで根の `figure` を埋めたあとの一覧に当てる（`pass` が描く値と同じ土台）。 */
+  function withInheritedFigure<Part extends { readonly id: string; readonly component: string }>(
+    components: readonly Part[],
+  ): readonly Part[] {
+    const called = reportEvents(handlerToolUseId(), { components }, expressionNames).find(
+      (event) => event.kind === "report",
+    )
+    const filled = called === undefined ? undefined : review.fillReport(called)
+    const figure = filled?.inheritedFields.includes("figure")
+      ? reportRootOf(filled)?.figure
+      : undefined
+    return figure === undefined
+      ? components
+      : components.map((part) =>
+          part.id === A2UI_ROOT_ID && part.component === "Report" ? { ...part, figure } : part,
+        )
+  }
 }
 
 /**

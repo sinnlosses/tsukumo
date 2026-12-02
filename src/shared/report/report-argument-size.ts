@@ -8,6 +8,7 @@ export const REPORT_ARGUMENT_FIELDS = [
   "workPlanClosing",
   "conclusion",
   "keyFigures",
+  "workDone",
   "figure",
   "sections",
   "body",
