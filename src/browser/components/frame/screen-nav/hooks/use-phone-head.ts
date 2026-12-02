@@ -4,6 +4,7 @@
 // 雑談は、状態の語と経過・≡ の1行（`chat`）。
 // ほかの画面は、「‹ 会話へ」・状態の語と経過・画面の名前・≡ の1行（`screen`）。
 
+import { conversationMoment } from "../../../../../shared/session/conversation-moment.ts"
 import { isTurnCounting, turnElapsedClock } from "../../../../domain/turn-elapsed.ts"
 import type { CurrentWorkState } from "../../../../features/current-work/current-work-state.ts"
 import type { CurrentWork } from "../../../../features/current-work/use-current-work.ts"
@@ -41,7 +42,12 @@ type PhoneHeadStatus = { readonly kind: "none" } | PhoneHeadShownStatus
 type PhoneHeadBack = { readonly kind: "none" } | { readonly kind: "shown"; readonly href: string }
 
 export type PhoneHead =
-  | { readonly kind: "work"; readonly back: PhoneHeadBack }
+  | {
+      readonly kind: "work"
+      readonly back: PhoneHeadBack
+      /** 迎える場面（依頼を待つ局面）。プログレスバーが無いので、代わりに状態のピルを出す。 */
+      readonly greeting: boolean
+    }
   | { readonly kind: "chat"; readonly status: PhoneHeadShownStatus }
   | {
       readonly kind: "screen"
@@ -63,6 +69,7 @@ export function usePhoneHead(source: PhoneHeadSource): PhoneHead {
   const turn = useSession((session) => session.state.turn)
   const backgroundTaskCount = useSession((session) => session.state.backgroundTasks.length)
   const chatMode = useSession((session) => session.state.chatMode)
+  const greeting = useSession((session) => conversationMoment(session.state) === "greet")
   const { activeTurnId, newestTurnId } = useTurnSelection()
   const counting = isTurnCounting(turn, backgroundTaskCount)
   const now = useNowWhile(counting)
@@ -74,6 +81,7 @@ export function usePhoneHead(source: PhoneHeadSource): PhoneHead {
     return {
       kind: "work",
       back: viewingPast ? { kind: "shown", href: LATEST_CONVERSATION_HREF } : { kind: "none" },
+      greeting,
     }
   }
 

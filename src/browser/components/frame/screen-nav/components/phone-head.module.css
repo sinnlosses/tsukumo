@@ -15,6 +15,31 @@
     flex: 1 1 auto;
     min-width: 0;
   }
+  /* 迎える場面の状態のピル。進み具合のプログレスバーと同じ器（高さ 40px のカプセル）で、押せない。 */
+  .phone-head-waiting {
+    display: flex;
+    align-items: center;
+    gap: var(--inline-control);
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 var(--inline-group);
+    overflow: hidden;
+    border: 1px solid var(--panel-edge);
+    border-radius: var(--radius-pill);
+    background: var(--panel-glass);
+    color: var(--ink-soft);
+    font-size: var(--font-label);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .phone-head-waiting-mark {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--ink-soft);
+  }
   .phone-head-back {
     display: inline-flex;
     flex: none;

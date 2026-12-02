@@ -36,7 +36,16 @@ export function PhoneHead(props: PhoneHeadProps): ReactElement {
               {BACK_LABEL}
             </a>
           )}
-          <div className={styles["phone-head-strip"]}>{props.workStrip}</div>
+          <div className={styles["phone-head-strip"]}>
+            {head.greeting ? (
+              <div className={styles["phone-head-waiting"]} role="status">
+                <span className={styles["phone-head-waiting-mark"]} aria-hidden="true" />
+                依頼を待っています
+              </div>
+            ) : (
+              props.workStrip
+            )}
+          </div>
         </>
       )}
       {head.kind === "chat" && (

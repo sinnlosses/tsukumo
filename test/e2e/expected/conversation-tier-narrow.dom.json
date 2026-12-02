@@ -230,6 +230,21 @@
               },
               "children": [
                 {
+                  "tag": "div",
+                  "attributes": {
+                    "role": "status"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "attributes": {
+                        "aria-hidden": "true"
+                      }
+                    },
+                    "依頼を待っています"
+                  ]
+                },
+                {
                   "tag": "button",
                   "attributes": {
                     "aria-label": "やり取りとタスクを開く",
