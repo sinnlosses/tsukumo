@@ -42,6 +42,8 @@ export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set([
   "font-input",
   "font-label",
   "font-mono",
+  "font-phone-step",
+  "font-phone-strip",
   "font-sans",
   "font-secondary",
   "font-serif",
