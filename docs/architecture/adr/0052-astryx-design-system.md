@@ -2,6 +2,10 @@
 
 ステータス: 置き換え済み（→ 0053）
 
+覆された決定:
+
+- 0053: 見た目を今のまま保つ形（論点 3・4・6 と課題の分け方。論点 1・2・5・7・8 は 0053 が引き継ぐ）
+
 **画面とレポートの部品を、Astryx（`@astryxdesign/core`）の部品か、Astryx の部品を組み合わせた部品でそろえる。Astryx を読むのは `src/browser/components/ui/` だけで、ほかの場所は `ui/` の部品を経て使う。テーマは tsukumo のトークン（`theme.css`）を `var()` で写した `defineTheme` の定義を `astryx theme build` で組み立て、組み立てた物をリポジトリに置く。CSS は `astryx.css` を丸ごと読み、層の順を tsukumo が先に宣言する。`reset.css` は読ませない。テーマが見出しと段落に当てる既定は、tsukumo の層で打ち消す。`ui/` の部品の props は変えず、中身だけを Astryx に替える。**
 
 利用者が決めたのは次の4つ（2026-11-09）。Astryx を採ること。テーマを試作の B（tsukumo のトークンを Astryx のテーマへ `var()` で写す）にすること。トークンの正典を `theme.css` に残すこと。Astryx を使う境界を `ui/` にすること。neutral の色をそのまま使う試作の C は、パックの accent が部品に出なくなるので採らない。この ADR はその先の論点 1〜8 を決める。新しい部品（Tree List・Hover Card）をレポートのカタログに足すかは、ここでは決めない。
