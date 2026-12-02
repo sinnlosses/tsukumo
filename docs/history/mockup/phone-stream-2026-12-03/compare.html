@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>スマホ幅の作業中を流れに寄せる見本（論点1〜5・2026-12-03）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 19px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  h3 { font-size: 14.5px; margin: 20px 0 6px; }
+  p, ul { margin: 0 0 14px; color: #c4bfca; max-width: 980px; }
+  section { margin: 0 0 44px; padding-top: 18px; border-top: 1px solid #2c2a33; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  figure { position: relative; margin: 0; width: 390px; padding: 26px 8px 8px; border-radius: 14px; outline: 1px solid transparent; }
+  figure.w360 { width: 360px; }
+  figure.wide { width: 700px; }
+  img { display: block; width: 100%; height: auto; border-radius: 10px; outline: 1px solid #2c2a33; }
+  figcaption { font-size: 13px; color: #a8a3ae; margin-top: 6px; }
+  figcaption b { color: #ece9ef; }
+  table { border-collapse: collapse; font-size: 13px; margin: 0 0 14px; }
+  th, td { border-bottom: 1px solid #2c2a33; padding: 5px 12px; text-align: left; vertical-align: top; }
+  th { color: #a8a3ae; font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; text-align: right; }
+  .rec { color: #8fc79a; }
+  .warn { color: #e5b567; }
+  /* 推奨（書き手）: 緑の枠と札。 */
+  figure[data-recommended] { outline-color: #4f8f5b; }
+  figure[data-recommended]::before { content: "推奨"; position: absolute; top: 3px; right: 10px; z-index: 1; padding: 1px 8px; border-radius: 6px; background: #4f8f5b; color: #0f1410; font-size: 12px; font-weight: 700; }
+  /* 選んだ案（利用者）: data-choice="chosen" を付けると黄の枠と札が出る。推奨と同じ案なら札は2つ並ぶ。 */
+  figure[data-choice="chosen"] { outline: 2px solid #e5b567; }
+  figure[data-choice="chosen"]::after { content: "選んだ案"; position: absolute; top: 3px; left: 10px; z-index: 1; padding: 1px 8px; border-radius: 6px; background: #e5b567; color: #1a1408; font-size: 12px; font-weight: 700; }
+  .plans { margin: 0 0 12px; padding-left: 1.2em; }
+  .plans li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<h1>スマホ幅（760px 以下）の作業中を、広い画面の「中間レポートとセリフが時系列に並ぶ流れ」に寄せる見本</h1>
+<section id="chosen">
+<h2>選んだ形（2026-12-03）</h2>
+<p>利用者が論点1・2・3・4-2 を選び、4-1・5 は聞かずに推奨どおり決めた（見本で今とほぼ同じ見え方と確かめたため）。推奨と違う案を選んだのは論点2 だけで、推奨の C「最新だけ開く」ではなく A「本文ごと積む」になった。決めた形と見本に無い場面の扱いは ADR 0108 に書いた。</p>
+<table>
+  <tr><th>論点</th><th>選んだ案</th><th>決め方</th><th>画</th></tr>
+  <tr><td>1 立ち絵の段</td><td>B 広い画面の声の帯と同じ扱い。直近のセリフ1件は立ち絵の横の吹き出しへ移し、流れからは抜く</td><td>利用者（推奨どおり）</td><td><code>p1-b.png</code></td></tr>
+  <tr><td>2 中間レポート</td><td>A 広い画面と同じく本文ごと流れに積む。「済んだフェーズ」の一覧と板は外す</td><td class="warn">利用者（推奨の C と違う案）</td><td><code>p2-a-top.png</code></td></tr>
+  <tr><td>3 いまのフェーズ</td><td>B 流れの末尾のいまの行に「● 手順 · 秒」と「○ 背景で …」。見出し「いまのフェーズ」は外す</td><td>利用者（推奨どおり）</td><td><code>p3-b.png</code></td></tr>
+  <tr><td>4-1 依頼</td><td>A 流れの先頭の投稿</td><td>聞かずに推奨どおり</td><td><code>p4r-a.png</code></td></tr>
+  <tr><td>4-2 答え待ち</td><td>A 今のカードのまま入力欄の上に置く</td><td>利用者（推奨どおり）</td><td><code>p4a-a.png</code></td></tr>
+  <tr><td>5 本文の高さ</td><td>A ADR 0106 の「本文を立ち絵の後ろまで流す」重ね方のまま</td><td>聞かずに推奨どおり</td><td><code>all-running.png</code></td></tr>
+</table>
+<p>下の「全部の推奨を当てた形」の節の画は論点2 を C で撮ってあり、選んだ形とは中間レポートの畳み方だけが違う。本文ごと積んだ形は <code>p2-a-top.png</code> で見る。</p>
+</section>
+<p>土台は疑似セッション（架空の会話）の実物の画面。案の画は CSS/JS を差し込んで描き直したもので、ソースは変えていない（差し込んだものと画ごとの組み合わせは <code>injections.md</code>）。画像はスマホの実寸（390×844・一部 360×780）のまま並べ、拡大していない。キャラクターは空の一時ホームで起こした同梱のパックの既定（つくもの精霊）。</p>
+<p>場面は2つ。<b>作業中</b>は、依頼 → セリフ → フェーズ1の中間レポート（表つき）→ セリフ → 背景のコマンド <code>pnpm run test:e2e</code> → フェーズ2の中間レポート → セリフ、のあとに <code>Edit</code> が走っているところ。<b>答え待ち</b>は同じ前半のあとにセリフと3択の質問が来たところ。作業中の画は、実装が新しい行のたびに下端へ追従するので、本文を末尾まで転がした位置で撮った（「先頭」と書いた画を除く）。</p>
+<p><b>決まっていること</b>（どの案の画にも当ててある）: 流れのセリフと中間レポートを狭い画面でも出し（<code>.phone-hidden</code> を外す）、「済んだフェーズ · 中間レポート」の一覧と「いまのフェーズ」の段を本文から外す。立ち絵は縮めない。広い画面は変えない。</p>
+<p>緑の枠と「推奨」の札が書き手の推奨。<code>figure</code> に <code>data-choice="chosen"</code> を付けると、黄の枠と「選んだ案」の札が出る（利用者が選んだ案の印の置き場）。</p>
+
+<section>
+<h2>今の形</h2>
+<p>狭い画面は、依頼を一覧の上に出し、その下に「済んだフェーズ · 中間レポート」の1段1行の一覧と「いまのフェーズ」と走っている手順の1行を置く。流れのセリフと中間レポートは隠れていて、セリフは立ち絵の横の吹き出しに最新の1件だけ出る。背景のコマンドは、前で走る手順が無いときだけ「いまのフェーズ」の行に出て、それ以外は「手順 n件」の板の中にしか無い。答え待ちでは、カード（391px）と立ち絵の段（174px）が下から積まれ、本文は 390 幅で 56px、360 幅で 28px しか残らない。</p>
+<div class="row">
+  <figure><img src="now-running.png" alt="今の作業中（390）" /><figcaption><b>作業中・390</b>: 本文 621px（下 174px は立ち絵の段が重なる）。セリフは吹き出しの1件だけ</figcaption></figure>
+  <figure class="w360"><img src="now-running-360.png" alt="今の作業中（360）" /><figcaption><b>作業中・360×780</b></figcaption></figure>
+  <figure><img src="now-bg.png" alt="今の背景だけが走っている作業中" /><figcaption><b>背景だけが走っているとき</b>: 「いまのフェーズ」の行が「バックグラウンドで…」</figcaption></figure>
+  <figure><img src="now-running-sheet.png" alt="今の一覧の行を押した板" /><figcaption><b>一覧の行を押した板</b>: 中間レポートはここで読む</figcaption></figure>
+  <figure><img src="now-running-steps.png" alt="今の手順の板" /><figcaption><b>「手順 2件」の板</b>: 背景のタスクが読めるのはここ</figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
+  <figure><img src="now-inquiry.png" alt="今の答え待ち（390）" /><figcaption><b>答え待ち・390</b>: 本文 56px</figcaption></figure>
+  <figure class="w360"><img src="now-inquiry-360.png" alt="今の答え待ち（360）" /><figcaption><b>答え待ち・360×780</b>: 本文 28px</figcaption></figure>
+</div>
+<h3>広い画面（1400×900）の同じ場面</h3>
+<p>流れに依頼・セリフ・中間レポート（本文ごと、∨ で畳める）が並び、直近のセリフ1件は流れから抜けて入力欄の上の声の帯に移る（ADR 0074）。いまの手順の一文はピルに出て、流れの末尾には描かない（ADR 0070）。答え待ちではお伺いのカードが流れの末尾に来る。</p>
+<div class="row">
+  <figure class="wide"><img src="now-running-wide.png" alt="広い画面の作業中" /><figcaption><b>広い画面・作業中</b></figcaption></figure>
+  <figure class="wide"><img src="now-inquiry-wide.png" alt="広い画面の答え待ち" /><figcaption><b>広い画面・答え待ち</b></figcaption></figure>
+</div>
+</section>
+
+<section id="p1">
+<h2>論点1. 立ち絵の段（吹き出しをどうするか）</h2>
+<ul class="plans">
+  <li><b>A 吹き出しを外し、立ち絵だけ残す</b>: セリフは全部流れに出す。立ち絵の右は空く</li>
+  <li class="rec"><b>B 広い画面の声の帯と同じ扱い（推奨）</b>: 直近のセリフ1件は吹き出しへ移し、流れからは抜く。次のセリフが来たら、吹き出しにあった1件は流れの記録の位置へ戻る</li>
+  <li><b>C 最新の1件を吹き出しにも流れにも出す</b>: 同じ文が2か所に出る（出す理由は「吹き出しは今の一言、流れは記録」で、流れを遡ったときに途切れない）</li>
+</ul>
+<p><b>推奨の理由</b>: B は広い画面の ADR 0074（直近の1件は流れから外して声の帯へ移す）と同じ規則で、同じ文が1か所にしか出ず、立ち絵が話している形も残る。A は立ち絵の右の 250px ほどが空き、最新のセリフが流れの末尾（立ち絵から離れた所）に行く。C は直近のセリフが末尾と吹き出しで上下に並び、2つ同じ文が見える（下の画で「置き場は 8 件…」が2回出ている）。</p>
+<p>B のとき、吹き出しを押して開くセリフのログは流れとほぼ同じ中身になる（下の「ログ」の画）。ログを残すか外すかは ADR で決める。</p>
+<div class="row">
+  <figure data-plan="1A" data-choice=""><img src="p1-a.png" alt="論点1 案A" /><figcaption><b>A 立ち絵だけ</b>: 末尾のセリフ「置き場は 8 件…」が流れにある</figcaption></figure>
+  <figure data-plan="1B" data-choice="chosen" data-recommended><img src="p1-b.png" alt="論点1 案B" /><figcaption><b>B 声の帯と同じ</b>: 直近の1件は吹き出しだけ</figcaption></figure>
+  <figure data-plan="1C" data-choice=""><img src="p1-c.png" alt="論点1 案C" /><figcaption><b>C 両方に出す</b>: 同じ文が流れの末尾と吹き出しに出る</figcaption></figure>
+  <figure><img src="all-running-log.png" alt="吹き出しを押して開いたセリフのログ" /><figcaption><b>参考・B で吹き出しを押したログ</b>: 中身は流れのセリフと同じ</figcaption></figure>
+</div>
+</section>
+
+<section id="p2">
+<h2>論点2. 中間レポート（流れにどう置くか・一覧と板）</h2>
+<ul class="plans">
+  <li><b>A 本文ごと積む</b>: 広い画面と同じく、どの中間レポートも開いたまま流れに置く。一覧と板は外す</li>
+  <li><b>B 全部畳んだ行で置く</b>: 「✓ n/N 題 · 所要」の1行を流れに置き、押すとその場で開く（広い画面の ∨ と同じ部品）。一覧と板は外す</li>
+  <li class="rec"><b>C 最新の1件だけ開き、前は畳む（推奨）</b>: 新しい中間レポートが届いたら、1つ前のものを畳む。一覧と板は外す</li>
+</ul>
+<p><b>推奨の理由</b>: 狭い画面で読める本文は立ち絵の段を除くと 447px（390 幅）しかない。A は表のある中間レポート1件で1画面の半分を使い、1つ前のセリフが上へ押し出される（中身の高さ 940px）。B は短く収まる（621px、転がらない）が、いま済んだフェーズのまとめも1回押さないと読めない。C は済んだばかりのまとめをそのまま読め、前のものは1行に縮む（673px）。一覧と板は、流れの畳んだ行が同じ役目（題・所要・押して読む）を持つので、2か所に割らないよう外す。広い画面と違う規則（最新だけ開く）になるので ADR に理由を書く。</p>
+<table>
+  <tr><th>案</th><th>中身の高さ（390）</th><th>末尾まで転がしたとき</th></tr>
+  <tr><td>今（一覧＋板）</td><td class="n">593px</td><td>中間レポートは板の中</td></tr>
+  <tr><td>A 本文ごと</td><td class="n">940px</td><td>フェーズ1の表の下半分から見える</td></tr>
+  <tr><td>B 全部畳む</td><td class="n">621px（転がらない）</td><td>依頼から末尾まで1画面</td></tr>
+  <tr><td>C 最新だけ開く</td><td class="n">673px</td><td>依頼の下端から末尾まで（52px 転がる）</td></tr>
+</table>
+<div class="row">
+  <figure data-plan="2A" data-choice="chosen"><img src="p2-a-top.png" alt="論点2 案A（先頭）" /><figcaption><b>A 本文ごと（先頭）</b>: フェーズ1の本文で1画面の半分</figcaption></figure>
+  <figure data-plan="2B" data-choice=""><img src="p2-b.png" alt="論点2 案B" /><figcaption><b>B 全部畳む</b>: 1画面に収まる</figcaption></figure>
+  <figure data-plan="2C" data-choice="" data-recommended><img src="p2-c.png" alt="論点2 案C" /><figcaption><b>C 最新だけ開く</b>: フェーズ2のまとめが読める</figcaption></figure>
+</div>
+</section>
+
+<section id="p3">
+<h2>論点3. 「いまのフェーズ」と走っている手順の1行（背景のコマンドを含む）</h2>
+<ul class="plans">
+  <li><b>A ピルに寄せる</b>: 広い画面の ADR 0070 と同じく、頭のピルの一文の席にいまの手順の対象を出す。フェーズの名前は区間の下線と「手順」の板で読む</li>
+  <li class="rec"><b>B 流れの末尾のいまの行（推奨）</b>: 流れの最後に「● 手順の1行 · 秒」を置き、背景のコマンドは2行目に「○ 背景で …」で添える（ADR 0062 のいまの行の形）。見出し「いまのフェーズ」は外す（フェーズはピルにある）</li>
+  <li><b>C 立ち絵の段に置く</b>: 吹き出しの上に、キャラクターがいましていることとして1〜2行で置く</li>
+</ul>
+<p><b>推奨の理由</b>: A はピルの幅が足りず、一文が 390 幅で「src/set…」、360 幅で「src/se…」（7字・6字）まで切れて読めない。B は流れを追っている目線の先（末尾）にあり、背景のコマンドも1行で並べられる。末尾は立ち絵の段より上に止まる（論点5）。C は立ち絵の横の幅（約 230px）しか無く、手順の1行が「…」で切れ、答え待ちや入力中に吹き出しを畳むと一緒に消える。広い画面は流れの末尾にいまの行を描かない（ADR 0070）ので、狭い画面だけの形として ADR に書く。</p>
+<div class="row">
+  <figure data-plan="3A" data-choice=""><img src="p3-a.png" alt="論点3 案A（390）" /><figcaption><b>A ピル・390</b>: 「src/set…」で切れる</figcaption></figure>
+  <figure class="w360"><img src="p3-a-360.png" alt="論点3 案A（360）" /><figcaption><b>A ピル・360</b>: 「src/se…」</figcaption></figure>
+  <figure data-plan="3B" data-choice="chosen" data-recommended><img src="p3-b.png" alt="論点3 案B" /><figcaption><b>B 流れの末尾</b>: 手順と背景の2行</figcaption></figure>
+  <figure data-plan="3C" data-choice=""><img src="p3-c.png" alt="論点3 案C" /><figcaption><b>C 立ち絵の段</b>: 手順の行が「…」で切れる</figcaption></figure>
+</div>
+</section>
+
+<section id="p4">
+<h2>論点4. 依頼の吹き出しと、答え待ちのカード・お伺いの置き場</h2>
+<h3>4-1 依頼</h3>
+<ul class="plans">
+  <li class="rec"><b>A 流れの先頭の投稿（推奨）</b>: 広い画面と同じく流れの最初の行にし、流れと一緒に転がる。見た目は今の位置とほぼ同じ</li>
+  <li><b>B 本文の上端に1行で貼る</b>: 転がしても上端に依頼の1行が残る。押すと全文</li>
+</ul>
+<p><b>推奨の理由</b>: 今も依頼は本文の先頭にあり、A は置き場所を流れの部品に揃えるだけで見え方は変わらない。B は依頼が常に見えるが、本文の上端を約 50px 常に取り、頭のピルの下に貼り付くので頭が3段に見える。</p>
+<div class="row">
+  <figure data-plan="4-1A" data-choice="chosen" data-recommended><img src="p4r-a.png" alt="論点4-1 案A（先頭）" /><figcaption><b>A 流れの先頭（先頭へ転がした）</b></figcaption></figure>
+  <figure data-plan="4-1B" data-choice=""><img src="p4r-b.png" alt="論点4-1 案B" /><figcaption><b>B 上端に貼る（末尾へ転がした）</b>: 依頼の1行が残る</figcaption></figure>
+</div>
+
+<h3>4-2 答え待ちのカード・お伺い</h3>
+<ul class="plans">
+  <li class="rec"><b>A 今のカードのまま（推奨）</b>: 入力欄のすぐ上に答え待ちのカードを固定し、流れにはお伺いを出さない。流れは聞いたセリフまで</li>
+  <li><b>B 流れの末尾に置く</b>: 広い画面と同じくお伺いを流れの最後に置き、入力欄の上の段は空ける</li>
+  <li><b>C カードを畳む</b>: 入力欄の上に、頭と問いの1行と「開いて答える」だけを出し、押すと今のカードに開く</li>
+</ul>
+<p><b>推奨の理由</b>: 「利用者が動く用件は入力欄のそば・最下部」（決まっていること）を満たし、1回押せば答えられるのは A と C。B は答えのボタンと入力欄のあいだに立ち絵の段（174px）が挟まり、上へ転がすとボタンが立ち絵の後ろへ入る（下の右から2枚目）ので、決まっていることと食い違う。C は本文が 56 → 295px に広がり流れが4〜5行読めるが、答えるのに1回多く押す。スマホでやることの1つが「聞かれたら答える」なので、押す回数を増やさない A を推す。<span class="warn">A では、答え待ちのあいだ流れはほぼ見えない（本文 56px・360 幅で 28px）。流れに寄せる効き目は作業中にしか出ない。</span></p>
+<table>
+  <tr><th>案</th><th>本文の高さ（390）</th><th>答えのボタンの位置</th></tr>
+  <tr><td>A 今のカード</td><td class="n">56px（360 は 28px）</td><td>入力欄のすぐ上（カード 391px）</td></tr>
+  <tr><td>B 流れの末尾</td><td class="n">621px</td><td>カードの下端 516px・立ち絵の上端 568px・入力欄の上端 730px</td></tr>
+  <tr><td>C 畳む</td><td class="n">295px</td><td>入力欄のすぐ上（畳んだカード 152px）。開くと A と同じ</td></tr>
+</table>
+<div class="row">
+  <figure data-plan="4-2A" data-choice="chosen" data-recommended><img src="p4a-a.png" alt="論点4-2 案A" /><figcaption><b>A 今のカード</b>: 流れは 56px の窓</figcaption></figure>
+  <figure data-plan="4-2B" data-choice=""><img src="p4a-b.png" alt="論点4-2 案B" /><figcaption><b>B 流れの末尾</b>: カードと入力欄のあいだに立ち絵</figcaption></figure>
+  <figure><img src="p4a-b-up.png" alt="論点4-2 案B（上へ転がした）" /><figcaption><b>B を上へ転がした</b>: 答えのボタンが立ち絵の後ろへ入る</figcaption></figure>
+  <figure data-plan="4-2C" data-choice=""><img src="p4a-c.png" alt="論点4-2 案C" /><figcaption><b>C 畳む</b>: 流れが4〜5行読める</figcaption></figure>
+</div>
+</section>
+
+<section id="p5">
+<h2>論点5. 本文の高さ（立ち絵の段と流れの重なり・末尾が隠れないか）</h2>
+<ul class="plans">
+  <li class="rec"><b>A 重ねる（推奨。ADR 0106 の形を作業中にも当てる）</b>: 立ち絵の段を本文の下端に重ねる層にし、本文を入力欄の上端まで伸ばす。立ち絵の背に暗がりを敷き、本文の末尾に段の高さ分の余白を足す</li>
+  <li><b>B 重ねない</b>: 立ち絵の段を本文の下の別の段にし、本文は立ち絵の段の上端で終わる</li>
+</ul>
+<p><b>推奨の理由</b>: 今の main は作業中にも A の重ね方がもう効いていて、流れを出しても末尾の余白が働き、末尾まで転がすと最後の部品（いまの行）の下端は立ち絵の箱の上端より 40px 上に止まった（390・360・キーボードを模した 390×500 のどれも 40px）。追従で末尾にいるあいだは隠れない。転がしている途中は字が立ち絵の後ろを通るが、暗がりで沈む（下の「A 途中」）。B は末尾の見え方が A と同じで、本文が 174px 狭くなる（621 → 447px）だけなので、A を推す。</p>
+<table>
+  <tr><th>画</th><th>本文の高さ</th><th>中身の高さ</th><th>末尾の部品の下端</th><th>立ち絵の上端</th><th>吹き出しの上端</th></tr>
+  <tr><td>A・390×844（全部の推奨）</td><td class="n">621px</td><td class="n">673px</td><td class="n">528</td><td class="n">568</td><td class="n">649</td></tr>
+  <tr><td>A・360×780（全部の推奨）</td><td class="n">557px</td><td class="n">718px</td><td class="n">464</td><td class="n">504</td><td class="n">585</td></tr>
+  <tr><td>A・390×500（入力欄にフォーカス）</td><td class="n">325px</td><td class="n">673px</td><td class="n">184</td><td class="n">224</td><td>畳まれる</td></tr>
+  <tr><td>A・背景だけ・390</td><td class="n">621px</td><td class="n">647px</td><td class="n">528</td><td class="n">568</td><td class="n">649</td></tr>
+  <tr><td>B・390×844</td><td class="n">447px</td><td class="n">766px</td><td class="n">528</td><td class="n">568</td><td class="n">649</td></tr>
+  <tr><td>B・360×780</td><td class="n">383px</td><td class="n">810px</td><td class="n">464</td><td class="n">504</td><td class="n">585</td></tr>
+</table>
+<p>B の中身の高さは論点2 の A（本文ごと）で撮ったもの。座標はビューポートの px で、末尾の部品は本文の中の大きさのある末端の要素の下端の最大（測り方は <code>injections.md</code>）。答え待ちはカードが出ている局面なので、今も重ねず別の段になる（論点4-2 の表）。</p>
+<div class="row">
+  <figure data-plan="5A" data-choice="chosen" data-recommended><img src="all-running.png" alt="論点5 案A（末尾）" /><figcaption><b>A 末尾</b>: いまの行の下端 528・立ち絵 568</figcaption></figure>
+  <figure><img src="p5-a-mid.png" alt="論点5 案A（途中）" /><figcaption><b>A 途中（120px 転がした）</b>: 字が暗がりの下を通る</figcaption></figure>
+  <figure data-plan="5B" data-choice=""><img src="p5-b.png" alt="論点5 案B（末尾）" /><figcaption><b>B 末尾</b>: A と同じ見え方</figcaption></figure>
+  <figure><img src="p5-b-mid.png" alt="論点5 案B（途中）" /><figcaption><b>B 途中</b>: 本文は立ち絵の段の上で切れる</figcaption></figure>
+  <figure><img src="all-running-focus.png" alt="入力欄にフォーカスしたとき" /><figcaption><b>A・390×500 入力中</b>: 吹き出しは畳まれ、末尾は立ち絵の 40px 上</figcaption></figure>
+</div>
+</section>
+
+<section id="all">
+<h2>全部の推奨を当てた形（1B・2C・3B・4-1A・4-2A・5A）</h2>
+<p>板と重なりも開いて確かめた（「手順 n件」の板・答え待ちの「詳しく」の板・セリフのログ）。どの画でも横スクロールは無く、ビューポートの右端を越える要素も無かった。</p>
+<div class="row">
+  <figure><img src="now-running.png" alt="今の作業中" /><figcaption><b>前・作業中・390</b></figcaption></figure>
+  <figure><img src="all-running.png" alt="全部の推奨の作業中" /><figcaption><b>後・作業中・390</b></figcaption></figure>
+  <figure class="w360"><img src="all-running-360.png" alt="全部の推奨の作業中（360）" /><figcaption><b>後・作業中・360×780</b></figcaption></figure>
+  <figure><img src="all-bg.png" alt="全部の推奨の背景だけ" /><figcaption><b>後・背景だけが走っている</b>: いまの行が背景の1行になる</figcaption></figure>
+  <figure class="w360"><img src="all-bg-360.png" alt="全部の推奨の背景だけ（360）" /><figcaption><b>後・背景だけ・360×780</b></figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
+  <figure><img src="now-inquiry.png" alt="今の答え待ち" /><figcaption><b>前・答え待ち・390</b></figcaption></figure>
+  <figure><img src="all-inquiry.png" alt="全部の推奨の答え待ち" /><figcaption><b>後・答え待ち・390</b>: 本文 56px のまま。窓に見えるのは流れの末尾</figcaption></figure>
+  <figure class="w360"><img src="all-inquiry-360.png" alt="全部の推奨の答え待ち（360）" /><figcaption><b>後・答え待ち・360×780</b>: 本文 28px</figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
+  <figure><img src="all-running-steps.png" alt="全部の推奨で手順の板を開いた" /><figcaption><b>「手順 2件」の板</b>: 板は今のまま</figcaption></figure>
+  <figure><img src="all-inquiry-detail.png" alt="全部の推奨で詳しくの板を開いた" /><figcaption><b>「詳しく」の板</b></figcaption></figure>
+  <figure><img src="all-running-log.png" alt="全部の推奨でログを開いた" /><figcaption><b>セリフのログ</b></figcaption></figure>
+</div>
+</section>
+
+<section>
+<h2>見本に無い場面について、見本から言えること</h2>
+<ul>
+  <li><b>迎える場面</b>: 本文は始め方の一覧で流れが無いので、どの案でも変わらない。1B の「直近の1件は吹き出しへ」は、迎えの挨拶が吹き出しに出る今の形と同じになる</li>
+  <li><b>答え待ち</b>: 4-2A を採ると、本文は今と同じ 56px（360 は 28px）で、流れに寄せた効き目はほぼ出ない。答え待ちで流れを読ませたいなら 4-2C が要る</li>
+  <li><b>最終レポートのある閉じたやり取り</b>: 今も広い画面と同じ「依頼 → 最終レポート → 経過の畳み」で、一覧は出ていない。2C の「最新だけ開く」は働くあいだの規則で、畳みの中は今のとおり広い画面と同じ描き方のまま。3B のいまの行は終わったら消える。1B は完了で「いまの一言」が無くなるので、締めのセリフが吹き出しに残るか流れへ戻るかを ADR で決める（広い画面の声の帯は締めのセリフを帯に残す）</li>
+  <li><b>過去のやり取り</b>: 今は広い画面も声の帯を出さない（<code>viewingPast</code>）。過去を見ているあいだ吹き出しは最新のやり取りのセリフなので、1B のまま流れから抜くと過去のやり取りの最後のセリフがどこにも出ない。過去を見ているあいだは流れから抜かない（全部のセリフを流れに出す）必要がある</li>
+</ul>
+</section>
+</body>
+</html>
