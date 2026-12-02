@@ -43,6 +43,10 @@ describe("readAdrStatus", () => {
     expect(readAdrStatus(adr("ステータス: 採用"))).toBe("採用")
     expect(readAdrStatus(adr("ステータス: 廃止"))).toBe("廃止")
     expect(readAdrStatus(adr("ステータス: 置き換え済み（→ 0034）"))).toBe("置き換え済み（→ 0034）")
+    expect(readAdrStatus(adr("ステータス: 一部置き換え（→ 0091）"))).toBe("一部置き換え（→ 0091）")
+    expect(readAdrStatus(adr("ステータス: 一部置き換え（→ 0091・0093）"))).toBe(
+      "一部置き換え（→ 0091・0093）",
+    )
   })
 
   it("ステータスの行が無い・題の次の空でない行でない・値が不正なら undefined", () => {
@@ -50,6 +54,8 @@ describe("readAdrStatus", () => {
     expect(readAdrStatus(["# 題", "", "本文", "ステータス: 採用"].join("\n"))).toBeUndefined()
     expect(readAdrStatus(adr("ステータス: 保留"))).toBeUndefined()
     expect(readAdrStatus(adr("ステータス: 置き換え済み"))).toBeUndefined()
+    expect(readAdrStatus(adr("ステータス: 一部置き換え"))).toBeUndefined()
+    expect(readAdrStatus(adr("ステータス: 一部置き換え（→ 0091・）"))).toBeUndefined()
     expect(readAdrStatus("# 題")).toBeUndefined()
   })
 })
