@@ -143,6 +143,52 @@ describe("a2uiStructureFaults", () => {
       faults: [{ kind: "unreferenced-component", pointer: "/components/3" }],
     },
     {
+      name: "未参照の Picture",
+      components: [
+        report(["s"]),
+        section("s", ["p"]),
+        paragraph("p"),
+        { id: "shot", component: "Picture", path: "shots/架空.png", caption: "架空の画面。" },
+      ],
+      faults: [{ kind: "unreferenced-image", pointer: "/components/3" }],
+    },
+    {
+      name: "image の側を持つ未参照の Compare",
+      components: [
+        report(["s"]),
+        section("s", ["p"]),
+        paragraph("p"),
+        {
+          id: "cmp",
+          component: "Compare",
+          title: "架空の見比べ",
+          sides: [
+            { kind: "points", points: ["架空の前"] },
+            { kind: "image", path: "shots/架空.png" },
+          ],
+        },
+      ],
+      faults: [{ kind: "unreferenced-image", pointer: "/components/3" }],
+    },
+    {
+      name: "points の側だけの未参照の Compare",
+      components: [
+        report(["s"]),
+        section("s", ["p"]),
+        paragraph("p"),
+        {
+          id: "cmp",
+          component: "Compare",
+          title: "架空の見比べ",
+          sides: [
+            { kind: "points", points: ["架空の前"] },
+            { kind: "points", points: ["架空の後"] },
+          ],
+        },
+      ],
+      faults: [{ kind: "unreferenced-component", pointer: "/components/3" }],
+    },
+    {
       name: "ID の重複",
       components: [report(["s"]), section("s", ["p"]), paragraph("p"), paragraph("p")],
       faults: [{ kind: "duplicate-id", pointer: "/components/3/id" }],

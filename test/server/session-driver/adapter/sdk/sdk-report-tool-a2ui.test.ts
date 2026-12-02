@@ -41,6 +41,13 @@ const ROOT = {
 
 const paragraph = (id: string, text: string) => ({ id, component: "Paragraph", text })
 
+const picture = (id: string) => ({
+  id,
+  component: "Picture",
+  path: "shots/架空の画面.png",
+  caption: "架空の画面が見える。",
+})
+
 /** 正しい一覧。節 1 つに地の文 1 つ。 */
 const VALID = [
   ROOT,
@@ -168,6 +175,33 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(drawn?.components.map((part) => part.id)).toEqual(["root", "sec", "p"])
     expect(counted).toMatchObject({ reasons: ["a2ui-unreferenced-dropped"] })
     expect(JSON.stringify(counted)).not.toContain("orphan")
+  })
+
+  it("辿れない部品に画像があれば捨てずに差し戻し、その部品を path で指して Report.figure か節に書くよう言う", async () => {
+    const live = session()
+
+    const { reply, rejected } = await live.call([...VALID, picture("shot")])
+
+    expect(reply.isError).toBe(true)
+    expect(reply.text).toContain('"path":"/components/3"')
+    expect(reply.text).toContain("Report.figure")
+    expect(live.drafts).toEqual([])
+    expect(rejected).toMatchObject({
+      reasons: ["tool-error", "a2ui-structure"],
+      toolErrorFields: [{ field: "components.n", code: "unreferenced-image" }],
+    })
+  })
+
+  it("同じターンで構造の差し戻しを使い切ったあとは、辿れない画像も捨てて通す", async () => {
+    const live = session()
+    const withShot = [...VALID, picture("shot")]
+
+    await live.call(withShot)
+    const second = await live.call(withShot)
+
+    expect(second.reply.isError).toBe(false)
+    expect(second.drawn?.components.map((part) => part.id)).toEqual(["root", "sec", "p"])
+    expect(second.counted).toMatchObject({ reasons: ["a2ui-unreferenced-dropped"] })
   })
 
   it("辿れない部品にほかの構造の違反が混じれば、全部の違反を挙げて差し戻す", async () => {

@@ -51,6 +51,7 @@ import { speechShape } from "./sdk-speech-tool.ts"
  *
  * 入力は A2UI のカタログの部品の一覧 `components` だけで受ける。
  * 構造の規約に外れた一覧は、判定より先に `CallReview.judgeReportStructure` に渡し、差し戻すなら `VALIDATION_FAILED` の文を `isError` で返す。
+ * 画像を持たない辿れない部品だけなら、渡さずに捨てて通す。
  */
 export function reportTool(
   expressions: readonly ExpressionChoice[],
@@ -110,6 +111,12 @@ export function reportTool(
     async (rawInput) => {
       const input = { ...rawInput, components: withInheritedFigure(rawInput.components) }
       const faults = a2uiStructureFaults(input.components)
+      const structure = faults.every((fault) => fault.kind === "unreferenced-component")
+        ? { kind: "accepted" as const }
+        : review.judgeReportStructure(faults)
+      if (structure.kind === "rejected") {
+        return { content: [{ type: "text" as const, text: structure.text }], isError: true }
+      }
       const dropped = unreferencedOnlyIds(input.components, faults)
       if (dropped.length > 0) {
         review.noteDroppedParts(dropped)
@@ -118,11 +125,7 @@ export function reportTool(
           components: input.components.filter((part) => !dropped.includes(part.id)),
         })
       }
-      const structure =
-        faults.length === 0 ? { kind: "accepted" as const } : review.judgeReportStructure(faults)
-      return structure.kind === "rejected"
-        ? { content: [{ type: "text" as const, text: structure.text }], isError: true }
-        : answer(input)
+      return answer(input)
     },
   )
 

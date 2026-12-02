@@ -29,6 +29,7 @@ export type A2uiStructureFaultKind =
   | "figure-not-figure-part"
   | "supports-not-section"
   | "unreferenced-component"
+  | "unreferenced-image"
   | "shared-reference"
 
 /**
@@ -155,7 +156,10 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
   parts.forEach((part, index) => {
     const unique = part.id === undefined || indexById.get(part.id) === index
     if (unique && !reached.has(index) && index !== rootIndex) {
-      faults.push({ kind: "unreferenced-component", pointer: `/components/${String(index)}` })
+      faults.push({
+        kind: holdsImage(part) ? "unreferenced-image" : "unreferenced-component",
+        pointer: `/components/${String(index)}`,
+      })
     }
   })
   if (rootIndex !== undefined && parts[rootIndex]?.component === "Report") {
@@ -166,14 +170,14 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
 }
 
 /**
- * 違反が `unreferenced-component` だけのとき、その部品の ID を返す。違反が無いか、ほかの違反が混じるときは空。
+ * 違反が辿れない部品（`unreferenced-component`・`unreferenced-image`）だけのとき、その部品の ID を返す。違反が無いか、ほかの違反が混じるときは空。
  * 辿れない部品は描かれないので、通すときはこの ID の部品を捨てる。
  */
 export function unreferencedOnlyIds(
   components: readonly unknown[],
   faults: readonly A2uiStructureFault[],
 ): readonly string[] {
-  if (faults.length === 0 || faults.some((fault) => fault.kind !== "unreferenced-component")) {
+  if (faults.length === 0 || faults.some((fault) => !UNREFERENCED_KINDS.has(fault.kind))) {
     return []
   }
   return faults.flatMap((fault) => {
@@ -211,11 +215,18 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
   "figure-not-figure-part": "Report.figure には図の部品の id を置く",
   "supports-not-section": "checks の supports には Section の id だけを置く",
   "unreferenced-component": "どこからも参照されない部品",
+  "unreferenced-image":
+    "どこからも参照されない画像の部品（このままでは描かれない）。その部品の id を Report.figure か Section の children に書く",
   "shared-reference":
     "同じ部品をほかの欄でも参照している（参照した場所ごとに描かれて二重に出る）。Report.figure に置いた図は節に置かず、1つの部品は1か所からだけ参照する",
 } as const satisfies Record<A2uiStructureFaultKind, string>
 
 const ROOT_ID = "root"
+
+const UNREFERENCED_KINDS: ReadonlySet<string> = new Set([
+  "unreferenced-component",
+  "unreferenced-image",
+] satisfies readonly A2uiStructureFaultKind[])
 
 type LeafReference = { readonly pointer: string; readonly target: number }
 
@@ -257,6 +268,16 @@ function firstLeafReference(
 
 function isMemoNote(part?: ReturnType<typeof partOf>): boolean {
   return part?.component === "Note" && part.props.tone === "memo"
+}
+
+function holdsImage(part: ReturnType<typeof partOf>): boolean {
+  const { sides } = part.props
+  return (
+    part.component === "Picture" ||
+    (part.component === "Compare" &&
+      Array.isArray(sides) &&
+      sides.some((side: unknown) => isPlainObject(side) && side.kind === "image"))
+  )
 }
 
 const CONTAINERS: ReadonlySet<string> = new Set(["Grid", "Tabs"])
