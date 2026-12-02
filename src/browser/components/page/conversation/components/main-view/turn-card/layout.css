@@ -13,6 +13,14 @@
      0 だと札の上端が領域の枠に貼り付き、枠が2本重なって見える。 */
   scroll-margin-top: var(--region-padding, 0px);
 }
+/* 狭い画面で立ち絵の段が本文の下端に重なるあいだ、末尾に段の高さ分の余白を取り、最後まで送れば末尾が段より上に出る。
+   余白は最低の高さ（100%）の内側に含め、本文が短いときに転がる量を増やさない。 */
+@media (max-width: 760px) {
+  .main-turns {
+    box-sizing: border-box;
+    padding-block-end: var(--phone-stage-overlap, 0);
+  }
+}
 /* 中身を作り直したとき、外れた器から移したフォーカスを受ける。輪は出さない。 */
 .main-turns:focus {
   outline: none;

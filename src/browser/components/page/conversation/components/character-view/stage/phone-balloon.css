@@ -12,7 +12,15 @@
     /* 下の余白は、立ち絵の足元と入力欄の罫線のあいだを空けるため。 */
     padding: var(--space-md);
   }
-  /* 立ち絵の段は本文に重ねず段の中で取る。画の縦横比は保ち、下端で揃える。
+  /* 段は本文の下端に重なる層になると押す操作を下の本文へ通す（`conversation-layout.module.css` の狭い画面の配置）。
+     そのあいだも押せるのは、立ち絵・吹き出し・素材が無いときの顔の口と、吹き出しから開くセリフのログ。 */
+  .phone-balloon-portrait,
+  .phone-balloon-bubble,
+  .phone-balloon-face-button,
+  .speech-log {
+    pointer-events: auto;
+  }
+  /* 画の縦横比は保ち、下端で揃える。
      席は立ち絵の箱を基準に置く（箱の外へ少しはみ出すのは余白の中）。 */
   .phone-balloon-figure {
     position: relative;

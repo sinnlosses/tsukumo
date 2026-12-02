@@ -16,6 +16,7 @@ import {
 
 import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
+import { useHeightVariableRef } from "../../../../../../hooks/use-height-variable-ref.ts"
 import { usePopover } from "../../../../../../hooks/use-popover.ts"
 import { useLayoutSplitReset } from "../../../../../../stores/layout-split-reset.ts"
 import { reportSplitRelease } from "../domain/split-release-report.ts"
@@ -27,6 +28,8 @@ const RAIL_TIER_QUERY = "(min-width: 761px) and (max-width: 1100px)"
 // 幅を持つ CSS カスタムプロパティ。CSS 側のフォールバック値（conversation-layout.module.css）は `DEFAULT_SPLIT` と一致させること。
 const LEFT_WIDTH_VARIABLE = "--layout-left-width"
 const SIDEBAR_WIDTH_VARIABLE = "--layout-sidebar-width"
+// 左の列（狭い画面では立ち絵の段）の外寸の高さ。狭い画面で段を本文に重ねたとき、本文の末尾の余白が読む。
+const CHARACTER_HEIGHT_VARIABLE = "--layout-character-height"
 
 export type UseConversationLayoutResult = {
   readonly splitters: {
@@ -46,6 +49,8 @@ export type UseConversationLayoutResult = {
     /** 仕切りのダブルクリックで呼ぶ。左の列の幅とサイドバーの幅の両方を既定に戻す。 */
     readonly onReset: () => void
   }
+  /** 左の列に付け、その高さを器の `--layout-character-height` に書く。 */
+  readonly characterRef: RefCallback<HTMLElement>
   readonly sidebarDisclosure: {
     /** 柱とサイドバーを包む要素。この外を押すと、柱から開いたサイドバーが閉じる。 */
     readonly rootRef: RefObject<HTMLDivElement | null>
@@ -65,6 +70,10 @@ export function useConversationLayout(): UseConversationLayoutResult {
   const gridRef = useRef<HTMLDivElement>(null)
   const sideRef = useRef<HTMLDivElement>(null)
   const sidebarId = useId()
+  const characterRef = useHeightVariableRef<HTMLElement>(
+    CHARACTER_HEIGHT_VARIABLE,
+    (element) => element.parentElement ?? undefined,
+  )
   const sidebar = usePopover({ rootRef: sideRef, onReset: () => {} })
   const { open: sidebarOpen, close: closeSidebar } = sidebar
 
@@ -122,6 +131,7 @@ export function useConversationLayout(): UseConversationLayoutResult {
         commitSplit(DEFAULT_SPLIT)
       },
     },
+    characterRef,
     sidebarDisclosure: {
       rootRef: sideRef,
       id: sidebarId,

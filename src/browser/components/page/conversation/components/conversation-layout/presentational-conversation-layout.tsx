@@ -54,6 +54,7 @@ type PresentationalConversationLayoutProps = UseConversationLayoutResult & {
  */
 export function PresentationalConversationLayout({
   splitters: { gridRef, gridStyle, left, sidebar: sidebarSplitter, onReset },
+  characterRef,
   sidebarDisclosure: {
     rootRef: sideRef,
     id: sidebarId,
@@ -87,6 +88,7 @@ export function PresentationalConversationLayout({
         <>
           <section
             className={clsx(styles["layout-region"], styles["layout-bare"], styles["layout-left"])}
+            ref={characterRef}
             data-region="character"
             aria-label="キャラクター"
           >
