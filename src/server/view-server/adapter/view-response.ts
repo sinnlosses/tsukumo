@@ -285,7 +285,7 @@ function buildLayoutPage(
 <html lang="ja"${appearanceColorStyleAttribute(gearPreferences.values.appearanceColor)}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>tsukumo</title>
 ${styleSheetLinks}
 </head>

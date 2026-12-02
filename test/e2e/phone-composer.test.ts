@@ -51,9 +51,9 @@ test.describe("狭い画面の入力欄", () => {
 
     await expectSlimTagWithTouchReach(page.getByRole("button", { name: "添える", exact: true }))
     await expectSlimTagWithTouchReach(stop)
-    expect(await page.locator('meta[name="viewport"]').getAttribute("content")).toContain(
-      "interactive-widget=resizes-content",
-    )
+    const viewportContent = await page.locator('meta[name="viewport"]').getAttribute("content")
+    expect(viewportContent).toContain("viewport-fit=cover")
+    expect(viewportContent).toContain("interactive-widget=resizes-content")
 
     await page.getByRole("button", { name: "添える", exact: true }).click()
     const sheet = page.getByRole("group", { name: "添える" })
