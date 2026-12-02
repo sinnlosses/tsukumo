@@ -62,16 +62,6 @@
               ]
             },
             {
-              "tag": "span",
-              "attributes": {
-                "data-type": "large",
-                "data-color": "primary"
-              },
-              "children": [
-                "<project>"
-              ]
-            },
-            {
               "tag": "button",
               "attributes": {
                 "aria-haspopup": "dialog",

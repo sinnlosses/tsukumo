@@ -229,7 +229,7 @@
     align-items: center;
     gap: var(--space-xs) var(--space-md);
     min-height: 0;
-    padding: var(--space-sm) var(--space-md) var(--space-xs) var(--space-lg);
+    padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-lg);
     border-radius: var(--radius-lg);
   }
   .card-head,
@@ -248,15 +248,28 @@
   .card-key {
     display: none;
   }
+  .card-head {
+    align-items: flex-start;
+  }
+  .card-id {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
   .card-reason {
     grid-column: 1;
-    align-items: center;
+    align-items: flex-start;
     min-width: 0;
   }
   .card-reason > span {
+    display: -webkit-box;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .card-foot {
     grid-column: 2;
@@ -309,9 +322,6 @@
   }
   .cards {
     padding-bottom: var(--stack-block);
-  }
-  .card {
-    padding: var(--space-xs) var(--space-md) var(--space-xs) var(--space-lg);
   }
   .other,
   .others-large .other:first-of-type {

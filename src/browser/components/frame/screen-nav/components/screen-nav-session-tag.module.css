@@ -105,12 +105,13 @@
   letter-spacing: normal;
 }
 
-/* 狭い画面の帯の1段目。門と歯車に幅を譲り、部屋の名前の補足と「-」を落として、主の字の末尾を切る。短縮IDは押す先なので切らない。 */
+/* 狭い画面の帯の1段目。門と歯車に幅を譲り、部屋の名前と「-」を落として短縮IDの札だけにする。名前は顔を押して開く選択メニューの頭で読む。 */
 @media (max-width: 760px) {
   .screen-nav-session-tag:not(.is-picker) {
     gap: var(--inline-tight);
   }
-  .screen-nav-session-tag:not(.is-picker) :is(.screen-nav-room-note, .screen-nav-session-tag-dash) {
+  .screen-nav-session-tag:not(.is-picker)
+    :is(.screen-nav-title, .screen-nav-room, .screen-nav-room-note, .screen-nav-session-tag-dash) {
     display: none;
   }
   .screen-nav-session-tag:not(.is-picker) .screen-nav-session-tag-button {
@@ -122,14 +123,6 @@
     position: absolute;
     inset: -8px 0 -8px -24px;
     content: "";
-  }
-  .screen-nav-session-tag:not(.is-picker) .screen-nav-project {
-    min-width: 0;
-  }
-  .screen-nav-session-tag:not(.is-picker) .screen-nav-room {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 /* 帯から札を落とす幅。部屋の名前と短縮IDは、顔を押して開く選択メニューの頭の1行で読む。 */
