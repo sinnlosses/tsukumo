@@ -416,6 +416,12 @@
     flex-grow: 1;
     max-inline-size: none;
   }
+  /* 「手順 n」は見た目 24px のまま、透明な擬似要素で押せる範囲を高さ 44px・幅 +8px へ広げる。 */
+  .work-strip-toggle::after {
+    position: absolute;
+    inset: -10px -4px;
+    content: "";
+  }
 }
 /* 「手順 n」で開く板の中の一覧。一覧の箱の枠と地は板が持つので、領域の中の箱から外す（属性で詳細度を上げ、箱の class に勝つ）。 */
 .work-strip-sheet-list[role="region"] > div {

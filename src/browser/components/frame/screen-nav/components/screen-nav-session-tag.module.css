@@ -114,7 +114,14 @@
     display: none;
   }
   .screen-nav-session-tag:not(.is-picker) .screen-nav-session-tag-button {
+    position: relative;
     padding-inline: 0;
+  }
+  /* 札は見た目のまま、透明な擬似要素で押せる範囲を 40px 以上へ広げる。右は門に重ねないよう広げず、左（部屋の名前側）へ足す。 */
+  .screen-nav-session-tag:not(.is-picker) .screen-nav-session-tag-button::after {
+    position: absolute;
+    inset: -8px 0 -8px -24px;
+    content: "";
   }
   .screen-nav-session-tag:not(.is-picker) .screen-nav-project {
     min-width: 0;
