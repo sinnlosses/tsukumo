@@ -1,4 +1,4 @@
-/* 一本道の `graph`（5 ノード以下）のカードの連鎖。器が 761px 未満のうちは縦に積み、矢印を下向きにする。761px 以上は横 1 行で、包みが 63em まで広がる。カードは最長の語（`min-content`）より狭くならず、語は途中で折れない。収まらない長さの語は連鎖の中でだけ横にスクロールし、ページは横にはみ出さない。エッジのラベルは矢印の上で 5em まで広がり、2 行以上に折って全部出す。
+/* 一本道の `graph`（5 ノード以下）のカードの連鎖。器が 761px 未満のうちは縦に積み、矢印を下向きにする。761px 以上は横 1 行で、包みが 63em まで広がる。カードは最長の語（`min-content`）より狭くならず、語は途中で折れない。収まらない長さの語は連鎖の中でだけ横にスクロールし、ページは横にはみ出さない。エッジのラベルは矢印の上で、縦積みでは 5em・横 1 行では 8em まで広がって折り返し、語の途中では折らない。横 1 行のカードは行の高さに伸びず縦の中央に揃う。
    色の目印の帯は凡例の見本（`report-graph-legend-tone-*`）と同じ系列色、印の枠は mermaid の `graph` と同じ状態色。 */
 .detail-block {
   & .report-card-chain {
@@ -108,6 +108,7 @@
     color: var(--state-warn);
   }
   & .report-card-chain-edge {
+    min-inline-size: min-content;
     max-inline-size: 5em;
     font-size: var(--font-label);
     line-height: 1.3;
@@ -117,12 +118,16 @@
   @container report-body (min-width: 761px) {
     & .report-card-chain {
       flex-direction: row;
+      align-items: center;
     }
     & .report-card-chain-card {
       flex: 1 1 0;
     }
     & .report-card-chain-arrow::after {
       content: "→";
+    }
+    & .report-card-chain-edge {
+      max-inline-size: 8em;
     }
   }
 }

@@ -1,0 +1,72 @@
+{
+  "name": "report-card-chain-labels",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "ラベルの長い一本道の図の見え方を確かめたい（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "speech",
+        "text": "箱4つの一本道で、矢印に長めのラベルを付けて書くね。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 1000,
+      "event": {
+        "kind": "report",
+        "task": {
+          "kind": "none"
+        },
+        "closing": {
+          "kind": "speech",
+          "text": "書けたよ！",
+          "expression": "proud"
+        },
+        "toolUseId": "fake-report-card-chain-labels-1",
+        "conclusion": "架空の結論: 一本道の4段がラベルつきでつながって見える。",
+        "sections": [
+          {
+            "heading": "架空の一本道の図",
+            "blocks": [
+              {
+                "kind": "graph",
+                "title": "架空の4段の流れ",
+                "direction": "LR",
+                "source": "架空の設計 -> 架空の実装: 案A を選んでやることを書き直す\n架空の実装 -> 架空の検証: PASS+NOTES で返す\n架空の検証 -> 架空の送り出し: VERIFIED",
+                "fold": "",
+                "aside": ""
+              }
+            ]
+          }
+        ],
+        "favor": "",
+        "checks": []
+      }
+    },
+    {
+      "afterMs": 1050,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-report-card-chain-labels-1",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

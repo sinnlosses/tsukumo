@@ -77,6 +77,7 @@ tsukumo を空きポートで自分で起こし、配信 URL を待って撮り�
 広いビューポートでは吹き出しが1字ずつ出るので、最後の吹き出しの文では待たず、先に出る吹き出しの文を待つ。
 **`svg` の部品（単独と前後の `compare` の側）の描画は、場面 `report-svg`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。前後の `compare` は `--scroll-to '[class*="compare-figure_"]'`）。
 **`graph` の色の目印（` @a`〜` @e`）・点線のエッジ（`-.>`）・`legend` の描画は、場面 `report-graph-tone`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。群の枠・ノードの枠・エッジの色と凡例の色見本が合っているかを見る）。
+**ラベルの長い一本道の `graph`（説明の行の無い箱 4 つと、ラベルつきの矢印 3 本）のカードの連鎖は、場面 `report-card-chain-labels`**（`--wait-for '[class*="report-card-chain_"]'`。`--measure` で `-card_`・`-edge_` を測り、横 1 行のカードが名前の 1 行ぶんの高さに収まるか、英数字の語のラベルが途中で割れないかを見る。縦積みとの境目は 1400x900 と 1480x900）。
 **ノードの多い `graph`（12 ノード・囲み 3 つの LR）の幅の段と TD への差し替えは、場面 `report-graph-wide`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。`--paper-metric` で図の文字の最小 px を数える）。
 **入れ子の囲み（2 階層）と複数行の箱を持つ `graph` は場面 `report-graph-nested`、箱に件数を書いた LR の状態の流れ（戻りのエッジは点線）が横 1 行に収まるかは場面 `report-graph-states`**（どちらも `--until-step 99 --wait-for '[class*="is-final_"]'`。`--paper-metric` で図の文字の最小 px を数える）。
 **自然幅が読む面を超える `graph`（1 つの起点から 10 本に分かれる TD）の横スクロールは、場面 `report-graph-scroll`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。`pre.mermaid` が `data-measure="scroll"` になり、`pre` の中で横にスクロールする）。
