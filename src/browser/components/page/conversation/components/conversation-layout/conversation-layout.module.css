@@ -389,6 +389,7 @@
   .layout-grid:not(:has(.layout-inquiry:not(:empty))) .layout-region.layout-main {
     grid-row: 1;
     grid-column: 1;
+    scroll-padding-bottom: var(--phone-stage-overlap);
   }
   /* 重ねた段は押す操作を下の本文へ通す（押せる部品は `phone-balloon.css` と `phone/voice-bubble.css` が戻す）。
      背の暗がりは段の上端より外へ伸ばすので、段は中身をはみ出させる。 */

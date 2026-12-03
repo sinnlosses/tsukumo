@@ -8,6 +8,10 @@ import { expect, test } from "./room-fixture.ts"
 
 const COMPOSER = 'textarea[aria-label="依頼を書く"]'
 
+/** Tab で止まりうる要素の候補。`tabIndex` が負のものと描かれていないものは呼ぶ側が外す。 */
+const TAB_STOP_CANDIDATES =
+  "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]"
+
 function count(texts: readonly string[], text: string): number {
   return texts.filter((entry) => entry === text).length
 }
@@ -57,5 +61,45 @@ test.describe("会話の画面の読み上げとフォーカス", () => {
 
     await expect.poll(async () => count(await room.announced(), "レポートが届いた")).toBe(1)
     expect(count(await room.announced(), "作業を始めた")).toBe(1)
+  })
+
+  test("390x844 で重ねた立ち絵の段に隠れた要素へ Tab で移ると、止まった要素が段より上に出る", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "live-region-focus-phone-stage",
+      scene: "phone-phases",
+      viewport: "phone",
+      domRoots: [],
+    })
+    const { page } = room
+    const main = page.locator('[data-region="main"]')
+    await main.locator("details[data-report-step]").nth(3).waitFor()
+
+    // 本文を頭まで戻し、段より下にある最初の止まり先を的にして、その直前の止まり先へ転がさずにフォーカスを置く。
+    const target = await main.evaluateHandle((scroller, candidates) => {
+      scroller.scrollTop = 0
+      const stageTop =
+        document.querySelector('[data-region="character"]')?.getBoundingClientRect().top ??
+        Number.POSITIVE_INFINITY
+      const stops = [...scroller.querySelectorAll<HTMLElement>(candidates)].filter(
+        (element) => element.tabIndex >= 0 && element.checkVisibility(),
+      )
+      const index = stops.findIndex((stop) => stop.getBoundingClientRect().top >= stageTop)
+      stops[index - 1]?.focus({ preventScroll: true })
+      return index > 0 ? stops[index] : undefined
+    }, TAB_STOP_CANDIDATES)
+
+    await page.keyboard.press("Tab")
+
+    const landed = await target.evaluate((element) => ({
+      reachedTarget: element !== undefined && element === document.activeElement,
+      bottom: element?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
+      stageTop:
+        document.querySelector('[data-region="character"]')?.getBoundingClientRect().top ??
+        Number.NEGATIVE_INFINITY,
+    }))
+    expect(landed.reachedTarget).toBe(true)
+    expect(landed.bottom).toBeLessThanOrEqual(landed.stageTop)
   })
 })

@@ -111,8 +111,22 @@
     max-inline-size: 976px;
   }
 }
-/* 列から飛んだ見出しとレポートの札と、ページ内のリンクから飛んだ先（お願いの部品など）が、貼り付いた頭の下に隠れないようにする。 */
-.turn-card :is(h4, h5, [id], [data-report-step]) {
+/* 列から飛んだ見出しとレポートの札と、ページ内のリンクから飛んだ先（お願いの部品など）と、Tab で止まった押せる要素が、貼り付いた頭の下に隠れないようにする。
+   頭の中の口には付けない（付けると、頭の口へ移るたびに器が転がる）。 */
+.turn-card
+  :is(
+    h4,
+    h5,
+    [id],
+    [data-report-step],
+    a[href],
+    button,
+    summary,
+    input,
+    select,
+    textarea,
+    [tabindex]
+  ):not(.turn-card-head *) {
   scroll-margin-top: calc(var(--turn-card-head-height) + 0.5rem);
 }
 /* ステップは縦に1本で積む（Z字に読ませない）。カードの枠は「ひとかたまり」の区切りを見せるためだけに使い、番号は振らない。 */
