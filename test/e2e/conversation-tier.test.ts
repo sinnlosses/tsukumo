@@ -140,7 +140,7 @@ test.describe("会話の画面の段", () => {
     }
   })
 
-  test("390x844 では上から頭・本文・入力欄の縦の1列で、顔と吹き出しは本文の下端に重なり、スクロールするのは本文だけ。吹き出しは切れずに全文が出て、境目の 760px は頭のまま、761px は柱の段に戻る。≡ の引き出しも開閉でき、開いたままビューポートを広げても本文が押せる", async ({
+  test("390x844 では上から頭・本文・入力欄の縦の1列で、顔と吹き出しは本文の下端に重なり、スクロールするのは本文だけ。吹き出しは切れずに全文が出て、境目の 760px は頭のまま、761px は柱の段に戻る。≡ の引き出しも開閉でき、キーボードで開いても Esc 1回で閉じて ≡ へ戻り、開いたままビューポートを広げても本文が押せる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -251,6 +251,13 @@ test.describe("会話の画面の段", () => {
     await drawer.getByRole("button", { name: /架空のタスクを進めて/u }).click()
     await drawer.waitFor({ state: "hidden" })
     expect(await page.locator('[data-region="main"]').isVisible()).toBe(true)
+
+    await toggle.focus()
+    await page.keyboard.press("Enter")
+    await drawer.waitFor()
+    await page.keyboard.press("Escape")
+    await expect(drawer).toBeHidden()
+    await expect(toggle).toBeFocused()
   }
 
   test("390x844 の作業中は依頼が流れの先頭の投稿・中間レポートが本文ごと流れに積まれ・末尾にいまの行が出て、済んだフェーズの一覧といまのフェーズの見出しが無く、頭の「手順 n」が板で開き Esc と覆いで閉じる", async ({

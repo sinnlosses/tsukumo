@@ -226,7 +226,11 @@ export function PresentationalComposer({
       )}
       {phone ? (
         <>
-          <PhoneComposerBox onPickImages={onPickImages} onInsertTrigger={onInsertTrigger}>
+          <PhoneComposerBox
+            surfaceRef={surfaceRef}
+            onPickImages={onPickImages}
+            onInsertTrigger={onInsertTrigger}
+          >
             {input}
           </PhoneComposerBox>
           <div className={styles["dispatch-toolbar"]}>
@@ -300,19 +304,20 @@ function PendingMarkdownSurface({
 
 /** 狭い画面（760px 以下）だけ、欄を箱にし、下の1行の左に ＋ とモデル・effort・許可モードの札、右端に送る（止める）を置く。 */
 function PhoneComposerBox({
+  surfaceRef,
   onPickImages,
   onInsertTrigger,
   children,
-}: {
-  readonly onPickImages: () => void
-  readonly onInsertTrigger: (trigger: CompletionTrigger) => void
-  readonly children: ReactNode
-}): ReactElement {
+}: PhoneAttachProps & { readonly children: ReactNode }): ReactElement {
   return (
     <div className={styles["dispatch-phone-box"]}>
       {children}
       <div className={styles["dispatch-phone-row"]}>
-        <PhoneAttach onPickImages={onPickImages} onInsertTrigger={onInsertTrigger} />
+        <PhoneAttach
+          surfaceRef={surfaceRef}
+          onPickImages={onPickImages}
+          onInsertTrigger={onInsertTrigger}
+        />
         <RunSettingGroup />
         <PhoneTurnAction />
       </div>
@@ -320,22 +325,33 @@ function PhoneComposerBox({
   )
 }
 
-/** 狭い画面（760px 以下）の入力欄の左の ＋ と、押すと欄の上に開く3行の面。 */
-function PhoneAttach({
-  onPickImages,
-  onInsertTrigger,
-}: {
+type PhoneAttachProps = {
+  readonly surfaceRef: RefObject<ComposerSurface | null>
   readonly onPickImages: () => void
   readonly onInsertTrigger: (trigger: CompletionTrigger) => void
-}): ReactElement {
+}
+
+/** 狭い画面（760px 以下）の入力欄の左の ＋ と、押すと欄の上に開く3行の面。 */
+function PhoneAttach({
+  surfaceRef,
+  onPickImages,
+  onInsertTrigger,
+}: PhoneAttachProps): ReactElement {
   const [open, setOpen] = useState(false)
+  const attachRef = useRef<HTMLButtonElement>(null)
+  const dismiss = () => {
+    setOpen(false)
+    attachRef.current?.focus()
+  }
   const choose = (action: () => void) => () => {
     setOpen(false)
     action()
+    surfaceRef.current?.focus()
   }
   return (
     <>
       <button
+        ref={attachRef}
         type="button"
         aria-label={ATTACH_LABEL}
         aria-expanded={open}
@@ -353,9 +369,7 @@ function PhoneAttach({
             tabIndex={-1}
             aria-hidden="true"
             className={styles["phone-attach-cover"]}
-            onClick={() => {
-              setOpen(false)
-            }}
+            onClick={dismiss}
           />
           <div
             role="group"
@@ -364,7 +378,7 @@ function PhoneAttach({
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 event.stopPropagation()
-                setOpen(false)
+                dismiss()
               }
             }}
           >

@@ -45,6 +45,10 @@
     gap: var(--space-md);
     height: 100%;
   }
+  /* キーボードで開くと箱が輪を持つ。面の overflow: hidden に切られないよう内側に描く。 */
+  .nav-drawer-frame:focus-visible {
+    outline-offset: -2px;
+  }
   .nav-drawer-tabs {
     flex: none;
     margin: 0 var(--space-lg);

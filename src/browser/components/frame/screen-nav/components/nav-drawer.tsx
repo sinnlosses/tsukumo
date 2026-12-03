@@ -74,7 +74,8 @@ function NavDrawerBody(props: NavDrawerProps): ReactElement {
   const panelId = `${idPrefix}-panel`
 
   return (
-    <div className={styles["nav-drawer-frame"]}>
+    // 開いたときのフォーカスがタブに入ると Astryx の TabList がキーボードの案内を出し、1回目の Esc を受けるので、箱に置く。
+    <div className={styles["nav-drawer-frame"]} tabIndex={-1} data-autofocus>
       <div className={styles["nav-drawer-tabs"]}>
         <TabList
           label="切り替え"

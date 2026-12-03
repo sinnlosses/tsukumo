@@ -36,7 +36,7 @@ async function expectTouchSize(locator: Locator): Promise<void> {
 }
 
 test.describe("狭い画面の入力欄", () => {
-  test("390x844 で ＋・■ は高さ 30 の札で押す範囲は 40 あり、＋ の面・■ の確かめのカードの押せる大きさが 40〜44 に収まり、■ は確かめてから止める。キーボードを模した低いビューポートでも入力欄がビューポートに収まる", async ({
+  test("390x844 で ＋・■ は高さ 30 の札で押す範囲は 40 あり、＋ の面・■ の確かめのカードの押せる大きさが 40〜44 に収まり、＋ の面は Esc・外側で閉じると ＋ へ、行を選ぶと入力欄へフォーカスが行き、■ は確かめてから止める。キーボードを模した低いビューポートでも入力欄がビューポートに収まる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -55,12 +55,26 @@ test.describe("狭い画面の入力欄", () => {
     expect(viewportContent).toContain("viewport-fit=cover")
     expect(viewportContent).toContain("interactive-widget=resizes-content")
 
-    await page.getByRole("button", { name: "添える", exact: true }).click()
+    const attach = page.getByRole("button", { name: "添える", exact: true })
+    await attach.click()
     const sheet = page.getByRole("group", { name: "添える" })
     for (const name of ["画像を添える", "/ コマンド", "@ ファイル"]) {
       await expectTouchSize(sheet.getByRole("button", { name }))
     }
     await page.keyboard.press("Escape")
+    await expect(attach).toBeFocused()
+
+    await attach.click()
+    await sheet.waitFor()
+    await page.mouse.click(195, 300)
+    await sheet.waitFor({ state: "hidden" })
+    await expect(attach).toBeFocused()
+
+    await attach.click()
+    const chooser = page.waitForEvent("filechooser")
+    await sheet.getByRole("button", { name: "画像を添える" }).click()
+    await chooser
+    await expect(page.getByRole("textbox")).toBeFocused()
 
     await stop.click()
     await expectTouchSize(page.getByRole("button", { name: "止める", exact: true }))
