@@ -2,12 +2,13 @@
 //
 // `<Composer>` の `<form>` の中に置くことを前提にする。
 // 送るほう（`action.kind === "send"`）は `type="submit"` で、押すと Composer の `onSubmit` がそのまま依頼を送る。
+// `holdingPress` のあいだは見た目を送信のまま、form を送らない `type="button"` にする。
 
 import { ArrowUp, Square } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
-import { RoundButton } from "../../../../ui/round-button/round-button.tsx"
+import { RoundButton, type RoundButtonProps } from "../../../../ui/round-button/round-button.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import styles from "./dispatch.module.css"
@@ -21,6 +22,11 @@ const PHONE_ASK_LABEL = "中断する"
 const PHONE_STOP_LABEL = "止める"
 const PHONE_KEEP_LABEL = "続ける"
 const PHONE_CONFIRM_LABEL = "作業を止めるか確かめる"
+
+const HELD_PRESS = {
+  kind: "press",
+  onClick: () => {},
+} as const satisfies RoundButtonProps["action"]
 
 export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): ReactElement {
   if (props.kind === "send") {
@@ -177,7 +183,7 @@ export function PresentationalTurnStatus(props: PresentationalTurnStatusProps): 
           </RoundButton>
         ) : (
           <RoundButton
-            action={{ kind: "submit" }}
+            action={props.action.holdingPress ? HELD_PRESS : { kind: "submit" }}
             ariaLabel={props.action.label}
             title={props.action.title}
             disabled={props.action.disabled}

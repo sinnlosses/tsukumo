@@ -91,6 +91,7 @@ export const DISPATCH_EXAMPLES: readonly ScreenPartExample[] = [
             emphasis: "solid",
             disabled: false,
             title: "⌘⏎ で送る",
+            holdingPress: false,
           }}
         />
         <PresentationalTurnStatus
@@ -114,6 +115,7 @@ export const DISPATCH_EXAMPLES: readonly ScreenPartExample[] = [
             emphasis: "quiet",
             disabled: true,
             title: "⌘⏎ で答える",
+            holdingPress: false,
           }}
         />
         <PresentationalPhoneTurnAction

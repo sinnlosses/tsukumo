@@ -6,9 +6,12 @@
 // 押す先を決めるのもここ。
 // 進行中でなければ `type="submit"` で、押すと `<Composer>` の `onSubmit` がそのまま依頼を送る（この部品は `<form>` の中に置かれることを前提にする）。
 // 進行中は `interrupt` を dispatch する `type="button"` にして、送信と中断が同時に押せる状態を作らない。
+// React は中断と送信で同じ DOM の button を使い回すので、中断を押して送信に替わった直後（`SEND_HOLD_MS`）は押しても送らない（`holdingPress`）。
 //
 // API の知らせもこの行に出す。出すのは1つだけで、強いほうを選ぶ（`turnStatusNotice`）。
 // 仕事のときは利用上限だけで、再試行中と失敗の理由も出すのは雑談モードのときだけ。
+
+import { useState } from "react"
 
 import type { ApiTrouble } from "../../../../../../../shared/session-driver/api-trouble.ts"
 import type { RateLimit } from "../../../../../../../shared/session-driver/rate-limit.ts"
@@ -18,6 +21,7 @@ import {
   turnElapsedLabel,
   turnElapsedText,
 } from "../../../../../../domain/turn-elapsed.ts"
+import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import {
@@ -37,6 +41,7 @@ const INTERRUPT_LABEL = "中断"
 const WORK_SEND_TITLE = "⌘⏎ で送る（委譲中は補足メッセージ）· ⌘⇧⏎ で新しい依頼として送る"
 const CHAT_SEND_TITLE = "⌘⏎ で送る"
 const ANSWER_TITLE = "⌘⏎ で答える"
+const SEND_HOLD_MS = 800
 
 /**
  * ボタン。送信と中断は同時に出さないので、どちらか1つに畳んでから presenter へ渡す。
@@ -50,6 +55,8 @@ type TurnStatusAction =
       /** サーバと切れている間と、会話が終わったあとは押せない。 */
       readonly disabled: boolean
       readonly title: string
+      /** 中断を押してこの席が送信に替わった直後で、押しても送らない（キーボードの送信は止めない）。 */
+      readonly holdingPress: boolean
     }
   | { readonly kind: "interrupt"; readonly label: string; readonly onInterrupt: () => void }
 
@@ -97,6 +104,8 @@ export function useTurnStatus(): TurnStatusModel {
   const chatMode = useSession((session) => session.state.chatMode)
   const backgroundTaskCount = useSession((session) => session.state.backgroundTasks.length)
   const now = useNowWhile(chatMode && isTurnCounting(turn, backgroundTaskCount))
+  const interruptible = turn.kind === "running" && inquiry.kind !== "question"
+  const hold = useInterruptHold(turn, interruptible)
 
   return {
     elapsed: chatMode
@@ -106,24 +115,51 @@ export function useTurnStatus(): TurnStatusModel {
           text: turnElapsedText(turn, backgroundTaskCount, now),
         }
       : { kind: "none" },
-    action:
-      turn.kind === "running" && inquiry.kind !== "question"
-        ? {
-            kind: "interrupt",
-            label: INTERRUPT_LABEL,
-            onInterrupt: () => {
-              void dispatch.session.interrupt()
-            },
-          }
-        : {
-            kind: "send",
-            label: inquiry.kind === "question" ? questionSendLabel(inquiry.last) : SEND_LABEL,
-            emphasis: inquiry.kind === "question" && !drafted ? "quiet" : "solid",
-            disabled: !connected || ended,
-            title: sendTitle(inquiry.kind === "question", chatMode),
+    action: interruptible
+      ? {
+          kind: "interrupt",
+          label: INTERRUPT_LABEL,
+          onInterrupt: () => {
+            hold.markInterrupted(turn.startedAt)
+            void dispatch.session.interrupt()
           },
+        }
+      : {
+          kind: "send",
+          label: inquiry.kind === "question" ? questionSendLabel(inquiry.last) : SEND_LABEL,
+          emphasis: inquiry.kind === "question" && !drafted ? "quiet" : "solid",
+          disabled: !connected || ended,
+          title: sendTitle(inquiry.kind === "question", chatMode),
+          holdingPress: hold.holding,
+        },
     notice: turnStatusNotice({ turn, apiTrouble, rateLimit, chatMode, now }),
   }
+}
+
+/**
+ * 中断を押したターンの `startedAt` を1つだけ覚え、そのターンで席が送信に替わった描画から `SEND_HOLD_MS` のあいだ `holding` にする。
+ * 次の依頼は `startedAt` が変わるので、覚えが消える前に次のターンへ進んでも古い覚えは当たらない。
+ */
+function useInterruptHold(
+  turn: TurnProgress,
+  interruptible: boolean,
+): { readonly holding: boolean; readonly markInterrupted: (startedAt: number) => void } {
+  const [interruptedAt, setInterruptedAt] = useState<number | undefined>(undefined)
+  const holding = !interruptible && turn.kind !== "idle" && turn.startedAt === interruptedAt
+
+  useExternalSync(() => {
+    if (!holding) {
+      return
+    }
+    const timer = setTimeout(() => {
+      setInterruptedAt(undefined)
+    }, SEND_HOLD_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [holding])
+
+  return { holding, markInterrupted: setInterruptedAt }
 }
 
 /**
