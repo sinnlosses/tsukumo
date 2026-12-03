@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { Composer } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/composer.tsx"
@@ -19,8 +19,11 @@ const PERMISSION_PENDING = {
 
 const CONDITION_NOTE = "入力欄が空のとき ↑ でも移れます"
 
+const TEXT_ONLY_FAVOR_ID = "favor-text-only"
+
 afterEach(() => {
   cleanup()
+  document.getElementById(TEXT_ONLY_FAVOR_ID)?.remove()
   useFavorVisibility.setState(useFavorVisibility.getInitialState(), true)
 })
 
@@ -53,5 +56,25 @@ describe("入力欄の上の口", () => {
     expect(jump.textContent).toBe("お願いへ↑")
     expect(jump.getAttribute("title")).toBe(CONDITION_NOTE)
     expect(jump.getAttribute("aria-description")).toBe(CONDITION_NOTE)
+  })
+
+  it("押せる所の無いお願いへ移ると、帯が外れてもフォーカスはお願いの欄そのものに残る", () => {
+    const favor = document.createElement("div")
+    favor.id = TEXT_ONLY_FAVOR_ID
+    favor.textContent = "架空のお願い。"
+    favor.scrollIntoView = () => {
+      useFavorVisibility.getState().setVisible(true)
+    }
+    document.body.append(favor)
+    useFavorVisibility.getState().attach(TEXT_ONLY_FAVOR_ID)
+    renderComposer([])
+    const jump = screen.getByRole("button", { name: "お願いへ" })
+    jump.focus()
+
+    fireEvent.click(jump)
+
+    expect(screen.queryByRole("button", { name: "お願いへ" })).toBeNull()
+    expect(document.activeElement).toBe(favor)
+    expect(favor.getAttribute("tabindex")).toBe("-1")
   })
 })
