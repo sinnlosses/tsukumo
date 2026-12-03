@@ -5,11 +5,12 @@ import {
   requestDiaryBookOpen,
   useDiaryBookOpenRequest,
 } from "../../../../../../src/browser/components/page/achievement/hooks/use-diary-book-open-request.ts"
+import type { DateKey } from "../../../../../../src/shared/diary/date-key.ts"
 import { dateKey } from "../../../../../fixture/date-key.ts"
 
 /**
  * 画面をまたいで見開きを開く一回限りの合図。この起動のあいだ持ち続ける
- * モジュールの外の store なので、テストは値そのものよりも「呼ぶたびに変わる」ことを見る。
+ * モジュールの外の store なので、受け手が受け取った日を順に積んで見る。
  */
 
 afterEach(() => {
@@ -17,20 +18,24 @@ afterEach(() => {
 })
 
 describe("useDiaryBookOpenRequest", () => {
-  it("呼ぶたびに token が増え、購読している hook が拾う", () => {
-    const { result } = renderHook(() => useDiaryBookOpenRequest())
+  it("合図のたびにその日で1回ずつ受け取り、同じ日の2回目も受け取る", () => {
+    const received: DateKey[] = []
+    renderHook(() => {
+      useDiaryBookOpenRequest((date) => {
+        received.push(date)
+      })
+    })
 
     act(() => {
       requestDiaryBookOpen(dateKey("2026-09-21"))
     })
-    const first = result.current
-    expect(first?.date).toBe("2026-09-21")
-
     act(() => {
       requestDiaryBookOpen(dateKey("2026-09-22"))
     })
-    const second = result.current
-    expect(second?.date).toBe("2026-09-22")
-    expect(second?.token).toBeGreaterThan(first?.token ?? 0)
+    act(() => {
+      requestDiaryBookOpen(dateKey("2026-09-22"))
+    })
+
+    expect(received).toEqual(["2026-09-21", "2026-09-22", "2026-09-22"])
   })
 })

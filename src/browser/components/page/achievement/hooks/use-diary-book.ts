@@ -45,7 +45,7 @@ import { reviewAvailabilityOf } from "../domain/review-availability.ts"
 import { writtenTimeOf } from "../domain/written-time.ts"
 import type { AchievementCalendarView } from "./use-achievement-calendar.ts"
 import type { AchievementDaySwitch, AchievementReviewButton } from "./use-achievement.ts"
-import { takeDiaryBookOpenRequest, useDiaryBookOpenRequest } from "./use-diary-book-open-request.ts"
+import { useDiaryBookOpenRequest } from "./use-diary-book-open-request.ts"
 import { useDiaryIndex } from "./use-diary-index.ts"
 
 const BLANK_REVIEW_LABEL = "この日を振り返る"
@@ -186,14 +186,10 @@ export function useDiaryBook(params: {
   const character = useSession((session) => session.state.character)
   const characterPacks = useSession((session) => session.state.characterPacks)
 
-  // 書き終わりの知らせの「日記帳で開く」を拾って開く。
-  // 拾ったかどうかは `takeDiaryBookOpenRequest` が部品の外に持つ（画面を開き直しても同じ合図で開き直さない）。
-  const lastRequest = useDiaryBookOpenRequest()
-  const pendingRequest =
-    lastRequest === undefined ? undefined : takeDiaryBookOpenRequest(lastRequest)
-  if (pendingRequest !== undefined) {
-    setState({ kind: "open", source: "notice", date: pendingRequest.date, tocOpen: false })
-  }
+  // 描画中に受け取らない（Compiler が描画中の呼び出しを引数を鍵に覚えて使い回し、setState が止まらなくなる）。
+  useDiaryBookOpenRequest((date) => {
+    setState({ kind: "open", source: "notice", date, tocOpen: false })
+  })
 
   // 閉じている間は取りに行かない（`skipToken`）。
   const query = useQuery(

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { DiaryNotice } from "../../../../../../../src/browser/components/page/achievement/components/diary-notice/diary-notice.tsx"
 import { useDiaryBookOpenRequest } from "../../../../../../../src/browser/components/page/achievement/hooks/use-diary-book-open-request.ts"
+import type { DateKey } from "../../../../../../../src/shared/diary/date-key.ts"
 import type { SessionState } from "../../../../../../../src/shared/session/session-state.ts"
 import { dateKey } from "../../../../../../fixture/date-key.ts"
 import { putSession, putState, stateWith } from "../../../../../session-store.ts"
@@ -74,8 +75,13 @@ describe("DiaryNotice", () => {
 
     expect(screen.queryByRole("status")).toBeNull()
     expect(window.location.hash).toBe("#achievement?date=2026-09-20")
-    const { result } = renderHook(() => useDiaryBookOpenRequest())
-    expect(result.current?.date).toBe("2026-09-20")
+    const received: DateKey[] = []
+    renderHook(() => {
+      useDiaryBookOpenRequest((date) => {
+        received.push(date)
+      })
+    })
+    expect(received).toEqual(["2026-09-20"])
   })
 
   it("消したあとでも、別の日が書き上がれば出し直す", () => {

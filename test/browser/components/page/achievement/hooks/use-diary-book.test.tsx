@@ -373,8 +373,8 @@ describe("useDiaryBook（前後の送りと目次）", () => {
 
 describe("useDiaryBook（書き終わりの知らせから開く）", () => {
   // `useDiaryBookOpenRequest` はこの起動のあいだ持ち続けるモジュールの外の store なので、
-  // 以下の3件はファイルの最後に置き、「マウント時に既に無い」ことを見るテストを先に置く
-  // （`requestDiaryBookOpen` を呼ぶのはこの3件だけ。呼んだ後の状態が他のテストの初回描画に
+  // 以下の4件はファイルの最後に置き、「マウント時に既に無い」ことを見るテストを先に置く
+  // （`requestDiaryBookOpen` を呼ぶのはこの4件だけ。呼んだ後の状態が他のテストの初回描画に
   // 混ざらないようにする）。
   it("マウント中に来た新しい合図も拾って開き直す", () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))
@@ -415,5 +415,24 @@ describe("useDiaryBook（書き終わりの知らせから開く）", () => {
 
     const second = renderBook()
     expect(second.result.current.open).toBe(false)
+  })
+
+  it("閉じたあと同じ日の合図がもう一度来たら開き直す", () => {
+    stubFetch(() => rpcOutput(WRITTEN_DAY))
+    const { result } = renderBook()
+    act(() => {
+      requestDiaryBookOpen(dateKey("2026-09-16"))
+    })
+    expect(result.current.open).toBe(true)
+
+    act(() => {
+      result.current.onClose()
+    })
+    expect(result.current.open).toBe(false)
+
+    act(() => {
+      requestDiaryBookOpen(dateKey("2026-09-16"))
+    })
+    expect(result.current.open).toBe(true)
   })
 })
