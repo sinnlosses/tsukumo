@@ -4,6 +4,7 @@ import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
 
 import { codeSpanParts } from "../../../../../domain/code-span.ts"
+import { TaskRunConfirm } from "../../../../../features/task-board/task-run-confirm.tsx"
 import { TaskSummaryText } from "../../../../../features/task-board/task-summary-text.tsx"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
@@ -58,12 +59,20 @@ export function Welcome(): ReactElement {
         </ul>
       )}
       <Others model={model} primary={!hasCards} />
-      {model.confirming !== undefined && <StartConfirm card={model.confirming} model={model} />}
+      {model.confirming.kind === "resume" && (
+        <ResumeConfirm card={model.confirming.card} model={model} />
+      )}
+      {model.confirming.kind === "task" && (
+        <TaskRunConfirm
+          target={{ kind: "task", taskId: model.confirming.taskId, request: { kind: "start" } }}
+          onClose={model.onTaskConfirmClose}
+        />
+      )}
     </div>
   )
 }
 
-function StartConfirm(props: {
+function ResumeConfirm(props: {
   readonly card: WelcomeCard
   readonly model: WelcomeModel
 }): ReactElement {
@@ -71,7 +80,7 @@ function StartConfirm(props: {
   return (
     <ConfirmDialog
       ariaLabel="始め方の実行"
-      heading={card.kind === "resume" ? "前回の続きを実行しますか" : `${card.id} を実行しますか`}
+      heading="前回の続きを実行しますか"
       note={
         <>
           <ConfirmDialogCode>{card.request}</ConfirmDialogCode> が実行されます。
@@ -82,7 +91,7 @@ function StartConfirm(props: {
         label: "頼む",
         icon: <SendIcon />,
         onPress: () => {
-          model.onConfirm(card)
+          model.onConfirmResume(card)
         },
       }}
       onClose={model.onCancel}

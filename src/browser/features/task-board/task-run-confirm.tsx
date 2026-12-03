@@ -1,8 +1,9 @@
 // 「このタスクを実行しますか」の確認。
-// OK まで行くと、頼む口の文面（`requestPromptOf`）を入力欄を経由せずに dispatch する（`<Composer>` の下書きには触らない）。
+// OK まで行くと、頼む口の文面（`taskRunStandingOf`）を入力欄を経由せずに dispatch する（`<Composer>` の下書きには触らない）。
 // 送ったあとは、サーバから返る `request` イベントがメインビューに依頼として並ぶので、打ったのと同じ見え方になる。
 //
-// ターンが動いている間は断る（押せなくするのではなく、押したら理由を出す）。
+// 頼めるかと文面は、描くたびにいまのタスクの一覧から決め直す。頼めなくなったら理由を出して主ボタンを出さず、一覧が戻ればまた押せる。
+// ターンが動いている間も断る（押せなくするのではなく、押したら理由を出す）。
 // 送信の口（`<Composer>` の `submit`）は進行中なら黙って送らないので、ここで黙って消えると「押したのに何も起きない」になる。
 // 開いたあとに始まったターンもここに出る。
 
@@ -11,15 +12,22 @@ import type { ReactElement } from "react"
 import {
   ConfirmDialog,
   ConfirmDialogCode,
-} from "../../../components/ui/confirm-dialog/confirm-dialog.tsx"
-import { SendIcon } from "../../../components/ui/icon/icon.tsx"
-import { currentGearPreferences } from "../../../stores/gear-preference-seed.ts"
-import { useSession, useTurnRunning } from "../../../stores/session.ts"
-import type { TaskRunConfirmOutcome } from "../domain/task-run-confirm-outcome.ts"
-import { requestPromptOf, type TaskRequest, type TaskRunTarget } from "../domain/task-run-prompt.ts"
+} from "../../components/ui/confirm-dialog/confirm-dialog.tsx"
+import { SendIcon } from "../../components/ui/icon/icon.tsx"
+import { currentGearPreferences } from "../../stores/gear-preference-seed.ts"
+import { useSession, useTurnRunning } from "../../stores/session.ts"
+import type { TaskRunConfirmOutcome } from "./domain/task-run-confirm-outcome.ts"
+import {
+  taskRunStandingOf,
+  type TaskRequest,
+  type TaskRunRefusal,
+  type TaskRunTarget,
+} from "./domain/task-run-prompt.ts"
+
+export type { TaskRunConfirmOutcome } from "./domain/task-run-confirm-outcome.ts"
 
 type TaskRunConfirmProps = {
-  /** 頼みの対象と種類。送る文面を決める（保留の着手には、着手の前に判断を聞く旨が添わる）。 */
+  /** 頼みの対象と種類。 */
   readonly target: TaskRunTarget
   /**
    * 送ったあと・送らずに閉じたあとのどちらでも呼ばれる（開いているかは呼び出し側が持つ）。
@@ -36,14 +44,11 @@ type TaskRunConfirmProps = {
  */
 export function TaskRunConfirm(props: TaskRunConfirmProps): ReactElement {
   const dispatch = useSession((session) => session.dispatch)
+  const tasks = useSession((session) => session.state.tasks)
   const turnInProgress = useTurnRunning()
   const { target } = props
-  const prompt = requestPromptOf(target, currentGearPreferences().launchSkill)
+  const standing = taskRunStandingOf(target, tasks, currentGearPreferences().launchSkill)
 
-  const run = (): void => {
-    void dispatch.session.prompt({ text: prompt, images: [] })
-    props.onClose("sent")
-  }
   const dismiss = (): void => {
     props.onClose("dismissed")
   }
@@ -53,22 +58,28 @@ export function TaskRunConfirm(props: TaskRunConfirmProps): ReactElement {
       ariaLabel="タスクの実行"
       heading={headingOf(target)}
       note={
-        turnInProgress ? (
+        standing.kind === "refused" ? (
+          refusalNoteOf(standing.refusal)
+        ) : turnInProgress ? (
           "いまターンが動いているので送れない。終わってからもう一度押す。"
         ) : (
           <>
-            <ConfirmDialogCode>{prompt}</ConfirmDialogCode> が実行されます。
+            <ConfirmDialogCode>{standing.prompt}</ConfirmDialogCode> が実行されます。
           </>
         )
       }
       cancelLabel="キャンセル"
-      {...(!turnInProgress && {
-        confirm: {
-          label: OK_LABEL_OF[target.request.kind],
-          ...(target.request.kind !== "sort" && { icon: <SendIcon /> }),
-          onPress: run,
-        },
-      })}
+      {...(standing.kind === "requestable" &&
+        !turnInProgress && {
+          confirm: {
+            label: OK_LABEL_OF[target.request.kind],
+            ...(target.request.kind !== "sort" && { icon: <SendIcon /> }),
+            onPress: () => {
+              void dispatch.session.prompt({ text: standing.prompt, images: [] })
+              props.onClose("sent")
+            },
+          },
+        })}
       onClose={dismiss}
     />
   )
@@ -93,3 +104,17 @@ const OK_LABEL_OF = {
   drop: "頼む",
   sort: "仕分ける",
 } satisfies Record<TaskRequest["kind"], string>
+
+const REFUSAL_OF = {
+  vanished: "は一覧から消えたので送れない。",
+  started: "は着手済みになったので送れない。",
+  finished: "は済んだので送れない。",
+  changed: "は頼めない状態に変わったので送れない。",
+} satisfies Record<Exclude<TaskRunRefusal["kind"], "unreadable">, string>
+
+function refusalNoteOf(refusal: TaskRunRefusal): string {
+  if (refusal.kind === "unreadable") {
+    return "タスクの一覧が読めないので送れない。読めるようになれば押せる。"
+  }
+  return `${refusal.taskId} ${REFUSAL_OF[refusal.kind]}`
+}

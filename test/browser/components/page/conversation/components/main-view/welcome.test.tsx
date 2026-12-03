@@ -1,9 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { Welcome } from "../../../../../../../src/browser/components/page/conversation/components/main-view/welcome.tsx"
 import { useSessionSwitcherRequest } from "../../../../../../../src/browser/stores/session-switcher-request.ts"
+import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { TaskSummaryItem } from "../../../../../../../src/shared/repository/task-summary.ts"
 import {
   INITIAL_SESSION_STATE,
@@ -11,7 +12,7 @@ import {
 } from "../../../../../../../src/shared/session/session-state.ts"
 import { checkedSessionId } from "../../../../../../fixture/session-id.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
-import { type CommandSpy, putSession } from "../../../../../session-store.ts"
+import { advanceState, type CommandSpy, putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
@@ -61,6 +62,13 @@ function renderWelcome(overrides: Partial<SessionState>, spy: CommandSpy = () =>
   )
 }
 
+/** 確認を開いたあとに姿が進んだのと同じに、いまの姿へ `patch` を重ねる。 */
+function advance(patch: Partial<SessionState>): void {
+  act(() => {
+    advanceState({ ...useSession.getState().state, ...patch })
+  })
+}
+
 describe("Welcome（キーで始める）", () => {
   it("フォーカスが入力欄の外にあるとき、キー 1 で先頭の札の確認が開き、文面を見せて「頼む」で送る", () => {
     const calls: unknown[] = []
@@ -69,14 +77,46 @@ describe("Welcome（キーで始める）", () => {
     fireEvent.keyDown(document.body, { key: "1" })
 
     expect(calls).toEqual([])
-    const dialog = screen.getByRole("dialog", { name: "始め方の実行" })
+    const dialog = screen.getByRole("dialog", { name: "タスクの実行" })
     expect(dialog.textContent).toContain("タスク X-1 を進めて。 が実行されます。")
     fireEvent.click(within(dialog).getByRole("button", { name: "頼む" }))
 
     expect(calls).toEqual([
-      { procedure: "diagnostic.reportRecommendationPressed", kind: "task" },
       { procedure: "session.prompt", text: "タスク X-1 を進めて。", images: [] },
+      { procedure: "diagnostic.reportRecommendationPressed", kind: "task" },
     ])
+  })
+
+  it("タスクの札の確認を開いたあと対象が済みに変わると、理由を出して「頼む」を出さない", () => {
+    const calls: unknown[] = []
+    renderWelcome(FILLED, (command) => calls.push(command))
+
+    fireEvent.keyDown(document.body, { key: "1" })
+    advance({
+      tasks: {
+        kind: "known",
+        items: [{ ...READY_TASK, status: { kind: "known", status: "done" } }],
+        omittedClosedCount: 0,
+      },
+    })
+
+    const dialog = screen.getByRole("dialog", { name: "タスクの実行" })
+    expect(dialog.textContent).toContain("X-1 は済んだので送れない。")
+    expect(within(dialog).queryByRole("button", { name: "頼む" })).toBeNull()
+    expect(calls).toEqual([])
+  })
+
+  it("タスクの札の確認を開いたあとターンが始まると、理由を出して「頼む」を出さない", () => {
+    const calls: unknown[] = []
+    renderWelcome(FILLED, (command) => calls.push(command))
+
+    fireEvent.keyDown(document.body, { key: "1" })
+    advance({ turn: { kind: "running", startedAt: 0 } })
+
+    const dialog = screen.getByRole("dialog", { name: "タスクの実行" })
+    expect(dialog.textContent).toContain("いまターンが動いているので送れない。")
+    expect(within(dialog).queryByRole("button", { name: "頼む" })).toBeNull()
+    expect(calls).toEqual([])
   })
 
   it("入力欄の中のキーは字になるだけで、札は始まらない", () => {

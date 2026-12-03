@@ -40,7 +40,7 @@ const TASKS = [
 ]
 
 function renderSort(spy: CommandSpy = () => {}, overrides: Partial<SessionState> = {}): void {
-  putSession({ ...INITIAL_SESSION_STATE, ...overrides }, spy)
+  putSession({ ...INITIAL_SESSION_STATE, tasks: knownTaskSummary(TASKS), ...overrides }, spy)
   render(<TaskList tasks={knownTaskSummary(TASKS)} />, { wrapper: queryClientWrapper() })
   fireEvent.click(screen.getByRole("button", { name: /仕分ける/ }))
 }
@@ -175,7 +175,7 @@ describe("タスクのモーダル", () => {
     spy: CommandSpy = () => {},
     tasks: readonly TaskSummaryItem[] = TASKS,
   ): void {
-    putSession(INITIAL_SESSION_STATE, spy)
+    putSession({ ...INITIAL_SESSION_STATE, tasks: knownTaskSummary(tasks) }, spy)
     render(
       <TaskBoard
         tasks={knownTaskSummary(tasks)}

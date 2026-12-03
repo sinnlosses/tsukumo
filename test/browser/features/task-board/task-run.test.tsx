@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import type { ReactNode } from "react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type { ReactElement, ReactNode } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { TaskBoard } from "../../../../src/browser/features/task-board/task-board.tsx"
+import { useSession } from "../../../../src/browser/stores/session.ts"
 import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
 import { FRAME_ERROR_REASON } from "../../../../src/shared/frame-error-reason.ts"
 import type {
@@ -17,8 +18,8 @@ import {
 import { characterInfo } from "../../../fixture/character.ts"
 import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
-import { type CommandSpy, putSession } from "../../session-store.ts"
-import { TaskList } from "./task-list-harness.tsx"
+import { advanceState, type CommandSpy, putSession } from "../../session-store.ts"
+import { sheet, TaskList } from "./task-list-harness.tsx"
 
 // フィクスチャはすべて手で書いた架空のタスク（実物のタスクファイルは使わない）。
 
@@ -31,8 +32,9 @@ function known(items: readonly TaskSummaryItem[]): TaskSummaryResult {
   return knownTaskSummary(items)
 }
 
+const DONE_TASK = fakeTaskItem("X-001", { summary: "架空の済んだタスク", status: "done" })
 const TASKS: readonly TaskSummaryItem[] = [
-  fakeTaskItem("X-001", { summary: "架空の済んだタスク", status: "done" }),
+  DONE_TASK,
   fakeTaskItem("X-002", { summary: "架空の未着手タスク" }),
 ]
 
@@ -43,12 +45,33 @@ function launchSkillState(launchSkill: string): Partial<SessionState> {
   return { gearPreferences: { ...BUILTIN_GEAR_PREFERENCES, launchSkill } }
 }
 
-/** サイドバーの区画の一覧。確認は姿と送り口が要るので store で包む。 */
-function renderList(spy: CommandSpy, overrides: Partial<SessionState>): void {
-  renderWithStore(<TaskList tasks={known(TASKS)} />, spy, overrides)
+/** サイドバーの区画の一覧。置き場と同じく store の一覧を読んで渡す。 */
+function ListOnStore(): ReactElement {
+  const tasks = useSession((session) => session.state.tasks)
+  return <TaskList tasks={tasks} />
 }
 
-/** 見出しの「一覧を見る」で開くタスクのモーダル（開いた状態で描く）。閉じる要求は `closed` に溜まる。 */
+/** 見出しの「一覧を見る」で開くタスクのモーダル（開いた状態で描く）。置き場と同じく store の一覧を読んで渡す。 */
+function BoardOnStore(props: { readonly onClose: () => void }): ReactElement {
+  const tasks = useSession((session) => session.state.tasks)
+  return (
+    <TaskBoard
+      tasks={tasks}
+      request={{ kind: "open", focus: { kind: "first" }, query: "" }}
+      onClose={props.onClose}
+    />
+  )
+}
+
+function renderList(
+  spy: CommandSpy,
+  overrides: Partial<SessionState> = {},
+  tasks: readonly TaskSummaryItem[] = TASKS,
+): void {
+  renderWithStore(<ListOnStore />, spy, { tasks: known(tasks), ...overrides })
+}
+
+/** 閉じる要求は `closed` に溜まる。 */
 function renderBoard(
   spy: CommandSpy = () => {},
   closed: string[] = [],
@@ -56,16 +79,21 @@ function renderBoard(
   overrides: Partial<SessionState> = {},
 ): void {
   renderWithStore(
-    <TaskBoard
-      tasks={known(tasks)}
-      request={{ kind: "open", focus: { kind: "first" }, query: "" }}
+    <BoardOnStore
       onClose={() => {
         closed.push("モーダル")
       }}
     />,
     spy,
-    overrides,
+    { tasks: known(tasks), ...overrides },
   )
+}
+
+/** 一覧が届き直したのと同じに、store の一覧を差し替える。 */
+function putTasks(tasks: readonly TaskSummaryItem[]): void {
+  act(() => {
+    advanceState({ ...useSession.getState().state, tasks: known(tasks) })
+  })
 }
 
 function renderWithStore(
@@ -206,10 +234,7 @@ describe("タスクの実行を頼む", () => {
 
   it("サイドシートから保留を頼むと、判断を聞く旨を添えて送る", () => {
     const sent: unknown[] = []
-    renderWithStore(
-      <TaskList tasks={known([...TASKS, holdTask("X-003", [], [])])} />,
-      collectInto(sent),
-    )
+    renderList(collectInto(sent), {}, [...TASKS, holdTask("X-003", [], [])])
 
     startFromSheet("X-003")
     fireEvent.click(screen.getByRole("button", { name: "頼む" }))
@@ -239,7 +264,7 @@ describe("タスクの実行を頼む", () => {
 
   it("ドラフトの「計画する」は確認の「頼む」で計画の文面を送り、サイドシートを閉じる", () => {
     const sent: unknown[] = []
-    renderWithStore(<TaskList tasks={known([...TASKS, draftTask("X-004")])} />, collectInto(sent))
+    renderList(collectInto(sent), {}, [...TASKS, draftTask("X-004")])
 
     fireEvent.click(rowOf("X-004"))
     fireEvent.click(screen.getByRole("button", { name: "計画する" }))
@@ -258,7 +283,7 @@ describe("タスクの実行を頼む", () => {
 
   it("ドラフトの「却下する」は却下の文面を送り、キャンセルでは送らずサイドシートが残る", () => {
     const sent: unknown[] = []
-    renderWithStore(<TaskList tasks={known([...TASKS, draftTask("X-004")])} />, collectInto(sent))
+    renderList(collectInto(sent), {}, [...TASKS, draftTask("X-004")])
 
     fireEvent.click(rowOf("X-004"))
     fireEvent.click(screen.getByRole("button", { name: "却下する" }))
@@ -394,6 +419,91 @@ describe("タスクの実行を頼む", () => {
     const run = screen.getByRole("button", { name: "架空の精霊 に頼む" })
     expect(run.getAttribute("aria-disabled")).toBe("true")
     expect(run.getAttribute("title")).toBe("待ちが終わると頼めます")
+  })
+})
+
+describe("確認を開いたあとの一覧の変化", () => {
+  const STARTED = [DONE_TASK, fakeTaskItem("X-002", { status: "doing" })]
+
+  it.each([
+    ["一覧から消える", [DONE_TASK], "X-002 は一覧から消えたので送れない。"],
+    ["着手済みに変わる", STARTED, "X-002 は着手済みになったので送れない。"],
+    [
+      "済みに変わる",
+      [DONE_TASK, fakeTaskItem("X-002", { status: "done" })],
+      "X-002 は済んだので送れない。",
+    ],
+    [
+      "待ちが付く",
+      [DONE_TASK, fakeTaskItem("X-002", { dependencies: ["X-009"], waitingFor: ["X-009"] })],
+      "X-002 は頼めない状態に変わったので送れない。",
+    ],
+  ])("一覧モードで開いたあと対象が%sと、理由を出して「頼む」を出さない", (_, next, reason) => {
+    const sent: unknown[] = []
+    renderBoard(collectInto(sent))
+
+    openRunConfirm("X-002")
+    putTasks(next)
+
+    expect(confirmDialog()?.textContent).toContain(reason)
+    expect(screen.queryByRole("button", { name: "頼む" })).toBeNull()
+    expect(sent).toEqual([])
+  })
+
+  it("一覧モードで断ったあと対象が頼める状態に戻ると、また送れる", () => {
+    const sent: unknown[] = []
+    renderBoard(collectInto(sent))
+
+    openRunConfirm("X-002")
+    putTasks(STARTED)
+    putTasks(TASKS)
+    fireEvent.click(screen.getByRole("button", { name: "頼む" }))
+
+    expect(sent).toEqual([
+      { procedure: "session.prompt", text: "タスク X-002 を進めて。", images: [] },
+    ])
+  })
+
+  it("サイドシートで開いたあと対象が着手済みに変わると、理由を出して「頼む」を出さない", () => {
+    const sent: unknown[] = []
+    renderList(collectInto(sent))
+
+    startFromSheet("X-002")
+    putTasks(STARTED)
+
+    expect(confirmDialog()?.textContent).toContain("X-002 は着手済みになったので送れない。")
+    expect(screen.queryByRole("button", { name: "頼む" })).toBeNull()
+    expect(sent).toEqual([])
+  })
+
+  it("サイドシートで開いたあと対象が一覧から消えると、シートは閉じて確認は断りのまま残る", () => {
+    const sent: unknown[] = []
+    renderList(collectInto(sent))
+
+    startFromSheet("X-002")
+    putTasks([DONE_TASK])
+
+    expect(sheet()).toBeNull()
+    expect(confirmDialog()?.textContent).toContain("X-002 は一覧から消えたので送れない。")
+    expect(screen.queryByRole("button", { name: "頼む" })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "キャンセル" }))
+    expect(confirmDialog()).toBeNull()
+    expect(sent).toEqual([])
+  })
+
+  it("開いたあと一覧が届き直しても対象が頼めるままなら、今と同じ文面を送る", () => {
+    const sent: unknown[] = []
+    renderList(collectInto(sent))
+
+    startFromSheet("X-002")
+    putTasks([...TASKS, fakeTaskItem("X-003", { summary: "架空の新しいタスク" })])
+    fireEvent.click(screen.getByRole("button", { name: "頼む" }))
+
+    expect(sent).toEqual([
+      { procedure: "session.prompt", text: "タスク X-002 を進めて。", images: [] },
+    ])
+    expect(sheet()).toBeNull()
   })
 })
 

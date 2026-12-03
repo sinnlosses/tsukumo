@@ -103,7 +103,7 @@ test.describe("始め方の一覧", () => {
     await room.page.locator("textarea").fill("打ちかけの架空の依頼")
     await mainView(room.page).getByRole("button", { name: READY_CARD }).click()
     await room.page
-      .getByRole("dialog", { name: "始め方の実行" })
+      .getByRole("dialog", { name: "タスクの実行" })
       .getByRole("button", { name: "頼む" })
       .click()
     await room.waitForEvent("request")

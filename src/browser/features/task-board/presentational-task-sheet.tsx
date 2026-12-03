@@ -5,6 +5,7 @@
 // 上から、前後の口・「一覧モードで開く」・閉じる口の帯 → 詳細（内側で転がる） → 操作の帯。
 // 詳細はタスクごとに作り直す（前のタスクで転がした位置を持ち越さない）。
 // 確認（`TaskRunConfirm`）はモーダルの `<dialog>` で最上位の層に出るので、サイドシートの上に重なる。
+// サイドシートが閉じていても確認が開いていれば、確認だけを描く。
 //
 // つながりの札・本文中の ID・パンくずの「戻る」は、押すと詳細が作り直り押した要素ごと DOM から消えて
 // フォーカスが body へ落ち、Esc・Alt+← が器に届かなくなる。`focusSignal` が増えるたびに器へフォーカスを戻す
@@ -23,10 +24,10 @@ import { Surface } from "../../components/ui/surface/surface.tsx"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { TaskBoardAction } from "./components/task-board-action.tsx"
 import { TaskDetail } from "./components/task-detail.tsx"
-import { TaskRunConfirm } from "./components/task-run-confirm.tsx"
 import styles from "./components/task-sheet.module.css"
 import { TASK_SHEET_DOM_ID } from "./domain/task-row-dom-id.ts"
 import type { TaskSheetView } from "./hooks/use-task-sheet-view.ts"
+import { TaskRunConfirm } from "./task-run-confirm.tsx"
 
 const TITLE_ID = "task-sheet-title"
 
@@ -44,7 +45,10 @@ export function PresentationalTaskSheet(props: {
   }, [focusSignal])
 
   if (view.kind === "closed") {
-    return undefined
+    if (view.confirm.kind === "closed") {
+      return undefined
+    }
+    return <TaskRunConfirm target={view.confirm.target} onClose={view.onConfirmClose} />
   }
   const { selection } = view
   return (

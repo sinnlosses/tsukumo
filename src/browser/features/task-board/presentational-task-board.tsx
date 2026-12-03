@@ -30,11 +30,11 @@ import { TaskBoardKeyHint } from "./components/task-board-key-hint.tsx"
 import { TaskBoardList } from "./components/task-board-list.tsx"
 import { TaskBoardSearch } from "./components/task-board-search.tsx"
 import { TaskDetail } from "./components/task-detail.tsx"
-import { TaskRunConfirm } from "./components/task-run-confirm.tsx"
 import { TaskSkeleton } from "./components/task-skeleton.tsx"
 import type { TaskBoardView } from "./domain/task-board-view.ts"
 import { BOARD_SORT_PANE_DOM_ID } from "./domain/task-row-dom-id.ts"
 import styles from "./task-board.module.css"
+import { TaskRunConfirm } from "./task-run-confirm.tsx"
 
 const SORT_TITLE_ID = "task-board-sort-title"
 

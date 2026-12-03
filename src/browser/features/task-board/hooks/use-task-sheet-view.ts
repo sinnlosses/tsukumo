@@ -25,13 +25,20 @@ import { useTaskSearchQuery } from "../stores/task-search-query.ts"
  */
 const KEEPS_SHEET_OPEN = `#${TASK_SHEET_DOM_ID}, [data-region="sidebar"], [data-region="dispatch"]`
 
-/** 頼む口の確認。開いているあいだはサイドシートの Esc を受けない（Esc は上の確認だけを閉じる）。 */
+/**
+ * 頼む口の確認。開いているあいだはサイドシートの Esc を受けない（Esc は上の確認だけを閉じる）。
+ * 開閉はサイドシートの開閉と別に持ち、対象が一覧から消えてサイドシートが閉じても確認は残る。
+ */
 type TaskSheetConfirm =
   | { readonly kind: "closed" }
   | { readonly kind: "open"; readonly target: TaskRunTarget }
 
 export type TaskSheetView =
-  | { readonly kind: "closed" }
+  | {
+      readonly kind: "closed"
+      readonly confirm: TaskSheetConfirm
+      readonly onConfirmClose: (outcome: TaskRunConfirmOutcome) => void
+    }
   | {
       readonly kind: "open"
       readonly selection: Extract<TaskBoardSelection, { readonly kind: "some" }>
@@ -92,7 +99,13 @@ export function useTaskSheetView(
   )
 
   if (sheet.kind !== "open" || entry === undefined) {
-    return { kind: "closed" }
+    return {
+      kind: "closed",
+      confirm,
+      onConfirmClose: () => {
+        setConfirm({ kind: "closed" })
+      },
+    }
   }
 
   const knownIds = new Set(items.map((item) => item.id))

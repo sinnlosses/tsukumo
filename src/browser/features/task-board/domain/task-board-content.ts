@@ -263,7 +263,7 @@ function runOf(entry: BoardEntry, input: SelectionInput): TaskBoardRun {
     return {
       kind: "available",
       onRun: () => {
-        input.run(taskId, { kind: "start", held: kind === "hold" })
+        input.run(taskId, { kind: "start" })
       },
     }
   }

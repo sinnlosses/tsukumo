@@ -7,10 +7,10 @@ import type { ReactElement } from "react"
 
 import { Surface } from "../../components/ui/surface/surface.tsx"
 import { DraftSortBand, DraftSortPanel } from "./components/draft-sort-panel.tsx"
-import { TaskRunConfirm } from "./components/task-run-confirm.tsx"
 import sheetStyles from "./components/task-sheet.module.css"
 import { TASK_SHEET_DOM_ID } from "./domain/task-row-dom-id.ts"
 import type { DraftSortSheetView } from "./hooks/use-draft-sort-sheet.ts"
+import { TaskRunConfirm } from "./task-run-confirm.tsx"
 
 const TITLE_ID = "draft-sort-sheet-title"
 
