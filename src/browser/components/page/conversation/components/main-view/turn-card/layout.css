@@ -61,10 +61,6 @@
     padding-inline: var(--turn-card-read-inset);
   }
 }
-/* 狭い画面で、一覧の上に出す依頼の全文の入れ物。左右はレポート本文の余白に揃える。 */
-.turn-card-request {
-  padding: var(--space-lg) var(--space-xl) 0;
-}
 /* お伺いのカードの入れ物。札は領域の縁まで広がらず、領域の余白のぶん内側に置く。 */
 .turn-card-inquiry {
   padding-top: var(--stack-group);
@@ -189,14 +185,6 @@
   composes: main-step-face;
   border-style: dashed;
 }
-.main-step-face-interim-phone-hidden {
-  composes: main-step-face-interim;
-}
-@media (max-width: 760px) {
-  .main-step-face-interim-phone-hidden {
-    display: none !important;
-  }
-}
 .main-step.is-interim {
   --report-chunk-rule: transparent;
   --report-chunk-ground: var(--surface-raised);
@@ -226,9 +214,9 @@
   margin-top: var(--space-md);
 }
 
-/* 狭い画面では中間レポートの本文を出さず、一覧の行を押して板で読む(`display: none` は読み上げからも外れる)。 */
+/* 狭い画面では流れのセリフの行を出さない（セリフは吹き出しが持つ。`display: none` は読み上げからも外れる）。 */
 @media (max-width: 760px) {
-  /* 本文の入れ物や頭は別のファイルの `display` を持つので、読み込みの順に関わらず勝たせる。 */
+  /* 行の入れ物は別のファイルの `display` を持つので、読み込みの順に関わらず勝たせる。 */
   .phone-hidden {
     display: none !important;
   }

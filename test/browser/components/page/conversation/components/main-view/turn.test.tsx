@@ -362,32 +362,6 @@ describe("Turn（経過の畳み）", () => {
     )
   })
 
-  it("経過の畳みの中は狭い画面でも隠さず、働くあいだの畳んだ中間レポートは隠したまま", () => {
-    putSession(INITIAL_SESSION_STATE)
-    const closed = render(
-      <Turn
-        turn={turn([...interims, step({ id: 3, body: turnBodyText("最終"), mark: "final" })])}
-        newest
-        freshReport={false}
-      />,
-    )
-    const fold = closed.container.querySelector(".progress-fold")
-    expect(fold?.classList.contains("hidden-on-narrow")).toBe(false)
-    expect(fold?.querySelectorAll(".hidden-on-narrow")).toHaveLength(0)
-    closed.unmount()
-
-    const working = render(
-      <Turn
-        turn={turn([...interims, step({ id: 3, body: turnBodyText("まだ決まらない本文") })])}
-        newest
-        freshReport={false}
-      />,
-    )
-    expect(working.container.querySelectorAll("details.is-interim.hidden-on-narrow")).toHaveLength(
-      3,
-    )
-  })
-
   function askedStep(id: number, questionText: string): MainViewQuestion {
     return {
       kind: "question",

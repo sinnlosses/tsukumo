@@ -1,18 +1,14 @@
 import { describe, expect, it } from "vitest"
 
 import {
-  arrangeTurn,
   progressFoldSummary,
   type ProgressEntry,
 } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/turn-arrangement.ts"
-import {
-  isInterimStep,
-  type MainViewAside,
-  type MainViewPhaseLabel,
-  type MainViewQuestion,
-  type MainViewStep,
-  type MainViewTurn,
-  type MainViewTurnFailure,
+import type {
+  MainViewAside,
+  MainViewPhaseLabel,
+  MainViewQuestion,
+  MainViewStep,
 } from "../../../../../../../../src/shared/session/main-view-shape.ts"
 
 type StepShape = {
@@ -51,21 +47,6 @@ function step(id: number, shape: StepShape): MainViewStep {
   }
 }
 
-function turn(
-  steps: readonly MainViewStep[],
-  failure: MainViewTurnFailure = { kind: "none" },
-): MainViewTurn {
-  return {
-    id: 1,
-    request: { text: "架空の依頼", images: [] },
-    steps,
-    hasInterimReport: steps.some(isInterimStep),
-    droppedCount: 0,
-    failure,
-    drafts: [],
-  }
-}
-
 function question(toolUseId: string): MainViewQuestion {
   return {
     kind: "question",
@@ -91,122 +72,6 @@ function phase(label: string, duration: number | "unknown"): MainViewPhaseLabel 
     skipped: false,
   }
 }
-
-describe("arrangeTurn", () => {
-  it.each([
-    ["働くあいだ", undefined],
-    ["失敗で閉じたあと", { kind: "failed", failure: { kind: "max-turns" } } as const],
-  ])("最終レポートの無いやり取り（%s）は届いた順のまま", (_, failure) => {
-    expect(
-      arrangeTurn(
-        turn(
-          [step(0, { kind: "interim", ...PLAIN }), step(1, { kind: "interim", ...PLAIN })],
-          failure,
-        ),
-      ),
-    ).toEqual({ kind: "arrival", asides: [] })
-  })
-
-  it("最終レポートの無いやり取りでは、ステップをまたいだ補足メッセージが送った順に1つへまとまる", () => {
-    const first = aside("1つ目の問い")
-    const second = aside("2つ目の問い")
-    expect(
-      arrangeTurn(
-        turn([
-          step(0, { kind: "interim", ...PLAIN, asides: [first] }),
-          step(1, { kind: "interim", ...PLAIN, asides: [second] }),
-        ]),
-      ),
-    ).toEqual({ kind: "arrival", asides: [first, second] })
-  })
-
-  it("中間レポートが無ければ、最終レポートだけで経過は空", () => {
-    const final = step(0, { kind: "final", ...PLAIN })
-    expect(arrangeTurn(turn([final]))).toEqual({
-      kind: "final-first",
-      final,
-      progress: [],
-    })
-  })
-
-  it("中間レポートが1件なら、経過に1件入る", () => {
-    const interim = step(0, { kind: "interim", ...PLAIN })
-    const final = step(1, { kind: "final", ...PLAIN })
-    expect(arrangeTurn(turn([interim, final]))).toEqual({
-      kind: "final-first",
-      final,
-      progress: [{ kind: "interim", step: interim }],
-    })
-  })
-
-  it("中間レポートが何件あっても、経過には届いた順に入り、本文の無いステップは入らない", () => {
-    const steps = [
-      step(0, { kind: "empty", ...PLAIN }),
-      step(1, { kind: "interim", ...PLAIN }),
-      step(2, { kind: "interim", ...PLAIN }),
-      step(3, { kind: "interim", ...PLAIN }),
-      step(4, { kind: "final", ...PLAIN }),
-    ]
-    const arrangement = arrangeTurn(turn(steps))
-    expect(
-      arrangement.kind === "final-first" &&
-        arrangement.progress.map((entry) => entry.kind === "interim" && entry.step.id),
-    ).toEqual([1, 2, 3])
-  })
-
-  it("2つのステップに分かれた補足メッセージは送った順に1項へまとまり、経過の末尾に入る", () => {
-    const first = aside("中間のあとの問い")
-    const second = aside("最終のあとの問い")
-    const interim = step(0, { kind: "interim", ...PLAIN, asides: [first] })
-    const final = step(1, { kind: "final", ...PLAIN, asides: [second] })
-    expect(arrangeTurn(turn([interim, final]))).toEqual({
-      kind: "final-first",
-      final,
-      progress: [
-        { kind: "interim", step: interim },
-        { kind: "asides", asides: [first, second] },
-      ],
-    })
-  })
-
-  it("補足メッセージだけで中間レポートも質問も無くても、経過に補足の項が入る", () => {
-    const only = aside("問い")
-    const final = step(0, { kind: "final", ...PLAIN, asides: [only] })
-    expect(arrangeTurn(turn([final]))).toEqual({
-      kind: "final-first",
-      final,
-      progress: [{ kind: "asides", asides: [only] }],
-    })
-  })
-
-  it("質問の記録は最終のステップのものも含め、経過へ中間レポートと届いた順に混ぜて入れる", () => {
-    const early = question("q0")
-    const middle = question("q1")
-    const last = question("q2")
-    const interim = step(1, { kind: "interim", ...PLAIN, questions: [middle] })
-    const arrangement = arrangeTurn(
-      turn([
-        step(0, { kind: "empty", ...PLAIN, questions: [early] }),
-        interim,
-        step(2, { kind: "final", ...PLAIN, questions: [last] }),
-      ]),
-    )
-    expect(arrangement.kind === "final-first" && arrangement.progress).toEqual([
-      { kind: "question", entry: early },
-      { kind: "interim", step: interim },
-      { kind: "question", entry: middle },
-      { kind: "question", entry: last },
-    ])
-  })
-
-  it("中間レポートが無く質問だけでも、経過に質問が入る", () => {
-    const only = question("q0")
-    const arrangement = arrangeTurn(turn([step(0, { kind: "final", ...PLAIN, questions: [only] })]))
-    expect(arrangement.kind === "final-first" && arrangement.progress).toEqual([
-      { kind: "question", entry: only },
-    ])
-  })
-})
 
 function summaryOf(steps: readonly MainViewStep[], questions: readonly string[] = []): string {
   return progressFoldSummary([

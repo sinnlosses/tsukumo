@@ -165,7 +165,6 @@ export function UiGallery(): ReactElement {
             key={String(open)}
             open={open}
             gap="block"
-            hiddenOnNarrow={false}
             summaryTone="ink-quiet"
             summarySize="label"
             className=""

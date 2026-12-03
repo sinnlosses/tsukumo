@@ -1,15 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { doneMarkOf, phaseMarkOf } from "../../../src/browser/domain/phase-mark.ts"
+import { phaseMarkOf } from "../../../src/browser/domain/phase-mark.ts"
 import { plannedPhasesOf, type PlannedWorkPlan } from "../../../src/shared/session/work-plan.ts"
 import { GROUPED, next, PHASES } from "../../fixture/work-plan-draft.ts"
-
-describe("doneMarkOf", () => {
-  it("済んだ段は「✓」、飛ばした段は「/」", () => {
-    expect(doneMarkOf(false)).toBe("✓")
-    expect(doneMarkOf(true)).toBe("/")
-  })
-})
 
 describe("phaseMarkOf", () => {
   it("済んだ段は「✓」、飛ばした段は「/」、ほかは序数", () => {

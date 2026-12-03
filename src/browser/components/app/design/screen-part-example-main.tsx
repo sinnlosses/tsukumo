@@ -1,9 +1,8 @@
-// 見本帳の「画面の部品」のうち、メインビューの小さな部品（いまのフェーズ・補足・済んだフェーズ・進み具合・やり取りの列）の例。
+// 見本帳の「画面の部品」のうち、メインビューの小さな部品（いまの行・補足・進み具合・やり取りの列）の例。
 
 import { createRef } from "react"
 
 import { parseSessionId } from "../../../../shared/session/session-id.ts"
-import type { PhaseRow } from "../../page/conversation/components/main-view/domain/phase-row.ts"
 import type { StepsPhaseRow } from "../../page/conversation/components/main-view/domain/steps-phase-row.ts"
 import type { SessionDetailPop } from "../../page/conversation/components/main-view/hooks/use-session-detail-pop.ts"
 import type { WorkStripPhaseDetail } from "../../page/conversation/components/main-view/hooks/use-work-strip-phase-detail.ts"
@@ -12,9 +11,8 @@ import type {
   WorkStripSegmentView,
 } from "../../page/conversation/components/main-view/hooks/use-work-strip-segment-list.ts"
 import type { WorkStripModel } from "../../page/conversation/components/main-view/hooks/use-work-strip.ts"
-import { PresentationalCurrentStep } from "../../page/conversation/components/main-view/presentational-current-step.tsx"
+import { PresentationalNowLine } from "../../page/conversation/components/main-view/presentational-now-line.tsx"
 import { PresentationalPhaseDetail } from "../../page/conversation/components/main-view/presentational-phase-detail.tsx"
-import { PresentationalPhaseList } from "../../page/conversation/components/main-view/presentational-phase-list.tsx"
 import { PresentationalReportOutline } from "../../page/conversation/components/main-view/presentational-report-outline.tsx"
 import { PresentationalSessionDetailPanel } from "../../page/conversation/components/main-view/presentational-session-detail-panel.tsx"
 import { PresentationalSessionOutline } from "../../page/conversation/components/main-view/presentational-session-outline.tsx"
@@ -26,34 +24,6 @@ import {
 import type { ScreenPartExample } from "./screen-part-example-type.ts"
 
 const noop = (): void => {}
-
-function phaseRow(number: number, title: string, duration: string, skipped: boolean): PhaseRow {
-  return {
-    stepId: number,
-    number,
-    title,
-    duration,
-    skipped,
-    mark: skipped ? "–" : "✓",
-    body: {
-      kind: "text",
-      report: {
-        kind: "markdown",
-        markdown: `${title}のまとめです。\n\n- 確かめたこと\n- 次にすること`,
-      },
-      firstLine: title,
-      task: { kind: "none" },
-      finishedPhase: { kind: "none" },
-      changeSummary: { kind: "none" },
-    },
-  }
-}
-
-const PHASE_ROWS = [
-  phaseRow(1, "下調べ", "2:16", false),
-  phaseRow(2, "実装", "5:40", false),
-  phaseRow(3, "飛ばした確認", "", true),
-]
 
 function segmentOf(
   key: string,
@@ -202,49 +172,30 @@ const OUTLINE_BASE = {
 export const MAIN_VIEW_EXAMPLES: readonly ScreenPartExample[] = [
   {
     frame: "flow",
-    path: "page/conversation/components/main-view/presentational-current-step.tsx",
+    path: "page/conversation/components/main-view/presentational-now-line.tsx",
     render: () => (
       <>
-        <PresentationalCurrentStep
-          step={{
+        <PresentationalNowLine
+          line={{
             kind: "shown",
-            heading: "いまのフェーズ · 3 題",
-            activity: {
-              text: "ファイルを読んでいる",
-              tone: "quiet",
-              mono: false,
-              retry: { kind: "none" },
-            },
-          }}
-        />
-        <PresentationalCurrentStep
-          step={{
-            kind: "shown",
-            heading: "いまのフェーズ",
-            activity: {
-              text: "Bash ls -la",
-              tone: "asking",
+            lead: {
+              kind: "running",
+              text: "Bash ls -la · 12秒",
               mono: true,
               retry: { kind: "retrying", label: "再試行 2/10", detail: "混み合っています" },
             },
+            background: { text: "背景で pnpm run test:e2e" },
           }}
         />
-      </>
-    ),
-  },
-  {
-    frame: "flow",
-    path: "page/conversation/components/main-view/presentational-phase-list.tsx",
-    render: () => (
-      <>
-        <PresentationalPhaseList
-          turnId={1}
-          list={{
-            rows: PHASE_ROWS,
-            reserved: false,
-            sheet: { kind: "closed" },
-            onOpen: noop,
-            onClose: noop,
+        <PresentationalNowLine
+          line={{
+            kind: "shown",
+            lead: {
+              kind: "background",
+              text: "バックグラウンドで pnpm run test:e2e",
+              mono: false,
+              retry: { kind: "none" },
+            },
           }}
         />
       </>

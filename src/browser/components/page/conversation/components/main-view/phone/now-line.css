@@ -1,0 +1,46 @@
+/* 狭い画面の流れの末尾のいまの行。値は見本 `docs/history/mockup/phone-stream-2026-12-03/injections.md` の `streamNow`。広い画面では描かない（`<MainView>` が幅で決める）。
+   頭の丸は、走っている手順が差し色の塗り、バックグラウンドタスクが中抜き。 */
+
+@media (max-width: 760px) {
+  .now-line {
+    display: grid;
+    gap: var(--stack-tight);
+    margin-top: var(--gutter-region);
+  }
+  .now-line-row {
+    display: flex;
+    align-items: center;
+    gap: var(--inline-control);
+    min-width: 0;
+    margin: 0;
+    font-size: var(--font-phone-step);
+    color: var(--ink-soft);
+  }
+  .now-line-row::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .now-line-row.is-background::before {
+    width: 5px;
+    height: 5px;
+    border: 1.5px solid var(--ink-soft);
+    background: transparent;
+  }
+  .now-line-row.is-mono {
+    font-family: var(--font-mono);
+  }
+  .now-line-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .now-line-retry {
+    flex: none;
+    color: var(--state-warn);
+  }
+}

@@ -18,12 +18,7 @@ import {
 
 import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
 import type { MainViewTurn } from "../../../../../../shared/session/main-view-shape.ts"
-import type { TurnStepList } from "../../../../../../shared/session/turn-step.ts"
-import {
-  currentPhaseOf,
-  plannedPhasesOf,
-  type WorkPhase,
-} from "../../../../../../shared/session/work-plan.ts"
+import { currentPhaseOf, type WorkPhase } from "../../../../../../shared/session/work-plan.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
 import { RepositoryFileLinkProvider } from "../../../../../features/report/repository-link.tsx"
 import { useBeforePaintSync } from "../../../../../hooks/use-before-paint-sync.ts"
@@ -40,7 +35,6 @@ import { useAwaySeam } from "../../stores/away-seam.ts"
 import { type MainViewContent, useMainViewContent } from "../../stores/main-view-content.ts"
 import { useStickToBottom } from "../hooks/use-stick-to-bottom.ts"
 import { Inquiry } from "../inquiry/inquiry.tsx"
-import { CurrentStep } from "./current-step.tsx"
 import { headNoticeOf, type HeadNoticeAction } from "./domain/head-notice.ts"
 import { headingStepOf, neighborTurnId, turnStepOf } from "./domain/turn-step-key.ts"
 import { NO_VOICE_SLOT } from "./domain/voice-slot.ts"
@@ -49,8 +43,7 @@ import { type ShownTarget, useActiveTurnScroll } from "./hooks/use-active-turn-s
 import { useTailReturn } from "./hooks/use-tail-return.ts"
 import { useVoiceSlot } from "./hooks/use-voice-slot.ts"
 import styles from "./main-view.module.css"
-import { PhaseList } from "./phase-list.tsx"
-import { RequestBlock } from "./request-block.tsx"
+import { NowLine } from "./now-line.tsx"
 import { VoiceSlotRow } from "./stream-card.tsx"
 import { StreamFloat } from "./stream-float.tsx"
 import { TurnCardHead } from "./turn-card-head.tsx"
@@ -77,7 +70,6 @@ export function MainView(): ReactElement {
   // 畳んだ結果は姿ごとに1回だけ作られる（昇順。追従を決める `useTurnSelection` と同じものを読む）。
   const turns = useMainViewTurns()
   const content = useMainViewContent((state) => state.content)
-  const tasks = useSession((session) => session.state.tasks)
   const recordCount = useSession((session) => session.state.records.length)
   const awaitingHello = useSession((session) => session.generation === 0)
   const requestInquiryJump = useInquiryJump((state) => state.requestJump)
@@ -236,31 +228,7 @@ export function MainView(): ReactElement {
                   />
                 </TurnCardHead>
               )}
-              {/* 狭い画面は依頼を一覧の上に出す（広い画面は流れの先頭の投稿が持つ）。 */}
-              {phoneWidth && cardTurn.turn.request !== undefined && (
-                <div className={styles["turn-card-request"]}>
-                  <RequestBlock
-                    request={cardTurn.turn.request}
-                    tasks={tasks}
-                    withTime
-                    key={cardTurn.turn.id}
-                  />
-                </div>
-              )}
               <div className={styles["turn-card-body"]}>
-                {/* 狭い画面の一覧と「いまの段」。広い画面では CSS で消える。
-                    一覧の板の中の本文を、`<Turn>` が隠した同じ本文より DOM の前に置くため、`<Turn>` の前に並べる。 */}
-                <PhaseList
-                  turn={cardTurn.turn}
-                  planCount={viewingPast ? 0 : planCountOf(turnStepList)}
-                  turnId={cardTurn.turn.id}
-                  key={`phase-list:${String(cardTurn.turn.id)}`}
-                />
-                {/* 草稿が出たら「いまの段」を外す。確定で消える行を草稿のあいだも置くと、確定で紙が行の高さだけ跳ねる。 */}
-                {phoneWidth &&
-                  !viewingPast &&
-                  view.kind === "work" &&
-                  cardTurn.turn.drafts.length === 0 && <CurrentStep />}
                 {/* `key` にターンの番号を渡す。
                   前後へ移っても同じ位置の `<Turn>` を使い回すと、「このターンを出し始めた時点で既にあった本文」（演出の対象を決める材料）が最初のターンのものに留まってしまう。 */}
                 <Turn
@@ -276,6 +244,11 @@ export function MainView(): ReactElement {
                   }
                   key={cardTurn.turn.id}
                 />
+                {/* 草稿が出たらいまの行を外す。確定で消える行を草稿のあいだも置くと、確定で紙が行の高さだけ跳ねる。 */}
+                {phoneWidth &&
+                  !viewingPast &&
+                  view.kind === "work" &&
+                  cardTurn.turn.drafts.length === 0 && <NowLine />}
               </div>
               {voice.kind === "voice" && (
                 <VoiceBandPortal>
@@ -386,13 +359,6 @@ function shownView(
           newest === undefined ? NO_CARD : { kind: "turn", turn: newest, fresh: content.arrived },
       }
   }
-}
-
-/** 見ているやり取りのワークプランの段の数。ワークプランが無ければ 0。 */
-function planCountOf(turnStepList: TurnStepList): number {
-  return turnStepList.kind === "turn" && turnStepList.plan.kind === "planned"
-    ? plannedPhasesOf(turnStepList.plan).length
-    : 0
 }
 
 const NO_CARD = { kind: "none" } as const satisfies ShownCard

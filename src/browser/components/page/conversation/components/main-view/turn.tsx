@@ -88,14 +88,8 @@ export function Turn(props: TurnProps): ReactElement {
   })
   const phoneWidth = usePhoneWidth()
   const rows = withoutVoiceRow(useConversationStreamRows(turn.id), props.voice ?? NO_VOICE_SLOT)
-  // 狭い画面の依頼は、一覧の上の依頼の塊が持つ。
-  const shownRows = rows.filter(
-    (row) => !phoneWidth || row.kind !== "post" || row.record.kind !== "request",
-  )
   // 答えの投稿は広い画面だけ。狭い画面は札のまま。
-  const items = streamItemsOf(shownRows, turn).filter(
-    (item) => !phoneWidth || item.kind !== "answer",
-  )
+  const items = streamItemsOf(rows, turn).filter((item) => !phoneWidth || item.kind !== "answer")
   const questionForm = phoneWidth ? "card" : "asked"
   const redoToolUseId = props.newest ? lastQuestionToolUseId(turn) : NO_QUESTION
   const generation = useSession((session) => session.generation)
@@ -347,12 +341,7 @@ function Step(props: StepProps): ReactElement | undefined {
   }
   if (isInterimStep(step)) {
     return (
-      <FoldedStep
-        step={step}
-        turnId={props.turnId}
-        hasInterimReport={props.hasInterimReport}
-        phoneHidden
-      />
+      <FoldedStep step={step} turnId={props.turnId} hasInterimReport={props.hasInterimReport} />
     )
   }
   return (
@@ -368,7 +357,6 @@ function Step(props: StepProps): ReactElement | undefined {
           latest={props.latest}
           hasInterimReport={props.hasInterimReport}
           folded={false}
-          phoneHidden={false}
         />
       </StepFace>
     </section>

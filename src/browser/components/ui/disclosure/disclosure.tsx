@@ -14,8 +14,6 @@ export type DisclosureProps = {
   readonly onToggle?: (event: ToggleEvent<HTMLDetailsElement>) => void
   /** 開いたときの、要約と本体の間の空き。 */
   readonly gap: "none" | "block"
-  /** 狭い画面（760px 以下）で隠すか。 */
-  readonly hiddenOnNarrow: boolean
   readonly summaryTone: TextTone
   readonly summarySize: TextSize
   /** 外側の箱の置き方・地・枠。 */
@@ -34,11 +32,7 @@ export function Disclosure(props: DisclosureProps): ReactElement {
       open={props.open}
       onToggle={props.onToggle}
       {...props.attributes}
-      className={clsx(
-        styles["disclosure"],
-        props.hiddenOnNarrow && styles["hidden-on-narrow"],
-        props.className,
-      )}
+      className={clsx(styles["disclosure"], props.className)}
     >
       <summary
         className={clsx(

@@ -40,21 +40,19 @@ type FoldedStepProps = {
   readonly step: MainViewStep
   readonly turnId: number
   readonly hasInterimReport: boolean
-  readonly phoneHidden: boolean
 }
 
 /** 中間レポートを `<summary>` の1行に畳める形。既定は開いている。 */
 export function FoldedStep(props: FoldedStepProps): ReactElement {
   const [open, setOpen] = useState(true)
   return (
-    <InterimStepFace phoneHidden={props.phoneHidden}>
+    <InterimStepFace>
       <Disclosure
         open={open}
         onToggle={(event) => {
           setOpen(event.currentTarget.open)
         }}
         gap="block"
-        hiddenOnNarrow={props.phoneHidden}
         summaryTone="ink-quiet"
         summarySize="label"
         className={`${styles["main-step"]} ${styles["is-interim"]}`}
@@ -69,7 +67,6 @@ export function FoldedStep(props: FoldedStepProps): ReactElement {
           latest={false}
           hasInterimReport={props.hasInterimReport}
           folded
-          phoneHidden={props.phoneHidden}
         />
       </Disclosure>
     </InterimStepFace>
@@ -83,8 +80,6 @@ type StepReportProps = {
   readonly latest: boolean
   readonly hasInterimReport: boolean
   readonly folded: boolean
-  /** 狭い画面で本文を隠すか。 */
-  readonly phoneHidden: boolean
 }
 
 export function StepReport(props: StepReportProps): ReactElement | undefined {
@@ -92,7 +87,7 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
   const phoneWidth = usePhoneWidth()
   const favorRef = useFavorVisibility()
   // 次の一手と押せるお願いの選択肢は、最新のやり取りの最終レポートだけが持つ。
-  const replyable = props.latest && !props.phoneHidden
+  const replyable = props.latest
   const tasks = useSession((session) => session.state.tasks)
   useNextStepTraySource(
     nextStepReportKey(props.turnId, step.id),
@@ -115,19 +110,17 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
   const body = props.latest
     ? { ...step.body, report: withoutPhaseTimes(step.body.report) }
     : step.body
-  const phoneHidden = props.phoneHidden ? styles["phone-hidden"] : ""
   const label = reportLabel(step, step.body.task, props.hasInterimReport, props.folded)
   const head = (
     <ReportHead
       label={label}
       task={step.body.task}
       phase={props.folded ? { kind: "none" } : step.body.finishedPhase}
-      className={phoneHidden}
     />
   )
   return (
     <>
-      {label === "final" && !props.phoneHidden ? (
+      {label === "final" ? (
         <ExpandableHead
           body={body}
           turnId={props.turnId}
@@ -141,7 +134,7 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
         body={body.report}
         reveal={props.reveal}
         turnId={props.turnId}
-        className={phoneHidden}
+        className=""
         favorPressable={replyable}
         favorMark={phoneWidth ? "inline" : "none"}
         favorRef={replyable && !phoneWidth ? favorRef : undefined}

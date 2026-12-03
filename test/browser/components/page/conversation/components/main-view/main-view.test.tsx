@@ -303,22 +303,86 @@ describe("MainView（閉じたときの入れ替えとフォーカス）", () =>
   })
 })
 
-describe("MainView（狭い画面の「いまの段」）", () => {
+describe("MainView（狭い画面の依頼）", () => {
+  it("依頼は流れの先頭の組に1回だけ出る", () => {
+    stubPhoneWidth(true)
+
+    renderMainView(
+      [
+        requestRecord({ text: "架空の依頼", turnId: 0 }),
+        speechRecord({ text: "架空の一言目" }),
+        reportRecord("架空の中間レポート"),
+        tool({ toolUseId: "fake-write", name: "Write", input: { file_path: "src/a.ts" } }),
+      ],
+      { kind: "running", startedAt: 0 },
+    )
+
+    const requests = screen.getAllByRole("heading", { level: 2, name: "依頼" })
+    expect(requests).toHaveLength(1)
+    const firstGroup = document.querySelector("[data-stream-group]")
+    expect(firstGroup?.getAttribute("data-stream-group")).toBe("user")
+    expect(firstGroup?.contains(requests[0] ?? null)).toBe(true)
+  })
+})
+
+describe("MainView（狭い画面のいまの行）", () => {
   const RUNNING_RECORDS = [
     requestRecord({ text: "架空の依頼", turnId: 0 }),
     workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+    speechRecord({ text: "架空の一言目" }),
   ]
   const RUNNING_TURN = { kind: "running", startedAt: 0 } as const
+
+  function nowLine(): HTMLElement | null {
+    return screen.queryByRole("region", { name: "いまの手順" })
+  }
 
   it.each([
     ["広い", false],
     ["狭い", true],
-  ] as const)("%s画面では、見出しを描くのは狭いときだけ", (_name, narrow) => {
+  ] as const)("%s画面の作業中、いまの行を出すのは狭いときだけ", (_name, narrow) => {
     stubPhoneWidth(narrow)
 
     renderMainView(RUNNING_RECORDS, RUNNING_TURN)
 
-    expect(screen.queryByRole("heading", { name: /^いまのフェーズ/u }) !== null).toBe(narrow)
+    expect(nowLine() !== null).toBe(narrow)
+  })
+
+  it("狭い画面のいまの行は流れの後ろに置き、「いまのフェーズ」の見出しは出さない", () => {
+    stubPhoneWidth(true)
+
+    renderMainView(RUNNING_RECORDS, RUNNING_TURN)
+
+    const line = typedElement(nowLine(), HTMLElement, "いまの行")
+    const groups = [...document.querySelectorAll("[data-stream-group]")]
+    expect(groups.length).toBeGreaterThan(0)
+    expect(
+      groups.every(
+        (group) => (group.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      ),
+    ).toBe(true)
+    expect(line.textContent).toBe("考えている")
+    expect(screen.queryByRole("heading", { name: /^いまのフェーズ/u })).toBeNull()
+  })
+
+  it("過去のやり取りを見ているあいだは出さない", () => {
+    stubPhoneWidth(true)
+
+    renderMainView(
+      [
+        requestRecord({ text: "1つ目", turnId: 0 }),
+        detailRecord("1つ目のレポート"),
+        ...RUNNING_RECORDS.map((record) =>
+          record.kind === "request" ? requestRecord({ text: "2つ目", turnId: 1 }) : record,
+        ),
+      ],
+      RUNNING_TURN,
+    )
+    expect(nowLine()).not.toBeNull()
+
+    stepTurn("[")
+
+    expect(nowLine()).toBeNull()
   })
 })
 

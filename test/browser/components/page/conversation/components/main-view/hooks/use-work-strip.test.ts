@@ -62,7 +62,7 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     expect(strip.kind === "working" && strip.steps.elapsedLabel).toBe("経過 1分12秒")
   })
 
-  it("答え待ちの秒は、答え待ちが届いた時刻から数える", () => {
+  it("答え待ちのあいだも作業中のままで、今の区間が答え待ちになる", () => {
     const state = foldTimed([
       [workRequest, START],
       [plan, START + 1_000],
@@ -72,23 +72,8 @@ describe("useWorkStrip（時刻に依るもの）", () => {
 
     const strip = stripAt(state, START + 18_000)
 
-    expect(activityTextAt(state, START + 18_000)).toBe(
-      "お伺いが届いた · 許可: Bash  架空のコマンド · 答え待ち 7秒",
-    )
     expect(strip.kind).toBe("working")
     expect(segmentsNow().map((segment) => segment.state)).toEqual(["asking", "upcoming"])
-  })
-
-  it("答え待ちと同じ id の手順が無くても、届いた時刻から秒を添える", () => {
-    const state = foldTimed([
-      [workRequest, START],
-      [plan, START + 1_000],
-      [permissionPending("toolu_unknown"), START + 11_000],
-    ])
-
-    expect(activityTextAt(state, START + 18_000)).toBe(
-      "お伺いが届いた · 許可: Bash  架空のコマンド · 答え待ち 7秒",
-    )
   })
 
   it("ターンが終わってレポートに入れ替わると、右端は終わった時刻で止まった所要", () => {

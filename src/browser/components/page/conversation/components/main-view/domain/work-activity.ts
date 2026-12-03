@@ -1,12 +1,9 @@
-// いま何をしているかの1行(走っている手順・答え待ち・再試行・バックグラウンドタスク)。
-// 広い画面の流れの末尾の行と、狭い画面の「いまの段」の下の1行が同じものを読む。
+// いま何をしているかの1行(走っている手順・再試行・バックグラウンドタスク)。狭い画面のいまの行の1行目が読む。
+// 答え待ちは中身を持たない(狭い画面では答え待ちのカードが言う)。
 
 import type { ApiTrouble } from "../../../../../../../shared/session-driver/api-trouble.ts"
 import type { BackgroundTask } from "../../../../../../../shared/session-driver/background-task.ts"
-import type {
-  PendingAsk,
-  StampedPendingAsk,
-} from "../../../../../../../shared/session-driver/pending-ask.ts"
+import type { StampedPendingAsk } from "../../../../../../../shared/session-driver/pending-ask.ts"
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import {
   recordTimeAt,
@@ -35,12 +32,12 @@ type WorkRetry =
   | { readonly kind: "none" }
   | { readonly kind: "retrying"; readonly label: string; readonly detail: string }
 
-/**
- * 1行。`tone` は字の色（`asking` は答え待ちの色）、`mono` は等幅で組むか（ツールの要約）。
- */
-export type WorkActivity = {
+export type WorkActivity = { readonly kind: "asking" } | WorkActivityLine
+
+/** 1行。`kind` は出どころ、`mono` は等幅で組むか（ツールの要約）。 */
+export type WorkActivityLine = {
+  readonly kind: "drafting" | "running" | "background" | "thinking"
   readonly text: string
-  readonly tone: "quiet" | "asking"
   readonly mono: boolean
   readonly retry: WorkRetry
 }
@@ -64,31 +61,24 @@ export type WorkActivitySource = {
  * （サブエージェントは「バックグラウンドで · 考えている」、ワークフロースクリプトは走っている手順と秒、手順の合間は「バックグラウンドで · 考えている」）→
  * 手順を持たないものも含めたバックグラウンドタスクの説明 →
  * 考えている（依頼が会話の片付けのときは「会話を片付けている」）。
- * 答え待ちの秒は、答え待ちが届いた時刻から数える。
  */
 export function workActivityOf(source: WorkActivitySource): WorkActivity {
-  const { turnStepList, firstPending, now } = source
+  const { turnStepList, now } = source
   const retry = retryOf(source.turn, source.apiTrouble)
-  if (firstPending !== undefined) {
-    const waited = formatElapsed(Math.max(0, Math.floor((now - firstPending.askedAt) / 1000)))
-    return {
-      text: [`お伺いが届いた`, pendingLabel(firstPending), `答え待ち ${waited}`].join(" · "),
-      tone: "asking",
-      mono: false,
-      retry,
-    }
+  if (source.firstPending !== undefined) {
+    return { kind: "asking" }
   }
   if (source.reportDrafting.kind === "drafting") {
-    return { text: "レポートを書いています", tone: "quiet", mono: false, retry }
+    return { kind: "drafting", text: "レポートを書いています", mono: false, retry }
   }
   const running = turnStepList.steps.findLast((step) => step.status.kind === "running")
   if (running !== undefined) {
     const seconds = secondsSince(running, now)
     return {
+      kind: "running",
       text: [toolLine(running.name, running.input), seconds]
         .filter((part) => part !== "")
         .join(" · "),
-      tone: "quiet",
       mono: true,
       retry,
     }
@@ -99,30 +89,30 @@ export function workActivityOf(source: WorkActivitySource): WorkActivity {
     steps: turnStepList.steps,
   })
   if (stepped?.kind === "agent") {
-    return { text: BACKGROUND_THINKING, tone: "quiet", mono: false, retry }
+    return { kind: "background", text: BACKGROUND_THINKING, mono: false, retry }
   }
   if (stepped !== undefined) {
     const { step } = stepped
     if (step.running) {
       const seconds = formatElapsed(Math.max(0, Math.floor((now - step.startedAt) / 1000)))
       return {
+        kind: "background",
         text: `バックグラウンドで · ${toolLine(step.name, step.input)} · ${seconds}`,
-        tone: "quiet",
         mono: true,
         retry,
       }
     }
     if (workflowThinking(source.workflowProgress, stepped.taskId)) {
-      return { text: BACKGROUND_THINKING, tone: "quiet", mono: false, retry }
+      return { kind: "background", text: BACKGROUND_THINKING, mono: false, retry }
     }
   }
   const background = backgroundSummaryLabel(source.backgroundTasks)
   if (background !== undefined) {
-    return { text: `バックグラウンドで ${background}`, tone: "quiet", mono: false, retry }
+    return { kind: "background", text: `バックグラウンドで ${background}`, mono: false, retry }
   }
   return {
+    kind: "thinking",
     text: isSlashClear(currentRequestTextOf(source.records)) ? "会話を片付けている" : "考えている",
-    tone: "quiet",
     mono: false,
     retry,
   }
@@ -189,19 +179,6 @@ function retryOf(turn: TurnProgress, apiTrouble: ApiTrouble): WorkRetry {
   return turn.kind === "running" && apiTrouble.kind === "retrying"
     ? { kind: "retrying", ...apiRetryNotice(apiTrouble) }
     : { kind: "none" }
-}
-
-function pendingLabel(pending: PendingAsk): string {
-  if (pending.kind === "permission") {
-    return `許可: ${toolLine(pending.toolName, pending.input)}`
-  }
-  const [first, ...rest] = pending.questions
-  if (first === undefined) {
-    return "質問"
-  }
-  return rest.length > 0
-    ? `質問: ${first.header} ほか${String(rest.length)}問`
-    : `質問: ${first.header}`
 }
 
 function toolLine(name: string, input: unknown): string {

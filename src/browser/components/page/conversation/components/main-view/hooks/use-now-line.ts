@@ -1,29 +1,14 @@
-// 狭い画面の「いまの段」のロジック。いまの段の見出しと、いま走っている手順の1行(再試行中・答え待ちを含む)を畳む。
+// 狭い画面のいまの行のロジック。いまのやり取りの手順とバックグラウンドタスクから `nowLineOf` を引く。
 
 import { reportDraftingOf } from "../../../../../../../shared/session/turn-progress.ts"
-import {
-  phaseOrdinalText,
-  phasePosition,
-} from "../../../../../../../shared/session/work-plan-phase-number.ts"
-import { currentPhaseOf, type WorkPhase } from "../../../../../../../shared/session/work-plan.ts"
 import { isTurnCounting } from "../../../../../../domain/turn-elapsed.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import { workActivityOf, type WorkActivity } from "../domain/work-activity.ts"
+import { nowLineOf, type NowLine } from "../domain/now-line.ts"
+import { workActivityOf } from "../domain/work-activity.ts"
 
-/** 見出しはワークプランがあるときだけ「いまの段 · 5 題」。無ければ1行だけ。 */
-export type CurrentStepModel =
-  | { readonly kind: "none" }
-  | {
-      readonly kind: "shown"
-      readonly heading: string
-      readonly activity: WorkActivity
-    }
-
-const HEADING = "いまのフェーズ"
-
-export function useCurrentStep(): CurrentStepModel {
+export function useNowLine(): NowLine {
   const turnStepList = useCurrentTurnSteps()
   const turn = useSession((session) => session.state.turn)
   const pending = useSession((session) => session.state.pending)
@@ -39,10 +24,8 @@ export function useCurrentStep(): CurrentStepModel {
     return { kind: "none" }
   }
 
-  return {
-    kind: "shown",
-    heading: headingOf(currentPhaseOf(turnStepList.plan)),
-    activity: workActivityOf({
+  return nowLineOf(
+    workActivityOf({
       turnStepList,
       firstPending: pending[0],
       reportDrafting,
@@ -54,13 +37,6 @@ export function useCurrentStep(): CurrentStepModel {
       records,
       now,
     }),
-  }
-}
-
-function headingOf(phase: WorkPhase): string {
-  if (phase.kind !== "phase") {
-    return HEADING
-  }
-  const ordinal = phaseOrdinalText(phasePosition(phase))
-  return ordinal === "" ? `${HEADING} · ${phase.name}` : `${HEADING} · ${ordinal} ${phase.name}`
+    backgroundTasks,
+  )
 }

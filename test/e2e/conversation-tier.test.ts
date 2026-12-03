@@ -251,7 +251,7 @@ test.describe("会話の画面の段", () => {
     expect(await page.locator('[data-region="main"]').isVisible()).toBe(true)
   }
 
-  test("390x844 で依頼が “ の1行・中間レポートが1行ずつの一覧になり、行を押すと板が上がって ‹ › で前後の段へ移れ、Esc と覆いで閉じ押した行へフォーカスが戻り、頭の「手順 n」も板で開く", async ({
+  test("390x844 の作業中は依頼が流れの先頭の投稿・中間レポートが本文ごと流れに積まれ・末尾にいまの行が出て、済んだフェーズの一覧といまのフェーズの見出しが無く、頭の「手順 n」が板で開き Esc と覆いで閉じる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -261,48 +261,32 @@ test.describe("会話の画面の段", () => {
       domRoots: ["main"],
     })
     const { page } = room
-    const rows = page.locator('[data-region="main"] button[class*="phase-list-row"]')
-    const sheet = page.getByRole("dialog", { name: "中間レポート" })
+    const main = page.locator('[data-region="main"]')
+    const interimReports = main.locator("details[data-report-step]")
+    const stepsButton = page
+      .locator('nav[aria-label="画面"]')
+      .getByRole("button", { name: /^手順/u })
+    const stepsSheet = page.getByRole("dialog", { name: "依頼の手順" })
 
-    await rows.nth(3).waitFor()
-    expect(await rows.count()).toBe(4)
-    expect(await scrollWidth(page)).toBeLessThanOrEqual(390)
-
-    await rows.nth(1).click()
-    await sheet.waitFor()
-    const sheetBox = await sheet
-      .getByRole("group", { name: "中間レポート" })
-      .evaluate((element) => {
-        const rect = element.getBoundingClientRect()
-        return { bottom: rect.bottom, height: rect.height }
-      })
-    expect(sheetBox.bottom).toBe(844)
-    expect(sheetBox.height).toBeLessThanOrEqual(600)
-    expect(await scrollWidth(page)).toBeLessThanOrEqual(390)
-
-    await sheet.getByRole("button", { name: /^次のフェーズ/u }).click()
-    expect(await sheet.textContent()).toContain("3/5")
-    await sheet.getByRole("button", { name: /^前のフェーズ/u }).click()
-    await sheet.getByRole("button", { name: /^前のフェーズ/u }).click()
+    await interimReports.nth(3).waitFor()
+    expect(await interimReports.count()).toBe(4)
     expect(
-      await sheet.getByRole("button", { name: /^前のフェーズ/u }).getAttribute("aria-disabled"),
-    ).toBe("true")
+      await main.getByRole("region", { name: /^(済んだフェーズ|いまのフェーズ)/u }).count(),
+    ).toBe(0)
+    expect(await scrollWidth(page)).toBeLessThanOrEqual(390)
 
-    await closeWhileMotionPlays(page, () => page.keyboard.press("Escape"))
-    expect(await rows.nth(1).evaluate((element) => element === document.activeElement)).toBe(true)
-
-    await rows.nth(0).click()
-    await sheet.waitFor()
-    await closeWhileMotionPlays(page, () => page.mouse.click(195, 40))
-
-    await page.locator('nav[aria-label="画面"]').getByRole("button", { name: /^手順/u }).click()
-    await page.getByRole("dialog", { name: "依頼の手順" }).waitFor()
+    await stepsButton.click()
+    await stepsSheet.waitFor()
     expect(await scrollWidth(page)).toBeLessThanOrEqual(390)
     await closeWhileMotionPlays(page, () => page.keyboard.press("Escape"))
+
+    await stepsButton.click()
+    await stepsSheet.waitFor()
+    await closeWhileMotionPlays(page, () => page.mouse.click(195, 40))
     await room.settleAndMatchPicked(PHONE_ELAPSED_MS)
 
-    await rows.nth(0).click()
-    await page.getByRole("dialog", { name: "中間レポート" }).waitFor()
+    await stepsButton.click()
+    await stepsSheet.waitFor()
     expect(await page.evaluate(() => document.querySelector("dialog:modal") !== null)).toBe(true)
 
     // 板は広げると閉じる。撮ったあとは時計が止まっていて閉じる動きのタイマーが鳴らないので、進めながら待つ。

@@ -45,8 +45,3 @@
     transition-behavior: allow-discrete;
   }
 }
-@media (max-width: 760px) {
-  .hidden-on-narrow {
-    display: none !important;
-  }
-}

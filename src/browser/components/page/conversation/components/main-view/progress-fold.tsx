@@ -42,7 +42,6 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
   return (
     <Disclosure
       gap="none"
-      hiddenOnNarrow={false}
       summaryTone="ink-quiet"
       summarySize="label"
       className={styles["progress-fold"]}
@@ -101,7 +100,6 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
                   step={item.step}
                   turnId={turn.id}
                   hasInterimReport={turn.hasInterimReport}
-                  phoneHidden={false}
                   key={`body:${String(item.step.id)}`}
                 />
               )

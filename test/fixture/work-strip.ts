@@ -1,7 +1,7 @@
 import { renderHook } from "@testing-library/react"
 import { vi } from "vitest"
 
-import { useCurrentStep } from "../../src/browser/components/page/conversation/components/main-view/hooks/use-current-step.ts"
+import { useNowLine } from "../../src/browser/components/page/conversation/components/main-view/hooks/use-now-line.ts"
 import {
   useWorkStrip,
   type WorkStripModel,
@@ -42,12 +42,12 @@ export function foldTimed(events: readonly (readonly [SessionEvent, number])[]):
   )
 }
 
-/** 走っている手順の文（流れの末尾の行と狭い画面の「いまの段」が読む値）。ワークプランが無ければ undefined。 */
+/** 走っている手順の文（狭い画面のいまの行の1行目）。いまのやり取りが無いか答え待ちなら undefined。 */
 export function activityTextAt(state: SessionState, now: number): string | undefined {
   vi.spyOn(Temporal.Now, "instant").mockReturnValue(Temporal.Instant.fromEpochMilliseconds(now))
   putSession(state)
-  const step = renderHook(() => useCurrentStep()).result.current
-  return step.kind === "shown" ? step.activity.text : undefined
+  const line = renderHook(() => useNowLine()).result.current
+  return line.kind === "shown" ? line.lead.text : undefined
 }
 
 export function stripAt(state: SessionState, now: number): WorkStripModel {

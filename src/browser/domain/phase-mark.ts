@@ -7,10 +7,6 @@ export const CHECK_MARK = "✓"
 const SKIPPED_MARK = "/"
 const UNNUMBERED_MARK = "…"
 
-export function doneMarkOf(skipped: boolean): string {
-  return skipped ? SKIPPED_MARK : CHECK_MARK
-}
-
 export function phaseMarkOf(
   plan: LatestWorkPlan,
   phase: Pick<PlannedPhase, "index" | "state" | "skipped">,
@@ -23,4 +19,8 @@ export function phaseMarkOf(
   }
   const number = plannedPhaseNumber(plan, phase)
   return number.kind === "numbered" ? number.ordinals : UNNUMBERED_MARK
+}
+
+function doneMarkOf(skipped: boolean): string {
+  return skipped ? SKIPPED_MARK : CHECK_MARK
 }

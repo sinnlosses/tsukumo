@@ -23,8 +23,6 @@ type ReportHeadProps = {
   readonly task: ReportTask
   /** 段のまとめなら、終えた段の見出し。 */
   readonly phase: MainViewPhaseLabel
-  /** 置く側が足す class(狭い画面で隠すなど)。 */
-  readonly className: string
 }
 
 export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
@@ -49,7 +47,7 @@ export function ReportHead(props: ReportHeadProps): ReactElement | undefined {
   ]
 
   return (
-    <header className={clsx(styles["report-head"], props.className)}>
+    <header className={styles["report-head"]}>
       {task.kind !== "none" && (
         <div className={styles["report-title-row"]}>
           <TaskId id={task.id} />

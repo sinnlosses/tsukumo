@@ -21,25 +21,8 @@ export function StepFace(props: { readonly children: ReactNode }): ReactElement 
   )
 }
 
-/** 中間レポートの顔（破線の枠）。`Disclosure` の外に置く。狭い画面で本文を隠すときは顔ごと隠す。 */
-export function InterimStepFace(props: {
-  readonly phoneHidden: boolean
-  readonly children: ReactNode
-}): ReactElement {
-  if (props.phoneHidden) {
-    return (
-      <Surface
-        element="div"
-        tone="surface"
-        space="none"
-        radius="md"
-        shadow="none"
-        className={styles["main-step-face-interim-phone-hidden"]}
-      >
-        {props.children}
-      </Surface>
-    )
-  }
+/** 中間レポートの顔（破線の枠）。`Disclosure` の外に置く。 */
+export function InterimStepFace(props: { readonly children: ReactNode }): ReactElement {
   return (
     <Surface
       element="div"

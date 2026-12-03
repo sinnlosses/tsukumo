@@ -1,7 +1,6 @@
 // 会話の流れの中の、投稿（右寄せ）・セリフ（左寄せ）・段の札。
 // 依頼は依頼の塊（札と地の文）、補足は文面と添えた画像を投稿にする。
 
-import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
 
 import type { TaskSummaryResult } from "../../../../../../shared/repository/task-summary.ts"
@@ -9,6 +8,7 @@ import type { MainViewTurn } from "../../../../../../shared/session/main-view-sh
 import { currentPhaseOf } from "../../../../../../shared/session/work-plan.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
 import { splitMapBoxMention } from "../../../../../features/architecture-map/map-box-mention.ts"
+import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { Text } from "../../../../ui/text/text.tsx"
 import { recordClockStamp, type ClockStamp } from "../../domain/clock-stamp.ts"
@@ -30,9 +30,13 @@ type PostRowProps = {
   readonly presentation: RowPresentation
 }
 
-/** 右寄せの投稿。 */
+/** 右寄せの投稿。狭い画面の依頼は、投稿の行の代わりに依頼の塊が自分の吹き出しと時刻を持つ。 */
 export function PostRow(props: PostRowProps): ReactElement {
   const { row, turn } = props
+  const phoneWidth = usePhoneWidth()
+  if (phoneWidth && row.record.kind === "request" && turn.request !== undefined) {
+    return <RequestBlock request={turn.request} tasks={props.tasks} withTime />
+  }
   const aside = row.record.kind === "aside" ? splitMapBoxMention(row.record.text) : undefined
   const asideBadge = aside?.badge
   const asideText = aside?.rest
@@ -155,7 +159,7 @@ type PlanRecord = Extract<ProgressItem, { readonly kind: "plan" }>["record"]
 /** 段の札。ワークプランの記録が指す、そのとき走っている段。 */
 export function PlanCard(props: { readonly record: PlanRecord }): ReactElement {
   return (
-    <div className={clsx(styles["stream-plan"], styles["phone-hidden"])}>
+    <div className={styles["stream-plan"]}>
       <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
         {planLabel(props.record)}
       </Text>
