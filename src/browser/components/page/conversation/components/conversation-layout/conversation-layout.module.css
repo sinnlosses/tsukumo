@@ -301,13 +301,13 @@
 /* 狭い画面（760px 以下）。上から本文・顔と吹き出し・入力欄の縦の1列にし、転がるのは本文だけにする（答え待ちのカードが無いあいだは、顔と吹き出しを本文の下端に重ねる。末尾の規則）。
    頭はこの grid の外（画面のナビの中）にあり、`#app` の縦の flex（page-base.css の @media）がその残りの高さをこの grid に渡す。
    サイドバーは出さない（行き先は頭の ≡ から開く面）。
-   顔と吹き出し・入力欄は中身なりの高さにする。
+   顔と吹き出し・入力欄は中身なりの高さにし、段が足りないときに縮むのは答え待ちのカードの席だけにする（本文は 28px を残す）。
    中央の列は箱を外し（`display: contents`）、本文・入力欄を顔と同じ1列に並べ直す。 */
 @media (max-width: 760px) {
   .layout-grid {
     flex: 1 1 0;
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) auto auto auto;
+    grid-template-rows: minmax(28px, 1fr) auto auto auto;
     gap: 0;
     min-height: 0;
     height: auto;
@@ -351,9 +351,11 @@
   .layout-region.layout-dispatch {
     order: 4;
   }
+  /* overflow は両軸とも visible にする。片方の軸だけ visible だと auto に計算されてスクロールコンテナになり、中身由来の最小の高さ（min-height: auto）が消える。 */
   .layout-region.layout-left,
   .layout-region.layout-dispatch {
-    overflow-y: visible;
+    min-height: auto;
+    overflow: visible;
   }
   /* 入力欄の領域は余白・枠・角丸を持たず、入力欄の地と罫線が幅いっぱいに敷かれる。 */
   .layout-region.layout-dispatch {
@@ -361,7 +363,6 @@
     border: none;
     border-radius: 0;
     background: transparent;
-    overflow: visible;
   }
   /* 顔と吹き出しの行は余白だけ持ち、背景の絵の上にそのまま置く。 */
   .layout-region.layout-left {
@@ -369,8 +370,9 @@
   }
   /* 札が無いあいだは余白も取らない。 */
   .layout-inquiry {
-    display: block;
-    flex: none;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     padding: var(--space-md) var(--space-md) 0;
   }
   .layout-inquiry:empty {

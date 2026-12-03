@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core"
+import type { Locator, Page } from "playwright-core"
 
 import { expect, test } from "./room-fixture.ts"
 
@@ -7,6 +7,19 @@ import { expect, test } from "./room-fixture.ts"
 
 function cardOf(page: Page) {
   return page.getByRole("region", { name: "答え待ち" })
+}
+
+async function measure(locator: Locator) {
+  return locator.evaluate((element) => {
+    const { top, bottom, height } = element.getBoundingClientRect()
+    return {
+      top,
+      bottom,
+      height,
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+    }
+  })
 }
 
 test.describe("狭い画面の答え待ちのカード", () => {
@@ -59,6 +72,44 @@ test.describe("狭い画面の答え待ちのカード", () => {
       "質問のあいだの置き文字",
     ).toBe(1)
     expect(await page.getByRole("button", { name: "選択肢へ" }).count()).toBe(0)
+  })
+
+  test("360x740 の背の低い画面でも、カードは立ち絵の段と入力欄のあいだに収まり、本文は 28px 残り、ページは横にも縦にもスクロールしない", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "phone-inquiry-short",
+      scene: "phone-inquiry-pick",
+      viewport: "phone-short",
+      domRoots: [],
+    })
+    const { page } = room
+    const card = cardOf(page)
+    await card.waitFor()
+    await expect(page.locator('[data-region="main"] [aria-busy="true"]')).toHaveCount(0)
+
+    const [main, character, cardBox, question, dispatch] = await Promise.all([
+      measure(page.locator('[data-region="main"]')),
+      measure(page.locator('[data-region="character"]')),
+      measure(card),
+      measure(card.locator('[class*="pending-ask-card-question"]')),
+      measure(page.locator('[data-region="dispatch"]')),
+    ])
+    expect(main.bottom, "本文の下端が立ち絵の段の上端を越えない").toBeLessThanOrEqual(character.top)
+    expect(main.height, "本文の高さ").toBeGreaterThanOrEqual(28)
+    expect(character.scrollHeight, "立ち絵の段の中身が行からはみ出さない").toBeLessThanOrEqual(
+      character.clientHeight,
+    )
+    expect(character.bottom, "立ち絵の段の下端がカードの上端を越えない").toBeLessThanOrEqual(
+      cardBox.top,
+    )
+    expect(cardBox.bottom, "カードの下端が入力欄の上端を越えない").toBeLessThanOrEqual(dispatch.top)
+    expect(question.bottom, "問いがカードの中に見える").toBeLessThanOrEqual(cardBox.bottom)
+    const overflow = await page.evaluate(() => ({
+      x: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      y: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    }))
+    expect(overflow).toEqual({ x: 0, y: 0 })
   })
 
   test("「詳しく」の板に1列の形が出て、板の中も横に転がらず、選んで「これで答える」で答えると板が閉じる", async ({

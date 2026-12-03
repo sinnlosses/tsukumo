@@ -1,8 +1,14 @@
-/* 狭い画面の答え待ちのカード。高さの上限を超えたら問いと等幅のバッジの側が転がり、答えのボタンは下端に残す。 */
+/* 狭い画面の答え待ちのカード。高さが足りないときの縮む順は、
+   頭と答えのボタンは縮まず、
+   まず問いと等幅のバッジの側が問いの1行まで縮んで転がり、
+   それでも収まらなければカードごと転がる。 */
 .pending-ask-card {
+  --pending-ask-question-line: calc(var(--font-subheading) * 1.7);
   display: flex;
   flex-direction: column;
+  min-height: 0;
   max-height: 50dvh;
+  overflow-y: auto;
   padding: var(--space-lg) var(--space-lg) var(--space-md);
   border: 1px solid color-mix(in srgb, var(--state-warn) 45%, transparent);
   border-radius: var(--radius-xl);
@@ -13,15 +19,18 @@
   );
 }
 .pending-ask-card-scroll {
-  min-height: 0;
+  min-height: var(--pending-ask-question-line);
+  margin-top: var(--space-sm);
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
 .pending-ask-card-head {
   display: flex;
+  flex: none;
   align-items: baseline;
   gap: var(--space-sm);
   font-size: var(--font-label);
+  overflow-wrap: anywhere;
 }
 .pending-ask-card-label {
   flex: none;
@@ -65,7 +74,7 @@
   margin: 0;
   font-size: var(--font-subheading);
   font-weight: 700;
-  line-height: 1.7;
+  line-height: var(--pending-ask-question-line);
   color: var(--ink);
 }
 /* 問いとおすすめの理由の1行。間は gap が決める。 */
@@ -73,7 +82,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--stack-tight);
-  margin: var(--space-sm) 0 0;
 }
 /* 長ければ折り返して、問いと同じく転がす側に含める。 */
 .pending-ask-card-reason {

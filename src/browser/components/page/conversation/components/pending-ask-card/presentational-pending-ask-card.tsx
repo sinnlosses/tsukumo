@@ -44,25 +44,25 @@ export function PresentationalPendingAskCard(props: {
   return (
     <>
       <section className={styles["pending-ask-card"]} aria-label="答え待ち">
+        <header className={styles["pending-ask-card-head"]}>
+          <HeadLead subject={subject} />
+          <span className={styles["pending-ask-card-head-end"]}>
+            {hasBrief && (
+              <button
+                type="button"
+                className={styles["pending-ask-card-detail"]}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  props.onOpenSheet("brief")
+                }}
+              >
+                {DETAIL_LABEL}
+              </button>
+            )}
+            <Progress inquiry={inquiry} pushed={false} />
+          </span>
+        </header>
         <div className={styles["pending-ask-card-scroll"]}>
-          <header className={styles["pending-ask-card-head"]}>
-            <HeadLead subject={subject} />
-            <span className={styles["pending-ask-card-head-end"]}>
-              {hasBrief && (
-                <button
-                  type="button"
-                  className={styles["pending-ask-card-detail"]}
-                  aria-haspopup="dialog"
-                  onClick={() => {
-                    props.onOpenSheet("brief")
-                  }}
-                >
-                  {DETAIL_LABEL}
-                </button>
-              )}
-              <Progress inquiry={inquiry} pushed={false} />
-            </span>
-          </header>
           <div className={styles["pending-ask-card-ask"]}>
             <p className={styles["pending-ask-card-question"]}>{question}</p>
             {recommendedReason !== undefined && (
