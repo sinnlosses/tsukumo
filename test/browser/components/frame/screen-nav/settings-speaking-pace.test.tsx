@@ -66,4 +66,18 @@ describe("設定の歯車（話しかける間合い）", () => {
       { procedure: "session.setSpeakingPace", waitingLine: "off", progressNudge: "10m" },
     ])
   })
+
+  it("返事を待たずに2つ続けて変えると、2回目の送信に1回目の値が乗る", () => {
+    const sent: unknown[] = []
+    const dialog = openedDialog(sent)
+
+    fireEvent.change(select(dialog, "待ちの一言"), { target: { value: "off" } })
+    fireEvent.change(select(dialog, "進み具合の催促"), { target: { value: "3m" } })
+
+    expect(sent.at(-1)).toEqual({
+      procedure: "session.setSpeakingPace",
+      waitingLine: "off",
+      progressNudge: "3m",
+    })
+  })
 })

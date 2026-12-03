@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -7,11 +7,13 @@ import {
   SETTING_FACE_LABEL,
 } from "../../../../../src/browser/domain/setting-entry.ts"
 import { useNavDrawer } from "../../../../../src/browser/stores/nav-drawer.ts"
+import { useSession } from "../../../../../src/browser/stores/session.ts"
 import { useSettingsRequest } from "../../../../../src/browser/stores/settings-request.ts"
 import {
   BUILTIN_GEAR_PREFERENCES,
   hexColorSchema,
 } from "../../../../../src/shared/session/gear-preference.ts"
+import type { SessionDefault } from "../../../../../src/shared/session/session-default.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -405,6 +407,12 @@ describe("設定の歯車（新しいセッションの既定の effort）", () 
     supportsEffort: false,
     effortLevels: [],
   } as const
+  const SONNET_SUPPORT = {
+    model: "sonnet",
+    resolvedModel: "claude-sonnet-5",
+    supportsEffort: true,
+    effortLevels: ["low", "medium", "high"],
+  } as const
 
   // haiku は実測で supportsEffort が無いモデル（docs/history/decision.md）。帯といま出している
   // モデルが違っても、既定のモデル（haiku）の対応がそのまま出る。
@@ -452,7 +460,85 @@ describe("設定の歯車（新しいセッションの既定の effort）", () 
       },
     ])
   })
+
+  it("返事を待たずに続けて変えると、2回目の送信に1回目の変更が乗る", () => {
+    const sent: unknown[] = []
+    renderScreenNav(
+      {
+        sessionDefault: {
+          model: "opus",
+          effort: "medium",
+          permissionMode: "plan",
+          figurePreference: "chart",
+        },
+        modelEffortSupport: [OPUS_SUPPORT],
+      },
+      (command) => sent.push(command),
+    )
+    openFace("新しいセッション")
+
+    fireEvent.change(defaultSelect("モデル"), { target: { value: "sonnet" } })
+    fireEvent.change(defaultSelect("effort（考える深さ）"), { target: { value: "low" } })
+
+    expect(sent.at(-1)).toEqual({
+      procedure: "session.setSessionDefault",
+      model: "sonnet",
+      effort: "low",
+      permissionMode: "plan",
+      figurePreference: "chart",
+    })
+  })
+
+  it("送った値が届いたあとは、続けて届いたほかのタブの値に重ねて送る", () => {
+    const sent: unknown[] = []
+    renderScreenNav(
+      {
+        sessionDefault: {
+          model: "opus",
+          effort: "medium",
+          permissionMode: "plan",
+          figurePreference: "chart",
+        },
+        modelEffortSupport: [OPUS_SUPPORT, SONNET_SUPPORT],
+      },
+      (command) => sent.push(command),
+    )
+    openFace("新しいセッション")
+
+    fireEvent.change(defaultSelect("モデル"), { target: { value: "sonnet" } })
+    receiveSessionDefault({
+      model: "sonnet",
+      effort: "medium",
+      permissionMode: "plan",
+      figurePreference: "chart",
+    })
+    receiveSessionDefault({
+      model: "sonnet",
+      effort: "medium",
+      permissionMode: "acceptEdits",
+      figurePreference: "chart",
+    })
+    fireEvent.change(defaultSelect("effort（考える深さ）"), { target: { value: "low" } })
+
+    expect(sent.at(-1)).toEqual({
+      procedure: "session.setSessionDefault",
+      model: "sonnet",
+      effort: "low",
+      permissionMode: "acceptEdits",
+      figurePreference: "chart",
+    })
+  })
 })
+
+/** サーバが覚え直した既定を `session-default-changed` で届ける。 */
+function receiveSessionDefault(sessionDefault: SessionDefault): void {
+  act(() => {
+    useSession.getState().receive({
+      type: "events",
+      events: [{ at: 0, event: { kind: "session-default-changed", sessionDefault } }],
+    })
+  })
+}
 
 /** 開いている面の、名前が label の行の `<select>`。 */
 function defaultSelect(label: string): HTMLSelectElement {

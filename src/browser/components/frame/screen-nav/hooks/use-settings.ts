@@ -8,6 +8,7 @@
 // 開閉は `useSettingsRequest` に持ち、開閉のたびに色の注意書きを消す。
 
 import { useRef, type RefObject } from "react"
+import { isDeepEqual } from "remeda"
 
 import type {
   BackgroundModelRole,
@@ -24,7 +25,6 @@ import {
   isFigurePreference,
   isSessionDefaultPermissionMode,
   type FigurePreference,
-  type SessionDefault,
   type SessionDefaultPermissionMode,
 } from "../../../../../shared/session/session-default.ts"
 import type { ModelEffortSupport } from "../../../../../shared/session/session-event-setting.ts"
@@ -36,6 +36,7 @@ import {
 } from "../../../../../shared/session/speaking-pace.ts"
 import type { AppearanceTheme } from "../../../../domain/appearance-color.ts"
 import { resolveEffortSelect, type EffortSelect } from "../../../../domain/effort-label.ts"
+import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { useFirstNoteSeen } from "../../../../stores/first-note-seen.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
@@ -159,35 +160,32 @@ export function useSettings(): ScreenNavSettings {
     toggleRef.current?.focus()
   }
 
-  /** 4つで1組なので、変えた1つに、ほかの3つはいまの値を写して送る。 */
-  function sendSessionDefault(change: Partial<SessionDefault>): void {
-    void dispatch.session.setSessionDefault({
-      model: sessionDefault.model,
-      effort: sessionDefault.effort,
-      permissionMode: sessionDefault.permissionMode,
-      figurePreference: sessionDefault.figurePreference,
-      ...change,
-    })
-  }
+  const sendSessionDefault = useSendOverLastSent(sessionDefault, (value) => {
+    void dispatch.session.setSessionDefault(value)
+  })
+  const sendBackgroundModels = useSendOverLastSent(backgroundModels, (value) => {
+    void dispatch.session.setBackgroundModels(value)
+  })
+  const sendSpeakingPace = useSendOverLastSent(speakingPace, (value) => {
+    void dispatch.session.setSpeakingPace(value)
+  })
 
-  /** 4つで1組なので、変えた1役に、ほかの3役はいまの値を写して送る。 */
   function onChangeBackgroundModel(role: BackgroundModelRole, value: string): void {
     // 知らない値は送らない（`<select>` の選択肢の外から来たときは何もしない）。
     if (isModelAlias(value)) {
-      void dispatch.session.setBackgroundModels({ ...backgroundModels, [role]: value })
+      sendBackgroundModels({ [role]: value })
     }
   }
 
-  /** 2つで1組なので、変えた1つに、もう1つはいまの値を写して送る。知らない値は送らない。 */
   function onChangeWaitingLine(value: string): void {
     if (isWaitingLineDelay(value)) {
-      void dispatch.session.setSpeakingPace({ ...speakingPace, waitingLine: value })
+      sendSpeakingPace({ waitingLine: value })
     }
   }
 
   function onChangeProgressNudge(value: string): void {
     if (isProgressNudgeSilence(value)) {
-      void dispatch.session.setSpeakingPace({ ...speakingPace, progressNudge: value })
+      sendSpeakingPace({ progressNudge: value })
     }
   }
 
@@ -206,11 +204,11 @@ export function useSettings(): ScreenNavSettings {
     motion: { count: motion.changedCount, onReset: motion.onReset },
     launchSkill: { count: launchSkill.changedCount, onReset: launchSkill.onReset },
     resetSessionDefault: () => {
-      void dispatch.session.setSessionDefault(BUILTIN_SESSION_DEFAULT)
-      void dispatch.session.setBackgroundModels(BUILTIN_BACKGROUND_MODELS)
+      sendSessionDefault(BUILTIN_SESSION_DEFAULT)
+      sendBackgroundModels(BUILTIN_BACKGROUND_MODELS)
     },
     resetSpeakingPace: () => {
-      void dispatch.session.setSpeakingPace(BUILTIN_SPEAKING_PACE)
+      sendSpeakingPace(BUILTIN_SPEAKING_PACE)
     },
   })
 
@@ -276,5 +274,30 @@ export function useSettings(): ScreenNavSettings {
     launchSkill: launchSkill.launchSkill,
     onReplayFirstNotes: resetFirstNotes,
     toggleRef,
+  }
+}
+
+/**
+ * 1組を丸ごと覚え直す手続きへ、変えた欄だけを重ねて送る口。
+ * 返事（届いた値）を待たずに続けて送っても前の変更が消えないよう、最後に送った値に重ねる。
+ * 最後に送った値と同じ値が届いたときだけ届いた値を土台へ戻す。
+ * 途中の返事で戻すと、3回続けて変えたときに2回目の変更が消える。
+ */
+function useSendOverLastSent<T extends object>(
+  received: T,
+  send: (value: T) => void,
+): (change: Partial<T>) => void {
+  const lastSent = useRef<T | undefined>(undefined)
+
+  useExternalSync(() => {
+    if (lastSent.current !== undefined && isDeepEqual(received, lastSent.current)) {
+      lastSent.current = undefined
+    }
+  }, [received])
+
+  return (change) => {
+    const value = { ...(lastSent.current ?? received), ...change }
+    lastSent.current = value
+    send(value)
   }
 }

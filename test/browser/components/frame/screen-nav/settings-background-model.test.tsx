@@ -89,4 +89,20 @@ describe("設定の歯車（裏方のモデル）", () => {
       },
     ])
   })
+
+  it("返事を待たずに2役続けて変えると、2回目の送信に1回目の役の値が乗る", () => {
+    const sent: unknown[] = []
+    const dialog = openedDialog(sent)
+
+    fireEvent.change(select(dialog, "迎えの一言"), { target: { value: "haiku" } })
+    fireEvent.change(select(dialog, "おすすめ"), { target: { value: "sonnet" } })
+
+    expect(sent.at(-1)).toEqual({
+      procedure: "session.setBackgroundModels",
+      recommendation: "sonnet",
+      welcomeGreeting: "haiku",
+      chatConsolidation: "haiku",
+      characterGeneration: "opus",
+    })
+  })
 })
