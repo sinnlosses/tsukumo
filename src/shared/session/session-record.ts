@@ -178,7 +178,7 @@ export type SessionRecord =
     }
   /**
    * 吹き出しに出し始めた反応（`ShownReaction`）の1行。`time` は出し始めた時刻。
-   * セリフのログだけが拾い、メインビュー・雑談のログ・会話のアーカイブは拾わない。
+   * 会話の流れの行（`conversationStreamRows`）だけが拾い、メインビューの本文・雑談のログ・会話のアーカイブは拾わない。
    */
   | {
       readonly kind: "reaction"

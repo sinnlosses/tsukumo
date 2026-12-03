@@ -1,12 +1,12 @@
 // ターンごとのセリフ。確定した記録（`SessionRecord`）から、そのターンの吹き出しと表情を引き直す。
-// セリフのログと、留めた行（ターンの番号と位置）を引く先はどのターンもこれ。
+// 留めた行（ターンの番号と位置）を引く先はどのターンもこれ。
 // 今のターンの吹き出しは `SessionState.speeches` / `speechExpression` が持つ（`request` で空に戻るなどの規則が乗っていて、記録から素直には導けない）。
 
 import type { Expression } from "../character-pack/expression.ts"
 import type { RecordTime, SessionRecord } from "./session-record.ts"
 import { splitIntoTurns, turnIdOf } from "./turn.ts"
 
-/** `speak` で来た1件のセリフと、そのときの表情。吹き出し・セリフのログが押して遡る先の材料になる。 */
+/** `speak` で来た1件のセリフと、そのときの表情。流れの行を押して遡る先の材料になる。 */
 export type Speech = {
   readonly text: string
   readonly expression: Expression

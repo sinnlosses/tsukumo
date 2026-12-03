@@ -5,7 +5,7 @@
 // 動きの最中は追わず、動きの止まった位置に向ける。
 // 従っているセリフが替わるときは、尾を持つ吹き出しが作り直されてここが据え直される。
 
-import { useId, useRef, useState, type ReactElement } from "react"
+import { useId, useRef, useState, type ReactElement, type ReactNode } from "react"
 
 import { type CharacterInfo, faceAtOf } from "../../../../../../shared/character-pack/character.ts"
 import {
@@ -13,6 +13,7 @@ import {
   isExpression,
 } from "../../../../../../shared/character-pack/expression.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
+import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { faceOnScreen } from "../../domain/face-on-screen.ts"
 import { tailAim, tailPath } from "./domain/tail-aim.ts"
@@ -25,7 +26,12 @@ const VOICE_SLOT_SELECTOR = "[data-voice-slot]"
 /** 吹き出しの縁の太さ（px）。尾の描く面は縁の外枠と重なる（`.stream-aim`）ので、地の階調はこの座標で縁の内側に掛かる。 */
 const BORDER_WIDTH = 1
 
-export function StreamAim(): ReactElement {
+/** 狭い画面では何も描かず測りも張らない。向きは広い画面の立ち絵の位置から決めるので、狭い画面で描くと向きが壊れる。 */
+export function StreamAim(): ReactNode {
+  return !usePhoneWidth() && <MeasuredStreamAim />
+}
+
+function MeasuredStreamAim(): ReactElement {
   const svgRef = useRef<SVGSVGElement>(null)
   const fillId = useId()
   const character = useSession((session) => session.state.character)

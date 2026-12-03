@@ -1,6 +1,6 @@
 // 立ち絵がいま従っているセリフ（セリフの行を押して「留めた」状態）。
 //
-// キーは (turnId, index)。どのやり取りのセリフ（反応を含む）の行でも留められ、広い画面の流れ・定位置の声・狭い画面のログが1つの状態を共有する。
+// キーは (turnId, index)。どのやり取りのセリフ（反応を含む）の行でも留められ、広い画面の流れ・定位置の声・狭い画面の吹き出しが1つの状態を共有する。
 // 過去のやり取りは記録から不変に導けるので、番号が指す先がずれることが無い。
 // 違うやり取りを留めているあいだは、表情だけがそのセリフに合わせて変わる。
 //
@@ -13,7 +13,7 @@ import type { ViewedTurn } from "../../../../stores/location-hash.ts"
 /** 押すと遡る先のセリフ（やり取りの番号と、そのやり取りの並びの中の位置）。 */
 export type SpeechTarget = { readonly turnId: number; readonly index: number }
 
-/** 留めている行（セリフのログへ、いまの印の位置として渡す）。 */
+/** 留めている行（立ち絵を押したときに出方を掛け直す先の位置）。 */
 export type PinnedSpeech = SpeechTarget
 
 /** 留めた時点の「いちばん新しいやり取り」と、見ていたやり取り（失効の判定に使う）。 */
@@ -89,14 +89,4 @@ export function expiredViewedSpeech(
     now.newestSpeechCount === viewed.newestSpeechCount &&
     now.viewedTurn === viewed.viewedTurn
   return unchanged ? viewed : LATEST_VIEWED_SPEECH
-}
-
-/**
- * 印を付ける行。
- * 留めていればその行、留めていなければ「いま表示しているターン」の最後の行。どちらも無ければ `none`。
- */
-export type MarkedSpeech = { readonly kind: "none" } | ({ readonly kind: "at" } & SpeechTarget)
-
-export function isSpeechSelected(marked: MarkedSpeech, turnId: number, index: number): boolean {
-  return marked.kind === "at" && marked.turnId === turnId && marked.index === index
 }

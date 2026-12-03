@@ -1,5 +1,5 @@
-// 立ち絵とセリフの吹き出しが見せるセリフと表情を選ぶ。
-// 過去のターンのタブを選んでいる間は、そのターンの最後のセリフと表情に戻す。
+// 立ち絵が見せる表情を選ぶ。
+// 過去のターンのタブを選んでいる間は、そのターンの最後のセリフの表情に戻す。
 // 留めた行があれば、その行の表情を当てる。
 
 import type { Expression } from "../../../../../../../shared/character-pack/expression.ts"
@@ -19,7 +19,6 @@ export type ViewedSpeechInput = {
   readonly turns: readonly TurnSpeech[]
   readonly activeTurnId?: number
   readonly newestTurnId?: number
-  readonly speeches: readonly Speech[]
   readonly speechExpression: Expression
   readonly latestReaction: ShownReaction
   readonly viewed: ViewedSpeech
@@ -27,8 +26,6 @@ export type ViewedSpeechInput = {
 }
 
 export type ViewedSpeechResult = {
-  readonly activeSpeeches: readonly Speech[]
-  readonly reaction: ShownReaction
   readonly expression: Expression
   /** 留めた行のセリフ。 */
   readonly pinnedSpeech?: Speech
@@ -37,16 +34,14 @@ export type ViewedSpeechResult = {
 }
 
 export function viewedSpeechOf(input: ViewedSpeechInput): ViewedSpeechResult {
-  const { turns, activeTurnId, newestTurnId, speeches, speechExpression, latestReaction, viewed } =
-    input
+  const { turns, activeTurnId, newestTurnId, speechExpression, latestReaction, viewed } = input
   const pastTurn =
     activeTurnId === undefined || newestTurnId === undefined
       ? undefined
       : pastTurnSpeech(turns, activeTurnId, newestTurnId)
-  const activeSpeeches = pastTurn === undefined ? speeches : pastTurn.speeches
-  const reaction: ShownReaction = pastTurn === undefined ? latestReaction : { kind: "none" }
   // 過去のターンでは、記録に残った表情（そのターンの最後のセリフのもの）をそのまま当てる。
-  const currentExpression = reaction.kind === "shown" ? reaction.line.expression : speechExpression
+  const currentExpression =
+    latestReaction.kind === "shown" ? latestReaction.line.expression : speechExpression
   const fallbackExpression =
     pastTurn === undefined
       ? currentExpression
@@ -55,18 +50,13 @@ export function viewedSpeechOf(input: ViewedSpeechInput): ViewedSpeechResult {
   // 失効した印を古い行に残すと、表情（最新に戻る）と印の位置が食い違う。
   const pinned = pinnedSpeech === undefined ? undefined : pinnedSpeechOf(viewed)
   return {
-    activeSpeeches,
-    reaction,
     expression: pinnedSpeech?.expression ?? fallbackExpression,
     pinnedSpeech,
     pinned,
   }
 }
 
-/**
- * 過去のターンを見ているときだけ、そのターンのセリフ（出し始めた反応を含む）と表情を返す（今回を見ていれば undefined）。
- * 今のターンを記録から導き直さないのは、`request` で空に戻るなどの規則が `SessionState.speeches` 側にしか無いため。
- */
+/** 過去のターンを見ているときだけ、そのターンのセリフ（出し始めた反応を含む）と表情を返す（今回を見ていれば undefined）。 */
 function pastTurnSpeech(
   turns: readonly TurnSpeech[],
   activeTurnId: number,

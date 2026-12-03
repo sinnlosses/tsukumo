@@ -18,14 +18,14 @@
       }
     },
     {
-      "afterMs": 3300,
+      "afterMs": 6000,
       "event": {
         "kind": "utterance",
         "text": "架空の本文で、実物の会話ではない。"
       }
     },
     {
-      "afterMs": 3600,
+      "afterMs": 6300,
       "event": {
         "kind": "turn-finished",
         "outcome": {

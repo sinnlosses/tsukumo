@@ -184,7 +184,9 @@ test.describe("会話の画面の段", () => {
     expect(await page.getByRole("tablist").count()).toBe(0)
     expect(await sidebar(page).isVisible()).toBe(false)
     expect(await page.locator('nav[aria-label="やり取り"]').isVisible()).toBe(false)
-    expect(await character.locator("[data-expression]").first().isVisible()).toBe(false)
+    expect(
+      await character.locator("[data-character-stage] [data-expression]").first().isVisible(),
+    ).toBe(false)
     await room.settleAndMatchPicked(PHONE_ELAPSED_MS)
 
     await expectDrawerFlow(room)

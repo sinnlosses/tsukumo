@@ -1,8 +1,11 @@
-import { act, cleanup, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { LATEST_VIEWED_SPEECH } from "../../../../../../../src/browser/components/page/conversation/domain/pinned-speech.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import { useViewedSpeech } from "../../../../../../../src/browser/components/page/conversation/stores/viewed-speech.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"
+import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type {
   LeafComponent,
   ReportSection,
@@ -383,6 +386,149 @@ describe("MainView（狭い画面のいまの行）", () => {
     stepTurn("[")
 
     expect(nowLine()).toBeNull()
+  })
+})
+
+describe("MainView（狭い画面の声の1件）", () => {
+  const RUNNING_TURN = { kind: "running", startedAt: 0 } as const
+  const THREE_SPEECHES = [
+    requestRecord({ text: "架空の依頼", turnId: 0 }),
+    speechRecord({ text: "架空の一言目" }),
+    speechRecord({ text: "架空の二言目" }),
+    speechRecord({ text: "架空の三言目" }),
+  ]
+
+  beforeEach(() => {
+    stubPhoneWidth(true)
+    useViewedSpeech.setState({ viewed: LATEST_VIEWED_SPEECH })
+  })
+
+  function bubble(): HTMLButtonElement | null {
+    return document.querySelector<HTMLButtonElement>(".phone-balloon-bubble")
+  }
+
+  function bubbleTime(): string | undefined {
+    return bubble()?.parentElement?.querySelector("time")?.textContent
+  }
+
+  function streamRow(text: string): HTMLElement | undefined {
+    return [
+      ...document.querySelectorAll<HTMLElement>('[data-main-view] [data-speaker="character"]'),
+    ].find((row) => row.textContent.includes(text))
+  }
+
+  function textCount(text: string): number {
+    return document.body.textContent.split(text).length - 1
+  }
+
+  it("直近のセリフ1件だけが吹き出しに出て流れの行には無く、それより前のセリフは流れの行に残る", () => {
+    renderMainView(THREE_SPEECHES, RUNNING_TURN)
+
+    expect(bubble()?.textContent).toBe("架空の三言目")
+    expect(textCount("架空の三言目")).toBe(1)
+    expect(streamRow("架空の三言目")).toBeUndefined()
+    expect(streamRow("架空の一言目")).toBeDefined()
+    expect(streamRow("架空の二言目")).toBeDefined()
+    expect(document.querySelector("[data-voice-slot]")?.childElementCount).toBe(0)
+  })
+
+  it("次のセリフが届くと、吹き出しにあった1件は流れの記録の位置へ戻る", () => {
+    renderMainView(THREE_SPEECHES, RUNNING_TURN)
+
+    act(() => {
+      putState({
+        ...useSession.getState().state,
+        records: [...THREE_SPEECHES, speechRecord({ text: "架空の四言目" })],
+      })
+    })
+
+    expect(bubble()?.textContent).toBe("架空の四言目")
+    const texts = ["架空の一言目", "架空の二言目", "架空の三言目", "架空の四言目"]
+    const rows = [
+      ...document.querySelectorAll<HTMLElement>('[data-main-view] [data-speaker="character"]'),
+    ]
+    expect(rows.map((row) => texts.find((text) => row.textContent.includes(text)))).toEqual([
+      "架空の一言目",
+      "架空の二言目",
+      "架空の三言目",
+    ])
+  })
+
+  it("吹き出しの下の時刻は、分かるときだけ出す", () => {
+    renderMainView(THREE_SPEECHES, RUNNING_TURN)
+    expect(bubbleTime()).toMatch(/^\d{2}:\d{2}$/u)
+
+    cleanup()
+    renderMainView(
+      [...THREE_SPEECHES, speechRecord({ text: "架空の四言目", time: { kind: "restored" } })],
+      RUNNING_TURN,
+    )
+    expect(bubble()?.textContent).toBe("架空の四言目")
+    expect(bubbleTime()).toBeUndefined()
+  })
+
+  it("過去のやり取りを見ているあいだは吹き出しを出さずセリフを全部流れに出し、最新へ戻ると吹き出しに戻る", () => {
+    renderMainView(
+      [
+        requestRecord({ text: "1つ目", turnId: 0 }),
+        speechRecord({ text: "架空の過去の一言" }),
+        speechRecord({ text: "架空の過去の締め" }),
+        requestRecord({ text: "2つ目", turnId: 1 }),
+        speechRecord({ text: "架空の最新の一言" }),
+      ],
+      RUNNING_TURN,
+    )
+    expect(bubble()?.textContent).toBe("架空の最新の一言")
+
+    stepTurn("[")
+
+    expect(bubble()).toBeNull()
+    expect(streamRow("架空の過去の一言")).toBeDefined()
+    expect(streamRow("架空の過去の締め")).toBeDefined()
+
+    stepTurn("]")
+
+    expect(bubble()?.textContent).toBe("架空の最新の一言")
+  })
+
+  it("送った直後から最初のセリフまでは吹き出しを出さない", () => {
+    renderMainView([requestRecord({ text: "架空の依頼", turnId: 0 })], RUNNING_TURN)
+
+    expect(bubble()).toBeNull()
+
+    act(() => {
+      putState({
+        ...useSession.getState().state,
+        records: [
+          requestRecord({ text: "架空の依頼", turnId: 0 }),
+          speechRecord({ text: "架空の着手" }),
+        ],
+      })
+    })
+
+    expect(bubble()?.textContent).toBe("架空の着手")
+  })
+
+  it("吹き出しを押すと帯の行と同じく、流れの別の行を留めていればそれを留め、もう一度で最新へ戻る", () => {
+    renderMainView(THREE_SPEECHES, RUNNING_TURN)
+    expect(bubble()?.getAttribute("aria-pressed")).toBe("false")
+
+    act(() => {
+      fireEvent.click(typedElement(streamRow("架空の一言目"), HTMLElement, "流れの行"))
+    })
+    expect(streamRow("架空の一言目")?.getAttribute("aria-pressed")).toBe("true")
+
+    act(() => {
+      fireEvent.click(typedElement(bubble(), HTMLButtonElement, "吹き出し"))
+    })
+    expect(bubble()?.getAttribute("aria-pressed")).toBe("true")
+    expect(streamRow("架空の一言目")?.getAttribute("aria-pressed")).toBe("false")
+
+    act(() => {
+      fireEvent.click(typedElement(bubble(), HTMLButtonElement, "吹き出し"))
+    })
+    expect(bubble()?.getAttribute("aria-pressed")).toBe("false")
+    expect(streamRow("架空の一言目")?.getAttribute("aria-pressed")).toBe("false")
   })
 })
 

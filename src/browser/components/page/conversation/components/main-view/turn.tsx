@@ -62,7 +62,7 @@ type TurnProps = {
   readonly freshReport: boolean
   /** 入力欄の上の定位置が出している声。その記録は流れの行から除く。 */
   readonly voice?: VoiceSlot
-  /** 直近のセリフ1件を流れから外し、入力欄の上の声の帯に描くか。 */
+  /** 直近のセリフ1件を流れから外し、声の器（広い画面は入力欄の上の帯、狭い画面は立ち絵の横の吹き出しの席）に描くか。 */
   readonly band?: boolean
 }
 
@@ -104,7 +104,7 @@ export function Turn(props: TurnProps): ReactElement {
   const arrivingBubble = useArrivingBubble()
   const presentations = streamPresentationOf(items, {
     live: props.newest && (moment === "work" || moment === "ask"),
-    follow: !phoneWidth && props.voice?.kind !== "voice",
+    follow: props.voice?.kind !== "voice",
     pinned: pinnedPlaceOf(items, turn.id, viewed),
     ...(props.newest && arrivingBubble.kind === "arriving" && arrivingBubble.turnId === turn.id
       ? { arriving: { index: arrivingBubble.index, bubble: arrivingBubble.bubble } }
@@ -117,9 +117,8 @@ export function Turn(props: TurnProps): ReactElement {
   const streamPresentations = presentations.filter((_presentation, index) => index !== bandIndex)
   const groups = streamGroupsOf(streamItems)
   const hasContent = streamItems.length > 0 || turn.drafts.length > 0
-  // 狭い画面では流れの行を描かないので、線も出さない。
   const seam =
-    !phoneWidth && away?.generation === generation && away.turnId === turn.id
+    away?.generation === generation && away.turnId === turn.id
       ? awaySeamOf({ away, rows, items: streamItems })
       : NO_SEAM
 
@@ -127,12 +126,15 @@ export function Turn(props: TurnProps): ReactElement {
     <ReplyPortContext value={{ kind: "open", port }}>
       {bandItem?.kind === "say" && (
         <VoiceBandPortal>
-          <SayRow
-            row={bandItem}
-            turnId={turn.id}
-            presentation={presentations[bandIndex] ?? PLAIN_PRESENTATION}
-            speakerName={speakerName}
-          />
+          {(seat) => (
+            <SayRow
+              row={bandItem}
+              turnId={turn.id}
+              presentation={presentations[bandIndex] ?? PLAIN_PRESENTATION}
+              speakerName={speakerName}
+              seat={seat}
+            />
+          )}
         </VoiceBandPortal>
       )}
       <div {...endsWithSayAttribute(streamItems, turn.drafts.length)}>

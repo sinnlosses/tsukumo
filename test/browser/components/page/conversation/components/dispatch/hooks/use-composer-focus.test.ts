@@ -65,7 +65,7 @@ describe("useComposerFocusTiming（やり取りが閉じたとき）", () => {
     expect(focusedCount()).toBe(1)
   })
 
-  it("重なる面（セリフのログなど）が開いていれば、入力欄へ移さない", () => {
+  it("重なる面（ダイアログなど）が開いていれば、入力欄へ移さない", () => {
     const focusedCount = renderWhileRunning()
     releases = [acquireOverlay()]
 

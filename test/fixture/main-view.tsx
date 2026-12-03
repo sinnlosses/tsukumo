@@ -1,6 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query"
 import { act, fireEvent, render, screen, type RenderResult } from "@testing-library/react"
 
+import { PhoneVoiceSeat } from "../../src/browser/components/page/conversation/components/character-view/phone-voice-seat.tsx"
 import {
   MainView,
   VoiceBand,
@@ -50,6 +51,7 @@ function renderPage(): RenderResult {
     localStorage.setItem(OUTLINE_PANEL_STORAGE_KEY, JSON.stringify({ collapse: "collapsed" }))
   }
   // やり取りの列は左の列の上に置くので、メインビューの兄弟として描く。
+  // 声の器は実物と同じく帯と吹き出しの席の両方を置き、幅で描き先が選ばれる。
   // `MainView` は `<RepositoryFileLinkProvider>`（レポートのパスを押せる部品にする一覧の取得）を
   // 内側で mount するので `useQuery` が要る。ここでは一覧の中身を見ないので、フェッチそのものは
   // 差し替えない（`window.fetch` は happy-dom の対象外なので落ちるだけで、テストは待たない）。
@@ -58,6 +60,7 @@ function renderPage(): RenderResult {
       <ReportOutline />
       <MainView />
       <VoiceBand />
+      <PhoneVoiceSeat />
     </QueryClientProvider>,
   )
 }

@@ -1,11 +1,10 @@
-// 見本帳の「画面の部品」のうち、会話の画面の舞台（キャラビュー・雑談ビュー・セリフのログ）の例。
+// 見本帳の「画面の部品」のうち、会話の画面の舞台（キャラビュー・雑談ビュー）の例。
 // 立ち絵と顔の素材は持たせない（素材の URL が無いときの姿になる）。
 
-import { createRef, type ReactElement, type ReactNode } from "react"
+import type { ReactElement, ReactNode } from "react"
 
 import type { CharacterViewModel } from "../../page/conversation/components/character-view/hooks/use-character-view.ts"
 import { PresentationalCharacterView } from "../../page/conversation/components/character-view/presentational-character-view.tsx"
-import { PresentationalSpeechLog } from "../../page/conversation/components/character-view/presentational-speech-log.tsx"
 import { PresentationalChatView } from "../../page/conversation/components/chat-view/presentational-chat-view.tsx"
 import type { ClockStamp } from "../../page/conversation/domain/clock-stamp.ts"
 import styles from "./design.module.css"
@@ -31,14 +30,9 @@ const CHARACTER: CharacterViewModel = {
   speakerName: "さくら",
   pinnedSpeech: undefined,
   onPortraitPress: noop,
-  onToggleSpeech: noop,
-  speechLogOpen: false,
-  onOpenSpeechLog: noop,
-  onCloseSpeechLog: noop,
   manpu: { kind: "none" },
   onManpuShown: () => {},
   face: NO_FACE,
-  phoneLine: { kind: "text", text: "READMEを見直すね。", time: TIME },
   seats: { topLeft: undefined, belowLeft: undefined, belowRight: undefined },
 }
 
@@ -55,48 +49,9 @@ export const STAGE_EXAMPLES: readonly ScreenPartExample[] = [
     frame: "flow",
     path: "page/conversation/components/character-view/presentational-character-view.tsx",
     render: () => (
-      <>
-        <StageBox>
-          <PresentationalCharacterView {...CHARACTER} />
-        </StageBox>
-        <StageBox>
-          <PresentationalCharacterView {...CHARACTER} phoneLine={{ kind: "writing" }} />
-        </StageBox>
-      </>
-    ),
-  },
-  {
-    frame: "flow",
-    path: "page/conversation/components/character-view/presentational-speech-log.tsx",
-    render: () => (
-      <PresentationalSpeechLog
-        scrollerRef={createRef<HTMLElement>()}
-        open={false}
-        onClose={noop}
-        portrait={undefined}
-        speakerName="さくら"
-        userCall="きみ"
-        onToggleSpeech={noop}
-        entries={[
-          {
-            kind: "request",
-            key: "r1",
-            heading: "READMEの手順を見直して",
-            requestText: "READMEの手順を見直して",
-            time: TIME,
-            current: true,
-          },
-          {
-            kind: "speech",
-            key: "s1",
-            text: "READMEを見直すね。",
-            time: TIME,
-            age: "latest",
-            selected: true,
-            target: { turnId: 1, index: 0 },
-          },
-        ]}
-      />
+      <StageBox>
+        <PresentationalCharacterView {...CHARACTER} />
+      </StageBox>
     ),
   },
   {

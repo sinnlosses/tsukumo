@@ -127,8 +127,3 @@
 .stream-aim-fill-bottom {
   stop-color: var(--entry-fill-bottom);
 }
-@media (max-width: 760px) {
-  .stream-aim {
-    display: none;
-  }
-}

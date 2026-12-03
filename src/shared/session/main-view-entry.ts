@@ -92,7 +92,7 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
  * `speech` は落とす（セリフは吹き出しだけに出し、レポートに混ぜない）。脇の話への答えのセリフだけは、補足メッセージの欄に出すので `aside-answer` にする。
  * ターンの通し番号は `request` の記録が持っているので、何を落としても番号はずれない。
  *
- * `compact-boundary` も落とす（圧縮の区切りは雑談のログだけに出す）。`reaction` も落とす（セリフのログだけに出す）。`turn-interrupted` は止めた印として通す。
+ * `compact-boundary` も落とす（圧縮の区切りは雑談のログだけに出す）。`reaction` も落とす（会話の流れの行だけに出す）。`turn-interrupted` は止めた印として通す。
  *
  * `work-plan` は、段が移ったときだけ `phase-shift` にする。
  *

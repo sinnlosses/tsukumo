@@ -40,20 +40,20 @@ classDiagram
   お伺い --> 質問 : 質問を運ぶ
 ```
 
-| 語             | 1行の意味                                        | 用語集                                              | 主な型                                                                           |
-| -------------- | ------------------------------------------------ | --------------------------------------------------- | -------------------------------------------------------------------------------- |
-| セッション     | SDK の `query` 1つ。tsukumo 1プロセスに1つ       | `docs/glossary/session-and-plan.md`                 | `src/shared/session/session-state.ts`（`SessionState`）                          |
-| ターン         | 利用者の依頼1つに対する応答のまとまり            | `docs/glossary/turn.md`                             | `src/shared/session/turn.ts`（`Turn`）                                           |
-| 依頼           | ターンの頭に立つ、利用者の入力1つ                | `docs/glossary/conversation-phase.md`（依頼の全文） | `src/shared/session/turn.ts`（`TurnRequest`）                                    |
-| セリフ         | `speak` ツールの `text`。会話のための言葉        | `docs/glossary/speech.md`                           | `src/shared/session/turn-speech.ts`（`Speech`）                                  |
-| 吹き出し       | セリフ1件を囲って見せる表示                      | `docs/glossary/speech.md`                           | `src/browser/components/page/conversation/components/character-view/balloon.tsx` |
-| レポート       | ターンの本文（詳細）を表示単位として呼ぶ名前     | `docs/glossary/detail-and-report.md`                | `src/shared/session/session-event-report.ts`（`ReportEvent`）                    |
-| セクション     | レポートの本文を区切る1段                        | `docs/glossary/block.md`                            | `src/shared/report/report-block.ts`（`ReportSection`）                           |
-| 内容部品       | セクションの中に並ぶ、中身を持つ本文の1単位      | `docs/glossary/block.md`                            | `src/shared/report/report-block.ts`（`LeafComponent`）                           |
-| 配置部品       | 並びや枠を決める部品（`Row`・`Card`・`Section`） | `docs/glossary/block.md`                            | `src/shared/report/a2ui-basic-part-list.ts`                                      |
-| お伺い         | 許可要求と質問を同じ形で出すカード               | `docs/glossary/conversation-phase.md`               | `src/shared/session-driver/pending-ask.ts`（`PendingAsk`）                       |
-| 許可プロンプト | ツールを実行してよいかを利用者に尋ねるもの       | `docs/glossary/turn.md`                             | `src/shared/session-driver/pending-ask.ts`                                       |
-| 質問           | キャラクターから利用者への質問                   | `docs/glossary/conversation-phase.md`（お伺い）     | `src/shared/session-driver/question.ts`（`Question`）                            |
+| 語             | 1行の意味                                        | 用語集                                              | 主な型                                                                          |
+| -------------- | ------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| セッション     | SDK の `query` 1つ。tsukumo 1プロセスに1つ       | `docs/glossary/session-and-plan.md`                 | `src/shared/session/session-state.ts`（`SessionState`）                         |
+| ターン         | 利用者の依頼1つに対する応答のまとまり            | `docs/glossary/turn.md`                             | `src/shared/session/turn.ts`（`Turn`）                                          |
+| 依頼           | ターンの頭に立つ、利用者の入力1つ                | `docs/glossary/conversation-phase.md`（依頼の全文） | `src/shared/session/turn.ts`（`TurnRequest`）                                   |
+| セリフ         | `speak` ツールの `text`。会話のための言葉        | `docs/glossary/speech.md`                           | `src/shared/session/turn-speech.ts`（`Speech`）                                 |
+| 吹き出し       | セリフ1件を囲って見せる表示                      | `docs/glossary/speech.md`                           | `src/browser/components/page/conversation/components/stream-row/stream-row.tsx` |
+| レポート       | ターンの本文（詳細）を表示単位として呼ぶ名前     | `docs/glossary/detail-and-report.md`                | `src/shared/session/session-event-report.ts`（`ReportEvent`）                   |
+| セクション     | レポートの本文を区切る1段                        | `docs/glossary/block.md`                            | `src/shared/report/report-block.ts`（`ReportSection`）                          |
+| 内容部品       | セクションの中に並ぶ、中身を持つ本文の1単位      | `docs/glossary/block.md`                            | `src/shared/report/report-block.ts`（`LeafComponent`）                          |
+| 配置部品       | 並びや枠を決める部品（`Row`・`Card`・`Section`） | `docs/glossary/block.md`                            | `src/shared/report/a2ui-basic-part-list.ts`                                     |
+| お伺い         | 許可要求と質問を同じ形で出すカード               | `docs/glossary/conversation-phase.md`               | `src/shared/session-driver/pending-ask.ts`（`PendingAsk`）                      |
+| 許可プロンプト | ツールを実行してよいかを利用者に尋ねるもの       | `docs/glossary/turn.md`                             | `src/shared/session-driver/pending-ask.ts`                                      |
+| 質問           | キャラクターから利用者への質問                   | `docs/glossary/conversation-phase.md`（お伺い）     | `src/shared/session-driver/question.ts`（`Question`）                           |
 
 ## 2. 作業のまとまり
 
@@ -119,15 +119,15 @@ classDiagram
   セリフ --> 吹き出し : 囲んで見せる
 ```
 
-| 語                 | 1行の意味                                                                   | 用語集                       | 主な型                                                                           |
-| ------------------ | --------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------- |
-| キャラクターパック | 立ち絵の素材・表情の対応・人格を1つのディレクトリで束ねた差し替え可能な定義 | `docs/glossary/character.md` | `src/shared/character-pack/character-definition.ts`（`CharacterDefinition`）     |
-| 立ち絵             | キャラビューに出すキャラクターの画像                                        | `docs/glossary/character.md` | `src/shared/character-pack/portrait-image.ts`                                    |
-| 表情               | 立ち絵の差分。切り替わるのは `speak` の `expression` 引数だけ               | `docs/glossary/character.md` | `src/shared/character-pack/expression.ts`（`Expression`）                        |
-| ペルソナ           | キャラクターパックの `persona.md` の `## 覚えたこと` の節より前             | `docs/glossary/character.md` | `src/shared/character-pack/persona-section.ts`（`personaBody`）                  |
-| 覚えたこと         | `remember` ツールで書き足した、キャラクター自身についての行                 | `docs/glossary/memory.md`    | `src/shared/character-pack/persona-section.ts`（`REMEMBERED_SECTION_HEADING`）   |
-| セリフ             | 会話のまとまりの表を参照                                                    | `docs/glossary/speech.md`    | `src/shared/session/turn-speech.ts`                                              |
-| 吹き出し           | 会話のまとまりの表を参照                                                    | `docs/glossary/speech.md`    | `src/browser/components/page/conversation/components/character-view/balloon.tsx` |
+| 語                 | 1行の意味                                                                   | 用語集                       | 主な型                                                                          |
+| ------------------ | --------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------- |
+| キャラクターパック | 立ち絵の素材・表情の対応・人格を1つのディレクトリで束ねた差し替え可能な定義 | `docs/glossary/character.md` | `src/shared/character-pack/character-definition.ts`（`CharacterDefinition`）    |
+| 立ち絵             | キャラビューに出すキャラクターの画像                                        | `docs/glossary/character.md` | `src/shared/character-pack/portrait-image.ts`                                   |
+| 表情               | 立ち絵の差分。切り替わるのは `speak` の `expression` 引数だけ               | `docs/glossary/character.md` | `src/shared/character-pack/expression.ts`（`Expression`）                       |
+| ペルソナ           | キャラクターパックの `persona.md` の `## 覚えたこと` の節より前             | `docs/glossary/character.md` | `src/shared/character-pack/persona-section.ts`（`personaBody`）                 |
+| 覚えたこと         | `remember` ツールで書き足した、キャラクター自身についての行                 | `docs/glossary/memory.md`    | `src/shared/character-pack/persona-section.ts`（`REMEMBERED_SECTION_HEADING`）  |
+| セリフ             | 会話のまとまりの表を参照                                                    | `docs/glossary/speech.md`    | `src/shared/session/turn-speech.ts`                                             |
+| 吹き出し           | 会話のまとまりの表を参照                                                    | `docs/glossary/speech.md`    | `src/browser/components/page/conversation/components/stream-row/stream-row.tsx` |
 
 ## 用語集に無く、図に載せなかった語
 

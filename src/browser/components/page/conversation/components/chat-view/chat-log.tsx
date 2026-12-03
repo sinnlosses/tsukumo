@@ -72,7 +72,6 @@ export function ChatLog({
                     aim={undefined}
                     speakerName=""
                     onToggle={row.onToggle}
-                    className=""
                   />
                 )
               case "user":

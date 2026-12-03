@@ -38,14 +38,12 @@ type StreamSpeechRowProps = {
   readonly onToggle?: () => void
   /** `selected` の行にフォーカスがあるときの Esc で呼ぶ（留めを解く）。渡さなければ Esc は何もしない。 */
   readonly onRelease?: () => void
-  /** 行の外側に重ねる class（狭い画面で隠すときなど）。 */
-  readonly className: string
 }
 
 /** 左寄せのキャラクターのセリフ1件と、その脇の時刻。現れたばかりの1件（`pop`）は短く弾む。 */
 export function StreamSpeechRow(props: StreamSpeechRowProps): ReactElement {
   return (
-    <div className={clsx(styles["stream-row"], styles["stream-row-character"], props.className)}>
+    <div className={clsx(styles["stream-row"], styles["stream-row-character"])}>
       <StreamSpeech
         text={props.text}
         mapBadges={props.mapBadges}

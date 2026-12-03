@@ -90,17 +90,25 @@ describe("MainView（声の定位置）", () => {
       expect(bandSpeakerCount()).toBe(0)
     })
 
-    it("狭い画面は定位置を出さない", () => {
+    it("狭い画面は帯に出さず、立ち絵の横の吹き出しに出す。書いている途中は「…」", () => {
       stubPhoneWidth(true)
       renderWelcome({ kind: "written", greeting })
       expect(bandSpeakerCount()).toBe(0)
+      expect(phoneBubbleText()).toBe("架空の挨拶")
+      expect(textCount("架空の挨拶")).toBe(1)
+
+      cleanup()
+      renderWelcome({ kind: "writing" })
+      expect(phoneBubbleText()).toBe("…")
     })
   })
 
-  it("狭い画面は定位置を出さない", () => {
+  it("狭い画面のおかえりは帯に出さず、立ち絵の横の吹き出しにだけ出る", () => {
     stubPhoneWidth(true)
     renderResumed()
     expect(bandSpeakerCount()).toBe(0)
+    expect(phoneBubbleText()).toBe(WELCOME_BACK)
+    expect(textCount(WELCOME_BACK)).toBe(1)
   })
 
   it("作業中のやり取りは直近のセリフ1件だけを定位置に出し、それより前のセリフは流れに残す", () => {
@@ -122,4 +130,8 @@ describe("MainView（声の定位置）", () => {
 
 function bandSpeakerCount(): number {
   return document.querySelectorAll("[data-voice-slot] [data-speaker]").length
+}
+
+function phoneBubbleText(): string | undefined {
+  return document.querySelector(".phone-balloon-bubble")?.textContent
 }

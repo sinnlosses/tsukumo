@@ -121,7 +121,7 @@ export function MainView(): ReactElement {
       : undefined
   const moveHeading = useReadingSection((state) => state.move)
   const shownVoice = useVoiceSlot()
-  const voice = phoneWidth || viewingPast ? NO_VOICE_SLOT : shownVoice
+  const voice = viewingPast ? NO_VOICE_SLOT : shownVoice
   const speakerName =
     useSession((session) => session.state.character?.name) ?? DEFAULT_CHARACTER_NAME
 
@@ -184,11 +184,11 @@ export function MainView(): ReactElement {
               <div className={styles["welcome-scene"]}>
                 <Welcome />
               </div>
-              {!phoneWidth && (
-                <VoiceBandPortal>
-                  <VoiceSlotRow voice={shownVoice} speakerName={speakerName} />
-                </VoiceBandPortal>
-              )}
+              <VoiceBandPortal>
+                {(seat) => (
+                  <VoiceSlotRow voice={shownVoice} speakerName={speakerName} seat={seat} />
+                )}
+              </VoiceBandPortal>
               <Inquiry />
             </>
           )}
@@ -236,12 +236,7 @@ export function MainView(): ReactElement {
                   newest={cardTurn.turn.id === newestTurnId}
                   freshReport={cardTurn.fresh}
                   voice={voice}
-                  band={
-                    !phoneWidth &&
-                    !viewingPast &&
-                    voice.kind !== "voice" &&
-                    cardTurn.turn.id === newestTurnId
-                  }
+                  band={!viewingPast && voice.kind !== "voice" && cardTurn.turn.id === newestTurnId}
                   key={cardTurn.turn.id}
                 />
                 {/* 草稿が出たらいまの行を外す。確定で消える行を草稿のあいだも置くと、確定で紙が行の高さだけ跳ねる。 */}
@@ -252,7 +247,7 @@ export function MainView(): ReactElement {
               </div>
               {voice.kind === "voice" && (
                 <VoiceBandPortal>
-                  <VoiceSlotRow voice={voice} speakerName={speakerName} />
+                  {(seat) => <VoiceSlotRow voice={voice} speakerName={speakerName} seat={seat} />}
                 </VoiceBandPortal>
               )}
               {!viewingPast && (

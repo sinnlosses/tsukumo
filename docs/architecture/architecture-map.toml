@@ -671,9 +671,9 @@ links = { adr = [
 [[boxes.children]]
 id = "browser/character-view"
 title = "キャラビュー"
-summary = "立ち絵・吹き出し・席のアイテム・セリフの履歴と、雑談の画面を描く"
+summary = "立ち絵・狭い画面の吹き出しの席・席のアイテムと、雑談の画面を描く"
 purpose = "キャラクターの見え方を別の領域に分けて、メインビューの読みやすさと切り離す"
-overview = "立ち絵と吹き出し、席に置くアイテム、セリフのログを描く。雑談の画面もここから描かれる。"
+overview = "立ち絵、狭い画面で声の1件を受ける吹き出しの席、席に置くアイテムを描く。雑談の画面もここから描かれる。"
 paths = [
   "src/browser/components/page/conversation/components/character-view/**",
   "src/browser/components/page/conversation/components/chat-view/**",

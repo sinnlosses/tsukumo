@@ -13,11 +13,9 @@
     padding: var(--space-md);
   }
   /* 段は本文の下端に重なる層になると押す操作を下の本文へ通す（`conversation-layout.module.css` の狭い画面の配置）。
-     そのあいだも押せるのは、立ち絵・吹き出し・素材が無いときの顔の口と、吹き出しから開くセリフのログ。 */
+     そのあいだも押せるのは、立ち絵・素材が無いときの顔の口と、席に描かれる吹き出し（`phone/voice-bubble.css`）。 */
   .phone-balloon-portrait,
-  .phone-balloon-bubble,
-  .phone-balloon-face-button,
-  .speech-log {
+  .phone-balloon-face-button {
     pointer-events: auto;
   }
   /* 画の縦横比は保ち、下端で揃える。
@@ -85,7 +83,7 @@
     height: 34px;
     border-radius: 50%;
   }
-  /* 吹き出しと、その下の時刻。立ち絵の足元に下端を揃える。 */
+  /* 吹き出しの席（`PhoneVoiceSeat`）。吹き出しとその下の時刻を、立ち絵の足元に下端を揃えて縦に積む。 */
   .phone-balloon-body {
     display: flex;
     flex-direction: column;
@@ -93,59 +91,8 @@
     gap: var(--space-xs);
     min-width: 0;
   }
-  /* 角は全部丸め、尻尾は左辺から真横（立ち絵の側）へ出す。セリフは切らずに全文を出す。 */
-  .phone-balloon-bubble {
-    --phone-tail-bottom: 10px;
-    --phone-tail-edge: color-mix(in srgb, var(--surface-accent), var(--accent) 25%);
-    position: relative;
-    min-width: 0;
-    padding: var(--space-sm) var(--space-md);
-    border: 1px solid var(--phone-tail-edge);
-    border-radius: var(--radius-xl);
-    background: var(--surface-accent);
-    color: var(--ink);
-    font-size: var(--font-secondary);
-    line-height: 1.65;
-    text-align: left;
-    cursor: pointer;
-  }
-  /* 枠の三角（外 8px）と中身の三角（内 6px）を重ね、枠線が尻尾の先まで続いて見える形にする。 */
-  .phone-balloon-bubble::before,
-  .phone-balloon-bubble::after {
-    content: "";
-    position: absolute;
-    bottom: var(--phone-tail-bottom);
-    right: 100%;
-    width: 0;
-    height: 0;
-    border-top: 8px solid transparent;
-    border-bottom: 8px solid transparent;
-    border-right: 8px solid var(--phone-tail-edge);
-  }
-  .phone-balloon-bubble::after {
-    bottom: calc(var(--phone-tail-bottom) + 2px);
-    right: calc(100% - 1px);
-    border-top-width: 6px;
-    border-bottom-width: 6px;
-    border-right: 6px solid var(--surface-accent);
-  }
-  /* 丸い顔（34px）のときは尻尾を少し下げる。 */
-  .phone-balloon-face + .phone-balloon-body .phone-balloon-bubble {
-    --phone-tail-bottom: 9px;
-  }
-  .phone-balloon-time {
-    flex: none;
-    color: var(--ink-soft);
-    font-family: var(--font-mono);
-    font-size: var(--font-label);
-    line-height: 1;
-  }
   /* 入力欄の欄にフォーカスがあるあいだは立ち絵だけにする。 */
   body:has([data-region="dispatch"] textarea:focus) .phone-balloon-body {
     display: none;
-  }
-  /* 切らずに出すので、長いパスや URL も吹き出しの幅で折り返す。 */
-  .phone-balloon-text {
-    overflow-wrap: anywhere;
   }
 }

@@ -117,11 +117,8 @@
   進むと、まだ出ていない吹き出しの中身が表情から漏れる。ただし新しいターンの始まり
   （まだ何も話していない）は、待っている吹き出しがあっても構わず既定の表情へ戻す
   （キャラビューと同じ扱い）
-- **キャラビューの `<Balloon>` は再利用せず、`components/` へも上げない。** 雑談の行はすでに
-  吹き出しの見た目を持っており（`stream-row.module.css` の `.stream-entry`）、`<Balloon>` のほうは
-  セリフのログの並び（最新だけ濃く大きく・過去は薄める・尻尾）と一体になっている。上げると
-  **両方の事情を知る部品**になり、どちらを直しても相手が動く。`components/page/conversation/components/chat-view/` に閉じた
-  ままなので、機能どうしの import も増えない（`.dependency-cruiser.cjs`）
+- **雑談の行は仕事の流れと同じ `StreamSpeechRow`（`stream-row.module.css` の `.stream-entry`）を使う。**
+  キャラビューにあった `<Balloon>`（セリフのログの並びと一体の部品）はログと一緒に外した（ADR 0108 論点 2）
 
 **採らなかった案**:
 

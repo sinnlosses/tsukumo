@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import {
-  recordClockStamp,
-  recordClockStampWithDay,
-} from "../../../../../../src/browser/components/page/conversation/domain/clock-stamp.ts"
+import { recordClockStamp } from "../../../../../../src/browser/components/page/conversation/domain/clock-stamp.ts"
 
 const TIME_ZONE = "Asia/Tokyo"
 const EPOCH_MILLISECONDS = Temporal.ZonedDateTime.from(
@@ -23,26 +20,5 @@ describe("recordClockStamp", () => {
 
   it("restored は unknown にする", () => {
     expect(recordClockStamp({ kind: "restored" }, TIME_ZONE)).toEqual({ kind: "unknown" })
-  })
-})
-
-describe("recordClockStampWithDay（読む人のタイムゾーンで日を比べる）", () => {
-  const localEpoch = (isoLocal: string): number =>
-    Temporal.PlainDateTime.from(isoLocal).toZonedDateTime(Temporal.Now.timeZoneId())
-      .epochMilliseconds
-  const time = { kind: "stamped", at: localEpoch("2026-09-23T09:05:30") } as const
-
-  it("いまと同じ日なら HH:MM だけ", () => {
-    const stamp = recordClockStampWithDay(time, localEpoch("2026-09-23T20:00:00"))
-    expect(stamp.kind === "known" ? stamp.text : undefined).toBe("09:05")
-  })
-
-  it("別の日なら M/D HH:MM にする", () => {
-    const stamp = recordClockStampWithDay(time, localEpoch("2026-09-24T08:00:00"))
-    expect(stamp.kind === "known" ? stamp.text : undefined).toBe("9/23 09:05")
-  })
-
-  it("restored は unknown のまま", () => {
-    expect(recordClockStampWithDay({ kind: "restored" }, time.at)).toEqual({ kind: "unknown" })
   })
 })

@@ -141,7 +141,7 @@ describe("CharacterView（失敗の翳り）", () => {
     expect(manpu[0]?.textContent).not.toContain("ϟ")
   })
 
-  it("暗くする重ねは舞台の立ち絵の中に1つ・狭い画面の立ち絵の中に1つあり、立ち絵の画の URL を持つ。セリフのログの床の立ち絵には無い", () => {
+  it("暗くする重ねは舞台の立ち絵の中に1つ・狭い画面の立ち絵の中に1つあり、立ち絵の画の URL を持つ", () => {
     renderCharacterView(failedTurn())
 
     expect(failShade()).toHaveLength(2)

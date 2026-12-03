@@ -83,7 +83,7 @@ Astryx のトークンは `<html>` に置かれる（`Theme` が `data-astryx-th
 
 `test/architecture/` の検査が、`src/browser/` の `theme.css` 以外の `*.css` で、上の 4 つの値がトークンかそれに従う値（`0`・`auto`・`em`・`%`・局所の `var(--*)`・28px 以上の余白・向きのある影・輪と `inset`）だけであることを確かめる。字の大きさの検査（`test/architecture/font-size.test.ts`）と同じ形で、**置き換えが済むまでの違反は、ファイルごとの件数の除外の一覧に載せて通す**。件数が増えたら落ち、減ったら一覧を減らすよう促す。除外の一覧は減る向きにだけ動く。
 
-置き換えが済んだあとも一覧に残してよい例外は、トークンにすると意味が変わる 2 つ。領域の寸法として使う `100vh`（`stage/speech-log.css` の `padding-top`）と、親の角丸に追従させる `border-radius: inherit`（`dispatch/dispatch.module.css`）。どちらも件数 1 で載せ、検査の許す値は広げない。
+置き換えが済んだあとも一覧に残してよい例外は、トークンにすると意味が変わる値。親の角丸に追従させる `border-radius: inherit`（`dispatch/dispatch.module.css`）がそれで、件数 1 で載せ、検査の許す値は広げない。
 
 `astryx theme build` が書く組み立て物の置き場 `src/browser/components/ui/theme-root/built/` は、手で書かない生成物なので、`test/architecture/source-file.ts` の `GENERATED_DIRECTORIES` に載せて、この検査を含む構造の検査から外す。
 

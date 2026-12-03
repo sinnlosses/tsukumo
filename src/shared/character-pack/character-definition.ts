@@ -70,7 +70,7 @@ export type CharacterDefinition = {
    */
   readonly tagline?: string
   /**
-   * キャラクターが利用者を呼ぶ言葉。セリフのログで依頼の区切りの頭に付く。
+   * キャラクターが利用者を呼ぶ言葉。
    * 任意で、無いパックは呼び名を付けない。空白だけの値は無いのと同じに畳む。
    */
   readonly userCall?: string

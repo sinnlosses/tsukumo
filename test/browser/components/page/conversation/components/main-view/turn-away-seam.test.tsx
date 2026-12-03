@@ -8,6 +8,7 @@ import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { requestRecord, speechRecord } from "../../../../../../fixture/session-record.ts"
 import { TURN_ID, turn } from "../../../../../../fixture/turn.ts"
+import { stubPhoneWidth } from "../../../../../phone-width.ts"
 import { putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
@@ -41,7 +42,11 @@ function awayOf(turnId: number, rowCount: number) {
 }
 
 describe("Turn の離れていたあいだの線", () => {
-  it("前に見た位置より後ろの最初の行の手前に、1本だけ出る", () => {
+  it.each([
+    ["広い", false],
+    ["狭い", true],
+  ] as const)("%s画面で、前に見た位置より後ろの最初の行の手前に、1本だけ出る", (_name, narrow) => {
+    stubPhoneWidth(narrow)
     renderTurn()
     act(() => {
       useAwaySeam.setState({ away: awayOf(TURN_ID, 2) })

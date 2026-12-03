@@ -116,7 +116,7 @@ type RowsInProgress = {
   readonly previous: EntryDay
 }
 
-export function entryDay(time: RecordTime, timeZone: string): EntryDay {
+function entryDay(time: RecordTime, timeZone: string): EntryDay {
   const at = recordTimeAt(time)
   if (at === undefined) {
     return { kind: "restored" }
@@ -128,7 +128,7 @@ export function entryDay(time: RecordTime, timeZone: string): EntryDay {
 }
 
 /** 1つ前の発言の日から見て、`date` の発言の手前で区切るか。 */
-export function startsNewDay(previous: EntryDay, date: Temporal.PlainDate): boolean {
+function startsNewDay(previous: EntryDay, date: Temporal.PlainDate): boolean {
   switch (previous.kind) {
     case "none":
       return false

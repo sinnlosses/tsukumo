@@ -40,4 +40,4 @@ describe("marginDeclarationCount", () => {
 })
 
 /** 部品の CSS 全体が 0 でない margin を宣言する数の上限。親の gap へ替えて減らす向きにだけ動かす。 */
-const MARGIN_DECLARATION_LIMIT = 275
+const MARGIN_DECLARATION_LIMIT = 272

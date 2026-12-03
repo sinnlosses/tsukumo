@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
@@ -10,6 +10,7 @@ import {
   useComposerDraft,
 } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useSpeechArrival } from "../../../../../../../src/browser/components/page/conversation/stores/speech-arrival.ts"
+import { useViewedSpeech } from "../../../../../../../src/browser/components/page/conversation/stores/viewed-speech.ts"
 import type { SessionState } from "../../../../../../../src/shared/session/session-state.ts"
 import {
   FIXTURE_CHARACTER,
@@ -74,9 +75,9 @@ describe("CharacterView（立ち絵を押すと、いまの一言へ戻る）", 
     })
   const phonePortrait = (): HTMLElement => requireElement(".phone-balloon-figure [data-expression]")
   const pinFirstSpeech = (): void => {
-    fireEvent.click(screen.getByTitle("セリフのログを開く"))
-    const log = screen.getByRole("dialog", { name: "セリフのログ", hidden: true })
-    fireEvent.click(within(log).getByRole("button", { name: "1つ目のセリフ", hidden: true }))
+    act(() => {
+      useViewedSpeech.getState().toggle(0, 0)
+    })
   }
   const portraitExpression = (): string | null | undefined =>
     document

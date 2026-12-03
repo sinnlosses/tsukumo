@@ -106,7 +106,7 @@
   記録から導く）で完了と見分ける。失敗の理由ではない
 
 **記録の時刻**。記録のうち**依頼（`request`）とセリフ（`speech`）の2種類だけ**が `time: RecordTime` を
-持つ。読むのは雑談のログ（`docs/architecture/screen-design.md` 13.7「時刻と日の区切り」）と、キャラビューのセリフのログの依頼の区切りで、
+持つ。読むのは雑談のログ（`docs/architecture/screen-design.md` 13.7「時刻と日の区切り」）と、仕事の流れの声の定位置（迎えの挨拶の時刻）で、
 仕事のメインビューへ渡す形（`MainViewEntry`）には載せない。
 
 - **形は判別可能な合併型**（`RecordTime`）: `stamped` は起きた時刻が分かり、`recovered` は前のセッションを

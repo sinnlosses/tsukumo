@@ -47,8 +47,7 @@ test.describe("離れていたあいだの線", () => {
     })
     expect(nextRow).toBe("character")
 
-    // 狭い画面は流れの行を描かないので、線も出ない。
     await room.resize({ width: 720, height: 900 })
-    await expect(main.locator("[data-away-seam]")).toHaveCount(0)
+    await expect(main.locator("[data-away-seam]")).toHaveCount(1)
   })
 })

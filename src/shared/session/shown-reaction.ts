@@ -113,7 +113,7 @@ export function waitingLineDueAt(state: SessionState): number | undefined {
 
 /**
  * 出している反応を出し始めた時刻。
- * 積んだ同じ種類の記録があればその時刻（セリフのログと同じ時刻を出すため）。
+ * 積んだ同じ種類の記録があればその時刻（流れの行と同じ時刻を出すため）。
  * 記録がまだ無ければ姿から導く: 再試行は呼び直しが始まった時刻、失敗と利用上限はターンが閉じた時刻、待ちの一言は出す時刻、迎えるは分からない。
  */
 function reactionTime(state: SessionState, reaction: ReactionKind): RecordTime {

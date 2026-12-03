@@ -18,4 +18,4 @@ describe("design-token-raw-scale", () => {
 })
 
 /** 部品の CSS 全体が生の `--space-*` を引く宣言の上限。意味のトークンへ寄せて減らす向きにだけ動かす。 */
-const RAW_SCALE_REFERENCE_LIMIT = 760
+const RAW_SCALE_REFERENCE_LIMIT = 751

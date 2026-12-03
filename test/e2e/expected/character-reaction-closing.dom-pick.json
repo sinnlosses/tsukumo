@@ -2,7 +2,8 @@
   "character": [
     { "tag": "section", "attributes": { "data-region": "character", "aria-label": "キャラクター" }, "children": [
       { "tag": "div", "children": [
-        { "tag": "button", "attributes": { "type": "button" }, "children": ["架空の待ちの一言（書かせた行）。"] }
+        { "tag": "button", "attributes": { "type": "button", "aria-pressed": "false" }, "children": ["書けたよ。架空の締め。"] },
+        { "tag": "time" }
       ] }
     ] }
   ]

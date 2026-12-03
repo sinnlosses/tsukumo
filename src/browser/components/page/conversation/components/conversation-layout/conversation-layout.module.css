@@ -160,7 +160,7 @@
    下限は `MIN_BACKGROUND_VEIL` が定義の側で保証し、いまの地と字の色で足りないぶんは `--character-background-veil-floor` が押し上げる（両方の大きいほうを採る）。
    下端で合わせる（background-position）のは、立ち絵が床に立つ見え方（--portrait-drop）と地面の位置をそろえるため。
    背景が無いときは変数が差さっていないので、覆いは不透明な `ground`、画像は `none` に落ちる。
-   `--character-veil` は、中の部品（`character-view/stage/speech-log.css`）が同じ覆いを描き直すために継ぐ。
+   `--character-veil` は、中の部品（`main-view/turn-card/turn-card-head.css`）が同じ覆いを描き直すために継ぐ。
    背景は擬似要素に敷き、body の padding と帯の下の隙間まで広げて画面の端から端までを覆う（器の大きさと中の並びは変えない）。 */
 .layout-ground {
   --character-veil: color-mix(
@@ -388,7 +388,7 @@
     grid-row: 1;
     grid-column: 1;
   }
-  /* 重ねた段は押す操作を下の本文へ通す（押せる部品は `phone-balloon.css` が戻す）。
+  /* 重ねた段は押す操作を下の本文へ通す（押せる部品は `phone-balloon.css` と `phone/voice-bubble.css` が戻す）。
      背の暗がりは段の上端より外へ伸ばすので、段は中身をはみ出させる。 */
   .layout-grid:not(:has(.layout-inquiry:not(:empty))) .layout-region.layout-left {
     position: relative;

@@ -13,6 +13,7 @@ import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { Text } from "../../../../ui/text/text.tsx"
 import { recordClockStamp, type ClockStamp } from "../../domain/clock-stamp.ts"
 import { useViewedSpeech } from "../../stores/viewed-speech.ts"
+import type { VoiceSeat } from "../../stores/voice-band.ts"
 import { PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
 import { StreamPostRow, StreamSpeechRow, StreamTyping } from "../stream-row/stream-row.tsx"
 import type { ProgressItem, StreamItem } from "./domain/stream-item-list.ts"
@@ -20,6 +21,7 @@ import { USER_SPEAKER_NAME, type RowPresentation } from "./domain/stream-present
 import type { VoiceSlot } from "./domain/voice-slot.ts"
 import { useArrivingBubble } from "./hooks/use-arriving-bubble.ts"
 import styles from "./main-view.module.css"
+import { PhoneVoiceBubble } from "./phone-voice-bubble.tsx"
 import { RequestBlock } from "./request-block.tsx"
 import { StreamAim } from "./stream-aim.tsx"
 
@@ -66,16 +68,33 @@ export function PostRow(props: PostRowProps): ReactElement {
 /**
  * 左寄せのセリフ・反応。押すと立ち絵がそのセリフの表情になる。
  * 尾の付いている行（留めた行か、留めていないときの最新の行）を押すと最新へ戻る。
- * 狭い画面では隠す（セリフは吹き出しが持つ）。
+ * `seat` は声の1件として器へ描くときだけ渡し、狭い画面の席（`balloon`）では立ち絵の横の吹き出しにする。
  */
 export function SayRow(props: {
   readonly row: Extract<StreamItem, { readonly kind: "say" }>
   readonly turnId: number
   readonly presentation: RowPresentation
   readonly speakerName: string
+  readonly seat?: VoiceSeat
 }): ReactElement {
   const toggle = useViewedSpeech((state) => state.toggle)
   const release = useViewedSpeech((state) => state.release)
+  const onPress = (): void => {
+    if (props.presentation.followed) {
+      release()
+    } else {
+      toggle(props.turnId, props.row.speechIndex)
+    }
+  }
+  if (props.seat === "balloon") {
+    return (
+      <PhoneVoiceBubble
+        line={{ kind: "text", text: props.row.record.text, time: clockOf(props.row.at) }}
+        pressed={props.presentation.pinned}
+        onPress={onPress}
+      />
+    )
+  }
   return (
     <StreamSpeechRow
       text={props.row.record.text}
@@ -87,37 +106,48 @@ export function SayRow(props: {
       selected={props.presentation.pinned}
       pop={false}
       {...(props.presentation.arrival === undefined ? {} : { arrival: props.presentation.arrival })}
-      onToggle={() => {
-        if (props.presentation.followed) {
-          release()
-        } else {
-          toggle(props.turnId, props.row.speechIndex)
-        }
-      }}
+      onToggle={onPress}
       onRelease={release}
-      className={styles["phone-hidden"] ?? ""}
     />
   )
 }
 
 /**
- * 声の帯に出す迎える反応（迎えの挨拶・おかえり）。流れのセリフの行と同じ部品で、いまの一言として明るくする。
- * 押すと最新へ戻る（帯の迎える反応は留める先にしない）。別の行を留めているあいだは落ち着いた面にして尾を付けない。
- * 書いている途中は「…」を出す。
+ * 声の器に出す迎える反応（迎えの挨拶・おかえり）。流れのセリフの行と同じ部品で、いまの一言として明るくする。
+ * 押すと最新へ戻る（器の迎える反応は留める先にしない）。別の行を留めているあいだは落ち着いた面にして尾を付けない。
+ * 書いている途中は「…」を出す。狭い画面の席（`seat` が `balloon`）では立ち絵の横の吹き出しにする。
  */
 export function VoiceSlotRow(props: {
   readonly voice: VoiceSlot
   readonly speakerName: string
+  readonly seat?: VoiceSeat
 }): ReactNode {
   const pinned = useViewedSpeech((state) => state.viewed.kind === "pinned")
   const release = useViewedSpeech((state) => state.release)
   const arriving = useArrivingBubble()
   const { voice } = props
+  if (voice.kind === "none") {
+    return undefined
+  }
+  if (props.seat === "balloon") {
+    return (
+      <PhoneVoiceBubble
+        line={
+          voice.kind === "writing"
+            ? { kind: "writing" }
+            : {
+                kind: "text",
+                text: voice.text,
+                time: recordClockStamp(voice.time, localTimeZoneId()),
+              }
+        }
+        pressed={false}
+        onPress={release}
+      />
+    )
+  }
   if (voice.kind === "writing") {
     return <StreamTyping />
-  }
-  if (voice.kind !== "voice") {
-    return undefined
   }
   return (
     <StreamSpeechRow
@@ -131,7 +161,6 @@ export function VoiceSlotRow(props: {
       pop={false}
       {...(!pinned && arriving.kind === "arriving" ? { arrival: arriving.bubble } : {})}
       onToggle={release}
-      className=""
     />
   )
 }

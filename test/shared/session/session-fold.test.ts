@@ -224,7 +224,7 @@ describe("applySessionEvent の反応の記録", () => {
     expect(turnSpeeches(state.records).at(-1)?.expression).toBe("sad")
   })
 
-  describe("吹き出しの時刻は、セリフのログに積んだ記録の時刻と同じ", () => {
+  describe("吹き出しの時刻は、流れに積んだ記録の時刻と同じ", () => {
     /** いま吹き出しに出している反応と、最後に積んだ反応の記録を、どちらも `出来事@時刻` で並べる。 */
     function balloonAndLog(state: SessionState, now: number): readonly [string, string] {
       const shown = shownReaction(state, NO_WELCOME_HEAD, now)

@@ -125,7 +125,7 @@ describe("ChatView の舞台（立ち絵と席）", () => {
     )
   }
 
-  it("立ち絵とセリフのログを、同じ雑談ビューの組に並べる", () => {
+  it("立ち絵と雑談のログを、同じ雑談ビューの組に並べる", () => {
     renderChatView({
       records: [speechRecord({ text: "架空のセリフ" })],
       character: FIXTURE_CHARACTER,

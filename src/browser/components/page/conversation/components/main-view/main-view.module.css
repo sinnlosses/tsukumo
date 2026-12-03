@@ -1,10 +1,11 @@
 /* メインビュー。ターンの札と頭・依頼の全文の置き場・ステップのカードを持つ。
-   見た目の本体は `turn-card/`（札・本文・報告まわり）・`phone/`（狭い画面の引き出しのやり取りのタブといまの行）・`welcome/`（始め方の一覧）の子部品ごとの `*.css` にあり、ここで `@import` する。
+   見た目の本体は `turn-card/`（札・本文・報告まわり）・`phone/`（狭い画面の引き出しのやり取りのタブ・いまの行・立ち絵の横の吹き出し）・`welcome/`（始め方の一覧）の子部品ごとの `*.css` にあり、ここで `@import` する。
    CSS Modules が class 名をファイルごとにハッシュ化しても、`@import` で取り込んだ規則は入口の名前になるので、別の `*.css` の class をまたぐ選択子（`.main-step > .detail-block` など）がそのまま効き、部品はこのファイルの1つから引く。
    並びは規則の重なり順なので、入れ替えると同じ詳細度の規則の勝ち負けが変わる。 */
 
 @import "./phone/turn-list.css";
 @import "./phone/now-line.css";
+@import "./phone/voice-bubble.css";
 @import "./turn-card/stream-float.css";
 @import "./turn-card/report-head.css";
 @import "./turn-card/layout.css";

@@ -1,0 +1,52 @@
+/* 狭い画面の立ち絵の横の吹き出し（`PhoneVoiceBubble`）。部品は狭い画面の席にしか描かれないので幅で包まない。
+   席の並べ方と、入力欄にフォーカスがあるあいだ畳む規則はキャラビューの `stage/phone-balloon.css` が持つ。 */
+
+/* 角は全部丸め、尻尾は左辺から真横（立ち絵の側）へ出す。セリフは切らずに全文を出す。
+   段は本文の下端に重なる層で押す操作を下の本文へ通すので、吹き出しだけ押せるようにする。 */
+.phone-balloon-bubble {
+  --phone-tail-bottom: 10px;
+  --phone-tail-edge: color-mix(in srgb, var(--surface-accent), var(--accent) 25%);
+  position: relative;
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--phone-tail-edge);
+  border-radius: var(--radius-xl);
+  background: var(--surface-accent);
+  color: var(--ink);
+  font-size: var(--font-secondary);
+  line-height: 1.65;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* 枠の三角（外 8px）と中身の三角（内 6px）を重ね、枠線が尻尾の先まで続いて見える形にする。 */
+.phone-balloon-bubble::before,
+.phone-balloon-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: var(--phone-tail-bottom);
+  right: 100%;
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 8px solid var(--phone-tail-edge);
+}
+.phone-balloon-bubble::after {
+  bottom: calc(var(--phone-tail-bottom) + 2px);
+  right: calc(100% - 1px);
+  border-top-width: 6px;
+  border-bottom-width: 6px;
+  border-right: 6px solid var(--surface-accent);
+}
+.phone-balloon-time {
+  flex: none;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  line-height: 1;
+}
+/* 切らずに出すので、長いパスや URL も吹き出しの幅で折り返す。 */
+.phone-balloon-text {
+  overflow-wrap: anywhere;
+}

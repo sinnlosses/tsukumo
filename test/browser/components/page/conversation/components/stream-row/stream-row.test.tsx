@@ -46,7 +46,6 @@ function renderSpeech(selected: boolean, onRelease: () => void): HTMLElement {
       pop={false}
       onToggle={() => {}}
       onRelease={onRelease}
-      className=""
     />,
   )
   const entry = container.querySelector<HTMLElement>('[data-speaker="character"]')
@@ -70,7 +69,6 @@ describe("StreamSpeechRow の出方", () => {
         pop={false}
         {...(arrival === undefined ? {} : { arrival })}
         {...(onToggle === undefined ? {} : { onToggle })}
-        className=""
       />,
     )
     const entry = container.querySelector<HTMLElement>('[data-speaker="character"]')
@@ -144,7 +142,6 @@ describe("StreamSpeechRow の地図の箱の印", () => {
           speakerName=""
           selected={false}
           pop={false}
-          className=""
         />
       </QueryClientProvider>,
     )
