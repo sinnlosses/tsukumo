@@ -7,6 +7,7 @@
 
 import type { ReactElement } from "react"
 
+import { TASK_LIST_OPEN_DOM_ID } from "../../../../features/task-board/task-list-open-dom-id.ts"
 import { TaskList } from "../../../../features/task-board/task-list.tsx"
 import { TaskRefreshButton } from "../../../../features/task-board/task-refresh-button.tsx"
 import { TaskSearchField } from "../../../../features/task-board/task-search-field.tsx"
@@ -27,6 +28,7 @@ export function TaskSection(): ReactElement {
       extraClass={styles["sidebar-block-tasks"]}
       action={{
         label: "一覧を見る",
+        domId: TASK_LIST_OPEN_DOM_ID,
         onAction: () => {
           openList(model.query)
         },

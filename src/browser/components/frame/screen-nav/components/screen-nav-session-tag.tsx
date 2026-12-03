@@ -11,6 +11,7 @@ import { useState, type ReactElement } from "react"
 import { useSessionDigest } from "../../../../features/session-switcher/use-session-digest.ts"
 import { Text } from "../../../ui/text/text.tsx"
 import { Tooltip } from "../../../ui/tooltip/tooltip.tsx"
+import { SESSION_TAG_DOM_ID } from "../domain/session-tag-dom-id.ts"
 import type {
   ScreenNavSessionIdentity,
   ScreenNavSessionTag,
@@ -60,6 +61,7 @@ export function ScreenNavSessionTag(props: ScreenNavSessionTagProps): ReactEleme
       >
         <button
           type="button"
+          id={props.placement === "screen-nav" ? SESSION_TAG_DOM_ID : undefined}
           className={styles["screen-nav-session-tag-button"]}
           aria-haspopup="dialog"
           aria-expanded={tag.open}

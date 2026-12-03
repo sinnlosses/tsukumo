@@ -10,9 +10,12 @@ import {
 } from "../../../../features/session-switcher/session-switcher-row.ts"
 import { useSessionRows } from "../../../../features/session-switcher/use-session-row-list.ts"
 import { useSessionSwitch } from "../../../../features/session-switcher/use-session-switch.ts"
+import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { useSessionSwitcherRequest } from "../../../../stores/session-switcher-request.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { nowEpochMilliseconds, zonedDateTime } from "../../../../utils/clock.ts"
+import { returnFocus } from "../../../../utils/focus-return.ts"
+import { SESSION_TAG_DOM_ID } from "../domain/session-tag-dom-id.ts"
 
 /** 帯の札に出す、いまのセッションの識別情報。ID が分かる前（新規に起こして最初の依頼を送る前）は短縮IDを出せない。 */
 export type ScreenNavSessionIdentity =
@@ -59,6 +62,15 @@ export function useSessionSwitcher(room: string, project: string): SessionSwitch
   const open = useSessionSwitcherRequest((state) => state.open)
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
   const openedAt = useSessionSwitcherRequest((state) => state.openedAt)
+  const opener = useSessionSwitcherRequest((state) => state.opener)
+  useExternalSync(() => {
+    if (!open) {
+      return
+    }
+    return () => {
+      returnFocus(SESSION_TAG_DOM_ID, opener)
+    }
+  }, [open, opener])
   const onOpen = (): void => {
     openSwitcher(nowEpochMilliseconds())
   }

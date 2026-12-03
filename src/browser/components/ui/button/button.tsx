@@ -65,6 +65,8 @@ type ButtonDisclosure =
     }
 
 export type ButtonProps = {
+  /** 閉じた面がフォーカスを戻す先として名指すときの DOM の id。 */
+  readonly id?: string
   readonly variant: ButtonVariant
   readonly size: ButtonSize
   readonly pressed: ButtonPressed
@@ -132,6 +134,7 @@ export function Button(props: ButtonProps): ReactElement {
 
   const { disclosure } = props
   const common = {
+    id: props.id,
     ref: disclosure.kind === "popover" ? disclosure.ref : undefined,
     label: props.ariaLabel ?? visibleText(props.children),
     size: ASTRYX_SIZE[props.size],

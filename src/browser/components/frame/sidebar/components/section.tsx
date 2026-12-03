@@ -17,6 +17,8 @@ import styles from "./section.module.css"
 
 type SidebarSectionAction = {
   readonly label: string
+  /** ボタンの DOM の id。閉じた面がフォーカスを戻す先に名指すときだけ渡す。 */
+  readonly domId?: string
   readonly onAction: () => void
 }
 
@@ -62,6 +64,7 @@ export function SidebarSection(props: SidebarSectionProps): ReactElement {
           {props.headerExtra}
           {props.action !== undefined && (
             <Button
+              id={props.action.domId}
               variant="link"
               size="action"
               pressed="none"

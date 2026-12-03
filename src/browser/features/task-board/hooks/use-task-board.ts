@@ -10,6 +10,7 @@ import type { TaskSummaryResult } from "../../../../shared/repository/task-summa
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useTurnRunning } from "../../../stores/session.ts"
 import type { TaskBoardRequest } from "../../../stores/task-board-request.ts"
+import { returnFocus } from "../../../utils/focus-return.ts"
 import { draftTasksOf } from "../domain/draft-sort-sheet-content.ts"
 import {
   boardContent,
@@ -28,6 +29,7 @@ import type {
 import { BOARD_SORT_OPEN_DOM_ID } from "../domain/task-row-dom-id.ts"
 import type { TaskRunTarget } from "../domain/task-run-prompt.ts"
 import { stageTasks, TASK_STAGE_LABEL } from "../domain/task-stage.ts"
+import { TASK_LIST_OPEN_DOM_ID } from "../task-list-open-dom-id.ts"
 import {
   boardReducer,
   initialBoardState,
@@ -43,6 +45,15 @@ export function useTaskBoard(
   onClose: () => void,
 ): TaskBoardView {
   const open = request.kind === "open"
+  const opener = request.kind === "open" ? request.opener : undefined
+  useExternalSync(() => {
+    if (!open) {
+      return
+    }
+    return () => {
+      returnFocus(TASK_LIST_OPEN_DOM_ID, opener)
+    }
+  }, [open, opener])
   const [state, send] = useReducer(boardReducer, request, initialBoardState)
   if (request !== state.request) {
     send({ kind: "open", request })

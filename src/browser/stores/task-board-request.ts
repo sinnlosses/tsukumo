@@ -3,13 +3,21 @@
 
 import { create } from "zustand"
 
+import { focusedElement } from "../utils/focus-return.ts"
+
 /** 開いたときに選ぶ行。`first` は一覧の先頭。 */
 type TaskBoardFocus = { readonly kind: "first" } | { readonly kind: "task"; readonly id: string }
 
 /** `query` は開いたときに検索欄へ入れておく語（サイドバーの探す欄から持ち込む）。 */
 export type TaskBoardRequest =
   | { readonly kind: "closed" }
-  | { readonly kind: "open"; readonly focus: TaskBoardFocus; readonly query: string }
+  | {
+      readonly kind: "open"
+      readonly focus: TaskBoardFocus
+      readonly query: string
+      /** 開いた時点でフォーカスがあった要素。閉じたらここへ戻し、無ければ「一覧を見る」へ戻す。 */
+      readonly opener?: HTMLElement
+    }
 
 type TaskBoardRequestState = {
   readonly request: TaskBoardRequest
@@ -18,15 +26,28 @@ type TaskBoardRequestState = {
   readonly close: () => void
 }
 
-export const useTaskBoardRequest = create<TaskBoardRequestState>()((set) => ({
-  request: { kind: "closed" },
-  openList: (query) => {
-    set({ request: { kind: "open", focus: { kind: "first" }, query } })
-  },
-  openTask: (id, query) => {
-    set({ request: { kind: "open", focus: { kind: "task", id }, query } })
-  },
-  close: () => {
-    set({ request: { kind: "closed" } })
-  },
-}))
+export const useTaskBoardRequest = create<TaskBoardRequestState>()((set) => {
+  // 開いたまま呼ばれたら、モーダルの中の要素を口と取り違えないよう前の口を引き継ぐ。
+  const open = (focus: TaskBoardFocus, query: string): void => {
+    set(({ request }) => ({
+      request: {
+        kind: "open",
+        focus,
+        query,
+        opener: request.kind === "open" ? request.opener : focusedElement(),
+      },
+    }))
+  }
+  return {
+    request: { kind: "closed" },
+    openList: (query) => {
+      open({ kind: "first" }, query)
+    },
+    openTask: (id, query) => {
+      open({ kind: "task", id }, query)
+    },
+    close: () => {
+      set({ request: { kind: "closed" } })
+    },
+  }
+})

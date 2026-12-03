@@ -367,7 +367,7 @@ describe("taskList", () => {
     expect(sheet()).toBeNull()
   })
 
-  it("「一覧モードで開く」はサイドシートを閉じて行へフォーカスを戻し、タスクのモーダルをそのタスクを選んで、探す語を載せて開くよう頼む", () => {
+  it("「一覧モードで開く」はサイドシートを閉じて行へフォーカスを戻し、タスクのモーダルをそのタスクを選んで、探す語を載せ、閉じたら行へ戻るよう頼む", () => {
     render(<TaskList tasks={known(TASKS)} />)
 
     fireEvent.change(screen.getByRole("combobox", { name: "タスクを探す" }), {
@@ -382,6 +382,7 @@ describe("taskList", () => {
       kind: "open",
       focus: { kind: "task", id: "X-001" },
       query: "架空",
+      opener: row("X-001"),
     })
   })
 
