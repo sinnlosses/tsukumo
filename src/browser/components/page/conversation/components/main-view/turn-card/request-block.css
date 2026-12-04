@@ -9,6 +9,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
+  max-width: 100%;
   margin-bottom: var(--space-sm);
 }
 .request-chip-group {
@@ -17,12 +18,19 @@
   min-width: 0;
 }
 .request-chip {
-  min-width: 0;
+  flex: none;
   padding: 0 var(--space-sm);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
   color: var(--ink-soft);
   line-height: 22px;
+  white-space: nowrap;
+}
+.request-chip.is-summary {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .request-chip.is-command {
   font-family: var(--font-mono);

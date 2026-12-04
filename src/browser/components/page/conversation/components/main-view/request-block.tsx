@@ -66,7 +66,7 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
           {chips.tasks.map((task) => (
             <span key={task.id} className={styles["request-chip-group"]}>
               <Chip className={styles["is-task"]}>{task.id}</Chip>
-              <Chip className="">{task.summary}</Chip>
+              <Chip className={styles["is-summary"]}>{task.summary}</Chip>
             </span>
           ))}
         </div>
