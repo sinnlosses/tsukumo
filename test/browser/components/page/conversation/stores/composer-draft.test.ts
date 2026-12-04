@@ -33,7 +33,6 @@ describe("入力欄の下書きへ段落として足す", () => {
       focus: () => {
         focused += 1
       },
-      blur: () => {},
       caret: () => 0,
       replace: () => {},
     })
@@ -67,7 +66,6 @@ describe("入力欄への書き換えの命令", () => {
     const replaced: string[] = []
     const surface: ComposerSurface = {
       focus: () => {},
-      blur: () => {},
       caret: () => 0,
       replace: (text, caret) => {
         replaced.push(`${text}@${caret}`)

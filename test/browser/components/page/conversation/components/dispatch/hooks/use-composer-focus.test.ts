@@ -38,7 +38,6 @@ function renderWhileRunning(): () => number {
     },
     caret: () => 0,
     replace: () => {},
-    blur: () => {},
   }
   putSession({ ...INITIAL_SESSION_STATE, turn: RUNNING })
   renderHook(() => {

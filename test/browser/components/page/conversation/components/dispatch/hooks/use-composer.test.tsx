@@ -156,55 +156,75 @@ describe("useComposer の `/` 補完", () => {
   })
 })
 
-describe("useComposer の Escape（フォーカスを外す）", () => {
-  function attachSurface(result: {
-    readonly current: ReturnType<typeof useComposer>
-  }): () => number {
-    let blurred = 0
-    result.current.input.surfaceRef.current = {
-      focus: () => {},
-      blur: () => {
-        blurred += 1
-      },
-      caret: () => 0,
-      replace: () => {},
-    }
-    return () => blurred
+describe("useComposer の Escape（メインビューの根へ移す）", () => {
+  afterEach(() => {
+    document.body.replaceChildren()
+  })
+
+  /** 入力欄に見立てた欄へフォーカスを置き、その欄を返す。 */
+  function focusComposer(): HTMLTextAreaElement {
+    const composer = document.createElement("textarea")
+    document.body.append(composer)
+    composer.focus()
+    return composer
   }
 
-  it("補完が開いていなければ、フォーカスを外して処理済みにする", () => {
+  /** MainView が描く根と同じ印の要素を置く。 */
+  function putMainViewRoot(): HTMLElement {
+    const root = document.createElement("div")
+    root.setAttribute("data-main-view", "")
+    root.tabIndex = -1
+    document.body.append(root)
+    return root
+  }
+
+  it("補完が開いていなければ、メインビューの根へフォーカスを移して処理済みにする", () => {
     const { result } = renderUseComposer()
-    const blurredCount = attachSurface(result)
+    const root = putMainViewRoot()
+    focusComposer()
     type(result, "架空の依頼")
 
     act(() => {
       expect(result.current.input.onKeyDown(key("Escape"))).toBe(true)
     })
 
-    expect(blurredCount()).toBe(1)
+    expect(document.activeElement).toBe(root)
   })
 
-  it("補完が開いている間は候補を閉じるだけで外さず、次の Escape で外す", () => {
+  it("補完が開いている間は候補を閉じるだけで移さず、次の Escape で移す", () => {
     const { result } = renderUseComposer(FIXTURE_COMMANDS)
-    const blurredCount = attachSurface(result)
+    const root = putMainViewRoot()
+    const composer = focusComposer()
     type(result, "/cl")
 
     press(result, key("Escape"))
-    expect(blurredCount()).toBe(0)
+    expect(document.activeElement).toBe(composer)
 
     press(result, key("Escape"))
-    expect(blurredCount()).toBe(1)
+    expect(document.activeElement).toBe(root)
   })
 
-  it("変換中と修飾キー付きでは外さない", () => {
+  it("変換中と修飾キー付きでは移さない", () => {
     const { result } = renderUseComposer()
-    const blurredCount = attachSurface(result)
+    putMainViewRoot()
+    const composer = focusComposer()
 
     press(result, { ...key("Escape"), isComposing: true })
     press(result, { ...key("Escape"), keyCode: 229 })
     press(result, key("Escape", { shift: true }))
 
-    expect(blurredCount()).toBe(0)
+    expect(document.activeElement).toBe(composer)
+  })
+
+  it("メインビューの根が無ければ（雑談モード）処理せず、入力欄に残す", () => {
+    const { result } = renderUseComposer()
+    const composer = focusComposer()
+
+    act(() => {
+      expect(result.current.input.onKeyDown(key("Escape"))).toBe(false)
+    })
+
+    expect(document.activeElement).toBe(composer)
   })
 })
 

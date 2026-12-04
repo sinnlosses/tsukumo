@@ -27,7 +27,6 @@ vi.mock(
             focus: () => {
               editorModule.focuses += 1
             },
-            blur: () => {},
             caret: () => 0,
             replace: () => {},
           }),

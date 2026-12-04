@@ -54,7 +54,7 @@ import {
 } from "../domain/composer-band.ts"
 import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain/composer-mode.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
-import { blurOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
+import { focusMainViewOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
 import { useFavorJump } from "./use-favor-jump.ts"
 import {
   focusNextStepTray,
@@ -272,7 +272,7 @@ export function useComposer(): ComposerModel {
           return true
         }
 
-        if (!composing && blurOnEscape(event, surfaceRef.current)) {
+        if (!composing && focusMainViewOnEscape(event)) {
           return true
         }
 

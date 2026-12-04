@@ -28,7 +28,9 @@ test.describe("入力欄から送る", () => {
     await room.settleAndMatchPickedWithMessages(ELAPSED_MS)
   })
 
-  test("入力欄に打っている最中に Esc を押すと、フォーカスが入力欄から外れる", async ({ run }) => {
+  test("入力欄に打っている最中に Esc を押すと、フォーカスがメインビューの根へ移る", async ({
+    run,
+  }) => {
     const room = await run.open({
       scenario: "input-dispatch",
       scene: "none",
@@ -37,12 +39,10 @@ test.describe("入力欄から送る", () => {
     })
 
     const textArea = room.page.locator("textarea")
-    await textArea.fill("Esc で外す場面を見たい（架空の依頼）")
+    await textArea.fill("Esc でメインビューへ移る場面を見たい（架空の依頼）")
     await textArea.focus()
     await room.page.keyboard.press("Escape")
 
-    await expect
-      .poll(() => room.page.evaluate(() => document.activeElement?.tagName === "TEXTAREA"))
-      .toBe(false)
+    await expect(room.page.locator("[data-main-view]")).toBeFocused()
   })
 })

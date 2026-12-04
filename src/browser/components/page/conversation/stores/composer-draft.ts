@@ -4,10 +4,9 @@ import { create } from "zustand"
 
 import { dropSelectionOnWritingStart } from "./inquiry-draft.ts"
 
-/** 下書きのほかに、入力欄のロジックが面に触るのはこの4つだけ。 */
+/** 下書きのほかに、入力欄のロジックが面に触るのはこの3つだけ。 */
 export type ComposerSurface = {
   readonly focus: () => void
-  readonly blur: () => void
   /** いまの選択の位置。打たずにキャレットだけ動かしたぶんは下書きの `caret` に入っていないので、ここから読む。 */
   readonly caret: () => number
   /** 外からの書き換え。文面と選択を置き、`onChange` は通さない。 */

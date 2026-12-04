@@ -1,4 +1,4 @@
-// 入力欄へフォーカスを入れる時機と、Esc で外す条件。
+// 入力欄へフォーカスを入れる時機と、Esc でメインビューへ移す条件。
 // やり取りが閉じているときにマウントされたとき・閉じたとき（会話の画面へ戻ったときも同じ）と、スキップリンクが押されたとき。
 // 狭い画面（760px 以下）は、開いただけでキーボードと吹き出しの畳みを起こさないよう、前の2つでは入れない。
 
@@ -10,7 +10,7 @@ import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { isPhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useComposerFocus } from "../../../../../../stores/composer-focus.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import { isFocusWithinMainView } from "../../../domain/main-view-focus.ts"
+import { isFocusWithinMainView, MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
 
 export function useComposerFocusTiming(surfaceRef: RefObject<ComposerSurface | null>): void {
@@ -30,8 +30,11 @@ export function useComposerFocusTiming(surfaceRef: RefObject<ComposerSurface | n
   }, [signal, surfaceRef])
 }
 
-/** 修飾キーなしの Esc で入力欄のフォーカスを外す。重なる面が開いている間は、その面を閉じる Esc に譲る。外したら true。 */
-export function blurOnEscape(event: ComposerKey, surface: ComposerSurface | null): boolean {
+/**
+ * 修飾キーなしの Esc で、フォーカスを入力欄からメインビューの根へ移す。移したら true。
+ * 重なる面が開いている間は、その面を閉じる Esc に譲る。根が描かれていない（雑談モード）ときは入力欄に残す。
+ */
+export function focusMainViewOnEscape(event: ComposerKey): boolean {
   if (
     event.key !== "Escape" ||
     event.ctrlKey ||
@@ -41,7 +44,12 @@ export function blurOnEscape(event: ComposerKey, surface: ComposerSurface | null
   ) {
     return false
   }
-  surface?.blur()
+  const root = document.querySelector<HTMLElement>(`[${MAIN_VIEW_ATTRIBUTE}]`)
+  if (root === null) {
+    return false
+  }
+  // 根は長い本文の入れ物なので、既定のスクロールで読んでいる位置を跳ばさない。
+  root.focus({ preventScroll: true })
   return true
 }
 
