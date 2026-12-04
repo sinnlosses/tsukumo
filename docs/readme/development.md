@@ -39,7 +39,7 @@
 ├── assets/                 # ロゴ
 ├── docs/                   # 要件定義・設計・アーキテクチャ・規約・用語集（正典）
 ├── .tw/                    # タスク運用の設定（config.toml）。機能には関係しない
-├── bin/tsukumo             # エントリポイント（mise run setup でグローバルに入る）
+├── bin/                    # エントリポイントの tsukumo と tsukumo-grid（mise run setup でグローバルに入る）と、両方が読む node の選び方
 └── package.json
 ```
 

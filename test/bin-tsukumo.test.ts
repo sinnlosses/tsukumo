@@ -6,20 +6,23 @@ import { describe, expect, it } from "vitest"
 import { runSubprocess } from "./fixture/subprocess.ts"
 import { useTempDir } from "./fixture/temp-dir.ts"
 
-const BIN = new URL("../bin/tsukumo", import.meta.url).pathname
+const BIN_DIR = new URL("../bin/", import.meta.url).pathname
+const BIN_FILES = ["tsukumo", "tsukumo-grid", "select-node.sh"] as const
 const PACKAGE_JSON = new URL("../package.json", import.meta.url).pathname
 
 const dir = useTempDir("bin-tsukumo")
 
-/** 版を聞かれたら `version` を答え、それ以外で起こされたら `ran` を出す偽の node と、それを使う bin/tsukumo の写しを置く。 */
-function writeCheckout(version: string): { readonly entry: string; readonly path: string } {
+/** 版を聞かれたら `version` を答え、それ以外で起こされたら `ran` を出す偽の node と、それを使う bin/ の写しを置く。 */
+function writeCheckout(version: string): { readonly bin: string; readonly path: string } {
   const root = dir()
-  mkdirSync(join(root, "bin"), { recursive: true })
+  const bin = join(root, "bin")
+  mkdirSync(bin, { recursive: true })
   mkdirSync(join(root, "fake"), { recursive: true })
   writeFileSync(join(root, "package.json"), JSON.stringify({ engines: { node: ">=26" } }))
-  const entry = join(root, "bin", "tsukumo")
-  writeFileSync(entry, readFileSync(BIN, "utf8"))
-  chmodSync(entry, 0o755)
+  for (const name of BIN_FILES) {
+    writeFileSync(join(bin, name), readFileSync(join(BIN_DIR, name), "utf8"))
+    chmodSync(join(bin, name), 0o755)
+  }
   const node = join(root, "fake", "node")
   writeFileSync(
     node,
@@ -27,7 +30,7 @@ function writeCheckout(version: string): { readonly entry: string; readonly path
   )
   chmodSync(node, 0o755)
   // mise が PATH に無い環境にして、PATH の node へ落ちる経路で試す。
-  return { entry, path: `${join(root, "fake")}:/usr/bin:/bin` }
+  return { bin, path: `${join(root, "fake")}:/usr/bin:/bin` }
 }
 
 describe("package.json の engines", () => {
@@ -38,21 +41,21 @@ describe("package.json の engines", () => {
   })
 })
 
-describe("bin/tsukumo の node の版の確認", () => {
+describe.each(["tsukumo", "tsukumo-grid"])("bin/%s の node の版の確認", (name) => {
   it("下限より古い node なら案内を出して 1 で止まる", async () => {
-    const { entry, path } = writeCheckout("24.1.0")
+    const { bin, path } = writeCheckout("24.1.0")
 
-    const result = await runSubprocess(entry, [], { env: { PATH: path } })
+    const result = await runSubprocess(join(bin, name), [], { env: { PATH: path } })
 
     expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain("node 24.1.0 が古い")
+    expect(result.stderr).toContain(`${name}: node 24.1.0 が古い`)
     expect(result.stdout).toBe("")
   })
 
   it("下限を満たす node なら案内を出さずに起こす", async () => {
-    const { entry, path } = writeCheckout("26.10.0")
+    const { bin, path } = writeCheckout("26.10.0")
 
-    const result = await runSubprocess(entry, [], { env: { PATH: path } })
+    const result = await runSubprocess(join(bin, name), [], { env: { PATH: path } })
 
     expect(result).toMatchObject({ exitCode: 0, stdout: "ran\n", stderr: "" })
   })

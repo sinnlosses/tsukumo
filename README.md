@@ -250,8 +250,9 @@ pnpm run dev                   # pnpm run build のあと、start と同じ経�
                               #   （src/server/・src/shared/ を直したら上げ直す。docs/architecture/build.md）
 node scripts/capture/open-view.ts <URL>  # プロセスは動いたままタブだけ閉じたときに開き直す
 node scripts/capture/capture-view.ts --scene <場面> --paper-metric  # 紙面の物差し（色相の族・判決の頭の高さ・図の文字の最小 px など）を 1440x900 と 1920x1080 で数える
-pnpm run grid                  # 待ち受けていてタブもある部屋を iframe の格子に並べて Orca に開く。格子のタブが
-                              #   あるあいだ常駐し、再読み込みで並べ直す。タブを閉じると終わる
+tsukumo-grid [N]               # 部屋を iframe の格子に並べていまのホストのタブで開く。N を省くと動いている部屋を並べるだけ。
+                              #   N（1〜20）を渡すと打った場所で tsukumo を N 個起こして並べ、格子を閉じるか Ctrl-C で子ごと止める
+                              #   （子の出力は ~/.tsukumo/grid-log/ の下へ起動トークンを伏せて書き、7日で消す）
 pnpm run catalog               # 状態ごとの画面を撮り索引 HTML を書く（--only <名前>・--out・--help。`--` なし）。docs/guide/screen-tour.md
 node scripts/runtime/stop.ts   # 動いている tsukumo を一覧する（--port <n> でそれ1つだけ止める。pkill / killall は
                               #   hook が拒否する。どれも `node src/cli.ts` に見えて区別できないため）

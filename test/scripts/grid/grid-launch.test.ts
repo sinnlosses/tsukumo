@@ -1,0 +1,194 @@
+import { describe, expect, test } from "vitest"
+
+import {
+  type ChildStart,
+  createLineMasker,
+  decideChildStart,
+  expiredGridLogDirs,
+  gridLogDirName,
+  parseGridArguments,
+  settleStarts,
+} from "../../../scripts/grid/grid-launch.ts"
+import type { GridChild } from "../../../scripts/grid/room-grid.ts"
+import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
+
+const FAKE_TOKEN = "0123456789abcdef".repeat(3)
+const TOKEN_AFTER_T = /t=[0-9a-f]{48}(?![0-9a-f])/gu
+
+function child(index: number, pid: number): GridChild {
+  return { index, pid, logPath: `/架空/grid-log/${String(index)}.log` }
+}
+
+function location(port: number, pid: number): InstanceLocation {
+  return {
+    pid,
+    port,
+    url: `http://127.0.0.1:${String(port)}/?t=架空のトークン`,
+    cwd: "/架空/作業場",
+    head: undefined,
+    ppid: undefined,
+  }
+}
+
+function located(index: number, pid: number, port: number): ChildStart {
+  return { kind: "located", child: child(index, pid), location: location(port, pid) }
+}
+
+function failed(index: number, reason: "spawn-error" | "exited" | "timeout"): ChildStart {
+  return {
+    kind: "failed",
+    child: { index, logPath: `/架空/grid-log/${String(index)}.log` },
+    reason,
+  }
+}
+
+describe("parseGridArguments", () => {
+  test("N を省くと running", () => {
+    expect(parseGridArguments([])).toEqual({ kind: "running" })
+  })
+
+  test.each([
+    ["1", 1],
+    ["20", 20],
+  ])("N = %s は起こす数として受ける", (raw, count) => {
+    expect(parseGridArguments([raw])).toEqual({ kind: "spawn", count })
+  })
+
+  test.each([["0"], ["21"], ["-1"], ["1.5"], ["1e1"], ["0x10"], ["abc"], ["--help"], [" 3"]])(
+    "N = %j は使い方と範囲を返す",
+    (raw) => {
+      const parsed = parseGridArguments([raw])
+
+      expect(parsed.kind).toBe("usage")
+      expect(parsed).toMatchObject({ message: expect.stringContaining("1〜20") })
+    },
+  )
+
+  test("位置引数が2つなら使い方を返す", () => {
+    expect(parseGridArguments(["2", "3"]).kind).toBe("usage")
+  })
+})
+
+describe("decideChildStart", () => {
+  const spawned = child(1, 101)
+
+  test("子の pid の所在が出たら located", () => {
+    const live = [location(7328, 999), location(7327, 101)]
+
+    expect(decideChildStart({ child: spawned, live, exited: false, elapsedMs: 300 })).toEqual({
+      kind: "located",
+      child: spawned,
+      location: location(7327, 101),
+    })
+  })
+
+  test("所在が出たあとに終わった子も located のまま", () => {
+    const decided = decideChildStart({
+      child: spawned,
+      live: [location(7327, 101)],
+      exited: true,
+      elapsedMs: 60_000,
+    })
+
+    expect(decided?.kind).toBe("located")
+  })
+
+  test("所在より先に子が終わったら exited", () => {
+    expect(
+      decideChildStart({
+        child: spawned,
+        live: [location(7327, 999)],
+        exited: true,
+        elapsedMs: 60_000,
+      }),
+    ).toMatchObject({ kind: "failed", reason: "exited", child: { index: 1 } })
+  })
+
+  test("60 秒で所在が出なければ timeout、その手前はまだ待つ", () => {
+    const waiting = { child: spawned, live: [], exited: false }
+
+    expect(decideChildStart({ ...waiting, elapsedMs: 59_999 })).toEqual({ kind: "waiting" })
+    expect(decideChildStart({ ...waiting, elapsedMs: 60_000 })).toMatchObject({
+      kind: "failed",
+      reason: "timeout",
+    })
+  })
+})
+
+describe("settleStarts", () => {
+  test("全員 located なら開く", () => {
+    const starts = [located(1, 101, 7327), located(2, 102, 7328)]
+
+    expect(settleStarts(starts)).toEqual({ kind: "open", located: starts, failed: [] })
+  })
+
+  test("一部が failed でも開き、failed の理由とログのパスを残す", () => {
+    const outcome = settleStarts([located(1, 101, 7327), failed(2, "timeout")])
+
+    expect(outcome).toMatchObject({
+      kind: "open",
+      located: [{ child: { index: 1 } }],
+      failed: [{ reason: "timeout", child: { index: 2, logPath: "/架空/grid-log/2.log" } }],
+    })
+  })
+
+  test("全員 failed なら開かない", () => {
+    const starts = [failed(1, "spawn-error"), failed(2, "exited")]
+
+    expect(settleStarts(starts)).toEqual({ kind: "abort", failed: starts })
+  })
+})
+
+describe("createLineMasker", () => {
+  test("t= に続く 48 桁の16進だけを全部伏せ、ほかの16進の連なりは残す", () => {
+    const bareToken = FAKE_TOKEN.split("").toReversed().join("")
+    const shortRun = `t=${FAKE_TOKEN.slice(1)}`
+    const longRun = `t=${FAKE_TOKEN}0`
+    const input = [
+      `tsukumo: http://127.0.0.1:7327/?t=${FAKE_TOKEN}`,
+      `二つ目 http://127.0.0.1:7328/?a=1&t=${FAKE_TOKEN}&b=2 と t=${FAKE_TOKEN}.`,
+      `鍵ではない ${bareToken} ${shortRun} ${longRun}`,
+    ].join("\n")
+    const tokenCount = [...input.matchAll(TOKEN_AFTER_T)].length
+    const masker = createLineMasker()
+
+    const masked = masker.push(input) + masker.flush()
+
+    expect(tokenCount).toBe(3)
+    expect(masked.split("t=<伏せ>").length - 1).toBe(tokenCount)
+    expect([...masked.matchAll(TOKEN_AFTER_T)]).toEqual([])
+    expect(masked).toContain(bareToken)
+    expect(masked).toContain(shortRun)
+    expect(masked).toContain(longRun)
+  })
+
+  test("チャンクの境目で割れた起動トークンも、行がそろってから伏せて返す", () => {
+    const masker = createLineMasker()
+
+    const output = [
+      masker.push(`起動 http://127.0.0.1:7327/?t=${FAKE_TOKEN.slice(0, 20)}`),
+      masker.push(`${FAKE_TOKEN.slice(20)}\n次の行`),
+      masker.flush(),
+    ]
+
+    expect(output).toEqual(["", "起動 http://127.0.0.1:7327/?t=<伏せ>\n", "次の行"])
+  })
+})
+
+describe("expiredGridLogDirs", () => {
+  const now = Temporal.PlainDateTime.from("2026-12-05T12:00:00")
+
+  test("名前の日時から 7 日を過ぎたものだけを返し、読めない名前は返さない", () => {
+    const expired = gridLogDirName(now.subtract({ days: 7, hours: 1 }), 41)
+    const kept = gridLogDirName(now.subtract({ days: 6, hours: 23 }), 42)
+    const names = [expired, kept, "README", "2026-02-30-000000-1", "2026-11-01-000000"]
+
+    expect(expiredGridLogDirs(names, now)).toEqual([expired])
+  })
+
+  test("名前は <YYYY-MM-DD-HHmmss>-<pid>", () => {
+    expect(gridLogDirName(Temporal.PlainDateTime.from("2026-12-05T08:04:09"), 4321)).toBe(
+      "2026-12-05-080409-4321",
+    )
+  })
+})

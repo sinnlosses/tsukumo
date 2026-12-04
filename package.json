@@ -4,7 +4,8 @@
   "private": true,
   "description": "キャラクターと一緒に楽しく仕事をするためのターミナル環境",
   "bin": {
-    "tsukumo": "bin/tsukumo"
+    "tsukumo": "bin/tsukumo",
+    "tsukumo-grid": "bin/tsukumo-grid"
   },
   "type": "module",
   "scripts": {
@@ -13,7 +14,6 @@
     "dev": "pnpm run --silent build && node src/cli.ts --dev",
     "build": "pnpm run --silent css-types && node scripts/dev/build-ui.ts",
     "css-types": "hcm 'src/**/*.module.css' --outDir dist/css-module-type --logLevel silent --no-cache",
-    "grid": "node scripts/grid/open-room-grid.ts",
     "catalog": "pnpm run --silent build && node scripts/capture/capture-catalog.ts",
     "typecheck": "pnpm run css-types && tsc --noEmit",
     "theme:build": "astryx theme build src/browser/components/ui/theme-root/tsukumo-theme.ts --out src/browser/components/ui/theme-root/built/tsukumo.css",

@@ -100,6 +100,12 @@ const DYNAMIC_COMMAND_SITES = [
       "別のチェックアウトの `bin/tsukumo`（sh の薄い包みで、最後に node の `src/cli.ts` を起こす）",
   },
   {
+    file: "scripts/grid/spawn-children.ts",
+    commands: ["node"],
+    reason:
+      "格子と同じチェックアウトの `bin/tsukumo` の絶対パス（sh の薄い包みで、最後に node の `src/cli.ts` を起こす）",
+  },
+  {
     file: "scripts/shared/port-listener.ts",
     commands: ["lsof", "ps"],
     reason: "ラッパー関数 `run` の中。呼ぶ側のリテラルは `run` の呼び出しとして別に照らす",

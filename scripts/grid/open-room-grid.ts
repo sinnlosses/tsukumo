@@ -1,7 +1,9 @@
-// 手元で並べて動いている部屋（tsukumo のビュー）を、iframe で格子に並べた1枚の HTML にして
-// いまのホスト（tsukumo と同じ設定で選ぶ）のタブで開く。並べるのは所在のファイルを書いた動いている tsukumo だけ。
+// 部屋（tsukumo のビュー）を、iframe で格子に並べた1枚の HTML にしていまのホスト（tsukumo と同じ設定で選ぶ）のタブで開く。
+// 並べるのは所在のファイルを書いた動いている tsukumo だけ。
 //
-// 使い方: node scripts/grid/open-room-grid.ts
+// 使い方: tsukumo-grid [N]
+// N を省くと、動いている部屋を並べるだけで、何も起こさず何も止めない。
+// N を渡すと、打った cwd で tsukumo を N 個子として起こし、その子の部屋だけを並べ、格子が終わるときに子もまとめて止める。
 //
 // 格子のページを開いているあいだ常駐する。127.0.0.1 の空きポート（OS に選ばせるので、tsukumo の
 // 探索範囲には入らない）で格子を配る小さな HTTP サーバになり、格子のページを読み込むたびに
@@ -11,7 +13,7 @@
 //
 // 終わるのは、格子のページが別れの合図を送ってから猶予のうちに次の読み込みが来なかったとき、
 // ホストに問うた格子のタブが2回続けて無いと分かったとき（ブラウザ・none は問えない）と Ctrl-C。
-// 合図の無い切断（タブの破棄・ホストがページを止めた・スリープ）では終わらない。動いている tsukumo の
+// 合図の無い切断（タブの破棄・ホストがページを止めた・スリープ）では終わらない。自分が起こしていない tsukumo の
 // プロセスは変えない。
 
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http"
@@ -32,6 +34,12 @@ import { createHost } from "../../src/wiring/host.ts"
 import { readLiveInstanceLocations } from "../shared/live-instance-location.ts"
 import { run } from "../shared/port-listener.ts"
 import {
+  type FailedStart,
+  type GridLaunchOutcome,
+  parseGridArguments,
+  settleStarts,
+} from "./grid-launch.ts"
+import {
   foldGridPresence,
   foldViewPresence,
   type GridPageEvent,
@@ -49,6 +57,7 @@ import {
   routeRoomGridRequest,
   type Room,
 } from "./room-grid.ts"
+import { launchGridChildren, prepareGridLogDir } from "./spawn-children.ts"
 
 /** 格子のサーバを待ち受けさせるホスト。tsukumo のビューサーバと同じく外からは届かせない。 */
 const BIND_HOST = "127.0.0.1"
@@ -58,6 +67,12 @@ const TICK_INTERVAL_MS = 1_000
 
 /** 格子のタブがまだあるかをホストに問う間隔。 */
 const CHECK_SHOWN_INTERVAL_MS = 3_000
+
+const FAILED_REASON_LABELS = {
+  "spawn-error": "起こせなかった",
+  exited: "所在を書く前に終わった",
+  timeout: "待っても所在が出なかったので止めた",
+} satisfies Record<FailedStart["reason"], string>
 
 /** 格子のサーバが要求に答えるのに要るもの。`record` は事象を畳んだあとの状態を返す。 */
 type GridPage = {
@@ -69,19 +84,24 @@ type GridPage = {
 await main()
 
 async function main(): Promise<void> {
+  const args = parseGridArguments(process.argv.slice(2))
+  if (args.kind === "usage") {
+    process.stderr.write(args.message)
+    process.exit(2)
+  }
   const config = readConfig(process.env)
   const host = createHost(config.host, config.cmuxWorkspaceId)
   const key = createStartupToken()
-  const source = { kind: "running" } satisfies RoomSource
+  let source: RoomSource = { kind: "running" }
+  let stopChildren: () => Promise<void> = noChildrenToStop
   let presence: GridPresence = INITIAL_GRID_PRESENCE
   let shown: ShowViewResult | undefined
   let stopping = false
 
-  const page = { key, source, record } satisfies GridPage
   const server = createServer((request, response) => {
     // 読み込み1回の失敗で常駐プロセスを落とさない。受け止めるのはここ1箇所。
     try {
-      respond(request, response, page)
+      respond(request, response, { key, source, record } satisfies GridPage)
     } catch (error) {
       process.stderr.write(`格子を組み立てられなかった: ${errorMessage(error)}\n`)
       if (!response.headersSent) {
@@ -118,6 +138,7 @@ async function main(): Promise<void> {
     }
     server.closeAllConnections()
     server.close()
+    await stopChildren()
   }
 
   /**
@@ -149,21 +170,63 @@ async function main(): Promise<void> {
   }
 
   const port = await listen(server)
+  // 子を起こす前に受ける。待ちのあいだに格子だけが終わると、起こした子が残る。
+  // 1回目は片付けてから終わり、片付けが詰まっても2回目の Ctrl-C は既定どおりすぐ終わる。
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+    process.once(signal, () => {
+      void stop({ closeView: true })
+    })
+  }
+  let roomList = ""
+  if (args.kind === "spawn") {
+    const children = launchGridChildren(args.count, prepareGridLogDir())
+    stopChildren = children.stop
+    const outcome = settleStarts(await children.settled)
+    if (stopping) {
+      return
+    }
+    roomList = formatRoomList(outcome)
+    if (outcome.kind === "abort") {
+      process.stdout.write(roomList)
+      process.stderr.write("どの tsukumo も起きなかったので、格子を開かずに終わる\n")
+      await stop({ closeView: false })
+      process.exit(1)
+    }
+    source = { kind: "spawned", children: outcome.located.map((start) => start.child) }
+  }
   const url = `http://${BIND_HOST}:${String(port)}${roomGridPath(key)}`
-  process.stdout.write(`格子の URL: ${url}\n`)
+  process.stdout.write(`格子の URL: ${url}\n${roomList}`)
   shown = await host.showView(url)
   if (shown.kind === "failed") {
     process.stderr.write(`格子のタブを開けなかった: ${shown.reason}\n`)
   } else if (shown.checkShown !== undefined) {
     void watchView(shown.checkShown)
   }
-  // 1回目は片付けてから終わり、片付けが詰まっても2回目の Ctrl-C は既定どおりすぐ終わる。
-  for (const signal of ["SIGINT", "SIGTERM"] as const) {
-    process.once(signal, () => {
-      void stop({ closeView: true })
-    })
-  }
   process.stdout.write("再読み込みで並べ直す。格子のタブを閉じるか Ctrl-C で終わる\n")
+}
+
+function noChildrenToStop(): Promise<void> {
+  return Promise.resolve()
+}
+
+/** 起こした子を番号の順に1行ずつ並べる。部屋の URL（起動トークン入り）は入れない。 */
+function formatRoomList(outcome: GridLaunchOutcome): string {
+  const rows = [
+    ...(outcome.kind === "open" ? outcome.located : []).map((start) => ({
+      index: start.child.index,
+      text: `${roomName(start.location.port)}（ポート ${String(start.location.port)}）`,
+      logPath: start.child.logPath,
+    })),
+    ...outcome.failed.map((start) => ({
+      index: start.child.index,
+      text: FAILED_REASON_LABELS[start.reason],
+      logPath: start.child.logPath,
+    })),
+  ]
+  return rows
+    .toSorted((a, b) => a.index - b.index)
+    .map((row) => `${String(row.index)}. ${row.text}  ログ: ${row.logPath}\n`)
+    .join("")
 }
 
 /** OS に空きポートを選ばせて待ち受け、そのポート番号を返す。待ち受けられなければ即時終了。 */

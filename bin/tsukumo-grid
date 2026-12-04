@@ -1,0 +1,24 @@
+#!/bin/sh
+# pnpm のグローバル導入が作るシムはこのシバン行を読んで処理系を決めるので、node のシバンに戻さない。
+set -eu
+
+resolve_target() {
+  target=$1
+  while [ -L "$target" ]; do
+    dir=$(CDPATH= cd -P -- "$(dirname "$target")" && pwd)
+    link=$(readlink "$target")
+    case "$link" in
+      /*) target=$link ;;
+      *) target="$dir/$link" ;;
+    esac
+  done
+  dir=$(CDPATH= cd -P -- "$(dirname "$target")" && pwd)
+  printf '%s/%s\n' "$dir" "$(basename "$target")"
+}
+
+self=$(resolve_target "$0")
+root=$(CDPATH= cd -P -- "$(dirname "$self")/.." && pwd)
+caller=tsukumo-grid
+. "$(dirname "$self")/select-node.sh"
+
+exec "$node" "$root/scripts/grid/open-room-grid.ts" "$@"
