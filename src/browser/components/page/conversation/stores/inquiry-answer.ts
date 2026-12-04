@@ -81,7 +81,7 @@ type InquiryCommon = {
   /** いま見ているのが最後の1問か（答えると全問ぶんを送る）。 */
   readonly last: boolean
   readonly options: readonly InquiryOptionRow[]
-  /** 詳細のサーフェスに出す選択肢。触った選択肢、無ければ最後に選んだもの。どちらも無ければ `none`（詳細は出さない）。 */
+  /** 詳細のサーフェスに出す選択肢。触った選択肢、無ければ選んだもののうち札の並びで最後のもの。どちらも無ければ `none`（詳細は出さない）。 */
   readonly focusedLabel: InquiryFocusedLabel
   readonly onFocus: (label: string) => void
   /** 「これで答える」を押せるか（何も選ばず何も書いていなければ押せない）。 */
@@ -403,9 +403,11 @@ function questionModel(
       // 単一選択は選び直しで置き換え、複数選択は押すたびに入り切りする。
       // どちらも選んだ時点で送らない（送るのは「これで答える」と入力欄の「答える」だけ）。
       const next = question.multiSelect
-        ? selected.includes(label)
-          ? selected.filter((candidate) => candidate !== label)
-          : [...selected, label]
+        ? options
+            .map((row) => row.label)
+            .filter((candidate) =>
+              candidate === label ? !selected.includes(candidate) : selected.includes(candidate),
+            )
         : [label]
       draft.setAnswer({
         index,

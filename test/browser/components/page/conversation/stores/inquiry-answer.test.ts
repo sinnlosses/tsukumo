@@ -298,6 +298,47 @@ describe("useInquiryAnswer の質問の答え方", () => {
 
   it.each([
     {
+      name: "送られた順でも押した順でもなく番号の順",
+      options: ["C案", "A案", "B案"],
+      pressed: ["B案", "C案", "A案"],
+      written: "",
+      answer: chosen("A案", "B案", "C案"),
+    },
+    {
+      name: "入力欄に書いた答えはその末尾",
+      options: ["C案", "A案", "B案"],
+      pressed: ["B案", "C案", "A案"],
+      written: "架空の補足",
+      answer: chosen("A案", "B案", "C案", "架空の補足"),
+    },
+    {
+      name: "おすすめが先頭",
+      options: ["A案", "B案 (Recommended)"],
+      pressed: ["A案", "B案 (Recommended)"],
+      written: "",
+      answer: chosen("B案 (Recommended)", "A案"),
+    },
+  ])("複数選択の答えは札の並びで送る: $name", ({ options, pressed, written, answer }) => {
+    const { result, calls } = renderRecording([
+      questionPending([
+        question({ multiSelect: true, options: options.map((label) => option(label)) }),
+      ]),
+    ])
+
+    for (const label of pressed) {
+      act(() => asking(result.current).onToggle(label))
+    }
+    act(() =>
+      written === ""
+        ? asking(result.current).onAnswer()
+        : asking(result.current).onAnswerWithText(written),
+    )
+
+    expect(calls).toEqual([answered(answer)])
+  })
+
+  it.each([
+    {
       name: "単一選択では選択と排他で、前後の空白を落として送る",
       multiSelect: false,
       written: "  架空の自由な答え  ",
