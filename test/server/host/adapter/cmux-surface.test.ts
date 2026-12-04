@@ -4,6 +4,7 @@ import {
   parseCmuxBrowserSurfaces,
   parseCmuxCallerPane,
   parseCmuxCreatedSurface,
+  parseCmuxSurfacePresence,
 } from "../../../../src/server/host/adapter/cmux-surface.ts"
 import { parseJson } from "../../../../src/shared/utils/parse-json.ts"
 
@@ -58,6 +59,46 @@ describe("parseCmuxBrowserSurfaces", () => {
     expect(parseCmuxBrowserSurfaces({ windows: "x" })).toEqual([])
     expect(parseCmuxBrowserSurfaces(undefined)).toEqual([])
     expect(parseCmuxBrowserSurfaces("not-json")).toEqual([])
+  })
+})
+
+describe("parseCmuxSurfacePresence", () => {
+  function treeWith(surfaces: readonly unknown[]): unknown {
+    return { windows: [{ workspaces: [{ panes: [{ surfaces }] }] }] }
+  }
+
+  it("同じ ref のブラウザのタブがあれば shown", () => {
+    const value = treeWith([
+      { ref: "surface:1", type: "terminal" },
+      { ref: "surface:2", type: "browser", url: "http://127.0.0.1:7327/" },
+    ])
+
+    expect(parseCmuxSurfacePresence(value, "surface:2")).toEqual({ kind: "shown" })
+  })
+
+  it("url が null のブラウザのタブも、ブラウザでない型も、ref が同じなら shown", () => {
+    const value = treeWith([
+      parseJson('{"ref":"surface:5","type":"browser","url":null}'),
+      { ref: "surface:6", type: "markdown" },
+    ])
+
+    expect(parseCmuxSurfacePresence(value, "surface:5")).toEqual({ kind: "shown" })
+    expect(parseCmuxSurfacePresence(value, "surface:6")).toEqual({ kind: "shown" })
+  })
+
+  it("別の ref のタブしか無い・windows が空なら gone", () => {
+    const value = treeWith([{ ref: "surface:3", type: "browser", url: "http://a/" }])
+
+    expect(parseCmuxSurfacePresence(value, "surface:2")).toEqual({ kind: "gone" })
+    expect(parseCmuxSurfacePresence({ windows: [] }, "surface:2")).toEqual({ kind: "gone" })
+  })
+
+  it("JSON として読めなかった値・windows の無いオブジェクトは failed", () => {
+    const failed = { kind: "failed", reason: "タブ一覧を読めない" }
+
+    expect(parseCmuxSurfacePresence(undefined, "surface:2")).toEqual(failed)
+    expect(parseCmuxSurfacePresence({}, "surface:2")).toEqual(failed)
+    expect(parseCmuxSurfacePresence({ windows: "x" }, "surface:2")).toEqual(failed)
   })
 })
 

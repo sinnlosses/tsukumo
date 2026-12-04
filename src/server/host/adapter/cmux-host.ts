@@ -9,6 +9,7 @@
 //              無ければ cmux --json identify の caller.pane_ref のペインへ
 //              cmux --json new-surface --type browser --pane <pane_ref> --url <url> --focus true
 //   close    → cmux close-surface --surface <ref>（ブラウザのタブなので --force は付けない）
+//   checkShown → cmux --json tree --workspace <id> にその ref のタブがあるか
 //   openFile → cmux open <絶対パス> --focus true（cmux のファイルのプレビューのタブに開く）
 //
 // URL のクエリを見比べないのは、起動ごとにトークンが変わるため（`?t=<起動トークン>`）。同じ場所を指すタブは貼り直して1つに保つ。
@@ -22,11 +23,12 @@ import { isObjectType } from "remeda"
 
 import { parseJson } from "../../../shared/utils/parse-json.ts"
 import { isMissingFileError } from "../../adapter/lib/missing-file-error.ts"
-import type { Host, HostResult, ShowViewResult } from "../core/host.ts"
+import type { Host, HostResult, ShowViewResult, ViewPresence } from "../core/host.ts"
 import {
   parseCmuxBrowserSurfaces,
   parseCmuxCallerPane,
   parseCmuxCreatedSurface,
+  parseCmuxSurfacePresence,
 } from "./cmux-surface.ts"
 
 const CMUX_COMMAND = "cmux"
@@ -50,7 +52,11 @@ export function createCmuxHost(options: { readonly workspaceId?: string }): Host
 async function showView(url: string, workspaceArgs: readonly string[]): Promise<ShowViewResult> {
   const result = await openOrReuseView(url, workspaceArgs)
   return result.kind === "ok"
-    ? { kind: "ok", close: () => closeSurface(result.ref) }
+    ? {
+        kind: "ok",
+        close: () => closeSurface(result.ref),
+        checkShown: () => checkSurfaceShown(result.ref, workspaceArgs),
+      }
     : { kind: "failed", reason: result.reason }
 }
 
@@ -109,6 +115,16 @@ async function openSurface(url: string): Promise<ViewResult> {
 async function closeSurface(ref: string): Promise<HostResult> {
   const result = await runCmux(["close-surface", "--surface", ref], "タブを閉じる")
   return result.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: result.reason }
+}
+
+async function checkSurfaceShown(
+  ref: string,
+  workspaceArgs: readonly string[],
+): Promise<ViewPresence> {
+  const listed = await runCmux(["--json", "tree", ...workspaceArgs], "タブ一覧を取得する")
+  return listed.kind === "ok"
+    ? parseCmuxSurfacePresence(parseJson(listed.stdout), ref)
+    : { kind: "failed", reason: listed.reason }
 }
 
 /**

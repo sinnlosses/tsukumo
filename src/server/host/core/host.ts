@@ -4,7 +4,7 @@
 //
 // 失敗を例外にしない。ホストのコマンドが無い環境ではその操作を諦めて動作を続けるので、成否を戻り値で返す。
 //
-// 操作は「ビューを見せる」と「ファイルを開く」の2つだけ（見せたビューを閉じる手段は「見せる」の結果に付く）。
+// 操作は「ビューを見せる」と「ファイルを開く」の2つだけ（見せたビューを閉じる手段と、まだ見えているかを問う手段は「見せる」の結果に付く）。
 // 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」と「レポートに書かれたファイルをホストのエディタで開く」に絞ってある。
 
 /** ホストへの依頼の結果。失敗しても呼び出し側は続行できる。 */
@@ -12,9 +12,22 @@ export type HostResult =
   | { readonly kind: "ok" }
   | { readonly kind: "failed"; readonly reason: string }
 
-/** ビューを見せた結果。見せられたときは、そのビューを閉じる手段が付く。 */
+/** 見せたビューがまだホストにあるか。`failed` は問い合わせそのものが失敗し、有無が分からない。 */
+export type ViewPresence =
+  | { readonly kind: "shown" }
+  | { readonly kind: "gone" }
+  | { readonly kind: "failed"; readonly reason: string }
+
+/**
+ * ビューを見せた結果。見せられたときは、そのビューを閉じる手段と、まだ見えているかを問う手段が付く。
+ * 問えないホストは `checkShown` を持たない。
+ */
 export type ShowViewResult =
-  | { readonly kind: "ok"; readonly close: () => Promise<HostResult> }
+  | {
+      readonly kind: "ok"
+      readonly close: () => Promise<HostResult>
+      readonly checkShown?: () => Promise<ViewPresence>
+    }
   | { readonly kind: "failed"; readonly reason: string }
 
 export type Host = {

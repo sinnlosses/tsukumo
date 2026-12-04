@@ -49,4 +49,13 @@ describe("readInstanceLocation", () => {
     expect(readInstanceLocation(withoutHead)?.pid).toBe(process.pid)
     expect(readInstanceLocation(withoutHead)?.head).toBeUndefined()
   })
+
+  test("ppid の欄を読み、欄の無い古いファイルは undefined で読む", () => {
+    const withParent = put("333.json", { ...location(process.pid), ppid: 4241 })
+    const withoutParent = put("444.json", location(process.pid))
+
+    expect(readInstanceLocation(withParent)?.ppid).toBe(4241)
+    expect(readInstanceLocation(withoutParent)?.pid).toBe(process.pid)
+    expect(readInstanceLocation(withoutParent)?.ppid).toBeUndefined()
+  })
 })

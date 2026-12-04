@@ -24,6 +24,13 @@ export const instanceLocationSchema = z.object({
     .string()
     .optional()
     .transform((head) => head),
+  /** 所在を書いたプロセスの `process.ppid`。古いファイルは欠く。 */
+  ppid: z
+    .number()
+    .int()
+    .positive()
+    .optional()
+    .transform((ppid) => ppid),
 })
 
 /** 動いている tsukumo の所在。 */

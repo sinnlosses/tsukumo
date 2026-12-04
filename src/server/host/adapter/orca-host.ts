@@ -7,6 +7,8 @@
 //   showView → orca tab list --json でオリジンとパスが同じタブを探し、
 //              あれば orca goto --url <新しい URL> --page <pageId> --json、
 //              無ければ orca tab create --url <url> --json
+//   checkShown → orca tab list --json にそのページIDのタブがあるか
+//              （`--worktree` は付けず、`tab create` と同じ範囲を見る）
 //   openFile → orca file open <path> --json（行番号を渡す引数は無い）。
 //              `--worktree` は省き、cwd から作業ツリーを推してもらう。
 //              tsukumo は起こしたディレクトリでそのまま動くので、この execFile の cwd（既定は tsukumo 自身の process.cwd()）がそのまま合う（`orca agent-context --json` で実測）。
@@ -21,9 +23,9 @@ import { isObjectType } from "remeda"
 
 import { parseJson } from "../../../shared/utils/parse-json.ts"
 import { isMissingFileError } from "../../adapter/lib/missing-file-error.ts"
-import type { Host, HostResult, ShowViewResult } from "../core/host.ts"
+import type { Host, HostResult, ShowViewResult, ViewPresence } from "../core/host.ts"
 import { readOrcaFailure } from "./orca-failure.ts"
-import { type OrcaTab, parseOrcaCreatedPageId, parseOrcaTabList } from "./orca-tab.ts"
+import { parseOrcaCreatedPageId, parseOrcaTabList, parseOrcaTabPresence } from "./orca-tab.ts"
 
 const ORCA_COMMAND = "orca"
 
@@ -35,70 +37,14 @@ export function createOrcaHost(): Host {
   return { showView: (url) => showView(url), openFile: (path) => openFile(path) }
 }
 
-export type { OrcaTab } from "./orca-tab.ts"
-
-/**
- * タブを一覧する。
- * `"all"` はすべての作業ツリーのタブ（`--worktree` を付けないと今の作業ツリーのタブしか返らない）、`{ worktreePath }` はその作業ツリーのタブだけ。
- *
- * `"all"` は、しばらく表示していない作業ツリーのタブを落とすことがある（止まっているページは一覧に出ないか、`url` が空で出る）。
- * 作業ツリーを名指しして聞くとそのページが起き、何度か聞き直すうちに `url` が埋まる。
- * 一覧が取れない・形が想定と違う要素は境界で弾く。
- */
-export async function listTabs(
-  scope: "all" | { readonly worktreePath: string },
-): Promise<
-  | { readonly kind: "ok"; readonly tabs: readonly OrcaTab[] }
-  | { readonly kind: "failed"; readonly reason: string }
-> {
-  const worktree = scope === "all" ? "all" : `path:${scope.worktreePath}`
-  const listed = await runOrca(
-    ["tab", "list", "--worktree", worktree, "--json"],
-    "タブ一覧を取得する",
-  )
-  if (listed.kind === "failed") {
-    return { kind: "failed", reason: listed.reason }
-  }
-
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(listed.stdout)
-  } catch {
-    // JSON の読み失敗は、下の kind: "failed" の理由に畳む
-    return { kind: "failed", reason: "タブ一覧の JSON を読めない" }
-  }
-
-  return { kind: "ok", tabs: parseOrcaTabList(parsed) }
-}
-
-/** 新しいタブを開き、そのページIDを返す。 */
-export async function openTab(
-  url: string,
-): Promise<
-  | { readonly kind: "ok"; readonly pageId: string }
-  | { readonly kind: "failed"; readonly reason: string }
-> {
-  const created = await runOrca(["tab", "create", "--url", url, "--json"], "タブを開く")
-  if (created.kind === "failed") {
-    return { kind: "failed", reason: created.reason }
-  }
-
-  const pageId = parseOrcaCreatedPageId(parseJson(created.stdout))
-  return pageId === undefined
-    ? { kind: "failed", reason: "作ったタブのページIDを読めない" }
-    : { kind: "ok", pageId }
-}
-
-/** ページIDを名指ししてタブを閉じる。 */
-export async function closeTab(pageId: string): Promise<HostResult> {
-  const result = await runOrca(["tab", "close", "--page", pageId, "--json"], "タブを閉じる")
-  return result.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: result.reason }
-}
-
 async function showView(url: string): Promise<ShowViewResult> {
   const result = await openOrReuseView(url)
   return result.kind === "ok"
-    ? { kind: "ok", close: () => closeTab(result.pageId) }
+    ? {
+        kind: "ok",
+        close: () => closeTab(result.pageId),
+        checkShown: () => checkTabShown(result.pageId),
+      }
     : { kind: "failed", reason: result.reason }
 }
 
@@ -122,6 +68,37 @@ async function openOrReuseView(
   }
 
   return openTab(url)
+}
+
+/** 新しいタブを開き、そのページIDを返す。 */
+async function openTab(
+  url: string,
+): Promise<
+  | { readonly kind: "ok"; readonly pageId: string }
+  | { readonly kind: "failed"; readonly reason: string }
+> {
+  const created = await runOrca(["tab", "create", "--url", url, "--json"], "タブを開く")
+  if (created.kind === "failed") {
+    return { kind: "failed", reason: created.reason }
+  }
+
+  const pageId = parseOrcaCreatedPageId(parseJson(created.stdout))
+  return pageId === undefined
+    ? { kind: "failed", reason: "作ったタブのページIDを読めない" }
+    : { kind: "ok", pageId }
+}
+
+/** ページIDを名指ししてタブを閉じる。 */
+async function closeTab(pageId: string): Promise<HostResult> {
+  const result = await runOrca(["tab", "close", "--page", pageId, "--json"], "タブを閉じる")
+  return result.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: result.reason }
+}
+
+async function checkTabShown(pageId: string): Promise<ViewPresence> {
+  const listed = await runOrca(["tab", "list", "--json"], "タブ一覧を取得する")
+  return listed.kind === "ok"
+    ? parseOrcaTabPresence(parseJson(listed.stdout), pageId)
+    : { kind: "failed", reason: listed.reason }
 }
 
 /**
