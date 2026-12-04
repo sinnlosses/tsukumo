@@ -2,7 +2,8 @@
 
 .presets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  /* 列の下限は、見本の1行（領域のチップ・間・2字の名前）に見本と札の左右の余白を足した幅より狭くしない。狭いと見本の字が地からはみ出す。 */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr));
   gap: var(--inline-group);
   margin-bottom: var(--stack-tight);
 }
@@ -27,10 +28,10 @@
   display: flex;
   align-items: center;
   gap: var(--inline-control);
-  flex-wrap: wrap;
   min-width: 0;
   min-height: 40px;
-  padding: var(--inline-control) var(--inline-group);
+  padding: var(--inline-control);
+  white-space: nowrap;
   border-radius: var(--radius-md);
   font-size: var(--font-label);
 }
