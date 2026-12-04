@@ -9,7 +9,7 @@
 import { Menu } from "lucide-react"
 import { useId, type ReactElement, type ReactNode } from "react"
 
-import { useCloseWhenWide } from "../../../../hooks/use-close-when-wide.ts"
+import { useCloseOnPhoneWidthChange } from "../../../../hooks/use-close-on-phone-width-change.ts"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TabList } from "../../../ui/tab-list/tab-list.tsx"
 import type { NavDrawerView } from "../hooks/use-screen-nav.ts"
@@ -52,7 +52,7 @@ type NavDrawerProps = {
 
 export function NavDrawer(props: NavDrawerProps): ReactElement {
   const { drawer } = props
-  useCloseWhenWide(drawer.open, drawer.onClose)
+  useCloseOnPhoneWidthChange(drawer.open, drawer.onClose)
   return (
     <Dialog
       open={drawer.open}

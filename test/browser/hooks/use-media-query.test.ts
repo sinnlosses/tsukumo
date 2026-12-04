@@ -3,52 +3,7 @@ import { StrictMode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { useMediaQuery } from "../../../src/browser/hooks/use-media-query.ts"
-
-class FakeMediaQueryList extends EventTarget implements MediaQueryList {
-  onchange = null
-  listening = 0
-  readonly media: string
-  readonly read: () => boolean
-  constructor(media: string, read: () => boolean) {
-    super()
-    this.media = media
-    this.read = read
-  }
-  get matches(): boolean {
-    return this.read()
-  }
-  override addEventListener(...args: Parameters<EventTarget["addEventListener"]>): void {
-    this.listening += 1
-    super.addEventListener(...args)
-  }
-  override removeEventListener(...args: Parameters<EventTarget["removeEventListener"]>): void {
-    this.listening -= 1
-    super.removeEventListener(...args)
-  }
-  addListener(): void {}
-  removeListener(): void {}
-}
-
-function stubMediaQuery(initial: boolean) {
-  const lists: FakeMediaQueryList[] = []
-  let matches = initial
-  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
-    const list = new FakeMediaQueryList(query, () => matches)
-    lists.push(list)
-    return list
-  })
-  return {
-    change(next: boolean): void {
-      matches = next
-      for (const list of lists) {
-        list.dispatchEvent(new Event("change"))
-      }
-    },
-    listening(): number {
-      return lists.reduce((sum, list) => sum + list.listening, 0)
-    },
-  }
-}
+import { stubMediaQuery } from "../phone-width.ts"
 
 afterEach(() => {
   vi.restoreAllMocks()

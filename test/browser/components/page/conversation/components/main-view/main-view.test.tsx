@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { LATEST_VIEWED_SPEECH } from "../../../../../../../src/browser/components/page/conversation/domain/pinned-speech.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { useViewedSpeech } from "../../../../../../../src/browser/components/page/conversation/stores/viewed-speech.ts"
+import { useWorkStripSteps } from "../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type {
@@ -33,7 +34,7 @@ import {
   workPlanRecord,
 } from "../../../../../../fixture/session-record.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
-import { stubPhoneWidth } from "../../../../../phone-width.ts"
+import { stubMediaQuery, stubPhoneWidth } from "../../../../../phone-width.ts"
 import { putState } from "../../../../../session-store.ts"
 
 beforeAll(async () => {
@@ -615,6 +616,40 @@ describe("MainView（プログレスバーのいまの手順の一文）", () =>
     renderMainView([...RECORDS, reportRecord("架空の結論")])
 
     expect(document.querySelector("[data-work-strip-now]")).toBeNull()
+  })
+})
+
+describe("MainView（狭い画面の境をまたいだときの手順）", () => {
+  afterEach(() => {
+    useWorkStripSteps.setState(useWorkStripSteps.getInitialState(), true)
+  })
+
+  it("広い画面で開いた「手順」は、狭めて広げ戻すと閉じている", () => {
+    const media = stubMediaQuery(false)
+    renderMainView(
+      [
+        requestRecord({ text: "架空の依頼", turnId: 0 }),
+        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+        toolRecord({ name: "Bash", input: { command: "架空のコマンド" } }),
+      ],
+      { kind: "running", startedAt: 0 },
+    )
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
+    })
+    expect(screen.queryByRole("region", { name: "依頼の手順" })).not.toBeNull()
+
+    act(() => {
+      media.change(true)
+    })
+    act(() => {
+      media.change(false)
+    })
+
+    expect(screen.queryByRole("region", { name: "依頼の手順" })).toBeNull()
+    expect(screen.getByRole("button", { name: /^手順 \d+件$/ }).getAttribute("aria-expanded")).toBe(
+      "false",
+    )
   })
 })
 

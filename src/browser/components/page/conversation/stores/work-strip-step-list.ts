@@ -60,6 +60,8 @@ type WorkStripStepsState = {
   readonly closePhase: () => void
   /** 全体の詳細だけを閉じる。フェーズの詳細は触らない。 */
   readonly closeSteps: () => void
+  /** 手順の一覧もフェーズの詳細も閉じる。 */
+  readonly close: () => void
   /** 畳んだ「済んだ n フェーズ」を開く。 */
   readonly expandDone: (exchange: number) => void
   /** 今のフェーズの手順を全部開く。 */
@@ -123,6 +125,9 @@ export const useWorkStripSteps = create<WorkStripStepsState>()((set) => ({
   },
   closeSteps: () => {
     set((state) => (state.opened.kind === "steps" ? { opened: { kind: "closed" } } : state))
+  },
+  close: () => {
+    set({ opened: { kind: "closed" } })
   },
   expandDone: (exchange) => {
     set((state) => withSteps(state, exchange, () => ({ doneExpanded: true })))

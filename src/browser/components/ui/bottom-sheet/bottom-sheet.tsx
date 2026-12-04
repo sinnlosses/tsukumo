@@ -1,11 +1,11 @@
-// 狭い画面（760px 以下）で下から上がる板。中身は Astryx の `BottomSheet` で、持つのは頭・中・下端の並べ方と、開閉の写しと、広い画面になったら閉じる動きだけ。
+// 狭い画面（760px 以下）で下から上がる板。中身は Astryx の `BottomSheet` で、持つのは頭・中・下端の並べ方と、開閉の写しと、狭い画面の境をまたいだら閉じる動きだけ。
 //
 // 高さの上限から引く頭の高さは、置き方の外から `--phone-head-height` で受ける。
 
 import { BottomSheet as AstryxBottomSheet } from "@astryxdesign/core/BottomSheet"
 import type { ReactElement, ReactNode } from "react"
 
-import { useCloseWhenWide } from "../../../hooks/use-close-when-wide.ts"
+import { useCloseOnPhoneWidthChange } from "../../../hooks/use-close-on-phone-width-change.ts"
 import styles from "./bottom-sheet.module.css"
 
 /** 下端の口。無いときは下端ごと描かない。 */
@@ -27,7 +27,7 @@ export type BottomSheetProps = {
 const SHEET_HEIGHT = "min(600px, calc(100dvh - var(--phone-head-height, 0px)))"
 
 export function BottomSheet(props: BottomSheetProps): ReactElement {
-  useCloseWhenWide(props.open, props.onClose)
+  useCloseOnPhoneWidthChange(props.open, props.onClose)
 
   return (
     <AstryxBottomSheet

@@ -22,6 +22,7 @@ import { currentPhaseOf, type WorkPhase } from "../../../../../../shared/session
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
 import { RepositoryFileLinkProvider } from "../../../../../features/report/repository-link.tsx"
 import { useBeforePaintSync } from "../../../../../hooks/use-before-paint-sync.ts"
+import { useCloseOnPhoneWidthChange } from "../../../../../hooks/use-close-on-phone-width-change.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useCurrentTurnSteps } from "../../../../../stores/current-turn-step-list.ts"
@@ -33,6 +34,7 @@ import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { scrollerOf } from "../../../../../utils/scroller.ts"
 import { useAwaySeam } from "../../stores/away-seam.ts"
 import { type MainViewContent, useMainViewContent } from "../../stores/main-view-content.ts"
+import { useWorkStripSteps } from "../../stores/work-strip-step-list.ts"
 import { useStickToBottom } from "../hooks/use-stick-to-bottom.ts"
 import { Inquiry } from "../inquiry/inquiry.tsx"
 import { headNoticeOf, type HeadNoticeAction } from "./domain/head-notice.ts"
@@ -78,6 +80,11 @@ export function MainView(): ReactElement {
   const phase: WorkPhase =
     turnStepList.kind === "turn" ? currentPhaseOf(turnStepList.plan) : { kind: "none" }
   const phoneWidth = usePhoneWidth()
+  // 「手順」の面は狭い画面で外れても開閉が store に残るので、境をまたいでも外れないここで閉じる。
+  useCloseOnPhoneWidthChange(
+    useWorkStripSteps((state) => state.opened.kind !== "closed"),
+    useWorkStripSteps((state) => state.close),
+  )
   const rootRef = useRef<HTMLDivElement>(null)
   const carriedFocusRef = useRef(false)
 
