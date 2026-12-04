@@ -247,7 +247,6 @@ function showRendered(
   node.dataset["processed"] = "true"
   markThemed(node)
   alignClusterLabelsStart(node)
-  rendered.bindFunctions?.(node)
   return placeInMeasure(node)
 }
 

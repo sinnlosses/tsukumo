@@ -15,8 +15,7 @@ vi.mock("../../../../../src/browser/features/report/renderer/theme-color.ts", ()
 const scripts: Node[] = []
 
 const initialize = vi.fn<() => void>()
-const renderDiagram =
-  vi.fn<(id: string, code: string) => Promise<{ svg: string; bindFunctions: undefined }>>()
+const renderDiagram = vi.fn<(id: string, code: string) => Promise<{ svg: string }>>()
 
 let MermaidBlock: typeof MermaidBlockComponent
 
@@ -31,7 +30,6 @@ beforeEach(async () => {
   renderDiagram.mockImplementation((id: string, code: string) =>
     Promise.resolve({
       svg: `<svg id="${id}"><g marker-end="url(#${id}_arrow)"></g><text>${code}</text></svg>`,
-      bindFunctions: undefined,
     }),
   )
   vi.stubGlobal("mermaid", { initialize, render: renderDiagram })
@@ -157,7 +155,6 @@ describe("MermaidBlock の幅の段", () => {
     renderDiagram.mockImplementation((id: string, code: string) =>
       Promise.resolve({
         svg: `<svg id="${id}" viewBox="0 0 1000 400"><text>${code}</text></svg>`,
-        bindFunctions: undefined,
       }),
     )
     vi.spyOn(SVGElement.prototype, "getBoundingClientRect").mockImplementation(function (
@@ -257,7 +254,6 @@ describe("MermaidBlock の幅の段", () => {
           finish = () =>
             resolve({
               svg: `<svg id="${id}" viewBox="0 0 1000 400"><text>${source}</text></svg>`,
-              bindFunctions: undefined,
             })
         }),
     )

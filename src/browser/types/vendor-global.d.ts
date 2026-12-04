@@ -25,14 +25,11 @@ declare global {
        */
       readonly suppressErrorRendering: boolean
     }) => void
-    /** `id` は SVG の `id` と中の `<style>` の接頭辞になる。 */
-    readonly render: (
-      id: string,
-      code: string,
-    ) => Promise<{
-      readonly svg: string
-      readonly bindFunctions: ((element: Element) => void) | undefined
-    }>
+    /**
+     * `id` は SVG の `id` と中の `<style>` の接頭辞になる。
+     * 戻り値の `bindFunctions` は使わない。strict でも body 直下に `position: absolute` の `div.mermaidTooltip` を足し、狭い画面でページが縦に伸びる。
+     */
+    readonly render: (id: string, code: string) => Promise<{ readonly svg: string }>
   }
 
   /**
