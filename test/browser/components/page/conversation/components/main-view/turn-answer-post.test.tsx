@@ -65,6 +65,9 @@ describe("Turn（答えの投稿の「答え直す」）", () => {
     putSession(INITIAL_SESSION_STATE)
     const { container } = render(<Turn turn={folded} newest={false} freshReport={false} />)
 
-    expect(container.querySelectorAll("button")).toHaveLength(0)
+    const redo = [...container.querySelectorAll("button")].filter(
+      (button) => button.textContent === "答え直す",
+    )
+    expect(redo).toHaveLength(0)
   })
 })

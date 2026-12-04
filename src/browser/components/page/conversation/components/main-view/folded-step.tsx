@@ -120,7 +120,7 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
   )
   return (
     <>
-      {label === "final" ? (
+      {step.mark === "final" ? (
         <ExpandableHead
           body={body}
           turnId={props.turnId}
