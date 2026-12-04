@@ -1,7 +1,7 @@
 // 入力欄の上の帯をどれにするかと、空の入力欄の ↑ で移る先を、入力欄の状態から決める。
 
 /**
- * `<textarea>` の上の帯。接続が切れているあいだ・会話が終わったあと・`/clear` に続く文を止めたあと・答え待ち（お伺い）があるあいだ・見えていないお願いがあるあいだ・プロジェクトの設定を読まずに起きた代のあいだだけ出す（この順に先）。
+ * `<textarea>` の上の帯。接続が切れているあいだ・会話が終わったあと・`/clear` に続く文を止めたあと・進行中に送るキーで送らなかったあと・答え待ち（お伺い）があるあいだ・見えていないお願いがあるあいだ・プロジェクトの設定を読まずに起きた代のあいだだけ出す（この順に先）。
  * お願いは、次の一手の並びが出ているあいだは帯にせず、並びの見出しが持つ。
  * プロジェクトの設定を読まなかった知らせは、狭い画面でもほかの帯が無ければ出す。
  * 答えはメインビューのお伺いのカードで選ぶ（質問ならここに書いて送ってもよい）。
@@ -18,6 +18,7 @@ export type ComposerBand =
     }
   | { readonly kind: "disconnected"; readonly text: string }
   | { readonly kind: "clear-dropped"; readonly text: string }
+  | { readonly kind: "send-during-turn"; readonly text: string }
   | { readonly kind: "ended"; readonly text: string; readonly onRestart: () => void }
   | { readonly kind: "project-settings-skipped"; readonly text: string }
 
@@ -27,6 +28,8 @@ export type ComposerBandState = {
   readonly endedReason?: string
   /** `/clear` の続きがあって送らなかった文が、いまの下書きのままか。 */
   readonly clearDropped: boolean
+  /** ターンの進行中に送るキーで送らなかった下書きが、そのターンのまま残っているか。 */
+  readonly sendDuringTurn: boolean
   readonly phone: boolean
   readonly inquiry: "none" | "permission" | "denial" | "question"
   /** お伺いの帯の文言で、誰が聞いているかを言う主語（名前が無いパックでは空）。 */
@@ -61,6 +64,9 @@ export function composerBand(state: ComposerBandState, actions: ComposerBandActi
   }
   if (state.inquiry !== "question" && state.clearDropped) {
     return { kind: "clear-dropped", text: CLEAR_DROPPED_BAND_TEXT }
+  }
+  if (state.sendDuringTurn) {
+    return { kind: "send-during-turn", text: SEND_DURING_TURN_BAND_TEXT }
   }
   if (state.phone) {
     return projectSettingsBand(state.projectSettingsSkipped)
@@ -111,6 +117,8 @@ const DISCONNECTED_BAND_TEXT =
 
 const CLEAR_DROPPED_BAND_TEXT =
   "/clear のあとの文は捨てられるので、送っていません。/clear だけを送り、続きを書き直してください"
+
+const SEND_DURING_TURN_BAND_TEXT = "進行中は送れません（中断してから送ってください）"
 
 export const FAVOR_BAND_TEXT = "お願いが1件あります"
 

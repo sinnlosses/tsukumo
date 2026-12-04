@@ -124,6 +124,7 @@ export function useComposer(): ComposerModel {
   const requestSubject = characterName === undefined ? "" : `${characterName} への`
   const pendingActive = useSession((session) => session.state.pending.length > 0)
   const turnInProgress = useTurnRunning()
+  const finishedTurnCount = useSession((session) => session.state.finishedTurnCount)
   const restartRefused = useRestartRefused()
   const connected = useSession((session) => session.connection === "open")
   const linkLost = useSession((session) => session.linkLost)
@@ -131,6 +132,8 @@ export function useComposer(): ComposerModel {
   const projectSettingsSkipped = useSession((session) => session.state.projectSettingsSkipped)
   // 答え待ちの質問があるあいだ、入力欄は「依頼を書く場所」ではなく選択肢以外の答えを書く場所になる。
   const inquiry = useInquiryAnswer()
+  // 質問に答えている間はターンが進行中でも送れる（答えを待っているのは SDK のほう）。
+  const sendHeld = turnInProgress && inquiry.kind !== "question"
   const requestInquiryJump = useInquiryJump((state) => state.requestJump)
   const phone = usePhoneWidth()
   const slashCommands = useSession((session) => session.state.slashCommands)
@@ -140,6 +143,7 @@ export function useComposer(): ComposerModel {
   const replaceDraft = useComposerDraft((state) => state.replaceDraft)
   // `/clear` の続きがあって送らなかった文。下書きがこの文のままのあいだだけ帯を出す。
   const [blockedClearText, setBlockedClearText] = useState<string | undefined>(undefined)
+  const [sendDuringTurn, setSendDuringTurn] = useState<SendDuringTurn | undefined>(undefined)
   const jumpToFavor = useFavorJump()
   const favorShown = useFavorVisibility(favorBandShown)
   const favorIsWaiting = useFavorVisibility(favorWaiting)
@@ -229,6 +233,10 @@ export function useComposer(): ComposerModel {
     linkLost,
     endedReason,
     clearDropped: blockedClearText === draft.text.trim(),
+    sendDuringTurn:
+      sendHeld &&
+      sendDuringTurn?.draft === draft &&
+      sendDuringTurn.finishedTurnCount === finishedTurnCount,
     phone,
     inquiry: inquiry.kind,
     askerSubject,
@@ -287,9 +295,10 @@ export function useComposer(): ComposerModel {
           return false
         }
         event.preventDefault()
-        // 質問に答えている間はターンが進行中でも送れる（答えを待っているのは SDK のほう）。
-        if (!turnInProgress || inquiry.kind === "question") {
+        if (!sendHeld) {
           submit(event.shiftKey ? "new-request" : "aside-when-background")
+        } else if (draft.text.trim() !== "") {
+          setSendDuringTurn({ draft, finishedTurnCount })
         }
         return true
       },
@@ -322,7 +331,7 @@ export function useComposer(): ComposerModel {
     answering: inquiry.kind === "question",
     onSubmit: (event) => {
       event.preventDefault()
-      if (turnInProgress && inquiry.kind !== "question") {
+      if (sendHeld) {
         return
       }
       submit("aside-when-background")
@@ -337,6 +346,12 @@ export function useComposer(): ComposerModel {
     },
   }
 }
+
+/**
+ * 進行中に送るキーで送らなかったときの下書きと、そのときのターンの終わった数。
+ * 下書きは参照で比べる（打ち直して同じ字に戻しても帯を戻さない）。
+ */
+type SendDuringTurn = { readonly draft: Draft; readonly finishedTurnCount: number }
 
 const DRAFT_SAVE_DELAY_MS = 1000
 

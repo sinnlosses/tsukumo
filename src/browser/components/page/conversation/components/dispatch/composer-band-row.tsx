@@ -14,6 +14,7 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
     <>
       {(band.kind === "disconnected" ||
         band.kind === "clear-dropped" ||
+        band.kind === "send-during-turn" ||
         band.kind === "project-settings-skipped") && (
         <Text
           element="p"

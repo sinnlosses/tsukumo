@@ -285,6 +285,53 @@ describe("useComposer の送信", () => {
     expect(result.current.input.draft.text).toBe("架空の依頼")
   })
 
+  it.each([
+    ["Command+Enter", { meta: true }],
+    ["Command+Shift+Enter", { meta: true, shift: true }],
+  ])("ターンの進行中に %s を押すと、送れないことを帯で知らせ、下書きを残す", (_, modifiers) => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({ turn: { kind: "running", startedAt: 0 } }, (command) =>
+      calls.push(command),
+    )
+    type(result, "架空の依頼")
+    expect(result.current.band.kind).toBe("none")
+
+    press(result, key("Enter", modifiers))
+
+    expect(calls).toEqual([])
+    expect(result.current.input.draft.text).toBe("架空の依頼")
+    const band = result.current.band
+    expect(band.kind).toBe("send-during-turn")
+    expect(band.kind === "send-during-turn" && band.text).toContain("中断")
+  })
+
+  it("進行中の送れない知らせは、打つと消える", () => {
+    const { result } = renderUseComposer({ turn: { kind: "running", startedAt: 0 } })
+    type(result, "架空の依頼")
+    press(result, key("Enter", { meta: true }))
+
+    type(result, "架空の依頼を直す")
+
+    expect(result.current.band.kind).toBe("none")
+  })
+
+  it("進行中の送れない知らせは、ターンが終わると消え、続きのターンが始まっても戻らない", () => {
+    const { result } = renderUseComposer({ turn: { kind: "running", startedAt: 0 } })
+    type(result, "架空の依頼")
+    press(result, key("Enter", { meta: true }))
+
+    act(() => {
+      putState(stateWith({ turn: { kind: "idle" }, finishedTurnCount: 1 }))
+    })
+    expect(result.current.band.kind).toBe("none")
+
+    act(() => {
+      putState(stateWith({ turn: { kind: "running", startedAt: 0 }, finishedTurnCount: 1 }))
+    })
+    expect(result.current.band.kind).toBe("none")
+    expect(result.current.input.draft.text).toBe("架空の依頼")
+  })
+
   it("切断の帯は終了の帯より先に出る", () => {
     const { result } = renderUseComposer({ endedReason: "架空の理由" }, () => {})
     act(() => {
