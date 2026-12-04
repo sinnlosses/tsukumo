@@ -12,6 +12,7 @@
    そのため各部品の tsx がこのファイルも import し、このファイルのハッシュを自分の要素にも重ねて渡す。 */
 .screen-nav {
   position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: var(--space-xl);
@@ -20,6 +21,11 @@
   padding: 0 var(--space-2xl);
   border-bottom: var(--screen-nav-rule) solid var(--rule);
   background: color-mix(in srgb, var(--ground), var(--surface) 50%);
+}
+/* 会話以外の画面は文書が転がるので、帯を上端に貼り付ける。会話の画面は器の高さを固定して文書を転がさない。 */
+.screen-nav:not([data-screen="conversation"]) {
+  position: sticky;
+  top: 0;
 }
 /* 会話の画面の広い幅では、帯は背景の透ける面。背景は帯の裏まで広がるので、grid より前に出す。値は `conversation-layout/panel/panel.css`。 */
 @media (min-width: 761px) {
@@ -67,7 +73,6 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     gap: var(--inline-control);
-    z-index: 20;
     height: auto;
     margin: calc(-1 * var(--page-padding)) calc(-1 * var(--page-padding)) var(--page-padding);
     --screen-nav-phone-top: max(var(--space-sm), env(safe-area-inset-top));

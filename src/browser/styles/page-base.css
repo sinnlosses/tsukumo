@@ -1,3 +1,13 @@
+/* 上端に貼り付く帯（`.screen-nav`）の下へ、フォーカスの移った口が潜らないようにする。値は帯の外寸。 */
+html {
+  scroll-padding-top: calc(var(--screen-nav-height) + var(--screen-nav-rule));
+}
+@media (max-width: 760px) {
+  html {
+    scroll-padding-top: var(--phone-head-height, 0px);
+  }
+}
+
 body {
   margin: 0;
   padding: var(--page-padding);
