@@ -894,6 +894,7 @@
                                     "data-astryx-pressable": "",
                                     "data-emphasis": "solid",
                                     "aria-label": "送信",
+                                    "aria-disabled": "true",
                                     "type": "submit"
                                   },
                                   "children": [

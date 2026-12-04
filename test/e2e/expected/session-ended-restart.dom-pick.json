@@ -6,7 +6,7 @@
   ],
   "dispatch": [
     { "tag": "section", "attributes": { "data-region": "dispatch", "aria-label": "入力欄" }, "children": [
-      { "tag": "textarea", "attributes": { "aria-label": "依頼を書く", "value": "" } },
+      { "tag": "textarea", "attributes": { "aria-label": "依頼を書く", "value": "起こし直した会話への依頼（架空の依頼）" } },
       { "tag": "button", "attributes": { "type": "submit", "aria-label": "送信" } }
     ] }
   ]

@@ -155,6 +155,7 @@ describe("TurnStatus", () => {
     renderTurnStatus({ turn: { kind: "running", startedAt: 0 }, pending: [QUESTION_PENDING] })
 
     expect(screen.getByRole("button").dataset["emphasis"]).toBe("quiet")
+    expect(screen.getByRole("button").getAttribute("aria-disabled")).not.toBe("true")
 
     act(() => {
       useComposerDraft.getState().replaceDraft({ text: "架空の自由な答え", caret: 8 })
@@ -174,6 +175,27 @@ describe("TurnStatus", () => {
     renderTurnStatus({ chatMode: true })
     expect(screen.getByRole("button").title).toBe("⌘⏎ で送る")
   })
+
+  it("答え待ちが無ければ、打った字が無い（空白だけを含む）あいだ「送信」は押せず、打つと押せる", () => {
+    renderTurnStatus({})
+    const send = typedElement(
+      screen.getByRole("button", { name: "送信" }),
+      HTMLButtonElement,
+      "送信ボタン",
+    )
+    expect(send.getAttribute("aria-disabled")).toBe("true")
+
+    act(() => {
+      useComposerDraft.getState().replaceDraft({ text: "  \n", caret: 3 })
+    })
+    expect(send.getAttribute("aria-disabled")).toBe("true")
+
+    act(() => {
+      useComposerDraft.getState().replaceDraft({ text: "架空の依頼", caret: 5 })
+    })
+    expect(send.getAttribute("aria-disabled")).not.toBe("true")
+  })
+
   describe("API の知らせ（docs/architecture/display/input-box.md「入力欄」）", () => {
     it("失敗で終わったターンは「所要」ではなく「失敗」と理由の字を出す（色だけに頼らない）", () => {
       renderTurnStatus({

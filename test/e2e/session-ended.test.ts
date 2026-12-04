@@ -27,6 +27,7 @@ test.describe("会話が終わったあとの入力欄", () => {
     await restart.click()
 
     await restart.waitFor({ state: "detached" })
+    await textArea.fill("起こし直した会話への依頼（架空の依頼）")
     await expect.poll(() => room.page.locator('button[type="submit"]').isDisabled()).toBe(false)
     await room.settleAndMatchPickedWithMessages(ELAPSED_MS)
   })

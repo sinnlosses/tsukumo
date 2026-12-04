@@ -52,7 +52,10 @@ type TurnStatusAction =
       readonly kind: "send"
       readonly label: string
       readonly emphasis: "solid" | "quiet"
-      /** サーバと切れている間と、会話が終わったあとは押せない。 */
+      /**
+       * サーバと切れている間と、会話が終わったあとは押せない。
+       * 答え待ちの質問のあいだを除き、打った字が無い（空白だけを含む）あいだも押せない。
+       */
       readonly disabled: boolean
       readonly title: string
       /** 中断を押してこの席が送信に替わった直後で、押しても送らない（キーボードの送信は止めない）。 */
@@ -128,7 +131,7 @@ export function useTurnStatus(): TurnStatusModel {
           kind: "send",
           label: inquiry.kind === "question" ? questionSendLabel(inquiry.last) : SEND_LABEL,
           emphasis: inquiry.kind === "question" && !drafted ? "quiet" : "solid",
-          disabled: !connected || ended,
+          disabled: !connected || ended || (inquiry.kind !== "question" && !drafted),
           title: sendTitle(inquiry.kind === "question", chatMode),
           holdingPress: hold.holding,
         },
