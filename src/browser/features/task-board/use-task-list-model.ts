@@ -80,6 +80,7 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   )
   const activeId = shownIds[activeIndex]
   const openId = sheetState.kind === "open" ? sheetState.id : undefined
+  const openStage = groups.find((group) => group.tasks.some((task) => task.id === openId))?.stage
 
   // 並びの配列は描画のたびに作り直るので、字に畳んで変わったときだけ書く。
   const orderKey = shownIds.join("\n")
@@ -193,7 +194,10 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
       : { kind: "some", open: sheetState.kind === "sort", onToggle: toggleSort },
     onQueryChange,
     onToggleDone: () => {
-      setDoneOpen((open) => !open)
+      if (doneOpen && openStage === "done") {
+        closeSheet()
+      }
+      setDoneOpen(!doneOpen)
     },
     onSearchKeyDown,
     onListKeyDown,

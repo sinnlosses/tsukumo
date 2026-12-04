@@ -1,7 +1,8 @@
 // `<TaskSheet>`（サイドシート）のロジック。
 // 開いているタスクは `useTaskSheet` が持ち、ここはそのタスクの詳細と操作の口を一覧モードと同じ形（`selectionOf`）に畳み、
 // 頼む口の確認の開閉を持つ。
-// 開いているタスクがタスクの一覧から消えたら閉じる。探す語や済みの段の畳みで行が隠れただけでは閉じない。
+// 開いているタスクがタスクの一覧から消えたら閉じる。探す語で行が隠れただけでは閉じない。
+// 済みの段を畳んだときに閉じるのは `useTaskListModel` の `onToggleDone`。
 // 外側（`KEEPS_SHEET_OPEN` の外）を押しても閉じる。
 
 import { useState, type KeyboardEvent } from "react"

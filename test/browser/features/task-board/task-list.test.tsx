@@ -370,12 +370,38 @@ describe("taskList", () => {
     expect(sheet()).toBeNull()
   })
 
-  it("開いている行が畳んだ段に隠れても閉じず、一覧から消えたら閉じる", () => {
+  it("済みのタスクを開いたまま済みの段を畳むと閉じ、フォーカスは押した見出しに残る", () => {
+    render(<TaskList tasks={known(TASKS)} />)
+
+    openDoneStage()
+    fireEvent.click(row("X-002"))
+    const fold = screen.getByRole("button", { name: /^済み/ })
+    fold.focus()
+    fireEvent.click(fold)
+
+    expect(sheet()).toBeNull()
+    expect(fold.getAttribute("aria-expanded")).toBe("false")
+    expect(document.activeElement).toBe(fold)
+  })
+
+  it("済みでないタスクを開いたまま済みの段を畳んでも閉じない", () => {
+    render(<TaskList tasks={known(TASKS)} />)
+
+    openDoneStage()
+    fireEvent.click(row("X-001"))
+    openDoneStage()
+
+    expect(screen.getByRole("button", { name: /^済み/ }).getAttribute("aria-expanded")).toBe(
+      "false",
+    )
+    expect(sheetTitle()).toBe("架空のタスク1")
+  })
+
+  it("済みの段を開いたまま開いている行が一覧から消えたら閉じ、戻っても開き直さない", () => {
     const { rerender } = render(<TaskList tasks={known(TASKS)} />)
 
     openDoneStage()
     fireEvent.click(row("X-002"))
-    openDoneStage()
     expect(sheetTitle()).toBe("架空のタスク2")
 
     rerender(<TaskList tasks={known(TASKS.filter((task) => task.id !== "X-002"))} />)
