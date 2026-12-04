@@ -3,7 +3,6 @@
 // 件数を増やして通すことはしない。
 
 export const FROZEN_HUB_REFERENCE_COUNTS = {
-  "docs/README.md": 1,
   "docs/architecture.md": 2,
   "docs/architecture/adr/0009-speech-via-tool.md": 2,
   "docs/architecture/adr/0010-report-via-tool.md": 2,
@@ -72,7 +71,7 @@ export const FROZEN_HUB_REFERENCE_COUNTS = {
   "docs/architecture/screen-design/diary-spread.md": 2,
   "docs/architecture/screen-design/diary.md": 5,
   "docs/architecture/screen-design/inquiry.md": 8,
-  "docs/architecture/screen-design/narrow-screen.md": 3,
+  "docs/architecture/screen-design/narrow-screen.md": 2,
   "docs/architecture/screen-design/nav-current-work.md": 1,
   "docs/architecture/screen-design/nav-gear-and-face.md": 2,
   "docs/architecture/screen-design/nav-room-and-switch.md": 7,

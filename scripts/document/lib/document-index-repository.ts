@@ -21,7 +21,7 @@ import {
 } from "../document-index.ts"
 
 const ADR_DIRECTORY = "docs/architecture/adr"
-const ARCHITECTURE_PATH = "docs/architecture.md"
+const DECISION_TABLE_PATH = "docs/architecture/adr.md"
 const DOCUMENT_DIRECTORY = "docs"
 
 // 節の索引の有無を照らさない文書（据え置きの記録と、索引を作らない調査の記録）。
@@ -53,13 +53,13 @@ export type IndexState = {
 
 /** `root` 以下の表（設計判断・親の子の一覧・子の文書の節の索引）について、あるべき行といま書かれている行を返す。 */
 export function readIndexStates(root: string): IndexState[] {
-  const architecture = readFileSync(join(root, ARCHITECTURE_PATH), "utf8")
+  const decisionTable = readFileSync(join(root, DECISION_TABLE_PATH), "utf8")
   return [
     {
       kind: "decision",
-      name: `${ARCHITECTURE_PATH} ${DECISION_TABLE_HEADING}`,
+      name: `${DECISION_TABLE_PATH} ${DECISION_TABLE_HEADING}`,
       expected: decisionRows(readAdrs(root)),
-      actual: readTableRows(architecture, DECISION_TABLE_HEADING),
+      actual: readTableRows(decisionTable, DECISION_TABLE_HEADING),
     },
     ...PARENT_PATHS.map((parentPath) => ({
       kind: "child-list" as const,
@@ -78,11 +78,11 @@ export function readIndexStates(root: string): IndexState[] {
 
 /** `root` 以下の表を、題と見出しから組み立てた行に書き直す。 */
 export function writeIndexes(root: string): void {
-  const architecturePath = join(root, ARCHITECTURE_PATH)
+  const decisionTablePath = join(root, DECISION_TABLE_PATH)
   writeFileSync(
-    architecturePath,
+    decisionTablePath,
     replaceTable(
-      readFileSync(architecturePath, "utf8"),
+      readFileSync(decisionTablePath, "utf8"),
       DECISION_TABLE_HEADING,
       DECISION_TABLE_COLUMNS,
       decisionRows(readAdrs(root)),
