@@ -247,6 +247,32 @@ describe("タスクのモーダルの検索欄と本文のリンク", () => {
     expect(isShown("X-002")).toBe(true)
     expect(screen.getByRole("button", { name: "X-001 に戻る" })).toBeDefined()
   })
+
+  it("検索欄に語があるときの Esc は語だけを消して開いたまま、もう一度 Esc で閉じる", () => {
+    putSession(INITIAL_SESSION_STATE)
+    let closed = 0
+    render(
+      <TaskBoard
+        tasks={knownTaskSummary(SELECTION_TASKS)}
+        request={OPEN_FIRST}
+        onClose={() => {
+          closed += 1
+        }}
+      />,
+      { wrapper: queryClientWrapper() },
+    )
+    fireEvent.change(searchBox(), { target: { value: "X-003" } })
+
+    fireEvent.keyDown(searchBox(), { key: "Escape" })
+
+    expect(searchBox().value).toBe("")
+    expect(screen.getByRole("dialog", { name: "タスク" }).hasAttribute("open")).toBe(true)
+    expect(closed).toBe(0)
+
+    fireEvent.keyDown(searchBox(), { key: "Escape" })
+
+    expect(closed).toBe(1)
+  })
 })
 
 describe("タスクのモーダル（つながりをたどる）", () => {

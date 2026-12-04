@@ -28,6 +28,7 @@ import type {
 } from "../domain/task-board-view.ts"
 import { BOARD_SORT_OPEN_DOM_ID } from "../domain/task-row-dom-id.ts"
 import type { TaskRunTarget } from "../domain/task-run-prompt.ts"
+import { isSearching } from "../domain/task-search.ts"
 import { stageTasks, TASK_STAGE_LABEL } from "../domain/task-stage.ts"
 import { TASK_LIST_OPEN_DOM_ID } from "../task-list-open-dom-id.ts"
 import {
@@ -129,6 +130,10 @@ export function useTaskBoard(
     send({ kind: "back" })
   }
 
+  const changeQuery = (nextQuery: string): void => {
+    send({ kind: "query", query: nextQuery, shown })
+  }
+
   const move = (step: number): void => {
     const index = rows.findIndex((entry) => entry === selected)
     const next = rows[Math.min(Math.max(index + step, 0), rows.length - 1)]
@@ -162,9 +167,7 @@ export function useTaskBoard(
     draftSort: draftSortOf(drafts.length, sortOpen, draftSort.panel, toggleSort),
     confirm: confirming === undefined ? { kind: "closed" } : { kind: "open", target: confirming },
     onClose: close,
-    onQueryChange: (nextQuery) => {
-      send({ kind: "query", query: nextQuery, shown })
-    },
+    onQueryChange: changeQuery,
     onFilter: (nextFilter) => {
       send({ kind: "filter", filter: nextFilter, shown })
     },
@@ -190,6 +193,13 @@ export function useTaskBoard(
     },
     onSearchKeyDown: (event) => {
       if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
+        return
+      }
+      if (event.key === "Escape") {
+        if (isSearching(query)) {
+          event.preventDefault()
+          changeQuery("")
+        }
         return
       }
       if (

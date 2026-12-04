@@ -230,10 +230,13 @@ export type TaskBoardView = {
   /** 作業先で絞る。`undefined` は全部に戻す。 */
   readonly onWorkRepo: (workRepo?: string) => void
   readonly onSelect: (id: string) => void
-  /** モーダルの中身の器で受けるキー（↑↓ で行を移る。Alt+← は「戻る」。Esc は `<dialog>` が閉じる）。 */
+  /**
+   * モーダルの中身の器で受けるキー（↑↓ で行を移る。Alt+← は「戻る」）。
+   * Esc は `<dialog>` が閉じる。ただし検索欄に語があれば `onSearchKeyDown` が先に取る。
+   */
   readonly onKeyDown: (event: TaskBoardKeyEvent) => void
   /**
-   * 検索欄だけで受けるキー（Enter で選んでいる行の頼む口の確認を開く）。
+   * 検索欄だけで受けるキー（Enter で選んでいる行の頼む口の確認を開く。Esc は語があれば語を消すだけで閉じない）。
    * 器の `onKeyDown` で受けると、閉じるボタンや件数の帯のボタンの Enter も拾う。
    */
   readonly onSearchKeyDown: (event: TaskBoardKeyEvent) => void
