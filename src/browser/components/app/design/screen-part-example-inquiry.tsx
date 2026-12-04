@@ -131,6 +131,7 @@ export const INQUIRY_EXAMPLES: readonly ScreenPartExample[] = [
         <PresentationalQuestionRecord
           toolUseId="toolu_sample_single"
           form="card"
+          redo={{ kind: "none" }}
           questions={[
             {
               key: "q1",
@@ -163,6 +164,7 @@ export const INQUIRY_EXAMPLES: readonly ScreenPartExample[] = [
         <PresentationalQuestionRecord
           toolUseId="toolu_sample_multi"
           form="card"
+          redo={{ kind: "none" }}
           questions={[
             {
               key: "q1",
@@ -177,6 +179,39 @@ export const INQUIRY_EXAMPLES: readonly ScreenPartExample[] = [
                   label: "余白を広めに",
                   chosen: true,
                   isFreeText: true,
+                  isEntrusted: false,
+                },
+              ],
+              previews: [],
+              previewsOpened: false,
+              onTogglePreviews: noop,
+              brief: undefined,
+            },
+          ]}
+        />
+        <PresentationalQuestionRecord
+          toolUseId="toolu_sample_redo"
+          form="card"
+          redo={{ kind: "offered", onRedo: noop }}
+          questions={[
+            {
+              key: "q1",
+              header: "書き出し",
+              text: "書き出しの形はどちらにしますか？",
+              multiSelect: false,
+              answers: [
+                {
+                  key: "a1",
+                  label: "新しい形",
+                  chosen: false,
+                  isFreeText: false,
+                  isEntrusted: false,
+                },
+                {
+                  key: "a2",
+                  label: "古い形",
+                  chosen: true,
+                  isFreeText: false,
                   isEntrusted: false,
                 },
               ],

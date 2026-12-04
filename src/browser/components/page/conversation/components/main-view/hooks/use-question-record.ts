@@ -27,11 +27,14 @@ import {
   type InquiryOptionRow,
 } from "../../../stores/inquiry-answer.ts"
 import type { ShelvedSource } from "../../inquiry/inquiry.tsx"
+import { useRedoAnswer, type RedoAnswer } from "./use-redo-answer.ts"
 
 export type QuestionRecordProps = {
   readonly entry: MainViewQuestion
   /** `card` は狭い画面の1枚の札（選択肢の印と答えを含む）。`asked` は広い画面の聞いた1行（答えは利用者の投稿に出る）。 */
   readonly form: "card" | "asked"
+  /** いちばん新しいやり取りの、いちばん新しい答えか。 */
+  readonly redo: boolean
 }
 
 /** 1つの選択肢・自由入力ぶんの答えの行。 */
@@ -73,20 +76,23 @@ export type QuestionRecordQuestionModel = {
   readonly brief?: QuestionRecordBriefModel
 }
 
-export type QuestionRecordModel = {
+type QuestionRecordBody = {
   /** 質問の tool use id。preview の画像はこの id で棚を引く。 */
   readonly toolUseId: string
-  readonly form: QuestionRecordProps["form"]
   readonly questions: readonly QuestionRecordQuestionModel[]
 }
+
+export type QuestionRecordModel =
+  | ({ readonly form: "asked" } & QuestionRecordBody)
+  | ({ readonly form: "card"; readonly redo: RedoAnswer } & QuestionRecordBody)
 
 export function useQuestionRecord(props: QuestionRecordProps): QuestionRecordModel {
   const [openedIndexes, setOpenedIndexes] = useState<ReadonlySet<number>>(new Set())
   const [briefOpenedIndexes, setBriefOpenedIndexes] = useState<ReadonlySet<number>>(new Set())
+  const redo = useRedoAnswer(props.entry, props.redo)
 
-  return {
+  const body: QuestionRecordBody = {
     toolUseId: props.entry.toolUseId,
-    form: props.form,
     questions: props.entry.questions.map((question, index) => {
       const answer = props.entry.answers[index] ?? NO_ANSWER
       const brief = props.entry.briefs.find((candidate) => candidate.header === question.header)
@@ -121,6 +127,7 @@ export function useQuestionRecord(props: QuestionRecordProps): QuestionRecordMod
       }
     }),
   }
+  return props.form === "card" ? { form: "card", redo, ...body } : { form: "asked", ...body }
 }
 
 function briefModel(given: {

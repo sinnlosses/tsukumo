@@ -235,7 +235,7 @@
 
 ### 答え直す
 
-- **英語識別子（予定）**: `redoAnswer`
+- **英語識別子**: `redoAnswer`
 - **定義**: いちばん新しいやり取りの、いちばん新しい答えに付ける口。付ける先は答えの投稿の下（広い画面）か、質問の記録のカードの下端（狭い画面）。
   押すと、訂正の補足の下書きが入力欄に入る（送らない）
   （`docs/architecture/adr/0062-stream-grammar-groups-now-line-inquiry-keys.md` 論点 7、`docs/architecture/adr/0109-phone-redo-answer-on-card-foot.md`）

@@ -278,7 +278,13 @@ function StreamItemView(props: StreamItemViewProps): ReactNode {
         />
       )
     case "question":
-      return <QuestionRecord entry={item.entry} form={props.questionForm} />
+      return (
+        <QuestionRecord
+          entry={item.entry}
+          form={props.questionForm}
+          redo={item.entry.toolUseId === props.redoToolUseId}
+        />
+      )
     case "answer":
       return <AnswerPost entry={item.entry} redo={item.entry.toolUseId === props.redoToolUseId} />
     case "failure":

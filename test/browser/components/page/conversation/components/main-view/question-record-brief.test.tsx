@@ -79,14 +79,16 @@ describe("QuestionRecord（質問のときの詳細）", () => {
     ["添え書きの無い問", {}],
     ["header の合わない添え書き", { briefs: [{ ...BRIEF, header: "別の見出し" }] }],
   ] as const)("%s は畳みの行を足さない", (_name, overrides) => {
-    const { container } = render(<QuestionRecord entry={entryOf(overrides)} form="card" />)
+    const { container } = render(
+      <QuestionRecord entry={entryOf(overrides)} form="card" redo={false} />,
+    )
 
     expect(container.querySelectorAll("summary")).toHaveLength(0)
   })
 
   it("添え書きのある問は畳みの行が1つ増え、開くまで中身を描かない", () => {
     const { container } = render(
-      <QuestionRecord entry={entryOf({ briefs: [BRIEF] })} form="card" />,
+      <QuestionRecord entry={entryOf({ briefs: [BRIEF] })} form="card" redo={false} />,
     )
 
     expect(container.querySelectorAll("summary")).toHaveLength(1)
@@ -109,7 +111,7 @@ describe("QuestionRecord（質問のときの詳細）", () => {
         },
       ],
     })
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     toggle(container, BRIEF_SUMMARY, true)
 
@@ -133,7 +135,7 @@ describe("QuestionRecord（質問のときの詳細）", () => {
         },
       ],
     })
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     toggle(container, BRIEF_SUMMARY, true)
 
@@ -158,7 +160,7 @@ describe("QuestionRecord（質問のときの詳細）", () => {
         },
       ],
     })
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     toggle(container, BRIEF_SUMMARY, true)
 
@@ -179,7 +181,7 @@ describe("QuestionRecord（質問のときの詳細）", () => {
 
   it("1回開いたあと閉じても、中身は描いたまま", () => {
     const { container } = render(
-      <QuestionRecord entry={entryOf({ briefs: [BRIEF] })} form="card" />,
+      <QuestionRecord entry={entryOf({ briefs: [BRIEF] })} form="card" redo={false} />,
     )
 
     toggle(container, BRIEF_SUMMARY, true)
@@ -203,7 +205,7 @@ describe("QuestionRecord（質問のときの詳細）", () => {
         },
       ],
     })
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     toggle(container, BRIEF_SUMMARY, true)
 

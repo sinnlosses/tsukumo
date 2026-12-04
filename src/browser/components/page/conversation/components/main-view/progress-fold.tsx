@@ -85,7 +85,11 @@ export function ProgressFold(props: ProgressFoldProps): ReactElement {
             case "question":
               return (
                 <Fragment key={`question:${item.entry.toolUseId}`}>
-                  <QuestionRecord entry={item.entry} form={props.questionForm} />
+                  <QuestionRecord
+                    entry={item.entry}
+                    form={props.questionForm}
+                    redo={item.entry.toolUseId === props.redoToolUseId}
+                  />
                   {props.questionForm === "asked" && (
                     <AnswerPost
                       entry={item.entry}

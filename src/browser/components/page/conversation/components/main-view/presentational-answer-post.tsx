@@ -4,14 +4,12 @@
 
 import type { ReactElement } from "react"
 
-import { Button } from "../../../../ui/button/button.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { StreamPostRow } from "../stream-row/stream-row.tsx"
 import { USER_SPEAKER_NAME } from "./domain/stream-presentation.ts"
 import type { AnswerPostModel } from "./hooks/use-answer-post.ts"
 import styles from "./main-view.module.css"
-
-const REDO_LABEL = "答え直す"
+import { RedoAnswerButton } from "./redo-answer-button.tsx"
 
 type PresentationalAnswerPostProps = AnswerPostModel
 
@@ -39,20 +37,7 @@ export function PresentationalAnswerPost(props: PresentationalAnswerPostProps): 
           </div>
         </div>
       </StreamPostRow>
-      {props.redo.kind === "offered" && (
-        <Button
-          variant="link"
-          size="secondary"
-          pressed="none"
-          disabled={false}
-          disclosure={{ kind: "none" }}
-          title={REDO_LABEL}
-          className=""
-          onClick={props.redo.onRedo}
-        >
-          {REDO_LABEL}
-        </Button>
-      )}
+      {props.redo.kind === "offered" && <RedoAnswerButton onRedo={props.redo.onRedo} />}
     </div>
   )
 }

@@ -22,6 +22,7 @@ import type {
   QuestionRecordQuestionModel,
 } from "./hooks/use-question-record.ts"
 import styles from "./main-view.module.css"
+import { RedoAnswerButton } from "./redo-answer-button.tsx"
 
 const FREE_TEXT_SUFFIX = "（自由入力）"
 const ENTRUSTED_MARK = "→"
@@ -57,6 +58,11 @@ export function PresentationalQuestionRecord(
         {props.questions.map((question) => (
           <QuestionBlock toolUseId={props.toolUseId} question={question} key={question.key} />
         ))}
+        {props.redo.kind === "offered" && (
+          <div className={styles["tool-block-foot"]}>
+            <RedoAnswerButton onRedo={props.redo.onRedo} />
+          </div>
+        )}
       </Surface>
     </section>
   )

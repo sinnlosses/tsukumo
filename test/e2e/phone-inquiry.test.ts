@@ -2,8 +2,8 @@ import type { Locator, Page } from "playwright-core"
 
 import { expect, test } from "./room-fixture.ts"
 
-// 狭い画面（760px 以下）の答え待ちのカード。
-// 位置・板の中の1列の形と横に転がらないことを実ブラウザで確かめる。期待値は撮らない。
+// 狭い画面（760px 以下）の答え待ちのカードと、答えたカードの「答え直す」。
+// 位置・板の中の1列の形・押せる高さと横に転がらないことを実ブラウザで確かめる。期待値は撮らない。
 
 function cardOf(page: Page) {
   return page.getByRole("region", { name: "答え待ち" })
@@ -154,5 +154,38 @@ test.describe("狭い画面の答え待ちのカード", () => {
     await room.waitForEvent("pending-changed", 2)
     await expect.poll(() => page.locator("dialog[open]").count()).toBe(0)
     await expect.poll(() => cardOf(page).count()).toBe(0)
+  })
+
+  test("答えると、答えたカードの下端の「答え直す」は押せる高さが 44px あり、立ち絵の段より上に見え、ページは横にスクロールしない", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "phone-inquiry-redo",
+      scene: "phone-inquiry-pick",
+      viewport: "phone",
+      domRoots: [],
+    })
+    const { page } = room
+    await cardOf(page)
+      .getByRole("button", { name: /1件ずつ確かめる/ })
+      .click()
+    await room.waitForEvent("pending-changed", 2)
+    await expect(page.locator('[data-region="main"] [aria-busy="true"]')).toHaveCount(0)
+
+    const redo = page.locator('[data-region="main"]').getByRole("button", { name: "答え直す" })
+    await expect(redo).toHaveCount(1)
+    await redo.scrollIntoViewIfNeeded()
+    const [button, character] = await Promise.all([
+      measure(redo),
+      measure(page.locator('[data-region="character"]')),
+    ])
+    expect(button.height, "押せる高さ").toBeGreaterThanOrEqual(44)
+    expect(button.bottom, "「答え直す」の下端が立ち絵の段の上端を越えない").toBeLessThanOrEqual(
+      character.top,
+    )
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBe(0)
   })
 })

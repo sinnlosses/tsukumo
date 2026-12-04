@@ -52,7 +52,7 @@ describe("QuestionRecord（選んだ印の色）", () => {
       [{ kind: "chosen", labels: ["案B"] }],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     const marks = [...container.querySelectorAll(".question-option > span")]
     const chosenMark = marks.find((mark) => mark.textContent === "●")
@@ -67,7 +67,7 @@ describe("QuestionRecord（任せた問）", () => {
   it("任せた問は、どの選択肢も選んだ印にせず、末尾に「任せた」の行を出す", () => {
     const entry = entryOf([question("確認", "どちらにする？")], [{ kind: "entrusted" }])
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     const rows = [...container.querySelectorAll(".question-option")].map((row) => row.textContent)
     expect(rows.at(-1)).toContain("任せた")
@@ -92,7 +92,7 @@ describe("QuestionRecord（単一選択と複数選択で印が変わる）", ()
       [{ kind: "chosen", labels: ["案B"] }],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
     const details = container.querySelector("details")
     if (details === null) {
       throw new Error("折りたたみが無い")
@@ -129,7 +129,7 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
       [{ kind: "chosen", labels: ["案A", "案C"] }],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     const chosen = [...container.querySelectorAll(".question-option.is-chosen")].map(
       (option) => option.textContent,
@@ -144,7 +144,7 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
       [{ kind: "chosen", labels: ["どちらでもない架空の答え"] }],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     expect(optionTexts(container)).toEqual([
       "○ 案A",
@@ -169,7 +169,7 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
       [{ kind: "chosen", labels: ["案B"] }],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     expect(optionTexts(container)).toEqual(["○ 案A", "● 案B", "○ 案C"])
     expect(container.querySelector(".question-option.is-chosen")?.textContent).toBe("● 案B")
@@ -190,7 +190,7 @@ describe("QuestionRecord（答えの突き合わせ）", () => {
       ],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     const records = [...container.querySelectorAll(".question-record")]
     expect(
@@ -232,20 +232,24 @@ describe("QuestionRecord（残す preview）", () => {
       [{ kind: "chosen", labels: ["案B"] }],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     expect(container.querySelector("details")).toBeNull()
   })
 
   it("preview は折りたたまれていて、開くまで描かない", () => {
-    const { container } = render(<QuestionRecord entry={entryWithPreview()} form="card" />)
+    const { container } = render(
+      <QuestionRecord entry={entryWithPreview()} form="card" redo={false} />,
+    )
 
     expect(container.querySelector("details")?.open).toBe(false)
     expect(screen.queryByText("案Aの下書き")).toBeNull()
   })
 
   it("開くと、選択肢ごとの preview が Markdown として出て、札に選ばれた答えの印が付く", () => {
-    const { container } = render(<QuestionRecord entry={entryWithPreview()} form="card" />)
+    const { container } = render(
+      <QuestionRecord entry={entryWithPreview()} form="card" redo={false} />,
+    )
 
     openDetails(container)
 
@@ -275,7 +279,7 @@ describe("QuestionRecord（残す preview）", () => {
         },
       ],
     }
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     openDetails(container)
 
@@ -302,7 +306,7 @@ describe("QuestionRecord（残す preview）", () => {
         },
       ],
     }
-    const { container } = render(<QuestionRecord entry={entry} form="card" />)
+    const { container } = render(<QuestionRecord entry={entry} form="card" redo={false} />)
 
     openDetails(container)
 
@@ -320,7 +324,7 @@ describe("QuestionRecord（広い画面の聞いた1行）", () => {
       [{ kind: "chosen", labels: ["案B"] }],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="asked" />)
+    const { container } = render(<QuestionRecord entry={entry} form="asked" redo={false} />)
 
     expect(container.textContent).toContain("? 確認: どちらにする？")
     expect(container.textContent).not.toMatch(/[●○]/u)
@@ -336,7 +340,7 @@ describe("QuestionRecord（広い画面の聞いた1行）", () => {
       ],
     )
 
-    const { container } = render(<QuestionRecord entry={entry} form="asked" />)
+    const { container } = render(<QuestionRecord entry={entry} form="asked" redo={false} />)
 
     expect(container.textContent).toContain("? 方針: どちらにする？")
     expect(container.textContent).toContain("? 名前: 何と呼ぶ？")
@@ -361,7 +365,7 @@ describe("QuestionRecord（広い画面の聞いた1行）", () => {
       unshelvedImages: [],
     }
 
-    const { container } = render(<QuestionRecord entry={entry} form="asked" />)
+    const { container } = render(<QuestionRecord entry={entry} form="asked" redo={false} />)
 
     expect(container.querySelector("summary")?.textContent).toBe("聞いたときの詳細")
   })
