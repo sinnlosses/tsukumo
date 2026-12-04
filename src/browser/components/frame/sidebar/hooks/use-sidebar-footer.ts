@@ -20,6 +20,7 @@ import {
   windowsOf,
   type WindowDisplay,
 } from "../domain/plan-window.ts"
+import { modelMeterId, type UsageMeterId } from "../domain/usage-meter-id.ts"
 import type { UsageSource } from "../domain/usage-source.ts"
 import { type UsePlanUsageResult, usePlanUsage } from "./use-plan-usage.ts"
 
@@ -30,6 +31,7 @@ const PLACEHOLDER = "—"
  * `compact` は自動圧縮が始まる位置（棒の縦の線）で、コンテキストだけが持つ。
  */
 export type UsageMeterView = {
+  readonly id: UsageMeterId
   /** 略さない語。`title` に使う。 */
   readonly word: string
   /** 目盛りに出す短い語（`5h` など）。帯を1行に収めるため。 */
@@ -53,11 +55,15 @@ export type PlanGauge = {
   readonly models: readonly UsageMeterView[]
 }
 
+type UsagePanel =
+  | { readonly kind: "closed" }
+  | { readonly kind: "open"; readonly meter: UsageMeterId }
+
 export type SidebarFooterView = {
   readonly ref: RefObject<HTMLDivElement | null>
-  readonly open: boolean
+  readonly panel: UsagePanel
   readonly detailId: string
-  readonly onToggle: () => void
+  readonly onToggle: (meter: UsageMeterId) => void
   readonly contextUsage: UseContextUsageResult
   readonly planUsage: UsePlanUsageResult
   readonly contextGauge: ContextGauge
@@ -68,24 +74,26 @@ export function useSidebarFooter(): SidebarFooterView {
   const finishedTurnCount = useSession((session) => session.state.finishedTurnCount)
   const contextUsage = useContextUsage(rpc.contextUsage.report, finishedTurnCount)
   const planUsage = usePlanUsage(finishedTurnCount)
-  const [open, setOpen] = useState(false)
+  const [panel, setPanel] = useState<UsagePanel>({ kind: "closed" })
   const ref = useRef<HTMLDivElement>(null)
   const detailId = useId()
 
   useDismissSignal({
-    open,
+    open: panel.kind === "open",
     rootRef: ref,
     onDismiss: () => {
-      setOpen(false)
+      setPanel({ kind: "closed" })
     },
   })
 
   return {
     ref,
-    open,
+    panel,
     detailId,
-    onToggle: () => {
-      setOpen((wasOpen) => !wasOpen)
+    onToggle: (meter) => {
+      setPanel((was) =>
+        was.kind === "open" && was.meter === meter ? { kind: "closed" } : { kind: "open", meter },
+      )
     },
     contextUsage,
     planUsage,
@@ -97,6 +105,7 @@ export function useSidebarFooter(): SidebarFooterView {
 /** `useContextUsage` は前の鍵の値を持ち越さないので、値を出していればいまの鍵で取った値。 */
 function toContextGauge(usage: UseContextUsageResult, finishedTurnCount: number): ContextGauge {
   return {
+    id: "context",
     word: "コンテキスト",
     label: "ctx",
     ariaLabel: contextGaugeLabel(usage),
@@ -125,20 +134,25 @@ function toPlanGauge(planUsage: UsePlanUsageResult): PlanGauge {
     resetsAt: undefined,
   }
   const shown = windows ?? { fiveHour: unreadable, sevenDay: unreadable }
-  const meter = (word: string, label: string, window: WindowDisplay): UsageMeterView =>
-    toPlanWindowMeter({ word, label }, window, windows !== undefined, planUsage)
+  const meter = (
+    id: UsageMeterId,
+    word: string,
+    label: string,
+    window: WindowDisplay,
+  ): UsageMeterView =>
+    toPlanWindowMeter({ id, word, label }, window, windows !== undefined, planUsage)
   return {
-    fiveHour: meter("5時間", "5h", shown.fiveHour),
-    sevenDay: meter("7日", "7d", shown.sevenDay),
+    fiveHour: meter("five-hour", "5時間", "5h", shown.fiveHour),
+    sevenDay: meter("seven-day", "7日", "7d", shown.sevenDay),
     models: modelWindowsOf(planUsage.state).map((window) =>
-      meter(`7日 ${window.name}`, window.name, window),
+      meter(modelMeterId(window.name), `7日 ${window.name}`, window.name, window),
     ),
   }
 }
 
 /** 取れていない枠は棒を塗らず、割合を「—」にする。 */
 function toPlanWindowMeter(
-  { word, label }: { readonly word: string; readonly label: string },
+  { id, word, label }: { readonly id: UsageMeterId; readonly word: string; readonly label: string },
   window: WindowDisplay,
   readable: boolean,
   planUsage: UsePlanUsageResult,
@@ -147,6 +161,7 @@ function toPlanWindowMeter(
   const percentageText =
     utilization === undefined ? PLACEHOLDER : `${String(Math.round(utilization))}%`
   return {
+    id,
     word,
     label,
     ariaLabel: readable ? `${word} ${percentageText}` : `${word}は取れていない`,

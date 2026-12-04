@@ -1,5 +1,6 @@
 // サイドバーの下端の帯。コンテキスト・5時間・7日と、モデルごとの7日（サーバが知らせた分）を1行に等分に並べる。
-// どれもボタンで、押すと帯の上に詳しい面（いまのコンテキストのカードとプラン使用量のカード）が開く。
+// どれもボタンで、押すと帯の上に詳しい面（いまのコンテキストのカードとプラン使用量のカード）が開き、押した目盛りに当たる札を示す。
+// 開いたまま別の目盛りを押すと面はその目盛りの札へ替わり、同じ目盛りを押すと閉じる。
 
 import type { ReactElement } from "react"
 
@@ -15,7 +16,7 @@ const DETAIL_LABEL = "使用量の詳しい面"
 /** props はここだけ分解して受ける（`ref` を `props.ref` の形で描画中に読むと `react(refs)` が落ちるため）。 */
 export function PresentationalSidebarFooter({
   ref,
-  open,
+  panel,
   detailId,
   onToggle,
   contextUsage,
@@ -26,30 +27,19 @@ export function PresentationalSidebarFooter({
   return (
     <div className={styles["sidebar-footer"]} ref={ref}>
       <div className={styles["sidebar-footer-usage"]}>
-        <UsageMeter meter={contextGauge} open={open} detailId={detailId} onToggle={onToggle} />
-        <UsageMeter
-          meter={planGauge.fiveHour}
-          open={open}
-          detailId={detailId}
-          onToggle={onToggle}
-        />
-        <UsageMeter
-          meter={planGauge.sevenDay}
-          open={open}
-          detailId={detailId}
-          onToggle={onToggle}
-        />
-        {planGauge.models.map((meter) => (
-          <UsageMeter
-            key={meter.word}
-            meter={meter}
-            open={open}
-            detailId={detailId}
-            onToggle={onToggle}
-          />
-        ))}
+        {[contextGauge, planGauge.fiveHour, planGauge.sevenDay, ...planGauge.models].map(
+          (meter) => (
+            <UsageMeter
+              key={meter.id}
+              meter={meter}
+              expanded={panel.kind === "open" && panel.meter === meter.id}
+              detailId={detailId}
+              onToggle={onToggle}
+            />
+          ),
+        )}
       </div>
-      {open && (
+      {panel.kind === "open" && (
         <Surface
           element="div"
           tone="ground"
@@ -64,8 +54,8 @@ export function PresentationalSidebarFooter({
             role="region"
             aria-label={DETAIL_LABEL}
           >
-            <ContextUsageRow usage={contextUsage} />
-            <PlanUsageRow planUsage={planUsage} />
+            <ContextUsageRow usage={contextUsage} currentMeter={panel.meter} />
+            <PlanUsageRow planUsage={planUsage} currentMeter={panel.meter} />
           </div>
         </Surface>
       )}

@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { SidebarFooter } from "../../../../../../src/browser/components/frame/sidebar/components/sidebar-footer.tsx"
@@ -74,5 +74,53 @@ describe("SidebarFooter", () => {
     })
     expect(context.hasAttribute("aria-busy")).toBe(false)
     expect(plan.hasAttribute("aria-busy")).toBe(false)
+  })
+
+  it("詳しい面を開いたまま別の目盛りを押すと、面は閉じずにその目盛りの札を示し、同じ目盛りを押すと閉じる", async () => {
+    fetchStub = stubRpcFetch((call): RpcStubReply => {
+      if (call.procedure === "contextUsage/report") {
+        return rpcOutput(readyContextUsage())
+      }
+      if (call.procedure === "planUsage/report") {
+        return rpcOutput(readyPlanUsage())
+      }
+      return { kind: "pending" }
+    })
+    putSession(stateWith({ finishedTurnCount: 0 }))
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SidebarFooter />
+      </QueryClientProvider>,
+    )
+    const context = screen.getByTitle("コンテキスト")
+    const fiveHour = screen.getByTitle("5時間")
+    await waitFor(() => {
+      expect(context.getAttribute(ATTRIBUTE)).toBe("0")
+      expect(fiveHour.getAttribute(ATTRIBUTE)).toBe("0")
+    })
+    const detail = (): HTMLElement | null =>
+      screen.queryByRole("region", { name: "使用量の詳しい面" })
+    const shownTexts = (): readonly string[] =>
+      Array.from(
+        detail()?.querySelectorAll('[aria-current="true"]') ?? [],
+        (element) => element.textContent ?? "",
+      )
+
+    fireEvent.click(context)
+    expect(detail()).not.toBeNull()
+    expect(context.getAttribute("aria-expanded")).toBe("true")
+
+    fireEvent.click(fiveHour)
+    expect(detail()).not.toBeNull()
+    expect(context.getAttribute("aria-expanded")).toBe("false")
+    expect(fiveHour.getAttribute("aria-expanded")).toBe("true")
+    expect(shownTexts()).toEqual([expect.stringMatching(/^5時間\d/u)])
+
+    fireEvent.click(context)
+    expect(detail()).not.toBeNull()
+    expect(shownTexts()).toEqual([expect.stringMatching(/^コンテキスト\d/u)])
+
+    fireEvent.click(context)
+    expect(detail()).toBeNull()
   })
 })

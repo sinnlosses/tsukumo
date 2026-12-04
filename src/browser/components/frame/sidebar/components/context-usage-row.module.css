@@ -12,6 +12,10 @@
   border-radius: var(--radius-lg);
   font-size: var(--font-secondary);
 }
+/* 押した目盛りがコンテキストのときは、目盛りと同じ地を敷いて結び付ける。警告の地は上書きしない。 */
+.context-usage-row[aria-current="true"]:not(.context-usage-row-warn) {
+  background: var(--surface-raised);
+}
 /* 70%以上は警告にする。16進を写さず `--state-warn` からの導出で表す。 */
 .context-usage-row-warn {
   background: color-mix(in srgb, var(--surface), var(--state-warn) 8%);

@@ -26,6 +26,7 @@ import {
   type PlanUsageState,
   type WindowDisplay,
 } from "../domain/plan-window.ts"
+import { modelMeterId, type UsageMeterId } from "../domain/usage-meter-id.ts"
 import type { UsePlanUsageResult } from "../hooks/use-plan-usage.ts"
 import styles from "./plan-usage-row.module.css"
 
@@ -33,7 +34,10 @@ const ROW_LABEL = "プラン使用量"
 const FETCHING_TEXT = "取得中…"
 const TIME_PLACEHOLDER = "—"
 const UNAVAILABLE_TEXT = "プラン使用量を取れませんでした。↻ で取り直せます"
-export function PlanUsageRow(props: { readonly planUsage: UsePlanUsageResult }): ReactElement {
+export function PlanUsageRow(props: {
+  readonly planUsage: UsePlanUsageResult
+  readonly currentMeter?: UsageMeterId
+}): ReactElement {
   const { state, fetching, retry } = props.planUsage
   const windows = windowsOf(state)
 
@@ -76,11 +80,13 @@ export function PlanUsageRow(props: { readonly planUsage: UsePlanUsageResult }):
             label="5時間"
             window={windows.fiveHour}
             resetLabel={resetText(windows.fiveHour, state)}
+            current={props.currentMeter === "five-hour"}
           />
           <PlanUsageWindowRow
             label="7日"
             window={windows.sevenDay}
             resetLabel={resetText(windows.sevenDay, state)}
+            current={props.currentMeter === "seven-day"}
           />
           {modelWindowsOf(state).map((window) => (
             <PlanUsageWindowRow
@@ -88,6 +94,7 @@ export function PlanUsageRow(props: { readonly planUsage: UsePlanUsageResult }):
               label={window.name}
               window={window}
               resetLabel={resetText(window, state)}
+              current={props.currentMeter === modelMeterId(window.name)}
             />
           ))}
         </div>
@@ -116,10 +123,14 @@ function PlanUsageWindowRow(props: {
   readonly label: string
   readonly window: WindowDisplay
   readonly resetLabel: string
+  readonly current: boolean
 }): ReactElement {
   const warn = isPlanWindowWarn(props.window)
   return (
-    <div className={styles["plan-usage-window-row"]}>
+    <div
+      className={styles["plan-usage-window-row"]}
+      aria-current={props.current ? "true" : undefined}
+    >
       <span className={styles["plan-usage-window-label"]}>{props.label}</span>
       <span className={styles["plan-usage-window-bar"]} aria-hidden="true">
         <span

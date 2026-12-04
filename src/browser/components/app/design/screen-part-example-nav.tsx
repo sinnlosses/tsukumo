@@ -196,12 +196,13 @@ const NAV: ScreenNavView = {
 
 const FOOTER: SidebarFooterView = {
   ref: createRef(),
-  open: false,
+  panel: { kind: "closed" },
   detailId: "design-sidebar-footer-detail",
   onToggle: noop,
   contextUsage: { kind: "pending" },
   planUsage: { state: { kind: "pending" }, source: { kind: "none" }, fetching: false, retry: noop },
   contextGauge: {
+    id: "context",
     word: "コンテキスト",
     label: "ctx",
     ariaLabel: "コンテキスト 7%",
@@ -214,6 +215,7 @@ const FOOTER: SidebarFooterView = {
   },
   planGauge: {
     fiveHour: {
+      id: "five-hour",
       word: "5時間",
       label: "5h",
       ariaLabel: "5時間 24%",
@@ -225,6 +227,7 @@ const FOOTER: SidebarFooterView = {
       source: { kind: "after", finishedTurnCount: 3 },
     },
     sevenDay: {
+      id: "seven-day",
       word: "7日",
       label: "7d",
       ariaLabel: "7日 61%",
@@ -237,6 +240,7 @@ const FOOTER: SidebarFooterView = {
     },
     models: [
       {
+        id: "model:Fable",
         word: "7日 Fable",
         label: "Fable",
         ariaLabel: "7日 Fable 42%",
@@ -268,7 +272,7 @@ export const NAV_EXAMPLES: readonly ScreenPartExample[] = [
     render: () => (
       <>
         <PresentationalSidebarFooter {...FOOTER} />
-        <PresentationalSidebarFooter {...FOOTER} open />
+        <PresentationalSidebarFooter {...FOOTER} panel={{ kind: "open", meter: "seven-day" }} />
       </>
     ),
   },

@@ -14,6 +14,7 @@ import { formatCount } from "../../../../utils/format-count.ts"
 import { HStack } from "../../../ui/h-stack/h-stack.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import { isContextUsageWarn } from "../domain/context-usage-warn.ts"
+import type { UsageMeterId } from "../domain/usage-meter-id.ts"
 import styles from "./context-usage-row.module.css"
 
 const ROW_LABEL = "コンテキスト"
@@ -23,7 +24,10 @@ const PERCENTAGE_PLACEHOLDER = "—"
 const LINK_HOVER_TEXT = "詳しく"
 const UNTIL_PLACEHOLDER = "\u00a0"
 
-export function ContextUsageRow(props: { readonly usage: UseContextUsageResult }): ReactElement {
+export function ContextUsageRow(props: {
+  readonly usage: UseContextUsageResult
+  readonly currentMeter?: UsageMeterId
+}): ReactElement {
   const { usage } = props
   const warn = isContextUsageWarn(usage)
 
@@ -31,6 +35,7 @@ export function ContextUsageRow(props: { readonly usage: UseContextUsageResult }
     <div
       className={clsx(styles["context-usage-row"], warn && styles["context-usage-row-warn"])}
       aria-busy={usage.kind === "pending" ? "true" : undefined}
+      aria-current={props.currentMeter === "context" ? "true" : undefined}
     >
       <HStack
         element="div"

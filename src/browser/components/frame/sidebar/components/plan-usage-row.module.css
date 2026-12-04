@@ -76,6 +76,20 @@
   column-gap: var(--space-sm);
   height: 1.25rem;
 }
+/* 押した目盛りに当たる枠の行は、目盛りと同じ地を敷いて結び付ける。
+   地は左右へ張り出す擬似要素に敷き、行の箱と字の位置は動かさない（`isolation` で地を字の下に留める）。 */
+.plan-usage-window-row[aria-current="true"] {
+  position: relative;
+  isolation: isolate;
+}
+.plan-usage-window-row[aria-current="true"]::before {
+  position: absolute;
+  inset: 0 calc(-1 * var(--inline-control));
+  z-index: -1;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  content: "";
+}
 .plan-usage-window-label {
   color: var(--ink-quiet);
   white-space: nowrap;
