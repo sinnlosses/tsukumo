@@ -16,6 +16,7 @@ import { useSession } from "../../../../stores/session.ts"
 import { nowEpochMilliseconds, zonedDateTime } from "../../../../utils/clock.ts"
 import { returnFocus } from "../../../../utils/focus-return.ts"
 import { SESSION_TAG_DOM_ID } from "../domain/session-tag-dom-id.ts"
+import { useCloseOnScreenChange } from "./use-close-on-screen-change.ts"
 
 /** 帯の札に出す、いまのセッションの識別情報。ID が分かる前（新規に起こして最初の依頼を送る前）は短縮IDを出せない。 */
 export type ScreenNavSessionIdentity =
@@ -75,6 +76,7 @@ export function useSessionSwitcher(room: string, project: string): SessionSwitch
     openSwitcher(nowEpochMilliseconds())
   }
   const onClose = useSessionSwitcherRequest((state) => state.closeSwitcher)
+  useCloseOnScreenChange(open, onClose)
   const { rows, shortIds, currentSessionId, currentChoice, timeZone } = useSessionRows(
     open,
     openedAt,

@@ -1,4 +1,4 @@
-import { act, cleanup, renderHook } from "@testing-library/react"
+import { cleanup, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
@@ -10,17 +10,7 @@ import {
   useScreenHref,
 } from "../../../src/browser/stores/screen.tsx"
 import { characterPackName } from "../../fixture/character.ts"
-
-/**
- * hash を書き換えて `hashchange` を流す。happy-dom が `location.hash` の代入でイベントを
- * 出すかは実装依存なので、このテストは自分で流す（本物のブラウザは必ず出す）。
- */
-function goToHash(hash: string): void {
-  act(() => {
-    window.location.hash = hash
-    window.dispatchEvent(new Event("hashchange"))
-  })
-}
+import { goToHash } from "../location-hash.ts"
 
 afterEach(() => {
   cleanup()

@@ -19,6 +19,7 @@ import {
   type SessionState,
 } from "../../../../../src/shared/session/session-state.ts"
 import { typedElement } from "../../../../typed-element.ts"
+import { goToHash } from "../../../location-hash.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
@@ -159,6 +160,24 @@ describe("設定の歯車（帯の右端）", () => {
 
     expect(settingsDialog()).toBeNull()
     expect(document.activeElement).toBe(gear())
+  })
+
+  it("開いたまま戻る・進むで画面が替わると閉じる", () => {
+    renderScreenNav()
+    fireEvent.click(gear())
+
+    goToHash("#character")
+
+    expect(settingsDialog()).toBeNull()
+  })
+
+  it("見ているターンだけが替わる hash では閉じない", () => {
+    renderScreenNav()
+    fireEvent.click(gear())
+
+    goToHash("#?turn=1")
+
+    expect(settingsDialog()).not.toBeNull()
   })
 
   it("初めは「見た目」の面で、地・領域・字の色の3つを出す", () => {

@@ -20,6 +20,7 @@ import {
 } from "../../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../../dom-setup.ts"
 import { checkedSessionId } from "../../../../../fixture/session-id.ts"
+import { goToHash } from "../../../../location-hash.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../../phone-width.ts"
 import { createTestQueryClient } from "../../../../query-client.tsx"
@@ -283,6 +284,15 @@ describe("セッションのラベルと切り替え画面", () => {
     fireEvent.doubleClick(occupiedRow)
     expect(occupiedRow.getAttribute("aria-selected")).toBe("false")
     expect(sent).toEqual([])
+  })
+
+  it("開いたまま戻る・進むで画面が替わると閉じる", () => {
+    renderNav({})
+    openByTag()
+
+    goToHash("#achievement")
+
+    expect(switcherOpen()).toBe(false)
   })
 
   it("選んだ先が起こす直前に使用中と分かって断られたら、切り替え画面を開き直す", async () => {

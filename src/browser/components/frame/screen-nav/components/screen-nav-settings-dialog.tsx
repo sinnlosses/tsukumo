@@ -16,6 +16,7 @@ import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TextField } from "../../../ui/text-field/text-field.tsx"
 import { Text } from "../../../ui/text/text.tsx"
+import { useCloseOnScreenChange } from "../hooks/use-close-on-screen-change.ts"
 import { useWorkflowRepositoryName } from "../hooks/use-workflow-repository-name.ts"
 import { useWorkflowDraft } from "../hooks/workflow-draft-store.ts"
 import shellStyles from "../screen-nav.module.css"
@@ -38,6 +39,7 @@ export function ScreenNavSettingsGear(props: ScreenNavSettingsProps): ReactEleme
   // `settings.toggleRef` の形のまま `ref` に渡すと、`react(refs)` が `settings` への参照ごとレンダー中の ref の読み書きとみなして落ちる。
   const { toggleRef } = settings
   const guard = useDraftGuard(settings.onClose)
+  useCloseOnScreenChange(settings.open, guard.requestCloseOnScreenChange)
 
   // `shellStyles` の class は見た目を持たず、`screen-nav.module.css` の `@media` の選択子を当てるためだけに重ねる。
   return (
@@ -76,6 +78,8 @@ type DraftGuard = {
   readonly pending: DraftPending
   /** × ・Esc・背景の押下の口。確認が出ているあいだは確認をやめて面へ戻る。 */
   readonly requestClose: () => void
+  /** 画面が替わったときの口。確認が出ていても畳まず、閉じる確認に替える。 */
+  readonly requestCloseOnScreenChange: () => void
   readonly requestFace: (key: string) => void
   readonly onDiscard: () => void
   readonly onSave: () => void
@@ -123,6 +127,9 @@ function useDraftGuard(close: () => void): DraftGuard {
       } else {
         setPending({ kind: "none" })
       }
+    },
+    requestCloseOnScreenChange: () => {
+      request({ kind: "close" })
     },
     requestFace: (key) => {
       if (key !== (selectedKey ?? FACES[0].key)) {

@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import type { WorkflowSettingChange } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
+import { goToHash } from "../../../location-hash.ts"
 import { rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
   bandButton,
@@ -17,7 +18,10 @@ import {
 // 設定のダイアログの「ワークフロー」の面の未保存の下書き。
 // 閉じる・別のページへ移る前に確かめ、選んだとおりに捨てるか保存する。
 
-afterEach(tearDownWorkflowFace)
+afterEach(() => {
+  tearDownWorkflowFace()
+  window.location.hash = ""
+})
 
 const AFTER = ["架空:乙", "架空:甲"]
 
@@ -107,6 +111,30 @@ describe("設定のダイアログの「ワークフロー」の未保存", () =
       within(dialog()).getByRole("button", { name: "見た目" }).getAttribute("aria-current"),
     ).toBe("page")
     expect(confirm()).toBeNull()
+  })
+
+  it("未保存のまま戻る・進むで画面が替わると確認が出て、捨てると閉じる", async () => {
+    renderDirty()
+    await stepList()
+    fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+
+    goToHash("#character")
+
+    expect(isOpen()).toBe(true)
+    fireEvent.click(confirmButton("捨てて閉じる"))
+    expect(isOpen()).toBe(false)
+  })
+
+  it("移る確認を出したまま画面が替わると、閉じる確認に替わる", async () => {
+    renderDirty()
+    await stepList()
+    fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+    fireEvent.click(within(dialog()).getByRole("button", { name: "見た目" }))
+
+    goToHash("#character")
+
+    expect(isOpen()).toBe(true)
+    expect(confirmButton("捨てて閉じる")).toBeDefined()
   })
 
   it("未保存でなければ、確認を出さずに閉じる", async () => {
