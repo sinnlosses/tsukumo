@@ -16,15 +16,25 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
         band.kind === "clear-dropped" ||
         band.kind === "send-during-turn" ||
         band.kind === "project-settings-skipped") && (
-        <Text
-          element="p"
-          size="secondary"
-          tone={band.kind === "disconnected" ? "state-ng" : "state-warn"}
-          weight="inherit"
-          className={styles["dispatch-band-text"]}
+        <HStack
+          element="div"
+          name={{ kind: "none" }}
+          gap="sm"
+          align="center"
+          justify="between"
+          wrap="wrap"
+          className={styles["dispatch-band"]}
         >
-          <span role="status">{band.text}</span>
-        </Text>
+          <Text
+            element="p"
+            size="secondary"
+            tone={band.kind === "disconnected" ? "state-ng" : "state-warn"}
+            weight="inherit"
+            className={styles["dispatch-band-text"]}
+          >
+            <span role="status">{band.text}</span>
+          </Text>
+        </HStack>
       )}
       {band.kind === "ended" && (
         <HStack
