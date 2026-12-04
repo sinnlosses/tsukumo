@@ -1,11 +1,12 @@
-import { act, fireEvent, within } from "@testing-library/react"
+import { act, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { useSettingsRequest } from "../../../../../src/browser/stores/settings-request.ts"
 import { rpcOutput } from "../../../rpc-fetch-stub.ts"
 import { dialog, renderWorkflowFace, REPOSITORY, tearDownWorkflowFace } from "./workflow-face.tsx"
 
-// 設定のダイアログのナビの頭の探す欄。項目の宣言の名前と説明で当て、結果の面から該当ページへ送る。
+// 設定のダイアログのナビの頭の探す欄。項目の宣言の名前・説明・群の名前で当て、結果の面から該当ページへ送る。
+// 語があるあいだの Esc は語を消すだけで、ダイアログは閉じない。
 
 const scrolled = vi.fn<(options: ScrollIntoViewOptions) => void>()
 
@@ -61,6 +62,38 @@ describe("設定の探す欄", () => {
     expect(within(dialog()).getByRole("region", { name: "ワークフロー" })).toBeInstanceOf(
       HTMLElement,
     )
+  })
+
+  it("面の中の群の名前で探すと、その群の行が群の名前つきで並ぶ", () => {
+    openSearch()
+
+    typeQuery("裏方")
+    const results = within(dialog()).getByRole("region", { name: "探した結果" })
+
+    expect(
+      within(results)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(
+      ["おすすめ", "迎えの一言", "雑談の記憶の整理", "キャラクターの生成"].map((label) =>
+        expect.stringMatching(new RegExp(`^${label}新しいセッション › 裏方のモデル — `, "u")),
+      ),
+    )
+  })
+
+  it("欄に語があるときの Esc は語だけを消して開いたまま、もう一度 Esc で閉じる", () => {
+    openSearch()
+    typeQuery("動き")
+    const field = within(dialog()).getByPlaceholderText<HTMLInputElement>("設定を探す")
+
+    fireEvent.keyDown(field, { key: "Escape" })
+
+    expect(field.value).toBe("")
+    expect(within(dialog()).queryByRole("region", { name: "探した結果" })).toBeNull()
+
+    fireEvent.keyDown(field, { key: "Escape" })
+
+    expect(screen.queryByRole("dialog", { name: "設定" })).toBeNull()
   })
 
   it("当たる項目が無ければ、その旨を出す", () => {

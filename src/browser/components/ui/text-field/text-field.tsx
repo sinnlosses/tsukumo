@@ -20,6 +20,8 @@ type TextFieldProps = {
   readonly onChange: (value: string) => void
   /** 複数行の入力欄のキー（Enter で改行させない欄など）。1行の入力欄には渡らない。 */
   readonly onTextAreaKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void
+  /** 1行の入力欄のキー。複数行の入力欄には渡らない。 */
+  readonly onInputKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
 }
 
 export function TextField(props: TextFieldProps): ReactElement {
@@ -54,6 +56,7 @@ export function TextField(props: TextFieldProps): ReactElement {
       placeholder={props.placeholder}
       isDisabled={props.disabled}
       onChange={(value) => props.onChange(value)}
+      onKeyDown={props.onInputKeyDown}
     />
   )
 }

@@ -5,7 +5,12 @@ import clsx from "clsx"
 import { Settings, X } from "lucide-react"
 import { Fragment, useState, type ReactElement } from "react"
 
-import { SETTING_ENTRIES, SETTING_FACE_LABEL } from "../../../../domain/setting-entry.ts"
+import {
+  SETTING_ENTRIES,
+  SETTING_FACE_LABEL,
+  SETTING_GROUP_LABEL,
+  type SettingEntry,
+} from "../../../../domain/setting-entry.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
@@ -180,6 +185,13 @@ function ScreenNavSettingsDialogBody(
               value={query}
               placeholder="設定を探す"
               onChange={setQuery}
+              onInputKeyDown={(event) => {
+                // preventDefault した押下には Astryx のダイアログの層が退き、閉じない。
+                if (event.key === "Escape" && word !== "" && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  setQuery("")
+                }
+              }}
             />
           </div>
           {FACE_GROUPS.map((faceGroup) => {
@@ -336,17 +348,20 @@ function Highlighted(props: { readonly text: string; readonly word: string }): R
   )
 }
 
-/** 名前か説明に語を含む項目を、宣言の並びのまま出す。当てる元は `SETTING_ENTRIES` だけ。 */
+/** 名前・説明・群の名前のどれかに語を含む項目を、宣言の並びのまま出す。当てる元は `SETTING_ENTRIES` だけ。 */
 function SearchResults(props: {
   readonly word: string
   readonly onPick: (target: { readonly faceKey: string; readonly itemKey: string }) => void
 }): ReactElement {
   const { word, onPick } = props
   const needle = word.toLowerCase()
-  const hits = SETTING_ENTRIES.filter(
+  const includesWord = (text: string): boolean => text.toLowerCase().includes(needle)
+  const entries: readonly SettingEntry[] = SETTING_ENTRIES
+  const hits = entries.filter(
     (entry) =>
-      entry.label.toLowerCase().includes(needle) ||
-      entry.description.toLowerCase().includes(needle),
+      includesWord(entry.label) ||
+      includesWord(entry.description) ||
+      (entry.group !== undefined && includesWord(SETTING_GROUP_LABEL[entry.group])),
   )
   return (
     <div className={styles["results"]}>
@@ -385,6 +400,12 @@ function SearchResults(props: {
                 </span>
                 <span className={styles["result-note"]}>
                   {SETTING_FACE_LABEL[entry.faceKey]}
+                  {entry.group !== undefined && (
+                    <>
+                      {" › "}
+                      <Highlighted text={SETTING_GROUP_LABEL[entry.group]} word={word} />
+                    </>
+                  )}
                   {" — "}
                   <Highlighted text={entry.description} word={word} />
                 </span>

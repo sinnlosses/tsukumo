@@ -11,24 +11,45 @@ export const SETTING_FACE_LABEL = {
 
 export type SettingFaceKey = keyof typeof SETTING_FACE_LABEL
 
+/** 面の中の群（ページの中で行を束ねる見出し）の名前。 */
+export const SETTING_GROUP_LABEL = {
+  "custom-color": "カスタムの色",
+  "background-model": "裏方のモデル",
+  "speaking-pace": "話しかける間合い",
+} as const
+
+export type SettingGroupKey = keyof typeof SETTING_GROUP_LABEL
+
+export type SettingEntry = {
+  readonly faceKey: SettingFaceKey
+  readonly itemKey: string
+  readonly label: string
+  readonly description: string
+  /** 面の中の群の見出しの下に並ぶ行だけが持つ。 */
+  readonly group?: SettingGroupKey
+}
+
 export const SETTING_ENTRIES = [
   {
     faceKey: "look",
     itemKey: "color-ground",
     label: "地の色",
     description: "画面のいちばん奥の色",
+    group: "custom-color",
   },
   {
     faceKey: "look",
     itemKey: "color-surface",
     label: "領域の色",
     description: "紙・入力欄・パネルの地の色",
+    group: "custom-color",
   },
   {
     faceKey: "look",
     itemKey: "color-ink",
     label: "字の色",
     description: "本文の字の色。地との差が足りない色は受け取らず、理由を出す",
+    group: "custom-color",
   },
   {
     faceKey: "look",
@@ -77,24 +98,28 @@ export const SETTING_ENTRIES = [
     itemKey: "background-recommendation",
     label: "おすすめ",
     description: "サイドバーの「次のタスク」の理由の文を作るモデル",
+    group: "background-model",
   },
   {
     faceKey: "session-default",
     itemKey: "background-welcomeGreeting",
     label: "迎えの一言",
     description: "起動したときにキャラクターが言う一言を作るモデル",
+    group: "background-model",
   },
   {
     faceKey: "session-default",
     itemKey: "background-chatConsolidation",
     label: "雑談の記憶の整理",
     description: "雑談のあらすじと「覚えたこと」をまとめるモデル",
+    group: "background-model",
   },
   {
     faceKey: "session-default",
     itemKey: "background-characterGeneration",
     label: "キャラクターの生成",
     description: "キャラクター画面で新しいキャラクターを作るモデル",
+    group: "background-model",
   },
   {
     faceKey: "reveal",
@@ -113,12 +138,14 @@ export const SETTING_ENTRIES = [
     itemKey: "waitingLine",
     label: "待ちの一言",
     description: "作業が終わってきみが黙っているとき、次の一手を言うまでの間",
+    group: "speaking-pace",
   },
   {
     faceKey: "reveal",
     itemKey: "progressNudge",
     label: "進み具合の催促",
     description: "作業が長引いてセリフが途切れたとき、様子を話すよう促すまでの間",
+    group: "speaking-pace",
   },
   {
     faceKey: "launch-skill",
@@ -126,12 +153,7 @@ export const SETTING_ENTRIES = [
     label: "起動するスキル",
     description: "タスクの実行で呼ぶスキル。未設定なら「タスク GH-xxxx を進めて」と送る",
   },
-] as const satisfies readonly {
-  readonly faceKey: SettingFaceKey
-  readonly itemKey: string
-  readonly label: string
-  readonly description: string
-}[]
+] as const satisfies readonly SettingEntry[]
 
 /** 項目の名前（行ごとに1つ）。 */
 export type SettingEntryKey = (typeof SETTING_ENTRIES)[number]["itemKey"]

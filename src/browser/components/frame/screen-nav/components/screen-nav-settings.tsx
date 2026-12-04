@@ -10,6 +10,7 @@ import { SESSION_DEFAULT_PERMISSION_MODES } from "../../../../../shared/session/
 import { EFFORT_PLACEHOLDER_VALUE } from "../../../../domain/effort-label.ts"
 import { REVEAL_SPEED_LABELS } from "../../../../domain/reveal-speed.ts"
 import { prefersReducedMotion } from "../../../../domain/reveal/reduced-motion.ts"
+import { SETTING_GROUP_LABEL } from "../../../../domain/setting-entry.ts"
 import {
   RunSettingName,
   effortSelectOptions,
@@ -143,7 +144,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
       </ScreenNavSettingsRow>
       <div role="group" aria-labelledby={`${fieldId}-background`}>
         <p id={`${fieldId}-background`} className={styles["screen-nav-settings-group-heading"]}>
-          裏方のモデル
+          {SETTING_GROUP_LABEL["background-model"]}
           <span className={styles["screen-nav-settings-group-note"]}>
             画面の小さな文を作るモデル。既定のままでよい
           </span>
@@ -157,7 +158,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
           >
             <RunSettingSelect
               id={`${fieldId}-background-${role}`}
-              ariaLabel={`裏方のモデル（${label}）`}
+              ariaLabel={`${SETTING_GROUP_LABEL["background-model"]}（${label}）`}
               heading={label}
               value={settings.backgroundModels.values[role]}
               options={modelSelectOptions(settings.sessionDefault.modelEffortSupport)}
@@ -238,7 +239,7 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
         weight="inherit"
         className={styles["screen-nav-settings-heading"]}
       >
-        話しかける間合い
+        {SETTING_GROUP_LABEL["speaking-pace"]}
       </Text>
       <ScreenNavSettingsRow
         itemKey="waitingLine"
@@ -247,7 +248,7 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
       >
         <RunSettingSelect
           id={`${fieldId}-waiting-line`}
-          ariaLabel="話しかける間合い（待ちの一言）"
+          ariaLabel={`${SETTING_GROUP_LABEL["speaking-pace"]}（待ちの一言）`}
           heading="待ちの一言"
           value={settings.speakingPace.values.waitingLine}
           options={WAITING_LINE_OPTIONS}
@@ -267,7 +268,7 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
       >
         <RunSettingSelect
           id={`${fieldId}-progress-nudge`}
-          ariaLabel="話しかける間合い（進み具合の催促）"
+          ariaLabel={`${SETTING_GROUP_LABEL["speaking-pace"]}（進み具合の催促）`}
           heading="進み具合の催促"
           value={settings.speakingPace.values.progressNudge}
           options={PROGRESS_NUDGE_OPTIONS}

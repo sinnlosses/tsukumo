@@ -6,6 +6,7 @@ import { Fragment, useId, type ReactElement } from "react"
 import { BLUR_RANGE, FILL_RANGE } from "../../../../../shared/session/gear-preference.ts"
 import { VEIL_PERCENT_RANGE } from "../../../../domain/appearance-adjust.ts"
 import { APPEARANCE_THEMES } from "../../../../domain/appearance-color.ts"
+import { SETTING_GROUP_LABEL } from "../../../../domain/setting-entry.ts"
 import { Slider } from "../../../ui/slider/slider.tsx"
 import { Surface } from "../../../ui/surface/surface.tsx"
 import { Text } from "../../../ui/text/text.tsx"
@@ -48,7 +49,7 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
       </div>
       <div role="group" aria-labelledby={`${fieldId}-custom`}>
         <p id={`${fieldId}-custom`} className={rowStyles["screen-nav-settings-group-heading"]}>
-          カスタムの色
+          {SETTING_GROUP_LABEL["custom-color"]}
           <span className={rowStyles["screen-nav-settings-group-note"]}>
             地・領域・字の3色を 16 進で決める
           </span>
