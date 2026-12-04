@@ -74,7 +74,7 @@ export function PresentationalSessionOutline({
           </div>
         ))}
         <button type="button" className={styles["outline-session-more"]} onClick={onOpenSwitcher}>
-          <span>{OPEN_SWITCHER_LABEL}</span>
+          <span className={styles["outline-row-text"]}>{OPEN_SWITCHER_LABEL}</span>
           <Kbd keys="mod+j" />
         </button>
       </div>
