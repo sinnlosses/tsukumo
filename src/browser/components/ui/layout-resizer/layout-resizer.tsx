@@ -19,6 +19,12 @@ const ORIENTATION_DIRECTION = {
   horizontal: "vertical",
 } satisfies Record<"horizontal" | "vertical", "horizontal" | "vertical">
 
+export type LayoutResizerValue = {
+  readonly now: number
+  readonly min: number
+  readonly max: number
+}
+
 type LayoutResizerProps = {
   readonly orientation: "horizontal" | "vertical"
   /** 動かす対象そのもの（仕切りの両側を含む要素）。`toValue` の比率の基準にする。 */
@@ -38,6 +44,11 @@ type LayoutResizerProps = {
    * 動いた値は `onChange` と `onCommit` の両方へ渡す。
    */
   readonly keyboardStepPx?: number
+  /**
+   * 渡すと今の値と可動域を `aria-valuenow`・`aria-valuemin`・`aria-valuemax` で読ませ、
+   * Home で `min`・End で `max` を `onChange` と `onCommit` の両方へ渡す。単位は `toValue` が作る値と同じ。
+   */
+  readonly value?: LayoutResizerValue
   /** 渡すと、仕切りのダブルクリックで呼ばれる。 */
   readonly onReset?: () => void
   /** 置き方だけを渡す。 */
@@ -91,23 +102,34 @@ export function LayoutResizer(props: LayoutResizerProps): ReactElement {
     target.addEventListener("pointerup", onUp)
   }
 
-  // 仕切りのいまの位置から1歩ずらした所を、pointer がそこにあるときと同じ比率にして値へ換える。
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-    const step = props.keyboardStepPx
-    const delta = step === undefined ? 0 : stepDirection(props.orientation, event.key) * step
-    const rect = props.containerRef.current?.getBoundingClientRect()
-    if (delta === 0 || rect === undefined) {
+    const value = valueForKey(event.key, event.currentTarget)
+    if (value === undefined) {
       return
     }
     event.preventDefault()
-    const own = event.currentTarget.getBoundingClientRect()
-    const ratio =
-      props.orientation === "horizontal"
-        ? (own.top - rect.top + delta) / rect.height
-        : (own.left - rect.left + delta) / rect.width
-    const value = props.toValue(ratio, rect)
     props.onChange(value)
     props.onCommit(value)
+  }
+
+  // Home・End は可動域の端。
+  // 矢印キーは仕切りのいまの位置から1歩ずらした所を、pointer がそこにあるときと同じ比率にして値へ換える。
+  function valueForKey(key: string, own: HTMLElement): number | undefined {
+    if (props.value !== undefined && (key === "Home" || key === "End")) {
+      return key === "Home" ? props.value.min : props.value.max
+    }
+    const step = props.keyboardStepPx
+    const delta = step === undefined ? 0 : stepDirection(props.orientation, key) * step
+    const rect = props.containerRef.current?.getBoundingClientRect()
+    if (delta === 0 || rect === undefined) {
+      return undefined
+    }
+    const ownRect = own.getBoundingClientRect()
+    const ratio =
+      props.orientation === "horizontal"
+        ? (ownRect.top - rect.top + delta) / rect.height
+        : (ownRect.left - rect.left + delta) / rect.width
+    return props.toValue(ratio, rect)
   }
 
   return (
@@ -115,6 +137,9 @@ export function LayoutResizer(props: LayoutResizerProps): ReactElement {
       className={clsx(styles[`layout-resizer-${props.orientation}`], props.className)}
       direction={ORIENTATION_DIRECTION[props.orientation]}
       label={props.ariaLabel}
+      aria-valuenow={props.value?.now}
+      aria-valuemin={props.value?.min}
+      aria-valuemax={props.value?.max}
       tabIndex={props.keyboardStepPx === undefined ? -1 : 0}
       onPointerDown={onPointerDown}
       onKeyDown={onKeyDown}

@@ -4,6 +4,7 @@ import {
   loadTaskBoardListWidth,
   saveTaskBoardListWidth,
   taskBoardListWidthFromRatio,
+  taskBoardListWidthRange,
 } from "../../../../../src/browser/features/task-board/domain/task-board-list-width.ts"
 
 const STORAGE_KEY = "tsukumo-task-board-list-width:v2"
@@ -63,5 +64,31 @@ describe("taskBoardListWidthFromRatio", () => {
 
   it("詳細に 360px を残すと表が最小幅を割る狭い器では、表の最小幅", () => {
     expect(taskBoardListWidthFromRatio(0.9, rect(700))).toBe(TASK_BOARD_LIST_WIDTH_MIN_PX)
+  })
+})
+
+describe("taskBoardListWidthRange", () => {
+  it("保存した幅が無ければ、今の幅は器の幅の 64%。可動域は表の最小幅から詳細に 360px を残す幅まで", () => {
+    expect(taskBoardListWidthRange(1200)).toEqual({
+      now: 768,
+      min: TASK_BOARD_LIST_WIDTH_MIN_PX,
+      max: 1200 - DETAIL_MIN_PX,
+    })
+  })
+
+  it("保存した幅が可動域を超えると、今の幅は上限", () => {
+    expect(taskBoardListWidthRange(1000, 900)).toEqual({
+      now: 1000 - DETAIL_MIN_PX,
+      min: TASK_BOARD_LIST_WIDTH_MIN_PX,
+      max: 1000 - DETAIL_MIN_PX,
+    })
+  })
+
+  it("詳細に 360px を残すと表が最小幅を割る狭い器では、上限も今の幅も表の最小幅", () => {
+    expect(taskBoardListWidthRange(700, 600)).toEqual({
+      now: TASK_BOARD_LIST_WIDTH_MIN_PX,
+      min: TASK_BOARD_LIST_WIDTH_MIN_PX,
+      max: TASK_BOARD_LIST_WIDTH_MIN_PX,
+    })
   })
 })

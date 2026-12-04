@@ -2,7 +2,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useRef, useState, type ReactElement } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { LayoutResizer } from "../../../../../src/browser/components/ui/layout-resizer/layout-resizer.tsx"
+import {
+  LayoutResizer,
+  type LayoutResizerValue,
+} from "../../../../../src/browser/components/ui/layout-resizer/layout-resizer.tsx"
 
 type HostProps = {
   readonly onCommit: (moves: number, value: number) => void
@@ -52,7 +55,7 @@ function stubRect(element: HTMLElement, rect: ReturnType<typeof rectOf>): void {
 /** 幅 `width` の入れ物に、`toValue` が px を返す仕切りを置く。 */
 function renderResizer(
   width: number,
-  keyboardStepPx?: number,
+  options: { readonly keyboardStepPx?: number; readonly value?: LayoutResizerValue } = {},
 ): {
   readonly resizer: HTMLElement
   readonly changed: number[]
@@ -75,7 +78,7 @@ function renderResizer(
           onCommit={(value) => {
             committed.push(value)
           }}
-          {...(keyboardStepPx === undefined ? {} : { keyboardStepPx })}
+          {...options}
           className=""
         />
       </div>
@@ -129,7 +132,7 @@ describe("LayoutResizer", () => {
 
   describe("矢印キー", () => {
     it("1歩の幅を渡すと仕切りがフォーカスを受け、←→ でいまの位置からその幅ずつ動いて保存する", () => {
-      const { resizer, changed, committed } = renderResizer(1000, 24)
+      const { resizer, changed, committed } = renderResizer(1000, { keyboardStepPx: 24 })
 
       expect(resizer.tabIndex).toBe(0)
       fireEvent.keyDown(resizer, { key: "ArrowLeft" })
@@ -145,6 +148,36 @@ describe("LayoutResizer", () => {
 
       expect(resizer.tabIndex).toBe(-1)
       fireEvent.keyDown(resizer, { key: "ArrowLeft" })
+
+      expect(committed).toEqual([])
+    })
+  })
+
+  describe("今の値と可動域", () => {
+    it("値を渡すと今の値と可動域を読ませ、Home で下限・End で上限へ動いて保存する", () => {
+      const { resizer, changed, committed } = renderResizer(1000, {
+        keyboardStepPx: 24,
+        value: { now: 600, min: 480, max: 640 },
+      })
+
+      expect(resizer.getAttribute("aria-valuenow")).toBe("600")
+      expect(resizer.getAttribute("aria-valuemin")).toBe("480")
+      expect(resizer.getAttribute("aria-valuemax")).toBe("640")
+      expect(fireEvent.keyDown(resizer, { key: "Home" })).toBe(false)
+      expect(fireEvent.keyDown(resizer, { key: "End" })).toBe(false)
+
+      expect(changed).toEqual([480, 640])
+      expect(committed).toEqual([480, 640])
+    })
+
+    it("値を渡さなければ今の値と可動域を出さず、Home・End でも動かない", () => {
+      const { resizer, committed } = renderResizer(1000, { keyboardStepPx: 24 })
+
+      expect(resizer.hasAttribute("aria-valuenow")).toBe(false)
+      expect(resizer.hasAttribute("aria-valuemin")).toBe(false)
+      expect(resizer.hasAttribute("aria-valuemax")).toBe(false)
+      expect(fireEvent.keyDown(resizer, { key: "Home" })).toBe(true)
+      expect(fireEvent.keyDown(resizer, { key: "End" })).toBe(true)
 
       expect(committed).toEqual([])
     })

@@ -93,7 +93,7 @@
 }
 
 /* 左の一覧（表）。既定は箱の幅の 64% で、仕切りで決めた幅は `--task-board-list-width` へ入る。詳細が残りの幅を取る。
-   表は 480px より、詳細は 360px より詰めない（`taskBoardListWidthFromRatio` の可動域と揃える。両方は収まらない幅では表を優先する）。 */
+   表は 480px より、詳細は 360px より詰めない（既定の 64% とこの可動域は `taskBoardListWidthRange`・`taskBoardListWidthFromRatio` と揃える。両方は収まらない幅では表を優先する）。 */
 .task-board-list-column {
   display: flex;
   flex: none;

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { loadTaskBody } from "../../../../src/browser/features/task-board/deferred-task-body.tsx"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
@@ -103,6 +103,22 @@ describe("タスクのモーダルの一覧と詳細の仕切り", () => {
 
     expect(separator.tabIndex).toBe(0)
     expect(localStorage.getItem(WIDTH_KEY)).not.toBeNull()
+    localStorage.removeItem(WIDTH_KEY)
+  })
+
+  it("仕切りは一覧の今の幅と可動域を読ませ、End で詳細に 360px を残す幅へ動いて覚える", () => {
+    localStorage.removeItem(WIDTH_KEY)
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200)
+    renderSelectionBoard(TABLE_TASKS, OPEN_FIRST)
+    const separator = screen.getByRole("separator", { name: "一覧と詳細の仕切り" })
+
+    expect(separator.getAttribute("aria-valuenow")).toBe("768")
+    expect(separator.getAttribute("aria-valuemin")).toBe("480")
+    expect(separator.getAttribute("aria-valuemax")).toBe("840")
+    fireEvent.keyDown(separator, { key: "End" })
+
+    expect(separator.getAttribute("aria-valuenow")).toBe("840")
+    expect(localStorage.getItem(WIDTH_KEY)).toBe("840")
     localStorage.removeItem(WIDTH_KEY)
   })
 })

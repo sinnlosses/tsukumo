@@ -16,9 +16,10 @@ type TaskBoardColumnsProps = {
 const KEYBOARD_STEP_PX = 24
 
 export function TaskBoardColumns(props: TaskBoardColumnsProps): ReactElement {
-  const { columnsRef, style, toValue, onChange, onCommit } = useTaskBoardListWidth()
+  const { columnsRef, observeColumns, value, style, toValue, onChange, onCommit } =
+    useTaskBoardListWidth()
   return (
-    <div ref={columnsRef} className={taskBoardStyles["task-board-columns"]} style={style}>
+    <div ref={observeColumns} className={taskBoardStyles["task-board-columns"]} style={style}>
       <div className={taskBoardStyles["task-board-list-column"]}>{props.list}</div>
       <LayoutResizer
         orientation="vertical"
@@ -28,6 +29,7 @@ export function TaskBoardColumns(props: TaskBoardColumnsProps): ReactElement {
         onChange={onChange}
         onCommit={onCommit}
         keyboardStepPx={KEYBOARD_STEP_PX}
+        value={value}
         className=""
       />
       <div className={taskBoardStyles["task-board-detail-column"]}>{props.detail}</div>
