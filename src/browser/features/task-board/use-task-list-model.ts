@@ -13,6 +13,7 @@ import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
 import { useComposerFocus } from "../../stores/composer-focus.ts"
 import { useTaskBoardRequest } from "../../stores/task-board-request.ts"
 import { useTaskSheet } from "../../stores/task-sheet.ts"
+import { boardEntries } from "./domain/task-board-content.ts"
 import { taskRowDomId } from "./domain/task-row-dom-id.ts"
 import { isSearching, moveActiveIndex, searchStages } from "./domain/task-search.ts"
 import type { TaskStageGroup } from "./domain/task-stage.ts"
@@ -74,13 +75,17 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const phone = usePhoneWidth()
 
   const searching = isSearching(query)
-  const groups = tasks.kind === "known" ? searchStages(tasks.items, query) : []
+  const groups = tasks.kind === "known" ? searchStages(boardEntries(tasks.items), query) : []
   const shownIds = groups.flatMap((group) =>
-    group.stage === "done" && !searching && !doneOpen ? [] : group.tasks.map((task) => task.id),
+    group.stage === "done" && !searching && !doneOpen
+      ? []
+      : group.entries.map((entry) => entry.task.id),
   )
   const activeId = shownIds[activeIndex]
   const openId = sheetState.kind === "open" ? sheetState.id : undefined
-  const openStage = groups.find((group) => group.tasks.some((task) => task.id === openId))?.stage
+  const openStage = groups.find((group) =>
+    group.entries.some((entry) => entry.task.id === openId),
+  )?.stage
 
   // 並びの配列は描画のたびに作り直るので、字に畳んで変わったときだけ書く。
   const orderKey = shownIds.join("\n")

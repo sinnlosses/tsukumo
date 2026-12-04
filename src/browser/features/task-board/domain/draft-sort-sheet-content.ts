@@ -1,24 +1,24 @@
 // ドラフトの分類の場面に並べるドラフトの札。一覧の順のまま、ドラフトの全件を札にする。
 
-import type { TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
+import { hasTaskStatus, type TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
 import { codeSpanParts } from "../../../domain/code-span.ts"
 import { choiceOf, type DraftSortState } from "./draft-sort.ts"
-import { taskStateOf } from "./task-board-content.ts"
+import { boardEntries } from "./task-board-content.ts"
 import type { DraftSortCard } from "./task-board-view.ts"
 
 const BODY_HEAD_LENGTH = 140
 
 export function draftTasksOf(items: readonly TaskSummaryItem[]): readonly TaskSummaryItem[] {
-  return items.filter((task) => taskStateOf(task).kind === "draft")
+  return items.filter((task) => hasTaskStatus(task, "draft"))
 }
 
 export function draftSortCardsOf(
   drafts: readonly TaskSummaryItem[],
   sort: DraftSortState,
 ): readonly DraftSortCard[] {
-  return drafts.map((task) => ({
+  return boardEntries(drafts).map(({ task, state }) => ({
     id: task.id,
-    state: taskStateOf(task),
+    state,
     ...(task.difficulty === undefined ? {} : { difficulty: task.difficulty }),
     summary: codeSpanParts(task.summary),
     bodyHead: bodyHeadOf(task.body),

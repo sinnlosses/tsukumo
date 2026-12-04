@@ -9,7 +9,7 @@ import type { ReactElement } from "react"
 
 import { hasTaskStatus, type TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
 import { codeSpanParts } from "../../../domain/code-span.ts"
-import { taskStateOf } from "../domain/task-board-content.ts"
+import type { TaskStateView } from "../domain/task-board-view.ts"
 import { TASK_SHEET_DOM_ID } from "../domain/task-row-dom-id.ts"
 import { isSearching, titleMatchParts } from "../domain/task-search.ts"
 import taskBoardStyles from "../task-board.module.css"
@@ -21,6 +21,7 @@ import { TaskSummaryHighlight } from "./task-summary-highlight.tsx"
 
 export function TaskItem(props: {
   readonly task: TaskSummaryItem
+  readonly state: TaskStateView
   readonly rowId: string
   /** 探している語。空なら題はそのまま描く。 */
   readonly query: string
@@ -30,8 +31,7 @@ export function TaskItem(props: {
   readonly open: boolean
   readonly onToggle: () => void
 }): ReactElement {
-  const { open } = props
-  const state = taskStateOf(props.task)
+  const { open, state } = props
   return (
     <li className={taskBoardStyles["task-item"]}>
       <button

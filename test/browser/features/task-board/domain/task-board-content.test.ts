@@ -64,6 +64,42 @@ describe("boardEntries の状態の言い方", () => {
     expect(states.at(2)).toEqual({ kind: "hold", text: "保留" })
   })
 
+  it("輪になった待ちは「待ち（輪）」と言い、輪へ向かって待つだけのタスクは今の言い方のまま", () => {
+    expect(
+      statesOf([
+        taskOf("C-1", { dependencies: ["C-2"], waitingFor: ["C-2"] }),
+        taskOf("C-2", { dependencies: ["C-1"], waitingFor: ["C-1"] }),
+        taskOf("C-3", { dependencies: ["C-3"], waitingFor: ["C-3"] }),
+        taskOf("C-4", { dependencies: ["C-1"], waitingFor: ["C-1"] }),
+      ]),
+    ).toEqual([
+      { kind: "blocked", text: "待ち（輪） C-2" },
+      { kind: "blocked", text: "待ち（輪） C-1" },
+      { kind: "blocked", text: "待ち（輪） C-3" },
+      { kind: "blocked", text: "待ち C-1" },
+    ])
+  })
+
+  it("輪の中の保留は「保留（輪）」と言い、進行中は輪の中でも「進行中」のまま", () => {
+    expect(
+      statesOf([
+        taskOf("C-1", {
+          status: taskStatusOfWord("hold"),
+          dependencies: ["C-2"],
+          waitingFor: ["C-2"],
+        }),
+        taskOf("C-2", {
+          status: taskStatusOfWord("doing"),
+          dependencies: ["C-1"],
+          waitingFor: ["C-1"],
+        }),
+      ]),
+    ).toEqual([
+      { kind: "hold", text: "保留（輪） · C-2" },
+      { kind: "doing", text: "進行中" },
+    ])
+  })
+
   it("ドラフトは todo・hold と別の言い方になる", () => {
     expect(statesOf([taskOf("X-001", { status: taskStatusOfWord("draft") })])).toEqual([
       { kind: "draft", text: "ドラフト" },
@@ -248,6 +284,34 @@ describe("boardContent", () => {
     expect(detail.dependents.map((card) => card.id)).toEqual(["X-003"])
     expect(opener).toEqual({ kind: "issue", url: "https://example.invalid/issues/2" })
     expect(run).toEqual({ kind: "unavailable", reason: "待ちが終わると頼めます" })
+  })
+
+  it("輪の待ちと輪の保留の頼む口は輪で解けないことを理由にし、輪の中の進行中は着手済みを理由にする", () => {
+    const tasks = known([
+      taskOf("C-1", { dependencies: ["C-2"], waitingFor: ["C-2"] }),
+      taskOf("C-2", {
+        status: taskStatusOfWord("hold"),
+        dependencies: ["C-3"],
+        waitingFor: ["C-3"],
+      }),
+      taskOf("C-3", {
+        status: taskStatusOfWord("doing"),
+        dependencies: ["C-1"],
+        waitingFor: ["C-1"],
+      }),
+    ])
+    const runOf = (id: string): unknown => {
+      const content = contentOf(tasks, id)
+      return content.kind === "known" && content.selection.kind === "some"
+        ? content.selection.run
+        : undefined
+    }
+
+    expect([runOf("C-1"), runOf("C-2"), runOf("C-3")]).toEqual([
+      { kind: "unavailable", reason: "依存が輪になっていて解けません" },
+      { kind: "unavailable", reason: "依存が輪になっていて解けません" },
+      { kind: "unavailable", reason: "着手済みです" },
+    ])
   })
 
   it("ターン進行中は着手可の頼む口を押せなくし、ドラフトの口には理由を添える", () => {

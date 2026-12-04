@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { codeSpanParts } from "../../../../../src/browser/domain/code-span.ts"
+import { boardEntries } from "../../../../../src/browser/features/task-board/domain/task-board-content.ts"
 import { matchesQuery } from "../../../../../src/browser/features/task-board/domain/task-board-filter.ts"
 import {
   isSearching,
@@ -26,29 +27,31 @@ const ITEMS = [
   taskOf("X-004", "draft", "緑の庭"),
 ]
 
+const ENTRIES = boardEntries(ITEMS)
+
 function idsOf(groups: ReturnType<typeof searchStages>): readonly string[] {
-  return groups.flatMap((group) => group.tasks.map((task) => task.id))
+  return groups.flatMap((group) => group.entries.map((entry) => entry.task.id))
 }
 
 describe("searchStages", () => {
   it("語に当たるタスクが全部残り、当たらないものは1つも残らない", () => {
     for (const query of ["青", "apple", "X-00", "箱", "なし"]) {
       const expected = ITEMS.filter((task) => matchesQuery(task, query)).map((task) => task.id)
-      expect(idsOf(searchStages(ITEMS, query)).toSorted()).toEqual(expected.toSorted())
+      expect(idsOf(searchStages(ENTRIES, query)).toSorted()).toEqual(expected.toSorted())
     }
   })
 
   it("当たりの無い段は返らない", () => {
-    expect(searchStages(ITEMS, "青").map((group) => group.stage)).toEqual(["now", "done"])
+    expect(searchStages(ENTRIES, "青").map((group) => group.stage)).toEqual(["now", "done"])
   })
 
   it("空の語・空白だけの語は絞らない", () => {
-    expect(searchStages(ITEMS, "")).toEqual(stageTasks(ITEMS))
-    expect(searchStages(ITEMS, "  ")).toEqual(stageTasks(ITEMS))
+    expect(searchStages(ENTRIES, "")).toEqual(stageTasks(ENTRIES))
+    expect(searchStages(ENTRIES, "  ")).toEqual(stageTasks(ENTRIES))
   })
 
   it("済みの段の番号の降順は絞っても保たれる", () => {
-    expect(idsOf(searchStages(ITEMS, "青").filter((group) => group.stage === "done"))).toEqual([
+    expect(idsOf(searchStages(ENTRIES, "青").filter((group) => group.stage === "done"))).toEqual([
       "X-010",
       "X-003",
     ])

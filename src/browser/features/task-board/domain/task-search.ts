@@ -1,7 +1,7 @@
 // サイドバーの探す欄。段ごとの絞り込み・題の当たり範囲・↑↓ の位置。
 
-import type { TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
 import type { CodeSpanPart } from "../../../domain/code-span.ts"
+import type { BoardEntry } from "./task-board-content.ts"
 import { foldForSearch, matchesQuery } from "./task-board-filter.ts"
 import { stageTasks, type TaskStageGroup } from "./task-stage.ts"
 
@@ -13,12 +13,12 @@ export type MatchedPart = {
 
 /** 語に当たるタスクだけを残した段の並び。当たりの無い段は含めず、空の語は stageTasks と同じ。 */
 export function searchStages(
-  items: readonly TaskSummaryItem[],
+  entries: readonly BoardEntry[],
   query: string,
 ): readonly TaskStageGroup[] {
-  return stageTasks(items).flatMap((group) => {
-    const tasks = group.tasks.filter((task) => matchesQuery(task, query))
-    return tasks.length === 0 ? [] : [{ stage: group.stage, tasks }]
+  return stageTasks(entries).flatMap((group) => {
+    const matched = group.entries.filter((entry) => matchesQuery(entry.task, query))
+    return matched.length === 0 ? [] : [{ stage: group.stage, entries: matched }]
   })
 }
 

@@ -1,12 +1,11 @@
-// サイドバーの一覧を状態の段に分ける。段は taskStateOf の kind で決める。
+// サイドバーと一覧モードの並びを状態の段に分ける。段は状態の kind で決める。
 
-import type { TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
-import { taskStateOf } from "./task-board-content.ts"
-import type { TaskStage } from "./task-board-view.ts"
+import type { BoardEntry } from "./task-board-content.ts"
+import type { TaskStage, TaskStateKind } from "./task-board-view.ts"
 
 export type TaskStageGroup = {
   readonly stage: TaskStage
-  readonly tasks: readonly TaskSummaryItem[]
+  readonly entries: readonly BoardEntry[]
 }
 
 export const TASK_STAGE_LABEL = {
@@ -26,18 +25,18 @@ const STAGE_ORDER = [
 ] as const satisfies readonly TaskStage[]
 
 /** 段ごとの並び。上の順で、0件の段は含めない。段の中は渡された順で、済みの段だけ番号の降順。 */
-export function stageTasks(items: readonly TaskSummaryItem[]): readonly TaskStageGroup[] {
+export function stageTasks(entries: readonly BoardEntry[]): readonly TaskStageGroup[] {
   return STAGE_ORDER.flatMap((stage) => {
-    const inStage = items.filter((task) => stageOf(task) === stage)
+    const inStage = entries.filter((entry) => stageOf(entry.state.kind) === stage)
     if (inStage.length === 0) {
       return []
     }
-    return [{ stage, tasks: stage === "done" ? sortByNumberDescending(inStage) : inStage }]
+    return [{ stage, entries: stage === "done" ? sortByNumberDescending(inStage) : inStage }]
   })
 }
 
-function stageOf(task: TaskSummaryItem): TaskStage {
-  switch (taskStateOf(task).kind) {
+function stageOf(kind: TaskStateKind): TaskStage {
+  switch (kind) {
     case "doing":
       return "now"
     case "ready":
@@ -54,10 +53,10 @@ function stageOf(task: TaskSummaryItem): TaskStage {
 }
 
 /** 番号が取れない ID は渡された順のまま末尾に置く。 */
-function sortByNumberDescending(tasks: readonly TaskSummaryItem[]): readonly TaskSummaryItem[] {
-  const numbered = tasks.filter((task) => TRAILING_NUMBER.test(task.id))
-  const unnumbered = tasks.filter((task) => !TRAILING_NUMBER.test(task.id))
-  return [...numbered.toSorted((a, b) => numberOf(b.id) - numberOf(a.id)), ...unnumbered]
+function sortByNumberDescending(entries: readonly BoardEntry[]): readonly BoardEntry[] {
+  const numbered = entries.filter((entry) => TRAILING_NUMBER.test(entry.task.id))
+  const unnumbered = entries.filter((entry) => !TRAILING_NUMBER.test(entry.task.id))
+  return [...numbered.toSorted((a, b) => numberOf(b.task.id) - numberOf(a.task.id)), ...unnumbered]
 }
 
 const TRAILING_NUMBER = /(\d+)$/

@@ -24,12 +24,17 @@ import type {
   TaskStateView,
   TaskBoardWorkRepoChip,
 } from "./task-board-view.ts"
+import { cyclicTaskIds } from "./task-dependency-cycle.ts"
 import { isTaskRequestable, type SingleTaskRequest } from "./task-run-prompt.ts"
 
-/** 一覧の1件と、その状態の言い方（行・札・件数で何度も使うので1回だけ作る）。 */
+/**
+ * 一覧の1件と、その状態の言い方（行・札・件数で何度も使うので1回だけ作る）。
+ * 輪の判定に一覧の全件が要るので、作るのは `boardEntries` だけ。
+ */
 export type BoardEntry = {
   readonly task: TaskSummaryItem
   readonly state: TaskStateView
+  readonly inCycle: boolean
 }
 
 /** 表の段1つ分の行。`label` は段の名前。 */
@@ -70,13 +75,19 @@ const RUN_UNAVAILABLE_REASON = {
   other: "状態が読めないので頼めません",
 } satisfies Record<Exclude<TaskStateKind, "ready" | "draft">, string>
 
+const CYCLE_UNAVAILABLE_REASON = "依存が輪になっていて解けません"
+
 const TASK_BOARD_LIST_ID = "task-board-list"
 
 /** 値が無い欄に出す文字。 */
 const MISSING = "—"
 
 export function boardEntries(items: readonly TaskSummaryItem[]): readonly BoardEntry[] {
-  return items.map((task) => ({ task, state: taskStateOf(task) }))
+  const cyclic = cyclicTaskIds(items)
+  return items.map((task) => {
+    const inCycle = cyclic.has(task.id)
+    return { task, state: taskStateOf(task, inCycle), inCycle }
+  })
 }
 
 /** 名指しが無いときに選ぶ行。進行中の先頭、無ければ着手可の先頭、どちらも無ければ先頭の行。 */
@@ -86,38 +97,6 @@ export function defaultBoardRow(rows: readonly BoardEntry[]): BoardSelected {
     rows.find((row) => row.state.kind === "ready") ??
     rows[0]
   return entry === undefined ? { kind: "none" } : { kind: "some", entry }
-}
-
-/**
- * 状態の言い方。`todo` の着手できるかは `taskReadiness` に従う。
- * 待ちと保留は、まだ済んでいない依存の ID を字で添える（色だけで伝えない）。
- */
-export function taskStateOf(task: TaskSummaryItem): TaskStateView {
-  const readiness = taskReadiness(task)
-  if (readiness !== undefined) {
-    return readiness.kind === "ready"
-      ? { kind: "ready", text: "着手可" }
-      : { kind: "blocked", text: `待ち ${readiness.blockedBy.join(", ")}` }
-  }
-
-  if (task.status.kind !== "known") {
-    return { kind: "other", text: statusTextOf(task.status) }
-  }
-  switch (task.status.status) {
-    case "hold":
-      return {
-        kind: "hold",
-        text: task.waitingFor.length === 0 ? "保留" : `保留 · ${task.waitingFor.join(", ")}`,
-      }
-    case "draft":
-      return { kind: "draft", text: "ドラフト" }
-    case "doing":
-      return { kind: "doing", text: "進行中" }
-    case "done":
-      return { kind: "done", text: "完了" }
-    case "todo":
-      return { kind: "other", text: task.status.status }
-  }
 }
 
 /** `groups` は表に出す行を段ごとに並べたもの（段の順・段の中の順のまま表に出す）。 */
@@ -217,6 +196,42 @@ export function selectionOf(
   }
 }
 
+/**
+ * 状態の言い方。`todo` の着手できるかは `taskReadiness` に従う。
+ * 待ちと保留は、まだ済んでいない依存の ID を字で添える（色だけで伝えない）。
+ */
+function taskStateOf(task: TaskSummaryItem, inCycle: boolean): TaskStateView {
+  const cycleMark = inCycle ? "（輪）" : ""
+  const readiness = taskReadiness(task)
+  if (readiness !== undefined) {
+    return readiness.kind === "ready"
+      ? { kind: "ready", text: "着手可" }
+      : { kind: "blocked", text: `待ち${cycleMark} ${readiness.blockedBy.join(", ")}` }
+  }
+
+  if (task.status.kind !== "known") {
+    return { kind: "other", text: statusTextOf(task.status) }
+  }
+  switch (task.status.status) {
+    case "hold":
+      return {
+        kind: "hold",
+        text:
+          task.waitingFor.length === 0
+            ? "保留"
+            : `保留${cycleMark} · ${task.waitingFor.join(", ")}`,
+      }
+    case "draft":
+      return { kind: "draft", text: "ドラフト" }
+    case "doing":
+      return { kind: "doing", text: "進行中" }
+    case "done":
+      return { kind: "done", text: "完了" }
+    case "todo":
+      return { kind: "other", text: task.status.status }
+  }
+}
+
 /** 作業先で絞る札。名前は一覧に出た順の重複なしで、件数は絞り込み・検索より前の全体。 */
 function workRepoChipsOf(
   entries: readonly BoardEntry[],
@@ -267,7 +282,11 @@ function runOf(entry: BoardEntry, input: SelectionInput): TaskBoardRun {
       },
     }
   }
-  return { kind: "unavailable", reason: RUN_UNAVAILABLE_REASON[kind] }
+  return {
+    kind: "unavailable",
+    reason:
+      entry.inCycle && hasWaiting(entry) ? CYCLE_UNAVAILABLE_REASON : RUN_UNAVAILABLE_REASON[kind],
+  }
 }
 
 function openerOf(location: TaskLocation): TaskBoardOpener {

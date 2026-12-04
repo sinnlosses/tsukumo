@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { TaskItem } from "../../../../src/browser/features/task-board/components/task-item.tsx"
 import { TaskState } from "../../../../src/browser/features/task-board/components/task-state.tsx"
 import { loadTaskBody } from "../../../../src/browser/features/task-board/deferred-task-body.tsx"
-import { taskStateOf } from "../../../../src/browser/features/task-board/domain/task-board-content.ts"
+import { boardEntries } from "../../../../src/browser/features/task-board/domain/task-board-content.ts"
 import { useTaskSearchQuery } from "../../../../src/browser/features/task-board/stores/task-search-query.ts"
 import { useTaskBoardRequest } from "../../../../src/browser/stores/task-board-request.ts"
 import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
@@ -90,6 +90,17 @@ describe("taskList", () => {
     expect(item.querySelector('[title="未着手"], [title="依存待ち"]')).toBeNull()
   })
 
+  it("互いを待つ行は、印の title が「待ち（輪）」で相手の ID を添える", () => {
+    const items = [
+      { ...taskOf("X-010", "todo"), dependencies: ["X-011"], waitingFor: ["X-011"] },
+      { ...taskOf("X-011", "todo"), dependencies: ["X-010"], waitingFor: ["X-010"] },
+    ]
+    render(<TaskList tasks={known(items)} />)
+
+    expect(row("X-010").querySelector('[title="待ち（輪） X-011"]')).not.toBeNull()
+    expect(row("X-011").querySelector('[title="待ち（輪） X-010"]')).not.toBeNull()
+  })
+
   it.each([
     { status: "doing", waitingFor: [] },
     { status: "todo", waitingFor: [] },
@@ -100,11 +111,16 @@ describe("taskList", () => {
     { status: "archived", waitingFor: [] },
   ])("$status（待ち $waitingFor）の行は、モーダルと同じ絵と同じ語を出す", (expected) => {
     const task = { ...taskOf("X-010", expected.status), waitingFor: expected.waitingFor }
-    const state = taskStateOf(task)
+    const [entry] = boardEntries([task])
+    if (entry === undefined) {
+      throw new Error("1件あるはず")
+    }
+    const { state } = entry
     const { container } = render(
       <>
         <TaskItem
           task={task}
+          state={state}
           rowId="row"
           query=""
           active={false}

@@ -104,12 +104,12 @@ function TaskStageSection(props: {
             <ChevronRightIcon />
           </span>
           {label}
-          <span className={listStyles["task-stage-count"]}>{group.tasks.length}</span>
+          <span className={listStyles["task-stage-count"]}>{group.entries.length}</span>
         </button>
       ) : (
         <h3 id={headId} className={listStyles["task-stage-head"]}>
           {label}
-          <span className={listStyles["task-stage-count"]}>{group.tasks.length}</span>
+          <span className={listStyles["task-stage-count"]}>{group.entries.length}</span>
           {group.stage === "draft" && model.sort.kind === "some" && (
             <button
               type="button"
@@ -127,10 +127,11 @@ function TaskStageSection(props: {
       )}
       {open && (
         <ul className={styles["task-list"]}>
-          {group.tasks.map((task) => (
+          {group.entries.map(({ task, state }) => (
             <TaskItem
               key={task.id}
               task={task}
+              state={state}
               rowId={taskRowDomId(task.id)}
               query={model.query}
               active={model.activeId === task.id}

@@ -250,13 +250,9 @@ function draftSortOf(
 
 /** ↑↓ もこの並びの順で動く。 */
 function stageGroups(rows: readonly BoardEntry[]): readonly BoardStageGroup[] {
-  const entryOf = new Map(rows.map((entry) => [entry.task, entry]))
-  return stageTasks(rows.map((entry) => entry.task)).map((group) => ({
+  return stageTasks(rows).map((group) => ({
     stage: group.stage,
     label: TASK_STAGE_LABEL[group.stage],
-    entries: group.tasks.flatMap((task) => {
-      const entry = entryOf.get(task)
-      return entry === undefined ? [] : [entry]
-    }),
+    entries: group.entries,
   }))
 }
