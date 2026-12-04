@@ -9,6 +9,8 @@ import {
   dialog,
   menuItem,
   openMenu,
+  openSettingsFace,
+  readCalls,
   REPOSITORY,
   renderWorkflowFace,
   setCommands,
@@ -454,5 +456,35 @@ describe("設定のダイアログの「ワークフロー」の面（リポジ�
       await within(dialog()).findByText("ワークフローの設定を読めなかった", { exact: false }),
     ).toBeTruthy()
     expect(within(dialog()).queryAllByRole("combobox")).toHaveLength(0)
+  })
+})
+
+function closeButton(): HTMLElement {
+  return within(dialog()).getByRole("button", { name: "閉じる（Esc）" })
+}
+
+describe("設定のダイアログの「ワークフロー」の面（開き閉じと読み込み）", () => {
+  it("読み込みが返らないうちに閉じても、読み込みを中断しない", async () => {
+    renderWorkflowFace(() => ({ kind: "pending" }))
+    await waitFor(() => {
+      expect(readCalls()).toHaveLength(1)
+    })
+
+    fireEvent.click(closeButton())
+
+    expect(readCalls().map((call) => call.signal.aborted)).toEqual([false])
+  })
+
+  it("閉じて開き直すと、設定を読み直す", async () => {
+    renderWorkflowFace(() => rpcOutput(stepsView(["架空:甲"])))
+    await stepList()
+    expect(readCalls()).toHaveLength(1)
+
+    fireEvent.click(closeButton())
+    openSettingsFace("ワークフロー")
+
+    await waitFor(() => {
+      expect(readCalls()).toHaveLength(2)
+    })
   })
 })

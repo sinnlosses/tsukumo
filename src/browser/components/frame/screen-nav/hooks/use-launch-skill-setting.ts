@@ -51,7 +51,13 @@ export function useLaunchSkillSetting(): LaunchSkillControl {
 export function useLaunchSkillOptions(
   selected: string,
 ): readonly ScreenNavSettingsLaunchSkillOption[] {
-  const entries = useQuery(rpc.workflowSetting.entries.queryOptions({ retry: false }))
+  const entries = useQuery(
+    rpc.workflowSetting.entries.queryOptions({
+      retry: false,
+      // signal を渡すと、閉じて最後の購読が外れた時点で読み込みが中断される。
+      queryFn: () => rpc.workflowSetting.entries.call(),
+    }),
+  )
 
   const known = (entries.data ?? []).map((entry) => ({
     value: entry.value,

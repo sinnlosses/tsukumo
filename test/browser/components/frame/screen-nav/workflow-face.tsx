@@ -6,7 +6,12 @@ import type { WorkflowSettingView } from "../../../../../src/shared/workflow-set
 import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
-import { stubRpcFetch, type rpcOutput, type RpcFetchStub } from "../../../rpc-fetch-stub.ts"
+import {
+  stubRpcFetch,
+  type rpcOutput,
+  type RpcCall,
+  type RpcFetchStub,
+} from "../../../rpc-fetch-stub.ts"
 import { putSession, type SentCommand } from "../../../session-store.ts"
 
 // 設定のダイアログの「ワークフロー」の面を開くまでの足場。
@@ -41,6 +46,11 @@ export function renderWorkflowFace(
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
   openSettingsFace("ワークフロー")
   return sent
+}
+
+/** ここまでに呼ばれた `workflowSetting.read`（古い順）。 */
+export function readCalls(): readonly RpcCall[] {
+  return (rpcStub?.calls() ?? []).filter((call) => call.procedure === "workflowSetting/read")
 }
 
 export function openSettingsFace(face?: string): HTMLElement {

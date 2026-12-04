@@ -70,7 +70,11 @@ function setUp(
   const rendered = renderHook(() => useDiaryReply({ daySwitch: KNOWN, diary, writing }), {
     wrapper: queryClientWrapper(client),
   })
-  return { rendered, invalidate, calls: () => fetchStub?.calls() ?? [] }
+  return {
+    rendered,
+    invalidate,
+    calls: () => (fetchStub?.calls() ?? []).map(({ procedure, input }) => ({ procedure, input })),
+  }
 }
 
 function shown(model: DiaryReplyModel): Extract<DiaryReplyModel, { readonly kind: "shown" }> {

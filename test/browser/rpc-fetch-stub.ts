@@ -10,6 +10,7 @@ import { RPC_PATH } from "../../src/shared/rpc.ts"
 export type RpcCall = {
   readonly procedure: string
   readonly input: unknown
+  readonly signal: AbortSignal
 }
 
 /** 代役の応答。`pending` は戻ってこない応答（「まだ届いていない」を測るため）。 */
@@ -42,7 +43,11 @@ export function stubRpcFetch(reply: (call: RpcCall) => RpcStubReply): RpcFetchSt
   const calls: RpcCall[] = []
   const stub = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const request = new Request(input, init)
-    const call = { procedure: procedureOf(request.url), input: await inputOf(request) }
+    const call = {
+      procedure: procedureOf(request.url),
+      input: await inputOf(request),
+      signal: input instanceof Request ? input.signal : request.signal,
+    }
     calls.push(call)
     return responseOf(reply(call))
   }

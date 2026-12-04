@@ -64,11 +64,18 @@ type ScreenNavWorkflowSetting =
       readonly busy: boolean
     }
 
+export const WORKFLOW_SETTING_READ_QUERY = rpc.workflowSetting.read.queryOptions({
+  retry: false,
+  // 読む側は開いているあいだだけマウントされるので、開くたびに `tw` を打ち直して `.tw/config.toml` の今を読む。
+  staleTime: 0,
+  // signal を渡すと、閉じて最後の購読が外れた時点で読み込みが中断される。
+  queryFn: () => rpc.workflowSetting.read.call(),
+})
+
 export function useWorkflowSetting(): ScreenNavWorkflowSetting {
   const dispatchAwaited = useSession((session) => session.dispatchAwaited)
   const queryClient = useQueryClient()
-  // 面は選んだときだけマウントされるので、開くたびに `tw` を打ち直して `.tw/config.toml` の今を読む。
-  const query = useQuery(rpc.workflowSetting.read.queryOptions({ retry: false, staleTime: 0 }))
+  const query = useQuery(WORKFLOW_SETTING_READ_QUERY)
   const [drafts, setDrafts] = useState<ReadonlyMap<string, readonly string[]>>(new Map())
   const [textDrafts, setTextDrafts] = useState<ReadonlyMap<string, string>>(new Map())
   const [failure, setFailure] = useState<SetFailure>({ kind: "none" })

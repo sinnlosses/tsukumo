@@ -3,9 +3,9 @@
 
 import { useQuery } from "@tanstack/react-query"
 
-import { rpc } from "../../../../stores/rpc.ts"
+import { WORKFLOW_SETTING_READ_QUERY } from "./use-workflow-setting.ts"
 
 export function useWorkflowRepositoryName(): string {
-  const query = useQuery(rpc.workflowSetting.read.queryOptions({ retry: false }))
+  const query = useQuery(WORKFLOW_SETTING_READ_QUERY)
   return query.data?.repository.worktreeName ?? ""
 }

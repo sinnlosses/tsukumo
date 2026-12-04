@@ -105,10 +105,9 @@ describe("useAchievement", () => {
   it("date が無ければ今日を取りに行く（日付を送らない）", async () => {
     const { result } = await renderReady(KNOWN_TODAY)
 
-    expect(fetchStub?.calls()).toContainEqual({
-      procedure: "achievement/day",
-      input: { kind: "today" },
-    })
+    expect(fetchStub?.calls()).toContainEqual(
+      expect.objectContaining({ procedure: "achievement/day", input: { kind: "today" } }),
+    )
     expect(result.current.daySwitch).toEqual({
       kind: "known",
       date: "2026-09-24",
