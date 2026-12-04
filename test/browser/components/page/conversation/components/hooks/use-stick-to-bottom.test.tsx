@@ -104,4 +104,28 @@ describe("useStickToBottom", () => {
 
     expect(log.scrollTop).toBe(1000)
   })
+
+  it("はみ出しが 120px より小さくても、一番上へ戻して読んでいるなら件数が増えても動かさない", () => {
+    const { log, rerender } = renderLog(1)
+    giveSize(log, 490, 400)
+    log.scrollTop = 0
+    fireEvent.scroll(log)
+
+    rerender(2)
+
+    expect(log.scrollTop).toBe(0)
+  })
+
+  it("はみ出しが 120px より小さいとき、一番上から末尾へ戻れば件数が増えたときに最新へ寄せる", () => {
+    const { log, rerender } = renderLog(1)
+    giveSize(log, 490, 400)
+    log.scrollTop = 0
+    fireEvent.scroll(log)
+    log.scrollTop = 90
+    fireEvent.scroll(log)
+
+    rerender(2)
+
+    expect(log.scrollTop).toBe(490)
+  })
 })

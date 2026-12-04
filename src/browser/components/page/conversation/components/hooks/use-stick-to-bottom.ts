@@ -11,6 +11,7 @@ import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
  * 「下端付近」とみなす、下端からの残り距離（px）。
  * 0 にすると、フォントの読み込みや小数点の丸めで scrollHeight がわずかにぶれただけで「読み返し中」と誤判定してしまう。
  * 発言1件分の高さ（`.chat-entry` の padding・line-height から見て 60〜90px 程度）より少し広めに取る。
+ * はみ出しがこれより小さいと一番上でも下端付近になるので、はみ出しの半分で頭打ちにする。
  */
 const NEAR_BOTTOM_THRESHOLD_PX = 120
 
@@ -78,8 +79,9 @@ export function useStickToBottom(
     const scroller = resolveScroller(log)
     logRef.current = scroller
     const updateNearBottom = (): void => {
-      const distanceFromBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
-      nearBottomRef.current = distanceFromBottom <= NEAR_BOTTOM_THRESHOLD_PX
+      const overflow = scroller.scrollHeight - scroller.clientHeight
+      const distanceFromBottom = overflow - scroller.scrollTop
+      nearBottomRef.current = distanceFromBottom <= Math.min(NEAR_BOTTOM_THRESHOLD_PX, overflow / 2)
     }
     scroller.addEventListener("scroll", updateNearBottom)
     const observer = new MutationObserver(stickToBottom)
