@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>スマホ幅の「答え直す」の置き場の見本（2026-12-04）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 19px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  h3 { font-size: 14.5px; margin: 20px 0 6px; }
+  p, ul { margin: 0 0 14px; color: #c4bfca; max-width: 980px; }
+  section { margin: 0 0 44px; padding-top: 18px; border-top: 1px solid #2c2a33; }
+  .row { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  figure { position: relative; margin: 0; width: 390px; padding: 26px 8px 8px; border-radius: 14px; outline: 1px solid transparent; }
+  figure.w360 { width: 360px; }
+  figure.wide { width: 700px; }
+  img { display: block; width: 100%; height: auto; border-radius: 10px; outline: 1px solid #2c2a33; }
+  figcaption { font-size: 13px; color: #a8a3ae; margin-top: 6px; }
+  figcaption b { color: #ece9ef; }
+  table { border-collapse: collapse; font-size: 13px; margin: 0 0 14px; }
+  th, td { border-bottom: 1px solid #2c2a33; padding: 5px 12px; text-align: left; vertical-align: top; }
+  th { color: #a8a3ae; font-weight: 500; }
+  td.n { font-variant-numeric: tabular-nums; text-align: right; }
+  .rec { color: #8fc79a; }
+  .warn { color: #e5b567; }
+  /* 推奨（書き手）: 緑の枠と札。 */
+  figure[data-recommended] { outline-color: #4f8f5b; }
+  figure[data-recommended]::before { content: "推奨"; position: absolute; top: 3px; right: 10px; z-index: 1; padding: 1px 8px; border-radius: 6px; background: #4f8f5b; color: #0f1410; font-size: 12px; font-weight: 700; }
+  /* 選んだ案（利用者）: data-choice="chosen" を付けると黄の枠と札が出る。推奨と同じ案なら札は2つ並ぶ。 */
+  figure[data-choice="chosen"] { outline: 2px solid #e5b567; }
+  figure[data-choice="chosen"]::after { content: "選んだ案"; position: absolute; top: 3px; left: 10px; z-index: 1; padding: 1px 8px; border-radius: 6px; background: #e5b567; color: #1a1408; font-size: 12px; font-weight: 700; }
+  .plans { margin: 0 0 12px; padding-left: 1.2em; }
+  .plans li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<h1>スマホ幅（760px 以下）の「答え直す」の置き場の見本</h1>
+<p>土台は疑似セッション（架空の会話）の実物の画面。案の画は CSS/JS を差し込んで描き直したもので、ソースは変えていない（差し込んだものと場面の組み方は <code>injections.md</code>）。画像はスマホの実寸（390×844・360×740）のまま並べ、拡大していない。キャラクターは空の一時ホームで起こした同梱のパックの既定（つくもの精霊）。</p>
+<p>場面は1つ。依頼 → セリフ → 質問「範囲」に「まとめて張り替える」と答える → セリフ → 質問「書き出し」に「古い形」と答える → セリフ、のあと作業中のまま。答えた質問は2件で、<b>どの案も「答え直す」はいちばん新しい答え（書き出し）にだけ付く</b>。画は本文を末尾まで転がした位置で撮った。</p>
+<p><b>決まっていること</b>: スマホ幅に「答え直す」を足す。広い画面は変えない（ADR 0062 論点7。答えの投稿の下に「答え直す」、押すと「（答え直し）&lt;題&gt;: 」を入力欄の下書きに足し、送らない）。</p>
+<p>緑の枠と「推奨」の札が書き手の推奨。<code>figure</code> に <code>data-choice="chosen"</code> を付けると、黄の枠と「選んだ案」の札が出る（利用者が選んだ案の印の置き場）。</p>
+
+<section>
+<h2>今の形</h2>
+<p>スマホ幅は答えた質問を質問の記録のカード（題と問い・選択肢の一覧・選んだ案に ●）で出し、答えの投稿を出さない（ADR 0108）。「答え直す」の付け先が無く、答えを間違えても戻る手が無い。広い画面は質問を「聞いた1行」にし、右寄せの答えの投稿の下に「答え直す」を出す（押せる所は 80×28px。マウスの前提）。</p>
+<div class="row">
+  <figure><img src="now.png" alt="今のスマホ幅（390）" /><figcaption><b>今・390×844</b>: カード2枚。「答え直す」は無い</figcaption></figure>
+  <figure class="w360"><img src="now-360.png" alt="今のスマホ幅（360）" /><figcaption><b>今・360×740</b></figcaption></figure>
+</div>
+<h3>広い画面（1400×900）の同じ場面</h3>
+<div class="row">
+  <figure class="wide"><img src="now-wide.png" alt="広い画面の答えの投稿と答え直す" /><figcaption><b>広い画面</b>: 聞いた1行 → 答えの投稿。いちばん新しい「古い形」の下にだけ「答え直す」</figcaption></figure>
+</div>
+</section>
+
+<section id="plans">
+<h2>置き場の案</h2>
+<ul class="plans">
+  <li class="rec"><b>A 答えた質問のカードの下端（推奨）</b>: いちばん新しい答えのカードの下端に仕切り線を引き、右寄せで「答え直す」（高さ 44px）を置く。古いカードには付けない。<br />押したあと: 広い画面と同じく「（答え直し）書き出し: 」を入力欄の下書きに足すだけで、送らない</li>
+  <li><b>B 流れに答えの投稿を出してそこに付ける（広い画面と同じ）</b>: スマホ幅でもカードをやめ、聞いた1行と右寄せの答えの投稿にする。いちばん新しい投稿の下に「答え直す」（押せる所を 44px に広げる）。<br />押したあと: 広い画面と同じく下書きに足すだけ</li>
+  <li><b>C 入力欄の頭の1行</b>: カードは今のまま。入力欄の上に「直前の答え 書き出し: 古い形」と「答え直す」の札（高さ 44px）を置く。次の依頼を送るまで出す。<br />押したあと: 広い画面と同じく下書きに足すだけ（札は入力欄のすぐ上なので、足した字がその場で見える）</li>
+</ul>
+<div class="row">
+  <figure data-plan="A" data-choice="chosen" data-recommended><img src="a.png" alt="案A（390）" /><figcaption><b>A カードの下端・390</b>: 「書き出し」のカードの下だけに「答え直す」</figcaption></figure>
+  <figure data-plan="B" data-choice=""><img src="b.png" alt="案B（390）" /><figcaption><b>B 答えの投稿・390</b>: 広い画面と同じ並び。選ばなかった案は流れに出ない</figcaption></figure>
+  <figure data-plan="C" data-choice=""><img src="c.png" alt="案C（390）" /><figcaption><b>C 入力欄の頭・390</b>: 本文が 58px 低くなる</figcaption></figure>
+</div>
+<div class="row" style="margin-top:16px">
+  <figure class="w360"><img src="a-360.png" alt="案A（360）" /><figcaption><b>A・360×740</b></figcaption></figure>
+  <figure class="w360"><img src="b-360.png" alt="案B（360）" /><figcaption><b>B・360×740</b></figcaption></figure>
+  <figure class="w360"><img src="c-360.png" alt="案C（360）" /><figcaption><b>C・360×740</b></figcaption></figure>
+  <figure><img src="a-pressed.png" alt="案A で押したあと" /><figcaption><b>参考・押したあと（A）</b>: 下書きに「（答え直し）書き出し: 」が入る。入力欄にフォーカスがある間は吹き出しが畳まれる（今の挙動）。B・C も入力欄は同じ姿になる</figcaption></figure>
+</div>
+
+<h3>測った値</h3>
+<p>ブラウザの中で <code>getBoundingClientRect</code> を読んだ値（ビューポートの px）。「隠れ」は「答え直す」の中心で <code>elementFromPoint</code> が別の要素を返したか。横スクロールは <code>document.documentElement.scrollWidth &gt; innerWidth</code>。</p>
+<table>
+  <tr><th>画</th><th>押せる所（幅×高さ）</th><th>上端〜下端</th><th>隠れ</th><th>横スクロール</th><th>本文の高さ</th><th>中身の高さ</th></tr>
+  <tr><td>今・390</td><td>無し</td><td>—</td><td>—</td><td>無し（390）</td><td class="n">621</td><td class="n">732</td></tr>
+  <tr><td>今・360</td><td>無し</td><td>—</td><td>—</td><td>無し（360）</td><td class="n">517</td><td class="n">754</td></tr>
+  <tr><td>A・390</td><td class="n">72×44</td><td class="n">427〜471</td><td>無し</td><td>無し（390）</td><td class="n">621</td><td class="n">783</td></tr>
+  <tr><td>A・360</td><td class="n">72×44</td><td class="n">323〜367</td><td>無し</td><td>無し（360）</td><td class="n">517</td><td class="n">805</td></tr>
+  <tr><td>B・390</td><td class="n">72×44</td><td class="n">450〜494</td><td>無し</td><td>無し（390）</td><td class="n">621</td><td class="n">697</td></tr>
+  <tr><td>B・360</td><td class="n">72×44</td><td class="n">346〜390</td><td>無し</td><td>無し（360）</td><td class="n">517</td><td class="n">719</td></tr>
+  <tr><td>C・390</td><td class="n">78×44</td><td class="n">689〜733</td><td>無し</td><td>無し（390）</td><td class="n">563</td><td class="n">732</td></tr>
+  <tr><td>C・360</td><td class="n">78×44</td><td class="n">585〜629</td><td>無し</td><td>無し（360）</td><td class="n">459</td><td class="n">754</td></tr>
+</table>
+<p>立ち絵の段の上端は 390 幅で 568px・360 幅で 464px（C は 510px・406px）。A・B の「答え直す」はどちらもその上に収まり、立ち絵の段に重ならない。A・B は本文を転がした位置で見え方が変わり、C は転がしても同じ位置に残る。</p>
+
+<h3>案ごとの良い点・気になる点</h3>
+<table>
+  <tr><th>案</th><th>良い点</th><th>気になる点</th></tr>
+  <tr><td>A カードの下端</td><td>直す相手（選んだ案と選ばなかった案）のすぐ下にあり、何を直すかが見て分かる。ADR 0108 のカードの形を保ち、足すのは1段だけ</td><td>カードが 51px 伸びる。広い画面（投稿の下）と付け先の部品が違う</td></tr>
+  <tr><td>B 答えの投稿</td><td>広い画面と同じ部品・同じ規則で、文書の例外が減る。流れが 35px 短くなる</td><td>ADR 0108 の「答えた質問はカード」を戻す。選ばなかった案が流れから消え、何と比べて直すかが読めない。「答え直す」は字だけで押せる所に見えにくい</td></tr>
+  <tr><td>C 入力欄の頭</td><td>転がさずに届き、押した結果（下書き）がすぐ下に見える</td><td>本文が常に 58px 低くなる。答えがカードと入力欄の頭の2か所に出る。入力欄の頭の次の一手の並び・答え待ちの帯と席を取り合い、いつ消すかの規則が要る</td></tr>
+</table>
+
+<h3>推奨: A</h3>
+<p>答え直すかどうかは、選んだ案と選ばなかった案を見比べて決めるので、その一覧を持つカードの下端に置くのがいちばん迷わない。今のカードの形（ADR 0108）を変えずに1段足すだけで済み、押したあとの動き（下書きに足すだけ）は広い画面と同じ。B は広い画面とそろう利点が大きいが、スマホ幅で選ばなかった案が見えなくなり、ADR 0108 で決めた形を戻すことになる。C は同じ答えを2か所に出し、本文の高さも常に削る。</p>
+</section>
+</body>
+</html>

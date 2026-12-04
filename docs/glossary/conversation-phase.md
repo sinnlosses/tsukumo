@@ -236,8 +236,9 @@
 ### 答え直す
 
 - **英語識別子（予定）**: `redoAnswer`
-- **定義**: いちばん新しいやり取りの、いちばん新しい答えの投稿に付ける口。押すと、訂正の補足の下書きが入力欄に入る（送らない）
-  （`docs/architecture/adr/0062-stream-grammar-groups-now-line-inquiry-keys.md` 論点 7）
+- **定義**: いちばん新しいやり取りの、いちばん新しい答えに付ける口。付ける先は答えの投稿の下（広い画面）か、質問の記録のカードの下端（狭い画面）。
+  押すと、訂正の補足の下書きが入力欄に入る（送らない）
+  （`docs/architecture/adr/0062-stream-grammar-groups-now-line-inquiry-keys.md` 論点 7、`docs/architecture/adr/0109-phone-redo-answer-on-card-foot.md`）
 - **注記**: 答えを取り消す操作ではない。届いた答えはそのままで、訂正は補足か新しい依頼として届く
 - **避ける言い方**: 取り消す、やり直す（タスクの再試と紛れる）、編集
 
