@@ -268,7 +268,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
       options.onEvent({ kind: "effort-changed", effort })
       return Promise.resolve()
     },
-    // 本物と同じく受け付けの合図だけを流す（`init` に当たる `session-info` は次のターンの頭で流れる）。
+    // 本物と同じく受け付けの合図だけを流す（見届けは次のターンの頭の `confirmSettings` で流れる）。
     setPermissionMode: (mode) => {
       permissionMode = mode
       options.onEvent({ kind: "permission-mode-changed", mode })

@@ -21,12 +21,13 @@ export function permissionModeValue(mode: ReportedPermissionMode): string {
 
 /**
  * `init`（`session-info`）と、続きから始めたときの `sessions-changed` がどこまで届いたか。
- * `sessionId` が分かる口は2つ（`init` と `sessions-changed`）、`permissionMode` は1つ（`init`）なので、どこまで届いたかが3つの状態になる。
+ * `sessionId` が分かる口は2つ（`init` と `sessions-changed`）、`permissionMode` が最初に分かる口は1つ（`init`）なので、どこまで届いたかが3つの状態になる。
  *
  * - `starting`: セッションがまだ起こったばかりで、`init` も `sessions-changed`（続きから始めたときの居場所）もまだ届いていない
  * - `identified`: `sessionId` だけ分かっている。続きから始めたときに `sessions-changed` が `init` より先に届く経路があるので実在する状態
  * - `running`: `sessionId` / `permissionMode` の両方が分かっている。
- *   `permissionMode` を決める口は `init` だけ（`session.setPermissionMode` の受け付けは `SessionState.settingMarks` の印に残す）で、その `init` は必ず `sessionId` も連れてくるので、`permissionMode` だけ分かっている状態は実在しない
+ *   `permissionMode` を決める口は2つ。`init` と、`running` のときだけ効く見届けた合図（`setting-confirmed`）で、後に届いた値が勝つ（`session.setPermissionMode` の受け付けは `SessionState.settingMarks` の印に残す）。
+ *   最初に決めるのは必ず `init` で、その `init` は `sessionId` も連れてくるので、`permissionMode` だけ分かっている状態は実在しない
  *
  * `model` はここに入れない（`SessionState.model` に外へ出してある）。
  * `model` は `init` に加えて `model-changed` でも決まり、`sessionId` より先に分かることがある（`init` が来る前の `identified`/`starting` の間にモデルを切り替える経路が実機にある）。

@@ -5,6 +5,7 @@ import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 // クリック・キーボードで吊り下げのカードを開閉でき、選ぶと `session.setModel` 等のコマンドが流れることを確かめる。
 // 中くらいのビューポート幅でも札は入力欄の1か所だけで、柱には出ない。
 // 狭いビューポートでは入力欄の下の1行の印だけの札から同じコマンドが流れることを確かめる。
+// 許可モードだけ変えて依頼を送ると、疑似の駆動はターンの頭で見届けだけを流すので、その見届けのあとも札が選んだ値のままなことを確かめる。
 //
 // 値が変わったかどうかは `waitForEvent` の回数ではなく `<select>` の value を見て判定する
 // （`opening` の最初の一巡でも `session-info` が1回流れるため、回数を数える待ちは数えズレる）。
@@ -87,5 +88,32 @@ test.describe("モデル・effort・許可モードの札", () => {
     }
 
     await room.settleAndMatchPickedWithMessages(ELAPSED_MS)
+  })
+
+  test("許可モードだけを「全部許す」に変えて依頼を送ると、ターンが終わったあとも札は「全部許す」のまま", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "run-setting-permission-sent",
+      scene: "none",
+      viewport: "wide",
+      domRoots: [],
+    })
+    const { page } = room
+
+    const combobox = page.getByRole("combobox", { name: /^許可モード /u })
+    await combobox.click()
+    await page.getByRole("option", { name: "全部許す" }).click()
+    const selectedValue = () =>
+      combobox.evaluate((element) => (element instanceof HTMLSelectElement ? element.value : ""))
+    await expect.poll(selectedValue).toBe("bypassPermissions")
+
+    const textArea = page.locator("textarea")
+    await textArea.fill("許可モードを変えて送る場面を見たい（架空の依頼）")
+    await textArea.press("Meta+Enter")
+    await room.waitForEvent("request")
+    await room.waitForEvent("turn-finished")
+
+    await expect.poll(selectedValue).toBe("bypassPermissions")
   })
 })

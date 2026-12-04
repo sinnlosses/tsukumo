@@ -3,6 +3,7 @@
 import type { SettingConfirmation } from "../../../../shared/session/session-event-setting.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionState } from "../../../../shared/session/session-state.ts"
+import { holdsConfirmedValue } from "../../../../shared/session/setting-mark-fold.ts"
 import type { SessionDriver } from "../../../session-driver/core/session-driver.ts"
 import type { TokenUsageRecorder } from "../../../usage/core/token-usage.ts"
 import type { EventBatch } from "./event-batch.ts"
@@ -120,7 +121,7 @@ export function createConfirmedSettings(): ConfirmedSettings {
       event.kind === "setting-confirmed" &&
       last.get(event.setting) === event.value &&
       state.settingMarks[event.setting].kind !== "accepted" &&
-      (event.setting !== "effort" || state.effort === event.value),
+      holdsConfirmedValue(state, event),
     note: (event) => {
       if (event.kind === "setting-confirmed") {
         last.set(event.setting, event.value)

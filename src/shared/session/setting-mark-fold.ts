@@ -1,4 +1,4 @@
-// 設定の点（`SettingMark`）を、切り替えを受け付けたとき・効いているのを見届けたときに付け替える畳み込み。
+// 設定の点（`SettingMark`）を、切り替えを受け付けたとき・効いているのを見届けたときに付け替える畳み込みと、見届けた値をいま効いている値の欄へ写す畳み込み。
 
 import { sameModel } from "./model-name.ts"
 import type { SettingConfirmation } from "./session-event-setting.ts"
@@ -60,6 +60,38 @@ export function withConfirmedMark(
         },
       }
     : state
+}
+
+/** 見届けた値を、その設定がいま効いている値の欄へ写す。model は写さない。許可モードは `running` のときだけ写す。 */
+export function withConfirmedValue(
+  state: SessionState,
+  confirmation: SettingConfirmation,
+): SessionState {
+  switch (confirmation.setting) {
+    case "model":
+      return state
+    case "effort":
+      return { ...state, effort: confirmation.value }
+    case "permissionMode":
+      return state.session.kind === "running"
+        ? { ...state, session: { ...state.session, permissionMode: confirmation.value } }
+        : state
+  }
+}
+
+/** 見届けた値がすでにその欄にあるか（{@link withConfirmedValue} で写しても値が動かないか）。 */
+export function holdsConfirmedValue(
+  state: SessionState,
+  confirmation: SettingConfirmation,
+): boolean {
+  switch (confirmation.setting) {
+    case "model":
+      return true
+    case "effort":
+      return state.effort === confirmation.value
+    case "permissionMode":
+      return state.session.kind !== "running" || state.session.permissionMode === confirmation.value
+  }
 }
 
 function settingValueMatches(

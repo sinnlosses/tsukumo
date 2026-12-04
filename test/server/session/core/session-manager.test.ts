@@ -196,6 +196,46 @@ describe("createSessionManager", () => {
         confirmed("fake-model-b"),
       ])
     })
+
+    it("session の許可モードと食い違う同じ値の見届けは落とさず流し、session をその値に戻す", async () => {
+      const { manager, stub } = startManagerWithStub()
+      const frames: ServerFrame[] = []
+      manager.subscribe((frame) => frames.push(frame))
+      const sessionInfo = (permissionMode: "default" | "acceptEdits"): SessionEvent => ({
+        kind: "session-info",
+        sessionId: checkedSessionId("fake-session"),
+        model: "fake-model-a",
+        permissionMode,
+        slashCommands: [],
+        terminalSlashCommands: [],
+        skillNames: [],
+        agentNames: [],
+      })
+      const confirmedDefault: SessionEvent = {
+        kind: "setting-confirmed",
+        setting: "permissionMode",
+        value: "default",
+      }
+      stub.emit(sessionInfo("default"))
+      stub.emit(confirmedDefault)
+      stub.emit(sessionInfo("acceptEdits"))
+      stub.emit(confirmedDefault)
+      await waitForBatch()
+
+      const hello = (() => {
+        const late: ServerFrame[] = []
+        manager.subscribe((frame) => late.push(frame))
+        return late[0]
+      })()
+      expect(hello?.type === "hello" && hello.state.session).toMatchObject({
+        kind: "running",
+        permissionMode: "default",
+      })
+      expect(eventsOf(frames).filter((e) => e.kind === "setting-confirmed")).toEqual([
+        confirmedDefault,
+        confirmedDefault,
+      ])
+    })
   })
 
   it("組み直した再生は events で配らず、1件ずつ畳んだのと同じ姿の hello で配る", async () => {

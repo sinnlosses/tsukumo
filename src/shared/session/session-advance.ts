@@ -31,7 +31,12 @@ import {
 } from "./session-record-edit.ts"
 import { MAX_TOOL_TEXT_LENGTH } from "./session-record.ts"
 import type { SessionState } from "./session-state.ts"
-import { withAcceptedMark, withConfirmedMark, withUserAcceptedMark } from "./setting-mark-fold.ts"
+import {
+  withAcceptedMark,
+  withConfirmedMark,
+  withConfirmedValue,
+  withUserAcceptedMark,
+} from "./setting-mark-fold.ts"
 import { originOf } from "./setting-mark.ts"
 import { finishTool, notifyBackgroundEnd } from "./tool-record.ts"
 import {
@@ -149,7 +154,7 @@ const SESSION_EVENT_FOLDS = {
       originOf(state.effort),
       at,
     ),
-  // 許可モードは次の `init` まで `session` の値が変わらないので、切り替える前に効いていた値が残っている。
+  // 許可モードは次の `init` か見届けまで `session` の値が変わらないので、切り替える前に効いていた値が残っている。
   // 画面は見届ける前の印の値を出す。
   // `init` が届く前の切り替える前の値は、画面がその間に出している起こした既定。
   "permission-mode-changed": (state, event, at) =>
@@ -165,11 +170,7 @@ const SESSION_EVENT_FOLDS = {
       at,
     ),
   "setting-confirmed": (state, event, at) =>
-    withConfirmedMark(
-      event.setting === "effort" ? { ...state, effort: event.value } : state,
-      event,
-      at,
-    ),
+    withConfirmedMark(withConfirmedValue(state, event), event, at),
   request: (state, event, at) => ({
     ...beginTurn(state, at),
     workflowRuns: withoutEndedWorkflowRuns(state.workflowRuns),

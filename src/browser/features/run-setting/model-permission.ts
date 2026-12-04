@@ -56,7 +56,7 @@ export function useModelPermission(): ModelPermissionControl {
   const sessionDefault = useSession((session) => session.state.sessionDefault)
 
   const settingMarks = useSession((session) => session.state.settingMarks)
-  // 許可モードは `init` が次のターンまで届かないので、受け付けて見届ける前の値を先に出す（点が空洞のまま残る）。
+  // 許可モードは見届けるまで `session` の値が変わらないので、受け付けて見届ける前の値を先に出す（点が空洞のまま残る）。
   const shownPermissionMode =
     acceptedPermissionMode(settingMarks.permissionMode) ??
     permissionMode ??

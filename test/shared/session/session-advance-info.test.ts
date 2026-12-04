@@ -117,6 +117,33 @@ describe("applySessionEvent", () => {
     expect(after.model).toBe("haiku")
   })
 
+  it("running で見届けた許可モードは、次の init を待たずに session の値になる", () => {
+    const view = apply(
+      info({ permissionMode: "auto" }),
+      { kind: "permission-mode-changed", mode: "bypassPermissions" },
+      { kind: "setting-confirmed", setting: "permissionMode", value: "bypassPermissions" },
+    )
+
+    expect(runningSession(view).permissionMode).toBe("bypassPermissions")
+    expect(view.settingMarks.permissionMode).toEqual({
+      kind: "confirmed",
+      value: "bypassPermissions",
+      at: 0,
+    })
+  })
+
+  it("identified で見届けた許可モードは session を動かさない（許可モードを持つのは running だけ）", () => {
+    const identified = apply(info({ sessionId: checkedSessionId("s-fictional-identified") }))
+
+    const after = applySessionEvent(
+      identified,
+      { kind: "setting-confirmed", setting: "permissionMode", value: "bypassPermissions" },
+      0,
+    )
+
+    expect(after.session).toEqual(identified.session)
+  })
+
   it("speaking-pace-changed は、覚え直し（remembered）では起こしたときの待ちの一言の間を変えない", () => {
     const launched = applySessionEvent(
       INITIAL_SESSION_STATE,
