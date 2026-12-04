@@ -144,7 +144,17 @@
 }
 /* 色を受け取らなかった理由の1行。面の幅を押し広げないように、幅は行の並びに任せて折り返す。 */
 .screen-nav-settings-notice {
+  box-sizing: border-box;
   width: 0;
   min-width: 100%;
-  margin: var(--space-xs) 0 0;
+  margin: 0;
+  padding: 0 0 var(--space-md) var(--inline-control);
+  border-bottom: 1px solid var(--rule-quiet);
+  /* 面の中へ送ったとき、`face-scroll` の下端の 28px のぼかしに字を掛けない。 */
+  scroll-margin-bottom: 28px;
+}
+/* 理由が続く行は罫線と下の余白を理由へ譲り、理由がその行の内側に見えるようにする。 */
+.screen-nav-settings-table .screen-nav-settings-row:has(+ .screen-nav-settings-notice) {
+  padding-bottom: var(--stack-tight);
+  border-bottom: none;
 }

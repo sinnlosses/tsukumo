@@ -4,7 +4,7 @@
 // 3色まとめて1つの欄を書くので、鍵は1つにする。
 // 色ごとにタイマーを分けると最後の1回しか効かず、1つにしておくと「既定に戻す」が引きずり中の書き込みを必ず追い越す。
 //
-// `ground` と `ink` の差が足りずに受け取らなかった色は、その理由を面の中に1行出す（`ScreenNavSettings.colorNotice`）。
+// `ground` と `ink` の差が足りずに受け取らなかった色は、その理由をその色の行の下に1行出す（`ScreenNavSettings.colorNotice`）。
 // 出さないと操作子が黙って元の色へ戻り、選んだ色が効かないように見える。
 // 次に受け取られたとき・既定に戻したとき・面を閉じたとき（`clearNotice`）に消す。
 //
@@ -45,10 +45,10 @@ export type ScreenNavSettingsColor = {
   readonly onReset: () => void
 }
 
-/** 色を受け取らなかった理由の1行。 */
+/** 色を受け取らなかった理由の1行。`key` は理由を下に出す色の行。 */
 export type ScreenNavSettingsColorNotice =
   | { readonly kind: "none" }
-  | { readonly kind: "shown"; readonly text: string }
+  | { readonly kind: "shown"; readonly key: "ground" | "ink"; readonly text: string }
 
 type AppearanceColor = {
   readonly colors: readonly ScreenNavSettingsColor[]
@@ -175,7 +175,7 @@ export function useAppearanceColor(): AppearanceColor {
 /** 16進として不正な値は `<input type="color">` からは来ないので、理由を出さずに黙って捨てる。 */
 function colorNoticeOf(change: AppearanceColorChange): ScreenNavSettingsColorNotice {
   return change.kind === "low-contrast"
-    ? { kind: "shown", text: LOW_CONTRAST_NOTICE[change.key] }
+    ? { kind: "shown", key: change.key, text: LOW_CONTRAST_NOTICE[change.key] }
     : NO_COLOR_NOTICE
 }
 

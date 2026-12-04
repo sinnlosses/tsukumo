@@ -2,7 +2,7 @@
 // 文字の組み（1行で切る・字間・桁揃え・書体）と margin は呼び出し側が `className` で渡す。
 
 import { Text as AstryxText, type TextType } from "@astryxdesign/core/Text"
-import type { ReactElement, ReactNode } from "react"
+import type { ReactElement, ReactNode, Ref } from "react"
 
 type TextElement = "p" | "span" | "summary"
 export type TextSize =
@@ -26,6 +26,8 @@ export type TextWeight = "normal" | "semibold" | "bold" | "inherit"
 
 export type TextProps = {
   readonly element: TextElement
+  /** 描いた要素を外から読む（転がし位置など）。読まないなら省略する。 */
+  readonly ref?: Ref<HTMLElement>
   readonly size: TextSize
   readonly tone: TextTone
   readonly weight: TextWeight
@@ -64,10 +66,11 @@ export const TEXT_WEIGHT = {
   inherit: undefined,
 } as const satisfies Record<TextWeight, string | undefined>
 
-export function Text(props: TextProps): ReactElement {
+export function Text({ ref, ...props }: TextProps): ReactElement {
   const text = (
     <AstryxText
       as={props.element === "summary" ? "span" : props.element}
+      ref={ref}
       type={TEXT_TYPE[props.size]}
       color={TEXT_COLOR[props.tone]}
       weight={TEXT_WEIGHT[props.weight]}

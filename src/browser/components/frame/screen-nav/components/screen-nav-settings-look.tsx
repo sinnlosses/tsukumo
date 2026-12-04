@@ -1,7 +1,7 @@
 // 設定のダイアログの「見た目」の面。テーマの見本の札と、いつも開いた「カスタムの色」（色ごとの行：色見本の四角＋16進の読み出し）、背景の暗さ・パネルのぼかし・パネルの濃さの範囲入力を置く。
 // 色の読み書きは `ScreenNavSettings.colors` と `themeId`・`onChooseTheme`（`useAppearanceColor`）のまま。
 
-import { useId, type ReactElement } from "react"
+import { Fragment, useId, type ReactElement } from "react"
 
 import { BLUR_RANGE, FILL_RANGE } from "../../../../../shared/session/gear-preference.ts"
 import { VEIL_PERCENT_RANGE } from "../../../../domain/appearance-adjust.ts"
@@ -54,34 +54,47 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
           </span>
         </p>
         {settings.colors.map((color) => (
-          <ScreenNavSettingsRow
-            key={color.key}
-            itemKey={`color-${color.key}`}
-            item={settings.items[`color-${color.key}`]}
-            name={<label htmlFor={`${fieldId}-${color.key}`}>{color.label}</label>}
-          >
-            <div className={styles["control"]}>
-              <input
-                id={`${fieldId}-${color.key}`}
-                className={styles["swatch"]}
-                type="color"
-                value={color.value}
-                onChange={(event) => {
-                  color.onChange(event.target.value)
-                }}
-              />
-              <Surface
-                element="div"
-                tone="ground"
-                space="none"
-                radius="md"
-                shadow="none"
-                className={styles["hex-face"]}
+          <Fragment key={color.key}>
+            <ScreenNavSettingsRow
+              itemKey={`color-${color.key}`}
+              item={settings.items[`color-${color.key}`]}
+              name={<label htmlFor={`${fieldId}-${color.key}`}>{color.label}</label>}
+            >
+              <div className={styles["control"]}>
+                <input
+                  id={`${fieldId}-${color.key}`}
+                  className={styles["swatch"]}
+                  type="color"
+                  value={color.value}
+                  onChange={(event) => {
+                    color.onChange(event.target.value)
+                  }}
+                />
+                <Surface
+                  element="div"
+                  tone="ground"
+                  space="none"
+                  radius="md"
+                  shadow="none"
+                  className={styles["hex-face"]}
+                >
+                  <span className={styles["hex"]}>{color.value}</span>
+                </Surface>
+              </div>
+            </ScreenNavSettingsRow>
+            {settings.colorNotice.kind === "shown" && settings.colorNotice.key === color.key && (
+              <Text
+                element="p"
+                ref={scrollIntoNearest}
+                size="label"
+                tone="state-warn"
+                weight="inherit"
+                className={rowStyles["screen-nav-settings-notice"]}
               >
-                <span className={styles["hex"]}>{color.value}</span>
-              </Surface>
-            </div>
-          </ScreenNavSettingsRow>
+                {settings.colorNotice.text}
+              </Text>
+            )}
+          </Fragment>
         ))}
       </div>
       <RangeRow
@@ -113,17 +126,6 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
         readout={`${adjust.fill}%`}
         onChange={adjust.onChangeFill}
       />
-      {settings.colorNotice.kind === "shown" && (
-        <Text
-          element="p"
-          size="label"
-          tone="state-warn"
-          weight="inherit"
-          className={rowStyles["screen-nav-settings-notice"]}
-        >
-          {settings.colorNotice.text}
-        </Text>
-      )}
     </>
   )
 }
@@ -159,4 +161,12 @@ function RangeRow(props: {
       </div>
     </ScreenNavSettingsRow>
   )
+}
+
+/**
+ * 断った理由は面の下端の外に出ることがあるので、出たときに面の中へ送る。
+ * 理由が出たときだけ呼ばれるよう、モジュールの関数にして参照を変えない。
+ */
+function scrollIntoNearest(element: HTMLElement | null): void {
+  element?.scrollIntoView({ block: "nearest" })
 }

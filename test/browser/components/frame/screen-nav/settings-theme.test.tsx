@@ -46,6 +46,10 @@ function readToken(name: string): string {
   return document.documentElement.style.getPropertyValue(name)
 }
 
+function isBefore(earlier: Node, later: Node): boolean {
+  return (earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+}
+
 describe("設定の見た目のテーマ", () => {
   it("札を押すと3色がその組になり、押した札が選んだ状態になる", () => {
     const dialog = openLookFace()
@@ -78,6 +82,28 @@ describe("設定の見た目のテーマ", () => {
     for (const preset of within(dialog).getAllByRole("button", { name: /^領域/u })) {
       expect(preset.getAttribute("aria-pressed")).toBe("false")
     }
+  })
+
+  it("字の色と同じ地の色を断った理由は、地の色の行のすぐ下に出る", () => {
+    const dialog = openLookFace()
+    const ground = within(dialog).getByLabelText("地の色")
+
+    fireEvent.change(ground, { target: { value: "#e8e3ea" } })
+
+    const notice = within(dialog).getByText(/この地の色は使えません/u)
+    expect(isBefore(ground, notice)).toBe(true)
+    expect(isBefore(notice, within(dialog).getByLabelText("領域の色"))).toBe(true)
+  })
+
+  it("地の色と同じ字の色を断った理由は、字の色の行のすぐ下に出る", () => {
+    const dialog = openLookFace()
+    const ink = within(dialog).getByLabelText("字の色")
+
+    fireEvent.change(ink, { target: { value: "#191720" } })
+
+    const notice = within(dialog).getByText(/この字の色は使えません/u)
+    expect(isBefore(ink, notice)).toBe(true)
+    expect(isBefore(notice, within(dialog).getByRole("slider", { name: "背景の暗さ" }))).toBe(true)
   })
 
   it("初回の説明のボタンはナビの下端にあり、見た目の面には無い", () => {
