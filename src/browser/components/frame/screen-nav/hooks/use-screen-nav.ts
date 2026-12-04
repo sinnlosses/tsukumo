@@ -113,7 +113,7 @@ export type ScreenNavView = {
   readonly drawer: NavDrawerView
   /** 狭い画面の頭の材料。広い画面では頭を描かないので `undefined`。 */
   readonly headSource?: PhoneHeadSource
-  /** 帯の外側を押したかを見るための入れ物（キャラクターの選択メニューなどを閉じる判定に使う）。 */
+  /** 帯の外側を押したかを見るための入れ物（いまの作業の一覧を閉じる判定に使う）。 */
   readonly ref: RefObject<HTMLElement | null>
 }
 
@@ -171,7 +171,7 @@ export function useScreenNav(): ScreenNavView {
   const drawerToggleRef = useRef<HTMLButtonElement>(null)
   const work = useCurrentWork(ref)
   const settings = useSettings()
-  const character = useCharacterPicker(ref)
+  const character = useCharacterPicker()
   const currentRoom = currentRoomName()
   const { tag: sessionTag, switcher } = useSessionSwitcher(currentRoom, useProjectName())
   const phoneWidth = usePhoneWidth()
@@ -208,10 +208,8 @@ export function useScreenNav(): ScreenNavView {
   })
 
   // `<dialog>` の `close` はどの閉じ方（覆い・Esc・中から閉じる）でも届くので、≡ へ戻すのはここ1箇所。
-  // 覆いを押した先は `<nav>` の中の `<dialog>` なので、帯で開いたままのキャラクターの選択メニューは自分では閉じない。ここで一緒に閉じる。
   function onCloseDrawer(): void {
     closeDrawer()
-    character.close()
     drawerToggleRef.current?.focus()
   }
 

@@ -3,7 +3,7 @@
 //
 // 開閉は `usePopover` に任せる。
 
-import type { RefCallback, RefObject } from "react"
+import { useRef, type RefCallback, type RefObject } from "react"
 import { doNothing } from "remeda"
 
 import { FRAME_ERROR_REASON } from "../../../../../shared/frame-error-reason.ts"
@@ -29,23 +29,28 @@ export type ScreenNavCharacterPicker = {
   readonly blocked: boolean
   readonly blockedTitle?: string
   readonly onToggle: () => void
-  /** フォーカスは動かさずに閉じる（引き出しを閉じたときや、頭の1行から切り替え画面を開いたときに、選択メニューを残さない）。 */
+  /** フォーカスは動かさずに閉じる（頭の1行から切り替え画面を開いたときに、選択メニューを残さない）。 */
   readonly close: () => void
   readonly onPick: (name: string) => void
   /** Esc で閉じたときにフォーカスを戻す顔の DOM を預ける口。 */
   readonly toggleRef: RefCallback<HTMLButtonElement>
+  /** 顔とメニューを包む箱。この外を押すか、この外へフォーカスが移ると閉じる。 */
+  readonly rootRef: RefObject<HTMLDivElement | null>
 }
 
 const PICKER_LABEL = "キャラクターを選ぶ"
 
-export function useCharacterPicker(
-  navRef: RefObject<HTMLElement | null>,
-): ScreenNavCharacterPicker {
+export function useCharacterPicker(): ScreenNavCharacterPicker {
   const dispatch = useSession((session) => session.dispatch)
   const character = useSession((session) => session.state.character)
   const packs = useSession((session) => session.state.characterPacks)
   const restartRefused = useRestartRefused()
-  const { open, onToggle, close, toggleRef } = usePopover({ rootRef: navRef, onReset: doNothing })
+  const rootRef = useRef<HTMLDivElement>(null)
+  const { open, onToggle, close, toggleRef } = usePopover({
+    rootRef,
+    focusOutside: true,
+    onReset: doNothing,
+  })
 
   const face = characterFaceInfo(character)
   return {
@@ -70,5 +75,6 @@ export function useCharacterPicker(
       }
     },
     toggleRef,
+    rootRef,
   }
 }

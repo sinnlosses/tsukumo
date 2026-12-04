@@ -63,6 +63,7 @@ const PARTS: ScreenNavParts = {
     close: noop,
     onPick: noop,
     toggleRef: noop,
+    rootRef: createRef(),
   },
   sessionTag: {
     title: { kind: "project", project: "sample-project", room: "仕事部屋" },

@@ -50,6 +50,44 @@ describe("useDismissSignal", () => {
     root.remove()
   })
 
+  it("focusOutside が真なら、root の外の要素がフォーカスを受けると outside を出し、中の要素では出さない", () => {
+    const { root, inside } = mountRoot()
+    const outside = document.createElement("button")
+    document.body.append(outside)
+    const rootRef = createRef<HTMLElement>()
+    rootRef.current = root
+    const onDismiss = vi.fn<(cause: string) => void>()
+    const view = renderHook(() => {
+      useDismissSignal({ open: true, rootRef, focusOutside: true, onDismiss })
+    })
+
+    inside.focus()
+    expect(onDismiss).not.toHaveBeenCalled()
+    outside.focus()
+    expect(onDismiss).toHaveBeenCalledWith("outside")
+    view.unmount()
+    root.remove()
+    outside.remove()
+  })
+
+  it("focusOutside を渡さなければ、root の外の要素がフォーカスを受けても出さない", () => {
+    const { root } = mountRoot()
+    const outside = document.createElement("button")
+    document.body.append(outside)
+    const rootRef = createRef<HTMLElement>()
+    rootRef.current = root
+    const onDismiss = vi.fn<(cause: string) => void>()
+    const view = renderHook(() => {
+      useDismissSignal({ open: true, rootRef, onDismiss })
+    })
+
+    outside.focus()
+    expect(onDismiss).not.toHaveBeenCalled()
+    view.unmount()
+    root.remove()
+    outside.remove()
+  })
+
   it("onDismiss が変わっても張り直さず、最新の onDismiss が呼ばれる", () => {
     const rootRef = createRef<HTMLElement>()
     const add = vi.spyOn(document, "addEventListener")

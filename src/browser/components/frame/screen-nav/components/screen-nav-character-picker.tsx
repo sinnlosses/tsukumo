@@ -24,11 +24,11 @@ const IN_USE_MARK = "使用中"
 export function ScreenNavCharacterPicker(props: ScreenNavCharacterPickerProps): ReactElement {
   const { picker, sessionTag } = props
   // 預け先はここで分解して受ける（`picker.toggleRef` の形のまま渡すと `react(refs)` が落ちる）。
-  const { toggleRef } = picker
+  const { toggleRef, rootRef } = picker
   const panelId = useId()
 
   return (
-    <div className={styles["screen-nav-character-picker"]}>
+    <div className={styles["screen-nav-character-picker"]} ref={rootRef}>
       <Button
         variant="ghost"
         size="body"

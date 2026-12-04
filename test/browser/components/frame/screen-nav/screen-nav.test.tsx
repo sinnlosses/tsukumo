@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
@@ -26,6 +26,16 @@ function openedDrawer(): HTMLElement {
 
 function closeDrawerDialog(): void {
   fireEvent.keyDown(document, { key: "Escape" })
+}
+
+/** 帯の顔を押して選択メニューを開き、顔を返す。 */
+function openCharacterPicker(): HTMLElement {
+  const [face] = screen.getAllByRole("button", { name: /キャラクターを選ぶ/u })
+  if (face === undefined) {
+    throw new Error("顔の口が無い")
+  }
+  fireEvent.click(face)
+  return face
 }
 
 /** 覆い（`<dialog>` 自身）を押す。 */
@@ -177,6 +187,28 @@ describe("ScreenNav", () => {
 
       expect(face.getAttribute("aria-expanded")).toBe("false")
       expect(screen.getByRole("dialog", { name: "セッションを切り替える" })).toBeDefined()
+    })
+
+    it("開いたまま歯車を押すと、選択メニューが閉じて設定が開く", () => {
+      renderScreenNav({ character: characterInfo({ name: "架空の精霊" }), characterPacks: PACKS })
+      const face = openCharacterPicker()
+      const gear = screen.getByRole("button", { name: "設定" })
+
+      fireEvent.pointerDown(gear)
+      fireEvent.click(gear)
+
+      expect(face.getAttribute("aria-expanded")).toBe("false")
+      expect(screen.getByRole("dialog", { name: "設定" })).toBeDefined()
+    })
+
+    it("一覧の行へフォーカスが移っても開いたままで、顔と一覧の外へ移ると閉じる", () => {
+      renderScreenNav({ character: characterInfo({ name: "架空の精霊" }), characterPacks: PACKS })
+      const face = openCharacterPicker()
+
+      act(() => screen.getByRole("button", { name: "架空の同居人" }).focus())
+      expect(face.getAttribute("aria-expanded")).toBe("true")
+      act(() => screen.getByRole("link", { name: "トークン" }).focus())
+      expect(face.getAttribute("aria-expanded")).toBe("false")
     })
   })
 
