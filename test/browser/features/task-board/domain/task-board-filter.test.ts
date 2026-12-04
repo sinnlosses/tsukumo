@@ -59,4 +59,15 @@ describe("matchesQuery", () => {
     expect(matchesQuery({ ...task, workRepo: "Repo-Name" }, "repo-n")).toBe(true)
     expect(matchesQuery(task, "repo-n")).toBe(false)
   })
+
+  it("全角・ハイフンの類い・長音記号で打った ID も当たり、範囲の 〜 は当たらない", () => {
+    const target = taskOf({ id: "X-001" })
+    const queries = ["ｘ－００１", "X‐001", "X−001", "ｘー００１"]
+    expect(queries.filter((query) => !matchesQuery(target, query))).toEqual([])
+    expect(matchesQuery(target, "X〜001")).toBe(false)
+  })
+
+  it("全角で書いた要約に半角の語が当たる", () => {
+    expect(matchesQuery(taskOf({ id: "Y-002", summary: "ｘ－００１を直す" }), "x-001")).toBe(true)
+  })
 })

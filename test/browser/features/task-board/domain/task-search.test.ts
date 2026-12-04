@@ -80,6 +80,19 @@ describe("titleMatchParts", () => {
     const parts = titleMatchParts(codeSpanParts("abab"), "ab")
     expect(parts).toEqual([{ kind: "text", text: "abab", matched: true }])
   })
+
+  it("全角で書いた題に半角の語が当たり、当たりは元の字で返る", () => {
+    const parts = titleMatchParts(codeSpanParts("ｘ－００１を直す"), "X-001")
+    expect(parts.filter((part) => part.matched).map((part) => part.text)).toEqual(["ｘ－００１"])
+  })
+
+  it("畳むと長さが変わる字の後ろでも、当たりの位置がずれない", () => {
+    const parts = titleMatchParts(codeSpanParts("㍻の`X‐001`"), "ｘー００１")
+    expect(parts.map((part) => part.text).join("")).toBe("㍻のX‐001")
+    expect(parts.filter((part) => part.matched)).toEqual([
+      { kind: "code", text: "X‐001", matched: true },
+    ])
+  })
 })
 
 describe("moveActiveIndex", () => {

@@ -18,14 +18,21 @@ export function matchesFilter(state: TaskStateView, filter: TaskBoardFilter): bo
   return filter === "all" || filter === state.kind
 }
 
-/** 検索。ID・要約・本文・作業先の部分一致で、大文字小文字を区別しない。ID の形は決め打ちしない。 */
+/** 検索。ID・要約・本文・作業先の部分一致で、語と欄の両方を foldForSearch で畳んで比べる。ID の形は決め打ちしない。 */
 export function matchesQuery(task: TaskSummaryItem, query: string): boolean {
-  const needle = query.trim().toLowerCase()
+  const needle = foldForSearch(query.trim())
   return (
     needle === "" ||
-    task.id.toLowerCase().includes(needle) ||
-    task.summary.toLowerCase().includes(needle) ||
-    task.body.toLowerCase().includes(needle) ||
-    (task.workRepo?.toLowerCase().includes(needle) ?? false)
+    foldForSearch(task.id).includes(needle) ||
+    foldForSearch(task.summary).includes(needle) ||
+    foldForSearch(task.body).includes(needle) ||
+    (task.workRepo !== undefined && foldForSearch(task.workRepo).includes(needle))
   )
 }
+
+/** 探す語と欄の畳み方。NFKC・小文字にし、ハイフン・ダッシュ・マイナス・長音記号を - に寄せる（範囲の 〜 ～ は寄せない）。 */
+export function foldForSearch(text: string): string {
+  return text.normalize("NFKC").toLowerCase().replaceAll(DASH_LIKE, "-")
+}
+
+const DASH_LIKE = /[‐-―−ー]/gu

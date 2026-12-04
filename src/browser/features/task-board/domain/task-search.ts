@@ -2,7 +2,7 @@
 
 import type { TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
 import type { CodeSpanPart } from "../../../domain/code-span.ts"
-import { matchesQuery } from "./task-board-filter.ts"
+import { foldForSearch, matchesQuery } from "./task-board-filter.ts"
 import { stageTasks, type TaskStageGroup } from "./task-stage.ts"
 
 export type MatchedPart = {
@@ -32,12 +32,12 @@ export function titleMatchParts(
   parts: readonly CodeSpanPart[],
   query: string,
 ): readonly MatchedPart[] {
-  const needle = query.trim().toLowerCase()
+  const needle = foldForSearch(query.trim())
   if (needle === "") {
     return parts.map((part) => ({ ...part, matched: false }))
   }
   const whole = parts.map((part) => part.text).join("")
-  const hit = matchedFlags(whole.toLowerCase(), needle)
+  const hit = matchedFlags(whole, needle)
   let offset = 0
   return parts.flatMap((part) => {
     const start = offset
@@ -57,12 +57,27 @@ export function moveActiveIndex(current: number, delta: 1 | -1, count: number): 
   return Math.min(count - 1, Math.max(0, current + delta))
 }
 
-function matchedFlags(haystack: string, needle: string): readonly boolean[] {
-  const flags = Array.from({ length: haystack.length }, () => false)
-  let from = haystack.indexOf(needle)
+/** 畳むと長さが変わる字があるので、1字ずつ畳んで元の字の範囲を控え、当たりを元の字の位置へ写す。 */
+function matchedFlags(whole: string, needle: string): readonly boolean[] {
+  let folded = ""
+  const sources: { readonly start: number; readonly end: number }[] = []
+  let offset = 0
+  for (const char of whole) {
+    const piece = foldForSearch(char)
+    const source = { start: offset, end: offset + char.length }
+    folded += piece
+    for (let index = 0; index < piece.length; index += 1) {
+      sources.push(source)
+    }
+    offset += char.length
+  }
+  const flags = Array.from({ length: whole.length }, () => false)
+  let from = folded.indexOf(needle)
   while (from !== -1) {
-    flags.fill(true, from, from + needle.length)
-    from = haystack.indexOf(needle, from + needle.length)
+    for (const source of sources.slice(from, from + needle.length)) {
+      flags.fill(true, source.start, source.end)
+    }
+    from = folded.indexOf(needle, from + needle.length)
   }
   return flags
 }
