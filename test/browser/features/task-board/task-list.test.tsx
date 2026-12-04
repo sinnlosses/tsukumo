@@ -292,6 +292,24 @@ describe("taskList", () => {
     expect(sheetTitle()).toBe("架空のタスク4")
   })
 
+  it("前後の口は、先頭では「前のタスク」、末尾では「次のタスク」が押せない", () => {
+    render(<TaskList tasks={known(TASKS)} />)
+    const previous = (): HTMLElement => screen.getByRole("button", { name: "前のタスク" })
+    const next = (): HTMLElement => screen.getByRole("button", { name: "次のタスク" })
+    const disabled = (element: HTMLElement): boolean =>
+      element.getAttribute("aria-disabled") === "true"
+
+    fireEvent.click(row("X-004"))
+    expect(disabled(previous())).toBe(true)
+    expect(disabled(next())).toBe(false)
+
+    fireEvent.click(next())
+    fireEvent.click(next())
+    expect(sheetTitle()).toBe("架空のタスク3")
+    expect(disabled(next())).toBe(true)
+    expect(disabled(previous())).toBe(false)
+  })
+
   it("↑↓ は畳んだ済みの段を飛ばし、開いた済みの段へは進む", () => {
     render(<TaskList tasks={known(TASKS)} />)
 

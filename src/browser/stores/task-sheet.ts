@@ -56,8 +56,7 @@ export const useTaskSheet = create<TaskSheetState>()((set, get) => ({
     if (sheet.kind !== "open") {
       return
     }
-    const index = order.indexOf(sheet.id)
-    const next = index === -1 ? undefined : order[index + delta]
+    const next = neighborOf(order, sheet.id, delta)
     if (next !== undefined) {
       set({ sheet: { kind: "open", id: next } })
     }
@@ -83,3 +82,13 @@ export const useTaskSheet = create<TaskSheetState>()((set, get) => ({
     set({ order: ids })
   },
 }))
+
+/** `order` の上で `id` の隣（`delta` の向き）。端と、`id` が `order` に無いときは無い。 */
+export function neighborOf(
+  order: readonly string[],
+  id: string,
+  delta: 1 | -1,
+): string | undefined {
+  const index = order.indexOf(id)
+  return index === -1 ? undefined : order[index + delta]
+}

@@ -11,7 +11,7 @@ import { useEventListener } from "../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useTurnRunning } from "../../../stores/session.ts"
 import { useTaskBoardRequest } from "../../../stores/task-board-request.ts"
-import { useTaskSheet, type TaskSheetSubject } from "../../../stores/task-sheet.ts"
+import { neighborOf, useTaskSheet, type TaskSheetSubject } from "../../../stores/task-sheet.ts"
 import { boardEntries, selectionOf } from "../domain/task-board-content.ts"
 import type { TaskBoardSelection } from "../domain/task-board-view.ts"
 import { TASK_SHEET_DOM_ID, taskRowDomId } from "../domain/task-row-dom-id.ts"
@@ -52,6 +52,8 @@ export type TaskSheetView =
       /** つながり・パンくずで詳細を切り替えるたびに増える。器へフォーカスを戻す合図。 */
       readonly focusSignal: number
       readonly onStep: (delta: 1 | -1) => void
+      /** 前・次の口が押せるか。偽ならその向きの `onStep` は動かない。 */
+      readonly canStep: { readonly previous: boolean; readonly next: boolean }
       /** 「×」と Esc。開いていた行へフォーカスを戻す。 */
       readonly onClose: () => void
       readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
@@ -68,6 +70,7 @@ export function useTaskSheetView(
   const openTask = useTaskBoardRequest((request) => request.openTask)
   const searchQuery = useTaskSearchQuery((state) => state.query)
   const step = useTaskSheet((state) => state.step)
+  const order = useTaskSheet((state) => state.order)
   const jump = useTaskSheet((state) => state.jump)
   const back = useTaskSheet((state) => state.back)
   const close = useTaskSheet((state) => state.close)
@@ -149,6 +152,10 @@ export function useTaskSheetView(
       : { kind: "none" },
     focusSignal,
     onStep: step,
+    canStep: {
+      previous: neighborOf(order, sheet.id, -1) !== undefined,
+      next: neighborOf(order, sheet.id, 1) !== undefined,
+    },
     onClose: closeToRow,
     onKeyDown: (event) => {
       if (

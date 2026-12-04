@@ -74,7 +74,7 @@ export function PresentationalTaskSheet(props: {
               variant="ghost"
               size="action"
               pressed="none"
-              disabled={false}
+              disabled={!view.canStep.previous}
               ariaLabel="前のタスク"
               disclosure={{ kind: "none" }}
               className={styles["task-sheet-tool"]}
@@ -88,7 +88,7 @@ export function PresentationalTaskSheet(props: {
               variant="ghost"
               size="action"
               pressed="none"
-              disabled={false}
+              disabled={!view.canStep.next}
               ariaLabel="次のタスク"
               disclosure={{ kind: "none" }}
               className={styles["task-sheet-tool"]}
