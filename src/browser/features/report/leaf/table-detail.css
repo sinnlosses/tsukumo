@@ -5,6 +5,16 @@
   margin-inline-end: var(--space-xs);
   padding: 0;
 }
+/* 見た目のまま、透明な擬似要素で押せる範囲を 24px 以上へ広げる。
+   左は表の転がる箱の縁に近いので広げず、右の自分の余白の中へだけ伸ばす。行の高さは変えない。 */
+.table-detail-toggle::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: max(100%, 24px);
+  block-size: max(100%, 24px);
+  content: "";
+}
 
 /* 詳しい中身のある行を持つ表で、無い行の1列目を押しボタンの幅だけ右へ寄せて揃える。 */
 .table-detail-spacer {

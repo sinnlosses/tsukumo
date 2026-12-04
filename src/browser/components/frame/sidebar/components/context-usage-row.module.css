@@ -46,12 +46,23 @@
 /* 押せるのはここだけ。下線をホバーで足さず、色とホバー時の「詳しく」表示で押せると示す。
    ホバーとフォーカスの起点は `›` 自身で、札のどこに乗っても変わらない。 */
 .context-usage-row-link {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
   color: var(--ink-quiet);
   text-decoration: none;
   font-size: var(--font-label);
+}
+/* 見た目のまま、透明な擬似要素で押せる範囲を 40px 以上へ広げる。
+   右は面の端、上は札の縁に近いので広げず、左の空きと下の押せない棒の上へだけ伸ばす。 */
+.context-usage-row-link::after {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: max(100%, 40px);
+  block-size: max(100%, 40px);
+  content: "";
 }
 .context-usage-row-link:hover,
 .context-usage-row-link:focus-visible {

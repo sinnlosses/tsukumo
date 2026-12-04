@@ -115,12 +115,23 @@
   font-size: var(--font-label);
 }
 .pending-ask-card-omitted {
+  position: relative;
   padding: var(--space-2xs) var(--space-xs);
   border: none;
   background: transparent;
   cursor: pointer;
   color: var(--ink-quiet);
   font-size: var(--font-label);
+}
+/* 見た目のまま、透明な擬似要素で押せる範囲を 40px 以上へ広げる。
+   下端は転がる箱の下端に接するので下へは広げず（切り取られ、転がる量も増える）、上と左へだけ伸ばす。 */
+.pending-ask-card-omitted::after {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inline-size: max(100%, 40px);
+  block-size: max(100%, 40px);
+  content: "";
 }
 .pending-ask-card-actions {
   flex: none;
