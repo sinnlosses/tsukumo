@@ -1,17 +1,16 @@
 // `<Composer>` に添える画像の持ち方と、貼り付け・ドロップ・ファイルを選ぶウィンドウからの取り込み。
-// ここは state とイベントの読み替えだけを持ち、読み込みそのもの（原寸と控えを作る・添えられる種類か見分ける）は `readPromptImage` などの純関数が持つ。
+// ここは state とイベントの読み替えだけを持ち、読み込みそのもの（原寸と控えを作る・添えられる種類か見分ける）と落とした分の数え方は `readPromptImage`・`admitPromptImages` などの関数が持つ。
 
 import { useRef, useState, type RefObject } from "react"
 
+import type { PromptImage } from "../../../../../../../shared/session-driver/prompt-image.ts"
 import {
-  MAX_PROMPT_IMAGES,
-  type PromptImage,
-} from "../../../../../../../shared/session-driver/prompt-image.ts"
-import {
+  admitPromptImages,
   carriesFiles,
-  chosenPromptImageFiles,
-  promptImageFiles,
+  promptImageDropText,
   readPromptImage,
+  sortPromptImageFiles,
+  type PromptImageTray,
 } from "../domain/prompt-image.ts"
 
 type UsePromptImageArgs = {
@@ -24,6 +23,8 @@ export type PromptImageModel = {
   readonly imageInputRef: RefObject<HTMLInputElement | null>
   /** 添えた画像（送るまでの間だけ持つ）。 */
   readonly images: readonly PromptImage[]
+  /** 直前の取り込みで添えなかった分の知らせ（落とした分があるときだけ）。 */
+  readonly dropNotice?: string
   readonly onRemoveImage: (index: number) => void
   readonly onPaste: (event: Pick<ClipboardEvent, "clipboardData" | "preventDefault">) => void
   readonly onDragOver: (event: Pick<DragEvent, "dataTransfer" | "preventDefault">) => void
@@ -32,41 +33,44 @@ export type PromptImageModel = {
   readonly onPickImages: () => void
   /** ファイルを選ぶウィンドウで選び終えたとき。 */
   readonly onImagesChosen: (event: { readonly target: HTMLInputElement }) => void
+  /** 字を打ったときに呼び、落とした分の知らせを消す。 */
+  readonly dismissDropNotice: () => void
   /** 送った・送信を諦めたときに呼ぶ（送った時点で原寸を手放す。札が消え、以降どこからも開けない）。 */
   readonly reset: () => void
 }
 
 export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
-  const [images, setImages] = useState<readonly PromptImage[]>([])
+  const [tray, setTray] = useState<PromptImageTray>(EMPTY_TRAY)
   const imageInputRef = useRef<HTMLInputElement | null>(null)
 
-  /**
-   * 貼られた・落ちてきたファイルを札に足す。
-   * 枚数の上限（{@link MAX_PROMPT_IMAGES}）で頭を打ち、読めなかった1枚は黙って落ちる。
-   */
   const attachFiles = (files: readonly File[]): void => {
+    if (files.length === 0) {
+      return
+    }
+    const sorted = sortPromptImageFiles(files)
     void (async () => {
-      const read = await Promise.all(files.slice(0, MAX_PROMPT_IMAGES).map(readPromptImage))
-      const added = read.flatMap((image) => (image === undefined ? [] : [image]))
-      if (added.length === 0) {
-        return
-      }
-      setImages((current) => [...current, ...added].slice(0, MAX_PROMPT_IMAGES))
+      const read = await Promise.all(sorted.candidates.map(readPromptImage))
+      setTray((current) => admitPromptImages(current, read, sorted.drop))
     })()
+  }
+
+  const dismissDropNotice = (): void => {
+    setTray((current) => (current.drop === undefined ? current : { images: current.images }))
   }
 
   return {
     imageInputRef,
-    images,
+    images: tray.images,
+    dropNotice: tray.drop === undefined ? undefined : promptImageDropText(tray.drop),
     onRemoveImage: (index) => {
-      setImages((current) => current.filter((_, at) => at !== index))
+      setTray((current) => ({ images: current.images.filter((_, at) => at !== index) }))
     },
     onPaste: (event) => {
-      const files = promptImageFiles(event.clipboardData ?? undefined)
+      const files = [...(event.clipboardData?.files ?? [])]
       if (files.length === 0) {
         return
       }
-      // 画像を貼ったときだけ既定の貼り付けを止める（文字の貼り付けはそのまま通す）。
+      // ファイルを貼ったときだけ既定の貼り付けを止める（文字の貼り付けはそのまま通す）。
       event.preventDefault()
       attachFiles(files)
     },
@@ -77,7 +81,7 @@ export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
       }
     },
     onDrop: (event) => {
-      const files = promptImageFiles(event.dataTransfer ?? undefined)
+      const files = [...(event.dataTransfer?.files ?? [])]
       if (files.length === 0) {
         return
       }
@@ -85,16 +89,20 @@ export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
       attachFiles(files)
     },
     onPickImages: () => {
+      dismissDropNotice()
       imageInputRef.current?.click()
     },
     onImagesChosen: (event) => {
-      attachFiles(chosenPromptImageFiles(event.target.files ?? undefined))
+      attachFiles([...(event.target.files ?? [])])
       // 同じファイルを続けて選び直しても `change` が届くように、選んだものを空に戻す（札のほうは state が持っている）。
       event.target.value = ""
       args.focusSurface()
     },
+    dismissDropNotice,
     reset: () => {
-      setImages([])
+      setTray(EMPTY_TRAY)
     },
   }
 }
+
+const EMPTY_TRAY = { images: [] } satisfies PromptImageTray

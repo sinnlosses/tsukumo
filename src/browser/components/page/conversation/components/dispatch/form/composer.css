@@ -28,6 +28,12 @@
   flex: 1 1 auto;
   min-height: 0;
 }
+/* 添えなかった分の知らせ。字の段・色は `Text` が持つ。 */
+.dispatch-drop-notice {
+  flex: 0 0 auto;
+  margin: 0;
+  padding-block-end: var(--stack-tight);
+}
 /* textarea の下の道具の行。
    左に補完と画像の口、右端に経過時間と送信⇄中断（<TurnStatus> の .dispatch-row）。 */
 .dispatch-toolbar {

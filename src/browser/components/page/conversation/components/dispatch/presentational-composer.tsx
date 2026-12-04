@@ -1,5 +1,5 @@
 // 入力欄本体の器。
-// 広い画面は殻（`<ComposerShell>`）の中に、添付の札・入力欄のサーフェス（`<textarea>` かマークダウンエディタ）と補完の候補一覧・道具（画像・`/`・`@`・面の切り替えのボタン）と、仕切りを挟んでモデル・effort・許可モードの札・「新規」と送信⇄中断の <TurnStatus> を並べる。
+// 広い画面は殻（`<ComposerShell>`）の中に、添付の札・添えなかった分の知らせ・入力欄のサーフェス（`<textarea>` かマークダウンエディタ）と補完の候補一覧・道具（画像・`/`・`@`・面の切り替えのボタン）と、仕切りを挟んでモデル・effort・許可モードの札・「新規」と送信⇄中断の <TurnStatus> を並べる。
 // 狭い画面（760px 以下）は殻を使わず、欄の下の1行に ＋・同じ札・送る（止める）を置く。
 
 import clsx from "clsx"
@@ -25,6 +25,7 @@ import { deferredModule } from "../../../../../stores/deferred-module.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { ComposerShell } from "../../../../ui/composer-shell/composer-shell.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
+import { Text } from "../../../../ui/text/text.tsx"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
 import { PromptImageChips } from "../prompt-image/prompt-image.tsx"
 import { CommandSuggestions } from "./command-suggestion-list.tsx"
@@ -54,6 +55,7 @@ export function PresentationalComposer({
   promptImage: {
     imageInputRef,
     images,
+    dropNotice,
     onRemoveImage,
     onPaste,
     onDragOver,
@@ -86,6 +88,17 @@ export function PresentationalComposer({
         <MapBoxBadge badge={mapBox.badge} onRemove={mapBox.onRemove} />
       )}
       {chips}
+      {dropNotice !== undefined && (
+        <Text
+          element="p"
+          size="secondary"
+          tone="state-warn"
+          weight="inherit"
+          className={styles["dispatch-drop-notice"]}
+        >
+          <span role="status">{dropNotice}</span>
+        </Text>
+      )}
       {(mode === "plain" || phone) && (
         <TextAreaSurface
           ref={surfaceRef}

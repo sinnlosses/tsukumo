@@ -392,6 +392,25 @@ describe("Composer", () => {
     ])
   })
 
+  it("添えられないファイルを選ぶと入力欄のそばに件数と理由が1行出て、字を打つと消える", async () => {
+    renderComposer()
+    const fileInput = typedElement(
+      document.querySelector('input[type="file"]'),
+      HTMLInputElement,
+      "画像を選ぶ入力",
+    )
+
+    fireEvent.change(fileInput, {
+      target: { files: [new File(["架空のメモ"], "memo.txt", { type: "text/plain" })] },
+    })
+    const notice = await screen.findByText("1件は添えていません（読めない種類か 5 MiB 超）")
+    expect(notice.getAttribute("role")).toBe("status")
+
+    fireEvent.change(textArea(), { target: { value: "架" } })
+
+    expect(screen.queryByText(/添えていません/)).toBeNull()
+  })
+
   it("道具の行の「新規」を押すと新しいセッションを始める", () => {
     const calls: unknown[] = []
     renderComposer({}, (command) => calls.push(command))

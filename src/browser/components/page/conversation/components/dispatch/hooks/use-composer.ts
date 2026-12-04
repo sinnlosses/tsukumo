@@ -98,8 +98,8 @@ export type ComposerModel = {
   }
   /** 入力欄の頭の箱のバッジ。 */
   readonly mapBox: { readonly badge?: MapBoxBadgeValue; readonly onRemove: () => void }
-  /** 画像まわりは `PromptImageModel` のまま（`reset` は container の中だけで使うので外へは出さない）。 */
-  readonly promptImage: Omit<PromptImageModel, "reset">
+  /** 画像まわりは `PromptImageModel` のまま（`reset` と `dismissDropNotice` は container の中だけで使うので外へは出さない）。 */
+  readonly promptImage: Omit<PromptImageModel, "reset" | "dismissDropNotice">
   /** `<textarea>` の上の帯（質問に答えている間だけ出る）。 */
   readonly band: ComposerBand
   /** 帯の下・入力欄の上の次の一手の並び。 */
@@ -171,7 +171,11 @@ export function useComposer(): ComposerModel {
       surfaceRef.current?.focus()
     },
   })
-  const { reset: resetPromptImage, ...promptImage } = usePromptImage({
+  const {
+    reset: resetPromptImage,
+    dismissDropNotice,
+    ...promptImage
+  } = usePromptImage({
     focusSurface: () => {
       surfaceRef.current?.focus()
     },
@@ -251,6 +255,7 @@ export function useComposer(): ComposerModel {
           saveDraftLater(sessionId, changed)
         }
         suggestion.reset()
+        dismissDropNotice()
       },
       onKeyDown: (event) => {
         const composing = isComposingEvent(event)
