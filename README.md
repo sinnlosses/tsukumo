@@ -246,8 +246,8 @@ pnpm run build                 # ブラウザ側（src/browser/）を dist/brows
 pnpm run start                 # セッションを起こし、ページをホスト（Orca か既定のブラウザ）に開く（`tsukumo` コマンドと同じ。
                               #   TSUKUMO_OPEN_VIEW=0 で自動オープンを止める。本物の claude を子プロセスで起こす。
                               #   成果物か vendor/tsukumo-plugins が無ければ前提不足で止まり、ソースの指紋が組み立て時と違えば1行知らせて古いまま配る）
-pnpm run dev                   # pnpm run build のあと、start と同じ経路を Vite の開発サーバつき（--dev）で起こす
-                              #   （src/server/・src/shared/ を直したら上げ直す。docs/architecture/build.md）
+pnpm run dev                   # pnpm run build のあと、start と同じ経路を --dev で起こす。src/browser/ を変えて保存すると
+                              #   Vite の開発サーバを起こして以後は HMR（src/server/・src/shared/ を直したら上げ直す。docs/architecture/build.md）
 node scripts/capture/open-view.ts <URL>  # プロセスは動いたままタブだけ閉じたときに開き直す
 node scripts/capture/capture-view.ts --scene <場面> --paper-metric  # 紙面の物差し（色相の族・判決の頭の高さ・図の文字の最小 px など）を 1440x900 と 1920x1080 で数える
 tsukumo-grid [N]               # 部屋を iframe の格子に並べていまのホストのタブで開く。N を省くと動いている部屋を並べるだけ（疑似セッションは除く）。

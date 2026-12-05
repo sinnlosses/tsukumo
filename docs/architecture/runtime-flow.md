@@ -24,7 +24,7 @@
    いま出すキャラクターは `current-character.ts` が初期パック（指定されたもの・覚えていたもの・既定）を決める。
    **以降このパックの持ち回りはここに閉じる**
 4. `view-delivery.ts` が**起動トークン**を1つ作り、`server.ts` を `127.0.0.1` で listen させる
-   （`--dev` のときは Vite の開発サーバもここで差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
+   （`--dev` のときは `src/browser/` の見張りもここで始め、中身が変わったら Vite の開発サーバを差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
 5. `session-start.ts` が `session-manager.ts` にセッションを1つ作る。駆動は `TSUKUMO_DRIVER` が
    `fake` なら fake driver、それ以外は SDK。起動は常に新規のセッション（「セッションの復元と複数化」）
    （どちらも起こす組み立ての `src/wiring/session-launch.ts`）。会話のアーカイブの project 名を取る git の問い合わせは

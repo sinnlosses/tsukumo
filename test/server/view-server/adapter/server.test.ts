@@ -217,6 +217,7 @@ describe("startViewServer", () => {
             response.end("/* 開発サーバの入口 */")
           },
           ownsUpgrade: () => false,
+          close: () => Promise.resolve(),
         },
       }),
       serveCharacterAsset: noCharacterAsset,

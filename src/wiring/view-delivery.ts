@@ -1,7 +1,8 @@
 // ビューの配信。
 // ブラウザ側の配り方（組み立て済みの対か、Vite の開発サーバか）と、開いているタブを持ち、`127.0.0.1` のサーバ・`/ws`・開発サーバを1つに束ねる。
-// 可変なのは「いまの配り方」「開いているタブ」「セッションが繋がるまで差し替えを待つ読み口」の3つで、どれもこのファイルの外へ出ない。
+// 可変なのは「開発サーバの状態」「開いているタブ」「セッションが繋がるまで差し替えを待つ読み口」の3つで、どれもこのファイルの外へ出ない。
 
+import type { IncomingMessage, Server } from "node:http"
 import process from "node:process"
 
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
@@ -9,11 +10,24 @@ import type { ReportImageShelf } from "../server/report/core/image/report-image-
 import type { PromptImageShelf } from "../server/session-driver/core/prompt-image-shelf.ts"
 import { readRememberedGearPreferences } from "../server/session/adapter/remembered-default.ts"
 import type { UiBundle } from "../server/view-server/adapter/build/bundle.ts"
-import { startUiDevServer } from "../server/view-server/adapter/build/ui-dev-server.ts"
+import { watchSource } from "../server/view-server/adapter/build/source-watch.ts"
+import {
+  browserSourceDir,
+  readSourcePair,
+  startUiDevServer,
+  type UiDevServer,
+} from "../server/view-server/adapter/build/ui-dev-server.ts"
 import { attachSessionSocket } from "../server/view-server/adapter/rpc/session-socket.ts"
 import type { ServeItemAsset, ViewUi } from "../server/view-server/adapter/server-port.ts"
 import { createStartupToken, startViewServer } from "../server/view-server/adapter/server.ts"
 import { startOnResolvedPort } from "../server/view-server/core/port-resolution.ts"
+import {
+  type SourcePair,
+  stepUiDevServerLifecycle,
+  type UiDevServerEffect,
+  type UiDevServerEvent,
+  type UiDevServerLifecycle,
+} from "../server/view-server/core/ui-dev-server-lifecycle.ts"
 import { swallowedFailureFootprint } from "../shared/diagnostic/swallowed-failure.ts"
 import type { RefreshTarget, ServerFrame } from "../shared/frame.ts"
 import { type SessionDigest, UNAVAILABLE_SESSION_DIGEST } from "../shared/session/session-digest.ts"
@@ -33,7 +47,7 @@ export type ViewDeliveryOptions = {
   readonly portResolution: ResolvedViewPort
   /**
    * 起動のときに読んだブラウザ側の1組（`dist/browser/` に置いてあるもの）。
-   * 開発サーバを起こしたときも、サーバ側のソースが変わったらこれへ戻る。
+   * `--dev` でも開発サーバを起こすまではこれを配り、サーバ側のソースが変わったらこれへ戻る。
    */
   readonly bundle: UiBundle
   /** `/character/<pack>/<file>` に配る1件の出どころ。 */
@@ -56,7 +70,7 @@ export type ViewDeliveryOptions = {
   readonly diagnosticLog: DiagnosticLog
   /** 診断ログに書く「いま」を読む時計。 */
   readonly now: () => number
-  /** Vite の開発サーバを差し込み、`src/browser/` の保存を HMR で当てるか（`--dev`）。 */
+  /** `src/browser/` の中身が変わったら Vite の開発サーバを起こし、以後の保存を HMR で当てるか（`--dev`）。 */
   readonly devServer: boolean
 }
 
@@ -81,11 +95,12 @@ export type ViewDeliveryResult =
 export async function startViewDelivery(options: ViewDeliveryOptions): Promise<ViewDeliveryResult> {
   // ビューサーバ（`/prompt-image`・`/rpc`）と WebSocket が同じ1つを見る。
   const token = createStartupToken()
-  // 開発サーバを起こしたときと、そこから組み立て済みの対へ戻ったときに替わるので、サーバには取り出し口だけを渡す。
-  let ui: ViewUi = { kind: "bundle", bundle: options.bundle }
   // 開いているタブ。
   // セッションのイベントとは別に押したいもの（`refresh`）があるので、購読をセッションに渡すついでにここでも持つ。
   const viewers = new Set<(frame: ServerFrame) => void>()
+  const uiDelivery = options.devServer
+    ? deliverUiWithLazyDevServer(options.bundle, viewers)
+    : deliverBundledUi(options.bundle)
   // セッションから引く読み口の4つ。
   // セッションは配り始めたあとに繋がるので、繋がるまでは「取れない」を返すものを置いておき、`connect` で本物に差し替える。
   let readContextUsage: () => Promise<ContextUsageReport> = unavailableContextUsage
@@ -103,7 +118,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
 
   const started = await startOnResolvedPort(options.portResolution, (port) =>
     startViewServer(port, {
-      ui: () => ui,
+      ui: uiDelivery.ui,
       serveCharacterAsset: (location, version) => options.character.serveAsset(location, version),
       serveItemAsset: options.serveItemAsset,
       findPromptImage: (id) => options.promptImageShelf.find(id),
@@ -118,24 +133,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
     return { kind: "failed", reason: started.reason }
   }
   const server = started.server
-
-  const devServer = options.devServer
-    ? await startUiDevServer({
-        httpServer: server.httpServer,
-        // 差分を当て続けると新しいブラウザ側が古いサーバと話すことになるので、起動のときの対へ戻してページごと読み込み直させる。
-        // 上げ直すまでは保存しても何も当たらない。
-        onServerSourceChanged: () => {
-          ui = { kind: "bundle", bundle: options.bundle }
-          process.stderr.write(
-            "tsukumo: サーバ側のソース（src/ の browser 以外）が起動時から変わったので、HMR を止めて起動のときの画面へ戻す（tsukumo を上げ直すまで反映しない）\n",
-          )
-          pushRefresh(viewers, "page")
-        },
-      })
-    : undefined
-  if (devServer !== undefined) {
-    ui = { kind: "dev", devServer }
-  }
+  uiDelivery.startWatching(server.httpServer)
 
   return {
     kind: "ok",
@@ -161,10 +159,139 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
         },
         socketRouter,
         commandSession: manager.commandSession,
-        yieldsUpgrade: (request) => devServer?.ownsUpgrade(request) ?? false,
+        yieldsUpgrade: uiDelivery.yieldsUpgrade,
       })
     },
   }
+}
+
+/** ブラウザ側の配り方と、HMR の WebSocket の upgrade を開発サーバへ譲るか。 */
+type UiDelivery = {
+  readonly ui: () => ViewUi
+  readonly yieldsUpgrade: (request: IncomingMessage) => boolean
+  /** listen のあとに1回だけ呼ぶ。 */
+  readonly startWatching: (httpServer: Server) => void
+}
+
+function deliverBundledUi(bundle: UiBundle): UiDelivery {
+  const ui: ViewUi = { kind: "bundle", bundle }
+  return { ui: () => ui, yieldsUpgrade: () => false, startWatching: () => {} }
+}
+
+/**
+ * 起こすまでは組み立て済みの対を配り、`src/browser/` を見張る。
+ * 起こす・下ろすの判断は `stepUiDevServerLifecycle` が持ち、ここは決まった動作を行うだけ。
+ */
+function deliverUiWithLazyDevServer(
+  bundle: UiBundle,
+  viewers: ReadonlySet<(frame: ServerFrame) => void>,
+): UiDelivery {
+  const bundled: ViewUi = { kind: "bundle", bundle }
+  // 起動のときの指紋。listen を待たせないので Promise のまま持つ。
+  const atStartup = readSourcePair()
+  let lifecycle: UiDevServerLifecycle<UiDevServer> = { kind: "dormant", heldNoticeShown: false }
+
+  const startWatching = (httpServer: Server): void => {
+    // 動作より先に状態を進める。比べが2本重なっても、2本目は起動中の状態で退けられて起動が重ならない。
+    const dispatch = (event: UiDevServerEvent<UiDevServer>): void => {
+      const step = stepUiDevServerLifecycle(lifecycle, event)
+      lifecycle = step.next
+      perform(step.effect)
+    }
+    const perform = (effect: UiDevServerEffect<UiDevServer>): void => {
+      switch (effect.kind) {
+        case "none": {
+          break
+        }
+        case "start": {
+          // 以後の保存は Vite の見張りと `hotUpdate` が受け持つ。
+          watch.close()
+          void startDevServer(httpServer, atStartup, dispatch)
+          break
+        }
+        case "notice-held": {
+          process.stderr.write(
+            "tsukumo: サーバ側のソース（src/ の browser 以外）が起動時から変わっているので、開発サーバを起こさない（tsukumo を上げ直すまで src/browser/ の保存は反映しない）\n",
+          )
+          break
+        }
+        case "reload": {
+          pushRefresh(viewers, "page")
+          break
+        }
+        case "notice-start-failed": {
+          process.stderr.write(
+            `tsukumo: 開発サーバを起こせなかったので、起動のときの画面のまま続ける: ${effect.reason}\n`,
+          )
+          break
+        }
+        case "retire": {
+          process.stderr.write(
+            "tsukumo: サーバ側のソース（src/ の browser 以外）が起動時から変わったので、HMR を止めて起動のときの画面へ戻し、開発サーバを下ろす（tsukumo を上げ直すまで反映しない）\n",
+          )
+          pushRefresh(viewers, "page")
+          // `hotUpdate` の中から同期で呼ばれているので、抜けてから下ろす。
+          setImmediate(() => {
+            effect.server.close().catch((error: unknown) => {
+              process.stderr.write(`tsukumo: 開発サーバを下ろせなかった: ${describeError(error)}\n`)
+            })
+          })
+          break
+        }
+      }
+    }
+    const watch = watchSource(browserSourceDir(), {
+      onChange: () => {
+        void compareWithStartup(atStartup, dispatch)
+      },
+      onError: (error) => {
+        process.stderr.write(
+          `tsukumo: src/browser/ の見張りが止まったので、開発サーバを起こさない: ${describeError(error)}\n`,
+        )
+      },
+    })
+  }
+
+  return {
+    ui: () =>
+      lifecycle.kind === "running" ? { kind: "dev", devServer: lifecycle.server } : bundled,
+    yieldsUpgrade: (request) =>
+      lifecycle.kind === "running" && lifecycle.server.ownsUpgrade(request),
+    startWatching,
+  }
+}
+
+async function compareWithStartup(
+  atStartup: Promise<SourcePair>,
+  dispatch: (event: UiDevServerEvent<UiDevServer>) => void,
+): Promise<void> {
+  const [startup, now] = await Promise.all([atStartup, readSourcePair()])
+  dispatch({ kind: "browser-source-changed", atStartup: startup, now })
+}
+
+function startDevServer(
+  httpServer: Server,
+  atStartup: Promise<SourcePair>,
+  dispatch: (event: UiDevServerEvent<UiDevServer>) => void,
+): Promise<void> {
+  return startUiDevServer({
+    httpServer,
+    startupServerSource: atStartup.then((sources) => sources.server),
+    onServerSourceChanged: () => {
+      dispatch({ kind: "server-source-changed" })
+    },
+  }).then(
+    (server) => {
+      dispatch({ kind: "start-succeeded", server })
+    },
+    (error: unknown) => {
+      dispatch({ kind: "start-failed", reason: describeError(error) })
+    },
+  )
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
 }
 
 /**

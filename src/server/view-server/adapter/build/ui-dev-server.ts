@@ -2,10 +2,10 @@
 // 引き受けさせる。`src/browser/` の保存は、ページを読み込み直さずに差分で当たる（React Fast Refresh）。
 //
 // `vite` はここで動的に読み込む。このファイルを import しただけでは Vite は読まれず、
-// 開発サーバを起こさない起動（`tsukumo`）には Vite が入らない。
+// `startUiDevServer` を呼ぶまで（`--dev` なしの起動では一度も）Vite が入らない。
 //
 // Vite の JS API は同じプロセスの `process.env.NODE_ENV` を `development` に書き換える。
-// 起こしたあとに `process.env` から子プロセスの環境を作ると、それも `development` になる。
+// 書き換わるのはプロセスの起動時ではなく起こした時点で、そのあとに `process.env` から子プロセスの環境を作ると、それも `development` になる。
 //
 // 差分を当てるのはブラウザ側だけ。サーバ側のソース（`src/` の `browser/` 以外）が起動時から
 // 変わっていたら、差分を当てるのをやめて `onServerSourceChanged` で知らせる。
@@ -15,8 +15,10 @@
 import type { IncomingMessage, Server, ServerResponse } from "node:http"
 
 import { bundledFilePath } from "../../../adapter/bundled-path.ts"
+import { sourceDrift, type SourceFingerprint } from "../../core/source-drift.ts"
+import type { SourcePair } from "../../core/ui-dev-server-lifecycle.ts"
 import { UI_SOURCE_DIR_RELATIVE_PATH } from "./bundle.ts"
-import { sourceFingerprint, type SourceFingerprint } from "./source-fingerprint.ts"
+import { sourceFingerprint } from "./source-fingerprint.ts"
 import { VITE_CONFIG_RELATIVE_PATH } from "./vite-build.ts"
 
 /**
@@ -37,7 +39,12 @@ const POSTCSS_MISSING_FROM_WARNING = "A PostCSS plugin did not pass the `from` o
 export type UiDevServerOptions = {
   /** Vite の HMR の WebSocket を載せる、listen 済みのビューサーバ。 */
   readonly httpServer: Server
-  /** サーバ側のソースが起動時から変わったと分かった1回だけ呼ばれる。以後は差分を当てない。 */
+  /** プロセスを起こしたときのサーバ側のソースの指紋。差分を当てるたびにこれと比べる。 */
+  readonly startupServerSource: Promise<SourceFingerprint>
+  /**
+   * サーバ側のソースが起動時から変わったと分かった1回だけ呼ばれる。以後は差分を当てない。
+   * Vite の `hotUpdate` の中から同期で呼ばれる。
+   */
   readonly onServerSourceChanged: () => void
 }
 
@@ -50,12 +57,13 @@ export type UiDevServer = {
   readonly handle: (request: IncomingMessage, response: ServerResponse, next: () => void) => void
   /** Vite の HMR の WebSocket の upgrade か。そうなら Vite が受ける。 */
   readonly ownsUpgrade: (request: IncomingMessage) => boolean
+  /** Vite を下ろす。ビューサーバは閉じない。 */
+  readonly close: () => Promise<void>
 }
 
 /** Vite の開発サーバを起こす。設定はブラウザ側の組み立てと同じ Vite の設定ファイル。 */
 export async function startUiDevServer(options: UiDevServerOptions): Promise<UiDevServer> {
   const { createLogger, createServer } = await import("vite")
-  const startupServerSource = serverSourceFingerprint()
   let serverSourceChanged = false
 
   // 他ファイルを `composes ... from` で引く CSS Modules は、開発サーバの変換で Vite のこの警告を1度出す。
@@ -86,11 +94,11 @@ export async function startUiDevServer(options: UiDevServerOptions): Promise<UiD
             return []
           }
           const [atStartup, now] = await Promise.all([
-            startupServerSource,
+            options.startupServerSource,
             serverSourceFingerprint(),
           ])
           // 指紋が取れなかったときは、止める根拠が無いので当てる。
-          if (atStartup.kind !== "known" || now.kind !== "known" || atStartup.hash === now.hash) {
+          if (sourceDrift(atStartup, now, "same") === "same") {
             return undefined
           }
           serverSourceChanged = true
@@ -116,7 +124,22 @@ export async function startUiDevServer(options: UiDevServerOptions): Promise<UiD
         path === HOT_UPDATE_SOCKET_PATH
       )
     },
+    close: () => vite.close(),
   }
+}
+
+/** ブラウザ側のソース（`src/browser/`）の置き場。 */
+export function browserSourceDir(): string {
+  return bundledFilePath(...UI_SOURCE_DIR_RELATIVE_PATH)
+}
+
+/** いまのブラウザ側とサーバ側のソースの指紋。 */
+export async function readSourcePair(): Promise<SourcePair> {
+  const [browser, server] = await Promise.all([
+    sourceFingerprint(browserSourceDir(), []),
+    serverSourceFingerprint(),
+  ])
+  return { browser, server }
 }
 
 /** 動いているプロセスが読み込んだサーバ側のソース（`src/` の下で `browser/` 以外）の指紋。 */

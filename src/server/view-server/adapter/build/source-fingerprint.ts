@@ -6,10 +6,7 @@ import { createHash } from "node:crypto"
 import { readdir, readFile } from "node:fs/promises"
 import { join, sep } from "node:path"
 
-/** 指紋。読めなかったときは `unavailable`（呼び出し側が「分からない」を「変わった」に寄せないため）。 */
-export type SourceFingerprint =
-  | { readonly kind: "known"; readonly hash: string }
-  | { readonly kind: "unavailable" }
+import type { SourceFingerprint } from "../../core/source-drift.ts"
 
 /**
  * `root` の下のファイルすべて（`excludedTopLevel` に挙げた直下の置き場を除く）の相対パスと中身を束ねたハッシュを返す。

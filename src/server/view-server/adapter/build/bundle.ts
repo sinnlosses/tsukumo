@@ -18,7 +18,8 @@ import { join } from "node:path"
 
 import { bundledFilePath } from "../../../adapter/bundled-path.ts"
 import { isMissingFileError } from "../../../adapter/lib/missing-file-error.ts"
-import { sourceFingerprint, type SourceFingerprint } from "./source-fingerprint.ts"
+import type { SourceFingerprint } from "../../core/source-drift.ts"
+import { sourceFingerprint } from "./source-fingerprint.ts"
 import { runViteBuild } from "./vite-build.ts"
 
 /**

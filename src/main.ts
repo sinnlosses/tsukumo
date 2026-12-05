@@ -10,7 +10,7 @@ import { registerExitAndOpenView } from "./wiring/view-opening.ts"
 
 /** 環境変数ではなく起動の引数で選ぶもの。 */
 export type LaunchOptions = {
-  /** Vite の開発サーバを差し込むか（`--dev`）。 */
+  /** `src/browser/` の中身が変わったら Vite の開発サーバを差し込むか（`--dev`）。 */
   readonly devServer: boolean
   /** tsukumo を起こしたディレクトリ。 */
   readonly cwd: string

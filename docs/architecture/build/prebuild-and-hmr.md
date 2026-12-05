@@ -64,18 +64,26 @@
 
 ### 作り直しを押す仕組み
 
-**作り直しを押す仕組み。** 開発中は HMR で差し替える。`pnpm run dev`（= `pnpm run build && node src/cli.ts --dev`）で起こすと、
-`src/server/view-server/adapter/build/ui-dev-server.ts` が Vite の開発サーバを **middleware mode** で起こし、
-ビューサーバ（`node:http`）に差し込む。設定は組み立てと同じ `vite.config.ts` で、root は `src/browser/`。
+**作り直しを押す仕組み。** 開発中は HMR で差し替える。`pnpm run dev`（= `pnpm run build && node src/cli.ts --dev`）で起こしても、
+**起動の時点では `--dev` なしと同じく組み立て済みの対（`bundle`）を配り、Vite は読み込まない**。代わりに `src/browser/` を見張り、
+**中身が起動時から変わった最初の保存**で `src/server/view-server/adapter/build/ui-dev-server.ts` が Vite の開発サーバを
+**middleware mode** で起こし、ビューサーバ（`node:http`）に差し込む。設定は組み立てと同じ `vite.config.ts` で、root は `src/browser/`。
 
+- **起こす・下ろすの判断は `ui-dev-server-lifecycle.ts` の状態（未起動・起動中・稼働・停止）が持つ。** 起動時に
+  ブラウザ側（`src/browser/`）とサーバ側（`src/` の下で `browser/` 以外）の中身の指紋を取っておき、`src/browser/` の
+  変更の知らせ（短い間に続いたものは1回にまとめる）のたびに取り直して比べる（`source-drift.ts`。時刻ではなく中身で比べる）。
+  `touch` や同じ中身の書き戻しでは起こさない。サーバ側がすでに変わっていれば起こさず、理由の1行をペインに1回だけ出す
+- **起こした最初の1回は、開いているタブに `refresh` の `page` を押してページごと読み込み直させる**（組み立て済みの対には
+  HMR の client が無い）。以後の保存は HMR で当たる。起こし始めた時点で `src/browser/` の見張りは閉じ、以後は Vite の
+  見張りが受け持つ。起こせなかったときは組み立て済みの対のまま続け、理由の1行をペインに出す
 - **配り方は `server-port.ts` の `ViewUi` の合併型**（`bundle` / `dev`）。`dev` のとき、ページは
   `<script type="module" src="/main.tsx">` を開発サーバの `transformIndexHtml` に通したもので、
   **経路の表に無い要求だけ**を開発サーバへ回す（`/rpc`・`/vendor/`・`/character/`・`/prompt-image/`・`/report-image/` の
   経路と守り方は変わらない。`/assets/` の対は `dev` のあいだ 404）
 - **HMR の WebSocket は `/vite-hmr`**。`/ws` を受け取る処理は合わない upgrade を閉じるので、Vite が受ける
   upgrade は触らずに譲る（`ownsUpgrade` / `yieldsUpgrade`）
-- **本番（`tsukumo`・`pnpm run start`）では Vite を読み込まない。** `vite` は `startUiDevServer` の中で
-  動的に import し、呼ぶのは `--dev` のときだけ（常に入れると仕事中の保存で画面が差し替わりうる）
+- **本番（`tsukumo`・`pnpm run start`）では Vite を読み込まず、`src/browser/` も見張らない。** `vite` は `startUiDevServer` の中で
+  動的に import し、呼ぶのは `--dev` で `src/browser/` の中身が変わったときだけ（常に入れると仕事中の保存で画面が差し替わりうる）
 - **開発サーバは `dist/browser/` を書き換えない**（次の起動に乗せるには `pnpm run build` が要る）。
   **型を見ない**ので、型エラーだけのコードはそのまま当たる。**当たるのはブラウザに配る側だけ**:
 
@@ -86,10 +94,12 @@
 | `src/browser/` の部品以外の `.ts`                                 | Vite が当てられないと判断すればページごと読み込み直す。状態は繋ぎ直しの `hello` で戻る                 |
 | `src/shared/`・`src/server/`・`src/` 直下（`src/wiring/` を含む） | **プロセスの上げ直しが要る**。そのあと `src/browser/` か `src/shared/` を保存すると HMR が止まる（下） |
 
-- **サーバ側のソースが起動時から変わっていたら、HMR を止める。** `src/shared/` は**畳み込みがサーバ側でも
-  回っている**ので、同じ作業ツリーで両方が変わると新しい契約の画面が古いサーバと話すことになる。開発
-  サーバの始めに**サーバ側のソース（`src/` の下で `browser/` 以外）の中身の指紋**を取り、保存のたびに
-  （プラグインの `hotUpdate`）取り直して比べる（`source-fingerprint.ts`。時刻ではなく中身で比べ、
-  取れなかったときは当てる）。違えば何も当てず、**配り方を起動のときに読んだ対（`bundle`）へ戻して**
-  `refresh` の `page` を押し、理由の1行をペインに出す
-- **`refresh` フレーム**（`docs/architecture.md`「ServerFrame」）は、この戻すときの `page` にだけ使う（`style` は押さない）
+- **サーバ側のソースが起動時から変わっていたら、HMR を止めて Vite を下ろす。** `src/shared/` は**畳み込みがサーバ側でも
+  回っている**ので、同じ作業ツリーで両方が変わると新しい契約の画面が古いサーバと話すことになる。保存のたびに
+  （プラグインの `hotUpdate`）**サーバ側のソースの中身の指紋**を取り直し、プロセスの起動時の指紋と比べる
+  （取れなかったときは当てる）。違えば何も当てず、**配り方を起動のときに読んだ対（`bundle`）へ戻して**
+  `refresh` の `page` を押し、理由の1行をペインに出し、`hotUpdate` を抜けてから Vite を閉じる（middleware mode なので
+  ビューサーバは閉じない）。tsukumo を上げ直すまで起こし直さない。読み込んだ rolldown のネイティブ領域は OS へ
+  返らないので、プロセスの物理フットプリントは Vite が持っていたモジュールの変換結果などの分しか減らない
+- **`refresh` フレーム**（`docs/architecture.md`「ServerFrame」）は、開発サーバを起こした最初の1回と、この戻すときの
+  `page` にだけ使う（`style` は押さない）

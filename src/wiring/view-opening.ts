@@ -141,7 +141,9 @@ function stopSessionOnExit(
 // 起動したことと URL は、ペインに残る唯一の出力。
 // URL には起動トークンが付くので、タブを開き直すときはこの URL をそのまま使う。
 function announce(url: string, devServer: boolean): void {
-  const devNote = devServer ? "  dev server: edits under src/browser/ apply live\n" : ""
+  const devNote = devServer
+    ? "  dev server: starts on the first edit under src/browser/, then applies edits live\n"
+    : ""
   process.stdout.write(`tsukumo is running\n  ${url}\n${devNote}`)
 }
 
