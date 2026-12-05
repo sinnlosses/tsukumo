@@ -40,6 +40,7 @@ export function PresentationalPendingAskCard(props: {
   const hasBrief = inquiry.kind === "question" && inquiry.brief !== undefined
   const recommendedReason =
     inquiry.kind === "question" ? inquiry.brief?.recommended?.reason : undefined
+  const togglesOptions = inquiry.kind === "question" && inquiry.multiSelect
 
   return (
     <>
@@ -92,8 +93,14 @@ export function PresentationalPendingAskCard(props: {
               )}
             </ul>
           )}
+          {togglesOptions && <ToggleOptions inquiry={inquiry} />}
         </div>
-        <div className={styles["pending-ask-card-actions"]}>
+        <div
+          className={clsx(
+            styles["pending-ask-card-actions"],
+            togglesOptions && styles["is-after-options"],
+          )}
+        >
           <Answers inquiry={inquiry} />
         </div>
       </section>
@@ -190,6 +197,34 @@ function Progress(props: {
   )
 }
 
+/** 複数選択の選ぶ行。転がる側に置き、キーボードで窓が縮んでも下端の塊には決める口だけを残す。 */
+function ToggleOptions(props: { readonly inquiry: ActiveInquiry }): ReactElement {
+  const { inquiry } = props
+  return (
+    <div className={styles["pending-ask-card-options"]}>
+      {inquiry.options.map((option) => (
+        <button
+          type="button"
+          className={clsx(
+            styles["pending-ask-card-button"],
+            option.selected && styles["is-selected"],
+          )}
+          aria-pressed={option.selected}
+          onClick={() => {
+            inquiry.onToggle(option.label)
+          }}
+          key={option.label}
+        >
+          <span className={styles["pending-ask-card-mark"]} aria-hidden="true">
+            {option.selected ? CHECK_MARK : option.number}
+          </span>
+          <span className={styles["pending-ask-card-button-text"]}>{option.text}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Answers(props: { readonly inquiry: ActiveInquiry }): ReactElement {
   const { inquiry } = props
   if (inquiry.kind === "permission" || inquiry.kind === "denial") {
@@ -212,25 +247,6 @@ function Answers(props: { readonly inquiry: ActiveInquiry }): ReactElement {
   if (inquiry.multiSelect) {
     return (
       <div className={styles["pending-ask-card-grid"]}>
-        {inquiry.options.map((option) => (
-          <button
-            type="button"
-            className={clsx(
-              styles["pending-ask-card-button"],
-              option.selected && styles["is-selected"],
-            )}
-            aria-pressed={option.selected}
-            onClick={() => {
-              inquiry.onToggle(option.label)
-            }}
-            key={option.label}
-          >
-            <span className={styles["pending-ask-card-mark"]} aria-hidden="true">
-              {option.selected ? CHECK_MARK : option.number}
-            </span>
-            <span className={styles["pending-ask-card-button-text"]}>{option.text}</span>
-          </button>
-        ))}
         <button
           type="button"
           className={clsx(styles["pending-ask-card-button"], styles["is-recommended"])}

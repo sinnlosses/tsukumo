@@ -1,6 +1,6 @@
 import type { Locator, Page } from "playwright-core"
 
-import { expect, test } from "./room-fixture.ts"
+import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 
 // 狭い画面（760px 以下）の答え待ちのカードと、答えたカードの「答え直す」。
 // 位置・板の中の1列の形・押せる高さと横に転がらないことを実ブラウザで確かめる。期待値は撮らない。
@@ -20,6 +20,24 @@ async function measure(locator: Locator) {
       clientHeight: element.clientHeight,
     }
   })
+}
+
+/** `target` がカードの矩形の中に収まり、中心を押すと `target` に届くか。 */
+async function reachableIn(target: Locator, card: Locator): Promise<boolean> {
+  const cardBox = await card.boundingBox()
+  if (cardBox === null) {
+    return false
+  }
+  return target.evaluate((element, box) => {
+    const rect = element.getBoundingClientRect()
+    const found = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+    return (
+      rect.top >= box.y &&
+      rect.bottom <= box.y + box.height &&
+      found !== null &&
+      element.contains(found)
+    )
+  }, cardBox)
 }
 
 test.describe("狭い画面の答え待ちのカード", () => {
@@ -145,6 +163,44 @@ test.describe("狭い画面の答え待ちのカード", () => {
       y: document.documentElement.scrollHeight - document.documentElement.clientHeight,
     }))
     expect(overflow).toEqual({ x: 0, y: 0 })
+  })
+
+  test("390x844 の複数選択で入力欄にフォーカスし、キーボードのぶん 390x500 に縮めても、問いと「これで答える」「任せる」がカードの中で押せ、最後の選ぶ行へはカードの中を転がして届き、ページはスクロールしない", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "phone-inquiry-keyboard",
+      scene: "question-multi",
+      viewport: "phone",
+      domRoots: [],
+    })
+    await room.waitForEvent("turn-finished")
+    const { page } = room
+    const card = cardOf(page)
+    await page.locator('[data-region="dispatch"] textarea').click()
+    await room.resize(VIEWPORTS["phone-keyboard"])
+
+    const decisions = [
+      card.getByRole("button", { name: "これで答える" }),
+      card.getByRole("button", { name: "任せる" }),
+    ]
+    for (const target of [card.locator('[class*="pending-ask-card-question"]'), ...decisions]) {
+      await expect.poll(() => reachableIn(target, card)).toBe(true)
+    }
+    const last = card.getByRole("button", { name: /C案/ })
+    await last.scrollIntoViewIfNeeded()
+    await expect.poll(() => reachableIn(last, card)).toBe(true)
+    for (const target of decisions) {
+      expect(await reachableIn(target, card), "決める口は選ぶ行と一緒に転がらない").toBe(true)
+    }
+    const overflow = await page.evaluate(() => ({
+      x: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      y: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    }))
+    expect(overflow).toEqual({ x: 0, y: 0 })
+
+    await last.click()
+    await expect(last).toHaveAttribute("aria-pressed", "true")
   })
 
   test("「詳しく」の板に1列の形が出て、板の中も横に転がらず、選んで「これで答える」で答えると板が閉じる", async ({

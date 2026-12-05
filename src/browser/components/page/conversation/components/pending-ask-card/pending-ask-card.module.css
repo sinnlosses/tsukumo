@@ -1,11 +1,12 @@
 /* 狭い画面の答え待ちのカード。高さが足りないときの縮む順は、
-   頭と答えのボタンは縮まず、
-   まず問いと等幅のバッジの側が問いの1行まで縮んで転がり、
+   頭と答えのボタン（複数選択では「これで答える」と「任せる」）は縮まず、
+   まず問いと等幅のバッジと複数選択の選ぶ行の側が問いの1行まで縮んで転がり、
    それでも収まらなければカードごと転がる。 */
 .pending-ask-card {
   --pending-ask-question-line: calc(var(--font-subheading) * 1.7);
   display: flex;
   flex-direction: column;
+  gap: var(--stack-block);
   min-height: 0;
   max-height: 50dvh;
   overflow-y: auto;
@@ -20,7 +21,6 @@
 }
 .pending-ask-card-scroll {
   min-height: var(--pending-ask-question-line);
-  margin-top: var(--space-sm);
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
@@ -133,9 +133,23 @@
   block-size: max(100%, 40px);
   content: "";
 }
+.pending-ask-card-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  margin-top: var(--space-md);
+}
+/* 転がる区画は左右も切り取るので、選ぶ行の輪は内側に引く。 */
+.pending-ask-card-options .pending-ask-card-button:focus-visible {
+  outline-offset: -2px;
+}
+/* カードの gap と足して上 12。選ぶ行に続くときは gap だけの 8。 */
 .pending-ask-card-actions {
   flex: none;
-  margin-top: var(--space-md);
+  margin-top: var(--stack-tight);
+}
+.pending-ask-card-actions.is-after-options {
+  margin-top: 0;
 }
 .pending-ask-card-grid {
   display: grid;

@@ -7,7 +7,8 @@ import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 // 許可は場面 `permission`（本文が長くカードがビューポートの外に出る場合は `inquiry-below-body`）、質問は `question-pair`（単一選択が1問ずつ）・
 // `question-long`（長いラベルと長い説明）・`question-preview`（選択肢ごとの比較）・
 // `question-preview-image`（preview に書いた手元の画像と、描かない画像）・
-// `question-brief`（添え書き付き。広いビューポートの2列から、ビューポートを狭めてカードの1列へ）。
+// `question-brief`（添え書き付き。広いビューポートの2列から、ビューポートを狭めてカードの1列へ）・
+// `question-multi`（複数選択。入力欄にフォーカスしたままビューポートを低くする）。
 // どの場面も答え待ちを出したまま、答えると次の `pending-changed` が流れる。
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
@@ -138,17 +139,30 @@ test.describe("お伺い", () => {
       const answer = inquiryOf(room.page).getByRole("button", { name: /次へ|これで答える/ })
 
       await expect.poll(() => insideOf(answer, main)).toBe(true)
-      const hit = await answer.evaluate((element) => {
-        const rect = element.getBoundingClientRect()
-        const found = document.elementFromPoint(
-          rect.left + rect.width / 2,
-          rect.top + rect.height / 2,
-        )
-        return found !== null && element.contains(found)
-      })
-      expect(hit).toBe(true)
+      expect(await hitsAtCenter(answer)).toBe(true)
     })
   }
+
+  test("768x1024 の複数選択で入力欄にフォーカスし、キーボードのぶん 768x640 に縮めても、札の「これで答える」はメインビューの中にあり、転がさずに押せる", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "inquiry-question-multi-keyboard",
+      scene: "question-multi",
+      viewport: "tablet",
+      domRoots: [],
+    })
+    await room.waitForEvent("turn-finished")
+    const main = room.page.locator('[data-region="main"]')
+    const answer = inquiryOf(room.page).getByRole("button", { name: /これで答える/ })
+    await expect.poll(() => insideOf(answer, main)).toBe(true)
+
+    await room.page.locator('[data-region="dispatch"] textarea').click()
+    await room.resize(VIEWPORTS["tablet-keyboard"])
+
+    await expect.poll(() => insideOf(answer, main)).toBe(true)
+    expect(await hitsAtCenter(answer)).toBe(true)
+  })
 
   test("添え書き付きの質問は、広いビューポートで左に選択肢・右に詳細の2列になり、選び替えで詳細が替わり、Enter で次へ進む", async ({
     run,
@@ -315,6 +329,15 @@ test.describe("お伺い", () => {
 
 function inquiryOf(page: Page): Locator {
   return page.getByRole("region", { name: "お伺い" })
+}
+
+/** 要素の中心を押すとその要素に届くか（ほかの領域に覆われていないか）。 */
+async function hitsAtCenter(target: Locator): Promise<boolean> {
+  return target.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const found = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+    return found !== null && element.contains(found)
+  })
 }
 
 /** `inner` の矩形が `outer` の矩形に収まっているか（転がり終わるのを poll で待つ）。 */

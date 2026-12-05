@@ -121,8 +121,16 @@ describe("Inquiry（お伺いのカードへ連れてくるスクロール）", 
   })
 
   it.each([
-    { name: "頭が見えている札が伸びたら、見える範囲へ送り直す", top: 200, calls: 1 },
-    { name: "転がして札の頭が見える範囲の上へ出ていたら、伸びても動かさない", top: -50, calls: 0 },
+    {
+      name: "大きさが変わって、頭が見えたまま足が見える範囲の下に出たら、見える範囲へ送り直す",
+      top: 200,
+      calls: 1,
+    },
+    {
+      name: "転がして札の頭が見える範囲の上へ出ていたら、大きさが変わっても動かさない",
+      top: -50,
+      calls: 0,
+    },
   ])("$name（scrollIntoView）", async ({ top, calls }) => {
     const scrollIntoView = vi
       .spyOn(Element.prototype, "scrollIntoView")

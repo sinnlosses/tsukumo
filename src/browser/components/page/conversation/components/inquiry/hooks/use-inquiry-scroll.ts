@@ -1,5 +1,5 @@
 // お伺いのカードまで連れてくるフック。
-// 合図は4つで、新しい答え待ちが来たとき（`askId` が変わる）と、フォーカスした選択肢が替わったとき（詳細が出入りして札の高さが変わる）と、`useInquiryJump` の合図が変わったときと、頭が見えている札が伸びたとき。
+// 合図は4つで、新しい答え待ちが来たとき（`askId` が変わる）と、フォーカスした選択肢が替わったとき（詳細が出入りして札の高さが変わる）と、`useInquiryJump` の合図が変わったときと、札か札を転がす区画の大きさが変わって、頭が見えたまま足が区画の下に出たとき。
 // 詳細の中身は読み込みを待って遅れて描かれるので、選択肢が替わった時点では札はまだ伸びておらず、伸びるのは送ったあとになる。
 
 import { useRef, type RefObject } from "react"
@@ -24,7 +24,6 @@ export function useInquiryScroll(
   jump: InquiryJump,
 ): RefObject<HTMLElement | null> {
   const cardRef = useRef<HTMLElement>(null)
-  const heightRef = useRef(0)
   // 札が付く前に呼ばれた合図は、あとから付いた札では拾わない（勝手にフォーカスを移さない）。
   const handledSignalRef = useRef(jump.signal)
   const askId = inquiry.kind === "none" ? undefined : inquiry.id
@@ -51,17 +50,15 @@ export function useInquiryScroll(
     if (askId === undefined || card === null) {
       return undefined
     }
-    heightRef.current = card.getBoundingClientRect().height
+    const scroller = scrollerOf(card)
     const observer = new ResizeObserver(() => {
-      const box = card.getBoundingClientRect()
-      const grew = box.height > heightRef.current
-      heightRef.current = box.height
       // 利用者が札の頭を見ているときだけ送る。転がして札から離れていたら動かさない。
-      if (grew && isTopInView(box, viewportOf(card))) {
+      if (isFootCutOff(card.getBoundingClientRect(), viewportOf(scroller))) {
         card.scrollIntoView({ block: "nearest", behavior: smoothScrollBehavior() })
       }
     })
     observer.observe(card)
+    observer.observe(scroller)
     return () => {
       observer.disconnect()
     }
@@ -91,18 +88,24 @@ export function useInquiryScroll(
 
 type VerticalSpan = { readonly top: number; readonly bottom: number }
 
-function isTopInView(box: VerticalSpan, viewport: VerticalSpan): boolean {
-  return box.top >= viewport.top && box.top < viewport.bottom
+/** 頭は見えていて、足が見える範囲の下に出ている。 */
+function isFootCutOff(box: VerticalSpan, viewport: VerticalSpan): boolean {
+  return box.top >= viewport.top && box.top < viewport.bottom && box.bottom > viewport.bottom
 }
 
-/** 札をいちばん近くで転がす祖先の見える範囲。無ければ画面の見える範囲。 */
-function viewportOf(element: HTMLElement): VerticalSpan {
+/** 札をいちばん近くで転がす祖先。無ければ文書の根。 */
+function scrollerOf(element: HTMLElement): HTMLElement {
   const parent = element.parentElement
   if (parent === null) {
-    return { top: 0, bottom: window.innerHeight }
+    return document.documentElement
   }
   const overflowY = getComputedStyle(parent).overflowY
-  return overflowY === "auto" || overflowY === "scroll"
-    ? parent.getBoundingClientRect()
-    : viewportOf(parent)
+  return overflowY === "auto" || overflowY === "scroll" ? parent : scrollerOf(parent)
+}
+
+/** 文書の根が転がすときは画面の見える範囲。 */
+function viewportOf(scroller: HTMLElement): VerticalSpan {
+  return scroller === document.documentElement
+    ? { top: 0, bottom: window.innerHeight }
+    : scroller.getBoundingClientRect()
 }
