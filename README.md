@@ -254,6 +254,7 @@ tsukumo-grid [N]               # 部屋を iframe の格子に並べていまの
                               #   N（1〜20）を渡すと打った場所で tsukumo を N 個起こして並べ、格子を閉じるか Ctrl-C で子ごと止める
                               #   （子の出力は ~/.tsukumo/grid-log/ の下へ起動トークンを伏せて書き、7日で消す）
                               #   部屋には番号が付き、⌃⌥1〜9 でその部屋を広げ、⌃⌥0（か同じ番号）で格子に戻る（部屋で打っていても効く）
+                              #   番号の札はつまみでドラッグして動かせる。枠が破線の部屋は古い tsukumo で、中で打った ⌃⌥ は格子に届かない（起こし直すと効く）
 pnpm run catalog               # 状態ごとの画面を撮り索引 HTML を書く（--only <名前>・--out・--help。`--` なし）。docs/guide/screen-tour.md
 node scripts/runtime/stop.ts   # 動いている tsukumo を一覧する（--port <n> でそれ1つだけ止める。pkill / killall は
                               #   hook が拒否する。どれも `node src/cli.ts` に見えて区別できないため）

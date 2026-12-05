@@ -12,7 +12,10 @@ import {
   roomLocations,
   routeRoomGridRequest,
 } from "../../../scripts/grid/room-grid.ts"
-import { GRID_KEY_MESSAGE_KIND } from "../../../src/browser/lib/grid-key.ts"
+import {
+  GRID_KEY_MESSAGE_KIND,
+  GRID_ROOM_READY_MESSAGE_KIND,
+} from "../../../src/browser/lib/grid-key.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN_A = "fake0000aaaa1111bbbb2222cccc3333"
@@ -125,7 +128,7 @@ describe("buildRoomGridHtml", () => {
     expect(html).toContain("a&amp;b")
   })
 
-  test("<script> は1つで、鍵と読み込みの番号入りの別れの合図の URL と、部屋から渡るキーの受け口が入る", () => {
+  test("<script> は1つで、鍵と読み込みの番号入りの別れの合図の URL と、部屋から渡るキーと知らせの受け口が入る", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])
 
@@ -135,6 +138,7 @@ describe("buildRoomGridHtml", () => {
     )
     expect(scripts[0]).toContain("sendBeacon")
     expect(scripts[0]).toContain(JSON.stringify(GRID_KEY_MESSAGE_KIND))
+    expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND))
   })
 
   test("部屋に並びの順の番号を振り、コントローラーに格子と番号の札を並べる", () => {

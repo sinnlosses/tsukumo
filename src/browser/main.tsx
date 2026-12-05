@@ -18,7 +18,12 @@ import { planGearPreferenceMigration } from "./domain/gear-preference-migration.
 import { parseGearPreferenceSeed } from "./domain/gear-preference-seed.ts"
 import { loadMarkdown } from "./features/report/markdown.tsx"
 import { loadTaskBody } from "./features/task-board/deferred-task-body.tsx"
-import { GRID_KEY_MESSAGE_KIND, type GridKeyMessage, gridKeyDigit } from "./lib/grid-key.ts"
+import {
+  GRID_KEY_MESSAGE_KIND,
+  GRID_ROOM_READY_MESSAGE_KIND,
+  type GridRoomMessage,
+  gridKeyDigit,
+} from "./lib/grid-key.ts"
 import { reportBrowserError } from "./stores/browser-error-report.ts"
 import {
   holdMigratingGearPreferences,
@@ -57,7 +62,10 @@ window.addEventListener("unhandledrejection", (event) => {
 })
 
 // tsukumo-grid の格子に iframe で埋め込まれたときだけ、⌃⌥ と数字を格子へ渡す。
-// 格子は別オリジンなので宛先を名指せない。渡すのは数字だけで、会話の中身は載らない。
+// 格子は別オリジンなので宛先を名指せない。渡すのは数字と知らせだけで、会話の中身は載らない。
+function toGrid(message: GridRoomMessage): void {
+  window.parent.postMessage(message, "*")
+}
 if (window.parent !== window) {
   window.addEventListener(
     "keydown",
@@ -68,11 +76,11 @@ if (window.parent !== window) {
       }
       event.preventDefault()
       event.stopPropagation()
-      const message = { kind: GRID_KEY_MESSAGE_KIND, digit } satisfies GridKeyMessage
-      window.parent.postMessage(message, "*")
+      toGrid({ kind: GRID_KEY_MESSAGE_KIND, digit })
     },
     { capture: true },
   )
+  toGrid({ kind: GRID_ROOM_READY_MESSAGE_KIND })
 }
 
 // 最初のレポートとタスクの本文を出す前に読み終えるよう、描き始める前に起こす。

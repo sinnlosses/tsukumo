@@ -3,11 +3,20 @@
 // 部屋の側が読んで `postMessage` で格子へ渡し、格子は自分の document で打たれたものと同じに扱う。
 // ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
 
-/** 部屋から格子へ渡すメッセージの `kind`。 */
+/** 部屋から格子へキーを渡すメッセージの `kind`。 */
 export const GRID_KEY_MESSAGE_KIND = "tsukumo-grid-key"
 
+/**
+ * 部屋が読み込みのたびに格子へ送る、キーを渡せることの知らせの `kind`。
+ * 中継を持たない古い tsukumo の部屋はこれを送らないので、格子は広げてもフォーカスを部屋へ移さない
+ * （移すと、その先で打った ⌃⌥0 が格子に届かず戻れなくなる）。
+ */
+export const GRID_ROOM_READY_MESSAGE_KIND = "tsukumo-grid-room-ready"
+
 /** 部屋から格子へ渡すメッセージ。`digit` は 0〜9（0 は格子に戻す、1〜9 はその番号の部屋を広げる）。 */
-export type GridKeyMessage = { readonly kind: typeof GRID_KEY_MESSAGE_KIND; readonly digit: number }
+export type GridRoomMessage =
+  | { readonly kind: typeof GRID_KEY_MESSAGE_KIND; readonly digit: number }
+  | { readonly kind: typeof GRID_ROOM_READY_MESSAGE_KIND }
 
 export type GridKeyEvent = {
   readonly code: string

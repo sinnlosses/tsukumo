@@ -5,7 +5,10 @@
 //
 // 所在を書かない古いプロセスは並べない（起動トークンが取り戻せない）。
 
-import { GRID_KEY_MESSAGE_KIND } from "../../src/browser/lib/grid-key.ts"
+import {
+  GRID_KEY_MESSAGE_KIND,
+  GRID_ROOM_READY_MESSAGE_KIND,
+} from "../../src/browser/lib/grid-key.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../src/shared/view-server/session-socket.ts"
@@ -130,6 +133,9 @@ const ROOM_FOCUS_NONE_ID = "room-focus-none"
  * ⌃⌥ と数字（`gridKeyDigit`）でその番号の部屋を広げ、広げている番号をもう一度押すか ⌃⌥0 で格子に戻す。
  * 部屋の中で打ったキーは部屋の側が `GRID_KEY_MESSAGE_KIND` のメッセージで渡してくるので、
  * 送り主が自分の iframe のものだけを受ける。広げた部屋へはフォーカスを移し、そのまま打てるようにする。
+ * ただし `GRID_ROOM_READY_MESSAGE_KIND` を送ってこない部屋（中継を持たない古い tsukumo）へは移さず、
+ * 格子のページに残す。その札は枠を破線にする。
+ * コントローラーは左端のつまみでドラッグして動かせ、置いた位置は localStorage に覚える。
  *
  * 「再読み込み」は同じ格子の URL（`reloadHref`。鍵込み）へのただのリンクで、読み込むたびにサーバが
  * 部屋を拾い直すので、ブラウザの再読み込みと同じ経路になる。広げているあいだは出さない（格子に戻って
@@ -155,9 +161,12 @@ export function buildRoomGridHtml(
 <title>${escapeHtml(ROOM_GRID_TITLE)}</title>
 <style>
   body { margin: 0; padding: 56px 12px 12px; background: #1c1c1c; color: #eee; font-family: sans-serif; }
-  .grid-controller { position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 6px; align-items: center; max-width: calc(100vw - 32px); padding: 4px 6px 4px 10px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 92%); box-shadow: 0 4px 16px rgb(0 0 0 / 45%); font-size: 12px; overflow-x: auto; }
+  .grid-controller { position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 6px; align-items: center; max-width: calc(100vw - 32px); padding: 4px 6px 4px 8px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 92%); box-shadow: 0 4px 16px rgb(0 0 0 / 45%); font-size: 12px; overflow-x: auto; }
   .grid-pad { flex: none; min-width: 24px; padding: 3px 8px; border: 1px solid #666; border-radius: 999px; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
   .grid-pad:hover { background: #444; }
+  .grid-pad:not([for="${ROOM_FOCUS_NONE_ID}"], .is-key-ready) { border-style: dashed; }
+  .grid-grip { flex: none; padding: 2px 2px 2px 0; color: #999; font-size: 14px; cursor: grab; touch-action: none; user-select: none; }
+  .grid-controller.is-dragging, .grid-controller.is-dragging .grid-grip { cursor: grabbing; }
   .grid-hint { flex: none; color: #aaa; white-space: nowrap; }
   .grid-hint kbd { font-family: inherit; }
   .room-grid-reload { flex: none; padding: 3px 12px; border: 1px solid #777; border-radius: 999px; color: inherit; text-decoration: none; }
@@ -176,6 +185,8 @@ ${controllerHighlightCss(rooms)}
   .room-frame { container-type: inline-size; aspect-ratio: ${String(ROOM_FRAME_WIDTH_PX)} / ${String(ROOM_FRAME_HEIGHT_PX)}; overflow: hidden; }
   .room iframe { display: block; width: ${String(ROOM_FRAME_WIDTH_PX)}px; height: ${String(ROOM_FRAME_HEIGHT_PX)}px; border: 0; transform-origin: 0 0; scale: calc(100cqi / ${String(ROOM_FRAME_WIDTH_PX)}px); }
   .room:has(> .room-focus:checked) { position: fixed; inset: 0; z-index: 1; margin: 0; padding-top: 48px; background: #1c1c1c; }
+  body.is-controller-moved { padding-top: 12px; }
+  body.is-controller-moved .room:has(> .room-focus:checked) { padding-top: 0; }
   .room:has(> .room-focus:checked) .room-expand { display: none; }
   .room:has(> .room-focus:checked) .room-close { display: inline; }
   .room:has(> .room-focus:checked) .room-frame { flex: 1; aspect-ratio: auto; }
@@ -185,8 +196,9 @@ ${controllerHighlightCss(rooms)}
 <body>
 <input class="room-focus" type="radio" name="room-focus" id="${ROOM_FOCUS_NONE_ID}" autocomplete="off" checked>
 <nav class="grid-controller" aria-label="部屋の切り替え">
+<span class="grid-grip" title="ドラッグで動かす" aria-hidden="true">⠿</span>
 <label class="grid-pad" for="${ROOM_FOCUS_NONE_ID}" title="格子に戻る（⌃⌥0）">格子</label>
-${rooms.map((room, index) => `<label class="grid-pad" for="${roomFocusId(room)}" title="${escapeHtml(`${roomHeading(room)}（${index < 9 ? `⌃⌥${String(index + 1)}` : "キーなし"}）`)}">${String(index + 1)}</label>`).join("\n")}
+${rooms.map((room, index) => `<label class="grid-pad" for="${roomFocusId(room)}" title="${escapeHtml(`${roomHeading(room)}（${index < 9 ? `⌃⌥${String(index + 1)}` : "キーなし"}。枠が破線の部屋は中継を持たない古い tsukumo で、中で打った ⌃⌥ は格子に届かない）`)}">${String(index + 1)}</label>`).join("\n")}
 <span class="grid-hint"><kbd>⌃⌥</kbd>+番号で拡大・<kbd>⌃⌥0</kbd>で戻る</span>
 <a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a>
 </nav>
@@ -195,8 +207,15 @@ ${cells}
 </div>
 <script>
   const gridKeyMessageKind = ${JSON.stringify(GRID_KEY_MESSAGE_KIND)};
+  const roomReadyMessageKind = ${JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND)};
   const noneFocus = document.getElementById(${JSON.stringify(ROOM_FOCUS_NONE_ID)});
   const roomFocuses = [...document.querySelectorAll(".room > .room-focus")];
+  const frames = roomFocuses.map((focus) => focus.closest(".room").querySelector("iframe"));
+  const readyFrames = new Set();
+  function keepFocusOnGrid() {
+    if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
+    window.focus();
+  }
   function showRoom(digit) {
     if (digit === 0) {
       noneFocus.checked = true;
@@ -209,7 +228,12 @@ ${cells}
       return;
     }
     focus.checked = true;
-    focus.closest(".room").querySelector("iframe").focus();
+    const frame = frames[digit - 1];
+    if (readyFrames.has(frame)) {
+      frame.focus();
+    } else {
+      keepFocusOnGrid();
+    }
   }
   addEventListener("keydown", (event) => {
     if (event.isComposing || !event.ctrlKey || !event.altKey || event.metaKey || event.shiftKey) return;
@@ -219,10 +243,61 @@ ${cells}
     showRoom(Number(match[1]));
   });
   addEventListener("message", (event) => {
-    const fromRoom = [...document.querySelectorAll(".room iframe")].some((frame) => frame.contentWindow === event.source);
+    const index = frames.findIndex((frame) => frame.contentWindow === event.source);
+    if (index === -1) return;
+    if (event.data?.kind === roomReadyMessageKind) {
+      readyFrames.add(frames[index]);
+      document.querySelector(\`.grid-pad[for="\${roomFocuses[index].id}"]\`)?.classList.add("is-key-ready");
+      return;
+    }
     const digit = event.data?.digit;
-    if (!fromRoom || event.data?.kind !== gridKeyMessageKind || !Number.isInteger(digit) || digit < 0 || digit > 9) return;
+    if (event.data?.kind !== gridKeyMessageKind || !Number.isInteger(digit) || digit < 0 || digit > 9) return;
     showRoom(digit);
+  });
+  const controller = document.querySelector(".grid-controller");
+  const grip = controller.querySelector(".grid-grip");
+  const controllerPlaceKey = "tsukumo-grid-controller-place";
+  function placeController(left, top) {
+    const box = controller.getBoundingClientRect();
+    const x = Math.min(Math.max(0, left), Math.max(0, innerWidth - box.width));
+    const y = Math.min(Math.max(0, top), Math.max(0, innerHeight - box.height));
+    controller.style.left = x + "px";
+    controller.style.top = y + "px";
+    controller.style.translate = "none";
+    document.body.classList.add("is-controller-moved");
+    return { x, y };
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(controllerPlaceKey) ?? "null");
+    if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) placeController(saved.x, saved.y);
+  } catch {}
+  let dragFrom;
+  grip.addEventListener("pointerdown", (event) => {
+    const box = controller.getBoundingClientRect();
+    dragFrom = { dx: event.clientX - box.left, dy: event.clientY - box.top };
+    grip.setPointerCapture(event.pointerId);
+    controller.classList.add("is-dragging");
+    event.preventDefault();
+  });
+  grip.addEventListener("pointermove", (event) => {
+    if (dragFrom === undefined) return;
+    placeController(event.clientX - dragFrom.dx, event.clientY - dragFrom.dy);
+  });
+  function endDrag() {
+    if (dragFrom === undefined) return;
+    dragFrom = undefined;
+    controller.classList.remove("is-dragging");
+    const box = controller.getBoundingClientRect();
+    try {
+      localStorage.setItem(controllerPlaceKey, JSON.stringify({ x: box.left, y: box.top }));
+    } catch {}
+  }
+  grip.addEventListener("pointerup", endDrag);
+  grip.addEventListener("pointercancel", endDrag);
+  addEventListener("resize", () => {
+    if (controller.style.translate !== "none") return;
+    const box = controller.getBoundingClientRect();
+    placeController(box.left, box.top);
   });
   const leaveHref = ${JSON.stringify(page.leaveHref).replaceAll("<", "\\u003c")};
   let hiddenSince = document.visibilityState === "hidden" ? performance.now() : undefined;
