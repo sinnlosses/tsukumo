@@ -426,6 +426,7 @@
                             "data-size": "md",
                             "data-elevation": "none",
                             "data-astryx-pressable": "",
+                            "aria-haspopup": "dialog",
                             "aria-label": "タスクの一覧から選ぶ",
                             "type": "button"
                           },

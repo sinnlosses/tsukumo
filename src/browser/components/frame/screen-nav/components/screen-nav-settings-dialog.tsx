@@ -12,6 +12,7 @@ import {
   type SettingEntry,
 } from "../../../../domain/setting-entry.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
+import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TextField } from "../../../ui/text-field/text-field.tsx"
@@ -51,7 +52,10 @@ export function ScreenNavSettingsGear(props: ScreenNavSettingsProps): ReactEleme
         aria-haspopup="dialog"
         aria-label={SETTINGS_LABEL}
         title={SETTINGS_LABEL}
-        onClick={settings.onOpen}
+        onClick={(event) => {
+          focusPressedOpener(event.currentTarget)
+          settings.onOpen()
+        }}
       >
         <Settings size={18} strokeWidth={1.8} />
       </button>

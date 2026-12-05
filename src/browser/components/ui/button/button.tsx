@@ -10,8 +10,9 @@ import {
 } from "@astryxdesign/core/Button"
 import { ToggleButton } from "@astryxdesign/core/ToggleButton"
 import clsx from "clsx"
-import { isValidElement, type ReactElement, type ReactNode, type Ref } from "react"
+import { isValidElement, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react"
 
+import { focusPressedOpener } from "../../../utils/focus-return.ts"
 import type { TextSize } from "../text/text.tsx"
 import styles from "./button.module.css"
 
@@ -124,10 +125,13 @@ const ASTRYX_SIZE = {
 } as const satisfies Record<ButtonSize, "sm" | "md" | "lg">
 
 export function Button(props: ButtonProps): ReactElement {
-  const handleClick = (): void => {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>): void => {
     // `aria-disabled` は native の `disabled` と違いクリックを止めないので、ここで読み替える。
     if (props.disabled) {
       return
+    }
+    if (props.disclosure.kind === "dialog" || props.disclosure.kind === "popover") {
+      focusPressedOpener(event.currentTarget)
     }
     props.onClick()
   }

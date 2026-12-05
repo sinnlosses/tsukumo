@@ -80,11 +80,13 @@ describe("ReportHead のタスクID", () => {
 
   it("一覧の ID と大文字小文字が違ってもボタンになり、押すと一覧の ID でモーダルを開く", () => {
     renderWithTask("XY-12")
-    fireEvent.click(screen.getByRole("button", { name: "XY-12" }))
+    const id = screen.getByRole("button", { name: "XY-12" })
+    fireEvent.click(id)
     expect(useTaskBoardRequest.getState().request).toEqual({
       kind: "open",
       focus: { kind: "task", id: "xy-12" },
       query: "",
+      opener: id,
     })
   })
 

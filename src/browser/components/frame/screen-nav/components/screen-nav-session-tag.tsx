@@ -9,6 +9,7 @@ import clsx from "clsx"
 import { useState, type ReactElement } from "react"
 
 import { useSessionDigest } from "../../../../features/session-switcher/use-session-digest.ts"
+import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { Text } from "../../../ui/text/text.tsx"
 import { Tooltip } from "../../../ui/tooltip/tooltip.tsx"
 import { SESSION_TAG_DOM_ID } from "../domain/session-tag-dom-id.ts"
@@ -66,7 +67,10 @@ export function ScreenNavSessionTag(props: ScreenNavSessionTagProps): ReactEleme
           aria-haspopup="dialog"
           aria-expanded={tag.open}
           aria-label={accessibleName(tag.identity)}
-          onClick={tag.onOpen}
+          onClick={(event) => {
+            focusPressedOpener(event.currentTarget)
+            tag.onOpen()
+          }}
         >
           <span className={styles["screen-nav-session-tag-id"]}>
             {tag.identity.kind === "known" ? tag.identity.shortId : NEW_SESSION_LABEL}

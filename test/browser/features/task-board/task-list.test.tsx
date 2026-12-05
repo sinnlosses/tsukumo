@@ -457,6 +457,7 @@ describe("taskList", () => {
       kind: "open",
       focus: { kind: "task", id: "X-004" },
       query: "",
+      opener: row("X-004"),
     })
   })
 

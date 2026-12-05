@@ -10,6 +10,7 @@ import { Menu } from "lucide-react"
 import { useId, type ReactElement, type ReactNode } from "react"
 
 import { useCloseOnPhoneWidthChange } from "../../../../hooks/use-close-on-phone-width-change.ts"
+import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TabList } from "../../../ui/tab-list/tab-list.tsx"
 import type { NavDrawerView } from "../hooks/use-screen-nav.ts"
@@ -38,7 +39,10 @@ export function NavDrawerToggle(props: { readonly drawer: NavDrawerView }): Reac
       aria-label={TOGGLE_LABEL}
       aria-expanded={open}
       aria-haspopup="dialog"
-      onClick={onOpen}
+      onClick={(event) => {
+        focusPressedOpener(event.currentTarget)
+        onOpen()
+      }}
     >
       <Menu size={18} strokeWidth={1.9} aria-hidden="true" />
     </button>

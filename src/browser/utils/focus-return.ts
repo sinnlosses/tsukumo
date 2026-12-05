@@ -15,6 +15,14 @@ export function focusedElement(): HTMLElement | undefined {
 }
 
 /**
+ * 押した開く口へ、開く前にフォーカスを置く。
+ * WebKit はクリック・タップでボタンにフォーカスを移さないので、置かないと開く時点の activeElement を控える側が口を取り違える。
+ */
+export function focusPressedOpener(opener: HTMLElement): void {
+  opener.focus({ preventScroll: true })
+}
+
+/**
  * opener へ戻し、取れなければ（外れた・隠れた・inert）fallbackDomId の要素へ。どちらも取れなければ動かさない。
  * モーダルを閉じた描画の受動 effect の後始末から呼ぶ。
  * Astryx の Dialog が `close()` してモーダルの外の inert を解くのは受動 effect の本体で、React は後始末を本体より先に走らせるので、マイクロタスクで後へ回す。

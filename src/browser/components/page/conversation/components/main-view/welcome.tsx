@@ -7,7 +7,7 @@ import { codeSpanParts } from "../../../../../domain/code-span.ts"
 import { TaskRunConfirm } from "../../../../../features/task-board/task-run-confirm.tsx"
 import { TaskSummaryText } from "../../../../../features/task-board/task-summary-text.tsx"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
-import { Button } from "../../../../ui/button/button.tsx"
+import { Button, type ButtonProps } from "../../../../ui/button/button.tsx"
 import { ConfirmDialog, ConfirmDialogCode } from "../../../../ui/confirm-dialog/confirm-dialog.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
 import {
@@ -152,14 +152,14 @@ function Others(props: { readonly model: WelcomeModel; readonly primary: boolean
   return (
     <div className={clsx(styles["others"], primary && styles["others-large"])}>
       <div className={styles["other-list"]}>
-        <OtherButton primary={primary} onClick={model.onWrite}>
+        <OtherButton primary={primary} disclosure={{ kind: "none" }} onClick={model.onWrite}>
           <PencilIcon />
           自分で書く
           <span className={styles["card-key"]}>
             <Kbd keys="/" />
           </span>
         </OtherButton>
-        <OtherButton primary={false} onClick={model.onPickTask}>
+        <OtherButton primary={false} disclosure={{ kind: "dialog" }} onClick={model.onPickTask}>
           <ListIcon />
           <span>
             <span className={styles["other-phrase"]}>タスクの一覧</span>
@@ -167,7 +167,11 @@ function Others(props: { readonly model: WelcomeModel; readonly primary: boolean
           </span>
         </OtherButton>
         {model.hasOtherSessions && (
-          <OtherButton primary={false} onClick={model.onSeePrevious}>
+          <OtherButton
+            primary={false}
+            disclosure={{ kind: "dialog" }}
+            onClick={model.onSeePrevious}
+          >
             <HistoryIcon />
             <span>
               <span className={styles["other-phrase"]}>前のやり取り</span>
@@ -185,6 +189,7 @@ function Others(props: { readonly model: WelcomeModel; readonly primary: boolean
 
 function OtherButton(props: {
   readonly primary: boolean
+  readonly disclosure: Extract<ButtonProps["disclosure"], { readonly kind: "none" | "dialog" }>
   readonly onClick: () => void
   readonly children: ReactNode
 }): ReactElement {
@@ -194,7 +199,7 @@ function OtherButton(props: {
       size="subheading"
       pressed="none"
       disabled={false}
-      disclosure={{ kind: "none" }}
+      disclosure={props.disclosure}
       className={styles["other"]}
       onClick={props.onClick}
     >

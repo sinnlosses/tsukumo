@@ -9,6 +9,7 @@ import type { ReactElement } from "react"
 
 import { hasTaskStatus, type TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
 import { codeSpanParts } from "../../../domain/code-span.ts"
+import { focusPressedOpener } from "../../../utils/focus-return.ts"
 import type { TaskStateView } from "../domain/task-board-view.ts"
 import { TASK_SHEET_DOM_ID } from "../domain/task-row-dom-id.ts"
 import { isSearching, titleMatchParts } from "../domain/task-search.ts"
@@ -46,7 +47,10 @@ export function TaskItem(props: {
           state.kind === "doing" && styles["task-item-doing"],
           props.active && styles["task-item-active"],
         )}
-        onClick={props.onToggle}
+        onClick={(event) => {
+          focusPressedOpener(event.currentTarget)
+          props.onToggle()
+        }}
       >
         <span className={styles["task-item-mark"]}>
           {props.task.status.kind !== "none" && <TaskState state={state} display="mark" />}

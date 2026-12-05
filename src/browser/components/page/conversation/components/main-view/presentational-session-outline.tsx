@@ -6,6 +6,7 @@
 import type { KeyboardEvent, ReactElement, RefObject } from "react"
 
 import { SESSION_SWITCHER_GROUP_LABELS } from "../../../../../features/session-switcher/session-switcher-row.ts"
+import { focusPressedOpener } from "../../../../../utils/focus-return.ts"
 import { Kbd } from "../../../../ui/kbd/kbd.tsx"
 import type { SessionOutlineRow } from "./domain/session-outline-row.ts"
 import type { SessionDetailPop } from "./hooks/use-session-detail-pop.ts"
@@ -73,7 +74,14 @@ export function PresentationalSessionOutline({
             ))}
           </div>
         ))}
-        <button type="button" className={styles["outline-session-more"]} onClick={onOpenSwitcher}>
+        <button
+          type="button"
+          className={styles["outline-session-more"]}
+          onClick={(event) => {
+            focusPressedOpener(event.currentTarget)
+            onOpenSwitcher()
+          }}
+        >
           <span className={styles["outline-row-text"]}>{OPEN_SWITCHER_LABEL}</span>
           <Kbd keys="mod+j" />
         </button>

@@ -12,6 +12,7 @@ import { codeSpanParts } from "../../../../../domain/code-span.ts"
 import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { useTaskBoardRequest } from "../../../../../stores/task-board-request.ts"
+import { focusPressedOpener } from "../../../../../utils/focus-return.ts"
 import { Badge } from "../../../../ui/badge/badge.tsx"
 import styles from "./main-view.module.css"
 
@@ -116,7 +117,8 @@ function TaskId(props: { readonly id: string }): ReactElement {
       type="button"
       className={clsx(styles["report-task-id"], styles["report-task-id-link"])}
       aria-haspopup="dialog"
-      onClick={() => {
+      onClick={(event) => {
+        focusPressedOpener(event.currentTarget)
         openTask(listedId, "")
       }}
     >

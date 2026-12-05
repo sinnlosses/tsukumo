@@ -4,6 +4,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
+import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { useUsageCard } from "../hooks/use-usage-card.ts"
 import styles from "./usage-card.module.css"
 
@@ -20,7 +21,10 @@ export function UsageCard(): ReactElement {
       className={clsx(styles["usage-card"], card.warn && styles["is-warn"])}
       aria-label={card.ariaLabel}
       aria-busy={card.busy ? "true" : undefined}
-      onClick={card.onOpen}
+      onClick={(event) => {
+        focusPressedOpener(event.currentTarget)
+        card.onOpen()
+      }}
     >
       <svg className={styles["usage-card-ring"]} viewBox="0 0 16 16" aria-hidden="true">
         <circle className={styles["usage-card-track"]} cx="8" cy="8" r={ARC_RADIUS} />

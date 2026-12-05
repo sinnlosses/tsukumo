@@ -128,12 +128,14 @@ describe("Turn（タスク見出し行と見出し）", () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "X-7" }))
+    const id = screen.getByRole("button", { name: "X-7" })
+    fireEvent.click(id)
 
     expect(useTaskBoardRequest.getState().request).toEqual({
       kind: "open",
       focus: { kind: "task", id: "X-7" },
       query: "",
+      opener: id,
     })
   })
 
