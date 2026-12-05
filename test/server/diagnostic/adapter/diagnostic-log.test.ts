@@ -141,6 +141,20 @@ describe("createDiagnosticLog", () => {
       "present-scene（種類の語ごと）",
       { flow: "present-scene", at: at(10, 0), kinds: ["time-band", "done-today", "next-task"] },
     ],
+    [
+      "hibernation（休止していた ms と、起こしてから最初の session-info・最初の出力までの ms）",
+      {
+        flow: "hibernation",
+        at: at(10, 0),
+        hibernatedMs: 1_860_000,
+        sessionInfoMs: 1400,
+        firstOutputMs: 5200,
+      },
+    ],
+    [
+      "最初の出力の前に測り終えた hibernation",
+      { flow: "hibernation", at: at(10, 0), hibernatedMs: 1_860_000 },
+    ],
   ])("%s の流れも1件1行で往復する", async (_label, entry) => {
     const log = createDiagnosticLog(root())
 

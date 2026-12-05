@@ -36,7 +36,12 @@ export type PlanUsage = {
  * `not-applicable` は claude.ai の契約でない（API キーなど）か、契約の種類がまだ無いとき。
  */
 export type PlanUsageReport =
-  | { readonly kind: "ready"; readonly usage: PlanUsage }
+  | {
+      readonly kind: "ready"
+      readonly usage: PlanUsage
+      /** 読めた時刻（エポックミリ秒）。サーバが今取ったのでない値（休止中に返す、最後に読めた値）にだけ付く。 */
+      readonly takenAt?: number
+    }
   | { readonly kind: "unavailable" }
   | { readonly kind: "not-applicable" }
 
@@ -60,6 +65,7 @@ export const planUsageReportSchema = z.discriminatedUnion("kind", [
       sevenDay: planUsageWindowSchema,
       modelWindows: z.array(planUsageWindowSchema.extend({ name: z.string() })).readonly(),
     }),
+    takenAt: z.number().optional(),
   }),
   z.object({ kind: z.literal("unavailable") }),
   z.object({ kind: z.literal("not-applicable") }),

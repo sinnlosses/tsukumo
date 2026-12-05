@@ -1,6 +1,7 @@
 // 駆動（`SessionDriver`）の代役。本物の claude は起こさず、呼ばれた口と引数を順に覚える。
 
 import type {
+  HibernationCarry,
   PromptOpening,
   SessionDriver,
 } from "../../src/server/session-driver/core/session-driver.ts"
@@ -65,8 +66,8 @@ export function createStubDriver(): StubDriver {
         calls.push(`readSessionDigest:${sessionId}`)
         return Promise.resolve(FAKE_SESSION_DIGEST)
       },
-      setModel: (model?: string) => {
-        calls.push(`setModel:${model ?? ""}`)
+      setModel: (model: string) => {
+        calls.push(`setModel:${model}`)
         return Promise.resolve()
       },
       setEffort: (effort: string) => {
@@ -79,6 +80,10 @@ export function createStubDriver(): StubDriver {
       },
       ended: () => stub.ended,
       close: () => calls.push("close"),
+      hibernate: (carry: HibernationCarry) =>
+        calls.push(
+          `hibernate:${carry.model ?? ""}:${carry.effort ?? ""}:${carry.permissionMode ?? ""}`,
+        ),
     },
     emit: (event: SessionEvent) => onEvent(event),
     attach: (next: (event: SessionEvent) => void) => {

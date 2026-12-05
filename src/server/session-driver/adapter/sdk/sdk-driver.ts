@@ -35,7 +35,7 @@ import { recordedPromptImages } from "../../core/prompt-image-shelf.ts"
 import { promptOpeningEvent } from "../../core/prompt-opening-event.ts"
 import { withSelfStartedTurns } from "../../core/self-started-turn.ts"
 import type {
-  SessionDriver,
+  AwakeDriver,
   SessionDriverOptions,
   SessionFailurePlace,
 } from "../../core/session-driver.ts"
@@ -96,7 +96,7 @@ const VISIBLE_OUTPUT_NUDGE_NOTICE =
  * 覚えた既定を読む・見張りを起こす・履歴を復元するといった一続きの段取りは持たない（`createSessionLaunch` が持つ）。
  * 反復が例外で終わったら `session-ended` を流すだけで、プロセスは落とさない。
  */
-export function startSdkDriver(given: SessionDriverOptions): SessionDriver {
+export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   // 駆動が送り出すイベントは全部ここを通す（依頼も SDK 由来も）。
   // claude が依頼なしで始めた続きのターンに `turn-started` を補うのに、依頼で開いたターンも見ている必要がある（`withSelfStartedTurns`）。
   const { diagnose } = given
@@ -331,9 +331,7 @@ export function startSdkDriver(given: SessionDriverOptions): SessionDriver {
     setModel: async (model) => {
       await session.setModel(model)
       // サイドバーの `<select>` は `state.model` をそのまま出すので、ここで確認の合図を出さないと次のターンの `init` まで古い値に居座る。
-      if (model !== undefined) {
-        options.onEvent({ kind: "model-changed", model })
-      }
+      options.onEvent({ kind: "model-changed", model })
     },
     // SDK が受け付けたら、その値を確認の合図として流す（`setModel` と同じ）。
     setEffort: async (effort) => {

@@ -118,16 +118,17 @@ function toSourceWithoutData(isPending: boolean, finishedTurnCount: number): Usa
   return isPending ? { kind: "none" } : { kind: "after", finishedTurnCount }
 }
 
-/** 届いた結果を描く形に畳む。`dataUpdatedAt` は一度も成功していなければ `0`——番兵として使う。 */
+/**
+ * 届いた結果を描く形に畳む。`dataUpdatedAt` は一度も成功していなければ `0`——番兵として使う。
+ * サーバが読めた時刻を付けて返した値は、取り直した時刻でなくその時刻で出す。
+ */
 function toReportState(report: PlanUsageReport, dataUpdatedAt: number): PlanUsageState {
-  const takenAt = dataUpdatedAt === 0 ? undefined : dataUpdatedAt
   if (report.kind === "ready") {
-    // ready はここでしか出ない経路なので takenAt は必ずある（0 は現実には起きない値）。
     return {
       kind: "ready",
       usage: report.usage,
-      takenAt: takenAt ?? dataUpdatedAt,
+      takenAt: report.takenAt ?? dataUpdatedAt,
     }
   }
-  return { kind: "unavailable", takenAt }
+  return { kind: "unavailable", takenAt: dataUpdatedAt === 0 ? undefined : dataUpdatedAt }
 }

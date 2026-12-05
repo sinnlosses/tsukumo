@@ -25,6 +25,7 @@ import {
   createSessionClaimFile,
   defaultSessionClaimPlace,
 } from "../server/session-driver/adapter/session-claim-file.ts"
+import { createHibernatingDriver } from "../server/session-driver/core/hibernation.ts"
 import type { PresentSceneSource } from "../server/session-driver/core/present-scene-keeper.ts"
 import type { SessionDriver, SessionMode } from "../server/session-driver/core/session-driver.ts"
 import {
@@ -98,7 +99,7 @@ export function wireSessionLaunch(options: {
   /** 起こす代の組み直した履歴から、いまの様子の駆動の外の材料を読む口を作る。 */
   readonly presentSceneSourceOf: (restored: Promise<readonly RestoredEvent[]>) => PresentSceneSource
 }): {
-  readonly manager: Pick<SessionManagerOptions, "launchSession">
+  readonly manager: Pick<SessionManagerOptions, "launchSession" | "hibernateAfterMs">
   readonly sessionCommands: Pick<
     SessionCommandPorts,
     | "rememberSessionDefault"
@@ -184,6 +185,7 @@ export function wireSessionLaunch(options: {
         diagnosticLog: options.diagnosticLog,
         now: context.now,
       }),
+      hibernateAfterMs: config.hibernateAfterMs,
     },
     sessionCommands: {
       // 歯車から届いた既定は、覚えてから画面へ流し直すだけ（いまのセッションには効かない）。
@@ -276,59 +278,79 @@ function startRealDriver(
     options.presentSceneSource,
   )
   const tag = sessionTag(seed.pack.name, seed.chat, options.viewPort)
-
-  return startSdkDriver({
+  // 代の始めに1回だけ読む。休止から起こすたびに読み直すと、代の始めにだけ立つ `projectSettingsSkipped` と食い違う。
+  const folderTrusted = isFolderTrusted({
     cwd,
-    // 起こすたびに読み直す（起こし直すまでに利用者が Claude Code で信頼すると答えていれば、次の代から読む）。
-    folderTrusted: isFolderTrusted({ cwd, claudeConfigDir: options.claudeConfigDir, inheritedEnv }),
-    expressions: expressionChoices(seed.pack.definition),
-    // 覚えた既定で起こす。起こしたあと帯から変えた値はそのセッション限りで、ここには戻らない。
-    permissionMode: seed.sessionDefault.permissionMode,
-    model: seed.sessionDefault.model,
-    effort: seed.sessionDefault.effort,
-    systemPromptAppend: takeSystemPromptAppend({
-      persona: seed.pack.persona ?? "",
-      appearance:
-        seed.pack.definition === undefined
-          ? ""
-          : appearancePromptPart(seed.pack.dir, seed.pack.definition),
-      mode: toSystemPromptMode(mode, memory.readRecent, memory.chatSummary.read, seed.start),
-    }),
-    start: seed.start,
-    tag,
-    onSessionMarked: (sessionId) => options.onSessionMarked(sessionId, tag),
-    mode,
-    disallowedTools: options.disallowedTools,
-    turnStepLimit: options.turnStepLimit,
-    progressNudgeSilence: seed.speakingPace.progressNudge,
-    inheritedEnv,
     claudeConfigDir: options.claudeConfigDir,
-    mountWorkflowPlugin: options.mountWorkflowPlugin,
-    mountFigurePlugin: options.mountFigurePlugin,
-    workflowTw: options.workflowTw,
+    inheritedEnv,
+  })
+  // `resume` では最初の依頼の記録のシステムプロンプトが使われるので、休止から起こすときも組み直さない。
+  const systemPromptAppend = takeSystemPromptAppend({
+    persona: seed.pack.persona ?? "",
+    appearance:
+      seed.pack.definition === undefined
+        ? ""
+        : appearancePromptPart(seed.pack.dir, seed.pack.definition),
+    mode: toSystemPromptMode(mode, memory.readRecent, memory.chatSummary.read, seed.start),
+  })
+
+  return createHibernatingDriver({
+    launch: (start, settings, onInnerEvent) =>
+      startSdkDriver({
+        cwd,
+        folderTrusted,
+        expressions: expressionChoices(seed.pack.definition),
+        ...settings,
+        systemPromptAppend,
+        start,
+        tag,
+        onSessionMarked: (sessionId) => options.onSessionMarked(sessionId, tag),
+        mode,
+        disallowedTools: options.disallowedTools,
+        turnStepLimit: options.turnStepLimit,
+        progressNudgeSilence: seed.speakingPace.progressNudge,
+        inheritedEnv,
+        claudeConfigDir: options.claudeConfigDir,
+        mountWorkflowPlugin: options.mountWorkflowPlugin,
+        mountFigurePlugin: options.mountFigurePlugin,
+        workflowTw: options.workflowTw,
+        onEvent: onInnerEvent,
+        now: context.now,
+        diagnose: (diagnostic) => {
+          switch (diagnostic.flow) {
+            case "prompt-delay":
+              options.appendDiagnostic(diagnostic)
+              return
+            case "tool-hook-duration":
+              options.appendDiagnostic({ ...diagnostic, at: context.now() })
+              return
+            case "report-gate-block":
+              options.appendDiagnostic({ flow: "report-gate-block", at: context.now() })
+              return
+            case "present-scene":
+              options.appendDiagnostic({ ...diagnostic, at: context.now() })
+              return
+            case "swallowed-failure":
+              options.reportFailure(
+                { feature: "session", place: diagnostic.place },
+                diagnostic.error,
+              )
+              return
+            default:
+              return diagnostic satisfies never
+          }
+        },
+      }),
+    start: seed.start,
+    // 覚えた既定で起こす。起こしたあと帯から変えた値はそのセッション限りで、休止から起こすときだけ渡し直す。
+    settings: {
+      model: seed.sessionDefault.model,
+      effort: seed.sessionDefault.effort,
+      permissionMode: seed.sessionDefault.permissionMode,
+    },
     onEvent,
     now: context.now,
-    diagnose: (diagnostic) => {
-      switch (diagnostic.flow) {
-        case "prompt-delay":
-          options.appendDiagnostic(diagnostic)
-          return
-        case "tool-hook-duration":
-          options.appendDiagnostic({ ...diagnostic, at: context.now() })
-          return
-        case "report-gate-block":
-          options.appendDiagnostic({ flow: "report-gate-block", at: context.now() })
-          return
-        case "present-scene":
-          options.appendDiagnostic({ ...diagnostic, at: context.now() })
-          return
-        case "swallowed-failure":
-          options.reportFailure({ feature: "session", place: diagnostic.place }, diagnostic.error)
-          return
-        default:
-          return diagnostic satisfies never
-      }
-    },
+    diagnose: options.appendDiagnostic,
   })
 }
 

@@ -75,6 +75,11 @@ export const ENV_NAMES = {
    * 読めない値は既定に倒す。
    */
   turnStepLimit: { name: "TSUKUMO_TURN_STEP_LIMIT", audience: "user" },
+  /**
+   * 止めない場合のどれにも当たらない状態がこの分（0 以上の整数。既定は `DEFAULT_HIBERNATE_AFTER_MINUTES`）続いた部屋を休止する。
+   * `0` で休止しない。読めない値は既定に倒す。
+   */
+  hibernateAfterMinutes: { name: "TSUKUMO_HIBERNATE_AFTER_MINUTES", audience: "user" },
 } as const satisfies Record<string, { name: string; audience: "user" | "test" }>
 
 /**
@@ -89,6 +94,8 @@ const DEFAULT_DISALLOWED_TOOLS: readonly string[] = [
 ]
 
 const DEFAULT_TURN_STEP_LIMIT = 200
+
+const DEFAULT_HIBERNATE_AFTER_MINUTES = 30
 
 /** Orca のターミナルが付ける環境変数。この値が {@link ORCA_TERM_PROGRAM} なら Orca の中。 */
 const TERM_PROGRAM_ENV_NAME = "TERM_PROGRAM"
@@ -150,6 +157,8 @@ export type Config = {
   readonly fixedClock?: Temporal.Instant
   readonly disallowedTools: readonly string[]
   readonly turnStepLimit: number
+  /** 休止までの ms。無ければ休止しない（`TSUKUMO_HIBERNATE_AFTER_MINUTES` が `0`）。 */
+  readonly hibernateAfterMs?: number
   /**
    * 起こした環境変数の全部。claude の子プロセスへそのまま引き継ぐためのもので、tsukumo 自身はここから読まない。
    * SDK の `env` は tsukumo 自身の環境と混ぜずに丸ごと置き換えるので、足したい変数（`childProcessEnv` が足すもの）と一緒に渡す必要がある。
@@ -171,6 +180,7 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
           sceneUntil: parsePositiveInteger(env[ENV_NAMES.fakeSceneUntil.name]),
         }
       : { kind: "sdk" }
+  const hibernateAfterMinutes = readHibernateAfterMinutes(env[ENV_NAMES.hibernateAfterMinutes.name])
   return {
     viewPort: resolveViewPort(
       env[ENV_NAMES.viewPort.name],
@@ -187,8 +197,15 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
     disallowedTools: parseToolNames(env[ENV_NAMES.disallowedTools.name]),
     turnStepLimit:
       parsePositiveInteger(env[ENV_NAMES.turnStepLimit.name]) ?? DEFAULT_TURN_STEP_LIMIT,
+    ...(hibernateAfterMinutes === 0 ? {} : { hibernateAfterMs: hibernateAfterMinutes * 60_000 }),
     inheritedEnv: env,
   }
+}
+
+function readHibernateAfterMinutes(value?: string): number {
+  return value?.trim() === "0"
+    ? 0
+    : (parsePositiveInteger(value) ?? DEFAULT_HIBERNATE_AFTER_MINUTES)
 }
 
 function readCharacterSource(value?: string): CharacterSource {

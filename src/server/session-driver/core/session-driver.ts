@@ -1,5 +1,5 @@
 // セッションドライバの契約。ここにあるのは型だけで、実際に何かを起こすコードは持たない。
-// 実装は Agent SDK を起こす `startSdkDriver` と、疑似セッションを流す `startFakeSession` の2つ。
+// 実装は Agent SDK を起こす `startSdkDriver` を休止の口ごと包む `createHibernatingDriver` と、疑似セッションを流す `startFakeSession` の2つ。
 // SDK の語彙を名乗るもの（`query()` の options など）はここに書かず、駆動の adapter の `sdk-` で始まるファイルに置く。
 //
 // 既定のモデル・effort・許可モードは、ブラウザと同じ畳み先の `BUILTIN_SESSION_DEFAULT` が持つ。ここに置かない。
@@ -66,8 +66,11 @@ export type SessionDriverOptions = {
    * 起こしたあと帯から変えた値はここに戻らない（セッション限り）。
    */
   readonly permissionMode: PermissionMode
-  /** このセッションを起こすモデル（覚えた既定）。起こしたあと帯から変えた値はここに戻らない。 */
-  readonly model: ModelAlias
+  /**
+   * このセッションを起こすモデル（覚えた既定）。起こしたあと帯から変えた値はここに戻らない。
+   * 休止から起こすときは SDK が報告した値（フルネームのことがある）が渡る。
+   */
+  readonly model: string
   /** このセッションを起こす effort（覚えた既定）。起こしたあと帯から変えた値はここに戻らない。 */
   readonly effort: EffortLevel
   /** `systemPrompt` に足す文字列（人格と tsukumo 側の規約と記憶。組み立ては `takeSystemPromptAppend`）。 */
@@ -184,7 +187,7 @@ export type SessionDriver = {
    */
   readonly readSessionDigest: (sessionId: SessionId) => Promise<SessionDigest>
   /** モデルを切り替える。 */
-  readonly setModel: (model?: string) => Promise<void>
+  readonly setModel: (model: ModelAlias) => Promise<void>
   /**
    * effort を切り替える。受け付けられたら、その値を `effort-changed` で流す。
    */
@@ -195,4 +198,19 @@ export type SessionDriver = {
   readonly ended: () => boolean
   /** 入力を閉じてセッションを終える。子プロセスも止まる。 */
   readonly close: () => void
+  /**
+   * 子プロセスを終わらせ、次の `prompt`・`promptWithoutRecord` で同じセッションを `resume` で起こす（休止）。
+   * `carry` は起こすときに渡し直す実行設定。疑似セッションの駆動は何もしない。
+   */
+  readonly hibernate: (carry: HibernationCarry) => void
 }
+
+/** 休止から起こすときに渡し直す実行設定。休止に入る時点の `SessionState` の確定値で、無い欄は起きていたときの値のまま。 */
+export type HibernationCarry = {
+  readonly model?: string
+  readonly effort?: EffortLevel
+  readonly permissionMode?: PermissionMode
+}
+
+/** 休止の口を持たない駆動。休止のラッパーの中で起こし直される側。 */
+export type AwakeDriver = Omit<SessionDriver, "hibernate">

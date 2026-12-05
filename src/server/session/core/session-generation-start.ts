@@ -17,6 +17,7 @@ import type { SessionLaunchRequest } from "./command-session-port.ts"
 import { createEventBatch } from "./event/event-batch.ts"
 import { shelveEventImages } from "./event/event-image-shelf.ts"
 import { consolidationPackToStart, isBatched } from "./event/event-judgement.ts"
+import { createHibernationAlarm } from "./event/hibernation-alarm.ts"
 import { createReportChangeCounter } from "./event/report-change-count.ts"
 import { createReportMapper } from "./event/report-map.ts"
 import { createReportVerifier } from "./event/report-verification.ts"
@@ -35,6 +36,7 @@ import {
   type SessionGeneration,
 } from "./event/session-generation.ts"
 import { createWaitingLineAlarm } from "./event/waiting-line-alarm.ts"
+import { carryOf, holdsAwake } from "./hibernation-hold.ts"
 import type { SessionManagerOptions } from "./session-manager-port.ts"
 import type { SessionStateBox } from "./session-state-box.ts"
 
@@ -155,11 +157,26 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
         },
       ),
     }
+    const hibernationAlarm =
+      options.hibernateAfterMs === undefined
+        ? undefined
+        : createHibernationAlarm({
+            now: options.now,
+            afterMs: options.hibernateAfterMs,
+            ring: () => {
+              const state = stateBox.current()
+              const reading = carryOf(state)
+              if (!holdsAwake(state) && reading.kind === "carried") {
+                live?.hibernate(reading.carry)
+              }
+            },
+          })
     const receiveIfCurrent = (event: SessionEvent): boolean => {
       if (born !== bornCount) {
         return false
       }
       receive(tally, event)
+      hibernationAlarm?.observe(holdsAwake(stateBox.current()))
       return true
     }
     /**
@@ -181,6 +198,7 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
         unrecordedRestoredPromptImageIds(shelved, stateBox.current().records),
       )
       tally.waitingLineAlarm.set(waitingLineDueAt(stateBox.current()))
+      hibernationAlarm?.observe(holdsAwake(stateBox.current()))
       stateBox.replace(shelveRestoredReportImages(options, stateBox.current(), events, restoredAt))
       if (!held) {
         tally.batch.discard()
@@ -216,6 +234,7 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
         live?.close()
         tally.batch.discard()
         tally.waitingLineAlarm.cancel()
+        hibernationAlarm?.cancel()
         diaryAbort.abort()
       },
       announce: () => {

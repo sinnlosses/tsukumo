@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { usePlanUsage } from "../../../../../../src/browser/components/frame/sidebar/hooks/use-plan-usage.ts"
 import type { PlanUsageReport } from "../../../../../../src/shared/usage/plan-usage.ts"
-import { notApplicablePlanUsage, readyPlanUsage } from "../../../../../fixture/plan-usage.ts"
+import {
+  notApplicablePlanUsage,
+  planUsage,
+  readyPlanUsage,
+} from "../../../../../fixture/plan-usage.ts"
 import { createTestQueryClient, queryClientWrapper } from "../../../../query-client.tsx"
 import { rpcError, rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../../../rpc-fetch-stub.ts"
 
@@ -168,4 +172,20 @@ describe("usePlanUsage の取り直しの列", () => {
       expect(calls).toBe(failingCall)
     },
   )
+})
+
+describe("usePlanUsage の取った時刻", () => {
+  it("サーバが読めた時刻を付けて返した値は、取り直した時刻でなく読めた時刻で出る", async () => {
+    const readAt = 1_700_000_000_000
+    stubReports({ kind: "ready", usage: planUsage(), takenAt: readAt })
+    const { result } = renderPlanUsage()
+
+    await advance(0)
+
+    expect(result.current.state).toEqual({
+      kind: "ready",
+      usage: planUsage(),
+      takenAt: readAt,
+    })
+  })
 })

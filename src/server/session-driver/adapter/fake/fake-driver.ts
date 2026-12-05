@@ -255,10 +255,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
     readSessionDigest: (sessionId) =>
       Promise.resolve(options.session.sessionDigests[sessionId] ?? UNAVAILABLE_SESSION_DIGEST),
     setModel: (next) => {
-      // 名前が無い切り替えは覚えない（本物も `undefined` のときは何も知らせない）。
-      if (next !== undefined) {
-        model = next
-      }
+      model = next
       emit({ kind: "session-info", ...sessionInfo(), ...names })
       return Promise.resolve()
     },
@@ -283,6 +280,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
       }
       timers.clear()
     },
+    hibernate: () => {},
   }
 }
 

@@ -15,6 +15,7 @@ describe("readConfig", () => {
       fixedClock: undefined,
       disallowedTools: ["NotebookEdit", "Artifact", "ArtifactComments", "ArtifactData"],
       turnStepLimit: 200,
+      hibernateAfterMs: 30 * 60_000,
       inheritedEnv: {},
     })
   })
@@ -78,6 +79,7 @@ describe("readConfig", () => {
       CLAUDE_CONFIG_DIR: " /somewhere/claude ",
       TSUKUMO_DISALLOWED_TOOLS: " NotebookEdit, Artifact ",
       TSUKUMO_TURN_STEP_LIMIT: " 50 ",
+      TSUKUMO_HIBERNATE_AFTER_MINUTES: " 5 ",
     }
 
     expect(readConfig(env)).toEqual({
@@ -96,6 +98,7 @@ describe("readConfig", () => {
       fixedClock: undefined,
       disallowedTools: ["NotebookEdit", "Artifact"],
       turnStepLimit: 50,
+      hibernateAfterMs: 5 * 60_000,
       // 子プロセスへ引き継ぐ分は、読んだ環境をそのまま持つ
       inheritedEnv: env,
     })
@@ -143,5 +146,16 @@ describe("readConfig", () => {
   it("読めない歩数の上限は 200 に倒す", () => {
     expect(readConfig({ TSUKUMO_TURN_STEP_LIMIT: "0" }).turnStepLimit).toBe(200)
     expect(readConfig({ TSUKUMO_TURN_STEP_LIMIT: "たくさん" }).turnStepLimit).toBe(200)
+  })
+
+  it("休止までの時間は 0 で休止せず、読めない値は既定の 30 分に倒す", () => {
+    expect(readConfig({ TSUKUMO_HIBERNATE_AFTER_MINUTES: " 0 " })).not.toHaveProperty(
+      "hibernateAfterMs",
+    )
+    for (const raw of ["-5", "1.5", "そのうち", " "]) {
+      expect(readConfig({ TSUKUMO_HIBERNATE_AFTER_MINUTES: raw }).hibernateAfterMs).toBe(
+        30 * 60_000,
+      )
+    }
   })
 })

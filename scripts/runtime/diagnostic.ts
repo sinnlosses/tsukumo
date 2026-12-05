@@ -170,5 +170,12 @@ function line(entry: DiagnosticEntry): string {
   if (entry.flow === "prompt-delay") {
     return `${when}  ${entry.flow}  準備${String(entry.prepareMs ?? 0)}ms  書き込み${String(entry.writeMs)}ms  応答${String(entry.replyMs)}ms`
   }
+  if (entry.flow === "hibernation") {
+    return `${when}  ${entry.flow}  休止${String(entry.hibernatedMs)}ms  session-info まで${optionalMs(entry.sessionInfoMs)}  最初の出力まで${optionalMs(entry.firstOutputMs)}`
+  }
   return `${when}  ${entry.flow}  ${entry.place.feature}/${entry.place.place}  ${entry.errorName}  ${entry.errorCode}`
+}
+
+function optionalMs(ms?: number): string {
+  return ms === undefined ? "なし" : `${String(ms)}ms`
 }

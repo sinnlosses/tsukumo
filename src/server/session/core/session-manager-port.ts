@@ -89,6 +89,8 @@ export type SessionManagerOptions = {
     onRestoredEvents: (events: readonly RestoredEvent[]) => void,
     request: SessionLaunchRequest,
   ) => Promise<SessionDriver>
+  /** 止めない場合のどれにも当たらない状態がこの ms 続いたら、代の駆動を休止する。無ければ休止しない（`Config.hibernateAfterMs`）。 */
+  readonly hibernateAfterMs?: number
   /**
    * ホームに残っている前回の見直しの結果。
    * 起こしたときに1回だけ読み、初期の姿（`SessionState.previousUsageReview`）に載せる。
