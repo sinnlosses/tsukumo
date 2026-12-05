@@ -3,6 +3,7 @@
 //
 // タスクの札は、依頼の中の語のうち、読めているタスクの一覧にある ID と大文字小文字を無視して一致したものだけ。
 // 一覧が読めていないときと、一覧に無い ID らしい語は札にしない。
+// URL・パスの一部（前後が `/`・`:`・`#`・`?`・`=` に接する語）も札にせず、地の文に残す。
 
 import type {
   TaskSummaryItem,
@@ -31,6 +32,7 @@ export type RequestChips = {
 
 const LEADING_COMMAND = /^\s*\/(\S+)/
 const WORD = /[A-Za-z0-9_]+(?:[-.][A-Za-z0-9_]+)*/g
+const URL_PART_NEIGHBOR = /[/:#?=]/
 
 export function requestChips(text: string, tasks?: TaskSummaryResult): RequestChips {
   let lines = turnRequestLines({ text, images: [] })
@@ -59,9 +61,12 @@ export function requestChips(text: string, tasks?: TaskSummaryResult): RequestCh
 
   const found: RequestChipTask[] = []
   lines = lines.map((line) => {
-    const rewritten = line.replace(WORD, (word) => {
+    const rewritten = line.replace(WORD, (word, offset: number) => {
       const item = known.get(word.toLowerCase())
-      if (item === undefined) {
+      const partOfUrl =
+        URL_PART_NEIGHBOR.test(line.charAt(offset - 1)) ||
+        URL_PART_NEIGHBOR.test(line.charAt(offset + word.length))
+      if (item === undefined || partOfUrl) {
         return word
       }
       if (!found.some((chip) => chip.id === item.id)) {

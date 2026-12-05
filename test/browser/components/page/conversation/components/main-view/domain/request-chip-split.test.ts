@@ -62,6 +62,21 @@ describe("requestChips", () => {
     })
   })
 
+  it.each([
+    ["URL の末尾", "https://example.com/demo/issues/TK-7 を見て"],
+    ["パスの途中・末尾", "docs/TK-7/readme と TK-7.md と src/TK-2100 を開いて"],
+  ])("%sにある ID は札にせず、地の文を元の文のまま残す", (_name, text) => {
+    expect(requestChips(text, KNOWN)).toEqual({ command: undefined, tasks: [], prose: text })
+  })
+
+  it("独立した ID とパスの中の ID が並ぶときは、独立した方だけを札にする", () => {
+    expect(requestChips("TK-7 と docs/TK-2100/readme を見て", KNOWN)).toEqual({
+      command: undefined,
+      tasks: [{ id: "TK-7", summary: "別の架空の題" }],
+      prose: "と docs/TK-2100/readme を見て",
+    })
+  })
+
   it("一覧が known でないときはタスクの札を出さない", () => {
     for (const tasks of [{ kind: "loading" }, { kind: "unknown" }, { kind: "no-beads" }] as const) {
       const chips = requestChips("TK-2100 を進めて", tasks)
