@@ -24,7 +24,7 @@ beforeEach(() => {
   stubPhoneWidth(true)
   themeStyleElement = document.createElement("style")
   themeStyleElement.textContent =
-    ":root { --ground: #191720; --surface: #221f2b; --ink: #e8e3ea; --accent: #f2b0a0; }"
+    ":root { --ground: #191720; --surface: #221f2b; --ink: #e8e3ea; --ink-bright: #f7f6f8; --accent: #f2b0a0; }"
   document.head.appendChild(themeStyleElement)
 })
 

@@ -148,8 +148,18 @@ function appliedVeilFloor(override: AppearanceColorOverride): number {
   )
 }
 
+function themeCssInkBright(): string {
+  const css = readFileSync("src/browser/styles/theme.css", "utf8")
+  const value = /--ink-bright: (#[0-9a-f]{6});/u.exec(css)?.[1]
+  if (value === undefined) {
+    throw new Error("theme.css に --ink-bright の16進6桁が無い")
+  }
+  return value
+}
+
 describe("changeAppearanceColor", () => {
-  const SHOWN = { ground: "#191720", ink: "#e8e3ea" }
+  const INK_BRIGHT = themeCssInkBright()
+  const SHOWN = { ground: "#191720", ink: "#e8e3ea", inkBright: INK_BRIGHT }
 
   it("読める組み合わせはそのまま受け取る", () => {
     const next = changeAppearanceColor(
@@ -164,18 +174,44 @@ describe("changeAppearanceColor", () => {
     })
   })
 
-  it("surface はコントラストの対象外で、そのまま受け取る", () => {
+  it("surface は字との組の検査の対象外で、字との差が足りなくても受け取る", () => {
     const next = changeAppearanceColor(
       DEFAULT_APPEARANCE_COLOR_OVERRIDE,
       "surface",
-      "#e8e3ea",
+      "#777777",
       SHOWN,
     )
     expect(next).toEqual({
       kind: "accepted",
-      override: { ground: undefined, surface: "#e8e3ea", ink: undefined },
+      override: { ground: undefined, surface: "#777777", ink: undefined },
     })
   })
+
+  it.each([
+    ["ground", "#ffffff", SHOWN],
+    ["ground", "#ffffff", { ...SHOWN, ink: "#000000" }],
+    ["surface", "#f2f2f5", SHOWN],
+  ] as const)(
+    "%s を %s にしようとすると、字の色にかかわらず固定の明るい字が読めないことを理由に受け取らない",
+    (key, value, shown) => {
+      expect(changeAppearanceColor(DEFAULT_APPEARANCE_COLOR_OVERRIDE, key, value, shown)).toEqual({
+        kind: "ink-bright-low-contrast",
+        key,
+      })
+    },
+  )
+
+  it.each(APPEARANCE_THEMES.map((theme) => [theme.name, theme] as const))(
+    "%s の地と領域は固定の明るい字の検査を通る",
+    (_name, theme) => {
+      const shown = { ...SHOWN, ink: theme.ink }
+      for (const key of ["ground", "surface"] as const) {
+        expect(
+          changeAppearanceColor(DEFAULT_APPEARANCE_COLOR_OVERRIDE, key, theme[key], shown).kind,
+        ).toBe("accepted")
+      }
+    },
+  )
 
   it("16進として不正な値は受け取らない", () => {
     const current: AppearanceColorOverride = {
@@ -192,19 +228,22 @@ describe("changeAppearanceColor", () => {
     "相手側の今の色が %j のように16進6桁でなければ、通さず受け取らない",
     (token) => {
       const current = DEFAULT_APPEARANCE_COLOR_OVERRIDE
+      expect(changeAppearanceColor(current, "ground", "#000000", { ...SHOWN, ink: token })).toEqual(
+        { kind: "invalid-color" },
+      )
+      expect(changeAppearanceColor(current, "ink", "#ffffff", { ...SHOWN, ground: token })).toEqual(
+        { kind: "invalid-color" },
+      )
       expect(
-        changeAppearanceColor(current, "ground", "#000000", { ground: SHOWN.ground, ink: token }),
-      ).toEqual({ kind: "invalid-color" })
-      expect(
-        changeAppearanceColor(current, "ink", "#ffffff", { ground: token, ink: SHOWN.ink }),
+        changeAppearanceColor(current, "surface", "#000000", { ...SHOWN, inkBright: token }),
       ).toEqual({ kind: "invalid-color" })
     },
   )
 
   it.each([
-    ["ground", "#e8e3ea", SHOWN],
+    ["ground", "#2a2a35", { ...SHOWN, ink: "#2a2a35" }],
     ["ink", "#191720", SHOWN],
-    ["ink", "#101820", { ground: "#101820", ink: "#e8e3ea" }],
+    ["ink", "#101820", { ...SHOWN, ground: "#101820" }],
   ] as const)(
     "%s を相手と同じ色にしようとすると（%s）、差が足りないことを理由に受け取らない",
     (key, value, shown) => {

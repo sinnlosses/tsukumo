@@ -20,7 +20,8 @@ beforeEach(() => {
   stubPhoneWidth(true)
   // `:root` の既定（readCurrentColor が jsdom の :root のスタイルを読むので、読む先を疑似的に用意する）。
   themeStyleElement = document.createElement("style")
-  themeStyleElement.textContent = ":root { --ground: #191720; --surface: #221f2b; --ink: #e8e3ea; }"
+  themeStyleElement.textContent =
+    ":root { --ground: #191720; --surface: #221f2b; --ink: #e8e3ea; --ink-bright: #f7f6f8; }"
   document.head.appendChild(themeStyleElement)
 })
 
@@ -94,6 +95,26 @@ describe("設定の見た目のテーマ", () => {
     expect(isBefore(ground, notice)).toBe(true)
     expect(isBefore(notice, within(dialog).getByLabelText("領域の色"))).toBe(true)
   })
+
+  it.each([
+    ["地の色", "領域の色", /この地の色は使えません/u],
+    ["領域の色", "字の色", /この領域の色は使えません/u],
+  ] as const)(
+    "%s を白にして固定の明るい字が読めないと断った理由は、その行のすぐ下に出る",
+    (label, nextLabel, text) => {
+      const dialog = openLookFace()
+      const input = within(dialog).getByLabelText(label)
+
+      fireEvent.change(input, { target: { value: "#ffffff" } })
+
+      const notice = within(dialog).getByText(
+        /見出しなどの明るい字（変えられない色）との差が足りず/u,
+      )
+      expect(notice.textContent).toMatch(text)
+      expect(isBefore(input, notice)).toBe(true)
+      expect(isBefore(notice, within(dialog).getByLabelText(nextLabel))).toBe(true)
+    },
+  )
 
   it("地の色と同じ字の色を断った理由は、字の色の行のすぐ下に出る", () => {
     const dialog = openLookFace()

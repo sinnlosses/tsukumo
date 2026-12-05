@@ -6,24 +6,30 @@ import {
   appearanceTokenName,
   appearanceTokenWrites,
   backgroundVeilFloorWrite,
+  INK_BRIGHT_TOKEN_NAME,
   type AppearanceColorKey,
   type RootTokenWrite,
+  type ShownColors,
 } from "../domain/appearance-color.ts"
 
 /** `:root` に反映する。`undefined` は「上書きしない」＝ 既定に戻す。背景の覆いの下限も差し直す。 */
 export function applyAppearanceColorOverride(value: AppearanceColorOverride): void {
   appearanceTokenWrites(value).forEach(writeRootToken)
-  writeRootToken(
-    backgroundVeilFloorWrite({
-      ground: readCurrentColor("ground"),
-      ink: readCurrentColor("ink"),
-    }),
-  )
+  writeRootToken(backgroundVeilFloorWrite(readShownColors()))
 }
 
 /** 今その色に見えている16進値。上書き中ならその値、無ければ `:root` の既定値。 */
 export function readCurrentColor(key: AppearanceColorKey): string {
   return readRootToken(appearanceTokenName(key))
+}
+
+/** 色を変えるときの検査の相手として、いま見えている色を読む。 */
+export function readShownColors(): ShownColors {
+  return {
+    ground: readCurrentColor("ground"),
+    ink: readCurrentColor("ink"),
+    inkBright: readRootToken(INK_BRIGHT_TOKEN_NAME),
+  }
 }
 
 /** 今のキャラクターの色（`--accent`）。パックが差した値、無ければ `theme.css` の `:root` の既定値が返る。 */

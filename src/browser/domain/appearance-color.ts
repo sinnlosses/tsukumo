@@ -21,6 +21,9 @@ export type AppearanceColorKey = "ground" | "surface" | "ink"
 // `ground` と `ink` の組が本文を読める下限。WCAG 2.1 SC 1.4.3（AA、通常テキスト）と同じ 4.5:1 を採る。
 const MIN_CONTRAST = 4.5
 
+// 固定の `--ink-bright`（見出しなど）が `ground`・`surface` の上で読める下限。WCAG 2.1 SC 1.4.3 の大きい字と同じ 3:1 を採る。
+const MIN_INK_BRIGHT_CONTRAST = 3
+
 const TOKEN_NAME = APPEARANCE_COLOR_TOKEN_NAME
 const APPEARANCE_COLOR_KEYS = [
   "ground",
@@ -132,24 +135,31 @@ export function appearanceTokenName(key: AppearanceColorKey): string {
 /** 今のキャラクターの色のトークン。差し色が定義に無いパックの `<input type="color">` の初期値に使う。 */
 export const ACCENT_TOKEN_NAME = "--accent"
 
+/** 見出しなどの、使う人が変えられない明るい字の色のトークン。 */
+export const INK_BRIGHT_TOKEN_NAME = "--ink-bright"
+
 /**
  * 1色を変えようとした結果。受け取らなかったときは理由を持つので、画面は黙って元の色に戻すのではなく、なぜ効かなかったかを出せる。
- * `low-contrast` の `key` は変えようとした側（`ground` か `ink`）。
+ * どちらの理由も `key` は変えようとした側。
  */
 export type AppearanceColorChange =
   | { readonly kind: "accepted"; readonly override: AppearanceColorOverride }
   | { readonly kind: "invalid-color" }
   | { readonly kind: "low-contrast"; readonly key: "ground" | "ink" }
+  | { readonly kind: "ink-bright-low-contrast"; readonly key: "ground" | "surface" }
 
-/** 変えようとした色の相手側として比べる、今その色に見えている `ground` と `ink`。 */
+/** 変えようとした色の相手側として比べる、今その色に見えている `ground`・`ink`・`--ink-bright`。 */
 export type ShownColors = {
   readonly ground: string
   readonly ink: string
+  readonly inkBright: string
 }
 
 /**
  * 使う人が1色を変えようとしたときの境界。
- * `ground` / `ink` は組で検証し、下回ったらその1色を受け取らない。`surface` はコントラストの対象外。
+ * `ground` / `surface` は先に固定の `--ink-bright` と比べる。
+ * 動かせない相手との差を先に出さないと、`ink` を変えれば通るように読めてしまう。
+ * 次に `ground` / `ink` を組で検証する。どちらかで下回ったらその1色を受け取らない。
  *
  * 受け取らないだけで、それまでの上書きは消さない。
  * 消すと「地を決めたあとに字で読めない色を試したら、地の設定まで失われる」ことになる。
@@ -164,6 +174,15 @@ export function changeAppearanceColor(
   const color = parseHexColor(value)
   if (color === undefined) {
     return { kind: "invalid-color" }
+  }
+  if (key !== "ink") {
+    const inkBright = parseHexColor(shown.inkBright)
+    if (inkBright === undefined) {
+      return { kind: "invalid-color" }
+    }
+    if (contrastRatio(color, inkBright) < MIN_INK_BRIGHT_CONTRAST) {
+      return { kind: "ink-bright-low-contrast", key }
+    }
   }
   if (key === "surface") {
     return { kind: "accepted", override: { ...current, surface: color } }
