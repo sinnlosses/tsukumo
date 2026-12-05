@@ -13,6 +13,7 @@ import { MapMarkProvider } from "../../../features/report/map-mark-slot.tsx"
 import { MinimapProvider, type RenderMinimap } from "../../../features/report/minimap-slot.tsx"
 import { TaskDoingCount } from "../../frame/sidebar/components/task-doing-count.tsx"
 import { Sidebar } from "../../frame/sidebar/sidebar.tsx"
+import { VisuallyHidden } from "../../ui/visually-hidden/visually-hidden.tsx"
 import "./stores/map-pointing.ts"
 import { CharacterView } from "./components/character-view/character-view.tsx"
 import { ChatView, ChatViewProvider } from "./components/chat-view/chat-view.tsx"
@@ -50,6 +51,7 @@ export function PresentationalConversation(props: PresentationalConversationProp
   return (
     <MapMarkProvider value={renderMapMark}>
       <MinimapProvider value={renderMinimap}>
+        <VisuallyHidden element="h1">会話</VisuallyHidden>
         <ChatViewProvider active={props.chatMode}>{layout}</ChatViewProvider>
         <LiveAnnouncer />
         {!props.chatMode && <RequestedTaskBoard />}

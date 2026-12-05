@@ -7,6 +7,7 @@ import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-
 import { type TermNotes, type TermNoteTable, termNoteTableOf } from "../domain/term-note.ts"
 import styles from "../renderer/report-notation.module.css"
 import { reportExportMark } from "../report-export-copy.ts"
+import { ReportHeading } from "../report-heading.tsx"
 
 const EMPTY_TABLE: TermNoteTable = new Map()
 
@@ -56,7 +57,9 @@ export function TermNoteList(props: { readonly table: TermNoteTable }): ReactNod
         className={styles["report-term-list"]}
         aria-label="用語"
       >
-        <h4 className={styles["report-cite-list-heading"]}>用語</h4>
+        <ReportHeading level="section" className={styles["report-cite-list-heading"]}>
+          用語
+        </ReportHeading>
       </section>
     )
   )

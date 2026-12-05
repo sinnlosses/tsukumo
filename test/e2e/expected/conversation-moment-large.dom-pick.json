@@ -7,7 +7,7 @@
         { "tag": "p", "children": ["局面の入れ替えを見たい（架空の依頼）"] }
       ] },
       { "tag": "div", "attributes": { "data-report-region": "markdown" }, "children": [
-        { "tag": "h4", "children": ["疑似セッションのレポート"] },
+        { "tag": "h3", "children": ["疑似セッションのレポート"] },
         { "tag": "p", "children": ["これは架空の本文で、実物の会話ではない。"] }
       ] }
     ] }

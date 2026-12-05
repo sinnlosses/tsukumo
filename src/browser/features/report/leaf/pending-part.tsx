@@ -8,6 +8,7 @@ import type { ReactElement } from "react"
 import { Skeleton } from "../../../components/ui/skeleton/skeleton.tsx"
 import { useSession } from "../../../stores/session.ts"
 import { detailBlockClassName } from "../markdown.tsx"
+import { ReportHeading } from "../report-heading.tsx"
 import { RegionBox } from "./body-region.tsx"
 import styles from "./leaf.module.css"
 
@@ -32,9 +33,9 @@ export function PendingPart(props: PendingProps & { readonly next: string }): Re
 /** 節の見出しの骨組み。見出しと同じ要素に帯を入れ、届いた見出しと同じ高さとあきを取る。 */
 export function PendingHeading(props: PendingProps): ReactElement {
   return (
-    <h4 {...pendingMark("heading", props.blink)}>
+    <ReportHeading level="section" {...pendingMark("heading", props.blink)}>
       <Skeleton className={styles["pending-heading-bar"]}>{undefined}</Skeleton>
-    </h4>
+    </ReportHeading>
   )
 }
 

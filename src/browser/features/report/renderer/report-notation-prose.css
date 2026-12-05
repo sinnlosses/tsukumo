@@ -134,11 +134,10 @@
   & .report-note-label-memo::before {
     content: "※" / "";
   }
-  /* レポートの見出し（`##` / `###`）。
-   `SectionHeading` / `SubHeading` が `h4` / `h5` として描く（タグは依頼の全文の見出し `h2` と段が被らないよう一段落としてある）。
+  /* レポートの見出し（`##` / `###`）。要素は `REPORT_HEADING_TAG` の `section` / `sub`。
    `##` は下に広（63em）の幅の `rule-quiet` の罫を引く（文字は `ink-bright`、色は混ぜない）。
    `###` は罫を持たず、大きさと上のあきで段の深さを運ぶ。 */
-  & h4 {
+  & h3 {
     max-inline-size: var(--report-measure-wide);
     margin: 52px 0 var(--report-heading-gap);
     padding-bottom: var(--space-sm);
@@ -150,7 +149,7 @@
     font-feature-settings: "palt";
     color: var(--ink-bright);
   }
-  & h5 {
+  & h4 {
     max-inline-size: min(100%, var(--report-measure-wide));
     margin: var(--report-subheading-gap) 0 var(--report-heading-gap);
     font-size: var(--font-subheading);

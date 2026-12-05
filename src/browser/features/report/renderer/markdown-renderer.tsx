@@ -42,6 +42,7 @@ import { markdownInline } from "../../../../shared/report/report-inline-markdown
 import type { ChartTermLinks } from "../domain/chart-term-link.ts"
 import type { CitationTable } from "../domain/citation-number.ts"
 import type { TermNotes } from "../domain/term-note.ts"
+import { ReportHeading } from "../report-heading.tsx"
 import { codeFenceTree } from "./code-fence-tree.ts"
 import { rehypeCodeFileName } from "./code-file-name.ts"
 import { CodeLineDiffContext } from "./code-line-list.tsx"
@@ -73,6 +74,9 @@ const REPORT_COMPONENTS = {
   table: Table,
   h2: SectionHeading,
   h3: SubHeading,
+  h4: SubHeading,
+  h5: SubHeading,
+  h6: SubHeading,
   div: NotationBlock,
   aside: NotationAside,
   span: NotationInline,
@@ -90,7 +94,7 @@ const REPORT_COMPONENTS = {
  *
  * 隠すのではなく見出しとして出す（`footnoteLabelProperties` を空にして `sr-only` を外す）。
  * 脚注の節は本文の続きに `<ol>` が現れるだけなので、見出しが無いと地の文の箇条書きと見分けが付かない。
- * タグは既定の `h2` のままにして、{@link SectionHeading} の書き替え（`h4`）と同じ段に乗せる。
+ * タグは既定の `h2` のままにして、{@link SectionHeading} を通して節の見出しと同じ段に乗せる。
  */
 const FOOTNOTE_OPTIONS = {
   footnoteLabel: "脚注",
@@ -288,24 +292,21 @@ function Pre(props: PreProps): ReactElement {
   )
 }
 
-type SectionHeadingProps = JSX.IntrinsicElements["h2"] & ExtraProps
+type HeadingProps = JSX.IntrinsicElements["h2"] & ExtraProps
 
 /**
- * レポートの見出し `##`（mdast の depth 2。hast では `h2`）を `h4` として描く。
- * ページには利用者の依頼を示す本物の `h2` が1つあるので、レポートの中の見出しが同じ段に並ぶと見出しの階層が壊れる。
+ * レポートの見出し `##`（mdast の depth 2。hast では `h2`）を節の見出しとして描く。
  * 許可リスト（{@link REPORT_SANITIZE_SCHEMA}）には `h2` のまま残す（サニタイズはここより前に効くので、落としてしまうと書き替える前に中身が消える）。
  */
-function SectionHeading(props: SectionHeadingProps): ReactElement {
-  const { node: _node, children, ...rest } = props
-  return <h4 {...rest}>{children}</h4>
+function SectionHeading(props: HeadingProps): ReactElement {
+  const { node: _node, ...rest } = props
+  return <ReportHeading level="section" {...rest} />
 }
 
-type SubHeadingProps = JSX.IntrinsicElements["h3"] & ExtraProps
-
-/** レポートの見出し `###`（hast では `h3`）を `h5` として描く。{@link SectionHeading} と同じ理由。 */
-function SubHeading(props: SubHeadingProps): ReactElement {
-  const { node: _node, children, ...rest } = props
-  return <h5 {...rest}>{children}</h5>
+/** レポートの見出し `###` 以下（hast では `h3`〜`h6`）を小節の見出しとして描く。 */
+function SubHeading(props: HeadingProps): ReactElement {
+  const { node: _node, ...rest } = props
+  return <ReportHeading level="sub" {...rest} />
 }
 
 type TableProps = JSX.IntrinsicElements["table"] & ExtraProps

@@ -264,7 +264,7 @@ test.describe("report → メインビュー", () => {
     })
 
     await room.waitForEvent("turn-finished", 2)
-    const heading = room.page.locator("h4", { hasText: "二の見出し2（架空）" }).filter({
+    const heading = room.page.locator("h3", { hasText: "二の見出し2（架空）" }).filter({
       visible: true,
     })
     await heading.waitFor()
@@ -287,11 +287,11 @@ test.describe("report → メインビュー", () => {
 
     await room.page.getByRole("button", { name: "完了: 読み位置の一つ目（架空の依頼）" }).click()
     await room.page
-      .locator("h4", { hasText: "一の見出し1（架空）" })
+      .locator("h3", { hasText: "一の見出し1（架空）" })
       .filter({ visible: true })
       .waitFor()
     const firstHeadingTop = await room.page
-      .locator("h4", { hasText: "一の見出し1（架空）" })
+      .locator("h3", { hasText: "一の見出し1（架空）" })
       .filter({ visible: true })
       .evaluate((element) => element.getBoundingClientRect().top)
     expect(firstHeadingTop).toBeGreaterThan(0)

@@ -20,6 +20,7 @@ import {
   textLeafClassNames,
 } from "../markdown.tsx"
 import { ReplyPortContext } from "../reply-port.ts"
+import { ReportHeading } from "../report-heading.tsx"
 import { RegionBox, RegionChunks } from "./body-region.tsx"
 import { ChangedFilesFold } from "./changed-files-fold.tsx"
 import { ChecksVerdict } from "./checks-verdict.tsx"
@@ -115,7 +116,7 @@ export function NotDoneRegion(props: { readonly notDone: ReportNotDoneView }): R
   }
   return (
     <RegionBox region={{ kind: "not-done" }}>
-      <h4>やっていないこと</h4>
+      <ReportHeading level="section">やっていないこと</ReportHeading>
       {notDone.items.length === 0 ? (
         <p>無い</p>
       ) : (

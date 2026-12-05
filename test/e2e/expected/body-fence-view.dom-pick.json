@@ -1,7 +1,7 @@
 {
   "main": [
     { "tag": "div", "attributes": { "data-report-body": "" }, "children": [
-      { "tag": "h4", "children": ["架空の節"] },
+      { "tag": "h3", "children": ["架空の節"] },
       { "tag": "pre", "attributes": { "aria-label": "この図を拡大" } },
       "図1",
       "表1", "架空の表",

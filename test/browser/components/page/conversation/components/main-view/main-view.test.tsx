@@ -454,8 +454,8 @@ describe("MainView（レポートを欄ごとに描く）", () => {
     ])
 
     expect(regionsOfBody()).toEqual(["head", "0", "1", "favor"])
-    expect(reportBody().querySelector('[data-report-region="head"] h4')).toBeNull()
-    expect(reportBody().querySelector('[data-report-section="1"] h4')?.textContent).toBe(
+    expect(reportBody().querySelector('[data-report-region="head"] h3')).toBeNull()
+    expect(reportBody().querySelector('[data-report-section="1"] h3')?.textContent).toBe(
       "架空の節B",
     )
   })
@@ -471,7 +471,7 @@ describe("MainView（レポートを欄ごとに描く）", () => {
       }),
     ])
 
-    const heading = reportBody().querySelector('[data-report-section="1"] h4')
+    const heading = reportBody().querySelector('[data-report-section="1"] h3')
     expect(regionsOfBody()).toEqual(["head", "0", "1", "favor"])
     expect(heading?.textContent).toBe("架空の節B")
     expect(heading?.closest("details")).toBeNull()

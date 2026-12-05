@@ -1,10 +1,11 @@
-// 本文の DOM から読める見出し（`##` の `h4` と `###` の `h5`）を拾う。
+// 本文の DOM から読める見出し（`REPORT_HEADING_TAG` の節と小節）を拾う。
 // 見出しの一覧と読み位置が同じ見出しの並びを数えるために、拾い方を1か所に置く。
 
 import { REVEAL_PENDING_ATTRIBUTE } from "../../../../../../domain/reveal/start-pop.ts"
 import { detailBlockClassName } from "../../../../../../features/report/markdown.tsx"
+import { REPORT_HEADING_TAG } from "../../../../../../features/report/report-heading.tsx"
 
-const HEADING_SELECTOR = `.${detailBlockClassName} :is(h4, h5)`
+const HEADING_SELECTOR = `.${detailBlockClassName} :is(${REPORT_HEADING_TAG.section}, ${REPORT_HEADING_TAG.sub})`
 
 /** 節の欄の入れ物が欄の ID を持つ属性（`Report` が付ける）。 */
 const SECTION_ATTRIBUTE = "data-report-section"
@@ -31,8 +32,8 @@ export function readableHeadings(content: HTMLElement): readonly HTMLElement[] {
 }
 
 /**
- * 目次の行にする見出し。見出しのある節の欄（`headedSectionIds`）の最初の `h4` が `section`。
- * 欄の中のほかの `h4` は `sub`、欄の外の `h4` と見出しの無いセクションの欄の中の `h4` は `h4` なら `section`、`h5` なら `sub`。
+ * 目次の行にする見出し。見出しのある節の欄（`headedSectionIds`）の最初の節の見出しが `section`。
+ * 欄の中のほかの見出しは `sub`、欄の外と見出しの無いセクションの欄の中では、見出しの要素の段がそのまま行の段になる。
  */
 export function readableOutlineItems(
   content: HTMLElement,
@@ -42,7 +43,7 @@ export function readableOutlineItems(
   const seenRegions = new Set<Element>()
   for (const element of readableHeadings(content)) {
     const text = element.textContent.trim()
-    const isSection = element.tagName === "H4"
+    const isSection = element.matches(REPORT_HEADING_TAG.section)
     const region = element.closest<HTMLElement>(`[${SECTION_ATTRIBUTE}]`)
     const id = Number(region?.getAttribute(SECTION_ATTRIBUTE))
     if (region === null || !headedSectionIds.includes(id)) {

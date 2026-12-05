@@ -1,9 +1,10 @@
 /* メインビューに残す質問の記録と、その入れ物（`.tool-block`）。
    `.detail-block`（preview の Markdown）は report-notation.module.css 側の class をそのまま使うだけで、打ち消しは無い。 */
 
-/* メインビューに残す質問の記録。字の段・太さは `Heading` が持つ。margin だけここに置く。 */
+/* メインビューに残す質問の記録。字の段・太さは `Text` が持つ。行の高さは本文の段でなく見出しの段にそろえる。 */
 .question-record-heading {
   margin: 0 0 var(--space-xs);
+  line-height: var(--text-heading-4-leading);
 }
 /* 問と答えの塊（`.question-record`）どうしの区切り。
    塊の中（問と答えの間 `--space-xs`・答えと preview の間 `--space-sm`）より広い間隔は `.tool-block-face` の gap が持ち、罫線は2つ目以降の塊にだけ足す（最初の塊の上には要らない。`.tool-block` 自体の枠がすでに境目を作っている）。
@@ -25,6 +26,7 @@
 }
 .question-asked-heading {
   margin: 0;
+  line-height: var(--text-heading-4-leading);
 }
 .question-options {
   list-style: none;

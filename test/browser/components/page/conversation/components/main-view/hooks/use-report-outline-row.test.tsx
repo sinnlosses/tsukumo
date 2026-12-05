@@ -52,9 +52,9 @@ function ReportRowProbe(): ReactElement {
       <div ref={contentRef}>
         <section data-report-step="" data-testid="report-step">
           <div className={detailBlockClassName}>
-            <h4>節0</h4>
+            <h3>節0</h3>
             <p>本文0</p>
-            <h4>節1</h4>
+            <h3>節1</h3>
           </div>
         </section>
       </div>
@@ -63,7 +63,7 @@ function ReportRowProbe(): ReactElement {
 }
 
 function headings(): readonly HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>("h4")]
+  return [...document.querySelectorAll<HTMLElement>("h3")]
 }
 
 function stubRect(element: Element, top: number): void {

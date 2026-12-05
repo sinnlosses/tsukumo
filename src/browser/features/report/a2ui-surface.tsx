@@ -66,6 +66,7 @@ import {
 import { arrangedBlockClassNames } from "./markdown.tsx"
 import notationStyles from "./renderer/report-notation.module.css"
 import { reportExportMark } from "./report-export-copy.ts"
+import { ReportHeading } from "./report-heading.tsx"
 
 /**
  * 本文1つぶんの面。面は本文ごとに1つで、最初の一覧で作る。
@@ -222,7 +223,7 @@ function LeafRegionContent(props: {
   const drawnDirectly = heading !== "" && isPlainHeadingText(headingText)
   return (
     <>
-      {drawnDirectly && <h4>{headingText}</h4>}
+      {drawnDirectly && <ReportHeading level="section">{headingText}</ReportHeading>}
       {!drawnDirectly && heading !== "" && <RegionChunks markdown={heading} />}
       {entries.map((entry) =>
         entry.kind === "leaf" ? (
@@ -248,7 +249,7 @@ function SectionContent(props: { readonly id: string }): ReactElement {
   return (
     <>
       {part === undefined && <PendingHeading blink={report.pending?.blink === true} />}
-      {drawnDirectly && <h4>{heading.text}</h4>}
+      {drawnDirectly && <ReportHeading level="section">{heading.text}</ReportHeading>}
       <ChartTermLinkScope charts={chartLinkInputsOf(ids, report.parts, report.leaves)}>
         <PartRun lead={drawnDirectly ? "" : heading.line} ids={ids} />
       </ChartTermLinkScope>

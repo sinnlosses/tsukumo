@@ -32,7 +32,7 @@ vi.mock("../../../../src/browser/features/report/markdown.tsx", () => ({
   NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,
   Markdown: (props: { readonly text: string }) =>
     props.text.startsWith("## ") ? (
-      <h4>{props.text.slice(3)}</h4>
+      <h3>{props.text.slice(3)}</h3>
     ) : (
       <div data-markdown-stub="yes">{props.text}</div>
     ),
@@ -358,10 +358,10 @@ describe("部品の一覧のある本文（A2UI の面）", () => {
         child === row ? "row" : (child.textContent ?? ""),
       ),
     ).toEqual(["架空の並び", "架空の前。", "row", "架空の後ろ。"])
-    expect(region?.firstElementChild?.tagName).toBe("H4")
+    expect(region?.firstElementChild?.tagName).toBe("H3")
   })
 
-  it("記法の字を含む見出しは、h4 を React で描かず欄の Markdown に任せる", () => {
+  it("記法の字を含む見出しは、見出しの要素を React で描かず欄の Markdown に任せる", () => {
     const body = regionsOfInput({
       components: ROW_PARTS.map((part) =>
         part.component === "Section" ? { ...part, heading: "架空の `code` 見出し" } : part,

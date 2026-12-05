@@ -1,10 +1,11 @@
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, render, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { CATALOG_EXAMPLES } from "../../../../../src/browser/components/app/design/catalog-example.ts"
 import { CatalogGallery } from "../../../../../src/browser/components/app/design/catalog-gallery.tsx"
 import { REPORT_COMPONENT_SCHEMAS } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import { PARAMETER_COMPONENT_NAMES } from "../../../../../src/shared/report/report-expression-block.ts"
+import { typedElement } from "../../../../typed-element.ts"
 
 afterEach(cleanup)
 
@@ -31,8 +32,16 @@ describe("カタログの見本", () => {
   it("節を持たない部品の例は、部品の本体の前に別の見出しを出さない", () => {
     const { container } = render(<CatalogGallery examples={CATALOG_EXAMPLES} />)
 
-    const note = container.querySelector('[data-catalog-part="Note"]')
-    expect(note?.querySelector("h4")).toBeNull()
+    const note = typedElement(
+      container.querySelector('[data-catalog-part="Note"]'),
+      HTMLElement,
+      "Note の見本",
+    )
+    expect(
+      within(note)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual(["Note"])
   })
 
   it("見本帳に無い部品があると、カタログとの突き合わせが落ちる", () => {

@@ -180,6 +180,15 @@ describe("設定の歯車（帯の右端）", () => {
     expect(settingsDialog()).not.toBeNull()
   })
 
+  it("ダイアログの題「設定」が h1、ページの題「見た目」がその下の h2 として読まれる", () => {
+    renderScreenNav()
+    fireEvent.click(gear())
+    const dialog = openedSettingsDialog()
+
+    expect(within(dialog).getByRole("heading", { level: 1 }).textContent).toBe("設定")
+    expect(within(dialog).getByRole("heading", { level: 2 }).textContent).toBe("見た目")
+  })
+
   it("初めは「見た目」の面で、地・領域・字の色の3つを出す", () => {
     renderScreenNav()
     fireEvent.click(gear())

@@ -10,7 +10,6 @@ import {
   QuestionPreviewMarkdown,
 } from "../../../../../features/report/markdown.tsx"
 import { Disclosure } from "../../../../ui/disclosure/disclosure.tsx"
-import { Heading } from "../../../../ui/heading/heading.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { hasDetail, InquiryBrief, InquiryDetail, InquiryOptionList } from "../inquiry/inquiry.tsx"
@@ -76,15 +75,15 @@ function QuestionBlock(props: {
 
   return (
     <div className={styles["question-record"]}>
-      <Heading
-        level={4}
+      <Text
+        element="h3"
         size="body"
         tone="inherit"
         weight="bold"
         className={styles["question-record-heading"]}
       >
         {question.header}: {question.text}
-      </Heading>
+      </Text>
       <ul className={styles["question-options"]}>
         {question.answers.map((row) => (
           <AnswerRow row={row} multiSelect={question.multiSelect} key={row.key} />
@@ -113,8 +112,8 @@ function AskedLine(props: {
 
   return (
     <div className={styles["question-asked-line"]}>
-      <Heading
-        level={4}
+      <Text
+        element="h3"
         size="body"
         tone="inherit"
         weight="bold"
@@ -124,7 +123,7 @@ function AskedLine(props: {
           {ASKED_MARK}
         </Text>{" "}
         {question.header}: {question.text}
-      </Heading>
+      </Text>
       {question.brief !== undefined && (
         <BriefDetails
           toolUseId={props.toolUseId}

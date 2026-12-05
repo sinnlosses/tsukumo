@@ -19,7 +19,7 @@ vi.mock(
   () => ({
     readableHeadings: (): HTMLElement[] =>
       headingState.tops.map((top) => {
-        const heading = document.createElement("h4")
+        const heading = document.createElement("h3")
         heading.getBoundingClientRect = (): DOMRect => new DOMRect(0, top, 0, 0)
         return heading
       }),

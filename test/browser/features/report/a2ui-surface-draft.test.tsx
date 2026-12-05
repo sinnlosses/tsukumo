@@ -109,7 +109,7 @@ describe("Report（書いている途中の草稿）", () => {
     const { container } = render(draftElement(STAGED_PARTS.slice(0, 5)))
 
     const region = container.querySelector(PENDING_REGION)
-    expect(region?.querySelector("h4")?.textContent).toBe("架空のセクション二")
+    expect(region?.querySelector("h3")?.textContent).toBe("架空のセクション二")
     expect(region?.querySelector(HEADING_SKELETON)).toBeNull()
     expect(region?.querySelectorAll(PART_SKELETON)).toHaveLength(1)
   })
@@ -124,7 +124,7 @@ describe("Report（書いている途中の草稿）", () => {
     )
 
     const regions = [...container.querySelectorAll(PENDING_REGION)]
-    expect(regions.map((region) => region.querySelector("h4")?.textContent)).toEqual([
+    expect(regions.map((region) => region.querySelector("h3")?.textContent)).toEqual([
       "架空のセクション一",
       "架空のセクション二",
     ])
@@ -135,13 +135,13 @@ describe("Report（書いている途中の草稿）", () => {
   it("骨組みの欄に内容部品が届いても、欄と見出しを作り直さない", () => {
     const { container, rerender } = render(draftElement(STAGED_PARTS.slice(0, 5)))
     const region = container.querySelector(PENDING_REGION)
-    const heading = region?.querySelector("h4")
+    const heading = region?.querySelector("h3")
     expect(heading).not.toBeNull()
 
     rerender(draftElement(STAGED_PARTS))
 
     expect(region?.getAttribute("data-report-region")).toBe("section")
-    expect(region?.querySelector("h4")).toBe(heading)
+    expect(region?.querySelector("h3")).toBe(heading)
     expect(region?.textContent).toContain("架空の段落三")
     expect(container.querySelector(SKELETON)).toBeNull()
   })

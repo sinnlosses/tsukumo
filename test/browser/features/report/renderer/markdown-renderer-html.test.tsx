@@ -23,10 +23,29 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
     expect(container.textContent).not.toContain("Footnotes")
     const label = container.querySelector("#footnote-label")
     expect(label?.textContent).toBe("脚注")
-    // 見出しは `##` と同じく h4 に落ちる（依頼の見出しと段が被らない）。
-    expect(label?.tagName.toLowerCase()).toBe("h4")
+    // 見出しは `##` と同じく、依頼の h2 のすぐ下の h3 に落ちる。
+    expect(label?.tagName.toLowerCase()).toBe("h3")
     // 参照の番号は <sup> で上付きに出る（許可リストに sup が無いと数字が地の文に紛れる）。
     expect(container.querySelector("sup > a")?.getAttribute("href")).toBe("#user-content-fn-1")
+  })
+
+  it("`##` は依頼の h2 のすぐ下の h3、`###` 以下はどの深さも h4 に落ち、段を飛ばさない", () => {
+    const { container } = render(
+      <Markdown text={"## 節\n\n### 小節\n\n#### 四\n\n##### 五\n\n###### 六"} />,
+    )
+
+    expect(
+      [...container.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((heading) => [
+        heading.tagName,
+        heading.textContent,
+      ]),
+    ).toEqual([
+      ["H3", "節"],
+      ["H4", "小節"],
+      ["H4", "四"],
+      ["H4", "五"],
+      ["H4", "六"],
+    ])
   })
 
   it("Markdown の表（thead / tbody）は通る", () => {

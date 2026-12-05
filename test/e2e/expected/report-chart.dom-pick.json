@@ -1,7 +1,7 @@
 {
   "main": [
     { "tag": "div", "attributes": { "data-report-region": "section", "data-report-section": "0" }, "children": [
-      { "tag": "h4", "children": ["架空の件数の推移"] },
+      { "tag": "h3", "children": ["架空の件数の推移"] },
       { "tag": "canvas" }, "図1",
       { "tag": "canvas" }, "図2",
       { "tag": "canvas" }, "図3",

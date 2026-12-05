@@ -266,6 +266,12 @@
           ]
         },
         {
+          "tag": "h1",
+          "children": [
+            "会話"
+          ]
+        },
+        {
           "tag": "div",
           "attributes": {
             "data-narrow-ground": "false",

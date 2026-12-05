@@ -4,7 +4,7 @@
 import { VisuallyHidden as AstryxVisuallyHidden } from "@astryxdesign/core/VisuallyHidden"
 import type { ReactElement, ReactNode } from "react"
 
-type VisuallyHiddenElement = "div" | "p" | "span"
+type VisuallyHiddenElement = "div" | "p" | "span" | "h1"
 
 export type VisuallyHiddenProps = {
   readonly element: VisuallyHiddenElement

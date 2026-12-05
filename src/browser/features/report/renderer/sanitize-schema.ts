@@ -40,7 +40,7 @@ const TASK_STATE_PATTERN = /^(?:done|open)$/
  * `section` / `sup` は Markdown の脚注が作る。
  *
  * `h2` / `h3` は記法が勧める見出し（`##` / `###`）が hast に変換されたときのタグ名（`h1` は、記法が「レポートの見出しに `#` は使わない」と決めているため通さない）。
- * DOM に出るのは実際には `h4` / `h5`（`SectionHeading` / `SubHeading` が写す）。
+ * DOM に出る要素は `SectionHeading` / `SubHeading` が `REPORT_HEADING_TAG` の段へ写したもの。
  * ここで `h2`/`h3` を許可リストに残すのは、その書き替えが起きる前に hast-util-sanitize が中身ごと落としてしまう（サニタイズは `components` より前に効く）のを防ぐため。
  *
  * SVG は tsukumo が組む要素だけ。いまの本文では折り返し配置の `graph` が組み、旧い記録の本文の `svg` の塊と `stats` の折れ線も同じ要素で書かれている。

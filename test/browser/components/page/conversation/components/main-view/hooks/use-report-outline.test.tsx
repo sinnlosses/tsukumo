@@ -57,11 +57,11 @@ function Probe(): ReactElement {
         ))}
       </nav>
       <div className={detailBlockClassName} ref={contentRef}>
-        <h4>見出し0</h4>
+        <h3>見出し0</h3>
         <p>本文0</p>
-        <h4>見出し1</h4>
+        <h3>見出し1</h3>
         <p>本文1</p>
-        <h4>見出し2</h4>
+        <h3>見出し2</h3>
         <p>本文2</p>
       </div>
     </div>
@@ -69,7 +69,7 @@ function Probe(): ReactElement {
 }
 
 function headings(): readonly HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>("h4")]
+  return [...document.querySelectorAll<HTMLElement>("h3")]
 }
 
 function row(index: number): HTMLElement {
@@ -238,9 +238,9 @@ function PendingProbe(): ReactElement {
       <span data-testid="visible">{String(visible)}</span>
       <span data-testid="row-count">{rows.length}</span>
       <div className={detailBlockClassName} ref={contentRef}>
-        <h4>見出し0</h4>
+        <h3>見出し0</h3>
         <div data-testid="later" data-reveal="pending">
-          <h4>見出し1</h4>
+          <h3>見出し1</h3>
         </div>
       </div>
     </div>
@@ -281,16 +281,16 @@ function ProgressFoldProbe(): ReactElement {
       </ul>
       <div ref={contentRef}>
         <div className={detailBlockClassName}>
-          <h4>最終の節A</h4>
-          <h5>最終の小節</h5>
-          <h4>最終の節B</h4>
+          <h3>最終の節A</h3>
+          <h4>最終の小節</h4>
+          <h3>最終の節B</h3>
         </div>
         <details data-testid="progress-fold">
           <summary>経過 1 件</summary>
           <details data-testid="interim">
             <summary>中間レポート: 架空の段</summary>
             <div className={detailBlockClassName}>
-              <h4>中間の節</h4>
+              <h3>中間の節</h3>
             </div>
           </details>
         </details>
@@ -333,10 +333,10 @@ function StoreProbe(): ReactElement {
         <button data-testid="toggle" onClick={onToggleCollapse} />
       </nav>
       <div className={detailBlockClassName} ref={contentRef}>
-        <h4>節0</h4>
-        <h5>小節0</h5>
-        <h4>節1</h4>
-        <h4>節2</h4>
+        <h3>節0</h3>
+        <h4>小節0</h4>
+        <h3>節1</h3>
+        <h3>節2</h3>
       </div>
     </div>
   )
@@ -351,7 +351,7 @@ function ScrollerProbe(): ReactElement {
 }
 
 function outlineHeadings(): readonly HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>("h4, h5")]
+  return [...document.querySelectorAll<HTMLElement>("h3, h4")]
 }
 
 function placeHeadings(tops: readonly number[]): void {
@@ -391,7 +391,7 @@ describe("useReportOutline（見出しの観測）", () => {
     await nextFrame()
     expect(FakeIntersectionObserver.instances).toHaveLength(1)
 
-    content.append(document.createElement("h4"))
+    content.append(document.createElement("h3"))
     await nextFrame()
     expect(FakeIntersectionObserver.instances).toHaveLength(2)
     expect(liveObserverCount()).toBe(1)

@@ -63,6 +63,24 @@ describe("QuestionRecord（選んだ印の色）", () => {
   })
 })
 
+describe("QuestionRecord（見出しの段）", () => {
+  it.each(["card", "asked"] as const)(
+    "%s の形でも、問の見出しは依頼の h2 のすぐ下の h3 で読まれる",
+    (form) => {
+      const entry = entryOf(
+        [question("確認", "どちらにする？")],
+        [{ kind: "chosen", labels: ["案B"] }],
+      )
+
+      render(<QuestionRecord entry={entry} form={form} redo={false} />)
+
+      expect(screen.getByRole("heading", { level: 3 }).textContent).toContain(
+        "確認: どちらにする？",
+      )
+    },
+  )
+})
+
 describe("QuestionRecord（任せた問）", () => {
   it("任せた問は、どの選択肢も選んだ印にせず、末尾に「任せた」の行を出す", () => {
     const entry = entryOf([question("確認", "どちらにする？")], [{ kind: "entrusted" }])
@@ -253,9 +271,9 @@ describe("QuestionRecord（残す preview）", () => {
 
     openDetails(container)
 
-    // `###` はレポートと同じ段下げで `h5` になる（`SubHeading`）。
-    expect(screen.getByText("案Aの下書き").tagName).toBe("H5")
-    expect(screen.getByText("案Bの下書き").tagName).toBe("H5")
+    // `###` はレポートと同じく小節の `h4` になる。
+    expect(screen.getByText("案Aの下書き").tagName).toBe("H4")
+    expect(screen.getByText("案Bの下書き").tagName).toBe("H4")
     const labels = [...container.querySelectorAll(".question-preview-label")].map(
       (label) => label.textContent,
     )

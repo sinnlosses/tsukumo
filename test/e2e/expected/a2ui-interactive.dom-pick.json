@@ -2,7 +2,7 @@
   "main": [
     { "tag": "a2ui-react-report", "children": [
       { "tag": "div", "attributes": { "data-report-region": "section", "data-report-section": "0" }, "children": [
-        { "tag": "h4", "children": ["架空の一覧"] },
+        { "tag": "h3", "children": ["架空の一覧"] },
         "表1",
         { "tag": "div", "attributes": { "role": "group", "aria-label": "絞り込み" }, "children": [
           { "tag": "button", "attributes": { "aria-pressed": "false", "aria-label": "甲2件" } },
@@ -25,7 +25,7 @@
         ] }
       ] },
       { "tag": "div", "attributes": { "data-report-region": "section", "data-report-section": "1" }, "children": [
-        { "tag": "h4", "children": ["架空の対照"] },
+        { "tag": "h3", "children": ["架空の対照"] },
         "表2",
         { "tag": "table" }
       ] }

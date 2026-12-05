@@ -169,7 +169,7 @@ function ScreenNavSettingsDialogBody(
       <header className={styles["head"]}>
         <Settings size={18} strokeWidth={1.8} className={styles["head-icon"]} />
         <Text
-          element="p"
+          element="h1"
           size="subheading"
           tone="ink"
           weight="bold"
@@ -378,7 +378,7 @@ function SearchResults(props: {
   return (
     <div className={styles["results"]}>
       <Text
-        element="p"
+        element="h2"
         size="subheading"
         tone="ink"
         weight="bold"

@@ -74,7 +74,7 @@
   & .report-with-gutter > * {
     max-inline-size: min(100%, var(--report-measure-wide));
   }
-  & :is(h4, h5),
+  & :is(h3, h4),
   & .report-conclusion,
   & .report-conclusion-lead {
     word-break: auto-phrase;
@@ -101,7 +101,7 @@
 }
 /* 見出しの直後の塊は、上の margin を見出しのあきに差し替える（塊のあきのほうが大きく、相殺で見出しのあきが消えるため）。
    変数で差し替えるのは、塊ごとの規則のほうが詳細度が高く、margin を直に書いても負けるから。 */
-:is(.detail-block, [data-report-region]) > :is(h4, h5) + * {
+:is(.detail-block, [data-report-region]) > :is(h3, h4) + * {
   --report-block-gap: var(--report-heading-gap);
   --report-figure-gap: var(--report-heading-gap);
 }

@@ -1,7 +1,7 @@
 {
   "main": [
     { "tag": "div", "attributes": { "data-report-region": "markdown" }, "children": [
-      { "tag": "h4", "children": ["表現の一覧（架空）"] },
+      { "tag": "h3", "children": ["表現の一覧（架空）"] },
       { "tag": "blockquote", "children": [{ "tag": "p", "children": ["これは引用のテスト。実物の会話ではない。"] }] },
       { "tag": "ul", "children": [
         { "tag": "li", "children": ["項目1", { "tag": "ul", "children": [{ "tag": "li", "children": ["子項目1"] }] }] }

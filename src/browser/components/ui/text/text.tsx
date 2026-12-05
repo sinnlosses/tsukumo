@@ -4,7 +4,7 @@
 import { Text as AstryxText, type TextType } from "@astryxdesign/core/Text"
 import type { ReactElement, ReactNode, Ref } from "react"
 
-type TextElement = "p" | "span" | "summary"
+type TextElement = "p" | "span" | "summary" | "h1" | "h2" | "h3"
 export type TextSize =
   | "label"
   | "action"
@@ -58,6 +58,15 @@ export const TEXT_COLOR = {
   inherit: "inherit",
 } as const satisfies Record<TextTone, string>
 
+const TEXT_DISPLAY = {
+  p: "block",
+  h1: "block",
+  h2: "block",
+  h3: "block",
+  span: "inline",
+  summary: "inline",
+} as const satisfies Record<TextElement, "block" | "inline">
+
 /** `inherit` は Astryx に口が無く、字の段の既定の太さになる。 */
 export const TEXT_WEIGHT = {
   normal: "normal",
@@ -74,7 +83,7 @@ export function Text({ ref, ...props }: TextProps): ReactElement {
       type={TEXT_TYPE[props.size]}
       color={TEXT_COLOR[props.tone]}
       weight={TEXT_WEIGHT[props.weight]}
-      display={props.element === "p" ? "block" : "inline"}
+      display={TEXT_DISPLAY[props.element]}
       className={props.element === "summary" ? undefined : props.className}
     >
       {props.children}

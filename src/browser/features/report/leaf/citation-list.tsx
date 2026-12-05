@@ -5,6 +5,7 @@ import { createContext, use, type ReactElement, type ReactNode } from "react"
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { citationTableOf, type CitationTable } from "../domain/citation-number.ts"
 import styles from "../renderer/report-notation.module.css"
+import { ReportHeading } from "../report-heading.tsx"
 
 /** `outside` はレポートの外（出典の印を描かない）。 */
 type CitationScopeValue =
@@ -44,7 +45,9 @@ export function CitationList(props: { readonly table: CitationTable }): ReactEle
     <>
       {entries.length > 0 && (
         <section className={styles["report-cite-list"]} aria-label="出典">
-          <h4 className={styles["report-cite-list-heading"]}>出典</h4>
+          <ReportHeading level="section" className={styles["report-cite-list-heading"]}>
+            出典
+          </ReportHeading>
           <ol>
             {entries.map((entry) => (
               <li key={entry.rowId} id={entry.rowId}>

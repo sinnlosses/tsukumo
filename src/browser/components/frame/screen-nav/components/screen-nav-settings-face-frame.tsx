@@ -20,7 +20,7 @@ export function ScreenNavSettingsFaceFrame(props: {
   return (
     <>
       <div className={styles["face-scroll"]}>
-        <Text element="p" size="heading" tone="ink" weight="bold" className={styles["face-title"]}>
+        <Text element="h2" size="heading" tone="ink" weight="bold" className={styles["face-title"]}>
           {props.title}
         </Text>
         <ScreenNavSettingsStore {...props.store} />

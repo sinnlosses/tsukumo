@@ -13,8 +13,8 @@ const GRID_PX = 12
 /** 副画素の丸めで1px 未満はずれうる。 */
 const TOLERANCE_PX = 0.6
 
-/** 結論の見出し（h4）。その親の要素が、レポートの本文の塊を並べる。 */
-const BODY_SELECTOR = '[data-main-view-content="report"] article h4'
+/** 本文の節の見出し（h3）。その親の要素が、レポートの本文の塊を並べる。同じ h3 のタスク見出し行は本文の外にあるので、本文の器で絞る。 */
+const BODY_SELECTOR = '[data-main-view-content="report"] article [class*="detail-block"] h3'
 
 type Gap = { readonly between: string; readonly gap: number }
 

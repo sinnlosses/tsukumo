@@ -115,8 +115,8 @@
    頭の中の口には付けない（付けると、頭の口へ移るたびに器が転がる）。 */
 .turn-card
   :is(
+    h3,
     h4,
-    h5,
     [id],
     [data-report-step],
     a[href],

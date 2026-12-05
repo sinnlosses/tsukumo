@@ -53,6 +53,16 @@ describe("設定の探す欄", () => {
     expect(scrolled).toHaveBeenCalledWith({ block: "center" })
   })
 
+  it("探した結果の題は、ページの題と同じ h2 として読まれる", () => {
+    openSearch()
+
+    typeQuery("動き")
+
+    expect(within(dialog()).getByRole("heading", { level: 2 }).textContent).toBe(
+      "「動き」で探した結果",
+    )
+  })
+
   it("欄を空にすると、探す前に見ていたページへ戻る", () => {
     openSearch()
 
