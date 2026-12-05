@@ -54,10 +54,10 @@ function isBefore(earlier: Node, later: Node): boolean {
 describe("設定の見た目のテーマ", () => {
   it("札を押すと3色がその組になり、押した札が選んだ状態になる", () => {
     const dialog = openLookFace()
-    const night = within(dialog).getByRole("button", { name: /^領域\s*夜/u })
+    const night = within(dialog).getByRole("button", { name: "夜（既定）" })
     expect(night.getAttribute("aria-pressed")).toBe("true")
 
-    const dusk = within(dialog).getByRole("button", { name: /^領域\s*宵/u })
+    const dusk = within(dialog).getByRole("button", { name: "宵" })
     fireEvent.click(dusk)
 
     expect(readToken("--ground")).toBe("#141a26")
@@ -80,7 +80,8 @@ describe("設定の見た目のテーマ", () => {
 
     fireEvent.change(within(dialog).getByLabelText("地の色"), { target: { value: "#101010" } })
 
-    for (const preset of within(dialog).getAllByRole("button", { name: /^領域/u })) {
+    const presets = within(dialog).getByRole("group", { name: "テーマ" })
+    for (const preset of within(presets).getAllByRole("button")) {
       expect(preset.getAttribute("aria-pressed")).toBe("false")
     }
   })

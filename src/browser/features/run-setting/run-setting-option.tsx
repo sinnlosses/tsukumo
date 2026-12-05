@@ -177,7 +177,7 @@ export function RunSettingName(props: {
         {props.children}
       </span>
       {props.short !== undefined && (
-        <span className={styles["run-setting-select-short"]} data-part="short">
+        <span className={styles["run-setting-select-short"]} data-part="short" aria-hidden="true">
           {props.short}
         </span>
       )}

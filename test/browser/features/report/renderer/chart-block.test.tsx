@@ -225,11 +225,11 @@ describe("ChartBlock のキーボード操作", () => {
     }
   }
 
-  it("入れ物に tabIndex と aria-label が付き、ArrowRight で 0 番目の札が出て読み上げにも同じ字が入り、続けて 1 番目へ移る", async () => {
-    const { block } = await renderItems()
+  it("入れ物に tabIndex と操作の説明が付き、ArrowRight で 0 番目の札が出て読み上げにも同じ字が入り、続けて 1 番目へ移る", async () => {
+    const { block, view } = await renderItems()
 
     expect(block.tabIndex).toBe(0)
-    expect(block.getAttribute("aria-label")).toContain("矢印")
+    expect(view.getByRole("group", { name: "図", description: /矢印/u })).toBe(block)
     press(block, "ArrowRight")
     expect(lastActive()).toEqual([
       { datasetIndex: 0, index: 0 },

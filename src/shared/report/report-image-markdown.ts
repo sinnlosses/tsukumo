@@ -67,10 +67,9 @@ export function reportImageProps(
   }
 }
 
-/** `image` の代替テキスト。題が空なら「画面の画像」。 */
+/** `image` の代替テキスト。題があれば空（題の行が図の名前になり、同じ字を二度読ませない）、題が空なら「画面の画像」。 */
 export function pictureAltOf(caption: string): string {
-  const text = caption.trim()
-  return text === "" ? "画面の画像" : text
+  return caption.trim() === "" ? "画面の画像" : ""
 }
 
 /**

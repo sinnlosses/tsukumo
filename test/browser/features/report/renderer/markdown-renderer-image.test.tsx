@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
@@ -30,7 +30,7 @@ describe("Markdown（image の塊の画像）", () => {
     }
   }
 
-  it("棚の画像は起動トークンを付けて読み、説明の1行が添う", () => {
+  it("棚の画像は起動トークンを付けて読み、説明の1行が図の名前になって alt では繰り返さない", () => {
     withPageToken(() => {
       const text = reportSectionsMarkdown([
         {
@@ -57,8 +57,8 @@ describe("Markdown（image の塊の画像）", () => {
       expect(image.getAttribute("src")).toBe(
         "/report-image/fictional-report/%E6%9E%B6%E7%A9%BA%2Fafter.png?t=fictional-token",
       )
-      expect(image.alt).toBe("架空の画面")
-      expect(container.querySelector("div.report-caption")?.textContent).toBe("図1架空の画面")
+      expect(image.alt).toBe("")
+      expect(screen.getByRole("figure", { name: "図1 架空の画面" }).contains(image)).toBe(true)
     })
   })
 
@@ -130,7 +130,7 @@ describe("Markdown（image の塊の画像）", () => {
 
     expect(container.querySelector("img")).toBeNull()
     const missing = container.querySelector(MISSING_SELECTOR)
-    expect(missing?.getAttribute("aria-label")).toBe("架空")
+    expect(missing?.getAttribute("aria-label")).toMatch(/^画像を出せない/u)
     expect(missing?.textContent).toContain("画像を出せない")
     expect(missing?.textContent).toContain("読めなかったか、tsukumo を起こし直して手放した")
   })
@@ -406,7 +406,7 @@ describe("Markdown（image の塊の画像）", () => {
       )
     }
 
-    it("押すと拡大の面が開き、拡大の絵は小さい方と同じ URL を読む", () => {
+    it("押すと拡大の面が開き、拡大の絵は小さい方と同じ URL を読み、題の行の字を名前にする", () => {
       const container = renderImage()
       const small = typedElement(container.querySelector("img"), HTMLImageElement, "画像")
 
@@ -415,6 +415,7 @@ describe("Markdown（image の塊の画像）", () => {
       const dialog = document.querySelector("dialog[aria-label='画像の拡大']")
       expect(dialog?.hasAttribute("open")).toBe(true)
       expect(dialog?.querySelector("img")?.getAttribute("src")).toBe(small.getAttribute("src"))
+      expect(dialog?.querySelector("img")?.getAttribute("alt")).toBe("図1 架空")
     })
 
     it("「閉じる」で拡大の面が閉じる", () => {

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { RunSettingGroup } from "../../../../src/browser/features/run-setting/run-setting-group.tsx"
@@ -51,6 +51,21 @@ describe("RunSettingGroup（吊り下げのカードの行）", () => {
       ["xhigh", false],
       ["max", false],
     ])
+  })
+
+  it("選択肢の名前は、狭い画面の札の短い語を足さず1つの語で読まれる", () => {
+    renderGroup()
+    const model = screen.getByRole("combobox", { name: /^モデル / })
+    const effort = screen.getByRole("combobox", { name: /^effort / })
+
+    expect(
+      within(model)
+        .getByRole("option", { name: "Fable いちばん難しい判断に" })
+        .getAttribute("value"),
+    ).toBe("fable")
+    expect(within(effort).getByRole("option", { name: "Medium" }).getAttribute("value")).toBe(
+      "medium",
+    )
   })
 
   it("許可モードの行は、盾の塗りで段を見せる", () => {

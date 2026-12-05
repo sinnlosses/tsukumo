@@ -538,7 +538,8 @@
                                         {
                                           "tag": "span",
                                           "attributes": {
-                                            "data-part": "short"
+                                            "data-part": "short",
+                                            "aria-hidden": "true"
                                           },
                                           "children": [
                                             "Opus"
@@ -586,7 +587,8 @@
                                         {
                                           "tag": "span",
                                           "attributes": {
-                                            "data-part": "short"
+                                            "data-part": "short",
+                                            "aria-hidden": "true"
                                           },
                                           "children": [
                                             "Med"
@@ -639,7 +641,8 @@
                                         {
                                           "tag": "span",
                                           "attributes": {
-                                            "data-part": "short"
+                                            "data-part": "short",
+                                            "aria-hidden": "true"
                                           },
                                           "children": [
                                             "自動"

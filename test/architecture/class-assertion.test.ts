@@ -51,7 +51,7 @@ const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
   "test/browser/features/current-work/current-work.test.tsx": 9,
   "test/browser/features/report/renderer/markdown-renderer-code.test.tsx": 6,
   "test/browser/features/report/renderer/markdown-renderer-html.test.tsx": 1,
-  "test/browser/features/report/renderer/markdown-renderer-image.test.tsx": 5,
+  "test/browser/features/report/renderer/markdown-renderer-image.test.tsx": 4,
   "test/browser/features/report/renderer/markdown-renderer-link.test.tsx": 2,
   "test/browser/features/report/renderer/markdown-renderer.test.tsx": 13,
   "test/browser/features/report/renderer/mermaid-block.test.tsx": 9,

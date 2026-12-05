@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { Markdown } from "../../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
@@ -34,13 +34,13 @@ describe("Markdown（image の塊の画像の読み方）", () => {
         unshelved: [],
       },
     )
-    const { container } = render(<Markdown text={text} />)
+    render(<Markdown text={text} />)
 
-    const attributes = (alt: string) => {
+    const attributes = (caption: string) => {
       const element = typedElement(
-        container.querySelector(`img[alt="${alt}"]`),
+        screen.getByRole("figure", { name: new RegExp(caption, "u") }).querySelector("img"),
         HTMLImageElement,
-        alt,
+        caption,
       )
       return ["width", "height", "loading", "decoding"].map((name) => element.getAttribute(name))
     }
@@ -80,7 +80,7 @@ describe("Markdown（image の塊の画像の読み方）", () => {
       HTMLElement,
       "画像を出せない札",
     )
-    expect(label.getAttribute("aria-label")).toBe("架空の置いていない画像")
-    expect(label.textContent).toContain("画像を出せない")
+    expect(label.getAttribute("aria-label")).toMatch(/^画像を出せない/u)
+    expect(screen.getByRole("figure", { name: /架空の置いていない画像/u })).toBeDefined()
   })
 })

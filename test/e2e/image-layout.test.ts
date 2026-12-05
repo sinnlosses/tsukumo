@@ -20,7 +20,7 @@ test.describe("レポートの画像の寸法", () => {
     })
 
     await room.waitForEvent("turn-finished")
-    const image = room.page.getByAltText("架空の縦に長い画面")
+    const image = room.page.getByRole("figure", { name: /架空の縦に長い画面/u }).locator("img")
     await image.waitFor()
     await expect.poll(() => naturalWidthOf(image)).toBeGreaterThan(0)
 
@@ -54,7 +54,9 @@ test.describe("レポートの画像の寸法", () => {
 
     // 確定を待つ草稿にも同じ画像が出る。草稿から記録の紙へ替わる前に測らないよう、ターンの終わりを待ってから測る。
     await room.waitForEvent("turn-finished")
-    const image = room.page.getByAltText("架空の札の見出しが 21px になった画面")
+    const image = room.page
+      .getByRole("figure", { name: /架空の札の見出しが 21px になった画面/u })
+      .locator("img")
     await image.waitFor()
     const before = await nextElementTop(image)
     expect(await naturalWidthOf(image)).toBe(0)

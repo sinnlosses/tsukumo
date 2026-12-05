@@ -17,6 +17,12 @@ import { useTermNotesFor } from "./leaf/term-note-scope.tsx"
 import styles from "./markdown.module.css"
 import type { ChartTooltipControl } from "./renderer/chart-tooltip.ts"
 import type { FenceFigureLanguage } from "./renderer/fence-figure.tsx"
+import {
+  CaptionedFigure,
+  FigureCaptionScope,
+  useCaptionedScope,
+  useCaptionRow,
+} from "./renderer/figure-caption.tsx"
 import { ZoomableSvgFigure } from "./renderer/figure-zoom.tsx"
 import { diffLines, sideLines, type SideLineDiff } from "./renderer/line-diff.ts"
 import {
@@ -269,6 +275,8 @@ export function filesClassName(name: ReportFileMarkName): string | undefined {
 export { ZoomableSvgFigure }
 
 export { CompareSwap, ReportImage, type SwapSettings, SwapSideContext }
+
+export { CaptionedFigure, FigureCaptionScope, useCaptionedScope, useCaptionRow }
 
 export { CodeSpan }
 

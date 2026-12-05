@@ -24,6 +24,8 @@ vi.mock("../../../../src/browser/features/report/markdown.tsx", () => ({
   statsLeafClassNames: {},
   checksClassName: () => undefined,
   tagToneClassName: () => "",
+  CaptionedFigure: (props: { readonly children: ReactNode }) => <div>{props.children}</div>,
+  useCaptionRow: () => ({}),
   FoldedTableBody: (props: { readonly children: ReactNode }) => <tbody>{props.children}</tbody>,
   InlineCodeText: (props: { readonly text: string }) => <>{props.text}</>,
   NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,

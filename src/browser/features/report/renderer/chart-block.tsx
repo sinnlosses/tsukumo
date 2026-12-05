@@ -3,6 +3,7 @@
 
 import clsx from "clsx"
 import {
+  useId,
   useImperativeHandle,
   useRef,
   useState,
@@ -21,6 +22,7 @@ import { useSeenOnce } from "../hooks/use-seen-once.ts"
 import { nextChartItem } from "./chart-item-key.ts"
 import { tooltipControlOf, type ChartTooltipControl } from "./chart-tooltip.ts"
 import { loadChart } from "./chart.ts"
+import { useFigureCaption } from "./figure-caption.tsx"
 import styles from "./report-notation.module.css"
 
 type ChartBlockProps = {
@@ -34,9 +36,14 @@ const heightFieldSchema = z.object({ tsukumo: z.object({ height: z.number() }) }
 
 const labelsFieldSchema = z.object({ data: z.object({ labels: z.array(z.unknown()) }) })
 
-const CHART_LABEL = "図。左右の矢印キー・Home・End で項目の値を読み、Esc で閉じる"
+const CHART_LABEL = "図"
 
+const CHART_HINT = "左右の矢印キー・Home・End で項目の値を読み、Esc で閉じる"
+
+/** 番号つきの題の包みの中では、外から内の題の行の字を名前にする。包みの外では「図」。 */
 export function ChartBlock(props: ChartBlockProps): ReactElement {
+  const caption = useFigureCaption()
+  const hintId = useId()
   const [failed, setFailed] = useState(false)
   // 項目の移動で ChartBlock を再描画すると ref が呼び直されて図が作り直され、札が消える。
   // 今の項目は ref に、読み上げの文は `ChartAnnouncer` の中に持つ。
@@ -102,11 +109,16 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
       data-chart-failed={failed ? "yes" : undefined}
       tabIndex={0}
       role="group"
-      aria-label={CHART_LABEL}
+      aria-label={caption.kind === "none" ? CHART_LABEL : undefined}
+      aria-labelledby={caption.kind === "captioned" ? caption.captionIds.join(" ") : undefined}
+      aria-describedby={hintId}
       onKeyDown={onKeyDown}
       onBlur={hide}
     >
       <canvas ref={mergeRefs(seenRef, chartRef)} />
+      <span id={hintId} hidden>
+        {CHART_HINT}
+      </span>
       <ChartAnnouncer announceRef={announceRef} />
     </div>
   )

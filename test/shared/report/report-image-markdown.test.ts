@@ -6,7 +6,7 @@ import { reportImagePath } from "../../../src/shared/report/report-image.ts"
 import { figureCaptioned, markdownOf, section } from "../../fixture/report-markdown.ts"
 
 describe("reportSectionsMarkdown", () => {
-  it("image は棚を引く src の img と1行の説明を組み、説明の < は逃がす。頭に図の通し番号が付く", () => {
+  it("image は棚を引く src の img と1行の説明を組み、説明の < は逃がす。頭に図の通し番号が付き、説明は alt で繰り返さない", () => {
     const image: FigureBlock = {
       kind: "image",
       path: "架空/after.png",
@@ -25,7 +25,7 @@ describe("reportSectionsMarkdown", () => {
       }),
     ).toBe(
       figureCaptioned(
-        `<img src="${reportImagePath("toolu_fictional", "架空/after.png")}" alt="架空の&lt;画面&gt;">`,
+        `<img src="${reportImagePath("toolu_fictional", "架空/after.png")}" alt="">`,
         "架空の&lt;画面&gt;",
       ),
     )
@@ -49,10 +49,10 @@ describe("reportSectionsMarkdown", () => {
     })
 
     expect(markdown).toContain(
-      `<img src="${reportImagePath("toolu_fictional", "架空/a.png")}" width="320" height="180" alt="架空の画面">`,
+      `<img src="${reportImagePath("toolu_fictional", "架空/a.png")}" width="320" height="180" alt="">`,
     )
     expect(markdown).toContain(
-      `<img src="${reportImagePath("toolu_fictional", "架空/b.png")}" alt="架空の画面">`,
+      `<img src="${reportImagePath("toolu_fictional", "架空/b.png")}" alt="">`,
     )
   })
 
@@ -74,7 +74,7 @@ describe("reportSectionsMarkdown", () => {
 
     expect(markdownOf(image)).toBe(
       figureCaptioned(
-        '<div class="image-notes"><img alt="架空の画面"><ol class="image-note-list">' +
+        '<div class="image-notes"><img alt=""><ol class="image-note-list">' +
           '<li><span class="image-note-number" aria-hidden="true">1</span><span class="image-note-text">左上の &lt;帯&gt; が伸びた</span></li>' +
           '<li><span class="image-note-number" aria-hidden="true">2</span><span class="image-note-text">右の <code>札</code> が消えた</span></li>' +
           "</ol></div>",

@@ -37,6 +37,7 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
             <span
               className={styles["preset-sample"]}
               style={{ backgroundColor: theme.ground, color: theme.ink }}
+              aria-hidden="true"
             >
               <i className={styles["preset-surface"]} style={{ backgroundColor: theme.surface }}>
                 領域

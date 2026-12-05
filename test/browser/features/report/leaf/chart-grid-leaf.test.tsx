@@ -1,4 +1,4 @@
-import { cleanup } from "@testing-library/react"
+import { cleanup, within } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
@@ -56,5 +56,16 @@ describe("ChartGrid の部品", () => {
     ])
     expect(panels.every((panel) => panel.querySelector("canvas") !== null)).toBe(true)
     expect(container.textContent).toContain("架空の並びの題")
+  })
+
+  it("枠ごとのグラフは並びの題と枠の見出しをつないだ別々の名前を持ち、枠は見出しを名前にする", () => {
+    const view = within(drawn(["架空の甲", "架空の乙"]))
+
+    expect(view.getAllByRole("group").map((group) => group.closest("figure"))).toEqual([
+      view.getByRole("figure", { name: "架空の甲" }),
+      view.getByRole("figure", { name: "架空の乙" }),
+    ])
+    expect(view.getByRole("group", { name: "図1 架空の並びの題 架空の甲" })).toBeDefined()
+    expect(view.getByRole("group", { name: "図1 架空の並びの題 架空の乙" })).toBeDefined()
   })
 })

@@ -16,6 +16,7 @@ import {
   REPORT_NOTE_KINDS,
 } from "../../../../shared/report/report-notation.ts"
 import { useRenderMapMark } from "../map-mark-slot.tsx"
+import { CaptionedFigure, useCaptionRow } from "./figure-caption.tsx"
 import { ZoomableSvgFigure } from "./figure-zoom.tsx"
 import { NoteLabel } from "./note-label.tsx"
 import {
@@ -60,13 +61,15 @@ type NotationBlockProps = JSX.IntrinsicElements["div"] & ExtraProps
  */
 export function NotationBlock(props: NotationBlockProps): ReactElement {
   const { node, className: writtenClassName, children, ...rest } = props
+  const captionRow = useCaptionRow()
   const className =
     writtenClassName !== undefined && node !== undefined
       ? withItemCountClass(writtenClassName, node)
       : writtenClassName
+  const tokens = className === undefined ? [] : classNameTokens(className)
   const kind = className === undefined ? undefined : noteKind(className)
 
-  if (className !== undefined && classNameTokens(className).includes("svg-figure")) {
+  if (tokens.includes("svg-figure")) {
     return (
       <ZoomableSvgFigure className={resolveNotationClassName(className)}>
         {children}
@@ -74,14 +77,30 @@ export function NotationBlock(props: NotationBlockProps): ReactElement {
     )
   }
 
-  return (
-    <div {...rest} className={resolveNotationClassName(className)}>
+  const body = (
+    <>
       {kind !== undefined && <NoteLabel kindName={kind[0]} label={kind[1]} />}
-      {className === undefined || classNameTokens(className).includes("with-gutter") ? (
+      {className === undefined || tokens.includes("with-gutter") ? (
         children
       ) : (
         <NotationListScope>{children}</NotationListScope>
       )}
+    </>
+  )
+  if (tokens.includes("captioned")) {
+    return (
+      <CaptionedFigure {...rest} className={resolveNotationClassName(className)}>
+        {body}
+      </CaptionedFigure>
+    )
+  }
+  return (
+    <div
+      {...rest}
+      {...(tokens.includes("caption") && captionRow)}
+      className={resolveNotationClassName(className)}
+    >
+      {body}
     </div>
   )
 }

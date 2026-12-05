@@ -101,6 +101,29 @@ describe("FoldedLeafFrame", () => {
     expect(plainCaption?.querySelector("span > span")).toBeNull()
   })
 
+  it("番号つきの外枠は題の行を名前にした figure で、題の行の右端の子の字は名前に入らない", () => {
+    const value: FrameValue = { captionNumber: { kind: "table", ordinal: 2 }, gutterNotes: [] }
+    const plain = frame(value, "架空の題")
+    expect(plain.getByRole("figure", { name: "表2 架空の題" }).textContent).toContain("架空の本体")
+    cleanup()
+
+    const withAside = render(
+      <div data-report-region="section">
+        <FoldedLeafFrame
+          value={value}
+          title="架空の題"
+          fit={false}
+          fold=""
+          swap={false}
+          captionAside={<button type="button">架空のバッジ</button>}
+        >
+          <p>架空の本体</p>
+        </FoldedLeafFrame>
+      </div>,
+    )
+    expect(withAside.getByRole("figure", { name: "表2 架空の題" })).toBeDefined()
+  })
+
   it("欄外注は欄外注の列の外枠に、ラベルと字をテキストとして出し、本体と並べる", () => {
     const { container } = frame(
       {

@@ -1,5 +1,6 @@
 import { DataModel } from "@a2ui/web_core/v0_9"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { chartConfigOf } from "../../../../../src/browser/features/report/report-diagram-markdown.ts"
@@ -19,6 +20,8 @@ vi.mock("../../../../../src/browser/features/report/markdown.tsx", () => ({
   statsLeafClassNames: {},
   checksClassName: () => undefined,
   tagToneClassName: () => "",
+  CaptionedFigure: (props: { readonly children: ReactNode }) => <div>{props.children}</div>,
+  useCaptionRow: () => ({}),
   InlineCodeText: (props: { readonly text: string }) => <>{props.text}</>,
   InlineMarkdown: (props: { readonly text: string }) => <>{props.text}</>,
   NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,

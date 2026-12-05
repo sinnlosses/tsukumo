@@ -8,6 +8,7 @@ import type { ReactElement, ReactNode } from "react"
 import { foldInlineMarks } from "../../../../shared/report/inline-mark.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import {
+  CaptionedFigure,
   CompareSwap,
   figureClassName,
   InlineCodeText,
@@ -15,6 +16,7 @@ import {
   leafFrameClassNames,
   ReportFold,
   type SwapSettings,
+  useCaptionRow,
 } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 
@@ -137,15 +139,17 @@ function CaptionedBox(props: {
       {props.children}
     </CompareSwap>
   ) : (
-    <div className={props.className}>{props.children}</div>
+    <CaptionedFigure className={props.className}>{props.children}</CaptionedFigure>
   )
 }
 
+/** 題の行。右端の子（`aside`）があるときは、子の字を図の名前に混ぜないよう題の字の span に id を振る。 */
 function LeafCaption(props: {
   readonly label: string
   readonly title: string
   readonly aside?: ReactNode
 }): ReactElement {
+  const captionRow = useCaptionRow()
   const heading = (
     <>
       <span className={leafFrameClassNames.captionNumber}>{props.label}</span>
@@ -157,11 +161,15 @@ function LeafCaption(props: {
     </>
   )
   if (props.aside === undefined) {
-    return <div className={leafFrameClassNames.caption}>{heading}</div>
+    return (
+      <div {...captionRow} className={leafFrameClassNames.caption}>
+        {heading}
+      </div>
+    )
   }
   return (
     <div className={clsx(leafFrameClassNames.caption, styles["caption-with-aside"])}>
-      <span>{heading}</span>
+      <span {...captionRow}>{heading}</span>
       {props.aside}
     </div>
   )

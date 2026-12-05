@@ -1028,400 +1028,416 @@
                                                     "data-report-section": "0"
                                                   },
                                                   "children": [
-                                                    "表1",
-                                                    "直したファイルと結果（架空の数）",
                                                     {
-                                                      "tag": "span",
+                                                      "tag": "div",
                                                       "attributes": {
-                                                        "aria-hidden": "true"
+                                                        "role": "figure"
                                                       },
                                                       "children": [
+                                                        "表1",
+                                                        "直したファイルと結果（架空の数）",
                                                         {
                                                           "tag": "span",
                                                           "attributes": {
-                                                            "data-variant": "success",
-                                                            "data-tone": "ok",
-                                                            "data-shape": "square"
+                                                            "aria-hidden": "true"
                                                           },
-                                                          "children": [
-                                                            "✓",
-                                                            "OK"
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "tag": "span",
-                                                      "attributes": {
-                                                        "aria-hidden": "true"
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "tag": "span",
-                                                          "attributes": {
-                                                            "data-variant": "warning",
-                                                            "data-tone": "warn",
-                                                            "data-shape": "square"
-                                                          },
-                                                          "children": [
-                                                            "！",
-                                                            "要注意"
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "tag": "span",
-                                                      "attributes": {
-                                                        "aria-hidden": "true"
-                                                      },
-                                                      "children": [
-                                                        {
-                                                          "tag": "span",
-                                                          "attributes": {
-                                                            "data-variant": "error",
-                                                            "data-tone": "ng",
-                                                            "data-shape": "square"
-                                                          },
-                                                          "children": [
-                                                            "✕",
-                                                            "NG"
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    {
-                                                      "tag": "table",
-                                                      "children": [
-                                                        {
-                                                          "tag": "thead",
                                                           "children": [
                                                             {
-                                                              "tag": "tr",
+                                                              "tag": "span",
+                                                              "attributes": {
+                                                                "data-variant": "success",
+                                                                "data-tone": "ok",
+                                                                "data-shape": "square"
+                                                              },
+                                                              "children": [
+                                                                "✓",
+                                                                "OK"
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "tag": "span",
+                                                          "attributes": {
+                                                            "aria-hidden": "true"
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "tag": "span",
+                                                              "attributes": {
+                                                                "data-variant": "warning",
+                                                                "data-tone": "warn",
+                                                                "data-shape": "square"
+                                                              },
+                                                              "children": [
+                                                                "！",
+                                                                "要注意"
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "tag": "span",
+                                                          "attributes": {
+                                                            "aria-hidden": "true"
+                                                          },
+                                                          "children": [
+                                                            {
+                                                              "tag": "span",
+                                                              "attributes": {
+                                                                "data-variant": "error",
+                                                                "data-tone": "ng",
+                                                                "data-shape": "square"
+                                                              },
+                                                              "children": [
+                                                                "✕",
+                                                                "NG"
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        {
+                                                          "tag": "table",
+                                                          "children": [
+                                                            {
+                                                              "tag": "thead",
                                                               "children": [
                                                                 {
-                                                                  "tag": "th",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
+                                                                  "tag": "tr",
                                                                   "children": [
-                                                                    "ファイル"
+                                                                    {
+                                                                      "tag": "th",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "ファイル"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "th",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "変えたこと"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "th",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "状態"
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "tag": "tbody",
+                                                              "children": [
+                                                                {
+                                                                  "tag": "tr",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "code",
+                                                                          "children": [
+                                                                            "a.ts"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "目盛りを 12 から 24 へ"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "span",
+                                                                          "attributes": {
+                                                                            "data-variant": "success",
+                                                                            "data-tone": "ok",
+                                                                            "data-shape": "square"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "span",
+                                                                              "attributes": {
+                                                                                "role": "img",
+                                                                                "aria-label": "OK"
+                                                                              },
+                                                                              "children": [
+                                                                                "✓"
+                                                                              ]
+                                                                            },
+                                                                            "OK"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
                                                                   ]
                                                                 },
                                                                 {
-                                                                  "tag": "th",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
+                                                                  "tag": "tr",
                                                                   "children": [
-                                                                    "変えたこと"
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "code",
+                                                                          "children": [
+                                                                            "b.ts"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "読むだけなので変えない"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "span",
+                                                                          "attributes": {
+                                                                            "data-variant": "warning",
+                                                                            "data-tone": "warn",
+                                                                            "data-shape": "square"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "span",
+                                                                              "attributes": {
+                                                                                "role": "img",
+                                                                                "aria-label": "要注意"
+                                                                              },
+                                                                              "children": [
+                                                                                "！"
+                                                                              ]
+                                                                            },
+                                                                            "キャッシュが古いまま"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
                                                                   ]
                                                                 },
                                                                 {
-                                                                  "tag": "th",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
+                                                                  "tag": "tr",
                                                                   "children": [
-                                                                    "状態"
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "code",
+                                                                          "children": [
+                                                                            "c.ts"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "型の食い違いが残る"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        {
+                                                                          "tag": "span",
+                                                                          "attributes": {
+                                                                            "data-variant": "error",
+                                                                            "data-tone": "ng",
+                                                                            "data-shape": "square"
+                                                                          },
+                                                                          "children": [
+                                                                            {
+                                                                              "tag": "span",
+                                                                              "attributes": {
+                                                                                "role": "img",
+                                                                                "aria-label": "NG"
+                                                                              },
+                                                                              "children": [
+                                                                                "✕"
+                                                                              ]
+                                                                            },
+                                                                            "NG"
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    },
+                                                    {
+                                                      "tag": "div",
+                                                      "attributes": {
+                                                        "role": "figure"
+                                                      },
+                                                      "children": [
+                                                        "表2",
+                                                        "目盛りの数（架空の数）",
+                                                        {
+                                                          "tag": "table",
+                                                          "children": [
+                                                            {
+                                                              "tag": "thead",
+                                                              "children": [
+                                                                {
+                                                                  "tag": "tr",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "th",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "場所"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "th",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "前"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "th",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "後"
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            },
+                                                            {
+                                                              "tag": "tbody",
+                                                              "children": [
+                                                                {
+                                                                  "tag": "tr",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "帯"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "12"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "24"
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "tag": "tr",
+                                                                  "children": [
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "札"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "6"
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "tag": "td",
+                                                                      "attributes": {
+                                                                        "data-density": "compact"
+                                                                      },
+                                                                      "children": [
+                                                                        "12"
+                                                                      ]
+                                                                    }
                                                                   ]
                                                                 }
                                                               ]
                                                             }
                                                           ]
                                                         },
-                                                        {
-                                                          "tag": "tbody",
-                                                          "children": [
-                                                            {
-                                                              "tag": "tr",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "code",
-                                                                      "children": [
-                                                                        "a.ts"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "目盛りを 12 から 24 へ"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "span",
-                                                                      "attributes": {
-                                                                        "data-variant": "success",
-                                                                        "data-tone": "ok",
-                                                                        "data-shape": "square"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "span",
-                                                                          "attributes": {
-                                                                            "role": "img",
-                                                                            "aria-label": "OK"
-                                                                          },
-                                                                          "children": [
-                                                                            "✓"
-                                                                          ]
-                                                                        },
-                                                                        "OK"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "tag": "tr",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "code",
-                                                                      "children": [
-                                                                        "b.ts"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "読むだけなので変えない"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "span",
-                                                                      "attributes": {
-                                                                        "data-variant": "warning",
-                                                                        "data-tone": "warn",
-                                                                        "data-shape": "square"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "span",
-                                                                          "attributes": {
-                                                                            "role": "img",
-                                                                            "aria-label": "要注意"
-                                                                          },
-                                                                          "children": [
-                                                                            "！"
-                                                                          ]
-                                                                        },
-                                                                        "キャッシュが古いまま"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "tag": "tr",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "code",
-                                                                      "children": [
-                                                                        "c.ts"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "型の食い違いが残る"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    {
-                                                                      "tag": "span",
-                                                                      "attributes": {
-                                                                        "data-variant": "error",
-                                                                        "data-tone": "ng",
-                                                                        "data-shape": "square"
-                                                                      },
-                                                                      "children": [
-                                                                        {
-                                                                          "tag": "span",
-                                                                          "attributes": {
-                                                                            "role": "img",
-                                                                            "aria-label": "NG"
-                                                                          },
-                                                                          "children": [
-                                                                            "✕"
-                                                                          ]
-                                                                        },
-                                                                        "NG"
-                                                                      ]
-                                                                    }
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        }
+                                                        "ほか 3 件（一覧は省略）"
                                                       ]
                                                     },
-                                                    "表2",
-                                                    "目盛りの数（架空の数）",
-                                                    {
-                                                      "tag": "table",
-                                                      "children": [
-                                                        {
-                                                          "tag": "thead",
-                                                          "children": [
-                                                            {
-                                                              "tag": "tr",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "th",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "場所"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "th",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "前"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "th",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "後"
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
-                                                          "tag": "tbody",
-                                                          "children": [
-                                                            {
-                                                              "tag": "tr",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "帯"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "12"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "24"
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "tag": "tr",
-                                                              "children": [
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "札"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "6"
-                                                                  ]
-                                                                },
-                                                                {
-                                                                  "tag": "td",
-                                                                  "attributes": {
-                                                                    "data-density": "compact"
-                                                                  },
-                                                                  "children": [
-                                                                    "12"
-                                                                  ]
-                                                                }
-                                                              ]
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    },
-                                                    "ほか 3 件（一覧は省略）",
                                                     {
                                                       "tag": "div",
                                                       "attributes": {

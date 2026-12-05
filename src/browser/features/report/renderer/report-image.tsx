@@ -30,6 +30,7 @@ import { reportExportMark } from "../report-export-copy.ts"
 import { compareLoadedImages } from "./compare-loaded-image.ts"
 import { type CompareView, loadCompareView, saveCompareView } from "./compare-view.ts"
 import { CompareZoom } from "./compare-zoom.tsx"
+import { FigureCaptionScope, useCaptionedScope, useCaptionRow } from "./figure-caption.tsx"
 import { RegionFramed } from "./region-frame.tsx"
 import styles from "./report-notation.module.css"
 
@@ -108,6 +109,8 @@ type SwapZoom = {
   readonly caption: { readonly number: string; readonly text: string }
 }
 
+type OwnZoom = { readonly kind: "closed" } | { readonly kind: "open"; readonly alt: string }
+
 /** 見比べの包みの中の画像がどちらの側か。`by-alt` は包みの側が言わない画像で、`alt` から決める。 */
 export const SwapSideContext = createContext<SwapSide | "by-alt">("by-alt")
 
@@ -162,6 +165,7 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
   const comparedRef = useRef(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLElement | undefined>(undefined)
+  const { captionId, caption } = useCaptionedScope()
   const overlayable = props.settings.overlay && !missing && sameRatio(sizes.before, sizes.after)
   const pairOnly = props.settings.pairView !== "side"
   const view = pairOnly || (chosen === "overlay" && !overlayable) ? "side" : chosen
@@ -226,13 +230,15 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
       <div
         ref={rootRef}
         className={props.className}
+        role="figure"
+        aria-labelledby={captionId}
         data-view={missing ? "side" : view}
         data-pair-view={pairOnly ? props.settings.pairView : undefined}
         data-shown={shown}
         style={{ "--overlay-position": `${String(position)}%` }}
         onKeyDown={toggleShown}
       >
-        {props.children}
+        <FigureCaptionScope caption={caption}>{props.children}</FigureCaptionScope>
         <div className={styles["report-compare-swap-tools"]} {...reportExportMark.drop}>
           {props.lead}
           {!missing && !pairOnly && (
@@ -313,10 +319,11 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
 
 export function ReportImage(props: ReportImageProps): ReactElement {
   const [failed, setFailed] = useState(false)
-  const [zoomed, setZoomed] = useState(false)
+  const [ownZoom, setOwnZoom] = useState<OwnZoom>({ kind: "closed" })
   const { reportMissing, reportImage, reportSize, reportLoaded, detected, zoom } =
     use(CompareSwapContext)
   const sideScope = use(SwapSideContext)
+  const captionRow = useCaptionRow()
   const imageRef = useRef<HTMLImageElement>(null)
   const alt = props.alt ?? ""
   const side = sideScope === "by-alt" ? sideOfAlt(alt) : sideScope
@@ -325,7 +332,7 @@ export function ReportImage(props: ReportImageProps): ReactElement {
     if (zoom.kind === "swap") {
       zoom.open(side, imageRef.current?.closest("button") ?? undefined)
     } else {
-      setZoomed(true)
+      setOwnZoom({ kind: "open", alt: alt === "" ? captionTextOf(captionRow) : alt })
     }
   }
 
@@ -401,13 +408,13 @@ export function ReportImage(props: ReportImageProps): ReactElement {
           </RegionFramed>
         )}
       </Button>
-      {zoomed && (
+      {ownZoom.kind === "open" && (
         <ImageZoom
           src={src}
-          alt={alt}
+          alt={ownZoom.alt}
           size="width"
           fallback={NO_FALLBACK}
-          onClose={() => setZoomed(false)}
+          onClose={() => setOwnZoom({ kind: "closed" })}
         />
       )}
     </>
@@ -416,6 +423,15 @@ export function ReportImage(props: ReportImageProps): ReactElement {
 
 function sideOfAlt(alt: string): SwapSide {
   return alt.startsWith(AFTER_ALT_PREFIX) ? "after" : "before"
+}
+
+/** 拡大の面には題の行が無いので、題の行の字を拡大した画像の名前にする。 */
+function captionTextOf(row: { readonly id?: string }): string {
+  if (row.id === undefined) {
+    return ""
+  }
+  const caption = readCaption(document.getElementById(row.id))
+  return [caption.number, caption.text].filter((part) => part !== "").join(" ")
 }
 
 function readCaption(root: HTMLElement | null): SwapZoom["caption"] {

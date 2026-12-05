@@ -12,7 +12,11 @@ import {
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { chartConfigOf } from "../../../../../src/browser/features/report/report-diagram-markdown.ts"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import { newLeafHtml, PLAIN_LEAF_VALUE } from "../../../../fixture/direct-leaf-compare.tsx"
+import {
+  newLeafHtml,
+  PLAIN_LEAF_VALUE,
+  renderDirectLeaf,
+} from "../../../../fixture/direct-leaf-compare.tsx"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 
 // jsdom には canvas が無く、色のトークンも解けない。
@@ -85,6 +89,18 @@ describe("Chart の部品", () => {
     const expected = [...labels, ...series.map((one) => one.name)]
     expect(expected.filter((text) => !config.includes(text))).toEqual([])
     expect(config.includes("架空5")).toBe(false)
+  })
+
+  it("グラフは題の行の字を名前にし、操作の説明は名前でなく説明に持つ", () => {
+    const value = { ...PLAIN_LEAF_VALUE, captionNumber: { kind: "figure", ordinal: 2 } } as const
+    const first = renderDirectLeaf(pair({ title: "架空の件数" }).part, undefined, value)
+
+    const chart = first.getByRole("group", { name: "図2 架空の件数", description: /矢印/u })
+    expect(first.getByRole("figure", { name: "図2 架空の件数" }).contains(chart)).toBe(true)
+    cleanup()
+
+    const untitled = renderDirectLeaf(pair({ title: "" }).part, undefined, value)
+    expect(untitled.getByRole("group", { name: "図2" })).toBeDefined()
   })
 })
 
