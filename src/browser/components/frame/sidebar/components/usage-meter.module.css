@@ -60,3 +60,13 @@
 .usage-meter.is-warn .usage-meter-fill {
   background: var(--state-warn);
 }
+@media (forced-colors: active) {
+  .usage-meter-track {
+    outline: 1px solid CanvasText;
+  }
+  .usage-meter-fill,
+  .usage-meter.is-warn .usage-meter-fill,
+  .usage-meter-compact {
+    background: CanvasText;
+  }
+}

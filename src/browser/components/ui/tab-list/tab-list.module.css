@@ -2,3 +2,8 @@
 .tab-list [role="tab"] {
   font-size: var(--font-label);
 }
+@media (forced-colors: active) {
+  .tab-list :global(.astryx-tab-indicator)[data-selected="selected"] {
+    background-color: Highlight;
+  }
+}

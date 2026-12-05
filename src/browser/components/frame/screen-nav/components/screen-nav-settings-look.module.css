@@ -82,3 +82,12 @@
   font-family: var(--font-mono);
   font-size: var(--font-label);
 }
+@media (forced-colors: active) {
+  .preset-sample {
+    forced-color-adjust: none;
+  }
+  .preset[aria-pressed="true"]:not(:focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

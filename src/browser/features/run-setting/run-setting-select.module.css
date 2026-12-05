@@ -348,3 +348,14 @@
     display: none;
   }
 }
+@media (forced-colors: active) {
+  .run-setting-select-chevron {
+    color: CanvasText;
+  }
+  .run-setting-effort-bar-row {
+    background: GrayText;
+  }
+  .run-setting-effort-bar-row.is-lit {
+    background: CanvasText;
+  }
+}

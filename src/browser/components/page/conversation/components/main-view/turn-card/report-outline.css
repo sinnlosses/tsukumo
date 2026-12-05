@@ -357,3 +357,9 @@
 .outline-session-list {
   display: contents;
 }
+@media (forced-colors: active) {
+  .outline-row[aria-current="location"]:not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -191,3 +191,23 @@
 .arrow-head-ng {
   fill: var(--state-ng);
 }
+@media (forced-colors: active) {
+  .edge:not(.edge-ng) {
+    stroke: CanvasText;
+  }
+  .arrow-head:not(.arrow-head-ng) {
+    fill: CanvasText;
+  }
+  .edge-label {
+    stroke: Canvas;
+  }
+  .edge-label:not(.edge-label-ng) {
+    fill: CanvasText;
+  }
+  .lane-heading {
+    fill: CanvasText;
+  }
+  .lane-frame {
+    stroke: CanvasText;
+  }
+}

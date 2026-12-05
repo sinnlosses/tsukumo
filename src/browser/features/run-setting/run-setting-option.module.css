@@ -75,3 +75,11 @@
   color: var(--accent);
   font-size: var(--font-label);
 }
+@media (forced-colors: active) {
+  .run-setting-effort-bar {
+    background: GrayText;
+  }
+  .run-setting-effort-bar.is-lit {
+    background: CanvasText;
+  }
+}
