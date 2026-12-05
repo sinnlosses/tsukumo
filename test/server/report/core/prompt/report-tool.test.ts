@@ -8,9 +8,11 @@ import {
   REPORT_TOOL_DESCRIPTION,
 } from "../../../../../src/server/report/core/prompt/report-tool.ts"
 import {
+  LEAF_COMPONENT_KINDS,
+  NON_DIAGRAM_PLACED_KINDS,
+  PLACED_FIGURE_KINDS,
   REPORT_COMPONENT_SCHEMAS,
   REPORT_FIGURE_NONE_REASONS,
-  reportFigureSchema,
 } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import { reportEvent } from "../../../../fixture/report-event.ts"
@@ -42,14 +44,17 @@ describe("report の定義の favorOptions", () => {
 
 describe("reportFigureDescription", () => {
   it.each(["chart", "text"] as const)(
-    "%s でも、figure に置ける図の部品の種類をすべて名指し、none の理由は書き手に見せない",
+    "%s でも、figure に置ける図の部品は種類で、図でない主役の部品は部品名ですべて名指し、none の理由は書き手に見せない",
     (preference) => {
       const description = reportFigureDescription(preference)
-      const blockKinds = reportFigureSchema.options
-        .map((option) => option.shape.kind.value)
-        .filter((kind) => kind !== "none")
+      const nonDiagram: ReadonlySet<string> = new Set(NON_DIAGRAM_PLACED_KINDS)
+      const diagramKinds = PLACED_FIGURE_KINDS.filter((kind) => !nonDiagram.has(kind))
+      const nonDiagramComponents = Object.entries(LEAF_COMPONENT_KINDS)
+        .filter(([, kind]) => nonDiagram.has(kind))
+        .map(([component]) => component)
 
-      for (const name of blockKinds) {
+      expect(nonDiagramComponents).toHaveLength(NON_DIAGRAM_PLACED_KINDS.length)
+      for (const name of [...diagramKinds, ...nonDiagramComponents]) {
         expect(description).toContain(name)
       }
       for (const reason of REPORT_FIGURE_NONE_REASONS) {

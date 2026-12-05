@@ -212,7 +212,7 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
   "deep-layout": "配置の部品の入れ子は 3 階層まで",
   "memo-without-owner":
     "セクションの先頭に tone が memo の Note は置けない（寄せ先が無く何も描かれない）。Paragraph などを先に置き、その後ろに Note を置く",
-  "figure-not-figure-part": "Report.figure には図の部品の id を置く",
+  "figure-not-figure-part": `Report.figure には主役の部品（${FIGURE_COMPONENTS.join("・")}）の id を置く`,
   "supports-not-section": "checks の supports には Section の id だけを置く",
   "unreferenced-component": "どこからも参照されない部品",
   "unreferenced-image":
@@ -271,12 +271,18 @@ function isMemoNote(part?: ReturnType<typeof partOf>): boolean {
 }
 
 function holdsImage(part: ReturnType<typeof partOf>): boolean {
-  const { sides } = part.props
+  const { sides, options } = part.props
   return (
     part.component === "Picture" ||
     (part.component === "Compare" &&
       Array.isArray(sides) &&
-      sides.some((side: unknown) => isPlainObject(side) && side.kind === "image"))
+      sides.some((side: unknown) => isPlainObject(side) && side.kind === "image")) ||
+    (part.component === "OptionCompare" &&
+      Array.isArray(options) &&
+      options.some(
+        (option: unknown) =>
+          isPlainObject(option) && typeof option.picture === "string" && option.picture !== "",
+      ))
   )
 }
 

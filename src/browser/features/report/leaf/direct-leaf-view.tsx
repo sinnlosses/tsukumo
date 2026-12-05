@@ -17,6 +17,7 @@ import { ItemListLeaf } from "./item-list-leaf.tsx"
 import { MatrixLeaf } from "./matrix-leaf.tsx"
 import { MermaidLeaf } from "./mermaid-leaf.tsx"
 import { NoteLeaf } from "./note-leaf.tsx"
+import { OptionCompareLeaf } from "./option-compare-leaf.tsx"
 import { OptionsLeaf } from "./options-leaf.tsx"
 import { ParagraphLeaf } from "./paragraph-leaf.tsx"
 import { PictureLeaf } from "./picture-leaf.tsx"
@@ -46,6 +47,7 @@ const DIRECT_LEAF_VIEWS: ReadonlyMap<A2uiReportComponent["component"], DirectLea
   ["Trace", TraceLeaf],
   ["Note", NoteLeaf],
   ["Options", OptionsLeaf],
+  ["OptionCompare", OptionCompareLeaf],
   ["Table", TableLeaf],
   ["Matrix", MatrixLeaf],
   ["Compare", CompareLeaf],

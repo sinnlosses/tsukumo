@@ -112,6 +112,7 @@ const COMPONENT_PURPOSES = {
   Svg: "図形の図",
   Timeline: "時間の流れ",
   Options: "候補の並び",
+  OptionCompare: "案を列・観点を行に並べ、推奨か採否の印を付ける比較",
   Claims: "確度つきの主張の並び",
   Quote: "引用の文と出典の1行",
   DescriptionList: "名前と値の対の並び",

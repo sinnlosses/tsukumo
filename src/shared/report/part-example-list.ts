@@ -127,6 +127,26 @@ const LEAF_BLOCK_EXAMPLES = {
       { name: "1つのファイル", verdict: "reject", reason: "行が多く読み切れない" },
     ],
   },
+  optionCompare: {
+    kind: "optionCompare",
+    title: "架空の設定の置き場の3案",
+    options: [
+      { name: "案A 種類ごと", summary: "種類ごとにファイルを分ける", verdict: "recommend" },
+      { name: "案B 1つ", summary: "全部を1つのファイルに置く" },
+      { name: "案C 画面ごと", summary: "画面ごとにファイルを分ける" },
+    ],
+    criteria: [
+      { name: "探す手間", values: ["種類で決まる", "1か所", "画面で決まる"] },
+      {
+        name: "行の数",
+        values: [
+          { status: "ok", text: "1ファイル100行" },
+          { status: "ng", text: "1ファイル900行" },
+          { status: "warn", text: "画面で偏る" },
+        ],
+      },
+    ],
+  },
   claims: {
     kind: "claims",
     items: [

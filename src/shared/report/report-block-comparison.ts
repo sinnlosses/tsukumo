@@ -1,4 +1,4 @@
-// 表・対応表・見比べ・数・候補の採否の塊の形。
+// 表・対応表・見比べ・数・候補の採否・選択肢の比較の塊の形。
 
 import { isPlainObject } from "remeda"
 import { z } from "zod"
@@ -9,12 +9,14 @@ import { aside, type DeepReadonly, fold, inlineText, omittable } from "./report-
 
 export const REPORT_CELL_STATUSES = ["ok", "warn", "ng"] as const
 
+const statusCellSchema = partCardNote(
+  z.object({ status: z.enum(REPORT_CELL_STATUSES), text: inlineText }),
+  "状態のセル。記号付きの印で描くので、状態を言う文字も text に書く",
+)
+
 const cellSchema = z.union([
   inlineText,
-  partCardNote(
-    z.object({ status: z.enum(REPORT_CELL_STATUSES), text: inlineText }),
-    "状態のセル。記号付きの印で描くので、状態を言う文字も text に書く",
-  ),
+  statusCellSchema,
   partCardNote(
     z.object({ from: inlineText, to: inlineText }),
     "変わったセル（A → B と書かず前と後に分ける。状態は隣の列に置く）",
@@ -138,7 +140,7 @@ export const matrixBlockSchema = z
     aside,
   })
   .describe(
-    "行×列の交点が状態の印（短い補足も添えられる）の対応表（機能×条件）。交点に文や数が要るなら table",
+    "行×列の交点が状態の印（短い補足も添えられる）の対応表（機能×条件）。交点に文や数が要るなら table。案を観点ごとに比べて採否を付けるなら OptionCompare",
   )
 
 const COMPARE_RELATIONS = ["versus", "before-after"] as const
@@ -159,7 +161,7 @@ export const compareBlockSchema = z
     aside,
   })
   .describe(
-    "2つを左右に並べて見比べる（案A と案B も、画面の撮影・構造の前と後も）。relation が versus（既定）なら対等な2つで、側の heading がラベル。before-after なら左が前・右が後で間に矢印、ラベルは「前」「後」（heading はラベルに添える）。側ごとに image / code / points / mermaid / svg のどれか（左右で違ってよい。時間の順の前後は mermaid の側）。1行の設定や文言の変更には使わない。ファイル名の箇条書きで変更を説明しない。採否は options、値を揃えるなら table（3つ以上も table）。数の前後は stats の before、行ごとの差分は code の diff",
+    "2つを左右に並べて見比べる（案A と案B も、画面の撮影・構造の前と後も）。relation が versus（既定）なら対等な2つで、側の heading がラベル。before-after なら左が前・右が後で間に矢印、ラベルは「前」「後」（heading はラベルに添える）。側ごとに image / code / points / mermaid / svg のどれか（左右で違ってよい。時間の順の前後は mermaid の側）。1行の設定や文言の変更には使わない。ファイル名の箇条書きで変更を説明しない。採否は options、値を揃えるなら table（3つ以上も table）。数の前後は stats の before、行ごとの差分は code の diff。案を観点ごとに比べて採否を付けるなら OptionCompare",
   )
 
 /** 質問の添え書きの `compare`。書けるのは対等な2つの見出しと箇条だけで、読んだ値は `compare` の塊と同じ形。 */
@@ -264,5 +266,88 @@ export const optionsBlockSchema = z
     aside,
   })
   .describe(
-    "候補を比べて採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると差し戻す）。書いた順に1始まりの番号を振って描く",
+    "候補を比べて採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると差し戻す）。書いた順に1始まりの番号を振って描く。案を観点ごとに比べて採否を付けるなら OptionCompare",
   )
+
+const OPTION_COMPARE_VERDICTS = ["recommend", "adopt", "reject"] as const
+
+type OptionCompareVerdict = (typeof OPTION_COMPARE_VERDICTS)[number]
+
+export const optionCompareBlockSchema = z
+  .object({
+    kind: z.literal("optionCompare"),
+    title: inlineText,
+    options: partCardNote(
+      z
+        .array(
+          z.object({
+            name: inlineText,
+            summary: partCardNote(inlineText, "案の要旨を1文"),
+            picture: partCardNote(
+              omittable(z.string(), ""),
+              "案の見本の画像のパス（Picture の path と同じ）。省いてよい",
+            ),
+            verdict: partCardNote(
+              z.enum(OPTION_COMPARE_VERDICTS).optional(),
+              "recommend は推奨で1案まで。決めたあとは全部の案に adopt（採用）か reject（不採用）。省けば印なし",
+            ),
+          }),
+        )
+        .min(2)
+        .max(4),
+      "案の並び。書いた順に左から列になる",
+    ),
+    criteria: partCardNote(
+      z
+        .array(
+          z.object({ name: inlineText, values: z.array(z.union([inlineText, statusCellSchema])) }),
+        )
+        .min(1),
+      "観点の行。values は options と同じ数・同じ順で、値は文か状態のセル",
+    ),
+    fold,
+    aside,
+  })
+  .superRefine(addOptionCompareIssues)
+  .describe(
+    "案を2〜4件並べ、観点ごとの値と推奨か採否の印で比べる（案が列・観点が行）。機能×条件の可否は matrix、1つの論点の候補と理由だけなら options、前後の対は compare",
+  )
+
+export function addOptionCompareIssues(
+  block: {
+    readonly options: readonly { readonly verdict?: OptionCompareVerdict }[]
+    readonly criteria: readonly { readonly name: string; readonly values: readonly unknown[] }[]
+  },
+  context: z.core.$RefinementCtx,
+): void {
+  const count = block.options.length
+  block.criteria.forEach((criterion, index) => {
+    if (criterion.values.length !== count) {
+      context.addIssue({
+        code: "custom",
+        message: `${String(index + 1)}行目の観点（${criterion.name}）の values を options と同じ${String(count)}個にする（案の並びの順）`,
+        path: ["criteria", index, "values"],
+      })
+    }
+  })
+  if (block.options.filter((option) => option.verdict === "recommend").length > 1) {
+    context.addIssue({
+      code: "custom",
+      message: "verdict の recommend は1案までにする",
+      path: ["options"],
+    })
+  }
+  if (block.options.some(isDecidedOption) && !block.options.every(isDecidedOption)) {
+    context.addIssue({
+      code: "custom",
+      message:
+        "adopt か reject を使うなら、全部の案の verdict を adopt か reject にする（recommend と混ぜない）",
+      path: ["options"],
+    })
+  }
+}
+
+/** 採用か不採用の印を持つ案か。 */
+export function isDecidedOption(option: { readonly verdict?: OptionCompareVerdict }): boolean {
+  return option.verdict === "adopt" || option.verdict === "reject"
+}

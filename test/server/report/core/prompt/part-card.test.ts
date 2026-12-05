@@ -97,8 +97,8 @@ describe("partCardOf", () => {
     },
   )
 
-  it("引ける名前は 28 部品", () => {
-    expect(NAMES).toHaveLength(28)
+  it("引ける名前は 29 部品", () => {
+    expect(NAMES).toHaveLength(29)
   })
 
   it.each(["Row", "Column", "Card", "Divider", "ChoicePicker"])(

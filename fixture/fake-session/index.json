@@ -177,6 +177,8 @@
     "a2ui-row-graph-pair",
     "a2ui-grid-sample",
     "a2ui-chart-grid",
+    "a2ui-option-compare",
+    "a2ui-option-compare-decided",
     "a2ui-staged-draft",
     "a2ui-staged-rejected",
     "a2ui-same-update",

@@ -158,6 +158,30 @@ describe("reportImagePaths", () => {
     expect(reportImagePaths(leavesOf(sections))).toEqual(["架空/before.png", "架空/after.png"])
   })
 
+  it("選択肢の比較の案の画像のパスも拾い、空の画像は拾わない", () => {
+    const sections: readonly ReportSection[] = [
+      {
+        heading: "",
+        blocks: [
+          {
+            kind: "optionCompare",
+            title: "架空の案の比較",
+            options: [
+              { name: "架空の案A", summary: "架空の要旨", picture: "架空/a.png" },
+              { name: "架空の案B", summary: "架空の要旨", picture: "" },
+              { name: "架空の案C", summary: "架空の要旨", picture: "架空/c.png" },
+            ],
+            criteria: [{ name: "架空の観点", values: ["架空の値", "架空の値", "架空の値"] }],
+            fold: "",
+            aside: "",
+          },
+        ],
+      },
+    ]
+
+    expect(reportImagePaths(leavesOf(sections))).toEqual(["架空/a.png", "架空/c.png"])
+  })
+
   it("対等な compare の画像の側のパスも拾い、箇条の側は拾わない", () => {
     const sections: readonly ReportSection[] = [
       {

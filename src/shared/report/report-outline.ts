@@ -6,8 +6,9 @@ import { omit } from "remeda"
 import {
   type A2uiReportComponent,
   LEAF_COMPONENT_KINDS,
+  PLACED_FIGURE_KINDS,
+  type PlacedFigureKind,
   type RecordedReportFigure,
-  reportFigureSchema,
 } from "./a2ui-report-catalog.ts"
 import {
   A2UI_ROOT_ID,
@@ -17,6 +18,7 @@ import {
   a2uiPartsById,
 } from "./a2ui-report-outline.ts"
 import type { ReportPlot } from "./figure-grammar.ts"
+import { isDecidedOption } from "./report-block-comparison.ts"
 import { parseLeafComponents, type LeafComponent } from "./report-block.ts"
 import type { ReportTimeline } from "./timeline-block.ts"
 
@@ -137,7 +139,7 @@ export function timelinesOfLeaves(leaves: readonly ReportOutlineLeaf[]): readonl
 }
 
 /**
- * 図の申告。図の内容部品があればその種類、無ければ `figureNone` の理由つきの `none`、
+ * 主役の欄の申告。主役の部品があればその種類（選択肢の比較は採否の印の有無も）、無ければ `figureNone` の理由つきの `none`、
  * どちらも無ければ `unrecorded`。
  */
 export function reportFigureOf(
@@ -156,24 +158,30 @@ export function reportFigureOf(
     : { kind: "none", reason: root.figureNone }
 }
 
-type PlacedFigureKind = Exclude<RecordedReportFigure["kind"], "none">
+/** 種類だけで申告する主役の部品の `kind`。 */
+type KindOnlyFigureKind = Exclude<PlacedFigureKind, "optionCompare">
 
+/** `decided` は、採用か不採用の印を持つ案があるか。 */
 export type ReportFigureDeclaration =
-  | { readonly kind: PlacedFigureKind }
+  | { readonly kind: KindOnlyFigureKind }
+  | { readonly kind: "optionCompare"; readonly decided: boolean }
   | Extract<RecordedReportFigure, { readonly kind: "none" }>
 
-const PLACED_FIGURE_KINDS: ReadonlySet<string> = new Set(
-  reportFigureSchema.options.map((option) => option.shape.kind.value),
+const KIND_ONLY_FIGURE_KINDS: ReadonlySet<string> = new Set(
+  PLACED_FIGURE_KINDS.filter((kind) => kind !== "optionCompare"),
 )
 
-function isPlacedFigureKind(kind: string): kind is PlacedFigureKind {
-  return PLACED_FIGURE_KINDS.has(kind)
+function isKindOnlyFigureKind(kind: string): kind is KindOnlyFigureKind {
+  return KIND_ONLY_FIGURE_KINDS.has(kind)
 }
 
-/** `Report.figure` に置けない部品の内容部品は、スキーマが先に落とすのでここへは来ない。 */
+/** `Report.figure` に置けない部品は、構造の検査が先に差し戻すのでここへは来ない。 */
 function figureOfLeaf(leaf: ReportOutlineLeaf): ReportFigureDeclaration {
+  if (leaf.component === "OptionCompare") {
+    return { kind: "optionCompare", decided: leaf.options.some(isDecidedOption) }
+  }
   const kind = outlineLeafKind(leaf)
-  return isPlacedFigureKind(kind) ? { kind } : UNRECORDED_FIGURE
+  return isKindOnlyFigureKind(kind) ? { kind } : UNRECORDED_FIGURE
 }
 
 const UNRECORDED_FIGURE = {

@@ -104,15 +104,9 @@ export function createReportImageShelf(): ReportImageShelf {
   }
 }
 
-/** レポートの `image` の塊と見比べの部品の画像の側が指すパス（空のパスは除く）。 */
+/** レポートの `image` の塊・見比べの部品の画像の側・選択肢の比較の案の画像が指すパス（空のパスは除く）。 */
 export function reportImagePaths(leaves: readonly ReportOutlineLeaf[]): readonly string[] {
-  return leaves
-    .flatMap((leaf) =>
-      leaf.component === "Picture"
-        ? [leaf.path]
-        : comparisonSidesOf(leaf).flatMap((side) => (side.kind === "image" ? [side.path] : [])),
-    )
-    .filter((path) => path !== "")
+  return leaves.flatMap(leafImagePaths).filter((path) => path !== "")
 }
 
 /**
@@ -126,6 +120,17 @@ export function releasedImageToolUseIds(
 ): readonly string[] {
   const remaining = new Set(imageToolUseIds(after))
   return imageToolUseIds(before).filter((id) => !remaining.has(id))
+}
+
+function leafImagePaths(leaf: ReportOutlineLeaf): readonly string[] {
+  switch (leaf.component) {
+    case "Picture":
+      return [leaf.path]
+    case "OptionCompare":
+      return leaf.options.map((option) => option.picture)
+    default:
+      return comparisonSidesOf(leaf).flatMap((side) => (side.kind === "image" ? [side.path] : []))
+  }
 }
 
 function shelfBytes(images: ReadonlyMap<string, ReportImage>): number {

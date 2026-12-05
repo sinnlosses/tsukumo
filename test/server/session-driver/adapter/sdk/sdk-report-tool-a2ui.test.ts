@@ -1,5 +1,6 @@
 // `report` を A2UI の部品の一覧で受ける版（`a2ui`）を、モデルが見るのと同じ `tools/list` / `tools/call` で確かめる。
 
+import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
@@ -46,6 +47,18 @@ const picture = (id: string) => ({
   component: "Picture",
   path: "shots/架空の画面.png",
   caption: "架空の画面が見える。",
+})
+
+/** 推奨の印つきの 2 案と、観点 1 行の選択肢の比較。`values` は観点の値の並び。 */
+const optionCompare = (id: string, values: readonly string[]) => ({
+  id,
+  component: "OptionCompare",
+  title: "架空の置き場の2案",
+  options: [
+    { name: "架空の案A", summary: "架空の要旨", verdict: "recommend" },
+    { name: "架空の案B", summary: "架空の要旨" },
+  ],
+  criteria: [{ name: "架空の観点", values }],
 })
 
 /** 正しい一覧。節 1 つに地の文 1 つ。 */
@@ -241,6 +254,36 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(reply.text).toContain("Input validation error")
     expect(drawn).toBeUndefined()
     expect(live.drafts).toEqual([])
+  })
+
+  it("セクションに置いた選択肢の比較は通り、観点の値の数が案と違えば入力の検査で差し戻す", async () => {
+    const withOptionCompare = (values: readonly string[]) => [
+      ROOT,
+      { id: "sec", component: "Section", heading: "架空のセクション", children: ["oc"] },
+      optionCompare("oc", values),
+    ]
+
+    const accepted = await session().call(withOptionCompare(["架空の値", "架空の値"]))
+    const rejected = await session().call(withOptionCompare(["架空の値"]))
+
+    expect(accepted.reply.isError).toBe(false)
+    expect(accepted.drawn).toBeDefined()
+    expect(rejected.reply.isError).toBe(true)
+    expect(rejected.reply.text).toContain("Input validation error")
+    expect(rejected.drawn).toBeUndefined()
+  })
+
+  it("図派の既定で、主役の欄に選択肢の比較を置いた一覧は通る", async () => {
+    const { reply, drawn } = await session().call([
+      { ...omit(ROOT, ["figureNone"]), figure: "oc" },
+      ...VALID.slice(1),
+      optionCompare("oc", ["架空の値", "架空の値"]),
+    ])
+
+    expect(reply.isError).toBe(false)
+    expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
+      { component: "OptionCompare", title: "架空の置き場の2案" },
+    ])
   })
 
   it("同じターンの 2 回目の構造の違反は差し戻さず、判定へ進む", async () => {

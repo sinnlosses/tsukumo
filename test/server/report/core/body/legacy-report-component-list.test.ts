@@ -89,6 +89,15 @@ const LEAVES: Readonly<Record<string, unknown>> = {
       { name: "架空2", verdict: "reject", reason: "架空の理由。" },
     ],
   },
+  optionCompare: {
+    kind: "optionCompare",
+    title: "架空の案の比較",
+    options: [
+      { name: "架空の案A", summary: "架空の要旨", verdict: "recommend" },
+      { name: "架空の案B", summary: "架空の要旨" },
+    ],
+    criteria: [{ name: "架空の観点", values: ["架空の値", { status: "ok", text: "架空の可" }] }],
+  },
   claims: {
     kind: "claims",
     items: [{ certainty: "confirmed", claim: "架空", basis: "", howToVerify: "" }],

@@ -51,7 +51,9 @@
 - 版29: 受け付けの行に、報告のパターン `pattern`（`REPORT_PATTERNS` の12値）を持たせる。`src/server/report/core/usage/report-pattern.ts` の
   `reportPatternOf` が、主役の欄の種類・図を置かない理由・`task` の終わり方だけから導き、本文は読まない。描画と差し戻しはこの値で
   分岐しない（ADR 0112 論点 4）。集計は「報告のパターン × レポート数」と「報告のパターン × 報告の種類」の2つの表を出し、分母は
-  `pattern` を記録した行（版28以前の行は外す）。`task` の無いレポートは種類を `none` として数える
+  `pattern` を記録した行（版28以前の行は外す）。`task` の無いレポートは種類を `none` として数える。
+  選択肢の比較（`OptionCompare`）だけは、採用か不採用の印を持つ案があるか（`reportFigureOf` の戻り値の `decided`）も導出の材料にし、
+  印があれば `decision`、無ければ `proposal` にする。主役の欄の種類 `figureKind` の値に `optionCompare` が加わるが、欄と数え方は変わらないので版は同じ
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -103,6 +105,15 @@
 - `ChartGrid`: 同じ物差しで測った図（`bar` か `line`）を 2〜6 個、目盛りを揃えて格子に並べる。図ごとの大小を形で比べるのが中身で、
   `Row` に `chart` を並べると目盛りが揃わないため部品に上げた（梯子の 4。理由は `section-and-block.md` の `ChartGrid` の項）。
   `Section.children` に置け、`Report.figure` には置けない。見え方は疑似セッションの場面 `a2ui-chart-grid` で撮る
+
+## 選択肢の比較の部品
+
+- `OptionCompare`: 案を 2〜4 件、観点ごとの値と推奨か採否の印で比べる（案が列・観点が行）。同じ案の情報が `Compare`・`Picture`・`Matrix`・`Options` に分かれ、
+  案ごとに読み合わせが要るため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の条件は `section-and-block.md` の `OptionCompare` の項。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
+  見え方は疑似セッションの場面 `a2ui-option-compare`（主役の欄・画像つきの 3 案・推奨）と `a2ui-option-compare-decided`（セクション・画像なしの 4 案・採否）で撮る
+- 主役の欄に置ける図でない部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
+  主役の欄の説明の句の対応表（`LEAD_PART_USES`）、対応する種類の `REQUEST_TEMPLATES` の第一候補をそろえる（ADR 0112 論点 9）
 
 ## 部品を並べる配置の部品
 
@@ -238,6 +249,7 @@ HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と�
 
 主の図（`figure`）の型と対の見出しは、報告の種類と終わり方で決まる（ADR 0060 論点 2）。
 `REQUEST_TEMPLATES` の第一候補は、`decision`・`structure`・`diagnosis` が `compare` を先頭にする。外れは `template-miss` として数えるだけで、差し戻さない（ADR 0038）。
+`decision` の第一候補には選択肢の比較（`optionCompare`）も入れ、決定の記録で選択肢の比較を主役に置いても外れと数えない。
 対にならない題材（調べもの・時間の順・短い答え）は、無理に対へ寄せない。
 
 報告のパターン（`pattern`）は報告の種類とは別の値で、書き手は申告しない。主役の欄の部品から導き、使用記録にだけ残す（版の一覧の版29）。

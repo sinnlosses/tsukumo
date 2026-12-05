@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest"
+import { z } from "zod"
 
 import type { ReportDraft } from "../../../../../../src/server/report/core/rules/draft.ts"
 import {
   reportRejectionText,
   reportViolations,
 } from "../../../../../../src/server/report/core/rules/report-violation.ts"
-import type { RecordedReportFigure } from "../../../../../../src/shared/report/a2ui-report-catalog.ts"
+import {
+  a2uiReportComponentSchema,
+  type RecordedReportFigure,
+} from "../../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { LeafComponent } from "../../../../../../src/shared/report/report-block.ts"
 import type { FigurePreference } from "../../../../../../src/shared/session/session-default.ts"
+import { reportInput } from "../../../../../fixture/a2ui-report.ts"
 import { mermaid, reportDraftText } from "../../../../../fixture/report-draft-block.ts"
 import { reportDraft } from "../../../../../fixture/report-event.ts"
 
@@ -118,6 +123,27 @@ describe("図への逃げ（figure-escape）", () => {
         fold: "",
         aside: "",
       },
+    })
+
+    expect(escapeOf(report)).toBeUndefined()
+  })
+
+  it("図派の既定でも、主役の欄に選択肢の比較を置いていれば、3行以上の表をセクションに置いても差し戻さない", () => {
+    const components = reportInput({
+      sections: [{ heading: "架空の見出し", blocks: [NAME_TABLE] }],
+      figure: {
+        kind: "optionCompare",
+        title: "架空の2案",
+        options: [
+          { name: "架空の案A", summary: "架空の要旨", verdict: "recommend" },
+          { name: "架空の案B", summary: "架空の要旨" },
+        ],
+        criteria: [{ name: "架空の観点", values: ["架空の値", "架空の値"] }],
+      },
+    }).components
+    const report = reportDraft({
+      figurePreference: "chart",
+      components: z.array(a2uiReportComponentSchema).parse(components),
     })
 
     expect(escapeOf(report)).toBeUndefined()

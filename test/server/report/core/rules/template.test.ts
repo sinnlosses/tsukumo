@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest"
+import { z } from "zod"
 
 import type { ReportDraft } from "../../../../../src/server/report/core/rules/draft.ts"
 import {
   reportRejectionText,
   reportViolations,
 } from "../../../../../src/server/report/core/rules/report-violation.ts"
+import { a2uiReportComponentSchema } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { ReportGenre } from "../../../../../src/shared/report/report-task.ts"
+import { reportInput } from "../../../../fixture/a2ui-report.ts"
 import { type ReportDraftInput, reportDraft } from "../../../../fixture/report-event.ts"
 
 const taskOf = (genre: ReportGenre | "unspecified"): ReportDraft["task"] => ({
@@ -107,6 +110,27 @@ describe("依頼の型の雛形", () => {
     ])
     expect(
       missesOf({ task: taskOf("decision"), figure: { kind: "none", reason: "no-shape" } }),
+    ).toEqual([])
+  })
+
+  it("判断の型で主役が選択肢の比較なら、figure の外れに数えない", () => {
+    const components = reportInput({
+      figure: {
+        kind: "optionCompare",
+        title: "架空の2案",
+        options: [
+          { name: "架空の案A", summary: "架空の要旨", verdict: "adopt" },
+          { name: "架空の案B", summary: "架空の要旨", verdict: "reject" },
+        ],
+        criteria: [{ name: "架空の観点", values: ["架空の値", "架空の値"] }],
+      },
+    }).components
+
+    expect(
+      missesOf({
+        task: taskOf("decision"),
+        components: z.array(a2uiReportComponentSchema).parse(components),
+      }),
     ).toEqual([])
   })
 

@@ -8,9 +8,11 @@ import { BASIC_PART_DEFS, BASIC_PART_SCHEMAS, BASIC_PARTS } from "./a2ui-basic-p
 import { addPlotDataIssues, plotBlockSchema } from "./figure-grammar.ts"
 import { partCardNote } from "./part-card-note.ts"
 import {
+  addOptionCompareIssues,
   compareBlockSchema,
   keyFiguresSchema,
   matrixBlockSchema,
+  optionCompareBlockSchema,
   optionsBlockSchema,
   statsBlockSchema,
   tableBlockSchema,
@@ -60,7 +62,7 @@ import { reportTermSchema } from "./report-term.ts"
 import { timelineBlockSchema } from "./timeline-block.ts"
 import { traceBlockSchema } from "./trace-block.ts"
 
-/** 部品名と schema。`writerBlockBranches` の 22 種と対応する。 */
+/** 部品名と schema。`writerBlockBranches` の 23 種と対応する。 */
 const LEAF_COMPONENTS = {
   Paragraph: leafComponent("Paragraph", textBlockSchema),
   ItemList: leafComponent("ItemList", listBlockSchema),
@@ -90,12 +92,15 @@ const LEAF_COMPONENTS = {
   Svg: leafComponent("Svg", svgBlockSchema),
   Timeline: leafComponent("Timeline", timelineBlockSchema),
   Options: leafComponent("Options", optionsBlockSchema),
+  // leafComponent は塊ぜんたいに掛かる検査（superRefine）を写さないので、OptionCompare と Plot の検査はここで掛け直す
+  OptionCompare: leafComponent("OptionCompare", optionCompareBlockSchema).superRefine(
+    addOptionCompareIssues,
+  ),
   Claims: leafComponent("Claims", claimsBlockSchema),
   Quote: leafComponent("Quote", quoteBlockSchema),
   DescriptionList: leafComponent("DescriptionList", descriptionListBlockSchema),
   Trace: leafComponent("Trace", traceBlockSchema),
   Picture: leafComponent("Picture", imageBlockSchema),
-  // leafComponent は塊ぜんたいに掛かる検査（superRefine）を写さないので、Plot の data の検査はここで掛け直す
   Plot: leafComponent("Plot", plotBlockSchema).superRefine(addPlotDataIssues),
   Markdown: leafComponent("Markdown", markdownBlockSchema),
 } as const
@@ -117,6 +122,7 @@ export const LEAF_COMPONENT_KINDS = {
   Svg: svgBlockSchema.shape.kind.value,
   Timeline: timelineBlockSchema.shape.kind.value,
   Options: optionsBlockSchema.shape.kind.value,
+  OptionCompare: optionCompareBlockSchema.shape.kind.value,
   Claims: claimsBlockSchema.shape.kind.value,
   Quote: quoteBlockSchema.shape.kind.value,
   DescriptionList: descriptionListBlockSchema.shape.kind.value,
@@ -147,6 +153,7 @@ export const LEAF_COMPONENT_USAGES = mapValues(
     Svg: svgBlockSchema,
     Timeline: timelineBlockSchema,
     Options: optionsBlockSchema,
+    OptionCompare: optionCompareBlockSchema,
     Claims: claimsBlockSchema,
     Quote: quoteBlockSchema,
     DescriptionList: descriptionListBlockSchema,
@@ -169,8 +176,7 @@ export const REPORT_FIGURE_NONE_REASONS = [
   "no-material",
 ] as const
 
-/** 図の内容部品（レポートの図1つか、置かない理由）。図の内容部品は節の同じ種類の内容部品と同じ形。 */
-export const reportFigureSchema = z.discriminatedUnion("kind", [
+const DIAGRAM_FIGURE_SCHEMAS = [
   imageBlockSchema,
   mermaidBlockSchema,
   graphBlockSchema,
@@ -180,6 +186,22 @@ export const reportFigureSchema = z.discriminatedUnion("kind", [
   chartBlockSchema,
   statsBlockSchema,
   plotBlockSchema,
+] as const
+
+/** 主役の欄に置ける、図でない内容部品の `kind`。 */
+export const NON_DIAGRAM_PLACED_KINDS = [optionCompareBlockSchema.shape.kind.value] as const
+
+/** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。図の部品のあとに図でない主役の部品が続く。 */
+export const PLACED_FIGURE_KINDS = [
+  ...DIAGRAM_FIGURE_SCHEMAS.map((schema) => schema.shape.kind.value),
+  ...NON_DIAGRAM_PLACED_KINDS,
+] as const
+
+export type PlacedFigureKind = (typeof PLACED_FIGURE_KINDS)[number]
+
+/** 旧い引数の `figure`（図の部品1つか、置かない理由）。図の部品は節の同じ種類の内容部品と同じ形。 */
+const reportFigureSchema = z.discriminatedUnion("kind", [
+  ...DIAGRAM_FIGURE_SCHEMAS,
   z.object({ kind: z.literal("none"), reason: z.enum(REPORT_FIGURE_NONE_REASONS) }),
 ])
 
@@ -199,13 +221,11 @@ export function parseReportFigure(value: unknown): RecordedReportFigure {
   return figure.success ? figure.data : { kind: "none", reason: "unrecorded" }
 }
 
-const FIGURE_KINDS: readonly string[] = reportFigureSchema.options.map(
-  (option) => option.shape.kind.value,
-)
+const PLACED_FIGURE_KIND_SET: ReadonlySet<string> = new Set(PLACED_FIGURE_KINDS)
 
 /** `Report.figure` に置ける内容部品名。 */
 export const FIGURE_COMPONENTS: readonly string[] = Object.entries(LEAF_COMPONENT_KINDS)
-  .filter(([, kind]) => FIGURE_KINDS.includes(kind))
+  .filter(([, kind]) => PLACED_FIGURE_KIND_SET.has(kind))
   .map(([component]) => component)
 
 const speechSchema = z.object({ text: z.string(), expression: z.string() })
@@ -251,7 +271,7 @@ const nextStepSuggestionSchema = z.object({
   draft: z.string().describe("押すと入力欄に入る、利用者がそのまま送る依頼の文（「〜して」の形）"),
 })
 
-/** 根。`children` は `Section` の ID、`figure` は図の部品の ID。 */
+/** 根。`children` は `Section` の ID、`figure` は主役の部品の ID。 */
 const reportComponentSchema = z.object({
   id: z.string(),
   component: z.literal("Report"),
@@ -321,7 +341,7 @@ const OWN_COMPONENT_SCHEMAS = {
  */
 const WRITTEN_BASIC_PART_SCHEMAS = { Tabs: BASIC_PART_SCHEMAS.Tabs } as const
 
-/** 部品名と書き手が書く形。根・節・格子・内容部品 22 種・つまみ 2 種・`Tabs` の 28。 */
+/** 部品名と書き手が書く形。根・節・格子・内容部品 23 種・つまみ 2 種・`Tabs` の 29。 */
 export const REPORT_COMPONENT_SCHEMAS = {
   ...OWN_COMPONENT_SCHEMAS,
   ...WRITTEN_BASIC_PART_SCHEMAS,
@@ -329,7 +349,7 @@ export const REPORT_COMPONENT_SCHEMAS = {
 
 /**
  * 静的な一覧（式を初期値で評価した後）の部品 1 つの受理の形。
- * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 31 部品のどれか）。
+ * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 32 部品のどれか）。
  * 受け口で静的にする前の、書き手が書いた形は {@link REPORT_COMPONENT_SCHEMAS}。
  */
 export const a2uiReportComponentSchema = z.discriminatedUnion("component", [

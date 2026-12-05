@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest"
+
+import { REPORT_COMPONENT_SCHEMAS } from "../../../src/shared/report/a2ui-report-catalog.ts"
+
+type Verdict = "recommend" | "adopt" | "reject"
+
+const option = (name: string, verdict?: Verdict) => ({
+  name,
+  summary: `架空の${name}の要旨`,
+  ...(verdict === undefined ? {} : { verdict }),
+})
+
+const valuesFor = (options: readonly object[]) => options.map(() => "架空の値")
+
+const optionCompare = (
+  options: readonly object[],
+  criteria: readonly object[] = [{ name: "架空の観点", values: valuesFor(options) }],
+) => ({ id: "oc", component: "OptionCompare", title: "架空の案の比較", options, criteria })
+
+const parsed = (value: unknown) => REPORT_COMPONENT_SCHEMAS.OptionCompare.safeParse(value)
+
+const issuePaths = (value: unknown) => parsed(value).error?.issues.map((issue) => issue.path)
+
+describe("OptionCompare の入力の検査", () => {
+  it("印なし・推奨 1 件・全部の案に採否・状態つきの値・画像つきの案は通る", () => {
+    const decided = [option("案A", "adopt"), option("案B", "reject"), option("案C", "reject")]
+    const accepted = [
+      optionCompare([option("案A"), option("案B")]),
+      optionCompare([option("案A", "recommend"), option("案B"), option("案C")]),
+      optionCompare(decided),
+      optionCompare(
+        [option("案A"), option("案B")],
+        [{ name: "架空の観点", values: [{ status: "ok", text: "架空の可" }, "架空の値"] }],
+      ),
+      optionCompare([{ ...option("案A"), picture: "shots/架空.png" }, option("案B")]),
+    ]
+
+    expect(accepted.map((value) => parsed(value).success)).toEqual(accepted.map(() => true))
+  })
+
+  it("観点の値の数が案の数と違えば、その観点の values を指して落ちる", () => {
+    const options = [option("案A"), option("案B"), option("案C")]
+
+    expect(
+      issuePaths(
+        optionCompare(options, [
+          { name: "架空の観点1", values: valuesFor(options) },
+          { name: "架空の観点2", values: ["架空の値", "架空の値"] },
+        ]),
+      ),
+    ).toEqual([["criteria", 1, "values"]])
+  })
+
+  it("推奨が 2 件以上なら options を指して落ちる", () => {
+    expect(
+      issuePaths(optionCompare([option("案A", "recommend"), option("案B", "recommend")])),
+    ).toEqual([["options"]])
+  })
+
+  it.each([
+    ["印の無い案が残る", [option("案A", "adopt"), option("案B")]],
+    ["推奨と混ざる", [option("案A", "adopt"), option("案B", "recommend")]],
+  ] as const)("採否の印が%s形は options を指して落ちる", (_, options) => {
+    expect(issuePaths(optionCompare(options))).toEqual([["options"]])
+  })
+
+  it("案が 1 件か 5 件、観点が空なら落ちる", () => {
+    const five = ["案A", "案B", "案C", "案D", "案E"].map((name) => option(name))
+
+    expect(parsed(optionCompare([option("案A")])).success).toBe(false)
+    expect(parsed(optionCompare(five)).success).toBe(false)
+    expect(parsed(optionCompare([option("案A"), option("案B")], [])).success).toBe(false)
+  })
+})

@@ -33,7 +33,7 @@ tsukumo は推し量らない。
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `task`            | タスクの作業のレポートのときだけ。`id`（Beads の ID）・`name`（作業の名前）・`outcome`（`finished` 終えた／`stopped` 止めた／`awaiting-answer` 利用者の答え待ち）・`genre`（報告の種類。`work`／`decision`／`research`。省略可、無い・読めないときは `unspecified`）                                                        |
 | `workPlanClosing` | フェーズの閉じ方。`work_plan` を渡した依頼では必須。`finished`（最後のフェーズにいるときに渡すと tsukumo がプログレスバーを全部済みにする）／`stopped`（止まったフェーズが「今」のまま残る）                                                                                                                                |
-| `figure`          | 任意。レポートの図1つ（`image`・`mermaid`・`graph`・`svg`・`compare`・`chart`・`stats` の部品）。省くと図なしで描く。旧い形の `{ kind: "none", reason }`（`short-answer`／`no-shape`／`single-value`／`no-material`）も読め、理由が本文と合わないと差し戻す（`docs/architecture/display.md`「出力の分離（セリフと詳細）」） |
+| `figure`          | 任意。レポートの主役の部品を1つ（図の部品か、図でない主役の部品。一覧は `PLACED_FIGURE_KINDS`）。省くと図なしで描く。旧い形の `{ kind: "none", reason }`（`short-answer`／`no-shape`／`single-value`／`no-material`）も読め、理由が本文と合わないと差し戻す（`docs/architecture/display.md`「出力の分離（セリフと詳細）」） |
 
 `retrospective`（任意）は、ワークフローに振り返りのフェーズがあるとき、その結果を本文のセクションに混ぜずに受ける欄。
 `summary`（結果の1〜2文）と `drafts`（積んだドラフトのタスクID。積まなければ空）、`blocks`（`sections` と同じ部品。図・表・コードが要るときだけ）を持ち、`sections` の後ろ・`favor` の前に見出し「振り返り」のセクションとして描く（目次に載る）。

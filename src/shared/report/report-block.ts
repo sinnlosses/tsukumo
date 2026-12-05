@@ -6,6 +6,7 @@ import { plotBlockSchema } from "./figure-grammar.ts"
 import {
   compareBlockSchema,
   matrixBlockSchema,
+  optionCompareBlockSchema,
   optionsBlockSchema,
   pointsCompareBlockSchema,
   statsBlockSchema,
@@ -61,6 +62,7 @@ const writerBlockBranches = [
   namedSvg,
   namedTimeline,
   optionsBlockSchema,
+  optionCompareBlockSchema,
   claimsBlockSchema,
   quoteBlockSchema,
   descriptionListBlockSchema,

@@ -1,0 +1,122 @@
+{
+  "name": "a2ui-option-compare-decided",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "通知の届け先を決めたので、4 案の採否を記録して（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-option-compare-decided",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の決定: 通知の届け先は案B（入力欄の上の札）に決めた。",
+              "残りの 3 案は、見落としやすさか作業の中断の多さで採らなかった。"
+            ],
+            "figureNone": "no-material",
+            "children": ["s1", "s2"],
+            "closing": {
+              "text": "採否を残したよ！",
+              "expression": "proud"
+            }
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "4 案のうち案B を採った",
+            "children": ["oc"]
+          },
+          {
+            "id": "oc",
+            "component": "OptionCompare",
+            "title": "通知の届け先の 4 案",
+            "options": [
+              {
+                "name": "案A 画面の右上の鈴",
+                "summary": "件数の印だけを出し、押すと一覧を開く",
+                "verdict": "reject"
+              },
+              {
+                "name": "案B 入力欄の上の札",
+                "summary": "入力欄のそばに札を 1 枚ずつ積む",
+                "verdict": "adopt"
+              },
+              {
+                "name": "案C 画面の中央の窓",
+                "summary": "届くたびに窓を開き、閉じるまで操作を止める",
+                "verdict": "reject"
+              },
+              {
+                "name": "案D 左の列の帯",
+                "summary": "左の列の下端に帯を出す",
+                "verdict": "reject"
+              }
+            ],
+            "criteria": [
+              {
+                "name": "気づきやすさ",
+                "values": [
+                  { "status": "ng", "text": "印だけで見落とす" },
+                  { "status": "ok", "text": "入力の手元に出る" },
+                  { "status": "ok", "text": "必ず目に入る" },
+                  { "status": "warn", "text": "列を畳むと隠れる" }
+                ]
+              },
+              {
+                "name": "作業の中断",
+                "values": [
+                  { "status": "ok", "text": "止めない" },
+                  { "status": "ok", "text": "止めない" },
+                  { "status": "ng", "text": "閉じるまで止まる" },
+                  { "status": "ok", "text": "止めない" }
+                ]
+              },
+              {
+                "name": "工数",
+                "values": ["タスク 1 件", "タスク 2 件", "タスク 2 件", "タスク 3 件"]
+              }
+            ]
+          },
+          {
+            "id": "s2",
+            "component": "Section",
+            "heading": "札の積み方は次のタスクで決める",
+            "children": ["p1"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "札が 3 枚を超えたときの畳み方は、この決定に含めない。案B の実装のタスクで見本を作って決める。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-option-compare-decided",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

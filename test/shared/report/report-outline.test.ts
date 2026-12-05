@@ -58,6 +58,35 @@ describe("reportFigureOf", () => {
     })
   })
 
+  it.each([
+    ["印なし", [undefined, undefined], false],
+    ["推奨の印", ["recommend", undefined], false],
+    ["採否の印", ["adopt", "reject"], true],
+  ] as const)(
+    "選択肢の比較は、%sの案なら decided が %s の optionCompare を返す",
+    (_, verdicts, decided) => {
+      const optionCompare: A2uiReportComponent = {
+        id: "f1",
+        component: "OptionCompare",
+        title: "架空の2案",
+        options: verdicts.map((verdict, index) => ({
+          name: `架空の案${String(index + 1)}`,
+          summary: "架空の要旨",
+          picture: "",
+          ...(verdict === undefined ? {} : { verdict }),
+        })),
+        criteria: [{ name: "架空の観点", values: ["架空の値", "架空の値"] }],
+        fold: "",
+        aside: "",
+      }
+
+      expect(reportFigureOf([report({ figure: "f1" }, []), optionCompare])).toEqual({
+        kind: "optionCompare",
+        decided,
+      })
+    },
+  )
+
   it("figureNone は理由つきの none を返す", () => {
     const root: A2uiReportComponent = {
       id: "root",

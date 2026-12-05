@@ -72,8 +72,8 @@
   値は `change`（変更）・`diagnosis`（診断）・`proposal`（提案）・`research`（調査）・`measurement`（計測）・
   `decision`（決定の記録）・`tasks`（タスクの登録）・`halt`（中断）・`answer`（短い答え）の 9 種と、`structure`（構成の説明）・`timeline`（時間の内訳）・`none`（主役なし）
 - **定義**: **読み手が読了後に取る行動で分けた報告の型**。書き手は書かず、主役の欄に置かれた部品の種類・終わり方・図を置かない理由から
-  tsukumo が導出して、使用記録にだけ記録する。描画と差し戻しはこの値で分岐しない（導出の表は
-  `docs/architecture/adr/0112-report-lead-part-and-derived-pattern.md` 論点 4）
+  tsukumo が導出して、使用記録にだけ記録する。選択肢の比較だけは、採用か不採用の印を持つ案があるかも導出の材料にする。
+  描画と差し戻しはこの値で分岐しない（導出の表は `docs/architecture/adr/0112-report-lead-part-and-derived-pattern.md` 論点 4）
 - **避ける言い方**: 報告の種類（書き手が `task.genre` に申告する別の値）、テンプレート、雛形（レポート全体の形は切り替えない）
 
 ### 主役の欄
@@ -84,7 +84,9 @@
 
 ### 主役の部品
 
-- **英語識別子**: `FIGURE_COMPONENTS`（`Report.figure` に置ける内容部品名の一覧。`src/shared/report/a2ui-report-catalog.ts`）
+- **英語識別子**: `FIGURE_COMPONENTS`（`Report.figure` に置ける内容部品名の一覧。`src/shared/report/a2ui-report-catalog.ts`）/
+  `PLACED_FIGURE_KINDS`（主役の欄に配置できる部品の `kind` の一覧）/ `NON_DIAGRAM_PLACED_KINDS`（そのうち図でない部品）/
+  `PlacedFigureKind`（型）
 - **定義**: **主役の欄に置ける内容部品**。置ける種類は識別子の一覧が正典で、図の部品に、図でない部品（選択肢の比較・決定の一覧など）を
   足していく（決定は ADR 0112 論点 3・6）。1 つのレポートに 1 つ
 - **避ける言い方**: 主の図（図の部品に限るときは「図の部品」）、メインの部品

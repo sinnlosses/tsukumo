@@ -1,5 +1,6 @@
-// 報告のパターンを、主役の欄の種類・図を置かない理由・終わり方から導く。本文と部品の中身は読まない。
+// 報告のパターンを、主役の欄の申告（`reportFigureOf` が畳んだ値）・図を置かない理由・終わり方から導く。本文は読まない。
 
+import type { PlacedFigureKind } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { ReportFigureDeclaration } from "../../../../shared/report/report-outline.ts"
 import type { ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 
@@ -31,10 +32,11 @@ export function reportPatternOf(
   if (figure.kind === "none") {
     return figure.reason === "short-answer" ? "answer" : "none"
   }
+  if (figure.kind === "optionCompare") {
+    return figure.decided ? "decision" : "proposal"
+  }
   return PATTERN_OF_FIGURE_KIND[figure.kind]
 }
-
-type PlacedFigureKind = Exclude<ReportFigureDeclaration["kind"], "none">
 
 const PATTERN_OF_FIGURE_KIND = {
   chart: "measurement",
@@ -46,4 +48,4 @@ const PATTERN_OF_FIGURE_KIND = {
   mermaid: "structure",
   svg: "structure",
   timeline: "timeline",
-} as const satisfies Record<PlacedFigureKind, ReportPattern>
+} as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>

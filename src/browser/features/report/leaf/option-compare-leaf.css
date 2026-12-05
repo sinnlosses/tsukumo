@@ -1,0 +1,76 @@
+/* 選択肢の比較。器（option-compare）の幅が案の数ごとの最小の幅（2 案 400px・3 案 540px・4 案 680px）以上なら、
+   見出しの列と案の数の等幅の列を並べ、見出しの列と案の列が行を subgrid で共有する。下回れば案ごとに縦に積む。
+   横並びの格子だけが option-compare-columns の器の名前を持ち、格子の中は @container でその名前の有無を見て切り替える。 */
+/* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
+[data-report-region] .option-compare {
+  container: option-compare / inline-size;
+  inline-size: 100%;
+}
+[data-report-region] .option-compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--stack-group);
+}
+@container option-compare (min-width: 400px) {
+  [data-report-region] [data-option-compare="2"] > .option-compare-grid {
+    grid-template-columns: fit-content(8em) repeat(2, minmax(0, 1fr));
+    gap: 0;
+    container: option-compare-columns / inline-size;
+  }
+}
+@container option-compare (min-width: 540px) {
+  [data-report-region] [data-option-compare="3"] > .option-compare-grid {
+    grid-template-columns: fit-content(8em) repeat(3, minmax(0, 1fr));
+    gap: 0;
+    container: option-compare-columns / inline-size;
+  }
+}
+@container option-compare (min-width: 680px) {
+  [data-report-region] [data-option-compare="4"] > .option-compare-grid {
+    grid-template-columns: fit-content(8em) repeat(4, minmax(0, 1fr));
+    gap: 0;
+    container: option-compare-columns / inline-size;
+  }
+}
+[data-report-region] .option-compare-heads {
+  display: none;
+}
+[data-report-region] .option-compare-head {
+  padding: var(--inset-control);
+  padding-inline-start: 0;
+}
+[data-report-region] .option-compare-cell {
+  padding: var(--inset-control);
+}
+[data-report-region] .option-compare-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--inline-control);
+  align-items: baseline;
+}
+[data-report-region] .option-compare-value {
+  display: flex;
+  gap: var(--inline-tight);
+  align-items: baseline;
+}
+@container option-compare-columns (min-width: 0px) {
+  [data-report-region] :is(.option-compare-heads, .option-compare-option) {
+    display: grid;
+    grid-row: 1 / span var(--option-compare-rows);
+    grid-template-rows: subgrid;
+  }
+  [data-report-region] .option-compare-face {
+    display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+  }
+  /* 観点の名前は見出しの列が見せるので、値のセルでは読み上げにだけ残す。 */
+  [data-report-region] .option-compare-criterion {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

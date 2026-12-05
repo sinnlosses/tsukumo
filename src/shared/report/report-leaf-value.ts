@@ -162,6 +162,7 @@ function captionKindOf(block: LeafComponent): CaptionKind | undefined {
     case "svg":
     case "timeline":
     case "stats":
+    case "optionCompare":
       return "figure"
     case "table":
     case "matrix":

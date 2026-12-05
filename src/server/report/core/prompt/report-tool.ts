@@ -5,6 +5,7 @@
 // 関所が止めるのは、背景の仕事が走っていないのに `report` を呼ばずに本文を書いて止まろうとしたターンだけで、`report` で渡し直させる。
 // `report` の呼び出しそのものの検査と差し戻しは `ReportReview` が持つ。
 
+import type { NON_DIAGRAM_PLACED_KINDS } from "../../../../shared/report/a2ui-report-catalog.ts"
 import {
   MIN_FIGURE_PROSE_CHARS,
   MIN_FIGURE_STEPS,
@@ -58,12 +59,14 @@ export const REPORT_FIELD_DESCRIPTIONS = {
 } as const
 
 /**
- * `report` の `figure` 引数（レポートの図1つか、置かない理由）の説明。
- * 図を置く条件はここだけが持つ。描かれる位置と作業のレポートの最小形は `REPORT_FIELD_CARD_NOTES` が持つ。
- * 図の部品ごとの使いどころは部品カード（`partCardOf`）が持つ。
+ * `report` の `figure` 引数（主役の部品1つ）の説明。
+ * 主役の部品と図を置く条件はここだけが持つ。描かれる位置と作業のレポートの最小形は `REPORT_FIELD_CARD_NOTES` が持つ。
+ * 部品ごとの使いどころは部品カード（`partCardOf`）が持つ。
  */
 export function reportFigureDescription(preference: FigurePreference): string {
-  const head = "図1つ（図の部品の ID。同じ部品を節には置かない）。"
+  const head =
+    "主役の部品1つ（部品の ID。同じ部品を節には置かない）。" +
+    `題材が次に当たれば、図の設定によらずその部品を主役にする: ${Object.values(LEAD_PART_USES).join("・")}。`
   const parts = "図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）"
   const notFigure = "表（Table）・箇条書きは図の部品ではないので、節に置く。"
   const conditions =
@@ -80,6 +83,11 @@ export function reportFigureDescription(preference: FigurePreference): string {
     "図を先に決め、表と文は図に載らない細部だけにする。"
   )
 }
+
+/** 図でない主役の部品ごとの使いどころの句。 */
+const LEAD_PART_USES = {
+  optionCompare: "案の比較と採否は OptionCompare",
+} as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>
 
 /**
  * `report` の `Section` の部品の説明。

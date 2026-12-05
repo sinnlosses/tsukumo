@@ -46,6 +46,18 @@ const section = (id: string, children: readonly string[]) => ({
   children,
 })
 
+const optionCompare = (id: string, pictures: readonly string[]) => ({
+  id,
+  component: "OptionCompare",
+  title: "架空の案の比較",
+  options: pictures.map((picture, index) => ({
+    name: `架空の案${String(index + 1)}`,
+    summary: "架空の要旨",
+    picture,
+  })),
+  criteria: [{ name: "架空の観点", values: pictures.map(() => "架空の値") }],
+})
+
 describe("a2uiStructureFaults の外した基本の部品", () => {
   it.each([
     { name: "Row", part: { id: "x", component: "Row", children: ["p"] } },
@@ -109,6 +121,17 @@ describe("a2uiStructureFaults の figure に置けない内容部品", () => {
 describe("a2uiStructureFaults", () => {
   it("正しい一覧は違反を返さない", () => {
     expect(a2uiStructureFaults(VALID)).toEqual([])
+  })
+
+  it("図でない主役の部品の OptionCompare は Report.figure に置いても違反にならない", () => {
+    expect(
+      a2uiStructureFaults([
+        report(["s"], { figure: "oc" }),
+        section("s", ["p"]),
+        paragraph("p"),
+        optionCompare("oc", ["shots/架空.png", ""]),
+      ]),
+    ).toEqual([])
   })
 
   it.each([
@@ -185,6 +208,26 @@ describe("a2uiStructureFaults", () => {
             { kind: "points", points: ["架空の後"] },
           ],
         },
+      ],
+      faults: [{ kind: "unreferenced-component", pointer: "/components/3" }],
+    },
+    {
+      name: "案の画像を持つ未参照の OptionCompare",
+      components: [
+        report(["s"]),
+        section("s", ["p"]),
+        paragraph("p"),
+        optionCompare("oc", ["shots/架空.png", ""]),
+      ],
+      faults: [{ kind: "unreferenced-image", pointer: "/components/3" }],
+    },
+    {
+      name: "案の画像を持たない未参照の OptionCompare",
+      components: [
+        report(["s"]),
+        section("s", ["p"]),
+        paragraph("p"),
+        optionCompare("oc", ["", ""]),
       ],
       faults: [{ kind: "unreferenced-component", pointer: "/components/3" }],
     },

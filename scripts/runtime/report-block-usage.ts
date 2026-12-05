@@ -29,8 +29,8 @@ import { REPORT_SHAPE_TAGS } from "../../src/server/report/core/usage/report-usa
 import { LEAF_COMPONENT_FIELDS } from "../../src/server/report/core/usage/report-usage.ts"
 import {
   LEAF_COMPONENT_KIND_LIST,
+  PLACED_FIGURE_KINDS,
   REPORT_FIGURE_NONE_REASONS,
-  reportFigureSchema,
 } from "../../src/shared/report/a2ui-report-catalog.ts"
 import { REPORT_MERMAID_KINDS } from "../../src/shared/report/report-block-diagram.ts"
 import { listBlockSchema } from "../../src/shared/report/report-block-prose.ts"
@@ -70,9 +70,7 @@ const USAGE = `使い方:
 const INCLUDE_FAKE_FLAG = "--include-fake"
 
 /** `figure` の表に出す種類。0件でも出す。 */
-const FIGURE_KINDS: readonly string[] = reportFigureSchema.options.map(
-  (option) => option.shape.kind.value,
-)
+const FIGURE_KINDS: readonly string[] = [...PLACED_FIGURE_KINDS, "none"]
 
 /** `figure` を省いた回・記録前の行・形の崩れ（記録から区別できない）。 */
 const UNRECORDED_REASON = "unrecorded"

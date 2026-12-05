@@ -4,8 +4,8 @@
 import { z } from "zod"
 
 import {
+  PLACED_FIGURE_KINDS,
   REPORT_FIGURE_NONE_REASONS,
-  reportFigureSchema,
 } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { REPORT_ARGUMENT_FIELDS } from "../../../../shared/report/report-argument-size.ts"
 import { REPORT_GENRES, reportTaskSchema } from "../../../../shared/report/report-task.ts"
@@ -86,11 +86,7 @@ const reportShapeTagUsageSchema = z
 
 export type ReportShapeTagUsage = z.infer<typeof reportShapeTagUsageSchema>
 
-const FIGURE_KINDS = reportFigureSchema.options
-  .map((option) => option.shape.kind.value)
-  .filter((kind): kind is Exclude<typeof kind, "none"> => kind !== "none")
-
-const figureKindFields = { figureKind: z.literal(FIGURE_KINDS) }
+const figureKindFields = { figureKind: z.literal(PLACED_FIGURE_KINDS) }
 
 const noneFigureFields = {
   figureKind: z.literal("none"),
@@ -98,7 +94,7 @@ const noneFigureFields = {
 }
 
 /**
- * `figure` の欄の記録（版6から）。`figureKind` は図の部品の `kind` か `none`、`noneReason` は `none` のときだけ。
+ * `figure` の欄の記録（版6から）。`figureKind` は主役の部品の `kind` か `none`、`noneReason` は `none` のときだけ。
  * 中身は持たない。
  */
 const reportFigureUsageSchema = z.union([

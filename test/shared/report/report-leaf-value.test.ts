@@ -147,4 +147,26 @@ describe("reportLeafLayoutOf", () => {
       { kind: "table", ordinal: 2 },
     ])
   })
+
+  it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
+    const optionCompare: LeafComponent = {
+      kind: "optionCompare",
+      title: "架空の置き場の2案",
+      options: [
+        { name: "案A", summary: "架空の要旨", picture: "", verdict: "recommend" },
+        { name: "案B", summary: "架空の要旨", picture: "" },
+      ],
+      criteria: [{ name: "架空の観点", values: ["架空の値", "架空の値"] }],
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([barPlot(), optionCompare, table()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "figure", ordinal: 1 },
+      { kind: "figure", ordinal: 2 },
+      { kind: "table", ordinal: 1 },
+    ])
+  })
 })

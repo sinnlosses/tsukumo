@@ -3,6 +3,7 @@
 
 @import "./interactive-view.css";
 @import "./chart-grid-leaf.css";
+@import "./option-compare-leaf.css";
 @import "./table-badge.css";
 @import "./table-detail.css";
 @import "./verdict-badge.css";

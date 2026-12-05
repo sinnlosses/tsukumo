@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
-import type { z } from "zod"
+import { z } from "zod"
 
 import { isMainImageFileRead } from "../../../../../src/server/report/core/usage/report-usage.ts"
+import { a2uiReportComponentSchema } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { compareSideSchema } from "../../../../../src/shared/report/report-block-diagram.ts"
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 import type { ReportCheck } from "../../../../../src/shared/report/report-check.ts"
 import type { ToolStartedEvent } from "../../../../../src/shared/session/session-event.ts"
+import { reportInput } from "../../../../fixture/a2ui-report.ts"
 import { reportEvent, reportOfDrawn } from "../../../../fixture/report-event.ts"
 import { usageEntryOf, usageEntryOfBlocks } from "../../../../fixture/report-usage-entry.ts"
 import { checkedOptionalToolUseId, checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
@@ -441,6 +443,36 @@ describe("reportUsageEntryOf", () => {
           (event) => usageEntryOf(event).pattern,
         ),
       ).toEqual(["change", "halt", "none"])
+    })
+
+    it("主役の欄の選択肢の比較は種類を optionCompare で持ち、推奨の印なら proposal、採否の印なら decision", () => {
+      const entryWith = (verdicts: readonly ("recommend" | "adopt" | "reject" | undefined)[]) =>
+        usageEntryOf(
+          reportEvent({
+            components: z.array(a2uiReportComponentSchema).parse(
+              reportInput({
+                figure: {
+                  kind: "optionCompare",
+                  title: "架空の2案",
+                  options: verdicts.map((verdict, index) => ({
+                    name: `架空の案${String(index + 1)}`,
+                    summary: "架空の要旨",
+                    ...(verdict === undefined ? {} : { verdict }),
+                  })),
+                  criteria: [{ name: "架空の観点", values: verdicts.map(() => "架空の値") }],
+                },
+              }).components,
+            ),
+          }),
+        )
+      const proposed = entryWith(["recommend", undefined])
+      const decided = entryWith(["adopt", "reject"])
+
+      expect([proposed.figure, decided.figure]).toEqual([
+        { figureKind: "optionCompare" },
+        { figureKind: "optionCompare" },
+      ])
+      expect([proposed.pattern, decided.pattern]).toEqual(["proposal", "decision"])
     })
   })
 })

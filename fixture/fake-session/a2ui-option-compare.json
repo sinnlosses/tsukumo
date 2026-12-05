@@ -1,0 +1,115 @@
+{
+  "name": "a2ui-option-compare",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "絞り込みの置き場所を 3 案で比較して（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-option-compare",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: 絞り込みの置き場所は、案A（検索欄の下の札）を推奨する。",
+              "3 案の見本を作成し、画面の広さ・操作の整合・スマホ幅・工数の 4 観点で比較した。"
+            ],
+            "figure": "oc",
+            "children": ["s1"],
+            "closing": {
+              "text": "3 案の見本から見てね。",
+              "expression": "proud"
+            }
+          },
+          {
+            "id": "oc",
+            "component": "OptionCompare",
+            "title": "絞り込みの置き場所の 3 案",
+            "options": [
+              {
+                "name": "案A 検索欄の下の札",
+                "summary": "条件を札で並べ、札の ✕ で解除する",
+                "picture": "report-image-fixture/before.png",
+                "verdict": "recommend"
+              },
+              {
+                "name": "案B 左の列",
+                "summary": "条件の一覧を左の列に常設する",
+                "picture": "report-image-fixture/after.png"
+              },
+              {
+                "name": "案C 検索欄の中",
+                "summary": "条件を検索欄の中の語として入れる",
+                "picture": "report-image-fixture/same-before.png"
+              }
+            ],
+            "criteria": [
+              {
+                "name": "画面の広さ",
+                "values": [
+                  { "status": "ok", "text": "一覧の幅を保つ" },
+                  { "status": "ng", "text": "一覧が 140px 狭くなる" },
+                  { "status": "ok", "text": "一覧の幅を保つ" }
+                ]
+              },
+              {
+                "name": "操作の整合",
+                "values": [
+                  { "status": "ok", "text": "今の札の操作と同じ" },
+                  { "status": "ok", "text": "設定画面の列と同じ" },
+                  { "status": "warn", "text": "文字の入力と競合する" }
+                ]
+              },
+              {
+                "name": "スマホ幅",
+                "values": [
+                  { "status": "ok", "text": "折り返して収まる" },
+                  { "status": "ng", "text": "列が収まらない" },
+                  { "status": "warn", "text": "条件 2 件で満杯になる" }
+                ]
+              },
+              { "name": "工数", "values": ["タスク 2 件", "タスク 3 件", "タスク 4 件"] }
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "案A は 4 観点の全部を満たす",
+            "children": ["p1"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "案A は一覧の幅を変えず、条件が増えても折り返して収まる。案B は条件の一覧性が高いが、スマホ幅では列が収まらない。案C は文字の入力と条件の操作が同じ欄で競合する。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-option-compare",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}
