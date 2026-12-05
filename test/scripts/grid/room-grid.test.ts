@@ -12,6 +12,7 @@ import {
   roomLocations,
   routeRoomGridRequest,
 } from "../../../scripts/grid/room-grid.ts"
+import { GRID_KEY_MESSAGE_KIND } from "../../../src/browser/lib/grid-key.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN_A = "fake0000aaaa1111bbbb2222cccc3333"
@@ -124,7 +125,7 @@ describe("buildRoomGridHtml", () => {
     expect(html).toContain("a&amp;b")
   })
 
-  test("<script> は別れの合図の1つだけで、鍵と読み込みの番号入りの別れの合図の URL が入る", () => {
+  test("<script> は1つで、鍵と読み込みの番号入りの別れの合図の URL と、部屋から渡るキーの受け口が入る", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])
 
@@ -133,6 +134,24 @@ describe("buildRoomGridHtml", () => {
       JSON.stringify(`${ROOM_GRID_LEAVE_PATH}?t=${FAKE_GRID_KEY}&load=3`),
     )
     expect(scripts[0]).toContain("sendBeacon")
+    expect(scripts[0]).toContain(JSON.stringify(GRID_KEY_MESSAGE_KIND))
+  })
+
+  test("部屋に並びの順の番号を振り、コントローラーに格子と番号の札を並べる", () => {
+    const html = buildRoomGridHtml(
+      [room(), room({ port: 7328, name: "若草の間", url: "http://127.0.0.1:7328/" })],
+      PAGE,
+    )
+    const pads = [...html.matchAll(/<label class="grid-pad" for="([^"]+)"[^>]*>([^<]+)<\/label>/g)]
+
+    expect(pads.map((pad) => [pad[1], pad[2]])).toEqual([
+      ["room-focus-none", "格子"],
+      ["room-focus-7327", "1"],
+      ["room-focus-7328", "2"],
+    ])
+    expect(html).toContain(
+      `<span class="room-number">2</span><label class="room-title" for="room-focus-7328">`,
+    )
   })
 
   test("部屋が0件でも壊れず、並べる部屋が無いことを出す", () => {

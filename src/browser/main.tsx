@@ -18,6 +18,7 @@ import { planGearPreferenceMigration } from "./domain/gear-preference-migration.
 import { parseGearPreferenceSeed } from "./domain/gear-preference-seed.ts"
 import { loadMarkdown } from "./features/report/markdown.tsx"
 import { loadTaskBody } from "./features/task-board/deferred-task-body.tsx"
+import { GRID_KEY_MESSAGE_KIND, type GridKeyMessage, gridKeyDigit } from "./lib/grid-key.ts"
 import { reportBrowserError } from "./stores/browser-error-report.ts"
 import {
   holdMigratingGearPreferences,
@@ -54,6 +55,25 @@ window.addEventListener("error", (event) => {
 window.addEventListener("unhandledrejection", (event) => {
   reportBrowserError("unhandledrejection", event.reason)
 })
+
+// tsukumo-grid の格子に iframe で埋め込まれたときだけ、⌃⌥ と数字を格子へ渡す。
+// 格子は別オリジンなので宛先を名指せない。渡すのは数字だけで、会話の中身は載らない。
+if (window.parent !== window) {
+  window.addEventListener(
+    "keydown",
+    (event) => {
+      const digit = gridKeyDigit(event)
+      if (digit === "none") {
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      const message = { kind: GRID_KEY_MESSAGE_KIND, digit } satisfies GridKeyMessage
+      window.parent.postMessage(message, "*")
+    },
+    { capture: true },
+  )
+}
 
 // 最初のレポートとタスクの本文を出す前に読み終えるよう、描き始める前に起こす。
 void loadMarkdown()

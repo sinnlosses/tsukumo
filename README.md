@@ -253,6 +253,7 @@ node scripts/capture/capture-view.ts --scene <場面> --paper-metric  # 紙面�
 tsukumo-grid [N]               # 部屋を iframe の格子に並べていまのホストのタブで開く。N を省くと動いている部屋を並べるだけ（疑似セッションは除く）。
                               #   N（1〜20）を渡すと打った場所で tsukumo を N 個起こして並べ、格子を閉じるか Ctrl-C で子ごと止める
                               #   （子の出力は ~/.tsukumo/grid-log/ の下へ起動トークンを伏せて書き、7日で消す）
+                              #   部屋には番号が付き、⌃⌥1〜9 でその部屋を広げ、⌃⌥0（か同じ番号）で格子に戻る（部屋で打っていても効く）
 pnpm run catalog               # 状態ごとの画面を撮り索引 HTML を書く（--only <名前>・--out・--help。`--` なし）。docs/guide/screen-tour.md
 node scripts/runtime/stop.ts   # 動いている tsukumo を一覧する（--port <n> でそれ1つだけ止める。pkill / killall は
                               #   hook が拒否する。どれも `node src/cli.ts` に見えて区別できないため）
