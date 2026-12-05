@@ -292,6 +292,7 @@ export const MAIN_VIEW_EXAMPLES: readonly ScreenPartExample[] = [
     render: () => (
       <PresentationalReportOutline
         {...OUTLINE_BASE}
+        hiddenTurnCount={3}
         turnRows={[
           {
             id: 1,

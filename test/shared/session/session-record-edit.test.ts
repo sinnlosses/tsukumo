@@ -87,6 +87,47 @@ describe("applySessionEvent", () => {
   })
 })
 
+describe("applySessionEvent（外したターンの数）", () => {
+  function requests(count: number): SessionEvent[] {
+    return Array.from({ length: count }, (_, turn) => requestEvent(`依頼${String(turn)}`))
+  }
+
+  it("依頼が集計期間を超えた数だけ、外したターンの数が増える", () => {
+    const view = apply(...requests(21))
+
+    expect(view.droppedTurnCount).toBe(1)
+    expect(view.records.filter((record) => record.kind === "request")).toHaveLength(20)
+    expect(apply(...requests(23)).droppedTurnCount).toBe(3)
+  })
+
+  it("集計期間を超えなければ外したターンの数は 0 のまま", () => {
+    expect(apply(...requests(20)).droppedTurnCount).toBe(0)
+  })
+
+  it("依頼より前の記録を落としても、外したターンには数えない", () => {
+    const view = apply({ kind: "utterance", text: "依頼より前の本文" }, ...requests(21))
+
+    expect(view.droppedTurnCount).toBe(1)
+  })
+
+  it("/clear（conversation-cleared）で 0 に戻り、そこから数え直す", () => {
+    const cleared = apply(...requests(22), { kind: "conversation-cleared" })
+
+    expect(cleared.droppedTurnCount).toBe(0)
+    expect(
+      requests(21).reduce((state, event) => applySessionEvent(state, event, 0), cleared)
+        .droppedTurnCount,
+    ).toBe(1)
+  })
+
+  it("雑談では集計期間の 100 を超えてから数える", () => {
+    const chat: SessionEvent = { kind: "chat-mode-changed", chat: true }
+
+    expect(apply(chat, ...requests(100)).droppedTurnCount).toBe(0)
+    expect(apply(chat, ...requests(101)).droppedTurnCount).toBe(1)
+  })
+})
+
 describe("applySessionEvent（変更のラベル）", () => {
   const REQUEST = requestEvent()
   const COUNTED: SessionEvent = {

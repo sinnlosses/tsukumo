@@ -15,9 +15,10 @@ import { useSession } from "../../../../../stores/session.ts"
 import { showTurn, useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
+import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
 import { turnSpanLabel, turnSpans, type TurnSpan } from "./domain/turn-span.ts"
-import { useReportOutlineTurns } from "./hooks/use-report-outline-turn-list.ts"
+import { useHiddenTurnCount, useReportOutlineTurns } from "./hooks/use-report-outline-turn-list.ts"
 import styles from "./main-view.module.css"
 
 const UNKNOWN_SPAN: TurnSpan = { kind: "unknown" }
@@ -27,6 +28,7 @@ const WORKING_LABEL = "作業中"
 
 export function TurnList(): ReactElement {
   const turns = useReportOutlineTurns()
+  const hiddenTurnCount = useHiddenTurnCount()
   const records = useSession((session) => session.state.records)
   const spans = turnSpans(records)
   const { activeTurnId } = useTurnSelection()
@@ -45,43 +47,58 @@ export function TurnList(): ReactElement {
   }
 
   return (
-    <ol className={styles["turn-list"]}>
-      {turns.map((entry) => {
-        const working = counting && entry.id === newestTurnId
-        const result = TURN_RESULT_MARKS[entry.result]
-        const spanLabel = working
-          ? `${WORKING_LABEL} ${turnElapsedClock(turn, backgroundTaskCount, now)}`
-          : turnSpanLabel(spans.get(entry.id) ?? UNKNOWN_SPAN, timeZone)
-        return (
-          <li key={entry.id}>
-            <button
-              type="button"
-              className={clsx(styles["turn-list-row"], working && styles["is-working"])}
-              data-result={entry.result}
-              aria-current={entry.id === activeTurnId ? "true" : undefined}
-              aria-label={`${working ? WORKING_LABEL : result.label}: ${entry.title}`}
-              onClick={() => {
-                closeDrawer()
-                showTurn(entry.id)
-              }}
-            >
-              <span className={styles["turn-list-mark"]} aria-hidden="true">
-                {working && phoneWidth ? (
-                  <Spinner className="" />
-                ) : working ? (
-                  TURN_RESULT_MARKS.working.mark
-                ) : (
-                  result.mark
-                )}
-              </span>
-              <span className={styles["turn-list-body"]}>
-                <span className={styles["turn-list-title"]}>{entry.title}</span>
-                {spanLabel !== "" && <span className={styles["turn-list-span"]}>{spanLabel}</span>}
-              </span>
-            </button>
-          </li>
-        )
-      })}
-    </ol>
+    <>
+      {hiddenTurnCount > 0 && (
+        <Text
+          element="p"
+          size="secondary"
+          tone="ink-quiet"
+          weight="inherit"
+          className={styles["turn-list-hidden"]}
+        >
+          これより前の {hiddenTurnCount}&nbsp;件は表示していない
+        </Text>
+      )}
+      <ol className={styles["turn-list"]}>
+        {turns.map((entry) => {
+          const working = counting && entry.id === newestTurnId
+          const result = TURN_RESULT_MARKS[entry.result]
+          const spanLabel = working
+            ? `${WORKING_LABEL} ${turnElapsedClock(turn, backgroundTaskCount, now)}`
+            : turnSpanLabel(spans.get(entry.id) ?? UNKNOWN_SPAN, timeZone)
+          return (
+            <li key={entry.id}>
+              <button
+                type="button"
+                className={clsx(styles["turn-list-row"], working && styles["is-working"])}
+                data-result={entry.result}
+                aria-current={entry.id === activeTurnId ? "true" : undefined}
+                aria-label={`${working ? WORKING_LABEL : result.label}: ${entry.title}`}
+                onClick={() => {
+                  closeDrawer()
+                  showTurn(entry.id)
+                }}
+              >
+                <span className={styles["turn-list-mark"]} aria-hidden="true">
+                  {working && phoneWidth ? (
+                    <Spinner className="" />
+                  ) : working ? (
+                    TURN_RESULT_MARKS.working.mark
+                  ) : (
+                    result.mark
+                  )}
+                </span>
+                <span className={styles["turn-list-body"]}>
+                  <span className={styles["turn-list-title"]}>{entry.title}</span>
+                  {spanLabel !== "" && (
+                    <span className={styles["turn-list-span"]}>{spanLabel}</span>
+                  )}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </>
   )
 }

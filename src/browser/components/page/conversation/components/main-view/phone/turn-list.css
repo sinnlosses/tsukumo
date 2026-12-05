@@ -67,6 +67,11 @@
   font-family: var(--font-mono);
   font-size: var(--font-label);
 }
+/* 一覧の手前の、それより前のやり取りを出していないことの1行。字の段・色は `Text` が持つ。左端は一覧と行の余白を足して行の印にそろえる。 */
+.turn-list-hidden {
+  margin: 0;
+  padding: var(--stack-tight) calc(var(--inline-control) + var(--inline-group));
+}
 .turn-list-empty {
   margin: 0;
   padding: var(--space-md) var(--space-2xl);

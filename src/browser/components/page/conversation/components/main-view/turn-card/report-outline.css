@@ -214,6 +214,14 @@
   min-width: 24px;
   padding: var(--space-xs);
 }
+/* 一覧の先頭の、それより前のやり取りを出していないことの1行。字の段・色は `Text` が持つ。左端はやり取りの行の印にそろえる。
+   列の幅では2行に折れるので、文節で割って行の長さをそろえる（末尾の1字だけが次の行へ落ちないように）。 */
+.outline-hidden-turns {
+  margin: 0;
+  padding: var(--stack-tight) var(--gutter-region);
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
 /* やり取り1件ぶん（やり取りの行と、見ているやり取りなら子の見出しの行）。
    見ているやり取りは子の行ごと面に載せる。 */
 .outline-turn-group {

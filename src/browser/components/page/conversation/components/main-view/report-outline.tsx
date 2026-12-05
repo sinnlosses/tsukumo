@@ -10,7 +10,7 @@ import { useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../../stores/turn-selection.ts"
 import { useMainViewContent } from "../../stores/main-view-content.ts"
-import { useReportOutlineTurns } from "./hooks/use-report-outline-turn-list.ts"
+import { useHiddenTurnCount, useReportOutlineTurns } from "./hooks/use-report-outline-turn-list.ts"
 import { useReportOutline } from "./hooks/use-report-outline.ts"
 import { useSessionOutline } from "./hooks/use-session-outline.ts"
 import { OutlineBand, PresentationalReportOutline } from "./presentational-report-outline.tsx"
@@ -54,9 +54,11 @@ function ShownReportOutline(props: { readonly activeTurnId: number }): ReactElem
     onSelectTurn: selectTurn,
   })
   const session = useSessionOutline(outline.collapsed)
+  const hiddenTurnCount = useHiddenTurnCount()
   return (
     <PresentationalReportOutline
       {...outline}
+      hiddenTurnCount={hiddenTurnCount}
       side={session.side}
       sessionCount={session.count}
       sessionBody={<PresentationalSessionOutline {...session} />}

@@ -46,6 +46,16 @@
   （値を出していない取得中は出さない）。ターンの通し番号（`nextTurnId`）はターンの始まりで増えるので別物
 - **避ける言い方**: ターン数（始まった数と区別がつかない）
 
+### 外したターンの数
+
+- **英語識別子**: `droppedTurnCount`（`SessionState.droppedTurnCount`）
+- **定義**: 記録の集計期間（`MAX_SESSION_STATE_TURNS`）から外した、**依頼で始まるターンの数**。依頼より前の記録は数えない。
+  `/clear`（`conversation-cleared`）で 0 に戻る
+- **注記**: 外した記録はどこにも残らないので、やり取りの列と引き出しの「やり取り」が「これより前の n 件は表示していない」と
+  言える材料はこれだけ。ターンの通し番号（`nextTurnId`）は記録を持たないターンの始まりでも進み `/clear` で戻らないので、
+  差を取っても外した数にならない。`MainViewTurn.droppedCount`（やり取りの中で省いた記録の数）とは別物
+- **避ける言い方**: 消えたターン（記録から外すだけで、会話の写しには残る）
+
 ### SDK のターン
 
 - **英語識別子**: `sdkTurn`（`SessionState.sdkTurn`。型は `src/shared/session/turn-progress.ts` の `SdkTurn` で、

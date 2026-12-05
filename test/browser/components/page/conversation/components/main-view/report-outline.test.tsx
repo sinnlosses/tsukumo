@@ -33,6 +33,7 @@ function Outline(props: {
         onSelectSide={() => undefined}
         sessionCount={0}
         sessionBody={undefined}
+        hiddenTurnCount={0}
       />
       <div ref={contentRef}>{props.children}</div>
     </>

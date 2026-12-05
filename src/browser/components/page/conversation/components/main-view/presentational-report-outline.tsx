@@ -11,6 +11,7 @@ import type { ReactElement, ReactNode } from "react"
 import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { TabList } from "../../../../ui/tab-list/tab-list.tsx"
+import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
 import type { OutlineSide } from "../../stores/outline-side.ts"
 import {
@@ -48,6 +49,9 @@ export type OutlineSideModel = {
   readonly sessionBody: ReactNode
 }
 
+/** 並びの前にあって出していないやり取りの数（`useHiddenTurnCount`）。 */
+type HiddenTurnModel = { readonly hiddenTurnCount: number }
+
 /**
  * props はここだけ分解して受ける。
  * ref を持つ入れ物を `props.navRef` の形で描画中に読むと、lint の `react(refs)` が落ちるため。
@@ -69,7 +73,8 @@ export function PresentationalReportOutline({
   onSelectSide,
   sessionCount,
   sessionBody,
-}: ReportOutlineModel & OutlineSideModel): ReactElement {
+  hiddenTurnCount,
+}: ReportOutlineModel & OutlineSideModel & HiddenTurnModel): ReactElement {
   return (
     <nav
       className={styles["outline-nav"]}
@@ -87,9 +92,22 @@ export function PresentationalReportOutline({
       />
       {!collapsed && (
         <div className={styles["outline-list"]} id={OUTLINE_LIST_ID} ref={listRef}>
-          {side === "sessions"
-            ? sessionBody
-            : turnRows.map((turn) => (
+          {side === "sessions" ? (
+            sessionBody
+          ) : (
+            <>
+              {hiddenTurnCount > 0 && (
+                <Text
+                  element="p"
+                  size="secondary"
+                  tone="ink-quiet"
+                  weight="inherit"
+                  className={styles["outline-hidden-turns"]}
+                >
+                  これより前の {hiddenTurnCount}&nbsp;件は表示していない
+                </Text>
+              )}
+              {turnRows.map((turn) => (
                 <div
                   key={turn.id}
                   className={clsx(
@@ -108,6 +126,8 @@ export function PresentationalReportOutline({
                   )}
                 </div>
               ))}
+            </>
+          )}
         </div>
       )}
     </nav>

@@ -5,11 +5,12 @@ import { zip } from "remeda"
 
 import { conversationMoment } from "../../../../../../../shared/session/conversation-moment.ts"
 import { turnAsides } from "../../../../../../../shared/session/main-view-shape.ts"
-import { useMainViewTurns } from "../../../../../../stores/main-view-turn.ts"
+import { mainViewTurnsOf, useMainViewTurns } from "../../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { headedSectionIdsOfTurn } from "../../../domain/headed-section.ts"
 import { outlineReportOf, type OutlineReport } from "../../../domain/outline-report-row.ts"
 import { turnResultsOf, type TurnResult } from "../../../domain/turn-result.ts"
+import { hiddenTurnCount } from "../domain/hidden-turn-count.ts"
 import { turnTitle } from "../domain/turn-title.ts"
 
 /** やり取り1件。題・結果・脇の話の数。 */
@@ -34,4 +35,15 @@ export function useReportOutlineTurns(): readonly ReportOutlineTurnEntry[] {
     headedSectionIds: headedSectionIdsOfTurn(turn),
     report: outlineReportOf(turn),
   }))
+}
+
+/** {@link useReportOutlineTurns} の並びより前にあって、並びに出していないやり取りの数。 */
+export function useHiddenTurnCount(): number {
+  return useSession((session) =>
+    hiddenTurnCount(
+      session.state.droppedTurnCount,
+      session.state.records,
+      mainViewTurnsOf(session.state).map((turn) => turn.id),
+    ),
+  )
 }

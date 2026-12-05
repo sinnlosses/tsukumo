@@ -37,6 +37,12 @@ export function renderMainView(
   return renderPage()
 }
 
+/** イベントを畳んだ姿をそのまま描く（記録の外の欄も畳みの結果で試すとき）。 */
+export function renderMainViewOf(state: SessionState): RenderResult {
+  putSession(state)
+  return renderPage()
+}
+
 /** `hello` がまだ届いていない姿（`useSession` の初期値のまま）で描く。 */
 export function renderMainViewBeforeHello(): RenderResult {
   act(() => {

@@ -5,6 +5,7 @@ import { useInquiryDraft } from "../../../../../../../src/browser/components/pag
 import { useOutlineSide } from "../../../../../../../src/browser/components/page/conversation/stores/outline-side.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
+import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
 import type { SessionRecord } from "../../../../../../../src/shared/session/session-record.ts"
 import type { SessionState } from "../../../../../../../src/shared/session/session-state.ts"
 import {
@@ -13,11 +14,14 @@ import {
   press,
   renderMainView,
   renderMainViewBeforeHello,
+  renderMainViewOf,
   stepTurn,
   threeTurns,
   title,
 } from "../../../../../../fixture/main-view.tsx"
+import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import { detailRecord, requestRecord } from "../../../../../../fixture/session-record.ts"
+import { apply } from "../../../../../../fixture/session-state.ts"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -200,6 +204,46 @@ describe("MainView（やり取りの列: やり取りと見出しの2段）", ()
         .getByRole("tab", { name: /やり取り/ })
         .getAttribute("aria-selected"),
     ).toBe("true")
+  })
+
+  describe("集計期間から外したやり取りがあるとき", () => {
+    const HIDDEN_LINE = /^これより前の \d+ 件は表示していない$/u
+
+    function requests(count: number): SessionEvent[] {
+      return Array.from({ length: count }, (_, turn) => requestEvent(`架空の依頼${String(turn)}`))
+    }
+
+    function hiddenLine(): HTMLElement | null {
+      return within(screen.getByRole("navigation", { name: "やり取り" })).queryByText(HIDDEN_LINE)
+    }
+
+    it("依頼が 21 件あると、やり取り側の一覧の先頭に外した数の1行が出る", () => {
+      chooseOutlineOpen()
+      renderMainViewOf(apply(...requests(21)))
+
+      const line = hiddenLine()
+      expect(line?.textContent).toBe("これより前の 1 件は表示していない")
+      expect(line?.nextElementSibling?.querySelector("[data-outline-turn]")?.textContent).toContain(
+        "架空の依頼1",
+      )
+      expect(outlineTurnRows()).toHaveLength(20)
+    })
+
+    it("依頼が 20 件までなら出ない", () => {
+      chooseOutlineOpen()
+      renderMainViewOf(apply(...requests(20)))
+
+      expect(outlineTurnRows()).toHaveLength(20)
+      expect(hiddenLine()).toBeNull()
+    })
+
+    it("セッション側を開いているあいだは出ない", () => {
+      chooseOutlineOpen()
+      renderMainViewOf(apply(...requests(21)))
+      pressSessionTab()
+
+      expect(hiddenLine()).toBeNull()
+    })
   })
 
   it("hello 待ちのあいだは、帯が出ない", () => {

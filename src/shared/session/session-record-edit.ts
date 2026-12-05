@@ -132,20 +132,24 @@ export function withReportMap(
  * 直近何ターンぶんだけを残す。ターンの境目は `request`（{@link splitIntoTurns}）なので、古いターンから数えて集計期間の外に出たものをまとめて落とす。
  * 集計期間の広さは `chatMode` で選ぶ（{@link MAX_SESSION_STATE_TURNS}）。
  * 依頼より前の記録はターンに数えず、集計期間を超えて古いターンを落とすときに一緒に落とす。
+ * `dropped` は今回落とした、依頼で始まるターンの数（依頼より前の記録は数えない）。
  */
 export function trimToRecentTurns(
   records: readonly SessionRecord[],
   chatMode: boolean,
-): readonly SessionRecord[] {
+): { readonly records: readonly SessionRecord[]; readonly dropped: number } {
   const limit = chatMode ? MAX_SESSION_STATE_TURNS.chat : MAX_SESSION_STATE_TURNS.work
   const turns = splitIntoTurns(records).flatMap((turn) =>
     turn.kind === "pre-request" ? [] : [turn],
   )
   if (turns.length <= limit) {
-    return records
+    return { records, dropped: 0 }
   }
 
-  return turns.slice(-limit).flatMap((turn) => [turn.request, ...turn.records])
+  return {
+    records: turns.slice(-limit).flatMap((turn) => [turn.request, ...turn.records]),
+    dropped: turns.length - limit,
+  }
 }
 
 function isReportOf(

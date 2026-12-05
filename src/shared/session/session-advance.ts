@@ -171,10 +171,8 @@ const SESSION_EVENT_FOLDS = {
     ),
   "setting-confirmed": (state, event, at) =>
     withConfirmedMark(withConfirmedValue(state, event), event, at),
-  request: (state, event, at) => ({
-    ...beginTurn(state, at),
-    workflowRuns: withoutEndedWorkflowRuns(state.workflowRuns),
-    records: trimToRecentTurns(
+  request: (state, event, at) => {
+    const trimmed = trimToRecentTurns(
       [
         ...state.records,
         {
@@ -186,8 +184,14 @@ const SESSION_EVENT_FOLDS = {
         },
       ],
       state.chatMode,
-    ),
-  }),
+    )
+    return {
+      ...beginTurn(state, at),
+      workflowRuns: withoutEndedWorkflowRuns(state.workflowRuns),
+      records: trimmed.records,
+      droppedTurnCount: state.droppedTurnCount + trimmed.dropped,
+    }
+  },
   aside: (state, event, at) => ({
     ...beginAside(state, at),
     records: [
@@ -332,6 +336,7 @@ const SESSION_EVENT_FOLDS = {
     speechCalledInTurn: false,
     sdkTurn: clearedSdkTurn(state.sdkTurn),
     records: [],
+    droppedTurnCount: 0,
     partialUtterance: "",
     welcomeGreeting: { kind: "none" },
   }),

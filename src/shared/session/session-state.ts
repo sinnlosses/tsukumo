@@ -133,6 +133,11 @@ export type SessionState = {
    */
   readonly nextTurnId: number
   /**
+   * 集計期間（`MAX_SESSION_STATE_TURNS`）から外して記録に無い、依頼で始まるターンの数。`/clear`（`conversation-cleared`）で 0 に戻る。
+   * `nextTurnId` からは導けない（あちらは記録を持たないターンの始まりでも進み、`/clear` で戻らない）。
+   */
+  readonly droppedTurnCount: number
+  /**
    * タスク一覧。`tasks-changed` が届くまでは `{ kind: "loading" }`（{@link TaskSummaryResult}）。
    */
   readonly tasks: TaskSummaryResult
@@ -296,6 +301,7 @@ export const INITIAL_SESSION_STATE: SessionState = {
   turn: { kind: "idle" },
   finishedTurnCount: 0,
   nextTurnId: 0,
+  droppedTurnCount: 0,
   tasks: { kind: "loading" },
   recommendation: [],
   welcomeGreeting: { kind: "none" },
