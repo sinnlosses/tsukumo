@@ -11,12 +11,8 @@ import clsx from "clsx"
 import { CircleX, TriangleAlert } from "lucide-react"
 import type { ReactElement } from "react"
 
-import {
-  clockTime,
-  dayAwareClockTime,
-  localTimeZoneId,
-  zonedDateTime,
-} from "../../../../utils/clock.ts"
+import { useNowWhile } from "../../../../stores/clock.ts"
+import { dayAwareClockTime } from "../../../../utils/clock.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { RefreshIcon } from "../../../ui/icon/icon.tsx"
 import {
@@ -39,6 +35,7 @@ export function PlanUsageRow(props: {
   readonly currentMeter?: UsageMeterId
 }): ReactElement {
   const { state, fetching, retry } = props.planUsage
+  const now = useNowWhile(true)
   const windows = windowsOf(state)
 
   return (
@@ -52,7 +49,7 @@ export function PlanUsageRow(props: {
             fetching && styles["plan-usage-row-status-fetching"],
           )}
         >
-          {headerText(state, fetching)}
+          {headerText(state, fetching, now)}
         </span>
         <Button
           variant="ghost"
@@ -79,13 +76,13 @@ export function PlanUsageRow(props: {
           <PlanUsageWindowRow
             label="5時間"
             window={windows.fiveHour}
-            resetLabel={resetText(windows.fiveHour, state)}
+            resetLabel={resetText(windows.fiveHour, state, now)}
             current={props.currentMeter === "five-hour"}
           />
           <PlanUsageWindowRow
             label="7日"
             window={windows.sevenDay}
-            resetLabel={resetText(windows.sevenDay, state)}
+            resetLabel={resetText(windows.sevenDay, state, now)}
             current={props.currentMeter === "seven-day"}
           />
           {modelWindowsOf(state).map((window) => (
@@ -93,7 +90,7 @@ export function PlanUsageRow(props: {
               key={window.name}
               label={window.name}
               window={window}
-              resetLabel={resetText(window, state)}
+              resetLabel={resetText(window, state, now)}
               current={props.currentMeter === modelMeterId(window.name)}
             />
           ))}
@@ -160,15 +157,15 @@ function PlanUsageWindowRow(props: {
 }
 
 /** 見出しの右に出す時刻・状態の字。 */
-function headerText(state: PlanUsageState, fetching: boolean): string {
+function headerText(state: PlanUsageState, fetching: boolean, now: number): string {
   if (fetching) {
     return FETCHING_TEXT
   }
   if (state.kind === "ready") {
-    return `${clockTime(zonedDateTime(state.takenAt, localTimeZoneId()))} 時点`
+    return `${dayAwareClockTime(state.takenAt, now)} 時点`
   }
   if (state.kind === "unavailable" && state.takenAt !== undefined) {
-    return `${clockTime(zonedDateTime(state.takenAt, localTimeZoneId()))} に失敗`
+    return `${dayAwareClockTime(state.takenAt, now)} に失敗`
   }
   return TIME_PLACEHOLDER
 }
@@ -179,8 +176,10 @@ function percentageText(window: WindowDisplay): string {
     : `${String(Math.round(window.utilization))}%`
 }
 
-function resetText(window: WindowDisplay, state: PlanUsageState): string {
-  return window.resetsAt === undefined || state.kind !== "ready"
-    ? TIME_PLACEHOLDER
-    : `${dayAwareClockTime(window.resetsAt, state.takenAt)}に戻る`
+function resetText(window: WindowDisplay, state: PlanUsageState, now: number): string {
+  if (window.resetsAt === undefined || state.kind !== "ready") {
+    return TIME_PLACEHOLDER
+  }
+  const at = dayAwareClockTime(window.resetsAt, now)
+  return window.resetsAt > now ? `${at}に戻る` : `${at}に戻った`
 }
