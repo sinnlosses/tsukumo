@@ -7,9 +7,16 @@
 // `Lightbox` の拡大は画面に収めた大きさが下限なので、それより小さく見せる分はこの部品が持つ。
 // 拡大していない間の ctrl 付きのホイール（トラックパッドのピンチ）を `Lightbox` より先に受け、
 // 収めた大きさに対する割合を変える。割合が 1 に戻ってからは `Lightbox` の拡大に渡す。
+//
+// タッチの2本指は `Lightbox` が window の capture で読むので、先に受けて止めることができない。
+// 指の間隔が置いたときより狭い間だけ割合を下げ、同じ指で `Lightbox` が描く下限の先の行き過ぎを隠す。
+// 広げる側は `Lightbox` の拡大に任せる（置いたときの間隔で両者の大きさが一致し、途切れずに繋がる）。
+// 指を離したら `Lightbox` の戻りのアニメーションを終わらせてから隠しを外す。
+// 戻りの途中で次の指が始まると、`Lightbox` がその途中の大きさから続け、隠しを外したときに幅が飛ぶ。
 
 import { Lightbox } from "@astryxdesign/core/Lightbox"
-import { type ReactElement, type ReactNode, useState } from "react"
+import clsx from "clsx"
+import { type ReactElement, type ReactNode, useEffectEvent, useState } from "react"
 
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import styles from "./image-zoom.module.css"
@@ -18,6 +25,8 @@ const HEADING = "画像の拡大"
 
 /** 収めた大きさに対する割合の下限。 */
 const MIN_FIT = 0.3
+
+const LIGHTBOX_IMAGE = "[data-lightbox-page-media] img"
 
 // ホイールの量 1 あたりの変化。トラックパッドのピンチ 1 回（量の合計がおよそ 100）で半分ほどになる。
 const FIT_SENSITIVITY = 0.007
@@ -46,6 +55,12 @@ type ImageZoomProps = {
   readonly caption?: ReactNode
 }
 
+/** 2本指を置いたときの間隔と割合。指が2本でなくなるまで持つ。 */
+type PinchStart = { readonly distance: number; readonly fit: number }
+
+/** 絵の原寸（CSS px）。 */
+type NaturalSize = { readonly width: number; readonly height: number }
+
 /** 開いた状態で組み立てられる部品。閉じるときは呼び出し側がこの部品ごと外す。 */
 export function ImageZoom(props: ImageZoomProps): ReactElement {
   // 読めなかったか。開くたびに組み立て直す部品なので、閉じて開き直せばまた原寸を取りに行く。
@@ -63,8 +78,22 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
   }, [hasSubstitute, props.src])
 
   const [dialog, setDialog] = useState<HTMLDialogElement>()
-  // 収めた大きさに対する割合。開くたびに組み立て直すので、開き直せば 1 に戻る。
+  // 収めた大きさ（原寸と器の小さいほう）に対する割合。開くたびに組み立て直すので、開き直せば 1 に戻る。
   const [fit, setFit] = useState(1)
+  const [natural, setNatural] = useState<NaturalSize>()
+
+  useExternalSync(() => {
+    if (dialog === undefined) {
+      return
+    }
+    // load は泡立たないので capture で受ける。代わりの絵に替わったときも届く。
+    const read = (): void => setNatural(lightboxNaturalSize(dialog))
+    read()
+    dialog.addEventListener("load", read, { capture: true })
+    return () => {
+      dialog.removeEventListener("load", read, { capture: true })
+    }
+  }, [dialog])
 
   useExternalSync(() => {
     if (dialog === undefined) {
@@ -96,11 +125,82 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
     }
   }, [dialog, fit])
 
+  const [veiled, setVeiled] = useState(false)
+  const readFit = useEffectEvent((): number => fit)
+
+  useExternalSync(() => {
+    if (dialog === undefined) {
+      return
+    }
+    let pinch: PinchStart | undefined
+    let frame: number | undefined
+    const release = (): void => {
+      pinch = undefined
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame)
+      }
+      // 離した時点では `Lightbox` の戻りのアニメーションがまだ積まれていないことがあるので、次のフレームで終わらせる。
+      frame = requestAnimationFrame(() => {
+        finishLightboxAnimations(dialog)
+        if (pinch === undefined) {
+          setVeiled(false)
+        }
+      })
+    }
+    const onTouchStart = (event: TouchEvent): void => {
+      const distance = pinchDistance(event.touches)
+      if (distance === undefined) {
+        if (pinch !== undefined) {
+          release()
+        }
+        return
+      }
+      if (!isLightboxZoomed(dialog)) {
+        pinch = { distance, fit: readFit() }
+      }
+    }
+    const onTouchMove = (event: TouchEvent): void => {
+      const distance = pinchDistance(event.touches)
+      if (pinch === undefined || distance === undefined) {
+        return
+      }
+      const ratio = distance / pinch.distance
+      const shrinking = ratio < 1
+      setFit(shrinking ? Math.max(MIN_FIT, pinch.fit * ratio) : pinch.fit)
+      setVeiled(shrinking)
+    }
+    const onTouchEnd = (event: TouchEvent): void => {
+      if (pinch !== undefined && event.touches.length !== 2) {
+        release()
+      }
+    }
+    const options = { capture: true, passive: true }
+    dialog.addEventListener("touchstart", onTouchStart, options)
+    dialog.addEventListener("touchmove", onTouchMove, options)
+    dialog.addEventListener("touchend", onTouchEnd, options)
+    dialog.addEventListener("touchcancel", onTouchEnd, options)
+    return () => {
+      dialog.removeEventListener("touchstart", onTouchStart, options)
+      dialog.removeEventListener("touchmove", onTouchMove, options)
+      dialog.removeEventListener("touchend", onTouchEnd, options)
+      dialog.removeEventListener("touchcancel", onTouchEnd, options)
+      if (frame !== undefined) {
+        cancelAnimationFrame(frame)
+      }
+    }
+  }, [dialog])
+
   return (
     <Lightbox
       ref={(element) => setDialog(element ?? undefined)}
-      className={styles["image-zoom"]}
-      style={{ "--image-zoom-fit": String(fit) }}
+      className={clsx(styles["image-zoom"], veiled && styles.veiled)}
+      style={{
+        "--image-zoom-fit": String(fit),
+        "--image-zoom-natural-width":
+          natural === undefined ? undefined : `${String(natural.width)}px`,
+        "--image-zoom-natural-height":
+          natural === undefined ? undefined : `${String(natural.height)}px`,
+      }}
       isOpen={true}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
@@ -125,4 +225,29 @@ function nextFit(fit: number, deltaY: number): number {
 // `Lightbox` は拡大している間、写真の箱に aria-pressed="true" を立てる。
 function isLightboxZoomed(dialog: HTMLDialogElement): boolean {
   return dialog.querySelector('[data-lightbox-page-media][aria-pressed="true"]') !== null
+}
+
+function finishLightboxAnimations(dialog: HTMLDialogElement): void {
+  for (const animation of dialog.querySelector(LIGHTBOX_IMAGE)?.getAnimations() ?? []) {
+    animation.finish()
+  }
+}
+
+// 読めていない絵と大きさを持たない svg は、ブラウザが原寸を 0 で返す。
+function lightboxNaturalSize(dialog: HTMLDialogElement): NaturalSize | undefined {
+  const image = dialog.querySelector<HTMLImageElement>(LIGHTBOX_IMAGE)
+  if (image === null || image.naturalWidth === 0 || image.naturalHeight === 0) {
+    return undefined
+  }
+  return { width: image.naturalWidth, height: image.naturalHeight }
+}
+
+/** 指がちょうど2本のときの間隔。 */
+function pinchDistance(touches: TouchList): number | undefined {
+  const first = touches[0]
+  const second = touches[1]
+  if (touches.length !== 2 || first === undefined || second === undefined) {
+    return undefined
+  }
+  return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY)
 }
