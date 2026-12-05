@@ -161,6 +161,7 @@ function toRecord(entry: ReportUsageEntry): ReportUsageRecord {
     hasHowToVerify: entry.hasHowToVerify,
     taskGenre: entry.taskGenre,
     taskOutcome: entry.taskOutcome,
+    pattern: entry.pattern,
     hasFavor: entry.hasFavor,
     hasSourceReference: entry.hasSourceReference,
     shortTable: entry.shortTable,

@@ -83,6 +83,7 @@ describe("createSessionManager", () => {
           at: 1_000,
           sessionId: "claude-session-1",
           figure: { figureKind: "none", noneReason: "unrecorded" },
+          pattern: "none",
           shapeTags: {
             sectionShapeTags: ["unspecified"],
             sectionBlockKinds: [["text"]],

@@ -10,13 +10,14 @@ import {
 import { REPORT_ARGUMENT_FIELDS } from "../../../../shared/report/report-argument-size.ts"
 import { REPORT_GENRES, reportTaskSchema } from "../../../../shared/report/report-task.ts"
 import { toolErrorFieldSchema } from "../../../../shared/report/tool-error-field.ts"
+import { REPORT_PATTERNS } from "./report-pattern.ts"
 
 /**
  * 行の形の版。形か数え方を変えたら上げ、古い行と見分ける。
  * 欄を足したら版を上げ、集計は `MIN_FORMAT_VERSION` より古い行を読まない。
  * 集計は版で分母を切らず、欄を記録した行を分母にする。
  */
-export const REPORT_USAGE_FORMAT_VERSION = 28 satisfies number
+export const REPORT_USAGE_FORMAT_VERSION = 29 satisfies number
 
 /** どの駆動で起こしたプロセスの行か（版19から）。`fake` は疑似セッションで、集計は既定で除く。 */
 const reportUsageDriverSchema = z.enum(["sdk", "fake"])
@@ -168,6 +169,8 @@ const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   taskGenre: z.enum([...REPORT_GENRES, "unspecified", "none"]),
   /** `task` の終わり方。`task` の無いレポートは `none`（版9から）。 */
   taskOutcome: z.enum([...reportTaskSchema.shape.outcome.options, "none"]),
+  /** 主役の欄の種類・図を置かない理由・終わり方から導いた報告のパターン（版29から）。 */
+  pattern: z.enum(REPORT_PATTERNS),
   /** `favor` が空でないか（版9から）。 */
   hasFavor: z.boolean(),
   /** 本文に出典（URL）か `path:line` があるか、`code` の塊に `path` があるか（版9から）。 */

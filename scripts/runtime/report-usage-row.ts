@@ -69,6 +69,8 @@ export const recordSchema = z
     expressionPropCount: z.number().default(0),
     hasKeyFigures: z.boolean().optional(),
     conclusionNumbersWithoutKeyFigures: z.boolean().optional(),
+    /** 報告のパターン（版29から）。 */
+    pattern: z.string().optional(),
   })
   .and(figureFieldSchema)
 export type UsageRecord = z.infer<typeof recordSchema>

@@ -1,7 +1,7 @@
 // `report` の塊の使われ方（`~/.tsukumo/report-usage/<YYYY-MM-DD>.jsonl`）を集計し、
 // 「塊の種類 × レポート数」「塊の欄 × レポート数」「modified のファイルがあるのに前後図も画像も無いレポート」
 // 「段1の図を含むレポート」「画像を読んだのに image が無いレポート」「`figure` の種類 × レポート数」「`none` の理由 × レポート数」
-// 「報告の種類 × レポート数」「種類ごとに必須の塊が無い割合」
+// 「報告の種類 × レポート数」「種類ごとに必須の塊が無い割合」「報告のパターン × レポート数」「報告のパターン × 報告の種類」
 // 「逃げ道の中の記法 × レポート数」「差し戻しの種類 × 回数」を割合つきで出す。
 // 読むのは `MIN_FORMAT_VERSION` 以降の行だけで、それより古い行は捨てる。
 // `keyFigures` の有無と、結論に数が並ぶのに無い割合も、その欄を記録した行が分母。
@@ -39,6 +39,7 @@ import { parseDaysOption } from "../shared/days-option.ts"
 import { argumentCharsSection } from "./argument-chars-section.ts"
 import { table } from "./count-table.ts"
 import { countedSection } from "./counted-section.ts"
+import { patternSection } from "./pattern-section.ts"
 import { rejectionResolutionSection } from "./rejection-resolution-section.ts"
 import {
   type CountedRecord,
@@ -132,6 +133,8 @@ process.stdout.write("\n\n")
 process.stdout.write(howToVerifySection(records))
 process.stdout.write("\n\n")
 process.stdout.write(genreSection(records.filter((record) => record.forTask)))
+process.stdout.write("\n\n")
+process.stdout.write(patternSection(records))
 process.stdout.write("\n\n")
 process.stdout.write(shortTableSection(records))
 process.stdout.write("\n\n")

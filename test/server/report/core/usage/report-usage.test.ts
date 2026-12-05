@@ -385,6 +385,7 @@ describe("reportUsageEntryOf", () => {
       at: 12_345,
       sessionId: "claude-session-9",
       figure: { figureKind: "none", noneReason: "unrecorded" },
+      pattern: "none",
       shapeTags: {
         sectionShapeTags: [],
         sectionBlockKinds: [],

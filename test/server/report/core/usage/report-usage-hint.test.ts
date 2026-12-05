@@ -426,6 +426,22 @@ describe("reportUsageEntryOf", () => {
       expect(entry.hasComparisonOrImage).toBe(true)
       expect(entry.readImageWithoutImageBlock).toBe(false)
     })
+
+    it("報告のパターンを主役の種類と task の終わり方から導いて持つ", () => {
+      const stopped = {
+        kind: "task",
+        id: "架空-1",
+        name: "架空",
+        outcome: "stopped",
+        genre: "work",
+      } as const
+
+      expect(
+        [reportOfDrawn({ figure: image }), reportOfDrawn({ task: stopped }), reportOfDrawn({})].map(
+          (event) => usageEntryOf(event).pattern,
+        ),
+      ).toEqual(["change", "halt", "none"])
+    })
   })
 })
 

@@ -32,6 +32,7 @@ export function reportUsageEntry(
     at: when,
     sessionId,
     figure,
+    pattern: "answer",
     shapeTags: {
       sectionShapeTags: ["cause", "unspecified"],
       sectionBlockKinds: [["table"], ["text"]],

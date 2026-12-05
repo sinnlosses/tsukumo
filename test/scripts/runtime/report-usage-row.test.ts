@@ -66,6 +66,22 @@ describe("集計が読む記録の形", () => {
     expect(old.success && [old.data.parameterCount, old.data.expressionPropCount]).toEqual([0, 0])
   })
 
+  it.each([24, 25, 26, 27, 28])(
+    "報告のパターンの欄が無い版%iの行も読め、パターンは無いと読む",
+    (v) => {
+      const past = recordSchema.safeParse({ v, ...acceptedRow })
+
+      expect(past.success).toBe(true)
+      expect(past.success && past.data.pattern).toBeUndefined()
+    },
+  )
+
+  it("版29の行は報告のパターンを読める", () => {
+    const row = recordSchema.safeParse({ v: 29, ...acceptedRow, pattern: "answer" })
+
+    expect(row.success && row.data.pattern).toBe("answer")
+  })
+
   it("版24までの行の旧い欄の名前（hasBeforeAfterOrImage）と塊の種類（beforeAfter）も、別の名前のまま読める", () => {
     const { hasComparisonOrImage: _renamed, ...rest } = acceptedRow
     const past = recordSchema.safeParse({

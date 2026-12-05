@@ -40,6 +40,7 @@ import {
   notationsInSections,
 } from "../rules/prose/notation.ts"
 import type { ReportRejectionMode } from "../rules/rejection-mode.ts"
+import { type ReportPattern, reportPatternOf } from "./report-pattern.ts"
 import type { ReportFigureUsage, ReportShapeTagUsage } from "./report-usage-record.ts"
 import { emphasisCountOf, hasSourceReference } from "./report-usage-text.ts"
 
@@ -75,6 +76,7 @@ export type ReportUsageEntry = ReportVerifyUsage &
     readonly sessionId: string
     /** `figure` の欄の種類と、`none` の理由。 */
     readonly figure: ReportFigureUsage
+    readonly pattern: ReportPattern
     /** 節ごとの塊の種類。札は常に `unspecified` で、札が許さない塊の数は空（過去の行の列を残している）。 */
     readonly shapeTags: ReportShapeTagUsage
     /** その回に出た塊の種類（`figure` の図を含む。重複無し）。 */
@@ -237,6 +239,7 @@ export function reportUsageEntryOf(
   const drawn = drawnLeaves(outline)
   const own = sectionLeaves(outline)
   const figure = reportFigureOf(components)
+  const task = taskUsageOf(event.task)
   return {
     at,
     sessionId,
@@ -244,6 +247,7 @@ export function reportUsageEntryOf(
       figure.kind === "none"
         ? { figureKind: "none", noneReason: figure.reason }
         : { figureKind: figure.kind },
+    pattern: reportPatternOf(figure, task.taskOutcome),
     shapeTags: {
       sectionShapeTags: outline.sections.map(() => "unspecified"),
       sectionBlockKinds: outline.sections.map((section) => kindsOf(section.leaves)),
@@ -284,7 +288,7 @@ export function reportUsageEntryOf(
     emphasisCount: sumBy(drawn, emphasisCountOf),
     ...graphCountsOf(drawn),
     ...howToVerifyUsageOf(event.checks),
-    ...taskUsageOf(event.task),
+    ...task,
     hasFavor: event.favor.trim() !== "",
     hasSourceReference: own.some(hasSourceReference),
     shortTable: drawn.some((leaf) => leaf.component === "Table" && leaf.rows.length <= 2),
