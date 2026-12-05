@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { useComposerDraft } from "../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import {
@@ -20,6 +20,7 @@ import { putSession } from "../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
   useInquiryFocus.setState(useInquiryFocus.getInitialState(), true)
   useComposerDraft.setState(useComposerDraft.getInitialState(), true)
@@ -67,6 +68,7 @@ describe("useInquiryAnswer の任せる", () => {
   })
 
   it("2問のとき、1問目を任せると送らず次の問へ進み、2問目を選ぶと任せた問と選んだ問を混ぜて送る", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
     const { result, calls } = renderRecording(
       questionPending([question("1問目", ["A案", "B案"]), question("2問目", ["C案", "D案"])]),
     )
@@ -75,6 +77,9 @@ describe("useInquiryAnswer の任せる", () => {
     expect(calls).toEqual([])
     expect(asking(result.current).header).toBe("2問目")
 
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
     act(() => asking(result.current).onChoose("D案"))
     expect(calls).toEqual([
       {

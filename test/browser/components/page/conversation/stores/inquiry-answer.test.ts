@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { useComposerDraft } from "../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import {
@@ -193,15 +193,29 @@ describe("useInquiryAnswer の押した瞬間に答える口", () => {
     expect(calls).toEqual([answered(chosen("B案"))])
   })
 
-  it("2問のとき、1問目は次の問いへ進むだけで送らず、2問目で全問ぶんを送る", () => {
-    const { result, calls } = renderRecording([twoQuestions()])
+  describe("2問のとき", () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
 
-    act(() => asking(result.current).onChoose("A案"))
-    expect(calls).toEqual([])
-    expect(asking(result.current).header).toBe("2問目")
+    it("1問目は次の問いへ進むだけで送らず、直後の2問目の選択肢は受け流し、400ms 過ぎてから選ぶと全問ぶんを送る", () => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      const { result, calls } = renderRecording([twoQuestions()])
 
-    act(() => asking(result.current).onChoose("D案"))
-    expect(calls).toEqual([answered(chosen("A案"), chosen("D案"))])
+      act(() => asking(result.current).onChoose("A案"))
+      expect(calls).toEqual([])
+      expect(asking(result.current).header).toBe("2問目")
+
+      act(() => asking(result.current).onChoose("C案"))
+      expect(calls).toEqual([])
+      expect(asking(result.current).header).toBe("2問目")
+
+      act(() => {
+        vi.advanceTimersByTime(400)
+      })
+      act(() => asking(result.current).onChoose("D案"))
+      expect(calls).toEqual([answered(chosen("A案"), chosen("D案"))])
+    })
   })
 
   it("複数選択では何もしない", () => {

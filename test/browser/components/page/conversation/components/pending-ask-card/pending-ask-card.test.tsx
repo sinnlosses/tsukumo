@@ -13,6 +13,7 @@ import { type CommandSpy, putSession } from "../../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
   useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
   useInquiryFocus.setState(useInquiryFocus.getInitialState(), true)
@@ -200,6 +201,7 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
   })
 
   it("単一選択は押した瞬間に答え、2問なら1問目は進むだけで「n / N」を出す", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
     const calls: unknown[] = []
     renderCard(
       [questionPending([question({ header: "1問目" }), question({ header: "2問目" })])],
@@ -211,6 +213,9 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
     expect(calls).toEqual([])
     expect(screen.getByText("2 / 2")).toBeDefined()
 
+    act(() => {
+      vi.advanceTimersByTime(400)
+    })
     fireEvent.click(screen.getByRole("button", { name: "B案" }))
     expect(calls).toEqual([
       {

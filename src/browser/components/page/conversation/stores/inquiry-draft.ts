@@ -1,5 +1,5 @@
-// お伺いに対して組み立て中の答えと、詳細のサーフェスに出すと触って決めた選択肢を持つ store。
-// どちらもどの答え待ち（`PendingAsk.id`）に対するものかを一緒に持ち、別の答え待ちに替われば読む側が読まない。
+// お伺いに対して組み立て中の答え・問いを進めた直後の印と、詳細のサーフェスに出すと触って決めた選択肢を持つ store。
+// どれもどの答え待ち（`PendingAsk.id`）に対するものかを一緒に持ち、別の答え待ちに替われば読む側が読まない。
 
 import { create } from "zustand"
 
@@ -20,6 +20,8 @@ export type DraftAnswer = {
 type InquiryDraftState = {
   /** どの答え待ち（`PendingAsk.id`）に対して組み立てている答えか。まだ何も触っていなければ undefined。 */
   readonly draft?: { readonly pendingId: string; readonly answer: DraftAnswer }
+  /** 進めた先の問い。立っているあいだ、その問いの選択肢の押下を受け流す。 */
+  readonly choiceHold?: { readonly pendingId: string; readonly index: number }
 }
 
 export const useInquiryDraft = create<InquiryDraftState>()(() => ({ draft: undefined }))
@@ -61,4 +63,21 @@ export function dropSelectionOnWritingStart(): void {
   useInquiryDraft.setState({
     draft: { pendingId: pending.id, answer: { ...stored.answer, selections } },
   })
+}
+
+const CHOICE_HOLD_MS = 400
+
+export function holdChoices(pendingId: string, index: number): void {
+  const hold = { pendingId, index }
+  useInquiryDraft.setState({ choiceHold: hold })
+  setTimeout(() => {
+    if (useInquiryDraft.getState().choiceHold === hold) {
+      useInquiryDraft.setState({ choiceHold: undefined })
+    }
+  }, CHOICE_HOLD_MS)
+}
+
+export function isChoiceHeld(pendingId: string, index: number): boolean {
+  const hold = useInquiryDraft.getState().choiceHold
+  return hold?.pendingId === pendingId && hold.index === index
 }

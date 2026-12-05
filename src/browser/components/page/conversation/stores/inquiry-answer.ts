@@ -31,6 +31,8 @@ import { toolInputText } from "../../../../domain/tool-summary.ts"
 import { useSession, type SessionDispatch } from "../../../../stores/session.ts"
 import { useComposerDraft } from "./composer-draft.ts"
 import {
+  holdChoices,
+  isChoiceHeld,
   useInquiryDraft,
   useInquiryFocus,
   type DraftAnswer,
@@ -89,7 +91,7 @@ type InquiryCommon = {
   /** 戻せない選択肢を選んでいるあいだ `twice`（⏎ だけでは確定せず、⇧⏎ かクリックで確定する）。 */
   readonly confirm: "once" | "twice"
   readonly onToggle: (label: string) => void
-  /** 選んだ瞬間に答える（許可と単一選択。複数選択では使わない）。 */
+  /** 選んだ瞬間に答える（許可と単一選択。複数選択では使わない）。問いが替わった直後の押下は受け流す。 */
   readonly onChoose: (label: string) => void
   readonly onAnswer: () => void
   readonly onBack: () => void
@@ -350,6 +352,7 @@ function questionModel(
           : replaced(draft.answer.writtenAnswers, index, written, ""),
         entrusted: replaced(draft.answer.entrusted, index, entrust, false),
       })
+      holdChoices(pending.id, index + 1)
       return
     }
     void dispatch.session.answer({
@@ -420,7 +423,7 @@ function questionModel(
       })
     },
     onChoose: (label) => {
-      if (question.multiSelect) {
+      if (question.multiSelect || isChoiceHeld(pending.id, index)) {
         return
       }
       advance([label], "")
