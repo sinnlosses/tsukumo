@@ -136,3 +136,4 @@
 | `docs/architecture/adr/0108-phone-work-stream.md`                                    | 狭い画面の作業中を広い画面の流れに寄せる: 本文ごとの中間レポート・声の1件を受ける吹き出し・流れの末尾のいまの行       | 一部置き換え（→ 0109）                                                 |
 | `docs/architecture/adr/0109-phone-redo-answer-on-card-foot.md`                       | 狭い画面の「答え直す」を答えた質問のカードの下端に置く                                                                | 採用                                                                   |
 | `docs/architecture/adr/0110-tsukumo-grid-spawns-rooms.md`                            | `tsukumo-grid [N]` を別の bin にし、打った場所で tsukumo を N 個起こして格子に並べ、閉じたら子ごと止める              | 採用                                                                   |
+| `docs/architecture/adr/0111-hibernate-idle-session-driver.md`                        | アイドルが 30 分続いた部屋は Claude の子プロセスを休止し、次の依頼で同じセッションを `resume` で起こす                | 採用                                                                   |
