@@ -392,6 +392,29 @@ describe("Composer", () => {
     ])
   })
 
+  it("狭い画面で送ると入力欄からフォーカスが外れる", () => {
+    stubPhoneWidth()
+    renderComposer()
+    textArea().focus()
+
+    fireEvent.change(textArea(), { target: { value: "架空の依頼" } })
+    fireEvent.keyDown(textArea(), { key: "Enter", metaKey: true })
+
+    expect(textArea().value).toBe("")
+    expect(document.activeElement).not.toBe(textArea())
+  })
+
+  it("広い画面で送ると入力欄にフォーカスが残る", () => {
+    renderComposer()
+    textArea().focus()
+
+    fireEvent.change(textArea(), { target: { value: "架空の依頼" } })
+    fireEvent.keyDown(textArea(), { key: "Enter", metaKey: true })
+
+    expect(textArea().value).toBe("")
+    expect(document.activeElement).toBe(textArea())
+  })
+
   it("添えられないファイルを選ぶと入力欄のそばに件数と理由が1行出て、字を打つと消える", async () => {
     renderComposer()
     const fileInput = typedElement(

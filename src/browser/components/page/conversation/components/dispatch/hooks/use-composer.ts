@@ -7,7 +7,8 @@
 // - Command+Enter と送信ボタンはバックグラウンドタスクが残っていれば脇の話になる送り方で、Command+Shift+Enter はいつも新しい依頼として送る
 //   （脇の話にするかを決めるのはサーバ。`docs/architecture/display.md`「補足メッセージ」）
 // - 入力欄が空のときの ↑ は、待っているお伺い → 次の一手の並び（開いているとき）の先頭の札 → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
-// - 送信後は入力欄を空にしてフォーカスを残す
+// - 送信後は入力欄を空にし、広い画面ではフォーカスを残し、狭い画面では外す
+//   （`docs/architecture/screen-design/narrow-screen.md`「ソフトウェアキーボードが出たとき」）
 // - 打ちかけは入力が止まったら `localStorage` に保ち（セッションごと・直近10件）、再読み込み後に入力欄が空なら戻す。送信すると消す
 //   （同じセッションのほかのタブで入力欄と同じ文が送られたときも消す）
 // - `/` 補完は前方一致→部分一致、Tab / Enter は確定だけ（送信しない）。選択の上下移動は
@@ -77,7 +78,7 @@ import {
 export type ComposerModel = {
   /** 入力欄の面（`<textarea>` かマークダウンエディタ）に渡すもの。 */
   readonly input: {
-    /** 入力欄のサーフェス。確定・送信のあとにフォーカスを戻し、キャレットを置き直す。 */
+    /** 入力欄のサーフェス。確定・送信のあとにフォーカスを戻し（狭い画面の送信のあとは外し）、キャレットを置き直す。 */
     readonly surfaceRef: RefObject<ComposerSurface | null>
     readonly placeholder: string
     /** 入力欄の名前（読み上げに伝わる。プレースホルダは名前の代わりにならない）。 */
@@ -220,7 +221,11 @@ export function useComposer(): ComposerModel {
     }
     resetPromptImage()
     suggestion.reset()
-    surfaceRef.current?.focus()
+    if (phone) {
+      surfaceRef.current?.blur()
+    } else {
+      surfaceRef.current?.focus()
+    }
   }
 
   const insertTrigger = (trigger: CompletionTrigger): void => {

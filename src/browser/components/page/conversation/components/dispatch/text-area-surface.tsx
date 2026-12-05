@@ -39,6 +39,9 @@ export function TextAreaSurface({
     focus: () => {
       textAreaRef.current?.focus()
     },
+    blur: () => {
+      textAreaRef.current?.blur()
+    },
     caret: () => textAreaRef.current?.selectionStart ?? 0,
     replace: (text, caret) => {
       const area = textAreaRef.current

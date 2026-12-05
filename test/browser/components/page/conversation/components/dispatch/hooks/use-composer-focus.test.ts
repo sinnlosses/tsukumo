@@ -36,6 +36,7 @@ function renderWhileRunning(): () => number {
     focus: () => {
       focused += 1
     },
+    blur: () => {},
     caret: () => 0,
     replace: () => {},
   }
