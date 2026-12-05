@@ -41,7 +41,7 @@ export function requestChips(text: string, tasks?: TaskSummaryResult): RequestCh
   if (first !== undefined && commandMatch !== undefined) {
     const name = (commandMatch[1] ?? "").replace(/^[^:]*:/, "")
     command = `/${name}`
-    lines = [first.slice(commandMatch[0].length), ...lines.slice(1)]
+    lines = [first.slice(commandMatch[0].length).trimStart(), ...lines.slice(1)]
   }
 
   const mentionIndex = command === undefined ? 0 : 1
@@ -82,8 +82,7 @@ export function requestChips(text: string, tasks?: TaskSummaryResult): RequestCh
 
 /** 前後の空行を落とし、字下げは残す。 */
 function proseOf(lines: readonly string[]): string {
-  const cleaned = lines.map((line, index) => (index === 0 ? line.trimStart() : line))
-  const first = cleaned.findIndex((line) => line.trim() !== "")
-  const last = cleaned.findLastIndex((line) => line.trim() !== "")
-  return first === -1 ? "" : cleaned.slice(first, last + 1).join("\n")
+  const first = lines.findIndex((line) => line.trim() !== "")
+  const last = lines.findLastIndex((line) => line.trim() !== "")
+  return first === -1 ? "" : lines.slice(first, last + 1).join("\n")
 }

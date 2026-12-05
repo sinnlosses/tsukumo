@@ -229,17 +229,17 @@ describe("useComposer の Escape（メインビューの根へ移す）", () => 
 })
 
 describe("useComposer の送信", () => {
-  it("Command+Enter で前後の空白を落として送り、下書きを空にする", () => {
+  it("Command+Enter で前後の空行と末尾の空白を落とし、1行目の字下げは残して送り、下書きを空にする", () => {
     const calls: unknown[] = []
     const { result } = renderUseComposer({}, (command) => calls.push(command))
-    type(result, "  架空の依頼  ")
+    type(result, "\n  架空の依頼  \n\n")
 
     expect(press(result, key("Enter", { meta: true })).prevented()).toBe(true)
 
     expect(calls).toEqual([
       {
         procedure: "session.prompt",
-        text: "架空の依頼",
+        text: "  架空の依頼",
         images: [],
         routing: "aside-when-background",
       },
@@ -273,10 +273,13 @@ describe("useComposer の送信", () => {
     ])
   })
 
-  it("空白だけの下書きは送らない", () => {
+  it.each([
+    ["空白", "   "],
+    ["ゼロ幅文字", "\u{200B}\u{2060}\n"],
+  ])("%sだけの下書きは送らない", (_, text) => {
     const calls: unknown[] = []
     const { result } = renderUseComposer({}, (command) => calls.push(command))
-    type(result, "   ")
+    type(result, text)
 
     press(result, key("Enter", { meta: true }))
 

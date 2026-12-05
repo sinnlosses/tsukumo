@@ -9,6 +9,7 @@ import type { SessionRecord } from "../../../../../shared/session/session-record
 import type { SessionState } from "../../../../../shared/session/session-state.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { draftOnSessionChange } from "../domain/composer-draft-storage.ts"
+import { sendableText } from "../domain/sendable-text.ts"
 import { EMPTY_DRAFT, useComposerDraft } from "./composer-draft.ts"
 
 /** 確定前（`starting`）は `id` が無い。 */
@@ -33,8 +34,8 @@ function clearWhenSentElsewhere(
   previous: readonly SessionRecord[],
   next: readonly SessionRecord[],
 ): void {
-  const typed = useComposerDraft.getState().draft.text.trim()
-  if (typed === "" || next === previous) {
+  const typed = sendableText(useComposerDraft.getState().draft.text)
+  if (typed === undefined || next === previous) {
     return
   }
   const earlier = new Set(previous)

@@ -31,6 +31,7 @@ import {
 } from "../../../domain/api-error-label.ts"
 import { LINK_LOST_TITLE } from "../../../domain/link-lost-title.ts"
 import { rateLimitResetText, rateLimitSubject } from "../../../domain/rate-limit-label.ts"
+import { sendableText } from "../../../domain/sendable-text.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"
 import { useInquiryAnswer } from "../../../stores/inquiry-answer.ts"
 
@@ -107,7 +108,7 @@ export function useTurnStatus(): TurnStatusModel {
   const inquiry = useInquiryAnswer()
   const connected = useSession((session) => session.connection === "open")
   const ended = useSession((session) => session.state.endedReason !== undefined)
-  const drafted = useComposerDraft((state) => state.draft.text.trim() !== "")
+  const drafted = useComposerDraft((state) => sendableText(state.draft.text) !== undefined)
   // 姿の `turn` は進み具合が変わったときだけ入れ替わるので、そのまま依存にしてよい。
   const turn = useSession((session) => session.state.turn)
   const apiTrouble = useSession((session) => session.state.apiTrouble)

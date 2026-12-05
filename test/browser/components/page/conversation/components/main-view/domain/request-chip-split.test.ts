@@ -90,6 +90,13 @@ describe("requestChips", () => {
     expect(requestChips("架空の依頼", KNOWN).mapBox).toBeUndefined()
   })
 
+  it("1行目の字下げは地の文に残し、コマンドの後ろの空白は落とす", () => {
+    expect(requestChips("\n    架空のコード\n        return 1", KNOWN).prose).toBe(
+      "    架空のコード\n        return 1",
+    )
+    expect(requestChips("/loop    架空の依頼", KNOWN).prose).toBe("架空の依頼")
+  })
+
   it("引用の記号は落とし、複数行の地の文は行を保つ", () => {
     expect(requestChips("> 1行目\n> 2行目", KNOWN).prose).toBe("1行目\n2行目")
   })

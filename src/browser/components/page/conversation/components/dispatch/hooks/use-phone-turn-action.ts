@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { LINK_LOST_TITLE } from "../../../domain/link-lost-title.ts"
+import { sendableText } from "../../../domain/sendable-text.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"
 import { useTurnStatus } from "./use-turn-status.ts"
 
@@ -30,7 +31,7 @@ export type PhoneTurnActionModel =
 
 export function usePhoneTurnAction(): PhoneTurnActionModel {
   const { action } = useTurnStatus()
-  const drafted = useComposerDraft((state) => state.draft.text.trim() !== "")
+  const drafted = useComposerDraft((state) => sendableText(state.draft.text) !== undefined)
   const [confirming, setConfirming] = useState(false)
 
   if (action.kind === "interrupt") {

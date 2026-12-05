@@ -31,6 +31,7 @@ import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
 import { useRestartRefused, useSession, useTurnRunning } from "../../../../../../stores/session.ts"
 import { clearSessionDraft, saveSessionDraft } from "../../../domain/composer-draft-storage.ts"
+import { sendableText } from "../../../domain/sendable-text.ts"
 import { isClearWithArgs } from "../../../domain/slash-clear.ts"
 import "../../../stores/composer-draft-session.ts"
 import "../../../stores/composer-sign-ask.ts"
@@ -190,21 +191,21 @@ export function useComposer(): ComposerModel {
     if (!connected || endedReason !== undefined) {
       return
     }
-    const trimmed = draft.text.trim()
-    if (trimmed === "") {
+    const sendable = sendableText(draft.text)
+    if (sendable === undefined) {
       return
     }
     if (inquiry.kind === "question") {
       // 質問に答えている間は依頼として送らない（打った字はいま見ている1問の答えになる）。
-      inquiry.onAnswerWithText(trimmed)
-    } else if (isClearWithArgs(trimmed)) {
-      setBlockedClearText(trimmed)
+      inquiry.onAnswerWithText(sendable)
+    } else if (isClearWithArgs(sendable)) {
+      setBlockedClearText(draft.text)
       return
     } else {
       dismissFavor()
       dismissTray()
       dismissAwaySeam()
-      const text = mapBadge === undefined ? trimmed : withMapBoxMention(trimmed, mapBadge)
+      const text = mapBadge === undefined ? sendable : withMapBoxMention(sendable, mapBadge)
       void dispatch.session.prompt({ text, images: promptImage.images, routing })
       detachMapBadge()
     }
@@ -233,7 +234,7 @@ export function useComposer(): ComposerModel {
   const bandState: ComposerBandState = {
     linkLost,
     endedReason,
-    clearDropped: blockedClearText === draft.text.trim(),
+    clearDropped: blockedClearText === draft.text,
     sendDuringTurn:
       sendHeld &&
       sendDuringTurn?.draft === draft &&
@@ -298,7 +299,7 @@ export function useComposer(): ComposerModel {
         event.preventDefault()
         if (!sendHeld) {
           submit(event.shiftKey ? "new-request" : "aside-when-background")
-        } else if (draft.text.trim() !== "") {
+        } else if (sendableText(draft.text) !== undefined) {
           setSendDuringTurn({ draft, finishedTurnCount })
         }
         return true

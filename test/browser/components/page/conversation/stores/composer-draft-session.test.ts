@@ -45,6 +45,17 @@ describe("ほかのタブで送られた依頼と下書き", () => {
     expect(useComposerDraft.getState().draft).toEqual(EMPTY_DRAFT)
   })
 
+  it("1行目を字下げした下書きは、同じ字下げの依頼が届くと空になる", () => {
+    putSession(shownWith(...BASE))
+    const indented = "\n    架空のコード\n        return 1\n"
+    useComposerDraft.getState().typeDraft({ text: indented, caret: indented.length })
+
+    advanceState(
+      shownWith(...BASE, requestRecord({ turnId: 1, text: "    架空のコード\n        return 1" })),
+    )
+    expect(useComposerDraft.getState().draft).toEqual(EMPTY_DRAFT)
+  })
+
   it("書き足した下書きは、元の文の依頼が届いても残る", () => {
     putSession(shownWith(...BASE))
     const added = `${SAVED_TEXT}書き足し`
