@@ -2,7 +2,7 @@
 // 書いたパスをプロセスのメモリに覚え、開く・表示するは覚えたパスだけを外のコマンドの口へ渡す（画面から届いた任意のパスを渡さない）。
 // 書いた中身はログに出さない。
 
-import { readdir, writeFile } from "node:fs/promises"
+import { mkdir, readdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { isObjectType } from "remeda"
@@ -43,6 +43,9 @@ async function writeNew(
   content: string | Uint8Array,
   nameOf: (existingNames: ReadonlySet<string>) => string,
 ): Promise<ReportExportWrite> {
+  if (!(await ensureDirectory(directory))) {
+    return WRITE_FAILED
+  }
   for (let attempt = 0; attempt < MAX_WRITE_ATTEMPTS; attempt += 1) {
     const fileName = nameOf(new Set(await readNames(directory)))
     const path = join(directory, fileName)
@@ -55,6 +58,16 @@ async function writeNew(
     }
   }
   return WRITE_FAILED
+}
+
+async function ensureDirectory(directory: string): Promise<boolean> {
+  try {
+    await mkdir(directory, { recursive: true })
+    return true
+  } catch {
+    // 作れない保存先（親が普通のファイルなど）は、書けなかったとして呼ぶ側が断る
+    return false
+  }
 }
 
 /** 保存先にある名前。読めないときは空で返し、書く段で失敗させる。 */

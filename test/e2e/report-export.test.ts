@@ -1,7 +1,9 @@
-import { mkdir, readdir, readFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import { readdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 
 import { fictionalPng } from "../../scripts/shared/fictional-png.ts"
+import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test } from "./room-fixture.ts"
 
 // ADR 0073 の最終レポートの HTML 書き出し。
@@ -23,10 +25,7 @@ test.describe("最終レポートの HTML での書き出し", () => {
       domRoots: ["main"],
       cwdFiles: [{ path: "report-image-fixture/after.png", content: fictionalPng(8, 4) }],
     })
-
-    // 書き出しは保存先を作らない（利用者の `~/Downloads/` は在る）ので、一時のホームには先に作る。
-    const downloads = join(room.userHome, "Downloads")
-    await mkdir(downloads)
+    const exported = join(room.home, TSUKUMO_HOME_PLACES.fakeReportExport)
 
     await room.waitForEvent("turn-finished")
     await room.page.getByRole("button", { name: "HTML で保存" }).click()
@@ -34,15 +33,16 @@ test.describe("最終レポートの HTML での書き出し", () => {
     const notice = room.page.getByRole("status").filter({ hasText: "✓ 保存した" })
     await notice.waitFor()
 
-    const files = await readdir(downloads)
+    const files = await readdir(exported)
     expect(files).toHaveLength(1)
     const [fileName = ""] = files
     expect(fileName.endsWith(".html")).toBe(true)
 
-    const html = await readFile(join(downloads, fileName), "utf8")
+    const html = await readFile(join(exported, fileName), "utf8")
     expect(html).toMatch(/<img[^>]*src="data:image\/png;base64,/u)
     expect(html).not.toMatch(EXTERNAL_REFERENCE)
 
-    await expect(notice).toContainText(join(downloads, fileName))
+    await expect(notice).toContainText(join(exported, fileName))
+    expect(existsSync(join(room.userHome, "Downloads"))).toBe(false)
   })
 })

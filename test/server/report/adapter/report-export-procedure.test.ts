@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises"
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -148,7 +148,9 @@ describe("reportExport の手続き", () => {
   })
 
   it("書き込めない保存先では理由の語つきで断る", async () => {
-    const { client } = setUp({ directory: join(directory, "無い保存先") })
+    const plainFile = join(directory, "普通のファイル")
+    await writeFile(plainFile, "")
+    const { client } = setUp({ directory: join(plainFile, "保存先") })
 
     expect(await refusalOf(client.save(SAVE_INPUT))).toBe(
       FRAME_ERROR_REASON.reportExportWriteFailed,

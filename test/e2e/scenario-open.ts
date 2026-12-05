@@ -111,10 +111,7 @@ export type ScenarioRoom = {
    * 書き足すのは `open` が部屋を渡したあとにする。
    */
   readonly home: string
-  /**
-   * 起こした tsukumo の `HOME`（`realpath` を通した絶対パス。テストが終わると消える）。
-   * 最終レポートの書き出しの保存先は `<userHome>/Downloads`。
-   */
+  /** 起こした tsukumo の `HOME`（`realpath` を通した絶対パス。テストが終わると消える）。 */
   readonly userHome: string
   /**
    * WebSocket で `kind` のイベントが `occurrence` 回目（既定1回目）届くまで待つ（場面が流れ

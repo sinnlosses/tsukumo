@@ -52,6 +52,7 @@ export const TSUKUMO_HOME_PLACES = {
   tokenUsage: "token-usage",
   throwawayQuery: "throwaway-query",
   gridLog: "grid-log",
+  fakeReportExport: "fake-report-export",
 } as const satisfies Record<string, string>
 
 export type TsukumoHomePlace = keyof typeof TSUKUMO_HOME_PLACES

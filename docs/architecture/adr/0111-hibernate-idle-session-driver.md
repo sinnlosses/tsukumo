@@ -2,7 +2,7 @@
 
 ステータス: 採用
 
-**止めない場合（ターンの進行中・答え待ち・背景のタスク・予約された再開・起動中と切り替え中）のどれにも当たらない状態が 30 分続いた部屋は、代（`SessionGeneration`）を閉じずに Claude の子プロセスだけを終わらせる。この状態を「休止」と呼ぶ。休止は `session-driver/core` のラッパー1つに閉じ、`SessionDriver` の形のまま中の駆動を起こし直す。次の依頼が届いたら、その場で同じセッションを `resume` で起こし、休止に入った時点のモデル・effort・許可モードを渡し直す。再開の待ちには表示を足さない。占有の印は休止中も残す。休止までの時間は `TSUKUMO_HIBERNATE_AFTER_MINUTES`（既定 30、`0` で休止しない）で変えられる。SDK で動かす作り（ADR 0008）は変えない。**
+**止めない場合（ターンの進行中・答え待ち・バックグラウンドタスク・予約された再開・起動中と切り替え中）のどれにも当たらない状態が 30 分続いた部屋は、代（`SessionGeneration`）を閉じずに Claude の子プロセスだけを終わらせる。この状態を「休止」と呼ぶ。休止は `session-driver/core` のラッパー1つに閉じ、`SessionDriver` の形のまま中の駆動を起こし直す。次の依頼が届いたら、その場で同じセッションを `resume` で起こし、休止に入った時点のモデル・effort・許可モードを渡し直す。再開の待ちには表示を足さない。占有の印は休止中も残す。休止までの時間は `TSUKUMO_HIBERNATE_AFTER_MINUTES`（既定 30、`0` で休止しない）で変えられる。SDK で動かす作り（ADR 0008）は変えない。**
 
 1 部屋につき、Claude の子プロセスと、その配下の MCP サーバが、依頼の無いあいだも常駐している。アイドルの部屋でこれを終わらせれば、部屋 1 つあたり約 280〜420MB が空く見込み。停止の条件を誤ると進行中の作業を失い、再開の待ちは依頼の最初の応答を遅らせる。この ADR は、計測用の本物のセッションでの計測（下の「計測」）と、その値を見た利用者の決定をもとに、解くべき論点 1〜7 の結論を決める。
 
@@ -14,20 +14,20 @@
 
 ## 前提の裏取り
 
-| 論点 | 前提                                             | 確かめた場所                                                                         | 結果                                                                                                                                                       |
-| ---- | ------------------------------------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2    | 駆動を止める口がある                             | `src/server/session-driver/adapter/sdk/sdk-driver.ts` の `startSdkDriver`            | 返す `close` は入力を閉じて `session.close()` を呼ぶ                                                                                                       |
-| 3    | 前の続きから起動できる                           | `src/server/session-driver/adapter/sdk/sdk-query-seed.ts` の `buildQuerySeedOptions` | `start.kind === "resume"` のときだけ `resume` を渡す。`model`・`effort`・`permissionMode` はいつも渡す                                                     |
-| 3    | 起動後に変えた実行設定は起こし直しで渡らない     | `src/wiring/session-launch.ts` の `startRealDriver`                                  | `permissionMode`・`model`・`effort` を代の種の `sessionDefault` から渡す                                                                                   |
-| 2    | `restart` は画面の状態を初期化する               | `src/server/session/core/session-manager.ts` の `createSessionManager` の `restart`  | `generation.close()` のあと、状態を `INITIAL_SESSION_STATE` に戻して（一部の欄だけ残す）`startGeneration` を呼ぶ                                           |
-| 1・7 | 代が持つもの                                     | `src/server/session/core/session-generation-start.ts`                                | 使用量の記録（`createTokenUsageRecorder`）・日記の合図の `diaryAbort`（代の `close` で abort）・待ちの一言の目覚まし（`waitingLineAlarm`）・駆動（`live`） |
-| 5    | 占有の印の観測は駆動の流すイベントで動く         | `src/wiring/session-launch.ts` の `startDriver` に渡す関数の `watched`               | `sessionClaim.noteLaunched` と `onLaunch` の観測が、駆動の流すイベントを受ける                                                                             |
-| 1    | 判定に使う状態がある                             | `src/shared/session/session-state.ts`                                                | `turn`・`pending`・`permissionDenials`・`backgroundTasks`・`session` を持つ。予約（`ScheduleWakeup`・`CronCreate`）の追跡は `src` に無い                   |
-| 1    | 背景のタスクから常駐の見張り役が落ちている       | `src/server/session-driver/core/message/sdk-background-message.ts`                   | SDK の `background_tasks_changed` から `ambient` を除いて状態に入れる                                                                                      |
-| 1    | `Stop` フックの入力に予約の件数がある            | SDK 0.3.332 の型定義の `StopHookInput`、`sdk-query-seed.ts` の `stopHooks`           | `session_crons` と `background_tasks` の欄がある。`stopHooks` は `session_crons` を読んでいない                                                            |
-| 2    | 子プロセスが無くても要約は読める                 | `sdk-driver.ts` の `readSessionDigest`                                               | `createSessionDigestReader` で作り、`Query` を使わない                                                                                                     |
-| 3    | 起こし直したときに流れるイベントは状態の上で冪等 | `sdk-driver.ts`、`src/shared/session/session-advance.ts`                             | 起動時に `effort-changed` と `project-settings-skipped` を流す。同じ値で起こせば畳んだ状態は変わらない                                                     |
-| 6    | MCP サーバは Claude の子プロセスの配下           | `ps -axo pid,ppid,command`                                                           | 4 部屋とも `npm exec` の親が Claude の子プロセス                                                                                                           |
+| 論点 | 前提                                                 | 確かめた場所                                                                         | 結果                                                                                                                                                       |
+| ---- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2    | 駆動を止める口がある                                 | `src/server/session-driver/adapter/sdk/sdk-driver.ts` の `startSdkDriver`            | 返す `close` は入力を閉じて `session.close()` を呼ぶ                                                                                                       |
+| 3    | 前の続きから起動できる                               | `src/server/session-driver/adapter/sdk/sdk-query-seed.ts` の `buildQuerySeedOptions` | `start.kind === "resume"` のときだけ `resume` を渡す。`model`・`effort`・`permissionMode` はいつも渡す                                                     |
+| 3    | 起動後に変えた実行設定は起こし直しで渡らない         | `src/wiring/session-launch.ts` の `startRealDriver`                                  | `permissionMode`・`model`・`effort` を代の種の `sessionDefault` から渡す                                                                                   |
+| 2    | `restart` は画面の状態を初期化する                   | `src/server/session/core/session-manager.ts` の `createSessionManager` の `restart`  | `generation.close()` のあと、状態を `INITIAL_SESSION_STATE` に戻して（一部の欄だけ残す）`startGeneration` を呼ぶ                                           |
+| 1・7 | 代が持つもの                                         | `src/server/session/core/session-generation-start.ts`                                | 使用量の記録（`createTokenUsageRecorder`）・日記の合図の `diaryAbort`（代の `close` で abort）・待ちの一言の目覚まし（`waitingLineAlarm`）・駆動（`live`） |
+| 5    | 占有の印の観測は駆動の流すイベントで動く             | `src/wiring/session-launch.ts` の `startDriver` に渡す関数の `watched`               | `sessionClaim.noteLaunched` と `onLaunch` の観測が、駆動の流すイベントを受ける                                                                             |
+| 1    | 判定に使う状態がある                                 | `src/shared/session/session-state.ts`                                                | `turn`・`pending`・`permissionDenials`・`backgroundTasks`・`session` を持つ。予約（`ScheduleWakeup`・`CronCreate`）の追跡は `src` に無い                   |
+| 1    | バックグラウンドタスクから常駐の見張り役が落ちている | `src/server/session-driver/core/message/sdk-background-message.ts`                   | SDK の `background_tasks_changed` から `ambient` を除いて状態に入れる                                                                                      |
+| 1    | `Stop` フックの入力に予約の件数がある                | SDK 0.3.332 の型定義の `StopHookInput`、`sdk-query-seed.ts` の `stopHooks`           | `session_crons` と `background_tasks` の欄がある。`stopHooks` は `session_crons` を読んでいない                                                            |
+| 2    | 子プロセスが無くても要約は読める                     | `sdk-driver.ts` の `readSessionDigest`                                               | `createSessionDigestReader` で作り、`Query` を使わない                                                                                                     |
+| 3    | 起こし直したときに流れるイベントは状態の上で冪等     | `sdk-driver.ts`、`src/shared/session/session-advance.ts`                             | 起動時に `effort-changed` と `project-settings-skipped` を流す。同じ値で起こせば畳んだ状態は変わらない                                                     |
+| 6    | MCP サーバは Claude の子プロセスの配下               | `ps -axo pid,ppid,command`                                                           | 4 部屋とも `npm exec` の親が Claude の子プロセス                                                                                                           |
 
 ## 決めたこと
 
@@ -40,7 +40,7 @@
 3. **止めない場合: 次の 5 つ。** 部屋が表示中かどうかは条件にしない（tsukumo-grid は全部の部屋が表示中なので、条件にすると効果が消える）
    1. ターンの進行中（委譲中を含む）
    2. 利用者の答え待ち（質問のカード・許可の確認・「一度だけ許可」の答え待ち）
-   3. 背景のタスクが動いている（常駐の見張り役は数えない）
+   3. バックグラウンドタスクが動いている（常駐の見張り役は数えない）
    4. 予約された再開がある（`CronCreate`・`ScheduleWakeup`・`/loop` の予約）
    5. 起動中・切り替え中
 4. **再開の待ちの見せ方: 何も足さない。** 送信した時点でこれまでどおり進行中の表示になり、最初の応答が遅れるだけ。「再開中」の表示と、入力を始めた時点での先行の再開は採らない
@@ -93,7 +93,7 @@ export function createHibernatingDriver(options: {
 export function holdsAwake(state: SessionState): boolean
 //   state.turn.kind === "running"                                     1. ターンの進行中（前景の委譲を含む）
 //   || state.pending.length > 0 || state.permissionDenials.length > 0  2. 答え待ち
-//   || state.backgroundTasks.length > 0                               3. 背景のタスク（ambient は変換で落ちている）
+//   || state.backgroundTasks.length > 0                               3. バックグラウンドタスク（ambient は変換で落ちている）
 //   || state.scheduledWakeups > 0                                     4. 予約された再開
 // 5. 起動中・切り替え中は代の側で表す（論点 1）
 ```
@@ -252,16 +252,16 @@ export function holdsAwake(state: SessionState): boolean
 
 ### 6. 状態の引き継ぎ
 
-| 状態                                            | resume でどうなるか                                                                                                                                                   | 確かめ方                                                                |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| セッションID・transcript                        | 同じ ID。同じファイルに追記（497,840→552,239 バイト）                                                                                                                 | `system/init` の `session_id` とファイルの大きさ                        |
-| 累計のコスト（`total_cost_usd`）                | 続きから累計（0.0094→0.0101）                                                                                                                                         | `result`                                                                |
-| モデル                                          | options から省くと transcript の記録から戻る（設定の既定は sonnet、戻った値は haiku）。渡せば渡した値                                                                 | `getContextUsage`・`getSettings().applied`                              |
-| 許可モード                                      | 戻らない。省くと設定の既定（`auto`）、渡せば渡した値                                                                                                                  | 起動後に `acceptEdits` へ変えてから止め、resume の `system/init` を読む |
-| effort                                          | 戻らない。省くと既定（`medium`）                                                                                                                                      | 起動後に `low` へ変えてから止め、`getSettings().applied.effort` を読む  |
-| システムプロンプト                              | 最初の依頼の記録が使われる                                                                                                                                            | 5 の 3 行目                                                             |
-| MCP サーバ                                      | 起こし直しになる。接続は背景で進み、`claude.ai Claude Docs` は 1.0〜1.3 秒、`gitlab` は 2.9〜3.5 秒でつながる（負荷 約 16、3 回）。最初の依頼は接続を待たずに送られる | `mcpServerStatus()` を 100ms おきに読む                                 |
-| 予約された再開（`session_crons`）・背景のタスク | 未計測（下の「未計測」）                                                                                                                                              | —                                                                       |
+| 状態                                                      | resume でどうなるか                                                                                                                                                   | 確かめ方                                                                |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| セッションID・transcript                                  | 同じ ID。同じファイルに追記（497,840→552,239 バイト）                                                                                                                 | `system/init` の `session_id` とファイルの大きさ                        |
+| 累計のコスト（`total_cost_usd`）                          | 続きから累計（0.0094→0.0101）                                                                                                                                         | `result`                                                                |
+| モデル                                                    | options から省くと transcript の記録から戻る（設定の既定は sonnet、戻った値は haiku）。渡せば渡した値                                                                 | `getContextUsage`・`getSettings().applied`                              |
+| 許可モード                                                | 戻らない。省くと設定の既定（`auto`）、渡せば渡した値                                                                                                                  | 起動後に `acceptEdits` へ変えてから止め、resume の `system/init` を読む |
+| effort                                                    | 戻らない。省くと既定（`medium`）                                                                                                                                      | 起動後に `low` へ変えてから止め、`getSettings().applied.effort` を読む  |
+| システムプロンプト                                        | 最初の依頼の記録が使われる                                                                                                                                            | 5 の 3 行目                                                             |
+| MCP サーバ                                                | 起こし直しになる。接続は背景で進み、`claude.ai Claude Docs` は 1.0〜1.3 秒、`gitlab` は 2.9〜3.5 秒でつながる（負荷 約 16、3 回）。最初の依頼は接続を待たずに送られる | `mcpServerStatus()` を 100ms おきに読む                                 |
+| 予約された再開（`session_crons`）・バックグラウンドタスク | 未計測（下の「未計測」）                                                                                                                                              | —                                                                       |
 
 - tsukumo は起こし直すときに、いまのモデル・effort・許可モードを options で渡し直す必要がある（今の `restart` は覚えた既定を渡す）
 - `Stop` フックの入力には `session_crons`・`background_tasks`・`permission_mode`・`effort` の欄がある（計測では `session_crons`・`background_tasks` とも 0 件）。セッションのツールには `CronCreate`・`CronDelete`・`CronList`・`ScheduleWakeup` がある

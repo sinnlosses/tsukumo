@@ -22,9 +22,9 @@
 
 ### 休止
 
-- **英語識別子（予定）**: `hibernate`（`SessionDriver` の口）/ `HibernationCarry`（起こし直すときに渡し直す実行設定）/ `hibernating`（ラッパーの相）
+- **英語識別子（予定）**: `hibernate`（駆動の契約の口）/ `HibernationCarry`（起こし直すときに渡し直す実行設定）/ `hibernating`（ラッパーの相）
 - **定義**: 駆動の代（`SessionGeneration`）を閉じずに Claude の子プロセスだけを終わらせ、次の依頼で同じセッションを `resume` で起こすまでの状態。
-  止めない場合（ターンの進行中・答え待ち・背景のタスク・予約された再開・起動中と切り替え中）のどれにも当たらない状態が、
+  止めない場合（ターンの進行中・答え待ち・バックグラウンドタスク・予約された再開・起動中と切り替え中）のどれにも当たらない状態が、
   休止までの時間（既定 30 分）続いた部屋が入る
 - **注記**: Windows の「休止状態」（hibernation）と同じ意味で、記憶は transcript に残し、プロセスを落とす。
   休止中も占有の印は残し、画面の状態・使用量の記録・日記の合図は代のまま続く（`docs/architecture/adr/0111-hibernate-idle-session-driver.md`）
