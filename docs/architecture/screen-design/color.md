@@ -112,7 +112,7 @@
 - **基準（`surface`）** = 本文
 - **浮く（`surface-raised`）** = 機械の名前（インラインコード・`kbd`）、カード
 
-文中の機械の側の字は3つを見分けられるようにする。インラインコードは `surface-raised` の地・角 4px・字は周りの 0.86 倍で、12px の下限を割る小さな字の中（表の見出し・欄外注など）では 12px（`--inline-code-size`）。
+文中の機械の側の字は3つを見分けられるようにする。インラインコードは `surface-raised` の地・角 4px・字は周りの 0.86 倍で、12px の下限を割る小さな字の中（表の見出し・欄外注など）では 12px（`--inline-code-size`）。字は周りの字の段を継がず `ink`（`kbd` も同じ。透明度で弱めた `ink-soft`・`ink-quiet` のままでは浮かせた地の上で 4.5:1 を割る）。
 `kbd`（キー）は同じ地に 1px の枠（`rule`）と下 1px の inset の影を足したキーの形。
 `samp`（出力）は地を持たず、字を `ink-soft` にして弱める。
 押せるパスと files の部品のパスは、折り返しの機会を `/` の直後（`<wbr>`）だけに置く。
@@ -199,6 +199,7 @@
 **結論部の色のうち、見本の浅葱だった役は強調の1色（`chart-series-1`）を読み**（新しいつまみは足さない）、字と地は見本の16進を固定の値として置く
 （トークン消費の画面と同じ扱い。値は `theme.css`）。`report-outcome-finished`（変更したファイルの「変更」のラベル）と `report-sequence-ink` が強調の1色、
 `report-change-added`（足した側）も強調の1色、`report-change-removed`（消した側）は `ink-quiet` の灰で、状態の色（通った・落ちた）は使わない。
+採否の札「採る」の字 `report-option-adopt-ink` は強調の1色と `ink-bright` の半々で、札の地（強調の1色の 18%）の上でも 4.5:1 を保つ。
 `phase-band-longest`・`phase-band` は今も `accent` から導く。
 タスクの見出しの行の終わり方（完了・答え待ち）は専用の色を持たず、`Badge`（`shape: square`。完了は `ok`・答え待ちは `warn`）が持つ:
 

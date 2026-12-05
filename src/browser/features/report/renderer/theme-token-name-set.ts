@@ -108,6 +108,7 @@ export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set([
   "report-code-surface",
   "report-heading-2",
   "report-heading-3",
+  "report-option-adopt-ink",
   "report-outcome-finished",
   "report-sequence-ink",
   "rule",

@@ -152,6 +152,8 @@
   --report-outcome-finished: var(--chart-series-1); /* 変更したファイルの「変更」の札 */
   --report-change-added: var(--chart-series-1); /* 変更のラベルの追加行 `+a` */
   --report-change-removed: var(--ink-quiet); /* 変更のラベルの削除行 `−b` */
+  /* 採否の札「採る」の字。`--chart-series-1` そのままでは札の 18% の地の上で 4.5:1 を割る */
+  --report-option-adopt-ink: color-mix(in srgb, var(--chart-series-1), var(--ink-bright) 50%);
   --report-code-surface: #26252f; /* 見出しと一文の中のコードの地 */
   --report-sequence-ink: var(
     --chart-series-1

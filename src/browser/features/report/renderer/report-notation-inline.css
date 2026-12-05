@@ -47,12 +47,16 @@
    ground に落とすと本文との比が 1.096:1 しかなく、地を敷いている仕組みそのものが見えていなかった（実測）。 */
   & :not(pre) > code:where(:not(pre code)) {
     padding: var(--space-2xs) var(--space-xs);
-    background: var(--surface-raised);
     --inline-code-size: max(0.86em, var(--font-label));
     font-size: var(--inline-code-size);
   }
-  & kbd {
+  /* 字は周りの段を継がない。ink-soft・ink-quiet は透明度で弱めてあり、浮かせた地の上では対比が 4.5:1 を割る。 */
+  & kbd,
+  & :not(pre) > code:where(:not(pre code)) {
     background: var(--surface-raised);
+    color: var(--ink);
+  }
+  & kbd {
     border: 1px solid var(--rule);
     box-shadow: inset 0 -1px 0 var(--rule);
   }

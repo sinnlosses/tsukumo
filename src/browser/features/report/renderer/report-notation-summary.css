@@ -388,7 +388,7 @@
     padding: 0 var(--inline-tight);
     border-radius: var(--radius-sm);
     background: color-mix(in srgb, var(--chart-series-1) 18%, transparent);
-    color: var(--report-change-added);
+    color: var(--report-option-adopt-ink);
     font-size: var(--font-label);
     font-weight: 600;
   }
