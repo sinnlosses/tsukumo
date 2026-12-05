@@ -190,6 +190,7 @@ function ScreenNavSettingsDialogBody(
               id="settings-search"
               className={styles["search-input"]}
               value={query}
+              label="設定を探す"
               placeholder="設定を探す"
               onChange={setQuery}
               onInputKeyDown={(event) => {

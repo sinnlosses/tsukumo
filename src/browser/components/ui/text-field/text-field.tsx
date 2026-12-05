@@ -1,5 +1,6 @@
 // 領域をまたいで使う入力欄（1行と複数行）。中身は Astryx の `TextInput`・`TextArea`。
-// 名札は外の `Field`・`<label htmlFor>` が持つので、入力欄の側の名札は隠す（同じ字を渡すと名前が二重になる）。
+// 名札は外の `Field`・`<label htmlFor>` が持ち、入力欄の側の名札は隠す。
+// 外に名札の無い欄だけ `label` を渡す（外の名札がある欄に渡すと名前が二重になる）。
 // 寸法・余白・`resize` などは呼び出し側が `className`（Astryx の `controlClassName`）で渡す。
 
 import { TextArea } from "@astryxdesign/core/TextArea"
@@ -14,6 +15,7 @@ type TextFieldProps = {
   readonly id: string
   readonly className: string
   readonly value: string
+  readonly label?: string
   readonly maxLength?: number
   readonly placeholder?: string
   readonly disabled?: boolean
@@ -31,7 +33,7 @@ export function TextField(props: TextFieldProps): ReactElement {
     return (
       <TextArea
         {...passedToTextArea}
-        label=""
+        label={props.label ?? ""}
         isLabelHidden
         id={props.id}
         controlClassName={clsx(styles["text-field-textarea-control"], props.className)}
@@ -48,7 +50,7 @@ export function TextField(props: TextFieldProps): ReactElement {
   return (
     <TextInput
       {...passedToInput}
-      label=""
+      label={props.label ?? ""}
       isLabelHidden
       id={props.id}
       controlClassName={clsx(styles["text-field-control"], props.className)}

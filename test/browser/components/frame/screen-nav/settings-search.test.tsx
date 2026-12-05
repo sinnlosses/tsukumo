@@ -27,7 +27,7 @@ function openSearch(): void {
 }
 
 function typeQuery(word: string): void {
-  fireEvent.change(within(dialog()).getByPlaceholderText("設定を探す"), {
+  fireEvent.change(within(dialog()).getByRole("textbox", { name: "設定を探す" }), {
     target: { value: word },
   })
 }
@@ -84,7 +84,7 @@ describe("設定の探す欄", () => {
   it("欄に語があるときの Esc は語だけを消して開いたまま、もう一度 Esc で閉じる", () => {
     openSearch()
     typeQuery("動き")
-    const field = within(dialog()).getByPlaceholderText<HTMLInputElement>("設定を探す")
+    const field = within(dialog()).getByRole<HTMLInputElement>("textbox", { name: "設定を探す" })
 
     fireEvent.keyDown(field, { key: "Escape" })
 
