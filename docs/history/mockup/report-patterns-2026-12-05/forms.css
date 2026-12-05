@@ -1,0 +1,663 @@
+/* パターン別の主役のコンポーネントの見本の見た目。
+   実物の紙面に差し込んで撮るので、色は theme.css のトークン、字は紙面の段（12・14・15・17px）だけを使う。
+   枠で囲むカードは使わず、罫と地の濃淡で区切る。 */
+.rp {
+  --rp-emph: var(--chart-series-1);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.rp-slot {
+  margin-block-start: 44px;
+}
+
+.rp-slot.is-tight {
+  margin-block-start: 14px;
+}
+
+.rp-slot.is-section {
+  margin-block-start: 4px;
+}
+
+.rp p {
+  margin: 0;
+}
+
+.rp code,
+.rp-mono {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+}
+
+.rp code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+
+.rp-caption {
+  margin-block-start: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-quiet);
+  text-align: center;
+}
+
+.rp-caption b {
+  margin-inline-end: 6px;
+  font-weight: 600;
+}
+
+.rp-tag {
+  font-size: 12px;
+  line-height: 23.8px;
+  white-space: nowrap;
+  color: var(--ink-quiet);
+}
+
+.rp-tag.is-ok {
+  color: var(--state-ok);
+}
+
+.rp-tag.is-warn {
+  color: var(--state-warn);
+}
+
+.rp-tag.is-ng {
+  color: var(--state-ng);
+}
+
+.rp-tag.is-emph {
+  color: var(--rp-emph);
+}
+
+/* 原因の連鎖 */
+.rp-chain-list {
+  display: grid;
+  grid-template-columns: 76px 20px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-chain-row {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding-block: 9px;
+  padding-inline-end: 12px;
+}
+
+.rp-chain-role {
+  font-size: 12px;
+  line-height: 23.8px;
+  color: var(--ink-quiet);
+  text-align: end;
+}
+
+.rp-chain-rail {
+  position: relative;
+}
+
+.rp-chain-rail::before {
+  position: absolute;
+  inset-block: -9px;
+  inset-inline-start: 9px;
+  width: 2px;
+  background: var(--rule);
+  content: "";
+}
+
+.rp-chain-row.is-first .rp-chain-rail::before {
+  inset-block-start: 12px;
+}
+
+.rp-chain-row.is-root .rp-chain-rail::before {
+  inset-block-end: calc(100% - 12px);
+}
+
+.rp-chain-list.has-fix .rp-chain-row.is-root .rp-chain-rail::after {
+  position: absolute;
+  inset-block: 22px -9px;
+  inset-inline-start: 9px;
+  width: 0;
+  border-inline-start: 2px dashed var(--rule);
+  content: "";
+}
+
+.rp-chain-row.is-fix .rp-chain-rail::before {
+  inset-block: -17px calc(100% - 6px);
+  width: 0;
+  border-inline-start: 2px dashed var(--rule);
+  background: none;
+}
+
+.rp-chain-dot {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 4px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.rp-chain-row.is-root .rp-chain-dot {
+  border-color: var(--rp-emph);
+  border-radius: 2px;
+  background: var(--rp-emph);
+  transform: rotate(45deg);
+}
+
+.rp-chain-row.is-fix .rp-chain-dot {
+  border-color: var(--state-ok);
+  border-radius: 3px;
+  background: var(--state-ok);
+}
+
+.rp-chain-row.is-fix.is-proposed .rp-chain-dot {
+  border-color: var(--state-warn);
+  background: var(--surface);
+}
+
+.rp-chain-row.is-root {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--rp-emph) 9%, transparent);
+}
+
+/* 紙面の箇条の間隔（.detail-block li + li）が見本の行に掛からないよう、それより強い詳細度で消す。 */
+.rp .rp-chain-list > li,
+.rp .rp-chain-ruled li,
+.rp .rp-shots-grid > li,
+.rp .rp-halt-pair li {
+  margin: 0;
+}
+
+.rp .rp-chain-list > li.is-fix {
+  margin-block-start: 8px;
+}
+
+.rp-chain-text {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.rp-chain-row.is-root .rp-chain-text,
+.rp-chain-row.is-fix .rp-chain-text {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 23.8px;
+  color: var(--ink-bright);
+}
+
+.rp-chain-evidence {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-quiet);
+}
+
+.rp-chain-ruled {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: 44px;
+  margin-block-start: 14px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--rule-soft);
+}
+
+.rp-chain-ruled ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-chain-ruled li {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.rp-chain-ruled li span {
+  color: var(--ink-quiet);
+}
+
+.rp-chain-ruled li i {
+  margin-inline-end: 8px;
+  font-style: normal;
+  color: var(--ink-quiet);
+}
+
+/* 選択肢の比較 */
+.rp-opt-grid {
+  display: grid;
+  grid-template-columns: 96px repeat(var(--n), minmax(0, 1fr));
+}
+
+.rp-opt-head {
+  padding: 8px 12px 8px 0;
+  font-size: 12px;
+  line-height: 23.8px;
+  color: var(--ink-quiet);
+}
+
+.rp-opt-cell {
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.rp-opt-grid > .is-line {
+  border-block-start: 1px solid var(--rule-soft);
+}
+
+.rp-opt-cell.is-rec {
+  background: color-mix(in srgb, var(--rp-emph) 8%, transparent);
+}
+
+.rp-opt-cell.is-rec.is-top {
+  border-radius: 10px 10px 0 0;
+}
+
+.rp-opt-cell.is-rec.is-bottom {
+  border-radius: 0 0 10px 10px;
+}
+
+.rp-opt-cell.is-pic {
+  padding-block: 12px 4px;
+}
+
+.rp-opt-cell img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--rule-soft);
+  border-radius: 6px;
+}
+
+.rp-opt-name {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 23.8px;
+  color: var(--ink-bright);
+}
+
+.rp-opt-rec {
+  padding: 0 7px;
+  border: 1px solid var(--rp-emph);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--rp-emph);
+  white-space: nowrap;
+}
+
+.rp-opt-verdict {
+  padding: 0 7px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--ink-quiet);
+  white-space: nowrap;
+}
+
+.rp-opt-summary {
+  color: var(--ink-soft);
+}
+
+.rp-opt-cell.is-result {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.rp-opt-cell.is-dim {
+  color: var(--ink-quiet);
+}
+
+.rp-st {
+  display: inline-block;
+  width: 16px;
+  margin-inline-end: 4px;
+  font-weight: 700;
+}
+
+.rp-st.is-ok {
+  color: var(--state-ok);
+}
+
+.rp-st.is-warn {
+  color: var(--state-warn);
+}
+
+.rp-st.is-ng {
+  color: var(--state-ng);
+}
+
+/* 決定の一覧 */
+.rp-dec {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) auto;
+  column-gap: 20px;
+}
+
+.rp-dec-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--rule-soft);
+}
+
+.rp-dec-row:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.rp-dec-topic {
+  font-size: 14px;
+  color: var(--ink-quiet);
+}
+
+.rp-dec-decision {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 23.8px;
+  color: var(--ink-bright);
+}
+
+.rp-dec-reason {
+  color: var(--ink-soft);
+}
+
+.rp-dec-rejected {
+  margin-block-start: 2px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-quiet);
+}
+
+.rp-dec-rejected b {
+  margin-inline-end: 8px;
+  font-weight: 600;
+}
+
+.rp-by {
+  align-self: start;
+  justify-self: end;
+  margin-block-start: 2px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.rp-by.is-user {
+  border-color: var(--rp-emph);
+  color: var(--rp-emph);
+}
+
+.rp-by.is-writer {
+  border-color: var(--state-warn);
+  color: var(--state-warn);
+}
+
+/* タスクの依存図 */
+.rp-tasks {
+  position: relative;
+  display: flex;
+  gap: 44px;
+  align-items: center;
+}
+
+.rp-tasks-col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.rp-task {
+  position: relative;
+  padding: 8px 12px;
+  border: 1px solid var(--rule-quiet);
+  border-radius: 10px;
+  background: var(--surface-raised);
+}
+
+.rp-task-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rp-task-id {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.rp-task-title {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.rp-task-meta {
+  margin-block-start: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-quiet);
+}
+
+.rp-tasks-edges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.rp-tasks-edges path {
+  fill: none;
+  stroke: var(--rule-control);
+  stroke-width: 1.5;
+}
+
+.rp-tasks-edges polygon {
+  fill: var(--rule-control);
+}
+
+/* 確認済みの場面 */
+.rp-shots-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--rule-soft);
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.rp-shot.is-current img {
+  outline: 2px solid var(--rp-emph);
+  outline-offset: 1px;
+}
+
+.rp-shot-label {
+  margin-block-start: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.rp-shot-sub {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-quiet);
+}
+
+/* 所見の一覧 */
+.rp-find-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: 20px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--rule-soft);
+}
+
+.rp-find-row:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.rp-find-q {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-quiet);
+}
+
+.rp-find-a {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 23.8px;
+  color: var(--ink-bright);
+}
+
+.rp-find-src {
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-quiet);
+}
+
+/* 計測値の分布と計測条件 */
+.rp-samples svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.rp-samples .axis {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.rp-samples .tick {
+  font-size: 12px;
+  fill: var(--ink-quiet);
+}
+
+.rp-samples .dot {
+  fill: var(--ink-soft);
+}
+
+.rp-samples .median {
+  stroke: var(--rp-emph);
+  stroke-width: 2;
+}
+
+.rp-samples .median-label {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--rp-emph);
+}
+
+.rp-samples .target {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.rp-samples .target-label {
+  font-size: 12px;
+  fill: var(--ink-soft);
+}
+
+.rp-conditions {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  column-gap: 20px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-quiet);
+}
+
+.rp-conditions > span:last-child {
+  color: var(--ink-soft);
+}
+
+.rp-condition {
+  white-space: nowrap;
+}
+
+.rp-conditions i {
+  font-style: normal;
+  color: var(--ink-quiet);
+}
+
+/* 停止の状況 */
+.rp-halt {
+  display: grid;
+  grid-template-columns: 105px minmax(0, 1fr);
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.rp .rp-halt dt {
+  font-weight: 400;
+  color: var(--ink-quiet);
+}
+
+.rp-halt dd {
+  margin: 0;
+}
+
+.rp-halt-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+}
+
+.rp-halt-pair b {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-quiet);
+}
+
+.rp .rp-halt-pair ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+}
+
+.rp-halt-strong {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-bright);
+}

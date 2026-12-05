@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>レポートをタスクのパターン別の形式にする案（2026-12-05）</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #15131b;
+    --surface: #1f1c27;
+    --ink: #ece7ef;
+    --ink-soft: color-mix(in srgb, var(--ink) 74%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 56%, transparent);
+    --line: color-mix(in srgb, var(--ink) 12%, transparent);
+    --emph: #87bafd;
+    --warn: #e8b85c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.75 system-ui, sans-serif; }
+  main { max-width: 1560px; margin: 0 auto; padding: 28px 24px 96px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 17px; margin: 48px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  h3 { font-size: 15px; margin: 0 0 4px; }
+  p, li, dd { color: var(--ink-soft); }
+  p { margin: 6px 0; max-width: 92ch; }
+  ul, ol { margin: 6px 0; padding-left: 22px; max-width: 96ch; }
+  code { font: 12.5px/1.5 ui-monospace, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 1px 5px; border-radius: 4px; }
+  pre { margin: 10px 0; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; max-width: 96ch; }
+  pre code { background: none; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-quiet); font-weight: 600; white-space: nowrap; }
+  td { color: var(--ink-soft); }
+  td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td strong, li strong, p strong { color: var(--ink); font-weight: 600; }
+  .new { color: var(--emph); white-space: nowrap; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 12px 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+  .card p { margin: 4px 0 0; }
+  .note { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px; padding: 10px 14px; max-width: 96ch; }
+  .toc { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 12px 0 0; padding: 0; list-style: none; max-width: none; }
+  .toc a { display: block; padding: 2px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-soft); font-size: 13px; text-decoration: none; }
+  .toc a:hover { border-color: var(--emph); color: var(--emph); }
+  .frame { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 12px 0; }
+  .frame span { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink-soft); font-size: 13px; }
+  .frame .lead { border-color: var(--emph); background: color-mix(in srgb, var(--emph) 12%, transparent); color: var(--ink); font-weight: 600; }
+  .frame i { align-self: center; color: var(--ink-quiet); font-style: normal; }
+  .pattern { margin: 36px 0 0; padding-top: 20px; border-top: 1px dashed var(--line); }
+  .pattern h3 { font-size: 16px; }
+  .pattern h3 small { margin-left: 8px; color: var(--ink-quiet); font-size: 13px; font-weight: 400; }
+  .meta { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; margin: 8px 0 4px; font-size: 13px; }
+  .meta dt { color: var(--ink-quiet); }
+  .meta dd { margin: 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; margin-top: 12px; }
+  .single { max-width: 747px; margin-top: 12px; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; max-width: 747px; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+  figcaption { margin-top: 6px; color: var(--ink-quiet); font-size: 12.5px; }
+  figcaption b { margin-right: 8px; color: var(--ink); font-weight: 600; }
+  figcaption b.plan { color: var(--emph); }
+  .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; margin-top: 14px; }
+  .part h3 { margin-bottom: 2px; }
+  .part h3 small { margin-left: 8px; color: var(--ink-quiet); font-size: 13px; font-weight: 400; }
+  .part p { margin: 2px 0 8px; font-size: 13px; }
+  @media (max-width: 1000px) {
+    .pair, .parts, .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>レポートをタスクのパターン別の形式にする案</h1>
+  <p>最終レポートの形式を、タスクのパターンごとに変える案である。題材はすべて架空のアプリ「しおりノート」で、実際の会話やレポートの内容は使用していない。</p>
+  <p>「現行」は、同じ題材を現在のコンポーネントだけで記述し、疑似セッションで撮影した実物の描画である。「提案」は、実物の紙面に新しいコンポーネントの見本（<code>forms.css</code>・<code>forms.js</code>）を挿入して撮影した（幅 1400）。本体のコードは変更していない。</p>
+  <ul class="toc">
+    <li><a href="#summary">提案の要点</a></li>
+    <li><a href="#usage">使用記録が示す現状</a></li>
+    <li><a href="#map">パターンと主役の対応</a></li>
+    <li><a href="#samples">パターンごとの見本</a></li>
+    <li><a href="#parts">新設・拡張するコンポーネント</a></li>
+    <li><a href="#derive">パターンの導出とスキーマ</a></li>
+    <li><a href="#height">紙面の高さ</a></li>
+    <li><a href="#decisions">既存の決定との関係</a></li>
+    <li><a href="#rejected">不採用とした案</a></li>
+    <li><a href="#open">未確認の点</a></li>
+  </ul>
+
+  <h2 id="summary">提案の要点</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>1. パターンは 9 種</h3>
+      <p>読み手が読了後に取る行動で分類する。受け入れる・原因に納得する・選ぶ・理解する・基準と比較する・決定を確認する・着手する・再開の条件を満たす・そのまま進む、の 9 つである。</p>
+    </div>
+    <div class="card">
+      <h3>2. 形式は「共通の骨組み＋主役 1 つ」</h3>
+      <p>結論から「お願い」までの欄の順は全パターンで共通にする。パターンごとに変えるのは、読み手の問いに直接答える主役のコンポーネント 1 つだけである。レポート全体の雛形は切り替えない。</p>
+    </div>
+    <div class="card">
+      <h3>3. パターンは申告させない</h3>
+      <p>書き手が配置した主役のコンポーネントから導出する。申告と中身の食い違いが発生せず、複合のタスクは「主役 1 つ＋セクション内のコンポーネント」で記述できる。</p>
+    </div>
+  </div>
+  <div class="frame" aria-label="共通の骨組み">
+    <span>結論</span><i>→</i><span>数の札</span><i>→</i><span>確かめたこと</span><i>→</i><span class="lead">主役（パターンごとに 1 つ）</span><i>→</i><span>セクション</span><i>→</i><span>変えていないこと・やっていないこと</span><i>→</i><span>お願い</span><i>→</i><span>次の一手</span>
+  </div>
+  <p>骨組みは現在の紙面の順のままである。主役の位置は、現在の「主の図」（<code>figure</code> の欄）と同じ場所に当たる。</p>
+
+  <h2 id="usage">使用記録が示す現状</h2>
+  <p>レポートの構造だけの記録（<code>report-usage</code>。本文は記録に含まれない）を、2026-11-08 以降の 28 日分で集計した。集計の時点は 2026-12-05 の 23 時ごろである。</p>
+  <table>
+    <thead><tr><th>観測</th><th>数</th><th>出どころ</th></tr></thead>
+    <tbody>
+      <tr><td>種類の申告欄（<code>task.genre</code>）を持てないレポート。<code>task</code> の欄そのものが無い</td><td class="num">883 件中 593 件（67.2%）</td><td><code>usage-groups.mjs</code></td></tr>
+      <tr><td>申告された種類の偏り。8 種のうち work・screen・decision の 3 種が大半を占め、research・status・diagnosis・structure・timeline の 5 種は合計 10 件</td><td class="num">290 件中 272 件（93.8%）が 3 種</td><td><code>scripts/runtime/report-block-usage.ts</code></td></tr>
+      <tr><td>判断のレポートで、採否の Options が無い</td><td class="num">42 件中 34 件（81.0%）</td><td>同上</td></tr>
+      <tr><td>調べもののレポートで、出典も <code>path:line</code> も無い</td><td class="num">4 件中 4 件</td><td>同上</td></tr>
+      <tr><td>中断のレポートで、「お願い」が無い</td><td class="num">23 件中 6 件（26.1%）</td><td>同上</td></tr>
+      <tr><td>案の比較・採否を含むレポート（Options か Matrix を配置したもの）。うち 114 件は <code>task</code> が無く、種類を申告できない</td><td class="num">883 件中 126 件（14.3%）</td><td><code>usage-groups.mjs</code></td></tr>
+      <tr><td>差し戻しを 1 回以上受けてから受け付けられたレポート。群別では、中断 87.0%・確度つきの所見 76.7%・案の比較 68.3% が高い</td><td class="num">883 件中 475 件（53.8%）</td><td>同上</td></tr>
+    </tbody>
+  </table>
+  <p>現在も報告の種類は 8 種あるが、描画は種類を参照せず（<code>src/browser</code> に <code>genre</code> の参照は 0 件）、種類に対応した専用のコンポーネントも無い。そのため、種類が異なっても同じ Graph・Table・Compare の組み合わせで記述され、読み手の問いに直接答える形式にならない。必須の材料（判断の採否、調べものの出典）は数えるだけで、欠けたまま受け付けられている。</p>
+
+  <h2 id="map">パターンと主役の対応</h2>
+  <table>
+    <thead><tr><th>#</th><th>パターン</th><th>読み手の問い</th><th>読了後の行動</th><th>主役のコンポーネント</th><th>区分</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><strong>変更</strong></td><td>何がどう変わったか</td><td>受け入れるか、修正を依頼する</td><td>前後の対（Compare）＋確認済みの場面（Shots）</td><td class="new">既存＋新設</td></tr>
+      <tr><td>2</td><td><strong>診断</strong></td><td>なぜ起きたか</td><td>原因に納得して、対処を承認する</td><td>原因の連鎖（CauseChain）</td><td class="new">新設</td></tr>
+      <tr><td>3</td><td><strong>提案</strong></td><td>どれを選ぶか</td><td>案を 1 つ選ぶ</td><td>選択肢の比較（OptionCompare）</td><td class="new">新設</td></tr>
+      <tr><td>4</td><td><strong>調査</strong></td><td>何が判明したか</td><td>理解して、次の依頼を決める</td><td>所見の一覧（Claims に問いと出どころの欄を追加）</td><td class="new">拡張</td></tr>
+      <tr><td>5</td><td><strong>計測</strong></td><td>どのくらいか</td><td>基準と比較して、対応の要否を決める</td><td>計測値の分布（Samples）＋計測条件（数の札の直下の 1 行）</td><td class="new">新設＋拡張</td></tr>
+      <tr><td>6</td><td><strong>決定の記録</strong></td><td>何が決まったか</td><td>決定の内容と決定者を確認する</td><td>決定の一覧（Decisions）</td><td class="new">新設</td></tr>
+      <tr><td>7</td><td><strong>タスクの登録</strong></td><td>何を登録し、どれから着手できるか</td><td>着手するタスクを選ぶ</td><td>タスクの依存図（TaskGraph）</td><td class="new">新設</td></tr>
+      <tr><td>8</td><td><strong>中断</strong></td><td>どこで停止し、何が必要か</td><td>再開の条件を満たす</td><td>停止の状況（HaltPoint）</td><td class="new">新設</td></tr>
+      <tr><td>9</td><td><strong>短い答え</strong></td><td>一言で答えられる問い</td><td>そのまま次へ進む</td><td>配置しない（結論と根拠の 1 組だけ）</td><td>変更なし</td></tr>
+    </tbody>
+  </table>
+  <p>構成の説明と時間の内訳は、既存の Graph と Timeline がそのまま主役になるため、新設は不要である。</p>
+
+  <h2 id="samples">パターンごとの見本</h2>
+  <p>左が現行、右が提案である。同じ題材・同じ結論で、主役とセクションの構成だけが異なる。</p>
+
+  <section class="pattern" id="change">
+    <h3>1. 変更<small>何がどう変わったか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>検索結果にタグと期間の絞り込みを追加した（架空）</dd>
+      <dt>主役</dt><dd>前後の対（Compare・既存）の直下に、確認済みの場面（Shots・新設）を配置する</dd>
+    </dl>
+    <ul>
+      <li>現行は、確認した場面が表（場面・幅・結果）と 2 枚の画像に分かれ、表の行と画像の対応を読み手が照合する。</li>
+      <li>提案は、場面の名前・幅・結果・縮小画像を 1 列に揃える。選択した場面が、上の前後の対に表示される。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="change-now.png" alt="変更の現行のレポート" width="1494" height="3316" loading="lazy" /><figcaption><b>現行</b>Compare・Table・Picture 2 枚</figcaption></figure>
+      <figure><img src="change-plan.png" alt="変更の提案のレポート" width="1494" height="2344" loading="lazy" /><figcaption><b class="plan">提案</b>Compare ＋ 確認済みの場面</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="diagnosis">
+    <h3>2. 診断<small>なぜ起きたか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>夜間だけ同期が失敗する原因を調査して修正した（架空）</dd>
+      <dt>主役</dt><dd>原因の連鎖（CauseChain・新設）</dd>
+    </dl>
+    <ul>
+      <li>現行の Graph は「何が何に作用したか」の構成を描くが、どれが根本の原因で、どの段が確認済みかは表現できない。除外した仮説は別のセクションの Trace にある。</li>
+      <li>提案は、症状 → なぜ → 根本の原因 → 対処を縦 1 本に並べ、各段に根拠（記録や <code>path:line</code>）と確度を添える。除外した仮説も同じ図の末尾に置く。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="diagnosis-now.png" alt="診断の現行のレポート" width="1494" height="3416" loading="lazy" /><figcaption><b>現行</b>Graph・Table・Code・Trace・Claims</figcaption></figure>
+      <figure><img src="diagnosis-plan.png" alt="診断の提案のレポート" width="1494" height="3010" loading="lazy" /><figcaption><b class="plan">提案</b>原因の連鎖</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="proposal">
+    <h3>3. 提案<small>どれを選ぶか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>絞り込みの置き場所を 3 案で比較した（架空）</dd>
+      <dt>主役</dt><dd>選択肢の比較（OptionCompare・新設）</dd>
+    </dl>
+    <ul>
+      <li>現行は、見本の画像（Compare は 2 案まで。3 案目は別のセクションの Picture）・観点の格子（Matrix）・採否（Options）の 3 か所を読み手が往復する。</li>
+      <li>提案は、案ごとの列に見本・要旨・観点ごとの値を縦に揃える。推奨の列だけ地の色を変える。選択後の作業は最下部の「お願い」が示すため、比較の側には重複させない。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="proposal-now.png" alt="提案の現行のレポート" width="1494" height="3864" loading="lazy" /><figcaption><b>現行</b>Compare・Picture・Matrix・Options</figcaption></figure>
+      <figure><img src="proposal-plan.png" alt="提案の提案のレポート" width="1494" height="2028" loading="lazy" /><figcaption><b class="plan">提案</b>選択肢の比較</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="research">
+    <h3>4. 調査<small>何が判明したか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>書き出しが Markdown だけである理由を調査した（架空）</dd>
+      <dt>主役</dt><dd>所見の一覧（Claims に問いと出どころの欄を追加）</dd>
+    </dl>
+    <ul>
+      <li>現行は、答えが DescriptionList・ItemList・Claims に分散し、どの問いへの答えか・出どころ・確度が別々の場所にある。</li>
+      <li>提案は、問い・答え・出どころ・確度を 1 行に揃える。確認済みの所見と推測の所見が同じ一覧に並ぶ。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="research-now.png" alt="調査の現行のレポート" width="1494" height="1512" loading="lazy" /><figcaption><b>現行</b>DescriptionList・Quote・ItemList・Claims</figcaption></figure>
+      <figure><img src="research-plan.png" alt="調査の提案のレポート" width="1494" height="1222" loading="lazy" /><figcaption><b class="plan">提案</b>所見の一覧</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="measure">
+    <h3>5. 計測<small>どのくらいか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>起動時間を計測した（架空。中央値 1.8 秒・目標 1.0 秒）</dd>
+      <dt>主役</dt><dd>計測値の分布（Samples・新設）。数の札の直下に計測条件の 1 行を追加する</dd>
+    </dl>
+    <ul>
+      <li>現行の数の札は代表値だけを示す。計測の回数・対象・手段は別のセクションの DescriptionList にあり、ばらつきは範囲の 1 行でしか分からない。</li>
+      <li>提案は、数の札の直下に計測条件（回数・対象・手段・時刻）を置き、主役で 10 回の計測値・中央値・目標を 1 本の軸に並べる。内訳の Chart は主役の次に残す。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="measure-now.png" alt="計測の現行のレポート" width="1494" height="1798" loading="lazy" /><figcaption><b>現行</b>数の札・Chart・DescriptionList・Claims</figcaption></figure>
+      <figure><img src="measure-plan.png" alt="計測の提案のレポート" width="1494" height="1778" loading="lazy" /><figcaption><b class="plan">提案</b>計測条件 ＋ 計測値の分布</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="decision">
+    <h3>6. 決定の記録<small>何が決まったか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>同期の衝突の扱いを設計し、4 つの論点を決定した（架空）</dd>
+      <dt>主役</dt><dd>決定の一覧（Decisions・新設）。後段のタスクはタスクの依存図（TaskGraph）で示す</dd>
+    </dl>
+    <ul>
+      <li>現行は、論点と決定が Table、不採用の案が Options（論点 1 つ分だけ）、後段のタスクが番号つきの箇条に分かれる。誰が決定したかを記述する場所が無い。</li>
+      <li>提案は、論点ごとに決定・理由・不採用の案・決定者を 1 行に揃える。決定者は「利用者が決定」「委任を受けて書き手が選択」「書き手が選択・未確認」の 3 値で、未確認の決定が一覧の中で識別できる。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="decision-now.png" alt="決定の記録の現行のレポート" width="1494" height="3738" loading="lazy" /><figcaption><b>現行</b>Graph・Table・Options・ItemList</figcaption></figure>
+      <figure><img src="decision-plan.png" alt="決定の記録の提案のレポート" width="1494" height="3644" loading="lazy" /><figcaption><b class="plan">提案</b>決定の一覧 ＋ タスクの依存図</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="tasks">
+    <h3>7. タスクの登録<small>何を登録し、どれから着手できるか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>検索の改善を 5 件のタスクに登録した（架空）</dd>
+      <dt>主役</dt><dd>タスクの依存図（TaskGraph・新設）</dd>
+    </dl>
+    <ul>
+      <li>現行は、依存が Graph（題を短縮した箱）、難易度と状態が Table にあり、箱と行を ID で照合する。</li>
+      <li>提案は、箱の中に ID・題・難易度・状態を持つ。書き手が記述するのは ID と依存だけで、題と状態はタスクの置き場から取得する想定である。着手可能なタスクが強調色で識別できる。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="tasks-now.png" alt="タスクの登録の現行のレポート" width="1494" height="1648" loading="lazy" /><figcaption><b>現行</b>Graph・Table</figcaption></figure>
+      <figure><img src="tasks-plan.png" alt="タスクの登録の提案のレポート" width="1494" height="1120" loading="lazy" /><figcaption><b class="plan">提案</b>タスクの依存図</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="halt">
+    <h3>8. 中断<small>どこで停止し、何が必要か</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>保存形式の移行を、重複したキーの検出で途中停止した（架空）</dd>
+      <dt>主役</dt><dd>停止の状況（HaltPoint・新設）</dd>
+    </dl>
+    <ul>
+      <li>現行は、「狙い／今」と「残したもの／戻したもの」の 2 つの Compare に分かれ、停止位置と再開の条件は本文から読み取る。</li>
+      <li>提案は、停止位置・原因・現在の状態・再開の条件を定位置に置く。再開の条件は、最下部の「お願い」と対応する。</li>
+    </ul>
+    <div class="pair">
+      <figure><img src="halt-now.png" alt="中断の現行のレポート" width="1494" height="2332" loading="lazy" /><figcaption><b>現行</b>Compare 2 つ・Trace</figcaption></figure>
+      <figure><img src="halt-plan.png" alt="中断の提案のレポート" width="1494" height="2020" loading="lazy" /><figcaption><b class="plan">提案</b>停止の状況</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="answer">
+    <h3>9. 短い答え<small>一言で答えられる問い</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>タグは 1 つのノートに何個まで付与できるか（架空）</dd>
+      <dt>主役</dt><dd>配置しない</dd>
+    </dl>
+    <ul>
+      <li>結論と根拠の 1 組だけで完結する。現行のままで、変更は無い。パターン別の形式を導入しても、短い答えの記述量は増加しない。</li>
+    </ul>
+    <div class="single">
+      <figure><img src="answer-now.png" alt="短い答えのレポート" width="1494" height="372" loading="lazy" /><figcaption><b>現行のまま</b>結論・DescriptionList</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="pattern" id="mixed">
+    <h3>複合（診断＋提案）<small>なぜ起きたか、どの対策を選ぶか</small></h3>
+    <dl class="meta">
+      <dt>題材</dt><dd>一覧の表示が遅い原因を調査し、対策を 3 案で提案した（架空）</dd>
+      <dt>構成</dt><dd>原因の連鎖を主役に置き、選択肢の比較をセクションに置く</dd>
+    </dl>
+    <ul>
+      <li>1 つのターンに複数の性質が混在する場合も、主役は 1 つだけにする。主役は、読み手が最初に必要とする問い（この題材では原因）に対応させる。</li>
+      <li>新設のコンポーネントは、主役の欄にもセクションの中にも配置できる。全体の雛形を切り替える方式では、この複合が記述できない。</li>
+    </ul>
+    <div class="single">
+      <figure><img src="mixed-plan.png" alt="複合の提案のレポート" width="1494" height="2128" loading="lazy" /><figcaption><b class="plan">提案</b>原因の連鎖（主役）＋選択肢の比較（セクション内）</figcaption></figure>
+    </div>
+  </section>
+
+  <h2 id="parts">新設・拡張するコンポーネント</h2>
+  <p>新設が 7 種、既存の拡張が 2 件である。既存の 28 種は削減しない。新設の記述方法は、既存と同じく部品カードで必要時にだけ参照させる。</p>
+  <div class="parts">
+    <div class="part">
+      <h3>原因の連鎖<small>CauseChain・新設</small></h3>
+      <p>症状から根本の原因までの「なぜ」の連鎖と、各段の根拠・確度を示す。渡すのは <code>symptom</code>・<code>links</code>（段ごとの文・根拠・確度。最後の段が根本の原因）・<code>fix</code>・<code>ruledOut</code>。</p>
+      <figure><img src="part-cause-chain.png" alt="原因の連鎖の見本" width="1494" height="906" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>選択肢の比較<small>OptionCompare・新設</small></h3>
+      <p>案ごとの列に、見本の画像・要旨・観点ごとの値を揃える。渡すのは <code>options</code>（名前・要旨・画像・推奨か採否）と <code>criteria</code>（観点と、案ごとの値）。決定後は「採用」「不採用」の印に替わる。</p>
+      <figure><img src="part-option-compare.png" alt="選択肢の比較の見本" width="1494" height="882" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>決定の一覧<small>Decisions・新設</small></h3>
+      <p>論点ごとに、決定・理由・不採用の案・決定者を揃える。渡すのは <code>items</code>（<code>topic</code>・<code>decision</code>・<code>reason</code>・<code>rejected</code>・<code>by</code>）。<code>by</code> は 3 値の列挙である。</p>
+      <figure><img src="part-decisions.png" alt="決定の一覧の見本" width="1494" height="838" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>タスクの依存図<small>TaskGraph・新設</small></h3>
+      <p>登録したタスクの依存と状態を示す。渡すのは ID の一覧と依存の対だけで、題・難易度・状態はタスクの置き場から取得する想定である。</p>
+      <figure><img src="part-task-graph.png" alt="タスクの依存図の見本" width="1494" height="474" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>確認済みの場面<small>Shots・新設</small></h3>
+      <p>撮影して確認した場面を、名前・幅・結果つきで並べる。渡すのは <code>items</code>（画像のパス・場面の名前・幅・結果）。</p>
+      <figure><img src="part-shots.png" alt="確認済みの場面の見本" width="1494" height="342" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>計測値の分布<small>Samples・新設</small></h3>
+      <p>1 本の軸に、計測値の点・中央値・目標の線を並べる。渡すのは <code>values</code>・<code>unit</code>・<code>target</code>。中央値は描画側が計算する。</p>
+      <figure><img src="part-samples.png" alt="計測値の分布の見本" width="1494" height="356" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>停止の状況<small>HaltPoint・新設</small></h3>
+      <p>停止位置・原因・現在の状態（残したもの・戻したもの）・再開の条件を定位置に置く。渡すのは <code>stoppedAt</code>・<code>cause</code>・<code>evidence</code>・<code>kept</code>・<code>reverted</code>・<code>needs</code>。</p>
+      <figure><img src="part-halt-point.png" alt="停止の状況の見本" width="1494" height="426" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>所見の一覧<small>Claims の拡張</small></h3>
+      <p>既存の Claims に、問い（<code>question</code>）と出どころ（<code>source</code>）の欄を追加する。問いを持つ Claims が主役になると、調査の形式になる。</p>
+      <figure><img src="part-findings.png" alt="所見の一覧の見本" width="1494" height="632" loading="lazy" /></figure>
+    </div>
+    <div class="part">
+      <h3>計測条件<small>数の札の拡張</small></h3>
+      <p>数の札の直下に、回数・対象・手段・時刻を 1 行で示す。数の札（<code>keyFigures</code>）に <code>conditions</code> の欄を追加する。</p>
+      <figure><img src="part-conditions.png" alt="計測条件の見本" width="1494" height="96" loading="lazy" /></figure>
+    </div>
+  </div>
+
+  <h2 id="derive">パターンの導出とスキーマ</h2>
+  <p>パターンは、書き手が主役の欄に配置したコンポーネントから導出する。書き手は「何を示すか」を選ぶだけで、「これは診断である」という申告は記述しない。</p>
+  <table>
+    <thead><tr><th>主役の欄のコンポーネント</th><th>導出されるパターン</th></tr></thead>
+    <tbody>
+      <tr><td>CauseChain</td><td>診断</td></tr>
+      <tr><td>OptionCompare（推奨の印）</td><td>提案</td></tr>
+      <tr><td>Decisions、または OptionCompare（採用・不採用の印）</td><td>決定の記録</td></tr>
+      <tr><td>問いを持つ Claims</td><td>調査</td></tr>
+      <tr><td>Samples・Chart・Plot</td><td>計測</td></tr>
+      <tr><td>TaskGraph</td><td>タスクの登録</td></tr>
+      <tr><td>HaltPoint（終わり方が <code>stopped</code> のレポート）</td><td>中断</td></tr>
+      <tr><td>Compare・Picture</td><td>変更</td></tr>
+      <tr><td>Graph・Mermaid・Timeline</td><td>構成の説明・時間の内訳</td></tr>
+      <tr><td>無し</td><td>短い答え、または文と表だけの報告</td></tr>
+    </tbody>
+  </table>
+  <p>必須の材料は、検査の規則ではなくコンポーネントのスキーマで要求する。たとえば原因の連鎖は、段ごとに根拠の欄を必須にする。根拠の無い推測は、確度を <code>inferred</code> にして確認方法を記述する形になる。</p>
+<pre><code>{
+  "component": "CauseChain",
+  "symptom": { "text": "夜間の同期が 3 夜つづけて失敗した", "evidence": "同期の記録に failed が 3 件" },
+  "links": [
+    { "text": "同期の書き込みが SQLITE_BUSY で拒否されている", "evidence": "logs/sync.log", "certainty": "confirmed" },
+    { "text": "再試行の合計（0.6 秒）が、ロックの保持時間（約 40 秒）より短い", "evidence": "src/sync/retry.ts:12", "certainty": "confirmed" }
+  ],
+  "fix": { "text": "再試行を指数の待ち（最大 60 秒・8 回）に変更した", "status": "done" },
+  "ruledOut": [{ "hypothesis": "ネットワークの切断", "reason": "接続エラーの行は 3 夜で 0 件" }]
+}</code></pre>
+  <p>現在の <code>task.genre</code>（種類の申告）は、導出した値と突き合わせる期間を経て、廃止できる。</p>
+
+  <h2 id="height">紙面の高さ</h2>
+  <p>撮影した見本の紙面の高さである（幅 1400 のときの CSS ピクセル）。現行と提案の題材はどちらも提案者が記述したため、効果の証拠ではなく参考値として扱う。</p>
+  <table>
+    <thead><tr><th>パターン</th><th>現行</th><th>提案</th><th>差</th></tr></thead>
+    <tbody>
+      <tr><td>変更</td><td class="num">1658</td><td class="num">1173</td><td class="num">−485</td></tr>
+      <tr><td>診断</td><td class="num">1708</td><td class="num">1505</td><td class="num">−203</td></tr>
+      <tr><td>提案</td><td class="num">1932</td><td class="num">1014</td><td class="num">−918</td></tr>
+      <tr><td>調査</td><td class="num">756</td><td class="num">611</td><td class="num">−145</td></tr>
+      <tr><td>計測</td><td class="num">900</td><td class="num">890</td><td class="num">−10</td></tr>
+      <tr><td>決定の記録</td><td class="num">1869</td><td class="num">1822</td><td class="num">−47</td></tr>
+      <tr><td>タスクの登録</td><td class="num">825</td><td class="num">561</td><td class="num">−264</td></tr>
+      <tr><td>中断</td><td class="num">1167</td><td class="num">1011</td><td class="num">−156</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="decisions">既存の決定との関係</h2>
+  <h3>維持する決定</h3>
+  <ul>
+    <li>紙面の欄の順は固定で、「お願い」は最下部に置く（ADR 0060）。</li>
+    <li>1 列で、セクションは既定で畳まない。枠で囲むカードを主体にしない。</li>
+    <li>色は、状態・強調の 1 色・灰の 3 役に限定する。新設のコンポーネントも同じトークンだけを使用する。</li>
+    <li>描画は種類で分岐しない（<code>docs/architecture/display/conclusion.md</code>）。形を決めるのは、配置されたコンポーネントである。</li>
+    <li>性質ごとの雛形は採らず、性質を名前で申告させない（<code>docs/research/report-architecture.md</code> の結論）。同じ文書の「組が判定や対を持つときは、塊 1 つとして追加する」を、7 件について実行する案に当たる。</li>
+    <li>コンポーネントは削減せず、記述方法は部品カードで必要時に参照する。</li>
+  </ul>
+  <h3>変更する決定</h3>
+  <ul>
+    <li><strong>主の図の欄の受け口（ADR 0060）。</strong>現在は図のコンポーネント（画像・Graph・Compare・Chart など 9 種）だけを受ける。これを「主役」の欄に拡張し、原因の連鎖・選択肢の比較・決定の一覧・タスクの依存図・計測値の分布・停止の状況・所見の一覧も受ける。</li>
+    <li><strong>報告の種類の持ち方。</strong>申告（<code>task.genre</code> の 8 種）から、主役による導出（9 パターン）に変更する。<code>task</code> の無いレポート（67.2%）にもパターンが付く。</li>
+    <li><strong>必須の材料の担保。</strong>種類ごとに数えるだけの検査（<code>template-miss</code>）から、コンポーネントのスキーマの必須欄に移す。</li>
+  </ul>
+
+  <h2 id="rejected">不採用とした案</h2>
+  <table>
+    <thead><tr><th>案</th><th>不採用の理由</th></tr></thead>
+    <tbody>
+      <tr><td>レポート全体の雛形を、パターンごとに切り替える</td><td>選択の単位がレポート全体になり、選び違えると全体の形が崩れる。複合のタスクが記述できない。短い答えにも枠が必要になる。既存の調査（<code>docs/research/report-architecture.md</code>）が同じ理由で不採用にしている。</td></tr>
+      <tr><td>種類の申告（<code>task.genre</code>）を必須にし、種類ごとの必須の材料を差し戻しで担保する</td><td><code>task</code> の無いレポートが 67.2% あり、申告の場所が無い。申告と中身の食い違いを監視する規則が追加で必要になる。差し戻しはすでに 53.8% のレポートで発生している。</td></tr>
+      <tr><td>コンポーネントは現在のまま、種類ごとの手引きだけを増やす</td><td>判断のレポートの 81.0% で Options が欠けており、手引きでは材料が揃わない。常設の規約の文面は 1937 字で、上限の 1940 字まで 3 字しか余裕が無い。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="open">未確認の点</h2>
+  <ul>
+    <li><strong>効果は未計測である。</strong>見本の題材は提案者が記述した架空のもので、同じ書き手が現行と提案の両方を記述している。読みやすさの評価は、利用者の判断に委ねる。</li>
+    <li><strong>新設のコンポーネントは見本である。</strong>描画・スキーマ・検査・書き出しは未実装で、スマホ幅の描画は撮影していない。選択肢の比較は、スマホ幅では案ごとに縦に積む形が必要になる見込みである。</li>
+    <li><strong>書き手が主役を正しく選択するかは未検証である。</strong>部品カードの文面を用意したうえで、同じ題材を書き手に記述させる比較（<code>html-comparison</code> の手順）で確認する必要がある。</li>
+    <li><strong>スキーマの字数の増加は未計測である。</strong>形の検査で落ちる差し戻し（<code>tool-error</code>）は、現在も呼び出し 1559 回のうち 391 回（25.1%）ある。新設の 7 種が、この割合を増やさないかを計測する必要がある。</li>
+  </ul>
+  <p class="note">撮影の再現: <code>pnpm run build</code> のあと <code>node docs/history/mockup/report-patterns-2026-12-05/shoot.mjs</code> を実行すると、<code>/tmp/report-patterns/out/</code> に画像が出力される。題材は <code>scenes.mjs</code>、見本の描画は <code>forms.css</code> と <code>forms.js</code> にある。</p>
+</main>
+</body>
+</html>
