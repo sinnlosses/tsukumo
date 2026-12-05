@@ -7,3 +7,7 @@
   /* 計算値が `1e-05s` と指数で出る長さだと、Astryx の `BottomSheet` が閉じ待ちの長さを読めず、閉じたあとも `:modal` のまま残る。 */
   transition-duration: 1ms !important;
 }
+/* SVG の幾何は CSS の性質で、描きながら測る（mermaid の `getBBox`）と遷移の始点を読む。SVG の遷移を待つ部品は無い。 */
+:root[data-motion="reduce"] :is(svg, svg *) {
+  transition-property: none !important;
+}

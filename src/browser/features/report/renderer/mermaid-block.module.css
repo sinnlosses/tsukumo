@@ -1,3 +1,8 @@
+/* `resolveThemeVariables` はテーマの色を `style.color` に載せて同じタスクで読むので、色を遷移させない。 */
+.figure-frame {
+  transition-property: none;
+}
+
 /* 描き終わる（data-processed が付く）まで、ソースから見積もった高さの枠を保つ。SVG に替わるとこの高さは外れる。 */
 .figure-frame:not([data-processed]) {
   min-height: var(--frame-height);

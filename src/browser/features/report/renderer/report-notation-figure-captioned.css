@@ -38,11 +38,13 @@
   }
   /* mermaid の図の幅の段は `<pre>` の `data-measure`（`MermaidBlock` が字の大きさを測って決める）。
    無いとき（描き終わる前）と body は縮尺の本文の段（42em）。
-   題と凡例の幅は `--figure-measure` で包みの段にそろう。 */
+   題と凡例の幅は `--figure-measure` で包みの段にそろう。
+   `placeInMeasure` は段を替えた同じタスクで寸法を読むので、幅を遷移させない。 */
   & .report-captioned:has(pre:global(.mermaid)) {
     inline-size: min(100%, var(--figure-measure, var(--report-measure)));
     min-inline-size: 0;
     align-items: stretch;
+    transition-property: none;
   }
   /* 段が決まって `<pre>` が描いた図の幅を持ったら（`data-figure-fit`）、包みを図の幅に縮め、題を図の幅の中で中央にする。測っている間は段の幅のまま。 */
   & .report-captioned:has(> pre:global(.mermaid)[data-figure-fit]) {
