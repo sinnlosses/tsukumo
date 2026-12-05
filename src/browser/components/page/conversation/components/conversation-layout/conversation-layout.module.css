@@ -420,3 +420,10 @@
     grid-column: 1;
   }
 }
+/* 狭い画面で背が低いと、答え待ちのカードがあるあいだは立ち絵の段（立ち絵と吹き出し）を畳み、カードに席を渡す。
+   境目の 560px は、段を残したままカードの最初の答えが収まる高さ（内訳は narrow-screen.md の「背が低いときの配分」）。 */
+@media (max-width: 760px) and (height < 560px) {
+  .layout-grid:has(.layout-inquiry:not(:empty)) .layout-region.layout-left {
+    display: none;
+  }
+}

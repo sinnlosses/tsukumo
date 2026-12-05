@@ -112,6 +112,41 @@ test.describe("狭い画面の答え待ちのカード", () => {
     expect(overflow).toEqual({ x: 0, y: 0 })
   })
 
+  test("700x450 の背の低い画面では、最初の答えがカードの中に見え、カードは入力欄の上に収まり、本文は 28px 残り、ページは横にも縦にもスクロールしない", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "phone-inquiry-zoomed",
+      scene: "phone-inquiry-pick",
+      viewport: "narrow-short",
+      domRoots: [],
+    })
+    const { page } = room
+    const card = cardOf(page)
+    await card.waitFor()
+    await expect(page.locator('[data-region="main"] [aria-busy="true"]')).toHaveCount(0)
+
+    const [main, cardBox, firstAnswer, dispatch] = await Promise.all([
+      measure(page.locator('[data-region="main"]')),
+      measure(card),
+      measure(card.getByRole("button", { name: /まとめて張り替える/ })),
+      measure(page.locator('[data-region="dispatch"]')),
+    ])
+    expect(main.height, "本文の高さ").toBeGreaterThanOrEqual(28)
+    expect(firstAnswer.top, "最初の答えの上端がカードの中にある").toBeGreaterThanOrEqual(
+      cardBox.top,
+    )
+    expect(firstAnswer.bottom, "最初の答えの下端がカードの中にある").toBeLessThanOrEqual(
+      cardBox.bottom,
+    )
+    expect(cardBox.bottom, "カードの下端が入力欄の上端を越えない").toBeLessThanOrEqual(dispatch.top)
+    const overflow = await page.evaluate(() => ({
+      x: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      y: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    }))
+    expect(overflow).toEqual({ x: 0, y: 0 })
+  })
+
   test("「詳しく」の板に1列の形が出て、板の中も横に転がらず、選んで「これで答える」で答えると板が閉じる", async ({
     run,
   }) => {

@@ -6,10 +6,12 @@
  * `ultrawide` は、やり取りの列を開いたまま本文の容器が 692px 以上残る幅（3列では 1400px だと本文の容器が足りない）。
  * `tier-edge-medium` と `tier-edge-large` はサイドバーを柱に畳む段の境目の両側、`compact` は柱の段でやり取りの列が既定で畳まれる幅。
  * `phone` はスマホの縦のビューポート（`phone-short` は背の低いもの）、`tier-edge-narrow` と `tier-edge-rail` は狭い画面の形と柱の段の境目の両側。
+ * `narrow-short` は狭い画面の形で背の低いもの（1400×900 の窓をブラウザで 200% に拡大したのに当たる）。
  */
 export const VIEWPORTS = {
   wide: { width: 1400, height: 900 },
   narrow: { width: 720, height: 900 },
+  "narrow-short": { width: 700, height: 450 },
   phone: { width: 390, height: 844 },
   "phone-short": { width: 360, height: 740 },
   "tier-edge-narrow": { width: 760, height: 844 },
