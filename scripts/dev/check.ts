@@ -10,6 +10,7 @@
 // `--full` の有無に関わらず `format:check`・`token-limit` と文書の検査（`DOCUMENT_CHECK_TEST_PATHS`）だけを打つ。
 //
 // 段を組む前に、submodule が記録の版とずれていれば `git submodule update --init` で揃える。
+// macOS では段を起こす前に、自分が終わるまでスリープを止める `caffeinate` を1つ起こす。
 //
 // 同じ木での打ち直しは、根の `.check-record.json` の控えから、前回通った段を1回だけ飛ばし、
 // E2E は前回落ちたファイルだけを流す（判定は `planRerun`）。
@@ -105,6 +106,7 @@ const activeStages = rerunPlan.stages.flatMap((entry) =>
 )
 
 const stageWorkers = activeStages.some((stage) => stage.heavy) ? markRunningAndShareWorkers() : 0
+preventSleepUntilExit()
 const stageResults = activeStages.length > 0 ? await runConcurrently(activeStages) : []
 saveRecord(stageResults)
 const bailedStages = stageResults.filter((result) => isBailed(result)).map((result) => result.name)
@@ -161,6 +163,18 @@ function markRunningAndShareWorkers(): number {
     `走っている検証 ${running} 本・worker ${workers}+${workers}（予算 ${budget}）\n`,
   )
   return workers
+}
+
+/** `caffeinate -w` は自分の終了を待つので、`unref` しないと自分も終われない。 */
+function preventSleepUntilExit(): void {
+  if (process.platform !== "darwin") {
+    return
+  }
+  const keeper = spawn("caffeinate", ["-i", "-s", "-w", String(process.pid)], { stdio: "ignore" })
+  keeper.on("error", (error) => {
+    process.stdout.write(`スリープを止められなかった: ${String(error)}\n`)
+  })
+  keeper.unref()
 }
 
 /** 走らせている間に木が変わっていたら、控えを書かずに古い控えを消す。 */

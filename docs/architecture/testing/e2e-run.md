@@ -51,6 +51,7 @@
   下の `TSUKUMO_CHECK_WORKER_BUDGET` で予算を下げる）。
   単体の `node` project は Vitest の既定（`isolate: true`、ファイルごとに隔離）で走らせる。`isolate: false` は約 13% 速いだけで、`vi.spyOn` やモジュールのトップレベル状態が同じ worker の別ファイルに残る順序依存の通過を許すため採らない（下の「実測の内訳」）。同じファイルの it 間にスパイが残らないよう、`restoreMocks: true` を設定に入れている。
   環境変数やグローバルを書き換えるテストは、自分で戻す。
+  **macOS の `check` は段を起こす前に `caffeinate -i -s -w <自分の pid>` を1つ起こし、自分が終わるまでスリープを止める**（スリープで E2E の段が一斉に時間切れになるため。macOS 以外では起こさない。`-s` は AC 電源のときだけ効く）。
   **`check` は重い段を起こす前に、共有の git dir の `check-running/` へ自分の pid の印を置き
   （`scripts/dev/lib/check-running.ts`。終了・`SIGTERM`・`SIGINT` で消し、死んだ pid の印は数えるときに消す）、
   走っている検証の本数で worker の予算を割って、単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を同じ数ずつ渡す**

@@ -65,6 +65,7 @@ const ALLOWED_COMMANDS = [
   "node",
   "tw",
   "claude",
+  "caffeinate",
 ] as const
 
 /**
