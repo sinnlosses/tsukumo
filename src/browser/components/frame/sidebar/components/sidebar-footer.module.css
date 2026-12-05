@@ -1,5 +1,5 @@
 /* サイドバーの下端に敷く帯。区画ではないので `.sidebar-block` の枠も内側スクロールも借りない。
-   1行に、コンテキスト・5時間・7日・モデルごとの7日を短い語（`ctx`・`5h`・`7d`・`Fable`）で等分に並べる。
+   コンテキスト・5時間・7日・モデルごとの7日を短い語（`ctx`・`5h`・`7d`・`Fable`）で1行に並べ、語と割合が入らない目盛りは次の行へ折る。
    地は帯（`screen-nav.module.css`）と同じ、`--ground` と `--surface` を半々に混ぜた色。
 
    左右と下の負のマージンは `.layout-region` の内側の余白（`--region-padding`）を消し切るちょうどの値で、帯の縁は領域の枠の内側にぴたりと着く（角の丸めは領域の `overflow` が切る）。
@@ -20,18 +20,21 @@
   container-type: inline-size;
 }
 .sidebar-footer-usage {
-  display: grid;
+  display: flex;
   flex: 1 1 100%;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: var(--space-xs);
+  flex-wrap: wrap;
+  gap: var(--stack-tight) var(--inline-tight);
   min-width: 0;
 }
-/* 1行では割合が欠ける幅（サイドバーの最小幅の近く）では、2列に折って割合を欠かさない。 */
+.sidebar-footer-usage > * {
+  flex: 1 1 0;
+  min-width: max-content;
+  max-width: calc(50% - var(--inline-tight) / 2);
+}
+/* サイドバーの最小幅の近くでは、語が1行に入っても2つずつ並べる。 */
 @container (max-width: 200px) {
-  .sidebar-footer-usage {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-flow: row;
+  .sidebar-footer-usage > * {
+    flex-basis: calc(50% - var(--inline-tight) / 2);
   }
 }
 /* 目盛りのどれかを押すと、帯の真上に重ねて開く詳しい面。タスクの区画を押し下げない。

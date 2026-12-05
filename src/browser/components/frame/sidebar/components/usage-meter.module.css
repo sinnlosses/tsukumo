@@ -1,11 +1,10 @@
 /* 使用量1つ分の口。枠も地も無く、hover と開いている間だけ地を敷く。
-   1行目に語（左）と割合（右）、2行目に細い棒。語が長いときは語だけ省略する。 */
+   1行目に語（左）と割合（右）、2行目に細い棒。 */
 .usage-meter {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
   gap: var(--stack-tight) var(--inline-control);
-  min-width: 0;
   padding: var(--stack-block) var(--inline-tight);
   border: none;
   border-radius: var(--radius-md);
@@ -20,10 +19,8 @@
   background: var(--surface-raised);
 }
 .usage-meter-word {
-  overflow: hidden;
   color: var(--ink-quiet);
   font-size: var(--font-label);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* 割合は数字が主。等幅で桁が動いても読みやすくする。 */
