@@ -69,6 +69,7 @@ describe("WorkStrip", () => {
   })
 
   it("作業中は縦線の右にいまの手順の一文と秒を出し、答え待ちでは一文を出さず状態の表の「許可 n件」を出す", () => {
+    vi.spyOn(Temporal.Now, "instant").mockReturnValue(Temporal.Instant.fromEpochMilliseconds(5_002))
     putSession(stateAfter([REQUEST, plan(0), bashStarted("toolu_1")]))
     render(<WorkStrip stepsOpener="popover" />)
 
@@ -78,7 +79,7 @@ describe("WorkStrip", () => {
     )
     expect(sentence?.textContent).toContain("toolu_1")
     expect(sentence?.textContent).not.toContain("走らせています")
-    expect(sentence?.textContent).toContain("秒")
+    expect(sentence?.textContent).toContain("5秒")
     expect(strip().querySelector("[class*='work-strip-rule']")).not.toBeNull()
 
     act(() => {

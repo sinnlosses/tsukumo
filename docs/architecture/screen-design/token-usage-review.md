@@ -21,7 +21,7 @@
 **段の印は文字のまま**（済 = ✓、進行中は回る「…」、未着手は ○）にする。見本は SVG のチェック・スピナー・丸だが、新しい絵を増やさず文字で描く。回る印は `current-work-spin` と同じ仕組み（`animation` を
 動きを減らす設定で止める `styles/reduced-motion.css` の全体規則に乗る）なので、動きを減らす
 設定のための分岐は要らない（「解くべき論点」の回答）。**経過の書式も見本の `M:SS` ではなく
-`<TurnStatus>` と同じ「N秒」「M分SS秒」** にする（`dispatch/hooks/use-turn-status.ts` から
+`<TurnStatus>` と同じ「N秒」「M分SS秒」「H時間MM分」** にする（`dispatch/hooks/use-turn-status.ts` から
 `browser/domain/elapsed-time.ts` の `formatElapsed` へ出し、2つの機能で共有）——アプリの中で
 経過時間の書き方を2通り持たない。
 

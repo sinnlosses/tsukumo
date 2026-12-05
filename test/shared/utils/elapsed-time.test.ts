@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  formatElapsed,
   formatMinutesSeconds,
   type MeasuredTime,
   totalOf,
@@ -27,5 +28,20 @@ describe("formatMinutesSeconds", () => {
     [3725, "62:05"],
   ])("%i 秒は %s", (seconds, expected) => {
     expect(formatMinutesSeconds(seconds)).toBe(expected)
+  })
+})
+
+describe("formatElapsed", () => {
+  it.each([
+    [59, "59秒"],
+    [60, "1分00秒"],
+    [3599, "59分59秒"],
+    [3600, "1時間00分"],
+    [3659, "1時間00分"],
+    [3660, "1時間01分"],
+    [10805, "3時間00分"],
+    [90061, "25時間01分"],
+  ])("%i 秒は %s", (seconds, expected) => {
+    expect(formatElapsed(seconds)).toBe(expected)
   })
 })

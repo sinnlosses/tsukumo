@@ -33,12 +33,20 @@ export function formatMinutesSeconds(totalSeconds: number): string {
   return `${String(minutes)}:${String(totalSeconds % 60).padStart(2, "0")}`
 }
 
-/** 秒数を表示用の文字列にする（60秒未満は `N秒`、以降は `M分SS秒`）。 */
+const MINUTE_SECONDS = 60
+const HOUR_SECONDS = 3600
+
+/** 秒数を表示用の文字列にする（60秒未満は `N秒`、1時間未満は `M分SS秒`、以降は秒を切り捨てた `H時間MM分`。時は日へ繰り上げない）。 */
 export function formatElapsed(totalSeconds: number): string {
-  if (totalSeconds < 60) {
+  if (totalSeconds < MINUTE_SECONDS) {
     return `${String(totalSeconds)}秒`
   }
-  const minutes = Math.floor(totalSeconds / 60)
-  const seconds = totalSeconds % 60
-  return `${String(minutes)}分${String(seconds).padStart(2, "0")}秒`
+  if (totalSeconds < HOUR_SECONDS) {
+    const minutes = Math.floor(totalSeconds / MINUTE_SECONDS)
+    const seconds = totalSeconds % MINUTE_SECONDS
+    return `${String(minutes)}分${String(seconds).padStart(2, "0")}秒`
+  }
+  const hours = Math.floor(totalSeconds / HOUR_SECONDS)
+  const minutes = Math.floor((totalSeconds % HOUR_SECONDS) / MINUTE_SECONDS)
+  return `${String(hours)}時間${String(minutes).padStart(2, "0")}分`
 }
