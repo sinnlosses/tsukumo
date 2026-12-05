@@ -128,6 +128,32 @@ describe("connectSessionSocket の生存確認", () => {
     connection.close()
   })
 
+  it("打ち切った接続で応答を待っている手続きは、close イベントを待たずに打ち切りの時点で reject する", async () => {
+    const sockets = stubWebSockets({ answersPing: false })
+    const socket = connectSessionSocket("/ws", { onFrame: () => {}, onStatusChange: () => {} })
+    sockets[0]?.open()
+    let outcome = "pending"
+    void socket.commandLink
+      .call(["session", "prompt"], { text: "架空の依頼" }, { context: {} })
+      .then(
+        () => {
+          outcome = "resolved"
+        },
+        () => {
+          outcome = "rejected"
+        },
+      )
+
+    await vi.advanceTimersByTimeAsync(SILENCE_TO_CLOSED_MS - 1)
+    expect(outcome).toBe("pending")
+
+    await vi.advanceTimersByTimeAsync(1)
+    expect(outcome).toBe("rejected")
+    expect(sockets[0]?.readyState).toBe(FakeWebSocket.CLOSING)
+
+    socket.close()
+  })
+
   it("確認に応答が返るあいだは、何回確認しても切れた扱いにしない", async () => {
     const sockets = stubWebSockets({ answersPing: true })
     const connection = connectRecordingStatuses()

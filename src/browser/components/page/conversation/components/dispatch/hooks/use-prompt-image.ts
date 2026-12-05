@@ -37,6 +37,8 @@ export type PromptImageModel = {
   readonly dismissDropNotice: () => void
   /** 送った・送信を諦めたときに呼ぶ（送った時点で原寸を手放す。札が消え、以降どこからも開けない）。 */
   readonly reset: () => void
+  /** 届かなかった依頼の画像を戻す。戻すまでに添えた画像があれば、そちらを残して戻さない。 */
+  readonly restore: (images: readonly PromptImage[]) => void
 }
 
 export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
@@ -101,6 +103,9 @@ export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
     dismissDropNotice,
     reset: () => {
       setTray(EMPTY_TRAY)
+    },
+    restore: (images) => {
+      setTray((current) => (current.images.length === 0 ? { images } : current))
     },
   }
 }

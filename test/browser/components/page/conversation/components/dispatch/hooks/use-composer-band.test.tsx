@@ -127,6 +127,19 @@ describe("useComposer のお願いの帯", () => {
     expect(result.current.tray.kind).toBe("none")
   })
 
+  it("上限を超えて送らなかった依頼では、次の一手の並びを外さない", () => {
+    const { result } = renderUseComposer()
+    act(() => {
+      useNextStepTray.getState().attach("1:0", STEPS)
+    })
+    type(result, "あ".repeat(20_001))
+
+    pressSendKey(result)
+
+    expect(result.current.band.kind).toBe("prompt-too-long")
+    expect(result.current.tray.kind).toBe("shown")
+  })
+
   it("onJump は欄を見える範囲へ送る", () => {
     const { result } = renderUseComposer()
     act(() => {

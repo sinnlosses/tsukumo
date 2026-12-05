@@ -9,6 +9,8 @@
 // - 入力欄が空のときの ↑ は、待っているお伺い → 次の一手の並び（開いているとき）の先頭の札 → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
 // - 送信後は入力欄を空にし、広い画面ではフォーカスを残し、狭い画面では外す
 //   （`docs/architecture/screen-design/narrow-screen.md`「ソフトウェアキーボードが出たとき」）
+// - 依頼が断られた・届く前に接続が切れたら、文面・画像・箱のバッジを入力欄に戻す（戻すまでに打った字・添えた画像・付けたバッジは上書きしない）
+// - 上限（`MAX_PROMPT_TEXT_LENGTH`）を超える依頼は送らず、何も消さずに帯で知らせる
 // - 打ちかけは入力が止まったら `localStorage` に保ち（セッションごと・直近10件）、再読み込み後に入力欄が空なら戻す。送信すると消す
 //   （同じセッションのほかのタブで入力欄と同じ文が送られたときも消す）
 // - `/` 補完は前方一致→部分一致、Tab / Enter は確定だけ（送信しない）。選択の上下移動は
@@ -19,7 +21,10 @@
 
 import { useRef, useState, type RefObject } from "react"
 
-import type { PromptRouting } from "../../../../../../../shared/contract/session.ts"
+import {
+  MAX_PROMPT_TEXT_LENGTH,
+  type PromptRouting,
+} from "../../../../../../../shared/contract/session.ts"
 import { FRAME_ERROR_REASON } from "../../../../../../../shared/frame-error-reason.ts"
 import type { SessionId } from "../../../../../../../shared/session/session-id.ts"
 import { useArchitectureMapSelection } from "../../../../../../features/architecture-map/architecture-map-selection.ts"
@@ -101,8 +106,8 @@ export type ComposerModel = {
   }
   /** 入力欄の頭の箱のバッジ。 */
   readonly mapBox: { readonly badge?: MapBoxBadgeValue; readonly onRemove: () => void }
-  /** 画像まわりは `PromptImageModel` のまま（`reset` と `dismissDropNotice` は container の中だけで使うので外へは出さない）。 */
-  readonly promptImage: Omit<PromptImageModel, "reset" | "dismissDropNotice">
+  /** 画像まわりは `PromptImageModel` のまま（`reset`・`restore`・`dismissDropNotice` は container の中だけで使うので外へは出さない）。 */
+  readonly promptImage: Omit<PromptImageModel, "reset" | "restore" | "dismissDropNotice">
   /** `<textarea>` の上の帯（質問に答えている間だけ出る）。 */
   readonly band: ComposerBand
   /** 帯の下・入力欄の上の次の一手の並び。 */
@@ -122,6 +127,7 @@ export type ComposerModel = {
 
 export function useComposer(): ComposerModel {
   const dispatch = useSession((session) => session.dispatch)
+  const dispatchAwaited = useSession((session) => session.dispatchAwaited)
   const characterName = useSession((session) => session.state.character?.name)
   const askerSubject = characterName === undefined ? "" : `${characterName} が`
   const requestSubject = characterName === undefined ? "" : `${characterName} への`
@@ -145,9 +151,11 @@ export function useComposer(): ComposerModel {
   const typeDraft = useComposerDraft((state) => state.typeDraft)
   const replaceDraft = useComposerDraft((state) => state.replaceDraft)
   const resetDraft = useComposerDraft((state) => state.resetDraft)
+  const appendToDraft = useComposerDraft((state) => state.appendToDraft)
   // `/clear` の続きがあって送らなかった文。下書きがこの文のままのあいだだけ帯を出す。
   const [blockedClearText, setBlockedClearText] = useState<string | undefined>(undefined)
   const [sendDuringTurn, setSendDuringTurn] = useState<SendDuringTurn | undefined>(undefined)
+  const [overLimitPrompt, setOverLimitPrompt] = useState<OverLimitPrompt>()
   const jumpToFavor = useFavorJump()
   const favorShown = useFavorVisibility(favorBandShown)
   const favorIsWaiting = useFavorVisibility(favorWaiting)
@@ -158,6 +166,7 @@ export function useComposer(): ComposerModel {
   const dismissAwaySeam = useAwaySeam((state) => state.dismiss)
   const mapBadge = useArchitectureMapSelection((state) => state.badge)
   const detachMapBadge = useArchitectureMapSelection((state) => state.detachBadge)
+  const restoreMapBadge = useArchitectureMapSelection((state) => state.restoreBadge)
   const surfaceRef = useRef<ComposerSurface | null>(null)
   const [mode, setMode] = useState<ComposerMode>(loadComposerMode)
   useComposerFocusTiming(surfaceRef)
@@ -181,6 +190,7 @@ export function useComposer(): ComposerModel {
   })
   const {
     reset: resetPromptImage,
+    restore: restorePromptImage,
     dismissDropNotice,
     ...promptImage
   } = usePromptImage({
@@ -204,14 +214,38 @@ export function useComposer(): ComposerModel {
       setBlockedClearText(draft.text)
       return
     } else {
+      const text = mapBadge === undefined ? sendable : withMapBoxMention(sendable, mapBadge)
+      if (text.length > MAX_PROMPT_TEXT_LENGTH) {
+        setOverLimitPrompt({ draft, overBy: text.length - MAX_PROMPT_TEXT_LENGTH })
+        return
+      }
       dismissFavor()
       dismissTray()
       dismissAwaySeam()
-      const text = mapBadge === undefined ? sendable : withMapBoxMention(sendable, mapBadge)
-      void dispatch.session.prompt({ text, images: promptImage.images, routing })
+      void sendPrompt(text, routing)
       detachMapBadge()
     }
     clearAfterSend()
+  }
+
+  /** 依頼を送り、届かなかったら送った分を入力欄に戻す。 */
+  const sendPrompt = async (text: string, routing: PromptRouting): Promise<void> => {
+    const unsent = { draft, images: promptImage.images, badge: mapBadge }
+    const result = await dispatchAwaited((client) =>
+      client.session.prompt({ text, images: unsent.images, routing }),
+    )
+    if (result.kind === "ok") {
+      return
+    }
+    appendToDraft(unsent.draft.text)
+    if (sessionId !== undefined) {
+      saveDraftLater(sessionId, useComposerDraft.getState().draft)
+    }
+    restorePromptImage(unsent.images)
+    if (unsent.badge !== undefined) {
+      restoreMapBadge(unsent.badge)
+    }
+    surfaceRef.current?.focus()
   }
 
   const clearAfterSend = (): void => {
@@ -241,6 +275,7 @@ export function useComposer(): ComposerModel {
     linkLost,
     endedReason,
     clearDropped: blockedClearText === draft.text,
+    promptOverBy: overLimitPrompt?.draft === draft ? overLimitPrompt.overBy : undefined,
     sendDuringTurn:
       sendHeld &&
       sendDuringTurn?.draft === draft &&
@@ -360,6 +395,9 @@ export function useComposer(): ComposerModel {
  * 下書きは参照で比べる（打ち直して同じ字に戻しても帯を戻さない）。
  */
 type SendDuringTurn = { readonly draft: Draft; readonly finishedTurnCount: number }
+
+/** 上限を超えて送らなかったときの下書き（参照で比べる）と、上限を超えた字数。 */
+type OverLimitPrompt = { readonly draft: Draft; readonly overBy: number }
 
 const DRAFT_SAVE_DELAY_MS = 1000
 

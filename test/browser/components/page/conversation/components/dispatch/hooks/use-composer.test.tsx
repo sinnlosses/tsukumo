@@ -1,5 +1,6 @@
-import { act, cleanup, renderHook } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { ORPCError } from "@orpc/client"
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { ComposerKey } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/domain/composer-surface.ts"
 import { useComposer } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer.ts"
@@ -14,6 +15,7 @@ import {
 import { useInquiryDraft } from "../../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { useArchitectureMapSelection } from "../../../../../../../../src/browser/features/architecture-map/architecture-map-selection.ts"
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
+import { FRAME_ERROR_REASON } from "../../../../../../../../src/shared/frame-error-reason.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -50,6 +52,17 @@ const FIXTURE_COMMANDS = {
     { name: "unclear", description: undefined },
   ],
 } satisfies Partial<SessionState>
+
+const BOX = {
+  id: "架空の箱",
+  title: "架空の表示名",
+  summary: "架空の役割",
+  level: 2,
+  external: false,
+  hasChildren: false,
+  paths: [],
+  problems: [],
+} as const
 
 function renderUseComposer(
   stateOverrides: Partial<SessionState> = {},
@@ -355,6 +368,38 @@ describe("useComposer の送信", () => {
     expect(result.current.input.draft.text).toBe("架空の依頼")
   })
 
+  it("上限の 20,000 字ちょうどの依頼は送る", () => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({}, (command) => calls.push(command))
+    type(result, "あ".repeat(20_000))
+
+    press(result, key("Enter", { meta: true }))
+
+    expect(calls).toMatchObject([{ procedure: "session.prompt", text: "あ".repeat(20_000) }])
+    expect(result.current.band.kind).toBe("none")
+  })
+
+  it("上限を超える依頼は送らず下書きを残し、超えた字数を帯で知らせる。打ち直すと帯は消える", () => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({}, (command) => calls.push(command))
+    type(result, "あ".repeat(20_001))
+
+    press(result, key("Enter", { meta: true }))
+
+    expect(calls).toEqual([])
+    expect(result.current.input.draft.text).toBe("あ".repeat(20_001))
+    expect(result.current.band).toEqual({
+      kind: "prompt-too-long",
+      text: "依頼が長すぎて送っていません。上限は 20,000 字で、1 字超えています",
+    })
+
+    type(result, "あ".repeat(25_000))
+    expect(result.current.band.kind).toBe("none")
+
+    press(result, key("Enter", { meta: true }))
+    expect(result.current.band).toMatchObject({ text: expect.stringContaining("5,000 字超え") })
+  })
+
   it("切断の帯は終了の帯より先に出る", () => {
     const { result } = renderUseComposer({ endedReason: "架空の理由" }, () => {})
     act(() => {
@@ -427,6 +472,100 @@ describe("useComposer の送信", () => {
       useSession.getState().setConnection("open")
     })
     expect(result.current.band.kind).toBe("none")
+  })
+})
+
+describe("useComposer の届かなかった依頼", () => {
+  const THUMBNAIL = "data:image/webp;base64,AAAA"
+
+  afterEach(() => {
+    useArchitectureMapSelection.setState({ badge: undefined })
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  /** happy-dom は画像を読み込まず canvas にも描けないので、控えを作るブラウザの境界だけを代役にする。 */
+  function stubImageDecoding(): void {
+    vi.stubGlobal(
+      "Image",
+      class extends EventTarget {
+        readonly naturalWidth = 1
+        readonly naturalHeight = 1
+        set src(_value: string) {
+          queueMicrotask(() => this.dispatchEvent(new Event("load")))
+        }
+      },
+    )
+    const fake = { imageSmoothingQuality: "low", drawImage: () => {} }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- 控えを作るのに使う2つだけの代役を、構造的に合わない canvas の文脈として差し込むため
+    const context = fake as unknown as CanvasRenderingContext2D
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context)
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(THUMBNAIL)
+  }
+
+  async function attachImage(result: {
+    readonly current: ReturnType<typeof useComposer>
+  }): Promise<void> {
+    stubImageDecoding()
+    const input = document.createElement("input")
+    Object.defineProperty(input, "files", {
+      value: [new File(["架空の画像"], "fictional.png", { type: "image/png" })],
+    })
+    act(() => {
+      result.current.promptImage.onImagesChosen({ target: input })
+    })
+    await waitFor(() => {
+      expect(result.current.promptImage.images).toHaveLength(1)
+    })
+  }
+
+  it.each([
+    [
+      "断られた",
+      () =>
+        Promise.reject(
+          new ORPCError("REFUSED", { data: { reason: FRAME_ERROR_REASON.sessionOccupied } }),
+        ),
+    ],
+    ["接続が切れた", () => Promise.reject(new Error("架空の切断"))],
+  ])("%s依頼は、文面・添付画像・箱のバッジを入力欄に戻す", async (_, fail) => {
+    const { result } = renderUseComposer({}, (command) =>
+      command.procedure === "session.prompt" ? fail() : undefined,
+    )
+    act(() => {
+      useArchitectureMapSelection.getState().attachBadge(BOX)
+    })
+    await attachImage(result)
+    type(result, "架空の依頼")
+
+    press(result, key("Enter", { meta: true }))
+
+    await waitFor(() => {
+      expect(result.current.input.draft.text).toBe("架空の依頼")
+    })
+    expect(result.current.promptImage.images).toEqual([
+      { full: expect.stringMatching(/^data:image\/png;base64,/), thumbnail: THUMBNAIL },
+    ])
+    expect(result.current.mapBox.badge?.id).toBe("架空の箱")
+  })
+
+  it("戻すまでに打った字は上書きせず、改行1つを挟んで末尾に足す", async () => {
+    const refusal = Promise.withResolvers<never>()
+    const { result } = renderUseComposer({}, (command) =>
+      command.procedure === "session.prompt" ? refusal.promise : undefined,
+    )
+    type(result, "架空の依頼")
+    press(result, key("Enter", { meta: true }))
+    type(result, "あとから打った字")
+
+    refusal.reject(new Error("架空の切断"))
+
+    await waitFor(() => {
+      expect(result.current.input.draft).toEqual({
+        text: "あとから打った字\n架空の依頼",
+        caret: "あとから打った字\n架空の依頼".length,
+      })
+    })
   })
 })
 
@@ -532,17 +671,6 @@ describe("useComposer の打ちかけの保存", () => {
 })
 
 describe("useComposer の箱のバッジ", () => {
-  const BOX = {
-    id: "架空の箱",
-    title: "架空の表示名",
-    summary: "架空の役割",
-    level: 2,
-    external: false,
-    hasChildren: false,
-    paths: [],
-    problems: [],
-  } as const
-
   afterEach(() => {
     useArchitectureMapSelection.setState({ badge: undefined })
   })
@@ -584,6 +712,20 @@ describe("useComposer の箱のバッジ", () => {
     expect(calls).toMatchObject([
       { text: "/next-task 架空の依頼\n{{map: 架空の箱}} 架空の表示名（中の箱）: 架空の役割" },
     ])
+  })
+
+  it("バッジの1行を足すと上限を超える依頼は送らず、バッジも下書きも残す", () => {
+    const calls: unknown[] = []
+    const { result } = renderUseComposer({}, (command) => calls.push(command))
+    attach(result)
+    type(result, "あ".repeat(20_000))
+
+    press(result, key("Enter", { meta: true }))
+
+    expect(calls).toEqual([])
+    expect(result.current.mapBox.badge?.id).toBe("架空の箱")
+    expect(result.current.input.draft.text).toBe("あ".repeat(20_000))
+    expect(result.current.band.kind).toBe("prompt-too-long")
   })
 
   it("× で外すと1行は入らない", () => {

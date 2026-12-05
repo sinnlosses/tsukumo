@@ -52,6 +52,8 @@ type ArchitectureMapSelectionState = {
   readonly badge?: MapBoxBadgeValue
   readonly attachBadge: (box: MapViewBox) => void
   readonly detachBadge: () => void
+  /** 届かなかった依頼のバッジを戻す。戻すまでに別のバッジを付けていれば、そちらを残して戻さない。 */
+  readonly restoreBadge: (badge: MapBoxBadgeValue) => void
   /** 兆候について聞く。バッジを付け、入力欄へ足す下書きを1回限りで置く。送らない。 */
   readonly signAsk?: string
   readonly askSign: (box: MapViewBox) => void
@@ -105,6 +107,9 @@ export const useArchitectureMapSelection = create<ArchitectureMapSelectionState>
   },
   detachBadge: () => {
     set({ badge: undefined })
+  },
+  restoreBadge: (badge) => {
+    set((state) => (state.badge === undefined ? { badge } : {}))
   },
   selectBox: (selected) => {
     set({ selected })

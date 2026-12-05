@@ -10,6 +10,7 @@
 //
 // サーバは閉じを知らせずに黙りうる（止まった・眠った）ので、開いた接続ごとに `frame.ping` で生存確認を回し、
 // 受信の無い確認が続いたら打ち切る。止まったサーバ相手の close イベントは閉じの手順の時間切れまで来ないので、打ち切りはそれを待たずに切れた扱いへ移る。
+// 打ち切った接続で応答を待っている手続きも、打ち切りの時点で失敗にする（oRPC は close イベントでしか待ちを閉じない）。
 
 import { type ClientContext, type ClientLink, createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/websocket"
@@ -54,6 +55,11 @@ type Connection = {
   readonly socket: WebSocket
   readonly link: CommandLink
   readonly retire: () => void
+  /**
+   * `retire` で abort する打ち切りの合図。
+   * oRPC へ `signal` として渡さない（打ち切ったあとの中断の送信が「WebSocket is not open」で投げ、手続きを閉じない）。
+   */
+  readonly retired: AbortSignal
 }
 
 /** 今のページのホストへ `socketPath`（クエリを含む相対パス）で繋ぎ、切れたら再接続し続ける。 */
@@ -73,13 +79,13 @@ export function connectSessionSocket(
     const client: FrameClient = createORPCClient(link)
     let silentChecks = 0
     let livenessTimer: ReturnType<typeof setInterval> | undefined = undefined
-    let retired = false
+    const retirement = new AbortController()
 
     const retire = (): void => {
-      if (retired) {
+      if (retirement.signal.aborted) {
         return
       }
-      retired = true
+      retirement.abort()
       clearInterval(livenessTimer)
       socket.close()
       handlers.onStatusChange("closed")
@@ -89,7 +95,7 @@ export function connectSessionSocket(
       reconnectTimer = setTimeout(connect, reconnectDelayMs)
       reconnectDelayMs = Math.min(reconnectDelayMs * 2, RECONNECT_MAX_DELAY_MS)
     }
-    current = { socket, link, retire }
+    current = { socket, link, retire, retired: retirement.signal }
 
     socket.addEventListener("open", () => {
       reconnectDelayMs = RECONNECT_INITIAL_DELAY_MS
@@ -120,7 +126,7 @@ export function connectSessionSocket(
     commandLink: {
       call: (path, input, options) =>
         current !== undefined && current.socket.readyState === WebSocket.OPEN
-          ? current.link.call(path, input, options)
+          ? untilRetired(current.link.call(path, input, options), current.retired)
           : Promise.reject(new Error("サーバに繋がっていない")),
     },
     close: () => {
@@ -131,6 +137,22 @@ export function connectSessionSocket(
       current?.retire()
     },
   }
+}
+
+/**
+ * `call` の結果をそのまま返し、先に接続を打ち切ったらその時点で reject する。
+ * 接続は繋ぎ直すまで続くので、合図の聞き手は `call` が決着したら外す。
+ */
+function untilRetired<T>(call: Promise<T>, retired: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const onRetired = (): void => {
+      reject(new Error("サーバとの接続を打ち切った"))
+    }
+    retired.addEventListener("abort", onRetired, { once: true })
+    void call.then(resolve, reject).finally(() => {
+      retired.removeEventListener("abort", onRetired)
+    })
+  })
 }
 
 function socketUrl(path: string): string {

@@ -33,6 +33,7 @@ import { rpc } from "./rpc.ts"
  *
  * 送りっぱなしで、失敗しても投げない（戻り値の Promise は待たなくてよい）。
  * 断られたこと（契約の `REFUSED`）は画面に出さない（画面は同じ条件で先に操作子を塞いでいて、結果はイベントで戻ってくる）。
+ * 入力欄から依頼を送る手続きだけは、届かなかった文面を入力欄に戻すため `dispatchAwaited` で結果を見る。
  */
 export type SessionDispatch = CommandClient
 
