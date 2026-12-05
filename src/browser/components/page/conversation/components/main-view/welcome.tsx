@@ -24,10 +24,8 @@ import { useWelcome, type WelcomeModel } from "./hooks/use-welcome.ts"
 import styles from "./main-view.module.css"
 
 const TITLE = "何から始める？"
-const LEAD_WITH_CARDS = "tsukumo のおすすめ。「始める」を押すと、確認のあとに作業が始まる。"
 const LEAD_WITHOUT_CARDS = "下の入力欄から頼める。"
 const TOP_BADGE = "いちばんのおすすめ"
-const OTHERS_LABEL = "ほかの始め方"
 
 export function Welcome(): ReactElement {
   const model = useWelcome()
@@ -39,15 +37,17 @@ export function Welcome(): ReactElement {
         <Heading level={2} size="heading" tone="ink" weight="bold" className={styles["title"]}>
           {TITLE}
         </Heading>
-        <Text
-          element="p"
-          size="subheading"
-          tone="ink-quiet"
-          weight="inherit"
-          className={styles["lead"]}
-        >
-          {hasCards ? LEAD_WITH_CARDS : LEAD_WITHOUT_CARDS}
-        </Text>
+        {!hasCards && (
+          <Text
+            element="p"
+            size="subheading"
+            tone="ink-quiet"
+            weight="inherit"
+            className={styles["lead"]}
+          >
+            {LEAD_WITHOUT_CARDS}
+          </Text>
+        )}
       </div>
       {hasCards && (
         <ul className={styles["cards"]} data-count={model.cards.length}>
@@ -151,17 +151,6 @@ function Others(props: { readonly model: WelcomeModel; readonly primary: boolean
 
   return (
     <div className={clsx(styles["others"], primary && styles["others-large"])}>
-      {!primary && (
-        <Text
-          element="span"
-          size="label"
-          tone="ink-quiet"
-          weight="inherit"
-          className={styles["others-label"]}
-        >
-          {OTHERS_LABEL}
-        </Text>
-      )}
       <div className={styles["other-list"]}>
         <OtherButton primary={primary} onClick={model.onWrite}>
           <PencilIcon />
