@@ -37,6 +37,7 @@ const COMMON = {
   last: true,
   focusedLabel: { kind: "none" },
   onFocus: noop,
+  link: { kind: "online" },
   canAnswer: true,
   confirm: "once",
   onToggle: noop,

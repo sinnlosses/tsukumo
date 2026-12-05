@@ -234,6 +234,7 @@ function InquiryFace(props: {
   readonly onEntrust: () => void
 }): ReactElement {
   const { inquiry, now } = props
+  const offlineTitle = inquiry.link.kind === "offline" ? inquiry.link.title : undefined
   const focusedLabel = inquiry.focusedLabel
   const focused =
     focusedLabel.kind === "option"
@@ -469,7 +470,8 @@ function InquiryFace(props: {
               variant="outline-hover-warn"
               size="secondary"
               pressed="none"
-              disabled={false}
+              disabled={inquiry.link.kind === "offline"}
+              title={offlineTitle}
               disclosure={{ kind: "none" }}
               className={styles["inquiry-back"]}
               onClick={props.onEntrust}
@@ -482,6 +484,7 @@ function InquiryFace(props: {
             size="secondary"
             pressed="none"
             disabled={!inquiry.canAnswer}
+            title={offlineTitle}
             disclosure={{ kind: "none" }}
             className={styles["inquiry-answer"]}
             onClick={props.onAnswer}

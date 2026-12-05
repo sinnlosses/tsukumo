@@ -9,6 +9,7 @@ import {
   useInquiryFocus,
 } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { useInquiryJump } from "../../../../../../../src/browser/stores/inquiry-jump.ts"
+import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import type { QuestionBrief } from "../../../../../../../src/shared/session-driver/question-brief.ts"
 import type { Question } from "../../../../../../../src/shared/session-driver/question.ts"
@@ -250,6 +251,60 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
 
     fireEvent.click(screen.getByText("戻る"))
     expect(screen.getByText(/1 \/ 2/)).toBeDefined()
+  })
+
+  it("サーバと切れているあいだ、選んだ印は残り、「これで答える」「任せる」と Enter では送らない。繋ぎ直すと送る", () => {
+    const calls: unknown[] = []
+    renderInquiry([questionPending([question()])], (command) => calls.push(command))
+    fireEvent.click(screen.getByText("A案"))
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /A案/ }).checked).toBe(true)
+    const answer = screen.getByRole("button", { name: /これで答える/ })
+    const entrust = screen.getByRole("button", { name: /^任せる/ })
+    for (const button of [answer, entrust]) {
+      expect(button.getAttribute("aria-disabled")).toBe("true")
+      expect(button.title).toBe("サーバとつながっていません")
+      fireEvent.click(button)
+    }
+    fireEvent.keyDown(card(), { key: "Enter" })
+    expect(calls).toEqual([])
+
+    act(() => {
+      useSession.getState().setConnection("open")
+    })
+    expect(answer.getAttribute("aria-disabled")).not.toBe("true")
+    fireEvent.click(answer)
+    expect(calls).toEqual([
+      {
+        procedure: "session.answer",
+        id: "ask-1",
+        answer: { kind: "answers", answers: [{ kind: "chosen", labels: ["A案"] }] },
+      },
+    ])
+  })
+
+  it("サーバと切れているあいだも許可要求は数字キーで選べ、Enter では送らない", () => {
+    const calls: unknown[] = []
+    renderInquiry([PERMISSION_PENDING], (command) => calls.push(command))
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    fireEvent.keyDown(card(), { key: "2" })
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: /拒否/ }).checked).toBe(true)
+    fireEvent.keyDown(card(), { key: "Enter" })
+    expect(calls).toEqual([])
+
+    act(() => {
+      useSession.getState().setConnection("open")
+    })
+    fireEvent.keyDown(card(), { key: "Enter" })
+    expect(calls).toEqual([
+      { procedure: "session.answer", id: "ask-perm", answer: { kind: "deny" } },
+    ])
   })
 
   it("待っている時間を頭に出す", () => {

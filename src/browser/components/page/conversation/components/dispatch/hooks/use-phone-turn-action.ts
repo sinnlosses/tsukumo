@@ -2,12 +2,19 @@
 
 import { useState } from "react"
 
+import { LINK_LOST_TITLE } from "../../../domain/link-lost-title.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"
 import { useTurnStatus } from "./use-turn-status.ts"
+
+const ASK_LABEL = "中断する"
 
 export type PhoneTurnActionModel =
   | {
       readonly kind: "interrupt"
+      readonly label: string
+      /** サーバと切れている間は ■ と札の「止める」を押せない。札は開いたまま残す。 */
+      readonly disabled: boolean
+      readonly title: string
       readonly confirming: boolean
       readonly onAsk: () => void
       readonly onStop: () => void
@@ -29,11 +36,17 @@ export function usePhoneTurnAction(): PhoneTurnActionModel {
   if (action.kind === "interrupt") {
     return {
       kind: "interrupt",
+      label: ASK_LABEL,
+      disabled: action.disabled,
+      title: action.disabled ? LINK_LOST_TITLE : ASK_LABEL,
       confirming,
       onAsk: () => {
         setConfirming(true)
       },
       onStop: () => {
+        if (action.disabled) {
+          return
+        }
         setConfirming(false)
         action.onInterrupt()
       },

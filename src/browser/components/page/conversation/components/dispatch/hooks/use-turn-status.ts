@@ -29,6 +29,7 @@ import {
   turnFailureDetail,
   turnFailureLabel,
 } from "../../../domain/api-error-label.ts"
+import { LINK_LOST_TITLE } from "../../../domain/link-lost-title.ts"
 import { rateLimitResetText, rateLimitSubject } from "../../../domain/rate-limit-label.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"
 import { useInquiryAnswer } from "../../../stores/inquiry-answer.ts"
@@ -61,7 +62,14 @@ type TurnStatusAction =
       /** 中断を押してこの席が送信に替わった直後で、押しても送らない（キーボードの送信は止めない）。 */
       readonly holdingPress: boolean
     }
-  | { readonly kind: "interrupt"; readonly label: string; readonly onInterrupt: () => void }
+  | {
+      readonly kind: "interrupt"
+      readonly label: string
+      /** サーバと切れている間は押せず、`onInterrupt` も送らない。 */
+      readonly disabled: boolean
+      readonly title: string
+      readonly onInterrupt: () => void
+    }
 
 /**
  * 経過時間の行に添える API の知らせ（再試行中・利用上限・失敗の理由）。
@@ -122,7 +130,12 @@ export function useTurnStatus(): TurnStatusModel {
       ? {
           kind: "interrupt",
           label: INTERRUPT_LABEL,
+          disabled: !connected,
+          title: connected ? INTERRUPT_LABEL : LINK_LOST_TITLE,
           onInterrupt: () => {
+            if (!connected) {
+              return
+            }
             hold.markInterrupted(turn.startedAt)
             void dispatch.session.interrupt()
           },
@@ -132,7 +145,7 @@ export function useTurnStatus(): TurnStatusModel {
           label: inquiry.kind === "question" ? questionSendLabel(inquiry.last) : SEND_LABEL,
           emphasis: inquiry.kind === "question" && !drafted ? "quiet" : "solid",
           disabled: !connected || ended || (inquiry.kind !== "question" && !drafted),
-          title: sendTitle(inquiry.kind === "question", chatMode),
+          title: connected ? sendTitle(inquiry.kind === "question", chatMode) : LINK_LOST_TITLE,
           holdingPress: hold.holding,
         },
     notice: turnStatusNotice({ turn, apiTrouble, rateLimit, chatMode, now }),

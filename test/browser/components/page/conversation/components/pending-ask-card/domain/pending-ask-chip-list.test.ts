@@ -15,6 +15,7 @@ const COMMON = {
   last: true,
   focusedLabel: { kind: "none" },
   onFocus: () => {},
+  link: { kind: "online" },
   canAnswer: false,
   confirm: "once",
   onToggle: () => {},

@@ -3,7 +3,7 @@ import type { ReactElement } from "react"
 
 import { CHECK_MARK } from "../../../../../domain/phase-mark.ts"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
-import type { InquiryModel, InquiryOptionRow } from "../../stores/inquiry-answer.ts"
+import type { InquiryLink, InquiryModel, InquiryOptionRow } from "../../stores/inquiry-answer.ts"
 import { InquiryCard } from "../inquiry/inquiry.tsx"
 import type { PendingAskChips } from "./domain/pending-ask-chip-list.ts"
 import styles from "./pending-ask-card.module.css"
@@ -114,7 +114,7 @@ export function PresentationalPendingAskCard(props: {
                 kind: "shown",
                 node: (
                   <>
-                    <EntrustButton onEntrust={inquiry.onEntrust} />
+                    <EntrustButton link={inquiry.link} onEntrust={inquiry.onEntrust} />
                     <button
                       type="button"
                       className={clsx(
@@ -123,6 +123,7 @@ export function PresentationalPendingAskCard(props: {
                         styles["is-recommended"],
                       )}
                       aria-disabled={!inquiry.canAnswer}
+                      title={inquiry.link.kind === "offline" ? inquiry.link.title : undefined}
                       onClick={inquiry.onAnswer}
                     >
                       {inquiry.last ? ANSWER_LABEL : NEXT_LABEL}
@@ -199,6 +200,7 @@ function Answers(props: { readonly inquiry: ActiveInquiry }): ReactElement {
           <ChooseButton
             option={{ ...option, recommended: option.number === 1 }}
             numbered={false}
+            link={inquiry.link}
             onChoose={inquiry.onChoose}
             key={option.label}
           />
@@ -233,11 +235,12 @@ function Answers(props: { readonly inquiry: ActiveInquiry }): ReactElement {
           type="button"
           className={clsx(styles["pending-ask-card-button"], styles["is-recommended"])}
           aria-disabled={!inquiry.canAnswer}
+          title={inquiry.link.kind === "offline" ? inquiry.link.title : undefined}
           onClick={inquiry.onAnswer}
         >
           {inquiry.last ? ANSWER_LABEL : NEXT_LABEL}
         </button>
-        <EntrustButton onEntrust={inquiry.onEntrust} />
+        <EntrustButton link={inquiry.link} onEntrust={inquiry.onEntrust} />
       </div>
     )
   }
@@ -249,20 +252,26 @@ function Answers(props: { readonly inquiry: ActiveInquiry }): ReactElement {
         <ChooseButton
           option={option}
           numbered={!twoColumns}
+          link={inquiry.link}
           onChoose={inquiry.onChoose}
           key={option.label}
         />
       ))}
-      <EntrustButton onEntrust={inquiry.onEntrust} />
+      <EntrustButton link={inquiry.link} onEntrust={inquiry.onEntrust} />
     </div>
   )
 }
 
-function EntrustButton(props: { readonly onEntrust: () => void }): ReactElement {
+function EntrustButton(props: {
+  readonly link: InquiryLink
+  readonly onEntrust: () => void
+}): ReactElement {
   return (
     <button
       type="button"
       className={clsx(styles["pending-ask-card-button"], styles["pending-ask-card-entrust"])}
+      aria-disabled={props.link.kind === "offline"}
+      title={props.link.kind === "offline" ? props.link.title : undefined}
       onClick={props.onEntrust}
     >
       {ENTRUST_LABEL}
@@ -274,6 +283,7 @@ function EntrustButton(props: { readonly onEntrust: () => void }): ReactElement 
 function ChooseButton(props: {
   readonly option: InquiryOptionRow
   readonly numbered: boolean
+  readonly link: InquiryLink
   readonly onChoose: (label: string) => void
 }): ReactElement {
   const { option } = props
@@ -284,6 +294,8 @@ function ChooseButton(props: {
         styles["pending-ask-card-button"],
         option.recommended && styles["is-recommended"],
       )}
+      aria-disabled={props.link.kind === "offline"}
+      title={props.link.kind === "offline" ? props.link.title : undefined}
       onClick={() => {
         props.onChoose(option.label)
       }}

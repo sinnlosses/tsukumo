@@ -103,7 +103,13 @@ export const DISPATCH_EXAMPLES: readonly ScreenPartExample[] = [
             label: "再試行中 2/10",
             detail: "混み合っているので少し待って再試行しています",
           }}
-          action={{ kind: "interrupt", label: "中断", onInterrupt: noop }}
+          action={{
+            kind: "interrupt",
+            label: "中断",
+            disabled: false,
+            title: "中断",
+            onInterrupt: noop,
+          }}
         />
         <PresentationalTurnStatus
           betweenElapsedAndAction={undefined}
@@ -127,6 +133,9 @@ export const DISPATCH_EXAMPLES: readonly ScreenPartExample[] = [
         />
         <PresentationalPhoneTurnAction
           kind="interrupt"
+          label="中断する"
+          disabled={false}
+          title="中断する"
           confirming={false}
           onAsk={noop}
           onStop={noop}

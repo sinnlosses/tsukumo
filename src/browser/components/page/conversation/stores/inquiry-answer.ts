@@ -29,6 +29,7 @@ import {
 } from "../../../../../shared/session-driver/question.ts"
 import { toolInputText } from "../../../../domain/tool-summary.ts"
 import { useSession, type SessionDispatch } from "../../../../stores/session.ts"
+import { LINK_LOST_TITLE } from "../domain/link-lost-title.ts"
 import { useComposerDraft } from "./composer-draft.ts"
 import {
   holdChoices,
@@ -86,7 +87,9 @@ type InquiryCommon = {
   /** 詳細のサーフェスに出す選択肢。触った選択肢、無ければ選んだもののうち札の並びで最後のもの。どちらも無ければ `none`（詳細は出さない）。 */
   readonly focusedLabel: InquiryFocusedLabel
   readonly onFocus: (label: string) => void
-  /** 「これで答える」を押せるか（何も選ばず何も書いていなければ押せない）。 */
+  /** サーバと切れているあいだは答えを送らない。選ぶ・戻るは切れていても効く。 */
+  readonly link: InquiryLink
+  /** 「これで答える」を押せるか（切れているあいだと、何も選ばず何も書いていなければ押せない）。 */
   readonly canAnswer: boolean
   /** 戻せない選択肢を選んでいるあいだ `twice`（⏎ だけでは確定せず、⇧⏎ かクリックで確定する）。 */
   readonly confirm: "once" | "twice"
@@ -137,6 +140,10 @@ export type InquiryEntrust =
   | { readonly kind: "hidden" }
   | { readonly kind: "offered"; readonly label: string }
 
+/** `offline` の `title` は答える口が押せない理由。 */
+export type InquiryLink =
+  | { readonly kind: "online" }
+  | { readonly kind: "offline"; readonly title: string }
 /**
  * 答え待ちを先に、無ければ自動判定の拒否の先頭を畳む（答え待ちは SDK が応答を待って止まっているので先に答えてもらう）。
  */
@@ -144,9 +151,11 @@ export function useInquiryAnswer(): InquiryModel {
   const pending = useSession((session) => session.state.pending[0])
   const denial = useSession((session) => session.state.permissionDenials[0])
   const dispatch = useSession((session) => session.dispatch)
+  const connected = useSession((session) => session.connection === "open")
   const draft = useInquiryDraft((state) => state.draft)
   const touched = useInquiryFocus((state) => state.focus)
   const composerWriting = useComposerDraft((state) => state.draft.text !== "")
+  const sender = { dispatch, link: connected ? ONLINE : OFFLINE }
 
   if (pending === undefined) {
     if (denial === undefined) {
@@ -161,7 +170,7 @@ export function useInquiryAnswer(): InquiryModel {
           useInquiryDraft.setState({ draft: { pendingId: denial.toolUseId, answer: next } })
         },
       },
-      dispatch,
+      sender,
     )
   }
   // 別の答え待ちに対して組み立てていた答えは読まない（別の答え待ちが来た・答え終わった）。
@@ -170,8 +179,8 @@ export function useInquiryAnswer(): InquiryModel {
     useInquiryDraft.setState({ draft: { pendingId: pending.id, answer: next } })
   }
   return pending.kind === "permission"
-    ? permissionModel(pending, { answer, setAnswer }, dispatch)
-    : questionModel(pending, { answer, setAnswer }, touched, composerWriting, dispatch)
+    ? permissionModel(pending, { answer, setAnswer }, sender)
+    : questionModel(pending, { answer, setAnswer }, touched, composerWriting, sender)
 }
 
 /**
@@ -223,19 +232,28 @@ const EMPTY_DRAFT_ANSWER: DraftAnswer = {
   entrusted: [],
 }
 
+const ONLINE = { kind: "online" } as const satisfies InquiryLink
+const OFFLINE = { kind: "offline", title: LINK_LOST_TITLE } as const satisfies InquiryLink
+
 type InquiryDraft = {
   readonly answer: DraftAnswer
   readonly setAnswer: (next: DraftAnswer) => void
+}
+
+/** 答えの送り口。`link` が `offline` のあいだは送らない。 */
+type InquirySender = {
+  readonly dispatch: SessionDispatch
+  readonly link: InquiryLink
 }
 
 /** 許可要求1件を、選択肢「許可」「拒否」の1問として畳む。 */
 function permissionModel(
   pending: Extract<StampedPendingAsk, { readonly kind: "permission" }>,
   draft: InquiryDraft,
-  dispatch: SessionDispatch,
+  sender: InquirySender,
 ): InquiryModel {
   return {
-    ...allowOrDeny(pending.id, pending.askedAt, PERMISSION_LABELS, draft, dispatch),
+    ...allowOrDeny(pending.id, pending.askedAt, PERMISSION_LABELS, draft, sender),
     kind: "permission",
     toolName: pending.toolName,
     targetText: toolInputText(pending.toolName, pending.input),
@@ -246,10 +264,10 @@ function permissionModel(
 function denialModel(
   denial: StampedPermissionDenial,
   draft: InquiryDraft,
-  dispatch: SessionDispatch,
+  sender: InquirySender,
 ): InquiryModel {
   return {
-    ...allowOrDeny(denial.toolUseId, denial.deniedAt, DENIAL_LABELS, draft, dispatch),
+    ...allowOrDeny(denial.toolUseId, denial.deniedAt, DENIAL_LABELS, draft, sender),
     kind: "denial",
     toolName: denial.toolName,
     reason: denial.reason,
@@ -262,12 +280,15 @@ function allowOrDeny(
   askedAt: number,
   labels: AllowOrDenyLabels,
   draft: InquiryDraft,
-  dispatch: SessionDispatch,
+  sender: InquirySender,
 ): InquiryCommon {
   const chosen = draft.answer.selections[0]?.[0]
   const [allowLabel] = labels
   const send = (label: string): void => {
-    void dispatch.session.answer({
+    if (sender.link.kind === "offline") {
+      return
+    }
+    void sender.dispatch.session.answer({
       id,
       answer: { kind: label === allowLabel ? "allow" : "deny" },
     })
@@ -293,7 +314,8 @@ function allowOrDeny(
       irreversible: false,
       figures: [],
     })),
-    canAnswer: chosen !== undefined,
+    link: sender.link,
+    canAnswer: sender.link.kind === "online" && chosen !== undefined,
     confirm: "once",
     onToggle: (label) => {
       draft.setAnswer({ ...draft.answer, selections: [[label]] })
@@ -315,7 +337,7 @@ function questionModel(
   draft: InquiryDraft,
   touched: InquiryFocus,
   composerWriting: boolean,
-  dispatch: SessionDispatch,
+  sender: InquirySender,
 ): InquiryModel {
   const questions = pending.questions
   const index = Math.min(draft.answer.index, questions.length - 1)
@@ -341,6 +363,9 @@ function questionModel(
    * 最後の1問なら全問ぶんを1回で送る。
    */
   const advance = (choices: readonly string[], written: string, entrust = false): void => {
+    if (sender.link.kind === "offline") {
+      return
+    }
     if (!last) {
       draft.setAnswer({
         index: index + 1,
@@ -355,7 +380,7 @@ function questionModel(
       holdChoices(pending.id, index + 1)
       return
     }
-    void dispatch.session.answer({
+    void sender.dispatch.session.answer({
       id: pending.id,
       answer: {
         kind: "answers",
@@ -368,7 +393,7 @@ function questionModel(
     })
   }
 
-  const canAnswer = selected.length > 0 || writtenAnswer !== ""
+  const canAnswer = sender.link.kind === "online" && (selected.length > 0 || writtenAnswer !== "")
   const brief = pending.briefs.find((candidate) => candidate.header === question.header)
   const options = optionRows(question, selected, brief?.options ?? [])
   const touchedLabel =
@@ -398,6 +423,7 @@ function questionModel(
     onFocus: setFocus,
     writtenAnswer,
     writing: !question.multiSelect && composerWriting,
+    link: sender.link,
     canAnswer,
     confirm: options.some((option) => option.selected && option.irreversible) ? "twice" : "once",
     entrust: entrustOf(options),

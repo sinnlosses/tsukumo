@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { PhoneTurnAction } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/turn-status.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
+import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -37,6 +38,51 @@ describe("PhoneTurnAction", () => {
 
     expect(calls).toEqual([{ procedure: "session.interrupt" }])
     expect(screen.queryByRole("button", { name: "続ける" })).toBeNull()
+  })
+
+  it("サーバと切れているあいだ ■ は押せず、押しても札を開かない。繋ぎ直すと押せる", () => {
+    const calls: unknown[] = []
+    renderAction(RUNNING, (command) => calls.push(command))
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    const ask = screen.getByRole("button", { name: "中断する" })
+    expect(ask.getAttribute("aria-disabled")).toBe("true")
+    expect(ask.title).toBe("サーバとつながっていません")
+    fireEvent.click(ask)
+    expect(screen.queryByRole("button", { name: "止める" })).toBeNull()
+
+    act(() => {
+      useSession.getState().setConnection("open")
+    })
+    expect(ask.getAttribute("aria-disabled")).not.toBe("true")
+    expect(ask.title).toBe("中断する")
+    fireEvent.click(ask)
+    fireEvent.click(screen.getByRole("button", { name: "止める" }))
+    expect(calls).toEqual([{ procedure: "session.interrupt" }])
+  })
+
+  it("札を開いたまま切れると「止める」は押せず、押しても送らず札も閉じない", () => {
+    const calls: unknown[] = []
+    renderAction(RUNNING, (command) => calls.push(command))
+    fireEvent.click(screen.getByRole("button", { name: "中断する" }))
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    const stop = screen.getByRole("button", { name: "止める" })
+    expect(stop.getAttribute("aria-disabled")).toBe("true")
+    expect(stop.title).toBe("サーバとつながっていません")
+    fireEvent.click(stop)
+    expect(calls).toEqual([])
+    expect(screen.getByRole("button", { name: "続ける" })).toBeDefined()
+
+    act(() => {
+      useSession.getState().setConnection("open")
+    })
+    fireEvent.click(stop)
+    expect(calls).toEqual([{ procedure: "session.interrupt" }])
   })
 
   it("「続ける」と Esc は何も送らず札を閉じる", () => {

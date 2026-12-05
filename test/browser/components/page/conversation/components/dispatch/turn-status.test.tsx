@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { TurnStatus } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/turn-status.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import {
   INITIAL_SESSION_STATE,
@@ -63,6 +64,37 @@ describe("TurnStatus", () => {
     fireEvent.click(button)
 
     expect(calls).toEqual([{ procedure: "session.interrupt" }])
+  })
+
+  it("サーバと切れているあいだ「中断」は押せず、押しても送らない。繋ぎ直すと押せる", () => {
+    const calls: unknown[] = []
+    renderTurnStatus({ turn: { kind: "running", startedAt: 0 } }, (command) => calls.push(command))
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    const button = screen.getByRole("button", { name: "中断" })
+    expect(button.getAttribute("aria-disabled")).toBe("true")
+    expect(button.title).toBe("サーバとつながっていません")
+    fireEvent.click(button)
+    expect(calls).toEqual([])
+
+    act(() => {
+      useSession.getState().setConnection("open")
+    })
+    expect(button.getAttribute("aria-disabled")).not.toBe("true")
+    expect(button.title).toBe("中断")
+    fireEvent.click(button)
+    expect(calls).toEqual([{ procedure: "session.interrupt" }])
+  })
+
+  it("サーバと切れているあいだ「送信」の title は切れていることを言う", () => {
+    renderTurnStatus({})
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    expect(screen.getByRole("button", { name: "送信" }).title).toBe("サーバとつながっていません")
   })
 
   it("仕事のときは、経過時間も再試行中の知らせも行に出さない", () => {

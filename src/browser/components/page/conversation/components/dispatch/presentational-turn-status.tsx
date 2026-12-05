@@ -18,7 +18,6 @@ import type { TurnStatusModel } from "./hooks/use-turn-status.ts"
 /** 送信と中断の円形のボタンの中の絵の一辺（px）。 */
 const ACTION_ICON_SIZE = 16
 
-const PHONE_ASK_LABEL = "中断する"
 const PHONE_STOP_LABEL = "止める"
 const PHONE_KEEP_LABEL = "続ける"
 const PHONE_CONFIRM_LABEL = "作業を止めるか確かめる"
@@ -50,9 +49,9 @@ export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): Reac
       <div className={styles["phone-turn-action"]}>
         <RoundButton
           action={{ kind: "press", onClick: props.onAsk }}
-          ariaLabel={PHONE_ASK_LABEL}
-          title={PHONE_ASK_LABEL}
-          disabled={false}
+          ariaLabel={props.label}
+          title={props.title}
+          disabled={props.disabled}
           emphasis="neutral"
           className=""
         >
@@ -89,6 +88,8 @@ export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): Reac
             >
               <button
                 type="button"
+                aria-disabled={props.disabled}
+                title={props.title}
                 className={styles["phone-turn-confirm-stop"]}
                 onClick={props.onStop}
               >
@@ -169,8 +170,8 @@ export function PresentationalTurnStatus(props: PresentationalTurnStatusProps): 
           <RoundButton
             action={{ kind: "press", onClick: props.action.onInterrupt }}
             ariaLabel={props.action.label}
-            title={props.action.label}
-            disabled={false}
+            title={props.action.title}
+            disabled={props.action.disabled}
             emphasis="neutral"
             className=""
           >

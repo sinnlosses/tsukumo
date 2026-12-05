@@ -101,4 +101,8 @@
     border-color: var(--state-ng);
     color: var(--state-ng);
   }
+  .phone-turn-confirm-stop[aria-disabled="true"] {
+    opacity: 0.45;
+    cursor: default;
+  }
 }

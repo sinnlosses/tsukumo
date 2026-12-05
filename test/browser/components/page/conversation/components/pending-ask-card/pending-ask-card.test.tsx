@@ -6,6 +6,7 @@ import {
   useInquiryDraft,
   useInquiryFocus,
 } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { option, question, questionPending } from "../../../../../../fixture/inquiry-pending.ts"
@@ -275,6 +276,83 @@ describe("PendingAskCard（狭い画面の答え待ちのカード）", () => {
     fireEvent.click(screen.getByRole("button", { name: "ほか 2" }))
 
     expect(within(openDialog()).getByText("項目8")).toBeDefined()
+  })
+
+  describe("サーバと切れているあいだ", () => {
+    function disconnect(): void {
+      act(() => {
+        useSession.getState().setConnection("closed")
+      })
+    }
+
+    function reconnect(): void {
+      act(() => {
+        useSession.getState().setConnection("open")
+      })
+    }
+
+    function expectBlocked(button: HTMLElement): void {
+      expect(button.getAttribute("aria-disabled")).toBe("true")
+      expect(button.title).toBe("サーバとつながっていません")
+    }
+
+    it("許可要求の「拒否」「許可」は押せず、押しても送らない。繋ぎ直すと押した瞬間に答える", () => {
+      const calls: unknown[] = []
+      renderCard([PERMISSION_PENDING], (command) => calls.push(command))
+      disconnect()
+
+      for (const name of ["拒否", "許可"]) {
+        const button = screen.getByRole("button", { name })
+        expectBlocked(button)
+        fireEvent.click(button)
+      }
+      expect(calls).toEqual([])
+
+      reconnect()
+      fireEvent.click(screen.getByRole("button", { name: "許可" }))
+      expect(calls).toEqual([
+        { procedure: "session.answer", id: "ask-perm", answer: { kind: "allow" } },
+      ])
+    })
+
+    it("単一選択の選択肢と「任せる」は押せず、押しても送らない", () => {
+      const calls: unknown[] = []
+      renderCard([questionPending([question()])], (command) => calls.push(command))
+      disconnect()
+
+      for (const name of ["A案", "B案", "任せる"]) {
+        const button = within(gridOf()).getByRole("button", { name })
+        expectBlocked(button)
+        fireEvent.click(button)
+      }
+      expect(calls).toEqual([])
+    })
+
+    it("複数選択は選べて印が残り、「これで答える」は押せない。繋ぎ直すと「これで答える」で送る", () => {
+      const calls: unknown[] = []
+      renderCard([questionPending([question({ multiSelect: true })])], (command) =>
+        calls.push(command),
+      )
+      disconnect()
+
+      fireEvent.click(screen.getByRole("button", { name: /A案/ }))
+      expect(screen.getByRole("button", { name: /A案/ }).getAttribute("aria-pressed")).toBe("true")
+      const answer = screen.getByRole("button", { name: "これで答える" })
+      expectBlocked(answer)
+      fireEvent.click(answer)
+      expect(calls).toEqual([])
+
+      reconnect()
+      expect(screen.getByRole("button", { name: /A案/ }).getAttribute("aria-pressed")).toBe("true")
+      fireEvent.click(answer)
+      expect(calls).toEqual([
+        {
+          procedure: "session.answer",
+          id: "ask-1",
+          answer: { kind: "answers", answers: [{ kind: "chosen", labels: ["A案"] }] },
+        },
+      ])
+    })
   })
 
   it("複数選択は押すたびに印が付け外しされ、「これで答える」で初めて送る", () => {
