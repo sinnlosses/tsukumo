@@ -1,6 +1,8 @@
 // 書き出した文書の基礎の見た目。明暗（`prefers-color-scheme`）・印刷・640px 以下の色と余白を持つ。
 // 画面の CSS を集めたものはこの後ろに足されるので、ここは表紙の帯と紙の枠と色のトークンだけを決める。
 
+// 印刷で影を落とす規則は、後ろに足される集めた CSS に勝つよう `!important` を付ける。
+// 写しの部品の class は CSS Modules が焼いた名前（`_report-gutter-note_<hash>`）なので、`[class*=…]` で指す。
 export const REPORT_EXPORT_STYLE = `
 :root {
   color-scheme: light dark;
@@ -89,8 +91,10 @@ details > summary::-webkit-details-marker { display: none; }
   max-height: calc(100vh - 48px) !important;
 }
 @media print {
+  :root { --shadow-raised: none !important; }
   html { background: none; }
   main { margin: 0; padding: 0; box-shadow: none; max-width: none; }
+  [class*="report-gutter-note"]::after { box-shadow: none !important; }
   details { border: none; padding: 0; }
   details::details-content { content-visibility: visible; display: block; height: auto; }
   .report-export-zoom { display: none; }
@@ -101,11 +105,13 @@ details > summary::-webkit-details-marker { display: none; }
   main { margin: 0; border-radius: 0; padding: 24px 20px 32px; }}
 `
 
-// 明るい環境の色のトークン。画面の CSS を集めたもの（画面はいつも暗い見た目）の後ろに置き、集めた暗い側の値に勝たせる。
-// 暗い環境では包みが当たらず、集めた画面の値がそのまま効く。
+// 明るい環境と印刷の色のトークン。画面の CSS を集めたもの（画面はいつも暗い見た目）の後ろに置き、集めた暗い側の値に勝たせる。
+// `color-scheme: light` は、暗い環境の印刷でも集めた値の `light-dark()` を明るい側に解かせる。
+// 暗い環境の画面では包みが当たらず、集めた画面の値がそのまま効く。
 export const REPORT_EXPORT_LIGHT_TOKENS = `
-@media not (prefers-color-scheme: dark) {
+@media print, not (prefers-color-scheme: dark) {
   :root {
+    color-scheme: light;
     --page: #f6f3ef;
     --paper: #fffdfa;
     --ink: #2a2530;
