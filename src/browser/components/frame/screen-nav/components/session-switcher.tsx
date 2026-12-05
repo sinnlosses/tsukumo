@@ -167,6 +167,11 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
                       <div
                         key={row.sessionId}
                         id={optionId(row.sessionId)}
+                        ref={
+                          row.sessionId === selection.selected?.sessionId
+                            ? scrollIntoNearest
+                            : undefined
+                        }
                         role="option"
                         aria-selected={row.sessionId === selection.selected?.sessionId}
                         aria-disabled={row.occupiedElsewhere}
@@ -278,4 +283,12 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
       </div>
     </Surface>
   )
+}
+
+/**
+ * 一覧は転がるので、↑↓ で選んだ行が一覧の外に出たら中へ送る。
+ * 選んだ行が替わったときだけ呼ばれるよう、モジュールの関数にして参照を変えない。
+ */
+function scrollIntoNearest(element: HTMLElement | null): void {
+  element?.scrollIntoView({ block: "nearest" })
 }

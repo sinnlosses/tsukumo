@@ -193,7 +193,7 @@ function withSessionMark(
  * 印は目印まで揃えてあるので、昔の印（目印の無いもの・1文字の `@A`）も同じパック・モードの一覧に並ぶ。
  *
  * 返すのは先頭から {@link MAX_SESSION_CHOICES} 件まで（印は使うほど増え続ける）。
- * 作業ツリーを問わず新しい順で切るので、いまの作業ツリーの行が10件に入らないことがある。
+ * 作業ツリーを問わず新しい順で切るので、いまの作業ツリーの行が上限の件数に入らないことがある。
  */
 function listMarkedSessions(
   sessions: readonly TaggedSession[],

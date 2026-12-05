@@ -340,7 +340,7 @@ describe("createSessionCatalog の切り替え先の一覧", () => {
   })
 
   it("作業ツリーを問わず新しい順の上限件数で切り、いまの作業ツリーの古い行は入らない", async () => {
-    const others = Array.from({ length: 12 }, (_unused, index) =>
+    const others = Array.from({ length: MAX_SESSION_CHOICES + 2 }, (_unused, index) =>
       sessionRecord({
         sessionId: `s-other-${String(index)}`,
         lastModified: 1_000 + index,
@@ -354,7 +354,7 @@ describe("createSessionCatalog の切り替え先の一覧", () => {
 
     const listed = await listChoicesOf([...others, ...here], TAG)
     expect(listed).toHaveLength(MAX_SESSION_CHOICES)
-    expect(listed[0]?.sessionId).toBe("s-other-11")
+    expect(listed[0]?.sessionId).toBe(`s-other-${String(MAX_SESSION_CHOICES + 1)}`)
     expect(listed.every((choice) => !choice.inCurrentWorktree)).toBe(true)
   })
 

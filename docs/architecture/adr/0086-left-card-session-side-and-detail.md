@@ -24,7 +24,7 @@
 
 ## 実物で確かめたこと
 
-- **一覧の出どころ**: 一覧は `SessionState.sessions` で、サーバがセッションを起こすたびに `sessions-changed` で流す（`src/server/session/core/session-launch.ts` の `announceSessions`）。ターンのたびには流れないので、時刻は起こした時点の姿。サーバは作業ツリーを問わず新しい順に `MAX_SESSION_CHOICES`（10件）で切る（`session-catalog.ts` の `listMarkedSessions`）。
+- **一覧の出どころ**: 一覧は `SessionState.sessions` で、サーバがセッションを起こすたびに `sessions-changed` で流す（`src/server/session/core/session-launch.ts` の `announceSessions`）。ターンのたびには流れないので、時刻は起こした時点の姿。サーバは作業ツリーを問わず新しい順に `MAX_SESSION_CHOICES`（2026-12-05 に10件から20件へ増やした）で切る（`session-catalog.ts` の `listMarkedSessions`）。
 - **いまのセッションは一覧に無いことが多い**: 起動と切り替えは新規のセッションから始まる（用語集「セッション」の注記）。新規のセッションは、起こした時点の一覧にまだ載っていない。切り替え画面は、一覧に無いいまのセッションを行に出さない。
 - **使用中の印**: `useOccupiedSessions(open)` は切り替え画面を開いているあいだだけ手続き `sessionClaim.occupied` を聞く。「今日」「昨日」の分け方の基準も、画面を開いた時刻（`useSessionSwitcherRequest` の `openedAt`）。
 - **部品の置き場**: 行の組み立て（`use-session-switcher.ts` の `switcherRow`・`groupOf`）・選びと要約の取得（`use-session-switcher-selection.ts`・`use-session-digest.ts`）・使用中（`use-occupied-session-list.ts`）・短縮ID（`domain/session-short-id.ts`）・詳細（`session-switcher.tsx` の `SessionSwitcherDetail`・`DigestBody`）は、どれも `components/frame/screen-nav/` の下にある。会話の画面の始め方の一覧（`use-welcome-card-list.ts`）は、すでに `frame/screen-nav/hooks/use-session-digest.ts` を直に読んでいる。
@@ -54,7 +54,7 @@
 
 ### 論点 3: セッション側に出す件数と群
 
-**採る: この作業ツリーの行だけを、「今日」「昨日」の2群で出す（見本の `form=b` と同じ。件数 6 は2群の合計）。「それより前」とほかの作業ツリーの行は札に出さず、末尾の「ほかの作業ツリー・探す ⌘J」の口から切り替え画面で見る。群ごとの上限は置かず、行がサーバの上限（10件）まで来ても札の高さの上限で止め、一覧だけが転がる。いまのセッションは、一覧に無くても「今日」の群の先頭に「いま」の行として必ず出す。**
+**採る: この作業ツリーの行だけを、「今日」「昨日」の2群で出す（見本の `form=b` と同じ。件数 6 は2群の合計）。「それより前」とほかの作業ツリーの行は札に出さず、末尾の「ほかの作業ツリー・探す ⌘J」の口から切り替え画面で見る。群ごとの上限は置かず、行がサーバの上限（20件）まで来ても札の高さの上限で止め、一覧だけが転がる。いまのセッションは、一覧に無くても「今日」の群の先頭に「いま」の行として必ず出す。**
 
 - 頭の「セッション n」の n は、札に出す行の数（いまの行を含む）。
 - いまの行の見出しは、一覧にあればその見出し、無ければやり取りの列の最初のやり取りの題、やり取りも無ければ一覧と同じ「（題なし）」。時刻の位置には「いま」を出す（見本）。セッションのIDがまだ無いあいだ（新規に起こして最初の依頼を送る前）は、いまの行は押せない（詳細を取る相手が無い）。

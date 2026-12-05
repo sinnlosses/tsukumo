@@ -8,9 +8,9 @@ import type { SessionId } from "./session-id.ts"
 /**
  * 画面に並べる切り替え先の上限。
  * 同じリポジトリで作業を続けるほど印の付いたセッションは際限なく増える（実測: このリポジトリで120件）ので、新しいほうから切って渡す。
- * 値は切り替え画面の一覧が転がさずに収まる長さ。
+ * 一覧は切り替え画面の中で転がるので、値は画面の高さではなく遡りたい件数で決める。
  */
-export const MAX_SESSION_CHOICES = 10
+export const MAX_SESSION_CHOICES = 20
 
 /**
  * tsukumo が題を付けるとき（`decideSessionTitle`）に切り詰める文字数。
