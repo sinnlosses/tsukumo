@@ -10,6 +10,9 @@ import { runsInBackground } from "./tool-record.ts"
 import { settleReportDrafting, withOpenSdkTurn } from "./turn-progress-fold.ts"
 import { answeringAsideOf } from "./turn-progress.ts"
 
+/** このセッションをあとで起こす予約を作る Claude Code の組み込みツールの名前。`shared` は SDK を読めないので文字列で持つ。 */
+const WAKEUP_SCHEDULING_TOOL_NAMES: ReadonlySet<string> = new Set(["CronCreate", "ScheduleWakeup"])
+
 export function advanceBySpeech(state: SessionState, event: SpeechEvent, at: number): SessionState {
   return {
     ...state,
@@ -78,8 +81,11 @@ export function advanceByToolStarted(
   event: ToolStartedEvent,
   at: number,
 ): SessionState {
+  const schedulesWakeup =
+    event.parentToolUseId === undefined && WAKEUP_SCHEDULING_TOOL_NAMES.has(event.name)
   return {
     ...state,
+    scheduledWakeups: state.scheduledWakeups + (schedulesWakeup ? 1 : 0),
     records: [
       ...state.records,
       {

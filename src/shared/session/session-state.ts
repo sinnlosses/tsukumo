@@ -227,6 +227,12 @@ export type SessionState = {
    */
   readonly backgroundTasks: readonly BackgroundTask[]
   /**
+   * このセッションをあとで起こす予約（`CronCreate`・`ScheduleWakeup`・`/loop`）の数。
+   * `scheduled-wakeups-changed` が届くたびに置き換え、メインのターンの `CronCreate`・`ScheduleWakeup` の呼び出しごとに仮に 1 足す（`Stop` が来ずに終わるターンがあるため。次に届いた件数が置き換える）。
+   * `session-ended` で 0 にする。組み直した出来事では動かさない（前のプロセスのセッション限りの予約は、プロセスと一緒に消えている）。
+   */
+  readonly scheduledWakeups: number
+  /**
    * 見直しの状態。源は見直しのイベント（`UsageReviewEvent`）だけ。
    * 見直しは会話とは別の使い捨ての問い合わせで走るので、会話の `turn-finished` / `session-ended` では動かさず、起こし直しでも残す。
    * 前回の結果を出すのはこの状態ではない。
@@ -309,6 +315,7 @@ export const INITIAL_SESSION_STATE: SessionState = {
   speakingPace: INITIAL_SPEAKING_PACE_STATE,
   plan: undefined,
   backgroundTasks: [],
+  scheduledWakeups: 0,
   workflowSteps: [],
   workflowProgress: [],
   workflowRuns: [],

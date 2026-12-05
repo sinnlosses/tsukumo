@@ -1,4 +1,9 @@
-import type { HookCallbackMatcher, HookEvent, StopHookInput } from "@anthropic-ai/claude-agent-sdk"
+import type {
+  HookCallbackMatcher,
+  HookEvent,
+  SessionCronSummary,
+  StopHookInput,
+} from "@anthropic-ai/claude-agent-sdk"
 import { describe, expect, it } from "vitest"
 
 import type { ChatSummary } from "../../../../../src/server/core/chat-memory.ts"
@@ -38,11 +43,16 @@ async function runStop(
   stopHookActive: boolean,
   effortLevel?: string,
 ): Promise<unknown> {
+  return runStopWith(hooks, stopInput(stopHookActive, effortLevel))
+}
+
+async function runStopWith(
+  hooks: Partial<Record<HookEvent, HookCallbackMatcher[]>> | undefined,
+  input: StopHookInput,
+): Promise<unknown> {
   const callback = hooks?.Stop?.[0]?.hooks[0]
   expect(callback).toBeDefined()
-  return callback?.(stopInput(stopHookActive, effortLevel), undefined, {
-    signal: new AbortController().signal,
-  })
+  return callback?.(input, undefined, { signal: new AbortController().signal })
 }
 
 describe("stopHooks（report の関所と effort の読み取り）", () => {
@@ -242,4 +252,49 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
     )
     expect(unknownLevel).toEqual([])
   })
+
+  const FAKE_CRON_PROMPT = "架空の予約の依頼文"
+  const fakeCron = (id: string): SessionCronSummary => ({
+    id,
+    schedule: "7 9 * * 1-5",
+    recurring: true,
+    prompt: FAKE_CRON_PROMPT,
+  })
+
+  it.each([
+    {
+      name: "仕事で関所が止めるときも",
+      mode: WORK_MODE,
+      crons: [fakeCron("c-1"), fakeCron("c-2")],
+    },
+    {
+      name: "雑談のときも",
+      mode: chatMode(fixedChatSummary(undefined)),
+      crons: [fakeCron("c-1"), fakeCron("c-2")],
+    },
+    { name: "予約が空のときも", mode: WORK_MODE, crons: [] },
+  ])(
+    "$name、session_crons の件数だけを scheduled-wakeups-changed で流し、予約の中身は載せない",
+    async ({ mode, crons }) => {
+      const gate = createReportGate(
+        () => false,
+        () => false,
+      )
+      gate.observe(LONG_BODY)
+      const events: SessionEvent[] = []
+
+      await runStopWith(
+        stopHooks(
+          mode,
+          gate,
+          (event) => events.push(event),
+          () => {},
+        ),
+        { ...stopInput(false), session_crons: crons },
+      )
+
+      expect(events).toEqual([{ kind: "scheduled-wakeups-changed", count: crons.length }])
+      expect(JSON.stringify(events)).not.toContain(FAKE_CRON_PROMPT)
+    },
+  )
 })

@@ -97,6 +97,33 @@ describe("applyRestoredEvents（transcript の時刻）", () => {
     })
   })
 
+  it("組み直したメインの CronCreate・ScheduleWakeup は予約された再開の数を動かさない（前のプロセスの予約はもう無い）", () => {
+    const scheduled = (name: string, id: string): SessionEvent => ({
+      kind: "tool-started",
+      toolUseId: checkedToolUseId(id),
+      name,
+      input: {},
+      parentToolUseId: undefined,
+    })
+    const live = applySessionEvent(
+      INITIAL_SESSION_STATE,
+      { kind: "scheduled-wakeups-changed", count: 1 },
+      0,
+    )
+
+    const state = applyRestoredEvents(
+      live,
+      [
+        known(scheduled("CronCreate", "toolu_cron"), 1_000),
+        unknown(scheduled("ScheduleWakeup", "toolu_wakeup")),
+      ],
+      99_999,
+    )
+
+    expect(state.scheduledWakeups).toBe(1)
+    expect(state.records.filter((record) => record.kind === "tool")).toHaveLength(2)
+  })
+
   it("時刻の読めない出来事から積んだ記録は restored のまま、読めた端は recovered で残る", () => {
     const state = applyRestoredEvents(
       INITIAL_SESSION_STATE,

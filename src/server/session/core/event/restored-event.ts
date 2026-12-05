@@ -9,13 +9,14 @@ import type { SessionState } from "../../../../shared/session/session-state.ts"
  * 組み直した出来事を順に畳む。出来事に transcript の時刻があればその時刻で、無ければ直前に読めた時刻（まだ無ければ `now`）で畳む。
  * 畳んで新しく積まれた・書き換わった記録と、新しく積まれたセリフ（`speeches`）の `stamped` は、読めた出来事なら `recovered`、読めなかった出来事なら `restored` に写し替える。
  * 反応の記録（`reaction`）は積まない（組み直した記録に、流し直した時刻の反応を残さない）。
+ * 予約された再開の数（`scheduledWakeups`）は畳む前の値に戻す（前のプロセスのセッション限りの予約は、プロセスと一緒に消えている）。
  */
 export function applyRestoredEvents(
   state: SessionState,
   events: readonly Pick<RestoredEvent, "event" | "time">[],
   now: number,
 ): SessionState {
-  return events.reduce(
+  const folded = events.reduce(
     (fold, restored) => {
       const at = restored.time.kind === "known" ? restored.time.at : fold.at
       const before = new Set(fold.state.records)
@@ -42,6 +43,7 @@ export function applyRestoredEvents(
     },
     { at: now, state },
   ).state
+  return { ...folded, scheduledWakeups: state.scheduledWakeups }
 }
 
 /**

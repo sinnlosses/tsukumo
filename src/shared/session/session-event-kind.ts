@@ -53,6 +53,7 @@ const SESSION_EVENT_KINDS = {
   "conversation-cleared": true,
   "session-ended": true,
   "project-settings-skipped": true,
+  "scheduled-wakeups-changed": true,
   "model-changed": true,
   "model-effort-support": true,
   "effort-changed": true,

@@ -112,3 +112,53 @@ describe("applySessionEvent", () => {
     expect(failed.lastToolFailureAt).toBe(400)
   })
 })
+
+describe("applySessionEvent（予約された再開の数）", () => {
+  const PARENT_TOOL_USE_ID = checkedToolUseId("toolu_agent")
+  const wakeupsChanged = (count: number): SessionEvent => ({
+    kind: "scheduled-wakeups-changed",
+    count,
+  })
+  const nestedStarted = (name: string): SessionEvent => ({
+    kind: "tool-started",
+    toolUseId: TOOL_USE_ID,
+    name,
+    input: {},
+    parentToolUseId: PARENT_TOOL_USE_ID,
+  })
+
+  it.each([
+    { name: "メインの CronCreate は 1 足す", event: toolStarted("CronCreate"), expected: 3 },
+    {
+      name: "メインの ScheduleWakeup は 1 足す",
+      event: toolStarted("ScheduleWakeup"),
+      expected: 3,
+    },
+    {
+      name: "サブエージェントの CronCreate は足さない",
+      event: nestedStarted("CronCreate"),
+      expected: 2,
+    },
+    {
+      name: "サブエージェントの ScheduleWakeup は足さない",
+      event: nestedStarted("ScheduleWakeup"),
+      expected: 2,
+    },
+    { name: "メインの CronDelete は減らさない", event: toolStarted("CronDelete"), expected: 2 },
+  ])("$name", ({ event, expected }) => {
+    expect(apply(wakeupsChanged(2), event).scheduledWakeups).toBe(expected)
+  })
+
+  it("Stop の件数は仮に足した数を置き換え、session-ended で 0 に戻り、次の件数で戻る", () => {
+    const counted = apply(toolStarted("CronCreate"), toolStarted("ScheduleWakeup"))
+    expect(counted.scheduledWakeups).toBe(2)
+
+    const replaced = applySessionEvent(counted, wakeupsChanged(1), 0)
+    expect(replaced.scheduledWakeups).toBe(1)
+
+    const ended = applySessionEvent(replaced, { kind: "session-ended", reason: "架空の終わり" }, 0)
+    expect(ended.scheduledWakeups).toBe(0)
+
+    expect(applySessionEvent(ended, wakeupsChanged(4), 0).scheduledWakeups).toBe(4)
+  })
+})

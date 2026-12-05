@@ -8,6 +8,7 @@ import type {
   HookInput,
   SdkPluginConfig,
   SettingSource,
+  StopHookInput,
 } from "@anthropic-ai/claude-agent-sdk"
 
 import { toolSummaryInput } from "../../../../shared/session-driver/tool-summary-field.ts"
@@ -457,10 +458,10 @@ export function permissionDeniedHooks(
 
 /**
  * `Stop` フックを1つ登録する。
- * モードによらず常に登録する。effort を読む口は仕事でも雑談でも要るが、`report` の関所（`createReportGate`）で止めるのは仕事のときだけ。
+ * モードによらず常に登録する。effort と予約の数を読む口は仕事でも雑談でも要るが、`report` の関所（`createReportGate`）で止めるのは仕事のときだけ。
  * `SubagentStop` には載せない（サブエージェントの `report` は捨てるので、渡し直させても画面に出ない。effort もメインの手元の値だけを読めばよい）。
  *
- * 見届けた設定（{@link confirmedSettingEvents}）はブロック判定より先に読む。
+ * 見届けた設定（{@link confirmedSettingEvents}）と予約された再開の数（{@link scheduledWakeupEvents}）は、ブロック判定より先に読む。
  * 実測は `docs/history/decision.md`「requirements.md 4.1 Claude Code の駆動（スパイクの実測）」。
  *
  * 関所の判定の前に {@link waitForQueuedMessages} で待つ（雑談のときはこの待ちも関所の判定も行わない）。
@@ -480,6 +481,7 @@ export function stopHooks(
               return {}
             }
             confirmedSettingEvents(input).forEach(onEvent)
+            scheduledWakeupEvents(input).forEach(onEvent)
             if (mode.kind !== "work") {
               return {}
             }
@@ -512,6 +514,13 @@ function confirmedSettingEvents(input: BaseHookInput): readonly SessionEvent[] {
       ? [{ kind: "setting-confirmed", setting: "permissionMode", value: mode } as const]
       : []),
   ]
+}
+
+/** `session_crons` の件数を `scheduled-wakeups-changed` にする。欄が無ければ出さない。予約の中身は会話の内容なので読まない。 */
+function scheduledWakeupEvents(input: StopHookInput): readonly SessionEvent[] {
+  return input.session_crons === undefined
+    ? []
+    : [{ kind: "scheduled-wakeups-changed", count: input.session_crons.length }]
 }
 
 function filePathOf(toolInput: unknown): string | undefined {
