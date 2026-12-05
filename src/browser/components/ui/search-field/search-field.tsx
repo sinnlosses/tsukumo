@@ -1,6 +1,7 @@
-// 一覧を絞る検索欄（combobox の形）。中身は Astryx の `TextInput`（`type="search"`）。
+// 一覧を絞る検索欄（combobox の形）。中身は Astryx の `TextInput`。
 // 枠は呼び出し側の箱が持つので、ここは枠・背景・影を持たず、箱の残りを埋める。
 // 選んでいる行は `aria-activedescendant` で指し、DOM のフォーカスは欄に残す。
+// type を search にするとブラウザが Esc で語を全部消し、変換中の Esc でも確定済みの字まで消える。
 
 import { TextInput } from "@astryxdesign/core/TextInput"
 import clsx from "clsx"
@@ -27,7 +28,8 @@ type SearchFieldProps = {
 export function SearchField(props: SearchFieldProps): ReactElement {
   return (
     <TextInput
-      type="search"
+      type="text"
+      enterKeyHint="search"
       role="combobox"
       aria-expanded={true}
       aria-controls={props.listId}

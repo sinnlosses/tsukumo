@@ -22,7 +22,3 @@
   align-self: stretch;
   font-family: inherit;
 }
-/* ブラウザが足す × は出さない。 */
-.search-field-control input::-webkit-search-cancel-button {
-  display: none;
-}

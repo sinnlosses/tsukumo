@@ -29,7 +29,7 @@ describe("SearchField", () => {
       HTMLInputElement,
       "ダミーの <input>",
     )
-    expect(field.type).toBe("search")
+    expect(field.type).toBe("text")
     expect(field.getAttribute("aria-controls")).toBe("dummy-list")
     expect(field.getAttribute("aria-activedescendant")).toBe("dummy-option")
     fireEvent.change(field, { target: { value: "ab" } })
