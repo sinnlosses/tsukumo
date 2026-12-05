@@ -27,12 +27,13 @@ pnpm run test:e2e:update  # DOM・手続き応答の型・セッションイベ�
 ## テスト方針
 
 配置・モックは `docs/coding-standards/test.md`「テスト」節。TDD 推奨（`/test-audit`）。E2E は利用者に見える流れを1本ずつと、実ブラウザでしか確かめられないものだけ。見た目（色・崩れ）は目視で確かめる（`docs/architecture/testing.md`）。
-`pnpm run check` を通し、テスト件数などの根拠を示してから完了を報告する。描画に関わる変更は、何をどう確かめたか（何が見えたか）を添える。
+テスト件数などの根拠を示してから完了を報告する。描画に関わる変更は、何をどう確かめたか（何が見えたか）を添える。
 
 ## コーディング規約
 
 書き方は `.claude/rules/` が正典。理由・例外は `docs/coding-standards/` の子（目次は `docs/coding-standards.md`）。
 **IMPORTANT**: SDK のイベントと transcript には利用者と Claude の生の会話が入っている。外部に送らない・複製しない・ログに全文を出さない・テストのフィクスチャに実物を使わない（`docs/coding-standards/conversation-content.md`「会話内容の扱い」）。この規約は他のどの規約よりも優先する。
+作業ツリーのファイルは Edit・Write で書く。Bash で書いてよいのは作業ツリーの外の絶対パスだけ（`sed -i`・リダイレクト・スクリプトでの書き込みは hook が拒む）。
 
 ## Git運用
 

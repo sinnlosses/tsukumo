@@ -34,6 +34,14 @@
 
 シェルでの書き込みの拒否は tsukumo の hook（`scripts/hook/bash-guard.ts` の `findWorktreeShellWriteDenial`。記録の hook 名は `deny-sed-in-place`）が持ち主で、`.tw/config.toml` の `shell_write_guard = "project"` により tw は `SHELL_WRITE` を見ない。
 
+拒む理由は、規則のキー（`scripts/hook/lib/shell-write-rule.ts` の `findDeniedBashRule` が返すもの）の組ごとに次のとおり。
+
+- `sed-in-place`・`perl-in-place`・`python-write`: 置換が当たりを取り違えて意図と違う中身を残しても、差分を読むまで見えない
+- `redirect-write`・`tee-write`・`copy-write`・`node-write`: 作業ツリーの外で組み立てた中身を書き戻す回り道。手を1つずつ塞ぐのでは追いつかないので、中身の出どころではなく書き先が作業ツリーの中かで判定する
+- 末尾が `-unresolved` のもの: 書き先が変数やコマンド置換で決まり、展開しないと分からないので、作業ツリーの中への書き込みとみなす
+
+拒否は直し方を返すが、拒まれた1回は空振りになる。拒まれる前に届く経路は `AGENTS.md`「コーディング規約」の1行（作業ツリーのファイルは Edit・Write で書く）で、メインにも委譲先にも最初に載る。
+
 ## 関連
 
 - 手順そのもの: `next-task` スキルの手順（`tw claim`）と、`task-workflow` スキルの `SKILL.md`「手順」（`tw done` / `tw ship`）。
