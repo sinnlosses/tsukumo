@@ -68,6 +68,7 @@ export async function registerExitAndOpenView(options: {
           cwd: options.cwd,
           head: await assembly.headSha,
           ppid: process.ppid,
+          driver: config.driver.kind,
         },
         reportFailure: (error) => {
           reportFailure({ feature: "view-server", place: "instance-location-write" }, error)

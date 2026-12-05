@@ -27,6 +27,7 @@ function location(port: number, pid: number): InstanceLocation {
     cwd: "/架空/作業場",
     head: undefined,
     ppid: undefined,
+    driver: undefined,
   }
 }
 

@@ -15,6 +15,7 @@ const location = {
   cwd: "/架空/作業場",
   head: "0123456789abcdef0123456789abcdef01234567",
   ppid: 4241,
+  driver: "fake" as const,
 }
 
 describe("writeInstanceLocation", () => {

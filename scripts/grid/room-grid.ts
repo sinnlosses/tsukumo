@@ -51,7 +51,8 @@ export type Room = {
 }
 
 /**
- * 生きている所在から並べる部屋をポートの昇順で選ぶ。`spawned` は `pid` か `ppid` が子の pid のものだけ
+ * 生きている所在から並べる部屋をポートの昇順で選ぶ。`running` は疑似セッション（`driver` が `fake`）を落とす。
+ * `spawned` は `pid` か `ppid` が子の pid のものだけ
  * （別の作業ツリーで起こすとチェックアウトへの委譲で孫が所在を書き、孫の親が子になる）。
  */
 export function roomLocations(
@@ -211,7 +212,7 @@ function pickLocations(
 ): readonly InstanceLocation[] {
   switch (source.kind) {
     case "running":
-      return live
+      return live.filter((location) => location.driver !== "fake")
     case "spawned": {
       const childPids = new Set(source.children.map((child) => child.pid))
       return live.filter(

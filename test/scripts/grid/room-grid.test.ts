@@ -23,7 +23,12 @@ const PAGE = {
 const ROOM_GRID_PATH = "/room-grid"
 const ROOM_GRID_LEAVE_PATH = "/room-grid/leave"
 
-function location(port: number, pid: number, ppid?: number): InstanceLocation {
+function location(
+  port: number,
+  pid: number,
+  ppid?: number,
+  driver?: InstanceLocation["driver"],
+): InstanceLocation {
   return {
     pid,
     port,
@@ -31,6 +36,7 @@ function location(port: number, pid: number, ppid?: number): InstanceLocation {
     cwd: "/架空/作業場",
     head: undefined,
     ppid,
+    driver,
   }
 }
 
@@ -44,6 +50,18 @@ describe("roomLocations", () => {
 
     expect(roomLocations({ kind: "running" }, live).map((found) => found.port)).toEqual([
       7327, 7328, 7329,
+    ])
+  })
+
+  test("running は疑似セッションの所在を落とし、ドライバを書かない古い所在は残す", () => {
+    const live = [
+      location(7327, 100, undefined, "sdk"),
+      location(7328, 200, undefined, "fake"),
+      location(7329, 300),
+    ]
+
+    expect(roomLocations({ kind: "running" }, live).map((found) => found.port)).toEqual([
+      7327, 7329,
     ])
   })
 

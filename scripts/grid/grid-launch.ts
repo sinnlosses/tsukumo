@@ -23,7 +23,7 @@ const MASKED_STARTUP_TOKEN = "t=<伏せ>"
 const GRID_LOG_DIR_NAME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})-\d+$/u
 
 const USAGE = `使い方: tsukumo-grid [N]
-  N を省くと、動いている tsukumo の部屋を並べるだけ（何も起こさず、何も止めない）
+  N を省くと、動いている tsukumo の部屋を並べるだけ（疑似セッションは並べない。何も起こさず、何も止めない）
   N（1〜${String(VIEW_PORT_FALLBACK_ATTEMPTS)} の整数）を渡すと、ここで tsukumo を N 個起こして並べ、格子を閉じるか Ctrl-C で止める
 `
 

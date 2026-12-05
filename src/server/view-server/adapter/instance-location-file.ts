@@ -31,6 +31,11 @@ export const instanceLocationSchema = z.object({
     .positive()
     .optional()
     .transform((ppid) => ppid),
+  /** 所在を書いたプロセスのセッションドライバ。古いファイルは欠く。 */
+  driver: z
+    .enum(["sdk", "fake"])
+    .optional()
+    .transform((driver) => driver),
 })
 
 /** 動いている tsukumo の所在。 */
