@@ -470,10 +470,33 @@ describe("書き出しの CSS", () => {
     expect(css).toContain('.lead::before { content: "※"; }')
     expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.lead \{ font-size: 12px; \}\s*\}/)
     expect(css).toContain("@keyframes lead-in")
-    expect(css).toMatch(/:root \{[^}]*--lead-ink: #123456;[^}]*\}/)
+    expect(css).toMatch(/:root \{[^}]*--lead-ink: var\(--ink\);[^}]*\}/)
+    expect(css).toMatch(/:root \{[^}]*--ink: #123456;[^}]*\}/)
     expect(css).not.toContain(".absent")
     expect(css).not.toContain("@media print")
     expect(css).not.toContain("unused-in")
     expect(css).not.toContain("--unused")
+  })
+
+  it("custom property は画面の値になる宣言の式で写し、画面の値にならない宣言しか無いものは根で効いている値で写す", () => {
+    const style = document.createElement("style")
+    style.textContent = `
+:root { --wide: 2rem; --narrow: 1rem; --gap: var(--wide); --pad: 3px; }
+@media (max-width: 1px) { :root { --gap: var(--narrow); --pad: var(--narrow); } }
+.lead { margin: var(--gap) var(--pad); }
+`
+    document.head.append(style)
+    const root = document.createElement("div")
+    root.innerHTML = `<p class="lead">架空の結論</p>`
+    document.body.append(root)
+    const childCount = document.documentElement.childElementCount
+
+    const { css } = reportExport(root)
+
+    expect(css).toMatch(/:root \{[^}]*--gap: var\(--wide\);[^}]*\}/)
+    expect(css).toMatch(/:root \{[^}]*--wide: 2rem;[^}]*\}/)
+    expect(css).toMatch(/:root \{[^}]*--pad: 3px;[^}]*\}/)
+    expect(css).not.toContain("--narrow")
+    expect(document.documentElement.childElementCount).toBe(childCount)
   })
 })

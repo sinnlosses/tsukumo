@@ -1,6 +1,7 @@
 // 書き出す写しに当たる CSS の規則を、文書に読み込まれた規則（`document.styleSheets`）から集めて1つの文字列にする。
 // CSS Modules の class は名前にハッシュが焼かれるので、書き出し用の CSS を別に持たず、画面に効いている規則をそのまま写す。
 // 入れ子の規則は親の選択子を `:is()` で前に足して平らにし、`@media`・`@container` などの包みは中に当たる規則があるときだけ残す。
+// custom property の式を確かめる見本の要素を、集めるあいだだけ文書の根に足して外す。
 
 import { escapeRegExp } from "../../../shared/utils/escape-regexp.ts"
 
@@ -109,26 +110,88 @@ function matchesCopy(copy: Element, selector: string): boolean {
   }
 }
 
-/** 写しの規則が参照する custom property を、文書の根で効いている値で `:root` に並べる。値の中の参照もたどる。 */
+/**
+ * 写しの規則が参照する custom property を `:root` に並べる。式の中の参照もたどる。
+ * 文書の根で効いている値を再現する宣言の式があれば var() ごと写し、無ければ根で効いている値を写す。
+ * 書き出した文書の明るい側は参照される側のトークンだけを上書きするので、値に解いて写すと参照する側が暗い側の値で残る。
+ */
 function customPropertyBlock(used: string, document: Document): string {
-  const computed = document.defaultView?.getComputedStyle(document.documentElement)
-  if (computed === undefined) {
+  const view = document.defaultView
+  if (view === null) {
     return ""
   }
-  const values = new Map<string, string>()
-  const pending = [...referencedCustomProperties(used)]
-  for (let name = pending.shift(); name !== undefined; name = pending.shift()) {
-    if (values.has(name)) {
-      continue
-    }
-    const value = computed.getPropertyValue(name).trim()
-    values.set(name, value)
-    pending.push(...referencedCustomProperties(value))
+  const computed = view.getComputedStyle(document.documentElement)
+  const formulas = customPropertyFormulas(document)
+  // 根の子に置くので、見本に宣言した式の中の参照は根の値で置き換わる
+  const probe = document.createElement("div")
+  probe.hidden = true
+  document.documentElement.append(probe)
+  const resolved = (name: string, formula: string): string => {
+    probe.style.setProperty(name, formula)
+    const value = view.getComputedStyle(probe).getPropertyValue(name).trim()
+    probe.style.removeProperty(name)
+    return value
   }
-  const declarations = [...values]
-    .filter(([, value]) => value !== "")
-    .map(([name, value]) => `${name}: ${value};`)
-  return declarations.length === 0 ? "" : `:root { ${declarations.join(" ")} }`
+  try {
+    const values = new Map<string, string>()
+    const pending = [...referencedCustomProperties(used)]
+    for (let name = pending.shift(); name !== undefined; name = pending.shift()) {
+      if (values.has(name)) {
+        continue
+      }
+      const screen = computed.getPropertyValue(name).trim()
+      const formula =
+        screen === ""
+          ? undefined
+          : formulas.get(name)?.findLast((candidate) => resolved(name, candidate) === screen)
+      const value = formula ?? screen
+      values.set(name, value)
+      pending.push(...referencedCustomProperties(value))
+    }
+    const declarations = [...values]
+      .filter(([, value]) => value !== "")
+      .map(([name, value]) => `${name}: ${value};`)
+    return declarations.length === 0 ? "" : `:root { ${declarations.join(" ")} }`
+  } finally {
+    probe.remove()
+  }
+}
+
+/** 文書の規則表の全部にある custom property の宣言のうち、var() を含む式。名前ごとに規則表の順に並べる。 */
+function customPropertyFormulas(document: Document): ReadonlyMap<string, readonly string[]> {
+  const declared = [...document.styleSheets].flatMap((sheet) =>
+    formulaDeclarations(readRules(sheet)),
+  )
+  return new Map(
+    [...Map.groupBy(declared, (declaration) => declaration.name)].map(([name, group]) => [
+      name,
+      group.map((declaration) => declaration.formula),
+    ]),
+  )
+}
+
+type FormulaDeclaration = { readonly name: string; readonly formula: string }
+
+function formulaDeclarations(rules: readonly CSSRule[]): readonly FormulaDeclaration[] {
+  return rules.flatMap((rule) => [
+    ...(declaresStyle(rule) ? styleFormulas(rule.style) : []),
+    ...formulaDeclarations(innerRules(rule)),
+  ])
+}
+
+function styleFormulas(style: CSSStyleDeclaration): readonly FormulaDeclaration[] {
+  return Array.from({ length: style.length }, (_, index) => style.item(index)).flatMap((name) => {
+    const formula = style.getPropertyValue(name).trim()
+    return name.startsWith("--") && formula.includes("var(") ? [{ name, formula }] : []
+  })
+}
+
+/** 規則の中の規則。`@import` は読み込んだ規則表の規則、包みと入れ子を持つ規則は中の規則。 */
+function innerRules(rule: CSSRule): readonly CSSRule[] {
+  if (isImportRule(rule)) {
+    return rule.styleSheet === null ? [] : readRules(rule.styleSheet)
+  }
+  return holdsRules(rule) ? readRules(rule) : []
 }
 
 function referencedCustomProperties(text: string): readonly string[] {
@@ -155,14 +218,22 @@ function isImportRule(rule: CSSRule): rule is CSSRule & {
 }
 
 function isGroupingRule(rule: CSSRule): rule is CSSRule & { readonly cssRules: CSSRuleList } {
-  return "cssRules" in rule && rule.cssRules instanceof Object && rule.cssText.startsWith("@")
+  return holdsRules(rule) && rule.cssText.startsWith("@")
+}
+
+function holdsRules(rule: CSSRule): rule is CSSRule & { readonly cssRules: CSSRuleList } {
+  return "cssRules" in rule && rule.cssRules instanceof Object
 }
 
 /** 入れ子の包みの中に直接書いた宣言（`CSSNestedDeclarations`）。選択子を持たず、外側の選択子に当たる。 */
 function isNestedDeclarations(
   rule: CSSRule,
 ): rule is CSSRule & { readonly style: CSSStyleDeclaration } {
-  return "style" in rule && rule.style instanceof Object && !("selectorText" in rule)
+  return declaresStyle(rule) && !("selectorText" in rule)
+}
+
+function declaresStyle(rule: CSSRule): rule is CSSRule & { readonly style: CSSStyleDeclaration } {
+  return "style" in rule && rule.style instanceof Object
 }
 
 /** 括弧の外のカンマで選択子の並びを分ける。 */

@@ -39,6 +39,29 @@
                 "aside": ""
               }
             ]
+          },
+          {
+            "heading": "架空の見出しの段の比較",
+            "blocks": [
+              {
+                "kind": "options",
+                "title": "見出しの字をどこまで大きくするか（架空の比較）",
+                "items": [
+                  {
+                    "name": "一段大きく",
+                    "verdict": "adopt",
+                    "reason": "札の幅に収まり、本文の段と見分けられる（架空）。"
+                  },
+                  {
+                    "name": "二段大きく",
+                    "verdict": "reject",
+                    "reason": "札の幅から溢れて2行に折れる（架空）。"
+                  }
+                ],
+                "fold": "",
+                "aside": ""
+              }
+            ]
           }
         ],
         "favor": "",
