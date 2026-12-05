@@ -3,50 +3,56 @@
 // 同じ鍵の呼び出しが連続するとタイマーを引き直し、`delayMs` 止まった1回だけが効く。
 // 鍵が違えば互いのタイマーに干渉しない（複数の入力を続けて動かしても、それぞれの最後の値を落とさない）。
 //
-// アンマウント時に待機中の鍵が残っていれば、待たずにそのまま実行する（引きずったまま画面を閉じても、まだ送っていない最後の値を失わない）。
+// アンマウント時と、ページを離れる前（`pagehide`・隠れた `visibilitychange`）に待機中の鍵が残っていれば、待たずにそのまま実行する。
+// 再読み込みやタブを閉じる操作ではアンマウントが起きないので、離脱の合図でも流さないと、まだ送っていない最後の値を失う。
 
 import { useEffectEvent, useRef } from "react"
 
+import { useEventListener } from "./use-event-listener.ts"
 import { useUnmountEffect } from "./use-mount-effect.ts"
+
+type PendingCall<Value> = {
+  readonly timer: ReturnType<typeof setTimeout>
+  readonly value: Value
+}
 
 export function useDebouncedCallback<Key, Value>(
   callback: (key: Key, value: Value) => void,
   delayMs: number,
 ): (key: Key, value: Value) => void {
   const run = useEffectEvent(callback)
-  const timers = useRef(new Map<Key, ReturnType<typeof setTimeout>>())
-  // 値そのものではなく `{ value }` で持つ。
-  // `Value` が `undefined` を取りうる型でも「ためた値が無い」と区別できる（`Map.get` の `undefined` が両方を指してしまうため）。
-  const pending = useRef(new Map<Key, { readonly value: Value }>())
+  const pending = useRef(new Map<Key, PendingCall<Value>>())
 
-  useUnmountEffect(() => {
-    // Map はマウントから変わらない（`.current` は差し替えない）ので、後始末で読んでも同じもの。
-    for (const [key, timer] of timers.current) {
-      clearTimeout(timer)
-      const held = pending.current.get(key)
-      if (held !== undefined) {
-        // oxlint-disable-next-line react/rules-of-hooks -- 後始末の中で呼ぶ（docs/coding-standards/react.md）
-        run(key, held.value)
-      }
-    }
-    timers.current.clear()
+  const runPendingNow = (): void => {
+    const calls = [...pending.current]
     pending.current.clear()
+    for (const [key, call] of calls) {
+      clearTimeout(call.timer)
+      // oxlint-disable-next-line react/rules-of-hooks -- 後始末とリスナの中で呼ぶ（docs/coding-standards/react.md）
+      run(key, call.value)
+    }
+  }
+
+  useUnmountEffect(runPendingNow)
+  useEventListener(window, "pagehide", runPendingNow)
+  useEventListener(document, "visibilitychange", () => {
+    if (document.hidden) {
+      runPendingNow()
+    }
   })
 
   return (key: Key, value: Value) => {
-    pending.current.set(key, { value })
-    const existing = timers.current.get(key)
+    const existing = pending.current.get(key)
     if (existing !== undefined) {
-      clearTimeout(existing)
+      clearTimeout(existing.timer)
     }
-    timers.current.set(
-      key,
-      setTimeout(() => {
-        timers.current.delete(key)
+    pending.current.set(key, {
+      timer: setTimeout(() => {
         pending.current.delete(key)
         // oxlint-disable-next-line react/rules-of-hooks -- タイマーの中で呼ぶ（docs/coding-standards/react.md）
         run(key, value)
       }, delayMs),
-    )
+      value,
+    })
   }
 }
