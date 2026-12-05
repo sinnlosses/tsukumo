@@ -152,7 +152,7 @@ export function buildRoomGridHtml(
   .room-grid-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
   .room-grid-reload { padding: 2px 12px; border: 1px solid #777; border-radius: 999px; font-size: 12px; color: inherit; text-decoration: none; }
   .room-grid-reload:hover { background: #444; }
-  .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 12px; }
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(520px, calc((100% - var(--room-gap)) / 2)), 1fr)); gap: var(--room-gap); --room-gap: 12px; }
   .room { display: flex; flex-direction: column; border: 1px solid #555; min-width: 0; }
   .room h2 { display: flex; gap: 8px; align-items: center; margin: 0; padding: 6px 8px; font-size: 14px; background: #333; }
   .room-focus { display: none; }
