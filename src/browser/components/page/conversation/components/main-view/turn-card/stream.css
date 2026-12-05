@@ -27,9 +27,10 @@
     padding-block: var(--stack-block);
   }
 }
-/* 依頼の塊は2行の地の文を測るので、吹き出しが痩せないように下限の幅を持たせる。 */
+/* 依頼の塊は2行の地の文を測るので、吹き出しが痩せないように下限の幅を持たせる。
+   下限は max-width にも flex の縮みにも勝つので、行の幅から脇（`--stream-row-side`）を残す。 */
 .stream-post {
-  min-width: min(28rem, 100%);
+  min-width: min(28rem, 100% - var(--stream-row-side));
 }
 /* 答えた質問の投稿の札・本文の行・「答え直す」。 */
 .answer-post {

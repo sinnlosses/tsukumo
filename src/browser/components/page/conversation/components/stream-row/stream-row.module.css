@@ -195,8 +195,14 @@
 .stream-row-character {
   justify-content: flex-start;
 }
-/* 利用者の行は右に寄せ、時刻は吹き出しの左脇（DOM の順は吹き出し → 時刻のまま、並べる向きだけを返す）。 */
+/* 利用者の行は右に寄せ、時刻は吹き出しの左脇（DOM の順は吹き出し → 時刻のまま、並べる向きだけを返す）。
+   `--stream-row-side` は吹き出しの脇（隙間2つ・時刻〔等幅5字と左右の余白〕・コピー）の幅。
+   実際より小さく見積もると、溢れた分が行の左へはみ出して時刻とコピーが切れる。 */
 .stream-row-user {
+  --stream-row-side: calc(
+    2 * var(--inline-control) + 3 * var(--font-secondary) + 2 * var(--inline-tight) +
+      var(--size-element-sm)
+  );
   flex-direction: row-reverse;
   justify-content: flex-start;
 }
