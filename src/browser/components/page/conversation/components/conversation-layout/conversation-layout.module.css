@@ -69,6 +69,14 @@
     display: none;
   }
 }
+/* 広い画面で背が低いと、答え待ちの札がメインビューにあるあいだは声の帯の席を畳み、メインビューに回す。
+   札の印は `InquiryCard` の `data-inquiry`。
+   境目の 560px は、帯を残したまま札の選択肢2件目の頭まで見える高さ（内訳は inquiry.md の「背の低い広い窓の配分」）。 */
+@media (min-width: 761px) and (height < 560px) {
+  .layout-main:has([data-inquiry]) ~ .layout-voice {
+    display: none;
+  }
+}
 /* サイドシートの置き場。メインビューと同じ区画（1行目）の右に重ね、上は進行の帯（メインビューの中の `position: sticky` の頭）の下端に合わせる。
    行は入力欄の上で終わるので、入力欄は覆わない。
    帯はメインビューの領域の上端に貼り付く（`turn-card-head.css`）ので、帯の下端は「帯の高さ（広い幅で最小 40px）＋隙間」の定数で持ち、矩形を測って渡す処理は持たない。

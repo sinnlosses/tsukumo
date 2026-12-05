@@ -124,6 +124,7 @@ export function InquiryCard(props: {
     <>
       <section
         className={clsx(styles["inquiry"], props.actions === "none" && styles["is-bare"])}
+        data-inquiry=""
         ref={mergeRefs(cardRef, visibilityRef)}
         tabIndex={-1}
         aria-label={REGION_LABEL}
