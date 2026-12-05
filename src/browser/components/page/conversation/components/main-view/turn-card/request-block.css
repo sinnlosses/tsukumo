@@ -26,7 +26,8 @@
   line-height: 22px;
   white-space: nowrap;
 }
-.request-chip.is-summary {
+.request-chip.is-summary,
+.request-chip.is-command {
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;

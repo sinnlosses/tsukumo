@@ -89,6 +89,14 @@ describe("requestChips", () => {
     expect(requestChips("ここで /next-task を使う", KNOWN).command).toBeUndefined()
   })
 
+  it.each([
+    "/Users/example/projects/demo/a.tsx の 120 行目で落ちる",
+    "/Users/example/a.tsxで落ちる",
+    "/tmp/a.log を見て",
+  ])("パスで始まる依頼（%s）はコマンドの札にせず、地の文を元の文のまま残す", (text) => {
+    expect(requestChips(text, KNOWN)).toEqual({ command: undefined, tasks: [], prose: text })
+  })
+
   it("頭の1行が指す箱を札にして地の文から抜く。slash コマンドつきはコマンドの次の行を読む", () => {
     const line = "{{map: 架空の箱}} 架空の表示名（大の箱）: 架空の役割"
     const box = { id: "架空の箱", title: "架空の表示名", level: 1, summary: "架空の役割" }

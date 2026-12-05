@@ -30,7 +30,7 @@ export type RequestChips = {
   readonly prose: string
 }
 
-const LEADING_COMMAND = /^\s*\/(\S+)/
+const LEADING_COMMAND = /^\s*\/([^\s/]+)(?!\S)/
 const WORD = /[A-Za-z0-9_]+(?:[-.][A-Za-z0-9_]+)*/g
 const URL_PART_NEIGHBOR = /[/:#?=]/
 
