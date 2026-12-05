@@ -30,6 +30,7 @@ vi.mock(
             blur: () => {},
             caret: () => 0,
             replace: () => {},
+            reset: () => {},
           }),
           [],
         )

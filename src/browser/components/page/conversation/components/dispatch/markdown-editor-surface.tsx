@@ -6,7 +6,7 @@
 // 面の上に書式のボタンの行を持ち、範囲を選んで URL を貼ると選んだ字をリンクにする。
 //
 // 下書きの持ち主はこの外にある。
-// 打った結果は `onChange` で外へ返し、外で変わった下書き（補完の確定・送信後の空）は `replace` の命令で受ける。
+// 打った結果は `onChange` で外へ返し、外で変わった下書きは `replace`（補完の確定）と `reset`（送信後の空）の命令で受ける。
 
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands"
 import { markdownLanguage } from "@codemirror/lang-markdown"
@@ -18,6 +18,7 @@ import {
   EditorState,
   Prec,
   StateField,
+  type TransactionSpec,
 } from "@codemirror/state"
 import {
   Decoration,
@@ -52,7 +53,7 @@ import { FormatBar, type FormatBarProps } from "./format-bar.tsx"
 
 type MarkdownEditorSurfaceProps = ComposerSurfaceHandlers & {
   readonly ref: Ref<ComposerSurface | null>
-  /** マウント時に1回だけ読む。以後の書き換えは `ComposerSurface.replace` で受ける。 */
+  /** マウント時に1回だけ読む。以後の書き換えは `ComposerSurface.replace`・`reset` で受ける。 */
   readonly initialDraft: Draft
   readonly placeholder: string
   readonly label: string
@@ -111,12 +112,14 @@ export function MarkdownEditorSurface({
     caret: () => viewRef.current?.state.selection.main.head ?? 0,
     replace: (text, caret) => {
       const view = viewRef.current
+      view?.dispatch(draftWrite(view.state, text, caret))
+    },
+    // 履歴を外す手と付け直す手を分ける。1つの手で付け直すと、前の履歴が引き継がれる。
+    reset: (text, caret) => {
+      const view = viewRef.current
       if (view !== undefined) {
-        view.dispatch({
-          changes: { from: 0, to: view.state.doc.length, insert: text },
-          selection: { anchor: Math.min(caret, text.length) },
-          annotations: FROM_DRAFT.of(true),
-        })
+        view.dispatch({ ...draftWrite(view.state, text, caret), effects: HISTORY.reconfigure([]) })
+        view.dispatch({ effects: HISTORY.reconfigure(history()) })
       }
     },
   }))
@@ -169,7 +172,7 @@ export function MarkdownEditorSurface({
               },
             }),
           ),
-          history(),
+          HISTORY.of(history()),
           keymap.of([
             { key: "Enter", run: continueMarkupOnEnter },
             ...EDITOR_KEYMAP,
@@ -246,8 +249,20 @@ function pasteAsLink(event: ClipboardEvent, view: EditorView): boolean {
   return true
 }
 
-/** `replace` による変更。`onChange` へ返すと往復になるので、印を付けて見分ける。 */
+/** 下書きで文面全体を置き換え、キャレットを置く手。 */
+function draftWrite(state: EditorState, text: string, caret: number): TransactionSpec {
+  return {
+    changes: { from: 0, to: state.doc.length, insert: text },
+    selection: { anchor: Math.min(caret, text.length) },
+    annotations: FROM_DRAFT.of(true),
+  }
+}
+
+/** `replace`・`reset` による変更。`onChange` へ返すと往復になるので、印を付けて見分ける。 */
 const FROM_DRAFT = Annotation.define<boolean>()
+
+/** `reset` で外して付け直す元に戻す履歴。 */
+const HISTORY = new Compartment()
 
 /** 質問の間だけ差し替わるプレースホルダ。 */
 const PLACEHOLDER = new Compartment()

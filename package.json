@@ -10,7 +10,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/cli.ts",
-    "prepare": "git submodule update --init && playwright-core install chromium-headless-shell && pnpm run build",
+    "prepare": "git submodule update --init && playwright-core install chromium-headless-shell webkit && pnpm run build",
     "dev": "pnpm run --silent build && node src/cli.ts --dev",
     "build": "pnpm run --silent css-types && node scripts/dev/build-ui.ts",
     "css-types": "hcm 'src/**/*.module.css' --outDir dist/css-module-type --logLevel silent --no-cache",

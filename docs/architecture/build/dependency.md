@@ -46,7 +46,7 @@
 `.pnpmfile.cjs` は `@a2ui/react` の peer の zod を外し、`@a2ui/react` の dependencies の zod 3 を読ませる（root の zod 4 に解決されると `@a2ui/web_core` の型と合わない）。pnpm は peer をレジストリ上の写しで解くので、`patchedDependencies` や `overrides` では紐付かない。tsukumo の側は zod 3 を import せず、A2UI のカタログを JSON Schema で書いて `Catalog.fromJson` で読ませる。
 
 `zod` と `@anthropic-ai/claude-agent-sdk` はある。`ws` を選ぶのは**ランタイム固有の API に寄せない**ため。
-**`playwright-core` は Playwright 同梱の `chromium-headless-shell`（`pnpm exec playwright-core install chromium-headless-shell` で入れる）を動かし、製品版の Google Chrome は鍵をキーチェーンへ溜めるので使わず**、テストランナー（`@playwright/test`）は足さない。
+**`playwright-core` は Playwright 同梱の `chromium-headless-shell` と、WebKit でしか起きない入力欄の振る舞いを見る E2E のための `webkit`（どちらも `prepare` が `playwright-core install` で入れる）を動かし、製品版の Google Chrome は鍵をキーチェーンへ溜めるので使わず**、テストランナー（`@playwright/test`）は足さない。
 
 ### 足す外部コマンド
 

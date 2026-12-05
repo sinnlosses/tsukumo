@@ -44,6 +44,8 @@ export const E2E_WATCHED_REGIONS = {
   "test/e2e/chat-remembered-line-list.test.ts": ["sidebar", "chat"],
   "test/e2e/chat-restored-history.test.ts": ["main", "chat"],
   "test/e2e/chat-speech-gap.test.ts": ["main", "chat"],
+  "test/e2e/composer-undo-chromium.test.ts": ["dispatch"],
+  "test/e2e/composer-undo-webkit.test.ts": ["dispatch"],
   "test/e2e/conversation-moment.test.ts": "every",
   "test/e2e/conversation-tier.test.ts": "every",
   "test/e2e/design-gallery.test.ts": ["other-screens", "main"],

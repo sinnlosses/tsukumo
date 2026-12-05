@@ -502,7 +502,13 @@ describe("Composer", () => {
         answer: { kind: "answers", answers: [{ kind: "chosen", labels: ["架空の自由な答え"] }] },
       },
     ])
-    expect(answerArea.value).toBe("")
+    expect(
+      typedElement(
+        screen.getByPlaceholderText("選択肢以外の答えを書く…"),
+        HTMLTextAreaElement,
+        "送ったあとの自由記述の答えの入力欄",
+      ).value,
+    ).toBe("")
   })
 
   describe("中断を押して円が送信に替わった直後", () => {

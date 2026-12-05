@@ -36,6 +36,7 @@ describe("入力欄の下書きへ段落として足す", () => {
       blur: () => {},
       caret: () => 0,
       replace: () => {},
+      reset: () => {},
     })
     useComposerDraft.getState().appendParagraphToDraft("続けて。")
     expect(useComposerDraft.getState().draft).toEqual({ text: "続けて。", caret: 4 })
@@ -70,7 +71,10 @@ describe("入力欄への書き換えの命令", () => {
       blur: () => {},
       caret: () => 0,
       replace: (text, caret) => {
-        replaced.push(`${text}@${caret}`)
+        replaced.push(`replace:${text}@${caret}`)
+      },
+      reset: (text, caret) => {
+        replaced.push(`reset:${text}@${caret}`)
       },
     }
     return { surface, replaced }
@@ -81,7 +85,15 @@ describe("入力欄への書き換えの命令", () => {
     useComposerDraft.getState().attachSurface(surface)
     useComposerDraft.getState().replaceDraft({ text: "架空", caret: 1 })
     expect(useComposerDraft.getState().draft).toEqual({ text: "架空", caret: 1 })
-    expect(replaced).toEqual(["架空@1"])
+    expect(replaced).toEqual(["replace:架空@1"])
+  })
+
+  it("resetDraft は store を書き、replace でなく reset を命令する", () => {
+    const { surface, replaced } = surfaceThatRecords()
+    useComposerDraft.getState().attachSurface(surface)
+    useComposerDraft.getState().resetDraft({ text: "", caret: 0 })
+    expect(useComposerDraft.getState().draft).toEqual({ text: "", caret: 0 })
+    expect(replaced).toEqual(["reset:@0"])
   })
 
   it("入力欄が無ければ store だけを書く", () => {
@@ -91,7 +103,7 @@ describe("入力欄への書き換えの命令", () => {
     expect(useComposerDraft.getState().draft).toEqual({ text: "架空", caret: 1 })
   })
 
-  it("typeDraft は replace を命令しない", () => {
+  it("typeDraft は面へ命令しない", () => {
     const { surface, replaced } = surfaceThatRecords()
     useComposerDraft.getState().attachSurface(surface)
     useComposerDraft.getState().typeDraft({ text: "打鍵", caret: 2 })
@@ -105,6 +117,6 @@ describe("入力欄への書き換えの命令", () => {
     useComposerDraft.getState().attachSurface(second.surface)
     detachFirst()
     useComposerDraft.getState().replaceDraft({ text: "架空", caret: 0 })
-    expect(second.replaced).toEqual(["架空@0"])
+    expect(second.replaced).toEqual(["replace:架空@0"])
   })
 })

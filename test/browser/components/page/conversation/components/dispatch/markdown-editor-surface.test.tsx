@@ -1,3 +1,4 @@
+import { undo } from "@codemirror/commands"
 import { EditorView } from "@codemirror/view"
 import { cleanup, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -59,6 +60,31 @@ describe("マークダウンの面", () => {
     expect(view.state.doc.toString()).toBe("架空の文面")
     expect(view.state.selection.main.head).toBe(2)
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("reset のあとの元に戻すは、reset の前に打った字を戻さない", () => {
+    const onChange = vi.fn<(draft: Draft) => void>()
+    const ref: { current: ComposerSurface | null } = { current: null }
+    render(surfaceElement(ref, { text: "", caret: 0 }, onChange))
+    const view = viewOf()
+    view.dispatch({
+      changes: { from: 0, insert: "送った依頼" },
+      selection: { anchor: 5 },
+      userEvent: "input.type",
+    })
+    ref.current?.reset("", 0)
+    expect(view.state.doc.toString()).toBe("")
+    expect(undo(view)).toBe(false)
+    expect(view.state.doc.toString()).toBe("")
+  })
+
+  it("replace は元に戻す履歴に1手として積む", () => {
+    const ref: { current: ComposerSurface | null } = { current: null }
+    render(surfaceElement(ref, { text: "", caret: 0 }, () => {}))
+    ref.current?.replace("/clear ", 7)
+    const view = viewOf()
+    expect(undo(view)).toBe(true)
+    expect(view.state.doc.toString()).toBe("")
   })
 
   it("打鍵は onChange に打った文面とキャレットで届く", () => {

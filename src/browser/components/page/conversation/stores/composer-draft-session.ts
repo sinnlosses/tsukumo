@@ -22,7 +22,7 @@ function shownSession(state: SessionState): ShownSession {
 function replaceOnSessionChange(previous: ShownSession, next: ShownSession): void {
   const shown = draftOnSessionChange(previous.id, next.id, useComposerDraft.getState().draft)
   if (shown !== undefined) {
-    useComposerDraft.getState().replaceDraft(shown)
+    useComposerDraft.getState().resetDraft(shown)
   }
 }
 
@@ -46,7 +46,7 @@ function clearWhenSentElsewhere(
       record.text === typed,
   )
   if (sent) {
-    useComposerDraft.getState().replaceDraft(EMPTY_DRAFT)
+    useComposerDraft.getState().resetDraft(EMPTY_DRAFT)
   }
 }
 

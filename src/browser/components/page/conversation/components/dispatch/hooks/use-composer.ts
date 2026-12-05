@@ -144,6 +144,7 @@ export function useComposer(): ComposerModel {
   const draft = useComposerDraft((state) => state.draft)
   const typeDraft = useComposerDraft((state) => state.typeDraft)
   const replaceDraft = useComposerDraft((state) => state.replaceDraft)
+  const resetDraft = useComposerDraft((state) => state.resetDraft)
   // `/clear` の続きがあって送らなかった文。下書きがこの文のままのあいだだけ帯を出す。
   const [blockedClearText, setBlockedClearText] = useState<string | undefined>(undefined)
   const [sendDuringTurn, setSendDuringTurn] = useState<SendDuringTurn | undefined>(undefined)
@@ -214,7 +215,7 @@ export function useComposer(): ComposerModel {
   }
 
   const clearAfterSend = (): void => {
-    replaceDraft(EMPTY_DRAFT)
+    resetDraft(EMPTY_DRAFT)
     if (sessionId !== undefined) {
       saveDraftLater(sessionId, EMPTY_DRAFT)
       clearSessionDraft(sessionId)
@@ -314,7 +315,7 @@ export function useComposer(): ComposerModel {
       mode,
       onToggle: () => {
         // 打たずに動かしたキャレットは下書きに入っていないので、いまの面から読んで次の面へ渡す。
-        replaceDraft({ text: draft.text, caret: surfaceRef.current?.caret() ?? draft.caret })
+        typeDraft({ text: draft.text, caret: surfaceRef.current?.caret() ?? draft.caret })
         const next = mode === "plain" ? "markdown" : "plain"
         setMode(next)
         saveComposerMode(next)

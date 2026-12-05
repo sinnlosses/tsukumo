@@ -25,6 +25,11 @@ if (typeof animationPrototype === "object" && animationPrototype !== null) {
   }
 }
 
+// happy-dom の `document` は `execCommand` を持たない。編集コマンドに対応しないブラウザと同じく false を返させる。
+if (typeof Reflect.get(document, "execCommand") !== "function") {
+  Reflect.set(document, "execCommand", () => false)
+}
+
 /** テストの中でページの URL を差し替える（ポートを見る部品のため）。 */
 export function setPageUrl(url: string): void {
   const happyDOM: Window["happyDOM"] = Reflect.get(window, "happyDOM")

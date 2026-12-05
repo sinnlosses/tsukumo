@@ -12,7 +12,9 @@
 
 - **ランナーは `@playwright/test`**（設定は `playwright.config.ts`。`testDir` は `test/e2e`、`testMatch` は `*.test.ts`、`timeout` 60 秒、`expect.timeout` 15 秒、`retries` 0、`workers` は `"40%"`。単体テストは Vitest のままで、ランナーは共有しない。ADR 0044）。ブラウザは `playwright-core` の `chromium`
   （`channel` を渡さない headless。Playwright 同梱の `chromium-headless-shell`を
-  `pnpm exec playwright-core install chromium-headless-shell` で入れる）。**製品版の Google Chrome
+  `pnpm exec playwright-core install chromium-headless-shell` で入れる）。WebKit（cmux の中身）でしか起きない入力欄の振る舞いを見るファイルだけ、
+  ファイルの頭の `test.use({ browserName: "webkit" })` で同梱の `webkit` を使う（`browserName` は worker 単位の値なので `describe` の中には置けない。
+  同じ手順を Chromium でも流すときはファイルを2つに分け、手順を共通のファイルに置く。`pnpm install` の `prepare` が `chromium-headless-shell` と `webkit` を入れる）。**製品版の Google Chrome
   （`channel: "chrome"`）は使わない。起こすたびにデータ保護キーチェーンへ鍵（`com.google.Chrome.unexportable-keys`）を
   2〜5件足し、複数の tsukumo が回すと secd が高負荷になる**。**新しい外部コマンドは足さない**
 - **入口 `scripts/dev/e2e.ts` は組み立てのあと `playwright test` を起こす。**

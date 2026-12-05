@@ -39,6 +39,24 @@ describe("素の入力欄の面", () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it("reset は文面とキャレットを置き、フォーカスを入力欄に残し、onChange を通さない", () => {
+    const onChange = vi.fn<() => void>()
+    const ref = renderSurface(onChange)
+    screen.getByLabelText<HTMLTextAreaElement>("架空の欄").focus()
+    ref.current?.reset("架空の文面", 3)
+    const area = screen.getByLabelText<HTMLTextAreaElement>("架空の欄")
+    expect(area.value).toBe("架空の文面")
+    expect(area.selectionStart).toBe(3)
+    expect(document.activeElement).toBe(area)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("フォーカスの無い入力欄は、reset のあともフォーカスを持たない", () => {
+    const ref = renderSurface(() => {})
+    ref.current?.reset("架空の文面", 0)
+    expect(document.activeElement).not.toBe(screen.getByLabelText("架空の欄"))
+  })
+
   it("打ったあとに古い初期値で描き直しても、欄の字が残る", () => {
     const element = (
       <TextAreaSurface
