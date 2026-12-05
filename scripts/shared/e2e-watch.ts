@@ -63,6 +63,7 @@ export const E2E_WATCHED_REGIONS = {
   "test/e2e/run-setting.test.ts": ["sidebar"],
   "test/e2e/session-ended.test.ts": ["main", "dispatch"],
   "test/e2e/session-switch.test.ts": "every",
+  "test/e2e/silent-server.test.ts": ["dispatch"],
   "test/e2e/speech-pin.test.ts": ["main", "character"],
   "test/e2e/target-size.test.ts": "every",
   "test/e2e/task-board.test.ts": ["task-board", "sidebar"],

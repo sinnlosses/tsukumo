@@ -41,6 +41,15 @@
   `adapter` と `browser` は値を再掲しない
 - **避ける言い方**: メッセージ（SDK の `SDKMessage` と紛れる）、パケット
 
+### 生存確認
+
+- **英語識別子**: `frame.ping`（手続き）・`LIVENESS_CHECK_INTERVAL_MS`（間隔）
+- **定義**: ブラウザが開いた `/ws` の接続ごとに一定の間隔で送り、サーバが黙っていないかを確かめる手続き。
+  受信の無い確認が続いたら、ブラウザは接続を打ち切って繋ぎ直す
+- **注記**: 何を受け取っても生きている印に数える（応答に限らない）。間隔と回数の理由は
+  `docs/architecture/runtime-flow.md`「再接続」。WebSocket のプロトコルの ping とは別物
+- **避ける言い方**: ハートビート、鼓動、キープアライブ
+
 ### コマンド
 
 - **英語識別子**: 手続きの名前（`session.prompt` / `session.interrupt` / `session.switchCharacter` /

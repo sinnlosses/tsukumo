@@ -73,9 +73,17 @@ function groupExists(pgid: number): boolean {
   }
 }
 
+/** 起こしたプロセスグループに、止める（`SIGSTOP`）・動かし直す（`SIGCONT`）合図を送る。 */
+export function signalTsukumo(child: ChildProcess, signal: "SIGSTOP" | "SIGCONT"): void {
+  if (child.pid !== undefined) {
+    process.kill(-child.pid, signal)
+  }
+}
+
 /**
  * 起こしたプロセスグループだけに `SIGTERM` を送り、子と孫（`tw` の python3 など）が消えるのを待つ
  * （広いパターンで止めない）。上限を過ぎても孫が残れば reject する。
+ * 止めたままのグループは `SIGTERM` を受けても終わらないので、先に動かし直す。
  */
 export async function stopTsukumo(child: ChildProcess): Promise<void> {
   const pgid = child.pid
@@ -86,6 +94,7 @@ export async function stopTsukumo(child: ChildProcess): Promise<void> {
     return
   }
   try {
+    process.kill(-pgid, "SIGCONT")
     process.kill(-pgid, "SIGTERM")
   } catch {
     return

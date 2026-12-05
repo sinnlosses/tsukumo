@@ -54,6 +54,7 @@ const SEEN_FIRST_NOTES_SCRIPT = `(() => {
 import {
   type CwdFile,
   makeTempDirectory,
+  signalTsukumo,
   spawnTsukumo,
   stopTsukumo,
   writeCwdFiles,
@@ -113,6 +114,8 @@ export type ScenarioRoom = {
   readonly home: string
   /** 起こした tsukumo の `HOME`（`realpath` を通した絶対パス。テストが終わると消える）。 */
   readonly userHome: string
+  /** 起こした tsukumo のプロセスグループを止める（`SIGSTOP`）・動かし直す（`SIGCONT`）。止めたままでも後始末は終わらせる。 */
+  readonly signalServer: (signal: "SIGSTOP" | "SIGCONT") => void
   /**
    * WebSocket で `kind` のイベントが `occurrence` 回目（既定1回目）届くまで待つ（場面が流れ
    * 終わるのを時間で待たない）。同じ `kind` が場面の中で複数回流れる場合（`turn-finished` が
@@ -288,6 +291,9 @@ export async function openRoom(
     cwd: cwd.real,
     home: home.real,
     userHome: userHome.real,
+    signalServer: (signal) => {
+      signalTsukumo(child, signal)
+    },
     waitForEvent: async (kind, occurrence = 1) => {
       await messages.waitForEvent(kind, occurrence)
       await nextAnimationFrame(page)

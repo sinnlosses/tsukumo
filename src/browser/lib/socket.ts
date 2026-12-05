@@ -7,6 +7,9 @@
 // 押し出しも、接続ごとに1回呼ぶ購読の手続き `frame.subscribe` の Event Iterator として届く。
 // 購読が終わったら（投げても）接続を閉じて繋ぎ直す。
 // つなぎ直した購読の最初の `hello` で状態を置き換えるので、途中の取りこぼしを気にしない。
+//
+// サーバは閉じを知らせずに黙りうる（止まった・眠った）ので、開いた接続ごとに `frame.ping` で生存確認を回し、
+// 受信の無い確認が続いたら打ち切る。止まったサーバ相手の close イベントは閉じの手順の時間切れまで来ないので、打ち切りはそれを待たずに切れた扱いへ移る。
 
 import { type ClientContext, type ClientLink, createORPCClient } from "@orpc/client"
 import { RPCLink } from "@orpc/client/websocket"
@@ -17,6 +20,9 @@ import { parseServerFrame, type ServerFrame } from "../../shared/frame.ts"
 
 const RECONNECT_INITIAL_DELAY_MS = 500
 const RECONNECT_MAX_DELAY_MS = 8000
+const LIVENESS_CHECK_INTERVAL_MS = 3000
+/** 受信の無いまま過ぎた確認がこの回数に達していたら、次の確認で打ち切る。 */
+const LIVENESS_SILENT_CHECK_LIMIT = 2
 
 export type ConnectionStatus = "connecting" | "open" | "closed"
 
@@ -37,42 +43,75 @@ type SessionSocketHandlers = {
   readonly onStatusChange: (status: ConnectionStatus) => void
 }
 
+type FrameClient = ContractRouterClient<{ readonly frame: typeof frameContract }>
+
+/**
+ * 1本の接続。
+ * `retire` は close イベント・購読の終わり・生存確認の打ち切り・`SessionSocket.close` のどれから呼ばれても最初の1回だけ効く。
+ * 打ち切った接続の close イベントが繋ぎ直したあとに届いても、新しい接続を切れた扱いに戻さない。
+ */
+type Connection = {
+  readonly socket: WebSocket
+  readonly link: CommandLink
+  readonly retire: () => void
+}
+
 /** 今のページのホストへ `socketPath`（クエリを含む相対パス）で繋ぎ、切れたら再接続し続ける。 */
 export function connectSessionSocket(
   socketPath: string,
   handlers: SessionSocketHandlers,
 ): SessionSocket {
-  let socket: WebSocket | undefined = undefined
-  // いまの接続の上の手続きの口（接続ごとに作り直す）。
-  let link: CommandLink | undefined = undefined
+  let current: Connection | undefined = undefined
   let closed = false
   let reconnectDelayMs = RECONNECT_INITIAL_DELAY_MS
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined = undefined
 
   const connect = (): void => {
     handlers.onStatusChange("connecting")
-    const opened = new WebSocket(socketUrl(socketPath))
-    const openedLink = new RPCLink({ websocket: opened })
-    socket = opened
-    link = openedLink
+    const socket = new WebSocket(socketUrl(socketPath))
+    const link = new RPCLink({ websocket: socket })
+    const client: FrameClient = createORPCClient(link)
+    let silentChecks = 0
+    let livenessTimer: ReturnType<typeof setInterval> | undefined = undefined
+    let retired = false
 
-    opened.addEventListener("open", () => {
-      reconnectDelayMs = RECONNECT_INITIAL_DELAY_MS
-      handlers.onStatusChange("open")
-    })
-    opened.addEventListener("close", () => {
+    const retire = (): void => {
+      if (retired) {
+        return
+      }
+      retired = true
+      clearInterval(livenessTimer)
+      socket.close()
       handlers.onStatusChange("closed")
       if (closed) {
         return
       }
       reconnectTimer = setTimeout(connect, reconnectDelayMs)
       reconnectDelayMs = Math.min(reconnectDelayMs * 2, RECONNECT_MAX_DELAY_MS)
+    }
+    current = { socket, link, retire }
+
+    socket.addEventListener("open", () => {
+      reconnectDelayMs = RECONNECT_INITIAL_DELAY_MS
+      handlers.onStatusChange("open")
+      livenessTimer = setInterval(() => {
+        if (silentChecks >= LIVENESS_SILENT_CHECK_LIMIT) {
+          retire()
+          return
+        }
+        silentChecks += 1
+        void client.frame.ping().catch(() => {
+          // 返らなかったことは、受信の無い確認の回数がもう数えている
+        })
+      }, LIVENESS_CHECK_INTERVAL_MS)
     })
+    socket.addEventListener("message", () => {
+      silentChecks = 0
+    })
+    socket.addEventListener("close", retire)
 
     // 購読の要求は開くまで `RPCLink` が待ってから送る。
-    void receiveFrames(openedLink, handlers.onFrame).finally(() => {
-      opened.close()
-    })
+    void receiveFrames(client, handlers.onFrame).finally(retire)
   }
 
   connect()
@@ -80,8 +119,8 @@ export function connectSessionSocket(
   return {
     commandLink: {
       call: (path, input, options) =>
-        link !== undefined && socket !== undefined && socket.readyState === WebSocket.OPEN
-          ? link.call(path, input, options)
+        current !== undefined && current.socket.readyState === WebSocket.OPEN
+          ? current.link.call(path, input, options)
           : Promise.reject(new Error("サーバに繋がっていない")),
     },
     close: () => {
@@ -89,7 +128,7 @@ export function connectSessionSocket(
       if (reconnectTimer !== undefined) {
         clearTimeout(reconnectTimer)
       }
-      socket?.close()
+      current?.retire()
     },
   }
 }
@@ -105,11 +144,9 @@ function socketUrl(path: string): string {
  * 購読が終わるか投げたら戻る（接続が切れた・サーバが購読を閉じた）。読めないフレームはその1つだけ捨てる。
  */
 async function receiveFrames(
-  link: CommandLink,
+  client: FrameClient,
   onFrame: (frame: ServerFrame) => void,
 ): Promise<void> {
-  const client: ContractRouterClient<{ readonly frame: typeof frameContract }> =
-    createORPCClient(link)
   try {
     for await (const value of await client.frame.subscribe()) {
       const frame = parseServerFrame(value)

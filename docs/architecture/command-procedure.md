@@ -44,7 +44,8 @@
   前回の結果）だけ型に足して見る（`UsageReviewSession`）。型は `shared` の `SessionState` から選ぶので、エッジは増えない
 - **押し出しも手続き**（購読 `frame.subscribe`）。`/ws` の上は**すべて oRPC の手続きの要求と応答**で、
   `hello` / `events` / `refresh` のフレームは Event Iterator で届く。購読の元を**取りこぼさず・捨てずに**
-  写し、接続が切れたら購読を外す。購読には照合（`rpcGuard`）だけを掛け、断る条件は見ない
+  写し、接続が切れたら購読を外す。購読には照合（`rpcGuard`）だけを掛け、断る条件は見ない。
+  同じ束の生存確認 `frame.ping` も同じく照合だけを掛け、何もせず即答する（`docs/architecture/runtime-flow.md`「再接続」）
 - **ブラウザからの書き込みはすべて `/ws` のコマンド**で、`/rpc` に残るのは読み取りだけ。
   診断ログへのブラウザの例外（`diagnostic.reportBrowserError`）と体験の記録への仕切りの離し
   （`experienceMetric.recordSplit`）も、断る条件なしで出力を持たないコマンドとして `/ws` に載る。

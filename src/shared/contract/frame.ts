@@ -1,7 +1,8 @@
-// 押し出し（フレーム）の購読の契約。
+// 押し出し（フレーム）の購読と、その通り道の生存確認の契約。
 // コマンドではないので断る条件（`meta`）も `REFUSED` も持たず、`/ws` の束（`socketContract`）でだけコマンドと並ぶ。
 
 import { eventIterator, oc, type } from "@orpc/contract"
+import { z } from "zod"
 
 import type { ServerFrame } from "../frame.ts"
 
@@ -17,4 +18,6 @@ export const frameContract = {
    * 古いタブが新しいプロセスへつなぎ直したとき、`hello` の `protocolVersion` を読めることが「読み込み直してください」を出す唯一の道だから。
    */
   subscribe: oc.output(eventIterator(type<ServerFrame>())),
+  /** 生存確認。サーバは何もせずすぐ返す。 */
+  ping: oc.output(z.void()),
 }

@@ -1,4 +1,4 @@
-// 押し出し（フレーム）の購読の手続き。形は `frameContract`。
+// 押し出し（フレーム）の購読と生存確認の手続き。形は `frameContract`。
 //
 // 購読の元はコールバックのまま（接続の context の `subscribe`）で、ここはそれを Event Iterator へ写すだけ。
 // `hello` を先に送る順序を決めているのは購読の元の側で、ここは届いた順に流す。
@@ -20,6 +20,7 @@ export function frameProcedure() {
     subscribe: procedure.subscribe.handler(({ context, signal }) =>
       framesOf(context.subscribe, signal),
     ),
+    ping: procedure.ping.handler(() => {}),
   })
 }
 
