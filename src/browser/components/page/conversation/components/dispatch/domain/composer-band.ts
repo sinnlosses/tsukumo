@@ -113,7 +113,7 @@ export function upwardTarget(state: ComposerBandState): "inquiry" | "tray" | "fa
 }
 
 const DISCONNECTED_BAND_TEXT =
-  "サーバとつながっていません。送れず、下書きは残してあります。サーバを起こし直したなら、ページを開き直してください"
+  "サーバとつながっていません。送れず、下書きは残してあります。サーバを起こし直したなら、このページは読み込み直しても戻らないので、起動時に開いたタブを使うか、ターミナルに出た URL で開き直してください"
 
 const CLEAR_DROPPED_BAND_TEXT =
   "/clear のあとの文は捨てられるので、送っていません。/clear だけを送り、続きを書き直してください"
