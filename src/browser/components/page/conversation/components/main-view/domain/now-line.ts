@@ -3,7 +3,7 @@
 
 import type { BackgroundTask } from "../../../../../../../shared/session-driver/background-task.ts"
 import { backgroundSummaryLabel } from "../../../../../../features/current-work/current-work-step.ts"
-import type { WorkActivity, WorkActivityLine } from "./work-activity.ts"
+import type { WorkActivity, WorkActivityLine } from "../../../domain/work-activity.ts"
 
 export type NowLine =
   | { readonly kind: "none" }

@@ -5,8 +5,8 @@ import { isTurnCounting } from "../../../../../../domain/turn-elapsed.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../../../stores/session.ts"
+import { workActivityOf } from "../../../domain/work-activity.ts"
 import { nowLineOf, type NowLine } from "../domain/now-line.ts"
-import { workActivityOf } from "../domain/work-activity.ts"
 
 export function useNowLine(): NowLine {
   const turnStepList = useCurrentTurnSteps()

@@ -46,6 +46,7 @@ edges = [
   { from = "browser/conversation-entry", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/conversation-entry", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/conversation", to = "browser/architecture-map", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
+  { from = "browser/conversation", to = "browser/current-work", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/report", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/session-switcher", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
@@ -659,7 +660,10 @@ title = "メインビュー"
 summary = "メインビューに、利用者の依頼・手順・レポートの草稿と本文を流れとして描く"
 purpose = "会話の中身が集まる領域を独立させ、ほかの領域の変更に巻き込まれないようにする"
 overview = "依頼のブロック・いまの作業・手順の一覧・ターンごとのカード・次の一手の区画・始め方の一覧を縦の流れで描く。レポートの描画は置かれる機能から借りる。"
-paths = ["src/browser/components/page/conversation/components/main-view/**"]
+paths = [
+  "src/browser/components/page/conversation/components/main-view/**",
+  "src/browser/components/page/conversation/components/work-strip/**",
+]
 links = { adr = [
   "docs/architecture/adr/0059-progress-and-report-in-stream.md",
   "docs/architecture/adr/0062-stream-grammar-groups-now-line-inquiry-keys.md",

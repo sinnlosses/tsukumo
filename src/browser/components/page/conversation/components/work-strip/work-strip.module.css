@@ -1,0 +1,471 @@
+/* 進み具合のプログレスバー。広い画面は札の頭の中身として札の右の側の上端に貼り付き、狭い画面は画面の頭の ≡ の左に置かれる。
+   どちらの幅でも高さ 40px のカプセルの透ける面（値は `conversation-layout/panel/panel.css`）。
+   帯の中で無限に動くのは、今の区間の線だけ（transform だけを動かす）。 */
+
+@import "./detail/work-strip-phase-pop.css";
+@import "./detail/work-strip-steps-pop.css";
+@import "./detail/workflow-diagram.css";
+
+.work-strip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  justify-content: center;
+  container: work-strip / inline-size;
+  min-height: 40px;
+  padding: var(--stack-tight) var(--inline-control) var(--stack-tight) var(--inline-group);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-pill);
+  background: var(--panel-glass);
+  box-shadow: var(--panel-lift);
+  backdrop-filter: var(--panel-filter);
+  --ink-quiet: var(--ink-soft);
+}
+/* 1行目。「フェーズ名 | 作業内容 その他」の並びで、フェーズ名と作業内容は上限の幅で止め、超えた分は末尾を「…」にする
+   （7段でも狭いビューポートでも1行。右の位置・経過・手順のボタンを帯の外へ押し出さない）。 */
+.work-strip-line {
+  --work-strip-head-max: 12em;
+  --work-strip-now-max: 32em;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+}
+/* 作業内容と右の群（読み・位置・目安・経過・手順のボタン）のあいだの詰め物。
+   左の群が上限で止まったあとの余りを埋め、右の群を右端に寄せる。 */
+.work-strip-line::before {
+  flex: 1 0 0;
+  order: 1;
+  content: "";
+}
+.work-strip-reading,
+.work-strip-position,
+.work-strip-eta,
+.work-strip-elapsed,
+.work-strip-toggle {
+  order: 2;
+}
+/* 状態の印の箱。点・四角・✕・チェックのどれも 16px の箱に収め、見出しの左端を状態で動かさない。印は動かさない。 */
+.work-strip-mark-box {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  color: var(--ink-soft);
+}
+.work-strip-mark-box[data-result="done"] {
+  color: var(--state-ok);
+}
+.work-strip-mark-box[data-result="failed"] {
+  color: var(--state-ng);
+}
+.work-strip-dot,
+.work-strip-square {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--accent);
+}
+.work-strip-dot {
+  border-radius: 50%;
+}
+.work-strip-mark-box[data-result="awaiting-answer"] > .work-strip-dot {
+  background: var(--state-warn);
+}
+.work-strip-square {
+  border-radius: var(--radius-sm);
+  background: var(--ink-soft);
+}
+/* 下線。フェーズを等分した区間の並びで、帯の下端に沿う。区間ごとに押せ、押せる高さは線の上下に広げて隣と隙間なく並べる。 */
+.work-strip-segment-list {
+  position: absolute;
+  inset-inline: var(--inline-group);
+  bottom: calc(-1 * var(--stack-tight) - 12px);
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-strip-segment-list > li {
+  display: flex;
+  flex: 1;
+}
+.work-strip-segment {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: 24px;
+  padding: 0 var(--space-2xs);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+/* 押せる高さは1行目に重なるので、hover は地を敷かず線の周りだけを薄く縁取る。 */
+.work-strip-segment:hover > .work-strip-segment-line {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.work-strip-segment:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.work-strip-segment-line {
+  position: relative;
+  flex: 1;
+  block-size: 3px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.work-strip-segment[data-segment-state="done"] > .work-strip-segment-line {
+  background: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+.work-strip-segment[data-unseen="true"] > .work-strip-segment-line {
+  background: var(--accent);
+}
+.work-strip-segment[data-segment-state="current"] > .work-strip-segment-line,
+.work-strip-segment[data-segment-state="asking"] > .work-strip-segment-line {
+  block-size: 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* 働くあいだ（バックグラウンドで作業中も含む）、今の区間の中を線が始端から終端まで伸び、消えてまた始端から伸びる（2.4 秒で 1 周）。transform だけを間引かずに動かす。
+   静止画でも途中まで伸びた形に見えるよう、周期の途中から始める。 */
+.work-strip[data-work-strip="working"]:is([data-result="working"], [data-result="background"])
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line::after {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  content: "";
+  transform-origin: left center;
+  animation: work-strip-segment-fill 2.4s linear -1s infinite;
+}
+@keyframes work-strip-segment-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+/* 済んだ瞬間は白く光ってから済んだ色に落ち着く。 */
+.work-strip-segment[data-landing="true"] > .work-strip-segment-line {
+  animation: work-strip-segment-land 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes work-strip-segment-land {
+  from {
+    background: var(--ink);
+  }
+}
+.work-strip-segment[data-segment-state="asking"] > .work-strip-segment-line {
+  background: color-mix(in srgb, var(--state-warn) 72%, transparent);
+}
+/* 止めた・失敗の今の区間は縁だけを残す。 */
+.work-strip[data-result="stopped"]
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line,
+.work-strip[data-result="failed"]
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ink-quiet);
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-strip[data-work-strip="working"]:is([data-result="working"], [data-result="background"])
+    .work-strip-segment[data-segment-state="current"]
+    > .work-strip-segment-line::after {
+    animation: none;
+    transform: scaleX(0.5);
+  }
+  .work-strip-segment[data-landing="true"] > .work-strip-segment-line {
+    animation: none;
+  }
+}
+/* 位置「今/全体」。右端の経過の左。幅が足りないときは位置から譲る。 */
+.work-strip-position {
+  flex: none;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container work-strip (inline-size < 720px) {
+  .work-strip-position {
+    display: none;
+  }
+}
+/* 目安の残り「あとN〜M分」。位置の右。幅が足りないときは位置の次に譲る。 */
+.work-strip-eta {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@container work-strip (inline-size < 560px) {
+  .work-strip-eta {
+    display: none;
+  }
+}
+/* 依頼全体の経過「経過 6分12秒」。手順の口の左。 */
+.work-strip-elapsed {
+  flex: none;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* 手順の一覧の行に付ける群の名と並列の札。 */
+.work-strip-span {
+  flex: none;
+  margin-right: var(--space-xs);
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+  line-height: 1;
+}
+.work-strip-span[data-current="true"] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.work-strip-reading {
+  flex: 0 0 12rem;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* フェーズ名。上限の幅までは縮めず、超えた分は末尾を「…」にする。帯が狭いときだけ一文と一緒に縮む。 */
+.work-strip-head {
+  flex: 0 0 auto;
+  min-width: 4em;
+  max-inline-size: var(--work-strip-head-max);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container work-strip (inline-size < 560px) {
+  .work-strip-head {
+    flex-shrink: 1;
+  }
+}
+@media (max-width: 760px) {
+  .work-strip-head {
+    flex-shrink: 1;
+  }
+}
+/* 状態の見出しの語は、帯の幅が足りないと短い語（答え待ち・完了など。`shortHeadLabel`）に替える。
+   経過の秒数は落とさない。 */
+.work-strip-word-short {
+  display: none;
+}
+@container work-strip (inline-size < 360px) {
+  .work-strip-word-long {
+    display: none;
+  }
+  .work-strip-word-short {
+    display: inline;
+  }
+}
+.work-strip-rule {
+  flex: none;
+  width: 1px;
+  height: 0.875rem;
+  background: var(--rule);
+}
+.work-strip-statement {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-inline-size: var(--work-strip-now-max);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* いまの手順の一文。替わり目は抜ける文と入る文を同じ1マスに重ね、上へ抜けて下から入れる（transform と opacity だけ）。
+   器は上限の幅で止まり、残りの幅は1行目の詰め物が埋めるので、右の位置・経過・手順のボタンを文の長さで動かさない。
+   幅が足りないときは、添え書き → 対象の頭（3ch まで）→ 対象の最後の語の順に「…」で縮める。
+   最後の語が長い（引用符つきのコミットの件名など）ときも、器の外へはみ出さない。 */
+.work-strip-now {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-inline-size: var(--work-strip-now-max);
+  overflow: clip;
+}
+.work-strip-now-sentence {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: baseline;
+  min-width: 0;
+  gap: var(--inline-control);
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+.work-strip-now-sentence[data-motion="entering"] {
+  animation-name: work-strip-now-enter;
+}
+.work-strip-now-sentence[data-motion="leaving"] {
+  animation-name: work-strip-now-leave;
+}
+/* 頭は 3ch まで先に縮み（shrink 100）、そのあと最後の語が縮む。 */
+.work-strip-now-target {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.work-strip-now-target > .work-strip-now-head {
+  flex: 0 100 auto;
+  min-width: 3ch;
+}
+.work-strip-now-target > .work-strip-now-fixed {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work-strip-now-target.is-mono {
+  font-family: var(--font-mono);
+}
+.work-strip-now-target.is-spaced {
+  column-gap: 0.6em;
+}
+.work-strip-now-head {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-strip-now-fixed {
+  flex: none;
+  white-space: nowrap;
+}
+.work-strip-now-elapsed {
+  flex: none;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+.work-strip-now-aside {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@keyframes work-strip-now-enter {
+  from {
+    transform: translateY(0.45rem);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes work-strip-now-leave {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-0.45rem);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-strip-now-sentence {
+    animation: none;
+  }
+  .work-strip-now-sentence[data-motion="leaving"] {
+    display: none;
+  }
+}
+/* 帯の縁から上下左右に同じだけ内側へ収める低いピル。 */
+/* 下線の区間の押せる高さが下端に重なるので、ボタンを区間より上に重ねて押せるようにする。 */
+.work-strip-toggle {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  box-sizing: border-box;
+  block-size: 24px;
+  min-block-size: 0;
+  font-size: var(--font-secondary);
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+/* 狭い幅では、1行に収めるために間隔と余白を詰める。 */
+@media (max-width: 1100px) {
+  .work-strip-line {
+    gap: var(--inline-control);
+  }
+  .work-strip-toggle {
+    padding-inline: var(--inline-control);
+  }
+}
+/* 狭い画面（760px 以下）では、一文（作業の文・いまの手順）と残りの見込みを落とし、状態の印・見出し・位置・経過・「手順 n」だけを並べる。
+   区間は押せない飾りになる（`SegmentTrack` が板の開き先のときボタンにしない）ので、指の形にしない。 */
+@media (max-width: 760px) {
+  .work-strip-rule,
+  .work-strip-statement,
+  .work-strip-now,
+  .work-strip-eta {
+    display: none;
+  }
+  .work-strip-segment {
+    cursor: auto;
+  }
+  /* 位置は見出しの前に置き、帯の幅に関わらず出す。 */
+  .work-strip-mark-box {
+    order: -2;
+  }
+  .work-strip-position {
+    display: inline;
+    order: -1;
+  }
+  /* 詰め物を外して間隔1つ分をフェーズ名へ回し、見出しが余りの幅を取って右の群を右端へ寄せる。 */
+  .work-strip-line::before {
+    display: none;
+  }
+  .work-strip-head {
+    flex-grow: 1;
+    max-inline-size: none;
+  }
+  .work-strip-position,
+  .work-strip-phone-text {
+    font-size: var(--font-phone-strip);
+  }
+  .work-strip-elapsed > .work-strip-phone-text {
+    color: var(--ink-soft);
+  }
+  /* 「手順 n」は見た目 24px のまま、透明な擬似要素で押せる範囲を高さ 44px・幅 +8px へ広げる。 */
+  .work-strip-toggle::after {
+    position: absolute;
+    inset: -10px -4px;
+    content: "";
+  }
+}
+/* 狭い画面の頭で使用量のカードと並ぶと、短い語でもまだ足りないので、間隔と左の余白を詰め、379px 以下は「手順」の山形を落とす。 */
+@media (max-width: 430px) {
+  .work-strip[data-steps-opener="sheet"] {
+    padding-left: var(--gutter-region);
+  }
+  .work-strip[data-steps-opener="sheet"] .work-strip-line {
+    gap: var(--inline-tight);
+  }
+}
+@media (max-width: 379px) {
+  .work-strip[data-steps-opener="sheet"] .work-strip-toggle-mark {
+    display: none;
+  }
+}
+/* 「手順 n」で開く板の中の一覧。一覧の箱の枠と地は板が持つので、領域の中の箱から外す（属性で詳細度を上げ、箱の class に勝つ）。 */
+.work-strip-sheet-list[role="region"] > div {
+  padding: 0;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
