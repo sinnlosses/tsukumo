@@ -89,7 +89,7 @@ const MATERIAL_NAMES = {
 const MATERIAL_FIXES = {
   shape: "流れ・前後を描く部品は、その部品をそのまま `figure` へ移す（セクションには置かない）",
   "number-table":
-    "数の列がある表は、その列を `Chart`（大きさは `bar`・前後は `arrow`・推移は `line`）か `Plot` にする。表に残すのは図に載らない列だけ",
+    "数の列がある表は、その列を `Chart`（大きさは `bar`・前後は `arrow`・推移は `line`）か `Plot` にする。同じ対象を繰り返し測った値の列は `Samples`。表に残すのは図に載らない列だけ",
   table:
     "表は、行が名前のつながり・行き先なら `Graph`、案と観点の比較なら `OptionCompare`、論点ごとの決定なら `Decisions`、撮った場面ごとの幅と結果なら `Shots`、機能×条件の可否なら `Matrix`、前後なら `Compare` にする",
   steps: "番号つきの手順は、順と分岐を `Graph`（`A -> B`）にし、時刻があれば `Timeline` にする",

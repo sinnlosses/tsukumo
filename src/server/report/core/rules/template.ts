@@ -54,8 +54,8 @@ const REQUEST_TEMPLATES = {
     wantsKeyFigures: true,
     figures: ["compare", "graph", "plot", "optionCompare", "decisions"],
   },
-  research: { wantsKeyFigures: true, figures: ["chart", "plot"] },
-  status: { wantsKeyFigures: true, figures: ["chart", "plot"] },
+  research: { wantsKeyFigures: true, figures: ["chart", "plot", "samples"] },
+  status: { wantsKeyFigures: true, figures: ["chart", "plot", "samples"] },
   work: { wantsKeyFigures: false, figures: ["compare", "image", "graph", "shots"] },
 } as const satisfies Record<ReportGenre, RequestTemplate>
 

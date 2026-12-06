@@ -220,6 +220,16 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-samples",
+    scene: "a2ui-samples",
+    label: "目標つきの 10 回の計測値を主役の欄に、目標の無い 20 回をセクションに置いた計測の報告",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-row-card-status",
     scene: "a2ui-row-card-status",
     label: "数とコマンドの左右を 1 枚の枠に入れ、区分の下に表（a2ui）",

@@ -195,6 +195,26 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("題を持つ計測値の分布は、図の通し番号を取る", () => {
+    const samples: LeafComponent = {
+      kind: "samples",
+      title: "架空の計測",
+      values: [1.2, 1.4, 1.3],
+      unit: "秒",
+      label: "架空の待ち時間",
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([table(), samples, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "table", ordinal: 1 },
+      { kind: "figure", ordinal: 1 },
+      { kind: "figure", ordinal: 2 },
+    ])
+  })
+
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",

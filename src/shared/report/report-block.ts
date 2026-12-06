@@ -19,6 +19,7 @@ import {
   graphBlockSchema,
   imageBlockSchema,
   mermaidBlockSchema,
+  samplesBlockSchema,
   shotsBlockSchema,
   svgBlockSchema,
 } from "./report-block-diagram.ts"
@@ -72,6 +73,7 @@ const writerBlockBranches = [
   traceBlockSchema,
   namedImage,
   shotsBlockSchema,
+  samplesBlockSchema,
   namedPlot,
   markdownBlockSchema,
 ] as const

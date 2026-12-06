@@ -518,6 +518,28 @@ describe("reportUsageEntryOf", () => {
       expect(entry.pattern).toBe("change")
       expect(entry.hasComparisonOrImage).toBe(true)
     })
+
+    it("主役の欄の計測値の分布は種類を samples で持ち、パターンは measurement", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "samples",
+                title: "架空の計測",
+                values: [1.2, 1.4, 1.3, 1.1],
+                unit: "秒",
+                label: "架空の待ち時間",
+                target: { value: 1, label: "目標" },
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "samples" })
+      expect(entry.pattern).toBe("measurement")
+    })
   })
 })
 

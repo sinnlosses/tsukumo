@@ -288,6 +288,19 @@ export function withSequenceAutonumber(source: string): string {
   return ["sequenceDiagram", "  autonumber", ...rest].join("\n")
 }
 
+/** 刻みを 1・2・5 の 10 の冪倍に丸める。 */
+export function niceStep(raw: number): number {
+  const exponent = 10 ** Math.floor(Math.log10(raw))
+  const fraction = raw / exponent
+  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10
+  return nice * exponent
+}
+
+/** 刻みの掛け算で出る 0.30000000000000004 のような端数を落とす。 */
+export function roundedTick(value: number): number {
+  return Number(value.toPrecision(12))
+}
+
 /** 各値を（負を0に丸めた）合計に対する百分率にする。合計が0なら全部0。 */
 function percentagesOf(values: readonly number[]): number[] {
   const total = sumBy(values, (value) => Math.max(0, value))
@@ -496,17 +509,4 @@ function sharedValueRange(
 function paddedRange(low: number, high: number, rate: number): readonly [number, number] {
   const padding = high === low ? Math.max(Math.abs(high), 1) * rate : (high - low) * rate
   return [low - padding, high + padding]
-}
-
-/** 刻みを 1・2・5 の 10 の冪倍に丸める。 */
-function niceStep(raw: number): number {
-  const exponent = 10 ** Math.floor(Math.log10(raw))
-  const fraction = raw / exponent
-  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 5 ? 5 : 10
-  return nice * exponent
-}
-
-/** 刻みの掛け算で出る 0.30000000000000004 のような端数を落とす。 */
-function roundedTick(value: number): number {
-  return Number(value.toPrecision(12))
 }

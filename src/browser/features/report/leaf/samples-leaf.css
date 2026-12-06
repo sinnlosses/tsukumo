@@ -1,0 +1,36 @@
+/* 計測値の分布。字の大きさは包みの Text から継ぎ、色は灰と強調の 1 色だけ。
+   中央値と目標の線は、色に加えて実線と破線・ラベルの太さでも見分ける。 */
+/* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
+[data-report-region] .samples {
+  inline-size: 100%;
+}
+[data-report-region] .samples-plot {
+  display: block;
+  overflow: visible;
+}
+[data-report-region] .samples-axis {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+[data-report-region] .samples-quiet {
+  fill: var(--ink-quiet);
+}
+[data-report-region] .samples-dot {
+  fill: var(--ink-soft);
+}
+[data-report-region] .samples-median {
+  stroke: var(--chart-series-1);
+  stroke-width: 2;
+}
+[data-report-region] .samples-median-label {
+  fill: var(--chart-series-1);
+  font-weight: 600;
+}
+[data-report-region] .samples-target {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+[data-report-region] .samples-target-label {
+  fill: var(--ink-soft);
+}

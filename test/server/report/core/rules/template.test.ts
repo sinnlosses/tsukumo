@@ -168,6 +168,28 @@ describe("依頼の型の雛形", () => {
     },
   )
 
+  it.each(["research", "status"] as const)(
+    "%s の型で主役が計測値の分布なら、figure の外れに数えない",
+    (genre) => {
+      const components = reportInput({
+        figure: {
+          kind: "samples",
+          title: "架空の計測",
+          values: [1.2, 1.4, 1.3],
+          unit: "秒",
+          label: "架空の待ち時間",
+        },
+      }).components
+
+      expect(
+        missesOf({
+          task: taskOf(genre),
+          components: z.array(a2uiReportComponentSchema).parse(components),
+        }),
+      ).toEqual([])
+    },
+  )
+
   it("型を申告していなければ何も数えない", () => {
     expect(missesOf({ conclusion: "架空の 3 件が 2 層で 5 分遅い" })).toEqual([])
     expect(

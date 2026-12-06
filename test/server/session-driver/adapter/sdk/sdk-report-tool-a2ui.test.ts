@@ -356,6 +356,39 @@ describe("a2ui の report の受理と差し戻し", () => {
     })
   })
 
+  describe("主役の欄の計測値の分布", () => {
+    const withSamples = (values: readonly number[]) => [
+      { ...omit(ROOT, ["figureNone"]), figure: "sa" },
+      ...VALID.slice(1),
+      {
+        id: "sa",
+        component: "Samples",
+        title: "架空の計測",
+        values,
+        unit: "秒",
+        label: "架空の待ち時間",
+        target: { value: 1, label: "目標" },
+      },
+    ]
+
+    it("3 件の値の一覧は通り、主役の欄に描く", async () => {
+      const { reply, drawn } = await session().call(withSamples([1.2, 1.4, 1.3]))
+
+      expect(reply.isError).toBe(false)
+      expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
+        { component: "Samples", title: "架空の計測" },
+      ])
+    })
+
+    it("値が 2 件の一覧は入力の検査で差し戻す", async () => {
+      const { reply, drawn } = await session().call(withSamples([1.2, 1.4]))
+
+      expect(reply.isError).toBe(true)
+      expect(reply.text).toContain("Input validation error")
+      expect(drawn).toBeUndefined()
+    })
+  })
+
   it("同じターンの 2 回目の構造の違反は差し戻さず、判定へ進む", async () => {
     const live = session()
 
@@ -404,7 +437,7 @@ describe("a2ui の report の定義", () => {
     expect(Object.keys(report.inputSchema.properties)).toEqual(["components"])
   })
 
-  it("components の要素はカタログの 30 部品のどれか", async () => {
+  it("components の要素はカタログの 32 部品のどれか", async () => {
     const report = await listedReport()
 
     expect(componentNames(report).toSorted()).toEqual(

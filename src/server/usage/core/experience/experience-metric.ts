@@ -269,6 +269,7 @@ const DIAGRAM_BLOCK_KINDS: ReadonlySet<string> = new Set([
   "timeline",
   "image",
   "shots",
+  "samples",
 ])
 
 /** 次の依頼で読む時間の行を書き、`deliver` で閉じたら次の勘定を始める（`stumble` で閉じたら捨てる）。雑談のあいだは持たない。 */

@@ -24,6 +24,7 @@ import {
   graphBlockSchema,
   imageBlockSchema,
   mermaidBlockSchema,
+  samplesBlockSchema,
   shotsBlockSchema,
   svgBlockSchema,
 } from "./report-block-diagram.ts"
@@ -64,7 +65,7 @@ import { reportTermSchema } from "./report-term.ts"
 import { timelineBlockSchema } from "./timeline-block.ts"
 import { traceBlockSchema } from "./trace-block.ts"
 
-/** 部品名と schema。`writerBlockBranches` の 25 種と対応する。 */
+/** 部品名と schema。`writerBlockBranches` の 26 種と対応する。 */
 const LEAF_COMPONENTS = {
   Paragraph: leafComponent("Paragraph", textBlockSchema),
   ItemList: leafComponent("ItemList", listBlockSchema),
@@ -105,6 +106,7 @@ const LEAF_COMPONENTS = {
   Trace: leafComponent("Trace", traceBlockSchema),
   Picture: leafComponent("Picture", imageBlockSchema),
   Shots: leafComponent("Shots", shotsBlockSchema),
+  Samples: leafComponent("Samples", samplesBlockSchema),
   Plot: leafComponent("Plot", plotBlockSchema).superRefine(addPlotDataIssues),
   Markdown: leafComponent("Markdown", markdownBlockSchema),
 } as const
@@ -134,6 +136,7 @@ export const LEAF_COMPONENT_KINDS = {
   Trace: traceBlockSchema.shape.kind.value,
   Picture: imageBlockSchema.shape.kind.value,
   Shots: shotsBlockSchema.shape.kind.value,
+  Samples: samplesBlockSchema.shape.kind.value,
   Plot: plotBlockSchema.shape.kind.value,
   Markdown: markdownBlockSchema.shape.kind.value,
 } as const satisfies Record<keyof typeof LEAF_COMPONENTS, string>
@@ -167,6 +170,7 @@ export const LEAF_COMPONENT_USAGES = mapValues(
     Trace: traceBlockSchema,
     Picture: imageBlockSchema,
     Shots: shotsBlockSchema,
+    Samples: samplesBlockSchema,
     Plot: plotBlockSchema,
     Markdown: markdownBlockSchema,
   } satisfies Record<keyof typeof LEAF_COMPONENTS, z.ZodType>,
@@ -201,6 +205,7 @@ export const NON_DIAGRAM_PLACED_KINDS = [
   optionCompareBlockSchema.shape.kind.value,
   decisionsBlockSchema.shape.kind.value,
   shotsBlockSchema.shape.kind.value,
+  samplesBlockSchema.shape.kind.value,
 ] as const
 
 /** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。旧い引数の図の部品のあとに、部品名で指す主役の部品が続く。 */
@@ -353,7 +358,7 @@ const OWN_COMPONENT_SCHEMAS = {
  */
 const WRITTEN_BASIC_PART_SCHEMAS = { Tabs: BASIC_PART_SCHEMAS.Tabs } as const
 
-/** 部品名と書き手が書く形。根・節・格子・内容部品 25 種・つまみ 2 種・`Tabs` の 31。 */
+/** 部品名と書き手が書く形。根・節・格子・内容部品 26 種・つまみ 2 種・`Tabs` の 32。 */
 export const REPORT_COMPONENT_SCHEMAS = {
   ...OWN_COMPONENT_SCHEMAS,
   ...WRITTEN_BASIC_PART_SCHEMAS,

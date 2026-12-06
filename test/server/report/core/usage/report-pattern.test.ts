@@ -16,6 +16,7 @@ const PLACED_FIGURE_CASES = [
   ["timeline", "timeline"],
   ["decisions", "decision"],
   ["shots", "change"],
+  ["samples", "measurement"],
 ] as const
 
 const OPTION_COMPARE_CASES = [

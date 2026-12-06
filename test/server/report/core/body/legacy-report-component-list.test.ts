@@ -125,6 +125,13 @@ const LEAVES: Readonly<Record<string, unknown>> = {
       { path: "/架空/b.png", label: "架空の狭い幅", width: 390, status: "ng" },
     ],
   },
+  samples: {
+    kind: "samples",
+    title: "架空の計測",
+    values: [1, 2, 3],
+    unit: "架空の単位",
+    label: "架空の軸",
+  },
   plot: {
     kind: "plot",
     question: "架空の問い",

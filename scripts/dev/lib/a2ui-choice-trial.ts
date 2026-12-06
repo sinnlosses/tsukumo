@@ -33,6 +33,7 @@ const FIGURE_COMPONENTS: readonly string[] = [
   "ChartGrid",
   "Picture",
   "Shots",
+  "Samples",
   "Compare",
   "Stats",
   "Timeline",

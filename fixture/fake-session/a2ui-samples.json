@@ -1,0 +1,84 @@
+{
+  "name": "a2ui-samples",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "アプリの起動時間を 10 回測って、目標に届いているか見て（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-samples",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の計測: 起動時間の中央値は 1.8 秒で、10 回とも目標の 1.0 秒を超えた。",
+              "一覧の描画は 20 回とも 62 ミリ秒以内に収まり、起動の遅れの主因ではない。"
+            ],
+            "figure": "sa",
+            "children": ["s1"],
+            "closing": {
+              "text": "起動の頭の処理から詰めようか。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "sa",
+            "component": "Samples",
+            "title": "10 回の起動時間は 1.6〜2.6 秒に分布し、全部の回が目標を超えた",
+            "values": [1.8, 1.7, 2.2, 1.6, 1.8, 2.6, 1.9, 1.7, 2.0, 1.8],
+            "unit": "秒",
+            "label": "起動時間",
+            "target": { "value": 1.0, "label": "目標" }
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "一覧の描画は遅れの主因ではない",
+            "children": ["p1", "sb"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "起動の中で一覧の描画だけを 20 回測った。同じ値の回が多く、62 ミリ秒の 1 回を除けば 42〜53 ミリ秒にまとまる。"
+          },
+          {
+            "id": "sb",
+            "component": "Samples",
+            "title": "一覧の描画時間は 20 回の中央値で 45.5 ミリ秒",
+            "values": [
+              42, 45, 44, 47, 45, 51, 43, 45, 48, 46, 44, 62, 45, 47, 49, 44, 46, 45, 53, 47
+            ],
+            "unit": "ミリ秒",
+            "label": "描画時間"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-samples",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

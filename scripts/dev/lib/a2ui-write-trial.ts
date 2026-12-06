@@ -131,6 +131,7 @@ const COMPONENT_PURPOSES = {
   Trace: "手順と成否",
   Picture: "手元の画像",
   Shots: "撮って確かめた場面を名前・幅・結果つきで並べる一覧",
+  Samples: "同じ対象を繰り返し測った値を中央値と目標の線つきで並べる軸",
   Plot: "散布図などの統計の図",
   Markdown: "Markdown の本文",
   Grid: "同格の子を器の幅で段に折り返して並べる配置",

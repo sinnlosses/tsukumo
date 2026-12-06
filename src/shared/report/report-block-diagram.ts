@@ -1,4 +1,4 @@
-// 図・前後・寸法・グラフ・画像・確認済みの場面の部品の形。
+// 図・前後・寸法・グラフ・画像・確認済みの場面・計測値の分布の部品の形。
 
 import { z } from "zod"
 
@@ -156,6 +156,30 @@ export const shotsBlockSchema = z
   })
   .describe(
     "撮って確かめた場面（2〜8）を場面の名前・幅・結果つきで並べる。1 場面なら Picture。前後の対があれば前後の対を主役の欄に置き、これは最初のセクションに置く",
+  )
+
+export const samplesBlockSchema = z
+  .object({
+    kind: z.literal("samples"),
+    title: inlineText,
+    values: partCardNote(
+      z.array(z.number()).min(3).max(60),
+      "1 回ごとの計測値。測った順のままでよい",
+    ),
+    unit: nonEmpty(z.string().trim()),
+    label: partCardNote(
+      nonEmpty(z.string().trim()),
+      "軸の名前。単位は unit に書き、描く側が括弧で添える",
+    ),
+    target: partCardNote(
+      z.object({ value: z.number(), label: nonEmpty(z.string().trim()) }).optional(),
+      "目標の線。label は線の名前だけ（目標・上限・前回）で、値と単位は描く側が添える",
+    ),
+    fold,
+    aside,
+  })
+  .describe(
+    "同じ対象を繰り返し測った値（3〜60）を 1 本の軸に点で並べ、描く側が計算した中央値と目標の線を重ねる（21 件以上の分布の形は Plot、項目ごとの大きさと前後は Chart）",
   )
 
 /**

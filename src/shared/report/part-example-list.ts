@@ -191,6 +191,14 @@ const LEAF_BLOCK_EXAMPLES = {
       { path: "shots/narrow.png", label: "スマホ幅", width: 390, status: "warn" },
     ],
   },
+  samples: {
+    kind: "samples",
+    title: "架空の一覧の表示は 10 回の中央値で目標を 0.3 秒上回る",
+    values: [1.2, 1.4, 1.3, 1.1, 1.5, 1.3, 1.2, 1.6, 1.4, 1.3],
+    unit: "秒",
+    label: "表示までの時間",
+    target: { value: 1, label: "目標" },
+  },
   plot: {
     kind: "plot",
     question: "どの日の待ち時間を先に詰めるか",
