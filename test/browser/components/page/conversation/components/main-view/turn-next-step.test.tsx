@@ -26,6 +26,8 @@ vi.mock("../../../../../../../src/browser/features/report/report.tsx", () => ({
 
 const { Turn } =
   await import("../../../../../../../src/browser/components/page/conversation/components/main-view/turn.tsx")
+const { VoiceBand } =
+  await import("../../../../../../../src/browser/components/page/conversation/components/main-view/voice-band.tsx")
 
 afterEach(() => {
   cleanup()
@@ -86,7 +88,7 @@ describe("Turn（区画「次の一手」）", () => {
     expect(section()).toBeNull()
   })
 
-  it("区画が出ているあいだ、締めのセリフは帯へ移らず流れの区画の上に残り、お伺いと組にする印を付けない", () => {
+  it("区画が出ているあいだも、締めのセリフは流れから帯へ移り、区画の後ろ（入力欄の側）に出る", () => {
     putSession({
       ...INITIAL_SESSION_STATE,
       records: [
@@ -96,20 +98,18 @@ describe("Turn（区画「次の一手」）", () => {
       ],
     })
     const { container } = render(
-      <Turn turn={turn([reportStep(1, "final")])} newest freshReport={false} band />,
+      <>
+        <div data-stream-under-test="yes">
+          <Turn turn={turn([reportStep(1, "final")])} newest freshReport={false} band />
+        </div>
+        <VoiceBand />
+      </>,
     )
 
+    const stream = container.querySelector("[data-stream-under-test]")
     const say = screen.getByText("締めの一言")
-    expect(say.compareDocumentPosition(section() ?? document.body)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    )
-    expect(container.querySelector("[data-ends-with-say]")).toBeNull()
-
-    act(() => {
-      useNextStepCards.getState().dismiss()
-    })
-
-    expect(screen.queryByText("締めの一言")).toBeNull()
+    expect(stream?.contains(say)).toBe(false)
+    expect(section()?.compareDocumentPosition(say)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(container.querySelector("[data-ends-with-say]")).toBeNull()
   })
 })

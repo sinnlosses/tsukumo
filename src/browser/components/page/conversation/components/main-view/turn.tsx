@@ -114,11 +114,7 @@ export function Turn(props: TurnProps): ReactElement {
       : {}),
   })
   // 尾・明るさ・出方は帯へ移すセリフも流れの中の位置で決めてから、流れの並びから外す。
-  // 区画「次の一手」が出ているあいだは、締めのセリフを流れに残して区画の上に置く（帯は入力欄の直上で、区画より下に出るため）。
-  const bandIndex =
-    props.band === true && nextSteps.kind === "none"
-      ? items.findLastIndex((item) => item.kind === "say")
-      : -1
+  const bandIndex = props.band === true ? items.findLastIndex((item) => item.kind === "say") : -1
   const bandItem = items[bandIndex]
   const streamItems = items.filter((_item, index) => index !== bandIndex)
   const streamPresentations = presentations.filter((_presentation, index) => index !== bandIndex)
