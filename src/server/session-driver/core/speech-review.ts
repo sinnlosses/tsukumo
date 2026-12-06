@@ -122,7 +122,7 @@ export function createSpeechReview(
         record: NO_RECORD,
       }
     }
-    return judgeWording(text, userWords())
+    return judgeSpeechWording(text, userWords())
   }
 
   return {
@@ -169,7 +169,10 @@ export function createSpeechReview(
 }
 
 /** 語彙の検査で最初に当たった理由の差し戻しと、その記録。通すなら計測の段階の項目名の記録。文面は記録に写さない。 */
-function judgeWording(text: string, userWords: readonly UserPlainWordSpelling[]): Decision {
+export function judgeSpeechWording(
+  text: string,
+  userWords: readonly UserPlainWordSpelling[],
+): Decision {
   for (const reason of SPEECH_WORDING_REJECTION_REASONS) {
     const check = WORDING_CHECKS[reason]
     const found = check.find(text)

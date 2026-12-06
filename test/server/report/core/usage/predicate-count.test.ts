@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 
 import type { ReportDraft } from "../../../../../src/server/report/core/rules/draft.ts"
-import { predicateCountsOf } from "../../../../../src/server/report/core/usage/predicate-count.ts"
+import {
+  predicateCountsInSpeech,
+  predicateCountsOf,
+} from "../../../../../src/server/report/core/usage/predicate-count.ts"
 import { reportOutline } from "../../../../../src/shared/report/report-outline.ts"
 import { draft, markdown, reportDraftText } from "../../../../fixture/report-draft-block.ts"
 
@@ -46,5 +49,15 @@ describe("predicateCountsOf", () => {
       wagoVerbCount: 0,
       sahenCount: 1,
     })
+  })
+})
+
+describe("predicateCountsInSpeech", () => {
+  it("セリフの地の文の和語の動詞とサ変を数え、インラインコードの中は数えない", () => {
+    expect(
+      predicateCountsInSpeech(
+        "架空の設定を直したよ。テストも確認した。`直して変更した` は置いておくね",
+      ),
+    ).toEqual({ wagoVerbCount: 1, sahenCount: 1 })
   })
 })
