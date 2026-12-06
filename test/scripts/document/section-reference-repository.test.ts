@@ -3,11 +3,8 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import {
-  countBySource,
-  findHubReferenceDrifts,
-  formatHubReferenceDrift,
-} from "../../../scripts/document/hub-reference.ts"
+import { countBySource } from "../../../scripts/document/hub-reference.ts"
+import { describeLedgerDrifts } from "../../../scripts/document/ledger-drift.ts"
 import {
   collectHistoryFileReferences,
   collectHubReferences,
@@ -42,7 +39,10 @@ describe("節の参照", () => {
   it("ハブを句付きで指す参照は、凍結した一覧の件数と合う", () => {
     const actual = countBySource(collectHubReferences(REPOSITORY_ROOT))
     expect(
-      findHubReferenceDrifts(actual, FROZEN_HUB_REFERENCE_COUNTS).map(formatHubReferenceDrift),
+      describeLedgerDrifts(actual, FROZEN_HUB_REFERENCE_COUNTS, {
+        increased: "ハブを句付きで指す参照が増えた。子のファイルを直接指す",
+        decreased: "参照が減った。凍結の一覧の件数を減らす",
+      }),
     ).toEqual([])
   })
 
