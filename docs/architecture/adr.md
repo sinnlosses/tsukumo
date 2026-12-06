@@ -138,3 +138,4 @@
 | `docs/architecture/adr/0110-tsukumo-grid-spawns-rooms.md`                            | `tsukumo-grid [N]` を別の bin にし、打った場所で tsukumo を N 個起こして格子に並べ、閉じたら子ごと止める              | 採用                                                                   |
 | `docs/architecture/adr/0111-hibernate-idle-session-driver.md`                        | アイドルが 30 分続いた部屋は Claude の子プロセスを休止し、次の依頼で同じセッションを `resume` で起こす                | 採用                                                                   |
 | `docs/architecture/adr/0112-report-lead-part-and-derived-pattern.md`                 | レポートの主の図の欄を主役の欄に拡張し、報告のパターンを主役の部品から導出する                                        | 採用                                                                   |
+| `docs/architecture/adr/0113-vocabulary-profile-and-tuning-loop.md`                   | レポートとセリフの語彙は、経験のあるエンジニアを読み手に定めた語彙プロファイルを正典に、規則・lint・計測で調整する    | 採用                                                                   |
