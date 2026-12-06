@@ -169,10 +169,18 @@ describe("buildNextSteps", () => {
 
 describe("buildNextSteps の次のタスク", () => {
   const candidates = [
-    { id: "T-1", summary: "架空のタスク1" },
-    { id: "T-2", summary: "架空のタスク2" },
-    { id: "T-3", summary: "架空のタスク3" },
+    { id: "T-1", summary: "架空のタスク1", followUp: false },
+    { id: "T-2", summary: "架空のタスク2", followUp: false },
+    { id: "T-3", summary: "架空のタスク3", followUp: false },
   ]
+  const followUps = [
+    { id: "F-1", summary: "架空の後続1", followUp: true },
+    { id: "F-2", summary: "架空の後続2", followUp: true },
+    { id: "F-3", summary: "架空の後続3", followUp: true },
+    { id: "F-4", summary: "架空の後続4", followUp: true },
+  ]
+  const taskIdsOf = (steps: ReturnType<typeof stepsOf>) =>
+    steps.flatMap((step) => (step.kind === "next-task" ? [`${step.kindLabel}:${step.taskId}`] : []))
   const stepsOf = (outcome: "finished" | "stopped" | "no-task", nextTasks = candidates) =>
     buildNextSteps({
       components: [],
@@ -193,6 +201,21 @@ describe("buildNextSteps の次のタスク", () => {
         points: 0,
       },
       expect.objectContaining({ kind: "next-task", taskId: "T-2" }),
+    ])
+  })
+
+  it("終えたタスクを待っていた後続のタスクは「後続のタスク」として3件まで並べ、ほかのタスクを足さない", () => {
+    expect(taskIdsOf(stepsOf("finished", [...followUps, ...candidates]))).toEqual([
+      "後続のタスク:F-1",
+      "後続のタスク:F-2",
+      "後続のタスク:F-3",
+    ])
+  })
+
+  it("後続のタスクが2件に満たなければ、ほかのタスクで2件まで埋める", () => {
+    expect(taskIdsOf(stepsOf("finished", [...followUps.slice(0, 1), ...candidates]))).toEqual([
+      "後続のタスク:F-1",
+      "次のタスク:T-1",
     ])
   })
 

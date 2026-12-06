@@ -45,8 +45,21 @@ describe("nextTaskCandidatesOf", () => {
     ])
 
     expect(nextTaskCandidatesOf(tasks, "X-003")).toEqual([
-      { id: "X-002", summary: "架空のX-002" },
-      { id: "X-001", summary: "架空のX-001" },
+      { id: "X-002", summary: "架空のX-002", followUp: false },
+      { id: "X-001", summary: "架空のX-001", followUp: false },
+    ])
+  })
+
+  it("終えたタスクに依存していたタスクを、後続として先頭に並べる", () => {
+    const tasks = known([
+      task("X-001", "todo", { urgency: "high" }),
+      task("X-002", "done"),
+      task("X-003", "todo", { dependencies: ["X-002"] }),
+    ])
+
+    expect(nextTaskCandidatesOf(tasks, "X-002")).toEqual([
+      { id: "X-003", summary: "架空のX-003", followUp: true },
+      { id: "X-001", summary: "架空のX-001", followUp: false },
     ])
   })
 

@@ -12,14 +12,25 @@ import {
 
 export type { NextStep, NextStepsOrigin }
 
-/** 着手できるタスクをおすすめの順に、終えたばかりのタスクを除いて並べる。一覧が届いていなければ空。 */
+/**
+ * 着手できるタスクを、終えたばかりのタスクを除いて並べる。終えたタスクに依存していた後続を先に、それぞれおすすめの順で。
+ * 一覧が届いていなければ空。
+ */
 export function nextTaskCandidatesOf(
   tasks: TaskSummaryResult,
   finishedTaskId: string,
 ): readonly NextTaskCandidate[] {
-  return readyTasksInOrder(tasks)
+  const candidates = readyTasksInOrder(tasks)
     .filter((task) => task.id !== finishedTaskId)
-    .map((task) => ({ id: task.id, summary: task.summary }))
+    .map((task) => ({
+      id: task.id,
+      summary: task.summary,
+      followUp: task.dependencies.includes(finishedTaskId),
+    }))
+  return [
+    ...candidates.filter((task) => task.followUp),
+    ...candidates.filter((task) => !task.followUp),
+  ]
 }
 
 /** 部品の一覧で描かない本文（`markdown`）からは作らない。 */

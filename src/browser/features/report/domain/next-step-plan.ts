@@ -18,9 +18,14 @@ export type NextStepsOrigin = {
 export type NextTaskCandidate = {
   readonly id: string
   readonly summary: string
+  /** 終えたタスクに依存していた後続のタスクか。 */
+  readonly followUp: boolean
 }
 
-/** タスクを終えたあとに並べる次のタスクの上限。 */
+/** タスクを終えたあとに並べる後続のタスクの上限。 */
+const MAX_FOLLOW_UP_TASKS = 3
+
+/** 後続のタスクがこの件数に満たないとき、ほかの着手できるタスクで埋める件数。 */
 const MAX_NEXT_TASKS = 2
 
 export type NextStepAlternative = {
@@ -64,7 +69,7 @@ type NextStepSource = NextStepsOrigin & {
 }
 
 /**
- * `suggestion` と `next-task` 以外は種類ごとに最大1つ。並びは 再開する → 続ける → 書き手の勧め（書いた順） → 確かめる → 別の案で進める → 次のタスク（タスクを終えたときだけ、{@link MAX_NEXT_TASKS} 件まで）。元の欄が無い種類は出さない。
+ * `suggestion` と `next-task` 以外は種類ごとに最大1つ。並びは 再開する → 続ける → 書き手の勧め（書いた順） → 確かめる → 別の案で進める → 後続のタスク・次のタスク（タスクを終えたときだけ。件数は {@link nextTasksOf}）。元の欄が無い種類は出さない。
  * お願いの選択肢（`favorOptions`）があるレポートは、書き手が次の依頼を札で並べているので「続ける」を足さない。
  * 確かめていない検証の行は札にしない（確かめた結果を知らせるだけの依頼は、作業を進めない）。
  */
@@ -132,10 +137,19 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
   }
 
   if (source.outcome === "finished") {
-    steps.push(...(source.nextTasks ?? []).slice(0, MAX_NEXT_TASKS).map(nextTaskStep))
+    steps.push(...nextTasksOf(source.nextTasks ?? []).map(nextTaskStep))
   }
 
   return steps
+}
+
+/** 後続のタスクを {@link MAX_FOLLOW_UP_TASKS} 件まで。{@link MAX_NEXT_TASKS} 件に満たなければ、ほかのタスクで埋める。 */
+function nextTasksOf(candidates: readonly NextTaskCandidate[]): readonly NextTaskCandidate[] {
+  const followUps = candidates.filter((task) => task.followUp).slice(0, MAX_FOLLOW_UP_TASKS)
+  const others = candidates
+    .filter((task) => !task.followUp)
+    .slice(0, Math.max(MAX_NEXT_TASKS - followUps.length, 0))
+  return [...followUps, ...others]
 }
 
 /** 根（Report）の nextSteps のうち、種類の語と依頼の文の両方があるもの。 */
@@ -153,7 +167,7 @@ function nextTaskStep(task: NextTaskCandidate): NextStep {
   return {
     kind: "next-task",
     taskId: task.id,
-    kindLabel: "次のタスク",
+    kindLabel: task.followUp ? "後続のタスク" : "次のタスク",
     label: request,
     note: task.summary,
     draft: `${request}\n${task.summary}`,
