@@ -1,0 +1,100 @@
+/* 見本の画面の土台。疑似セッションで撮った 1400x900 の画像を背景に置き、中央の列だけを見本で描く。 */
+:root {
+  color-scheme: dark;
+  --ink: #e8e3ea;
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --ink-quiet: color-mix(in srgb, var(--ink) 58%, transparent);
+  --surface: #221f2b;
+  --ground: #191720;
+  --accent: #f4b4c4;
+  --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+  --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 10%);
+  --paper: color-mix(in srgb, #2b2833 88%, transparent);
+  --paper-accent: color-mix(in srgb, #2b2833 84%, var(--accent) 16%);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #000;
+  color: var(--ink);
+  font: 14px/1.6 "Hiragino Sans", system-ui, sans-serif;
+}
+.frame {
+  position: relative;
+  width: 1400px;
+  height: 900px;
+  overflow: hidden;
+  background: url("base-ended.png") 0 0 / 1400px 900px no-repeat;
+}
+.crop {
+  position: absolute;
+  background-image: url("base-report.png");
+  background-size: 1400px 900px;
+  background-repeat: no-repeat;
+}
+/* 左の列と上の進行のピルは、レポートを出したあとの画面のものを使う */
+.crop-left {
+  left: 28px;
+  top: 68px;
+  width: 235px;
+  height: 170px;
+  background-position: -28px -68px;
+}
+.crop-pill {
+  left: 296px;
+  top: 55px;
+  width: 771px;
+  height: 44px;
+  background-position: -296px -55px;
+}
+.stream {
+  position: absolute;
+  left: 296px;
+  top: 104px;
+  width: 771px;
+  height: 660px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  overflow: hidden;
+}
+.report-crop {
+  flex-shrink: 0;
+  width: 771px;
+  height: 470px;
+  background-image: url("base-report.png");
+  background-size: 1400px 900px;
+  background-position: -296px -195px;
+}
+.bubble-crop {
+  flex-shrink: 0;
+  margin-left: -9px;
+  width: 250px;
+  height: 52px;
+  background-image: url("base-report.png");
+  background-size: 1400px 900px;
+  background-position: -287px -672px;
+}
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--ink-soft);
+  font: 11px/1 ui-monospace, SFMono-Regular, monospace;
+}
+.face {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: url("face.png") center / cover;
+}

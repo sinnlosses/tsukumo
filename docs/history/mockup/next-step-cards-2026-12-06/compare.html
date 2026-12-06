@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>次の一手をメインのスレッドのカードに — 見比べ（2026-12-06）</title>
+<style>
+  :root { color-scheme: dark; --ink: #e8e3ea; --soft: #b9b3bd; --line: #3a3644; --accent: #f4b4c4; }
+  body { margin: 0; background: #17151d; color: var(--ink); font: 14px/1.7 "Hiragino Sans", system-ui, sans-serif; }
+  main { max-width: 1440px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 32px 0 8px; display: flex; gap: 10px; align-items: baseline; }
+  h2 small { color: var(--soft); font-weight: 400; font-size: 13px; }
+  p, li { color: var(--soft); }
+  img { display: block; width: 100%; max-width: 1400px; border: 1px solid var(--line); border-radius: 8px; }
+  .tag { padding: 0 8px; border-radius: 999px; background: var(--accent); color: #191720; font-size: 12px; font-weight: 700; }
+  table { border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>次の一手をメインのスレッドのカードにする（見本）</h1>
+  <p>どれも 1400×900。上の進行のピル・左右の列・入力欄・レポートの部分は、疑似セッション <code>reply-next</code> を実際に撮った画像で、中央の列の末尾だけを見本で描いた。題材は架空。</p>
+
+  <h2>今 <small>入力欄の上のトレイ（既定は畳んで「次の一手 5件」。開くと横並びの札と「押すと入る文」）</small></h2>
+  <img src="now-tray-open.png" alt="今の次の一手のトレイを開いた画面" />
+
+  <h2>案A 初期画面と同じ3枚のカード <span class="tag">推奨</span> <small>レポートと締めのセリフの後ろに「次の一手」の区画</small></h2>
+  <img src="shot-a.png" alt="案Aの見本" />
+  <ul>
+    <li>起動の初期画面（何から始める？）と同じ 1.3fr・1fr・1fr の3枚。先頭に「いちばんのおすすめ」と、キャラクターの顔つきの一言</li>
+    <li>押すと入力欄に入るだけで送らない（今と同じ）。数字キー 1〜3 で選べる。4件目以降は「ほか n件」で開く</li>
+    <li>入力欄の上のトレイは無くなり、入力欄の真上が空く</li>
+  </ul>
+
+  <h2>案B 締めのセリフに続くカード <small>キャラクターが差し出す形。軽い3枚と、残りは小さな札</small></h2>
+  <img src="shot-b.png" alt="案Bの見本" />
+  <ul>
+    <li>締めのセリフの吹き出しの下に、縦線でつないだ3枚。ボタンを持たず、カード全体を押す</li>
+    <li>高さは案Aの約3分の2（104px と 164px）。残りの候補は破線の札で並べる</li>
+  </ul>
+
+  <table>
+    <tr><th>観点</th><th>今</th><th>案A</th><th>案B</th></tr>
+    <tr><td>見つけやすさ</td><td>畳まれていて「5件」だけ</td><td>レポートの直後に必ず見える</td><td>セリフに続いて見える</td></tr>
+    <tr><td>初期画面との揃い</td><td>別の形（札）</td><td>同じカードの部品</td><td>カードだが別の寸法</td></tr>
+    <tr><td>縦の場所</td><td>畳めば1行</td><td>約200px</td><td>約170px</td></tr>
+    <tr><td>次の依頼を書いたあと</td><td>トレイが残る</td><td>次のやり取りで上へ流れる</td><td>同じく上へ流れる</td></tr>
+  </table>
+
+  <h2>決まっていないこと</h2>
+  <ul>
+    <li>先頭の一言（おすすめの理由）は今の <code>nextSteps</code> に欄が無い。欄を足すか、続きの依頼・お願い・確かめていないことの種類から言葉を作るか</li>
+    <li>過去のターンのカードは、押せるまま残すか、次の依頼を送ったら畳むか</li>
+    <li>狭い画面（390px 幅）は1列に積むか、横に送るか（この見本は撮っていない）</li>
+  </ul>
+</main>
+</body>
+</html>
