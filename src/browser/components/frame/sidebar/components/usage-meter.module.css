@@ -25,8 +25,11 @@
 }
 /* 割合は数字が主。等幅で桁が動いても読みやすくする。
    cmux の WebKit は `page-base.css` の `overflow-wrap: anywhere` を受けた割合の列を1字幅まで縮め、「12%」を縦に積むか隣へはみ出させる。
-   列を `max-content` にし、割合を折らない。 */
+   列を `max-content` にし、割合を折らない。
+   同じ WebKit は割合が「—」から「13%」へ変わっても列の幅を測り直さず、1字幅の列から割合が隣へはみ出す。
+   `min-width` で「100%」の4字分を先に取り、測り直しに頼らない。 */
 .usage-meter-value {
+  min-width: 4ch;
   font-family: var(--font-mono);
   font-size: var(--font-label);
   font-variant-numeric: tabular-nums;
