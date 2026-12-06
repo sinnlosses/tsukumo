@@ -39,12 +39,8 @@ const OWN_MODULE_MOCKS = {
       "happy-dom に canvas が無く、図の札の手続きと評価後の設定を観測できないので、FigureFence だけを共有の代役に替える",
   },
   "server/repository/adapter/beads/beads.ts": {
-    sites: 2,
+    sites: 1,
     reason: "bd の子プロセスの境界",
-  },
-  "server/diary/adapter/diary.ts": {
-    sites: 2,
-    reason: "日記のファイルの読み書きの境界",
   },
   "server/repository/adapter/git.ts": {
     sites: 1,

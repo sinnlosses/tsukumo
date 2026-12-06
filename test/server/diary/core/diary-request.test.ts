@@ -51,4 +51,21 @@ describe("buildDiaryWriteRequest", () => {
       ])
     }
   })
+
+  it("直近の日記のひとことが、依頼文の requestText に載る", async () => {
+    const result = await buildDiaryWriteRequest(DATE, "架空のモデル", () =>
+      Promise.resolve({ ...DAY, recentDiaryReply: "架空のひとこと" }),
+    )
+
+    expect(result.kind === "request" ? result.request.requestText : "").toContain("架空のひとこと")
+  })
+
+  it("ひとこと無しの依頼文には見出しが出ない", async () => {
+    const result = await buildDiaryWriteRequest(DATE, "架空のモデル", () => Promise.resolve(DAY))
+
+    expect(result).toMatchObject({ kind: "request" })
+    expect(result.kind === "request" ? result.request.requestText : "").not.toContain(
+      "利用者がその日記に返したひとこと",
+    )
+  })
 })

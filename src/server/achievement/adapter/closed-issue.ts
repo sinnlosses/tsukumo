@@ -12,7 +12,6 @@ import {
 } from "../../../shared/achievement/achievement-calendar.ts"
 import type {
   DailyAchievement,
-  DiaryDayRead,
   DiaryMaterialTask,
 } from "../../../shared/achievement/achievement.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
@@ -33,6 +32,11 @@ import {
   readBeadsIssues,
   type BeadsStamp,
 } from "../../repository/adapter/beads/beads.ts"
+import type {
+  ReadAchievementCalendarResult,
+  ReadAchievementResult,
+  ReadDiaryDayMaterialResult,
+} from "../core/achievement-read.ts"
 import { reuseOrReread } from "../core/beads-reread.ts"
 import { beforeState } from "../core/before-state.ts"
 import { dailyAchievementOf, dayDoneTasksOf } from "../core/daily-achievement.ts"
@@ -112,12 +116,6 @@ type AchievementRead = { readonly kind: "ok"; readonly achievement: DailyAchieve
 type AchievementCalendarRead = { readonly kind: "ok"; readonly calendar: AchievementCalendar }
 type BeadsUnavailable = { readonly kind: "unavailable" }
 
-/** {@link readAchievement} の結果。`unavailable` は呼び出し側が 503 にする。 */
-export type ReadAchievementResult = AchievementRead | BeadsUnavailable
-
-/** {@link readAchievementCalendar} の結果。`unavailable` は呼び出し側が 503 にする。 */
-export type ReadAchievementCalendarResult = AchievementCalendarRead | BeadsUnavailable
-
 /**
  * 成果を1日ぶん読む。`dateKey` は見る日、`today` はサーバのローカル時刻の今日で、どちらも検証済みの `YYYY-MM-DD`。
  */
@@ -141,12 +139,6 @@ export function readAchievement(
     }),
   )
 }
-
-/** {@link readDiaryDayMaterial} の結果。`unknown` は `.beads` が無い。 */
-export type ReadDiaryDayMaterialResult =
-  | { readonly kind: "ok"; readonly day: DiaryDayRead }
-  | { readonly kind: "unknown" }
-  | BeadsUnavailable
 
 /** 課題の ID を指して本文つきで読む口（Beads の ID の並びを受ける）。 */
 export type ReadIssueBodies = (beadsIds: readonly string[]) => Promise<BeadsOutcome>
@@ -195,7 +187,7 @@ export async function readDiaryDayMaterial(
 
 /**
  * 灯りの暦（直近5週ぶん）を、日ごとに閉じた課題の数で読む。`today` はサーバのローカル時刻の今日。
- * `diaryDates` は日記が持つ一覧なので、ここでは常に空を返し、実際の値は配線層が差し替える。
+ * `diaryDates` は日記が持つ一覧なので、ここでは常に空を返す（日記のある日を合わせるのは `achievementReads`）。
  */
 export function readAchievementCalendar(
   today: DateKey,

@@ -11,18 +11,21 @@ import type { DiaryIndex } from "../../../shared/achievement/diary-index.ts"
 import { achievementContract } from "../../../shared/contract/achievement.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
 import { diaryReplyProblemOf, type DiaryReplyWrite } from "../../../shared/diary/diary.ts"
-import type { ReadAchievementCalendarResult, ReadAchievementResult } from "./closed-issue.ts"
+import type {
+  ReadAchievementCalendarResult,
+  ReadAchievementResult,
+} from "../core/achievement-read.ts"
 
 /** この機能の手続きが使う関数（中身は配線が渡す）。失敗は投げずに `unavailable` で返す。 */
 export type AchievementProcedurePorts = {
   /**
-   * 1日ぶんの成果（`readAchievement` と日記を束ねたもの）。
-   * 「今日」を決めて見る日を検証するのは配線で、ここは選び方をそのまま渡す。
+   * 1日ぶんの成果と日記。
+   * 「今日」を決めて見る日を検証するのは `achievementReads` で、ここは選び方をそのまま渡す。
    */
   readonly readAchievementDay: (
     selection: AchievementDaySelection,
   ) => Promise<ReadAchievementResult>
-  /** 灯りの暦（`readAchievementCalendar` と日記のある日を束ねたもの）。 */
+  /** 灯りの暦と日記のある日。 */
   readonly readAchievementCalendar: () => Promise<ReadAchievementCalendarResult>
   /** 日記のある日ごとの日付と名前。失敗は配線が空の一覧に畳む。 */
   readonly readDiaryIndex: () => Promise<DiaryIndex>

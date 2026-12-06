@@ -6,10 +6,12 @@ import {
   readAchievementCalendar,
   readDiaryDayMaterial,
   type AchievementCache,
-  type ReadAchievementCalendarResult,
   type ReadIssueBodies,
-  type ReadAchievementResult,
 } from "../../../../src/server/achievement/adapter/closed-issue.ts"
+import type {
+  ReadAchievementCalendarResult,
+  ReadAchievementResult,
+} from "../../../../src/server/achievement/core/achievement-read.ts"
 import type { BeadsOutcome } from "../../../../src/server/repository/adapter/beads/beads-port.ts"
 import type * as BeadsAdapter from "../../../../src/server/repository/adapter/beads/beads.ts"
 import {
