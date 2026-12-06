@@ -109,8 +109,8 @@ describe("createReportReview の judge（送り直し）", () => {
       kind: "rejected",
       text:
         "この `report` は、このターンですでに受け取った `report` と同じ引数になっている。" +
-        "同じ引数で送り直さず、そのあとに `report` の外に書いた本文の中身を `report` に入れて呼び直すこと。" +
-        "呼び直すときは `components` を全部渡す（`Report` の欄は、省けばこの呼び出しの値を引き継ぐ）。",
+        "同じ引数で再送せず、そのあとに `report` の外に書いた本文の中身を `report` に入れて呼び直すこと。" +
+        "呼び直すときは `components` を全部渡す（`Report` の欄は、省略すればこの呼び出しの値を引き継ぐ）。",
       reasons: ["resend"],
     })
   })
@@ -227,9 +227,9 @@ describe("createReportReview の judge（新しい事実の無い report）", ()
     expect(verdict).toEqual({
       kind: "rejected",
       text:
-        "直前の `report` のあと、新しい依頼もツールの結果もバックグラウンドタスクの終わりも届いていないので、" +
+        "直前の `report` のあと、新しい依頼もツールの結果もバックグラウンドタスクの完了も届いていないので、" +
         "この `report` は画面に出していない。伝える新しい事実が無いターンは、`report` を" +
-        "呼ばず、何も書かずに終えてよい。言い回しを変えて同じ中身の `report` を送り直さないこと。" +
+        "呼ばず、何も書かずに終了してよい。言い回しを変更して同じ中身の `report` を再送しないこと。" +
         "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
       reasons: ["nothing-new"],
     })
@@ -311,8 +311,8 @@ describe("createReportReview の judge（背景のシェルが残っている re
     return review
   }
   const BACKGROUND_REJECTION_TAIL =
-    "`TaskStop` で止めるか、待つなら待つと決めてから `report` を呼び直すこと。" +
-    "呼び直すときは `components` を全部渡す（`Report` の欄は、省けばこの呼び出しの値を引き継ぐ）。" +
+    "`TaskStop` で停止するか、待つなら待つと決定してから `report` を呼び直すこと。" +
+    "呼び直すときは `components` を全部渡す（`Report` の欄は、省略すればこの呼び出しの値を引き継ぐ）。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
   const rejectedText = (verdict: ReportVerdict): string =>
     verdict.kind === "rejected" ? verdict.text : ""

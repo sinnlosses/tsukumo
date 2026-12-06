@@ -60,11 +60,11 @@ function parameterNameFaults(
   })
   const fromDefs = Object.keys(defs.entries).flatMap((name): readonly A2uiExpressionFault[] => {
     const problem = !NAME_PATTERN.test(name)
-      ? `defs の名前 ${name} は英字か _ で始まり英数字と _ が続く名前にする`
+      ? `defs の名前 ${name} は英字か _ で開始し英数字と _ が続く名前にする`
       : RESERVED_EXPRESSION_NAMES.has(name)
-        ? `defs の名前 ${name} は関数の名前・true・false と重なる`
+        ? `defs の名前 ${name} は関数の名前・true・false と重複する`
         : parameters.some((parameter) => parameter.name === name)
-          ? `defs の名前 ${name} がつまみの name と重なる`
+          ? `defs の名前 ${name} がつまみの name と重複する`
           : undefined
     return problem === undefined
       ? []
@@ -75,12 +75,12 @@ function parameterNameFaults(
 
 function nameProblem(name: string, seen: ReadonlySet<string>, defs: Defs): string | undefined {
   if (!NAME_PATTERN.test(name))
-    return `つまみの name ${name} は英字か _ で始まり英数字と _ が続く名前にする`
+    return `つまみの name ${name} は英字か _ で開始し英数字と _ が続く名前にする`
   if (RESERVED_EXPRESSION_NAMES.has(name))
-    return `つまみの name ${name} は関数の名前・true・false と重なる`
-  if (seen.has(name)) return `つまみの name ${name} がほかのつまみと重なる`
+    return `つまみの name ${name} は関数の名前・true・false と重複する`
+  if (seen.has(name)) return `つまみの name ${name} がほかのつまみと重複する`
   return Object.hasOwn(defs.entries, name)
-    ? `つまみの name ${name} が defs の名前と重なる`
+    ? `つまみの name ${name} が defs の名前と重複する`
     : undefined
 }
 

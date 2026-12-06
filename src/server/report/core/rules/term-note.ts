@@ -48,7 +48,7 @@ export function isTermNoteViolation(violation: {
 export function termNoteViolationMessage(violation: TermNoteViolation): string {
   switch (violation.kind) {
     case "absent-term":
-      return `\`terms\` の語が本文のどこにも無い（${violation.terms.join("・")}）。本文に出る字そのものを書くか \`terms\` から外す。照らすのは ${CITABLE_FIELDS_PHRASE} で、inline code・リンク・印の中は数えない`
+      return `\`terms\` の語が本文のどこにも無い（${violation.terms.join("・")}）。本文に出る字そのものを書くか \`terms\` から除外する。照らすのは ${CITABLE_FIELDS_PHRASE} で、inline code・リンク・印の中は数えない`
     case "duplicate-term":
       return `\`terms\` に同じ語が2回以上ある（${violation.terms.join("・")}）。1件にまとめる`
   }

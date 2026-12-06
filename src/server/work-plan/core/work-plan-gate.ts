@@ -21,7 +21,7 @@ export const GATE_EXEMPT_TOOL_NAMES = [
 export const GATE_EXEMPT_TOOL_PREFIX = tsukumoToolFullName("")
 
 const DENY_REASON =
-  "委譲先の返却が届いています。作業のツールは、`work_plan` でフェーズを進めるか、同じ位置のまま呼んでから使います（読み取りと tsukumo のツールはそのまま使えます）。これは利用者には見えない差し戻しです。"
+  "委譲先の返却が届いています。作業のツールは、`work_plan` でフェーズを進めるか、同じ位置のまま呼んでから使用します（読み取りと tsukumo のツールはそのまま使用できます）。これは利用者には見えない差し戻しです。"
 
 /** 印が立っているときに、メインのこのツール呼び出しを通すか。サブエージェントの中の呼び出しは対象にしない。 */
 export function judgeToolAgainstGate(
@@ -51,7 +51,7 @@ const EDIT_TOOL_NAMES = ["Edit", "Write"] as const satisfies string[]
 const AUTO_MEMORY_PATH = /(^|\/)\.claude\/projects\/[^/]+\/memory\//
 
 const PLAN_MISSING_REASON =
-  "`work_plan` をまだ渡していません。仕事に入る前に、`current: 0` で `work_plan` を先に渡してください（読み取りと tsukumo のツールはそのまま使えます）。これは利用者には見えない差し戻しです。"
+  "`work_plan` をまだ提出していません。仕事に入る前に、`current: 0` で `work_plan` を先に提出してください（読み取りと tsukumo のツールはそのまま使用できます）。これは利用者には見えない差し戻しです。"
 
 /**
  * その依頼で受け付け済みの `work_plan` が無いときに、メインのこのツール呼び出しを通すか。呼ぶ側が無いことを確かめてから呼ぶ。
@@ -107,7 +107,7 @@ export function judgeImplementerStop(
   return {
     kind: "block",
     reason:
-      `実装の範囲の最後の段（${plan.phaseIds[first + count - 1] ?? ""}）まで phase_result を呼んでいません。残りの段 ${JSON.stringify(remaining)} を番号の順に済ませ、段ごとに phase_result（count は ${String(count)}。飛ばすなら outcome を skipped）を呼んでから終わってください。` +
+      `実装の範囲の最後の段（${plan.phaseIds[first + count - 1] ?? ""}）まで phase_result を呼んでいません。残りの段 ${JSON.stringify(remaining)} を番号の順に完了し、段ごとに phase_result（count は ${String(count)}。飛ばすなら outcome を skipped）を呼んでから終了してください。` +
       "これは利用者には見えない差し戻しです。",
   }
 }
@@ -146,7 +146,7 @@ export function judgeWorkflowPhaseIds(
     kind: "deny",
     reason:
       `Workflow の args の phaseIds が、今のワークプランの段の id の並びと違います。正しい並びは ${JSON.stringify(expected)} です。` +
-      "`tw plan-phases` の phases をそのまま `work_plan` と args の両方へ渡し直してください。これは利用者には見えない差し戻しです。",
+      "`tw plan-phases` の phases をそのまま `work_plan` と args の両方へ指定し直してください。これは利用者には見えない差し戻しです。",
   }
 }
 

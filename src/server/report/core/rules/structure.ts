@@ -216,15 +216,15 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
   "undefined-reference": "参照先の id の部品が無い",
   "supports-undefined": "参照先の id の部品が無い（checks の supports には Section の id を書く）",
   "favor-options-recommended": "favorOptions の recommended は1つまで",
-  "favor-options-without-favor": "favorOptions は favor（お願いの本文）があるときだけ渡す",
+  "favor-options-without-favor": "favorOptions は favor（お願いの本文）があるときだけ指定する",
   "key-figure-conditions-without-key-figures":
-    "keyFigureConditions は keyFigures（数のカード）があるときだけ渡す",
+    "keyFigureConditions は keyFigures（数のカード）があるときだけ指定する",
   "report-child-not-section": "Report.children には Section の id だけを置く",
   "nested-section": "Section の子に Section は置けない",
   "misplaced-component": "ここに置けない種類の部品",
   "deep-layout": "配置の部品の入れ子は 3 階層まで",
   "memo-without-owner":
-    "セクションの先頭に tone が memo の Note は置けない（寄せ先が無く何も描かれない）。Paragraph などを先に置き、その後ろに Note を置く",
+    "セクションの先頭に tone が memo の Note は置けない（付与先が無く何も描かれない）。Paragraph などを先に置き、その後ろに Note を置く",
   "figure-not-figure-part": `Report.figure には主役の部品（${FIGURE_COMPONENTS.join("・")}）の id を置く`,
   "figure-claims-without-question":
     "Report.figure に置く Claims は全部の項目に question を書く。問いの無い主張はセクションに置く",
@@ -233,7 +233,7 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
   "unreferenced-image":
     "どこからも参照されない画像の部品（このままでは描かれない）。その部品の id を Report.figure か Section の children に書く",
   "shared-reference":
-    "同じ部品をほかの欄でも参照している（参照した場所ごとに描かれて二重に出る）。Report.figure に置いた図は節に置かず、1つの部品は1か所からだけ参照する",
+    "同じ部品をほかの欄でも参照している（参照した場所ごとに描かれて二重に出る）。Report.figure に置いた図はセクションに置かず、1つの部品は1か所からだけ参照する",
 } as const satisfies Record<A2uiStructureFaultKind, string>
 
 const ROOT_ID = "root"

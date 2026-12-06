@@ -16,9 +16,9 @@ import {
   reportDraftText,
 } from "../../../../fixture/report-draft-block.ts"
 
-const REJECTION_HEADER = "レポートの記法の規約に次の違反がある。直して `report` を呼び直すこと:"
+const REJECTION_HEADER = "レポートの記法の規約に次の違反がある。修正して `report` を呼び直すこと:"
 const MARKDOWN_NOTATION_LINE =
-  "- `Markdown` に部品で書ける記法（`#` / `##` の見出し）がある。代わりにセクションの `heading`を使う"
+  "- `Markdown` に部品で書ける記法（`#` / `##` の見出し）がある。代わりにセクションの `heading`を使用する"
 
 function violationLines(rejection: string): readonly string[] {
   return rejection.split("\n").slice(1, -1)
@@ -56,7 +56,7 @@ describe("reportRejectionText", () => {
     }
     const rejection = reportRejectionText(reportViolations(report))
     expect(violationLines(rejection)).toEqual([
-      "- `path` 付きの `Code` が1個、ファイルの中身と一致しない（src/fixture-f.ts）。実物を読み直して直すか `path` を外す",
+      "- `path` 付きの `Code` が1個、ファイルの中身と一致しない（src/fixture-f.ts）。実物を読み直して直すか `path` を除外する",
     ])
   })
 
@@ -153,7 +153,7 @@ describe("reportRejectionText", () => {
       ])
       const rejection = reportRejectionText(reportViolations(report))
       expect(violationLines(rejection)).toEqual([
-        "- `Svg` の `rect` の `tone` が `legend` に無い（2個目の b）。`legend` に `tone` と名前を足す（色だけで意味を言わない）",
+        "- `Svg` の `rect` の `tone` が `legend` に無い（2個目の b）。`legend` に `tone` と名前を追加する（色だけで意味を言わない）",
       ])
       expect(kinds(draft([toned("a", [{ tone: "a", label: "層" }])]))).toEqual([])
       expect(reportViolations(draft([toned("ng", [])]))).toEqual([
@@ -185,7 +185,7 @@ describe("reportRejectionText", () => {
       ])
       const rejection = reportRejectionText(reportViolations(report))
       expect(violationLines(rejection)).toEqual([
-        "- `Graph` の ` @a`〜` @e` の色の目印が `legend` に無い（1個目の b）。`legend` に `tone` と名前を足す（色だけで意味を言わない）",
+        "- `Graph` の ` @a`〜` @e` の色の目印が `legend` に無い（1個目の b）。`legend` に `tone` と名前を追加する（色だけで意味を言わない）",
       ])
       expect(kinds(draft([graph("C -> D @c", [{ tone: "c", label: "線" }])]))).toEqual([])
     })
@@ -352,7 +352,7 @@ describe("reportRejectionText", () => {
         { kind: "figure-contradiction", count: 2, reason: "short-answer" },
       ])
       expect(violationLines(reportRejectionText(reportViolations(twoSections)))).toEqual([
-        "- `figure` の reason が `short-answer` なのに、セクションが2つ以上ある。2〜3文で終わる答えでなければ `figure` に図を置くか、合う reason にする",
+        "- `figure` の reason が `short-answer` なのに、セクションが2つ以上ある。2〜3文で完結する答えでなければ `figure` に図を置くか、合う reason にする",
       ])
     })
 

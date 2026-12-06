@@ -16,13 +16,12 @@ import { checkedSessionId } from "./session-id.ts"
 
 /** `report` の差し戻しの固定の文面を見分ける句。 */
 export const REJECTION_PHRASE = {
-  resend: "同じ引数で送り直さず",
+  resend: "同じ引数で再送せず",
   nothingNew: "伝える新しい事実が無いターン",
   unansweredWorkPlan: "差し戻された `work_plan` に、まだ応えていない",
   missingWorkPlanClosing: "workPlanClosing にフェーズの閉じ方を入れる",
-  unfinishedPhases: "済んでいないフェーズが2つ以上残っている",
-  finishedButStopped:
-    "workPlanClosing が `stopped` でワークプランに済んでいないフェーズが残っている",
+  unfinishedPhases: "未完了のフェーズが2つ以上残っている",
+  finishedButStopped: "workPlanClosing が `stopped` でワークプランに未完了のフェーズが残っている",
   finishedWithNg: "`checks` に `ng` の行がある",
 } as const
 

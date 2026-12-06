@@ -69,7 +69,7 @@ describe("reportViolations", () => {
       expect(reportViolations(draft([tableOf(3)]))).toEqual([])
       const violations = reportViolations(draft([tableOf(4)]))
       expect(violations).toEqual([{ kind: "many-emphasis-rows", count: 1 }])
-      expect(reportRejectionText(violations)).toContain("強調は3行までに絞る")
+      expect(reportRejectionText(violations)).toContain("強調は3行までに限定する")
     })
 
     it.each([

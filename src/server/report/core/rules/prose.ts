@@ -170,7 +170,7 @@ export function proseViolationMessage(violation: ProseViolation): string {
         .map((notation) => MARKDOWN_NOTATION_NAMES[notation].written)
         .join("・")}）がある。代わりに${violation.notations
         .map((notation) => MARKDOWN_NOTATION_NAMES[notation].replacement)
-        .join("・")}を使う`
+        .join("・")}を使用する`
     case "long-first-sentence":
       return `\`conclusion\` の1要素目がいま${String(violation.length)}字で、全角${String(MAX_FIRST_SENTENCE)}字を超える。1要素目を短くし、補足は2要素目か \`Section\` へ移す`
     case "bad-heading":
@@ -178,7 +178,7 @@ export function proseViolationMessage(violation: ProseViolation): string {
     case "arrow-in-prose":
       return `地の文・表のセルに \`A → B\` と書いた部品が${violation.count}個ある。セルは \`from\` / \`to\`、流れは \`ItemList\` の \`flow\` にする`
     case "label-in-item":
-      return `\`ItemList\` の項目の \`text\` が「名前: 説明」の形になっているものが${violation.count}個ある。名前を \`label\` に分ける（名前と値だけの並びは \`DescriptionList\`）`
+      return `\`ItemList\` の項目の \`text\` が「名前: 説明」の形になっているものが${violation.count}個ある。名前を \`label\` に分離する（名前と値だけの並びは \`DescriptionList\`）`
     case "labeled-ordered":
       return `全部の項目に \`label\` がある3段以上の \`ordered\` の \`ItemList\` が${violation.count}個ある。名前の付いた段を辿る流れは \`flow\` にする`
     case "non-japanese":
@@ -186,7 +186,7 @@ export function proseViolationMessage(violation: ProseViolation): string {
     case "plain-word":
       return `地の文にわかりにくい語がある。${plainWordReplacements(violation.spellings)}。言い換えて書き直す（コード・引用の中は対象外）`
     case "broken-inline-mark":
-      return `行内の印の書式（\`{{A → B}}\`・\`{{spark: 数 数 …}}\`・\`{{a / b}}\`）に当たらない \`{{\` が${violation.count}個ある。書式に合わせて直すか、\`{{\` を使わない書き方にする`
+      return `行内の印の書式（\`{{A → B}}\`・\`{{spark: 数 数 …}}\`・\`{{a / b}}\`）に当たらない \`{{\` が${violation.count}個ある。書式に合わせて直すか、\`{{\` を使用しない書き方にする`
     case "field-name-in-speech":
       return `\`closing\`・\`waitingLine\` のセリフに${fieldNameAdvice(violation.names)}`
     case "foreign-kanji":
@@ -224,5 +224,5 @@ function foreignKanjiAdvice(chars: readonly string[]): string {
 }
 
 function fieldNameAdvice(names: readonly string[]): string {
-  return `欄の名前（${names.map((name) => `\`${name}\``).join("・")}）がある。欄の名前は画面に出ないので、画面に見える語（結論の下の数のカード・したこと・お願い・節の見出しなど）で指して書き直す`
+  return `欄の名前（${names.map((name) => `\`${name}\``).join("・")}）がある。欄の名前は画面に出ないので、画面に見える語（結論の下の数のカード・したこと・お願い・セクションの見出しなど）で指して書き直す`
 }

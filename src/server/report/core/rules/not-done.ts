@@ -26,5 +26,5 @@ export function isNotDoneViolation(violation: {
 
 /** `notDone` の違反を、差し戻すときの1行の文面にする。 */
 export function notDoneViolationMessage(_violation: NotDoneViolation): string {
-  return "`task` を渡したレポートで `notDone`（やっていないこと）を省いている。無いときは空の並びを渡す"
+  return "`task` を指定したレポートで `notDone`（やっていないこと）を省略している。無いときは空の並びを指定する"
 }

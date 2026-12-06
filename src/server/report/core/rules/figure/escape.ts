@@ -72,8 +72,8 @@ export function figureEscapeMessage(faults: readonly FigureEscapeFault[]): strin
     .join("。")
   return (
     `利用者は図を主に読む設定なのに \`figure\` が無く、図にできる材料が本文に${String(faults.length)}個ある（${positions}）。` +
-    `いちばん結論を支える材料を1つ選んで図にし、\`Report\` の \`figure\` にその部品の ID を書く。${fixes}。` +
-    "図にした中身は表や文に重ねて書かない。`figureNone` を書いても、この材料が残るかぎり通らない"
+    `いちばん結論を支える材料を1つ選択して図にし、\`Report\` の \`figure\` にその部品の ID を書く。${fixes}。` +
+    "図にした中身は表や文に重複して書かない。`figureNone` を書いても、この材料が残るかぎり通過しない"
   )
 }
 
@@ -89,12 +89,12 @@ const MATERIAL_NAMES = {
 const MATERIAL_FIXES = {
   shape: "流れ・前後を描く部品は、その部品をそのまま `figure` へ移す（セクションには置かない）",
   "number-table":
-    "数の列がある表は、その列を `Chart`（大きさは `bar`・前後は `arrow`・推移は `line`）か `Plot` にする。同じ対象を繰り返し測った値の列は `Samples`。表に残すのは図に載らない列だけ",
+    "数の列がある表は、その列を `Chart`（大きさは `bar`・前後は `arrow`・推移は `line`）か `Plot` にする。同じ対象を繰り返し計測した値の列は `Samples`。表に残すのは図に載らない列だけ",
   table:
-    "表は、行が名前のつながり・行き先なら `Graph`、案と観点の比較なら `OptionCompare`、論点ごとの決定なら `Decisions`、撮った場面ごとの幅と結果なら `Shots`、機能×条件の可否なら `Matrix`、前後なら `Compare` にする",
+    "表は、行が名前のつながり・行き先なら `Graph`、案と観点の比較なら `OptionCompare`、論点ごとの決定なら `Decisions`、撮影した場面ごとの幅と結果なら `Shots`、機能×条件の可否なら `Matrix`、前後なら `Compare` にする",
   steps: "番号つきの手順は、順と分岐を `Graph`（`A -> B`）にし、時刻があれば `Timeline` にする",
   prose:
-    "長い文は、言っている中身の形（つながり・流れ・前後・比較・数）を決めてその図にし、文は図で言えない理由と注意だけに縮める",
+    "長い文は、言っている中身の形（つながり・流れ・前後・比較・数）を決定してその図にし、文は図で言えない理由と注意だけに縮める",
 } as const satisfies Readonly<Record<FigureMaterial, string>>
 
 const NUMBER_CELL = /^[+-]?\d[\d,]*(?:\.\d+)?\s*[^\d\s]{0,3}$/

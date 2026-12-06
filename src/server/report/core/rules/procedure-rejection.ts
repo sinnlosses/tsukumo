@@ -5,7 +5,7 @@ import type { BackgroundTask } from "../../../../shared/session-driver/backgroun
 
 /** 差し戻しの戻り値に足す、呼び直し方（`components` は全部、`Report` の欄は省けば引き継ぐ）の1文。 */
 export const REPORT_CHANGED_FIELDS_ONLY_TEXT =
-  "呼び直すときは `components` を全部渡す（`Report` の欄は、省けばこの呼び出しの値を引き継ぐ）。"
+  "呼び直すときは `components` を全部渡す（`Report` の欄は、省略すればこの呼び出しの値を引き継ぐ）。"
 
 export const REPORT_PROCEDURE_REJECTIONS = [
   "resend",
@@ -24,56 +24,56 @@ export type ProcedureRejection = (typeof REPORT_PROCEDURE_REJECTIONS)[number]
 /** 送り直しを差し戻すときの戻り値。 */
 export const REPORT_RESEND_REJECTION_TEXT =
   "この `report` は、このターンですでに受け取った `report` と同じ引数になっている。" +
-  "同じ引数で送り直さず、そのあとに `report` の外に書いた本文の中身を `report` に入れて呼び直すこと。" +
+  "同じ引数で再送せず、そのあとに `report` の外に書いた本文の中身を `report` に入れて呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT
 
 /** 新しい事実の無い `report` を差し戻すときの戻り値。 */
 export const REPORT_NOTHING_NEW_REJECTION_TEXT =
-  "直前の `report` のあと、新しい依頼もツールの結果もバックグラウンドタスクの終わりも届いていないので、" +
+  "直前の `report` のあと、新しい依頼もツールの結果もバックグラウンドタスクの完了も届いていないので、" +
   "この `report` は画面に出していない。伝える新しい事実が無いターンは、`report` を" +
-  "呼ばず、何も書かずに終えてよい。言い回しを変えて同じ中身の `report` を送り直さないこと。" +
+  "呼ばず、何も書かずに終了してよい。言い回しを変更して同じ中身の `report` を再送しないこと。" +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
 /** 同じターンで差し戻した `work_plan` にまだ応えていない `report` を差し戻すときの戻り値。 */
 export const REPORT_UNANSWERED_WORK_PLAN_REJECTION_TEXT =
   "このターンで差し戻された `work_plan` に、まだ応えていない。" +
-  "差し戻しの直し方に従って `work_plan` を呼び直し、受け付けられてから `report` を呼ぶこと。" +
+  "差し戻しの修正方法に従って `work_plan` を呼び直し、受け付けられてから `report` を呼ぶこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
 /** 同じ依頼にワークプランがあるのに `workPlanClosing` の無い `report` を差し戻すときの戻り値。 */
 export const REPORT_MISSING_WORK_PLAN_CLOSING_REJECTION_TEXT =
-  "この依頼では `work_plan` でワークプランを渡しているので、`report` の workPlanClosing にフェーズの閉じ方を入れる。" +
-  "全部終えたなら `finished`、途中で止めたなら `stopped` を入れて呼び直すこと。" +
+  "この依頼では `work_plan` でワークプランを提出しているので、`report` の workPlanClosing にフェーズの閉じ方を入れる。" +
+  "全部終えたなら `finished`、途中で停止したなら `stopped` を入れて呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
 /** `workPlanClosing` が `finished` なのに段が2つ以上残っている `report` を差し戻すときの戻り値。 */
 export const REPORT_UNFINISHED_PHASES_REJECTION_TEXT =
-  "workPlanClosing が `finished` なのに、ワークプランに済んでいないフェーズが2つ以上残っている。" +
+  "workPlanClosing が `finished` なのに、ワークプランに未完了のフェーズが2つ以上残っている。" +
   "`finished` で tsukumo が閉じるのは最後のフェーズだけなので、同じ応答の中で `report` より先に `work_plan` で1つずつ進め、" +
-  "最後のフェーズに来てから `finished` で呼び直す。途中で止めたなら `stopped` にする。" +
+  "最後のフェーズに来てから `finished` で呼び直す。途中で停止したなら `stopped` にする。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
 /** `task.outcome` が `finished` なのに `workPlanClosing` が `stopped` で段の残った `report` を差し戻すときの戻り値。 */
 export const REPORT_FINISHED_BUT_STOPPED_REJECTION_TEXT =
-  "`task.outcome` が `finished` なのに、workPlanClosing が `stopped` でワークプランに済んでいないフェーズが残っている。" +
-  "全部終えたなら最後のフェーズまで進めて `finished` にし、途中で止めたなら outcome を `stopped` か `awaiting-answer` にして呼び直すこと。" +
+  "`task.outcome` が `finished` なのに、workPlanClosing が `stopped` でワークプランに未完了のフェーズが残っている。" +
+  "全部終えたなら最後のフェーズまで進めて `finished` にし、途中で停止したなら outcome を `stopped` か `awaiting-answer` にして呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
 /** `task.outcome` が `finished` なのに `checks` に `ng` の行がある `report` を差し戻すときの戻り値。`checks` の中身も写さない。 */
 export const REPORT_FINISHED_WITH_NG_REJECTION_TEXT =
   "`task.outcome` が `finished` なのに、`checks` に `ng` の行がある。" +
-  "落ちた確認を直して `ok` にしてから `finished` で呼び直すか、直せないなら outcome を `stopped` か `awaiting-answer` にして呼び直すこと。" +
+  "失敗した確認を修正して `ok` にしてから `finished` で呼び直すか、修正できないなら outcome を `stopped` か `awaiting-answer` にして呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
 /** `checks` の `ok` の行の `command` が、このターンに打った Bash に無い `report` を差し戻すときの戻り値。 */
 export const REPORT_UNRUN_CHECK_COMMAND_REJECTION_TEXT =
-  "`checks` の `ok` の行の `command` に、このターンに打っていないコマンドがある。" +
-  "打ったコマンドを打った文字列のまま書くか、コマンドでない確認なら `command` を空文字にして呼び直すこと。" +
+  "`checks` の `ok` の行の `command` に、このターンに実行していないコマンドがある。" +
+  "実行したコマンドを入力した文字列のまま書くか、コマンドでない確認なら `command` を空文字にして呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
@@ -87,7 +87,7 @@ export function reportBackgroundRunningRejectionText(shells: readonly Background
     .join("、")
   return (
     `背景で動いているコマンドが残っている: ${listing}。` +
-    "`TaskStop` で止めるか、待つなら待つと決めてから `report` を呼び直すこと。" +
+    "`TaskStop` で停止するか、待つなら待つと決定してから `report` を呼び直すこと。" +
     REPORT_CHANGED_FIELDS_ONLY_TEXT +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
   )

@@ -327,7 +327,7 @@ describe("report の本文（components）", () => {
     expect(events).toEqual([])
     expect(rejected.isError).toBe(true)
     expect(rejected.text.split("\n")[1]).toBe(
-      "- `Markdown` に部品で書ける記法（箇条書き）がある。代わりに`ItemList`を使う",
+      "- `Markdown` に部品で書ける記法（箇条書き）がある。代わりに`ItemList`を使用する",
     )
   })
 })

@@ -151,7 +151,7 @@ export function reportViolations(report: ReportDraft): readonly ReportViolation[
  */
 export function reportRejectionText(violations: readonly ReportViolation[]): string {
   return [
-    "レポートの記法の規約に次の違反がある。直して `report` を呼び直すこと:",
+    "レポートの記法の規約に次の違反がある。修正して `report` を呼び直すこと:",
     ...violations.map(
       (violation) =>
         `- ${FAMILIES.map((rule) => rule.line(violation)).find((line) => line !== undefined)}`,
@@ -167,7 +167,7 @@ export function reportRejectionText(violations: readonly ReportViolation[]): str
 export function a2uiValidationFailedText(faults: readonly A2uiStructureFault[]): string {
   return [
     ...faults.map(a2uiStructureFaultMessage),
-    "直して `components` を全部渡し、`report` を呼び直すこと。",
+    "修正して `components` を全部渡し、`report` を呼び直すこと。",
   ].join("\n")
 }
 

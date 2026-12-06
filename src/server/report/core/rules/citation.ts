@@ -84,15 +84,15 @@ export function isCitationViolation(violation: {
 export function citationViolationMessage(violation: CitationViolation): string {
   switch (violation.kind) {
     case "unknown-cite":
-      return `\`{{cite: …}}\` が \`sources\` に無い id を指している（${violation.ids.join("・")}）。\`sources\` に足すか印を消す`
+      return `\`{{cite: …}}\` が \`sources\` に無い id を指している（${violation.ids.join("・")}）。\`sources\` に追加するか印を削除する`
     case "uncited-source":
-      return `\`sources\` の出典が本文のどこからも指されていない（${violation.ids.join("・")}）。本文に \`{{cite: id}}\` を置くか \`sources\` から外す`
+      return `\`sources\` の出典が本文のどこからも指されていない（${violation.ids.join("・")}）。本文に \`{{cite: id}}\` を置くか \`sources\` から除外する`
     case "duplicate-source-id":
       return `\`sources\` に同じ id が2回以上ある（${violation.ids.join("・")}）。id を1つにまとめる`
     case "duplicate-source-url":
-      return `\`sources\` に同じ URL の出典が2回以上ある（${violation.ids.join("・")}）。1件にまとめ、印の id をそろえる`
+      return `\`sources\` に同じ URL の出典が2回以上ある（${violation.ids.join("・")}）。1件にまとめ、印の id を統一する`
     case "misplaced-cite":
-      return `\`{{cite: …}}\` が置けない欄に${violation.count}個ある。印は ${CITABLE_FIELDS_PHRASE} にだけ置き、結論の根拠は節の本文で指す`
+      return `\`{{cite: …}}\` が置けない欄に${violation.count}個ある。印は ${CITABLE_FIELDS_PHRASE} にだけ置き、結論の根拠はセクションの本文で指す`
   }
 }
 

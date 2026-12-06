@@ -28,5 +28,5 @@ export function isCheckViolation(violation: {
 
 /** `checks` の違反を、差し戻すときの1行の文面にする。 */
 export function checkViolationMessage(violation: CheckViolation): string {
-  return `\`checks\` の \`unobserved\` の行のうち \`howToVerify\` が空のものが${violation.count}個ある。知らない人が繰り返せる確かめ方を1〜2文で書く`
+  return `\`checks\` の \`unobserved\` の行のうち \`howToVerify\` が空のものが${violation.count}個ある。知らない人が繰り返せる確認方法を1〜2文で書く`
 }
