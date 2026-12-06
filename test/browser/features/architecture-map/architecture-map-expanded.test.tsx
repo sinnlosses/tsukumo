@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it } from "vitest"
 
 import { ArchitectureMapExpanded } from "../../../../src/browser/features/architecture-map/architecture-map-expanded.tsx"
-import { READABLE_BOX_SCALE } from "../../../../src/browser/features/architecture-map/architecture-map-geometry.ts"
 import { useArchitectureMapSelection } from "../../../../src/browser/features/architecture-map/architecture-map-selection.ts"
+import { READABLE_BOX_SCALE } from "../../../../src/browser/features/architecture-map/domain/architecture-map-geometry.ts"
 import type { MapView } from "../../../../src/shared/architecture-map/map-view.ts"
 import { mapViewBox as box } from "../../../fixture/map-view-box.ts"
 import { createTestQueryClient } from "../../query-client.tsx"

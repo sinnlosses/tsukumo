@@ -23,14 +23,16 @@ import { useMountEffect } from "../../hooks/use-mount-effect.ts"
 import { useResizeObservedRef } from "../../hooks/use-observed-ref.ts"
 import { rpc } from "../../stores/rpc.ts"
 import { useSession } from "../../stores/session.ts"
-import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import styles from "./architecture-map-expanded.module.css"
-import { mapGeometryOf, READABLE_BOX_SCALE } from "./architecture-map-geometry.ts"
 import {
   type MapLayer,
   type SelectedBox,
   useArchitectureMapSelection,
 } from "./architecture-map-selection.ts"
+import { ArchitectureMapDiagram } from "./components/architecture-map-diagram.tsx"
+import { MapLayerLegend } from "./components/map-layer-legend.tsx"
+import { MapLayerSwitch } from "./components/map-layer-switch.tsx"
+import { mapGeometryOf, READABLE_BOX_SCALE } from "./domain/architecture-map-geometry.ts"
 import {
   fitViewport,
   movedViewport,
@@ -39,17 +41,15 @@ import {
   type Viewport,
   zoomedAround,
   zoomedViewport,
-} from "./architecture-map-viewport.ts"
+} from "./domain/architecture-map-viewport.ts"
+import { useBlockingWheel } from "./hooks/use-blocking-wheel.ts"
+import { useStageGesture } from "./hooks/use-stage-gesture.ts"
 import { ancestorIdsOf } from "./map-box-lookup.ts"
-import { MapLayerLegend } from "./map-layer-legend.tsx"
-import { MapLayerSwitch } from "./map-layer-switch.tsx"
 import {
   useArchitectureMapOverview,
   useMapSinceViewed,
   useMarkMapViewed,
 } from "./use-architecture-map.ts"
-import { useBlockingWheel } from "./use-blocking-wheel.ts"
-import { useStageGesture } from "./use-stage-gesture.ts"
 
 const QUESTION = {
   1: "このリポジトリは何で、どんな部分からできていて、外と何をやり取りするか",

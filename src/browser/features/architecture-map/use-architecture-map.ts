@@ -8,7 +8,7 @@ import type {
   MapViewResponse,
 } from "../../../shared/architecture-map/map-view.ts"
 import { rpc } from "../../stores/rpc.ts"
-import { type MapSinceViewed, mapSinceViewedOf } from "./map-since-viewed.ts"
+import { type MapSinceViewed, mapSinceViewedOf } from "./domain/map-since-viewed.ts"
 
 /** 大・中・小の全部の箱の索引。届く前・取れなかったときは `pending`。 */
 export function useArchitectureMapBoxes(): MapBoxIndexResponse | { readonly kind: "pending" } {

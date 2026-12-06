@@ -12,26 +12,26 @@ import {
   type Crumb,
 } from "../../components/ui/breadcrumb-trail/breadcrumb-trail.tsx"
 import { Button } from "../../components/ui/button/button.tsx"
-import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import styles from "./architecture-map-panel.module.css"
 import {
   type MapLayer,
   type SelectedBox,
   useArchitectureMapSelection,
 } from "./architecture-map-selection.ts"
-import { MapBoxConnections } from "./map-box-connection-list.tsx"
-import { MapBoxCounts } from "./map-box-count.tsx"
-import { MapBoxEntrypoints } from "./map-box-entrypoint.tsx"
-import { MAP_LEVEL_TEXT } from "./map-box-mention.ts"
+import { ArchitectureMapDiagram } from "./components/architecture-map-diagram.tsx"
+import { MapBoxConnections } from "./components/map-box-connection-list.tsx"
+import { MapBoxCounts } from "./components/map-box-count.tsx"
+import { MapBoxEntrypoints } from "./components/map-box-entrypoint.tsx"
 import {
   BoxChange,
   BoxReason,
   RepositoryChange,
   RepositoryReason,
-} from "./map-layer-description.tsx"
-import { MapLayerLegend } from "./map-layer-legend.tsx"
-import { MapLayerSwitch } from "./map-layer-switch.tsx"
-import { BoxSign, RepositorySign } from "./map-sign-description.tsx"
+} from "./components/map-layer-description.tsx"
+import { MapLayerLegend } from "./components/map-layer-legend.tsx"
+import { MapLayerSwitch } from "./components/map-layer-switch.tsx"
+import { BoxSign, RepositorySign } from "./components/map-sign-description.tsx"
+import { MAP_LEVEL_TEXT } from "./map-box-mention.ts"
 import { useArchitectureMapOverview, useMapSinceViewed } from "./use-architecture-map.ts"
 
 const UNREADABLE_TEXT = {

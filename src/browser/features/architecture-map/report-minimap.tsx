@@ -5,9 +5,9 @@ import type { ReactElement } from "react"
 
 import type { ChangedFile } from "../../../shared/report/changed-file.ts"
 import { changedBoxCountsOf, type ReportMap } from "../../../shared/report/report-map.ts"
-import { ArchitectureMapDiagram } from "./architecture-map-diagram.tsx"
 import { useArchitectureMapSelection } from "./architecture-map-selection.ts"
-import { changedMiddleTagsOf } from "./report-middle-tag.ts"
+import { ArchitectureMapDiagram } from "./components/architecture-map-diagram.tsx"
+import { changedMiddleTagsOf } from "./domain/report-middle-tag.ts"
 
 export function ReportMinimap(props: {
   readonly map: ReportMap

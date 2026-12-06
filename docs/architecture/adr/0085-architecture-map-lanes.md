@@ -10,7 +10,7 @@
 
 - 利用者は、サイドバーの地図で「ブラウザ（クライアント側）・サーバ・外部システムの境界と、それらを横断する共有層」を読み取りたい。今の地図は境界を外の世界の箱の破線でしか表せない
 - 契約の大の箱は `external` と `place`（格子の列・行）しか持たず、箱がどの実行の境界に属すかの欄が無い。tsukumo の地図の定義は外の3箱を列0、`server` を列1、`browser` と `shared` を列2に置いており、共有層がサーバとブラウザの両方に効くことが位置から読めない
-- 図は `src/browser/features/architecture-map/architecture-map-diagram.tsx` の自前の SVG で、箱の名前を字数で切るので、サイドバーの幅では「tsukumo-pl…」「キャラクターパ」のように途中で切れる
+- 図は `src/browser/features/architecture-map/components/architecture-map-diagram.tsx` の自前の SVG で、箱の名前を字数で切るので、サイドバーの幅では「tsukumo-pl…」「キャラクターパ」のように途中で切れる
 
 ## 前提の裏取り
 
