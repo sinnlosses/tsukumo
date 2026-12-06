@@ -1,6 +1,7 @@
 import type { Locator, Page } from "playwright-core"
 
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
+import { nextAnimationFrame } from "./scenario-wait.ts"
 
 // 狭い画面（760px 以下）の答え待ちのカードと、答えたカードの「答え直す」。
 // 位置・板の中の1列の形・押せる高さと横に転がらないことを実ブラウザで確かめる。期待値は撮らない。
@@ -191,6 +192,34 @@ test.describe("狭い画面の答え待ちのカード", () => {
       ),
     )
     expect(overflowX).toEqual([0, 0])
+  })
+
+  test("320x256 の複数選択で、答え待ちのあとにターンが終わってレポートへ替わっても、カードの下端と「任せる」の下端が画面の中に収まる", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "phone-inquiry-reflow-multi",
+      scene: "question-multi",
+      viewport: "reflow",
+      domRoots: [],
+    })
+    await room.waitForEvent("turn-finished")
+    const { page } = room
+    await page.locator('[data-main-view-content="report"]').waitFor()
+    // turn-finished が届いてから中身を替えた送りが走るまでに描画の間があるので、送りが済んだあとを測る。
+    await nextAnimationFrame(page)
+    await nextAnimationFrame(page)
+
+    const card = cardOf(page)
+    const [cardBox, entrust, innerHeight] = await Promise.all([
+      measure(card),
+      measure(card.getByRole("button", { name: "任せる" })),
+      page.evaluate(() => window.innerHeight),
+    ])
+    expect(cardBox.bottom, "カードの下端が画面の下端を越えない").toBeLessThanOrEqual(innerHeight)
+    expect(entrust.bottom, "「任せる」の下端が画面の下端を越えない").toBeLessThanOrEqual(
+      innerHeight,
+    )
   })
 
   test("390x844 の複数選択で入力欄にフォーカスし、キーボードのぶん 390x500 に縮めても、問いと「これで答える」「任せる」がカードの中で押せ、最後の選ぶ行へはカードの中を転がして届き、ページはスクロールしない", async ({

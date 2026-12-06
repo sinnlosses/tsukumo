@@ -27,6 +27,7 @@ import {
   type QuestionAnswer,
   withoutRecommendedMark,
 } from "../../../../../shared/session-driver/question.ts"
+import type { SessionState } from "../../../../../shared/session/session-state.ts"
 import { toolInputText } from "../../../../domain/tool-summary.ts"
 import { useSession, type SessionDispatch } from "../../../../stores/session.ts"
 import { LINK_LOST_TITLE } from "../domain/link-lost-title.ts"
@@ -181,6 +182,11 @@ export function useInquiryAnswer(): InquiryModel {
   return pending.kind === "permission"
     ? permissionModel(pending, { answer, setAnswer }, sender)
     : questionModel(pending, { answer, setAnswer }, touched, composerWriting, sender)
+}
+
+/** 答え待ちか自動判定の拒否があり、{@link useInquiryAnswer} が畳む相手がいるか。 */
+export function hasInquiry(state: Pick<SessionState, "pending" | "permissionDenials">): boolean {
+  return state.pending[0] !== undefined || state.permissionDenials[0] !== undefined
 }
 
 /**

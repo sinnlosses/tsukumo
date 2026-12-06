@@ -164,6 +164,8 @@ function ScreenNavSettingsDialogBody(
   const repositoryName = useWorkflowRepositoryName()
   const [query, setQuery] = useState("")
   const word = query.trim()
+  const searching = word !== ""
+  const mainRef = useRef<HTMLDivElement>(null)
   const faceRef = useRef<HTMLElement>(null)
   const shownFaceKeyRef = useRef(selected.key)
 
@@ -174,6 +176,13 @@ function ScreenNavSettingsDialogBody(
       faceRef.current?.scrollIntoView({ block: "nearest" })
     }
   }, [selected.key])
+
+  // 背の低い窓では探す欄が窓と一緒に転がって頭の下に隠れることがあるので、探し始めたら窓を先頭へ戻す。
+  useExternalSync(() => {
+    if (searching) {
+      mainRef.current?.scrollTo({ top: 0 })
+    }
+  }, [searching])
 
   return (
     <>
@@ -197,8 +206,8 @@ function ScreenNavSettingsDialogBody(
           <X size={18} strokeWidth={1.8} />
         </button>
       </header>
-      <div className={styles["main"]}>
-        <nav className={styles["nav"]} aria-label="設定の項目" data-searching={word !== ""}>
+      <div ref={mainRef} className={styles["main"]}>
+        <nav className={styles["nav"]} aria-label="設定の項目" data-searching={searching}>
           <div>
             <TextField
               element="input"
