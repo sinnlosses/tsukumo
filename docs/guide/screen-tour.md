@@ -17,7 +17,6 @@
 | デザイントークン | 色・字の大きさ・余白・角丸・影・動きの値と見本                                 | `token-gallery.tsx`                            |
 | `ui/` の部品     | Surface・Badge・Divider・Button・Heading・Text などの組み合わせ（種類 × 状態） | `ui-gallery.tsx`                               |
 | カタログの部品   | レポートなどのカタログの部品を架空の入力で描いた例                             | `catalog-gallery.tsx`                          |
-| 画面の部品       | 画面の presentational 部品を架空の props で描いた例（部品のパスが見出し）      | `screen-part-gallery.tsx`                      |
 
 ## 状態のカタログ
 
