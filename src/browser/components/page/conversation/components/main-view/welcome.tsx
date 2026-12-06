@@ -5,27 +5,19 @@ import type { ReactElement, ReactNode } from "react"
 
 import { codeSpanParts } from "../../../../../domain/code-span.ts"
 import { TaskRunConfirm } from "../../../../../features/task-board/task-run-confirm.tsx"
-import { TaskSummaryText } from "../../../../../features/task-board/task-summary-text.tsx"
-import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button, type ButtonProps } from "../../../../ui/button/button.tsx"
 import { ConfirmDialog, ConfirmDialogCode } from "../../../../ui/confirm-dialog/confirm-dialog.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
-import {
-  ArrowRightIcon,
-  HistoryIcon,
-  ListIcon,
-  PencilIcon,
-  SendIcon,
-} from "../../../../ui/icon/icon.tsx"
+import { HistoryIcon, ListIcon, PencilIcon, SendIcon } from "../../../../ui/icon/icon.tsx"
 import { Kbd } from "../../../../ui/kbd/kbd.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { WelcomeCard } from "../../domain/welcome-entry-list.ts"
+import { CandidateCard } from "./candidate-card.tsx"
 import { useWelcome, type WelcomeModel } from "./hooks/use-welcome.ts"
 import styles from "./main-view.module.css"
 
 const TITLE = "何から始める？"
 const LEAD_WITHOUT_CARDS = "下の入力欄から頼める。"
-const TOP_BADGE = "いちばんのおすすめ"
 
 export function Welcome(): ReactElement {
   const model = useWelcome()
@@ -105,44 +97,22 @@ function Card(props: {
   readonly model: WelcomeModel
 }): ReactElement {
   const { card, index, model } = props
-  const top = index === 0
 
   return (
-    <div className={clsx(styles["card"], top && styles["card-top"])}>
-      <span className={styles["card-head"]}>
-        <span className={styles["card-id"]}>{card.id}</span>
-        {top && <span className={styles["card-badge"]}>{TOP_BADGE}</span>}
-      </span>
-      <span className={styles["card-title"]}>
-        <TaskSummaryText parts={codeSpanParts(card.title)} />
-      </span>
-      {card.reason !== "" && (
-        <span className={styles["card-reason"]}>
-          <CharacterFace url={model.face.url} alt="" className={styles["card-face"]} />
-          <span>{card.reason}</span>
-        </span>
-      )}
-      <span className={styles["card-foot"]}>
-        <span className={styles["card-key"]}>
-          <Kbd keys={String(index + 1)} />
-        </span>
-        <Button
-          variant={top ? "solid-accent" : "outline"}
-          size="secondary"
-          pressed="none"
-          disabled={false}
-          ariaLabel={`${card.id} を始める`}
-          disclosure={{ kind: "none" }}
-          className={styles["card-start"]}
-          onClick={() => {
-            model.onStart(card)
-          }}
-        >
-          始める
-          <ArrowRightIcon />
-        </Button>
-      </span>
-    </div>
+    <CandidateCard
+      head={card.id}
+      top={index === 0}
+      body={codeSpanParts(card.title)}
+      reason={card.reason === "" ? undefined : { text: card.reason, faceUrl: model.face.url }}
+      numberKey={index + 1}
+      action={{
+        label: "始める",
+        ariaLabel: `${card.id} を始める`,
+        onPress: () => {
+          model.onStart(card)
+        },
+      }}
+    />
   )
 }
 
