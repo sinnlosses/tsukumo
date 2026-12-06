@@ -409,6 +409,33 @@ describe("a2uiStructureFaults の favorOptions", () => {
   })
 })
 
+describe("a2uiStructureFaults の keyFigureConditions", () => {
+  const conditions = { runs: 10, subject: "架空の起動", method: "`node 架空.ts`" }
+  const keyFigures = [
+    { value: "1.2秒", label: "中央値" },
+    { value: "1.9秒", label: "最大" },
+    { value: "2回", label: "目標を超えた回" },
+  ]
+  const withConditions = (extra: object) => [
+    report(["s"], { keyFigureConditions: conditions, ...extra }),
+    section("s", ["p"]),
+    paragraph("p"),
+  ]
+
+  it("keyFigures があれば通る", () => {
+    expect(a2uiStructureFaults(withConditions({ keyFigures }))).toEqual([])
+  })
+
+  it("keyFigures が無いと key-figure-conditions-without-key-figures", () => {
+    expect(a2uiStructureFaults(withConditions({}))).toEqual([
+      {
+        kind: "key-figure-conditions-without-key-figures",
+        pointer: "/components/0/keyFigureConditions",
+      },
+    ])
+  })
+})
+
 describe("a2uiStructureFaults の検証の行の supports", () => {
   const withSupports = (supports?: readonly string[]) => [
     report(["s"], { checks: [{ status: "ok", label: "架空", supports }] }),

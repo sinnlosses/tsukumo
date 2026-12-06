@@ -122,10 +122,15 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
     fields.add("figure")
   }
   const from = (field: ReportArgumentField): ReportCalledEvent => (fields.has(field) ? base : event)
-  const baseWorkDone = reportRootOf(base)?.workDone
+  const baseRoot = reportRootOf(base)
+  const baseWorkDone = baseRoot?.workDone
+  const baseConditions = baseRoot?.keyFigureConditions
   const rootProps = {
     ...(keepsFigure && baseFigureId !== undefined ? { figure: baseFigureId } : {}),
     ...(fields.has("workDone") && baseWorkDone !== undefined ? { workDone: baseWorkDone } : {}),
+    ...(fields.has("keyFigureConditions") && baseConditions !== undefined
+      ? { keyFigureConditions: baseConditions }
+      : {}),
   }
   const components =
     fromBody === base

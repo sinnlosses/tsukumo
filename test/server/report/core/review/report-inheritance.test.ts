@@ -266,6 +266,54 @@ describe("ReportInheritance", () => {
     })
   })
 
+  describe("根の keyFigureConditions", () => {
+    const CONDITIONS = { runs: 10, subject: "架空の起動", method: "架空の手段" }
+    const rootWith = (props: { readonly keyFigureConditions?: typeof CONDITIONS }) =>
+      ({
+        id: "root",
+        component: "Report",
+        children: ["s1"],
+        ...props,
+      }) satisfies ReportCalledEvent["components"][number]
+    const SECTION = {
+      id: "s1",
+      component: "Section",
+      heading: "架空の節",
+      children: [],
+    } satisfies ReportCalledEvent["components"][number]
+    const rejected = () => {
+      const inheritance = createReportInheritance()
+      inheritance.pass(
+        called("toolu_r1", ["keyFigureConditions", "sections"], {
+          components: [rootWith({ keyFigureConditions: CONDITIONS }), SECTION],
+        }),
+      )
+      inheritance.pass(finished("toolu_r1", true))
+      return inheritance
+    }
+
+    it("省いた出し直しは、根の keyFigureConditions を前の値で埋めて inheritedFields に入れる", () => {
+      const resent = called("toolu_r2", ["sections"], { components: [rootWith({}), SECTION] })
+
+      expect(rejected().pass(resent)).toMatchObject({
+        components: [rootWith({ keyFigureConditions: CONDITIONS }), SECTION],
+        inheritedFields: ["keyFigureConditions"],
+      })
+    })
+
+    it("渡した出し直しは、渡した値で上書きする", () => {
+      const fixed = { ...CONDITIONS, runs: 20 }
+      const resent = called("toolu_r2", ["sections", "keyFigureConditions"], {
+        components: [rootWith({ keyFigureConditions: fixed }), SECTION],
+      })
+
+      expect(rejected().pass(resent)).toMatchObject({
+        components: [rootWith({ keyFigureConditions: fixed }), SECTION],
+        inheritedFields: [],
+      })
+    })
+  })
+
   it("土台が無ければ report をそのまま返す", () => {
     const inheritance = createReportInheritance()
     const report = called("toolu_r1", ["favor"], { conclusion: "", favor: "架空のお願い" })

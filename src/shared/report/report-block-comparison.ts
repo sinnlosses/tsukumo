@@ -236,6 +236,16 @@ export const keyFiguresSchema = statItemsSchema
 
 export type KeyFigures = DeepReadonly<z.infer<typeof keyFiguresSchema>>
 
+/** `report` の `keyFigureConditions`（`keyFigures` の数を計測した条件）。 */
+export const keyFigureConditionsSchema = z.object({
+  runs: z.number().int().min(1).describe("回数"),
+  subject: nonEmpty(z.string().trim()).describe("対象"),
+  method: nonEmpty(z.string().trim()).describe("手段（コマンドや道具）"),
+  at: nonEmpty(z.string().trim()).optional().describe("時刻"),
+})
+
+export type KeyFigureConditions = DeepReadonly<z.infer<typeof keyFigureConditionsSchema>>
+
 /** 読み戻した `keyFigures`。「無い」と形の崩れは空の配列に畳む。 */
 export function parseKeyFigures(value: unknown): KeyFigures {
   const parsed = keyFiguresSchema.safeParse(value)

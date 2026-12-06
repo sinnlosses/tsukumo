@@ -34,7 +34,7 @@ export function a2uiReportView(
   drawn: DrawnReport,
   layout: ReportLeafLayout,
   imageSource: ReportImageSource,
-  headWithoutWorkDone: Omit<MainViewSurfaceHead, "workDone" | "notDone">,
+  headWithoutWorkDone: Omit<MainViewSurfaceHead, "workDone" | "notDone" | "keyFigureConditions">,
   favor: Extract<MainViewA2uiReport, { readonly kind: "surface" }>["favor"],
 ): MainViewA2uiReport {
   const byId = a2uiPartsById(components)
@@ -43,6 +43,9 @@ export function a2uiReportView(
     ...headWithoutWorkDone,
     workDone: root?.component === "Report" ? (root.workDone ?? "").trim() : "",
     notDone: reportNotDoneView(root?.component === "Report" ? root.notDone : undefined),
+    ...(root?.component === "Report" && root.keyFigureConditions !== undefined
+      ? { keyFigureConditions: root.keyFigureConditions }
+      : {}),
   }
   if (root?.component !== "Report") {
     return { kind: "none", head, favor }

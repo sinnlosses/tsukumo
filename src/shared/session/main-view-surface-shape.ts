@@ -1,6 +1,7 @@
 // メインビューの形のうち、レポートの面の頭と、図・振り返りの欄の型。
 
 import type { ChangedFilesView } from "../report/changed-file-section.ts"
+import type { KeyFigureConditions } from "../report/report-block-comparison.ts"
 import type { LeafComponent } from "../report/report-block.ts"
 import type { ReportChecksView } from "../report/report-check-view.ts"
 import type { ReportMap } from "../report/report-map.ts"
@@ -19,6 +20,8 @@ export type MainViewSurfaceHead = {
     | { readonly kind: "none" }
     | { readonly kind: "conclusion" | "conclusion-lead"; readonly text: string }
   readonly keyFigures: readonly MainViewKeyFigure[]
+  /** `Report.keyFigureConditions`（`keyFigures` の数を計測した条件）。 */
+  readonly keyFigureConditions?: KeyFigureConditions
   /** `Report.workDone`（したこと）の字。省かれていれば空文字。 */
   readonly workDone: string
   /** `Report.notDone`（やっていないこと）。省かれていれば `omitted`、空の並びは `listed` の空。 */

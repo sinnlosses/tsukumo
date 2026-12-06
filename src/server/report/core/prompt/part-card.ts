@@ -86,6 +86,10 @@ function reportCardSchemas() {
       figure: partCardNote(shape.figure, REPORT_FIELD_CARD_NOTES.figure),
       workPlanClosing: partCardNote(shape.workPlanClosing, REPORT_FIELD_CARD_NOTES.workPlanClosing),
       keyFigures: partCardNote(shape.keyFigures, REPORT_FIELD_CARD_NOTES.keyFigures),
+      keyFigureConditions: partCardNote(
+        shape.keyFigureConditions,
+        REPORT_FIELD_CARD_NOTES.keyFigureConditions,
+      ),
       task: noted(shape.task, "task"),
       retrospective: noted(shape.retrospective, "retrospective"),
       favor: noted(shape.favor, "favor"),

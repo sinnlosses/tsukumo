@@ -15,6 +15,7 @@ export type TextSize =
   | "inherit"
 export type TextTone =
   | "ink"
+  | "ink-soft"
   | "ink-quiet"
   | "accent"
   | "state-ok"
@@ -49,6 +50,7 @@ const TEXT_TYPE = {
 
 export const TEXT_COLOR = {
   ink: "primary",
+  "ink-soft": "secondary",
   "ink-quiet": "disabled",
   accent: "accent",
   "state-ok": "state-ok",

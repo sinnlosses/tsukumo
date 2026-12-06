@@ -109,7 +109,7 @@ export function reportTool(
     REPORT_TOOL_DESCRIPTION,
     a2uiInputShape(expressions, figurePreference),
     async (rawInput) => {
-      const input = { ...rawInput, components: withInheritedFigure(rawInput.components) }
+      const input = { ...rawInput, components: withInheritedRootProps(rawInput.components) }
       const faults = a2uiStructureFaults(input.components)
       const structure = faults.every((fault) => fault.kind === "unreferenced-component")
         ? { kind: "accepted" as const }
@@ -129,22 +129,30 @@ export function reportTool(
     },
   )
 
-  /** 構造の検査を、引き継ぎで根の `figure` を埋めたあとの一覧に当てる（`pass` が描く値と同じ土台）。 */
-  function withInheritedFigure<Part extends { readonly id: string; readonly component: string }>(
+  /**
+   * 構造の検査を、引き継ぎで根の `figure` と `keyFigures` を埋めたあとの一覧に当てる（`pass` が描く値と同じ土台）。
+   * `keyFigures` を省いて引き継いだ出し直しの `keyFigureConditions` を、数のカードが無いと見誤らないため。
+   */
+  function withInheritedRootProps<Part extends { readonly id: string; readonly component: string }>(
     components: readonly Part[],
   ): readonly Part[] {
     const called = reportEvents(handlerToolUseId(), { components }, expressionNames).find(
       (event) => event.kind === "report",
     )
     const filled = called === undefined ? undefined : review.fillReport(called)
-    const figure = filled?.inheritedFields.includes("figure")
+    if (filled === undefined) {
+      return components
+    }
+    const figure = filled.inheritedFields.includes("figure")
       ? reportRootOf(filled)?.figure
       : undefined
-    return figure === undefined
-      ? components
-      : components.map((part) =>
-          part.id === A2UI_ROOT_ID && part.component === "Report" ? { ...part, figure } : part,
-        )
+    const inherited = {
+      ...(figure === undefined ? {} : { figure }),
+      ...(filled.inheritedFields.includes("keyFigures") ? { keyFigures: filled.keyFigures } : {}),
+    }
+    return components.map((part) =>
+      part.id === A2UI_ROOT_ID && part.component === "Report" ? { ...part, ...inherited } : part,
+    )
   }
 }
 

@@ -28,6 +28,9 @@ export const REPORT_FIELD_CARD_NOTES = {
   keyFigures:
     "結論に効く数（件数・割合・前後の差）を3〜4個、結論の直下にカードで並べる。3つに満たなければ省いて結論の文に入れる。" +
     "項目の形と欄の書き方は Stats の items と同じ（Stats のカードに載る）。目標があれば target と better、差は targetGap。",
+  keyFigureConditions:
+    "keyFigures の数をどの条件で計測したか。runs（回数）・subject（対象）・method（手段。コマンドや道具）は必須で、at（時刻）は省ける。" +
+    "数のカードの直下に「計測条件」の1行で描かれる。keyFigures が無ければ渡さない（差し戻す）。",
   figure:
     "checks の下・sections の上に「図1」として描かれ、sections の図の番号はそのあとに続く。" +
     "作業のレポートの最小の形は、ここに図1つと、sections に表か箇条書き。" +
@@ -84,7 +87,11 @@ export const REPORT_FIELD_CARD_NOTES = {
     "次の一手の候補を言う一言にし（いまの様子があればそれも）、closing とレポートの中身を言い直さない。" +
     "favor やお願いの答え待ちを残したレポートでは、それに応えることを次の一手にし、別のタスクを勧めない。",
 } as const satisfies Record<
-  keyof typeof REPORT_FIELD_DESCRIPTIONS | "figure" | "workPlanClosing" | "keyFigures",
+  | keyof typeof REPORT_FIELD_DESCRIPTIONS
+  | "figure"
+  | "workPlanClosing"
+  | "keyFigures"
+  | "keyFigureConditions",
   string
 >
 

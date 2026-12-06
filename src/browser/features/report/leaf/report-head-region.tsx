@@ -1,13 +1,15 @@
-// 面の頭（結論・数のカード・合図の行・段ごとの所要時間・変更したファイル）とお願いを、欄の Markdown を通さずに描く。
+// 面の頭（結論・数のカードと計測条件・合図の行・段ごとの所要時間・変更したファイル）とお願いを、欄の Markdown を通さずに描く。
 // 頭はどの部分も値から、お願いは本文の塊を包みの中に並べる。
 
 import clsx from "clsx"
-import { type ReactElement, type RefCallback, use, useState } from "react"
+import { Fragment, type ReactElement, type RefCallback, use, useState } from "react"
 
+import type { KeyFigureConditions } from "../../../../shared/report/report-block-comparison.ts"
 import type { ReportNotDoneView } from "../../../../shared/report/report-not-done.ts"
 import { REPORT_NOTE_KINDS } from "../../../../shared/report/report-notation.ts"
 import type { MainViewSurfaceHead } from "../../../../shared/session/main-view-surface-shape.ts"
 import { isBlankText } from "../../../../shared/utils/blank-text.ts"
+import { Text } from "../../../components/ui/text/text.tsx"
 import { type FavorOption, hasIrreversibleOption } from "../domain/favor-option-list.ts"
 import type { ReportProofView } from "../domain/report-proof.ts"
 import { splitConclusion } from "../domain/split-conclusion.ts"
@@ -25,6 +27,7 @@ import { RegionBox, RegionChunks } from "./body-region.tsx"
 import { ChangedFilesFold } from "./changed-files-fold.tsx"
 import { ChecksVerdict } from "./checks-verdict.tsx"
 import favorStyles from "./favor-option.module.css"
+import conditionStyles from "./key-figure-condition.module.css"
 import { PhaseTimes } from "./phase-time-section.tsx"
 import proofStyles from "./proof-band.module.css"
 import { StatCards } from "./stats-leaf.tsx"
@@ -36,7 +39,7 @@ export function HeadRegion(props: {
   /** 検証の行と節の結びつき。無ければ帯は出ない。 */
   readonly proof?: ReportProofView
 }): ReactElement {
-  const { lead, keyFigures, checks, status } = props.head
+  const { lead, keyFigures, keyFigureConditions, checks, status } = props.head
   const { proof } = props
   const { phaseTimes, changedFiles } = status
   const hasStatus =
@@ -61,9 +64,14 @@ export function HeadRegion(props: {
         </div>
       )}
       {keyFigures.length > 0 && (
-        <div className={statsLeafClassNames.keyFigures}>
-          <StatCards items={keyFigures} />
-        </div>
+        <>
+          <div className={statsLeafClassNames.keyFigures}>
+            <StatCards items={keyFigures} />
+          </div>
+          {keyFigureConditions !== undefined && (
+            <KeyFigureConditionsLine conditions={keyFigureConditions} />
+          )}
+        </>
       )}
       {hasRecord && <WorkRecord head={props.head} proof={proof} />}
       {hasStatus && !hasRecord && (
@@ -185,6 +193,47 @@ function ChoiceBody(props: { readonly option: FavorOption }): ReactElement {
         <span className={favorStyles.result}>{option.result}</span>
       )}
     </>
+  )
+}
+
+/** 数のカードの直下の計測条件の1行。ラベルに続けて回数・対象・手段・時刻（あるときだけ）を中黒でつなぐ。 */
+function KeyFigureConditionsLine(props: {
+  readonly conditions: KeyFigureConditions
+}): ReactElement {
+  const { runs, subject, method, at } = props.conditions
+  const items = [`${String(runs)} 回`, subject, method, ...(at === undefined ? [] : [at])]
+  return (
+    <div className={conditionStyles["conditions"]}>
+      <Text
+        element="span"
+        size="secondary"
+        tone="ink-quiet"
+        weight="normal"
+        className={conditionStyles["text"]}
+      >
+        計測条件
+      </Text>
+      <Text
+        element="span"
+        size="secondary"
+        tone="ink-soft"
+        weight="normal"
+        className={conditionStyles["text"]}
+      >
+        {items.map((item, index) => (
+          <Fragment key={`${String(index)}:${item}`}>
+            {index > 0 && (
+              <Text element="span" size="inherit" tone="ink-quiet" weight="inherit" className="">
+                ・
+              </Text>
+            )}
+            <span className={conditionStyles["item"]}>
+              <InlineMarkdown text={item} />
+            </span>
+          </Fragment>
+        ))}
+      </Text>
+    </div>
   )
 }
 

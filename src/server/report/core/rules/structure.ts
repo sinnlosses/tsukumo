@@ -12,6 +12,10 @@ import type { A2uiExpressionFault } from "../../../../shared/report/report-expre
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
 import { expressionFaults } from "./expression-structure.ts"
 import { favorOptionsFaults, type FavorOptionsFaultKind } from "./favor-option-fault.ts"
+import {
+  keyFigureConditionsFaults,
+  type KeyFigureConditionsFaultKind,
+} from "./key-figure-condition-fault.ts"
 
 export type A2uiStructureFaultKind =
   | "unknown-component"
@@ -21,6 +25,7 @@ export type A2uiStructureFaultKind =
   | "undefined-reference"
   | "supports-undefined"
   | FavorOptionsFaultKind
+  | KeyFigureConditionsFaultKind
   | "report-child-not-section"
   | "nested-section"
   | "misplaced-component"
@@ -164,6 +169,7 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
   })
   if (rootIndex !== undefined && parts[rootIndex]?.component === "Report") {
     faults.push(...favorOptionsFaults(parts[rootIndex].props, rootIndex))
+    faults.push(...keyFigureConditionsFaults(parts[rootIndex].props, rootIndex))
   }
   faults.push(...expressionFaults(components))
   return faults
@@ -206,6 +212,8 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
   "supports-undefined": "参照先の id の部品が無い（checks の supports には Section の id を書く）",
   "favor-options-recommended": "favorOptions の recommended は1つまで",
   "favor-options-without-favor": "favorOptions は favor（お願いの本文）があるときだけ渡す",
+  "key-figure-conditions-without-key-figures":
+    "keyFigureConditions は keyFigures（数のカード）があるときだけ渡す",
   "report-child-not-section": "Report.children には Section の id だけを置く",
   "nested-section": "Section の子に Section は置けない",
   "misplaced-component": "ここに置けない種類の部品",

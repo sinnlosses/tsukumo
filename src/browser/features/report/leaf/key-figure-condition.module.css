@@ -1,0 +1,24 @@
+/* 数のカードの直下の計測条件の1行。字の段と色は ui/ の Text が持ち、上下のあきは隣の数のカードと作業の記録の margin が持つ。
+   題の列は親の字で測り、作業の記録の題の列とそろえる。項目は1つずつ字の塊にして項目の間で折り返し、1行に入らない項目だけを中で折る。 */
+.conditions {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  column-gap: var(--inline-group);
+}
+
+.text {
+  min-width: 0;
+  line-height: 1.7;
+}
+
+.item {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@container report-body (max-width: 35rem) {
+  .conditions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

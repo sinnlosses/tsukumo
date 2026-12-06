@@ -1,9 +1,13 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { useComposerDraft } from "../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
-import { FavorRegion } from "../../../../../src/browser/features/report/leaf/report-head-region.tsx"
+import {
+  FavorRegion,
+  HeadRegion,
+} from "../../../../../src/browser/features/report/leaf/report-head-region.tsx"
 import { ReplyPortContext } from "../../../../../src/browser/features/report/reply-port.ts"
+import type { MainViewSurfaceHead } from "../../../../../src/shared/session/main-view-surface-shape.ts"
 
 afterEach(() => {
   cleanup()
@@ -67,5 +71,79 @@ describe("FavorRegion の札", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0)
     expect(screen.getByText("甲の案")).toBeTruthy()
     expect(screen.getByText("架空の結果")).toBeTruthy()
+  })
+})
+
+describe("HeadRegion の計測条件", () => {
+  const NO_STATUS = {
+    phaseTimes: { kind: "none" },
+    changedFiles: { kind: "none" },
+    verification: { kind: "none" },
+  } as const
+  const KEY_FIGURES = ["架空の中央値", "架空の最大", "架空の超えた回"].map((label, index) => ({
+    before: "",
+    value: String(index + 1),
+    total: "",
+    label,
+    series: [],
+    better: "" as const,
+    target: "",
+    targetGap: "",
+    change: "",
+  }))
+  const CONDITIONS = {
+    runs: 10,
+    subject: "架空の起動",
+    method: "`node 架空.ts`",
+    at: "12月5日 21:40",
+  }
+
+  function renderHead(overrides: Partial<MainViewSurfaceHead>) {
+    return render(
+      <HeadRegion
+        head={{
+          lead: { kind: "conclusion", text: "架空の結論。" },
+          keyFigures: KEY_FIGURES,
+          workDone: "架空のしたこと。",
+          notDone: { kind: "omitted" },
+          checks: { kind: "none" },
+          status: NO_STATUS,
+          finalStatus: NO_STATUS,
+          ...overrides,
+        }}
+      />,
+    )
+  }
+
+  it("数のカードの直後、作業の記録より前に、計測条件・回数・対象・手段・時刻の順で1行に出す", async () => {
+    const { container } = renderHead({ keyFigureConditions: CONDITIONS })
+    const line = screen.getByText("計測条件").parentElement
+
+    await waitFor(() => {
+      expect(line?.textContent).toBe("計測条件10 回・架空の起動・node 架空.ts・12月5日 21:40")
+    })
+    expect(line?.querySelector("code")?.textContent).toBe("node 架空.ts")
+    const text = container.textContent ?? ""
+    expect(text.indexOf("架空の超えた回")).toBeLessThan(text.indexOf("計測条件"))
+    expect(text.indexOf("計測条件")).toBeLessThan(text.indexOf("架空のしたこと。"))
+  })
+
+  it("時刻を省くと時刻も末尾の中黒も出ない", async () => {
+    const { at: _at, ...withoutAt } = CONDITIONS
+    renderHead({ keyFigureConditions: withoutAt })
+    const line = screen.getByText("計測条件").parentElement
+
+    await waitFor(() => {
+      expect(line?.textContent).toBe("計測条件10 回・架空の起動・node 架空.ts")
+    })
+  })
+
+  it("欄の無いレポートと、数のカードの無いレポートでは行が出ない", () => {
+    renderHead({})
+    expect(screen.queryByText("計測条件")).toBeNull()
+    cleanup()
+
+    renderHead({ keyFigures: [], keyFigureConditions: CONDITIONS })
+    expect(screen.queryByText("計測条件")).toBeNull()
   })
 })

@@ -212,6 +212,23 @@ describe("a2ui の版の記録の本文", () => {
     expect(omitted.head.workDone).toBe("")
   })
 
+  it("Report.keyFigureConditions が記録を通って面の頭に載り、省くと頭に欄が無い", () => {
+    const conditions = {
+      runs: 10,
+      subject: "架空の起動",
+      method: "`node 架空.ts`",
+      at: "架空の時刻",
+    }
+    const withConditions = PARTS.map((part) =>
+      part.id === "root" ? { ...part, keyFigureConditions: conditions } : part,
+    )
+    const given = regionsOfEvent(reportOf({ components: withConditions })).a2ui
+    const omitted = regionsOfEvent(reportOf({ components: PARTS })).a2ui
+
+    expect(given.head.keyFigureConditions).toEqual(conditions)
+    expect(omitted.head).not.toHaveProperty("keyFigureConditions")
+  })
+
   it("Report.notDone は、省くと omitted・空の並びは listed の空・中身ありは listed で面の頭に載る", () => {
     const notDoneOf = (notDone?: readonly string[]) =>
       regionsOfEvent(
