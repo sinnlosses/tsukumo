@@ -21,6 +21,8 @@ const claim = (certainty: "confirmed" | "inferred" | "unverified", howToVerify: 
   certainty,
   basis: "",
   howToVerify,
+  question: "",
+  source: "",
 })
 
 const claims = (items: ReturnType<typeof claim>[]): A2uiReportComponent => ({

@@ -1,5 +1,5 @@
 // `report` の `a2ui` の版で受けた部品の一覧の、スキーマで言えない構造の規約の検査の家族。違反の型・検出・差し戻し文を持つ。
-// 部品の props の文面は読まず、ID・`component`・参照の欄だけを見る。
+// 部品の props の文面は読まず、ID・`component`・参照の欄と、主役の欄に置いた `Claims` の問いの有無だけを見る。
 
 import { isPlainObject } from "remeda"
 
@@ -12,6 +12,7 @@ import type { A2uiExpressionFault } from "../../../../shared/report/report-expre
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
 import { expressionFaults } from "./expression-structure.ts"
 import { favorOptionsFaults, type FavorOptionsFaultKind } from "./favor-option-fault.ts"
+import { figureClaimsFault, type FigureClaimsFaultKind } from "./figure-claims-fault.ts"
 import {
   keyFigureConditionsFaults,
   type KeyFigureConditionsFaultKind,
@@ -32,6 +33,7 @@ export type A2uiStructureFaultKind =
   | "deep-layout"
   | "memo-without-owner"
   | "figure-not-figure-part"
+  | FigureClaimsFaultKind
   | "supports-not-section"
   | "unreferenced-component"
   | "unreferenced-image"
@@ -132,9 +134,12 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
           })
           continue
         }
-        const component = parts[target]?.component
+        const referred = parts[target]
+        const component = referred?.component
         const fault =
-          component === undefined ? undefined : placementFault(reference.slot, component, depth)
+          referred === undefined || component === undefined
+            ? undefined
+            : placementFault(reference.slot, component, referred.props, depth)
         if (fault !== undefined) {
           faults.push({ kind: fault, pointer: reference.pointer })
         }
@@ -221,6 +226,8 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
   "memo-without-owner":
     "セクションの先頭に tone が memo の Note は置けない（寄せ先が無く何も描かれない）。Paragraph などを先に置き、その後ろに Note を置く",
   "figure-not-figure-part": `Report.figure には主役の部品（${FIGURE_COMPONENTS.join("・")}）の id を置く`,
+  "figure-claims-without-question":
+    "Report.figure に置く Claims は全部の項目に question を書く。問いの無い主張はセクションに置く",
   "supports-not-section": "checks の supports には Section の id だけを置く",
   "unreferenced-component": "どこからも参照されない部品",
   "unreferenced-image":
@@ -381,6 +388,7 @@ function idList(value: unknown, pointer: string, slot: Slot): readonly Reference
 function placementFault(
   slot: Slot,
   component: string,
+  props: Readonly<Record<string, unknown>>,
   depth: number,
 ): A2uiStructureFaultKind | undefined {
   if (!Object.hasOwn(REPORT_COMPONENT_SCHEMAS, component)) {
@@ -390,7 +398,10 @@ function placementFault(
     case "report-child":
       return component === "Section" ? undefined : "report-child-not-section"
     case "figure":
-      return FIGURE_COMPONENTS.includes(component) ? undefined : "figure-not-figure-part"
+      if (!FIGURE_COMPONENTS.includes(component)) {
+        return "figure-not-figure-part"
+      }
+      return component === "Claims" ? figureClaimsFault(props) : undefined
     case "supports":
       return component === "Section" ? undefined : "supports-not-section"
     case "retrospective":

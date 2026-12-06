@@ -3,6 +3,7 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import { hasClaimQuestion } from "../../../../shared/report/report-block-prose.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
 import { CertaintyBadge } from "./certainty-badge.tsx"
@@ -32,17 +33,32 @@ export function ClaimsLeaf(props: {
 }
 
 function ClaimRow(props: { readonly item: ClaimsPart["items"][number] }): ReactElement {
-  const { claim, certainty, basis, howToVerify } = props.item
+  const { item } = props
+  const { claim, certainty, basis, howToVerify, question, source } = item
+  const asked = hasClaimQuestion(item)
   return (
     <div className={textLeafClassNames.claim}>
       <p>
         <span className={textLeafClassNames.claimCertainty}>
           <CertaintyBadge certainty={certainty} />
         </span>
+        {asked && (
+          <span className={textLeafClassNames.claimQuestion}>
+            <InlineMarkdown text={question} />
+          </span>
+        )}
         <span className={textLeafClassNames.claimText}>
           <InlineMarkdown text={claim} />
         </span>
+        {asked && source.trim() !== "" && (
+          <span className={textLeafClassNames.claimSource}>
+            <InlineMarkdown text={source} />
+          </span>
+        )}
         <ClaimField className={textLeafClassNames.claimBasis} name="根拠" text={basis} />
+        {!asked && (
+          <ClaimField className={textLeafClassNames.claimBasis} name="出どころ" text={source} />
+        )}
         <ClaimField className={textLeafClassNames.claimHow} name="確かめ方" text={howToVerify} />
       </p>
     </div>

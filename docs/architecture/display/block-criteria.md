@@ -58,6 +58,8 @@
   確認済みの場面（`Shots`）を足して `figureKind` の値に `shots` が加わり、導出は `Compare`・`Picture` と同じく `change` にする。版は同じ。
   計測値の分布（`Samples`）を足して `figureKind` の値に `samples` が加わり、導出は `measurement` にする。版は同じ。
   原因の連鎖（`CauseChain`）を足して `figureKind` の値に `causeChain` が加わり、導出は `diagnosis` にする。版は同じ
+- 版33: 部品の欄に `claimsQuestion`・`claimsSource` を足し、出典の有無に `Claims` の `source` と本文を含める（節に加えて主役の欄の部品も見る）。
+  主役の欄の種類 `figureKind` の値に `claims` が加わり、導出は `research` にする
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -172,7 +174,7 @@
 | 5 のうち 3 のような帯 | `{{a / b}}`（a ≤ b、b は 0 でない）                                                                                                              | `a/b`                                  |
 | 出典の番号札          | `{{cite: id …}}`（id は `sources` の id で、1 つ以上。2 つ以上は空白かカンマで区切る）                                                           | 空（番号は描く側が初出の順に振る）     |
 
-出典の番号札だけは置ける欄が違い、結論に置けず、`text` の部品・`list` の項目・`table` のセルと行の詳細・`claims` の claim と basis・`causeChain` の症状・段・対処の `text` と `evidence` に置く（ADR 0078 論点2）。
+出典の番号札だけは置ける欄が違い、結論に置けず、`text` の部品・`list` の項目・`table` のセルと行の詳細・`claims` の claim・basis・source・`causeChain` の症状・段・対処の `text` と `evidence` に置く（ADR 0078 論点2）。
 
 HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と、結論を 1 行の平文で残す場所は、印を畳んだ素の文字で出す。
 `arrow-in-prose` は印の中の矢印を数えない。
@@ -272,6 +274,7 @@ HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と�
 `decision` の第一候補には選択肢の比較（`optionCompare`）と決定の一覧（`decisions`）も入れ、決定の記録でどちらかを主役に置いても外れと数えない。
 `screen`・`work` の第一候補には確認済みの場面（`shots`）も入れ、前後の無い新しい画面で確認済みの場面を主役に置いても外れと数えない。
 `research`・`status` の第一候補には計測値の分布（`samples`）も入れ、計測の報告で計測値の分布を主役に置いても外れと数えない。
+同じ 2 つの第一候補の先頭には問いごとの所見（全部の項目が問いを持つ `claims`）を置き、調べものの報告で所見の一覧を主役に置いても外れと数えない。
 `diagnosis` の第一候補には原因の連鎖（`causeChain`）も入れ、不具合の診断で原因の連鎖を主役に置いても外れと数えない。
 対にならない題材（調べもの・時間の順・短い答え）は、無理に対へ寄せない。
 

@@ -52,6 +52,8 @@ const CLAIMS: LeafComponent = {
       claim: "架空の主張",
       basis: "架空の根拠{{cite: s4 s1}}",
       howToVerify: "",
+      question: "",
+      source: "",
     },
   ],
   fold: "",
@@ -141,6 +143,24 @@ describe("出典の照らし合わせ", () => {
     }
 
     expect(citationKinds(withSources(draft([causeChain]), [S1, S2]))).toEqual([])
+  })
+
+  it("確度つきの主張の出どころの印は置ける欄の印で、misplaced-cite にならない", () => {
+    const claims: LeafComponent = {
+      ...CLAIMS,
+      items: [
+        {
+          question: "架空の問い?",
+          claim: "架空の所見",
+          certainty: "confirmed",
+          basis: "",
+          howToVerify: "",
+          source: "{{cite: s1}}",
+        },
+      ],
+    }
+
+    expect(citationKinds(withSources(draft([claims]), [S1]))).toEqual([])
   })
 
   it("部品の例の Report は出典の差し戻しに掛からない", () => {

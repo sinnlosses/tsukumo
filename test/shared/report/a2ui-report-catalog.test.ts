@@ -388,6 +388,7 @@ describe("A2UI のカタログ文書", () => {
         "Shots",
         "Samples",
         "CauseChain",
+        "Claims",
       ].toSorted(),
     )
   })

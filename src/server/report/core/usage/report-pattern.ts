@@ -52,4 +52,5 @@ const PATTERN_OF_FIGURE_KIND = {
   shots: "change",
   samples: "measurement",
   causeChain: "diagnosis",
+  claims: "research",
 } as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>

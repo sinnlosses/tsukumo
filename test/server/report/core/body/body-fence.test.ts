@@ -102,7 +102,16 @@ describe("parseReportBody", () => {
     expect(blocks).toEqual([
       {
         kind: "claims",
-        items: [{ claim: "主張", certainty: "confirmed", basis: "", howToVerify: "" }],
+        items: [
+          {
+            claim: "主張",
+            certainty: "confirmed",
+            basis: "",
+            howToVerify: "",
+            question: "",
+            source: "",
+          },
+        ],
         fold: "",
         aside: "",
       },

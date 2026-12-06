@@ -10,6 +10,7 @@ import type {
   ReportArgumentField,
 } from "../../../../shared/report/report-argument-size.ts"
 import { tableRowCells } from "../../../../shared/report/report-block-comparison.ts"
+import { hasClaimQuestion } from "../../../../shared/report/report-block-prose.ts"
 import type { ReportCheck } from "../../../../shared/report/report-check.ts"
 import { componentParts, slotsOf } from "../../../../shared/report/report-expression-slot.ts"
 import {
@@ -128,7 +129,7 @@ export type ReportUsageEntry = ReportVerifyUsage &
     readonly graphNodeCount: number
     /** `favor` が空でないか。 */
     readonly hasFavor: boolean
-    /** `text` の本文・`list` の項目・表のセル・`note` の本文・`markdown` の中身に URL か `path:line` があるか、`code` の塊に `path` があるか。 */
+    /** 主役の欄と節の部品の文に URL か `path:line` があるか、`code` の `path`・`claims` の `source` が埋まっているか。 */
     readonly hasSourceReference: boolean
     /** 行が2つ以下の表が1つでもあるか。 */
     readonly shortTable: boolean
@@ -157,6 +158,8 @@ const IMAGE_FILE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".gif
  * - codeMarks: `code` の `marks`
  * - blockAside: 塊の `aside`
  * - compareRegion: 見比べの部品（`compare`）の画像の側の `region`
+ * - claimsQuestion: `claims` の項目の `question`
+ * - claimsSource: `claims` の項目の `source`
  */
 export const LEAF_COMPONENT_FIELDS = [
   "tableChange",
@@ -171,6 +174,8 @@ export const LEAF_COMPONENT_FIELDS = [
   "codeMarks",
   "blockAside",
   "compareRegion",
+  "claimsQuestion",
+  "claimsSource",
 ] as const satisfies readonly string[]
 
 export type LeafComponentField = (typeof LEAF_COMPONENT_FIELDS)[number]
@@ -256,7 +261,7 @@ export function reportUsageEntryOf(
   const { components } = staticReportComponents(event.components)
   const outline = reportOutline(components)
   const drawn = drawnLeaves(outline)
-  const own = sectionLeaves(outline)
+  const written = [...outline.figure, ...sectionLeaves(outline)]
   const figure = reportFigureOf(components)
   const task = taskUsageOf(event.task)
   return {
@@ -310,7 +315,7 @@ export function reportUsageEntryOf(
     ...howToVerifyUsageOf(event.checks),
     ...task,
     hasFavor: event.favor.trim() !== "",
-    hasSourceReference: own.some(hasSourceReference),
+    hasSourceReference: written.some(hasSourceReference),
     shortTable: drawn.some((leaf) => leaf.component === "Table" && leaf.rows.length <= 2),
     ...keyFigureUsageOf(event.keyFigures.length, event.conclusion),
     argumentChars: event.argumentChars,
@@ -414,5 +419,9 @@ function hasField(leaf: ReportOutlineLeaf, field: LeafComponentField): boolean {
       return comparisonSidesOf(leaf).some(
         (side) => side.kind === "image" && side.region !== undefined,
       )
+    case "claimsQuestion":
+      return leaf.component === "Claims" && leaf.items.some(hasClaimQuestion)
+    case "claimsSource":
+      return leaf.component === "Claims" && leaf.items.some((item) => item.source.trim() !== "")
   }
 }

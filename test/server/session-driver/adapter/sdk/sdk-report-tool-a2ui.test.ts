@@ -421,6 +421,44 @@ describe("a2ui の report の受理と差し戻し", () => {
     })
   })
 
+  describe("主役の欄の所見の一覧", () => {
+    const finding = { question: "架空の問い?", claim: "架空の所見", certainty: "confirmed" }
+    const withClaims = (items: readonly object[]) => [
+      { ...omit(ROOT, ["figureNone"]), figure: "cl" },
+      ...VALID.slice(1),
+      { id: "cl", component: "Claims", items },
+    ]
+
+    it("全部の項目が問いを持つ一覧は通り、主役の欄に描く", async () => {
+      const { reply, drawn } = await session().call(
+        withClaims([{ ...finding, source: "`架空.ts:3`" }]),
+      )
+
+      expect(reply.isError).toBe(false)
+      expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
+        { component: "Claims", items: [{ question: "架空の問い?" }] },
+      ])
+    })
+
+    it.each([
+      ["出どころの無い問いつきの確定の項目は入力の検査", [finding], "Input validation error"],
+      [
+        "問いの無い項目が混ざると構造の検査",
+        [
+          { ...finding, source: "`架空.ts:3`" },
+          { claim: "架空の主張", certainty: "confirmed" },
+        ],
+        "問いの無い主張はセクションに置く",
+      ],
+    ])("%sで差し戻す", async (_, items, text) => {
+      const { reply, drawn } = await session().call(withClaims(items))
+
+      expect(reply.isError).toBe(true)
+      expect(reply.text).toContain(text)
+      expect(drawn).toBeUndefined()
+    })
+  })
+
   it("同じターンの 2 回目の構造の違反は差し戻さず、判定へ進む", async () => {
     const live = session()
 

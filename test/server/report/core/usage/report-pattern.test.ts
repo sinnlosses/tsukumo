@@ -18,6 +18,7 @@ const PLACED_FIGURE_CASES = [
   ["shots", "change"],
   ["samples", "measurement"],
   ["causeChain", "diagnosis"],
+  ["claims", "research"],
 ] as const
 
 const OPTION_COMPARE_CASES = [

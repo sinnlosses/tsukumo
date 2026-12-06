@@ -12,20 +12,32 @@ afterEach(() => {
   cleanup()
 })
 
-const ITEMS: {
+type ClaimItem = {
   claim: string
   certainty: "confirmed" | "inferred" | "unverified"
   basis: string
   howToVerify: string
-}[] = [
-  { claim: "架空の確かな主張", certainty: "confirmed", basis: "架空の根拠", howToVerify: "" },
-  { claim: "架空の推測の主張", certainty: "inferred", basis: "", howToVerify: "架空の手順" },
-  {
+  question: string
+  source: string
+}
+
+const item = (fields: Partial<ClaimItem> & Pick<ClaimItem, "claim" | "certainty">): ClaimItem => ({
+  basis: "",
+  howToVerify: "",
+  question: "",
+  source: "",
+  ...fields,
+})
+
+const ITEMS: ClaimItem[] = [
+  item({ claim: "架空の確かな主張", certainty: "confirmed", basis: "架空の根拠" }),
+  item({ claim: "架空の推測の主張", certainty: "inferred", howToVerify: "架空の手順" }),
+  item({
     claim: "架空の未確認の主張",
     certainty: "unverified",
     basis: "架空の別の根拠",
     howToVerify: "架空の別の手順",
-  },
+  }),
 ]
 
 function rowTextOf(claim: string): string {
@@ -53,5 +65,61 @@ describe("Claims の部品", () => {
     const unverified = rowTextOf("架空の未確認の主張")
     expect(unverified).toContain("根拠架空の別の根拠")
     expect(unverified).toContain("確かめ方架空の別の手順")
+  })
+
+  it("問いの無い並びには問い・出どころの欄が出ない", () => {
+    renderDirectLeaf({ id: "c1", component: "Claims", items: ITEMS, fold: "", aside: "" })
+
+    expect(screen.queryByText("出どころ")).toBeNull()
+    expect(rowTextOf("架空の確かな主張")).toBe("✓確定架空の確かな主張根拠架空の根拠")
+  })
+
+  it("問いを持つ項目は、問い → 所見 → 出どころ → 根拠・確かめ方の順に描く", () => {
+    const finding = item({
+      question: "架空の設定はどこで読む?",
+      claim: "架空の起動時に1回だけ読む",
+      certainty: "inferred",
+      source: "架空の出典",
+      basis: "架空の根拠",
+      howToVerify: "架空の手順",
+    })
+    renderDirectLeaf({ id: "c1", component: "Claims", items: [finding], fold: "", aside: "" })
+
+    expect(rowTextOf("架空の起動時に1回だけ読む")).toBe(
+      "〜推測架空の設定はどこで読む?架空の起動時に1回だけ読む架空の出典根拠架空の根拠確かめ方架空の手順",
+    )
+  })
+
+  it("出どころの path:line は押して開ける行内の記法で描く", () => {
+    const finding = item({
+      question: "架空の問い?",
+      claim: "架空の所見",
+      certainty: "confirmed",
+      source: "`src/fictional/config.ts:12`",
+    })
+    renderDirectLeaf({ id: "c1", component: "Claims", items: [finding], fold: "", aside: "" })
+
+    expect(screen.getByText("src/fictional/config.ts:12").closest("code")).not.toBeNull()
+  })
+
+  it("問いの有無が混ざる並びでは、問いの無い項目の出どころを名前つきの欄で描く", () => {
+    const items = [
+      item({
+        question: "架空の問い?",
+        claim: "架空の所見",
+        certainty: "confirmed",
+        source: "架空の出典A",
+      }),
+      item({
+        claim: "架空の主張",
+        certainty: "confirmed",
+        basis: "架空の根拠",
+        source: "架空の出典B",
+      }),
+    ]
+    renderDirectLeaf({ id: "c1", component: "Claims", items, fold: "", aside: "" })
+
+    expect(rowTextOf("架空の所見")).toContain("架空の問い?")
+    expect(rowTextOf("架空の主張")).toContain("根拠架空の根拠出どころ架空の出典B")
   })
 })

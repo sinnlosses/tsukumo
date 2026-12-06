@@ -32,7 +32,16 @@ const COMPONENTS: readonly A2uiReportComponent[] = [
   {
     id: "claims-1",
     component: "Claims",
-    items: [{ claim: "架空の主張", certainty: "inferred", basis: "", howToVerify: "架空の手順" }],
+    items: [
+      {
+        claim: "架空の主張",
+        certainty: "inferred",
+        basis: "",
+        howToVerify: "架空の手順",
+        question: "",
+        source: "",
+      },
+    ],
     fold: "",
     aside: "",
   },

@@ -1,0 +1,106 @@
+{
+  "name": "a2ui-findings",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "書き出しが Markdown だけの理由を調べて（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-findings",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の書き出しが Markdown だけなのは、アプリなしで読めることを最優先にした決定による。",
+              "PDF は表の崩れを理由に見送られたが、その制約が今も残るかは推測にとどまる。"
+            ],
+            "figure": "cl",
+            "children": ["s1"],
+            "closing": {
+              "text": "PDF の見本は書き出して確かめるね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "cl",
+            "component": "Claims",
+            "items": [
+              {
+                "question": "なぜ書き出しは Markdown だけなのか",
+                "claim": "書き出したファイルをアプリなしで読めることを、最優先にした決定による",
+                "certainty": "confirmed",
+                "source": "`decisions/012-export.md:14`（架空の決定の記録）"
+              },
+              {
+                "question": "PDF は検討されたのか",
+                "claim": "検討され、表の列幅の崩れと数式の画像化を理由に見送られた",
+                "certainty": "confirmed",
+                "source": "`decisions/012-export.md:31`"
+              },
+              {
+                "question": "その制約は今も残るのか",
+                "claim": "表の崩れは、描画の更新で解消した可能性がある",
+                "certainty": "inferred",
+                "basis": "更新の記録に列幅の修正がある",
+                "howToVerify": "表 20 件の見本を PDF に書き出して比べる"
+              }
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "調べる途中で気づいた点",
+            "children": ["p1", "cl2"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "問いの外で気づいた点は、確度つきの主張として残す。"
+          },
+          {
+            "id": "cl2",
+            "component": "Claims",
+            "items": [
+              {
+                "claim": "書き出しの見出しの深さは 3 段までに切り詰められる",
+                "certainty": "confirmed",
+                "basis": "4 段の見出しを持つ架空のノートで 3 段に揃った"
+              },
+              {
+                "claim": "画像の書き出しは相対パスで残る",
+                "certainty": "unverified",
+                "howToVerify": "画像つきのノートを別のディレクトリへ書き出して開く"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-findings",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

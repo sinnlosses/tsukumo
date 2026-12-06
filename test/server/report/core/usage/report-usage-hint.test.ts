@@ -407,6 +407,25 @@ describe("reportUsageEntryOf", () => {
         },
         true,
       ],
+      [
+        "確度つきの主張の根拠の path:line",
+        {
+          kind: "claims",
+          items: [
+            {
+              claim: "架空の主張",
+              certainty: "confirmed",
+              basis: "src/a.ts:7 の分岐",
+              howToVerify: "",
+              question: "",
+              source: "",
+            },
+          ],
+          fold: "",
+          aside: "",
+        },
+        true,
+      ],
     ] as const)("%s なら出典の有無は %s", (_, block, expected) => {
       expect(usageEntryOfBlocks([block]).hasSourceReference).toBe(expected)
     })
@@ -579,6 +598,33 @@ describe("reportUsageEntryOf", () => {
 
       expect(entry.figure).toEqual({ figureKind: "causeChain" })
       expect(entry.pattern).toBe("diagnosis")
+    })
+
+    it("主役の欄の問いごとの所見は種類を claims で持ち、パターンは research で、問いと出どころの欄と出典を数える", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "claims",
+                items: [
+                  {
+                    question: "架空の問い?",
+                    claim: "架空の所見",
+                    certainty: "confirmed",
+                    source: "`架空`",
+                  },
+                ],
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "claims" })
+      expect(entry.pattern).toBe("research")
+      expect(entry.blockFields).toEqual(expect.arrayContaining(["claimsQuestion", "claimsSource"]))
+      expect(entry.hasSourceReference).toBe(true)
     })
   })
 })

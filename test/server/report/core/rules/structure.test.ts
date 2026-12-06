@@ -118,6 +118,42 @@ describe("a2uiStructureFaults の figure に置けない内容部品", () => {
   })
 })
 
+describe("a2uiStructureFaults の主役の欄の Claims", () => {
+  const finding = {
+    question: "架空の設定はどこで読む?",
+    claim: "架空の起動時に1回だけ読む",
+    certainty: "confirmed",
+    source: "`架空/config.ts:12`",
+  }
+  const plain = { claim: "架空の主張", certainty: "inferred", howToVerify: "架空の手順" }
+  const claims = (items: readonly object[]) => ({ id: "x", component: "Claims", items })
+  const asFigure = (items: readonly object[]) => [
+    report(["s"], { figure: "x" }),
+    section("s", ["p"]),
+    paragraph("p"),
+    claims(items),
+  ]
+
+  it("全部の項目が問いを持つ Claims は Report.figure に置ける", () => {
+    expect(
+      a2uiStructureFaults(asFigure([finding, { ...finding, question: "架空の別の問い?" }])),
+    ).toEqual([])
+  })
+
+  it.each([
+    ["問いの無い項目が混ざる", [finding, plain]],
+    ["空白だけの問いの項目が混ざる", [finding, { ...plain, question: "  " }]],
+  ])("%s Claims を Report.figure に置くと figure-claims-without-question", (_, items) => {
+    expect(a2uiStructureFaults(asFigure(items))).toEqual([
+      { kind: "figure-claims-without-question", pointer: "/components/0/figure" },
+    ])
+  })
+
+  it("問いの無い Claims は Section の子なら通る", () => {
+    expect(a2uiStructureFaults([report(["s"]), section("s", ["x"]), claims([plain])])).toEqual([])
+  })
+})
+
 describe("a2uiStructureFaults", () => {
   it("正しい一覧は違反を返さない", () => {
     expect(a2uiStructureFaults(VALID)).toEqual([])

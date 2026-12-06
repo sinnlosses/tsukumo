@@ -159,7 +159,7 @@ function readClaim(line: string): readonly ClaimItem[] {
   if (certainty === undefined || claim === undefined || !isReportClaimCertainty(certainty)) {
     return []
   }
-  const item = { claim, certainty, ...claimNotes(notes) }
+  const item = { claim, certainty, ...claimNotes(notes), question: "", source: "" }
   return hasRequiredHowToVerify(item) ? [item] : []
 }
 

@@ -241,6 +241,17 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-findings",
+    scene: "a2ui-findings",
+    label:
+      "3 つの問いの所見と出どころを主役の欄に、問いの無い確度つきの主張をセクションに置いた調べもの",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-row-card-status",
     scene: "a2ui-row-card-status",
     label: "数とコマンドの左右を 1 枚の枠に入れ、区分の下に表（a2ui）",

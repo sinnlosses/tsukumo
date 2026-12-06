@@ -440,17 +440,23 @@
   & .report-claim-mark {
     margin-right: 0.3em;
   }
-  & :is(.report-claim-text, .report-claim-basis, .report-claim-how) {
+  & :is(.report-claim-question, .report-claim-text, .report-claim-source),
+  & :is(.report-claim-basis, .report-claim-how) {
     grid-column: 2;
   }
   & .report-claim-text {
     color: var(--ink-bright);
+  }
+  & .report-claim-question + .report-claim-text {
+    font-weight: 600;
   }
   & :is(.report-claim-basis, .report-claim-how) {
     color: var(--ink-soft);
   }
   & .report-claim-field {
     margin-right: 0.5em;
+  }
+  & :is(.report-claim-field, .report-claim-question, .report-claim-source) {
     font-size: var(--font-label);
     color: var(--ink-quiet);
   }
@@ -458,7 +464,8 @@
     & .report-claim > p {
       grid-template-columns: minmax(0, 1fr);
     }
-    & :is(.report-claim-certainty, .report-claim-text, .report-claim-basis, .report-claim-how) {
+    & :is(.report-claim-certainty, .report-claim-question, .report-claim-text),
+    & :is(.report-claim-source, .report-claim-basis, .report-claim-how) {
       grid-row: auto;
       grid-column: 1;
     }

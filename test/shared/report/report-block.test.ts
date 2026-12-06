@@ -440,15 +440,59 @@ describe("parseLeafComponents", () => {
     const claimsWith = (item: object) => ({ kind: "claims", items: [item] })
     const blocksOf = (block: unknown) => parseLeafComponents([block])
 
-    it("確定の項目は根拠と確かめ方を省くと空文字で補って受ける", () => {
+    it("問い・出どころの無い記録済みの形も、省いた欄を空文字で補って受ける", () => {
       expect(blocksOf(claimsWith({ claim: "架空の主張", certainty: "confirmed" }))).toEqual([
         {
           kind: "claims",
-          items: [{ claim: "架空の主張", certainty: "confirmed", basis: "", howToVerify: "" }],
+          items: [
+            {
+              claim: "架空の主張",
+              certainty: "confirmed",
+              basis: "",
+              howToVerify: "",
+              question: "",
+              source: "",
+            },
+          ],
           fold: "",
           aside: "",
         },
       ])
+    })
+
+    it("問いを持つ確定の項目は出どころが無いと受けず、source を名指して差し戻す", () => {
+      const finding = {
+        question: "架空の設定はどこで読む?",
+        claim: "架空の起動時に1回だけ読む",
+        certainty: "confirmed",
+      }
+      const block = claimsWith(finding)
+
+      expect(blocksOf(block)).toEqual([])
+      expect(
+        namedWriterBlockSchema.safeParse(block).error?.issues.map((issue) => issue.path),
+      ).toEqual([["items", 0, "source"]])
+      expect(blocksOf(claimsWith({ ...finding, source: "  " }))).toEqual([])
+    })
+
+    it("問いを持つ確定の項目も出どころがあれば受け、問いの無い確定の項目は出どころを省ける", () => {
+      const finding = {
+        question: "架空の設定はどこで読む?",
+        claim: "架空の起動時に1回だけ読む",
+        certainty: "confirmed",
+        source: "`src/fictional/config.ts:12`",
+      }
+
+      expect(blocksOf(claimsWith(finding))).toMatchObject([
+        { items: [{ question: finding.question, source: finding.source }] },
+      ])
+      expect(blocksOf(claimsWith({ claim: "架空の主張", certainty: "confirmed" }))).toHaveLength(1)
+    })
+
+    it("空白だけの問いは問いを持たない扱いで、確定でも出どころを省ける", () => {
+      const block = claimsWith({ question: "  ", claim: "架空の主張", certainty: "confirmed" })
+
+      expect(blocksOf(block)).toHaveLength(1)
     })
 
     it.each([

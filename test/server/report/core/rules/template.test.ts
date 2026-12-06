@@ -190,6 +190,32 @@ describe("依頼の型の雛形", () => {
     },
   )
 
+  it.each(["research", "status"] as const)(
+    "%s の型で主役が問いごとの所見なら、figure の外れに数えない",
+    (genre) => {
+      const components = reportInput({
+        figure: {
+          kind: "claims",
+          items: [
+            {
+              question: "架空の問い?",
+              claim: "架空の所見",
+              certainty: "confirmed",
+              source: "`架空.ts:3`",
+            },
+          ],
+        },
+      }).components
+
+      expect(
+        missesOf({
+          task: taskOf(genre),
+          components: z.array(a2uiReportComponentSchema).parse(components),
+        }),
+      ).toEqual([])
+    },
+  )
+
   it("diagnosis の型で主役が原因の連鎖なら、figure の外れに数えない", () => {
     const components = reportInput({
       figure: {

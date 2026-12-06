@@ -28,7 +28,7 @@
   `flow`（`list` の `style` の一本道の流れ）・`cards`（`list` の `style` の並列の区画。2〜4項目を横に並べる）・`sides`（`compare` の2つの側。`heading` と `points`）・
   `before` / `after`（旧い `beforeAfter` の前の側と後の側。受け口が `compare` の `sides` に書き換える。`kind` が `image`〔`path`と任意の `region`（変わった場所の枠。% の `left`・`top`・`width`・`height`）〕/ `code`〔`language`・`source`〕/ `points` / `mermaid`〔`source`〕/ `svg`〔`width`・`height`・`shapes`〕の合併型）・
   `width` / `height`（`svg` の viewBox の大きさ）・`shapes`（`svg` の図形の並び。`kind` が `rect`〔`x`・`y`・`width`・`height`・`label`・`emphasis`〕/ `line`〔`x1`・`y1`・`x2`・`y2`・`arrow`・`label`〕/ `text`〔`x`・`y`・`text`〕の合併型）・`emphasis`（`rect` の枠を強調する真偽値）・`arrow`（`line` の終点に矢じりを付ける真偽値）・
-  `verdict`（`options` の候補の判定）・`claim` / `certainty` / `basis` / `howToVerify`（`claims` の項目。下の「確度つきの主張」）・`descriptionList`（名前と値の対の並びの `kind`）の項目の `term`（名前）/ `description`（値。質問の選択肢の `description` とは別）・
+  `verdict`（`options` の候補の判定）・`claim` / `certainty` / `basis` / `howToVerify` / `question` / `source`（`claims` の項目。下の「確度つきの主張」）・`descriptionList`（名前と値の対の並びの `kind`）の項目の `term`（名前）/ `description`（値。質問の選択肢の `description` とは別）・
   `trace`（作業でした手の並びの `kind`）の行の `title`（した手の1行）/ `status`（`ok` 済み / `ng` 落ちた / `notStarted` 未着手）/ `supplement`（題の下に添える所要・差分の行数・場所）/ `output`（開いて見るコマンドの出力やコードの字）・
   `path`（`image` の画像のファイル）・`caption`（`image` の何が見えるかの1行）・`notes`（`image` の番号つきの説明の並び）・
   `chartKind`（`chart` の種類。`bar` / `line` / `pie` / `arrow` / `slope` / `span` / `share`）・`labels`（`chart` の横軸・扇形・項目・部分の名前）・
@@ -76,10 +76,13 @@
 ### 確度つきの主張
 
 - **英語識別子**: 部品の `kind` の `claims`（`src/shared/report/report-block-prose.ts` の `claimsBlockSchema`）/ 項目の欄 `claim`（主張）・
-  `certainty`（確度。確定 `confirmed`・推測 `inferred`・未確認 `unverified`）・`basis`（根拠）・`howToVerify`（確かめ方）
+  `certainty`（確度。確定 `confirmed`・推測 `inferred`・未確認 `unverified`）・`basis`（根拠）・`howToVerify`（確かめ方）・
+  `question`（問い。省ける）・`source`（出どころ。省ける）
 - **定義**: **主張ごとに確度・根拠・確かめ方を1組で持つ部品。** 確かめていないこと・推測を書く置き場で、確定でない項目は確かめ方を空にできない
 - **注記**: 検証の結果（テスト・型検査）は `checks` に書き、この部品に入れない。`note` の `ask` は答えの出ていない問い1つに使う。
-  決定は `docs/architecture/display.md` の「出力の分離（セリフと詳細）」（`display/block-field.md`）
+  問いを持つ確定の項目は出どころが必須で、入力の検査で落とす。全部の項目が問いを持つときだけ主役の欄に配置でき、導出は `research`。
+  `basis` は根拠の文、`source` は出どころ（`path:line`・URL・出典の印）。
+  決定は `docs/architecture/display.md` の「出力の分離（セリフと詳細）」（`display/block-field.md`）と ADR 0112 論点 3・6
 - **避ける言い方**: `claim` を単独で概念の名前にすること（セッションの占有 `SessionClaim` と紛れる）、確信度
 
 ### 選択肢の比較
@@ -148,7 +151,7 @@
   `CitationList`（本文の末尾の「出典」の一覧）
 - **定義**: **本文の主張の直後に置く、外の出典を指す番号のバッジ**。番号は描く側が初出の順に 1 から振り、触れるか焦点で
   題とホスト名の札が出て、押すと本文の末尾の「出典」の一覧の行へ飛ぶ
-- **注記**: 置けるのは `text` の部品・`table` のセルと行の詳細・`list` の項目・`claims` の claim と basis・`causeChain` の症状・段・対処の `text` と `evidence` だけ（ADR 0078）
+- **注記**: 置けるのは `text` の部品・`table` のセルと行の詳細・`list` の項目・`claims` の claim・basis・source・`causeChain` の症状・段・対処の `text` と `evidence` だけ（ADR 0078）
 - **避ける言い方**: 脚注（Markdown の `[^1]` の脚注と紛れる）
 
 ### 用語の注

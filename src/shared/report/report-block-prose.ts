@@ -132,6 +132,10 @@ export function hasRequiredHowToVerify(item: {
   return item.certainty === "confirmed" || item.howToVerify.trim() !== ""
 }
 
+export function hasClaimQuestion(item: { readonly question: string }): boolean {
+  return item.question.trim() !== ""
+}
+
 export const claimsBlockSchema = z
   .object({
     kind: z.literal("claims"),
@@ -147,10 +151,19 @@ export const claimsBlockSchema = z
                 omittable(inlineText, ""),
                 "確定でなければ必須。繰り返せる手順を1文で",
               ),
+              question: partCardNote(omittable(inlineText, ""), "この所見が答える問いの1文"),
+              source: partCardNote(
+                omittable(inlineText, ""),
+                "出どころ（path:line・URL・{{cite: …}}）。問いを持つ確定の項目は必須",
+              ),
             })
             .refine(hasRequiredHowToVerify, {
               message: "確定でない項目は howToVerify に確かめ方を書く",
               path: ["howToVerify"],
+            })
+            .refine(hasRequiredSource, {
+              message: "question を持つ確定の項目は source に出どころを書く",
+              path: ["source"],
             }),
         )
         .min(MIN_CLAIM_ITEMS),
@@ -160,8 +173,17 @@ export const claimsBlockSchema = z
     aside,
   })
   .describe(
-    "確かめていないこと・推測を、主張ごとに確度・根拠・確かめ方で1行ずつ書く。確定でない項目は howToVerify 必須。テスト・型検査の結果は checks",
+    "確かめていないこと・推測を、主張ごとに確度・根拠・確かめ方で1行ずつ書く。確定でない項目は howToVerify 必須。テスト・型検査の結果は checks。" +
+      "全部の項目に question を書くと問いごとの所見として Report.figure に置ける",
   )
+
+function hasRequiredSource(item: {
+  readonly certainty: ReportClaimCertainty
+  readonly question: string
+  readonly source: string
+}): boolean {
+  return !hasClaimQuestion(item) || item.certainty !== "confirmed" || item.source.trim() !== ""
+}
 
 export const causeChainBlockSchema = z
   .object({

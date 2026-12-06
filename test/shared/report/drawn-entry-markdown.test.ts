@@ -175,7 +175,16 @@ const ROWS: readonly (readonly [
     [
       {
         kind: "claims",
-        items: [{ claim: "架空", certainty: "confirmed", basis: "", howToVerify: "" }],
+        items: [
+          {
+            claim: "架空",
+            certainty: "confirmed",
+            basis: "",
+            howToVerify: "",
+            question: "",
+            source: "",
+          },
+        ],
         ...PLAIN,
       },
     ],

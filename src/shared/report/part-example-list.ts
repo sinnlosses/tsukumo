@@ -200,6 +200,12 @@ const LEAF_BLOCK_EXAMPLES = {
         certainty: "inferred",
         howToVerify: "240 件の架空の入力で取り込みを打つ",
       },
+      {
+        question: "上限はどこで決まる?",
+        claim: "架空の設定ファイルの 1 か所だけ",
+        certainty: "confirmed",
+        source: "`config/sample.ts:12`",
+      },
     ],
   },
   image: {

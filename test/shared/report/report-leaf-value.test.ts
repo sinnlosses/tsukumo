@@ -237,6 +237,31 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("主役の欄に置ける問いごとの所見（Claims）は題を持たず、図の通し番号を取らない", () => {
+    const findings: LeafComponent = {
+      kind: "claims",
+      items: [
+        {
+          question: "架空の問い?",
+          claim: "架空の所見",
+          certainty: "confirmed",
+          basis: "",
+          howToVerify: "",
+          source: "`架空.ts:3`",
+        },
+      ],
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([findings, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "none" },
+      { kind: "figure", ordinal: 1 },
+    ])
+  })
+
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",

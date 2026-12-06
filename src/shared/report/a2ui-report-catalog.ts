@@ -212,6 +212,7 @@ export const NON_DIAGRAM_PLACED_KINDS = [
   shotsBlockSchema.shape.kind.value,
   samplesBlockSchema.shape.kind.value,
   causeChainBlockSchema.shape.kind.value,
+  claimsBlockSchema.shape.kind.value,
 ] as const
 
 /** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。旧い引数の図の部品のあとに、部品名で指す主役の部品が続く。 */

@@ -10,9 +10,13 @@ import type { ReportOutlineLeaf } from "../../../../shared/report/report-outline
 const SOURCE_REFERENCE = /https?:\/\/\S|[\w./-]+\.\w+:\d+/
 
 export function hasSourceReference(leaf: ReportOutlineLeaf): boolean {
-  return leaf.component === "Code"
-    ? leaf.path.trim() !== ""
-    : writtenTextsOf(leaf).some((text) => SOURCE_REFERENCE.test(text))
+  if (leaf.component === "Code") {
+    return leaf.path.trim() !== ""
+  }
+  if (leaf.component === "Claims" && leaf.items.some((item) => item.source.trim() !== "")) {
+    return true
+  }
+  return writtenTextsOf(leaf).some((text) => SOURCE_REFERENCE.test(text))
 }
 
 export function emphasisCountOf(leaf: ReportOutlineLeaf): number {
@@ -60,6 +64,7 @@ function writtenTextsOf(leaf: ReportOutlineLeaf): readonly string[] {
     case "Markdown":
       return [leaf.markdown]
     case "CauseChain":
+    case "Claims":
       return citableTexts(leaf)
     default:
       return []
