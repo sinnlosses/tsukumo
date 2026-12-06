@@ -130,6 +130,7 @@ const COMPONENT_PURPOSES = {
   DescriptionList: "名前と値の対の並び",
   Trace: "手順と成否",
   Picture: "手元の画像",
+  Shots: "撮って確かめた場面を名前・幅・結果つきで並べる一覧",
   Plot: "散布図などの統計の図",
   Markdown: "Markdown の本文",
   Grid: "同格の子を器の幅で段に折り返して並べる配置",

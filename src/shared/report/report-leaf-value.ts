@@ -164,6 +164,7 @@ function captionKindOf(block: LeafComponent): CaptionKind | undefined {
     case "stats":
     case "optionCompare":
     case "decisions":
+    case "shots":
       return "figure"
     case "table":
     case "matrix":

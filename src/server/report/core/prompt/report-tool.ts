@@ -84,10 +84,11 @@ export function reportFigureDescription(preference: FigurePreference): string {
   )
 }
 
-/** 図でない主役の部品ごとの使いどころの句。 */
+/** 部品名で指す主役の部品ごとの使いどころの句。 */
 const LEAD_PART_USES = {
   optionCompare: "案の比較と採否は OptionCompare",
   decisions: "論点ごとの決定と決定者は Decisions",
+  shots: "前後の無い新しい画面で確かめた場面の並びは Shots",
 } as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>
 
 /**

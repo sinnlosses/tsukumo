@@ -1,4 +1,4 @@
-// 図・前後・寸法・グラフ・画像の部品の形。
+// 図・前後・寸法・グラフ・画像・確認済みの場面の部品の形。
 
 import { z } from "zod"
 
@@ -9,8 +9,10 @@ import {
   type DeepReadonly,
   fold,
   inlineText,
+  nonEmpty,
   omittable,
   positiveNumber,
+  REPORT_CELL_STATUSES,
 } from "./report-block-field.ts"
 
 const SVG_TONES = ["a", "b", "c", "d", "e"] as const
@@ -128,7 +130,32 @@ export const imageBlockSchema = z
     aside,
   })
   .describe(
-    "手で確かめた画面の画像1枚（何が見えたかを文で言い直さない。見る場所が2つ以上なら notes に並べる）。他の部品で描けない図（量の流れなど）は、別の道具で描いた図の PNG をこの部品で渡してよい（崩れたら文章と表にする）",
+    "手で確かめた画面の画像1枚（何が見えたかを文で言い直さない。見る場所が2つ以上なら notes に並べる）。場面が2つ以上で幅と結果を並べるなら Shots。他の部品で描けない図（量の流れなど）は、別の道具で描いた図の PNG をこの部品で渡してよい（崩れたら文章と表にする）",
+  )
+
+export const shotsBlockSchema = z
+  .object({
+    kind: z.literal("shots"),
+    title: inlineText,
+    items: partCardNote(
+      z
+        .array(
+          z.object({
+            path: imageBlockSchema.shape.path,
+            label: nonEmpty(z.string().trim()),
+            width: partCardNote(positiveNumber, "撮った画面の幅（px の数）"),
+            status: partCardNote(z.enum(REPORT_CELL_STATUSES), "ok は済み・warn は注意・ng は不可"),
+          }),
+        )
+        .min(2)
+        .max(8),
+      "撮った場面の並び。書いた順に描く",
+    ),
+    fold,
+    aside,
+  })
+  .describe(
+    "撮って確かめた場面（2〜8）を場面の名前・幅・結果つきで並べる。1 場面なら Picture。前後の対があれば前後の対を主役の欄に置き、これは最初のセクションに置く",
   )
 
 /**

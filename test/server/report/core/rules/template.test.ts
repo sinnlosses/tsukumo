@@ -145,6 +145,29 @@ describe("依頼の型の雛形", () => {
     ).toEqual([])
   })
 
+  it.each(["screen", "work"] as const)(
+    "%s の型で主役が確認済みの場面なら、figure の外れに数えない",
+    (genre) => {
+      const components = reportInput({
+        figure: {
+          kind: "shots",
+          title: "架空の場面",
+          items: [
+            { path: "架空/wide.png", label: "架空の広い幅", width: 1400, status: "ok" },
+            { path: "架空/narrow.png", label: "架空の狭い幅", width: 390, status: "ok" },
+          ],
+        },
+      }).components
+
+      expect(
+        missesOf({
+          task: taskOf(genre),
+          components: z.array(a2uiReportComponentSchema).parse(components),
+        }),
+      ).toEqual([])
+    },
+  )
+
   it("型を申告していなければ何も数えない", () => {
     expect(missesOf({ conclusion: "架空の 3 件が 2 層で 5 分遅い" })).toEqual([])
     expect(

@@ -24,6 +24,7 @@ import { ParagraphLeaf } from "./paragraph-leaf.tsx"
 import { PictureLeaf } from "./picture-leaf.tsx"
 import { PlotLeaf } from "./plot-leaf.tsx"
 import { QuoteLeaf } from "./quote-leaf.tsx"
+import { ShotsLeaf } from "./shots-leaf.tsx"
 import { StatsLeaf } from "./stats-leaf.tsx"
 import { SvgLeaf } from "./svg-leaf.tsx"
 import { TableLeaf } from "./table-leaf.tsx"
@@ -58,6 +59,7 @@ const DIRECT_LEAF_VIEWS: ReadonlyMap<A2uiReportComponent["component"], DirectLea
   ["Timeline", TimelineLeaf],
   ["Graph", GraphLeaf],
   ["Picture", PictureLeaf],
+  ["Shots", ShotsLeaf],
   ["Mermaid", MermaidLeaf],
   ["Chart", ChartLeaf],
   ["ChartGrid", ChartGridLeaf],

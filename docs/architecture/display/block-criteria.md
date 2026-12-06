@@ -54,7 +54,8 @@
   `pattern` を記録した行（版28以前の行は外す）。`task` の無いレポートは種類を `none` として数える。
   選択肢の比較（`OptionCompare`）だけは、採用か不採用の印を持つ案があるか（`reportFigureOf` の戻り値の `decided`）も導出の材料にし、
   印があれば `decision`、無ければ `proposal` にする。主役の欄の種類 `figureKind` の値に `optionCompare` が加わるが、欄と数え方は変わらないので版は同じ。
-  決定の一覧（`Decisions`）を足して `figureKind` の値に `decisions` が加わり、導出は常に `decision` にする。版は同じ
+  決定の一覧（`Decisions`）を足して `figureKind` の値に `decisions` が加わり、導出は常に `decision` にする。版は同じ。
+  確認済みの場面（`Shots`）を足して `figureKind` の値に `shots` が加わり、導出は `Compare`・`Picture` と同じく `change` にする。版は同じ
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -107,7 +108,7 @@
   `Row` に `chart` を並べると目盛りが揃わないため部品に上げた（梯子の 4。理由は `section-and-block.md` の `ChartGrid` の項）。
   `Section.children` に置け、`Report.figure` には置けない。見え方は疑似セッションの場面 `a2ui-chart-grid` で撮る
 
-## 選択肢の比較と決定の一覧の部品
+## 選択肢の比較・決定の一覧・確認済みの場面の部品
 
 - `OptionCompare`: 案を 2〜4 件、観点ごとの値と推奨か採否の印で比べる（案が列・観点が行）。同じ案の情報が `Compare`・`Picture`・`Matrix`・`Options` に分かれ、
   案ごとに読み合わせが要るため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の条件は `section-and-block.md` の `OptionCompare` の項。
@@ -117,7 +118,11 @@
   （梯子の 4。ADR 0112 論点 6）。欄と必須の材料は `section-and-block.md` の `Decisions` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
   見え方は疑似セッションの場面 `a2ui-decisions`（主役の欄・4 つの論点・決定者の 3 値）で撮る
-- 主役の欄に置ける図でない部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
+- `Shots`: 撮って確かめた場面を 2〜8 件、場面の名前・撮った幅・結果つきで並べる。`Picture` を `Grid` に並べる形では場面の名前・幅・結果が説明の文に埋もれ、
+  確かめた場面の数と結果を一覧で読めないため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の材料・置く場所の決まりは `section-and-block.md` の `Shots` の項。
+  `Section.children` と `Report.figure` の両方に置ける。画像の部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）に数える。
+  見え方は疑似セッションの場面 `a2ui-shots-change`（前後の対を主役の欄・6 場面をセクション）と `a2ui-shots-new-screen`（主役の欄に置いた新しい画面）で撮る
+- 旧い引数の図の部品の一覧（`reportFigureSchema`）に入れず、部品名で主役の欄に指す部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
   主役の欄の説明の句の対応表（`LEAD_PART_USES`）、対応する種類の `REQUEST_TEMPLATES` の第一候補をそろえる（ADR 0112 論点 9）
 
 ## 部品を並べる配置の部品
@@ -255,6 +260,7 @@ HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と�
 主の図（`figure`）の型と対の見出しは、報告の種類と終わり方で決まる（ADR 0060 論点 2）。
 `REQUEST_TEMPLATES` の第一候補は、`decision`・`structure`・`diagnosis` が `compare` を先頭にする。外れは `template-miss` として数えるだけで、差し戻さない（ADR 0038）。
 `decision` の第一候補には選択肢の比較（`optionCompare`）と決定の一覧（`decisions`）も入れ、決定の記録でどちらかを主役に置いても外れと数えない。
+`screen`・`work` の第一候補には確認済みの場面（`shots`）も入れ、前後の無い新しい画面で確認済みの場面を主役に置いても外れと数えない。
 対にならない題材（調べもの・時間の順・短い答え）は、無理に対へ寄せない。
 
 報告のパターン（`pattern`）は報告の種類とは別の値で、書き手は申告しない。主役の欄の部品から導き、使用記録にだけ残す（版の一覧の版29）。

@@ -1,0 +1,142 @@
+{
+  "name": "a2ui-shots-change",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "検索結果にタグと期間の絞り込みを足して（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-shots-change",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: 検索結果の上に、タグと期間で絞り込む札が出るようになった。",
+              "6 場面を撮って確かめ、5 場面は済み、スマホ幅の 1 場面は札の折り返しに注意が残る。"
+            ],
+            "checks": [
+              {
+                "status": "ok",
+                "label": "架空の単体テスト",
+                "figure": "231 件",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              },
+              {
+                "status": "ok",
+                "label": "6 場面の撮影（済み 5・注意 1）",
+                "figure": "6 場面",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              }
+            ],
+            "figure": "ba",
+            "children": ["s1", "s2"],
+            "closing": {
+              "text": "スマホ幅の折り返しだけ見てね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "ba",
+            "component": "Compare",
+            "title": "検索結果の上に絞り込みの札が加わった",
+            "relation": "before-after",
+            "sides": [
+              { "kind": "image", "heading": "前", "path": "report-image-fixture/same-before.png" },
+              { "kind": "image", "heading": "後", "path": "report-image-fixture/same-after.png" }
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "確かめた 6 場面",
+            "children": ["sh"]
+          },
+          {
+            "id": "sh",
+            "component": "Shots",
+            "title": "確認済みの 6 場面",
+            "items": [
+              {
+                "path": "report-image-fixture/after.png",
+                "label": "絞り込み 2 件",
+                "width": 1400,
+                "status": "ok"
+              },
+              {
+                "path": "report-image-fixture/same-before.png",
+                "label": "該当なし",
+                "width": 1400,
+                "status": "ok"
+              },
+              {
+                "path": "report-image-fixture/same-after.png",
+                "label": "条件 8 件",
+                "width": 1400,
+                "status": "ok"
+              },
+              {
+                "path": "report-image-fixture/before.png",
+                "label": "長いタグ名",
+                "width": 1400,
+                "status": "ok"
+              },
+              {
+                "path": "report-image-fixture/after.png",
+                "label": "キー操作",
+                "width": 1400,
+                "status": "ok"
+              },
+              {
+                "path": "report-image-fixture/tall.png",
+                "label": "スマホ幅",
+                "width": 390,
+                "status": "warn"
+              }
+            ]
+          },
+          {
+            "id": "s2",
+            "component": "Section",
+            "heading": "条件は URL に残す",
+            "children": ["p1"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "絞り込みの条件は URL の `tag` と `span` に残し、再読み込みしても保たれる。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-shots-change",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

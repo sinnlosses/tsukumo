@@ -183,6 +183,14 @@ const LEAF_BLOCK_EXAMPLES = {
     caption: "架空の一覧の行が3行から5行に増えた",
     notes: ["右上のバッジに件数が出る"],
   },
+  shots: {
+    kind: "shots",
+    title: "架空の一覧の 2 場面を確かめた",
+    items: [
+      { path: "shots/wide.png", label: "絞り込み 2 件", width: 1400, status: "ok" },
+      { path: "shots/narrow.png", label: "スマホ幅", width: 390, status: "warn" },
+    ],
+  },
   plot: {
     kind: "plot",
     question: "どの日の待ち時間を先に詰めるか",

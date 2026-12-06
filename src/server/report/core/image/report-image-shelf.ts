@@ -128,6 +128,8 @@ function leafImagePaths(leaf: ReportOutlineLeaf): readonly string[] {
       return [leaf.path]
     case "OptionCompare":
       return leaf.options.map((option) => option.picture)
+    case "Shots":
+      return leaf.items.map((item) => item.path)
     default:
       return comparisonSidesOf(leaf).flatMap((side) => (side.kind === "image" ? [side.path] : []))
   }

@@ -24,6 +24,7 @@ import {
   graphBlockSchema,
   imageBlockSchema,
   mermaidBlockSchema,
+  shotsBlockSchema,
   svgBlockSchema,
 } from "./report-block-diagram.ts"
 import { type DeepReadonly, omittable } from "./report-block-field.ts"
@@ -63,7 +64,7 @@ import { reportTermSchema } from "./report-term.ts"
 import { timelineBlockSchema } from "./timeline-block.ts"
 import { traceBlockSchema } from "./trace-block.ts"
 
-/** 部品名と schema。`writerBlockBranches` の 24 種と対応する。 */
+/** 部品名と schema。`writerBlockBranches` の 25 種と対応する。 */
 const LEAF_COMPONENTS = {
   Paragraph: leafComponent("Paragraph", textBlockSchema),
   ItemList: leafComponent("ItemList", listBlockSchema),
@@ -103,6 +104,7 @@ const LEAF_COMPONENTS = {
   DescriptionList: leafComponent("DescriptionList", descriptionListBlockSchema),
   Trace: leafComponent("Trace", traceBlockSchema),
   Picture: leafComponent("Picture", imageBlockSchema),
+  Shots: leafComponent("Shots", shotsBlockSchema),
   Plot: leafComponent("Plot", plotBlockSchema).superRefine(addPlotDataIssues),
   Markdown: leafComponent("Markdown", markdownBlockSchema),
 } as const
@@ -131,6 +133,7 @@ export const LEAF_COMPONENT_KINDS = {
   DescriptionList: descriptionListBlockSchema.shape.kind.value,
   Trace: traceBlockSchema.shape.kind.value,
   Picture: imageBlockSchema.shape.kind.value,
+  Shots: shotsBlockSchema.shape.kind.value,
   Plot: plotBlockSchema.shape.kind.value,
   Markdown: markdownBlockSchema.shape.kind.value,
 } as const satisfies Record<keyof typeof LEAF_COMPONENTS, string>
@@ -163,6 +166,7 @@ export const LEAF_COMPONENT_USAGES = mapValues(
     DescriptionList: descriptionListBlockSchema,
     Trace: traceBlockSchema,
     Picture: imageBlockSchema,
+    Shots: shotsBlockSchema,
     Plot: plotBlockSchema,
     Markdown: markdownBlockSchema,
   } satisfies Record<keyof typeof LEAF_COMPONENTS, z.ZodType>,
@@ -192,13 +196,14 @@ const DIAGRAM_FIGURE_SCHEMAS = [
   plotBlockSchema,
 ] as const
 
-/** 主役の欄に置ける、図でない内容部品の `kind`。 */
+/** 主役の欄に置ける内容部品のうち、旧い引数の図の部品の一覧（{@link reportFigureSchema}）に入れず、部品名で主役に指すものの `kind`。 */
 export const NON_DIAGRAM_PLACED_KINDS = [
   optionCompareBlockSchema.shape.kind.value,
   decisionsBlockSchema.shape.kind.value,
+  shotsBlockSchema.shape.kind.value,
 ] as const
 
-/** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。図の部品のあとに図でない主役の部品が続く。 */
+/** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。旧い引数の図の部品のあとに、部品名で指す主役の部品が続く。 */
 export const PLACED_FIGURE_KINDS = [
   ...DIAGRAM_FIGURE_SCHEMAS.map((schema) => schema.shape.kind.value),
   ...NON_DIAGRAM_PLACED_KINDS,
@@ -348,7 +353,7 @@ const OWN_COMPONENT_SCHEMAS = {
  */
 const WRITTEN_BASIC_PART_SCHEMAS = { Tabs: BASIC_PART_SCHEMAS.Tabs } as const
 
-/** 部品名と書き手が書く形。根・節・格子・内容部品 24 種・つまみ 2 種・`Tabs` の 30。 */
+/** 部品名と書き手が書く形。根・節・格子・内容部品 25 種・つまみ 2 種・`Tabs` の 31。 */
 export const REPORT_COMPONENT_SCHEMAS = {
   ...OWN_COMPONENT_SCHEMAS,
   ...WRITTEN_BASIC_PART_SCHEMAS,

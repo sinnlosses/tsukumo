@@ -1,0 +1,40 @@
+/* 確認済みの場面。列の数は器の幅と縮小の最小幅から auto-fill が決め、狭い器では列が減る。
+   最小幅 111px と間 8px は、幅 1400 の画の器（713px）で 6 列・幅 390 の画の器（346px）で 2 列になる値。 */
+/* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
+[data-report-region] .shots {
+  inline-size: 100%;
+}
+[data-report-region] .shots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(111px, 1fr));
+  gap: var(--stack-block) var(--inline-control);
+}
+[data-report-region] .shots-item {
+  display: grid;
+  align-content: start;
+  min-inline-size: 0;
+}
+[data-report-region] .shots-label {
+  display: flex;
+  gap: var(--inline-tight);
+  align-items: baseline;
+  padding-block-start: var(--inline-tight);
+}
+/* 拡大のボタンは画像の幅に縮み高さに上限を持つので、セルの幅いっぱいに戻す。 */
+[data-report-region] .shots .shots-grid .shots-thumb > button {
+  display: block;
+  inline-size: 100%;
+  max-block-size: none;
+  overflow: visible;
+}
+/* 画像の寸法の属性から幅を決める規則（img[width][height]）より強くするため、:is で同じ属性の詳細度を足す。
+   拡大図はボタンの隣に開くので、ボタンの中の画像だけを縮小の枠にする。 */
+[data-report-region] .shots .shots-grid .shots-thumb > button :is(img, img[width][height]) {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  block-size: auto;
+  max-block-size: none;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
+}

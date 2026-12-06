@@ -495,6 +495,29 @@ describe("reportUsageEntryOf", () => {
       expect(entry.figure).toEqual({ figureKind: "decisions" })
       expect(entry.pattern).toBe("decision")
     })
+
+    it("主役の欄の確認済みの場面は種類を shots で持ち、パターンは change で、画像の部品に数える", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "shots",
+                title: "架空の場面",
+                items: [
+                  { path: "架空/wide.png", label: "架空の広い幅", width: 1400, status: "ok" },
+                  { path: "架空/narrow.png", label: "架空の狭い幅", width: 390, status: "ok" },
+                ],
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "shots" })
+      expect(entry.pattern).toBe("change")
+      expect(entry.hasComparisonOrImage).toBe(true)
+    })
   })
 })
 

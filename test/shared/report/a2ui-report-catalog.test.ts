@@ -39,6 +39,7 @@ const KIND_TO_COMPONENT = {
   descriptionList: "DescriptionList",
   trace: "Trace",
   image: "Picture",
+  shots: "Shots",
   plot: "Plot",
   markdown: "Markdown",
 } as const
@@ -128,8 +129,8 @@ describe("A2UI のカタログ文書", () => {
     )
   })
 
-  it("根・節・格子・内容部品 24 種・つまみ 2 種・基本 6 部品の 35 部品が全部残る", () => {
-    expect(expected).toHaveLength(35)
+  it("根・節・格子・内容部品 25 種・つまみ 2 種・基本 6 部品の 36 部品が全部残る", () => {
+    expect(expected).toHaveLength(36)
     expect(findMissingComponents(document, expected)).toEqual([])
   })
 
@@ -276,7 +277,7 @@ describe("A2UI のカタログ文書", () => {
     expect(leaf).not.toContain('"kind"')
   })
 
-  it("書き手に見せる表は文書の 35 部品から外した基本の 5 部品を除いた 30 部品を持つ", () => {
+  it("書き手に見せる表は文書の 36 部品から外した基本の 5 部品を除いた 31 部品を持つ", () => {
     expect(Object.keys(REPORT_COMPONENT_SCHEMAS).toSorted()).toEqual(
       expected.filter((name) => !Object.hasOwn(REMOVED_BASIC_EXAMPLES, name)).toSorted(),
     )
@@ -368,7 +369,7 @@ describe("A2UI のカタログ文書", () => {
     )
   })
 
-  it("主役の欄に置ける内容部品は、図の部品 9 種と図でない主役の部品", () => {
+  it("主役の欄に置ける内容部品は、図の部品 9 種と部品名で指す主役の部品", () => {
     expect(FIGURE_COMPONENTS.toSorted()).toEqual(
       [
         "Picture",
@@ -382,6 +383,7 @@ describe("A2UI のカタログ文書", () => {
         "Plot",
         "OptionCompare",
         "Decisions",
+        "Shots",
       ].toSorted(),
     )
   })

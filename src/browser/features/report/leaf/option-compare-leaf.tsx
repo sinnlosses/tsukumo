@@ -8,20 +8,19 @@ import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-
 import type { ReportImageSource } from "../../../../shared/report/report-image-markdown.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
-import { CELL_STATUS_MARKS } from "../../../../shared/report/table-layout.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Divider } from "../../../components/ui/divider/divider.tsx"
 import { Surface } from "../../../components/ui/surface/surface.tsx"
-import { Text, type TextTone } from "../../../components/ui/text/text.tsx"
+import { Text } from "../../../components/ui/text/text.tsx"
 import { InlineCodeText } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { PictureImage } from "./picture-leaf.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
+import { StatusSymbol } from "./status-symbol.tsx"
 
 type OptionComparePart = Extract<A2uiReportComponent, { readonly component: "OptionCompare" }>
 type CompareOption = OptionComparePart["options"][number]
 type CriterionValue = OptionComparePart["criteria"][number]["values"][number]
-type StatusValue = Exclude<CriterionValue, string>
 
 type OptionCell = { readonly criterion: string; readonly value: CriterionValue }
 
@@ -33,12 +32,6 @@ const VERDICT_BADGES = {
   NonNullable<CompareOption["verdict"]>,
   { label: string; tone: "accent" | "neutral" }
 >
-
-const STATUS_SYMBOLS = {
-  ok: { symbol: "✓", tone: "state-ok" },
-  warn: { symbol: "△", tone: "state-warn" },
-  ng: { symbol: "✕", tone: "state-ng" },
-} as const satisfies Record<StatusValue["status"], { symbol: string; tone: TextTone }>
 
 export function OptionCompareLeaf(props: {
   readonly part: A2uiReportComponent
@@ -177,19 +170,7 @@ function OptionValue(props: {
   const text = typeof value === "string" ? value : value.text
   return (
     <div className={styles["option-compare-value"]}>
-      {typeof value !== "string" && (
-        <span role="img" aria-label={CELL_STATUS_MARKS[value.status].label}>
-          <Text
-            element="span"
-            size="inherit"
-            tone={STATUS_SYMBOLS[value.status].tone}
-            weight="bold"
-            className=""
-          >
-            {STATUS_SYMBOLS[value.status].symbol}
-          </Text>
-        </span>
-      )}
+      {typeof value !== "string" && <StatusSymbol status={value.status} />}
       <Text element="span" size="inherit" tone={props.tone} weight="inherit" className="">
         <InlineCodeText text={text} />
       </Text>

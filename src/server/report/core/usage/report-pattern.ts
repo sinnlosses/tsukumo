@@ -49,4 +49,5 @@ const PATTERN_OF_FIGURE_KIND = {
   svg: "structure",
   timeline: "timeline",
   decisions: "decision",
+  shots: "change",
 } as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>

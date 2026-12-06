@@ -19,6 +19,9 @@ export function nonEmpty(schema: z.ZodString) {
   })
 }
 
+/** 表の状態のセル・選択肢の比較の値・確認済みの場面の結果が共有する、状態の 3 値。 */
+export const REPORT_CELL_STATUSES = ["ok", "warn", "ng"] as const
+
 /** 0 より大きい数。`.positive()` と違い、JSON Schema に `exclusiveMinimum` を出さない。 */
 export const positiveNumber = z
   .number()

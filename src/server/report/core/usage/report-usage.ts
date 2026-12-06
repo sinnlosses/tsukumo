@@ -106,7 +106,7 @@ export type ReportUsageEntry = ReportVerifyUsage &
     readonly mermaidKinds: readonly string[]
     /** 常に false。旧い記録との互換のために欄を残す。 */
     readonly hasModifiedFiles: boolean
-    /** `compare` か `image` の塊が1つでもあるか（`figure` を含む）。 */
+    /** `compare`・`image`・`shots` の塊が1つでもあるか（`figure` を含む）。 */
     readonly hasComparisonOrImage: boolean
     /** 段1の図（`image`・`mermaid`・`graph`・`svg`。`compare` の側と `figure` を含む）が1つでもあるか。 */
     readonly hasFigure: boolean
@@ -277,7 +277,8 @@ export function reportUsageEntryOf(
     mermaidKinds: unique(mermaidSourcesOfLeaves(drawn).map(mermaidKind)),
     hasModifiedFiles: false,
     hasComparisonOrImage: drawn.some(
-      (leaf) => leaf.component === "Compare" || leaf.component === "Picture",
+      (leaf) =>
+        leaf.component === "Compare" || leaf.component === "Picture" || leaf.component === "Shots",
     ),
     hasFigure: drawn.some(
       (leaf) =>

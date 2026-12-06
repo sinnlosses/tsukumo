@@ -274,6 +274,7 @@ function holdsImage(part: ReturnType<typeof partOf>): boolean {
   const { sides, options } = part.props
   return (
     part.component === "Picture" ||
+    part.component === "Shots" ||
     (part.component === "Compare" &&
       Array.isArray(sides) &&
       sides.some((side: unknown) => isPlainObject(side) && side.kind === "image")) ||

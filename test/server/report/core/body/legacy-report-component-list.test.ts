@@ -117,6 +117,14 @@ const LEAVES: Readonly<Record<string, unknown>> = {
     items: [{ title: "架空の手", status: "ok" }],
   },
   image: { kind: "image", path: "/架空/a.png", caption: "架空" },
+  shots: {
+    kind: "shots",
+    title: "架空の場面",
+    items: [
+      { path: "/架空/a.png", label: "架空の広い幅", width: 1400, status: "ok" },
+      { path: "/架空/b.png", label: "架空の狭い幅", width: 390, status: "ng" },
+    ],
+  },
   plot: {
     kind: "plot",
     question: "架空の問い",

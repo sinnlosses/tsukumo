@@ -182,6 +182,28 @@ describe("reportImagePaths", () => {
     expect(reportImagePaths(leavesOf(sections))).toEqual(["架空/a.png", "架空/c.png"])
   })
 
+  it("確認済みの場面の画像のパスを書いた順に拾う", () => {
+    const sections: readonly ReportSection[] = [
+      {
+        heading: "",
+        blocks: [
+          {
+            kind: "shots",
+            title: "架空の場面",
+            items: [
+              { path: "架空/wide.png", label: "架空の広い幅", width: 1400, status: "ok" },
+              { path: "架空/narrow.png", label: "架空の狭い幅", width: 390, status: "warn" },
+            ],
+            fold: "",
+            aside: "",
+          },
+        ],
+      },
+    ]
+
+    expect(reportImagePaths(leavesOf(sections))).toEqual(["架空/wide.png", "架空/narrow.png"])
+  })
+
   it("対等な compare の画像の側のパスも拾い、箇条の側は拾わない", () => {
     const sections: readonly ReportSection[] = [
       {

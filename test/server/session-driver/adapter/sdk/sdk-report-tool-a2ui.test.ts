@@ -313,6 +313,49 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(rejected.drawn).toBeUndefined()
   })
 
+  describe("主役の欄の確認済みの場面", () => {
+    const scene = (label: string, width: number) => ({
+      path: `shots/${label}.png`,
+      label,
+      width,
+      status: "ok",
+    })
+    const withShots = (items: readonly unknown[]) => [
+      { ...omit(ROOT, ["figureNone"]), figure: "sh" },
+      ...VALID.slice(1),
+      { id: "sh", component: "Shots", title: "架空の画面の 2 場面", items },
+    ]
+
+    it("2 場面の一覧は通り、主役の欄に描く", async () => {
+      const { reply, drawn } = await session().call(
+        withShots([scene("架空の広い幅", 1400), scene("架空の狭い幅", 390)]),
+      )
+
+      expect(reply.isError).toBe(false)
+      expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
+        { component: "Shots", title: "架空の画面の 2 場面" },
+      ])
+    })
+
+    it.each([
+      ["場面が 1 件", [scene("架空の広い幅", 1400)]],
+      [
+        "幅の欠けた場面",
+        [scene("架空の広い幅", 1400), omit(scene("架空の狭い幅", 390), ["width"])],
+      ],
+      [
+        "結果の欠けた場面",
+        [scene("架空の広い幅", 1400), omit(scene("架空の狭い幅", 390), ["status"])],
+      ],
+    ])("%s は入力の検査で差し戻す", async (_, items) => {
+      const { reply, drawn } = await session().call(withShots(items))
+
+      expect(reply.isError).toBe(true)
+      expect(reply.text).toContain("Input validation error")
+      expect(drawn).toBeUndefined()
+    })
+  })
+
   it("同じターンの 2 回目の構造の違反は差し戻さず、判定へ進む", async () => {
     const live = session()
 

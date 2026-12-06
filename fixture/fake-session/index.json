@@ -180,6 +180,8 @@
     "a2ui-option-compare",
     "a2ui-option-compare-decided",
     "a2ui-decisions",
+    "a2ui-shots-change",
+    "a2ui-shots-new-screen",
     "a2ui-staged-draft",
     "a2ui-staged-rejected",
     "a2ui-same-update",

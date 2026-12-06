@@ -91,7 +91,7 @@ const MATERIAL_FIXES = {
   "number-table":
     "数の列がある表は、その列を `Chart`（大きさは `bar`・前後は `arrow`・推移は `line`）か `Plot` にする。表に残すのは図に載らない列だけ",
   table:
-    "表は、行が名前のつながり・行き先なら `Graph`、案と観点の比較なら `OptionCompare`、論点ごとの決定なら `Decisions`、機能×条件の可否なら `Matrix`、前後なら `Compare` にする",
+    "表は、行が名前のつながり・行き先なら `Graph`、案と観点の比較なら `OptionCompare`、論点ごとの決定なら `Decisions`、撮った場面ごとの幅と結果なら `Shots`、機能×条件の可否なら `Matrix`、前後なら `Compare` にする",
   steps: "番号つきの手順は、順と分岐を `Graph`（`A -> B`）にし、時刻があれば `Timeline` にする",
   prose:
     "長い文は、言っている中身の形（つながり・流れ・前後・比較・数）を決めてその図にし、文は図で言えない理由と注意だけに縮める",

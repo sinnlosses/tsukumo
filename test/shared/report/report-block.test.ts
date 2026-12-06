@@ -1,3 +1,4 @@
+import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import { parseReportFigure } from "../../../src/shared/report/a2ui-report-catalog.ts"
@@ -209,6 +210,44 @@ describe("parseLeafComponents", () => {
         { kind: "image", path: "架空.png" },
       ]),
     ).toEqual([])
+  })
+
+  describe("shots の塊", () => {
+    const scene = (label: string, width: number) => ({
+      path: `架空/${label}.png`,
+      label,
+      width,
+      status: "ok",
+    })
+    const shots = (items: readonly unknown[]): unknown => ({
+      kind: "shots",
+      title: "架空の場面",
+      items,
+    })
+    const withoutWidth = omit(scene("幅なし", 1400), ["width"])
+    const withoutStatus = omit(scene("結果なし", 1400), ["status"])
+
+    it("2〜8 件の場面を受け、省いた fold・aside を空文字で補う", () => {
+      const pair = [scene("広い幅", 1400), scene("狭い幅", 390)]
+      const eight = Array.from({ length: 8 }, (_, index) => scene(`場面${String(index)}`, 1400))
+
+      expect(parseLeafComponents([shots(pair), shots(eight)])).toEqual([
+        { kind: "shots", title: "架空の場面", items: pair, fold: "", aside: "" },
+        { kind: "shots", title: "架空の場面", items: eight, fold: "", aside: "" },
+      ])
+    })
+
+    it.each([
+      ["場面が 1 件", [scene("広い幅", 1400)]],
+      ["場面が 9 件", Array.from({ length: 9 }, () => scene("広い幅", 1400))],
+      ["幅の欠けた場面", [scene("広い幅", 1400), withoutWidth]],
+      ["結果の欠けた場面", [scene("広い幅", 1400), withoutStatus]],
+      ["空白だけの名前", [scene("広い幅", 1400), scene("  ", 390)]],
+      ["幅が 0", [scene("広い幅", 1400), scene("狭い幅", 0)]],
+      ["3 値の外の結果", [scene("広い幅", 1400), { ...scene("狭い幅", 390), status: "info" }]],
+    ])("%s の塊は落とす", (_, items) => {
+      expect(parseLeafComponents([shots(items)])).toEqual([])
+    })
   })
 
   it("mermaid と chart の塊は省いた title を空文字で補う", () => {

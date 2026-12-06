@@ -5,11 +5,11 @@ import { sum } from "remeda"
 
 import {
   type MatrixCell,
-  REPORT_CELL_STATUSES,
   REPORT_MATRIX_STATUSES,
   type TableCell,
   tableRowCells,
 } from "./report-block-comparison.ts"
+import { REPORT_CELL_STATUSES } from "./report-block-field.ts"
 import type { LeafComponent } from "./report-block.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>

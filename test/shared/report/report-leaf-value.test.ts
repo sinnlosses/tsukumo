@@ -174,6 +174,27 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("題を持つ確認済みの場面は、図の通し番号を取る", () => {
+    const shots: LeafComponent = {
+      kind: "shots",
+      title: "架空の場面",
+      items: [
+        { path: "架空/wide.png", label: "架空の広い幅", width: 1400, status: "ok" },
+        { path: "架空/narrow.png", label: "架空の狭い幅", width: 390, status: "ok" },
+      ],
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([table(), shots, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "table", ordinal: 1 },
+      { kind: "figure", ordinal: 1 },
+      { kind: "figure", ordinal: 2 },
+    ])
+  })
+
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",

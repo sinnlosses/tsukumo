@@ -19,6 +19,7 @@ import {
   graphBlockSchema,
   imageBlockSchema,
   mermaidBlockSchema,
+  shotsBlockSchema,
   svgBlockSchema,
 } from "./report-block-diagram.ts"
 import type { DeepReadonly } from "./report-block-field.ts"
@@ -70,6 +71,7 @@ const writerBlockBranches = [
   descriptionListBlockSchema,
   traceBlockSchema,
   namedImage,
+  shotsBlockSchema,
   namedPlot,
   markdownBlockSchema,
 ] as const

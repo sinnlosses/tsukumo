@@ -12,9 +12,8 @@ import {
   inlineText,
   nonEmpty,
   omittable,
+  REPORT_CELL_STATUSES,
 } from "./report-block-field.ts"
-
-export const REPORT_CELL_STATUSES = ["ok", "warn", "ng"] as const
 
 const statusCellSchema = partCardNote(
   z.object({ status: z.enum(REPORT_CELL_STATUSES), text: inlineText }),
