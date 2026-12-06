@@ -14,10 +14,10 @@ function processorOfDocument() {
 }
 
 describe("loadReportCatalogApis", () => {
-  it("Catalog.fromJson が文書を読み、38 部品を持つ", () => {
+  it("Catalog.fromJson が文書を読み、39 部品を持つ", () => {
     const catalog = loadReportCatalogApis()
 
-    expect(catalog.components.size).toBe(38)
+    expect(catalog.components.size).toBe(39)
     expect(catalog.components.has("Report")).toBe(true)
     expect(catalog.components.has("Row")).toBe(true)
   })

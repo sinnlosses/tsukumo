@@ -86,7 +86,7 @@
     `task` の無かったころの記録は「無い」に畳む
   - **`task` は省略できる `genre`（報告の種類。`work` 作業の完了／`decision` 判断／`research` 調べもの／`diagnosis` 原因の診断／`timeline` 時間の内訳／`structure` 構成の説明／`screen` 画面の変更／`status` 一覧と状態。型ごとの数の帯の要否と図1 の第一候補は `src/server/report/core/rules/template.ts` の表が持ち、外れは `template-miss` と数えるだけ）を持つ**（
     終わった仕事の報告は種類で型が違うため。`docs/research/report-excellence-strategy.md` 3.2）。種類ごとの既定のセクションの並びは
-    `task` の引数の説明だけが持ち、規約の文面（`REPORT_NOTATION_PROMPT`）には並びを書かない（「規則と置き場の対応」）。`stopped` は種類によらず中断の並び。
+    `task` の引数の説明だけが持ち、規約の文面（`REPORT_NOTATION_PROMPT`）には並びを書かない（「規則と置き場の対応」）。`stopped` は種類によらず中断の並びで、主役の欄に停止の状況（`HaltPoint`）を置ける。
     描き方は種類で変えない。`genre` の無い・読めない値は `task` を捨てずに `unspecified` に畳む。
     種類ごとの必須の部品（判断の `options`・調べものの出典か `path:line`・中断の `favor`）は差し戻さず、記録で数える
     （「部品を足す・外す基準」の版9）。種類と並べて、主役の欄の部品から導いた報告のパターン（`pattern`）を使用記録に残す

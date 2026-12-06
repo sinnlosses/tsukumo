@@ -35,6 +35,7 @@ const KIND_TO_COMPONENT = {
   optionCompare: "OptionCompare",
   decisions: "Decisions",
   causeChain: "CauseChain",
+  haltPoint: "HaltPoint",
   claims: "Claims",
   quote: "Quote",
   descriptionList: "DescriptionList",
@@ -131,8 +132,8 @@ describe("A2UI のカタログ文書", () => {
     )
   })
 
-  it("根・節・格子・内容部品 27 種・つまみ 2 種・基本 6 部品の 38 部品が全部残る", () => {
-    expect(expected).toHaveLength(38)
+  it("根・節・格子・内容部品 28 種・つまみ 2 種・基本 6 部品の 39 部品が全部残る", () => {
+    expect(expected).toHaveLength(39)
     expect(findMissingComponents(document, expected)).toEqual([])
   })
 
@@ -279,7 +280,7 @@ describe("A2UI のカタログ文書", () => {
     expect(leaf).not.toContain('"kind"')
   })
 
-  it("書き手に見せる表は文書の 38 部品から外した基本の 5 部品を除いた 33 部品を持つ", () => {
+  it("書き手に見せる表は文書の 39 部品から外した基本の 5 部品を除いた 34 部品を持つ", () => {
     expect(Object.keys(REPORT_COMPONENT_SCHEMAS).toSorted()).toEqual(
       expected.filter((name) => !Object.hasOwn(REMOVED_BASIC_EXAMPLES, name)).toSorted(),
     )
@@ -389,6 +390,7 @@ describe("A2UI のカタログ文書", () => {
         "Samples",
         "CauseChain",
         "Claims",
+        "HaltPoint",
       ].toSorted(),
     )
   })

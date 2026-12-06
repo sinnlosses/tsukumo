@@ -57,7 +57,8 @@
   決定の一覧（`Decisions`）を足して `figureKind` の値に `decisions` が加わり、導出は常に `decision` にする。版は同じ。
   確認済みの場面（`Shots`）を足して `figureKind` の値に `shots` が加わり、導出は `Compare`・`Picture` と同じく `change` にする。版は同じ。
   計測値の分布（`Samples`）を足して `figureKind` の値に `samples` が加わり、導出は `measurement` にする。版は同じ。
-  原因の連鎖（`CauseChain`）を足して `figureKind` の値に `causeChain` が加わり、導出は `diagnosis` にする。版は同じ
+  原因の連鎖（`CauseChain`）を足して `figureKind` の値に `causeChain` が加わり、導出は `diagnosis` にする。版は同じ。
+  停止の状況（`HaltPoint`）を足して `figureKind` の値に `haltPoint` が加わり、導出は終わり方によらず `halt` にする。版は同じ
 - 版33: 部品の欄に `claimsQuestion`・`claimsSource` を足し、出典の有無に `Claims` の `source` と本文を含める（節に加えて主役の欄の部品も見る）。
   主役の欄の種類 `figureKind` の値に `claims` が加わり、導出は `research` にする
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
@@ -112,7 +113,7 @@
   `Row` に `chart` を並べると目盛りが揃わないため部品に上げた（梯子の 4。理由は `section-and-block.md` の `ChartGrid` の項）。
   `Section.children` に置け、`Report.figure` には置けない。見え方は疑似セッションの場面 `a2ui-chart-grid` で撮る
 
-## 選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・原因の連鎖の部品
+## 選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・原因の連鎖・停止の状況の部品
 
 - `OptionCompare`: 案を 2〜4 件、観点ごとの値と推奨か採否の印で比べる（案が列・観点が行）。同じ案の情報が `Compare`・`Picture`・`Matrix`・`Options` に分かれ、
   案ごとに読み合わせが要るため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の条件は `section-and-block.md` の `OptionCompare` の項。
@@ -134,8 +135,12 @@
   連鎖の段ごとに根拠と確度を持つ欄が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。欄と必須の材料・描く順は `section-and-block.md` の `CauseChain` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
   見え方は疑似セッションの場面 `a2ui-cause-chain`（3 段の連鎖と対処と除外した仮説を主役の欄・確定でない段を含む 2 段をセクション）で撮る
+- `HaltPoint`: 途中で止めた位置・原因と根拠・残したものと戻したもの・再開の条件を、名前と値の対の縦の並びで決まった順に置く。中断の報告が「狙いと今」の `Compare` と `Trace` に分かれ、
+  戻したものと再開の条件の置き場が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。欄と必須の材料・描く順は `section-and-block.md` の `HaltPoint` の項。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
+  見え方は疑似セッションの場面 `a2ui-halt-point`（終わり方が `stopped` で、停止の状況を主役の欄・お願いの選択肢を最下部）で撮る
 - 旧い引数の図の部品の一覧（`reportFigureSchema`）に入れず、部品名で主役の欄に指す部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
-  主役の欄の説明の句の対応表（`LEAD_PART_USES`）、対応する種類の `REQUEST_TEMPLATES` の第一候補をそろえる（ADR 0112 論点 9）
+  主役の欄の説明の句の対応表（`LEAD_PART_USES`）、対応する種類の `REQUEST_TEMPLATES` の第一候補をそろえる（対応する種類が無い部品は、第一候補に足さず `templateMissesOf` の外れの条件で除く。ADR 0112 論点 9）
 
 ## 部品を並べる配置の部品
 
@@ -276,6 +281,7 @@ HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と�
 `research`・`status` の第一候補には計測値の分布（`samples`）も入れ、計測の報告で計測値の分布を主役に置いても外れと数えない。
 同じ 2 つの第一候補の先頭には問いごとの所見（全部の項目が問いを持つ `claims`）を置き、調べものの報告で所見の一覧を主役に置いても外れと数えない。
 `diagnosis` の第一候補には原因の連鎖（`causeChain`）も入れ、不具合の診断で原因の連鎖を主役に置いても外れと数えない。
+停止の状況（`haltPoint`）は対応する種類を持たないので第一候補には足さず、主役に置いたレポートは種類によらず外れと数えない。
 対にならない題材（調べもの・時間の順・短い答え）は、無理に対へ寄せない。
 
 報告のパターン（`pattern`）は報告の種類とは別の値で、書き手は申告しない。主役の欄の部品から導き、使用記録にだけ残す（版の一覧の版29）。

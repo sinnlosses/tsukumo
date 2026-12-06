@@ -1,0 +1,110 @@
+{
+  "name": "a2ui-halt-point",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "メモの保存形式を新しい形式へ移行して（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-halt-point",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "task": {
+              "id": "GH-9010",
+              "name": "メモの保存形式の移行（架空）",
+              "outcome": "stopped",
+              "genre": "work"
+            },
+            "conclusion": [
+              "架空のメモの移行は、重複したキー 12 件で 4 段のうち 3 段目に止まった。",
+              "移行済みの 3,200 件は元に戻し、古い形式のまま読める。"
+            ],
+            "notDone": ["4 段目の「索引の作り直し」"],
+            "figure": "hp",
+            "children": ["s1"],
+            "favor": "重複した 12 件の扱いを選んでください。中身を確かめずに済むのは、新しいほうを残す案です。",
+            "favorOptions": [
+              {
+                "name": "新しいほうを残す",
+                "draft": "重複したメモは更新日時の新しいほうを残して移行を再開して。",
+                "result": "12 件の古いほうは別のファイルに退避する",
+                "recommended": true
+              },
+              {
+                "name": "両方を残す",
+                "draft": "重複したメモはキーに連番を付けて両方残し、移行を再開して。",
+                "result": "同じ題のメモが 2 件ずつ並ぶ"
+              },
+              {
+                "name": "一覧を見て決める",
+                "draft": "重複した 12 件の中身を一覧にして見せて。",
+                "result": "移行は止めたまま、1 件ずつ決める"
+              }
+            ],
+            "closing": {
+              "text": "重複の扱いを選んでくれたら、続きから再開するね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "hp",
+            "component": "HaltPoint",
+            "stoppedAt": "4 段のうち 3 段目「データの移行」の 3,201 件目",
+            "cause": "重複したキーが 12 件あり、一意の制約で移行が拒否された",
+            "evidence": "`logs/migrate.log:412` UNIQUE constraint failed: notes.key",
+            "kept": ["新しい形式の定義（中身は空）", "重複した 12 件の一覧 `tmp/duplicates.csv`"],
+            "reverted": ["移行済みの 3,200 件（検証で一致を確認）", "移行用に作った一時の索引"],
+            "needs": "重複した 12 件の扱いの決定（下のお願いの 3 案から選ぶ）"
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "止めるまでに試した手",
+            "children": ["tr"]
+          },
+          {
+            "id": "tr",
+            "component": "Trace",
+            "items": [
+              { "title": "古い形式の 3,212 件を読み出した", "status": "ok" },
+              {
+                "title": "新しい形式へ 1 件ずつ書き込んだ",
+                "status": "ng",
+                "supplement": "3,201 件目で一意の制約に当たって止まった"
+              },
+              { "title": "移行済みの 3,200 件を元に戻した", "status": "ok" },
+              { "title": "索引の作り直し", "status": "notStarted" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-halt-point",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

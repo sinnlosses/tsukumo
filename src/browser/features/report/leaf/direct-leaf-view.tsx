@@ -15,6 +15,7 @@ import { CompareLeaf } from "./compare-leaf.tsx"
 import { DecisionsLeaf } from "./decisions-leaf.tsx"
 import { DescriptionListLeaf } from "./description-list-leaf.tsx"
 import { GraphLeaf } from "./graph-leaf.tsx"
+import { HaltPointLeaf } from "./halt-point-leaf.tsx"
 import { ItemListLeaf } from "./item-list-leaf.tsx"
 import { MatrixLeaf } from "./matrix-leaf.tsx"
 import { MermaidLeaf } from "./mermaid-leaf.tsx"
@@ -54,6 +55,7 @@ const DIRECT_LEAF_VIEWS: ReadonlyMap<A2uiReportComponent["component"], DirectLea
   ["OptionCompare", OptionCompareLeaf],
   ["Decisions", DecisionsLeaf],
   ["CauseChain", CauseChainLeaf],
+  ["HaltPoint", HaltPointLeaf],
   ["Table", TableLeaf],
   ["Matrix", MatrixLeaf],
   ["Compare", CompareLeaf],

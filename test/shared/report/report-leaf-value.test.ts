@@ -262,6 +262,27 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("停止の状況は題を持たず、図の通し番号を取らない", () => {
+    const halt: LeafComponent = {
+      kind: "haltPoint",
+      stoppedAt: "架空の停止位置",
+      cause: "架空の原因",
+      evidence: "架空の根拠",
+      kept: [],
+      reverted: [],
+      needs: "架空の再開の条件",
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([halt, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "none" },
+      { kind: "figure", ordinal: 1 },
+    ])
+  })
+
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",

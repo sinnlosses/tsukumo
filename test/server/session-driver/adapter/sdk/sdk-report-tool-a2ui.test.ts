@@ -421,6 +421,41 @@ describe("a2ui の report の受理と差し戻し", () => {
     })
   })
 
+  describe("主役の欄の停止の状況", () => {
+    const halt = {
+      id: "hp",
+      component: "HaltPoint",
+      stoppedAt: "架空の移行の 3 段目",
+      cause: "架空の重複したキー",
+      evidence: "架空.log:12",
+      kept: [],
+      reverted: ["架空の移行済みの行"],
+      needs: "架空の重複の扱いの決定",
+    }
+    const withHalt = (part: object) => [
+      { ...omit(ROOT, ["figureNone"]), figure: "hp" },
+      ...VALID.slice(1),
+      part,
+    ]
+
+    it("残したものが空の並びの停止の状況は通り、主役の欄に描く", async () => {
+      const { reply, drawn } = await session().call(withHalt(halt))
+
+      expect(reply.isError).toBe(false)
+      expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
+        { component: "HaltPoint", kept: [], stoppedAt: "架空の移行の 3 段目" },
+      ])
+    })
+
+    it("戻したものの欠けた停止の状況は入力の検査で差し戻す", async () => {
+      const { reply, drawn } = await session().call(withHalt(omit(halt, ["reverted"])))
+
+      expect(reply.isError).toBe(true)
+      expect(reply.text).toContain("Input validation error")
+      expect(drawn).toBeUndefined()
+    })
+  })
+
   describe("主役の欄の所見の一覧", () => {
     const finding = { question: "架空の問い?", claim: "架空の所見", certainty: "confirmed" }
     const withClaims = (items: readonly object[]) => [

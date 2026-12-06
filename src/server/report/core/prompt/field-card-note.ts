@@ -20,7 +20,7 @@ export const REPORT_FIELD_CARD_NOTES = {
     "decision: 決めたこと → 理由と採らなかった案（options）→ 結果 → 未決。" +
     "research: 分かったこと → 根拠（出典か path:line）→ 何を意味するか → 確かめていないこと（claims）→ 次。" +
     "status は research、diagnosis・timeline・structure・screen は work の並び。" +
-    "stopped は種類によらず: どこで止まったか → 原因 → 残したものと戻したもの → 再開に要るもの（favor）。" +
+    "stopped は種類によらず主役を HaltPoint にし、利用者に頼むことは favor にも書く。" +
     "genre を省くと並びは縛らない。タスクに紐付かないターンでは task を省く。",
   workPlanClosing:
     "フェーズの閉じ方。同じ依頼で work_plan を渡したときは必ず入れる。" +
@@ -36,7 +36,7 @@ export const REPORT_FIELD_CARD_NOTES = {
     "checks の下・sections の上に「図1」として描かれ、sections の図の番号はそのあとに続く。" +
     "作業のレポートの最小の形は、ここに図1つと、sections に表か箇条書き。" +
     "主の図は種類で決まる: 画面は前後のスクリーンショット（前後の無い新しい画面で場面を並べるなら Shots）、数は前後を重ねた chart（同じ対象を繰り返し測った値の並びなら Samples）、構造は前後の構成図、不具合は前後と原因の流れ（原因の連鎖を段ごとの根拠と確度で書くなら CauseChain）、案の比較は OptionCompare（今と採ったあとの対なら compare）、決定の記録は Decisions、" +
-    "調べものは問いごとの所見（全部の項目に question を書いた Claims）、時間の順は分かったことの図1枚、止めたときは狙いと今、戻せない操作の前は今としたあと。" +
+    "調べものは問いごとの所見（全部の項目に question を書いた Claims）、時間の順は分かったことの図1枚、止めたときは HaltPoint、戻せない操作の前は今としたあと。" +
     "対の見出しは題材に合わせて読み替える（今｜採ったあと、狙い｜今、今｜したあと。compare の heading）。" +
     "調べものや短い答えのように対にならない題材は、無理に対へ寄せない。",
   retrospective:

@@ -35,6 +35,7 @@ import {
   claimsBlockSchema,
   codeBlockSchema,
   descriptionListBlockSchema,
+  haltPointBlockSchema,
   listBlockSchema,
   markdownBlockSchema,
   noteBlockSchema,
@@ -67,7 +68,7 @@ import { reportTermSchema } from "./report-term.ts"
 import { timelineBlockSchema } from "./timeline-block.ts"
 import { traceBlockSchema } from "./trace-block.ts"
 
-/** 部品名と schema。`writerBlockBranches` の 27 種と対応する。 */
+/** 部品名と schema。`writerBlockBranches` の 28 種と対応する。 */
 const LEAF_COMPONENTS = {
   Paragraph: leafComponent("Paragraph", textBlockSchema),
   ItemList: leafComponent("ItemList", listBlockSchema),
@@ -103,6 +104,7 @@ const LEAF_COMPONENTS = {
   ),
   Decisions: leafComponent("Decisions", decisionsBlockSchema),
   CauseChain: leafComponent("CauseChain", causeChainBlockSchema),
+  HaltPoint: leafComponent("HaltPoint", haltPointBlockSchema),
   Claims: leafComponent("Claims", claimsBlockSchema),
   Quote: leafComponent("Quote", quoteBlockSchema),
   DescriptionList: leafComponent("DescriptionList", descriptionListBlockSchema),
@@ -134,6 +136,7 @@ export const LEAF_COMPONENT_KINDS = {
   OptionCompare: optionCompareBlockSchema.shape.kind.value,
   Decisions: decisionsBlockSchema.shape.kind.value,
   CauseChain: causeChainBlockSchema.shape.kind.value,
+  HaltPoint: haltPointBlockSchema.shape.kind.value,
   Claims: claimsBlockSchema.shape.kind.value,
   Quote: quoteBlockSchema.shape.kind.value,
   DescriptionList: descriptionListBlockSchema.shape.kind.value,
@@ -169,6 +172,7 @@ export const LEAF_COMPONENT_USAGES = mapValues(
     OptionCompare: optionCompareBlockSchema,
     Decisions: decisionsBlockSchema,
     CauseChain: causeChainBlockSchema,
+    HaltPoint: haltPointBlockSchema,
     Claims: claimsBlockSchema,
     Quote: quoteBlockSchema,
     DescriptionList: descriptionListBlockSchema,
@@ -213,6 +217,7 @@ export const NON_DIAGRAM_PLACED_KINDS = [
   samplesBlockSchema.shape.kind.value,
   causeChainBlockSchema.shape.kind.value,
   claimsBlockSchema.shape.kind.value,
+  haltPointBlockSchema.shape.kind.value,
 ] as const
 
 /** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。旧い引数の図の部品のあとに、部品名で指す主役の部品が続く。 */
@@ -366,7 +371,7 @@ const OWN_COMPONENT_SCHEMAS = {
  */
 const WRITTEN_BASIC_PART_SCHEMAS = { Tabs: BASIC_PART_SCHEMAS.Tabs } as const
 
-/** 部品名と書き手が書く形。根・節・格子・内容部品 27 種・つまみ 2 種・`Tabs` の 33。 */
+/** 部品名と書き手が書く形。根・節・格子・内容部品 28 種・つまみ 2 種・`Tabs` の 34。 */
 export const REPORT_COMPONENT_SCHEMAS = {
   ...OWN_COMPONENT_SCHEMAS,
   ...WRITTEN_BASIC_PART_SCHEMAS,
@@ -374,7 +379,7 @@ export const REPORT_COMPONENT_SCHEMAS = {
 
 /**
  * 静的な一覧（式を初期値で評価した後）の部品 1 つの受理の形。
- * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 36 部品のどれか）。
+ * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 37 部品のどれか）。
  * 受け口で静的にする前の、書き手が書いた形は {@link REPORT_COMPONENT_SCHEMAS}。
  */
 export const a2uiReportComponentSchema = z.discriminatedUnion("component", [

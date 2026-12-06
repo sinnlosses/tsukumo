@@ -7,7 +7,7 @@ import {
   reportViolations,
 } from "../../../../../src/server/report/core/rules/report-violation.ts"
 import { a2uiReportComponentSchema } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { ReportGenre } from "../../../../../src/shared/report/report-task.ts"
+import { REPORT_GENRES, type ReportGenre } from "../../../../../src/shared/report/report-task.ts"
 import { reportInput } from "../../../../fixture/a2ui-report.ts"
 import { type ReportDraftInput, reportDraft } from "../../../../fixture/report-event.ts"
 
@@ -229,6 +229,27 @@ describe("依頼の型の雛形", () => {
     expect(
       missesOf({
         task: taskOf("diagnosis"),
+        components: z.array(a2uiReportComponentSchema).parse(components),
+      }),
+    ).toEqual([])
+  })
+
+  it.each(REPORT_GENRES)("%s の型で主役が停止の状況なら、figure の外れに数えない", (genre) => {
+    const components = reportInput({
+      figure: {
+        kind: "haltPoint",
+        stoppedAt: "架空の停止位置",
+        cause: "架空の原因",
+        evidence: "架空の根拠",
+        kept: [],
+        reverted: [],
+        needs: "架空の再開の条件",
+      },
+    }).components
+
+    expect(
+      missesOf({
+        task: taskOf(genre),
         components: z.array(a2uiReportComponentSchema).parse(components),
       }),
     ).toEqual([])

@@ -191,6 +191,15 @@ const LEAF_BLOCK_EXAMPLES = {
     fix: { text: "題の上限を 120 字にする", state: "proposed" },
     ruledOut: [{ hypothesis: "文字コードの崩れ", reason: "落ちた 8 件も UTF-8 で読めた" }],
   },
+  haltPoint: {
+    kind: "haltPoint",
+    stoppedAt: "架空の取り込みの 3 段目「保存」の 61 件目",
+    cause: "題が 80 字を超える行を保存が拒んだ",
+    evidence: "`intake.log:88` の上限超え",
+    kept: ["検査まで済んだ 120 件の一時ファイル"],
+    reverted: ["保存済みの 60 件"],
+    needs: "題の上限を 120 字に上げてよいかの判断",
+  },
   claims: {
     kind: "claims",
     items: [

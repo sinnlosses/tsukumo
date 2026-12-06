@@ -600,6 +600,30 @@ describe("reportUsageEntryOf", () => {
       expect(entry.pattern).toBe("diagnosis")
     })
 
+    it("主役の欄の停止の状況は種類を haltPoint で持ち、終わり方が finished でもパターンは halt", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          task: { kind: "task", id: "架空-1", name: "架空", outcome: "finished", genre: "work" },
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "haltPoint",
+                stoppedAt: "架空の停止位置",
+                cause: "架空の原因",
+                evidence: "架空の根拠",
+                kept: [],
+                reverted: [],
+                needs: "架空の再開の条件",
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "haltPoint" })
+      expect(entry.pattern).toBe("halt")
+    })
+
     it("主役の欄の問いごとの所見は種類を claims で持ち、パターンは research で、問いと出どころの欄と出典を数える", () => {
       const entry = usageEntryOf(
         reportEvent({

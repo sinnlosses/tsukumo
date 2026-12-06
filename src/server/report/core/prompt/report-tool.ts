@@ -92,6 +92,7 @@ const LEAD_PART_USES = {
   samples: "同じ対象を繰り返し測った値の並びは Samples",
   causeChain: "症状から根本の原因への連鎖は CauseChain",
   claims: "問いごとの所見と出どころは、全部の項目に question を書いた Claims",
+  haltPoint: "途中で止めた位置・原因・残したものと戻したもの・再開の条件は HaltPoint",
 } as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>
 
 /**

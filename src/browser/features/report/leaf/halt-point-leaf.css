@@ -1,0 +1,25 @@
+/* 停止の状況の「現在の状態」。器（halt-point）が 480px 以上なら残したものと戻したものを 2 列に並べ、狭いと縦に積む。 */
+/* 器の宣言は中身の幅を測らせないので、幅を決めないと 0 に縮む。 */
+[data-report-region] .halt-point {
+  container: halt-point / inline-size;
+  inline-size: 100%;
+}
+[data-report-region] .halt-point-state {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--inline-group);
+  row-gap: var(--stack-block);
+}
+[data-report-region] .halt-point-items {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+[data-report-region] .halt-point .halt-point-items > li {
+  margin: 0;
+}
+@container halt-point (min-width: 480px) {
+  [data-report-region] .halt-point-state {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

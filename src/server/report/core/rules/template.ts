@@ -77,7 +77,11 @@ function templateMissesOf(
   ) {
     misses.push("key-figures")
   }
-  if (figureKind !== "none" && !template.figures.some((figure) => figure === figureKind)) {
+  if (
+    figureKind !== "none" &&
+    figureKind !== "haltPoint" &&
+    !template.figures.some((figure) => figure === figureKind)
+  ) {
     misses.push("figure")
   }
   return misses

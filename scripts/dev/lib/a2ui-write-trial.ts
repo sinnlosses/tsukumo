@@ -126,6 +126,7 @@ const COMPONENT_PURPOSES = {
   OptionCompare: "案を列・観点を行に並べ、推奨か採否の印を付ける比較",
   Decisions: "論点ごとの決定・理由・決定者の一覧",
   CauseChain: "症状から根本の原因までの連鎖を段ごとの根拠と確度で並べる",
+  HaltPoint: "途中で止めた位置・原因と根拠・残したものと戻したもの・再開の条件",
   Claims: "確度つきの主張の並び",
   Quote: "引用の文と出典の1行",
   DescriptionList: "名前と値の対の並び",

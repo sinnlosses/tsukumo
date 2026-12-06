@@ -1,4 +1,4 @@
-// 文・並び・注記・ファイル・コード・段・確度つきの主張・原因の連鎖・逃げ道の部品の形。
+// 文・並び・注記・ファイル・コード・段・確度つきの主張・原因の連鎖・停止の状況・逃げ道の部品の形。
 
 import { z } from "zod"
 
@@ -242,6 +242,25 @@ export const causeChainBlockSchema = z
   })
   .describe(
     "症状から根本の原因までの連鎖を段ごとの根拠と確度で並べる。試した手の順と成否は Trace、名前のつながりは Graph、連鎖に入らない未確認の点は Claims",
+  )
+
+export const haltPointBlockSchema = z
+  .object({
+    kind: z.literal("haltPoint"),
+    stoppedAt: nonEmpty(z.string().trim()),
+    cause: nonEmpty(z.string().trim()),
+    evidence: nonEmpty(z.string().trim()),
+    kept: partCardNote(z.array(nonEmpty(z.string().trim())), "無ければ空の並び []"),
+    reverted: partCardNote(z.array(nonEmpty(z.string().trim())), "無ければ空の並び []"),
+    needs: partCardNote(
+      nonEmpty(z.string().trim()),
+      "再開の条件を1文。利用者が選ぶ・頼むことは favor にも書く",
+    ),
+    fold,
+    aside,
+  })
+  .describe(
+    "途中で止めた位置・原因と根拠・残したものと戻したもの・再開の条件。試した手の順と成否は Trace、狙いと今の対は Compare",
   )
 
 export const quoteBlockSchema = z.object({

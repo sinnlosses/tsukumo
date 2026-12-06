@@ -19,6 +19,7 @@ const PLACED_FIGURE_CASES = [
   ["samples", "measurement"],
   ["causeChain", "diagnosis"],
   ["claims", "research"],
+  ["haltPoint", "halt"],
 ] as const
 
 const OPTION_COMPARE_CASES = [
@@ -75,7 +76,8 @@ describe("reportPatternOf", () => {
         reportPatternOf({ kind: "chart" }, outcome),
         reportPatternOf({ kind: "none", reason: "short-answer" }, outcome),
         reportPatternOf({ kind: "none", reason: "no-shape" }, outcome),
-      ]).toEqual(["measurement", "answer", "none"])
+        reportPatternOf({ kind: "haltPoint" }, outcome),
+      ]).toEqual(["measurement", "answer", "none", "halt"])
     },
   )
 })

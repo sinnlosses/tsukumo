@@ -112,6 +112,15 @@ const LEAVES: Readonly<Record<string, unknown>> = {
     ],
     ruledOut: [],
   },
+  haltPoint: {
+    kind: "haltPoint",
+    stoppedAt: "架空の停止位置",
+    cause: "架空の原因",
+    evidence: "架空の根拠",
+    kept: ["架空の残したもの"],
+    reverted: [],
+    needs: "架空の再開の条件",
+  },
   claims: {
     kind: "claims",
     items: [{ certainty: "confirmed", claim: "架空", basis: "", howToVerify: "" }],
