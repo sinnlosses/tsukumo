@@ -2,7 +2,7 @@
    1行目に語（左）と割合（右）、2行目に細い棒。 */
 .usage-meter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: baseline;
   gap: var(--stack-tight) var(--inline-control);
   padding: var(--stack-block) var(--inline-tight);
@@ -23,11 +23,14 @@
   font-size: var(--font-label);
   white-space: nowrap;
 }
-/* 割合は数字が主。等幅で桁が動いても読みやすくする。 */
+/* 割合は数字が主。等幅で桁が動いても読みやすくする。
+   cmux の WebKit は `page-base.css` の `overflow-wrap: anywhere` を受けた割合の列を1字幅まで縮め、「12%」を縦に積むか隣へはみ出させる。
+   列を `max-content` にし、割合を折らない。 */
 .usage-meter-value {
   font-family: var(--font-mono);
   font-size: var(--font-label);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* 縦の線（`.usage-meter-compact`）は棒の上下へ少しはみ出す。 */
 .usage-meter-track {
