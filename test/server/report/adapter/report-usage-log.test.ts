@@ -307,15 +307,18 @@ describe("createReportUsageLog", () => {
     expect(keysOf(record)).not.toContain("noneReason")
   })
 
-  it("主役の欄に選択肢の比較を置いた行は、figureKind が optionCompare のまま行の形の検査を通る", async () => {
-    const log = createReportUsageLog(root())
+  it.each(["optionCompare", "decisions"] as const)(
+    "主役の欄に図でない主役の部品を置いた行は、figureKind が %s のまま行の形の検査を通る",
+    async (figureKind) => {
+      const log = createReportUsageLog(root())
 
-    log.append(entry(at(9, 0), "claude-session-1", { figureKind: "optionCompare" }))
-    await log.flush()
+      log.append(entry(at(9, 0), "claude-session-1", { figureKind }))
+      await log.flush()
 
-    const [record] = readLines("2026-09-22.jsonl")
-    expect(reportUsageRecordSchema.parse(record)).toMatchObject({ figureKind: "optionCompare" })
-  })
+      const [record] = readLines("2026-09-22.jsonl")
+      expect(reportUsageRecordSchema.parse(record)).toMatchObject({ figureKind })
+    },
+  )
 
   it("差し戻しの行は同じ日付ファイルに入り、鍵は版・種類・日時・セッションID・差し戻しの名前・引数の字数・引き継いだ欄の名前・型の渡し方だけ", async () => {
     const log = createReportUsageLog(root())

@@ -48,4 +48,5 @@ const PATTERN_OF_FIGURE_KIND = {
   mermaid: "structure",
   svg: "structure",
   timeline: "timeline",
+  decisions: "decision",
 } as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>

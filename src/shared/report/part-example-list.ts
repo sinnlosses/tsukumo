@@ -147,6 +147,25 @@ const LEAF_BLOCK_EXAMPLES = {
       },
     ],
   },
+  decisions: {
+    kind: "decisions",
+    title: "架空の取り込みの2つの論点",
+    items: [
+      {
+        topic: "上限の値",
+        decision: "60 件にする",
+        reason: "120 件の架空の入力で切れなかった",
+        by: "user",
+        rejected: [{ name: "上限なし", reason: "1回の待ちが読めない" }],
+      },
+      {
+        topic: "失敗の知らせ方",
+        decision: "一覧の頭に1行で出す",
+        reason: "作業を止めずに件数だけを伝えられる",
+        by: "delegated",
+      },
+    ],
+  },
   claims: {
     kind: "claims",
     items: [

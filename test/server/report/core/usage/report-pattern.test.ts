@@ -14,6 +14,7 @@ const PLACED_FIGURE_CASES = [
   ["mermaid", "structure"],
   ["svg", "structure"],
   ["timeline", "timeline"],
+  ["decisions", "decision"],
 ] as const
 
 const OPTION_COMPARE_CASES = [

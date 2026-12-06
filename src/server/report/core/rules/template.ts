@@ -50,7 +50,10 @@ const REQUEST_TEMPLATES = {
   timeline: { wantsKeyFigures: true, figures: ["timeline", "chart"] },
   structure: { wantsKeyFigures: true, figures: ["compare", "graph", "image"] },
   screen: { wantsKeyFigures: false, figures: ["compare", "image"] },
-  decision: { wantsKeyFigures: true, figures: ["compare", "graph", "plot", "optionCompare"] },
+  decision: {
+    wantsKeyFigures: true,
+    figures: ["compare", "graph", "plot", "optionCompare", "decisions"],
+  },
   research: { wantsKeyFigures: true, figures: ["chart", "plot"] },
   status: { wantsKeyFigures: true, figures: ["chart", "plot"] },
   work: { wantsKeyFigures: false, figures: ["compare", "image", "graph"] },

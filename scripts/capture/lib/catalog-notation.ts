@@ -190,6 +190,16 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-decisions",
+    scene: "a2ui-decisions",
+    label: "決定の一覧を主役の欄に置いた決定の記録（4 つの論点・決定者の 3 値）",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-row-card-status",
     scene: "a2ui-row-card-status",
     label: "数とコマンドの左右を 1 枚の枠に入れ、区分の下に表（a2ui）",

@@ -5,6 +5,7 @@ import { z } from "zod"
 import { plotBlockSchema } from "./figure-grammar.ts"
 import {
   compareBlockSchema,
+  decisionsBlockSchema,
   matrixBlockSchema,
   optionCompareBlockSchema,
   optionsBlockSchema,
@@ -63,6 +64,7 @@ const writerBlockBranches = [
   namedTimeline,
   optionsBlockSchema,
   optionCompareBlockSchema,
+  decisionsBlockSchema,
   claimsBlockSchema,
   quoteBlockSchema,
   descriptionListBlockSchema,

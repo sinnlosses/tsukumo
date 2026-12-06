@@ -11,6 +11,7 @@ import { ChartLeaf } from "./chart-leaf.tsx"
 import { ClaimsLeaf } from "./claims-leaf.tsx"
 import { CodeLeaf } from "./code-leaf.tsx"
 import { CompareLeaf } from "./compare-leaf.tsx"
+import { DecisionsLeaf } from "./decisions-leaf.tsx"
 import { DescriptionListLeaf } from "./description-list-leaf.tsx"
 import { GraphLeaf } from "./graph-leaf.tsx"
 import { ItemListLeaf } from "./item-list-leaf.tsx"
@@ -48,6 +49,7 @@ const DIRECT_LEAF_VIEWS: ReadonlyMap<A2uiReportComponent["component"], DirectLea
   ["Note", NoteLeaf],
   ["Options", OptionsLeaf],
   ["OptionCompare", OptionCompareLeaf],
+  ["Decisions", DecisionsLeaf],
   ["Table", TableLeaf],
   ["Matrix", MatrixLeaf],
   ["Compare", CompareLeaf],

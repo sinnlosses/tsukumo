@@ -148,6 +148,32 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("題を持つ決定の一覧は、図の通し番号を取る", () => {
+    const decisions: LeafComponent = {
+      kind: "decisions",
+      title: "架空の決定",
+      items: [
+        {
+          topic: "架空の論点",
+          decision: "架空の決定",
+          reason: "架空の理由",
+          by: "user",
+          rejected: [],
+        },
+      ],
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([table(), decisions, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "table", ordinal: 1 },
+      { kind: "figure", ordinal: 1 },
+      { kind: "figure", ordinal: 2 },
+    ])
+  })
+
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",

@@ -1,11 +1,18 @@
-// 表・対応表・見比べ・数・候補の採否・選択肢の比較の塊の形。
+// 表・対応表・見比べ・数・候補の採否・選択肢の比較・決定の一覧の塊の形。
 
 import { isPlainObject } from "remeda"
 import { z } from "zod"
 
 import { partCardNote } from "./part-card-note.ts"
 import { compareSideSchema } from "./report-block-diagram.ts"
-import { aside, type DeepReadonly, fold, inlineText, omittable } from "./report-block-field.ts"
+import {
+  aside,
+  type DeepReadonly,
+  fold,
+  inlineText,
+  nonEmpty,
+  omittable,
+} from "./report-block-field.ts"
 
 export const REPORT_CELL_STATUSES = ["ok", "warn", "ng"] as const
 
@@ -266,7 +273,7 @@ export const optionsBlockSchema = z
     aside,
   })
   .describe(
-    "候補を比べて採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると差し戻す）。書いた順に1始まりの番号を振って描く。案を観点ごとに比べて採否を付けるなら OptionCompare",
+    "候補を比べて採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると差し戻す）。書いた順に1始まりの番号を振って描く。案を観点ごとに比べて採否を付けるなら OptionCompare、論点が複数で決定者を残すなら Decisions",
   )
 
 const OPTION_COMPARE_VERDICTS = ["recommend", "adopt", "reject"] as const
@@ -351,3 +358,41 @@ export function addOptionCompareIssues(
 export function isDecidedOption(option: { readonly verdict?: OptionCompareVerdict }): boolean {
   return option.verdict === "adopt" || option.verdict === "reject"
 }
+
+const DECISION_DECIDERS = ["user", "delegated", "writer"] as const
+
+export const decisionsBlockSchema = z
+  .object({
+    kind: z.literal("decisions"),
+    title: inlineText,
+    items: z
+      .array(
+        z.object({
+          topic: nonEmpty(z.string().trim()),
+          decision: nonEmpty(z.string().trim()),
+          reason: nonEmpty(z.string().trim()),
+          by: partCardNote(
+            z.enum(DECISION_DECIDERS),
+            "user は利用者が決めた・delegated は利用者に任されて書き手が決めた・writer は書き手が聞かずに決めた",
+          ),
+          rejected: partCardNote(
+            omittable(
+              z.array(
+                z.object({
+                  name: nonEmpty(z.string().trim()),
+                  reason: nonEmpty(z.string().trim()),
+                }),
+              ),
+              [],
+            ),
+            "採らなかった案と理由。無ければ省く",
+          ),
+        }),
+      )
+      .min(1),
+    fold,
+    aside,
+  })
+  .describe(
+    "論点ごとの決定・理由・決定者を並べる。1つの論点の候補と理由だけなら Options、案を観点で比べるなら OptionCompare",
+  )

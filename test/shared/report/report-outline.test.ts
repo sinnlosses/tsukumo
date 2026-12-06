@@ -87,6 +87,29 @@ describe("reportFigureOf", () => {
     },
   )
 
+  it("決定の一覧は種類だけの decisions を返す", () => {
+    const decisions: A2uiReportComponent = {
+      id: "f1",
+      component: "Decisions",
+      title: "架空の決定",
+      items: [
+        {
+          topic: "架空の論点",
+          decision: "架空の決定",
+          reason: "架空の理由",
+          by: "writer",
+          rejected: [],
+        },
+      ],
+      fold: "",
+      aside: "",
+    }
+
+    expect(reportFigureOf([report({ figure: "f1" }, []), decisions])).toEqual({
+      kind: "decisions",
+    })
+  })
+
   it("figureNone は理由つきの none を返す", () => {
     const root: A2uiReportComponent = {
       id: "root",

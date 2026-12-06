@@ -113,9 +113,10 @@ describe("依頼の型の雛形", () => {
     ).toEqual([])
   })
 
-  it("判断の型で主役が選択肢の比較なら、figure の外れに数えない", () => {
-    const components = reportInput({
-      figure: {
+  it.each([
+    [
+      "選択肢の比較",
+      {
         kind: "optionCompare",
         title: "架空の2案",
         options: [
@@ -124,7 +125,17 @@ describe("依頼の型の雛形", () => {
         ],
         criteria: [{ name: "架空の観点", values: ["架空の値", "架空の値"] }],
       },
-    }).components
+    ],
+    [
+      "決定の一覧",
+      {
+        kind: "decisions",
+        title: "架空の決定",
+        items: [{ topic: "架空の論点", decision: "架空の決定", reason: "架空の理由", by: "user" }],
+      },
+    ],
+  ] as const)("判断の型で主役が%sなら、figure の外れに数えない", (_, figure) => {
+    const components = reportInput({ figure }).components
 
     expect(
       missesOf({

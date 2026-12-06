@@ -98,6 +98,11 @@ const LEAVES: Readonly<Record<string, unknown>> = {
     ],
     criteria: [{ name: "架空の観点", values: ["架空の値", { status: "ok", text: "架空の可" }] }],
   },
+  decisions: {
+    kind: "decisions",
+    title: "架空の決定",
+    items: [{ topic: "架空の論点", decision: "架空の決定", reason: "架空の理由", by: "user" }],
+  },
   claims: {
     kind: "claims",
     items: [{ certainty: "confirmed", claim: "架空", basis: "", howToVerify: "" }],

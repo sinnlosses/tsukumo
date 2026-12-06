@@ -2,7 +2,7 @@
 
 ステータス: **正典**。入口は `docs/glossary.md`（用語集の方針と、子のファイルの一覧）。
 
-責務: レポートの本文の組み立ての用語（セクション・部品・形の名前・確度つきの主張・選択肢の比較・欄外注の列・出典の番号札・用語の注）と、メインビューのやり取りの列・質問の選択肢の比較の用語を持つ。
+責務: レポートの本文の組み立ての用語（セクション・部品・形の名前・確度つきの主張・選択肢の比較・決定の一覧・欄外注の列・出典の番号札・用語の注）と、メインビューのやり取りの列・質問の選択肢の比較の用語を持つ。
 読む時: レポートの本文のセクション・部品とその欄を指す語の表記に迷ったとき。
 直す時: この範囲の用語を足す・識別子を変えるとき（用語はこの子に足し、親には足さない）。
 
@@ -23,7 +23,7 @@
 ### 部品
 
 - **英語識別子**: `LeafComponent`（`src/shared/report/report-block.ts`）/ `kind`（`text` / `list` /
-  `table` / `matrix` / `compare`（`relation` で対等と前後を選ぶ）/ `note` / `stats` / `code` / `mermaid` / `graph`（`source` の1行1エッジの記法で受ける flowchart。行頭の `+ ` / `- ` / `~ ` が足した・消した・変えたの印。ノードだけの行は `名前 | 説明` で説明の1行を足せ、分岐・合流・囲み・点線の無い5ノード以下の一本道はカードの連鎖で描く）/ `chart` / `timeline`（時刻の軸に行ごとの帯・延びた分・出来事を並べる図。延び・出来事・一点の無い区間の長さの比べは `chart` の `span`）/ `svg`（座標つきの図形で書く図）/ `plot`（図の申告。`question`〔読者がその図で決めること。全角60字以内の1文〕・`data`〔列の並び。各列は `name`・`type`〔`N` 名義 / `O` 順序 / `T` 時間 / `Q` 量〕・`values`〕・`relation`〔`compare`・`rank`・`part`・`trend`・`change`・`distribution`・`correlate`・`range` の8語〕と任意の `form`〔形の上書き〕を受け、色・座標は書かせない。形は下の「図の決定表」が決め、形ごとの描き方が入るまでは `data` を表として描く）/ `options` / `optionCompare`（下の「選択肢の比較」）/ `claims`（確度つきの主張）/ `image`（画面の画像）/ `markdown`。旧い記録にだけ `row`〔2〜4 個の部品を横に並べる〕と `panel`〔`title` つきの枠〕があり、復元が `Row`・`Card` に組み直す）/ `fold`（畳むときの見出し）/ `aside`（部品の欄外注。下の「欄外注の列」）/
+  `table` / `matrix` / `compare`（`relation` で対等と前後を選ぶ）/ `note` / `stats` / `code` / `mermaid` / `graph`（`source` の1行1エッジの記法で受ける flowchart。行頭の `+ ` / `- ` / `~ ` が足した・消した・変えたの印。ノードだけの行は `名前 | 説明` で説明の1行を足せ、分岐・合流・囲み・点線の無い5ノード以下の一本道はカードの連鎖で描く）/ `chart` / `timeline`（時刻の軸に行ごとの帯・延びた分・出来事を並べる図。延び・出来事・一点の無い区間の長さの比べは `chart` の `span`）/ `svg`（座標つきの図形で書く図）/ `plot`（図の申告。`question`〔読者がその図で決めること。全角60字以内の1文〕・`data`〔列の並び。各列は `name`・`type`〔`N` 名義 / `O` 順序 / `T` 時間 / `Q` 量〕・`values`〕・`relation`〔`compare`・`rank`・`part`・`trend`・`change`・`distribution`・`correlate`・`range` の8語〕と任意の `form`〔形の上書き〕を受け、色・座標は書かせない。形は下の「図の決定表」が決め、形ごとの描き方が入るまでは `data` を表として描く）/ `options` / `optionCompare`（下の「選択肢の比較」）/ `decisions`（下の「決定の一覧」）/ `claims`（確度つきの主張）/ `image`（画面の画像）/ `markdown`。旧い記録にだけ `row`〔2〜4 個の部品を横に並べる〕と `panel`〔`title` つきの枠〕があり、復元が `Row`・`Card` に組み直す）/ `fold`（畳むときの見出し）/ `aside`（部品の欄外注。下の「欄外注の列」）/
   欄の `from` / `to`（表のセルの前後）・`tag`（表のセルの列挙型のバッジ。同じ字は同じ色）・`emphasis`（表の行の強調。`{ cells, emphasis: true }`で3行まで。超えれば差し戻し）・`detail`（表の行の詳しい中身。`{ cells, detail }` で書き、開け閉めの印で開いて読む）・`depth`（表の行の字下げの段。`{ cells, depth }` で 1〜3 を書き、子を親の直下に1段深く置く）・`best`（表の行の最良のセルの列。`{ cells, best }` で 0 始まりの位置を書き、◆の印が付く。範囲外は差し戻し）・`before`（`stats` の前の値）・`total`（`stats` の全体の数）・`change`（`stats` の前との差の字）・`keyFigures`（`report` の欄。結論の直下に並べる 3〜4 個の数のカードで、項目の形は `stats` の `items` と同じ。部品の欄ではない）・`label`（`list` の項目の名前）・
   `flow`（`list` の `style` の一本道の流れ）・`cards`（`list` の `style` の並列の区画。2〜4項目を横に並べる）・`sides`（`compare` の2つの側。`heading` と `points`）・
   `before` / `after`（旧い `beforeAfter` の前の側と後の側。受け口が `compare` の `sides` に書き換える。`kind` が `image`〔`path`と任意の `region`（変わった場所の枠。% の `left`・`top`・`width`・`height`）〕/ `code`〔`language`・`source`〕/ `points` / `mermaid`〔`source`〕/ `svg`〔`width`・`height`・`shapes`〕の合併型）・
@@ -48,7 +48,7 @@
   **欄**は事実か判定を言うものだけで（前後の値・名前・流れ・判定）、描き方は tsukumo がその意味から決める。
   段ごとに文が要る一本道は `list` の `flow`、一本道でも段の名前が短ければ・分岐・合流があれば `graph`（`source` の1行1エッジの記法〔`A -> B: 語`。ノードだけの行は `名前 | 説明`〕で渡し、ID とラベルの引用符は tsukumo が組む。`sequenceDiagram`・`stateDiagram-v2` の 2 種だけが `mermaid`）
 - **避ける言い方**: 塊（以前の呼び名）、ブロック（Markdown の block と紛れる）、要素（HTML の要素と紛れる）、`options` を
-  「選択肢の比較」と呼ぶこと（`OptionCompare` の部品の名前と紛れる。`options` は「候補の比較」）
+  「選択肢の比較」や「決定の一覧」と呼ぶこと（`OptionCompare`・`Decisions` の部品の名前と紛れる。`options` は「候補の比較」）
 
 ### 形の名前
 
@@ -91,6 +91,16 @@
 - **注記**: 観点ごとの値の数は案の数と同じ。推奨は1案まで。採用か不採用の印を1つでも使うなら全部の案に採用か不採用を付け、推奨と混ぜない
   （3つとも入力の検査で落とす）。決定は ADR 0112 論点 6
 - **避ける言い方**: 候補の比較（`options` の呼び名）、比較表
+
+### 決定の一覧
+
+- **英語識別子**: `Decisions`（部品名）/ `decisions`（`kind`。`src/shared/report/report-block-comparison.ts` の `decisionsBlockSchema`）/
+  欄 `items`（論点の並び。`topic` 論点・`decision` 決定・`reason` 理由・`by` 決定者・`rejected` 不採用の案〔`name`・`reason` の並び〕）。
+  `by` の値は `user`（利用者が決めた）・`delegated`（利用者に任されて書き手が決めた）・`writer`（書き手が聞かずに決めた）
+- **定義**: **論点ごとに決定・理由・不採用の案・決定者を 1 行に揃え、論点の数だけ縦に積む部品。** 主役の欄にもセクションにも配置できる
+- **注記**: 論点・決定・理由・決定者は必須で、欠けた形と空の文字列は入力の検査で落とす。不採用の案は省ける。
+  1 つの論点の候補と理由だけなら `options`、案を観点で比べるなら `optionCompare`。決定は ADR 0112 論点 6
+- **避ける言い方**: 決定表（図の決定表 `figureDecision` と紛れる）、決定ログ
 
 ### 欄外注の列
 

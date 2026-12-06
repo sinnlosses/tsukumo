@@ -10,6 +10,7 @@ import { partCardNote } from "./part-card-note.ts"
 import {
   addOptionCompareIssues,
   compareBlockSchema,
+  decisionsBlockSchema,
   keyFiguresSchema,
   matrixBlockSchema,
   optionCompareBlockSchema,
@@ -62,7 +63,7 @@ import { reportTermSchema } from "./report-term.ts"
 import { timelineBlockSchema } from "./timeline-block.ts"
 import { traceBlockSchema } from "./trace-block.ts"
 
-/** 部品名と schema。`writerBlockBranches` の 23 種と対応する。 */
+/** 部品名と schema。`writerBlockBranches` の 24 種と対応する。 */
 const LEAF_COMPONENTS = {
   Paragraph: leafComponent("Paragraph", textBlockSchema),
   ItemList: leafComponent("ItemList", listBlockSchema),
@@ -96,6 +97,7 @@ const LEAF_COMPONENTS = {
   OptionCompare: leafComponent("OptionCompare", optionCompareBlockSchema).superRefine(
     addOptionCompareIssues,
   ),
+  Decisions: leafComponent("Decisions", decisionsBlockSchema),
   Claims: leafComponent("Claims", claimsBlockSchema),
   Quote: leafComponent("Quote", quoteBlockSchema),
   DescriptionList: leafComponent("DescriptionList", descriptionListBlockSchema),
@@ -123,6 +125,7 @@ export const LEAF_COMPONENT_KINDS = {
   Timeline: timelineBlockSchema.shape.kind.value,
   Options: optionsBlockSchema.shape.kind.value,
   OptionCompare: optionCompareBlockSchema.shape.kind.value,
+  Decisions: decisionsBlockSchema.shape.kind.value,
   Claims: claimsBlockSchema.shape.kind.value,
   Quote: quoteBlockSchema.shape.kind.value,
   DescriptionList: descriptionListBlockSchema.shape.kind.value,
@@ -154,6 +157,7 @@ export const LEAF_COMPONENT_USAGES = mapValues(
     Timeline: timelineBlockSchema,
     Options: optionsBlockSchema,
     OptionCompare: optionCompareBlockSchema,
+    Decisions: decisionsBlockSchema,
     Claims: claimsBlockSchema,
     Quote: quoteBlockSchema,
     DescriptionList: descriptionListBlockSchema,
@@ -189,7 +193,10 @@ const DIAGRAM_FIGURE_SCHEMAS = [
 ] as const
 
 /** 主役の欄に置ける、図でない内容部品の `kind`。 */
-export const NON_DIAGRAM_PLACED_KINDS = [optionCompareBlockSchema.shape.kind.value] as const
+export const NON_DIAGRAM_PLACED_KINDS = [
+  optionCompareBlockSchema.shape.kind.value,
+  decisionsBlockSchema.shape.kind.value,
+] as const
 
 /** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。図の部品のあとに図でない主役の部品が続く。 */
 export const PLACED_FIGURE_KINDS = [
@@ -341,7 +348,7 @@ const OWN_COMPONENT_SCHEMAS = {
  */
 const WRITTEN_BASIC_PART_SCHEMAS = { Tabs: BASIC_PART_SCHEMAS.Tabs } as const
 
-/** 部品名と書き手が書く形。根・節・格子・内容部品 23 種・つまみ 2 種・`Tabs` の 29。 */
+/** 部品名と書き手が書く形。根・節・格子・内容部品 24 種・つまみ 2 種・`Tabs` の 30。 */
 export const REPORT_COMPONENT_SCHEMAS = {
   ...OWN_COMPONENT_SCHEMAS,
   ...WRITTEN_BASIC_PART_SCHEMAS,

@@ -1,0 +1,101 @@
+{
+  "name": "a2ui-decisions",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "ノートの同期の衝突の扱いを決めたので、論点ごとに記録して（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-decisions",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の決定: 同期の衝突は段落ごとに比べ、新しい編集を採って古い編集は履歴に残す。",
+              "4 つの論点のうち 2 つは利用者が決め、残りは書き手が選んだ。保存期間は未確認。"
+            ],
+            "figure": "dc",
+            "children": ["s1"],
+            "closing": {
+              "text": "保存期間だけ確かめてね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "dc",
+            "component": "Decisions",
+            "title": "4 つの論点の決定と決定者",
+            "items": [
+              {
+                "topic": "衝突の単位",
+                "decision": "段落ごとに比較する",
+                "reason": "ノート単位では、同時に編集した別の段落が失われる",
+                "by": "user",
+                "rejected": [
+                  { "name": "ノート単位", "reason": "片方の編集が全部消える" },
+                  { "name": "文字単位", "reason": "実装の規模が約 3 倍" }
+                ]
+              },
+              {
+                "topic": "勝敗の決定",
+                "decision": "新しい編集を採用し、古い編集は履歴に残す",
+                "reason": "どちらの編集も失われず、後から戻せる",
+                "by": "user"
+              },
+              {
+                "topic": "通知の方法",
+                "decision": "ノートの上部の帯で 1 回だけ通知する",
+                "reason": "作業を止めずに、衝突があった事実だけを伝えられる",
+                "by": "delegated"
+              },
+              {
+                "topic": "履歴の保存期間",
+                "decision": "30 日間",
+                "reason": "今の履歴の保存期間と同じ値に揃えた",
+                "by": "writer",
+                "rejected": [{ "name": "無期限", "reason": "保存の容量を見積もれていない" }]
+              }
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "保存期間だけが未確認",
+            "children": ["p1"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "履歴の保存期間は書き手が今の値に揃えただけで、容量の見積もりはまだ無い。ほかの 3 つの論点は、利用者の決定か委任の範囲に収まる。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-decisions",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

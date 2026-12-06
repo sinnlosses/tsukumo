@@ -1,3 +1,4 @@
+import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import { REPORT_COMPONENT_SCHEMAS } from "../../../src/shared/report/a2ui-report-catalog.ts"
@@ -70,5 +71,53 @@ describe("OptionCompare の入力の検査", () => {
     expect(parsed(optionCompare([option("案A")])).success).toBe(false)
     expect(parsed(optionCompare(five)).success).toBe(false)
     expect(parsed(optionCompare([option("案A"), option("案B")], [])).success).toBe(false)
+  })
+})
+
+const decisionItem = {
+  topic: "架空の論点",
+  decision: "架空の決定",
+  reason: "架空の理由",
+  by: "user",
+}
+
+const decisions = (items: readonly object[]) => ({
+  id: "dc",
+  component: "Decisions",
+  title: "架空の決定の一覧",
+  items,
+})
+
+const parsedDecisions = (value: unknown) => REPORT_COMPONENT_SCHEMAS.Decisions.safeParse(value)
+
+describe("Decisions の入力の検査", () => {
+  it("不採用の案つきの件は通り、不採用の案を省いた件は空の並びとして読む", () => {
+    const result = parsedDecisions(
+      decisions([
+        { ...decisionItem, rejected: [{ name: "架空の案", reason: "架空の退けた理由" }] },
+        { ...decisionItem, by: "writer" },
+      ]),
+    )
+
+    expect(result.data?.items.map((item) => item.rejected)).toEqual([
+      [{ name: "架空の案", reason: "架空の退けた理由" }],
+      [],
+    ])
+  })
+
+  it.each(["topic", "decision", "reason", "by"] as const)("%s が欠けた件は落ちる", (field) => {
+    expect(parsedDecisions(decisions([omit(decisionItem, [field])])).success).toBe(false)
+  })
+
+  it.each([
+    ["論点が空白だけ", { ...decisionItem, topic: "  " }],
+    ["不採用の案の理由が空", { ...decisionItem, rejected: [{ name: "架空の案", reason: "" }] }],
+    ["決定者が 3 値の外", { ...decisionItem, by: "team" }],
+  ] as const)("%sの件は落ちる", (_, item) => {
+    expect(parsedDecisions(decisions([item])).success).toBe(false)
+  })
+
+  it("論点が 1 件も無ければ落ちる", () => {
+    expect(parsedDecisions(decisions([])).success).toBe(false)
   })
 })

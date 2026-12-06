@@ -474,6 +474,27 @@ describe("reportUsageEntryOf", () => {
       ])
       expect([proposed.pattern, decided.pattern]).toEqual(["proposal", "decision"])
     })
+
+    it("主役の欄の決定の一覧は種類を decisions で持ち、パターンは decision", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "decisions",
+                title: "架空の決定",
+                items: [
+                  { topic: "架空の論点", decision: "架空の決定", reason: "架空の理由", by: "user" },
+                ],
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "decisions" })
+      expect(entry.pattern).toBe("decision")
+    })
   })
 })
 

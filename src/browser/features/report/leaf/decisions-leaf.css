@@ -1,0 +1,68 @@
+/* 決定の一覧。器（decisions）が狭いと、行ごとに論点と決定者の印を 1 行目に並べ、決定・理由・不採用の案をその下に置く。
+   器が 560px 以上なら、一覧を 論点・本文・印 の 3 列にし、行と行の中身が subgrid で列を共有して論点の列の幅を全行で揃える。 */
+/* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
+[data-report-region] .decisions {
+  container: decisions / inline-size;
+  inline-size: 100%;
+}
+[data-report-region] .decisions-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0;
+  row-gap: var(--stack-block);
+}
+[data-report-region] .decisions-row,
+[data-report-region] .decisions-content {
+  display: grid;
+  grid-column: 1 / -1;
+}
+[data-report-region] .decisions-row {
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 0;
+  row-gap: var(--stack-block);
+}
+[data-report-region] .decisions-rule {
+  grid-column: 1 / -1;
+}
+[data-report-region] .decisions-content {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "topic by"
+    "body body";
+  column-gap: var(--inline-control);
+  row-gap: var(--stack-tight);
+  align-items: start;
+}
+[data-report-region] .decisions-topic {
+  grid-area: topic;
+}
+[data-report-region] .decisions-body {
+  display: grid;
+  grid-area: body;
+  row-gap: var(--stack-tight);
+}
+[data-report-region] .decisions-by {
+  grid-area: by;
+  justify-self: end;
+}
+[data-report-region] .decisions-rejected {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--inline-control);
+  align-items: baseline;
+}
+@container decisions (min-width: 560px) {
+  [data-report-region] .decisions-list {
+    grid-template-columns: fit-content(10em) minmax(0, 1fr) auto;
+    column-gap: var(--inline-group);
+  }
+  [data-report-region] .decisions-row {
+    grid-template-columns: subgrid;
+    column-gap: var(--inline-group);
+  }
+  [data-report-region] .decisions-content {
+    grid-template-columns: subgrid;
+    grid-template-areas: "topic body by";
+    column-gap: var(--inline-group);
+  }
+}

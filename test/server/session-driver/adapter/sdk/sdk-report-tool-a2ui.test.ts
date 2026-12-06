@@ -286,6 +286,33 @@ describe("a2ui の report の受理と差し戻し", () => {
     ])
   })
 
+  it("主役の欄に決定の一覧を置いた一覧は通り、決定者が 3 値の外なら入力の検査で差し戻す", async () => {
+    const withDecisions = (by: string) => [
+      { ...omit(ROOT, ["figureNone"]), figure: "dc" },
+      ...VALID.slice(1),
+      {
+        id: "dc",
+        component: "Decisions",
+        title: "架空の2つの論点",
+        items: [
+          { topic: "架空の論点1", decision: "架空の決定1", reason: "架空の理由1", by: "user" },
+          { topic: "架空の論点2", decision: "架空の決定2", reason: "架空の理由2", by },
+        ],
+      },
+    ]
+
+    const accepted = await session().call(withDecisions("delegated"))
+    const rejected = await session().call(withDecisions("team"))
+
+    expect(accepted.reply.isError).toBe(false)
+    expect(reportOutline(staticOf(accepted.drawn?.components ?? [])).figure).toMatchObject([
+      { component: "Decisions", title: "架空の2つの論点" },
+    ])
+    expect(rejected.reply.isError).toBe(true)
+    expect(rejected.reply.text).toContain("Input validation error")
+    expect(rejected.drawn).toBeUndefined()
+  })
+
   it("同じターンの 2 回目の構造の違反は差し戻さず、判定へ進む", async () => {
     const live = session()
 
