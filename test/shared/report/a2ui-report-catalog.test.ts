@@ -443,6 +443,21 @@ describe("A2UI のカタログ文書", () => {
       expect(report).toContain(`"${closing}"`)
     }
   })
+
+  it("Report の nextSteps の項目は任意の reason を受け、省いても通る", () => {
+    const nextSteps = [
+      { name: "架空の直し", draft: "架空の隣も直して。", reason: "架空の同じ原因が残る。" },
+      { name: "架空の撮影", draft: "架空の狭い幅でも撮って。" },
+    ]
+    const parsed = REPORT_COMPONENT_SCHEMAS.Report.safeParse({
+      id: "root",
+      component: "Report",
+      children: ["s1"],
+      nextSteps,
+    })
+
+    expect(parsed.data?.nextSteps).toEqual(nextSteps)
+  })
 })
 
 describe("触れるレポートの部品", () => {

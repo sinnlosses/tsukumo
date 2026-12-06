@@ -4,6 +4,7 @@
 
 import { useState, type KeyboardEvent, type ReactElement } from "react"
 
+import { characterFaceInfo } from "../../../../../domain/character-face.ts"
 import { codeSpanParts } from "../../../../../domain/code-span.ts"
 import type { NextStep } from "../../../../../features/report/next-step.ts"
 import { isOverlayOpen } from "../../../../../hooks/open-overlay.ts"
@@ -41,6 +42,8 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
   const linkLost = useSession((session) => session.linkLost)
   const endedReason = useSession((session) => session.state.endedReason)
   const asking = useSession((session) => session.state.pending.length > 0)
+  const character = useSession((session) => session.state.character)
+  const face = characterFaceInfo(character)
   const [more, setMore] = useState(false)
   const [choosing, setChoosing] = useState(false)
   const cards = nextStepCardsOf(props.steps)
@@ -136,6 +139,11 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
               top={index === 0}
               held={card.kind === "draft" && draftHolds(draftText, card.draft)}
               body={codeSpanParts(card.kind === "draft" ? card.draft : optionNamesOf(card))}
+              reason={
+                card.kind === "draft" && card.reason !== undefined
+                  ? { text: card.reason, faceUrl: face.url }
+                  : undefined
+              }
               numberKey={index + 1}
               action={{
                 ...actionOf(card, choosing),

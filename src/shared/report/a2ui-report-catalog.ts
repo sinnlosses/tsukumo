@@ -300,12 +300,18 @@ export const favorOptionSchema = z.object({
   irreversible: z.boolean().optional(),
 })
 
-/** 書き手が勧める次の一手1つ。入力欄の頭の次の一手の並びに札として出る。 */
+/** 書き手が勧める次の一手1つ。区画「次の一手」のカードとして出る。 */
 const nextStepSuggestionSchema = z.object({
   name: z.string().describe("カードの頭に小さく出す種類の語（4〜8字）"),
   draft: z
     .string()
     .describe("押すと入力欄に入る、利用者がそのまま送信する依頼の文（「〜して」の形）"),
+  reason: z
+    .string()
+    .optional()
+    .describe(
+      "カードのキャラクターの顔の横に表示する、その依頼を推奨する理由（1文）。レポートの内容を根拠にし、draft の言い換えにしない。理由が無ければ省略",
+    ),
 })
 
 /** 根。`children` は `Section` の ID、`figure` は主役の部品の ID。 */

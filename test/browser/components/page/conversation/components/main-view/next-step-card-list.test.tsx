@@ -104,6 +104,27 @@ describe("NextStepCards（並び）", () => {
       "次の点を確かめて。\n1. 架空の主張\n   確かめ方: 架空の手順",
     )
   })
+
+  it("書き手が理由を書いた勧めのカードにだけ一言を出し、理由の無い勧めと派生のカードには出さない", () => {
+    renderCards([
+      {
+        id: "root",
+        component: "Report",
+        children: ["s1"],
+        nextSteps: [
+          { name: "架空の直し", draft: "架空の隣も直して。", reason: "架空の同じ原因が残る。" },
+          { name: "架空の撮影", draft: "架空の狭い幅でも撮って。" },
+        ],
+      },
+    ])
+
+    const reasons = within(section())
+      .getAllByRole("listitem")
+      .map((item) => item.querySelector(".card-reason")?.textContent)
+
+    expect(shownHeads()).toEqual(["再開する", "架空の直し", "架空の撮影"])
+    expect(reasons).toEqual([undefined, "架空の同じ原因が残る。", undefined])
+  })
 })
 
 describe("NextStepCards（押したとき）", () => {

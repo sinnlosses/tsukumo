@@ -7,7 +7,14 @@ import type { NextStep } from "../../../../../../features/report/next-step.ts"
  * `head` はカードの頭の種類の語。
  */
 export type NextStepCard =
-  | { readonly kind: "draft"; readonly key: string; readonly head: string; readonly draft: string }
+  | {
+      readonly kind: "draft"
+      readonly key: string
+      readonly head: string
+      readonly draft: string
+      /** カードの顔の横に出す理由の1文。書き手の勧めだけが持つ。 */
+      readonly reason?: string
+    }
   | {
       readonly kind: "alternative"
       readonly key: string
@@ -33,7 +40,13 @@ export function nextStepCardsOf(steps: readonly NextStep[]): readonly NextStepCa
         })),
       }
     }
-    return { kind: "draft", key: cardKeyOf(step), head: step.kindLabel, draft: step.draft }
+    return {
+      kind: "draft",
+      key: cardKeyOf(step),
+      head: step.kindLabel,
+      draft: step.draft,
+      ...(step.kind === "suggestion" && step.reason !== undefined ? { reason: step.reason } : {}),
+    }
   })
 }
 

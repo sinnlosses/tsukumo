@@ -42,12 +42,22 @@ export type NextStepAlternative = {
  */
 export type NextStep =
   | {
-      readonly kind: "resume" | "continue" | "verify" | "suggestion"
+      readonly kind: "resume" | "continue" | "verify"
       readonly kindLabel: string
       readonly label: string
       readonly note: string
       readonly draft: string
       readonly points: number
+    }
+  | {
+      readonly kind: "suggestion"
+      readonly kindLabel: string
+      readonly label: string
+      readonly note: string
+      readonly draft: string
+      readonly points: number
+      /** 書き手が書いた、その依頼を推奨する理由の1文。空白だけの値は来ない。 */
+      readonly reason?: string
     }
   | {
       readonly kind: "next-task"
@@ -67,6 +77,10 @@ export type NextStep =
 type NextStepSource = NextStepsOrigin & {
   readonly components: readonly A2uiReportComponent[]
 }
+
+type Suggestion = NonNullable<
+  Extract<A2uiReportComponent, { readonly component: "Report" }>["nextSteps"]
+>[number]
 
 /**
  * `suggestion` と `next-task` 以外は種類ごとに最大1つ。並びは 再開する → 続ける → 書き手の勧め（書いた順） → 確かめる → 別の案で進める → 後続のタスク・次のタスク（タスクを終えたときだけ。件数は {@link nextTasksOf}）。元の欄が無い種類は出さない。
@@ -90,11 +104,7 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
     steps.push(...continueStepsOf(source.sessionRemaining, options))
   }
 
-  steps.push(
-    ...suggestionsOf(source.components).map((item) =>
-      draftStep("suggestion", item.name.trim(), item.draft.trim(), ""),
-    ),
-  )
+  steps.push(...suggestionsOf(source.components).map(suggestionStep))
 
   const uncertain = claims.filter((claim) => claim.certainty !== "confirmed")
   if (uncertain.length > 0) {
@@ -153,12 +163,23 @@ function nextTasksOf(candidates: readonly NextTaskCandidate[]): readonly NextTas
 }
 
 /** 根（Report）の nextSteps のうち、種類の語と依頼の文の両方があるもの。 */
-function suggestionsOf(
-  components: readonly A2uiReportComponent[],
-): readonly { readonly name: string; readonly draft: string }[] {
+function suggestionsOf(components: readonly A2uiReportComponent[]): readonly Suggestion[] {
   const root = components.find((part) => part.component === "Report")
   const items = root?.component === "Report" ? (root.nextSteps ?? []) : []
   return items.filter((item) => item.name.trim() !== "" && item.draft.trim() !== "")
+}
+
+function suggestionStep(item: Suggestion): NextStep {
+  const draft = item.draft.trim()
+  const reason = item.reason?.trim()
+  return {
+    kind: "suggestion",
+    kindLabel: item.name.trim(),
+    ...labelAndNoteOf(draft, ""),
+    draft,
+    points: 0,
+    ...(reason === undefined || reason === "" ? {} : { reason }),
+  }
 }
 
 /** 主の字は送る依頼の文。題は2行目に添え、下見と依頼の両方で何のタスクかが読めるようにする。 */
@@ -200,23 +221,23 @@ function continueStepsOf(
   return adopted === "" ? [] : [draftStep("continue", "続ける", `${quoted(adopted)}で進めて。`, "")]
 }
 
-/** 主の字は下書きの1行目、2行目以降は添え書きの頭に回す。`extra` は続ける対象など、下書きの外から足す添え書き。 */
 function draftStep(
-  kind: "resume" | "continue" | "verify" | "suggestion",
+  kind: "resume" | "continue" | "verify",
   kindLabel: string,
   draft: string,
   extra: string,
   points = 0,
 ): NextStep {
+  return { kind, kindLabel, ...labelAndNoteOf(draft, extra), draft, points }
+}
+
+/** 主の字は下書きの1行目、2行目以降は添え書きの頭に回す。`extra` は続ける対象など、下書きの外から足す添え書き。 */
+function labelAndNoteOf(
+  draft: string,
+  extra: string,
+): { readonly label: string; readonly note: string } {
   const [head = "", ...rest] = draft.split("\n")
-  return {
-    kind,
-    kindLabel,
-    label: head,
-    note: [...rest, extra].filter(Boolean).join("\n"),
-    draft,
-    points,
-  }
+  return { label: head, note: [...rest, extra].filter(Boolean).join("\n") }
 }
 
 /** 名前を依頼の文の中に置くときの括り。名前の中の空白や読点で、文の切れ目が分からなくならないようにする。 */

@@ -230,7 +230,9 @@ describe("buildNextSteps の次のタスク", () => {
 })
 
 describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
-  const root = (nextSteps: { name: string; draft: string }[]): A2uiReportComponent => ({
+  const root = (
+    nextSteps: { name: string; draft: string; reason?: string }[],
+  ): A2uiReportComponent => ({
     id: "root",
     component: "Report",
     children: ["s1"],
@@ -279,5 +281,50 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
     })
 
     expect(steps).toEqual([])
+  })
+
+  it("書き手の理由は前後の空白を落として勧めの札にだけ渡り、ほかの札は理由の欄を持たない", () => {
+    const steps = buildNextSteps({
+      components: [
+        root([
+          { name: "架空の直し", draft: "架空の隣も直して。", reason: "  架空の同じ原因が残る。 " },
+        ]),
+        options,
+        claims([claim("inferred", "")]),
+      ],
+      sessionRemaining: { kind: "remaining", text: "架空の残り" },
+      outcome: "stopped",
+    })
+
+    expect(steps.map((step) => step.kind)).toEqual([
+      "resume",
+      "continue",
+      "suggestion",
+      "verify",
+      "alternative",
+    ])
+    expect(steps.find((step) => step.kind === "suggestion")).toMatchObject({
+      reason: "架空の同じ原因が残る。",
+    })
+    for (const derived of steps.filter((step) => step.kind !== "suggestion")) {
+      expect(derived).not.toHaveProperty("reason")
+    }
+  })
+
+  it("理由の無い勧めと空白だけの理由の勧めは、理由の欄を持たない", () => {
+    const steps = buildNextSteps({
+      components: [
+        root([
+          { name: "架空の直し", draft: "架空の隣も直して。" },
+          { name: "架空の撮影", draft: "架空の狭い幅でも撮って。", reason: "  " },
+        ]),
+      ],
+      sessionRemaining: none,
+    })
+
+    expect(steps).toHaveLength(2)
+    for (const step of steps) {
+      expect(step).not.toHaveProperty("reason")
+    }
   })
 })
