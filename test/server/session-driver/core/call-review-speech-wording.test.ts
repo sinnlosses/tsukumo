@@ -8,6 +8,7 @@ import type { SpeechCall } from "../../../../src/server/session-driver/core/spee
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
+import { checkedUserPlainWord } from "../../../fixture/user-plain-word.ts"
 
 const speakCalled = (toolUseId: string, text: string): SessionEvent => ({
   kind: "speak-called",
@@ -167,5 +168,17 @@ describe("CallReview のセリフの計測の段階の語の記録", () => {
 
     expect(passed.filter((event) => event.kind === "speech-counted")).toEqual([])
     expect(passed).toContainEqual(PLAIN_WORD_REJECTED)
+  })
+
+  it("利用者が登録した語を含む speak は通し、記録に項目名を入れる", () => {
+    const review = createCallReview(() => [checkedUserPlainWord("架空語彙")])
+    const text = "架空語彙のセリフ"
+
+    expect(speak(review, "toolu_s1", { text })).toEqual([
+      { kind: "speech", text, expression: "default" },
+      { kind: "speak-drawn" },
+      finished("toolu_s1", false),
+      { kind: "speech-counted", measuredWordSpellings: ["架空語彙"] },
+    ])
   })
 })

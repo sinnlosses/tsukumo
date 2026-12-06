@@ -25,6 +25,7 @@ import {
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
 import type { ReportGenre, ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
+import type { UserPlainWordSpelling } from "../../../../shared/report/user-plain-word-spelling.ts"
 import type { SpeechWordingRejectionReason } from "../../../../shared/session/session-event-speech.ts"
 import type {
   ReportCalledEvent,
@@ -262,12 +263,16 @@ export type ReportUsageLog = {
   readonly appendSpeechCount: (entry: SpeechCountEntry) => void
 }
 
-/** 描いた（差し戻されなかった）`report` から、記録1行ぶんの中身を作る。`mainReadImageFile` は、このターンにメインが画像のファイルを `Read` したか。 */
+/**
+ * 描いた（差し戻されなかった）`report` から、記録1行ぶんの中身を作る。`mainReadImageFile` は、このターンにメインが画像のファイルを `Read` したか。
+ * `userWords` は利用者が登録した語で、計測の段階の照合にだけ足す。
+ */
 export function reportUsageEntryOf(
   event: ReportCalledEvent,
   sessionId: string,
   at: number,
   mainReadImageFile: boolean,
+  userWords: readonly UserPlainWordSpelling[] = [],
 ): ReportUsageEntry {
   const { components } = staticReportComponents(event.components)
   const outline = reportOutline(components)
@@ -332,7 +337,7 @@ export function reportUsageEntryOf(
     argumentChars: event.argumentChars,
     inheritedFields: event.inheritedFields,
     predicateCounts: predicateCountsOf(event, outline),
-    measuredWordSpellings: measuredWordSpellingsIn(event, outline),
+    measuredWordSpellings: measuredWordSpellingsIn(event, outline, userWords),
   }
 }
 

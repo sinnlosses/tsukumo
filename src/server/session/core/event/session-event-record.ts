@@ -24,7 +24,12 @@ import type { GenerationTally } from "./session-generation.ts"
 
 type EventRecordPorts = Pick<
   SessionManagerOptions,
-  "chatArchive" | "project" | "reportUsageLog" | "promptImageShelf" | "tokenUsageLog"
+  | "chatArchive"
+  | "project"
+  | "reportUsageLog"
+  | "promptImageShelf"
+  | "tokenUsageLog"
+  | "userPlainWords"
 > & {
   readonly contextUsage: ContextUsageRecorder
   readonly diagnostic: DiagnosticBuffer
@@ -74,7 +79,13 @@ export function recordSessionEvent(
   // セッションIDが決まる前の行は、どのセッションのものか分からなくなるので書かない。
   if (event.kind === "report" && state.session.kind !== "starting") {
     ports.reportUsageLog.append(
-      reportUsageEntryOf(event, state.session.sessionId, at, tally.turnImageRead.peek()),
+      reportUsageEntryOf(
+        event,
+        state.session.sessionId,
+        at,
+        tally.turnImageRead.peek(),
+        ports.userPlainWords(),
+      ),
     )
   }
   if (event.kind === "request" && state.session.kind !== "starting") {

@@ -43,6 +43,9 @@ export const FRAME_ERROR_REASON = {
   reportExportWriteFailed: "保存先に書き込めなかった",
   reportExportOpenFailed: "書き出したファイルを開けなかった",
   figureExportNotPng: "図を PNG にできなかった",
+  userPlainWordInvalid: "読みにくい語にできるのは、空白と改行を含まない短い語だけ",
+  userPlainWordLimit: "読みにくい語の数が上限に達した（保存先のファイルから行を消すと空く）",
+  userPlainWordWriteFailed: "読みにくい語を保存先に書き込めなかった",
   achievementReflectionWriting:
     "いま日記を書いている最中は、ほかの日を振り返れない（書き終わると頼める）",
   achievementReflectionUnavailable: "その日の成果が読めない、または振り返る成果が無い",

@@ -6,9 +6,10 @@ import type {
   ReportOutline,
   ReportOutlineLeaf,
 } from "../../../../../shared/report/report-outline.ts"
+import type { UserPlainWordSpelling } from "../../../../../shared/report/user-plain-word-spelling.ts"
 import { escapeRegExp } from "../../../../../shared/utils/escape-regexp.ts"
 import { markdownTreeOf, type ReportDraft } from "../draft.ts"
-import { ALLOWED_WORDS, PLAIN_WORDS, type PlainWord } from "../plain-word.ts"
+import { ALLOWED_WORDS, PLAIN_WORDS, type PlainWordMatch } from "../plain-word.ts"
 import { proseTexts } from "./sentence.ts"
 
 /**
@@ -19,7 +20,7 @@ export function plainWordSpellingsIn(
   report: Pick<ReportDraft, "conclusion" | "favor">,
   outline: ReportOutline,
 ): readonly string[] {
-  return vocabularyHitsOf(reportProseSegmentsOf(report, outline)).rejected
+  return vocabularyHitsOf(reportProseSegmentsOf(report, outline), []).rejected
 }
 
 /** 結論・お願い・見出し・各部品の地の文を、字だけの断片にして返す。引用・コード・HTML は飛ばす。 */
@@ -36,20 +37,24 @@ export function reportProseSegmentsOf(
 
 /** `speak` のセリフの地の文に出てくる差し戻しの段階の綴りを、表の順に返す。 */
 export function plainWordSpellingsInSpeech(text: string): readonly string[] {
-  return vocabularyHitsOf(proseSegmentsOf(text)).rejected
+  return vocabularyHitsOf(proseSegmentsOf(text), []).rejected
 }
 
-/** 本文の地の文に出てくる計測の段階の項目名を、表の順に返す。 */
+/** 本文の地の文に出てくる計測の段階の項目名を、表の順、続けて利用者が登録した語の順に返す。 */
 export function measuredWordSpellingsIn(
   report: Pick<ReportDraft, "conclusion" | "favor">,
   outline: ReportOutline,
+  userWords: readonly UserPlainWordSpelling[] = [],
 ): readonly string[] {
-  return vocabularyHitsOf(reportProseSegmentsOf(report, outline)).measured
+  return vocabularyHitsOf(reportProseSegmentsOf(report, outline), userWords).measured
 }
 
-/** `speak` のセリフの地の文に出てくる計測の段階の項目名を、表の順に返す。 */
-export function measuredWordSpellingsInSpeech(text: string): readonly string[] {
-  return vocabularyHitsOf(proseSegmentsOf(text)).measured
+/** `speak` のセリフの地の文に出てくる計測の段階の項目名を、表の順、続けて利用者が登録した語の順に返す。 */
+export function measuredWordSpellingsInSpeech(
+  text: string,
+  userWords: readonly UserPlainWordSpelling[] = [],
+): readonly string[] {
+  return vocabularyHitsOf(proseSegmentsOf(text), userWords).measured
 }
 
 /** 地の文の字だけの断片。引用・コード・HTML は飛ばす。 */
@@ -59,13 +64,24 @@ export function proseSegmentsOf(markdown: string): readonly string[] {
 
 type Scan = { readonly segments: readonly string[]; readonly spellings: readonly string[] }
 
+/** 照合に要る欄だけ。語彙表の行はそのまま渡せる。 */
+type WordMatcher =
+  | { readonly spelling: string; readonly match: Exclude<PlainWordMatch, "stem"> }
+  | { readonly spelling: string; readonly match: "stem"; readonly pattern: RegExp }
+
 const WORD_SEGMENTER = new Intl.Segmenter("ja", { granularity: "word" })
 
+const TABLE_SPELLINGS: ReadonlySet<string> = new Set(PLAIN_WORDS.map((word) => word.spelling))
+
 /**
- * 差し戻しの段階の行 → 許容リストの語 → 計測の段階の行の順に、当たった箇所を断片から切り出す。
+ * 差し戻しの段階の行 → 許容リストの語 → 計測の段階の行 → 利用者が登録した語の順に、当たった箇所を断片から切り出す。
  * 先に切り出した箇所は後の行に数えないので、複合語の綴りに当たった「札」を計測に数えず、許容リストの語も計測に数えない。
+ * 表と同じ綴りの登録語は表の照合に任せ、項目名が記録に2度入らないようにする。
  */
-function vocabularyHitsOf(prose: readonly string[]): {
+function vocabularyHitsOf(
+  prose: readonly string[],
+  userWords: readonly UserPlainWordSpelling[],
+): {
   readonly rejected: readonly string[]
   readonly measured: readonly string[]
 } {
@@ -77,14 +93,16 @@ function vocabularyHitsOf(prose: readonly string[]): {
     (segments, allowed) => segments.flatMap((segment) => segment.split(allowed)),
     rejected.segments,
   )
-  const measured = scan(
-    unallowed,
-    PLAIN_WORDS.filter((word) => word.stage === "count"),
-  )
+  const measured = scan(unallowed, [
+    ...PLAIN_WORDS.filter((word) => word.stage === "count"),
+    ...userWords
+      .filter((spelling) => !TABLE_SPELLINGS.has(spelling))
+      .map((spelling): WordMatcher => ({ spelling, match: "substring" })),
+  ])
   return { rejected: rejected.spellings, measured: measured.spellings }
 }
 
-function scan(prose: readonly string[], words: readonly PlainWord[]): Scan {
+function scan(prose: readonly string[], words: readonly WordMatcher[]): Scan {
   return words.reduce<Scan>(
     (state, word) => {
       const pieces = state.segments.map((segment) => cut(segment, word))
@@ -100,7 +118,7 @@ function scan(prose: readonly string[], words: readonly PlainWord[]): Scan {
 }
 
 /** 断片を、語に当たった箇所で割る。当たれば2つ以上の断片を返す。 */
-function cut(segment: string, word: PlainWord): readonly string[] {
+function cut(segment: string, word: WordMatcher): readonly string[] {
   switch (word.match) {
     case "substring":
       return segment.split(word.spelling)

@@ -1,9 +1,13 @@
-// レポートの本文で字を選び終えたとき（`pointerup`・選択を動かすキーの `keyup`）、選んだ字を引く口の位置と引用を持つ。
-// 口は選んだ字の行の高さで、本文の右端にそろえて出す。
+// レポートの本文で字を選び終えたとき（`pointerup`・選択を動かすキーの `keyup`）、選んだ字を引く口の位置と引用、登録できる語を持つ。
+// 口は選んだ字の最後の行のすぐ下に、本文の右端にそろえて出す（選んだ行の字を覆わない）。
 // 本文の中の選択が無くなったとき・スクロールしたとき・Esc で口を消す。
 
 import { type RefObject, useState } from "react"
 
+import {
+  isUserPlainWordSpelling,
+  type UserPlainWordSpelling,
+} from "../../../../shared/report/user-plain-word-spelling.ts"
 import { useEventListener } from "../../../hooks/use-event-listener.ts"
 import { quoteOf } from "../domain/selection-quote.ts"
 import { reportSelectionOf, type ReportSelection } from "../domain/selection-range.ts"
@@ -13,7 +17,9 @@ export type SelectionPoint =
   | {
       readonly kind: "shown"
       readonly quote: string
-      /** 口の上端（ビューポートの座標）。 */
+      /** 選んだ字の前後の空白を落とし、「読みにくい語」として登録できる語のときだけ持つ。 */
+      readonly word?: UserPlainWordSpelling
+      /** 口の上端（ビューポートの座標）。選んだ字の最後の行の下端。 */
       readonly top: number
       /** 口の右端をそろえる位置（ビューポートの座標）。 */
       readonly right: number
@@ -38,10 +44,12 @@ export function useSelectionPoint(rootRef: RefObject<HTMLElement | null>): {
     if (root === null || selection === undefined || !root.contains(selection.element)) {
       return
     }
+    const word = selection.text.trim()
     setPoint({
       kind: "shown",
       quote: quoteOf(selection.text),
-      top: selection.anchor.top,
+      ...(isUserPlainWordSpelling(word) ? { word } : {}),
+      top: selection.anchor.bottom,
       right: root.getBoundingClientRect().right,
     })
   }

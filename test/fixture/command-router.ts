@@ -25,6 +25,7 @@ import { createCommandClient } from "./command-client.ts"
 import { UNUSED_REPORT_EXPORT_PORTS } from "./report-export.ts"
 import { createStubDriver, type StubDriver } from "./session-driver.ts"
 import { CHARACTER_EVENT, ITEMS_EVENT, requestEvent } from "./session-event.ts"
+import { UNUSED_USER_PLAIN_WORD_PORTS } from "./user-plain-word.ts"
 
 /** 立ち絵から生成できたときに口が返す欄の値（手で書いた架空のキャラクター）。 */
 export const GENERATED_CHARACTER = {
@@ -236,6 +237,7 @@ export function createRecordingPorts(
       },
     },
     reportExport: UNUSED_REPORT_EXPORT_PORTS,
+    userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
     workflowSetting: {
       changeWorkflowSetting: () => Promise.reject(new Error("ワークフローの設定は使わない")),
     },

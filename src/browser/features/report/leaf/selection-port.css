@@ -1,15 +1,32 @@
-/* 本文で選んだ字の横に出す「引いて聞く」。ビューポートの座標で置くので fixed。left は本文の右端で、口の右端をそこへそろえる。 */
+/* 本文で選んだ字のすぐ下に出す帯。ビューポートの座標で置くので fixed。left は本文の右端で、帯の右端をそこへそろえる。 */
 .selection-port {
   position: fixed;
   z-index: 3;
   display: flex;
-  translate: -100% 0;
-  border-radius: var(--radius-pill);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--stack-tight);
+  inline-size: max-content;
+  max-inline-size: min(24rem, calc(100vw - 4 * var(--gutter-page)));
+  padding: var(--stack-tight);
+  translate: -100% var(--stack-tight);
+  border-radius: var(--radius-lg);
   background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+.selection-port-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--inline-tight);
 }
 .selection-port-button {
   min-height: 1.75rem;
   padding: var(--inset-control);
   border-radius: var(--radius-pill);
   white-space: nowrap;
+}
+.selection-port-result {
+  padding-inline: var(--inline-tight);
+  text-align: end;
 }

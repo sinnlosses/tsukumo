@@ -30,6 +30,7 @@ const BASE_OPTIONS: SessionDriverOptions = {
   mountWorkflowPlugin: true,
   mountFigurePlugin: false,
   workflowTw: "tw",
+  userPlainWords: () => [],
   onEvent: () => {},
   now: () => 0,
   diagnose: () => {},

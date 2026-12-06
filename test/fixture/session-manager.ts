@@ -24,6 +24,7 @@ import { UNUSED_REPORT_EXPORT_PORTS } from "./report-export.ts"
 import { createStubDriver } from "./session-driver.ts"
 import { CHARACTER_EVENT, requestEvent } from "./session-event.ts"
 import { checkedToolUseId } from "./tool-use-id.ts"
+import { UNUSED_USER_PLAIN_WORD_PORTS } from "./user-plain-word.ts"
 
 const BATCH_MS = 5
 
@@ -95,6 +96,7 @@ function defaultSessionManagerOptions() {
     diagnosticLog: NOOP_DIAGNOSTIC_LOG,
     contextUsageLog: NOOP_CONTEXT_USAGE_LOG,
     reportUsageLog: NOOP_REPORT_USAGE_LOG,
+    userPlainWords: () => [],
     promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
     reportImageShelf: createReportImageShelf(),
     readReportImage: () => undefined,
@@ -192,6 +194,7 @@ export function createSessionManager(
       usageReview: { dismissUsageProposal, adoptUsageProposal, runner },
       host: { openFile },
       reportExport: UNUSED_REPORT_EXPORT_PORTS,
+      userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
       workflowSetting: {
         changeWorkflowSetting: () => Promise.reject(new Error("ワークフローの設定は使わない")),
       },

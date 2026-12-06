@@ -31,6 +31,7 @@ import { createSocketRouter } from "./router.ts"
 import { wireSessionLaunch } from "./session-launch.ts"
 import type { SessionPlugins } from "./startup-prerequisite.ts"
 import { type WiredUsageLogs, wireUsageReview } from "./usage.ts"
+import { userPlainWordReader, wireUserPlainWord } from "./user-plain-word.ts"
 import { wireWelcomeGreeting } from "./welcome-greeting.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
@@ -127,6 +128,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
     experienceMetricLog: usageLogs.experienceMetric,
     diagnosticLog,
     reportUsageLog: usageLogs.report,
+    userPlainWords: userPlainWordReader(context.driver),
     promptImageShelf,
     reportImageShelf: options.reportImageShelf,
     readReportImage: (path, notModifiedAfter) =>
@@ -153,6 +155,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
       state: () => manager.commandSession.state(),
       reportImageShelf: options.reportImageShelf,
     }),
+    userPlainWord: wireUserPlainWord(context),
     workflowSetting: options.workflowSetting,
     diagnostic: wireDiagnostic(context, diagnosticLog).commands,
     experienceMetric: { recordSplit: manager.recordSplit },

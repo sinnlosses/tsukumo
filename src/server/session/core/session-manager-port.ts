@@ -1,6 +1,7 @@
 // セッションを持つ係 `createSessionManager` の入口（`SessionManagerOptions`）と出口（`SessionManager`）の型。
 
 import type { ServerFrame } from "../../../shared/frame.ts"
+import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
 import type { SessionDigest } from "../../../shared/session/session-digest.ts"
 import type { RestoredEvent, SessionEvent } from "../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
@@ -62,6 +63,8 @@ export type SessionManagerOptions = {
   readonly diagnosticLog: DiagnosticLog
   /** 描いた `report` 1回につき1行、塊の使われ方を書く口。 */
   readonly reportUsageLog: ReportUsageLog
+  /** 利用者が登録した「読みにくい語」を読む口。呼ぶたびに読み直し、記録の計測の段階の照合に足す。 */
+  readonly userPlainWords: () => readonly UserPlainWordSpelling[]
   /**
    * 依頼に添えた画像の原寸の置き場。`/prompt-image/<id>` で配る側と同じ置き場を渡すこと。
    * 置くのと捨てるのはここで、`prompt` を受けたときに置き、記録から依頼が消えたときに捨てる。

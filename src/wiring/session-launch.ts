@@ -67,6 +67,7 @@ import type { SpeakingPace } from "../shared/session/speaking-pace.ts"
 import type { CurrentCharacter } from "./current-character.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import type { SessionPlugins } from "./startup-prerequisite.ts"
+import { userPlainWordReader } from "./user-plain-word.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 export function wireSessionLaunch(options: {
@@ -293,6 +294,7 @@ function startRealDriver(
         : appearancePromptPart(seed.pack.dir, seed.pack.definition),
     mode: toSystemPromptMode(mode, memory.readRecent, memory.chatSummary.read, seed.start),
   })
+  const userPlainWords = userPlainWordReader(context.driver)
 
   return createHibernatingDriver({
     launch: (start, settings, onInnerEvent) =>
@@ -314,6 +316,7 @@ function startRealDriver(
         mountWorkflowPlugin: options.mountWorkflowPlugin,
         mountFigurePlugin: options.mountFigurePlugin,
         workflowTw: options.workflowTw,
+        userPlainWords,
         onEvent: onInnerEvent,
         now: context.now,
         diagnose: (diagnostic) => {

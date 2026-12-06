@@ -13,6 +13,7 @@
 // 語彙の記録（差し戻しの `speech-rejected`・計測の `speech-counted`）は判定のたびに上書きする1枠に預け、預かった `speak-called` の `tool-finished` でだけ取り出す。
 // 形の検査で落ちて handler に届かなかったメインの呼び出しと、同じ応答に並べた複数の `speak` では、別の呼び出しの預けを取り出しうる。
 
+import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
 import {
   SPEECH_WORDING_REJECTION_REASONS,
   type SpeechCountedEvent,
@@ -99,10 +100,12 @@ const WORDING_CHECKS = {
 /**
  * {@link SpeechReview} を1つ作る。セッション1つに1つ。
  * `delegatedRange` は `phase` のある判定のたびに呼び、いまの委譲先のフェーズの範囲を読む。
+ * `userWords` は語彙の判定のたびに呼び、利用者が登録した語を計測の段階の照合に足す。
  */
 export function createSpeechReview(
   news: SpeechNews,
   delegatedRange: () => DelegatedRange,
+  userWords: () => readonly UserPlainWordSpelling[],
 ): SpeechReview {
   // 同じ応答に並べたツールの結果が `speak` の結果より先に届いても、その新しい事実を使い切らないよう、呼び出しが届いた時点の位置を持つ。
   let held: readonly { readonly call: SpeakCalled; readonly position: number }[] = []
@@ -119,7 +122,7 @@ export function createSpeechReview(
         record: NO_RECORD,
       }
     }
-    return judgeWording(text)
+    return judgeWording(text, userWords())
   }
 
   return {
@@ -166,7 +169,7 @@ export function createSpeechReview(
 }
 
 /** 語彙の検査で最初に当たった理由の差し戻しと、その記録。通すなら計測の段階の項目名の記録。文面は記録に写さない。 */
-function judgeWording(text: string): Decision {
+function judgeWording(text: string, userWords: readonly UserPlainWordSpelling[]): Decision {
   for (const reason of SPEECH_WORDING_REJECTION_REASONS) {
     const check = WORDING_CHECKS[reason]
     const found = check.find(text)
@@ -181,7 +184,7 @@ function judgeWording(text: string): Decision {
       }
     }
   }
-  const measured = measuredWordSpellingsInSpeech(text)
+  const measured = measuredWordSpellingsInSpeech(text, userWords)
   return {
     verdict: ACCEPTED,
     record:

@@ -8,6 +8,7 @@ import type { ExpressionChoice } from "../../../shared/character-pack/expression
 import type { PromptDelayFootprint } from "../../../shared/diagnostic/diagnostic-record.ts"
 import type { PresentSceneKind } from "../../../shared/diagnostic/present-scene.ts"
 import type { SwallowedFailurePlace } from "../../../shared/diagnostic/swallowed-failure.ts"
+import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
 import type { Answer, PendingAsk } from "../../../shared/session-driver/pending-ask.ts"
 import type { ReplyTarget } from "../../../shared/session/reply-target.ts"
 import type {
@@ -104,6 +105,8 @@ export type SessionDriverOptions = {
   readonly mountFigurePlugin: boolean
   /** ワークフローの `tw` のパス。hook の `lap-hook`・`ask-guard` を起こす。 */
   readonly workflowTw: string
+  /** 利用者が登録した「読みにくい語」を読む口。`speak` の語彙の判定のたびに読み直し、計測の段階の照合に足す。 */
+  readonly userPlainWords: () => readonly UserPlainWordSpelling[]
   /** 内部イベントを受け取る関数。投げても反復は止まらず、投げた失敗は `diagnose` へ渡る。 */
   readonly onEvent: (event: SessionEvent) => void
   /** 現在時刻（エポックミリ秒）を返す時計。 */

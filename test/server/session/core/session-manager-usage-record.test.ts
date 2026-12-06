@@ -8,6 +8,7 @@ import type {
   SpeechRejectionEntry,
 } from "../../../../src/server/report/core/usage/report-usage.ts"
 import type { ReportSection } from "../../../../src/shared/report/report-block.ts"
+import type { UserPlainWordSpelling } from "../../../../src/shared/report/user-plain-word-spelling.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { reportOfDrawn } from "../../../fixture/report-event.ts"
 import { createStubDriver } from "../../../fixture/session-driver.ts"
@@ -15,6 +16,7 @@ import { requestEvent } from "../../../fixture/session-event.ts"
 import { collector, launchWith, sessionInfo } from "../../../fixture/session-manager-record.ts"
 import { createSessionManager, waitForBatch } from "../../../fixture/session-manager.ts"
 import { checkedOptionalToolUseId, checkedToolUseId } from "../../../fixture/tool-use-id.ts"
+import { checkedUserPlainWord } from "../../../fixture/user-plain-word.ts"
 
 /** 差し戻した `report` の引数の字数（架空の値）。 */
 const ARGUMENT_CHARS = { total: 120, fields: { conclusion: 30 } } as const
@@ -36,7 +38,9 @@ describe("createSessionManager", () => {
       })
     }
 
-    function startReportUsageManagerWithStub() {
+    function startReportUsageManagerWithStub(
+      userPlainWords: () => readonly UserPlainWordSpelling[] = () => [],
+    ) {
       const stub = createStubDriver()
       const { entries, append } = collector<ReportUsageEntry>()
       const rejected = collector<ReportRejectionEntry>()
@@ -51,6 +55,7 @@ describe("createSessionManager", () => {
           appendSpeechRejection: speechRejected.append,
           appendSpeechCount: speechCounted.append,
         },
+        userPlainWords,
         launchSession: launchWith(stub),
       })
       return {
@@ -233,6 +238,27 @@ describe("createSessionManager", () => {
       ])
       expect(entries).toEqual([])
       expect(rejections).toEqual([])
+    })
+
+    it("利用者が登録した語を含む report は、記録の計測の段階の項目に綴りだけを入れる", async () => {
+      const { stub, entries } = startReportUsageManagerWithStub(() => [
+        checkedUserPlainWord("架空語彙"),
+      ])
+      await waitForBatch()
+
+      stub.emit(sessionInfo("claude-session-1"))
+      stub.emit(
+        reportWithSections([
+          {
+            heading: "",
+            blocks: [{ kind: "text", text: "独自の文面の架空語彙。", fold: "", aside: "" }],
+          },
+        ]),
+      )
+      await waitForBatch()
+
+      expect(entries.map((entry) => entry.measuredWordSpellings)).toEqual([["架空語彙"]])
+      expect(JSON.stringify(entries)).not.toContain("独自の文面")
     })
 
     it("計測の段階の語を見つけて通した speak は、項目名と時刻・セッションIDだけを書き、差し戻しの口には渡さない", async () => {

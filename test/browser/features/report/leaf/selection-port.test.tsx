@@ -1,4 +1,4 @@
-// レポートの本文で選んだ字を入力欄の頭へ引く口。位置と見た目は目視と E2E で確かめる。
+// レポートの本文で選んだ字の下に出す帯（「引いて聞く」と「読みにくい語」）。位置と見た目は目視と E2E で確かめる。
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { type ReactElement, useRef } from "react"
@@ -10,8 +10,17 @@ import {
   ReplyPortContext,
   type ReplyPortSlot,
 } from "../../../../../src/browser/features/report/reply-port.ts"
+import {
+  type UserWordPort,
+  UserWordPortContext,
+  type UserWordPortSlot,
+  type UserWordRegistration,
+} from "../../../../../src/browser/features/report/user-word-port.ts"
 
 const PORT_NAME = "引いて聞く"
+const WORD_NAME = "読みにくい語"
+const TWENTY_CHARS = "架".repeat(20)
+const TWENTY_ONE_CHARS = "空".repeat(21)
 
 beforeEach(() => {
   // happy-dom は描画しないので、範囲の矩形は空になる。位置を決める矩形だけ差し替える。
@@ -33,6 +42,9 @@ function Report(): ReactElement {
         <p>架空の頭の欄</p>
         <div data-report-region="section">
           <p>架空の本体</p>
+          <p>架空の 空白入りの行</p>
+          <p>{TWENTY_CHARS}</p>
+          <p>{TWENTY_ONE_CHARS}</p>
         </div>
         <SelectionPort rootRef={rootRef} />
       </div>
@@ -41,20 +53,30 @@ function Report(): ReactElement {
   )
 }
 
-function renderReport(slot: "open" | "none"): {
+function renderReport(
+  slot: "open" | "none",
+  wordSlot: "open" | "none" = "open",
+  registration: UserWordRegistration = { kind: "registered" },
+): {
   readonly prependDraft: Mock<ReplyPort["prependDraft"]>
+  readonly register: Mock<UserWordPort["register"]>
 } {
   const prependDraft = vi.fn<ReplyPort["prependDraft"]>()
+  const register = vi.fn<UserWordPort["register"]>(() => Promise.resolve(registration))
   const value: ReplyPortSlot =
     slot === "open"
       ? { kind: "open", port: { appendDraft: vi.fn<ReplyPort["appendDraft"]>(), prependDraft } }
       : { kind: "none" }
+  const wordValue: UserWordPortSlot =
+    wordSlot === "open" ? { kind: "open", port: { register } } : { kind: "none" }
   render(
     <ReplyPortContext value={value}>
-      <Report />
+      <UserWordPortContext value={wordValue}>
+        <Report />
+      </UserWordPortContext>
     </ReplyPortContext>,
   )
-  return { prependDraft }
+  return { prependDraft, register }
 }
 
 function selectText(text: string): void {
@@ -64,11 +86,18 @@ function selectText(text: string): void {
   }
   const range = document.createRange()
   range.selectNodeContents(node)
-  const selection = document.getSelection()
-  selection?.removeAllRanges()
-  selection?.addRange(range)
   act(() => {
+    const selection = document.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
     fireEvent.pointerUp(document.body)
+  })
+}
+
+async function pressWordButton(): Promise<void> {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: WORD_NAME }))
+    await Promise.resolve()
   })
 }
 
@@ -100,5 +129,70 @@ describe("本文で選んだ字を引く口", () => {
     renderReport("none")
     selectText("架空の本体")
     expect(screen.queryByRole("button", { name: PORT_NAME })).toBeNull()
+    expect(screen.queryByRole("button", { name: WORD_NAME })).toBeNull()
   })
 })
+
+describe("選んだ語を「読みにくい語」として登録する口", () => {
+  it.each(["架空の本体", TWENTY_CHARS])(
+    "1〜20字で空白の無い「%s」を選ぶと、帯に並べて出す",
+    (text) => {
+      renderReport("open")
+      selectText(text)
+      expect(screen.getByRole("button", { name: PORT_NAME })).toBeTruthy()
+      expect(screen.getByRole("button", { name: WORD_NAME })).toBeTruthy()
+    },
+  )
+
+  it.each(["架空の 空白入りの行", TWENTY_ONE_CHARS])(
+    "空白入りか21字以上の「%s」を選ぶと、「引いて聞く」だけを出す",
+    (text) => {
+      renderReport("open")
+      selectText(text)
+      expect(screen.getByRole("button", { name: PORT_NAME })).toBeTruthy()
+      expect(screen.queryByRole("button", { name: WORD_NAME })).toBeNull()
+    },
+  )
+
+  it("登録の口が渡されていない描画では、「読みにくい語」だけを出さない", () => {
+    renderReport("open", "none")
+    selectText("架空の本体")
+    expect(screen.getByRole("button", { name: PORT_NAME })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: WORD_NAME })).toBeNull()
+  })
+
+  it("押すと選んだ語で口を呼び、帯は消さない", async () => {
+    const { register, prependDraft } = renderReport("open")
+    selectText("架空の本体")
+    await pressWordButton()
+    expect(register).toHaveBeenCalledWith("架空の本体")
+    expect(prependDraft).not.toHaveBeenCalled()
+    expect(screen.getByRole("button", { name: PORT_NAME })).toBeTruthy()
+  })
+
+  it.each([
+    [{ kind: "registered" }, "読みにくい語に登録した"],
+    [{ kind: "duplicate" }, "登録済みの語"],
+    [{ kind: "refused", reason: "架空の断りの理由" }, "架空の断りの理由"],
+  ] as const)("結果 %o を帯の中の1行に出す", async (registration, text) => {
+    renderReport("open", "open", registration)
+    selectText("架空の本体")
+    await pressWordButton()
+    expect(resultLine()).toBe(text)
+  })
+
+  it("結果は押した語にだけ出し、別の語を選ぶと出さない", async () => {
+    renderReport("open")
+    selectText("架空の本体")
+    await pressWordButton()
+    expect(resultLine()).toBe("読みにくい語に登録した")
+
+    selectText(TWENTY_CHARS)
+    expect(resultLine()).toBeUndefined()
+  })
+})
+
+/** 帯の中の結果の1行（`output`）の字。出ていなければ undefined。 */
+function resultLine(): string | undefined {
+  return document.querySelector("output")?.textContent ?? undefined
+}

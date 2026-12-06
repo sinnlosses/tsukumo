@@ -162,7 +162,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
     },
   })
 
-  const callReview = createCallReview()
+  const callReview = createCallReview(options.userPlainWords)
   const externalToolMark = createExternalToolMark()
   const toolHookClock = createToolHookClock(options.now)
   const reportGate = createReportGate(callReview.nothingNewRejected, callReview.backgroundRunning)

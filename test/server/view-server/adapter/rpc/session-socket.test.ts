@@ -22,6 +22,7 @@ import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session
 import { SESSION_SOCKET_PATH } from "../../../../../src/shared/view-server/session-socket.ts"
 import { createSocketRouter } from "../../../../../src/wiring/router.ts"
 import { UNUSED_REPORT_EXPORT_PORTS } from "../../../../fixture/report-export.ts"
+import { UNUSED_USER_PLAIN_WORD_PORTS } from "../../../../fixture/user-plain-word.ts"
 
 // 会話は流さない（フレームの中身は初期状態と架空のセリフだけ）。
 const TOKEN = createStartupToken()
@@ -124,6 +125,7 @@ async function start(openFileResult = true): Promise<Started> {
         },
       },
       reportExport: UNUSED_REPORT_EXPORT_PORTS,
+      userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
       workflowSetting: { changeWorkflowSetting: unexpected },
       diagnostic: { reportBrowserError: unexpected, reportRecommendationPressed: unexpected },
       experienceMetric: { recordSplit: unexpected },

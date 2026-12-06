@@ -320,6 +320,7 @@ function speechPassed(driven: readonly SessionEvent[]): readonly SessionEvent[] 
       markDrawn: () => {},
     },
     () => NO_DELEGATED_RANGE,
+    () => [],
   )
   return driven.flatMap(review.pass)
 }

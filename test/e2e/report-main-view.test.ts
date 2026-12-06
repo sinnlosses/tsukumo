@@ -1,3 +1,9 @@
+import { readFile } from "node:fs/promises"
+import { join } from "node:path"
+
+import type { Page } from "playwright-core"
+
+import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 import { nextAnimationFrame } from "./scenario-wait.ts"
 
@@ -167,7 +173,7 @@ test.describe("report → メインビュー", () => {
     ).toHaveCount(0)
   })
 
-  test("本文の字を選ぶと「引いて聞く」が出て、押すと入力欄の頭に引用が入ってフォーカスが移る", async ({
+  test("本文の語を選んで「読みにくい語」を押すと結果が帯に出て、文を選ぶと「引いて聞く」だけが出て、押すと入力欄の頭に引用が入ってフォーカスが移る", async ({
     run,
   }) => {
     const room = await run.open({
@@ -184,10 +190,23 @@ test.describe("report → メインビュー", () => {
       .filter({ visible: true })
       .first()
     await conclusion.waitFor()
-    await conclusion.click({ clickCount: 3 })
 
+    await dragOverWord(room.page, "置き場")
+    const hardWord = room.page.getByRole("button", { name: "読みにくい語" })
+    await hardWord.click()
+    await expect(room.page.locator("output")).toHaveText("読みにくい語に登録した")
+    const saved = await readFile(join(room.home, TSUKUMO_HOME_PLACES.fakeUserPlainWords), "utf8")
+    expect(
+      saved
+        .trimEnd()
+        .split("\n")
+        .map((line): unknown => JSON.parse(line)),
+    ).toEqual([{ word: "置き場", at: expect.any(String) }])
+
+    await conclusion.click({ clickCount: 3 })
     const ask = room.page.getByRole("button", { name: "引いて聞く" })
     await ask.waitFor()
+    await expect(hardWord).toHaveCount(0)
     await ask.click()
 
     const textArea = room.page.locator("textarea")
@@ -299,3 +318,29 @@ test.describe("report → メインビュー", () => {
     await expect.poll(async () => Math.abs((await topOf()) - before)).toBeLessThanOrEqual(2)
   })
 })
+
+/** レポートの本文の中で `word` の字の左端から右端までをマウスで引いて選ぶ（利用者と同じく pointerup で終わる）。 */
+async function dragOverWord(page: Page, word: string): Promise<void> {
+  const rect = await page.evaluate((target) => {
+    const body = document.querySelector("[data-report-body]")
+    const walker = document.createTreeWalker(body ?? document.body, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const at = node.textContent?.indexOf(target) ?? -1
+      if (at >= 0 && node.parentElement?.checkVisibility() === true) {
+        const range = document.createRange()
+        range.setStart(node, at)
+        range.setEnd(node, at + target.length)
+        const { left, right, top, bottom } = range.getBoundingClientRect()
+        return { left, right, middle: (top + bottom) / 2 }
+      }
+    }
+    return undefined
+  }, word)
+  if (rect === undefined) {
+    throw new Error(`本文に「${word}」が見つからない`)
+  }
+  await page.mouse.move(rect.left + 1, rect.middle)
+  await page.mouse.down()
+  await page.mouse.move(rect.right - 1, rect.middle, { steps: 4 })
+  await page.mouse.up()
+}

@@ -9,6 +9,7 @@ import {
 import { reportViolations } from "../../../../../../src/server/report/core/rules/report-violation.ts"
 import { reportOutline } from "../../../../../../src/shared/report/report-outline.ts"
 import { draft, reportDraftText } from "../../../../../fixture/report-draft-block.ts"
+import { checkedUserPlainWord } from "../../../../../fixture/user-plain-word.ts"
 
 const measuredWordSpellingsIn = (report: ReportDraft) =>
   measuredOf(report, reportOutline(report.components))
@@ -121,5 +122,37 @@ describe("計測の段階の語だけの本文", () => {
         (violation) => violation.kind === "plain-word",
       ),
     ).toEqual([])
+  })
+})
+
+describe("利用者が登録した語", () => {
+  const USER_WORD = checkedUserPlainWord("架空語彙")
+
+  it("渡すと、本文とセリフの計測の段階に表の語のあとで出る", () => {
+    const report = draft([reportDraftText("架空語彙を確かめた。")])
+
+    expect(measuredOf(report, reportOutline(report.components), [USER_WORD])).toEqual([
+      "確かめる",
+      "架空語彙",
+    ])
+    expect(measuredWordSpellingsInSpeech("架空語彙を確かめた", [USER_WORD])).toEqual([
+      "確かめる",
+      "架空語彙",
+    ])
+  })
+
+  it("差し戻しの段階の語と同じ綴りなら、差し戻し側にだけ出る", () => {
+    const text = "架空のセリフで再演する"
+
+    expect(plainWordSpellingsInSpeech(text)).toEqual(["再演"])
+    expect(measuredWordSpellingsInSpeech(text, [checkedUserPlainWord("再演")])).toEqual([])
+  })
+
+  it("計測の段階の語と同じ綴りなら、表の照合のとおり1度だけ出る", () => {
+    expect(measuredWordSpellingsInSpeech("名札と札", [checkedUserPlainWord("札")])).toEqual(["札"])
+  })
+
+  it("渡さなければ、登録した語は計測に出ない", () => {
+    expect(measuredWordSpellingsInSpeech("架空語彙を確かめた")).toEqual(["確かめる"])
   })
 })

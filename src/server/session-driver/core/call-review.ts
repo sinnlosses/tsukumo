@@ -8,6 +8,7 @@
 // 「新しい事実」の帳面はここに1つだけあり、`speak` と `report` はそれを読む。
 // 何を新しい事実に数えるかの差は `NEWS_SUBJECTS_BY_EVENT` で宣言する。
 
+import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
 import type { BackgroundTask } from "../../../shared/session-driver/background-task.ts"
 import type { ReportCalledEvent, SessionEvent } from "../../../shared/session/session-event.ts"
 import type { LatestWorkPlan } from "../../../shared/session/work-plan.ts"
@@ -84,8 +85,10 @@ const NEWS_SUBJECTS_BY_EVENT = {
   aside: ["report"],
 } as const satisfies Partial<Record<SessionEvent["kind"], readonly NewsSubject[]>>
 
-/** {@link CallReview} を1つ作る。セッション1つに1つ。 */
-export function createCallReview(): CallReview {
+/** {@link CallReview} を1つ作る。セッション1つに1つ。`userPlainWords` は利用者が登録した語を読む口。 */
+export function createCallReview(
+  userPlainWords: () => readonly UserPlainWordSpelling[] = () => [],
+): CallReview {
   const ledger = createNewsLedger()
   const reportInheritance = createReportInheritance()
   const workPlanReview = createWorkPlanReview()
@@ -96,6 +99,7 @@ export function createCallReview(): CallReview {
       markDrawn: (position) => ledger.markDrawn("speak", position),
     },
     workPlanReview.delegatedRange,
+    userPlainWords,
   )
   const reportReview = createReportReview(
     workPlanReview.standing,

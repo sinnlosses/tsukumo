@@ -27,6 +27,10 @@ import type { HostCommandPorts } from "../server/host/core/host-command.ts"
 import { itemProcedure } from "../server/item/adapter/item-procedure.ts"
 import type { ItemCommandPorts } from "../server/item/core/item-command.ts"
 import { reportExportProcedure } from "../server/report/adapter/report-export-procedure.ts"
+import {
+  type UserPlainWordProcedurePorts,
+  userPlainWordProcedure,
+} from "../server/report/adapter/user-plain-word-procedure.ts"
 import type { ReportExportCommandPorts } from "../server/report/core/export/report-export-command.ts"
 import {
   type RepositoryProcedurePorts,
@@ -112,6 +116,7 @@ export type CommandRouterPorts = {
   readonly usageReview: UsageReviewCommandPorts
   readonly host: HostCommandPorts
   readonly reportExport: ReportExportCommandPorts
+  readonly userPlainWord: UserPlainWordProcedurePorts
   readonly workflowSetting: Pick<WorkflowSettingProcedurePorts, "changeWorkflowSetting">
   readonly diagnostic: DiagnosticProcedurePorts
   readonly experienceMetric: ExperienceMetricProcedurePorts
@@ -146,6 +151,7 @@ function createCommandRouter(ports: CommandRouterPorts) {
       usageReview: usageReviewProcedure(ports.usageReview),
       host: hostProcedure(ports.host),
       reportExport: reportExportProcedure(ports.reportExport),
+      userPlainWord: userPlainWordProcedure(ports.userPlainWord),
       workflowSetting: workflowSettingCommandProcedure(ports.workflowSetting),
       diagnostic: diagnosticProcedure(ports.diagnostic),
       experienceMetric: experienceMetricProcedure(ports.experienceMetric),
