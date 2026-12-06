@@ -37,6 +37,7 @@ declare module '@astryxdesign/core/Badge' {
   interface BadgeVariantMap {
     'gray': true;
     'accent': true;
+    'outline-accent': true;
   }
 }
 

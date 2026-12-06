@@ -25,12 +25,12 @@ type CriterionValue = OptionComparePart["criteria"][number]["values"][number]
 type OptionCell = { readonly criterion: string; readonly value: CriterionValue }
 
 const VERDICT_BADGES = {
-  recommend: { label: "推奨", tone: "accent" },
-  adopt: { label: "採用", tone: "accent" },
+  recommend: { label: "推奨", tone: "outline-accent" },
+  adopt: { label: "採用", tone: "outline-accent" },
   reject: { label: "不採用", tone: "neutral" },
 } as const satisfies Record<
   NonNullable<CompareOption["verdict"]>,
-  { label: string; tone: "accent" | "neutral" }
+  { label: string; tone: "outline-accent" | "neutral" }
 >
 
 export function OptionCompareLeaf(props: {

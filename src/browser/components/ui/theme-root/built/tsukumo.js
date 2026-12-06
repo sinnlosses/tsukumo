@@ -432,6 +432,11 @@ export const tsukumoTheme = {
       "variant:accent": {
         "backgroundColor": "var(--surface-accent)",
         "color": "var(--accent)"
+      },
+      "variant:outline-accent": {
+        "backgroundColor": "transparent",
+        "boxShadow": "inset var(--shadow-ring-thin)",
+        "color": "var(--accent)"
       }
     },
     "segmented-control": {

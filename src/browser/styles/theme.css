@@ -224,6 +224,7 @@
   --shadow-raised: var(--shadow-med);
   --shadow-overlay: var(--shadow-high);
   --shadow-ring: 0 0 0 2px var(--accent);
+  --shadow-ring-thin: 0 0 0 1px var(--accent);
 
   --motion-fast: 0.12s;
   --motion-base: 0.2s;

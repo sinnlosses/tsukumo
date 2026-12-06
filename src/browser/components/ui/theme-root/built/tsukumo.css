@@ -541,6 +541,12 @@
     color: var(--accent);
   }
 
+  .astryx-badge[data-variant="outline-accent"] {
+    background-color: transparent;
+    box-shadow: inset var(--shadow-ring-thin);
+    color: var(--accent);
+  }
+
   .astryx-segmented-control {
     padding: var(--spacing-1);
     --_segmented-control-padding: var(--spacing-1);

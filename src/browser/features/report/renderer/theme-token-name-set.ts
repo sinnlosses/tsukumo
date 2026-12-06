@@ -121,6 +121,7 @@ export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set([
   "shadow-overlay",
   "shadow-raised",
   "shadow-ring",
+  "shadow-ring-thin",
   "space-2xl",
   "space-2xs",
   "space-3xl",

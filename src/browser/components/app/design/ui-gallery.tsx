@@ -41,7 +41,7 @@ import { InputGroups } from "./ui-gallery-input.tsx"
 import { LayoutGroups } from "./ui-gallery-layout.tsx"
 import { OverlayGroups } from "./ui-gallery-overlay.tsx"
 
-const BADGE_TONES = ["neutral", "ok", "warn", "ng", "accent"] as const
+const BADGE_TONES = ["neutral", "ok", "warn", "ng", "accent", "outline-accent"] as const
 const BADGE_SHAPES = ["pill", "square"] as const
 const CLICKABLE_CARD_TONES = ["plain", "accent", "danger", "dashed"] as const
 const STATUS_DOT_TONES = ["accent", "ok", "ng", "neutral"] as const

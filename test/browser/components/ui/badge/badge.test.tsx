@@ -21,12 +21,18 @@ function renderedBadge(props: Omit<BadgeProps, "children">): HTMLElement {
 }
 
 describe("Badge", () => {
-  it.each(["neutral", "ok", "warn", "ng", "accent"] as const)(
+  it.each(["neutral", "ok", "warn", "ng", "accent", "outline-accent"] as const)(
     "tone: %s を data-tone に出す",
     (tone) => {
       expect(renderedBadge({ ...BASE_PROPS, tone }).dataset["tone"]).toBe(tone)
     },
   )
+
+  it("tone: outline-accent はテーマの CSS が枠線を引く variant を data-variant に出す", () => {
+    expect(renderedBadge({ ...BASE_PROPS, tone: "outline-accent" }).dataset["variant"]).toBe(
+      "outline-accent",
+    )
+  })
 
   it.each(["pill", "square"] as const)("shape: %s を data-shape に出す", (shape) => {
     expect(renderedBadge({ ...BASE_PROPS, shape }).dataset["shape"]).toBe(shape)

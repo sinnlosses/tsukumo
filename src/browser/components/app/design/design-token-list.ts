@@ -57,6 +57,7 @@ export const SHADOW_TOKENS = [
   { name: "--shadow-raised", use: "メニュー・浮かぶカード" },
   { name: "--shadow-overlay", use: "ダイアログ・引き出し" },
   { name: "--shadow-ring", use: "選んでいる目印の輪" },
+  { name: "--shadow-ring-thin", use: "枠つきの差し色の印" },
 ] as const satisfies readonly TokenEntry[]
 
 export const MOTION_TOKENS = [
