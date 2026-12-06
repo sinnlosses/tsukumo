@@ -1,42 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import type { ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { MainViewReportRegions } from "../../../../src/shared/session/main-view-shape.ts"
 import { regionsOfInput, regionsOfParts } from "../../../fixture/report-region.ts"
-
-// `Markdown`（本物は react-markdown 一式で重い）を、渡された塊の文字列をそのまま出す代役に差し替える。
-// 2つの描き方が同じ塊を同じ入れ子で渡すかは、代役の DOM の一致で確かめられる。
-vi.mock("../../../../src/browser/features/report/markdown.tsx", () => ({
-  detailBlockClassName: "detail-block",
-  arrangedBlockClassNames: {
-    row: "report-block-row",
-    rowCell: "report-block-row-cell",
-    panel: "report-block-panel",
-  },
-  leafFrameClassNames: {},
-  textLeafClassNames: {},
-  noteLeafClassNames: {},
-  tableLeafClassNames: {},
-  matrixLeafClassNames: {},
-  compareLeafClassNames: {},
-  statsLeafClassNames: {},
-  checksClassName: () => undefined,
-  tagToneClassName: () => "",
-  CaptionedFigure: (props: { readonly children: ReactNode }) => <div>{props.children}</div>,
-  useCaptionRow: () => ({}),
-  FoldedTableBody: (props: { readonly children: ReactNode }) => <tbody>{props.children}</tbody>,
-  InlineCodeText: (props: { readonly text: string }) => <>{props.text}</>,
-  InlineMarkdown: (props: { readonly text: string }) => <>{props.text}</>,
-  NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,
-  Markdown: (props: { readonly text: string }) =>
-    props.text.startsWith("## ") ? (
-      <h3>{props.text.slice(3)}</h3>
-    ) : (
-      <div data-markdown-stub="yes">{props.text}</div>
-    ),
-}))
 
 const reportBrowserError = vi.hoisted(() => vi.fn<(route: string, error: unknown) => void>())
 vi.mock("../../../../src/browser/stores/browser-error-report.ts", () => ({
@@ -44,6 +12,10 @@ vi.mock("../../../../src/browser/stores/browser-error-report.ts", () => ({
 }))
 
 const { Report } = await import("../../../../src/browser/features/report/report.tsx")
+
+beforeAll(async () => {
+  await loadMarkdown()
+})
 
 afterEach(() => {
   cleanup()
@@ -244,11 +216,7 @@ describe("Quote", () => {
     const quote = container.querySelector('[data-report-region="section"] blockquote')
     expect(quote?.firstChild?.textContent).toBe("架空の引用の一文")
     expect(quote?.querySelector("cite")?.textContent).toBe("— 架空の出典")
-    expect(
-      [...container.querySelectorAll("[data-markdown-stub]")].some((stub) =>
-        stub.textContent.includes("架空の引用の一文"),
-      ),
-    ).toBe(false)
+    expect(occurrencesIn(container, "架空の引用の一文")).toBe(1)
   })
 })
 
@@ -273,11 +241,7 @@ describe("DescriptionList", () => {
       "架空の上限",
     )
     expect(container.querySelector('[data-report-region="section"] dl dd')?.textContent).toBe("60")
-    expect(
-      [...container.querySelectorAll("[data-markdown-stub]")].some((stub) =>
-        stub.textContent.includes("架空の上限"),
-      ),
-    ).toBe(false)
+    expect(occurrencesIn(container, "架空の上限")).toBe(1)
   })
 })
 
@@ -304,12 +268,10 @@ describe("頭とお願い（A2UI の面）", () => {
     expect(favor?.id).toBe(body.a2ui.favor.id)
     expect(favor?.textContent).toContain("お願い")
     expect(favor?.textContent).toContain("架空のお願い。")
-    const stubs = [...container.querySelectorAll("[data-markdown-stub]")].map(
-      (stub) => stub.textContent,
-    )
-    expect(stubs.some((text) => text.includes("架空の結論。") || text.includes("架空の区画"))).toBe(
-      false,
-    )
+    expect([
+      occurrencesIn(container, "架空の結論。"),
+      occurrencesIn(container, "架空の区画"),
+    ]).toEqual([1, 1])
   })
 })
 
@@ -371,8 +333,9 @@ describe("部品の一覧のある本文（A2UI の面）", () => {
       <Report reveal={false} turnId={1} {...NO_CLASS_NAMES} body={body} />,
     )
 
-    const region = container.querySelector('[data-report-section="0"]')
-    expect(region?.firstElementChild?.textContent).toBe("架空の `code` 見出し")
+    const heading = container.querySelector('[data-report-section="0"]')?.firstElementChild
+    expect(heading?.textContent).toBe("架空の code 見出し")
+    expect(heading?.querySelector("code")?.textContent).toBe("code")
   })
 
   it("面が作れなかった本文は、節を落として「本文を描けませんでした」を出し、頭とお願いは描いて、原因を診断ログへ送る", () => {
@@ -420,6 +383,10 @@ describe("部品の一覧のある本文（A2UI の面）", () => {
     expect(container.querySelector("[data-report-section]")).toBeNull()
   })
 })
+
+function occurrencesIn(container: HTMLElement, text: string): number {
+  return container.textContent.split(text).length - 1
+}
 
 function withFavor(parts: typeof PARTS) {
   return parts.map((part) => (part.id === "root" ? { ...part, favor: "架空のお願い。" } : part))

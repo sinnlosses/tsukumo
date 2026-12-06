@@ -1,43 +1,8 @@
 import { cleanup, render } from "@testing-library/react"
-import type { ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
 import { regionsOfInput } from "../../../fixture/report-region.ts"
-
-// `InlineMarkdown` は代役にし、欄が受け取った注の語と札の id を印に出す（点線と札の描き方は rehype-term-note のテストが見る）。
-vi.mock("../../../../src/browser/features/report/markdown.tsx", async () => {
-  const { useTermNotesFor } =
-    await import("../../../../src/browser/features/report/leaf/term-note-scope.tsx")
-  function InlineMarkdown(props: { readonly text: string }) {
-    const notes = useTermNotesFor(props.text)
-    return (
-      <>
-        {props.text}
-        {[...notes].map(([term, entry]) => (
-          <mark key={term} data-term={term} data-card-id={entry.cardId} />
-        ))}
-      </>
-    )
-  }
-  return {
-    detailBlockClassName: "detail-block",
-    arrangedBlockClassNames: { row: "", rowCell: "", panel: "" },
-    leafFrameClassNames: {},
-    textLeafClassNames: {},
-    noteLeafClassNames: {},
-    tableLeafClassNames: {},
-    matrixLeafClassNames: {},
-    compareLeafClassNames: {},
-    statsLeafClassNames: {},
-    checksClassName: () => undefined,
-    tagToneClassName: () => "",
-    FoldedTableBody: (props: { readonly children: ReactNode }) => <tbody>{props.children}</tbody>,
-    InlineCodeText: (props: { readonly text: string }) => <>{props.text}</>,
-    NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,
-    Markdown: (props: { readonly text: string }) => <div>{props.text}</div>,
-    InlineMarkdown,
-  }
-})
 
 vi.mock("../../../../src/browser/stores/browser-error-report.ts", () => ({
   reportBrowserError: vi.fn<(route: string, error: unknown) => void>(),
@@ -62,9 +27,15 @@ const TWO_SECTIONS = [
   paragraph("p2", "また架空語の文。"),
 ]
 
+beforeAll(async () => {
+  await loadMarkdown()
+})
+
 afterEach(() => {
   cleanup()
 })
+
+const TERM_MARK = "button[aria-describedby]"
 
 describe("用語の注の初出", () => {
   it("2つの節の段落に同じ語があっても、最初の節の段落の1か所だけが注を受け取る", () => {
@@ -83,13 +54,13 @@ describe("用語の注の初出", () => {
     const { container } = render(
       <Report reveal={false} turnId={7} {...NO_CLASS_NAMES} body={body} />,
     )
-    const marks = [...container.querySelectorAll("mark[data-term]")]
+    const marks = [...container.querySelectorAll(TERM_MARK)]
 
-    expect(
-      marks.map((mark) => [mark.getAttribute("data-term"), mark.getAttribute("data-card-id")]),
-    ).toEqual([["架空語", "report-term-7-1"]])
-    expect(marks[0]?.parentElement?.textContent).toContain("架空語の文。")
-    expect(marks[0]?.parentElement?.textContent).not.toContain("また")
+    expect(marks.map((mark) => [mark.textContent, mark.getAttribute("aria-describedby")])).toEqual([
+      ["架空語", "report-term-7-1"],
+    ])
+    expect(marks[0]?.closest("p")?.textContent).toContain("の文。")
+    expect(marks[0]?.closest("p")?.textContent).not.toContain("また")
   })
 
   it("terms の無いレポートでは、どの欄も注を受け取らない", () => {
@@ -108,6 +79,6 @@ describe("用語の注の初出", () => {
       <Report reveal={false} turnId={7} {...NO_CLASS_NAMES} body={body} />,
     )
 
-    expect(container.querySelectorAll("mark[data-term]")).toHaveLength(0)
+    expect(container.querySelectorAll(TERM_MARK)).toHaveLength(0)
   })
 })

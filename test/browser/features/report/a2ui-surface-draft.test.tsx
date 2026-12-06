@@ -1,6 +1,8 @@
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
+import { Report } from "../../../../src/browser/features/report/report.tsx"
 import type { A2uiReportComponent } from "../../../../src/shared/report/a2ui-report-catalog.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import { a2uiParts, STAGED_PARTS } from "../../../fixture/a2ui-component.ts"
@@ -8,23 +10,9 @@ import { partsDraftOf, WRITING_DRAFT } from "../../../fixture/a2ui-draft.ts"
 import { characterInfo, shownPortraits } from "../../../fixture/character.ts"
 import { putSession } from "../../session-store.ts"
 
-// `Markdown`（本物は react-markdown 一式で重い）を、渡された塊の文字列をそのまま出す代役に差し替える。
-vi.mock("../../../../src/browser/features/report/markdown.tsx", () => ({
-  detailBlockClassName: "detail-block",
-  arrangedBlockClassNames: { row: "", rowCell: "", panel: "" },
-  leafFrameClassNames: {},
-  textLeafClassNames: {},
-  noteLeafClassNames: {},
-  statsLeafClassNames: {},
-  checksClassName: () => undefined,
-  tagToneClassName: () => "",
-  InlineCodeText: (props: { readonly text: string }) => <>{props.text}</>,
-  InlineMarkdown: (props: { readonly text: string }) => <>{props.text}</>,
-  NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,
-  Markdown: (props: { readonly text: string }) => <div data-markdown-stub="yes">{props.text}</div>,
-}))
-
-const { Report } = await import("../../../../src/browser/features/report/report.tsx")
+beforeAll(async () => {
+  await loadMarkdown()
+})
 
 afterEach(() => {
   cleanup()

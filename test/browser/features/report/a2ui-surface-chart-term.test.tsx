@@ -1,59 +1,15 @@
 import { cleanup, fireEvent, render } from "@testing-library/react"
-import { useImperativeHandle, type ReactNode, type Ref } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
-import type { ChartTooltipControl } from "../../../../src/browser/features/report/renderer/chart-tooltip.ts"
+import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
+import { stubFigureControl } from "../../../fixture/markdown-figure-stub.tsx"
 import { regionsOfInput } from "../../../fixture/report-region.ts"
 
-const figureControl = vi.hoisted(() => ({
-  show: vi.fn<(index: number) => void>(),
-  hide: vi.fn<() => void>(),
-}))
-
-// `Markdown` と図は代役にする。図の代役は、渡された controlRef に偽の札の手続きを登録する。
-// 地の文の代役は、結ぶ語の対応が渡されたら語ごとに印の span を後ろへ足す（本物の包み方は rehype-chart-term のテストが見る）。
-vi.mock("../../../../src/browser/features/report/markdown.tsx", () => ({
-  detailBlockClassName: "detail-block",
-  arrangedBlockClassNames: { row: "", rowCell: "", panel: "" },
-  leafFrameClassNames: {},
-  textLeafClassNames: {},
-  noteLeafClassNames: {},
-  tableLeafClassNames: {},
-  matrixLeafClassNames: {},
-  compareLeafClassNames: {},
-  statsLeafClassNames: {},
-  checksClassName: () => undefined,
-  tagToneClassName: () => "",
-  CaptionedFigure: (props: { readonly children: ReactNode }) => <div>{props.children}</div>,
-  useCaptionRow: () => ({}),
-  FoldedTableBody: (props: { readonly children: ReactNode }) => <tbody>{props.children}</tbody>,
-  InlineCodeText: (props: { readonly text: string }) => <>{props.text}</>,
-  NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,
-  Markdown: (props: { readonly text: string }) => <div>{props.text}</div>,
-  FigureFence: (props: { readonly controlRef?: Ref<ChartTooltipControl> }) => {
-    useImperativeHandle(props.controlRef, () => figureControl)
-    return <div data-figure-stub="yes" />
-  },
-  InlineMarkdown: (props: {
-    readonly text: string
-    readonly chartTerms?: ReadonlyMap<string, { readonly chartId: string; readonly index: number }>
-  }) => (
-    <>
-      {props.text}
-      {[...(props.chartTerms ?? [])].map(([term, target]) => (
-        <span
-          key={term}
-          data-chart-term={term}
-          data-chart-id={target.chartId}
-          data-chart-index={String(target.index)}
-          tabIndex={0}
-        >
-          {term}
-        </span>
-      ))}
-    </>
+vi.mock("../../../../src/browser/features/report/markdown.tsx", async (importOriginal) =>
+  (await import("../../../fixture/markdown-figure-stub.tsx")).markdownWithStubFigure(
+    importOriginal,
   ),
-}))
+)
 
 vi.mock("../../../../src/browser/stores/browser-error-report.ts", () => ({
   reportBrowserError: vi.fn<(route: string, error: unknown) => void>(),
@@ -87,9 +43,13 @@ const BODY = regionsOfInput({
   ],
 })
 
+beforeAll(async () => {
+  await loadMarkdown()
+})
+
 beforeEach(() => {
-  figureControl.show.mockClear()
-  figureControl.hide.mockClear()
+  stubFigureControl.show.mockClear()
+  stubFigureControl.hide.mockClear()
 })
 
 afterEach(() => {
@@ -108,23 +68,23 @@ describe("地の文の語と同じ節の図を結ぶ", () => {
     }
 
     fireEvent.pointerOver(mark)
-    expect(figureControl.show).toHaveBeenLastCalledWith(0)
+    expect(stubFigureControl.show).toHaveBeenLastCalledWith(0)
 
     fireEvent.pointerOut(mark)
     fireEvent.blur(mark)
     fireEvent.keyDown(mark, { key: "Escape" })
-    expect(figureControl.hide).toHaveBeenCalledTimes(3)
+    expect(stubFigureControl.hide).toHaveBeenCalledTimes(3)
 
     fireEvent.focus(mark)
-    expect(figureControl.show).toHaveBeenCalledTimes(2)
+    expect(stubFigureControl.show).toHaveBeenCalledTimes(2)
   })
 
   it("図の無い節の語は結ばれず、札も出ない", () => {
     const { container } = renderReport()
     const sections = container.querySelectorAll('[data-report-region="section"]')
 
-    expect(sections[0]?.querySelectorAll("[data-chart-term]")).toHaveLength(2)
+    expect(sections[0]?.querySelectorAll("[data-chart-term]")).toHaveLength(1)
     expect(sections[1]?.querySelectorAll("[data-chart-term]")).toHaveLength(0)
-    expect(figureControl.show).not.toHaveBeenCalled()
+    expect(stubFigureControl.show).not.toHaveBeenCalled()
   })
 })

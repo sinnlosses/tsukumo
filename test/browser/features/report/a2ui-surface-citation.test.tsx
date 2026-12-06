@@ -1,34 +1,18 @@
 import { cleanup, render } from "@testing-library/react"
-import type { ReactNode } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
+import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
 import { regionsOfInput } from "../../../fixture/report-region.ts"
-
-// `Markdown` は代役にする（行内の印の描き方は rehype-inline-mark のテストが見る）。
-vi.mock("../../../../src/browser/features/report/markdown.tsx", () => ({
-  detailBlockClassName: "detail-block",
-  arrangedBlockClassNames: { row: "", rowCell: "", panel: "" },
-  leafFrameClassNames: {},
-  textLeafClassNames: {},
-  noteLeafClassNames: {},
-  tableLeafClassNames: {},
-  matrixLeafClassNames: {},
-  compareLeafClassNames: {},
-  statsLeafClassNames: {},
-  checksClassName: () => undefined,
-  tagToneClassName: () => "",
-  FoldedTableBody: (props: { readonly children: ReactNode }) => <tbody>{props.children}</tbody>,
-  InlineCodeText: (props: { readonly text: string }) => <>{props.text}</>,
-  NoteLabel: (props: { readonly label: string }) => <span>{props.label}</span>,
-  Markdown: (props: { readonly text: string }) => <div>{props.text}</div>,
-  InlineMarkdown: (props: { readonly text: string }) => <>{props.text}</>,
-}))
 
 vi.mock("../../../../src/browser/stores/browser-error-report.ts", () => ({
   reportBrowserError: vi.fn<(route: string, error: unknown) => void>(),
 }))
 
 const { Report } = await import("../../../../src/browser/features/report/report.tsx")
+
+beforeAll(async () => {
+  await loadMarkdown()
+})
 
 const NO_CLASS_NAMES = { className: "", revealClassName: "", blockClassName: "" }
 

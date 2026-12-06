@@ -20,7 +20,8 @@
 - 単体テストのランナーは Vitest。`describe` / `it` / `expect` は `vitest` から import する。E2E のランナーは `@playwright/test`（`test` / `expect` は `test/e2e/room-fixture.ts` から import する）
 - **モックするのはシステム境界だけ**: ファイルシステム、時刻、端末の能力判定（画像プロトコルが
   使えるか）。Vitest の `vi.fn` / `vi.spyOn` を使う。自分たちのモジュール同士はモックしない
-  （`/test-audit` の `MOCKING.md` が正典）
+  （`/test-audit` の `MOCKING.md` が正典）。
+  `src/` のモジュールを差し替える `vi.mock`・`vi.doMock` は、`test/architecture/own-module-mock.test.ts` がモジュールごとの許可表（`OWN_MODULE_MOCKS`。件数と理由）と照合し、表に無いモジュールと件数の増加を止める
 - **事象の列を数える・畳むテストの入力は、手で並べず本番の変換（`createSpeechReview(...).pass` など）の出力を通して組む**。
   手で並べた列は、本番では起きない列でも通るため
 - **単体の `node` project はファイルごとの隔離を外して走る（`isolate: false`）**。
