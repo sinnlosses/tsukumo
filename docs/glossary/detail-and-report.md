@@ -151,7 +151,7 @@
 - **英語識別子**: `favor`（`report` ツールの引数の名前。描くときは `note-favor` の部品）
 - **定義**: **キャラクターから利用者への1件**。利用者にしか決められない・できないこと
   （判断・作業・情報）を、`report` の `favor` に1つだけ入れる。**作業を終えた・止めたあとに残るものに限り**、
-  作業の途中で利用者の手が要るときは `report` を呼ばず `AskUserQuestion` で聞く。レポートの最後に印を付けた部品で描かれ、
+  作業の途中で利用者の対応が必要なときは `report` を呼ばず `AskUserQuestion` で質問する。レポートの最後に印を付けた部品で描かれ、
   「お願い」のラベルは tsukumo 側（`src/browser/features/report/renderer/notation.tsx`）が
   文字として付ける
 - **注記**: **向きが「依頼」と逆。** 依頼は利用者からキャラクターへ、お願いは
@@ -200,7 +200,7 @@
   （✓ 通った / ✕ 落ちた / ？ 確かめていない / ⊘ 止まっている）の両方で見せる
 - **注記**: **検証をしていないターンでは渡さない**（総括も出ない）。確かめなかった・飛ばしたものは
   `unobserved`、前提が止まって確かめられなかったものは `blocked` にし、理由は `detail` に書く。確かめ方は `unobserved` の行だけ `howToVerify` に書く。`conclusion` と `sections` には書かない（規約は
-  `src/server/report/core/prompt/report-notation.ts` の「確かめたことは断定し…」の条）。規則は `docs/architecture/display.md` 4.2 が正典
+  `src/server/report/core/prompt/report-notation.ts` の「確認済みの事項は断定し…」の条）。規則は `docs/architecture/display.md` 4.2 が正典
 - **避ける言い方**: テスト結果（型検査や目視も入る）、確認結果
 
 ### 合図の行
