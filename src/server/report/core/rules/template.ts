@@ -46,7 +46,7 @@ export function templateViolationMessage(violation: TemplateViolation): string {
 }
 
 const REQUEST_TEMPLATES = {
-  diagnosis: { wantsKeyFigures: true, figures: ["compare", "graph"] },
+  diagnosis: { wantsKeyFigures: true, figures: ["compare", "graph", "causeChain"] },
   timeline: { wantsKeyFigures: true, figures: ["timeline", "chart"] },
   structure: { wantsKeyFigures: true, figures: ["compare", "graph", "image"] },
   screen: { wantsKeyFigures: false, figures: ["compare", "image", "shots"] },

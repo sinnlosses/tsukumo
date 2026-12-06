@@ -166,6 +166,31 @@ const LEAF_BLOCK_EXAMPLES = {
       },
     ],
   },
+  causeChain: {
+    kind: "causeChain",
+    title: "架空の取り込みが 8 件を落とした原因",
+    symptom: { text: "120 件中 8 件が一覧に出ない", evidence: "取り込みの記録に 112 件" },
+    links: [
+      {
+        text: "8 件は検査で落ちていた",
+        evidence: "intake.ts:42 の差し戻しが 8 回",
+        certainty: "confirmed",
+      },
+      {
+        text: "落ちた 8 件は題が 80 字を超えていた",
+        evidence: "落ちた行の題の字数",
+        certainty: "confirmed",
+      },
+      {
+        text: "題の上限が古い表示幅のまま残っていた",
+        evidence: "limit.ts の上限が 80",
+        certainty: "inferred",
+        howToVerify: "上限を 120 にして同じ 120 件を取り込む",
+      },
+    ],
+    fix: { text: "題の上限を 120 字にする", state: "proposed" },
+    ruledOut: [{ hypothesis: "文字コードの崩れ", reason: "落ちた 8 件も UTF-8 で読めた" }],
+  },
   claims: {
     kind: "claims",
     items: [

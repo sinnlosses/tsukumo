@@ -4,6 +4,7 @@
 import { sumBy } from "remeda"
 
 import { tableRowCells } from "../../../../shared/report/report-block-comparison.ts"
+import { citableTexts } from "../../../../shared/report/report-citation.ts"
 import type { ReportOutlineLeaf } from "../../../../shared/report/report-outline.ts"
 
 const SOURCE_REFERENCE = /https?:\/\/\S|[\w./-]+\.\w+:\d+/
@@ -58,6 +59,8 @@ function writtenTextsOf(leaf: ReportOutlineLeaf): readonly string[] {
       )
     case "Markdown":
       return [leaf.markdown]
+    case "CauseChain":
+      return citableTexts(leaf)
     default:
       return []
   }

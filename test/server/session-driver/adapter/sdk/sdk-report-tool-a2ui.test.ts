@@ -389,6 +389,38 @@ describe("a2ui の report の受理と差し戻し", () => {
     })
   })
 
+  describe("主役の欄の原因の連鎖", () => {
+    const withCauseChain = (link: object) => [
+      { ...omit(ROOT, ["figureNone"]), figure: "cc" },
+      ...VALID.slice(1),
+      {
+        id: "cc",
+        component: "CauseChain",
+        title: "架空の一覧が空になる原因",
+        symptom: { text: "架空の一覧が空になる", evidence: "架空の記録に 0 件" },
+        links: [{ text: "架空の検査が全件を落とす", evidence: "架空.ts:12", ...link }],
+        fix: { text: "架空の上限を直す", state: "proposed" },
+      },
+    ]
+
+    it("確定の段の連鎖は通り、主役の欄に描く", async () => {
+      const { reply, drawn } = await session().call(withCauseChain({ certainty: "confirmed" }))
+
+      expect(reply.isError).toBe(false)
+      expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
+        { component: "CauseChain", title: "架空の一覧が空になる原因" },
+      ])
+    })
+
+    it("確定でないのに確かめ方の無い段は入力の検査で差し戻す", async () => {
+      const { reply, drawn } = await session().call(withCauseChain({ certainty: "inferred" }))
+
+      expect(reply.isError).toBe(true)
+      expect(reply.text).toContain("Input validation error")
+      expect(drawn).toBeUndefined()
+    })
+  })
+
   it("同じターンの 2 回目の構造の違反は差し戻さず、判定へ進む", async () => {
     const live = session()
 
@@ -437,7 +469,7 @@ describe("a2ui の report の定義", () => {
     expect(Object.keys(report.inputSchema.properties)).toEqual(["components"])
   })
 
-  it("components の要素はカタログの 32 部品のどれか", async () => {
+  it("components の要素はカタログの 33 部品のどれか", async () => {
     const report = await listedReport()
 
     expect(componentNames(report).toSorted()).toEqual(

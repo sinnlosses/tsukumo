@@ -25,6 +25,7 @@ import {
 } from "./report-block-diagram.ts"
 import type { DeepReadonly } from "./report-block-field.ts"
 import {
+  causeChainBlockSchema,
   claimsBlockSchema,
   codeBlockSchema,
   descriptionListBlockSchema,
@@ -67,6 +68,7 @@ const writerBlockBranches = [
   optionsBlockSchema,
   optionCompareBlockSchema,
   decisionsBlockSchema,
+  causeChainBlockSchema,
   claimsBlockSchema,
   quoteBlockSchema,
   descriptionListBlockSchema,

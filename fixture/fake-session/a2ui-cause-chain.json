@@ -1,0 +1,126 @@
+{
+  "name": "a2ui-cause-chain",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "夜間の同期が続けて失敗する原因を調べて直して（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-cause-chain",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の夜間の同期は、再試行の待ちがバックアップのロックより短く、3 夜つづけて失敗していた。",
+              "再試行を指数の待ちに変え、3 夜ぶんの記録の再生で失敗は 0 件になった。一覧の遅さは別の原因で、推測の段が残る。"
+            ],
+            "figure": "cc",
+            "children": ["s1"],
+            "closing": {
+              "text": "一覧の遅さは測ってから直すね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "cc",
+            "component": "CauseChain",
+            "title": "症状から根本の原因までの連鎖",
+            "symptom": {
+              "text": "夜間の同期が 3 夜つづけて失敗した",
+              "evidence": "同期の記録に `failed` が 3 件。時刻は 3 夜とも 02:00:03〜02:00:41"
+            },
+            "links": [
+              {
+                "text": "同期の書き込みが `SQLITE_BUSY` で拒否されている",
+                "evidence": "失敗した 3 件の全部に同じエラーが残る（`logs/sync.log`）",
+                "certainty": "confirmed"
+              },
+              {
+                "text": "同じ時刻に、定期バックアップが書き込みロックを約 40 秒保持する",
+                "evidence": "`logs/backup.log` の lock acquired 02:00:03・released 02:00:41",
+                "certainty": "confirmed"
+              },
+              {
+                "text": "再試行の合計（0.6 秒）が、ロックの保持時間（約 40 秒）より短い",
+                "evidence": "`src/sync/retry.ts:12` の待ちは固定 200ms・3 回",
+                "certainty": "confirmed"
+              }
+            ],
+            "fix": {
+              "text": "再試行を指数の待ち（最大 60 秒・8 回）に変更した",
+              "evidence": "合計の待ちは 0.6 秒から約 127 秒。3 夜ぶんの記録の再生で失敗 0 件",
+              "state": "done"
+            },
+            "ruledOut": [
+              { "hypothesis": "ネットワークの切断", "reason": "接続エラーの行は 3 夜で 0 件" },
+              { "hypothesis": "認証の期限切れ", "reason": "トークンの期限は 14 日先" }
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "一覧の遅さは推測の段が残る",
+            "children": ["p1", "cc2"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "調べる途中で見つけた一覧の遅さは同期と別の原因で、根本の原因の段はまだ測っていない。"
+          },
+          {
+            "id": "cc2",
+            "component": "CauseChain",
+            "title": "一覧の表示が遅い原因",
+            "symptom": {
+              "text": "ノートが 5,000 件を超えると、一覧の表示に 3 秒以上かかる",
+              "evidence": "計測 10 回の中央値は 3.4 秒（1,000 件では 0.7 秒）"
+            },
+            "links": [
+              {
+                "text": "一覧の表示のたびに、全ノートの本文を読み込んでいる",
+                "evidence": "`src/list/load.ts:22` が本文つきで全件を取得する",
+                "certainty": "confirmed"
+              },
+              {
+                "text": "本文の読み込みが表示の時間の大半を占める",
+                "evidence": "件数に比例して遅くなり、本文の無い題だけの一覧は 0.3 秒",
+                "certainty": "inferred",
+                "howToVerify": "本文を外した取得で 5,000 件の一覧を 10 回測る"
+              }
+            ],
+            "fix": {
+              "text": "一覧の取得を題と更新日だけにする",
+              "state": "proposed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-cause-chain",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

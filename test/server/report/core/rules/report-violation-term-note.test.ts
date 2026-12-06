@@ -39,6 +39,31 @@ describe("用語の注の照らし合わせ", () => {
     expect(reportViolations(report)).toEqual([{ kind: "absent-term", count: 1, terms: ["架空語"] }])
   })
 
+  it("原因の連鎖の段の文にだけ出る語は本文にある語で、absent-term にならない", () => {
+    const report = withTerms(
+      draft([
+        {
+          kind: "causeChain",
+          title: "架空の原因",
+          symptom: { text: "架空の症状", evidence: "架空の記録" },
+          links: [
+            {
+              text: "架空語が全件を落とす",
+              evidence: "架空の根拠",
+              certainty: "confirmed",
+              howToVerify: "",
+            },
+          ],
+          ruledOut: [],
+          fold: "",
+          aside: "",
+        },
+      ]),
+      [TERM],
+    )
+    expect(reportViolations(report)).toEqual([])
+  })
+
   it("同じ語が2回あると duplicate-term", () => {
     const report = withTerms(draft([reportDraftText("架空語の文。")]), [TERM, TERM])
     expect(reportViolations(report)).toEqual([

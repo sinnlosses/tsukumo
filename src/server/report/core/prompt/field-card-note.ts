@@ -1,6 +1,7 @@
 // Report・Section の部品カードにだけ載る、欄の細かい書き方。
 // 毎ターンの文脈に載る短い説明は `REPORT_FIELD_DESCRIPTIONS` が持つ。
 
+import { CITABLE_FIELDS_PHRASE } from "../../../../shared/report/report-citation.ts"
 import type { REPORT_FIELD_DESCRIPTIONS } from "./report-tool.ts"
 
 /**
@@ -34,7 +35,7 @@ export const REPORT_FIELD_CARD_NOTES = {
   figure:
     "checks の下・sections の上に「図1」として描かれ、sections の図の番号はそのあとに続く。" +
     "作業のレポートの最小の形は、ここに図1つと、sections に表か箇条書き。" +
-    "主の図は種類で決まる: 画面は前後のスクリーンショット（前後の無い新しい画面で場面を並べるなら Shots）、数は前後を重ねた chart（同じ対象を繰り返し測った値の並びなら Samples）、構造は前後の構成図、不具合は前後と原因の流れ、案の比較は OptionCompare（今と採ったあとの対なら compare）、決定の記録は Decisions、" +
+    "主の図は種類で決まる: 画面は前後のスクリーンショット（前後の無い新しい画面で場面を並べるなら Shots）、数は前後を重ねた chart（同じ対象を繰り返し測った値の並びなら Samples）、構造は前後の構成図、不具合は前後と原因の流れ（原因の連鎖を段ごとの根拠と確度で書くなら CauseChain）、案の比較は OptionCompare（今と採ったあとの対なら compare）、決定の記録は Decisions、" +
     "調べものと時間の順は分かったことの図1枚、止めたときは狙いと今、戻せない操作の前は今としたあと。" +
     "対の見出しは題材に合わせて読み替える（今｜採ったあと、狙い｜今、今｜したあと。compare の heading）。" +
     "調べものや短い答えのように対にならない題材は、無理に対へ寄せない。",
@@ -57,7 +58,7 @@ export const REPORT_FIELD_CARD_NOTES = {
     "supports には、その行が裏づける節（Section）の id を並べる。",
   sources:
     "id は英小文字か数字で始まる16字までで、s1 から振る。本文は主張の直後に {{cite: s1}}、複数は {{cite: s1 s2}} と指す。" +
-    "置ける欄は Paragraph の text・Table のセルと行の詳細・ItemList の項目の text・Claims の claim と basis で、結論・見出し・keyFigures・checks・favor には置かない。" +
+    `置ける欄は ${CITABLE_FIELDS_PHRASE} で、結論・見出し・keyFigures・checks・favor には置かない。` +
     "番号は描く側が初出の順に振るので書かない。使い分け: 外の文書の裏づけは番号、開かせたい場所はリンク、部品のどこを見るかは aside。",
   terms:
     "term は本文に出る字そのもの、note は何であるかを1文で書く（言い直し・出典は書かない）。" +

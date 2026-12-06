@@ -472,6 +472,75 @@ describe("parseLeafComponents", () => {
     })
   })
 
+  describe("causeChain の塊", () => {
+    const symptom = { text: "架空の一覧が空になる", evidence: "架空の記録に 0 件" }
+    const link = {
+      text: "架空の検査が全件を落とす",
+      evidence: "架空.ts:12",
+      certainty: "confirmed",
+    }
+    const chainWith = (links: readonly unknown[], extra: object = {}) => ({
+      kind: "causeChain",
+      title: "架空の原因",
+      symptom,
+      links,
+      ...extra,
+    })
+    const blocksOf = (block: unknown) => parseLeafComponents([block])
+
+    it("対処と除外した仮説を省いた形を受け、確定の段の確かめ方と並びを空で補う", () => {
+      expect(blocksOf(chainWith([link]))).toEqual([
+        {
+          kind: "causeChain",
+          title: "架空の原因",
+          symptom,
+          links: [{ ...link, howToVerify: "" }],
+          ruledOut: [],
+          fold: "",
+          aside: "",
+        },
+      ])
+    })
+
+    it("6 段の連鎖と対処と除外した仮説を受ける", () => {
+      const fix = { text: "架空の上限を直す", state: "done" }
+      const ruledOut = [{ hypothesis: "架空の仮説", reason: "架空の打ち消し" }]
+
+      expect(
+        blocksOf(
+          chainWith(
+            Array.from({ length: 6 }, () => link),
+            { fix, ruledOut },
+          ),
+        ),
+      ).toMatchObject([{ fix: { ...fix, evidence: "" }, ruledOut }])
+    })
+
+    it.each([
+      ["段が 0 件", chainWith([])],
+      ["段が 7 件", chainWith(Array.from({ length: 7 }, () => link))],
+      ["根拠の欠けた段", chainWith([omit(link, ["evidence"])])],
+      ["確度の欠けた段", chainWith([omit(link, ["certainty"])])],
+      ["根拠が空白だけの段", chainWith([{ ...link, evidence: "  " }])],
+      ["症状の欠けた形", omit(chainWith([link]), ["symptom"])],
+      ["対処の状態が 2 値の外", chainWith([link], { fix: { text: "架空の直し", state: "架空" } })],
+    ])("%s は落とす", (_, block) => {
+      expect(blocksOf(block)).toEqual([])
+    })
+
+    it("確定でない段は確かめ方が無いと受けず、howToVerify を名指して差し戻す", () => {
+      const block = chainWith([link, { ...link, certainty: "inferred" }])
+
+      expect(blocksOf(block)).toEqual([])
+      expect(
+        namedWriterBlockSchema.safeParse(block).error?.issues.map((issue) => issue.path),
+      ).toEqual([["links", 1, "howToVerify"]])
+      expect(
+        blocksOf(chainWith([{ ...link, certainty: "unverified", howToVerify: "架空の手順" }])),
+      ).toHaveLength(1)
+    })
+  })
+
   it("外した種類の figure の旧い記録は unrecorded に畳む", () => {
     expect(parseReportFigure({ kind: "dimension", title: "", parts: [] })).toEqual({
       kind: "none",

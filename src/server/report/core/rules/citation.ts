@@ -4,6 +4,7 @@
 import { isPlainObject, omit, sumBy, unique, uniqueBy } from "remeda"
 
 import {
+  CITABLE_FIELDS_PHRASE,
   citableTexts,
   citeCount,
   citedSourceIds,
@@ -91,7 +92,7 @@ export function citationViolationMessage(violation: CitationViolation): string {
     case "duplicate-source-url":
       return `\`sources\` に同じ URL の出典が2回以上ある（${violation.ids.join("・")}）。1件にまとめ、印の id をそろえる`
     case "misplaced-cite":
-      return `\`{{cite: …}}\` が置けない欄に${violation.count}個ある。印は Paragraph の text・Table のセルと行の詳細・ItemList の項目の text・Claims の claim と basis にだけ置き、結論の根拠は節の本文で指す`
+      return `\`{{cite: …}}\` が置けない欄に${violation.count}個ある。印は ${CITABLE_FIELDS_PHRASE} にだけ置き、結論の根拠は節の本文で指す`
   }
 }
 

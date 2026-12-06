@@ -15,6 +15,10 @@ export function reportSourcesOf(
   return components.find((part) => part.component === "Report")?.sources ?? []
 }
 
+/** {@link citableTexts} が読む欄を、書き手への文に並べた句。 */
+export const CITABLE_FIELDS_PHRASE =
+  "Paragraph の text・Table のセルと行の詳細・ItemList の項目の text・Claims の claim と basis・CauseChain の症状・段・対処の text と evidence"
+
 /** 内容部品のうち `cite` を置ける欄の文字を、欄の順に並べる。置けない部品は空。 */
 export function citableTexts(leaf: ReportOutlineLeaf): readonly string[] {
   switch (leaf.component) {
@@ -26,6 +30,10 @@ export function citableTexts(leaf: ReportOutlineLeaf): readonly string[] {
       return leaf.items.map((item) => item.text)
     case "Claims":
       return leaf.items.flatMap((item) => [item.claim, item.basis])
+    case "CauseChain":
+      return [leaf.symptom, ...leaf.links, ...(leaf.fix === undefined ? [] : [leaf.fix])].flatMap(
+        (row) => [row.text, row.evidence],
+      )
     default:
       return []
   }

@@ -420,7 +420,7 @@ describe("createReportUsageLog", () => {
     expect(keysOf(record)).not.toContain("noneReason")
   })
 
-  it.each(["optionCompare", "decisions", "shots", "samples"] as const)(
+  it.each(["optionCompare", "decisions", "shots", "samples", "causeChain"] as const)(
     "主役の欄に図でない主役の部品を置いた行は、figureKind が %s のまま行の形の検査を通る",
     async (figureKind) => {
       const log = createReportUsageLog(root())

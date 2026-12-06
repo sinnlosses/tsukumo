@@ -1,0 +1,108 @@
+/* 原因の連鎖。器（cause-chain）の中を 役割・線・文と根拠・印 の 4 列にし、行・行の顔・除外した仮説が subgrid で列を共有する。
+   線は行の高さいっぱいに引き、最初の行は点から下、最後の行は点まで上に縮めて、症状から最後の行までを1本につなぐ。
+   器が 480px より狭いと、印を文と根拠の下へ回して 3 列にする。 */
+/* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
+[data-report-region] .cause-chain {
+  container: cause-chain / inline-size;
+  inline-size: 100%;
+}
+[data-report-region] .cause-chain-grid {
+  display: grid;
+  grid-template-columns: max-content 1.25em minmax(0, 1fr) auto;
+  column-gap: var(--inline-control);
+}
+[data-report-region] :is(.cause-chain-list, .cause-chain-ruled-list) {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+[data-report-region]
+  :is(.cause-chain-list, .cause-chain-row, .cause-chain-face, .cause-chain-ruled) {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+}
+[data-report-region] .cause-chain .cause-chain-list > .cause-chain-row {
+  margin: 0;
+}
+[data-report-region] .cause-chain-face {
+  align-items: first baseline;
+  padding-block: var(--stack-block);
+}
+[data-report-region] .cause-chain-role {
+  grid-column: 1;
+  justify-self: end;
+}
+[data-report-region] .cause-chain-rail {
+  position: relative;
+  grid-row: 1;
+  grid-column: 2;
+  align-self: stretch;
+}
+/* 罫の部品は高さを 100% に決めるので、上下の位置から高さが決まるよう auto に戻す。
+   lh を点の器と同じ行の高さで解くため、行の高さは列から継ぐ。 */
+[data-report-region] .cause-chain-line {
+  position: absolute;
+  inset-block: calc(-1 * var(--stack-block));
+  inset-inline-start: 50%;
+  block-size: auto;
+  line-height: inherit;
+}
+[data-report-region] .cause-chain-row:first-child .cause-chain-line {
+  inset-block-start: 0.5lh;
+}
+[data-report-region] .cause-chain-row:last-child .cause-chain-line {
+  inset-block-end: calc(100% - 0.5lh);
+}
+[data-report-region] .cause-chain-dot {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: 1lh;
+}
+[data-report-region] .cause-chain-body {
+  display: grid;
+  grid-column: 3;
+  min-inline-size: 0;
+  row-gap: var(--stack-tight);
+}
+[data-report-region] .cause-chain-mark {
+  grid-row: 1;
+  grid-column: 4;
+  justify-self: end;
+}
+[data-report-region] .cause-chain-ruled {
+  align-items: first baseline;
+  row-gap: var(--stack-block);
+  padding-block-start: var(--stack-block);
+}
+[data-report-region] .cause-chain-ruled-rule {
+  grid-column: 1 / -1;
+}
+[data-report-region] .cause-chain-ruled-list {
+  display: grid;
+  grid-column: 3 / -1;
+  row-gap: var(--stack-tight);
+}
+[data-report-region] .cause-chain .cause-chain-ruled-list > li {
+  margin: 0;
+}
+[data-report-region] .cause-chain-reason {
+  padding-inline-start: var(--inline-control);
+}
+@container cause-chain (max-width: 480px) {
+  [data-report-region] .cause-chain-grid {
+    grid-template-columns: max-content 1.25em minmax(0, 1fr);
+  }
+  [data-report-region] .cause-chain-rail {
+    grid-row: 1 / span 2;
+  }
+  [data-report-region] .cause-chain-mark {
+    grid-row: 2;
+    grid-column: 3;
+    justify-self: start;
+  }
+}

@@ -190,6 +190,24 @@ describe("依頼の型の雛形", () => {
     },
   )
 
+  it("diagnosis の型で主役が原因の連鎖なら、figure の外れに数えない", () => {
+    const components = reportInput({
+      figure: {
+        kind: "causeChain",
+        title: "架空の原因",
+        symptom: { text: "架空の症状", evidence: "架空の記録" },
+        links: [{ text: "架空の原因", evidence: "架空の根拠", certainty: "confirmed" }],
+      },
+    }).components
+
+    expect(
+      missesOf({
+        task: taskOf("diagnosis"),
+        components: z.array(a2uiReportComponentSchema).parse(components),
+      }),
+    ).toEqual([])
+  })
+
   it("型を申告していなければ何も数えない", () => {
     expect(missesOf({ conclusion: "架空の 3 件が 2 層で 5 分遅い" })).toEqual([])
     expect(

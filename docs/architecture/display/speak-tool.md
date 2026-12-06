@@ -144,7 +144,7 @@
     記録を読み戻す側は、欄が無いものも読める。
     `report` の記録に写り、transcript から組み直しても同じ値が戻る。
   - **任意の引数 `figure` にはレポートの主役の部品を1つ置く。置かないときは省く**（ADR 0036・ADR 0112）。
-    形は主役の部品1つ（図の部品 `image`・`mermaid`・`graph`・`svg`・`compare`・`chart`・`timeline`・`stats`・`plot` か、旧い図の部品の一覧に入れず部品名で指す主役の部品 `optionCompare`・`decisions`・`shots`・`samples`。
+    形は主役の部品1つ（図の部品 `image`・`mermaid`・`graph`・`svg`・`compare`・`chart`・`timeline`・`stats`・`plot` か、旧い図の部品の一覧に入れず部品名で指す主役の部品 `optionCompare`・`decisions`・`shots`・`samples`・`causeChain`。
     一覧は `PLACED_FIGURE_KINDS`。`sections` の同じ部品と同じ形）。
     旧い形の `{ kind: "none", reason }`（`reason` は `short-answer`・`no-shape`・`single-value`・`no-material` の4つ）も受け、書き手には理由を言わせない。
     図を置く条件は引数の説明だけが持ち、図を置くかの既定（図派 `chart`／文派 `text`）は新しいセッションの既定の4つ目（`figurePreference`）で、

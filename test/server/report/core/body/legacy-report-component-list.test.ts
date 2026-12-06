@@ -103,6 +103,15 @@ const LEAVES: Readonly<Record<string, unknown>> = {
     title: "架空の決定",
     items: [{ topic: "架空の論点", decision: "架空の決定", reason: "架空の理由", by: "user" }],
   },
+  causeChain: {
+    kind: "causeChain",
+    title: "架空の原因の連鎖",
+    symptom: { text: "架空の症状", evidence: "架空の記録" },
+    links: [
+      { text: "架空の原因", evidence: "架空の根拠", certainty: "confirmed", howToVerify: "" },
+    ],
+    ruledOut: [],
+  },
   claims: {
     kind: "claims",
     items: [{ certainty: "confirmed", claim: "架空", basis: "", howToVerify: "" }],

@@ -215,6 +215,28 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("題を持つ原因の連鎖は、図の通し番号を取る", () => {
+    const causeChain: LeafComponent = {
+      kind: "causeChain",
+      title: "架空の原因",
+      symptom: { text: "架空の症状", evidence: "架空の記録" },
+      links: [
+        { text: "架空の原因", evidence: "架空の根拠", certainty: "confirmed", howToVerify: "" },
+      ],
+      ruledOut: [],
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([table(), causeChain, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "table", ordinal: 1 },
+      { kind: "figure", ordinal: 1 },
+      { kind: "figure", ordinal: 2 },
+    ])
+  })
+
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",

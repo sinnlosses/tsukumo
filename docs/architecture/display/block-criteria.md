@@ -56,7 +56,8 @@
   印があれば `decision`、無ければ `proposal` にする。主役の欄の種類 `figureKind` の値に `optionCompare` が加わるが、欄と数え方は変わらないので版は同じ。
   決定の一覧（`Decisions`）を足して `figureKind` の値に `decisions` が加わり、導出は常に `decision` にする。版は同じ。
   確認済みの場面（`Shots`）を足して `figureKind` の値に `shots` が加わり、導出は `Compare`・`Picture` と同じく `change` にする。版は同じ。
-  計測値の分布（`Samples`）を足して `figureKind` の値に `samples` が加わり、導出は `measurement` にする。版は同じ
+  計測値の分布（`Samples`）を足して `figureKind` の値に `samples` が加わり、導出は `measurement` にする。版は同じ。
+  原因の連鎖（`CauseChain`）を足して `figureKind` の値に `causeChain` が加わり、導出は `diagnosis` にする。版は同じ
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -109,7 +110,7 @@
   `Row` に `chart` を並べると目盛りが揃わないため部品に上げた（梯子の 4。理由は `section-and-block.md` の `ChartGrid` の項）。
   `Section.children` に置け、`Report.figure` には置けない。見え方は疑似セッションの場面 `a2ui-chart-grid` で撮る
 
-## 選択肢の比較・決定の一覧・確認済みの場面・計測値の分布の部品
+## 選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・原因の連鎖の部品
 
 - `OptionCompare`: 案を 2〜4 件、観点ごとの値と推奨か採否の印で比べる（案が列・観点が行）。同じ案の情報が `Compare`・`Picture`・`Matrix`・`Options` に分かれ、
   案ごとに読み合わせが要るため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の条件は `section-and-block.md` の `OptionCompare` の項。
@@ -127,6 +128,10 @@
   その間の回数に当たる形と、目標の線を重ねる欄が無いため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の材料・描く側が決めることは `section-and-block.md` の `Samples` の項。
   `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）に数える。
   見え方は疑似セッションの場面 `a2ui-samples`（目標つきの 10 回を主役の欄・目標の無い 20 回をセクション）で撮る
+- `CauseChain`: 症状から根本の原因までの連鎖を、段ごとの根拠と確度で縦の線に並べ、対処と除外した仮説を添える。診断が `Graph`・`Table`・`Trace`・`Claims` に分かれ、
+  連鎖の段ごとに根拠と確度を持つ欄が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。欄と必須の材料・描く順は `section-and-block.md` の `CauseChain` の項。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
+  見え方は疑似セッションの場面 `a2ui-cause-chain`（3 段の連鎖と対処と除外した仮説を主役の欄・確定でない段を含む 2 段をセクション）で撮る
 - 旧い引数の図の部品の一覧（`reportFigureSchema`）に入れず、部品名で主役の欄に指す部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
   主役の欄の説明の句の対応表（`LEAD_PART_USES`）、対応する種類の `REQUEST_TEMPLATES` の第一候補をそろえる（ADR 0112 論点 9）
 
@@ -167,7 +172,7 @@
 | 5 のうち 3 のような帯 | `{{a / b}}`（a ≤ b、b は 0 でない）                                                                                                              | `a/b`                                  |
 | 出典の番号札          | `{{cite: id …}}`（id は `sources` の id で、1 つ以上。2 つ以上は空白かカンマで区切る）                                                           | 空（番号は描く側が初出の順に振る）     |
 
-出典の番号札だけは置ける欄が違い、結論に置けず、`text` の部品・`list` の項目・`table` のセルと行の詳細・`claims` の claim と basis に置く（ADR 0078 論点2）。
+出典の番号札だけは置ける欄が違い、結論に置けず、`text` の部品・`list` の項目・`table` のセルと行の詳細・`claims` の claim と basis・`causeChain` の症状・段・対処の `text` と `evidence` に置く（ADR 0078 論点2）。
 
 HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と、結論を 1 行の平文で残す場所は、印を畳んだ素の文字で出す。
 `arrow-in-prose` は印の中の矢印を数えない。
@@ -267,6 +272,7 @@ HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と�
 `decision` の第一候補には選択肢の比較（`optionCompare`）と決定の一覧（`decisions`）も入れ、決定の記録でどちらかを主役に置いても外れと数えない。
 `screen`・`work` の第一候補には確認済みの場面（`shots`）も入れ、前後の無い新しい画面で確認済みの場面を主役に置いても外れと数えない。
 `research`・`status` の第一候補には計測値の分布（`samples`）も入れ、計測の報告で計測値の分布を主役に置いても外れと数えない。
+`diagnosis` の第一候補には原因の連鎖（`causeChain`）も入れ、不具合の診断で原因の連鎖を主役に置いても外れと数えない。
 対にならない題材（調べもの・時間の順・短い答え）は、無理に対へ寄せない。
 
 報告のパターン（`pattern`）は報告の種類とは別の値で、書き手は申告しない。主役の欄の部品から導き、使用記録にだけ残す（版の一覧の版29）。

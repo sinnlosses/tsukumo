@@ -1,9 +1,9 @@
-// 文・並び・注記・ファイル・コード・段・確度つきの主張・逃げ道の部品の形。
+// 文・並び・注記・ファイル・コード・段・確度つきの主張・原因の連鎖・逃げ道の部品の形。
 
 import { z } from "zod"
 
 import { partCardNote } from "./part-card-note.ts"
-import { aside, fold, inlineText, omittable } from "./report-block-field.ts"
+import { aside, fold, inlineText, nonEmpty, omittable } from "./report-block-field.ts"
 import { MAX_ITEM_LABEL } from "./report-limit.ts"
 
 export const textBlockSchema = z.object({
@@ -161,6 +161,65 @@ export const claimsBlockSchema = z
   })
   .describe(
     "確かめていないこと・推測を、主張ごとに確度・根拠・確かめ方で1行ずつ書く。確定でない項目は howToVerify 必須。テスト・型検査の結果は checks",
+  )
+
+export const causeChainBlockSchema = z
+  .object({
+    kind: z.literal("causeChain"),
+    title: inlineText,
+    symptom: z.object({
+      text: nonEmpty(z.string().trim()),
+      evidence: nonEmpty(z.string().trim()),
+    }),
+    links: partCardNote(
+      z
+        .array(
+          z
+            .object({
+              text: nonEmpty(z.string().trim()),
+              evidence: nonEmpty(z.string().trim()),
+              certainty: z.enum(REPORT_CLAIM_CERTAINTIES),
+              howToVerify: partCardNote(
+                omittable(inlineText, ""),
+                "確定でなければ必須。繰り返せる手順を1文で",
+              ),
+            })
+            .refine(hasRequiredHowToVerify, {
+              message: "確定でない段は howToVerify に確かめ方を書く",
+              path: ["howToVerify"],
+            }),
+        )
+        .min(1)
+        .max(6),
+      "症状に近い段から順に 1〜6 段。最後の段が根本の原因",
+    ),
+    fix: partCardNote(
+      z
+        .object({
+          text: nonEmpty(z.string().trim()),
+          evidence: omittable(inlineText, ""),
+          state: z.enum(["done", "proposed"]),
+        })
+        .optional(),
+      "done は実施済み・proposed は提案。対処が無ければ省く",
+    ),
+    ruledOut: partCardNote(
+      omittable(
+        z.array(
+          z.object({
+            hypothesis: nonEmpty(z.string().trim()),
+            reason: nonEmpty(z.string().trim()),
+          }),
+        ),
+        [],
+      ),
+      "調べて外した仮説と外したわけ。無ければ省く",
+    ),
+    fold,
+    aside,
+  })
+  .describe(
+    "症状から根本の原因までの連鎖を段ごとの根拠と確度で並べる。試した手の順と成否は Trace、名前のつながりは Graph、連鎖に入らない未確認の点は Claims",
   )
 
 export const quoteBlockSchema = z.object({

@@ -121,6 +121,28 @@ describe("出典の照らし合わせ", () => {
     expect(reportViolations(report)).toEqual([{ kind: "misplaced-cite", count: 2 }])
   })
 
+  it("原因の連鎖の段の根拠と対処の文の印は置ける欄の印で、misplaced-cite にならない", () => {
+    const causeChain: LeafComponent = {
+      kind: "causeChain",
+      title: "架空の原因",
+      symptom: { text: "架空の症状", evidence: "架空の記録" },
+      links: [
+        {
+          text: "架空の原因",
+          evidence: "架空の根拠{{cite: s1}}",
+          certainty: "confirmed",
+          howToVerify: "",
+        },
+      ],
+      fix: { text: "架空の直し{{cite: s2}}", evidence: "", state: "proposed" },
+      ruledOut: [],
+      fold: "",
+      aside: "",
+    }
+
+    expect(citationKinds(withSources(draft([causeChain]), [S1, S2]))).toEqual([])
+  })
+
   it("部品の例の Report は出典の差し戻しに掛からない", () => {
     const components = PART_EXAMPLES.Report.map((part) => a2uiReportComponentSchema.parse(part))
     const report = { ...draft([]), components }

@@ -2,7 +2,7 @@
 
 ステータス: **正典**。入口は `docs/glossary.md`（用語集の方針と、子のファイルの一覧）。
 
-責務: レポートの本文の組み立ての用語（セクション・部品・形の名前・確度つきの主張・選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・欄外注の列・出典の番号札・用語の注）と、メインビューのやり取りの列・質問の選択肢の比較の用語を持つ。
+責務: レポートの本文の組み立ての用語（セクション・部品・形の名前・確度つきの主張・選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・原因の連鎖・欄外注の列・出典の番号札・用語の注）と、メインビューのやり取りの列・質問の選択肢の比較の用語を持つ。
 読む時: レポートの本文のセクション・部品とその欄を指す語の表記に迷ったとき。
 直す時: この範囲の用語を足す・識別子を変えるとき（用語はこの子に足し、親には足さない）。
 
@@ -23,7 +23,7 @@
 ### 部品
 
 - **英語識別子**: `LeafComponent`（`src/shared/report/report-block.ts`）/ `kind`（`text` / `list` /
-  `table` / `matrix` / `compare`（`relation` で対等と前後を選ぶ）/ `note` / `stats` / `code` / `mermaid` / `graph`（`source` の1行1エッジの記法で受ける flowchart。行頭の `+ ` / `- ` / `~ ` が足した・消した・変えたの印。ノードだけの行は `名前 | 説明` で説明の1行を足せ、分岐・合流・囲み・点線の無い5ノード以下の一本道はカードの連鎖で描く）/ `chart` / `timeline`（時刻の軸に行ごとの帯・延びた分・出来事を並べる図。延び・出来事・一点の無い区間の長さの比べは `chart` の `span`）/ `svg`（座標つきの図形で書く図）/ `plot`（図の申告。`question`〔読者がその図で決めること。全角60字以内の1文〕・`data`〔列の並び。各列は `name`・`type`〔`N` 名義 / `O` 順序 / `T` 時間 / `Q` 量〕・`values`〕・`relation`〔`compare`・`rank`・`part`・`trend`・`change`・`distribution`・`correlate`・`range` の8語〕と任意の `form`〔形の上書き〕を受け、色・座標は書かせない。形は下の「図の決定表」が決め、形ごとの描き方が入るまでは `data` を表として描く）/ `options` / `optionCompare`（下の「選択肢の比較」）/ `decisions`（下の「決定の一覧」）/ `shots`（下の「確認済みの場面」）/ `samples`（下の「計測値の分布」）/ `claims`（確度つきの主張）/ `image`（画面の画像）/ `markdown`。旧い記録にだけ `row`〔2〜4 個の部品を横に並べる〕と `panel`〔`title` つきの枠〕があり、復元が `Row`・`Card` に組み直す）/ `fold`（畳むときの見出し）/ `aside`（部品の欄外注。下の「欄外注の列」）/
+  `table` / `matrix` / `compare`（`relation` で対等と前後を選ぶ）/ `note` / `stats` / `code` / `mermaid` / `graph`（`source` の1行1エッジの記法で受ける flowchart。行頭の `+ ` / `- ` / `~ ` が足した・消した・変えたの印。ノードだけの行は `名前 | 説明` で説明の1行を足せ、分岐・合流・囲み・点線の無い5ノード以下の一本道はカードの連鎖で描く）/ `chart` / `timeline`（時刻の軸に行ごとの帯・延びた分・出来事を並べる図。延び・出来事・一点の無い区間の長さの比べは `chart` の `span`）/ `svg`（座標つきの図形で書く図）/ `plot`（図の申告。`question`〔読者がその図で決めること。全角60字以内の1文〕・`data`〔列の並び。各列は `name`・`type`〔`N` 名義 / `O` 順序 / `T` 時間 / `Q` 量〕・`values`〕・`relation`〔`compare`・`rank`・`part`・`trend`・`change`・`distribution`・`correlate`・`range` の8語〕と任意の `form`〔形の上書き〕を受け、色・座標は書かせない。形は下の「図の決定表」が決め、形ごとの描き方が入るまでは `data` を表として描く）/ `options` / `optionCompare`（下の「選択肢の比較」）/ `decisions`（下の「決定の一覧」）/ `shots`（下の「確認済みの場面」）/ `samples`（下の「計測値の分布」）/ `causeChain`（下の「原因の連鎖」）/ `claims`（確度つきの主張）/ `image`（画面の画像）/ `markdown`。旧い記録にだけ `row`〔2〜4 個の部品を横に並べる〕と `panel`〔`title` つきの枠〕があり、復元が `Row`・`Card` に組み直す）/ `fold`（畳むときの見出し）/ `aside`（部品の欄外注。下の「欄外注の列」）/
   欄の `from` / `to`（表のセルの前後）・`tag`（表のセルの列挙型のバッジ。同じ字は同じ色）・`emphasis`（表の行の強調。`{ cells, emphasis: true }`で3行まで。超えれば差し戻し）・`detail`（表の行の詳しい中身。`{ cells, detail }` で書き、開け閉めの印で開いて読む）・`depth`（表の行の字下げの段。`{ cells, depth }` で 1〜3 を書き、子を親の直下に1段深く置く）・`best`（表の行の最良のセルの列。`{ cells, best }` で 0 始まりの位置を書き、◆の印が付く。範囲外は差し戻し）・`before`（`stats` の前の値）・`total`（`stats` の全体の数）・`change`（`stats` の前との差の字）・`keyFigures`（`report` の欄。結論の直下に並べる 3〜4 個の数のカードで、項目の形は `stats` の `items` と同じ。部品の欄ではない）・`label`（`list` の項目の名前）・
   `flow`（`list` の `style` の一本道の流れ）・`cards`（`list` の `style` の並列の区画。2〜4項目を横に並べる）・`sides`（`compare` の2つの側。`heading` と `points`）・
   `before` / `after`（旧い `beforeAfter` の前の側と後の側。受け口が `compare` の `sides` に書き換える。`kind` が `image`〔`path`と任意の `region`（変わった場所の枠。% の `left`・`top`・`width`・`height`）〕/ `code`〔`language`・`source`〕/ `points` / `mermaid`〔`source`〕/ `svg`〔`width`・`height`・`shapes`〕の合併型）・
@@ -121,6 +121,16 @@
   21 件以上の分布の形は `plot`、項目ごとの大きさと前後は `chart`。決定は ADR 0112 論点 6
 - **避ける言い方**: ヒストグラム（`plot` が 21 件以上の分布で選ぶ形と紛れる）、数直線（`plot` が 2〜6 行で選ぶ形と紛れる）
 
+### 原因の連鎖
+
+- **英語識別子**: `CauseChain`（部品名）/ `causeChain`（`kind`。`src/shared/report/report-block-prose.ts` の `causeChainBlockSchema`）/
+  欄 `symptom`（症状。`text`・`evidence`）・`links`（連鎖の段。`text`・`evidence` 根拠・`certainty` 確度・`howToVerify` 確かめ方。最後の段が根本の原因）・
+  `fix`（対処。`text`・`evidence`・`state`〔`done` 実施済み・`proposed` 提案〕）・`ruledOut`（除外した仮説。`hypothesis`・`reason` の並び）
+- **定義**: **症状から根本の原因までの「なぜ」を 1〜6 段の連鎖にし、段ごとに根拠と確度を添えて縦の線に並べる部品。** 主役の欄にもセクションにも配置できる
+- **注記**: 確度の語彙と、確定でない段は確かめ方が必須という条件は `claims` と同じで、入力の検査で落とす。対処と除外した仮説は省ける。
+  試した手の順と成否は `trace`、名前のつながりは `graph`、連鎖に入らない未確認の点は `claims`。決定は ADR 0112 論点 5・6
+- **避ける言い方**: なぜなぜ分析（手法の名前と紛れる）、原因の流れ（主の図の表の「原因の流れ」は `graph` も含む）
+
 ### 欄外注の列
 
 - **英語識別子**: `gutter`（記法の印は `with-gutter`〔部品と欄外注の外枠〕/ `gutter`〔欄外注の並び〕/ `gutter-note`〔欄外注1つ〕、
@@ -138,7 +148,7 @@
   `CitationList`（本文の末尾の「出典」の一覧）
 - **定義**: **本文の主張の直後に置く、外の出典を指す番号のバッジ**。番号は描く側が初出の順に 1 から振り、触れるか焦点で
   題とホスト名の札が出て、押すと本文の末尾の「出典」の一覧の行へ飛ぶ
-- **注記**: 置けるのは `text` の部品・`table` のセルと行の詳細・`list` の項目・`claims` の claim と basis だけ（ADR 0078）
+- **注記**: 置けるのは `text` の部品・`table` のセルと行の詳細・`list` の項目・`claims` の claim と basis・`causeChain` の症状・段・対処の `text` と `evidence` だけ（ADR 0078）
 - **避ける言い方**: 脚注（Markdown の `[^1]` の脚注と紛れる）
 
 ### 用語の注

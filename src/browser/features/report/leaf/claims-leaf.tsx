@@ -4,18 +4,11 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
-import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
-import styles from "./leaf.module.css"
+import { CertaintyBadge } from "./certainty-badge.tsx"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 
 type ClaimsPart = Extract<A2uiReportComponent, { readonly component: "Claims" }>
-
-const CERTAINTIES = {
-  confirmed: { mark: "✓", label: "確定", tone: "ok" },
-  inferred: { mark: "〜", label: "推測", tone: "warn" },
-  unverified: { mark: "？", label: "未確認", tone: "neutral" },
-} as const
 
 export function ClaimsLeaf(props: {
   readonly part: A2uiReportComponent
@@ -40,17 +33,11 @@ export function ClaimsLeaf(props: {
 
 function ClaimRow(props: { readonly item: ClaimsPart["items"][number] }): ReactElement {
   const { claim, certainty, basis, howToVerify } = props.item
-  const { mark, label, tone } = CERTAINTIES[certainty]
   return (
     <div className={textLeafClassNames.claim}>
       <p>
         <span className={textLeafClassNames.claimCertainty}>
-          <Badge tone={tone} shape="square" className={styles["verdict-badge"]}>
-            <span className={textLeafClassNames.claimMark} aria-hidden="true">
-              {mark}
-            </span>
-            {label}
-          </Badge>
+          <CertaintyBadge certainty={certainty} />
         </span>
         <span className={textLeafClassNames.claimText}>
           <InlineMarkdown text={claim} />

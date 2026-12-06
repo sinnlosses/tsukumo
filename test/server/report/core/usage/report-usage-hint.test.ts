@@ -387,6 +387,26 @@ describe("reportUsageEntryOf", () => {
         false,
       ],
       ["行番号の無いパス", { kind: "text", text: "src/a.ts を読んだ", fold: "", aside: "" }, false],
+      [
+        "原因の連鎖の段の根拠の path:line",
+        {
+          kind: "causeChain",
+          title: "架空の原因",
+          symptom: { text: "架空の症状", evidence: "架空の記録" },
+          links: [
+            {
+              text: "架空の原因",
+              evidence: "src/a.ts:7 の分岐",
+              certainty: "confirmed",
+              howToVerify: "",
+            },
+          ],
+          ruledOut: [],
+          fold: "",
+          aside: "",
+        },
+        true,
+      ],
     ] as const)("%s なら出典の有無は %s", (_, block, expected) => {
       expect(usageEntryOfBlocks([block]).hasSourceReference).toBe(expected)
     })
@@ -539,6 +559,26 @@ describe("reportUsageEntryOf", () => {
 
       expect(entry.figure).toEqual({ figureKind: "samples" })
       expect(entry.pattern).toBe("measurement")
+    })
+
+    it("主役の欄の原因の連鎖は種類を causeChain で持ち、パターンは diagnosis", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "causeChain",
+                title: "架空の原因",
+                symptom: { text: "架空の症状", evidence: "架空の記録" },
+                links: [{ text: "架空の原因", evidence: "架空の根拠", certainty: "confirmed" }],
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "causeChain" })
+      expect(entry.pattern).toBe("diagnosis")
     })
   })
 })
