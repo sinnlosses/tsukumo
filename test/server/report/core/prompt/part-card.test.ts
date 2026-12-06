@@ -57,8 +57,8 @@ describe("partCardOf", () => {
   )
 
   it.each([
-    { name: "Graph", usage: "状態の移り変わりもこれで書く" },
-    { name: "Mermaid", usage: "graph で描けない時間の順だけに使う" },
+    { name: "Graph", usage: "状態遷移もこれで書く" },
+    { name: "Mermaid", usage: "graph で描けない時間の順だけに使用する" },
     { name: "Timeline", usage: "" },
   ] as const)(
     "$name のカードは、写し元の塊の使いどころを載せ、定義には載せない",

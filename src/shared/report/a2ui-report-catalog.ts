@@ -286,7 +286,7 @@ const gridComponentSchema = z.object({
     z
       .array(z.string())
       .min(2)
-      .describe("同格の部品の ID を2つ以上。横に並び、狭いコンテナでは段に折り返す"),
+      .describe("同格の部品の ID を2つ以上。横に並び、狭いコンテナでは複数行に折り返す"),
     "向くのは数のカード・短い表・図。長い段落とコードは格子の外に置く。全幅に出したい部品は格子の外。列の数は書かない",
   ),
 })
@@ -294,7 +294,7 @@ const gridComponentSchema = z.object({
 /** お願いの選択肢1つ。`draft` は押すと入力欄へそのまま入る。 */
 export const favorOptionSchema = z.object({
   name: z.string(),
-  draft: z.string().describe("利用者がそのまま送る依頼の文（「〜して」の形）"),
+  draft: z.string().describe("利用者がそのまま送信する依頼の文（「〜して」の形）"),
   result: z.string().optional(),
   recommended: z.boolean().optional(),
   irreversible: z.boolean().optional(),
@@ -302,8 +302,10 @@ export const favorOptionSchema = z.object({
 
 /** 書き手が勧める次の一手1つ。入力欄の頭の次の一手の並びに札として出る。 */
 const nextStepSuggestionSchema = z.object({
-  name: z.string().describe("札の頭に小さく出す種類の語（4〜8字）"),
-  draft: z.string().describe("押すと入力欄に入る、利用者がそのまま送る依頼の文（「〜して」の形）"),
+  name: z.string().describe("カードの頭に小さく出す種類の語（4〜8字）"),
+  draft: z
+    .string()
+    .describe("押すと入力欄に入る、利用者がそのまま送信する依頼の文（「〜して」の形）"),
 })
 
 /** 根。`children` は `Section` の ID、`figure` は主役の部品の ID。 */

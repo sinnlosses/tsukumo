@@ -28,9 +28,9 @@ type QuestionBriefPairing =
   | { readonly kind: "paired"; readonly briefs: readonly QuestionBrief[] }
   | { readonly kind: "mismatched"; readonly reasons: readonly string[] }
 
-/** モデルに見せる `question_brief` ツールの説明。呼ぶ条件は「質問の書き方（tsukumo）」の節が持つ。 */
+/** モデルに見せる `question_brief` ツールの説明。呼ぶ条件は「質問の書き方（tsukumo）」のセクションが持つ。 */
 export const QUESTION_BRIEF_TOOL_DESCRIPTION =
-  "AskUserQuestion の直前に呼び、その質問の判断の材料（添え書き）を渡す。利用者の答えは待たずに戻る。" +
+  "AskUserQuestion の直前に呼び、その質問の判断の材料（添え書き）を伝達する。利用者の答えは待たずに戻る。" +
   "questions には、次の AskUserQuestion 1回ぶんの質問ごとに1件ずつ、header をその質問と同じ字にして入れる。" +
   "options の label はその質問の選択肢の label と同じ字にし、選択肢を1つ残らず入れる（合わない添え書きは画面に出ない）。" +
   "呼び直すと前の添え書きは置き換わる。"

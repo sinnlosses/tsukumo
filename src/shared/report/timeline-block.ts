@@ -31,7 +31,7 @@ export const timelineBlockSchema = z
     aside,
   })
   .describe(
-    "いつ何が起き、どれだけ掛かり、どこで延びたか（時刻つきの行の並び）。区間の長さを比べるだけなら chart の span",
+    "いつ何が起き、どれだけ掛かり、どこで延びたか（時刻つきの行の並び）。区間の長さを比較するだけなら chart の span",
   )
 
 export type ReportTimeline = DeepReadonly<z.infer<typeof timelineBlockSchema>>

@@ -146,7 +146,7 @@ export const matrixBlockSchema = z
     aside,
   })
   .describe(
-    "行×列の交点が状態の印（短い補足も添えられる）の対応表（機能×条件）。交点に文や数が要るなら table。案を観点ごとに比べて採否を付けるなら OptionCompare",
+    "行×列の交点が状態の印（短い補足も添えられる）の対応表（機能×条件）。交点に文や数が要るなら table。案を観点ごとに比較して採否を付けるなら OptionCompare",
   )
 
 const COMPARE_RELATIONS = ["versus", "before-after"] as const
@@ -167,7 +167,7 @@ export const compareBlockSchema = z
     aside,
   })
   .describe(
-    "2つを左右に並べて見比べる（案A と案B も、画面の撮影・構造の前と後も）。relation が versus（既定）なら対等な2つで、側の heading がラベル。before-after なら左が前・右が後で間に矢印、ラベルは「前」「後」（heading はラベルに添える）。側ごとに image / code / points / mermaid / svg のどれか（左右で違ってよい。時間の順の前後は mermaid の側）。1行の設定や文言の変更には使わない。ファイル名の箇条書きで変更を説明しない。採否は options、値を揃えるなら table（3つ以上も table）。数の前後は stats の before、行ごとの差分は code の diff。案を観点ごとに比べて採否を付けるなら OptionCompare",
+    "2つを左右に並べて比較する（案A と案B も、画面の撮影・構造の前と後も）。relation が versus（既定）なら対等な2つで、側の heading がラベル。before-after なら左が前・右が後で間に矢印、ラベルは「前」「後」（heading はラベルに添える）。側ごとに image / code / points / mermaid / svg のどれか（左右で違ってよい。時間の順の前後は mermaid の側）。1行の設定や文言の変更には使用しない。ファイル名の箇条書きで変更を説明しない。採否は options、値を整列するなら table（3つ以上も table）。数の前後は stats の before、行ごとの差分は code の diff。案を観点ごとに比較して採否を付けるなら OptionCompare",
   )
 
 /** 質問の添え書きの `compare`。書けるのは対等な2つの見出しと箇条だけで、読んだ値は `compare` の塊と同じ形。 */
@@ -188,7 +188,7 @@ export const pointsCompareBlockSchema = z
     aside,
   })
   .describe(
-    "2つを同時に見比べる（案A と案B）。変更の前と後は、画像・コードの側も書ける report の Compare（relation: before-after）。側ごとに見出しと短い箇条。採否は options、値を揃えるなら table（3つ以上も table）",
+    "2つを同時に比較する（案A と案B）。変更の前と後は、画像・コードの側も書ける report の Compare（relation: before-after）。側ごとに見出しと短い箇条。採否は options、値を整列するなら table（3つ以上も table）",
   )
   .transform((block) => ({
     ...block,
@@ -260,7 +260,7 @@ export const statsBlockSchema = z
     aside,
   })
   .describe(
-    "結論に効く数（件数・前後の差）。数が3〜4個並び、前後か推移を見せるとき。推移の形が要る数には series、増減の良い向きが要る数には better、目標と比べるなら target",
+    "結論に効く数（件数・前後の差）。数が3〜4個並び、前後か推移を見せるとき。推移の形が要る数には series、増減の良い向きが要る数には better、目標と比較するなら target",
   )
 
 const REPORT_OPTION_VERDICTS = ["adopt", "consider", "reject"] as const
@@ -282,7 +282,7 @@ export const optionsBlockSchema = z
     aside,
   })
   .describe(
-    "候補を比べて採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると差し戻す）。書いた順に1始まりの番号を振って描く。案を観点ごとに比べて採否を付けるなら OptionCompare、論点が複数で決定者を残すなら Decisions",
+    "候補を比較して採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると差し戻す）。書いた順に1起点の番号を振って描く。案を観点ごとに比較して採否を付けるなら OptionCompare、論点が複数で決定者を残すなら Decisions",
   )
 
 const OPTION_COMPARE_VERDICTS = ["recommend", "adopt", "reject"] as const
@@ -326,7 +326,7 @@ export const optionCompareBlockSchema = z
   })
   .superRefine(addOptionCompareIssues)
   .describe(
-    "案を2〜4件並べ、観点ごとの値と推奨か採否の印で比べる（案が列・観点が行）。機能×条件の可否は matrix、1つの論点の候補と理由だけなら options、前後の対は compare",
+    "案を2〜4件並べ、観点ごとの値と推奨か採否の印で比較する（案が列・観点が行）。機能×条件の可否は matrix、1つの論点の候補と理由だけなら options、前後の対は compare",
   )
 
 export function addOptionCompareIssues(
@@ -403,5 +403,5 @@ export const decisionsBlockSchema = z
     aside,
   })
   .describe(
-    "論点ごとの決定・理由・決定者を並べる。1つの論点の候補と理由だけなら Options、案を観点で比べるなら OptionCompare",
+    "論点ごとの決定・理由・決定者を並べる。1つの論点の候補と理由だけなら Options、案を観点で比較するなら OptionCompare",
   )

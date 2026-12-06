@@ -94,7 +94,7 @@ export const filesBlockSchema = z
     fold,
     aside,
   })
-  .describe("旧い記録の読み戻し用。書き手には渡さない")
+  .describe("旧い記録の読み戻し用。書き手には伝達しない")
 
 export const codeBlockSchema = z
   .object({
@@ -111,7 +111,7 @@ export const codeBlockSchema = z
     aside,
   })
   .describe(
-    "コード・コマンド・エラー文・そのまま渡す前提の文章（デザインの依頼文・コミットメッセージの案など）。" +
+    "コード・コマンド・エラー文・そのまま伝達する前提の文章（デザインの依頼文・コミットメッセージの案など）。" +
       "部品にはクリックでクリップボードへ写せるボタンが付く",
   )
 
@@ -173,7 +173,7 @@ export const claimsBlockSchema = z
     aside,
   })
   .describe(
-    "確かめていないこと・推測を、主張ごとに確度・根拠・確かめ方で1行ずつ書く。確定でない項目は howToVerify 必須。テスト・型検査の結果は checks。" +
+    "確認していないこと・推測を、主張ごとに確度・根拠・確認方法で1行ずつ書く。確定でない項目は howToVerify 必須。テスト・型検査の結果は checks。" +
       "全部の項目に question を書くと問いごとの所見として Report.figure に置ける",
   )
 
@@ -241,7 +241,7 @@ export const causeChainBlockSchema = z
     aside,
   })
   .describe(
-    "症状から根本の原因までの連鎖を段ごとの根拠と確度で並べる。試した手の順と成否は Trace、名前のつながりは Graph、連鎖に入らない未確認の点は Claims",
+    "症状から根本の原因までの連鎖をステップごとの根拠と確度で並べる。試行した手の順と成否は Trace、名前のつながりは Graph、連鎖に入らない未確認の点は Claims",
   )
 
 export const haltPointBlockSchema = z
@@ -260,7 +260,7 @@ export const haltPointBlockSchema = z
     aside,
   })
   .describe(
-    "途中で止めた位置・原因と根拠・残したものと戻したもの・再開の条件。試した手の順と成否は Trace、狙いと今の対は Compare",
+    "途中で停止した位置・原因と根拠・残したものと戻したもの・再開の条件。試行した手の順と成否は Trace、狙いと今の対は Compare",
   )
 
 export const quoteBlockSchema = z.object({

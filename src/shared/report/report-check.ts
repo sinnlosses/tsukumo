@@ -32,7 +32,7 @@ export const reportCheckSchema = z.object({
   ),
   supports: partCardNote(
     z.array(z.string()).optional(),
-    "この行が裏づける節（Section）の id の並び。裏づける節が無ければ省く",
+    "この行が裏づけるセクション（Section）の id の並び。裏づけるセクションが無ければ省く",
   ),
 })
 

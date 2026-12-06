@@ -19,9 +19,9 @@ import { reportEvent } from "../../../../fixture/report-event.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
 
 describe("REPORT_TOOL_DESCRIPTION", () => {
-  it("MCP ツールの説明文の既定の上限（2048字）に収まり、記法は規約の節を指すだけ", () => {
+  it("MCP ツールの説明文の既定の上限（2048字）に収まり、記法は規約のセクションを指すだけ", () => {
     expect(REPORT_TOOL_DESCRIPTION.length).toBeLessThan(2048)
-    expect(REPORT_TOOL_DESCRIPTION).toContain("「レポートの記法（tsukumo）」の節")
+    expect(REPORT_TOOL_DESCRIPTION).toContain("「レポートの記法（tsukumo）」のセクション")
   })
 
   it("部品の欄ごとの書き方と式の書き方は載せず、部品カードを引くよう指す", () => {

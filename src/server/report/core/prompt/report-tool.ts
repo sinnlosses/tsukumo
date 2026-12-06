@@ -19,17 +19,17 @@ import { PART_CARD_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
 import { INITIAL_ASIDE_TURN, nextAsideTurn } from "../aside/aside-turn.ts"
 
 /**
- * モデルに見せる `report` ツールの説明。記法の条はここに書かず、規約の節を1行で指す。
+ * モデルに見せる `report` ツールの説明。記法の条はここに書かず、規約のセクションを1行で指す。
  * MCP ツールの説明文は既定で 2048 字までしか渡らず、規約の全文は入らない。
  */
 export const REPORT_TOOL_DESCRIPTION =
   "ターンのレポートをメインビューに出す。task → conclusion → keyFigures → checks → figure → sections → retrospective → favor の順に描き、" +
   "そのあと closing のセリフが吹き出しに出る。" +
-  "差し戻しのあとで省いた Report の欄は、同じターンの直前の呼び出しの値を引き継ぐ。" +
-  "書き方は「レポートの記法（tsukumo）」の節に従う。" +
+  "差し戻しのあとで省略した Report の欄は、同じターンの直前の呼び出しの値を引き継ぐ。" +
+  "書き方は「レポートの記法（tsukumo）」のセクションに従う。" +
   "本文は日本語で書く（識別子・パス・コマンド・コードは英語のままでよい）。\n" +
-  `部品（Report・Section を含む）の欄の細かい書き方と例は ${PART_CARD_TOOL_NAME} のカードにだけ載る。` +
-  "このセッションで初めて使う部品は、置く前に部品の名前を渡してカードを引く。"
+  `部品（Report・Section を含む）の欄の細かい書き方と例は ${PART_CARD_TOOL_NAME} のカードにだけ掲載される。` +
+  "このセッションで初めて使用する部品は、置く前に部品の名前を指定してカードを引く。"
 
 /**
  * `report` の定義に載せる `Report` の欄の説明。毎ターン文脈に入るので、書き損じると差し戻しが増える条だけを短く持つ。
@@ -38,21 +38,21 @@ export const REPORT_TOOL_DESCRIPTION =
  * `report` はターンを閉じるので、締めの一言はあとから `speak` で言えず、`closing` で受け取る。
  */
 export const REPORT_FIELD_DESCRIPTIONS = {
-  task: "タスクの作業のときだけ渡す。渡したら conclusion に作業の名前・タスクID・変更の量を書かない",
+  task: "タスクの作業のときだけ指定する。指定したら conclusion に作業の名前・タスクID・変更の量を書かない",
   retrospective: "振り返りの結果。sections に混ぜない",
   notDone: "task のとき、手を付けなかったことを並べる。無ければ空の並び",
   favor:
-    "利用者が取る行動が残るときだけ1つ。打つコマンドはコードブロックにそのまま書き、順番があれば番号つきの並びにする",
+    "利用者が取る行動が残るときだけ1つ。実行するコマンドはコードブロックにそのまま書き、順番があれば番号つきの並びにする",
   favorOptions: "お願いの選択肢（3つまで）。favor があるときだけ",
-  checks: "検証の結果。検証していないターンでは省く。文字に記法を使わない",
+  checks: "検証の結果。検証していないターンでは省略する。文字に記法を使用しない",
   sources: "主張を裏づける外の文書。本文の {{cite: id}} で指すときだけ",
   terms: "読み手が知らない外の用語の注。本文に出る字で、1文で書く。付けるときだけ",
-  title: `セッション一覧の題（${String(MAX_SESSION_HEADING_LENGTH)}字以内）。話題が変わったときだけ`,
-  sessionSummary: `セッション全体の要約。変えたいときだけ（${String(MAX_SESSION_SUMMARY_LENGTH)}字以内）`,
+  title: `セッション一覧の題（${String(MAX_SESSION_HEADING_LENGTH)}字以内）。話題が変化したときだけ`,
+  sessionSummary: `セッション全体の要約。変更したいときだけ（${String(MAX_SESSION_SUMMARY_LENGTH)}字以内）`,
   sessionRemaining: "残っている作業を1〜2文で。無ければ空文字",
   continueRequest: "続きの依頼の文（〜して の形）。sessionRemaining と一緒に、続きがあるときだけ",
   nextSteps:
-    "このレポートを読んだ利用者が次に頼むと助けになる依頼（3つまで）。レポートの後ろの区画「次の一手」の先頭にカードで出る。無ければ省く",
+    "このレポートを読んだ利用者が次に出すと助けになる依頼（3つまで）。レポートの後ろの区画「次の一手」の先頭にカードで出る。無ければ省略する",
   closing: "締めのセリフ（1〜2文）。レポートのどこから読むとよいかを言い、中身は言い直さない",
   waitingLine:
     "待ちの一言（1〜2文）。次の一手の候補を言う。お願い・答え待ちを残したら、それを次の一手にする",
@@ -65,22 +65,22 @@ export const REPORT_FIELD_DESCRIPTIONS = {
  */
 export function reportFigureDescription(preference: FigurePreference): string {
   const head =
-    "主役の部品1つ（部品の ID。同じ部品を節には置かない）。" +
+    "主役の部品1つ（部品の ID。同じ部品をセクションには置かない）。" +
     `題材が次に当たれば、図の設定によらずその部品を主役にする: ${Object.values(LEAD_PART_USES).join("・")}。`
   const parts = "図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）"
-  const notFigure = "表（Table）・箇条書きは図の部品ではないので、節に置く。"
+  const notFigure = "表（Table）・箇条書きは図の部品ではないので、セクションに置く。"
   const conditions =
-    "名前が3つ以上出てきてつながる・流れや分岐がある・主体どうしのやり取りの順や状態の移り変わりがある・構造の前後がある・数が3つ以上ある"
+    "名前が3つ以上出てきてつながる・流れや分岐がある・主体どうしのやり取りの順や状態遷移がある・構造の前後がある・数が3つ以上ある"
   if (preference === "text") {
     return (
-      `${head}利用者は文を主に読む設定なので、次のどれかがあるセクションがなければ図は置かない（figure を省く。省くと何も描かれない）: ${conditions}。` +
+      `${head}利用者は文を主に読む設定なので、次のどれかがあるセクションがなければ図は置かない（figure を省略する。省略すると何も描かれない）: ${conditions}。` +
       `あるセクションには${parts}を置いてよい。${notFigure}`
     )
   }
   return (
-    `${head}利用者は図を主に読む設定。次のどれかがあれば${parts}を置く: ${conditions}。無ければ省く。${notFigure}` +
+    `${head}利用者は図を主に読む設定。次のどれかがあれば${parts}を置く: ${conditions}。無ければ省略する。${notFigure}` +
     `図にできる材料（${String(MIN_FIGURE_TABLE_ROWS)}行以上の表・${String(MIN_FIGURE_STEPS)}項目以上の番号つきの手順・流れや前後の部品・${String(MIN_FIGURE_PROSE_CHARS)}字以上の文）を図にせずセクションに置くと差し戻す。` +
-    "図を先に決め、表と文は図に載らない細部だけにする。"
+    "図を先に決定し、表と文は図に載らない細部だけにする。"
   )
 }
 
@@ -88,11 +88,11 @@ export function reportFigureDescription(preference: FigurePreference): string {
 const LEAD_PART_USES = {
   optionCompare: "案の比較と採否は OptionCompare",
   decisions: "論点ごとの決定と決定者は Decisions",
-  shots: "前後の無い新しい画面で確かめた場面の並びは Shots",
-  samples: "同じ対象を繰り返し測った値の並びは Samples",
+  shots: "前後の無い新しい画面で確認した場面の並びは Shots",
+  samples: "同じ対象を繰り返し計測した値の並びは Samples",
   causeChain: "症状から根本の原因への連鎖は CauseChain",
   claims: "問いごとの所見と出どころは、全部の項目に question を書いた Claims",
-  haltPoint: "途中で止めた位置・原因・残したものと戻したもの・再開の条件は HaltPoint",
+  haltPoint: "途中で停止した位置・原因・残したものと戻したもの・再開の条件は HaltPoint",
   taskGraph:
     "登録したタスクの依存と着手の順は TaskGraph（題と状態は置き場から描く。書くのは ID と依存の対だけ）",
 } as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>

@@ -15,8 +15,8 @@ import { REPORT_FIELD_DESCRIPTIONS, REPORT_SECTIONS_DESCRIPTION } from "./report
 
 /** `report_part_card` ツールの説明文。 */
 export const PART_CARD_TOOL_DESCRIPTION =
-  "report の components に置く部品の JSON Schema と、components の例1つを、部品の名前を渡して引く。" +
-  "JSON Schema は report の定義の部品と同じ形で、欄ごとの書き方の説明はこのカードにだけ載る。部品を初めて使う前に引く"
+  "report の components に置く部品の JSON Schema と、components の例1つを、部品の名前を指定して引く。" +
+  "JSON Schema は report の定義の部品と同じ形で、欄ごとの書き方の説明はこのカードにだけ掲載される。部品を初めて使用する前に引く"
 
 /** `report_part_card` の `component` の欄の説明。 */
 export const PART_CARD_COMPONENT_DESCRIPTION =
