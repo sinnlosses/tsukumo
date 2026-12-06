@@ -101,13 +101,16 @@ function Card(props: {
   return (
     <CandidateCard
       head={card.id}
+      headFace="id"
       top={index === 0}
+      held={false}
       body={codeSpanParts(card.title)}
       reason={card.reason === "" ? undefined : { text: card.reason, faceUrl: model.face.url }}
       numberKey={index + 1}
       action={{
         label: "始める",
         ariaLabel: `${card.id} を始める`,
+        disclosure: { kind: "none" },
         onPress: () => {
           model.onStart(card)
         },

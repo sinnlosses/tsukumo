@@ -7,7 +7,7 @@ import type { ReactElement } from "react"
 import type { CodeSpanPart } from "../../../../../domain/code-span.ts"
 import { TaskSummaryText } from "../../../../../features/task-board/task-summary-text.tsx"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
-import { Button } from "../../../../ui/button/button.tsx"
+import { Button, type ButtonProps } from "../../../../ui/button/button.tsx"
 import { ArrowRightIcon } from "../../../../ui/icon/icon.tsx"
 import { Kbd } from "../../../../ui/kbd/kbd.tsx"
 import styles from "./main-view.module.css"
@@ -16,26 +16,44 @@ const TOP_BADGE = "いちばんのおすすめ"
 
 type CandidateCardProps = {
   readonly head: string
+  /** `id` はタスクの ID を等幅で、`kind` は種類の語を本文の書体で出す。 */
+  readonly headFace: "id" | "kind"
   /** 差し色の枠・「いちばんのおすすめ」・塗りのボタンにする。 */
   readonly top: boolean
+  /** ✓ と差し色の枠を付ける（押すと入る文が下書きに入っているとき）。 */
+  readonly held: boolean
   readonly body: readonly CodeSpanPart[]
   readonly reason?: { readonly text: string; readonly faceUrl?: string }
   /** 1 始まり。 */
   readonly numberKey: number
-  readonly action: {
-    readonly label: string
-    readonly ariaLabel: string
-    readonly onPress: () => void
-  }
+  readonly action: CandidateCardAction
+}
+
+export type CandidateCardAction = {
+  readonly label: string
+  readonly ariaLabel: string
+  readonly disclosure: Extract<ButtonProps["disclosure"], { readonly kind: "none" | "expander" }>
+  /** 押せないときの理由。ボタンの `title` に出す。 */
+  readonly blockedReason?: string
+  readonly onPress: () => void
 }
 
 export function CandidateCard(props: CandidateCardProps): ReactElement {
   const { head, top, body, reason, numberKey, action } = props
 
   return (
-    <div className={clsx(styles["card"], top && styles["card-top"])}>
+    <div
+      className={clsx(styles["card"], top && styles["card-top"], props.held && styles["card-held"])}
+    >
       <span className={styles["card-head"]}>
-        <span className={styles["card-id"]}>{head}</span>
+        {props.held && (
+          <span className={styles["card-held-mark"]} aria-hidden="true">
+            ✓
+          </span>
+        )}
+        <span className={props.headFace === "id" ? styles["card-id"] : styles["card-kind"]}>
+          {head}
+        </span>
         {top && <span className={styles["card-badge"]}>{TOP_BADGE}</span>}
       </span>
       <span className={styles["card-title"]}>
@@ -55,9 +73,10 @@ export function CandidateCard(props: CandidateCardProps): ReactElement {
           variant={top ? "solid-accent" : "outline"}
           size="secondary"
           pressed="none"
-          disabled={false}
+          disabled={action.blockedReason !== undefined}
           ariaLabel={action.ariaLabel}
-          disclosure={{ kind: "none" }}
+          disclosure={action.disclosure}
+          {...(action.blockedReason === undefined ? {} : { title: action.blockedReason })}
           className={styles["card-start"]}
           onClick={action.onPress}
         >

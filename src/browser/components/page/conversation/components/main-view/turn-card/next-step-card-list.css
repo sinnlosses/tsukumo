@@ -1,0 +1,24 @@
+/* 区画「次の一手」。カードの格子と形は welcome/welcome.css の .cards・.card を使い、
+   区画の幅を入れ物にして、40rem 以下で1列に積むコンテナクエリを効かせる。 */
+.next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  min-width: 0;
+  container-type: inline-size;
+}
+.next-steps-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--inline-control);
+}
+/* 案内が残りの幅を取り、「ほか n件」を右端へ押す。 */
+.next-steps-note {
+  flex: 1;
+  min-width: 0;
+}
+.next-steps-more {
+  flex-shrink: 0;
+  align-self: center;
+}

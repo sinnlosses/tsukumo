@@ -5,10 +5,11 @@ import type { ComposerKey } from "../../../../../../../../src/browser/components
 import { useComposer } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer.ts"
 import { useComposerDraft } from "../../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useFavorVisibility } from "../../../../../../../../src/browser/components/page/conversation/stores/favor-visibility.ts"
-import { useNextStepTray } from "../../../../../../../../src/browser/components/page/conversation/stores/next-step-tray.ts"
-import type { NextStep } from "../../../../../../../../src/browser/features/report/domain/next-step-plan.ts"
+import {
+  nextStepCardsShown,
+  useNextStepCards,
+} from "../../../../../../../../src/browser/components/page/conversation/stores/next-step-card-list.ts"
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
-import type { StampedPendingAsk } from "../../../../../../../../src/shared/session-driver/pending-ask.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -30,19 +31,8 @@ afterEach(() => {
   localStorage.clear()
   useComposerDraft.setState(useComposerDraft.getInitialState(), true)
   useFavorVisibility.setState(useFavorVisibility.getInitialState(), true)
-  useNextStepTray.setState(useNextStepTray.getInitialState(), true)
+  useNextStepCards.setState(useNextStepCards.getInitialState(), true)
 })
-
-const STEPS: readonly NextStep[] = [
-  {
-    kind: "resume",
-    kindLabel: "再開する",
-    label: "架空の再開",
-    note: "",
-    draft: "架空の再開",
-    points: 0,
-  },
-]
 
 function renderUseComposer(stateOverrides: Partial<SessionState> = {}): {
   readonly result: { readonly current: ReturnType<typeof useComposer> }
@@ -114,30 +104,35 @@ describe("useComposer のお願いの帯", () => {
     expect(result.current.band.kind).toBe("none")
   })
 
-  it("依頼を送ると次の一手の並びが消える", () => {
+  it("依頼を送ると区画「次の一手」を消す", () => {
     const { result } = renderUseComposer()
-    act(() => {
-      useNextStepTray.getState().attach("1:0", STEPS)
-    })
-    expect(result.current.tray.kind).toBe("shown")
+    attachNextSteps()
     type(result, "架空の依頼")
 
     pressSendKey(result)
 
-    expect(result.current.tray.kind).toBe("none")
+    expect(nextStepCardsShown(useNextStepCards.getState())).toBe(false)
   })
 
-  it("上限を超えて送らなかった依頼では、次の一手の並びを外さない", () => {
+  it("上限を超えて送らなかった依頼では、区画「次の一手」を消さない", () => {
     const { result } = renderUseComposer()
-    act(() => {
-      useNextStepTray.getState().attach("1:0", STEPS)
-    })
+    attachNextSteps()
     type(result, "あ".repeat(20_001))
 
     pressSendKey(result)
 
     expect(result.current.band.kind).toBe("prompt-too-long")
-    expect(result.current.tray.kind).toBe("shown")
+    expect(nextStepCardsShown(useNextStepCards.getState())).toBe(true)
+  })
+
+  it("区画「次の一手」が出ていても、お願いの知らせは入力欄の上の帯に出る", () => {
+    const { result } = renderUseComposer()
+    attachNextSteps()
+    act(() => {
+      useFavorVisibility.getState().attach("favor-a")
+    })
+
+    expect(result.current.band.kind).toBe("favor")
   })
 
   it("onJump は欄を見える範囲へ送る", () => {
@@ -164,62 +159,8 @@ describe("useComposer のお願いの帯", () => {
   })
 })
 
-describe("useComposer の帯と次の一手の並び", () => {
-  const PERMISSION_PENDING = {
-    kind: "permission",
-    id: "ask-1",
-    toolName: "Bash",
-    input: {},
-    askedAt: 0,
-  } satisfies StampedPendingAsk
-
-  function attachTray(): void {
-    act(() => {
-      useNextStepTray.getState().attach("1:0", STEPS)
-    })
-  }
-
-  it("切断・終了・/clear の止め・お伺いの帯が出ているあいだは並びが出ない", () => {
-    attachTray()
-    const seen: (readonly [string, string])[] = []
-    const record = (result: { readonly current: ReturnType<typeof useComposer> }): void => {
-      seen.push([result.current.band.kind, result.current.tray.kind])
-      cleanup()
-    }
-
-    const disconnected = renderUseComposer()
-    act(() => {
-      useSession.getState().setConnection("closed")
-    })
-    act(() => {
-      useSession.getState().setConnection("connecting")
-    })
-    record(disconnected.result)
-    record(renderUseComposer({ endedReason: "架空の理由" }).result)
-    record(renderUseComposer({ pending: [PERMISSION_PENDING] }).result)
-    const cleared = renderUseComposer()
-    type(cleared.result, "/clear 架空の続き")
-    pressSendKey(cleared.result)
-    record(cleared.result)
-
-    expect(seen).toEqual([
-      ["disconnected", "none"],
-      ["ended", "none"],
-      ["inquiry", "none"],
-      ["clear-dropped", "none"],
-    ])
+function attachNextSteps(): void {
+  act(() => {
+    useNextStepCards.getState().attach("1:0")
   })
-
-  it("並びがあるあいだ、お願いは帯でなく並びの見出しに出る。並びが無ければ帯に出る", () => {
-    const { result } = renderUseComposer()
-    act(() => {
-      useFavorVisibility.getState().attach("favor-a")
-    })
-    expect(result.current.band.kind).toBe("favor")
-
-    attachTray()
-
-    expect(result.current.band.kind).toBe("none")
-    expect(result.current.tray).toMatchObject({ kind: "shown", favor: { kind: "waiting" } })
-  })
-})
+}

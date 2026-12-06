@@ -123,7 +123,7 @@ test.describe("report → メインビュー", () => {
     await room.settleAndMatchPicked(ELAPSED_MS)
   })
 
-  test("入力欄の頭の次の一手は畳んだ形で出て、開いて札を押すと、入力欄に下書きが入ってフォーカスが移り、会話へは送られない", async ({
+  test("最終レポートの後ろの区画「次の一手」のカードを押すと、入力欄に下書きが入ってフォーカスが移り、会話へは送られない", async ({
     run,
   }) => {
     const room = await run.open({
@@ -134,9 +134,8 @@ test.describe("report → メインビュー", () => {
     })
 
     await room.waitForEvent("turn-finished")
-    const tray = room.page.getByRole("group", { name: "次の一手" })
-    await tray.getByRole("button", { name: /^次の一手/u }).click()
-    const button = tray.getByRole("button", { name: /^続ける 案Aの移行の手順を書いて。/ })
+    const section = room.page.getByRole("region", { name: "次の一手" })
+    const button = section.getByRole("button", { name: "続ける を入力欄へ" })
     await button.waitFor()
     await button.click()
 

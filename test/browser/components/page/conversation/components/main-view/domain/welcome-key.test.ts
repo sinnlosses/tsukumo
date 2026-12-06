@@ -17,17 +17,25 @@ function press(key: string, rest: Partial<WelcomeKeyEvent> = {}): WelcomeKeyEven
   }
 }
 
-describe("始め方の一覧のキー", () => {
-  it("1〜3 は札、← は前のやり取り", () => {
+describe("始め方の一覧と次の一手のキー", () => {
+  it("1〜9 はカードの位置、← は前のやり取り", () => {
     expect(welcomeKeyOf(press("1"))).toEqual({ kind: "card", index: 0 })
     expect(welcomeKeyOf(press("3"))).toEqual({ kind: "card", index: 2 })
+    expect(welcomeKeyOf(press("9"))).toEqual({ kind: "card", index: 8 })
     expect(welcomeKeyOf(press("ArrowLeft"))).toEqual({ kind: "previous" })
   })
 
   it("ほかのキーは読まない（/ は画面全体のショートカットが持つ）", () => {
     expect(welcomeKeyOf(press("/"))).toBeUndefined()
-    expect(welcomeKeyOf(press("4"))).toBeUndefined()
+    expect(welcomeKeyOf(press("0"))).toBeUndefined()
+    expect(welcomeKeyOf(press("10"))).toBeUndefined()
     expect(welcomeKeyOf(press("a"))).toBeUndefined()
+  })
+
+  it("書ける要素の上では読まない", () => {
+    const textArea = document.createElement("textarea")
+
+    expect(welcomeKeyOf(press("1", { target: textArea }))).toBeUndefined()
   })
 
   it("修飾キー付き・変換中は読まない", () => {

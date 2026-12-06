@@ -5,8 +5,10 @@ import type { ComposerKey } from "../../../../../../../../src/browser/components
 import { useComposer } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer.ts"
 import { useComposerDraft } from "../../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useFavorVisibility } from "../../../../../../../../src/browser/components/page/conversation/stores/favor-visibility.ts"
-import { useNextStepTray } from "../../../../../../../../src/browser/components/page/conversation/stores/next-step-tray.ts"
-import type { NextStep } from "../../../../../../../../src/browser/features/report/domain/next-step-plan.ts"
+import {
+  NEXT_STEP_CARDS_ID,
+  useNextStepCards,
+} from "../../../../../../../../src/browser/components/page/conversation/stores/next-step-card-list.ts"
 import { useInquiryJump } from "../../../../../../../../src/browser/stores/inquiry-jump.ts"
 import type { StampedPendingAsk } from "../../../../../../../../src/shared/session-driver/pending-ask.ts"
 import {
@@ -29,19 +31,8 @@ const PERMISSION_PENDING = {
 type Rendered = { readonly current: ReturnType<typeof useComposer> }
 type PressedKey = ComposerKey & { readonly prevented: () => boolean }
 
-const STEPS: readonly NextStep[] = [
-  {
-    kind: "resume",
-    kindLabel: "再開する",
-    label: "架空の再開",
-    note: "",
-    draft: "架空の再開",
-    points: 0,
-  },
-]
-
 function reset(): void {
-  useNextStepTray.setState(useNextStepTray.getInitialState(), true)
+  useNextStepCards.setState(useNextStepCards.getInitialState(), true)
   useFavorVisibility.setState(useFavorVisibility.getInitialState(), true)
   useInquiryJump.setState(useInquiryJump.getInitialState(), true)
   useComposerDraft.setState(useComposerDraft.getInitialState(), true)
@@ -154,44 +145,59 @@ describe("useComposer の ↑ で用件へ移る", () => {
     expect(useInquiryJump.getState().jump).toEqual({ signal: 1, focus: true })
   })
 
-  function placeTrayAndFavor(): { readonly chip: HTMLElement; readonly favorAction: HTMLElement } {
-    const tray = document.createElement("div")
-    tray.id = "next-step-tray"
-    const chip = document.createElement("button")
-    chip.setAttribute("data-next-step-chip", "")
-    tray.append(chip)
+  /** 区画「次の一手」（頭の「ほか n件」と、カードのボタン2つ）とお願いの欄を置く。 */
+  function placeCardsAndFavor(): {
+    readonly firstCard: HTMLElement
+    readonly scrolled: readonly (boolean | ScrollIntoViewOptions | undefined)[]
+    readonly favorAction: HTMLElement
+  } {
+    const scrolled: (boolean | ScrollIntoViewOptions | undefined)[] = []
+    const section = document.createElement("section")
+    section.id = NEXT_STEP_CARDS_ID
+    section.scrollIntoView = (options) => {
+      scrolled.push(options)
+    }
+    const more = document.createElement("button")
+    const list = document.createElement("ul")
+    const cards = [document.createElement("li"), document.createElement("li")]
+    const firstCard = document.createElement("button")
+    cards[0]?.append(firstCard)
+    cards[1]?.append(document.createElement("button"))
+    list.append(...cards)
+    section.append(more, list)
     const favor = document.createElement("div")
     favor.id = "favor-a"
     favor.scrollIntoView = () => {}
     const favorAction = document.createElement("button")
     favor.append(favorAction)
-    document.body.append(tray, favor)
+    document.body.append(section, favor)
     act(() => {
-      useNextStepTray.getState().attach("1:0", STEPS)
+      useNextStepCards.getState().attach("1:0")
       useFavorVisibility.getState().attach("favor-a")
     })
-    return { chip, favorAction }
+    return { firstCard, scrolled, favorAction }
   }
 
-  it("↑ は お伺い → 開いた次の一手の並びの先頭の札 → お願い の順に、最初にあるものへ移る", () => {
+  it("↑ は お伺い → 区画「次の一手」の先頭のカード → お願い の順に、最初にあるものへ移り、区画は見える範囲へ寄せる", () => {
     const withInquiry = renderUseComposer({ pending: [PERMISSION_PENDING] })
-    const { chip } = placeTrayAndFavor()
+    const { firstCard, scrolled } = placeCardsAndFavor()
     press(withInquiry, key("ArrowUp"))
     expect(useInquiryJump.getState().jump).toEqual({ signal: 1, focus: true })
     cleanup()
 
     const result = renderUseComposer()
-    act(() => {
-      useNextStepTray.getState().unfold()
-    })
     press(result, key("ArrowUp"))
 
-    expect(document.activeElement).toBe(chip)
+    expect(document.activeElement).toBe(firstCard)
+    expect(scrolled).toEqual([{ block: "nearest" }])
   })
 
-  it("並びを畳んでいるとき（既定）の ↑ は並びを飛ばしてお願いへ移る", () => {
+  it("依頼を送って区画を消したあとの ↑ は区画を飛ばしてお願いへ移る", () => {
     const result = renderUseComposer()
-    const { favorAction } = placeTrayAndFavor()
+    const { favorAction } = placeCardsAndFavor()
+    act(() => {
+      useNextStepCards.getState().dismiss()
+    })
 
     press(result, key("ArrowUp"))
 

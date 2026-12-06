@@ -1,4 +1,4 @@
-// 始め方の一覧で札を始めるキー（`1`〜`3`）・前のやり取りを見るキー（`←`）の読み取り。
+// 始め方の一覧と区画「次の一手」でカードを押すキー（`1`〜`9`。表示中のカードの位置）・前のやり取りを見るキー（`←`）の読み取り。
 // 入力欄へ移る `/` は画面全体のショートカット（`shortcutOf`）が持つ。
 
 type WelcomeKey = { readonly kind: "card"; readonly index: number } | { readonly kind: "previous" }
@@ -22,14 +22,10 @@ export function welcomeKeyOf(event: WelcomeKeyEvent): WelcomeKey | undefined {
   if (event.target instanceof Element && event.target.closest(EDITABLE) !== null) {
     return undefined
   }
-  switch (event.key) {
-    case "1":
-    case "2":
-    case "3":
-      return { kind: "card", index: Number(event.key) - 1 }
-    case "ArrowLeft":
-      return { kind: "previous" }
-    default:
-      return undefined
+  if (event.key === "ArrowLeft") {
+    return { kind: "previous" }
   }
+  return CARD_KEY.test(event.key) ? { kind: "card", index: Number(event.key) - 1 } : undefined
 }
+
+const CARD_KEY = /^[1-9]$/

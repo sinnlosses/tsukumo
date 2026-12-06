@@ -19,6 +19,7 @@
 @import "./turn-card/stream.css";
 @import "./turn-card/report-draft.css";
 @import "./welcome/welcome.css";
+@import "./turn-card/next-step-card-list.css";
 @import "./turn-card/work-strip.css";
 @import "./turn-card/work-strip-phase-pop.css";
 @import "./turn-card/work-strip-steps-pop.css";

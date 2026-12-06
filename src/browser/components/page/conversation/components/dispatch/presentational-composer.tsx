@@ -35,7 +35,6 @@ import type { ComposerSurface } from "./domain/composer-surface.ts"
 import { FileSuggestions } from "./file-suggestion-list.tsx"
 import { NEW_SESSION_LABEL, type ComposerModel } from "./hooks/use-composer.ts"
 import type { CompletionTrigger } from "./hooks/use-suggestion.ts"
-import { NextStepTray } from "./next-step-tray.tsx"
 import { TextAreaSurface } from "./text-area-surface.tsx"
 import { PhoneTurnAction, TurnStatus } from "./turn-status.tsx"
 
@@ -64,7 +63,6 @@ export function PresentationalComposer({
     onImagesChosen,
   },
   band,
-  tray,
   answering,
   onSubmit,
   onInsertTrigger,
@@ -234,9 +232,6 @@ export function PresentationalComposer({
       onSubmit={onSubmit}
     >
       <ComposerBandRow band={band} />
-      {tray.kind === "shown" && (
-        <NextStepTray steps={tray.steps} folded={tray.folded} favor={tray.favor} />
-      )}
       {phone ? (
         <>
           <PhoneComposerBox

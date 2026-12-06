@@ -4,7 +4,6 @@ import { MAX_PROMPT_TEXT_LENGTH } from "../../../../../../../shared/contract/ses
 
 /**
  * `<textarea>` の上の帯。接続が切れているあいだ・会話が終わったあと・`/clear` に続く文を止めたあと・上限を超える依頼を止めたあと・進行中に送るキーで送らなかったあと・答え待ち（お伺い）があるあいだ・見えていないお願いがあるあいだ・プロジェクトの設定を読まずに起きた代のあいだだけ出す（この順に先）。
- * お願いは、次の一手の並びが出ているあいだは帯にせず、並びの見出しが持つ。
  * プロジェクトの設定を読まなかった知らせは、狭い画面でもほかの帯が無ければ出す。
  * 答えはメインビューのお伺いのカードで選ぶ（質問ならここに書いて送ってもよい）。
  * `onJump` は「選択肢へ」の口で、お伺いのカードの最初の選択肢へフォーカスを移す。
@@ -41,10 +40,8 @@ export type ComposerBandState = {
   readonly askerSubject: string
   readonly favorShown: boolean
   readonly favorWaiting: boolean
-  /** 次の一手の並びの元があり、依頼を送って外していないか（帯に譲るかは問わない）。 */
-  readonly trayShown: boolean
-  /** 次の一手の並びを畳んでいるか。 */
-  readonly trayFolded: boolean
+  /** 流れに区画「次の一手」が出ているか。 */
+  readonly nextStepsShown: boolean
   /** いまの代が、作業ディレクトリを Claude Code が信頼していないためにプロジェクトの設定を読まずに起きたか。 */
   readonly projectSettingsSkipped: boolean
 }
@@ -86,36 +83,27 @@ export function composerBand(state: ComposerBandState, actions: ComposerBandActi
       onJump: actions.onInquiryJump,
     }
   }
-  if (state.favorShown && !state.trayShown) {
+  if (state.favorShown) {
     return { kind: "favor", text: FAVOR_BAND_TEXT, onJump: actions.onFavorJump }
   }
   return projectSettingsBand(state.projectSettingsSkipped)
 }
 
-/** 次の一手の並びを出すか。切断・終了・`/clear` の止め・お伺いの帯が出るあいだは帯に譲る。 */
-export function nextStepTrayVisible(state: ComposerBandState): boolean {
-  return (
-    state.trayShown &&
-    !state.linkLost &&
-    state.endedReason === undefined &&
-    !(state.inquiry !== "question" && state.clearDropped) &&
-    state.inquiry === "none"
-  )
-}
-
 /**
- * 入力欄が空のときの ↑ で移る先。お伺い → 次の一手の並び（開いているとき）→ お願い の順に、最初にあるもの。
+ * 入力欄が空のときの ↑ で移る先。お伺い → 区画「次の一手」の先頭のカード → お願い の順に、最初にあるもの。
  * つながりが切れている・会話が終わった・狭い画面では持たない。
  */
-export function upwardTarget(state: ComposerBandState): "inquiry" | "tray" | "favor" | "none" {
+export function upwardTarget(
+  state: ComposerBandState,
+): "inquiry" | "next-steps" | "favor" | "none" {
   if (state.linkLost || state.endedReason !== undefined || state.phone) {
     return "none"
   }
   if (state.inquiry !== "none") {
     return "inquiry"
   }
-  if (nextStepTrayVisible(state) && !state.trayFolded) {
-    return "tray"
+  if (state.nextStepsShown) {
+    return "next-steps"
   }
   return state.favorWaiting ? "favor" : "none"
 }
@@ -128,7 +116,7 @@ const CLEAR_DROPPED_BAND_TEXT =
 
 const SEND_DURING_TURN_BAND_TEXT = "進行中は送れません（中断してから送ってください）"
 
-export const FAVOR_BAND_TEXT = "お願いが1件あります"
+const FAVOR_BAND_TEXT = "お願いが1件あります"
 
 const PROJECT_SETTINGS_SKIPPED_BAND_TEXT =
   "このフォルダは Claude Code で信頼の確認が済んでいないため、プロジェクトの設定（.claude/ の settings.json・settings.local.json のフックと許可の規則、CLAUDE.md、スキル・サブエージェント・コマンド）を読まずに起動しました。読み込むには、このフォルダで claude を起動して信頼すると答えてから「新規」で始め直してください"

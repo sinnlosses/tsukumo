@@ -45,8 +45,10 @@ import { NO_VOICE_SLOT, withoutVoiceRow, type VoiceSlot } from "./domain/voice-s
 import { DraftReport } from "./draft-report.tsx"
 import { FoldedStep, StepReport } from "./folded-step.tsx"
 import { useArrivingBubble } from "./hooks/use-arriving-bubble.ts"
+import { useLatestNextSteps } from "./hooks/use-latest-next-step-list.ts"
 import { useReplyPort } from "./hooks/use-reply-port.ts"
 import styles from "./main-view.module.css"
+import { NextStepCards } from "./next-step-card-list.tsx"
 import { ProgressFold } from "./progress-fold.tsx"
 import { QuestionRecord } from "./question-record.tsx"
 import { StepFace } from "./step-face.tsx"
@@ -95,6 +97,7 @@ export function Turn(props: TurnProps): ReactElement {
   const generation = useSession((session) => session.generation)
   const away = useAwaySeam((state) => state.away)
   const latestStepId = props.newest ? finalStep?.id : undefined
+  const nextSteps = useLatestNextSteps(turn.id, props.newest, finalStep)
   const port = useReplyPort()
   const tasks = useSession((session) => session.state.tasks)
   const viewed = useViewedSpeech((state) => state.viewed)
@@ -111,7 +114,11 @@ export function Turn(props: TurnProps): ReactElement {
       : {}),
   })
   // 尾・明るさ・出方は帯へ移すセリフも流れの中の位置で決めてから、流れの並びから外す。
-  const bandIndex = props.band === true ? items.findLastIndex((item) => item.kind === "say") : -1
+  // 区画「次の一手」が出ているあいだは、締めのセリフを流れに残して区画の上に置く（帯は入力欄の直上で、区画より下に出るため）。
+  const bandIndex =
+    props.band === true && nextSteps.kind === "none"
+      ? items.findLastIndex((item) => item.kind === "say")
+      : -1
   const bandItem = items[bandIndex]
   const streamItems = items.filter((_item, index) => index !== bandIndex)
   const streamPresentations = presentations.filter((_presentation, index) => index !== bandIndex)
@@ -137,7 +144,11 @@ export function Turn(props: TurnProps): ReactElement {
           )}
         </VoiceBandPortal>
       )}
-      <div {...endsWithSayAttribute(streamItems, turn.drafts.length)}>
+      <div
+        {...(nextSteps.kind === "none"
+          ? endsWithSayAttribute(streamItems, turn.drafts.length)
+          : {})}
+      >
         {turn.droppedCount > 0 && (
           <Text
             element="p"
@@ -189,6 +200,9 @@ export function Turn(props: TurnProps): ReactElement {
                 key={`draft:${draft.toolUseId}`}
               />
             ))}
+            {nextSteps.kind === "shown" && (
+              <NextStepCards steps={nextSteps.steps} key={nextSteps.key} />
+            )}
           </div>
         )}
       </div>
@@ -325,7 +339,7 @@ type StepProps = {
   /** このステップが載っているやり取り（`<Report>` から筆先へ渡る）。 */
   readonly turnId: number
   readonly reveal: boolean
-  /** いちばん新しいやり取りの最後のレポートか。その次の一手を入力欄の頭の並びへ載せる。 */
+  /** いちばん新しいやり取りの最後のレポートか。そのお願いの選択肢だけを押せる形にする。 */
   readonly latest: boolean
   /** このステップが載っているやり取りに中間レポートがあるか（`MainViewTurn.hasInterimReport`）。 */
   readonly hasInterimReport: boolean

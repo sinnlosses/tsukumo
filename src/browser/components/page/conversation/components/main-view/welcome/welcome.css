@@ -56,6 +56,9 @@
   border-color: color-mix(in srgb, var(--accent) 55%, var(--surface));
   background: var(--surface-accent);
 }
+.card-held {
+  border-color: var(--accent);
+}
 
 .card-head {
   display: flex;
@@ -71,6 +74,19 @@
   color: var(--accent);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.card-kind {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-label);
+  font-weight: 600;
+  color: var(--accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-held-mark {
+  flex-shrink: 0;
+  color: var(--accent);
 }
 .card-badge {
   flex-shrink: 0;

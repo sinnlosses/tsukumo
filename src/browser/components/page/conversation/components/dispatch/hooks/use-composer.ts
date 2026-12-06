@@ -6,7 +6,7 @@
 //   （`isComposing` と、対応していない古いブラウザ向けの `keyCode === 229` の両方を見る）
 // - Command+Enter と送信ボタンはバックグラウンドタスクが残っていれば脇の話になる送り方で、Command+Shift+Enter はいつも新しい依頼として送る
 //   （脇の話にするかを決めるのはサーバ。`docs/architecture/display.md`「補足メッセージ」）
-// - 入力欄が空のときの ↑ は、待っているお伺い → 次の一手の並び（開いているとき）の先頭の札 → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
+// - 入力欄が空のときの ↑ は、待っているお伺い → 区画「次の一手」の先頭のカード → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
 // - 送信後は入力欄を空にし、広い画面ではフォーカスを残し、狭い画面では外す
 //   （`docs/architecture/screen-design/narrow-screen.md`「ソフトウェアキーボードが出たとき」）
 // - 依頼が断られた・届く前に接続が切れたら、文面・画像・箱のバッジを入力欄に戻す（戻すまでに打った字・添えた画像・付けたバッジは上書きしない）
@@ -49,11 +49,7 @@ import {
   useFavorVisibility,
 } from "../../../stores/favor-visibility.ts"
 import { useInquiryAnswer } from "../../../stores/inquiry-answer.ts"
-import {
-  nextStepTrayFolded,
-  nextStepTrayShown,
-  useNextStepTray,
-} from "../../../stores/next-step-tray.ts"
+import { nextStepCardsShown, useNextStepCards } from "../../../stores/next-step-card-list.ts"
 import {
   composerBand,
   upwardTarget,
@@ -62,13 +58,9 @@ import {
 } from "../domain/composer-band.ts"
 import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain/composer-mode.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
+import { focusNextStepCards } from "./next-step-card-jump.ts"
 import { focusMainViewOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
 import { useFavorJump } from "./use-favor-jump.ts"
-import {
-  focusNextStepTray,
-  useNextStepTrayModel,
-  type NextStepTrayModel,
-} from "./use-next-step-tray.ts"
 import { usePromptImage, type PromptImageModel } from "./use-prompt-image.ts"
 import {
   insertedTrigger,
@@ -110,8 +102,6 @@ export type ComposerModel = {
   readonly promptImage: Omit<PromptImageModel, "reset" | "restore" | "dismissDropNotice">
   /** `<textarea>` の上の帯（質問に答えている間だけ出る）。 */
   readonly band: ComposerBand
-  /** 帯の下・入力欄の上の次の一手の並び。 */
-  readonly tray: NextStepTrayModel
   /** 質問に答えている間か（狭い画面だけ枠を `--state-warn` にする。送るボタンの字は広い画面でも変える）。 */
   readonly answering: boolean
   readonly onSubmit: (event: { readonly preventDefault: () => void }) => void
@@ -160,9 +150,8 @@ export function useComposer(): ComposerModel {
   const favorShown = useFavorVisibility(favorBandShown)
   const favorIsWaiting = useFavorVisibility(favorWaiting)
   const dismissFavor = useFavorVisibility((state) => state.dismiss)
-  const dismissTray = useNextStepTray((state) => state.dismiss)
-  const trayShown = useNextStepTray(nextStepTrayShown)
-  const trayFolded = useNextStepTray(nextStepTrayFolded)
+  const dismissNextSteps = useNextStepCards((state) => state.dismiss)
+  const nextStepsShown = useNextStepCards(nextStepCardsShown)
   const dismissAwaySeam = useAwaySeam((state) => state.dismiss)
   const mapBadge = useArchitectureMapSelection((state) => state.badge)
   const detachMapBadge = useArchitectureMapSelection((state) => state.detachBadge)
@@ -220,7 +209,7 @@ export function useComposer(): ComposerModel {
         return
       }
       dismissFavor()
-      dismissTray()
+      dismissNextSteps()
       dismissAwaySeam()
       void sendPrompt(text, routing)
       detachMapBadge()
@@ -285,11 +274,9 @@ export function useComposer(): ComposerModel {
     askerSubject,
     favorShown,
     favorWaiting: favorIsWaiting,
-    trayShown,
-    trayFolded,
+    nextStepsShown,
     projectSettingsSkipped,
   }
-  const tray = useNextStepTrayModel(bandState, jumpToFavor)
 
   return {
     input: {
@@ -325,8 +312,8 @@ export function useComposer(): ComposerModel {
             event.preventDefault()
             if (target === "inquiry") {
               requestInquiryJump({ focus: true })
-            } else if (target === "tray") {
-              focusNextStepTray()
+            } else if (target === "next-steps") {
+              focusNextStepCards()
             } else {
               jumpToFavor()
             }
@@ -370,7 +357,6 @@ export function useComposer(): ComposerModel {
       onInquiryJump: () => requestInquiryJump({ focus: true }),
       onFavorJump: jumpToFavor,
     }),
-    tray,
     answering: inquiry.kind === "question",
     onSubmit: (event) => {
       event.preventDefault()
