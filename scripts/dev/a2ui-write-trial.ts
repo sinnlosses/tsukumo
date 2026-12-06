@@ -20,13 +20,22 @@ import {
   choiceTrialConditions,
   guideClause,
   guideSystemClause,
+  type PlacedFigureResult,
+  placedFigureTrialConditions,
   summarizeChoice,
+  summarizePlacedFigure,
 } from "./lib/a2ui-choice-trial.ts"
-import { isControlTopic, isNeutralTopic, requestFor } from "./lib/a2ui-trial-topic.ts"
+import {
+  isControlTopic,
+  isNeutralTopic,
+  isPlacedFigureTopic,
+  requestFor,
+} from "./lib/a2ui-trial-topic.ts"
 import {
   type CaseBase,
   type CaseResult,
   catalogCard,
+  eraToolDefinitionChars,
   judgeOutput,
   type Judgement,
   type Loading,
@@ -60,9 +69,26 @@ const storedResultSchema = z.object({
   id: z.string(),
   loading: z.enum(["full", "names", "mixed"]),
   pulledCards: z.number().optional(),
-  topic: z.enum(["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "N1", "N2", "N3", "N4"]),
+  topic: z.enum([
+    "T1",
+    "T2",
+    "T3",
+    "T4",
+    "T5",
+    "T6",
+    "T7",
+    "T8",
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6",
+  ]),
   guide: z.enum(["none", "declare", "decide", "shipped"]).optional(),
+  era: z.enum(["before", "after"]).optional(),
   componentNames: z.array(z.string()).optional(),
+  placedFigure: z.string().optional(),
   sections: z.number(),
   firstFaults: z.array(faultSchema),
   firstSectionCount: z.number(),
@@ -87,7 +113,7 @@ async function main(argv: readonly string[]): Promise<number> {
   if (values["dry-run"] === true) {
     printToolDefinitions()
     process.stdout.write(
-      `条件 ${String(trialConditions().length)} 件、部品の選びの条件 ${String(choiceTrialConditions().length)} 件\n`,
+      `条件 ${String(trialConditions().length)} 件、部品の選びの条件 ${String(choiceTrialConditions().length)} 件、主役の欄の版の条件 ${String(placedFigureTrialConditions().length)} 件\n`,
     )
     return 0
   }
@@ -103,9 +129,11 @@ async function main(argv: readonly string[]): Promise<number> {
     return 0
   }
   const only = values.only ?? ""
-  const pending = [...trialConditions(), ...choiceTrialConditions()].filter((entry) =>
-    entry.id.startsWith(only),
-  )
+  const pending = [
+    ...trialConditions(),
+    ...choiceTrialConditions(),
+    ...placedFigureTrialConditions(),
+  ].filter((entry) => entry.id.startsWith(only))
   return runPool(values.out, pending, { model: values.model ?? "sonnet", effort: values.effort })
 }
 
@@ -144,8 +172,9 @@ async function runCase(
     ? systemPromptWithExample(
         entry.loading,
         isControlTopic(entry.topic) ? examples.control : examples.plain,
+        entry.era,
       )
-    : systemPromptFor(entry.loading)
+    : systemPromptFor(entry.loading, entry.era)
   const system = `${baseSystem}${guideSystemClause(entry.guide)}`
   const clause = guideClause(entry.guide)
   const request = `${requestFor(entry.topic, entry.sections, true)}${clause}`
@@ -223,6 +252,8 @@ function caseBaseOf(entry: TrialCondition, first: Judgement, written: WrittenOnc
     pulledCards: written.pulledCards,
     guide: entry.guide,
     componentNames: first.componentNames,
+    era: entry.era,
+    placedFigure: first.placedFigure,
   }
 }
 
@@ -293,6 +324,9 @@ function printToolDefinitions(): void {
       `ツール定義の字数 ${labels[loading]}:${String(chars.total)}（文法カード 平均 ${String(chars.cardAverage)}・最大 ${String(chars.cardMax)}）\n`,
     )
   }
+  process.stdout.write(
+    `主役の欄の版の目録と引数の説明の字数 導入前:${String(eraToolDefinitionChars("before"))}・導入後:${String(eraToolDefinitionChars("after"))}\n`,
+  )
 }
 
 function printSummary(out: string): void {
@@ -313,6 +347,8 @@ function printSummary(out: string): void {
       pulledCards: stored.pulledCards ?? 0,
       guide: stored.guide ?? "none",
       componentNames: stored.componentNames ?? [],
+      era: stored.era,
+      placedFigure: stored.placedFigure,
     }
     if (stored.retryFaults === undefined) {
       return { ...base, retry: "none" }
@@ -328,7 +364,10 @@ function printSummary(out: string): void {
   process.stdout.write(
     "載せ方\t題材\t件数\t一発\t直った\t直らない\t節の数の一致\tpath の整合の違反\t操作を使った\t呼び出し\tカードを引かずに書いた\tそのうち落ちた\t再試行が起きた件数\t再試行の呼び出し\t最初の出力の平均字数\t出し直しの平均字数\t出し直し/最初\t理由の内訳\n",
   )
-  for (const row of summarizeCases(results.filter((result) => !isNeutralTopic(result.topic)))) {
+  const loadingResults = results.filter(
+    (result) => !isNeutralTopic(result.topic) && !isPlacedFigureTopic(result.topic),
+  )
+  for (const row of summarizeCases(loadingResults)) {
     process.stdout.write(
       [
         row.loading,
@@ -361,6 +400,13 @@ function printSummary(out: string): void {
       .filter((result) => isNeutralTopic(result.topic))
       .map((result) => ({ ...result, firstChars: charsById.get(result.id) })),
   )
+  printPlacedFigureSummary(
+    results.flatMap((result): readonly PlacedFigureResult[] =>
+      isPlacedFigureTopic(result.topic) && result.era !== undefined
+        ? [{ ...result, era: result.era, firstChars: charsById.get(result.id) }]
+        : [],
+    ),
+  )
 }
 
 function printChoiceSummary(results: readonly ChoiceResult[]): void {
@@ -383,6 +429,32 @@ function printChoiceSummary(results: readonly ChoiceResult[]): void {
         row.figure,
         row.kinds,
         row.chars,
+      ].join("\t") + "\n",
+    )
+  }
+}
+
+function printPlacedFigureSummary(results: readonly PlacedFigureResult[]): void {
+  if (results.length === 0) {
+    return
+  }
+  process.stdout.write("\n主役の欄（3 案の推し・複数の論点の決定の題材）\n")
+  process.stdout.write(
+    "題材\t版\t件数\t一発\t直った\t直らない\t選択肢の比較・決定の一覧を置いた\t主役の欄の部品\t最初の出力の平均字数\t目録と引数の説明の字数\n",
+  )
+  for (const row of summarizePlacedFigure(results)) {
+    process.stdout.write(
+      [
+        row.topic,
+        row.era,
+        row.count,
+        row.firstPass,
+        row.fixed,
+        row.unfixed,
+        row.stageOnePlaced,
+        row.placed,
+        row.chars,
+        eraToolDefinitionChars(row.era),
       ].join("\t") + "\n",
     )
   }

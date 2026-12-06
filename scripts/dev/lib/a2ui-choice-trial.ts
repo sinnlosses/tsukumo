@@ -1,10 +1,14 @@
-// 書く前の手引き（材料の形の宣言と部品の引き方の目安）が部品の選びを変えるかを測る、条件・依頼の文・集計。
+// 書く前の手引き（材料の形の宣言と部品の引き方の目安）が部品の選びを変えるかと、
+// 主役の欄に置かれる部品が第 1 段の導入の前後で変わるかを測る、条件・依頼の文・集計。
 // 外のプロセスを起こさない純粋な部品だけを持つ。
 
 import { isPlainObject, sumBy, unique } from "remeda"
 
 import { REPORT_PART_CHOICE_GUIDE } from "../../../src/server/report/core/prompt/report-notation.ts"
-import { NEUTRAL_TOPICS, type TopicId } from "./a2ui-trial-topic.ts"
+import { reportFigureDescription } from "../../../src/server/report/core/prompt/report-tool.ts"
+import type { REPORT_COMPONENT_SCHEMAS } from "../../../src/shared/report/a2ui-report-catalog.ts"
+import { BUILTIN_SESSION_DEFAULT } from "../../../src/shared/session/session-default.ts"
+import { NEUTRAL_TOPICS, PLACED_FIGURE_TOPICS, type TopicId } from "./a2ui-trial-topic.ts"
 
 /**
  * 書く前の手引き。`declare` は材料の形を先に書かせるだけ、`decide` は材料の形から部品を引く目安も依頼文に添える。
@@ -36,6 +40,58 @@ const FIGURE_COMPONENTS: readonly string[] = [
   "Svg",
 ]
 
+/** ADR 0112 の第 1 段で、主役の欄に置けるようにした図でない部品。 */
+const STAGE_ONE_PLACED_COMPONENTS = [
+  "OptionCompare",
+  "Decisions",
+] as const satisfies readonly (keyof typeof REPORT_COMPONENT_SCHEMAS)[]
+
+/** 第 1 段の導入前（before）と今（after）。 */
+export type CatalogEra = "before" | "after"
+
+// 第 1 段の送り出し（f7f688e1c）の親にあった文面の写し。図の説明は既定の図の設定（chart）の版
+const BEFORE_FIGURE_DESCRIPTION =
+  "図1つ（図の部品の ID。同じ部品を節には置かない）。利用者は図を主に読む設定。" +
+  "次のどれかがあれば図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）を置く: " +
+  "名前が3つ以上出てきてつながる・流れや分岐がある・主体どうしのやり取りの順や状態の移り変わりがある・構造の前後がある・数が3つ以上ある。" +
+  "無ければ省く。表（Table）・箇条書きは図の部品ではないので、節に置く。" +
+  "図にできる材料（3行以上の表・3項目以上の番号つきの手順・流れや前後の部品・400字以上の文）を図にせずセクションに置くと差し戻す。" +
+  "図を先に決め、表と文は図に載らない細部だけにする。"
+
+const BEFORE_PART_CHOICE_GUIDE =
+  "**部品は材料の形から引く。** 書く前に、読み手が決めることと材料の形を決める。" +
+  "2 案の比較・前後は `Compare`（`relation: before-after`）、案の採否と理由は `Options`、名前がつながる流れ・分岐・状態の移り変わりは `Graph`（原因の型分け・層は囲み）、" +
+  "主体どうしのやり取りの順だけ `Mermaid`、" +
+  "数の大きさと前後は `Chart`・`keyFigures`、済み・未了の並びは `ItemList` の check、" +
+  "試した手の成否は `Trace`、" +
+  "名前と値の対は `DescriptionList`、" +
+  "複数の観点で揃える 3 行以上だけ `Table`、文で足りる説明は `Paragraph`。" +
+  "題材が合えば: いつ何が起きどこで延びたかは `Timeline`（区間の長さを比べるだけなら `Chart` の span）、" +
+  "案×観点の可否の格子は `Matrix`、" +
+  "相関・分布・目標に対する値は `Plot`、同じ軸の図を群ごとに並べるなら `ChartGrid`、" +
+  "原文をそのまま引くなら `Quote`（コード・コマンド・エラー文は `Code`）、前提の値で結論が変わるなら `ParameterSlider`"
+
+/** 版ごとの、目録から除く部品・`Report.figure` の説明・system prompt の末尾に足す部品の引き方の条。 */
+export const CATALOG_ERAS = {
+  before: {
+    omitted: STAGE_ONE_PLACED_COMPONENTS,
+    figureDescription: BEFORE_FIGURE_DESCRIPTION,
+    choiceGuide: BEFORE_PART_CHOICE_GUIDE,
+  },
+  after: {
+    omitted: [],
+    figureDescription: reportFigureDescription(BUILTIN_SESSION_DEFAULT.figurePreference),
+    choiceGuide: REPORT_PART_CHOICE_GUIDE,
+  },
+} as const satisfies Record<
+  CatalogEra,
+  {
+    readonly omitted: readonly string[]
+    readonly figureDescription: string
+    readonly choiceGuide: string
+  }
+>
+
 export type ChoiceCondition = {
   readonly id: string
   readonly loading: "full"
@@ -43,6 +99,7 @@ export type ChoiceCondition = {
   readonly sections: number
   readonly withExample: boolean
   readonly guide: Guide
+  readonly era?: CatalogEra
 }
 
 export type ChoiceResult = {
@@ -67,6 +124,31 @@ export type ChoiceRow = {
   readonly chars: number
 }
 
+export type PlacedFigureResult = {
+  readonly era: CatalogEra
+  readonly topic: TopicId
+  readonly firstFaults: readonly unknown[]
+  // 差し戻したあとの出力の違反。一発で通った結果には無い
+  readonly retryFaults?: readonly unknown[]
+  // 最初の出力の主役の欄の部品の名前
+  readonly placedFigure?: string
+  readonly firstChars?: number
+}
+
+export type PlacedFigureRow = {
+  readonly era: CatalogEra
+  readonly topic: TopicId
+  readonly count: number
+  readonly firstPass: number
+  readonly fixed: number
+  readonly unfixed: number
+  // 主役の欄に STAGE_ONE_PLACED_COMPONENTS のどれかが置かれた件数
+  readonly stageOnePlaced: number
+  // 主役の欄の部品の内訳（「OptionCompare 4, なし 1」）
+  readonly placed: string
+  readonly chars: number
+}
+
 /** 部品の選びを測る条件。形を指定しない題材を、手引きの 4 通りで書かせる（載せ方は全部載せ、例つき、節は 3）。 */
 export function choiceTrialConditions(): readonly ChoiceCondition[] {
   const guides: readonly Guide[] = ["none", "declare", "decide", "shipped"]
@@ -79,6 +161,24 @@ export function choiceTrialConditions(): readonly ChoiceCondition[] {
         sections: 3,
         withExample: true,
         guide,
+      })),
+    ),
+  )
+}
+
+/** 主役の欄に置かれる部品を測る条件。3 案の推しと複数の論点の決定の題材を、版ごとに 5 回書かせる（載せ方は全部載せ、例つき、節は 3）。 */
+export function placedFigureTrialConditions(): readonly ChoiceCondition[] {
+  const eras: readonly CatalogEra[] = ["before", "after"]
+  return PLACED_FIGURE_TOPICS.flatMap((topic) =>
+    eras.flatMap((era) =>
+      [1, 2, 3, 4, 5].map((repeat): ChoiceCondition => ({
+        id: `P-${topic}-${era}${repeat === 1 ? "" : `-r${String(repeat)}`}`,
+        loading: "full",
+        topic,
+        sections: 3,
+        withExample: true,
+        guide: "none",
+        era,
       })),
     ),
   )
@@ -120,6 +220,20 @@ export function usedComponentNames(components: readonly unknown[]): readonly str
   return unique(names)
 }
 
+/** 根（id が root の Report）の `figure` が指す部品の名前。`figure` が無い・指す先が無ければ欄を持たない。 */
+export function placedFigureOf(components: readonly unknown[]): {
+  readonly placedFigure?: string
+} {
+  const objects = components.filter(isPlainObject)
+  const figure = objects.find(
+    (component) => component["id"] === "root" && component["component"] === "Report",
+  )?.["figure"]
+  const name = objects.find(
+    (component) => typeof figure === "string" && component["id"] === figure,
+  )?.["component"]
+  return typeof name === "string" ? { placedFigure: name } : {}
+}
+
 /** 手引きごとの、部品の選びの集計の行。部品を使った件数は、出力が配列として読めた件数のうち、その部品を 1 つでも使ったもの。 */
 export function summarizeChoice(results: readonly ChoiceResult[]): readonly ChoiceRow[] {
   const groups = Map.groupBy(results, (result) => result.guide)
@@ -141,9 +255,51 @@ export function summarizeChoice(results: readonly ChoiceResult[]): readonly Choi
   })
 }
 
+/** 題材 × 版ごとの、主役の欄の部品と通過の集計の行。結果の無い組は行を作らない。 */
+export function summarizePlacedFigure(
+  results: readonly PlacedFigureResult[],
+): readonly PlacedFigureRow[] {
+  const eras: readonly CatalogEra[] = ["before", "after"]
+  const stageOne: readonly string[] = STAGE_ONE_PLACED_COMPONENTS
+  return PLACED_FIGURE_TOPICS.flatMap((topic) =>
+    eras.flatMap((era) => {
+      const rows = results.filter((result) => result.topic === topic && result.era === era)
+      if (rows.length === 0) {
+        return []
+      }
+      const firstPass = rows.filter((row) => row.firstFaults.length === 0).length
+      const fixed = rows.filter(
+        (row) => row.firstFaults.length > 0 && row.retryFaults?.length === 0,
+      ).length
+      return [
+        {
+          era,
+          topic,
+          count: rows.length,
+          firstPass,
+          fixed,
+          unfixed: rows.length - firstPass - fixed,
+          stageOnePlaced: rows.filter(
+            (row) => row.placedFigure !== undefined && stageOne.includes(row.placedFigure),
+          ).length,
+          placed: tally(rows.map((row) => row.placedFigure ?? "なし")),
+          chars: Math.round(average(rows.flatMap((row) => row.firstChars ?? []))),
+        },
+      ]
+    }),
+  )
+}
+
 function average(values: readonly number[]): number {
   if (values.length === 0) {
     return 0
   }
   return Math.round((sumBy(values, (value) => value) / values.length) * 10) / 10
+}
+
+function tally(names: readonly string[]): string {
+  return [...Map.groupBy(names, (name) => name).entries()]
+    .toSorted((left, right) => right[1].length - left[1].length)
+    .map(([name, rows]) => `${name} ${String(rows.length)}`)
+    .join(", ")
 }

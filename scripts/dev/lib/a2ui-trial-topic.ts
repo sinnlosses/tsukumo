@@ -13,12 +13,16 @@ export type TopicId =
   | "N2"
   | "N3"
   | "N4"
+  | "N5"
+  | "N6"
 
 export const PLAIN_TOPICS = ["T1", "T2"] as const
 export const CONTROL_TOPICS = ["T3", "T4"] as const
 export const FAULT_TOPICS = ["T5", "T6", "T7", "T8"] as const
 // 部品の形を指定しない題材。材料の形（2 案の比較・流れ・前後の数・状態の一覧）が部品の選びを決める
 export const NEUTRAL_TOPICS = ["N1", "N2", "N3", "N4"] as const
+// 主役の欄に置かれる部品を測る、部品の形を指定しない題材（3 案の推し・複数の論点の決定）
+export const PLACED_FIGURE_TOPICS = ["N5", "N6"] as const
 
 const TOPIC_REQUESTS = {
   T1: {
@@ -86,6 +90,16 @@ const TOPIC_REQUESTS = {
     facts:
       "材料（すべて架空）: 8 つのサービスを新しい基盤へ移している。完了は認証・決済・通知・検索・画像の 5 つ、作業中はメールと集計の 2 つ、未着手は管理画面の 1 つ。作業中の 2 つは来週中に終える見込みで、管理画面は仕様の確認待ち。",
   },
+  N5: {
+    request: "架空のジョブの実行基盤をどれにするかの提案を書いて。",
+    facts:
+      "材料（すべて架空）: 候補は 3 つ。自前のキュー案は、月の費用が 2 万円、導入に 2 週間、障害のときの復旧は手作業。管理サービス案は、月の費用が 6 万円、導入に 3 日、復旧は自動。今の定期実行を延ばす案は、月の費用が 0 円、導入に 1 日、失敗した実行をやり直せない。管理サービス案を推す。理由は、復旧が自動で、費用の差が障害の対応に掛かる手間より小さいため。",
+  },
+  N6: {
+    request: "架空の検索機能の改修で決めたことを残す報告を書いて。",
+    facts:
+      "材料（すべて架空）: 改修の打ち合わせで 4 つのことを決めた。検索語は全角と半角を揃えてから探す。理由は問い合わせの半分が表記の揺れだったため。大文字と小文字だけを揃える案は採らなかった。決めたのは開発の責任者。結果は更新日の新しい順に並べる。理由は古い記事への苦情が多かったため。一致の度合いの順は採らなかった。決めたのは企画の担当。1 ページの件数は 20 件にする。理由は読み込みの時間が 1 秒に収まるため。50 件の案は採らなかった。決めたのは開発の責任者。該当が無いときは綴りの近い語を 1 つ示す。理由は空の結果から離れる人が多かったため。人気の記事を出す案は採らなかった。決めたのは企画の担当。",
+  },
 } as const satisfies Record<TopicId, { request: string; facts: string }>
 
 const FAULT_CLAUSES = {
@@ -112,6 +126,10 @@ export function isControlTopic(topic: TopicId): boolean {
 
 export function isNeutralTopic(topic: TopicId): boolean {
   return NEUTRAL_TOPICS.some((candidate) => candidate === topic)
+}
+
+export function isPlacedFigureTopic(topic: TopicId): boolean {
+  return PLACED_FIGURE_TOPICS.some((candidate) => candidate === topic)
 }
 
 export function isFaultTopic(topic: TopicId): boolean {

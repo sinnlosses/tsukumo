@@ -4,6 +4,7 @@ import { z } from "zod"
 import { isFaultTopic, requestFor } from "../../../../scripts/dev/lib/a2ui-trial-topic.ts"
 import {
   catalogCard,
+  eraToolDefinitionChars,
   judgeOutput,
   requestedCards,
   summarizeCases,
@@ -15,10 +16,13 @@ import {
   type CaseResult,
   type CatalogDocument,
 } from "../../../../scripts/dev/lib/a2ui-write-trial.ts"
+import { REPORT_PART_CHOICE_GUIDE } from "../../../../src/server/report/core/prompt/report-notation.ts"
+import { reportFigureDescription } from "../../../../src/server/report/core/prompt/report-tool.ts"
 import {
   buildReportCatalogDocument,
   REPORT_COMPONENT_SCHEMAS,
 } from "../../../../src/shared/report/a2ui-report-catalog.ts"
+import { BUILTIN_SESSION_DEFAULT } from "../../../../src/shared/session/session-default.ts"
 
 const report = {
   id: "root",
@@ -238,6 +242,69 @@ describe("混ぜる形", () => {
 
     expect(mixed).toBeLessThan(full)
     expect(mixed).toBeGreaterThan(names)
+  })
+})
+
+describe("主役の欄の版", () => {
+  const catalogOf = (era: "before" | "after") =>
+    z
+      .object({
+        components: z.record(z.string(), z.unknown()),
+      })
+      .parse(
+        JSON.parse(
+          systemPromptFor("full", era)
+            .split("\n\n")
+            .find((part) => part.startsWith('{"catalogId"')) ?? "",
+        ),
+      )
+  const figureDescriptionOf = (era: "before" | "after") =>
+    z
+      .object({ properties: z.object({ figure: z.object({ description: z.string() }) }) })
+      .parse(catalogOf(era).components["Report"]).properties.figure.description
+
+  test("導入前の目録は第 1 段の 2 部品を持たず、主役の欄の説明と部品の引き方の条が導入前の文面", () => {
+    const names = Object.keys(catalogOf("before").components)
+
+    expect(names).not.toContain("OptionCompare")
+    expect(names).not.toContain("Decisions")
+    expect(names.length).toBe(Object.keys(buildReportCatalogDocument().components).length - 2)
+    expect(figureDescriptionOf("before").startsWith("図1つ（図の部品の ID。")).toBe(true)
+    expect(figureDescriptionOf("before")).not.toContain("OptionCompare")
+    expect(systemPromptFor("full", "before")).toMatch(/案の採否と理由は `Options`[^\n]*$/)
+  })
+
+  test("導入後の目録は全部の部品を持ち、主役の欄の説明と部品の引き方の条が今の文面", () => {
+    const names = Object.keys(catalogOf("after").components)
+
+    expect(names).toEqual(expect.arrayContaining(["OptionCompare", "Decisions"]))
+    expect(figureDescriptionOf("after")).toBe(
+      reportFigureDescription(BUILTIN_SESSION_DEFAULT.figurePreference),
+    )
+    expect(systemPromptFor("full", "after").endsWith(`\n\n${REPORT_PART_CHOICE_GUIDE}`)).toBe(true)
+  })
+
+  test("版を渡さない全部載せは、目録の figure に説明を付けず、部品の引き方の条も足さない", () => {
+    expect(systemPromptFor("full")).not.toContain(REPORT_PART_CHOICE_GUIDE)
+    expect(systemPromptFor("full")).not.toContain("図1つ（図の部品の ID。")
+  })
+
+  test("例つきの版の system prompt は、版の system prompt のあとに例を付ける", () => {
+    const prompt = systemPromptWithExample("full", [{ id: "root" }], "before")
+
+    expect(prompt.startsWith(systemPromptFor("full", "before"))).toBe(true)
+  })
+
+  test("定義の字数は導入前が導入後より小さい", () => {
+    expect(eraToolDefinitionChars("before")).toBeLessThan(eraToolDefinitionChars("after"))
+  })
+
+  test("判定は主役の欄に置かれた部品の名前を持つ", () => {
+    const figure = { id: "g1", component: "Graph", nodes: [], edges: [] }
+
+    expect(
+      judgeComponents([{ ...report, figure: "g1" }, section, paragraph, figure]).placedFigure,
+    ).toBe("Graph")
   })
 })
 

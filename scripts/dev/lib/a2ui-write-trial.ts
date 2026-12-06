@@ -14,7 +14,14 @@ import {
   buildReportCatalogDocument,
   REPORT_COMPONENT_SCHEMAS,
 } from "../../../src/shared/report/a2ui-report-catalog.ts"
-import { stripDeclaration, usedComponentNames, type Guide } from "./a2ui-choice-trial.ts"
+import {
+  CATALOG_ERAS,
+  placedFigureOf,
+  stripDeclaration,
+  usedComponentNames,
+  type CatalogEra,
+  type Guide,
+} from "./a2ui-choice-trial.ts"
 import { A2UI_STRUCTURE_RULES } from "./a2ui-structure-rule.ts"
 import {
   CONTROL_TOPICS,
@@ -51,6 +58,7 @@ export type TrialCondition = {
   readonly sections: number
   readonly withExample: boolean
   readonly guide: Guide
+  readonly era?: CatalogEra
 }
 
 /** 判定で落ちた理由 1 つ。`source` は SDK の入力検査に当たる層（schema）か構造の検査（structure）。 */
@@ -62,6 +70,7 @@ export type Judgement = {
   readonly sectionCount: number
   readonly usedControls: boolean
   readonly componentNames: readonly string[]
+  readonly placedFigure?: string
 }
 
 export type CaseBase = {
@@ -77,6 +86,8 @@ export type CaseBase = {
   readonly pulledCards: number
   readonly guide: Guide
   readonly componentNames: readonly string[]
+  readonly era?: CatalogEra
+  readonly placedFigure?: string
 }
 
 // 再試行しなかった結果（none）、再試行して出力が残っていない結果（unmeasured）、字数まで分かる結果（measured）
@@ -150,8 +161,11 @@ export function trialConditions(): readonly TrialCondition[] {
   ])
 }
 
-/** 書き手に渡す system prompt。`names` は部品名の一覧だけで、型は `CARD <部品名>` で引かせる。 */
-export function systemPromptFor(loading: Loading): string {
+/**
+ * 書き手に渡す system prompt。`names` は部品名の一覧だけで、型は `CARD <部品名>` で引かせる。
+ * `era` は全部載せの目録を版の目録に替え、末尾に版の部品の引き方の条を足す（版の条件は全部載せだけ）。
+ */
+export function systemPromptFor(loading: Loading, era?: CatalogEra): string {
   const rules = [
     "あなたは報告を A2UI の部品の平らな一覧で出力する。出力は JSON の配列 1 つだけにする（説明文・コードフェンスは付けない）。",
     `配列は ${REPORT_TOOL_NAME} ツールの components 引数にそのまま渡される。${REPORT_A2UI_COMPONENTS_DESCRIPTION}`,
@@ -161,12 +175,14 @@ export function systemPromptFor(loading: Loading): string {
     loading === "full"
       ? [
           "使える部品は次のカタログに定義されたものだけ。",
-          JSON.stringify(buildReportCatalogDocument()),
+          JSON.stringify(
+            era === undefined ? buildReportCatalogDocument() : eraCatalogDocument(era),
+          ),
         ]
       : loading === "mixed"
         ? [
             "使える部品は、次のカタログに定義された部品と、そのあとに名前だけを挙げた部品。名前だけの部品を使うときは、先に `CARD <部品名>` だけを 1 行ずつ出力する（そのときは JSON の配列を出さない）。引いた型と例が届いたら、そのあと JSON の配列を出力する。",
-            JSON.stringify(mixedCatalogDocument(buildReportCatalogDocument())),
+            JSON.stringify(narrowedCatalogDocument(buildReportCatalogDocument(), isMixedFull)),
             "名前だけの部品:",
             namesListText(restComponentNames()),
           ]
@@ -174,12 +190,17 @@ export function systemPromptFor(loading: Loading): string {
             "使える部品の名前は次のとおり。型が要る部品は、先に `CARD <部品名>` だけを 1 行ずつ出力する（そのときは JSON の配列を出さない）。引いた型と例が届いたら、そのあと JSON の配列を出力する。",
             namesListText(Object.keys(COMPONENT_PURPOSES)),
           ]
-  return [...rules, ...catalog].join("\n\n")
+  const guide = era === undefined ? [] : [CATALOG_ERAS[era].choiceGuide]
+  return [...rules, ...catalog, ...guide].join("\n\n")
 }
 
-export function systemPromptWithExample(loading: Loading, example: readonly unknown[]): string {
+export function systemPromptWithExample(
+  loading: Loading,
+  example: readonly unknown[],
+  era?: CatalogEra,
+): string {
   return [
-    systemPromptFor(loading),
+    systemPromptFor(loading, era),
     "出力の例（節の数と中身は依頼に合わせて変える）:",
     JSON.stringify(example),
   ].join("\n\n")
@@ -285,6 +306,11 @@ export function toolDefinitionChars(loading: Loading): {
   }
 }
 
+/** 版の条件で書き手が受け取る定義の字数。版の目録の JSON と `components` 引数の説明。 */
+export function eraToolDefinitionChars(era: CatalogEra): number {
+  return JSON.stringify(eraCatalogDocument(era)).length + REPORT_A2UI_COMPONENTS_DESCRIPTION.length
+}
+
 /** 載せ方 × 操作の有無ごとの集計の行。 */
 export function summarizeCases(results: readonly CaseResult[]): readonly SummaryRow[] {
   const groups = Map.groupBy(
@@ -378,6 +404,7 @@ function judgeComponents(components: readonly unknown[]): Judgement {
   ).length
   const usedControls = components.some(usesControl)
   const componentNames = usedComponentNames(components)
+  const placed = placedFigureOf(components)
   const issues = components.flatMap((component, index) => {
     const parsed = a2uiReportComponentSchema.safeParse(component)
     return parsed.success
@@ -394,6 +421,7 @@ function judgeComponents(components: readonly unknown[]): Judgement {
       sectionCount,
       usedControls,
       componentNames,
+      ...placed,
     }
   }
   const structure = a2uiStructureFaults(components)
@@ -403,6 +431,7 @@ function judgeComponents(components: readonly unknown[]): Judgement {
     sectionCount,
     usedControls,
     componentNames,
+    ...placed,
   }
 }
 
@@ -460,10 +489,36 @@ function restComponentNames(): readonly string[] {
   return Object.keys(COMPONENT_PURPOSES).filter((name) => !isMixedFull(name))
 }
 
-/** カタログ文書のうち、混ぜる形で載せる部品の断片と、断片が参照する `$defs` だけ。 */
-function mixedCatalogDocument(document: CatalogDocument): CatalogDocument {
+/** 版の目録。版で除く部品を外して `$defs` を残りが参照する分に絞り、`Report.figure` に版の説明を付ける。 */
+function eraCatalogDocument(era: CatalogEra): CatalogDocument {
+  const omitted: readonly string[] = CATALOG_ERAS[era].omitted
+  const narrowed = narrowedCatalogDocument(
+    buildReportCatalogDocument(),
+    (name) => !omitted.includes(name),
+  )
+  const report = narrowed.components["Report"]
+  const properties = isPlainObject(report) ? report["properties"] : undefined
+  const figure = isPlainObject(properties) ? properties["figure"] : undefined
+  if (!isPlainObject(report) || !isPlainObject(properties) || !isPlainObject(figure)) {
+    throw new Error("目録の Report に figure の欄が無い")
+  }
+  const described = { ...figure, description: CATALOG_ERAS[era].figureDescription }
+  return {
+    ...narrowed,
+    components: {
+      ...narrowed.components,
+      Report: { ...report, properties: { ...properties, figure: described } },
+    },
+  }
+}
+
+/** カタログ文書のうち、`keep` が残す部品の断片と、断片が参照する `$defs` だけ。 */
+function narrowedCatalogDocument(
+  document: CatalogDocument,
+  keep: (name: string) => boolean,
+): CatalogDocument {
   const components = Object.fromEntries(
-    Object.entries(document.components).filter(([name]) => isMixedFull(name)),
+    Object.entries(document.components).filter(([name]) => keep(name)),
   )
   const definitions = referencedDefinitions(Object.values(components), document.$defs)
   return {
