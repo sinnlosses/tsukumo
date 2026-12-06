@@ -1,34 +1,20 @@
-import { ORPCError } from "@orpc/client"
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { act } from "@testing-library/react"
+import { afterEach, describe, expect, it } from "vitest"
 
-import type { ComposerKey } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/domain/composer-surface.ts"
-import { useComposer } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer.ts"
-import {
-  draftOnSessionChange,
-  saveSessionDraft,
-} from "../../../../../../../../src/browser/components/page/conversation/domain/composer-draft-storage.ts"
-import {
-  EMPTY_DRAFT,
-  useComposerDraft,
-} from "../../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
-import { useInquiryDraft } from "../../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import type { useComposer } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer.ts"
 import { useArchitectureMapSelection } from "../../../../../../../../src/browser/features/architecture-map/architecture-map-selection.ts"
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
-import { FRAME_ERROR_REASON } from "../../../../../../../../src/shared/frame-error-reason.ts"
-import {
-  INITIAL_SESSION_STATE,
-  type SessionState,
-} from "../../../../../../../../src/shared/session/session-state.ts"
+import type { SessionState } from "../../../../../../../../src/shared/session/session-state.ts"
 import { characterInfo, characterPackName } from "../../../../../../../fixture/character.ts"
-import { checkedSessionId } from "../../../../../../../fixture/session-id.ts"
-import { queryClientWrapper } from "../../../../../../query-client.tsx"
+import { putState, stateWith } from "../../../../../../session-store.ts"
 import {
-  type CommandSpy,
-  putSession,
-  putState,
-  stateWith,
-} from "../../../../../../session-store.ts"
+  BOX,
+  key,
+  press,
+  registerComposerCleanup,
+  renderUseComposer,
+  type,
+} from "./use-composer-fixture.ts"
 
 /**
  * `<Composer>` を描かずに、下書き・候補の出し分けと選択位置・キーの読み替え・送り先だけを測る
@@ -36,13 +22,7 @@ import {
  * （部品ごと描画する側）が確かめる。フィクスチャはすべて手で書いた架空のもの
  */
 
-afterEach(() => {
-  cleanup()
-  localStorage.clear()
-  // 組み立て中の答えはモジュール単位で残るので、次のテストへ持ち越さない。
-  useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
-  useComposerDraft.setState(useComposerDraft.getInitialState(), true)
-})
+registerComposerCleanup()
 
 const FIXTURE_COMMANDS = {
   slashCommands: ["clear", "compact", "unclear"],
@@ -52,77 +32,6 @@ const FIXTURE_COMMANDS = {
     { name: "unclear", description: undefined },
   ],
 } satisfies Partial<SessionState>
-
-const BOX = {
-  id: "架空の箱",
-  title: "架空の表示名",
-  summary: "架空の役割",
-  level: 2,
-  external: false,
-  hasChildren: false,
-  paths: [],
-  problems: [],
-} as const
-
-function renderUseComposer(
-  stateOverrides: Partial<SessionState> = {},
-  spy: CommandSpy = () => {},
-): { readonly result: { readonly current: ReturnType<typeof useComposer> } } {
-  putSession({ ...INITIAL_SESSION_STATE, ...stateOverrides }, spy)
-  const { result } = renderHook(() => useComposer(), { wrapper: queryClientWrapper() })
-  return { result }
-}
-
-/** 打った文面（キャレットは既定で末尾）。 */
-function type(
-  result: { readonly current: ReturnType<typeof useComposer> },
-  value: string,
-  caret = value.length,
-): void {
-  act(() => {
-    result.current.input.onChange({ text: value, caret })
-  })
-}
-
-type PressedKey = ComposerKey & { readonly prevented: () => boolean }
-
-function key(
-  value: string,
-  modifiers: {
-    readonly ctrl?: boolean
-    readonly meta?: boolean
-    readonly shift?: boolean
-  } = {},
-): PressedKey {
-  let prevented = false
-  return {
-    key: value,
-    ctrlKey: modifiers.ctrl ?? false,
-    metaKey: modifiers.meta ?? false,
-    shiftKey: modifiers.shift ?? false,
-    keyCode: 0,
-    isComposing: false,
-    preventDefault: () => {
-      prevented = true
-    },
-    prevented: () => prevented,
-  }
-}
-
-function press(
-  result: { readonly current: ReturnType<typeof useComposer> },
-  pressed: PressedKey,
-): PressedKey {
-  act(() => {
-    result.current.input.onKeyDown(pressed)
-  })
-  return pressed
-}
-
-/** `sessionId` に保存してある打ちかけの文面（無ければ空文字）。画面を開いた直後に空の入力欄へ戻る下書きで読む。 */
-function savedText(sessionId: string): string {
-  return draftOnSessionChange(undefined, checkedSessionId(sessionId), EMPTY_DRAFT)?.text ?? ""
-}
 
 describe("useComposer のプレースホルダ", () => {
   it("キャラクターの名前があれば依頼先に入れ、無ければ名前を使わない", () => {
@@ -472,201 +381,6 @@ describe("useComposer の送信", () => {
       useSession.getState().setConnection("open")
     })
     expect(result.current.band.kind).toBe("none")
-  })
-})
-
-describe("useComposer の届かなかった依頼", () => {
-  const THUMBNAIL = "data:image/webp;base64,AAAA"
-
-  afterEach(() => {
-    useArchitectureMapSelection.setState({ badge: undefined })
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
-  })
-
-  /** happy-dom は画像を読み込まず canvas にも描けないので、控えを作るブラウザの境界だけを代役にする。 */
-  function stubImageDecoding(): void {
-    vi.stubGlobal(
-      "Image",
-      class extends EventTarget {
-        readonly naturalWidth = 1
-        readonly naturalHeight = 1
-        set src(_value: string) {
-          queueMicrotask(() => this.dispatchEvent(new Event("load")))
-        }
-      },
-    )
-    const fake = { imageSmoothingQuality: "low", drawImage: () => {} }
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- 控えを作るのに使う2つだけの代役を、構造的に合わない canvas の文脈として差し込むため
-    const context = fake as unknown as CanvasRenderingContext2D
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context)
-    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(THUMBNAIL)
-  }
-
-  async function attachImage(result: {
-    readonly current: ReturnType<typeof useComposer>
-  }): Promise<void> {
-    stubImageDecoding()
-    const input = document.createElement("input")
-    Object.defineProperty(input, "files", {
-      value: [new File(["架空の画像"], "fictional.png", { type: "image/png" })],
-    })
-    act(() => {
-      result.current.promptImage.onImagesChosen({ target: input })
-    })
-    await waitFor(() => {
-      expect(result.current.promptImage.images).toHaveLength(1)
-    })
-  }
-
-  it.each([
-    [
-      "断られた",
-      () =>
-        Promise.reject(
-          new ORPCError("REFUSED", { data: { reason: FRAME_ERROR_REASON.sessionOccupied } }),
-        ),
-    ],
-    ["接続が切れた", () => Promise.reject(new Error("架空の切断"))],
-  ])("%s依頼は、文面・添付画像・箱のバッジを入力欄に戻す", async (_, fail) => {
-    const { result } = renderUseComposer({}, (command) =>
-      command.procedure === "session.prompt" ? fail() : undefined,
-    )
-    act(() => {
-      useArchitectureMapSelection.getState().attachBadge(BOX)
-    })
-    await attachImage(result)
-    type(result, "架空の依頼")
-
-    press(result, key("Enter", { meta: true }))
-
-    await waitFor(() => {
-      expect(result.current.input.draft.text).toBe("架空の依頼")
-    })
-    expect(result.current.promptImage.images).toEqual([
-      { full: expect.stringMatching(/^data:image\/png;base64,/), thumbnail: THUMBNAIL },
-    ])
-    expect(result.current.mapBox.badge?.id).toBe("架空の箱")
-  })
-
-  it("戻すまでに打った字は上書きせず、改行1つを挟んで末尾に足す", async () => {
-    const refusal = Promise.withResolvers<never>()
-    const { result } = renderUseComposer({}, (command) =>
-      command.procedure === "session.prompt" ? refusal.promise : undefined,
-    )
-    type(result, "架空の依頼")
-    press(result, key("Enter", { meta: true }))
-    type(result, "あとから打った字")
-
-    refusal.reject(new Error("架空の切断"))
-
-    await waitFor(() => {
-      expect(result.current.input.draft).toEqual({
-        text: "あとから打った字\n架空の依頼",
-        caret: "あとから打った字\n架空の依頼".length,
-      })
-    })
-  })
-})
-
-describe("useComposer の打ちかけの保存", () => {
-  const identified = (sessionId: string): SessionState =>
-    stateWith({ session: { kind: "identified", sessionId: checkedSessionId(sessionId) } })
-  const startingState = stateWith({ session: { kind: "starting" } })
-
-  it("A から B へ変わると A の打ちかけを A に保ち、入力欄を B の下書き（無ければ空）にする", () => {
-    const { result } = renderUseComposer(identified("a"))
-    type(result, "Aの打ちかけ")
-
-    act(() => {
-      putState(identified("b"))
-    })
-    expect(result.current.input.draft.text).toBe("")
-
-    act(() => {
-      putState(identified("a"))
-    })
-    expect(result.current.input.draft.text).toBe("Aの打ちかけ")
-  })
-
-  it("新しいセッション（A から未確定を経て B）でも A の打ちかけは B に残らない", () => {
-    const { result } = renderUseComposer(identified("a"))
-    type(result, "Aの打ちかけ")
-
-    act(() => {
-      putState(startingState)
-    })
-    act(() => {
-      putState(identified("b"))
-    })
-    expect(result.current.input.draft.text).toBe("")
-
-    act(() => {
-      putState(identified("a"))
-    })
-    expect(result.current.input.draft.text).toBe("Aの打ちかけ")
-  })
-
-  it("A から未確定に変わると入力欄を空にして A の打ちかけを A に保ち、A に戻ると戻る", () => {
-    const { result } = renderUseComposer(identified("a"))
-    type(result, "Aの打ちかけ")
-
-    act(() => {
-      putState(startingState)
-    })
-    expect(result.current.input.draft.text).toBe("")
-    expect(savedText("a")).toBe("Aの打ちかけ")
-
-    act(() => {
-      putState(identified("a"))
-    })
-    expect(result.current.input.draft.text).toBe("Aの打ちかけ")
-  })
-
-  it("未確定のあいだに打った字は A に保たれず、決まった B のものになる", () => {
-    const { result } = renderUseComposer(identified("a"))
-    type(result, "Aの打ちかけ")
-    act(() => {
-      putState(startingState)
-    })
-    type(result, "Bのための字")
-
-    act(() => {
-      putState(identified("b"))
-    })
-    expect(result.current.input.draft.text).toBe("Bのための字")
-    expect(savedText("a")).toBe("Aの打ちかけ")
-  })
-
-  it("未確定のあいだに送って空のまま B が決まっても、A の保存済みは消えない", () => {
-    const { result } = renderUseComposer(identified("a"))
-    type(result, "Aの打ちかけ")
-    act(() => {
-      putState(startingState)
-    })
-    type(result, "送る字")
-    press(result, key("Enter", { meta: true }))
-    act(() => {
-      putState(identified("b"))
-    })
-
-    expect(result.current.input.draft.text).toBe("")
-    expect(savedText("a")).toBe("Aの打ちかけ")
-  })
-
-  it.each([
-    ["入力欄が空なら保存済みを戻す", undefined, { text: "保存済み", caret: 2 }],
-    ["入力欄に字があれば触らない", "いま打った字", { text: "いま打った字", caret: 6 }],
-  ])("最初にセッションが決まったとき、%s", (_, typed, expected) => {
-    saveSessionDraft(checkedSessionId("a"), { text: "保存済み", caret: 2 })
-    const { result } = renderUseComposer(startingState)
-    if (typed !== undefined) {
-      type(result, typed)
-    }
-    act(() => {
-      putState(identified("a"))
-    })
-    expect(result.current.input.draft).toEqual(expected)
   })
 })
 
