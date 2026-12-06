@@ -5,7 +5,7 @@
 import type { VocabularyCategory } from "./vocabulary-count.ts"
 
 export const VOCABULARY_LIMITS = {
-  "docs/workflow/task-writing.md": { rejected: 2, wagoVerb: 118 },
+  "docs/workflow/task-writing.md": { rejected: 0, wagoVerb: 4 },
   "src/server/question/core/question-brief.ts": { rejected: 0, wagoVerb: 5 },
   "src/server/question/core/question-notation.ts": { rejected: 0, wagoVerb: 0 },
   "src/server/report/core/prompt/part-card.ts": { rejected: 0, wagoVerb: 7 },
