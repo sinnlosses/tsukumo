@@ -140,3 +140,4 @@
 | `docs/architecture/adr/0112-report-lead-part-and-derived-pattern.md`                 | レポートの主の図の欄を主役の欄に拡張し、報告のパターンを主役の部品から導出する                                        | 採用                                                                   |
 | `docs/architecture/adr/0113-vocabulary-profile-and-tuning-loop.md`                   | レポートとセリフの語彙は、経験のあるエンジニアを読み手に定めた語彙プロファイルを正典に、規則・lint・計測で調整する    | 採用                                                                   |
 | `docs/architecture/adr/0114-next-step-cards-in-stream.md`                            | 次の一手を、最終レポートの後ろに初期画面と同じカードで並べる                                                          | 採用                                                                   |
+| `docs/architecture/adr/0115-display-fact-owner-per-kind.md`                          | 表示の事実は種類ごとにオーナーの文書を1つに定め、値とコードの文面はコードを正典にする                                 | 採用                                                                   |
