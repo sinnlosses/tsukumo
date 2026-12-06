@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { vocabularySection } from "../../../scripts/runtime/vocabulary-section.ts"
+import {
+  speechRejectionSection,
+  vocabularySection,
+} from "../../../scripts/runtime/vocabulary-section.ts"
 
 const counted = (wagoVerbCount: number, sahenCount: number) => ({ wagoVerbCount, sahenCount })
 
@@ -99,5 +102,45 @@ describe("語彙の集計", () => {
       /2026-11-30 の週\s+1件\s+和語の動詞\s+0\s+サ変\s+0\s+和語率\s+該当なし/,
     )
     expect(none).toContain("該当なし（述語の数を記録した行が無い）")
+  })
+})
+
+describe("セリフの語彙の差し戻しの集計", () => {
+  const speechRow = (reason: string, plainWordSpellings?: readonly string[]) => ({
+    v: 32,
+    kind: "speech-rejected" as const,
+    reason,
+    ...(plainWordSpellings === undefined ? {} : { plainWordSpellings: [...plainWordSpellings] }),
+  })
+
+  it("回数を理由別に数え、0件の理由も出し、綴りはセリフの差し戻しの行だけで別の表に数える", () => {
+    const [reasons, spellings] = speechRejectionSection([
+      speechRow("plain-word", ["再演"]),
+      speechRow("plain-word", ["再演", "傍注"]),
+      speechRow("foreign-kanji"),
+    ]).split("\n\n")
+
+    expect(reasons?.split("\n")).toEqual([
+      expect.stringContaining("語彙の差し戻し3回に対する"),
+      expect.stringMatching(/^\s+field-name-in-speech\s+0\s+0\.0%$/),
+      expect.stringMatching(/^\s+foreign-kanji\s+1\s+33\.3%$/),
+      expect.stringMatching(/^\s+plain-word\s+2\s+66\.7%$/),
+    ])
+    expect(spellings?.split("\n")).toEqual([
+      expect.stringContaining("セリフの差し戻しの2行のうち"),
+      expect.stringMatching(/^\s+再演\s+2$/),
+      expect.stringMatching(/^\s+傍注\s+1$/),
+    ])
+  })
+
+  it("記録が無い期間も3つの理由を0件で出し、綴りは該当なしと出す", () => {
+    const [reasons, spellings] = speechRejectionSection([]).split("\n\n")
+
+    expect(reasons?.split("\n").slice(1)).toEqual([
+      expect.stringMatching(/^\s+field-name-in-speech\s+0\s+0\.0%$/),
+      expect.stringMatching(/^\s+foreign-kanji\s+0\s+0\.0%$/),
+      expect.stringMatching(/^\s+plain-word\s+0\s+0\.0%$/),
+    ])
+    expect(spellings).toContain("（セリフの差し戻しの行）: 該当なし（綴りを記録した行が無い）")
   })
 })

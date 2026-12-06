@@ -11,6 +11,7 @@ import type { SpeechEvent } from "../../../../src/shared/session/session-event-s
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
+import { NO_DELEGATED_RANGE } from "../../../../src/shared/session/work-plan.ts"
 import type { ModelTokenUsage, TurnUsageScope } from "../../../../src/shared/usage/token-usage.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
@@ -312,11 +313,14 @@ describe("createTokenUsageRecorder の内訳", () => {
 
 /** 本番と同じく、駆動が出したイベントを `SpeechReview.pass` に通した並びにする。 */
 function speechPassed(driven: readonly SessionEvent[]): readonly SessionEvent[] {
-  const review = createSpeechReview({
-    hasNews: () => true,
-    position: () => 0,
-    markDrawn: () => {},
-  })
+  const review = createSpeechReview(
+    {
+      hasNews: () => true,
+      position: () => 0,
+      markDrawn: () => {},
+    },
+    () => NO_DELEGATED_RANGE,
+  )
   return driven.flatMap(review.pass)
 }
 

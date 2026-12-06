@@ -7,6 +7,7 @@ import {
   PAST_BLOCK_KINDS,
   recordSchema,
   rejectionSchema,
+  speechRejectionSchema,
 } from "../../../scripts/runtime/report-usage-row.ts"
 import { REPORT_USAGE_FORMAT_VERSION } from "../../../src/server/report/core/usage/report-usage-record.ts"
 
@@ -128,5 +129,25 @@ describe("集計が読む記録の形", () => {
     expect(recordSchema.safeParse(followed).success).toBe(false)
     expect(rejectionSchema.safeParse(followed).success).toBe(false)
     expect(countedSchema.safeParse(followed).success).toBe(false)
+  })
+
+  it("セリフの差し戻しの行は、セリフの差し戻しの形にだけ当たり、report の受け付け・差し戻し・counted には数えない", () => {
+    const speechRejected = {
+      v: REPORT_USAGE_FORMAT_VERSION,
+      kind: "speech-rejected",
+      at: "2026-09-22T09:05:00+09:00",
+      sessionId: "claude-session-1",
+      driver: "sdk",
+      reason: "plain-word",
+      plainWordSpellings: ["再演"],
+    }
+
+    expect(speechRejectionSchema.safeParse(speechRejected).data).toMatchObject({
+      reason: "plain-word",
+      plainWordSpellings: ["再演"],
+    })
+    expect(recordSchema.safeParse(speechRejected).success).toBe(false)
+    expect(rejectionSchema.safeParse(speechRejected).success).toBe(false)
+    expect(countedSchema.safeParse(speechRejected).success).toBe(false)
   })
 })

@@ -25,6 +25,7 @@ const SPEECH_REJECTED = {
   kind: "rejected",
   text: expect.stringContaining("このセリフは画面に出していない"),
 } as const
+const SPEECH_CALL = { text: "架空のセリフ" } as const
 
 const speechOf = (text: string): SpeechEvent => ({ kind: "speech", text, expression: "default" })
 const SPEAK_DRAWN: SessionEvent = { kind: "speak-drawn" }
@@ -94,7 +95,7 @@ const planOf = (current: number): SessionEvent => {
 
 /** handler の判定から結果まで、駆動と同じ順に流す。`pass` が流したイベントを返す。 */
 function speak(review: CallReview, toolUseId: string, text: string): readonly SessionEvent[] {
-  const verdict = review.judgeSpeak()
+  const verdict = review.judgeSpeech({ text })
   return [
     ...review.pass(speakCalled(toolUseId, text)),
     ...review.pass(finished(toolUseId, verdict.kind === "rejected")),
@@ -114,7 +115,8 @@ function runMainTool(review: CallReview, toolUseId: string): void {
   review.pass(finished(toolUseId, false))
 }
 
-const isSpeechRejected = (review: CallReview): boolean => review.judgeSpeak().kind === "rejected"
+const isSpeechRejected = (review: CallReview): boolean =>
+  review.judgeSpeech(SPEECH_CALL).kind === "rejected"
 const isReportRejectedForNothingNew = (review: CallReview, draft: ReportDraft): boolean => {
   const verdict = review.judgeReport(draft)
   return verdict.kind === "rejected" && verdict.reasons.includes("nothing-new")
@@ -135,7 +137,7 @@ describe("CallReview の預かり（speak）", () => {
     const review = createCallReview()
     speak(review, "toolu_s1", "架空のセリフ1")
 
-    expect(review.judgeSpeak()).toEqual(SPEECH_REJECTED)
+    expect(review.judgeSpeech(SPEECH_CALL)).toEqual(SPEECH_REJECTED)
     expect(review.pass(speakCalled("toolu_s2", "架空のセリフ2"))).toEqual([])
     expect(review.pass(finished("toolu_s2", true))).toEqual([finished("toolu_s2", true)])
   })
@@ -350,7 +352,7 @@ describe("CallReview の新しい事実（speak）", () => {
     )
 
     expect(spoken.filter((event) => event.kind === "speech")).toEqual([])
-    expect(review.judgeSpeak()).toEqual(SPEECH_REJECTED)
+    expect(review.judgeSpeech(SPEECH_CALL)).toEqual(SPEECH_REJECTED)
   })
 
   it("あいだにメインのツールの完了を挟めば通る", () => {
@@ -370,7 +372,7 @@ describe("CallReview の新しい事実（speak）", () => {
       speak(review, "toolu_s1", "架空のセリフ1")
       review.pass(opening)
 
-      expect(review.judgeSpeak()).toEqual({ kind: "accepted" })
+      expect(review.judgeSpeech(SPEECH_CALL)).toEqual({ kind: "accepted" })
     }
   })
 
@@ -383,7 +385,7 @@ describe("CallReview の新しい事実（speak）", () => {
     review.pass(toolStarted("toolu_unfinished"))
     review.pass(tasksChanged(backgroundTask("task_1", "agent")))
 
-    expect(review.judgeSpeak()).toEqual(SPEECH_REJECTED)
+    expect(review.judgeSpeech(SPEECH_CALL)).toEqual(SPEECH_REJECTED)
   })
 })
 

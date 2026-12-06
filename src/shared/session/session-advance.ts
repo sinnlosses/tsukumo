@@ -226,6 +226,7 @@ const SESSION_EVENT_FOLDS = {
   // サーバの中で `speech` に変わってから届く（`CallReview`）。
   "speak-called": keepState,
   "speak-drawn": keepState,
+  "speech-rejected": keepState,
   // サーバの中で `work-plan` に変わってから届く（`CallReview`）。
   "work-plan-called": keepState,
   // サーバの中で `CallReview` が受けて捨てる。

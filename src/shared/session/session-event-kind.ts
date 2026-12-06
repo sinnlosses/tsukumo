@@ -16,6 +16,7 @@ const SESSION_EVENT_KINDS = {
   speech: true,
   "speak-called": true,
   "speak-drawn": true,
+  "speech-rejected": true,
   "report-drafting": true,
   "report-draft-component": true,
   report: true,

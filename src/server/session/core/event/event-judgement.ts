@@ -7,7 +7,9 @@ import type { ChatConsolidationOutcome } from "../../../chat/core/consolidation/
 
 /** 束に積んでブラウザへ配るか。計測のためだけのイベントは積まない。 */
 export function isBatched(event: SessionEvent): boolean {
-  return event.kind !== "token-usage" && event.kind !== "speak-drawn"
+  return (
+    event.kind !== "token-usage" && event.kind !== "speak-drawn" && event.kind !== "speech-rejected"
+  )
 }
 
 /** 定着を起こすパック。起こさないなら `undefined`。 */

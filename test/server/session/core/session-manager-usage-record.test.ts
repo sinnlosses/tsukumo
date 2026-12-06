@@ -4,6 +4,7 @@ import type {
   ReportFollowUpEntry,
   ReportRejectionEntry,
   ReportUsageEntry,
+  SpeechRejectionEntry,
 } from "../../../../src/server/report/core/usage/report-usage.ts"
 import type { ReportSection } from "../../../../src/shared/report/report-block.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
@@ -39,15 +40,24 @@ describe("createSessionManager", () => {
       const { entries, append } = collector<ReportUsageEntry>()
       const rejected = collector<ReportRejectionEntry>()
       const followed = collector<ReportFollowUpEntry>()
+      const speechRejected = collector<SpeechRejectionEntry>()
       const manager = createSessionManager({
         reportUsageLog: {
           append,
           appendRejection: rejected.append,
           appendFollowUp: followed.append,
+          appendSpeechRejection: speechRejected.append,
         },
         launchSession: launchWith(stub),
       })
-      return { manager, stub, entries, rejections: rejected.entries, followUps: followed.entries }
+      return {
+        manager,
+        stub,
+        entries,
+        rejections: rejected.entries,
+        followUps: followed.entries,
+        speechRejections: speechRejected.entries,
+      }
     }
 
     it("依頼が届くと、聞き直しか否かの真偽だけを時刻・セッションIDとともに渡す", async () => {
@@ -173,7 +183,7 @@ describe("createSessionManager", () => {
     })
 
     it("claude 側のセッションIDが分からないうちは書かない", async () => {
-      const { stub, entries, rejections } = startReportUsageManagerWithStub()
+      const { stub, entries, rejections, speechRejections } = startReportUsageManagerWithStub()
       await waitForBatch()
 
       stub.emit(reportWithSections([]))
@@ -185,8 +195,37 @@ describe("createSessionManager", () => {
         toolErrorFields: [],
         plainWordSpellings: [],
       })
+      stub.emit({ kind: "speech-rejected", reason: "foreign-kanji", plainWordSpellings: [] })
       await waitForBatch()
 
+      expect(entries).toEqual([])
+      expect(rejections).toEqual([])
+      expect(speechRejections).toEqual([])
+    })
+
+    it("語彙で差し戻した speak は、理由の名前と表の綴りと時刻・セッションIDだけを書き、report の口には渡さない", async () => {
+      const { stub, entries, rejections, speechRejections } = startReportUsageManagerWithStub()
+      await waitForBatch()
+
+      stub.emit(sessionInfo("claude-session-1"))
+      stub.emit({ kind: "speech-rejected", reason: "plain-word", plainWordSpellings: ["再演"] })
+      stub.emit({ kind: "speech-rejected", reason: "foreign-kanji", plainWordSpellings: [] })
+      await waitForBatch()
+
+      expect(speechRejections).toEqual([
+        {
+          at: 1_000,
+          sessionId: "claude-session-1",
+          reason: "plain-word",
+          plainWordSpellings: ["再演"],
+        },
+        {
+          at: 1_000,
+          sessionId: "claude-session-1",
+          reason: "foreign-kanji",
+          plainWordSpellings: [],
+        },
+      ])
       expect(entries).toEqual([])
       expect(rejections).toEqual([])
     })

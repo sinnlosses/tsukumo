@@ -463,6 +463,7 @@ describe("createSessionManager", () => {
         append: record("report"),
         appendRejection: record("report-rejection"),
         appendFollowUp: () => {},
+        appendSpeechRejection: record("speech-rejection"),
       },
       diagnosticLog: { append: record("diagnostic"), readRange: () => [] },
       launchSession: (onEvent, onRestoredEvents) => {

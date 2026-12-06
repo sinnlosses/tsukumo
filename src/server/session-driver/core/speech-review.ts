@@ -1,5 +1,6 @@
 // `speak` の差し戻し。
-// 直前に描いたセリフのあとに新しい事実が届いていない `speak` を、画面に出さずに差し戻す（新しい事実が届くまで毎回）。
+// 範囲の外の段の番号 → 新しい事実 → 語彙の順に判定し、最初に当たったもので差し戻す。
+// 新しい事実の無い `speak` は、新しい事実が届くまで毎回差し戻す。
 // 「新しい事実」は文面ではなく、届いたもので決める:
 // 利用者の依頼（`request` / `turn-started`）、ターンの頭（`session-info`）、委譲先の進みの差し込み（`progress-nudged`）、メインが呼んだ `speak` / `report` / `work_plan` 以外のツールの結果、バックグラウンドタスクの終わり（顔ぶれから消えた）。
 //
@@ -9,20 +10,45 @@
 //
 // handler はサブエージェントの呼び出しとメインの呼び出しを見分けられないので、サブエージェントの `speak` も判定に掛かる。
 // サブエージェントの `speak` は `speak-called` にならない（変換が `speech` のまま出す）ので、ここでは預からない。
+// 語彙の差し戻しの記録（`speech-rejected`）は判定のたびに上書きする1枠に預け、預かった `speak-called` の `tool-finished` でだけ取り出す。
+// 形の検査で落ちて handler に届かなかったメインの呼び出しと、同じ応答に並べた複数の `speak` では、別の呼び出しの預けを取り出しうる。
 
+import {
+  SPEECH_WORDING_REJECTION_REASONS,
+  type SpeechRejectedEvent,
+  type SpeechWordingRejectionReason,
+} from "../../../shared/session/session-event-speech.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
+import type { DelegatedRange } from "../../../shared/session/work-plan.ts"
+import {
+  speechFieldNameRejectionText,
+  speechForeignKanjiRejectionText,
+  speechPlainWordRejectionText,
+} from "../../report/core/rules/prose.ts"
+import { reportFieldNamesInSpeech } from "../../report/core/rules/prose/field-name-find.ts"
+import { foreignKanjiInSpeech } from "../../report/core/rules/prose/foreign-kanji-find.ts"
+import { plainWordSpellingsInSpeech } from "../../report/core/rules/prose/plain-word-find.ts"
+import { judgePhaseMention } from "../../work-plan/core/phase-mention.ts"
 
 /** handler の判定。`rejected` の `text` はそのまま `speak` の戻り値になる。 */
 export type SpeechVerdict =
   | { readonly kind: "accepted" }
   | { readonly kind: "rejected"; readonly text: string }
 
+/** handler に届いた `speak` の引数のうち、判定が読む分。 */
+export type SpeechCall = {
+  readonly text: string
+  /** セリフが番号で言う委譲先のフェーズ。 */
+  readonly phase?: number
+}
+
 export type SpeechReview = {
-  /** `speak` の handler から。直前に描いたセリフのあとに新しい事実が届いていなければ差し戻す。 */
-  readonly judge: () => SpeechVerdict
+  /** 仕事モードの `speak` の handler から。 */
+  readonly judge: (call: SpeechCall) => SpeechVerdict
   /**
    * 届いたイベントを流してよい並びに変える（メインのイベントだけを渡す）。
    * `speak-called` は同じ `toolUseId` の `tool-finished` まで預かり、`isError` でなければその直前に `speech` として出す。
+   * `isError` で、直前の判定が語彙で差し戻していたら、`tool-finished` の直後に `speech-rejected` を出す。
    * 預かったままターンが終わった呼び出し（結果の届かなかった呼び出し）は、`turn-finished` の直前に出す。
    */
   readonly pass: (event: SessionEvent) => readonly SessionEvent[]
@@ -39,18 +65,64 @@ export type SpeechNews = {
 
 const SPEAK_DRAWN = { kind: "speak-drawn" } as const satisfies SessionEvent
 
+const ACCEPTED = { kind: "accepted" } as const satisfies SpeechVerdict
+
 type SpeakCalled = Extract<SessionEvent, { readonly kind: "speak-called" }>
 
-/** {@link SpeechReview} を1つ作る。セッション1つに1つ。 */
-export function createSpeechReview(news: SpeechNews): SpeechReview {
+/** 判定が `tool-finished` まで預ける記録。`none` は語彙で差し戻さなかった判定。 */
+type HeldRecord = { readonly kind: "none" } | SpeechRejectedEvent
+
+const NO_RECORD = { kind: "none" } as const satisfies HeldRecord
+
+type Decision = { readonly verdict: SpeechVerdict; readonly record: HeldRecord }
+
+type WordingCheck = {
+  readonly find: (text: string) => readonly string[]
+  readonly rejectionText: (found: readonly string[]) => string
+}
+
+/** 語彙の検査。`SPEECH_WORDING_REJECTION_REASONS` の順に見て、最初に当たった理由で差し戻す。 */
+const WORDING_CHECKS = {
+  "plain-word": { find: plainWordSpellingsInSpeech, rejectionText: speechPlainWordRejectionText },
+  "field-name-in-speech": {
+    find: reportFieldNamesInSpeech,
+    rejectionText: speechFieldNameRejectionText,
+  },
+  "foreign-kanji": { find: foreignKanjiInSpeech, rejectionText: speechForeignKanjiRejectionText },
+} as const satisfies Record<SpeechWordingRejectionReason, WordingCheck>
+
+/**
+ * {@link SpeechReview} を1つ作る。セッション1つに1つ。
+ * `delegatedRange` は `phase` のある判定のたびに呼び、いまの委譲先のフェーズの範囲を読む。
+ */
+export function createSpeechReview(
+  news: SpeechNews,
+  delegatedRange: () => DelegatedRange,
+): SpeechReview {
   // 同じ応答に並べたツールの結果が `speak` の結果より先に届いても、その新しい事実を使い切らないよう、呼び出しが届いた時点の位置を持つ。
   let held: readonly { readonly call: SpeakCalled; readonly position: number }[] = []
+  let heldRecord: HeldRecord = NO_RECORD
+
+  const decide = ({ text, phase }: SpeechCall): Decision => {
+    const mention = phase === undefined ? ACCEPTED : judgePhaseMention(delegatedRange(), phase)
+    if (mention.kind === "rejected") {
+      return { verdict: mention, record: NO_RECORD }
+    }
+    if (!news.hasNews()) {
+      return {
+        verdict: { kind: "rejected", text: SPEECH_NOTHING_NEW_REJECTION_TEXT },
+        record: NO_RECORD,
+      }
+    }
+    return judgeWording(text)
+  }
 
   return {
-    judge: () =>
-      news.hasNews()
-        ? { kind: "accepted" }
-        : { kind: "rejected", text: SPEECH_NOTHING_NEW_REJECTION_TEXT },
+    judge: (call) => {
+      const { verdict, record } = decide(call)
+      heldRecord = record
+      return verdict
+    },
     pass: (event) => {
       switch (event.kind) {
         case "speak-called":
@@ -62,8 +134,10 @@ export function createSpeechReview(news: SpeechNews): SpeechReview {
             return [event]
           }
           held = held.filter((candidate) => candidate !== entry)
+          const record = heldRecord
+          heldRecord = NO_RECORD
           if (event.isError) {
-            return [event]
+            return record.kind === "speech-rejected" ? [event, record] : [event]
           }
           news.markDrawn(entry.position)
           return [entry.call.speech, SPEAK_DRAWN, event]
@@ -71,6 +145,7 @@ export function createSpeechReview(news: SpeechNews): SpeechReview {
         case "turn-finished": {
           const unsettled = held.flatMap(({ call }) => [call.speech, SPEAK_DRAWN])
           held = []
+          heldRecord = NO_RECORD
           return [...unsettled, event]
         }
         default:
@@ -78,6 +153,25 @@ export function createSpeechReview(news: SpeechNews): SpeechReview {
       }
     },
   }
+}
+
+/** 語彙の検査で最初に当たった理由の差し戻しと、その記録。文面は記録に写さない。 */
+function judgeWording(text: string): Decision {
+  for (const reason of SPEECH_WORDING_REJECTION_REASONS) {
+    const check = WORDING_CHECKS[reason]
+    const found = check.find(text)
+    if (found.length > 0) {
+      return {
+        verdict: { kind: "rejected", text: check.rejectionText(found) },
+        record: {
+          kind: "speech-rejected",
+          reason,
+          plainWordSpellings: reason === "plain-word" ? found : [],
+        },
+      }
+    }
+  }
+  return { verdict: ACCEPTED, record: NO_RECORD }
 }
 
 /** 新しい事実の無い `speak` を差し戻すときの戻り値。固定の文面だけで、モデルが書いたセリフも画面の状態も写さない。 */

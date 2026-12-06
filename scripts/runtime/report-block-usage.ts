@@ -2,7 +2,7 @@
 // 「塊の種類 × レポート数」「塊の欄 × レポート数」「modified のファイルがあるのに前後図も画像も無いレポート」
 // 「段1の図を含むレポート」「画像を読んだのに image が無いレポート」「`figure` の種類 × レポート数」「`none` の理由 × レポート数」
 // 「報告の種類 × レポート数」「種類ごとに必須の塊が無い割合」「報告のパターン × レポート数」「報告のパターン × 報告の種類」
-// 「逃げ道の中の記法 × レポート数」「差し戻しの種類 × 回数」を割合つきで出す。
+// 「逃げ道の中の記法 × レポート数」「差し戻しの種類 × 回数」「セリフの語彙の差し戻し × 回数」を割合つきで出す。
 // 読むのは `MIN_FORMAT_VERSION` 以降の行だけで、それより古い行は捨てる。
 // `keyFigures` の有無と、結論に数が並ぶのに無い割合も、その欄を記録した行が分母。
 // 疑似セッションの行（`driver` が `fake`、無い行は `sessionId` が `fake-session`）は、既定で全部の表から除く。
@@ -51,6 +51,8 @@ import {
   rejectionSchema,
   keyFiguresRowOf,
   type RejectionRecord,
+  type SpeechRejectionRow,
+  speechRejectionSchema,
   type UsageRecord,
 } from "./report-usage-row.ts"
 import {
@@ -61,7 +63,7 @@ import {
   shortTableSection,
 } from "./report-usage-section.ts"
 import { toolErrorFieldSection } from "./tool-error-field-section.ts"
-import { vocabularySection } from "./vocabulary-section.ts"
+import { speechRejectionSection, vocabularySection } from "./vocabulary-section.ts"
 
 const USAGE = `使い方:
   node scripts/runtime/report-block-usage.ts             # 直近28日
@@ -84,12 +86,12 @@ if (days === "invalid") {
   process.exit(2)
 }
 
-const { records, rejections, counts, fakeCount } = readRecentRecords(
+const { records, rejections, counts, speechRejections, fakeCount } = readRecentRecords(
   reportUsageDir(),
   days,
   includeFake,
 )
-if (records.length === 0 && rejections.length === 0) {
+if (records.length === 0 && rejections.length === 0 && speechRejections.length === 0) {
   process.stdout.write(`直近${String(days)}日の記録が無い（\`~/.tsukumo/report-usage/\` を見た）\n`)
   process.exit(0)
 }
@@ -185,6 +187,8 @@ process.stdout.write("\n\n")
 process.stdout.write(countedSection(records.length, counts))
 process.stdout.write("\n\n")
 process.stdout.write(vocabularySection(records, [...rejections, ...counts]))
+process.stdout.write("\n\n")
+process.stdout.write(speechRejectionSection(speechRejections))
 process.stdout.write("\n")
 
 /** 今日を含む直近 `dayCount` 日の記録を、日付でファイルを絞って読む（壊れた行は読み飛ばす）。 */
@@ -196,6 +200,7 @@ function readRecentRecords(
   readonly records: readonly UsageRecord[]
   readonly rejections: readonly RejectionRecord[]
   readonly counts: readonly CountedRecord[]
+  readonly speechRejections: readonly SpeechRejectionRow[]
   readonly fakeCount: number
 } {
   const endDate = Temporal.Now.plainDateISO().toString()
@@ -222,6 +227,10 @@ function readRecentRecords(
     counts: raws.flatMap((raw) => {
       const counted = countedSchema.safeParse(raw)
       return counted.success ? [counted.data] : []
+    }),
+    speechRejections: raws.flatMap((raw) => {
+      const speechRejection = speechRejectionSchema.safeParse(raw)
+      return speechRejection.success ? [speechRejection.data] : []
     }),
   }
 }

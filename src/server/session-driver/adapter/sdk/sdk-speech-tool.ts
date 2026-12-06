@@ -40,16 +40,9 @@ export function speakTool(
       phase: speakInputShape(expressionNames(expressions)).phase.describe(SPEAK_PHASE_DESCRIPTION),
     },
     async ({ phase, text }) => {
-      const mention =
-        mode.kind === "work" && phase !== undefined
-          ? review.judgePhaseMention(phase)
-          : ACCEPTED_SPEECH
-      const news = mode.kind === "work" ? review.judgeSpeak() : ACCEPTED_SPEECH
-      const verdict =
-        news.kind === "accepted" && mode.kind === "work" ? review.judgeSpeechWording(text) : news
-      const rejection = mention.kind === "rejected" ? mention : verdict
-      return rejection.kind === "rejected"
-        ? { content: [{ type: "text" as const, text: rejection.text }], isError: true }
+      const verdict = mode.kind === "work" ? review.judgeSpeech({ text, phase }) : ACCEPTED_SPEECH
+      return verdict.kind === "rejected"
+        ? { content: [{ type: "text" as const, text: verdict.text }], isError: true }
         : { content: [{ type: "text" as const, text: "ok" }] }
     },
     { alwaysLoad: true },

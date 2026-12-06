@@ -16,12 +16,18 @@ import { characterInfo, characterPackName } from "../../../../fixture/character.
 const TURN_FINISHED: SessionEvent = { kind: "turn-finished", outcome: { kind: "interrupted" } }
 const SPEAK_DRAWN: SessionEvent = { kind: "speak-drawn" }
 const TOKEN_USAGE: SessionEvent = { kind: "token-usage", cumulative: [] }
+const SPEECH_REJECTED: SessionEvent = {
+  kind: "speech-rejected",
+  reason: "plain-word",
+  plainWordSpellings: ["再演"],
+}
 
 describe("isBatched", () => {
   it("計測のためだけのイベントは積まない", () => {
     expect(isBatched(TURN_FINISHED)).toBe(true)
     expect(isBatched(SPEAK_DRAWN)).toBe(false)
     expect(isBatched(TOKEN_USAGE)).toBe(false)
+    expect(isBatched(SPEECH_REJECTED)).toBe(false)
   })
 })
 

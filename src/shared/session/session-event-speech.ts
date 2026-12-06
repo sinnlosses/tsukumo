@@ -26,3 +26,24 @@ export type SpeakCalledEvent = {
  * 畳み込みの姿は変えず、ブラウザへも配らない。
  */
 export type SpeakDrawnEvent = { readonly kind: "speak-drawn" }
+
+/** メインの `speak` を語彙で差し戻す理由の名前。`report` の規約違反の種類と同じ名前で、判定の順に並べる。 */
+export const SPEECH_WORDING_REJECTION_REASONS = [
+  "plain-word",
+  "field-name-in-speech",
+  "foreign-kanji",
+] as const
+
+export type SpeechWordingRejectionReason = (typeof SPEECH_WORDING_REJECTION_REASONS)[number]
+
+/**
+ * メインの `speak` を語彙で差し戻した記録。サーバの中だけで流れ、`CallReview.pass` が差し戻した呼び出しの `tool-finished` の直後に足す。
+ * 使用記録の口なので、畳み込みの姿は変えず、ブラウザへも配らず、復元では出さない。
+ * セリフの文面は持たない。
+ */
+export type SpeechRejectedEvent = {
+  readonly kind: "speech-rejected"
+  readonly reason: SpeechWordingRejectionReason
+  /** `reason` が `plain-word` のときだけ、言い換え表の綴り。ほかは空。 */
+  readonly plainWordSpellings: readonly string[]
+}

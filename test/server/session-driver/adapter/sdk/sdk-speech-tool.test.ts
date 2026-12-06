@@ -5,6 +5,7 @@ import {
   type CallReview,
   createCallReview,
 } from "../../../../../src/server/session-driver/core/call-review.ts"
+import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import { callReport } from "../../../../fixture/a2ui-report.ts"
 import { callTool } from "../../../../fixture/mcp-server.ts"
 import {
@@ -33,40 +34,59 @@ describe("speak の差し戻し", () => {
   })
 
   it("雑談のときは差し戻さない", async () => {
-    const reply = await callTool(
-      tsukumoServer(
-        TOOL_EXPRESSIONS,
-        CHAT_MODE,
-        spokenReview(),
-        () => {},
-        FAKE_CWD,
-        () => {},
-        () => {},
-        () => true,
-        () => false,
-      ),
-      "speak",
-      CLOSING,
-    )
+    const reply = await callTool(chatServer(spokenReview()), "speak", CLOSING)
 
     expect(reply).toEqual({ text: "ok", isError: false, endsTurn: false })
   })
+
+  it("雑談のときは語彙を判定せず、あとで isError で返った speak にも語彙の差し戻しの記録を出さない", async () => {
+    const review = createCallReview()
+
+    const reply = await callTool(chatServer(review), "speak", {
+      text: "架空のセリフで再演する",
+      expression: "default",
+    })
+    review.pass(speakCalled("toolu_speak_2"))
+
+    expect(reply).toEqual({ text: "ok", isError: false, endsTurn: false })
+    expect(review.pass(speakFinished("toolu_speak_2", true))).toEqual([
+      speakFinished("toolu_speak_2", true),
+    ])
+  })
+})
+
+function chatServer(review: CallReview) {
+  return tsukumoServer(
+    TOOL_EXPRESSIONS,
+    CHAT_MODE,
+    review,
+    () => {},
+    FAKE_CWD,
+    () => {},
+    () => {},
+    () => true,
+    () => false,
+  )
+}
+
+const speakCalled = (toolUseId: string): SessionEvent => ({
+  kind: "speak-called",
+  toolUseId: checkedToolUseId(toolUseId),
+  speech: { kind: "speech", text: "架空のセリフ", expression: "default" },
+})
+
+const speakFinished = (toolUseId: string, isError: boolean): SessionEvent => ({
+  kind: "tool-finished",
+  toolUseId: checkedToolUseId(toolUseId),
+  content: isError ? "架空の差し戻し" : "ok",
+  isError,
 })
 
 /** セリフを1つ描いたあと、新しい事実の届いていない `CallReview`。 */
 function spokenReview(): CallReview {
   const review = createCallReview()
-  review.pass({
-    kind: "speak-called",
-    toolUseId: checkedToolUseId("toolu_speak_1"),
-    speech: { kind: "speech", text: "架空のセリフ", expression: "default" },
-  })
-  review.pass({
-    kind: "tool-finished",
-    toolUseId: checkedToolUseId("toolu_speak_1"),
-    content: "ok",
-    isError: false,
-  })
+  review.pass(speakCalled("toolu_speak_1"))
+  review.pass(speakFinished("toolu_speak_1", false))
   return review
 }
 

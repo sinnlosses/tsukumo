@@ -24,6 +24,7 @@ import {
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
 import type { ReportGenre, ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
+import type { SpeechWordingRejectionReason } from "../../../../shared/session/session-event-speech.ts"
 import type {
   ReportCalledEvent,
   ToolStartedEvent,
@@ -191,6 +192,15 @@ export type ReportRejectionEntry = {
   readonly plainWordSpellings: readonly string[]
 }
 
+/** 語彙で差し戻したメインの `speak` 1回の記録。理由の名前と言い換え表の綴りだけで、セリフの文面は持たない。 */
+export type SpeechRejectionEntry = {
+  readonly at: number
+  readonly sessionId: string
+  readonly reason: SpeechWordingRejectionReason
+  /** `reason` が `plain-word` のときだけ、言い換え表の綴り。ほかは空。 */
+  readonly plainWordSpellings: readonly string[]
+}
+
 /** 差し戻しのあとに同じセッションで届いた次の `report` の呼び出し。受け付けなら `reasons` は空。 */
 export type ReportNextCall = {
   readonly reasons: readonly string[]
@@ -233,6 +243,7 @@ export type ReportUsageLog = {
   readonly append: (entry: ReportUsageEntry) => void
   readonly appendRejection: (entry: ReportRejectionEntry) => void
   readonly appendFollowUp: (entry: ReportFollowUpEntry) => void
+  readonly appendSpeechRejection: (entry: SpeechRejectionEntry) => void
 }
 
 /** 描いた（差し戻されなかった）`report` から、記録1行ぶんの中身を作る。`mainReadImageFile` は、このターンにメインが画像のファイルを `Read` したか。 */

@@ -18,7 +18,12 @@ import type { ReplyTarget } from "./reply-target.ts"
 import type { DelegateEvent } from "./session-event-delegate.ts"
 import type { ReportEvent } from "./session-event-report.ts"
 import type { SettingEvent } from "./session-event-setting.ts"
-import type { SpeakCalledEvent, SpeakDrawnEvent, SpeechEvent } from "./session-event-speech.ts"
+import type {
+  SpeakCalledEvent,
+  SpeakDrawnEvent,
+  SpeechEvent,
+  SpeechRejectedEvent,
+} from "./session-event-speech.ts"
 import type { SurroundingEvent } from "./session-event-surrounding.ts"
 import type { TurnHealthEvent } from "./session-event-turn-health.ts"
 import type { SessionId } from "./session-id.ts"
@@ -111,6 +116,7 @@ export type SessionEvent =
   | SpeechEvent
   | SpeakCalledEvent
   | SpeakDrawnEvent
+  | SpeechRejectedEvent
   | ReportEvent
   | DelegateEvent
   /** 答え待ちの列が変わった（積まれた・解決した）。 */

@@ -130,6 +130,16 @@ export const countedSchema = z.object({
 })
 export type CountedRecord = z.infer<typeof countedSchema>
 
+/** 語彙で差し戻したメインの `speak` の行（`kind: "speech-rejected"`。版32から）。 */
+export const speechRejectionSchema = z.object({
+  v: versionSchema,
+  kind: z.literal("speech-rejected"),
+  reason: z.string(),
+  /** 理由が `plain-word` の行で見つけた言い換え表の綴り。空なら持たない。 */
+  plainWordSpellings: z.array(z.string()).optional(),
+})
+export type SpeechRejectionRow = z.infer<typeof speechRejectionSchema>
+
 /** 疑似セッションの印。`driver` を持たない行は `sessionId` が固定の値で見分ける。 */
 const FAKE_SESSION_ID = "fake-session"
 

@@ -23,7 +23,7 @@ describe("セリフの中の report の欄の名前", () => {
   })
 
   it("speak のセリフも同じ検査で差し戻し、文面は写さない", () => {
-    const verdict = createCallReview().judgeSpeechWording("架空の独自の文面と workDone")
+    const verdict = createCallReview().judgeSpeech({ text: "架空の独自の文面と workDone" })
 
     expect(verdict).toEqual({ kind: "rejected", text: expect.stringContaining("`workDone`") })
     expect(verdict.kind === "rejected" ? verdict.text : "").not.toContain("独自の文面")

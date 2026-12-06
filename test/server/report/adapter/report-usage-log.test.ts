@@ -9,7 +9,9 @@ import {
   REPORT_USAGE_FORMAT_VERSION,
   reportRejectionRecordSchema,
   reportUsageRecordSchema,
+  speechRejectionRecordSchema,
 } from "../../../../src/server/report/core/usage/report-usage-record.ts"
+import type { SpeechWordingRejectionReason } from "../../../../src/shared/session/session-event-speech.ts"
 import { keysOf, readJsonLines } from "../../../fixture/jsonl.ts"
 import { expectEveryFieldKept } from "../../../fixture/record-field.ts"
 import { reportUsageEntry as entry } from "../../../fixture/report-usage-entry.ts"
@@ -327,6 +329,75 @@ describe("createReportUsageLog", () => {
       })
     },
   )
+
+  describe("語彙で差し戻した speak の行", () => {
+    const speechRejection = (
+      reason: SpeechWordingRejectionReason,
+      plainWordSpellings: readonly string[],
+    ) => ({ at: at(9, 5), sessionId: "claude-session-1", reason, plainWordSpellings }) as const
+
+    it("鍵は版・種類・日時・セッションID・駆動・理由の名前・表の綴りだけで、セリフの文面の欄を持たない", async () => {
+      const log = createReportUsageLog(root())
+
+      log.appendSpeechRejection(speechRejection("plain-word", ["再演", "有界な自律"]))
+      await log.flush()
+
+      const [record] = readLines("2026-09-22.jsonl")
+      expect(keysOf(record)).toEqual([
+        "v",
+        "kind",
+        "at",
+        "sessionId",
+        "driver",
+        "reason",
+        "plainWordSpellings",
+      ])
+      expect(speechRejectionRecordSchema.parse(record)).toEqual({
+        v: REPORT_USAGE_FORMAT_VERSION,
+        kind: "speech-rejected",
+        at: expect.stringMatching(/^2026-09-22T09:05:00[+-]\d{2}:\d{2}$/),
+        sessionId: "claude-session-1",
+        driver: "sdk",
+        reason: "plain-word",
+        plainWordSpellings: ["再演", "有界な自律"],
+      })
+    })
+
+    it("綴りの無い理由の行は綴りの欄を持たない", async () => {
+      const log = createReportUsageLog(root())
+
+      log.appendSpeechRejection(speechRejection("foreign-kanji", []))
+      await log.flush()
+
+      const [record] = readLines("2026-09-22.jsonl")
+      expect(keysOf(record)).not.toContain("plainWordSpellings")
+      expect(record).toMatchObject({ kind: "speech-rejected", reason: "foreign-kanji" })
+    })
+
+    it("待っている report の差し戻しの次の呼び出しには数えない", async () => {
+      const log = createReportUsageLog(root())
+
+      log.appendRejection({
+        mode: "reject",
+        at: at(9, 4),
+        sessionId: "claude-session-1",
+        reasons: ["resend"],
+        argumentChars: { total: 800, fields: {} },
+        inheritedFields: [],
+        toolErrorFields: [],
+        plainWordSpellings: [],
+      })
+      log.appendSpeechRejection(speechRejection("plain-word", ["再演"]))
+      log.append({ ...entry(at(9, 6)), argumentChars: { total: 300, fields: {} } })
+      await log.flush()
+
+      expect(readLines("2026-09-22.jsonl")).toMatchObject([
+        { kind: "speech-rejected" },
+        { kind: "rejected", nextCall: { reasons: [], chars: 300 } },
+        { sessionId: "claude-session-1" },
+      ])
+    })
+  })
 
   it("保持の日数が無いので、掃除しても古い日付のファイルは消えない", async () => {
     const log = createReportUsageLog(root())

@@ -102,6 +102,14 @@ export function recordSessionEvent(
       plainWordSpellings: event.plainWordSpellings,
     })
   }
+  if (event.kind === "speech-rejected" && state.session.kind !== "starting") {
+    ports.reportUsageLog.appendSpeechRejection({
+      at,
+      sessionId: state.session.sessionId,
+      reason: event.reason,
+      plainWordSpellings: event.plainWordSpellings,
+    })
+  }
   if (event.kind === "turn-finished") {
     tally.turnImageRead.clear()
     tally.tokenUsage.finishTurn()

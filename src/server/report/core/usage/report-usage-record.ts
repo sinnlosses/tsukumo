@@ -10,6 +10,7 @@ import {
 import { REPORT_ARGUMENT_FIELDS } from "../../../../shared/report/report-argument-size.ts"
 import { REPORT_GENRES, reportTaskSchema } from "../../../../shared/report/report-task.ts"
 import { toolErrorFieldSchema } from "../../../../shared/report/tool-error-field.ts"
+import { SPEECH_WORDING_REJECTION_REASONS } from "../../../../shared/session/session-event-speech.ts"
 import { REPORT_PATTERNS } from "./report-pattern.ts"
 
 /**
@@ -17,7 +18,7 @@ import { REPORT_PATTERNS } from "./report-pattern.ts"
  * 欄を足したら版を上げ、集計は `MIN_FORMAT_VERSION` より古い行を読まない。
  * 集計は版で分母を切らず、欄を記録した行を分母にする。
  */
-export const REPORT_USAGE_FORMAT_VERSION = 31 satisfies number
+export const REPORT_USAGE_FORMAT_VERSION = 32 satisfies number
 
 /** どの駆動で起こしたプロセスの行か（版19から）。`fake` は疑似セッションで、集計は既定で除く。 */
 const reportUsageDriverSchema = z.enum(["sdk", "fake"])
@@ -258,3 +259,23 @@ export const reportFollowUpRecordSchema = z
     restated: z.boolean(),
   })
   .readonly()
+
+/**
+ * 語彙で差し戻したメインの `speak` 1回の記録の行（版32から）。同じファイルに入り、`kind` が `speech-rejected`。
+ * 書いてよいのは時刻・セッションID・理由の名前・言い換え表の綴りだけで、セリフの文面は入れない。
+ */
+export const speechRejectionRecordSchema = z
+  .object({
+    v: z.literal(REPORT_USAGE_FORMAT_VERSION),
+    kind: z.literal("speech-rejected"),
+    /** ISO 8601（オフセット付き）。 */
+    at: z.string(),
+    sessionId: z.string(),
+    driver: reportUsageDriverSchema,
+    reason: z.enum(SPEECH_WORDING_REJECTION_REASONS),
+    /** `reason` が `plain-word` の行で、見つけた言い換え表（`PLAIN_WORDS`）の綴り。空なら持たない。 */
+    plainWordSpellings: z.array(z.string()).readonly().optional(),
+  })
+  .readonly()
+
+export type SpeechRejectionRecord = z.infer<typeof speechRejectionRecordSchema>

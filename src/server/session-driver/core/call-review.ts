@@ -15,29 +15,18 @@ import { createReportInheritance } from "../../report/core/review/report-inherit
 import type { ReportVerdict } from "../../report/core/review/report-review-type.ts"
 import { createReportReview } from "../../report/core/review/report-review.ts"
 import type { ReportDraft } from "../../report/core/rules/draft.ts"
-import {
-  speechFieldNameRejectionText,
-  speechForeignKanjiRejectionText,
-  speechPlainWordRejectionText,
-} from "../../report/core/rules/prose.ts"
-import { reportFieldNamesInSpeech } from "../../report/core/rules/prose/field-name-find.ts"
-import { foreignKanjiInSpeech } from "../../report/core/rules/prose/foreign-kanji-find.ts"
-import { plainWordSpellingsInSpeech } from "../../report/core/rules/prose/plain-word-find.ts"
 import { REPORT_REJECTION_MODES } from "../../report/core/rules/rejection-mode.ts"
 import type { A2uiStructureFault, A2uiStructureVerdict } from "../../report/core/rules/structure.ts"
-import { judgePhaseMention, type PhaseMentionVerdict } from "../../work-plan/core/phase-mention.ts"
 import {
   createWorkPlanReview,
   type PhaseResultVerdict,
   type WorkPlanVerdict,
 } from "../../work-plan/core/work-plan-review.ts"
-import { createSpeechReview, type SpeechVerdict } from "./speech-review.ts"
+import { createSpeechReview, type SpeechCall, type SpeechVerdict } from "./speech-review.ts"
 
 export type CallReview = {
-  /** `speak` の handler から。直前に描いたセリフのあとに新しい事実が届いていなければ差し戻す。 */
-  readonly judgeSpeak: () => SpeechVerdict
-  /** `speak` の handler から。地の文に言い換え表の語があれば差し戻す。 */
-  readonly judgeSpeechWording: (text: string) => SpeechVerdict
+  /** 仕事モードの `speak` の handler から（`SpeechReview.judge`）。 */
+  readonly judgeSpeech: (call: SpeechCall) => SpeechVerdict
   /** `report` の handler から。{@link CallReview.fillReport} で組んだ値で呼ぶ。 */
   readonly judgeReport: (report: ReportDraft) => ReportVerdict
   /** `report` の `a2ui` の版の handler から、構造の規約の違反があるときだけ `judgeReport` より先に呼ぶ（`ReportReview.judgeStructure`）。 */
@@ -50,8 +39,6 @@ export type CallReview = {
    * 土台は `pass` に流れたイベントだけで動くので、直前の呼び出しの結果がここより先に `pass` を通っていることを当てにしている。
    */
   readonly fillReport: (report: ReportCalledEvent) => ReportCalledEvent
-  /** `speak` の handler から、`phase` を渡したときだけ呼ぶ。範囲があるあいだ、範囲の外の段の番号なら差し戻す。 */
-  readonly judgePhaseMention: (phase: number) => PhaseMentionVerdict
   /** `work_plan` の handler から、届いた引数のままで呼ぶ。 */
   readonly judgeWorkPlan: (input: unknown) => WorkPlanVerdict
   /** `phase_result` の handler から、届いた引数のままで呼ぶ（`WorkPlanReview.judgeResult`）。 */
@@ -101,12 +88,15 @@ const NEWS_SUBJECTS_BY_EVENT = {
 export function createCallReview(): CallReview {
   const ledger = createNewsLedger()
   const reportInheritance = createReportInheritance()
-  const speechReview = createSpeechReview({
-    hasNews: () => ledger.hasNews("speak"),
-    position: () => ledger.position("speak"),
-    markDrawn: (position) => ledger.markDrawn("speak", position),
-  })
   const workPlanReview = createWorkPlanReview()
+  const speechReview = createSpeechReview(
+    {
+      hasNews: () => ledger.hasNews("speak"),
+      position: () => ledger.position("speak"),
+      markDrawn: (position) => ledger.markDrawn("speak", position),
+    },
+    workPlanReview.delegatedRange,
+  )
   const reportReview = createReportReview(
     workPlanReview.standing,
     {
@@ -118,26 +108,11 @@ export function createCallReview(): CallReview {
   )
 
   return {
-    judgeSpeak: speechReview.judge,
-    judgeSpeechWording: (text) => {
-      const spellings = plainWordSpellingsInSpeech(text)
-      if (spellings.length > 0) {
-        return { kind: "rejected", text: speechPlainWordRejectionText(spellings) }
-      }
-      const fieldNames = reportFieldNamesInSpeech(text)
-      if (fieldNames.length > 0) {
-        return { kind: "rejected", text: speechFieldNameRejectionText(fieldNames) }
-      }
-      const foreignKanji = foreignKanjiInSpeech(text)
-      return foreignKanji.length === 0
-        ? { kind: "accepted" }
-        : { kind: "rejected", text: speechForeignKanjiRejectionText(foreignKanji) }
-    },
+    judgeSpeech: speechReview.judge,
     judgeReport: reportReview.judge,
     judgeReportStructure: reportReview.judgeStructure,
     noteDroppedParts: reportReview.noteDroppedParts,
     fillReport: reportInheritance.fill,
-    judgePhaseMention: (phase) => judgePhaseMention(workPlanReview.delegatedRange(), phase),
     judgeWorkPlan: workPlanReview.judge,
     judgePhaseResult: workPlanReview.judgeResult,
     pass: (event) => {

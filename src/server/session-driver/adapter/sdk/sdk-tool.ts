@@ -51,7 +51,7 @@ import {
  * セリフそのものは、この handler ではなく `assistant` メッセージの変換から取り出す（`toSessionEvents`）。
  * 受け取る関数を1つにしておくと、イベントの流れが1本で済む。
  * `report` と `work_plan` の引数も同じで、handler が引数を読むのは差し戻すかと返す文を決めるためだけ。
- * 差し戻した `report` の記録（`report-rejected`）は handler ではなく `CallReview.pass` が `isError` の結果を見て作る。
+ * 差し戻した `report` と `speak` の記録（`report-rejected`・`speech-rejected`）は handler ではなく `CallReview.pass` が `isError` の結果を見て作る。
  */
 export function tsukumoServer(
   expressions: readonly ExpressionChoice[],

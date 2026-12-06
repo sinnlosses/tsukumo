@@ -16,6 +16,8 @@ import {
   type ReportUsageDriver,
   type ReportUsageRecord,
   reportUsageRecordSchema,
+  type SpeechRejectionRecord,
+  speechRejectionRecordSchema,
 } from "../core/usage/report-usage-record.ts"
 import {
   nextCallOfAccepted,
@@ -24,6 +26,7 @@ import {
   type ReportRejectionEntry,
   type ReportUsageEntry,
   type ReportUsageLog,
+  type SpeechRejectionEntry,
 } from "../core/usage/report-usage.ts"
 
 export function reportUsageDir(): string {
@@ -43,7 +46,8 @@ export function createReportUsageLog(
     {
       schema: reportUsageRecordSchema
         .or(reportRejectionRecordSchema)
-        .or(reportFollowUpRecordSchema),
+        .or(reportFollowUpRecordSchema)
+        .or(speechRejectionRecordSchema),
       retentionDays: undefined,
     },
     root,
@@ -96,6 +100,9 @@ export function createReportUsageLog(
         },
       ])
     },
+    appendSpeechRejection: (entry) => {
+      log.append(localDateKey(entry.at), [toSpeechRejectionRecord(entry)])
+    },
     ...log.lifecycle,
     flush: () => {
       settleAll()
@@ -124,6 +131,20 @@ function toRejectionRecord(
     reportSchema: REPORT_SCHEMA,
     ...(nextCall === undefined ? {} : { nextCall }),
     ...(entry.toolErrorFields.length === 0 ? {} : { toolErrorFields: entry.toolErrorFields }),
+    ...(entry.plainWordSpellings.length === 0
+      ? {}
+      : { plainWordSpellings: entry.plainWordSpellings }),
+  }
+}
+
+function toSpeechRejectionRecord(entry: SpeechRejectionEntry): SpeechRejectionRecord {
+  return {
+    v: REPORT_USAGE_FORMAT_VERSION,
+    kind: "speech-rejected",
+    at: isoWithOffset(entry.at),
+    sessionId: entry.sessionId,
+    driver: RECORDED_DRIVER,
+    reason: entry.reason,
     ...(entry.plainWordSpellings.length === 0
       ? {}
       : { plainWordSpellings: entry.plainWordSpellings }),

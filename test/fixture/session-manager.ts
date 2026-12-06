@@ -51,6 +51,7 @@ const NOOP_REPORT_USAGE_LOG: ReportUsageLog = {
   append: () => {},
   appendRejection: () => {},
   appendFollowUp: () => {},
+  appendSpeechRejection: () => {},
 }
 
 /** タスク一覧を気にしないテストに渡す見張り（何も流さない）。 */

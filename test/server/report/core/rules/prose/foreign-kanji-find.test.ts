@@ -93,14 +93,14 @@ describe("日本語でない漢字のレポートの差し戻し", () => {
 
 describe("日本語でない漢字の speak", () => {
   it("画面に出す前に拒み、セリフの文面は写さない", () => {
-    const verdict = createCallReview().judgeSpeechWording("架空の独自の文面见")
+    const verdict = createCallReview().judgeSpeech({ text: "架空の独自の文面见" })
 
     expect(verdict).toEqual({ kind: "rejected", text: expect.stringContaining("「见」") })
     expect(verdict.kind === "rejected" ? verdict.text : "").not.toContain("独自の文面")
   })
 
   it("コードの中だけの见は通す", () => {
-    expect(createCallReview().judgeSpeechWording("架空の `见` だけ")).toEqual({
+    expect(createCallReview().judgeSpeech({ text: "架空の `见` だけ" })).toEqual({
       kind: "accepted",
     })
   })
