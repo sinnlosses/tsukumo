@@ -333,3 +333,50 @@ describe("preToolUseHooks（ワークフロースクリプトの中の手順を�
     expect(await eventsOf("Bash", { command: "ls" }, undefined, "general-purpose")).toEqual([])
   })
 })
+
+describe("preToolUseHooks の一度だけの許可の照合", () => {
+  it("Bash は書き換えの前と後の入力で照らし、当たれば書き換えた入力のまま ask を返す", async () => {
+    const reviewed: unknown[][] = []
+    const output = await runPreToolUse("Bash", { command: "git status" }, undefined, {
+      rewriteBash: () => Promise.resolve("rtk git status"),
+      permissionMode: "default",
+      reviewByGrant: (_toolName, inputs) => {
+        reviewed.push([...inputs])
+        return "ask"
+      },
+    })
+
+    expect(reviewed).toEqual([[{ command: "git status" }, { command: "rtk git status" }]])
+    expect(output).toEqual({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "ask",
+        updatedInput: { command: "rtk git status" },
+      },
+    })
+  })
+
+  it("Bash 以外は照合のフックが ask を返し、外れたら何も返さない", async () => {
+    const asked = await runPreToolUse(
+      "Write",
+      { file_path: "/tmp/tsukumo-test/a.txt" },
+      undefined,
+      {
+        reviewByGrant: () => "ask",
+      },
+    )
+    const passed = await runPreToolUse(
+      "Write",
+      { file_path: "/tmp/tsukumo-test/a.txt" },
+      undefined,
+      {
+        reviewByGrant: () => "pass",
+      },
+    )
+
+    expect(asked).toEqual({
+      hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask" },
+    })
+    expect(passed).toEqual({})
+  })
+})

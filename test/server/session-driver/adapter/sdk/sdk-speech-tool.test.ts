@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 
-import { tsukumoServer } from "../../../../../src/server/session-driver/adapter/sdk/sdk-tool.ts"
 import {
   type CallReview,
   createCallReview,
@@ -11,11 +10,10 @@ import { callTool } from "../../../../fixture/mcp-server.ts"
 import {
   CHAT_MODE,
   CLOSING,
-  TOOL_EXPRESSIONS,
-  FAKE_CWD,
   FIGURE,
   REMAINING,
   SESSION_SUMMARY,
+  toolServer,
   WAITING_LINE,
   workServer,
 } from "../../../../fixture/sdk-tool.ts"
@@ -56,17 +54,7 @@ describe("speak の差し戻し", () => {
 })
 
 function chatServer(review: CallReview) {
-  return tsukumoServer(
-    TOOL_EXPRESSIONS,
-    CHAT_MODE,
-    review,
-    () => {},
-    FAKE_CWD,
-    () => {},
-    () => {},
-    () => true,
-    () => false,
-  )
+  return toolServer({ mode: CHAT_MODE, callReview: review })
 }
 
 const speakCalled = (toolUseId: string): SessionEvent => ({

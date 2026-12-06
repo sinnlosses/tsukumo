@@ -62,15 +62,12 @@ import { readContextUsage } from "./sdk-context-usage.ts"
 import { handbackNoteHooks, presentSceneKeeperOf } from "./sdk-handback-note-hook.ts"
 import { implementerStopHooks } from "./sdk-implementer-stop-hook.ts"
 import { runLapHook, withLapHook } from "./sdk-lap-hook.ts"
+import { permissionDeniedHooks } from "./sdk-permission-denied-hook.ts"
 import { readPlanUsage } from "./sdk-plan-usage.ts"
+import { postToolUseHooks } from "./sdk-post-tool-use-hook.ts"
+import { preToolUseHooks } from "./sdk-pre-tool-use-hook.ts"
 import { createPromptStream, type PromptContentBlock, toImageBlocks } from "./sdk-prompt-stream.ts"
-import {
-  buildQuerySeedOptions,
-  permissionDeniedHooks,
-  postToolUseHooks,
-  preToolUseHooks,
-  stopHooks,
-} from "./sdk-query-seed.ts"
+import { buildQuerySeedOptions } from "./sdk-query-seed.ts"
 import {
   relayCommandDescriptions,
   relayPlan,
@@ -81,6 +78,7 @@ import {
   createSessionDigestReader,
   type SessionTitleWriter,
 } from "./sdk-session.ts"
+import { stopHooks } from "./sdk-stop-hook.ts"
 import { tsukumoServer } from "./sdk-tool.ts"
 
 /**
@@ -178,22 +176,32 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
         withAskAnswer(
           withAskGuard(
             {
-              ...stopHooks(options.mode, reportGate, options.onEvent, () => {
-                diagnose({ flow: "report-gate-block" })
+              ...stopHooks({
+                mode: options.mode,
+                gate: reportGate,
+                onEvent: options.onEvent,
+                onGateBlock: () => {
+                  diagnose({ flow: "report-gate-block" })
+                },
               }),
-              ...preToolUseHooks(
-                callReview.gateRaised,
-                callReview.bandPosition,
+              ...preToolUseHooks({
+                gateRaised: callReview.gateRaised,
+                bandPosition: callReview.bandPosition,
                 externalToolMark,
-                createRtkRewrite(),
-                options.mode.kind === "work" ? callReview.planMissing : undefined,
-                toolHookClock,
-                options.onEvent,
-                callReview.latestPlan,
-                callReview.workflowAgentPhase,
-                denials.review,
-              ),
-              ...postToolUseHooks(options.onEvent, externalToolMark, toolHookClock, diagnose),
+                rewriteBash: createRtkRewrite(),
+                ...(options.mode.kind === "work" ? { planMissing: callReview.planMissing } : {}),
+                hookClock: toolHookClock,
+                onEvent: options.onEvent,
+                latestPlan: callReview.latestPlan,
+                workflowAgentPhase: callReview.workflowAgentPhase,
+                reviewByGrant: denials.review,
+              }),
+              ...postToolUseHooks({
+                onEvent: options.onEvent,
+                externalToolMark,
+                hookClock: toolHookClock,
+                diagnose,
+              }),
               ...permissionDeniedHooks(denials.deny),
               ...implementerStopHooks(callReview),
               ...handbackNoteHooks(
@@ -218,17 +226,17 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
         failedWithoutError,
       ),
       mcpServers: {
-        [TSUKUMO_MCP_SERVER_NAME]: tsukumoServer(
-          options.expressions,
-          options.mode,
+        [TSUKUMO_MCP_SERVER_NAME]: tsukumoServer({
+          expressions: options.expressions,
+          mode: options.mode,
           callReview,
-          titleIntake.note,
-          options.cwd,
-          options.onEvent,
-          queue.holdBrief,
-          externalToolMark.allowsRemember,
-          denials.request,
-        ),
+          onReportTitle: titleIntake.note,
+          cwd: options.cwd,
+          onEvent: options.onEvent,
+          holdBrief: queue.holdBrief,
+          allowsRemember: externalToolMark.allowsRemember,
+          requestPermission: denials.request,
+        }),
       },
       canUseTool: (toolName, toolInput, { signal, toolUseID }) =>
         askForAnswer(queue, toolUseID, toolName, toolInput, signal),
@@ -267,7 +275,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   }
 
   void applyNeutralOutputStyle(session)
-  void relayMessages(
+  void relayMessages({
     session,
     options,
     reportGate,
@@ -279,7 +287,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
     ledgerIntake,
     draftIntake,
     denials,
-  )
+  })
   void relayCommandDescriptions(session, options)
   void relayPlan(session, options)
   void relaySupportedModels(session, options)
@@ -354,6 +362,20 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   }
 }
 
+type MessageRelayPorts = {
+  readonly session: AsyncIterable<unknown>
+  readonly options: SessionDriverOptions
+  readonly reportGate: ReportGate
+  readonly callReview: CallReview
+  readonly titleIntake: SessionTitleIntake
+  readonly titleWriter: SessionTitleWriter
+  readonly delayWatch: PromptDelayWatch
+  readonly interruptMark: InterruptMark
+  readonly ledgerIntake: InputLedgerIntake
+  readonly draftIntake: ReportDraftIntake
+  readonly denials: Pick<DenialGrants, "finishTurn">
+}
+
 /**
  * 届いたメッセージを内部イベントに変えて流し続ける。
  * 反復を包む `try`/`catch` はここだけで、反復が終わる・落ちるのどちらもセッションの終わりとして扱う。
@@ -369,19 +391,19 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
  * 書いている途中の `report` の部品（`draftIntake`）もメインの断片から切り出し、変換したイベントの後ろに並べる。
  * メインのターンが終わったら、そのターンが受け取った入力を `denials` に見せ、使われなかった一度だけの許可を捨てさせる。
  */
-async function relayMessages(
-  session: AsyncIterable<unknown>,
-  options: SessionDriverOptions,
-  reportGate: ReportGate,
-  callReview: CallReview,
-  titleIntake: SessionTitleIntake,
-  titleWriter: SessionTitleWriter,
-  delayWatch: PromptDelayWatch,
-  interruptMark: InterruptMark,
-  ledgerIntake: InputLedgerIntake,
-  draftIntake: ReportDraftIntake,
-  denials: Pick<DenialGrants, "finishTurn">,
-): Promise<void> {
+async function relayMessages({
+  session,
+  options,
+  reportGate,
+  callReview,
+  titleIntake,
+  titleWriter,
+  delayWatch,
+  interruptMark,
+  ledgerIntake,
+  draftIntake,
+  denials,
+}: MessageRelayPorts): Promise<void> {
   // セッションIDは `session-info`（ターンのたびに届く）から取り、ターンが終わるたびに印を付け直す（`markSession`）。
   let sessionId: SessionId | undefined = undefined
   try {

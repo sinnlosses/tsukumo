@@ -24,6 +24,18 @@ import {
   workPlanTool,
 } from "./sdk-work-tool.ts"
 
+export type TsukumoServerPorts = {
+  readonly expressions: readonly ExpressionChoice[]
+  readonly mode: SessionMode
+  readonly callReview: CallReview
+  readonly onReportTitle: (title: string) => void
+  readonly cwd: string
+  readonly onEvent: (event: SessionEvent) => void
+  readonly holdBrief: (briefs: readonly QuestionBrief[]) => void
+  readonly allowsRemember: () => boolean
+  readonly requestPermission: () => boolean
+}
+
 /**
  * プロセス内の MCP サーバ。
  * 戻り値は既定が "ok" だけで、tsukumo の内部の状態や画面の事情がモデルへ戻る経路を作らない（`docs/architecture/adr/0009-speech-via-tool.md`）。
@@ -53,17 +65,17 @@ import {
  * `report` と `work_plan` の引数も同じで、handler が引数を読むのは差し戻すかと返す文を決めるためだけ。
  * 差し戻した `report` と `speak` の記録（`report-rejected`・`speech-rejected`）は handler ではなく `CallReview.pass` が `isError` の結果を見て作る。
  */
-export function tsukumoServer(
-  expressions: readonly ExpressionChoice[],
-  mode: SessionMode,
-  callReview: CallReview,
-  onReportTitle: (title: string) => void,
-  cwd: string,
-  onEvent: (event: SessionEvent) => void,
-  holdBrief: (briefs: readonly QuestionBrief[]) => void,
-  allowsRemember: () => boolean,
-  requestPermission: () => boolean,
-) {
+export function tsukumoServer({
+  expressions,
+  mode,
+  callReview,
+  onReportTitle,
+  cwd,
+  onEvent,
+  holdBrief,
+  allowsRemember,
+  requestPermission,
+}: TsukumoServerPorts) {
   return createSdkMcpServer({
     name: TSUKUMO_MCP_SERVER_NAME,
     version: "0.0.0",

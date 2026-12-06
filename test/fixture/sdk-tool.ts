@@ -1,6 +1,9 @@
 import type { McpSdkServerConfigWithInstance } from "@anthropic-ai/claude-agent-sdk"
 
-import { tsukumoServer } from "../../src/server/session-driver/adapter/sdk/sdk-tool.ts"
+import {
+  tsukumoServer,
+  type TsukumoServerPorts,
+} from "../../src/server/session-driver/adapter/sdk/sdk-tool.ts"
 import {
   type CallReview,
   createCallReview,
@@ -57,21 +60,35 @@ export function workServer(
   heldBriefs: (readonly QuestionBrief[])[] = [],
   mode: SessionMode = WORK_MODE,
 ): McpSdkServerConfigWithInstance {
-  return tsukumoServer(
-    TOOL_EXPRESSIONS,
+  return toolServer({
     mode,
     callReview,
-    (title) => {
+    onReportTitle: (title) => {
       titles.push(title)
     },
-    FAKE_CWD,
-    (event) => {
+    onEvent: (event) => {
       events.push(event)
     },
-    (briefs) => {
+    holdBrief: (briefs) => {
       heldBriefs.push(briefs)
     },
-    () => true,
-    () => false,
-  )
+  })
+}
+
+/** 渡さなかった欄を既定（仕事のモード・新しい `CallReview`・架空の cwd・何もしない口・覚えるのは許し、お願いは出さない）で埋めたサーバ。 */
+export function toolServer(
+  given: Partial<TsukumoServerPorts> = {},
+): McpSdkServerConfigWithInstance {
+  return tsukumoServer({
+    expressions: TOOL_EXPRESSIONS,
+    mode: WORK_MODE,
+    callReview: createCallReview(),
+    onReportTitle: () => {},
+    cwd: FAKE_CWD,
+    onEvent: () => {},
+    holdBrief: () => {},
+    allowsRemember: () => true,
+    requestPermission: () => false,
+    ...given,
+  })
 }

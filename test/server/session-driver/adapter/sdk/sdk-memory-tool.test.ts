@@ -6,15 +6,13 @@ import type {
   PersonaMemory,
   PersonaRememberResult,
 } from "../../../../../src/server/core/chat-memory.ts"
-import { tsukumoServer } from "../../../../../src/server/session-driver/adapter/sdk/sdk-tool.ts"
-import { createCallReview } from "../../../../../src/server/session-driver/core/call-review.ts"
 import {
   forgetReply,
   rememberReply,
 } from "../../../../../src/server/session-driver/core/persona-memory-reply.ts"
 import { fixedChatSummary } from "../../../../fixture/chat.ts"
 import { callTool } from "../../../../fixture/mcp-server.ts"
-import { TOOL_EXPRESSIONS, FAKE_CWD } from "../../../../fixture/sdk-tool.ts"
+import { toolServer } from "../../../../fixture/sdk-tool.ts"
 
 describe("remember / forget ツール", () => {
   /** 渡す行（手で書いた架空のもの）。応答に混ざらないことを確かめる目印にもする。 */
@@ -25,21 +23,14 @@ describe("remember / forget ツール", () => {
     allowsRemember: () => boolean,
   ): () => McpSdkServerConfigWithInstance {
     return () =>
-      tsukumoServer(
-        TOOL_EXPRESSIONS,
-        {
+      toolServer({
+        mode: {
           kind: "chat",
           personaMemory: memory,
           chatSummary: fixedChatSummary(undefined),
         },
-        createCallReview(),
-        () => {},
-        FAKE_CWD,
-        () => {},
-        () => {},
         allowsRemember,
-        () => false,
-      )
+      })
   }
 
   function memoryReturning(

@@ -4,10 +4,8 @@ import { join } from "node:path"
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
-import { tsukumoServer } from "../../../../../src/server/session-driver/adapter/sdk/sdk-tool.ts"
-import { createCallReview } from "../../../../../src/server/session-driver/core/call-review.ts"
 import { callTool } from "../../../../fixture/mcp-server.ts"
-import { TOOL_EXPRESSIONS, WORK_MODE } from "../../../../fixture/sdk-tool.ts"
+import { toolServer } from "../../../../fixture/sdk-tool.ts"
 import { sampleMap } from "../../../architecture-map/sample-map.ts"
 
 let cwd = ""
@@ -21,17 +19,7 @@ afterEach(async () => {
 })
 
 function serverAt(dir: string) {
-  return tsukumoServer(
-    TOOL_EXPRESSIONS,
-    WORK_MODE,
-    createCallReview(),
-    () => {},
-    dir,
-    () => {},
-    () => {},
-    () => true,
-    () => false,
-  )
+  return toolServer({ cwd: dir })
 }
 
 describe("map_box", () => {

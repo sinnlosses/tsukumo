@@ -10,52 +10,36 @@ import type {
 import { matcherHits } from "../../src/server/session-driver/adapter/sdk/hook-matcher.ts"
 import {
   postToolUseHooks,
+  type PostToolUseHookPorts,
+} from "../../src/server/session-driver/adapter/sdk/sdk-post-tool-use-hook.ts"
+import {
   preToolUseHooks,
-} from "../../src/server/session-driver/adapter/sdk/sdk-query-seed.ts"
-import type { DenialGrants } from "../../src/server/session-driver/core/denial-grant.ts"
-import {
-  createExternalToolMark,
-  type ExternalToolMark,
-} from "../../src/server/session-driver/core/external-tool-mark.ts"
-import {
-  createToolHookClock,
-  type ToolHookClock,
-  type ToolHookDurationLap,
-} from "../../src/server/session-driver/core/tool-hook-clock.ts"
-import type { SessionEvent } from "../../src/shared/session/session-event.ts"
-import type { LatestWorkPlan } from "../../src/shared/session/work-plan.ts"
+  type PreToolUseHookPorts,
+} from "../../src/server/session-driver/adapter/sdk/sdk-pre-tool-use-hook.ts"
+import { createExternalToolMark } from "../../src/server/session-driver/core/external-tool-mark.ts"
+import { createToolHookClock } from "../../src/server/session-driver/core/tool-hook-clock.ts"
 
-export type PreToolUseSetup = {
-  readonly gateRaised: () => boolean
-  readonly bandPosition: () => string
-  readonly externalToolMark: ExternalToolMark
-  readonly rewriteBash: (command: string) => Promise<string | undefined>
-  readonly planMissing?: () => boolean
+export type PreToolUseSetup = PreToolUseHookPorts & {
   /** 入力の `permission_mode`。渡さなければ入力に欄を付けない。 */
   readonly permissionMode?: string
-  readonly hookClock: ToolHookClock
-  readonly onEvent: (event: SessionEvent) => void
-  readonly latestPlan: () => LatestWorkPlan
-  readonly workflowAgentPhase: (agentId: string) => string | undefined
-  readonly reviewByGrant: DenialGrants["review"]
 }
 
 /** 渡さなかった口を既定（印は下り、差し替えず、時計は 0、出来事は捨てる、一度だけの許可は無い）で埋めた `preToolUseHooks` の表。 */
 export function preTable(
   setup: Partial<PreToolUseSetup>,
 ): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
-  return preToolUseHooks(
-    setup.gateRaised ?? (() => false),
-    setup.bandPosition ?? (() => ""),
-    setup.externalToolMark ?? createExternalToolMark(),
-    setup.rewriteBash ?? (() => Promise.resolve(undefined)),
-    setup.planMissing,
-    setup.hookClock ?? createToolHookClock(() => 0),
-    setup.onEvent ?? (() => {}),
-    setup.latestPlan ?? (() => ({ kind: "none" })),
-    setup.workflowAgentPhase ?? (() => undefined),
-    setup.reviewByGrant ?? (() => "pass"),
-  )
+  return preToolUseHooks({
+    gateRaised: () => false,
+    bandPosition: () => "",
+    externalToolMark: createExternalToolMark(),
+    rewriteBash: () => Promise.resolve(undefined),
+    hookClock: createToolHookClock(() => 0),
+    onEvent: () => {},
+    latestPlan: () => ({ kind: "none" }),
+    workflowAgentPhase: () => undefined,
+    reviewByGrant: () => "pass",
+    ...setup,
+  })
 }
 
 /** そのツールに当たった PreToolUse のフックを並べて走らせ、Claude Code と同じく返り値を畳む（`deny` が勝つ）。 */
@@ -79,13 +63,6 @@ export async function runPreToolUse(
   return outputs.find(isDeny) ?? outputs.find(isNonEmpty) ?? {}
 }
 
-export type PostToolUseSetup = {
-  readonly onEvent: (event: SessionEvent) => void
-  readonly externalToolMark: ExternalToolMark
-  readonly hookClock: ToolHookClock
-  readonly diagnose: (lap: ToolHookDurationLap) => void
-}
-
 type PostToolUseExtra = Partial<
   Pick<PostToolUseHookInput, "duration_ms" | "effort" | "permission_mode">
 >
@@ -94,16 +71,17 @@ type PostToolUseExtra = Partial<
 export async function runPostToolUse(
   toolName: string,
   agentId: string | undefined,
-  setup: Partial<PostToolUseSetup>,
+  setup: Partial<PostToolUseHookPorts>,
   extra: PostToolUseExtra = {},
   failed = false,
 ): Promise<void> {
-  const table = postToolUseHooks(
-    setup.onEvent ?? (() => {}),
-    setup.externalToolMark ?? createExternalToolMark(),
-    setup.hookClock ?? createToolHookClock(() => 0),
-    setup.diagnose ?? (() => {}),
-  )
+  const table = postToolUseHooks({
+    onEvent: () => {},
+    externalToolMark: createExternalToolMark(),
+    hookClock: createToolHookClock(() => 0),
+    diagnose: () => {},
+    ...setup,
+  })
   const common = {
     ...BASE_INPUT,
     tool_name: toolName,

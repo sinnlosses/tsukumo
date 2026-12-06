@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest"
 
 import type { ChatSummary } from "../../../../../src/server/core/chat-memory.ts"
 import { createReportGate } from "../../../../../src/server/report/core/prompt/report-tool.ts"
-import { stopHooks } from "../../../../../src/server/session-driver/adapter/sdk/sdk-query-seed.ts"
+import {
+  type StopHookPorts,
+  stopHooks,
+} from "../../../../../src/server/session-driver/adapter/sdk/sdk-stop-hook.ts"
 import type { SessionMode } from "../../../../../src/server/session-driver/core/session-driver.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import { fixedChatSummary } from "../../../../fixture/chat.ts"
@@ -23,6 +26,22 @@ function chatMode(chatSummary: ChatSummary): SessionMode {
     personaMemory: { remember: () => "written", forget: () => "erased", finishTurn: () => {} },
     chatSummary,
   }
+}
+
+/** 渡さなかった欄を既定（仕事のモード・何も見ていない関所・何もしない口）で埋めた `stopHooks` の表。 */
+function stopTable(
+  given: Partial<StopHookPorts> = {},
+): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
+  return stopHooks({
+    mode: WORK_MODE,
+    gate: createReportGate(
+      () => false,
+      () => false,
+    ),
+    onEvent: () => {},
+    onGateBlock: () => {},
+    ...given,
+  })
 }
 
 /** `Stop` フックの入力（テスト用）。`last_assistant_message` は関所が見ないので載せない。 */
@@ -59,32 +78,10 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
   const LONG_BODY: SessionEvent = { kind: "utterance", text: "架空の本文の1行目\n架空の2行目" }
 
   it("仕事でも雑談でも Stop だけを登録し、SubagentStop には載せない", () => {
-    expect(
-      Object.keys(
-        stopHooks(
-          WORK_MODE,
-          createReportGate(
-            () => false,
-            () => false,
-          ),
-          () => {},
-          () => {},
-        ),
-      ),
-    ).toEqual(["Stop"])
-    expect(
-      Object.keys(
-        stopHooks(
-          chatMode(fixedChatSummary(undefined)),
-          createReportGate(
-            () => false,
-            () => false,
-          ),
-          () => {},
-          () => {},
-        ),
-      ),
-    ).toEqual(["Stop"])
+    expect(Object.keys(stopTable())).toEqual(["Stop"])
+    expect(Object.keys(stopTable({ mode: chatMode(fixedChatSummary(undefined)) }))).toEqual([
+      "Stop",
+    ])
   })
 
   it("背景の仕事が無いのに report の無い本文で止まろうとしたら、固定の理由文で block を返し、止めたことを1回知らせる（仕事のときだけ）", async () => {
@@ -97,14 +94,12 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
 
     expect(
       await runStop(
-        stopHooks(
-          WORK_MODE,
+        stopTable({
           gate,
-          () => {},
-          () => {
+          onGateBlock: () => {
             blocks += 1
           },
-        ),
+        }),
         false,
       ),
     ).toEqual({
@@ -124,14 +119,12 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
 
     expect(
       await runStop(
-        stopHooks(
-          WORK_MODE,
+        stopTable({
           gate,
-          () => {},
-          () => {
+          onGateBlock: () => {
             blocks += 1
           },
-        ),
+        }),
         false,
       ),
     ).toEqual({})
@@ -148,14 +141,12 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
 
     expect(
       await runStop(
-        stopHooks(
-          WORK_MODE,
+        stopTable({
           gate,
-          () => {},
-          () => {
+          onGateBlock: () => {
             blocks += 1
           },
-        ),
+        }),
         true,
       ),
     ).toEqual({})
@@ -172,14 +163,13 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
 
     expect(
       await runStop(
-        stopHooks(
-          chatMode(fixedChatSummary(undefined)),
+        stopTable({
+          mode: chatMode(fixedChatSummary(undefined)),
           gate,
-          () => {},
-          () => {
+          onGateBlock: () => {
             blocks += 1
           },
-        ),
+        }),
         false,
       ),
     ).toEqual({})
@@ -188,32 +178,15 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
 
   it("effort.level が読めたら setting-confirmed（effort）を流す（仕事でも雑談でも）", async () => {
     const workEvents: SessionEvent[] = []
-    await runStop(
-      stopHooks(
-        WORK_MODE,
-        createReportGate(
-          () => false,
-          () => false,
-        ),
-        (event) => workEvents.push(event),
-        () => {},
-      ),
-      false,
-      "high",
-    )
+    await runStop(stopTable({ onEvent: (event) => workEvents.push(event) }), false, "high")
     expect(workEvents).toEqual([{ kind: "setting-confirmed", setting: "effort", value: "high" }])
 
     const chatEvents: SessionEvent[] = []
     await runStop(
-      stopHooks(
-        chatMode(fixedChatSummary(undefined)),
-        createReportGate(
-          () => false,
-          () => false,
-        ),
-        (event) => chatEvents.push(event),
-        () => {},
-      ),
+      stopTable({
+        mode: chatMode(fixedChatSummary(undefined)),
+        onEvent: (event) => chatEvents.push(event),
+      }),
       false,
       "low",
     )
@@ -222,34 +195,11 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
 
   it("effort が無い・知らない段のときは setting-confirmed を流さない", async () => {
     const withoutEffort: SessionEvent[] = []
-    await runStop(
-      stopHooks(
-        WORK_MODE,
-        createReportGate(
-          () => false,
-          () => false,
-        ),
-        (event) => withoutEffort.push(event),
-        () => {},
-      ),
-      false,
-    )
+    await runStop(stopTable({ onEvent: (event) => withoutEffort.push(event) }), false)
     expect(withoutEffort).toEqual([])
 
     const unknownLevel: SessionEvent[] = []
-    await runStop(
-      stopHooks(
-        WORK_MODE,
-        createReportGate(
-          () => false,
-          () => false,
-        ),
-        (event) => unknownLevel.push(event),
-        () => {},
-      ),
-      false,
-      "未来の段",
-    )
+    await runStop(stopTable({ onEvent: (event) => unknownLevel.push(event) }), false, "未来の段")
     expect(unknownLevel).toEqual([])
   })
 
@@ -283,15 +233,10 @@ describe("stopHooks（report の関所と effort の読み取り）", () => {
       gate.observe(LONG_BODY)
       const events: SessionEvent[] = []
 
-      await runStopWith(
-        stopHooks(
-          mode,
-          gate,
-          (event) => events.push(event),
-          () => {},
-        ),
-        { ...stopInput(false), session_crons: crons },
-      )
+      await runStopWith(stopTable({ mode, gate, onEvent: (event) => events.push(event) }), {
+        ...stopInput(false),
+        session_crons: crons,
+      })
 
       expect(events).toEqual([{ kind: "scheduled-wakeups-changed", count: crons.length }])
       expect(JSON.stringify(events)).not.toContain(FAKE_CRON_PROMPT)
