@@ -37,7 +37,7 @@ export async function measureBudgets(root: string): Promise<readonly BudgetMeasu
     .map((name) => readFileSync(join(rulesDirectory, name), "utf8"))
   return [
     chars(
-      "systemPrompt の規約4本",
+      "systemPrompt の規約の合計",
       SYSTEM_PROMPT_TEXTS,
       SYSTEM_PROMPT_TOTAL_LIMIT,
       "SYSTEM_PROMPT_TOTAL_LIMIT",

@@ -24,7 +24,7 @@ describe("addition-margin", () => {
       .map((line) => line.split("\t"))
     expect(rows.every((row) => row.length === 4)).toBe(true)
     expect(rows.map((row) => row[0]).slice(0, 2)).toEqual([
-      "systemPrompt の規約4本（字）",
+      "systemPrompt の規約の合計（字）",
       "report の schema（字）",
     ])
     expect(rows.map((row) => Number(row[2])).slice(0, 2)).toEqual([

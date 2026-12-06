@@ -19,6 +19,7 @@ import {
   takeSystemPromptAppend,
   toSystemPromptMode,
 } from "../../../../src/server/system-prompt/core/system-prompt.ts"
+import { VOCABULARY_RULE_PROMPT } from "../../../../src/server/system-prompt/core/vocabulary-rule.ts"
 import { WORK_PLAN_PROMPT } from "../../../../src/server/work-plan/core/work-plan-tool.ts"
 import { fixedChatSummary, inMemoryChatSummary } from "../../../fixture/chat.ts"
 import { FAKE_PRESENT_SCENE_SOURCE } from "../../../fixture/sdk-tool.ts"
@@ -47,11 +48,11 @@ const READ_RECENT: ReadRecent = () => RECENT
 const READ_NOTHING: ReadRecent = () => []
 
 describe("takeSystemPromptAppend", () => {
-  it("仕事のときは 人格 → セリフの間合い → ワークプラン → レポートの記法 → 質問の書き方 の順でつながる", () => {
+  it("仕事のときは 人格 → セリフの間合い → ワークプラン → レポートの記法 → 質問の書き方 → 語彙の規則 → 拒否のあとの振る舞い の順でつながる", () => {
     const append = takeSystemPromptAppend({ persona: PERSONA, appearance: "", mode: workMode() })
 
     expect(append).toBe(
-      `${PERSONA}\n\n${SPEECH_CADENCE_PROMPT}\n\n${WORK_PLAN_PROMPT}\n\n${REPORT_NOTATION_PROMPT}\n\n${QUESTION_NOTATION_PROMPT}\n\n${DENIAL_MANNER_PROMPT}`,
+      `${PERSONA}\n\n${SPEECH_CADENCE_PROMPT}\n\n${WORK_PLAN_PROMPT}\n\n${REPORT_NOTATION_PROMPT}\n\n${QUESTION_NOTATION_PROMPT}\n\n${VOCABULARY_RULE_PROMPT}\n\n${DENIAL_MANNER_PROMPT}`,
     )
   })
 
@@ -77,6 +78,7 @@ describe("takeSystemPromptAppend", () => {
         WORK_PLAN_PROMPT,
         REPORT_NOTATION_PROMPT,
         QUESTION_NOTATION_PROMPT,
+        VOCABULARY_RULE_PROMPT,
         DENIAL_MANNER_PROMPT,
         ...expectedMemory,
       ].join("\n\n"),
@@ -133,7 +135,7 @@ describe("takeSystemPromptAppend", () => {
     const append = takeSystemPromptAppend({ persona: "", appearance: "", mode: workMode() })
 
     expect(append).toBe(
-      `${SPEECH_CADENCE_PROMPT}\n\n${WORK_PLAN_PROMPT}\n\n${REPORT_NOTATION_PROMPT}\n\n${QUESTION_NOTATION_PROMPT}\n\n${DENIAL_MANNER_PROMPT}`,
+      `${SPEECH_CADENCE_PROMPT}\n\n${WORK_PLAN_PROMPT}\n\n${REPORT_NOTATION_PROMPT}\n\n${QUESTION_NOTATION_PROMPT}\n\n${VOCABULARY_RULE_PROMPT}\n\n${DENIAL_MANNER_PROMPT}`,
     )
   })
 })

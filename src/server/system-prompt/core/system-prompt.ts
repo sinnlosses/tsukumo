@@ -2,7 +2,7 @@
 // 人格・tsukumo 側の規約・記憶が、どのモードのときに、どの順で入るかは、このファイルだけを読めば分かる（並べ方を他のファイルへ散らさない）。
 //
 // 文面そのものは持たない。
-// 規約は `SPEECH_CADENCE_PROMPT` / `WORK_PLAN_PROMPT` / `REPORT_NOTATION_PROMPT` / `CHAT_MANNER_PROMPT` が、記憶の読み戻しは `takeChatMemoryPromptParts` / `workMemoryPromptParts` が持ち、ここが決めるのはどれを・どの順で並べるかだけ。
+// 規約の文面は各定数が、記憶の読み戻しは `takeChatMemoryPromptParts` / `workMemoryPromptParts` が持ち、ここが決めるのはどれを・どの順で並べるかだけ。
 //
 // 人格（`persona.md` の全文）は文字列で受け取り、パックの型も fs も知らない。
 
@@ -22,6 +22,7 @@ import type { SessionMode, SessionStart } from "../../session-driver/core/sessio
 import { WORK_PLAN_PROMPT } from "../../work-plan/core/work-plan-tool.ts"
 import { DENIAL_MANNER_PROMPT } from "./denial-manner.ts"
 import { SPEECH_CADENCE_PROMPT } from "./speech-cadence.ts"
+import { VOCABULARY_RULE_PROMPT } from "./vocabulary-rule.ts"
 
 /** {@link takeSystemPromptAppend} に渡すもの。 */
 export type SystemPromptSeed = {
@@ -92,7 +93,7 @@ export function toSystemPromptMode(
  *
  * | 場面                     | 節の並び                                                                              |
  * | ------------------------ | -------------------------------------------------------------------------------------- |
- * | 仕事                     | 人格 → セリフの間合い → ワークプラン → レポートの記法 → 質問の書き方 → 拒否のあとの振る舞い → あらすじ → 直近の会話 |
+ * | 仕事                     | 人格 → セリフの間合い → ワークプラン → レポートの記法 → 質問の書き方 → 語彙の規則 → 拒否のあとの振る舞い → あらすじ → 直近の会話 |
  * | 雑談（記憶が載るとき）   | 人格 → 雑談の作法 → あらすじ → 直近の会話                                             |
  * | 雑談（続きから・渡し済） | 人格 → 雑談の作法                                                                     |
  *
@@ -117,6 +118,7 @@ function modeParts(mode: SystemPromptMode): readonly string[] {
       WORK_PLAN_PROMPT,
       REPORT_NOTATION_PROMPT,
       QUESTION_NOTATION_PROMPT,
+      VOCABULARY_RULE_PROMPT,
       DENIAL_MANNER_PROMPT,
       ...workMemoryPromptParts(mode.memory),
     ]
