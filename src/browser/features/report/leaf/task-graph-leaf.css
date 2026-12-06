@@ -1,0 +1,86 @@
+/* タスクの依存図。DOM は1つで、器（task-graph）の幅と配置の種類（data-task-graph）で見え方を切り替える。
+   既定は札の格子で、深さの順に折り返して並べ、矢印の代わりに「先に済ませる」の行を出す。
+   配置が arrows で器が 42.5rem 以上のときだけ、列を左から並べ、カードを固定の高さで TS の決めた位置に置き、次の列への矢印を列の右の溝に描く。
+   カードの高さ・溝の幅・縦の位置は TASK_GRAPH_METRICS と taskGraphLayoutOf が決め、ここは var() で受ける。 */
+/* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
+[data-report-region] .task-graph {
+  container: task-graph / inline-size;
+  inline-size: 100%;
+}
+[data-report-region] .task-graph-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11em), 1fr));
+  gap: var(--stack-block) var(--inline-control);
+}
+[data-report-region] .task-graph-column {
+  display: contents;
+}
+[data-report-region] .task-graph-slot {
+  min-inline-size: 0;
+}
+[data-report-region] .task-graph-card {
+  block-size: 100%;
+}
+[data-report-region] .task-graph-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--inline-control);
+  align-items: baseline;
+  justify-content: space-between;
+}
+[data-report-region] .task-graph-id {
+  font-family: var(--font-mono);
+}
+[data-report-region] .task-graph-edges {
+  display: none;
+}
+[data-report-region] .task-graph-edges path {
+  fill: none;
+  stroke: var(--ink-quiet);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+[data-report-region] .task-graph-edges polygon {
+  fill: var(--ink-quiet);
+}
+@container task-graph (min-width: 42.5rem) {
+  [data-report-region] .task-graph-board[data-task-graph="arrows"] {
+    grid-template-columns: repeat(var(--task-graph-columns), minmax(0, 1fr));
+    column-gap: var(--task-graph-gap);
+    block-size: var(--task-graph-height);
+  }
+  [data-report-region] [data-task-graph="arrows"] .task-graph-column {
+    position: relative;
+    display: block;
+  }
+  [data-report-region] [data-task-graph="arrows"] .task-graph-slot {
+    position: absolute;
+    inset-block-start: var(--task-graph-top);
+    inset-inline: 0;
+    block-size: var(--task-graph-card-height);
+  }
+  [data-report-region] [data-task-graph="arrows"] .task-graph-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  /* 矢印が同じことを言うので画面からは隠し、読み上げには残す。 */
+  [data-report-region] [data-task-graph="arrows"] .task-graph-after {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-report-region] [data-task-graph="arrows"] .task-graph-edges {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 100%;
+    display: block;
+    inline-size: var(--task-graph-gap);
+    block-size: var(--task-graph-height);
+    overflow: visible;
+  }
+}

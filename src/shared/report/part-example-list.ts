@@ -200,6 +200,16 @@ const LEAF_BLOCK_EXAMPLES = {
     reverted: ["保存済みの 60 件"],
     needs: "題の上限を 120 字に上げてよいかの判断",
   },
+  taskGraph: {
+    kind: "taskGraph",
+    title: "登録した架空の 4 件の依存",
+    tasks: ["T-31", "T-32", "T-33", "T-34"],
+    edges: [
+      ["T-31", "T-33"],
+      ["T-32", "T-33"],
+      ["T-33", "T-34"],
+    ],
+  },
   claims: {
     kind: "claims",
     items: [

@@ -22,6 +22,7 @@ import {
   samplesBlockSchema,
   shotsBlockSchema,
   svgBlockSchema,
+  taskGraphBlockSchema,
 } from "./report-block-diagram.ts"
 import type { DeepReadonly } from "./report-block-field.ts"
 import {
@@ -71,6 +72,7 @@ const writerBlockBranches = [
   decisionsBlockSchema,
   causeChainBlockSchema,
   haltPointBlockSchema,
+  taskGraphBlockSchema,
   claimsBlockSchema,
   quoteBlockSchema,
   descriptionListBlockSchema,

@@ -38,7 +38,7 @@ import { parseOptions, USAGE } from "./lib/capture-option.ts"
 import { capture } from "./lib/capture-run.ts"
 import type { Source } from "./lib/capture-source.ts"
 import { CATALOG } from "./lib/catalog-entry.ts"
-import { imageSceneEntry, launchPlaceOf, workspaceOf } from "./lib/catalog-setup.ts"
+import { launchPlaceOf, sceneWorkspaceEntry, workspaceOf } from "./lib/catalog-setup.ts"
 import { launchFakeScene } from "./lib/fake-scene-launch.ts"
 import { revealForecast, sceneBlockKinds } from "./lib/scene-catalog.ts"
 import { readSceneSession } from "./lib/scene-session.ts"
@@ -108,12 +108,12 @@ async function openSource(source: Source, outDir: string): Promise<OpenedSource 
     return undefined
   }
 
-  const imageEntry = imageSceneEntry(source.scene, CATALOG)
+  const workspaceEntry = sceneWorkspaceEntry(source.scene, CATALOG)
   const place = launchPlaceOf(source.launch, source.scene, CATALOG)
   const cwd =
     place.kind === "given"
       ? place.cwd
-      : place.kind === "image-workspace"
+      : place.kind === "scene-workspace"
         ? workspaceOf(place.entry, outDir)
         : REPOSITORY_ROOT
   if (!isDirectory(cwd)) {
@@ -131,7 +131,11 @@ async function openSource(source: Source, outDir: string): Promise<OpenedSource 
       extraEnv:
         source.until === undefined ? {} : { TSUKUMO_FAKE_SCENE_UNTIL: String(source.until) },
     })
-    return { url: launched.url, close: launched.close, skipReveal: imageEntry?.skipReveal === true }
+    return {
+      url: launched.url,
+      close: launched.close,
+      skipReveal: workspaceEntry?.skipReveal === true,
+    }
   } catch (error) {
     process.stderr.write(`${errorMessage(error)}\n`)
     return undefined

@@ -37,7 +37,7 @@
 
 - `docs/architecture/display/speak-tool.md`: speak と report のツール・部品の書き方を引く report_part_card
 - `docs/architecture/display/section-and-block.md`: 本文のセクションと部品、図の部品
-- `docs/architecture/display/block-field.md`: 部品の欄・進み具合・候補とファイル・確度つきの主張（確かめていないことはこの部品に書く）
+- `docs/architecture/display/block-field.md`: 部品の欄・進み具合・候補とファイル・確度つきの主張（確かめていないことはこの部品に書く）・タスクの依存図の描き方
 - `docs/architecture/display/block-table.md`: 表・対応表・見比べ・前後
 - `docs/architecture/display/figure-caption.md`: 画像・図と表の題・書き上げる演出・入口の検査
 - `docs/architecture/display/speech-convention.md`: セリフの規約と機械の出来事への反応

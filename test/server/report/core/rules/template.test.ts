@@ -255,6 +255,27 @@ describe("依頼の型の雛形", () => {
     ).toEqual([])
   })
 
+  it.each(["work", "status", "decision"] as const)(
+    "%s の型で主役がタスクの依存図なら、figure の外れに数えない",
+    (genre) => {
+      const components = reportInput({
+        figure: {
+          kind: "taskGraph",
+          title: "架空の登録の依存",
+          tasks: ["A-1", "A-2"],
+          edges: [["A-1", "A-2"]],
+        },
+      }).components
+
+      expect(
+        missesOf({
+          task: taskOf(genre),
+          components: z.array(a2uiReportComponentSchema).parse(components),
+        }),
+      ).toEqual([])
+    },
+  )
+
   it("型を申告していなければ何も数えない", () => {
     expect(missesOf({ conclusion: "架空の 3 件が 2 層で 5 分遅い" })).toEqual([])
     expect(

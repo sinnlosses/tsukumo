@@ -52,11 +52,11 @@ const REQUEST_TEMPLATES = {
   screen: { wantsKeyFigures: false, figures: ["compare", "image", "shots"] },
   decision: {
     wantsKeyFigures: true,
-    figures: ["compare", "graph", "plot", "optionCompare", "decisions"],
+    figures: ["compare", "graph", "plot", "optionCompare", "decisions", "taskGraph"],
   },
   research: { wantsKeyFigures: true, figures: ["claims", "chart", "plot", "samples"] },
-  status: { wantsKeyFigures: true, figures: ["claims", "chart", "plot", "samples"] },
-  work: { wantsKeyFigures: false, figures: ["compare", "image", "graph", "shots"] },
+  status: { wantsKeyFigures: true, figures: ["claims", "chart", "plot", "samples", "taskGraph"] },
+  work: { wantsKeyFigures: false, figures: ["compare", "image", "graph", "shots", "taskGraph"] },
 } as const satisfies Record<ReportGenre, RequestTemplate>
 
 const MIN_KEY_FIGURES = 3

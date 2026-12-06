@@ -624,6 +624,26 @@ describe("reportUsageEntryOf", () => {
       expect(entry.pattern).toBe("halt")
     })
 
+    it("主役の欄のタスクの依存図は種類を taskGraph で持ち、パターンは tasks", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "taskGraph",
+                title: "架空の登録",
+                tasks: ["A-1", "A-2"],
+                edges: [["A-1", "A-2"]],
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "taskGraph" })
+      expect(entry.pattern).toBe("tasks")
+    })
+
     it("主役の欄の問いごとの所見は種類を claims で持ち、パターンは research で、問いと出どころの欄と出典を数える", () => {
       const entry = usageEntryOf(
         reportEvent({

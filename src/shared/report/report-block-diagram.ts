@@ -1,4 +1,4 @@
-// 図・前後・寸法・グラフ・画像・確認済みの場面・計測値の分布の部品の形。
+// 図・前後・寸法・グラフ・画像・確認済みの場面・計測値の分布・タスクの依存図の部品の形。
 
 import { z } from "zod"
 
@@ -14,6 +14,7 @@ import {
   positiveNumber,
   REPORT_CELL_STATUSES,
 } from "./report-block-field.ts"
+import { type TaskGraphEdge, taskGraphOrderOf } from "./task-graph-order.ts"
 
 const SVG_TONES = ["a", "b", "c", "d", "e"] as const
 
@@ -181,6 +182,72 @@ export const samplesBlockSchema = z
   .describe(
     "同じ対象を繰り返し測った値（3〜60）を 1 本の軸に点で並べ、描く側が計算した中央値と目標の線を重ねる（21 件以上の分布の形は Plot、項目ごとの大きさと前後は Chart）",
   )
+
+const taskGraphId = nonEmpty(z.string().trim())
+
+export const taskGraphBlockSchema = z
+  .object({
+    kind: z.literal("taskGraph"),
+    title: inlineText,
+    tasks: partCardNote(
+      z.array(taskGraphId).min(2).max(12),
+      "登録したタスクの ID の並び。題・難しさ・状態は書かない（描く側がタスクの置き場から引く）",
+    ),
+    edges: partCardNote(
+      omittable(z.array(z.tuple([taskGraphId, taskGraphId])), []),
+      "依存の対 [前, 後] の並び。前が済むと後に着手できる。tasks にある ID だけを指す",
+    ),
+    fold,
+    aside,
+  })
+  .superRefine(addTaskGraphIssues)
+  .describe(
+    "登録したタスクの依存と着手できるもの。書くのは ID と依存の対だけで、題と状態は描く側がタスクの置き場から引く。名前のつながりは Graph、属性を列で並べるなら Table",
+  )
+
+export type ReportTaskGraph = DeepReadonly<z.infer<typeof taskGraphBlockSchema>>
+
+/** 重複した ID・並びに無い ID を指す対・自分自身への対・循環する依存を落とす。同じ対の重複は落とさない。 */
+export function addTaskGraphIssues(
+  block: { readonly tasks: readonly string[]; readonly edges: readonly TaskGraphEdge[] },
+  context: z.core.$RefinementCtx,
+): void {
+  block.tasks.forEach((id, index) => {
+    if (block.tasks.indexOf(id) !== index) {
+      context.addIssue({
+        code: "custom",
+        message: `tasks の${String(index + 1)}件目の ID が前と重なる。ID は1回ずつ書く`,
+        path: ["tasks", index],
+      })
+    }
+  })
+  const listed = new Set(block.tasks)
+  block.edges.forEach(([before, after], index) => {
+    const position = `edges の${String(index + 1)}件目の対`
+    if (!listed.has(before) || !listed.has(after)) {
+      context.addIssue({
+        code: "custom",
+        message: `${position}が tasks に無い ID を指す。tasks にある ID だけを書く`,
+        path: ["edges", index],
+      })
+    }
+    if (before === after) {
+      context.addIssue({
+        code: "custom",
+        message: `${position}が自分自身を指す。前と後は別の ID にする`,
+        path: ["edges", index],
+      })
+    }
+  })
+  if (taskGraphOrderOf(block.tasks, block.edges).kind === "cyclic") {
+    context.addIssue({
+      code: "custom",
+      message:
+        "edges の依存が輪になっている。前が済むと後に着手できる向きで、輪にならないように書く",
+      path: ["edges"],
+    })
+  }
+}
 
 /**
  * mermaid の種類のうち、tsukumo が配る mermaid で描けると確かめたもの（`package.json` で版を固定しているのはこの実測のため）。

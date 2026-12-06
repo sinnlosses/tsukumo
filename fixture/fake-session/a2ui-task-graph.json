@@ -1,0 +1,83 @@
+{
+  "name": "a2ui-task-graph",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "検索の改善をタスクに分けて登録して（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-task-graph",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "task": {
+              "id": "GH-9011",
+              "name": "検索の改善のタスク化（架空）",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "conclusion": [
+              "架空の検索の改善を 5 件のタスクに分けて登録し、依存の無い 2 件はすぐ着手できる。",
+              "条件の保存は設計を待つので保留にした。"
+            ],
+            "figure": "tg",
+            "children": ["s1"],
+            "closing": {
+              "text": "索引の作り直しから始めるのがおすすめだよ。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "tg",
+            "component": "TaskGraph",
+            "title": "登録した 5 件の依存と状態",
+            "tasks": ["T-331", "T-332", "T-333", "T-334", "T-335"],
+            "edges": [
+              ["T-331", "T-333"],
+              ["T-332", "T-333"],
+              ["T-332", "T-334"],
+              ["T-333", "T-335"]
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "分け方",
+            "children": ["p1"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "索引と表記の 2 件を先に置き、札と履歴はそのあとに続けた。条件の保存は札が済んでから設計する。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-task-graph",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

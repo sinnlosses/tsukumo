@@ -36,6 +36,7 @@ const KIND_TO_COMPONENT = {
   decisions: "Decisions",
   causeChain: "CauseChain",
   haltPoint: "HaltPoint",
+  taskGraph: "TaskGraph",
   claims: "Claims",
   quote: "Quote",
   descriptionList: "DescriptionList",
@@ -132,8 +133,8 @@ describe("A2UI のカタログ文書", () => {
     )
   })
 
-  it("根・節・格子・内容部品 28 種・つまみ 2 種・基本 6 部品の 39 部品が全部残る", () => {
-    expect(expected).toHaveLength(39)
+  it("根・節・格子・内容部品 29 種・つまみ 2 種・基本 6 部品の 40 部品が全部残る", () => {
+    expect(expected).toHaveLength(40)
     expect(findMissingComponents(document, expected)).toEqual([])
   })
 
@@ -182,6 +183,28 @@ describe("A2UI のカタログ文書", () => {
 
     expect(REPORT_COMPONENT_SCHEMAS.Plot.safeParse(plot(["多い", 3])).success).toBe(false)
     expect(REPORT_COMPONENT_SCHEMAS.Plot.safeParse(plot([5, 3])).success).toBe(true)
+  })
+
+  it("TaskGraph は依存の輪があると落ち、輪が無ければ通る", () => {
+    const taskGraph = (edges: readonly (readonly [string, string])[]) => ({
+      id: "g",
+      component: "TaskGraph",
+      title: "架空の登録",
+      tasks: ["A-1", "A-2"],
+      edges,
+    })
+
+    expect(
+      REPORT_COMPONENT_SCHEMAS.TaskGraph.safeParse(
+        taskGraph([
+          ["A-1", "A-2"],
+          ["A-2", "A-1"],
+        ]),
+      ).success,
+    ).toBe(false)
+    expect(REPORT_COMPONENT_SCHEMAS.TaskGraph.safeParse(taskGraph([["A-1", "A-2"]])).success).toBe(
+      true,
+    )
   })
 
   it("Table は sortable・filterable・filterColumn・emphasisColumn・行の best を任意で受け、数の欄は 0 以上の整数だけ", () => {
@@ -280,7 +303,7 @@ describe("A2UI のカタログ文書", () => {
     expect(leaf).not.toContain('"kind"')
   })
 
-  it("書き手に見せる表は文書の 39 部品から外した基本の 5 部品を除いた 34 部品を持つ", () => {
+  it("書き手に見せる表は文書の 40 部品から外した基本の 5 部品を除いた 35 部品を持つ", () => {
     expect(Object.keys(REPORT_COMPONENT_SCHEMAS).toSorted()).toEqual(
       expected.filter((name) => !Object.hasOwn(REMOVED_BASIC_EXAMPLES, name)).toSorted(),
     )
@@ -391,6 +414,7 @@ describe("A2UI のカタログ文書", () => {
         "CauseChain",
         "Claims",
         "HaltPoint",
+        "TaskGraph",
       ].toSorted(),
     )
   })

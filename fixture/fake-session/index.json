@@ -186,6 +186,8 @@
     "a2ui-cause-chain",
     "a2ui-findings",
     "a2ui-halt-point",
+    "a2ui-task-graph",
+    "a2ui-task-graph-unlisted",
     "a2ui-staged-draft",
     "a2ui-staged-rejected",
     "a2ui-same-update",

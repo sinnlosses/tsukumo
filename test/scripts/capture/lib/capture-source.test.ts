@@ -2,7 +2,10 @@ import { describe, expect, test } from "vitest"
 
 import { type SceneLaunch, sourceOf } from "../../../../scripts/capture/lib/capture-source.ts"
 import { CATALOG } from "../../../../scripts/capture/lib/catalog-entry.ts"
-import { imageSceneEntry, launchPlaceOf } from "../../../../scripts/capture/lib/catalog-setup.ts"
+import {
+  launchPlaceOf,
+  sceneWorkspaceEntry,
+} from "../../../../scripts/capture/lib/catalog-setup.ts"
 
 describe("sourceOf", () => {
   test("URL だけなら URL を開く", () => {
@@ -43,36 +46,39 @@ describe("sourceOf", () => {
   })
 })
 
-describe("imageSceneEntry", () => {
-  test("画像の作業場所を要る場面は、その場面の report-image の件を返す", () => {
-    const entry = imageSceneEntry("report-before-after", CATALOG)
-    expect(entry?.scene).toBe("report-before-after")
-    expect(entry?.workspaceSetup.kind).toBe("report-image")
+describe("sceneWorkspaceEntry", () => {
+  test.each([
+    ["report-before-after", "report-image"],
+    ["a2ui-task-graph", "task-graph"],
+  ])("件専用の作業場所を要る場面 %s は、その場面の %s の件を返す", (scene, kind) => {
+    const entry = sceneWorkspaceEntry(scene, CATALOG)
+    expect(entry?.scene).toBe(scene)
+    expect(entry?.workspaceSetup.kind).toBe(kind)
   })
 
   test("要らない場面・知らない場面は undefined（作業ツリーで起こす）", () => {
-    expect(imageSceneEntry("opening", CATALOG)).toBeUndefined()
-    expect(imageSceneEntry("no-such-scene", CATALOG)).toBeUndefined()
+    expect(sceneWorkspaceEntry("opening", CATALOG)).toBeUndefined()
+    expect(sceneWorkspaceEntry("no-such-scene", CATALOG)).toBeUndefined()
   })
 
   test("演出の扱いは件の skipReveal に従う（打ち切る場面と、演出を撮る場面）", () => {
-    expect(imageSceneEntry("report-before-after", CATALOG)?.skipReveal).toBe(true)
-    expect(imageSceneEntry("question-preview-image", CATALOG)?.skipReveal).toBe(false)
+    expect(sceneWorkspaceEntry("report-before-after", CATALOG)?.skipReveal).toBe(true)
+    expect(sceneWorkspaceEntry("question-preview-image", CATALOG)?.skipReveal).toBe(false)
   })
 
-  test("起こす先は、--cwd があれば渡した先・無ければ画像の件の作業場所・画像の要らない場面は作業ツリー", () => {
+  test("起こす先は、--cwd があれば渡した先・無ければ件専用の作業場所・作業場所の要らない場面は作業ツリー", () => {
     const given: SceneLaunch = { kind: "given", cwd: "/scratch/a" }
     expect(launchPlaceOf(given, "report-before-after", CATALOG)).toEqual(given)
     expect(launchPlaceOf(given, "opening", CATALOG)).toEqual(given)
     const image = launchPlaceOf({ kind: "by-scene" }, "report-before-after", CATALOG)
-    expect(image.kind).toBe("image-workspace")
-    expect(image.kind === "image-workspace" && image.entry.scene).toBe("report-before-after")
+    expect(image.kind).toBe("scene-workspace")
+    expect(image.kind === "scene-workspace" && image.entry.scene).toBe("report-before-after")
     expect(launchPlaceOf({ kind: "by-scene" }, "opening", CATALOG)).toEqual({ kind: "repository" })
   })
 
-  test("画像の場面の件は、同じ場面の中で skipReveal が揃っている", () => {
-    for (const entry of CATALOG.filter((item) => item.workspaceSetup.kind === "report-image")) {
-      expect(imageSceneEntry(entry.scene, CATALOG)?.skipReveal).toBe(entry.skipReveal)
+  test("作業場所を要る件は、同じ場面の中で skipReveal が揃っている", () => {
+    for (const entry of CATALOG.filter((item) => item.workspaceSetup.kind !== "repository")) {
+      expect(sceneWorkspaceEntry(entry.scene, CATALOG)?.skipReveal).toBe(entry.skipReveal)
     }
   })
 })

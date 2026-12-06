@@ -37,9 +37,6 @@ export const aside = omittable(z.string(), "")
 /**
  * 配列を読み取り専用の型に畳む。`z.array(...).readonly()` は JSON Schema に `readOnly: true` を
  * 出す（`tool` に渡す `report` の引数がこれで膨らむ）ので、型だけをここで付け直す。
+ * 型引数に写す形なので、配列は読み取り専用の配列に、`z.tuple` の組は読み取り専用の組になる。
  */
-export type DeepReadonly<T> = T extends readonly (infer U)[]
-  ? readonly DeepReadonly<U>[]
-  : T extends object
-    ? { readonly [K in keyof T]: DeepReadonly<T[K]> }
-    : T
+export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T

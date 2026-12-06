@@ -283,6 +283,24 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("タスクの依存図は題を持ち、図の通し番号を取る", () => {
+    const taskGraph: LeafComponent = {
+      kind: "taskGraph",
+      title: "架空の登録の依存",
+      tasks: ["A-1", "A-2"],
+      edges: [["A-1", "A-2"]],
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([taskGraph, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "figure", ordinal: 1 },
+      { kind: "figure", ordinal: 2 },
+    ])
+  })
+
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",

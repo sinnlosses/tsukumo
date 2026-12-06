@@ -30,11 +30,13 @@ export type HomeSetup =
  *   （架空の PNG）を置いてから、そこで起こす
  * - `task-list`: `--out` の下に件専用の場所を立て、`.tsukumo/fake-beads-issues.json` に架空の課題を置いてから、
  *   そこで起こす（最終レポートのタスクIDがリンクになるのは、タスクの一覧にその ID があるとき）
+ * - `task-graph`: `task-list` と同じく件専用の場所に、タスクの依存図の場面が指す架空の課題（依存・状態・難しさ・ループ可の違うもの）を置いてから、そこで起こす
  */
 type WorkspaceSetup =
   | { readonly kind: "repository" }
   | { readonly kind: "report-image" }
   | { readonly kind: "task-list" }
+  | { readonly kind: "task-graph" }
 
 /**
  * 場面が撮れる状態まで落ち着くのを待つやり方。

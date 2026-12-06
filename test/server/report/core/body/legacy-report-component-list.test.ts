@@ -121,6 +121,12 @@ const LEAVES: Readonly<Record<string, unknown>> = {
     reverted: [],
     needs: "架空の再開の条件",
   },
+  taskGraph: {
+    kind: "taskGraph",
+    title: "架空のタスクの依存",
+    tasks: ["A-1", "A-2"],
+    edges: [["A-1", "A-2"]],
+  },
   claims: {
     kind: "claims",
     items: [{ certainty: "confirmed", claim: "架空", basis: "", howToVerify: "" }],

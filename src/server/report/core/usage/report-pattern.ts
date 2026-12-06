@@ -54,4 +54,5 @@ const PATTERN_OF_FIGURE_KIND = {
   causeChain: "diagnosis",
   claims: "research",
   haltPoint: "halt",
+  taskGraph: "tasks",
 } as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>

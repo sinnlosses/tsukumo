@@ -20,6 +20,7 @@ const PLACED_FIGURE_CASES = [
   ["causeChain", "diagnosis"],
   ["claims", "research"],
   ["haltPoint", "halt"],
+  ["taskGraph", "tasks"],
 ] as const
 
 const OPTION_COMPARE_CASES = [

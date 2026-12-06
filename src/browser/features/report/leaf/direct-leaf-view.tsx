@@ -31,6 +31,7 @@ import { ShotsLeaf } from "./shots-leaf.tsx"
 import { StatsLeaf } from "./stats-leaf.tsx"
 import { SvgLeaf } from "./svg-leaf.tsx"
 import { TableLeaf } from "./table-leaf.tsx"
+import { TaskGraphLeaf } from "./task-graph-leaf.tsx"
 import { TimelineLeaf } from "./timeline-leaf.tsx"
 import { TraceLeaf } from "./trace-leaf.tsx"
 
@@ -56,6 +57,7 @@ const DIRECT_LEAF_VIEWS: ReadonlyMap<A2uiReportComponent["component"], DirectLea
   ["Decisions", DecisionsLeaf],
   ["CauseChain", CauseChainLeaf],
   ["HaltPoint", HaltPointLeaf],
+  ["TaskGraph", TaskGraphLeaf],
   ["Table", TableLeaf],
   ["Matrix", MatrixLeaf],
   ["Compare", CompareLeaf],
