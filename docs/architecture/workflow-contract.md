@@ -7,7 +7,7 @@
 並びに差し込む部品（スキル）を書く人は、まず `docs/architecture/workflow-contract/step-part.md` だけを読めばよい。
 読む時: 独自のワークフローを tsukumo に当てるとき、`tsukumo-plugins` のワークフローを直すとき、ツールの引数や Beads アダプタ・設定コマンドを変えるとき、並びに置くスキルを書くとき。
 直す時: ツールの引数・委譲の返却の書式とプログレスバーの進め方・Beads の読み取る欄・設定コマンドの形・スキルの契約・読まないものを変えたとき。判断の経緯は
-`docs/architecture/adr/0024-no-skill-dependency.md`（並びの話は `docs/architecture/adr/0030-workflow-as-skill-sequence.md`）、プログレスバー・中間レポートの描き方と差し戻しは `docs/architecture/display.md`「ワークプラン」が持つ。
+`docs/architecture/adr/0024-no-skill-dependency.md`（並びの話は `docs/architecture/adr/0030-workflow-as-skill-sequence.md`。置き換え先は `docs/architecture/adr/0045-workflow-script-orchestration.md`）、プログレスバー・中間レポートの描き方と差し戻しは `docs/architecture/display.md`「ワークプラン」が持つ。
 
 ## このファイルの読み方
 

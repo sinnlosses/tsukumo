@@ -12,7 +12,7 @@
 並びは線形で、近道・`loopable`・メインで行うのような分岐は並びで表さず、各段が「飛ばした」と返す。並びの中の並列は持たない（フェーズの中の並列は段の中で行う）。
 並びを読んで順に呼ぶのはワークフローのオーケストレーターで、tsukumo は並びを読まない。プログレスバーは今までどおりメインの `work_plan` で受ける。
 tsukumo が並びに課す縛りは「1つ以上」だけで、送り出しのスキルも並びの1つとして外せる。
-この節は schema 2 の契約で、`phase_result` と `work_plan` の `skippedPhases` は入っており、飛ばしたフェーズのプログレスバーでの描き方は `docs/architecture/display.md`「ワークプラン」に入っている。経緯と採らなかった案は `docs/architecture/adr/0030-workflow-as-skill-sequence.md`。
+この節は schema 2 の契約で、`phase_result` と `work_plan` の `skippedPhases` は入っており、飛ばしたフェーズのプログレスバーでの描き方は `docs/architecture/display.md`「ワークプラン」に入っている。経緯と採らなかった案は `docs/architecture/adr/0030-workflow-as-skill-sequence.md`（置き換え先は `docs/architecture/adr/0045-workflow-script-orchestration.md`）。
 
 **部品（並びに差し込むスキル）の印・受け取るもの・返すものは `docs/architecture/workflow-contract/step-part.md` が持つ。** ここはその部品を並びに載せて走らせるオーケストレーターの側の決まりを書く。
 

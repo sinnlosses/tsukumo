@@ -37,7 +37,7 @@
 - **どのホストで開くかは `TSUKUMO_HOST` で選ぶ**（未設定・知らない値は自動で選ぶ。
   環境変数 `TERM_PROGRAM` が `Orca` なら `orca`、そうでなく `CMUX_WORKSPACE_ID` が空でなければ `cmux`、
   どちらでもなければ `browser`。
-  `docs/architecture/adr/0022-three-setting-homes.md`）。起動時の URL はどれでも
+  `docs/architecture/adr/0022-three-setting-homes.md`。置き換え先は `docs/architecture/adr/0025-no-project-settings.md`）。起動時の URL はどれでも
   stdout に出る。`TSUKUMO_OPEN_VIEW=0` はどれでも起動時のタブを開くことだけを止める
   - `orca`: 起動時に Orca のタブを開く（同じページのタブが既にあれば貼り直す）。レポートのパスを
     押すと Orca のエディタで開く。**`orca` が無ければタブを開くのを諦め、URL を表示して動作を続ける**
