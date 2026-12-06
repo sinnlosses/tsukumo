@@ -21,6 +21,27 @@ const SPEECH_REJECTED: SessionEvent = {
   reason: "plain-word",
   plainWordSpellings: ["再演"],
 }
+const REPORT_REJECTED: SessionEvent = {
+  kind: "report-rejected",
+  reasons: ["plain-word"],
+  argumentChars: { total: 0, fields: {} },
+  inheritedFields: [],
+  toolErrorFields: [],
+  plainWordSpellings: ["再演"],
+}
+const REPORT_COUNTED: SessionEvent = {
+  kind: "report-counted",
+  reasons: ["plain-word"],
+  argumentChars: { total: 0, fields: {} },
+  inheritedFields: [],
+  plainWordSpellings: ["再演"],
+}
+const STEP_USAGE: SessionEvent = {
+  kind: "step-usage",
+  messageId: "msg_1",
+  scope: "main",
+  usage: { inputTokens: 1, outputTokens: 1, cacheReadInputTokens: 0, cacheCreationInputTokens: 0 },
+}
 
 describe("isBatched", () => {
   it("計測のためだけのイベントは積まない", () => {
@@ -28,6 +49,12 @@ describe("isBatched", () => {
     expect(isBatched(SPEAK_DRAWN)).toBe(false)
     expect(isBatched(TOKEN_USAGE)).toBe(false)
     expect(isBatched(SPEECH_REJECTED)).toBe(false)
+    expect(isBatched(REPORT_REJECTED)).toBe(false)
+    expect(isBatched(REPORT_COUNTED)).toBe(false)
+  })
+
+  it("step-usage は記録のためのイベントだが、ブラウザの畳み込みで呼び直し中を下ろすので積む", () => {
+    expect(isBatched(STEP_USAGE)).toBe(true)
   })
 })
 
