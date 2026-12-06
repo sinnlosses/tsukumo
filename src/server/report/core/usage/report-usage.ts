@@ -40,8 +40,13 @@ import {
   notationsInSections,
 } from "../rules/prose/notation.ts"
 import type { ReportRejectionMode } from "../rules/rejection-mode.ts"
+import { predicateCountsOf } from "./predicate-count.ts"
 import { type ReportPattern, reportPatternOf } from "./report-pattern.ts"
-import type { ReportFigureUsage, ReportShapeTagUsage } from "./report-usage-record.ts"
+import type {
+  PredicateCounts,
+  ReportFigureUsage,
+  ReportShapeTagUsage,
+} from "./report-usage-record.ts"
 import { emphasisCountOf, hasSourceReference } from "./report-usage-text.ts"
 
 type ReportLeafKind = (typeof LEAF_COMPONENT_KINDS)[keyof typeof LEAF_COMPONENT_KINDS]
@@ -130,6 +135,7 @@ export type ReportUsageEntry = ReportVerifyUsage &
     readonly argumentChars: ReportArgumentChars
     /** 直前に差し戻した呼び出しから引き継いだ欄の名前。 */
     readonly inheritedFields: readonly ReportArgumentField[]
+    readonly predicateCounts: PredicateCounts
   }
 
 const FIGURE_KINDS: readonly string[] = ["image", "mermaid", "graph", "svg"]
@@ -181,6 +187,8 @@ export type ReportRejectionEntry = {
   readonly inheritedFields: readonly ReportArgumentField[]
   /** 形の検査で落ちた欄。`tool-error` の差し戻し以外は空。 */
   readonly toolErrorFields: readonly ToolErrorField[]
+  /** 理由に `plain-word` が入るときだけ、見つけた言い換え表の綴り。ほかは空。 */
+  readonly plainWordSpellings: readonly string[]
 }
 
 /** 差し戻しのあとに同じセッションで届いた次の `report` の呼び出し。受け付けなら `reasons` は空。 */
@@ -296,6 +304,7 @@ export function reportUsageEntryOf(
     ...keyFigureUsageOf(event.keyFigures.length, event.conclusion),
     argumentChars: event.argumentChars,
     inheritedFields: event.inheritedFields,
+    predicateCounts: predicateCountsOf(event, outline),
   }
 }
 

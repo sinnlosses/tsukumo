@@ -107,6 +107,8 @@ export type ReportEvent =
       readonly argumentChars: ReportArgumentChars
       readonly inheritedFields: readonly ReportArgumentField[]
       readonly toolErrorFields: readonly ToolErrorField[]
+      /** 理由に `plain-word` が入るときだけ、見つけた言い換え表（`PLAIN_WORDS`）の綴り。本文・文面は持たない。ほかは空。 */
+      readonly plainWordSpellings: readonly string[]
     }
   /**
    * 通した `report` の呼び出しが、差し戻さず数えるだけの条に当てはまったとき、`CallReview` が描いた `report` の後ろに作る（記録の口で、画面の状態は読まない）。
@@ -117,6 +119,8 @@ export type ReportEvent =
       readonly reasons: readonly string[]
       readonly argumentChars: ReportArgumentChars
       readonly inheritedFields: readonly ReportArgumentField[]
+      /** 理由に `plain-word` が入るときだけ、見つけた言い換え表（`PLAIN_WORDS`）の綴り。本文・文面は持たない。ほかは空。 */
+      readonly plainWordSpellings: readonly string[]
     }
   /**
    * `task` のある受理された `report` のあとに、依頼の頭の HEAD からの変更の量を tsukumo が git で数えて届ける。

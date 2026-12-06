@@ -85,6 +85,27 @@ export const A2UI_STRUCTURE_REJECTION_REASONS = [
 const UNREFERENCED_DROPPED_REASON = "a2ui-unreferenced-dropped"
 
 /**
+ * handler の判定のうち、同じ呼び出しの `tool-finished` で記録に使う分。
+ * `none` は判定の無い呼び出し（形の検査で落ちて handler に届かなかった・引数が読めなかった）。
+ * `plainWordSpellings` は記録に残す理由に `plain-word` が入るときだけ埋まる。
+ */
+type HandlerJudgement =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "rejected"
+      readonly reasons: readonly string[]
+      readonly toolErrorFields: readonly ToolErrorField[]
+      readonly plainWordSpellings: readonly string[]
+    }
+  | {
+      readonly kind: "accepted"
+      readonly counted: readonly ReportRejectionReason[]
+      readonly plainWordSpellings: readonly string[]
+    }
+
+const NO_JUDGEMENT: HandlerJudgement = { kind: "none" }
+
+/**
  * {@link ReportReview} を1つ作る。セッション1つに1つ（ターンの区切りを `pass` で見ている）。
  * ターンの頭は `session-info`（SDK のターンの頭に毎回届く）と `turn-finished`。
  * `workPlanStanding` は判定のたびに呼び、いまのワークプランの立ち位置を読む。
@@ -99,12 +120,8 @@ export function createReportReview(
   let held: readonly ReportCalledEvent[] = []
   // 引数が読めず（`conclusion` の形が不正）レポートにならなかった呼び出し。結果が届いたら差し戻しの記録にだけ使う。
   let malformed: readonly SessionEventOfKind<"report-malformed">[] = []
-  // handler が直前に差し戻した理由。同じ呼び出しの `tool-finished` で使い切る。
-  let handlerReasons: readonly string[] | undefined
-  // handler が直前に差し戻した呼び出しの、記録に残す落ちた欄。`handlerReasons` と一緒に使い切る。
-  let handlerToolErrorFields: readonly ToolErrorField[] = []
-  // handler が直前に通した呼び出しが当てはまった、段 `count` の条。同じ呼び出しの `tool-finished` で使い切る。
-  let handlerCounted: readonly ReportRejectionReason[] = []
+  // handler の直前の判定。同じ呼び出しの `tool-finished` で使い切る。
+  let handlerJudgement: HandlerJudgement = NO_JUDGEMENT
   // handler が直前に捨てて通した、辿れない部品の ID。同じ呼び出しの `tool-finished` で使い切る。
   let handlerDroppedIds: readonly string[] = []
   // このターンで出した（描いた）`report`。送り直しの判定にだけ使う。
@@ -114,18 +131,10 @@ export function createReportReview(
   // このターンにメインが打った Bash のコマンド（`checks` の `command` との突き合わせにだけ使う）。
   let bashCommandsInTurn: readonly string[] = []
 
-  /** `isError` で返った呼び出しの記録。判定の差し戻しなら理由の名前、判定まで届かなかった呼び出しは `tool-error`。 */
-  const rejectionOf = (
-    argumentChars: ReportArgumentChars,
-    inheritedFields: readonly ReportArgumentField[],
-    resultContent: string,
-  ): SessionEvent => {
-    const toolErrorFields =
-      handlerReasons === undefined ? toolErrorFieldsOf(resultContent) : handlerToolErrorFields
-    const reasons = handlerReasons ?? [REPORT_TOOL_ERROR_REASON]
-    handlerReasons = undefined
-    handlerToolErrorFields = []
-    return { kind: "report-rejected", reasons, argumentChars, inheritedFields, toolErrorFields }
+  const takeJudgement = (): HandlerJudgement => {
+    const taken = handlerJudgement
+    handlerJudgement = NO_JUDGEMENT
+    return taken
   }
 
   const startTurn = (): void => {
@@ -138,11 +147,16 @@ export function createReportReview(
     rejectedInTurn = new Set([...rejectedInTurn, rejection])
   }
 
-  /** 判定と、通したときに記録へ残す段 `count` の条。 */
+  /** 判定と、通したときに記録へ残す段 `count` の条と、記録に残す理由に `plain-word` が入るときの表の綴り。 */
   const decide = (
     report: ReportDraft,
-  ): { readonly verdict: ReportVerdict; readonly counted: readonly ReportRejectionReason[] } => {
+  ): {
+    readonly verdict: ReportVerdict
+    readonly counted: readonly ReportRejectionReason[]
+    readonly plainWordSpellings: readonly string[]
+  } => {
     let counted: readonly ReportRejectionReason[] = []
+    let foundPlainWordSpellings: readonly string[] = []
     const accepted: ReportVerdict = { kind: "accepted" }
     // 当てはまった条を段で振り分ける。差し戻すなら枠を使って差し戻し、数えるだけなら預けて通す。
     const settle = (
@@ -224,6 +238,9 @@ export function createReportReview(
         return unrunCheck
       }
       const violations = reportViolations(report)
+      foundPlainWordSpellings = violations.flatMap((violation) =>
+        violation.kind === "plain-word" ? violation.spellings : [],
+      )
       const rejecting = violations.filter((violation) => modes[violation.kind] === "reject")
       counted = [
         ...counted,
@@ -244,15 +261,22 @@ export function createReportReview(
       }
     }
     const verdict = firstRejection()
-    return { verdict, counted }
+    const recordedReasons: readonly string[] =
+      verdict.kind === "rejected" ? verdict.reasons : counted
+    return {
+      verdict,
+      counted,
+      plainWordSpellings: recordedReasons.includes("plain-word") ? foundPlainWordSpellings : [],
+    }
   }
 
   const review: ReportReview = {
     judge: (report) => {
-      const { verdict, counted } = decide(report)
-      handlerReasons = verdict.kind === "rejected" ? verdict.reasons : undefined
-      handlerToolErrorFields = []
-      handlerCounted = verdict.kind === "accepted" ? counted : []
+      const { verdict, counted, plainWordSpellings } = decide(report)
+      handlerJudgement =
+        verdict.kind === "rejected"
+          ? { kind: "rejected", reasons: verdict.reasons, toolErrorFields: [], plainWordSpellings }
+          : { kind: "accepted", counted, plainWordSpellings }
       return verdict
     },
     judgeStructure: (faults) => {
@@ -260,9 +284,12 @@ export function createReportReview(
         return { kind: "accepted" }
       }
       markRejected("a2ui-structure")
-      handlerReasons = A2UI_STRUCTURE_REJECTION_REASONS
-      handlerToolErrorFields = faults.map(a2uiStructureFaultField)
-      handlerCounted = []
+      handlerJudgement = {
+        kind: "rejected",
+        reasons: A2UI_STRUCTURE_REJECTION_REASONS,
+        toolErrorFields: faults.map(a2uiStructureFaultField),
+        plainWordSpellings: [],
+      }
       return { kind: "rejected", text: a2uiValidationFailedText(faults) }
     },
     noteDroppedParts: (ids) => {
@@ -281,27 +308,37 @@ export function createReportReview(
           const failed = malformed.find((candidate) => candidate.toolUseId === event.toolUseId)
           if (failed !== undefined) {
             malformed = malformed.filter((candidate) => candidate !== failed)
-            return [event, rejectionOf(failed.argumentChars, [], event.content)]
+            return [event, rejectionOf(takeJudgement(), failed.argumentChars, [], event.content)]
           }
           const report = held.find((candidate) => candidate.toolUseId === event.toolUseId)
           if (report === undefined) {
             return [event]
           }
           held = held.filter((candidate) => candidate !== report)
+          const judgement = takeJudgement()
           const dropped = handlerDroppedIds
           handlerDroppedIds = []
+          if (event.isError) {
+            return [
+              event,
+              rejectionOf(judgement, report.argumentChars, report.inheritedFields, event.content),
+            ]
+          }
+          const accepted =
+            judgement.kind === "accepted" ? judgement : { counted: [], plainWordSpellings: [] }
           const counted: readonly string[] = [
-            ...handlerCounted,
+            ...accepted.counted,
             ...(dropped.length === 0 ? [] : [UNREFERENCED_DROPPED_REASON]),
           ]
-          handlerCounted = []
-          if (event.isError) {
-            return [event, rejectionOf(report.argumentChars, report.inheritedFields, event.content)]
-          }
           const kept = withoutDroppedParts(report, dropped)
           drawn = [...drawn, kept]
           news.markDrawn()
-          return [kept, event, ...closingSpeech(kept), ...countedRecord(kept, counted)]
+          return [
+            kept,
+            event,
+            ...closingSpeech(kept),
+            ...countedRecord(kept, counted, accepted.plainWordSpellings),
+          ]
         }
         case "tool-started":
           if (event.name === "Bash") {
@@ -333,6 +370,32 @@ export function createReportReview(
   }
 
   return review
+}
+
+/** `isError` で返った呼び出しの記録。判定の差し戻しなら理由の名前、それ以外（判定まで届かなかった・組んだ値が形の検査に落ちた）は `tool-error`。 */
+function rejectionOf(
+  judgement: HandlerJudgement,
+  argumentChars: ReportArgumentChars,
+  inheritedFields: readonly ReportArgumentField[],
+  resultContent: string,
+): SessionEvent {
+  return judgement.kind === "rejected"
+    ? {
+        kind: "report-rejected",
+        reasons: judgement.reasons,
+        argumentChars,
+        inheritedFields,
+        toolErrorFields: judgement.toolErrorFields,
+        plainWordSpellings: judgement.plainWordSpellings,
+      }
+    : {
+        kind: "report-rejected",
+        reasons: [REPORT_TOOL_ERROR_REASON],
+        argumentChars,
+        inheritedFields,
+        toolErrorFields: toolErrorFieldsOf(resultContent),
+        plainWordSpellings: [],
+      }
 }
 
 function isUnrunOkCheck(check: ReportCheck, bashCommands: readonly string[]): boolean {

@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest"
+
+import { vocabularySection } from "../../../scripts/runtime/vocabulary-section.ts"
+
+const counted = (wagoVerbCount: number, sahenCount: number) => ({ wagoVerbCount, sahenCount })
+
+const tablesOf = (section: string): readonly [string, string] => {
+  const [spellings = "", weekly = ""] = section.split("\n\n")
+  return [spellings, weekly]
+}
+
+describe("語彙の集計", () => {
+  it("綴りは出た行の数で数え、多い順・同数は綴りの順に並べ、見出しに綴りを記録した行の数を出す", () => {
+    const [spellings] = tablesOf(
+      vocabularySection(
+        [],
+        [
+          { plainWordSpellings: ["有界な自律", "再演"] },
+          { plainWordSpellings: ["再演"] },
+          { plainWordSpellings: ["傍注"] },
+          {},
+        ],
+      ),
+    )
+
+    expect(spellings.split("\n")).toEqual([
+      expect.stringContaining("差し戻しと counted の3行のうち"),
+      expect.stringMatching(/^\s+再演\s+2$/),
+      expect.stringMatching(/^\s+傍注\s+1$/),
+      expect.stringMatching(/^\s+有界な自律\s+1$/),
+    ])
+  })
+
+  it("綴りを記録した行が無ければ該当なしと出す", () => {
+    const [spellings] = tablesOf(vocabularySection([], [{}, {}]))
+
+    expect(spellings).toContain("該当なし（綴りを記録した行が無い）")
+  })
+
+  it("述語の数の欄が無い旧い版の行が混ざっても落ちず、分母に入らない", () => {
+    const [, weekly] = tablesOf(
+      vocabularySection(
+        [
+          { at: "2026-11-30T10:00:00+09:00", predicateCounts: counted(3, 1) },
+          { at: "2026-11-30T11:00:00+09:00" },
+        ],
+        [],
+      ),
+    )
+
+    expect(weekly).toContain("述語の数を記録した1件のうち")
+    expect(weekly).toMatch(/2026-11-30 の週\s+1件\s+和語の動詞\s+3\s+サ変\s+1\s+和語率\s+75\.0%/)
+  })
+
+  it("日曜の行と翌月曜の行は別の週に分かれ、週は古い順に並ぶ", () => {
+    const [, weekly] = tablesOf(
+      vocabularySection(
+        [
+          { at: "2026-12-07T09:00:00+09:00", predicateCounts: counted(1, 1) },
+          { at: "2026-12-06T23:00:00+09:00", predicateCounts: counted(1, 0) },
+        ],
+        [],
+      ),
+    )
+    const lines = weekly.split("\n").slice(1)
+
+    expect(lines).toEqual([
+      expect.stringMatching(
+        /^\s+2026-11-30 の週\s+1件\s+和語の動詞\s+1\s+サ変\s+0\s+和語率\s+100\.0%$/,
+      ),
+      expect.stringMatching(
+        /^\s+2026-12-07 の週\s+1件\s+和語の動詞\s+1\s+サ変\s+1\s+和語率\s+50\.0%$/,
+      ),
+    ])
+  })
+
+  it("週の率は行ごとの率の平均ではなく、週の合計の比", () => {
+    const [, weekly] = tablesOf(
+      vocabularySection(
+        [
+          { at: "2026-12-01T09:00:00+09:00", predicateCounts: counted(1, 0) },
+          { at: "2026-12-02T09:00:00Z", predicateCounts: counted(1, 3) },
+        ],
+        [],
+      ),
+    )
+
+    expect(weekly).toMatch(/2026-11-30 の週\s+2件\s+和語の動詞\s+2\s+サ変\s+3\s+和語率\s+40\.0%/)
+    expect(weekly).not.toContain("62.5%")
+  })
+
+  it("和語の動詞もサ変も無い週は率を該当なしと出し、述語の数を記録した行が無ければ表ごと該当なし", () => {
+    const [, zeroWeek] = tablesOf(
+      vocabularySection([{ at: "2026-12-01T09:00:00+09:00", predicateCounts: counted(0, 0) }], []),
+    )
+    const [, none] = tablesOf(vocabularySection([{ at: "2026-12-01T09:00:00+09:00" }], []))
+
+    expect(zeroWeek).toMatch(
+      /2026-11-30 の週\s+1件\s+和語の動詞\s+0\s+サ変\s+0\s+和語率\s+該当なし/,
+    )
+    expect(none).toContain("該当なし（述語の数を記録した行が無い）")
+  })
+})

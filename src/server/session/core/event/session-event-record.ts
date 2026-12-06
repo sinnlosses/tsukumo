@@ -99,6 +99,7 @@ export function recordSessionEvent(
       argumentChars: event.argumentChars,
       inheritedFields: event.inheritedFields,
       toolErrorFields: event.kind === "report-rejected" ? event.toolErrorFields : [],
+      plainWordSpellings: event.plainWordSpellings,
     })
   }
   if (event.kind === "turn-finished") {

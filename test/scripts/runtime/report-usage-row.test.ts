@@ -82,6 +82,22 @@ describe("集計が読む記録の形", () => {
     expect(row.success && row.data.pattern).toBe("answer")
   })
 
+  it("述語の数の欄が無い版30の行も、欄がある版31の行も読め、版30の行は述語の数が無いと読む", () => {
+    const past = recordSchema.safeParse({ v: 30, ...acceptedRow, pattern: "answer" })
+    const current = recordSchema.safeParse({
+      v: 31,
+      ...acceptedRow,
+      pattern: "answer",
+      predicateCounts: { wagoVerbCount: 3, sahenCount: 1 },
+    })
+
+    expect(past.success && past.data.predicateCounts).toBeUndefined()
+    expect(current.success && current.data.predicateCounts).toEqual({
+      wagoVerbCount: 3,
+      sahenCount: 1,
+    })
+  })
+
   it("版24までの行の旧い欄の名前（hasBeforeAfterOrImage）と塊の種類（beforeAfter）も、別の名前のまま読める", () => {
     const { hasComparisonOrImage: _renamed, ...rest } = acceptedRow
     const past = recordSchema.safeParse({

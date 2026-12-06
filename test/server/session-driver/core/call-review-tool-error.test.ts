@@ -31,6 +31,7 @@ describe("形の検査で落ちた report の記録", () => {
       argumentChars: chars,
       inheritedFields: [],
       toolErrorFields: [{ field: "sections.n.blocks.n.kind", code: "invalid_union" }],
+      plainWordSpellings: [],
     })
     expect(JSON.stringify(rejection)).not.toMatch(/架空のメッセージ|架空の値|入れ子は読まない/)
   })
@@ -42,6 +43,7 @@ describe("形の検査で落ちた report の記録", () => {
       argumentChars: chars,
       inheritedFields: [],
       toolErrorFields: [],
+      plainWordSpellings: [],
     })
   })
 })

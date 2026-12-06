@@ -43,9 +43,9 @@ export type ReportReview = {
    * 届いたイベントを流してよい並びに変える（メインのイベントだけを渡す）。
    * `report` は同じ `toolUseId` の `tool-finished` まで預かり、`isError` でなければその直前に出す。
    * 預かったままターンが終わった `report`（結果の届かなかった呼び出し）は、`turn-finished` の直前に出す（判定の出なかった呼び出しは描く）。
-   * `isError` で返った呼び出し（引数が読めなかったものを含む）は、`tool-finished` の直後に `report-rejected`（理由の名前と引数の字数と引き継いだ欄の名前）を出す。
+   * `isError` で返った呼び出し（引数が読めなかったものを含む）は、`tool-finished` の直後に `report-rejected`（理由の名前と引数の字数と引き継いだ欄の名前と言い換え表の綴り）を出す。
    * 描いた `report` の締めのセリフ（`closing`）は、そのすぐ後ろに `speech` として出す（差し戻した呼び出しの締めは出さない）。
-   * 描いた呼び出しが段 `count` の条に当てはまっていたら、最後に `report-counted`（条の名前と引数の字数と引き継いだ欄の名前）を出す。
+   * 描いた呼び出しが段 `count` の条に当てはまっていたら、最後に `report-counted`（条の名前と引数の字数と引き継いだ欄の名前と言い換え表の綴り）を出す。
    */
   readonly pass: (event: SessionEvent) => readonly SessionEvent[]
 }

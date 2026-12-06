@@ -61,6 +61,7 @@ import {
   shortTableSection,
 } from "./report-usage-section.ts"
 import { toolErrorFieldSection } from "./tool-error-field-section.ts"
+import { vocabularySection } from "./vocabulary-section.ts"
 
 const USAGE = `使い方:
   node scripts/runtime/report-block-usage.ts             # 直近28日
@@ -182,6 +183,8 @@ process.stdout.write("\n\n")
 process.stdout.write(toolErrorFieldSection(rejections))
 process.stdout.write("\n\n")
 process.stdout.write(countedSection(records.length, counts))
+process.stdout.write("\n\n")
+process.stdout.write(vocabularySection(records, [...rejections, ...counts]))
 process.stdout.write("\n")
 
 /** 今日を含む直近 `dayCount` 日の記録を、日付でファイルを絞って読む（壊れた行は読み飛ばす）。 */

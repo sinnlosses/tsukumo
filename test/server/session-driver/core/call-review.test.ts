@@ -209,6 +209,7 @@ describe("CallReview の預かり（report）", () => {
         argumentChars: rejected.argumentChars,
         inheritedFields: [],
         toolErrorFields: [],
+        plainWordSpellings: [],
       },
       filled,
       finished("toolu_r2", false),
@@ -244,6 +245,7 @@ describe("CallReview の預かり（report）", () => {
         argumentChars: ARGUMENT_CHARS,
         inheritedFields: [],
         toolErrorFields: [],
+        plainWordSpellings: [],
       },
     ])
   })
@@ -264,6 +266,7 @@ describe("CallReview の預かり（report）", () => {
         argumentChars: ARGUMENT_CHARS,
         inheritedFields: [],
         toolErrorFields: [],
+        plainWordSpellings: [],
       },
     ])
   })

@@ -17,7 +17,7 @@ import { REPORT_PATTERNS } from "./report-pattern.ts"
  * 欄を足したら版を上げ、集計は `MIN_FORMAT_VERSION` より古い行を読まない。
  * 集計は版で分母を切らず、欄を記録した行を分母にする。
  */
-export const REPORT_USAGE_FORMAT_VERSION = 30 satisfies number
+export const REPORT_USAGE_FORMAT_VERSION = 31 satisfies number
 
 /** どの駆動で起こしたプロセスの行か（版19から）。`fake` は疑似セッションで、集計は既定で除く。 */
 const reportUsageDriverSchema = z.enum(["sdk", "fake"])
@@ -104,6 +104,13 @@ const reportFigureUsageSchema = z.union([
 
 export type ReportFigureUsage = z.infer<typeof reportFigureUsageSchema>
 
+/** 地の文の述語のうち、熟語の定訳がある和語の動詞の数と、漢語・カタカナ語のサ変の数。 */
+const predicateCountsSchema = z
+  .object({ wagoVerbCount: z.number(), sahenCount: z.number() })
+  .readonly()
+
+export type PredicateCounts = z.infer<typeof predicateCountsSchema>
+
 /** 図の欄を除いた、受け付けた回の欄。 */
 const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   v: z.literal(REPORT_USAGE_FORMAT_VERSION),
@@ -183,6 +190,8 @@ const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   inheritedFields: inheritedFieldsSchema,
   /** どの型の渡し方で受けたか（版17から）。 */
   reportSchema: reportSchemaVariantSchema,
+  /** 地の文の和語の動詞とサ変の数（版31から）。 */
+  predicateCounts: predicateCountsSchema,
 })
 
 /** 受け付けた `report` 1回の記録の行。 */
@@ -195,7 +204,7 @@ export type ReportUsageRecord = z.infer<typeof reportUsageRecordSchema>
 
 /**
  * 差し戻した `report` 1回の記録の行。受け付けの行と同じファイルに入り、`kind` の有無で見分ける（受け付けの行に `kind` は無い）。
- * 書いてよいのは時刻・セッションID・差し戻しの種類の名前・引数の字数・引き継いだ欄の名前・型の渡し方だけ。
+ * 書いてよいのは時刻・セッションID・差し戻しの種類の名前・引数の字数・引き継いだ欄の名前・型の渡し方・言い換え表の綴りだけ。
  * `kind` が `counted` の行は、通した `report` が当たった数えるだけの条の名前を同じ形で持つ（版21から）。差し戻しの集計に混ぜない。
  * 辿れない部品だけが違反で、その部品を捨てて通した `report` の `counted` の行は、`reasons` に `a2ui-unreferenced-dropped` を持つ（版26から。部品の中身・`id` は持たない）。
  * `nextCall` は `rejected` の行だけが持ち、次の呼び出しの結果。次が来ないまま記録を閉じたときは持たない（版22から）。
@@ -226,6 +235,8 @@ export const reportRejectionRecordSchema = z
       .optional(),
     /** 形の検査で落ちた欄の名前と code。`tool-error` の `rejected` の行で、取れたときだけ持つ（版は上げない）。 */
     toolErrorFields: z.array(toolErrorFieldSchema).readonly().optional(),
+    /** 理由に `plain-word` が入る行で、見つけた言い換え表（`PLAIN_WORDS`）の綴り。空なら持たない（版31から）。 */
+    plainWordSpellings: z.array(z.string()).readonly().optional(),
   })
   .readonly()
 

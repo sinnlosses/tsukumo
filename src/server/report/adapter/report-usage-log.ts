@@ -124,6 +124,9 @@ function toRejectionRecord(
     reportSchema: REPORT_SCHEMA,
     ...(nextCall === undefined ? {} : { nextCall }),
     ...(entry.toolErrorFields.length === 0 ? {} : { toolErrorFields: entry.toolErrorFields }),
+    ...(entry.plainWordSpellings.length === 0
+      ? {}
+      : { plainWordSpellings: entry.plainWordSpellings }),
   }
 }
 
@@ -170,5 +173,6 @@ function toRecord(entry: ReportUsageEntry): ReportUsageRecord {
     argumentChars: entry.argumentChars,
     inheritedFields: entry.inheritedFields,
     reportSchema: REPORT_SCHEMA,
+    predicateCounts: entry.predicateCounts,
   }
 }

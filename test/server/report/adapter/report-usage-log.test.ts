@@ -7,6 +7,7 @@ import { z } from "zod"
 import { createReportUsageLog } from "../../../../src/server/report/adapter/report-usage-log.ts"
 import {
   REPORT_USAGE_FORMAT_VERSION,
+  reportRejectionRecordSchema,
   reportUsageRecordSchema,
 } from "../../../../src/server/report/core/usage/report-usage-record.ts"
 import { keysOf, readJsonLines } from "../../../fixture/jsonl.ts"
@@ -139,6 +140,7 @@ describe("createReportUsageLog", () => {
       "argumentChars",
       "inheritedFields",
       "reportSchema",
+      "predicateCounts",
     ])
     expect(record).toMatchObject({
       v: REPORT_USAGE_FORMAT_VERSION,
@@ -202,6 +204,7 @@ describe("createReportUsageLog", () => {
       argumentChars: { total: 800, fields: { conclusion: 50 } },
       inheritedFields: ["sections"],
       toolErrorFields: [{ field: "sections.n.kind", code: "invalid_union" }],
+      plainWordSpellings: ["再演"],
     } as const
 
     log.appendRejection(rejection)
@@ -223,6 +226,7 @@ describe("createReportUsageLog", () => {
         argumentChars: { total: 800, fields: {} },
         inheritedFields: [],
         toolErrorFields: [],
+        plainWordSpellings: [],
       }) as const
 
     it("差し戻しのあとに受け付けた呼び出しが来ると、差し戻しの行に空の理由と次の字数が付く", async () => {
@@ -278,6 +282,7 @@ describe("createReportUsageLog", () => {
       argumentChars: { total: 800, fields: { conclusion: 50 } },
       inheritedFields: [],
       toolErrorFields: [],
+      plainWordSpellings: [],
     })
     await log.flush()
 
@@ -285,6 +290,43 @@ describe("createReportUsageLog", () => {
       { v: REPORT_USAGE_FORMAT_VERSION, kind: "counted", reasons: ["long-code"] },
     ])
   })
+
+  it.each(["reject", "count"] as const)(
+    "plain-word が理由の %s の行は、見つけた表の綴りだけを持ち、文面の欄を持たない",
+    async (mode) => {
+      const log = createReportUsageLog(root())
+
+      log.appendRejection({
+        mode,
+        at: at(9, 5),
+        sessionId: "claude-session-1",
+        reasons: ["plain-word"],
+        argumentChars: { total: 800, fields: { conclusion: 50 } },
+        inheritedFields: [],
+        toolErrorFields: [],
+        plainWordSpellings: ["再演", "有界な自律"],
+      })
+      await log.flush()
+
+      const [record] = readLines("2026-09-22.jsonl")
+      expect(keysOf(record)).toEqual([
+        "v",
+        "kind",
+        "at",
+        "sessionId",
+        "driver",
+        "reasons",
+        "argumentChars",
+        "inheritedFields",
+        "reportSchema",
+        "plainWordSpellings",
+      ])
+      expect(record).toMatchObject({ plainWordSpellings: ["再演", "有界な自律"] })
+      expect(reportRejectionRecordSchema.parse(record)).toMatchObject({
+        plainWordSpellings: ["再演", "有界な自律"],
+      })
+    },
+  )
 
   it("保持の日数が無いので、掃除しても古い日付のファイルは消えない", async () => {
     const log = createReportUsageLog(root())
@@ -331,6 +373,7 @@ describe("createReportUsageLog", () => {
       argumentChars: { total: 800, fields: { conclusion: 50 } },
       inheritedFields: ["sections"],
       toolErrorFields: [],
+      plainWordSpellings: [],
     })
     await log.flush()
 
@@ -368,6 +411,7 @@ describe("createReportUsageLog", () => {
       argumentChars: { total: 800, fields: {} },
       inheritedFields: [],
       toolErrorFields: [{ field: "sections.n.blocks.n.kind", code: "invalid_union" }],
+      plainWordSpellings: [],
     })
     await log.flush()
 

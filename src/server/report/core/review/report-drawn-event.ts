@@ -6,6 +6,7 @@ import type { ReportCalledEvent, SessionEvent } from "../../../../shared/session
 export function countedRecord(
   report: ReportCalledEvent,
   reasons: readonly string[],
+  plainWordSpellings: readonly string[],
 ): readonly SessionEvent[] {
   return reasons.length === 0
     ? []
@@ -15,6 +16,7 @@ export function countedRecord(
           reasons,
           argumentChars: report.argumentChars,
           inheritedFields: report.inheritedFields,
+          plainWordSpellings,
         },
       ]
 }

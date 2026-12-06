@@ -425,6 +425,7 @@ describe("reportUsageEntryOf", () => {
       conclusionNumbersWithoutKeyFigures: false,
       argumentChars: { total: 0, fields: {} },
       inheritedFields: [],
+      predicateCounts: { wagoVerbCount: 0, sahenCount: 0 },
     })
   })
 
@@ -536,5 +537,18 @@ describe("reportUsageEntryOf", () => {
     expect(entry.argumentChars).toEqual(argumentChars)
     expect(entry.inheritedFields).toEqual(["favor"])
     expect(JSON.stringify([entry.argumentChars, entry.inheritedFields])).not.toContain("架空の")
+  })
+
+  it("結論・お願い・本文の地の文の述語を、和語の動詞とサ変の数だけで持つ", () => {
+    const paragraph = { kind: "text", text: "架空の表を直した。", fold: "", aside: "" }
+    const entry = usageEntryOf(
+      reportOfDrawn({
+        conclusion: "架空の値を確かめた。",
+        favor: "架空の設定を変更してほしい。",
+        sections: [{ heading: "", blocks: [paragraph] }],
+      }),
+    )
+
+    expect(entry.predicateCounts).toEqual({ wagoVerbCount: 2, sahenCount: 1 })
   })
 })

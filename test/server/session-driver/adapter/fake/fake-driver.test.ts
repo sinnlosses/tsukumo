@@ -399,6 +399,7 @@ describe("startFakeSession", () => {
         argumentChars: expect.objectContaining({ total: expect.any(Number) }),
         inheritedFields: [],
         toolErrorFields: [],
+        plainWordSpellings: [],
       },
       report("fake-r2"),
       finished("fake-r2", false),

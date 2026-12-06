@@ -393,6 +393,7 @@ describe("createReportReview の judge（数えるだけの条）", () => {
         reasons: ["markdown-notation"],
         argumentChars: report.argumentChars,
         inheritedFields: report.inheritedFields,
+        plainWordSpellings: [],
       },
     ])
   })
@@ -451,6 +452,74 @@ describe("createReportReview の judge（数えるだけの条）", () => {
     expect(
       review.pass(finished("toolu_c2", false)).filter((event) => event.kind === "report-counted"),
     ).toEqual([])
+  })
+})
+
+describe("createReportReview の記録に残す言い換え表の綴り", () => {
+  const WITH_PLAIN_WORD: ReportDraft = reportDraft({ conclusion: "架空の再演を流す。" })
+  const plainWordCounted: ReportRejectionModes = {
+    ...REPORT_REJECTION_MODES,
+    "plain-word": "count",
+  }
+
+  it("plain-word で差し戻した report の記録は、見つけた表の綴りだけを持ち、本文の文を持たない", () => {
+    const review = createReportReview(noPlan)
+
+    expect(review.judge(WITH_PLAIN_WORD)).toMatchObject({
+      kind: "rejected",
+      reasons: ["plain-word"],
+    })
+    review.pass(reportOfDraft("toolu_p1", WITH_PLAIN_WORD))
+    const rejected = review.pass(finished("toolu_p1", true)).at(-1)
+
+    expect(rejected).toMatchObject({
+      kind: "report-rejected",
+      reasons: ["plain-word"],
+      plainWordSpellings: ["再演"],
+    })
+    expect(JSON.stringify(rejected)).not.toContain("架空の")
+  })
+
+  it("数えるだけにした plain-word に当たって通した report の記録は、見つけた表の綴りを持つ", () => {
+    const review = createReportReview(noPlan, plainWordCounted)
+
+    expect(review.judge(WITH_PLAIN_WORD)).toEqual({ kind: "accepted" })
+    review.pass(reportOfDraft("toolu_p1", WITH_PLAIN_WORD))
+
+    expect(review.pass(finished("toolu_p1", false)).at(-1)).toMatchObject({
+      kind: "report-counted",
+      reasons: ["plain-word"],
+      plainWordSpellings: ["再演"],
+    })
+  })
+
+  it("綴りを預けて通したあとに形の検査で落ちた呼び出しの記録は、tool-error で綴りを持たない", () => {
+    const review = createReportReview(noPlan, plainWordCounted)
+
+    review.judge(WITH_PLAIN_WORD)
+    review.pass(reportOfDraft("toolu_p1", WITH_PLAIN_WORD))
+
+    expect(review.pass(finished("toolu_p1", true)).at(-1)).toMatchObject({
+      kind: "report-rejected",
+      reasons: ["tool-error"],
+      plainWordSpellings: [],
+    })
+  })
+
+  it("plain-word 以外の理由で差し戻した記録は、本文に表の語があっても綴りを持たない", () => {
+    const review = createReportReview(noPlan)
+    review.judge(WITH_PLAIN_WORD)
+    draw(review, "toolu_p1", WITH_PLAIN_WORD)
+    runTool(review)
+
+    expect(review.judge(WITH_PLAIN_WORD)).toMatchObject({ kind: "rejected", reasons: ["resend"] })
+    review.pass(reportOfDraft("toolu_p2", WITH_PLAIN_WORD))
+
+    expect(review.pass(finished("toolu_p2", true)).at(-1)).toMatchObject({
+      kind: "report-rejected",
+      reasons: ["resend"],
+      plainWordSpellings: [],
+    })
   })
 })
 

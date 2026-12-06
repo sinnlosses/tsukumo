@@ -58,6 +58,7 @@ const versionSchema = z.number().int().min(MIN_FORMAT_VERSION).max(REPORT_USAGE_
 export const recordSchema = z
   .object({
     v: versionSchema,
+    at: z.iso.datetime({ offset: true }),
     ...recordShape,
     sectionBlockKinds: z.array(z.array(z.string())),
     listStyles: z.array(z.string()),
@@ -71,6 +72,8 @@ export const recordSchema = z
     conclusionNumbersWithoutKeyFigures: z.boolean().optional(),
     /** 報告のパターン（版29から）。 */
     pattern: z.string().optional(),
+    /** 地の文の和語の動詞とサ変の数（版31から）。 */
+    predicateCounts: z.object({ wagoVerbCount: z.number(), sahenCount: z.number() }).optional(),
   })
   .and(figureFieldSchema)
 export type UsageRecord = z.infer<typeof recordSchema>
@@ -112,6 +115,8 @@ export const rejectionSchema = z.object({
   nextCall: z.object({ reasons: z.array(z.string()), chars: z.number() }).optional(),
   /** 形の検査で落ちた欄（`tool-error` の行のうち、本文から取れたもの）。 */
   toolErrorFields: z.array(z.object({ field: z.string(), code: z.string() })).optional(),
+  /** 理由に `plain-word` が入る行で見つけた言い換え表の綴り（版31から）。 */
+  plainWordSpellings: z.array(z.string()).optional(),
 })
 export type RejectionRecord = z.infer<typeof rejectionSchema>
 
@@ -120,6 +125,8 @@ export const countedSchema = z.object({
   v: z.number().int().min(MIN_FORMAT_VERSION).max(REPORT_USAGE_FORMAT_VERSION),
   kind: z.literal("counted"),
   reasons: z.array(z.string()),
+  /** 理由に `plain-word` が入る行で見つけた言い換え表の綴り（版31から）。 */
+  plainWordSpellings: z.array(z.string()).optional(),
 })
 export type CountedRecord = z.infer<typeof countedSchema>
 

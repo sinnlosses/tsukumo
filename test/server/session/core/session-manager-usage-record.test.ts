@@ -123,6 +123,7 @@ describe("createSessionManager", () => {
           conclusionNumbersWithoutKeyFigures: false,
           argumentChars: { total: 0, fields: {} },
           inheritedFields: [],
+          predicateCounts: { wagoVerbCount: 0, sahenCount: 0 },
           sessionSummary: undefined,
         },
       ])
@@ -182,6 +183,7 @@ describe("createSessionManager", () => {
         argumentChars: ARGUMENT_CHARS,
         inheritedFields: [],
         toolErrorFields: [],
+        plainWordSpellings: [],
       })
       await waitForBatch()
 
@@ -189,17 +191,18 @@ describe("createSessionManager", () => {
       expect(rejections).toEqual([])
     })
 
-    it("差し戻した report は、種類の名前と時刻・セッションIDだけを差し戻しの行として書く", async () => {
+    it("差し戻した report は、種類の名前と表の綴りと時刻・セッションIDだけを差し戻しの行として書く", async () => {
       const { stub, entries, rejections } = startReportUsageManagerWithStub()
       await waitForBatch()
 
       stub.emit(sessionInfo("claude-session-1"))
       stub.emit({
         kind: "report-rejected",
-        reasons: ["resend", "long-paragraph"],
+        reasons: ["resend", "plain-word"],
         argumentChars: ARGUMENT_CHARS,
         inheritedFields: ["favor"],
         toolErrorFields: [],
+        plainWordSpellings: ["再演"],
       })
       await waitForBatch()
 
@@ -208,10 +211,11 @@ describe("createSessionManager", () => {
           mode: "reject",
           at: 1_000,
           sessionId: "claude-session-1",
-          reasons: ["resend", "long-paragraph"],
+          reasons: ["resend", "plain-word"],
           argumentChars: ARGUMENT_CHARS,
           inheritedFields: ["favor"],
           toolErrorFields: [],
+          plainWordSpellings: ["再演"],
         },
       ])
       expect(entries).toEqual([])
@@ -224,9 +228,10 @@ describe("createSessionManager", () => {
       stub.emit(sessionInfo("claude-session-1"))
       stub.emit({
         kind: "report-counted",
-        reasons: ["long-code"],
+        reasons: ["long-code", "plain-word"],
         argumentChars: ARGUMENT_CHARS,
         inheritedFields: [],
+        plainWordSpellings: ["再演"],
       })
       await waitForBatch()
 
@@ -235,10 +240,11 @@ describe("createSessionManager", () => {
           mode: "count",
           at: 1_000,
           sessionId: "claude-session-1",
-          reasons: ["long-code"],
+          reasons: ["long-code", "plain-word"],
           argumentChars: ARGUMENT_CHARS,
           inheritedFields: [],
           toolErrorFields: [],
+          plainWordSpellings: ["再演"],
         },
       ])
       expect(entries).toEqual([])

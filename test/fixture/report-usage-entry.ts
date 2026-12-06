@@ -72,5 +72,6 @@ export function reportUsageEntry(
     conclusionNumbersWithoutKeyFigures: true,
     argumentChars: { total: 1200, fields: { conclusion: 40, sections: 900 } },
     inheritedFields: ["favor", "closing"],
+    predicateCounts: { wagoVerbCount: 0, sahenCount: 0 },
   }
 }
