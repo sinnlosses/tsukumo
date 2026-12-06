@@ -19,6 +19,12 @@
     color-mix(in srgb, var(--state-warn) 4%, transparent)
   );
 }
+/* 背の低い窓では `#app` が転がって頭を画面の外へ送れるので、1画面からカードの席の上の余白（`.layout-inquiry` の上の余白）を引いた高さまで伸ばす。 */
+@media (max-width: 760px) and (height < 386px) {
+  .pending-ask-card {
+    max-height: calc(100dvh - var(--gutter-region));
+  }
+}
 .pending-ask-card-scroll {
   min-height: var(--pending-ask-question-line);
   overflow-y: auto;

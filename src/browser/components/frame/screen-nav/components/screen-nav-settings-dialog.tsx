@@ -3,7 +3,7 @@
 
 import clsx from "clsx"
 import { Settings, X } from "lucide-react"
-import { Fragment, useState, type ReactElement } from "react"
+import { Fragment, useRef, useState, type ReactElement } from "react"
 
 import {
   SETTING_ENTRIES,
@@ -11,6 +11,7 @@ import {
   SETTING_GROUP_LABEL,
   type SettingEntry,
 } from "../../../../domain/setting-entry.ts"
+import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { Button } from "../../../ui/button/button.tsx"
@@ -163,6 +164,16 @@ function ScreenNavSettingsDialogBody(
   const repositoryName = useWorkflowRepositoryName()
   const [query, setQuery] = useState("")
   const word = query.trim()
+  const faceRef = useRef<HTMLElement>(null)
+  const shownFaceKeyRef = useRef(selected.key)
+
+  // 背の低い窓ではナビと面が1つの窓で転がり、ページを替えても面が窓の外に残る。窓の中に面が収まっていれば何も動かない。
+  useExternalSync(() => {
+    if (shownFaceKeyRef.current !== selected.key) {
+      shownFaceKeyRef.current = selected.key
+      faceRef.current?.scrollIntoView({ block: "nearest" })
+    }
+  }, [selected.key])
 
   return (
     <>
@@ -187,7 +198,7 @@ function ScreenNavSettingsDialogBody(
         </button>
       </header>
       <div className={styles["main"]}>
-        <nav className={styles["nav"]} aria-label="設定の項目">
+        <nav className={styles["nav"]} aria-label="設定の項目" data-searching={word !== ""}>
           <div>
             <TextField
               element="input"
@@ -271,7 +282,7 @@ function ScreenNavSettingsDialogBody(
           </button>
         </nav>
         {word === "" ? (
-          <section className={styles["face"]} aria-label={selected.label}>
+          <section ref={faceRef} className={styles["face"]} aria-label={selected.label}>
             <SelectedFace face={selected} settings={settings} />
           </section>
         ) : (

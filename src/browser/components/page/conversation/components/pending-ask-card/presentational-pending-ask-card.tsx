@@ -1,5 +1,5 @@
 import clsx from "clsx"
-import type { ReactElement } from "react"
+import type { ReactElement, Ref } from "react"
 
 import { CHECK_MARK } from "../../../../../domain/phase-mark.ts"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
@@ -28,13 +28,14 @@ export type PendingAskSheet =
 type ActiveInquiry = Exclude<InquiryModel, { readonly kind: "none" }>
 
 export function PresentationalPendingAskCard(props: {
+  readonly cardRef?: Ref<HTMLElement>
   readonly inquiry: ActiveInquiry
   readonly chips: PendingAskChips
   readonly sheet: PendingAskSheet
   readonly onOpenSheet: (kind: "brief" | "chips") => void
   readonly onCloseSheet: () => void
 }): ReactElement {
-  const { inquiry, chips, sheet } = props
+  const { cardRef, inquiry, chips, sheet } = props
   const subject = inquiry.kind === "question" ? inquiry.header : inquiry.toolName
   const question = questionText(inquiry)
   const hasBrief = inquiry.kind === "question" && inquiry.brief !== undefined
@@ -44,7 +45,7 @@ export function PresentationalPendingAskCard(props: {
 
   return (
     <>
-      <section className={styles["pending-ask-card"]} aria-label="答え待ち">
+      <section ref={cardRef} className={styles["pending-ask-card"]} aria-label="答え待ち">
         <header className={styles["pending-ask-card-head"]}>
           <HeadLead subject={subject} />
           <span className={styles["pending-ask-card-head-end"]}>

@@ -34,6 +34,15 @@
     padding: var(--inset-card);
   }
 }
+/* 背の低い窓ではダイアログの `.main` が面ごと転がるので、面の中では転がさず、下の帯は面の末尾に流す。 */
+@media (max-width: 760px) and (height < 386px) {
+  .face-scroll {
+    flex: none;
+    overflow: visible;
+    mask-image: none;
+    animation: none;
+  }
+}
 .face-title {
   margin: 0 0 var(--space-xs);
 }

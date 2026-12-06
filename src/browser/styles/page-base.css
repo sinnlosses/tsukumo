@@ -32,6 +32,14 @@ body {
     height: 100dvh;
   }
 }
+/* 背の低い窓（境目は narrow-screen.md の「背が低いときの配分」）では頭と答え待ちのカードと入力欄が1画面に収まらないので、
+   `#app` を転がして頭を画面の外へ送れるようにする。
+   文書ではなく `#app` を転がすのは、`html` の `scroll-padding-top`（頭の高さ）を効かせないため。 */
+@media (max-width: 760px) and (height < 386px) {
+  body:has([data-screen="conversation"]) #app {
+    overflow-y: auto;
+  }
+}
 
 /* 要素そのものへの規則。層に入れるので、層なしの CSS（トークン・`*.module.css`）が当てる値に負け、
    Astryx の部品の class（`astryx-base` の層）も上書きしない。 */

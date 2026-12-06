@@ -317,7 +317,7 @@
   }
 }
 
-/* 狭い画面（760px 以下）。上から本文・顔と吹き出し・入力欄の縦の1列にし、転がるのは本文だけにする（答え待ちのカードが無いあいだは、顔と吹き出しを本文の下端に重ねる。末尾の規則）。
+/* 狭い画面（760px 以下）。上から本文・顔と吹き出し・入力欄の縦の1列にし、転がるのは本文だけにする（答え待ちのカードが無いあいだは、顔と吹き出しを本文の下端に重ねる。末尾の規則。背の低い窓は末尾の @media で `#app` も転がす）。
    頭はこの grid の外（画面のナビの中）にあり、`#app` の縦の flex（page-base.css の @media）がその残りの高さをこの grid に渡す。
    サイドバーは出さない（行き先は頭の ≡ から開く面）。
    顔と吹き出し・入力欄は中身なりの高さにし、段が足りないときに縮むのは答え待ちのカードの席だけにする（本文は 28px を残す）。
@@ -392,7 +392,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    padding: var(--space-md) var(--space-md) 0;
+    padding: var(--gutter-region) var(--gutter-region) 0;
   }
   .layout-inquiry:empty {
     display: none;
@@ -444,5 +444,22 @@
 @media (max-width: 760px) and (height < 560px) {
   .layout-grid:has(.layout-inquiry:not(:empty)) .layout-region.layout-left {
     display: none;
+  }
+}
+/* さらに背の低い窓では `#app` が転がり（page-base.css）、頭は器の上で流れて画面の外へ出る。
+   器は残りの高さを取らず、下限 1画面の中身なりにする。本文は `container-type: size` で中身が高さに寄与しないので、
+   カードが無ければ器はちょうど1画面で本文が残りを取り、カードがあれば器が1画面を越えて伸びる。
+   境目の 386px の内訳は narrow-screen.md の「背が低いときの配分」。 */
+@media (max-width: 760px) and (height < 386px) {
+  .layout-grid {
+    flex: none;
+    min-height: 100dvh;
+  }
+  .layout-region.layout-left {
+    display: none;
+  }
+  /* カードが無いときの重ねる規則と同じ選択子で、後ろに置いて上書きする。 */
+  .layout-grid:not(:has(.layout-inquiry:not(:empty))) {
+    --phone-stage-overlap: 0px;
   }
 }

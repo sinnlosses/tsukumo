@@ -165,6 +165,34 @@ test.describe("狭い画面の答え待ちのカード", () => {
     expect(overflow).toEqual({ x: 0, y: 0 })
   })
 
+  test("320x256（400% 拡大相当）では、頭を画面の外へ送り、問いと最初の答えがカードの中に見えて押せ、文書も #app も横に転がらない", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "phone-inquiry-reflow",
+      scene: "phone-inquiry-pick",
+      viewport: "reflow",
+      domRoots: [],
+    })
+    const { page } = room
+    const card = cardOf(page)
+    await card.waitFor()
+    await expect(page.locator('[data-region="main"] [aria-busy="true"]')).toHaveCount(0)
+
+    for (const target of [
+      card.locator('[class*="pending-ask-card-question"]'),
+      card.getByRole("button", { name: /まとめて張り替える/ }),
+    ]) {
+      await expect.poll(() => reachableIn(target, card)).toBe(true)
+    }
+    const overflowX = await page.evaluate(() =>
+      [document.documentElement, document.getElementById("app")].map((element) =>
+        element === null ? -1 : element.scrollWidth - element.clientWidth,
+      ),
+    )
+    expect(overflowX).toEqual([0, 0])
+  })
+
   test("390x844 の複数選択で入力欄にフォーカスし、キーボードのぶん 390x500 に縮めても、問いと「これで答える」「任せる」がカードの中で押せ、最後の選ぶ行へはカードの中を転がして届き、ページはスクロールしない", async ({
     run,
   }) => {

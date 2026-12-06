@@ -265,3 +265,25 @@
     min-height: 0;
   }
 }
+/* 背の低い窓（境目は narrow-screen.md の「背が低いときの配分」）では、入れ子の窓がどちらも読めない高さになるので、
+   ナビと面を中身なりの高さで積んだまま、頭の下の1つの窓（`.main`）だけを転がす。
+   ナビが窓より高くなるので、探す語があるあいだはナビの項目を隠して、結果を探す欄のすぐ下に出す。 */
+@media (max-width: 760px) and (height < 386px) {
+  .main {
+    overflow-y: auto;
+  }
+  .nav {
+    max-height: none;
+    overflow-y: visible;
+  }
+  .nav[data-searching="true"] > :not(:first-child) {
+    display: none;
+  }
+  .face,
+  .results {
+    flex: none;
+  }
+  .results {
+    overflow-y: visible;
+  }
+}

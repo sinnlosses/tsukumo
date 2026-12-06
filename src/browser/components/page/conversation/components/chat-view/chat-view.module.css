@@ -65,6 +65,12 @@
     border-radius: 50%;
   }
 }
+/* 背の低い窓（narrow-screen.md の「背が低いときの配分」）では、仕事の画面の立ち絵の段と同じく畳んでログに高さを渡す。 */
+@media (max-width: 760px) and (height < 386px) {
+  .chat-face-row {
+    display: none;
+  }
+}
 /* 日の区切り。
    日付の字を中央に置くだけで、線は引かない。圧縮の区切り（破線1本・文言なし）と、字の有無で見分ける。
    地・色は時刻と同じ（`ground` の地に `ink-quiet`）。 */
