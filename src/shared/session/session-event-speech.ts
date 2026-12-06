@@ -44,6 +44,17 @@ export type SpeechWordingRejectionReason = (typeof SPEECH_WORDING_REJECTION_REAS
 export type SpeechRejectedEvent = {
   readonly kind: "speech-rejected"
   readonly reason: SpeechWordingRejectionReason
-  /** `reason` が `plain-word` のときだけ、言い換え表の綴り。ほかは空。 */
+  /** `reason` が `plain-word` のときだけ、語彙表の差し戻しの段階の綴り。ほかは空。 */
   readonly plainWordSpellings: readonly string[]
+}
+
+/**
+ * 通したメインの `speak` で、語彙表の計測の段階の語を見つけた記録。サーバの中だけで流れ、`CallReview.pass` が通した呼び出しの `tool-finished` の直後に足す。
+ * 使用記録の口なので、畳み込みの姿は変えず、ブラウザへも配らない。
+ * セリフの文面は持たない。
+ */
+export type SpeechCountedEvent = {
+  readonly kind: "speech-counted"
+  /** 見つけた計測の段階の項目名。空の記録は流さない。 */
+  readonly measuredWordSpellings: readonly string[]
 }

@@ -1,16 +1,19 @@
-// 言い換え表の綴りごとの検出数と、述語の和語率の週ごとの推移と、セリフの語彙の差し戻しの回数。
-// 綴りの分母は綴りを記録した行で、`report` の差し戻しと `counted` の行と、セリフの差し戻しの行は別の表に数える。
+// 語彙表の綴りごとの検出数と、述語の和語率の週ごとの推移と、セリフの語彙の差し戻しの回数。
+// 綴りの分母は綴りを記録した行で、段階（差し戻し・計測）と出どころ（`report`・セリフ）ごとに別の表に数える。
 // 和語率の分母は述語の数を記録した受け付けの行。
 
 import { groupBy, sortBy, sumBy, unique } from "remeda"
 
 import { SPEECH_WORDING_REJECTION_REASONS } from "../../src/shared/session/session-event-speech.ts"
 import { table } from "./count-table.ts"
-import type { SpeechRejectionRow, UsageRecord } from "./report-usage-row.ts"
+import type { SpeechCountRow, SpeechRejectionRow, UsageRecord } from "./report-usage-row.ts"
 
-type PredicateRow = Pick<UsageRecord, "at" | "predicateCounts">
+type AcceptedRow = Pick<UsageRecord, "at" | "predicateCounts" | "measuredWordSpellings">
 
 type SpellingRow = { readonly plainWordSpellings?: readonly string[] }
+
+const REJECTED_SPELLING = "差し戻しの段階の綴り"
+const MEASURED_SPELLING = "計測の段階の項目名"
 
 type WeekPredicateCounts = {
   readonly weekStart: string
@@ -19,13 +22,27 @@ type WeekPredicateCounts = {
 }
 
 export function vocabularySection(
-  records: readonly PredicateRow[],
+  records: readonly AcceptedRow[],
   spellingRows: readonly SpellingRow[],
 ): string {
   return [
-    spellingTable(spellingRows, "差し戻しと counted の"),
+    spellingTable(
+      spellingRows.flatMap(({ plainWordSpellings }) =>
+        plainWordSpellings === undefined ? [] : [plainWordSpellings],
+      ),
+      REJECTED_SPELLING,
+      "差し戻しと counted の",
+    ),
     "",
     weeklyWagoRateTable(records),
+    "",
+    spellingTable(
+      records.flatMap(({ measuredWordSpellings }) =>
+        measuredWordSpellings === undefined ? [] : [measuredWordSpellings],
+      ),
+      MEASURED_SPELLING,
+      "受け付けの",
+    ),
   ].join("\n")
 }
 
@@ -39,30 +56,50 @@ export function speechRejectionSection(rows: readonly SpeechRejectionRow[]): str
       (row) => [row.reason],
     ),
     "",
-    spellingTable(rows, "セリフの差し戻しの"),
+    spellingTable(
+      rows.flatMap(({ plainWordSpellings }) =>
+        plainWordSpellings === undefined ? [] : [plainWordSpellings],
+      ),
+      REJECTED_SPELLING,
+      "セリフの差し戻しの",
+    ),
   ].join("\n")
 }
 
-/** `countedRows` は見出しで行の数の前に置く、数えた行の出どころ（「の」まで）。 */
-function spellingTable(rows: readonly SpellingRow[], countedRows: string): string {
-  const recorded = rows.flatMap((row) =>
-    row.plainWordSpellings === undefined ? [] : [unique(row.plainWordSpellings)],
+/** 通したセリフの計測の段階の項目名ごとの検出数。行は項目名を見つけた `speak` だけが持つ。 */
+export function speechCountSection(rows: readonly SpeechCountRow[]): string {
+  return spellingTable(
+    rows.map((row) => row.measuredWordSpellings),
+    MEASURED_SPELLING,
+    "セリフの計測の",
   )
+}
+
+/**
+ * `spellingsOfRows` は、綴りの欄を記録した行ごとの綴り（欄の無い行は呼ぶ側が除き、分母に入れない）。
+ * `subject` は数える綴りの名前、`countedRows` は見出しで行の数の前に置く、数えた行の出どころ（「の」まで）。
+ */
+function spellingTable(
+  spellingsOfRows: readonly (readonly string[])[],
+  subject: string,
+  countedRows: string,
+): string {
+  const recorded = spellingsOfRows.map((spellings) => unique(spellings))
   if (recorded.length === 0) {
-    return `言い換え表の綴り × 検出した行の数（${countedRows}行）: 該当なし（綴りを記録した行が無い）`
+    return `${subject} × 検出した行の数（${countedRows}行）: 該当なし（綴りを記録した行が無い）`
   }
   const counts = Object.entries(groupBy(recorded.flat(), (spelling) => spelling)).map(
     ([spelling, hits]) => ({ spelling, count: hits.length }),
   )
   return [
-    `言い換え表の綴り × 検出した行の数（綴りを記録した${countedRows}${String(recorded.length)}行のうち。多い順）:`,
+    `${subject} × 検出した行の数（綴りを記録した${countedRows}${String(recorded.length)}行のうち。多い順）:`,
     ...sortBy(counts, [({ count }) => count, "desc"], ({ spelling }) => spelling).map(
       ({ spelling, count }) => `  ${spelling.padEnd(26)} ${String(count).padStart(5)}`,
     ),
   ].join("\n")
 }
 
-function weeklyWagoRateTable(records: readonly PredicateRow[]): string {
+function weeklyWagoRateTable(records: readonly AcceptedRow[]): string {
   const recorded = records.flatMap(({ at, predicateCounts }): readonly WeekPredicateCounts[] =>
     predicateCounts === undefined ? [] : [{ weekStart: weekStartOf(at), ...predicateCounts }],
   )

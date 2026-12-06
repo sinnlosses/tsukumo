@@ -25,6 +25,7 @@ const BATCHED_BY_KIND = {
   "speak-called": true,
   "speak-drawn": false,
   "speech-rejected": false,
+  "speech-counted": false,
   "report-drafting": true,
   "report-draft-component": true,
   report: true,

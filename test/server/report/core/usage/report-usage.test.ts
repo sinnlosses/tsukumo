@@ -426,6 +426,7 @@ describe("reportUsageEntryOf", () => {
       argumentChars: { total: 0, fields: {} },
       inheritedFields: [],
       predicateCounts: { wagoVerbCount: 0, sahenCount: 0 },
+      measuredWordSpellings: [],
     })
   })
 
@@ -550,5 +551,23 @@ describe("reportUsageEntryOf", () => {
     )
 
     expect(entry.predicateCounts).toEqual({ wagoVerbCount: 2, sahenCount: 1 })
+  })
+
+  it("地の文の計測の段階の語は項目名だけを持ち、差し戻しの段階の綴りと許容リストの語と本文は持たない", () => {
+    const paragraph = {
+      kind: "text",
+      text: "架空の札の再演を、呼び出しの後で確かめた。",
+      fold: "",
+      aside: "",
+    }
+    const entry = usageEntryOf(
+      reportOfDrawn({
+        conclusion: "架空の段を絞り込みで並べた。",
+        sections: [{ heading: "", blocks: [paragraph] }],
+      }),
+    )
+
+    expect(entry.measuredWordSpellings).toEqual(["確かめる", "札", "段"])
+    expect(JSON.stringify(entry.measuredWordSpellings)).not.toContain("架空の")
   })
 })

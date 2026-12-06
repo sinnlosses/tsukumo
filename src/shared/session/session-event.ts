@@ -21,6 +21,7 @@ import type { SettingEvent } from "./session-event-setting.ts"
 import type {
   SpeakCalledEvent,
   SpeakDrawnEvent,
+  SpeechCountedEvent,
   SpeechEvent,
   SpeechRejectedEvent,
 } from "./session-event-speech.ts"
@@ -117,6 +118,7 @@ export type SessionEvent =
   | SpeakCalledEvent
   | SpeakDrawnEvent
   | SpeechRejectedEvent
+  | SpeechCountedEvent
   | ReportEvent
   | DelegateEvent
   /** 答え待ちの列が変わった（積まれた・解決した）。 */

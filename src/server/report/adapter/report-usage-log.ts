@@ -16,6 +16,7 @@ import {
   type ReportUsageDriver,
   type ReportUsageRecord,
   reportUsageRecordSchema,
+  speechCountRecordSchema,
   type SpeechRejectionRecord,
   speechRejectionRecordSchema,
 } from "../core/usage/report-usage-record.ts"
@@ -47,7 +48,8 @@ export function createReportUsageLog(
       schema: reportUsageRecordSchema
         .or(reportRejectionRecordSchema)
         .or(reportFollowUpRecordSchema)
-        .or(speechRejectionRecordSchema),
+        .or(speechRejectionRecordSchema)
+        .or(speechCountRecordSchema),
       retentionDays: undefined,
     },
     root,
@@ -102,6 +104,18 @@ export function createReportUsageLog(
     },
     appendSpeechRejection: (entry) => {
       log.append(localDateKey(entry.at), [toSpeechRejectionRecord(entry)])
+    },
+    appendSpeechCount: (entry) => {
+      log.append(localDateKey(entry.at), [
+        {
+          v: REPORT_USAGE_FORMAT_VERSION,
+          kind: "speech-counted",
+          at: isoWithOffset(entry.at),
+          sessionId: entry.sessionId,
+          driver: RECORDED_DRIVER,
+          measuredWordSpellings: entry.measuredWordSpellings,
+        },
+      ])
     },
     ...log.lifecycle,
     flush: () => {
@@ -195,5 +209,6 @@ function toRecord(entry: ReportUsageEntry): ReportUsageRecord {
     inheritedFields: entry.inheritedFields,
     reportSchema: REPORT_SCHEMA,
     predicateCounts: entry.predicateCounts,
+    measuredWordSpellings: entry.measuredWordSpellings,
   }
 }

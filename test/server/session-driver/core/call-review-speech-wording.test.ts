@@ -134,3 +134,38 @@ describe("CallReview のセリフの語彙の差し戻しの記録", () => {
     expect(review.pass(finished("toolu_s1", true))).toEqual([finished("toolu_s1", true)])
   })
 })
+
+describe("CallReview のセリフの計測の段階の語の記録", () => {
+  it("計測の段階の語だけを含む speak は通し、結果の直後に項目名の記録を1件出す", () => {
+    const text = "架空の札を確かめた"
+
+    expect(speak(createCallReview(), "toolu_s1", { text })).toEqual([
+      { kind: "speech", text, expression: "default" },
+      { kind: "speak-drawn" },
+      finished("toolu_s1", false),
+      { kind: "speech-counted", measuredWordSpellings: ["確かめる", "札"] },
+    ])
+  })
+
+  it("計測の記録はセリフの文面を写さない", () => {
+    const passed = speak(createCallReview(), "toolu_s1", { text: "架空の独自の文面の札" })
+
+    expect(passed.filter((event) => event.kind === "speech-counted")).toEqual([
+      { kind: "speech-counted", measuredWordSpellings: ["札"] },
+    ])
+    expect(JSON.stringify(passed.filter((event) => event.kind === "speech-counted"))).not.toContain(
+      "独自の文面",
+    )
+  })
+
+  it("計測の段階の語が無い speak と、差し戻した speak は計測の記録を出さない", () => {
+    const review = createCallReview()
+    const passed = [
+      ...speak(review, "toolu_s1", { text: "架空の札で再演する" }),
+      ...speak(review, "toolu_s2", { text: "架空のセリフ" }),
+    ]
+
+    expect(passed.filter((event) => event.kind === "speech-counted")).toEqual([])
+    expect(passed).toContainEqual(PLAIN_WORD_REJECTED)
+  })
+})

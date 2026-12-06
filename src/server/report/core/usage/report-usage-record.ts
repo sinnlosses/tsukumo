@@ -193,6 +193,8 @@ const acceptedFields = reportShapeTagUsageSchema.unwrap().extend({
   reportSchema: reportSchemaVariantSchema,
   /** 地の文の和語の動詞とサ変の数（版31から）。 */
   predicateCounts: predicateCountsSchema,
+  /** 地の文で見つけた語彙表（`PLAIN_WORDS`）の計測の段階の項目名。空でも持つ（版33から）。 */
+  measuredWordSpellings: z.array(z.string()).readonly(),
 })
 
 /** 受け付けた `report` 1回の記録の行。 */
@@ -236,7 +238,7 @@ export const reportRejectionRecordSchema = z
       .optional(),
     /** 形の検査で落ちた欄の名前と code。`tool-error` の `rejected` の行で、取れたときだけ持つ（版は上げない）。 */
     toolErrorFields: z.array(toolErrorFieldSchema).readonly().optional(),
-    /** 理由に `plain-word` が入る行で、見つけた言い換え表（`PLAIN_WORDS`）の綴り。空なら持たない（版31から）。 */
+    /** 理由に `plain-word` が入る行で、見つけた語彙表（`PLAIN_WORDS`）の差し戻しの段階の綴り。空なら持たない（版31から）。 */
     plainWordSpellings: z.array(z.string()).readonly().optional(),
   })
   .readonly()
@@ -273,9 +275,25 @@ export const speechRejectionRecordSchema = z
     sessionId: z.string(),
     driver: reportUsageDriverSchema,
     reason: z.enum(SPEECH_WORDING_REJECTION_REASONS),
-    /** `reason` が `plain-word` の行で、見つけた言い換え表（`PLAIN_WORDS`）の綴り。空なら持たない。 */
+    /** `reason` が `plain-word` の行で、見つけた語彙表（`PLAIN_WORDS`）の差し戻しの段階の綴り。空なら持たない。 */
     plainWordSpellings: z.array(z.string()).readonly().optional(),
   })
   .readonly()
 
 export type SpeechRejectionRecord = z.infer<typeof speechRejectionRecordSchema>
+
+/**
+ * 通したメインの `speak` で語彙表の計測の段階の語を見つけた1回の記録の行（版33から）。同じファイルに入り、`kind` が `speech-counted`。
+ * 書いてよいのは時刻・セッションID・計測の段階の項目名だけで、セリフの文面は入れない。
+ */
+export const speechCountRecordSchema = z
+  .object({
+    v: z.literal(REPORT_USAGE_FORMAT_VERSION),
+    kind: z.literal("speech-counted"),
+    /** ISO 8601（オフセット付き）。 */
+    at: z.string(),
+    sessionId: z.string(),
+    driver: reportUsageDriverSchema,
+    measuredWordSpellings: z.array(z.string()).readonly(),
+  })
+  .readonly()

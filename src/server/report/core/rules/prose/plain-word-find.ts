@@ -1,4 +1,4 @@
-// レポートの本文から、言い換え表（`PLAIN_WORDS`）の語を見つける。
+// レポートの本文と `speak` のセリフから、語彙表（`PLAIN_WORDS`）の語を段階ごとに見つける。
 
 import type { Nodes } from "mdast"
 
@@ -6,19 +6,20 @@ import type {
   ReportOutline,
   ReportOutlineLeaf,
 } from "../../../../../shared/report/report-outline.ts"
+import { escapeRegExp } from "../../../../../shared/utils/escape-regexp.ts"
 import { markdownTreeOf, type ReportDraft } from "../draft.ts"
-import { PLAIN_WORDS, type PlainWord } from "../plain-word.ts"
+import { ALLOWED_WORDS, PLAIN_WORDS, type PlainWord } from "../plain-word.ts"
 import { proseTexts } from "./sentence.ts"
 
 /**
- * 本文の地の文に出てくる表の綴りを、表の順に返す。同じ箇所は長い綴りにだけ数える。
+ * 本文の地の文に出てくる差し戻しの段階の綴りを、表の順に返す。同じ箇所は長い綴りにだけ数える。
  * 引用・コード・HTML の中は見ない。
  */
 export function plainWordSpellingsIn(
   report: Pick<ReportDraft, "conclusion" | "favor">,
   outline: ReportOutline,
 ): readonly string[] {
-  return plainWordSpellingsOfProse(reportProseSegmentsOf(report, outline))
+  return vocabularyHitsOf(reportProseSegmentsOf(report, outline)).rejected
 }
 
 /** 結論・お願い・見出し・各部品の地の文を、字だけの断片にして返す。引用・コード・HTML は飛ばす。 */
@@ -33,9 +34,22 @@ export function reportProseSegmentsOf(
   return [report.conclusion, report.favor, ...proseOfBlocks].flatMap(proseSegmentsOf)
 }
 
-/** `speak` のセリフの地の文に出てくる表の綴りを、表の順に返す。 */
+/** `speak` のセリフの地の文に出てくる差し戻しの段階の綴りを、表の順に返す。 */
 export function plainWordSpellingsInSpeech(text: string): readonly string[] {
-  return plainWordSpellingsOfProse(proseSegmentsOf(text))
+  return vocabularyHitsOf(proseSegmentsOf(text)).rejected
+}
+
+/** 本文の地の文に出てくる計測の段階の項目名を、表の順に返す。 */
+export function measuredWordSpellingsIn(
+  report: Pick<ReportDraft, "conclusion" | "favor">,
+  outline: ReportOutline,
+): readonly string[] {
+  return vocabularyHitsOf(reportProseSegmentsOf(report, outline)).measured
+}
+
+/** `speak` のセリフの地の文に出てくる計測の段階の項目名を、表の順に返す。 */
+export function measuredWordSpellingsInSpeech(text: string): readonly string[] {
+  return vocabularyHitsOf(proseSegmentsOf(text)).measured
 }
 
 /** 地の文の字だけの断片。引用・コード・HTML は飛ばす。 */
@@ -43,30 +57,68 @@ export function proseSegmentsOf(markdown: string): readonly string[] {
   return segmentsIn(markdownTreeOf(markdown))
 }
 
-function plainWordSpellingsOfProse(prose: readonly string[]): readonly string[] {
-  const initial: { segments: readonly string[]; spellings: readonly string[] } = {
-    segments: prose,
-    spellings: [],
-  }
-  const remaining = PLAIN_WORDS.reduce((state, word: PlainWord) => {
-    const matcher = matcherOf(word)
-    return {
-      segments: state.segments.flatMap((segment) => segment.split(matcher)),
-      spellings: state.segments.some((segment) => segment.split(matcher).length > 1)
-        ? [...state.spellings, word.spelling]
-        : state.spellings,
-    }
-  }, initial)
-  return remaining.spellings
+type Scan = { readonly segments: readonly string[]; readonly spellings: readonly string[] }
+
+const WORD_SEGMENTER = new Intl.Segmenter("ja", { granularity: "word" })
+
+/**
+ * 差し戻しの段階の行 → 許容リストの語 → 計測の段階の行の順に、当たった箇所を断片から切り出す。
+ * 先に切り出した箇所は後の行に数えないので、複合語の綴りに当たった「札」を計測に数えず、許容リストの語も計測に数えない。
+ */
+function vocabularyHitsOf(prose: readonly string[]): {
+  readonly rejected: readonly string[]
+  readonly measured: readonly string[]
+} {
+  const rejected = scan(
+    prose,
+    PLAIN_WORDS.filter((word) => word.stage === "reject"),
+  )
+  const unallowed = ALLOWED_WORDS.reduce<readonly string[]>(
+    (segments, allowed) => segments.flatMap((segment) => segment.split(allowed)),
+    rejected.segments,
+  )
+  const measured = scan(
+    unallowed,
+    PLAIN_WORDS.filter((word) => word.stage === "count"),
+  )
+  return { rejected: rejected.spellings, measured: measured.spellings }
 }
 
-/** 綴りの当たり方。`standalone` の綴りは、前後の字が漢字の箇所を見逃す。 */
-function matcherOf(word: PlainWord): string | RegExp {
-  if (word.standalone !== true) {
-    return word.spelling
+function scan(prose: readonly string[], words: readonly PlainWord[]): Scan {
+  return words.reduce<Scan>(
+    (state, word) => {
+      const pieces = state.segments.map((segment) => cut(segment, word))
+      return {
+        segments: pieces.flat(),
+        spellings: pieces.some((piece) => piece.length > 1)
+          ? [...state.spellings, word.spelling]
+          : state.spellings,
+      }
+    },
+    { segments: prose, spellings: [] },
+  )
+}
+
+/** 断片を、語に当たった箇所で割る。当たれば2つ以上の断片を返す。 */
+function cut(segment: string, word: PlainWord): readonly string[] {
+  switch (word.match) {
+    case "substring":
+      return segment.split(word.spelling)
+    case "standalone":
+      return segment.split(
+        new RegExp(`(?<!\\p{Script=Han})${escapeRegExp(word.spelling)}(?!\\p{Script=Han})`, "u"),
+      )
+    case "word":
+      return [...WORD_SEGMENTER.segment(segment)].reduce<readonly string[]>(
+        (pieces, { segment: piece }) =>
+          piece === word.spelling
+            ? [...pieces, ""]
+            : [...pieces.slice(0, -1), `${pieces.at(-1) ?? ""}${piece}`],
+        [""],
+      )
+    case "stem":
+      return segment.split(word.pattern)
   }
-  const escaped = word.spelling.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")
-  return new RegExp(`(?<!\\p{Script=Han})${escaped}(?!\\p{Script=Han})`, "u")
 }
 
 /** `proseTexts` が数えない、利用者が読む地の文（`note`・`markdown`・`list` の項目の本文と題・`descriptionList` の名前と値・`trace` の行の題と補足）。 */

@@ -9,6 +9,7 @@ import {
   REPORT_USAGE_FORMAT_VERSION,
   reportRejectionRecordSchema,
   reportUsageRecordSchema,
+  speechCountRecordSchema,
   speechRejectionRecordSchema,
 } from "../../../../src/server/report/core/usage/report-usage-record.ts"
 import type { SpeechWordingRejectionReason } from "../../../../src/shared/session/session-event-speech.ts"
@@ -143,6 +144,7 @@ describe("createReportUsageLog", () => {
       "inheritedFields",
       "reportSchema",
       "predicateCounts",
+      "measuredWordSpellings",
     ])
     expect(record).toMatchObject({
       v: REPORT_USAGE_FORMAT_VERSION,
@@ -396,6 +398,35 @@ describe("createReportUsageLog", () => {
         { kind: "rejected", nextCall: { reasons: [], chars: 300 } },
         { sessionId: "claude-session-1" },
       ])
+    })
+  })
+
+  it("計測の段階の語を見つけて通した speak の行は、版・種類・日時・セッションID・駆動・項目名だけを持つ", async () => {
+    const log = createReportUsageLog(root())
+
+    log.appendSpeechCount({
+      at: at(9, 5),
+      sessionId: "claude-session-1",
+      measuredWordSpellings: ["確かめる", "札"],
+    })
+    await log.flush()
+
+    const [record] = readLines("2026-09-22.jsonl")
+    expect(keysOf(record)).toEqual([
+      "v",
+      "kind",
+      "at",
+      "sessionId",
+      "driver",
+      "measuredWordSpellings",
+    ])
+    expect(speechCountRecordSchema.parse(record)).toEqual({
+      v: REPORT_USAGE_FORMAT_VERSION,
+      kind: "speech-counted",
+      at: expect.stringMatching(/^2026-09-22T09:05:00[+-]\d{2}:\d{2}$/),
+      sessionId: "claude-session-1",
+      driver: "sdk",
+      measuredWordSpellings: ["確かめる", "札"],
     })
   })
 

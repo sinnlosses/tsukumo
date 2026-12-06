@@ -4,6 +4,7 @@ import type {
   ReportFollowUpEntry,
   ReportRejectionEntry,
   ReportUsageEntry,
+  SpeechCountEntry,
   SpeechRejectionEntry,
 } from "../../../../src/server/report/core/usage/report-usage.ts"
 import type { ReportSection } from "../../../../src/shared/report/report-block.ts"
@@ -41,12 +42,14 @@ describe("createSessionManager", () => {
       const rejected = collector<ReportRejectionEntry>()
       const followed = collector<ReportFollowUpEntry>()
       const speechRejected = collector<SpeechRejectionEntry>()
+      const speechCounted = collector<SpeechCountEntry>()
       const manager = createSessionManager({
         reportUsageLog: {
           append,
           appendRejection: rejected.append,
           appendFollowUp: followed.append,
           appendSpeechRejection: speechRejected.append,
+          appendSpeechCount: speechCounted.append,
         },
         launchSession: launchWith(stub),
       })
@@ -57,6 +60,7 @@ describe("createSessionManager", () => {
         rejections: rejected.entries,
         followUps: followed.entries,
         speechRejections: speechRejected.entries,
+        speechCounts: speechCounted.entries,
       }
     }
 
@@ -134,6 +138,7 @@ describe("createSessionManager", () => {
           argumentChars: { total: 0, fields: {} },
           inheritedFields: [],
           predicateCounts: { wagoVerbCount: 0, sahenCount: 0 },
+          measuredWordSpellings: [],
           sessionSummary: undefined,
         },
       ])
@@ -228,6 +233,22 @@ describe("createSessionManager", () => {
       ])
       expect(entries).toEqual([])
       expect(rejections).toEqual([])
+    })
+
+    it("計測の段階の語を見つけて通した speak は、項目名と時刻・セッションIDだけを書き、差し戻しの口には渡さない", async () => {
+      const { stub, entries, speechRejections, speechCounts } = startReportUsageManagerWithStub()
+      await waitForBatch()
+
+      stub.emit({ kind: "speech-counted", measuredWordSpellings: ["札"] })
+      stub.emit(sessionInfo("claude-session-1"))
+      stub.emit({ kind: "speech-counted", measuredWordSpellings: ["確かめる", "札"] })
+      await waitForBatch()
+
+      expect(speechCounts).toEqual([
+        { at: 1_000, sessionId: "claude-session-1", measuredWordSpellings: ["確かめる", "札"] },
+      ])
+      expect(speechRejections).toEqual([])
+      expect(entries).toEqual([])
     })
 
     it("差し戻した report は、種類の名前と表の綴りと時刻・セッションIDだけを差し戻しの行として書く", async () => {

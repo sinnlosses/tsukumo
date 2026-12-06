@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  speechCountSection,
   speechRejectionSection,
   vocabularySection,
 } from "../../../scripts/runtime/vocabulary-section.ts"
@@ -31,6 +32,29 @@ describe("語彙の集計", () => {
       expect.stringMatching(/^\s+再演\s+2$/),
       expect.stringMatching(/^\s+傍注\s+1$/),
       expect.stringMatching(/^\s+有界な自律\s+1$/),
+    ])
+  })
+
+  it("計測の段階の項目名は受け付けの行で数え、差し戻しの段階の綴りと別の表に出し、欄の無い旧い行は分母に入れない", () => {
+    const section = vocabularySection(
+      [
+        { at: "2026-12-07T09:00:00+09:00", measuredWordSpellings: ["確かめる", "札"] },
+        { at: "2026-12-07T10:00:00+09:00", measuredWordSpellings: ["確かめる"] },
+        { at: "2026-12-07T11:00:00+09:00", measuredWordSpellings: [] },
+        { at: "2026-12-07T12:00:00+09:00" },
+      ],
+      [{ plainWordSpellings: ["再演"] }],
+    )
+    const [rejected = "", , measured = ""] = section.split("\n\n")
+
+    expect(rejected).toContain("差し戻しの段階の綴り")
+    expect(rejected).not.toContain("確かめる")
+    expect(measured.split("\n")).toEqual([
+      expect.stringContaining(
+        "計測の段階の項目名 × 検出した行の数（綴りを記録した受け付けの3行のうち",
+      ),
+      expect.stringMatching(/^\s+確かめる\s+2$/),
+      expect.stringMatching(/^\s+札\s+1$/),
     ])
   })
 
@@ -142,5 +166,31 @@ describe("セリフの語彙の差し戻しの集計", () => {
       expect.stringMatching(/^\s+plain-word\s+0\s+0\.0%$/),
     ])
     expect(spellings).toContain("（セリフの差し戻しの行）: 該当なし（綴りを記録した行が無い）")
+  })
+})
+
+describe("セリフの計測の段階の集計", () => {
+  const speechCountRow = (measuredWordSpellings: readonly string[]) => ({
+    v: 33,
+    kind: "speech-counted" as const,
+    measuredWordSpellings: [...measuredWordSpellings],
+  })
+
+  it("計測の段階の項目名を、セリフの計測の行で数えて多い順に並べる", () => {
+    expect(
+      speechCountSection([speechCountRow(["札", "確かめる"]), speechCountRow(["札"])]).split("\n"),
+    ).toEqual([
+      expect.stringContaining(
+        "計測の段階の項目名 × 検出した行の数（綴りを記録したセリフの計測の2行のうち",
+      ),
+      expect.stringMatching(/^\s+札\s+2$/),
+      expect.stringMatching(/^\s+確かめる\s+1$/),
+    ])
+  })
+
+  it("記録が無い期間は該当なしと出す", () => {
+    expect(speechCountSection([])).toContain(
+      "（セリフの計測の行）: 該当なし（綴りを記録した行が無い）",
+    )
   })
 })

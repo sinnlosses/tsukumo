@@ -74,6 +74,8 @@ export const recordSchema = z
     pattern: z.string().optional(),
     /** 地の文の和語の動詞とサ変の数（版31から）。 */
     predicateCounts: z.object({ wagoVerbCount: z.number(), sahenCount: z.number() }).optional(),
+    /** 地の文で見つけた語彙表の計測の段階の項目名（版33から）。 */
+    measuredWordSpellings: z.array(z.string()).optional(),
   })
   .and(figureFieldSchema)
 export type UsageRecord = z.infer<typeof recordSchema>
@@ -115,7 +117,7 @@ export const rejectionSchema = z.object({
   nextCall: z.object({ reasons: z.array(z.string()), chars: z.number() }).optional(),
   /** 形の検査で落ちた欄（`tool-error` の行のうち、本文から取れたもの）。 */
   toolErrorFields: z.array(z.object({ field: z.string(), code: z.string() })).optional(),
-  /** 理由に `plain-word` が入る行で見つけた言い換え表の綴り（版31から）。 */
+  /** 理由に `plain-word` が入る行で見つけた語彙表の差し戻しの段階の綴り（版31から）。 */
   plainWordSpellings: z.array(z.string()).optional(),
 })
 export type RejectionRecord = z.infer<typeof rejectionSchema>
@@ -125,7 +127,7 @@ export const countedSchema = z.object({
   v: z.number().int().min(MIN_FORMAT_VERSION).max(REPORT_USAGE_FORMAT_VERSION),
   kind: z.literal("counted"),
   reasons: z.array(z.string()),
-  /** 理由に `plain-word` が入る行で見つけた言い換え表の綴り（版31から）。 */
+  /** 理由に `plain-word` が入る行で見つけた語彙表の差し戻しの段階の綴り（版31から）。 */
   plainWordSpellings: z.array(z.string()).optional(),
 })
 export type CountedRecord = z.infer<typeof countedSchema>
@@ -135,10 +137,18 @@ export const speechRejectionSchema = z.object({
   v: versionSchema,
   kind: z.literal("speech-rejected"),
   reason: z.string(),
-  /** 理由が `plain-word` の行で見つけた言い換え表の綴り。空なら持たない。 */
+  /** 理由が `plain-word` の行で見つけた語彙表の差し戻しの段階の綴り。空なら持たない。 */
   plainWordSpellings: z.array(z.string()).optional(),
 })
 export type SpeechRejectionRow = z.infer<typeof speechRejectionSchema>
+
+/** 語彙表の計測の段階の語を見つけて通したメインの `speak` の行（`kind: "speech-counted"`。版33から）。 */
+export const speechCountSchema = z.object({
+  v: versionSchema,
+  kind: z.literal("speech-counted"),
+  measuredWordSpellings: z.array(z.string()),
+})
+export type SpeechCountRow = z.infer<typeof speechCountSchema>
 
 /** 疑似セッションの印。`driver` を持たない行は `sessionId` が固定の値で見分ける。 */
 const FAKE_SESSION_ID = "fake-session"

@@ -51,6 +51,8 @@ import {
   rejectionSchema,
   keyFiguresRowOf,
   type RejectionRecord,
+  type SpeechCountRow,
+  speechCountSchema,
   type SpeechRejectionRow,
   speechRejectionSchema,
   type UsageRecord,
@@ -63,7 +65,11 @@ import {
   shortTableSection,
 } from "./report-usage-section.ts"
 import { toolErrorFieldSection } from "./tool-error-field-section.ts"
-import { speechRejectionSection, vocabularySection } from "./vocabulary-section.ts"
+import {
+  speechCountSection,
+  speechRejectionSection,
+  vocabularySection,
+} from "./vocabulary-section.ts"
 
 const USAGE = `使い方:
   node scripts/runtime/report-block-usage.ts             # 直近28日
@@ -86,12 +92,14 @@ if (days === "invalid") {
   process.exit(2)
 }
 
-const { records, rejections, counts, speechRejections, fakeCount } = readRecentRecords(
-  reportUsageDir(),
-  days,
-  includeFake,
-)
-if (records.length === 0 && rejections.length === 0 && speechRejections.length === 0) {
+const { records, rejections, counts, speechRejections, speechCounts, fakeCount } =
+  readRecentRecords(reportUsageDir(), days, includeFake)
+if (
+  records.length === 0 &&
+  rejections.length === 0 &&
+  speechRejections.length === 0 &&
+  speechCounts.length === 0
+) {
   process.stdout.write(`直近${String(days)}日の記録が無い（\`~/.tsukumo/report-usage/\` を見た）\n`)
   process.exit(0)
 }
@@ -189,6 +197,8 @@ process.stdout.write("\n\n")
 process.stdout.write(vocabularySection(records, [...rejections, ...counts]))
 process.stdout.write("\n\n")
 process.stdout.write(speechRejectionSection(speechRejections))
+process.stdout.write("\n\n")
+process.stdout.write(speechCountSection(speechCounts))
 process.stdout.write("\n")
 
 /** 今日を含む直近 `dayCount` 日の記録を、日付でファイルを絞って読む（壊れた行は読み飛ばす）。 */
@@ -201,6 +211,7 @@ function readRecentRecords(
   readonly rejections: readonly RejectionRecord[]
   readonly counts: readonly CountedRecord[]
   readonly speechRejections: readonly SpeechRejectionRow[]
+  readonly speechCounts: readonly SpeechCountRow[]
   readonly fakeCount: number
 } {
   const endDate = Temporal.Now.plainDateISO().toString()
@@ -231,6 +242,10 @@ function readRecentRecords(
     speechRejections: raws.flatMap((raw) => {
       const speechRejection = speechRejectionSchema.safeParse(raw)
       return speechRejection.success ? [speechRejection.data] : []
+    }),
+    speechCounts: raws.flatMap((raw) => {
+      const speechCount = speechCountSchema.safeParse(raw)
+      return speechCount.success ? [speechCount.data] : []
     }),
   }
 }

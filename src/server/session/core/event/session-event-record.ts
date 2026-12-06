@@ -110,6 +110,13 @@ export function recordSessionEvent(
       plainWordSpellings: event.plainWordSpellings,
     })
   }
+  if (event.kind === "speech-counted" && state.session.kind !== "starting") {
+    ports.reportUsageLog.appendSpeechCount({
+      at,
+      sessionId: state.session.sessionId,
+      measuredWordSpellings: event.measuredWordSpellings,
+    })
+  }
   if (event.kind === "turn-finished") {
     tally.turnImageRead.clear()
     tally.tokenUsage.finishTurn()

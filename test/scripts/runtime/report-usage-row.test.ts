@@ -7,6 +7,7 @@ import {
   PAST_BLOCK_KINDS,
   recordSchema,
   rejectionSchema,
+  speechCountSchema,
   speechRejectionSchema,
 } from "../../../scripts/runtime/report-usage-row.ts"
 import { REPORT_USAGE_FORMAT_VERSION } from "../../../src/server/report/core/usage/report-usage-record.ts"
@@ -99,6 +100,19 @@ describe("集計が読む記録の形", () => {
     })
   })
 
+  it("計測の段階の項目名の欄が無い行も、欄がある行も読め、欄の無い行は項目名が無いと読む", () => {
+    const past = recordSchema.safeParse({ v: 32, ...acceptedRow, pattern: "answer" })
+    const current = recordSchema.safeParse({
+      v: REPORT_USAGE_FORMAT_VERSION,
+      ...acceptedRow,
+      pattern: "answer",
+      measuredWordSpellings: ["確かめる", "札"],
+    })
+
+    expect(past.success && past.data.measuredWordSpellings).toBeUndefined()
+    expect(current.success && current.data.measuredWordSpellings).toEqual(["確かめる", "札"])
+  })
+
   it("版24までの行の旧い欄の名前（hasBeforeAfterOrImage）と塊の種類（beforeAfter）も、別の名前のまま読める", () => {
     const { hasComparisonOrImage: _renamed, ...rest } = acceptedRow
     const past = recordSchema.safeParse({
@@ -149,5 +163,24 @@ describe("集計が読む記録の形", () => {
     expect(recordSchema.safeParse(speechRejected).success).toBe(false)
     expect(rejectionSchema.safeParse(speechRejected).success).toBe(false)
     expect(countedSchema.safeParse(speechRejected).success).toBe(false)
+  })
+
+  it("セリフの計測の行は、セリフの計測の形にだけ当たり、セリフの差し戻しと report の行には数えない", () => {
+    const speechCounted = {
+      v: REPORT_USAGE_FORMAT_VERSION,
+      kind: "speech-counted",
+      at: "2026-09-22T09:05:00+09:00",
+      sessionId: "claude-session-1",
+      driver: "sdk",
+      measuredWordSpellings: ["確かめる", "札"],
+    }
+
+    expect(speechCountSchema.safeParse(speechCounted).data).toMatchObject({
+      measuredWordSpellings: ["確かめる", "札"],
+    })
+    expect(speechRejectionSchema.safeParse(speechCounted).success).toBe(false)
+    expect(recordSchema.safeParse(speechCounted).success).toBe(false)
+    expect(rejectionSchema.safeParse(speechCounted).success).toBe(false)
+    expect(countedSchema.safeParse(speechCounted).success).toBe(false)
   })
 })

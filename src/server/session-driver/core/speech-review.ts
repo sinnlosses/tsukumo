@@ -10,11 +10,12 @@
 //
 // handler はサブエージェントの呼び出しとメインの呼び出しを見分けられないので、サブエージェントの `speak` も判定に掛かる。
 // サブエージェントの `speak` は `speak-called` にならない（変換が `speech` のまま出す）ので、ここでは預からない。
-// 語彙の差し戻しの記録（`speech-rejected`）は判定のたびに上書きする1枠に預け、預かった `speak-called` の `tool-finished` でだけ取り出す。
+// 語彙の記録（差し戻しの `speech-rejected`・計測の `speech-counted`）は判定のたびに上書きする1枠に預け、預かった `speak-called` の `tool-finished` でだけ取り出す。
 // 形の検査で落ちて handler に届かなかったメインの呼び出しと、同じ応答に並べた複数の `speak` では、別の呼び出しの預けを取り出しうる。
 
 import {
   SPEECH_WORDING_REJECTION_REASONS,
+  type SpeechCountedEvent,
   type SpeechRejectedEvent,
   type SpeechWordingRejectionReason,
 } from "../../../shared/session/session-event-speech.ts"
@@ -27,7 +28,10 @@ import {
 } from "../../report/core/rules/prose.ts"
 import { reportFieldNamesInSpeech } from "../../report/core/rules/prose/field-name-find.ts"
 import { foreignKanjiInSpeech } from "../../report/core/rules/prose/foreign-kanji-find.ts"
-import { plainWordSpellingsInSpeech } from "../../report/core/rules/prose/plain-word-find.ts"
+import {
+  measuredWordSpellingsInSpeech,
+  plainWordSpellingsInSpeech,
+} from "../../report/core/rules/prose/plain-word-find.ts"
 import { judgePhaseMention } from "../../work-plan/core/phase-mention.ts"
 
 /** handler の判定。`rejected` の `text` はそのまま `speak` の戻り値になる。 */
@@ -49,6 +53,7 @@ export type SpeechReview = {
    * 届いたイベントを流してよい並びに変える（メインのイベントだけを渡す）。
    * `speak-called` は同じ `toolUseId` の `tool-finished` まで預かり、`isError` でなければその直前に `speech` として出す。
    * `isError` で、直前の判定が語彙で差し戻していたら、`tool-finished` の直後に `speech-rejected` を出す。
+   * `isError` でなく、直前の判定が計測の段階の語を見つけていたら、`tool-finished` の直後に `speech-counted` を出す。
    * 預かったままターンが終わった呼び出し（結果の届かなかった呼び出し）は、`turn-finished` の直前に出す。
    */
   readonly pass: (event: SessionEvent) => readonly SessionEvent[]
@@ -69,8 +74,8 @@ const ACCEPTED = { kind: "accepted" } as const satisfies SpeechVerdict
 
 type SpeakCalled = Extract<SessionEvent, { readonly kind: "speak-called" }>
 
-/** 判定が `tool-finished` まで預ける記録。`none` は語彙で差し戻さなかった判定。 */
-type HeldRecord = { readonly kind: "none" } | SpeechRejectedEvent
+/** 判定が `tool-finished` まで預ける記録。`none` は語彙で差し戻さず、計測の段階の語も無かった判定。 */
+type HeldRecord = { readonly kind: "none" } | SpeechRejectedEvent | SpeechCountedEvent
 
 const NO_RECORD = { kind: "none" } as const satisfies HeldRecord
 
@@ -140,7 +145,12 @@ export function createSpeechReview(
             return record.kind === "speech-rejected" ? [event, record] : [event]
           }
           news.markDrawn(entry.position)
-          return [entry.call.speech, SPEAK_DRAWN, event]
+          return [
+            entry.call.speech,
+            SPEAK_DRAWN,
+            event,
+            ...(record.kind === "speech-counted" ? [record] : []),
+          ]
         }
         case "turn-finished": {
           const unsettled = held.flatMap(({ call }) => [call.speech, SPEAK_DRAWN])
@@ -155,7 +165,7 @@ export function createSpeechReview(
   }
 }
 
-/** 語彙の検査で最初に当たった理由の差し戻しと、その記録。文面は記録に写さない。 */
+/** 語彙の検査で最初に当たった理由の差し戻しと、その記録。通すなら計測の段階の項目名の記録。文面は記録に写さない。 */
 function judgeWording(text: string): Decision {
   for (const reason of SPEECH_WORDING_REJECTION_REASONS) {
     const check = WORDING_CHECKS[reason]
@@ -171,7 +181,14 @@ function judgeWording(text: string): Decision {
       }
     }
   }
-  return { verdict: ACCEPTED, record: NO_RECORD }
+  const measured = measuredWordSpellingsInSpeech(text)
+  return {
+    verdict: ACCEPTED,
+    record:
+      measured.length === 0
+        ? NO_RECORD
+        : { kind: "speech-counted", measuredWordSpellings: measured },
+  }
 }
 
 /** 新しい事実の無い `speak` を差し戻すときの戻り値。固定の文面だけで、モデルが書いたセリフも画面の状態も写さない。 */
