@@ -6,7 +6,7 @@
 // `React.lazy` と `Suspense` に替えない。
 // store の更新は同期の lane で描かれ、そこで suspend すると React は fallback をその場で出し、本体への差し替えを `setTimeout` で 300ms 間引く。
 
-import { create } from "zustand"
+import { createStore, useStore } from "zustand"
 
 import { useMountEffect } from "../hooks/use-mount-effect.ts"
 
@@ -30,15 +30,16 @@ type DeferredModule<Module> = {
 export function deferredModule<Module>(
   importModule: () => Promise<Module>,
 ): DeferredModule<Module> {
-  const useModuleState = create<DeferredModuleState<Module>>()(() => ({ kind: "loading" }))
+  // `create` にしない。DOM のテストの共通の準備は `create` の store を初期状態へ戻すので、閉包の `loading` と不整合になり、読み込み中のまま固着する。
+  const moduleState = createStore<DeferredModuleState<Module>>()(() => ({ kind: "loading" }))
   let loading: Promise<void> | undefined = undefined
   const load = (): Promise<void> => {
     loading ??= importModule().then(
       (module) => {
-        useModuleState.setState({ kind: "ready", module })
+        moduleState.setState({ kind: "ready", module })
       },
       () => {
-        useModuleState.setState({ kind: "failed" })
+        moduleState.setState({ kind: "failed" })
       },
     )
     return loading
@@ -50,7 +51,7 @@ export function deferredModule<Module>(
       useMountEffect(() => {
         void load()
       })
-      return useModuleState()
+      return useStore(moduleState)
     },
   }
 }

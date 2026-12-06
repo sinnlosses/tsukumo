@@ -1,6 +1,39 @@
 // `dom` の project の `setupFiles`。happy-dom の環境は vitest の設定が作る。
 
+import { act, cleanup } from "@testing-library/react"
 import type { Window } from "happy-dom"
+import { afterEach, vi } from "vitest"
+import type { create, StateCreator, StoreApi } from "zustand"
+
+type StoreReset = { readonly atInitial: () => boolean; readonly reset: () => void }
+
+// zustand の `create` の振る舞いは置換せず、生成した store を生成順に記録するだけ。
+const createdStores = vi.hoisted((): StoreReset[] => [])
+
+vi.mock("zustand", async (importOriginal) => {
+  const actual = await importOriginal<{ readonly create: typeof create }>()
+  const record = <T>(store: StoreApi<T>): StoreApi<T> => {
+    createdStores.push({
+      atInitial: () => store.getState() === store.getInitialState(),
+      reset: () => {
+        store.setState(store.getInitialState(), true)
+      },
+    })
+    return store
+  }
+  const recordingCreate = <T>(initializer?: StateCreator<T>) =>
+    initializer === undefined
+      ? (curried: StateCreator<T>) => record(actual.create(curried))
+      : record(actual.create(initializer))
+  return { ...actual, create: recordingCreate }
+})
+
+afterEach(() => {
+  cleanup()
+  act(() => {
+    resetCreatedStores(createdStores.length + 1)
+  })
+})
 
 // React の act() まわりの警告（テスト環境だと自動検出できない）を止める公式の合図。
 Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true)
@@ -34,4 +67,19 @@ if (typeof Reflect.get(document, "execCommand") !== "function") {
 export function setPageUrl(url: string): void {
   const happyDOM: Window["happyDOM"] = Reflect.get(window, "happyDOM")
   happyDOM.setURL(url)
+}
+
+// モジュール直下の購読がほかの store を更新するので、1巡では収束しないことがある。全 store が初期状態になるまで反復する。
+function resetCreatedStores(roundsLeft: number): void {
+  const changed = createdStores.filter((store) => !store.atInitial())
+  if (changed.length === 0) {
+    return
+  }
+  if (roundsLeft === 0) {
+    throw new Error("zustand の store が、初期化を反復しても初期状態に収束しない")
+  }
+  for (const store of changed) {
+    store.reset()
+  }
+  resetCreatedStores(roundsLeft - 1)
 }

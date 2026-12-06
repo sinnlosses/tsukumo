@@ -183,10 +183,9 @@ store には値だけでなく、React に属さない関数も同じく持た�
 直接購読する（`stores/location-hash.ts`）。
 
 テストで姿を差し込みたいときは `Provider` の代わりに store を直接操作する。`getState()` /
-`setState()` は React の外からも呼べるので、`afterEach` で初期値に戻す（`getInitialState()` を
-`setState(..., true)` で丸ごと入れ直す。会話の姿は `test/browser/session-store.ts` の `putSession` が
-戻してから入れる）
-（`test/browser/features/current-work/current-work.test.tsx`）。
+`setState()` は React の外からも呼べる。初期値への復帰は DOM のテストの共通の準備（`test/dom-setup.ts`）が
+it のたびに行うので、テストファイルに `afterEach` を書かない（`docs/coding-standards/test.md`「置き場所とモック」。会話の姿は
+`test/browser/session-store.ts` の `putSession` が戻してから入れる）。
 
 ### TanStack Query と queryOptions
 

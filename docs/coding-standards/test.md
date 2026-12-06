@@ -28,8 +28,9 @@
   `vi.mock`・`vi.doMock`・`vi.resetModules`・`vi.stubEnv`・`vi.stubGlobal`・`process.chdir`・`process.env` への代入と `delete` を書いたファイルは、
   設定が自動で `node-isolated` project へ移し、隔離したまま走らせる。`vi.mock` はそのファイルの頭に書いてよい。
   `dom` project は、ストアや document の持ち越しで順によって落ちるファイルがあるので隔離したまま走らせる。
+  **描画の後始末（`cleanup()`）と、zustand の `create` が作った store の初期状態への復帰は、共通の準備（`test/dom-setup.ts`）の `afterEach` が it のたびに行う**ので、テストファイルに書かない。
   **`vi.spyOn` の差し替えは設定の `restoreMocks: true` が it のたびに戻す**ので、`afterEach` で `vi.restoreAllMocks()` を書かなくてよい
-  （`test/architecture/test-isolation.test.ts` が設定の有効を確かめる）。`vi.stubGlobal` / `vi.stubEnv` は戻らないので `unstubAllGlobals` / `unstubAllEnvs` を自分で呼ぶ
+  （`test/architecture/test-isolation.test.ts` が設定の有効を確かめ、手書きの後始末の増加を止める。既存は同ファイルの `HAND_WRITTEN_TEARDOWN_FILES`）。`vi.stubGlobal` / `vi.stubEnv` は戻らないので `unstubAllGlobals` / `unstubAllEnvs` を自分で呼ぶ
 - **単体テストのプロセスのタイムゾーンは UTC に固定してある**（単体テストの設定の `test.env.TZ`。
   ホストが JST でも `Temporal.Now.timeZoneId()` は `"UTC"` を返す）。日付の境目を見るテストは、
   オフセットを `+09:00` のように固定せず、`Temporal.Now.timeZoneId()` を基準に時刻を組む。
