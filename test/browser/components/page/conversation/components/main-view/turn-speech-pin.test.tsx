@@ -3,10 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { CharacterView } from "../../../../../../../src/browser/components/page/conversation/components/character-view/character-view.tsx"
-import {
-  MainView,
-  VoiceBand,
-} from "../../../../../../../src/browser/components/page/conversation/components/main-view/main-view.tsx"
+import { MainView } from "../../../../../../../src/browser/components/page/conversation/components/main-view/main-view.tsx"
+import { VoiceBand } from "../../../../../../../src/browser/components/page/conversation/components/voice-band/voice-band.tsx"
 import { LATEST_VIEWED_SPEECH } from "../../../../../../../src/browser/components/page/conversation/domain/pinned-speech.ts"
 import { useViewedSpeech } from "../../../../../../../src/browser/components/page/conversation/stores/viewed-speech.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"

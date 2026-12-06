@@ -3,7 +3,10 @@
 
 /** 画面の領域 → その領域の根の部品ファイル（リポジトリ直下からの相対パス）。 */
 export const E2E_REGION_ROOTS = {
-  main: ["src/browser/components/page/conversation/components/main-view/main-view.tsx"],
+  main: [
+    "src/browser/components/page/conversation/components/main-view/main-view.tsx",
+    "src/browser/components/page/conversation/components/report-outline/report-outline.tsx",
+  ],
   character: [
     "src/browser/components/page/conversation/components/character-view/character-view.tsx",
   ],

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { sessionOutline } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/session-outline-row.ts"
+import { sessionOutline } from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/domain/session-outline-row.ts"
 import type { SessionSwitcherRow } from "../../../../../../../../src/browser/features/session-switcher/session-switcher-row.ts"
 import { checkedSessionId } from "../../../../../../../fixture/session-id.ts"
 

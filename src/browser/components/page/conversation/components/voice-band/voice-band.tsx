@@ -8,7 +8,7 @@ import { createPortal } from "react-dom"
 import { useMountEffect } from "../../../../../hooks/use-mount-effect.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useVoiceBand, type VoiceSeat } from "../../stores/voice-band.ts"
-import styles from "./main-view.module.css"
+import styles from "./voice-band.module.css"
 
 /**
  * レイアウトの差し込み口に置く帯の器。中身は `VoiceBandPortal` が描く。

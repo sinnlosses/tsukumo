@@ -1,0 +1,11 @@
+/* 声の帯。メインビューの領域の外（入力欄のすぐ上）に吹き出し1件ぶんの高さを先に取り、
+   セリフの有無や入れ替わりでメインビューの高さが動かないようにする。
+   左右の余白は流れ（`.turn-card-body`）と同じにして、吹き出しの左端を流れのセリフとそろえる。 */
+.voice-band {
+  box-sizing: border-box;
+  min-block-size: 2.75rem;
+  padding-inline: calc(2 * var(--gutter-region));
+}
+.voice-band [data-speaker="typing"] {
+  inline-size: fit-content;
+}

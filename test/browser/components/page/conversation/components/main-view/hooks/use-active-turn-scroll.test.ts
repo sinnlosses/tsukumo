@@ -15,7 +15,7 @@ const headingState = vi.hoisted(() => {
 })
 
 vi.mock(
-  "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/report-heading.ts",
+  "../../../../../../../../src/browser/components/page/conversation/domain/report-heading.ts",
   () => ({
     readableHeadings: (): HTMLElement[] =>
       headingState.tops.map((top) => {

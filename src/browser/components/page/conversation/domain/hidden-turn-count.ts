@@ -1,6 +1,6 @@
 // やり取りの並びに出していないやり取りの数。やり取りの列と引き出しの「やり取り」の先頭の1行が出す。
 
-import type { SessionRecord } from "../../../../../../../shared/session/session-record.ts"
+import type { SessionRecord } from "../../../../../shared/session/session-record.ts"
 
 /**
  * 集計期間から外したターンの数（`SessionState.droppedTurnCount`）に、記録にあって並びに無い依頼の数を足す。

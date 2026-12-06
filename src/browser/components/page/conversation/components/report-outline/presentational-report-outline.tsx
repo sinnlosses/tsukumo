@@ -21,7 +21,7 @@ import {
   type ReportOutlineRow,
   type ReportOutlineTurnRow,
 } from "./hooks/use-report-outline.ts"
-import styles from "./main-view.module.css"
+import styles from "./report-outline.module.css"
 
 const OUTLINE_LABEL = "やり取り"
 const SESSIONS_LABEL = "セッション"

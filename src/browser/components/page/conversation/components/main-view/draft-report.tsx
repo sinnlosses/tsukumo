@@ -5,7 +5,7 @@ import type { ReactElement } from "react"
 
 import type { MainViewDraft } from "../../../../../../shared/session/main-view-shape.ts"
 import { PendingPaper, Report } from "../../../../../features/report/report.tsx"
-import { REPORT_DRAFT_ATTRIBUTE } from "./domain/report-heading.ts"
+import { REPORT_DRAFT_ATTRIBUTE } from "../../domain/report-heading.ts"
 import { useDraftPop } from "./hooks/use-draft-pop.ts"
 import styles from "./main-view.module.css"
 import { ReportHead } from "./report-head.tsx"

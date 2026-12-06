@@ -13,7 +13,7 @@ import {
   splitMapBoxMention,
   type MapBoxBadgeValue,
 } from "../../../../../../features/architecture-map/map-box-mention.ts"
-import { turnRequestLines } from "./turn-title.ts"
+import { turnRequestLines } from "../../../domain/turn-title.ts"
 
 export type RequestChipTask = {
   readonly id: string

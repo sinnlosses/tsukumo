@@ -15,8 +15,8 @@ import { useSessionSwitcherRequest } from "../../../../../../stores/session-swit
 import { useSession } from "../../../../../../stores/session.ts"
 import { nowEpochMilliseconds } from "../../../../../../utils/clock.ts"
 import { useOutlineSide, type OutlineSide } from "../../../stores/outline-side.ts"
+import { useReportOutlineTurns } from "../../hooks/use-report-outline-turn-list.ts"
 import { sessionOutline, type SessionOutlineSection } from "../domain/session-outline-row.ts"
-import { useReportOutlineTurns } from "./use-report-outline-turn-list.ts"
 import { useSessionDetailPop, type SessionDetailPop } from "./use-session-detail-pop.ts"
 
 /** 開いている詳細。 */

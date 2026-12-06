@@ -20,12 +20,14 @@ import { ChatView, ChatViewProvider } from "./components/chat-view/chat-view.tsx
 import { ConversationLayout } from "./components/conversation-layout/conversation-layout.tsx"
 import { Dispatch } from "./components/dispatch/dispatch.tsx"
 import { LiveAnnouncer } from "./components/live-announcer/live-announcer.tsx"
-import { MainView, ReportOutline, VoiceBand } from "./components/main-view/main-view.tsx"
+import { MainView } from "./components/main-view/main-view.tsx"
 import { PendingAskCard } from "./components/pending-ask-card/pending-ask-card.tsx"
+import { ReportOutline } from "./components/report-outline/report-outline.tsx"
 import {
   RequestedTaskBoard,
   RequestedTaskSheet,
 } from "./components/requested-task-board/requested-task-board.tsx"
+import { VoiceBand } from "./components/voice-band/voice-band.tsx"
 
 type PresentationalConversationProps = {
   readonly chatMode: boolean

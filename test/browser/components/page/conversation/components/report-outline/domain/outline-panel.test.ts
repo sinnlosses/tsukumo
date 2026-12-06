@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import {
   isOutlineCollapsed,
   loadOutlinePanel,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/outline-panel.ts"
+} from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/domain/outline-panel.ts"
 
 const STORAGE_KEY = "tsukumo-outline-panel:v1"
 

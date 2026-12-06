@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from "vitest"
 import {
   useReportOutline,
   type ReportOutlineProps,
-} from "../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-report-outline.ts"
-import { PresentationalReportOutline } from "../../../../../../../src/browser/components/page/conversation/components/main-view/presentational-report-outline.tsx"
+} from "../../../../../../../src/browser/components/page/conversation/components/report-outline/hooks/use-report-outline.ts"
+import { PresentationalReportOutline } from "../../../../../../../src/browser/components/page/conversation/components/report-outline/presentational-report-outline.tsx"
 
 afterEach(() => {
   cleanup()

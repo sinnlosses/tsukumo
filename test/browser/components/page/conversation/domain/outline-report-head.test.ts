@@ -4,7 +4,7 @@ import {
   outlineReportHeadOf,
   REPORT_STEP_ATTRIBUTE,
   REPORT_STEP_FINAL_VALUE,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/outline-report-head.ts"
+} from "../../../../../../src/browser/components/page/conversation/domain/outline-report-head.ts"
 
 function stepOf(tag: "section" | "details", value: string): HTMLElement {
   const step = document.createElement(tag)

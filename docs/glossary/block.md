@@ -185,9 +185,9 @@
 
 ### やり取りの列
 
-- **英語識別子**: `ReportOutline`（部品。`main-view/report-outline.tsx`）/
+- **英語識別子**: `ReportOutline`（部品。`src/browser/components/page/conversation/components/report-outline/report-outline.tsx`）/
   `ReportOutlineEntry`（見出し1つ。`level` は `section`〔`##`〕/ `sub`〔`###`〕）/
-  `OutlineReport`（レポートの行の材料。`main-view/domain/outline-report-row.ts`）
+  `OutlineReport`（レポートの行の材料。`src/browser/components/page/conversation/domain/outline-report-row.ts`）
 - **定義**: **メインビューの左の列**。記録ウィンドウの中のやり取りの一覧と、見ているやり取りのレポートの行・見出しの
   並び（レポート → `##` → `###` の3段）を、本文を押しのける列として置く。押すとそのやり取り・レポートの頭・見出しへスクロールする。名前は「やり取り」
   （以前は「目次」）。頭は「やり取り｜セッション」の切り替えで、セッション側にはこの作業ツリーの今日・昨日のセッションを出す

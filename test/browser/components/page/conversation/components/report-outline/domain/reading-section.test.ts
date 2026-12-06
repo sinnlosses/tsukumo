@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   isScrolledToEnd,
   readHeadingIndexOf,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/reading-section.ts"
+} from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/domain/reading-section.ts"
 
 describe("readHeadingIndexOf", () => {
   const LEVELS = ["section", "sub", "section", "sub"] as const

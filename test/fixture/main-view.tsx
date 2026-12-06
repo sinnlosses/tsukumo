@@ -2,11 +2,9 @@ import { QueryClientProvider } from "@tanstack/react-query"
 import { act, fireEvent, render, screen, type RenderResult } from "@testing-library/react"
 
 import { PhoneVoiceSeat } from "../../src/browser/components/page/conversation/components/character-view/phone-voice-seat.tsx"
-import {
-  MainView,
-  VoiceBand,
-} from "../../src/browser/components/page/conversation/components/main-view/main-view.tsx"
-import { ReportOutline } from "../../src/browser/components/page/conversation/components/main-view/report-outline.tsx"
+import { MainView } from "../../src/browser/components/page/conversation/components/main-view/main-view.tsx"
+import { ReportOutline } from "../../src/browser/components/page/conversation/components/report-outline/report-outline.tsx"
+import { VoiceBand } from "../../src/browser/components/page/conversation/components/voice-band/voice-band.tsx"
 import { useSession } from "../../src/browser/stores/session.ts"
 import type { SessionRecord } from "../../src/shared/session/session-record.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../src/shared/session/session-state.ts"

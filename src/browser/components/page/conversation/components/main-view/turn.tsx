@@ -22,13 +22,14 @@ import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useConversationStreamRows } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { Text } from "../../../../ui/text/text.tsx"
+import { REPORT_STEP_ATTRIBUTE, REPORT_STEP_FINAL_VALUE } from "../../domain/outline-report-head.ts"
 import { useAwaySeam } from "../../stores/away-seam.ts"
 import { useDraftedReports } from "../../stores/drafted-report.ts"
 import { useViewedSpeech } from "../../stores/viewed-speech.ts"
+import { VoiceBandPortal } from "../voice-band/voice-band.tsx"
 import { AnswerPost } from "./answer-post.tsx"
 import { awaySeamOf, type AwaySeam } from "./domain/away-seam.ts"
 import { revealStepIdOf } from "./domain/draft-reveal.ts"
-import { REPORT_STEP_ATTRIBUTE, REPORT_STEP_FINAL_VALUE } from "./domain/outline-report-head.ts"
 import {
   streamGroupsOf,
   streamItemsOf,
@@ -54,7 +55,6 @@ import { QuestionRecord } from "./question-record.tsx"
 import { StepFace } from "./step-face.tsx"
 import { AwaySeamLine, PostRow, SayRow } from "./stream-card.tsx"
 import { TurnFailureBlock } from "./turn-failure-block.tsx"
-import { VoiceBandPortal } from "./voice-band.tsx"
 
 type TurnProps = {
   readonly turn: MainViewTurn

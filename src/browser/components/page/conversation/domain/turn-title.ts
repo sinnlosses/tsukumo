@@ -10,9 +10,9 @@
 import type {
   MainViewRequest,
   MainViewTurn,
-} from "../../../../../../../shared/session/main-view-shape.ts"
-import { clipWithEllipsis } from "../../../../../../../shared/utils/clip-text.ts"
-import { splitMapBoxMention } from "../../../../../../features/architecture-map/map-box-mention.ts"
+} from "../../../../../shared/session/main-view-shape.ts"
+import { clipWithEllipsis } from "../../../../../shared/utils/clip-text.ts"
+import { splitMapBoxMention } from "../../../../features/architecture-map/map-box-mention.ts"
 
 /** 依頼もレポートも題にならないターン（依頼より前の記録で、本文もまだ無い）の題。 */
 const TURN_TITLE_FALLBACK = "（依頼なし）"

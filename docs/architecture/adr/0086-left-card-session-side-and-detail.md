@@ -8,7 +8,7 @@
 
 ## 何が困っていたか
 
-- 左の列の札（`src/browser/components/page/conversation/components/main-view/presentational-report-outline.tsx`。ADR 0058 の「やり取りの列」）には、いまのセッションのやり取りしか出ない。
+- 左の列の札（`src/browser/components/page/conversation/components/report-outline/presentational-report-outline.tsx`。ADR 0058 の「やり取りの列」）には、いまのセッションのやり取りしか出ない。
 - 過去のセッションは、上部の帯の短縮IDの札（`screen-nav-session-tag.tsx`）か ⌘J で開く切り替え画面（`src/browser/components/frame/screen-nav/components/session-switcher.tsx`）からしか見えない。どちらも押すまで何も見えず、「さっきの作業はどこだったか」を開かずに読めない。
 
 ## 利用者が決めたこと（2026-11-24〜25）

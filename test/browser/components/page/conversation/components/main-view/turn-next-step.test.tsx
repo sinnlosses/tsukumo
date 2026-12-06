@@ -27,7 +27,7 @@ vi.mock("../../../../../../../src/browser/features/report/report.tsx", () => ({
 const { Turn } =
   await import("../../../../../../../src/browser/components/page/conversation/components/main-view/turn.tsx")
 const { VoiceBand } =
-  await import("../../../../../../../src/browser/components/page/conversation/components/main-view/voice-band.tsx")
+  await import("../../../../../../../src/browser/components/page/conversation/components/voice-band/voice-band.tsx")
 
 afterEach(() => {
   cleanup()

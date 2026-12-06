@@ -25,7 +25,7 @@ const EXEMPT_FILES = new Map<string, string>([
     "画像を canvas で縮める。DOM の描画が仕事の本体",
   ],
   [
-    "browser/components/page/conversation/components/main-view/domain/outline-geometry.ts",
+    "browser/components/page/conversation/components/report-outline/domain/outline-geometry.ts",
     "DOM の寸法を読むだけの関数を集めた場所",
   ],
 ]) satisfies ReadonlyMap<string, string>

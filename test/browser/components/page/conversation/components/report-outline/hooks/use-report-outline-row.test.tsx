@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   useReportOutline,
   type ReportOutlineProps,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/hooks/use-report-outline.ts"
+} from "../../../../../../../../src/browser/components/page/conversation/components/report-outline/hooks/use-report-outline.ts"
 import { detailBlockClassName } from "../../../../../../../../src/browser/features/report/markdown.tsx"
 import { useReadingSection } from "../../../../../../../../src/browser/stores/reading-section.ts"
 

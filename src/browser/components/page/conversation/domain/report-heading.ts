@@ -1,9 +1,9 @@
 // 本文の DOM から読める見出し（`REPORT_HEADING_TAG` の節と小節）を拾う。
 // 見出しの一覧と読み位置が同じ見出しの並びを数えるために、拾い方を1か所に置く。
 
-import { REVEAL_PENDING_ATTRIBUTE } from "../../../../../../domain/reveal/start-pop.ts"
-import { detailBlockClassName } from "../../../../../../features/report/markdown.tsx"
-import { REPORT_HEADING_TAG } from "../../../../../../features/report/report-heading.tsx"
+import { REVEAL_PENDING_ATTRIBUTE } from "../../../../domain/reveal/start-pop.ts"
+import { detailBlockClassName } from "../../../../features/report/markdown.tsx"
+import { REPORT_HEADING_TAG } from "../../../../features/report/report-heading.tsx"
 
 const HEADING_SELECTOR = `.${detailBlockClassName} :is(${REPORT_HEADING_TAG.section}, ${REPORT_HEADING_TAG.sub})`
 

@@ -13,7 +13,7 @@ import { withoutPhaseTimes } from "../../../../../domain/main-view/main-view-rep
 import { Report } from "../../../../../features/report/report.tsx"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { Disclosure } from "../../../../ui/disclosure/disclosure.tsx"
-import { REPORT_STEP_ATTRIBUTE } from "./domain/outline-report-head.ts"
+import { REPORT_STEP_ATTRIBUTE } from "../../domain/outline-report-head.ts"
 import { ExpandableHead } from "./expandable-head.tsx"
 import { useFavorVisibility } from "./hooks/use-favor-visibility.ts"
 import styles from "./main-view.module.css"

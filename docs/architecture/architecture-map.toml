@@ -662,6 +662,8 @@ purpose = "会話の中身が集まる領域を独立させ、ほかの領域の
 overview = "依頼のブロック・いまの作業・手順の一覧・ターンごとのカード・次の一手の区画・始め方の一覧を縦の流れで描く。レポートの描画は置かれる機能から借りる。"
 paths = [
   "src/browser/components/page/conversation/components/main-view/**",
+  "src/browser/components/page/conversation/components/report-outline/**",
+  "src/browser/components/page/conversation/components/voice-band/**",
   "src/browser/components/page/conversation/components/work-strip/**",
 ]
 links = { adr = [

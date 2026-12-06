@@ -17,8 +17,8 @@ import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { TURN_RESULT_MARKS } from "../../domain/turn-result-mark.ts"
+import { useHiddenTurnCount, useReportOutlineTurns } from "../hooks/use-report-outline-turn-list.ts"
 import { turnSpanLabel, turnSpans, type TurnSpan } from "./domain/turn-span.ts"
-import { useHiddenTurnCount, useReportOutlineTurns } from "./hooks/use-report-outline-turn-list.ts"
 import styles from "./main-view.module.css"
 
 const UNKNOWN_SPAN: TurnSpan = { kind: "unknown" }

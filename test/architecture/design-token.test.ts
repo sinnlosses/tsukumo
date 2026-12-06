@@ -173,7 +173,7 @@ const EXCLUDED_DECLARATION_COUNTS: Readonly<Record<string, number>> = {
   "browser/components/frame/sidebar/components/plan-usage-row.module.css": 1,
   "browser/components/page/achievement/components/diary-book/diary-book.module.css": 3,
   "browser/components/page/conversation/components/dispatch/dispatch.module.css": 1,
-  "browser/components/page/conversation/components/main-view/turn-card/report-outline.css": 1,
+  "browser/components/page/conversation/components/report-outline/report-outline.module.css": 1,
   "browser/components/page/token-usage/components/period-usage-card/period-usage-card.module.css": 1,
   "browser/features/report/renderer/report-notation-prose.css": 1,
   "browser/styles/reduced-motion.css": 1,

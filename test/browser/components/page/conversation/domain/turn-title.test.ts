@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest"
 import {
   turnRequestLines,
   turnTitle,
-} from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/turn-title.ts"
+} from "../../../../../../src/browser/components/page/conversation/domain/turn-title.ts"
 import type {
   MainViewStep,
   MainViewTurn,
-} from "../../../../../../../../src/shared/session/main-view-shape.ts"
+} from "../../../../../../src/shared/session/main-view-shape.ts"
 
 // フィクスチャはすべて手で書いた架空の依頼とレポート（実物の会話は使わない）。
 

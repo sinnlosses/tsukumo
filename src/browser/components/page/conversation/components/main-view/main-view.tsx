@@ -37,6 +37,7 @@ import { type MainViewContent, useMainViewContent } from "../../stores/main-view
 import { useWorkStripSteps } from "../../stores/work-strip-step-list.ts"
 import { useStickToBottom } from "../hooks/use-stick-to-bottom.ts"
 import { Inquiry } from "../inquiry/inquiry.tsx"
+import { VoiceBandPortal } from "../voice-band/voice-band.tsx"
 import { WorkStrip } from "../work-strip/work-strip.tsx"
 import { headNoticeOf, type HeadNoticeAction } from "./domain/head-notice.ts"
 import { headingStepOf, neighborTurnId, turnStepOf } from "./domain/turn-step-key.ts"
@@ -51,11 +52,7 @@ import { VoiceSlotRow } from "./stream-card.tsx"
 import { StreamFloat } from "./stream-float.tsx"
 import { TurnCardHead } from "./turn-card-head.tsx"
 import { Turn } from "./turn.tsx"
-import { VoiceBandPortal } from "./voice-band.tsx"
 import { Welcome } from "./welcome.tsx"
-
-export { ReportOutline } from "./report-outline.tsx"
-export { VoiceBand } from "./voice-band.tsx"
 
 /** 画面に出す中身。`card` は札に載せるターンで、`fresh` は働くあいだの中身から入れ替えたばかりのレポートか。 */
 type ShownView =

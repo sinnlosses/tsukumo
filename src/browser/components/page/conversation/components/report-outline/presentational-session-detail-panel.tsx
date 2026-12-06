@@ -9,7 +9,7 @@ import { Kbd } from "../../../../ui/kbd/kbd.tsx"
 import { Popover } from "../../../../ui/popover/popover.tsx"
 import { SESSION_DETAIL_ATTRIBUTE, type SessionDetailPop } from "./hooks/use-session-detail-pop.ts"
 import type { SessionDetailModel } from "./hooks/use-session-outline.ts"
-import styles from "./main-view.module.css"
+import styles from "./report-outline.module.css"
 
 type PresentationalSessionDetailPanelProps = {
   readonly detail?: SessionDetailModel
