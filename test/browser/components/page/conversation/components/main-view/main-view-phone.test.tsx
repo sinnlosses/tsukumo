@@ -6,6 +6,7 @@ import { useViewedSpeech } from "../../../../../../../src/browser/components/pag
 import { useWorkStripSteps } from "../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
 import { loadMarkdown } from "../../../../../../../src/browser/features/report/markdown.tsx"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
+import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
 import { renderMainView, stepTurn } from "../../../../../../fixture/main-view.tsx"
 import {
   detailRecord,
@@ -116,6 +117,31 @@ describe("MainView（狭い画面のいまの行）", () => {
     stepTurn("[")
 
     expect(nowLine()).toBeNull()
+  })
+})
+
+describe("MainView（狭い画面のお伺い）", () => {
+  const PERMISSION_PENDING = {
+    kind: "permission",
+    id: "ask-perm",
+    toolName: "Bash",
+    input: { command: "echo 架空" },
+    askedAt: 0,
+  } satisfies StampedPendingAsk
+
+  it.each([
+    ["広い", false],
+    ["狭い", true],
+  ] as const)("%s画面で答え待ちがあるとき、本文に札を描くのは広いときだけ", (_name, narrow) => {
+    stubPhoneWidth(narrow)
+
+    renderMainView(
+      [requestRecord({ text: "架空の依頼", turnId: 0 }), speechRecord({ text: "架空の一言目" })],
+      { kind: "running", startedAt: 0 },
+      [PERMISSION_PENDING],
+    )
+
+    expect(screen.queryByRole("region", { name: "お伺い" }) === null).toBe(narrow)
   })
 })
 

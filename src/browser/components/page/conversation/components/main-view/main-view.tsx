@@ -193,7 +193,7 @@ export function MainView(): ReactElement {
                   <VoiceSlotRow voice={shownVoice} speakerName={speakerName} seat={seat} />
                 )}
               </VoiceBandPortal>
-              <Inquiry />
+              {!phoneWidth && <Inquiry actions="inline" />}
             </>
           )}
           {cardTurn !== undefined && (
@@ -256,7 +256,7 @@ export function MainView(): ReactElement {
               )}
               {!viewingPast && (
                 <div className={styles["turn-card-inquiry"]}>
-                  <Inquiry />
+                  {!phoneWidth && <Inquiry actions="inline" />}
                 </div>
               )}
             </article>

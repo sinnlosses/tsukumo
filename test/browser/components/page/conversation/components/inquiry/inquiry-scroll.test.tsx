@@ -62,7 +62,7 @@ const QUESTION_PENDING = {
 
 function renderInquiry(): void {
   putSession({ ...INITIAL_SESSION_STATE, pending: [QUESTION_PENDING] })
-  render(<Inquiry />)
+  render(<Inquiry actions="inline" />)
 }
 
 /** 次の描画まで待つ（札へ連れてくるスクロールは次の描画で走る）。 */

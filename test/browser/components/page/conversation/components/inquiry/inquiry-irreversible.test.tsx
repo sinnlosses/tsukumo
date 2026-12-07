@@ -71,11 +71,11 @@ function renderIrreversible(labels: readonly string[], calls: unknown[]): void {
     },
     (command) => calls.push(command),
   )
-  render(<Inquiry />)
+  render(<Inquiry actions="inline" />)
 }
 
-function card(): HTMLElement {
-  return screen.getByRole("region", { name: "お伺い" })
+function radio(name: RegExp): HTMLElement {
+  return screen.getByRole("radio", { name })
 }
 
 describe("Inquiry の任せるの予告と2段の確定", () => {
@@ -88,37 +88,27 @@ describe("Inquiry の任せるの予告と2段の確定", () => {
     expect(screen.queryByRole("button", { name: /任せる/ })).toBeNull()
   })
 
-  it("戻せない案を選ぶと、注意の行が出て口が「これで確定する」に替わり、⏎ だけでは確定しない", () => {
-    const calls: unknown[] = []
-    renderIrreversible(["A案", "B案"], calls)
+  it("戻せない案を選ぶと、注意の行が出て口が「これで確定する」⇧⏎ に替わり、戻せる案へ選び替えると戻る", () => {
+    renderIrreversible(["A案", "B案"], [])
     expect(screen.queryByText(NOTE)).toBeNull()
 
-    fireEvent.keyDown(card(), { key: "2" })
+    fireEvent.click(radio(/B案/))
     expect(screen.getByText(NOTE)).toBeDefined()
     expect(screen.queryByRole("button", { name: /これで答える/ })).toBeNull()
+    expect(screen.getByRole("button", { name: /これで確定する/ }).textContent).toContain("⇧⏎")
 
-    fireEvent.keyDown(card(), { key: "Enter" })
-    expect(calls).toEqual([])
-
-    fireEvent.keyDown(card(), { key: "Enter", shiftKey: true })
-    expect(calls).toHaveLength(1)
+    fireEvent.click(radio(/A案/))
+    expect(screen.queryByText(NOTE)).toBeNull()
+    expect(screen.getByRole("button", { name: /これで答える/ })).toBeDefined()
   })
 
-  it("2段目の口をクリックすると確定し、戻せる案へ選び替えると1段目に戻る", () => {
+  it("2段目の口をクリックすると確定する", () => {
     const calls: unknown[] = []
     renderIrreversible(["A案", "B案"], calls)
 
-    fireEvent.keyDown(card(), { key: "2" })
-    fireEvent.keyDown(card(), { key: "1" })
-    expect(screen.queryByText(NOTE)).toBeNull()
-    fireEvent.keyDown(card(), { key: "Enter" })
-    expect(calls).toHaveLength(1)
-    cleanup()
-
-    const second: unknown[] = []
-    renderIrreversible(["A案", "B案"], second)
-    fireEvent.keyDown(card(), { key: "2" })
+    fireEvent.click(radio(/B案/))
     fireEvent.click(screen.getByRole("button", { name: /これで確定する/ }))
-    expect(second).toHaveLength(1)
+
+    expect(calls).toHaveLength(1)
   })
 })

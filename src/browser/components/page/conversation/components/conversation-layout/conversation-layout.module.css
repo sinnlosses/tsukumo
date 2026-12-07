@@ -71,7 +71,7 @@
   }
 }
 /* 広い画面で背が低いと、答え待ちの札がメインビューにあるあいだは声の帯の席を畳み、メインビューに回す。
-   札の印は `InquiryCard` の `data-inquiry`。
+   札の印は `Inquiry` の `data-inquiry`。
    境目の 560px は、帯を残したまま札の選択肢2件目の頭まで見える高さ（内訳は inquiry.md の「背の低い広い窓の配分」）。 */
 @media (min-width: 761px) and (height < 560px) {
   .layout-main:has([data-inquiry]) ~ .layout-voice {

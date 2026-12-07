@@ -74,7 +74,7 @@ const PERMISSION = {
 
 function renderInquiry(pending: readonly StampedPendingAsk[]): HTMLElement {
   putSession({ ...INITIAL_SESSION_STATE, pending })
-  render(<Inquiry />)
+  render(<Inquiry actions="inline" />)
   return screen.getByRole("region", { name: "お伺い" })
 }
 

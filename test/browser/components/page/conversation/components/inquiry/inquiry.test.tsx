@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { Inquiry } from "../../../../../../../src/browser/components/page/conversation/components/inquiry/inquiry.tsx"
@@ -58,7 +58,7 @@ const PERMISSION_PENDING = {
 
 function renderInquiry(pending: readonly StampedPendingAsk[], dispatch?: CommandSpy): HTMLElement {
   putSession({ ...INITIAL_SESSION_STATE, pending }, dispatch)
-  const { container } = render(<Inquiry />)
+  const { container } = render(<Inquiry actions="inline" />)
   return container
 }
 
@@ -69,23 +69,6 @@ function card(): HTMLElement {
 describe("Inquiry（メインビューのお伺いのカード）", () => {
   it("答え待ちが無いときは何も描かない", () => {
     expect(renderInquiry([]).innerHTML).toBe("")
-  })
-
-  it("狭い画面（760px 以下）では、答え待ちがあっても本文に札を描かない", () => {
-    const spy = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-      matches: true,
-      media: query,
-      onchange: null,
-      addListener: () => {},
-      removeListener: () => {},
-      addEventListener: () => {},
-      removeEventListener: () => {},
-      dispatchEvent: () => false,
-    }))
-
-    expect(renderInquiry([PERMISSION_PENDING]).innerHTML).toBe("")
-
-    spy.mockRestore()
   })
 
   it("カードがビューポートに見えているかを観測して store に写し、カードが消えると見えているに戻す", () => {
@@ -127,42 +110,6 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
     expect(screen.getByText("echo 架空")).toBeDefined()
     expect(screen.getByRole("radio", { name: /許可/ })).toBeDefined()
     expect(screen.getByRole("radio", { name: /拒否/ })).toBeDefined()
-  })
-
-  it("札にフォーカスがあるとき、数字キーで選び Enter で答える", () => {
-    const calls: unknown[] = []
-    renderInquiry([PERMISSION_PENDING], (command) => calls.push(command))
-
-    fireEvent.keyDown(card(), { key: "2" })
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: /拒否/ }).checked).toBe(true)
-    fireEvent.keyDown(card(), { key: "Enter" })
-
-    expect(calls).toEqual([
-      { procedure: "session.answer", id: "ask-perm", answer: { kind: "deny" } },
-    ])
-  })
-
-  it("選ぶ前の Enter と、修飾キーつきの数字は何もしない", () => {
-    const calls: unknown[] = []
-    renderInquiry([questionPending([question()])], (command) => calls.push(command))
-
-    fireEvent.keyDown(card(), { key: "Enter" })
-    fireEvent.keyDown(card(), { key: "1", metaKey: true })
-
-    expect(calls).toEqual([])
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: /A案/ }).checked).toBe(false)
-  })
-
-  it("複数選択の質問は、数字キーで入り切りする", () => {
-    renderInquiry([questionPending([question({ multiSelect: true })])])
-
-    for (const key of ["1", "2", "1"]) {
-      fireEvent.keyDown(card(), { key })
-    }
-
-    expect(
-      screen.getAllByRole<HTMLInputElement>("checkbox").map((checkbox) => checkbox.checked),
-    ).toEqual([false, true])
   })
 
   it("ラベル末尾の (Recommended) は「おすすめ」のバッジになり、字からは外れる", () => {
@@ -215,18 +162,6 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
     expect(screen.queryByRole("button", { name: /^任せる/ })).toBeNull()
   })
 
-  it("広げた板で最後の問を「任せる」と、答えを送って板が閉じる", () => {
-    const calls: unknown[] = []
-    renderInquiry([questionPending([question()])], (command) => calls.push(command))
-
-    fireEvent.click(screen.getByRole("button", { name: "広げる" }))
-    const board = screen.getByRole("dialog", { name: "お伺い（広げた板）" })
-    fireEvent.click(within(board).getByRole("button", { name: /^任せる/ }))
-
-    expect(calls).toHaveLength(1)
-    expect(screen.queryByRole("dialog", { name: "お伺い（広げた板）" })).toBeNull()
-  })
-
   it("質問が2件あると1問ずつ出し、「戻る」と「次へ」で行き来する", () => {
     const calls: unknown[] = []
     renderInquiry(
@@ -253,7 +188,7 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
     expect(screen.getByText(/1 \/ 2/)).toBeDefined()
   })
 
-  it("サーバと切れているあいだ、選んだ印は残り、「これで答える」「任せる」と Enter では送らない。繋ぎ直すと送る", () => {
+  it("サーバと切れているあいだ、選んだ印は残り、「これで答える」「任せる」は押せず理由を出す。繋ぎ直すと送る", () => {
     const calls: unknown[] = []
     renderInquiry([questionPending([question()])], (command) => calls.push(command))
     fireEvent.click(screen.getByText("A案"))
@@ -269,7 +204,6 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
       expect(button.title).toBe("サーバとつながっていません")
       fireEvent.click(button)
     }
-    fireEvent.keyDown(card(), { key: "Enter" })
     expect(calls).toEqual([])
 
     act(() => {
@@ -284,40 +218,6 @@ describe("Inquiry（メインビューのお伺いのカード）", () => {
         answer: { kind: "answers", answers: [{ kind: "chosen", labels: ["A案"] }] },
       },
     ])
-  })
-
-  it("サーバと切れているあいだも許可要求は数字キーで選べ、Enter では送らない", () => {
-    const calls: unknown[] = []
-    renderInquiry([PERMISSION_PENDING], (command) => calls.push(command))
-    act(() => {
-      useSession.getState().setConnection("closed")
-    })
-
-    fireEvent.keyDown(card(), { key: "2" })
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: /拒否/ }).checked).toBe(true)
-    fireEvent.keyDown(card(), { key: "Enter" })
-    expect(calls).toEqual([])
-
-    act(() => {
-      useSession.getState().setConnection("open")
-    })
-    fireEvent.keyDown(card(), { key: "Enter" })
-    expect(calls).toEqual([
-      { procedure: "session.answer", id: "ask-perm", answer: { kind: "deny" } },
-    ])
-  })
-
-  it("待っている時間を頭に出す", () => {
-    const clock = vi
-      .spyOn(Temporal.Now, "instant")
-      .mockReturnValue(Temporal.Instant.fromEpochMilliseconds(42_000))
-    try {
-      renderInquiry([PERMISSION_PENDING])
-
-      expect(screen.getByText(/待って 0:42/)).toBeDefined()
-    } finally {
-      clock.mockRestore()
-    }
   })
 
   it("フォーカスを移す合図が来たら、最初の選択肢へフォーカスを移す", () => {
@@ -387,7 +287,7 @@ describe("Inquiry の添え書きと詳細のサーフェス", () => {
         },
       ],
     })
-    render(<Inquiry />)
+    render(<Inquiry actions="inline" />)
   }
 
   it("選択肢の行に description の1行を出し、図も preview も無い質問では詳細の欄も案内も2列も出さない", () => {

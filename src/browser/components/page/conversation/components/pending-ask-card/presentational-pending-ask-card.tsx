@@ -4,7 +4,7 @@ import type { ReactElement, Ref } from "react"
 import { CHECK_MARK } from "../../../../../domain/phase-mark.ts"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
 import type { InquiryLink, InquiryModel, InquiryOptionRow } from "../../domain/inquiry-answer.ts"
-import { InquiryCard } from "../inquiry/inquiry.tsx"
+import { Inquiry } from "../inquiry/inquiry.tsx"
 import type { PendingAskChips } from "./domain/pending-ask-chip-list.ts"
 import styles from "./pending-ask-card.module.css"
 
@@ -142,7 +142,7 @@ export function PresentationalPendingAskCard(props: {
             : { kind: "none" }
         }
       >
-        {sheet.kind === "brief" && <InquiryCard actions="none" />}
+        {sheet.kind === "brief" && <Inquiry actions="none" />}
         {sheet.kind === "chips" && (
           <ul className={styles["pending-ask-card-chips"]}>
             {chips.all.map((chip) => (

@@ -37,7 +37,7 @@ function renderInquiry(countCommit: () => void): void {
   render(
     <>
       <Profiler id="inquiry" onRender={countCommit}>
-        <Inquiry />
+        <Inquiry actions="inline" />
       </Profiler>
       <RecordCount />
     </>,

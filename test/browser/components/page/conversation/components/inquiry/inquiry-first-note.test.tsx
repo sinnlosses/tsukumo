@@ -70,7 +70,7 @@ function savedNotes(): unknown {
 
 describe("お伺いの初回の説明", () => {
   it("「確かめた」「確度」の説明を初回だけ1行で出し、「分かった」で次から出さない", () => {
-    const { container } = render(<Inquiry />)
+    const { container } = render(<Inquiry actions="inline" />)
 
     expect(container.querySelector("[data-first-note='inquiry-terms']")?.textContent).toContain(
       "「確度」はおすすめへの自信の程度",
@@ -85,7 +85,7 @@ describe("お伺いの初回の説明", () => {
 
   it("見たあとも、印のツールチップと aria-description で同じ説明が読める", () => {
     useFirstNoteSeen.getState().markSeen("inquiry-terms")
-    render(<Inquiry />)
+    render(<Inquiry actions="inline" />)
 
     const mark = screen.getByText("確度 中")
     expect(mark.getAttribute("title")).toContain("おすすめへの自信の程度")
@@ -96,7 +96,7 @@ describe("お伺いの初回の説明", () => {
   it("読み込み直したあとも、見た説明は出ない", () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(["inquiry-terms"]))
     useFirstNoteSeen.setState({ seen: loadSeenFirstNotes() })
-    const { container } = render(<Inquiry />)
+    const { container } = render(<Inquiry actions="inline" />)
 
     expect(container.querySelector("[data-first-note]")).toBeNull()
   })
