@@ -85,6 +85,16 @@ export function toSystemPromptMode(
   }
 }
 
+/** 常設の規約。仕事モードで人格と姿の節のあとに、この順で毎回載る。 */
+export const WORK_RULE_PROMPTS = [
+  SPEECH_CADENCE_PROMPT,
+  WORK_PLAN_PROMPT,
+  REPORT_NOTATION_PROMPT,
+  QUESTION_NOTATION_PROMPT,
+  VOCABULARY_RULE_PROMPT,
+  DENIAL_MANNER_PROMPT,
+] as const satisfies readonly string[]
+
 /**
  * `systemPrompt` の append を組み立てる。人格 → 姿の絵のパス → tsukumo 側の規約 → 記憶の順で、空の節は落として `\n\n` でつなぐ。
  * 規約（機械的な決まりごと）を人格の後ろに置くのは、人格の文章に埋もれさせないため。
@@ -113,15 +123,7 @@ export function takeSystemPromptAppend(seed: SystemPromptSeed): string {
  */
 function modeParts(mode: SystemPromptMode): readonly string[] {
   if (mode.kind === "work") {
-    return [
-      SPEECH_CADENCE_PROMPT,
-      WORK_PLAN_PROMPT,
-      REPORT_NOTATION_PROMPT,
-      QUESTION_NOTATION_PROMPT,
-      VOCABULARY_RULE_PROMPT,
-      DENIAL_MANNER_PROMPT,
-      ...workMemoryPromptParts(mode.memory),
-    ]
+    return [...WORK_RULE_PROMPTS, ...workMemoryPromptParts(mode.memory)]
   }
   return [CHAT_MANNER_PROMPT, ...takeChatMemoryPromptParts(mode.memory)]
 }

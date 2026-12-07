@@ -32,7 +32,7 @@
 足した分だけ全ターンの文脈を押す。そこで字数に上限を掛け、**足すなら何かを削る**を規則にする。
 
 - 上限の値は `scripts/shared/addition-budget.ts` の `AGENTS_MD_LIMIT`・`RULES_TOTAL_LIMIT`・`SYSTEM_PROMPT_TOTAL_LIMIT`・`TASK_WRITING_LIMIT`・`IMPLEMENTER_BRIEF_LIMIT`・`REPORT_INPUT_SCHEMA_MAX_CHARS` が持つ。字数は文字数（`[...text].length`）で数える
-- 上限を掛けるのは、上の2つと、systemPrompt の規約（`SPEECH_CADENCE_PROMPT`・`WORK_PLAN_PROMPT`・`REPORT_NOTATION_PROMPT`・`QUESTION_NOTATION_PROMPT`・`VOCABULARY_RULE_PROMPT`）の合計、`report` の引数の schema、`docs/workflow/task-writing.md`、実装役が毎件読む `implementer-brief.md`。`implementer-brief.md` は submodule の中なので読むだけで、縮めるのは tsukumo-plugins 側
+- 上限を掛けるのは、上の2つと、systemPrompt の常設の規約（`src/server/system-prompt/core/system-prompt.ts` の `WORK_RULE_PROMPTS`）の合計、`report` の引数の schema、`docs/workflow/task-writing.md`、実装役が毎件読む `implementer-brief.md`。`implementer-brief.md` は submodule の中なので読むだけで、縮めるのは tsukumo-plugins 側
 - 値の置き方: 毎歩の文脈に載るもの（systemPrompt の規約・schema・`AGENTS.md`・`.claude/rules/`・`implementer-brief.md`）は縮める側に置き、いまの字数を下回ってもよい。たまにしか読まれないもの（`task-writing.md`）は丸めた値に置く。足すたびに上限を「いま＋少し」へ上げない
 - 増やしたいときは何かを削る。出し先の梯子は
   hook・検査 → スクリプト → スキル → サブエージェント → 常設の文章（右へ行くほど常に載る）
