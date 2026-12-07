@@ -8,7 +8,7 @@ import type { ReactElement, ReactNode } from "react"
 import { acquireOverlay } from "../../../hooks/open-overlay.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 
-type DialogBackdrop = "dim" | "deep" | "veil" | "sheet" | "clear"
+type DialogBackdrop = "dim" | "clear"
 
 /**
  * 置き方。`auto` は部品が置き方を持たない（中央寄せか、`className` の CSS で置く）。
@@ -28,12 +28,8 @@ export type DialogProps = {
   readonly children: ReactNode
 }
 
-// 覆いの濃さだけの違い（deep・veil・sheet）は Astryx の覆いに寄せる。覆わない `clear` だけがテーマの variant。
 const BACKDROP_VARIANT = {
   dim: "standard",
-  deep: "standard",
-  veil: "standard",
-  sheet: "standard",
   clear: "clear",
 } satisfies Record<DialogBackdrop, DialogVariant>
 

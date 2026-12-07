@@ -85,7 +85,7 @@ function DecisionRow(props: {
             </div>
           )}
         </div>
-        <Badge tone={badge.tone} shape="pill" className={styles["decisions-by"]}>
+        <Badge tone={badge.tone} className={styles["decisions-by"]}>
           {badge.label}
         </Badge>
       </div>

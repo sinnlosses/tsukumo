@@ -197,7 +197,6 @@ function StreamSpeech(props: StreamSpeechProps): ReactElement {
 function EntryFace(props: { readonly children: ReactNode }): ReactElement {
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="xl"

@@ -10,7 +10,6 @@ export function SuggestionFrame(props: { readonly children: ReactNode }): ReactE
   return (
     <div className={styles["dispatch-suggestions"]}>
       <Surface
-        element="div"
         tone="ground"
         space="none"
         radius="md"

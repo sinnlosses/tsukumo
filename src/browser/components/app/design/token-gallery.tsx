@@ -80,7 +80,7 @@ function TokenTable(props: {
       wrap="nowrap"
       className=""
     >
-      <Heading level={3} size="subheading" tone="ink" weight="bold" className="">
+      <Heading level={3} tone="ink" weight="bold" className="">
         {props.title}
       </Heading>
       <div className={styles["design-token-scroll"]}>

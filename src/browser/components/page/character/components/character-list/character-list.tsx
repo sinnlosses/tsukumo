@@ -26,7 +26,7 @@ export function CharacterList(props: { readonly onCreate: () => void }): ReactEl
   return (
     <nav className={styles["character-list"]} aria-label="キャラクター一覧">
       <div className={styles["character-list-heading"]}>
-        <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+        <Heading level={2} tone="inherit" weight="bold" className="">
           キャラクター
         </Heading>
         <Text element="span" size="action" tone="ink-quiet" weight="inherit" className="">

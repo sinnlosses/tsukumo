@@ -29,7 +29,7 @@ export function DiaryBook({
     <Dialog
       open={open}
       ariaLabel={dialogLabel}
-      backdrop="deep"
+      backdrop="dim"
       placement={{ kind: "auto" }}
       onClose={onClose}
       className={styles["diary-book"]}

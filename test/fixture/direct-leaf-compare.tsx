@@ -62,7 +62,6 @@ function foldIntendedDifferences(html: string): string {
       element.classList.add("report-cell-status")
     }
     element.removeAttribute("data-tone")
-    element.removeAttribute("data-shape")
     element.removeAttribute("data-variant")
   }
   for (const element of root.querySelectorAll("[class*='report-cell-status-']")) {

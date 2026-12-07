@@ -26,7 +26,7 @@ export function Welcome(): ReactElement {
   return (
     <div className={styles["welcome"]}>
       <div className={styles["head"]}>
-        <Heading level={2} size="heading" tone="ink" weight="bold" className={styles["title"]}>
+        <Heading level={2} tone="ink" weight="bold" className={styles["title"]}>
           {TITLE}
         </Heading>
         {!hasCards && (

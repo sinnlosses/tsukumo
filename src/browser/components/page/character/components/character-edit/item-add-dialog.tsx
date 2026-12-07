@@ -37,7 +37,6 @@ export function ItemAddDialog(props: { readonly dialog: OpenDialog }): ReactElem
       className={styles["character-create-dialog"]}
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="xl"
@@ -46,14 +45,13 @@ export function ItemAddDialog(props: { readonly dialog: OpenDialog }): ReactElem
       >
         <Heading
           level={2}
-          size="heading"
           tone="inherit"
           weight="bold"
           className={styles["character-create-heading"]}
         >
           アイテムを足す
         </Heading>
-        <Field variant="form" id="character-item-add-name" label="名前" hint={undefined}>
+        <Field id="character-item-add-name" label="名前" hint={undefined}>
           <TextField
             element="input"
             id="character-item-add-name"
@@ -63,7 +61,7 @@ export function ItemAddDialog(props: { readonly dialog: OpenDialog }): ReactElem
             onChange={setName}
           />
         </Field>
-        <Field variant="form" id="character-item-add-image" label="画像" hint={undefined}>
+        <Field id="character-item-add-image" label="画像" hint={undefined}>
           <input
             id="character-item-add-image"
             type="file"

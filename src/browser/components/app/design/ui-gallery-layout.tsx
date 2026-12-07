@@ -136,7 +136,7 @@ export function LayoutGroups(): ReactElement {
 
 function Cell(props: { readonly children: ReactNode }): ReactElement {
   return (
-    <Surface element="div" tone="raised" space="sm" radius="md" shadow="none" className="">
+    <Surface tone="raised" space="sm" radius="md" shadow="none" className="">
       <Text element="span" size="secondary" tone="ink" weight="normal" className="">
         {props.children}
       </Text>

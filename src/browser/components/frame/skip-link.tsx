@@ -10,7 +10,6 @@ export function SkipLink(): ReactElement {
   const requestFocus = useComposerFocus((state) => state.requestFocus)
   return (
     <Surface
-      element="div"
       tone="ground"
       space="none"
       radius="md"

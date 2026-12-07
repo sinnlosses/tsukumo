@@ -19,7 +19,6 @@ export function TaskBoardSearch(props: {
   return (
     <label className={styles["task-board-search-label"]}>
       <Surface
-        element="div"
         tone="ground"
         space="none"
         radius="md"

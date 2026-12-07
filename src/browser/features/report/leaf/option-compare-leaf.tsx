@@ -114,7 +114,7 @@ function OptionColumn(props: {
             <InlineCodeText text={option.name} />
           </Text>
           {option.verdict !== undefined && (
-            <Badge tone={VERDICT_BADGES[option.verdict].tone} shape="pill" className="">
+            <Badge tone={VERDICT_BADGES[option.verdict].tone} className="">
               {VERDICT_BADGES[option.verdict].label}
             </Badge>
           )}
@@ -146,7 +146,6 @@ function OptionColumn(props: {
     >
       {option.verdict === "recommend" || option.verdict === "adopt" ? (
         <Surface
-          element="div"
           tone="accent"
           space="none"
           radius="lg"

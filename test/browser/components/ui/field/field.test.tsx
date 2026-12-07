@@ -10,7 +10,6 @@ afterEach(() => {
 })
 
 const BASE_PROPS = {
-  variant: "form",
   id: "dummy-field",
   label: "ダミーの名札",
   hint: undefined,

@@ -7,10 +7,7 @@ import type { ReactElement, ReactNode } from "react"
 
 import styles from "./field.module.css"
 
-type FieldVariant = "form" | "confirm"
-
 export type FieldProps = {
-  readonly variant: FieldVariant
   readonly id: string
   readonly label: string
   /** ヒントの字。無いときは `undefined`。 */

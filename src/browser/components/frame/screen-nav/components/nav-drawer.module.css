@@ -1,6 +1,6 @@
 /* 狭い画面（760px 以下）の頭の ≡ と、押すと右から出る引き出し。
    値は見本 `docs/history/mockup/phone-layout-2026-10-09/PHONE-1.dc.html` の2枚目の inline style を `theme.css` のトークンに写したもの。
-   覆いは `<Dialog backdrop="veil">` が持つ。 */
+   覆いは `<Dialog backdrop="dim">` が持つ。 */
 
 @media (max-width: 760px) {
   .nav-drawer-toggle {

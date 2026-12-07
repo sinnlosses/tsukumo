@@ -95,7 +95,7 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
       onKeyDown={returnOnKey}
     >
       <div className={styles["next-steps-head"]}>
-        <Heading level={3} size="subheading" tone="ink" weight="bold" className="">
+        <Heading level={3} tone="ink" weight="bold" className="">
           {TITLE}
         </Heading>
         <Text

@@ -52,7 +52,6 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
       className={styles["character-create-dialog"]}
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="xl"
@@ -61,7 +60,6 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
       >
         <Heading
           level={2}
-          size="heading"
           tone="inherit"
           weight="bold"
           className={styles["character-create-heading"]}
@@ -69,7 +67,6 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
           プロフィールを設定する
         </Heading>
         <Field
-          variant="form"
           id="character-persona-edit-body"
           label="本文"
           hint={

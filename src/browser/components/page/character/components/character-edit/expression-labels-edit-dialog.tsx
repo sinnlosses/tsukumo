@@ -54,7 +54,6 @@ export function ExpressionLabelsEditDialog(props: ExpressionLabelsEditDialogProp
       className={styles["character-create-dialog"]}
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="xl"
@@ -63,7 +62,6 @@ export function ExpressionLabelsEditDialog(props: ExpressionLabelsEditDialogProp
       >
         <Heading
           level={2}
-          size="heading"
           tone="inherit"
           weight="bold"
           className={styles["character-create-heading"]}
@@ -77,7 +75,7 @@ export function ExpressionLabelsEditDialog(props: ExpressionLabelsEditDialogProp
           {props.rows.map((row) => {
             const id = `character-expression-label-${row.expression}`
             return (
-              <Field key={row.expression} variant="form" id={id} label={row.role} hint={undefined}>
+              <Field key={row.expression} id={id} label={row.role} hint={undefined}>
                 <TextField
                   element="input"
                   id={id}

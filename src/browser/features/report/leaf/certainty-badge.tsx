@@ -21,7 +21,7 @@ const CERTAINTIES = {
 export function CertaintyBadge(props: { readonly certainty: Certainty }): ReactElement {
   const { mark, label, tone } = CERTAINTIES[props.certainty]
   return (
-    <Badge tone={tone} shape="square" className={styles["verdict-badge"]}>
+    <Badge tone={tone} className={styles["verdict-badge"]}>
       <span className={textLeafClassNames.claimMark} aria-hidden="true">
         {mark}
       </span>

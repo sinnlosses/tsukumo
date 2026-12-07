@@ -33,7 +33,6 @@ export function CurrentWorkList(props: CurrentWorkListProps): ReactElement {
       role="region"
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="md"

@@ -208,7 +208,6 @@ function TaskDependency(props: {
     return (
       <li>
         <Surface
-          element="div"
           tone="ground"
           space="none"
           radius="md"
@@ -226,7 +225,6 @@ function TaskDependency(props: {
   return (
     <li>
       <Surface
-        element="div"
         tone="ground"
         space="none"
         radius="md"

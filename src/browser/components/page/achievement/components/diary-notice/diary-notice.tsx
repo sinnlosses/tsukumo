@@ -23,7 +23,6 @@ export function DiaryNotice(): ReactElement | undefined {
 
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="xl"

@@ -29,13 +29,8 @@ describe("Divider", () => {
   it.each([
     ["strong", "strong"],
     ["soft", "subtle"],
-    ["quiet", "subtle"],
   ] as const)("tone: %s は Astryx の variant: %s へ写る", (tone, variant) => {
     expect(renderedDivider({ ...BASE_PROPS, tone }).dataset["variant"]).toBe(variant)
-  })
-
-  it.each(["strong", "soft", "quiet"] as const)("tone: %s を data-tone に出す", (tone) => {
-    expect(renderedDivider({ ...BASE_PROPS, tone }).dataset["tone"]).toBe(tone)
   })
 
   it.each(["horizontal", "vertical"] as const)(

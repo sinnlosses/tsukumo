@@ -48,13 +48,7 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
 
   return (
     <section className={styles["request-block"]}>
-      <Heading
-        level={2}
-        size="secondary"
-        tone="ink-quiet"
-        weight="normal"
-        className={styles["request-label"]}
-      >
+      <Heading level={2} tone="ink-quiet" weight="normal" className={styles["request-label"]}>
         {REQUEST_LABEL}
       </Heading>
       {hasChips && (

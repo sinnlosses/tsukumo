@@ -64,7 +64,7 @@ export function PresentationalStepsList(props: {
       <p className={styles["work-strip-steps-head"]}>
         <span>依頼の手順</span>
         {steps.phaseCountLabel !== "" && (
-          <Badge tone="neutral" shape="pill" className="">
+          <Badge tone="neutral" className="">
             {steps.phaseCountLabel}
           </Badge>
         )}
@@ -84,7 +84,7 @@ export function PresentationalStepsList(props: {
             className={styles["work-strip-steps-foot-eta"]}
             title="済んだフェーズの所要から出した目安"
           >
-            <Badge tone="accent" shape="pill" className="">
+            <Badge tone="accent" className="">
               目安の残り {steps.estimate.low}〜{steps.estimate.high}分
             </Badge>
           </span>
@@ -194,7 +194,7 @@ function PhaseRow(props: {
             <span className={styles["work-strip-span"]}>{row.parallelLabel}</span>
           )}
           {row.state === "asking" && (
-            <Badge tone="warn" shape="pill" className="">
+            <Badge tone="warn" className="">
               答え待ち
             </Badge>
           )}

@@ -391,7 +391,6 @@ function PhoneAttach({
             }}
           >
             <Surface
-              element="div"
               tone="surface"
               space="none"
               radius="xl"

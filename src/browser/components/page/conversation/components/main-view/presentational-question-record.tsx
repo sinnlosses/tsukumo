@@ -47,7 +47,6 @@ export function PresentationalQuestionRecord(
   return (
     <section className={styles["tool-block"]}>
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="md"
@@ -211,7 +210,6 @@ function BriefDetails(props: {
 function PreviewsFace(props: { readonly children: ReactNode }): ReactElement {
   return (
     <Surface
-      element="div"
       tone="ground"
       space="none"
       radius="md"

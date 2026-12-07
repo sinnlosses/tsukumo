@@ -71,7 +71,6 @@ export function PresentationalWorkflowMainBox(props: {
   return (
     <div data-diagram-end={props.endKey} data-current={props.current === true}>
       <Surface
-        element="div"
         tone="surface"
         space="sm"
         radius="lg"
@@ -114,7 +113,7 @@ function MainBoxRows(props: {
         )}
       </span>
       <span className={styles["workflow-diagram-row"]}>
-        <Badge tone="accent" shape="square" className="">
+        <Badge tone="accent" className="">
           メイン
         </Badge>
         <Text element="span" size="label" tone="ink-quiet" weight="normal" className="">

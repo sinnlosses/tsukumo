@@ -40,7 +40,7 @@ export function PresentationalCharacterEdit(
         wrap="nowrap"
         className={styles["character-section"]}
       >
-        <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+        <Heading level={2} tone="inherit" weight="bold" className="">
           <span id="character-face">顔</span>
         </Heading>
         <ImageField field={props.face} disabled={props.disabled} />
@@ -54,7 +54,7 @@ export function PresentationalCharacterEdit(
         wrap="nowrap"
         className={styles["character-section"]}
       >
-        <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+        <Heading level={2} tone="inherit" weight="bold" className="">
           <span id="character-mini">ミニ立ち絵</span>
         </Heading>
         <ImageField field={props.mini} disabled={props.disabled} />
@@ -78,13 +78,13 @@ export function PresentationalCharacterEdit(
             wrap="nowrap"
             className={styles["character-section-bar"]}
           >
-            <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+            <Heading level={2} tone="inherit" weight="bold" className="">
               <span id="character-expressions">表情</span>
             </Heading>
             <ExpressionLabelsEdit edit={props.editExpressionLabels} />
           </HStack>
         ) : (
-          <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+          <Heading level={2} tone="inherit" weight="bold" className="">
             <span id="character-expressions">表情</span>
           </Heading>
         )}
@@ -118,7 +118,7 @@ export function PresentationalCharacterEdit(
             wrap="nowrap"
             className={styles["character-section-bar"]}
           >
-            <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+            <Heading level={2} tone="inherit" weight="bold" className="">
               <span id="character-screen-accent">画面の差し色</span>
             </Heading>
             {props.resetChatAccent.kind === "shown" ? (
@@ -160,7 +160,7 @@ export function PresentationalCharacterEdit(
         wrap="nowrap"
         className={styles["character-section"]}
       >
-        <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+        <Heading level={2} tone="inherit" weight="bold" className="">
           <span id="character-background">背景</span>
         </Heading>
         <ImageField field={props.background} disabled={props.disabled} />

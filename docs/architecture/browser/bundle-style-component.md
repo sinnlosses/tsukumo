@@ -172,12 +172,12 @@ CSS に無い名前は `undefined` のままなので、**綴りを間違える�
   画面の見た目は変えないのが既定で、丸めると決めたら変わる画面を目視で確かめる
 - **汎用の `as` は持たない**（`href` のような要素固有の属性が型から外れる）。要素を選ぶのは閉じた合併型の
   prop（`Heading` の `level`・`Stack` の `element`）だけ。`Stack` は `data-*` とイベントの props を持たない
-- **Text と Heading の境目**: 見出しの意味（`level`）と見た目（`size`）を別の props にする。対応表は
+- **Text と Heading の境目**: 見出しの意味は `level` で持つ。対応表は
   `ui/text/` の1つを読む（二重に持たない）。`<h*>` でない「見出しに見える字」は `Heading` にしない
 - **Astryx に替えた部品**（`Text`・`Heading`・`Field`・`TextField`・`Select` など）は、tsukumo の props を Astryx の props へ写す対応表を
   `satisfies Record<合併型, …>` で縛って部品の1か所に置く。Astryx に口が無い意味の区別（`Text` の
   `state-*` の色）は、テーマの `components`（`ui/theme-root/tsukumo-component-override.ts`）と型の拡張で足し、
-  見た目だけの区別は落とす（`Heading` の `size` は `level` の段に落ちる）。単体テストは付く class でなく、
+  見た目だけの区別は落とす（`Heading` は `size` を持たず、字の段は `level` が決める）。単体テストは付く class でなく、
   Astryx が出す `data-*`（`data-color`・`data-level` など）で配線を見る
 - **`VStack` / `HStack`** は向きの決まった並べで、向きを値で切り替える箇所だけ `Stack` を直接使う
 - **`Button`**: 押せないは **`aria-disabled` の1通り**。押せないときの見た目は既定で透かし、字や地を

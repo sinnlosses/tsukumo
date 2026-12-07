@@ -77,7 +77,7 @@ function OptionRow(props: { readonly item: Option }): ReactElement {
             {label}
           </span>
         ) : (
-          <Badge tone={tone} shape="square" className={styles["verdict-badge"]}>
+          <Badge tone={tone} className={styles["verdict-badge"]}>
             <span aria-hidden="true">{mark}</span>
             {label}
           </Badge>

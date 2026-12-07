@@ -13,23 +13,23 @@ import { UiGallery } from "./ui-gallery.tsx"
 export function Design(): ReactElement {
   return (
     <main className={styles["design"]}>
-      <Heading level={1} size="heading" tone="ink" weight="bold" className="">
+      <Heading level={1} tone="ink" weight="bold" className="">
         見本帳
       </Heading>
       <section>
-        <Heading level={2} size="heading" tone="ink" weight="bold" className="">
+        <Heading level={2} tone="ink" weight="bold" className="">
           デザイントークン
         </Heading>
         <TokenGallery />
       </section>
       <section>
-        <Heading level={2} size="heading" tone="ink" weight="bold" className="">
+        <Heading level={2} tone="ink" weight="bold" className="">
           ui/ の部品
         </Heading>
         <UiGallery />
       </section>
       <section>
-        <Heading level={2} size="heading" tone="ink" weight="bold" className="">
+        <Heading level={2} tone="ink" weight="bold" className="">
           カタログの部品
         </Heading>
         <CatalogGallery examples={CATALOG_EXAMPLES} />

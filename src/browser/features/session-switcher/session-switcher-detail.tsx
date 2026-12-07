@@ -134,7 +134,6 @@ function DigestBody(props: DigestBodyProps): ReactElement {
     <>
       <Heading
         level={3}
-        size="action"
         tone="accent"
         weight="bold"
         className={styles["session-switcher-summary-heading"]}

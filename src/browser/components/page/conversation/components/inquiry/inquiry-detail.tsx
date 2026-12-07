@@ -143,7 +143,7 @@ export function InquiryOptionContent(props: {
         <InquiryMark className={styles["inquiry-option-badge"]}>{RECOMMENDED_BADGE}</InquiryMark>
       )}
       {option.irreversible && (
-        <Badge tone="ng" shape="square" className={styles["inquiry-badge"]}>
+        <Badge tone="ng" className={styles["inquiry-badge"]}>
           {IRREVERSIBLE_BADGE}
         </Badge>
       )}
@@ -202,7 +202,6 @@ export function InquiryOptionList(props: {
 export function OptionFace(props: { readonly children: ReactNode }): ReactElement {
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="md"
@@ -233,7 +232,6 @@ export function InquiryDetail(props: {
       aria-label={`${option.text}${DETAIL_SUFFIX}`}
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="md"
@@ -305,7 +303,7 @@ function FactBasisMark(props: { readonly basis: QuestionBriefFactBasis }): React
       title={FIRST_NOTE_TEXT["inquiry-terms"]}
       aria-description={FIRST_NOTE_TEXT["inquiry-terms"]}
     >
-      <Badge tone="ok" shape="square" className="">
+      <Badge tone="ok" className="">
         {BASIS_LABEL.checked}
       </Badge>
     </span>

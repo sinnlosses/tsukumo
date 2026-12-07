@@ -5,12 +5,9 @@ import { Badge as AstryxBadge, type BadgeVariant } from "@astryxdesign/core/Badg
 import type { ReactElement, ReactNode } from "react"
 
 type BadgeTone = "neutral" | "ok" | "warn" | "ng" | "accent" | "outline-accent"
-type BadgeShape = "pill" | "square"
 
 export type BadgeProps = {
   readonly tone: BadgeTone
-  /** Astryx の `Badge` に形の口が無いので、見た目には使わない。`data-shape` に出すだけ。 */
-  readonly shape: BadgeShape
   /** 置き方（margin・flex・align-self など）だけを渡す。 */
   readonly className: string
   readonly children: ReactNode
@@ -32,7 +29,6 @@ export function Badge(props: BadgeProps): ReactElement {
       label={props.children}
       className={props.className}
       data-tone={props.tone}
-      data-shape={props.shape}
     />
   )
 }

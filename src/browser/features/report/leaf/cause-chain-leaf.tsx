@@ -151,7 +151,6 @@ function ChainRowView(props: { readonly row: ChainRow }): ReactElement {
     <li className={styles["cause-chain-row"]} data-role={row.role}>
       {view.accent ? (
         <Surface
-          element="div"
           tone="accent"
           space="none"
           radius="md"
@@ -175,7 +174,7 @@ function ChainMarkView(props: { readonly mark: ChainMark }): ReactElement {
     case "fix": {
       const fix = FIX_MARKS[mark.state]
       return (
-        <Badge tone={fix.tone} shape="square" className={styles["verdict-badge"]}>
+        <Badge tone={fix.tone} className={styles["verdict-badge"]}>
           {fix.mark !== "" && (
             <span className={textLeafClassNames.claimMark} aria-hidden="true">
               {fix.mark}

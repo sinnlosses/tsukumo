@@ -32,7 +32,7 @@ export function SurpriseSection(props: SurpriseSectionProps): ReactElement | und
       wrap="nowrap"
       className=""
     >
-      <Heading level={2} size="subheading" tone="ink" weight="bold" className="">
+      <Heading level={2} tone="ink" weight="bold" className="">
         小さな驚き
         <Text
           element="span"

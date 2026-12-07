@@ -78,7 +78,6 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
 
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="xl"

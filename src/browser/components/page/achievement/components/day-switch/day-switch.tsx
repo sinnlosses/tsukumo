@@ -37,7 +37,7 @@ export function DaySwitch(props: DaySwitchProps): ReactElement {
       wrap="wrap"
       className=""
     >
-      <Heading level={1} size="heading" tone="ink" weight="normal" className="">
+      <Heading level={1} tone="ink" weight="normal" className="">
         成果
       </Heading>
       <div className={styles["achievement-day-switch-nav"]}>

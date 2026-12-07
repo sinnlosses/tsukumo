@@ -187,7 +187,7 @@ function CountBadges(props: { readonly counts: readonly WorkflowAgentCount[] }):
   return (
     <span className={styles["workflow-diagram-counts"]}>
       {props.counts.map((count) => (
-        <Badge key={count.state} tone={COUNT_TONE[count.state]} shape="pill" className="">
+        <Badge key={count.state} tone={COUNT_TONE[count.state]} className="">
           {count.label}
         </Badge>
       ))}
@@ -402,7 +402,6 @@ function Column(props: {
         ) : column.kind === "upcoming" ? (
           <div data-diagram-end={upcomingEnd} data-current={stageColumn.reachedEnd}>
             <Surface
-              element="div"
               tone="surface"
               space="sm"
               radius="lg"
@@ -500,7 +499,7 @@ function AgentBox(props: {
         {(typeName !== undefined || note !== "") && (
           <span className={styles["workflow-diagram-row"]}>
             {typeName !== undefined && (
-              <Badge tone="neutral" shape="square" className="">
+              <Badge tone="neutral" className="">
                 {typeName}
               </Badge>
             )}

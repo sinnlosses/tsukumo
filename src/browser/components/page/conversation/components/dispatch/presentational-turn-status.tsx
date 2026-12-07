@@ -79,7 +79,6 @@ export function PresentationalPhoneTurnAction(props: PhoneTurnActionModel): Reac
             }}
           >
             <Surface
-              element="div"
               tone="surface"
               space="none"
               radius="xl"

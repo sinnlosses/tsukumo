@@ -35,14 +35,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
       onClose={props.onClose}
       className={styles["confirm-dialog"]}
     >
-      <Surface
-        element="div"
-        tone="surface"
-        space="none"
-        radius="lg"
-        shadow="none"
-        className={styles["surface"]}
-      >
+      <Surface tone="surface" space="none" radius="lg" shadow="none" className={styles["surface"]}>
         <div className={styles["head"]}>
           <Text element="p" size="heading" tone="inherit" weight="semibold" className="">
             {props.heading}

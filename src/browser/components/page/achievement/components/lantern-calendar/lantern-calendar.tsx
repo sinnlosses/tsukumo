@@ -35,7 +35,7 @@ export function LanternCalendar(props: LanternCalendarProps): ReactElement {
   const { calendar } = props
 
   return (
-    <Surface element="div" tone="surface" space="none" radius="xl" shadow="none" className="">
+    <Surface tone="surface" space="none" radius="xl" shadow="none" className="">
       <section aria-label="灯りの暦" className={styles["achievement-calendar"]}>
         <HStack
           element="div"
@@ -46,7 +46,7 @@ export function LanternCalendar(props: LanternCalendarProps): ReactElement {
           wrap="wrap"
           className=""
         >
-          <Heading level={2} size="subheading" tone="ink" weight="bold" className="">
+          <Heading level={2} tone="ink" weight="bold" className="">
             灯りの暦
             <Text
               element="span"

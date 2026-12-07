@@ -64,7 +64,7 @@ function headCells(part: MatrixPart): readonly ReactNode[] {
       <ColumnMarked key={`${String(index)}:${column}`} marked={index === part.emphasisColumn}>
         <InlineMarkdown text={column} />
         {index === part.emphasisColumn && (
-          <Badge tone="accent" shape="square" className={styles["matrix-emphasis-badge"]}>
+          <Badge tone="accent" className={styles["matrix-emphasis-badge"]}>
             {EMPHASIS_BADGE}
           </Badge>
         )}
@@ -116,7 +116,7 @@ function MatrixMark(props: {
 }): ReactElement {
   const { symbol, label } = MATRIX_MARKS[props.status]
   const badge = (
-    <Badge tone={BADGE_TONES[props.status]} shape="square" className={styles["matrix-mark-badge"]}>
+    <Badge tone={BADGE_TONES[props.status]} className={styles["matrix-mark-badge"]}>
       {symbol}
     </Badge>
   )

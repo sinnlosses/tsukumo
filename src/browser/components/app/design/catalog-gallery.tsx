@@ -48,14 +48,13 @@ function CatalogPart(props: {
   return (
     <div data-catalog-part={props.name} className={styles["design-catalog-part"]}>
       <Surface
-        element="section"
         tone="surface"
         space="md"
         radius="lg"
         shadow="none"
         className={styles["design-catalog-surface"]}
       >
-        <Heading level={3} size="subheading" tone="ink" weight="bold" className="">
+        <Heading level={3} tone="ink" weight="bold" className="">
           {props.name}
         </Heading>
         {regions?.a2ui.kind === "surface" ? (

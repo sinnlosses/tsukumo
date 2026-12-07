@@ -426,7 +426,6 @@
                     {
                       "tag": "div",
                       "attributes": {
-                        "data-tone": "quiet",
                         "role": "separator",
                         "aria-orientation": "horizontal",
                         "data-variant": "subtle",

@@ -100,7 +100,7 @@ export function TableFigure(props: {
                 className={tableLeafClassNames.tableStatusLegendItem}
                 aria-hidden="true"
               >
-                <Badge tone={status} shape="square" className={styles["table-cell-badge"]}>
+                <Badge tone={status} className={styles["table-cell-badge"]}>
                   <span className={tableLeafClassNames.cellStatusMark}>{symbol}</span>
                   {` ${label}`}
                 </Badge>
@@ -391,7 +391,7 @@ function CellContent(props: {
   const mark = CELL_STATUS_MARKS[cell.status]
   const text = cell.text.trim()
   return (
-    <Badge tone={cell.status} shape="square" className={styles["table-cell-badge"]}>
+    <Badge tone={cell.status} className={styles["table-cell-badge"]}>
       <span className={tableLeafClassNames.cellStatusMark} role="img" aria-label={mark.label}>
         {mark.symbol}
       </span>

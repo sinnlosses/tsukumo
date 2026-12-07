@@ -38,7 +38,6 @@ export function CharacterProfile(props: { readonly profile: CharacterProfileMode
         <div className={styles["character-profile-headline"]}>
           <Heading
             level={1}
-            size="heading"
             tone="inherit"
             weight="bold"
             className={styles["character-profile-name"]}

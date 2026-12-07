@@ -125,7 +125,7 @@ function FlowList(props: { readonly items: readonly Item[] }): ReactElement {
           alwaysNumbered
           end={
             item.branch.trim() !== "" && (
-              <Badge tone={item.branchTone} shape="square" className={styles["verdict-badge"]}>
+              <Badge tone={item.branchTone} className={styles["verdict-badge"]}>
                 <InlineCodeText text={item.branch} />
               </Badge>
             )

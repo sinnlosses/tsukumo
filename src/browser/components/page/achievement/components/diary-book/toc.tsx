@@ -14,7 +14,6 @@ export function Toc(props: {
 }): ReactElement {
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="xl"
@@ -31,7 +30,6 @@ export function Toc(props: {
             <section key={month.heading} className={styles["diary-book-toc-month"]}>
               <Heading
                 level={3}
-                size="subheading"
                 tone="ink"
                 weight="bold"
                 className={styles["diary-book-toc-heading"]}

@@ -62,7 +62,7 @@ export function CompareZoom(props: CompareZoomProps): ReactElement {
     <Dialog
       open={true}
       ariaLabel={HEADING}
-      backdrop="deep"
+      backdrop="dim"
       placement={{ kind: "auto" }}
       onClose={props.onClose}
       className={styles["compare-zoom"] ?? ""}

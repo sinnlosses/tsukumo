@@ -42,10 +42,9 @@ import { LayoutGroups } from "./ui-gallery-layout.tsx"
 import { OverlayGroups } from "./ui-gallery-overlay.tsx"
 
 const BADGE_TONES = ["neutral", "ok", "warn", "ng", "accent", "outline-accent"] as const
-const BADGE_SHAPES = ["pill", "square"] as const
 const CLICKABLE_CARD_TONES = ["plain", "accent", "danger", "dashed"] as const
 const STATUS_DOT_TONES = ["accent", "ok", "ng", "neutral"] as const
-const DIVIDER_TONES = ["strong", "soft", "quiet"] as const
+const DIVIDER_TONES = ["strong", "soft"] as const
 const SURFACE_TONES = ["surface", "raised", "accent", "ground"] as const
 const SURFACE_RADII = ["sm", "md", "lg", "xl"] as const
 const SURFACE_SHADOWS = ["none", "raised", "overlay"] as const
@@ -68,7 +67,6 @@ export function UiGallery(): ReactElement {
           SURFACE_SHADOWS.map((shadow) => (
             <Surface
               key={`${tone}-${shadow}`}
-              element="div"
               tone={tone}
               space="md"
               radius="lg"
@@ -84,7 +82,6 @@ export function UiGallery(): ReactElement {
         {SURFACE_RADII.map((radius) => (
           <Surface
             key={`radius-${radius}`}
-            element="div"
             tone="surface"
             space="md"
             radius={radius}
@@ -97,14 +94,12 @@ export function UiGallery(): ReactElement {
           </Surface>
         ))}
       </Group>
-      <Group title="Badge（色 × 形）" parts={["badge"]}>
-        {BADGE_TONES.flatMap((tone) =>
-          BADGE_SHAPES.map((shape) => (
-            <Badge key={`${tone}-${shape}`} tone={tone} shape={shape} className="">
-              {tone} {shape}
-            </Badge>
-          )),
-        )}
+      <Group title="Badge（色）" parts={["badge"]}>
+        {BADGE_TONES.map((tone) => (
+          <Badge key={tone} tone={tone} className="">
+            {tone}
+          </Badge>
+        ))}
       </Group>
       <Group title="ClickableCard（縁）" parts={["clickable-card"]}>
         {CLICKABLE_CARD_TONES.map((tone) => (
@@ -193,7 +188,7 @@ export function UiGallery(): ReactElement {
         <CopyIconButton text="写す文" />
       </Group>
       <Group title="Heading・Text（字の段）" parts={["heading", "text"]}>
-        <Heading level={3} size="heading" tone="ink" weight="bold" className="">
+        <Heading level={3} tone="ink" weight="bold" className="">
           見出し
         </Heading>
         <Text element="span" size="body" tone="ink" weight="normal" className="">

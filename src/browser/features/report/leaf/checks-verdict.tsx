@@ -113,7 +113,7 @@ function ProblemRow(props: { readonly row: ReportCheckProblemRow }): ReactElemen
   return (
     <div className={checksClassName("checks-problem")} role="row">
       <span className={checksClassName("checks-problem-mark")}>
-        <Badge tone={PROBLEM_TONE[row.status]} shape="square" className={styles["verdict-badge"]}>
+        <Badge tone={PROBLEM_TONE[row.status]} className={styles["verdict-badge"]}>
           {`${REPORT_CHECK_PROBLEM_MARKS[row.status]} ${REPORT_CHECK_PROBLEM_WORDS[row.status]}`}
         </Badge>
       </span>
@@ -160,7 +160,7 @@ function PassedFold(props: { readonly passed: readonly ReportCheckPassedRow[] })
         trigger={
           <span className={styles["passed-head"]}>
             <span className={checksClassName("checks-passed-mark")}>
-              <Badge tone="ok" shape="square" className={styles["verdict-badge"]}>
+              <Badge tone="ok" className={styles["verdict-badge"]}>
                 {`✓ 通った ${String(passed.length)}件`}
               </Badge>
             </span>

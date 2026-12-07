@@ -93,7 +93,7 @@ type DrawnOutcome = Exclude<ReportTaskOutcome, "stopped">
 function Outcome(props: { readonly outcome: DrawnOutcome }): ReactElement {
   const view = OUTCOME_VIEW[props.outcome]
   return (
-    <Badge tone={view.tone} shape="square" className={styles["report-outcome"]}>
+    <Badge tone={view.tone} className={styles["report-outcome"]}>
       {view.mark} {view.text}
     </Badge>
   )

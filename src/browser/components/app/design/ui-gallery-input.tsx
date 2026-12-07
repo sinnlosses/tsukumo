@@ -72,11 +72,10 @@ export function InputGroups(): ReactElement {
           onKeyDown={() => undefined}
         />
       </Group>
-      <Group title="Field（form・confirm）" parts={["field"]}>
+      <Group title="Field（ヒントあり・ヒントなし）" parts={["field"]}>
         <Field
-          variant="form"
-          id="design-field-form"
-          label="名札（form）"
+          id="design-field-with-hint"
+          label="名札（ヒントあり）"
           hint={
             <Text element="span" size="secondary" tone="ink-quiet" weight="normal" className="">
               ヒントの一行
@@ -85,16 +84,16 @@ export function InputGroups(): ReactElement {
         >
           <TextField
             element="input"
-            id="design-field-form"
+            id="design-field-with-hint"
             className={styles["design-input"]}
             value={line}
             onChange={setLine}
           />
         </Field>
-        <Field variant="confirm" id="design-field-confirm" label="名札（confirm）" hint={undefined}>
+        <Field id="design-field-without-hint" label="名札（ヒントなし）" hint={undefined}>
           <TextField
             element="input"
-            id="design-field-confirm"
+            id="design-field-without-hint"
             className={styles["design-input"]}
             value={line}
             onChange={setLine}

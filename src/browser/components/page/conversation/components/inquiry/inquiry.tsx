@@ -369,7 +369,6 @@ function InquiryFace(props: {
         {inquiry.kind === "permission" && inquiry.targetText !== "" && (
           <div className={styles["inquiry-target"]}>
             <Surface
-              element="div"
               tone="surface"
               space="none"
               radius="md"

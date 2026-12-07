@@ -55,7 +55,6 @@ export function PresentationalWorkflowAgentHand(props: {
   return (
     <section aria-label={`${hand.name} の手元`}>
       <Surface
-        element="div"
         tone="surface"
         space="sm"
         radius="lg"
@@ -67,7 +66,7 @@ export function PresentationalWorkflowAgentHand(props: {
           <Text element="span" size="secondary" tone="ink" weight="semibold" className="">
             {hand.name}
           </Text>
-          <Badge tone="neutral" shape="square" className="">
+          <Badge tone="neutral" className="">
             {hand.model === "" ? hand.kind : `${hand.kind} · ${hand.model}`}
           </Badge>
           <Text

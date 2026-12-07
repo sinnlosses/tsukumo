@@ -53,7 +53,6 @@ export function PresentationalTaskSheet(props: {
   const { selection } = view
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="xl"

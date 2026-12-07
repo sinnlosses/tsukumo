@@ -10,7 +10,6 @@ afterEach(() => {
 
 const BASE_PROPS = {
   tone: "neutral",
-  shape: "pill",
   className: "",
 } satisfies Omit<BadgeProps, "children">
 
@@ -32,9 +31,5 @@ describe("Badge", () => {
     expect(renderedBadge({ ...BASE_PROPS, tone: "outline-accent" }).dataset["variant"]).toBe(
       "outline-accent",
     )
-  })
-
-  it.each(["pill", "square"] as const)("shape: %s を data-shape に出す", (shape) => {
-    expect(renderedBadge({ ...BASE_PROPS, shape }).dataset["shape"]).toBe(shape)
   })
 })

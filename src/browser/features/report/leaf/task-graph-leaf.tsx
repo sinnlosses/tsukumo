@@ -110,7 +110,6 @@ function TaskSlot(props: {
         </ClickableCard>
       ) : (
         <Surface
-          element="div"
           tone="surface"
           space="sm"
           radius="lg"

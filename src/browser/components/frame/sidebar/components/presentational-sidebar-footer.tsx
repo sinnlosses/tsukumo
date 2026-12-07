@@ -41,7 +41,6 @@ export function PresentationalSidebarFooter({
       </div>
       {panel.kind === "open" && (
         <Surface
-          element="div"
           tone="ground"
           space="none"
           radius="lg"

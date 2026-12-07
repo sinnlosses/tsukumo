@@ -20,7 +20,6 @@ export function PresentationalDraftSortSheet(props: {
   const { view } = props
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="xl"

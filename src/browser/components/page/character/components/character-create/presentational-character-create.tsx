@@ -40,7 +40,6 @@ export function PresentationalCharacterCreate({
       className={styles["character-create-dialog"]}
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="xl"
@@ -58,7 +57,6 @@ export function PresentationalCharacterCreate({
         >
           <Heading
             level={2}
-            size="heading"
             tone="inherit"
             weight="bold"
             className={characterStyles["character-create-heading"]}
@@ -105,7 +103,6 @@ export function PresentationalCharacterCreate({
             </div>
             <div className={styles["character-create-fields"]}>
               <Field
-                variant="form"
                 id="character-create-id"
                 label="ID"
                 hint={
@@ -141,7 +138,6 @@ export function PresentationalCharacterCreate({
                 />
               </Field>
               <Field
-                variant="form"
                 id="character-create-name"
                 label="名前"
                 hint={
@@ -168,7 +164,6 @@ export function PresentationalCharacterCreate({
             </div>
           </div>
           <Field
-            variant="form"
             id="character-create-tagline"
             label="自己紹介文"
             hint={
@@ -187,7 +182,6 @@ export function PresentationalCharacterCreate({
             />
           </Field>
           <Field
-            variant="form"
             id="character-create-persona"
             label="人格"
             hint={

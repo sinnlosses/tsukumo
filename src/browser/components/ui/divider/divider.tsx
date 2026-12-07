@@ -6,7 +6,7 @@ import type { ReactElement } from "react"
 
 import styles from "./divider.module.css"
 
-type DividerTone = "strong" | "soft" | "quiet"
+type DividerTone = "strong" | "soft"
 type DividerOrientation = "horizontal" | "vertical"
 
 export type DividerProps = {
@@ -19,7 +19,6 @@ export type DividerProps = {
 const DIVIDER_VARIANT_PROP = {
   strong: "strong",
   soft: "subtle",
-  quiet: "subtle",
 } satisfies Record<DividerTone, DividerVariant>
 
 export function Divider(props: DividerProps): ReactElement {
@@ -27,7 +26,6 @@ export function Divider(props: DividerProps): ReactElement {
     <AstryxDivider
       variant={DIVIDER_VARIANT_PROP[props.tone]}
       orientation={props.orientation}
-      data-tone={props.tone}
       className={clsx(
         styles["divider"],
         props.orientation === "vertical" && styles["divider-orientation-vertical"],

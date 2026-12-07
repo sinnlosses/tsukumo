@@ -54,7 +54,7 @@ export function ChatLog({
                 return (
                   <Divider
                     key={row.key}
-                    tone="quiet"
+                    tone="soft"
                     orientation="horizontal"
                     className={styles["chat-boundary"]}
                   />

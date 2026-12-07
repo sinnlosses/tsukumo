@@ -55,7 +55,7 @@ export function CharacterDeleteConfirm(props: CharacterDeleteConfirmProps): Reac
           ) : (
             <span className={styles["character-delete-portrait-blank"]} />
           )}
-          <Heading level={2} size="subheading" tone="inherit" weight="bold" className="">
+          <Heading level={2} tone="inherit" weight="bold" className="">
             {band.dialogHeading}
           </Heading>
         </div>
@@ -69,7 +69,6 @@ export function CharacterDeleteConfirm(props: CharacterDeleteConfirmProps): Reac
           {band.dialogNote}
         </Text>
         <Field
-          variant="confirm"
           id="character-delete-id"
           label="確かめのため、id を入力してください"
           hint={undefined}

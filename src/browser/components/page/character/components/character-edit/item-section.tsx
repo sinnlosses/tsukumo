@@ -28,7 +28,7 @@ export function ItemSection(props: { readonly section: ItemSectionModel }): Reac
       wrap="nowrap"
       className=""
     >
-      <Heading level={2} size="body" tone="inherit" weight="bold" className="">
+      <Heading level={2} tone="inherit" weight="bold" className="">
         <span id="character-items">アイテム</span>
       </Heading>
       <Text element="p" size="secondary" tone="ink-quiet" weight="inherit" className="">

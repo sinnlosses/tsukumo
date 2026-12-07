@@ -36,7 +36,6 @@ export function FileExcerptPeek(props: FileExcerptPeekProps): ReactElement {
       }}
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="md"

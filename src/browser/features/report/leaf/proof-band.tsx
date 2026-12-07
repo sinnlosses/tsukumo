@@ -69,7 +69,7 @@ export function SectionProof(props: { readonly section: ReportSectionProof }): R
   return (
     <p className={styles.proof} data-proof={mark}>
       {mark === "ng" && (
-        <Badge tone="ng" shape="square" className={styles["seal"]}>
+        <Badge tone="ng" className={styles["seal"]}>
           {`${REPORT_CHECK_PROBLEM_MARKS.ng} ${REPORT_CHECK_PROBLEM_WORDS.ng}`}
         </Badge>
       )}

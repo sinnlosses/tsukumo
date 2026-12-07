@@ -12,15 +12,12 @@ import styles from "./surface-face.module.css"
 type SpacingStep = NonNullable<CardProps["padding"]>
 type Elevation = NonNullable<CardProps["elevation"]>
 
-type SurfaceElement = "div" | "section"
 type SurfaceTone = "surface" | "raised" | "accent" | "ground"
 type SurfaceSpace = "none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl"
 type SurfaceRadius = "sm" | "md" | "lg" | "xl"
 type SurfaceShadow = "none" | "raised" | "overlay"
 
 export type SurfaceProps = {
-  /** `Card` は `div` だけを描くので、見た目には使わない。 */
-  readonly element: SurfaceElement
   readonly tone: SurfaceTone
   /** 内側の余白。 */
   readonly space: SurfaceSpace

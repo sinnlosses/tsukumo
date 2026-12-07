@@ -12,7 +12,6 @@ afterEach(() => {
 
 const BASE_PROPS = {
   level: 2,
-  size: "body",
   tone: "ink",
   weight: "normal",
   className: "",

@@ -73,7 +73,6 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
                   }}
                 />
                 <Surface
-                  element="div"
                   tone="ground"
                   space="none"
                   radius="md"

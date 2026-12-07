@@ -925,8 +925,7 @@
                                                                   "tag": "span",
                                                                   "attributes": {
                                                                     "data-variant": "error",
-                                                                    "data-tone": "ng",
-                                                                    "data-shape": "square"
+                                                                    "data-tone": "ng"
                                                                   },
                                                                   "children": [
                                                                     "✕ 落ちた"
@@ -947,8 +946,7 @@
                                                                   "tag": "span",
                                                                   "attributes": {
                                                                     "data-variant": "warning",
-                                                                    "data-tone": "warn",
-                                                                    "data-shape": "square"
+                                                                    "data-tone": "warn"
                                                                   },
                                                                   "children": [
                                                                     "？ 確かめていない"
@@ -987,8 +985,7 @@
                                                                       "tag": "span",
                                                                       "attributes": {
                                                                         "data-variant": "success",
-                                                                        "data-tone": "ok",
-                                                                        "data-shape": "square"
+                                                                        "data-tone": "ok"
                                                                       },
                                                                       "children": [
                                                                         "✓ 通った 1件"
@@ -1052,8 +1049,7 @@
                                                               "tag": "span",
                                                               "attributes": {
                                                                 "data-variant": "success",
-                                                                "data-tone": "ok",
-                                                                "data-shape": "square"
+                                                                "data-tone": "ok"
                                                               },
                                                               "children": [
                                                                 "✓",
@@ -1072,8 +1068,7 @@
                                                               "tag": "span",
                                                               "attributes": {
                                                                 "data-variant": "warning",
-                                                                "data-tone": "warn",
-                                                                "data-shape": "square"
+                                                                "data-tone": "warn"
                                                               },
                                                               "children": [
                                                                 "！",
@@ -1092,8 +1087,7 @@
                                                               "tag": "span",
                                                               "attributes": {
                                                                 "data-variant": "error",
-                                                                "data-tone": "ng",
-                                                                "data-shape": "square"
+                                                                "data-tone": "ng"
                                                               },
                                                               "children": [
                                                                 "✕",
@@ -1181,8 +1175,7 @@
                                                                           "tag": "span",
                                                                           "attributes": {
                                                                             "data-variant": "success",
-                                                                            "data-tone": "ok",
-                                                                            "data-shape": "square"
+                                                                            "data-tone": "ok"
                                                                           },
                                                                           "children": [
                                                                             {
@@ -1238,8 +1231,7 @@
                                                                           "tag": "span",
                                                                           "attributes": {
                                                                             "data-variant": "warning",
-                                                                            "data-tone": "warn",
-                                                                            "data-shape": "square"
+                                                                            "data-tone": "warn"
                                                                           },
                                                                           "children": [
                                                                             {
@@ -1295,8 +1287,7 @@
                                                                           "tag": "span",
                                                                           "attributes": {
                                                                             "data-variant": "error",
-                                                                            "data-tone": "ng",
-                                                                            "data-shape": "square"
+                                                                            "data-tone": "ng"
                                                                           },
                                                                           "children": [
                                                                             {

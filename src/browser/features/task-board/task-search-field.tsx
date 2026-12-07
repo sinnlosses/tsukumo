@@ -20,14 +20,7 @@ export function TaskSearchField(props: {
   readonly onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
 }): ReactElement {
   return (
-    <Surface
-      element="div"
-      tone="ground"
-      space="none"
-      radius="md"
-      shadow="none"
-      className={styles["task-search"]}
-    >
+    <Surface tone="ground" space="none" radius="md" shadow="none" className={styles["task-search"]}>
       <span className={styles["task-search-icon"]}>
         <SearchIcon />
       </span>

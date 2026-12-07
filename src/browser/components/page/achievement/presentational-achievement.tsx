@@ -31,7 +31,7 @@ export function PresentationalAchievement(props: PresentationalAchievementProps)
     return (
       <>
         <div className={styles["achievement"]}>
-          <Heading level={1} size="heading" tone="ink" weight="normal" className="">
+          <Heading level={1} tone="ink" weight="normal" className="">
             成果
           </Heading>
           <Text element="p" size="body" tone="ink-quiet" weight="inherit" className="">

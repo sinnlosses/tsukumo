@@ -124,7 +124,7 @@ function FailureDetail(props: {
       textSize="label"
       trigger={
         <>
-          <Badge tone="ng" shape="pill" className="">
+          <Badge tone="ng" className="">
             失敗
           </Badge>{" "}
           <span className={props.nameClassName}>{props.label}</span>

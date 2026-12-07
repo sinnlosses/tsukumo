@@ -55,7 +55,6 @@ export function ScreenNavCharacterPicker(props: ScreenNavCharacterPickerProps): 
       </Button>
       {picker.open && (
         <Surface
-          element="div"
           tone="surface"
           space="none"
           radius="md"

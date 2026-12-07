@@ -52,7 +52,6 @@ export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProp
       className={styles["character-create-dialog"]}
     >
       <Surface
-        element="div"
         tone="surface"
         space="none"
         radius="xl"
@@ -61,7 +60,6 @@ export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProp
       >
         <Heading
           level={2}
-          size="heading"
           tone="inherit"
           weight="bold"
           className={styles["character-create-heading"]}
@@ -69,7 +67,6 @@ export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProp
           名前と自己紹介文を設定する
         </Heading>
         <Field
-          variant="form"
           id="character-profile-edit-name"
           label="名前"
           hint={
@@ -88,7 +85,6 @@ export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProp
           />
         </Field>
         <Field
-          variant="form"
           id="character-profile-edit-tagline"
           label="自己紹介文"
           hint={

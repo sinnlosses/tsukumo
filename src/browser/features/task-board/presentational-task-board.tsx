@@ -59,7 +59,6 @@ export function PresentationalTaskBoard(props: TaskBoardView): ReactElement {
     >
       {props.open && (
         <Surface
-          element="div"
           tone="surface"
           space="none"
           radius="xl"

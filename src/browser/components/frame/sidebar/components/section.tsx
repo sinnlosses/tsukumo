@@ -44,7 +44,6 @@ export function SidebarSection(props: SidebarSectionProps): ReactElement {
       <div className={styles["sidebar-block-head"]} data-scrolled={scrolled}>
         <Heading
           level={2}
-          size="label"
           tone="ink-quiet"
           weight="semibold"
           className={styles["sidebar-block-heading"]}

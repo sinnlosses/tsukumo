@@ -11,7 +11,6 @@ afterEach(() => {
 })
 
 const BASE_PROPS = {
-  element: "div",
   tone: "surface",
   space: "md",
   radius: "lg",
@@ -50,9 +49,5 @@ describe("Surface", () => {
     ["overlay", "high"],
   ] as const)("shadow: %s は Card の elevation %s に写る", (shadow, elevation) => {
     expect(renderedElement({ ...BASE_PROPS, shadow }).dataset["elevation"]).toBe(elevation)
-  })
-
-  it("element: section でも div を描く", () => {
-    expect(renderedElement({ ...BASE_PROPS, element: "section" }).tagName).toBe("DIV")
   })
 })

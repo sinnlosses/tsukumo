@@ -9,7 +9,6 @@ import styles from "./main-view.module.css"
 export function StepFace(props: { readonly children: ReactNode }): ReactElement {
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="md"
@@ -25,7 +24,6 @@ export function StepFace(props: { readonly children: ReactNode }): ReactElement 
 export function InterimStepFace(props: { readonly children: ReactNode }): ReactElement {
   return (
     <Surface
-      element="div"
       tone="surface"
       space="none"
       radius="md"

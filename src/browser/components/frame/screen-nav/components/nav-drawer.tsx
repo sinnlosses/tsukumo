@@ -61,7 +61,7 @@ export function NavDrawer(props: NavDrawerProps): ReactElement {
     <Dialog
       open={drawer.open}
       ariaLabel={DRAWER_LABEL}
-      backdrop="veil"
+      backdrop="dim"
       placement={{ kind: "auto" }}
       onClose={drawer.onClose}
       className={styles["nav-drawer"]}

@@ -126,7 +126,6 @@ function PersonaMemoryForgetConfirm(props: PersonaMemoryForgetConfirmProps): Rea
       className={styles["sidebar-persona-memory-confirm"]}
     >
       <Surface
-        element="div"
         tone="surface"
         space="lg"
         radius="lg"
