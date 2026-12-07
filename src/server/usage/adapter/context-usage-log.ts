@@ -25,11 +25,6 @@ import type { ContextUsageEntry, ContextUsageLog } from "../core/context-usage.t
 
 const CONTEXT_USAGE_RETENTION_DAYS = 90
 
-/** 書き込んでよいのはこの下だけ。 */
-export function contextUsageDir(): string {
-  return tsukumoHomePath("contextUsage")
-}
-
 /**
  * 記録の書き込みの関数を作る。`root` は置き場（既定は {@link contextUsageDir}）。
  * 1つの口を日をまたいで使い回せる（`append` のたびに `entry.at` から行き先を組み立てる）。
@@ -50,6 +45,11 @@ export function createContextUsageLog(
     },
     ...log.lifecycle,
   }
+}
+
+/** 書き込んでよいのはこの下だけ。 */
+function contextUsageDir(): string {
+  return tsukumoHomePath("contextUsage")
 }
 
 /** 1セッションぶんの記録を、書き出す行（`ContextUsageRecord`）へ変換する。 */

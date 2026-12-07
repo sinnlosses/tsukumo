@@ -2,7 +2,6 @@
 //
 // 拾うのは `pnpm run <名前>`（`package.json` の `scripts` に無い名前）と、`node scripts/….ts`
 // （無いファイル）。`<`・`*`・`{`・`$`・`…` を含む書き方は見本なので拾わない。
-// 過去の記録の `docs/history/` は照らさない。
 
 export type CommandReference = {
   readonly sourcePath: string
@@ -16,9 +15,6 @@ const NODE_SCRIPT = /node (scripts\/[^\s`*<{$…]+\.ts)/gu
 
 /** 文書1つの本文から、`pnpm run` の名前と `node scripts/` のパスをすべて拾う。 */
 export function findCommandReferences(sourcePath: string, text: string): CommandReference[] {
-  if (!sourcePath.endsWith(".md") || sourcePath.startsWith("docs/history/")) {
-    return []
-  }
   return text.split("\n").flatMap((lineText, index) => [
     ...[...lineText.matchAll(PNPM_SCRIPT)].map((match) => ({
       sourcePath,

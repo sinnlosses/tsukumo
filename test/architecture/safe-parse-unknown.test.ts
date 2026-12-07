@@ -21,10 +21,6 @@ const ALLOWED: Readonly<Record<string, { readonly count: number; readonly reason
     count: 1,
     reason: "parseJson の直後（JSON の中身は unknown）",
   },
-  "server/report/core/body/a2ui-component-splitter.ts": {
-    count: 1,
-    reason: "parseJson の直後（JSON の中身は unknown）",
-  },
   "shared/utils/parse-json.ts": { count: 1, reason: "parseJson の直後（JSON の中身は unknown）" },
   "shared/report/report-image.ts": { count: 1, reason: "URL から切り出した文字列の鍵を読む" },
   "server/report/core/review/tool-error-field.ts": {

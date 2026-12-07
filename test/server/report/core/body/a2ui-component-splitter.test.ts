@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 
 import {
   INITIAL_SPLIT_STATE,
-  mismatchCount,
   splitComponents,
 } from "../../../../../src/server/report/core/body/a2ui-component-splitter.ts"
 
@@ -43,15 +42,5 @@ describe("部分 JSON から部品を 1 つずつ切り出す読み手", () => {
     expect(splitAll(['{"a":{"components":[{"id":"no"}]},"components":[{"id":"yes"}]}'])).toEqual([
       { id: "yes" },
     ])
-  })
-
-  it("取りこぼした列は、全文との突き合わせで不一致になる", () => {
-    expect(mismatchCount(COMPONENTS, WHOLE)).toBe(0)
-    expect(mismatchCount(COMPONENTS.slice(1), WHOLE)).toBeGreaterThan(0)
-  })
-
-  it("全文が JSON でない・components が無いときは、例外にせず全部を不一致に数える", () => {
-    expect(mismatchCount(COMPONENTS, '{"components":[{"id":')).toBe(COMPONENTS.length)
-    expect(mismatchCount(COMPONENTS, '{"a":1}')).toBe(COMPONENTS.length)
   })
 })

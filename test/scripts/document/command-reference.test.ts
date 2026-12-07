@@ -18,10 +18,8 @@ describe("文書が書いている実行コマンド", () => {
     ])
   })
 
-  it("見本の記号つき・history・md 以外は拾わない", () => {
+  it("見本の記号つきは拾わない", () => {
     expect(findCommandReferences("a.md", "node scripts/<name>.ts")).toEqual([])
-    expect(findCommandReferences(["docs", "history", "x.md"].join("/"), "pnpm run old")).toEqual([])
-    expect(findCommandReferences("a.ts", "pnpm run old")).toEqual([])
   })
 
   it("実在しない名前とパスだけを返し、一覧の行に直せる", () => {
