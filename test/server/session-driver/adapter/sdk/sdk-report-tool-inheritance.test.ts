@@ -83,10 +83,12 @@ function session() {
       content: reply.text,
       isError: reply.isError,
     })
-    const drawn = [...before, ...after].find(
-      (event): event is ReportCalledEvent => event.kind === "report",
+    const events = [...before, ...after]
+    const drawn = events.find((event): event is ReportCalledEvent => event.kind === "report")
+    const countedReasons = events.flatMap((event) =>
+      event.kind === "report-counted" ? event.reasons : [],
     )
-    return { reply, drawn }
+    return { reply, drawn, countedReasons }
   }
 }
 
@@ -133,6 +135,65 @@ describe("report の差し戻しのあとの出し直し", () => {
     expect(resent.drawn?.components.some((part) => part.id === "fig")).toBe(true)
     expect(resent.drawn?.components.find((part) => part.id === "root")).toMatchObject({
       figure: "fig",
+    })
+    expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
+  })
+
+  it("差し戻しのあと retrospective を省いて同じ ID の振り返りの部品を渡すと、部品は捨てられず振り返りに描かれる", async () => {
+    const live = session()
+    const evidence = { id: "rb1", component: "Paragraph", text: "架空の振り返りの根拠。" }
+    const withEvidence = (fields: Readonly<Record<string, unknown>>) => ({
+      components: [...reportInput(fields).components, evidence],
+    })
+
+    await live.callInput(
+      withEvidence({
+        ...VIOLATING,
+        retrospective: { summary: "架空の振り返り。", drafts: [], blocks: ["rb1"] },
+      }),
+    )
+    const resent = await live.callInput(withEvidence({ conclusion: ["架空の直した結論"] }))
+
+    expect(resent.reply.isError).toBe(false)
+    expect(resent.drawn?.components.some((part) => part.id === "rb1")).toBe(true)
+    expect(resent.drawn?.components.find((part) => part.id === "root")).toMatchObject({
+      retrospective: { summary: "架空の振り返り。", blocks: ["rb1"] },
+    })
+    expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
+  })
+
+  it("差し戻しのあと favor と favorOptions を省いて本文を渡すと、引き継いだお願いの選択肢で通して描く", async () => {
+    const live = session()
+    const favorOptions = [{ name: "架空の案", draft: "架空の案で進めて" }]
+
+    await live.call({ ...VIOLATING, favorOptions })
+    const resent = await live.call({ conclusion: ["架空の直した結論"] })
+
+    expect(resent.reply.isError).toBe(false)
+    expect(resent.drawn?.favor).toBe("架空のお願い")
+    expect(resent.drawn?.components.find((part) => part.id === "root")).toMatchObject({
+      favorOptions,
+    })
+    expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
+  })
+
+  it("task を持つ出し直しで notDone を省いても、notDone の省略として数えない", async () => {
+    const live = session()
+    const task = { id: "T-1", name: "架空の作業", outcome: "stopped" }
+
+    // 選べない表情の名前で入力検査に落とし、差し戻した土台にする。
+    await live.call({
+      ...COMPLETE,
+      task,
+      notDone: [],
+      closing: { text: "架空の締め", expression: "架空の表情" },
+    })
+    const resent = await live.call({ task, closing: CLOSING })
+
+    expect(resent.reply.isError).toBe(false)
+    expect(resent.countedReasons).not.toContain("omitted-not-done")
+    expect(resent.drawn?.components.find((part) => part.id === "root")).toMatchObject({
+      notDone: [],
     })
     expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
   })

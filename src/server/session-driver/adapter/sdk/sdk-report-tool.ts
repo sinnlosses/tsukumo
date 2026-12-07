@@ -130,8 +130,9 @@ export function reportTool(
   )
 
   /**
-   * 構造の検査を、引き継ぎで根の `figure` と `keyFigures` を埋めたあとの一覧に当てる（`pass` が描く値と同じ土台）。
-   * `keyFigures` を省いて引き継いだ出し直しの `keyFigureConditions` を、数のカードが無いと見誤らないため。
+   * 構造の検査を、届いた根に無い鍵を引き継いだあとの根の値で埋めた一覧に当てる（`pass` が描く値と同じ土台）。
+   * `keyFigures` と `favor` はイベントの欄として引き継ぐので、引き継いだときだけ根に埋める。
+   * 根で相方の欄を見る `keyFigureConditions` と `favorOptions` を、相方が無いと見誤らないため。
    */
   function withInheritedRootProps<Part extends { readonly id: string; readonly component: string }>(
     components: readonly Part[],
@@ -140,18 +141,18 @@ export function reportTool(
       (event) => event.kind === "report",
     )
     const filled = called === undefined ? undefined : review.fillReport(called)
-    if (filled === undefined) {
+    const filledRoot = filled === undefined ? undefined : reportRootOf(filled)
+    if (filled === undefined || filledRoot === undefined) {
       return components
     }
-    const figure = filled.inheritedFields.includes("figure")
-      ? reportRootOf(filled)?.figure
-      : undefined
-    const inherited = {
-      ...(figure === undefined ? {} : { figure }),
+    const eventFields = {
       ...(filled.inheritedFields.includes("keyFigures") ? { keyFigures: filled.keyFigures } : {}),
+      ...(filled.inheritedFields.includes("favor") ? { favor: filled.favor } : {}),
     }
     return components.map((part) =>
-      part.id === A2UI_ROOT_ID && part.component === "Report" ? { ...part, ...inherited } : part,
+      part.id === A2UI_ROOT_ID && part.component === "Report"
+        ? { ...filledRoot, ...part, ...eventFields }
+        : part,
     )
   }
 }

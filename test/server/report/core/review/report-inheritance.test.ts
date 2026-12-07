@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 
-import { createReportInheritance } from "../../../../../src/server/report/core/review/report-inheritance.ts"
+import {
+  createReportInheritance,
+  reportRootOf,
+} from "../../../../../src/server/report/core/review/report-inheritance.ts"
 import type { ReportArgumentField } from "../../../../../src/shared/report/report-argument-size.ts"
 import type {
   ReportCalledEvent,
@@ -311,6 +314,142 @@ describe("ReportInheritance", () => {
         components: [rootWith({ keyFigureConditions: fixed }), SECTION],
         inheritedFields: [],
       })
+    })
+  })
+
+  describe("本文を渡して根の欄を省いた出し直し", () => {
+    type Part = ReportCalledEvent["components"][number]
+    type RootProps = Partial<
+      Omit<Extract<Part, { readonly component: "Report" }>, "id" | "component" | "children">
+    >
+    const PARTS = [
+      { id: "s1", component: "Section", heading: "架空の節", children: ["p"] },
+      { id: "p", component: "Paragraph", text: "架空の文。", fold: "", aside: "" },
+      { id: "r1", component: "Paragraph", text: "架空の根拠。", fold: "", aside: "" },
+      { id: "fig", component: "Paragraph", text: "架空の図。", fold: "", aside: "" },
+    ] as const satisfies readonly Part[]
+    const R2 = {
+      id: "r2",
+      component: "Paragraph",
+      text: "架空の別の根拠。",
+      fold: "",
+      aside: "",
+    } as const satisfies Part
+    const withRoot = (props: RootProps, parts: readonly Part[] = PARTS): readonly Part[] => [
+      { id: "root", component: "Report", children: ["s1"], ...props },
+      ...parts,
+    ]
+
+    /** `rejected` を差し戻したあとの `resent` を、土台で埋めて返す。 */
+    const resend = (rejected: ReportCalledEvent, resent: ReportCalledEvent): ReportCalledEvent => {
+      const inheritance = createReportInheritance()
+      inheritance.pass(rejected)
+      inheritance.pass(finished(rejected.toolUseId, true))
+      return inheritance.fill(resent)
+    }
+
+    it.each([
+      {
+        field: "nextSteps",
+        props: { nextSteps: [{ name: "架空の種類", draft: "架空の依頼をして" }] },
+      },
+      {
+        field: "retrospective",
+        props: {
+          retrospective: {
+            summary: "架空の振り返り。",
+            drafts: ["架空のドラフト"],
+            blocks: ["r1"],
+          },
+        },
+      },
+      { field: "notDone", props: { notDone: ["架空のやっていないこと"] } },
+      {
+        field: "favorOptions",
+        props: { favorOptions: [{ name: "架空の案", draft: "架空の案で進めて" }] },
+      },
+      {
+        field: "sources",
+        props: { sources: [{ id: "src", title: "架空の出典", url: "https://example.com/" }] },
+      },
+      { field: "terms", props: { terms: [{ term: "架空の語", note: "架空の注" }] } },
+      { field: "defs", props: { defs: { total: "1 + 2" } } },
+    ] satisfies readonly { readonly field: string; readonly props: RootProps }[])(
+      "$field を省いた出し直しは、根の $field を差し戻した値で埋める",
+      ({ props }) => {
+        const filled = resend(
+          called("toolu_r1", ["sections"], { components: withRoot(props) }),
+          called("toolu_r2", ["sections"], { components: withRoot({}) }),
+        )
+
+        expect(reportRootOf(filled)).toMatchObject(props)
+      },
+    )
+
+    it("空の値を渡した欄は、引き継がずに上書きする", () => {
+      const filled = resend(
+        called("toolu_r1", ["sections"], {
+          components: withRoot({ notDone: ["架空のやっていないこと"] }),
+        }),
+        called("toolu_r2", ["sections"], { components: withRoot({ notDone: [] }) }),
+      )
+
+      expect(reportRootOf(filled)?.notDone).toEqual([])
+    })
+
+    it("retrospective の blocks は、今回の部品の一覧に在る ID だけを引き継ぐ", () => {
+      const filled = resend(
+        called("toolu_r1", ["sections", "retrospective"], {
+          components: withRoot(
+            { retrospective: { summary: "架空の振り返り。", drafts: [], blocks: ["r1", "r2"] } },
+            [...PARTS, R2],
+          ),
+        }),
+        called("toolu_r2", ["sections"], { components: withRoot({}) }),
+      )
+
+      expect(reportRootOf(filled)?.retrospective).toEqual({
+        summary: "架空の振り返り。",
+        drafts: [],
+        blocks: ["r1"],
+      })
+    })
+
+    describe("図の枠（figure・figureNone）", () => {
+      const rejectedWithoutFigure = called("toolu_r1", ["sections", "figure"], {
+        components: withRoot({ figureNone: "no-shape" }),
+      })
+
+      it("figure も figureNone も持たない出し直しは、figureNone を引き継いで inheritedFields に figure を入れる", () => {
+        const filled = resend(
+          rejectedWithoutFigure,
+          called("toolu_r2", ["sections"], { components: withRoot({}) }),
+        )
+
+        expect(reportRootOf(filled)).toMatchObject({ figureNone: "no-shape" })
+        expect(filled.inheritedFields).toContain("figure")
+      })
+
+      it.each([
+        { field: "figure", props: { figure: "fig" } },
+        { field: "figureNone", props: { figureNone: "short-answer" } },
+      ] satisfies readonly { readonly field: string; readonly props: RootProps }[])(
+        "$field を持つ出し直しは、figureNone を引き継がない",
+        ({ props }) => {
+          const filled = resend(
+            rejectedWithoutFigure,
+            called("toolu_r2", ["sections", "figure"], { components: withRoot(props) }),
+          )
+
+          expect(reportRootOf(filled)).toEqual({
+            id: "root",
+            component: "Report",
+            children: ["s1"],
+            ...props,
+          })
+          expect(filled.inheritedFields).not.toContain("figure")
+        },
+      )
     })
   })
 

@@ -4,6 +4,8 @@
 //
 // 土台は会話の中身なので、このメモリの中にだけ置き、ログにもファイルにも書かない。
 
+import { keys, pick } from "remeda"
+
 import { A2UI_ROOT_ID } from "../../../../shared/report/a2ui-report-outline.ts"
 import {
   REPORT_ARGUMENT_FIELDS,
@@ -89,9 +91,53 @@ const REPORT_INHERITANCE_BOUNDARIES: ReadonlySet<SessionEvent["kind"]> = new Set
 
 /**
  * 本文を渡す欄。図も本文と一緒に `components` に載るので、どれか1つを渡したら、ほかは引き継がない。
- * ただし図は、前の `figure` が指す ID の部品が今回の `components` にあれば、根の `figure` に埋めて引き継ぐ。
+ * 本文を渡した出し直しの根の欄は、{@link ROOT_INHERITANCE} の扱いで根の鍵ごとに埋める。
  */
 const BODY_FIELDS = ["sections", "body", "figure"] as const satisfies readonly ReportArgumentField[]
+
+type ReportRoot = Extract<ReportCalledEvent["components"][number], { readonly component: "Report" }>
+
+/** 本文を出し直しから取るときの、根の鍵の引き継ぎ方。 */
+type RootInheritance =
+  /** 出し直しの根に無く、土台の根に在れば写す。 */
+  | "copy"
+  /** イベントの欄として引き継ぎ、根へは写さない。 */
+  | "event-field"
+  /** `figure` と `figureNone` の2つを、出し直しの根がどちらも持たないときだけ写す。`figure` は指す ID の部品が今回の一覧に在るときだけ。 */
+  | "figure-frame"
+  /** 出し直しの根に無ければ写し、`blocks` は今回の一覧に在る ID だけに絞る。 */
+  | "retrospective"
+  /** 出し直しの値だけを使う。 */
+  | "resent-only"
+
+const ROOT_INHERITANCE = {
+  id: "resent-only",
+  component: "resent-only",
+  children: "resent-only",
+  task: "event-field",
+  workPlanClosing: "event-field",
+  conclusion: "event-field",
+  keyFigures: "event-field",
+  keyFigureConditions: "copy",
+  workDone: "copy",
+  notDone: "copy",
+  figure: "figure-frame",
+  figureNone: "figure-frame",
+  retrospective: "retrospective",
+  favor: "event-field",
+  favorOptions: "copy",
+  checks: "event-field",
+  sources: "copy",
+  terms: "copy",
+  title: "event-field",
+  sessionSummary: "event-field",
+  sessionRemaining: "event-field",
+  continueRequest: "event-field",
+  nextSteps: "copy",
+  closing: "event-field",
+  waitingLine: "event-field",
+  defs: "copy",
+} as const satisfies Record<keyof ReportRoot, RootInheritance>
 
 /** 根の `Report` の props。部品の一覧が根を持たなければ undefined。 */
 export function reportRootOf(report: ReportCalledEvent) {
@@ -103,12 +149,6 @@ export function reportRootOf(report: ReportCalledEvent) {
 
 function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCalledEvent {
   const passedBody = BODY_FIELDS.some((field) => event.argumentChars.fields[field] !== undefined)
-  const baseFigureId = reportRootOf(base)?.figure
-  const keepsFigure =
-    passedBody &&
-    event.argumentChars.fields.figure === undefined &&
-    baseFigureId !== undefined &&
-    event.components.some((part) => part.id === baseFigureId)
   const fields = new Set(
     REPORT_ARGUMENT_FIELDS.filter(
       (field) =>
@@ -118,31 +158,21 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
     ),
   )
   const fromBody = BODY_FIELDS.some((field) => fields.has(field)) ? base : event
-  if (keepsFigure) {
-    fields.add("figure")
-  }
   const from = (field: ReportArgumentField): ReportCalledEvent => (fields.has(field) ? base : event)
+  const eventRoot = reportRootOf(event)
   const baseRoot = reportRootOf(base)
-  const baseWorkDone = baseRoot?.workDone
-  const baseConditions = baseRoot?.keyFigureConditions
-  const rootProps = {
-    ...(keepsFigure && baseFigureId !== undefined ? { figure: baseFigureId } : {}),
-    ...(fields.has("workDone") && baseWorkDone !== undefined ? { workDone: baseWorkDone } : {}),
-    ...(fields.has("keyFigureConditions") && baseConditions !== undefined
-      ? { keyFigureConditions: baseConditions }
-      : {}),
-  }
+  const rootProps =
+    fromBody === event && eventRoot !== undefined && baseRoot !== undefined
+      ? inheritedRootProps(eventRoot, baseRoot, new Set(event.components.map((part) => part.id)))
+      : {}
+  const keepsFigure = rootProps.figure !== undefined || rootProps.figureNone !== undefined
   const components =
     fromBody === base
       ? base.components
-      : event.components.map((part) =>
-          part.id === A2UI_ROOT_ID && part.component === "Report"
-            ? { ...part, ...rootProps }
-            : part,
-        )
+      : event.components.map((part) => (part === eventRoot ? { ...part, ...rootProps } : part))
   return {
     ...event,
-    inheritedFields: [...fields],
+    inheritedFields: keepsFigure ? [...fields, "figure"] : [...fields],
     task: from("task").task,
     workPlanClosing: from("workPlanClosing").workPlanClosing,
     conclusion: from("conclusion").conclusion,
@@ -160,4 +190,44 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
     closing: from("closing").closing,
     waitingLine: from("waitingLine").waitingLine,
   }
+}
+
+/** 出し直しの根に重ねる、土台の根の値。渡したかは出し直しの根の鍵で見るので、空の値を渡した欄は上書きになる。 */
+function inheritedRootProps(
+  eventRoot: ReportRoot,
+  baseRoot: ReportRoot,
+  ids: ReadonlySet<string>,
+): Partial<ReportRoot> {
+  const omitted = (key: keyof ReportRoot) => eventRoot[key] === undefined
+  const copied = pick(
+    baseRoot,
+    rootKeysOf("copy").filter((key) => omitted(key) && baseRoot[key] !== undefined),
+  )
+  const figureFrame = rootKeysOf("figure-frame").every(omitted)
+    ? {
+        ...(baseRoot.figure !== undefined && ids.has(baseRoot.figure)
+          ? { figure: baseRoot.figure }
+          : {}),
+        ...(baseRoot.figureNone === undefined ? {} : { figureNone: baseRoot.figureNone }),
+      }
+    : {}
+  const retrospective = omitted("retrospective") ? baseRoot.retrospective : undefined
+  return {
+    ...copied,
+    ...figureFrame,
+    ...(retrospective === undefined
+      ? {}
+      : {
+          retrospective: {
+            ...retrospective,
+            ...(retrospective.blocks === undefined
+              ? {}
+              : { blocks: retrospective.blocks.filter((id) => ids.has(id)) }),
+          },
+        }),
+  }
+}
+
+function rootKeysOf(rule: RootInheritance): readonly (keyof ReportRoot)[] {
+  return keys(ROOT_INHERITANCE).filter((key) => ROOT_INHERITANCE[key] === rule)
 }
