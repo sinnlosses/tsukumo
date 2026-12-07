@@ -43,14 +43,20 @@
 | `components/*.tsx`          | 部品ひとつずつ。class を付けて値を置く                                            | 算出・判定（**畳んだ値で受ける**） |
 | `domain/*.ts`               | **フックに入れられない**機能固有の語彙（対応表・文言）                            | JSX・フック・React                 |
 
-- **部品に算出を残さない。** フックが畳んでから渡し、部品に残ってよいのは**class を選ぶ分岐だけ**
+- **部品に算出を残さない。** フックが畳んでから渡し、部品に残ってよいのは**class を選ぶ分岐だけ**。
+  **presenter に許すフックは無い**（`useId`・`useRef` のような描画に閉じたフックも container 側で呼んで渡す）
 - **純関数でも、まず `hooks/use-<名前>.ts` に入らないかを見る**（呼ぶのがそのフック1つならフックの下に
   置く）。**`domain/` を切るのは、フックを呼ばない相手が読み、その機能固有の語彙で名乗れるものだけ**
-  （フックに置くと、フックを使わない側が `use-*.ts` を import することになる）。フックでない純関数は
-  `hooks/` に置かない
+  （フックに置くと、フックを使わない側が `use-*.ts` を import することになる）。**フックでない関数は、
+  純関数も DOM に触る関数（`scroll-frame.ts`・`smooth-scroll.ts` など）も `hooks/` に置かない。**
+  読むフックが1つならそのフックのファイルに入れ（純関数と同じ）、読み手が2つ以上なら
+  `docs/architecture/browser-box.md` の上げ先と `docs/architecture/lib-and-utils-criterion.md`「`lib/` と `utils/` に置く基準」で決める
+  （tsukumo の語彙を持たない DOM の道具は `browser/utils/`。例 `browser/utils/scroller.ts`）
 - **`presentational-` の接頭辞は、この形のときだけ付けてよい**（`docs/architecture/code-placement.md` 原則5 の例外。**container と
   1対1で対になっている**ことがファイル名で分かるため）。**フックと presenter の名前は container の名前に
-  合わせる**（機能名で名乗ると対が分からなくなる）。**1ファイル1フック**
+  合わせる**（機能名で名乗ると対が分からなくなる）。**1ファイル1フック**。対の container は同じディレクトリの
+  `<名前>.tsx` だけを数える。presenter のフックの呼び出し・対の無い presenter・フックを公開しない `hooks/` の
+  ファイルの3つは `test/architecture/container-presenter.test.ts` が検査し、今ある違反は理由つきの許可表で凍結している
 - **機能の中の `hooks/` に置くのは、その機能だけが読むフック**（container と対になっていないフックは
   **その概念**の名前）。読み手が2つになったら `browser/hooks/` へ上げる
 - 語彙を持たない汎用の部品は、読み手が1つでも `components/ui/` に置く。**描き直しを止める `memo` は
