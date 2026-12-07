@@ -3,7 +3,11 @@
 import { mapValues, omit } from "remeda"
 import type { z } from "zod"
 
-import { LEAF_COMPONENT_KINDS, type REPORT_COMPONENT_SCHEMAS } from "./a2ui-report-catalog.ts"
+import {
+  LEAF_COMPONENT_KINDS,
+  type LeafComponentKinds,
+  type REPORT_COMPONENT_SCHEMAS,
+} from "./a2ui-report-catalog.ts"
 
 /** 内容部品の入力から `id`・`component` を除き、写す先の `kind` を足した形（例の鍵は `kind`）。 */
 type LeafExamples = {
@@ -13,7 +17,7 @@ type LeafExamples = {
   > & { readonly kind: WriterLeafKinds[C] }
 }
 
-type WriterLeafKinds = typeof LEAF_COMPONENT_KINDS
+type WriterLeafKinds = LeafComponentKinds
 
 const LEAF_BLOCK_EXAMPLES = {
   text: { kind: "text", text: "架空の取り込みは 120 件中 8 件が上限で切れていた。" },

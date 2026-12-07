@@ -70,24 +70,26 @@ import { reportTermSchema } from "./report-term.ts"
 import { timelineBlockSchema } from "./timeline-block.ts"
 import { traceBlockSchema } from "./trace-block.ts"
 
-/** 部品名と schema。`writerBlockBranches` の 29 種と対応する。 */
+/** 内容部品の表。内容部品の名前はここにだけ並べ、`kind` と使いどころは各行の `blockSchema` から引く。 */
 const LEAF_COMPONENTS = {
   Paragraph: leafComponent("Paragraph", textBlockSchema),
   ItemList: leafComponent("ItemList", listBlockSchema),
-  Table: leafComponent("Table", tableBlockSchema).extend({
-    sortable: partCardNote(
-      z.boolean().optional(),
-      "true で列の見出しを押して並べ替えられる。6 行以上は書かなくても付き、false で打ち消す",
-    ),
-    filterable: partCardNote(
-      z.boolean().optional(),
-      "true と filterColumn で、その列の値と件数のバッジ（2〜6 種類）が出て押すと絞れる",
-    ),
-    filterColumn: partCardNote(
-      z.number().int().min(0).optional(),
-      "絞り込みで見る列の位置（0 始まり）。省略すると全列でバッジは出ない",
-    ),
-  }),
+  Table: refinedLeafComponent("Table", tableBlockSchema, (schema) =>
+    schema.extend({
+      sortable: partCardNote(
+        z.boolean().optional(),
+        "true で列の見出しを押して並べ替えられる。6 行以上は書かなくても付き、false で打ち消す",
+      ),
+      filterable: partCardNote(
+        z.boolean().optional(),
+        "true と filterColumn で、その列の値と件数のバッジ（2〜6 種類）が出て押すと絞れる",
+      ),
+      filterColumn: partCardNote(
+        z.number().int().min(0).optional(),
+        "絞り込みで見る列の位置（0 始まり）。省略すると全列でバッジは出ない",
+      ),
+    }),
+  ),
   Matrix: leafComponent("Matrix", matrixBlockSchema),
   Compare: leafComponent("Compare", compareBlockSchema),
   Note: leafComponent("Note", noteBlockSchema),
@@ -100,14 +102,16 @@ const LEAF_COMPONENTS = {
   Svg: leafComponent("Svg", svgBlockSchema),
   Timeline: leafComponent("Timeline", timelineBlockSchema),
   Options: leafComponent("Options", optionsBlockSchema),
-  // leafComponent は塊ぜんたいに掛かる検査（superRefine）を写さないので、OptionCompare・TaskGraph・Plot の検査はここで掛け直す
-  OptionCompare: leafComponent("OptionCompare", optionCompareBlockSchema).superRefine(
-    addOptionCompareIssues,
+  // 部品の schema は塊ぜんたいに掛かる検査（superRefine）を写さないので、OptionCompare・TaskGraph・Plot の検査は仕上げで掛け直す
+  OptionCompare: refinedLeafComponent("OptionCompare", optionCompareBlockSchema, (schema) =>
+    schema.superRefine(addOptionCompareIssues),
   ),
   Decisions: leafComponent("Decisions", decisionsBlockSchema),
   CauseChain: leafComponent("CauseChain", causeChainBlockSchema),
   HaltPoint: leafComponent("HaltPoint", haltPointBlockSchema),
-  TaskGraph: leafComponent("TaskGraph", taskGraphBlockSchema).superRefine(addTaskGraphIssues),
+  TaskGraph: refinedLeafComponent("TaskGraph", taskGraphBlockSchema, (schema) =>
+    schema.superRefine(addTaskGraphIssues),
+  ),
   Claims: leafComponent("Claims", claimsBlockSchema),
   Quote: leafComponent("Quote", quoteBlockSchema),
   DescriptionList: leafComponent("DescriptionList", descriptionListBlockSchema),
@@ -115,80 +119,32 @@ const LEAF_COMPONENTS = {
   Picture: leafComponent("Picture", imageBlockSchema),
   Shots: leafComponent("Shots", shotsBlockSchema),
   Samples: leafComponent("Samples", samplesBlockSchema),
-  Plot: leafComponent("Plot", plotBlockSchema).superRefine(addPlotDataIssues),
+  Plot: refinedLeafComponent("Plot", plotBlockSchema, (schema) =>
+    schema.superRefine(addPlotDataIssues),
+  ),
   Markdown: leafComponent("Markdown", markdownBlockSchema),
 } as const
 
-/** 内容部品名と、写す先の塊の `kind`。 */
-export const LEAF_COMPONENT_KINDS = {
-  Paragraph: textBlockSchema.shape.kind.value,
-  ItemList: listBlockSchema.shape.kind.value,
-  Table: tableBlockSchema.shape.kind.value,
-  Matrix: matrixBlockSchema.shape.kind.value,
-  Compare: compareBlockSchema.shape.kind.value,
-  Note: noteBlockSchema.shape.kind.value,
-  Stats: statsBlockSchema.shape.kind.value,
-  Code: codeBlockSchema.shape.kind.value,
-  Mermaid: mermaidBlockSchema.shape.kind.value,
-  Graph: graphBlockSchema.shape.kind.value,
-  Chart: chartBlockSchema.shape.kind.value,
-  ChartGrid: chartGridBlockSchema.shape.kind.value,
-  Svg: svgBlockSchema.shape.kind.value,
-  Timeline: timelineBlockSchema.shape.kind.value,
-  Options: optionsBlockSchema.shape.kind.value,
-  OptionCompare: optionCompareBlockSchema.shape.kind.value,
-  Decisions: decisionsBlockSchema.shape.kind.value,
-  CauseChain: causeChainBlockSchema.shape.kind.value,
-  HaltPoint: haltPointBlockSchema.shape.kind.value,
-  TaskGraph: taskGraphBlockSchema.shape.kind.value,
-  Claims: claimsBlockSchema.shape.kind.value,
-  Quote: quoteBlockSchema.shape.kind.value,
-  DescriptionList: descriptionListBlockSchema.shape.kind.value,
-  Trace: traceBlockSchema.shape.kind.value,
-  Picture: imageBlockSchema.shape.kind.value,
-  Shots: shotsBlockSchema.shape.kind.value,
-  Samples: samplesBlockSchema.shape.kind.value,
-  Plot: plotBlockSchema.shape.kind.value,
-  Markdown: markdownBlockSchema.shape.kind.value,
-} as const satisfies Record<keyof typeof LEAF_COMPONENTS, string>
+/** 内容部品名と、写す先の塊の `kind`。部品名ごとのリテラルの対応は {@link LeafComponentKinds}。 */
+export const LEAF_COMPONENT_KINDS = mapValues(
+  LEAF_COMPONENTS,
+  (leaf) => leaf.blockSchema.shape.kind.value,
+)
+
+/** 内容部品名と、写す先の塊の `kind` のリテラルの対応。 */
+export type LeafComponentKinds = {
+  readonly [
+    C in keyof typeof LEAF_COMPONENTS
+  ]: (typeof LEAF_COMPONENTS)[C]["blockSchema"]["shape"]["kind"]["value"]
+}
 
 /**
  * 内容部品名と、写し元の塊の使いどころ（塊の `describe`。無ければ空文字）。
- * `leafComponent` は塊の `describe` を写さず `report` の定義にも載らないので、部品カードだけがこれを載せる。
+ * 部品の schema は塊の `describe` を写さず `report` の定義にも載らないので、部品カードだけがこれを載せる。
  */
 export const LEAF_COMPONENT_USAGES = mapValues(
-  {
-    Paragraph: textBlockSchema,
-    ItemList: listBlockSchema,
-    Table: tableBlockSchema,
-    Matrix: matrixBlockSchema,
-    Compare: compareBlockSchema,
-    Note: noteBlockSchema,
-    Stats: statsBlockSchema,
-    Code: codeBlockSchema,
-    Mermaid: mermaidBlockSchema,
-    Graph: graphBlockSchema,
-    Chart: chartBlockSchema,
-    ChartGrid: chartGridBlockSchema,
-    Svg: svgBlockSchema,
-    Timeline: timelineBlockSchema,
-    Options: optionsBlockSchema,
-    OptionCompare: optionCompareBlockSchema,
-    Decisions: decisionsBlockSchema,
-    CauseChain: causeChainBlockSchema,
-    HaltPoint: haltPointBlockSchema,
-    TaskGraph: taskGraphBlockSchema,
-    Claims: claimsBlockSchema,
-    Quote: quoteBlockSchema,
-    DescriptionList: descriptionListBlockSchema,
-    Trace: traceBlockSchema,
-    Picture: imageBlockSchema,
-    Shots: shotsBlockSchema,
-    Samples: samplesBlockSchema,
-    Plot: plotBlockSchema,
-    Markdown: markdownBlockSchema,
-  } satisfies Record<keyof typeof LEAF_COMPONENTS, z.ZodType>,
-  (schema): string => schema.description ?? "",
+  LEAF_COMPONENTS,
+  (leaf): string => leaf.blockSchema.description ?? "",
 )
 
 /** 書き手に渡す塊の `kind`（内容部品の写し先）の一覧。 */
@@ -458,13 +414,38 @@ function hoistedDefs(
   return Object.fromEntries(hoisted)
 }
 
-function leafComponent<Name extends string, Shape extends { readonly kind: z.ZodType }>(
+type LeafBlockShape = { readonly kind: z.ZodLiteral<string> }
+
+function leafComponent<Name extends string, Shape extends LeafBlockShape>(
   component: Name,
-  schema: z.ZodObject<Shape>,
+  blockSchema: z.ZodObject<Shape>,
+) {
+  return refinedLeafComponent(component, blockSchema, (schema) => schema)
+}
+
+/**
+ * 内容部品の schema に、写し元の塊の schema を `blockSchema` として持たせる。部品名から `kind` と使いどころを引くのに使う。
+ * `.extend()`・`.superRefine()` が返す schema は付けた欄を持ち越さないので、`blockSchema` は `finish` のあとに付ける。
+ */
+function refinedLeafComponent<
+  Name extends string,
+  Shape extends LeafBlockShape,
+  Leaf extends z.ZodType,
+>(
+  component: Name,
+  blockSchema: z.ZodObject<Shape>,
+  finish: (schema: ReturnType<typeof leafSchema<Name, Shape>>) => Leaf,
+) {
+  return Object.assign(finish(leafSchema(component, blockSchema)), { blockSchema })
+}
+
+function leafSchema<Name extends string, Shape extends LeafBlockShape>(
+  component: Name,
+  blockSchema: z.ZodObject<Shape>,
 ) {
   return z.object({
     id: z.string(),
     component: z.literal(component),
-    ...omit(schema.shape, ["kind"]),
+    ...omit(blockSchema.shape, ["kind"]),
   })
 }
