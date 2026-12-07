@@ -3,7 +3,8 @@
 //
 // 状態ファイルに触るのはここだけ。
 // 書き込みがファイル丸ごとの置き換えなので、別々のモジュールから書くと、後から書いたほうが相手の欄を消す。
-// だから読むのも書くのもここに閉じ、書くときは残りの欄を読み直してから載せ替える。
+// だから読むのも書くのもここに閉じ、書くときはファイルの生の中身を読み直して対象の欄だけを差し替える。
+// 版の違う tsukumo が同じファイルを書くので、知らない欄と読めない欄も生のまま残す。
 //
 // 選択そのものはセッション限り（起こし直すと初期値に戻る／帯で変えた値はそのセッション限り）だが、次に起こすときの初期値としてはここに残る。
 //
@@ -138,7 +139,7 @@ export function writeRememberedGearPreference(
   change: GearPreferenceChange,
   path: string = defaultStatePath(),
 ): void {
-  writeState({ ...readState(path), [change.field]: change.value }, path)
+  writeState(change.field, change.value, path)
 }
 
 /**
@@ -149,7 +150,7 @@ export function writeRememberedCharacter(
   character: string,
   path: string = defaultStatePath(),
 ): void {
-  writeState({ ...readState(path), character }, path)
+  writeState("character", character, path)
 }
 
 /** 覚えた「新しいセッションの既定」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
@@ -157,7 +158,7 @@ export function writeRememberedSessionDefault(
   sessionDefault: SessionDefault,
   path: string = defaultStatePath(),
 ): void {
-  writeState({ ...readState(path), sessionDefault }, path)
+  writeState("sessionDefault", sessionDefault, path)
 }
 
 /** 覚えた「裏方のモデル」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
@@ -165,7 +166,7 @@ export function writeRememberedBackgroundModels(
   backgroundModels: BackgroundModels,
   path: string = defaultStatePath(),
 ): void {
-  writeState({ ...readState(path), backgroundModels }, path)
+  writeState("backgroundModels", backgroundModels, path)
 }
 
 /** 覚えた「話しかける間合い」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
@@ -173,7 +174,7 @@ export function writeRememberedSpeakingPace(
   speakingPace: SpeakingPace,
   path: string = defaultStatePath(),
 ): void {
-  writeState({ ...readState(path), speakingPace }, path)
+  writeState("speakingPace", speakingPace, path)
 }
 
 /** 状態ファイルを読む。読めない欄はその欄だけ undefined（ファイルごと捨てない）。 */
@@ -232,11 +233,17 @@ function foldSpeakingPace(raw: Readonly<Record<string, unknown>>): SpeakingPace 
 }
 
 /**
- * 状態ファイルを書く。
- * 値の無い欄は書かない（`JSON.stringify` が `undefined` の欄を落とす）ので、一度も覚えていない欄は現れない。
+ * 状態ファイルの1欄だけを差し替えて書く。
+ * 土台はファイルの生の中身なので、知らない欄・読めない欄も読む側の正規化を通さず生のまま残る。
+ * 中身がオブジェクトでなければ、その1欄だけのファイルになる。
  */
-function writeState(state: RememberedState, path: string): void {
-  writeJsonFile(path, state)
+function writeState<Field extends keyof RememberedState>(
+  field: Field,
+  value: Required<RememberedState>[Field],
+  path: string,
+): void {
+  const raw = z.record(z.string(), z.unknown()).safeParse(readJsonFile(path))
+  writeJsonFile(path, { ...(raw.success ? raw.data : {}), [field]: value })
 }
 
 /** 既定の保存先。ホームの場所は `tsukumoHomePath` が持つ（呼んだときだけ読む）。 */

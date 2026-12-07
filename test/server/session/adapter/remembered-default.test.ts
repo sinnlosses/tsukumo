@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs"
+import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -385,5 +385,82 @@ describe("writeRememberedGearPreference", () => {
       motionPreference: false,
       launchSkill: true,
     })
+  })
+})
+
+describe("書き込み関数", () => {
+  const SEED = {
+    character: "tsukumo",
+    futureField: { 架空: "新しい版だけが知る欄" },
+    sessionDefault: { model: "no-such-model", effort: "high", permissionMode: "plan" },
+    backgroundModels: { recommendation: "opus", welcomeGreeting: "gpt-9" },
+    speakingPace: { waitingLine: "9m", progressNudge: "off" },
+    appearanceAdjust: { blur: 99, fill: "濃い" },
+  }
+
+  const WRITTEN = {
+    character: "kagami",
+    sessionDefault: {
+      model: "sonnet",
+      effort: "high",
+      permissionMode: "plan",
+      figurePreference: "text",
+    },
+    backgroundModels: { ...BUILTIN_BACKGROUND_MODELS, chatConsolidation: "sonnet" },
+    speakingPace: { waitingLine: "off", progressNudge: "10m" },
+    revealSpeed: "fast",
+  } as const
+
+  it.each<[string, keyof typeof WRITTEN, (path: string) => void]>([
+    [
+      "writeRememberedCharacter",
+      "character",
+      (path) => writeRememberedCharacter(WRITTEN.character, path),
+    ],
+    [
+      "writeRememberedSessionDefault",
+      "sessionDefault",
+      (path) => writeRememberedSessionDefault(WRITTEN.sessionDefault, path),
+    ],
+    [
+      "writeRememberedBackgroundModels",
+      "backgroundModels",
+      (path) => writeRememberedBackgroundModels(WRITTEN.backgroundModels, path),
+    ],
+    [
+      "writeRememberedSpeakingPace",
+      "speakingPace",
+      (path) => writeRememberedSpeakingPace(WRITTEN.speakingPace, path),
+    ],
+    [
+      "writeRememberedGearPreference",
+      "revealSpeed",
+      (path) =>
+        writeRememberedGearPreference({ field: "revealSpeed", value: WRITTEN.revealSpeed }, path),
+    ],
+  ])(
+    "%s は %s の欄だけを置換し、未知のキーと検証に落ちた値をファイルに生のまま保持する",
+    (_writer, field, write) => {
+      writeFileSync(statePath(), JSON.stringify(SEED))
+
+      write(statePath())
+
+      expect(JSON.parse(readFileSync(statePath(), "utf8"))).toEqual({
+        ...SEED,
+        [field]: WRITTEN[field],
+      })
+    },
+  )
+
+  it.each([
+    ["壊れた JSON", "{ 壊れた"],
+    ["配列", "[1, 2]"],
+    ["null", "null"],
+  ])("ファイルの中身が%sなら、書いた1欄だけのファイルになる", (_label, content) => {
+    writeFileSync(statePath(), content)
+
+    writeRememberedCharacter("kagami", statePath())
+
+    expect(JSON.parse(readFileSync(statePath(), "utf8"))).toEqual({ character: "kagami" })
   })
 })
