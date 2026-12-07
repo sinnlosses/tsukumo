@@ -144,7 +144,8 @@ export type ReportUsageEntry = ReportVerifyUsage &
     readonly measuredWordSpellings: readonly string[]
   }
 
-const FIGURE_KINDS: readonly string[] = ["image", "mermaid", "graph", "svg"]
+/** 使われ方の記録の `hasFigure` が数える種類。過去の行と比べるので固定し、内容部品の表からは導出しない。 */
+const HAS_FIGURE_KINDS: readonly string[] = ["image", "mermaid", "graph", "svg"]
 
 const IMAGE_FILE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".gif", ".webp"]
 
@@ -322,8 +323,8 @@ export function reportUsageEntryOf(
     ),
     hasFigure: drawn.some(
       (leaf) =>
-        FIGURE_KINDS.includes(kindOf(leaf)) ||
-        comparisonSidesOf(leaf).some((side) => FIGURE_KINDS.includes(side.kind)),
+        HAS_FIGURE_KINDS.includes(kindOf(leaf)) ||
+        comparisonSidesOf(leaf).some((side) => HAS_FIGURE_KINDS.includes(side.kind)),
     ),
     readImageWithoutImageBlock: mainReadImageFile && reportImagePaths(drawn).length === 0,
     emphasisCount: sumBy(drawn, emphasisCountOf),

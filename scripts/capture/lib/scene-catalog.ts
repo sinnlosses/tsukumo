@@ -8,6 +8,7 @@ import {
   tableRowCells,
 } from "../../../src/shared/report/report-block-comparison.ts"
 import {
+  isDiagramLeaf,
   outlineLeafKind,
   type ReportOutlineLeaf,
   reportOutline,
@@ -82,21 +83,9 @@ export function revealForecast(session: FakeSession): ReadonlyMap<string, Reveal
   return result
 }
 
-/** 描くと図になる塊。重みは文字数ではなく {@link FIGURE_WEIGHT} で数える。 */
-const FIGURE_BLOCK_KINDS: ReadonlySet<string> = new Set([
-  "mermaid",
-  "svg",
-  "image",
-  "chart",
-  "graph",
-  "timeline",
-])
-
+/** 描くと図になる内容部品の重みは、文字数ではなく {@link FIGURE_WEIGHT} で数える。 */
 function leafWeight(leaf: ReportOutlineLeaf): number {
-  const isFigure =
-    FIGURE_BLOCK_KINDS.has(outlineLeafKind(leaf)) ||
-    (leaf.component === "Compare" && leaf.relation === "before-after")
-  return isFigure ? FIGURE_WEIGHT : textLength(leaf)
+  return isDiagramLeaf(leaf) ? FIGURE_WEIGHT : textLength(leaf)
 }
 
 /** 内容部品の中の文字列の長さの合計（`id`・`component` と `style` の値は描かないので数えない）。 */

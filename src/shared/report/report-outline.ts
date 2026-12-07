@@ -18,6 +18,7 @@ import {
   a2uiPartsById,
 } from "./a2ui-report-outline.ts"
 import type { ReportPlot } from "./figure-grammar.ts"
+import { LEAF_COMPONENTS } from "./leaf-component-table.ts"
 import { isDecidedOption } from "./report-block-comparison.ts"
 import { parseLeafComponents, type LeafComponent } from "./report-block.ts"
 import type { ReportTimeline } from "./timeline-block.ts"
@@ -95,6 +96,14 @@ export function comparisonSidesOf(
   leaf: ReportOutlineLeaf,
 ): Extract<ReportOutlineLeaf, { readonly component: "Compare" }>["sides"] {
   return leaf.component === "Compare" ? leaf.sides : []
+}
+
+/** 描くと図になる内容部品か。前後を並べる `Compare` も図に数える。 */
+export function isDiagramLeaf(leaf: ReportOutlineLeaf): boolean {
+  return (
+    LEAF_COMPONENTS[leaf.component].diagram === true ||
+    (leaf.component === "Compare" && leaf.relation === "before-after")
+  )
 }
 
 /** 内容部品の塊の `kind`。 */

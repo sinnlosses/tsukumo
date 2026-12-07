@@ -2,6 +2,7 @@
 //
 // 番号は節をまたいで並びの順に通しで数える。
 
+import { LEAF_COMPONENTS } from "./leaf-component-table.ts"
 import { plotDrawingOf } from "./plot-drawing.ts"
 import { tableRowCells } from "./report-block-comparison.ts"
 import type { LeafComponent, ReportSection } from "./report-block.ts"
@@ -150,33 +151,19 @@ function tagTonesUsedBy(
   )
 }
 
-/** 題に番号を振る塊の分類。`plot` は描く形に合わせる（表に落ちたものは表、グラフは図）。 */
+const CAPTION_KINDS: ReadonlyMap<string, CaptionKind> = new Map(
+  Object.values(LEAF_COMPONENTS).flatMap((row): readonly (readonly [string, CaptionKind])[] =>
+    row.caption === "none" ? [] : [[row.blockSchema.shape.kind.value, row.caption]],
+  ),
+)
+
+/** 題に番号を振る塊の分類。`plot` は描く形に合わせ（表に落ちたものは表）、表に無い `files` は題があるときだけ図。 */
 function captionKindOf(block: LeafComponent): CaptionKind | undefined {
-  switch (block.kind) {
-    case "image":
-    case "compare":
-    case "mermaid":
-    case "graph":
-    case "chart":
-    case "chartGrid":
-    case "svg":
-    case "timeline":
-    case "stats":
-    case "optionCompare":
-    case "decisions":
-    case "shots":
-    case "samples":
-    case "causeChain":
-    case "taskGraph":
-      return "figure"
-    case "table":
-    case "matrix":
-      return "table"
-    case "plot":
-      return plotDrawingOf(block).kind === "table" ? "table" : "figure"
-    case "files":
-      return block.title.trim() === "" ? undefined : "figure"
-    default:
-      return undefined
+  if (block.kind === "plot" && plotDrawingOf(block).kind === "table") {
+    return "table"
   }
+  if (block.kind === "files") {
+    return block.title.trim() === "" ? undefined : "figure"
+  }
+  return CAPTION_KINDS.get(block.kind)
 }

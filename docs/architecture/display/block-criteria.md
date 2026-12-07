@@ -118,31 +118,31 @@
 
 - `OptionCompare`: 案を 2〜4 件、観点ごとの値と推奨か採否の印で比べる（案が列・観点が行）。同じ案の情報が `Compare`・`Picture`・`Matrix`・`Options` に分かれ、
   案ごとに読み合わせが要るため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の条件は `section-and-block.md` の `OptionCompare` の項。
-  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-option-compare`（主役の欄・画像つきの 3 案・推奨）と `a2ui-option-compare-decided`（セクション・画像なしの 4 案・採否）で撮る
 - `Decisions`: 論点ごとの決定・理由・不採用の案・決定者を 1 件 1 行に積む。論点が複数あると `Options` が論点の数だけ要り、決定者の欄も無いため部品に上げた
   （梯子の 4。ADR 0112 論点 6）。欄と必須の材料は `section-and-block.md` の `Decisions` の項。
-  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-decisions`（主役の欄・4 つの論点・決定者の 3 値）で撮る
 - `Shots`: 撮って確かめた場面を 2〜8 件、場面の名前・撮った幅・結果つきで並べる。`Picture` を `Grid` に並べる形では場面の名前・幅・結果が説明の文に埋もれ、
   確かめた場面の数と結果を一覧で読めないため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の材料・置く場所の決まりは `section-and-block.md` の `Shots` の項。
-  `Section.children` と `Report.figure` の両方に置ける。画像の部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）に数える。
+  `Section.children` と `Report.figure` の両方に置ける。画像の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。
   見え方は疑似セッションの場面 `a2ui-shots-change`（前後の対を主役の欄・6 場面をセクション）と `a2ui-shots-new-screen`（主役の欄に置いた新しい画面）で撮る
 - `Samples`: 同じ対象を繰り返し測った値（3〜60 件）を 1 本の軸に点で並べ、中央値と目標の線を重ねる。`Plot` の数直線は 2〜6 行、ヒストグラムは 21 行以上で、
   その間の回数に当たる形と、目標の線を重ねる欄が無いため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の材料・描く側が決めることは `section-and-block.md` の `Samples` の項。
-  `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）に数える。
+  `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。
   見え方は疑似セッションの場面 `a2ui-samples`（目標つきの 10 回を主役の欄・目標の無い 20 回をセクション）で撮る
 - `CauseChain`: 症状から根本の原因までの連鎖を、段ごとの根拠と確度で縦の線に並べ、対処と除外した仮説を添える。診断が `Graph`・`Table`・`Trace`・`Claims` に分かれ、
   連鎖の段ごとに根拠と確度を持つ欄が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。欄と必須の材料・描く順は `section-and-block.md` の `CauseChain` の項。
-  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-cause-chain`（3 段の連鎖と対処と除外した仮説を主役の欄・確定でない段を含む 2 段をセクション）で撮る
 - `HaltPoint`: 途中で止めた位置・原因と根拠・残したものと戻したもの・再開の条件を、名前と値の対の縦の並びで決まった順に置く。中断の報告が「狙いと今」の `Compare` と `Trace` に分かれ、
   戻したものと再開の条件の置き場が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。欄と必須の材料・描く順は `section-and-block.md` の `HaltPoint` の項。
-  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）には数えない。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-halt-point`（終わり方が `stopped` で、停止の状況を主役の欄・お願いの選択肢を最下部）で撮る
 - `TaskGraph`: 登録したタスクの ID と依存の対を受け、依存の深さの列にカードを並べ、題・難しさ・ループ可・状態の印はタスクの置き場から描く。`Graph` と `Table` では題と状態を書き手が写し、
   置き場の状態とずれるため部品に上げた（梯子の 4。ADR 0112 論点 6・10）。欄と入力の検査は `section-and-block.md` の `TaskGraph` の項、描き方は `block-field.md` の `taskGraph` の項。
-  `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（`DIAGRAM_BLOCK_KINDS`）に数える。
+  `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。
   見え方は疑似セッションの場面 `a2ui-task-graph`（依存のある 5 件を主役の欄）と `a2ui-task-graph-unlisted`（置き場に無い ID を含む 3 件をセクション）で撮る
 - 旧い引数の図の部品の一覧（`reportFigureSchema`）に入れず、部品名で主役の欄に指す部品を足すときは、`NON_DIAGRAM_PLACED_KINDS` に `kind` を足し、報告のパターンの導出（`reportPatternOf` の対応表か分岐）、
   主役の欄の説明の句の対応表（`LEAD_PART_USES`）、対応する種類の `REQUEST_TEMPLATES` の第一候補をそろえる（対応する種類が無い部品は、第一候補に足さず `templateMissesOf` の外れの条件で除く。ADR 0112 論点 9）

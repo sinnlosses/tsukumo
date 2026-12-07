@@ -2,11 +2,12 @@
 // 主役の欄に置かれる部品が第 1 段の導入の前後で変わるかを測る、条件・依頼の文・集計。
 // 外のプロセスを起こさない純粋な部品だけを持つ。
 
-import { isPlainObject, sumBy, unique } from "remeda"
+import { entries, isPlainObject, sumBy, unique } from "remeda"
 
 import { REPORT_PART_CHOICE_GUIDE } from "../../../src/server/report/core/prompt/report-notation.ts"
 import { reportFigureDescription } from "../../../src/server/report/core/prompt/report-tool.ts"
 import type { REPORT_COMPONENT_SCHEMAS } from "../../../src/shared/report/a2ui-report-catalog.ts"
+import { LEAF_COMPONENTS } from "../../../src/shared/report/leaf-component-table.ts"
 import { BUILTIN_SESSION_DEFAULT } from "../../../src/shared/session/session-default.ts"
 import { NEUTRAL_TOPICS, PLACED_FIGURE_TOPICS, type TopicId } from "./a2ui-trial-topic.ts"
 
@@ -26,21 +27,12 @@ const DECLARE_CLAUSE = [
 
 const LAYOUT_COMPONENTS: readonly string[] = ["Row", "Column", "Card", "Tabs"]
 
-// 使われ方の記録の集計の「図の部品」（Graph・Chart・Picture・Compare）に、図に当たる未使用の部品を足した
-const FIGURE_COMPONENTS: readonly string[] = [
-  "Graph",
-  "Chart",
-  "ChartGrid",
-  "Picture",
-  "Shots",
-  "Samples",
-  "TaskGraph",
-  "Compare",
-  "Stats",
-  "Timeline",
-  "Plot",
-  "Mermaid",
-  "Svg",
+/** 部品の選びの集計で図として数える部品名。描くと図になる内容部品に、図の番号を取る Compare・Stats・Plot を足す。 */
+const CHOICE_TRIAL_FIGURE_COMPONENTS: readonly string[] = [
+  ...entries(LEAF_COMPONENTS)
+    .filter(([, row]) => row.diagram === true)
+    .map(([component]) => component),
+  ...(["Compare", "Stats", "Plot"] as const satisfies readonly (keyof typeof LEAF_COMPONENTS)[]),
 ]
 
 /** ADR 0112 の第 1 段で、主役の欄に置けるようにした図でない部品。 */
@@ -251,7 +243,7 @@ export function summarizeChoice(results: readonly ChoiceResult[]): readonly Choi
       firstPass: rows.filter((row) => row.firstFaults.length === 0).length,
       table: using(["Table"]),
       layout: using(LAYOUT_COMPONENTS),
-      figure: using(FIGURE_COMPONENTS),
+      figure: using(CHOICE_TRIAL_FIGURE_COMPONENTS),
       kinds: average(readable.map((row) => row.componentNames.length)),
       chars: Math.round(average(rows.flatMap((row) => row.firstChars ?? []))),
     }

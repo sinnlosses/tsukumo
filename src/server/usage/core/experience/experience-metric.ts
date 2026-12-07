@@ -3,8 +3,11 @@
 // 見るのはイベントの種類と、畳んだあとの姿から導く局面（`conversationMoment`）だけ。
 // 依頼の文面もセリフもツールの引数も、`ExperienceMetricEntry` に口が無いので通らない。
 
-import { LEAF_COMPONENT_KINDS } from "../../../../shared/report/a2ui-report-catalog.ts"
-import { reportOutline, sectionLeaves } from "../../../../shared/report/report-outline.ts"
+import {
+  isDiagramLeaf,
+  reportOutline,
+  sectionLeaves,
+} from "../../../../shared/report/report-outline.ts"
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
 import {
   type ConversationMoment,
@@ -260,19 +263,6 @@ type ReadingShape = {
   readonly hasDiagram: boolean
 }
 
-const DIAGRAM_BLOCK_KINDS: ReadonlySet<string> = new Set([
-  "mermaid",
-  "graph",
-  "chart",
-  "chartGrid",
-  "svg",
-  "timeline",
-  "image",
-  "shots",
-  "samples",
-  "taskGraph",
-])
-
 /** 次の依頼で読む時間の行を書き、`deliver` で閉じたら次の勘定を始める（`stumble` で閉じたら捨てる）。雑談のあいだは持たない。 */
 function stepReading(
   reading: PendingReading,
@@ -329,13 +319,7 @@ function readingShapeOf(state: SessionState): ReadingShape {
       leaves.length === 0
         ? 0
         : leaves.filter((leaf) => leaf.component === "Table").length / leaves.length,
-    hasDiagram:
-      outline.figure.length > 0 ||
-      leaves.some(
-        (leaf) =>
-          DIAGRAM_BLOCK_KINDS.has(LEAF_COMPONENT_KINDS[leaf.component]) ||
-          (leaf.component === "Compare" && leaf.relation === "before-after"),
-      ),
+    hasDiagram: outline.figure.length > 0 || leaves.some(isDiagramLeaf),
   }
 }
 

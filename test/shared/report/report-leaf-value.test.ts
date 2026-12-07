@@ -1,7 +1,11 @@
+import { entries, omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
+import { LEAF_COMPONENT_KINDS } from "../../../src/shared/report/a2ui-report-catalog.ts"
 import { plotBlockSchema } from "../../../src/shared/report/figure-grammar.ts"
-import type { LeafComponent } from "../../../src/shared/report/report-block.ts"
+import { LEAF_COMPONENTS } from "../../../src/shared/report/leaf-component-table.ts"
+import { PART_EXAMPLES } from "../../../src/shared/report/part-example-list.ts"
+import { type LeafComponent, parseLeafComponents } from "../../../src/shared/report/report-block.ts"
 import {
   reportLeafLayoutOf,
   type ReportLeafLayout,
@@ -76,6 +80,22 @@ describe("reportLeafLayoutOf", () => {
       ],
     ])
   })
+
+  it.each(entries(LEAF_COMPONENT_KINDS))(
+    "内容部品の表の %s（kind %s）の例は、表の caption の種類の番号を取る。none は番号を持たない",
+    (component, kind) => {
+      const { caption } = LEAF_COMPONENTS[component]
+      const blocks = parseLeafComponents([
+        { kind, ...omit(PART_EXAMPLES[component][0], ["id", "component"]) },
+      ])
+
+      const [values] = reportLeafValues([section(blocks)])
+
+      expect(values?.map((value) => value.captionNumber)).toEqual([
+        caption === "none" ? { kind: "none" } : { kind: caption, ordinal: 1 },
+      ])
+    },
+  )
 
   it.each([
     ["quote", { kind: "quote", text: "架空の一文", source: "" }],

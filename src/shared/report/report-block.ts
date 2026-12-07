@@ -2,92 +2,27 @@
 
 import { z } from "zod"
 
-import { plotBlockSchema } from "./figure-grammar.ts"
-import {
-  compareBlockSchema,
-  decisionsBlockSchema,
-  matrixBlockSchema,
-  optionCompareBlockSchema,
-  optionsBlockSchema,
-  pointsCompareBlockSchema,
-  statsBlockSchema,
-  tableBlockSchema,
-} from "./report-block-comparison.ts"
-import {
-  chartBlockSchema,
-  chartGridBlockSchema,
-  graphBlockSchema,
-  imageBlockSchema,
-  mermaidBlockSchema,
-  samplesBlockSchema,
-  shotsBlockSchema,
-  svgBlockSchema,
-  taskGraphBlockSchema,
-} from "./report-block-diagram.ts"
+import { LEAF_COMPONENTS } from "./leaf-component-table.ts"
+import { pointsCompareBlockSchema, tableBlockSchema } from "./report-block-comparison.ts"
+import { graphBlockSchema, imageBlockSchema, mermaidBlockSchema } from "./report-block-diagram.ts"
 import type { DeepReadonly } from "./report-block-field.ts"
-import {
-  causeChainBlockSchema,
-  claimsBlockSchema,
-  codeBlockSchema,
-  descriptionListBlockSchema,
-  filesBlockSchema,
-  haltPointBlockSchema,
-  listBlockSchema,
-  markdownBlockSchema,
-  noteBlockSchema,
-  quoteBlockSchema,
-  textBlockSchema,
-} from "./report-block-prose.ts"
-import { timelineBlockSchema } from "./timeline-block.ts"
-import { traceBlockSchema } from "./trace-block.ts"
+import { codeBlockSchema, filesBlockSchema, listBlockSchema } from "./report-block-prose.ts"
 
-// ツール定義の中で `retrospective.blocks` の合併に入る部品の、定義上の名前
-const namedStats = statsBlockSchema.meta({ id: "StatsBlock" })
-const namedMermaid = mermaidBlockSchema.meta({ id: "MermaidBlock" })
-const namedGraph = graphBlockSchema.meta({ id: "GraphBlock" })
-const namedChart = chartBlockSchema.meta({ id: "ChartBlock" })
-const namedChartGrid = chartGridBlockSchema.meta({ id: "ChartGridBlock" })
-const namedSvg = svgBlockSchema.meta({ id: "SvgBlock" })
-const namedImage = imageBlockSchema.meta({ id: "ImageBlock" })
-const namedTimeline = timelineBlockSchema.meta({ id: "TimelineBlock" })
-const namedPlot = plotBlockSchema.meta({ id: "PlotBlock" })
+const [firstWriterBlock, ...restWriterBlocks] = Object.values(LEAF_COMPONENTS).map((row) =>
+  row.definitionId === undefined ? row.blockSchema : row.blockSchema.meta({ id: row.definitionId }),
+)
+if (firstWriterBlock === undefined) {
+  throw new Error("内容部品の表が空")
+}
 
-const writerBlockBranches = [
-  textBlockSchema,
-  listBlockSchema,
-  tableBlockSchema,
-  matrixBlockSchema,
-  compareBlockSchema,
-  noteBlockSchema,
-  namedStats,
-  codeBlockSchema,
-  namedMermaid,
-  namedGraph,
-  namedChart,
-  namedChartGrid,
-  namedSvg,
-  namedTimeline,
-  optionsBlockSchema,
-  optionCompareBlockSchema,
-  decisionsBlockSchema,
-  causeChainBlockSchema,
-  haltPointBlockSchema,
-  taskGraphBlockSchema,
-  claimsBlockSchema,
-  quoteBlockSchema,
-  descriptionListBlockSchema,
-  traceBlockSchema,
-  namedImage,
-  shotsBlockSchema,
-  samplesBlockSchema,
-  namedPlot,
-  markdownBlockSchema,
-] as const
-
-const writerBlockSchema = z.discriminatedUnion("kind", writerBlockBranches)
+const writerBlockSchema = z.discriminatedUnion("kind", [firstWriterBlock, ...restWriterBlocks])
 
 // 読み戻し用。書き手には渡さない `files` の部品（旧い記録に残る）も通す
-const leafComponentSchema = z.discriminatedUnion("kind", [...writerBlockBranches, filesBlockSchema])
+const leafComponentSchema = z.discriminatedUnion("kind", [
+  filesBlockSchema,
+  firstWriterBlock,
+  ...restWriterBlocks,
+])
 
 export type LeafComponent = DeepReadonly<z.infer<typeof leafComponentSchema>>
 
