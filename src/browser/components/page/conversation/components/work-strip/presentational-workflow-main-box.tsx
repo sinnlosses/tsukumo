@@ -6,7 +6,7 @@ import { Badge } from "../../../../ui/badge/badge.tsx"
 import { ClickableCard } from "../../../../ui/clickable-card/clickable-card.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
-import type { WorkStripMainBox } from "./hooks/use-work-strip-step-list.ts"
+import type { WorkStripMainBox } from "./domain/work-strip-step-list.ts"
 import styles from "./work-strip.module.css"
 
 /** 段の列の前の「着手」の列。見出しの下線は点線で、箱は押すと手元に着手の手順を出すメインの箱。 */

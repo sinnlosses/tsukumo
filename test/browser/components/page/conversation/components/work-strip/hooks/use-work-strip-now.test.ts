@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { useWorkStripNow } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/hooks/use-work-strip-now.ts"
 import type { SessionEvent } from "../../../../../../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../../../../../../src/shared/session/session-fold.ts"
+import { INITIAL_SESSION_STATE } from "../../../../../../../../src/shared/session/session-state.ts"
 import { reportEvent } from "../../../../../../../fixture/report-event.ts"
 import { checkedToolUseId } from "../../../../../../../fixture/tool-use-id.ts"
 import {
@@ -100,6 +101,18 @@ describe("useWorkStripNow", () => {
           [{ kind: "turn-finished", outcome: { kind: "completed" } }, START + 4_000],
         ]),
       )
+    })
+    expect(result.current.kind).toBe("none")
+  })
+
+  it("迎える場面と、依頼の記録が無いまま続きのターンが走っているあいだは none", () => {
+    clockAt(START + 9_000)
+    putSession(INITIAL_SESSION_STATE)
+    const { result } = renderHook(() => useWorkStripNow())
+    expect(result.current.kind).toBe("none")
+
+    act(() => {
+      putSession(foldTimed([[{ kind: "turn-resumed" }, START]]))
     })
     expect(result.current.kind).toBe("none")
   })

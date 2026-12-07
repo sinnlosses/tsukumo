@@ -3,16 +3,10 @@
 
 import { useState } from "react"
 
-import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
-import { useMainViewTurns } from "../../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import {
-  workSegmentsOf,
-  type WorkStripPosition,
-  type WorkStripSegment,
-} from "../../../domain/work-segment.ts"
+import type { WorkStripPosition, WorkStripSegment } from "../../../domain/work-segment.ts"
 import { useAwaySeam } from "../../../stores/away-seam.ts"
-import { useMainViewContent } from "../../../stores/main-view-content.ts"
+import { useWorkStripSource } from "./use-work-strip-source.ts"
 
 /** 区間1つの描画の元。 */
 export type WorkStripSegmentView = WorkStripSegment & {
@@ -39,22 +33,15 @@ type Seen =
 const NONE = { kind: "none" } as const
 
 export function useWorkStripSegmentList(): WorkStripSegmentsModel {
-  const turnStepList = useCurrentTurnSteps()
-  const content = useMainViewContent((state) => state.content)
-  const pending = useSession((session) => session.state.pending)
+  const source = useWorkStripSource()
   const generation = useSession((session) => session.generation)
-  const newestTurnId = useMainViewTurns().at(-1)?.id
   const away = useAwaySeam((state) => state.away)
   const [seen, setSeen] = useState<Seen>(NONE)
 
-  if (content.kind === "welcome" || turnStepList.kind !== "turn") {
+  if (source.kind === "hidden") {
     return NONE
   }
-  const working = content.kind === "work"
-  const { segments, position } = workSegmentsOf(turnStepList.plan, {
-    asking: working && pending[0] !== undefined,
-    finished: !working,
-  })
+  const { segments, position } = source
   const doneCount = segments.filter((segment) => segment.state === "done").length
   const keys = segments.map((segment) => segment.key)
 
@@ -69,7 +56,7 @@ export function useWorkStripSegmentList(): WorkStripSegmentsModel {
 
   const awayHere =
     away?.generation === generation &&
-    away.turnId === newestTurnId &&
+    away.turnId === source.newestTurn?.id &&
     doneCount <= away.visibleDoneSegments
       ? away
       : undefined

@@ -10,17 +10,15 @@ import {
   NO_DELEGATED_RANGE,
   phaseCount,
 } from "../../../../../../../shared/session/work-plan.ts"
-import { isTurnCounting, turnCountedUntil } from "../../../../../../domain/turn-elapsed.ts"
+import { turnCountedUntil } from "../../../../../../domain/turn-elapsed.ts"
 import { currentWorkStepGroups } from "../../../../../../features/current-work/current-work-step.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
-import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
-import { useSession } from "../../../../../../stores/session.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
-import { WHOLE_SEGMENT_KEY, workSegmentsOf } from "../../../domain/work-segment.ts"
-import { useMainViewContent } from "../../../stores/main-view-content.ts"
+import { WHOLE_SEGMENT_KEY, type WorkStripSegment } from "../../../domain/work-segment.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import { type PhaseDetail, phaseDetailOf } from "../domain/phase-detail.ts"
 import { phaseRowSlotOf, stepsPhaseRowsOf } from "../domain/steps-phase-row.ts"
+import { useWorkStripSource } from "./use-work-strip-source.ts"
 
 /** 詳細の面の幅の上限（CSS の `inline-size` と同じ値）。 */
 const POP_WIDTH = 340
@@ -57,39 +55,30 @@ const CLOSED = { kind: "closed" } as const satisfies WorkStripPhasePopup
 const START_PLACE = { left: 0, top: 0, width: POP_WIDTH } as const satisfies PopPlace
 
 export function useWorkStripPhaseDetail(): WorkStripPhaseDetail {
-  const turnStepList = useCurrentTurnSteps()
-  const content = useMainViewContent((state) => state.content)
-  const turn = useSession((session) => session.state.turn)
-  const pending = useSession((session) => session.state.pending)
-  const backgroundTasks = useSession((session) => session.state.backgroundTasks)
+  const source = useWorkStripSource()
   const opened = useWorkStripSteps((state) => state.opened)
   const toggle = useWorkStripSteps((state) => state.toggle)
   const togglePhase = useWorkStripSteps((state) => state.togglePhase)
   const closePhase = useWorkStripSteps((state) => state.closePhase)
   const anchorRef = useRef<HTMLElement>(null)
   const [place, setPlace] = useState<PopPlace>(START_PLACE)
-  const shown =
-    content.kind !== "welcome" &&
-    opened.kind === "phase" &&
-    opened.exchange === content.exchange &&
-    turnStepList.kind === "turn"
-  const now = useNowWhile(isTurnCounting(turn, backgroundTasks.length))
-  const popup: WorkStripPhasePopup = shown
-    ? popupOf({
-        turnStepList,
-        segmentKey: opened.segmentKey,
-        asking: content.kind === "work" && pending[0] !== undefined,
-        finished: content.kind !== "work",
-        countedUntil: turnCountedUntil(turn, backgroundTasks.length, now),
-      })
-    : CLOSED
+  const now = useNowWhile(source.counting)
+  const popup: WorkStripPhasePopup =
+    source.kind === "shown" && opened.kind === "phase" && opened.exchange === source.exchange
+      ? popupOf({
+          turnStepList: source.turnStepList,
+          segments: source.segments,
+          segmentKey: opened.segmentKey,
+          countedUntil: turnCountedUntil(source.turn, source.backgroundTasks.length, now),
+        })
+      : CLOSED
 
   const onSegmentPress = (segmentKey: string, button: HTMLElement): void => {
-    if (content.kind === "welcome") {
+    if (source.kind === "hidden") {
       return
     }
     if (segmentKey === WHOLE_SEGMENT_KEY) {
-      toggle(content.exchange)
+      toggle(source.exchange)
       return
     }
     const strip = button.closest("section")
@@ -97,7 +86,7 @@ export function useWorkStripPhaseDetail(): WorkStripPhaseDetail {
       setPlace(placeOf(strip.getBoundingClientRect(), button))
     }
     anchorRef.current = button
-    togglePhase(content.exchange, segmentKey)
+    togglePhase(source.exchange, segmentKey)
   }
 
   return { anchorRef, onSegmentPress, popup, place, onClose: closePhase }
@@ -119,14 +108,12 @@ function placeOf(strip: DOMRect, button: HTMLElement): PopPlace {
 
 function popupOf(input: {
   readonly turnStepList: Extract<TurnStepList, { readonly kind: "turn" }>
+  readonly segments: readonly WorkStripSegment[]
   readonly segmentKey: string
-  readonly asking: boolean
-  readonly finished: boolean
   readonly countedUntil: number
 }): WorkStripPhasePopup {
-  const { turnStepList, segmentKey } = input
+  const { turnStepList, segments, segmentKey } = input
   const { plan } = turnStepList
-  const { segments } = workSegmentsOf(plan, { asking: input.asking, finished: input.finished })
   const index = segments.findIndex((candidate) => candidate.key === segmentKey)
   const segment = segments[index]
   if (segment === undefined) {

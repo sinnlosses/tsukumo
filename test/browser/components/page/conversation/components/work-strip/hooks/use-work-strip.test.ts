@@ -12,6 +12,7 @@ import {
   type ReadingSection,
 } from "../../../../../../../../src/browser/stores/reading-section.ts"
 import type { SessionEvent } from "../../../../../../../../src/shared/session/session-event.ts"
+import { INITIAL_SESSION_STATE } from "../../../../../../../../src/shared/session/session-state.ts"
 import { requestEvent } from "../../../../../../../fixture/session-event.ts"
 import { checkedTaskId } from "../../../../../../../fixture/task-id.ts"
 import { checkedToolUseId } from "../../../../../../../fixture/tool-use-id.ts"
@@ -24,6 +25,7 @@ import {
   START,
   stripAt,
 } from "../../../../../../../fixture/work-strip.ts"
+import { stubPhoneWidth } from "../../../../../../phone-width.ts"
 import { putSession } from "../../../../../../session-store.ts"
 
 afterEach(() => {
@@ -399,6 +401,28 @@ describe("useWorkStrip（ワークプランが届く前）", () => {
     ])
 
     expect(stripAt(state, START + 6_000)).toEqual({ kind: "none" })
+  })
+})
+
+describe("useWorkStrip（出す場面と出さない場面）", () => {
+  it("迎える場面では帯ごと出さない", () => {
+    expect(stripAt(INITIAL_SESSION_STATE, START)).toEqual({ kind: "none" })
+  })
+
+  it("依頼の記録が無いまま続きのターンが走っているあいだは、帯ごと出さない", () => {
+    const state = foldTimed([[{ kind: "turn-resumed" }, START]])
+
+    expect(stripAt(state, START + 5_000)).toEqual({ kind: "none" })
+  })
+
+  it("狭い画面でも帯は出し、数えているあいだは経過の語を落とす", () => {
+    stubPhoneWidth(true)
+    const state = foldTimed([[workRequest, START]])
+
+    expect(stripAt(state, START + 12_000)).toMatchObject({
+      kind: "working",
+      steps: { elapsedLabel: "12秒" },
+    })
   })
 })
 

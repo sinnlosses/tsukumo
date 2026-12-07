@@ -1,28 +1,20 @@
 // `<WorkStrip>` のロジック。いちばん新しい依頼のワークプラン・走っている手順・答え待ち・再試行を、帯に出す形へ畳む。
 
 import type { PhaseTimesView } from "../../../../../../../shared/report/report-phase-time.ts"
-import { conversationMoment } from "../../../../../../../shared/session/conversation-moment.ts"
 import { phaseDurations } from "../../../../../../../shared/session/phase-duration.ts"
 import {
   currentPhaseOf,
-  finishedPhaseCount,
-  type LatestWorkPlan,
   NO_DELEGATED_RANGE,
-  phaseCount,
   plannedPhasesOf,
 } from "../../../../../../../shared/session/work-plan.ts"
 import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
 import {
   FINISHED_LABEL,
-  isTurnCounting,
   turnCountedUntil,
   turnElapsedLabel,
   turnElapsedText,
 } from "../../../../../../domain/turn-elapsed.ts"
-import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
-import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
-import { useMainViewTurns } from "../../../../../../stores/main-view-turn.ts"
 import {
   readingLabelOf,
   readingSectionOf,
@@ -31,13 +23,11 @@ import {
 import { useSession } from "../../../../../../stores/session.ts"
 import { type PhaseRecap, phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
-import { turnResultsOf, type TurnResult } from "../../../domain/turn-result.ts"
-import { workSegmentsOf } from "../../../domain/work-segment.ts"
-import { useMainViewContent } from "../../../stores/main-view-content.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import { type RemainingEstimate, remainingEstimateOf } from "../domain/remaining-estimate.ts"
 import { type WorkStripMark, workStripStatusOf } from "../domain/work-strip-status.ts"
-import { type WorkStripSteps, workStripStepsOf } from "./use-work-strip-step-list.ts"
+import { type WorkStripSteps, workStripStepsOf } from "../domain/work-strip-step-list.ts"
+import { useWorkStripSource } from "./use-work-strip-source.ts"
 
 /**
  * 帯に出す形。`mark` は状態の印の形、`headLabel` はその右の見出し、`statement` は見出しの右の一文（作業中・バックグラウンドで作業中は空）。
@@ -76,8 +66,6 @@ export type WorkStripModel =
       readonly steps: WorkStripSteps
     }
 
-const NO_PLAN = { kind: "none" } as const satisfies LatestWorkPlan
-
 const NO_PHASE_TIMES = { kind: "none" } as const satisfies PhaseTimesView
 
 const NO_ESTIMATE = { kind: "none" } as const satisfies RemainingEstimate
@@ -85,11 +73,7 @@ const NO_ESTIMATE = { kind: "none" } as const satisfies RemainingEstimate
 const NO_RECAPS = new Map<string, PhaseRecap>()
 
 export function useWorkStrip(): WorkStripModel {
-  const turnStepList = useCurrentTurnSteps()
-  const content = useMainViewContent((state) => state.content)
-  const turn = useSession((session) => session.state.turn)
-  const pending = useSession((session) => session.state.pending)
-  const backgroundTasks = useSession((session) => session.state.backgroundTasks)
+  const source = useWorkStripSource()
   const opened = useWorkStripSteps((state) => state.opened)
   const toggle = useWorkStripSteps((state) => state.toggle)
   const expandDone = useWorkStripSteps((state) => state.expandDone)
@@ -101,28 +85,22 @@ export function useWorkStrip(): WorkStripModel {
   const selectWorkflowAgent = useWorkStripSteps((state) => state.selectWorkflowAgent)
   const selectWorkflowPrelude = useWorkStripSteps((state) => state.selectWorkflowPrelude)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
-  const turns = useMainViewTurns()
-  const moment = useSession((session) => conversationMoment(session.state))
-  const plan = turnStepList.kind === "turn" ? turnStepList.plan : NO_PLAN
-  const working = content.kind === "work"
-  const newestTurn = turns.at(-1)
-  const newestResult = turnResultsOf(turns, moment).at(-1)
-  const result = stripResultOf(newestResult ?? "no-report", working, plan, {
-    leftToBackground: turn.kind !== "running" && pending.length === 0 && backgroundTasks.length > 0,
-  })
-  const shown = content.kind !== "welcome" && result !== undefined
-  const now = useNowWhile(shown && isTurnCounting(turn, backgroundTasks.length))
-  const phoneWidth = usePhoneWidth()
-  const planned = plan.kind === "planned" ? plannedPhasesOf(plan) : []
+  const now = useNowWhile(source.kind === "shown" && source.counting)
   // 狭い画面は帯の幅が足りず、経過と「手順 n」を押し出すので出さない。
   const readingLabel = useReadingSection((state) =>
-    state.outlineCollapsed && !phoneWidth ? readingLabelOf(readingSectionOf(state)) : "",
+    state.outlineCollapsed && source.kind === "shown" && !source.phoneWidth
+      ? readingLabelOf(readingSectionOf(state))
+      : "",
   )
 
-  if (content.kind === "welcome" || turnStepList.kind !== "turn" || result === undefined) {
+  if (source.kind === "hidden") {
     return { kind: "none" }
   }
 
+  const { turnStepList, result, pending, turn, backgroundTasks, phoneWidth, working, exchange } =
+    source
+  const { plan } = turnStepList
+  const planned = plan.kind === "planned" ? plannedPhasesOf(plan) : []
   const nowPhase = currentPhaseOf(plan)
   const status = workStripStatusOf({
     result,
@@ -130,8 +108,6 @@ export function useWorkStrip(): WorkStripModel {
     planned: planned.length > 0,
     pending,
   })
-  const { exchange } = content
-  const firstPending = pending[0]
   const list: WorkStripSteps["list"] =
     opened.kind === "steps" && opened.exchange === exchange
       ? {
@@ -150,7 +126,7 @@ export function useWorkStrip(): WorkStripModel {
   const elapsedText = turnElapsedText(turn, backgroundTasks.length, now)
   // 狭い画面は数えているあいだ「経過」の語を落とし、フェーズ名の幅を空ける（終わったあとの「所要」は残す）。
   const elapsedLabel =
-    phoneWidth && result !== "failed" && isTurnCounting(turn, backgroundTasks.length)
+    phoneWidth && result !== "failed" && source.counting
       ? elapsedText
       : `${elapsedWord} ${elapsedText}`
   const recaps =
@@ -160,10 +136,6 @@ export function useWorkStrip(): WorkStripModel {
           kind: "stamped",
           at: turnCountedUntil(turn, backgroundTasks.length, now),
         })
-  const { segments } = workSegmentsOf(plan, {
-    asking: working && firstPending !== undefined,
-    finished: !working,
-  })
   const estimate =
     plan.kind === "planned"
       ? remainingEstimateOf({
@@ -181,11 +153,13 @@ export function useWorkStrip(): WorkStripModel {
     estimate,
     list,
     steps: turnStepList.steps,
-    segments,
+    segments: source.segments,
     recaps,
     finished: !working,
     phaseTimes:
-      newestTurn === undefined || working ? NO_PHASE_TIMES : finalPhaseTimesOf(newestTurn),
+      source.newestTurn === undefined || working
+        ? NO_PHASE_TIMES
+        : finalPhaseTimesOf(source.newestTurn),
     backgroundTasks,
     workflowRuns,
     phaseIds: plan.kind === "planned" ? plan.phaseIds : [],
@@ -246,29 +220,4 @@ export function useWorkStrip(): WorkStripModel {
     estimate,
     steps,
   }
-}
-
-/**
- * 最新のやり取りの結果から、チップの状態。出さないなら undefined。
- * 閉じたのに本文が無いやり取りは、ワークプランがあれば段の進みから（途中なら止めた、全部済みなら完了）、無ければ出さない。
- */
-function stripResultOf(
-  newest: TurnResult,
-  working: boolean,
-  plan: LatestWorkPlan,
-  { leftToBackground }: { readonly leftToBackground: boolean },
-): WorkStripResult | undefined {
-  if (working) {
-    if (newest === "awaiting-answer") {
-      return newest
-    }
-    return leftToBackground ? "background" : "working"
-  }
-  if (newest !== "no-report") {
-    return newest
-  }
-  if (plan.kind !== "planned") {
-    return undefined
-  }
-  return finishedPhaseCount(plan) < phaseCount(plan.phases) ? "stopped" : "done"
 }

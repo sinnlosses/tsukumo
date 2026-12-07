@@ -1,7 +1,7 @@
 import { cleanup } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import type { WorkStripSteps } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/hooks/use-work-strip-step-list.ts"
+import type { WorkStripSteps } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/work-strip-step-list.ts"
 import { useMainViewContent } from "../../../../../../../../src/browser/components/page/conversation/stores/main-view-content.ts"
 import { useWorkStripSteps } from "../../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
 import type { BackgroundTask } from "../../../../../../../../src/shared/session-driver/background-task.ts"

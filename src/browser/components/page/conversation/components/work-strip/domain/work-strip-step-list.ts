@@ -18,26 +18,22 @@ import {
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import type { WorkStripSegment } from "../../../domain/work-segment.ts"
 import type { SelectedWorkflowAgent, StepsLanding } from "../../../stores/work-strip-step-list.ts"
-import type { RemainingEstimate } from "../domain/remaining-estimate.ts"
-import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "../domain/steps-phase-row.ts"
-import { type StepsPlanItem, stepsPlanCardOf } from "../domain/steps-plan-card.ts"
-import { type WorkflowAgentHand, workflowHandOf } from "../domain/workflow-agent-hand.ts"
+import type { RemainingEstimate } from "./remaining-estimate.ts"
+import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "./steps-phase-row.ts"
+import { type StepsPlanItem, stepsPlanCardOf } from "./steps-plan-card.ts"
+import { type WorkflowAgentHand, workflowHandOf } from "./workflow-agent-hand.ts"
 import {
   columnKeysOf,
   type WorkflowAgentCount,
   workflowAgentCountsOf,
   workflowRunElapsedOf,
-} from "../domain/workflow-diagram-view.ts"
-import {
-  type WorkflowDiagram,
-  workflowBoxStateOf,
-  workflowDiagramOf,
-} from "../domain/workflow-diagram.ts"
+} from "./workflow-diagram-view.ts"
+import { type WorkflowDiagram, workflowBoxStateOf, workflowDiagramOf } from "./workflow-diagram.ts"
 import {
   type WorkflowMainStepEnds,
   type WorkflowMainStepSpan,
   workflowMainStepEndsOf,
-} from "../domain/workflow-main-step.ts"
+} from "./workflow-main-step.ts"
 
 /** 図の両端に置くメインの箱の材料。`duration` は表示の字で、測れなければ空。 */
 export type WorkStripMainBox = {

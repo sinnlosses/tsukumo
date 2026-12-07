@@ -3,15 +3,11 @@
 
 import { useState } from "react"
 
-import { conversationMoment } from "../../../../../../../shared/session/conversation-moment.ts"
 import { reportDraftingOf } from "../../../../../../../shared/session/turn-progress.ts"
-import { isTurnCounting } from "../../../../../../domain/turn-elapsed.ts"
-import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
-import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import { useMainViewContent } from "../../../stores/main-view-content.ts"
 import { nowStepKeyOf, nowStepStatementOf, type Doing } from "../domain/now-step-statement.ts"
+import { useWorkStripSource } from "./use-work-strip-source.ts"
 
 export type WorkStripNow =
   | { readonly kind: "none" }
@@ -37,32 +33,26 @@ type Seen =
 const NONE = { kind: "none" } as const
 
 export function useWorkStripNow(): WorkStripNow {
-  const turnStepList = useCurrentTurnSteps()
-  const phoneWidth = usePhoneWidth()
-  const contentKind = useMainViewContent((state) => state.content.kind)
-  const moment = useSession((session) => conversationMoment(session.state))
-  const turn = useSession((session) => session.state.turn)
-  const pending = useSession((session) => session.state.pending)
+  const source = useWorkStripSource()
   const reportDrafting = useSession((session) => reportDraftingOf(session.state.sdkTurn))
-  const backgroundTasks = useSession((session) => session.state.backgroundTasks)
   const workflowSteps = useSession((session) => session.state.workflowSteps)
   const workflowProgress = useSession((session) => session.state.workflowProgress)
   const apiTrouble = useSession((session) => session.state.apiTrouble)
   const records = useSession((session) => session.state.records)
-  const now = useNowWhile(isTurnCounting(turn, backgroundTasks.length))
+  const now = useNowWhile(source.counting)
   const [seen, setSeen] = useState<Seen>(NONE)
   const [leaving, setLeaving] = useState<NowLeaving>(NONE)
 
   const statement =
-    !phoneWidth && contentKind !== "welcome" && turnStepList.kind === "turn" && moment === "work"
+    source.kind === "shown" && source.nowStatement
       ? nowStepStatementOf({
-          turnStepList,
-          firstPending: pending[0],
+          turnStepList: source.turnStepList,
+          firstPending: source.pending[0],
           reportDrafting,
-          backgroundTasks,
+          backgroundTasks: source.backgroundTasks,
           workflowSteps,
           workflowProgress,
-          turn,
+          turn: source.turn,
           apiTrouble,
           records,
           now,
