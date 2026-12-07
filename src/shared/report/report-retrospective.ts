@@ -10,7 +10,7 @@ import { namedWriterBlockSchema, parseLeafComponents, type LeafComponent } from 
 
 export const reportRetrospectiveSchema = z.object({
   summary: partCardNote(nonEmpty(z.string().trim()), "結果を1〜2文で"),
-  drafts: partCardNote(omittable(z.array(nonEmpty(z.string().trim())), []), "積んだドラフトのID"),
+  drafts: partCardNote(omittable(z.array(nonEmpty(z.string().trim())), []), "登録したドラフトのID"),
   blocks: partCardNote(
     omittable(z.array(namedWriterBlockSchema), []),
     "結果の根拠に図・表・コードが要るときだけ。sections の blocks と同じ部品",
@@ -50,7 +50,7 @@ export function parseReportRetrospective(value: unknown): ReportRetrospective {
     : NO_REPORT_RETROSPECTIVE
 }
 
-/** 振り返りの節の末尾に描く、積んだドラフトの行。 */
+/** 振り返りの節の末尾に描く、登録したドラフトの行。 */
 export function retrospectiveDraftsLine(drafts: readonly string[]): string {
-  return `積んだドラフト: ${drafts.map((id) => `\`${id}\``).join("、")}`
+  return `登録したドラフト: ${drafts.map((id) => `\`${id}\``).join("、")}`
 }

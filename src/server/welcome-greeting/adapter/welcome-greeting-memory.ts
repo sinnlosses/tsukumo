@@ -1,4 +1,4 @@
-// 直近の迎えの挨拶。ファイルに触るのはここだけで、置き場はキャラごとの `~/.tsukumo/welcome-greeting/<キャラ名>.json`。
+// 直近の迎えの挨拶。ファイルに触るのはここだけで、保存先はキャラごとの `~/.tsukumo/welcome-greeting/<キャラ名>.json`。
 // 入るのは挨拶の2つの文だけで、会話は入らない。
 
 import { basename, join } from "node:path"

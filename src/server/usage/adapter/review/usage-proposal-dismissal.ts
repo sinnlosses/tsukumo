@@ -2,7 +2,7 @@
 //
 // 取り消す口は作らない。取り消したくなったら、`~/.tsukumo/usage-review-dismissed.json` の `keys` から手で1件消す。
 //
-// ファイルに触るのはここだけ。置き場は `~/.tsukumo/usage-review-dismissed.json`。
+// ファイルに触るのはここだけ。保存先は `~/.tsukumo/usage-review-dismissed.json`。
 
 import { z } from "zod"
 

@@ -79,7 +79,7 @@ export function collectHistoryFileReferences(root: string): HistoryFileReference
     )
 }
 
-/** `root` 以下の文書を読み、指している置き場所（ファイルとシンボル）が見つからない参照をすべて返す。 */
+/** `root` 以下の文書を読み、指している配置先（ファイルとシンボル）が見つからない参照をすべて返す。 */
 export function collectStraySymbolReferences(root: string): StraySymbolReference[] {
   const references = listSourcePaths(root)
     .filter(isSymbolCheckedDocument)

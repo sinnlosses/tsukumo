@@ -5,7 +5,7 @@ export type GitHead =
   | { readonly kind: "known"; readonly sha: string }
   | { readonly kind: "unknown" }
 
-/** 控えた HEAD からの `git diff --numstat` の出力。祖先でないときも打てないときも `unavailable`。 */
+/** 記録した HEAD からの `git diff --numstat` の出力。祖先でないときも打てないときも `unavailable`。 */
 export type NumstatOutput =
   | { readonly kind: "output"; readonly text: string }
   | { readonly kind: "unavailable" }
@@ -15,7 +15,7 @@ export type CommitSubject = {
   readonly subject: string
 }
 
-/** 控えた HEAD より後のコミットの一覧（新しい順）。祖先でないときも打てないときも `unavailable`。 */
+/** 記録した HEAD より後のコミットの一覧（新しい順）。祖先でないときも打てないときも `unavailable`。 */
 export type CommitListOutput =
   | { readonly kind: "output"; readonly commits: readonly CommitSubject[] }
   | { readonly kind: "unavailable" }
@@ -30,7 +30,7 @@ export type ChangeCountGit = {
   readonly commitsSince: (head: string) => Promise<CommitListOutput>
   /** コミット1件が入れた変更の `git show --numstat`。 */
   readonly numstatOfCommit: (sha: string) => Promise<NumstatOutput>
-  /** 控えた HEAD からの `git diff --name-status --no-renames`。 */
+  /** 記録した HEAD からの `git diff --name-status --no-renames`。 */
   readonly nameStatusSince: (head: string) => Promise<NameStatusOutput>
   /** コミット1件が入れた変更の `git show --name-status --no-renames`。 */
   readonly nameStatusOfCommit: (sha: string) => Promise<NameStatusOutput>

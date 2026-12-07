@@ -55,7 +55,7 @@ const PLAN_MISSING_REASON =
 
 /**
  * その依頼で受け付け済みの `work_plan` が無いときに、メインのこのツール呼び出しを通すか。呼ぶ側が無いことを確かめてから呼ぶ。
- * 拒むのは `Edit`・`Write` だけで、サブエージェントの中と自動メモリの置き場への書き込みは通す。
+ * 拒むのは `Edit`・`Write` だけで、サブエージェントの中と自動メモリの保存先への書き込みは通す。
  */
 export function judgeEditAgainstMissingPlan(
   toolName: string,

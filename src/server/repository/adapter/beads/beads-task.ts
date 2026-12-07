@@ -139,7 +139,7 @@ function taskStatusOf(issue: BeadsIssue): TaskSummaryStatus {
   return status === undefined ? { kind: "other", raw: issue.status } : { kind: "known", status }
 }
 
-/** 課題の `external_ref` が `https://` で始まる URL のときだけそれを置き場所にする。 */
+/** 課題の `external_ref` が `https://` で始まる URL のときだけそれを保存先にする。 */
 function locationOfBeadsIssue(issue: BeadsIssue): TaskLocation {
   return issue.externalRef !== undefined && issue.externalRef.startsWith("https://")
     ? { kind: "issue", url: issue.externalRef }

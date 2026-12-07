@@ -91,7 +91,7 @@ const MODEL_OUTPUT_EVENT_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set([
 /**
  * イベント1件を畳み込んで次の姿を返す。知らない状況でも必ず姿を返す（落ちない）。
  * `at` はイベントが起きた時刻（`StampedEvent.at`）。時計をここで読まない（サーバとブラウザで同じ結果になるようにするため）。
- * 反応の記録（`reaction`）は積まない。積むのは `applySessionEvent`。
+ * 反応の記録（`reaction`）は登録しない。登録するのは `applySessionEvent`。
  */
 export function advanceSessionState(
   state: SessionState,
@@ -205,7 +205,7 @@ const SESSION_EVENT_FOLDS = {
       },
     ],
   }),
-  // 記録を持たないターンの始まり。積むものが無いだけで、吹き出し・表情・進行中の印は `request` と同じに動かす。
+  // 記録を持たないターンの始まり。登録するものが無いだけで、吹き出し・表情・進行中の印は `request` と同じに動かす。
   "turn-started": (state, _event, at) => beginTurn(state, at),
   "turn-resumed": (state, _event, at) => resumeTurn(state, at),
   "partial-utterance": (state, event) => ({

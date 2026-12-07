@@ -23,7 +23,7 @@ describe("passRelayedEvents", () => {
     const review = createCallReview()
     review.pass(REQUEST)
     review.judgeWorkPlan({
-      phases: ["架空の計画", "架空の実装A", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の実装A", "架空のレビュー"],
       current: 1,
       phaseSummary: "架空のまとめ。",
       delegatedRange: { first: 1, count: 1 },
@@ -39,7 +39,7 @@ describe("passRelayedEvents", () => {
     const review = createCallReview()
     review.pass(REQUEST)
     review.judgeWorkPlan({
-      phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"],
       current: 1,
       phaseSummary: "架空のまとめ。",
       delegatedRange: { first: 1, count: 2 },

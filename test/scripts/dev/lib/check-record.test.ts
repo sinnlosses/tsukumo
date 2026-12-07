@@ -1,4 +1,4 @@
-// 同じ木で `pnpm run check` を打ち直すときの、段を飛ばす・E2E を絞る判定と次の控えの組み立てを検証する。
+// 同じ木で `pnpm run check` を打ち直すときの、段を飛ばす・E2E を絞る判定と次の記録の組み立てを検証する。
 
 import { describe, expect, test } from "vitest"
 
@@ -87,7 +87,7 @@ describe("planRerun と nextRecord", () => {
     expect(narrowed.stages[3]).toMatchObject({ result: "carried", count: 1 })
   })
 
-  test("同じ木で全段が通った控えなら、2回目は全段を飛ばし、知らせの行に段の名前が出る", () => {
+  test("同じ木で全段が通った記録なら、2回目は全段を飛ばし、知らせの行に段の名前が出る", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, ALL_PASSED)
     const second = planRerun(STAGES, first, TREE)
     expect(runStages(second)).toEqual([])
@@ -96,14 +96,14 @@ describe("planRerun と nextRecord", () => {
     ])
   })
 
-  test("木が変われば控えがあっても飛ばさない", () => {
+  test("木が変われば記録があっても飛ばさない", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, ALL_PASSED)
     const other = planRerun(STAGES, first, "tree-b")
     expect(runStages(other)).toEqual(STAGES)
     expect(other.notices).toEqual([])
   })
 
-  test("E2E だけが落ちた控えなら、軽い段と単体を飛ばし、E2E は計画の引数に --last-failed を足して流す", () => {
+  test("E2E だけが落ちた記録なら、軽い段と単体を飛ばし、E2E は計画の引数に --last-failed を足して流す", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, [
       ...ALL_PASSED.slice(0, 4),
       result("test:e2e", 1, ["test/e2e/b.test.ts"]),

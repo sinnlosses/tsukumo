@@ -68,7 +68,7 @@ export function recordSessionEvent(
   } else if (event.kind === "step-usage" && event.scope === "main") {
     ports.tokenUsageLog.prefetchOpenTask(at, "midway")
   }
-  // ターンの中の内訳（ツール別・持ち場別）を積む。
+  // ターンの中の内訳（ツール別・持ち場別）を登録する。
   tally.tokenUsage.tally(event, at)
   // そのターンのトークン消費を1行書く。
   if (event.kind === "token-usage") {

@@ -19,7 +19,7 @@ const TASK_REPORT = reportEvent({
 })
 
 /**
- * git の代役。HEAD・範囲の numstat・範囲のコミットの一覧・コミットごとの numstat を決め打ちで返し、問われた HEAD を控える。
+ * git の代役。HEAD・範囲の numstat・範囲のコミットの一覧・コミットごとの numstat を決め打ちで返し、問われた HEAD を記録する。
  * 一覧を渡さなければ範囲にコミットは無く、コミットごとの numstat は SHA で引く。
  */
 function stubGit(
@@ -358,7 +358,7 @@ describe("createReportChangeCounter", () => {
     expect(askedSince()).toEqual([])
   })
 
-  it("控えた HEAD が祖先でない・git が打てないとき（unavailable）は何も流さない", async () => {
+  it("記録した HEAD が祖先でない・git が打てないとき（unavailable）は何も流さない", async () => {
     const { git } = stubGit([KNOWN_HEAD], { kind: "unavailable" })
 
     expect(await observeAll(git, [REQUEST, TASK_REPORT])).toEqual([])
@@ -384,7 +384,7 @@ describe("createReportChangeCounter", () => {
     expect(askedSince()).toEqual([])
   })
 
-  it("次の依頼で HEAD を控え直し、途中の turn-started では控え直さない", async () => {
+  it("次の依頼で HEAD を記録し直し、途中の turn-started では記録し直さない", async () => {
     const { git, askedSince } = stubGit(
       [KNOWN_HEAD, { kind: "known", sha: "bbbb222" }, { kind: "known", sha: "cccc333" }],
       { kind: "output", text: "" },

@@ -195,11 +195,11 @@ describe("createChatArchive", () => {
   })
 
   it("書けなくても例外を投げない", () => {
-    // パックの置き場になるはずのパスに、先にファイルを置いておく（ディレクトリを作れなくする）。
+    // パックの保存先になるはずのパスに、先にファイルを置いておく（ディレクトリを作れなくする）。
     mkdirSync(root(), { recursive: true })
     const blocked = join(root(), PACK)
     mkdirSync(blocked)
-    // ディレクトリのはずの場所と衝突させる: 日付ファイルの置き場をファイルにしておく。
+    // ディレクトリのはずの場所と衝突させる: 日付ファイルの保存先をファイルにしておく。
     const asFile = join(blocked, "2026-09-21.jsonl")
     mkdirSync(asFile) // ファイルの代わりにディレクトリを置き、appendFileSync を失敗させる。
 

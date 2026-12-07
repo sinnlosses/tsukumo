@@ -1,12 +1,12 @@
 // コンテキストの内訳の記録（何が文脈を占めていたかを残す）。ファイルに触るのはここだけ。
-// 置き場は `~/.tsukumo/context-usage/<YYYY-MM-DD>.jsonl` で、日付だけで分け、`cwd` には依存させない。
+// 保存先は `~/.tsukumo/context-usage/<YYYY-MM-DD>.jsonl` で、日付だけで分け、`cwd` には依存させない。
 //
-// ターンごとの記録（`token-usage/`）とは別のディレクトリに積む。
+// ターンごとの記録（`token-usage/`）とは別のディレクトリに登録する。
 // 1行 = 1セッションで数がまるで違うのと、「書いてよいもの」の線が種類ごとに違う（こちらはメモリファイルのパス・スキル名・MCP ツール名まで持つ）のが理由。
 // 線の引き方は `ContextUsageRecord` が正典。
 // 会話の文面・ツールの引数と結果は、渡される `ContextUsageEntry` にそもそも口が無いので通らない。
 //
-// 読み口を持たない。積んだ行を読むのは tsukumo の外（過去にさかのぼる分析）で、行に版（`v`）を書くのはその読む側のため。
+// 読み口を持たない。登録した行を読むのは tsukumo の外（過去にさかのぼる分析）で、行に版（`v`）を書くのはその読む側のため。
 //
 // 書けなくても例外を投げない。
 
@@ -26,7 +26,7 @@ import type { ContextUsageEntry, ContextUsageLog } from "../core/context-usage.t
 const CONTEXT_USAGE_RETENTION_DAYS = 90
 
 /**
- * 記録の書き込みの関数を作る。`root` は置き場（既定は {@link contextUsageDir}）。
+ * 記録の書き込みの関数を作る。`root` は保存先（既定は {@link contextUsageDir}）。
  * 1つの口を日をまたいで使い回せる（`append` のたびに `entry.at` から行き先を組み立てる）。
  */
 export function createContextUsageLog(

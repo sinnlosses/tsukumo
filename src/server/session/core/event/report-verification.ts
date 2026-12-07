@@ -1,7 +1,7 @@
 // 最終レポートの「確かめたこと」の段と件数を運ぶ係。駆動1代に1つ。
-// `task` のある `report` が届いたら、作業ディレクトリの検証の控えと作業ツリーの木を読み、控えの `tree` が木と一致したときだけ `report-verification` を流す。
+// `task` のある `report` が届いたら、作業ディレクトリの検証の記録と作業ツリーの木を読み、記録の `tree` が木と一致したときだけ `report-verification` を流す。
 // 読むのは待たずに裏で走らせるので、`report` そのものは遅れない。
-// 控えが無い・読めない・形が違う・段が空・木が合わない・木が取れないときは何も流さない。
+// 記録が無い・読めない・形が違う・段が空・木が合わない・木が取れないときは何も流さない。
 
 import { isPlainObject } from "remeda"
 
@@ -50,7 +50,7 @@ export function createReportVerifier(
   }
 }
 
-/** 控えの本文を読み、`tree` が木と一致したときだけ段を返す。形が違えば空。 */
+/** 記録の本文を読み、`tree` が木と一致したときだけ段を返す。形が違えば空。 */
 function matchingStages(text: string, tree: string): readonly VerificationStage[] {
   const value = parseJson(text)
   if (!isPlainObject(value) || value.tree !== tree || !Array.isArray(value.stages)) {

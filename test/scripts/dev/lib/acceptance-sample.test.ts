@@ -23,7 +23,7 @@ function decision(verdict: "accept" | "reject", index: number): AcceptanceDecisi
 }
 
 describe("parseAcceptanceDecisions", () => {
-  test("受け入れ役の判定だけを、implement の結果から読んだタスクの ID つきで取り出す", () => {
+  test("レビュー役の判定だけを、implement の結果から読んだタスクの ID つきで取り出す", () => {
     const taskId = "GH".concat("-12")
     const journal = [
       line({ type: "launched" }),
@@ -53,7 +53,7 @@ describe("parseAcceptanceDecisions", () => {
 })
 
 describe("parseAcceptanceDecisions の木", () => {
-  test("受け入れ役の結果に木が無いときは、同じ番号の accept-prepare の木で補う", () => {
+  test("レビュー役の結果に木が無いときは、同じ番号の accept-prepare の木で補う", () => {
     const journal = [
       line({ type: "started", agentId: "p", label: "accept-prepare-2" }),
       line({ type: "result", agentId: "p", result: { tree: "prepared" } }),

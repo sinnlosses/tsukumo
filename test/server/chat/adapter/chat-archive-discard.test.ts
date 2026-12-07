@@ -15,7 +15,7 @@ function root(): string {
 }
 
 describe("discardChatArchive", () => {
-  /** パック1つぶんの置き場に、日ごとの会話と索引と旗の3種を置く（中身は形だけ）。 */
+  /** パック1つぶんの保存先に、日ごとの会話と索引と旗の3種を置く（中身は形だけ）。 */
   function writeArchiveOf(packName: string): string {
     const packDir = join(root(), packName)
     mkdirSync(packDir, { recursive: true })
@@ -25,7 +25,7 @@ describe("discardChatArchive", () => {
     return packDir
   }
 
-  it("そのパックの置き場をディレクトリごと消し、ほかのパックの置き場は残す", () => {
+  it("そのパックの保存先をディレクトリごと消し、ほかのパックの保存先は残す", () => {
     const deleted = writeArchiveOf("fictional-2")
     const other = writeArchiveOf("fictional")
 
@@ -35,7 +35,7 @@ describe("discardChatArchive", () => {
     expect(readdirSync(other).toSorted()).toEqual(["2026-09-21.jsonl", "index.jsonl", "kept.jsonl"])
   })
 
-  it("置き場が無くても投げない", () => {
+  it("保存先が無くても投げない", () => {
     expect(() => discardChatArchive(characterPackName("fictional"), root())).not.toThrow()
   })
 })

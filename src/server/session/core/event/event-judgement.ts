@@ -5,12 +5,12 @@ import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionState } from "../../../../shared/session/session-state.ts"
 import type { ChatConsolidationOutcome } from "../../../chat/core/consolidation/chat-consolidation-writer.ts"
 
-/** 束に積んでブラウザへ配るか。種類ごとの表 {@link BATCHED_BY_KIND} が決める。 */
+/** 束に登録してブラウザへ配るか。種類ごとの表 {@link BATCHED_BY_KIND} が決める。 */
 export function isBatched(event: SessionEvent): boolean {
   return BATCHED_BY_KIND[event.kind]
 }
 
-/** 種類ごとに、束に積んでブラウザへ配るか。記録・計測のためだけで姿を変えないイベントは配らない。 */
+/** 種類ごとに、束に登録してブラウザへ配るか。記録・計測のためだけで姿を変えないイベントは配らない。 */
 const BATCHED_BY_KIND = {
   "session-info": true,
   "command-descriptions": true,

@@ -1,4 +1,4 @@
-// 取り込んだ tsukumo-plugins（git submodule）の置き場と、プラグインとして読める状態かの検査、
+// 取り込んだ tsukumo-plugins（git submodule）の配置先と、プラグインとして読める状態かの検査、
 // 利用者が同じスキルとエージェントをリンクで入れているかの判定。
 
 import type { Dirent } from "node:fs"
@@ -18,7 +18,7 @@ export function workflowPluginDir(): string {
 
 /**
  * 取り込んだプラグインを載せるかの判定。
- * 利用者の置き場に全部あれば載せず（`user-installed`）、一部だけなら欠けを作らないよう載せる（`partial`）。
+ * 利用者の配置先に全部あれば載せず（`user-installed`）、一部だけなら欠けを作らないよう載せる（`partial`）。
  */
 export type WorkflowPluginMount =
   | { readonly kind: "mount" }
@@ -84,7 +84,7 @@ function classifyWorkflowPluginMount(
   return missing.length === 0 ? { kind: "user-installed" } : { kind: "partial", missing }
 }
 
-/** 置き場にあるスキルとエージェント定義の名前を、`skills/<名前>`・`agents/<名前>`（拡張子なし）の形で並べる。 */
+/** 配置先にあるスキルとエージェント定義の名前を、`skills/<名前>`・`agents/<名前>`（拡張子なし）の形で並べる。 */
 async function readNames(baseDir: string): Promise<string[]> {
   const skills = await readEntries(baseDir, "skills")
   const agents = await readEntries(baseDir, "agents")

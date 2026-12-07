@@ -1,4 +1,4 @@
-// Claude Code 自身が持つアカウントの控え（`CLAUDE_CONFIG_DIR`、無ければ `~` の `.claude.json` の `oauthAccount`）から、契約の段を読む口。
+// Claude Code 自身が持つアカウントの記録（`CLAUDE_CONFIG_DIR`、無ければ `~` の `.claude.json` の `oauthAccount`）から、契約の段を読む口。
 // プランの名前をどう決めるかは `planName` で、ここは読むだけ。
 //
 // 読んで返すのは契約の段を表す2つの鍵だけ（`organizationType` / `organizationRateLimitTier`）。
@@ -24,7 +24,7 @@ const UNKNOWN_TIER = {
   rateLimitTier: undefined,
 } satisfies ClaudeAccountTier
 
-/** 設定ディレクトリの控えから契約の段を読む。無いときは `~` の控えで、そのときだけ `userHomeDir()` を読む。 */
+/** 設定ディレクトリの記録から契約の段を読む。無いときは `~` の記録で、そのときだけ `userHomeDir()` を読む。 */
 export function readClaudeAccountTier(configDir?: string): ClaudeAccountTier {
   const parsed = readJsonFile(join(configDir ?? userHomeDir(), ACCOUNT_FILE_NAME))
   if (!isPlainObject(parsed) || !isPlainObject(parsed.oauthAccount)) {

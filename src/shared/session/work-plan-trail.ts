@@ -7,7 +7,7 @@ import { finishedPhaseCount, phaseCount } from "./work-plan.ts"
 
 type WorkPlanRecord = Extract<SessionRecord, { readonly kind: "work-plan" }>
 
-/** 閉じた依頼1つぶんの `work-plan` の記録（積まれた順）と、その区間を閉じる時刻。 */
+/** 閉じた依頼1つぶんの `work-plan` の記録（登録された順）と、その区間を閉じる時刻。 */
 export type WorkPlanStretch = {
   readonly plans: readonly WorkPlanRecord[]
   readonly closedAt: RecordTime
@@ -15,7 +15,7 @@ export type WorkPlanStretch = {
 
 /**
  * 段の所要を計る記録の並び。
- * `carried` は前の依頼から引き継いだ区間（古い順）、`plans` は今の依頼の `work-plan` の記録（積まれた順）。
+ * `carried` は前の依頼から引き継いだ区間（古い順）、`plans` は今の依頼の `work-plan` の記録（登録された順）。
  * `awaiting` は、今の依頼の最初の `work-plan` の記録を見て引き継ぐかを決めるまで持つ、前の依頼までの区間。
  * `closedAt` は今の依頼の区間を閉じる時刻（最後の `report` の時刻。そのあとに `work-plan` の記録が来たらその時刻）。
  */

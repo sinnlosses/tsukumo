@@ -1,4 +1,4 @@
-// 地図を前回見終えた時点の記憶。ファイルに触るのはここだけで、置き場は `~/.tsukumo/architecture-map-viewed.json`。
+// 地図を前回見終えた時点の記憶。ファイルに触るのはここだけで、保存先は `~/.tsukumo/architecture-map-viewed.json`。
 // 入るのは作業ディレクトリごとのコミット（SHA）だけで、コミットの題・差分・作者・会話は入らない。
 
 import { z } from "zod"

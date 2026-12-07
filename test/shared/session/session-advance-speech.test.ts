@@ -10,7 +10,7 @@ import { apply } from "../../fixture/session-state.ts"
 import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
 
 describe("applySessionEvent", () => {
-  it("書きかけの本文をつなぎ、完成した本文が来たら置き換える（二重に積まない）", () => {
+  it("書きかけの本文をつなぎ、完成した本文が来たら置き換える（二重に登録しない）", () => {
     const streaming = apply(
       requestEvent("ダミーの依頼"),
       { kind: "partial-utterance", text: "ダミ" },
@@ -46,7 +46,7 @@ describe("applySessionEvent", () => {
     expect(mainViewEntries(view)).toEqual([detail("途中まで"), { kind: "turn-interrupted" }])
   })
 
-  it("見えない文字だけの本文は積まず、その前の本文を締めの本文から外さない", () => {
+  it("見えない文字だけの本文は登録せず、その前の本文を締めの本文から外さない", () => {
     const view = apply(
       requestEvent("ダミーの依頼"),
       { kind: "utterance", text: "ダミーのレポート" },
@@ -83,7 +83,7 @@ describe("applySessionEvent", () => {
     ])
   })
 
-  it("セリフは記録にも積むが、レポート（mainViewEntries）には出さない", () => {
+  it("セリフは記録にも登録するが、レポート（mainViewEntries）には出さない", () => {
     const view = apply(
       requestEvent("ダミーの依頼"),
       { kind: "speech", text: "いくよ！", expression: "proud" },
@@ -116,7 +116,7 @@ describe("applySessionEvent", () => {
     // `MainViewEntry` には `speech` の種類そのものが無い（型の側でも混ざらない）。
   })
 
-  it("圧縮の区切り（compact-boundary）は記録に積むが、レポート（mainViewEntries）には出さない", () => {
+  it("圧縮の区切り（compact-boundary）は記録に登録するが、レポート（mainViewEntries）には出さない", () => {
     const view = apply(
       requestEvent("ダミーの依頼"),
       { kind: "speech", text: "いくよ！", expression: "proud" },
@@ -124,7 +124,7 @@ describe("applySessionEvent", () => {
       requestEvent("2つめの依頼"),
     )
 
-    // 記録には積む（雑談のログ側 `chatLogRows` が読む）。
+    // 記録には登録する（雑談のログ側 `chatLogRows` が読む）。
     expect(view.records).toEqual([
       {
         kind: "request",

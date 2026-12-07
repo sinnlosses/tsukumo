@@ -1,4 +1,4 @@
-// いまの様子の控え役。駆動1代につき1つで、前に渡した値と依頼の時刻と最後の使用量を持つ。
+// いまの様子の記録役。駆動1代につき1つで、前に渡した値と依頼の時刻と最後の使用量を持つ。
 // 起こし直したら代ごと作り直すので全部を忘れる。`/clear` では前に渡した値だけを忘れ、次の入力でいまの材料を渡し直す。
 
 import type { PresentSceneKind } from "../../../shared/diagnostic/present-scene.ts"
@@ -36,7 +36,7 @@ export type PresentSceneKeeper = {
 }
 
 /**
- * 控え役を作る。`take` は口を待ち終えてから、導く・決める・覚えを更新するまでを同期で続ける。
+ * 記録役を作る。`take` は口を待ち終えてから、導く・決める・覚えを更新するまでを同期で続ける。
  * 渡したものがあるときだけ、種類の語を `notify` へ知らせる（文面は知らせない）。
  */
 export function createPresentSceneKeeper(

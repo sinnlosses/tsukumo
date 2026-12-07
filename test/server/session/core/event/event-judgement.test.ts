@@ -45,7 +45,7 @@ const STEP_USAGE: SessionEvent = {
 }
 
 describe("isBatched", () => {
-  it("計測のためだけのイベントは積まない", () => {
+  it("計測のためだけのイベントは登録しない", () => {
     expect(isBatched(TURN_FINISHED)).toBe(true)
     expect(isBatched(SPEAK_DRAWN)).toBe(false)
     expect(isBatched(TOKEN_USAGE)).toBe(false)
@@ -55,7 +55,7 @@ describe("isBatched", () => {
     expect(isBatched(REPORT_COUNTED)).toBe(false)
   })
 
-  it("step-usage は記録のためのイベントだが、ブラウザの畳み込みで呼び直し中を下ろすので積む", () => {
+  it("step-usage は記録のためのイベントだが、ブラウザの畳み込みで呼び直し中を下ろすので登録する", () => {
     expect(isBatched(STEP_USAGE)).toBe(true)
   })
 })

@@ -44,7 +44,7 @@ describe("judgeEditAgainstMissingPlan", () => {
     expect(judgeEditAgainstMissingPlan(toolName, true, "/repo/src/a.ts").kind).toBe("allow")
   })
 
-  it("自動メモリの置き場への書き込みは通す", () => {
+  it("自動メモリの保存先への書き込みは通す", () => {
     expect(
       judgeEditAgainstMissingPlan("Write", false, "/Users/x/.claude/projects/-a-b/memory/note.md")
         .kind,
@@ -103,7 +103,7 @@ describe("judgeToolAgainstGate", () => {
 
 const plan: LatestWorkPlan = {
   kind: "planned",
-  phases: ["計画", "実装1", "実装2", "受け入れ", "振り返り"],
+  phases: ["計画", "実装1", "実装2", "レビュー", "振り返り"],
   phaseIds: ["plan", "impl-1", "impl-2", "accept", "retrospect"],
   current: 1,
   finishedInGroup: [],
@@ -147,7 +147,7 @@ describe("judgeWorkflowPhaseIds", () => {
               { id: "plan", name: "計画" },
               "impl-1",
               "impl-2",
-              { id: "accept", name: "受け入れ" },
+              { id: "accept", name: "レビュー" },
               "retrospect",
             ],
           },

@@ -10,7 +10,7 @@ export type PermissionDenial = {
   readonly reason: string
 }
 
-/** 状態に積んだ拒否1件。`deniedAt` は届いた時刻（エポックミリ秒。サーバがイベントに打った時刻）。 */
+/** 状態に登録した拒否1件。`deniedAt` は届いた時刻（エポックミリ秒。サーバがイベントに打った時刻）。 */
 export type StampedPermissionDenial = PermissionDenial & { readonly deniedAt: number }
 
 export const MAX_DENIAL_REASON_LENGTH = 200

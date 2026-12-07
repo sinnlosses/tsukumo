@@ -1,5 +1,5 @@
-// `image` の部品と、質問の選択肢の `preview` に書いた画像の置き場。
-// 描いた `report` と積まれた質問を受けた時点で書き手のファイルを1回読み、プロセスのメモリにだけ持つ。
+// `image` の部品と、質問の選択肢の `preview` に書いた画像の格納先。
+// 描いた `report` と登録された質問を受けた時点で書き手のファイルを1回読み、プロセスのメモリにだけ持つ。
 // 続きから復元した再生では、記録の集計期間に残った `report` のうち時刻が分かり24時間以内のものだけ、更新時刻がその時刻以前のファイルを読み直して置く。
 // 画像には会話の中身が写るので、tsukumo はどこにも書き出さない。
 //
@@ -23,7 +23,7 @@ import { imageSizeOf } from "./image-size.ts"
 /** 1枚の上限。これを超えるファイルは読まない。 */
 export const MAX_REPORT_IMAGE_BYTES = 5 * 1024 * 1024
 
-/** 置き場に置く画像の合計の上限。 */
+/** 格納先に置く画像の合計の上限。 */
 const MAX_SHELVED_REPORT_IMAGE_BYTES = 64 * 1024 * 1024
 
 export type ReportImage = {
@@ -111,8 +111,8 @@ export function reportImagePaths(leaves: readonly ReportOutlineLeaf[]): readonly
 
 /**
  * 状態が `before` から `after` へ変わったときに、記録にも答え待ちにも無くなったレポートと質問の id。
- * 「前にあって後に無い」で取るのは、置き場に置いてからイベントが畳まれるまでの間に別のイベントが畳まれても、置いたばかりの画像を捨てないため。
- * 答えた質問は記録が先に積まれてから答え待ちを抜けるので、答えたあとも捨てない。
+ * 「前にあって後に無い」で取るのは、格納先に置いてからイベントが畳まれるまでの間に別のイベントが畳まれても、置いたばかりの画像を捨てないため。
+ * 答えた質問は記録が先に登録されてから答え待ちを抜けるので、答えたあとも捨てない。
  */
 export function releasedImageToolUseIds(
   before: Pick<SessionState, "records" | "pending">,

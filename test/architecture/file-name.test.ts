@@ -32,13 +32,13 @@ describe("ファイル名", () => {
     expect(offenders).toEqual([])
   })
 
-  it("置き場所を名前にした語（helper・util・common）で終わるファイルは無い", () => {
+  it("配置先を名前にした語（helper・util・common）で終わるファイルは無い", () => {
     const offenders = TARGET_ROOTS.flatMap((root) =>
       listSourceFiles(`${REPOSITORY_ROOT}/${root}`)
         .filter((relPath) => LOCATION_WORDS.has(lastWordOf(relPath)))
         .map(
           (relPath) =>
-            `${root}/${relPath} は置き場所を名前にしたファイル名。ファイルは「何の概念か」で名付ける（${[...LOCATION_WORDS].join("・")} で終わる名前は作らない）`,
+            `${root}/${relPath} は配置先を名前にしたファイル名。ファイルは「何の概念か」で名付ける（${[...LOCATION_WORDS].join("・")} で終わる名前は作らない）`,
         ),
     )
 

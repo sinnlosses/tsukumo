@@ -125,7 +125,7 @@ export const parameterCheckBoxSchema = partCardNote(
     label: z.string(),
     initial: z.boolean(),
   }),
-  "読み手が切り替える真偽のつまみ。置き場は ParameterSlider と同じ",
+  "読み手が切り替える真偽のつまみ。配置先は ParameterSlider と同じ",
 )
 
 /** 静的な一覧に載らないので、見本帳にまだ並べないつまみの部品名。 */

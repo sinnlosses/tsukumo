@@ -1,4 +1,4 @@
-// セッションの記録（`SessionRecord`）を積む・整える関数。
+// セッションの記録（`SessionRecord`）を登録する・整える関数。
 
 import { isDeepEqual } from "remeda"
 
@@ -12,7 +12,7 @@ import { splitIntoTurns } from "./turn.ts"
 import { currentWorkPlan, nextWorkPlan, type WorkPlanEvent } from "./work-plan-fold.ts"
 
 /**
- * 委譲の返却・`report`・ワークフロースクリプトの写し1件で積む記録。記録から畳んだ今のワークプランを {@link nextWorkPlan} で畳み、変わったときだけそのワークプランを届いた時刻で1件積む。
+ * 委譲の返却・`report`・ワークフロースクリプトの写し1件で登録する記録。記録から畳んだ今のワークプランを {@link nextWorkPlan} で畳み、変わったときだけそのワークプランを届いた時刻で1件登録する。
  */
 export function workPlanRecords(
   records: readonly SessionRecord[],
@@ -30,7 +30,7 @@ export function workPlanRecords(
 }
 
 /**
- * `work-plan` のイベント1件で積む記録。ワークプランは {@link nextWorkPlan} で畳んだものを持たせる。
+ * `work-plan` のイベント1件で登録する記録。ワークプランは {@link nextWorkPlan} で畳んだものを持たせる。
  * 呼び出しのままの `current` を持たせると、範囲を初めて宣言した呼び出しで帯が進めた範囲の先頭の段が、
  * 記録から求める所要では一度も今の段にならず不明になる。
  */
@@ -55,7 +55,7 @@ export function workPlanRecordOf(
   }
 }
 
-/** 書きかけの本文を確定した記録に移す。空のときは何もしない（空の本文を積まない）。 */
+/** 書きかけの本文を確定した記録に移す。空のときは何もしない（空の本文を登録しない）。 */
 export function settleUtterance(state: SessionState): SessionState {
   if (isBlankText(state.partialUtterance)) {
     return { ...state, partialUtterance: "" }

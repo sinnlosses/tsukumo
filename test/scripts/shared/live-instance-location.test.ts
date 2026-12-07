@@ -35,7 +35,7 @@ describe("readLiveInstanceLocations", () => {
     expect(readInstanceLocation(deadPath)?.pid).toBe(deadPid)
   })
 
-  test("置き場が無ければ空", () => {
+  test("保存先が無ければ空", () => {
     expect(readLiveInstanceLocations(join(dir(), "無い"))).toEqual([])
   })
 })

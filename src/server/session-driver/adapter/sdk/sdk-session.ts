@@ -61,7 +61,7 @@ export async function listRepositorySessions(cwd: string): Promise<unknown> {
  * 続きから始めるセッションは別の worktree で起きたものでありうるので、いまの作業ディレクトリで絞ると見つからない。
  * 指しているのは一意なセッションIDなので、絞らなくても別のものには当たらない。
  *
- * 入力の種類とターンの終わり方は、そのセッションの入力の控え（`readInputLedger`）から引く。
+ * 入力の種類とターンの終わり方は、そのセッションの入力の記録（`readInputLedger`）から引く。
  */
 export async function readRestoredEvents(
   sessionId: SessionId,

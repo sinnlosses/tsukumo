@@ -26,7 +26,7 @@ describe("formatRevealSnapshot", () => {
 
   test("開始を見つけていなければ経過の代わりにそう書く", () => {
     const [header] = formatRevealSnapshot(500, { nowMs: 100, seenAtMs: undefined, rows: [] })
-    expect(header).toContain("開始時刻は控えられていない")
+    expect(header).toContain("開始時刻は記録されていない")
   })
 
   test("まだ出していない節と、印の無い opacity を1行ずつ出す", () => {

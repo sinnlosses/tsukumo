@@ -141,7 +141,7 @@ describe("withAskAnswer", () => {
     expect(ask).not.toHaveBeenCalled()
   })
 
-  it("表の hook が ask を返すときは問いを積まずに ask を返し、canUseTool へ回す", async () => {
+  it("表の hook が ask を返すときは問いを登録せずに ask を返し、canUseTool へ回す", async () => {
     const askOutput = {
       hookSpecificOutput: {
         hookEventName: "PreToolUse" as const,
@@ -191,7 +191,7 @@ describe("withAskAnswer", () => {
     expect(queue.list()).toEqual([])
   })
 
-  it("AskUserQuestion 以外のツールでは表の hook がそのまま走り、問いを積まない", async () => {
+  it("AskUserQuestion 以外のツールでは表の hook がそのまま走り、問いを登録しない", async () => {
     const tableDeny = counted(DENY)
     const ask = vi.fn<(request: AskRequest) => Promise<AnswerResult>>()
     const table = withAskAnswer({ PreToolUse: [{ hooks: [tableDeny] }] }, [counted(DENY)], ask)

@@ -57,7 +57,7 @@ export function handbackNoteHooks(
   }
 }
 
-/** 仕事なら材料を控える控え役、雑談なら何も控えず常に空文字列を返す控え役。 */
+/** 仕事なら材料を記録する記録役、雑談なら何も記録せず常に空文字列を返す記録役。 */
 export function presentSceneKeeperOf(
   mode: SessionMode,
   now: () => number,

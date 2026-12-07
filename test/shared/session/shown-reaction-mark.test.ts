@@ -136,7 +136,7 @@ describe("shownReaction の印を持つ文への値の差し込み", () => {
     )
   })
 
-  it("待ちの行は、積んだ記録があれば、そのあとタスク一覧が変わっても記録の文を出す", () => {
+  it("待ちの行は、登録した記録があれば、そのあとタスク一覧が変わっても記録の文を出す", () => {
     const due = applySessionEvent(
       stateAfter([TASKS, REACTED, REQUEST, SPEECH, COMPLETED]),
       DUE,

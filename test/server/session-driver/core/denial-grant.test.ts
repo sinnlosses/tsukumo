@@ -71,7 +71,7 @@ describe("createDenialGrants", () => {
     expect(JSON.stringify(events)).not.toContain("架空の中身")
   })
 
-  it("サブエージェントの中の拒否はお願いに積まず、主の拒否だけを積む", () => {
+  it("サブエージェントの中の拒否はお願いに登録せず、主の拒否だけを登録する", () => {
     const { events, grants, denyShown } = setup()
 
     grants.deny(deniedCall({ toolUseId: "toolu_sub", input: { n: 1 }, agentId: "agent-1" }))
@@ -82,7 +82,7 @@ describe("createDenialGrants", () => {
     ).toEqual(["toolu_main"])
   })
 
-  it("一度だけ許可すると、同じ入力の次の1回だけを利用者に聞かずに許可し、2回目は列に積む", async () => {
+  it("一度だけ許可すると、同じ入力の次の1回だけを利用者に聞かずに許可し、2回目は列に登録する", async () => {
     const { grants, notices, asked, call, denyShown } = setup()
     denyShown(deniedCall())
 

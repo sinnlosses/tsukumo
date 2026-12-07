@@ -57,7 +57,7 @@ describe("WorkPlanReview の判定", () => {
 
   it("current が要素の数に等しい呼び出しは closed-by-plan で差し戻し、並列のフェーズは1要素に数える", () => {
     const review = createWorkPlanReview()
-    const group = ["架空の計画", ["架空の実装A", "架空の実装B"], "架空の受け入れ"]
+    const group = ["架空の計画", ["架空の実装A", "架空の実装B"], "架空のレビュー"]
     review.judge({ phases: group, current: 0 })
 
     expect(review.judge({ phases: group, current: 3, phaseSummary: SUMMARY }).kind).toBe(

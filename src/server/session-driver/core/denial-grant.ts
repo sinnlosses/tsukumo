@@ -211,7 +211,7 @@ export function permissionRequestReply(shown: boolean): {
   }
 }
 
-/** transcript の `user` の文面が拒否への答えの知らせか。入力の控えの無い入力を、組み直しが利用者の依頼と見分ける手がかり。 */
+/** transcript の `user` の文面が拒否への答えの知らせか。入力の記録の無い入力を、組み直しが利用者の依頼と見分ける手がかり。 */
 export function isDenialNoticePrompt(raw: string): boolean {
   return NOTICE_PROMPT.test(raw.trim())
 }

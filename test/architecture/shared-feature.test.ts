@@ -24,7 +24,7 @@ const SHARED_ROOT_FILES: ReadonlySet<string> = new Set([
 ])
 
 // `shared` の下に置いてよいディレクトリ（直下のファイルのほかに）。`contract/` は機能ごとの契約の
-// 置き場、`lib/` と `utils/` は docs/architecture.md「`lib/` と `utils/` に置く基準」、残りは
+// 配置先、`lib/` と `utils/` は docs/architecture.md「`lib/` と `utils/` に置く基準」、残りは
 // shared の機能の一覧（`SHARED_FEATURES`。サーバの機能の一覧の部分集合であることは `satisfies` で
 // 検査してある）。
 const SHARED_DIRECTORIES: ReadonlySet<string> = new Set([

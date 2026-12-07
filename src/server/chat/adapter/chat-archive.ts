@@ -1,5 +1,5 @@
 // 雑談と仕事の会話のアーカイブ。ファイルに触るのはここだけ。
-// 置き場は `~/.tsukumo/chat-archive/<パック名>/<YYYY-MM-DD>.jsonl` で、パックごと・日ごとに分け、`cwd` には依存させない。
+// 保存先は `~/.tsukumo/chat-archive/<パック名>/<YYYY-MM-DD>.jsonl` で、パックごと・日ごとに分け、`cwd` には依存させない。
 // 雑談の依頼に添えた画像の原寸は、同じパックの `images/<YYYY-MM-DD>-<id>.<拡張子>` に1枚1ファイルで書き、`pruneChatImages` が期限を過ぎたものを消す。
 // 画像は読み戻さない（行の `imageFiles` も読まないので、指す画像が消えていても行は読める）。
 // 書き出してよい範囲・読み戻して渡してよい範囲は `docs/coding-standards.md`「会話内容の扱い」の例外の表が決めている。
@@ -83,7 +83,7 @@ const archiveLineSchema = z.object({
   project: z.string().optional(),
 })
 
-/** パック1つぶんの定着の錠のパス（置き場の親の下の `<パック名>/consolidation.lock`）。 */
+/** パック1つぶんの定着の錠のパス（保存先の親の下の `<パック名>/consolidation.lock`）。 */
 export function chatConsolidationLockPath(packName: string): string {
   return join(chatArchiveDir(), packName, CONSOLIDATION_LOCK_FILE_NAME)
 }
@@ -107,7 +107,7 @@ export function discardChatArchive(
 /**
  * 今日（`today`。`YYYY-MM-DD`）から数えて {@link CHAT_IMAGE_RETENTION_DAYS} 日を過ぎた日付の、雑談の画像を全パックぶん消す。
  * 期限は名前の先頭の日付だけで決め、ファイルの時刻は見ない。{@link CHAT_IMAGE_FILE_NAME_PATTERN} の形でないファイルには触らない。
- * 置き場が無いのは失敗ではない。読めない・消せないときは `onFailure` に渡して続ける。
+ * 保存先が無いのは失敗ではない。読めない・消せないときは `onFailure` に渡して続ける。
  */
 export function pruneChatImages(
   today: string,
@@ -136,7 +136,7 @@ export function pruneChatImages(
 }
 
 /**
- * アーカイブの読み書きの関数を作る。`root` は置き場の親（既定は {@link chatArchiveDir}）。
+ * アーカイブの読み書きの関数を作る。`root` は保存先の親（既定は {@link chatArchiveDir}）。
  *
  * 1つの口を複数のパック・複数の日にまたいで使い回せる。
  * `append` のたびに `packName` と `entry.at`（ローカル日付）から行き先のパスを組み立てるので、パックの切り替えをまたいでも作り直す必要が無い。
@@ -347,7 +347,7 @@ function readUnconsolidated(
   }
 }
 
-/** 置き場の親（`~/.tsukumo/chat-archive`）。書き込んでよいのはこの下だけ。 */
+/** 保存先の親（`~/.tsukumo/chat-archive`）。書き込んでよいのはこの下だけ。 */
 function chatArchiveDir(): string {
   return tsukumoHomePath("chatArchive")
 }

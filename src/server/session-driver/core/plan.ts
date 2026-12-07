@@ -1,14 +1,14 @@
 // プランの名前を決める。出どころが2つあるので、どちらを採るかの判断をここに置く。
 //
-// 契約の段は Claude Code 自身の控えのほうが正しい。
+// 契約の段は Claude Code 自身の記録のほうが正しい。
 // SDK の `accountInfo()` が返す `subscriptionType` は、Max の契約でも `"Claude Pro"` を返すことがある（実測）。
-// 控えには段（`claude_max`）と枠（`default_claude_max_20x`）が別々に入っているので、そちらから組み立てられるならそれを使い、組み立てられないときだけ SDK の値へ落ちる。
+// 記録には段（`claude_max`）と枠（`default_claude_max_20x`）が別々に入っているので、そちらから組み立てられるならそれを使い、組み立てられないときだけ SDK の値へ落ちる。
 //
 // 知らない綴りを訳さない。当てはまる形でなければ何も返さず、呼ぶ側が SDK の値を使う。
 // 知らない段に勝手な名前を付けると、画面の値が実態と違っていても気づけない。
 
 /**
- * Claude Code の控えが持つ契約の段。
+ * Claude Code の記録が持つ契約の段。
  * 外のファイルを写した直後の形なので、どちらの鍵も無いことがある（`docs/coding-standards.md`「「無いかもしれない」値」の例外1）。
  */
 export type ClaudeAccountTier = {
@@ -20,13 +20,13 @@ export type ClaudeAccountTier = {
 
 /**
  * 画面に出すプランの名前。
- * 控え → SDK の順に見て、どちらからも決まらなければ何も返さない（画面は札を出さない）。
+ * 記録 → SDK の順に見て、どちらからも決まらなければ何も返さない（画面は札を出さない）。
  */
 export function planName(tier: ClaudeAccountTier, subscriptionType?: string): string | undefined {
   return tierName(tier) ?? blankToUndefined(subscriptionType)
 }
 
-/** 控えから組み立てた名前（枠に倍率があればそれも付ける）。 */
+/** 記録から組み立てた名前（枠に倍率があればそれも付ける）。 */
 function tierName(tier: ClaudeAccountTier): string | undefined {
   const limited = LIMIT_TIER.exec(tier.rateLimitTier ?? "")
   if (limited?.[1] !== undefined) {

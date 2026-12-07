@@ -13,7 +13,7 @@ const MIRROR_ROOTS: readonly { readonly testPrefix: string; readonly targetRoot:
 
 const TARGET_ROOTS = ["src", "scripts", "plugin"] as const
 
-describe("テストの置き場所", () => {
+describe("テストの配置先", () => {
   it("同名の対象が別の場所にあるテストは、鏡の場所に置かれている", () => {
     const targetPaths = TARGET_ROOTS.flatMap((root) =>
       listSourceFiles(`${REPOSITORY_ROOT}/${root}`).map((relPath) => `${root}/${relPath}`),

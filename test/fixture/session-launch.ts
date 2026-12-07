@@ -63,7 +63,7 @@ type Harness = {
   /** `onRestoredEvents` が呼ばれるたびに受け取った並び。 */
   readonly restoredDeliveries: (readonly SessionEvent[])[]
   readonly calls: string[]
-  /** 診断ログへ積まれた足跡。 */
+  /** 診断ログへ登録された足跡。 */
   readonly diagnosticEntries: DiagnosticEntry[]
   readonly stub: StubDriver
   readonly receive: (event: SessionEvent) => boolean

@@ -22,7 +22,7 @@ function on(today: string) {
 }
 
 describe("超えた上限のドラフト", () => {
-  test("上限ちょうどは積まず、1 超えると題に実測と上限を入れて積む", () => {
+  test("上限ちょうどは登録せず、1 超えると題に実測と上限を入れて登録する", () => {
     expect(budgetDrafts([measurement({ current: 200 })], [], BEFORE_DUE)).toEqual([])
 
     const [draft] = budgetDrafts([measurement({ current: 201 })], [], BEFORE_DUE)
@@ -33,7 +33,7 @@ describe("超えた上限のドラフト", () => {
     expect(draft?.body).toContain("`AGENTS_MD_LIMIT`")
   })
 
-  test("同じ上限のドラフトが開いていれば、実測が変わっていても積み直さない", () => {
+  test("同じ上限のドラフトが開いていれば、実測が変わっていても登録し直さない", () => {
     const open = ["上限超過: AGENTS.md（230字／上限 200字）を見直す"]
 
     expect(budgetDrafts([measurement({ current: 250 })], open, BEFORE_DUE)).toEqual([])
@@ -51,7 +51,7 @@ describe("超えた上限のドラフト", () => {
 })
 
 describe("定期見直しのドラフト", () => {
-  test("前回の見直しから 30 日で積み、29 日では積まない", () => {
+  test("前回の見直しから 30 日で登録し、29 日では登録しない", () => {
     expect(budgetDrafts([measurement({})], [], on("2026-01-30"))).toEqual([])
 
     const [draft] = budgetDrafts([measurement({})], [], on("2026-01-31"))
@@ -61,7 +61,7 @@ describe("定期見直しのドラフト", () => {
     expect(draft?.body).toContain("AGENTS.md: 100字／上限 200字（残り 100字）")
   })
 
-  test("開いた定期見直しがあれば積み直さない", () => {
+  test("開いた定期見直しがあれば登録し直さない", () => {
     const [draft] = budgetDrafts([measurement({})], [], on("2026-01-31"))
 
     expect(budgetDrafts([measurement({})], [draft?.summary ?? ""], on("2026-02-01"))).toEqual([])

@@ -4,10 +4,10 @@ import { reportImagePath, type ReportImageSize } from "./report-image.ts"
 
 /**
  * `image` の塊の画像をどこから読むか。
- * `shelved` は描いた `report` の呼び出しの id で棚を引く。`sizes` はサーバが置き場に置いたときに測れた画像の寸法で、無いパスの画像は寸法を付けない。
- * `unshelved` はサーバが置き場に置けなかった・寸法を測れなかったパスで、その画像は `src` を付けず最初から「出せない」の札になる。
- * `none` は置き場に置いていない本文で、画像は「出せない」の札になる。
- * `pending` は書いている途中の本文。置き場に置くのは書き終えたあとなので、画像は「書き終えると出る」の札になる。
+ * `shelved` は描いた `report` の呼び出しの id で棚を引く。`sizes` はサーバが格納先に置いたときに測れた画像の寸法で、無いパスの画像は寸法を付けない。
+ * `unshelved` はサーバが格納先に置けなかった・寸法を測れなかったパスで、その画像は `src` を付けず最初から「出せない」の札になる。
+ * `none` は格納先に置いていない本文で、画像は「出せない」の札になる。
+ * `pending` は書いている途中の本文。格納先に置くのは書き終えたあとなので、画像は「書き終えると出る」の札になる。
  */
 export type ReportImageSource =
   | {
@@ -20,7 +20,7 @@ export type ReportImageSource =
   | { readonly kind: "pending" }
 
 /**
- * 画像の `src` と、分かれば画素の寸法。置き場に置いていない本文・書いている途中の本文・置き場に置けなかったパスは `src` を持たない（描く側が札にする）。
+ * 画像の `src` と、分かれば画素の寸法。格納先に置いていない本文・書いている途中の本文・格納先に置けなかったパスは `src` を持たない（描く側が札にする）。
  */
 export function reportImageProps(
   imageSource: ReportImageSource,

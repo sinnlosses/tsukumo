@@ -20,7 +20,7 @@
 // 使い方:
 //   node scripts/capture/capture-catalog.ts --help                # --only に使える名前の一覧（撮らない）
 //   node scripts/capture/capture-catalog.ts --only question-multi  # 1つだけ
-//   node scripts/capture/capture-catalog.ts --out /tmp/別の置き場
+//   node scripts/capture/capture-catalog.ts --out /tmp/別の保存先
 //
 // オプション無しで実行するとカタログ全部（広いビューポート・狭いビューポートの2枚ずつ）を撮る。 60秒では
 // 終わらないので、一覧が欲しいだけなら `--help` を使う。

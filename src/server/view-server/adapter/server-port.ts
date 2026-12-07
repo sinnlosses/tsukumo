@@ -34,7 +34,7 @@ export type ServeCharacterAsset = (
   version?: string,
 ) => CharacterAssetFile | undefined
 
-/** `/item/<file>` を1件配るために要るもの。中身はアイテムの置き場を読むアダプタが決める。 */
+/** `/item/<file>` を1件配るために要るもの。中身はアイテムの保存先を読むアダプタが決める。 */
 type ItemAssetFile = {
   readonly contentType: string
   readonly content: Buffer
@@ -49,13 +49,13 @@ type ItemAssetFile = {
 export type ServeItemAsset = (fileName: string, version?: string) => ItemAssetFile | undefined
 
 /**
- * 置き場から、id が指す原寸の data URL を引く。
+ * 格納先から、id が指す原寸の data URL を引く。
  * 棚に無い（捨てた・知らない）ときは undefined（配る側が 404 にする）。
  */
 export type FindPromptImage = (id: string) => string | undefined
 
 /**
- * 置き場から、レポートの呼び出しの id と部品のパスの組が指す画像を引く。
+ * 格納先から、レポートの呼び出しの id と部品のパスの組が指す画像を引く。
  * 棚に無い（捨てた・読めなかった・知らない）ときは undefined（配る側が 404 にする）。
  */
 export type FindReportImage = (

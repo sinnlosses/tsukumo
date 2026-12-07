@@ -9,9 +9,9 @@
 // `.claude/rules/comments.md`「コード・ドキュメントにタスク番号」の規則をコードの側で裏付ける。
 // 許すのは3つだけ: (1) タスクファイルの形（front matter・ID とファイル名の対応・見出しの集計）を
 // 確かめるテストが、タスクIDを文字列リテラルのデータとして使うファイル（`ALLOWED_DATA_FILES`）。
-// ただしファイル丸ごとではなく、出現の置き場所が `data`（コメントでもテスト名でもない）のときだけ
+// ただしファイル丸ごとではなく、出現の位置が `data`（コメントでもテスト名でもない）のときだけ
 // 許す——同じファイルでもコメント（`//`・`/* */`・JSDoc）とテスト名（`describe`/`it`/`test` の
-// 最初の文字列引数）に書かれた出現は拾う。置き場所の判定は `contextRangesOf` が行う、
+// 最初の文字列引数）に書かれた出現は拾う。位置の判定は `contextRangesOf` が行う、
 // (2) 既知の例外 `T-225`、
 // (3) `docs/requirements.md`「7. 未決事項」の表の「対応タスク」列（AGENTS.md が唯一許す docs の
 // 例外）。(3) は `maskAllowedRequirementsPendingTaskColumn` が、拾う前にその列だけ伏せて実現する
@@ -154,7 +154,7 @@ function maskLastTableCell(lineText: string): string {
   return `${before}${cell.replaceAll(TASK_ID_PATTERN, "")}${after}`
 }
 
-/** 出現の置き場所の範囲1件（`text` の中の絶対位置）。 */
+/** 出現の位置の範囲1件（`text` の中の絶対位置）。 */
 type MentionContextRange = {
   readonly start: number
   readonly end: number

@@ -1,7 +1,7 @@
 // 最終レポートの「確かめたこと」に出す、検証の段と件数の形。
-// 値は検証の控え（作業ツリーの根の `.check-record.json`）から、木の SHA が合ったときだけ運ぶ。モデルには書かせない。
+// 値は検証の記録（作業ツリーの根の `.check-record.json`）から、木の SHA が合ったときだけ運ぶ。モデルには書かせない。
 
-/** 段の成否。控えの `result` と同じ3つ。 */
+/** 段の成否。記録の `result` と同じ3つ。 */
 export type VerificationStageResult = "passed" | "carried" | "failed"
 
 /** 段で通ったテストの数。数えない段（型検査など）は `none`。 */
@@ -9,7 +9,7 @@ export type VerificationCount =
   | { readonly kind: "counted"; readonly tests: number }
   | { readonly kind: "none" }
 
-/** 検証の段1つ。`name` は控えの機械の名前で、表示名への置き換えは画面が決める。 */
+/** 検証の段1つ。`name` は記録の機械の名前で、表示名への置き換えは画面が決める。 */
 export type VerificationStage = {
   readonly name: string
   readonly result: VerificationStageResult
@@ -17,7 +17,7 @@ export type VerificationStage = {
 }
 
 /**
- * レポートが持つ検証の段。控えが無い・読めない・木が合わない・まだ届いていない・復元した記録は `none`。
+ * レポートが持つ検証の段。記録が無い・読めない・木が合わない・まだ届いていない・復元した記録は `none`。
  */
 export type ReportVerification =
   | { readonly kind: "none" }

@@ -122,7 +122,7 @@ describe("characterChangedEvent", () => {
 })
 
 // 一覧の1件（`CharacterPackEntry`）。使用中以外のパックも姿ごと載る（docs/architecture/character-pack.md「パックの一覧と素材の URL」）。
-// 3つの置き場に1つずつ、立ち絵の枚数が違う架空のパックを置く。
+// 3つの保存先に1つずつ、立ち絵の枚数が違う架空のパックを置く。
 describe("characterChangedEvent の一覧（packs）", () => {
   const cwd = (): string => join(dir(), "cwd")
   const roots = (): { readonly bundled: string; readonly home: string } => ({
@@ -325,7 +325,7 @@ describe("listCharacterPacks", () => {
     expect(packs.map((pack) => pack.name)).toEqual(["tsukumo-spirit", "from-screen", "local"])
   })
 
-  it("tsukumo は名前順・置き場の順より前、一覧の先頭に出る", () => {
+  it("tsukumo は名前順・保存先の順より前、一覧の先頭に出る", () => {
     writePack(roots().bundled, "chou", DEFINITION_JSON)
     writePack(roots().bundled, "tsukumo-spirit", DEFINITION_JSON)
     writePack(roots().home, "tsukumo", DEFINITION_JSON)
@@ -360,7 +360,7 @@ describe("listCharacterPacks", () => {
     ])
   })
 
-  it("置き場が無くても落ちない（一覧が空になるだけ）", () => {
+  it("保存先が無くても落ちない（一覧が空になるだけ）", () => {
     expect(
       listCharacterPacks(join(dir(), "missing"), {
         bundled: join(dir(), "missing"),

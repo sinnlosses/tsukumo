@@ -19,7 +19,7 @@ import { staticReportComponents } from "../../../src/shared/report/report-static
 /** `table` の塊のうち、状態のセル（`{ status, text }`）を1つでも持つものに付ける印。 */
 const TABLE_WITH_STATUS = "table(status)"
 
-/** 検証結果（`report` の `checks`）が1件以上あるときに積む印。 */
+/** 検証結果（`report` の `checks`）が1件以上あるときに登録する印。 */
 const CHECKS = "checks"
 
 export type RevealForecast = "likely" | "unlikely"

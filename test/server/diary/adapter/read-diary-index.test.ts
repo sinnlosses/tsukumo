@@ -61,7 +61,7 @@ describe("readDiaryIndex", () => {
     ])
   })
 
-  it("置き場だけがあって日記が無くても空の並び", async () => {
+  it("保存先だけがあって日記が無くても空の並び", async () => {
     mkdirSync(diary, { recursive: true })
 
     expect(await readDiaryIndex(repository, diary)).toEqual([])

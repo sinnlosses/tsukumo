@@ -21,7 +21,7 @@ export async function launchFakeScene(options: {
   /** 疑似セッションのファイル。undefined なら同梱のファイル。 */
   readonly session?: string
   readonly extraEnv: Readonly<Record<string, string>>
-  /** 組み立て済みのブラウザ側の置き場。undefined なら `dist/browser/`。 */
+  /** 組み立て済みのブラウザ側の保存先。undefined なら `dist/browser/`。 */
   readonly builtDir?: string
 }): Promise<LaunchedScene> {
   await assertBuiltUiFresh(options.builtDir ?? builtUiDir())

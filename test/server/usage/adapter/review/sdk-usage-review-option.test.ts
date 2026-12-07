@@ -45,7 +45,7 @@ const VALID_FINDINGS = {
   ...EMPTY_FINDINGS_EXTRAS,
 } as const
 
-/** 見直しの `options`。ツールの handler が流したイベントは `events` に積み、見送りの一覧は `dismissed` を返す。 */
+/** 見直しの `options`。ツールの handler が流したイベントは `events` に登録し、見送りの一覧は `dismissed` を返す。 */
 function reviewOptions(
   events: SessionEvent[] = [],
   dismissed: readonly string[] = [],

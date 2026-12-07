@@ -100,7 +100,7 @@ describe("createJsonLinesAppender", () => {
     expect(readJsonLines(path)).toEqual([{ seq: 1 }, { seq: 2 }])
   })
 
-  it("置き場を作れなくても例外を投げず、障害が消えた次の追記で書ける", async () => {
+  it("保存先を作れなくても例外を投げず、障害が消えた次の追記で書ける", async () => {
     const blocked = join(dir(), "blocked")
     writeFileSync(blocked, "")
     const appender = createJsonLinesAppender(blocked)
@@ -143,7 +143,7 @@ describe("appendJsonLine", () => {
   })
 
   it("書けなくても例外を投げず、false を返す（常駐プロセスを落とさない）", () => {
-    // 置き場の名前でファイルを作っておくと、その下にディレクトリを作れない。
+    // 保存先の名前でファイルを作っておくと、その下にディレクトリを作れない。
     const blocked = join(dir(), "blocked")
     writeFileSync(blocked, "")
     const path = join(blocked, "2026-01-01.jsonl")

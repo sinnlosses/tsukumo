@@ -7,7 +7,7 @@ import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
 import { REQUEST, SUMMARY } from "../../../fixture/work-plan-review.ts"
 
 describe("WorkPlanReview の委譲先のフェーズの範囲の確定", () => {
-  const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+  const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"]
   const ranged = (current: number, phaseSummary = "", range: unknown = { first: 1, count: 2 }) => ({
     phases: FOUR,
     current,

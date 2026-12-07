@@ -1,5 +1,5 @@
 // セッションの状態。サーバとブラウザの両方が同じものを回す。
-// 型とフィールドの doc コメントが契約の置き場。
+// 型とフィールドの doc コメントが契約の配置先。
 //
 // ここが持つのは「状態そのもの」だけで、イベント1件でどう変わるか（`advanceSessionState`）や、姿から導くだけのもの（`/` 補完の候補など）は置かない。
 
@@ -41,7 +41,7 @@ import type { SessionWorkflowFields } from "./workflow-state.ts"
 /**
  * セッションの今の姿。イベントを1件ずつ畳んで作るので、ここに無い情報は画面にも出ない。
  *
- * `partialUtterance` は書きかけの本文で、完成した本文（`utterance`）が来たら空に戻る（断片と完成メッセージの両方が届いても二重に積まれない）。
+ * `partialUtterance` は書きかけの本文で、完成した本文（`utterance`）が来たら空に戻る（断片と完成メッセージの両方が届いても二重に登録されない）。
  */
 export type SessionState = {
   /**
@@ -53,7 +53,7 @@ export type SessionState = {
   /** 直近のセリフ（`speak`）に添えられた表情。反応（`shownReaction`）の表情はここに書かない。 */
   readonly speechExpression: Expression
   /**
-   * 今のターンで `speak` が呼ばれたか（前のターンのセリフを捨てて今のターンだけの並びにするか、今のターンに積み重ねるかの判定に使う）。
+   * 今のターンで `speak` が呼ばれたか（前のターンのセリフを捨てて今のターンだけの並びにするか、今のターンに続けて登録するかの判定に使う）。
    * `request`・記録を持たないターンの始まり・脇の話・`/clear`（`conversation-cleared`）で false に戻る。
    * 続きのターン（`turn-resumed`）とターンの終わりでは戻さず持ち越すので、SDK のターン（{@link sdkTurn}）の持ち物にはしない。
    */
@@ -68,7 +68,7 @@ export type SessionState = {
   readonly records: readonly SessionRecord[]
   /**
    * 書きかけの本文。完成した本文が来たら空に戻る。
-   * ターンの境目ごとに記録へ流す置き場で、`utterance` は SDK のターンが閉じていてもここを通って記録に積まれ、メインビューも `turn` を見ずに読むので、{@link sdkTurn} の持ち物にはしない。
+   * ターンの境目ごとに記録へ流す格納先で、`utterance` は SDK のターンが閉じていてもここを通って記録に登録され、メインビューも `turn` を見ずに読むので、{@link sdkTurn} の持ち物にはしない。
    */
   readonly partialUtterance: string
   /** 答え待ちの列（許可プロンプトと質問）。届いた時刻つき。 */

@@ -10,7 +10,7 @@ import { workPlanOf } from "../../../../src/shared/session/work-plan-fold.ts"
 
 const planned = (overrides: Partial<Parameters<typeof workPlanOf>[0]>) =>
   workPlanOf({
-    phases: ["計画", "実装A", "実装B", "実装C", "受け入れ"],
+    phases: ["計画", "実装A", "実装B", "実装C", "レビュー"],
     current: 2,
     finishedInGroup: [],
     phaseSummary: "",
@@ -59,7 +59,7 @@ describe("bandPositionText", () => {
       "プログレスバーの今のフェーズは 前 1/1 計画。",
     )
     expect(bandPositionText(planned({ current: 4, delegatedRange: range }))).toContain(
-      "プログレスバーの今のフェーズは 後 1/1 受け入れ。",
+      "プログレスバーの今のフェーズは 後 1/1 レビュー。",
     )
   })
 })

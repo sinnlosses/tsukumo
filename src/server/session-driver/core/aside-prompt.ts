@@ -1,5 +1,5 @@
 // 補足メッセージを claude へ送る文面の包みと、transcript から包みを読み戻す決まり。
-// 包みは claude が補足メッセージと分かる印で、入力の控え（`InputLedger`）の無い入力を組み直し（`toRestoredEvents`）が補足メッセージと見分ける手がかりでもある。
+// 包みは claude が補足メッセージと分かる印で、入力の記録（`InputLedger`）の無い入力を組み直し（`toRestoredEvents`）が補足メッセージと見分ける手がかりでもある。
 
 import type { ReplyTarget } from "../../../shared/session/reply-target.ts"
 

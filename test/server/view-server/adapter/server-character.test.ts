@@ -91,7 +91,7 @@ describe("startViewServer", () => {
 
 // 一覧に載せた URL をそのまま引いて、配信の全体（経路の読み分け → 一覧との突き合わせ →
 // パックごとの allowlist）を確かめる（docs/architecture/character-pack.md「パックの一覧と素材の URL」）。素材は手で書いた
-// 架空の SVG / PNG の中身で、置き場は一時ディレクトリ（本物の `~/.tsukumo` を読まない）。
+// 架空の SVG / PNG の中身で、保存先は一時ディレクトリ（本物の `~/.tsukumo` を読まない）。
 describe("キャラクターの素材（使用中以外のパックも配る）", () => {
   const SVG = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
   const PNG_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47])

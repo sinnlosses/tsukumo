@@ -1,5 +1,5 @@
 // 成果の読みの合成。「今日」を決め、Beads から数えた成果と日記の読みを合わせる。
-// 中身（Beads・日記の置き場・OS のタイムゾーン）はポートで受ける。
+// 中身（Beads・日記の保存先・OS のタイムゾーン）はポートで受ける。
 
 import type { AchievementCalendar } from "../../../shared/achievement/achievement-calendar.ts"
 import {

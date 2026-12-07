@@ -21,7 +21,7 @@ const SERIAL: readonly WorkPlanEntry[] = [
   "架空の計画",
   "架空の実装A",
   "架空の実装B",
-  "架空の受け入れ",
+  "架空のレビュー",
 ]
 const RANGE = { kind: "range", first: 1, count: 2 } as const
 const TAIL_RANGE = { kind: "range", first: 2, count: 2 } as const

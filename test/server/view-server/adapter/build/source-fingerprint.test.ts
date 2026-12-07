@@ -18,7 +18,7 @@ describe("sourceFingerprint", () => {
     )
   })
 
-  it("除いていない置き場のファイルが変わると、指紋が変わる", async () => {
+  it("除いていない配置先のファイルが変わると、指紋が変わる", async () => {
     const root = await sourceTree()
     const before = await sourceFingerprint(root, ["browser"])
 
@@ -36,7 +36,7 @@ describe("sourceFingerprint", () => {
     expect(await sourceFingerprint(root, ["browser"])).not.toEqual(before)
   })
 
-  it("除いた置き場（browser）のファイルが変わっても、指紋は変わらない", async () => {
+  it("除いた配置先（browser）のファイルが変わっても、指紋は変わらない", async () => {
     const root = await sourceTree()
     const before = await sourceFingerprint(root, ["browser"])
 
@@ -45,7 +45,7 @@ describe("sourceFingerprint", () => {
     expect(await sourceFingerprint(root, ["browser"])).toEqual(before)
   })
 
-  it("置き場が読めなければ unavailable を返す（分からないものを「変わった」と言わない）", async () => {
+  it("配置先が読めなければ unavailable を返す（分からないものを「変わった」と言わない）", async () => {
     const root = join(await sourceTree(), "missing")
 
     expect(await sourceFingerprint(root, ["browser"])).toEqual({ kind: "unavailable" })

@@ -1,11 +1,11 @@
 // イベント1件を畳む入口。サーバとブラウザの両方がこれを回す。
-// `advanceSessionState` で姿を進め、その出来事で吹き出しが文の反応を新しく出し始めたなら、その行を記録（`reaction`）に積む。
+// `advanceSessionState` で姿を進め、その出来事で吹き出しが文の反応を新しく出し始めたなら、その行を記録（`reaction`）に登録する。
 //
 // 前と後の姿を `shownReaction` で比べるので、比べるのは反応を出し始めうる出来事だけにする。
-// 迎えの挨拶は札の名前を画面が差し込むので、ここでは積まず、画面が表示した文（`welcome-greeting-shown`）で積む。
-// 挨拶の記録は挨拶1つにつき1件で、文が札で変わったら文と表情だけを差し替える（時刻は最初に積んだときのまま）。
+// 迎えの挨拶は札の名前を画面が差し込むので、ここでは登録せず、画面が表示した文（`welcome-greeting-shown`）で登録する。
+// 挨拶の記録は挨拶1つにつき1件で、文が札で変わったら文と表情だけを差し替える（時刻は最初に登録したときのまま）。
 // 挨拶を出している間の記録には依頼が無く、`/clear` と起こし直しで空になるので、そこにある `welcome` の反応の記録はいまの挨拶のものだけ
-// （続きから起こした直後のおかえりは、組み直した依頼のあとにしか積まれない）。
+// （続きから起こした直後のおかえりは、組み直した依頼のあとにしか登録されない）。
 
 import type { ReactionLine } from "../recommendation/reaction.ts"
 import { isWelcomeGreetingLine, NO_WELCOME_HEAD } from "../recommendation/welcome-greeting.ts"
@@ -30,7 +30,7 @@ const REACTION_START_EVENT_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set([
 
 /**
  * イベント1件を畳み込んで次の姿を返す（{@link advanceSessionState}）。
- * 文の反応を出し始めた出来事なら、その行を `at` の時刻で記録に1件積む。
+ * 文の反応を出し始めた出来事なら、その行を `at` の時刻で記録に1件登録する。
  */
 export function applySessionEvent(
   state: SessionState,
@@ -79,7 +79,7 @@ export function isWelcomeGreetingRecorded(state: SessionState, line: ReactionLin
 }
 
 /**
- * 表示した迎えの挨拶の1行を記録に積む。挨拶の記録が無ければ `at` の時刻で1件積み、あれば文と表情だけを差し替える。
+ * 表示した迎えの挨拶の1行を記録に登録する。挨拶の記録が無ければ `at` の時刻で1件登録し、あれば文と表情だけを差し替える。
  * 迎えの挨拶を出していない姿（依頼のあとに遅れて届いた等）と、いまの挨拶から組めない文では何もしない。
  */
 function recordWelcomeGreeting(state: SessionState, line: ReactionLine, at: number): SessionState {
@@ -137,7 +137,7 @@ function recordedTime(
 
 /**
  * その行をもう出しているか。
- * 待ちの一言は、ターンが閉じてから待ちの記録を積んだか（依頼を待つたびに1件）。
+ * 待ちの一言は、ターンが閉じてから待ちの記録を登録したか（依頼を待つたびに1件）。
  * ほかは、前の姿でも同じ反応の同じ文を出していたか。
  * 再試行は呼び直しのたびに回数が変わるので、前の姿でも再試行を出していれば同じとみなす（続けて届く再試行を1件に畳む）。
  */

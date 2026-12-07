@@ -12,7 +12,7 @@ import type {
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { characterPackName } from "../../../fixture/character.ts"
 
-// パックは名前と置き場の札だけを持つ架空のもの。同じ名前の別の版を、置き場の札で見分ける。
+// パックは名前と保存先の札だけを持つ架空のもの。同じ名前の別の版を、保存先の札で見分ける。
 type FakePack = { readonly name: CharacterPackName; readonly place: string }
 
 const SPIRIT_BUNDLED = fakePack("fictional-spirit", "bundled")

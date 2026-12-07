@@ -30,7 +30,7 @@ import type { CommandReceiver, SessionReceiver } from "./command-session.ts"
 import { ACCEPTED, askDriver, declined, nudge } from "./driver-command.ts"
 
 export type SessionCommandPorts = {
-  /** 依頼に添えた画像の原寸の置き場（`prompt` を受けたときに置く。捨てるのはセッションの管理側）。 */
+  /** 依頼に添えた画像の原寸の格納先（`prompt` を受けたときに置く。捨てるのはセッションの管理側）。 */
   readonly promptImageShelf: PromptImageShelf
   /**
    * 新しいセッションの既定（モデル・effort・許可モード・図の既定）を覚え、画面へ流す `session-default-changed` イベントを返す。

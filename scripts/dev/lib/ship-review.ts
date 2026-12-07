@@ -1,5 +1,5 @@
-// タスクに紐付かない送り出しの前に、受け入れ役の判定を通す門という概念を持つ。
-// git・claude は呼ばず、呼び出し元が渡す `ShipReviewDeps` だけを呼ぶ。印はファイル1つずつで、置き場は呼び出し元が決める。
+// タスクに紐付かないマージの前に、レビュー役の判定を通す門という概念を持つ。
+// git・claude は呼ばず、呼び出し元が渡す `ShipReviewDeps` だけを呼ぶ。印はファイル1つずつで、保存先は呼び出し元が決める。
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -21,7 +21,7 @@ const acceptorVerdictSchema = z.object({
   findings: z.array(z.string()),
 })
 
-/** 受け入れ役の構造化出力の形。`claude --json-schema` に渡す。 */
+/** レビュー役の構造化出力の形。`claude --json-schema` に渡す。 */
 export const ACCEPTOR_VERDICT_JSON_SCHEMA = JSON.stringify(
   structuredOutputSchema(acceptorVerdictSchema),
 )
@@ -45,7 +45,7 @@ export type ShipReviewDeps = {
   readonly diffPatchId: () => string
   readonly firstCommitPatchId: () => string
   readonly marks: ShipReviewMarks
-  /** 受け入れ役の構造化出力（形は未検証）。起こせない・返らないときは例外を投げる。 */
+  /** レビュー役の構造化出力（形は未検証）。起こせない・返らないときは例外を投げる。 */
   readonly runAcceptor: () => unknown
 }
 
@@ -65,7 +65,7 @@ export type AgentDefinition = {
   readonly tools: readonly string[]
 }
 
-/** 差分のパスと印から、受け入れ役を起こすかを決め、判定を印に残す。 */
+/** 差分のパスと印から、レビュー役を起こすかを決め、判定を印に残す。 */
 export function reviewDiff(deps: ShipReviewDeps): ShipReviewOutcome {
   if (!needsReview(deps.changedPaths())) {
     return { kind: "skipped" }
@@ -84,7 +84,7 @@ export function reviewDiff(deps: ShipReviewDeps): ShipReviewOutcome {
 
   switch (verdict.kind) {
     case "unreadable":
-      return { kind: "unavailable", reason: "受け入れ役の構造化出力が判定の形でない" }
+      return { kind: "unavailable", reason: "レビュー役の構造化出力が判定の形でない" }
     case "pass":
       deps.marks.markAccepted(diffPatchId)
       return { kind: "passed" }
@@ -128,7 +128,7 @@ export function parseAgentDefinition(markdown: string): Record<string, AgentDefi
   }
 }
 
-/** 受け入れ役への依頼文。差分は受け入れ役が `git` で読む。 */
+/** レビュー役への依頼文。差分はレビュー役が `git` で読む。 */
 export function buildAcceptorPrompt(base: string, criteria: AcceptorCriteria): string {
   const criteriaLines =
     criteria.kind === "file"
@@ -138,7 +138,7 @@ export function buildAcceptorPrompt(base: string, criteria: AcceptorCriteria): s
           ...criteria.subjects.map((subject) => `- ${subject}`),
         ]
   return [
-    "タスクに紐付かない作業を main へ送る前の受け入れの判定を頼む。",
+    "タスクに紐付かない作業を main へ送る前のレビューの判定を頼む。",
     `差分は \`git diff ${base}..HEAD\`、コミットは \`git log ${base}..HEAD\` で読む。`,
     "`vendor/tsukumo-plugins/workflow-briefs/review-criteria.md` の観点と、`.claude/rules/` の規約で点検する。",
     "`acceptor-brief.md` は `tw accept` 用なので読まない。ファイルを書き換えない。",

@@ -1,4 +1,4 @@
-// 入力の控え。tsukumo が送った入力の種類と、ターンの終わり方を、送った `SDKUserMessage` の `uuid` を鍵に持つ。
+// 入力の記録。tsukumo が送った入力の種類と、ターンの終わり方を、送った `SDKUserMessage` の `uuid` を鍵に持つ。
 // transcript には種類（依頼・脇の話・進みの差し込み・拒否への答えの知らせ）も、ターンの終わり方（`result`）も残らないので、組み直しはここを引く。
 // 持つのは uuid・種類・終わり方だけで、本文は持たない。
 
@@ -12,7 +12,7 @@ import {
 } from "../../../../shared/session/reply-target.ts"
 import type { SessionId } from "../../../../shared/session/session-id.ts"
 
-/** 控えに残す入力の種類。 */
+/** 記録に残す入力の種類。 */
 export type LedgeredInputKind = "request" | "aside" | "progress-nudge" | "denial-notice"
 
 const LEDGERED_INPUT_KINDS = [
@@ -32,7 +32,7 @@ const turnOutcomeSchema = z.discriminatedUnion("kind", [
 ]) satisfies z.ZodType<TurnOutcome>
 
 /**
- * 控えの1行。
+ * 記録の1行。
  * `input` は送った入力1件の種類、`turn-end` はターン1つの終わり方で、`uuids` はそのターンに結べる鍵
  * （ターンが受け取った入力の uuid と、ターンの最後のメインの `assistant` の uuid）。
  */
@@ -41,7 +41,7 @@ export const inputLedgerLineSchema = z.discriminatedUnion("kind", [
     kind: z.literal("input"),
     uuid: z.guid(),
     input: z.enum(LEDGERED_INPUT_KINDS),
-    // 指した所の鍵だけ。字（`label`）は控えに書かず、transcript の包みから読む。
+    // 指した所の鍵だけ。字（`label`）は記録に書かず、transcript の包みから読む。
     target: replyTargetKeySchema.optional(),
   }),
   z.object({
@@ -53,28 +53,28 @@ export const inputLedgerLineSchema = z.discriminatedUnion("kind", [
 
 export type InputLedgerLine = Readonly<z.infer<typeof inputLedgerLineSchema>>
 
-/** 控えから引いたターン1つ。同じターンに結べる鍵は同じものを返す。 */
+/** 記録から引いたターン1つ。同じターンに結べる鍵は同じものを返す。 */
 export type LedgeredTurn = { readonly outcome: TurnOutcome }
 
-/** 控えから引いた入力1件。`target` は指した所の鍵（字は持たない）。 */
+/** 記録から引いた入力1件。`target` は指した所の鍵（字は持たない）。 */
 export type LedgeredInput = {
   readonly kind: LedgeredInputKind
   readonly target?: ReplyTargetKey
 }
 
-/** 組み直しが引く控え。 */
+/** 組み直しが引く記録。 */
 export type InputLedger = {
   readonly inputOf: (uuid: string) => LedgeredInput | undefined
   readonly turnOf: (uuid: string) => LedgeredTurn | undefined
 }
 
-/** 控えの無いセッションの控え。何も引けない。 */
+/** 記録の無いセッションの記録。何も引けない。 */
 export const EMPTY_INPUT_LEDGER: InputLedger = {
   inputOf: () => undefined,
   turnOf: () => undefined,
 }
 
-/** 読んだ控えの行を、引ける形にする。同じ鍵が2度出たら後の行を採る。 */
+/** 読んだ記録の行を、引ける形にする。同じ鍵が2度出たら後の行を採る。 */
 export function inputLedgerOf(lines: readonly InputLedgerLine[]): InputLedger {
   const inputs: ReadonlyMap<string, LedgeredInput> = new Map(
     lines.flatMap((line) =>
@@ -105,15 +105,15 @@ export function inputLedgerOf(lines: readonly InputLedgerLine[]): InputLedger {
   }
 }
 
-/** ターンの終わりに書く控え。`sessionId` は `result` が運んだもの。 */
+/** ターンの終わりに書く記録。`sessionId` は `result` が運んだもの。 */
 export type InputLedgerEntry = {
   readonly sessionId: SessionId
   readonly lines: readonly InputLedgerLine[]
 }
 
 /**
- * 駆動の側で控えを組む口。セッション1つに1つ。
- * 送ってから `result` が届くまで種類をメモリに預け、`result` で、そのターンが受け取った入力の分だけ控えの行にする。
+ * 駆動の側で記録を組む口。セッション1つに1つ。
+ * 送ってから `result` が届くまで種類をメモリに預け、`result` で、そのターンが受け取った入力の分だけ記録の行にする。
  * 最初の依頼を送る時点ではセッションの ID がまだ分からないので、書くのは `result` のとき。
  */
 export type InputLedgerIntake = {
@@ -121,7 +121,7 @@ export type InputLedgerIntake = {
   readonly noteSent: (uuid: string, kind: LedgeredInputKind, target?: ReplyTargetKey) => void
   /** メインのメッセージを見せる（ターンの最後のメインの `assistant` の uuid を覚える）。 */
   readonly observe: (message: unknown) => void
-  /** `result` と、それを畳んだ終わり方から控えの行を作る。ターンに結べる鍵が無ければ空。 */
+  /** `result` と、それを畳んだ終わり方から記録の行を作る。ターンに結べる鍵が無ければ空。 */
   readonly finishTurn: (result: unknown, outcome: TurnOutcome) => readonly InputLedgerLine[]
 }
 

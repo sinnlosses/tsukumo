@@ -246,7 +246,7 @@ describe("startFakeSession", () => {
     ])
   })
 
-  it("疑似セッションから積まれた答え待ちに答えると、列から消える", async () => {
+  it("疑似セッションから登録された答え待ちに答えると、列から消える", async () => {
     const driver = startWithoutScene(
       sessionOfOnly(
         [

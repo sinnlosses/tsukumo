@@ -21,7 +21,7 @@ describe("readDismissedUsageProposalKeys", () => {
 })
 
 describe("writeDismissedUsageProposalKey", () => {
-  it("2件目は末尾に積み重ね、同じ識別子を重ねて書いても1件のまま", () => {
+  it("2件目は末尾に続けて登録し、同じ識別子を重ねて書いても1件のまま", () => {
     writeDismissedUsageProposalKey("session-length:", path())
     writeDismissedUsageProposalKey("model-choice:sonnet", path())
     writeDismissedUsageProposalKey("session-length:", path())

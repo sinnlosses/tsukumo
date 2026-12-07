@@ -64,7 +64,7 @@ export function runClaude(cwd: string, prompt: string): ClaudeRunResult {
 }
 
 /**
- * `cwd` で、`agentsJson`（`claude --agents` の形）が定める受け入れ役に `prompt` を1回渡し、
+ * `cwd` で、`agentsJson`（`claude --agents` の形）が定めるレビュー役に `prompt` を1回渡し、
  * `outputSchema`（JSON Schema の文字列）に合わせた構造化出力を返す。形の検証は呼ぶ側がする。
  * 起こせない・上限を超えた・エラーで終わったときは例外を投げる。
  */
@@ -103,7 +103,7 @@ export function runAcceptor(
   }
   const result = parseClaudeStructuredResult(spawned.stdout)
   if (result.isError) {
-    throw new Error("受け入れ役の claude -p がエラーで終わった")
+    throw new Error("レビュー役の claude -p がエラーで終わった")
   }
   return result.output
 }

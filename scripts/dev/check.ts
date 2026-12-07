@@ -12,7 +12,7 @@
 // 段を組む前に、submodule が記録の版とずれていれば `git submodule update --init` で揃える。
 // macOS では段を起こす前に、自分が終わるまでスリープを止める `caffeinate` を1つ起こす。
 //
-// 同じ木での打ち直しは、根の `.check-record.json` の控えから、前回通った段を1回だけ飛ばし、
+// 同じ木での打ち直しは、根の `.check-record.json` の記録から、前回通った段を1回だけ飛ばし、
 // E2E は前回落ちたファイルだけを流す（判定は `planRerun`）。
 // 前回落ちて今回通ったテストは、根の `flaky-ledger.jsonl` に1件1行で足す。
 // `--max-failures` が発火した段は、STAGE 行の次に `STAGE<TAB><段名><TAB>bailed` の行を出す。
@@ -177,7 +177,7 @@ function preventSleepUntilExit(): void {
   keeper.unref()
 }
 
-/** 走らせている間に木が変わっていたら、控えを書かずに古い控えを消す。 */
+/** 走らせている間に木が変わっていたら、記録を書かずに古い記録を消す。 */
 function saveRecord(results: readonly StageRunResult[]): void {
   if (tree === "") {
     return

@@ -16,8 +16,8 @@ export type ChatArchive = {
    */
   readonly append: (packName: CharacterPackName, entry: ChatArchiveEntry) => void
   /**
-   * 雑談の依頼に添えた画像の原寸1枚を、そのパックの画像の置き場へ書く。
-   * 非同期で書き、書けたら置き場の下のファイル名を返す。書けないときも例外は投げず、失敗を返す。
+   * 雑談の依頼に添えた画像の原寸1枚を、そのパックの画像の保存先へ書く。
+   * 非同期で書き、書けたら保存先の下のファイル名を返す。書けないときも例外は投げず、失敗を返す。
    */
   readonly writeImage: (
     packName: CharacterPackName,

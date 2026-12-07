@@ -38,7 +38,7 @@ const decisionSchema = z.object({
  * 代わりに答えを待つ matcher を1つ足した表を返す。
  *
  * 足した hook は、`guards` と素通りにした hook を並べて走らせ、どれかが deny ならその出力、ask なら `canUseTool` へ回すその出力を返す。
- * どれも決めなければ `ask` で答え待ちの列に積み、答えを allow と `updatedInput`、拒否を deny にして返す。
+ * どれも決めなければ `ask` で答え待ちの列に登録し、答えを allow と `updatedInput`、拒否を deny にして返す。
  */
 export function withAskAnswer(
   base: Partial<Record<HookEvent, HookCallbackMatcher[]>>,

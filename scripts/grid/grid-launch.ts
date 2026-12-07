@@ -1,5 +1,5 @@
 // 格子が tsukumo を起こして並べるときの、外の世界に触らない判断を置く。
-// 子の process・所在の置き場・ログのファイルを実際に扱うのは `launchGridChildren` と `prepareGridLogDir`。
+// 子の process・所在の保存先・ログのファイルを実際に扱うのは `launchGridChildren` と `prepareGridLogDir`。
 
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../../src/server/view-server/core/port-resolution.ts"

@@ -14,7 +14,7 @@ import { VENDOR_ASSET_CONTENT_TYPES } from "../../../shared/view-server/vendor-a
 import { bundledFilePath } from "../../adapter/bundled-path.ts"
 import { readOptionalBinaryFile } from "../../adapter/lib/optional-file.ts"
 
-/** 依存の置き場。tsukumo 自身の場所の直下にある（`pnpm install` が作るもの）。 */
+/** 依存の配置先。tsukumo 自身の場所の直下にある（`pnpm install` が作るもの）。 */
 const NODE_MODULES = "node_modules"
 
 /**

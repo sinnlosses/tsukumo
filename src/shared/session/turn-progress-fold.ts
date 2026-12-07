@@ -15,7 +15,7 @@ import {
 
 /**
  * ターンの始まりを畳む（記録は動かさない）。`request` と「記録を持たないターンの始まり」
- * （`turn-started`）で共通の部分で、積むものがあるかどうかだけが違う。
+ * （`turn-started`）で共通の部分で、登録するものがあるかどうかだけが違う。
  */
 export function beginTurn(state: SessionState, at: number): SessionState {
   return {
@@ -65,14 +65,14 @@ export function resumeTurn(state: SessionState, at: number): SessionState {
   }
 }
 
-/** 失敗で終わったなら、理由を記録の末尾に積む（`SessionRecord` の `turn-failure`）。 */
+/** 失敗で終わったなら、理由を記録の末尾に登録する（`SessionRecord` の `turn-failure`）。 */
 export function recordTurnFailure(state: SessionState, ending: TurnEnding): SessionState {
   return ending.kind === "failed"
     ? { ...state, records: [...state.records, { kind: "turn-failure", failure: ending.failure }] }
     : state
 }
 
-/** 利用者が止めたなら、印を記録の末尾に積む（`SessionRecord` の `turn-interrupted`）。 */
+/** 利用者が止めたなら、印を記録の末尾に登録する（`SessionRecord` の `turn-interrupted`）。 */
 export function recordTurnInterruption(state: SessionState, outcome: TurnOutcome): SessionState {
   return outcome.kind === "interrupted"
     ? { ...state, records: [...state.records, { kind: "turn-interrupted" }] }

@@ -34,7 +34,7 @@ type BrowserFeature = {
 // 機能をまたぐ箱に、1つの機能しか読まないファイルが残っていないことを見る
 // （`docs/architecture/browser-box.md`「上げる引き金は「2つ目の読み手が出たとき」」。引き金は逆にも引き、
 // 読み手が1つに戻ったものはその機能の中へ下ろす）。`components/frame/` の直下にも
-// 同じ基準を掛ける（docs/architecture/browser-box.md「引き金は逆にも引く」）。`components/ui/` は汎用の部品の置き場で、
+// 同じ基準を掛ける（docs/architecture/browser-box.md「引き金は逆にも引く」）。`components/ui/` は汎用の部品の配置先で、
 // 読み手の数を問わないので対象外（docs/architecture/browser.md「読み手の数は問わない」）。
 //
 // 読み手が機能の外にも居るものは対象外（下ろす先の機能が無いので、ここに残るのが正しい）。
@@ -47,9 +47,9 @@ const SHARED_BROWSER_BOXES = ["lib", "domain", "stores", "hooks"] as const
 
 /** 1つの機能しか読まなくても共有モジュールに残すファイルと、その理由。 */
 const KEPT_SHARED_FILES = {
-  "browser/hooks/use-before-paint-sync.ts": "包みの置き場として規約が名指ししている",
+  "browser/hooks/use-before-paint-sync.ts": "包みの配置先として規約が名指ししている",
   "browser/domain/main-view/conversation-stream.ts":
-    "記録を流れの行にする関数の置き場（`src/shared/session/` は server からも読まれる決まりのテストが落ちるため）。流れをキャラビューや列の頭の知らせが読む後段のタスクで、別の機能からも読まれる",
+    "記録を流れの行にする関数の配置先（`src/shared/session/` は server からも読まれる決まりのテストが落ちるため）。流れをキャラビューや列の頭の知らせが読む後段のタスクで、別の機能からも読まれる",
 } as const satisfies Record<string, string>
 
 describe("browser/ の機能をまたぐ箱", () => {
@@ -122,7 +122,7 @@ describe("components/ui/ の置き方", () => {
 // 子部品は部品と同じディレクトリに `<子部品>.tsx` を平らに並べる。
 // `<部品>.tsx` は自分の `components/` と概念のディレクトリを `export … from` で再エクスポートできない。
 // `components/` の直下はディレクトリだけで、`hooks/` は部品の形（`<名前>.tsx` など）を求めない
-// 固定の置き場として例外にする。
+// 固定の配置先として例外にする。
 const PAGE_CONCEPT_DIRECTORIES: ReadonlySet<string> = new Set([
   "breakpoint",
   "detail",
@@ -215,7 +215,7 @@ function pageNodeViolations(
 
 /**
  * `components/` の直下（ページ・部品どちらの下でも同じ形）を検査する。直下はディレクトリだけで、
- * `hooks/` は固定の置き場、それ以外は部品として `pageNodeViolations` へ再帰する。 */
+ * `hooks/` は固定の配置先、それ以外は部品として `pageNodeViolations` へ再帰する。 */
 function componentsDirViolations(
   relPath: string,
   allowsChildComponents: boolean,

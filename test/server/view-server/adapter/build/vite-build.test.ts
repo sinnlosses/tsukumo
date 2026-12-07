@@ -10,7 +10,7 @@ import { runViteBuild } from "../../../../../src/server/view-server/adapter/buil
 // `vite build` を実際に起こす。src/browser/ を壊さず、一時ディレクトリに書いた入口ファイルで失敗の側を確かめる。
 
 describe("runViteBuild", () => {
-  it("入口の無い置き場を渡すと、入口を解決できなかったことを理由として返す", async () => {
+  it("入口の無い配置先を渡すと、入口を解決できなかったことを理由として返す", async () => {
     const failure = await runViteBuild("/tmp/tsukumo-does-not-exist", await temporaryDir())
 
     expect(failure?.reason).toContain("main.tsx")
@@ -40,7 +40,7 @@ describe("runViteBuild", () => {
   })
 })
 
-/** 出し先と、壊れた入口の置き場。リポジトリの dist/browser/ を汚さないために分ける。 */
+/** 出し先と、壊れた入口の配置先。リポジトリの dist/browser/ を汚さないために分ける。 */
 function temporaryDir(): Promise<string> {
   return mkdtemp(join(tmpdir(), "tsukumo-vite-build-"))
 }

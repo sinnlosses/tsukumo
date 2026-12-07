@@ -79,7 +79,7 @@ type Options = {
   readonly scene?: string
 }
 
-/** 取り出したコミットの置き場。ツリーとホームを分けて持つ。 */
+/** 取り出したコミットの保存先。ツリーとホームを分けて持つ。 */
 type Revision = {
   readonly sha: string
   readonly treeDir: string
@@ -182,7 +182,7 @@ function lendNodeModules(treeDir: string): void {
 /**
  * いま居る作業ツリーの `.git` を symlink で貸す。
  * linked worktree には `.beads` が無く、`bd where` は git を辿って本体の作業ツリーの `.beads` を見つけるので、成果の画面（`readBeadsWorkspace`）にこれが要る
- * （無いと `{ kind: "unknown" }` になる）。日記の置き場も共有の `.git` で決まる。
+ * （無いと `{ kind: "unknown" }` になる）。日記の保存先も共有の `.git` で決まる。
  *
  * `.git` は本体の作業ツリーそのままの形（ディレクトリでも、linked worktree の gitdir
  * ポインタのファイルでも）を symlink で指すだけ——書き換えない。取り出し先で打つ `git` は

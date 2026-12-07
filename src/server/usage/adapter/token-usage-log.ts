@@ -1,7 +1,7 @@
 // トークン消費の記録（何にどれだけ使ったかを残す）。ファイルに触るのはここだけ。
-// 置き場は `~/.tsukumo/token-usage/<YYYY-MM-DD>.jsonl` で、日付だけで分ける。
+// 保存先は `~/.tsukumo/token-usage/<YYYY-MM-DD>.jsonl` で、日付だけで分ける。
 // 使用量はキャラクターパックに依らないので、パックごとに分けると「その日いくら使ったか」を出すのに全部のディレクトリを混ぜ直すことになる。
-// 置き場は作業ツリーにも依存させない（どのプロジェクトから起こしても同じ場所に積む）。
+// 保存先は作業ツリーにも依存させない（どのプロジェクトから起こしても同じ場所に登録する）。
 // 行に結ぶ着手中のタスクのIDと段は、tw の読む口から読む（`createOpenTaskReader`）。
 //
 // 何をいつ書くかの判断はここが決めない。
@@ -28,7 +28,7 @@ import type { TokenUsageEntry, TokenUsageLog } from "../core/token-usage.ts"
 import type { OpenTaskReader } from "./tw-claim-list.ts"
 
 /**
- * 記録の読み書きの関数を作る。`openTask` はこの作業ツリーで着手中のタスクを読む口（{@link OpenTaskReader}）、`root` は置き場（既定は {@link tokenUsageDir}）。
+ * 記録の読み書きの関数を作る。`openTask` はこの作業ツリーで着手中のタスクを読む口（{@link OpenTaskReader}）、`root` は保存先（既定は {@link tokenUsageDir}）。
  * 1つの口を日をまたいで使い回せる（`append` のたびに `entry.at` から行き先を組み立てる）。
  */
 export function createTokenUsageLog(

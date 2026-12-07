@@ -1,4 +1,4 @@
-// ソースの置き場の中身から、1つの指紋（ハッシュ）を作る。
+// ソースの配置先の中身から、1つの指紋（ハッシュ）を作る。
 // ソースが変わったかを、時刻ではなく中身で決める。
 // `git merge` で書き戻されただけのファイルや `touch` で、変わったと見なさないため。
 
@@ -9,7 +9,7 @@ import { join, sep } from "node:path"
 import type { SourceFingerprint } from "../../core/source-drift.ts"
 
 /**
- * `root` の下のファイルすべて（`excludedTopLevel` に挙げた直下の置き場を除く）の相対パスと中身を束ねたハッシュを返す。
+ * `root` の下のファイルすべて（`excludedTopLevel` に挙げた直下の配置先を除く）の相対パスと中身を束ねたハッシュを返す。
  */
 export async function sourceFingerprint(
   root: string,

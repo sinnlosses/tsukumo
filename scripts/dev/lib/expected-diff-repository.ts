@@ -1,4 +1,4 @@
-// E2E の期待値の置き場の、主ブランチとのマージベースからの差分行数を git と作業ツリーから読む。
+// E2E の期待値の配置先の、主ブランチとのマージベースからの差分行数を git と作業ツリーから読む。
 
 import { readFileSync } from "node:fs"
 import path from "node:path"
@@ -7,7 +7,7 @@ import { queryGit } from "../../shared/git-query.ts"
 import { countExpectedDiffLines, EXPECTED_DIRECTORY } from "./expected-diff.ts"
 
 /**
- * マージベースからの差分（コミット済み・未コミット）と未追跡のファイルを合わせた、期待値の置き場の差分行数。
+ * マージベースからの差分（コミット済み・未コミット）と未追跡のファイルを合わせた、期待値の配置先の差分行数。
  * マージベースが引けなければ undefined。
  */
 export function readExpectedDiffLines(root: string, primaryBranch: string): number | undefined {

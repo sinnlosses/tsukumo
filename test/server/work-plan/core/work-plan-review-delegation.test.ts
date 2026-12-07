@@ -17,7 +17,7 @@ const resultCalled = (delegate: string): SessionEvent => ({
   delegate: checkedToolUseId(delegate),
 })
 
-const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"]
 const RANGE = { first: 1, count: 2 }
 const ranged = (current: number, phaseSummary = "", range: unknown = RANGE) => ({
   phases: FOUR,
@@ -79,7 +79,7 @@ describe("WorkPlanReview の委譲の返却", () => {
 
   it("並列の phase_result が続けて届いても、1回の work_plan で写せる", () => {
     const review = createWorkPlanReview()
-    const group = ["架空の計画", ["架空の実装A", "架空の実装B"], "架空の受け入れ"]
+    const group = ["架空の計画", ["架空の実装A", "架空の実装B"], "架空のレビュー"]
     review.pass(REQUEST)
     review.judge({ phases: group, current: 0 })
     review.judge({
@@ -169,7 +169,7 @@ describe("WorkPlanReview の返却の注記", () => {
 
   it("並列の返却が続けて届くと、返却ごとの文を重ね、帯の位置の文は末尾に1回だけ付ける", () => {
     const review = createWorkPlanReview()
-    const group = ["架空の計画", ["架空の実装A", "架空の実装B"], "架空の受け入れ"]
+    const group = ["架空の計画", ["架空の実装A", "架空の実装B"], "架空のレビュー"]
     review.pass(REQUEST)
     review.judge({ phases: group, current: 0 })
     review.judge({
@@ -385,7 +385,7 @@ describe("WorkPlanReview のワークフロースクリプトの写し", () => {
       phases: [
         { id: "plan", name: "架空の計画" },
         { id: "impl-1", name: "架空の実装A" },
-        { id: "accept", name: "架空の受け入れ" },
+        { id: "accept", name: "架空のレビュー" },
       ],
       current: 0,
     })
@@ -400,6 +400,6 @@ describe("WorkPlanReview のワークフロースクリプトの写し", () => {
 
     expect(review.bandPosition()).toContain("架空の計画")
     expect(review.pass(progress)).toEqual([progress])
-    expect(review.bandPosition()).toContain("架空の受け入れ")
+    expect(review.bandPosition()).toContain("架空のレビュー")
   })
 })

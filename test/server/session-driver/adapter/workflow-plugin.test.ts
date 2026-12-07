@@ -28,7 +28,7 @@ describe("readWorkflowPlugin", () => {
     expect(await readWorkflowPlugin(dir)).toEqual({ kind: "ok" })
   })
 
-  it("空の置き場は、直し方を添えて読めないと返す", async () => {
+  it("空の配置先は、直し方を添えて読めないと返す", async () => {
     const reading = await readWorkflowPlugin(dir)
 
     expect(reading.kind).toBe("missing")
@@ -55,7 +55,7 @@ describe("readFigurePluginMount", () => {
     await writeFile(join(figure, ".claude-plugin", "plugin.json"), "{}")
   }
 
-  it("plugin.json が読めて利用者の置き場に無ければ、載せる", async () => {
+  it("plugin.json が読めて利用者の配置先に無ければ、載せる", async () => {
     await writeManifest()
 
     expect(await readFigurePluginMount(figure, config)).toEqual({ kind: "mount" })
@@ -65,7 +65,7 @@ describe("readFigurePluginMount", () => {
     expect(await readFigurePluginMount(figure, config)).toEqual({ kind: "absent" })
   })
 
-  it("利用者の置き場に skills/figure-capture があれば、載せない", async () => {
+  it("利用者の配置先に skills/figure-capture があれば、載せない", async () => {
     await writeManifest()
     await mkdir(join(config, "skills", "figure-capture"), { recursive: true })
 
@@ -126,7 +126,7 @@ describe("readWorkflowPluginMount", () => {
     })
   })
 
-  it("利用者の置き場が空なら、黙って載せる", async () => {
+  it("利用者の配置先が空なら、黙って載せる", async () => {
     expect(await readWorkflowPluginMount(bundled, config)).toEqual({ kind: "mount" })
   })
 

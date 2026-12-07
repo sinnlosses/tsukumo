@@ -34,9 +34,9 @@ export async function relayCommandDescriptions(
  * プランを1回だけ取りに行く。
  * `accountInfo()` は `email` / `organization` も返すが、駆動の外へ出すのは `toPlan` が取り出した `subscriptionType` だけ。
  *
- * 名前は Claude Code の控えを先に見て決める（`planName`）。
- * SDK の `subscriptionType` は契約の段と合わないことがあり、控えのほうが段と枠を別々に持つ。
- * 控えから決まらなければ SDK の値をそのまま出す。
+ * 名前は Claude Code の記録を先に見て決める（`planName`）。
+ * SDK の `subscriptionType` は契約の段と合わないことがあり、記録のほうが段と枠を別々に持つ。
+ * 記録から決まらなければ SDK の値をそのまま出す。
  *
  * 取れなくてもセッションは続ける（API キーや Bedrock のときは元々この値が無い）。
  */

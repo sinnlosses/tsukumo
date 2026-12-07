@@ -1,5 +1,5 @@
 // 雑談の依頼に添えた画像の原寸を、パックの `images/` に1枚1ファイルで書く。
-// 期限切れの掃除と置き場の親は `pruneChatImages` と `chatArchiveDir` が持つ。書けなくても例外を投げない。
+// 期限切れの掃除と保存先の親は `pruneChatImages` と `chatArchiveDir` が持つ。書けなくても例外を投げない。
 
 import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
@@ -16,7 +16,7 @@ import type {
   ChatArchiveImageWriteResult,
 } from "../core/archive/chat-archive-port.ts"
 
-/** パックの下の、雑談の画像の置き場のディレクトリ名。 */
+/** パックの下の、雑談の画像の保存先のディレクトリ名。 */
 export const CHAT_IMAGE_DIR_NAME = "images"
 
 /** 画像のファイルの拡張子。受け付ける形式の表（`PROMPT_IMAGE_MEDIA_TYPES`）と1対1。 */

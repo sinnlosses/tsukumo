@@ -62,7 +62,7 @@ export type TaskSummaryItem = {
   readonly location: TaskLocation
 }
 
-/** タスクの置き場所。課題の URL が分かるときだけ `issue`。 */
+/** タスクの保存先。課題の URL が分かるときだけ `issue`。 */
 export type TaskLocation =
   | { readonly kind: "issue"; readonly url: string }
   | { readonly kind: "none" }

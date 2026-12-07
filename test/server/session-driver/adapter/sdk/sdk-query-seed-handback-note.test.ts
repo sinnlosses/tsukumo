@@ -46,7 +46,7 @@ function plannedReview(): CallReview {
   const review = createCallReview()
   review.pass(requestEvent())
   review.judgeWorkPlan({
-    phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"],
+    phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"],
     current: 1,
     phaseSummary: "架空のまとめ。",
     delegatedRange: { first: 1, count: 2 },
@@ -124,7 +124,7 @@ describe("handbackNoteHooks（メインの入力にいまの様子を添える�
     "- 次に着手できるタスク: bd-a1",
   ].join("\n")
 
-  /** 依頼を1件観て、8 割を超えた使用量を覚えた控え役で、入力を1回通す。 */
+  /** 依頼を1件観て、8 割を超えた使用量を覚えた記録役で、入力を1回通す。 */
   async function runWith(
     keeperMode: SessionMode,
     prompt: string,
@@ -190,7 +190,7 @@ describe("handbackNoteHooks（メインの入力にいまの様子を添える�
     expect(taken).toEqual([])
   })
 
-  it("雑談のモードの控え役では、材料があっても何も添えない", async () => {
+  it("雑談のモードの記録役では、材料があっても何も添えない", async () => {
     expect(await runWith(CHAT_MODE, "架空の依頼")).toEqual({})
   })
 })

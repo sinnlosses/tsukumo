@@ -87,7 +87,7 @@ describe("question_brief", () => {
 describe("phase_result（委譲先のフェーズの結果）", () => {
   const planned = async (review: CallReview) => {
     await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"],
       current: 1,
       phaseSummary: "架空のまとめ。",
       delegatedRange: { first: 1, count: 2 },
@@ -168,7 +168,7 @@ describe("work_plan（ワークプラン）", () => {
 
   it("受け付けた戻り値は帯の今の段の位置と名前を言い、範囲があれば群の名と群の中の番号で言う", async () => {
     const reply = await callTool(workServer(), "work_plan", {
-      phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"],
       current: 1,
       phaseSummary: "架空のまとめ。",
       delegatedRange: { first: 1, count: 2 },
@@ -181,7 +181,7 @@ describe("work_plan（ワークプラン）", () => {
 
   it("count を省いた delegatedRange（pending）を受け付け、範囲の要素だけが番号を持たないと言う", async () => {
     const reply = await callTool(workServer(), "work_plan", {
-      phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の実装", "架空のレビュー"],
       current: 0,
       delegatedRange: { first: 1 },
     })
@@ -194,12 +194,12 @@ describe("work_plan（ワークプラン）", () => {
   it("計画を練り直して first と総数が変わると、戻り値は新しい番号を言う", async () => {
     const review = createCallReview()
     const before = await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の実装", "架空のレビュー"],
       current: 0,
       delegatedRange: { first: 1, count: 1 },
     })
     const after = await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の計画", "架空の調べ", "架空の実装A", "架空の実装B", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の調べ", "架空の実装A", "架空の実装B", "架空のレビュー"],
       current: 0,
       delegatedRange: { first: 2, count: 2 },
     })
@@ -230,7 +230,7 @@ describe("work_plan（ワークプラン）", () => {
   })
 
   it("委譲先のフェーズの範囲は形の検査を通り、並びをはみ出す範囲と整数でない範囲は差し戻す", async () => {
-    const phases = ["架空の計画", "架空の実装", "架空の受け入れ"]
+    const phases = ["架空の計画", "架空の実装", "架空のレビュー"]
     const ok = await callTool(workServer(), "work_plan", {
       phases,
       current: 0,
@@ -316,7 +316,7 @@ describe("work_plan（ワークプラン）", () => {
     {
       name: "委譲先の範囲",
       input: {
-        phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
+        phases: ["架空の計画", "架空の実装", "架空のレビュー"],
         current: 0,
         delegatedRange: { first: 1, count: 1 },
       },

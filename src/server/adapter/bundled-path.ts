@@ -1,4 +1,4 @@
-// tsukumo が自分で持ち歩くもの（既定の立ち絵、`node_modules` の外部ライブラリなど）の置き場所を解く。
+// tsukumo が自分で持ち歩くもの（既定の立ち絵、`node_modules` の外部ライブラリなど）の配置先を解く。
 // cwd には依存しない。どのプロジェクトのディレクトリで起こしても、同梱物は tsukumo 自身が置かれている場所から読む。
 
 import { join, resolve } from "node:path"

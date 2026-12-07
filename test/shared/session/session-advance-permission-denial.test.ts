@@ -25,7 +25,7 @@ function foldAt(...stamped: readonly (readonly [SessionEvent, number])[]) {
 }
 
 describe("自動判定の拒否の畳み込み", () => {
-  it("拒否は届いた順に、届いた時刻つきで積む", () => {
+  it("拒否は届いた順に、届いた時刻つきで登録する", () => {
     const state = foldAt(
       [{ kind: "permission-denied", denial: MAIN_DENIAL }, 100],
       [{ kind: "permission-denied", denial: OTHER_DENIAL }, 200],

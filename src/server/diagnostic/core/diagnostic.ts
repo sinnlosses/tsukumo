@@ -16,11 +16,11 @@ export type DiagnosticRange = {
   readonly endAt: number
 }
 
-/** 足跡を積み、間隔ごとに1回だけまとめて書き口へ渡す入れ物。 */
+/** 足跡を登録し、間隔ごとに1回だけまとめて書き口へ渡す入れ物。 */
 export type DiagnosticBuffer = {
-  /** 1件積む。待っている書き出しが無いときだけそこから間隔を数え始める。 */
+  /** 1件登録する。待っている書き出しが無いときだけそこから間隔を数え始める。 */
   readonly add: (entry: DiagnosticEntry) => void
-  /** 積んだものを待たずに書き出す（プロセスを終える前に呼ぶ）。 */
+  /** 登録したものを待たずに書き出す（プロセスを終える前に呼ぶ）。 */
   readonly flush: () => void
 }
 

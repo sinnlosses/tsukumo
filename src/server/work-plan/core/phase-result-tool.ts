@@ -10,7 +10,7 @@ import type { WorkPlanReview } from "./work-plan-review.ts"
 /** モデルに見せる `phase_result` ツールの説明。 */
 export const PHASE_RESULT_TOOL_DESCRIPTION =
   "委譲先としてフェーズを1つ完了したとき、SubagentHandback の前に1回呼び、その結果を返す。" +
-  "tsukumo が進み具合のプログレスバーを進める。結果の中身（したこと・判明したこと）は返さず、タスクの置き場に書く。" +
+  "tsukumo が進み具合のプログレスバーを進める。結果の中身（したこと・判明したこと）は返さず、タスクの保存先に書く。" +
   "プログレスバーの中間レポートに出すフェーズのまとめだけは summary に1〜2文で指定できる（指定したフェーズは、メインの work_plan の phaseSummary が要らない）。" +
   "メイン（委譲していない側）は呼ばない（work_plan で進める）。"
 

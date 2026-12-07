@@ -1,5 +1,5 @@
 // ビューサーバ。
-// ページ・アセット（`/assets` `/vendor` `/character`）の静的配信と、控えを押したときに引く依頼の画像の原寸（`GET /prompt-image/<id>?t=<起動トークン>`）と、
+// ページ・アセット（`/assets` `/vendor` `/character`）の静的配信と、コピーを押したときに引く依頼の画像の原寸（`GET /prompt-image/<id>?t=<起動トークン>`）と、
 // レポートの `image` の塊の画像（`GET /report-image/<toolUseId>/<path>?t=<起動トークン>`）を持つ。画像はどちらも `<img src>` で読むので HTTP のまま。
 // 読み取りの手続きは `/rpc` に載せるだけで、照合は `rpcGuard` のミドルウェアが見る。
 // フレームとコマンドが通る WebSocket は別の境界で、listen 済みのこのサーバに受け口を足す。

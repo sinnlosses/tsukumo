@@ -1,6 +1,6 @@
-// 検証の控え（作業ディレクトリの根の `.check-record.json`）と、作業ツリーの木の SHA を読むための口の型。
+// 検証の記録（作業ディレクトリの根の `.check-record.json`）と、作業ツリーの木の SHA を読むための口の型。
 
-/** 控えのファイルの本文。無い・読めないときは `unavailable`。 */
+/** 記録のファイルの本文。無い・読めないときは `unavailable`。 */
 export type CheckRecordText =
   | { readonly kind: "text"; readonly text: string }
   | { readonly kind: "unavailable" }
@@ -10,7 +10,7 @@ export type WorktreeTree =
   | { readonly kind: "known"; readonly sha: string }
   | { readonly kind: "unknown" }
 
-/** 作業ディレクトリの控えと git に触る口。どれも例外を投げない。 */
+/** 作業ディレクトリの記録と git に触る口。どれも例外を投げない。 */
 export type CheckRecordSource = {
   readonly readRecordText: () => Promise<CheckRecordText>
   /** 未追跡のファイルを含み `.gitignore` の対象を含まない木。本物の index と objects には書かない。 */

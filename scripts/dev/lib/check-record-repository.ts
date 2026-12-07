@@ -1,5 +1,5 @@
-// `pnpm run check` の控え（リポジトリの根の `.check-record.json`）の読み書きと、
-// 控えの鍵にする作業ツリーの木の SHA を取ること、という概念1つを持つ。`git` だけを呼ぶ。
+// `pnpm run check` の記録（リポジトリの根の `.check-record.json`）の読み書きと、
+// 記録の鍵にする作業ツリーの木の SHA を取ること、という概念1つを持つ。`git` だけを呼ぶ。
 
 import { execFileSync } from "node:child_process"
 import {
@@ -58,7 +58,7 @@ export function worktreeTree(root: string): string {
   }
 }
 
-/** 無い・読めない・形が違う控えは空の控えに畳む。 */
+/** 無い・読めない・形が違う記録は空の記録に畳む。 */
 export function readCheckRecord(root: string): CheckRecord {
   try {
     return parseRecord(JSON.parse(readFileSync(recordPath(root), "utf8")))
@@ -67,7 +67,7 @@ export function readCheckRecord(root: string): CheckRecord {
   }
 }
 
-/** 書きかけの控えを読ませないよう、一時ファイルに書いてから置き換える。 */
+/** 書きかけの記録を読ませないよう、一時ファイルに書いてから置き換える。 */
 export function writeCheckRecord(root: string, record: CheckRecord): void {
   const temporary = `${recordPath(root)}.${process.pid}.tmp`
   writeFileSync(temporary, `${JSON.stringify(record)}\n`)
@@ -78,7 +78,7 @@ export function removeCheckRecord(root: string): void {
   rmSync(recordPath(root), { force: true })
 }
 
-/** 控えの隣の台帳に、flaky の1件を1行で足す。 */
+/** 記録の隣の台帳に、flaky の1件を1行で足す。 */
 export function appendFlakyLedger(root: string, lines: readonly string[]): void {
   if (lines.length > 0) {
     appendFileSync(join(root, LEDGER_FILE_NAME), `${lines.join("\n")}\n`)

@@ -19,7 +19,7 @@ import { isProcessAlive } from "./process-alive.ts"
 /** 占有ファイルの名前（`<pid>.json`）。 */
 const CLAIM_FILE_NAME = /^\d+\.json$/u
 
-/** 占有ファイルの置き場と、自分として扱う pid。 */
+/** 占有ファイルの保存先と、自分として扱う pid。 */
 export type SessionClaimPlace = {
   readonly dir: string
   readonly ownPid: number
@@ -50,7 +50,7 @@ export function createSessionClaimFile(options: {
   }
 }
 
-/** 既定の置き場（ホームの下）と、このプロセスの pid。 */
+/** 既定の保存先（ホームの下）と、このプロセスの pid。 */
 export function defaultSessionClaimPlace(): SessionClaimPlace {
   return { dir: tsukumoHomePath("sessionClaim"), ownPid: process.pid }
 }
@@ -58,12 +58,12 @@ export function defaultSessionClaimPlace(): SessionClaimPlace {
 /**
  * 生きているほかのプロセスが占有ファイルに書いたセッションのID。
  * もういないプロセスの占有ファイルは消して捨てる。別の利用者のプロセス（`EPERM`）の占有ファイルは生きている占有として数え、消さない。
- * 置き場が無い・読めないときは空。
+ * 保存先が無い・読めないときは空。
  */
 export async function readOccupiedSessionIds(
   place: SessionClaimPlace,
 ): Promise<readonly SessionId[]> {
-  // 置き場がまだ無い・読めないのは、占有が無いのと同じ
+  // 保存先がまだ無い・読めないのは、占有が無いのと同じ
   const names = await readdir(place.dir).catch(() => [])
   const records = await Promise.all(
     names

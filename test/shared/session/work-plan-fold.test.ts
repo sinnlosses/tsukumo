@@ -59,7 +59,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     "架空の計画",
     "架空の実装A",
     "架空の実装B",
-    "架空の受け入れ",
+    "架空のレビュー",
   ]
   const planAt = (
     current: number,
@@ -106,7 +106,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     const grouped: readonly WorkPlanEntry[] = [
       "架空の計画",
       ["架空の実装A", "架空の実装B"],
-      "架空の受け入れ",
+      "架空のレビュー",
     ]
 
     expect(returned(planAt(1, grouped), phaseDone(2))).toMatchObject({
@@ -226,7 +226,7 @@ describe("nextWorkPlan（範囲を初めて宣言した work-plan）", () => {
     "架空の計画",
     "架空の実装A",
     "架空の実装B",
-    "架空の受け入れ",
+    "架空のレビュー",
   ]
   const range = { kind: "range", first: 1, count: 2 } as const
   const declared = (current: number): WorkPlan => ({
@@ -271,7 +271,7 @@ describe("nextWorkPlan（範囲を初めて宣言した work-plan）", () => {
 })
 
 describe("nextWorkPlan（ワークフロースクリプトの写しで進める）", () => {
-  const SERIAL = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ", "架空の振り返り"]
+  const SERIAL = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー", "架空の振り返り"]
   const IDS = ["plan", "impl-1", "impl-2", "accept", "retrospect"]
   const planAt = (current: number, phaseIds: readonly string[] = IDS): LatestWorkPlan => ({
     kind: "planned",
@@ -339,7 +339,7 @@ describe("nextWorkPlan（ワークフロースクリプトの写しで進める�
   it("並列のフェーズへ入ると、その要素を今の要素にして中の済んだ段を空にする", () => {
     const grouped: LatestWorkPlan = {
       kind: "planned",
-      ...next(["架空の計画", ["架空の実装A", "架空の実装B"], "架空の受け入れ"], 0),
+      ...next(["架空の計画", ["架空の実装A", "架空の実装B"], "架空のレビュー"], 0),
       phaseIds: ["plan", "impl-1", "impl-2", "accept"],
     }
 

@@ -44,7 +44,7 @@ const STARTED_STATE = applySessionEvent(
   0,
 )
 
-/** 渡った行を積む書き口。 */
+/** 渡った行を登録する書き口。 */
 function recordingLog(): { readonly written: TokenUsageEntry[]; readonly log: TokenUsageLog } {
   const written: TokenUsageEntry[] = []
   return {
@@ -186,7 +186,7 @@ function stepUsage(
   }
 }
 
-/** 1ターンぶんのイベントを積んでから、そのターンの消費を記録へ1行渡し、渡った行を返す。 */
+/** 1ターンぶんのイベントを登録してから、そのターンの消費を記録へ1行渡し、渡った行を返す。 */
 function writtenRowOf(events: readonly SessionEvent[]): TokenUsageEntry {
   const { written, log } = recordingLog()
   const recorder = createTokenUsageRecorder(log)
@@ -279,7 +279,7 @@ describe("createTokenUsageRecorder の内訳", () => {
     expect(breakdown.subagent.tokens.inputTokens).toBe(55_431)
   })
 
-  it("本文・セリフ・依頼の文面は内訳に積まない（ツールの呼び出しと usage だけを見る）", () => {
+  it("本文・セリフ・依頼の文面は内訳に登録しない（ツールの呼び出しと usage だけを見る）", () => {
     const { breakdown } = writtenRowOf([
       requestEvent("架空の依頼の文面"),
       { kind: "utterance", text: "架空の本文" },

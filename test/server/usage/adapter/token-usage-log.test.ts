@@ -315,7 +315,7 @@ describe("着手中のタスクとの結び付き", () => {
     expect(runner.calls()).toBe(3)
   })
 
-  it("起点より前の控えは結ばず、起点以降に着手ありと読めれば結ぶ", async () => {
+  it("起点より前の記録は結ばず、起点以降に着手ありと読めれば結ぶ", async () => {
     const T1031 = localEpochMs("2026-09-22T10:31")
     let claims: readonly Claim[] = [{ task: "job-7", stage: "plan" }]
     const reader = createOpenTaskReader(async () => claimsJson(claims))
@@ -339,7 +339,7 @@ describe("着手中のタスクとの結び付き", () => {
     expect(reader.read(T1031)).toEqual({ taskId: "job-8", stage: undefined })
   })
 
-  it("失敗も控える", async () => {
+  it("失敗も記録する", async () => {
     let calls = 0
     const reader = createOpenTaskReader(async () => {
       calls += 1

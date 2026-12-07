@@ -45,9 +45,9 @@ export type SessionStartOptions = {
   readonly architectureMap: ReturnType<typeof wireArchitectureMap>
   /** 日付ごとの記録の口。ビューの配信が引く token-usage・diagnostic と同じものを渡す（`wireUsageLogs`）。 */
   readonly usageLogs: WiredUsageLogs
-  /** 依頼に添えた画像の原寸の置き場。ビューの配信が引く置き場と同じ1つを渡す。 */
+  /** 依頼に添えた画像の原寸の格納先。ビューの配信が引く格納先と同じ1つを渡す。 */
   readonly promptImageShelf: PromptImageShelf
-  /** `image` の部品の画像の置き場。ビューの配信が引く置き場と同じ1つを渡す。 */
+  /** `image` の部品の画像の格納先。ビューの配信が引く格納先と同じ1つを渡す。 */
   readonly reportImageShelf: ReportImageShelf
   /** ビューが実際に待ち受けているポート。セッションの印の目印がここから決まる（`sessionTag`）。 */
   readonly viewPort: number

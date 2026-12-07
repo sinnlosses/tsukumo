@@ -18,8 +18,8 @@ const OTHER_SESSION = checkedSessionId("00000000-0000-4000-8000-0000000000bb")
 const REQUEST = "00000000-0000-4000-8000-000000000001"
 const DAY_MS = 24 * 60 * 60 * 1000
 
-describe("入力の控えのファイル", () => {
-  it("書き足した控えを、同じセッションの ID で読み戻す", () => {
+describe("入力の記録のファイル", () => {
+  it("書き足した記録を、同じセッションの ID で読み戻す", () => {
     appendInputLedger(
       {
         sessionId: SESSION,
@@ -37,7 +37,7 @@ describe("入力の控えのファイル", () => {
     expect(readInputLedger(OTHER_SESSION, dir()).inputOf(REQUEST)).toBeUndefined()
   })
 
-  it("更新時刻が14日を過ぎた控えだけを消し、控えの名前でないファイルには触らない", () => {
+  it("更新時刻が14日を過ぎた記録だけを消し、記録の名前でないファイルには触らない", () => {
     const now = 100 * DAY_MS
     mkdirSync(dir(), { recursive: true })
     const old = join(dir(), `${SESSION}.jsonl`)

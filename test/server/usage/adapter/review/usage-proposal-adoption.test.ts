@@ -69,7 +69,7 @@ describe("removeUsageProposalAdoptions", () => {
     target: "sonnet",
   } as const satisfies UsageProposalAdoption
 
-  it("識別子に当たる控えだけを外し、ほかは残る", () => {
+  it("識別子に当たる記録だけを外し、ほかは残る", () => {
     writeUsageProposalAdoption(ADOPTION, path())
     writeUsageProposalAdoption(OTHER, path())
 
@@ -78,7 +78,7 @@ describe("removeUsageProposalAdoptions", () => {
     expect(readUsageProposalAdoptions(path())).toEqual([OTHER])
   })
 
-  it("当たる控えが無ければそのまま", () => {
+  it("当たる記録が無ければそのまま", () => {
     writeUsageProposalAdoption(ADOPTION, path())
 
     removeUsageProposalAdoptions(["unused-mcp:none"], path())

@@ -127,7 +127,7 @@ const COMPONENT_PURPOSES = {
   Decisions: "論点ごとの決定・理由・決定者の一覧",
   CauseChain: "症状から根本の原因までの連鎖を段ごとの根拠と確度で並べる",
   HaltPoint: "途中で止めた位置・原因と根拠・残したものと戻したもの・再開の条件",
-  TaskGraph: "登録したタスクの ID と依存の対（題と状態は描く側が置き場から引く）",
+  TaskGraph: "登録したタスクの ID と依存の対（題と状態は描く側が保存先から引く）",
   Claims: "確度つきの主張の並び",
   Quote: "引用の文と出典の1行",
   DescriptionList: "名前と値の対の並び",

@@ -21,7 +21,7 @@ const DEFINITION = "docs/architecture/architecture-map.toml"
 const MAP_FILE = ".architecture-map.json"
 const MAKER =
   "vendor/tsukumo-plugins/plugins/tsukumo-architecture-map/skills/architecture-map/scripts/architecture_map.py"
-/** git の共有ディレクトリの下の、タスクの台帳の置き場。 */
+/** git の共有ディレクトリの下の、タスクの台帳の保存先。 */
 const LEDGER_SUBDIRECTORY = "task-workflow/flow"
 /** dependency-cruiser の JSON が入るバッファ。 */
 const CRUISE_BUFFER_BYTES = 256 * 1024 * 1024

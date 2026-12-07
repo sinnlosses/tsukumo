@@ -68,7 +68,7 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
   const tokenUsageBaselines = createTokenUsageBaselines()
 
   /**
-   * 駆動から届いたイベント1件を畳んで、それを生んだ代の勘定に積む。
+   * 駆動から届いたイベント1件を畳んで、それを生んだ代の勘定に登録する。
    * 見た目の編集で起こした `character-changed` もここを通る（サーバ側の状態とブラウザへ配る内容を1本にする）。
    */
   const receive = (tally: GenerationTally, driven: SessionEvent): void => {
@@ -77,7 +77,7 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
     }
     tally.confirmedSettings.note(driven)
     const at = options.now()
-    // 画像はブラウザがこのレポートや質問を描く前に棚に無いといけないので、束に積む前に置く。
+    // 画像はブラウザがこのレポートや質問を描く前に棚に無いといけないので、束に登録する前に置く。
     const event = shelveEventImages(options, stateBox.current(), driven)
     stateBox.replace(applySessionEvent(stateBox.current(), event, at))
     tally.waitingLineAlarm.set(waitingLineDueAt(stateBox.current()))
@@ -184,7 +184,7 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
      * 再生は畳むだけで、アーカイブ・トークン・コンテキスト・report の記録・定着には数えない。
      * 出来事の時刻は transcript から戻したもので、読めないものは `applyRestoredEvents` が「時刻が分からない」にする。
      *
-     * 束には積まず、配るのは畳んだあとの姿の `hello`。束に残っていたぶんはその姿に入っているので捨てる。
+     * 束には登録せず、配るのは畳んだあとの姿の `hello`。束に残っていたぶんはその姿に入っているので捨てる。
      * 起こし直しの代は `announceGeneration` が `hello` を配るので、ここでは配らない。
      */
     const receiveRestoredIfCurrent = (events: readonly RestoredEvent[]): void => {

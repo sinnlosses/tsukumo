@@ -41,7 +41,7 @@ export const instanceLocationSchema = z.object({
 /** 動いている tsukumo の所在。 */
 export type InstanceLocation = Readonly<z.infer<typeof instanceLocationSchema>>
 
-/** 所在のファイルの置き場（ホームの下）。 */
+/** 所在のファイルの保存先（ホームの下）。 */
 export function defaultInstanceLocationDir(): string {
   return tsukumoHomePath("instanceLocation")
 }

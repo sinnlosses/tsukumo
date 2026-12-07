@@ -1,5 +1,5 @@
-// 日付ごとの JSONL に記録を積み、日付の範囲で読み戻す口。
-// 置き場は呼び出し元が渡し、日付ごとのファイル（`<YYYY-MM-DD>.jsonl`）を積む。何を書くかは決めず、行の形は呼び出し元が渡す schema が決める。
+// 日付ごとの JSONL に記録を登録し、日付の範囲で読み戻す口。
+// 保存先は呼び出し元が渡し、日付ごとのファイル（`<YYYY-MM-DD>.jsonl`）を登録する。何を書くかは決めず、行の形は呼び出し元が渡す schema が決める。
 //
 // 書けなくても・読めなくても・消せなくても例外を投げない。schema を通らない行は1行ずつ読み飛ばす。
 
@@ -37,7 +37,7 @@ export type DatedRecordLifecycle = Pick<JsonLinesAppender, "flush" | "close"> & 
 
 export type DatedRecordLog<R> = Pick<JsonLinesAppender, "append"> & {
   readonly lifecycle: DatedRecordLifecycle
-  /** 置き場のパス。 */
+  /** 保存先のパス。 */
   readonly dir: string
   /** 範囲に入る日付のファイルだけを開き、古い→新しい順に検証済みの行を返す。 */
   readonly readRange: (range: DatedRecordRange) => readonly R[]
@@ -49,7 +49,7 @@ type ReadCache<R> = Map<
   { readonly mtimeMs: number; readonly size: number; readonly records: readonly R[] }
 >
 
-/** `dir` は置き場（`<YYYY-MM-DD>.jsonl` を積むディレクトリ）。 */
+/** `dir` は保存先（`<YYYY-MM-DD>.jsonl` を登録するディレクトリ）。 */
 export function createDatedRecordLog<R>(
   options: DatedRecordLogOptions<R>,
   dir: string,
@@ -74,7 +74,7 @@ export function createDatedRecordLog<R>(
 
 /**
  * 1ファイルの行を検証して返す。
- * 読む前の `(mtime, size)` を控えるので、読んでいる間に追記されても次の読みで気づく。
+ * 読む前の `(mtime, size)` を記録するので、読んでいる間に追記されても次の読みで気づく。
  */
 function readCached<R>(path: string, schema: z.ZodType<R>, cache: ReadCache<R>): readonly R[] {
   const stat = statOf(path)

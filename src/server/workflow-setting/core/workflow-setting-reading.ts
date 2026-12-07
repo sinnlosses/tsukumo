@@ -41,7 +41,7 @@ export type WorkflowSettingPlace = {
   readonly twLocation: string
 }
 
-/** `tw` が設定のファイルを言わないうちに使う相対パス（設定コマンドの既定の置き場）。 */
+/** `tw` が設定のファイルを言わないうちに使う相対パス（設定コマンドの既定の保存先）。 */
 const DEFAULT_CONFIG_PATH = ".tw/config.toml"
 
 const EXIT_CONFIG_MISSING = 6

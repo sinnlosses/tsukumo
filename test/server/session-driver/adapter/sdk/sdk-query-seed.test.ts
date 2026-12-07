@@ -72,7 +72,7 @@ describe("buildQuerySeedOptions", () => {
     ).toBe("s-1")
   })
 
-  it("キャラクターパックの置き場だけを cwd の外の読める場所として渡す", () => {
+  it("キャラクターパックの保存先だけを cwd の外の読める場所として渡す", () => {
     expect(buildQuerySeedOptions(BASE_OPTIONS).additionalDirectories).toEqual([
       tsukumoHomePath("characters"),
     ])

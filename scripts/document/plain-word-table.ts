@@ -12,7 +12,7 @@ import {
 export const PLAIN_WORD_TABLE_START = "<!-- plain-word-table:start -->"
 export const PLAIN_WORD_TABLE_END = "<!-- plain-word-table:end -->"
 
-/** 段階ごとの表の置き場（リポジトリの根からのパス）。 */
+/** 段階ごとの表の配置先（リポジトリの根からのパス）。 */
 export const PLAIN_WORD_TABLE_PATHS = {
   reject: "docs/glossary/plain-word-reject-table.md",
   count: "docs/glossary/plain-word-count-table.md",

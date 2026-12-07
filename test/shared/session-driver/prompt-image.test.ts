@@ -61,12 +61,12 @@ describe("parsePromptImage", () => {
 })
 
 describe("parsePromptImageThumbnail", () => {
-  it("控えの上限は原寸よりずっと厳しい（記録に残り続けるのは控えだけ）", () => {
+  it("コピーの上限は原寸よりずっと厳しい（記録に残り続けるのはコピーだけ）", () => {
     expect(MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH).toBeLessThan(
       MAX_PROMPT_IMAGE_DATA_URL_LENGTH,
     )
 
-    // 原寸としては通るが、控えとしては大きすぎる長さ。
+    // 原寸としては通るが、コピーとしては大きすぎる長さ。
     const betweenLimits = dataUrlOfLength(MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH * 2)
 
     expect(parsePromptImage(betweenLimits)?.mediaType).toBe("image/png")

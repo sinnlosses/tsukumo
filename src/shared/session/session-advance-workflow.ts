@@ -16,7 +16,7 @@ export function advanceByWorkflowStep(
   return { ...state, ...foldWorkflowEvent(state, event, at) }
 }
 
-/** 写しを差し替え、写しで今のワークプランが進んだらその記録を積む。 */
+/** 写しを差し替え、写しで今のワークプランが進んだらその記録を登録する。 */
 export function advanceByWorkflowProgress(
   state: SessionState,
   event: Extract<SessionEvent, { readonly kind: "workflow-progress" }>,

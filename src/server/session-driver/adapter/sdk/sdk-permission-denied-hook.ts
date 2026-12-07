@@ -5,7 +5,7 @@ import type { HookCallbackMatcher, HookEvent } from "@anthropic-ai/claude-agent-
 import type { DenialGrants } from "../../core/denial-grant.ts"
 
 /**
- * 自動判定の拒否を受ける `PermissionDenied` フックを1つ登録する（サブエージェントの中の拒否も同じフックに来る。積むかは `deny` が決める）。
+ * 自動判定の拒否を受ける `PermissionDenied` フックを1つ登録する（サブエージェントの中の拒否も同じフックに来る。登録するかは `deny` が決める）。
  * 入力（`tool_input`）は一度だけの許可の照合のために `deny` へ渡すだけで、イベントには載らない。
  * `retry` は返さない（モデルは拒否の文の指示で自分から打ち直す）。
  */

@@ -41,7 +41,7 @@ export type SurroundingEvent =
   | { readonly kind: "reactions-written"; readonly reactions: WrittenReactions }
   /**
    * 待ちの一言を出す時刻（`waitingLineDueAt`）が来た。出し手はサーバの時計で、その時刻に1回流す。
-   * 時刻が来た瞬間には他のイベントが来ないので、待ちの一言を記録に積む合図にする。
+   * 時刻が来た瞬間には他のイベントが来ないので、待ちの一言を記録に登録する合図にする。
    */
   | { readonly kind: "waiting-line-due" }
   /**

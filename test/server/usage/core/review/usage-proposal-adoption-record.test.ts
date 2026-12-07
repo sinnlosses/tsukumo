@@ -31,7 +31,7 @@ describe("buildUsageProposalAdoption", () => {
     })
   })
 
-  it("検証指標の値が無い提案は控えにしない", () => {
+  it("検証指標の値が無い提案は記録にしない", () => {
     const { metricValue: _omitted, ...withoutMetric } = proposal
 
     expect(buildUsageProposalAdoption(withoutMetric, 7, ADOPTED_AT)).toBeUndefined()

@@ -13,7 +13,7 @@ export type ServerFeature = keyof typeof FEATURE_REGISTRY.serverFeatureImports
 
 export type ServerLayer = "core" | "adapter"
 
-/** `server/` の下のファイルの置き場。共有モジュールか、機能の層か。 */
+/** `server/` の下のファイルの配置先。共有モジュールか、機能の層か。 */
 export type ServerPlace =
   | { readonly kind: "shared"; readonly layer: ServerLayer }
   | { readonly kind: "feature"; readonly feature: ServerFeature; readonly layer: ServerLayer }
@@ -31,7 +31,7 @@ export type ServerFeatureEdge = {
 /**
  * `src/` 相対パスから層を決める。`src/` 直下の入口（`cli.ts` と `main.ts`）と `wiring/` は配線層
  * （`core` と `adapter` を結べるのはここだけ）、`shared/` と
- * `browser/` は先頭ディレクトリ、サーバ側は置き場（`serverPlaceOf`）の層で決まる。
+ * `browser/` は先頭ディレクトリ、サーバ側は配置先（`serverPlaceOf`）の層で決まる。
  * `types/` の `*.d.ts` はどの層にも属さない ambient 宣言で、何も import しない。
  */
 export function layerOf(relPath: string): Layer {
@@ -55,7 +55,7 @@ export function layerOf(relPath: string): Layer {
 }
 
 /**
- * `server/` の下のファイルの置き場を決める。`server/core/` `server/adapter/` の下（`lib/` を含む）は
+ * `server/` の下のファイルの配置先を決める。`server/core/` `server/adapter/` の下（`lib/` を含む）は
  * 共有モジュール、`server/<機能>/core/` `server/<機能>/adapter/` の下は機能の層。`SERVER_FEATURES` に
  * 無いディレクトリ、機能の中で `core/` `adapter/` の外に置いたファイル、`server/` の直下の
  * ファイルは `throw`（判断か境界かを名乗っていないものと、足し忘れた機能を素通りさせない）。
@@ -68,7 +68,7 @@ export function serverPlaceOf(relPath: string): ServerPlace {
   const feature = SERVER_FEATURES.find((name) => name === second)
   if (feature === undefined) {
     throw new Error(
-      `src/${relPath} の置き場を判定できない（新しい機能なら scripts/shared/feature-registry.ts の serverFeatureImports に足す）`,
+      `src/${relPath} の配置先を判定できない（新しい機能なら scripts/shared/feature-registry.ts の serverFeatureImports に足す）`,
     )
   }
   if ((third === "core" || third === "adapter") && rest.length > 0) {

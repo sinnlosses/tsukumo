@@ -80,7 +80,7 @@ describe("applyRestoredEvents（transcript の時刻）", () => {
   }
   const toolOf = (state: SessionState) => state.records.find((found) => found.kind === "tool")
 
-  it("時刻の読める出来事から積んだ記録は、その時刻の recovered になる", () => {
+  it("時刻の読める出来事から登録した記録は、その時刻の recovered になる", () => {
     const state = applyRestoredEvents(
       INITIAL_SESSION_STATE,
       [known(request, 1_000), known(bashStarted, 2_000), known(finished, 5_000)],
@@ -124,7 +124,7 @@ describe("applyRestoredEvents（transcript の時刻）", () => {
     expect(state.records.filter((record) => record.kind === "tool")).toHaveLength(2)
   })
 
-  it("時刻の読めない出来事から積んだ記録は restored のまま、読めた端は recovered で残る", () => {
+  it("時刻の読めない出来事から登録した記録は restored のまま、読めた端は recovered で残る", () => {
     const state = applyRestoredEvents(
       INITIAL_SESSION_STATE,
       [unknown(request), known(bashStarted, 2_000), unknown(finished)],
@@ -161,7 +161,7 @@ describe("applyRestoredEvents（state.speeches の時刻）", () => {
     ).toEqual(state.speeches.map((speech) => speech.time))
   })
 
-  it("組み直す前から積んであったセリフの時刻は書き換えない（stamped のまま）", () => {
+  it("組み直す前から登録してあったセリフの時刻は書き換えない（stamped のまま）", () => {
     const live = applySessionEvent(INITIAL_SESSION_STATE, speak("いまのセリフ"), 5_000)
     const state = applyRestoredEvents(
       live,

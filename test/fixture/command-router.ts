@@ -102,7 +102,7 @@ export function createFakeSession(
   }
 }
 
-/** 呼ばれた口と引数を積む受け手の口。書き込みの結果は `writeResult` で決める。 */
+/** 呼ばれた口と引数を登録する受け手の口。書き込みの結果は `writeResult` で決める。 */
 export function createRecordingPorts(
   writeResult: "written" | "rejected",
   readAchievementDay: ReadDayFixture,

@@ -209,9 +209,9 @@ export function chatConsolidationBackoffEffect(
 }
 
 /**
- * 契機に届くまで `unconsolidated` を読まないための控え（プロセスのメモリ）。
+ * 契機に届くまで `unconsolidated` を読まないための記録（プロセスのメモリ）。
  * 前に読んで契機に届かなかったときの未定着のバイト数に、その後このプロセスが追記したバイト数を足した値が契機に届くまで、読まずに not-due にする。
- * 起こしてから最初の1回と、契機に届いて走らせたあとは控えが無いので読む（前のプロセスの書き残しや、続きの未定着を拾う）。
+ * 起こしてから最初の1回と、契機に届いて走らせたあとは記録が無いので読む（前のプロセスの書き残しや、続きの未定着を拾う）。
  */
 type DueGate = {
   readonly isTooEarly: (packName: CharacterPackName) => boolean

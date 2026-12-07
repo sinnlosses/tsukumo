@@ -21,7 +21,7 @@ const replayCaseSchema = z.object({
 
 export type ReplayCase = z.infer<typeof replayCaseSchema>
 
-/** タスクの再試集の置き場から再試の1件を読む。形が崩れていれば例外を投げる。 */
+/** タスクの再試集の保存先から再試の1件を読む。形が崩れていれば例外を投げる。 */
 export function readReplayCase(repositoryRoot: string, id: string): ReplayCase {
   const directory = join(repositoryRoot, REPLAY_DIRECTORY, id)
   const replayCase = replayCaseSchema.parse(

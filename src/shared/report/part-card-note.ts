@@ -3,7 +3,7 @@
 
 import { z } from "zod"
 
-/** カードにだけ載せる説明の置き場。鍵は {@link partCardNote} が返した schema。 */
+/** カードにだけ載せる説明の格納先。鍵は {@link partCardNote} が返した schema。 */
 export const PART_CARD_NOTES = z.registry<{ readonly description: string }>()
 
 /** `schema` の写しに、カードにだけ載せる説明を付けて返す。元の `schema` には付けない。 */

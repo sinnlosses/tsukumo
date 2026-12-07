@@ -2,7 +2,7 @@
 // 始まりと終わりのイベントはここが流し、段・セリフ・結果は問い合わせのツールの handler が流す。
 //
 // 走らせる口は決して reject させない（起こせない・中断・時間切れはどれも終わりのイベント1つに落ちる）。
-// 依頼文・セリフ・結果の本文はログにもファイルにも書かない。ホームに書くのは受け付けた見直しの結果と、済んだ実行の採用の控えだけ。
+// 依頼文・セリフ・結果の本文はログにもファイルにも書かない。ホームに書くのは受け付けた見直しの結果と、済んだ実行の採用の記録だけ。
 
 import type { ExpressionChoice } from "../../../../shared/character-pack/expression-choice.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
@@ -113,11 +113,11 @@ export type UsageReviewRunnerPorts = {
   readonly hasTaskOperation: () => Promise<boolean>
   /** 受け付けた見直しの結果を、次の起動でも「前回の提案」として出せるようにホームへ書く。 */
   readonly writePreviousUsageReview: (reviewedAt: number, findings: UsageReviewFindings) => void
-  /** 実行が済んだ提案を、次の見直しで前後を比べられるようにホームの採用の控えへ書く。失敗しても投げない。 */
+  /** 実行が済んだ提案を、次の見直しで前後を比べられるようにホームの採用の記録へ書く。失敗しても投げない。 */
   readonly writeUsageProposalAdoption: (adoption: UsageProposalAdoption) => void
-  /** 次の見直しの最初の段へ渡す採用の控えを読む。 */
+  /** 次の見直しの最初の段へ渡す採用の記録を読む。 */
   readonly readUsageProposalAdoptions: () => readonly UsageProposalAdoption[]
-  /** 効果を受け付けた控えを識別子で外す。失敗しても投げない。 */
+  /** 効果を受け付けた記録を識別子で外す。失敗しても投げない。 */
   readonly removeUsageProposalAdoptions: (keys: readonly string[]) => void
   readonly now: () => number
 }
@@ -272,7 +272,7 @@ async function runProposal(
   }
 }
 
-/** 済んだ実行を採用の控えへ書く。疑似セッションの再生は採用に数えない。 */
+/** 済んだ実行を採用の記録へ書く。疑似セッションの再生は採用に数えない。 */
 function recordAdoption(
   ports: UsageReviewRunnerPorts,
   proposal: RunnableUsageProposal,

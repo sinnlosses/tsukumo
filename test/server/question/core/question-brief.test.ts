@@ -18,7 +18,7 @@ const RECOMMENDED: QuestionBriefRecommended = { reason: "架空の勧める理�
 const FIGURE: FigureBlock = {
   kind: "mermaid",
   title: "",
-  source: "flowchart LR\n  W[架空の書き手] --> A[架空の置き場]",
+  source: "flowchart LR\n  W[架空の書き手] --> A[架空の保存先]",
   fold: "",
   aside: "",
 }
@@ -178,7 +178,7 @@ describe("reviewQuestionBriefing", () => {
     expect(result.kind === "rejected" ? result.message : "").toContain("「架空の見出し」")
   })
 
-  it("選択肢が1つの質問は添え書きが無くても積み、合わない添え書きは捨てる", () => {
+  it("選択肢が1つの質問は添え書きが無くても登録し、合わない添え書きは捨てる", () => {
     const questions = [question("架空の見出し", ["A案"])]
 
     expect(reviewQuestionBriefing(questions, [])).toEqual({ kind: "accepted", briefs: [] })

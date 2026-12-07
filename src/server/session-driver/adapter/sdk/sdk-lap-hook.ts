@@ -1,6 +1,6 @@
 // 渡された `tw` の `lap-hook` を子として走らせ、
 // 主のセッションの `SubagentStart`・`SubagentStop` に当てる。
-// `accept-hook` は写さない。偽の起動では受け入れ役を起こさず、受け入れの準備と締めが要らないため。
+// `accept-hook` は写さない。偽の起動ではレビュー役を起こさず、レビューの準備と締めが要らないため。
 // どの入力で段を書くかは子が決める。子の出力は委譲先の文脈に入りうるので結果へ写さず、常に `{}` を返す。
 
 import type { HookCallback, HookCallbackMatcher, HookEvent } from "@anthropic-ai/claude-agent-sdk"

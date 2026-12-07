@@ -13,7 +13,7 @@ const GIT_LOAD_TIMEOUT_MS = 20_000
 const EXPECTED = "test/e2e/expected"
 
 describe("readExpectedDiffLines", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
-  test("コミット済み・未コミットの差分と未追跡のファイルを合わせ、置き場の外は数えない", async () => {
+  test("コミット済み・未コミットの差分と未追跡のファイルを合わせ、配置先の外は数えない", async () => {
     const root = mkdtempSync(join(tmpdir(), "expected-diff-"))
     try {
       await initGitRepository(root)

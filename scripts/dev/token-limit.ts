@@ -1,9 +1,9 @@
-// 字数とトークン数の上限を見て、超えたものと期日の来た定期見直しをドラフトの課題に積む。
+// 字数とトークン数の上限を見て、超えたものと期日の来た定期見直しをドラフトの課題に登録する。
 // 使い方: node scripts/dev/token-limit.ts [--staged]
-// 既定は上限の実測を出し、積むべきドラフトを `tw new --draft` で積む（`pnpm run check` の段）。
+// 既定は上限の実測を出し、登録するべきドラフトを `tw new --draft` で登録する（`pnpm run check` の段）。
 // `--staged` はコミットにステージしたファイルの大きさだけを見て警告する（git の pre-commit が呼ぶ）。
 //
-// どちらも止めない。終了コードは常に 0。tw を起こせなければ積まずに理由を出す。
+// どちらも止めない。終了コードは常に 0。tw を起こせなければ登録せずに理由を出す。
 
 import { spawnSync } from "node:child_process"
 import process from "node:process"
@@ -40,7 +40,7 @@ async function reviewBudgets(): Promise<void> {
   }
   const openSummaries = readOpenSummaries()
   if (openSummaries === "unreadable") {
-    process.stdout.write("SKIPPED\ttw status を読めなかったので、ドラフトを積まない\n")
+    process.stdout.write("SKIPPED\ttw status を読めなかったので、ドラフトを登録しない\n")
     return
   }
   const dates = { today: Temporal.Now.plainDateISO().toString(), reviewedOn: BUDGET_REVIEWED_ON }

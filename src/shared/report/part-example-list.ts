@@ -125,7 +125,7 @@ const LEAF_BLOCK_EXAMPLES = {
   },
   options: {
     kind: "options",
-    title: "架空の置き場の採否",
+    title: "架空の保存先の採否",
     items: [
       { name: "種類ごとのファイル", verdict: "adopt", reason: "探す場所が種類で決まる" },
       { name: "1つのファイル", verdict: "reject", reason: "行が多く読み切れない" },
@@ -133,7 +133,7 @@ const LEAF_BLOCK_EXAMPLES = {
   },
   optionCompare: {
     kind: "optionCompare",
-    title: "架空の設定の置き場の3案",
+    title: "架空の設定の保存先の3案",
     options: [
       { name: "案A 種類ごと", summary: "種類ごとにファイルを分ける", verdict: "recommend" },
       { name: "案B 1つ", summary: "全部を1つのファイルに置く" },

@@ -6,7 +6,7 @@ import type { Page } from "playwright-core"
 import { MAIN_REGION_SELECTOR } from "./capture-page.ts"
 
 /**
- * 演出の開始（`data-revealing` が最初に現れた）瞬間の `performance.now()` を `window.__revealSeenAt` に控える。
+ * 演出の開始（`data-revealing` が最初に現れた）瞬間の `performance.now()` を `window.__revealSeenAt` に記録する。
  * ページを開く前に `addInitScript` で入れる。
  */
 export const REVEAL_SEEN_SCRIPT = `
@@ -70,7 +70,7 @@ export function formatRevealSnapshot(
 ): readonly string[] {
   const elapsed =
     snapshot.seenAtMs === undefined
-      ? "開始時刻は控えられていない"
+      ? "開始時刻は記録されていない"
       : `演出の開始から ${String(Math.round(snapshot.nowMs - snapshot.seenAtMs))}ms`
   const header = `reveal-at ${String(revealAtMs)}ms（${elapsed}）。印か opacity を持つ要素 ${String(snapshot.rows.length)}件（出し終えた要素は含まない）`
   return [header, ...snapshot.rows.map(describeRow)]

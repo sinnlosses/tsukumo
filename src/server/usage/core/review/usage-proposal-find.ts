@@ -4,7 +4,7 @@ import type { UsageProposalKeyInput } from "../../../../shared/contract/usage-re
 import type { SessionState } from "../../../../shared/session/session-state.ts"
 import { type UsageProposal, usageProposalKey } from "../../../../shared/usage/usage-proposal.ts"
 
-/** 引いた提案と、その提案が載っていた結果の期間の日数（採用の控えに写す）。 */
+/** 引いた提案と、その提案が載っていた結果の期間の日数（採用の記録に写す）。 */
 export type FoundUsageProposal = {
   readonly proposal: UsageProposal
   readonly days: number

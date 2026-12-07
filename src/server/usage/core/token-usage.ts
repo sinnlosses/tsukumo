@@ -1,11 +1,11 @@
 // トークン消費を記録するときの判断（何を1行にするか）と、書き口・読み口の契約。
-// ここは「累計から増分を作る」「ターンの中の内訳を積んで畳む」ところまでを持つ。
+// ここは「累計から増分を作る」「ターンの中の内訳を登録して畳む」ところまでを持つ。
 //
 // SDK の `result` に乗る `modelUsage` は `query()` の中の累計（サブエージェントと内部の呼び出しも含む）。
 // `usage` のほうはメインループだけなので使わない。
 // ターンごとの消費を出すには前の `result` との差を取る必要があり、前回の累計を覚えているのは `TokenUsageBaselines`（セッションIDごと・代をまたぐ）。
 //
-// 数以外は通らない。ツールの結果はここで長さ（UTF-8 のバイト数）に畳んでから積み、本文は捨てる。
+// 数以外は通らない。ツールの結果はここで長さ（UTF-8 のバイト数）に畳んでから登録し、本文は捨てる。
 // 依頼の文面もセリフもツールの引数もここには残らない。
 
 import { groupBy, prop, sortBy, sumBy } from "remeda"
@@ -27,7 +27,7 @@ import { createTokenUsageBaselines, type TokenUsageBaselines } from "./token-usa
 
 /** トークン消費の読み書きの関数。書けなくても例外を投げず、受け付けたかどうかは返さない。 */
 export type TokenUsageLog = {
-  /** 子プロセスを起こさない。着手中のタスクは `prefetchOpenTask` が控えたものだけを結ぶ。 */
+  /** 子プロセスを起こさない。着手中のタスクは `prefetchOpenTask` が記録したものだけを結ぶ。 */
   readonly append: (entry: TokenUsageEntry) => void
   /**
    * 着手中のタスクの読みを非同期に始めさせる。
@@ -67,7 +67,7 @@ export type TokenUsageEntry = {
   readonly progressNudge?: ProgressNudgeMark
   /** メインの assistant メッセージのうち、描かれた `speak` だけを呼んだものの数（{@link speakOnlySteps}）。 */
   readonly speakOnlySteps: number
-  /** そのターンを開いたイベントの時刻。これ以降に「着手あり」と読めた控えだけを行に結ぶ。 */
+  /** そのターンを開いたイベントの時刻。これ以降に「着手あり」と読めた記録だけを行に結ぶ。 */
   readonly openTaskSince?: number
 }
 
@@ -87,7 +87,7 @@ export function isTurnOpening(event: SessionEvent): boolean {
 type ProgressNudgeMark = NonNullable<TokenUsageRecord["progressNudge"]>
 
 /**
- * ターンの途中で積み上げる内訳の入れ物。
+ * ターンの途中で登録していく内訳の入れ物。
  * ターンの終わりに {@link turnUsageBreakdown} で畳んで書き出し、{@link EMPTY_TURN_USAGE_TALLY} に戻す（持ち主は {@link TokenUsageRecorder}）。
  *
  * ここに文面は入らない（ツールの結果は受け取った時点で長さに畳む）。
@@ -131,7 +131,7 @@ const EMPTY_STEP_USAGE = {
   cacheCreationInputTokens: 0,
 } satisfies StepTokenUsage
 
-/** ターンの始まりの状態（何も積んでいない）。 */
+/** ターンの始まりの状態（何も登録していない）。 */
 const EMPTY_TURN_USAGE_TALLY = {
   calls: [],
   steps: [],
@@ -149,7 +149,7 @@ const EMPTY_TURN_USAGE_TALLY = {
  * 前の累計（基準）はセッションIDごとに代をまたぐ入れ物に持つ（{@link TokenUsageBaselines}）。
  */
 export type TokenUsageRecorder = {
-  /** ターンの中の内訳（ツール別・持ち場別）を1件積む。駆動由来のイベントだけを渡す。 */
+  /** ターンの中の内訳（ツール別・持ち場別）を1件登録する。駆動由来のイベントだけを渡す。 */
   readonly tally: (event: SessionEvent, at: number) => void
   /**
    * そのターンのトークン消費を記録に1行足す。
@@ -159,9 +159,9 @@ export type TokenUsageRecorder = {
    * 届く `cumulative` は `query()` の中の累計なので、前回との差を書く。
    * 増分が無いターン（`/clear` の直後など、何も呼んでいない `result`）は行を書かないが、累計は行を書かなくても必ず覚え直す（次のターンの差が合わなくなるため）。
    *
-   * 内訳はそのターンのあいだ積んできたものを畳んで、合計の `models` と同じ1行に入れる。
+   * 内訳はそのターンのあいだ登録してきたものを畳んで、合計の `models` と同じ1行に入れる。
    *
-   * claude 側のセッションIDが分からないうちは書かない（行だけで「どのセッションのターンか」が決まらない記録を積まないため）。
+   * claude 側のセッションIDが分からないうちは書かない（行だけで「どのセッションのターンか」が決まらない記録を登録しないため）。
    * `system/init` より前に `result` は来ないので、実際には起きない。
    */
   readonly append: (cumulative: readonly ModelTokenUsage[], at: number, state: SessionState) => void
@@ -236,7 +236,7 @@ export function roundCost(value: number): number {
 /**
  * 前の `result` の累計と今の累計から、そのターンの増分を作る。
  *
- * - 増えていないモデルは返さない（0 だけの行を積まない）。すべてのモデルが増えていなければ空の並びになり、呼ぶ側は行を書かない
+ * - 増えていないモデルは返さない（0 だけの行を登録しない）。すべてのモデルが増えていなければ空の並びになり、呼ぶ側は行を書かない
  * - 累計が振り出しに戻ったモデルは、いまの累計をそのまま増分にする（負を書かない）。ターンの途中の `/clear` で走行合計がリセットされる（続きから起こしたセッションは transcript に保存した累計から続くので、リセットされない）と SDK の型定義が言っている。1つでも数が減っていたらリセットとみなす（一部だけ引くと、残りの数が実際より大きい増分になる）
  * - 前の累計にしか無いモデルは落とす（そのターンで使われていない）
  *
@@ -255,7 +255,7 @@ function tokenUsageDelta(
 }
 
 /**
- * イベント1件を内訳に積む。見るのは5種類だけで、他のイベントはそのまま返す。
+ * イベント1件を内訳に登録する。見るのは5種類だけで、他のイベントはそのまま返す。
  *
  * - `progress-nudged`・`speak-drawn`: 差し込みで始まったターンに、メインの `speak` が描かれたかを覚える（`speak-drawn` は差し込みの前なら無視する。委譲先の `speak` と差し戻された呼び出しには付かない）
  * - `tool-started`: 呼び出しを1件足す（始まった時点で数える。結果が返らずにターンが終わった呼び出しも「使った」ことは変わらない）。持ち場は `parentToolUseId` で決まる
@@ -349,7 +349,7 @@ function progressNudgeMark(state: TurnUsageTally["progressNudge"]): ProgressNudg
 }
 
 /**
- * 積み上げた内訳を、記録に書く形に畳む。メインループとサブエージェントを別立てにする。
+ * 登録した内訳を、記録に書く形に畳む。メインループとサブエージェントを別立てにする。
  * ツールを1つも使わなかったターンでも両方の持ち場が 0 で並ぶ（あとから数える側が欄の有無を気にしなくてよい）。
  */
 function turnUsageBreakdown(tally: TurnUsageTally): TurnUsageBreakdown {

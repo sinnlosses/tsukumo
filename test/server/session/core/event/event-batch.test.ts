@@ -92,7 +92,7 @@ describe("createEventBatch", () => {
     expect(delivered).toEqual([[stamp(1, SPEECH)], [stamp(2, TURN_FINISHED)]])
   })
 
-  it("discard したあとは、積んだものも待っていた配りも出ない", () => {
+  it("discard したあとは、登録したものも待っていた配りも出ない", () => {
     const { delivered, add, discard } = batch()
 
     add(stamp(1, SPEECH))

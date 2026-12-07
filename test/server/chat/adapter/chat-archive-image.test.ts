@@ -115,7 +115,7 @@ describe("pruneChatImages", () => {
     expect(readdirSync(imagesDir(PACK))).toEqual(["2026-01-01-note.txt"])
   })
 
-  it("置き場が無いのは失敗にしない", () => {
+  it("保存先が無いのは失敗にしない", () => {
     const failures: unknown[] = []
 
     pruneChatImages("2026-10-20", (error) => failures.push(error), root())

@@ -105,7 +105,7 @@ describe("drawnReportOf", () => {
         blocks: [
           text("架空の結果"),
           text("架空の振り返りの根拠。"),
-          text("積んだドラフト: `draft-a`"),
+          text("登録したドラフト: `draft-a`"),
         ],
       },
     ])

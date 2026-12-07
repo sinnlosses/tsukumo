@@ -46,7 +46,7 @@ describe("TSUKUMO_HOME を渡すとホームがそこへ移る", () => {
     expect(tsukumoHomeDir()).toBe(dir())
   })
 
-  it("ホームの下に並ぶ置き場（パック・会話のアーカイブ）が揃って移る", () => {
+  it("ホームの下に並ぶ保存先（パック・会話のアーカイブ）が揃って移る", () => {
     process.env[ENV_NAMES.home.name] = dir()
 
     expect(homeCharacterDir()).toBe(join(dir(), "characters"))
@@ -86,7 +86,7 @@ describe("TSUKUMO_HOME を渡すとホームがそこへ移る", () => {
 })
 
 describe("tsukumoHomePath", () => {
-  it("全部の置き場がホームの下の表の実名になり、home を渡すとそれが根になる", () => {
+  it("全部の保存先がホームの下の表の実名になり、home を渡すとそれが根になる", () => {
     process.env[ENV_NAMES.home.name] = dir()
 
     for (const place of Object.keys(TSUKUMO_HOME_PLACES).filter(isPlace)) {
@@ -101,8 +101,8 @@ function isPlace(key: string): key is TsukumoHomePlace {
   return key in TSUKUMO_HOME_PLACES
 }
 
-describe("TSUKUMO_HOME を渡さないときの置き場は今までと同じ", () => {
-  it("未設定なら ~/.tsukumo とその下の置き場", () => {
+describe("TSUKUMO_HOME を渡さないときの保存先は今までと同じ", () => {
+  it("未設定なら ~/.tsukumo とその下の保存先", () => {
     const home = join(homedir(), ".tsukumo")
 
     expect(tsukumoHomeDir()).toBe(home)

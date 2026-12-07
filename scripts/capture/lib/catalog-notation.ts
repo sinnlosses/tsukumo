@@ -265,7 +265,7 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "a2ui-task-graph",
     scene: "a2ui-task-graph",
-    label: "依存のある 5 件のタスクの依存図を主役の欄に置き、題と状態を置き場から引いた登録の報告",
+    label: "依存のある 5 件のタスクの依存図を主役の欄に置き、題と状態を保存先から引いた登録の報告",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "task-graph" },
     prepare: [],
@@ -276,7 +276,7 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     name: "a2ui-task-graph-unlisted",
     scene: "a2ui-task-graph-unlisted",
     label:
-      "置き場に無い ID を含む 3 件のタスクの依存図をセクションに置き、無い ID は ID だけで描く",
+      "保存先に無い ID を含む 3 件のタスクの依存図をセクションに置き、無い ID は ID だけで描く",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "task-graph" },
     prepare: [],

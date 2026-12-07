@@ -288,7 +288,7 @@ const AGENT_DEFINITION_KEYS = {
 } satisfies Record<KnownKey<AgentDefinition>, true>
 
 describe("同梱の Agent SDK の設定の鍵", () => {
-  it("3つの型の鍵を控えている", () => {
+  it("3つの型の鍵を記録している", () => {
     expect([SETTINGS_KEYS, OPTIONS_KEYS, AGENT_DEFINITION_KEYS]).toHaveLength(3)
   })
 })

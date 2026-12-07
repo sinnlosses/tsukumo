@@ -191,7 +191,7 @@ export const taskGraphBlockSchema = z
     title: inlineText,
     tasks: partCardNote(
       z.array(taskGraphId).min(2).max(12),
-      "登録したタスクの ID の並び。題・難しさ・状態は書かない（描く側がタスクの置き場から引く）",
+      "登録したタスクの ID の並び。題・難しさ・状態は書かない（描く側がタスクの保存先から引く）",
     ),
     edges: partCardNote(
       omittable(z.array(z.tuple([taskGraphId, taskGraphId])), []),
@@ -202,7 +202,7 @@ export const taskGraphBlockSchema = z
   })
   .superRefine(addTaskGraphIssues)
   .describe(
-    "登録したタスクの依存と着手できるもの。書くのは ID と依存の対だけで、題と状態は描く側がタスクの置き場から引く。名前のつながりは Graph、属性を列で並べるなら Table",
+    "登録したタスクの依存と着手できるもの。書くのは ID と依存の対だけで、題と状態は描く側がタスクの保存先から引く。名前のつながりは Graph、属性を列で並べるなら Table",
   )
 
 export type ReportTaskGraph = DeepReadonly<z.infer<typeof taskGraphBlockSchema>>

@@ -1,5 +1,5 @@
 // 使い捨ての問い合わせの記録。ファイルに触るのはここだけ。
-// 置き場は `~/.tsukumo/throwaway-query/<YYYY-MM-DD>.jsonl` で、起こした日の日付だけで分け、`cwd` には依存させない。
+// 保存先は `~/.tsukumo/throwaway-query/<YYYY-MM-DD>.jsonl` で、起こした日の日付だけで分け、`cwd` には依存させない。
 // 行の形と、書いてよいものの線は `ThrowawayQueryRecord` が持つ。
 //
 // 書けなくても例外を投げない。
@@ -21,7 +21,7 @@ import {
 const THROWAWAY_QUERY_RETENTION_DAYS = 90
 
 /**
- * 記録の書き口を作る。`root` は置き場（既定は `~/.tsukumo/throwaway-query`）。
+ * 記録の書き口を作る。`root` は保存先（既定は `~/.tsukumo/throwaway-query`）。
  * 1つの口を日をまたいで使い回せる（`record` のたびに `startedAt` から行き先を組み立てる）。
  */
 export function createThrowawayQueryLog(

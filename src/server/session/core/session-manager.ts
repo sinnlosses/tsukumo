@@ -44,7 +44,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
   let closed = false
   // 起こし直しをまたいで持つ（状態に入れないのでブラウザへは配らない）。
   let modeSessions: ModeSessions = NO_MODE_SESSIONS
-  // 診断ログの足跡。代をまたいで持ち、起こし直しで積み残しを捨てない。
+  // 診断ログの足跡。代をまたいで持ち、起こし直しで、登録したまま書いていないものを捨てない。
   const diagnostic = createDiagnosticBuffer(options.diagnosticLog, options.batchIntervalMs)
   // 進行の計測値の記録。代をまたいで持つ（立ち直りまでの手数は起こし直しをまたいで数える）。
   const experienceMetric = createExperienceMetricRecorder(options.experienceMetricLog)
@@ -124,7 +124,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
       return { kind: "ok" }
     } catch (error) {
       // 起こせなくても、組み直した姿（キャラクター・モード）は `hello` で配り、束も止めたままにしない。
-      // 止めたままだと、見た目の編集などで積んだイベントが次の起こし直しまで届かなくなる。
+      // 止めたままだと、見た目の編集などで登録したイベントが次の起こし直しまで届かなくなる。
       diagnostic.add(
         swallowedFailureFootprint(options.now(), { feature: "session", place: "restart" }, error),
       )
@@ -133,7 +133,7 @@ export function createSessionManager(options: SessionManagerOptions): SessionMan
     }
   }
 
-  /** 起こし直した代の姿を `hello` で配り直し、それより前に積んだぶんは捨てて束を配り始める。 */
+  /** 起こし直した代の姿を `hello` で配り直し、それより前に登録したぶんは捨てて束を配り始める。 */
   const announceGeneration = (): void => {
     generation.batch.discard()
     broadcast(helloFrame())

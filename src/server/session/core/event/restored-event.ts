@@ -1,4 +1,4 @@
-// 前のセッションから組み直した出来事（`RestoredEvent`）を畳み、積まれた記録の時刻を写し替える。
+// 前のセッションから組み直した出来事（`RestoredEvent`）を畳み、登録された記録の時刻を写し替える。
 
 import { advanceSessionState } from "../../../../shared/session/session-advance.ts"
 import type { RestoredEvent } from "../../../../shared/session/session-event.ts"
@@ -7,8 +7,8 @@ import type { SessionState } from "../../../../shared/session/session-state.ts"
 
 /**
  * 組み直した出来事を順に畳む。出来事に transcript の時刻があればその時刻で、無ければ直前に読めた時刻（まだ無ければ `now`）で畳む。
- * 畳んで新しく積まれた・書き換わった記録と、新しく積まれたセリフ（`speeches`）の `stamped` は、読めた出来事なら `recovered`、読めなかった出来事なら `restored` に写し替える。
- * 反応の記録（`reaction`）は積まない（組み直した記録に、流し直した時刻の反応を残さない）。
+ * 畳んで新しく登録された・書き換わった記録と、新しく登録されたセリフ（`speeches`）の `stamped` は、読めた出来事なら `recovered`、読めなかった出来事なら `restored` に写し替える。
+ * 反応の記録（`reaction`）は登録しない（組み直した記録に、流し直した時刻の反応を残さない）。
  * 予約された再開の数（`scheduledWakeups`）は畳む前の値に戻す（前のプロセスのセッション限りの予約は、プロセスと一緒に消えている）。
  */
 export function applyRestoredEvents(

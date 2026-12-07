@@ -61,7 +61,7 @@ describe("createSessionClaimFile", () => {
 
   it("書けなかった失敗は投げずに渡す", () => {
     const failures: unknown[] = []
-    // 置き場の名前でファイルを置いて、ディレクトリを作れなくする。
+    // 保存先の名前でファイルを置いて、ディレクトリを作れなくする。
     writeFileSync(join(dir(), "session-claim"), "")
     const store = createSessionClaimFile({ place: place(), reportFailure: (e) => failures.push(e) })
 
@@ -101,7 +101,7 @@ describe("readOccupiedSessionIds", () => {
     expect(await readOccupiedSessionIds(place())).toEqual([])
   })
 
-  it("置き場が無ければ空", async () => {
+  it("保存先が無ければ空", async () => {
     expect(await readOccupiedSessionIds(place())).toEqual([])
   })
 })

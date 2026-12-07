@@ -164,7 +164,7 @@ function fictionalIssues(): readonly Readonly<Record<string, unknown>>[] {
 
 /**
  * `bd list --json` の形の、タスクの依存図の場面が指す架空の課題。依存・状態・難しさ・ループ可を違えて置く。
- * 置き場では番号つきの ID が大文字に写り、場面の ID と合う。置き場に無い ID を指す場面の 1 件だけは置かない。
+ * 保存先では番号つきの ID が大文字に写り、場面の ID と合う。保存先に無い ID を指す場面の 1 件だけは置かない。
  */
 function taskGraphIssues(): readonly Readonly<Record<string, unknown>>[] {
   return [

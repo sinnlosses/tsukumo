@@ -21,9 +21,9 @@ export type QuerySeedOptions = {
    */
   readonly settingSources?: SettingSource[]
   /**
-   * cwd の外で、許可を聞かずに読める場所。キャラクターパックの置き場（`~/.tsukumo/characters/`）だけ。
+   * cwd の外で、許可を聞かずに読める場所。キャラクターパックの保存先（`~/.tsukumo/characters/`）だけ。
    * 雑談の画面には許可の問い合わせが出ないので、無いと cwd の外の読み取りは答えが来ないまま止まる。
-   * 会話のアーカイブなどホームのほかの置き場は含めない。
+   * 会話のアーカイブなどホームのほかの保存先は含めない。
    */
   readonly additionalDirectories: string[]
   readonly includePartialMessages: true

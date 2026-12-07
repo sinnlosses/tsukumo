@@ -129,7 +129,7 @@ export function plotsOfLeaves(leaves: readonly ReportOutlineLeaf[]): readonly Re
   )
 }
 
-/** `Report.retrospective` の要約と積んだドラフト（内容部品の `blocks` は含めない）。欄が無ければ空。 */
+/** `Report.retrospective` の要約と登録したドラフト（内容部品の `blocks` は含めない）。欄が無ければ空。 */
 export function reportRetrospectiveHeadOf(components: readonly A2uiReportComponent[]): {
   readonly summary: string
   readonly drafts: readonly string[]

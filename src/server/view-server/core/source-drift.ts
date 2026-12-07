@@ -1,6 +1,6 @@
 // ソースの指紋と、起動時の指紋との比べ。
 
-/** ソースの置き場の中身から作った指紋。読めなかったときは `unavailable`。 */
+/** ソースの配置先の中身から作った指紋。読めなかったときは `unavailable`。 */
 export type SourceFingerprint =
   | { readonly kind: "known"; readonly hash: string }
   | { readonly kind: "unavailable" }

@@ -57,7 +57,7 @@ const BRIEF: QuestionBrief = {
   })),
 }
 
-/** 添え書きを預けてから質問を積める列。 */
+/** 添え書きを預けてから質問を登録できる列。 */
 function briefedQueue(handlers: PendingAnswerHandlers = noHandlers()) {
   const queue = createPendingAnswerQueue(handlers)
   queue.holdBrief([BRIEF])
@@ -65,7 +65,7 @@ function briefedQueue(handlers: PendingAnswerHandlers = noHandlers()) {
 }
 
 describe("createPendingAnswerQueue", () => {
-  it("許可要求を積み、答えるまで解決しない", async () => {
+  it("許可要求を登録し、答えるまで解決しない", async () => {
     const changes: (readonly PendingAsk[])[] = []
     const queue = createPendingAnswerQueue({
       ...noHandlers(),
@@ -111,7 +111,7 @@ describe("createPendingAnswerQueue", () => {
     expect(queue.list()).toEqual([])
   })
 
-  it("答え待ちは積まれた順に並ぶ", () => {
+  it("答え待ちは登録された順に並ぶ", () => {
     const queue = createPendingAnswerQueue(noHandlers())
 
     void queue.ask(permissionRequest({ id: "toolu_1" }))
@@ -120,7 +120,7 @@ describe("createPendingAnswerQueue", () => {
     expect(queue.list().map((ask) => ask.id)).toEqual(["toolu_1", "toolu_2"])
   })
 
-  it("AskUserQuestion は質問として積む", () => {
+  it("AskUserQuestion は質問として登録する", () => {
     const queue = briefedQueue()
 
     void queue.ask(questionRequest())
@@ -332,7 +332,7 @@ describe("createPendingAnswerQueue", () => {
     expect(queue.list()).toEqual([])
   })
 
-  it("中断済みの signal で積むと、列に積まず拒否を返す", async () => {
+  it("中断済みの signal で登録すると、列に登録せず拒否を返す", async () => {
     const changes: (readonly PendingAsk[])[] = []
     const queue = createPendingAnswerQueue({
       ...noHandlers(),
@@ -347,7 +347,7 @@ describe("createPendingAnswerQueue", () => {
     expect(changes).toEqual([])
   })
 
-  it("settleAll は積まれた全件を拒否で解決し、空の状態を1回だけ知らせる", async () => {
+  it("settleAll は登録された全件を拒否で解決し、空の状態を1回だけ知らせる", async () => {
     const changes: (readonly PendingAsk[])[] = []
     const queue = createPendingAnswerQueue({
       ...noHandlers(),
@@ -366,7 +366,7 @@ describe("createPendingAnswerQueue", () => {
     expect(changes).toEqual([[]])
   })
 
-  it("settleAll は何も積まれていなければ何も知らせない", () => {
+  it("settleAll は何も登録されていなければ何も知らせない", () => {
     const changes: (readonly PendingAsk[])[] = []
     const queue = createPendingAnswerQueue({
       ...noHandlers(),
@@ -474,7 +474,7 @@ describe("選択肢が2つ以上の質問は添え書きが無いと断る", () 
     return questionRequest({ input: { questions } })
   }
 
-  it("添え書きが無ければ積まず、聞き直しを促す理由つきで断る", async () => {
+  it("添え書きが無ければ登録せず、聞き直しを促す理由つきで断る", async () => {
     const changes: (readonly PendingAsk[])[] = []
     const queue = createPendingAnswerQueue({
       ...noHandlers(),
@@ -516,7 +516,7 @@ describe("選択肢が2つ以上の質問は添え書きが無いと断る", () 
     expect(queue.list()).toEqual([])
   })
 
-  it("断ったあとも預かりは使い切られ、呼び直した添え書きで積める", async () => {
+  it("断ったあとも預かりは使い切られ、呼び直した添え書きで登録できる", async () => {
     const queue = createPendingAnswerQueue(noHandlers())
 
     queue.holdBrief([{ ...BRIEF, header: "別の見出し" }])
@@ -536,7 +536,7 @@ describe("選択肢が2つ以上の質問は添え書きが無いと断る", () 
     expect(result.behavior).toBe("deny")
   })
 
-  it("選択肢が1つの質問には添え書きを求めず、2つ以上の側が合えば積む", () => {
+  it("選択肢が1つの質問には添え書きを求めず、2つ以上の側が合えば登録する", () => {
     const queue = briefedQueue()
 
     void queue.ask(requestOf(twoOptionQuestion("選択"), SINGLE_OPTION_QUESTION))
@@ -544,7 +544,7 @@ describe("選択肢が2つ以上の質問は添え書きが無いと断る", () 
     expect(queue.list().map((ask) => ask.kind)).toEqual(["question"])
   })
 
-  it("選択肢が1つだけの質問は添え書き無しで積む", () => {
+  it("選択肢が1つだけの質問は添え書き無しで登録する", () => {
     const queue = createPendingAnswerQueue(noHandlers())
 
     void queue.ask(requestOf(SINGLE_OPTION_QUESTION))
@@ -566,7 +566,7 @@ describe("選択肢が2つ以上の質問は添え書きが無いと断る", () 
     expect(briefs).toEqual([[]])
   })
 
-  it("選択肢が1つだけの質問に合わない添え書きは捨てて積む", () => {
+  it("選択肢が1つだけの質問に合わない添え書きは捨てて登録する", () => {
     const queue = createPendingAnswerQueue(noHandlers())
 
     queue.holdBrief([BRIEF])

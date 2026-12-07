@@ -39,7 +39,7 @@ export type UsageProposalEffectReading = {
   readonly currentValue?: number
 }
 
-/** 効果1件。スキルの読みに、tsukumo が採用の控えから採用時の値・検証指標・時刻・口を添えたもの。 */
+/** 効果1件。スキルの読みに、tsukumo が採用の記録から採用時の値・検証指標・時刻・口を添えたもの。 */
 export type UsageProposalEffect = UsageProposalEffectReading & {
   readonly adoption: {
     readonly value: number
@@ -188,7 +188,7 @@ export type UsageReviewEvent =
     }
   /** 提案を1件見送った（画面の `usageReview.dismissProposal` コマンド）。`key` は `usageProposalKey` と同じ形（`kind:target`）。 */
   | { readonly kind: "usage-proposal-dismissed"; readonly key: string }
-  /** 「自分でやった」を押した（画面の `usageReview.adoptProposal` コマンド）。`recorded` は採用の控えに書いたか。 */
+  /** 「自分でやった」を押した（画面の `usageReview.adoptProposal` コマンド）。`recorded` は採用の記録に書いたか。 */
   | { readonly kind: "usage-proposal-adopted"; readonly key: string; readonly recorded: boolean }
 
 /** 見直しのイベント1件を畳む。`at` はイベントの時刻。 */

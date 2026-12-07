@@ -23,7 +23,7 @@ const PARAGRAPH_AT = 1_700_000_000_000
 const REPLY_AT = 1_700_000_100_000
 const REWRITE_AT = 1_700_000_200_000
 
-// 本物の `git` を起こす（日記の置き場はリポジトリの見分けで決まる）。リポジトリとホームは一時ディレクトリに毎回作る。
+// 本物の `git` を起こす（日記の保存先はリポジトリの見分けで決まる）。リポジトリとホームは一時ディレクトリに毎回作る。
 
 const root = useTempDir("diary-reply")
 let repository: string
@@ -61,7 +61,7 @@ async function writtenDiary(date: DateKey): Promise<Diary> {
 function diaryFile(date: DateKey): string {
   const repositoryDirName = readdirSync(diary)[0]
   if (repositoryDirName === undefined) {
-    throw new Error("置き場ができていない")
+    throw new Error("保存先ができていない")
   }
   return join(diary, repositoryDirName, `${date}.json`)
 }

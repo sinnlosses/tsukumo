@@ -1,6 +1,6 @@
 // 答え待ちの列。
-// SDK の `canUseTool` に届いた許可要求と、PreToolUse の hook（`withAskAnswer`）に届いたキャラクターからの質問を積み、画面から答えが来るまで Promise を保留する。
-// 自動判定の拒否に一度だけ許可した呼び出しは積まずに許可する（印は `DenialGrants` が持つ）。
+// SDK の `canUseTool` に届いた許可要求と、PreToolUse の hook（`withAskAnswer`）に届いたキャラクターからの質問を登録し、画面から答えが来るまで Promise を保留する。
+// 自動判定の拒否に一度だけ許可した呼び出しは登録せずに許可する（印は `DenialGrants` が持つ）。
 //
 // 許可要求の入力と質問文は会話の内容そのものなので、ログにもファイルにも書かない。
 
@@ -33,7 +33,7 @@ export type AnswerResult =
   | { readonly behavior: "allow"; readonly updatedInput: Record<string, unknown> }
   | { readonly behavior: "deny"; readonly message: string }
 
-/** 積むときに渡すもの。`signal` はターンが中断されたときに立つ（SDK が渡してくる）。 */
+/** 登録するときに渡すもの。`signal` はターンが中断されたときに立つ（SDK が渡してくる）。 */
 export type AskRequest = {
   readonly id: string
   readonly toolName: string
@@ -43,9 +43,9 @@ export type AskRequest = {
 
 /**
  * 列の外へ知らせるもの。
- * `onChange` は積まれたとき・解決したときの合図（画面の更新）。
+ * `onChange` は登録されたとき・解決したときの合図（画面の更新）。
  * `onAnswered` は質問に答えが付いたとき1回だけ（メインビューに残す質問の記録）。
- * `granted` は一度だけの許可の控えを引く口（`DenialGrants.takeArmed`）。`true` を返した呼び出しは積まずに許可する。
+ * `granted` は一度だけの許可の記録を引く口（`DenialGrants.takeArmed`）。`true` を返した呼び出しは登録せずに許可する。
  */
 export type PendingAnswerHandlers = {
   readonly granted: (toolUseId: string) => boolean
@@ -59,10 +59,10 @@ export type PendingAnswerHandlers = {
 }
 
 export type PendingAnswerQueue = {
-  /** 1件積んで、答えが来るまで待つ。中断されたときは拒否として解決する。 */
+  /** 1件登録して、答えが来るまで待つ。中断されたときは拒否として解決する。 */
   readonly ask: (request: AskRequest) => Promise<AnswerResult>
   /**
-   * 積まれているものに答える。解決済み・知らない id は無視して `false` を返す
+   * 登録されているものに答える。解決済み・知らない id は無視して `false` を返す
    * （同じボタンを二度押しても2回目は何も起きない）。答えの種類が合わないときも無視する。
    */
   readonly answer: (id: string, answer: Answer) => boolean
@@ -72,9 +72,9 @@ export type PendingAnswerQueue = {
    */
   readonly holdBrief: (briefs: readonly QuestionBrief[]) => void
   readonly dropBrief: () => void
-  /** 積まれているものを全て拒否として畳み、預かった添え書きも捨てる。何も積まれていなければ何も知らせない。 */
+  /** 登録されているものを全て拒否として畳み、預かった添え書きも捨てる。何も登録されていなければ何も知らせない。 */
   readonly settleAll: () => void
-  /** 今の答え待ち。積まれた順（先頭がいちばん古い）。 */
+  /** 今の答え待ち。登録された順（先頭がいちばん古い）。 */
   readonly list: () => readonly PendingAsk[]
 }
 
@@ -182,7 +182,7 @@ export function createPendingAnswerQueue(handlers: PendingAnswerHandlers): Pendi
       }
 
       // 質問の記録は答えが確定したここ1回だけ知らせる（未回答のまま終わった質問は残さない）。
-      // 解決より先に知らせるので、答えを受けて動き出したツールのイベントより前に記録が積まれる。
+      // 解決より先に知らせるので、答えを受けて動き出したツールのイベントより前に記録が登録される。
       if (entry.ask.kind === "question" && answer.kind === "answers") {
         handlers.onAnswered(id, entry.ask.questions, answer.answers, entry.ask.briefs)
       }

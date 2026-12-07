@@ -38,7 +38,7 @@ function parseInput(procedure: `${string}.${string}`, value: unknown): unknown {
 // 立ち絵の代わりに使う、1バイトぶんの架空の data URL（中身は見ないので何でもよい）。
 const TINY_PNG_DATA_URL = "data:image/png;base64,AAAA"
 
-/** 依頼に添える画像1枚ぶん（原寸と控えの対）。どちらも手で作った最小の data URL。 */
+/** 依頼に添える画像1枚ぶん（原寸とコピーの対）。どちらも手で作った最小の data URL。 */
 const TINY_PROMPT_IMAGE = { full: TINY_PNG_DATA_URL, thumbnail: TINY_PNG_DATA_URL }
 
 const SVG_DATA_URL = "data:image/svg+xml;base64,AAAA"
@@ -131,7 +131,7 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
     })
   })
 
-  it("上限の枚数までは、原寸と控えの対をそのまま通す", () => {
+  it("上限の枚数までは、原寸とコピーの対をそのまま通す", () => {
     const images = Array.from({ length: MAX_PROMPT_IMAGES }, () => TINY_PROMPT_IMAGE)
 
     expect(parseInput("session.prompt", promptWithImages(images))).toEqual({
@@ -171,7 +171,7 @@ describe("コマンドの契約の入力（落とす形）", () => {
       promptWithImages(tooManyImages),
     ],
     [
-      "原寸も控えも svg の画像（API が取らない）",
+      "原寸もコピーも svg の画像（API が取らない）",
       "session.prompt",
       promptWithImages([{ full: SVG_DATA_URL, thumbnail: SVG_DATA_URL }]),
     ],
@@ -182,7 +182,7 @@ describe("コマンドの契約の入力（落とす形）", () => {
     ],
     ["data URL でない画像", "session.prompt", promptWithImages(["架空の文字列"])],
     [
-      "対の片側（控え）が欠けた画像",
+      "対の片側（コピー）が欠けた画像",
       "session.prompt",
       promptWithImages([{ full: TINY_PNG_DATA_URL }]),
     ],
@@ -192,7 +192,7 @@ describe("コマンドの契約の入力（落とす形）", () => {
       promptWithImages([{ thumbnail: TINY_PNG_DATA_URL }]),
     ],
     [
-      "控えが大きすぎる画像（記録に残るのは控えなので原寸より厳しく見る）",
+      "コピーが大きすぎる画像（記録に残るのはコピーなので原寸より厳しく見る）",
       "session.prompt",
       promptWithImages([{ full: TINY_PNG_DATA_URL, thumbnail: tooLargeThumbnail }]),
     ],

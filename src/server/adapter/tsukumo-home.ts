@@ -2,8 +2,8 @@
 // cwd には依存させない。どのプロジェクトから起こしても同じものを読む（相対パスを渡したときだけ cwd 相対で解く）。
 //
 // `process.env` を読む2箇所めをここに置いている（`docs/coding-standards.md`「外部の入力を読む場所を1つにする」の例外）。
-// ホームの下の置き場は `TSUKUMO_HOME_PLACES` の表から `tsukumoHomePath` で引く。adapter の複数ファイルが既定引数の中で呼ぶので、配線層から設定を渡す道が無い。
-// 配って回るとホームの下に置き場が1つ増えるたびに配線を足すことになり、足し忘れが黙って効かない形で残る。
+// ホームの下の保存先は `TSUKUMO_HOME_PLACES` の表から `tsukumoHomePath` で引く。adapter の複数ファイルが既定引数の中で呼ぶので、配線層から設定を渡す道が無い。
+// 配って回るとホームの下に保存先が1つ増えるたびに配線を足すことになり、足し忘れが黙って効かない形で残る。
 // 読み取り箇所が2つを超えないことは検査が見張る。
 
 import { homedir } from "node:os"
@@ -27,7 +27,7 @@ export function tsukumoHomeDir(): string {
   return raw === undefined || raw === "" ? join(userHomeDir(), HOME_DIR_NAME) : resolve(raw)
 }
 
-/** ホームの下の置き場（ディレクトリかファイルの名前）。値は利用者のデータの実名で、重複しない。 */
+/** ホームの下の保存先（ディレクトリかファイルの名前）。値は利用者のデータの実名で、重複しない。 */
 export const TSUKUMO_HOME_PLACES = {
   rememberedDefault: "state.json",
   recommendationCache: "recommendation.json",
@@ -59,7 +59,7 @@ export const TSUKUMO_HOME_PLACES = {
 
 export type TsukumoHomePlace = keyof typeof TSUKUMO_HOME_PLACES
 
-/** 置き場のパス。`home` を渡すとそれを根にし、省くと {@link tsukumoHomeDir}。 */
+/** 保存先のパス。`home` を渡すとそれを根にし、省くと {@link tsukumoHomeDir}。 */
 export function tsukumoHomePath(place: TsukumoHomePlace, home: string = tsukumoHomeDir()): string {
   return join(home, TSUKUMO_HOME_PLACES[place])
 }

@@ -11,7 +11,7 @@ import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
 const REQUEST = requestEvent()
 
 describe("CallReview の委譲ゲートの印", () => {
-  const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+  const FOUR = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"]
   const SUMMARY = "架空のまとめ。"
   const ranged = (current: number, phaseSummary = "") => ({
     phases: FOUR,

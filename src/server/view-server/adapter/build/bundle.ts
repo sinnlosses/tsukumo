@@ -36,12 +36,12 @@ const STYLE_SHEET_FILE_NAME = "main.css"
 const SOURCE_FINGERPRINT_FILE_NAME = "source-fingerprint.txt"
 
 /**
- * ブラウザ側のソースの置き場。組み立ての入口であり、指紋に入る置き場の1つでもある。
+ * ブラウザ側のソースの配置先。組み立ての入口であり、指紋に入る配置先の1つでもある。
  */
 export const UI_SOURCE_DIR_RELATIVE_PATH: readonly string[] = ["src", "browser"]
 
 /**
- * 成果物の指紋に入るソースの置き場で、`src/browser/` は `src/shared/` を
+ * 成果物の指紋に入るソースの配置先で、`src/browser/` は `src/shared/` を
  * import している。
  */
 const BUNDLED_SOURCE_DIR_RELATIVE_PATHS: readonly (readonly string[])[] = [
@@ -49,7 +49,7 @@ const BUNDLED_SOURCE_DIR_RELATIVE_PATHS: readonly (readonly string[])[] = [
   ["src", "shared"],
 ]
 
-/** 成果物の置き場。`.gitignore` してあるので、各自が `pnpm run build` で作る。 */
+/** 成果物の保存先。`.gitignore` してあるので、各自が `pnpm run build` で作る。 */
 const BUILT_DIR_RELATIVE_PATH: readonly string[] = ["dist", "browser"]
 
 /** 組み立てた1組。片方だけ配らない（class 名が食い違う）。 */
@@ -83,7 +83,7 @@ export type StoredBundleResult =
   | { readonly kind: "ok"; readonly bundle: UiBundle; readonly outdated: boolean }
   | { readonly kind: "missing"; readonly reason: string }
 
-/** 成果物の置き場（絶対パス）。起こす場所（cwd）には依存しない。 */
+/** 成果物の保存先（絶対パス）。起こす場所（cwd）には依存しない。 */
 export function builtUiDir(): string {
   return bundledFilePath(...BUILT_DIR_RELATIVE_PATH)
 }
@@ -174,8 +174,8 @@ async function attemptRead<T>(read: () => Promise<T>): Promise<Reading<T>> {
 }
 
 /**
- * 置き場から {@link UI_SCRIPT_FILE_NAME} と {@link STYLE_SHEET_FILE_NAME} を読む。どちらかが
- * 無ければ読めた扱いにしない（対で配れないものを「組み上がった」と呼ばない）。置き場そのものが
+ * 保存先から {@link UI_SCRIPT_FILE_NAME} と {@link STYLE_SHEET_FILE_NAME} を読む。どちらかが
+ * 無ければ読めた扱いにしない（対で配れないものを「組み上がった」と呼ばない）。保存先そのものが
  * 無いときも同じ。入口以外の `.js` はチャンクとして名前ごと読む。
  */
 async function readPair(dir: string): Promise<Reading<UiBundle>> {
@@ -217,7 +217,7 @@ function bundleEtag(
   return `"${hash.digest("hex")}"`
 }
 
-/** 置き場の直下にある、入口以外の `.js`（名前 → 中身）。1つでも読めなければ読めた扱いにしない。 */
+/** 保存先の直下にある、入口以外の `.js`（名前 → 中身）。1つでも読めなければ読めた扱いにしない。 */
 async function readChunks(dir: string): Promise<Reading<ReadonlyMap<string, string>>> {
   const names = await attemptRead(() => readdir(dir))
   if (names.kind !== "read") {

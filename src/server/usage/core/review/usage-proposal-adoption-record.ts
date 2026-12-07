@@ -1,5 +1,5 @@
-// 採用の控え1件の形と組み立て。
-// 控えはホームに残るので、提案の文の欄（見出し・根拠・やること・変えるもの・失うもの・出典）は型に欄を作らない。
+// 採用の記録1件の形と組み立て。
+// 記録はホームに残るので、提案の文の欄（見出し・根拠・やること・変えるもの・失うもの・出典）は型に欄を作らない。
 // 入るのは識別子・検証指標の名前と単位・数・時刻・口だけ。
 
 import {
@@ -11,7 +11,7 @@ import {
 } from "../../../../shared/usage/usage-proposal.ts"
 
 /**
- * 採用の控え1件。`value` は採用した時点の検証指標の値、`days` はその値を測った期間の日数。
+ * 採用の記録1件。`value` は採用した時点の検証指標の値、`days` はその値を測った期間の日数。
  * `adoptedAt` はエポックからのミリ秒。
  */
 export type UsageProposalAdoption = {
@@ -24,7 +24,7 @@ export type UsageProposalAdoption = {
   readonly via: UsageProposalFollowUp
 }
 
-/** 提案を採用の控え1件にする。検証指標の値が無い提案は比べる相手が無いので undefined。 */
+/** 提案を採用の記録1件にする。検証指標の値が無い提案は比べる相手が無いので undefined。 */
 export function buildUsageProposalAdoption(
   proposal: UsageProposal,
   days: number,

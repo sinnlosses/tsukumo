@@ -431,7 +431,7 @@ describe("shownReaction", () => {
 
     const HEAD: WelcomeHead = { kind: "card", name: "T-1" }
 
-    it("書けていて札があれば、先頭の札の名前を差し込んだ文と挨拶の表情を、表示して積んだ迎えの記録の時刻で出す", () => {
+    it("書けていて札があれば、先頭の札の名前を差し込んだ文と挨拶の表情を、表示して登録した迎えの記録の時刻で出す", () => {
       const reaction = shownReaction(
         stateAfter([
           WRITING,

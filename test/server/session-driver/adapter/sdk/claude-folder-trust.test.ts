@@ -7,7 +7,7 @@ import { isFolderTrusted } from "../../../../../src/server/session-driver/adapte
 import { useTempDir } from "../../../../fixture/temp-dir.ts"
 
 // 読み手が開いてよいのは、テストごとの一時ディレクトリの中だけ。
-// 外を開こうとしたら開かずに投げ（読み手は読めないものとして扱う）、呼ばれた控えをテストが確かめる。
+// 外を開こうとしたら開かずに投げ（読み手は読めないものとして扱う）、呼ばれた記録をテストが確かめる。
 const sandbox = vi.hoisted(() => ({ root: "" }))
 
 vi.mock("node:fs", async (importOriginal) => {
@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.mocked(openSync).mockClear()
 })
 
-/** 一時ディレクトリの実の場所。Claude Code の控えはリンクを解いた場所で書かれる。 */
+/** 一時ディレクトリの実の場所。Claude Code の記録はリンクを解いた場所で書かれる。 */
 function fixtureRoot(): string {
   return realpathSync(dir())
 }
@@ -41,7 +41,7 @@ function folder(...segments: readonly string[]): string {
   return path
 }
 
-/** 控え（`.claude.json`）を置いた設定ディレクトリを返す。 */
+/** 記録（`.claude.json`）を置いた設定ディレクトリを返す。 */
 function configWith(state: unknown): string {
   const configDir = folder("config")
   writeFileSync(join(configDir, ".claude.json"), JSON.stringify(state))
@@ -87,7 +87,7 @@ describe("isFolderTrusted", () => {
     expect(trusted(join(dir(), "plain"), config)).toBe(true)
   })
 
-  it("控えが無い・印が true でない・projects が無いときは信頼していない", () => {
+  it("記録が無い・印が true でない・projects が無いときは信頼していない", () => {
     const plain = folder("plain")
     const states = [
       { projects: { [plain]: { hasTrustDialogAccepted: "true" } } },
@@ -106,7 +106,7 @@ describe("isFolderTrusted", () => {
     expect(trusted(folder("src", "download", "sub"), config)).toBe(true)
   })
 
-  it("作業ツリーの中なら、作業ツリーの根より上の信頼した親フォルダの控えを数えない", () => {
+  it("作業ツリーの中なら、作業ツリーの根より上の信頼した親フォルダの記録を数えない", () => {
     const config = trustedFolders(folder("src"))
     const repository = folder("src", "cloned")
     folder("src", "cloned", ".git")
@@ -118,7 +118,7 @@ describe("isFolderTrusted", () => {
     expect(openedOutside()).toEqual([])
   })
 
-  it("作業ツリーの中なら、作業ディレクトリからその根までの控えを数える", () => {
+  it("作業ツリーの中なら、作業ディレクトリからその根までの記録を数える", () => {
     const repository = folder("repository")
     folder("repository", ".git")
     const config = trustedFolders(repository)
@@ -126,7 +126,7 @@ describe("isFolderTrusted", () => {
     expect(trusted(folder("repository", "pkg", "deep"), config)).toBe(true)
   })
 
-  it("別の作業ツリーは、本体のチェックアウトの控えを数える", () => {
+  it("別の作業ツリーは、本体のチェックアウトの記録を数える", () => {
     const main = folder("main")
     const worktree = folder("worktree")
     linkWorktree(folder("main", ".git"), worktree, "worktree")
@@ -136,7 +136,7 @@ describe("isFolderTrusted", () => {
     expect(trusted(folder("worktree", "pkg"), config)).toBe(true)
   })
 
-  it("bare リポジトリの作業ツリーは、その置き場の控えを数える。置き場に .git があれば数えない", () => {
+  it("bare リポジトリの作業ツリーは、その保存先の記録を数える。保存先に .git があれば数えない", () => {
     const bare = folder("bare")
     const worktree = folder("bare-worktree")
     linkWorktree(bare, worktree, "main")
@@ -169,7 +169,7 @@ describe("isFolderTrusted", () => {
         symlinkSync(target, join(gitDir, "commondir"))
       },
     ],
-  ])("%s、本体の控えを数えない", (_, spoil) => {
+  ])("%s、本体の記録を数えない", (_, spoil) => {
     const main = folder("main")
     const worktree = folder("worktree")
     spoil(linkWorktree(folder("main", ".git"), worktree, "worktree"))
@@ -190,7 +190,7 @@ describe("isFolderTrusted", () => {
     expect(openedOutside()).toEqual([])
   })
 
-  it("CLAUDE_CODE_IGNORE_PERSISTED_TRUST が立っていれば、どの控えも数えない", () => {
+  it("CLAUDE_CODE_IGNORE_PERSISTED_TRUST が立っていれば、どの記録も数えない", () => {
     const plain = folder("plain")
     const config = trustedFolders(plain)
 

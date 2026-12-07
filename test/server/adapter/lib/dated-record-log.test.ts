@@ -39,7 +39,7 @@ describe("createDatedRecordLog", () => {
     expect(log.readRange({ startDate: "2026-10-02", endDate: "2026-10-02" })).toEqual([{ seq: 2 }])
   })
 
-  it("ディレクトリが無ければ空を返し、置き場も作らない", () => {
+  it("ディレクトリが無ければ空を返し、保存先も作らない", () => {
     expect(create().readRange(EVERYTHING)).toEqual([])
     expect(existsSync(root())).toBe(false)
   })
@@ -90,7 +90,7 @@ describe("createDatedRecordLog", () => {
       expect(existsSync(join(root(), "2020-01-01.jsonl"))).toBe(true)
     })
 
-    it("置き場が無くても投げない", () => {
+    it("保存先が無くても投げない", () => {
       expect(() => {
         create(3).lifecycle.pruneExpired("2026-10-04")
       }).not.toThrow()

@@ -1,4 +1,4 @@
-// ワークフローの run の記録（journal.jsonl）から受け入れ役の判定を抜き、人が採点する表にする。純粋な部分だけを置く。
+// ワークフローの run の記録（journal.jsonl）からレビュー役の判定を抜き、人が採点する表にする。純粋な部分だけを置く。
 
 import { z } from "zod"
 
@@ -40,7 +40,7 @@ const prepareResult = z.object({ tree: z.string() })
 
 const TASK_ID_PATTERN = /(?:GH|T)-\d+/
 
-/** 1 run 分の journal.jsonl の本文から、受け入れ役（label が `acceptor-`）の判定を順に取り出す。読めない行は飛ばす。 */
+/** 1 run 分の journal.jsonl の本文から、レビュー役（label が `acceptor-`）の判定を順に取り出す。読めない行は飛ばす。 */
 export function parseAcceptanceDecisions(journal: string): readonly AcceptanceDecision[] {
   const entries = journal.split("\n").flatMap((line) => {
     try {
@@ -122,7 +122,7 @@ export function formatScoringSheet(samples: readonly AcceptanceDecision[]): stri
   const rejects = samples.filter((sample) => sample.verdict === "reject")
   const accepts = samples.filter((sample) => sample.verdict === "accept")
   return [
-    "# 受け入れ役の判定の採点表",
+    "# レビュー役の判定の採点表",
     "",
     `差し戻し ${String(rejects.length)} 件・通し ${String(accepts.length)} 件。`,
     "差し戻しは「判定」の欄に 正しい / 誤り / どちらとも言えない、通しは 不具合あり / なし を書く。",
@@ -139,7 +139,7 @@ function formatItem(sample: AcceptanceDecision, number: number): readonly string
     `## ${String(number)}. ${heading}`,
     "",
     `- タスク: ${sample.taskId}`,
-    `- 送り出した木: ${sample.tree}`,
+    `- マージした木: ${sample.tree}`,
     `- 種類: ${sample.findingKinds.join("・") || "なし"}`,
     ...sample.findings.map((finding) => `- 指摘: ${finding}`),
     `- 判定（${choices}）: `,

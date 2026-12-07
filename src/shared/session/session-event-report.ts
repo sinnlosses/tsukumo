@@ -33,7 +33,7 @@ export type ReportEvent =
   | { readonly kind: "report-drafting"; readonly toolUseId: ToolUseId }
   /**
    * 書いている途中の `report`（`a2ui` の版）の引数で、部品が 1 つ閉じた。部品 1 つにつき 1 イベント。
-   * `component` は駆動が形を検査し終えたもの。同じ `toolUseId` の草稿が開いているときだけ畳み込みが積む。
+   * `component` は駆動が形を検査し終えたもの。同じ `toolUseId` の草稿が開いているときだけ畳み込みが登録する。
    */
   | {
       readonly kind: "report-draft-component"
@@ -58,7 +58,7 @@ export type ReportEvent =
    * `conclusionFirstSentence` は `conclusion` の1要素目で、通った `report` のツール結果の文になる。
    * `title`（セッション一覧の見出し）は書かれていなければ undefined。画面の状態は読まず、差し戻しのあとの出し直しで引き継ぐためだけに持つ（書き込むのは handler）。
    * `components` は `a2ui` の版で受け付けた部品の一覧で、旧い版の呼び出しでは空。本文の節・図・振り返りの部品は、この一覧の内容部品から導く。
-   * `imageSizes` と `unshelvedImages` は `report` の引数ではなく、サーバが画像を置き場に置いたときに測った寸法と、置き場に置けなかった・寸法を測れなかったパス。駆動は空で渡し、セッションの管理が畳む前に埋める。
+   * `imageSizes` と `unshelvedImages` は `report` の引数ではなく、サーバが画像を格納先に置いたときに測った寸法と、格納先に置けなかった・寸法を測れなかったパス。駆動は空で渡し、セッションの管理が畳む前に埋める。
    */
   | {
       readonly kind: "report"
@@ -131,8 +131,8 @@ export type ReportEvent =
       readonly toolUseId: string
     } & ReportChangeCount)
   /**
-   * `task` のある受理された `report` のあとに、作業ツリーの根の検証の控えの木が `report` の時点の作業ツリーの木と一致したとき、控えの段と件数を届ける。
-   * `toolUseId` はその `report` の呼び出しの id。控えが無い・読めない・形が違う・木が合わない・git が打てないときは流れず、transcript からの復元でも流れない。
+   * `task` のある受理された `report` のあとに、作業ツリーの根の検証の記録の木が `report` の時点の作業ツリーの木と一致したとき、記録の段と件数を届ける。
+   * `toolUseId` はその `report` の呼び出しの id。記録が無い・読めない・形が違う・木が合わない・git が打てないときは流れず、transcript からの復元でも流れない。
    */
   | {
       readonly kind: "report-verification"

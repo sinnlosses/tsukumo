@@ -117,7 +117,7 @@ describe("createPromptImageShelf", () => {
     expect(shelf.find(b?.id ?? "")).toBe(image("B").full)
   })
 
-  it("復元で置き直した原寸は、控えを持たない id として返り、その id で引ける", () => {
+  it("復元で置き直した原寸は、コピーを持たない id として返り、その id で引ける", () => {
     const shelf = createPromptImageShelf(sequentialIds())
 
     const restored = shelf.shelveRestored([image("A").full, image("B").full])
@@ -145,7 +145,7 @@ describe("releasedPromptImageIds", () => {
   })
 
   it("まだ記録に載っていない id（依頼のイベントが届く前）は返さない", () => {
-    // 置き場に置いてから `request` が畳まれるまでの間に別のイベントが来ても、その id は
+    // 格納先に置いてから `request` が畳まれるまでの間に別のイベントが来ても、その id は
     // 前の記録にも後の記録にも無いので捨てられない。
     const records = [requestRecord(0, ["a"])]
 

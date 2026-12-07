@@ -56,13 +56,13 @@ function fakeDeps(
 }
 
 describe("reviewDiff", () => {
-  test("文書だけの差分は受け入れ役を起こさず先へ進む", () => {
+  test("文書だけの差分はレビュー役を起こさず先へ進む", () => {
     const { deps, acceptorCalls } = fakeDeps(DOC_PATHS, () => FAIL_TEXT)
     expect(reviewDiff(deps)).toEqual({ kind: "skipped" })
     expect(acceptorCalls()).toBe(0)
   })
 
-  test("src を触る差分で印が無く、受け入れ役が通さなければ止まる", () => {
+  test("src を触る差分で印が無く、レビュー役が通さなければ止まる", () => {
     const { deps, acceptorCalls } = fakeDeps(CODE_PATHS, () => FAIL_TEXT)
     expect(reviewDiff(deps)).toEqual({
       kind: "rejected",
@@ -78,7 +78,7 @@ describe("reviewDiff", () => {
     expect(deps.marks.hasAccepted("diff-patch")).toBe(true)
   })
 
-  test("通った印がある差分は受け入れ役を起こさない", () => {
+  test("通った印がある差分はレビュー役を起こさない", () => {
     const directory = temporaryDirectory()
     reviewDiff(fakeDeps(CODE_PATHS, () => PASS_TEXT, directory).deps)
     const { deps, acceptorCalls } = fakeDeps(CODE_PATHS, () => FAIL_TEXT, directory)
@@ -153,7 +153,7 @@ describe("parseAgentDefinition", () => {
     expect(() => parseAgentDefinition("---\nname: reviewer\n---\n本文")).toThrow(/description/)
   })
 
-  test("同梱の受け入れ役の定義を読める", () => {
+  test("同梱のレビュー役の定義を読める", () => {
     const markdown = readFileSync(
       join(REPOSITORY_ROOT, "vendor/tsukumo-plugins/agents/acceptor.md"),
       "utf8",

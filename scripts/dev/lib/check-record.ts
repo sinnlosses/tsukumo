@@ -1,5 +1,5 @@
-// `pnpm run check` を同じ木で打ち直すときに、前回の控えから段を飛ばす・E2E を落ちたファイルに絞る判定と、
-// 走らせた結果から次の控えを組むこと、という概念1つを持つ。
+// `pnpm run check` を同じ木で打ち直すときに、前回の記録から段を飛ばす・E2E を落ちたファイルに絞る判定と、
+// 走らせた結果から次の記録を組むこと、という概念1つを持つ。
 // 段の鍵は名前と計画の引数（絞る前の args）で、飛ばすのは同じ木で通った段を1回だけ。
 
 import { isDeepEqual } from "remeda"
@@ -7,10 +7,10 @@ import { isDeepEqual } from "remeda"
 import type { FailedFiles } from "./check-failure.ts"
 import { E2E_BAIL_COUNT, type Stage } from "./check-stage.ts"
 
-/** Playwright が前回の実行結果の控えから、前回落ちたテストだけを流す。 */
+/** Playwright が前回の実行結果の記録から、前回落ちたテストだけを流す。 */
 const LAST_FAILED_FLAG = "--last-failed"
 
-/** `carried` は控えで飛ばした段か、落ちたファイルだけに絞って通した段。次の回は計画どおり流す。 */
+/** `carried` は記録で飛ばした段か、落ちたファイルだけに絞って通した段。次の回は計画どおり流す。 */
 export type RecordedResult = "passed" | "carried" | "failed"
 
 export type RecordedStage = {
@@ -27,7 +27,7 @@ export type RecordedStage = {
 }
 
 export type CheckRecord = {
-  /** 控えを取った作業ツリーの木の SHA。空なら控えが無い。 */
+  /** 記録を取った作業ツリーの木の SHA。空なら記録が無い。 */
   readonly tree: string
   readonly stages: readonly RecordedStage[]
 }
@@ -70,7 +70,7 @@ export function isBailed(result: Pick<StageRunResult, "name" | "failed">): boole
   return result.name === "test:e2e" && result.failed.failedTestCount >= E2E_BAIL_COUNT
 }
 
-/** 控えの木が `tree` と違えば（控えが無ければ）空。飛ばした段・止めた段は見ない。 */
+/** 記録の木が `tree` と違えば（記録が無ければ）空。飛ばした段・止めた段は見ない。 */
 export function findFlakyTests(
   record: CheckRecord,
   tree: string,
@@ -97,7 +97,7 @@ export function formatLedgerLine(flaky: FlakyTest, tree: string, at: Temporal.In
   return JSON.stringify({ at: at.toString(), tree, stage: flaky.stage, test: flaky.test })
 }
 
-/** 控えの木が `tree` と違えば、計画の段をすべてそのまま流す。 */
+/** 記録の木が `tree` と違えば、計画の段をすべてそのまま流す。 */
 export function planRerun(stages: readonly Stage[], record: CheckRecord, tree: string): RerunPlan {
   const sameTree = record.tree !== "" && record.tree === tree
   const planned = stages.map((stage): PlannedStage => {
@@ -117,7 +117,7 @@ export function planRerun(stages: readonly Stage[], record: CheckRecord, tree: s
   return { stages: planned, notices: describeRerun(planned) }
 }
 
-/** 止めた段と、走らなかった段（`results` に無い段）は控えに入れない。 */
+/** 止めた段と、走らなかった段（`results` に無い段）は記録に入れない。 */
 export function nextRecord(
   previous: CheckRecord,
   tree: string,

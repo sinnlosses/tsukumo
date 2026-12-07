@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { commentLineIndexes, withoutComments } from "./comment-line.ts"
 import { lintedFiles } from "./linted-file.ts"
 
-// コメントから別の場所を、名前・置き場所が変わると古くなるもので指していないかを見る
+// コメントから別の場所を、名前・配置先が変わると古くなるもので指していないかを見る
 // （docs/coding-standards.md「コメント」の「別の場所を指すとき」）。
 // 見るのは `oxlint` と同じ `src` `test` `scripts` の3つで、コメントの行だけ。
 //
@@ -12,7 +12,7 @@ import { lintedFiles } from "./linted-file.ts"
 // - 正典の節を番号つきで指さない（節の検査は句しか照らさないので、番号は黙って古くなる）
 // - 行コメントの中に link のタグを書かない（エディタが解決するのは JSDoc の中だけ）
 
-// 置き場所そのものを検査するテストの置き場で、コメントに出るパスは指し先ではなく検査の中身。
+// 配置先そのものを検査するテストの配置先で、コメントに出るパスは指し先ではなく検査の中身。
 const SOURCE_FILE_NAME_EXEMPT = "test/architecture/"
 
 // ディレクトリつき・相対パスつきのファイル名も1つとして拾う。

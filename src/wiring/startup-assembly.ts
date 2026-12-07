@@ -64,7 +64,7 @@ export function assembleStartup(
   prerequisites: StartupPrerequisites,
 ): StartupAssembly {
   const { driver, plugins } = prerequisites
-  // 置き場（`~/.tsukumo/` の下）を知っているところを増やさない。
+  // 保存先（`~/.tsukumo/` の下）を知っているところを増やさない。
   const usageLogs = wireUsageLogs(
     { driver },
     { openTask: createOpenTaskReader(twClaimsRunner(plugins.workflowTw, cwd)) },

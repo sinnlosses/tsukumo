@@ -109,7 +109,7 @@ function ports(
   }
 }
 
-/** 流れたイベントを積む口。 */
+/** 流れたイベントを登録する口。 */
 function recorder(): {
   readonly events: SessionEvent[]
   readonly onEvent: (event: SessionEvent) => void
@@ -148,7 +148,7 @@ describe("createUsageReviewRunner（見直し）", () => {
     expect(requests[0]?.systemPromptAppend.startsWith("架空の人格\n\n")).toBe(true)
   })
 
-  it("採用の控えを読む口と外す口が窓口へ渡り、最初の段の戻り値に控えが載り、結果を受け付けると外す", async () => {
+  it("採用の記録を読む口と外す口が窓口へ渡り、最初の段の戻り値に記録が載り、結果を受け付けると外す", async () => {
     const adoption = {
       kind: "unused-mcp",
       target: "example-server",
@@ -264,11 +264,11 @@ describe("createUsageReviewRunner（提案の実行）", () => {
   })
 })
 
-describe("createUsageReviewRunner（提案の実行と採用の控え）", () => {
+describe("createUsageReviewRunner（提案の実行と採用の記録）", () => {
   const MEASURED = { ...PROPOSAL, metricValue: 4200 } as const satisfies RunnableUsageProposal
   const succeeding = querySource(reviewWithResult, async () => {})
 
-  /** 提案を1件走らせ、終わりのイベントと書いた控えを返す。`interrupt` なら始めた直後に止める。 */
+  /** 提案を1件走らせ、終わりのイベントと書いた記録を返す。`interrupt` なら始めた直後に止める。 */
   async function runToEnd(
     source: UsageReviewSource,
     proposal: RunnableUsageProposal = MEASURED,
@@ -295,7 +295,7 @@ describe("createUsageReviewRunner（提案の実行と採用の控え）", () =>
   }
 
   it.each(["delegate", "task"] as const)(
-    "%s の実行が済んだら、採用の控えを1件書く",
+    "%s の実行が済んだら、採用の記録を1件書く",
     async (followUp) => {
       const { ended, written } = await runToEnd(succeeding, { ...MEASURED, followUp })
 
@@ -341,14 +341,14 @@ describe("createUsageReviewRunner（提案の実行と採用の控え）", () =>
       "succeeded",
     ],
     ["検証指標の値が無い提案は、済んだ", succeeding, withoutMetric, false, "succeeded"],
-  ])("%sで終わり、控えに書かない", async (_name, source, proposal, interrupt, outcome) => {
+  ])("%sで終わり、記録に書かない", async (_name, source, proposal, interrupt, outcome) => {
     const { ended, written } = await runToEnd(source, proposal, interrupt)
 
     expect(ended).toEqual({ kind: "usage-proposal-run-ended", key: KEY, outcome })
     expect(written).toEqual([])
   })
 
-  it("控えの口が投げても、済んだで終わる", async () => {
+  it("記録の口が投げても、済んだで終わる", async () => {
     const { ended } = await runToEnd(succeeding, MEASURED, false, () => {
       throw new Error("書けない")
     })

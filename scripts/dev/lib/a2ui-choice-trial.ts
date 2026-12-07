@@ -44,7 +44,7 @@ const STAGE_ONE_PLACED_COMPONENTS = [
 /** 第 1 段の導入前（before）と今（after）。 */
 export type CatalogEra = "before" | "after"
 
-// 第 1 段の送り出し（f7f688e1c）の親にあった文面の写し。図の説明は既定の図の設定（chart）の版
+// 第 1 段のマージ（f7f688e1c）の親にあった文面の写し。図の説明は既定の図の設定（chart）の版
 const BEFORE_FIGURE_DESCRIPTION =
   "図1つ（図の部品の ID。同じ部品を節には置かない）。利用者は図を主に読む設定。" +
   "次のどれかがあれば図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）を置く: " +

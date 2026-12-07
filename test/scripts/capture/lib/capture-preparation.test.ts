@@ -36,7 +36,7 @@ describe("collectMisses", () => {
     expect(await collectMisses([click("a"), click("b")], apply, "continue")).toEqual([])
   })
 
-  test("continue は外れを控えて残りも試す", async () => {
+  test("continue は外れを記録して残りも試す", async () => {
     const { apply, tried } = applier(["b"])
     const missed = await collectMisses([click("a"), click("b"), click("c")], apply, "continue")
     expect(missed).toEqual([click("b")])

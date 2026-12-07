@@ -1,5 +1,5 @@
 // HTML 版とレポート版を同じ幅で続けて撮り、穴ドラフトの本文の下書きを標準出力に出す。
-// 撮るのは `--text-length` と `--paper-metric` を足した撮影の道具に任せる。ドラフトの課題は積まない（採否は人が決める）。
+// 撮るのは `--text-length` と `--paper-metric` を足した撮影の道具に任せる。ドラフトの課題は登録しない（採否は人が決める）。
 //
 // 使い方:
 //   node scripts/capture/compare-html.ts --html /tmp/page.html --scene <場面> \

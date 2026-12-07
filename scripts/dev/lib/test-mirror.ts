@@ -1,4 +1,4 @@
-// 対象のファイルと、その鏡になる単体テストの置き場所の対応。
+// 対象のファイルと、その鏡になる単体テストの配置先の対応。
 
 /** 対象のパス（`src/…`・`scripts/…`・`plugin/…`）から、その鏡の場所のテストのリポジトリ相対パスを返す。 */
 export function mirrorTestPath(targetPath: string): string {

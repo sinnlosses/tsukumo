@@ -1,7 +1,7 @@
 // この作業ツリーで着手中のタスクとその段を、tw の読む口（`tw status --claims`）から読む。
-// tw の内部の置き場（着手の印のディレクトリ・台帳）は読まない。
-// 口は子プロセスで重い（1回およそ0.3秒）ので、読み始める `prefetch` と控えだけを返す `read` に分ける。
-// `read` は子プロセスを起こさず、イベントループを止めない。成功も失敗も控える。
+// tw の内部の保存先（着手の登録のディレクトリ・台帳）は読まない。
+// 口は子プロセスで重い（1回およそ0.3秒）ので、読み始める `prefetch` と記録だけを返す `read` に分ける。
+// `read` は子プロセスを起こさず、イベントループを止めない。成功も失敗も記録する。
 // 例外を投げない。打てない・読めない・着手が1件でないときは「着手していない」に倒す。
 
 import { execFile } from "node:child_process"
@@ -16,14 +16,14 @@ export type OpenTask = { readonly taskId: string; readonly stage?: string }
 /** 着手中のタスクの読み手。 */
 export type OpenTaskReader = {
   /**
-   * `now` は呼んだ時刻（エポックミリ秒）。口を非同期に打って結果を控える。
+   * `now` は呼んだ時刻（エポックミリ秒）。口を非同期に打って結果を記録する。
    * `turn-open`（ターンを開くイベント）は新しさを見ずに読む（読みが走っていれば、終わったあとに1回だけ読み直す）。
-   * `midway`（既定。ターンの途中）は、控えが古く読みが走っていないときだけ読む。
+   * `midway`（既定。ターンの途中）は、記録が古く読みが走っていないときだけ読む。
    */
   readonly prefetch: (now: number, trigger?: PrefetchTrigger) => void
   /**
-   * 「着手あり」と読めた最後の控えを返す（着手なしの読みでは消えない）。
-   * `since` があれば、その時刻以降に始めた読みの控えだけを返す。一度も控えていなければ `undefined`。
+   * 「着手あり」と読めた最後の記録を返す（着手なしの読みでは消えない）。
+   * `since` があれば、その時刻以降に始めた読みの記録だけを返す。一度も記録していなければ `undefined`。
    */
   readonly read: (since?: number) => OpenTask | undefined
 }
@@ -65,7 +65,7 @@ export function twClaimsRunner(tw: string, cwd: string): TwClaimsRunner {
 }
 
 export function createOpenTaskReader(run: TwClaimsRunner): OpenTaskReader {
-  // 「着手あり」と読めた最後の控え。「着手なし」の読みでは消さない。
+  // 「着手あり」と読めた最後の記録。「着手なし」の読みでは消さない。
   let found: { readonly readAt: number; readonly task: OpenTask } | undefined
   let lastReadAt = NEVER
   let running = false

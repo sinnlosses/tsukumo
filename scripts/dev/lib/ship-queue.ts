@@ -1,5 +1,5 @@
-// 送り出しの列という概念を持つ。枝を積む・先頭から1件ずつ送る・落ちた理由を記録に残す・送る処理を1つに絞る錠。
-// git・pnpm は呼ばず、枝1件を送る処理と置き場は呼び出し元が渡す。
+// マージの列という概念を持つ。枝を登録する・先頭から1件ずつ送る・落ちた理由を記録に残す・送る処理を1つに絞る錠。
+// git・pnpm は呼ばず、枝1件を送る処理と保存先は呼び出し元が渡す。
 
 import {
   appendFileSync,
@@ -43,7 +43,7 @@ export type ShipQueueRecord = ShippedEntry & {
 
 export type ShipQueue = {
   readonly enqueue: (branch: string) => "queued" | "already-queued"
-  /** 積んだ順。 */
+  /** 登録した順。 */
   readonly entries: () => readonly ShipQueueEntry[]
   readonly remove: (entry: ShipQueueEntry) => void
   readonly record: (record: ShipQueueRecord) => void
@@ -79,7 +79,7 @@ export type EnqueueResult =
       }
     >
 
-/** 着手中のタスク・未コミットの変更・受け入れを確かめてから積む。 */
+/** 着手中のタスク・未コミットの変更・レビューを確かめてから登録する。 */
 export function enqueueAfterReview(hooks: EnqueueHooks): EnqueueResult {
   if (hooks.hasOpenClaim()) {
     return { outcome: "task-claimed" }
@@ -103,7 +103,7 @@ export function enqueueAfterReview(hooks: EnqueueHooks): EnqueueResult {
 
 /**
  * 錠を取り、列が空になるまで先頭から1件ずつ `shipEntry` で送る。送れなくても列から外して記録に残し、次へ進む。
- * 錠を放したあとに積まれた枝を取りこぼさないよう、放したあとも列が空でなければ取り直す。 */
+ * 錠を放したあとに登録された枝を取りこぼさないよう、放したあとも列が空でなければ取り直す。 */
 export function drainShipQueue(
   queue: ShipQueue,
   acquireLock: () => DrainLock,
@@ -146,7 +146,7 @@ export function verifyWithRetry(runVerify: () => number): {
   return { status, verdict: status === 0 ? "flaky" : "real" }
 }
 
-/** `directory` の下に、枝1件を1ファイルで積む列を置く。ファイル名の先頭の時刻で積んだ順に並ぶ。 */
+/** `directory` の下に、枝1件を1ファイルで登録する列を置く。ファイル名の先頭の時刻で登録した順に並ぶ。 */
 export function createShipQueue(directory: string, nowMs: () => number): ShipQueue {
   const entries = (): readonly ShipQueueEntry[] =>
     listDirectory(directory)

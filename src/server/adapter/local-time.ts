@@ -1,7 +1,7 @@
-// `~/.tsukumo/` に積む JSONL の「いつ」の書き方。日の境目も時差もそのマシンのローカル時刻で決める。
+// `~/.tsukumo/` に登録する JSONL の「いつ」の書き方。日の境目も時差もそのマシンのローカル時刻で決める。
 //
 // 引数のエポックミリ秒だけを読むように見えて、OS のタイムゾーン（`Temporal.Now.timeZoneId()`）に依っている。
-// 置き場を日付で分けるファイルが複数あり、同じ日の境目で切れていないと後から突き合わせられないので、書き方はここに1つだけ置く。
+// 保存先を日付で分けるファイルが複数あり、同じ日の境目で切れていないと後から突き合わせられないので、書き方はここに1つだけ置く。
 // 素通しに見えても呼び出し側へ畳まない。`Temporal.Now` が散ると、日の境目の決め方が複数箇所に分かれる。
 // `Temporal.Now` を読むのは `createServerClock` と `timeZoneId` の中だけで、今日は引数の時計から導く。
 
@@ -70,7 +70,7 @@ export function localPlainDateTimeAt(epochMilliseconds: number): Temporal.PlainD
 
 /** ISO 8601（オフセット付き）。行だけで時刻が決まる。 */
 export function isoWithOffset(epochMilliseconds: number): string {
-  // 秒より下は書かない（既に積んだ行と同じ書式を保つ）。
+  // 秒より下は書かない（既に登録した行と同じ書式を保つ）。
   // `fractionalSecondDigits` の既定は、ミリ秒が残るとそれを書いてしまう。
   return localTimeAt(epochMilliseconds).toString({
     timeZoneName: "never",

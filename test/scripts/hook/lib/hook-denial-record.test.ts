@@ -48,7 +48,7 @@ describe("拒否の記録", () => {
     expect(readDenialLines()).toEqual([])
   })
 
-  test("置き場に書けなくても、終了コードと stderr は書けるときと同じ", async () => {
+  test("保存先に書けなくても、終了コードと stderr は書けるときと同じ", async () => {
     const call = { command: "pkill -f vitest" }
     const writable = await runBashHook(call)
     rmSync(join(repoDir, ".git", "hook-denials"), { recursive: true })

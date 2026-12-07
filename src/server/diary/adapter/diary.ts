@@ -1,5 +1,5 @@
 // 日記の読み書き。ファイルに触るのはここだけ。
-// 置き場は `~/.tsukumo/diary/<リポジトリ>/<YYYY-MM-DD>.json`（`TSUKUMO_HOME` を分けていればその下）。
+// 保存先は `~/.tsukumo/diary/<リポジトリ>/<YYYY-MM-DD>.json`（`TSUKUMO_HOME` を分けていればその下）。
 //
 // `<リポジトリ>` は共有の `.git`（`git rev-parse --path-format=absolute --git-common-dir`）の親ディレクトリの名前と、`.git` の絶対パスの SHA-256 の先頭12桁を `-` でつないだもの。
 // 作業ツリーではなく共有の `.git` で見分けるので、同じリポジトリのどの作業ツリーから書いても同じ日記帳に入る。
@@ -163,8 +163,8 @@ export async function readDiaryDay(
 }
 
 /**
- * 日記のある日の一覧（新しい順）。中身は読まず、置き場の `readdir` 1回でファイル名だけを見る。
- * リポジトリが見分けられない・置き場が無いときは空の並び。
+ * 日記のある日の一覧（新しい順）。中身は読まず、保存先の `readdir` 1回でファイル名だけを見る。
+ * リポジトリが見分けられない・保存先が無いときは空の並び。
  */
 export async function listDiaryDates(
   cwd: string,

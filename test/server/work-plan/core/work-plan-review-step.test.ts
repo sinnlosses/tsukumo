@@ -14,7 +14,7 @@ describe("WorkPlanReview の段の id で返す phase_result", () => {
     { id: "plan", name: "架空の計画" },
     { id: "impl-1", name: "架空の実装A" },
     { id: "impl-2", name: "架空の実装B" },
-    { id: "accept", name: "架空の受け入れ" },
+    { id: "accept", name: "架空のレビュー" },
     { id: "retrospect", name: "架空の振り返り" },
   ]
   const at = (current: number) => {
@@ -83,7 +83,7 @@ describe("WorkPlanReview の段の id で返す phase_result", () => {
     const verdict = judgePhaseResultCaller({
       toolName: "mcp__tsukumo__phase_result",
       agentId: "agent-accept",
-      toolInput: { outcome: "finished", summary: "架空の受け入れを済ませた。" },
+      toolInput: { outcome: "finished", summary: "架空のレビューを済ませた。" },
       workflowAgentPhase: review.workflowAgentPhase,
       phaseIds: plan.kind === "planned" ? plan.phaseIds : [],
     })

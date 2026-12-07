@@ -1,6 +1,6 @@
 // 同じやり取り（最後の `request` より後）の中で、前にある記録から後ろの記録へ持ち回すもの。
 // 段の所要を計る記録の並びだけは、止めて再開した依頼をまたいで持ち回す。
-// 記録を前から1回なぞるあいだに積み上げ、記録ごとに頭から探し直さないために置く。
+// 記録を前から1回なぞるあいだに順に登録し、記録ごとに頭から探し直さないために置く。
 
 import type { SessionRecord } from "./session-record.ts"
 import { bashCommandOf, isToolRecord, toolRecordDuration, type ToolDuration } from "./turn-step.ts"

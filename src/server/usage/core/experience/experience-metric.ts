@@ -333,7 +333,7 @@ function startRecovery(recovery: Recovery, at: number): Recovery {
   return recovery.kind === "recovering" ? recovery : { kind: "recovering", failedAt: at, hands: 0 }
 }
 
-/** 答え待ちに入った・出たを、開いている依頼の勘定に積む。重なったお伺いは1回と数える。 */
+/** 答え待ちに入った・出たを、開いている依頼の勘定に登録する。重なったお伺いは1回と数える。 */
 function followAsking(
   exchange: ExperienceTally["exchange"],
   moment: ConversationMoment,
@@ -355,7 +355,7 @@ function followAsking(
   return exchange
 }
 
-/** `work_plan` の呼び出しと `report` のフェーズの閉じ方を、開いている依頼の勘定に積む。 */
+/** `work_plan` の呼び出しと `report` のフェーズの閉じ方を、開いている依頼の勘定に登録する。 */
 function followPlan(
   exchange: ExperienceTally["exchange"],
   event: SessionEvent,

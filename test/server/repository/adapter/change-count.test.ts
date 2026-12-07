@@ -29,7 +29,7 @@ async function repositoryWithCommit(): Promise<string> {
 }
 
 describe("changeCountGitOf", () => {
-  it("控えた HEAD からのコミットと未コミットの変更を numstat で出す", async () => {
+  it("記録した HEAD からのコミットと未コミットの変更を numstat で出す", async () => {
     const repository = await repositoryWithCommit()
     const port = changeCountGitOf(repository)
     const head = await port.readHead()
@@ -43,7 +43,7 @@ describe("changeCountGitOf", () => {
     expect(output).toEqual({ kind: "output", text: "0\t2\ta.txt\n1\t0\tb.txt\n" })
   })
 
-  it("控えた HEAD がいまの HEAD の祖先でなければ unavailable", async () => {
+  it("記録した HEAD がいまの HEAD の祖先でなければ unavailable", async () => {
     const repository = await repositoryWithCommit()
     const port = changeCountGitOf(repository)
     const head = await port.readHead()
@@ -54,7 +54,7 @@ describe("changeCountGitOf", () => {
     expect(output).toEqual({ kind: "unavailable" })
   })
 
-  it("控えた HEAD より後のコミットを新しい順に SHA と件名で出し、そのコミットだけの numstat を引ける", async () => {
+  it("記録した HEAD より後のコミットを新しい順に SHA と件名で出し、そのコミットだけの numstat を引ける", async () => {
     const repository = await repositoryWithCommit()
     const port = changeCountGitOf(repository)
     const head = await port.readHead()
@@ -97,7 +97,7 @@ describe("changeCountGitOf", () => {
     expect(await port.nameStatusOfCommit(sha)).toEqual(expected)
   })
 
-  it("控えた HEAD がいまの HEAD の祖先でなければ、コミットの一覧も unavailable", async () => {
+  it("記録した HEAD がいまの HEAD の祖先でなければ、コミットの一覧も unavailable", async () => {
     const repository = await repositoryWithCommit()
     const port = changeCountGitOf(repository)
     const head = await port.readHead()

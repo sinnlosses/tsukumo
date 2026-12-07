@@ -17,7 +17,7 @@ export function switchedChatArchive(driver: WiringContext["driver"]): ChatArchiv
 }
 
 /**
- * 書きは捨て、読みは空を返す。置き場のディレクトリも作らない。
+ * 書きは捨て、読みは空を返す。保存先のディレクトリも作らない。
  * 画像の書きは失敗として知らせず、書いたことにする（行は append が捨てるのでファイル名は残らない）。
  */
 function silentChatArchive(): ChatArchive {

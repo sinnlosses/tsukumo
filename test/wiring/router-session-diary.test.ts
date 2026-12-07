@@ -202,7 +202,7 @@ describe("createSocketRouter（session）", () => {
     })
   })
 
-  describe("表示した迎えの挨拶を記録に積ませる（session.recordWelcomeGreeting）", () => {
+  describe("表示した迎えの挨拶を記録に登録させる（session.recordWelcomeGreeting）", () => {
     const GREETED = {
       kind: "welcome-greeting-changed",
       state: {

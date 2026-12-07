@@ -1,5 +1,5 @@
-// 検証の控え（`CheckRecordSource`）を、作業ディレクトリ1つに向けて作る。
-// 控えは作業ディレクトリの根の `.check-record.json` を読むだけ。木は一時の index で `git add -A` → `git write-tree` で求める。
+// 検証の記録（`CheckRecordSource`）を、作業ディレクトリ1つに向けて作る。
+// 記録は作業ディレクトリの根の `.check-record.json` を読むだけ。木は一時の index で `git add -A` → `git write-tree` で求める。
 // 一時の index と新しい object は `.git` の中の一時ディレクトリに置き、本物の index と objects には書かず、終わったら消す。
 
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises"
@@ -81,7 +81,7 @@ async function readWorktreeTree(
   }
 }
 
-// 時刻を保たないと、同じ秒・同じ大きさの書き換えを git が無変更とみなす。index が無い（まだ何も積んでいない）ときは空から始める。
+// 時刻を保たないと、同じ秒・同じ大きさの書き換えを git が無変更とみなす。index が無い（まだ何も登録していない）ときは空から始める。
 async function copyIndexIfPresent(realIndex: string, index: string): Promise<void> {
   try {
     await cp(realIndex, index, { preserveTimestamps: true })

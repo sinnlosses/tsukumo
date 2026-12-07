@@ -13,7 +13,7 @@ describe("phaseNumberOf", () => {
   // GROUPED を平らにすると A=0, B=1, C=2, D=3。範囲は B・C・D（先頭 1、3 段）
   const range = { kind: "range", first: 1, count: 3 } as const
 
-  // 前・本・後の3群（7段）。前は計画（0）、本は段B〜D（1〜3）、後は受け入れ・振り返り・送り出し（4〜6）
+  // 前・本・後の3群（7段）。前は計画（0）、本は段B〜D（1〜3）、後はレビュー・振り返り・マージ（4〜6）
   const spannedRange = { kind: "range", first: 1, count: 3 } as const
 
   it("範囲が無ければ並び全体の通し番号と全体の段の数で数える", () => {

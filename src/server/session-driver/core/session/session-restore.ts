@@ -1,7 +1,7 @@
 // transcript のメッセージ列から、画面の履歴（内部イベント）を組み直す。SDK を呼ばない純粋な部分だけをここに置く。
 //
 // 読み直す先は claude 自身が書いた transcript（正典）で、tsukumo 側にキャッシュもスナップショットも作らない。
-// transcript に残らない入力の種類とターンの終わり方だけは、入力の控え（`InputLedger`）から引く。
+// transcript に残らない入力の種類とターンの終わり方だけは、入力の記録（`InputLedger`）から引く。
 // ここを通るのは会話の内容そのものなので、ログにもファイルにも出さない。
 
 import { isPlainObject } from "remeda"
@@ -20,7 +20,7 @@ import { isProgressNudgePrompt } from "../progress-nudge.ts"
 import type { InputLedger, LedgeredInputKind, LedgeredTurn } from "./input-ledger.ts"
 
 /**
- * 控えに終わり方の無いターンの終わり方。transcript には `result`（ターンの終わり）が残らない。
+ * 記録に終わり方の無いターンの終わり方。transcript には `result`（ターンの終わり）が残らない。
  * 完了（`completed`）に倒すのは、失敗の印を出すより「終わったこと」を伝えるほうが画面の意味に合うため（進行中に見えると入力欄が中断ボタンのまま止まる）。
  */
 const UNLEDGERED_TURN_OUTCOME: TurnOutcome = { kind: "completed" }
@@ -31,7 +31,7 @@ const UNLEDGERED_TURN_OUTCOME: TurnOutcome = { kind: "completed" }
  *
  * - 委譲先の返却（`origin.handback` が真の `user` メッセージ）: 依頼にもイベントにもしない（`phase_result` で進んだ帯は戻さない）
  * - 利用者の依頼（`request`）と脇の話（`aside`）: 欄で利用者の入力と分かる `user` のテキストブロックから起こす（{@link requestText}）。
- *   依頼・脇の話・進みの差し込みのどれかは、メッセージの `uuid` で控えを引いて決め、控えに無ければ包み（`asideReadingOf`・`isProgressNudgePrompt`）で見分ける。
+ *   依頼・脇の話・進みの差し込みのどれかは、メッセージの `uuid` で記録を引いて決め、記録に無ければ包み（`asideReadingOf`・`isProgressNudgePrompt`）で見分ける。
  *   添えてあった画像の原寸は `promptImages` に載せる（{@link restoredPromptImages}）
  * - 続きのターンの始まり（`turn-resumed`）: バックグラウンドタスクの知らせの `user` メッセージと、進みの差し込みから起こす。差し込みは依頼にしない
  * - ターンの境目（`turn-finished`）: `result` が残らないので、次の依頼・脇の話・続きのターンの手前と並びの末尾で区切る（{@link boundedTurns}）。時刻は直前の出来事のものを引き継ぐ
@@ -108,7 +108,7 @@ export function restoredMessageEvents(
 }
 
 /**
- * 指した所を、字（包みの行）と鍵（控え）から戻す。鍵が無ければ戻さない。
+ * 指した所を、字（包みの行）と鍵（記録）から戻す。鍵が無ければ戻さない。
  * 字が2つのときは、行を指していれば（鍵に `rowIndex` があれば）部品と行、なければ節と部品。
  */
 function restoredTarget(parts: readonly string[], key: ReplyTargetKey): ReplyTarget {
@@ -124,14 +124,14 @@ function restoredTarget(parts: readonly string[], key: ReplyTargetKey): ReplyTar
   return { label: { component: first }, key }
 }
 
-/** 組み直しの途中の出来事1件。`turn` は元のメッセージの uuid で控えから引いたターン。 */
+/** 組み直しの途中の出来事1件。`turn` は元のメッセージの uuid で記録から引いたターン。 */
 type RestoringStep = RestoredEvent & { readonly turn?: LedgeredTurn }
 
 /**
  * ターンの境目に `turn-finished` を挟む。
  * 最初の依頼より前には閉じるターンも、続きを始めるターンも無い。
- * 控えで同じターンと分かる入力（ターンの途中で送った脇の話）の手前には挟まない。
- * 終わり方はそのターンで控えから引けたもので、引けなければ {@link UNLEDGERED_TURN_OUTCOME}。
+ * 記録で同じターンと分かる入力（ターンの途中で送った脇の話）の手前には挟まない。
+ * 終わり方はそのターンで記録から引けたもので、引けなければ {@link UNLEDGERED_TURN_OUTCOME}。
  */
 function boundedTurns(steps: readonly RestoringStep[]): readonly RestoredEvent[] {
   let started = false
@@ -168,7 +168,7 @@ function boundedTurns(steps: readonly RestoringStep[]): readonly RestoredEvent[]
   return started ? [...bounded, finished(lastTime)] : bounded
 }
 
-/** 控えの無い入力の種類を、本文の包みで見分ける（控えの無い古いセッションと、控えに無い uuid）。 */
+/** 記録の無い入力の種類を、本文の包みで見分ける（記録の無い古いセッションと、記録に無い uuid）。 */
 function kindByWrapping(text: string): LedgeredInputKind {
   if (isProgressNudgePrompt(text)) {
     return "progress-nudge"

@@ -109,7 +109,7 @@ export function editCharacterPack(
  * 新しいキャラクターパックを1つ作り、作れたパックを読み直して返す。作らないときは undefined:
  *
  * - `taken`（いま切り替えられるパックの名前）に同じ名前がある（探索の順で後ろが勝つので、黙って既存のパックを隠してしまわないため）
- * - 書き込み先に同じ名前のディレクトリが既にある（一覧に出ていない壊れたパックの置き場）
+ * - 書き込み先に同じ名前のディレクトリが既にある（一覧に出ていない壊れたパックの保存先）
  * - ディスクに書けない（書きかけのディレクトリは消すので、欠けたパックは残らない）
  *
  * `default` の1枚があることは境界で済んでいる（`CharacterCreate` の `portraits` が required）。
@@ -154,7 +154,7 @@ export function createCharacterPack(
  * - 一覧に勝ち残ったのがホームの版ではない（同梱だけ・起動先の `characters/local`・`TSUKUMO_CHARACTER` で指した一覧の外。{@link characterPackRemoval} が `"none"`）
  * - ディスクから消せない
  *
- * 消す先はホームの置き場と一覧の名前から組む（{@link characterPackRemoval} が、一覧のパックの場所がまさにそこだと確かめてある）。
+ * 消す先はホームの保存先と一覧の名前から組む（{@link characterPackRemoval} が、一覧のパックの場所がまさにそこだと確かめてある）。
  * 届いた名前はパスに使わない。
  * ホームの版がシンボリックリンクなら消えるのはリンクだけで、指している先は残る（`rmSync` はリンクを辿らない）。
  */
@@ -260,7 +260,7 @@ function applyEdit(dir: string, edit: CharacterEdit): boolean {
 
 /**
  * 画像の差し替え（`set-*`）と消去（`clear-*`）に共通する手順。
- * ほどく → ファイル名を決める → 上限を確かめる → 前のファイル名を控える → 書き込む → 定義を書き換える → 参照されなくなった画像を消す。
+ * ほどく → ファイル名を決める → 上限を確かめる → 前のファイル名を記録する → 書き込む → 定義を書き換える → 参照されなくなった画像を消す。
  * `clear` はほどく・上限確認・書き込みを飛ばす。
  */
 function applyImageEdit<Image extends { readonly base64: string; readonly format: string }>(

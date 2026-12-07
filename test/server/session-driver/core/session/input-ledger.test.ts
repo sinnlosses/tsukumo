@@ -96,7 +96,7 @@ describe("inputLedgerOf", () => {
     expect(EMPTY_INPUT_LEDGER.turnOf(REQUEST)).toBeUndefined()
   })
 
-  it("控えの行の形は、書いた行をそのまま読み戻せ、本文の欄を持たない", () => {
+  it("記録の行の形は、書いた行をそのまま読み戻せ、本文の欄を持たない", () => {
     const line = { kind: "input", uuid: REQUEST, input: "aside", text: "架空の本文" }
 
     expect(inputLedgerLineSchema.parse(line)).toEqual({

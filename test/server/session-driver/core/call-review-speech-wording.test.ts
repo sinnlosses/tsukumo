@@ -36,7 +36,7 @@ function rangedReview(): CallReview {
   const review = createCallReview()
   review.pass(requestEvent())
   review.judgeWorkPlan({
-    phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"],
+    phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"],
     current: 0,
     delegatedRange: { first: 1, count: 2 },
   })

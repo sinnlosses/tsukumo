@@ -10,7 +10,7 @@ import { EXPRESSIONS } from "./sdk-assistant-message.ts"
 // （`listSessions` / `getSessionMessages` を呼ぶのは1つの境界に閉じ込めた側だけ。
 // docs/architecture/overview-and-layer.md「1ファイル = 1つの境界」）。
 
-/** 組み直した出来事だけを取り出す（時刻は見ない）。`ledger` を渡さなければ控えの無いセッションとして組む。 */
+/** 組み直した出来事だけを取り出す（時刻は見ない）。`ledger` を渡さなければ記録の無いセッションとして組む。 */
 export function eventsOf(
   messages: unknown,
   ledger: InputLedger = EMPTY_INPUT_LEDGER,

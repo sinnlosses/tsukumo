@@ -1,7 +1,7 @@
 // タスクに紐付かない作業を main へ送る入口。着手中のタスクが無いか（あれば拒む）→ 作業ツリーが clean か → main を出している作業ツリーが
-// clean か → 受け入れ（`src/`・`scripts/`・`test/` を触る差分なら受け入れ役を起こす）→ `git rebase main` → `pnpm run check --full` → `git merge --ff-only` の順に動く。
-// `--enqueue` は受け入れまでを済ませて送り出しの列に積んで戻り、`--drain` は列の先頭から1件ずつ取り込み・検証・送り出しを打つ。
-// `--drain` は錠で作業ツリーをまたいで1つだけ走り、受け入れ役は起こさず `--enqueue` が残した受け入れの印だけを見る。
+// clean か → レビュー（`src/`・`scripts/`・`test/` を触る差分ならレビュー役を起こす）→ `git rebase main` → `pnpm run check --full` → `git merge --ff-only` の順に動く。
+// `--enqueue` はレビューまでを済ませてマージの列に登録して戻り、`--drain` は列の先頭から1件ずつ取り込み・検証・マージを打つ。
+// `--drain` は錠で作業ツリーをまたいで1つだけ走り、レビュー役は起こさず `--enqueue` が残したレビューの印だけを見る。
 //
 // 使い方:
 //   node scripts/dev/ship.ts [--criteria-file <パス>]
@@ -53,7 +53,7 @@ const ROOT = path.resolve(REPOSITORY_ROOT)
 const ACCEPTOR_DEFINITION_PATH = path.join(ROOT, "vendor/tsukumo-plugins/agents/acceptor.md")
 const REVIEW_MARK_DIRECTORY_NAME = "ship-review"
 const QUEUE_DIRECTORY_NAME = "ship-queue"
-const NO_ACCEPTED_MARK = "受け入れの印が無い。--enqueue で受け入れを通してから積む"
+const NO_ACCEPTED_MARK = "レビューの印が無い。--enqueue でレビューを通してから登録する"
 
 const { values } = parseArgs({
   args: process.argv.slice(2),
@@ -268,7 +268,7 @@ function reviewBeforeShip(worktree: string, runReviewer: () => unknown): ShipRev
 }
 
 function runAcceptorAt(worktree: string): unknown {
-  process.stdout.write("受け入れ役を起こして差分の判定を待つ（数分かかる）\n")
+  process.stdout.write("レビュー役を起こして差分の判定を待つ（数分かかる）\n")
   const agents = parseAgentDefinition(readFileSync(ACCEPTOR_DEFINITION_PATH, "utf8"))
   return runAcceptor(
     worktree,
@@ -349,16 +349,16 @@ function describeFailure(
       return `${primaryBranch} を出している作業ツリーに未コミットの変更がある`
     case "review-rejected":
       return [
-        `REVIEW_REJECTED\t受け入れ役が差し戻した。直してコミットし、打ち直す（差し戻しは ${String(MAX_REJECTIONS)} 回まで）`,
+        `REVIEW_REJECTED\tレビュー役が差し戻した。直してコミットし、打ち直す（差し戻しは ${String(MAX_REJECTIONS)} 回まで）`,
         ...failure.findings.map((finding) => `- ${finding}`),
       ].join("\n")
     case "review-exhausted":
       return [
-        "REVIEW_EXHAUSTED\t差し戻しのあとも受け入れ役が通さなかった。打ち直さず人に報告する",
+        "REVIEW_EXHAUSTED\t差し戻しのあともレビュー役が通さなかった。打ち直さず人に報告する",
         ...failure.findings.map((finding) => `- ${finding}`),
       ].join("\n")
     case "review-unavailable":
-      return `REVIEW_UNAVAILABLE\t受け入れ役の判定が取れなかった: ${failure.reason}`
+      return `REVIEW_UNAVAILABLE\tレビュー役の判定が取れなかった: ${failure.reason}`
     case "rebase-conflict":
       return `git rebase ${primaryBranch} が衝突した（rebase --abort 済み）`
     case "verify-failed":

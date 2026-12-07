@@ -38,7 +38,7 @@ export const QUESTION_BRIEF_TOOL_DESCRIPTION =
 /** `question_brief` の handler が返す文と、差し戻したか。 */
 export type QuestionBriefAnswer = { readonly text: string; readonly isError: boolean }
 
-/** `AskUserQuestion` を積むかの判定。断るときの文はモデルへ返すだけで、ログにもファイルにも書かない。 */
+/** `AskUserQuestion` を登録するかの判定。断るときの文はモデルへ返すだけで、ログにもファイルにも書かない。 */
 export type QuestionBriefing =
   | { readonly kind: "accepted"; readonly briefs: readonly QuestionBrief[] }
   | { readonly kind: "rejected"; readonly message: string }
@@ -60,8 +60,8 @@ export function answerQuestionBriefCall(
 }
 
 /**
- * 届いた質問と預かった添え書きから、積むか断るかを決める。
- * 選択肢が2つ以上の質問に合う添え書きが無ければ断る。そうした質問が無ければ必ず積み、合わない添え書きは捨てる。
+ * 届いた質問と預かった添え書きから、登録するか断るかを決める。
+ * 選択肢が2つ以上の質問に合う添え書きが無ければ断る。そうした質問が無ければ必ず登録し、合わない添え書きは捨てる。
  * 断る文には質問文・ラベル・添え書きの字を入れず、header と数と、印か recommended のどちらが欠けているかだけを言う。
  */
 export function reviewQuestionBriefing(

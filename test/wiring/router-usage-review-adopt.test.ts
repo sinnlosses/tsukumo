@@ -76,7 +76,7 @@ function adoptionsPath(): string {
 }
 
 describe("wireUsageReview の「自分でやった」", () => {
-  it("採用の控えを書き、recorded: true のイベントを返す", () => {
+  it("採用の記録を書き、recorded: true のイベントを返す", () => {
     expect(adopt({ kind: "sdk" }, SELF_PROPOSAL)).toEqual({
       kind: "usage-proposal-adopted",
       key: usageProposalKey(SELF_PROPOSAL),

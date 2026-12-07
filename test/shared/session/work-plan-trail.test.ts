@@ -154,7 +154,7 @@ describe("advanceWorkPlanTrail", () => {
     expect(shapeOf(trail).carried).toEqual([{ times: [at(1)], closedAt: at(40) }])
   })
 
-  it("report のあとに積まれたワークプランの記録があれば、区間はその記録の時刻で閉じる", () => {
+  it("report のあとに登録されたワークプランの記録があれば、区間はその記録の時刻で閉じる", () => {
     const trail = trailOf([
       [requestEvent(), 0],
       [plan(0), 1],
@@ -190,7 +190,7 @@ describe("advanceWorkPlanTrail", () => {
   })
 
   it("範囲を初めて宣言した記録は、範囲の先頭の段が今の段として残り、その段の所要が測れる", () => {
-    const phases = ["架空の計画", "架空の段1", "架空の段2", "架空の受け入れ"]
+    const phases = ["架空の計画", "架空の段1", "架空の段2", "架空のレビュー"]
     const declared = plan(0, phases, { kind: "range", first: 1, count: 2 })
     const trail = trailOf([
       [requestEvent(), 0],

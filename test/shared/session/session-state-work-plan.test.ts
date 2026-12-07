@@ -35,7 +35,7 @@ function workPlanEvent(
 
 describe("applySessionEvent（委譲とワークプラン）", () => {
   const request = requestEvent()
-  const PHASES = ["架空の計画", "架空の段1", "架空の段2", "架空の受け入れ"]
+  const PHASES = ["架空の計画", "架空の段1", "架空の段2", "架空のレビュー"]
   const mainPlan = (current: number, phaseSummary = ""): SessionEvent =>
     workPlanEvent({ phases: PHASES, current, phaseSummary })
   const currentOf = (state: SessionState) => {
@@ -71,7 +71,7 @@ describe("applySessionEvent（委譲とワークプラン）", () => {
 
 describe("applySessionEvent（委譲の返却で進むワークプラン）", () => {
   const request = requestEvent()
-  const PHASES = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+  const PHASES = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"]
   const plan = (current: number, delegatedRange: WorkPlan["delegatedRange"]): SessionEvent =>
     workPlanEvent({
       phases: PHASES,
@@ -90,7 +90,7 @@ describe("applySessionEvent（委譲の返却で進むワークプラン）", ()
     summary,
   })
 
-  it("返却の届いた時刻で、段を済ませたワークプランの記録を積む", () => {
+  it("返却の届いた時刻で、段を済ませたワークプランの記録を登録する", () => {
     const planned = applySessionEvent(
       applySessionEvent(INITIAL_SESSION_STATE, request, 1_000),
       plan(1, RANGE),
@@ -154,7 +154,7 @@ describe("applySessionEvent（委譲の返却で進むワークプラン）", ()
 describe("applySessionEvent（ワークフロースクリプトの写しで進むワークプラン）", () => {
   const request = requestEvent()
   const plan = workPlanEvent({
-    phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
+    phases: ["架空の計画", "架空の実装", "架空のレビュー"],
     phaseIds: ["plan", "impl-1", "accept"],
   })
   const progress = (phaseTitle: string): SessionEvent => ({
@@ -166,7 +166,7 @@ describe("applySessionEvent（ワークフロースクリプトの写しで進�
     },
   })
 
-  it("写しの agent が後ろの段に入ると、届いた時刻で今の段を進めた記録を積み、同じ写しでは積み直さない", () => {
+  it("写しの agent が後ろの段に入ると、届いた時刻で今の段を進めた記録を登録し、同じ写しでは登録し直さない", () => {
     const planned = applySessionEvent(
       applySessionEvent(INITIAL_SESSION_STATE, request, 1_000),
       plan,
@@ -219,7 +219,7 @@ describe("applySessionEvent（report のフェーズの閉じ方とワークプ�
     expect(currentPlan(state)).toMatchObject({ current: 2 })
   })
 
-  it("ワークプランの無い依頼と、前の依頼のワークプランには何も積まない", () => {
+  it("ワークプランの無い依頼と、前の依頼のワークプランには何も登録しない", () => {
     const none = apply(request, reportOf("finished"))
     const previous = apply(request, mainPlan(2), request, reportOf("finished"))
 
@@ -232,7 +232,7 @@ describe("applySessionEvent（ワークプランとレポートの時刻）", ()
   const request = requestEvent()
   const mainPlan = (current: number): SessionEvent =>
     workPlanEvent({
-      phases: ["架空の計画", "架空の実装", "架空の受け入れ"],
+      phases: ["架空の計画", "架空の実装", "架空のレビュー"],
       current,
       phaseSummary: current > 0 && current < 3 ? "架空のまとめ。" : "",
     })

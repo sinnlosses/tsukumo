@@ -23,7 +23,7 @@ export type PostToolUseHookPorts = {
  * matcher の無い `PostToolUse` と `PostToolUseFailure` のフックを1つずつ登録する。
  * どちらも、外部由来の印（`ExternalToolMark`）へサブエージェントの中の呼び出しも含めてツール名を渡し、
  * メインの呼び出しでは見届けた設定（{@link confirmedSettingEvents}）を流し、
- * `hookClock` に控えのあるツールでは PreToolUse のフックからツールが走り始めるまでの所要を `diagnose` へ渡す。
+ * `hookClock` に記録のあるツールでは PreToolUse のフックからツールが走り始めるまでの所要を `diagnose` へ渡す。
  * Claude Code はこのフックが返るのを待ってからツールの結果をモデルへ渡す（`updatedToolOutput` で結果を差し替えられる）ので、
  * 印は結果がモデルへ届くより先に立つ。
  */

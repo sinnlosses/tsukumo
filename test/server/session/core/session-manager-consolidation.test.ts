@@ -97,7 +97,7 @@ describe("createSessionManager", () => {
       stub.emit(TURN_FINISHED)
       expect(consolidation.calls.map((call) => call.packName)).toEqual(["fictional"])
 
-      // 走っているあいだのターンの終わりは捨てる（待ち行列にも積まない）。
+      // 走っているあいだのターンの終わりは捨てる（待ち行列にも登録しない）。
       stub.emit(TURN_FINISHED)
       expect(consolidation.calls).toHaveLength(1)
 

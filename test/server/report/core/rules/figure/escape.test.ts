@@ -153,7 +153,7 @@ describe("図への逃げ（figure-escape）", () => {
     expect(escapeOf(draftOf([[NAME_TABLE]], { preference: "text" }))).toBeUndefined()
   })
 
-  it("差し戻し文は、材料の位置と、当たった材料の直し方だけを言い、図の置き場を名指す", () => {
+  it("差し戻し文は、材料の位置と、当たった材料の直し方だけを言い、図の配置先を名指す", () => {
     const violation = escapeOf(draftOf([[NUMBER_TABLE], [LONG_PROSE]]))
     const text = reportRejectionText(violation === undefined ? [] : [violation])
 

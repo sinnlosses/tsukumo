@@ -70,7 +70,7 @@ export function formatTokenLimitWarning(oversized: readonly OversizedFile[]): st
     "ステージしたファイルが上限のトークン数（1 トークン = 4 バイト）を超えていて、新規か HEAD より大きくなっています。",
     ...lines,
     "",
-    "コミットは止めません。`pnpm run token-limit`（`pnpm run check` の段）が見直しのドラフトに積みます。",
+    "コミットは止めません。`pnpm run token-limit`（`pnpm run check` の段）が見直しのドラフトに登録します。",
   ].join("\n")
 }
 

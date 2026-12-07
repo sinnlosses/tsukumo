@@ -1,5 +1,5 @@
 // あらすじ（雑談と仕事で1つ）の写し。ファイルに触るのはここだけ。
-// 置き場は `~/.tsukumo/chat-summary/<パック名>.summary.json` で、パックごとに1ファイル、`cwd` には依存させない。
+// 保存先は `~/.tsukumo/chat-summary/<パック名>.summary.json` で、パックごとに1ファイル、`cwd` には依存させない。
 // 書き出してよい範囲は `docs/coding-standards.md`「会話内容の扱い」の例外の表が決めている。
 //
 // 何を載せるかの判断はここが決めない。ここが持つのは写しと印の読み書きだけ。
@@ -87,7 +87,7 @@ export function discardChatSummary(
   }
 }
 
-/** 置き場の親（`~/.tsukumo/chat-summary`）。書き込んでよいのはこの下だけ。 */
+/** 保存先の親（`~/.tsukumo/chat-summary`）。書き込んでよいのはこの下だけ。 */
 function chatSummaryDir(): string {
   return tsukumoHomePath("chatSummary")
 }

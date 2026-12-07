@@ -1,4 +1,4 @@
-// 文書が「`src/…ts` の `シンボル`」の形で指している置き場所が、そのファイルに残っているかを照らす純粋関数。
+// 文書が「`src/…ts` の `シンボル`」の形で指している配置先が、そのファイルに残っているかを照らす純粋関数。
 //
 // 拾う形は、パスとシンボルがそれぞれバッククォートで囲まれ、間が「の」と空白だけのものに限る。
 // パスは `src` / `scripts` / `test` 以下の `.ts` / `.tsx`。
@@ -27,7 +27,7 @@ export type SymbolReference = {
   readonly symbol: string
 }
 
-/** 照らした結果、置き場所が見つからなかった参照。 */
+/** 照らした結果、配置先が見つからなかった参照。 */
 export type StraySymbolReference = SymbolReference & {
   /** パスのファイルそのものが読めなかったかどうか。 */
   readonly fileMissing: boolean
@@ -52,7 +52,7 @@ export function findSymbolReferences(sourcePath: string, text: string): SymbolRe
 }
 
 /**
- * 参照のうち、置き場所が見つからないものを返す。`sources` は指された先のパスから本文への対応で、
+ * 参照のうち、配置先が見つからないものを返す。`sources` は指された先のパスから本文への対応で、
  * 無いパスは「ファイルが無い」として返す。
  */
 export function findStraySymbolReferences(
@@ -86,7 +86,7 @@ export function isSymbolCheckedDocument(path: string): boolean {
   )
 }
 
-/** 置き場所が見つからない参照1つを、一覧に出す1行にする。 */
+/** 配置先が見つからない参照1つを、一覧に出す1行にする。 */
 export function formatStraySymbolReference(stray: StraySymbolReference): string {
   const reason = stray.fileMissing ? "ファイルが無い" : "シンボルが無い"
   return `${stray.sourcePath}:${stray.line}: ${stray.targetPath}の${stray.symbol}（${reason}）`

@@ -39,7 +39,7 @@ describe("deleteCharacterPack", () => {
     home: home(),
   })
 
-  /** 画面から作ったのと同じ形のパックを、置き場 `root` の下に置く（定義と立ち絵1枚）。 */
+  /** 画面から作ったのと同じ形のパックを、保存先 `root` の下に置く（定義と立ち絵1枚）。 */
   function writePackUnder(root: string, name: string): string {
     const packDir = join(root, name)
     mkdirSync(packDir, { recursive: true })

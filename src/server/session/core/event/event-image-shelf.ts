@@ -1,4 +1,4 @@
-// 駆動から届いたイベントが指す画像（`report` の画像の部品と、積まれた質問の preview）を置き場へ置く。
+// 駆動から届いたイベントが指す画像（`report` の画像の部品と、登録された質問の preview）を格納先へ置く。
 
 import { drawnLeaves, reportOutline } from "../../../../shared/report/report-outline.ts"
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
@@ -13,7 +13,7 @@ import type { SessionManagerOptions } from "../session-manager-port.ts"
 
 /**
  * 画像を置いて、畳むイベントを返す。`report` は測れた寸法と置けなかったパスを `imageSizes`・`unshelvedImages` に載せたもの、
- * `pending-changed` は積まれた質問に同じ2つを載せたもの、`question-answered` は答え待ちの同じ id の質問の2つを写したもの、ほかは受けたまま。
+ * `pending-changed` は登録された質問に同じ2つを載せたもの、`question-answered` は答え待ちの同じ id の質問の2つを写したもの、ほかは受けたまま。
  * 寸法は同じ `report` のイベントに載せる（別のイベントにすると、束の先頭の1件だけが先に配られ、寸法の無いレポートが描かれる）。
  * `state` は畳む前の姿で、答え待ちに既にある質問は置き直さない。
  */

@@ -231,7 +231,7 @@ describe("knownTaskSummaryOfBeadsIssues の一覧", () => {
     expect(known.omittedClosedCount).toBe(1)
   })
 
-  it("external_ref が https:// の URL のときだけ置き場所にする", () => {
+  it("external_ref が https:// の URL のときだけ保存先にする", () => {
     const [withUrl, withoutUrl, notHttps] = itemsOf([
       issue({ id: "t-1", status: "open", externalRef: "https://example.com/issues/1" }),
       issue({ id: "t-2", status: "open" }),

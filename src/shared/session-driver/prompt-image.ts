@@ -4,11 +4,11 @@
 // 立ち絵は `.svg` を受け付けるが、あちらは画面に描くだけでモデルへは渡らない。
 // こちらの形式は tsukumo の都合ではなく API の天井で、`Base64ImageSource.media_type` が取る4つ（png / jpeg / gif / webp）しか渡せない。
 //
-// 原寸と控えは別の寿命を持つ。
+// 原寸とコピーは別の寿命を持つ。
 // 原寸（`PromptImage.full`）はブラウザのメモリ → WebSocket の1フレーム → サーバのメモリ → SDK の子プロセス、と流れ、サーバのメモリでは直近の数枚だけが棚に残る（棚はディスクに書かない。雑談の画像だけは会話のアーカイブが別に書く）。
-// 記録（`SessionState`）に載るのは控え（`PromptImage.thumbnail`）と、置き場の原寸を指す id だけ（`RecordedPromptImage`）。
+// 記録（`SessionState`）に載るのはコピー（`PromptImage.thumbnail`）と、格納先の原寸を指す id だけ（`RecordedPromptImage`）。
 // 起こし直すと棚は空から始まり、続きからの復元が transcript に残った原寸を棚へ置き直す（ディスクには書かない）。
-// 上限が2つあるのはそのためで、控えのほうが桁違いに小さい。
+// 上限が2つあるのはそのためで、コピーのほうが桁違いに小さい。
 
 import { z } from "zod"
 
@@ -34,13 +34,13 @@ export const MAX_PROMPT_IMAGE_BYTES = 5 * 1024 * 1024
 export const MAX_PROMPT_IMAGE_DATA_URL_LENGTH = maxImageDataUrlLength(MAX_PROMPT_IMAGE_BYTES)
 
 /**
- * 控え1枚（デコード後）の上限。
- * 記録に残り続けるのは控えだけなので、原寸とは別に、桁の違う小さな値で切る（雑談の 100 ターンぶん積んでも記録の大きさが暴れない）。
+ * コピー1枚（デコード後）の上限。
+ * 記録に残り続けるのはコピーだけなので、原寸とは別に、桁の違う小さな値で切る（雑談の 100 ターンぶん登録しても記録の大きさが暴れない）。
  * 縮めるのはブラウザ側で、サーバは加工しない。
  */
 const MAX_PROMPT_IMAGE_THUMBNAIL_BYTES = 256 * 1024
 
-/** 控えの data URL の文字列の上限。 */
+/** コピーの data URL の文字列の上限。 */
 export const MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH = maxImageDataUrlLength(
   MAX_PROMPT_IMAGE_THUMBNAIL_BYTES,
 )
@@ -49,39 +49,39 @@ export const MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH = maxImageDataUrlLength(
 export const MAX_PROMPT_IMAGES = 2
 
 /**
- * 依頼に添える画像1枚。原寸と控えの対で、対のまま `prompt` コマンドに乗る。
- * ここから先で2つは別々の道へ分かれる（原寸はモデルと棚へ、控えは記録へ）。
+ * 依頼に添える画像1枚。原寸とコピーの対で、対のまま `prompt` コマンドに乗る。
+ * ここから先で2つは別々の道へ分かれる（原寸はモデルと棚へ、コピーは記録へ）。
  */
 export type PromptImage = {
   /** 原寸の data URL。モデルへ渡し、あとは棚が直近ぶんだけメモリで持つ。 */
   readonly full: string
-  /** 控え（縮めた絵）の data URL。記録（`SessionState`）に絵として残るのはこちらだけ。 */
+  /** コピー（縮めた絵）の data URL。記録（`SessionState`）に絵として残るのはこちらだけ。 */
   readonly thumbnail: string
 }
 
 /**
- * 記録に載る1枚。置き場の原寸を指す id を持ち、原寸そのものは載らない（`hello` は接続のたびに状態を丸ごと送るので、原寸を載せると数 MiB × 枚数になる）。
- * id が指す原寸は置き場から消えていることがある（そのときは {@link PROMPT_IMAGE_PATH_PREFIX} が 404 を返す）。
+ * 記録に載る1枚。格納先の原寸を指す id を持ち、原寸そのものは載らない（`hello` は接続のたびに状態を丸ごと送るので、原寸を載せると数 MiB × 枚数になる）。
+ * id が指す原寸は格納先から消えていることがある（そのときは {@link PROMPT_IMAGE_PATH_PREFIX} が 404 を返す）。
  *
- * - `sent`: 送ったときにブラウザが作った控えを持つ
- * - `restored`: 続きからの復元で transcript から棚へ置き直した1枚。控えは持たず、ブラウザが置き場の原寸から作り直す（サーバは画像を加工しない）
+ * - `sent`: 送ったときにブラウザが作ったコピーを持つ
+ * - `restored`: 続きからの復元で transcript から棚へ置き直した1枚。コピーは持たず、ブラウザが格納先の原寸から作り直す（サーバは画像を加工しない）
  */
 export type RecordedPromptImage =
   | {
       readonly kind: "sent"
-      /** 置き場の原寸を指す id（{@link promptImageIdSchema}）。 */
+      /** 格納先の原寸を指す id（{@link promptImageIdSchema}）。 */
       readonly id: string
-      /** 控えの data URL。 */
+      /** コピーの data URL。 */
       readonly thumbnail: string
     }
   | {
       readonly kind: "restored"
-      /** 置き場の原寸を指す id（{@link promptImageIdSchema}）。 */
+      /** 格納先の原寸を指す id（{@link promptImageIdSchema}）。 */
       readonly id: string
     }
 
 /**
- * 置き場の原寸を配る経路の接頭辞（`GET /prompt-image/<id>?t=<起動トークン>`）。
+ * 格納先の原寸を配る経路の接頭辞（`GET /prompt-image/<id>?t=<起動トークン>`）。
  * 起動トークンが要る経路で、WebSocket のフレームには原寸を載せない（押したときだけ取りに行く）。
  */
 export const PROMPT_IMAGE_PATH_PREFIX = "/prompt-image/"
@@ -108,7 +108,7 @@ export function parsePromptImage(dataUrl: string): PromptImageSource | undefined
   return toPromptImageSource(dataUrl, MAX_PROMPT_IMAGE_BYTES)
 }
 
-/** data URL を控えの画像1枚として読む。形式の表は原寸と同じで、上限だけが違う（{@link MAX_PROMPT_IMAGE_THUMBNAIL_BYTES}）。 */
+/** data URL をコピーの画像1枚として読む。形式の表は原寸と同じで、上限だけが違う（{@link MAX_PROMPT_IMAGE_THUMBNAIL_BYTES}）。 */
 export function parsePromptImageThumbnail(dataUrl: string): PromptImageSource | undefined {
   return toPromptImageSource(dataUrl, MAX_PROMPT_IMAGE_THUMBNAIL_BYTES)
 }

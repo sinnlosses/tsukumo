@@ -14,11 +14,11 @@ const ADOPTION = {
 } as const satisfies UsageProposalAdoption
 
 describe("usageAdoptionLines", () => {
-  it("控えが無ければ行を出さない", () => {
+  it("記録が無ければ行を出さない", () => {
     expect(usageAdoptionLines([])).toEqual([])
   })
 
-  it("断り書きの1行のあと、識別子・検証指標の名前と単位・日数を控えごとに1行で並べる", () => {
+  it("断り書きの1行のあと、識別子・検証指標の名前と単位・日数を記録ごとに1行で並べる", () => {
     const lines = usageAdoptionLines([
       ADOPTION,
       { ...ADOPTION, kind: "model-choice", target: "sonnet", days: 14 },

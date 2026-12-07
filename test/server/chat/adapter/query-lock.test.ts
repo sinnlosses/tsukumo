@@ -10,7 +10,7 @@ const KEY = "fictional-key"
 
 const dir = useTempDir("query-lock")
 
-/** 鍵ごとの錠のパス（本物の置き場の代わりに一時ディレクトリの下）。 */
+/** 鍵ごとの錠のパス（本物の保存先の代わりに一時ディレクトリの下）。 */
 function pathOf(key: string): string {
   return join(dir(), key, "query.lock")
 }

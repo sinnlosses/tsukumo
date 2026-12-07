@@ -1,4 +1,4 @@
-// セッションの中で起きた出来事（`SessionEvent`）の語彙。`kind` ごとの doc コメントが契約の置き場。
+// セッションの中で起きた出来事（`SessionEvent`）の語彙。`kind` ごとの doc コメントが契約の配置先。
 // ここは型だけで、SDK のメッセージからの変換（SDK の形に結び付いた外部由来の値の検証）は駆動の側が持つ。
 // 会話の内容がイベントに入るので、外に出さない・複製しない・ログに出さない。
 
@@ -77,7 +77,7 @@ export type SessionEvent =
   /**
    * 利用者が送った依頼。ターンの境目になる（駆動側が送信時に起こす）。
    *
-   * `images` は添えた画像の控えと、置き場の原寸を指す id の組（添えていなければ空）。
+   * `images` は添えた画像のコピーと、格納先の原寸を指す id の組（添えていなければ空）。
    * 原寸はここに載らない（原寸はモデルへ渡り、あとは棚が直近ぶんだけメモリで持つ）。
    */
   | {
@@ -99,7 +99,7 @@ export type SessionEvent =
   /**
    * 記録を持たないターンの始まり（キャラクターから話しかけてもらう）。
    * `request` と同じくターンの境目になるが、文面を持たない（送った一言はログにも記録にも残さないので、イベントにも載せない）。
-   * 落とすのは組み立ての側ではなくここで、記録に積まないので、雑談のログにもメインビューにも会話のアーカイブにも初めから流れようが無い。
+   * 落とすのは組み立ての側ではなくここで、記録に登録しないので、雑談のログにもメインビューにも会話のアーカイブにも初めから流れようが無い。
    */
   | { readonly kind: "turn-started" }
   /**
@@ -121,7 +121,7 @@ export type SessionEvent =
   | SpeechCountedEvent
   | ReportEvent
   | DelegateEvent
-  /** 答え待ちの列が変わった（積まれた・解決した）。 */
+  /** 答え待ちの列が変わった（登録された・解決した）。 */
   | { readonly kind: "pending-changed"; readonly pending: readonly PendingAsk[] }
   /**
    * 自動判定に呼び出しが拒否された（SDK の `PermissionDenied` フック。サブエージェントの中の呼び出しも含む）。
@@ -136,7 +136,7 @@ export type SessionEvent =
    *
    * `answers[i]` は `questions[i]` に対する答え（{@link QuestionAnswer}。選んだか任せたか）。
    * 質問文も答えも会話の内容なので、ログに出さない・外へ出さない。
-   * `toolUseId` は答え待ちのときの `PendingAsk` の `id` と同じで、preview と添え書きの図の画像の置き場の鍵になる。
+   * `toolUseId` は答え待ちのときの `PendingAsk` の `id` と同じで、preview と添え書きの図の画像の格納先の鍵になる。
    *
    * `briefs` は答え待ちのときの添え書き（無ければ空）。
    * `imageSizes`・`unshelvedImages` は駆動が空で流し、セッションの管理が答え待ちの同じ id の質問から写す。
@@ -205,7 +205,7 @@ export type RestoredEvent = {
   readonly time: { readonly kind: "known"; readonly at: number } | { readonly kind: "unknown" }
   /**
    * 依頼・脇の話に添えてあった原寸の data URL（transcript から読み戻したもの。ほかの出来事では空）。
-   * 組み直した時点では棚の id がまだ無いので `event.images` は空で、置き場に置いて写すのは受け手。
+   * 組み直した時点では棚の id がまだ無いので `event.images` は空で、格納先に置いて写すのは受け手。
    */
   readonly promptImages: readonly string[]
 }

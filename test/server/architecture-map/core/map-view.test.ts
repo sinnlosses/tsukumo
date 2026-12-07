@@ -151,7 +151,7 @@ describe("mapViewOf の意図したエッジの理由", () => {
   })
 })
 
-describe("mapViewOf の置き場", () => {
+describe("mapViewOf の配置先", () => {
   it("箱に paths と子の数 childCount が載り、外の世界の箱は paths が空で childCount が無い", () => {
     const { view } = viewOfLevel(1)
     const app = view.boxes.find((box) => box.id === "app")

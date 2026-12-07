@@ -9,7 +9,7 @@ import { apply } from "../../fixture/session-state.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
 
 describe("applySessionEvent", () => {
-  it("turn-started はターンを始めるが、記録を1件も積まない（話しかけてもらった一言を残さない）", () => {
+  it("turn-started はターンを始めるが、記録を1件も登録しない（話しかけてもらった一言を残さない）", () => {
     const spoken = apply(requestEvent("ダミーの依頼"), {
       kind: "speech",
       text: "いくよ！",
@@ -164,7 +164,7 @@ describe("applySessionEvent", () => {
     ])
   })
 
-  it("finishedTurnCount は turn が running に戻っても前の値のまま、次の turn-finished で進む（サイドバーの使用量の行・トークン消費の画面の取り直しの合図。受け入れの確認で見つかった不具合の再現）", () => {
+  it("finishedTurnCount は turn が running に戻っても前の値のまま、次の turn-finished で進む（サイドバーの使用量の行・トークン消費の画面の取り直しの合図。レビューの確認で見つかった不具合の再現）", () => {
     expect(INITIAL_SESSION_STATE.finishedTurnCount).toBe(0)
 
     // 時刻はすべて同じにする（凍らせたサーバの時計の下でもターンごとに違う値になること）。

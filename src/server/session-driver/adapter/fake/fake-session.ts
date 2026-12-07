@@ -28,7 +28,7 @@ const sceneNameSchema = z
 
 /**
  * 疑似セッションの1手。`afterMs` はその場面の始まりからの経過（前の手からの差分ではない）。
- * `waitForAnswer` が true の手は、それまでに積んだ答え待ちがすべて答えられるまで流さず、`afterMs` を答えが届いた時点（先に届いていればその手に着いた時点）からの経過として数える。
+ * `waitForAnswer` が true の手は、それまでに登録した答え待ちがすべて答えられるまで流さず、`afterMs` を答えが届いた時点（先に届いていればその手に着いた時点）からの経過として数える。
  * 続く手の `afterMs` も、その手が流れた時点を0とする経過になる。
  */
 const fakeSessionStepSchema = z.object({

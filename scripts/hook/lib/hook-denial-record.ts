@@ -1,7 +1,7 @@
 // hook が拒んだ回数の記録。時刻・hook の名前・規則のキー・誰の呼び出しかだけを残す。
 // コマンドの全文・パス・会話の中身は入れない。
 //
-// 置き場は共有の git dir の `hook-denials/<年-月>.jsonl`（作業ツリーをまたいで1つ。コミットしない）。
+// 保存先は共有の git dir の `hook-denials/<年-月>.jsonl`（作業ツリーをまたいで1つ。コミットしない）。
 // 書き込みの失敗は黙って握りつぶす。hook の終了コードと stderr を変えないため。
 
 import { appendFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs"
@@ -50,7 +50,7 @@ export function recordHookDenial(denial: Omit<HookDenial, "at">): void {
   }
 }
 
-/** `since` 以降の記録。読めない行・置き場が無いときは含めない。 */
+/** `since` 以降の記録。読めない行・保存先が無いときは含めない。 */
 export function readHookDenials(since: Temporal.Instant): readonly RecordedHookDenial[] {
   try {
     const directory = denialDirectory()

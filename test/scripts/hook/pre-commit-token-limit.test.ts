@@ -57,7 +57,7 @@ async function warns(cwd: string = repo): Promise<string> {
 }
 
 describe("新規のファイル", () => {
-  test("24,001 バイトは止めずに、理由と積み先を stderr に出す", async () => {
+  test("24,001 バイトは止めずに、理由と登録先を stderr に出す", async () => {
     put("big.txt", 24001)
     await stage()
 

@@ -163,7 +163,7 @@ describe("phaseDurations", () => {
   })
 
   it("同じ名前の段が並んでも、何番目かで分けて測る", () => {
-    const delegated = ["計画", "実装", "実装", "受け入れ"]
+    const delegated = ["計画", "実装", "実装", "レビュー"]
 
     expect(
       phaseDurations(
@@ -180,7 +180,7 @@ describe("phaseDurations", () => {
       row("1/4 計画", known(5), known(0)),
       row("2/4 実装", known(15), known(5)),
       row("3/4 実装", known(10), known(20)),
-      row("4/4 受け入れ", known(1), known(30)),
+      row("4/4 レビュー", known(1), known(30)),
     ])
   })
 

@@ -1,4 +1,4 @@
-// 受け入れ・取り込み・検証・送り出しの順序とやり直しの上限という概念を持つ。`git`・`pnpm run check`
+// レビュー・取り込み・検証・マージの順序とやり直しの上限という概念を持つ。`git`・`pnpm run check`
 // そのものは呼ばず、呼び出し元が渡す `ShipPlanHooks` だけを呼ぶ。
 
 import type { ShipReviewOutcome } from "./ship-review.ts"
@@ -30,7 +30,7 @@ const DEFAULT_MAX_RETRIES = 2
 
 /**
  * {@link ShipPlanHooks} を決まった順で呼び、`--ff-only` が先回りで落ちたら `maxRetries` 回まで
- * 取り込みと検証をやり直す。受け入れはやり直しに含めず、最初に1回だけ呼ぶ。 */
+ * 取り込みと検証をやり直す。レビューはやり直しに含めず、最初に1回だけ呼ぶ。 */
 export function runShipPlan(
   hooks: ShipPlanHooks,
   maxRetries: number = DEFAULT_MAX_RETRIES,

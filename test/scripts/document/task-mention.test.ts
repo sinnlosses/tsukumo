@@ -30,7 +30,7 @@ const GH_PLAIN_NUMBER = 4321
 const REQUIREMENTS_PATH = "docs/requirements.md"
 
 describe("findTaskMentions", () => {
-  test("`T-` に3桁以上の数字が続く並びを拾い、行と置き場所（`//` コメント）を添える", () => {
+  test("`T-` に3桁以上の数字が続く並びを拾い、行と位置（`//` コメント）を添える", () => {
     expect(findTaskMentions("src/sample.ts", `前置き\n// ${SAMPLE_ID} を直した\n`)).toEqual([
       { sourcePath: "src/sample.ts", line: 2, id: SAMPLE_ID, context: "comment" },
     ])

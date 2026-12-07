@@ -47,7 +47,7 @@ const mapViewBoxSchema = z.object({
   hasChildren: z.boolean(),
   /** 子の箱の数。外の世界の箱と、前のレポートの図には無い。 */
   childCount: z.number().int().min(0).optional(),
-  /** 置き場（ファイルの glob）。外の世界の箱は空。 */
+  /** 配置先（ファイルの glob）。外の世界の箱は空。 */
   paths: z.array(z.string()).readonly(),
   /** paths を、ほかのモジュールと重ならないディレクトリの再帰の glob に畳んだもの。前のレポートの図には無い。 */
   foldedPaths: z.array(z.string()).readonly().optional(),

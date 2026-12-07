@@ -1,5 +1,5 @@
 // タスクの台帳（月ごとの JSONL）から、地図の作り手へ渡す成果の入力を作る。台帳の形を知るのはこのファイルだけ。
-// 台帳が無い・読めない・受け入れの回の記録が無いときは入力なし（undefined）で返し、例外にしない。
+// 台帳が無い・読めない・レビューの回の記録が無いときは入力なし（undefined）で返し、例外にしない。
 
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -55,7 +55,7 @@ function readAcceptRounds(ledgerDirectory: string): AcceptRound[] {
   return rows
 }
 
-/** 受け入れの回の行なら1件、それ以外は空。 */
+/** レビューの回の行なら1件、それ以外は空。 */
 function parseAcceptRound(line: string): AcceptRound[] {
   if (line.trim() === "") {
     return []

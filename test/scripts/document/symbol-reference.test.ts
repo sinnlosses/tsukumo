@@ -9,12 +9,12 @@ import {
 } from "../../../scripts/document/symbol-reference.ts"
 import { REPOSITORY_ROOT } from "../../../scripts/shared/repository-root.ts"
 
-// 文書が「`パス` の `シンボル`」で指している置き場所が、そのファイルに残っているかを0件に保つ。
-// 関数や定数を別のファイルへ移したときに、文書に残った旧い置き場所をここで知る。
+// 文書が「`パス` の `シンボル`」で指している配置先が、そのファイルに残っているかを0件に保つ。
+// 関数や定数を別のファイルへ移したときに、文書に残った旧い配置先をここで知る。
 // 拾う形と照合の強さは `findSymbolReferences` の冒頭に書いてある。
 // 一覧を見るだけなら `node scripts/document/find-stray-reference.ts`。
 
-describe("文書が指すシンボルの置き場所", () => {
+describe("文書が指すシンボルの配置先", () => {
   it("`パス` の `シンボル` を行番号つきで拾う", () => {
     expect(findSymbolReferences("note.md", "前\n`src/a.ts` の `foo` を見る")).toEqual([
       { sourcePath: "note.md", line: 2, targetPath: "src/a.ts", symbol: "foo" },
@@ -51,7 +51,7 @@ describe("文書が指すシンボルの置き場所", () => {
     ])
   })
 
-  it("記録の置き場は対象外で、正典・README.md・AGENTS.md・規約は対象", () => {
+  it("記録の配置先は対象外で、正典・README.md・AGENTS.md・規約は対象", () => {
     expect(
       [
         "docs/history/decision.md",

@@ -1,5 +1,5 @@
 // 診断ログ。ファイルに触るのはここだけ。
-// 置き場は `~/.tsukumo/diagnostic/<YYYY-MM-DD>.jsonl` で、日付だけで分け、`cwd` には依存させない。
+// 保存先は `~/.tsukumo/diagnostic/<YYYY-MM-DD>.jsonl` で、日付だけで分け、`cwd` には依存させない。
 // 行の形と、書いてよいものの線は `DiagnosticRecord` が持つ。
 //
 // 書けなくても・読めなくても・消せなくても例外を投げない。壊れた行・版が違う行は読まずに1行ずつ落とす。
@@ -30,7 +30,7 @@ export function diagnosticDir(): string {
 }
 
 /**
- * 記録の読み書きの関数を作る。`root` は置き場（既定は {@link diagnosticDir}）。
+ * 記録の読み書きの関数を作る。`root` は保存先（既定は {@link diagnosticDir}）。
  * 1つの口を日をまたいで使い回せる（件ごとに `at` から行き先を組み立てる）。
  */
 export function createDiagnosticLog(

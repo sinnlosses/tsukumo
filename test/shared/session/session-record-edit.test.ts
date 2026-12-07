@@ -140,7 +140,7 @@ describe("applySessionEvent（変更のラベル）", () => {
     mixed: true,
   }
 
-  it("report の記録は札が none で積まれ、同じ toolUseId の report-change-summary で数に差し替わる", () => {
+  it("report の記録は札が none で登録され、同じ toolUseId の report-change-summary で数に差し替わる", () => {
     const reported = apply(REQUEST, reportEvent({ toolUseId: "toolu_r1" }))
     expect(reported.records.at(-1)).toMatchObject({ changeSummary: { kind: "none" } })
 

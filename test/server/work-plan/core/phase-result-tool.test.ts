@@ -8,7 +8,7 @@ import {
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 
-const PHASES = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+const PHASES = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"]
 
 function plannedReview() {
   const review = createCallReview()

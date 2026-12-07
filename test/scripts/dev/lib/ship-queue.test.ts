@@ -1,4 +1,4 @@
-// 送り出しの列を一時ディレクトリの実物のファイルで、積む・先頭から送る・落ちた記録・錠・受け入れの門を検証する。
+// マージの列を一時ディレクトリの実物のファイルで、登録する・先頭から送る・落ちた記録・錠・レビューの門を検証する。
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
@@ -42,7 +42,7 @@ describe("ship-queue", () => {
   }
 
   describe("createShipQueue", () => {
-    test("枝を1件1ファイルで積み、積んだ順に返す", () => {
+    test("枝を1件1ファイルで登録し、登録した順に返す", () => {
       const queue = queueAt()
       expect(queue.enqueue("feature/b")).toBe("queued")
       expect(queue.enqueue("a")).toBe("queued")
@@ -50,21 +50,21 @@ describe("ship-queue", () => {
       expect(readdirSync(tempDir()).filter((name) => name.endsWith(".entry"))).toHaveLength(2)
     })
 
-    test("同じ枝は2度積まない", () => {
+    test("同じ枝は2度登録しない", () => {
       const queue = queueAt()
       queue.enqueue("a")
       expect(queue.enqueue("a")).toBe("already-queued")
       expect(queue.entries()).toHaveLength(1)
     })
 
-    test("同じ時刻に積んでもファイルが重ならない", () => {
+    test("同じ時刻に登録してもファイルが重ならない", () => {
       const queue = createShipQueue(tempDir(), () => 5)
       queue.enqueue("a")
       queue.enqueue("b")
       expect(queue.entries().map((entry) => entry.branch)).toEqual(["a", "b"])
     })
 
-    test("置き場がまだ無ければ空の列", () => {
+    test("保存先がまだ無ければ空の列", () => {
       expect(createShipQueue(join(tempDir(), "missing"), () => 0).entries()).toEqual([])
     })
   })
@@ -82,13 +82,13 @@ describe("ship-queue", () => {
       }
     }
 
-    test("受け入れが通ってから積む", () => {
+    test("レビューが通ってから登録する", () => {
       const calls: string[] = []
       expect(enqueueAfterReview(hooks({}, calls))).toEqual({ outcome: "queued" })
       expect(calls).toEqual(["hasOpenClaim", "isOwnWorktreeClean", "review", "enqueue"])
     })
 
-    test("受け入れ役が差し戻したら積まない", () => {
+    test("レビュー役が差し戻したら登録しない", () => {
       const calls: string[] = []
       const result = enqueueAfterReview(
         hooks({ review: () => ({ kind: "rejected", findings: ["x"] }) }, calls),
@@ -97,7 +97,7 @@ describe("ship-queue", () => {
       expect(calls).not.toContain("enqueue")
     })
 
-    test("未コミットの変更があれば受け入れ役を起こさない", () => {
+    test("未コミットの変更があればレビュー役を起こさない", () => {
       const calls: string[] = []
       expect(enqueueAfterReview(hooks({ isOwnWorktreeClean: () => false }, calls))).toEqual({
         outcome: "own-worktree-dirty",
@@ -155,7 +155,7 @@ describe("ship-queue", () => {
       expect(readRecords()).toEqual([{ at: AT, branch: "a", ...flaky }])
     })
 
-    test("送っている間に積まれた枝も同じ drain が送る", () => {
+    test("送っている間に登録された枝も同じ drain が送る", () => {
       const queue = queueAt()
       queue.enqueue("a")
       const order: string[] = []
@@ -174,7 +174,7 @@ describe("ship-queue", () => {
       expect(order).toEqual(["a", "b"])
     })
 
-    test("錠を放した直後に積まれた枝も、取り直して送る", () => {
+    test("錠を放した直後に登録された枝も、取り直して送る", () => {
       const queue = queueAt()
       queue.enqueue("a")
       const order: string[] = []

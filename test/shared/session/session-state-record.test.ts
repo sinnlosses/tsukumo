@@ -230,7 +230,7 @@ describe("applySessionEvent（API の不調と失敗）", () => {
     expect(state.apiTrouble.kind).toBe("retrying")
   })
 
-  it("API のエラーで失敗したターンは、届いたエラーの種類を理由にして記録の末尾に積む", () => {
+  it("API のエラーで失敗したターンは、届いたエラーの種類を理由にして記録の末尾に登録する", () => {
     const state = applySessionEvent(
       apply(REQUEST, { kind: "api-error", error: "rate_limit" }),
       FAILED_BY_API,
@@ -276,7 +276,7 @@ describe("applySessionEvent（API の不調と失敗）", () => {
     expect(state.turn).toMatchObject({ kind: "finished", ending: { kind: "ended" } })
   })
 
-  it("中断は失敗にせず、記録の末尾に中断の印を1つだけ積む", () => {
+  it("中断は失敗にせず、記録の末尾に中断の印を1つだけ登録する", () => {
     const state = apply(REQUEST, { kind: "turn-finished", outcome: { kind: "interrupted" } })
 
     expect(state.records.some((record) => record.kind === "turn-failure")).toBe(false)
@@ -284,7 +284,7 @@ describe("applySessionEvent（API の不調と失敗）", () => {
     expect(state.turn).toMatchObject({ kind: "finished", ending: { kind: "ended" } })
   })
 
-  it("完了では中断の印を積まず、失敗では失敗の理由だけを積む", () => {
+  it("完了では中断の印を登録せず、失敗では失敗の理由だけを登録する", () => {
     const completed = apply(REQUEST, { kind: "turn-finished", outcome: { kind: "completed" } })
     const failed = apply(REQUEST, {
       kind: "turn-finished",

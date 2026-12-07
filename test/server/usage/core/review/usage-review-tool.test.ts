@@ -121,7 +121,7 @@ function submission(overrides: Partial<UsageReviewSubmission> = {}): UsageReview
 describe("usage_review_stage の戻り値", () => {
   it.each<[string, Parameters<typeof intakeFor>[0], ReadUsageDiagnosis | undefined]>([
     ["一度も見送っていない", {}, undefined],
-    ["採用の控えが無い", { adoptions: adoptionsOf(() => []) }, undefined],
+    ["採用の記録が無い", { adoptions: adoptionsOf(() => []) }, undefined],
     ["診断が取れない", {}, async () => ({ kind: "unavailable" })],
   ])('%s ときは、どの段でも "ok" だけ', async (_name, options, readDiagnosis) => {
     const { intake } = intakeFor(options)
@@ -162,7 +162,7 @@ describe("usage_review_stage の戻り値", () => {
     expect(lines.at(-1)).toBe("- 要因 always_on_context: 34%（80 件）")
   })
 
-  it("採用の控えは model に入ったときに1回だけ読み、model の戻り値にだけ見送り・タスク運用なしの行のあとに並べる", async () => {
+  it("採用の記録は model に入ったときに1回だけ読み、model の戻り値にだけ見送り・タスク運用なしの行のあとに並べる", async () => {
     let reads = 0
     const { intake } = intakeFor({
       dismissed: [usageProposalKey(DISMISSED_PROPOSAL)],
@@ -236,7 +236,7 @@ describe("採用した提案の効果（usage_review_result）", () => {
     return { verdict, events, removed }
   }
 
-  it("渡した控えすべてに効果があれば受け付け、採用時の値は控えの値になり、控えを外す", async () => {
+  it("渡した記録すべてに効果があれば受け付け、採用時の値は記録の値になり、記録を外す", async () => {
     const { verdict, events, removed } = await submitAfterModel({
       effects: [
         reading(ADOPTED),
@@ -271,7 +271,7 @@ describe("採用した提案の効果（usage_review_result）", () => {
   it.each<[string, Partial<UsageReviewSubmission>, string]>([
     ["効果が足りない", { effects: [reading(ADOPTED)] }, "効果が `effects` に無いものが1件ある"],
     [
-      "控えに無い識別子",
+      "記録に無い識別子",
       {
         effects: [reading(ADOPTED), reading(ADOPTED_2), reading({ ...ADOPTED, target: "x" })],
       },
@@ -288,14 +288,14 @@ describe("採用した提案の効果（usage_review_result）", () => {
       "に無い・重なっている・日数が行と違うものが1件ある",
     ],
     [
-      "控えに在る識別子の提案が proposals に入っている",
+      "記録に在る識別子の提案が proposals に入っている",
       {
         proposals: [{ ...KEPT_PROPOSAL, kind: "unused-mcp", target: "example-server" }],
         effects: [reading(ADOPTED), reading(ADOPTED_2)],
       },
       "採用した提案と同じ識別子の提案が1件入っている",
     ],
-  ])("%s ときは差し戻し、控えは外さない", async (_name, overrides, reason) => {
+  ])("%s ときは差し戻し、記録は外さない", async (_name, overrides, reason) => {
     const { verdict, removed } = await submitAfterModel(overrides)
 
     expect(verdict.kind === "rejected" ? verdict.text : "").toContain(reason)
@@ -364,7 +364,7 @@ describe("提案の欄の条（usage_review_result の差し戻し）", () => {
       "- `title` / `basis` / `action` / `loss` / `source.value` / `estimate.reason` のどれかが空の提案が3件ある。空の欄に中身を書く（失うものが無ければ `loss` は「なし」）",
     ],
     [
-      "控えを渡していない見直しで効果（effects）が入っていれば、控えに無い効果として",
+      "記録を渡していない見直しで効果（effects）が入っていれば、記録に無い効果として",
       { effects: [{ kind: "memory-file", target: "", days: 7, currentValue: 1 }] },
       "- `effects` に、渡した採用した提案に無い・重なっている・日数が行と違うものが1件ある。`effects` に入れる提案は `usage_review_stage` の戻り値に並んだ採用した提案すべてで、日数は行の日数と同じにする。測れない指標は `currentValue` を省く",
     ],

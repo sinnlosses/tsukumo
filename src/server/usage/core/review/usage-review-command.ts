@@ -19,7 +19,7 @@ export type UsageReviewCommandPorts = {
    * 書き込みは失敗しても投げない口なので、返すイベントは常に1つ。
    */
   readonly dismissUsageProposal: (dismissal: UsageProposalKeyInput) => SessionEvent
-  /** 「自分でやった」の提案を採用の控えに書き、`usage-proposal-adopted` を返す。書かなかったときもイベントは1つ。 */
+  /** 「自分でやった」の提案を採用の記録に書き、`usage-proposal-adopted` を返す。書かなかったときもイベントは1つ。 */
   readonly adoptUsageProposal: (adoption: FoundUsageProposal) => SessionEvent
   readonly runner: Pick<UsageReviewRunner, "startReview" | "runProposal" | "interrupt">
 }

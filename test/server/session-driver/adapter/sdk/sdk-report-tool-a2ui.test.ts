@@ -53,7 +53,7 @@ const picture = (id: string) => ({
 const optionCompare = (id: string, values: readonly string[]) => ({
   id,
   component: "OptionCompare",
-  title: "架空の置き場の2案",
+  title: "架空の保存先の2案",
   options: [
     { name: "架空の案A", summary: "架空の要旨", verdict: "recommend" },
     { name: "架空の案B", summary: "架空の要旨" },
@@ -282,7 +282,7 @@ describe("a2ui の report の受理と差し戻し", () => {
 
     expect(reply.isError).toBe(false)
     expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
-      { component: "OptionCompare", title: "架空の置き場の2案" },
+      { component: "OptionCompare", title: "架空の保存先の2案" },
     ])
   })
 

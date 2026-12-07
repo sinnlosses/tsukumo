@@ -57,7 +57,7 @@ export type FakeDriverOptions = {
 
 /**
  * fake driver を起こす。最初のビューが繋がったら `opening` の場面を流し始め、`prompt()` のたびに次の場面を流す。
- * 答え待ち（`pending-changed`）も疑似セッションから積まれ、`answer()` で解けて次の `pending-changed` が流れる（本物の `canUseTool` と同じ見え方になる）。
+ * 答え待ち（`pending-changed`）も疑似セッションから登録され、`answer()` で解けて次の `pending-changed` が流れる（本物の `canUseTool` と同じ見え方になる）。
  *
  * `options.scene` に名前があれば、その場面を `opening` の続きとして流し、次の `prompt()` はその次の場面から続く。
  */
@@ -67,7 +67,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
   let closed = false
   let ended = false
   let pending: readonly PendingAsk[] = []
-  // 疑似セッションが積んだ自動判定の拒否の id。答えると下げるだけで、モデルへの知らせも一度だけの許可の印も無い。
+  // 疑似セッションが登録した自動判定の拒否の id。答えると下げるだけで、モデルへの知らせも一度だけの許可の印も無い。
   let denials: readonly string[] = []
   // いま動いているモデルと許可モード。起こした既定から始まり、`setModel` / `setPermissionMode` で変わる（本物は SDK が持つ値で、ここはその代わり）。
   let model: string = options.sessionDefault.model
@@ -230,7 +230,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
 
   return {
     prompt: (text, images, opening, target) => {
-      // 疑似セッションを流すだけの駆動でも、控えと id だけを記録へ渡すのは本物と同じ。
+      // 疑似セッションを流すだけの駆動でも、コピーと id だけを記録へ渡すのは本物と同じ。
       emit(promptOpeningEvent(opening, text, recordedPromptImages(images), target))
       playNextTurn()
     },

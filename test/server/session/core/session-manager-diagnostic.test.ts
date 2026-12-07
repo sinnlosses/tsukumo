@@ -85,7 +85,7 @@ describe("createSessionManager", () => {
       expect(sessionEventEntries(entries).map((entry) => entry.generation)).toEqual([1, 2])
     })
 
-    it("閉じるときは間隔を待たずに積んだぶんを書く", () => {
+    it("閉じるときは間隔を待たずに登録したぶんを書く", () => {
       const { manager, stub, entries } = startDiagnosticManagerWithStub()
 
       stub.emit({ kind: "turn-started" })

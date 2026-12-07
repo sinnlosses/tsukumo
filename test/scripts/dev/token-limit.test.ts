@@ -1,6 +1,6 @@
 // `--staged` が、cwd の git のステージだけを検査することを、入口を実際に起こして確かめる。
 // pre-commit の入口はこれを呼ぶだけなので、警告の細部は pre-commit の入口のテストが確かめる。
-// `--staged` なしは自分の作業ツリーを測ってドラフトを積むため、ここでは起こさない（`pnpm run token-limit` が毎回走らせる）。
+// `--staged` なしは自分の作業ツリーを測ってドラフトを登録するため、ここでは起こさない（`pnpm run token-limit` が毎回走らせる）。
 
 import { mkdirSync, writeFileSync } from "node:fs"
 import { join } from "node:path"

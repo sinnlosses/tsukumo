@@ -64,7 +64,7 @@ type RememberedState = StoredGearPreferences & {
 /**
  * 覚えた名前を読む。ファイルが無い・JSON が壊れている・形が違うときは undefined（呼び出し側が同梱の既定へ落ちる）。
  * 指すパックが一覧に無いかどうかは呼び出し側の判断で、ここでは確かめない。
- * `path` で差し替えられるのは置き場所だけ（テストがホームを汚さないため）。
+ * `path` で差し替えられるのは保存先だけ（テストがホームを汚さないため）。
  */
 export function readRememberedCharacter(path: string = defaultStatePath()): string | undefined {
   return readState(path).character

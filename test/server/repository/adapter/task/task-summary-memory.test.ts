@@ -98,7 +98,7 @@ describe("タスク一覧の記憶", () => {
     expect(readTaskSummaryMemory("/work/a", memoryPath())).toBeUndefined()
   })
 
-  it("書けない置き場でも例外を投げない", () => {
+  it("書けない保存先でも例外を投げない", () => {
     const blocked = join(root(), "blocked")
     writeFileSync(blocked, "ファイル")
 

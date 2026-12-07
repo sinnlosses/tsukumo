@@ -94,7 +94,7 @@ const LEAD_PART_USES = {
   claims: "問いごとの所見と出どころは、全部の項目に question を書いた Claims",
   haltPoint: "途中で停止した位置・原因・残したものと戻したもの・再開の条件は HaltPoint",
   taskGraph:
-    "登録したタスクの依存と着手の順は TaskGraph（題と状態は置き場から描く。書くのは ID と依存の対だけ）",
+    "登録したタスクの依存と着手の順は TaskGraph（題と状態は保存先から描く。書くのは ID と依存の対だけ）",
 } as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>
 
 /**

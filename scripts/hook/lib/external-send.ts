@@ -7,7 +7,7 @@ import { baseName, parseShellCommand, stripPrefixes } from "./shell-command.ts"
 import type { ShellWord } from "./shell-command.ts"
 
 const REFUSAL = `外へ送る操作（GitHub への書き込み・push）は人の承認が要る。
-委譲先では打たず、何を送りたいかを報告に書いてメインに預けること（一覧は docs/coding-standards/external-send.md）。`
+委譲先では打たず、何を送りたいかを報告に書いてメインに委譲すること（一覧は docs/coding-standards/external-send.md）。`
 
 const GH_WRITE_GROUPS: ReadonlySet<string> = new Set([
   "issue",

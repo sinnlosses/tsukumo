@@ -73,7 +73,7 @@ export type PruneItem = {
   readonly outcome: "removed" | "would-remove" | "kept-no-current"
 }
 
-/** ホームの下の、移行が触る置き場。 */
+/** ホームの下の、移行が触る保存先。 */
 export function migrationPlace(home: string): MigrationPlace {
   return {
     summaryRoot: tsukumoHomePath("chatSummary", home),
@@ -81,7 +81,7 @@ export function migrationPlace(home: string): MigrationPlace {
   }
 }
 
-/** あらすじの置き場にあるパックを順に移す。`dryRun` なら何も書かず、書くはずだった内容の報告だけを返す。 */
+/** あらすじの保存先にあるパックを順に移す。`dryRun` なら何も書かず、書くはずだった内容の報告だけを返す。 */
 export function migrateChatSummaries(
   place: MigrationPlace,
   dryRun: boolean,
@@ -235,7 +235,7 @@ function readCurrent(place: MigrationPlace, pack: CharacterPackName): StoredSumm
   return parsed.success ? parsed.data : undefined
 }
 
-/** あらすじの置き場のファイル名から、パック名を重複なしで並べる。 */
+/** あらすじの保存先のファイル名から、パック名を重複なしで並べる。 */
 function summaryPackNames(summaryRoot: string): readonly CharacterPackName[] {
   const names = entryNames(summaryRoot).flatMap((fileName) => {
     const suffix = [CURRENT_SUFFIX, LEGACY_TOPICS_SUFFIX, LEGACY_BODY_SUFFIX].find((candidate) =>

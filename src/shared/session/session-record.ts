@@ -87,8 +87,8 @@ export function recordTimeAt(time: RecordTime): number | undefined {
  */
 export type SessionRecord =
   /**
-   * 利用者の依頼。`images` は添えた画像の控えと、置き場の原寸を指す id の組。
-   * 原寸は記録に入らない（`hello` に載せない）。拡大して見るときは id で置き場から取りに行く（`promptImagePath`）。
+   * 利用者の依頼。`images` は添えた画像のコピーと、格納先の原寸を指す id の組。
+   * 原寸は記録に入らない（`hello` に載せない）。拡大して見るときは id で格納先から取りに行く（`promptImagePath`）。
    *
    * `turnId` はそのターンの通し番号（`SessionState.nextTurnId`）。
    * 集計期間から古い記録が落ちても番号は振り直されないので、同じターンはセッションが続くかぎり同じ番号になる。
@@ -101,7 +101,7 @@ export type SessionRecord =
       readonly time: RecordTime
     }
   /**
-   * バックグラウンドタスクが残っているあいだに送った言葉（脇の話）。`request` ではないのでターンの境目にならず、親のやり取りの中に積まれる。
+   * バックグラウンドタスクが残っているあいだに送った言葉（脇の話）。`request` ではないのでターンの境目にならず、親のやり取りの中に登録される。
    * 答えは、後ろに続く `answersAside` の `speech` の記録。
    */
   | {
@@ -115,7 +115,7 @@ export type SessionRecord =
   /**
    * `report` ツールで受け取ったレポート。引数をそのまま持ち、1つの本文に組むのはメインビューの導出。
    * 本文（`detail`）とは別の種類にしてあるのは、このレポートがあるターンでは本文を出さないという判定に、どちらから来たかが要るため。
-   * `toolUseId` は `image` の塊の画像を置き場から引く鍵（`reportImagePath`）。
+   * `toolUseId` は `image` の塊の画像を格納先から引く鍵（`reportImagePath`）。
    * `waitingLine` はメインビューには描かず、依頼を待つ間の吹き出しが読む（`shownReaction`）。
    */
   | {
@@ -131,15 +131,15 @@ export type SessionRecord =
       /** `report` が渡したフェーズの閉じ方。段ごとの所要時間で、後の段を呼ばなかった段を「未着手」と見分ける。 */
       readonly workPlanClosing: WorkPlanClosing
       readonly waitingLine: ReportWaitingLine
-      /** 変更のラベル。積んだときは `none` で、同じ `toolUseId` の `report-change-summary` が届いたら数に差し替わる。 */
+      /** 変更のラベル。登録したときは `none` で、同じ `toolUseId` の `report-change-summary` が届いたら数に差し替わる。 */
       readonly changeSummary: ReportChangeSummary
-      /** 検証の段と件数。積んだときは `none` で、同じ `toolUseId` の `report-verification` が届いたら段に差し替わる。 */
+      /** 検証の段と件数。登録したときは `none` で、同じ `toolUseId` の `report-verification` が届いたら段に差し替わる。 */
       readonly verification: ReportVerification
-      /** レポートの時点の地図。積んだときは無く、同じ `toolUseId` の `report-map` が届いたら入る。 */
+      /** レポートの時点の地図。登録したときは無く、同じ `toolUseId` の `report-map` が届いたら入る。 */
       readonly map?: ReportMap
-      /** サーバが置き場に置いたときに測れた画像の寸法。続きから復元した記録では、置き場に置き直したときに埋まる。 */
+      /** サーバが格納先に置いたときに測れた画像の寸法。続きから復元した記録では、格納先に置き直したときに埋まる。 */
       readonly imageSizes: readonly ReportImageSize[]
-      /** サーバが置き場に置けなかった・寸法を測れなかった画像のパス。描く側は最初から「出せない」の札にする。復元では置き直したときに埋まる。 */
+      /** サーバが格納先に置けなかった・寸法を測れなかった画像のパス。描く側は最初から「出せない」の札にする。復元では置き直したときに埋まる。 */
       readonly unshelvedImages: readonly string[]
       /** `a2ui` の版で受け付けた、書き手が書いたままの部品の一覧（旧い版では空）。 */
       readonly components: readonly A2uiWrittenComponent[]
@@ -148,15 +148,15 @@ export type SessionRecord =
     }
   /**
    * `work_plan` ツールで受け取ったワークプランと、`finished` の `report` で tsukumo が閉じたワークプラン。
-   * 届いた位置に積むだけで、今のワークプランは `currentWorkPlan`、手順ごとの段は `currentTurnSteps` が記録から導く。
+   * 届いた位置に登録するだけで、今のワークプランは `currentWorkPlan`、手順ごとの段は `currentTurnSteps` が記録から導く。
    */
   | ({
       readonly kind: "work-plan"
-      /** 積んだ時刻。 */
+      /** 登録した時刻。 */
       readonly time: RecordTime
     } & WorkPlan)
   /**
-   * 答え終わった質問（`question-answered`）。積むのは答えが確定した1回だけで、あとから書き換えない。
+   * 答え終わった質問（`question-answered`）。登録するのは答えが確定した1回だけで、あとから書き換えない。
    * 形は `MainViewEntry` の `question` と同じに揃える（メインビューはそのまま通す）。
    */
   | {
@@ -204,13 +204,13 @@ export type SessionRecord =
    */
   | { readonly kind: "compact-boundary" }
   /**
-   * 失敗で終わったターンの理由（`turn-finished` の `outcome` が `failed`）。そのターンの記録の末尾に1つだけ積む。
+   * 失敗で終わったターンの理由（`turn-finished` の `outcome` が `failed`）。そのターンの記録の末尾に1つだけ登録する。
    * メインビューがターンの末尾に「失敗で終わった」と理由を出すので、過去のターンを遡っても成功と見分けられる。
    * 雑談のログ・依頼の手順・吹き出しは拾わない。
    */
   | { readonly kind: "turn-failure"; readonly failure: TurnFailure }
   /**
-   * 利用者が止めたターン（`turn-finished` の `outcome` が `interrupted`）の印。そのターンの記録の末尾に1つだけ積む。
+   * 利用者が止めたターン（`turn-finished` の `outcome` が `interrupted`）の印。そのターンの記録の末尾に1つだけ登録する。
    * 中身を持たない（どこで止めたかは最後の `work-plan` の記録から導く）。
    * 雑談のログ・依頼の手順・吹き出しは拾わない。
    */

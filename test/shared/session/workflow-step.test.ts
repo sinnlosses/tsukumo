@@ -180,7 +180,7 @@ describe("applySessionEvent（ワークフロースクリプトの agent の手�
 describe("applySessionEvent（ワークフロースクリプトの手順の終わり）", () => {
   const setup = [tasksChanged(WORKFLOW_1), progressOf("wf-1", "agent-1")]
 
-  it("始まった時刻は畳み込みの at で控え、走っている手順として置く", () => {
+  it("始まった時刻は畳み込みの at で記録し、走っている手順として置く", () => {
     const state = [...setup, stepStarted("agent-1", "Bash", "tu-1")].reduce(
       (view, event) => applySessionEvent(view, event, 1234),
       INITIAL_SESSION_STATE,

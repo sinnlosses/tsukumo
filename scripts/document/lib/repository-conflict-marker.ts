@@ -9,7 +9,7 @@ import { findConflictMarkers, type ConflictMarker } from "../conflict-marker.ts"
 // 衝突の印を探す対象のディレクトリ（リポジトリ直下からの相対）。
 const SCANNED_DIRECTORY = ".tw"
 
-// 作業ツリーごとの控えとログの置き場。コミットされず、ログに印に似た行が入りうる。
+// 作業ツリーごとの記録とログの保存先。コミットされず、ログに印に似た行が入りうる。
 const SKIPPED_PATH = `${SCANNED_DIRECTORY}/local/**`
 
 /** `root` の `.tw/` 以下を読み、衝突の印をすべて返す。`.tw/` が無ければ空。 */

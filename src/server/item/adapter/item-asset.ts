@@ -1,5 +1,5 @@
 // `/item/<file>` で配ってよい素材の1件を読む。
-// 配ってよいのは `items.json` の `items` に載ったファイル名だけ（allowlist）。パスは受け取った名前から組まず、載っている名前だけを置き場に結ぶ。
+// 配ってよいのは `items.json` の `items` に載ったファイル名だけ（allowlist）。パスは受け取った名前から組まず、載っている名前だけを保存先に結ぶ。
 
 import { readFileSync } from "node:fs"
 import { join } from "node:path"

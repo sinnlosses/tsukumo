@@ -9,7 +9,7 @@ import { isShelvedImageUrl } from "../../../../shared/report/report-image.ts"
 import type { PendingAsk } from "../../../../shared/session-driver/pending-ask.ts"
 import { markdownTreeOf } from "../rules/draft.ts"
 
-/** 質問の全選択肢の `preview` と添え書きの `image` の部品が指す、置き場に置く画像のパス（重複なし）。 */
+/** 質問の全選択肢の `preview` と添え書きの `image` の部品が指す、格納先に置く画像のパス（重複なし）。 */
 export function questionImagePaths(
   ask: Pick<QuestionPendingAsk, "questions" | "briefs">,
 ): readonly string[] {

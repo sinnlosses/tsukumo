@@ -97,7 +97,7 @@ export type SessionDriverOptions = {
    * Claude Code の催促を止める変数を足して渡す（`childProcessEnv`）。
    */
   readonly inheritedEnv: Readonly<Record<string, string | undefined>>
-  /** Claude Code の設定ディレクトリ（`Config.claudeConfigDir`）。契約の控えを読む場所で、無ければ `~`。 */
+  /** Claude Code の設定ディレクトリ（`Config.claudeConfigDir`）。契約の記録を読む場所で、無ければ `~`。 */
   readonly claudeConfigDir?: string
   /** 取り込んだ tsukumo-plugins を `plugins` に載せるか（利用者が同じスキルとエージェントを入れていれば載せない）。 */
   readonly mountWorkflowPlugin: boolean
@@ -154,8 +154,8 @@ export type PromptOpening = "request" | "aside"
 export type SessionDriver = {
   /**
    * 利用者の言葉を1つ送る（ストリーミング入力への追加）。`opening` と同じ種類のイベント（`request` か `aside`）も同時に流れる。
-   * `images` は呼ぶ側が置き場に置いたあとのもの（原寸と控えの対に、棚が振った id を添えたもの）。
-   * 原寸はモデルへ渡すだけで、イベントには控えと id だけを載せる（分けるのは `recordedPromptImages`）。
+   * `images` は呼ぶ側が格納先に置いたあとのもの（原寸とコピーの対に、棚が振った id を添えたもの）。
+   * 原寸はモデルへ渡すだけで、イベントにはコピーと id だけを載せる（分けるのは `recordedPromptImages`）。
    */
   readonly prompt: (
     text: string,
@@ -197,7 +197,7 @@ export type SessionDriver = {
   readonly setEffort: (effort: EffortLevel) => Promise<void>
   /** 許可モードを切り替える。 */
   readonly setPermissionMode: (mode: PermissionMode) => Promise<void>
-  /** 会話が終わったか（`session-ended` を流したあと）。終わったあとの依頼は積んでも誰も読まない。 */
+  /** 会話が終わったか（`session-ended` を流したあと）。終わったあとの依頼は登録しても誰も読まない。 */
   readonly ended: () => boolean
   /** 入力を閉じてセッションを終える。子プロセスも止まる。 */
   readonly close: () => void

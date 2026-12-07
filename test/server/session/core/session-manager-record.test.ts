@@ -92,7 +92,7 @@ describe("createSessionManager", () => {
       tools: [],
     }
 
-    /** 何も積まずに終わったターンの内訳。 */
+    /** 何も登録せずに終わったターンの内訳。 */
     const EMPTY_BREAKDOWN: TurnUsageBreakdown = { main: EMPTY_SCOPE, subagent: EMPTY_SCOPE }
 
     /** 架空の累計（実物の使用量は使わない）。 */
@@ -262,7 +262,7 @@ describe("createSessionManager", () => {
       expect(entries.map((written) => written.breakdown.subagent)).toEqual([EMPTY_SCOPE])
     })
 
-    it("内訳はターンごとに0から積む（前のターンのツールを持ち越さない）", async () => {
+    it("内訳はターンごとに0から登録する（前のターンのツールを持ち越さない）", async () => {
       const { stub, entries } = startTokenUsageManagerWithStub()
       await waitForBatch()
 

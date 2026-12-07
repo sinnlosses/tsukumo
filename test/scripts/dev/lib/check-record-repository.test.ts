@@ -1,4 +1,4 @@
-// `pnpm run check` の控えの鍵にする木の SHA の取り方と、控えの読み書きを一時リポジトリで検証する。
+// `pnpm run check` の記録の鍵にする木の SHA の取り方と、記録の読み書きを一時リポジトリで検証する。
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
@@ -70,7 +70,7 @@ describe("worktreeTree", { timeout: GIT_LOAD_TIMEOUT_MS }, () => {
 })
 
 describe("readCheckRecord と writeCheckRecord", () => {
-  test("書いた控えを読み戻し、無い・壊れた・形の違う控えは空の控えに畳む", () => {
+  test("書いた記録を読み戻し、無い・壊れた・形の違う記録は空の記録に畳む", () => {
     const root = mkdtempSync(join(tmpdir(), "check-record-file-"))
     try {
       expect(readCheckRecord(root)).toEqual(EMPTY_CHECK_RECORD)
@@ -98,7 +98,7 @@ describe("readCheckRecord と writeCheckRecord", () => {
       writeCheckRecord(root, record)
       expect(readCheckRecord(root)).toEqual(record)
 
-      // count の無い旧い控えも読める
+      // count の無い旧い記録も読める
       const old = {
         name: "test",
         args: [],

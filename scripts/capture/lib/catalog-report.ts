@@ -155,7 +155,7 @@ export const REPORT_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "report-proof-recorded",
     scene: "report-proof-recorded",
-    label: "裏づけの帯（全部が記録あり）と、節の末尾の印と控え",
+    label: "裏づけの帯（全部が記録あり）と、節の末尾の印と記録",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],

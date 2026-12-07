@@ -1,4 +1,4 @@
-// 自分の着手の印が無い作業ツリーで、未コミットの変更を消しうる git の形（restore・checkout --・clean・stash）を見つける。
+// 自分の着手の登録が無い作業ツリーで、未コミットの変更を消しうる git の形（restore・checkout --・clean・stash）を見つける。
 // 別のセッションの未コミットの変更を消す事故を記録するための判定。
 
 import { spawnSync } from "node:child_process"
@@ -17,7 +17,7 @@ export type WorktreeProbe = {
   readonly hasOwnClaim: () => boolean | undefined
 }
 
-const REFUSAL = `この作業ツリーには自分の着手の印が無いのに、未コミットの変更がある。
+const REFUSAL = `この作業ツリーには自分の着手の登録が無いのに、未コミットの変更がある。
 その変更は別のセッションのものかもしれない。git restore・checkout --・clean・stash は消してから気づいても戻せない。
 持ち主を確かめてから打つこと（tw status --claims で印を見る）。`
 

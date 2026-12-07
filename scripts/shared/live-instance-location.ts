@@ -20,7 +20,7 @@ export function readInstanceLocation(path: string): InstanceLocation | undefined
   }
 }
 
-/** 所在のファイルの置き場 `dir` の中で、書いたプロセスがまだ生きているものだけ。 */
+/** 所在のファイルの保存先 `dir` の中で、書いたプロセスがまだ生きているものだけ。 */
 export function readLiveInstanceLocations(dir: string): readonly InstanceLocation[] {
   return listFileNames(dir)
     .flatMap((name) => readInstanceLocation(join(dir, name)) ?? [])

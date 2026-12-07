@@ -30,7 +30,7 @@ export type BeadsIssue = {
   readonly importance: TaskImportance
   /** metadata の `urgency`。無い・表に無い値は `normal`。 */
   readonly urgency: TaskUrgency
-  /** metadata の `draft` が `"Y"`（エージェントが積んだドラフトの印）。それ以外・無いときは偽。 */
+  /** metadata の `draft` が `"Y"`（エージェントが登録したドラフトの印）。それ以外・無いときは偽。 */
   readonly draft: boolean
   /** `close_reason`。無い・空は `undefined`。 */
   readonly closeReason?: string

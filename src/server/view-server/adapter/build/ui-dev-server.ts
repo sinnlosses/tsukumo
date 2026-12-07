@@ -128,7 +128,7 @@ export async function startUiDevServer(options: UiDevServerOptions): Promise<UiD
   }
 }
 
-/** ブラウザ側のソース（`src/browser/`）の置き場。 */
+/** ブラウザ側のソース（`src/browser/`）の配置先。 */
 export function browserSourceDir(): string {
   return bundledFilePath(...UI_SOURCE_DIR_RELATIVE_PATH)
 }

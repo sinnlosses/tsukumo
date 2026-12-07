@@ -1,4 +1,4 @@
-// 記録（`records`）に積むイベントのうち、畳み方の大きいものを畳んで次のセッションの姿を返す純粋関数。
+// 記録（`records`）に登録するイベントのうち、畳み方の大きいものを畳んで次のセッションの姿を返す純粋関数。
 
 import { NO_REPORT_CHANGE_SUMMARY } from "../report/report-change-summary.ts"
 import { NO_REPORT_VERIFICATION } from "../report/report-verification.ts"
@@ -16,7 +16,7 @@ const WAKEUP_SCHEDULING_TOOL_NAMES: ReadonlySet<string> = new Set(["CronCreate",
 export function advanceBySpeech(state: SessionState, event: SpeechEvent, at: number): SessionState {
   return {
     ...state,
-    // 記録は積みっぱなし（`speeches` と違ってターンの境目で捨てない）。過去のターンの吹き出しと表情をここから引き直す。
+    // 記録は登録しっぱなし（`speeches` と違ってターンの境目で捨てない）。過去のターンの吹き出しと表情をここから引き直す。
     records: [
       ...state.records,
       {
@@ -38,8 +38,8 @@ export function advanceBySpeech(state: SessionState, event: SpeechEvent, at: num
 }
 
 /**
- * `tool-started` と同じく、届いた位置に積むだけ（吹き出しにも帯の「いまの作業」にも出さない）。
- * フェーズの閉じ方が `finished` なら、閉じたワークプランの記録をその直前に積む。
+ * `tool-started` と同じく、届いた位置に登録するだけ（吹き出しにも帯の「いまの作業」にも出さない）。
+ * フェーズの閉じ方が `finished` なら、閉じたワークプランの記録をその直前に登録する。
  */
 export function advanceByReport(
   state: SessionState,
@@ -105,7 +105,7 @@ export function advanceByToolStarted(
 }
 
 /**
- * 答えが確定した1回だけ積む（未回答の質問は記録に残さない）。
+ * 答えが確定した1回だけ登録する（未回答の質問は記録に残さない）。
  * 集計期間の切り詰めは要らない（質問はやり取りの境目にならないので、次の `request` が来たときに一緒に古いぶんが落ちる）。
  */
 export function advanceByQuestionAnswered(

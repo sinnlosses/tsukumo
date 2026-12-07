@@ -1,4 +1,4 @@
-// 続きから復元した再生のうち、記録の集計期間に残った24時間以内の `report` の画像を置き場へ置き直す。
+// 続きから復元した再生のうち、記録の集計期間に残った24時間以内の `report` の画像を格納先へ置き直す。
 
 import { drawnLeaves, reportOutline } from "../../../../shared/report/report-outline.ts"
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"

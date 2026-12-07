@@ -300,7 +300,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
 
   return {
     prompt: (text, images, opening, target) => {
-      // 控えと id だけが記録（`request` / `aside`）へ行き、原寸は入力のストリームへ流れる（棚の分は棚の寿命で捨てる）。
+      // コピーと id だけが記録（`request` / `aside`）へ行き、原寸は入力のストリームへ流れる（棚の分は棚の寿命で捨てる）。
       const uuid = handOffPrompt({
         now: options.now,
         watch: delayWatch,
@@ -387,7 +387,7 @@ type MessageRelayPorts = {
  * 呼び出しは同じ呼び出しの結果まで預かり、差し戻した呼び出しを描かない。
  *
  * `titleIntake` が覚えている題（`report` の `title` 引数）もターンの終わりに取り出し、`titleWriter` で書く。
- * 入力の控え（`ledgerIntake`）もメインのメッセージを見て、ターンの終わりに書く。
+ * 入力の記録（`ledgerIntake`）もメインのメッセージを見て、ターンの終わりに書く。
  * 書いている途中の `report` の部品（`draftIntake`）もメインの断片から切り出し、変換したイベントの後ろに並べる。
  * メインのターンが終わったら、そのターンが受け取った入力を `denials` に見せ、使われなかった一度だけの許可を捨てさせる。
  */

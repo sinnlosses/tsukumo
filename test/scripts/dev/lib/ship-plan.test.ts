@@ -1,4 +1,4 @@
-// 受け入れ・取り込み・検証・送り出しの順序とやり直しの上限を、偽のフックで検証する。
+// レビュー・取り込み・検証・マージの順序とやり直しの上限を、偽のフックで検証する。
 
 import { describe, expect, test } from "vitest"
 
@@ -52,7 +52,7 @@ describe("runShipPlan", () => {
     expect(calls).toEqual(["hasOpenClaim"])
   })
 
-  test("正常系は8つのフックを1回ずつ、宣言順に呼ぶ（受け入れは main 側の clean と rebase の間）", () => {
+  test("正常系は8つのフックを1回ずつ、宣言順に呼ぶ（レビューは main 側の clean と rebase の間）", () => {
     const { hooks, calls } = fakeHooks()
     expect(runShipPlan(hooks)).toEqual({ outcome: "ok" })
     expect(calls).toEqual([
@@ -87,7 +87,7 @@ describe("runShipPlan", () => {
       { outcome: "review-unavailable", reason: "上限を超えた" },
     ],
   ] as const)(
-    "受け入れの門が止めたら rebase・verify・merge を呼ばない（%o）",
+    "レビューの門が止めたら rebase・verify・merge を呼ばない（%o）",
     (review, expected) => {
       const { hooks, calls } = fakeHooks({ review: () => review })
       expect(runShipPlan(hooks)).toEqual(expected)
@@ -95,7 +95,7 @@ describe("runShipPlan", () => {
     },
   )
 
-  test("受け入れを省いた差分は先へ進む", () => {
+  test("レビューを省いた差分は先へ進む", () => {
     const { hooks, calls } = fakeHooks({ review: () => ({ kind: "skipped" }) })
     expect(runShipPlan(hooks)).toEqual({ outcome: "ok" })
     expect(calls).toContain("mergeFfOnly")

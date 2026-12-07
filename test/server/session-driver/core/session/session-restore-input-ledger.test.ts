@@ -21,8 +21,8 @@ function reply(text: string, uuid: string): unknown {
   return Object.assign({}, assistantMessage([{ type: "text", text }]), { uuid })
 }
 
-describe("toRestoredEvents（入力の控えのあるセッション）", () => {
-  it("控えで依頼と分かる入力は、補足メッセージや差し込みの包みで始まっても依頼のまま残る", () => {
+describe("toRestoredEvents（入力の記録のあるセッション）", () => {
+  it("記録で依頼と分かる入力は、補足メッセージや差し込みの包みで始まっても依頼のまま残る", () => {
     const aside = asidePromptText("架空の依頼A")
     const progress = progressNudgeSendText({ kind: "nudge", summary: "架空の依頼B" }, "")
     const ledger = inputLedgerOf([
@@ -38,7 +38,7 @@ describe("toRestoredEvents（入力の控えのあるセッション）", () => 
     ])
   })
 
-  it("控えで補足メッセージ・差し込みと分かる入力は、包みを外した補足メッセージ・続きのターンにする", () => {
+  it("記録で補足メッセージ・差し込みと分かる入力は、包みを外した補足メッセージ・続きのターンにする", () => {
     const ledger = inputLedgerOf([
       { kind: "input", uuid: FIRST, input: "request" },
       { kind: "input", uuid: SECOND, input: "aside" },
@@ -64,7 +64,7 @@ describe("toRestoredEvents（入力の控えのあるセッション）", () => 
     ])
   })
 
-  it("uuid の無いメッセージは、空の鍵で控えを引かず包みで見分ける", () => {
+  it("uuid の無いメッセージは、空の鍵で記録を引かず包みで見分ける", () => {
     const aside = asidePromptText("架空の問い")
     const ledger = inputLedgerOf([{ kind: "input", uuid: "", input: "request" }])
 
@@ -74,7 +74,7 @@ describe("toRestoredEvents（入力の控えのあるセッション）", () => 
     ])
   })
 
-  it("控えに無い uuid の入力は、包みで見分ける", () => {
+  it("記録に無い uuid の入力は、包みで見分ける", () => {
     const ledger = inputLedgerOf([{ kind: "input", uuid: FIRST, input: "request" }])
 
     expect(
@@ -82,7 +82,7 @@ describe("toRestoredEvents（入力の控えのあるセッション）", () => 
     ).toEqual({ kind: "aside", text: "架空の問い", images: [] })
   })
 
-  it("指した所つきの補足メッセージは、字を包みから・鍵を控えから読んで戻る（部品だけ・節つき・行つき）", () => {
+  it("指した所つきの補足メッセージは、字を包みから・鍵を記録から読んで戻る（部品だけ・節つき・行つき）", () => {
     const key = { reportToolUseId: "toolu_fictional", componentId: "c1" }
     const rowKey = { ...key, rowIndex: 3 }
     const cases = [
@@ -113,7 +113,7 @@ describe("toRestoredEvents（入力の控えのあるセッション）", () => 
     }
   })
 
-  it("target の無い古い控えの補足メッセージは、指した所の行があっても target を戻さない", () => {
+  it("target の無い古い記録の補足メッセージは、指した所の行があっても target を戻さない", () => {
     const ledger = inputLedgerOf([{ kind: "input", uuid: FIRST, input: "aside" }])
 
     expect(
@@ -121,7 +121,7 @@ describe("toRestoredEvents（入力の控えのあるセッション）", () => 
     ).toEqual({ kind: "aside", text: "架空の問い", images: [] })
   })
 
-  it("控えにあるターンの終わり方（中断・失敗）で閉じ、引けないターンは完了で閉じる", () => {
+  it("記録にあるターンの終わり方（中断・失敗）で閉じ、引けないターンは完了で閉じる", () => {
     const ledger = inputLedgerOf([
       { kind: "input", uuid: FIRST, input: "request" },
       { kind: "turn-end", uuids: [FIRST], outcome: { kind: "interrupted" } },
@@ -157,7 +157,7 @@ describe("toRestoredEvents（入力の控えのあるセッション）", () => 
     ])
   })
 
-  it("控えで同じターンが受け取ったと分かる補足メッセージの手前では、ターンを閉じない", () => {
+  it("記録で同じターンが受け取ったと分かる補足メッセージの手前では、ターンを閉じない", () => {
     const ledger = inputLedgerOf([
       { kind: "input", uuid: FIRST, input: "request" },
       { kind: "input", uuid: SECOND, input: "aside" },

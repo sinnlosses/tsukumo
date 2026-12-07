@@ -1,8 +1,8 @@
 // 最終レポートの変更のラベルを数える係。駆動1代に1つ。
-// 依頼（`request`）が届いたら HEAD を控え、`task` のある `report` が届いたら、控えた HEAD より後のコミットのうち件名が `<タスクID>:` で始まるものの `numstat` を数えて `report-change-summary` を流す。
-// 件名が合うコミットが無いときは控えた HEAD からの `git diff --numstat` を数え、範囲に別のコミットがあった（または一覧が読めなかった）なら `mixed` を立てる。
+// 依頼（`request`）が届いたら HEAD を記録し、`task` のある `report` が届いたら、記録した HEAD より後のコミットのうち件名が `<タスクID>:` で始まるものの `numstat` を数えて `report-change-summary` を流す。
+// 件名が合うコミットが無いときは記録した HEAD からの `git diff --numstat` を数え、範囲に別のコミットがあった（または一覧が読めなかった）なら `mixed` を立てる。
 // 数えるのは待たずに裏で走らせるので、`report` そのものは遅れない。
-// 数えられないとき（HEAD が読めない・控えた HEAD がいまの HEAD の祖先でない・git が打てない・出力が読めない）は何も流さない。
+// 数えられないとき（HEAD が読めない・記録した HEAD がいまの HEAD の祖先でない・git が打てない・出力が読めない）は何も流さない。
 
 import type { ChangedFile } from "../../../../shared/report/changed-file.ts"
 import {

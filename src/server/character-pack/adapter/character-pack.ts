@@ -38,18 +38,18 @@ export const CHARACTER_DEFINITION_FILE_NAME = "character.json"
 /** 人格のファイル名。パックの中に無くてもよい（append が空になるだけ）。 */
 export const PERSONA_FILE_NAME = "persona.md"
 
-/** パックの置き場の名前。同梱側も起動先側も、この名前のディレクトリの下を見る（ホーム側は `TSUKUMO_HOME_PLACES`）。 */
+/** パックの保存先の名前。同梱側も起動先側も、この名前のディレクトリの下を見る（ホーム側は `TSUKUMO_HOME_PLACES`）。 */
 const CHARACTER_DIR_NAME = "characters"
 
 /**
- * 起動先（cwd）で見るパックの置き場。利用者が自分で用意した素材の置き場で、`.gitignore` 済み。
+ * 起動先（cwd）で見るパックの保存先。利用者が自分で用意した素材の保存先で、`.gitignore` 済み。
  * 同梱側と違い、ここは `characters/local` そのものが1つのパック。
  */
 const LOCAL_PACK_NAME = "local"
 
 /**
  * 一覧の先頭に置くパックの名前。このプロジェクトの顔なので、名前順で後ろに回さない。
- * どの置き場にあっても（ホームで上書きされても）先頭に来る。
+ * どの保存先にあっても（ホームで上書きされても）先頭に来る。
  */
 const LEADING_PACK_NAME = "tsukumo"
 
@@ -181,10 +181,10 @@ export function characterPackRemoval(
  * 3. 起動先の `characters/local/`（利用者が自分で用意した素材。ここは1つ固定）
  *
  * 同名は後ろが勝つ（ホームは同梱を上書きし、起動先はそのホームにも勝つ）。
- * 並びはこの3箇所の順（各置き場の中は名前順）で、`tsukumo` だけは先頭に出す。
+ * 並びはこの3箇所の順（各保存先の中は名前順）で、`tsukumo` だけは先頭に出す。
  * 読めないディレクトリは黙って飛ばす（一覧が短くなるだけで、起動は止めない）。
  *
- * `roots` は同梱とホームの置き場（既定は {@link defaultCharacterPackRoots}）。
+ * `roots` は同梱とホームの保存先（既定は {@link defaultCharacterPackRoots}）。
  * `warnSkipped` は名前の検査で落とした名前の警告の出し方。引き直す側が {@link createSkippedPackWarner} を1つ持ち回ると、同じ名前の警告は1回になる。
  */
 export function listCharacterPacks(
@@ -373,7 +373,7 @@ function isDefined<T>(value?: T): value is T {
 }
 
 /**
- * 置き場の直下で、`character.json` を持つディレクトリだけを、名前順に返す。読めなければ空。
+ * 保存先の直下で、`character.json` を持つディレクトリだけを、名前順に返す。読めなければ空。
  * `readdirSync` の順はファイルシステム任せなので、並べないと `<select>` の並びが環境によって変わる。
  */
 function listPackDirs(
@@ -384,7 +384,7 @@ function listPackDirs(
   try {
     names = readdirSync(root)
   } catch {
-    // パックの置き場がまだ無いときは、パックが無いものとして空に倒す
+    // パックの保存先がまだ無いときは、パックが無いものとして空に倒す
     return []
   }
 
@@ -402,7 +402,7 @@ function listPackDirs(
     })
 }
 
-/** 起動先のパックの置き場（`<cwd>/characters/local`）。ここだけは1つ固定。 */
+/** 起動先のパックの保存先（`<cwd>/characters/local`）。ここだけは1つ固定。 */
 function localPackDir(cwd: string): string {
   return join(cwd, CHARACTER_DIR_NAME, LOCAL_PACK_NAME)
 }

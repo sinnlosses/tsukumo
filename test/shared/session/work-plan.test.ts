@@ -190,7 +190,7 @@ describe("plannedPhasesOf の飛ばした段", () => {
 
   it("飛ばした段を済ませた中間レポートは skipped を持ち、work_plan 経由と phase_result 経由で同じになる", () => {
     const range = { kind: "range", first: 1, count: 2 } as const
-    const phases = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+    const phases = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"]
     const before: LatestWorkPlan = { kind: "planned", ...next(phases, 1), delegatedRange: range }
     const viaPlan = {
       ...next(phases, 2, "飛ばしたわけ。"),

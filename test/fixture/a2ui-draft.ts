@@ -16,7 +16,7 @@ export const WRITING_DRAFT = {
   imageSource: { kind: "pending" },
 } as const satisfies DraftSource
 
-/** 書き終えて保留している草稿の出どころ（置き場に置いていない本文）。 */
+/** 書き終えて保留している草稿の出どころ（格納先に置いていない本文）。 */
 export const SETTLED_DRAFT = {
   writing: false,
   imageSource: { kind: "none" },

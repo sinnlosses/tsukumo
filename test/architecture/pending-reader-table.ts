@@ -23,7 +23,7 @@ export const PENDING_READERS: readonly PendingReader[] = [
     file: "src/shared/utils/byte-length.ts",
     missingReader: "browser",
     reason: "UTF-8 のバイト数の物差しは server の4か所だけが読み、browser に読み手がまだ無い",
-    removeWhen: "browser が UTF-8 のバイト数を数える場面を持つ、または server 専用の置き場に戻す",
+    removeWhen: "browser が UTF-8 のバイト数を数える場面を持つ、または server 専用の配置先に戻す",
   },
   {
     file: "src/shared/item/item-asset.ts",
@@ -31,7 +31,7 @@ export const PENDING_READERS: readonly PendingReader[] = [
     reason:
       "アイテムの素材の URL の作り方・読み方は server の3か所だけが読み、browser に読み手がまだ無い",
     removeWhen:
-      "browser がアイテムの素材の URL を組む・読む場面を持つ、または server 専用の置き場に戻す",
+      "browser がアイテムの素材の URL を組む・読む場面を持つ、または server 専用の配置先に戻す",
   },
   {
     file: "src/browser/components/ui/theme-root/tsukumo-theme.ts",

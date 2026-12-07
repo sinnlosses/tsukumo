@@ -1,5 +1,5 @@
-// 入力の控え（`InputLedger`）を `$TSUKUMO_HOME/input-ledger/<sessionId>.jsonl` に書き足し、読み、古いものを消す。
-// 書けなくても読めなくても例外を投げない（控えが無ければ組み直しは包みの見分けで読む）。
+// 入力の記録（`InputLedger`）を `$TSUKUMO_HOME/input-ledger/<sessionId>.jsonl` に書き足し、読み、古いものを消す。
+// 書けなくても読めなくても例外を投げない（記録が無ければ組み直しは包みの見分けで読む）。
 
 import { readdirSync, rmSync, statSync } from "node:fs"
 import { join } from "node:path"
@@ -15,20 +15,20 @@ import {
   inputLedgerOf,
 } from "../core/session/input-ledger.ts"
 
-/** 更新時刻からこの日数を過ぎた控えを消す。 */
+/** 更新時刻からこの日数を過ぎた記録を消す。 */
 const INPUT_LEDGER_RETENTION_DAYS = 14
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** 控えのファイルの名前（`<sessionId>.jsonl`）。 */
+/** 記録のファイルの名前（`<sessionId>.jsonl`）。 */
 const LEDGER_FILE_NAME = /^(.+)\.jsonl$/u
 
-/** ターン1つ分の控えを書き足す。 */
+/** ターン1つ分の記録を書き足す。 */
 export function appendInputLedger(entry: InputLedgerEntry, root: string = inputLedgerDir()): void {
   appendJsonLines(ledgerPath(root, entry.sessionId), entry.lines)
 }
 
-/** セッション1つの控えを読む。ファイルが無いときは {@link EMPTY_INPUT_LEDGER}。 */
+/** セッション1つの記録を読む。ファイルが無いときは {@link EMPTY_INPUT_LEDGER}。 */
 export function readInputLedger(
   sessionId: SessionId,
   root: string = inputLedgerDir(),
@@ -37,7 +37,7 @@ export function readInputLedger(
   return lines.length === 0 ? EMPTY_INPUT_LEDGER : inputLedgerOf(lines)
 }
 
-/** 更新時刻が {@link INPUT_LEDGER_RETENTION_DAYS} 日を過ぎた控えを消す。控えの名前でないファイルには触らない。 */
+/** 更新時刻が {@link INPUT_LEDGER_RETENTION_DAYS} 日を過ぎた記録を消す。記録の名前でないファイルには触らない。 */
 export function pruneInputLedgerFiles(now: number, root: string = inputLedgerDir()): void {
   const oldestKept = now - INPUT_LEDGER_RETENTION_DAYS * DAY_MS
   for (const name of ledgerFileNames(root)) {
@@ -52,7 +52,7 @@ export function pruneInputLedgerFiles(now: number, root: string = inputLedgerDir
   }
 }
 
-/** 既定の置き場（ホームの下）。 */
+/** 既定の保存先（ホームの下）。 */
 function inputLedgerDir(): string {
   return tsukumoHomePath("inputLedger")
 }

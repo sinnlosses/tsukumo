@@ -93,7 +93,7 @@ describe("createSocketRouter（session）", () => {
     ])
   })
 
-  it("終わった会話への依頼は、定型文の理由で受け付けず駆動へ積まない", async () => {
+  it("終わった会話への依頼は、定型文の理由で受け付けず駆動へ登録しない", async () => {
     const { commands, stub } = startRouter()
     stub.ended = true
 
@@ -136,7 +136,7 @@ describe("createSocketRouter（session）", () => {
     expect(await commands.session.prompt({ text: "架空の依頼", images: [] })).toEqual({ ok: true })
   })
 
-  it("prompt の原寸を置き場に置き、振った id を駆動へ渡す（置き場から同じ原寸が引ける）", async () => {
+  it("prompt の原寸を格納先に置き、振った id を駆動へ渡す（格納先から同じ原寸が引ける）", async () => {
     const prompted: ShelvedPromptImage[][] = []
     const stub = createStubDriver()
     const fake = createFakeSession({

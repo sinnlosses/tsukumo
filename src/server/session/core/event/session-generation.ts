@@ -14,12 +14,12 @@ import type { WaitingLineAlarm } from "./waiting-line-alarm.ts"
 
 /**
  * 駆動1代ぶんの勘定。
- * イベントを受けるときに見るのはここだけなので、届いたイベントは必ずそれを生んだ代の勘定に積まれる（起こし直しをまたいで混ざらない）。
+ * イベントを受けるときに見るのはここだけなので、届いたイベントは必ずそれを生んだ代の勘定に登録される（起こし直しをまたいで混ざらない）。
  */
 export type GenerationTally = {
   /** プロセスを起こしてから何代目か（1から）。 */
   readonly generation: number
-  /** まとめて配る束（代をまたいで積み残しを配らない）。 */
+  /** まとめて配る束（代をまたいで、登録したまま配っていないものを配らない）。 */
   readonly batch: EventBatch
   /** トークンの累計と、いま進んでいるターンの内訳。 */
   readonly tokenUsage: TokenUsageRecorder
@@ -39,9 +39,9 @@ export type GenerationTally = {
   readonly confirmedSettings: ConfirmedSettings
   /** 待ちの一言を出す時刻に `waiting-line-due` を流す目覚まし。代を閉じたら止める。 */
   readonly waitingLineAlarm: WaitingLineAlarm
-  /** 依頼の頭の HEAD を控え、`task` のある `report` の変更のラベルを数える係。 */
+  /** 依頼の頭の HEAD を記録し、`task` のある `report` の変更のラベルを数える係。 */
   readonly reportChangeCounter: ReportChangeCounter
-  /** `task` のある `report` の時点の木と検証の控えを照らし、段と件数を運ぶ係。 */
+  /** `task` のある `report` の時点の木と検証の記録を照らし、段と件数を運ぶ係。 */
   readonly reportVerifier: ReportVerifier
   /** `report-change-summary` のあとに、変えたファイルを地図の箱に当てた地図を運ぶ係。 */
   readonly reportMapper: ReportMapper
@@ -76,7 +76,7 @@ type PendingConclusion = {
 export type SessionGeneration = GenerationTally & {
   /** 駆動が起き上がるのを待つ口（コマンドを渡す側が待つ）。 */
   readonly driver: Promise<SessionDriver>
-  /** 駆動を閉じ、積み残したイベントを捨てる。 */
+  /** 駆動を閉じ、登録したまま配っていないイベントを捨てる。 */
   readonly close: () => void
   /** 新しい `hello` を配り終えたと知らせ、束を配り始める（起こし直しの代だけが待っている）。 */
   readonly announce: () => void

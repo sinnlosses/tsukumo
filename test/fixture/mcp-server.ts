@@ -57,7 +57,7 @@ export async function callTool(
 
 /**
  * サーバをメモリ上の口につなぎ、要求を1回送って返ってきた応答を読む。
- * 口は送り返しを控えるだけの最小のもの（MCP の `Transport` の形）。
+ * 口は送り返しを記録するだけの最小のもの（MCP の `Transport` の形）。
  */
 export async function mcpRequest<T>(
   server: McpSdkServerConfigWithInstance,
@@ -81,7 +81,7 @@ export async function mcpRequest<T>(
   return reply
 }
 
-/** 応答が控えに届くまで待つ。mermaid の worker の初回の読み込みを待てる長さにしてある。 */
+/** 応答が記録に届くまで待つ。mermaid の worker の初回の読み込みを待てる長さにしてある。 */
 async function waitForReply<T>(replies: readonly unknown[], schema: z.ZodType<T>): Promise<T> {
   for (let attempt = 0; attempt < 2000; attempt += 1) {
     const found = replies.find((reply) => schema.safeParse(reply).success)

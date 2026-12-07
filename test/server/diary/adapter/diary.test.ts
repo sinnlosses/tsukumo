@@ -144,12 +144,12 @@ describe("appendDiaryParagraph / readDiaryDay", () => {
   it("壊れたファイルは unreadable。書き足すと新しい1段落だけのファイルで置き換わる", async () => {
     const dir = diary
     mkdirSync(dir, { recursive: true })
-    // リポジトリの id が分からないとファイル名を組み立てられないので、まず1回書いて置き場を
+    // リポジトリの id が分からないとファイル名を組み立てられないので、まず1回書いて保存先を
     // 作り、そのファイルを壊す。
     await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の本文1"), diary)
     const repoDirName = readdirSync(dir)[0]
     if (repoDirName === undefined) {
-      throw new Error("置き場ができていない")
+      throw new Error("保存先ができていない")
     }
     const path = join(dir, repoDirName, "2026-09-23.json")
     writeFileSync(path, "これは JSON ではない")

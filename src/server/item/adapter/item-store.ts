@@ -152,7 +152,7 @@ function writeItemsFile(dir: string, file: ItemsFile): void {
   writeFileAtomic(itemsFilePath(dir), serializeItemsFile(file))
 }
 
-/** `dir` はアイテムの置き場（`items.json` と画像を置くディレクトリ）。 */
+/** `dir` はアイテムの保存先（`items.json` と画像を置くディレクトリ）。 */
 function itemsFilePath(dir: string): string {
   return join(dir, ITEMS_FILE_NAME)
 }

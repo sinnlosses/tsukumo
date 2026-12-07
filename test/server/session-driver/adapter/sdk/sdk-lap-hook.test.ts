@@ -118,7 +118,7 @@ describe("withLapHook", () => {
 })
 
 describe("withLapHook と plugin の hooks.json", () => {
-  it("新しい名前の実装役（plugin 名つき）で SubagentStart の段が書かれ、受け入れ役では書かれない", () => {
+  it("新しい名前の実装役（plugin 名つき）で SubagentStart の段が書かれ、レビュー役では書かれない", () => {
     const merged = withLapHook(
       {},
       false,

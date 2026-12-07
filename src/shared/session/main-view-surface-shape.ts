@@ -31,7 +31,7 @@ export type MainViewSurfaceHead = {
   readonly finalStatus: MainViewSurfaceStatus
 }
 
-/** 包みの中の合図の行より後ろ。段ごとの所要時間と変更したファイルと、検証の控えから運んだ検証の段と件数。 */
+/** 包みの中の合図の行より後ろ。段ごとの所要時間と変更したファイルと、検証の記録から運んだ検証の段と件数。 */
 export type MainViewSurfaceStatus = {
   readonly phaseTimes: PhaseTimesView
   readonly changedFiles: ChangedFilesView

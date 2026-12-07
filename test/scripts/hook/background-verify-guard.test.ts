@@ -3,7 +3,7 @@
 // コマンドの形の表は runsTwVerify のテストが持ち、ここは委譲先と背景の組み合わせを見る。
 //
 // 入力の形（`agent_id`・`tool_input.run_in_background`）は、この hook を実機で起こして
-// 控えた形に合わせている。
+// 記録した形に合わせている。
 
 import process from "node:process"
 

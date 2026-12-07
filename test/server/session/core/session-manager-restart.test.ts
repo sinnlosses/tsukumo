@@ -66,7 +66,7 @@ describe("createSessionManager", () => {
     }
   })
 
-  it("起こし直したあとの迎えの挨拶は、前の代の挨拶の記録を残さず新しい1件で積む", async () => {
+  it("起こし直したあとの迎えの挨拶は、前の代の挨拶の記録を残さず新しい1件で登録する", async () => {
     const stubs: StubDriver[] = []
     const manager = createSessionManager({
       launchSession: (onEvent) => {

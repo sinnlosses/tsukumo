@@ -165,7 +165,7 @@ describe("row・panel の子への検査", () => {
     )
   })
 
-  it("row の子の image も、画像の置き場に載せるパスに入る", () => {
+  it("row の子の image も、画像の格納先に載せるパスに入る", () => {
     const sections = sectionsOf([
       row([{ kind: "image", path: "架空/画面.png", caption: "架空の画面" }, text("架空の一文。")]),
     ])

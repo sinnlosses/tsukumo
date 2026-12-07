@@ -46,7 +46,7 @@ export type ContextUsageRecorder = {
    * 取れなかったら印を戻して次のターンでまた試す（あとのターンで取ってもほぼ同じ値になる）。
    * 問い合わせは待たされる口なので、先に印を立てて二重に走らせない（同じセッションで次のターンが先に終わっても、問い合わせは1本だけ）。
    *
-   * claude 側のセッションIDが分からないうちは何もしない（行だけで「どのセッションか」が決まらない記録を積まないため）。
+   * claude 側のセッションIDが分からないうちは何もしない（行だけで「どのセッションか」が決まらない記録を登録しないため）。
    * 呼ぶ側は起き上がっている駆動を渡す。
    */
   readonly recordOnce: (state: SessionState, at: number, driver: SessionDriver) => Promise<void>

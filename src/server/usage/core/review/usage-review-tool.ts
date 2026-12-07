@@ -98,7 +98,7 @@ export type UsageReviewIntake = {
   readonly submit: (submission: UsageReviewSubmission) => Promise<UsageReviewVerdict>
 }
 
-/** 採用の控えの読み書きの口。省くと採用の追跡をしない。 */
+/** 採用の記録の読み書きの口。省くと採用の追跡をしない。 */
 export type UsageReviewAdoptions = {
   readonly read: () => readonly UsageProposalAdoption[]
   readonly remove: (keys: readonly string[]) => void
@@ -108,7 +108,7 @@ export type UsageReviewAdoptions = {
  * {@link UsageReviewIntake} を1つ作る。
  * `dismissedKeys` は利用者が見送った提案の識別子（`usageProposalKey`）を呼ぶたびに読み直す口（見直しの途中で見送りが増えても効く）。
  * `hasTaskOperation` は起動先のプロジェクトにタスク運用があるかを呼ぶたびに読み直す口で、無ければ `followUp: "task"` の提案を断る。
- * `adoptions` の控えは最初の段（`model`）に入ったときに1回だけ読み、その一覧がこの見直しの追跡の対象になる。
+ * `adoptions` の記録は最初の段（`model`）に入ったときに1回だけ読み、その一覧がこの見直しの追跡の対象になる。
  */
 export function createUsageReviewIntake(
   dismissedKeys: () => readonly string[],

@@ -2,7 +2,7 @@
 // 依頼の組み立て（buildDiaryWriteRequest）と書き手（createDiaryWriter・queryDiary）は本番のものをそのまま通し、保存の口だけ --out への書き出しに替える。
 // 標準出力には数だけを出す（依頼文の字数・所要・受け付けの結果・本文の字数・しおりの位置・表情・名前の字数・できるようになったことの件数・拒まれた回数）。
 // 依頼文と日記の全文は --out の request.txt と diary.json にだけ書く。--out がリポジトリの中なら書かずに終わる。
-// 利用者の日記の置き場（~/.tsukumo/diary/）には書かない。材料はこの作業ディレクトリの Beads と、指定したキャラクターパックの人格。
+// 利用者の日記の保存先（~/.tsukumo/diary/）には書かない。材料はこの作業ディレクトリの Beads と、指定したキャラクターパックの人格。
 //
 // 使い方:
 //   node scripts/dev/diary-write-trial.ts --date <YYYY-MM-DD> --model sonnet --pack tsukumo --out /tmp/diary-trial

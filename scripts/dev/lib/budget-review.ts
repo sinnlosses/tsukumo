@@ -1,4 +1,4 @@
-// 上限の実測から、見直しのドラフトに積むもの（超えた上限と、期日の来た定期見直し）を決める。tw にも時計にも触らない。
+// 上限の実測から、見直しのドラフトに登録するもの（超えた上限と、期日の来た定期見直し）を決める。tw にも時計にも触らない。
 
 export type BudgetMeasurement = {
   /** ドラフトの題の頭にも使うので、同じ上限には毎回同じ名前を渡す。 */
@@ -31,7 +31,7 @@ export type ReviewDates = {
   readonly reviewedOn: string
 }
 
-/** `openSummaries` は閉じていないタスクの題。同じ上限のドラフトが開いていれば積み直さない。 */
+/** `openSummaries` は閉じていないタスクの題。同じ上限のドラフトが開いていれば登録し直さない。 */
 export function budgetDrafts(
   measurements: readonly BudgetMeasurement[],
   openSummaries: readonly string[],
@@ -67,7 +67,7 @@ function overDraftOf(measurement: BudgetMeasurement, today: string): BudgetDraft
     body: [
       "## 目的・背景",
       "",
-      "- 出どころ: `pnpm run token-limit`（上限を超えても検査は落とさず、ここに積む）",
+      "- 出どころ: `pnpm run token-limit`（上限を超えても検査は落とさず、ここに登録する）",
       `- 根拠: ${today} に測って ${formatMeasurement(measurement)}`,
       `- 出し先: 縮めて上限以内に戻すか、上限の値（${measurement.constant}）を見直す。値を上げるなら人の承認を取る`,
       ...measurement.details.map((line) => `- ${line}`),

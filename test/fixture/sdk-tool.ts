@@ -50,8 +50,8 @@ export const REMAINING = "架空の残り"
 export const FIGURE = { kind: "none", reason: "short-answer" }
 
 /**
- * 仕事のサーバ。handler が流したイベントは `events` に積む。
- * `report` が受け取った題は `titles` に、`question_brief` が預けた添え書きは `heldBriefs` に積む。
+ * 仕事のサーバ。handler が流したイベントは `events` に登録する。
+ * `report` が受け取った題は `titles` に、`question_brief` が預けた添え書きは `heldBriefs` に登録する。
  */
 export function workServer(
   events: SessionEvent[] = [],

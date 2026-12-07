@@ -40,8 +40,8 @@ export type PromptRouting = (typeof PROMPT_ROUTINGS)[number]
 export const MAX_PROMPT_TEXT_LENGTH = 20_000
 
 /**
- * 依頼に添える画像1枚。原寸と控えの対。
- * 上限が2つあるのは、2つの寿命が違うから（原寸は送った時点で手放し、記録に残るのは控えだけ）。
+ * 依頼に添える画像1枚。原寸とコピーの対。
+ * 上限が2つあるのは、2つの寿命が違うから（原寸は送った時点で手放し、記録に残るのはコピーだけ）。
  * 文字列のまま持ち、`{ mediaType, base64 }` へのほどきは渡す側が同じ関数で行う。
  */
 const promptImageSchema = z.object({
@@ -89,7 +89,7 @@ export const sessionContract = {
   /**
    * キャラクターから話しかけてもらう。文面はここを通らず、押した事実だけが届く。
    * 送った文面はログにも記録にも残さないので、`prompt` とは別のコマンドにしてある。
-   * 雑談のときだけ受ける（仕事のメインビューは記録を積んでレポートを出す面なので、キャラクターから始まるターンを混ぜない）。
+   * 雑談のときだけ受ける（仕事のメインビューは記録を登録してレポートを出す面なので、キャラクターから始まるターンを混ぜない）。
    */
   nudge: commandBase.meta({
     chatOnly: FRAME_ERROR_REASON.nudgeOutsideChat,
@@ -97,7 +97,7 @@ export const sessionContract = {
     restarts: false,
   }),
   /**
-   * 画面が表示した迎えの挨拶の1行を、記録に積むよう渡す。
+   * 画面が表示した迎えの挨拶の1行を、記録に登録するよう渡す。
    * 挨拶の文は札の名前を差し込んで画面が組むので、記録の文も画面から受け取る。
    * いまの挨拶から組めない文・挨拶を出していない間に届いた文は断る（`welcomeGreetingNotShown`）。
    */

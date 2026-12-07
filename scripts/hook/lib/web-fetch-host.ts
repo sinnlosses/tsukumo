@@ -5,7 +5,7 @@ import type { BashDenial } from "./bash-denial.ts"
 import type { WebFetchHookCall } from "./web-fetch-hook-call.ts"
 
 const REFUSAL = `許可リストの外のホストは、委譲先の WebFetch で読まない。
-読みたい URL を報告に書いてメインに預けること（許可リストの置き場は docs/coding-standards/external-send.md「調べものの委譲先」）。`
+読みたい URL を報告に書いてメインに委譲すること（許可リストの配置先は docs/coding-standards/external-send.md「調べものの委譲先」）。`
 
 // docs/ で引用が 5 回以上あるホスト。ほかの項目のサブドメインになるものは親の項目が覆う。
 const ALLOWED_FETCH_HOSTS = [

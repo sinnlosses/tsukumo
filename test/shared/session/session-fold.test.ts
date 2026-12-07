@@ -92,7 +92,7 @@ function stateAfter(events: readonly (readonly [number, SessionEvent])[]): Sessi
   )
 }
 
-/** 積んだ反応の記録を `出来事@時刻:文` に畳む。 */
+/** 登録した反応の記録を `出来事@時刻:文` に畳む。 */
 function reactionRecords(state: SessionState): readonly string[] {
   return state.records.flatMap((record) =>
     record.kind === "reaction"
@@ -102,7 +102,7 @@ function reactionRecords(state: SessionState): readonly string[] {
 }
 
 describe("applySessionEvent の反応の記録", () => {
-  it("待ちの一言は、出す時刻の合図で1件積み、同じ待ちの間に合図が重なっても積み直さない", () => {
+  it("待ちの一言は、出す時刻の合図で1件登録し、同じ待ちの間に合図が重なっても登録し直さない", () => {
     const due = 2 + WAITING_LINE_DELAY_MS
     const state = stateAfter([
       [1, REQUEST],
@@ -115,7 +115,7 @@ describe("applySessionEvent の反応の記録", () => {
     expect(reactionRecords(state)).toEqual([`idle@${String(due)}:架空の待ちの一言`])
   })
 
-  it("待ちの一言は、依頼を待つたびに積む", () => {
+  it("待ちの一言は、依頼を待つたびに登録する", () => {
     const firstDue = 2 + WAITING_LINE_DELAY_MS
     const secondFinished = firstDue + 10
     const secondDue = secondFinished + WAITING_LINE_DELAY_MS
@@ -135,7 +135,7 @@ describe("applySessionEvent の反応の記録", () => {
     ])
   })
 
-  it("出す時刻より前に通知が届いても積まない", () => {
+  it("出す時刻より前に通知が届いても登録しない", () => {
     const state = stateAfter([
       [1, REQUEST],
       [2, WAITING_REPORT],
@@ -146,7 +146,7 @@ describe("applySessionEvent の反応の記録", () => {
     expect(reactionRecords(state)).toEqual([])
   })
 
-  it("続けて届く再試行（回数が増えても）は1件に畳み、モデルが何かを出したあとの再試行はもう1件積む", () => {
+  it("続けて届く再試行（回数が増えても）は1件に畳み、モデルが何かを出したあとの再試行はもう1件登録する", () => {
     const next = {
       kind: "api-retry",
       retry: { ...RETRY.retry, attempt: 2 },
@@ -164,7 +164,7 @@ describe("applySessionEvent の反応の記録", () => {
     expect(reactionRecords(state)).toEqual(["retrying@2:架空の1回目", "retrying@6:架空の1回目"])
   })
 
-  it("雑談では反応を積まない", () => {
+  it("雑談では反応を登録しない", () => {
     const state = stateAfter([
       [0, { kind: "chat-mode-changed", chat: true }],
       [0, REACTED],
@@ -177,7 +177,7 @@ describe("applySessionEvent の反応の記録", () => {
     expect(reactionRecords(state)).toEqual([])
   })
 
-  it("迎えの挨拶は表示した文で積み、/clear のあとの挨拶は依頼より前のまとまりに載る", () => {
+  it("迎えの挨拶は表示した文で登録し、/clear のあとの挨拶は依頼より前のまとまりに載る", () => {
     const state = stateAfter([
       [0, GREETED],
       [0, SHOWN_WITHOUT_CARD],
@@ -199,7 +199,7 @@ describe("applySessionEvent の反応の記録", () => {
     ).toEqual([{ request: undefined, texts: ["架空の挨拶だけ"] }])
   })
 
-  it("積んだ反応はそのターンのセリフに、時刻と表情ごと並ぶ", () => {
+  it("登録した反応はそのターンのセリフに、時刻と表情ごと並ぶ", () => {
     const state = stateAfter([
       [0, REACTED],
       [1, REQUEST],
@@ -224,8 +224,8 @@ describe("applySessionEvent の反応の記録", () => {
     expect(turnSpeeches(state.records).at(-1)?.expression).toBe("sad")
   })
 
-  describe("吹き出しの時刻は、流れに積んだ記録の時刻と同じ", () => {
-    /** いま吹き出しに出している反応と、最後に積んだ反応の記録を、どちらも `出来事@時刻` で並べる。 */
+  describe("吹き出しの時刻は、流れに登録した記録の時刻と同じ", () => {
+    /** いま吹き出しに出している反応と、最後に登録した反応の記録を、どちらも `出来事@時刻` で並べる。 */
     function balloonAndLog(state: SessionState, now: number): readonly [string, string] {
       const shown = shownReaction(state, NO_WELCOME_HEAD, now)
       const recorded = state.records.findLast((record) => record.kind === "reaction")
@@ -339,7 +339,7 @@ describe("applySessionEvent の反応の記録", () => {
       expect(balloonAndLog(stateAfter(events), now)).toEqual([expected, expected])
     })
 
-    it("待ちの一言は、通知が届く前に画面の時計で出した時刻と、届いたあとに積んだ記録の時刻が同じ", () => {
+    it("待ちの一言は、通知が届く前に画面の時計で出した時刻と、届いたあとに登録した記録の時刻が同じ", () => {
       const due = 2 + WAITING_LINE_DELAY_MS
       const before = stateAfter([
         [0, REACTED],
@@ -397,7 +397,7 @@ describe("applySessionEvent の反応の記録", () => {
       },
     } as const satisfies SessionEvent
 
-    /** 吹き出しに出している文を `時刻:文` で、積んだ反応の記録と並べる。 */
+    /** 吹き出しに出している文を `時刻:文` で、登録した反応の記録と並べる。 */
     function balloonAndLog(
       state: SessionState,
       head: WelcomeHead,
@@ -460,7 +460,7 @@ describe("applySessionEvent の反応の記録", () => {
     it.each([
       ["組めない文", { text: "架空の別の文", expression: "curious" }],
       ["挨拶と違う表情", { text: "架空の挨拶だけ", expression: "sad" }],
-    ] as const)("いまの挨拶から%sは積まない", (_, line) => {
+    ] as const)("いまの挨拶から%sは登録しない", (_, line) => {
       const state = stateAfter([
         [0, GREETED],
         [1, { kind: "welcome-greeting-shown", line }],
@@ -511,7 +511,7 @@ describe("applySessionEvent の反応の記録", () => {
       string,
       readonly (readonly [number, SessionEvent])[],
       readonly string[],
-    ])[])("迎えの挨拶を出していない姿（%s）に届いた文は積まない", (_, events, expected) => {
+    ])[])("迎えの挨拶を出していない姿（%s）に届いた文は登録しない", (_, events, expected) => {
       expect(reactionRecords(stateAfter(events))).toEqual(expected)
     })
 
@@ -528,11 +528,11 @@ describe("applySessionEvent の反応の記録", () => {
       expect(reactionRecords(state)).toEqual(["welcome@1:架空の挨拶だけ", "retrying@2:架空の1回目"])
     })
 
-    it("挨拶を書けたことだけでは積まない（表示の文が届くまで記録は無い）", () => {
+    it("挨拶を書けたことだけでは登録しない（表示の文が届くまで記録は無い）", () => {
       expect(reactionRecords(stateAfter([[0, GREETED]]))).toEqual([])
     })
 
-    it("/clear のあとの挨拶は新しい1件で積み、前の挨拶の文が遅れて届いても積まない", () => {
+    it("/clear のあとの挨拶は新しい1件で登録し、前の挨拶の文が遅れて届いても登録しない", () => {
       const state = stateAfter([
         [0, GREETED],
         [1, SHOWN_WITH_CARD],
@@ -555,7 +555,7 @@ describe("applySessionEvent の反応の記録", () => {
       expect(reactionRecords(state)).toEqual(["welcome@9:架空の次の挨拶、T-1 はどう？"])
     })
 
-    it("続きから起こした直後のおかえりは札の無い文で積み、表示の文が届いても差し替えない", () => {
+    it("続きから起こした直後のおかえりは札の無い文で登録し、表示の文が届いても差し替えない", () => {
       const resumed = applyRestoredEvents(
         stateAfter([]),
         [REQUEST, COMPLETED].map((event) => ({ event, time: { kind: "known", at: 1 } as const })),
@@ -567,7 +567,7 @@ describe("applySessionEvent の反応の記録", () => {
     })
   })
 
-  it("組み直した出来事では積まない", () => {
+  it("組み直した出来事では登録しない", () => {
     const restored = applyRestoredEvents(
       stateAfter([[0, REACTED]]),
       [REQUEST, RETRY, API_FAILED].map((event) => ({

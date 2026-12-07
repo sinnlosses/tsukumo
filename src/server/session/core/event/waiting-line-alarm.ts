@@ -24,7 +24,7 @@ export function createWaitingLineAlarm(options: {
     }
   }
 
-  // タイマーは時計より少し早く発火することがあり、早いまま鳴らすと畳む側が「まだ出す時刻ではない」と見て積まない。
+  // タイマーは時計より少し早く発火することがあり、早いまま鳴らすと畳む側が「まだ出す時刻ではない」と見て登録しない。
   // 発火したら時計を読み直し、届いていなければ残りの分だけ立て直す。
   const arm = (dueAt: number): void => {
     timer = setTimeout(

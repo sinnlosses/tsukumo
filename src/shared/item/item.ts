@@ -1,5 +1,5 @@
 // キャラビューの席に置くアイテムの語彙。席のキー・名前と画像の検査・id とファイル名の組み方・画面へ配る形。
-// 置き場と上限の正典は `docs/architecture/stage-item.md`。
+// 保存先と上限の正典は `docs/architecture/stage-item.md`。
 
 import {
   MAX_PORTRAIT_DATA_URL_LENGTH,

@@ -49,7 +49,7 @@ function episodeLine(to: string): string {
   return JSON.stringify({ v: 1, id: "e1", from: to, to, title: EPISODE_TITLE, gist: "", cues: [] })
 }
 
-/** 置き場に並ぶパックのうち、`pack` 1つぶんの移行の結果。 */
+/** 保存先に並ぶパックのうち、`pack` 1つぶんの移行の結果。 */
 function migratePack(
   placeOfPack: ReturnType<typeof migrationPlace>,
   pack: string,
@@ -57,7 +57,7 @@ function migratePack(
 ): ReturnType<typeof migrateChatSummaries>[number] {
   const found = migrateChatSummaries(placeOfPack, dryRun).find((result) => result.pack === pack)
   if (found === undefined) {
-    throw new Error(`置き場にパックが無い: ${pack}`)
+    throw new Error(`保存先にパックが無い: ${pack}`)
   }
   return found
 }
@@ -171,7 +171,7 @@ describe("パック1つぶんの移行", () => {
     expect(existsSync(summaryFile(`${PACK}.summary.json`))).toBe(false)
   })
 
-  it("8: 読めない新しい形だけで旧い形が無いパックは何も書かない。置き場にパックが無ければ何も回らない", () => {
+  it("8: 読めない新しい形だけで旧い形が無いパックは何も書かない。保存先にパックが無ければ何も回らない", () => {
     expect(migrateChatSummaries(place(), false)).toEqual([])
 
     put(summaryFile(`${PACK}.summary.json`), "{壊れた")
@@ -202,7 +202,7 @@ describe("パック1つぶんの移行", () => {
 })
 
 describe("migrateChatSummaries", () => {
-  it("あらすじの置き場のパックを名前順に回し、報告に本文・話題・エピソードの題を含めない", () => {
+  it("あらすじの保存先のパックを名前順に回し、報告に本文・話題・エピソードの題を含めない", () => {
     putLegacy(PACK, BODY)
     put(summaryFile(`${PACK}.topics.json`), JSON.stringify([TOPIC]))
     put(archiveFile(PACK, "episode.jsonl"), `${episodeLine(TO)}\n`)

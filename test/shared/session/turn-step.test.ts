@@ -300,7 +300,7 @@ describe("currentTurnSteps（ワークプラン）", () => {
     expect(turnSteps(list)[0]?.phase).toEqual({ kind: "none" })
   })
 
-  it("trail はその依頼の work-plan の記録を積まれた順に持ち、段の並びが同じ前の依頼の記録を引き継ぐ", () => {
+  it("trail はその依頼の work-plan の記録を登録された順に持ち、段の並びが同じ前の依頼の記録を引き継ぐ", () => {
     const previous = workPlanRecord({ current: 1 })
     const first = workPlanRecord({ current: 0 })
     const second = workPlanRecord({ current: 1, phaseSummary: "まとめ" })

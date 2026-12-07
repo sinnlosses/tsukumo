@@ -28,7 +28,7 @@ function waitForInterval(): Promise<void> {
 }
 
 describe("createDiagnosticBuffer", () => {
-  it("間隔のあいだに積んだ件を、1回の書き込みにまとめる", async () => {
+  it("間隔のあいだに登録した件を、1回の書き込みにまとめる", async () => {
     const { buffer, writes } = startBuffer()
 
     buffer.add(footprint(1))
@@ -40,7 +40,7 @@ describe("createDiagnosticBuffer", () => {
     expect(writes).toEqual([[footprint(1), footprint(2), footprint(3)]])
   })
 
-  it("flush は待たずに書き、積んだものが無ければ書かない", async () => {
+  it("flush は待たずに書き、登録したものが無ければ書かない", async () => {
     const { buffer, writes } = startBuffer()
 
     buffer.add(footprint(1))

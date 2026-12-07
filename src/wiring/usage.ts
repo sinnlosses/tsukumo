@@ -3,7 +3,7 @@
 //   疑似セッションの走りは本物の使用量に混ぜないので、context-usage・experience-metric・report-usage・throwaway-query には何も書かない口を渡す。
 //   token-usage と diagnostic は疑似でも本物を作る。
 // - トークン消費の画面の読み口。記録の読み口に「今日」を決めて渡す（`wireTokenUsage`）。
-// - 見直し。前回の結果・見送り・採用の控えの読み書きと、見直しの走りと、トークン消費の画面から届くコマンドの中身を選ぶ（`wireUsageReview`）。
+// - 見直し。前回の結果・見送り・採用の記録の読み書きと、見直しの走りと、トークン消費の画面から届くコマンドの中身を選ぶ（`wireUsageReview`）。
 
 import { todayLocalDateKey } from "../server/adapter/local-time.ts"
 import type { CharacterPack } from "../server/character-pack/adapter/character-pack.ts"
@@ -199,7 +199,7 @@ function realLogs(): DriverSwitchedLogs {
   }
 }
 
-/** 追記は捨て、閉じる・待つ・掃除は空。口は作らないので置き場のディレクトリも作られない。 */
+/** 追記は捨て、閉じる・待つ・掃除は空。口は作らないので保存先のディレクトリも作られない。 */
 function silentLogs(): DriverSwitchedLogs {
   return {
     context: { append: () => undefined, flush: done, close: done, pruneExpired: () => undefined },
@@ -264,7 +264,7 @@ function dismissUsageProposal(dismiss: UsageProposalKeyInput): SessionEvent {
 }
 
 /**
- * 「自分でやった」を押した提案を採用の控えに書く。疑似セッションと、検証指標の値が無い提案は書かない（`recorded: false`）。
+ * 「自分でやった」を押した提案を採用の記録に書く。疑似セッションと、検証指標の値が無い提案は書かない（`recorded: false`）。
  * 書き込みは失敗しても例外を投げないので、返すイベントは常に1つ。
  */
 function adoptUsageProposal(

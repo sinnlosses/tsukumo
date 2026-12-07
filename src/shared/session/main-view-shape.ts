@@ -36,7 +36,7 @@ export type MainViewEntry =
   /**
    * キャラクターからの質問（AskUserQuestion）と、それに対する答え。`answers[i]` は
    * `questions[i]` に対する答え（{@link QuestionAnswer}。選んだか任せたか。選ばなかった質問は `labels` が空）。
-   * `toolUseId` は preview と添え書きの図の画像の置き場を引く鍵。
+   * `toolUseId` は preview と添え書きの図の画像の格納先を引く鍵。
    * `briefs` は答え待ちのときの添え書き（無ければ空）で、`imageSizes`・`unshelvedImages` はその図の寸法と置けなかったパス。
    */
   | {
@@ -123,7 +123,7 @@ export type MainViewReportRegions = {
  * `leafValues` は内容部品の ID から、その内容部品の図表番号・表の札の色・寄せられた欄外注（{@link LeafValue}）。
  * 節の内容部品に加えて `Report.figure` の内容部品と振り返りの内容部品も持ち、整形で落ちた内容部品は持たない。
  * `figure` と `retrospective` は、部品の木に節の入れ物が無い図と振り返りの欄（{@link MainViewSurfaceLeafRegion}）。欄が無ければ `none`。
- * `imageSource` は画像の内容部品が `src` を作る取り出し元（置き場に置いていない本文は `none`）。
+ * `imageSource` は画像の内容部品が `src` を作る取り出し元（格納先に置いていない本文は `none`）。
  * `favor` はお願いの本文（無ければ空文字）と、合図の行の印が飛ぶ先の `id`。
  */
 export type MainViewA2uiReport =
@@ -270,7 +270,7 @@ export type MainViewAside = {
     | { readonly kind: "answered"; readonly text: string }
 }
 
-/** やり取りの頭に出す依頼。文面と、添えた画像の控えで1つ。添えていなければ `images` は空。 */
+/** やり取りの頭に出す依頼。文面と、添えた画像のコピーで1つ。添えていなければ `images` は空。 */
 export type MainViewRequest = {
   readonly text: string
   readonly images: readonly RecordedPromptImage[]

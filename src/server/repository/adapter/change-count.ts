@@ -34,7 +34,7 @@ async function readHead(cwd: string): Promise<GitHead> {
   return sha === "" ? { kind: "unknown" } : { kind: "known", sha }
 }
 
-/** 控えた HEAD がいまの HEAD の祖先のときだけ差分を出す（`--is-ancestor` は祖先でないと非0で、打てないときと同じ `failed` になる）。 */
+/** 記録した HEAD がいまの HEAD の祖先のときだけ差分を出す（`--is-ancestor` は祖先でないと非0で、打てないときと同じ `failed` になる）。 */
 async function diffNumstatSince(cwd: string, head: string): Promise<NumstatOutput> {
   if (!(await isAncestorOfHead(cwd, head))) {
     return { kind: "unavailable" }

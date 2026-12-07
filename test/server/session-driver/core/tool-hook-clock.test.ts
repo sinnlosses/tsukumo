@@ -6,7 +6,7 @@ import {
 } from "../../../../src/server/session-driver/core/tool-hook-clock.ts"
 
 describe("createToolHookClock", () => {
-  it("控えた呼び出しの結果を受けたら、ツール本体の時間を除いたミリ秒を返し、控えを消す", () => {
+  it("記録した呼び出しの結果を受けたら、ツール本体の時間を除いたミリ秒を返し、記録を消す", () => {
     let time = 100
     const clock = createToolHookClock(() => time)
     clock.started("t-1")
@@ -15,7 +15,7 @@ describe("createToolHookClock", () => {
     expect(clock.finished("t-1", 250)).toEqual({ kind: "unseen" })
   })
 
-  it("控えが上限を超えたら古いものから捨てる", () => {
+  it("記録が上限を超えたら古いものから捨てる", () => {
     const clock = createToolHookClock(() => 0)
     for (let index = 0; index <= 64; index += 1) {
       clock.started(`t-${String(index)}`)

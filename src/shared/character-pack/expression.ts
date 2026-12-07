@@ -8,8 +8,8 @@
 
 /**
  * 表情名の全体。`default` が先頭。
- * 足すものは末尾に積む（既存の並びを動かさず、パック作者から見える順を変えないため）。
- * 型 {@link Expression} も表（`fromKeys(EXPRESSIONS, …)`）もこの並びから導くので、表情を1つ足すときはここに1行積むだけでよい。
+ * 足すものは末尾に登録する（既存の並びを動かさず、パック作者から見える順を変えないため）。
+ * 型 {@link Expression} も表（`fromKeys(EXPRESSIONS, …)`）もこの並びから導くので、表情を1つ足すときはここに1行登録するだけでよい。
  */
 export const EXPRESSIONS = [
   "default",

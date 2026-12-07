@@ -18,7 +18,7 @@ import type { PromptDelayWatch } from "../../core/prompt-delay.ts"
 export type Prompt = {
   readonly text: string
   readonly images: readonly PromptContentBlock[]
-  /** 流す user メッセージの `uuid`。transcript の行の `uuid` にそのまま入り、入力の控えの鍵になる。 */
+  /** 流す user メッセージの `uuid`。transcript の行の `uuid` にそのまま入り、入力の記録の鍵になる。 */
   readonly uuid: UUID
 }
 

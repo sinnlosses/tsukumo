@@ -53,7 +53,7 @@ describe("preToolUseHooks（matcher で当てるツールを分ける）", () =>
     expect(await runPreToolUse("Read", {}, undefined, raised)).toEqual({})
   })
 
-  it("Read・Grep では、外部由来の印も所要の控えも PreToolUse では触らない", async () => {
+  it("Read・Grep では、外部由来の印も所要の記録も PreToolUse では触らない", async () => {
     const mark = createExternalToolMark()
     const clock = createToolHookClock(() => 0)
     await runPreToolUse("Read", {}, undefined, { externalToolMark: mark, hookClock: clock })
@@ -256,7 +256,7 @@ describe("preToolUseHooks（メインの phase_result を拒む）", () => {
     review.judge({
       phases: [
         { id: "plan", name: "架空の計画" },
-        { id: "accept", name: "架空の受け入れ" },
+        { id: "accept", name: "架空のレビュー" },
       ],
       current: 0,
     })

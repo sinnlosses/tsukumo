@@ -22,12 +22,12 @@ export type PendingAsk =
       readonly questions: readonly Question[]
       /** 質問と突き合わせが合った添え書き。各件の `header` は `questions` のどれか1つだけを指す。無ければ空。 */
       readonly briefs: readonly QuestionBrief[]
-      /** サーバが画像を置き場に置いたときに測った寸法と、置けなかった・測れなかったパス。駆動は空で渡し、セッションの管理が埋める。 */
+      /** サーバが画像を格納先に置いたときに測った寸法と、置けなかった・測れなかったパス。駆動は空で渡し、セッションの管理が埋める。 */
       readonly imageSizes: readonly ReportImageSize[]
       readonly unshelvedImages: readonly string[]
     }
 
-/** 状態に積んだ答え待ち1件。`askedAt` は届いた時刻（エポックミリ秒。サーバがイベントに打った時刻）。 */
+/** 状態に登録した答え待ち1件。`askedAt` は届いた時刻（エポックミリ秒。サーバがイベントに打った時刻）。 */
 export type StampedPendingAsk = PendingAsk & { readonly askedAt: number }
 
 /** 画面から返ってくる答え。 */

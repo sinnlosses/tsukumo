@@ -66,13 +66,13 @@ export type SessionManagerOptions = {
   /** 利用者が登録した「読みにくい語」を読む口。呼ぶたびに読み直し、記録の計測の段階の照合に足す。 */
   readonly userPlainWords: () => readonly UserPlainWordSpelling[]
   /**
-   * 依頼に添えた画像の原寸の置き場。`/prompt-image/<id>` で配る側と同じ置き場を渡すこと。
+   * 依頼に添えた画像の原寸の格納先。`/prompt-image/<id>` で配る側と同じ格納先を渡すこと。
    * 置くのと捨てるのはここで、`prompt` を受けたときに置き、記録から依頼が消えたときに捨てる。
    */
   readonly promptImageShelf: PromptImageShelf
   /**
-   * `image` の部品と質問の preview の画像の置き場。`/report-image/` で配る側と同じ置き場を渡すこと。
-   * 駆動から届いた `report` と新しく積まれた質問を受けたときに置き（続きから復元した再生では、記録の集計期間に残った時刻が分かり24時間以内の `report` の画像を、更新時刻がその時刻以前のものだけ読み直して置く）、記録にも答え待ちにも無くなったときに捨てる。
+   * `image` の部品と質問の preview の画像の格納先。`/report-image/` で配る側と同じ格納先を渡すこと。
+   * 駆動から届いた `report` と新しく登録された質問を受けたときに置き（続きから復元した再生では、記録の集計期間に残った時刻が分かり24時間以内の `report` の画像を、更新時刻がその時刻以前のものだけ読み直して置く）、記録にも答え待ちにも無くなったときに捨てる。
    */
   readonly reportImageShelf: ReportImageShelf
   /** `image` の塊と質問の preview の画像のパスを読む口（cwd から解く）。 */
@@ -106,7 +106,7 @@ export type SessionManagerOptions = {
   readonly watchTasks: (onEvent: (event: SessionEvent) => void) => SessionWatcher
   /** 最終レポートの変更のラベルを数える、作業ディレクトリの git の口。 */
   readonly changeCountGit: ChangeCountGit
-  /** 最終レポートの検証の段と件数を運ぶ、作業ディレクトリの控えと git の口。 */
+  /** 最終レポートの検証の段と件数を運ぶ、作業ディレクトリの記録と git の口。 */
   readonly checkRecordSource: CheckRecordSource
   /** 最終レポートの変えたファイルを、作業ディレクトリの地図の箱に当てる口。 */
   readonly readReportMap: ReportMapReader

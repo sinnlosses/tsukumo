@@ -209,7 +209,7 @@ export function createSessionManager(
 export function startManagerWithStub() {
   const stub = createStubDriver()
   const edits: CharacterEdit[] = []
-  /** 見送った提案の識別子（書き先は配線層なので、ここでは積むだけ）。 */
+  /** 見送った提案の識別子（書き先は配線層なので、ここでは登録するだけ）。 */
   const dismissedUsageProposals: UsageProposalKeyInput[] = []
   const manager = createSessionManager({
     launchSession: (onEvent, onRestoredEvents) => {

@@ -94,7 +94,7 @@ describe("findStrayReferences", () => {
   const targets = new Map([
     [
       DISPLAY,
-      "### 4.2 表示\n\n**書きかけの本文は**そのまま記録の末尾に積まれ、\n  ターンが終わる。`speak` の説明\n",
+      "### 4.2 表示\n\n**書きかけの本文は**そのまま記録の末尾に登録され、\n  ターンが終わる。`speak` の説明\n",
     ],
   ])
 
@@ -107,7 +107,7 @@ describe("findStrayReferences", () => {
 
   test("見出しに限らず、本文に文字として含まれれば迷子にしない", () => {
     expect(straysOf("表示")).toEqual([])
-    expect(straysOf("書きかけの本文はそのまま記録の末尾に積まれ、ターンが終わる")).toEqual([])
+    expect(straysOf("書きかけの本文はそのまま記録の末尾に登録され、ターンが終わる")).toEqual([])
   })
 
   test("空白・バッククォート・** の有無の違いは見ない", () => {

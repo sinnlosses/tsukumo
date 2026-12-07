@@ -324,7 +324,7 @@ describe("reportLeafLayoutOf", () => {
   it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",
-      title: "架空の置き場の2案",
+      title: "架空の保存先の2案",
       options: [
         { name: "案A", summary: "架空の要旨", picture: "", verdict: "recommend" },
         { name: "案B", summary: "架空の要旨", picture: "" },

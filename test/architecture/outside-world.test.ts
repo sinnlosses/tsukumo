@@ -319,7 +319,7 @@ describe("ネットワークの口", () => {
   })
 })
 
-describe("~/.tsukumo の置き場", () => {
+describe("~/.tsukumo の保存先", () => {
   it("`TSUKUMO_HOME_PLACES` の値が重複しない", () => {
     expect(duplicatedValues(Object.values(TSUKUMO_HOME_PLACES))).toEqual([])
   })

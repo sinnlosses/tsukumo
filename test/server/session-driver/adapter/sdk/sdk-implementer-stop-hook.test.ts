@@ -6,7 +6,7 @@ import type { LatestWorkPlan } from "../../../../../src/shared/session/work-plan
 
 const plan: LatestWorkPlan = {
   kind: "planned",
-  phases: ["計画", "実装1", "受け入れ"],
+  phases: ["計画", "実装1", "レビュー"],
   phaseIds: ["plan", "impl-1", "accept"],
   current: 1,
   finishedInGroup: [],

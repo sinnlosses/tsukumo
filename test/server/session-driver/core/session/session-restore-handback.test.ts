@@ -71,7 +71,7 @@ describe("toRestoredEvents（委譲の返却）", () => {
   })
 
   it("返却は帯を動かさず、組み直した帯はメインの work_plan が決めた位置になる", () => {
-    const phases = ["架空の計画", "架空の実装A", "架空の実装B", "架空の受け入れ"]
+    const phases = ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"]
     const workPlan = (id: string, input: unknown, timestamp: string) => [
       stamped(
         assistantMessage([{ type: "tool_use", id, name: WORK_PLAN_TOOL_FULL_NAME, input }]),

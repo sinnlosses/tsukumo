@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { planName } from "../../../../src/server/session-driver/core/plan.ts"
 
-/** 控えが何も持っていないときの形（読めなかった回と同じ）。 */
+/** 記録が何も持っていないときの形（読めなかった回と同じ）。 */
 const NO_TIER = { organizationType: undefined, rateLimitTier: undefined }
 
 describe("planName", () => {
@@ -27,14 +27,14 @@ describe("planName", () => {
     )
   })
 
-  it("控えから決まるときは、SDK の値が違っていてもそちらを使わない", () => {
+  it("記録から決まるときは、SDK の値が違っていてもそちらを使わない", () => {
     // SDK の `subscriptionType` は Max の契約でも "Claude Pro" を返すことがある（実測）。
     expect(
       planName({ organizationType: "claude_max", rateLimitTier: undefined }, "Claude Pro"),
     ).toBe("Max")
   })
 
-  it("控えが読めなかった回は SDK の値をそのまま出す", () => {
+  it("記録が読めなかった回は SDK の値をそのまま出す", () => {
     expect(planName(NO_TIER, "Claude Pro")).toBe("Claude Pro")
   })
 
