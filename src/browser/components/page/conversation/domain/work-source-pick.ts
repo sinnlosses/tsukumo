@@ -1,0 +1,164 @@
+// いま何をしているかを言う源を、強い順に1つ選ぶ。文言は持たず、選んだ源をそのままの値で返す。
+
+import type { ApiTrouble } from "../../../../../shared/session-driver/api-trouble.ts"
+import type { BackgroundTask } from "../../../../../shared/session-driver/background-task.ts"
+import type { StampedPendingAsk } from "../../../../../shared/session-driver/pending-ask.ts"
+import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
+import { recordTimeAt, type SessionRecord } from "../../../../../shared/session/session-record.ts"
+import type { ReportDrafting, TurnProgress } from "../../../../../shared/session/turn-progress.ts"
+import type { TurnStep, TurnStepList } from "../../../../../shared/session/turn-step.ts"
+import {
+  hookedAgents,
+  type WorkflowAgent,
+  type WorkflowProgress,
+  type WorkflowStep,
+} from "../../../../../shared/session/workflow-step.ts"
+import { backgroundSummaryLabel } from "../../../../features/current-work/current-work-step.ts"
+import { isSlashClear } from "./slash-clear.ts"
+import { workflowBoxStateOf } from "./workflow-box-state.ts"
+
+export type WorkActivitySource = {
+  readonly turnStepList: Extract<TurnStepList, { readonly kind: "turn" }>
+  readonly firstPending?: StampedPendingAsk
+  readonly reportDrafting: ReportDrafting
+  readonly backgroundTasks: readonly BackgroundTask[]
+  readonly workflowSteps: readonly WorkflowStep[]
+  readonly workflowProgress: readonly WorkflowProgress[]
+  readonly turn: TurnProgress
+  readonly apiTrouble: ApiTrouble
+  readonly records: readonly SessionRecord[]
+  readonly now: number
+}
+
+/**
+ * 手順の源。`background-agent` の `delegation` は依頼の `Agent`・`Task` の手順で、
+ * `background-thinking` は手順の合間に走っているワークフロースクリプトの agent。
+ */
+type StepSource =
+  | { readonly kind: "running"; readonly step: TurnStep }
+  | {
+      readonly kind: "background-agent"
+      readonly task: BackgroundTask
+      readonly delegation?: TurnStep
+    }
+  | { readonly kind: "background-step"; readonly step: WorkflowStep }
+  | { readonly kind: "background-thinking"; readonly agent: WorkflowAgent }
+  | { readonly kind: "background-summary"; readonly label: string }
+  | { readonly kind: "thinking"; readonly cleared: boolean }
+
+type BusySource =
+  | { readonly kind: "drafting" }
+  | { readonly kind: "parallel"; readonly count: number; readonly beneath: StepSource }
+  | StepSource
+
+/** 選んだ源。再試行と並走は、その下で選ばれた源を `beneath` に持つ。 */
+export type PickedWorkSource =
+  | { readonly kind: "asking" }
+  | {
+      readonly kind: "retrying"
+      readonly trouble: Extract<ApiTrouble, { readonly kind: "retrying" }>
+      readonly beneath: BusySource
+    }
+  | BusySource
+
+type SteppedBackground =
+  | { readonly kind: "agent"; readonly task: BackgroundTask }
+  | { readonly kind: "workflow"; readonly taskId: TaskId; readonly step: WorkflowStep }
+
+/**
+ * 強い順に1つ: 答え待ち → API の再試行中 → report を書いている途中 → ワークフローのエージェントが2つ以上並んで走っている → 走っている手順 →
+ * 手順を持つバックグラウンドタスクのうちいちばん新しく手順が始まったもの
+ * （サブエージェント、ワークフロースクリプトの走っている手順、手順の合間に走っている agent）→
+ * 手順を持たないものも含めたバックグラウンドタスクの説明 → 考えている。
+ */
+export function pickWorkSource(source: WorkActivitySource): PickedWorkSource {
+  if (source.firstPending !== undefined) {
+    return { kind: "asking" }
+  }
+  const busy = busySourceOf(source)
+  return source.turn.kind === "running" && source.apiTrouble.kind === "retrying"
+    ? { kind: "retrying", trouble: source.apiTrouble, beneath: busy }
+    : busy
+}
+
+function busySourceOf(source: WorkActivitySource): BusySource {
+  if (source.reportDrafting.kind === "drafting") {
+    return { kind: "drafting" }
+  }
+  const step = stepSourceOf(source)
+  const count = source.workflowProgress
+    .flatMap((progress) => progress.agents)
+    .filter((agent) => workflowBoxStateOf(agent, false) === "running").length
+  return count >= 2 ? { kind: "parallel", count, beneath: step } : step
+}
+
+function stepSourceOf(source: WorkActivitySource): StepSource {
+  const { steps } = source.turnStepList
+  const running = steps.findLast((step) => step.status.kind === "running")
+  if (running !== undefined) {
+    return { kind: "running", step: running }
+  }
+  const stepped = latestSteppedBackground(source)
+  if (stepped?.kind === "agent") {
+    const delegation = steps.findLast((step) => step.name === "Agent" || step.name === "Task")
+    return {
+      kind: "background-agent",
+      task: stepped.task,
+      ...(delegation === undefined ? {} : { delegation }),
+    }
+  }
+  if (stepped !== undefined) {
+    if (stepped.step.running) {
+      return { kind: "background-step", step: stepped.step }
+    }
+    const progress = source.workflowProgress.find(
+      (candidate) => candidate.taskId === stepped.taskId,
+    )
+    const agent =
+      progress === undefined
+        ? undefined
+        : hookedAgents(progress).findLast(
+            (candidate) => candidate.state === "start" || candidate.state === "progress",
+          )
+    if (agent !== undefined) {
+      return { kind: "background-thinking", agent }
+    }
+  }
+  const label = backgroundSummaryLabel(source.backgroundTasks)
+  if (label !== undefined) {
+    return { kind: "background-summary", label }
+  }
+  const request = source.records.findLast((record) => record.kind === "request")
+  return { kind: "thinking", cleared: isSlashClear(request?.text ?? "") }
+}
+
+/**
+ * 手順を持つバックグラウンドタスク（ワークフロースクリプト・サブエージェント）のうち、いちばん新しく手順が始まったもの。同時刻なら顔ぶれの後ろの方。
+ * サブエージェントの手順はタスクに結ばれないので、サブエージェント全体で1つの候補とし、始まりは中の手順の最後のもの
+ * （復元した手順は始まりが分からず、最古として扱う）。
+ */
+function latestSteppedBackground(source: WorkActivitySource): SteppedBackground | undefined {
+  const nested = source.turnStepList.steps.filter((step) => step.nested)
+  const agentStartedAt = Math.max(
+    ...nested.map((step) => recordTimeAt(step.startedAt) ?? Number.NEGATIVE_INFINITY),
+  )
+  const lastAgentIndex = source.backgroundTasks.findLastIndex((task) => task.kind === "agent")
+  const candidates = source.backgroundTasks.flatMap(
+    (task, index): readonly { readonly startedAt: number; readonly found: SteppedBackground }[] => {
+      if (task.kind === "workflow") {
+        const step = source.workflowSteps.find((candidate) => candidate.taskId === task.taskId)
+        return step === undefined
+          ? []
+          : [{ startedAt: step.startedAt, found: { kind: "workflow", taskId: task.taskId, step } }]
+      }
+      return index === lastAgentIndex && nested.length > 0
+        ? [{ startedAt: agentStartedAt, found: { kind: "agent", task } }]
+        : []
+    },
+  )
+  return candidates.reduce<(typeof candidates)[number] | undefined>(
+    (best, candidate) =>
+      best === undefined || candidate.startedAt >= best.startedAt ? candidate : best,
+    undefined,
+  )?.found
+}

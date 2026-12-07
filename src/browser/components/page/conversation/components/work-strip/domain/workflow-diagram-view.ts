@@ -4,13 +4,15 @@ import type { WorkflowRun } from "../../../../../../../shared/session/workflow-r
 import type { WorkflowAgentStopReason } from "../../../../../../../shared/session/workflow-step.ts"
 import type { MeasuredTime } from "../../../../../../../shared/utils/elapsed-time.ts"
 import {
-  workflowBoxStateOf,
-  type WorkflowDiagramArrow,
-  type WorkflowDiagramArrowKind,
-  type WorkflowDiagramBox,
   type WorkflowDiagramBoxState,
-  type WorkflowDiagramColumn,
-  type WorkflowDiagramEnd,
+  workflowBoxStateOf,
+} from "../../../domain/workflow-box-state.ts"
+import type {
+  WorkflowDiagramArrow,
+  WorkflowDiagramArrowKind,
+  WorkflowDiagramBox,
+  WorkflowDiagramColumn,
+  WorkflowDiagramEnd,
 } from "./workflow-diagram.ts"
 
 /** 頭に出す件数1つ。`label` は「動いている 2」。 */

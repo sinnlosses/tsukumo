@@ -9,6 +9,10 @@ import type {
   WorkflowAgentStopReason,
 } from "../../../../../../../shared/session/workflow-step.ts"
 import {
+  type WorkflowDiagramBoxState,
+  workflowBoxStateOf,
+} from "../../../domain/workflow-box-state.ts"
+import {
   mergedArrows,
   type WorkflowDiagramArrow,
   type WorkflowDiagramArrowKind,
@@ -21,9 +25,6 @@ import {
   type PlannedColumn,
   shownColumns,
 } from "./workflow-diagram-window.ts"
-
-/** 箱の状態。`stopped` は終わったワークフロースクリプトに走っている・待ちのまま残ったエージェント。 */
-export type WorkflowDiagramBoxState = "running" | "waiting" | "done" | "failed" | "stopped"
 
 /**
  * エージェントのインスタンス1つの箱。`typeName` は種類の短い名（`agentType` の最後の `:` より後ろ）で、`hidesType` は名前と同じ語なので札を出さない印。
@@ -162,23 +163,6 @@ export function workflowAgentNameOf(
   agent: Pick<WorkflowAgent, "index" | "label" | "agentType">,
 ): string {
   return agent.label ?? agent.agentType?.split(":").at(-1) ?? `エージェント ${String(agent.index)}`
-}
-
-/** エージェント1つの箱の状態。`ended` はワークフロースクリプトが顔ぶれから外れた印。 */
-export function workflowBoxStateOf(
-  agent: Pick<WorkflowAgent, "state" | "startedAt">,
-  ended: boolean,
-): WorkflowDiagramBoxState {
-  switch (agent.state) {
-    case "done":
-      return "done"
-    case "error":
-      return "failed"
-    case "progress":
-      return ended ? "stopped" : "running"
-    case "start":
-      return ended ? "stopped" : agent.startedAt === undefined ? "waiting" : "running"
-  }
 }
 
 /**

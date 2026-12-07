@@ -6,7 +6,7 @@ import {
   targetPartsOf,
   type NowStepStatement,
 } from "../../../../../../../../src/browser/components/page/conversation/components/work-strip/domain/now-step-statement.ts"
-import type { WorkActivitySource } from "../../../../../../../../src/browser/components/page/conversation/domain/work-activity.ts"
+import type { WorkActivitySource } from "../../../../../../../../src/browser/components/page/conversation/domain/work-source-pick.ts"
 import type { BackgroundTask } from "../../../../../../../../src/shared/session-driver/background-task.ts"
 import type { TurnStep } from "../../../../../../../../src/shared/session/turn-step.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../../../src/shared/session/work-plan-trail.ts"

@@ -17,6 +17,7 @@ import {
 } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import type { WorkStripSegment } from "../../../domain/work-segment.ts"
+import { workflowBoxStateOf } from "../../../domain/workflow-box-state.ts"
 import type { SelectedWorkflowAgent, StepsLanding } from "../../../stores/work-strip-step-list.ts"
 import type { RemainingEstimate } from "./remaining-estimate.ts"
 import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "./steps-phase-row.ts"
@@ -28,7 +29,7 @@ import {
   workflowAgentCountsOf,
   workflowRunElapsedOf,
 } from "./workflow-diagram-view.ts"
-import { type WorkflowDiagram, workflowBoxStateOf, workflowDiagramOf } from "./workflow-diagram.ts"
+import { type WorkflowDiagram, workflowDiagramOf } from "./workflow-diagram.ts"
 import {
   type WorkflowMainStepEnds,
   type WorkflowMainStepSpan,

@@ -9,12 +9,12 @@ import { List, ListItem } from "../../../../ui/list/list.tsx"
 import { StatusDot } from "../../../../ui/status-dot/status-dot.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
+import type { WorkflowDiagramBoxState } from "../../domain/workflow-box-state.ts"
 import {
   WORKFLOW_HAND_RECENT,
   type WorkflowAgentHand,
   type WorkflowHandStep,
 } from "./domain/workflow-agent-hand.ts"
-import type { WorkflowDiagramBoxState } from "./domain/workflow-diagram.ts"
 import styles from "./work-strip.module.css"
 
 const STATE_DOT = {

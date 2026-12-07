@@ -13,6 +13,7 @@ import { ChevronLeftIcon } from "../../../../ui/icon/icon.tsx"
 import { StatusDot } from "../../../../ui/status-dot/status-dot.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
+import type { WorkflowDiagramBoxState } from "../../domain/workflow-box-state.ts"
 import type {
   WorkStripMainBox,
   WorkStripMainBoxes,
@@ -40,7 +41,6 @@ import type {
   WorkflowDiagram,
   WorkflowDiagramArrowKind,
   WorkflowDiagramBox,
-  WorkflowDiagramBoxState,
 } from "./domain/workflow-diagram.ts"
 import { useWorkflowArrowPaths } from "./hooks/use-workflow-arrow-path.ts"
 import { PresentationalWorkflowAgentHand } from "./presentational-workflow-agent-hand.tsx"

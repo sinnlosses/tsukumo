@@ -4,19 +4,10 @@
 import { isPlainObject } from "remeda"
 
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
-import { hookedAgents } from "../../../../../../../shared/session/workflow-step.ts"
 import { formatElapsed } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
-import { backgroundSummaryLabel } from "../../../../../../features/current-work/current-work-step.ts"
 import { apiRetryNotice } from "../../../domain/api-error-label.ts"
-import { isSlashClear } from "../../../domain/slash-clear.ts"
-import {
-  currentRequestTextOf,
-  latestSteppedBackground,
-  workflowThinking,
-  type WorkActivitySource,
-} from "../../../domain/work-activity.ts"
-import { workflowBoxStateOf } from "./workflow-diagram.ts"
+import { pickWorkSource, type WorkActivitySource } from "../../../domain/work-source-pick.ts"
 
 const DELEGATING = { particle: "に", verb: "任せています" }
 const FALLBACK_DELEGATE = "委譲先"
@@ -66,112 +57,72 @@ const PLAIN = {
   retryDetail: "",
 } satisfies Omit<Doing, "kind" | "verb">
 
-/**
- * 強い順に1つ: 答え待ち → API の再試行中 → report を書いている途中 → ワークフローのエージェントが2つ以上並んで走っている → 走っている手順 →
- * 手順を持つバックグラウンドタスク（いちばん新しく手順が始まったもの）→ 手順を持たないバックグラウンドタスク →
- * 考えている（依頼が会話の片付けのときは「会話を片付けている」）。
- */
 export function nowStepStatementOf(source: WorkActivitySource): NowStepStatement {
-  const { turnStepList, now } = source
-  if (source.firstPending !== undefined) {
-    return { kind: "asking" }
-  }
-  if (source.turn.kind === "running" && source.apiTrouble.kind === "retrying") {
-    return {
-      kind: "doing",
-      ...PLAIN,
-      target: "API の応答",
-      particle: "を",
-      verb: "待っています",
-      aside: `${String(source.apiTrouble.attempt)}回目の再試行`,
-      retryDetail: apiRetryNotice(source.apiTrouble).detail,
-    }
-  }
-  if (source.reportDrafting.kind === "drafting") {
-    return { kind: "doing", ...PLAIN, verb: "レポートを書いています" }
-  }
-  const parallel = source.workflowProgress
-    .flatMap((progress) => progress.agents)
-    .filter((agent) => workflowBoxStateOf(agent, false) === "running").length
-  if (parallel >= 2) {
-    return {
-      kind: "doing",
-      ...PLAIN,
-      target: `エージェント ${String(parallel)} 件`,
-      particle: "が",
-      verb: "並んで動いています",
-    }
-  }
-  const running = turnStepList.steps.findLast((step) => step.status.kind === "running")
-  if (running !== undefined) {
-    const startedAt = recordTimeAt(running.startedAt)
-    return toolStatement({
-      name: running.name,
-      input: running.input,
-      ...(startedAt === undefined ? {} : { startedAt }),
-      now,
-    })
-  }
-  const stepped = latestSteppedBackground({
-    backgroundTasks: source.backgroundTasks,
-    workflowSteps: source.workflowSteps,
-    steps: turnStepList.steps,
-  })
-  if (stepped?.kind === "agent") {
-    const delegation = turnStepList.steps.findLast(
-      (step) => step.name === "Agent" || step.name === "Task",
-    )
-    const description = source.backgroundTasks.findLast((task) => task.kind === "agent")
-    return delegationStatement(
-      delegation === undefined
-        ? { role: "", description: description?.description ?? "" }
-        : delegationOf(delegation.input),
-    )
-  }
-  if (stepped !== undefined) {
-    const { step } = stepped
-    if (step.running) {
-      return toolStatement({
-        name: step.name,
-        input: step.input,
-        startedAt: step.startedAt,
-        now,
-      })
-    }
-    const progress = source.workflowProgress.find(
-      (candidate) => candidate.taskId === stepped.taskId,
-    )
-    const agent =
-      progress === undefined
-        ? undefined
-        : hookedAgents(progress).findLast(
-            (candidate) => candidate.state === "start" || candidate.state === "progress",
-          )
-    if (agent !== undefined && workflowThinking(source.workflowProgress, stepped.taskId)) {
+  const { now } = source
+  const picked = pickWorkSource(source)
+  switch (picked.kind) {
+    case "asking":
+      return { kind: "asking" }
+    case "retrying":
       return {
         kind: "doing",
         ...PLAIN,
-        target: agent.phaseTitle,
+        target: "API の応答",
+        particle: "を",
+        verb: "待っています",
+        aside: `${String(picked.trouble.attempt)}回目の再試行`,
+        retryDetail: apiRetryNotice(picked.trouble).detail,
+      }
+    case "drafting":
+      return { kind: "doing", ...PLAIN, verb: "レポートを書いています" }
+    case "parallel":
+      return {
+        kind: "doing",
+        ...PLAIN,
+        target: `エージェント ${String(picked.count)} 件`,
+        particle: "が",
+        verb: "並んで動いています",
+      }
+    case "running": {
+      const startedAt = recordTimeAt(picked.step.startedAt)
+      return toolStatement({
+        name: picked.step.name,
+        input: picked.step.input,
+        ...(startedAt === undefined ? {} : { startedAt }),
+        now,
+      })
+    }
+    case "background-agent":
+      return delegationStatement(
+        picked.delegation === undefined
+          ? { role: "", description: picked.task.description }
+          : delegationOf(picked.delegation.input),
+      )
+    case "background-step":
+      return toolStatement({
+        name: picked.step.name,
+        input: picked.step.input,
+        startedAt: picked.step.startedAt,
+        now,
+      })
+    case "background-thinking":
+      return {
+        kind: "doing",
+        ...PLAIN,
+        target: picked.agent.phaseTitle,
         particle: "を",
         verb: "進めています",
       }
-    }
-  }
-  const background = backgroundSummaryLabel(source.backgroundTasks)
-  if (background !== undefined) {
-    return {
-      kind: "doing",
-      ...PLAIN,
-      target: background,
-      verb: "",
-    }
-  }
-  return {
-    kind: "doing",
-    ...PLAIN,
-    verb: isSlashClear(currentRequestTextOf(source.records))
-      ? "会話を片付けています"
-      : "考えています",
+    case "background-summary":
+      return { kind: "doing", ...PLAIN, target: picked.label, verb: "" }
+    case "thinking":
+      return {
+        kind: "doing",
+        ...PLAIN,
+        verb: picked.cleared ? "会話を片付けています" : "考えています",
+      }
+    default:
+      return picked satisfies never
   }
 }
 

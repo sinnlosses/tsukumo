@@ -75,12 +75,13 @@
 - **定義**: 広い画面の進み具合のプログレスバーの1行で、縦線の右に出す、いまの手順の対象（道具の手順。動詞は付けない）か動詞の敬体の文と、手順の秒。
   文は `nowStepStatementOf` が言う
 - **注記**: ターンが走っているあいだはいつも出し、続きのターンでも出す。答え待ち・止めた・失敗・完了は状態の表の一文が持つ。
-  回る印は持たない。狭い画面は流れの末尾のいまの行（1行目は `workActivityOf`）が言う
+  回る印は持たない。狭い画面は流れの末尾のいまの行（1行目は `workActivityOf`）が言う。
+  どの源を言うかの優先順は選択の関数 `pickWorkSource` が持ち、`nowStepStatementOf` と `workActivityOf` は選んだ源を画面ごとの文にする写像
 - **避ける言い方**: いまの行（狭い画面の流れの末尾の行の名前）、ピル、2行目（進み具合のプログレスバーにあった置き場の名前）、実況
 
 ### いまの行
 
-- **英語識別子**: `NowLine`・`nowLineOf`（`src/browser/components/page/conversation/components/main-view/domain/now-line.ts`）。1行目の中身は `WorkActivity`・`workActivityOf`（`src/browser/components/page/conversation/domain/work-activity.ts`）
+- **英語識別子**: `NowLine`・`nowLineOf`（`src/browser/components/page/conversation/components/main-view/domain/now-line.ts`）。1行目の中身は `WorkActivity`・`workActivityOf`（`src/browser/components/page/conversation/domain/work-activity.ts`）。1行目の源は `PickedWorkSource`・`pickWorkSource`（`src/browser/components/page/conversation/domain/work-source-pick.ts`）が選ぶ
 - **定義**: 狭い画面（760px 以下）の作業中だけ、流れの末尾に置く1〜2行。1行目は差し色の丸 ● と、いましていること（レポートを書いている途中 → 走っている手順 → バックグラウンドタスク → 考えている、の優先順の1つ）。
   2行目は中抜きの丸 ○ と「背景で <バックグラウンドタスクの要約>」で、1行目の出どころがバックグラウンドタスクでなく、バックグラウンドタスクがあるときだけ添える
 - **注記**: 2行目の有無は `WorkActivity` の出どころの判別子（`kind`）で決め、1行目の字では決めない。
