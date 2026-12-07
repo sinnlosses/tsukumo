@@ -48,8 +48,8 @@ import {
   favorWaiting,
   useFavorVisibility,
 } from "../../../stores/favor-visibility.ts"
-import { useInquiryAnswer } from "../../../stores/inquiry-answer.ts"
 import { nextStepCardsShown, useNextStepCards } from "../../../stores/next-step-card-list.ts"
+import { useInquiryAnswer } from "../../hooks/use-inquiry-answer.ts"
 import {
   composerBand,
   upwardTarget,

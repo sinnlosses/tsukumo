@@ -74,4 +74,4 @@
 
 - `src/server/session-driver/adapter/sdk/sdk-query-seed.ts` に `PermissionDenied` フックと、PreToolUse の印の照合を足す。
 - `src/server/session-driver/core/session/input-ledger.ts` の入力の種類に差し込みの発言（`denial-notice`）を足す。
-- 画面は `src/browser/components/page/conversation/stores/inquiry-answer.ts` のお伺いの形に種類 `denial` を足し、お伺いのカードと狭い画面の答え待ちのカードが同じ形で出す。
+- 画面は `src/browser/components/page/conversation/domain/inquiry-answer.ts` のお伺いの形に種類 `denial` を足し、お伺いのカードと狭い画面の答え待ちのカードが同じ形で出す。

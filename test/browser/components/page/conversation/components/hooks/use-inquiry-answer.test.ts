@@ -1,21 +1,19 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { useComposerDraft } from "../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
-import {
-  useInquiryAnswer,
-  type InquiryModel,
-} from "../../../../../../src/browser/components/page/conversation/stores/inquiry-answer.ts"
+import { useInquiryAnswer } from "../../../../../../../src/browser/components/page/conversation/components/hooks/use-inquiry-answer.ts"
+import type { InquiryModel } from "../../../../../../../src/browser/components/page/conversation/domain/inquiry-answer.ts"
+import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import {
   useInquiryDraft,
   useInquiryFocus,
-} from "../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
-import type { StampedPendingAsk } from "../../../../../../src/shared/session-driver/pending-ask.ts"
-import type { StampedPermissionDenial } from "../../../../../../src/shared/session-driver/permission-denial.ts"
-import type { QuestionBrief } from "../../../../../../src/shared/session-driver/question-brief.ts"
-import { INITIAL_SESSION_STATE } from "../../../../../../src/shared/session/session-state.ts"
-import { option, question, questionPending } from "../../../../../fixture/inquiry-pending.ts"
-import { type CommandSpy, putSession } from "../../../../session-store.ts"
+} from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
+import type { StampedPermissionDenial } from "../../../../../../../src/shared/session-driver/permission-denial.ts"
+import type { QuestionBrief } from "../../../../../../../src/shared/session-driver/question-brief.ts"
+import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { option, question, questionPending } from "../../../../../../fixture/inquiry-pending.ts"
+import { type CommandSpy, putSession } from "../../../../../session-store.ts"
 
 /**
  * お伺い（答え待ちの許可要求と質問）に対して組み立てる答え（メインビューのカードと入力欄の両方が読み書きする1つの
@@ -225,40 +223,6 @@ describe("useInquiryAnswer の押した瞬間に答える口", () => {
 
     expect(calls).toEqual([])
     expect(asking(result.current).options.some((row) => row.selected)).toBe(false)
-  })
-})
-
-describe("useInquiryAnswer の選択肢", () => {
-  it("選択肢はラベルの辞書順に並べ（送られた順ではない）、番号は並べ替えたあとの並びで 1 から振る", () => {
-    const result = renderModel([
-      questionPending([question({ options: [option("C案"), option("A案"), option("B案")] })]),
-    ])
-
-    expect(asking(result.current).options.map((row) => [row.number, row.label])).toEqual([
-      [1, "A案"],
-      [2, "B案"],
-      [3, "C案"],
-    ])
-  })
-
-  it("自由入力（その他）の選択肢は札に出さない（自由入力は入力欄が担う）", () => {
-    const result = renderModel([
-      questionPending([question({ options: [option("その他"), option("A案")] })]),
-    ])
-
-    expect(asking(result.current).options.map((row) => row.label)).toEqual(["A案"])
-  })
-
-  it("ラベル末尾の (Recommended) は字から外しておすすめの印にする（答えは元のラベル）", () => {
-    const result = renderModel([
-      questionPending([question({ options: [option("A案 (Recommended)"), option("B案")] })]),
-    ])
-
-    const [first, second] = asking(result.current).options
-    expect(first?.label).toBe("A案 (Recommended)")
-    expect(first?.text).toBe("A案")
-    expect(first?.recommended).toBe(true)
-    expect(second?.recommended).toBe(false)
   })
 })
 

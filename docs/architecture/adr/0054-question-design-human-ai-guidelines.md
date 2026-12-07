@@ -27,7 +27,7 @@
 
 - 質問の書き方の節は `src/server/question/core/question-notation.ts` の `QUESTION_NOTATION_PROMPT`。5条で 659 字（2026-11-10 に字の数を数えた）。仕事モードのときだけ `systemPrompt` の append に載る。
 - 添え書きの欄は `header`・`background`・`axes`・`options`（`label`・`pros`・`cons`・`byAxis`・`irreversible`・`figures`）。呼んだ時点の差し戻しと質問との突き合わせは `src/server/question/core/question-brief.ts`。
-- カードは `src/browser/components/page/conversation/components/inquiry/` の `inquiry.tsx`・`inquiry-detail.tsx`。答えの組み立ては `conversation/stores/inquiry-answer.ts`、SDK へ返す文に畳むのは `src/server/session-driver/core/pending-answer.ts`。
+- カードは `src/browser/components/page/conversation/components/inquiry/` の `inquiry.tsx`・`inquiry-detail.tsx`。答えの組み立ては `conversation/components/hooks/use-inquiry-answer.ts`、SDK へ返す文に畳むのは `src/server/session-driver/core/pending-answer.ts`。
 
 ## 論点 1: 質問の場面に効く則
 

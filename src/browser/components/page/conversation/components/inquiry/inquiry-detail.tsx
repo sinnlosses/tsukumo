@@ -23,7 +23,7 @@ import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
 import type {
   InquiryBrief as InquiryBriefModel,
   InquiryOptionRow,
-} from "../../stores/inquiry-answer.ts"
+} from "../../domain/inquiry-answer.ts"
 import styles from "./inquiry.module.css"
 
 export type ShelvedSource = Extract<ReportImageSource, { readonly kind: "shelved" }>

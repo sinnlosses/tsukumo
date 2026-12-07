@@ -26,11 +26,8 @@ import { FirstNoteList } from "../../../../ui/first-note-list/first-note-list.ts
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
-import {
-  useInquiryAnswer,
-  type InquiryModel,
-  type InquiryOptionRow,
-} from "../../stores/inquiry-answer.ts"
+import type { InquiryModel, InquiryOptionRow } from "../../domain/inquiry-answer.ts"
+import { useInquiryAnswer } from "../hooks/use-inquiry-answer.ts"
 import { useInquiryScroll } from "./hooks/use-inquiry-scroll.ts"
 import { useInquiryVisibility } from "./hooks/use-inquiry-visibility.ts"
 import {

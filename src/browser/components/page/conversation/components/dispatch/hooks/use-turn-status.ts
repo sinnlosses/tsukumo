@@ -33,7 +33,7 @@ import { LINK_LOST_TITLE } from "../../../domain/link-lost-title.ts"
 import { rateLimitResetText, rateLimitSubject } from "../../../domain/rate-limit-label.ts"
 import { sendableText } from "../../../domain/sendable-text.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"
-import { useInquiryAnswer } from "../../../stores/inquiry-answer.ts"
+import { useInquiryAnswer } from "../../hooks/use-inquiry-answer.ts"
 
 const SEND_LABEL = "送信"
 /** 答え待ちの質問があるあいだの送るボタンの字（最後の1問なら「答える」、手前なら「次へ」）。 */

@@ -1,20 +1,18 @@
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { useComposerDraft } from "../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
-import {
-  useInquiryAnswer,
-  type InquiryModel,
-} from "../../../../../../src/browser/components/page/conversation/stores/inquiry-answer.ts"
+import { useInquiryAnswer } from "../../../../../../../src/browser/components/page/conversation/components/hooks/use-inquiry-answer.ts"
+import type { InquiryModel } from "../../../../../../../src/browser/components/page/conversation/domain/inquiry-answer.ts"
+import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import {
   useInquiryDraft,
   useInquiryFocus,
-} from "../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
-import type { StampedPendingAsk } from "../../../../../../src/shared/session-driver/pending-ask.ts"
-import type { Question } from "../../../../../../src/shared/session-driver/question.ts"
-import { INITIAL_SESSION_STATE } from "../../../../../../src/shared/session/session-state.ts"
-import { questionPending } from "../../../../../fixture/inquiry-pending.ts"
-import { putSession } from "../../../../session-store.ts"
+} from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import type { StampedPendingAsk } from "../../../../../../../src/shared/session-driver/pending-ask.ts"
+import type { Question } from "../../../../../../../src/shared/session-driver/question.ts"
+import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import { questionPending } from "../../../../../../fixture/inquiry-pending.ts"
+import { putSession } from "../../../../../session-store.ts"
 
 /** 質問の「任せる」（その1問を任せた答えにして次へ進む）を、部品を描かずに測る。 */
 

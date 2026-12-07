@@ -25,7 +25,7 @@ import {
   optionRows,
   type InquiryBrief,
   type InquiryOptionRow,
-} from "../../../stores/inquiry-answer.ts"
+} from "../../../domain/inquiry-answer.ts"
 import type { ShelvedSource } from "../../inquiry/inquiry.tsx"
 import { useRedoAnswer, type RedoAnswer } from "./use-redo-answer.ts"
 

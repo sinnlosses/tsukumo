@@ -3,7 +3,7 @@ import type { ReactElement, Ref } from "react"
 
 import { CHECK_MARK } from "../../../../../domain/phase-mark.ts"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
-import type { InquiryLink, InquiryModel, InquiryOptionRow } from "../../stores/inquiry-answer.ts"
+import type { InquiryLink, InquiryModel, InquiryOptionRow } from "../../domain/inquiry-answer.ts"
 import { InquiryCard } from "../inquiry/inquiry.tsx"
 import type { PendingAskChips } from "./domain/pending-ask-chip-list.ts"
 import styles from "./pending-ask-card.module.css"
