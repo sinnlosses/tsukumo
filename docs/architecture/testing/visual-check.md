@@ -2,7 +2,7 @@
 
 ステータス: **正典**。入口は `docs/architecture/testing.md`（テストの全体）。
 
-責務: 手で確かめることの前半。目視が要る理由と `evidence`、fake driver で起こすこと、押せる要素の走査、状態のカタログ、撮る前の待ち、`capture-view.ts` の `--wait-for`・`--reveal-at`・`--stub-rpc`・`--scroll-to`。
+責務: 目視が要る理由と `evidence`、fake driver で起こすこと、押せる要素の走査、状態のカタログ、撮る前の待ち、`capture-view.ts` の `--wait-for`・`--reveal-at`・`--stub-rpc`・`--scroll-to`（手で確かめることの前半）。
 読む時: 描画を変えて画を撮る・撮る前の待ちを直すとき。
 直す時: 撮影の道具の待ち方・撮り方を変えたとき。
 

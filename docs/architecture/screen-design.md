@@ -26,8 +26,8 @@
 | ファイル                                                               | 説明                                                                                                                                                                                  |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `docs/architecture/screen-design/background.md`                        | 枠を持たない領域にだけ敷く背景画像。                                                                                                                                                  |
-| `docs/architecture/screen-design/character-accent-and-create.md`       | 13.6 設定の置き場所の後半。                                                                                                                                                           |
-| `docs/architecture/screen-design/character-screen.md`                  | 13.6 設定の置き場所の中ほど。                                                                                                                                                         |
+| `docs/architecture/screen-design/character-accent-and-create.md`       | 画面の差し色を編集する手続きの形、作るダイアログ、採らなかった案の在りか、色の検証とサイドバーの中身（13.6 設定の置き場所の後半）。                                                   |
+| `docs/architecture/screen-design/character-screen.md`                  | キャラクター画面と会話の画面の入れ替わり、キャラクター画面の中身（一覧・名乗り・表情・差し色・ミニ立ち絵・背景・消す帯）（13.6 設定の置き場所の中ほど）。                             |
 | `docs/architecture/screen-design/chat-mode-history.md`                 | 13.7 雑談モードの画面のうち、返事を待つ間の「...」、会話を遡る、モードの操作子の置き場所。                                                                                            |
 | `docs/architecture/screen-design/chat-mode-screen.md`                  | 13.7 雑談モードの画面の本文。                                                                                                                                                         |
 | `docs/architecture/screen-design/chat-mode-sidebar-and-speech.md`      | 13.7 雑談モードの画面のうち、雑談のときのサイドバー、セリフを全文で出して吹き出しを2秒空ける決まり、時刻と日の区切り。                                                                |
@@ -41,7 +41,7 @@
 | `docs/architecture/screen-design/layout.md`                            | 領域の並び・揃え・図の高さ・欄外注の列・やり取りの列・中くらいのビューポート幅と、パック・使う人が差すものの受け渡し。                                                                |
 | `docs/architecture/screen-design/narrow-screen-ask-card-and-input.md`  | 760px 以下のビューポートの入力欄と、そのすぐ上に出る答え待ちのカードの形・寸法・振る舞いを持つ。                                                                                      |
 | `docs/architecture/screen-design/narrow-screen.md`                     | 760px 以下のビューポートの縦1列の配置、色と書体の宛て先、部品の行き先、頭の形、本文・板・顔と吹き出し・引き出し、押せる大きさ、キーボード、見本に無い場面、画面が増えたときの畳み方。 |
-| `docs/architecture/screen-design/nav-current-work.md`                  | 帯のいまの作業の前半。                                                                                                                                                                |
+| `docs/architecture/screen-design/nav-current-work.md`                  | カードの字と状態の語、カードの寸法、答え待ちのときの要約と「お伺いへ」、レポートを書いている途中の要約（帯のいまの作業の前半）。                                                      |
 | `docs/architecture/screen-design/nav-gear-and-face.md`                 | 帯の設定の歯車（設定のダイアログの5つの面）、帯の顔、キャラクターの選択メニュー。                                                                                                     |
 | `docs/architecture/screen-design/nav-mode-control.md`                  | 帯から変える動き方の操作子。                                                                                                                                                          |
 | `docs/architecture/screen-design/nav-room-and-switch.md`               | 帯の部屋の名前、セッションのラベル、切り替え画面、会話の画面の帯とサイドバーの下端の帯。                                                                                              |
@@ -52,7 +52,7 @@
 | `docs/architecture/screen-design/principle-and-type.md`                | 画面のデザインの前置き、5つの原則、書体・文字の段・行間と幅。                                                                                                                         |
 | `docs/architecture/screen-design/report-head.md`                       | レポートの頭の合図の行（検証結果・フェーズごとの時間）、ファイルの部品、レポートの部品のあき。                                                                                        |
 | `docs/architecture/screen-design/scene-behavior.md`                    | 場面ごとのキャラビューの吹き出し・表情・動きの早見表と、13.13 の採らなかった案。                                                                                                      |
-| `docs/architecture/screen-design/setting-place.md`                     | 13.6 設定の置き場所の前半。                                                                                                                                                           |
+| `docs/architecture/screen-design/setting-place.md`                     | 帯・サイドバー・歯車・キャラクター画面への割り振り、新しいセッションの既定、話しかける間合い、演出の速さ、キャラクターの切り替えの覚え方（13.6 設定の置き場所の前半）。               |
 | `docs/architecture/screen-design/stage-and-paper-yardstick.md`         | 「舞台と紙」（案A）に作り直す画面の6場面（迎える・頼む・待つ・答える・読む・戻る）ごとの合格の画・数の物差しと目標・手本の製品と、作り直す前の画面の値。                              |
 | `docs/architecture/screen-design/token-usage-review.md`                | トークン消費の画面の「減らし方を見てもらう」区画の文言・配置・押せない条件・経過時間の書式と、結果の場面。                                                                            |
 | `docs/architecture/screen-design/work-strip.md`                        | 会話の画面のメインビューのカードの頭に固定する進み具合のプログレスバー（状態の印と見出し・下線の区間と位置・手順のボタンと開く一覧）と、その1行の縦線の右に出すいまの手順の一文。     |

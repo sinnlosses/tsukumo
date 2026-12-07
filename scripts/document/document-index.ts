@@ -1,4 +1,4 @@
-// ADR の一覧表・親の文書の目次を、元の題と責務の行から組み立てる純粋関数。子の文書の節の索引は消す。
+// ADR の一覧表・親の文書の目次を、元の題と責務の段落から組み立てる純粋関数。子の文書の節の索引は消す。
 // 表の範囲は、指定した見出しより後で最初に現れる `|` で始まる連続した行。
 // 見出しはコードブロックの外の行だけを数える。
 
@@ -23,6 +23,9 @@ export const CHILD_LIST_HEADING = "## 目次"
 export const CHILD_LIST_COLUMNS = ["ファイル", "説明"] as const satisfies TableRow
 
 const SECTION_INDEX_TITLE = "節の索引"
+
+const OPENING_BRACKETS: ReadonlySet<string> = new Set(["（", "「", "『"])
+const CLOSING_BRACKETS: ReadonlySet<string> = new Set(["）", "」", "』"])
 
 const TRAILING_DATE_PATTERN = /（20\d\d-\d\d-\d\d(?:〜\d+)?）$/u
 
@@ -53,7 +56,7 @@ export function readAdrStatus(text: string): string | undefined {
 
 /**
  * 親の文書の目次の行（ファイル名の昇順）。列は子のパスと1行の説明。
- * 説明は `責務:` の行の最初の文で、その行が無い子は1行目の `# ` の題。
+ * 説明は `責務:` の段落の、括弧の外の最初の文で、その行が無い子は1行目の `# ` の題。
  */
 export function childListRows(directory: string, children: readonly ChildFile[]): TableRow[] {
   return sortByFileName(children).map(({ fileName, text }) => [
@@ -102,15 +105,39 @@ export function replaceTable(
 }
 
 function describeChild(text: string): string {
-  const responsibility = withoutFences(text)
-    .find((line) => line.startsWith("責務:"))
-    ?.replace(/^責務:\s*/u, "")
-  const firstSentence = responsibility?.match(/^.*?。/u)?.[0] ?? responsibility
+  const responsibility = readResponsibility(text)
   const description =
-    firstSentence !== undefined && firstSentence !== ""
-      ? firstSentence
+    responsibility !== undefined && responsibility !== ""
+      ? firstSentence(responsibility)
       : (text.split("\n")[0] ?? "").replace(/^# /, "").trim()
   return description.replaceAll("|", "\\|")
+}
+
+function readResponsibility(text: string): string | undefined {
+  const lines = withoutFences(text)
+  const start = lines.findIndex((line) => line.startsWith("責務:"))
+  if (start < 0) {
+    return undefined
+  }
+  const rest = lines.slice(start + 1)
+  const length = rest.findIndex((line) => line.trim() === "" || /^(?:読む時|直す時):/u.test(line))
+  const continuation = length < 0 ? rest : rest.slice(0, length)
+  return [lines[start], ...continuation].join("").replace(/^責務:\s*/u, "")
+}
+
+function firstSentence(paragraph: string): string {
+  const chars = [...paragraph]
+  let depth = 0
+  for (const [index, char] of chars.entries()) {
+    if (OPENING_BRACKETS.has(char)) {
+      depth += 1
+    } else if (CLOSING_BRACKETS.has(char)) {
+      depth = Math.max(depth - 1, 0)
+    } else if (char === "。" && depth === 0) {
+      return chars.slice(0, index + 1).join("")
+    }
+  }
+  return paragraph
 }
 
 /**

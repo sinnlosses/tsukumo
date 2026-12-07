@@ -61,7 +61,7 @@ describe("readAdrStatus", () => {
 })
 
 describe("childListRows", () => {
-  it("子をファイル名の昇順に、パスと `責務:` の行の最初の文の行にする", () => {
+  it("子をファイル名の昇順に、パスと `責務:` の段落の、括弧の外の最初の文の行にする", () => {
     const children = [
       {
         fileName: "view.md",
@@ -82,6 +82,47 @@ describe("childListRows", () => {
     expect(childListRows("docs/glossary", children)).toEqual([
       ["`docs/glossary/block.md`", "塊の語。"],
       ["`docs/glossary/view.md`", "見る語を定める。"],
+    ])
+  })
+
+  it("折り返した `責務:` は `読む時:` の手前まで連結して最初の文を取り、空行のあとの行は読まない", () => {
+    const children = [
+      {
+        fileName: "wrapped.md",
+        text: [
+          "# 題",
+          "",
+          "責務: 甲の語と",
+          "乙の語と",
+          "丙の語を定める。二文目は載せない。",
+          "読む時: 語を引くとき。",
+        ].join("\n"),
+      },
+      {
+        fileName: "blank.md",
+        text: ["# 題", "", "責務: 甲の", "", "乙を持つ。"].join("\n"),
+      },
+    ]
+
+    expect(childListRows("notes", children)).toEqual([
+      ["`notes/blank.md`", "甲の"],
+      ["`notes/wrapped.md`", "甲の語と乙の語と丙の語を定める。"],
+    ])
+  })
+
+  it("括弧（`（）`・`「」`・`『』`）の中の句点では文を切らない", () => {
+    const child = {
+      fileName: "a.md",
+      text: [
+        "# 題",
+        "",
+        "責務: 「甲。」と『乙。』と書く基準を持つ（前半。後半は `b.md`）。二文目は載せない。",
+        "読む時: 書くとき。",
+      ].join("\n"),
+    }
+
+    expect(childListRows("notes", [child])).toEqual([
+      ["`notes/a.md`", "「甲。」と『乙。』と書く基準を持つ（前半。後半は `b.md`）。"],
     ])
   })
 

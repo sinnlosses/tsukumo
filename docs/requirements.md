@@ -37,22 +37,22 @@
 
 この表は `pnpm run format` が子のファイルの責務の行から書き直すので、手で直さない。
 
-| ファイル                                          | 説明                                                                                                     |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `docs/requirements/achievement-reflection.md`     | 4.11 成果の振り返りの後半。                                                                              |
-| `docs/requirements/achievement.md`                | 4.11 成果の振り返りの前半。                                                                              |
-| `docs/requirements/character-pack.md`             | 4.4 キャラクターパック（素材と表情の対応の差し替え、画面から変える・作る・消す）。                       |
-| `docs/requirements/claude-code-driving.md`        | 4.1 Claude Code の駆動（SDK の `query` の動かし方と、受け取るイベントの行き先）。                        |
-| `docs/requirements/constraint-and-environment.md` | 3. 技術制約（TUI を使わず SDK で動かす理由）、5. 実行環境・非機能要件。                                  |
-| `docs/requirements/expression.md`                 | 4.3 状態連動の前半。                                                                                     |
-| `docs/requirements/image-attachment.md`           | 4.10 画像の添付（入力欄に画像を添える道。                                                                |
-| `docs/requirements/launch-and-setting.md`         | 4.6 起動と設定（1コマンドでの起動と、既存設定を壊さない制約）。                                          |
-| `docs/requirements/portrait-motion.md`            | 4.3 状態連動の後半。                                                                                     |
-| `docs/requirements/purpose-and-scope.md`          | 1. 概要・目的、2. スコープ（やること・やらないこと・想定利用者）、6. 既存のものとの関係。                |
-| `docs/requirements/screen-layout.md`              | 4.7 画面レイアウト（biim 風の3列、1枚の HTML にまとめた形、狭い画面での見せ方）。                        |
-| `docs/requirements/session-restore-condition.md`  | 4.8 セッションの復元の後半。                                                                             |
-| `docs/requirements/session-restore.md`            | 4.8 セッションの復元の前半。                                                                             |
-| `docs/requirements/token-usage-review.md`         | 4.12 トークン消費の見直し（見直しの2つのツール、寿命、提案の識別子と実行、見送り・採用と、前回の結果）。 |
+| ファイル                                          | 説明                                                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `docs/requirements/achievement-reflection.md`     | 振り返りの依頼文の組み立て、会話から切り離した使い捨ての問い合わせ、進みの見せ方（4.11 成果の振り返りの後半）。    |
+| `docs/requirements/achievement.md`                | 終えたタスクを日ごとに数える規則、数えられないときの出し方、卒業・節目・灯り、日記（4.11 成果の振り返りの前半）。  |
+| `docs/requirements/character-pack.md`             | 4.4 キャラクターパック（素材と表情の対応の差し替え、画面から変える・作る・消す）。                                 |
+| `docs/requirements/claude-code-driving.md`        | 4.1 Claude Code の駆動（SDK の `query` の動かし方と、受け取るイベントの行き先）。                                  |
+| `docs/requirements/constraint-and-environment.md` | 3. 技術制約（TUI を使わず SDK で動かす理由）、5. 実行環境・非機能要件。                                            |
+| `docs/requirements/expression.md`                 | 表情の一覧と出す場面、表情の源、黙って立つだけの場面の埋め方（4.3 状態連動の前半）。                               |
+| `docs/requirements/image-attachment.md`           | 4.10 画像の添付（入力欄に画像を添える道。SDK 側の裏取り・受け取り方・上限・見え方・会話内容の扱い）。              |
+| `docs/requirements/launch-and-setting.md`         | 4.6 起動と設定（1コマンドでの起動と、既存設定を壊さない制約）。                                                    |
+| `docs/requirements/portrait-motion.md`            | 立ち絵を1枚の矩形として動かす範囲、レポートの書き上げの演出とミニ立ち絵、動いてよいとき（4.3 状態連動の後半）。    |
+| `docs/requirements/purpose-and-scope.md`          | 1. 概要・目的、2. スコープ（やること・やらないこと・想定利用者）、6. 既存のものとの関係。                          |
+| `docs/requirements/screen-layout.md`              | 4.7 画面レイアウト（biim 風の3列、1枚の HTML にまとめた形、狭い画面での見せ方）。                                  |
+| `docs/requirements/session-restore-condition.md`  | 別のウィンドウで使用中のセッション、いつ復元するか、復元できなかったときどうするか（4.8 セッションの復元の後半）。 |
+| `docs/requirements/session-restore.md`            | 何を戻し何を戻さないか、会話を保存しない理由、切り替え先の一覧の鍵（4.8 セッションの復元の前半）。                 |
+| `docs/requirements/token-usage-review.md`         | 4.12 トークン消費の見直し（見直しの2つのツール、寿命、提案の識別子と実行、見送り・採用と、前回の結果）。           |
 
 ## 4. 機能要件
 
