@@ -1,6 +1,9 @@
 import type { Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // 離れていたあいだの境目の線（docs/architecture/screen-design/notice-and-failure.md「離れていたあいだの線」）。
 // 場面 `reaction-accepted` は依頼のあと3秒でセリフが届く。依頼の最初の静かな区切りでページを隠し、

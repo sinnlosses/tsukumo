@@ -1,7 +1,10 @@
 import type { Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
 import { READY_TASK_ID, writeWelcomeTasks } from "./task-room.ts"
+
+export const WATCHED_REGIONS = ["character"] as const satisfies readonly E2eRegion[]
 
 // 機械の出来事 → 狭い画面の吹き出しの反応（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 広い画面のキャラビューは吹き出しを持たない（声の1件は入力欄の上の帯に出る）ので、反応は狭い画面の吹き出しで確かめる。

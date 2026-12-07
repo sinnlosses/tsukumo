@@ -1,6 +1,9 @@
 import type { Locator } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["dispatch", "character"] as const satisfies readonly E2eRegion[]
 
 // 狭い画面（760px 以下）の入力欄。
 // 押せる大きさが 40〜44 に収まることと、ソフトウェアキーボードを模した高さでの収まりを実ブラウザで測る。期待値は撮らない。

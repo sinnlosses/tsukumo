@@ -1,7 +1,10 @@
 import type { Locator, Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expectReadable } from "./readability-scan.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // 失敗で終わったやり取りの頭の失敗の表示と、その次の手（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 場面 `api-failure` は `turn-finished` で流れ終わる。

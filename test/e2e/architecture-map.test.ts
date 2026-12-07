@@ -1,3 +1,4 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import {
   sampleLanedMap,
   sampleMap,
@@ -5,6 +6,12 @@ import {
 } from "../server/architecture-map/sample-map.ts"
 import { expect, test } from "./room-fixture.ts"
 import { advanceClockUntilVisible } from "./scenario-wait.ts"
+
+export const WATCHED_REGIONS = [
+  "sidebar",
+  "main",
+  "dispatch",
+] as const satisfies readonly E2eRegion[]
 
 // ADR 0082 のアーキテクチャの地図。
 // サイドバーの「地図」のタブ → 広げる → 大の箱へ潜る → 拡大 → 地のドラッグで動かす → パンくずで戻る → ⎋ で閉じる、を実ブラウザで1本通す。

@@ -1,6 +1,9 @@
 import type { Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["screen-nav", "character"] as const satisfies readonly E2eRegion[]
 
 // 歯車の「演出」の面の「動き」。「減らす」にすると OS の設定が無くても立ち絵などの無限の動きが1周で止まり、戻すと戻る
 // （docs/architecture/screen-design/setting-place.md「設定の置き場所」）。実ブラウザの CSS でしか確かめられない。

@@ -1,6 +1,9 @@
 import type { Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // 草稿が確定版に替わるとき、紙の上端が画面で動かないこと。
 // 草稿のあいだだけ本文を下端へ寄せると、確定で紙が頭へ跳ねて見える（寸法は実ブラウザでしか確かめられない）。

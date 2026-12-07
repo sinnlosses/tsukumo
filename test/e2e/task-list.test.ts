@@ -1,5 +1,6 @@
 import type { Locator } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
 import type { ScenarioRoom } from "./scenario-open.ts"
 import {
@@ -8,6 +9,8 @@ import {
   openTaskListRoomWithDrafts,
   openTaskListRoomWithLongDependency,
 } from "./task-room.ts"
+
+export const WATCHED_REGIONS = ["sidebar", "task-board"] as const satisfies readonly E2eRegion[]
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

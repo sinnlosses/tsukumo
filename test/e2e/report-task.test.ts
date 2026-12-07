@@ -1,5 +1,8 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { test } from "./room-fixture.ts"
 import { openReportTaskRoom } from "./task-room.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // タスクの作業のレポート（`report` の `task`）の結論部。疑似セッションの場面
 // `report-task-finished` は、架空のタスクを終えた終わり方で閉じる（`fixture/fake-session/report-task-finished.json`）。

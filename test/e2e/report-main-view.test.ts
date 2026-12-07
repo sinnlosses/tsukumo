@@ -3,9 +3,12 @@ import { join } from "node:path"
 
 import type { Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 import { nextAnimationFrame } from "./scenario-wait.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // report → メインビュー（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // `report` ツールの呼び出しがメインビューの Markdown へどう出るかを、疑似セッションの場面で確かめる:

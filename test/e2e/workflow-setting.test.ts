@@ -3,9 +3,12 @@ import { join } from "node:path"
 
 import type { Locator } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { runSubprocess } from "../fixture/subprocess.ts"
 import { expect, type ScenarioRun, test } from "./room-fixture.ts"
 import type { ScenarioRoom } from "./scenario-open.ts"
+
+export const WATCHED_REGIONS = ["screen-nav"] as const satisfies readonly E2eRegion[]
 
 // 歯車の設定の「ワークフロー」の面（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 場面は名指しせず（`opening` のまま）。部屋を開いたあと cwd を git のリポジトリにして `.tw/config.toml` を置き、

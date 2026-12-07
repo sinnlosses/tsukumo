@@ -1,7 +1,10 @@
 import type { Locator } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
 import { LONG_TOOL_OCCURRENCE, phaseStates, stripOf } from "./work-strip-probe.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // 下線の区間を押すと、フェーズの詳細が押した区間の下に重なって出る（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 場面 `work-strip-running` の4つ目の手順（長い Bash）が走り出したあと、1つ目の区間が済み、2つ目が今になる。

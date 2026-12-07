@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "chat"] as const satisfies readonly E2eRegion[]
 
 // 雑談の吹き出しの間（docs/architecture/screen-design.md「セリフは全文で現れ、吹き出しは2秒空ける」）。
 // 場面 `chat-speech-gap` は、雑談に入ってからしばらく後に、3件のセリフを続けて流す。

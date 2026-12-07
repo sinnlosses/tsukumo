@@ -1,7 +1,10 @@
 import type { Locator, Page } from "@playwright/test"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { fictionalPng } from "../../scripts/shared/fictional-png.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // お伺い（許可要求と質問。docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 許可は場面 `permission`（本文が長くカードがビューポートの外に出る場合は `inquiry-below-body`）、質問は `question-pair`（単一選択が1問ずつ）・

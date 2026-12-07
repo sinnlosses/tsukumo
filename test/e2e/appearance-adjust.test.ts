@@ -1,6 +1,9 @@
 import type { Locator } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["screen-nav"] as const satisfies readonly E2eRegion[]
 
 // 歯車の設定の「見た目」の面の、背景の暗さ・パネルのぼかし・パネルの濃さ（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 範囲入力を動かして読み直しても、値が documentElement のトークンと操作子に残ることを確かめる。

@@ -1,5 +1,8 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { test } from "./room-fixture.ts"
 import { expectBlockGapsOnGrid, spacingScenario } from "./spacing-grid.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 const SCENES = [
   "notation",

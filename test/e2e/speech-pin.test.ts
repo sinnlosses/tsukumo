@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "character"] as const satisfies readonly E2eRegion[]
 
 // 仕事の流れのセリフを押すと、立ち絵がその時の表情になる（docs/architecture/display/main-view.md「いまの一言」）。
 // 場面 `report-tool-quick` は最後まで流れると、立ち絵は締めのセリフの表情（`proud`）で、

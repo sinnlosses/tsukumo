@@ -5,11 +5,14 @@ import { pathToFileURL } from "node:url"
 
 import type { Browser, Locator } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { fictionalPng } from "../../scripts/shared/fictional-png.ts"
 import { relativeLuminance } from "../../src/browser/utils/relative-luminance.ts"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test, VIEWPORTS, type ScenarioRun } from "./room-fixture.ts"
 import type { ScenarioRoom } from "./scenario-open.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // ADR 0073 の最終レポートの HTML 書き出し。
 // 押す → 保存先に1つ書かれる → 知らせの1行にそのパスが出る、を実ブラウザで確かめる。

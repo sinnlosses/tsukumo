@@ -2,6 +2,8 @@ import type { Page } from "playwright-core"
 
 import { expect, test } from "./room-fixture.ts"
 
+export const WATCHED_REGIONS = "every"
+
 // 会話の画面の読み上げとフォーカス（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 読み上げの領域（`[data-live-announcer]`）へ挿入された文・ランドマーク・フォーカスの位置を、DOM だけで判定する。
 // 期待値は撮らない（文は挿入の順と回数で見る）。

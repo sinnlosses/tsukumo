@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // 入力欄から送る（docs/architecture/testing.md「E2E のシナリオの一覧」）。場面は名指しせず
 // （`opening` のまま）、入力欄に文面を書いて ⌘Enter で送る。送った `prompt` コマンドが

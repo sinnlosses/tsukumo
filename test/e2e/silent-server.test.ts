@@ -1,5 +1,8 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { EVENT_TIMEOUT_MS } from "./message-record.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["dispatch"] as const satisfies readonly E2eRegion[]
 
 // 閉じを知らせずに黙ったサーバとの切断の帯（docs/architecture/runtime-flow.md「再接続」）。
 // 応答が返るあいだは生存確認の間隔ぶん時計を進めても繋ぎ直さない。

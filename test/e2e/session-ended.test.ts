@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // 会話が終わったあとの入力欄（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 場面 `ended-ready` で起こして依頼を送ると、次の場面 `session-ended` が `session-ended` を流す。

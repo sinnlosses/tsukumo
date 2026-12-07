@@ -1,5 +1,6 @@
 import type { Locator, Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, type ScenarioRun, test, VIEWPORTS } from "./room-fixture.ts"
 import {
   BLOCKED_TASK_ID,
@@ -7,6 +8,8 @@ import {
   writeWelcomeTasks,
   writeWelcomeTasksForThreeCards,
 } from "./task-room.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // 依頼前のメインビューの始め方の一覧（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 札の理由は疑似セッションの場面 `welcome-recommendation`、続きの要約は `sessionDigests`、タスクは cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を置いて用意する。

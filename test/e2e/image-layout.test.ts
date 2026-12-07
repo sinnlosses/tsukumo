@@ -1,7 +1,10 @@
 import type { Locator } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { fictionalPng } from "../../scripts/shared/fictional-png.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // レポートの画像の寸法（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 縦長の画像の描画の比（`report-tall-figure`）と、読み込みの前後で次の要素の位置が動かないこと（`report-image`）を、

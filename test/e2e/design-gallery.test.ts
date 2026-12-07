@@ -1,6 +1,9 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { REPORT_COMPONENT_SCHEMAS } from "../../src/shared/report/a2ui-report-catalog.ts"
 import { PARAMETER_COMPONENT_NAMES } from "../../src/shared/report/report-expression-block.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["other-screens", "main"] as const satisfies readonly E2eRegion[]
 
 // 見本帳（`#design`）を開くと、カタログの全部品が本文として並ぶこと
 // （docs/architecture/testing.md「E2E のシナリオの一覧」）。期待値は撮らず DOM で判定する。

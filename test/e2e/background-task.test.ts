@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // バックグラウンドタスク（docs/architecture/testing.md「E2E のシナリオの一覧」）。疑似セッションの場面
 // `background-task-short` は、もとの `background-task`（再開まで12秒超）を再開まで数秒に

@@ -1,14 +1,17 @@
-import { existsSync, readdirSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 import { describe, expect, test } from "vitest"
 
+import { readE2eSelection } from "../../../scripts/shared/e2e-selection-repository.ts"
 import {
   describeE2eSelection,
   type E2eSelectionSource,
   selectE2eFiles,
 } from "../../../scripts/shared/e2e-selection.ts"
-import { E2E_REGION_ROOTS, E2E_WATCHED_REGIONS } from "../../../scripts/shared/e2e-watch.ts"
+import { E2E_REGION_ROOTS, readWatchedRegions } from "../../../scripts/shared/e2e-watch.ts"
+
+const ROOT = fileURLToPath(new URL("../../..", import.meta.url))
 
 const CHAT = "test/e2e/chat.test.ts"
 const PAGE = "test/e2e/page.test.ts"
@@ -178,21 +181,104 @@ describe("describeE2eSelection", () => {
   })
 })
 
-describe("見張りの表", () => {
-  const root = fileURLToPath(new URL("../../..", import.meta.url))
+describe("見張る領域の宣言", () => {
+  const declaring = (initializer: string) =>
+    `import { test } from "./room-fixture.ts"\n\nexport const WATCHED_REGIONS = ${initializer}\n\ntest("場面", () => {})\n`
 
-  test("test/e2e/*.test.ts がどれも見ている領域を持つ", () => {
-    const e2eFiles = readdirSync(`${root}test/e2e`)
+  test.each([
+    '["main", "dispatch"]',
+    '["main", "dispatch"] as const',
+    '["main", "dispatch"] as const satisfies readonly E2eRegion[]',
+    '(["main", "dispatch"])',
+  ])("既知の領域名の配列 %s は、その配列", (initializer) => {
+    expect(readWatchedRegions(declaring(initializer))).toEqual(["main", "dispatch"])
+  })
+
+  test.each([
+    ['"every"', "文字列 every"],
+    ['"every" as const', "as const の付いた every"],
+    ['["main", "nowhere"]', "未知の領域名が混じる"],
+    ['["main", region]', "文字列リテラルでない要素"],
+    ['["main", ...regions]', "展開"],
+    ['["main", , "chat"]', "穴"],
+    ["[]", "空配列"],
+  ])("%s（%s）は全領域の印", (initializer) => {
+    expect(readWatchedRegions(declaring(initializer))).toBe("every")
+  })
+
+  test.each([
+    ['import { test } from "./room-fixture.ts"\n\ntest("場面", () => {})\n', "宣言なし"],
+    ['const WATCHED_REGIONS = ["main"]\n', "export の無い const"],
+    ['export let WATCHED_REGIONS = ["main"]\n', "const でない宣言"],
+    ['test("場面", () => {\n  const WATCHED_REGIONS = ["main"]\n})\n', "トップレベルの外"],
+    ['export const WATCHED_REGIONS = ["main"\n', "構文木が読めない"],
+  ])("宣言として読めない本文（%#: %s）は全領域の印", (source) => {
+    expect(readWatchedRegions(source)).toBe("every")
+  })
+
+  test("3つの領域の宣言を、1つも欠かさずに読む", () => {
+    const declared = ["main", "chat", "sidebar"]
+    const read = readWatchedRegions(declaring(JSON.stringify(declared)))
+
+    expect(read).toEqual(declared)
+    expect(() => {
+      expect(read).toEqual(declared.slice(1))
+    }).toThrow("to deeply equal")
+  })
+
+  test("宣言の無い E2E ファイルは、どの領域の変更でも選ばれる", () => {
+    const sources = new Map([
+      [CHAT, declaring('["chat"]')],
+      [PAGE, 'import { test } from "./room-fixture.ts"\n'],
+      [REPORT, declaring('["main"]')],
+    ])
+    const source = {
+      ...SOURCE,
+      sources,
+      watchedRegions: Object.fromEntries(
+        SOURCE.e2eFiles.map((file) => [file, readWatchedRegions(sources.get(file) ?? "")]),
+      ),
+    }
+
+    expect(selectE2eFiles(["src/browser/chat-view.tsx"], source)).toEqual({
+      kind: "files",
+      files: [CHAT, PAGE],
+    })
+    expect(selectE2eFiles(["src/browser/turn.tsx"], source)).toEqual({
+      kind: "files",
+      files: [PAGE, REPORT],
+    })
+  })
+})
+
+describe("領域の根と宣言", () => {
+  test("test/e2e/*.test.ts の宣言が、どれも領域の根の領域か全領域の印を指す", () => {
+    const misread = readdirSync(`${ROOT}test/e2e`)
       .filter((name) => name.endsWith(".test.ts"))
-      .map((name) => `test/e2e/${name}`)
+      .map((name) => [`test/e2e/${name}`, readFileSync(`${ROOT}test/e2e/${name}`, "utf8")] as const)
+      .filter(([, source]) => /\bWATCHED_REGIONS\b/.test(source))
+      .filter(([, source]) => readWatchedRegions(source) === "every")
+      .filter(([, source]) => !/^export const WATCHED_REGIONS = "every"( as const)?$/m.test(source))
+      .map(([file]) => file)
 
-    expect(Object.keys(E2E_WATCHED_REGIONS).toSorted()).toEqual(e2eFiles.toSorted())
+    expect(misread).toEqual([])
+  })
+
+  test("dispatch の部品だけを変えると、その部品を読む run-setting の E2E を選ぶ", () => {
+    const { selection } = readE2eSelection(ROOT, [
+      "src/browser/components/page/conversation/components/dispatch/presentational-composer.tsx",
+    ])
+
+    expect(selection).toEqual({
+      kind: "files",
+      files: expect.arrayContaining(["test/e2e/run-setting.test.ts"]),
+    })
   })
 
   test("領域の根の部品ファイルがどれも在る", () => {
     const missing = Object.values(E2E_REGION_ROOTS)
       .flat()
-      .filter((path) => !existsSync(`${root}${path}`))
+      .filter((path) => !existsSync(`${ROOT}${path}`))
 
     expect(missing).toEqual([])
   })

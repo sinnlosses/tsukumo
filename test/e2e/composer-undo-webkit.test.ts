@@ -1,9 +1,12 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import {
   COMPOSER_UNDO_ROOM,
   undoAfterSendingInTextArea,
   undoRedoAfterCompletionInTextArea,
 } from "./composer-undo-procedure.ts"
 import { test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["dispatch"] as const satisfies readonly E2eRegion[]
 
 // 補完のあとの ⌘Z・⌘⇧Z を WebKit（cmux の中身）で（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 

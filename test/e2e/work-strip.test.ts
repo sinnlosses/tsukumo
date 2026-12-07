@@ -1,8 +1,11 @@
 import type { Locator, Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expectReadable } from "./readability-scan.ts"
 import { expect, test } from "./room-fixture.ts"
 import { LONG_TOOL_OCCURRENCE, nowStatementOf, phaseStates, stripOf } from "./work-strip-probe.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // 進み具合のプログレスバー（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 場面 `work-strip-running` は1つ目の手順のあと間を空け、4つ目の手順（長い Bash）が十数秒走るので、そこで撮る。

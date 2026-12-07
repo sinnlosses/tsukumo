@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
 // 委譲中の脇の話（docs/architecture/testing.md「E2E のシナリオの一覧」）。場面 `aside-delegating` は
 // 段2で背景の委譲を1件残したままターンを閉じる。そこへ入力欄から ⌘Enter で送ると、サーバが脇の話と決めて

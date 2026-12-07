@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["dispatch"] as const satisfies readonly E2eRegion[]
 
 // モデル・effort・許可モードの札（docs/architecture/testing.md「E2E のシナリオの一覧」）。
 // 場面は名指しせず（`opening` のまま）。広いビューポートの入力欄の下の行で、

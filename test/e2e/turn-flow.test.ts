@@ -1,5 +1,7 @@
 import { test } from "./room-fixture.ts"
 
+export const WATCHED_REGIONS = "every"
+
 // ターンの流れ（依頼 → ツール → report → report の closing の締めのセリフ）。疑似セッションの場面 `report-tool` を
 // 名指しして起こし、`turn-finished` が届いたところで画面の構造とメッセージの列を期待値と比べる
 // （docs/architecture/testing.md「E2E のシナリオの一覧」）。

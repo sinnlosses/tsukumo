@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["sidebar", "chat"] as const satisfies readonly E2eRegion[]
 
 // 雑談のサイドバー2段目「最近の話題」と3段目「覚えていること」（docs/architecture/screen-design.md「雑談のときのサイドバー」）。
 // 場面 `chat-remembered-lines` は、3段目に短い1行とチップの表示幅を超える長い1行を、

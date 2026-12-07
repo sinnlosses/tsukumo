@@ -10,6 +10,8 @@ import {
   READY_TASK_ID,
 } from "./task-room.ts"
 
+export const WATCHED_REGIONS = "every"
+
 // 会話の画面の押せるものが 24x24 以上で名前を持ち、字が 12px 以上・4.5:1 以上であること
 // （docs/architecture/testing.md「E2E のシナリオの一覧」）。期待値は撮らず、割れたものの名前と寸法を差分に出す。
 

@@ -1,7 +1,14 @@
 import type { Locator, Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 import { nextAnimationFrame } from "./scenario-wait.ts"
+
+export const WATCHED_REGIONS = [
+  "main",
+  "dispatch",
+  "character",
+] as const satisfies readonly E2eRegion[]
 
 // 狭い画面（760px 以下）の答え待ちのカードと、答えたカードの「答え直す」。
 // 位置・板の中の1列の形・押せる高さと横に転がらないことを実ブラウザで確かめる。期待値は撮らない。

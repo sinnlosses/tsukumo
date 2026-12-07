@@ -5,6 +5,8 @@ import process from "node:process"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test } from "./room-fixture.ts"
 
+export const WATCHED_REGIONS = "every"
+
 // セッションのラベルと切り替え画面（docs/architecture/testing.md「E2E のシナリオの一覧」）。fake driver は claude を
 // 起こさないので切り替え先の一覧を持たない。疑似セッションの場面 `session-list` が作り物の一覧を
 // `sessions-changed` で流す。一覧が届くのを待ってから札を押す（場面が流れ終わるのを時間で待たない）。

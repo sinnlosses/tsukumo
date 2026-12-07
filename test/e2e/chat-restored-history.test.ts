@@ -1,4 +1,7 @@
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main", "chat"] as const satisfies readonly E2eRegion[]
 
 // 復元した雑談の履歴（docs/architecture/testing.md「E2E のシナリオの一覧」）。疑似セッションの場面
 // `chat-restored-history` は、前のセッションの1件のやり取りを `resume` で切り替え先に出し、

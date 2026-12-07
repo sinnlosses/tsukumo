@@ -1,6 +1,9 @@
 import type { Page } from "playwright-core"
 
+import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
 // 草稿の紙と最終レポートの紙は同じ幅であること。
 // 幅は CSS だけで決まり、単体テストは class しか見ないので、実ブラウザで測る。
