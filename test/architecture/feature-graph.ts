@@ -1,35 +1,15 @@
 // 層の判定と、機能どうしのエッジのグラフ。
 
+import { keys } from "remeda"
+
+import { FEATURE_REGISTRY } from "../../scripts/shared/feature-registry.ts"
+
 export type Layer = "shared" | "core" | "adapter" | "browser" | "cli" | "ambient"
 
-// サーバの機能（docs/architecture/server-feature.md「サーバの機能と、機能どうしのエッジ」の1つめの表）。機能を足す
-// ときは、ここと `.dependency-cruiser.cjs` の `server-feature-edge:` の規則に足す（一覧に無いディレクトリを `server/` の下に
-// 作ると `layerOf` が throw する）。まだ移していないファイルは共有モジュール（`server/core/`
-// `server/adapter/` の直下）に居るまま動く。
-export const SERVER_FEATURES = [
-  "report",
-  "system-prompt",
-  "usage",
-  "diagnostic",
-  "host",
-  "repository",
-  "recommendation",
-  "welcome-greeting",
-  "checkout",
-  "workflow-setting",
-  "achievement",
-  "character-pack",
-  "item",
-  "architecture-map",
-  "diary",
-  "chat",
-  "work-plan",
-  "question",
-  "session-driver",
-  "session",
-  "view-server",
-] as const
-export type ServerFeature = (typeof SERVER_FEATURES)[number]
+// サーバの機能（docs/architecture/server-feature.md「サーバの機能と、機能どうしのエッジ」の1つめの表）。
+// 一覧に無いディレクトリを `server/` の下に作ると `layerOf` が throw する。
+export const SERVER_FEATURES = keys(FEATURE_REGISTRY.serverFeatureImports)
+export type ServerFeature = keyof typeof FEATURE_REGISTRY.serverFeatureImports
 
 export type ServerLayer = "core" | "adapter"
 
@@ -88,7 +68,7 @@ export function serverPlaceOf(relPath: string): ServerPlace {
   const feature = SERVER_FEATURES.find((name) => name === second)
   if (feature === undefined) {
     throw new Error(
-      `src/${relPath} の置き場を判定できない（新しい機能なら SERVER_FEATURES と .dependency-cruiser.cjs の規則に足す）`,
+      `src/${relPath} の置き場を判定できない（新しい機能なら scripts/shared/feature-registry.ts の serverFeatureImports に足す）`,
     )
   }
   if ((third === "core" || third === "adapter") && rest.length > 0) {

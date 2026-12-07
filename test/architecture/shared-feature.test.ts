@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { findFeatureCycle, type ServerFeature } from "./feature-graph.ts"
+import { FEATURE_REGISTRY } from "../../scripts/shared/feature-registry.ts"
+import { findFeatureCycle } from "./feature-graph.ts"
 import { PENDING_READERS, pendingBrowserReaderFiles } from "./pending-reader-table.ts"
 import {
   listSourceFiles,
@@ -10,26 +11,7 @@ import {
   SRC_ROOT,
 } from "./source-file.ts"
 
-// shared の機能の一覧（docs/architecture.md「shared の機能」）。`satisfies` で
-// サーバの機能の一覧の部分集合であることを検査する
-// （置く物の無い機能 `system-prompt` `host` は shared には無い）。
-const SHARED_FEATURES = [
-  "achievement",
-  "architecture-map",
-  "character-pack",
-  "chat",
-  "diagnostic",
-  "diary",
-  "item",
-  "recommendation",
-  "report",
-  "repository",
-  "session",
-  "session-driver",
-  "usage",
-  "view-server",
-  "workflow-setting",
-] as const satisfies readonly ServerFeature[]
+const SHARED_FEATURES = FEATURE_REGISTRY.sharedFeatures
 type SharedFeature = (typeof SHARED_FEATURES)[number]
 
 // shared/ の直下に置いてよいファイル（docs/architecture.md「shared の機能」の「shared の直下」）。

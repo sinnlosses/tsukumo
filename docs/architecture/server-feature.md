@@ -4,7 +4,7 @@
 
 責務: `src/server/` を割る機能の一覧と、どの機能にも属さない共有モジュール、機能どうしの import の規則とエッジの表を持つ。
 読む時: サーバに機能を足すとき、機能どうしの import が許されるかを確かめたいとき。
-直す時: 機能を足す・消すとき、機能どうしのエッジを変えたとき（エッジの規則は `.dependency-cruiser.cjs` が持ち、表は `pnpm run format` が書き直す）。
+直す時: 機能を足す・消すとき、機能どうしのエッジを変えたとき（機能と許すエッジの一覧は `scripts/shared/feature-registry.ts` が持ち、規則は `.dependency-cruiser.cjs` が組み、表は `pnpm run format` が書き直す）。
 
 ## 全体構成
 
@@ -50,8 +50,8 @@
 ②家族の内部 import が、同じ層（`core/`・`adapter/`）の直下のファイルへの import より多い（shared・他機能・他層・
 同じ層の別の子への import は数えない）、③子どうしのエッジが一方向にそろう、の3つが揃うとき。3つは子を切るときの
 判定で、切ったあとで数が崩れても子を畳まない。
-名前は家族の語（単数形でなくてよい）。`core/`・`adapter/` 直下の子どうしの許すエッジは `.dependency-cruiser.cjs` の
-`SERVER_CHILD_IMPORTS`（規則は `server-child-edge:`）が持ち、子を切ったら表に1行足す。いまの対象は `SERVER_CHILD_IMPORTS` の表に載っている子。
+名前は家族の語（単数形でなくてよい）。`core/`・`adapter/` 直下の子どうしの許すエッジは `scripts/shared/feature-registry.ts` の
+`serverChildImports`（規則は `.dependency-cruiser.cjs` の `server-child-edge:`）が持ち、子を切ったら表に1行足す。いまの対象は `serverChildImports` の表に載っている子。
 
 **どの機能にも属さない共有のもの**は、`server/core/` と `server/adapter/` の**直下**に置く
 （いまあるものは `ls src/server/core/ src/server/adapter/`。使い捨ての問い合わせの家族は `server/core/query/`）。置いてよいのは**どの機能の語彙も名乗らず、読み手が
@@ -92,10 +92,10 @@
 - **Agent SDK を import してよいのは、機能の `adapter/` の直下（または `adapter/sdk/`。`usage/` は `adapter/review/` も）の `sdk-` で始まるファイルだけ**
   （原則3）。1つの箱にはまとめず、**その境界が属する機能に置く**（「core と adapter」）。
   例外は共有モジュールの `server/adapter/` 直下の `sdk-` で始まる、どの機能の語彙も名乗らない使い捨ての問い合わせの関数
-- **機能を足すときは、`test/architecture/feature-graph.ts` の機能の一覧と `.dependency-cruiser.cjs` の
-  機能の規則に足す**（知らない機能のディレクトリと、`core/` `adapter/` の外に置いたファイルは
-  `test/architecture/server-feature.test.ts` が、規則の足し忘れは `test/architecture/dependency-rule.test.ts` が落とす）。
-  下の表は規則から書き直される
+- **機能を足すときは、`scripts/shared/feature-registry.ts` の `serverFeatureImports` に1行足す**
+  （`.dependency-cruiser.cjs` の機能の規則と `test/architecture/feature-graph.ts` の機能の一覧はここから作られる。
+  知らない機能のディレクトリと、`core/` `adapter/` の外に置いたファイルは `test/architecture/server-feature.test.ts` が落とす）。
+  下の表もここから書き直される
 
 #### 機能どうしのエッジの表
 
@@ -115,5 +115,5 @@
 
 <!-- feature-edge-table:end -->
 
-表は `.dependency-cruiser.cjs` の `server-feature-edge:` の規則から `pnpm run format` が書き直す。使われない組を落とす検査は持たない（`docs/architecture/adr/0037-dependency-cruiser-edge-check.md`）。
+表は `scripts/shared/feature-registry.ts` の `serverFeatureImports` から `pnpm run format` が書き直す。使われない組を落とす検査は持たない（`docs/architecture/adr/0037-dependency-cruiser-edge-check.md`）。
 エッジが `core` と `adapter` のどちらからどちらへ向かうかは表に持たず、実際の import が正典。

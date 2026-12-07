@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
+import { FEATURE_REGISTRY } from "../../scripts/shared/feature-registry.ts"
 import {
   featureReadersOf,
   listSourceFiles,
@@ -11,19 +12,9 @@ import {
   SRC_ROOT,
 } from "./source-file.ts"
 
-// 画面を組み立てる部品のまとまり（`docs/architecture.md`「領域の機能と、置かれる機能」）の一覧。
+// 画面を組み立てる部品のまとまり（`docs/architecture/browser-box.md`「領域の機能と、置かれる機能」）の一覧は、
+// `FEATURE_REGISTRY` の枠・画面・置かれる機能の3つ。`browser/` からの相対パスで引く。
 // まとまりどうしのエッジは `.dependency-cruiser.cjs` が見て、ここは一覧に無いディレクトリを `throw` で落とす。
-//
-// - 枠（`BROWSER_FRAMES`）: 全画面で共有する枠（`components/frame/<枠>/`）。差し込み口は
-//   props で受け、画面を知らない。枠どうしは import しない
-// - 画面（`BROWSER_SCREENS`）: 1つの画面 = 1つのページ（`components/page/<画面>/`）。`components/app/layout.tsx` が
-//   出す画面を選ぶ。画面どうしは import しない。会話の画面は `<Sidebar>` を
-//   置くので、画面から枠へは引いてよい
-// - 置かれる機能（`BROWSER_PLACED_FEATURES`）: 自分の置き場所を持たず、枠か画面の中に
-//   置いてもらう。どのまとまりも import しない（葉）ので、枠・画面から引いても輪にならない
-//
-// 一覧は `browser/` からの相対パスで引く（枠と画面は `components/frame/<枠>/` と
-// `components/page/<画面>/` に分かれているので、名前だけでは引けない）。
 //
 // `browser/components/`（`app/` `page/` `frame/` `ui/` の4段。一覧のパスに無いディレクトリ）・
 // `browser/lib/` `browser/stores/` `browser/styles/` と `browser/main.tsx` / `browser/app.tsx` は誰から引いてもよい
@@ -33,28 +24,10 @@ import {
 //
 // 会話の画面の4つの領域（`main-view` など）は `conversation/components/` の下の部品なので、
 // 画面 `components/page/conversation` の一部として扱われる。
-const BROWSER_FRAMES = [
-  "components/frame/screen-nav",
-  "components/frame/sidebar",
-  "components/frame/command-palette",
-] as const
-const BROWSER_SCREENS = [
-  "components/page/conversation",
-  "components/page/character",
-  "components/page/token-usage",
-  "components/page/achievement",
-] as const
-const BROWSER_PLACED_FEATURES = [
-  "features/task-board",
-  "features/current-work",
-  "features/run-setting",
-  "features/session-switcher",
-  "features/report",
-  "features/architecture-map",
-] as const
+const { browserFrames, browserScreens, browserPlacedFeatures } = FEATURE_REGISTRY
 
 type BrowserFeature = {
-  /** `browser/` からの相対パス（`BROWSER_FRAMES` / `BROWSER_SCREENS` / `BROWSER_PLACED_FEATURES` の1件）。 */
+  /** `browser/` からの相対パス（`browserFrames` / `browserScreens` / `browserPlacedFeatures` の1件）。 */
   readonly name: string
 }
 
@@ -182,7 +155,7 @@ const PAGE_ROOT_RULE: PageNodeRule = {
 
 describe("components/page/ の形", () => {
   it("ページ・部品の直下は、名前から作る対・CSS・domain/・hooks/・components/（と部品の概念のディレクトリ）だけ", () => {
-    const offenders = BROWSER_SCREENS.flatMap((screen) =>
+    const offenders = browserScreens.flatMap((screen) =>
       pageNodeViolations(`browser/${screen}`, screen.split("/").pop() ?? "", PAGE_ROOT_RULE),
     )
 
@@ -267,7 +240,7 @@ function componentsDirViolations(
  * ページの下の部品ディレクトリ（`components/` の直下で `hooks/` を除いたもの）の一覧。
  * ネストした子部品も含めて再帰的に集める。 */
 function pageComponentDirectories(): readonly string[] {
-  return BROWSER_SCREENS.flatMap((screen) => componentDirectoriesUnder(`browser/${screen}`))
+  return browserScreens.flatMap((screen) => componentDirectoriesUnder(`browser/${screen}`))
 }
 
 function componentDirectoriesUnder(relPath: string): readonly string[] {
@@ -374,8 +347,8 @@ function isDirectBrowserComponentsFrameFile(relPath: string): boolean {
 }
 
 /**
- * `browser/` 相対パスから、枠・画面・置かれる機能のどれかを返す。`BROWSER_FRAMES` / `BROWSER_SCREENS` /
- * `BROWSER_PLACED_FEATURES` のどれかのパスの下にあれば一致したものを返し、共有部分（`browser/lib/` など）は
+ * `browser/` 相対パスから、枠・画面・置かれる機能のどれかを返す。`browserFrames` / `browserScreens` /
+ * `browserPlacedFeatures` のどれかのパスの下にあれば一致したものを返し、共有部分（`browser/lib/` など）は
  * `undefined`。一覧に無いディレクトリが `features/` の直下・`components/frame/` の直下（サブディレクトリが
  * あるとき）・`components/page/` の下にあれば `throw`（新しい枠・画面・機能を足したら、
  * 3つの一覧のどれかに足す）。
@@ -386,15 +359,15 @@ function browserFeatureOf(relPath: string): BrowserFeature | undefined {
   }
   const path = relPath.slice("browser/".length)
 
-  const frame = BROWSER_FRAMES.find((p) => path === p || path.startsWith(`${p}/`))
+  const frame = browserFrames.find((p) => path === p || path.startsWith(`${p}/`))
   if (frame !== undefined) {
     return { name: frame }
   }
-  const screen = BROWSER_SCREENS.find((p) => path === p || path.startsWith(`${p}/`))
+  const screen = browserScreens.find((p) => path === p || path.startsWith(`${p}/`))
   if (screen !== undefined) {
     return { name: screen }
   }
-  const placed = BROWSER_PLACED_FEATURES.find((p) => path === p || path.startsWith(`${p}/`))
+  const placed = browserPlacedFeatures.find((p) => path === p || path.startsWith(`${p}/`))
   if (placed !== undefined) {
     return { name: placed }
   }
@@ -407,7 +380,7 @@ function browserFeatureOf(relPath: string): BrowserFeature | undefined {
     segments[0] === "components" && segments[1] === "page" && segments.length >= 3
   if (isUnlistedFeatureDir || isUnlistedComponentsFrameDir || isUnlistedComponentsPageDir) {
     throw new Error(
-      `src/${relPath} の機能の種類を判定できない（BROWSER_FRAMES か BROWSER_SCREENS か BROWSER_PLACED_FEATURES に足す）`,
+      `src/${relPath} の機能の種類を判定できない（scripts/shared/feature-registry.ts の browserFrames か browserScreens か browserPlacedFeatures に足す）`,
     )
   }
   return undefined

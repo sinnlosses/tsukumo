@@ -1,0 +1,126 @@
+// サーバの機能とブラウザの枠・画面・置かれる機能の一覧。
+// CommonJS から require(esm) で読まれるので、トップレベルの await を書かない。
+
+const SERVER_FEATURE_IMPORTS = {
+  session: [
+    "session-driver",
+    "chat",
+    "diary",
+    "usage",
+    "diagnostic",
+    "character-pack",
+    "report",
+    "repository",
+  ],
+  "system-prompt": ["session-driver", "chat", "report", "work-plan", "question"],
+  "view-server": ["session"],
+  chat: ["character-pack"],
+  usage: ["session-driver"],
+  "session-driver": ["report", "work-plan", "question", "architecture-map"],
+  diary: ["repository"],
+  achievement: ["repository"],
+  diagnostic: [],
+  "character-pack": [],
+  host: [],
+  repository: [],
+  recommendation: [],
+  checkout: [],
+  "welcome-greeting": [],
+  "workflow-setting": [],
+  report: [],
+  item: [],
+  "architecture-map": [],
+  "work-plan": [],
+  question: [],
+} as const
+
+type ServerFeature = keyof typeof SERVER_FEATURE_IMPORTS
+
+export const FEATURE_REGISTRY = {
+  serverFeatureImports: SERVER_FEATURE_IMPORTS,
+  // キーは `<機能>/<層>`（共有の箱は層だけ）、値は子ディレクトリごとの、読んでよい同じ層の子。子を切ったら1行足す。
+  // 層の直下のファイル（子ではない）は、どの子からも読んでよい。
+  serverChildImports: {
+    "report/core": {
+      rules: [],
+      aside: [],
+      review: ["rules", "aside"],
+      usage: ["rules", "image"],
+      image: ["rules"],
+      prompt: ["aside"],
+      body: [],
+      export: ["image"],
+    },
+    "session-driver/core": {
+      message: [],
+      session: ["message"],
+    },
+    "session/core": {
+      event: [],
+    },
+    "session-driver/adapter": {
+      sdk: [],
+      fake: [],
+    },
+    "view-server/adapter": {
+      build: [],
+      rpc: [],
+    },
+    "repository/adapter": {
+      task: ["beads"],
+      beads: [],
+    },
+    core: {
+      query: [],
+      utils: [],
+    },
+    "usage/core": {
+      experience: [],
+      review: [],
+    },
+    "usage/adapter": {
+      review: [],
+    },
+    "chat/core": {
+      memory: [],
+      archive: ["memory"],
+      consolidation: ["memory", "archive"],
+    },
+  },
+  sharedFeatures: [
+    "achievement",
+    "architecture-map",
+    "character-pack",
+    "chat",
+    "diagnostic",
+    "diary",
+    "item",
+    "recommendation",
+    "report",
+    "repository",
+    "session",
+    "session-driver",
+    "usage",
+    "view-server",
+    "workflow-setting",
+  ] satisfies readonly ServerFeature[],
+  browserFrames: [
+    "components/frame/screen-nav",
+    "components/frame/sidebar",
+    "components/frame/command-palette",
+  ],
+  browserScreens: [
+    "components/page/conversation",
+    "components/page/character",
+    "components/page/token-usage",
+    "components/page/achievement",
+  ],
+  browserPlacedFeatures: [
+    "features/task-board",
+    "features/current-work",
+    "features/run-setting",
+    "features/session-switcher",
+    "features/report",
+    "features/architecture-map",
+  ],
+} as const

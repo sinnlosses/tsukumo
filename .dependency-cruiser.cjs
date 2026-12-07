@@ -1,108 +1,13 @@
-// 層・機能・箱の import の辺の規則。読み手は `pnpm run lint`（depcruise）と、
-// `scripts/document/feature-edge-table.ts`（`server-feature-edge:` で始まる規則から文書の表を書く）。
+// 層・機能・箱の import の辺の規則（`pnpm run lint` の depcruise が読む）。
+// 機能・枠・画面の名前の一覧は `scripts/shared/feature-registry.ts` の `FEATURE_REGISTRY` から引く。
 
-const SERVER_FEATURE_IMPORTS = {
-  session: [
-    "session-driver",
-    "chat",
-    "diary",
-    "usage",
-    "diagnostic",
-    "character-pack",
-    "report",
-    "repository",
-  ],
-  "system-prompt": ["session-driver", "chat", "report", "work-plan", "question"],
-  "view-server": ["session"],
-  chat: ["character-pack"],
-  usage: ["session-driver"],
-  "session-driver": ["report", "work-plan", "question", "architecture-map"],
-  diary: ["repository"],
-  achievement: ["repository"],
-  diagnostic: [],
-  "character-pack": [],
-  host: [],
-  repository: [],
-  recommendation: [],
-  checkout: [],
-  "welcome-greeting": [],
-  "workflow-setting": [],
-  report: [],
-  item: [],
-  "architecture-map": [],
-  "work-plan": [],
-  question: [],
-}
+const { FEATURE_REGISTRY } = require("./scripts/shared/feature-registry.ts")
 
-// キーは `<機能>/<層>`（共有の箱は層だけ）、値は子ディレクトリごとの、読んでよい同じ層の子。子を切ったら1行足す。
-// 層の直下のファイル（子ではない）は、どの子からも読んでよい。
-const SERVER_CHILD_IMPORTS = {
-  "report/core": {
-    rules: [],
-    aside: [],
-    review: ["rules", "aside"],
-    usage: ["rules", "image"],
-    image: ["rules"],
-    prompt: ["aside"],
-    body: [],
-    export: ["image"],
-  },
-  "session-driver/core": {
-    message: [],
-    session: ["message"],
-  },
-  "session/core": {
-    event: [],
-  },
-  "session-driver/adapter": {
-    sdk: [],
-    fake: [],
-  },
-  "view-server/adapter": {
-    build: [],
-    rpc: [],
-  },
-  "repository/adapter": {
-    task: ["beads"],
-    beads: [],
-  },
-  core: {
-    query: [],
-    utils: [],
-  },
-  "usage/core": {
-    experience: [],
-    review: [],
-  },
-  "usage/adapter": {
-    review: [],
-  },
-  "chat/core": {
-    memory: [],
-    archive: ["memory"],
-    consolidation: ["memory", "archive"],
-  },
-}
-
-const BROWSER_FRAMES = [
-  "components/frame/screen-nav",
-  "components/frame/sidebar",
-  "components/frame/command-palette",
-]
-const BROWSER_SCREENS = [
-  "components/page/conversation",
-  "components/page/character",
-  "components/page/token-usage",
-  "components/page/achievement",
-]
-const BROWSER_PLACED_FEATURES = [
-  "features/task-board",
-  "features/current-work",
-  "features/run-setting",
-  "features/session-switcher",
-  "features/report",
-  "features/architecture-map",
-]
+const SERVER_FEATURE_IMPORTS = FEATURE_REGISTRY.serverFeatureImports
+const SERVER_CHILD_IMPORTS = FEATURE_REGISTRY.serverChildImports
+const BROWSER_FRAMES = FEATURE_REGISTRY.browserFrames
+const BROWSER_SCREENS = FEATURE_REGISTRY.browserScreens
+const BROWSER_PLACED_FEATURES = FEATURE_REGISTRY.browserPlacedFeatures
 
 const BROWSER_BOX_PATHS = {
   main: "^src/browser/(?:main|app)\\.tsx$",

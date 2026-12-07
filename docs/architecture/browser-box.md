@@ -4,7 +4,7 @@
 
 責務: `src/browser/` の箱ごとに置くものと import してよい先、上げる・下ろす引き金、領域の機能（枠・画面）と置かれる機能のエッジを持つ（ディレクトリの節の後半と、領域の機能の節）。
 読む時: ブラウザ側のファイルをどの箱に置くか迷ったとき、領域や置かれる機能どうしの import を確かめたいとき。
-直す時: 箱や領域の一覧・エッジを変えたとき（エッジは `.dependency-cruiser.cjs`、1機能しか読まない検査と `components/` の形は `test/architecture/browser-box.test.ts`）。
+直す時: 箱や領域の一覧・エッジを変えたとき（枠・画面・置かれる機能の一覧は `scripts/shared/feature-registry.ts`、エッジは `.dependency-cruiser.cjs`、1機能しか読まない検査と `components/` の形は `test/architecture/browser-box.test.ts`）。
 
 ## 全体構成
 
@@ -56,18 +56,18 @@
   包むかで引く。** `domain/first-note.ts` は `localStorage` を包むが名前が指すのは**最初の一度だけ出す案内**
   なので `domain/`、`domain/tool-summary.ts` は純関数で `remeda`（用途を問わない汎用ライブラリ）しか
   使わず、`shared/` の型にも依存する（`utils/` の歯止め3を満たさない）ので、`lib/` ではなく `domain/`
-- エッジの検査は `.dependency-cruiser.cjs`（領域と置かれる機能の一覧が横のエッジを、箱の一覧が縦のエッジを落とす）。1機能しか読まない検査と `components/` の形は `test/architecture/browser-box.test.ts`
+- エッジの検査は `.dependency-cruiser.cjs`（`scripts/shared/feature-registry.ts` の領域と置かれる機能の一覧が横のエッジを、箱の一覧が縦のエッジを落とす）。1機能しか読まない検査と `components/` の形は `test/architecture/browser-box.test.ts`
 
 ### 領域の機能と、置かれる機能
 
 画面を組み立てる部品のまとまりは3種類ある。**まとまりどうしのエッジは「枠・画面 → 置かれる機能」と
 「画面 → 枠」だけ**を許し、それ以外は落とす。
 
-| 種類                       | どういうものか                                                       | 置き場                    | エッジ                                                                                                      | いまの中身                                                                                                     |
-| -------------------------- | -------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **枠**（frame）            | 全画面で共有する枠。差し込み部分は props で受け、画面を知らない      | `components/frame/<枠>/`  | 画面と `<Layout>` から import してよい。**枠どうしは import しない**                                        | `screen-nav` / `sidebar`                                                                                       |
-| **画面**（screen）         | 1つの画面 = 1つのページ。**どの画面を出すかを決めるのは `<Layout>`** | `components/page/<画面>/` | `<Layout>` だけが import する。**画面どうしは import しない**                                               | `conversation` / `character` / `token-usage` / `achievement`                                                   |
-| **置かれる機能**（placed） | 自分の置き場所を持たず、枠か画面の中に置いてもらう                   | `features/<機能>/`        | 枠・画面から import してよい。**自分はどの機能も、枠・画面も、`components/frame` も import しない（末端）** | `task-board` / `current-work` / `run-setting` / `report`（`leaf/`・`domain/`・A2UI の面） / `architecture-map` |
+| 種類                       | どういうものか                                                       | 置き場                    | エッジ                                                                                                      | いまの中身                                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **枠**（frame）            | 全画面で共有する枠。差し込み部分は props で受け、画面を知らない      | `components/frame/<枠>/`  | 画面と `<Layout>` から import してよい。**枠どうしは import しない**                                        | `screen-nav` / `sidebar` / `command-palette`                                                                                        |
+| **画面**（screen）         | 1つの画面 = 1つのページ。**どの画面を出すかを決めるのは `<Layout>`** | `components/page/<画面>/` | `<Layout>` だけが import する。**画面どうしは import しない**                                               | `conversation` / `character` / `token-usage` / `achievement`                                                                        |
+| **置かれる機能**（placed） | 自分の置き場所を持たず、枠か画面の中に置いてもらう                   | `features/<機能>/`        | 枠・画面から import してよい。**自分はどの機能も、枠・画面も、`components/frame` も import しない（末端）** | `task-board` / `current-work` / `run-setting` / `session-switcher` / `report`（`leaf/`・`domain/`・A2UI の面） / `architecture-map` |
 
 - **`components/frame/` の直下のファイルは領域ではなく共有の部品**。**直下にサブディレクトリを足す
   ときは枠として一覧に載せる**（載せ忘れは検査が `throw` する。どの一覧にも無いディレクトリが

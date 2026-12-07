@@ -44,18 +44,19 @@ describe("server/ の機能どうしの import", () => {
   })
 
   it("循環の検出は、機能どうしの輪を見つける", () => {
+    const nodes: readonly ServerFeature[] = ["report", "system-prompt"]
     const graph = new Map<ServerFeature, ReadonlySet<ServerFeature>>([
       ["report", new Set(["system-prompt"])],
       ["system-prompt", new Set(["report"])],
     ])
 
-    expect(findFeatureCycle(graph, SERVER_FEATURES)).toEqual(["report", "system-prompt", "report"])
+    expect(findFeatureCycle(graph, nodes)).toEqual(["report", "system-prompt", "report"])
     expect(
       findFeatureCycle(
         new Map<ServerFeature, ReadonlySet<ServerFeature>>([
           ["system-prompt", new Set(["report"])],
         ]),
-        SERVER_FEATURES,
+        nodes,
       ),
     ).toEqual([])
   })

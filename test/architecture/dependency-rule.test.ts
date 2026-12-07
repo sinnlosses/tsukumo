@@ -3,23 +3,23 @@ import { createRequire } from "node:module"
 
 import { describe, expect, it } from "vitest"
 
-import { buildFeatureEdgeTable, type EdgeRule } from "../../scripts/document/feature-edge-table.ts"
+import { FEATURE_REGISTRY } from "../../scripts/shared/feature-registry.ts"
 import { SERVER_FEATURES } from "./feature-graph.ts"
 import { SRC_ROOT } from "./source-file.ts"
 
-type Rule = EdgeRule & {
+type Rule = {
+  readonly name: string
   readonly severity: string
   readonly from: { readonly path?: string }
   readonly to: { readonly path?: string; readonly pathNot?: string }
 }
 
-const FEATURE_RULE_PREFIX = "server-feature-edge:"
-
 const config: { readonly forbidden: readonly Rule[] } = createRequire(import.meta.url)(
   "../../.dependency-cruiser.cjs",
 )
 
-const featureRules = config.forbidden.filter((rule) => rule.name.startsWith(FEATURE_RULE_PREFIX))
+const SERVER_CHILD_IMPORTS: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> =
+  FEATURE_REGISTRY.serverChildImports
 
 // 解決できた npm パッケージの `node_modules/.pnpm/…` の道と、解決できないパッケージの名前そのまま
 // （`@orpc/*` は解決されず、名前が道になる）の両方。
@@ -51,17 +51,11 @@ describe(".dependency-cruiser.cjs の規則", () => {
     expect(new Set(names).size).toBe(names.length)
   })
 
-  it("機能ごとの規則の機能は、SERVER_FEATURES と過不足なく一致する", () => {
-    const ruleFeatures = featureRules.map((rule) => rule.name.slice(FEATURE_RULE_PREFIX.length))
-
-    expect(ruleFeatures.toSorted()).toEqual([...SERVER_FEATURES].toSorted())
-  })
-
   it("機能の規則が許す先は、SERVER_FEATURES の機能だけ", () => {
     const known = new Set<string>(SERVER_FEATURES)
-    const allowedNames = buildFeatureEdgeTable(config.forbidden).rows.flatMap((cells) =>
-      [...(cells[1] ?? "").matchAll(/`([^`]+)`/g)].map((match) => match[1] ?? ""),
-    )
+    const allowedNames: readonly string[] = Object.values(
+      FEATURE_REGISTRY.serverFeatureImports,
+    ).flat()
 
     expect(allowedNames.filter((name) => !known.has(name))).toEqual([])
   })
@@ -97,28 +91,20 @@ describe(".dependency-cruiser.cjs の規則", () => {
       expect(forbids("rules/block/a.ts", "rules/prose/b.ts")).toBe(false)
     })
 
-    it.each([
-      ["report/core", "server/report/core"],
-      ["session-driver/core", "server/session-driver/core"],
-      ["session-driver/adapter", "server/session-driver/adapter"],
-      ["session/core", "server/session/core"],
-      ["view-server/adapter", "server/view-server/adapter"],
-      ["repository/adapter", "server/repository/adapter"],
-      ["usage/core", "server/usage/core"],
-      ["usage/adapter", "server/usage/adapter"],
-      ["core", "server/core"],
-      ["chat/core", "server/chat/core"],
-    ])("%s/ の規則の子は実際のディレクトリと過不足なく一致する", (place, directory) => {
-      const prefix = `server-child-edge:${place}/`
-      const ruleChildren = allChildRules
-        .filter((rule) => rule.name.startsWith(prefix))
-        .map((rule) => rule.name.slice(prefix.length))
-      const directories = readdirSync(`${SRC_ROOT}/${directory}`, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
+    it.each(Object.keys(SERVER_CHILD_IMPORTS))(
+      "%s/ の規則の子は実際のディレクトリと過不足なく一致する",
+      (place) => {
+        const prefix = `server-child-edge:${place}/`
+        const ruleChildren = allChildRules
+          .filter((rule) => rule.name.startsWith(prefix))
+          .map((rule) => rule.name.slice(prefix.length))
+        const directories = readdirSync(`${SRC_ROOT}/server/${place}`, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => entry.name)
 
-      expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
-    })
+        expect(ruleChildren.toSorted()).toEqual(directories.toSorted())
+      },
+    )
 
     // 各行は [from, to, 落とすか]。パスは `src/server/<dir>/` からの相対。
     it.each([
@@ -212,14 +198,15 @@ describe(".dependency-cruiser.cjs の規則", () => {
     })
 
     it("許す先は表の子だけ", () => {
-      const children = new Set(childRules.map((rule) => rule.name.slice(CHILD_PREFIX.length)))
-      const allowed = childRules.flatMap((rule) =>
-        [...(rule.to.pathNot ?? "").matchAll(/\(\?:([^)]+)\)/g)].flatMap((match) =>
-          (match[1] ?? "").split("|"),
-        ),
-      )
+      const unknown = Object.entries(SERVER_CHILD_IMPORTS).flatMap(([place, children]) => {
+        const names = new Set(Object.keys(children))
+        return Object.values(children)
+          .flat()
+          .filter((name) => !names.has(name))
+          .map((name) => `${place}/${name}`)
+      })
 
-      expect(allowed.filter((name) => !children.has(name))).toEqual([])
+      expect(unknown).toEqual([])
     })
   })
 

@@ -109,7 +109,7 @@ flowchart TB
 
 ## 4. サーバの機能の依存
 
-許された向きの図で、実際の import を数えたものではない。元は `.dependency-cruiser.cjs` の `server-feature-edge:` の規則で、`pnpm run format` が書き直す。
+許された向きの図で、実際の import を数えたものではない。元は `scripts/shared/feature-registry.ts` の `serverFeatureImports`（`.dependency-cruiser.cjs` の `server-feature-edge:` の規則と同じ源）で、`pnpm run format` が書き直す。
 
 <!-- feature-edge-graph:start -->
 
