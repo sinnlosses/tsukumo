@@ -5,7 +5,7 @@
 import type { ModelAlias } from "./run-setting-value.ts"
 
 /** 裏方の問い合わせの役。 */
-const BACKGROUND_MODEL_ROLES = [
+export const BACKGROUND_MODEL_ROLES = [
   "recommendation",
   "welcomeGreeting",
   "chatConsolidation",

@@ -6,7 +6,7 @@ import { Fragment, useId, type ReactElement } from "react"
 import { BLUR_RANGE, FILL_RANGE } from "../../../../../shared/session/gear-preference.ts"
 import { VEIL_PERCENT_RANGE } from "../../../../domain/appearance-adjust.ts"
 import { APPEARANCE_THEMES } from "../../../../domain/appearance-color.ts"
-import { SETTING_GROUP_LABEL } from "../../../../domain/setting-entry.ts"
+import { SETTING_GROUP_LABEL, settingEntryLabel } from "../../../../domain/setting-entry.ts"
 import { Slider } from "../../../ui/slider/slider.tsx"
 import { Surface } from "../../../ui/surface/surface.tsx"
 import { Text } from "../../../ui/text/text.tsx"
@@ -60,7 +60,7 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
             <ScreenNavSettingsRow
               itemKey={`color-${color.key}`}
               item={settings.items[`color-${color.key}`]}
-              name={<label htmlFor={`${fieldId}-${color.key}`}>{color.label}</label>}
+              labelFor={`${fieldId}-${color.key}`}
             >
               <div className={styles["control"]}>
                 <input
@@ -101,7 +101,6 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
       <RangeRow
         itemKey="veil"
         item={settings.items.veil}
-        label="背景の暗さ"
         range={VEIL_PERCENT_RANGE}
         value={adjust.veilPercent}
         readout={
@@ -112,7 +111,6 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
       <RangeRow
         itemKey="blur"
         item={settings.items.blur}
-        label="パネルのぼかし"
         range={BLUR_RANGE}
         value={adjust.blur}
         readout={`${adjust.blur}px`}
@@ -121,7 +119,6 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
       <RangeRow
         itemKey="fill"
         item={settings.items.fill}
-        label="パネルの濃さ"
         range={FILL_RANGE}
         value={adjust.fill}
         readout={`${adjust.fill}%`}
@@ -134,21 +131,16 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
 function RangeRow(props: {
   readonly itemKey: SettingItemKey
   readonly item: ScreenNavSettingsItem
-  readonly label: string
   readonly range: { readonly min: number; readonly max: number }
   readonly value: number
   readonly readout: string
   readonly onChange: (value: number) => void
 }): ReactElement {
   return (
-    <ScreenNavSettingsRow
-      itemKey={props.itemKey}
-      item={props.item}
-      name={<span>{props.label}</span>}
-    >
+    <ScreenNavSettingsRow itemKey={props.itemKey} item={props.item}>
       <div className={styles["control"]}>
         <Slider
-          label={props.label}
+          label={settingEntryLabel(props.itemKey)}
           labelVisibility="hidden"
           valueText="shown"
           formatValue={() => props.readout}

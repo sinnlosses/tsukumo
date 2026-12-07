@@ -5,12 +5,12 @@
 
 import { useId, type ReactElement } from "react"
 
-import type { BackgroundModelRole } from "../../../../../shared/session/background-model.ts"
+import { BACKGROUND_MODEL_ROLES } from "../../../../../shared/session/background-model.ts"
 import { SESSION_DEFAULT_PERMISSION_MODES } from "../../../../../shared/session/session-default.ts"
 import { EFFORT_PLACEHOLDER_VALUE } from "../../../../domain/effort-label.ts"
 import { REVEAL_SPEED_LABELS } from "../../../../domain/reveal-speed.ts"
 import { prefersReducedMotion } from "../../../../domain/reveal/reduced-motion.ts"
-import { SETTING_GROUP_LABEL } from "../../../../domain/setting-entry.ts"
+import { SETTING_GROUP_LABEL, settingEntryLabel } from "../../../../domain/setting-entry.ts"
 import {
   RunSettingName,
   effortSelectOptions,
@@ -44,13 +44,6 @@ const FIGURE_PREFERENCE_OPTIONS = labelOptions(FIGURE_PREFERENCE_LABELS)
 const WAITING_LINE_OPTIONS = labelOptions(WAITING_LINE_LABELS)
 const PROGRESS_NUDGE_OPTIONS = labelOptions(PROGRESS_NUDGE_LABELS)
 
-const BACKGROUND_MODEL_LABELS = [
-  ["recommendation", "おすすめ"],
-  ["welcomeGreeting", "迎えの一言"],
-  ["chatConsolidation", "雑談の記憶の整理"],
-  ["characterGeneration", "キャラクターの生成"],
-] as const satisfies readonly (readonly [BackgroundModelRole, string])[]
-
 /** 新しいセッションの面（見出しなし）。下に裏方のモデルの群を並べる。 */
 export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProps): ReactElement {
   const { settings } = props
@@ -58,7 +51,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
 
   return (
     <>
-      <ScreenNavSettingsRow itemKey="model" item={settings.items.model} name={<span>モデル</span>}>
+      <ScreenNavSettingsRow itemKey="model" item={settings.items.model}>
         <RunSettingSelect
           id={`${fieldId}-default-model`}
           ariaLabel="新しいセッションの既定のモデル"
@@ -74,11 +67,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
           onChange={settings.sessionDefault.onChangeModel}
         />
       </ScreenNavSettingsRow>
-      <ScreenNavSettingsRow
-        itemKey="effort"
-        item={settings.items.effort}
-        name={<span>effort（考える深さ）</span>}
-      >
+      <ScreenNavSettingsRow itemKey="effort" item={settings.items.effort}>
         <RunSettingSelect
           id={`${fieldId}-default-effort`}
           ariaLabel="新しいセッションの既定の effort"
@@ -102,11 +91,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
           onChange={settings.sessionDefault.onChangeEffort}
         />
       </ScreenNavSettingsRow>
-      <ScreenNavSettingsRow
-        itemKey="permissionMode"
-        item={settings.items.permissionMode}
-        name={<span>許可モード</span>}
-      >
+      <ScreenNavSettingsRow itemKey="permissionMode" item={settings.items.permissionMode}>
         <RunSettingSelect
           id={`${fieldId}-default-permission-mode`}
           ariaLabel="新しいセッションの既定の許可モード"
@@ -122,11 +107,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
           onChange={settings.sessionDefault.onChangePermissionMode}
         />
       </ScreenNavSettingsRow>
-      <ScreenNavSettingsRow
-        itemKey="figurePreference"
-        item={settings.items.figurePreference}
-        name={<span>図の既定</span>}
-      >
+      <ScreenNavSettingsRow itemKey="figurePreference" item={settings.items.figurePreference}>
         <RunSettingSelect
           id={`${fieldId}-default-figure-preference`}
           ariaLabel="新しいセッションの図の既定"
@@ -149,31 +130,33 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
             画面の小さな文を作るモデル。既定のままでよい
           </span>
         </p>
-        {BACKGROUND_MODEL_LABELS.map(([role, label]) => (
-          <ScreenNavSettingsRow
-            key={role}
-            itemKey={`background-${role}`}
-            item={settings.items[`background-${role}`]}
-            name={<span>{label}</span>}
-          >
-            <RunSettingSelect
-              id={`${fieldId}-background-${role}`}
-              ariaLabel={`${SETTING_GROUP_LABEL["background-model"]}（${label}）`}
-              heading={label}
-              value={settings.backgroundModels.values[role]}
-              options={modelSelectOptions(settings.sessionDefault.modelEffortSupport)}
-              disabled={false}
-              danger={false}
-              layout="list"
-              mouth="field"
-              title={undefined}
-              dot="none"
-              onChange={(value) => {
-                settings.backgroundModels.onChange(role, value)
-              }}
-            />
-          </ScreenNavSettingsRow>
-        ))}
+        {BACKGROUND_MODEL_ROLES.map((role) => {
+          const label = settingEntryLabel(`background-${role}`)
+          return (
+            <ScreenNavSettingsRow
+              key={role}
+              itemKey={`background-${role}`}
+              item={settings.items[`background-${role}`]}
+            >
+              <RunSettingSelect
+                id={`${fieldId}-background-${role}`}
+                ariaLabel={`${SETTING_GROUP_LABEL["background-model"]}（${label}）`}
+                heading={label}
+                value={settings.backgroundModels.values[role]}
+                options={modelSelectOptions(settings.sessionDefault.modelEffortSupport)}
+                disabled={false}
+                danger={false}
+                layout="list"
+                mouth="field"
+                title={undefined}
+                dot="none"
+                onChange={(value) => {
+                  settings.backgroundModels.onChange(role, value)
+                }}
+              />
+            </ScreenNavSettingsRow>
+          )
+        })}
       </div>
     </>
   )
@@ -196,11 +179,7 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
         reducedMotion={reducedMotion}
         pace={settings.speakingPace.values}
       />
-      <ScreenNavSettingsRow
-        itemKey="revealSpeed"
-        item={settings.items.revealSpeed}
-        name={<span>書き上げる速さ</span>}
-      >
+      <ScreenNavSettingsRow itemKey="revealSpeed" item={settings.items.revealSpeed}>
         <RunSettingSelect
           id={`${fieldId}-reveal-speed`}
           ariaLabel="書き上げる演出の速さ"
@@ -216,7 +195,7 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
           onChange={settings.revealSpeed.onChange}
         />
       </ScreenNavSettingsRow>
-      <ScreenNavSettingsRow itemKey="motion" item={settings.items.motion} name={<span>動き</span>}>
+      <ScreenNavSettingsRow itemKey="motion" item={settings.items.motion}>
         <RunSettingSelect
           id={`${fieldId}-motion`}
           ariaLabel="動きを減らすか"
@@ -241,11 +220,7 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
       >
         {SETTING_GROUP_LABEL["speaking-pace"]}
       </Text>
-      <ScreenNavSettingsRow
-        itemKey="waitingLine"
-        item={settings.items.waitingLine}
-        name={<span>待ちの一言</span>}
-      >
+      <ScreenNavSettingsRow itemKey="waitingLine" item={settings.items.waitingLine}>
         <RunSettingSelect
           id={`${fieldId}-waiting-line`}
           ariaLabel={`${SETTING_GROUP_LABEL["speaking-pace"]}（待ちの一言）`}
@@ -261,11 +236,7 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
           onChange={settings.speakingPace.onChangeWaitingLine}
         />
       </ScreenNavSettingsRow>
-      <ScreenNavSettingsRow
-        itemKey="progressNudge"
-        item={settings.items.progressNudge}
-        name={<span>進み具合の催促</span>}
-      >
+      <ScreenNavSettingsRow itemKey="progressNudge" item={settings.items.progressNudge}>
         <RunSettingSelect
           id={`${fieldId}-progress-nudge`}
           ariaLabel={`${SETTING_GROUP_LABEL["speaking-pace"]}（進み具合の催促）`}
@@ -293,11 +264,7 @@ export function ScreenNavSettingsLaunchSkillFace(props: ScreenNavSettingsProps):
 
   return (
     <>
-      <ScreenNavSettingsRow
-        itemKey="launchSkill"
-        item={settings.items.launchSkill}
-        name={<span>起動するスキル</span>}
-      >
+      <ScreenNavSettingsRow itemKey="launchSkill" item={settings.items.launchSkill}>
         <RunSettingSelect
           id={`${fieldId}-launch-skill`}
           ariaLabel="起動するスキル"

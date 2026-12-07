@@ -65,7 +65,7 @@ export function PresentationalScreenNav({
             <ScreenNavGate key={gate.label} gate={gate} />
           ))}
         </div>
-        <ScreenNavSettingsGear settings={parts.settings} />
+        <ScreenNavSettingsGear gear={parts.settings} />
         {headSource !== undefined && (
           <PhoneHead
             source={headSource}

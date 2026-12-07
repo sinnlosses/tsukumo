@@ -6,7 +6,7 @@
 //
 // 差が足りずに受け取らなかった色（`ground` と `ink` の組、または固定の `--ink-bright` との差）は、その理由をその色の行の下に1行出す（`ScreenNavSettings.colorNotice`）。
 // 出さないと操作子が黙って元の色へ戻り、選んだ色が効かないように見える。
-// 次に受け取られたとき・既定に戻したとき・面を閉じたとき（`clearNotice`）に消す。
+// 次に受け取られたとき・既定に戻したときに消す。ダイアログを閉じると呼ぶ側ごと外れるので、開き直すと消えている。
 //
 // `<input type="color">` に出す表示値は `displayColor` に持つ。
 // マウント時に一度だけ `readCurrentColor`（`getComputedStyle`）で読み、以降は書いた値をそのまま state へ流す（書く → 描画中に読み直す、を避ける）。
@@ -19,6 +19,7 @@ import {
   type AppearanceColorOverride,
 } from "../../../../../shared/session/gear-preference.ts"
 import {
+  APPEARANCE_COLOR_KEYS,
   changeAppearanceColor,
   matchingThemeId,
   themeOverride,
@@ -37,7 +38,6 @@ import { useSession } from "../../../../stores/session.ts"
 
 export type ScreenNavSettingsColor = {
   readonly key: AppearanceColorKey
-  readonly label: string
   readonly value: string
   readonly onChange: (value: string) => void
   /** 上書きしてあるか。 */
@@ -60,14 +60,7 @@ type AppearanceColor = {
   /** 上書きしてある色の数。 */
   readonly changedCount: number
   readonly onReset: () => void
-  readonly clearNotice: () => void
 }
-
-const COLOR_FIELDS = [
-  { key: "ground", label: "地の色" },
-  { key: "surface", label: "領域の色" },
-  { key: "ink", label: "字の色" },
-] as const satisfies readonly { readonly key: AppearanceColorKey; readonly label: string }[]
 
 /**
  * 差が足りずに受け取らなかったときの1行。変えようとした側の色を主語にする。
@@ -155,16 +148,15 @@ export function useAppearanceColor(): AppearanceColor {
   }
 
   return {
-    colors: COLOR_FIELDS.map((field) => ({
-      key: field.key,
-      label: field.label,
-      value: displayColor[field.key],
+    colors: APPEARANCE_COLOR_KEYS.map((key) => ({
+      key,
+      value: displayColor[key],
       onChange: (value) => {
-        changeColor(field.key, value)
+        changeColor(key, value)
       },
-      changed: override[field.key] !== undefined,
+      changed: override[key] !== undefined,
       onReset: () => {
-        resetColor(field.key)
+        resetColor(key)
       },
     })),
     colorNotice,
@@ -172,9 +164,6 @@ export function useAppearanceColor(): AppearanceColor {
     onChooseTheme: chooseTheme,
     changedCount: countOverride(override),
     onReset,
-    clearNotice: () => {
-      setColorNotice(NO_COLOR_NOTICE)
-    },
   }
 }
 

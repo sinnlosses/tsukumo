@@ -25,7 +25,7 @@ const MIN_CONTRAST = 4.5
 const MIN_INK_BRIGHT_CONTRAST = 3
 
 const TOKEN_NAME = APPEARANCE_COLOR_TOKEN_NAME
-const APPEARANCE_COLOR_KEYS = [
+export const APPEARANCE_COLOR_KEYS = [
   "ground",
   "surface",
   "ink",

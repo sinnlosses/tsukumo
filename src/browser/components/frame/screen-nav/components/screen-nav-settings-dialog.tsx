@@ -19,6 +19,8 @@ import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TextField } from "../../../ui/text-field/text-field.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import { useCloseOnScreenChange } from "../hooks/use-close-on-screen-change.ts"
+import type { ScreenNavSettingsGearView } from "../hooks/use-screen-nav.ts"
+import { useSettings } from "../hooks/use-settings.ts"
 import { useWorkflowRepositoryName } from "../hooks/use-workflow-repository-name.ts"
 import { useWorkflowDraft } from "../hooks/workflow-draft-store.ts"
 import shellStyles from "../screen-nav.module.css"
@@ -35,13 +37,15 @@ const SETTINGS_LABEL = "設定"
 const WORKFLOW_FACE_KEY = "workflow"
 
 /** 帯の右端の歯車とダイアログ。狭い画面でも頭の1段目の右端に同じ歯車が出て、同じダイアログを開く。 */
-export function ScreenNavSettingsGear(props: ScreenNavSettingsProps): ReactElement {
-  const { settings } = props
+export function ScreenNavSettingsGear(props: {
+  readonly gear: ScreenNavSettingsGearView
+}): ReactElement {
+  const { gear } = props
   // 預け先はここで分解して受ける。
-  // `settings.toggleRef` の形のまま `ref` に渡すと、`react(refs)` が `settings` への参照ごとレンダー中の ref の読み書きとみなして落ちる。
-  const { toggleRef } = settings
-  const guard = useDraftGuard(settings.onClose)
-  useCloseOnScreenChange(settings.open, guard.requestCloseOnScreenChange)
+  // `gear.toggleRef` の形のまま `ref` に渡すと、`react(refs)` が `gear` への参照ごとレンダー中の ref の読み書きとみなして落ちる。
+  const { toggleRef } = gear
+  const guard = useDraftGuard(gear.onClose)
+  useCloseOnScreenChange(gear.open, guard.requestCloseOnScreenChange)
 
   // `shellStyles` の class は見た目を持たず、`screen-nav.module.css` の `@media` の選択子を当てるためだけに重ねる。
   return (
@@ -55,20 +59,20 @@ export function ScreenNavSettingsGear(props: ScreenNavSettingsProps): ReactEleme
         title={SETTINGS_LABEL}
         onClick={(event) => {
           focusPressedOpener(event.currentTarget)
-          settings.onOpen()
+          gear.onOpen()
         }}
       >
         <Settings size={18} strokeWidth={1.8} />
       </button>
       <Dialog
-        open={settings.open}
+        open={gear.open}
         ariaLabel={SETTINGS_LABEL}
         backdrop="dim"
         placement={{ kind: "auto" }}
         onClose={guard.requestClose}
         className={styles["dialog"]}
       >
-        {settings.open && <ScreenNavSettingsDialogBody settings={settings} guard={guard} />}
+        {gear.open && <ScreenNavSettingsDialogBody guard={guard} />}
       </Dialog>
     </div>
   )
@@ -154,10 +158,9 @@ function useDraftGuard(close: () => void): DraftGuard {
   }
 }
 
-function ScreenNavSettingsDialogBody(
-  props: ScreenNavSettingsProps & { readonly guard: DraftGuard },
-): ReactElement {
-  const { settings, guard } = props
+function ScreenNavSettingsDialogBody(props: { readonly guard: DraftGuard }): ReactElement {
+  const { guard } = props
+  const settings = useSettings()
   const selectedKey = useSettingsRequest((state) => state.faceKey)
   const selected: Face = FACES.find((face) => face.key === selectedKey) ?? FACES[0]
   const openSettings = useSettingsRequest((state) => state.openSettings)

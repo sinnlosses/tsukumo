@@ -21,6 +21,7 @@ import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../store
 import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
 import { useScreen, useScreenHref } from "../../../../stores/screen.tsx"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
+import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { roomName } from "../domain/room.ts"
 import { useCharacterPicker, type ScreenNavCharacterPicker } from "./use-character-picker.ts"
 import type { PhoneHeadSource } from "./use-phone-head.ts"
@@ -30,7 +31,6 @@ import {
   type ScreenNavSessionSwitcher,
   type ScreenNavSessionTag,
 } from "./use-session-switcher.ts"
-import { useSettings, type ScreenNavSettings } from "./use-settings.ts"
 
 /** 口に添える絵の種類。絵そのものは口の部品が引く。 */
 type ScreenNavGateIcon = "work" | "chat" | "character" | "token" | "achievement"
@@ -69,7 +69,17 @@ export type ScreenNavParts = {
   readonly character: ScreenNavCharacterPicker
   readonly sessionTag: ScreenNavSessionTag
   readonly gates: readonly ScreenNavGate[]
-  readonly settings: ScreenNavSettings
+  readonly settings: ScreenNavSettingsGearView
+}
+
+/** 帯の右端の歯車と、押すと開く設定のダイアログの開閉。 */
+export type ScreenNavSettingsGearView = {
+  readonly open: boolean
+  readonly onOpen: () => void
+  /** Esc・×・背景のどれで閉じたときも歯車へフォーカスを戻す。 */
+  readonly onClose: () => void
+  /** 閉じたときにフォーカスを戻す先（歯車）。 */
+  readonly toggleRef: RefObject<HTMLButtonElement | null>
 }
 
 /** 引き出しの切り替えのタブ1つ。 */
@@ -167,10 +177,13 @@ export function useScreenNav(): ScreenNavView {
   const openDrawer = useNavDrawer((state) => state.openDrawer)
   const closeDrawer = useNavDrawer((state) => state.close)
   const selectTab = useNavDrawer((state) => state.selectTab)
+  const settingsOpen = useSettingsRequest((state) => state.open)
+  const openSettings = useSettingsRequest((state) => state.openSettings)
+  const closeSettings = useSettingsRequest((state) => state.closeSettings)
   const ref = useRef<HTMLElement>(null)
   const drawerToggleRef = useRef<HTMLButtonElement>(null)
+  const settingsToggleRef = useRef<HTMLButtonElement>(null)
   const work = useCurrentWork(ref)
-  const settings = useSettings()
   const character = useCharacterPicker()
   const currentRoom = currentRoomName()
   const { tag: sessionTag, switcher } = useSessionSwitcher(currentRoom, useProjectName())
@@ -213,13 +226,25 @@ export function useScreenNav(): ScreenNavView {
     drawerToggleRef.current?.focus()
   }
 
+  function onCloseSettings(): void {
+    closeSettings()
+    settingsToggleRef.current?.focus()
+  }
+
   return {
     current,
     parts: {
       character,
       sessionTag,
       gates,
-      settings,
+      settings: {
+        open: settingsOpen,
+        onOpen: () => {
+          openSettings()
+        },
+        onClose: onCloseSettings,
+        toggleRef: settingsToggleRef,
+      },
     },
     switcher,
     drawer: {

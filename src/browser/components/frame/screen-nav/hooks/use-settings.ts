@@ -1,13 +1,14 @@
-// 帯の右端の歯車で開く設定のロジック。
-// 画面の色と演出の速さは別のフックが持ち、ここは開閉と新しいセッションの既定を持って束ねる。
+// 帯の右端の歯車で開く設定の中身のロジック。
+// 画面の色と演出の速さは別のフックが持ち、ここは新しいセッションの既定を持って束ねる。
 //
 // - 既定はサーバが覚える値（`~/.tsukumo/state.json`。`session.setSessionDefault` で送り、`SessionState.sessionDefault` を読む）
 //
 // 既定は次に起こすときから効くので、送ってもいまのセッションのモデル・許可モードは変わらない（帯のドロップダウンはセッション限りの別物）。
 //
-// 開閉は `useSettingsRequest` に持ち、開閉のたびに色の注意書きを消す。
+// 呼ぶのは開いているあいだだけマウントされるダイアログの本体なので、ここで持つ state（色の注意書きなど）は開くたびに空で始まる。
+// 開閉は帯（`ScreenNavSettingsGearView`）が持つ。
 
-import { useRef, type RefObject } from "react"
+import { useRef } from "react"
 import { isDeepEqual } from "remeda"
 
 import type {
@@ -39,7 +40,6 @@ import { resolveEffortSelect, type EffortSelect } from "../../../../domain/effor
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { useFirstNoteSeen } from "../../../../stores/first-note-seen.ts"
 import { useSession } from "../../../../stores/session.ts"
-import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import {
   settingItems,
   settingPageResets,
@@ -106,10 +106,6 @@ type ScreenNavSettingsSpeakingPace = {
 }
 
 export type ScreenNavSettings = {
-  readonly open: boolean
-  readonly onOpen: () => void
-  /** Esc・×・背景のどれで閉じたときも歯車へフォーカスを戻す。 */
-  readonly onClose: () => void
   readonly colors: readonly ScreenNavSettingsColor[]
   readonly colorNotice: ScreenNavSettingsColorNotice
   readonly themeId: AppearanceTheme["id"] | "custom"
@@ -127,8 +123,6 @@ export type ScreenNavSettings = {
   readonly pageReset: Readonly<Record<ResetFaceKey, ScreenNavSettingsReset>>
   /** 項目ごとの「既定と違うか」と戻す口。 */
   readonly items: Readonly<Record<SettingItemKey, ScreenNavSettingsItem>>
-  /** 帯の歯車の `<button>` を預ける口（閉じたときのフォーカスの戻り先）。 */
-  readonly toggleRef: RefObject<HTMLButtonElement | null>
 }
 
 export function useSettings(): ScreenNavSettings {
@@ -143,22 +137,6 @@ export function useSettings(): ScreenNavSettings {
   const motion = useMotionPreferenceSetting()
   const launchSkill = useLaunchSkillSetting()
   const resetFirstNotes = useFirstNoteSeen((state) => state.resetAll)
-  const open = useSettingsRequest((state) => state.open)
-  const openSettings = useSettingsRequest((state) => state.openSettings)
-  const closeSettings = useSettingsRequest((state) => state.closeSettings)
-  const toggleRef = useRef<HTMLButtonElement>(null)
-
-  function onOpen(): void {
-    openSettings()
-    color.clearNotice()
-  }
-
-  // `<dialog>` の `close` はどの閉じ方（Esc・×・背景）でも届くので、歯車へ戻すのはここ1箇所。
-  function onClose(): void {
-    closeSettings()
-    color.clearNotice()
-    toggleRef.current?.focus()
-  }
 
   const sendSessionDefault = useSendOverLastSent(sessionDefault, (value) => {
     void dispatch.session.setSessionDefault(value)
@@ -228,9 +206,6 @@ export function useSettings(): ScreenNavSettings {
   })
 
   return {
-    open,
-    onOpen,
-    onClose,
     items,
     colors: color.colors,
     colorNotice: color.colorNotice,
@@ -273,7 +248,6 @@ export function useSettings(): ScreenNavSettings {
     motion: motion.motion,
     launchSkill: launchSkill.launchSkill,
     onReplayFirstNotes: resetFirstNotes,
-    toggleRef,
   }
 }
 

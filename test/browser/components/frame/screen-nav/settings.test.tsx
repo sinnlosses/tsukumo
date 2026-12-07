@@ -229,20 +229,7 @@ describe("設定の歯車（帯の右端）", () => {
     expect(faceLabels()).toEqual(["書き上げる速さ", "動き", "待ちの一言", "進み具合の催促"])
   })
 
-  it("パレットに出す設定の行の宣言が、各ページの行の名前と食い違わない", () => {
-    renderScreenNav()
-    fireEvent.click(gear())
-
-    for (const [faceKey, faceLabel] of Object.entries(SETTING_FACE_LABEL)) {
-      showFace(faceLabel)
-      const declared = SETTING_ENTRIES.filter((entry) => entry.faceKey === faceKey).map(
-        (entry) => entry.label,
-      )
-      expect(faceLabels(), faceLabel).toEqual(declared)
-    }
-  })
-
-  it("宣言の説明が、各行の名前の下に1つずつ出る", () => {
+  it("宣言した行の説明が、そのページに1つずつ出る", () => {
     renderScreenNav()
     fireEvent.click(gear())
 
@@ -251,7 +238,6 @@ describe("設定の歯車（帯の右端）", () => {
       for (const entry of SETTING_ENTRIES.filter((candidate) => candidate.faceKey === faceKey)) {
         const found = within(openedSettingsDialog()).getAllByText(entry.description)
         expect(found, entry.label).toHaveLength(1)
-        expect(found[0]?.previousElementSibling?.textContent, entry.label).toBe(entry.label)
       }
     }
   })
@@ -299,6 +285,24 @@ describe("設定の歯車（帯の右端）", () => {
     await vi.waitFor(() => {
       expect(sentColors(sent)).toEqual([{ surface: "#333333" }])
     })
+  })
+
+  it("色を変えてすぐ閉じても、閉じた時点で覚えさせる", () => {
+    vi.useFakeTimers()
+    try {
+      const sent: SentCommand[] = []
+      renderScreenNav({}, (command) => {
+        sent.push(command)
+      })
+      fireEvent.click(gear())
+
+      fireEvent.change(colorInput("地の色"), { target: { value: "#101010" } })
+      fireEvent.click(within(openedSettingsDialog()).getByRole("button", { name: "閉じる（Esc）" }))
+
+      expect(sentColors(sent)).toEqual([{ ground: "#101010" }])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   // 色の検証は `changeAppearanceColor` の1箇所のまま（歯車へ移しても変えていない）。

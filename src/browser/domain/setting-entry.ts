@@ -1,5 +1,7 @@
-// 行の名前は面の中の `<label>` と一致させる。ワークフローの面は自分で値を持つので載せない。
-// 行の名前の下に出す説明（description）はここだけに書く。数値の範囲や既定の値は実物から読めるので文に入れない。
+// 設定の行の名前と、名前の下に出す説明の正典。ワークフローの面は自分で値を持つので載せない。
+// 数値の範囲や既定の値は実物から読めるので説明の文に入れない。
+
+import { fromEntries, map } from "remeda"
 
 /** ページの名前（「既定に戻す」を持つページ）。 */
 export const SETTING_FACE_LABEL = {
@@ -157,3 +159,15 @@ export const SETTING_ENTRIES = [
 
 /** 項目の名前（行ごとに1つ）。 */
 export type SettingEntryKey = (typeof SETTING_ENTRIES)[number]["itemKey"]
+
+const SETTING_ENTRY_BY_KEY = fromEntries(
+  map(SETTING_ENTRIES, (entry) => [entry.itemKey, entry] as const),
+)
+
+export function settingEntryOf(itemKey: SettingEntryKey): SettingEntry {
+  return SETTING_ENTRY_BY_KEY[itemKey]
+}
+
+export function settingEntryLabel(itemKey: SettingEntryKey): string {
+  return SETTING_ENTRY_BY_KEY[itemKey].label
+}

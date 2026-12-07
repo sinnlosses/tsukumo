@@ -4,7 +4,7 @@
 import { RotateCcw } from "lucide-react"
 import { useRef, type ReactElement, type ReactNode } from "react"
 
-import { SETTING_ENTRIES } from "../../../../domain/setting-entry.ts"
+import { settingEntryOf } from "../../../../domain/setting-entry.ts"
 import { useMountEffect } from "../../../../hooks/use-mount-effect.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { HStack } from "../../../ui/h-stack/h-stack.tsx"
@@ -17,13 +17,13 @@ const FOUND_MILLISECONDS = 1200
 export function ScreenNavSettingsRow(props: {
   readonly itemKey: SettingItemKey
   readonly item: ScreenNavSettingsItem
-  /** 名前の字。下に宣言の説明が付く。 */
-  readonly name: ReactNode
+  /** 名前を `<label for>` で結ぶ入力欄の id。無ければ名前は `<span>`。 */
+  readonly labelFor?: string
   /** 操作子。 */
   readonly children: ReactNode
 }): ReactElement {
-  const { item, itemKey } = props
-  const description = SETTING_ENTRIES.find((entry) => entry.itemKey === itemKey)?.description
+  const { item, itemKey, labelFor } = props
+  const { label, description } = settingEntryOf(itemKey)
   const rowRef = useRef<HTMLElement>(null)
 
   useMountEffect(() => {
@@ -58,18 +58,16 @@ export function ScreenNavSettingsRow(props: {
       className={styles["screen-nav-settings-row"]}
     >
       <div className={styles["screen-nav-settings-name"]}>
-        {props.name}
-        {description !== undefined && (
-          <Text
-            element="p"
-            size="label"
-            tone="ink-quiet"
-            weight="inherit"
-            className={styles["screen-nav-settings-description"]}
-          >
-            {description}
-          </Text>
-        )}
+        {labelFor === undefined ? <span>{label}</span> : <label htmlFor={labelFor}>{label}</label>}
+        <Text
+          element="p"
+          size="label"
+          tone="ink-quiet"
+          weight="inherit"
+          className={styles["screen-nav-settings-description"]}
+        >
+          {description}
+        </Text>
       </div>
       {props.children}
       {item.changed && (
