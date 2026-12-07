@@ -127,7 +127,7 @@ export function PresentationalWorkflowAgentHand(props: {
         )}
         {!expanded && hand.total > shown.length && (
           <Button
-            variant="ghost-hover-rule-soft"
+            variant="ghost"
             size="label"
             pressed="none"
             disabled={false}

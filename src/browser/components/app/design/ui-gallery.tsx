@@ -49,7 +49,7 @@ const SURFACE_TONES = ["surface", "raised", "accent", "ground"] as const
 const SURFACE_RADII = ["sm", "md", "lg", "xl"] as const
 const SURFACE_SHADOWS = ["none", "raised", "overlay"] as const
 const NOTE_TONES = ["info", "warn", "ng", "ask"] as const
-const BUTTON_VARIANTS = ["outline", "solid-accent", "solid-danger", "ghost", "link"] as const
+const BUTTON_VARIANTS = ["primary", "secondary", "destructive", "ghost", "warning"] as const
 
 export function UiGallery(): ReactElement {
   return (

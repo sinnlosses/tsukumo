@@ -108,7 +108,7 @@
   justify-content: flex-end;
   gap: var(--space-md);
 }
-/* 顔は `<Button variant="solid-danger">` が持つ。箱だけここに置く。 */
+/* 顔は `<Button variant="destructive">` が持つ。箱だけここに置く。 */
 .character-delete-ok {
   height: 2.5rem;
   padding: 0 var(--space-xl);
@@ -487,7 +487,7 @@
 .character-clear-confirm-note {
   line-height: 1.7;
 }
-/* 顔は `<Button variant="solid-danger">` が持つ。箱だけここに置く。 */
+/* 顔は `<Button variant="destructive">` が持つ。箱だけここに置く。 */
 .character-clear-confirm-ok {
   height: 34px;
   padding: 0 var(--space-lg);

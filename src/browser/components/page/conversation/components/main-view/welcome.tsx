@@ -125,14 +125,14 @@ function Others(props: { readonly model: WelcomeModel; readonly primary: boolean
   return (
     <div className={clsx(styles["others"], primary && styles["others-large"])}>
       <div className={styles["other-list"]}>
-        <OtherButton primary={primary} disclosure={{ kind: "none" }} onClick={model.onWrite}>
+        <OtherButton disclosure={{ kind: "none" }} onClick={model.onWrite}>
           <PencilIcon />
           自分で書く
           <span className={styles["card-key"]}>
             <Kbd keys="/" />
           </span>
         </OtherButton>
-        <OtherButton primary={false} disclosure={{ kind: "dialog" }} onClick={model.onPickTask}>
+        <OtherButton disclosure={{ kind: "dialog" }} onClick={model.onPickTask}>
           <ListIcon />
           <span>
             <span className={styles["other-phrase"]}>タスクの一覧</span>
@@ -140,11 +140,7 @@ function Others(props: { readonly model: WelcomeModel; readonly primary: boolean
           </span>
         </OtherButton>
         {model.hasOtherSessions && (
-          <OtherButton
-            primary={false}
-            disclosure={{ kind: "dialog" }}
-            onClick={model.onSeePrevious}
-          >
+          <OtherButton disclosure={{ kind: "dialog" }} onClick={model.onSeePrevious}>
             <HistoryIcon />
             <span>
               <span className={styles["other-phrase"]}>前のやり取り</span>
@@ -161,14 +157,13 @@ function Others(props: { readonly model: WelcomeModel; readonly primary: boolean
 }
 
 function OtherButton(props: {
-  readonly primary: boolean
   readonly disclosure: Extract<ButtonProps["disclosure"], { readonly kind: "none" | "dialog" }>
   readonly onClick: () => void
   readonly children: ReactNode
 }): ReactElement {
   return (
     <Button
-      variant={props.primary ? "outline-accent" : "outline"}
+      variant="secondary"
       size="subheading"
       pressed="none"
       disabled={false}

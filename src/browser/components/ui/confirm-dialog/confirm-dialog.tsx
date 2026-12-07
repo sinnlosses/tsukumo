@@ -46,7 +46,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
         </div>
         <div className={styles["actions"]}>
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={false}
@@ -58,7 +58,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
           </Button>
           {confirm !== undefined && (
             <Button
-              variant="solid-accent"
+              variant="primary"
               size="secondary"
               pressed="none"
               disabled={false}

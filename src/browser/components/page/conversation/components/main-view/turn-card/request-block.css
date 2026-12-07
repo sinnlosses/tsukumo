@@ -114,7 +114,7 @@
   -webkit-line-clamp: none;
   line-clamp: none;
 }
-/* 「全文」と「畳む」。顔は `<Button variant="text-accent">` が持つ。 */
+/* 「全文」と「畳む」。顔は `<Button variant="ghost">` が持つ。 */
 .request-more {
   display: inline-flex;
   flex: none;

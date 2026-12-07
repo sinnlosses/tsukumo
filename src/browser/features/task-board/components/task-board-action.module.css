@@ -30,7 +30,7 @@
 .task-board-action-link:hover {
   border-color: var(--accent);
 }
-/* 箱だけ。顔は `<Button variant="solid-accent">` が持つ。 */
+/* 箱だけ。顔は `<Button variant="primary">` が持つ。 */
 .task-board-run {
   display: inline-flex;
   align-items: center;

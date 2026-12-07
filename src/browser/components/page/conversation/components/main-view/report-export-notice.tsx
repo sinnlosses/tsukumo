@@ -22,7 +22,7 @@ export function ReportExportNotice(props: ReportExportNoticeProps): ReactElement
   }
   const close = (
     <Button
-      variant="ghost-hover-rule-soft"
+      variant="ghost"
       size="label"
       pressed="none"
       disabled={false}
@@ -43,7 +43,7 @@ export function ReportExportNotice(props: ReportExportNoticeProps): ReactElement
             <bdi>{notice.path}</bdi>
           </span>
           <Button
-            variant="outline-surface"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={false}
@@ -54,7 +54,7 @@ export function ReportExportNotice(props: ReportExportNoticeProps): ReactElement
             ブラウザで開く
           </Button>
           <Button
-            variant="outline-surface"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={false}
@@ -75,7 +75,7 @@ export function ReportExportNotice(props: ReportExportNoticeProps): ReactElement
         <span className={styles["report-export-mark"]}>保存できなかった</span>
         <span className={styles["report-export-path"]}>{notice.reason}</span>
         <Button
-          variant="outline-surface"
+          variant="secondary"
           size="label"
           pressed="none"
           disabled={false}

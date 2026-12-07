@@ -51,7 +51,7 @@
   letter-spacing: 0.05em;
 }
 /* 「日記帳で読む」。頭の行の右端へ押しやる。
-   顔は `<Button variant="link">` が持つ。置き方・下線の余白だけここに置く。 */
+   顔は `<Button variant="ghost">` が持つ。置き方・下線の余白だけここに置く。 */
 .achievement-diary-open-book {
   margin-left: auto;
   text-underline-offset: 0.2em;
@@ -168,7 +168,7 @@
   align-items: flex-start;
   gap: var(--space-sm);
 }
-/* 顔は `<Button variant="outline-accent">`、太さは `Text` が持つ。箱だけここに置く。 */
+/* 顔は `<Button variant="secondary">`、太さは `Text` が持つ。箱だけここに置く。 */
 .achievement-review-button {
   height: 2.5rem;
   padding: 0 var(--space-xl);

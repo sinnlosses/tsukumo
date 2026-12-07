@@ -155,7 +155,7 @@ function TaskDetailBreadcrumb(props: {
   return (
     <nav aria-label="タスクのつながり" className={styles["task-detail-breadcrumb"]}>
       <Button
-        variant="text-accent"
+        variant="ghost"
         size="action"
         pressed="none"
         disabled={false}

@@ -334,7 +334,7 @@ function ScreenNavSettingsDialogBody(
             </Text>
             <div className={styles["confirm-actions"]}>
               <Button
-                variant="outline"
+                variant="secondary"
                 size="label"
                 pressed="none"
                 disabled={false}
@@ -345,7 +345,7 @@ function ScreenNavSettingsDialogBody(
                 {guard.pending.kind === "close" ? "捨てて閉じる" : "捨てて移る"}
               </Button>
               <Button
-                variant="solid-ink"
+                variant="primary"
                 size="label"
                 pressed="none"
                 disabled={!guard.canSave}
@@ -465,7 +465,7 @@ function SelectedFace(props: {
       store={{ group: face.group, store: face.store }}
       foot={
         <Button
-          variant="outline"
+          variant="secondary"
           size="label"
           pressed="none"
           disabled={reset.count === 0}

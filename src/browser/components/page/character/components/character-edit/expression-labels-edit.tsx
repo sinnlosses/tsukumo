@@ -22,7 +22,7 @@ export function ExpressionLabelsEdit(props: {
   return (
     <>
       <Button
-        variant="link"
+        variant="ghost"
         size="action"
         pressed="none"
         disabled={false}

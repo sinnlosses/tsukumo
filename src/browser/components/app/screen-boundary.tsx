@@ -44,7 +44,7 @@ function ScreenFailure(): ReactElement {
         {FAILURE_MESSAGE}
       </Text>
       <Button
-        variant="outline"
+        variant="secondary"
         size="body"
         pressed="none"
         disabled={false}

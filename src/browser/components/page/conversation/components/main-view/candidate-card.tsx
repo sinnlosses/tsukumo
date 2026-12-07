@@ -70,7 +70,7 @@ export function CandidateCard(props: CandidateCardProps): ReactElement {
           <Kbd keys={String(numberKey)} />
         </span>
         <Button
-          variant={top ? "solid-accent" : "outline"}
+          variant={top ? "primary" : "secondary"}
           size="secondary"
           pressed="none"
           disabled={action.blockedReason !== undefined}

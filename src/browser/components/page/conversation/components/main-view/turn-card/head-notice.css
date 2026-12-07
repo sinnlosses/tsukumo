@@ -1,4 +1,4 @@
-/* 本文の上端の知らせの行。狭い画面（760px 以下）は本文の頭、広い画面は札の頭のプログレスバーの席に出る。枠と字は `<Button variant="outline-warn">` が持つ。 */
+/* 本文の上端の知らせの行。狭い画面（760px 以下）は本文の頭、広い画面は札の頭のプログレスバーの席に出る。枠と字は `<Button variant="warning">` が持つ。 */
 .head-notice {
   display: flex;
   align-items: center;

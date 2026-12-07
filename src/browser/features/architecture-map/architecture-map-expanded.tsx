@@ -372,7 +372,7 @@ function ControlButton(props: {
 }): ReactElement {
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="label"
       pressed="none"
       disabled={false}

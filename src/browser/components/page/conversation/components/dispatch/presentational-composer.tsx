@@ -209,7 +209,7 @@ export function PresentationalComposer({
       <TurnStatus
         betweenElapsedAndAction={
           <Button
-            variant={answering && phone ? "outline-warn" : "outline-accent"}
+            variant={answering && phone ? "warning" : "secondary"}
             size="secondary"
             pressed="none"
             disabled={newSession.disabled}

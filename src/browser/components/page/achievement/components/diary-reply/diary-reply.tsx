@@ -83,7 +83,7 @@ function Note(props: {
         )}
         <span className={styles["diary-reply-note-actions"]}>
           <Button
-            variant="link"
+            variant="ghost"
             size="label"
             pressed="none"
             disabled={props.disabled}
@@ -94,7 +94,7 @@ function Note(props: {
             直す
           </Button>
           <Button
-            variant="link"
+            variant="ghost"
             size="label"
             pressed="none"
             disabled={props.disabled}
@@ -164,7 +164,7 @@ function Composer(props: {
           {diaryReplyCountLabel(editor.draft)}
         </Text>
         <Button
-          variant="outline"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={saving}
@@ -175,7 +175,7 @@ function Composer(props: {
           やめる
         </Button>
         <Button
-          variant="solid-accent"
+          variant="primary"
           size="secondary"
           pressed="none"
           disabled={!canSave}

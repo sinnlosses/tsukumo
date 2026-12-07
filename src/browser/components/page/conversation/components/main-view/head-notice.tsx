@@ -17,7 +17,7 @@ type HeadNoticeProps = {
 export function HeadNotice(props: HeadNoticeProps): ReactElement {
   return (
     <Button
-      variant="outline-warn"
+      variant="warning"
       size="secondary"
       pressed="none"
       disabled={false}

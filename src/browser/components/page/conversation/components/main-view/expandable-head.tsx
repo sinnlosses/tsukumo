@@ -89,7 +89,7 @@ export function ExpandableHead(props: ExpandableHeadProps): ReactElement {
               onClick={saveFromBoard}
             />
             <Button
-              variant="outline-surface"
+              variant="secondary"
               size="secondary"
               pressed="none"
               disabled={false}

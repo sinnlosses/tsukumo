@@ -34,7 +34,7 @@ export function TaskBoardAction(props: {
       {run.kind === "draft" ? (
         <>
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={run.blockedReason !== undefined}
@@ -46,7 +46,7 @@ export function TaskBoardAction(props: {
             却下する
           </Button>
           <Button
-            variant="solid-accent"
+            variant="primary"
             size="subheading"
             pressed="none"
             disabled={run.blockedReason !== undefined}
@@ -61,7 +61,7 @@ export function TaskBoardAction(props: {
         </>
       ) : (
         <Button
-          variant="solid-accent"
+          variant="primary"
           size="subheading"
           pressed="none"
           disabled={run.kind === "unavailable"}

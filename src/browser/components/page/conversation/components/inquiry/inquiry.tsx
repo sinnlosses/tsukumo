@@ -318,7 +318,7 @@ function InquiryFace(props: {
           )}
           {props.expand.kind === "close" && (
             <Button
-              variant="outline-hover-warn"
+              variant="secondary"
               size="label"
               pressed="none"
               disabled={false}
@@ -443,7 +443,7 @@ function InquiryFace(props: {
         >
           {inquiry.showBack && (
             <Button
-              variant="outline-hover-warn"
+              variant="secondary"
               size="secondary"
               pressed="none"
               disabled={false}
@@ -467,7 +467,7 @@ function InquiryFace(props: {
           )}
           {inquiry.kind === "question" && inquiry.entrust.kind === "offered" && (
             <Button
-              variant="outline-hover-warn"
+              variant="secondary"
               size="secondary"
               pressed="none"
               disabled={inquiry.link.kind === "offline"}
@@ -480,7 +480,7 @@ function InquiryFace(props: {
             </Button>
           )}
           <Button
-            variant="solid-warn"
+            variant="warning"
             size="secondary"
             pressed="none"
             disabled={!inquiry.canAnswer}

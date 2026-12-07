@@ -86,7 +86,7 @@ export function PortraitClearConfirm(props: PortraitClearConfirmProps): ReactEle
         className=""
       >
         <Button
-          variant="outline"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={false}
@@ -97,7 +97,7 @@ export function PortraitClearConfirm(props: PortraitClearConfirmProps): ReactEle
           やめる
         </Button>
         <Button
-          variant="solid-danger"
+          variant="destructive"
           size="secondary"
           pressed="none"
           disabled={false}

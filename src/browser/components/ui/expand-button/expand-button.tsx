@@ -19,7 +19,7 @@ export function ExpandButton(props: ExpandButtonProps): ReactElement {
   return (
     <span className={props.className}>
       <Button
-        variant="outline-surface"
+        variant="secondary"
         size="label"
         pressed="none"
         disabled={false}

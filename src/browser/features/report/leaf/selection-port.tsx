@@ -58,7 +58,7 @@ export function SelectionPort(props: {
     >
       <div className={styles["selection-port-actions"]}>
         <Button
-          variant="outline-accent"
+          variant="secondary"
           size="label"
           pressed="none"
           disabled={false}
@@ -73,7 +73,7 @@ export function SelectionPort(props: {
         </Button>
         {wordSlot.kind === "open" && word !== undefined && (
           <Button
-            variant="outline-accent"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={registering.kind === "pending"}

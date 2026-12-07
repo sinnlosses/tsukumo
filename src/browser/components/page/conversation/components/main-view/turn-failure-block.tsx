@@ -56,7 +56,7 @@ export function TurnFailureBlock(props: {
           <div className={styles["doors"]}>
             {retry.kind !== "none" && (
               <Button
-                variant={props.ending.kind === "failed" ? "solid-accent" : "outline-surface"}
+                variant={props.ending.kind === "failed" ? "primary" : "secondary"}
                 size="secondary"
                 pressed="none"
                 disabled={false}
@@ -71,7 +71,7 @@ export function TurnFailureBlock(props: {
             )}
             {failedSteps.kind === "shown" && (
               <Button
-                variant="outline-surface"
+                variant="secondary"
                 size="secondary"
                 pressed="none"
                 disabled={false}

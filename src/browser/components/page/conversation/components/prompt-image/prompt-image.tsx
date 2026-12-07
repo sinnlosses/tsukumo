@@ -80,7 +80,7 @@ export function PromptImageChips(props: PromptImageChipsProps): ReactElement | u
                 <Search className={styles["prompt-image-zoom-icon"]} size={16} />
               </Button>
               <Button
-                variant="outline-ground"
+                variant="secondary"
                 size="secondary"
                 pressed="none"
                 disabled={false}

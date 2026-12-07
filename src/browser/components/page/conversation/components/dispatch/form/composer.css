@@ -11,7 +11,7 @@
   min-width: 0;
   margin: 0;
 }
-/* 顔は `<Button variant="outline-hover-warn">` が持つ。箱だけここに置く。 */
+/* 顔は `<Button variant="secondary">` が持つ。箱だけここに置く。 */
 .dispatch-band-jump {
   flex: 0 0 auto;
   min-height: 1.5rem;

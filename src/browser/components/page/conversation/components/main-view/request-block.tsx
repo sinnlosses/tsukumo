@@ -75,7 +75,7 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
           </p>
           {(expanded || clamped) && (
             <Button
-              variant="text-accent"
+              variant="ghost"
               size="action"
               pressed="none"
               disabled={false}

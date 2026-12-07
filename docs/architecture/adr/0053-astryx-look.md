@@ -156,6 +156,16 @@ tsukumo のトークンが引く先の下書き（広い画面の値。土台の
 5. 新しい部品（Tree List・Hover Card）をレポートのカタログに足すか。
 6. `button` の呼ぶ側の語を減らすか（論点 3）。操作と印の課題が対応表を添えて提案する。
 
+   （決まった。2026-12-07）`variant` を 27 語から Astryx の語そのままの 5 語（`primary`・`secondary`・`ghost`・`destructive`・`warning`）に統合した。27 語は前から Astryx の 5 種に写って描かれていたので、見た目は変わらず、写すための対応表も無くなった。旧い語と新しい語の対応は次のとおり。
+
+   | 新しい語      | 旧い語                                                                                                                                                                                                                        |
+   | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `secondary`   | `outline`・`outline-surface`・`outline-accent`・`outline-hover-warn`・`outline-dashed`・`tinted-accent`・`outline-accent-tinted`・`outline-dashed-accent-ink`・`outline-ground`・`outline-faint-ground`・`outline-ok-surface` |
+   | `ghost`       | `ghost`・`link`・`ghost-hover-rule-soft`・`text-accent`・`ghost-hover-accent`・`ghost-hover-outline`                                                                                                                          |
+   | `primary`     | `solid-accent`・`solid-ink`・`solid-accent-static`                                                                                                                                                                            |
+   | `destructive` | `solid-danger`・`outline-soft-danger`・`outline-soft-danger-veil`・`outline-hover-danger`・`outline-danger-surface`                                                                                                           |
+   | `warning`     | `outline-warn`・`solid-warn`                                                                                                                                                                                                  |
+
 ## 影響
 
 - `ui/theme-root/tsukumo-theme.ts` の写しが、色・コードの書体・本文の行の高さだけになる。

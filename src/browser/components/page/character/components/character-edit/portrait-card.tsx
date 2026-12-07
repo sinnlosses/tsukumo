@@ -148,7 +148,7 @@ export function PortraitCard(props: {
           </label>
           {clear.kind === "shown" && (
             <Button
-              variant="outline-soft-danger-veil"
+              variant="destructive"
               size="body"
               pressed="none"
               disabled={disabled}

@@ -52,7 +52,7 @@ export function Topbar(props: {
       />
       <NavButton label={props.next?.label} fallback={NEXT_LABEL} onClick={props.onNext} reverse />
       <Button
-        variant="outline"
+        variant="secondary"
         size="secondary"
         pressed="none"
         disabled={false}
@@ -63,7 +63,7 @@ export function Topbar(props: {
         {TOC_LABEL}
       </Button>
       <Button
-        variant="outline"
+        variant="secondary"
         size="secondary"
         pressed="none"
         disabled={false}

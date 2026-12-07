@@ -53,7 +53,7 @@ export function InteractiveTable(props: InteractiveTableProps): ReactElement {
           return (
             <Button
               key={badge.value}
-              variant={on ? "tinted-accent" : "outline"}
+              variant="secondary"
               size="action"
               pressed={on ? "on" : "off"}
               disabled={false}
@@ -129,7 +129,7 @@ export function ChoicePicker(props: ChoicePickerProps): ReactElement {
         return (
           <Button
             key={option.value}
-            variant={on ? "tinted-accent" : "outline"}
+            variant="secondary"
             size="action"
             pressed={on ? "on" : "off"}
             disabled={false}

@@ -29,7 +29,7 @@ export function WorkflowParkedSkillList(props: {
             {row.addable.map((option) => (
               <Button
                 key={option.value}
-                variant="outline-dashed"
+                variant="secondary"
                 size="secondary"
                 pressed="none"
                 disabled={busy}

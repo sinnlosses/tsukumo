@@ -138,7 +138,7 @@ function Header(props: {
         )
       )}
       <Button
-        variant="link"
+        variant="ghost"
         size="label"
         pressed="none"
         disabled={!diary.canOpenBook}
@@ -265,7 +265,7 @@ function Controls(props: {
     return (
       <div className={styles["achievement-review"]}>
         <Button
-          variant="outline-accent"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={true}
@@ -286,7 +286,7 @@ function Controls(props: {
   return (
     <div className={styles["achievement-review"]}>
       <Button
-        variant={props.nudging ? "solid-accent" : "outline-accent"}
+        variant={props.nudging ? "primary" : "secondary"}
         size="secondary"
         pressed="none"
         disabled={review.availability.kind === "blocked"}

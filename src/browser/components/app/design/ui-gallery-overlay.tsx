@@ -141,7 +141,7 @@ export function OverlayGroups(): ReactElement {
       <Group title="Tooltip（ホバー・フォーカスで出る）" parts={["tooltip"]}>
         <Tooltip content="口に出す一行" placement="below">
           <Button
-            variant="outline"
+            variant="secondary"
             size="action"
             pressed="none"
             disabled={false}
@@ -175,7 +175,7 @@ function PopoverSample(): ReactElement {
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="action"
         pressed="none"
         disabled={false}
@@ -211,7 +211,7 @@ function PopoverSample(): ReactElement {
 function Opener(props: { readonly label: string; readonly onOpen: () => void }): ReactElement {
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="action"
       pressed="none"
       disabled={false}
@@ -227,7 +227,7 @@ function Opener(props: { readonly label: string; readonly onOpen: () => void }):
 function CloseButton(props: { readonly onClose: () => void }): ReactElement {
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="secondary"
       pressed="none"
       disabled={false}

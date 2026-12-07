@@ -40,7 +40,7 @@ export function WorkflowSaveBand(props: {
         </Text>
       )}
       <Button
-        variant="outline"
+        variant="secondary"
         size="label"
         pressed="none"
         disabled={unchanged || props.busy}
@@ -51,7 +51,7 @@ export function WorkflowSaveBand(props: {
         やめる
       </Button>
       <Button
-        variant="solid-ink"
+        variant="primary"
         size="label"
         pressed="none"
         disabled={unchanged || props.busy || !props.canSave}

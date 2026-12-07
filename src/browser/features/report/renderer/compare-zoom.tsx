@@ -75,7 +75,7 @@ export function CompareZoom(props: CompareZoomProps): ReactElement {
                 props.images.some((image) => image.side === choice) && (
                   <Button
                     key={choice}
-                    variant={shown?.side === choice ? "outline-accent-tinted" : "outline"}
+                    variant="secondary"
                     size="action"
                     pressed={shown?.side === choice ? "on" : "off"}
                     disabled={false}

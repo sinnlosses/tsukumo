@@ -123,7 +123,7 @@ export function PresentationalCharacterEdit(
             </Heading>
             {props.resetChatAccent.kind === "shown" ? (
               <Button
-                variant="link"
+                variant="ghost"
                 size="action"
                 pressed="none"
                 disabled={props.disabled}

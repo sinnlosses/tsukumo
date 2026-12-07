@@ -1,4 +1,4 @@
-/* 操作できる表の並べ替えと、絞り込みの選択肢。押せるボタンを枠で見せ、選択中は Button の tinted-accent の顔にする。 */
+/* 操作できる表の並べ替えと、絞り込みの選択肢。押せるボタンを枠で見せ、選択中は押された状態（`pressed`）の顔にする。 */
 .interactive-view-group {
   display: flex;
   flex-wrap: wrap;

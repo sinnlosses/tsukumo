@@ -91,7 +91,7 @@ export function SessionSwitcherDetail(props: SessionSwitcherDetailProps): ReactE
           <div className={styles["session-switcher-detail-foot-note"]}>{props.footNote}</div>
         )}
         <Button
-          variant="solid-accent-static"
+          variant="primary"
           size="subheading"
           pressed="none"
           disabled={props.blocked || row.current}

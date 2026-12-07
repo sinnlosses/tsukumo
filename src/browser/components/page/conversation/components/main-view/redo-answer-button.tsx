@@ -9,7 +9,7 @@ const REDO_LABEL = "答え直す"
 export function RedoAnswerButton(props: { readonly onRedo: () => void }): ReactElement {
   return (
     <Button
-      variant="link"
+      variant="ghost"
       size="secondary"
       pressed="none"
       disabled={false}

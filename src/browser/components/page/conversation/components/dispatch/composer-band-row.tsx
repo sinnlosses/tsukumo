@@ -57,7 +57,7 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
             <span role="status">{band.text}</span>
           </Text>
           <Button
-            variant="outline"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={false}
@@ -90,7 +90,7 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
             {band.text}
           </Text>
           <Button
-            variant="outline-hover-warn"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={false}
@@ -125,7 +125,7 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
             {band.text}
           </Text>
           <Button
-            variant="outline-accent"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={false}

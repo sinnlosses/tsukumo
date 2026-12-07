@@ -1,13 +1,10 @@
-// ボタンの部品。中身は Astryx の `Button`（押された状態を持つときは `ToggleButton`）で、顔は Astryx の variant に写して決める。
+// ボタンの部品。中身は Astryx の `Button`（押された状態を持つときは `ToggleButton`）で、顔は `variant` を Astryx の variant にそのまま渡して決める。
 // 箱の置き方は呼び出し側が `className` で渡す。
 //
 // 押せないは `aria-disabled` の1通り（`disabled` を使わない。フォーカスは残るので `title` の理由が読める）。
 // 押されても `onClick` を呼ばない。
 
-import {
-  Button as AstryxButton,
-  type ButtonVariant as AstryxVariant,
-} from "@astryxdesign/core/Button"
+import { Button as AstryxButton } from "@astryxdesign/core/Button"
 import { ToggleButton } from "@astryxdesign/core/ToggleButton"
 import clsx from "clsx"
 import { isValidElement, type MouseEvent, type ReactElement, type ReactNode, type Ref } from "react"
@@ -16,34 +13,7 @@ import { focusPressedOpener } from "../../../utils/focus-return.ts"
 import type { TextSize } from "../text/text.tsx"
 import styles from "./button.module.css"
 
-type ButtonVariant =
-  | "outline"
-  | "outline-dashed"
-  | "outline-hover-warn"
-  | "outline-hover-danger"
-  | "outline-accent"
-  | "outline-accent-tinted"
-  | "tinted-accent"
-  | "outline-warn"
-  | "outline-ground"
-  | "outline-surface"
-  | "outline-faint-ground"
-  | "outline-ok-surface"
-  | "outline-danger-surface"
-  | "outline-soft-danger"
-  | "outline-soft-danger-veil"
-  | "outline-dashed-accent-ink"
-  | "solid-accent"
-  | "solid-accent-static"
-  | "solid-danger"
-  | "solid-warn"
-  | "solid-ink"
-  | "ghost"
-  | "ghost-hover-accent"
-  | "ghost-hover-outline"
-  | "ghost-hover-rule-soft"
-  | "link"
-  | "text-accent"
+type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "warning"
 type ButtonSize = Exclude<TextSize, "heading" | "inherit">
 /** トグルボタンの押された状態。`"none"` は `aria-pressed` を付けない（トグルボタンではない）。 */
 type ButtonPressed = "none" | "on" | "off"
@@ -84,37 +54,6 @@ export type ButtonProps = {
   readonly onClick: () => void
   readonly children: ReactNode
 }
-
-/** 27 の語は Astryx の 4 つと、テーマで足した `warning` に落ちる。枠の点線・hover の色・地の違いは落とす。 */
-const ASTRYX_VARIANT = {
-  outline: "secondary",
-  "outline-dashed": "secondary",
-  "outline-hover-warn": "secondary",
-  "outline-hover-danger": "destructive",
-  "outline-accent": "secondary",
-  "outline-accent-tinted": "secondary",
-  "tinted-accent": "secondary",
-  "outline-warn": "warning",
-  "outline-ground": "secondary",
-  "outline-surface": "secondary",
-  "outline-faint-ground": "secondary",
-  "outline-ok-surface": "secondary",
-  "outline-danger-surface": "destructive",
-  "outline-soft-danger": "destructive",
-  "outline-soft-danger-veil": "destructive",
-  "outline-dashed-accent-ink": "secondary",
-  "solid-accent": "primary",
-  "solid-accent-static": "primary",
-  "solid-danger": "destructive",
-  "solid-warn": "warning",
-  "solid-ink": "primary",
-  ghost: "ghost",
-  "ghost-hover-accent": "ghost",
-  "ghost-hover-outline": "ghost",
-  "ghost-hover-rule-soft": "ghost",
-  link: "ghost",
-  "text-accent": "ghost",
-} satisfies Record<ButtonVariant, AstryxVariant>
 
 const ASTRYX_SIZE = {
   label: "sm",
@@ -157,7 +96,7 @@ export function Button(props: ButtonProps): ReactElement {
   }
 
   if (props.pressed === "none") {
-    return <AstryxButton {...common} variant={ASTRYX_VARIANT[props.variant]} type="button" />
+    return <AstryxButton {...common} variant={props.variant} type="button" />
   }
   return <ToggleButton {...common} isPressed={props.pressed === "on"} />
 }

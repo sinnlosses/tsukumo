@@ -155,7 +155,7 @@ function FoldRow(props: {
     return (
       <div className={styles["work-strip-plan-fold"]}>
         <Button
-          variant="link"
+          variant="ghost"
           size="label"
           pressed="none"
           disabled={false}
@@ -224,7 +224,7 @@ function PhaseRow(props: {
             ))}
             {item.hiddenStepCount > 0 && (
               <Button
-                variant="link"
+                variant="ghost"
                 size="label"
                 pressed="none"
                 disabled={false}

@@ -160,7 +160,7 @@ function PersonaMemoryForgetConfirm(props: PersonaMemoryForgetConfirmProps): Rea
           className={styles["sidebar-persona-memory-confirm-actions"]}
         >
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={false}
@@ -171,7 +171,7 @@ function PersonaMemoryForgetConfirm(props: PersonaMemoryForgetConfirmProps): Rea
             キャンセル
           </Button>
           <Button
-            variant="outline-warn"
+            variant="warning"
             size="secondary"
             pressed="none"
             disabled={false}

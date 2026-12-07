@@ -46,7 +46,7 @@ export function ItemSection(props: { readonly section: ItemSectionModel }): Reac
             <span className={styles["item-card-name"]}>{item.name}</span>
             <span className={styles["item-card-actions"]}>
               <Button
-                variant="outline-soft-danger"
+                variant="destructive"
                 size="secondary"
                 pressed="none"
                 disabled={false}
@@ -62,7 +62,7 @@ export function ItemSection(props: { readonly section: ItemSectionModel }): Reac
         ))}
         <li className={styles["item-add-cell"]}>
           <Button
-            variant="outline-dashed"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={section.add.disabled}

@@ -67,7 +67,7 @@ export function PresentationalCharacterCreate({
             <div className={styles["character-create-portrait"]}>
               <PortraitDrop drop={form.portrait} />
               <Button
-                variant="outline"
+                variant="secondary"
                 size="secondary"
                 pressed="none"
                 disabled={!form.generation.canGenerate}
@@ -206,7 +206,7 @@ export function PresentationalCharacterCreate({
           </Text>
           <div className={characterStyles["character-create-footer-spacer"]} />
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={false}
@@ -217,7 +217,7 @@ export function PresentationalCharacterCreate({
             やめる
           </Button>
           <Button
-            variant="solid-accent"
+            variant="primary"
             size="secondary"
             pressed="none"
             disabled={!form.canSubmit}

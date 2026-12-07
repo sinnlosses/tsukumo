@@ -61,7 +61,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 顔は `<Button variant="outline-dashed">` が持つ。箱（並べ・高さ・余白・角丸・字の大きさ）だけここに置く。 */
+/* 顔は `<Button variant="secondary">` が持つ。箱（並べ・高さ・余白・角丸・字の大きさ）だけここに置く。 */
 .character-list-new {
   display: flex;
   align-items: center;

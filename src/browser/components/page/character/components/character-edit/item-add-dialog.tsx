@@ -79,7 +79,7 @@ export function ItemAddDialog(props: { readonly dialog: OpenDialog }): ReactElem
         <div className={styles["character-create-footer"]}>
           <div className={styles["character-create-footer-spacer"]} />
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={false}
@@ -90,7 +90,7 @@ export function ItemAddDialog(props: { readonly dialog: OpenDialog }): ReactElem
             やめる
           </Button>
           <Button
-            variant="solid-accent"
+            variant="primary"
             size="secondary"
             pressed="none"
             disabled={!ready}

@@ -70,7 +70,7 @@ export function StreamFloat(props: StreamFloatProps): ReactElement | undefined {
     <div className={styles["stream-float"]}>
       <div className={clsx(styles["stream-float-body"], styles["is-warn"])}>
         <Button
-          variant="outline-warn"
+          variant="warning"
           size="label"
           pressed="none"
           disabled={false}

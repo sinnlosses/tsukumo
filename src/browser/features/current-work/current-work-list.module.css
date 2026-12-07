@@ -19,7 +19,7 @@
 .current-work-heading {
   margin: 0 0 var(--space-sm);
 }
-/* 答え待ちのときだけ出す「お伺いへ」。顔は `<Button variant="link">` が持ち、ここは箱だけ（置き方・margin）。 */
+/* 答え待ちのときだけ出す「お伺いへ」。顔は `<Button variant="ghost">` が持ち、ここは箱だけ（置き方・margin）。 */
 .current-work-go-to-inquiry {
   display: block;
   margin: 0 0 var(--space-sm);
@@ -141,7 +141,7 @@
 .current-work-steps-heading {
   margin: var(--space-sm) 0 var(--space-xs);
 }
-/* 手順の一覧を畳む・広げる口。顔は `<Button variant="link">` が持ち、ここは箱だけ（margin）。 */
+/* 手順の一覧を畳む・広げる口。顔は `<Button variant="ghost">` が持ち、ここは箱だけ（margin）。 */
 .current-work-toggle-all {
   margin-top: var(--space-sm);
 }

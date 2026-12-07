@@ -111,7 +111,7 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
         </Text>
         {hiddenCount > 0 && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={false}

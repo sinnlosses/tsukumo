@@ -60,7 +60,7 @@ export function ItemRemoveConfirm(props: { readonly confirm: OpenConfirm }): Rea
         className=""
       >
         <Button
-          variant="outline"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={false}
@@ -71,7 +71,7 @@ export function ItemRemoveConfirm(props: { readonly confirm: OpenConfirm }): Rea
           やめる
         </Button>
         <Button
-          variant="solid-danger"
+          variant="destructive"
           size="secondary"
           pressed="none"
           disabled={false}

@@ -42,7 +42,7 @@ export function DaySwitch(props: DaySwitchProps): ReactElement {
       </Heading>
       <div className={styles["achievement-day-switch-nav"]}>
         <Button
-          variant="outline"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={!known}
@@ -71,7 +71,7 @@ export function DaySwitch(props: DaySwitchProps): ReactElement {
           )}
         </VStack>
         <Button
-          variant="outline"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={!known || isToday}
@@ -84,7 +84,7 @@ export function DaySwitch(props: DaySwitchProps): ReactElement {
         </Button>
         {known && !isToday && (
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={false}

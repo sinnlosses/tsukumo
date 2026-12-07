@@ -88,7 +88,7 @@ export function FigureExportBar(props: FigureExportBarProps): ReactElement {
 function action(label: string, disabled: boolean, onClick: () => void): ReactElement {
   return (
     <Button
-      variant="outline-surface"
+      variant="secondary"
       size="label"
       pressed="none"
       disabled={disabled}

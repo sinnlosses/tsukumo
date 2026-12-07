@@ -149,7 +149,7 @@
     --table-scroll-fade: 0;
   }
 }
-/* 10 件で切った表・一覧の末尾の「ほか n 件」。ボタンの顔は `<Button variant="link">` が持ち、ここは行の見え方だけ。 */
+/* 10 件で切った表・一覧の末尾の「ほか n 件」。ボタンの顔は `<Button variant="ghost">` が持ち、ここは行の見え方だけ。 */
 .report-fold-more {
   list-style: none;
 }

@@ -63,7 +63,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* 顔は `<Button variant="link">` が持つ。字だけ見出しの題と同じラベルの段にそろえる。 */
+/* 顔は `<Button variant="ghost">` が持つ。字だけ見出しの題と同じラベルの段にそろえる。 */
 .sidebar-block-action {
   flex: 0 0 auto;
   min-height: 1.5rem;

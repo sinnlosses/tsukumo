@@ -73,7 +73,7 @@ export function DraftSortBand(props: { readonly band: DraftSortPanelView["band"]
     <div className={styles["draft-sort-band"]}>
       {band.kind === "some" && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={false}
@@ -86,7 +86,7 @@ export function DraftSortBand(props: { readonly band: DraftSortPanelView["band"]
       )}
       <span className={styles["draft-sort-later-count"]}>あとで {band.laterCount} 件</span>
       <Button
-        variant="solid-accent"
+        variant="primary"
         size="subheading"
         pressed="none"
         disabled={band.kind === "none" || band.blockedReason !== undefined}

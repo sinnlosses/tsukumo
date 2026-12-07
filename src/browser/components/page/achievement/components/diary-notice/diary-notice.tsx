@@ -45,7 +45,7 @@ export function DiaryNotice(): ReactElement | undefined {
           {`${view.dateLabel}のページができました`}
         </Text>
         <Button
-          variant="solid-accent"
+          variant="primary"
           size="secondary"
           pressed="none"
           disabled={false}

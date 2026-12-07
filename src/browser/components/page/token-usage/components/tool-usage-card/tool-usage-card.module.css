@@ -1,6 +1,6 @@
 /* 「ほか n 件を見る」の開閉。
    文字だけのボタン（枠を増やさない）。
-   顔は `<Button variant="link">` が持つ。 */
+   顔は `<Button variant="ghost">` が持つ。 */
 .usage-table-more {
   margin: var(--space-md) 0 0;
 }

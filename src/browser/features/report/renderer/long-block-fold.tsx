@@ -99,7 +99,7 @@ function MoreButton(props: {
 }): ReactElement {
   return (
     <Button
-      variant="link"
+      variant="ghost"
       size="label"
       pressed="none"
       disabled={false}

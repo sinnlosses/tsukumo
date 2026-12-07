@@ -287,7 +287,7 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
                 thumb !== undefined && (
                   <Button
                     key={side}
-                    variant={shown === side ? "outline-accent-tinted" : "outline"}
+                    variant="secondary"
                     size="label"
                     pressed={shown === side ? "on" : "off"}
                     disabled={false}

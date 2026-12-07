@@ -100,7 +100,7 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
           onKeyDown={selection.onKeyDown}
         />
         <Button
-          variant="outline-dashed-accent-ink"
+          variant="secondary"
           size="secondary"
           pressed="none"
           disabled={switcher.blocked}

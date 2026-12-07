@@ -25,7 +25,7 @@
   flex-shrink: 0;
 }
 
-/* 顔は `<Button variant="solid-accent">` が持つ。箱だけここに置く。 */
+/* 顔は `<Button variant="primary">` が持つ。箱だけここに置く。 */
 .diary-notice-open {
   height: 36px;
   padding: 0 var(--space-lg);

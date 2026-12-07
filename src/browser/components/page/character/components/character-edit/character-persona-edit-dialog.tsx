@@ -87,7 +87,7 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
         <div className={styles["character-create-footer"]}>
           <div className={styles["character-create-footer-spacer"]} />
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={false}
@@ -98,7 +98,7 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
             やめる
           </Button>
           <Button
-            variant="solid-accent"
+            variant="primary"
             size="secondary"
             pressed="none"
             disabled={false}

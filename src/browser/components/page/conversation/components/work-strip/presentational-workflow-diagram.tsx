@@ -298,7 +298,7 @@ function DiagramStage(props: {
       {diagram.refoldable !== undefined && (
         <div className={styles["workflow-diagram-folded-column"]}>
           <Button
-            variant="outline"
+            variant="secondary"
             size="label"
             pressed="none"
             disabled={false}

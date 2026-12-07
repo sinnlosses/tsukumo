@@ -13,7 +13,7 @@ export function BlankReview(props: {
   return (
     <div className={styles["diary-book-review"]}>
       <Button
-        variant="solid-accent"
+        variant="primary"
         size="body"
         pressed="none"
         disabled={review.availability.kind === "blocked"}

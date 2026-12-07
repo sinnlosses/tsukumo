@@ -23,7 +23,7 @@ export function CharacterProfileEdit(props: {
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="secondary"
         pressed="none"
         disabled={false}

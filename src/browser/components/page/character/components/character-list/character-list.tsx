@@ -78,7 +78,7 @@ export function CharacterList(props: { readonly onCreate: () => void }): ReactEl
         )
       })}
       <Button
-        variant="outline-dashed"
+        variant="secondary"
         size="subheading"
         pressed="none"
         disabled={false}

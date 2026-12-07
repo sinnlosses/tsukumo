@@ -71,7 +71,7 @@ export function ToolUsageCard(props: ToolUsageCardProps): ReactElement {
       </Table>
       {more.kind === "some" && (
         <Button
-          variant="link"
+          variant="ghost"
           size="action"
           pressed="none"
           disabled={false}

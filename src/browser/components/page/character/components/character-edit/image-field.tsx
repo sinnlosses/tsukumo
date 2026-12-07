@@ -105,7 +105,7 @@ export function ImageField(props: {
             </label>
             {field.image.kind !== "absent" && (
               <Button
-                variant="outline-soft-danger"
+                variant="destructive"
                 size="secondary"
                 pressed="none"
                 disabled={disabled}

@@ -50,7 +50,7 @@ export function CurrentWorkList(props: CurrentWorkListProps): ReactElement {
         </Text>
         {work.pendingHint.kind === "inquiry" && (
           <Button
-            variant="link"
+            variant="ghost"
             size="label"
             pressed="none"
             disabled={false}
@@ -112,7 +112,7 @@ export function CurrentWorkList(props: CurrentWorkListProps): ReactElement {
             ))}
             {work.stepList.toggleAll.kind === "expandable" && (
               <Button
-                variant="link"
+                variant="ghost"
                 size="label"
                 pressed="none"
                 disabled={false}

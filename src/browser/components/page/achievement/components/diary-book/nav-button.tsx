@@ -13,7 +13,7 @@ export function NavButton(props: {
   const text = props.label ?? props.fallback
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="secondary"
       pressed="none"
       disabled={disabled}

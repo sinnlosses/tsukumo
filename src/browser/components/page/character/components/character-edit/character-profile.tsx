@@ -88,7 +88,7 @@ export function CharacterProfile(props: { readonly profile: CharacterProfileMode
           <CharacterPersonaEdit edit={profile.editPersona} />
           {profile.switchTo.kind === "shown" && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="secondary"
               pressed="none"
               disabled={profile.switchTo.disabled}

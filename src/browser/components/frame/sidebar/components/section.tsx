@@ -64,7 +64,7 @@ export function SidebarSection(props: SidebarSectionProps): ReactElement {
           {props.action !== undefined && (
             <Button
               id={props.action.domId}
-              variant="link"
+              variant="ghost"
               size="action"
               pressed="none"
               disabled={false}

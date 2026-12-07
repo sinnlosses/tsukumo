@@ -38,7 +38,7 @@ export function CharacterDelete(props: {
           </Text>
         </div>
         <Button
-          variant="outline-soft-danger"
+          variant="destructive"
           size="secondary"
           pressed="none"
           disabled={band.disabled}

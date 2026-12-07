@@ -84,7 +84,7 @@ export function CharacterDeleteConfirm(props: CharacterDeleteConfirmProps): Reac
         </Field>
         <div className={styles["character-delete-actions"]}>
           <Button
-            variant="outline"
+            variant="secondary"
             size="secondary"
             pressed="none"
             disabled={false}
@@ -95,7 +95,7 @@ export function CharacterDeleteConfirm(props: CharacterDeleteConfirmProps): Reac
             やめる
           </Button>
           <Button
-            variant="solid-danger"
+            variant="destructive"
             size="secondary"
             pressed="none"
             disabled={!canSubmit}

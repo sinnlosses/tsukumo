@@ -93,7 +93,7 @@ function IdleReviewCard(props: {
       </VStack>
       <div className={styles["usage-review-actions"]}>
         <Button
-          variant="solid-accent"
+          variant="primary"
           size="action"
           pressed="none"
           disabled={review.start.kind === "blocked"}
@@ -110,7 +110,7 @@ function IdleReviewCard(props: {
         )}
         {review.previousReview.kind === "found" && (
           <Button
-            variant="link"
+            variant="ghost"
             size="label"
             pressed="none"
             disabled={false}
@@ -260,7 +260,7 @@ function ResultReviewCard(props: {
           >{`${review.reviewedAtLabel} · ${review.periodLabel}`}</span>
           {review.close.kind === "shown" && (
             <Button
-              variant="link"
+              variant="ghost"
               size="label"
               pressed="none"
               disabled={false}
