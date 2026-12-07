@@ -99,14 +99,13 @@ ADR 0025 の改訂の節）。値は `.tw/config.toml` にワークフローが�
   コマンドの検証でも落とす（`SESSION_DEFAULT_PERMISSION_MODES`。`src/shared/session/session-default.ts`）。
   全部許すのは起こしたあと帯からその都度選ぶもので、次に起こすたびに黙って全部許す状態から
   始まる形にはしない
-- **読めない・欠けている・知らない値は同梱の既定**（Opus・`medium`・`auto`）。壊れた
-  `state.json` で起動が止まらない（キャラクターの覚え方と同じ扱い）。**effort だけ、欄が
-  無い古い `state.json` でも他の2つ（モデル・許可モード）は読んだ値のまま**——effort を足す前に
-  覚えたファイルを持ち込んでも、それまで覚えていたモデル・許可モードを捨てない
+- **読めない・欠けている・知らない値の欄は、その欄だけ同梱の既定**（Opus・`medium`・`auto`・`chart`）に畳み、
+  **ほかの欄は読んだ値のまま**。壊れた `state.json` で起動が止まらない（キャラクターの覚え方と同じ扱い）。
+  effort を足す前に覚えた、effort の欄が無いファイルを持ち込んでも、それまで覚えていたモデル・許可モードを捨てない
   （`src/server/session/adapter/remembered-default.ts`）
 - **図の既定（`figurePreference`。図を置く `chart`／文を主にする `text`、同梱の既定は `chart`）は4つ目で、効き方は同じ。**
   起こすときの値が `report` の `figure` の欄の説明の文を変える（`docs/architecture/adr/0036-optional-figure-and-preference.md`）。
-  欄が無い古い `state.json` は、effort と同じく他の3つを読んだ値のまま図の既定だけ同梱の既定に畳み、知らない値は4つとも同梱の既定に倒れる
+  欄が無い古い `state.json` も知らない値も、ほかの欄と同じく図の既定だけ同梱の既定に畳み、ほかの3つは読んだ値のまま
 - **`TSUKUMO_HOME` を分ければ既定も分かれる**（ホームごと差し替わるため。`TSUKUMO_HOME` の doc コメント）
 
 **裏方のモデルは同じ `state.json` に別の欄（`backgroundModels`）として覚える**（`src/shared/session/background-model.ts`）。

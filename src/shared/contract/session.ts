@@ -17,12 +17,13 @@ import {
   parsePromptImage,
   parsePromptImageThumbnail,
 } from "../session-driver/prompt-image.ts"
+import { backgroundModelsSchema } from "../session/background-model.ts"
 import { gearPreferenceChangeSchema } from "../session/gear-preference.ts"
 import { replyTargetSchema } from "../session/reply-target.ts"
 import { EFFORT_LEVELS, MODEL_ALIASES, PERMISSION_MODES } from "../session/run-setting-value.ts"
-import { FIGURE_PREFERENCES, SESSION_DEFAULT_PERMISSION_MODES } from "../session/session-default.ts"
+import { sessionDefaultSchema } from "../session/session-default.ts"
 import { sessionIdSchema } from "../session/session-id.ts"
-import { PROGRESS_NUDGE_SILENCES, WAITING_LINE_DELAYS } from "../session/speaking-pace.ts"
+import { speakingPaceSchema } from "../session/speaking-pace.ts"
 
 /**
  * 送った言葉をどう扱うか。
@@ -155,37 +156,18 @@ export const sessionContract = {
    * 4つを1つのコマンドで運ぶのは、覚え先（`~/.tsukumo/state.json`）が1組で書き換わるものだから（1つだけ覚えている状態を作らない）。
    * 「全部許す」は選択肢に無いので、届いても検証で落ちる（`SESSION_DEFAULT_PERMISSION_MODES`）。
    */
-  setSessionDefault: commandBase.input(
-    z.object({
-      model: z.enum(MODEL_ALIASES),
-      effort: z.enum(EFFORT_LEVELS),
-      permissionMode: z.enum(SESSION_DEFAULT_PERMISSION_MODES),
-      figurePreference: z.enum(FIGURE_PREFERENCES),
-    }),
-  ),
+  setSessionDefault: commandBase.input(sessionDefaultSchema),
   /**
    * 裏方のモデル（おすすめ・迎えの一言と反応・雑談の記憶の整理・キャラクターの生成の4つの問い合わせ）を覚える（歯車）。
    * いま走っている問い合わせには効かず、効くのは次に起こす問い合わせから。
    * 覚え先が1組で書き換わるので4つを1つのコマンドで運ぶ（役は `BackgroundModelRole`）。
    */
-  setBackgroundModels: commandBase.input(
-    z.object({
-      recommendation: z.enum(MODEL_ALIASES),
-      welcomeGreeting: z.enum(MODEL_ALIASES),
-      chatConsolidation: z.enum(MODEL_ALIASES),
-      characterGeneration: z.enum(MODEL_ALIASES),
-    }),
-  ),
+  setBackgroundModels: commandBase.input(backgroundModelsSchema),
   /**
    * 話しかける間合い（待ちの一言の間・進み具合の催促の黙りの間）を覚える（歯車）。
    * 効くのは次に起こすセッションから。いま動いているセッションの時刻は変えない。
    */
-  setSpeakingPace: commandBase.input(
-    z.object({
-      waitingLine: z.enum(WAITING_LINE_DELAYS),
-      progressNudge: z.enum(PROGRESS_NUDGE_SILENCES),
-    }),
-  ),
+  setSpeakingPace: commandBase.input(speakingPaceSchema),
   /**
    * 歯車の見た目と演出の設定を1欄だけ覚える（歯車）。
    * 1欄ずつ運ぶのは、別のページが古い値でほかの欄を上書きしないため。

@@ -1,18 +1,22 @@
 // 話しかける間合い。待ちの一言を出すまでの間と、進み具合の催促を差し込むまでの黙りの間。
 
+import { z } from "zod"
+
 /** 待ちの一言を、ターンが閉じてから出すまでの間。 */
-export const WAITING_LINE_DELAYS = ["1m", "2m", "5m", "off"] as const
+const WAITING_LINE_DELAYS = ["1m", "2m", "5m", "off"] as const
 
 /** 進み具合の催促を、最後のセリフから黙ってから差し込むまでの間。 */
-export const PROGRESS_NUDGE_SILENCES = ["3m", "5m", "10m", "off"] as const
+const PROGRESS_NUDGE_SILENCES = ["3m", "5m", "10m", "off"] as const
 
 type WaitingLineDelay = (typeof WAITING_LINE_DELAYS)[number]
 export type ProgressNudgeSilence = (typeof PROGRESS_NUDGE_SILENCES)[number]
 
-export type SpeakingPace = {
-  readonly waitingLine: WaitingLineDelay
-  readonly progressNudge: ProgressNudgeSilence
-}
+export const speakingPaceSchema = z.object({
+  waitingLine: z.enum(WAITING_LINE_DELAYS),
+  progressNudge: z.enum(PROGRESS_NUDGE_SILENCES),
+})
+
+export type SpeakingPace = Readonly<z.output<typeof speakingPaceSchema>>
 
 /** 同梱の既定。覚えた値が無い・読めない・知らない値の欄だけ、ここへ畳む。 */
 export const BUILTIN_SPEAKING_PACE = {

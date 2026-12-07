@@ -14,7 +14,7 @@ import { z } from "zod"
 
 import {
   BUILTIN_BACKGROUND_MODELS,
-  type BackgroundModelRole,
+  backgroundModelsSchema,
   type BackgroundModels,
 } from "../../../shared/session/background-model.ts"
 import {
@@ -25,52 +25,28 @@ import {
   type StoredGearPreferences,
 } from "../../../shared/session/gear-preference.ts"
 import {
-  EFFORT_LEVELS,
-  MODEL_ALIASES,
-  type ModelAlias,
-} from "../../../shared/session/run-setting-value.ts"
-import {
   BUILTIN_SESSION_DEFAULT,
-  FIGURE_PREFERENCES,
-  SESSION_DEFAULT_PERMISSION_MODES,
+  sessionDefaultSchema,
   type SessionDefault,
 } from "../../../shared/session/session-default.ts"
 import {
   BUILTIN_SPEAKING_PACE,
-  PROGRESS_NUDGE_SILENCES,
+  speakingPaceSchema,
   type SpeakingPace,
-  WAITING_LINE_DELAYS,
 } from "../../../shared/session/speaking-pace.ts"
 import { readJsonFile, writeJsonFile } from "../../adapter/lib/json-file.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 
-/**
- * 状態ファイルの中身。欄ごとに別のスキーマで読むので、片方が壊れていてももう片方は読める。
- * 両方を1つの `z.object` にすると、知らないモデル名が1つ入っただけで覚えたキャラクターまで落ちる。
- */
+const recordSchema = z.record(z.string(), z.unknown())
+
+/** 覚えたキャラクターは既定値を持たないので、3組の表とは別に読む。 */
 const characterStateSchema = z.object({ character: z.string() })
 
-const sessionDefaultStateSchema = z.object({
-  sessionDefault: z.object({
-    model: z.enum(MODEL_ALIASES),
-    // effort だけ optional（`model` / `permissionMode` と違う扱い）。
-    // effort を足す前に覚えた古い `state.json` にはこの欄が無いので、無くても `sessionDefault` 全体を読めたことにし、欄の値だけ `readState` の出口で同梱の既定へ畳む。
-    // model / permissionMode は1組のまま。壊れている・知らない値なら全部同梱の既定へ倒れる。
-    effort: z.enum(EFFORT_LEVELS).optional(),
-    permissionMode: z.enum(SESSION_DEFAULT_PERMISSION_MODES),
-    // effort と同じく、図の既定を足す前に覚えた古い `state.json` には欄が無い。無ければ `readState` の出口で同梱の既定へ畳む。知らない値は全部同梱の既定へ倒れる。
-    figurePreference: z.enum(FIGURE_PREFERENCES).optional(),
-  }),
-})
-
-// 裏方のモデルは役ごとに別の値として読む。1つの役が知らない値でも、ほかの役と欄の外は落とさない。
-const backgroundModelsStateSchema = z.object({
-  backgroundModels: z.record(z.string(), z.unknown()),
-})
-
-// 話しかける間合いも欄ごとに読む。片方が知らない値でも、もう片方は落とさない。
-const speakingPaceStateSchema = z.object({
-  speakingPace: z.record(z.string(), z.unknown()),
+// 各欄が fieldwise なのでどんな中身でもこの parse は落ちない。fieldwise でない欄を足さない。
+const rememberedGroupsSchema = z.object({
+  sessionDefault: fieldwise(sessionDefaultSchema, BUILTIN_SESSION_DEFAULT),
+  backgroundModels: fieldwise(backgroundModelsSchema, BUILTIN_BACKGROUND_MODELS),
+  speakingPace: fieldwise(speakingPaceSchema, BUILTIN_SPEAKING_PACE),
 })
 
 /**
@@ -80,9 +56,9 @@ const speakingPaceStateSchema = z.object({
  */
 type RememberedState = StoredGearPreferences & {
   readonly character?: string
-  readonly sessionDefault?: SessionDefault
-  readonly backgroundModels?: BackgroundModels
-  readonly speakingPace?: SpeakingPace
+  readonly sessionDefault: SessionDefault
+  readonly backgroundModels: BackgroundModels
+  readonly speakingPace: SpeakingPace
 }
 
 /**
@@ -96,11 +72,11 @@ export function readRememberedCharacter(path: string = defaultStatePath()): stri
 
 /**
  * 覚えた「新しいセッションの既定」を読む。
- * ファイルが無い・壊れている・知らない値のときは同梱の既定（`BUILTIN_SESSION_DEFAULT`）。
- * 起動が前提不足で止まらないように、ここで「必ず値がある」型へ畳む。
+ * 欄が無い・壊れている・知らない値の欄は、その欄だけ同梱の既定（`BUILTIN_SESSION_DEFAULT`）。
+ * 起動が前提不足で止まらないように、「必ず値がある」型で返す。
  */
 export function readRememberedSessionDefault(path: string = defaultStatePath()): SessionDefault {
-  return readState(path).sessionDefault ?? BUILTIN_SESSION_DEFAULT
+  return readState(path).sessionDefault
 }
 
 /**
@@ -110,7 +86,7 @@ export function readRememberedSessionDefault(path: string = defaultStatePath()):
 export function readRememberedBackgroundModels(
   path: string = defaultStatePath(),
 ): BackgroundModels {
-  return readState(path).backgroundModels ?? BUILTIN_BACKGROUND_MODELS
+  return readState(path).backgroundModels
 }
 
 /**
@@ -118,7 +94,7 @@ export function readRememberedBackgroundModels(
  * 欄が無い・壊れている・知らない値の欄は、その欄だけ同梱の既定（`BUILTIN_SPEAKING_PACE`）。
  */
 export function readRememberedSpeakingPace(path: string = defaultStatePath()): SpeakingPace {
-  return readState(path).speakingPace ?? BUILTIN_SPEAKING_PACE
+  return readState(path).speakingPace
 }
 
 /**
@@ -177,59 +153,30 @@ export function writeRememberedSpeakingPace(
   writeState("speakingPace", speakingPace, path)
 }
 
-/** 状態ファイルを読む。読めない欄はその欄だけ undefined（ファイルごと捨てない）。 */
+/** 状態ファイルを読む。読めない欄はその欄だけ同梱の既定か undefined にする（ファイルごと捨てない）。 */
 function readState(path: string): RememberedState {
   const parsed = readJsonFile(path)
+  const raw = recordSchema.safeParse(parsed)
   const character = characterStateSchema.safeParse(parsed)
-  const sessionDefault = sessionDefaultStateSchema.safeParse(parsed)
-  const backgroundModels = backgroundModelsStateSchema.safeParse(parsed)
-  const speakingPace = speakingPaceStateSchema.safeParse(parsed)
   return {
     ...pickStoredGearPreferences(parsed),
-    speakingPace: speakingPace.success
-      ? foldSpeakingPace(speakingPace.data.speakingPace)
-      : undefined,
-    backgroundModels: backgroundModels.success
-      ? foldBackgroundModels(backgroundModels.data.backgroundModels)
-      : undefined,
+    ...rememberedGroupsSchema.parse(raw.success ? raw.data : {}),
     character: character.success ? character.data.character : undefined,
-    sessionDefault: sessionDefault.success
-      ? {
-          model: sessionDefault.data.sessionDefault.model,
-          // effort の無い古い `state.json` は同梱の既定へ畳む（model / permissionMode は読めた値をそのまま使う。`sessionDefaultStateSchema`）。
-          effort: sessionDefault.data.sessionDefault.effort ?? BUILTIN_SESSION_DEFAULT.effort,
-          permissionMode: sessionDefault.data.sessionDefault.permissionMode,
-          figurePreference:
-            sessionDefault.data.sessionDefault.figurePreference ??
-            BUILTIN_SESSION_DEFAULT.figurePreference,
-        }
-      : undefined,
   }
 }
 
-/** 役ごとに読み、読めない役だけ同梱の既定へ畳む。 */
-function foldBackgroundModels(raw: Readonly<Record<string, unknown>>): BackgroundModels {
-  const modelSchema = z.enum(MODEL_ALIASES)
-  const pick = (role: BackgroundModelRole): ModelAlias => {
-    const model = modelSchema.safeParse(raw[role])
-    return model.success ? model.data : BUILTIN_BACKGROUND_MODELS[role]
-  }
-  return {
-    recommendation: pick("recommendation"),
-    welcomeGreeting: pick("welcomeGreeting"),
-    chatConsolidation: pick("chatConsolidation"),
-    characterGeneration: pick("characterGeneration"),
-  }
-}
-
-/** 欄ごとに読み、読めない欄だけ同梱の既定へ畳む。 */
-function foldSpeakingPace(raw: Readonly<Record<string, unknown>>): SpeakingPace {
-  const waitingLine = z.enum(WAITING_LINE_DELAYS).safeParse(raw["waitingLine"])
-  const progressNudge = z.enum(PROGRESS_NUDGE_SILENCES).safeParse(raw["progressNudge"])
-  return {
-    waitingLine: waitingLine.success ? waitingLine.data : BUILTIN_SPEAKING_PACE.waitingLine,
-    progressNudge: progressNudge.success ? progressNudge.data : BUILTIN_SPEAKING_PACE.progressNudge,
-  }
+/** 組を欄ごとに読み、欠けた・読めない欄だけ `builtin` の値にする。組の中の知らない欄は落ちる。 */
+function fieldwise<S extends z.ZodObject>(schema: S, builtin: z.output<S>) {
+  return z.preprocess((raw) => {
+    const source = recordSchema.safeParse(raw)
+    const fallback = recordSchema.parse(builtin)
+    return Object.fromEntries(
+      Object.entries(schema.shape).map(([key, field]) => {
+        const value = source.success ? source.data[key] : undefined
+        return [key, field.safeParse(value).success ? value : fallback[key]]
+      }),
+    )
+  }, schema)
 }
 
 /**
@@ -242,7 +189,7 @@ function writeState<Field extends keyof RememberedState>(
   value: Required<RememberedState>[Field],
   path: string,
 ): void {
-  const raw = z.record(z.string(), z.unknown()).safeParse(readJsonFile(path))
+  const raw = recordSchema.safeParse(readJsonFile(path))
   writeJsonFile(path, { ...(raw.success ? raw.data : {}), [field]: value })
 }
 

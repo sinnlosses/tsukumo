@@ -4,7 +4,9 @@
 // 許可モードの値の一覧そのものは `PERMISSION_MODES` が持ち、ここが持つのは「既定として選べるのはどれか」という別の問いへの答えだけ。
 // effort は除外する値が無いので、`EFFORT_LEVELS` をそのまま選べる段の全体として使う。
 
-import type { EffortLevel, ModelAlias, PermissionMode } from "./run-setting-value.ts"
+import { z } from "zod"
+
+import { EFFORT_LEVELS, MODEL_ALIASES, type PermissionMode } from "./run-setting-value.ts"
 
 /**
  * 既定に選べる許可モード。「全部許す」（`bypassPermissions`）は入らない。
@@ -33,16 +35,18 @@ export function isFigurePreference(value: string): value is FigurePreference {
   return FIGURE_PREFERENCES.some((preference) => preference === value)
 }
 
+export const sessionDefaultSchema = z.object({
+  model: z.enum(MODEL_ALIASES),
+  effort: z.enum(EFFORT_LEVELS),
+  permissionMode: z.enum(SESSION_DEFAULT_PERMISSION_MODES),
+  figurePreference: z.enum(FIGURE_PREFERENCES),
+})
+
 /** 新しいセッションを起こすときの既定。4つで1組（1つだけ覚えている状態は作らない）。 */
-export type SessionDefault = {
-  readonly model: ModelAlias
-  readonly effort: EffortLevel
-  readonly permissionMode: SessionDefaultPermissionMode
-  readonly figurePreference: FigurePreference
-}
+export type SessionDefault = Readonly<z.output<typeof sessionDefaultSchema>>
 
 /**
- * 同梱の既定。覚えた値が無い・読めない・知らない値のときはここへ畳むので、呼んだ側は「必ず値がある」型で受け取れる。
+ * 同梱の既定。覚えた値が無い・読めない・知らない値の欄だけ、ここへ畳むので、呼んだ側は「必ず値がある」型で受け取れる。
  * effort の同梱の既定は、駆動が起こすときの既定もこの1つを読む。
  */
 export const BUILTIN_SESSION_DEFAULT = {

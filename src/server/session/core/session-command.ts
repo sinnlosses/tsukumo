@@ -205,34 +205,18 @@ export function sessionCommands(ports: SessionCommandPorts): SessionCommandTable
     // 書いて、覚えた値を画面へ流すだけ。
     setSessionDefault: {
       kind: "write",
-      receive: (input) =>
-        ports.rememberSessionDefault({
-          model: input.model,
-          effort: input.effort,
-          permissionMode: input.permissionMode,
-          figurePreference: input.figurePreference,
-        }),
+      receive: (input) => ports.rememberSessionDefault(input),
       failure: FRAME_ERROR_REASON.sessionDefaultFailed,
     },
     // 新しいセッションの既定と同じく、起こし直さず、覚えた値を画面へ流すだけ。
     setBackgroundModels: {
       kind: "write",
-      receive: (input) =>
-        ports.rememberBackgroundModels({
-          recommendation: input.recommendation,
-          welcomeGreeting: input.welcomeGreeting,
-          chatConsolidation: input.chatConsolidation,
-          characterGeneration: input.characterGeneration,
-        }),
+      receive: (input) => ports.rememberBackgroundModels(input),
       failure: FRAME_ERROR_REASON.backgroundModelsFailed,
     },
     setSpeakingPace: {
       kind: "write",
-      receive: (input) =>
-        ports.rememberSpeakingPace({
-          waitingLine: input.waitingLine,
-          progressNudge: input.progressNudge,
-        }),
+      receive: (input) => ports.rememberSpeakingPace(input),
       failure: FRAME_ERROR_REASON.speakingPaceFailed,
     },
     // セッションを起こさないキャラクター画面からも同じページの口で届く。起こし直さず、覚えた値を画面へ流すだけ。

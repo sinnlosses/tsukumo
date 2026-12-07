@@ -61,19 +61,22 @@ describe("readRememberedSessionDefault", () => {
     ["ファイルが無い", undefined],
     ["JSON が壊れている", "{ 壊れた"],
     ["欄が無い", JSON.stringify({ character: "tsukumo-spirit" })],
-    ["知らないモデル名", JSON.stringify({ sessionDefault: { ...VALID, model: "no-such-model" } })],
-    [
-      "「全部許す」",
-      JSON.stringify({ sessionDefault: { ...VALID, permissionMode: "bypassPermissions" } }),
-    ],
-    [
-      "知らない figurePreference",
-      JSON.stringify({ sessionDefault: { ...VALID, figurePreference: "no-such-preference" } }),
-    ],
-    ["知らない effort", JSON.stringify({ sessionDefault: { ...VALID, effort: "no-such-effort" } })],
   ])("%sときは4つとも同梱の既定に落ちる", (_label, content) => {
     if (content !== undefined) writeFileSync(statePath(), content)
     expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
+  })
+
+  it.each([
+    ["知らないモデル名", { model: "no-such-model" }, "model"],
+    ["「全部許す」", { permissionMode: "bypassPermissions" }, "permissionMode"],
+    ["知らない figurePreference", { figurePreference: "no-such-preference" }, "figurePreference"],
+    ["知らない effort", { effort: "no-such-effort" }, "effort"],
+  ] as const)("%sときはその欄だけ同梱の既定に落ち、ほかの欄は読める", (_label, broken, field) => {
+    writeFileSync(statePath(), JSON.stringify({ sessionDefault: { ...VALID, ...broken } }))
+    expect(readRememberedSessionDefault(statePath())).toEqual({
+      ...VALID,
+      [field]: BUILTIN_SESSION_DEFAULT[field],
+    })
   })
 
   it("既定の欄が壊れていても、覚えたキャラクターは読める", () => {
@@ -86,9 +89,6 @@ describe("readRememberedSessionDefault", () => {
     expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
   })
 
-  // effort だけ、無い古い state.json でも他の2つを読める（欄が無い＝ effort を足す前に
-  // 覚えたファイル）。model / permissionMode は今までどおり1組のまま——effort だけ optional
-  // にしてある（`sessionDefaultStateSchema`）。
   it("effort の無い古い state.json でも、モデル・許可モードは読めて effort だけ同梱の既定に落ちる", () => {
     writeFileSync(
       statePath(),
