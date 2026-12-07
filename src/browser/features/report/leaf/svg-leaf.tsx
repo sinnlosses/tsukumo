@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { figureClassName, ZoomableSvgFigure } from "../markdown.tsx"
@@ -12,13 +12,10 @@ import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 type SvgFigure = Parameters<typeof svgDrawingOf>[0]
 
 export function SvgLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Svg">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Svg") {
-    return <></>
-  }
   return (
     <FoldedLeafFrame value={value} title={part.title} fit fold={part.fold} swap={false}>
       <SvgFigureView figure={part} />

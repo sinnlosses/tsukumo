@@ -7,6 +7,7 @@ import clsx from "clsx"
 import { type ReactElement, use } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { ReportImageSource } from "../../../../shared/report/report-image-markdown.ts"
 import { formatImageRegion } from "../../../../shared/report/report-image.ts"
 import { fencedMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
@@ -52,15 +53,12 @@ const VERSUS_FALLBACK_LABELS = { before: "左", after: "右" } as const satisfie
 >
 
 export function CompareLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Compare">
   readonly value: LeafValue
   readonly imageSource: ReportImageSource
 }): ReactElement {
   const part = props.part
   const pair = use(PairViewContext)
-  if (part.component !== "Compare") {
-    return <></>
-  }
   const only = part.relation === "before-after" && pair.view !== "side" ? pair.view : undefined
   const [before, after] = part.sides
   if (before === undefined || after === undefined) {

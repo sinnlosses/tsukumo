@@ -3,6 +3,7 @@
 import type { ReactElement, ReactNode } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { CircleCheckIcon, CircleIcon } from "../../../components/ui/icon/icon.tsx"
@@ -17,13 +18,10 @@ type ItemListPart = Extract<A2uiReportComponent, { readonly component: "ItemList
 type Item = ItemListPart["items"][number]
 
 export function ItemListLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"ItemList">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "ItemList") {
-    return <></>
-  }
   return (
     <ReportLeafFrame value={value} title="" fit={false}>
       <LeafFold fold={part.fold} empty={false}>

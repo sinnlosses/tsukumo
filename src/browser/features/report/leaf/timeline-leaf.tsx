@@ -3,7 +3,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import {
@@ -18,13 +18,10 @@ import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 const LEVEL_HEIGHT_EM = 1.3
 
 export function TimelineLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Timeline">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Timeline") {
-    return <></>
-  }
   const layout = timelineLayoutOf({ ...part, kind: "timeline" })
   const deepestLevel = Math.max(0, ...layout.events.map((event) => event.level))
   return (

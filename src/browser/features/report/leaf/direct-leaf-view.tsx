@@ -1,5 +1,4 @@
-// 面の内容部品のうち、Markdown に戻さず部品が直接描くものの一覧。
-// 一覧に無い内容部品は、これまでどおり内容部品の Markdown を欄の描画に通す。
+// 面の部品を部品名で振り分け、内容部品を Markdown に戻さず直接描く。
 
 import type { ReactElement } from "react"
 
@@ -35,65 +34,88 @@ import { TaskGraphLeaf } from "./task-graph-leaf.tsx"
 import { TimelineLeaf } from "./timeline-leaf.tsx"
 import { TraceLeaf } from "./trace-leaf.tsx"
 
-type DirectLeafViewProps = {
-  readonly part: A2uiReportComponent
-  readonly value: LeafValue
-  readonly imageSource: ReportImageSource
-}
-
-type DirectLeafView = (props: DirectLeafViewProps) => ReactElement
-
-/** 部品名 → 直接描く部品。 */
-const DIRECT_LEAF_VIEWS: ReadonlyMap<A2uiReportComponent["component"], DirectLeafView> = new Map([
-  ["Paragraph", ParagraphLeaf],
-  ["ItemList", ItemListLeaf],
-  ["Claims", ClaimsLeaf],
-  ["Quote", QuoteLeaf],
-  ["DescriptionList", DescriptionListLeaf],
-  ["Trace", TraceLeaf],
-  ["Note", NoteLeaf],
-  ["Options", OptionsLeaf],
-  ["OptionCompare", OptionCompareLeaf],
-  ["Decisions", DecisionsLeaf],
-  ["CauseChain", CauseChainLeaf],
-  ["HaltPoint", HaltPointLeaf],
-  ["TaskGraph", TaskGraphLeaf],
-  ["Table", TableLeaf],
-  ["Matrix", MatrixLeaf],
-  ["Compare", CompareLeaf],
-  ["Stats", StatsLeaf],
-  ["Svg", SvgLeaf],
-  ["Timeline", TimelineLeaf],
-  ["Graph", GraphLeaf],
-  ["Picture", PictureLeaf],
-  ["Shots", ShotsLeaf],
-  ["Samples", SamplesLeaf],
-  ["Mermaid", MermaidLeaf],
-  ["Chart", ChartLeaf],
-  ["ChartGrid", ChartGridLeaf],
-  ["Plot", PlotLeaf],
-  ["Code", CodeLeaf],
-])
-
-/** 内容部品を直接描く部品。無ければ undefined（Markdown の描画に通す内容部品）。 */
-export function directLeafViewOf(
-  part: A2uiReportComponent,
-  views: ReadonlyMap<A2uiReportComponent["component"], DirectLeafView> = DIRECT_LEAF_VIEWS,
-): DirectLeafView | undefined {
-  return views.get(part.component)
-}
-
-/** 直接描く内容部品1つ。整形で落ちた内容部品は値を持たず、何も描かない。 */
-export function DirectLeaf(props: {
+/**
+ * 内容部品1つを直接描く要素。整形で落ちた内容部品（値が無い）は何も描かない。
+ * 直接描かない部品名なら undefined（内容部品の Markdown を欄の描画に通すなど、ほかの描き方に任せる）。
+ */
+export function directLeafElement(props: {
   readonly part: A2uiReportComponent
   readonly value?: LeafValue
   readonly imageSource: ReportImageSource
-  readonly view: DirectLeafView
-}): ReactElement {
-  const View = props.view
-  return props.value === undefined ? (
-    <></>
-  ) : (
-    <View part={props.part} value={props.value} imageSource={props.imageSource} />
-  )
+}): ReactElement | undefined {
+  const { part, value, imageSource } = props
+  if (value === undefined) {
+    return <></>
+  }
+  switch (part.component) {
+    case "Paragraph":
+      return <ParagraphLeaf part={part} value={value} />
+    case "ItemList":
+      return <ItemListLeaf part={part} value={value} />
+    case "Claims":
+      return <ClaimsLeaf part={part} value={value} />
+    case "Quote":
+      return <QuoteLeaf part={part} value={value} />
+    case "DescriptionList":
+      return <DescriptionListLeaf part={part} value={value} />
+    case "Trace":
+      return <TraceLeaf part={part} value={value} />
+    case "Note":
+      return <NoteLeaf part={part} value={value} />
+    case "Options":
+      return <OptionsLeaf part={part} value={value} />
+    case "OptionCompare":
+      return <OptionCompareLeaf part={part} value={value} imageSource={imageSource} />
+    case "Decisions":
+      return <DecisionsLeaf part={part} value={value} />
+    case "CauseChain":
+      return <CauseChainLeaf part={part} value={value} />
+    case "HaltPoint":
+      return <HaltPointLeaf part={part} value={value} />
+    case "TaskGraph":
+      return <TaskGraphLeaf part={part} value={value} />
+    case "Table":
+      return <TableLeaf part={part} value={value} />
+    case "Matrix":
+      return <MatrixLeaf part={part} value={value} />
+    case "Compare":
+      return <CompareLeaf part={part} value={value} imageSource={imageSource} />
+    case "Stats":
+      return <StatsLeaf part={part} value={value} />
+    case "Svg":
+      return <SvgLeaf part={part} value={value} />
+    case "Timeline":
+      return <TimelineLeaf part={part} value={value} />
+    case "Graph":
+      return <GraphLeaf part={part} value={value} />
+    case "Picture":
+      return <PictureLeaf part={part} value={value} imageSource={imageSource} />
+    case "Shots":
+      return <ShotsLeaf part={part} value={value} imageSource={imageSource} />
+    case "Samples":
+      return <SamplesLeaf part={part} value={value} />
+    case "Mermaid":
+      return <MermaidLeaf part={part} value={value} />
+    case "Chart":
+      return <ChartLeaf part={part} value={value} />
+    case "ChartGrid":
+      return <ChartGridLeaf part={part} value={value} />
+    case "Plot":
+      return <PlotLeaf part={part} value={value} />
+    case "Code":
+      return <CodeLeaf part={part} value={value} />
+    case "Markdown":
+    case "Report":
+    case "Section":
+    case "Grid":
+    case "Row":
+    case "Column":
+    case "Card":
+    case "Divider":
+    case "ChoicePicker":
+    case "Tabs":
+      return undefined
+    default:
+      return part satisfies never
+  }
 }

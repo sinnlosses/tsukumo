@@ -1,12 +1,14 @@
 import { cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
+import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
+import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import type { LeafValue } from "../../../../../src/shared/report/report-leaf-value.ts"
+import { PLAIN_LEAF_VALUE } from "../../../../fixture/direct-leaf-compare.tsx"
+
+beforeAll(async () => {
+  await loadMarkdown()
+})
 
 afterEach(() => {
   cleanup()
@@ -20,53 +22,26 @@ const PART: A2uiReportComponent = {
   aside: "",
 }
 
-const VALUE: LeafValue = {
-  captionNumber: { kind: "none" },
-  tagTones: {},
-  gutterNotes: [],
-  mergedIntoPrevious: false,
-}
+const NONE = { kind: "none" } as const
 
-describe("directLeafViewOf", () => {
-  it("同梱の一覧は Paragraph を持ち、一覧に無い内容部品は Markdown の描画に通す", () => {
-    expect(directLeafViewOf(PART)).toBeDefined()
+describe("directLeafElement", () => {
+  it("直接描く部品名は要素を返し、Markdown は値があっても undefined", () => {
+    const markdown = { id: "m1", component: "Markdown", markdown: "", fold: "", aside: "" } as const
     expect(
-      directLeafViewOf({ id: "m1", component: "Markdown", markdown: "", fold: "", aside: "" }),
+      directLeafElement({ part: PART, value: PLAIN_LEAF_VALUE, imageSource: NONE }),
+    ).toBeDefined()
+    expect(
+      directLeafElement({ part: markdown, value: PLAIN_LEAF_VALUE, imageSource: NONE }),
     ).toBeUndefined()
   })
 
-  it("一覧にある部品名なら、その部品を返す", () => {
-    const view = () => <p>直接</p>
-
-    expect(directLeafViewOf(PART, new Map([["Paragraph", view]]))).toBe(view)
-    expect(directLeafViewOf(PART, new Map([["Note", view]]))).toBeUndefined()
-  })
-})
-
-describe("DirectLeaf", () => {
   it("値を渡して部品を描く", () => {
-    const { container } = render(
-      <DirectLeaf
-        part={PART}
-        value={VALUE}
-        imageSource={{ kind: "none" }}
-        view={(props) => <p>{props.part.id}</p>}
-      />,
-    )
-
-    expect(container.textContent).toBe("p1")
+    const leaf = directLeafElement({ part: PART, value: PLAIN_LEAF_VALUE, imageSource: NONE })
+    expect(render(<>{leaf}</>).container.textContent).toBe("架空の段落")
   })
 
   it("整形で落ちた内容部品（値が無い）は何も描かない", () => {
-    const { container } = render(
-      <DirectLeaf
-        part={PART}
-        value={undefined}
-        imageSource={{ kind: "none" }}
-        view={() => <p>直接</p>}
-      />,
-    )
-
-    expect(container.textContent).toBe("")
+    const leaf = directLeafElement({ part: PART, imageSource: NONE })
+    expect(render(<>{leaf}</>).container.textContent).toBe("")
   })
 })

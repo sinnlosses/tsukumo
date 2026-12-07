@@ -1,10 +1,10 @@
 import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
-import { directLeafViewOf } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
+import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { plotDrawingOf } from "../../../../../src/shared/report/plot-drawing.ts"
-import { newLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
+import { newLeafHtml, PLAIN_LEAF_VALUE } from "../../../../fixture/direct-leaf-compare.tsx"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 
 vi.mock("../../../../../src/browser/features/report/renderer/vendor-script.ts", () => ({
@@ -158,6 +158,15 @@ describe("Plot の部品", () => {
   it("表に落ちる形も図の形も直接描く部品を持つ", () => {
     const shapes = [TABLE, TABLE_RICH, BAR, LINE, NUMBER_LINE, BULLET, SCATTER, HISTOGRAM]
 
-    expect(shapes.filter((shape) => directLeafViewOf(build(shape).part) === undefined)).toEqual([])
+    expect(
+      shapes.filter(
+        (shape) =>
+          directLeafElement({
+            part: build(shape).part,
+            value: PLAIN_LEAF_VALUE,
+            imageSource: { kind: "none" },
+          }) === undefined,
+      ),
+    ).toEqual([])
   })
 })

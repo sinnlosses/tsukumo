@@ -2,20 +2,17 @@
 
 import type { ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { MermaidFigure } from "../markdown.tsx"
 import { withSequenceAutonumber } from "../report-diagram-markdown.ts"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 export function MermaidLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Mermaid">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Mermaid") {
-    return <></>
-  }
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
       <MermaidFigure source={withSequenceAutonumber(part.source)} />

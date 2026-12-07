@@ -4,7 +4,7 @@
 
 import type { CSSProperties, ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { ClickableCard } from "../../../components/ui/clickable-card/clickable-card.tsx"
 import { Surface } from "../../../components/ui/surface/surface.tsx"
@@ -38,15 +38,12 @@ const MARK_TONES = {
 const ARROW_HEAD = { length: 0.4375, halfWidth: 0.25 } as const
 
 export function TaskGraphLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"TaskGraph">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
   const tasks = useSession((session) => session.state.tasks)
   const openTask = useTaskBoardRequest((state) => state.openTask)
-  if (part.component !== "TaskGraph") {
-    return <></>
-  }
   const layout = taskGraphLayoutOf(part)
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>

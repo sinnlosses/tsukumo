@@ -67,7 +67,7 @@
 - 入力は `readonly FigureBlock[]` と画像の置き場 `ReportImageSource` だけ。会話の domain（`InquiryOptionRow.figures`）と、答え待ちのカードの札の一覧が読む図の形は変えない。
 - 値は `src/shared/report/report-leaf-value.ts` の `reportLeafLayoutOf` を節 1 つで呼んで得る。経路と同じ関数なので、図表番号・札の色・欄外注の振り方は変わらない。
 - 部品は、図の部品の種類から部品名への表（`satisfies Record<FigureBlock["kind"], …>`）で名前を引き、`src/shared/report/a2ui-report-catalog.ts` の `a2uiReportComponentSchema` で読み直して作る。`FigureBlock` は readonly の配列を持ち、そのままでは部品の型に代入できない（7 種のうち 6 種が型の検査で落ちた）。読み直しはキャストを使わずにこの差を埋める。読み直しに失敗した図は描かない。7 種とも読み直しが通ることは測った。
-- 描画は `src/browser/features/report/leaf/direct-leaf-view.tsx` の `directLeafViewOf` と `DirectLeaf` に渡し、図の順に並べる。外側の要素を挟まず、呼び手の `.detail-block` の直接の子にする（ADR 0042 の論点 2・4）。
+- 描画は `src/browser/features/report/leaf/direct-leaf-view.tsx` の `directLeafElement` に渡し、図の順に並べる。外側の要素を挟まず、呼び手の `.detail-block` の直接の子にする（ADR 0042 の論点 2・4）。
 - `InquiryDetail` は `reportSectionsMarkdown` と `Markdown` の代わりに、同じ `.detail-block` の中で `FigureLeaves` を呼ぶ。
 
 ### 論点 3: 削除できるもの

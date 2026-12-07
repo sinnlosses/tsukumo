@@ -3,7 +3,7 @@
 
 import type { ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Text } from "../../../components/ui/text/text.tsx"
 import { percent } from "../renderer/gauge-layout.ts"
@@ -19,13 +19,10 @@ const LINE_CLASS_NAMES = {
 const LABEL_OFFSET = { start: 6, end: -6 } as const satisfies Record<SamplesLine["anchor"], number>
 
 export function SamplesLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Samples">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Samples") {
-    return <></>
-  }
   const layout = samplesLayoutOf(part)
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>

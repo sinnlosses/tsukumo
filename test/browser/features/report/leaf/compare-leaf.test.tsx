@@ -2,10 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import type { PairView } from "../../../../../src/browser/features/report/domain/pair-view.ts"
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
+import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { PairViewContext } from "../../../../../src/browser/features/report/leaf/pair-view-context.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
@@ -253,9 +250,13 @@ describe("Compare の部品", () => {
     }
 
     function renderWithView(part: ComparePart, view: PairView) {
-      const leaf = directLeafViewOf(part)
+      const leaf = directLeafElement({
+        part,
+        value: { ...PLAIN_LEAF_VALUE, captionNumber: { kind: "figure", ordinal: 1 } },
+        imageSource: { kind: "none" },
+      })
       if (leaf === undefined) {
-        throw new Error("Compare の部品が一覧に無い")
+        throw new Error("Compare を直接描かない")
       }
       return render(
         <PairViewContext
@@ -266,14 +267,7 @@ describe("Compare の部品", () => {
             labels: { after: "後だけ", before: "前だけ" },
           }}
         >
-          <div data-report-region="section">
-            <DirectLeaf
-              part={part}
-              value={{ ...PLAIN_LEAF_VALUE, captionNumber: { kind: "figure", ordinal: 1 } }}
-              imageSource={{ kind: "none" }}
-              view={leaf}
-            />
-          </div>
+          <div data-report-region="section">{leaf}</div>
         </PairViewContext>,
       )
     }

@@ -3,10 +3,7 @@
 
 import { cleanup, render, type RenderResult } from "@testing-library/react"
 
-import {
-  DirectLeaf,
-  directLeafViewOf,
-} from "../../src/browser/features/report/leaf/direct-leaf-view.tsx"
+import { directLeafElement } from "../../src/browser/features/report/leaf/direct-leaf-view.tsx"
 import { Markdown } from "../../src/browser/features/report/renderer/markdown-renderer.tsx"
 import { reportSectionsMarkdown } from "../../src/browser/features/report/report-markdown.ts"
 import type { A2uiReportComponent } from "../../src/shared/report/a2ui-report-catalog.ts"
@@ -123,16 +120,12 @@ function renderNew(
   part: A2uiReportComponent,
   imageSource: ReportImageSource,
 ): Rendered {
-  const view = directLeafViewOf(part)
   const value = reportLeafLayoutOf(sectionOf(block)).values[0]?.[0]
-  if (view === undefined) {
+  const leaf = directLeafElement({ part, value, imageSource })
+  if (leaf === undefined) {
     throw new Error(`直接描く部品が無い: ${part.component}`)
   }
-  const { container } = render(
-    <div data-report-region="section">
-      <DirectLeaf part={part} value={value} imageSource={imageSource} view={view} />
-    </div>,
-  )
+  const { container } = render(<div data-report-region="section">{leaf}</div>)
   return readRendered(container)
 }
 
@@ -150,15 +143,11 @@ export function renderDirectLeaf(
   imageSource: ReportImageSource = NO_IMAGES,
   value: LeafValue = PLAIN_LEAF_VALUE,
 ): RenderResult {
-  const view = directLeafViewOf(part)
-  if (view === undefined) {
+  const leaf = directLeafElement({ part, value, imageSource })
+  if (leaf === undefined) {
     throw new Error(`直接描く部品が無い: ${part.component}`)
   }
-  return render(
-    <div data-report-region="section">
-      <DirectLeaf part={part} value={value} imageSource={imageSource} view={view} />
-    </div>,
-  )
+  return render(<div data-report-region="section">{leaf}</div>)
 }
 
 /** 図の部品を Markdown にして描いたもの（欄の直接の子）の `innerHTML`。 */

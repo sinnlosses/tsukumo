@@ -2,7 +2,7 @@
 
 import type { ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plotRows } from "../../../../shared/report/figure-grammar.ts"
 import { plotDrawingOf, type PlotDrawing } from "../../../../shared/report/plot-drawing.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
@@ -12,13 +12,10 @@ import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 import { TableFigure } from "./table-leaf.tsx"
 
 export function PlotLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Plot">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Plot") {
-    return <></>
-  }
   const plot = { ...part, kind: "plot" } as const
   const figure = plotFigureOf(plotDrawingOf(plot))
   const rows = plotRows(plot).map((row) => [...row])

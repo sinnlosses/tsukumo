@@ -3,7 +3,7 @@
 
 import type { ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import {
   pictureAltOf,
   type ReportImageSource,
@@ -15,14 +15,11 @@ import { figureClassName, InlineCodeText, ReportImage } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 export function PictureLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Picture">
   readonly value: LeafValue
   readonly imageSource: ReportImageSource
 }): ReactElement {
   const { part, value, imageSource } = props
-  if (part.component !== "Picture") {
-    return <></>
-  }
   const image = (
     <PictureImage
       imageSource={imageSource}

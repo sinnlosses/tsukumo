@@ -4,7 +4,6 @@
 import clsx from "clsx"
 import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import {
   isEmphasisRow,
@@ -54,13 +53,10 @@ export type TableSorting = {
 }
 
 export function TableLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Table">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Table") {
-    return <></>
-  }
   return <TableFigure part={part} value={value} rowOrder={part.rows.map((_, index) => index)} />
 }
 

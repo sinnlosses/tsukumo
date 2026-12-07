@@ -50,7 +50,7 @@ import { ChoicePicker, InteractiveTable } from "./leaf/a2ui-interactive-view.tsx
 import { RegionBox, RegionChunks, ReportFrame } from "./leaf/body-region.tsx"
 import { ChartTermLinkScope, chartLinkInputsOf } from "./leaf/chart-term-link.tsx"
 import { CitationList, CitationScope, reportCitationTable } from "./leaf/citation-list.tsx"
-import { DirectLeaf, directLeafViewOf } from "./leaf/direct-leaf-view.tsx"
+import { directLeafElement } from "./leaf/direct-leaf-view.tsx"
 import { FavorFollowUp } from "./leaf/favor-follow-up.tsx"
 import { PairViewContext } from "./leaf/pair-view-context.ts"
 import { liveLeafElement, useReevaluatedLeaves } from "./leaf/parameter-knob.tsx"
@@ -369,18 +369,18 @@ function LayoutPart(props: { readonly id: string }): ReactElement {
           </TermNoteLeafScope>
         )
       }
-      const view = part === undefined ? undefined : directLeafViewOf(part)
-      return part === undefined || view === undefined ? (
+      if (part === undefined) {
+        return <></>
+      }
+      const leaf = directLeafElement({
+        part: report.leaves[part.id]?.component ?? part,
+        value: report.view.leafValues[part.id],
+        imageSource: report.view.imageSource,
+      })
+      return leaf === undefined ? (
         <></>
       ) : (
-        <TermNoteLeafScope leafId={part.id}>
-          <DirectLeaf
-            part={report.leaves[part.id]?.component ?? part}
-            value={report.view.leafValues[part.id]}
-            imageSource={report.view.imageSource}
-            view={view}
-          />
-        </TermNoteLeafScope>
+        <TermNoteLeafScope leafId={part.id}>{leaf}</TermNoteLeafScope>
       )
     }
   }

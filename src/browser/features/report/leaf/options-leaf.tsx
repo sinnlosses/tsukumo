@@ -4,6 +4,7 @@ import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { InlineCodeText, InlineMarkdown, noteLeafClassNames } from "../markdown.tsx"
@@ -38,13 +39,10 @@ const VERDICTS = {
 >
 
 export function OptionsLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Options">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Options") {
-    return <></>
-  }
   return (
     <ReportLeafFrame value={value} title={part.title} fit={false}>
       <LeafFold fold={part.fold} empty={false}>

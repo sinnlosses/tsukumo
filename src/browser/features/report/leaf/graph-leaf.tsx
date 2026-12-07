@@ -4,6 +4,7 @@ import clsx from "clsx"
 import { Fragment, type ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import type { CardChainItem } from "../domain/card-chain-markdown.ts"
@@ -20,13 +21,10 @@ import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 type GraphPart = Extract<A2uiReportComponent, { readonly component: "Graph" }>
 
 export function GraphLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Graph">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Graph") {
-    return <></>
-  }
   const drawing = graphDrawingOf(part)
   return (
     <FoldedLeafFrame

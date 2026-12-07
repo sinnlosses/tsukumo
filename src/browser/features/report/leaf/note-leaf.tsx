@@ -3,6 +3,7 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { REPORT_NOTE_KINDS } from "../../../../shared/report/report-notation.ts"
 import { Note } from "../../../components/ui/note/note.tsx"
@@ -19,11 +20,11 @@ const NOTE_KIND_NAMES = {
 } as const satisfies Record<NoteTone, string>
 
 export function NoteLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Note">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Note" || part.tone === "memo") {
+  if (part.tone === "memo") {
     return <></>
   }
   const empty = part.text.trim() === ""

@@ -3,6 +3,7 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { hasClaimQuestion } from "../../../../shared/report/report-block-prose.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
@@ -12,13 +13,10 @@ import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 type ClaimsPart = Extract<A2uiReportComponent, { readonly component: "Claims" }>
 
 export function ClaimsLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Claims">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Claims") {
-    return <></>
-  }
   return (
     <ReportLeafFrame value={value} title="" fit={false}>
       <LeafFold fold={part.fold} empty={false}>

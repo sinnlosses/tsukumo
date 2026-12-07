@@ -4,7 +4,7 @@
 import clsx from "clsx"
 import type { ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { htmlInlineSegments } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import type { MainViewKeyFigure } from "../../../../shared/session/main-view-surface-shape.ts"
@@ -41,13 +41,10 @@ const COUNT_CLASS_NAMES = new Map([
 ])
 
 export function StatsLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Stats">
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  if (part.component !== "Stats") {
-    return <></>
-  }
   return (
     <FoldedLeafFrame value={value} title="" fit={false} fold={part.fold} swap={false}>
       <StatCards items={part.items} />

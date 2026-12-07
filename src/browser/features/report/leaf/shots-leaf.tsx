@@ -4,6 +4,7 @@
 import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { ReportImageSource } from "../../../../shared/report/report-image-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Text } from "../../../components/ui/text/text.tsx"
@@ -17,14 +18,11 @@ type ShotsPart = Extract<A2uiReportComponent, { readonly component: "Shots" }>
 type Shot = ShotsPart["items"][number]
 
 export function ShotsLeaf(props: {
-  readonly part: A2uiReportComponent
+  readonly part: A2uiReportPart<"Shots">
   readonly value: LeafValue
   readonly imageSource: ReportImageSource
 }): ReactElement {
   const { part, value, imageSource } = props
-  if (part.component !== "Shots") {
-    return <></>
-  }
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
       <div className={styles["shots"]}>
