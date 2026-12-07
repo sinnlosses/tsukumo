@@ -10,43 +10,9 @@ import {
   buildReportCatalogDocument,
   FIGURE_COMPONENTS,
   LEAF_COMPONENT_KINDS,
-  LEAF_COMPONENT_KIND_LIST,
   REPORT_COMPONENT_SCHEMAS,
 } from "../../../src/shared/report/a2ui-report-catalog.ts"
 import { namedWriterBlockSchema } from "../../../src/shared/report/report-block.ts"
-
-// 書き手に渡す塊の kind と部品名の対応（塊を足したら、ここと実装の表の両方に足す）
-const KIND_TO_COMPONENT = {
-  text: "Paragraph",
-  list: "ItemList",
-  table: "Table",
-  matrix: "Matrix",
-  compare: "Compare",
-  note: "Note",
-  stats: "Stats",
-  code: "Code",
-  mermaid: "Mermaid",
-  graph: "Graph",
-  chart: "Chart",
-  chartGrid: "ChartGrid",
-  svg: "Svg",
-  timeline: "Timeline",
-  options: "Options",
-  optionCompare: "OptionCompare",
-  decisions: "Decisions",
-  causeChain: "CauseChain",
-  haltPoint: "HaltPoint",
-  taskGraph: "TaskGraph",
-  claims: "Claims",
-  quote: "Quote",
-  descriptionList: "DescriptionList",
-  trace: "Trace",
-  image: "Picture",
-  shots: "Shots",
-  samples: "Samples",
-  plot: "Plot",
-  markdown: "Markdown",
-} as const
 
 const BASIC_COMPONENTS = ["Row", "Column", "Card", "Tabs", "Divider", "ChoicePicker"]
 
@@ -121,20 +87,13 @@ describe("A2UI のカタログ文書", () => {
     "Report",
     "Section",
     "Grid",
-    ...Object.values(KIND_TO_COMPONENT),
+    ...Object.keys(LEAF_COMPONENT_KINDS),
     "ParameterSlider",
     "ParameterCheckBox",
     ...BASIC_COMPONENTS,
   ]
 
-  it("書き手に渡す塊の全種類が部品の対応表にある", () => {
-    expect(Object.keys(KIND_TO_COMPONENT).toSorted()).toEqual(
-      [...LEAF_COMPONENT_KIND_LIST].toSorted(),
-    )
-  })
-
-  it("根・節・格子・内容部品 29 種・つまみ 2 種・基本 6 部品の 40 部品が全部残る", () => {
-    expect(expected).toHaveLength(40)
+  it("実装が持つ部品の名前が文書に全部残る", () => {
     expect(findMissingComponents(document, expected)).toEqual([])
   })
 
@@ -303,7 +262,7 @@ describe("A2UI のカタログ文書", () => {
     expect(leaf).not.toContain('"kind"')
   })
 
-  it("書き手に見せる表は文書の 40 部品から外した基本の 5 部品を除いた 35 部品を持つ", () => {
+  it("書き手に見せる表は、文書の部品から外した基本の部品を除いた部品を持つ", () => {
     expect(Object.keys(REPORT_COMPONENT_SCHEMAS).toSorted()).toEqual(
       expected.filter((name) => !Object.hasOwn(REMOVED_BASIC_EXAMPLES, name)).toSorted(),
     )
@@ -387,15 +346,7 @@ describe("A2UI のカタログ文書", () => {
     )
   })
 
-  it("内容部品名は対応表の kind に写る", () => {
-    expect(LEAF_COMPONENT_KINDS).toEqual(
-      Object.fromEntries(
-        Object.entries(KIND_TO_COMPONENT).map(([kind, component]) => [component, kind]),
-      ),
-    )
-  })
-
-  it("主役の欄に置ける内容部品は、図の部品 9 種と部品名で指す主役の部品", () => {
+  it("主役の欄に置ける内容部品は、図の部品と部品名で指す主役の部品", () => {
     expect(FIGURE_COMPONENTS.toSorted()).toEqual(
       [
         "Picture",

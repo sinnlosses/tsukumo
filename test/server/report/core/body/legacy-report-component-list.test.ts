@@ -1,3 +1,4 @@
+import { entries, omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import { legacyReportComponents } from "../../../../../src/server/report/core/body/legacy-report-component-list.ts"
@@ -6,163 +7,20 @@ import {
   a2uiReportComponentSchema,
   LEAF_COMPONENT_KINDS,
 } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
+import { PART_EXAMPLES } from "../../../../../src/shared/report/part-example-list.ts"
 
 const text = (value: string): unknown => ({ kind: "text", text: value })
 
-const LEAVES: Readonly<Record<string, unknown>> = {
-  text: text("架空の地の文"),
-  list: { kind: "list", style: "bullet", items: [{ text: "架空の項目" }] },
-  table: { kind: "table", title: "架空の表", columns: ["甲", "乙"], rows: [["1", "2"]] },
-  matrix: {
-    kind: "matrix",
-    title: "架空の対応",
-    columns: ["列A", "列B"],
-    rows: [{ name: "行1", cells: ["ok", "na"] }],
-  },
-  compare: {
-    kind: "compare",
-    title: "",
-    sides: [
-      { heading: "案A", points: ["架空"] },
-      { heading: "案B", points: ["架空"] },
-    ],
-  },
-  beforeAfter: {
-    kind: "beforeAfter",
-    title: "架空の前後",
-    before: { kind: "points", points: ["架空の1行"] },
-    after: { kind: "image", path: "架空/after.png" },
-  },
-  note: { kind: "note", tone: "info", text: "架空の注記" },
-  stats: {
-    kind: "stats",
-    items: [
-      { label: "甲", value: "1" },
-      { label: "乙", value: "2" },
-      { label: "丙", value: "3" },
-    ],
-  },
-  code: { kind: "code", language: "ts", source: "const a = 1" },
-  mermaid: { kind: "mermaid", source: "graph TD; A-->B" },
-  graph: { kind: "graph", direction: "LR", source: "架空のA -> 架空のB: 渡す" },
-  chart: {
-    kind: "chart",
-    chartKind: "bar",
-    labels: ["架空の一"],
-    series: [{ name: "架空の系列", values: [1] }],
-  },
-  chartGrid: {
-    kind: "chartGrid",
-    chartKind: "bar",
-    labels: ["架空の一"],
-    panels: [
-      { heading: "架空の甲", series: [{ name: "架空の系列", values: [1] }] },
-      { heading: "架空の乙", series: [{ name: "架空の系列", values: [2] }] },
-    ],
-  },
-  svg: {
-    kind: "svg",
-    width: 200,
-    height: 100,
-    shapes: [{ kind: "text", x: 5, y: 5, text: "架空の字" }],
-  },
-  timeline: {
-    kind: "timeline",
-    title: "架空の経過",
-    rows: [
-      {
-        name: "甲",
-        lane: "",
-        start: 0,
-        end: 3,
-        extra: [],
-        uncertain: { until: "", label: "" },
-        after: [],
-      },
-    ],
-  },
-  options: {
-    kind: "options",
-    title: "架空の比較",
-    items: [
-      { name: "架空", verdict: "adopt", reason: "架空の理由。" },
-      { name: "架空2", verdict: "reject", reason: "架空の理由。" },
-    ],
-  },
-  optionCompare: {
-    kind: "optionCompare",
-    title: "架空の案の比較",
-    options: [
-      { name: "架空の案A", summary: "架空の要旨", verdict: "recommend" },
-      { name: "架空の案B", summary: "架空の要旨" },
-    ],
-    criteria: [{ name: "架空の観点", values: ["架空の値", { status: "ok", text: "架空の可" }] }],
-  },
-  decisions: {
-    kind: "decisions",
-    title: "架空の決定",
-    items: [{ topic: "架空の論点", decision: "架空の決定", reason: "架空の理由", by: "user" }],
-  },
-  causeChain: {
-    kind: "causeChain",
-    title: "架空の原因の連鎖",
-    symptom: { text: "架空の症状", evidence: "架空の記録" },
-    links: [
-      { text: "架空の原因", evidence: "架空の根拠", certainty: "confirmed", howToVerify: "" },
-    ],
-    ruledOut: [],
-  },
-  haltPoint: {
-    kind: "haltPoint",
-    stoppedAt: "架空の停止位置",
-    cause: "架空の原因",
-    evidence: "架空の根拠",
-    kept: ["架空の残したもの"],
-    reverted: [],
-    needs: "架空の再開の条件",
-  },
-  taskGraph: {
-    kind: "taskGraph",
-    title: "架空のタスクの依存",
-    tasks: ["A-1", "A-2"],
-    edges: [["A-1", "A-2"]],
-  },
-  claims: {
-    kind: "claims",
-    items: [{ certainty: "confirmed", claim: "架空", basis: "", howToVerify: "" }],
-  },
-  quote: { kind: "quote", text: "架空の引用" },
-  descriptionList: {
-    kind: "descriptionList",
-    items: [{ term: "架空の名前", description: "架空の値" }],
-  },
-  trace: {
-    kind: "trace",
-    items: [{ title: "架空の手", status: "ok" }],
-  },
-  image: { kind: "image", path: "/架空/a.png", caption: "架空" },
-  shots: {
-    kind: "shots",
-    title: "架空の場面",
-    items: [
-      { path: "/架空/a.png", label: "架空の広い幅", width: 1400, status: "ok" },
-      { path: "/架空/b.png", label: "架空の狭い幅", width: 390, status: "ng" },
-    ],
-  },
-  samples: {
-    kind: "samples",
-    title: "架空の計測",
-    values: [1, 2, 3],
-    unit: "架空の単位",
-    label: "架空の軸",
-  },
-  plot: {
-    kind: "plot",
-    question: "架空の問い",
-    data: [{ name: "架空の量", type: "Q", values: [1, 2, 3] }],
-    relation: "compare",
-  },
-  markdown: { kind: "markdown", markdown: "架空の本文" },
+const CURRENT_LEAF_BLOCKS = entries(LEAF_COMPONENT_KINDS).map(([component, kind]) => ({
+  component,
+  block: { kind, ...omit(PART_EXAMPLES[component][0], ["id", "component"]) },
+}))
+
+const LEGACY_BEFORE_AFTER = {
+  kind: "beforeAfter",
+  title: "架空の前後",
+  before: { kind: "points", points: ["架空の1行"] },
+  after: { kind: "image", path: "架空/after.png" },
 }
 
 const kindsOf = (components: readonly Readonly<Record<string, unknown>>[]): readonly unknown[] =>
@@ -187,11 +45,7 @@ describe("legacyReportComponents", () => {
     })
   })
 
-  it("内容部品の塊は同名の部品（beforeAfter は Compare）に写り、fold と aside も残る", () => {
-    const entries = Object.entries(LEAVES)
-    expect(entries.map(([kind]) => kind).toSorted()).toEqual(
-      [...Object.values(LEAF_COMPONENT_KINDS), "beforeAfter"].toSorted(),
-    )
+  it("今の内容部品の塊は落ちずに同名の部品に写り、旧い beforeAfter は Compare になり、fold と aside も残る", () => {
     const result = legacyReportComponents({
       sections: [
         { heading: "", blocks: [{ kind: "text", text: "甲", fold: "畳み", aside: "欄外注" }] },
@@ -205,14 +59,18 @@ describe("legacyReportComponents", () => {
     })
 
     const leafResult = legacyReportComponents({
-      sections: [{ heading: "", blocks: entries.map(([, block]) => block) }],
+      sections: [
+        {
+          heading: "",
+          blocks: [...CURRENT_LEAF_BLOCKS.map(({ block }) => block), LEGACY_BEFORE_AFTER],
+        },
+      ],
     })
     const leafComponents = (leafResult?.components ?? []).slice(2)
-    expect(leafComponents.map((part) => part.component)).toEqual(
-      Object.entries(LEAF_COMPONENT_KINDS)
-        .filter(([, kind]) => kind in LEAVES)
-        .flatMap(([component]) => (component === "Compare" ? ["Compare", "Compare"] : [component])),
-    )
+    expect(leafComponents.map((part) => part.component)).toEqual([
+      ...CURRENT_LEAF_BLOCKS.map(({ component }) => component),
+      "Compare",
+    ])
     expect(leafResult?.unknownBlockCount).toBe(0)
   })
 
@@ -251,7 +109,7 @@ describe("legacyReportComponents", () => {
 
   it("figure は Report.figure に、図なしの理由は figureNone に写る", () => {
     const figure = legacyReportComponents({
-      figure: LEAVES.graph,
+      figure: { kind: "graph", direction: "LR", source: "架空のA -> 架空のB: 渡す" },
       sections: [{ heading: "", blocks: [text("甲")] }],
     })
     expect(figure?.components[0]).toMatchObject({ figure: "figure" })
@@ -269,7 +127,10 @@ describe("legacyReportComponents", () => {
 
   it("振り返りの部品は Report.retrospective.blocks が指す部品になる", () => {
     const result = legacyReportComponents({
-      retrospective: { summary: "架空の結果", blocks: [LEAVES.code] },
+      retrospective: {
+        summary: "架空の結果",
+        blocks: [{ kind: "code", language: "ts", source: "const a = 1" }],
+      },
       sections: [{ heading: "", blocks: [text("甲")] }],
     })
     const components = result?.components ?? []

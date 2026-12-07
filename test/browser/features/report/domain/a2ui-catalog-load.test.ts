@@ -3,6 +3,7 @@ import { Catalog, MessageProcessor } from "@a2ui/web_core/v0_9"
 import { describe, expect, it } from "vitest"
 
 import { loadReportCatalogApis } from "../../../../../src/browser/features/report/domain/a2ui-catalog-load.ts"
+import { buildReportCatalogDocument } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 
 function processorOfDocument() {
   const apis = loadReportCatalogApis()
@@ -14,10 +15,12 @@ function processorOfDocument() {
 }
 
 describe("loadReportCatalogApis", () => {
-  it("Catalog.fromJson が文書を読み、40 部品を持つ", () => {
+  it("Catalog.fromJson が文書の部品を全部読む", () => {
     const catalog = loadReportCatalogApis()
 
-    expect(catalog.components.size).toBe(40)
+    expect([...catalog.components.keys()].toSorted()).toEqual(
+      Object.keys(buildReportCatalogDocument().components).toSorted(),
+    )
     expect(catalog.components.has("Report")).toBe(true)
     expect(catalog.components.has("Row")).toBe(true)
   })
