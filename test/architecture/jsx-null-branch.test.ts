@@ -8,7 +8,7 @@ import {
   objectField,
   stringField,
   type AstNode,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { astNumber } from "./ast-node.ts"
 import { listSourceFiles, parseSourceProgram, SRC_ROOT } from "./source-file.ts"
 

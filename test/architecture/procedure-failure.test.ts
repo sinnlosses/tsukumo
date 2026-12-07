@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { descendants, objectField, stringField } from "../../scripts/shared/ast-node.ts"
+import { descendants, objectField, stringField } from "../../scripts/dev/lib/ast-node.ts"
 import { astNumber } from "./ast-node.ts"
 import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from "./source-file.ts"
 

@@ -2,9 +2,9 @@
 
 import type { Page } from "playwright-core"
 
-import { fictionalPng } from "../../shared/fictional-png.ts"
-import { nonNegativeIntegerArgument } from "../../shared/non-negative-integer-argument.ts"
 import { positiveIntegerArgument } from "../../shared/positive-integer-argument.ts"
+import { fictionalPng } from "./fictional-png.ts"
+import { nonNegativeIntegerArgument } from "./non-negative-integer-argument.ts"
 
 /**
  * 撮る前に当てる操作。ここに並べたものだけにする。

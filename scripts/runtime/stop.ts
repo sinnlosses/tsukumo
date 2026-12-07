@@ -19,15 +19,15 @@ import { z } from "zod"
 import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../../src/server/view-server/core/port-resolution.ts"
 import { DEFAULT_VIEW_PORT } from "../../src/shared/view-server/view-port.ts"
-import { delay } from "../shared/delay.ts"
 import { queryGit } from "../shared/git-query.ts"
+import { candidatePorts } from "../shared/port-listener.ts"
+import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
+import { delay } from "./lib/delay.ts"
 import {
   describeFreshness,
   findRunningTsukumo,
   type RunningTsukumo,
-} from "../shared/instance-location.ts"
-import { candidatePorts } from "../shared/port-listener.ts"
-import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
+} from "./lib/instance-location.ts"
 
 const portSchema = positiveIntegerArgument.pipe(z.number().max(65535))
 

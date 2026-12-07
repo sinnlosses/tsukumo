@@ -1,8 +1,8 @@
 import { PNG } from "pngjs"
 import { describe, expect, test } from "vitest"
 
+import { fictionalPng } from "../../../../scripts/capture/lib/fictional-png.ts"
 import { decodePng } from "../../../../scripts/capture/lib/png-pixel.ts"
-import { fictionalPng } from "../../../../scripts/shared/fictional-png.ts"
 
 describe("decodePng", () => {
   test("RGB の PNG を RGBA に戻す（alpha は 255）", () => {

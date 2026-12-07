@@ -7,7 +7,7 @@ import { join } from "node:path"
 import process from "node:process"
 
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
-import { countTokens } from "../shared/token-limit.ts"
+import { countTokens } from "./lib/token-limit.ts"
 
 const paths = process.argv.slice(2)
 if (paths.length === 0) {

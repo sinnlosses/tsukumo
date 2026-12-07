@@ -68,7 +68,7 @@
   push では走らせず、main へ送る直前の `check --full` は変わらない
 - **引数なしの `pnpm run check` は、変えたファイルから選んだ E2E のファイルだけを流し**、選んだもの
   （または全件に倒した理由のパス）を1行で出す。**全件は `pnpm run check --full` で、main へ送る直前
-  （`tw ship` の送る前の検証コマンドと `scripts/dev/ship.ts`）に1回だけ流す**。選び方（`scripts/shared/e2e-selection.ts`）は
+  （`tw ship` の送る前の検証コマンドと `scripts/dev/ship.ts`）に1回だけ流す**。選び方（`scripts/dev/lib/e2e-selection.ts`）は
   変えたファイル1件ごとに次の順で決め、1件でも全件なら全件にする（取りこぼすより遅いほうを選ぶ）
   - 文書・単体テスト・E2E から届かない `scripts/` などは選ばない。E2E ファイルはそれ自身、期待値は場面の
     名前を持つ E2E を選ぶ（場面の名前は E2E ファイルの構文木の文字列リテラルとテンプレートの頭から集める。
@@ -80,7 +80,7 @@
     届くファイルは全件。E2E ファイルから import で届くファイル（`test/e2e/room-fixture.ts` と、それが読む
     `scenario-open.ts`・`scenario-wait.ts`・`scenario-viewport.ts`、`test/e2e/task-room.ts`・`test/fixture/` など）は、届く元の E2E を選ぶ
   - `src/` は、サーバの入口 `src/cli.ts` から届けば全件（どの E2E もサーバ全体を起こす）。ブラウザだけが
-    読むファイルは、領域の根（`scripts/shared/e2e-watch.ts` の `E2E_REGION_ROOTS`）から届くかで領域を決め、
+    読むファイルは、領域の根（`scripts/dev/lib/e2e-watch.ts` の `E2E_REGION_ROOTS`）から届くかで領域を決め、
     E2E ファイルの `WATCHED_REGIONS` の宣言にその領域を持つ E2E を選ぶ。どの根からも届かない（アプリや会話の画面の枠）なら全件
   - どれにも当たらないパスは全件。E2E ファイルが宣言する領域が足りないと取りこぼすが、送る直前の全件で拾う。
     **E2E のファイルを足したら `WATCHED_REGIONS` を宣言する**（宣言が無いとどの領域の変更でもそのファイルを流し、

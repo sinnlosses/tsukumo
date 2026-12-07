@@ -8,7 +8,7 @@ import process from "node:process"
 
 import { type Browser, chromium, type Page } from "playwright-core"
 
-import { followFakeClock } from "../shared/capture-clock.ts"
+import { followFakeClock } from "./lib/capture-clock.ts"
 import { applyPreparations, openPage, settlePage } from "./lib/capture-page.ts"
 import { describePreparation, type Preparation } from "./lib/capture-preparation.ts"
 import type { WindowSize } from "./lib/capture-size.ts"

@@ -4,7 +4,7 @@ import { execFile } from "node:child_process"
 import process from "node:process"
 
 import { errorMessage } from "../../../src/browser/utils/error-message.ts"
-import { replayEnvironment } from "../../shared/claude-environment.ts"
+import { replayEnvironment } from "./claude-environment.ts"
 
 export type Writer = { readonly model: string; readonly effort?: string }
 

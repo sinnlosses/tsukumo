@@ -1,6 +1,6 @@
-// 規約のテストだけが使う構文木の読み取り。欄の読みは `scripts/shared/ast-node.ts` が持つ。
+// 規約のテストだけが使う構文木の読み取り。欄の読みは `scripts/dev/lib/ast-node.ts` が持つ。
 
-import type { AstNode } from "../../scripts/shared/ast-node.ts"
+import type { AstNode } from "../../scripts/dev/lib/ast-node.ts"
 
 export function astNumber(node: AstNode, key: string): number | undefined {
   const value: unknown = Reflect.get(node, key)

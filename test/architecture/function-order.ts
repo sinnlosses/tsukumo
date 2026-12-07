@@ -3,7 +3,7 @@ import {
   type AstNode,
   objectField,
   stringField,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { astNumber } from "./ast-node.ts"
 import { parseSourceProgram } from "./source-file.ts"
 

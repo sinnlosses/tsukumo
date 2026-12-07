@@ -7,7 +7,7 @@ import {
   literalString,
   objectField,
   stringField,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from "./source-file.ts"
 
 const GLOBAL_CONDITIONS = {

@@ -138,7 +138,7 @@
 - 並べるのは 3 つ: デザイントークン（色・字・余白・角丸・影・動きの値と使われ方）、`ui/` の部品（状態ごと）、カタログの全部品（26 部品）。
 - **カタログの部品の例は `report_part_card` が返す例（スキーマを通ることが検査済み）をそのまま使い**、a2ui の面で描く。見本のために例を二重に持たない。
 - `scripts/capture/capture-catalog.ts` と E2E から hash で開いて撮れる。撮影の道具に新しい仕組みは要らない。
-- 画面を足すと、`Screen` の型（`stores/location-hash.ts`）・`Layout` の `OVERLAY_SCREEN`・E2E の見張りの表（`scripts/shared/e2e-watch.ts`）に 1 行ずつ要る。
+- 画面を足すと、`Screen` の型（`stores/location-hash.ts`）・`Layout` の `OVERLAY_SCREEN`・E2E の見張りの表（`scripts/dev/lib/e2e-watch.ts`）に 1 行ずつ要る。
 - **Storybook は入れない**（利用者から判断を任された。2026-10-28）。理由は 3 つ。
   1. カタログの部品の例は `report_part_card` の側に既にあり、story を並べると例を二重に持つ。
   2. 撮影と E2E は疑似セッションと `capture-catalog` で既に回っており、Storybook は別の起動と別の撮影の経路を持つ。

@@ -9,16 +9,16 @@ import { spawnSync } from "node:child_process"
 import process from "node:process"
 import { parseArgs } from "node:util"
 
+import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
+import { measureBudgets } from "./lib/budget-measure.ts"
 import {
   BUDGET_REVIEWED_ON,
   budgetDrafts,
   formatMeasurement,
   type BudgetDraft,
-} from "../shared/budget-review.ts"
-import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
-import { readStagedChanges } from "../shared/token-limit-change.ts"
-import { findOversizedFiles, formatTokenLimitWarning } from "../shared/token-limit.ts"
-import { measureBudgets } from "./lib/budget-measure.ts"
+} from "./lib/budget-review.ts"
+import { readStagedChanges } from "./lib/token-limit-change.ts"
+import { findOversizedFiles, formatTokenLimitWarning } from "./lib/token-limit.ts"
 
 const { values } = parseArgs({
   args: process.argv.slice(2),

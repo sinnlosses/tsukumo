@@ -10,13 +10,13 @@ import process from "node:process"
 import { parseArgs } from "node:util"
 
 import { defaultClaudeConfigDir, tsukumoHomeDir } from "../../src/server/adapter/tsukumo-home.ts"
+import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
 import {
   formatScoringSheet,
   parseAcceptanceDecisions,
   sampleDecisions,
   seededRandom,
-} from "../shared/acceptance-sample.ts"
-import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
+} from "./lib/acceptance-sample.ts"
 
 const { values } = parseArgs({
   strict: true,

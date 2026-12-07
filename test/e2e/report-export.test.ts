@@ -5,8 +5,8 @@ import { pathToFileURL } from "node:url"
 
 import type { Browser, Locator } from "playwright-core"
 
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
-import { fictionalPng } from "../../scripts/shared/fictional-png.ts"
+import { fictionalPng } from "../../scripts/capture/lib/fictional-png.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { relativeLuminance } from "../../src/browser/utils/relative-luminance.ts"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test, VIEWPORTS, type ScenarioRun } from "./room-fixture.ts"

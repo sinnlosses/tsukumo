@@ -12,8 +12,8 @@ import {
   formatReplayComparison,
   parseReplayResult,
   type ReplayResult,
-} from "../shared/replay-flakiness.ts"
-import { parseReplayCompareOptions } from "../shared/replay-option.ts"
+} from "./lib/replay-flakiness.ts"
+import { parseReplayCompareOptions } from "./lib/replay-option.ts"
 
 const options = parseReplayCompareOptions(process.argv.slice(2))
 if (options === "invalid") {

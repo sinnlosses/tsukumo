@@ -216,7 +216,7 @@ ADR 0060 論点 2 のうち、対の見出し（前｜後など）と、`REQUEST
 
 ## 実装と文書
 
-- 部品を 1 つ足す作業が直す場所は、型（`src/shared/report/` の `report-block-*.ts`・`report-block.ts`・`a2ui-report-catalog.ts`）、部品カード（`src/shared/report/part-example-list.ts`・`src/server/report/core/prompt/part-card.ts`）、検査（`src/server/report/core/rules/`）、描画（`src/browser/features/report/leaf/`）、疑似セッションの場面（`fixture/fake-session/`）、字数の上限（`scripts/shared/addition-budget.ts`）と、件数を表明するテストである
+- 部品を 1 つ足す作業が直す場所は、型（`src/shared/report/` の `report-block-*.ts`・`report-block.ts`・`a2ui-report-catalog.ts`）、部品カード（`src/shared/report/part-example-list.ts`・`src/server/report/core/prompt/part-card.ts`）、検査（`src/server/report/core/rules/`）、描画（`src/browser/features/report/leaf/`）、疑似セッションの場面（`fixture/fake-session/`）、字数の上限（`scripts/dev/lib/addition-budget.ts`）と、件数を表明するテストである
 - 表示の文書は、実装が入った段で今の挙動に合わせて直す: `docs/architecture/display/section-and-block.md`（部品ごとの欄）、`docs/architecture/display/block-criteria.md`（使用記録の版の一覧、「種類ごとの主の図と対の見出し」の節）、`docs/architecture/display/conclusion.md`（種類ごとの必須の部品の記述）
 - 用語は `docs/glossary/detail-and-report.md` に「報告のパターン」「主役の部品」「主役の欄」を足した
 

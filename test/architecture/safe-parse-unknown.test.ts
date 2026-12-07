@@ -6,7 +6,7 @@ import {
   objectField,
   stringField,
   type AstNode,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from "./source-file.ts"
 
 // core と shared の `safeParse` は、形の分からない値（`unknown` の引数）を畳む口でだけ呼ぶ。

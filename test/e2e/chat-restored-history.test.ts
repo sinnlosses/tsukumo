@@ -1,4 +1,4 @@
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "chat"] as const satisfies readonly E2eRegion[]

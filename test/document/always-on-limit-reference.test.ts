@@ -9,7 +9,7 @@ import {
   RULES_TOTAL_LIMIT,
   SYSTEM_PROMPT_TOTAL_LIMIT,
   TASK_WRITING_LIMIT,
-} from "../../scripts/shared/addition-budget.ts"
+} from "../../scripts/dev/lib/addition-budget.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import { listMarkdownFiles } from "../fixture/markdown-file-list.ts"
 

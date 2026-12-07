@@ -1,4 +1,4 @@
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { REPORT_COMPONENT_SCHEMAS } from "../../src/shared/report/a2ui-report-catalog.ts"
 import { PARAMETER_COMPONENT_NAMES } from "../../src/shared/report/report-expression-block.ts"
 import { expect, test } from "./room-fixture.ts"

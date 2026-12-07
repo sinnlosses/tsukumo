@@ -6,7 +6,7 @@ import {
   objectField,
   stringField,
   type AstNode,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { commentLineIndexes } from "./comment-line.ts"
 import { lintedFiles } from "./linted-file.ts"
 import { parseSourceProgram } from "./source-file.ts"

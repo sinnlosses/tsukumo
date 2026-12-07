@@ -8,7 +8,7 @@ import { describe, expect, test } from "vitest"
 import {
   REPORT_INPUT_SCHEMA_MAX_CHARS,
   SYSTEM_PROMPT_TOTAL_LIMIT,
-} from "../../../scripts/shared/addition-budget.ts"
+} from "../../../scripts/dev/lib/addition-budget.ts"
 import { runSubprocess } from "../../fixture/subprocess.ts"
 
 const ENTRY = fileURLToPath(new URL("../../../scripts/dev/addition-margin.ts", import.meta.url))

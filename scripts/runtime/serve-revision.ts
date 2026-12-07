@@ -43,7 +43,7 @@ import { errorMessage } from "../../src/browser/utils/error-message.ts"
 import { spawnFakeTsukumo, waitForViewUrl } from "../shared/fake-tsukumo-process.ts"
 import { positiveIntegerArgument } from "../shared/positive-integer-argument.ts"
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
-import { stdoutPipeWarning } from "../shared/stdout-pipe-warning.ts"
+import { stdoutPipeWarning } from "./lib/stdout-pipe-warning.ts"
 
 /**
  * 取り出し先の親（リポジトリの外）。コミットごとに下に掘るので、同じコミットを何度起こしても

@@ -9,8 +9,8 @@ import {
   objectField,
   stringField,
   type AstNode,
-} from "../../scripts/shared/ast-node.ts"
-import { exportedSymbols } from "../../scripts/shared/export-symbol.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
+import { exportedSymbols } from "../../scripts/dev/lib/export-symbol.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from "./source-file.ts"
 

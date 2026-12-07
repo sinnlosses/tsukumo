@@ -16,7 +16,7 @@ import {
   migrateChatSummaries,
   migrationPlace,
   pruneLeftovers,
-} from "../shared/chat-summary-migration.ts"
+} from "./lib/chat-summary-migration.ts"
 
 const USAGE = `使い方:
   node scripts/runtime/migrate-chat-summary.ts [--dry-run]           # 旧い形を新しい形へ移す

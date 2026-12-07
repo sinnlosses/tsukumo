@@ -5,7 +5,7 @@ import process from "node:process"
 import { chromium, type Page } from "playwright-core"
 
 import { errorMessage } from "../../../src/browser/utils/error-message.ts"
-import { followFakeClock } from "../../shared/capture-clock.ts"
+import { followFakeClock } from "./capture-clock.ts"
 import type { CaptureOptions } from "./capture-option.ts"
 import {
   applyPreparations,

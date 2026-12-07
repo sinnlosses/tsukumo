@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import type { Locator } from "playwright-core"
 
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { runSubprocess } from "../fixture/subprocess.ts"
 import { expect, type ScenarioRun, test } from "./room-fixture.ts"
 import type { ScenarioRoom } from "./scenario-open.ts"

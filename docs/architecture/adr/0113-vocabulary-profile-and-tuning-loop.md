@@ -160,7 +160,7 @@
 
 ## 実装と文書
 
-- **段階1**: 語彙の規則の定数を `src/server/system-prompt/core/` に新設する。字数の検査の対象と上限は `scripts/shared/addition-budget.ts`、上限の記述は `docs/coding-standards/format-and-always-on-text.md` が保持する。記法の句を引用する文書（`docs/architecture/display/block-table.md`）は、書き換えに追随する
+- **段階1**: 語彙の規則の定数を `src/server/system-prompt/core/` に新設する。字数の検査の対象と上限は `scripts/dev/lib/addition-budget.ts`、上限の記述は `docs/coding-standards/format-and-always-on-text.md` が保持する。記法の句を引用する文書（`docs/architecture/display/block-table.md`）は、書き換えに追随する
 - **段階2**: 語彙表は `src/server/report/core/rules/plain-word.ts`、照合は `src/server/report/core/rules/prose/plain-word-find.ts`、使用記録の形は `src/server/report/core/usage/report-usage-record.ts` が保持する。用語集（`docs/glossary/plain-word.md` の基準と表、`docs/glossary/plain-word-spelling.md` の登録の判断）は、読み手の想定と照合方法の変更に追随する
 - **段階3**: lint は規約テストとして追加する。文面ごとの上限は、字数の上限と同じ方式（定数の表）で保持する
 - **段階4**: 利用者の指定は、レポートの本文の選択（`src/browser/features/report/hooks/use-selection-point.ts`）に操作を追加する。試行ハーネスは `scripts/dev/` に置く

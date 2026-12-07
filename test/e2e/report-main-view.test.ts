@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import type { Page } from "playwright-core"
 
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 import { nextAnimationFrame } from "./scenario-wait.ts"

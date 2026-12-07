@@ -7,13 +7,13 @@ import { dirname, join } from "node:path"
 
 import { describe, expect, test } from "vitest"
 
+import { collectChangedPaths } from "../../../scripts/dev/lib/changed-path-repository.ts"
 import {
   DOCUMENT_CHECK_TEST_PATHS,
   e2eStage,
   planStages,
 } from "../../../scripts/dev/lib/check-stage.ts"
-import { collectChangedPaths } from "../../../scripts/shared/changed-path-repository.ts"
-import { isDocumentOnlyChange, isDocumentPath } from "../../../scripts/shared/document-change.ts"
+import { isDocumentOnlyChange, isDocumentPath } from "../../../scripts/dev/lib/document-change.ts"
 import { runSubprocessOrThrow } from "../../fixture/subprocess.ts"
 
 describe("isDocumentPath", () => {

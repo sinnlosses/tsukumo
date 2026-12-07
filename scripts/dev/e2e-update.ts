@@ -4,12 +4,12 @@
 import { spawnSync } from "node:child_process"
 import process from "node:process"
 
-import { collectChangedPaths, PRIMARY_BRANCH } from "../shared/changed-path-repository.ts"
-import { readE2eSelection } from "../shared/e2e-selection-repository.ts"
-import { describeE2eSelection } from "../shared/e2e-selection.ts"
-import { type E2eUpdateArgument, readE2eUpdateArgument } from "../shared/e2e-update-argument.ts"
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
+import { collectChangedPaths, PRIMARY_BRANCH } from "./lib/changed-path-repository.ts"
 import { E2E_FULL_ENVIRONMENT } from "./lib/e2e-full-guard.ts"
+import { readE2eSelection } from "./lib/e2e-selection-repository.ts"
+import { describeE2eSelection } from "./lib/e2e-selection.ts"
+import { type E2eUpdateArgument, readE2eUpdateArgument } from "./lib/e2e-update-argument.ts"
 
 /** 撮り直す E2E のファイル。`all` は全件、`none` は撮り直すものが無い。 */
 type UpdateTarget =

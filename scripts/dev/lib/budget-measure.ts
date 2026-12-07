@@ -7,6 +7,7 @@ import { z } from "zod"
 
 import { mcpRequest } from "../../../test/fixture/mcp-server.ts"
 import { workServer } from "../../../test/fixture/sdk-tool.ts"
+import { queryGit } from "../../shared/git-query.ts"
 import {
   AGENTS_MD_LIMIT,
   IMPLEMENTER_BRIEF_LIMIT,
@@ -15,12 +16,11 @@ import {
   SYSTEM_PROMPT_TEXTS,
   SYSTEM_PROMPT_TOTAL_LIMIT,
   TASK_WRITING_LIMIT,
-} from "../../shared/addition-budget.ts"
-import type { BudgetMeasurement } from "../../shared/budget-review.ts"
-import { queryGit } from "../../shared/git-query.ts"
-import { countTokens, splitStepsFor } from "../../shared/token-limit.ts"
+} from "./addition-budget.ts"
+import type { BudgetMeasurement } from "./budget-review.ts"
+import { countTokens, splitStepsFor } from "./token-limit.ts"
 
-const BUDGET_FILE = "`scripts/shared/addition-budget.ts` の"
+const BUDGET_FILE = "`scripts/dev/lib/addition-budget.ts` の"
 
 const TOOLS_LIST_REPLY = z.object({
   id: z.literal(1),
@@ -101,7 +101,7 @@ function oversizedFiles(root: string): BudgetMeasurement {
     unit: "件",
     current: over.length,
     limit: 0,
-    constant: "`scripts/shared/token-limit.ts` の `TOKEN_LIMIT`・`DOCUMENT_TOKEN_LIMIT`",
+    constant: "`scripts/dev/lib/token-limit.ts` の `TOKEN_LIMIT`・`DOCUMENT_TOKEN_LIMIT`",
     details: [
       ...over.map(({ path, tokens, limit }) => `\`${path}\`: ${tokens} トークン（上限 ${limit}）`),
       ...splitStepsFor(over.map(({ path }) => path)),

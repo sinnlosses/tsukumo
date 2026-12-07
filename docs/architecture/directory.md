@@ -2,9 +2,9 @@
 
 ステータス: **正典**。入口は `docs/architecture.md`（全体構造の入口と、子のファイルの一覧）。
 
-責務: リポジトリのディレクトリの木と、設定・タスク一覧の読み元の置き場、ファイル名の付け方、ページの形を持つ（ディレクトリの節の前半）。
+責務: リポジトリのディレクトリの木と、設定・タスク一覧の読み元の置き場、ファイル名の付け方、ページの形、`scripts/` の配置の基準を持つ（ディレクトリの節の前半）。
 読む時: 新しいファイル・ディレクトリの置き場所や名前に迷ったとき、ページの中の部品をどこに置くか決めるとき。
-直す時: ディレクトリの木・ファイル名の規則・ページの形を変えたとき（`src/browser/` の箱の表は `docs/architecture/browser-box.md`）。
+直す時: ディレクトリの木・ファイル名の規則・ページの形・`scripts/` の配置の基準を変えたとき（`src/browser/` の箱の表は `docs/architecture/browser-box.md`）。
 
 ## 全体構成
 
@@ -124,3 +124,22 @@ components/page/<ページ>/
   `browser-feature-public-surface:*`（`test/` からの import は対象外）
 - 会話の画面は**1ページ**で、4つの領域のうち、メインビュー・キャラビュー・入力欄（`dispatch/`）は `conversation/components/` の下、サイドバーは `frame/sidebar/` の部品。検査は
   `test/architecture/browser-box.test.ts`（`describe("components/page/ の形", …)`）
+
+### `scripts/` の配置
+
+**部品の置き場は、読み手の `scripts/<用途>/` の数で決める。** `src/` から `scripts/` は読まない。
+
+```
+scripts/
+  <用途>/        dev・capture・document・runtime・grid・hook。直下は入口（package.json・bin/・.tw/config.toml・hook の設定から起こすか、人が node で打つファイル）
+    lib/         その <用途>/ だけが読む部品
+  shared/        2つ以上の <用途>/ が読む部品
+```
+
+- **読み手は `scripts/<用途>/` の単位で数える。** 数えるのは `scripts/` の下の .ts ファイルが書く import（import type を含む）だけで、
+  `test/` と根の設定ファイル（`vitest.config.ts`・`.dependency-cruiser.cjs` など）は数えない。`shared/` の中のファイルが読むときは、
+  その読み手をさらに辿った先の `<用途>/` で数える。読み手が1つに減った部品は、その `<用途>/lib/` へ移す
+- 検査は `test/architecture/script-placement.test.ts` で、見るのは `shared/` の向きだけ（`lib/` の部品を別の `<用途>/` が読む向きは見ない）。
+  読み手が1つでも `shared/` に残すファイルは、同じファイルの許可表 `SINGLE_READER_SHARED_FILES` に理由つきで載せ、読み手が2つ以上になったら行を外す
+- 今の例外: `document/`・`runtime/` は、直下に入口と部品が並ぶ（`lib/` へ分けきっていない）。
+  `grid/` は `docs/architecture/adr/0110-tsukumo-grid-spawns-rooms.md` の構成

@@ -1,4 +1,4 @@
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import {
   sampleLanedMap,
   sampleMap,

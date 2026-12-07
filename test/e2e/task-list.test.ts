@@ -1,6 +1,6 @@
 import type { Locator } from "playwright-core"
 
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { expect, test } from "./room-fixture.ts"
 import type { ScenarioRoom } from "./scenario-open.ts"
 import {

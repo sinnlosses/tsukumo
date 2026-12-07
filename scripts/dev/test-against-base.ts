@@ -10,18 +10,18 @@ import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import process from "node:process"
 
+import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
 import {
   filesPassingOnBase,
   formatPassOnBase,
   selectChangedUnitTests,
-} from "../shared/base-test-run.ts"
-import { collectChangedPaths, PRIMARY_BRANCH } from "../shared/changed-path-repository.ts"
+} from "./lib/base-test-run.ts"
+import { collectChangedPaths, PRIMARY_BRANCH } from "./lib/changed-path-repository.ts"
 import {
   createReplayWorktree,
   linkDependencies,
   removeReplayWorktree,
-} from "../shared/replay-worktree.ts"
-import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
+} from "./lib/replay-worktree.ts"
 
 const changedTests = selectChangedUnitTests(collectChangedPaths(ROOT, PRIMARY_BRANCH)).filter(
   (file) => existsSync(join(ROOT, file)),

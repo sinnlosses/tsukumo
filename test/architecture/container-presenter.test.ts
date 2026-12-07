@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { descendants, objectField, stringField } from "../../scripts/shared/ast-node.ts"
-import { exportedSymbols } from "../../scripts/shared/export-symbol.ts"
+import { descendants, objectField, stringField } from "../../scripts/dev/lib/ast-node.ts"
+import { exportedSymbols } from "../../scripts/dev/lib/export-symbol.ts"
 import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from "./source-file.ts"
 
 const HOOK_NAME = /^use([A-Z]|$)/

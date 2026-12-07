@@ -2,7 +2,7 @@
 
 import type { Page } from "playwright-core"
 
-import { followFakeClock } from "../../scripts/shared/capture-clock.ts"
+import { followFakeClock } from "../../scripts/capture/lib/capture-clock.ts"
 
 /** サーバとブラウザの時計を凍らせる瞬間（走らせる日に依らない固定の値）。 */
 export const FIXED_INSTANT = "2026-01-15T01:00:00Z"

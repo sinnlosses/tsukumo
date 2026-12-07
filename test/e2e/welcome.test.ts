@@ -1,6 +1,6 @@
 import type { Locator, Page } from "playwright-core"
 
-import type { E2eRegion } from "../../scripts/shared/e2e-watch.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { expect, type ScenarioRun, test, VIEWPORTS } from "./room-fixture.ts"
 import {
   BLOCKED_TASK_ID,

@@ -4,8 +4,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 
 import { inject } from "vitest"
 
-import { parseProgram, type AstNode } from "../../scripts/shared/ast-node.ts"
-import { DYNAMIC, readReferences } from "../../scripts/shared/module-reference.ts"
+import { parseProgram, type AstNode } from "../../scripts/dev/lib/ast-node.ts"
+import { DYNAMIC, readReferences } from "../../scripts/dev/lib/module-reference.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 
 export const SRC_ROOT = `${REPOSITORY_ROOT}/src`

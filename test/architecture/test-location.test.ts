@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
+import { mirrorTestPath } from "../../scripts/dev/lib/test-mirror.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
-import { mirrorTestPath } from "../../scripts/shared/test-mirror.ts"
 import { listSourceFiles } from "./source-file.ts"
 
 // 先頭から最初に合った行を使うので、空の接頭辞（`src/` の行）は最後に置く。

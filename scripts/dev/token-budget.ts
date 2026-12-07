@@ -7,7 +7,7 @@ import { join } from "node:path"
 import process from "node:process"
 
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
-import { countTokens } from "../shared/token-limit.ts"
+import { countTokens } from "./lib/token-limit.ts"
 
 for (const path of process.argv.slice(2)) {
   const bytes = fileBytesOf(path)

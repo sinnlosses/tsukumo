@@ -9,12 +9,13 @@ import { spawnSync } from "node:child_process"
 import { readFileSync, writeFileSync } from "node:fs"
 import process from "node:process"
 
-import { runClaude } from "../shared/claude-run.ts"
-import { readReplayCase, readReplayTaskText, type ReplayCase } from "../shared/replay-case.ts"
-import type { ReplayResult } from "../shared/replay-flakiness.ts"
-import { parseReplayOptions } from "../shared/replay-option.ts"
-import { buildReplayPrompt, prependReplayBrief } from "../shared/replay-prompt.ts"
-import { formatReplaySummary, summarizeReplay, type ReplayRun } from "../shared/replay-summary.ts"
+import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
+import { runClaude } from "./lib/claude-run.ts"
+import { readReplayCase, readReplayTaskText, type ReplayCase } from "./lib/replay-case.ts"
+import type { ReplayResult } from "./lib/replay-flakiness.ts"
+import { parseReplayOptions } from "./lib/replay-option.ts"
+import { buildReplayPrompt, prependReplayBrief } from "./lib/replay-prompt.ts"
+import { formatReplaySummary, summarizeReplay, type ReplayRun } from "./lib/replay-summary.ts"
 import {
   checkoutCheckFiles,
   createReplayWorktree,
@@ -23,8 +24,7 @@ import {
   removeReplayWorktree,
   sweepStaleReplayWorktrees,
   type ReplayWorktree,
-} from "../shared/replay-worktree.ts"
-import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
+} from "./lib/replay-worktree.ts"
 
 const options = parseReplayOptions(process.argv.slice(2))
 if (options === "invalid") {

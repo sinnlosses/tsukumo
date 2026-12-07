@@ -7,8 +7,8 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import process from "node:process"
 
-import { buildRepoMap } from "../shared/repo-map.ts"
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
+import { buildRepoMap } from "./lib/repo-map.ts"
 
 const OUTPUT_DIRECTORY = `${ROOT}/.tw/local`
 

@@ -25,7 +25,7 @@ import { tsukumoHomePath } from "../../src/server/adapter/tsukumo-home.ts"
 import { reportUsageDir } from "../../src/server/report/adapter/report-usage-log.ts"
 import { readUserPlainWords } from "../../src/server/report/adapter/user-plain-word-file.ts"
 import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
-import { parseDaysOption } from "../shared/days-option.ts"
+import { parseDaysOption } from "./lib/days-option.ts"
 import { readRecentRecords } from "./read-recent-usage.ts"
 import { vocabularyMaterialLines } from "./vocabulary-material-section.ts"
 

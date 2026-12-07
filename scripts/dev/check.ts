@@ -30,10 +30,9 @@ import process from "node:process"
 import { parseArgs } from "node:util"
 
 import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
-import { sweepAbandonedWorktrees } from "../shared/abandoned-worktree.ts"
-import { collectChangedPaths, PRIMARY_BRANCH } from "../shared/changed-path-repository.ts"
-import { planE2eRun } from "../shared/e2e-selection-repository.ts"
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
+import { sweepAbandonedWorktrees } from "./lib/abandoned-worktree.ts"
+import { collectChangedPaths, PRIMARY_BRANCH } from "./lib/changed-path-repository.ts"
 import {
   describeFailedStages,
   type FailedFiles,
@@ -68,6 +67,7 @@ import {
   occupyE2eExclusion,
 } from "./lib/e2e-exclusion-directory.ts"
 import { E2E_FULL_ENVIRONMENT } from "./lib/e2e-full-guard.ts"
+import { planE2eRun } from "./lib/e2e-selection-repository.ts"
 import { readExpectedDiffLines } from "./lib/expected-diff-repository.ts"
 import { formatExpectedDiffLine } from "./lib/expected-diff.ts"
 import {

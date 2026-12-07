@@ -10,7 +10,7 @@ import {
   objectField,
   stringField,
   type AstNode,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import config from "../../vitest.config.ts"
 import { listSourceFiles, parseSourceProgram } from "./source-file.ts"

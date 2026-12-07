@@ -8,7 +8,7 @@ import {
   objectField,
   stringField,
   type AstNode,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { listSourceFiles, parseSourceProgram, SRC_ROOT } from "./source-file.ts"
 
 // schema の `.refine((v) => parseX(v) !== undefined)` は、検査はしても出力の型が入力のまま（string）になり、

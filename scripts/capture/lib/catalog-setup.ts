@@ -8,10 +8,10 @@ import { appendDiaryParagraph } from "../../../src/server/diary/adapter/diary.ts
 import { FAKE_BEADS_ISSUES_PATH } from "../../../src/server/repository/adapter/beads/fake-beads.ts"
 import { characterPackNameSchema } from "../../../src/shared/character-pack/character-pack-name.ts"
 import { parseDateKey } from "../../../src/shared/diary/date-key.ts"
-import { fictionalPng } from "../../shared/fictional-png.ts"
 import { REPOSITORY_ROOT } from "../../shared/repository-root.ts"
 import type { SceneLaunch } from "./capture-source.ts"
 import type { CatalogEntry, HomeSetup } from "./catalog-entry.ts"
+import { fictionalPng } from "./fictional-png.ts"
 
 const FICTIONAL_ISSUE_COUNT = 8
 const FICTIONAL_ISSUE_STATUSES = ["open", "in_progress", "closed"] as const

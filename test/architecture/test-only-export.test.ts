@@ -3,8 +3,13 @@ import { posix } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
+import {
+  arrayField,
+  descendants,
+  objectField,
+  stringField,
+} from "../../scripts/dev/lib/ast-node.ts"
 import { listConventionTests } from "../../scripts/dev/lib/convention-test.ts"
-import { arrayField, descendants, objectField, stringField } from "../../scripts/shared/ast-node.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import {
   CONFIG_FILES,

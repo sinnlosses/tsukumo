@@ -10,7 +10,7 @@ import {
   objectField,
   parseProgram,
   stringField,
-} from "../../scripts/shared/ast-node.ts"
+} from "../../scripts/dev/lib/ast-node.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
 import {

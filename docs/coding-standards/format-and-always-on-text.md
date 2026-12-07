@@ -31,7 +31,7 @@
 毎ターン載る `AGENTS.md` と、触るファイルに合うと載る `.claude/rules/` は、読まれる回数が最も多く、
 足した分だけ全ターンの文脈を押す。そこで字数に上限を掛け、**足すなら何かを削る**を規則にする。
 
-- 上限の値は `scripts/shared/addition-budget.ts` の `AGENTS_MD_LIMIT`・`RULES_TOTAL_LIMIT`・`SYSTEM_PROMPT_TOTAL_LIMIT`・`TASK_WRITING_LIMIT`・`IMPLEMENTER_BRIEF_LIMIT`・`REPORT_INPUT_SCHEMA_MAX_CHARS` が持つ。字数は文字数（`[...text].length`）で数える
+- 上限の値は `scripts/dev/lib/addition-budget.ts` の `AGENTS_MD_LIMIT`・`RULES_TOTAL_LIMIT`・`SYSTEM_PROMPT_TOTAL_LIMIT`・`TASK_WRITING_LIMIT`・`IMPLEMENTER_BRIEF_LIMIT`・`REPORT_INPUT_SCHEMA_MAX_CHARS` が持つ。字数は文字数（`[...text].length`）で数える
 - 上限を掛けるのは、上の2つと、systemPrompt の常設の規約（`src/server/system-prompt/core/system-prompt.ts` の `WORK_RULE_PROMPTS`）の合計、`report` の引数の schema、`docs/workflow/task-writing.md`、実装役が毎件読む `implementer-brief.md`。`implementer-brief.md` は submodule の中なので読むだけで、縮めるのは tsukumo-plugins 側
 - 値の置き方: 毎歩の文脈に載るもの（systemPrompt の規約・schema・`AGENTS.md`・`.claude/rules/`・`implementer-brief.md`）は縮める側に置き、いまの字数を下回ってもよい。たまにしか読まれないもの（`task-writing.md`）は丸めた値に置く。足すたびに上限を「いま＋少し」へ上げない
 - 増やしたいときは何かを削る。出し先の梯子は
@@ -46,5 +46,5 @@
 
 - ドラフトの題は `上限超過: <上限の名前>（<いま>／上限 <値>）を見直す`。同じ上限の課題が閉じずに残っていれば積み直さない
 - 承認したドラフトは、縮めて上限以内に戻すか、値を見直す。値を上げる変更は人の承認を要する
-- 定期の見直し: 前回の見直しの日（`scripts/shared/budget-review.ts` の `BUDGET_REVIEWED_ON`）から 30 日を過ぎると、
+- 定期の見直し: 前回の見直しの日（`scripts/dev/lib/budget-review.ts` の `BUDGET_REVIEWED_ON`）から 30 日を過ぎると、
   同じ段が `上限の定期見直し: …` のドラフトを1件積む。見直しでは `/token-usage-diet` で毎歩の文脈に載る量を見て値を決め直し、`BUDGET_REVIEWED_ON` を見直した日にする
