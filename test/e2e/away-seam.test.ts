@@ -5,9 +5,11 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
-// 離れていたあいだの境目の線（docs/architecture/screen-design/notice-and-failure.md「離れていたあいだの線」）。
-// 場面 `reaction-accepted` は依頼のあと3秒でセリフが届く。依頼の最初の静かな区切りでページを隠し、
-// セリフが届くまで隠したまま待ち、時計を1分進めて戻す。戻ると、新しいセリフの手前に線が1本出る。
+// 流れ: 離れていたあいだの線（ページが隠れているあいだに足された行の手前に、離れていた時間つきの線が1本出る・760px 以下も同じく出る）
+// 場面: `reaction-accepted`（依頼のあと3秒でセリフが届く。依頼の区切りでページを隠し、`turn-finished` まで待って時計を1分進めて戻す）
+// 残す理由: 流れ（4.1）
+//
+// 線の形は docs/architecture/screen-design/notice-and-failure.md「離れていたあいだの線」。
 
 /** 隠したままにする時間（時計を進める幅）。 */
 const AWAY_MS = 60_000

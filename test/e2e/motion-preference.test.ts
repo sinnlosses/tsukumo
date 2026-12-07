@@ -5,8 +5,13 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["screen-nav", "character"] as const satisfies readonly E2eRegion[]
 
-// 歯車の「演出」の面の「動き」。「減らす」にすると OS の設定が無くても立ち絵などの無限の動きが1周で止まり、戻すと戻る
-// （docs/architecture/screen-design/setting-place.md「設定の置き場所」）。実ブラウザの CSS でしか確かめられない。
+// 流れ: 歯車の設定の「演出」の面の「動き」（「減らす」にすると OS の設定が無くても立ち絵などの無限のアニメーションが1周で止まり、
+//   「OS の設定に従う」で戻る）
+// 場面: `work-strip-background`（OS の動きを減らす設定は場面の既定で立っているので外して測る。
+//   期待値は撮らず、無限のアニメーションの数で判定する）
+// 残す理由: 流れ。実ブラウザの CSS でしか確かめられない
+//
+// 設定の置き場は docs/architecture/screen-design/setting-place.md「設定の置き場所」。
 
 /** 無限に繰り返すアニメーションを持つ要素（と ::before・::after）の数。 */
 function countInfiniteAnimations(page: Page): Promise<number> {

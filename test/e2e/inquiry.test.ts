@@ -6,13 +6,16 @@ import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// お伺い（許可要求と質問。docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 許可は場面 `permission`（本文が長くカードがビューポートの外に出る場合は `inquiry-below-body`）、質問は `question-pair`（単一選択が1問ずつ）・
-// `question-long`（長いラベルと長い説明）・`question-preview`（選択肢ごとの比較）・
-// `question-preview-image`（preview に書いた手元の画像と、描かない画像）・
-// `question-brief`（添え書き付き。広いビューポートの2列から、ビューポートを狭めてカードの1列へ）・
-// `question-multi`（複数選択。入力欄にフォーカスしたままビューポートを低くする）。
-// どの場面も答え待ちを出したまま、答えると次の `pending-changed` が流れる。
+// 流れ: お伺い（許可と質問をマウスとキーボードで答える・カードが本文の末尾に出てビューポートの外のあいだ「お伺い ↓」で戻れる・
+//   1024 で「次へ」をスクロールせずに押せる・添え書き付きの質問が広いビューポートの2列から狭いビューポートの1列になる・
+//   「広げる」の板で答える・preview の手元の画像）
+// 場面: 許可は `permission`（本文が長くカードがビューポートの外に出る場合は `inquiry-below-body`）。
+//   質問は `question-pair`（単一選択が1問ずつ）・`question-long`（長いラベルと長い説明）・`question-preview`（選択肢ごとの比較）・
+//   `question-preview-image`（preview に書いた手元の画像と、描かない画像）・
+//   `question-brief`（添え書き付き。広いビューポートの2列から、ビューポートを狭めてカードの1列へ）・
+//   `question-multi`（複数選択。入力欄にフォーカスしたままビューポートを低くする）。
+//   どの場面も答え待ちを出したまま、答えると次の `pending-changed` が流れる
+// 残す理由: 流れ（4.1 `canUseTool`）。実寸（当たり判定）・往復（置き場の画像）
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

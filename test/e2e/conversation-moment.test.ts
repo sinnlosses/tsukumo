@@ -4,8 +4,9 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = "every"
 
-// 会話の画面の局面（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 名指し無しの場面で、依頼の前・送ったあと・閉じたあとのメインビューの中身（`data-main-view-content`）の移り変わりと、4領域の寸法を測る。
+// 流れ: 会話の画面の局面（依頼の前・送ったあと・閉じたあとのメインビューの中身〔`data-main-view-content`〕の入れ替えの順・4領域の寸法）
+// 場面: 名指し無し（`opening` → 送ると `report`。1440x900 と 1024x768 で寸法を測り、dom の写しは 1440x900 だけ）
+// 残す理由: 実寸
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

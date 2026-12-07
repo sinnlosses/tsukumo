@@ -6,8 +6,10 @@ import { LONG_TOOL_OCCURRENCE, phaseStates, stripOf } from "./work-strip-probe.t
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// 下線の区間を押すと、フェーズの詳細が押した区間の下に重なって出る（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 場面 `work-strip-running` の4つ目の手順（長い Bash）が走り出したあと、1つ目の区間が済み、2つ目が今になる。
+// 流れ: 進み具合のフェーズの詳細（済んだ下線の区間を押すとフェーズの詳細が押した区間の下に重なって出て、外を押すと閉じ、
+//   「手順」を押すと重なる全体の詳細に替わる）
+// 場面: `work-strip-running`（4つ目の手順〔長い Bash〕が走り出したあと、1つ目の区間が済み、2つ目が今になる）
+// 残す理由: 流れ（4.1）。実寸（当たり判定）
 
 test.describe("進み具合のフェーズの詳細", () => {
   test("済んだ区間を押すと詳細が区間の下に重なって出て、外を押すと閉じ、「手順」を押すと重なる全体の詳細に替わる", async ({

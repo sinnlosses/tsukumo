@@ -10,11 +10,12 @@ import type { ScenarioRoom } from "./scenario-open.ts"
 
 export const WATCHED_REGIONS = ["screen-nav"] as const satisfies readonly E2eRegion[]
 
-// 歯車の設定の「ワークフロー」の面（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 場面は名指しせず（`opening` のまま）。部屋を開いたあと cwd を git のリポジトリにして `.tw/config.toml` を置き、
-// 画面で並びや選択を変えて保存すると、書き込みが取り込んだワークフローの `tw config set` まで届くことを確かめる。
-// 保存するまでは書かない（断りの理由が出ない）ことも見る。
-// 期待値は撮らず、断りの理由が欄の下に出るかで判定する。
+// 流れ: 歯車の設定のワークフローのサーフェス（「…」から外してバッジから足し、保存すると、並び全体の書き込みが `tw config set` まで届く。
+//   保存の前は書かない。2本目はつかむ点で Space・↓・Space と打って並べ替え、Esc はつかむ前へ戻してダイアログを閉じず、Space でページも送られない。
+//   3本目は選択を替えて保存すると、値そのままの書き込みが届く）
+// 場面: 名指し無し（`opening` のみ）。部屋を開いたあと cwd を `git init` して `.tw/config.toml` を置く足場。
+//   読み取りの応答だけを差し替え、書き込みは取り込みの `bin/tw` を本物のまま起こす。期待値は撮らず、断りの理由が欄の下に出るかで判定する
+// 残す理由: 流れ・往復・入力（2本目）
 
 /** サーバが `tw` 1回を待つ上限（`TW_TIMEOUT_MS`）。 */
 const TW_TIMEOUT_MS = 5000

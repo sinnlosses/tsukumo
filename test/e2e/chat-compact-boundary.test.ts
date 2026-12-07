@@ -2,10 +2,10 @@ import { test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = "every"
 
-// 雑談の切り替えと忘却の区切り（docs/architecture/testing.md「E2E のシナリオの一覧」）。疑似セッションの
-// 場面 `chat-compact-boundary` は、圧縮の区切り（claude 自身の自動の圧縮で起きる
-// `compact-boundary`）をまたいで2つのやり取りを流す。区切りより前後どちらのやり取りも
-// 履歴に残ることを、`turn-finished` まで待ってから撮る。
+// 流れ: 雑談の切り替えと忘却の区切り（圧縮の区切りより前後どちらのやり取りも履歴に残る）
+// 場面: `chat-compact-boundary`（claude 自身の自動の圧縮で起きる `compact-boundary` をまたいで2つのやり取りを流す。
+//   `turn-finished` まで待ってから撮る）
+// 残す理由: 流れ（4.9）
 //
 // サイドバーの下端の使用量の目盛りは手続き（`/rpc`）の応答で描かれ、React Query はその知らせを
 // タイマーで配るので、凍らせた時計のままだと「取得中…」で止まることがある。目盛りがそのターンの後に

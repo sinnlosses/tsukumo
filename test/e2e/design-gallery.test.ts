@@ -5,8 +5,10 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["other-screens", "main"] as const satisfies readonly E2eRegion[]
 
-// 見本帳（`#design`）を開くと、カタログの全部品が本文として並ぶこと
-// （docs/architecture/testing.md「E2E のシナリオの一覧」）。期待値は撮らず DOM で判定する。
+// 流れ: 見本帳（`#design` を開くとカタログの全部品が本文として並び、読み込み中の器が残らない。
+//   Menu は Enter で選んでも Esc でも、もう一度ボタンを押しても閉じ、焦点がボタンへ戻る）
+// 場面: `report-blocks`（会話の画面を開いたまま hash を `#design` に替える）。期待値は撮らず DOM で判定する
+// 残す理由: 流れ（4.1）
 
 test.describe("見本帳", () => {
   test("`#design` を開くとカタログの全部品が本文として並び、読み込み中の器が残らない", async ({

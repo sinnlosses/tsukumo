@@ -8,7 +8,10 @@ import { test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["dispatch"] as const satisfies readonly E2eRegion[]
 
-// 補完のあとの ⌘Z・⌘⇧Z を WebKit（cmux の中身）で（docs/architecture/testing.md「E2E のシナリオの一覧」）。
+// 流れ: 補完のあとの元に戻す（`composer-undo-chromium` の素の `<textarea>` の2つを WebKit で流す。
+//   WebKit は打鍵をまとめて1手にするので、手数でなく入らない字で判定する）
+// 場面: 名指し無し（`opening` のコマンド一覧に打つ・送ると `report`）。期待値は撮らず、入力欄の字で判定する
+// 残す理由: 入力（WebKit の元に戻す履歴。cmux の中身）
 
 test.use({ browserName: "webkit" })
 

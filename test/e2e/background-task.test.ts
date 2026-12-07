@@ -3,10 +3,10 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// バックグラウンドタスク（docs/architecture/testing.md「E2E のシナリオの一覧」）。疑似セッションの場面
-// `background-task-short` は、もとの `background-task`（再開まで12秒超）を再開まで数秒に
-// 縮めた版——20秒級の場面を毎回待たずに、開始と再開の両方を1本の E2E の中で確かめられる
-// ようにしてある。
+// 流れ: バックグラウンドタスク（ターンが終わっても残り、再開で続きのターンが流れて消える）
+// 場面: `background-task-short`（長い版 `background-task` は再開まで 12 秒超。
+//   再開まで数秒に縮めた版で、開始と再開の両方を1本の中で確かめる）
+// 残す理由: 流れ（4.1）
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

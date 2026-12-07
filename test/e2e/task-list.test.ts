@@ -12,6 +12,12 @@ import {
 
 export const WATCHED_REGIONS = ["sidebar", "task-board"] as const satisfies readonly E2eRegion[]
 
+// 流れ: タスクの一覧（並ぶ・サイドシートが画面の内に開いて幅に収まる・サイドシートから頼む・ドラフトを計画に頼む・ドラフトを仕分ける）
+// 場面: 名指し無し（`opening` のみ）。ブラウザが繋がったあと、cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を `bd list --json` の形で置く足場
+//   （疑似セッションの見張りは `bd` を起こさずにこのファイルを約 200 ms ごとに読み、ファイルがあれば `.beads` があるものとして扱う。`readFakeBeadsIssues`）。
+//   並ぶ一覧の写しは `task-list-run-executed` の最後の写しが持つ。ドラフトを計画に頼む場面は `task-list-draft-plan`
+// 残す理由: 流れ（4.7）
+
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000
 

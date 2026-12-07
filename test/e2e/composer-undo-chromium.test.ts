@@ -9,8 +9,10 @@ import { test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["dispatch"] as const satisfies readonly E2eRegion[]
 
-// 補完のあとの ⌘Z・⌘⇧Z を Chromium で（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// マークダウンエディタの送ったあとの ⌘Z もここで見る。
+// 流れ: 補完のあとの元に戻す（素の `<textarea>` で補完して送ったあとの ⌘Z で送る前の文が戻らない・
+//   ⌘Z と ⌘⇧Z で打っていない字が入らない。エディタでも送った文が戻らない）
+// 場面: 名指し無し（`opening` のコマンド一覧に打つ・送ると `report`）。期待値は撮らず、入力欄の字で判定する
+// 残す理由: 入力（ブラウザの元に戻す履歴）
 
 test.use({ browserName: "chromium" })
 

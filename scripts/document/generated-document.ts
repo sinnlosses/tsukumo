@@ -3,6 +3,7 @@
 import { entries } from "remeda"
 
 import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
+import { rewriteE2eScenarioList } from "./e2e-scenario-list.ts"
 import {
   readFeatureEdgeGraph,
   rewriteFeatureEdgeGraph,
@@ -10,6 +11,7 @@ import {
 } from "./feature-edge-table.ts"
 import { rewriteFigureDecisionTables } from "./figure-decision-table.ts"
 import { listIndexTargets } from "./lib/document-index-repository.ts"
+import { readE2eScenarioFiles } from "./lib/e2e-scenario-list-repository.ts"
 import { PLAIN_WORD_TABLE_PATHS, rewritePlainWordTable } from "./plain-word-table.ts"
 import { themeTokenNameTargets } from "./theme-token-name.ts"
 
@@ -48,6 +50,18 @@ export const GENERATED_DOCUMENTS = [
         const words = PLAIN_WORDS.filter((word) => word.stage === stage)
         return { path, rewrite: (text: string) => rewritePlainWordTable(text, words) }
       }),
+  },
+  {
+    name: "e2e-scenario-list",
+    targets: (root) => {
+      const files = readE2eScenarioFiles(root)
+      return [
+        {
+          path: "docs/architecture/testing/e2e-scenario-list.md",
+          rewrite: (text) => rewriteE2eScenarioList(text, files),
+        },
+      ]
+    },
   },
   { name: "document-index", targets: listIndexTargets },
   { name: "theme-token-name", targets: themeTokenNameTargets },

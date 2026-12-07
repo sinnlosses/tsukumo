@@ -5,10 +5,10 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "other-screens"] as const satisfies readonly E2eRegion[]
 
-// トークンの画面の見直しが会話とは別に走ること（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 場面 `work-strip-plan-pending` はターンが進行中のまま止まる。同じ tsukumo をもう1つのタブでトークンの画面に開き、
-// 見直しを始めて結果のカードが出るまでを流し、仕事の画面のメインビューが変わらないことを DOM で判定する。
-// 見直しの手順は疑似セッションの `usageReview.review`。期待値は撮らない。
+// 流れ: トークンの画面の見直し（ターンが進行中でも始められ、結果のカードが出て、仕事の画面のメインビューは変わらない）
+// 場面: `work-strip-plan-pending`（ターンが進行中のまま止まる）と疑似セッションの `usageReview.review`。
+//   仕事の画面とトークンの画面を同じ tsukumo の2つのタブで開く。期待値は撮らず DOM で判定する
+// 残す理由: 流れ（4.12）。往復（仕事の会話とは別の問い合わせ）
 
 const MAIN_VIEW = '[data-region="main"]'
 

@@ -3,8 +3,9 @@ import { test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
-// report の `body`（Markdown と型つきフェンス）がメインビューに描かれる。
-// 疑似セッションの場面 `body-fence-view` が、図2・表1・注意 1・コード 2 を出す。
+// 流れ: 旧い report の `body`（復元した型つきフェンスが図2・表1・注意 1・コード 2 としてメインビューに描かれる）
+// 場面: `body-fence-view`
+// 残す理由: 流れ（4.1）
 
 const ELAPSED_MS = 60_000
 

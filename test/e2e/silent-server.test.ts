@@ -4,9 +4,12 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["dispatch"] as const satisfies readonly E2eRegion[]
 
-// 閉じを知らせずに黙ったサーバとの切断の帯（docs/architecture/runtime-flow.md「再接続」）。
-// 応答が返るあいだは生存確認の間隔ぶん時計を進めても繋ぎ直さない。
-// tsukumo のプロセスグループを SIGSTOP で止めると、同じ歩幅で3回進めるうちに帯が出て、SIGCONT で動かし直すと消える。
+// 流れ: 黙ったサーバとの切断の帯（応答が返るあいだは繋ぎ直さない・閉じを知らせずに止まると生存確認3回のうちに帯が出る・動き出すと消える）
+// 場面: 名指し無し。tsukumo のプロセスグループを `SIGSTOP` で止め、生存確認の間隔ぶん時計を進め、`SIGCONT` で動かし直す。
+//   期待値は撮らず、DOM と開き直した WebSocket の数で判定する
+// 残す理由: 往復（止まったサーバ）
+//
+// 繋ぎ直しの決まりは docs/architecture/runtime-flow.md「再接続」。
 
 /** 時計を進める1回の幅。生存確認の間隔（`LIVENESS_CHECK_INTERVAL_MS`）と同じ。 */
 const CHECK_INTERVAL_MS = 3000

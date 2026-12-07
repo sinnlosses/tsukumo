@@ -4,9 +4,14 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = "every"
 
-// 会話の画面の読み上げとフォーカス（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 読み上げの領域（`[data-live-announcer]`）へ挿入された文・ランドマーク・フォーカスの位置を、DOM だけで判定する。
-// 期待値は撮らない（文は挿入の順と回数で見る）。
+// 流れ: 会話の画面の読み上げとフォーカス（送って閉じるまでの読み上げ・`main`・スキップリンク・入力欄の名前と輪・
+//   狭い画面で Tab の止まり先が重ねた立ち絵の段に隠れない）
+// 場面: 名指し無し（開いた直後・送る）と `phone-phases`（390x844 で段より下の最初の止まり先へ Tab で移り、
+//   止まった要素の下端が `[data-region="character"]` の上端より上にあることを測る）。
+//   期待値は撮らず、`ScenarioRoom.announced` と DOM で判定する
+// 残す理由: 流れ（4.7）。実寸（計算された輪・Tab の順と位置）
+//
+// 読み上げは、読み上げの領域（`[data-live-announcer]`）へ挿入された文の順と回数で見る。
 
 const COMPOSER = 'textarea[aria-label="依頼を書く"]'
 

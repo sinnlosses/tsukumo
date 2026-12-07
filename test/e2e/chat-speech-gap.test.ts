@@ -3,8 +3,12 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "chat"] as const satisfies readonly E2eRegion[]
 
-// 雑談の吹き出しの間（docs/architecture/screen-design.md「セリフは全文で現れ、吹き出しは2秒空ける」）。
-// 場面 `chat-speech-gap` は、雑談に入ってからしばらく後に、3件のセリフを続けて流す。
+// 流れ: 雑談の吹き出しの間（画面を開いて時間が経ったあとに続けて届いたセリフが2秒ずつ空いて出る）
+// 場面: `chat-speech-gap`（雑談に入ってからしばらく後に、3件のセリフを続けて流す。
+//   期待値は撮らず、時計を進めて吹き出しの数で判定する）
+// 残す理由: 流れ（13.7）
+//
+// 間の決まりは docs/architecture/screen-design.md「セリフは全文で現れ、吹き出しは2秒空ける」。
 // 組み上がったページで走るので、足止めの時刻がレンダー中に読まれて画面を開いた時刻に固定される退行を拾える。
 // ブラウザの時計は凍っているので、進めた分だけ吹き出しが増えることで間を測る。
 

@@ -3,9 +3,9 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// 会話が終わったあとの入力欄（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 場面 `ended-ready` で起こして依頼を送ると、次の場面 `session-ended` が `session-ended` を流す。
-// 帯に終了の旨と「新しく始める」の口が出て送信が塞がれ、口を押すと起こし直されて帯が消える。
+// 流れ: 会話が終わったあとの入力欄（帯に終了の旨と「新しく始める」の口が出て送れず、口を押すと起こし直されて帯が消え、送れるようになる）
+// 場面: `ended-ready`（依頼を送ると、次の場面 `session-ended` が `session-ended` を流す）
+// 残す理由: 往復（起こし直し）
 
 const ELAPSED_MS = 60_000
 

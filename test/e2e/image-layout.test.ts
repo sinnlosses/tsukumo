@@ -6,9 +6,10 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
-// レポートの画像の寸法（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 縦長の画像の描画の比（`report-tall-figure`）と、読み込みの前後で次の要素の位置が動かないこと（`report-image`）を、
-// 実ブラウザの寸法で確かめる。判定は期待値のファイルに撮らず `expect` に書く。
+// 流れ: レポートの画像の寸法（縦長の画像が高さの上限に当たっても属性の縦横比のまま描かれる・
+//   読み込みの前後で画像の次の要素の位置が動かない）
+// 場面: `report-tall-figure`（縦長の画像の描画の比）・`report-image`（読み込みの前後の位置）
+// 残す理由: 実寸（寸法は実ブラウザでしか測れない。期待値は撮らず、判定は `expect` に書く）
 
 const REPORT_IMAGE_ROUTE = "**/report-image/**"
 

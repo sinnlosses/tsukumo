@@ -6,7 +6,13 @@ import { READY_TASK_ID, writeWelcomeTasks } from "./task-room.ts"
 
 export const WATCHED_REGIONS = ["character"] as const satisfies readonly E2eRegion[]
 
-// 機械の出来事 → 狭い画面の吹き出しの反応（docs/architecture/testing.md「E2E のシナリオの一覧」）。
+// 流れ: 機械の出来事 → 狭い画面の吹き出しの反応
+//   （送った間は出さず `speak` の声だけが出て畳むと離れる・締めのセリフが残る・迎えの挨拶が吹き出しに1件だけで流れに出ない）
+// 場面: `reaction-accepted`（セリフのあと3秒あけて本文を流す）・`waiting-idle`（締めのセリフで閉じるやり取りとして使う）・
+//   `welcome-greeting`（`opening` のセリフを `conversation-cleared` で消してから挨拶を流す。
+//   cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を置いてカードを後から決め、送ると次の場面 `welcome-greeting-cleared` が `/clear` と挨拶の書き直しを流す）
+// 残す理由: 流れ（4.3）・往復（`recordWelcomeGreeting` がサーバで記録に積まれて吹き出しに戻る）
+//
 // 広い画面のキャラビューは吹き出しを持たない（声の1件は入力欄の上の帯に出る）ので、反応は狭い画面の吹き出しで確かめる。
 // 狭い画面の吹き出しは声の1件の席で、そこに出したセリフは流れの行に重ねて出さない。
 

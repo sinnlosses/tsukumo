@@ -29,6 +29,7 @@ describe("生成物の登録簿", () => {
       "figure-decision-table",
       "feature-edge",
       "plain-word",
+      "e2e-scenario-list",
       "document-index",
       "theme-token-name",
     ])
@@ -38,6 +39,7 @@ describe("生成物の登録簿", () => {
         "docs/architecture/server-feature.md",
         "docs/guide/overview.md",
         ...Object.values(PLAIN_WORD_TABLE_PATHS),
+        "docs/architecture/testing/e2e-scenario-list.md",
         "docs/architecture/adr.md",
         "src/browser/features/report/renderer/theme-token-name-set.ts",
       ]),

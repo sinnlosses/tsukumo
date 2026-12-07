@@ -130,13 +130,13 @@
   そのまま走らせて確認した事実だけを書く。** 古い手順のときの観察を新しいコマンドの隣に残すと、
   新しい手順の話に読める。手順書を修正するタスクの計画の「確かめ方」には、書いた
   失敗の仕方を別の条件（別の幅など）で走らせる確認を入れる
-- **`test/e2e/` にファイルを追加する計画は、名指すファイルに `docs/architecture/testing.md` を入れ、
+- **`test/e2e/` にファイルを追加する計画は、名指すファイルに `docs/architecture/testing/e2e-scenario-list.md` を入れ、
   段に「そのファイルの `WATCHED_REGIONS` に見ている領域を宣言する（`E2E_REGION_ROOTS` の名前の配列、
-  ページ全体を見るなら文字列 `"every"`。宣言が無いと全領域の扱いに倒れる）」「一覧に行を追加する」を書く。**
-  一覧は `docs/architecture/testing.md`「E2E のシナリオの一覧」の表で、追加を忘れると
-  `test/architecture/e2e-scenario-list.test.ts` が `tw verify` の長い E2E の段のあとで失敗し、追加して
+  ページ全体を見るなら文字列 `"every"`。宣言が無いと全領域の扱いに倒れる）」「冒頭に定型の行（流れ・場面・残す理由）を書く」を書く。**
+  一覧は `docs/architecture/testing.md`「E2E のシナリオの一覧」で、冒頭の定型の行から `pnpm run format` が書き直す。
+  定型の行を忘れると `test/architecture/e2e-scenario-list.test.ts` が `tw verify` の長い E2E の段のあとで失敗し、追加して
   再実行することになる。計画を書く前に `grep -n 'WATCHED_REGIONS' test/e2e/<近い既存のファイル>` と
-  `grep -n 'test/e2e/<近い既存のファイル>' docs/architecture/testing.md` で、近い既存ファイルの行を見本にする
+  `grep -n '^// 流れ:' test/e2e/<近い既存のファイル>` で、近い既存ファイルの行を見本にする
 - **名指すファイルは `pnpm run token-count <パス…>` で計測する。** `over`・`near` が付いたものは、追加先を
   別ファイルにする段か切り出す段を計画に置く。言い換えで語が長くなるときも同じで、`over` のファイルは
   増分を同じファイルで削って相殺する段を置く

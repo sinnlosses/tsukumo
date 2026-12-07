@@ -5,7 +5,10 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
-// 草稿の紙と最終レポートの紙は同じ幅であること。
+// 流れ: 草稿の紙と最終レポートの紙の幅が等しい
+// 場面: `report-draft-held`
+// 残す理由: 実寸（幅は実ブラウザでしか測れない。期待値は撮らず、2時点の幅の差を1px以下で見る）
+//
 // 幅は CSS だけで決まり、単体テストは class しか見ないので、実ブラウザで測る。
 
 /** 副画素の丸め（1px まで）。 */

@@ -14,9 +14,11 @@ import type { ScenarioRoom } from "./scenario-open.ts"
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
-// ADR 0073 の最終レポートの HTML 書き出し。
-// 押す → 保存先に1つ書かれる → 知らせの1行にそのパスが出る、を実ブラウザで確かめる。
-// 書かれたファイルと DOM の写しは実ブラウザでしか確かめられないので、判定は期待値のファイルに撮らず `expect` に書く。
+// 流れ: 最終レポートの「HTML で保存」で外部の読み込みの無い HTML が1つ書かれ、知らせの1行に保存先のパスが出る・
+//   書き出した採否の札「採る」は明るい環境・印刷でも地に対して読め、暗い環境では画面と同じ色になる
+// 場面: `report-export`
+// 残す理由: `expect` に書いた判定（書かれたファイルと DOM の写しは実ブラウザでしか確かめられない。期待値は撮らない）
+//
 // 「ブラウザで開く」「Finder で表示」は押さない（`open` を起こさない）。
 
 const EXTERNAL_REFERENCE =

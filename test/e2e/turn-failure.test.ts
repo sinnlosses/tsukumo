@@ -6,8 +6,9 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// 失敗で終わったやり取りの頭の失敗の表示と、その次の手（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 場面 `api-failure` は `turn-finished` で流れ終わる。
+// 流れ: 失敗の表示（依頼の後ろ〔やり取りの末尾〕にある・詳細が見える字で出る・同じ依頼を入力欄に戻す・入力欄の下段が1段のまま）
+// 場面: `api-failure`（1024x768。`turn-finished` で流れ終わる）。期待値は撮らず DOM で判定する
+// 残す理由: 流れ（4.1）
 
 const FAILURE_REQUEST = "API のサーバが不調な日に頼む（架空の依頼）"
 

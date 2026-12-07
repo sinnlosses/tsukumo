@@ -3,10 +3,11 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["dispatch"] as const satisfies readonly E2eRegion[]
 
-// 入力欄のマークダウンエディタ（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 場面は名指しせず（`opening` のまま）、道具の行のボタンで面を切り替える。
-// 下書きが2つの面の間で引き継がれること・エディタでも `/` の補完が Enter で確定すること・
-// エディタで Enter が改行・Command+Enter が送信になること・日本語の変換の確定を、DOM の構造とメッセージの列で確かめる。
+// 流れ: 入力欄のマークダウンエディタ（切り替えと下書きの引き継ぎ・`/` の補完の確定・送信・変換の確定・
+//   行頭の `- ` `> ` の見た目と Backspace・箇条書きと引用の行の Enter）
+// 場面: 名指し無し（`opening` のコマンド一覧に打つ・送ると `report`）。道具の行のボタンで面を切り替える。
+//   エディタは中の行を辿らず、行に見えている字だけを写す（隠した記号は写らない）
+// 残す理由: 入力（CodeMirror・IME）
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

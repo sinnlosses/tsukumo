@@ -5,9 +5,9 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["screen-nav"] as const satisfies readonly E2eRegion[]
 
-// 歯車の設定の「見た目」の面の、背景の暗さ・パネルのぼかし・パネルの濃さ（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 範囲入力を動かして読み直しても、値が documentElement のトークンと操作子に残ることを確かめる。
-// 期待値は撮らず、値で判定する。
+// 流れ: 歯車の設定の「見た目」の調整（背景の暗さ・パネルのぼかし・パネルの濃さの範囲入力を動かして読み直しても、値が残る）
+// 場面: 名指し無し（`opening` のみ）。期待値は撮らず、`documentElement` のトークンと操作子の値で判定する
+// 残す理由: 流れ・往復
 
 test.describe("見た目の調整", () => {
   test("3つの範囲入力を動かして読み直しても、値が残る", async ({ run }) => {

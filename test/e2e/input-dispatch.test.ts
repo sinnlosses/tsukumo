@@ -3,10 +3,9 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// 入力欄から送る（docs/architecture/testing.md「E2E のシナリオの一覧」）。場面は名指しせず
-// （`opening` のまま）、入力欄に文面を書いて ⌘Enter で送る。送った `prompt` コマンドが
-// `request` イベントとして戻り、依頼を受けた疑似セッションの `turns` の先頭（`report`）が
-// 続けて流れることを、DOM の構造とメッセージの列で確かめる。
+// 流れ: 入力欄から送る（⌘Enter で送ると `prompt` が流れ、`request` が戻る・打っている最中の Esc でフォーカスがメインビューの根へ移る）
+// 場面: 名指し無し（`opening` → 送ると疑似セッションの `turns` の先頭の `report`）。判定は DOM の構造とメッセージの列
+// 残す理由: 流れ（4.1）
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

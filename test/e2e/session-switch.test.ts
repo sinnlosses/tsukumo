@@ -7,9 +7,14 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = "every"
 
-// セッションのラベルと切り替え画面（docs/architecture/testing.md「E2E のシナリオの一覧」）。fake driver は claude を
-// 起こさないので切り替え先の一覧を持たない。疑似セッションの場面 `session-list` が作り物の一覧を
-// `sessions-changed` で流す。一覧が届くのを待ってから札を押す（場面が流れ終わるのを時間で待たない）。
+// 流れ: セッションの切り替え（セッションのラベルで開き、↓ と Enter で起こし直す。別のウィンドウで使用中の行は選べず、開いた直後の選びと ↑↓ が飛ばす。
+//   左の札のセッション側の行で詳細が開閉し、ボタンで切り替わる。⌘K のパレットと ⌘J からも開き、Ctrl+K では開かず、`/` で入力欄へ移る）
+// 場面: `session-list`（作り物の一覧を `sessions-changed` で流す。別の作業ツリーの行を含む）。
+//   使用中の行の場面は `session-switch-occupied`、占有ファイルを置く足場は `ScenarioRoom.home`
+// 残す理由: 流れ（4.8）。往復（起こし直しと、ほかのプロセスが書いた占有ファイルを手続き `sessionClaim.occupied` 越しに読むこと）
+//
+// fake driver は claude を起こさないので切り替え先の一覧を持たない。
+// 一覧が届くのを待ってから札を押す（場面が流れ終わるのを時間で待たない）。
 
 /** 撮るときの経過（凍らせた瞬間から）。 */
 const ELAPSED_MS = 60_000

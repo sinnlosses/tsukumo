@@ -3,10 +3,12 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["sidebar", "chat"] as const satisfies readonly E2eRegion[]
 
-// 雑談のサイドバー2段目「最近の話題」と3段目「覚えていること」（docs/architecture/screen-design.md「雑談のときのサイドバー」）。
-// 場面 `chat-remembered-lines` は、3段目に短い1行とチップの表示幅を超える長い1行を、
-// 2段目に短い話題と、空白を含まない長い語（日本語・英字）の話題を載せる。
+// 流れ: 覚えていること（編集・消す。長い話題と長い覚えたことでも、2段目・3段目の入れ物は横に転がらない）
+// 場面: `chat-remembered-lines`（3段目に短い1行とチップの表示幅を超える長い1行を、
+//   2段目に短い話題と、空白を含まない長い語〔日本語・英字〕の話題を載せる）
+// 残す理由: 流れ（4.9）
 //
+// 2段目・3段目の形は docs/architecture/screen-design.md「雑談のときのサイドバー」。
 // 「消す」で送る文面はどの同梱パックの `persona.md` にも無いので、受け口は一致を見つけず
 // ホームの `characters/<pack>/` へ何も書かない（同梱パックを覆わない）。
 

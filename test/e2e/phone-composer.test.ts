@@ -5,8 +5,10 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["dispatch", "character"] as const satisfies readonly E2eRegion[]
 
-// 狭い画面（760px 以下）の入力欄。
-// 押せる大きさが 40〜44 に収まることと、ソフトウェアキーボードを模した高さでの収まりを実ブラウザで測る。期待値は撮らない。
+// 流れ: 狭い画面の入力欄（390x844 で ＋・丸ボタン・＋ の面・■ の確かめのカードの押せる大きさが 40〜44 に収まる・
+//   キーボードを模した低いビューポートでも入力欄がビューポートに収まる）
+// 場面: `phone-layout`。期待値は撮らない
+// 残す理由: 実寸（押せる大きさ・ビューポートへの収まり）
 
 const MIN_SIZE = 39.95
 const MAX_SIZE = 44.05

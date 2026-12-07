@@ -3,10 +3,12 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "character"] as const satisfies readonly E2eRegion[]
 
-// 仕事の流れのセリフを押すと、立ち絵がその時の表情になる（docs/architecture/display/main-view.md「いまの一言」）。
-// 場面 `report-tool-quick` は最後まで流れると、立ち絵は締めのセリフの表情（`proud`）で、
-// 閉じた「作業の経過」の中に過去のセリフ「見てくるね。」（`default`）が入る。
-// 開いて押すと立ち絵が `default` になり、留めた行から Esc で `proud` へ戻る。
+// 流れ: 仕事の流れのセリフを押すと立ち絵がその表情になり、留めた行の Esc で戻る
+// 場面: `report-tool-quick`（最後まで流れると、立ち絵は締めのセリフの表情〔`proud`〕で、
+//   閉じた「作業の経過」の中に過去のセリフ「見てくるね。」〔`default`〕が入る。開いて押すと `default`、Esc で `proud` へ戻る）
+// 残す理由: 流れ（4.3）
+//
+// 表情の決まりは docs/architecture/display/main-view.md「いまの一言」。
 
 const PORTRAIT = "[data-character-stage] [data-expression]"
 

@@ -7,7 +7,14 @@ import { LONG_TOOL_OCCURRENCE, nowStatementOf, phaseStates, stripOf } from "./wo
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// 進み具合のプログレスバー（docs/architecture/testing.md「E2E のシナリオの一覧」）。
+// 流れ: 進み具合のプログレスバー（作業中の書き換わり・スクロールしても動かない・「手順」で全体の詳細が重なって出て外を押すと閉じる・
+//   1000x800 でもいまの手順の一文が切れない・バックグラウンドに替わっても区間の並びが動かない・
+//   1024 でお伺いと長いレポートの末尾を覆わない・作業内容が長くても帯からはみ出さない）
+// 場面: `work-strip-running`（1つ目の手順のあとと、4つ目の長い Bash が走り出した直後）・`work-strip-long-target`（件名の長いコミット）・
+//   `work-strip-background`（作業中からバックグラウンドで作業中に替わる）・`work-strip-ask`・`work-strip-question`（どちらも 1024x768）・
+//   `work-strip-long-report-quick`（末尾までスクロールする）。覆わないことは `document.elementFromPoint` で確かめる
+// 残す理由: 流れ（4.1）。実寸（当たり判定）
+//
 // 場面 `work-strip-running` は1つ目の手順のあと間を空け、4つ目の手順（長い Bash）が十数秒走るので、そこで撮る。
 // `work-strip-ask`・`work-strip-question` は答え待ちが届いたまま 20 秒止まる。
 // `work-strip-long-report-quick` は `turn-finished` まで流す。

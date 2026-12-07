@@ -1,4 +1,4 @@
-// 開始と終了の印のコメントに挟まれた Markdown の表を、読む・書き直す純粋関数。
+// 開始と終了の印のコメントに挟まれた範囲を書き直す純粋関数と、その範囲の Markdown の表を読む・書き直す純粋関数。
 
 export type MarkedTable = {
   readonly start: string
@@ -31,15 +31,24 @@ export function readMarkedRows(
 }
 
 export function rewriteMarkedTable(text: string, table: MarkedTable): string {
-  const start = text.indexOf(table.start)
-  const end = text.indexOf(table.end)
-  if (start < 0 || end < start) {
-    return text
-  }
   const body = [
     `| ${table.columns.join(" | ")} |`,
     `| ${table.columns.map(() => "---").join(" | ")} |`,
     ...table.rows.map((cells) => `| ${cells.join(" | ")} |`),
   ].join("\n")
-  return `${text.slice(0, start + table.start.length)}\n\n${body}\n\n${text.slice(end)}`
+  return rewriteBetweenMarks(text, table, body)
+}
+
+/** 印に挟まれた範囲を、前後に空行を1つずつ置いた `body` に書き直す。印が無ければ変えない。 */
+export function rewriteBetweenMarks(
+  text: string,
+  marks: Pick<MarkedTable, "start" | "end">,
+  body: string,
+): string {
+  const start = text.indexOf(marks.start)
+  const end = text.indexOf(marks.end)
+  if (start < 0 || end < start) {
+    return text
+  }
+  return `${text.slice(0, start + marks.start.length)}\n\n${body}\n\n${text.slice(end)}`
 }

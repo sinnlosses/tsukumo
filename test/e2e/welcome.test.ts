@@ -11,8 +11,12 @@ import {
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
-// 依頼前のメインビューの始め方の一覧（docs/architecture/testing.md「E2E のシナリオの一覧」）。
-// 札の理由は疑似セッションの場面 `welcome-recommendation`、続きの要約は `sessionDigests`、タスクは cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を置いて用意する。
+// 流れ: 始め方の一覧（おすすめのカードと「ほかの始め方」・「始める」の確認から依頼が送られる・
+//   広いビューポートと 1024px のビューポートで横にあふれない・理由の無い札を含む3枚が 390x844 で縦にはみ出さない）
+// 場面: `welcome-recommendation`（札の理由）・`welcome-unreasoned-cards`（続きの要約は `sessionDigests`。
+//   タスクは cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を置く足場）
+// 残す理由: 流れ（4.6）。実寸
+//
 // 要約は手続き（`/rpc`）の応答で届くので、その応答を待ってから、描かれるまで凍らせた時計を進める。
 
 const ELAPSED_MS = 60_000

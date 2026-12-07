@@ -3,10 +3,12 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly E2eRegion[]
 
-// 委譲中の脇の話（docs/architecture/testing.md「E2E のシナリオの一覧」）。場面 `aside-delegating` は
-// 段2で背景の委譲を1件残したままターンを閉じる。そこへ入力欄から ⌘Enter で送ると、サーバが脇の話と決めて
-// `aside` が戻り、次の場面 `aside-answer` のセリフが答えになる。札が増えず、帯が親のワークプランのまま残り、
-// 流れに言葉（右寄せの投稿）が出て、答え（直近のセリフ）が入力欄の上の声の帯に出ることを、DOM の構造とメッセージの列で確かめる。
+// 流れ: 委譲中の補足メッセージ（バックグラウンドタスクが残っているあいだに送ってもカードが増えず、プログレスバーが親のワークプランのまま残り、
+//   流れに言葉〔右寄せの投稿〕が出て、答え〔直近のセリフ〕が入力欄の上の声の帯に出る）
+// 場面: `aside-delegating`（段2で背景の委譲を1件残したままターンを閉じる。
+//   `turn-finished` のあと入力欄から ⌘⏎ で送ると、サーバが脇の話と決めて `aside` が戻り、次の場面 `aside-answer` のセリフが答えになる）。
+//   判定は DOM の構造とメッセージの列
+// 残す理由: 流れ（4.1）
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

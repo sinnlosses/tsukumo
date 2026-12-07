@@ -10,8 +10,11 @@ export const WATCHED_REGIONS = [
   "character",
 ] as const satisfies readonly E2eRegion[]
 
-// 狭い画面（760px 以下）の答え待ちのカードと、答えたカードの「答え直す」。
-// 位置・板の中の1列の形・押せる高さと横に転がらないことを実ブラウザで確かめる。期待値は撮らない。
+// 流れ: 狭い画面の答え待ちのカード（390x844 で本文をスクロールしてもカードが入力欄のすぐ上から動かずページがスクロールしない・
+//   背の低い画面と 320x256 でもカードの中の問いと答えが押せる・「詳しく」の板に1列の形が出て板の中も横にスクロールしない・
+//   答えたカードの「答え直す」が押せる高さで見える）
+// 場面: `phone-inquiry-pick`・`question-multi`（複数選択）。期待値は撮らない
+// 残す理由: 実寸（位置・スクロール）。押した瞬間に答えることは `PendingAskCard` の単体が持つ
 
 function cardOf(page: Page) {
   return page.getByRole("region", { name: "答え待ち" })

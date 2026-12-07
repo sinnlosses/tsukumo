@@ -5,8 +5,11 @@ import { expect, test } from "./room-fixture.ts"
 
 export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
 
-// 草稿が確定版に替わるとき、紙の上端が画面で動かないこと。
-// 草稿のあいだだけ本文を下端へ寄せると、確定で紙が頭へ跳ねて見える（寸法は実ブラウザでしか確かめられない）。
+// 流れ: 草稿から確定版への切り替えで紙の上端が動かない
+// 場面: `report-draft-held`
+// 残す理由: 実寸（位置は実ブラウザでしか測れない。期待値は撮らず、2時点の上端の差を1px以下で見る）
+//
+// 草稿のあいだだけ本文を下端へ寄せると、確定で紙が頭へ跳ねて見える。
 
 /** 副画素の丸め（1px まで）。 */
 const TOLERANCE_PX = 1
