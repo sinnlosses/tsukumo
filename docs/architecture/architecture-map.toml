@@ -639,6 +639,7 @@ overview = "配置の部品が領域の並びを決める。やり取りの列�
 paths = [
   "src/browser/components/page/conversation/domain/**",
   "src/browser/components/page/conversation/stores/**",
+  "src/browser/components/page/conversation/hooks/**",
   "src/browser/components/page/conversation/components/hooks/**",
   "src/browser/components/page/conversation/components/conversation-layout/**",
   "src/browser/components/page/conversation/components/live-announcer/**",

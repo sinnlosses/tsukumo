@@ -1,0 +1,255 @@
+/* 会話の画面のレイアウトの、どの幅にも効く土台と広い画面（1101px 以上）の規則。柱・狭い画面・背の低い窓のファイルが、あとから読まれて上書きする。
+   広い画面は、左（立ち絵と席）・中央（メインビューと、その下端の入力欄）・右（サイドバー）の3列を1つの grid に並べ、器の全面に背景を敷く。
+   `data-collapse-character` が立つと（雑談モード）左の列を外した2列にする。
+   左の列の幅とサイドバーの幅は CSS カスタムプロパティで持つ（<ConversationLayout> がドラッグに応じて style で書き換える）。
+   ここと pillar.css に書いた var() の第2引数（フォールバック値）は `DEFAULT_SPLIT` と一致させること。 */
+
+.layout-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    var(--layout-left-width, 258px) auto minmax(0, 1fr) auto
+    var(--layout-sidebar-width, 21.6%);
+  /* 列の間は仕切りの列（0.6rem）がそのまま隙間になる。 */
+  column-gap: 0;
+  /* 最上部の帯（画面のナビ）の外寸（帯の地＋下の罫線）とその下の隙間、body の下の padding を差し引いて、grid 自体は残りの高さぴったりにする。
+     上の padding は引かない（帯がその中へはみ出して画面の上端に付くため）。
+     帯は別の機能が描くので、ここは奪われる高さ（theme.css の変数）だけを読む。 */
+  --layout-grid-height: calc(
+    100vh - var(--page-padding) - var(--screen-nav-height) - var(--screen-nav-rule) -
+      var(--screen-nav-gap)
+  );
+  height: var(--layout-grid-height);
+  /* 背景の擬似要素（下の `.layout-ground::before`）を器の後ろへ回す。 */
+  isolation: isolate;
+}
+/* 左の列を畳んだ2列（雑談モード）。左の列と左の仕切りは描かれないので、その2列ぶんを外す。 */
+.layout-grid[data-collapse-character="true"] {
+  grid-template-columns: minmax(0, 1fr) auto var(--layout-sidebar-width, 21.6%);
+}
+/* 2列のメインビューは枠・角丸・地を持たず、器の背景の上に直接置く。
+   `.layout-region` が直に書いた枠・角丸・地の3項目を打ち消すので、詳細度は `.layout-region.layout-main` を上回らせる。 */
+.layout-grid[data-collapse-character="true"] .layout-region.layout-main {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+/* 中央の列。メインビューが残りの高さを取り、入力欄は中身の高さで下端に付く。
+   `--center-read-width` は、広い画面で列の中央に置く読む組の外寸（帯と入力欄の縁を含めた上限と同じ）。 */
+.layout-center {
+  --center-read-width: 976px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: var(--space-sm);
+  min-width: 0;
+  min-height: 0;
+  contain: layout style;
+}
+/* 答え待ちのカードの席。狭い画面でだけ出す。 */
+.layout-inquiry {
+  display: none;
+}
+/* 声の帯の席。広い画面でだけ、メインビュー（1行目）と入力欄のあいだの行に入る。 */
+.layout-voice {
+  box-sizing: border-box;
+  inline-size: min(100%, var(--center-read-width));
+  min-width: 0;
+  justify-self: center;
+}
+/* 帯を置かない雑談では行ごと畳む。 */
+.layout-voice:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  .layout-voice {
+    display: none;
+  }
+}
+/* 広い画面で背が低いと、答え待ちの札がメインビューにあるあいだは声の帯の席を畳み、メインビューに回す。
+   札の印は `Inquiry` の `data-inquiry`。
+   境目の 560px は、帯を残したまま札の選択肢2件目の頭まで見える高さ（内訳は inquiry.md の「背の低い広い窓の配分」）。 */
+@media (min-width: 761px) and (height < 560px) {
+  .layout-main:has([data-inquiry]) ~ .layout-voice {
+    display: none;
+  }
+}
+/* サイドシートの置き場。メインビューと同じ区画（1行目）の右に重ね、上は進行の帯（メインビューの中の `position: sticky` の頭）の下端に合わせる。
+   行は入力欄の上で終わるので、入力欄は覆わない。
+   帯はメインビューの領域の上端に貼り付く（`turn-card-head.css`）ので、帯の下端は「帯の高さ（広い幅で最小 40px）＋隙間」の定数で持ち、矩形を測って渡す処理は持たない。
+   重なりは進行の帯（`z-index: 1`）より上、柱から開いたサイドバー（`z-index: 3`）より下。
+   帯の分は置き場の内側の余白で空け、余白の上はメインビューへ押せるよう素通しにする（押せるのはサイドシートそのものだけ）。 */
+.layout-sheet {
+  --layout-sheet-strip-height: 40px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-self: end;
+  box-sizing: border-box;
+  width: min(480px, 100%);
+  min-height: 0;
+  padding-block-start: calc(var(--layout-sheet-strip-height) + var(--stack-block));
+  pointer-events: none;
+}
+.layout-sheet > * {
+  pointer-events: auto;
+}
+.layout-sheet:empty {
+  display: none;
+}
+/* 広げた地図の置き場。メインビューの升いっぱいに重ね（サイドシートの上）、入力欄と声の帯の行は覆わない。
+   何も広げていないときは空で、場所を取らない。 */
+.layout-map {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.layout-map:empty {
+  display: none;
+}
+/* 置き場をメインビューの区画に重ねるため、両方の位置を書く（書かないと自動の配置がメインビューを次の行へ押し出す）。
+   狭い画面では中央の列の箱を外して1列に積み直すので、広い幅だけで書く。 */
+@media (min-width: 761px) {
+  .layout-main,
+  .layout-sheet,
+  .layout-map {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+/* 領域そのものは横に転がらない（横にスクロールできると使い勝手が悪い）。
+   `overflow-y: auto` だけを書くと、CSS では片方の軸が visible でなくなったときにもう片方の visible も auto に計算されるので、書いていない overflow-x が auto になって領域すべてが横に転がっていた。
+   横に長いものは、中身の側が自前のスクロール容器を持つ（レポートの表は .table-scroll、コードは pre-wrap、svg は max-width: 100%、長い語は overflow-wrap: anywhere で折り返す）。 */
+.layout-region {
+  border: 1px solid var(--rule-quiet);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  /* 中身の側が「領域の内側の余白」を知るための変数。
+     メインビューのカードの頭（`position: sticky`）はこれだけ上へずらして、転がっても余白の帯から本文が覗かないようにする（`main-view.module.css`）。 */
+  --region-padding: var(--gutter-region);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--region-padding);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+/* メインビューの内寸を、中身（お伺いのカードの高さの上限）が `cqh` で読む。 */
+.layout-main {
+  container-type: size;
+}
+/* 左の列と中央の列は、それぞれ自分の中で配置を閉じる。
+   左の列の高さは、上下の余白・やり取りの列の置き場・左上の席の分・立ち絵で分け合う。
+   置き場の下限（頭の行と面の余白 56px と、一覧の2行 72px）と席の分（席の頭までの 60px と隙間 4px）を先に取り、残りを立ち絵の上限として立ち絵の寸法（`stage-size`）へ渡す。 */
+.layout-left {
+  --layout-outline-floor: 128px;
+  --layout-seat-room: 64px;
+  --stage-portrait-room: calc(
+    var(--layout-grid-height) - 2 * var(--region-padding) - var(--layout-seat-room) -
+      var(--layout-outline-floor)
+  );
+  position: relative;
+  contain: layout style;
+}
+/* 左の列の上に載せるやり取りの列の置き場。立ち絵と左上の席の上に被らない高さで止め、超えた分は中の一覧だけが転がる。
+   上限は「列の高さ − 上下の余白 − 立ち絵の高さ − 左上の席の分」。
+   立ち絵が `--stage-portrait-room` で止まるので、上限は `--layout-outline-floor` を割らない。 */
+.layout-outline {
+  position: absolute;
+  top: var(--region-padding);
+  right: var(--region-padding);
+  left: var(--region-padding);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(
+    100% - 2 * var(--region-padding) - var(--stage-portrait-height) - var(--layout-seat-room)
+  );
+}
+/* 器の全面に敷く背景。
+   敷き方は絵の上に覆いを1枚重ねた形で、覆いは `ground` 一色を `--character-background-veil` の不透明度にしたもの。
+   画像が見えるのは最大でも 30%。
+   濃さは、使う人が歯車で動かした値（`--character-background-veil-user`）があればそれ、無ければパックの値（`--character-background-veil`）。
+   下限は `MIN_BACKGROUND_VEIL` が定義の側で保証し、いまの地と字の色で足りないぶんは `--character-background-veil-floor` が押し上げる（両方の大きいほうを採る）。
+   下端で合わせる（background-position）のは、立ち絵が床に立つ見え方（--portrait-drop）と地面の位置をそろえるため。
+   背景が無いときは変数が差さっていないので、覆いは不透明な `ground`、画像は `none` に落ちる。
+   `--character-veil` は、中の部品（`main-view/turn-card/turn-card-head.css`）が同じ覆いを描き直すために継ぐ。
+   背景は擬似要素に敷き、body の padding と帯の下の隙間まで広げて画面の端から端までを覆う（器の大きさと中の並びは変えない）。 */
+.layout-ground {
+  --character-veil: color-mix(
+    in srgb,
+    var(--ground)
+      calc(
+        max(
+            var(--character-background-veil-user, var(--character-background-veil, 1)),
+            var(--character-background-veil-floor, 0.7)
+          ) *
+          100%
+      ),
+    transparent
+  );
+}
+.layout-ground::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--screen-nav-gap)) calc(-1 * var(--page-padding))
+    calc(-1 * var(--page-padding));
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--character-veil), var(--character-veil)),
+    var(--character-background-image, none);
+  background-position: center bottom;
+  background-size: cover;
+  pointer-events: none;
+}
+/* 枠も地の色も持たず、器の背景の上に直接置く領域。
+   左の列（キャラビュー）は常にこちら（付喪神は器物に宿るのであって、ウィジェットの中に座っているのではない）。
+   枠も角丸も付けないのは変えない。 */
+.layout-region.layout-bare {
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+}
+/* サイドバーだけは領域自体をスクロールさせず（.layout-region の overflow-y: auto を打ち消す）、 3つの .sidebar-block を縦に並べて区画ごとに内側でスクロールさせる（「タスク一覧」「セッション情報」の見出しが画面の外に流れないようにするため）。
+   狭い画面でも.layout-grid の高さが画面に固定されるので、区画の伸び縮みと内側のスクロールは同じように働く。 */
+.layout-sidebar {
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+}
+/* 答え待ちの間の枠の強調（dispatch.module.css の `.dispatch-pending-glow`）は、`<Dispatch>` の兄弟としてではなく、この領域（`<ConversationLayout>` が描く `.layout-dispatch` の `<section>`）自身の内側の縁に沿わせたい。
+   そこに `position: absolute; inset: 0` を置くための基準をここで用意する（部品は自分の subtree の外の DOM を直接いじらない。基準を用意するのは CSS 側で、JS の配線ではない）。 */
+.layout-dispatch {
+  position: relative;
+}
+/* 広い画面では入力欄にも読む幅の上限を置き、中央の列の中央に置く。 */
+@media (min-width: 761px) {
+  .layout-region.layout-dispatch {
+    box-sizing: border-box;
+    inline-size: min(100%, var(--center-read-width));
+    justify-self: center;
+  }
+}
+/* 仕切りを置く列の入れ物。 */
+.layout-divider {
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+
+/* 柱とサイドバーを包む要素。外側を押したかの判定にだけ使い、grid の並びには加わらない。 */
+.layout-side {
+  display: contents;
+}
+/* 中くらいのビューポート幅でだけ出る柱。 */
+.layout-rail {
+  display: none;
+}
+.layout-rail-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+}

@@ -26,7 +26,7 @@ function renderConversation(chatMode: boolean): void {
   })
   render(
     <QueryClientProvider client={createTestQueryClient()}>
-      <PresentationalConversation chatMode={chatMode} />
+      <PresentationalConversation chatMode={chatMode} pendingAskCardShown={false} />
     </QueryClientProvider>,
   )
 }

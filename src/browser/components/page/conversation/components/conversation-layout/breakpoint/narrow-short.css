@@ -1,0 +1,24 @@
+/* 狭い画面で背が低いと、答え待ちのカードがあるあいだは立ち絵の段（立ち絵と吹き出し）を畳み、カードに席を渡す。
+   境目の 560px は、段を残したままカードの最初の答えが収まる高さ（内訳は narrow-screen.md の「背が低いときの配分」）。 */
+@media (max-width: 760px) and (height < 560px) {
+  .layout-grid[data-inquiry-shown="true"] .layout-region.layout-left {
+    display: none;
+  }
+}
+/* さらに背の低い窓では `#app` が転がり（page-base.css）、頭は器の上で流れて画面の外へ出る。
+   器は残りの高さを取らず、下限 1画面の中身なりにする。本文は `container-type: size` で中身が高さに寄与しないので、
+   カードが無ければ器はちょうど1画面で本文が残りを取り、カードがあれば器が1画面を越えて伸びる。
+   境目の 386px の内訳は narrow-screen.md の「背が低いときの配分」。 */
+@media (max-width: 760px) and (height < 386px) {
+  .layout-grid {
+    flex: none;
+    min-height: 100dvh;
+  }
+  .layout-region.layout-left {
+    display: none;
+  }
+  /* narrow.css のカードが無いときの重ねる規則と同じ選択子で、module の @import でそれより後ろに読むので上書きする。 */
+  .layout-grid:not([data-inquiry-shown="true"]) {
+    --phone-stage-overlap: 0px;
+  }
+}

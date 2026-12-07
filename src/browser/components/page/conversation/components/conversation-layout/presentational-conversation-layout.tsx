@@ -8,6 +8,7 @@
 // 列の幅（`--layout-left-width`）は書き換えないので、旗を外すと覚えた幅の3列に戻る。
 // 印 `data-collapse-character` は旗が立つときだけ付け、仕事の画面の DOM には足さない。
 // 旗 `narrowGround` を立てると、狭い画面（760px 以下）で左の列を出さない（背景の絵は旗によらず敷く。`data-narrow-ground`）。
+// 印 `data-inquiry-shown` は答え待ちのカードが描かれるときだけ付け、狭い画面の行の配分を CSS が読む。差し込み口の中身と同じ描画で決まる値を受けるので、カードとずれない。
 //
 // 狭い画面では縦の1列に積み、サイドバーと仕切りを出さない。
 // 何を隠すかは CSS の `@media` が決めるので、ここは幅を測らない。
@@ -32,6 +33,8 @@ type PresentationalConversationLayoutProps = UseConversationLayoutResult & {
   readonly outline: ReactNode
   /** 狭い画面で顔と吹き出しと入力欄のあいだに固定する、答え待ちのカード。 */
   readonly inquiry: ReactNode
+  /** `inquiry` が何かを描くか（`data-inquiry-shown`）。 */
+  readonly inquiryShown: boolean
   /** 広い画面で中央の列のメインビューと入力欄のあいだに高さを取って置く、声の帯。 */
   readonly voice: ReactNode
   /** 中央の列のメインビューの区画の右に重ねる、サイドシート。狭い画面では出さない。 */
@@ -68,6 +71,7 @@ export function PresentationalConversationLayout({
   outline,
   dispatch,
   inquiry,
+  inquiryShown,
   voice,
   sheet,
   map,
@@ -81,6 +85,7 @@ export function PresentationalConversationLayout({
       ref={gridRef}
       data-narrow-ground={narrowGround}
       data-collapse-character={collapseCharacter ? "true" : undefined}
+      data-inquiry-shown={inquiryShown ? "true" : undefined}
       data-sidebar-open={sidebarOpen}
       style={gridStyle}
     >

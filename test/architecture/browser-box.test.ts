@@ -151,6 +151,7 @@ describe("components/ui/ の置き方", () => {
 // `components/` の直下はディレクトリだけで、`hooks/` は部品の形（`<名前>.tsx` など）を求めない
 // 固定の置き場として例外にする。
 const PAGE_CONCEPT_DIRECTORIES: ReadonlySet<string> = new Set([
+  "breakpoint",
   "detail",
   "form",
   "panel",

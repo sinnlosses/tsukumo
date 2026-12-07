@@ -60,11 +60,11 @@ const LOCAL_CONDITIONS = {
       "短い語を足した札を1行に収めるために、開く印を落とす幅",
   },
   "(min-width: 761px) and (height < 560px)": {
-    "browser/components/page/conversation/components/conversation-layout/conversation-layout.module.css":
+    "browser/components/page/conversation/components/conversation-layout/breakpoint/wide.css":
       "背の低い広い窓で、答え待ちの札があるあいだ声の帯の席を畳む（inquiry.md「背の低い広い窓の配分」）",
   },
   "(max-width: 760px) and (height < 560px)": {
-    "browser/components/page/conversation/components/conversation-layout/conversation-layout.module.css":
+    "browser/components/page/conversation/components/conversation-layout/breakpoint/narrow-short.css":
       "狭い画面で背が低いとき、答え待ちのカードがあるあいだ立ち絵の段を畳む（narrow-screen.md「背が低いときの配分」）",
   },
   "(max-width: 760px) and (max-height: 760px)": {

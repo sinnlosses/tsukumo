@@ -1,0 +1,56 @@
+/* 中くらいのビューポート幅。サイドバーを右端の柱に畳み、柱の口で重ねて開く。左の列と中央の列は残す。
+   問い合わせの字は `RAIL_TIER_QUERY` と同じにする。 */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .layout-grid {
+    /* 左の列は幅の 22% までに抑え、下端の 761px でも中央の列（入力欄の送信ボタンまで）が欠けない幅を残す。 */
+    grid-template-columns: min(var(--layout-left-width, 258px), 22vw) auto minmax(0, 1fr) 3rem;
+    /* 柱と中央の列の間に仕切りの列は無いので、隙間を grid が持つ。 */
+    column-gap: var(--space-sm);
+  }
+  .layout-grid[data-collapse-character="true"] {
+    grid-template-columns: minmax(0, 1fr) 3rem;
+  }
+  .layout-divider-sidebar {
+    display: none;
+  }
+  /* 左の列はこの段では 22vw で頭打ちになり、仕切りの位置に幅が付いてこない。
+     動かせない仕切りを見せないよう、列の幅は残して中身だけ隠す。 */
+  .layout-divider:not(.layout-divider-sidebar) > * {
+    visibility: hidden;
+  }
+  .layout-sidebar {
+    display: none;
+  }
+  .layout-grid[data-sidebar-open="true"] .layout-sidebar {
+    display: flex;
+    position: absolute;
+    top: 0;
+    right: calc(3rem + 0.5rem);
+    bottom: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    width: 20rem;
+    box-shadow: var(--shadow-overlay);
+  }
+  .layout-rail {
+    border: 1px solid var(--rule-quiet);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    align-self: start;
+    gap: var(--space-sm);
+    min-height: 0;
+    padding: var(--space-md) 0;
+  }
+  .layout-grid[data-sidebar-open="true"] .layout-rail {
+    border-color: var(--accent);
+  }
+  /* 重ねたサイドバー（幅 20rem。右端は中央の列の右端と同じ）の左へずらす。 */
+  .layout-grid[data-sidebar-open="true"] .layout-sheet {
+    --layout-sheet-sidebar-room: calc(20rem + var(--inline-control));
+    width: min(480px + var(--layout-sheet-sidebar-room), 100%);
+    padding-inline-end: var(--layout-sheet-sidebar-room);
+  }
+}

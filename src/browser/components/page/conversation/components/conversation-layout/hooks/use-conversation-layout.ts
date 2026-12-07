@@ -25,7 +25,7 @@ import { DEFAULT_SPLIT, loadSplit, saveSplit, type Split } from "../domain/split
 // 柱を出す中くらいのビューポート幅の `@media` と同じ字にする。
 const RAIL_TIER_QUERY = "(min-width: 761px) and (max-width: 1100px)"
 
-// 幅を持つ CSS カスタムプロパティ。CSS 側のフォールバック値（conversation-layout.module.css）は `DEFAULT_SPLIT` と一致させること。
+// 幅を持つ CSS カスタムプロパティ。CSS 側のフォールバック値（breakpoint/wide.css と breakpoint/pillar.css）は `DEFAULT_SPLIT` と一致させること。
 const LEFT_WIDTH_VARIABLE = "--layout-left-width"
 const SIDEBAR_WIDTH_VARIABLE = "--layout-sidebar-width"
 // 左の列（狭い画面では立ち絵の段）の外寸の高さ。狭い画面で段を本文に重ねたとき、本文の末尾の余白が読む。

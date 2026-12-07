@@ -3,8 +3,7 @@
 import { useRef, useState, type ReactElement } from "react"
 
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
-import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
-import { useInquiryAnswer } from "../hooks/use-inquiry-answer.ts"
+import { usePendingAskCardInquiry } from "../../hooks/use-pending-ask-card-inquiry.ts"
 import { pendingAskChips } from "./domain/pending-ask-chip-list.ts"
 import {
   PresentationalPendingAskCard,
@@ -14,20 +13,19 @@ import {
 const CLOSED_SHEET = { kind: "closed" } satisfies PendingAskSheet
 
 export function PendingAskCard(): ReactElement | undefined {
-  const inquiry = useInquiryAnswer()
-  const phone = usePhoneWidth()
+  const inquiry = usePendingAskCardInquiry()
   const [sheet, setSheet] = useState<PendingAskSheet>(CLOSED_SHEET)
   const cardRef = useRef<HTMLElement>(null)
   const inquiryId = inquiry.kind === "none" ? undefined : inquiry.id
 
   // 背の低い窓では `#app` が転がり、送りの位置しだいでカードが画面の外に出る。転がる祖先が無ければ何も動かない。
   useExternalSync(() => {
-    if (inquiryId !== undefined && phone) {
+    if (inquiryId !== undefined) {
       cardRef.current?.scrollIntoView({ block: "nearest" })
     }
-  }, [inquiryId, phone])
+  }, [inquiryId])
 
-  if (inquiry.kind === "none" || !phone) {
+  if (inquiry.kind === "none") {
     return undefined
   }
   const shown = sheet.kind !== "closed" && sheet.askId === inquiry.id ? sheet : CLOSED_SHEET

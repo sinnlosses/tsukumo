@@ -24,6 +24,7 @@ function renderLayout(
       outline="outline"
       dispatch="dispatch"
       inquiry="inquiry"
+      inquiryShown={false}
       voice="voice"
       sheet="sheet"
       map="map"

@@ -1,0 +1,122 @@
+/* 狭い画面（760px 以下）。上から本文・顔と吹き出し・入力欄の縦の1列にし、転がるのは本文だけにする（答え待ちのカードが無いあいだは、顔と吹き出しを本文の下端に重ねる。末尾の規則。背の低い窓は narrow-short.css で `#app` も転がす）。
+   頭はこの grid の外（画面のナビの中）にあり、`#app` の縦の flex（page-base.css の @media）がその残りの高さをこの grid に渡す。
+   サイドバーは出さない（行き先は頭の ≡ から開く面）。
+   顔と吹き出し・入力欄は中身なりの高さにし、段が足りないときに縮むのは答え待ちのカードの席だけにする（本文は 28px を残す）。
+   中央の列は箱を外し（`display: contents`）、本文・入力欄を顔と同じ1列に並べ直す。 */
+@media (max-width: 760px) {
+  .layout-grid {
+    flex: 1 1 0;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(28px, 1fr) auto auto auto;
+    gap: 0;
+    min-height: 0;
+    height: auto;
+  }
+  /* 雑談モードの3列の指定（上の `data-collapse-character`）は詳細度が上なので、狭い画面では1列に戻し直す。 */
+  .layout-grid[data-collapse-character="true"] {
+    grid-template-columns: 1fr;
+  }
+  /* 狭い画面は body の padding が 0 で、器が画面の端まである。背景を左右・下へ広げると画面の外へ出て、ページが横にも縦にもスクロールする。 */
+  .layout-ground::before {
+    inset: calc(-1 * var(--screen-nav-gap)) 0 0;
+  }
+  /* 雑談モードの顔は中央の列の入力欄の上に出るので、左の列は出さない。 */
+  .layout-grid[data-narrow-ground="true"] .layout-region.layout-left {
+    display: none;
+  }
+  .layout-center {
+    display: contents;
+  }
+  .layout-outline,
+  .layout-divider,
+  .layout-side,
+  .layout-sheet,
+  .layout-map {
+    display: none;
+  }
+  .layout-region.layout-main {
+    --region-padding: 14px;
+    order: 1;
+    padding: var(--region-padding) var(--space-lg);
+    border: none;
+    border-radius: 0;
+    background-color: transparent;
+  }
+  .layout-region.layout-left {
+    order: 2;
+  }
+  .layout-inquiry {
+    order: 3;
+  }
+  .layout-region.layout-dispatch {
+    order: 4;
+  }
+  /* overflow は両軸とも visible にする。片方の軸だけ visible だと auto に計算されてスクロールコンテナになり、中身由来の最小の高さ（min-height: auto）が消える。 */
+  .layout-region.layout-left,
+  .layout-region.layout-dispatch {
+    min-height: auto;
+    overflow: visible;
+  }
+  /* 入力欄の領域は余白・枠・角丸を持たず、入力欄の地と罫線が幅いっぱいに敷かれる。 */
+  .layout-region.layout-dispatch {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+  /* 顔と吹き出しの行は余白だけ持ち、背景の絵の上にそのまま置く。 */
+  .layout-region.layout-left {
+    padding: 0;
+  }
+  /* 札が無いあいだは余白も取らない。 */
+  .layout-inquiry {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: var(--gutter-region) var(--gutter-region) 0;
+  }
+  .layout-grid:not([data-inquiry-shown="true"]) .layout-inquiry {
+    display: none;
+  }
+  /* 答え待ちのカードが無いあいだは、立ち絵の段を本文の行の下端に重ねる層にし、本文を入力欄の上端まで伸ばす。
+     カードが出ている局面は上の行の並び（本文・顔と吹き出し・カード・入力欄）のまま。
+     `--phone-stage-overlap` は本文の末尾の余白（`.main-turns`）が読む、重なった立ち絵の段の高さ。
+     段の高さ `--layout-character-height` は `<ConversationLayout>` が段を測って器に書く。 */
+  .layout-grid:not([data-inquiry-shown="true"]) {
+    --phone-stage-overlap: var(--layout-character-height, 0px);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .layout-grid:not([data-inquiry-shown="true"]) .layout-region.layout-main {
+    grid-row: 1;
+    grid-column: 1;
+    scroll-padding-bottom: var(--phone-stage-overlap);
+  }
+  /* 重ねた段は押す操作を下の本文へ通す（押せる部品は `phone-balloon.css` と `phone/voice-bubble.css` が戻す）。
+     背の暗がりは段の上端より外へ伸ばすので、段は中身をはみ出させる。 */
+  .layout-grid:not([data-inquiry-shown="true"]) .layout-region.layout-left {
+    position: relative;
+    z-index: 2;
+    grid-row: 1;
+    grid-column: 1;
+    align-self: end;
+    overflow: visible;
+    pointer-events: none;
+  }
+  /* 段の背に、下から濃くなる暗がりを敷き、重なった本文の字を沈める。 */
+  .layout-grid:not([data-inquiry-shown="true"]) .layout-region.layout-left::before {
+    content: "";
+    position: absolute;
+    inset: -48px 0 0;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--ground) 70%, transparent) 45%,
+      color-mix(in srgb, var(--ground) 82%, transparent)
+    );
+  }
+  .layout-grid:not([data-inquiry-shown="true"]) .layout-region.layout-dispatch {
+    grid-row: 2;
+    grid-column: 1;
+  }
+}

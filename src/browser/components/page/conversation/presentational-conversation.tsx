@@ -31,9 +31,12 @@ import { VoiceBand } from "./components/voice-band/voice-band.tsx"
 
 type PresentationalConversationProps = {
   readonly chatMode: boolean
+  /** 答え待ちのカード（`<PendingAskCard>`）が何かを描くか。 */
+  readonly pendingAskCardShown: boolean
 }
 
 export function PresentationalConversation(props: PresentationalConversationProps): ReactElement {
+  const inquiryShown = !props.chatMode && props.pendingAskCardShown
   const layout = (
     <ConversationLayout
       main={props.chatMode ? <ChatView /> : <MainView />}
@@ -42,6 +45,7 @@ export function PresentationalConversation(props: PresentationalConversationProp
       outline={!props.chatMode && <ReportOutline />}
       dispatch={<Dispatch />}
       inquiry={!props.chatMode && <PendingAskCard />}
+      inquiryShown={inquiryShown}
       voice={!props.chatMode && <VoiceBand />}
       sheet={<RequestedTaskSheet listModeAvailable={!props.chatMode} />}
       map={!props.chatMode && <ArchitectureMapExpanded />}
