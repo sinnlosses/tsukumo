@@ -19,8 +19,8 @@
 - metadata の `difficulty`（`haiku`・`sonnet`・`opus`）・`loopable`（`Y`・`N`）: 板に出すだけで、おすすめの選びには使わない
 - metadata の `work_repo`（作業先。空でない文字列）: タスク一覧の作業先で絞る帯に使う
 - metadata の `importance`・`urgency`（`high`・`normal`・`low`。無い・表に無い値は `normal`）: おすすめの並びに使う
-- metadata の `draft`（`Y` のときだけエージェントが積んだドラフトの印）: 状態の「ドラフト」に使う
-- metadata の `from_draft`（空でない文字列のとき、振り返りで見つけて積んだ課題）: 振り返りの依頼文の印にだけ使い、値の中身は読まない
+- metadata の `draft`（`Y` のときだけエージェントが登録したドラフトの印）: 状態の「ドラフト」に使う
+- metadata の `from_draft`（空でない文字列のとき、振り返りで見つけて登録した課題）: 振り返りの依頼文の印にだけ使い、値の中身は読まない
 - `labels`: 字のまま並べるだけで、意味は解釈せず、並べ替え・絞り込み・色分けに使わない。属性とは別の欄
 - 本文: `description`・`acceptance_criteria`・`notes` を Beads の欄の順に、tsukumo が決めた見出しで並べる
 

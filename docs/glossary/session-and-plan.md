@@ -104,10 +104,10 @@
 ### プラン
 
 - **英語識別子**: `plan`
-- **定義**: 契約の段と枠（`Max 20x` / `Pro` など）。出どころは2つあり、**Claude Code 自身の控え
+- **定義**: 契約の段と枠（`Max 20x` / `Pro` など）。出どころは2つあり、**Claude Code 自身の記録
   （`CLAUDE_CONFIG_DIR`、無ければ `~` の `.claude.json` の `oauthAccount`）を先に見る**
 - **注記**: **SDK の `accountInfo()` が返す `subscriptionType` は契約の段と合わないことがある**
-  （Max の契約でも `"Claude Pro"` を返す実測がある）。控えは段（`claude_max`）と枠
+  （Max の契約でも `"Claude Pro"` を返す実測がある）。記録は段（`claude_max`）と枠
   （`default_claude_max_20x`）を別々に持つので、そちらから組み立てられるならそれを使い、
   **組み立てられないときだけ SDK の値へ落ちる**（決めるのは `src/server/session-driver/core/plan.ts`）。
   **知らない綴りは訳さない**（勝手な名前を付けると、画面の値が実態と違っていても気づけない）。
@@ -166,17 +166,17 @@
 - **注記**: **ユーザーの生の会話ログである**。扱いの制約は
   `docs/coding-standards.md`「会話内容の扱い」が正典。**SDK のイベントも同じ扱い**
 - **注記**: SDK で動かしても transcript は書かれる。**セッションの復元では、ここを正典として
-  読み直す**（`docs/requirements.md` 4.8。tsukumo 側にコピーは作らない。transcript に残らない入力の種類とターンの終わり方だけを「入力の控え」に持つ。以前の
+  読み直す**（`docs/requirements.md` 4.8。tsukumo 側にコピーは作らない。transcript に残らない入力の種類とターンの終わり方だけを「入力の記録」に持つ。以前の
   「もう読まない」はこの決定で覆った）
 - **避ける言い方**: ログ、履歴、JSONL（ファイル形式を指したいときだけ「JSONL」と言う）
 
-### 入力の控え
+### 入力の記録
 
 - **英語識別子**: `InputLedger`（置き場は `$TSUKUMO_HOME/input-ledger/<sessionId>.jsonl`。駆動の側で組むのは `InputLedgerIntake`、入力の種類は `LedgeredInputKind`）
 - **定義**: tsukumo が送った入力の種類（依頼・補足メッセージ・進みの差し込み）と、ターンの終わり方を、送った
   `SDKUserMessage` の `uuid` を鍵に持つ記録。組み直しは transcript に残らないこの2つをここから引く
 - **注記**: 持つのは uuid と決まった語だけで、本文は持たない（`docs/architecture/conversation-safety.md`
-  「会話内容と安全」）。控えの無い入力は、本文のラッパー（`<tsukumo-aside>`・`<tsukumo-progress>`）で見分ける
+  「会話内容と安全」）。記録の無い入力は、本文のラッパー（`<tsukumo-aside>`・`<tsukumo-progress>`）で見分ける
 - **避ける言い方**: 入力ログ、送信履歴、キャッシュ
 
 ### プロジェクトスラッグ

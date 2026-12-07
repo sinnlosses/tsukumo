@@ -30,7 +30,7 @@
 **`tasks-changed` は差分を運ぶ**（`TaskSummaryChange`: 変わった・増えた課題の全文 `upserted`、消えた ID `removed`、並びの `order`）。
 全件は `hello` の `SessionState.tasks` が持ち、差分はサーバの見張り（前回知らせた一覧と比べる）が作り、`advanceSessionState` が ID をキーに当てる。
 
-**`token-usage` は `events` フレームに積まない**（姿を変えず、行き先はサーバの記録だけ）。**`apiTrouble` が `none` の姿に `step-usage`・`token-usage` を畳むと、`advanceSessionState` は同じ参照を返す**（ブラウザの `receive` が参照の同一で早期終了できるように。他のモデル出力のイベントは畳み込みで姿を作る）。
+**`token-usage` は `events` フレームに登録しない**（姿を変えず、行き先はサーバの記録だけ）。**`apiTrouble` が `none` の姿に `step-usage`・`token-usage` を畳むと、`advanceSessionState` は同じ参照を返す**（ブラウザの `receive` が参照の同一で早期終了できるように。他のモデル出力のイベントは畳み込みで姿を作る）。
 
 **`state.model` は `init` を待たずに先回りで更新する**（`/model` を送ったそのターンの `init` はまだ古い
 モデルを返す）。`assistant` に乗る `local_command_run` の `args` が `MODEL_ALIASES`（「ClientCommand」）と完全一致する
@@ -39,9 +39,9 @@
 「design.md 2〜11章（約1000行へ締めたときに落とした経緯と実測）」）。`session.setModel` も同じ
 `model-changed` を使い、駆動が確定を待ってから出す（駆動を経るのでローカル echo の禁止には当たらない）。
 
-**`request` は文面だけでなく、添えた画像の控え（`images: string[]`）も運ぶ**（`docs/requirements.md`
+**`request` は文面だけでなく、添えた画像のコピー（`images: string[]`）も運ぶ**（`docs/requirements.md`
 4.10）。**原寸は載らない** — 原寸はモデルへ渡ったあとサーバのメモリの置き場（`prompt-image-shelf.ts`）に
-直近ぶんだけ残る。控えを作るのはブラウザ側で、**サーバは画像を加工しない**。
+直近ぶんだけ残る。コピーを作るのはブラウザ側で、**サーバは画像を加工しない**。
 
 **`character-changed` は、いま出しているパックの姿と一緒に全パックぶんの一覧（`packs`）を運ぶ。**
 **一覧だけの別のイベントにはしない**（契機が重なり、分けると片方を出し忘れたときに一覧と姿がずれる）。
@@ -118,7 +118,7 @@
   `timestamp` を各メッセージに載せて返す。アーカイブと文面で突き合わせない）。読めないメッセージの
   出来事は「分からない」に倒し、推し量らない
 - **組み直した出来事は `RestoredEvent`（出来事と、読めた時刻か「読めない」）で運び**、`applyRestoredEvents` が
-  順に畳む。読めた出来事で積んだ記録の `stamped` は `recovered`、読めなかった出来事のものは `restored` に
+  順に畳む。読めた出来事で登録した記録の `stamped` は `recovered`、読めなかった出来事のものは `restored` に
   写し替える。読めない出来事は直前に読めた時刻（まだ無ければ今）で畳む。流し直した時刻を記録に残すと、
   起こし直した直後のログが全部「いま」に見える
 
@@ -137,7 +137,7 @@
   受け取らない（別の部分の状態が要るときは入口が値にして渡す）
 - **またがるイベント**（`turn-finished`・`session-ended`・`conversation-cleared`）は
   `advanceSessionState` の1つの `case` で畳み、各部分は名前の付いた関数で反応を出す（入口の `applySessionEvent` は
-  それを呼んでから、吹き出しが出し始めた反応を記録に積む）
+  それを呼んでから、吹き出しが出し始めた反応を記録に登録する）
 - **テスト**は部分の reducer を直に呼ぶものを `test/shared/<機能>/` に置き、`session-advance-*.test.ts` には芯と、
   委ねていること・またがるイベントの効き方だけを残す
 
@@ -152,7 +152,7 @@
 「コマンドの受け手と手続きの置き方」。
 
 - `text` の上限は `MAX_PROMPT_TEXT_LENGTH`（`src/shared/contract/session.ts`）
-- `images` は**原寸と控えの対**（`PromptImage`。`src/shared/session-driver/prompt-image.ts` が正典）。値そのものは
+- `images` は**原寸とコピーの対**（`PromptImage`。`src/shared/session-driver/prompt-image.ts` が正典）。値そのものは
   `docs/requirements.md` 4.10 が正典。**1枚も無いのが普通**なので、field ごと省いた形も受け取って空に
   畳む。WebSocket の `maxPayload` は原寸が上限まで全部通る大きさにしてある
 - `PermissionMode` と `ModelAlias` の値の一覧は **`shared`（`src/shared/session/run-setting-value.ts`）に1つだけ

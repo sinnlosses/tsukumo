@@ -69,7 +69,7 @@
   枠1つぶんしか運ばない。枠ごとの使用率は下のプラン使用量が持つ）。`error` の付いた `assistant` の本文は今までどおり本文として扱う（出力の上限で切れた
   本物の本文のこともあり、Claude Code が作ったエラーの文面と見分ける印が無い）
 - **5時間枠・7日間枠・モデルごとの7日間枠の使用状況（プラン使用量）は、知らせを待たずに SDK へ取りに行く**。API は `Query` の `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true })`
-  で、Claude Code が自分のログインで `/usage` と同じ値を取ってくる（60秒以内の取り直しは Claude Code の控えで
+  で、Claude Code が自分のログインで `/usage` と同じ値を取ってくる（60秒以内の取り直しは Claude Code の記録で
   答える）。**tsukumo は認証情報を読まない**。プラン使用量の読みでは `skipBehaviors` を必ず `true` にする（手元の transcript の
   走査を起こさない）。走査させるのはトークン消費の見直しの問い合わせだけ（`docs/requirements/token-usage-review.md` 4.12）。名前のとおり実験中の API なので、呼ぶのは `sdk-` のアダプタ1本に閉じ、読めない形・
   失敗は「取れない」に畳む。運ぶのは5時間枠・7日間枠・モデルごとの7日間枠（名前つき・サーバが知らせた件数）の使用率・戻る時刻・取った時刻だけ（出し方は

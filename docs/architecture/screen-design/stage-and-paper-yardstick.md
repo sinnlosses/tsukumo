@@ -128,7 +128,7 @@
 - crystl.dev「Reviewing agent work」（https://crystl.dev/blog/reviewing-agent-work/ ）: 戻った人の問いは「終わったか・待たれているか／何が変わったか／判断の分かれ目／やり方は妥当か」の4つ。
 - NN/g「Status Trackers and Progress Updates」（https://www.nngroup.com/articles/status-tracker-progress-update/ ）: 過去の更新を日時つきで残し、最新の状態をいちばん見つけやすくする。
 
-手本の要点は、レポートとプログレスの見直しのために一次情報を読んだ調べ（リポジトリの外の手元の控え）から写した。Raycast の URL はその調べに無く、この文書を書いたときに開いて確かめていない。
+手本の要点は、レポートとプログレスの見直しのために一次情報を読んだ調べ（リポジトリの外の手元の記録）から写した。Raycast の URL はその調べに無く、この文書を書いたときに開いて確かめていない。
 
 ## 作り直す前の値
 

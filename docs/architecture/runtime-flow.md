@@ -31,7 +31,7 @@
    組み立てと重ねて先に起こす。起こしたセッションは `view-delivery.ts` の `connect` で `/ws` に繋ぐ
 6. `view-opening.ts` が終了のハンドラを登録し（`startup-order.ts`。タブを開く間に Ctrl-C を受けても claude の子プロセスを残さない）、
    起動したことと URL を出し、所在のファイルを書いてから、ホストのポートで
-   `http://127.0.0.1:<port>/?t=<token>` を開く（失敗しても続行）。期限切れの診断ログ・入力の控え・会話の画像は、
+   `http://127.0.0.1:<port>/?t=<token>` を開く（失敗しても続行）。期限切れの診断ログ・入力の記録・会話の画像は、
    画面を出すことに要らないので、知らせたあとに回して消す
 
 **起こし直し**（`session.switchCharacter` / `session.setChatMode` / `session.switchSession`）も、駆動を

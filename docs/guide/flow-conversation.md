@@ -85,7 +85,7 @@ sequenceDiagram
   participant server as ビューサーバ
   claude->>driver: question_brief（質問の添え書き。質問のときだけ）
   claude->>driver: canUseTool（許可要求）か PreToolUse の hook（AskUserQuestion）
-  driver->>driver: pending の列に積む
+  driver->>driver: pending の列に登録する
   driver-->>card: pending-changed（状態の pending に載る）
   card->>user: 許可・質問のカードを出す
   user->>card: ボタンか入力欄で答える（質問は問ごとに「任せる」も選べる）

@@ -30,7 +30,7 @@ tsukumo を1つ起こし、URL を出す（`--scene` で疑似セッションの
 **変更前を手元に作らない。** `git stash` で退避する方法は採らない——**stash の stack は他の作業ツリーと
 共有**なので、別のセッションの退避を取り違えうる。`git checkout` や手での書き戻しで一時的に変更前へ
 巻き戻す方法も採らない——戻し忘れると書きかけの変更を失うし、`dist/browser/` が変更前のまま残る
-（受け入れ側で `pnpm run build` を打ち直すことになる）。`serve-revision.ts` は取り出しに
+（レビュー側で `pnpm run build` を打ち直すことになる）。`serve-revision.ts` は取り出しに
 **一時 index**（`GIT_INDEX_FILE`）を使うので、**作業ツリーも index も `dist/browser/` も読むだけ**で
 済む。`node_modules` はいま居る作業ツリーのものを symlink で借りるので `pnpm install` も要らない
 （**`package.json` をまたいで比べるときだけ**この前提が崩れる。そのときは取り出し先で手で打つ）。

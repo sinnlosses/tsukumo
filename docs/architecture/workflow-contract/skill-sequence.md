@@ -11,7 +11,7 @@
 **ワークフローは、契約を満たす段の並び（schema 2 の `steps`）。** 並びの要素はスキルの全名か、ワークフロースクリプトの段の名前。エージェントは段が中で使う道具として並びに出さない。
 並びは線形で、近道・`loopable`・メインで行うのような分岐は並びで表さず、各段が「飛ばした」と返す。並びの中の並列は持たない（フェーズの中の並列は段の中で行う）。
 並びを読んで順に呼ぶのはワークフローのオーケストレーターで、tsukumo は並びを読まない。プログレスバーは今までどおりメインの `work_plan` で受ける。
-tsukumo が並びに課す縛りは「1つ以上」だけで、送り出しのスキルも並びの1つとして外せる。
+tsukumo が並びに課す縛りは「1つ以上」だけで、マージのスキルも並びの1つとして外せる。
 この節は schema 2 の契約で、`phase_result` と `work_plan` の `skippedPhases` は入っており、飛ばしたフェーズのプログレスバーでの描き方は `docs/architecture/display.md`「ワークプラン」に入っている。経緯と採らなかった案は `docs/architecture/adr/0030-workflow-as-skill-sequence.md`（置き換え先は `docs/architecture/adr/0045-workflow-script-orchestration.md`）。
 
 **部品（並びに差し込むスキル）の印・受け取るもの・返すものは `docs/architecture/workflow-contract/step-part.md` が持つ。** ここはその部品を並びに載せて走らせるオーケストレーターの側の決まりを書く。
@@ -70,7 +70,7 @@ tsukumo の `work_plan` が見るのは、呼び出しの中と呼び出しど�
 2. `step` が無く、呼んだ agent がワークフロースクリプトの写しにいれば、その agent の段（`PreToolUse` のフックが `agent_id` から引いて `step` に書き足す）
 3. どちらも無ければ、互換の `phase`・`count` と `delegatedRange` の範囲で解く（古い依頼文・`Agent` で委譲するワークフロー）。`step` と `phase` の両方があれば `step` を使う
 
-1体で複数の段を返す委譲先（実装役）は `step`（`impl-<n>`）を渡す。受け入れ・振り返り・独自の段の agent は1体が1段なので渡さない。
+1体で複数の段を返す委譲先（実装役）は `step`（`impl-<n>`）を渡す。レビュー・振り返り・独自の段の agent は1体が1段なので渡さない。
 
 - 受け付けた呼び出しは、`docs/architecture/workflow-contract/port-and-return.md`「プログレスバーの進め方」の条件でプログレスバーを動かす。`finished`・`skipped` は上の順で決まった段のプログレスバーのフェーズを済ませ（`skipped` は飛ばしたフェーズの印を付ける。上の「飛ばしたフェーズの印の決まり」）、`stopped` は動かさない。
   受け付けた呼び出しの `count` は「返却で知らされたフェーズの数」として、後の `work_plan` の範囲のフェーズの数の確定に使う。
@@ -85,7 +85,7 @@ tsukumo の `work_plan` が見るのは、呼び出しの中と呼び出しど�
   `phase_result` を呼ばない委譲先（古い plugin・計画だけの回）では、メインが `work_plan` でフェーズを進める（返却を受けたメインを縛る決まりは `docs/architecture/display/work-plan-host-rule.md`）
 - Beads の組み込みの欄に書く（題・本文・依存・状態など）
 
-tsukumo が読まないもの: 委譲の返却の本文、委譲先の `SendMessage` の通知、スキルの道具（着手の印・検証の見張り）、
+tsukumo が読まないもの: 委譲の返却の本文、委譲先の `SendMessage` の通知、スキルの道具（着手の登録・検証の見張り）、
 課題の本文の書式、委譲の依頼文、ファイルの置き場、ワークフローの設定ファイル（`.tw/config.toml`。見せて書くのは `docs/architecture/workflow-contract/config-and-beads.md`「設定コマンド」だけ）。
 ワークフローがフェーズをプログレスバーに出したければ、メインにこのツールを呼ばせる。
 

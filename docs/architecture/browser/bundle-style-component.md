@@ -116,9 +116,9 @@ class 名は用語集の語（`balloon` / `portrait` / `work-strip` など）を
 （`.character-layout .portrait`）、読み込み順ではなく詳細度で勝たせる。
 
 **既存の規則を `@container`・`@media` などの条件つきで上書きしたら、上書きした宣言を先に列挙し、戻す側（条件が外れる側）にも同じ数を書く。**
-上書きは1つ書くたびに戻しが要るのに、戻す側は見た目が崩れても気づきにくく、戻し忘れは受け入れまで残る。
+上書きは1つ書くたびに戻しが要るのに、戻す側は見た目が崩れても気づきにくく、戻し忘れはレビューまで残る。
 例: 縦に並ぶ規則を横の並びで上書きしたとき、`li + li` の `margin-top`・`box-sizing`・`align-items` の3宣言のうち
-`margin-top` だけを戻し、残り2つは受け入れで2回に分けて見つかった。
+`margin-top` だけを戻し、残り2つはレビューで2回に分けて見つかった。
 
 **テストの中では class 名が CSS に書いた綴りのまま届く**（`vitest.config.ts` の
 `css.modules.classNameStrategy: "non-scoped"`）。Vite の既定の CSS Modules の変換はブラウザに出す

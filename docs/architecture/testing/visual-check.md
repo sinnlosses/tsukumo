@@ -13,7 +13,7 @@
 （上の「E2E の走らせ方」。`pnpm run check` の最後の段の `pnpm run test:e2e`）
 まで。E2E のスクリーンショットは落ちた回と `E2E_UPDATE=1` の回だけ `/tmp/tsukumo-e2e/` に出て判定には使わないので、表示に関わる変更をしたら、
 次を確認してその結果を `evidence` に書く（`~/.claude/skills/task-model/WORKFLOW.md`
-「結果の書き方と知見の置き場」と `docs/workflow.md`「タスクを書くとき・受け入れるとき」）。
+「結果の書き方と知見の置き場」と `docs/workflow.md`「タスクを書くとき・レビューするとき」）。
 
 **fake driver（`TSUKUMO_DRIVER=fake`）で起こせる**ので、claude を起こさず（API を使わず）に
 下の手順を回せる（上の「テスト」）。
