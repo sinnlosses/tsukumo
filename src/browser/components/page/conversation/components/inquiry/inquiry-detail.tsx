@@ -9,12 +9,11 @@ import type {
   QuestionBriefFactBasis,
 } from "../../../../../../shared/session-driver/question-brief.ts"
 import { FIRST_NOTE_TEXT } from "../../../../../domain/first-note.ts"
+import { FigureLeaves } from "../../../../../features/report/figure-leaf-list.tsx"
 import {
   detailBlockClassName,
-  Markdown,
   QuestionPreviewMarkdown,
 } from "../../../../../features/report/markdown.tsx"
-import { reportSectionsMarkdown } from "../../../../../features/report/report-markdown.ts"
 import { Badge } from "../../../../ui/badge/badge.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
@@ -220,10 +219,6 @@ export function InquiryDetail(props: {
   readonly option: InquiryOptionRow
 }): ReactElement {
   const { option } = props
-  const figures =
-    option.figures.length === 0
-      ? ""
-      : reportSectionsMarkdown([{ heading: "", blocks: option.figures }], props.imageSource)
 
   return (
     <div
@@ -253,9 +248,9 @@ export function InquiryDetail(props: {
             <QuestionPreviewMarkdown text={option.preview} toolUseId={props.askId} />
           </div>
         )}
-        {figures !== "" && (
+        {option.figures.length > 0 && (
           <div className={clsx(detailBlockClassName, styles["detail-block"])}>
-            <Markdown text={figures} />
+            <FigureLeaves blocks={option.figures} imageSource={props.imageSource} />
           </div>
         )}
       </Surface>

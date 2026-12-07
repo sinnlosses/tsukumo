@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { Markdown } from "../../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
 import { firstFold } from "../../../../fixture/report-fold.ts"
-import { reportSectionsMarkdown } from "../../../../fixture/report-sections-markdown.ts"
 import { typedElement } from "../../../../typed-element.ts"
 
 afterEach(() => {
@@ -97,24 +96,11 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
   })
 
   it("見比べ（compare）は2つの側が見出しと箇条のまま残る", () => {
-    const text = reportSectionsMarkdown([
-      {
-        heading: "",
-        blocks: [
-          {
-            kind: "compare",
-            title: "",
-            relation: "versus",
-            sides: [
-              { kind: "points", heading: "変更前", points: ["架空の一", "架空の二"] },
-              { kind: "points", heading: "変更後", points: ["架空の三"] },
-            ],
-            fold: "",
-            aside: "",
-          },
-        ],
-      },
-    ])
+    const text =
+      '<div class="captioned"><div class="compare">' +
+      '<div class="compare-side"><div class="compare-heading">変更前</div><ul><li>架空の一</li><li>架空の二</li></ul></div>' +
+      '<div class="compare-side"><div class="compare-heading">変更後</div><ul><li>架空の三</li></ul></div>' +
+      '</div><div class="caption"><span class="caption-number">図1</span></div></div>'
     const { container } = render(<Markdown text={text} />)
 
     const sides = [...container.querySelectorAll("div.report-compare > div.report-compare-side")]
@@ -126,37 +112,14 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
   })
 
   it("名前のある list は、項目ごとに印・名前・説明が li の直下に並び、説明の inline の記法が効く", () => {
-    const text = reportSectionsMarkdown([
-      {
-        heading: "",
-        blocks: [
-          {
-            kind: "list",
-            style: "check",
-            items: [
-              {
-                label: "架空の名前",
-                text: "架空の **説明**",
-                done: true,
-                source: "",
-                branch: "",
-                branchTone: "warn",
-              },
-              {
-                label: "",
-                text: "架空の説明だけ",
-                done: false,
-                source: "",
-                branch: "",
-                branchTone: "warn",
-              },
-            ],
-            fold: "",
-            aside: "",
-          },
-        ],
-      },
-    ])
+    const text = [
+      '<div class="labeled-list">',
+      "",
+      '- [x] <span class="list-label">架空の名前</span><span class="list-text">架空の **説明**</span>',
+      '- [ ] <span class="list-label"></span><span class="list-text">架空の説明だけ</span>',
+      "",
+      "</div>",
+    ].join("\n")
     const { container } = render(<Markdown text={text} />)
 
     // CSS が li を subgrid にして名前と説明の列を揃えるので、この3つが li の直下に無いと列が崩れる。

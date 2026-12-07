@@ -5,7 +5,6 @@ import { graphFoldDrawingOf } from "../../../../../src/browser/features/report/d
 import { graphFoldFigure } from "../../../../../src/browser/features/report/domain/graph-fold.ts"
 import { graphLegendItemsOf } from "../../../../../src/browser/features/report/domain/report-graph-markdown.ts"
 import { reportImageProps } from "../../../../../src/shared/report/report-image-markdown.ts"
-import { graphMarkdown } from "../../../../fixture/report-markdown.ts"
 
 const graphOf = (source: string) => ({
   kind: "graph" as const,
@@ -57,12 +56,6 @@ describe("graphDrawingOf", () => {
     const drawing = graphDrawingOf(graphOf("甲 -> 乙\n甲 -> 丙"))
 
     expect(drawing.kind).toBe("mermaid")
-  })
-
-  it("選び方は Markdown の組み立てと同じ（連鎖は card-chain、折り返しは data-graph、他は mermaid のフェンス）", () => {
-    expect(graphMarkdown("甲 -> 乙")).toContain("card-chain")
-    expect(graphMarkdown(LONG)).toContain("data-graph")
-    expect(graphMarkdown("甲 -> 乙\n甲 -> 丙")).toContain("```mermaid")
   })
 })
 

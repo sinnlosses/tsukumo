@@ -1,4 +1,4 @@
-// `graph` の塊を mermaid の flowchart のソースと凡例にする。配色（群の地・色の目印・戻り道）の規則もここが持つ。
+// `graph` の塊を mermaid の flowchart のソースと凡例の項目にする。配色（群の地・色の目印・戻り道）の規則もここが持つ。
 
 import {
   readGraphSource,
@@ -8,7 +8,6 @@ import {
   type GraphTone,
 } from "../../../../shared/report/graph-source.ts"
 import type { ReportGraph } from "../../../../shared/report/report-block-diagram.ts"
-import { htmlInline } from "../../../../shared/report/report-inline-markdown.ts"
 
 /**
  * 書き手の名前はエッジを結ぶためだけに使い、ソースの ID は `n0`, `n1` … を振る（`end` などの予約語を避ける）。
@@ -174,23 +173,6 @@ export function graphLegendItemsOf(
       : []),
     ...block.legend.map(({ tone, label }): GraphLegendItem => ({ kind: "tone", tone, label })),
   ]
-}
-
-/** `withShapes` が偽なら形の見本を出さない（形を描き分けないカードの連鎖の凡例）。 */
-export function graphLegendMarkdown(block: ReportGraph, withShapes = true): string {
-  const items = graphLegendItemsOf(block, withShapes).map((item) => {
-    switch (item.kind) {
-      case "shape":
-        return `<span class="graph-legend-item"><span class="graph-legend-shape graph-legend-shape-${item.shape}" aria-hidden="true"></span>${item.label}</span>`
-      case "change":
-        return `<span class="graph-legend-item"><span class="graph-legend-swatch graph-legend-${item.change}" aria-hidden="true"></span>${item.label}</span>`
-      case "return":
-        return `<span class="graph-legend-item"><span class="graph-legend-swatch graph-legend-return" aria-hidden="true"></span>${item.label}</span>`
-      case "tone":
-        return `<span class="graph-legend-item"><span class="graph-legend-swatch graph-legend-tone-${item.tone}" aria-hidden="true"></span>${htmlInline(item.label)}</span>`
-    }
-  })
-  return items.length === 0 ? "" : `<div class="graph-legend">${items.join("")}</div>`
 }
 
 /** 群ごとの地の色の番号（1〜）。色の目印のある群は数えず 0。 */

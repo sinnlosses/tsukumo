@@ -4,7 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { Markdown } from "../../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
 import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
-import { reportSectionsMarkdown } from "../../../../fixture/report-sections-markdown.ts"
+import { captionedFigureMarkdown } from "../../../../fixture/report-markdown.ts"
 import { typedElement } from "../../../../typed-element.ts"
 
 beforeAll(async () => {
@@ -16,6 +16,13 @@ afterEach(() => {
 })
 
 const SHELF = { kind: "shelved", toolUseId: "fictional-report", sizes: [], unshelved: [] } as const
+
+const AFTER_SRC = "/report-image/fictional-report/%E6%9E%B6%E7%A9%BA%2Fafter.png"
+
+const PLAIN_IMAGE_MARKDOWN = captionedFigureMarkdown(
+  '<img src="/report-image/fictional-report/%E6%9E%B6%E7%A9%BA.png" alt="">',
+  "架空",
+)
 
 describe("Markdown（image の塊の画像）", () => {
   const MISSING_SELECTOR = 'span[role="img"].report-image-missing'
@@ -32,21 +39,7 @@ describe("Markdown（image の塊の画像）", () => {
 
   it("棚の画像は起動トークンを付けて読み、説明の1行が図の名前になって alt では繰り返さない", () => {
     withPageToken(() => {
-      const text = reportSectionsMarkdown([
-        {
-          heading: "",
-          blocks: [
-            {
-              kind: "image",
-              path: "架空/after.png",
-              caption: "架空の画面",
-              notes: [],
-              fold: "",
-              aside: "",
-            },
-          ],
-        },
-      ])
+      const text = captionedFigureMarkdown(`<img src="${AFTER_SRC}" alt="">`, "架空の画面")
       const { container } = render(<Markdown text={text} />)
 
       const image = typedElement(
@@ -64,21 +57,21 @@ describe("Markdown（image の塊の画像）", () => {
 
   it("notes は画像の横に番号つきで並び、読めなかった画像でも札の横に並ぶ", () => {
     withPageToken(() => {
-      const text = reportSectionsMarkdown([
-        {
-          heading: "",
-          blocks: [
-            {
-              kind: "image",
-              path: "架空/after.png",
-              caption: "架空の画面",
-              notes: ["架空の1つ目 `code`", "架空の2つ目"],
-              fold: "",
-              aside: "",
-            },
-          ],
-        },
-      ])
+      const noteItems = [
+        ["1", "架空の1つ目 <code>code</code>"],
+        ["2", "架空の2つ目"],
+      ]
+        .map(
+          ([number = "", note = ""]) =>
+            `<li><span class="image-note-number" aria-hidden="true">${number}</span>` +
+            `<span class="image-note-text">${note}</span></li>`,
+        )
+        .join("")
+      const text = captionedFigureMarkdown(
+        `<div class="image-notes"><img src="${AFTER_SRC}" alt=""><ol class="image-note-list">${noteItems}</ol></div>`,
+        "架空の画面",
+        { fit: false },
+      )
       const { container } = render(<Markdown text={text} />)
 
       const notes = container.querySelector("div.report-image-notes")
@@ -116,15 +109,7 @@ describe("Markdown（image の塊の画像）", () => {
   })
 
   it("読めなかった画像は「出せない」の札に替わる", () => {
-    const text = reportSectionsMarkdown([
-      {
-        heading: "",
-        blocks: [
-          { kind: "image", path: "架空.png", caption: "架空", notes: [], fold: "", aside: "" },
-        ],
-      },
-    ])
-    const { container } = render(<Markdown text={text} />)
+    const { container } = render(<Markdown text={PLAIN_IMAGE_MARKDOWN} />)
 
     fireEvent.error(typedElement(container.querySelector("img"), HTMLImageElement, "画像"))
 
@@ -387,15 +372,7 @@ describe("Markdown（image の塊の画像）", () => {
     const ZOOM_NAME = "この画像を拡大"
 
     function renderImage(): HTMLElement {
-      const text = reportSectionsMarkdown([
-        {
-          heading: "",
-          blocks: [
-            { kind: "image", path: "架空.png", caption: "架空", notes: [], fold: "", aside: "" },
-          ],
-        },
-      ])
-      return render(<Markdown text={text} />).container
+      return render(<Markdown text={PLAIN_IMAGE_MARKDOWN} />).container
     }
 
     function zoomButton(container: HTMLElement): HTMLElement {

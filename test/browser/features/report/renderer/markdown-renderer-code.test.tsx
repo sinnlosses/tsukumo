@@ -5,10 +5,9 @@ import {
   CodeFence,
   Markdown,
 } from "../../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
-import { encodeMarks } from "../../../../../src/shared/report/code-mark.ts"
+import { marksToken } from "../../../../../src/shared/report/code-mark.ts"
 import { UNREADABLE_FILE_EXCERPT } from "../../../../../src/shared/repository/file-excerpt.ts"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
-import { reportSectionsMarkdown } from "../../../../fixture/report-sections-markdown.ts"
 import { stubRepositoryFileLink } from "../../../../fixture/repository-file-link.tsx"
 import { typedElement } from "../../../../typed-element.ts"
 
@@ -104,7 +103,7 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
 
   it("info の末尾の marks= の語はファイル名に混ざらず、印の行として描かれる", () => {
     const marks = [{ lines: "1", label: "架空の印" }]
-    const token = encodeMarks(marks)
+    const token = `marks=${marksToken(marks)}`
     const { container } = render(<Markdown text={`\`\`\`ts src/a.ts ${token}\na\nb\n\`\`\``} />)
 
     const title = codeTitle(container)?.textContent
@@ -133,7 +132,7 @@ describe("Markdown（code の marks）", () => {
   const fenceWith = (
     sourceLines: readonly string[],
     marks: readonly { lines: string; label: string }[],
-  ): string => `\`\`\`ts ${encodeMarks(marks)}\n${sourceLines.join("\n")}\n\`\`\``
+  ): string => `\`\`\`ts marks=${marksToken(marks)}\n${sourceLines.join("\n")}\n\`\`\``
 
   it("印の行だけに印の地が付き、ラベルは塊の下に行の範囲と並ぶ", () => {
     const { container } = render(
@@ -153,25 +152,6 @@ describe("Markdown（code の marks）", () => {
     ])
     expect(rows[0]?.textContent).toBe("const v1 = 1")
     expect(container.querySelector("[role='list']")?.textContent).toBe("2–3 行架空の印")
-  })
-
-  it("言語が空の塊でも、report の塊から組んだ marks は印の行として届く", () => {
-    const block = {
-      kind: "code",
-      language: "",
-      path: "",
-      source: "a\nb\n",
-      marks: [{ lines: "2", label: "架空の印" }],
-      fold: "",
-      aside: "",
-    } as const
-    const { container } = render(
-      <Markdown text={reportSectionsMarkdown([{ heading: "", blocks: [block] }])} />,
-    )
-
-    const [first, second] = codeRows(container)
-    expect(first?.className).not.toBe(second?.className)
-    expect(container.querySelector("[role='list']")?.textContent).toBe("2 行架空の印")
   })
 
   it("始まりの行が分かる塊も、印の地は塊の中の行に付き、ラベルは行番号の列と同じ数で出る", async () => {

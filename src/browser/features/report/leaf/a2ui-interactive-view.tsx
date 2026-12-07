@@ -6,7 +6,6 @@ import { type ReactElement, useSyncExternalStore } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
-import { partViewPath } from "../../../../shared/report/table-view.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import {
   type FilterBadge,
@@ -15,6 +14,7 @@ import {
   type TableSort,
   visibleRowOrder,
 } from "../domain/a2ui-table-view.ts"
+import { partViewPath } from "../domain/table-view.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./leaf.module.css"
 import { TableFigure } from "./table-leaf.tsx"

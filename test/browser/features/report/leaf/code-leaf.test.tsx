@@ -1,12 +1,8 @@
-import { act, cleanup, fireEvent } from "@testing-library/react"
+import { act, cleanup, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import {
-  newLeafHtml,
-  oldLeafHtml,
-  renderDirectLeaf,
-} from "../../../../fixture/direct-leaf-compare.tsx"
+import { newLeafHtml, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -44,56 +40,18 @@ function pair(overrides: Partial<Fields>) {
   }
 }
 
-function both(overrides: Partial<Fields>) {
-  const { block, part } = pair(overrides)
-  return { fresh: newLeafHtml(block, part), old: oldLeafHtml(block) }
-}
-
 const LONG_SOURCE = Array.from(
   { length: 30 },
   (_, index) => `const v${String(index)} = ${String(index)}`,
 ).join("\n")
 
 describe("Code の部品", () => {
-  it.each([
-    ["言語つき", { language: "ts" }],
-    ["言語が空でパスなし", { language: "" }],
-    ["言語が空でパスあり（text で埋める）", { language: "", path: "src/架空.ts" }],
-    ["ファイル名つき", { language: "ts", path: "src/架空.ts" }],
-    ["印つき", { source: LONG_SOURCE, marks: [{ lines: "2-3", label: "架空の印" }] }],
-    ["印つきでファイル名つき", { path: "src/架空.ts", marks: [{ lines: "1", label: "架空" }] }],
-    ["diff", { language: "diff", source: "-const a = 1\n+const a = 2\n context\n" }],
-    ["shell のコマンドと出力", { language: "bash", source: "$ pnpm run check\nok 1.2s\n" }],
-    ["shell でコマンドの無い塊", { language: "bash", source: "ok 1.2s\n" }],
-    ["色の字", { language: "text", source: "#0a84ff" }],
-    ["未登録の言語", { language: "foo", source: "架空の文\n2行目" }],
-    ["原文が空", { source: "" }],
-    ["fold つき", { fold: "架空の畳み" }],
-    ["aside つき", { aside: "架空の欄外注" }],
-    ["fold と aside の両方", { fold: "架空の畳み", aside: "架空の欄外注" }],
-    ["図の言語の mermaid", { language: "mermaid", source: "sequenceDiagram\n  A->>B: 架空" }],
-    [
-      "図の言語でパスつき",
-      { language: "mermaid", path: "src/架空.md", source: "sequenceDiagram\n  A->>B: 架空" },
-    ],
-    [
-      "言語が空で印だけ（text で埋める）",
-      { language: "", source: LONG_SOURCE, marks: [{ lines: "2", label: "架空の印" }] },
-    ],
-    ["言語が空白だけでパスあり", { language: "  ", path: "src/架空.ts" }],
-    ["空白を含むパス", { path: "src/架空 の 名前.ts" }],
-    ["前後に空白のあるパス", { path: "  src/架空.ts  " }],
-    ["言語に空白の続きがある", { language: "ts 余り", path: "src/架空.ts" }],
-    ["パスが空白だけ", { path: "   " }],
-  ] as const satisfies readonly (readonly [string, Partial<Fields>])[])(
-    "%s が旧い描画と一致する",
-    (_name, overrides) => {
-      const { fresh, old } = both(overrides)
+  it("パスは前後の空白を除いて帯の題に出し、言語が空でも原文を描く", () => {
+    const container = renderLeaf({ language: "", path: "  src/架空 の 名前.ts  " })
 
-      expect(fresh).toBe(old)
-      expect(fresh).not.toBe("")
-    },
-  )
+    expect(screen.getByText("src/架空 の 名前.ts")).toBeDefined()
+    expect(container.textContent).toContain("const a = 1")
+  })
 
   it("原文の全行が textContent に残る", () => {
     const text = renderLeaf({ source: LONG_SOURCE }).textContent
@@ -107,7 +65,8 @@ describe("Code の部品", () => {
       { lines: "1", label: "架空A" },
       { lines: "3", label: "架空B" },
     ]
-    const { fresh } = both({ marks, source: "const a = 1\nconst b = 2\nconst c = 3\n" })
+    const { block, part } = pair({ marks, source: "const a = 1\nconst b = 2\nconst c = 3\n" })
+    const fresh = newLeafHtml(block, part)
 
     expect(marks.filter((mark) => !fresh.includes(mark.label))).toEqual([])
   })

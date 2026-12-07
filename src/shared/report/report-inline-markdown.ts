@@ -1,7 +1,7 @@
 // 塊の文字を Markdown か HTML の中へ埋めるときの逃がし方。
 //
 // Markdown に埋める文字は行頭の塊の記法と `<` を逃がして改行を畳み、許すのはインラインの記法（inline code・太字・リンク）だけにする。
-// HTML に埋める文字は HTML として逃がし、Markdown の記法は効かせない。ただし `htmlInlineWithCode` は inline code だけ `code` 要素にする。
+// HTML に埋める文字は HTML として逃がし、Markdown の記法は効かせない。
 
 import { escapeHtml } from "../utils/escape-html.ts"
 import { foldInlineMarks } from "./inline-mark.ts"
@@ -40,11 +40,6 @@ export function plainInlineMarkdown(text: string): string {
   )
 }
 
-/** 二重引用符で囲む HTML 属性の値に埋める1行の文字。`htmlInline` が `"` も逃がすのでそのまま使える。 */
-export function htmlAttribute(text: string): string {
-  return htmlInline(text)
-}
-
 /**
  * フェンスで囲む。フェンスは中身に出てくるバッククォートの並びより長くする（中身で閉じないように）。
  */
@@ -73,27 +68,13 @@ export function markdownInline(text: string): string {
   )
 }
 
-/**
- * HTML の中に埋める1行の文字。`htmlInline` と同じく逃がし、inline code だけは `code` 要素にする
- * （HTML の中では Markdown の inline code が効かないため）。
- */
-export function htmlInlineWithCode(text: string): string {
-  return htmlInlineSegments(text)
-    .map((segment) =>
-      segment.kind === "code"
-        ? `<code>${escapeHtml(segment.value)}</code>`
-        : escapeHtml(segment.value),
-    )
-    .join("")
-}
-
 /** 1行の字を、inline code の外（`text`）と中（`code`）に分けたもの。逃がす前の字で、空の字は含まない。 */
 export type HtmlInlineSegment = {
   readonly kind: "text" | "code"
   readonly value: string
 }
 
-/** {@link htmlInlineWithCode} と同じ畳み方で、字を `code` とそれ以外に分ける（HTML の文字にはしない）。 */
+/** `plainInline` と同じく改行を畳み、行内の印を素の字にして、字を `code` とそれ以外に分ける（HTML の文字にはしない）。 */
 export function htmlInlineSegments(text: string): readonly HtmlInlineSegment[] {
   const flat = foldInlineMarks(text).replace(/\s+/g, " ").trim()
   const { segments, last } = [...flat.matchAll(CODE_SPAN)].reduce<{

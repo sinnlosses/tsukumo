@@ -1,13 +1,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import { tableCellTexts } from "../../../../../src/browser/features/report/domain/table-view.ts"
 import { TableFigure } from "../../../../../src/browser/features/report/leaf/table-leaf.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import { tableCellTexts } from "../../../../../src/shared/report/table-view.ts"
 import {
   newLeafHtml,
-  oldLeafHtml,
   PLAIN_LEAF_VALUE,
   renderDirectLeaf,
 } from "../../../../fixture/direct-leaf-compare.tsx"
@@ -46,9 +45,9 @@ function pair(rows: TablePart["rows"], fields: TableFields = {}) {
   return { block: { kind: "table", ...base } as const, part }
 }
 
-function both(rows: TablePart["rows"], fields: TableFields = {}) {
+function leafHtml(rows: TablePart["rows"], fields: TableFields = {}): string {
   const { block, part } = pair(rows, fields)
-  return { fresh: newLeafHtml(block, part), old: oldLeafHtml(block) }
+  return newLeafHtml(block, part)
 }
 
 const SIMPLE: TablePart["rows"] = [
@@ -62,89 +61,123 @@ const MANY: TablePart["rows"] = Array.from({ length: 12 }, (_, index) => [
 ])
 
 describe("Table の部品", () => {
-  it.each<[string, TablePart["rows"], TableFields]>([
-    ["素の字の表", SIMPLE, {}],
-    ["題つき", SIMPLE, { title: "架空の題" }],
-    ["題の inline code", SIMPLE, { title: "架空の `a.ts` の題" }],
+  it("数だけの列は右に揃えて棒を置き、数でない字が混じる列は左に揃える", () => {
+    const { container } = renderPart(
+      pair(
+        [
+          ["架空のA", "1,200", "約3"],
+          ["架空のB", "300", "5"],
+        ],
+        { columns: ["名前", "件数", "備考"] },
+      ).part,
+    )
+    const [head, ...body] = tableShapeOf(container.innerHTML).tables[0] ?? []
+
+    expect(head?.cells.map((cell) => cell.align)).toEqual(["left", "right", "left"])
+    expect(
+      body.map((row) => row.cells.map((cell) => cell.marks.includes("report-cell-bar"))),
+    ).toEqual([
+      [false, true, false],
+      [false, true, false],
+    ])
+  })
+
+  it.each<[string, TablePart["rows"]]>([
     [
-      "数だけの列と数でない列",
-      [
-        ["架空のA", "1,200", "約3"],
-        ["架空のB", "300", "5"],
-      ],
-      { columns: ["名前", "件数", "備考"] },
-    ],
-    [
-      "負の数がある列は棒を出さない",
+      "負の数がある列",
       [
         ["架空のA", "-1"],
         ["架空のB", "5"],
       ],
-      {},
     ],
-    ["行が 1 つなら棒を出さない", [["架空のA", "10"]], {}],
+    ["行が 1 つの表", [["架空のA", "10"]]],
     [
-      "最大値が 0 の列は棒を出さない",
+      "最大値が 0 の列",
       [
         ["架空のA", "0"],
         ["架空のB", "0"],
       ],
-      {},
     ],
-    [
-      "状態のセルと凡例",
-      [
-        ["架空のA", { status: "ok", text: "良好" }],
-        ["架空のB", { status: "warn", text: "" }],
-        ["架空のC", { status: "ng", text: "不良 `x`" }],
-        ["架空のD", "状態なし"],
-      ],
-      { columns: ["名前", "状態"] },
-    ],
-    [
-      "変わったセル",
-      [
-        ["架空のA", { from: "3", to: "5" }],
-        ["架空のB", { from: "`a`", to: "**b**" }],
-      ],
-      {},
-    ],
-    [
-      "札（7 種は 6 種目以降が tag-none）",
-      ["a", "b", "c", "d", "e", "f", "g"].map((tag) => ["架空", { tag }]),
-      {},
-    ],
-    ["強調の行", [{ cells: ["架空のA", "10"], emphasis: true }, ["架空のB", "5"]], {}],
-    ["強調の列", SIMPLE, { emphasisColumn: 1 }],
-    [
-      "強調の列と強調の行が重なる",
-      [{ cells: ["架空のA", "10"], emphasis: true }, ["架空のB", "5"]],
-      { emphasisColumn: 0 },
-    ],
-    ["rest", SIMPLE, { rest: "ほか 3 件は `x.ts` に省略" }],
-    ["fold", SIMPLE, { fold: "架空の畳み" }],
-    ["fold と題と欄外注", SIMPLE, { fold: "架空の畳み", title: "架空の題", aside: "架空の欄外注" }],
-    ["欄外注", SIMPLE, { aside: "架空の欄外注" }],
-    ["行が 10 を超える表", MANY, {}],
-    [
-      "セルの太字・inline code・リンク",
-      [
+  ])("%s には棒を置かない", (_, rows) => {
+    expect(leafHtml(rows)).not.toContain("report-cell-bar")
+  })
+
+  it("状態のセルは記号と語を描き、表で使った状態だけを凡例に並べる", () => {
+    const { container } = renderPart(
+      pair(
+        [
+          ["架空のA", { status: "ok", text: "良好" }],
+          ["架空のB", { status: "warn", text: "" }],
+          ["架空のD", "状態なし"],
+        ],
+        { columns: ["名前", "状態"] },
+      ).part,
+    )
+    const legend = container.querySelector(".report-table-status-legend")?.textContent ?? ""
+
+    expect(
+      [...container.querySelectorAll("tbody tr")].map((row) => row.lastElementChild?.textContent),
+    ).toEqual(["✓良好", "！要注意", "状態なし"])
+    expect([legend.includes("OK"), legend.includes("要注意"), legend.includes("NG")]).toEqual([
+      true,
+      true,
+      false,
+    ])
+  })
+
+  it("札は 5 種まで色を分け、6 種目からは色を付けない", () => {
+    const html = leafHtml(["a", "b", "c", "d", "e", "f", "g"].map((tag) => ["架空", { tag }]))
+
+    expect(html.match(/report-tag-(\d|none)/g)).toEqual([
+      "report-tag-1",
+      "report-tag-2",
+      "report-tag-3",
+      "report-tag-4",
+      "report-tag-5",
+      "report-tag-none",
+      "report-tag-none",
+    ])
+  })
+
+  it("強調の行は1列目にだけ印を置く", () => {
+    const { container } = renderPart(
+      pair([{ cells: ["架空のA", "10"], emphasis: true }, ["架空のB", "5"]]).part,
+    )
+
+    expect(
+      [...container.querySelectorAll("tbody tr")].map(
+        (row) => row.querySelectorAll("[class*='report-row-emphasis-mark']").length,
+      ),
+    ).toEqual([1, 0])
+  })
+
+  it("rest は表の下に、inline code を code の要素で描いて出す", () => {
+    const { container } = renderPart(pair(SIMPLE, { rest: "ほか 3 件は `x.ts` に省略" }).part)
+    const rest = container.querySelector(".report-table-rest")
+
+    expect(rest?.textContent).toBe("ほか 3 件は x.ts に省略")
+    expect(rest?.querySelector("code")?.textContent).toBe("x.ts")
+  })
+
+  it("セルの太字・inline code・リンクを要素で描く", () => {
+    const { container } = renderPart(
+      pair([
         ["**架空**の `a.ts`", "[リンク](https://example.com)"],
         ["架空のB", "5"],
-      ],
-      {},
-    ],
-  ])("%s は旧い描き方と同じ区画・行・セルの字・揃え・印", (_, rows, fields) => {
-    const { fresh, old } = both(rows, fields)
+      ]).part,
+    )
+    const [name, link] = container.querySelectorAll("tbody tr:first-child td")
 
-    expect(tableShapeOf(fresh)).toEqual(tableShapeOf(old))
+    expect(name?.querySelector("strong")?.textContent).toBe("架空")
+    expect(name?.querySelector("code")?.textContent).toBe("a.ts")
+    expect(link?.querySelector("a")?.getAttribute("href")).toBe("https://example.com")
   })
 
   it("強調の列は見出しと各データセルに印を1つずつ置き、欄を書かない表には置かない", () => {
     const marks = (html: string) => html.match(/column-emphasis-mark/g)?.length ?? 0
 
-    expect(marks(both(SIMPLE, { emphasisColumn: 1 }).fresh)).toBe(3)
-    expect(marks(both(SIMPLE).fresh)).toBe(0)
+    expect(marks(leafHtml(SIMPLE, { emphasisColumn: 1 }))).toBe(3)
+    expect(marks(leafHtml(SIMPLE))).toBe(0)
   })
 
   it("10 行を超える表は 10 行で切り、「ほか n 件」を押すと全行が出る", () => {

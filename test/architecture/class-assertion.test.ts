@@ -49,7 +49,7 @@ const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
   "test/browser/components/page/token-usage/presentational-token-usage.test.tsx": 6,
   "test/browser/features/current-work/current-work-detail.test.tsx": 11,
   "test/browser/features/current-work/current-work.test.tsx": 9,
-  "test/browser/features/report/renderer/markdown-renderer-code.test.tsx": 6,
+  "test/browser/features/report/renderer/markdown-renderer-code.test.tsx": 5,
   "test/browser/features/report/renderer/markdown-renderer-html.test.tsx": 1,
   "test/browser/features/report/renderer/markdown-renderer-image.test.tsx": 4,
   "test/browser/features/report/renderer/markdown-renderer-link.test.tsx": 2,

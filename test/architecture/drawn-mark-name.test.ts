@@ -9,7 +9,7 @@ import {
 } from "../../src/shared/report/report-notation.ts"
 import { listSourceFiles, SRC_ROOT } from "./source-file.ts"
 
-const SCANNED_DIRECTORIES = ["shared/report", "browser/features/report/domain"] as const
+const SCANNED_DIRECTORIES = ["shared/report"] as const
 
 // 読むのは `class="…"` の属性値に直に書いた語だけ。
 // 定数に置いて `${…}` で差し込む語や、`${…}` で組む名前は静的に決まらないので見ない。

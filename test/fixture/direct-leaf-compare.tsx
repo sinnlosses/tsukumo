@@ -1,13 +1,11 @@
-// 内容部品を直接描く部品の出力を、図の部品を質問の添え書きと同じ `reportSectionsMarkdown` で Markdown にして `Markdown` で描いた出力と突き合わせる道具。
-// 空白だけの違い（Markdown の改行の文字）は畳んで比べる。
+// 内容部品を面の外で直接描き、出力の HTML を比べやすい形に畳む道具。
+// 空白だけの違いと、属性の並びと、描くたびに振り直す id は畳む。
 
 import { cleanup, render, type RenderResult } from "@testing-library/react"
 
 import { directLeafElement } from "../../src/browser/features/report/leaf/direct-leaf-view.tsx"
-import { Markdown } from "../../src/browser/features/report/renderer/markdown-renderer.tsx"
-import { reportSectionsMarkdown } from "../../src/browser/features/report/report-markdown.ts"
 import type { A2uiReportComponent } from "../../src/shared/report/a2ui-report-catalog.ts"
-import type { FigureBlock, LeafComponent } from "../../src/shared/report/report-block.ts"
+import type { LeafComponent } from "../../src/shared/report/report-block.ts"
 import type { ReportImageSource } from "../../src/shared/report/report-image-markdown.ts"
 import { type LeafValue, reportLeafLayoutOf } from "../../src/shared/report/report-leaf-value.ts"
 
@@ -19,7 +17,7 @@ function sectionOf<Block extends LeafComponent>(block: Block) {
 }
 
 /**
- * 表の系統で、直接描く側だけが持つ意匠の違い（旧い Markdown の経路は `Badge` を出せない）を畳む。
+ * 表の系統の `Badge` の包みと土台の class を畳み、記法の class だけの形にする。
  * 要素の入れ子と字の割れ方は変えない（包みの外し方は子をそのまま親へ移すだけ）。
  */
 function foldIntendedDifferences(html: string): string {
@@ -105,16 +103,6 @@ function readRendered(container: HTMLElement): Rendered {
   return rendered
 }
 
-function renderOld(block: FigureBlock, imageSource: ReportImageSource): Rendered {
-  const text = reportSectionsMarkdown(sectionOf(block), imageSource)
-  const { container } = render(
-    <div data-report-region="section">
-      <Markdown text={text} />
-    </div>,
-  )
-  return readRendered(container)
-}
-
 function renderNew(
   block: LeafComponent,
   part: A2uiReportComponent,
@@ -150,32 +138,11 @@ export function renderDirectLeaf(
   return render(<div data-report-region="section">{leaf}</div>)
 }
 
-/** 図の部品を Markdown にして描いたもの（欄の直接の子）の `innerHTML`。 */
-export function oldLeafHtml(
-  block: FigureBlock,
-  imageSource: ReportImageSource = NO_IMAGES,
-): string {
-  return renderOld(block, imageSource).html
-}
-
-/** 新しい描画（部品が直接描く）の `innerHTML`。`part` は `block` と同じ中身の部品。 */
+/** 部品が直接描いたものの `innerHTML`。値は `block` 1つだけの節から求める。`part` は `block` と同じ中身の部品。 */
 export function newLeafHtml(
   block: LeafComponent,
   part: A2uiReportComponent,
   imageSource: ReportImageSource = NO_IMAGES,
 ): string {
   return renderNew(block, part, imageSource).html
-}
-
-/** 図の部品を Markdown にして描いたものの text ノードの字の並び。 */
-export function oldLeafTextNodes(block: FigureBlock): readonly string[] {
-  return renderOld(block, NO_IMAGES).textNodes
-}
-
-/** 新しい描画の text ノードの字の並び。 */
-export function newLeafTextNodes(
-  block: LeafComponent,
-  part: A2uiReportComponent,
-): readonly string[] {
-  return renderNew(block, part, NO_IMAGES).textNodes
 }

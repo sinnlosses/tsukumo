@@ -5,7 +5,7 @@ import {
   tableIdOfFilterPath,
   tableRowFilterTexts,
   partViewPath,
-} from "../../../src/shared/report/table-view.ts"
+} from "../../../../../src/browser/features/report/domain/table-view.ts"
 
 describe("表の操作の状態の path", () => {
   it("組んだ filter の path から表の ID を読み戻せる", () => {

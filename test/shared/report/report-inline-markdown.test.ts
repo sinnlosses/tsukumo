@@ -1,52 +1,19 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  fencedMarkdown,
   htmlInline,
   htmlInlineSegments,
-  htmlInlineWithCode,
   markdownInline,
   plainInlineMarkdown,
 } from "../../../src/shared/report/report-inline-markdown.ts"
-import { fencedFigureCaptioned, markdownOf } from "../../fixture/report-markdown.ts"
 
-describe("reportSectionsMarkdown", () => {
-  it("コードと mermaid はフェンスで囲み、中のバッククォートより長いフェンスにする", () => {
-    expect(
-      markdownOf({
-        kind: "code",
-        language: "diff",
-        path: "src/dummy.ts",
-        source: "-a\n+b\n",
-        marks: [],
-        fold: "",
-        aside: "",
-      }),
-    ).toBe("```diff src/dummy.ts\n-a\n+b\n```")
-    expect(
-      markdownOf({
-        kind: "code",
-        language: "md",
-        path: "",
-        source: "```ts\nx\n```",
-        marks: [],
-        fold: "",
-        aside: "",
-      }),
-    ).toBe("````md\n```ts\nx\n```\n````")
-    expect(
-      markdownOf({
-        kind: "mermaid",
-        title: "架空の図",
-        source: "sequenceDiagram\n  A ->> B: x",
-        fold: "",
-        aside: "",
-      }),
-    ).toBe(
-      fencedFigureCaptioned(
-        "```mermaid\nsequenceDiagram\n  autonumber\n  A ->> B: x\n```",
-        "架空の図",
-      ),
+describe("report-inline-markdown", () => {
+  it("フェンスは中のバッククォートより長くし、末尾の改行を1つ落とす", () => {
+    expect(fencedMarkdown("diff src/dummy.ts", "-a\n+b\n")).toBe(
+      "```diff src/dummy.ts\n-a\n+b\n```",
     )
+    expect(fencedMarkdown("md", "```ts\nx\n```")).toBe("````md\n```ts\nx\n```\n````")
   })
 
   describe("行内の印", () => {
@@ -55,9 +22,10 @@ describe("reportSectionsMarkdown", () => {
         "架空の {{12 → 8}} 秒と {{3 / 5}}",
       )
       expect(htmlInline("架空の {{12 → 8}} 秒と {{3 / 5}}")).toBe("架空の 12 → 8 秒と 3/5")
-      expect(htmlInlineWithCode("`{{3 / 5}}` と {{3 / 5}} と {{x")).toBe(
-        "<code>{{3 / 5}}</code> と 3/5 と {{x",
-      )
+      expect(htmlInlineSegments("`{{3 / 5}}` と {{3 / 5}} と {{x")).toEqual([
+        { kind: "code", value: "{{3 / 5}}" },
+        { kind: "text", value: " と 3/5 と {{x" },
+      ])
     })
   })
 
@@ -75,27 +43,33 @@ describe("reportSectionsMarkdown", () => {
 
   describe("htmlInlineSegments", () => {
     it.each([
-      "`a` と `b < c` と  {{3 / 5}} と {{x",
-      "``架空 ` のコード`` の後ろ",
-      "コードの無い 1 行",
-      "`先頭` と `末尾`",
-    ])("code の中と外が全部残り、HTML にすると htmlInlineWithCode と同じ: %s", (text) => {
-      const segments = htmlInlineSegments(text)
-      const html = segments
-        .map((segment) =>
-          segment.kind === "code"
-            ? `<code>${segment.value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</code>`
-            : segment.value
-                .replaceAll("&", "&amp;")
-                .replaceAll("<", "&lt;")
-                .replaceAll(">", "&gt;"),
-        )
-        .join("")
-
-      expect(html).toBe(htmlInlineWithCode(text))
-      expect(segments.filter((segment) => segment.kind === "code")).toHaveLength(
-        htmlInlineWithCode(text).split("<code>").length - 1,
-      )
+      [
+        "`a` と `b < c` と  {{3 / 5}} と {{x",
+        [
+          { kind: "code", value: "a" },
+          { kind: "text", value: " と " },
+          { kind: "code", value: "b < c" },
+          { kind: "text", value: " と 3/5 と {{x" },
+        ],
+      ],
+      [
+        "``架空 ` のコード`` の後ろ",
+        [
+          { kind: "code", value: "架空 ` のコード" },
+          { kind: "text", value: " の後ろ" },
+        ],
+      ],
+      ["コードの無い 1 行", [{ kind: "text", value: "コードの無い 1 行" }]],
+      [
+        "`先頭` と `末尾`",
+        [
+          { kind: "code", value: "先頭" },
+          { kind: "text", value: " と " },
+          { kind: "code", value: "末尾" },
+        ],
+      ],
+    ])("code の中と外を、逃がさない字のまま順に分ける: %s", (text, segments) => {
+      expect(htmlInlineSegments(text)).toEqual(segments)
     })
 
     it("空の字の部分は含めない", () => {
@@ -129,20 +103,6 @@ describe("reportSectionsMarkdown", () => {
       ],
     ])("%s", (_, source, expected) => {
       expect(markdownInline(source)).toBe(expected)
-    })
-
-    it("箇条書きの項目の行頭も逃がす", () => {
-      expect(
-        markdownOf({
-          kind: "list",
-          style: "bullet",
-          items: [
-            { label: "", text: "## 架空", done: false, source: "", branch: "", branchTone: "warn" },
-          ],
-          fold: "",
-          aside: "",
-        }),
-      ).toBe("- \\## 架空")
     })
   })
 })

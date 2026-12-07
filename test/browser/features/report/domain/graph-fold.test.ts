@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { graphFoldHtml } from "../../../../../src/browser/features/report/domain/graph-fold-html.ts"
+import { graphFoldDrawingOf } from "../../../../../src/browser/features/report/domain/graph-fold-html.ts"
 import { graphFoldFigure } from "../../../../../src/browser/features/report/domain/graph-fold.ts"
 
 const LONG = [
@@ -120,18 +120,25 @@ describe("graphFoldFigure", () => {
   })
 })
 
-describe("graphFoldHtml", () => {
-  it("svg の部品と同じ外枠で、戻り道・群の地・ノードの説明の目印を持つ", () => {
+describe("graphFoldDrawingOf", () => {
+  it("戻り道は破線、目印の無い群は地の色の番号を順に持ち、ノードの説明は弱い色の字になる", () => {
     const figure = graphFoldFigure(LONG)
-    const html = figure === undefined ? "" : graphFoldHtml(figure)
 
-    expect(html.startsWith('<div class="svg-figure"><svg data-graph="" viewBox=')).toBe(true)
-    expect(html).toContain(
-      'marker-end="url(#report-svg-arrow)" data-return="" stroke-dasharray="6 4"',
-    )
-    expect(html).toContain('data-frame="" data-ground="1"')
-    expect(html).toContain('data-frame="" data-ground="2"')
-    expect(html).toContain('data-sub="">架空の呼び出しを送る</text>')
-    expect(html).not.toContain("\n")
+    expect(figure).toBeDefined()
+    if (figure === undefined) return
+    const drawing = graphFoldDrawingOf(figure)
+
+    expect(drawing.paths.filter((path) => path.returns).map((path) => path.dashed)).toEqual([
+      true,
+      true,
+      true,
+    ])
+    const looks = drawing.frames.map((frame) => frame.look)
+    expect(looks).toContainEqual({ kind: "ground", ground: 1 })
+    expect(looks).toContainEqual({ kind: "ground", ground: 2 })
+    expect(
+      drawing.boxes.flatMap((box) => box.texts).find((text) => text.text === "架空の呼び出しを送る")
+        ?.sub,
+    ).toBe(true)
   })
 })

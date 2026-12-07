@@ -6,12 +6,7 @@ import { directLeafElement } from "../../../../../src/browser/features/report/le
 import { PairViewContext } from "../../../../../src/browser/features/report/leaf/pair-view-context.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import {
-  newLeafHtml,
-  oldLeafHtml,
-  PLAIN_LEAF_VALUE,
-  renderDirectLeaf,
-} from "../../../../fixture/direct-leaf-compare.tsx"
+import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -23,33 +18,24 @@ afterEach(() => {
 
 type ComparePart = Extract<A2uiReportComponent, { readonly component: "Compare" }>
 
-type CompareFields = { title?: string; fold?: string; aside?: string }
-
 type PointsSide = { kind: "points"; heading: string; points: string[] }
 
-function pair(sides: PointsSide[], fields: CompareFields = {}) {
-  const base = {
-    title: fields.title ?? "",
+function pointsPart(sides: PointsSide[]): ComparePart {
+  return {
+    id: "c1",
+    component: "Compare",
+    title: "",
     relation: "versus",
     sides,
-    fold: fields.fold ?? "",
-    aside: fields.aside ?? "",
-  } as const
-  const part: ComparePart = { id: "c1", component: "Compare", ...base }
-  return { block: { kind: "compare", ...base } as const, part }
-}
-
-function both(sides: PointsSide[], fields: CompareFields = {}) {
-  const { block, part } = pair(sides, fields)
-  return { fresh: newLeafHtml(block, part), old: oldLeafHtml(block) }
+    fold: "",
+    aside: "",
+  }
 }
 
 const SIDES: PointsSide[] = [
   { kind: "points", heading: "架空の案A", points: ["架空の利点", "架空の `a.ts` の欠点"] },
   { kind: "points", heading: "架空の案B", points: ["架空の別の点"] },
 ]
-
-const [FIRST_SIDE = { kind: "points", heading: "", points: [] }] = SIDES
 
 const MANY_POINTS: PointsSide[] = [
   {
@@ -81,30 +67,23 @@ function codePart(
 const renderPart = (part: ComparePart) => renderDirectLeaf(part)
 
 describe("Compare の部品", () => {
-  it.each<[string, PointsSide[], CompareFields]>([
-    ["2 つの側", SIDES, {}],
-    ["題つき", SIDES, { title: "架空の `b.ts` の見比べ" }],
-    [
-      "見出しの inline code",
-      [{ kind: "points", heading: "`x`", points: ["架空"] }, SIDES[1] ?? FIRST_SIDE],
-      {},
-    ],
-    ["fold", SIDES, { fold: "架空の畳み" }],
-    ["fold と題と欄外注", SIDES, { fold: "架空の畳み", title: "架空の題", aside: "架空の欄外注" }],
-    ["箇条が 12 項目の側", MANY_POINTS, {}],
-    [
-      "太字の記号は効かせず字のまま",
-      [{ kind: "points", heading: "**A**", points: ["**x**"] }, SIDES[1] ?? FIRST_SIDE],
-      {},
-    ],
-  ])("%s は旧い描き方と同じ DOM", (_, sides, fields) => {
-    const { fresh, old } = both(sides, fields)
+  it("見出しの inline code は code の要素で描き、見出しと箇条の太字の記号は字のまま残す", () => {
+    const { container } = renderPart(
+      pointsPart([
+        { kind: "points", heading: "`x`", points: ["**y**"] },
+        { kind: "points", heading: "**A**", points: ["架空"] },
+      ]),
+    )
+    const headings = [...container.querySelectorAll(".report-compare-heading")]
 
-    expect(fresh).toBe(old)
+    expect(headings[0]?.querySelector("code")?.textContent).toBe("x")
+    expect(headings[1]?.textContent).toBe("**A**")
+    expect(container.querySelector("li")?.textContent).toBe("**y**")
+    expect(container.querySelector("strong")).toBeNull()
   })
 
   it("12 項目の箇条は 10 項目で切り、「ほか 2 件」を押すと全部出る", () => {
-    const { container } = renderPart(pair(MANY_POINTS).part)
+    const { container } = renderPart(pointsPart(MANY_POINTS))
 
     expect(container.querySelectorAll("li")).toHaveLength(12 - 2 + 1 + 1)
     fireEvent.click(screen.getByRole("button", { name: /ほか 2 件/ }))
@@ -112,7 +91,7 @@ describe("Compare の部品", () => {
   })
 
   it("入力の見出しと箇条の字が全部描画に残る（期待する字が欠けたら落ちる）", () => {
-    const { container } = renderPart(pair(SIDES).part)
+    const { container } = renderPart(pointsPart(SIDES))
     const text = container.textContent ?? ""
     const expected = SIDES.flatMap((side) => [
       side.heading,

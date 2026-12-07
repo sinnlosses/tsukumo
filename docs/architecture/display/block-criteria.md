@@ -186,7 +186,7 @@
 
 出典の番号札だけは置ける欄が違い、結論に置けず、`text` の部品・`list` の項目・`table` のセルと行の詳細・`claims` の claim・basis・source・`causeChain` の症状・段・対処の `text` と `evidence` に置く（ADR 0078 論点2）。
 
-HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と、結論を 1 行の平文で残す場所は、印を畳んだ素の文字で出す。
+HTML の字として埋める部品（`htmlInline`）と、結論を 1 行の平文で残す場所は、印を畳んだ素の文字で出す。
 `arrow-in-prose` は印の中の矢印を数えない。
 
 書式に当たらない `{{`（閉じない・数が足りない・a が b より大きい・矢印が 0 個か 2 個以上など）は壊れた印で、畳みも描画もせず字のまま残す。

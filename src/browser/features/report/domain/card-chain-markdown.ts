@@ -1,4 +1,4 @@
-// 5 ノード以下の一本道の `graph` を、mermaid ではなくカードの連鎖（HTML）で組む。
+// 5 ノード以下の一本道の `graph` を、mermaid ではなくカードの連鎖の要素の並びにする。
 
 import {
   readGraphSource,
@@ -6,7 +6,6 @@ import {
   type GraphSourceReading,
   type GraphTone,
 } from "../../../../shared/report/graph-source.ts"
-import { htmlInline } from "../../../../shared/report/report-inline-markdown.ts"
 
 const MAX_CARDS = 5
 
@@ -52,34 +51,6 @@ export function cardChainOf(source: string): readonly CardChainItem[] | undefine
       ? [card]
       : [card, { kind: "arrow", change: edge.change, tone: edge.tone, label: edge.label }]
   })
-}
-
-/** カードの連鎖の HTML。 */
-export function cardChainHtml(chain: readonly CardChainItem[]): string {
-  const items = chain.map((item) => {
-    if (item.kind === "card") {
-      const classes = [
-        "card-chain-card",
-        ...(item.change === "unchanged" ? [] : [`card-chain-${item.change}`]),
-      ]
-      const tone =
-        item.tone === "none"
-          ? ""
-          : `<span class="card-chain-tone card-chain-tone-${item.tone}" aria-hidden="true"></span>`
-      const note =
-        item.note === "" ? "" : `<span class="card-chain-note">${htmlInline(item.note)}</span>`
-      return `<li class="${classes.join(" ")}">${tone}<span class="card-chain-name">${htmlInline(item.name)}</span>${note}</li>`
-    }
-    const arrowClasses = [
-      "card-chain-arrow",
-      ...(item.tone === "none" ? [] : [`card-chain-tone-${item.tone}`]),
-      ...(item.change === "unchanged" ? [] : [`card-chain-${item.change}`]),
-    ]
-    const label =
-      item.label === "" ? "" : `<span class="card-chain-edge">${htmlInline(item.label)}</span>`
-    return `<li class="${arrowClasses.join(" ")}" aria-hidden="true">${label}</li>`
-  })
-  return `<ol class="card-chain" aria-label="連鎖">${items.join("")}</ol>`
 }
 
 /**

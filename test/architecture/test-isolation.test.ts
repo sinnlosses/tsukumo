@@ -36,7 +36,7 @@ const TEARDOWN_KINDS = {
 
 // 手書きの後始末を書いている test/ のファイルの数。種類ごとに今の件数を上限に固定し、増やさない。減らしたら上限も下げる。
 const HAND_WRITTEN_TEARDOWN_FILES = {
-  rtlCleanup: 302,
+  rtlCleanup: 301,
   storeReset: 77,
   restoreAllMocks: 50,
 } satisfies TeardownCounts

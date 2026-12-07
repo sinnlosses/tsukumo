@@ -32,12 +32,7 @@ export function sourceLineCount(source: string): number {
 
 const MARKS_TOKEN_PREFIX = "marks="
 
-/** フェンスの info に添える 1 語（空白を含まない）。 */
-export function encodeMarks(marks: readonly CodeMark[]): string {
-  return `${MARKS_TOKEN_PREFIX}${marksToken(marks)}`
-}
-
-/** `decodeMarks` が読む形（`marks=` の頭を除いた部分）。 */
+/** `decodeMarks` が読む形（`marks=` の頭を除いた部分）。空白を含まない。 */
 export function marksToken(marks: readonly CodeMark[]): string {
   return encodeURIComponent(JSON.stringify(marks))
 }
@@ -58,7 +53,7 @@ export function splitMarksToken(meta: string): {
   }
 }
 
-/** {@link encodeMarks} の語（`marks=` を除いた部分）を戻す。読めなければ空。 */
+/** {@link marksToken} の語を戻す。読めなければ空。 */
 export function decodeMarks(token: string): readonly CodeMark[] {
   try {
     const value: unknown = JSON.parse(decodeURIComponent(token))

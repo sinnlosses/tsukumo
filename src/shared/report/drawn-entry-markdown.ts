@@ -63,7 +63,7 @@ export function drawnEntryMarkdown(block: MarkdownEntryBlock, value: LeafValue):
   return gutterGroupMarkdown(foldedMarkdown(block.fold, body), value.gutterNotes)
 }
 
-export function gutterGroupMarkdown(body: string, gutterNotes: readonly LeafGutterNote[]): string {
+function gutterGroupMarkdown(body: string, gutterNotes: readonly LeafGutterNote[]): string {
   if (gutterNotes.length === 0) {
     return body
   }
@@ -75,7 +75,7 @@ export function gutterGroupMarkdown(body: string, gutterNotes: readonly LeafGutt
   ])
 }
 
-export function foldedMarkdown(fold: string, markdown: string): string {
+function foldedMarkdown(fold: string, markdown: string): string {
   return fold.trim() === "" || markdown.trim() === ""
     ? markdown
     : `<details><summary>${htmlInline(fold)}</summary>\n\n${markdown}\n\n</details>`

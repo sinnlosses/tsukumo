@@ -4,11 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { TableFigure } from "../../../../../src/browser/features/report/leaf/table-leaf.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import {
-  newLeafHtml,
-  oldLeafHtml,
-  PLAIN_LEAF_VALUE,
-} from "../../../../fixture/direct-leaf-compare.tsx"
+import { newLeafHtml, PLAIN_LEAF_VALUE } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -37,7 +33,7 @@ function pair(rows: TablePart["rows"]) {
 const marks = (html: string) => html.match(/cell-best-mark/g)?.length ?? 0
 
 describe("Table の行の best の印", () => {
-  it("best の列のセルに印が1つずつ付き、直接の描画と Markdown 戻しで同じ数になる", () => {
+  it("best の列のセルに印が1つずつ付く", () => {
     const { block, part } = pair([
       { cells: ["架空のA", "10", "3"], best: 1 },
       { cells: ["架空のB", "20", "2"], best: 2 },
@@ -45,7 +41,6 @@ describe("Table の行の best の印", () => {
     ])
 
     expect(marks(newLeafHtml(block, part))).toBe(2)
-    expect(marks(oldLeafHtml(block))).toBe(2)
   })
 
   it("best の無い表と columns の外の位置を持つ行には印が出ない", () => {
@@ -54,7 +49,6 @@ describe("Table の行の best の印", () => {
 
     expect(marks(newLeafHtml(none.block, none.part))).toBe(0)
     expect(marks(newLeafHtml(outside.block, outside.part))).toBe(0)
-    expect(marks(oldLeafHtml(outside.block))).toBe(0)
   })
 
   it("行の順が入れ替わっても印は同じ行に付いて回る", () => {

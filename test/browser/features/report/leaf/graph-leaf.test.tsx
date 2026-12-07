@@ -1,8 +1,8 @@
-import { cleanup } from "@testing-library/react"
+import { cleanup, screen, within } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { newLeafHtml, oldLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
+import { newLeafHtml, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -43,42 +43,52 @@ const FOLD = [
 
 const BRANCH = "甲 -> 乙: 分ける\n甲 -> 丙\n丙 | 説明 -> 丁"
 
-function pair(source: string, legend: readonly { tone: "a" | "b"; label: string }[], fold = "") {
+function pair(source: string, legend: readonly { tone: "a" | "b"; label: string }[]) {
   const fields = { title: "架空の図", direction: "LR" as const, legend: [...legend], source }
   return {
-    block: { kind: "graph", ...fields, fold, aside: "" } as const,
-    part: { id: "g1", component: "Graph", ...fields, fold, aside: "" } as const,
+    block: { kind: "graph", ...fields, fold: "", aside: "" } as const,
+    part: { id: "g1", component: "Graph", ...fields, fold: "", aside: "" } as const,
   }
 }
 
 describe("Graph の部品", () => {
-  it("5 ノード以下の一本道はカードの連鎖で、旧い描画と一致する", () => {
-    const { block, part } = pair(CHAIN, [{ tone: "a", label: "架空の色" }])
-    const fresh = newLeafHtml(block, part)
+  it("5 ノード以下の一本道はカードの連鎖で、節の名前・辺の字と凡例を描く", () => {
+    const { container } = renderDirectLeaf(pair(CHAIN, [{ tone: "a", label: "架空の色" }]).part)
+    const chain = screen.getByRole("list", { name: "連鎖" })
 
-    expect(fresh).toContain("report-card-chain")
-    expect(fresh).toBe(oldLeafHtml(block))
+    expect(
+      within(chain)
+        .getAllByRole("listitem")
+        .map((card) => card.textContent),
+    ).toEqual(["甲説明", "乙", "丙"])
+    expect(chain.textContent).toContain("渡す")
+    expect(container.textContent).toContain("架空の色")
   })
 
-  it("主経路の長い図は折り返しの svg で、旧い描画と一致する", () => {
+  it("主経路の長い図は折り返しの svg で描く", () => {
     const { block, part } = pair(FOLD, [])
-    const fresh = newLeafHtml(block, part)
 
-    expect(fresh).toContain("data-graph")
-    expect(fresh).toBe(oldLeafHtml(block))
+    expect(newLeafHtml(block, part)).toContain("data-graph")
   })
 
-  it("それ以外は mermaid の描画に回り、旧い描画と一致する", () => {
+  it("カードの連鎖の凡例には形の見本を出さず、同じ形の並びの折り返しの図の凡例には出す", () => {
+    const shapes = "(甲)\n乙\n(甲) -> 乙"
+    const chainView = renderDirectLeaf(pair(shapes, []).part)
+
+    expect(chainView.container.textContent).not.toContain("入口・出口")
+    cleanup()
+
+    const foldView = renderDirectLeaf(
+      pair(`${shapes}\n乙 -> 丙\n丙 -> 丁\n丁 -> 戊\n戊 -> 己`, []).part,
+    )
+
+    expect(foldView.container.textContent).toContain("入口・出口")
+    expect(foldView.container.textContent).toContain("処理")
+  })
+
+  it("それ以外は mermaid の描画に回る", () => {
     const { block, part } = pair(BRANCH, [])
-    const fresh = newLeafHtml(block, part)
 
-    expect(fresh).toContain('class="mermaid')
-    expect(fresh).toBe(oldLeafHtml(block))
-  })
-
-  it("畳みがあれば題の包みごと details で包んで旧い描画と一致する", () => {
-    const { block, part } = pair(CHAIN, [], "架空の畳み")
-
-    expect(newLeafHtml(block, part)).toBe(oldLeafHtml(block))
+    expect(newLeafHtml(block, part)).toContain('class="mermaid')
   })
 })

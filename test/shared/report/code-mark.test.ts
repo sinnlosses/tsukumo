@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 
 import {
   decodeMarks,
-  encodeMarks,
   markFitsLines,
+  marksToken,
   readMarkLines,
   sourceLineCount,
   splitMarksToken,
@@ -33,19 +33,19 @@ describe("markFitsLines・sourceLineCount", () => {
   })
 })
 
-describe("encodeMarks・splitMarksToken・decodeMarks", () => {
+describe("marksToken・splitMarksToken・decodeMarks", () => {
   const marks = [{ lines: "1-2", label: "空白 と 日本語 `x`" }]
 
   it("空白を含まない 1 語で往復する", () => {
-    const token = encodeMarks(marks)
+    const token = marksToken(marks)
     expect(token).not.toMatch(/\s/)
-    const { rest, marks: carried } = splitMarksToken(`src/a.ts ${token}`)
+    const { rest, marks: carried } = splitMarksToken(`src/a.ts marks=${token}`)
     expect(rest).toBe("src/a.ts")
     expect(decodeMarks(carried ?? "")).toEqual(marks)
   })
 
   it("marks だけの meta でもファイル名は空になり、marks の語が無ければそのまま", () => {
-    expect(splitMarksToken(encodeMarks(marks)).rest).toBe("")
+    expect(splitMarksToken(`marks=${marksToken(marks)}`).rest).toBe("")
     expect(splitMarksToken(" src/a.ts ")).toEqual({ rest: "src/a.ts", marks: undefined })
   })
 

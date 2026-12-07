@@ -2,11 +2,7 @@ import { cleanup, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import {
-  newLeafHtml,
-  oldLeafHtml,
-  renderDirectLeaf,
-} from "../../../../fixture/direct-leaf-compare.tsx"
+import { newLeafHtml, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -46,16 +42,16 @@ function pair(style: Style, fields: readonly ItemFields[], fold = "") {
   }
 }
 
-function both(style: Style, fields: readonly ItemFields[], fold = "") {
+function leafHtml(style: Style, fields: readonly ItemFields[], fold = ""): string {
   const { block, part } = pair(style, fields, fold)
-  return { fresh: newLeafHtml(block, part), old: oldLeafHtml(block) }
+  return newLeafHtml(block, part)
 }
 
 const MANY = Array.from({ length: 12 }, (_, index) => ({ text: `架空の項目${String(index + 1)}` }))
 
 describe("ItemList の部品", () => {
   it("check は済みを CircleCheck、未了を Circle の線の丸で描く", () => {
-    const { fresh } = both("check", [{ text: "架空の済み", done: true }, { text: "架空の未了" }])
+    const fresh = leafHtml("check", [{ text: "架空の済み", done: true }, { text: "架空の未了" }])
 
     expect(fresh).toContain("check-mark-done")
     expect(fresh).toContain("lucide-circle-check")
@@ -64,7 +60,7 @@ describe("ItemList の部品", () => {
   })
 
   it("名前つきは名前をラベル、説明を説明に置き、名前の無い項目は本文をラベルにする", () => {
-    const { fresh } = both("bullet", [
+    const fresh = leafHtml("bullet", [
       { label: "架空の名前", text: "架空の説明 `b.ts`" },
       { label: "", text: "名前の無い項目" },
     ])
@@ -77,18 +73,18 @@ describe("ItemList の部品", () => {
   })
 
   it("ordered は番号つきの list で描く", () => {
-    const { fresh } = both("ordered", [{ text: "架空の一" }, { text: "架空の二" }])
+    const fresh = leafHtml("ordered", [{ text: "架空の一" }, { text: "架空の二" }])
 
     expect(fresh).toContain('data-list-style="decimal"')
   })
 
   it("flow は短い流れを横向き、分岐や長い段のある流れを縦向きの Stepper で描く", () => {
-    const short = both("flow", [{ text: "架空の一段目" }, { text: "架空の二段目" }]).fresh
-    const branched = both("flow", [
+    const short = leafHtml("flow", [{ text: "架空の一段目" }, { text: "架空の二段目" }])
+    const branched = leafHtml("flow", [
       { text: "架空の一段目" },
       { text: "二段目", branch: "通る" },
-    ]).fresh
-    const long = both("flow", [{ text: "あ".repeat(60) }, { text: "い" }]).fresh
+    ])
+    const long = leafHtml("flow", [{ text: "あ".repeat(60) }, { text: "い" }])
 
     expect(short).toContain('aria-label="流れ"')
     expect(short).toContain('data-orientation="horizontal"')
@@ -97,7 +93,7 @@ describe("ItemList の部品", () => {
   })
 
   it("flow の分岐は段の右端に札で残る", () => {
-    const { fresh } = both("flow", [
+    const fresh = leafHtml("flow", [
       { label: "名前", text: "架空の一段目", source: "src/a.ts" },
       { text: "架空の二段目", branch: "違反あり → 差し戻し", branchTone: "ng" },
       { text: "三段目", branch: "通る", branchTone: "ok" },
@@ -108,23 +104,31 @@ describe("ItemList の部品", () => {
     expect(fresh).toContain("src/a.ts")
   })
 
-  it("cards の形が旧い描画と一致する", () => {
-    const { fresh, old } = both("cards", [
-      { label: "架空の甲", text: "甲の説明 `c.ts`" },
-      { label: "架空の乙", text: "乙の説明" },
-    ])
+  it("cards は項目ごとの札に、太字の名前と inline code を code の要素で描いた説明を置く", () => {
+    const { container } = renderDirectLeaf(
+      pair("cards", [
+        { label: "架空の甲", text: "甲の説明 `c.ts`" },
+        { label: "架空の乙", text: "乙の説明" },
+      ]).part,
+    )
+    const cards = [...container.querySelectorAll(".report-card")]
 
-    expect(fresh).toBe(old)
+    expect(cards.map((card) => card.querySelector("strong")?.textContent)).toEqual([
+      "架空の甲",
+      "架空の乙",
+    ])
+    expect(cards[0]?.querySelector("code")?.textContent).toBe("c.ts")
+    expect(cards[1]?.textContent).toContain("乙の説明")
   })
 
   it("fold つきは畳み（Collapsible）で包む", () => {
-    const { fresh } = both("bullet", [{ text: "架空の項目" }], "架空の根拠")
+    const fresh = leafHtml("bullet", [{ text: "架空の項目" }], "架空の根拠")
 
     expect(fresh).toMatch(/<div class="report-details"[^>]*><div class="astryx-collapsible/)
   })
 
   it.each(["bullet", "ordered", "check"] as const)("%s は 10 件ちょうどなら畳まない", (style) => {
-    const { fresh } = both(style, MANY.slice(0, 10))
+    const fresh = leafHtml(style, MANY.slice(0, 10))
 
     expect(fresh).not.toContain("ほか")
   })
@@ -143,15 +147,15 @@ describe("ItemList の部品", () => {
   )
 
   it("check と flow と cards は 11 件以上でも畳まない", () => {
-    const check = both("check", MANY)
-    const flow = both("flow", MANY)
-    const cards = both(
+    const check = leafHtml("check", MANY)
+    const flow = leafHtml("flow", MANY)
+    const cards = leafHtml(
       "cards",
       MANY.map((item) => ({ label: "名", text: item.text })),
     )
 
-    expect(check.fresh).not.toContain("ほか")
-    expect(flow.fresh).not.toContain("ほか")
-    expect(cards.fresh).toBe(cards.old)
+    expect(check).not.toContain("ほか")
+    expect(flow).not.toContain("ほか")
+    expect(cards).not.toContain("ほか")
   })
 })

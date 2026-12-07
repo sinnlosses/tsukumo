@@ -12,9 +12,9 @@ import {
   reevaluatedReportLeaves,
   type WrittenReportView,
 } from "../../../../shared/report/report-static-component-list.ts"
-import { partViewPath } from "../../../../shared/report/table-view.ts"
 import { Slider } from "../../../components/ui/slider/slider.tsx"
 import { Switch } from "../../../components/ui/switch/switch.tsx"
+import { partViewPath } from "../domain/table-view.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { type DataModel, useDataPath } from "./a2ui-interactive-view.tsx"
 import { useReportRevealing } from "./body-region.tsx"

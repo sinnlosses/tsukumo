@@ -28,10 +28,10 @@ import {
   tableHeatOf,
   tableLayoutOf,
 } from "../../../../shared/report/table-layout.ts"
-import { tableCellTexts } from "../../../../shared/report/table-view.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { type TableSort, visibleTableTotals } from "../domain/a2ui-table-view.ts"
+import { tableCellTexts } from "../domain/table-view.ts"
 import {
   InlineCodeText,
   InlineMarkdown,

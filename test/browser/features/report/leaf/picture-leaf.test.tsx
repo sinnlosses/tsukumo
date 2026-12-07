@@ -5,7 +5,6 @@ import { loadMarkdown } from "../../../../../src/browser/features/report/markdow
 import type { ReportImageSource } from "../../../../../src/shared/report/report-image-markdown.ts"
 import {
   newLeafHtml,
-  oldLeafHtml,
   PLAIN_LEAF_VALUE,
   renderDirectLeaf,
 } from "../../../../fixture/direct-leaf-compare.tsx"
@@ -35,23 +34,39 @@ function pair(path: string, notes: readonly string[], caption = "架空の画面
 
 describe("Picture の部品", () => {
   it.each([
-    ["棚にある画像（寸法あり）", SHELVED, "/tmp/架空の画面.png", []],
-    ["棚にある画像（寸法なし）", SHELVED, "/tmp/別の画面.png", []],
-    ["置き場に置けなかった画像（カード）", SHELVED, "/tmp/置けない.png", []],
-    ["置き場に置いていない本文（カード）", { kind: "none" }, "/tmp/架空の画面.png", []],
-    ["注つき", SHELVED, "/tmp/架空の画面.png", ["左上の `a.ts` の帯", "2 行目のラベル"]],
-  ] as const)("%s が旧い描画と一致する", (_, source, path, notes) => {
-    const { block, part } = pair(path, notes)
+    ["寸法を知っている画像は寸法つき", "/tmp/架空の画面.png", ["640", "480"]],
+    ["寸法を知らない画像は寸法なし", "/tmp/別の画面.png", [null, null]],
+  ] as const)("棚にある画像は img で描き、%s", (_, path, [width, height]) => {
+    const image = renderDirectLeaf(pair(path, []).part, SHELVED).container.querySelector("img")
 
-    expect(newLeafHtml(block, part, source)).toBe(oldLeafHtml(block, source))
+    expect([image?.getAttribute("width"), image?.getAttribute("height")]).toEqual([width, height])
   })
 
-  it("題が空なら代替テキストは「画面の画像」、畳みは題の包みごと", () => {
-    const { block, part } = pair("/tmp/架空の画面.png", [], "", "架空の畳み")
-    const fresh = newLeafHtml(block, part, SHELVED)
+  it.each([
+    ["置き場に置けなかった画像", SHELVED, "/tmp/置けない.png"],
+    ["置き場に置いていない本文の画像", { kind: "none" }, "/tmp/架空の画面.png"],
+  ] as const)("%s は img を描かず「画像を出せない」の札にする", (_, source, path) => {
+    const { container } = renderDirectLeaf(pair(path, []).part, source)
 
-    expect(fresh).toContain('alt="画面の画像"')
-    expect(fresh).toBe(oldLeafHtml(block, SHELVED))
+    expect(container.querySelector("img")).toBeNull()
+    expect(container.textContent).toContain("画像を出せない")
+  })
+
+  it("注は書いた順に番号を振り、inline code を code の要素で描く", () => {
+    const { container } = renderDirectLeaf(
+      pair("/tmp/架空の画面.png", ["左上の `a.ts` の帯", "2 行目のラベル"]).part,
+      SHELVED,
+    )
+    const notes = [...container.querySelectorAll(".report-image-note-list li")]
+
+    expect(notes.map((note) => note.textContent)).toEqual(["1左上の a.ts の帯", "22 行目のラベル"])
+    expect(notes[0]?.querySelector("code")?.textContent).toBe("a.ts")
+  })
+
+  it("題が空なら代替テキストは「画面の画像」", () => {
+    const { block, part } = pair("/tmp/架空の画面.png", [], "", "架空の畳み")
+
+    expect(newLeafHtml(block, part, SHELVED)).toContain('alt="画面の画像"')
   })
 
   it("題の行が図の名前になり、画像は同じ字を alt で繰り返さない", () => {

@@ -1,7 +1,6 @@
-// 折り返し配置の図を、`svg` の塊と同じ包みの値と HTML にする。色は data 属性で運び、見た目は CSS が決める。
+// 折り返し配置の図を、描く要素ごとの値にする。色は data 属性で運び、見た目は CSS が決める。
 
 import type { GraphChange, GraphTone } from "../../../../shared/report/graph-source.ts"
-import { htmlInline } from "../../../../shared/report/report-inline-markdown.ts"
 import {
   EDGE_FONT_SIZE,
   EDGE_LINE_HEIGHT,
@@ -90,23 +89,6 @@ export function graphFoldDrawingOf(figure: GraphFoldFigure): GraphFoldDrawing {
   }
 }
 
-/** 図を `svg` の塊と同じ包みの HTML の1行にする（空行を挟むと Markdown の HTML の塊が切れる）。 */
-export function graphFoldHtml(figure: GraphFoldFigure): string {
-  const drawing = graphFoldDrawingOf(figure)
-  const w = String(drawing.width)
-  const h = String(drawing.height)
-  const marker =
-    `<defs><marker id="${drawing.arrowMarkerId}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">` +
-    `<path d="M0,0 L10,5 L0,10 z"></path></marker></defs>`
-  const body = [
-    ...drawing.frames.map(frameHtml),
-    ...drawing.paths.map(pathHtml),
-    ...drawing.boxes.map(boxHtml),
-    ...drawing.paths.flatMap((path) => path.labels.map(textHtml)),
-  ].join("")
-  return `<div class="svg-figure"><svg data-graph="" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${marker}${body}</svg></div>`
-}
-
 function frameDrawing(frame: FoldFrame): FoldFrameDrawing {
   return {
     x: rounded(frame.x),
@@ -190,34 +172,6 @@ function pathDrawing(path: FoldPath): FoldPathDrawing {
   }
 }
 
-function frameHtml(frame: FoldFrameDrawing): string {
-  const look =
-    frame.look.kind === "ground"
-      ? ` data-ground="${String(frame.look.ground)}"`
-      : ` data-tone="${frame.look.tone}"`
-  const rect = `<rect x="${String(frame.x)}" y="${String(frame.y)}" width="${String(frame.width)}" height="${String(frame.height)}" rx="8" data-frame=""${look}></rect>`
-  return rect + (frame.title === undefined ? "" : textHtml(frame.title))
-}
-
-function boxHtml(box: FoldBoxDrawing): string {
-  const look = [
-    ...(box.tone === undefined ? [] : [` data-tone="${box.tone}"`]),
-    ...(box.change === undefined ? [] : [` data-change="${box.change}"`]),
-  ].join("")
-  const shape =
-    box.body.kind === "polygon"
-      ? `<polygon points="${box.body.points}"${look}></polygon>`
-      : `<rect x="${String(box.body.x)}" y="${String(box.body.y)}" width="${String(box.body.width)}" height="${String(box.body.height)}" rx="${String(box.body.rx)}"${look}></rect>`
-  return shape + box.texts.map(textHtml).join("")
-}
-
-/** `font-size`・`text-anchor`・`data-sub` の順に属性を書く。 */
-function textHtml(text: FoldText): string {
-  const anchor = text.anchor === undefined ? "" : ` text-anchor="${text.anchor}"`
-  const sub = text.sub ? ' data-sub=""' : ""
-  return `<text x="${String(text.x)}" y="${String(text.y)}" font-size="${String(text.fontSize)}"${anchor}${sub}>${htmlInline(text.text)}</text>`
-}
-
 /** 分岐の箱は左右の端を尖らせた六角形（字の入る幅を菱形より広く取れる）。 */
 function decisionPoints(box: FoldBox): string {
   const inset = Math.min(16, box.height / 2)
@@ -234,16 +188,6 @@ function decisionPoints(box: FoldBox): string {
   ]
     .map(([x = 0, y = 0]) => `${rounded(x)},${rounded(y)}`)
     .join(" ")
-}
-
-function pathHtml(path: FoldPathDrawing): string {
-  const look = [
-    ...(path.returns ? [' data-return=""'] : []),
-    ...(path.tone === undefined ? [] : [` data-tone="${path.tone}"`]),
-    ...(path.change === undefined ? [] : [` data-change="${path.change}"`]),
-    ...(path.dashed ? [' stroke-dasharray="6 4"'] : []),
-  ].join("")
-  return `<polyline points="${path.points}" marker-end="url(#${MARKER_ID})"${look}></polyline>`
 }
 
 function rounded(value: number): number {

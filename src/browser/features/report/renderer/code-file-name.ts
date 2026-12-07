@@ -12,7 +12,7 @@ import type { Element, ElementContent, Properties, Root } from "hast"
 import { splitMarksToken } from "../../../../shared/report/code-mark.ts"
 
 /**
- * `code` の塊の `marks` を運ぶプロパティ名（DOM の属性名は `data-marks`。中身は `encodeMarks` の `marks=` を除いた部分）。
+ * `code` の塊の `marks` を運ぶプロパティ名（DOM の属性名は `data-marks`。中身は `marksToken` の語）。
  * info の末尾の語を切り離して運ぶので、ファイル名には混ざらない。
  */
 export const CODE_MARKS_PROPERTY = "dataMarks"
