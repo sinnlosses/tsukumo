@@ -3,8 +3,7 @@
 //
 // 本文と記録の突き合わせ:
 // - `report` は同じ `toolUseId` を持つ `origin.kind === "tool-report"` のステップ
-// - `detail` は、まだ使っていない `origin.kind === "other"` のステップのうち段のまとめを持たないもの（届いた順）
-// - `work-plan` は、直前の `work-plan` の記録との差で段を済ませた記録だけが、同じく段のまとめを持つものを1件（届いた順）取る。段を進めない呼び直しは取らない
+// - `detail`・`work-plan` は、行と同じ記録を出どころ（`detail`・`phase-summary`）に持つステップ
 // - 突き合わせの外に残った本文・質問の記録（書きかけの本文など）は、ステップの順に末尾へ並べる
 // - 失敗・中断の表示は、`turn-failure`・`turn-interrupted` の記録の位置に置く
 //
@@ -18,9 +17,6 @@ import type {
   MainViewTurn,
 } from "../../../../../../../shared/session/main-view-shape.ts"
 import type { SessionRecord } from "../../../../../../../shared/session/session-record.ts"
-import { workPlanOf } from "../../../../../../../shared/session/work-plan-fold.ts"
-import { phaseShiftOf } from "../../../../../../../shared/session/work-plan-shift.ts"
-import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
 import type { ConversationStreamRow } from "../../../../../../domain/main-view/conversation-stream.ts"
 import { progressFoldSummary, type ProgressEntry } from "./turn-arrangement.ts"
 
@@ -78,17 +74,24 @@ export function streamItemsOf(
 ): readonly StreamItem[] {
   // 同じ `toolUseId` の記録が重なっても、届いた順に1つずつ引き当てる。
   const reportBodies = new Map<string, MainViewStep[]>()
+  const recordBodies = new Map<SessionRecord, MainViewStep>()
   const questions = new Map<string, MainViewQuestion>()
-  const others: MainViewStep[] = []
   for (const step of turn.steps) {
     if (step.body.kind === "text") {
-      if (step.origin.kind === "tool-report") {
-        reportBodies.set(step.origin.toolUseId, [
-          ...(reportBodies.get(step.origin.toolUseId) ?? []),
-          step,
-        ])
-      } else {
-        others.push(step)
+      switch (step.origin.kind) {
+        case "tool-report":
+          reportBodies.set(step.origin.toolUseId, [
+            ...(reportBodies.get(step.origin.toolUseId) ?? []),
+            step,
+          ])
+          break
+        case "detail":
+        case "phase-summary":
+          recordBodies.set(step.origin.record, step)
+          break
+        case "partial-utterance":
+        case "none":
+          break
       }
     }
     for (const action of step.actions) {
@@ -100,23 +103,7 @@ export function streamItemsOf(
   const placedSteps = new Set<MainViewStep>()
   const placedQuestions = new Set<string>()
 
-  /** まだ使っていない中間の本文を1つ（無ければ空）。段のまとめを持つかどうかで、段の記録用か本文の記録用かを分ける。 */
-  function takeOther(withPhase: boolean): readonly MainViewStep[] {
-    const found = others.find(
-      (step) =>
-        !placedSteps.has(step) &&
-        step.body.kind === "text" &&
-        (step.body.finishedPhase.kind === "phase") === withPhase,
-    )
-    if (found === undefined) {
-      return []
-    }
-    placedSteps.add(found)
-    return [found]
-  }
-
   const items: ArrangedItem[] = []
-  let previousPlan: LatestWorkPlan = { kind: "none" }
   for (const [index, row] of rows.entries()) {
     switch (row.kind) {
       case "post":
@@ -138,16 +125,10 @@ export function streamItemsOf(
       case "step": {
         if (row.record.kind === "work-plan") {
           items.push({ kind: "plan", record: row.record })
-          const finishesPhase = phaseShiftOf(previousPlan, row.record).finished.kind === "finished"
-          previousPlan = workPlanOf(row.record)
-          if (finishesPhase) {
-            for (const step of takeOther(true)) {
-              items.push({ kind: "body", step })
-            }
-          }
-          break
         }
-        for (const step of takeOther(false)) {
+        const step = recordBodies.get(row.record)
+        if (step !== undefined) {
+          placedSteps.add(step)
           items.push({ kind: "body", step })
         }
         break

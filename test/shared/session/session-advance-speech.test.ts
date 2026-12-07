@@ -4,6 +4,7 @@ import { mainViewEntries } from "../../../src/shared/session/main-view-entry.ts"
 import type { StampedEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
+import { detail } from "../../fixture/main-view-entry.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"
 import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
@@ -19,7 +20,7 @@ describe("applySessionEvent", () => {
     expect(streaming.partialUtterance).toBe("ダミーの本文")
     expect(mainViewEntries(streaming)).toEqual([
       { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
-      { kind: "detail", markdown: "ダミーの本文" },
+      { kind: "detail", markdown: "ダミーの本文", origin: { kind: "partial-utterance" } },
     ])
 
     const settled = applySessionEvent(
@@ -31,7 +32,7 @@ describe("applySessionEvent", () => {
     expect(settled.partialUtterance).toBe("")
     expect(mainViewEntries(settled)).toEqual([
       { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
-      { kind: "detail", markdown: "ダミーの本文です。" },
+      detail("ダミーの本文です。"),
     ])
   })
 
@@ -42,10 +43,7 @@ describe("applySessionEvent", () => {
     )
 
     expect(view.partialUtterance).toBe("")
-    expect(mainViewEntries(view)).toEqual([
-      { kind: "detail", markdown: "途中まで" },
-      { kind: "turn-interrupted" },
-    ])
+    expect(mainViewEntries(view)).toEqual([detail("途中まで"), { kind: "turn-interrupted" }])
   })
 
   it("見えない文字だけの本文は積まず、その前の本文を締めの本文から外さない", () => {
@@ -61,7 +59,7 @@ describe("applySessionEvent", () => {
     expect(view.partialUtterance).toBe("")
     expect(mainViewEntries(view)).toEqual([
       { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
-      { kind: "detail", markdown: "ダミーのレポート" },
+      detail("ダミーのレポート"),
     ])
   })
 
@@ -113,7 +111,7 @@ describe("applySessionEvent", () => {
     // メインビューにはセリフを出さない（吹き出しだけ。docs/architecture/display.md「表示」）。
     expect(mainViewEntries(view)).toEqual([
       { kind: "request", turnId: 0, text: "ダミーの依頼", images: [], at: 0 },
-      { kind: "detail", markdown: "ダミーのレポート" },
+      detail("ダミーのレポート"),
     ])
     // `MainViewEntry` には `speech` の種類そのものが無い（型の側でも混ざらない）。
   })

@@ -23,7 +23,7 @@ function reportStep(id: number, task: ReportTask): MainViewStep {
       finishedPhase: { kind: "none" },
       changeSummary: { kind: "none" },
     },
-    origin: { kind: "other" },
+    origin: { kind: "none" },
     mark: "final",
     actions: [],
     asides: [],
@@ -34,7 +34,7 @@ function emptyStep(id: number): MainViewStep {
   return {
     id,
     body: { kind: "none" },
-    origin: { kind: "other" },
+    origin: { kind: "none" },
     mark: "plain",
     actions: [],
     asides: [],

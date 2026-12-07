@@ -22,7 +22,7 @@ function reportStep(id: number, firstLine: string): MainViewStep {
       finishedPhase: { kind: "none" },
       changeSummary: { kind: "none" },
     },
-    origin: { kind: "other" },
+    origin: { kind: "none" },
     mark: "plain",
     actions: [],
     asides: [],

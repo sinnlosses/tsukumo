@@ -43,7 +43,14 @@ export function mainViewEntries(state: SessionState): readonly MainViewEntry[] {
   }
   return isBlankText(state.partialUtterance)
     ? settled
-    : [...settled, { kind: "detail", markdown: state.partialUtterance }]
+    : [
+        ...settled,
+        {
+          kind: "detail",
+          markdown: state.partialUtterance,
+          origin: { kind: "partial-utterance" },
+        },
+      ]
 }
 
 /** 記録1件の変換が頼る、前の記録から持ち回した値（記録の参照。無ければ `none`）。 */
@@ -125,7 +132,7 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
       label,
       record.time,
     )
-    return [{ kind: "phase-shift", shift, duration }]
+    return [{ kind: "phase-shift", record, shift, duration }]
   }
   if (record.kind === "request") {
     const at = recordTimeAt(record.time)
@@ -152,7 +159,10 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
       },
     ]
   }
-  // `detail` / `question` / `turn-failure` / `turn-interrupted` は `MainViewEntry` と同じ形なのでそのまま通す。
+  if (record.kind === "detail") {
+    return [{ kind: "detail", markdown: record.markdown, origin: { kind: "detail", record } }]
+  }
+  // `question` / `turn-failure` / `turn-interrupted` は `MainViewEntry` と同じ形なのでそのまま通す。
   if (record.kind !== "tool") {
     return [record]
   }

@@ -14,6 +14,7 @@ import {
   type SessionState,
 } from "../../../src/shared/session/session-state.ts"
 import { reportDraftingOf } from "../../../src/shared/session/turn-progress.ts"
+import { splitIntoTurns, turnIdOf } from "../../../src/shared/session/turn.ts"
 import { STAGED_PARTS } from "../../fixture/a2ui-component.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
@@ -465,5 +466,37 @@ describe("mainViewTurnsOf（変わらないターンとステップの参照）"
     expect(after[0]).toBe(before[0])
     expect(after[0]?.steps[0]).toBe(before[0]?.steps[0])
     expect(after[1]).not.toBe(before[1])
+  })
+})
+
+describe("mainViewTurnsOf（ステップの出どころの記録）", () => {
+  const exchange: readonly SessionEvent[] = [
+    requestEvent(),
+    { kind: "utterance", text: "架空の了解" },
+    { kind: "utterance", text: "架空の締め" },
+    { kind: "turn-finished", outcome: { kind: "completed" } },
+  ]
+  const foldOnto = (state: SessionState, events: readonly SessionEvent[]) =>
+    events.reduce((current, event) => applySessionEvent(current, event, 0), state)
+  const originsOf = (state: SessionState) => {
+    const recordsById = new Map(
+      splitIntoTurns(state.records).map((turn) => [turnIdOf(turn), turn.records]),
+    )
+    return mainViewTurnsOf(state).flatMap((turn) =>
+      turn.steps.flatMap((step) =>
+        step.origin.kind === "detail" || step.origin.kind === "phase-summary"
+          ? [(recordsById.get(turn.id) ?? []).includes(step.origin.record)]
+          : [],
+      ),
+    )
+  }
+
+  it("集計期間から古いやり取りが落ちても、出どころは同じ番号のやり取りの記録と同じ参照", () => {
+    const full = foldOnto(INITIAL_SESSION_STATE, Array.from({ length: 20 }, () => exchange).flat())
+    mainViewTurnsOf(full)
+    const next = foldOnto(full, exchange)
+
+    expect(mainViewTurnsOf(next)).toHaveLength(20)
+    expect(originsOf(next)).toEqual(Array.from({ length: 40 }, () => true))
   })
 })

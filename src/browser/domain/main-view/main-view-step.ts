@@ -17,14 +17,13 @@ import {
   NO_BODY,
 } from "../../../shared/session/main-view-shape.ts"
 import { splitIntoTurns, type TurnRest, turnIdOf } from "../../../shared/session/turn.ts"
-import type { PhaseShift } from "../../../shared/session/work-plan-shift.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
 import { clipWithEllipsis } from "../../../shared/utils/clip-text.ts"
-import type { MeasuredTime } from "../../../shared/utils/elapsed-time.ts"
 
 const NO_PHASE_LABEL = { kind: "none" } as const satisfies MainViewPhaseLabel
 
-const OTHER_ORIGIN = { kind: "other" } as const satisfies MainViewStepOrigin
+const NO_ORIGIN = { kind: "none" } as const satisfies MainViewStepOrigin
+
 /**
  * まとめたやり取りと、その中で `report` ツールから来たステップの id（呼ばれた順）。id の並びは
  * 描く側へ渡さない（どの本文を出すかを決めるまでの材料で、決めたあとは本文の有無と印に畳まれる）。
@@ -120,7 +119,7 @@ function groupIntoSteps(entries: readonly StepEntry[]): GroupedSteps {
         const origin: MainViewStepOrigin =
           entry.kind === "report"
             ? { kind: "tool-report", toolUseId: entry.toolUseId }
-            : OTHER_ORIGIN
+            : entry.origin
         return {
           steps: [...steps, newStep(id, body, origin, [])],
           toolReportIds: entry.kind === "report" ? [...toolReportIds, id] : toolReportIds,
@@ -128,7 +127,7 @@ function groupIntoSteps(entries: readonly StepEntry[]): GroupedSteps {
       }
       if (entry.kind === "phase-shift") {
         return {
-          steps: [...steps, phaseShiftStep(id, entry.shift, entry.duration)],
+          steps: [...steps, phaseShiftStep(id, entry)],
           toolReportIds,
         }
       }
@@ -143,7 +142,7 @@ function groupIntoSteps(entries: readonly StepEntry[]): GroupedSteps {
         return {
           steps:
             last === undefined
-              ? [{ ...newStep(id, NO_BODY, OTHER_ORIGIN, []), asides: [aside] }]
+              ? [{ ...newStep(id, NO_BODY, NO_ORIGIN, []), asides: [aside] }]
               : replaceStep(steps, steps.length - 1, { ...last, asides: [...last.asides, aside] }),
           toolReportIds,
         }
@@ -158,7 +157,7 @@ function groupIntoSteps(entries: readonly StepEntry[]): GroupedSteps {
       return {
         steps:
           step === undefined || step.asides.length > 0
-            ? [...steps, newStep(id, NO_BODY, OTHER_ORIGIN, [entry])]
+            ? [...steps, newStep(id, NO_BODY, NO_ORIGIN, [entry])]
             : replaceStep(steps, steps.length - 1, { ...step, actions: [...step.actions, entry] }),
         toolReportIds,
       }
@@ -217,7 +216,10 @@ function newStep(
  * 段が移った `work_plan` のステップ。終えた段のまとめがあれば本文にし、届いた時点で中間レポートと決める
  * （あとから最終レポートへ回ることが無いので、中間レポートの印をここで付ける）。
  */
-function phaseShiftStep(id: number, shift: PhaseShift, duration: MeasuredTime): MainViewStep {
+function phaseShiftStep(
+  id: number,
+  { record, shift, duration }: Extract<StepEntry, { readonly kind: "phase-shift" }>,
+): MainViewStep {
   const step = newStep(
     id,
     shift.finished.kind === "none"
@@ -235,7 +237,7 @@ function phaseShiftStep(id: number, shift: PhaseShift, duration: MeasuredTime): 
           },
           changeSummary: NO_REPORT_CHANGE_SUMMARY,
         },
-    OTHER_ORIGIN,
+    { kind: "phase-summary", record },
     [],
   )
   return {

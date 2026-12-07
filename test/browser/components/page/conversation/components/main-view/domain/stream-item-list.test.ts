@@ -2,17 +2,24 @@ import { describe, expect, it } from "vitest"
 
 import {
   foldSummaryOf,
+  type ProgressItem,
   streamGroupsOf,
   streamItemsOf,
   type StreamItem,
 } from "../../../../../../../../src/browser/components/page/conversation/components/main-view/domain/stream-item-list.ts"
 import { conversationStreamRows } from "../../../../../../../../src/browser/domain/main-view/conversation-stream.ts"
+import { mainViewTurns } from "../../../../../../../../src/browser/domain/main-view/main-view.ts"
+import { mainViewEntries } from "../../../../../../../../src/shared/session/main-view-entry.ts"
 import type {
   MainViewQuestion,
   MainViewToolRun,
 } from "../../../../../../../../src/shared/session/main-view-shape.ts"
+import type { SessionEvent } from "../../../../../../../../src/shared/session/session-event.ts"
 import type { SessionRecord } from "../../../../../../../../src/shared/session/session-record.ts"
 import { splitIntoTurns } from "../../../../../../../../src/shared/session/turn.ts"
+import { reportOf, SETTLED } from "../../../../../../../fixture/main-view-entry.ts"
+import { fold as foldEvents } from "../../../../../../../fixture/main-view-report.ts"
+import { requestEvent } from "../../../../../../../fixture/session-event.ts"
 import {
   asideRecord,
   finishedToolStatus,
@@ -158,15 +165,31 @@ describe("streamItemsOf", () => {
   it("最終レポートが無いあいだは畳まず、突き合わせの外の本文は末尾に並ぶ", () => {
     const items = streamItemsOf(
       rowsOf([requestRecord(), workPlanRecord(), speechRecord()]),
-      turn([step({ id: 0, body: turnBodyText("書きかけ"), mark: "plain" })]),
+      turn([
+        step({
+          id: 0,
+          body: turnBodyText("書きかけ"),
+          origin: { kind: "partial-utterance" },
+          mark: "plain",
+        }),
+      ]),
     )
 
     expect(items.map((item) => item.kind)).toEqual(["post", "say", "body"])
   })
 
-  it("段のまとめは、その段を済ませた work_plan の記録の位置に出し、段を進めない呼び直しは取らない", () => {
+  it("段のまとめは、出どころの work_plan の記録の位置に出し、段を進めない呼び直しは取らない", () => {
     const phases = ["架空の段A", "架空の段B", "架空の段C", "架空の段D"]
-    const phaseStep = (id: number) =>
+    const finishing = (current: number, phaseSummary: string) => {
+      const record = workPlanRecord({ phases, current, phaseSummary })
+      if (record.kind !== "work-plan") {
+        throw new Error("work-plan の記録ではない")
+      }
+      return record
+    }
+    const finishedA = finishing(1, "まとめ1")
+    const finishedB = finishing(2, "まとめ2")
+    const phaseStep = (id: number, record: typeof finishedA) =>
       step({
         id,
         body: {
@@ -182,20 +205,21 @@ describe("streamItemsOf", () => {
           },
           changeSummary: { kind: "none" },
         },
+        origin: { kind: "phase-summary", record },
       })
     const items = streamItemsOf(
       rowsOf([
         requestRecord(),
         workPlanRecord({ phases, current: 0 }),
         speechRecord({ text: "段Aのセリフ" }),
-        workPlanRecord({ phases, current: 1, phaseSummary: "まとめ1" }),
+        finishedA,
         speechRecord({ text: "段Bのセリフ" }),
         workPlanRecord({ phases, current: 1 }),
         speechRecord({ text: "段Bの続き" }),
-        workPlanRecord({ phases, current: 2, phaseSummary: "まとめ2" }),
+        finishedB,
         speechRecord({ text: "段Cのセリフ" }),
       ]),
-      turn([phaseStep(1), phaseStep(2)]),
+      turn([phaseStep(1, finishedA), phaseStep(2, finishedB)]),
     )
 
     expect(
@@ -282,6 +306,72 @@ describe("streamItemsOf", () => {
 
     const last = items.at(-1)
     expect(last?.kind === "failure" ? last.remains : undefined).toEqual({})
+  })
+})
+
+describe("streamItemsOf（同じ記録から導いたやり取りと流れの行）", () => {
+  const utterance = (text: string): SessionEvent => ({ kind: "utterance", text })
+  const speech = (text: string): SessionEvent => ({ kind: "speech", text, expression: "default" })
+  const workPlan = (current: number, phaseSummary = ""): SessionEvent => ({
+    kind: "work-plan",
+    phases: ["架空の段A", "架空の段B", "架空の段C"],
+    phaseIds: [],
+    current,
+    finishedInGroup: [],
+    phaseSummary,
+    delegatedRange: { kind: "none" },
+    skippedPhases: [],
+    awaitingSummary: { kind: "none" },
+  })
+  const finished: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
+
+  const labelOf = (item: StreamItem | ProgressItem): string => {
+    switch (item.kind) {
+      case "say":
+        return `say(${item.record.text})`
+      case "body":
+        return `body(${reportOf(item.step) ?? ""})`
+      case "fold":
+        return `fold[${item.items.map(labelOf).join(", ")}]`
+      default:
+        return item.kind
+    }
+  }
+  const streamOf = (events: readonly SessionEvent[]) => {
+    const state = foldEvents([requestEvent(), ...events, finished])
+    const shown = mainViewTurns(mainViewEntries(state), SETTLED, true).at(-1)
+    const records = splitIntoTurns(state.records).at(-1)
+    if (shown === undefined || records === undefined) {
+      throw new Error("やり取りが無い")
+    }
+    return streamItemsOf(conversationStreamRows(records), shown).map(labelOf)
+  }
+
+  it("report の無いやり取りで伏せた本文は項目を作らず、最後の本文がセリフより後ろに出る", () => {
+    expect(
+      streamOf([utterance("本文A"), speech("セリフ1"), speech("セリフ2"), utterance("本文B")]),
+    ).toEqual(["post", "fold[say(セリフ1), say(セリフ2)]", "body(本文B)"])
+  })
+
+  it("伏せる本文が無ければ、同じ並びになる", () => {
+    expect(streamOf([speech("セリフ1"), speech("セリフ2"), utterance("本文B")])).toEqual([
+      "post",
+      "fold[say(セリフ1), say(セリフ2)]",
+      "body(本文B)",
+    ])
+  })
+
+  it("段のまとめは段を済ませた work_plan の位置に出て、段を進めない呼び直しは本文を取らない", () => {
+    expect(
+      streamOf([
+        workPlan(0),
+        utterance("本文A"),
+        workPlan(1, "まとめ1"),
+        speech("セリフ"),
+        workPlan(1),
+        utterance("本文B"),
+      ]),
+    ).toEqual(["post", "fold[plan, plan, body(まとめ1), say(セリフ), plan]", "body(本文B)"])
   })
 })
 

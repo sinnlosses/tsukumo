@@ -17,7 +17,7 @@ import type { MainViewDraftPending } from "./main-view-draft-pending.ts"
 import type { MainViewSurfaceHead, MainViewSurfaceLeafRegion } from "./main-view-surface-shape.ts"
 import type { ReplyTarget } from "./reply-target.ts"
 import type { SessionRemaining } from "./session-digest.ts"
-import type { ToolRunStatus } from "./session-record.ts"
+import type { SessionRecord, ToolRunStatus } from "./session-record.ts"
 import type { PhaseShift } from "./work-plan-shift.ts"
 
 /**
@@ -54,7 +54,14 @@ export type MainViewEntry =
       readonly input: unknown
       readonly status: ToolRunStatus
     }
-  | { readonly kind: "detail"; readonly markdown: string }
+  | {
+      readonly kind: "detail"
+      readonly markdown: string
+      readonly origin: Extract<
+        MainViewStepOrigin,
+        { readonly kind: "detail" | "partial-utterance" }
+      >
+    }
   /**
    * `report` ツールで受け取ったレポート。引数はここで欄に組んである（`reportRegionsOf`）。
    * `detail` と分けてあるのは、このレポートがあるやり取りでは本文（`detail`）を出さないため（`selectToolReports`）。
@@ -79,6 +86,7 @@ export type MainViewEntry =
    */
   | {
       readonly kind: "phase-shift"
+      readonly record: RecordOf<"work-plan">
       readonly shift: PhaseShift
       /** 終えた段の所要。記録の時刻から測れなければ `unknown`。 */
       readonly duration: MeasuredTime
@@ -208,11 +216,18 @@ export function isInterimStep(step: Pick<MainViewStep, "mark">): boolean {
 }
 
 /**
- * ステップの本文がどこから来たか。`report` ツールから来たステップだけが、その呼び出しの ID を持つ。
+ * ステップの本文がどこから来たか。
+ * `report` ツールから来たステップはその呼び出しの ID を、記録の本文と段のまとめは源の記録の参照を持ち、会話の流れの行とはその参照で対応する。
+ * `partial-utterance` は記録になる前の書きかけの本文、`none` は本文を持たないステップ。
  */
 export type MainViewStepOrigin =
   | { readonly kind: "tool-report"; readonly toolUseId: string }
-  | { readonly kind: "other" }
+  | { readonly kind: "detail"; readonly record: RecordOf<"detail"> }
+  | { readonly kind: "phase-summary"; readonly record: RecordOf<"work-plan"> }
+  | { readonly kind: "partial-utterance" }
+  | { readonly kind: "none" }
+
+type RecordOf<K extends SessionRecord["kind"]> = Extract<SessionRecord, { readonly kind: K }>
 
 /** 段の見出しの字（「2/4 段の名前」）。無ければ `none`。 */
 export type MainViewPhaseLabel =

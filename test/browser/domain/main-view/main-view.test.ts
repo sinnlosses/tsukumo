@@ -244,8 +244,8 @@ describe("mainViewTurns（依頼で区切り、直近5件に絞る）", () => {
     )
 
     expect(turn?.steps.map((step) => step.origin)).toEqual([
-      { kind: "other" },
-      { kind: "other" },
+      { kind: "none" },
+      { kind: "detail", record: { kind: "detail", markdown: "ツールの外の本文" } },
       { kind: "tool-report", toolUseId: "toolu_a" },
       { kind: "tool-report", toolUseId: "toolu_b" },
     ])

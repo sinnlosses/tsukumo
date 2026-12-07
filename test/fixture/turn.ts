@@ -24,7 +24,7 @@ export function turnBodyText(report: string): MainViewStepBody {
 export function step(overrides: Partial<MainViewStep> & { readonly id: number }): MainViewStep {
   return {
     body: { kind: "none" },
-    origin: { kind: "other" },
+    origin: { kind: "none" },
     mark: "plain",
     actions: [],
     asides: [],

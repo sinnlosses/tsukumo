@@ -95,7 +95,11 @@ export const request = (text: string, turnId = 0): MainViewEntry => ({
   text,
   images: [],
 })
-export const detail = (markdown: string): MainViewEntry => ({ kind: "detail", markdown })
+export const detail = (markdown: string): MainViewEntry => ({
+  kind: "detail",
+  markdown,
+  origin: { kind: "detail", record: { kind: "detail", markdown } },
+})
 export const edit = (path: string): MainViewEntry => ({
   kind: "tool",
   name: "Edit",

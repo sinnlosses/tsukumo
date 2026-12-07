@@ -40,7 +40,7 @@ function step(id: number, shape: StepShape): MainViewStep {
             finishedPhase: shape.finishedPhase,
             changeSummary: { kind: "none" },
           },
-    origin: { kind: "other" },
+    origin: { kind: "none" },
     mark: shape.kind === "interim" ? "interim-folded" : shape.kind === "final" ? "final" : "plain",
     actions: shape.questions,
     asides: shape.asides,
