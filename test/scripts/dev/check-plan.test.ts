@@ -1,4 +1,4 @@
-// `pnpm run check` が重い段（typecheck・lint・test:e2e）を省いてよいかの判定と、
+// `pnpm run check` が重いフェーズ（typecheck・lint・test:e2e）を省いてよいかの判定と、
 // その材料になる「変えたファイル」の集め方を検証する。
 
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs"
@@ -39,14 +39,14 @@ describe("isDocumentOnlyChange", () => {
   test.each([
     ["文書だけの変更なら true", ["docs/requirements.md", ".tw/task/sample.md"], true],
     ["文書とコードが混ざっていれば false", ["docs/requirements.md", "src/cli.ts"], false],
-    ["変えたファイルが1件も無ければ false（全段を走らせる）", [], false],
+    ["変えたファイルが1件も無ければ false（全フェーズを走らせる）", [], false],
   ])("%s", (_name, paths, expected) => {
     expect(isDocumentOnlyChange(paths)).toBe(expected)
   })
 })
 
 describe("E2E の bail", () => {
-  test("check の E2E の段は bail を持ち、渡したファイルを前に置く", () => {
+  test("check の E2E のフェーズは bail を持ち、渡したファイルを前に置く", () => {
     expect(e2eStage([]).args).toEqual(["--max-failures=3"])
     expect(e2eStage(["test/e2e/a.test.ts"]).args).toEqual([
       "test/e2e/a.test.ts",
@@ -75,7 +75,7 @@ describe("planStages", () => {
     expect(DOCUMENT_CHECK_TEST_PATHS).toEqual(["test/document/", "test/scripts/document/"])
   })
 
-  test("変えたファイルが空なら architecture-map・token-limit を含む7段すべて", () => {
+  test("変えたファイルが空なら architecture-map・token-limit を含む7フェーズすべて", () => {
     expect(planStages([], choose, false).stages.map((stage) => stage.name)).toEqual([
       "typecheck",
       "lint",
@@ -124,7 +124,7 @@ describe("planStages", () => {
     }
   })
 
-  test("並べて走らせる重い段は、文書だけの変更には無く、通常の組み立てにはある", () => {
+  test("並べて走らせる重いフェーズは、文書だけの変更には無く、通常の組み立てにはある", () => {
     const documentOnly = planStages(["docs/history/decision.md"], choose, false)
     const regular = planStages(["src/cli.ts"], choose, false)
     expect(documentOnly.stages.some((stage) => stage.heavy)).toBe(false)

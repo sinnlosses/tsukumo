@@ -1,4 +1,4 @@
-// 同じ木で `pnpm run check` を打ち直すときの、段を飛ばす・E2E を絞る判定と次の記録の組み立てを検証する。
+// 同じ木で `pnpm run check` を打ち直すときの、フェーズを飛ばす・E2E を絞る判定と次の記録の組み立てを検証する。
 
 import { describe, expect, test } from "vitest"
 
@@ -38,7 +38,7 @@ function result(name: string, status = 0, files: readonly string[] = []): StageR
 
 const ALL_PASSED = STAGES.map((stage) => result(stage.name))
 
-/** 計画のうち実際に流す段（`results` を返す相手）だけを、流したとおりに並べる。 */
+/** 計画のうち実際に流すフェーズ（`results` を返す相手）だけを、流したとおりに並べる。 */
 function runStages(plan: RerunPlan): readonly Stage[] {
   return plan.stages.flatMap((entry) =>
     entry.kind === "skip" ? [] : [entry.kind === "narrowed" ? entry.run : entry.planned],
@@ -54,7 +54,7 @@ function recordAfter(
 }
 
 describe("planRerun と nextRecord", () => {
-  test("通ったテストの数が段の count になり、数えない段・落ちた段には置かない", () => {
+  test("通ったテストの数がフェーズの count になり、数えないフェーズ・落ちたフェーズには置かない", () => {
     const counted = ALL_PASSED.map((entry) =>
       entry.name === "test" ? { ...entry, passedTests: ["a", "b", "c"] } : entry,
     )
@@ -70,7 +70,7 @@ describe("planRerun と nextRecord", () => {
     expect(failed.stages[0]?.count).toBeUndefined()
   })
 
-  test("同じ木で飛ばした段は前の件数を引き継ぎ、絞って通した E2E には置かない", () => {
+  test("同じ木で飛ばしたフェーズは前の件数を引き継ぎ、絞って通した E2E には置かない", () => {
     const first = recordAfter(
       EMPTY_CHECK_RECORD,
       ALL_PASSED.map((entry) => ({ ...entry, passedTests: ["a", "b"] })),
@@ -87,12 +87,12 @@ describe("planRerun と nextRecord", () => {
     expect(narrowed.stages[3]).toMatchObject({ result: "carried", count: 1 })
   })
 
-  test("同じ木で全段が通った記録なら、2回目は全段を飛ばし、知らせの行に段の名前が出る", () => {
+  test("同じ木で全フェーズが通った記録なら、2回目は全フェーズを飛ばし、知らせの行にフェーズの名前が出る", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, ALL_PASSED)
     const second = planRerun(STAGES, first, TREE)
     expect(runStages(second)).toEqual([])
     expect(second.notices).toEqual([
-      "同じ木で前回通った段を飛ばす（次の回は流す）: typecheck, lint, format:check, test, test:e2e",
+      "同じ木で前回通ったフェーズを飛ばす（次の回は流す）: typecheck, lint, format:check, test, test:e2e",
     ])
   })
 
@@ -103,7 +103,7 @@ describe("planRerun と nextRecord", () => {
     expect(other.notices).toEqual([])
   })
 
-  test("E2E だけが落ちた記録なら、軽い段と単体を飛ばし、E2E は計画の引数に --last-failed を足して流す", () => {
+  test("E2E だけが落ちた記録なら、軽いフェーズと単体を飛ばし、E2E は計画の引数に --last-failed を足して流す", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, [
       ...ALL_PASSED.slice(0, 4),
       result("test:e2e", 1, ["test/e2e/b.test.ts"]),
@@ -117,12 +117,12 @@ describe("planRerun と nextRecord", () => {
       },
     ])
     expect(second.notices).toEqual([
-      "同じ木で前回通った段を飛ばす（次の回は流す）: typecheck, lint, format:check, test",
+      "同じ木で前回通ったフェーズを飛ばす（次の回は流す）: typecheck, lint, format:check, test",
       "E2E は同じ木で前回落ちたテストだけ流す（--last-failed）",
     ])
   })
 
-  test("3回目は、2回目に飛ばした段と絞って通した E2E をまた流す（2回続けて飛ばさない）", () => {
+  test("3回目は、2回目に飛ばしたフェーズと絞って通した E2E をまた流す（2回続けて飛ばさない）", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, [
       ...ALL_PASSED.slice(0, 4),
       result("test:e2e", 1, ["test/e2e/b.test.ts"]),
@@ -133,7 +133,7 @@ describe("planRerun と nextRecord", () => {
     expect(third.notices).toEqual([])
   })
 
-  test("計画の引数が違う段（関連の対象が変わった単体・--full の E2E）は飛ばさない", () => {
+  test("計画の引数が違うフェーズ（関連の対象が変わった単体・--full の E2E）は飛ばさない", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, ALL_PASSED)
     const changed: readonly Stage[] = [
       ...STAGES.slice(0, 3),
@@ -186,7 +186,7 @@ describe("findFlakyTests と isBailed", () => {
     expect(flakyOn(TREE, ["test/a.test.ts > c"])).toEqual([])
   })
 
-  test("台帳の1行は時刻・木・段・テスト名の JSON", () => {
+  test("台帳の1行は時刻・木・フェーズ・テスト名の JSON", () => {
     const line = formatLedgerLine(
       { stage: "test", test: "t" },
       TREE,

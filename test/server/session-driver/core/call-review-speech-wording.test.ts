@@ -112,7 +112,7 @@ describe("CallReview のセリフの語彙の差し戻しの記録", () => {
     ])
   })
 
-  it("語彙より先の理由（範囲の外の段の番号・新しい事実なし）で差し戻した speak は、記録を出さない", () => {
+  it("語彙より先の理由（範囲の外のフェーズの番号・新しい事実なし）で差し戻した speak は、記録を出さない", () => {
     const ranged = rangedReview()
     ranged.judgeSpeech({ text: "架空のサブエージェントの再演" })
 

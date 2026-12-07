@@ -77,7 +77,7 @@ const reportOfDraft = (
     closing,
   })
 
-const PHASES = ["架空の段A", "架空の段B", "架空の段C"]
+const PHASES = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"]
 const planInput = (current: number) => ({
   phases: PHASES,
   current,

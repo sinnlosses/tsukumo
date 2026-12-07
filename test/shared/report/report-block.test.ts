@@ -588,7 +588,7 @@ describe("parseLeafComponents", () => {
   describe("haltPoint の塊", () => {
     const halt = {
       kind: "haltPoint",
-      stoppedAt: "架空の移行の 3 段目",
+      stoppedAt: "架空の移行の 3 番目のフェーズ",
       cause: "架空の重複したキー",
       evidence: "架空.log:12",
       kept: ["架空の定義"],

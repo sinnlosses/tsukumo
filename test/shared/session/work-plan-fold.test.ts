@@ -24,14 +24,14 @@ describe("nextWorkPlan（finished の report で閉じる）", () => {
   const closed = (plan: WorkPlan): LatestWorkPlan =>
     nextWorkPlan({ kind: "planned", ...plan }, reportEvent({ workPlanClosing: "finished" }))
 
-  it("最後の段にいれば、段の並びはそのままで全部の段を終えた位置にする", () => {
+  it("最後のフェーズにいれば、フェーズの並びはそのままで全部のフェーズを終えた位置にする", () => {
     expect(closed(next(PHASES, 2, "架空のまとめ。"))).toEqual({
       kind: "planned",
       ...next(PHASES, 3),
     })
   })
 
-  it("段が2つ以上残っている・全部済みの位置からは動かさない", () => {
+  it("フェーズが2つ以上残っている・全部済みの位置からは動かさない", () => {
     expect(closed(next(PHASES, 1, "架空のまとめ。"))).toEqual({
       kind: "planned",
       ...next(PHASES, 1, "架空のまとめ。"),
@@ -39,14 +39,14 @@ describe("nextWorkPlan（finished の report で閉じる）", () => {
     expect(closed(next(PHASES, 3))).toEqual({ kind: "planned", ...next(PHASES, 3) })
   })
 
-  it("最後の並列のフェーズは、残りが1段になってから閉じる", () => {
-    const group = ["架空の段A", ["架空の段B", "架空の段C"]] as const
+  it("最後の並列のフェーズは、残りが1フェーズになってから閉じる", () => {
+    const group = ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]] as const
 
     expect(closed(next(group, 1, "架空のまとめ。"))).toEqual({
       kind: "planned",
       ...next(group, 1, "架空のまとめ。"),
     })
-    expect(closed(next(group, 1, "架空のまとめ。", ["架空の段B"]))).toEqual({
+    expect(closed(next(group, 1, "架空のまとめ。", ["架空のフェーズB"]))).toEqual({
       kind: "planned",
       ...next(group, 2),
     })
@@ -85,7 +85,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
   const returned = (plan: LatestWorkPlan, handback: DelegateReturn): LatestWorkPlan =>
     nextWorkPlan(plan, { kind: "delegate-returned", handback })
 
-  it("phase-done で、phase に当たる今の段を済ませ、要約を段のまとめにする", () => {
+  it("phase-done で、phase に当たる今のフェーズを済ませ、要約をフェーズのまとめにする", () => {
     expect(returned(planAt(1), phaseDone(1))).toEqual({
       ...planAt(2),
       phaseSummary: "架空の要約。",
@@ -102,7 +102,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     })
   })
 
-  it("並列のフェーズの中の段は finishedInGroup に足し、最後の段で current を進めて空にする", () => {
+  it("並列のフェーズの中のフェーズは finishedInGroup に足し、最後のフェーズで current を進めて空にする", () => {
     const grouped: readonly WorkPlanEntry[] = [
       "架空の計画",
       ["架空の実装A", "架空の実装B"],
@@ -119,7 +119,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     })
   })
 
-  it("一足飛び・済んだ段・N の食い違いは動かさない", () => {
+  it("一足飛び・済んだフェーズ・N の食い違いは動かさない", () => {
     expect(returned(planAt(1), phaseDone(2))).toEqual(planAt(1))
     expect(returned(planAt(2), phaseDone(1))).toEqual(planAt(2))
     expect(returned(planAt(1), phaseDone(1, 3))).toEqual(planAt(1))
@@ -138,8 +138,8 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     ).toEqual(planAt(1))
   })
 
-  it("並びの最後の段は返却では済ませない（閉じるのは report）", () => {
-    const lastPhase = planAt(1, ["架空の段A", "架空の段B"], [], {
+  it("並びの最後のフェーズは返却では済ませない（閉じるのは report）", () => {
+    const lastPhase = planAt(1, ["架空のフェーズA", "架空のフェーズB"], [], {
       kind: "range",
       first: 0,
       count: 2,
@@ -148,7 +148,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     expect(returned(lastPhase, phaseDone(2))).toEqual(lastPhase)
   })
 
-  it("phase-skipped は段を済ませて飛ばした段に名前を足し、まとめ待ちにする", () => {
+  it("phase-skipped はフェーズを済ませて飛ばしたフェーズに名前を足し、まとめ待ちにする", () => {
     const skipped = {
       kind: "phase-skipped",
       position: { kind: "numbered", phase: 1, count: 2 },
@@ -171,7 +171,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     expect(returned(planAt(1), phaseDone(1))).toMatchObject({ awaitingSummary: { kind: "none" } })
   })
 
-  it("phase-skipped も一足飛び・済んだ段・N の食い違い・範囲の無いワークプランでは動かさず、印も付けない", () => {
+  it("phase-skipped も一足飛び・済んだフェーズ・N の食い違い・範囲の無いワークプランでは動かさず、印も付けない", () => {
     const skipped = (phase: number, count = 2) =>
       ({ kind: "phase-skipped", position: { kind: "numbered", phase, count } }) as const
     const noRange = planAt(1, SERIAL, [], { kind: "none" })
@@ -191,7 +191,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     expect(returned(pending, phaseDone(1, 2))).toEqual(pending)
   })
 
-  it("phaseFinishedByReturn は返却で済む帯の段を返し、帯を動かさない返却では unmoved", () => {
+  it("phaseFinishedByReturn は返却で済む帯のフェーズを返し、帯を動かさない返却では unmoved", () => {
     const serial = next(SERIAL, 1)
     const ranged: WorkPlan = { ...serial, delegatedRange: RANGE }
     const UNMOVED = { kind: "unmoved" }
@@ -205,7 +205,7 @@ describe("nextWorkPlan（委譲の返却で進める）", () => {
     expect(
       phaseFinishedByReturn(
         {
-          ...next(["架空の段A", "架空の段B"], 1),
+          ...next(["架空のフェーズA", "架空のフェーズB"], 1),
           delegatedRange: { kind: "range", first: 0, count: 2 },
         },
         phaseDone(2),
@@ -250,7 +250,7 @@ describe("nextWorkPlan（範囲を初めて宣言した work-plan）", () => {
     },
   } as const satisfies WorkPlanEvent
 
-  it("pending のあいだは位置を動かさず、返却でも動かない。count 付きで宣言した最初の呼び出しで範囲の前の段を済ませ、範囲の先頭の段を今の段にする", () => {
+  it("pending のあいだは位置を動かさず、返却でも動かない。count 付きで宣言した最初の呼び出しで範囲の前のフェーズを済ませ、範囲の先頭のフェーズを今のフェーズにする", () => {
     const pending = { kind: "pending", first: 1 } as const
     const plan = nextWorkPlan(
       planned(SERIAL, 0),
@@ -296,14 +296,14 @@ describe("nextWorkPlan（ワークフロースクリプトの写しで進める�
       },
     })
 
-  it("phase_result が届かなくても、impl-1 の agent が写しに載ると impl-1 が今の段になり、前の段をまとめ待ちにする", () => {
+  it("phase_result が届かなくても、impl-1 の agent が写しに載ると impl-1 が今のフェーズになり、前のフェーズをまとめ待ちにする", () => {
     expect(progressed(planAt(0), ["impl-1", "start"])).toEqual({
       ...planAt(1),
       awaitingSummary: { kind: "awaiting", key: "架空の計画\u00000" },
     })
   })
 
-  it("accept・retrospect の agent が start で載ると、完了の通知を待たずにその段が今の段になる", () => {
+  it("accept・retrospect の agent が start で載ると、完了の通知を待たずにそのフェーズが今のフェーズになる", () => {
     expect(
       progressed(planAt(1), ["impl-1", "done"], ["impl-2", "done"], ["accept", "start"]),
     ).toMatchObject({ current: 3, finishedInGroup: [], phaseSummary: "" })
@@ -312,12 +312,12 @@ describe("nextWorkPlan（ワークフロースクリプトの写しで進める�
     ).toMatchObject({ current: 4 })
   })
 
-  it("進んだ位置より前か同じ段の agent しか無い写しでは戻らない", () => {
+  it("進んだ位置より前か同じフェーズの agent しか無い写しでは戻らない", () => {
     expect(progressed(planAt(3), ["impl-1", "progress"], ["impl-2", "done"])).toEqual(planAt(3))
     expect(progressed(planAt(3), ["accept", "progress"])).toEqual(planAt(3))
   })
 
-  it("agentId の無い門で待つエージェントは段を進めない", () => {
+  it("agentId の無い門で待つエージェントはフェーズを進めない", () => {
     expect(
       nextWorkPlan(planAt(0), {
         kind: "workflow-progress",
@@ -330,13 +330,13 @@ describe("nextWorkPlan（ワークフロースクリプトの写しで進める�
     ).toEqual(planAt(0))
   })
 
-  it("phase N に伏せた題・段の id の無いワークプラン・ワークプランの無いときは動かさない", () => {
+  it("phase N に伏せた題・フェーズの id の無いワークプラン・ワークプランの無いときは動かさない", () => {
     expect(progressed(planAt(0), ["phase 2", "start"])).toEqual(planAt(0))
     expect(progressed(planAt(0, []), ["impl-1", "start"])).toEqual(planAt(0, []))
     expect(progressed({ kind: "none" }, ["impl-1", "start"])).toEqual({ kind: "none" })
   })
 
-  it("並列のフェーズへ入ると、その要素を今の要素にして中の済んだ段を空にする", () => {
+  it("並列のフェーズへ入ると、その要素を今の要素にして中の済んだフェーズを空にする", () => {
     const grouped: LatestWorkPlan = {
       kind: "planned",
       ...next(["架空の計画", ["架空の実装A", "架空の実装B"], "架空のレビュー"], 0),

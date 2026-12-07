@@ -80,15 +80,15 @@ export type MainViewEntry =
       readonly changeSummary: ReportChangeSummary
     }
   /**
-   * `work_plan` の呼び出しで段が移ったこと（`phaseShiftOf`）。
+   * `work_plan` の呼び出しでフェーズが移ったこと（`phaseShiftOf`）。
    * 出すものが1つも無い記録からは作らない。
-   * 終えた段のまとめは中間レポートになる（`groupIntoSteps`）。
+   * 終えたフェーズのまとめは中間レポートになる（`groupIntoSteps`）。
    */
   | {
       readonly kind: "phase-shift"
       readonly record: RecordOf<"work-plan">
       readonly shift: PhaseShift
-      /** 終えた段の所要。記録の時刻から測れなければ `unknown`。 */
+      /** 終えたフェーズの所要。記録の時刻から測れなければ `unknown`。 */
       readonly duration: MeasuredTime
     }
   /**
@@ -157,7 +157,7 @@ export type MainViewReportSection = {
   readonly heading: string
 }
 
-/** メインビューの本文。`report` ツールの本文は欄の並びで、ほかの本文（`detail`・段のまとめ）は Markdown 1本の欄。 */
+/** メインビューの本文。`report` ツールの本文は欄の並びで、ほかの本文（`detail`・フェーズのまとめ）は Markdown 1本の欄。 */
 export type MainViewReportBody =
   | MainViewReportRegions
   | { readonly kind: "markdown"; readonly markdown: string }
@@ -184,7 +184,7 @@ export type MainViewTurnFailure =
  *
  * `mark` は、その本文の扱い（{@link MainViewStepMark}）。
  *
- * `interim-kept` / `interim-folded` は中間レポート（`report` ツールの最後でない呼び出し〔`selectToolReports`〕か、段のまとめ〔`groupIntoSteps`〕）。
+ * `interim-kept` / `interim-folded` は中間レポート（`report` ツールの最後でない呼び出し〔`selectToolReports`〕か、フェーズのまとめ〔`groupIntoSteps`〕）。
  * 自分より後ろに本文を持つステップがあれば（`markSupersededSteps`）`interim-folded`、無ければ `interim-kept`。
  * 描く側はどちらも畳める `<details>` にする。
  * `body` が `none` のステップは常に `plain`。
@@ -217,7 +217,7 @@ export function isInterimStep(step: Pick<MainViewStep, "mark">): boolean {
 
 /**
  * ステップの本文がどこから来たか。
- * `report` ツールから来たステップはその呼び出しの ID を、記録の本文と段のまとめは源の記録の参照を持ち、会話の流れの行とはその参照で対応する。
+ * `report` ツールから来たステップはその呼び出しの ID を、記録の本文とフェーズのまとめは源の記録の参照を持ち、会話の流れの行とはその参照で対応する。
  * `partial-utterance` は記録になる前の書きかけの本文、`none` は本文を持たないステップ。
  */
 export type MainViewStepOrigin =
@@ -229,7 +229,7 @@ export type MainViewStepOrigin =
 
 type RecordOf<K extends SessionRecord["kind"]> = Extract<SessionRecord, { readonly kind: K }>
 
-/** 段の見出しの字（「2/4 段の名前」）。無ければ `none`。 */
+/** フェーズの見出しの字（「2/4 フェーズの名前」）。無ければ `none`。 */
 export type MainViewPhaseLabel =
   | { readonly kind: "none" }
   | {
@@ -241,9 +241,9 @@ export type MainViewPhaseLabel =
 
 /**
  * ステップの本文。本文が無い（レポートより前に起きたことをまとめたステップか、出さないと決めた本文）なら `none`。
- * `firstLine` は畳んだときの `<summary>` に出す1行で、段のまとめなら終えた段の見出し、`report` なら結論（空なら作業の名前）、どちらも無ければ本文の先頭行（`extractFirstLine`）。
+ * `firstLine` は畳んだときの `<summary>` に出す1行で、フェーズのまとめなら終えたフェーズの見出し、`report` なら結論（空なら作業の名前）、どちらも無ければ本文の先頭行（`extractFirstLine`）。
  * `task` はタスク見出し行と見出しに出すタスクで、`report` ツールの外の本文では常に `none`。
- * `finishedPhase` はタスク見出し行に添える終えた段の見出しで、段のまとめだけが持つ。
+ * `finishedPhase` はタスク見出し行に添える終えたフェーズの見出しで、フェーズのまとめだけが持つ。
  * `report` は最終レポートの印が立つと、頭を最終のときの頭に替える（`markFinalReport`）。
  * `changeSummary` は最終レポートの変更のラベル（「変えたファイル」の題の数）。`task` のある最終レポートだけが数を持ち、ほかは `none`（`markFinalReport`）。
  */

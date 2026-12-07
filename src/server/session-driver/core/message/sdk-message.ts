@@ -54,7 +54,7 @@ import { stepUsageEvents, tokenUsageEvents } from "./sdk-usage-message.ts"
  *   `parent_tool_use_id` のある呼び出し（サブエージェントの中）は捨てる。
  *   ターンのレポートはメインが書くもので、委譲先の報告はメインの手元に届くだけにする
  * - `work_plan` の呼び出しも `tool-started` にしない。メインのものだけを呼び出しの id を付けた `work-plan-called` にし、`parseWorkPlan`（引数の形の正典 `workPlanSchema`）を通らない引数は捨てる。handler も同じ `parseWorkPlan` で差し戻す。
- *   段の一足飛びで差し戻した呼び出しは `CallReview` が結果を見て捨てる
+ *   フェーズの一足飛びで差し戻した呼び出しは `CallReview` が結果を見て捨てる
  * - 委譲先（`parent_tool_use_id` 付き）の `SubagentHandback` の呼び出しは、返却が届いた事実を `delegate-handed-back` にする（本文は読まない）。
  *   `tool-started` にはしない
  * - 委譲先の `phase_result` の呼び出しは、`parsePhaseResult` を通れば `phase-result-called` にする。帯を動かすのは handler で、ここは次の返却に `phase_result` が伴った印だけを作る。
@@ -71,7 +71,7 @@ import { stepUsageEvents, tokenUsageEvents } from "./sdk-usage-message.ts"
  * - `system` / `compact_boundary` は `compact-boundary` にする。
  *   `compact_metadata`（`trigger` / `pre_tokens` / `post_tokens` / `duration_ms`）は画面に出さないので運ばない
  * - `system` / `background_tasks_changed` は `background-tasks-changed` にする。`ambient` が true のもの（活動でないもの）は落とす
- * - `task_progress` は `task_id` があるものだけ、空白でない `summary`（`agentProgressSummaries` で委譲先に作らせる進みの1行）を `delegate-progress` に、配列の `workflow_progress`（ワークフロースクリプトの段と agent の写し）を `workflow-progress` にする。
+ * - `task_progress` は `task_id` があるものだけ、空白でない `summary`（`agentProgressSummaries` で委譲先に作らせる進みの1行）を `delegate-progress` に、配列の `workflow_progress`（ワークフロースクリプトのフェーズと agent の写し）を `workflow-progress` にする。
  *   どちらも無い `task_progress` と、`task_updated` は変換しない。`task_started` は `task_type` が `local_workflow` のものだけ `workflow-started` にする。
  *   バックグラウンドタスクが動いているかは `background_tasks_changed`（顔ぶれ全体を毎回運ぶ水準の知らせ）だけで分かる。
  *   始まり・終わりの対を数えると、取りこぼしで「動いている」が居残る（SDK の型定義がそう勧めている）

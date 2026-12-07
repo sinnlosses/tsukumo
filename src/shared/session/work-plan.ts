@@ -1,4 +1,4 @@
-// ワークプラン（`work_plan` ツールで受け取る段の並びと今の位置）の形と、引数の検証、並びを平らにした段と今の段を導く決まり。
+// ワークプラン（`work_plan` ツールで受け取るフェーズの並びと今の位置）の形と、引数の検証、並びを平らにしたフェーズと今のフェーズを導く決まり。
 
 import { sumBy } from "remeda"
 import { z } from "zod"
@@ -11,20 +11,20 @@ import {
   phaseNameEntriesOf,
 } from "./work-plan-phase-id.ts"
 
-/** 並列のフェーズ。同時に走る段の名前の並びで、{@link MIN_PHASE_GROUP_SIZE} 個以上の重ならない名前を持つ。 */
+/** 並列のフェーズ。同時に走るフェーズの名前の並びで、{@link MIN_PHASE_GROUP_SIZE} 個以上の重ならない名前を持つ。 */
 export type PhaseGroup = readonly string[]
 
 export type WorkPlanEntry = string | PhaseGroup
 
 /**
- * 段の並びと今の位置。
- * `current` は要素の0始まりの位置で、全部の段が済んだら `phases.length`。
- * `finishedInGroup` は `current` が指す並列のフェーズの中で済んだ段の名前で、並列のフェーズを指していなければ空。
- * `phaseSummary` は終えた段のまとめ（段のまとめ）で、無ければ空の文字列。
+ * フェーズの並びと今の位置。
+ * `current` は要素の0始まりの位置で、全部のフェーズが済んだら `phases.length`。
+ * `finishedInGroup` は `current` が指す並列のフェーズの中で済んだフェーズの名前で、並列のフェーズを指していなければ空。
+ * `phaseSummary` は終えたフェーズのまとめ（フェーズのまとめ）で、無ければ空の文字列。
  * `delegatedRange` は委譲先のフェーズの範囲で、委譲しなければ `none`。
- * `skippedPhases` は済んだ段のうち飛ばした段の名前（同じ名前の段は見分けない）。
+ * `skippedPhases` は済んだフェーズのうち飛ばしたフェーズの名前（同じ名前のフェーズは見分けない）。
  * `awaitingSummary` はまとめ待ちのフェーズ（{@link AwaitingSummary}）。
- * `phaseIds` は並びを平らにした読み順の段の id で、`work_plan` が id を渡さなければ空。
+ * `phaseIds` は並びを平らにした読み順のフェーズの id で、`work_plan` が id を渡さなければ空。
  * `estimate` はこの呼び出しが渡した所要の見積もりで、渡さなければ無い。
  */
 export type WorkPlan = {
@@ -40,7 +40,7 @@ export type WorkPlan = {
 }
 
 /**
- * 委譲の返却で済んだが段のまとめが空の段。`key` は {@link PlannedPhase} の `key`。
+ * 委譲の返却で済んだがフェーズのまとめが空のフェーズ。`key` は {@link PlannedPhase} の `key`。
  * 返却で進めたワークプランだけが `awaiting` を持ち、`work_plan` の呼び出しから読んだワークプランはいつも `none`。
  */
 export type AwaitingSummary =
@@ -51,7 +51,7 @@ export const NO_AWAITING_SUMMARY = { kind: "none" } as const satisfies AwaitingS
 
 /**
  * 委譲先のフェーズの範囲。`first` は委譲先のフェーズ1に当たる位置（平らにした並びで0始まり）、`count` は委譲先のフェーズの数。
- * 委譲先のフェーズ `n` は平らにした並びの `first + n - 1` の段に当たる。
+ * 委譲先のフェーズ `n` は平らにした並びの `first + n - 1` のフェーズに当たる。
  * `pending` は `first` だけが決まり、`count` が未定の間（計画の返却を待つ間）で、範囲の要素（並びに1つだけある）には番号を付けず、範囲の前と後ろは群ごとに数える。
  */
 export type DelegatedRange =
@@ -70,10 +70,10 @@ const MAX_ESTIMATE_SPREAD = 3
 /** 見積もりの上限の分の最大。 */
 const MAX_ESTIMATE_MINUTES = 480
 
-/** ワークプランが持つ段の数の下限。段が無いワークプランは位置を言う意味が無いので受け付けない。 */
+/** ワークプランが持つフェーズの数の下限。フェーズが無いワークプランは位置を言う意味が無いので受け付けない。 */
 const MIN_WORK_PLAN_PHASES = 1
 
-/** 並列のフェーズが持つ段の数の下限。1段だけの並列のフェーズは段と同じなので受け付けない。 */
+/** 並列のフェーズが持つフェーズの数の下限。1フェーズだけの並列のフェーズはフェーズと同じなので受け付けない。 */
 const MIN_PHASE_GROUP_SIZE = 2
 
 /** 記録の範囲で最後に渡されたワークプラン。1度も渡されていなければ `none`。 */
@@ -84,15 +84,15 @@ export type PlannedWorkPlan = { readonly kind: "planned" } & WorkPlan
 type PlannedPhaseState = "done" | "current" | "upcoming"
 
 /**
- * 並びを平らにした段1つ。`index` は平らにした並びでの0始まりの位置（段の番号は `phaseNumberOf` が導く）。
- * `entry` はその段のある要素の位置で、並列のフェーズの中の段どうしは同じ値を持つ。
- * `key` は名前と同じ名前の段の中で何番目かの組で、組み替えた並びどうしで同じ段を引き当てるのに使う。
+ * 並びを平らにしたフェーズ1つ。`index` は平らにした並びでの0始まりの位置（フェーズの番号は `phaseNumberOf` が導く）。
+ * `entry` はそのフェーズのある要素の位置で、並列のフェーズの中のフェーズどうしは同じ値を持つ。
+ * `key` は名前と同じ名前のフェーズの中で何番目かの組で、組み替えた並びどうしで同じフェーズを引き当てるのに使う。
  */
 export type PlannedPhase = PlannedPhaseBase &
   (
     | {
         readonly state: "done"
-        /** 済んだ段のうち飛ばした段（名前が `skippedPhases` にある）。 */
+        /** 済んだフェーズのうち飛ばしたフェーズ（名前が `skippedPhases` にある）。 */
         readonly skipped: boolean
       }
     | { readonly state: "current" | "upcoming"; readonly skipped: false }
@@ -106,10 +106,10 @@ type PlannedPhaseBase = {
 }
 
 /**
- * 手順1件が始まったときの段。
- * ワークプランがまだ無い・全部の段が済んだあとなら `none`。
- * `indexes` は今の段（並列のフェーズの中なら済んでいない段のすべて）の平らにした並びでの0始まりの位置、`count` は段の数、
- * `name` は今の段の名前を「・」でつないだもの、`range` はワークプランの委譲先のフェーズの範囲（番号の数え方を決める）。
+ * 手順1件が始まったときのフェーズ。
+ * ワークプランがまだ無い・全部のフェーズが済んだあとなら `none`。
+ * `indexes` は今のフェーズ（並列のフェーズの中なら済んでいないフェーズのすべて）の平らにした並びでの0始まりの位置、`count` はフェーズの数、
+ * `name` は今のフェーズの名前を「・」でつないだもの、`range` はワークプランの委譲先のフェーズの範囲（番号の数え方を決める）。
  */
 export type WorkPhase =
   | { readonly kind: "none" }
@@ -153,13 +153,13 @@ export const workPlanShape = {
  * `work_plan` の引数の形の正典。
  * 次のどれかなら通らない:
  * 要素が {@link MIN_WORK_PLAN_PHASES} 個より少ない・空白だけの名前がある・
- * 段の id が一部の段にしか無いか、空白だけか、重なる・
- * 並列のフェーズの中の段が {@link MIN_PHASE_GROUP_SIZE} 個より少ないか名前が重なる・位置が0から要素の数までの整数でない・
+ * フェーズの id が一部のフェーズにしか無いか、空白だけか、重なる・
+ * 並列のフェーズの中のフェーズが {@link MIN_PHASE_GROUP_SIZE} 個より少ないか名前が重なる・位置が0から要素の数までの整数でない・
  * `finishedInGroup` が今の並列のフェーズの重ならない名前の一部でない・
  * 委譲先のフェーズの範囲が整数でない・並びをはみ出す・並列のフェーズの端をまたぐ・
- * 飛ばした段の名前が重なるか、この呼び出しで済んでいる段の名前でない・
+ * 飛ばしたフェーズの名前が重なるか、この呼び出しで済んでいるフェーズの名前でない・
  * 見積もりが、範囲の逆転・上限が下限の3倍超・上限が480分超のどれか。
- * 途中なのに段のまとめが無いことは、ここでは見ず `WorkPlanReview` が `summary-missing` で差し戻す。
+ * 途中なのにフェーズのまとめが無いことは、ここでは見ず `WorkPlanReview` が `summary-missing` で差し戻す。
  */
 const workPlanSchema = z.object(workPlanShape).superRefine((value, context) => {
   const { current, finishedInGroup = [], delegatedRange, skippedPhases = [], estimate } = value
@@ -255,13 +255,13 @@ export function parseWorkPlanCall(value: unknown): WorkPlanCall | undefined {
   }
 }
 
-/** 途中（済んだ段が1つ以上あり、全部は済んでいない）か。 */
+/** 途中（済んだフェーズが1つ以上あり、全部は済んでいない）か。 */
 export function isMidWay(plan: Pick<WorkPlan, "phases" | "current" | "finishedInGroup">): boolean {
   const finished = finishedPhaseCount(plan)
   return finished > 0 && finished < phaseCount(plan.phases)
 }
 
-/** 並びを平らにした段（{@link PlannedPhase}）。読み順に並ぶ。 */
+/** 並びを平らにしたフェーズ（{@link PlannedPhase}）。読み順に並ぶ。 */
 export function plannedPhasesOf(
   plan: Pick<WorkPlan, "phases" | "current" | "finishedInGroup" | "skippedPhases">,
 ): readonly PlannedPhase[] {
@@ -279,19 +279,19 @@ export function plannedPhasesOf(
   })
 }
 
-/** 段の数（並びを平らにして数える）。 */
+/** フェーズの数（並びを平らにして数える）。 */
 export function phaseCount(phases: readonly WorkPlanEntry[]): number {
   return sumBy(phases, (entry) => entryNames(entry).length)
 }
 
-/** 済んだ段の数（並びを平らにして数える）。 */
+/** 済んだフェーズの数（並びを平らにして数える）。 */
 export function finishedPhaseCount(
   plan: Pick<WorkPlan, "phases" | "current" | "finishedInGroup">,
 ): number {
   return phaseCount(plan.phases.slice(0, plan.current)) + plan.finishedInGroup.length
 }
 
-/** 済んだ段の名前。 */
+/** 済んだフェーズの名前。 */
 export function finishedPhaseNames(
   plan: Pick<WorkPlan, "phases" | "current" | "finishedInGroup">,
 ): ReadonlySet<string> {
@@ -305,14 +305,14 @@ export function finishedPhaseNames(
 /**
  * サーバが `work_plan` を判定したあとの、いまのワークプランの立ち位置（`WorkPlanReview.standing`）。
  * `rejected` はこのターンで差し戻した呼び出しに、まだ受け付けた呼び出しで応えていない。
- * `planned` は同じ依頼で受け付けたワークプランがあり、`remaining` はまだ済んでいない段の数（全部済みなら 0）。
+ * `planned` は同じ依頼で受け付けたワークプランがあり、`remaining` はまだ済んでいないフェーズの数（全部済みなら 0）。
  */
 export type WorkPlanStanding =
   | { readonly kind: "none" }
   | { readonly kind: "rejected" }
   | { readonly kind: "planned"; readonly remaining: number }
 
-/** `report` の欄 `workPlanClosing` で渡せるフェーズの閉じ方。`finished` は全部の段を終えた、`stopped` は途中で止めた。 */
+/** `report` の欄 `workPlanClosing` で渡せるフェーズの閉じ方。`finished` は全部のフェーズを終えた、`stopped` は途中で止めた。 */
 export const WORK_PLAN_CLOSINGS = ["finished", "stopped"] as const
 
 /** `report` が渡したフェーズの閉じ方。欄の無い `report` と、欄を持たなかったころの記録は `none`。 */
@@ -323,7 +323,7 @@ export function parseWorkPlanClosing(value: unknown): WorkPlanClosing {
   return WORK_PLAN_CLOSINGS.find((closing) => closing === value) ?? "none"
 }
 
-/** ワークプランの今の段（{@link WorkPhase}）。 */
+/** ワークプランの今のフェーズ（{@link WorkPhase}）。 */
 export function currentPhaseOf(plan: LatestWorkPlan): WorkPhase {
   if (plan.kind === "none") {
     return { kind: "none" }
@@ -346,7 +346,7 @@ const PHASE_NAME_SEPARATOR = "・"
 /**
  * `work_plan` の呼び出しの範囲を確定させたワークプラン。
  * 先頭は、渡された `first` → `inherited`（受け付け済みの範囲）の `first` → 今の位置の次、の順に当てる。
- * 段の数は `returnedCount`（委譲先の返却で知らされた数）があればそれ、無ければ渡された `count`。
+ * フェーズの数は `returnedCount`（委譲先の返却で知らされた数）があればそれ、無ければ渡された `count`。
  * 範囲が無く返却の数も無ければ、呼び出しのまま返す。確定した範囲が並びをはみ出すか並列のフェーズの端をまたぐなら undefined。
  */
 export function settleDelegatedRange(

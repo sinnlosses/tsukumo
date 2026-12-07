@@ -42,7 +42,7 @@ export type TsukumoServerPorts = {
  * 例外は `speak`（仕事のときだけ）と `report` と `work_plan` と `phase_result` と `question_brief` と `report_part_card` と `map_box` と `permission_request` と `remember` / `forget`。
  * `remember` / `forget` が返すのは、書けなかった・消せなかった理由の固定の文面だけ（`rememberReply` / `forgetReply`）。
  * `remember` は `allowsRemember` が偽のあいだ口を呼ばずに断る（外部由来の印）。
- * `phase_result` が返すのは、帯の今の段（帯を動かさなかったらそのこと）か、形の崩れの直し方だけ。
+ * `phase_result` が返すのは、帯の今のフェーズ（帯を動かさなかったらそのこと）か、形の崩れの直し方だけ。
  * `speak` が返すのは、新しい事実の無い呼び出しと範囲の外の `phase` を差し戻す固定の文面だけ。
  * `report` が返すのは差し戻すときの規約違反だけ、`work_plan` が返すのは `CallReview` が受け付けなかったときの直し方だけ。
  *

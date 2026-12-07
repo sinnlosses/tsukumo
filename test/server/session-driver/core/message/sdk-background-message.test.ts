@@ -141,7 +141,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
       state: "start",
       agentId: "agent-1",
       phaseIndex: 0,
-      phaseTitle: "架空の段A",
+      phaseTitle: "架空のフェーズA",
       label: "架空の名札",
       lastToolSummary: "架空の要約",
       ...overrides,
@@ -161,10 +161,10 @@ describe("バックグラウンドタスク（実測で届いた順: background_
 
     it("workflow_phase と workflow_agent を phases と agents に入れる（入力の順のまま。会話の断片になりうる欄は写さない）", () => {
       const elements = [
-        { type: "workflow_phase", index: 0, title: "架空の段A" },
+        { type: "workflow_phase", index: 0, title: "架空のフェーズA" },
         agent({ index: 0, agentId: "agent-1", state: "start" }),
-        { type: "workflow_phase", index: 1, title: "架空の段B" },
-        agent({ index: 1, agentId: "agent-2", state: "done", phaseTitle: "架空の段B" }),
+        { type: "workflow_phase", index: 1, title: "架空のフェーズB" },
+        agent({ index: 1, agentId: "agent-2", state: "done", phaseTitle: "架空のフェーズB" }),
         agent({ index: 2, agentId: "agent-0", state: "error" }),
         agent({ index: 3, agentId: "agent-3", state: "progress" }),
       ]
@@ -175,8 +175,8 @@ describe("バックグラウンドタスク（実測で届いた順: background_
           progress: {
             taskId: "wf-1",
             phases: [
-              { index: 0, title: "架空の段A" },
-              { index: 1, title: "架空の段B" },
+              { index: 0, title: "架空のフェーズA" },
+              { index: 1, title: "架空のフェーズB" },
             ],
             agents: [
               {
@@ -185,7 +185,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
                 label: "架空の名札",
                 phaseIndex: 0,
                 state: "start",
-                phaseTitle: "架空の段A",
+                phaseTitle: "架空のフェーズA",
               },
               {
                 index: 1,
@@ -193,7 +193,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
                 label: "架空の名札",
                 phaseIndex: 0,
                 state: "done",
-                phaseTitle: "架空の段B",
+                phaseTitle: "架空のフェーズB",
               },
               {
                 index: 2,
@@ -201,7 +201,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
                 label: "架空の名札",
                 phaseIndex: 0,
                 state: "error",
-                phaseTitle: "架空の段A",
+                phaseTitle: "架空のフェーズA",
                 stopReason: "failed",
               },
               {
@@ -210,7 +210,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
                 label: "架空の名札",
                 phaseIndex: 0,
                 state: "progress",
-                phaseTitle: "架空の段A",
+                phaseTitle: "架空のフェーズA",
               },
             ],
           },
@@ -257,7 +257,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
               agentType: "架空の種類:実装役",
               model: "架空の代わりのモデル",
               phaseIndex: 0,
-              phaseTitle: "架空の段A",
+              phaseTitle: "架空のフェーズA",
               state: "error",
               queuedAt: 10,
               startedAt: 20,
@@ -273,7 +273,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
               label: "架空の名札",
               model: "架空のモデル",
               phaseIndex: 0,
-              phaseTitle: "架空の段A",
+              phaseTitle: "架空のフェーズA",
               state: "start",
             },
           ],
@@ -306,10 +306,10 @@ describe("バックグラウンドタスク（実測で届いた順: background_
 
     it("形の外れた要素だけを捨て、agentId・label・agentType の無い待ちのエージェントは残す（知らない state・index の欠け・知らない type・オブジェクトでない要素を捨てる）", () => {
       const elements = [
-        { type: "workflow_phase", index: "0", title: "架空の段" },
-        { type: "workflow_phase", index: 1.5, title: "架空の段" },
+        { type: "workflow_phase", index: "0", title: "架空のフェーズ" },
+        { type: "workflow_phase", index: 1.5, title: "架空のフェーズ" },
         { type: "workflow_phase", index: 2, title: 3 },
-        { type: "workflow_phase", index: 3, title: "残る段" },
+        { type: "workflow_phase", index: 3, title: "残るフェーズ" },
         { type: "workflow_agent", index: 0, state: "start", queuedAt: 1 },
         agent({ index: 1, state: "paused" }),
         agent({ index: undefined }),
@@ -326,10 +326,10 @@ describe("バックグラウンドタスク（実測で届いた順: background_
           kind: "workflow-progress",
           progress: {
             taskId: "wf-1",
-            phases: [{ index: 3, title: "残る段" }],
+            phases: [{ index: 3, title: "残るフェーズ" }],
             agents: [
               { index: 0, state: "start", phaseTitle: "", queuedAt: 1 },
-              { index: 3, phaseIndex: 0, state: "start", phaseTitle: "架空の段A" },
+              { index: 3, phaseIndex: 0, state: "start", phaseTitle: "架空のフェーズA" },
               {
                 index: 4,
                 agentId: "agent-4",
@@ -367,7 +367,7 @@ describe("バックグラウンドタスク（実測で届いた順: background_
                 label: "架空の名札",
                 phaseIndex: 0,
                 state: "start",
-                phaseTitle: "架空の段A",
+                phaseTitle: "架空のフェーズA",
               },
             ],
           },

@@ -32,18 +32,21 @@ const parallelRows = () =>
     wall: at(20_000),
     absence: "none",
     phases: [
-      { label: "2/3 架空の段B", start: at(5_000), duration: at(10_000), absence: "none" },
-      { label: "3/3 架空の段C", start: UNKNOWN, duration: UNKNOWN, absence: "none" },
+      { label: "2/3 架空のフェーズB", start: at(5_000), duration: at(10_000), absence: "none" },
+      { label: "3/3 架空のフェーズC", start: UNKNOWN, duration: UNKNOWN, absence: "none" },
     ],
   }) as const
 
 describe("phaseTimesView", () => {
-  it("段が無ければ none", () => {
+  it("フェーズが無ければ none", () => {
     expect(phaseTimesView([])).toEqual({ kind: "none" })
   })
 
   it("並列のフェーズが無い回は帯の区間と一覧の行を、字と割合まで決めた値で持つ", () => {
-    const view = phaseTimesView([known("1/2 架空の段A", 20_000), known("2/2 架空の段B", 10_000)])
+    const view = phaseTimesView([
+      known("1/2 架空のフェーズA", 20_000),
+      known("2/2 架空のフェーズB", 10_000),
+    ])
 
     expect(view).toEqual({
       kind: "times",
@@ -51,8 +54,8 @@ describe("phaseTimesView", () => {
       chart: {
         kind: "band",
         regions: [
-          { kind: "segment", title: "1/2 架空の段A 20秒", longest: true, flexGrow: 20_000 },
-          { kind: "segment", title: "2/2 架空の段B 10秒", longest: false, flexGrow: 10_000 },
+          { kind: "segment", title: "1/2 架空のフェーズA 20秒", longest: true, flexGrow: 20_000 },
+          { kind: "segment", title: "2/2 架空のフェーズB 10秒", longest: false, flexGrow: 10_000 },
         ],
       },
       rows: [
@@ -62,7 +65,7 @@ describe("phaseTimesView", () => {
             inner: false,
             longest: true,
             unknown: false,
-            label: { kind: "numbered", num: "1/2", name: "架空の段A" },
+            label: { kind: "numbered", num: "1/2", name: "架空のフェーズA" },
             valueText: "20秒",
             ratioText: "67%",
           },
@@ -73,7 +76,7 @@ describe("phaseTimesView", () => {
             inner: false,
             longest: false,
             unknown: false,
-            label: { kind: "numbered", num: "2/2", name: "架空の段B" },
+            label: { kind: "numbered", num: "2/2", name: "架空のフェーズB" },
             valueText: "10秒",
             ratioText: "33%",
           },
@@ -82,15 +85,15 @@ describe("phaseTimesView", () => {
     })
   })
 
-  it("並列のフェーズのある回は waterfall で、外枠に壁時計の囲みと中の段の棒を入れ、測れない棒は直前の棒の終わりに置く", () => {
-    const view = phaseTimesView([known("1/3 架空の段A", 5_000), parallelRows()])
+  it("並列のフェーズのある回は waterfall で、外枠に壁時計の囲みと中のフェーズの棒を入れ、測れない棒は直前の棒の終わりに置く", () => {
+    const view = phaseTimesView([known("1/3 架空のフェーズA", 5_000), parallelRows()])
 
     expect(view.kind === "times" ? view.chart : undefined).toEqual({
       kind: "waterfall",
       lines: [
         {
           kind: "bar",
-          title: "1/3 架空の段A 5秒",
+          title: "1/3 架空のフェーズA 5秒",
           mark: "plain",
           marginLeftPercent: 0,
           widthPercent: 20,
@@ -107,14 +110,14 @@ describe("phaseTimesView", () => {
             },
             {
               kind: "bar",
-              title: "2/3 架空の段B 10秒",
+              title: "2/3 架空のフェーズB 10秒",
               mark: "plain",
               marginLeftPercent: 20,
               widthPercent: 40,
             },
             {
               kind: "bar",
-              title: "3/3 架空の段C 不明",
+              title: "3/3 架空のフェーズC 不明",
               mark: "unknown",
               marginLeftPercent: 98,
               widthPercent: 2,
@@ -138,7 +141,7 @@ describe("phaseTimesView", () => {
           inner: true,
           longest: false,
           unknown: false,
-          label: { kind: "numbered", num: "2/3", name: "架空の段B" },
+          label: { kind: "numbered", num: "2/3", name: "架空のフェーズB" },
           valueText: "10秒",
           ratioText: "",
         },
@@ -146,7 +149,7 @@ describe("phaseTimesView", () => {
           inner: true,
           longest: false,
           unknown: true,
-          label: { kind: "numbered", num: "3/3", name: "架空の段C" },
+          label: { kind: "numbered", num: "3/3", name: "架空のフェーズC" },
           valueText: "不明",
           ratioText: "",
         },
@@ -154,21 +157,21 @@ describe("phaseTimesView", () => {
     })
   })
 
-  it("測れない段は未着手・飛ばした・不明の字で、帯の区間は斜線、割合は空欄", () => {
+  it("測れないフェーズは未着手・飛ばした・不明の字で、帯の区間は斜線、割合は空欄", () => {
     const view = phaseTimesView([
-      known("1/4 架空の段A", 20_000),
-      unknown("2/4 架空の段B"),
-      absent("3/4 架空の段C", "skipped"),
-      absent("4/4 架空の段D", "not-started"),
+      known("1/4 架空のフェーズA", 20_000),
+      unknown("2/4 架空のフェーズB"),
+      absent("3/4 架空のフェーズC", "skipped"),
+      absent("4/4 架空のフェーズD", "not-started"),
     ])
 
     expect(view.kind === "times" ? view.chart : undefined).toEqual({
       kind: "band",
       regions: [
-        { kind: "segment", title: "1/4 架空の段A 20秒", longest: true, flexGrow: 20_000 },
-        { kind: "unknown", title: "2/4 架空の段B 不明" },
-        { kind: "unknown", title: "3/4 架空の段C 飛ばした" },
-        { kind: "unknown", title: "4/4 架空の段D 未着手" },
+        { kind: "segment", title: "1/4 架空のフェーズA 20秒", longest: true, flexGrow: 20_000 },
+        { kind: "unknown", title: "2/4 架空のフェーズB 不明" },
+        { kind: "unknown", title: "3/4 架空のフェーズC 飛ばした" },
+        { kind: "unknown", title: "4/4 架空のフェーズD 未着手" },
       ],
     })
     expect(

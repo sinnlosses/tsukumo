@@ -301,7 +301,7 @@ describe("reportRejectionText", () => {
       items: [
         {
           label: "",
-          text: "架空の秘密の段",
+          text: "架空の秘密のフェーズ",
           done: false,
           source: "",
           branch: "",

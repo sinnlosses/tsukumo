@@ -1,4 +1,4 @@
-// `report` のフェーズの閉じ方（`workPlanClosing`）が、同じ依頼のワークプランの残りの段と合うかの判定。
+// `report` のフェーズの閉じ方（`workPlanClosing`）が、同じ依頼のワークプランの残りのフェーズと合うかの判定。
 
 import type { ReportTask } from "../../../../shared/report/report-task.ts"
 import type { ReportDraft } from "../rules/draft.ts"
@@ -18,7 +18,7 @@ export type ClosingFit =
       readonly text: string
     }
 
-/** 同じ依頼にワークプランがあるときの、フェーズの閉じ方だけで見た判定。`remaining` は済んでいない段の数（全部済みなら 0）。 */
+/** 同じ依頼にワークプランがあるときの、フェーズの閉じ方だけで見た判定。`remaining` は済んでいないフェーズの数（全部済みなら 0）。 */
 export function judgeWorkPlanClosing(report: ReportDraft, remaining: number): ClosingFit {
   if (report.workPlanClosing === "none") {
     return {

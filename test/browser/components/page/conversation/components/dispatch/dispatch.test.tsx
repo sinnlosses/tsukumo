@@ -57,7 +57,7 @@ describe("Dispatch", () => {
       records: [requestRecord(), workPlanRecord({ current: 1 })],
     })
 
-    expect(document.title).toBe("… 2/2 架空の段B · tsukumo")
+    expect(document.title).toBe("… 2/2 架空のフェーズB · tsukumo")
   })
 
   it("ワークプランの無い作業中は印だけ", () => {

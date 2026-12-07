@@ -9,7 +9,7 @@ import type { SessionEvent } from "../../../../src/shared/session/session-event.
 import { checkedTaskId } from "../../../fixture/task-id.ts"
 import { REQUEST, SUMMARY } from "../../../fixture/work-plan-review.ts"
 
-describe("WorkPlanReview の段の id で返す phase_result", () => {
+describe("WorkPlanReview のフェーズの id で返す phase_result", () => {
   const IDENTIFIED = [
     { id: "plan", name: "架空の計画" },
     { id: "impl-1", name: "架空の実装A" },
@@ -38,7 +38,7 @@ describe("WorkPlanReview の段の id で返す phase_result", () => {
     return plan.kind === "planned" ? plan.current : undefined
   }
 
-  it("step は範囲の外の後ろの群の今の段も済ませる", () => {
+  it("step は範囲の外の後ろの群の今のフェーズも済ませる", () => {
     const review = at(3)
 
     expect(review.judgeResult({ step: "accept", outcome: "finished" })).toMatchObject({
@@ -51,13 +51,13 @@ describe("WorkPlanReview の段の id で返す phase_result", () => {
   it("phases の id に無い step は unknown-step で、帯を動かさない", () => {
     const review = at(1)
 
-    expect(review.judgeResult({ step: "架空の無い段", outcome: "finished" }).kind).toBe(
+    expect(review.judgeResult({ step: "架空の無いフェーズ", outcome: "finished" }).kind).toBe(
       "unknown-step",
     )
     expect(currentOf(review)).toBe(1)
   })
 
-  it("phase・count だけの呼び出しは、段の id があっても今までどおり範囲の段を済ませる", () => {
+  it("phase・count だけの呼び出しは、フェーズの id があっても今までどおり範囲のフェーズを済ませる", () => {
     const review = at(1)
 
     expect(review.judgeResult({ phase: 1, count: 2, outcome: "finished" })).toMatchObject({
@@ -67,7 +67,7 @@ describe("WorkPlanReview の段の id で返す phase_result", () => {
     expect(currentOf(review)).toBe(2)
   })
 
-  it("フックが step を補った入力なら、1段だけを受け持つ agent の段が phase・count なしで済む", () => {
+  it("フックが step を補った入力なら、1フェーズだけを受け持つ agent のフェーズが phase・count なしで済む", () => {
     const review = createWorkPlanReview()
     review.pass(REQUEST)
     review.judge({ phases: IDENTIFIED, current: 0 })
@@ -105,7 +105,7 @@ describe("WorkPlanReview の段の id で返す phase_result", () => {
     expect(currentOf(review)).toBe(4)
   })
 
-  it("今でない段の step は out-of-order で差し戻す", () => {
+  it("今でないフェーズの step は out-of-order で差し戻す", () => {
     const review = at(1)
 
     expect(review.judgeResult({ step: "impl-2", outcome: "finished" }).kind).toBe("out-of-order")

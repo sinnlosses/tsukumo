@@ -425,7 +425,7 @@ describe("a2ui の report の受理と差し戻し", () => {
     const halt = {
       id: "hp",
       component: "HaltPoint",
-      stoppedAt: "架空の移行の 3 段目",
+      stoppedAt: "架空の移行の 3 番目のフェーズ",
       cause: "架空の重複したキー",
       evidence: "架空.log:12",
       kept: [],
@@ -443,7 +443,7 @@ describe("a2ui の report の受理と差し戻し", () => {
 
       expect(reply.isError).toBe(false)
       expect(reportOutline(staticOf(drawn?.components ?? [])).figure).toMatchObject([
-        { component: "HaltPoint", kept: [], stoppedAt: "架空の移行の 3 段目" },
+        { component: "HaltPoint", kept: [], stoppedAt: "架空の移行の 3 番目のフェーズ" },
       ])
     })
 

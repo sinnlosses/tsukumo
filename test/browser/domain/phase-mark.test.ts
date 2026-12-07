@@ -9,7 +9,7 @@ describe("phaseMarkOf", () => {
     const plan: PlannedWorkPlan = {
       kind: "planned",
       ...next(PHASES, 1),
-      skippedPhases: ["架空の段A"],
+      skippedPhases: ["架空のフェーズA"],
     }
     expect(plannedPhasesOf(plan).map((phase) => phaseMarkOf(plan, phase))).toEqual(["/", "2", "3"])
   })

@@ -70,7 +70,7 @@ async function ensureDirectory(directory: string): Promise<boolean> {
   }
 }
 
-/** 保存先にある名前。読めないときは空で返し、書く段で失敗させる。 */
+/** 保存先にある名前。読めないときは空で返し、書くフェーズで失敗させる。 */
 async function readNames(directory: string): Promise<readonly string[]> {
   try {
     return await readdir(directory)

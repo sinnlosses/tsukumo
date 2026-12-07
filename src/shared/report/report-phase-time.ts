@@ -1,4 +1,4 @@
-// 最終レポートの段ごとの所要時間（1本の帯と一覧）の形と、描く順に並べ終えた値。
+// 最終レポートのフェーズごとの所要時間（1本の帯と一覧）の形と、描く順に並べ終えた値。
 
 import { sum, sumBy } from "remeda"
 
@@ -7,11 +7,11 @@ import { plainInline } from "./report-inline-markdown.ts"
 
 /**
  * 時間を出さない理由。`none` は理由が無い（測れたか、測れなかった「不明」）。
- * `not-started` は止めて終えた依頼で後の段を呼ばなかった段、`skipped` は要らず飛ばした段。どちらも `duration` は `unknown`。
+ * `not-started` は止めて終えた依頼で後のフェーズを呼ばなかったフェーズ、`skipped` は要らず飛ばしたフェーズ。どちらも `duration` は `unknown`。
  */
 export type PhaseAbsence = "none" | "not-started" | "skipped"
 
-/** 段1つの所要時間。`label` は段の見出しの字（「2/4 段の名前」）、`start` は依頼の頭からの開始。 */
+/** フェーズ1つの所要時間。`label` はフェーズの見出しの字（「2/4 フェーズの名前」）、`start` は依頼の頭からの開始。 */
 export type PhaseDuration = {
   readonly label: string
   readonly start: MeasuredTime
@@ -20,8 +20,8 @@ export type PhaseDuration = {
 }
 
 /**
- * 帯と一覧の1行ぶん。段の行か、並列のフェーズの行。
- * 並列のフェーズの行の `label` は「並列 2–3」、`start` と `wall` は並列のフェーズの壁時計の開始と所要、`phases` は中の段。
+ * 帯と一覧の1行ぶん。フェーズの行か、並列のフェーズの行。
+ * 並列のフェーズの行の `label` は「並列 2–3」、`start` と `wall` は並列のフェーズの壁時計の開始と所要、`phases` は中のフェーズ。
  */
 export type PhaseTimeRow =
   | ({ readonly kind: "phase" } & PhaseDuration)
@@ -35,7 +35,7 @@ export type PhaseTimeRow =
     }
 
 /**
- * 段ごとの所要時間を描く順に並べ終えた値。段が無ければ `none`。
+ * フェーズごとの所要時間を描く順に並べ終えた値。フェーズが無ければ `none`。
  * 字（逃がす前の素の字）・%・見た目の種類まで決めてあり、描く側は算術をしない。
  */
 export type PhaseTimesView =
@@ -48,7 +48,7 @@ export type PhaseTimesView =
       readonly rows: readonly PhaseListEntryView[]
     }
 
-/** 並列のフェーズが無い回は1本の帯、ある回は1行1段の横棒（waterfall）。 */
+/** 並列のフェーズが無い回は1本の帯、ある回は1行1フェーズの横棒（waterfall）。 */
 export type PhaseChartView =
   | { readonly kind: "band"; readonly regions: readonly PhaseBandRegionView[] }
   | { readonly kind: "waterfall"; readonly lines: readonly PhaseWaterfallLineView[] }
@@ -63,7 +63,7 @@ export type PhaseBandRegionView =
     }
   | { readonly kind: "unknown"; readonly title: string }
 
-/** waterfall の1行。段の棒1本か、並列のフェーズの外枠（壁時計の囲みと中の段の棒）。 */
+/** waterfall の1行。フェーズの棒1本か、並列のフェーズの外枠（壁時計の囲みと中のフェーズの棒）。 */
 export type PhaseWaterfallLineView =
   | PhaseWaterfallBarView
   | { readonly kind: "group"; readonly items: readonly PhaseWaterfallGroupItemView[] }
@@ -88,7 +88,7 @@ export type PhaseWaterfallBarView = {
   readonly widthPercent: number
 }
 
-/** 一覧の1項目。段の行か、並列のフェーズの行と字下げする中の段の行の包み。 */
+/** 一覧の1項目。フェーズの行か、並列のフェーズの行と字下げする中のフェーズの行の包み。 */
 export type PhaseListEntryView =
   | { readonly kind: "row"; readonly row: PhaseListRowView }
   | {
@@ -107,21 +107,21 @@ export type PhaseListRowView = {
   readonly ratioText: string
 }
 
-/** 段の見出しの字。「2/4 段の名前」の形なら番号と名前に分ける。 */
+/** フェーズの見出しの字。「2/4 フェーズの名前」の形なら番号と名前に分ける。 */
 export type PhaseLabelView =
   | { readonly kind: "numbered"; readonly num: string; readonly name: string }
   | { readonly kind: "plain"; readonly text: string }
 
 /**
- * 段ごとの所要時間を描く順に並べる。段が無ければ `none`。
+ * フェーズごとの所要時間を描く順に並べる。フェーズが無ければ `none`。
  * 見出しの行（計）・帯か横棒・一覧の順に描く。
- * 並列のフェーズが無い回は、段ごとに1区間の1本の帯で、長さは時間の比。測れなかった段は固定幅の斜線の区間で、比には数えない。
- * 並列のフェーズがある回は、帯の代わりに1行1段の横棒（waterfall）を置く。
- * 棒の位置は依頼の頭からの開始、長さは所要で、並列のフェーズは親の棒を描かず、中の段の棒を壁時計の区間の囲みで包む。
- * 測れなかった段は斜線の欠片で位置だけ示す。
- * 計は段（並列のフェーズは壁時計の1区間）の測れた区間の和、割合はその区間の時間÷計の整数%、一番長い区間だけ強める。
+ * 並列のフェーズが無い回は、フェーズごとに1区間の1本の帯で、長さは時間の比。測れなかったフェーズは固定幅の斜線の区間で、比には数えない。
+ * 並列のフェーズがある回は、帯の代わりに1行1フェーズの横棒（waterfall）を置く。
+ * 棒の位置は依頼の頭からの開始、長さは所要で、並列のフェーズは親の棒を描かず、中のフェーズの棒を壁時計の区間の囲みで包む。
+ * 測れなかったフェーズは斜線の欠片で位置だけ示す。
+ * 計はフェーズ（並列のフェーズは壁時計の1区間）の測れた区間の和、割合はその区間の時間÷計の整数%、一番長い区間だけ強める。
  * 時間を出さない区間は一覧で「未着手」「飛ばした」「不明」の字にし（{@link PhaseAbsence}）、割合は空欄にする。帯と棒の欠片の `title` も同じ字。
- * 並列のフェーズの中の段は一覧にだけ字下げして並べ、割合は空欄にする。
+ * 並列のフェーズの中のフェーズは一覧にだけ字下げして並べ、割合は空欄にする。
  */
 export function phaseTimesView(rows: readonly PhaseTimeRow[]): PhaseTimesView {
   if (rows.length === 0) {
@@ -173,7 +173,7 @@ type WaterfallBar = {
 const UNKNOWN_BAR_PERCENT = 2
 
 /**
- * 行ごとの横棒。並列のフェーズは中の段の棒を包みに入れ、壁時計の区間を囲みで示す。
+ * 行ごとの横棒。並列のフェーズは中のフェーズの棒を包みに入れ、壁時計の区間を囲みで示す。
  * 開始か所要が測れなかった棒は斜線の欠片にして、直前までの棒の終わりに置く。
  * 壁時計が測れない並列のフェーズは囲みを置かない。
  */

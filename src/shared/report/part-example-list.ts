@@ -65,7 +65,7 @@ const LEAF_BLOCK_EXAMPLES = {
     items: [
       { before: "8", value: "0", label: "切れた件数", better: "down" },
       { value: "120", label: "取り込んだ件数", series: [90, 105, 120] },
-      { value: "3", total: "4", label: "通った段" },
+      { value: "3", total: "4", label: "通ったフェーズ" },
     ],
   },
   code: { kind: "code", language: "ts", source: "export const LIMIT = 60" },
@@ -116,7 +116,7 @@ const LEAF_BLOCK_EXAMPLES = {
   },
   timeline: {
     kind: "timeline",
-    title: "架空の検査の段が2分延びた",
+    title: "架空の検査のフェーズが2分延びた",
     rows: [
       { name: "準備", start: "10:00", end: "10:05" },
       { name: "検査", start: "10:05", end: "10:10", extra: ["10:12"], lane: "検査役" },
@@ -197,7 +197,7 @@ const LEAF_BLOCK_EXAMPLES = {
   },
   haltPoint: {
     kind: "haltPoint",
-    stoppedAt: "架空の取り込みの 3 段目「保存」の 61 件目",
+    stoppedAt: "架空の取り込みの 3 番目のフェーズ「保存」の 61 件目",
     cause: "題が 80 字を超える行を保存が拒んだ",
     evidence: "`intake.log:88` の上限超え",
     kept: ["検査まで済んだ 120 件の一時ファイル"],

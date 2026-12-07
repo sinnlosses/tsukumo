@@ -26,11 +26,11 @@ describe("bandPositionText", () => {
     expect(bandPositionText({ kind: "none" })).toBe("")
   })
 
-  it("範囲が無ければ今の段の位置と名前だけを言う", () => {
+  it("範囲が無ければ今のフェーズの位置と名前だけを言う", () => {
     expect(bandPositionText(planned({}))).toBe("プログレスバーの今のフェーズは 3/5 実装B。")
   })
 
-  it("全部済みなら今の段を言わない", () => {
+  it("全部済みなら今のフェーズを言わない", () => {
     expect(bandPositionText(planned({ current: 5 }))).toBe(
       "プログレスバーのフェーズは全部済んでいる。",
     )
@@ -53,7 +53,7 @@ describe("bandPositionText", () => {
     )
   })
 
-  it("今の段が範囲の前後なら、前・後の群の番号で言う", () => {
+  it("今のフェーズが範囲の前後なら、前・後の群の番号で言う", () => {
     const range = { kind: "range", first: 1, count: 3 } as const
     expect(bandPositionText(planned({ current: 0, delegatedRange: range }))).toContain(
       "プログレスバーの今のフェーズは 前 1/1 計画。",

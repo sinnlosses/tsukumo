@@ -1,4 +1,4 @@
-// `pnpm run check` が打つ段の並びを、`--full` の有無と変えたファイルから決める、という概念1つを持つ。
+// `pnpm run check` が打つフェーズの並びを、`--full` の有無と変えたファイルから決める、という概念1つを持つ。
 
 import { isDocumentOnlyChange } from "./document-change.ts"
 
@@ -6,13 +6,13 @@ export type Stage = {
   readonly name: string
   /** `pnpm run <name>` のあとに渡す引数。 */
   readonly args: readonly string[]
-  /** worker の数と JSON レポートを渡して走らせる重い段か（軽い段と同時に起こす）。 */
+  /** worker の数と JSON レポートを渡して走らせる重いフェーズか（軽いフェーズと同時に起こす）。 */
   readonly heavy: boolean
 }
 
 export const E2E_BAIL_COUNT = 3
 
-/** `--full` で打つ全段。計画で落とした段を `unobserved` と知らせるときの基準。 */
+/** `--full` で打つ全フェーズ。計画で落としたフェーズを `unobserved` と知らせるときの基準。 */
 export const FULL_STAGE_NAMES = [
   "typecheck",
   "lint",
@@ -36,11 +36,11 @@ export const DOCUMENT_CHECK_TEST_PATHS = ["test/document/", "test/scripts/docume
 
 export type StagePlan = {
   readonly stages: readonly Stage[]
-  /** 段の選び方を知らせる1行（無ければ空）。 */
+  /** フェーズの選び方を知らせる1行（無ければ空）。 */
   readonly notice: string
 }
 
-/** 単体の段を関連のテストに絞るときの、`pnpm run test` への先頭の引数。 */
+/** 単体のフェーズを関連のテストに絞るときの、`pnpm run test` への先頭の引数。 */
 export const RELATED_FLAG = "--related"
 
 /** `--related` のあとに置くと、規約のテストから unused-export の検査を外す。 */
@@ -53,7 +53,7 @@ const CODE_DIRECTORIES = ["src/", "test/", "scripts/"]
 
 /**
  * `changedPaths` が空なら変えたファイルを集められなかったものとして扱う。
- * `chooseE2eStages` は E2E の段を選ぶ呼び出しで、文書だけの変更では呼ばない。
+ * `chooseE2eStages` は E2E のフェーズを選ぶ呼び出しで、文書だけの変更では呼ばない。
  */
 export function planStages(
   changedPaths: readonly string[],

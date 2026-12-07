@@ -1,8 +1,8 @@
 // 日記を書かせる使い捨ての `query()`。持たせるのは `diary` ツール1つだけの、プロセス内の MCP サーバ。
-// `includePartialMessages` の断片を3段の合図（`diary-drafting` / `diary-stage`）へ変えて流す（変換は `createDiaryStreamObserver`）。
+// `includePartialMessages` の断片を3フェーズの合図（`diary-drafting` / `diary-stage`）へ変えて流す（変換は `createDiaryStreamObserver`）。
 //
 // 会話のセッションとは別の子プロセスで、日記を1つ書き終えたら終わる。
-// 考える段（extended thinking）は切る。
+// 考えるフェーズ（extended thinking）は切る。
 // 組み込みのツールは持たせず（`tools: []`）、MCP は `diary` だけ（`strictMcpConfig: true` / `allowedTools` に `mcp__tsukumo__diary` だけ）。
 // `permissionMode: "dontAsk"`（ほかは聞かずに断る。許可を尋ねる先が無い）。
 // 設定ファイルも読まず（`settingSources: []`）、transcript も書かない（`persistSession: false`）。
@@ -86,7 +86,7 @@ export async function queryDiary(
     },
   })
 
-  // `diary` の呼び出しの塊を追いかけ、断片を3段の合図に変える。
+  // `diary` の呼び出しの塊を追いかけ、断片を3フェーズの合図に変える。
   const observer = createDiaryStreamObserver()
   for await (const message of recordedMessages(session, { kind: "diary", ...watch }, signal)) {
     for (const event of observer.observe(message)) {

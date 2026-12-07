@@ -1,6 +1,6 @@
-// `pnpm run check` を同じ木で打ち直すときに、前回の記録から段を飛ばす・E2E を落ちたファイルに絞る判定と、
+// `pnpm run check` を同じ木で打ち直すときに、前回の記録からフェーズを飛ばす・E2E を落ちたファイルに絞る判定と、
 // 走らせた結果から次の記録を組むこと、という概念1つを持つ。
-// 段の鍵は名前と計画の引数（絞る前の args）で、飛ばすのは同じ木で通った段を1回だけ。
+// フェーズの鍵は名前と計画の引数（絞る前の args）で、飛ばすのは同じ木で通ったフェーズを1回だけ。
 
 import { isDeepEqual } from "remeda"
 
@@ -10,7 +10,7 @@ import { E2E_BAIL_COUNT, type Stage } from "./check-stage.ts"
 /** Playwright が前回の実行結果の記録から、前回落ちたテストだけを流す。 */
 const LAST_FAILED_FLAG = "--last-failed"
 
-/** `carried` は記録で飛ばした段か、落ちたファイルだけに絞って通した段。次の回は計画どおり流す。 */
+/** `carried` は記録で飛ばしたフェーズか、落ちたファイルだけに絞って通したフェーズ。次の回は計画どおり流す。 */
 export type RecordedResult = "passed" | "carried" | "failed"
 
 export type RecordedStage = {
@@ -18,11 +18,11 @@ export type RecordedStage = {
   /** 計画の引数（絞る前）。 */
   readonly args: readonly string[]
   readonly result: RecordedResult
-  /** 次の回に前回落ちたテストだけに絞るか。打ち切られた回・落ちた記録の無い段は絞らない。 */
+  /** 次の回に前回落ちたテストだけに絞るか。打ち切られた回・落ちた記録の無いフェーズは絞らない。 */
   readonly retryLastFailed: boolean
   /** 落ちたテストの `<ファイル> > <テスト名>`。次の回で通ったら flaky として台帳に残す。 */
   readonly failedTests: readonly string[]
-  /** その木で通ったテストの全数。数えない段・絞って通した段・落ちた段は undefined（JSON には書かない）。 */
+  /** その木で通ったテストの全数。数えないフェーズ・絞って通したフェーズ・落ちたフェーズは undefined（JSON には書かない）。 */
   readonly count?: number
 }
 
@@ -45,15 +45,15 @@ export type PlannedStage =
 
 export type RerunPlan = {
   readonly stages: readonly PlannedStage[]
-  /** 飛ばした段・絞った E2E を知らせる行（無ければ空）。 */
+  /** 飛ばしたフェーズ・絞った E2E を知らせる行（無ければ空）。 */
   readonly notices: readonly string[]
 }
 
-/** 走らせた段の結果。`failed` は JSON レポートを書かない段では空の列と 0。 */
+/** 走らせたフェーズの結果。`failed` は JSON レポートを書かないフェーズでは空の列と 0。 */
 export type StageRunResult = {
   readonly name: string
   readonly status: number
-  /** 別の段が落ちたため、走っている途中で止めた段。 */
+  /** 別のフェーズが落ちたため、走っている途中で止めたフェーズ。 */
   readonly stopped: boolean
   readonly failed: FailedFiles
   /** `parseFailedTests` の結果。 */
@@ -70,7 +70,7 @@ export function isBailed(result: Pick<StageRunResult, "name" | "failed">): boole
   return result.name === "test:e2e" && result.failed.failedTestCount >= E2E_BAIL_COUNT
 }
 
-/** 記録の木が `tree` と違えば（記録が無ければ）空。飛ばした段・止めた段は見ない。 */
+/** 記録の木が `tree` と違えば（記録が無ければ）空。飛ばしたフェーズ・止めたフェーズは見ない。 */
 export function findFlakyTests(
   record: CheckRecord,
   tree: string,
@@ -97,7 +97,7 @@ export function formatLedgerLine(flaky: FlakyTest, tree: string, at: Temporal.In
   return JSON.stringify({ at: at.toString(), tree, stage: flaky.stage, test: flaky.test })
 }
 
-/** 記録の木が `tree` と違えば、計画の段をすべてそのまま流す。 */
+/** 記録の木が `tree` と違えば、計画のフェーズをすべてそのまま流す。 */
 export function planRerun(stages: readonly Stage[], record: CheckRecord, tree: string): RerunPlan {
   const sameTree = record.tree !== "" && record.tree === tree
   const planned = stages.map((stage): PlannedStage => {
@@ -117,7 +117,7 @@ export function planRerun(stages: readonly Stage[], record: CheckRecord, tree: s
   return { stages: planned, notices: describeRerun(planned) }
 }
 
-/** 止めた段と、走らなかった段（`results` に無い段）は記録に入れない。 */
+/** 止めたフェーズと、走らなかったフェーズ（`results` に無いフェーズ）は記録に入れない。 */
 export function nextRecord(
   previous: CheckRecord,
   tree: string,
@@ -188,7 +188,7 @@ function describeRerun(planned: readonly PlannedStage[]): readonly string[] {
   const narrowed = planned.some((entry) => entry.kind === "narrowed")
   return [
     ...(skipped.length > 0
-      ? [`同じ木で前回通った段を飛ばす（次の回は流す）: ${skipped.join(", ")}`]
+      ? [`同じ木で前回通ったフェーズを飛ばす（次の回は流す）: ${skipped.join(", ")}`]
       : []),
     ...(narrowed ? [`E2E は同じ木で前回落ちたテストだけ流す（${LAST_FAILED_FLAG}）`] : []),
   ]

@@ -102,7 +102,7 @@ export type DailyDiaryStatus =
   | { readonly kind: "none" }
   | { readonly kind: "unreadable" }
 
-/** 振り返りの3段の並び。この並びが段の順で、いまの段より前は済、後は未着手と読む（段は戻らない）。 */
+/** 振り返りの3フェーズの並び。この並びがフェーズの順で、いまのフェーズより前は済、後は未着手と読む（フェーズは戻らない）。 */
 export const DIARY_STAGES = ["read", "write", "pick"] as const
 
 export type DiaryStage = (typeof DIARY_STAGES)[number]
@@ -111,7 +111,7 @@ export type DiaryStage = (typeof DIARY_STAGES)[number]
  * 振り返りの進み（`SessionState.diaryWriting`）。
  *
  * - `idle`: ふだん。一度も振り返っていない
- * - `writing`: 振り返り中。`startedAt` はそのターンが始まった時刻、`stage` はいまの段
+ * - `writing`: 振り返り中。`startedAt` はそのターンが始まった時刻、`stage` はいまのフェーズ
  * - `written`: 直前の振り返りが書き上がった。次の `diary-requested` まで持ち続ける
  * - `failed`: `writing` のままターンが終わった（成功・中断・失敗のどれでも）。`written` と同じく
  *   次の `diary-requested` まで持ち続ける
@@ -179,17 +179,17 @@ export type DiaryEvent =
   /**
    * 成果の画面から振り返りを頼まれた（`session.reflectAchievement` コマンド）。
    * その日の成果を数え直し、書き手にその日ぶんを渡した直後に流す。会話とは別の使い捨ての問い合わせなので、会話の `prompt` は通らない。
-   * `date` は振り返りの対象の日（`YYYY-MM-DD`）。段は「この日のタスクを読む」（`read`）。
+   * `date` は振り返りの対象の日（`YYYY-MM-DD`）。フェーズは「この日のタスクを読む」（`read`）。
    */
   | { readonly kind: "diary-requested"; readonly date: DateKey }
   /**
    * 会話とは別の使い捨ての問い合わせの `includePartialMessages` の断片で、`diary` の呼び出しの塊が開いた（成果の画面の進みの材料）。
-   * 段は「日記を書く」（`write`）。
+   * フェーズは「日記を書く」（`write`）。
    */
   | { readonly kind: "diary-drafting"; readonly toolUseId: string }
   /**
-   * 振り返りの段が進んだ。同じ塊の引数の断片（`input_json_delta`）に、最上位の鍵 `bookmark` が現れた回だけ流す。
-   * 運ぶのは段だけで、引数の中身はイベントに載せない。
+   * 振り返りのフェーズが進んだ。同じ塊の引数の断片（`input_json_delta`）に、最上位の鍵 `bookmark` が現れた回だけ流す。
+   * 運ぶのはフェーズだけで、引数の中身はイベントに載せない。
    */
   | { readonly kind: "diary-stage"; readonly stage: DiaryStage }
   /** 振り返りの使い捨ての問い合わせが `diary` を受け付けられずに終わった（時間切れ・失敗・中断のどれでも）。`date` は振り返りの対象の日。 */
@@ -216,8 +216,8 @@ export function applyDiaryEvent(
 }
 
 /**
- * `diary-drafting` / `diary-stage` で段を進める。`writing` でなければ何もしない。
- * 段は戻らない（`DIARY_STAGES` の並びでいまの段より前へは動かさない）。
+ * `diary-drafting` / `diary-stage` でフェーズを進める。`writing` でなければ何もしない。
+ * フェーズは戻らない（`DIARY_STAGES` の並びでいまのフェーズより前へは動かさない）。
  */
 function withDiaryStage(writing: DiaryWriting, stage: DiaryStage): DiaryWriting {
   if (writing.kind !== "writing") {

@@ -77,11 +77,11 @@ export type ImplementerStopVerdict =
   | { readonly kind: "block"; readonly reason: string }
 
 /**
- * ワークフロースクリプトの agent が終わろうとするときに、実装の範囲の最後の段の id まで `phase_result` の申告が届いているかを、受け付け済みのワークプランで照らす。
- * `agentPhaseTitle` はワークフロースクリプトの写しでその agent がいる段の題（段の id）。写しに無い agent は呼ぶ側が止めずに通す。
- * 届いていなければ、残りの段の id を添えて止める。
- * 段の id を持たないワークプラン、委譲の範囲が確定していないワークプラン、実装の範囲の外の agent は止めない。
- * 一度止められたあと（`stopHookActive`）の終わりも通す。実装の段の題で走っても `phase_result` を呼ばない agent（計画の判定など）と、`stopped` で止めた実装役を止め続けないため。
+ * ワークフロースクリプトの agent が終わろうとするときに、実装の範囲の最後のフェーズの id まで `phase_result` の申告が届いているかを、受け付け済みのワークプランで照らす。
+ * `agentPhaseTitle` はワークフロースクリプトの写しでその agent がいるフェーズの題（フェーズの id）。写しに無い agent は呼ぶ側が止めずに通す。
+ * 届いていなければ、残りのフェーズの id を添えて止める。
+ * フェーズの id を持たないワークプラン、委譲の範囲が確定していないワークプラン、実装の範囲の外の agent は止めない。
+ * 一度止められたあと（`stopHookActive`）の終わりも通す。実装のフェーズの題で走っても `phase_result` を呼ばない agent（計画の判定など）と、`stopped` で止めた実装役を止め続けないため。
  */
 export function judgeImplementerStop(
   agentPhaseTitle: string,
@@ -107,7 +107,7 @@ export function judgeImplementerStop(
   return {
     kind: "block",
     reason:
-      `実装の範囲の最後の段（${plan.phaseIds[first + count - 1] ?? ""}）まで phase_result を呼んでいません。残りの段 ${JSON.stringify(remaining)} を番号の順に完了し、段ごとに phase_result（count は ${String(count)}。飛ばすなら outcome を skipped）を呼んでから終了してください。` +
+      `実装の範囲の最後のフェーズ（${plan.phaseIds[first + count - 1] ?? ""}）まで phase_result を呼んでいません。残りのフェーズ ${JSON.stringify(remaining)} を番号の順に完了し、フェーズごとに phase_result（count は ${String(count)}。飛ばすなら outcome を skipped）を呼んでから終了してください。` +
       "これは利用者には見えない差し戻しです。",
   }
 }
@@ -117,9 +117,9 @@ const WORKFLOW_TOOL_NAME = "Workflow"
 const phaseIdsArgSchema = z.array(z.union([phaseElementSchema, z.array(phaseElementSchema)]))
 
 /**
- * ワークフロースクリプト（`Workflow`）の起動の args の `phaseIds` を、今のワークプランの段の id の並び全体（計画の段を含む）と照らす。
+ * ワークフロースクリプト（`Workflow`）の起動の args の `phaseIds` を、今のワークプランのフェーズの id の並び全体（計画のフェーズを含む）と照らす。
  * 違えば、正しい並びを添えて拒む。
- * `phaseIds` の無い起動、`Workflow` 以外、サブエージェントの中、段の id を持たないワークプラン、委譲の範囲を持たないワークプランは通す。
+ * `phaseIds` の無い起動、`Workflow` 以外、サブエージェントの中、フェーズの id を持たないワークプラン、委譲の範囲を持たないワークプランは通す。
  */
 export function judgeWorkflowPhaseIds(
   toolName: string,
@@ -145,7 +145,7 @@ export function judgeWorkflowPhaseIds(
   return {
     kind: "deny",
     reason:
-      `Workflow の args の phaseIds が、今のワークプランの段の id の並びと違います。正しい並びは ${JSON.stringify(expected)} です。` +
+      `Workflow の args の phaseIds が、今のワークプランのフェーズの id の並びと違います。正しい並びは ${JSON.stringify(expected)} です。` +
       "`tw plan-phases` の phases をそのまま `work_plan` と args の両方へ指定し直してください。これは利用者には見えない差し戻しです。",
   }
 }

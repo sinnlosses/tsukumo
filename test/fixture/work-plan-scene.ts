@@ -1,4 +1,4 @@
-// 今のワークプランを動かすイベント列と、流し終えたときの今のワークプランの組（段の名前とまとめはすべて架空のもの）。
+// 今のワークプランを動かすイベント列と、流し終えたときの今のワークプランの組（フェーズの名前とまとめはすべて架空のもの）。
 // 畳み方そのもの・状態の記録・サーバの差し戻しが、同じ列から同じ今のワークプランに着くかを確かめる表。
 
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
@@ -43,12 +43,12 @@ export const WORK_PLAN_SCENES: readonly WorkPlanScene[] = [
     plan: plannedAt(1),
   },
   {
-    name: "返却で段が進み、要約が段のまとめになる",
+    name: "返却でフェーズが進み、要約がフェーズのまとめになる",
     events: [REQUEST, called(planAt(1)), returned(1)],
     plan: plannedAt(2, RANGE, "架空の要約。"),
   },
   {
-    name: "返却が続けば、メインが work_plan を呼ばなくても1段ずつ進む",
+    name: "返却が続けば、メインが work_plan を呼ばなくても1フェーズずつ進む",
     events: [REQUEST, called(planAt(1)), returned(1), returned(1), returned(2)],
     plan: plannedAt(3, RANGE, "架空の要約。"),
   },
@@ -73,12 +73,12 @@ export const WORK_PLAN_SCENES: readonly WorkPlanScene[] = [
     plan: plannedAt(1, NO_RANGE),
   },
   {
-    name: "並びの最後の段は返却では閉じない",
+    name: "並びの最後のフェーズは返却では閉じない",
     events: [REQUEST, called(planAt(3, TAIL_RANGE)), returned(2)],
     plan: plannedAt(3, TAIL_RANGE),
   },
   {
-    name: "最後の段で finished の report を受けると全部済みになる",
+    name: "最後のフェーズで finished の report を受けると全部済みになる",
     events: [REQUEST, called(planAt(3)), reported("finished")],
     plan: plannedAt(4),
   },
@@ -88,7 +88,7 @@ export const WORK_PLAN_SCENES: readonly WorkPlanScene[] = [
     plan: plannedAt(3),
   },
   {
-    name: "段が2つ以上残っていれば finished の report でも閉じない",
+    name: "フェーズが2つ以上残っていれば finished の report でも閉じない",
     events: [REQUEST, called(planAt(2)), reported("finished")],
     plan: plannedAt(2),
   },

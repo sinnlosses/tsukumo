@@ -57,7 +57,7 @@ const REJECTED = called(
   },
 )
 
-/** 差し戻しの1回を流し終えた段を返す。 */
+/** 差し戻しの1回を流し終えたフェーズを返す。 */
 function afterRejection(): ReturnType<typeof createReportInheritance> {
   const inheritance = createReportInheritance()
   inheritance.pass(REJECTED)

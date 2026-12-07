@@ -4,7 +4,7 @@
 /** 差分を数える配置先（リポジトリ直下からの相対パス）。 */
 export const EXPECTED_DIRECTORY = "test/e2e/expected"
 
-/** `STAGE` 行の段名。値は4値ではなく行数なので、`tw verify` の4値の読み手は読み飛ばす。 */
+/** `STAGE` 行のフェーズ名。値は4値ではなく行数なので、`tw verify` の4値の読み手は読み飛ばす。 */
 const EXPECTED_DIFF_STAGE_NAME = "expected-diff"
 
 /**

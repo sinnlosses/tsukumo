@@ -101,7 +101,7 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
  *
  * `compact-boundary` も落とす（圧縮の区切りは雑談のログだけに出す）。`reaction` も落とす（会話の流れの行だけに出す）。`turn-interrupted` は止めた印として通す。
  *
- * `work-plan` は、段が移ったときだけ `phase-shift` にする。
+ * `work-plan` は、フェーズが移ったときだけ `phase-shift` にする。
  *
  * `tool` は `toolUseId` / `nested`（突き合わせにしか使わない内部の付随情報）を落とす（メインビューの部品が見てよいのは名前・入力・結果だけ）。
  */
@@ -171,9 +171,9 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
 
 /**
  * `report` の引数を欄に組む。節は `components` から導く（`drawnReportOf`）。
- * 面（`a2ui`）には頭を結論・数のカード・合図の行（`checks`）・段ごとの所要時間と変更したファイル（`status`・`finalStatus`）に分けた値と、お願い（`favor`）も載せる。
+ * 面（`a2ui`）には頭を結論・数のカード・合図の行（`checks`）・フェーズごとの所要時間と変更したファイル（`status`・`finalStatus`）に分けた値と、お願い（`favor`）も載せる。
  * 図は見出しの無い先頭の節として描き、図の番号は本文の図と通しで振られる。図が無ければ何も描かない。
- * 段ごとの所要時間は最終のときの頭にだけ、同じ依頼のワークプランの記録（止めて再開した依頼の記録も引き継ぐ。{@link phaseDurations}）と `report` の `workPlanClosing` から描く。
+ * フェーズごとの所要時間は最終のときの頭にだけ、同じ依頼のワークプランの記録（止めて再開した依頼の記録も引き継ぐ。{@link phaseDurations}）と `report` の `workPlanClosing` から描く。
  * `favor` の `id` は `favor-<toolUseId>` で、合図の行の総括行にある印がそこへ飛ぶ。
  * 中身の無い節は欄にしない。
  * `conclusion` は、`task` のあるレポートでは `conclusion`、無いレポートでは `conclusion-lead` の値になる（`task` そのものは本文に組まない）。

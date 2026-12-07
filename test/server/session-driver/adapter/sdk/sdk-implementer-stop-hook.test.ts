@@ -37,7 +37,7 @@ describe("implementerStopHooks", () => {
     expect(await run(() => undefined)).toEqual({})
   })
 
-  it("写しにあり、実装の範囲の最後の段まで申告していない agent は止める", async () => {
+  it("写しにあり、実装の範囲の最後のフェーズまで申告していない agent は止める", async () => {
     expect(await run(() => "impl-1")).toMatchObject({ decision: "block" })
   })
 })

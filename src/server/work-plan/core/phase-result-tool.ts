@@ -1,4 +1,4 @@
-// `phase_result` ツール（委譲先が段の結果を返す構造化した返却）の説明文と、handler が返す文と、メインの呼び出しを拒む判定。
+// `phase_result` ツール（委譲先がフェーズの結果を返す構造化した返却）の説明文と、handler が返す文と、メインの呼び出しを拒む判定。
 // ツールは仕事のときだけ載る。引数と帯の動かし方の正典は `docs/architecture/workflow-contract/skill-sequence.md`「スキルの契約」。
 
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
@@ -43,7 +43,7 @@ const PHASE_RESULT_REJECTIONS = {
     "今のフェーズを済ませてから、次のフェーズの結果を返すこと。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
   unknownStep:
-    "step は work_plan の phases の段の id にする。並びに無い id は受け付けない。直して呼び直すこと。" +
+    "step は work_plan の phases のフェーズの id にする。並びに無い id は受け付けない。直して呼び直すこと。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
   main:
     "phase_result は委譲先がフェーズの結果を返すツールで、メインは呼ばない。" +
@@ -90,7 +90,7 @@ export type PhaseResultCaller = {
   readonly toolName: string
   readonly agentId?: string
   readonly toolInput: unknown
-  /** ワークフロースクリプトの写しで、この agent がいる段の題（`WorkPlanReview.workflowAgentPhase`）。 */
+  /** ワークフロースクリプトの写しで、この agent がいるフェーズの題（`WorkPlanReview.workflowAgentPhase`）。 */
   readonly workflowAgentPhase: WorkPlanReview["workflowAgentPhase"]
   /** いまのワークプランの `phaseIds`。ワークプランが無ければ空。 */
   readonly phaseIds: readonly string[]
@@ -99,8 +99,8 @@ export type PhaseResultCaller = {
 /**
  * `PreToolUse` で、`phase_result` の呼び出しを通すか・拒むか・入力に `step` を補って通すか。
  * メインの呼び出しは拒む。
- * サブエージェントの呼び出しで、入力に `step` も `phase` も無く、その agent の段の題が `phaseIds` にあれば、その題を `step` に補う。
- * `phase` を持つ呼び出しに補わないのは、ワークフロースクリプトの agent が自分の段と別の段を `phase` で返すことがあるため。
+ * サブエージェントの呼び出しで、入力に `step` も `phase` も無く、その agent のフェーズの題が `phaseIds` にあれば、その題を `step` に補う。
+ * `phase` を持つ呼び出しに補わないのは、ワークフロースクリプトの agent が自分のフェーズと別のフェーズを `phase` で返すことがあるため。
  * ほかのツールとほかの呼び出しは通す。
  */
 export function judgePhaseResultCaller(caller: PhaseResultCaller): ToolVerdict {

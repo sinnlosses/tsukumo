@@ -112,7 +112,7 @@ describe("plot の題の数", () => {
       {
         relation: "range",
         data: [
-          { name: "段", type: "N", values: names },
+          { name: "フェーズ", type: "N", values: names },
           { name: "始", type: "T", values: names },
           { name: "終", type: "T", values: names },
         ],
@@ -122,7 +122,7 @@ describe("plot の題の数", () => {
         relation: "compare",
         form: "bar",
         data: [
-          { name: "段", type: "N", values: names },
+          { name: "フェーズ", type: "N", values: names },
           { name: "別", type: "N", values: names },
           { name: "分", type: "Q", values: [1, 2, 3, 4] },
         ],
@@ -132,7 +132,7 @@ describe("plot の題の数", () => {
         relation: "compare",
         form: "bar",
         data: [
-          { name: "段", type: "N", values: names },
+          { name: "フェーズ", type: "N", values: names },
           { name: "別", type: "N", values: names },
         ],
       },

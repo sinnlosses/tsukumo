@@ -63,7 +63,7 @@ export type BackgroundEnd =
   | { readonly kind: "notified"; readonly at: RecordTime }
 
 /**
- * 記録が起きた時刻。雑談のログが行ごとの時刻と日の区切りに、最終レポートが段ごとの所要時間に使う。
+ * 記録が起きた時刻。雑談のログが行ごとの時刻と日の区切りに、最終レポートがフェーズごとの所要時間に使う。
  *
  * - `stamped`: 起きた時刻が分かっている。`at` はそのイベントに打たれた時刻（`StampedEvent.at`。
  *   エポックミリ秒）
@@ -128,12 +128,12 @@ export type SessionRecord =
       readonly sessionRemaining: SessionRemaining
       readonly checks: readonly ReportCheck[]
       readonly task: ReportTask
-      /** `report` が渡したフェーズの閉じ方。段ごとの所要時間で、後の段を呼ばなかった段を「未着手」と見分ける。 */
+      /** `report` が渡したフェーズの閉じ方。フェーズごとの所要時間で、後のフェーズを呼ばなかったフェーズを「未着手」と見分ける。 */
       readonly workPlanClosing: WorkPlanClosing
       readonly waitingLine: ReportWaitingLine
       /** 変更のラベル。登録したときは `none` で、同じ `toolUseId` の `report-change-summary` が届いたら数に差し替わる。 */
       readonly changeSummary: ReportChangeSummary
-      /** 検証の段と件数。登録したときは `none` で、同じ `toolUseId` の `report-verification` が届いたら段に差し替わる。 */
+      /** 検証のフェーズと件数。登録したときは `none` で、同じ `toolUseId` の `report-verification` が届いたらフェーズに差し替わる。 */
       readonly verification: ReportVerification
       /** レポートの時点の地図。登録したときは無く、同じ `toolUseId` の `report-map` が届いたら入る。 */
       readonly map?: ReportMap
@@ -143,12 +143,12 @@ export type SessionRecord =
       readonly unshelvedImages: readonly string[]
       /** `a2ui` の版で受け付けた、書き手が書いたままの部品の一覧（旧い版では空）。 */
       readonly components: readonly A2uiWrittenComponent[]
-      /** 受け付けた時刻。最後の段の所要時間を閉じる端になる。 */
+      /** 受け付けた時刻。最後のフェーズの所要時間を閉じる端になる。 */
       readonly time: RecordTime
     }
   /**
    * `work_plan` ツールで受け取ったワークプランと、`finished` の `report` で tsukumo が閉じたワークプラン。
-   * 届いた位置に登録するだけで、今のワークプランは `currentWorkPlan`、手順ごとの段は `currentTurnSteps` が記録から導く。
+   * 届いた位置に登録するだけで、今のワークプランは `currentWorkPlan`、手順ごとのフェーズは `currentTurnSteps` が記録から導く。
    */
   | ({
       readonly kind: "work-plan"

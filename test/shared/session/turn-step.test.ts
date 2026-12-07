@@ -232,16 +232,16 @@ describe("currentTurnSteps（report ツール）", () => {
 })
 
 describe("currentTurnSteps（ワークプラン）", () => {
-  it("手順はそれより前で最後のワークプランの今の段を持ち、plan はその依頼で最後のワークプラン", () => {
+  it("手順はそれより前で最後のワークプランの今のフェーズを持ち、plan はその依頼で最後のワークプラン", () => {
     const list = currentTurnSteps(
       [
         requestRecord(),
         toolRecord({ toolUseId: "toolu_before" }),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+        workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 0 }),
         toolRecord({ toolUseId: "toolu_a" }),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 1 }),
+        workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 1 }),
         toolRecord({ toolUseId: "toolu_b" }),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 2 }),
+        workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 2 }),
         toolRecord({ toolUseId: "toolu_after" }),
       ],
       false,
@@ -249,24 +249,31 @@ describe("currentTurnSteps（ワークプラン）", () => {
 
     expect(turnSteps(list).map((step) => step.phase)).toEqual([
       { kind: "none" },
-      { kind: "phase", indexes: [0], count: 2, name: "架空の段A", range: { kind: "none" } },
-      { kind: "phase", indexes: [1], count: 2, name: "架空の段B", range: { kind: "none" } },
+      { kind: "phase", indexes: [0], count: 2, name: "架空のフェーズA", range: { kind: "none" } },
+      { kind: "phase", indexes: [1], count: 2, name: "架空のフェーズB", range: { kind: "none" } },
       { kind: "none" },
     ])
     expect(list).toMatchObject({
-      plan: { kind: "planned", phases: ["架空の段A", "架空の段B"], current: 2 },
+      plan: { kind: "planned", phases: ["架空のフェーズA", "架空のフェーズB"], current: 2 },
     })
   })
 
-  it("段が戻る・段の並びが組み替わるワークプランでも、手順は始まったときのワークプランの段を持つ", () => {
+  it("フェーズが戻る・フェーズの並びが組み替わるワークプランでも、手順は始まったときのワークプランのフェーズを持つ", () => {
     const list = currentTurnSteps(
       [
         requestRecord(),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 1, phaseSummary: "まとめ" }),
+        workPlanRecord({
+          phases: ["架空のフェーズA", "架空のフェーズB"],
+          current: 1,
+          phaseSummary: "まとめ",
+        }),
         toolRecord({ toolUseId: "toolu_1", status: finishedToolStatus() }),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+        workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 0 }),
         toolRecord({ toolUseId: "toolu_2", status: finishedToolStatus() }),
-        workPlanRecord({ phases: ["架空の段X", "架空の段Y", "架空の段Z"], current: 2 }),
+        workPlanRecord({
+          phases: ["架空のフェーズX", "架空のフェーズY", "架空のフェーズZ"],
+          current: 2,
+        }),
         toolRecord({ toolUseId: "toolu_running" }),
         toolRecord({ toolUseId: "toolu_3", status: finishedToolStatus() }),
       ],
@@ -274,15 +281,26 @@ describe("currentTurnSteps（ワークプラン）", () => {
     )
 
     expect(turnSteps(list).map((step) => [step.toolUseId, step.phase])).toEqual([
-      ["toolu_1", { kind: "phase", indexes: [1], count: 2, name: "架空の段B", range: NO_RANGE }],
-      ["toolu_2", { kind: "phase", indexes: [0], count: 2, name: "架空の段A", range: NO_RANGE }],
-      ["toolu_3", { kind: "phase", indexes: [2], count: 3, name: "架空の段Z", range: NO_RANGE }],
+      [
+        "toolu_1",
+        { kind: "phase", indexes: [1], count: 2, name: "架空のフェーズB", range: NO_RANGE },
+      ],
+      [
+        "toolu_2",
+        { kind: "phase", indexes: [0], count: 2, name: "架空のフェーズA", range: NO_RANGE },
+      ],
+      [
+        "toolu_3",
+        { kind: "phase", indexes: [2], count: 3, name: "架空のフェーズZ", range: NO_RANGE },
+      ],
     ])
-    expect(list).toMatchObject({ plan: { phases: ["架空の段X", "架空の段Y", "架空の段Z"] } })
+    expect(list).toMatchObject({
+      plan: { phases: ["架空のフェーズX", "架空のフェーズY", "架空のフェーズZ"] },
+    })
   })
 
-  it("前の依頼のワークプランは手順の段に持ち越さず、段の所要の並びでは次の記録を待つ", () => {
-    const previous = workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 1 })
+  it("前の依頼のワークプランは手順のフェーズに持ち越さず、フェーズの所要の並びでは次の記録を待つ", () => {
+    const previous = workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 1 })
     const list = currentTurnSteps(
       [
         requestRecord({ turnId: 0 }),
@@ -300,7 +318,7 @@ describe("currentTurnSteps（ワークプラン）", () => {
     expect(turnSteps(list)[0]?.phase).toEqual({ kind: "none" })
   })
 
-  it("trail はその依頼の work-plan の記録を登録された順に持ち、段の並びが同じ前の依頼の記録を引き継ぐ", () => {
+  it("trail はその依頼の work-plan の記録を登録された順に持ち、フェーズの並びが同じ前の依頼の記録を引き継ぐ", () => {
     const previous = workPlanRecord({ current: 1 })
     const first = workPlanRecord({ current: 0 })
     const second = workPlanRecord({ current: 1, phaseSummary: "まとめ" })
@@ -325,7 +343,11 @@ describe("currentTurnSteps（ワークプラン）", () => {
     const list = currentTurnSteps(
       [
         requestRecord(),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 1, phaseSummary: "まとめ" }),
+        workPlanRecord({
+          phases: ["架空のフェーズA", "架空のフェーズB"],
+          current: 1,
+          phaseSummary: "まとめ",
+        }),
         toolRecord({ toolUseId: "toolu_delegate" }),
         asideRecord(),
         speechRecord({ answersAside: true }),

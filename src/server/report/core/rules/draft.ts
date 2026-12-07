@@ -25,7 +25,7 @@ export type ReportDraft = {
   readonly checks: readonly ReportCheck[]
   /** `code` の塊の `path` → 読めたファイルの中身。読めなかった `path` は入らない。 */
   readonly fileContents: ReadonlyMap<string, string>
-  /** 載せたタスク。記法の検査には使わず、段の残りの差し戻し（`ReportReview`）が終わり方を読む。 */
+  /** 載せたタスク。記法の検査には使わず、フェーズの残りの差し戻し（`ReportReview`）が終わり方を読む。 */
   readonly task: ReportTask
   /** フェーズの閉じ方。記法の検査には使わず、フェーズの閉じ方の差し戻し（`ReportReview`）が読む。 */
   readonly workPlanClosing: WorkPlanClosing
@@ -37,7 +37,7 @@ export type ReportDraft = {
 
 // モデルが書いた Markdown を構文木（mdast）にする読み。
 //
-// 組はブラウザの `ReportMarkdown` の remark の段（`remark-gfm`・`remark-cjk-friendly`）にそろえる。
+// 組はブラウザの `ReportMarkdown` の remark のフェーズ（`remark-gfm`・`remark-cjk-friendly`）にそろえる。
 // そろえないと、ブラウザが描く形とサーバの判定が食い違う。
 
 const MARKDOWN_PARSER = unified().use(remarkParse).use(remarkGfm).use(remarkCjkFriendly).freeze()

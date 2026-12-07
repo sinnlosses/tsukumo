@@ -4,7 +4,7 @@
 // 引数の形（文字列・列挙）は zod の形で SDK が先に検査する（崩れていれば handler は呼ばれない）。
 // ここで見るのは形の外の条（1問い合わせに1回・本文やしおりの中身・保存の失敗）だけ。
 //
-// 3段目の合図（引数の断片から最上位の鍵 `bookmark` を見つける純関数）もここに持つ。
+// 3番目のフェーズの合図（引数の断片から最上位の鍵 `bookmark` を見つける純関数）もここに持つ。
 
 import type { CharacterPackName } from "../../../shared/character-pack/character-pack-name.ts"
 import type { Expression } from "../../../shared/character-pack/expression.ts"

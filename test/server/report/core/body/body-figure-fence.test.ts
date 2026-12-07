@@ -6,7 +6,7 @@ describe("readFigureFence", () => {
   it("名前: 数 の行を、名前の列と値の列の plot に読む（コメントと unit も読む）", () => {
     const plot = readFigureFence(
       [
-        "question: どの段が長いか",
+        "question: どのフェーズが長いか",
         "relation: compare   # compare / rank",
         "unit: 分",
         "data:",

@@ -2,8 +2,8 @@
 // 会話の内容が通るのでログに出さない。
 
 /**
- * 返却が申告した段の位置。
- * `step` は `work_plan` の `phases` の段の id、`numbered` は委譲先のフェーズの範囲の中の番号と範囲の段の数（互換の欄）、`unplaced` はどちらも無い。
+ * 返却が申告したフェーズの位置。
+ * `step` は `work_plan` の `phases` のフェーズの id、`numbered` は委譲先のフェーズの範囲の中の番号と範囲のフェーズの数（互換の欄）、`unplaced` はどちらも無い。
  */
 export type PhasePosition =
   | { readonly kind: "step"; readonly step: string }

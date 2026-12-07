@@ -4,7 +4,7 @@ import type { BashDenial } from "./bash-denial.ts"
 import type { BashHookCall } from "./bash-hook-call.ts"
 import { baseName, parseShellCommand } from "./shell-command.ts"
 
-const REFUSAL = `\`tw verify\`（検査の全段。3〜4分）は背景で打たない。背景で打つと完了通知で手番が
+const REFUSAL = `\`tw verify\`（検査の全フェーズ。3〜4分）は背景で打たない。背景で打つと完了通知で手番が
 終わり、検査が走っていないのに待ちで止まる。
 
 前景で、Bash の \`timeout\` 引数（最大 600000）を付けて打つこと:

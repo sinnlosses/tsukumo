@@ -1,4 +1,4 @@
-// 段の番号（群ごとの通し番号）と、番号を使った段の呼び名・見出し・位置の字を組む決まり。
+// フェーズの番号（群ごとの通し番号）と、番号を使ったフェーズの呼び名・見出し・位置の字を組む決まり。
 
 import {
   type DelegatedRange,
@@ -10,13 +10,13 @@ import {
 
 /**
  * フェーズのグループ。範囲が無ければ並び全体の `whole`、範囲があれば範囲の前の `lead`・範囲の `delegated`・範囲の後ろの `trail`。
- * 段の番号は群ごとに1から数える。
+ * フェーズの番号は群ごとに1から数える。
  */
 export type PhaseSpan = "whole" | "lead" | "delegated" | "trail"
 
 /**
- * 段の番号。`numbered` は群 `span` と、群の中の `ordinals`「2」（段が2つ以上なら「2–3」）と `text`「2/4」（「2–3/4」）、
- * `named` は番号を持たず名前だけで呼ぶ段（範囲の段の数が決まるまでの、範囲の1要素）。
+ * フェーズの番号。`numbered` は群 `span` と、群の中の `ordinals`「2」（フェーズが2つ以上なら「2–3」）と `text`「2/4」（「2–3/4」）、
+ * `named` は番号を持たず名前だけで呼ぶフェーズ（範囲のフェーズの数が決まるまでの、範囲の1要素）。
  */
 export type PhaseNumber =
   | {
@@ -42,7 +42,7 @@ export function plannedPhaseNumber(
   return phaseNumberOf(plan.delegatedRange, [phase.index], phaseCount(plan.phases))
 }
 
-/** 番号の字「後 1/3」（並び全体の群なら「1/3」）。番号を持たない段は空の文字列。 */
+/** 番号の字「後 1/3」（並び全体の群なら「1/3」）。番号を持たないフェーズは空の文字列。 */
 export function phaseNumberText(number: PhaseNumber): string {
   if (number.kind === "named") {
     return ""
@@ -51,15 +51,15 @@ export function phaseNumberText(number: PhaseNumber): string {
   return name === "" ? number.text : `${name} ${number.text}`
 }
 
-/** 群の名を前に付けた番号「後1」「2–3」（並び全体の群なら番号だけ）。番号を持たない段は空の文字列。 */
+/** 群の名を前に付けた番号「後1」「2–3」（並び全体の群なら番号だけ）。番号を持たないフェーズは空の文字列。 */
 export function phaseOrdinalText(number: PhaseNumber): string {
   return number.kind === "named" ? "" : `${PHASE_SPAN_NAMES[number.span]}${number.ordinals}`
 }
 
 /**
- * 平らにした並びでの位置 `indexes`（全部で `total` 段）の段の番号。段の番号を組む唯一の場所。
- * 範囲が無ければ並び全体の通し番号。範囲があれば、範囲の前・範囲・範囲の後ろの群ごとに、群の先頭を1として群の段の数で数える。
- * 範囲の段の数が決まるまで（`pending`）は、範囲を並びの1要素とみなして範囲の前と後ろを数え、その1要素だけが `named`。
+ * 平らにした並びでの位置 `indexes`（全部で `total` フェーズ）のフェーズの番号。フェーズの番号を組む唯一の場所。
+ * 範囲が無ければ並び全体の通し番号。範囲があれば、範囲の前・範囲・範囲の後ろの群ごとに、群の先頭を1として群のフェーズの数で数える。
+ * 範囲のフェーズの数が決まるまで（`pending`）は、範囲を並びの1要素とみなして範囲の前と後ろを数え、その1要素だけが `named`。
  */
 export function phaseNumberOf(
   range: DelegatedRange,
@@ -84,7 +84,7 @@ export function phaseNumberOf(
     : numbered("trail", indexes, end, total - end)
 }
 
-/** 段の見出し「後 1/3 段の名前」（範囲が無ければ「2/4 段の名前」、今の段が2つ以上なら「本 2–3/4 段B・段C」、番号を持たない段は名前だけ）。 */
+/** フェーズの見出し「後 1/3 フェーズの名前」（範囲が無ければ「2/4 フェーズの名前」、今のフェーズが2つ以上なら「本 2–3/4 フェーズB・フェーズC」、番号を持たないフェーズは名前だけ）。 */
 export function phaseLabel(phase: Extract<WorkPhase, { readonly kind: "phase" }>): string {
   const text = phaseNumberText(phasePosition(phase))
   return text === "" ? phase.name : `${text} ${phase.name}`
@@ -94,7 +94,7 @@ export function phasePosition(phase: Extract<WorkPhase, { readonly kind: "phase"
   return phaseNumberOf(phase.range, phase.indexes, phase.count)
 }
 
-/** 並列のフェーズの中の段は平らにした並びで隣り合うので、2つ以上なら先頭と末尾の番号を「–」でつなぐ。 */
+/** 並列のフェーズの中のフェーズは平らにした並びで隣り合うので、2つ以上なら先頭と末尾の番号を「–」でつなぐ。 */
 function numbered(
   span: PhaseSpan,
   indexes: readonly number[],

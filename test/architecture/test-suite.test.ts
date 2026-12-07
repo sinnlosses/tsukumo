@@ -7,8 +7,8 @@ import { withoutComments } from "./comment-line.ts"
 import { listSourceFiles } from "./source-file.ts"
 
 // CI（`.github/workflows/ci.yml`）が用意する外部コマンド。`git` は `actions/checkout`、
-// `node`・`pnpm` は `jdx/mise-action`、`bd` は版を固定して入れる段が用意する。
-// ここに足すときは、ci.yml にもそのコマンドを入れる段を足す。
+// `node`・`pnpm` は `jdx/mise-action`、`bd` は版を固定して入れるフェーズが用意する。
+// ここに足すときは、ci.yml にもそのコマンドを入れるフェーズを足す。
 const CI_AVAILABLE_COMMANDS: ReadonlySet<string> = new Set(["git", "node", "pnpm", "bd"])
 
 const TEST_ROOT = `${REPOSITORY_ROOT}/test`

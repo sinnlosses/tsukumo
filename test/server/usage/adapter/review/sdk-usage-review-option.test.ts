@@ -128,7 +128,7 @@ describe("usageReviewQueryOptions", () => {
     expect(events).toEqual([{ kind: "usage-review-result", findings: VALID_FINDINGS }])
   })
 
-  it("proposal の段の戻り値に、渡した口が返す診断の行が付く（口は見直しの期間を受け取る）", async () => {
+  it("proposal のフェーズの戻り値に、渡した口が返す診断の行が付く（口は見直しの期間を受け取る）", async () => {
     let receivedDays = 0
     const options = reviewOptions([], [], async (days) => {
       receivedDays = days
@@ -158,7 +158,7 @@ describe("usageReviewQueryOptions", () => {
     ])
   })
 
-  it("段を渡すとイベントが流れ、見送った提案の識別子が戻り値に並ぶ", async () => {
+  it("フェーズを渡すとイベントが流れ、見送った提案の識別子が戻り値に並ぶ", async () => {
     const events: SessionEvent[] = []
 
     const reply = await callTool(

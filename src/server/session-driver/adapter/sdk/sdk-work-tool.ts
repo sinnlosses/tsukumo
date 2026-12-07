@@ -78,7 +78,7 @@ export function workPlanTool(review: CallReview) {
 }
 
 /**
- * 委譲先が段の結果を返すツール。引数の形は shared の `phaseResultShape` に説明文を足したもの。
+ * 委譲先がフェーズの結果を返すツール。引数の形は shared の `phaseResultShape` に説明文を足したもの。
  * 欄をまたぐ検査は `phaseResultSchema` にあり、`answerPhaseResultCall` の判定が同じ `parsePhaseResult` で行って差し戻す。
  * メインの呼び出しは `PreToolUse` のフックが拒むので、ここでは見分けない。
  */

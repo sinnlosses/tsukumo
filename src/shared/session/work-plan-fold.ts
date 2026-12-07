@@ -1,4 +1,4 @@
-// イベントと記録の並びからいまのワークプランを畳む決まりと、委譲の返却・`report` が段を進める決まり。
+// イベントと記録の並びからいまのワークプランを畳む決まりと、委譲の返却・`report` がフェーズを進める決まり。
 
 import { isBlankText } from "../utils/blank-text.ts"
 import type { DelegateReturn } from "./delegate-return.ts"
@@ -80,30 +80,30 @@ export function isWorkPlanRecord(
 }
 
 /**
- * 委譲の返却で済む帯の段。帯を動かさない返却（{@link advancedByReturn} が `plan` をそのまま返す場合）では `unmoved`。
+ * 委譲の返却で済む帯のフェーズ。帯を動かさない返却（{@link advancedByReturn} が `plan` をそのまま返す場合）では `unmoved`。
  */
 export function phaseFinishedByReturn(plan: WorkPlan, handback: DelegateReturn): ReturnedPhase {
   const returned = returnedByReturn({ kind: "planned", ...plan }, handback)
   return returned.kind === "finished" ? { kind: "finished", phase: returned.phase } : UNMOVED
 }
 
-/** 委譲の返却1件が帯の段を済ませたか（{@link phaseFinishedByReturn}）。 */
+/** 委譲の返却1件が帯のフェーズを済ませたか（{@link phaseFinishedByReturn}）。 */
 export type ReturnedPhase =
   | { readonly kind: "unmoved" }
   | { readonly kind: "finished"; readonly phase: PlannedPhase }
 
 const UNMOVED = { kind: "unmoved" } as const satisfies ReturnedPhase
 
-/** 委譲の返却1件が、段の id を持つワークプランで済んだ段（戻り）かまだの段（飛ばし）を申告したか（段は {@link reportedPhaseOf}）。 */
+/** 委譲の返却1件が、フェーズの id を持つワークプランで済んだフェーズ（戻り）かまだのフェーズ（飛ばし）を申告したか（フェーズは {@link reportedPhaseOf}）。 */
 export function isOutOfOrderReturn(plan: WorkPlan, handback: DelegateReturn): boolean {
   const phase = plan.phaseIds.length === 0 ? undefined : reportedPhaseOf(plan, handback)
   return phase !== undefined && phase.state !== "current"
 }
 
 /**
- * `phase-done`・`phase-skipped` が申告した段。当たらなければ undefined。
- * 位置が `step` なら `phaseIds` のその id の段で、範囲を問わない。
- * `numbered` なら、範囲があり `count` が範囲の段の数と同じときの `phase` に当たる段。
+ * `phase-done`・`phase-skipped` が申告したフェーズ。当たらなければ undefined。
+ * 位置が `step` なら `phaseIds` のその id のフェーズで、範囲を問わない。
+ * `numbered` なら、範囲があり `count` が範囲のフェーズの数と同じときの `phase` に当たるフェーズ。
  */
 function reportedPhaseOf(plan: WorkPlan, handback: DelegateReturn): PlannedPhase | undefined {
   if (handback.kind !== "phase-done" && handback.kind !== "phase-skipped") {
@@ -130,8 +130,8 @@ function reportedPhaseOf(plan: WorkPlan, handback: DelegateReturn): PlannedPhase
 }
 
 /**
- * 範囲を初めて宣言した `work-plan` は、範囲の前の段（計画）を済ませた位置に直す。
- * 範囲の前の段は返却で済まず、範囲の先頭の段は今の段のときにしか返却で済まないので、手で `current` を進め忘れると帯が動かなくなる。
+ * 範囲を初めて宣言した `work-plan` は、範囲の前のフェーズ（計画）を済ませた位置に直す。
+ * 範囲の前のフェーズは返却で済まず、範囲の先頭のフェーズは今のフェーズのときにしか返却で済まないので、手で `current` を進め忘れると帯が動かなくなる。
  */
 function withLeadPhasesFinished(previous: LatestWorkPlan, next: PlannedWorkPlan): PlannedWorkPlan {
   const hadRange = previous.kind === "planned" && previous.delegatedRange.kind === "range"
@@ -145,10 +145,10 @@ function withLeadPhasesFinished(previous: LatestWorkPlan, next: PlannedWorkPlan)
 
 /**
  * `phase_result` の `finished`（`phase-done`）と `skipped`（`phase-skipped`）で進めたワークプラン。
- * 範囲があり `count` が範囲の段の数と同じで、`phase` に当たる段が今の段の集合に入っているときだけ、その段を済ませる。
- * 一足飛び・済んだ段・範囲の無いワークプラン・`stopped`・並びの最後の段（返却では全部済みにしない）では `plan` をそのまま返す。
- * 段のまとめは返却の要約。まとめが空なら済ませた段をまとめ待ちにする。
- * `phase-skipped` は済ませた段の名前を飛ばした段に足す。
+ * 範囲があり `count` が範囲のフェーズの数と同じで、`phase` に当たるフェーズが今のフェーズの集合に入っているときだけ、そのフェーズを済ませる。
+ * 一足飛び・済んだフェーズ・範囲の無いワークプラン・`stopped`・並びの最後のフェーズ（返却では全部済みにしない）では `plan` をそのまま返す。
+ * フェーズのまとめは返却の要約。まとめが空なら済ませたフェーズをまとめ待ちにする。
+ * `phase-skipped` は済ませたフェーズの名前を飛ばしたフェーズに足す。
  */
 function advancedByReturn(plan: PlannedWorkPlan, handback: DelegateReturn): PlannedWorkPlan {
   const returned = returnedByReturn(plan, handback)
@@ -192,10 +192,10 @@ function returnedByReturn(
 
 /**
  * ワークフロースクリプトの写しで進めたワークプラン。
- * 写しの agent（`hookedAgents`）のうち `phaseTitle` が `phaseIds` のどれかに一致するもの（`state` を問わない）で、平らにした並びのいちばん後ろの段をワークフロースクリプトが入った段とする。
- * その段の要素が今の要素より後ろのときだけ、その要素を今の要素にして前の段をすべて済ませる。
- * 飛び越えた段に飛ばした印は付けず、段のまとめは空にして直前に済んだ段をまとめ待ちにする。
- * `workflow_phase` の並びは段の題が起動時に先に振られるので見ない。
+ * 写しの agent（`hookedAgents`）のうち `phaseTitle` が `phaseIds` のどれかに一致するもの（`state` を問わない）で、平らにした並びのいちばん後ろのフェーズをワークフロースクリプトが入ったフェーズとする。
+ * そのフェーズの要素が今の要素より後ろのときだけ、その要素を今の要素にして前のフェーズをすべて済ませる。
+ * 飛び越えたフェーズに飛ばした印は付けず、フェーズのまとめは空にして直前に済んだフェーズをまとめ待ちにする。
+ * `workflow_phase` の並びはフェーズの題が起動時に先に振られるので見ない。
  */
 function advancedByWorkflowProgress(
   plan: PlannedWorkPlan,
@@ -225,8 +225,8 @@ function advancedByWorkflowProgress(
 
 /**
  * `finished` の `report` 1回で閉じたワークプラン。
- * 残りが1段のときだけ、段の並びはそのままで全部の段を終えた位置にする（最後の段のまとめは最終レポートが担うので持たない）。
- * 段が2つ以上残っている・全部の段を終えた位置では `plan` をそのまま返す。
+ * 残りが1フェーズのときだけ、フェーズの並びはそのままで全部のフェーズを終えた位置にする（最後のフェーズのまとめは最終レポートが担うので持たない）。
+ * フェーズが2つ以上残っている・全部のフェーズを終えた位置では `plan` をそのまま返す。
  */
 function closedByReport(plan: PlannedWorkPlan): PlannedWorkPlan {
   return phaseCount(plan.phases) - finishedPhaseCount(plan) === 1

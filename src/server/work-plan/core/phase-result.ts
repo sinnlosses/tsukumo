@@ -1,4 +1,4 @@
-// `phase_result` ツール（委譲先が段の結果を返す構造化した返却）の引数の形と、`DelegateReturn` への写し方。
+// `phase_result` ツール（委譲先がフェーズの結果を返す構造化した返却）の引数の形と、`DelegateReturn` への写し方。
 // 引数の正典は `docs/architecture/workflow-contract/skill-sequence.md`「スキルの契約」。
 
 import { z } from "zod"
@@ -6,10 +6,10 @@ import { z } from "zod"
 import type { DelegateReturn, PhasePosition } from "../../../shared/session/delegate-return.ts"
 import { isBlankText } from "../../../shared/utils/blank-text.ts"
 
-/** 段の結果。`finished` は済ませた、`skipped` は飛ばした、`stopped` は途中で止めた。 */
+/** フェーズの結果。`finished` は済ませた、`skipped` は飛ばした、`stopped` は途中で止めた。 */
 const PHASE_OUTCOMES = ["finished", "skipped", "stopped"] as const
 
-/** 引数を読んだ形。段のまとめは `finished` だけが、止めた理由は `stopped` だけが持つ（まとめを渡さなければ空の文字列）。 */
+/** 引数を読んだ形。フェーズのまとめは `finished` だけが、止めた理由は `stopped` だけが持つ（まとめを渡さなければ空の文字列）。 */
 export type PhaseResult =
   | {
       readonly position: PhasePosition
@@ -65,9 +65,9 @@ const phaseResultSchema = z.object(phaseResultShape).superRefine((value, context
 })
 
 /**
- * 外来の値（ツールの引数）を段の結果として読む。{@link phaseResultSchema} を通らなければ undefined。
+ * 外来の値（ツールの引数）をフェーズの結果として読む。{@link phaseResultSchema} を通らなければ undefined。
  * handler が差し戻すかどうかと、変換がイベントにするかどうかは、この1つで決まる。
- * 段の位置は `step` があれば `step`（`phase` もあっても `step`）、無ければ `phase`・`count`、どちらも無ければ `unplaced`。
+ * フェーズの位置は `step` があれば `step`（`phase` もあっても `step`）、無ければ `phase`・`count`、どちらも無ければ `unplaced`。
  */
 export function parsePhaseResult(value: unknown): PhaseResult | undefined {
   const parsed = phaseResultSchema.safeParse(value)
@@ -91,7 +91,7 @@ export function parsePhaseResult(value: unknown): PhaseResult | undefined {
   }
 }
 
-/** 段の結果を、委譲の返却の形にする。`finished` は渡されたまとめを要約にした `phase-done`（無ければ空）。 */
+/** フェーズの結果を、委譲の返却の形にする。`finished` は渡されたまとめを要約にした `phase-done`（無ければ空）。 */
 export function delegateReturnOf(result: PhaseResult): DelegateReturn {
   switch (result.outcome) {
     case "finished":

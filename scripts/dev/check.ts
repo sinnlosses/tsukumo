@@ -1,26 +1,26 @@
 // `pnpm run check` の入口。`test:e2e` は変えたファイルから選んだ E2E のファイルだけを流し
 // （選び方は `selectE2eFiles`）、何を選んだかを1行で出す。
-// 軽い段と重い段（`test`・`test:e2e`）は全部同時に起こす。
-// 段が落ちたら止めるのは走っている重い段だけで、軽い段は最後まで走らせる。
-// 出力は段ごとに溜め、全段が終わってから段の順に出し、落ちた段は最後の行で名指しする。
-// そのあとに、計画の段ごとの `STAGE<TAB><段名><TAB><値>` の行を段の順に出す（`tw verify` が読む）。
+// 軽いフェーズと重いフェーズ（`test`・`test:e2e`）は全部同時に起こす。
+// フェーズが落ちたら止めるのは走っている重いフェーズだけで、軽いフェーズは最後まで走らせる。
+// 出力はフェーズごとに溜め、全フェーズが終わってからフェーズの順に出し、落ちたフェーズは最後の行で名指しする。
+// そのあとに、計画のフェーズごとの `STAGE<TAB><フェーズ名><TAB><値>` の行をフェーズの順に出す（`tw verify` が読む）。
 // 最後に、E2E の期待値の差分行数を `STAGE<TAB>expected-diff<TAB><行数>` の1行で出す（マージベースが引けなければ出さない）。
 //
 // 変えたファイルが `docs/`・`.tw/` の Markdown と直下の `README.md`・`AGENTS.md` だけのときは、
 // `--full` の有無に関わらず `format:check`・`token-limit` と文書の検査（`DOCUMENT_CHECK_TEST_PATHS`）だけを打つ。
 //
-// 段を組む前に、submodule が記録の版とずれていれば `git submodule update --init` で揃える。
-// macOS では段を起こす前に、自分が終わるまでスリープを止める `caffeinate` を1つ起こす。
+// フェーズを組む前に、submodule が記録の版とずれていれば `git submodule update --init` で揃える。
+// macOS ではフェーズを起こす前に、自分が終わるまでスリープを止める `caffeinate` を1つ起こす。
 //
-// 同じ木での打ち直しは、根の `.check-record.json` の記録から、前回通った段を1回だけ飛ばし、
+// 同じ木での打ち直しは、根の `.check-record.json` の記録から、前回通ったフェーズを1回だけ飛ばし、
 // E2E は前回落ちたファイルだけを流す（判定は `planRerun`）。
 // 前回落ちて今回通ったテストは、根の `flaky-ledger.jsonl` に1件1行で足す。
-// `--max-failures` が発火した段は、STAGE 行の次に `STAGE<TAB><段名><TAB>bailed` の行を出す。
+// `--max-failures` が発火したフェーズは、STAGE 行の次に `STAGE<TAB><フェーズ名><TAB>bailed` の行を出す。
 //
 // 使い方:
 //   node scripts/dev/check.ts         # 変えたファイルを見て、E2E を選び、文書だけなら文書の検査だけにする
-//   node scripts/dev/check.ts --full  # 文書だけの変更でなければ、7段すべてを、E2E は全件で走らせる
-//                                 # （変えたファイルを集められないときも7段すべて）
+//   node scripts/dev/check.ts --full  # 文書だけの変更でなければ、7フェーズすべてを、E2E は全件で走らせる
+//                                 # （変えたファイルを集められないときも7フェーズすべて）
 
 import { type ChildProcess, spawn } from "node:child_process"
 import { readFileSync, rmSync } from "node:fs"
@@ -81,7 +81,7 @@ import { workerBudget, workersPerStage } from "./lib/worker-budget.ts"
 
 const CHECK_USAGE = `使い方:
   node scripts/dev/check.ts         # 変えたファイルから選んだ E2E だけ
-  node scripts/dev/check.ts --full  # 7段すべて、E2E は全件
+  node scripts/dev/check.ts --full  # 7フェーズすべて、E2E は全件
 `
 
 const NO_FAILED_FILES = { files: [], failedTestCount: 0 } as const satisfies FailedFiles
@@ -131,7 +131,7 @@ function sweepAbandonedWorktreesQuietly(): void {
   }
 }
 
-/** 全段の順に4値を決める。飛ばした段・計画で落とした段は走っていないので `unobserved`。 */
+/** 全フェーズの順に4値を決める。飛ばしたフェーズ・計画で落としたフェーズは走っていないので `unobserved`。 */
 function stageVerdicts(results: readonly BufferedResult[]): readonly NamedVerdict[] {
   const planned = rerunPlan.stages.map((entry): NamedVerdict => {
     const name = entry.planned.name
@@ -147,7 +147,7 @@ function stageVerdicts(results: readonly BufferedResult[]): readonly NamedVerdic
 
 /**
  * 走っている検証の印を置き（終了・`SIGTERM`・`SIGINT` で消す）、その時点の本数で
- * 単体と E2E の段に配る worker の数を決めて1行出す。
+ * 単体と E2E のフェーズに配る worker の数を決めて1行出す。
  */
 function markRunningAndShareWorkers(): number {
   const directory = runningDirectory(ROOT)
@@ -196,7 +196,7 @@ function saveRecord(results: readonly StageRunResult[]): void {
   writeCheckRecord(ROOT, nextRecord(previousRecord, tree, rerunPlan.stages, results))
 }
 
-/** 走らせている段。`stop` は自分が起こした子の pid だけに `SIGTERM` を送る。 */
+/** 走らせているフェーズ。`stop` は自分が起こした子の pid だけに `SIGTERM` を送る。 */
 type RunningStage = {
   readonly heavy: boolean
   readonly result: Promise<BufferedResult>
@@ -261,7 +261,7 @@ function createStopControl(): StopControl {
   }
 }
 
-/** `--full` の E2E の段だけ、ほかの作業ツリーの全件と重ならないよう排他制御を占有して走らせる。 */
+/** `--full` の E2E のフェーズだけ、ほかの作業ツリーの全件と重ならないよう排他制御を占有して走らせる。 */
 async function runLockedIfFullE2e(stage: Stage, control: StopControl): Promise<BufferedResult> {
   if (!forceFull || stage.name !== "test:e2e") {
     return runBuffered(stage, control)
@@ -316,7 +316,7 @@ function readForceFull(args: readonly string[]): boolean {
   }
 }
 
-/** 変えたファイル。`--full` で集められないときは空（7段すべてを打つ）。 */
+/** 変えたファイル。`--full` で集められないときは空（7フェーズすべてを打つ）。 */
 async function collectPathsForPlan(): Promise<readonly string[]> {
   try {
     return collectChangedPaths(ROOT, PRIMARY_BRANCH)
@@ -328,7 +328,7 @@ async function collectPathsForPlan(): Promise<readonly string[]> {
   }
 }
 
-/** `test:e2e` の段（流すものが無ければ空の列）。選んだ結果の1行を出す。 */
+/** `test:e2e` のフェーズ（流すものが無ければ空の列）。選んだ結果の1行を出す。 */
 function chooseE2eStages(): readonly Stage[] {
   const plan = planE2eRun(ROOT, changedPaths, forceFull)
   process.stdout.write(`${plan.line}\n`)
@@ -340,7 +340,7 @@ type StageReport = Pick<
   "failedTests" | "passedTests" | "failed" | "selectedTestCount"
 >
 
-/** 段が書いた JSON レポートを読んで消す。無ければ空。 */
+/** フェーズが書いた JSON レポートを読んで消す。無ければ空。 */
 function readReport(reportPath: string, runner: TestRunner): StageReport {
   try {
     const json = readFileSync(reportPath, "utf8")
@@ -366,7 +366,7 @@ type BufferedResult = StageOutcome &
   StageRunResult & {
     readonly output: string
     readonly lockTimedOut: boolean
-    /** JSON レポートを読めた段の、選ばれたテストの数。 */
+    /** JSON レポートを読めたフェーズの、選ばれたテストの数。 */
     readonly selectedTestCount?: number
   }
 

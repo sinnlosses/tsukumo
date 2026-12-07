@@ -57,9 +57,9 @@ describe("WorkStrip", () => {
     })
     expect(toggle.getAttribute("aria-expanded")).toBe("true")
     const list = screen.getByRole("region", { name: "依頼の手順" })
-    expect(list.textContent).toContain("架空の段A")
-    expect(list.textContent).toContain("架空の段B")
-    expect(list.textContent).toContain("架空の段C")
+    expect(list.textContent).toContain("架空のフェーズA")
+    expect(list.textContent).toContain("架空のフェーズB")
+    expect(list.textContent).toContain("架空のフェーズC")
 
     act(() => {
       fireEvent.click(toggle)
@@ -128,7 +128,7 @@ describe("WorkStrip", () => {
 
     expect(strip().getAttribute("data-work-strip")).toBe("working")
     expect(strip().querySelector("[data-result]")?.getAttribute("data-result")).toBe("working")
-    expect(headLabel()).toBe("架空の段A")
+    expect(headLabel()).toBe("架空のフェーズA")
     const sentence = strip().querySelector("[data-work-strip-now]")?.textContent
     expect(sentence).toContain("API の応答を待っています")
     expect(sentence).toContain("2回目の再試行")
@@ -151,7 +151,7 @@ describe("WorkStrip", () => {
     const chip = strip().querySelector("[data-result]")
     expect(strip().getAttribute("data-work-strip")).toBe("working")
     expect(chip?.getAttribute("data-result")).toBe("background")
-    expect(headLabel()).toBe("架空の段B")
+    expect(headLabel()).toBe("架空のフェーズB")
     expect(chip?.querySelector("[class*='work-strip-spinner']")).toBeNull()
     expect(chip?.querySelector("[class*='work-strip-dot']")).not.toBeNull()
     expect(strip().querySelector("[data-spinning]")).toBeNull()
@@ -278,29 +278,33 @@ describe("WorkStrip（下線の区間）", () => {
 
   it("区間は button で、読み上げの名前に位置・名前・状態を持ち、押すとその区間のフェーズの詳細が開く", () => {
     renderProgressed()
-    const done = dot(/架空の段A/)
+    const done = dot(/架空のフェーズA/)
 
     expect(done.tagName).toBe("BUTTON")
-    expect(done.getAttribute("aria-label")).toBe("フェーズ 1/3 架空の段A（済み）")
-    expect(dot(/架空の段B/).getAttribute("aria-label")).toBe("フェーズ 2/3 架空の段B（いま）")
-    expect(dot(/架空の段C/).getAttribute("aria-label")).toBe("フェーズ 3/3 架空の段C（これから）")
+    expect(done.getAttribute("aria-label")).toBe("フェーズ 1/3 架空のフェーズA（済み）")
+    expect(dot(/架空のフェーズB/).getAttribute("aria-label")).toBe(
+      "フェーズ 2/3 架空のフェーズB（いま）",
+    )
+    expect(dot(/架空のフェーズC/).getAttribute("aria-label")).toBe(
+      "フェーズ 3/3 架空のフェーズC（これから）",
+    )
     expect(done.getAttribute("aria-expanded")).toBe("false")
-    expect(detailOf("架空の段A")).toBeNull()
+    expect(detailOf("架空のフェーズA")).toBeNull()
 
     click(done)
 
     expect(done.getAttribute("aria-expanded")).toBe("true")
-    expect(detailOf("架空の段A")).not.toBeNull()
+    expect(detailOf("架空のフェーズA")).not.toBeNull()
     expect(screen.queryByRole("region", { name: "依頼の手順" })).toBeNull()
   })
 
   it("今のフェーズは走っている手順を、まだのフェーズは一言を出す", () => {
     renderProgressed()
 
-    click(dot(/架空の段B/))
-    const current = detailOf("架空の段B")?.textContent ?? ""
-    click(dot(/架空の段C/))
-    const upcoming = detailOf("架空の段C")?.textContent ?? ""
+    click(dot(/架空のフェーズB/))
+    const current = detailOf("架空のフェーズB")?.textContent ?? ""
+    click(dot(/架空のフェーズC/))
+    const upcoming = detailOf("架空のフェーズC")?.textContent ?? ""
 
     expect(current).toContain("2/3 · いま")
     expect(current).toContain("架空のコマンド toolu_2")
@@ -311,9 +315,9 @@ describe("WorkStrip（下線の区間）", () => {
   it("済んだフェーズの詳細は、見出しに「1/3 · 済み」を出し、まとめと手順を持つ", () => {
     renderProgressed()
 
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
 
-    const detail = detailOf("架空の段A")
+    const detail = detailOf("架空のフェーズA")
     expect(detail?.textContent).toContain("1/3 · 済み")
     expect(detail?.textContent).toContain("架空の段Aのまとめ。")
     expect(detail?.textContent).toContain("架空のコマンド toolu_1")
@@ -355,15 +359,15 @@ describe("WorkStrip（下線の区間）", () => {
     renderProgressed()
 
     openSteps()
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
     const afterSegment = [
       screen.queryByRole("region", { name: "依頼の手順" }),
-      detailOf("架空の段A"),
+      detailOf("架空のフェーズA"),
     ]
     openSteps()
     const afterToggle = [
       screen.queryByRole("region", { name: "依頼の手順" }),
-      detailOf("架空の段A"),
+      detailOf("架空のフェーズA"),
     ]
 
     expect(afterSegment.map((element) => element === null)).toEqual([true, false])
@@ -387,7 +391,7 @@ describe("WorkStrip（下線の区間）", () => {
       ["upcoming", undefined],
     ])
     const [a, b, c] = rows.map((row) => row.closest("li")?.textContent)
-    expect(c).toContain("架空の段C")
+    expect(c).toContain("架空のフェーズC")
     expect(a).toContain("架空の段Aのまとめ。")
     expect(b).not.toContain("まとめ")
   })
@@ -397,12 +401,12 @@ describe("WorkStrip（下線の区間）", () => {
       stateAfter([
         REQUEST,
         plan(0),
-        { ...plan(1, "飛ばしたわけ。"), skippedPhases: ["架空の段A"] },
+        { ...plan(1, "飛ばしたわけ。"), skippedPhases: ["架空のフェーズA"] },
         bashStarted("toolu_2"),
       ]),
     )
     render(<WorkStrip stepsOpener="popover" />)
-    const skipped = dot(/架空の段A/)
+    const skipped = dot(/架空のフェーズA/)
 
     expect(skipped.getAttribute("data-segment-state")).toBe("done")
 
@@ -411,7 +415,7 @@ describe("WorkStrip（下線の区間）", () => {
     const row = screen
       .getByRole("region", { name: "依頼の手順" })
       .querySelector("[data-phase-skipped]")
-    expect(row?.closest("li")?.textContent).toContain("架空の段A（飛ばした）")
+    expect(row?.closest("li")?.textContent).toContain("架空のフェーズA（飛ばした）")
   })
 
   it("答え待ちの今の区間も押せて、詳細は「答え待ち」と言い、一覧の行は畳んだ手順を持つ", () => {
@@ -429,11 +433,11 @@ describe("WorkStrip（下線の区間）", () => {
       },
     ])
 
-    const asking = dot(/架空の段B（いま）/)
+    const asking = dot(/架空のフェーズB（いま）/)
     expect(asking.getAttribute("data-segment-state")).toBe("asking")
 
     click(asking)
-    expect(detailOf("架空の段B")?.textContent).toContain("2/3 · 答え待ち")
+    expect(detailOf("架空のフェーズB")?.textContent).toContain("2/3 · 答え待ち")
     openSteps()
 
     const row = screen
@@ -460,13 +464,13 @@ describe("WorkStrip（下線の区間）", () => {
 
   it("やり取りが替わると詳細は閉じる", () => {
     renderProgressed()
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
 
     act(() => {
       putSession(stateAfter([REQUEST, plan(0), REQUEST, plan(1)]))
     })
 
-    expect(detailOf("架空の段A")).toBeNull()
+    expect(detailOf("架空のフェーズA")).toBeNull()
   })
 })
 
@@ -588,6 +592,6 @@ describe("WorkStrip（狭い画面の板）", () => {
   it("区間は押せる口にしない", () => {
     renderSheet()
 
-    expect(screen.queryByRole("button", { name: /架空の段/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /架空のフェーズ/ })).toBeNull()
   })
 })

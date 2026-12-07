@@ -185,11 +185,11 @@ describe("useWorkStrip（状態の印と見出し）", () => {
   }
 
   it.each([
-    ["作業中は差し色の点と今のフェーズの名前で、一文は空", [workRequest, plan], "架空の段A"],
+    ["作業中は差し色の点と今のフェーズの名前で、一文は空", [workRequest, plan], "架空のフェーズA"],
     [
       "バックグラウンドで作業中も、点と今のフェーズの名前",
       [workRequest, plan, left, completed],
-      "架空の段A",
+      "架空のフェーズA",
     ],
     ["ワークプランの無いターンの見出しは作業中", [workRequest], "作業中"],
   ])("%s", (_name, events, headLabel) => {
@@ -213,7 +213,7 @@ describe("useWorkStrip（状態の印と見出し）", () => {
     expect(headOf([workRequest, plan, taskOf("stopped"), completed])).toEqual({
       mark: "square",
       headLabel: "止めました",
-      statement: "架空の段Aの途中",
+      statement: "架空のフェーズAの途中",
     })
   })
 

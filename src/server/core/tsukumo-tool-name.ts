@@ -10,7 +10,7 @@ export const SPEAK_TOOL_NAME = "speak"
 export const REPORT_TOOL_NAME = "report"
 /** ワークプランを受け取るツールの名前。載るのは仕事のときだけ。 */
 export const WORK_PLAN_TOOL_NAME = "work_plan"
-/** 委譲先が段の結果を返すツールの名前。載るのは仕事のときだけ。 */
+/** 委譲先がフェーズの結果を返すツールの名前。載るのは仕事のときだけ。 */
 export const PHASE_RESULT_TOOL_NAME = "phase_result"
 /** 質問の添え書きを受け取るツールの名前。載るのは仕事のときだけ。 */
 export const QUESTION_BRIEF_TOOL_NAME = "question_brief"

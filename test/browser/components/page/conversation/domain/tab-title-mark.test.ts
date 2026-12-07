@@ -60,12 +60,12 @@ describe("tabTitleProgressOf", () => {
   const working = { pendingActive: false, newestResult: "working" } as const
 
   it("作業中でワークプランがあれば、位置と今のフェーズの名前", () => {
-    expect(tabTitleProgressOf({ ...working, plan: planned(PHASES, 1) })).toBe("2/3 架空の段B")
+    expect(tabTitleProgressOf({ ...working, plan: planned(PHASES, 1) })).toBe("2/3 架空のフェーズB")
   })
 
   it("並列のフェーズは、区間で数えた位置と名前を「・」でつなぐ", () => {
     expect(tabTitleProgressOf({ ...working, plan: planned(GROUPED, 1) })).toBe(
-      "2/3 架空の段B・架空の段C",
+      "2/3 架空のフェーズB・架空のフェーズC",
     )
   })
 

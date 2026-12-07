@@ -72,7 +72,7 @@ describe("broken-inline-mark", () => {
     const flow = (source: string, branch: string): LeafComponent => ({
       kind: "list",
       style: "flow",
-      items: [{ label: "", text: "架空の段", done: false, source, branch, branchTone: "ng" }],
+      items: [{ label: "", text: "架空のフェーズ", done: false, source, branch, branchTone: "ng" }],
       fold: "",
       aside: "",
     })

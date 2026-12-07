@@ -467,7 +467,7 @@ describe("toSessionEvents（report ツール）", () => {
     },
   )
 
-  it("conclusion を省いた report は、結論が空のレポートにする（引き継ぎは後ろの段が埋める）", () => {
+  it("conclusion を省いた report は、結論が空のレポートにする（引き継ぎは後ろのフェーズが埋める）", () => {
     const message = assistantMessageWithoutUuid([
       {
         type: "tool_use",

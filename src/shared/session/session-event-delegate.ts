@@ -10,7 +10,7 @@ import type { WorkflowProgress } from "./workflow-step.ts"
 export type DelegateEvent =
   /**
    * `work_plan` ツールの呼び出し（ワークプラン）。メインが呼んだもので、`parseWorkPlan` を通ったものだけが届く（サブエージェントの呼び出しは変換で捨てる）。
-   * 毎回、段の並びごと届く。欄の意味は `WorkPlan`。
+   * 毎回、フェーズの並びごと届く。欄の意味は `WorkPlan`。
    */
   | ({ readonly kind: "work-plan" } & WorkPlan)
   /**
@@ -72,7 +72,7 @@ export type DelegateEvent =
       readonly failed: boolean
     }
   /**
-   * ワークフロースクリプトの段と agent の写しが届いた（SDK の `system` / `task_progress` の `workflow_progress`）。
+   * ワークフロースクリプトのフェーズと agent の写しが届いた（SDK の `system` / `task_progress` の `workflow_progress`）。
    * 毎回全体の写しで、受け取る側は同じ `taskId` のものを丸ごと置き換える。
    */
   | { readonly kind: "workflow-progress"; readonly progress: WorkflowProgress }

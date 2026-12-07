@@ -1,4 +1,4 @@
-// `work_plan` ツール（ワークプラン）の説明文と、呼ぶ条件・段の切り方の規約と、handler が返す文。
+// `work_plan` ツール（ワークプラン）の説明文と、呼ぶ条件・フェーズの切り方の規約と、handler が返す文。
 // ツールは仕事のときだけ載り、規約も仕事の `systemPrompt` の append にだけ入る。
 
 import { bandPositionText, delegatedRangeLine } from "./band-position.ts"
@@ -57,7 +57,7 @@ const WORK_PLAN_REJECTIONS = {
     "current は 0 から phases の要素の数 − 1 までの整数にする。" +
     "delegatedRange は phases の並びの中に収め、端を並列のフェーズの配列の途中に置かない。" +
     "並列のフェーズの配列は、重ならない2つ以上の名前にする。" +
-    "段の id は全部の段に、空白でない重ならない値で渡すか、どの段にも渡さない。" +
+    "フェーズの id は全部のフェーズに、空白でない重ならない値で渡すか、どのフェーズにも渡さない。" +
     "finishedInGroup には current が指す配列の中の名前だけを、全部にならないように入れる（配列を指していなければ省く）。" +
     "skippedPhases には phases にあり、この呼び出しで済んでいる名前だけを重ねずに入れる。" +
     "estimate は minMinutes・maxMinutes ともに1以上の整数で、minMinutes ≤ maxMinutes ≤ minMinutes × 3、maxMinutes ≤ 480 にする（見込みを言わないなら省く）。直して呼び直すこと。" +
@@ -108,8 +108,8 @@ export function answerWorkPlanCall(
 }
 
 /**
- * ワークプランの規約。呼ぶ条件・`speak` と `report` との並べ方・委譲中の段・脇の話の受け方を持つ。
- * 段の切り方・段のまとめ・並列と飛ばした段の渡し方・範囲の数え方はツールと引数の説明が持ち、
+ * ワークプランの規約。呼ぶ条件・`speak` と `report` との並べ方・委譲中のフェーズ・脇の話の受け方を持つ。
+ * フェーズの切り方・フェーズのまとめ・並列と飛ばしたフェーズの渡し方・範囲の数え方はツールと引数の説明が持ち、
  * 崩れた呼び出しの直し方・`workPlanClosing` の直し方・作業のツールを拒む条件は差し戻しの文と拒否文が持つ。
  */
 export const WORK_PLAN_PROMPT = `## ワークプラン（tsukumo）

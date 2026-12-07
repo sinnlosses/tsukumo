@@ -89,13 +89,13 @@ describe("judgeToolAgainstGate", () => {
     const withPosition = judgeToolAgainstGate(
       "Bash",
       false,
-      "プログレスバーの今のフェーズは 3/4 架空の段。",
+      "プログレスバーの今のフェーズは 3/4 架空のフェーズ。",
     )
 
     expect(bare.kind === "deny" && withPosition.kind === "deny").toBe(true)
     if (bare.kind === "deny" && withPosition.kind === "deny") {
       expect(withPosition.reason).toBe(
-        `${bare.reason}プログレスバーの今のフェーズは 3/4 架空の段。`,
+        `${bare.reason}プログレスバーの今のフェーズは 3/4 架空のフェーズ。`,
       )
     }
   })
@@ -114,7 +114,7 @@ const plan: LatestWorkPlan = {
 }
 
 describe("judgeImplementerStop", () => {
-  it("実装の範囲の最後の段が済んでいる agent は終われる", () => {
+  it("実装の範囲の最後のフェーズが済んでいる agent は終われる", () => {
     expect(judgeImplementerStop("impl-1", { ...plan, current: 3 }, false).kind).toBe("allow")
   })
 
@@ -122,7 +122,7 @@ describe("judgeImplementerStop", () => {
     expect(judgeImplementerStop("impl-1", { ...plan, current: 1 }, true).kind).toBe("allow")
   })
 
-  it("途中の agent は、残りの段の id を添えて止める", () => {
+  it("途中の agent は、残りのフェーズの id を添えて止める", () => {
     const verdict = judgeImplementerStop("impl-1", { ...plan, current: 2 }, false)
 
     expect(verdict.kind).toBe("block")

@@ -1,4 +1,4 @@
-// ワークフロースクリプトの実装役の agent が、実装の範囲の最後の段まで申告せずに終わろうとするのを止める `SubagentStop` フックの登録。
+// ワークフロースクリプトの実装役の agent が、実装の範囲の最後のフェーズまで申告せずに終わろうとするのを止める `SubagentStop` フックの登録。
 
 import type { HookCallbackMatcher, HookEvent } from "@anthropic-ai/claude-agent-sdk"
 

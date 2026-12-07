@@ -1,4 +1,4 @@
-// 段の所要を計る `work-plan` の記録の並びを、止めて再開した依頼をまたいでつなぐ決まり。
+// フェーズの所要を計る `work-plan` の記録の並びを、止めて再開した依頼をまたいでつなぐ決まり。
 
 import { isDeepEqual } from "remeda"
 
@@ -14,7 +14,7 @@ export type WorkPlanStretch = {
 }
 
 /**
- * 段の所要を計る記録の並び。
+ * フェーズの所要を計る記録の並び。
  * `carried` は前の依頼から引き継いだ区間（古い順）、`plans` は今の依頼の `work-plan` の記録（登録された順）。
  * `awaiting` は、今の依頼の最初の `work-plan` の記録を見て引き継ぐかを決めるまで持つ、前の依頼までの区間。
  * `closedAt` は今の依頼の区間を閉じる時刻（最後の `report` の時刻。そのあとに `work-plan` の記録が来たらその時刻）。
@@ -37,7 +37,7 @@ export const EMPTY_WORK_PLAN_TRAIL = {
  * `record` を1件なぞったあとの並び。
  * `request` で今の依頼の区間を閉じて `awaiting` へ移す（`report` が無ければ `request` の時刻で閉じる）。
  * 次の依頼の最初の `work-plan` の記録の `phases` が、前の依頼の最後の記録の `phases` と同じときだけ `awaiting` を `carried` に引き継ぐ。
- * 前の依頼にワークプランが無いか、前の依頼の最後の記録で全部の段が済んでいれば（`finished` の `report` で閉じた）、それより前の区間も引き継がない。
+ * 前の依頼にワークプランが無いか、前の依頼の最後の記録で全部のフェーズが済んでいれば（`finished` の `report` で閉じた）、それより前の区間も引き継がない。
  */
 export function advanceWorkPlanTrail(trail: WorkPlanTrail, record: SessionRecord): WorkPlanTrail {
   if (record.kind === "request") {

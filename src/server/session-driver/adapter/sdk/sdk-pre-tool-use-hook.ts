@@ -58,7 +58,7 @@ export type PreToolUseHookPorts = {
  *   ワークフロースクリプトの agent かは畳み込みが `agent_id` で決める
  * - 委譲ゲート（読み取りと tsukumo のツール以外）: 外部由来の印を立て、委譲ゲート（`judgeToolAgainstGate`）で拒む。
  *   印は結果のフック（`postToolUseHooks`）でも立てる
- * - `mcp__tsukumo__phase_result`: メインの呼び出しを拒み、ワークフロースクリプトの agent の段を `step` に補う（`judgePhaseResultCaller`）
+ * - `mcp__tsukumo__phase_result`: メインの呼び出しを拒み、ワークフロースクリプトの agent のフェーズを `step` に補う（`judgePhaseResultCaller`）
  * - `Edit|Write`: `planMissing` が真のあいだ、メインの呼び出しを拒む（`judgeEditAgainstMissingPlan`。渡さなければ登録しない）
  * - `Agent`: メインの明示の `run_in_background: false` だけを背景へ差し替える（許可を添える）
  * - `Bash`: `permission_mode` が `auto` でなければ、`command` を `rewriteBash` が返した短い出力の版へ差し替える（入力の差し替えだけ。サブエージェントの中の呼び出しも対象）

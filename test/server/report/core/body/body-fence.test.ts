@@ -24,7 +24,7 @@ const ALL_KINDS_BODY = [
   "前の文",
   fence(
     "figure",
-    "question: どの段が長いか",
+    "question: どのフェーズが長いか",
     "relation: compare",
     "unit: 分",
     "data:",

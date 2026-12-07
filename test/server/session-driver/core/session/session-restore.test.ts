@@ -194,7 +194,7 @@ describe("toRestoredEvents", () => {
       assistantMessage([{ type: "tool_use", id, name: WORK_PLAN_TOOL_FULL_NAME, input }]),
       userMessage([{ type: "tool_result", tool_use_id: id, content: "ok" }]),
     ]
-    const phases = ["架空の段A", "架空の段B"]
+    const phases = ["架空のフェーズA", "架空のフェーズB"]
     const messages = [
       userMessage("架空の依頼"),
       ...workPlanCall("w-1", { phases, current: 0 }),

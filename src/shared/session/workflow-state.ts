@@ -13,7 +13,7 @@ export type SessionWorkflowFields = {
    */
   readonly workflowSteps: readonly WorkflowStep[]
   /**
-   * `backgroundTasks` のうちワークフロースクリプトごとの、段と agent の写し（1本につき高々1件）。
+   * `backgroundTasks` のうちワークフロースクリプトごとの、フェーズと agent の写し（1本につき高々1件）。
    * 源は `workflow-progress` で、差し替え方は `withWorkflowProgress`。
    * `background-tasks-changed` で顔ぶれから外れた分を落とし、`session-ended` で空にする。
    */

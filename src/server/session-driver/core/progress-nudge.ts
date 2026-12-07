@@ -30,7 +30,7 @@ export type ProgressNudgeTake =
   | { readonly kind: "shell-wait"; readonly count: number }
   | {
       readonly kind: "phase-advanced"
-      /** 返却が申告した段の言い方。番号なら `n/m`、段の id ならその id。 */
+      /** 返却が申告したフェーズの言い方。番号なら `n/m`、フェーズの id ならその id。 */
       readonly phase: string
       readonly summary: string
       readonly skipped: boolean

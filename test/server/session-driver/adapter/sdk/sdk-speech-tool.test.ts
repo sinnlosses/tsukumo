@@ -113,18 +113,18 @@ describe("speak の phase の差し戻し", () => {
     ).toMatchObject({ isError: false })
   })
 
-  it("本文の段の番号は読まず、phase を省いた speak と report は範囲の外の番号を書いても通る", async () => {
+  it("本文のフェーズの番号は読まず、phase を省いた speak と report は範囲の外の番号を書いても通る", async () => {
     expect(
       await callTool(workServer([], [], rangedReview()), "speak", {
-        text: "段9が返った。階段3も見た",
+        text: "フェーズ9が返った。階段3も見た",
         expression: "default",
       }),
     ).toMatchObject({ isError: false })
     expect(
       await callReport(workServer([], [], rangedReview()), {
-        conclusion: ["段9まで済んだ"],
+        conclusion: ["フェーズ9まで済んだ"],
         workPlanClosing: "stopped",
-        closing: { text: "段9まで済んだ", expression: "default" },
+        closing: { text: "フェーズ9まで済んだ", expression: "default" },
         figure: FIGURE,
         sessionSummary: SESSION_SUMMARY,
         sessionRemaining: REMAINING,

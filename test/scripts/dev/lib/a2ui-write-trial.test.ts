@@ -263,7 +263,7 @@ describe("主役の欄の版", () => {
       .object({ properties: z.object({ figure: z.object({ description: z.string() }) }) })
       .parse(catalogOf(era).components["Report"]).properties.figure.description
 
-  test("導入前の目録は第 1 段の 2 部品を持たず、主役の欄の説明と部品の引き方の条が導入前の文面", () => {
+  test("導入前の目録は第 1 フェーズの 2 部品を持たず、主役の欄の説明と部品の引き方の条が導入前の文面", () => {
     const names = Object.keys(catalogOf("before").components)
 
     expect(names).not.toContain("OptionCompare")

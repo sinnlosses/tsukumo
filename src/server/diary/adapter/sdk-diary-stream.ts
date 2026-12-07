@@ -1,4 +1,4 @@
-// 日記の問い合わせの `includePartialMessages` の断片を、3段の合図（`diary-drafting` / `diary-stage`）へ変える観測。
+// 日記の問い合わせの `includePartialMessages` の断片を、3フェーズの合図（`diary-drafting` / `diary-stage`）へ変える観測。
 
 import { isPlainObject } from "remeda"
 

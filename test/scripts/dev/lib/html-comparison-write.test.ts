@@ -25,7 +25,7 @@ describe("judgeReport", () => {
     expect(judged.kind).toBe("accepted")
   })
 
-  test("JSON の配列でない出力は引数の検査で落ち、段を使い切っていても落ちる", () => {
+  test("JSON の配列でない出力は引数の検査で落ち、フェーズを使い切っていても落ちる", () => {
     const judged = judgeReport("配列ではない", new Set(["structure", "violation"]))
 
     expect(judged).toMatchObject({ kind: "rejected", stage: "schema" })

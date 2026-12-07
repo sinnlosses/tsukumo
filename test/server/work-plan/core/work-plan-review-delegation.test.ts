@@ -34,7 +34,7 @@ const started = () => {
 }
 
 describe("WorkPlanReview の委譲の返却", () => {
-  it("SubagentHandback は位置を動かさず、段のまとめの無い work_plan は差し戻す", () => {
+  it("SubagentHandback は位置を動かさず、フェーズのまとめの無い work_plan は差し戻す", () => {
     const review = started()
 
     expect(review.pass(handedBack())).toEqual([])
@@ -68,7 +68,7 @@ describe("WorkPlanReview の委譲の返却", () => {
     expect(review.handbackNotePending()).toBe(false)
   })
 
-  it("まとめつきの phase_result で済んだ段は、phaseSummary の無い work_plan で写せる", () => {
+  it("まとめつきの phase_result で済んだフェーズは、phaseSummary の無い work_plan で写せる", () => {
     const review = started()
 
     review.judgeResult({ phase: 1, count: 2, outcome: "finished", summary: "架空のまとめ。" })
@@ -114,12 +114,12 @@ describe("WorkPlanReview の委譲の返却", () => {
     expect(review.delegatedRange()).toEqual({ kind: "range", first: 1, count: 2 })
   })
 
-  it("段のまとめの本文は読まず、範囲の外の番号を書いても差し戻さない", () => {
+  it("フェーズのまとめの本文は読まず、範囲の外の番号を書いても差し戻さない", () => {
     const review = createWorkPlanReview()
     review.pass(REQUEST)
     review.judge(ranged(0))
 
-    expect(review.judge(ranged(1, "段3が済んだ。階段3の図も直した。")).kind).toBe("accepted")
+    expect(review.judge(ranged(1, "フェーズ3が済んだ。階段3の図も直した。")).kind).toBe("accepted")
     expect(review.delegatedRange()).toEqual({ kind: "range", first: 1, count: 2 })
   })
 
@@ -262,7 +262,7 @@ describe("WorkPlanReview の phase_result", () => {
     return event?.kind === "work-plan" ? event.skippedPhases : event?.kind
   }
 
-  it("finished と skipped は段を済ませ、skipped は飛ばした段の印を付け、stopped は動かさない", () => {
+  it("finished と skipped はフェーズを済ませ、skipped は飛ばしたフェーズの印を付け、stopped は動かさない", () => {
     expect(movedPlan(started(), result(1, "finished"))).toMatchObject({
       moved: true,
       plan: { current: 2, skippedPhases: [], awaitingSummary: { kind: "awaiting" } },
@@ -277,7 +277,7 @@ describe("WorkPlanReview の phase_result", () => {
     })
   })
 
-  it("範囲の外・済んだ段・count の違い・範囲が無い依頼では、帯を動かさず印も付けない", () => {
+  it("範囲の外・済んだフェーズ・count の違い・範囲が無い依頼では、帯を動かさず印も付けない", () => {
     const pending = createWorkPlanReview()
     pending.pass(REQUEST)
     pending.judge({ phases: FOUR, current: 0, delegatedRange: { first: 1 } })
@@ -304,7 +304,7 @@ describe("WorkPlanReview の phase_result", () => {
     expect(review.standing()).toEqual({ kind: "planned", remaining: 3 })
   })
 
-  it("phase_result で済んだ段では、同じ位置の work_plan に段のまとめが要り、委譲ゲートは立たない", () => {
+  it("phase_result で済んだフェーズでは、同じ位置の work_plan にフェーズのまとめが要り、委譲ゲートは立たない", () => {
     const review = started()
     review.judgeResult(result(1, "finished"))
 
@@ -313,7 +313,7 @@ describe("WorkPlanReview の phase_result", () => {
     expect(review.judge(ranged(2, SUMMARY)).kind).toBe("accepted")
   })
 
-  it("空・空白だけの summary の phase_result で済んだ段も、まとめを返したと数えず work_plan を差し戻す", () => {
+  it("空・空白だけの summary の phase_result で済んだフェーズも、まとめを返したと数えず work_plan を差し戻す", () => {
     for (const summary of ["", "  \n "]) {
       const review = started()
       review.judgeResult({ phase: 1, count: 2, outcome: "finished", summary })
@@ -352,14 +352,14 @@ describe("WorkPlanReview の phase_result", () => {
     expect(review.takeHandbackNote()).toContain(PHASE_RESULT_MISSING_HANDBACK_LINE)
   })
 
-  it("skippedPhases に、前に印なしに済んでいた段を新しく入れる呼び出しは skip-mark-late", () => {
+  it("skippedPhases に、前に印なしに済んでいたフェーズを新しく入れる呼び出しは skip-mark-late", () => {
     const review = started()
 
     expect(review.judge(skipped(2, ["架空の計画"])).kind).toBe("skip-mark-late")
     expect(review.judge(skipped(2, ["架空の実装A"])).kind).toBe("accepted")
   })
 
-  it("メインが入れた印をまだ済んでいる段から外す呼び出しは skip-mark-dropped で、済んでいなくなれば印が消える", () => {
+  it("メインが入れた印をまだ済んでいるフェーズから外す呼び出しは skip-mark-dropped で、済んでいなくなれば印が消える", () => {
     const review = started()
     review.judge(skipped(2, ["架空の実装A"]))
 
@@ -378,7 +378,7 @@ describe("WorkPlanReview の phase_result", () => {
 })
 
 describe("WorkPlanReview のワークフロースクリプトの写し", () => {
-  it("写しはそのまま流し、段の題が段の id に当たる agent で帯の位置が進む", () => {
+  it("写しはそのまま流し、フェーズの題がフェーズの id に当たる agent で帯の位置が進む", () => {
     const review = createWorkPlanReview()
     review.pass(REQUEST)
     review.judge({

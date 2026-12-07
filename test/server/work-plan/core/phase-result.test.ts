@@ -33,14 +33,14 @@ describe("parsePhaseResult", () => {
 
   it.each([
     [
-      "step だけなら段の id の位置",
-      { step: "架空の段", outcome: "skipped" },
-      { kind: "step", step: "架空の段" },
+      "step だけならフェーズの id の位置",
+      { step: "架空のフェーズ", outcome: "skipped" },
+      { kind: "step", step: "架空のフェーズ" },
     ],
     [
       "step と phase・count の両方があれば step",
-      { step: "架空の段", phase: 1, count: 2, outcome: "skipped" },
-      { kind: "step", step: "架空の段" },
+      { step: "架空のフェーズ", phase: 1, count: 2, outcome: "skipped" },
+      { kind: "step", step: "架空のフェーズ" },
     ],
     ["どちらも無ければ位置なし", { outcome: "skipped" }, { kind: "unplaced" }],
   ])("%sで読む", (_, input, position) => {
@@ -68,7 +68,7 @@ describe("parsePhaseResult", () => {
 })
 
 describe("delegateReturnOf", () => {
-  it("finished は要約の空の段、skipped は飛ばした段、stopped は理由を要約にした止めた返却にする", () => {
+  it("finished は要約の空のフェーズ、skipped は飛ばしたフェーズ、stopped は理由を要約にした止めた返却にする", () => {
     expect(delegateReturnOf({ position: NUMBERED, outcome: "finished", summary: "" })).toEqual({
       kind: "phase-done",
       position: NUMBERED,

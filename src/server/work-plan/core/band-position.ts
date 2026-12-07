@@ -1,5 +1,5 @@
 // 進み具合のプログレスバーの現在位置を、モデルに返す1文にする。
-// 帯・札・一覧と同じ `currentPhaseOf` の結果を言い、帯の段の数え方を別に持たない。
+// 帯・札・一覧と同じ `currentPhaseOf` の結果を言い、帯のフェーズの数え方を別に持たない。
 
 import { phaseLabel } from "../../../shared/session/work-plan-phase-number.ts"
 import {

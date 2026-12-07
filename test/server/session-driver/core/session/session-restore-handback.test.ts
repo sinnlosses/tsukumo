@@ -28,7 +28,7 @@ describe("toRestoredEvents（委譲の返却）", () => {
     const messages = [
       userMessage("架空の依頼"),
       handbackMessage(["計画 0/2 | 架空の計画。"]),
-      handbackMessage(["段 1/2 | 架空の要約。"]),
+      handbackMessage(["フェーズ 1/2 | 架空の要約。"]),
       handbackMessage(["止めた 2/2 | 架空の理由"]),
       handbackMessage(["了解しました"]),
     ]
@@ -51,15 +51,17 @@ describe("toRestoredEvents（委譲の返却）", () => {
     }
 
     expect(
-      eventsOf([userMessage("架空の依頼"), handbackMessage(["段 1/2 | 架空の要約。"]), note]).map(
-        ({ kind }) => kind,
-      ),
+      eventsOf([
+        userMessage("架空の依頼"),
+        handbackMessage(["フェーズ 1/2 | 架空の要約。"]),
+        note,
+      ]).map(({ kind }) => kind),
     ).toEqual(["request", "turn-finished"])
   })
 
   it("handback の印の無い伝言と、本文の読めない返却の扱い", () => {
-    const notHandback = Object.assign({}, handbackMessage(["段 1/2 | 架空"]), {
-      origin: { kind: "peer", from: "架空のID", body: "x\n  段 1/2 | 架空" },
+    const notHandback = Object.assign({}, handbackMessage(["フェーズ 1/2 | 架空"]), {
+      origin: { kind: "peer", from: "架空のID", body: "x\n  フェーズ 1/2 | 架空" },
     })
     const noBody = Object.assign({}, handbackMessage([]), {
       origin: { kind: "peer", from: "架空のID", handback: true },
@@ -92,8 +94,8 @@ describe("toRestoredEvents（委譲の返却）", () => {
         },
         "2026-01-02T03:02:00.000Z",
       ),
-      handbackMessage(["段 1/2 | 架空の1つ目。"], "2026-01-02T03:10:00.000Z"),
-      handbackMessage(["段 2/2 | 架空の2つ目。"], "2026-01-02T03:20:00.000Z"),
+      handbackMessage(["フェーズ 1/2 | 架空の1つ目。"], "2026-01-02T03:10:00.000Z"),
+      handbackMessage(["フェーズ 2/2 | 架空の2つ目。"], "2026-01-02T03:20:00.000Z"),
     ]
 
     const state = applyRestoredEvents(

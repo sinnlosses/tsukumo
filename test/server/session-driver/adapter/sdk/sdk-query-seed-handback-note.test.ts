@@ -16,7 +16,7 @@ import { requestEvent } from "../../../../fixture/session-event.ts"
 import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
 
 const HANDBACK_PROMPT =
-  '<agent-message from="架空の委譲先">\n[架空の前置き]\n  段 1/2 | 架空の返却。'
+  '<agent-message from="架空の委譲先">\n[架空の前置き]\n  フェーズ 1/2 | 架空の返却。'
 
 async function runUserPromptSubmit(
   review: CallReview,
@@ -61,7 +61,7 @@ function startedReview(): CallReview {
 }
 
 describe("handbackNoteHooks（返却を運ぶ入力に注記を添える）", () => {
-  it("メインの返却の入力に、済んだ帯の段と帯の位置の注記を additionalContext で1回だけ添える", async () => {
+  it("メインの返却の入力に、済んだ帯のフェーズと帯の位置の注記を additionalContext で1回だけ添える", async () => {
     const review = startedReview()
 
     expect(await runUserPromptSubmit(review, HANDBACK_PROMPT)).toEqual({

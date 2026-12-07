@@ -281,7 +281,7 @@ describe("reportUsageEntryOf", () => {
             items: [
               {
                 label: "架空の名前",
-                text: "架空の段",
+                text: "架空のフェーズ",
                 done: false,
                 source: "",
                 branch: "",

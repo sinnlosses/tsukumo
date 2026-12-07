@@ -177,7 +177,11 @@ describe("toSessionEvents", () => {
         type: "tool_use",
         id: "toolu_3",
         name: WORK_PLAN_TOOL_FULL_NAME,
-        input: { phases: ["架空の段A", "架空の段B"], current: 1, phaseSummary: "架空のまとめ。" },
+        input: {
+          phases: ["架空のフェーズA", "架空のフェーズB"],
+          current: 1,
+          phaseSummary: "架空のまとめ。",
+        },
       },
     ])
 
@@ -186,7 +190,7 @@ describe("toSessionEvents", () => {
         kind: "work-plan-called",
         toolUseId: "toolu_3",
         plan: {
-          phases: ["架空の段A", "架空の段B"],
+          phases: ["架空のフェーズA", "架空のフェーズB"],
           phaseIds: [],
           current: 1,
           finishedInGroup: [],
@@ -212,13 +216,13 @@ describe("toSessionEvents", () => {
     expect(toSessionEvents(message, EXPRESSIONS)).toEqual([])
   })
 
-  it("段が途中の位置で段のまとめの無い work_plan もワークプランにする（まとめの要否は WorkPlanReview が決める）", () => {
+  it("フェーズが途中の位置でフェーズのまとめの無い work_plan もワークプランにする（まとめの要否は WorkPlanReview が決める）", () => {
     const message = assistantMessageWithoutUuid([
       {
         type: "tool_use",
         id: "toolu_3",
         name: WORK_PLAN_TOOL_FULL_NAME,
-        input: { phases: ["架空の段A", "架空の段B"], current: 1 },
+        input: { phases: ["架空のフェーズA", "架空のフェーズB"], current: 1 },
       },
     ])
 
@@ -227,14 +231,17 @@ describe("toSessionEvents", () => {
     ])
   })
 
-  it("サブエージェントの中の work_plan と、位置が段の数を超えた work_plan は捨てる", () => {
+  it("サブエージェントの中の work_plan と、位置がフェーズの数を超えた work_plan は捨てる", () => {
     const block = {
       type: "tool_use",
       id: "toolu_3",
       name: WORK_PLAN_TOOL_FULL_NAME,
-      input: { phases: ["架空の段A", "架空の段B"], current: 0 },
+      input: { phases: ["架空のフェーズA", "架空のフェーズB"], current: 0 },
     }
-    const overflow = { ...block, input: { phases: ["架空の段A", "架空の段B"], current: 3 } }
+    const overflow = {
+      ...block,
+      input: { phases: ["架空のフェーズA", "架空のフェーズB"], current: 3 },
+    }
 
     expect(
       toSessionEvents(assistantMessageWithoutUuid([block], "toolu_sub_1"), EXPRESSIONS),
@@ -496,7 +503,7 @@ describe("toSessionEvents（委譲の返却）", () => {
 
   it("委譲先の SubagentHandback は、本文が何であっても委譲先を見分ける鍵の delegate-handed-back だけを出す", () => {
     const events = [
-      { message: "段 1/3 | 架空の進み。\n架空の続き" },
+      { message: "フェーズ 1/3 | 架空の進み。\n架空の続き" },
       { message: "了解" },
       { message: 1 },
     ].map((input) =>
@@ -531,7 +538,12 @@ describe("toSessionEvents（委譲の返却）", () => {
   describe("委譲先の返却", () => {
     it("メイン自身の SubagentHandback は返却にしない", () => {
       const message = assistantMessageWithoutUuid([
-        { type: "tool_use", id: "t3", name: "SubagentHandback", input: { message: "段 1/2 | x" } },
+        {
+          type: "tool_use",
+          id: "t3",
+          name: "SubagentHandback",
+          input: { message: "フェーズ 1/2 | x" },
+        },
       ])
 
       expect(toSessionEvents(message, EXPRESSIONS).map((event) => event.kind)).toEqual([

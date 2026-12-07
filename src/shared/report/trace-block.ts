@@ -22,7 +22,7 @@ export const traceBlockSchema = z.object({
   kind: z.literal("trace"),
   items: partCardNote(
     z.array(traceItemSchema).min(1),
-    "調べた順・試した順の手と成否。段ごとに文が要る一本道は list の flow、時刻の区間は timeline、検証の結果は checks",
+    "調べた順・試した順の手と成否。フェーズごとに文が要る一本道は list の flow、時刻の区間は timeline、検証の結果は checks",
   ),
   fold,
   aside,

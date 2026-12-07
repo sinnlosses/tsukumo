@@ -45,7 +45,7 @@ export const WORK_PLAN_ENTRIES: readonly CatalogEntry[] = [
   },
   {
     name: "work-plan-running",
-    // 段の2つ目で長い Bash が約7秒走るあいだに、札の段と一覧の頭のワークプランを撮る。
+    // フェーズの2つ目で長い Bash が約7秒走るあいだに、札のフェーズと一覧の頭のワークプランを撮る。
     scene: "work-plan",
     label: "いまの作業のワークプラン（作業中）",
     homeSetup: { kind: "default" },
@@ -72,7 +72,7 @@ export const WORK_PLAN_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "work-plan-skipped",
     scene: "work-plan-skipped",
-    label: "ワークプランで飛ばした段（帯・中間レポート）",
+    label: "ワークプランで飛ばしたフェーズ（帯・中間レポート）",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],
@@ -86,7 +86,7 @@ export const WORK_PLAN_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "delegated-range",
     scene: "delegated-range",
-    label: "委譲中のプログレスバー（範囲の中の段が今）",
+    label: "委譲中のプログレスバー（範囲の中のフェーズが今）",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],
@@ -96,7 +96,7 @@ export const WORK_PLAN_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "delegated-range-outside",
     scene: "delegated-range-outside",
-    label: "委譲中のプログレスバー（範囲の外の段が今）",
+    label: "委譲中のプログレスバー（範囲の外のフェーズが今）",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],
@@ -106,7 +106,7 @@ export const WORK_PLAN_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "delegated-range-trail",
     scene: "delegated-range-trail",
-    label: "委譲中のプログレスバー（範囲の後ろの段が今）",
+    label: "委譲中のプログレスバー（範囲の後ろのフェーズが今）",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],
@@ -116,7 +116,7 @@ export const WORK_PLAN_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "delegated-range-pending",
     scene: "delegated-range-pending",
-    label: "委譲中のプログレスバー（範囲の段の数が未定）",
+    label: "委譲中のプログレスバー（範囲のフェーズの数が未定）",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],

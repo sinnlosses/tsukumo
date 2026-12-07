@@ -1,4 +1,4 @@
-// 文・並び・注記・ファイル・コード・段・確度つきの主張・原因の連鎖・停止の状況・逃げ道の部品の形。
+// 文・並び・注記・ファイル・コード・フェーズ・確度つきの主張・原因の連鎖・停止の状況・逃げ道の部品の形。
 
 import { z } from "zod"
 
@@ -21,7 +21,7 @@ export const listBlockSchema = z.object({
   style: partCardNote(
     z.enum(["bullet", "ordered", "check", "flow", "cards"]),
     "bullet は発見の一覧（項目ごとに言うことが2つ以上なら表）/ ordered は順番に意味がある手順 / check は済み（done）と未了が混じる並び / " +
-      "flow は段ごとに文が要る一本道（A → B → C と書かず項目を段にする。段の名前が短い一本道・分岐・合流・戻りがあるなら graph）/ " +
+      "flow はフェーズごとに文が要る一本道（A → B → C と書かず項目をフェーズにする。フェーズの名前が短い一本道・分岐・合流・戻りがあるなら graph）/ " +
       "cards は読む順・因果の無い2〜4枚の並列（label 必須）",
   ),
   items: z
@@ -35,11 +35,11 @@ export const listBlockSchema = z.object({
         done: omittable(z.boolean(), false),
         source: partCardNote(
           omittable(inlineText, ""),
-          "flow のみ。段の出どころの1行（ファイル名・コマンド名など。80字以内）",
+          "flow のみ。フェーズの出どころの1行（ファイル名・コマンド名など。80字以内）",
         ),
         branch: partCardNote(
           omittable(inlineText, ""),
-          "flow のみ。段の分岐の1文（「違反あり → 差し戻し」など。120字以内）",
+          "flow のみ。フェーズの分岐の1文（「違反あり → 差し戻し」など。120字以内）",
         ),
         branchTone: partCardNote(
           omittable(z.enum(["ok", "warn", "ng"]), "warn"),

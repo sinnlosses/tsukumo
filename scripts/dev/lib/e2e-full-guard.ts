@@ -17,7 +17,7 @@ const DENY_MESSAGE = `E2E を全件で起こす打ち方は止めた。
 
 /**
  * 入口が組み立てのあとに型検査を打つか。`check` と `test:e2e:update`（ファイルなし）は
- * 全件の印を立てて入るので、型検査の段が別にある呼び出しとして省く。
+ * 全件の印を立てて入るので、型検査のフェーズが別にある呼び出しとして省く。
  */
 export function shouldTypecheckBeforeE2e(fullValue?: string): boolean {
   return fullValue !== "1"

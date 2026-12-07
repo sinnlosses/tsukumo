@@ -1,5 +1,5 @@
 // 同じやり取り（最後の `request` より後）の中で、前にある記録から後ろの記録へ持ち回すもの。
-// 段の所要を計る記録の並びだけは、止めて再開した依頼をまたいで持ち回す。
+// フェーズの所要を計る記録の並びだけは、止めて再開した依頼をまたいで持ち回す。
 // 記録を前から1回なぞるあいだに順に登録し、記録ごとに頭から探し直さないために置く。
 
 import type { SessionRecord } from "./session-record.ts"
@@ -17,7 +17,7 @@ type ToolRecord = Extract<SessionRecord, { readonly kind: "tool" }>
 
 /**
  * 持ち回すもの。
- * `plan` は最後の `work-plan` の記録、`trail` は段の所要を計る記録の並び、`bashByCommand` はコマンドごとの最後の Bash の `tool` の記録。
+ * `plan` は最後の `work-plan` の記録、`trail` はフェーズの所要を計る記録の並び、`bashByCommand` はコマンドごとの最後の Bash の `tool` の記録。
  */
 export type TurnContext = {
   readonly plan: WorkPlanRecord | "none"

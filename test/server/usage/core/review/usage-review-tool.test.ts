@@ -123,7 +123,7 @@ describe("usage_review_stage の戻り値", () => {
     ["一度も見送っていない", {}, undefined],
     ["採用の記録が無い", { adoptions: adoptionsOf(() => []) }, undefined],
     ["診断が取れない", {}, async () => ({ kind: "unavailable" })],
-  ])('%s ときは、どの段でも "ok" だけ', async (_name, options, readDiagnosis) => {
+  ])('%s ときは、どのフェーズでも "ok" だけ', async (_name, options, readDiagnosis) => {
     const { intake } = intakeFor(options)
 
     expect(await intake.enterStage("model", 7, readDiagnosis)).toBe("ok")
@@ -141,7 +141,7 @@ describe("usage_review_stage の戻り値", () => {
     )
   })
 
-  it("proposal の段でだけ、見直しの期間の日数で診断を読み、見送り・タスク運用なしの行のあとに付ける", async () => {
+  it("proposal のフェーズでだけ、見直しの期間の日数で診断を読み、見送り・タスク運用なしの行のあとに付ける", async () => {
     const days: number[] = []
     const reader = async (received: number): Promise<typeof READY_DIAGNOSIS> => {
       days.push(received)

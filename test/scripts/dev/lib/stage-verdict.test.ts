@@ -25,7 +25,7 @@ describe("ranStageVerdict", () => {
   test.each([
     ["終了コード0でテストが選ばれていれば pass", {}, "pass"],
     [
-      "レポートを書かない段は数が分からないので、終了コード0なら pass",
+      "レポートを書かないフェーズは数が分からないので、終了コード0なら pass",
       { name: "lint", selectedTestCount: undefined },
       "pass",
     ],
@@ -36,7 +36,7 @@ describe("ranStageVerdict", () => {
     ["E2E 以外の終了コード2は fail", { name: "lint", status: 2 }, "fail"],
     ["錠の待ち切れは blocked", { name: "test:e2e", status: 1, lockTimedOut: true }, "blocked"],
     [
-      "止めた段は blocked にせず unobserved",
+      "止めたフェーズは blocked にせず unobserved",
       { name: "test:e2e", status: 2, stopped: true },
       "unobserved",
     ],
@@ -61,7 +61,7 @@ describe("withDroppedStages", () => {
     ])
   })
 
-  test("文書だけの変更では落とした5段が全段の順で unobserved、文書の検査は後ろに足される", () => {
+  test("文書だけの変更では落とした5フェーズが全フェーズの順で unobserved、文書の検査は後ろに足される", () => {
     const plan = planStages(["README.md"], () => [], false)
     expect(verdictsOf(plan)).toEqual([
       { name: "typecheck", verdict: "unobserved" },
@@ -75,7 +75,7 @@ describe("withDroppedStages", () => {
     ])
   })
 
-  test("7段すべてを計画したときは落とした段が無い", () => {
+  test("7フェーズすべてを計画したときは落としたフェーズが無い", () => {
     const plan = planStages([], () => [e2eStage([])], true)
     expect(verdictsOf(plan)).toEqual(passAll(FULL_STAGE_NAMES))
   })
@@ -89,7 +89,7 @@ describe("withDroppedStages", () => {
 })
 
 describe("formatStageLines", () => {
-  test("段の順に1段1行のタブ区切りにする", () => {
+  test("フェーズの順に1フェーズ1行のタブ区切りにする", () => {
     expect(
       formatStageLines(
         [
@@ -101,7 +101,7 @@ describe("formatStageLines", () => {
     ).toEqual(["STAGE\tlint\tpass", "STAGE\ttest:e2e\tblocked"])
   })
 
-  test("bail が発火した段は、その行の次に bailed の行を足す", () => {
+  test("bail が発火したフェーズは、その行の次に bailed の行を足す", () => {
     expect(
       formatStageLines(
         [

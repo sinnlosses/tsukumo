@@ -48,7 +48,7 @@ export const REPORT_MISSING_WORK_PLAN_CLOSING_REJECTION_TEXT =
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
-/** `workPlanClosing` が `finished` なのに段が2つ以上残っている `report` を差し戻すときの戻り値。 */
+/** `workPlanClosing` が `finished` なのにフェーズが2つ以上残っている `report` を差し戻すときの戻り値。 */
 export const REPORT_UNFINISHED_PHASES_REJECTION_TEXT =
   "workPlanClosing が `finished` なのに、ワークプランに未完了のフェーズが2つ以上残っている。" +
   "`finished` で tsukumo が閉じるのは最後のフェーズだけなので、同じ応答の中で `report` より先に `work_plan` で1つずつ進め、" +
@@ -56,7 +56,7 @@ export const REPORT_UNFINISHED_PHASES_REJECTION_TEXT =
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
-/** `task.outcome` が `finished` なのに `workPlanClosing` が `stopped` で段の残った `report` を差し戻すときの戻り値。 */
+/** `task.outcome` が `finished` なのに `workPlanClosing` が `stopped` でフェーズの残った `report` を差し戻すときの戻り値。 */
 export const REPORT_FINISHED_BUT_STOPPED_REJECTION_TEXT =
   "`task.outcome` が `finished` なのに、workPlanClosing が `stopped` でワークプランに未完了のフェーズが残っている。" +
   "全部終えたなら最後のフェーズまで進めて `finished` にし、途中で停止したなら outcome を `stopped` か `awaiting-answer` にして呼び直すこと。" +

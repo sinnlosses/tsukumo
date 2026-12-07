@@ -165,7 +165,7 @@ describe("reportViolations", () => {
       expect(kinds(draft([reportDraftText("`a → b` と書く。")]))).toEqual([])
       expect(kinds(draft([table({ from: "架空の旧", to: "架空の新" })]))).toEqual([])
       expect(
-        kinds(draft([list([{ text: "架空の段" }, { text: "架空の次の段" }], "flow")])),
+        kinds(draft([list([{ text: "架空のフェーズ" }, { text: "架空の次のフェーズ" }], "flow")])),
       ).toEqual([])
       expect(kinds(draft([reportDraftText("架空の-->と=>は対象外。")]))).toEqual([])
     })
@@ -209,9 +209,9 @@ describe("reportViolations", () => {
 
     it("3段以上の ordered で全項目に label があれば flow へ差し戻す", () => {
       const stages = [
-        { label: "架空の段", text: "架空の説明" },
-        { label: "架空の次の段", text: "架空の説明" },
-        { label: "架空の最後の段", text: "架空の説明" },
+        { label: "架空のフェーズ", text: "架空の説明" },
+        { label: "架空の次のフェーズ", text: "架空の説明" },
+        { label: "架空の最後のフェーズ", text: "架空の説明" },
       ]
       expect(kinds(draft([list(stages, "ordered")]))).toEqual(["labeled-ordered"])
       expect(kinds(draft([list(stages, "flow")]))).toEqual([])

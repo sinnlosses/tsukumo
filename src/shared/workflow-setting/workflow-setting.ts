@@ -15,7 +15,7 @@ export type WorkflowSettingRepository = {
 export type WorkflowSettingChoice = {
   readonly value: string
   readonly label: string
-  /** 日本語の段の名前。 */
+  /** 日本語のフェーズの名前。 */
   readonly title: string
   readonly description: string
 }

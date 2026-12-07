@@ -1,4 +1,4 @@
-// `pnpm run check` の重い段の結果から、落ちた段と落ちたテストを名指しする行を組み立てる。
+// `pnpm run check` の重いフェーズの結果から、落ちたフェーズと落ちたテストを名指しする行を組み立てる。
 
 import { relative, resolve } from "node:path"
 
@@ -9,13 +9,13 @@ import { parseJson } from "../../../src/shared/utils/parse-json.ts"
 export type StageOutcome = {
   readonly name: string
   readonly status: number
-  /** `parseFailedTests` の結果。JSON が読めなかった段は空。 */
+  /** `parseFailedTests` の結果。JSON が読めなかったフェーズは空。 */
   readonly failedTests: readonly string[]
-  /** 別の段が落ちたため、走っている途中で止めた段。 */
+  /** 別のフェーズが落ちたため、走っている途中で止めたフェーズ。 */
   readonly stopped: boolean
 }
 
-/** JSON レポートを書いたランナー。単体の段は vitest、E2E の段は Playwright。 */
+/** JSON レポートを書いたランナー。単体のフェーズは vitest、E2E のフェーズは Playwright。 */
 export type TestRunner = "vitest" | "playwright"
 
 export type FailedFiles = {
@@ -26,8 +26,8 @@ export type FailedFiles = {
 }
 
 /**
- * 終わった段のどれかが自分で落ちたなら、走っている段のうち重い段だけを止める対象にする。
- * 数秒で終わる軽い段は止めず、落ちを1回の出力に並べる。
+ * 終わったフェーズのどれかが自分で落ちたなら、走っているフェーズのうち重いフェーズだけを止める対象にする。
+ * 数秒で終わる軽いフェーズは止めず、落ちを1回の出力に並べる。
  */
 export function pickStagesToStop<T extends { readonly heavy: boolean }>(
   running: readonly T[],
@@ -37,9 +37,9 @@ export function pickStagesToStop<T extends { readonly heavy: boolean }>(
 }
 
 /**
- * 自分で落ちた段（止めた段を除く終了コードが 0 でない段）ごとに、段の名前と終了コードの1行と、
- * 続けて落ちたテストの `<段>: <ファイル> > <テスト名>` を1件1行で、入力の順に返す。
- * 止めた段があれば、最後に `止めた段: <段>, …` の1行を足す。
+ * 自分で落ちたフェーズ（止めたフェーズを除く終了コードが 0 でないフェーズ）ごとに、フェーズの名前と終了コードの1行と、
+ * 続けて落ちたテストの `<フェーズ>: <ファイル> > <テスト名>` を1件1行で、入力の順に返す。
+ * 止めたフェーズがあれば、最後に `止めたフェーズ: <フェーズ>, …` の1行を足す。
  */
 export function describeFailedStages(outcomes: readonly StageOutcome[]): readonly string[] {
   const failed = outcomes
@@ -49,7 +49,7 @@ export function describeFailedStages(outcomes: readonly StageOutcome[]): readonl
       ...outcome.failedTests.map((test) => `${outcome.name}: ${test}`),
     ])
   const stopped = outcomes.filter((outcome) => outcome.stopped).map((outcome) => outcome.name)
-  return stopped.length === 0 ? failed : [...failed, `止めた段: ${stopped.join(", ")}`]
+  return stopped.length === 0 ? failed : [...failed, `止めたフェーズ: ${stopped.join(", ")}`]
 }
 
 /**
@@ -234,7 +234,7 @@ function testDirectoryOf(report: Record<string, unknown>): string {
   return typeof config.rootDir === "string" ? config.rootDir : ""
 }
 
-/** 止められた段は数えない。 */
+/** 止められたフェーズは数えない。 */
 function shouldStopRunningStages(finished: readonly StageOutcome[]): boolean {
   return finished.some((outcome) => outcome.status !== 0 && !outcome.stopped)
 }

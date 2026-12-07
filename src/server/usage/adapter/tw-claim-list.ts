@@ -1,4 +1,4 @@
-// この作業ツリーで着手中のタスクとその段を、tw の読む口（`tw status --claims`）から読む。
+// この作業ツリーで着手中のタスクとそのフェーズを、tw の読む口（`tw status --claims`）から読む。
 // tw の内部の保存先（着手の登録のディレクトリ・台帳）は読まない。
 // 口は子プロセスで重い（1回およそ0.3秒）ので、読み始める `prefetch` と記録だけを返す `read` に分ける。
 // `read` は子プロセスを起こさず、イベントループを止めない。成功も失敗も記録する。
@@ -10,7 +10,7 @@ import { z } from "zod"
 
 import { parseJsonWith } from "../../../shared/utils/parse-json.ts"
 
-/** 着手中のタスクと、その最後の段（無ければ `undefined`）。 */
+/** 着手中のタスクと、その最後のフェーズ（無ければ `undefined`）。 */
 export type OpenTask = { readonly taskId: string; readonly stage?: string }
 
 /** 着手中のタスクの読み手。 */

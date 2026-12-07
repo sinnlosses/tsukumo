@@ -70,7 +70,7 @@ type ProposalQuery = (
   signal: AbortSignal,
 ) => Promise<void>
 
-/** 段を1つ渡して結果を渡す、架空の見直し。 */
+/** フェーズを1つ渡して結果を渡す、架空の見直し。 */
 const reviewWithResult: ReviewQuery = async (_request, intake) => {
   await intake.enterStage("model", 7)
   await intake.submit(FINDINGS)
@@ -119,7 +119,7 @@ function recorder(): {
 }
 
 describe("createUsageReviewRunner（見直し）", () => {
-  it("始まり → 段 → 結果 → 終わりの順に流し、受け付けた結果をホームへ1回書く", async () => {
+  it("始まり → フェーズ → 結果 → 終わりの順に流し、受け付けた結果をホームへ1回書く", async () => {
     const writePreviousUsageReview = vi.fn<UsageReviewRunnerPorts["writePreviousUsageReview"]>()
     const requests: UsageReviewQueryRequest[] = []
     const runner = createUsageReviewRunner(
@@ -148,7 +148,7 @@ describe("createUsageReviewRunner（見直し）", () => {
     expect(requests[0]?.systemPromptAppend.startsWith("架空の人格\n\n")).toBe(true)
   })
 
-  it("採用の記録を読む口と外す口が窓口へ渡り、最初の段の戻り値に記録が載り、結果を受け付けると外す", async () => {
+  it("採用の記録を読む口と外す口が窓口へ渡り、最初のフェーズの戻り値に記録が載り、結果を受け付けると外す", async () => {
     const adoption = {
       kind: "unused-mcp",
       target: "example-server",

@@ -3,14 +3,14 @@ import { applySessionEvent } from "../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../src/shared/session/session-state.ts"
 import { checkedToolUseId } from "./tool-use-id.ts"
 
-/** 段A・段B・段C の3フェーズのワークプラン。`current` が今の段の位置。 */
+/** フェーズA・フェーズB・フェーズC の3フェーズのワークプラン。`current` が今のフェーズの位置。 */
 export function plan(
   current: number,
   phaseSummary = "",
   phases: Extract<SessionEvent, { readonly kind: "work-plan" }>["phases"] = [
-    "架空の段A",
-    "架空の段B",
-    "架空の段C",
+    "架空のフェーズA",
+    "架空のフェーズB",
+    "架空のフェーズC",
   ],
 ): Extract<SessionEvent, { readonly kind: "work-plan" }> {
   return {

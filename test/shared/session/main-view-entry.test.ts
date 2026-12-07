@@ -36,7 +36,7 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
     skippedPhases: [],
     awaitingSummary: { kind: "none" },
     phaseIds: [],
-    phases: ["架空の段A", "架空の段B"],
+    phases: ["架空のフェーズA", "架空のフェーズB"],
     current,
     finishedInGroup: [],
     phaseSummary,
@@ -146,7 +146,7 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
     expect(passedTimesOf(reportHeads(entriesAfter)[1])).toContain("5秒")
   })
 
-  it("ワークプランのある依頼の report の最終レポートの本文には、検証の表の下に段ごとの所要時間の帯と一覧が出る", () => {
+  it("ワークプランのある依頼の report の最終レポートの本文には、検証の表の下にフェーズごとの所要時間の帯と一覧が出る", () => {
     const head = reportHeads(
       mainViewEntries(
         foldTimed([
@@ -164,13 +164,13 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
     expect(phaseTimesOf(head)).toEqual({
       totalText: "計 14秒",
       rows: [
-        ["1/2 架空の段A", "10秒", "71%"],
-        ["2/2 架空の段B", "4秒", "29%"],
+        ["1/2 架空のフェーズA", "10秒", "71%"],
+        ["2/2 架空のフェーズB", "4秒", "29%"],
       ],
     })
   })
 
-  it("止めて「続けて」で再開した依頼の最終レポートは、段の並びが同じなら前の依頼の段も測れて、待ちは計に入らない", () => {
+  it("止めて「続けて」で再開した依頼の最終レポートは、フェーズの並びが同じなら前の依頼のフェーズも測れて、待ちは計に入らない", () => {
     const times = phaseTimesOf(
       reportHeads(
         mainViewEntries(
@@ -189,19 +189,19 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
 
     expect(times?.totalText).toBe("計 17秒")
     expect(times?.rows.map(([label, value]) => [label, value])).toEqual([
-      ["1/2 架空の段A", "10秒"],
-      ["2/2 架空の段B", "7秒"],
+      ["1/2 架空のフェーズA", "10秒"],
+      ["2/2 架空のフェーズB", "7秒"],
     ])
   })
 
-  it("段の並びを変えて再開した依頼の最終レポートは、依頼の中の記録だけで測る", () => {
+  it("フェーズの並びを変えて再開した依頼の最終レポートは、依頼の中の記録だけで測る", () => {
     const reorganized: SessionEvent = {
       kind: "work-plan",
       delegatedRange: { kind: "none" },
       skippedPhases: [],
       awaitingSummary: { kind: "none" },
       phaseIds: [],
-      phases: ["架空の段A", "架空の段B", "架空の段C"],
+      phases: ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"],
       current: 1,
       finishedInGroup: [],
       phaseSummary: "",
@@ -223,12 +223,12 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
     )
 
     expect(times?.rows.slice(0, 2).map(([label, value]) => [label, value])).toEqual([
-      ["1/3 架空の段A", "不明"],
-      ["2/3 架空の段B", "不明"],
+      ["1/3 架空のフェーズA", "不明"],
+      ["2/3 架空のフェーズB", "不明"],
     ])
   })
 
-  it("ワークプランの無い依頼の report には、段ごとの所要時間の帯と一覧を出さない", () => {
+  it("ワークプランの無い依頼の report には、フェーズごとの所要時間の帯と一覧を出さない", () => {
     const head = reportHeads(
       mainViewEntries(
         foldTimed([
@@ -301,7 +301,7 @@ describe("mainViewTurns（補足メッセージ）", () => {
     skippedPhases: [],
     awaitingSummary: { kind: "none" },
     phaseIds: [],
-    phases: ["架空の段A", "架空の段B", "架空の段C"],
+    phases: ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"],
     current,
     finishedInGroup: [],
     phaseSummary,
@@ -366,10 +366,10 @@ describe("mainViewTurns（補足メッセージ）", () => {
   it("中間レポートのあとに送った補足メッセージはそのステップの後ろに入り、次の中間レポートはさらにその後ろに並ぶ", () => {
     const turns = turnsOf([
       ...delegating.slice(0, 2),
-      plan(1, "架空の1段目のまとめ。"),
+      plan(1, "架空の1番目のフェーズのまとめ。"),
       { kind: "aside", text: "架空の問い", images: [] },
       { kind: "speech", text: "架空の答え。", expression: "default" },
-      plan(2, "架空の2段目のまとめ。"),
+      plan(2, "架空の2番目のフェーズのまとめ。"),
       { kind: "aside", text: "架空の頼み", images: [] },
     ])
 
@@ -378,7 +378,10 @@ describe("mainViewTurns（補足メッセージ）", () => {
       ["架空の問い"],
       ["架空の頼み"],
     ])
-    expect(steps.map(reportOf)).toEqual(["架空の1段目のまとめ。", "架空の2段目のまとめ。"])
+    expect(steps.map(reportOf)).toEqual([
+      "架空の1番目のフェーズのまとめ。",
+      "架空の2番目のフェーズのまとめ。",
+    ])
   })
 
   it("指した所つきの補足は、答えたあとも target を持ったままステップに入り、無い補足は欄を持たない", () => {

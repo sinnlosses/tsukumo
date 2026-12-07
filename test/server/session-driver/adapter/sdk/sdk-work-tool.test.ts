@@ -94,7 +94,7 @@ describe("phase_result（委譲先のフェーズの結果）", () => {
     })
   }
 
-  it("帯を動かした呼び出しは ok と帯の今の段を返し、結果を読んだ返却を1件流す", async () => {
+  it("帯を動かした呼び出しは ok と帯の今のフェーズを返し、結果を読んだ返却を1件流す", async () => {
     const review = createCallReview()
     await planned(review)
     const events: SessionEvent[] = []
@@ -147,26 +147,26 @@ describe("phase_result（委譲先のフェーズの結果）", () => {
 })
 
 describe("work_plan（ワークプラン）", () => {
-  it("段の並びと位置を渡すと ok が返り、ターンは閉じない", async () => {
+  it("フェーズの並びと位置を渡すと ok が返り、ターンは閉じない", async () => {
     const review = createCallReview()
     await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current: 0,
     })
     const reply = await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current: 1,
       phaseSummary: "架空のまとめ。",
     })
 
     expect(reply).toEqual({
-      text: "ok\nプログレスバーの今のフェーズは 2/2 架空の段B。",
+      text: "ok\nプログレスバーの今のフェーズは 2/2 架空のフェーズB。",
       isError: false,
       endsTurn: false,
     })
   })
 
-  it("受け付けた戻り値は帯の今の段の位置と名前を言い、範囲があれば群の名と群の中の番号で言う", async () => {
+  it("受け付けた戻り値は帯の今のフェーズの位置と名前を言い、範囲があれば群の名と群の中の番号で言う", async () => {
     const reply = await callTool(workServer(), "work_plan", {
       phases: ["架空の計画", "架空の実装A", "架空の実装B", "架空のレビュー"],
       current: 1,
@@ -208,19 +208,19 @@ describe("work_plan（ワークプラン）", () => {
     expect(after.text).toContain("プログレスバーの今のフェーズは 前 1/2 架空の計画。")
   })
 
-  it("途中の位置の呼び出しは、段のまとめがあれば通し、無ければ差し戻す", async () => {
+  it("途中の位置の呼び出しは、フェーズのまとめがあれば通し、無ければ差し戻す", async () => {
     const review = createCallReview()
     await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current: 0,
     })
     const withSummary = await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current: 1,
       phaseSummary: "架空のまとめ。",
     })
     const withoutSummary = await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current: 1,
     })
 
@@ -252,25 +252,25 @@ describe("work_plan（ワークプラン）", () => {
     expect(zero.isError).toBe(true)
   })
 
-  it("並列のフェーズと finishedInGroup は形の検査を通り、1段だけの並列のフェーズは落ちる", async () => {
+  it("並列のフェーズと finishedInGroup は形の検査を通り、1フェーズだけの並列のフェーズは落ちる", async () => {
     const review = createCallReview()
     await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", ["架空の段B", "架空の段C"]],
+      phases: ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]],
       current: 0,
     })
     await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", ["架空の段B", "架空の段C"]],
+      phases: ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]],
       current: 1,
       phaseSummary: "架空のまとめ。",
     })
     const grouped = await callTool(workServer([], [], review), "work_plan", {
-      phases: ["架空の段A", ["架空の段B", "架空の段C"]],
+      phases: ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]],
       current: 1,
-      finishedInGroup: ["架空の段C"],
+      finishedInGroup: ["架空のフェーズC"],
       phaseSummary: "架空のまとめ。",
     })
     const lone = await callTool(workServer(), "work_plan", {
-      phases: ["架空の段A", ["架空の段B"]],
+      phases: ["架空のフェーズA", ["架空のフェーズB"]],
       current: 0,
     })
 
@@ -280,14 +280,14 @@ describe("work_plan（ワークプラン）", () => {
 
   it.each([
     {
-      name: "段が1つだけは受け付ける",
-      input: { phases: ["架空の段A"], current: 0 },
+      name: "フェーズが1つだけは受け付ける",
+      input: { phases: ["架空のフェーズA"], current: 0 },
       isError: false,
     },
-    { name: "段が0は形の検査で落ちる", input: { phases: [], current: 0 }, isError: true },
+    { name: "フェーズが0は形の検査で落ちる", input: { phases: [], current: 0 }, isError: true },
     {
       name: "空白だけの名前は形の検査で落ちる",
-      input: { phases: ["架空の段A", "  "], current: 0 },
+      input: { phases: ["架空のフェーズA", "  "], current: 0 },
       isError: true,
     },
     {
@@ -302,13 +302,13 @@ describe("work_plan（ワークプラン）", () => {
   })
 
   it.each([
-    { name: "1段", input: { phases: ["架空の段A"], current: 0 } },
+    { name: "1フェーズ", input: { phases: ["架空のフェーズA"], current: 0 } },
     {
       name: "並列のフェーズの途中",
       input: {
-        phases: ["架空の段A", ["架空の段B", "架空の段C"]],
+        phases: ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]],
         current: 1,
-        finishedInGroup: ["架空の段C"],
+        finishedInGroup: ["架空のフェーズC"],
         phaseSummary: "架空のまとめ。",
         delegatedRange: { first: 0, count: 1 },
       },
@@ -321,24 +321,24 @@ describe("work_plan（ワークプラン）", () => {
         delegatedRange: { first: 1, count: 1 },
       },
     },
-    { name: "空白だけの名前", input: { phases: ["架空の段A", "  "], current: 0 } },
-    { name: "位置が段の数を超える", input: { phases: ["架空の段A"], current: 2 } },
+    { name: "空白だけの名前", input: { phases: ["架空のフェーズA", "  "], current: 0 } },
+    { name: "位置がフェーズの数を超える", input: { phases: ["架空のフェーズA"], current: 2 } },
     {
       name: "並列のフェーズの中の名前の重なり",
-      input: { phases: [["架空の段A", "架空の段A"]], current: 0 },
+      input: { phases: [["架空のフェーズA", "架空のフェーズA"]], current: 0 },
     },
     {
-      name: "並列のフェーズの中の段を全部済んだと渡す",
+      name: "並列のフェーズの中のフェーズを全部済んだと渡す",
       input: {
-        phases: [["架空の段A", "架空の段B"], "架空の段C"],
+        phases: [["架空のフェーズA", "架空のフェーズB"], "架空のフェーズC"],
         current: 0,
-        finishedInGroup: ["架空の段A", "架空の段B"],
+        finishedInGroup: ["架空のフェーズA", "架空のフェーズB"],
       },
     },
     {
       name: "まとめが3文",
       input: {
-        phases: ["架空の段A", "架空の段B"],
+        phases: ["架空のフェーズA", "架空のフェーズB"],
         current: 1,
         phaseSummary: "一。二。三。",
         delegatedRange: { first: 1, count: 1 },
@@ -347,7 +347,7 @@ describe("work_plan（ワークプラン）", () => {
     {
       name: "範囲が並列のフェーズをまたぐ",
       input: {
-        phases: ["架空の段A", ["架空の段B", "架空の段C"]],
+        phases: ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]],
         current: 0,
         delegatedRange: { first: 0, count: 2 },
       },

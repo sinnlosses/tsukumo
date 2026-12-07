@@ -83,7 +83,7 @@ const phaseDurations = (
 ) => phaseDurationsClosing(trail, closedAt, closing)
 
 describe("phaseDurations", () => {
-  it("順に進んだ段は、今の段になった時刻から次の段になった時刻まで", () => {
+  it("順に進んだフェーズは、今のフェーズになった時刻から次のフェーズになった時刻まで", () => {
     expect(
       phaseDurations(
         within([plan(0, at(0)), plan(1, at(10)), plan(2, at(25)), plan(3, at(30))]),
@@ -96,7 +96,7 @@ describe("phaseDurations", () => {
     ])
   })
 
-  it("全部済みの呼び出しが無ければ、最後の段は report の時刻で閉じる", () => {
+  it("全部済みの呼び出しが無ければ、最後のフェーズは report の時刻で閉じる", () => {
     expect(
       phaseDurations(within([plan(0, at(0)), plan(1, at(10)), plan(2, at(25))]), at(40)),
     ).toEqual([
@@ -106,7 +106,7 @@ describe("phaseDurations", () => {
     ])
   })
 
-  it("一足飛びで越えた段は不明で、飛ぶ前の段は飛んだ時刻までを持つ", () => {
+  it("一足飛びで越えたフェーズは不明で、飛ぶ前のフェーズは飛んだ時刻までを持つ", () => {
     expect(
       phaseDurations(within([plan(0, at(0)), plan(2, at(10)), plan(3, at(12))]), at(99)),
     ).toEqual([
@@ -116,7 +116,7 @@ describe("phaseDurations", () => {
     ])
   })
 
-  it("復元した記録の段は、時刻が分からないので不明", () => {
+  it("復元した記録のフェーズは、時刻が分からないので不明", () => {
     expect(
       phaseDurations(within([plan(0, RESTORED), plan(1, RESTORED), plan(2, RESTORED)]), RESTORED),
     ).toEqual([
@@ -126,7 +126,7 @@ describe("phaseDurations", () => {
     ])
   })
 
-  it("依頼の最初の記録が途中の段なら、その段と前の段は不明", () => {
+  it("依頼の最初の記録が途中のフェーズなら、そのフェーズと前のフェーズは不明", () => {
     expect(phaseDurations(within([plan(1, at(0)), plan(2, at(10))]), at(15))).toEqual([
       row("1/3 架空の調べ", UNKNOWN),
       row("2/3 架空の実装", UNKNOWN),
@@ -134,7 +134,7 @@ describe("phaseDurations", () => {
     ])
   })
 
-  it("同じ段に戻ったら、測れた区間を足す", () => {
+  it("同じフェーズに戻ったら、測れた区間を足す", () => {
     expect(
       phaseDurations(
         within([plan(0, at(0)), plan(1, at(10)), plan(0, at(12)), plan(1, at(15))]),
@@ -147,7 +147,7 @@ describe("phaseDurations", () => {
     ])
   })
 
-  it("組み替えたら最後の並びで描き、並びに残った段は組み替える前の時間を引き継ぐ", () => {
+  it("組み替えたら最後の並びで描き、並びに残ったフェーズは組み替える前の時間を引き継ぐ", () => {
     const reorganized = ["架空の調べ", "架空の設計", "架空の実装"]
 
     expect(
@@ -162,7 +162,7 @@ describe("phaseDurations", () => {
     ])
   })
 
-  it("同じ名前の段が並んでも、何番目かで分けて測る", () => {
+  it("同じ名前のフェーズが並んでも、何番目かで分けて測る", () => {
     const delegated = ["計画", "実装", "実装", "レビュー"]
 
     expect(
@@ -190,7 +190,7 @@ describe("phaseDurations", () => {
 })
 
 describe("phaseDurations（止めて再開した依頼の引き継ぎ）", () => {
-  it("引き継いだ区間の段も測れ、止めた段は前後の区間の和で、あいだの待ちは所要にも開始にも入らない", () => {
+  it("引き継いだ区間のフェーズも測れ、止めたフェーズは前後の区間の和で、あいだの待ちは所要にも開始にも入らない", () => {
     const stopped = { plans: [plan(0, at(0)), plan(1, at(10))], closedAt: at(25) }
 
     expect(
@@ -205,7 +205,7 @@ describe("phaseDurations（止めて再開した依頼の引き継ぎ）", () =>
     ])
   })
 
-  it("引き継いだあとの区間の頭は途中の位置でも測れ、並び全体の頭が途中の位置ならその段は不明のまま", () => {
+  it("引き継いだあとの区間の頭は途中の位置でも測れ、並び全体の頭が途中の位置ならそのフェーズは不明のまま", () => {
     const midway = { plans: [plan(1, at(0))], closedAt: at(10) }
 
     expect(phaseDurations(resumed([midway], [plan(1, at(50)), plan(2, at(55))]), at(60))).toEqual([
@@ -215,7 +215,7 @@ describe("phaseDurations（止めて再開した依頼の引き継ぎ）", () =>
     ])
   })
 
-  it("引き継いだ区間の端が復元した記録なら、その段と、それより後の開始は不明", () => {
+  it("引き継いだ区間の端が復元した記録なら、そのフェーズと、それより後の開始は不明", () => {
     const restored = { plans: [plan(0, RESTORED), plan(1, RESTORED)], closedAt: RESTORED }
 
     expect(
@@ -237,7 +237,7 @@ describe("phaseDurations（並列のフェーズ）", () => {
     plan(3, at(25), GROUPED),
   ]
 
-  it("重なって走った段はそれぞれの所要が出て、並列のフェーズの所要は中の段の和ではなく壁時計", () => {
+  it("重なって走ったフェーズはそれぞれの所要が出て、並列のフェーズの所要は中のフェーズの和ではなく壁時計", () => {
     expect(phaseDurations(within(overlapped), at(99))).toEqual([
       row("1/4 架空の調べ", known(10), known(0)),
       {
@@ -255,11 +255,11 @@ describe("phaseDurations（並列のフェーズ）", () => {
     ])
   })
 
-  it("中間レポートの所要は、並列のフェーズの中の段もその段の区間で探す", () => {
+  it("中間レポートの所要は、並列のフェーズの中のフェーズもそのフェーズの区間で探す", () => {
     expect(finishedPhaseDuration(within(overlapped), "3/4 架空の画面", at(99))).toEqual(known(6))
   })
 
-  it("依頼の最初の記録が並列のフェーズの途中なら、並列のフェーズと中の段は不明", () => {
+  it("依頼の最初の記録が並列のフェーズの途中なら、並列のフェーズと中のフェーズは不明", () => {
     expect(
       phaseDurations(
         within([plan(1, at(0), GROUPED, ["架空の画面"]), plan(2, at(4), GROUPED)]),
@@ -284,7 +284,7 @@ describe("phaseDurations（並列のフェーズ）", () => {
 })
 
 describe("phaseDurations（未着手と飛ばした）", () => {
-  it("停止で終え、後の段を一度も今にしなかったら未着手で、時間のある段はそのまま", () => {
+  it("停止で終え、後のフェーズを一度も今にしなかったら未着手で、時間のあるフェーズはそのまま", () => {
     expect(phaseDurations(within([plan(0, at(0)), plan(1, at(10))]), at(25), "stopped")).toEqual([
       row("1/3 架空の調べ", known(10), known(0)),
       row("2/3 架空の実装", known(15), known(10)),
@@ -293,7 +293,7 @@ describe("phaseDurations（未着手と飛ばした）", () => {
   })
 
   it.each(["finished", "none"] as const)(
-    "%s で終えたなら、済んでいない段も未着手にせず不明のまま",
+    "%s で終えたなら、済んでいないフェーズも未着手にせず不明のまま",
     (closing) => {
       expect(phaseDurations(within([plan(0, at(0)), plan(1, at(10))]), at(25), closing)).toEqual([
         row("1/3 架空の調べ", known(10), known(0)),
@@ -303,7 +303,7 @@ describe("phaseDurations（未着手と飛ばした）", () => {
     },
   )
 
-  it("skippedPhases の段は区間が測れていても飛ばしたになり、前後の段は時間を持つ", () => {
+  it("skippedPhases のフェーズは区間が測れていても飛ばしたになり、前後のフェーズは時間を持つ", () => {
     expect(
       phaseDurations(
         within([
@@ -322,7 +322,7 @@ describe("phaseDurations（未着手と飛ばした）", () => {
     ])
   })
 
-  it("skippedPhases の段が一度も今にならなくても飛ばした", () => {
+  it("skippedPhases のフェーズが一度も今にならなくても飛ばした", () => {
     expect(
       phaseDurations(
         within([
@@ -340,7 +340,7 @@ describe("phaseDurations（未着手と飛ばした）", () => {
     ])
   })
 
-  it("一足飛びで越えただけで飛ばしていない済みの段は、停止でも不明", () => {
+  it("一足飛びで越えただけで飛ばしていない済みのフェーズは、停止でも不明", () => {
     expect(phaseDurations(within([plan(0, at(0)), plan(2, at(10))]), at(20), "stopped")).toEqual([
       row("1/3 架空の調べ", known(10), known(0)),
       row("2/3 架空の実装", UNKNOWN),
@@ -348,7 +348,7 @@ describe("phaseDurations（未着手と飛ばした）", () => {
     ])
   })
 
-  it("止めて再開したあとにまた止めたら、引き継いだ区間で今だった段は時間を持ち、どの区間でも今にならなかった段だけが未着手", () => {
+  it("止めて再開したあとにまた止めたら、引き継いだ区間で今だったフェーズは時間を持ち、どの区間でも今にならなかったフェーズだけが未着手", () => {
     const stopped = { plans: [plan(0, at(0)), plan(1, at(10))], closedAt: at(25) }
 
     expect(
@@ -377,7 +377,7 @@ describe("phaseDurations（未着手と飛ばした）", () => {
     ])
   })
 
-  it("復元した記録の区間で今だった段は、停止でも未着手ではなく不明", () => {
+  it("復元した記録の区間で今だったフェーズは、停止でも未着手ではなく不明", () => {
     expect(
       phaseDurations(within([plan(0, RESTORED), plan(1, RESTORED)]), RESTORED, "stopped"),
     ).toEqual([
@@ -404,7 +404,7 @@ describe("phaseDurations（未着手と飛ばした）", () => {
     expect(stopped.at(2)).toEqual(row("4/4 架空の検証", UNKNOWN, UNKNOWN, "not-started"))
   })
 
-  it("中間レポートの所要は、飛ばした段も区間の長さを返す", () => {
+  it("中間レポートの所要は、飛ばしたフェーズも区間の長さを返す", () => {
     expect(
       finishedPhaseDuration(
         within([plan(0, at(0)), plan(1, at(10)), plan(2, at(12), PHASES, [], ["架空の実装"])]),

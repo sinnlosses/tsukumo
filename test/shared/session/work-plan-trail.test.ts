@@ -77,7 +77,7 @@ describe("advanceWorkPlanTrail", () => {
     expect(shapeOf(trail)).toEqual({ carried: [], times: [at(101)] })
   })
 
-  it("段の並びが同じなら前の依頼の記録を引き継ぎ、区間は最後の report の時刻で閉じる", () => {
+  it("フェーズの並びが同じなら前の依頼の記録を引き継ぎ、区間は最後の report の時刻で閉じる", () => {
     const trail = trailOf([
       [requestEvent(), 0],
       [plan(0), 1],
@@ -94,7 +94,7 @@ describe("advanceWorkPlanTrail", () => {
     })
   })
 
-  it("前の依頼が finished の report で全部の段を終えていれば、同じ段の並びでやり直しても引き継がない", () => {
+  it("前の依頼が finished の report で全部のフェーズを終えていれば、同じフェーズの並びでやり直しても引き継がない", () => {
     const trail = trailOf([
       [requestEvent(), 0],
       [plan(0), 1],
@@ -125,9 +125,13 @@ describe("advanceWorkPlanTrail", () => {
   })
 
   it.each<[string, readonly WorkPlanEntry[], readonly WorkPlanEntry[]]>([
-    ["段の並びが変わった再開", PHASES, ["架空の計画", "架空の実装", "架空の文書", "架空の検証"]],
     [
-      "並列のフェーズの中の段が変わった再開",
+      "フェーズの並びが変わった再開",
+      PHASES,
+      ["架空の計画", "架空の実装", "架空の文書", "架空の検証"],
+    ],
+    [
+      "並列のフェーズの中のフェーズが変わった再開",
       ["架空の計画", ["架空のサーバ", "架空の画面"], "架空の検証"],
       ["架空の計画", ["架空のサーバ"], "架空の検証"],
     ],
@@ -189,8 +193,8 @@ describe("advanceWorkPlanTrail", () => {
     })
   })
 
-  it("範囲を初めて宣言した記録は、範囲の先頭の段が今の段として残り、その段の所要が測れる", () => {
-    const phases = ["架空の計画", "架空の段1", "架空の段2", "架空のレビュー"]
+  it("範囲を初めて宣言した記録は、範囲の先頭のフェーズが今のフェーズとして残り、そのフェーズの所要が測れる", () => {
+    const phases = ["架空の計画", "架空のフェーズ1", "架空のフェーズ2", "架空のレビュー"]
     const declared = plan(0, phases, { kind: "range", first: 1, count: 2 })
     const trail = trailOf([
       [requestEvent(), 0],

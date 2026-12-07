@@ -1,4 +1,4 @@
-// `tw step` の段の検査が打つコマンドの並びを、変えたファイルから決める、という概念1つを持つ。
+// `tw step` のフェーズの検査が打つコマンドの並びを、変えたファイルから決める、という概念1つを持つ。
 
 import { isCodePath, RELATED_FLAG, WITHOUT_UNUSED_EXPORT_FLAG } from "./check-stage.ts"
 
@@ -6,8 +6,8 @@ import { isCodePath, RELATED_FLAG, WITHOUT_UNUSED_EXPORT_FLAG } from "./check-st
 export type StepCheckCommand = readonly string[]
 
 /**
- * 変えたコードのファイルが無ければ、単体の段は打たない。
- * `tw step` は最後でない段にだけ打たれ、使い手が後の段にある export を unused-export で落とさないよう外す。
+ * 変えたコードのファイルが無ければ、単体のフェーズは打たない。
+ * `tw step` は最後でないフェーズにだけ打たれ、使い手が後のフェーズにある export を unused-export で落とさないよう外す。
  */
 export function planStepCheck(changedPaths: readonly string[]): readonly StepCheckCommand[] {
   const codePaths = changedPaths.filter(isCodePath)

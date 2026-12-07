@@ -60,7 +60,7 @@ const conclusionRecordSchema = z
     estimate: z.object({ minMinutes: z.number(), maxMinutes: z.number() }).readonly().optional(),
     /** 委譲したか。版5の行はいつも持ち、版3以前の行には無い。 */
     delegated: z.boolean().optional(),
-    /** ワークプランの段の数。版5の行はいつも持ち、版3以前の行には無い。 */
+    /** ワークプランのフェーズの数。版5の行はいつも持ち、版3以前の行には無い。 */
     phaseCount: z.number().optional(),
     /** `report` のフェーズの閉じ方が `stopped` だったか。版5の行はいつも持ち、版3以前の行には無い。 */
     planStopped: z.boolean().optional(),

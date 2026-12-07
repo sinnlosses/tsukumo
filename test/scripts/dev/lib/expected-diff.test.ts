@@ -18,7 +18,7 @@ describe("countExpectedDiffLines", () => {
 })
 
 describe("formatExpectedDiffLine", () => {
-  test("STAGE の行に段名 expected-diff と行数を並べる", () => {
+  test("STAGE の行にフェーズ名 expected-diff と行数を並べる", () => {
     expect(formatExpectedDiffLine(1888)).toBe("STAGE\texpected-diff\t1888")
   })
 })

@@ -106,7 +106,7 @@ export type SessionManagerOptions = {
   readonly watchTasks: (onEvent: (event: SessionEvent) => void) => SessionWatcher
   /** 最終レポートの変更のラベルを数える、作業ディレクトリの git の口。 */
   readonly changeCountGit: ChangeCountGit
-  /** 最終レポートの検証の段と件数を運ぶ、作業ディレクトリの記録と git の口。 */
+  /** 最終レポートの検証のフェーズと件数を運ぶ、作業ディレクトリの記録と git の口。 */
   readonly checkRecordSource: CheckRecordSource
   /** 最終レポートの変えたファイルを、作業ディレクトリの地図の箱に当てる口。 */
   readonly readReportMap: ReportMapReader
@@ -123,7 +123,7 @@ type SessionWatcher = {
 
 /**
  * セッション1つぶんの持ち物。起こした時点で駆動も起こし始める。
- * `create` の段は無い（1プロセスが持つセッションは1つで、切り替えは中で起こし直す）。
+ * `create` のフェーズは無い（1プロセスが持つセッションは1つで、切り替えは中で起こし直す）。
  */
 export type SessionManager = {
   /** コマンドの受け手に見せる口。代は呼ばれたその時点のものを返す。 */

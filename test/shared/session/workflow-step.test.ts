@@ -33,12 +33,12 @@ const progressOf = (taskId: string, ...agentIds: readonly string[]): SessionEven
   kind: "workflow-progress",
   progress: {
     taskId: checkedTaskId(taskId),
-    phases: [{ index: 0, title: "架空の段" }],
+    phases: [{ index: 0, title: "架空のフェーズ" }],
     agents: agentIds.map((agentId, index) => ({
       index,
       agentId,
       state: "progress",
-      phaseTitle: "架空の段",
+      phaseTitle: "架空のフェーズ",
     })),
   },
 })
@@ -84,7 +84,7 @@ function stepsOf(...events: readonly SessionEvent[]): readonly (readonly [string
   return apply(...events).workflowSteps.map((step) => [step.taskId, step.name] as const)
 }
 
-describe("applySessionEvent（ワークフロースクリプトの段と agent の写し）", () => {
+describe("applySessionEvent（ワークフロースクリプトのフェーズと agent の写し）", () => {
   it("顔ぶれにあるワークフロースクリプトの写しは、同じ taskId のものを丸ごと置き換える", () => {
     const progresses = progressesOf(
       tasksChanged(WORKFLOW_1, WORKFLOW_2),
@@ -94,8 +94,8 @@ describe("applySessionEvent（ワークフロースクリプトの段と agent �
     )
 
     expect(progresses.map((progress) => [progress.taskId, progress.agents])).toEqual([
-      ["wf-2", [{ index: 0, agentId: "agent-3", state: "progress", phaseTitle: "架空の段" }]],
-      ["wf-1", [{ index: 0, agentId: "agent-4", state: "progress", phaseTitle: "架空の段" }]],
+      ["wf-2", [{ index: 0, agentId: "agent-3", state: "progress", phaseTitle: "架空のフェーズ" }]],
+      ["wf-1", [{ index: 0, agentId: "agent-4", state: "progress", phaseTitle: "架空のフェーズ" }]],
     ])
   })
 

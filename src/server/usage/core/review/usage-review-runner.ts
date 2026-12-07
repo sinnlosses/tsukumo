@@ -1,5 +1,5 @@
 // 見直しの走り。トークン消費の画面から頼まれた見直しと提案の実行を、会話とは別の使い捨ての問い合わせで1度に1つだけ走らせる。
-// 始まりと終わりのイベントはここが流し、段・セリフ・結果は問い合わせのツールの handler が流す。
+// 始まりと終わりのイベントはここが流し、フェーズ・セリフ・結果は問い合わせのツールの handler が流す。
 //
 // 走らせる口は決して reject させない（起こせない・中断・時間切れはどれも終わりのイベント1つに落ちる）。
 // 依頼文・セリフ・結果の本文はログにもファイルにも書かない。ホームに書くのは受け付けた見直しの結果と、済んだ実行の採用の記録だけ。
@@ -32,7 +32,7 @@ const USAGE_PROPOSAL_TIMEOUT_MS = 300_000
 /** 見直しの役目の短い指示（人格のあとに続ける）。 */
 const USAGE_REVIEW_INSTRUCTION =
   "あなたはいま、トークン消費の減らし方を見直す役目だけを持つ。" +
-  "スキル tsukumo:token-usage-diet の手順で見直し、段に入るたびに usage_review_stage を、見直し案をまとめ終えたら usage_review_result を呼ぶ。" +
+  "スキル tsukumo:token-usage-diet の手順で見直し、フェーズに入るたびに usage_review_stage を、見直し案をまとめ終えたら usage_review_result を呼ぶ。" +
   "進みは speak で一言ずつ利用者に伝える。report ツールは無いので呼ばない。"
 
 /** 提案の実行の役目の短い指示（人格のあとに続ける）。 */
@@ -115,7 +115,7 @@ export type UsageReviewRunnerPorts = {
   readonly writePreviousUsageReview: (reviewedAt: number, findings: UsageReviewFindings) => void
   /** 実行が済んだ提案を、次の見直しで前後を比べられるようにホームの採用の記録へ書く。失敗しても投げない。 */
   readonly writeUsageProposalAdoption: (adoption: UsageProposalAdoption) => void
-  /** 次の見直しの最初の段へ渡す採用の記録を読む。 */
+  /** 次の見直しの最初のフェーズへ渡す採用の記録を読む。 */
   readonly readUsageProposalAdoptions: () => readonly UsageProposalAdoption[]
   /** 効果を受け付けた記録を識別子で外す。失敗しても投げない。 */
   readonly removeUsageProposalAdoptions: (keys: readonly string[]) => void

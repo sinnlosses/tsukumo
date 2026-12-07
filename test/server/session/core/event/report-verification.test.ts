@@ -47,7 +47,7 @@ const STAGES = [
 ]
 
 describe("createReportVerifier", () => {
-  it("記録の木が作業ツリーの木と一致すると、段と件数を流す", async () => {
+  it("記録の木が作業ツリーの木と一致すると、フェーズと件数を流す", async () => {
     expect(await observe(recordText("tree-aaaa", STAGES), TREE)).toEqual([
       {
         kind: "report-verification",
@@ -74,8 +74,8 @@ describe("createReportVerifier", () => {
     ["JSON でない", { kind: "text", text: "架空の文字列" } as const],
     ["stages が配列でない", { kind: "text", text: '{"tree":"tree-aaaa","stages":1}' } as const],
     ["成否が知らない値", recordText("tree-aaaa", [{ name: "test", result: "unknown" }])],
-    ["段名が無い", recordText("tree-aaaa", [{ result: "passed" }])],
-    ["段が空", recordText("tree-aaaa", [])],
+    ["フェーズ名が無い", recordText("tree-aaaa", [{ result: "passed" }])],
+    ["フェーズが空", recordText("tree-aaaa", [])],
   ])("形が違う記録（%s）では何も流さない", async (_name, record) => {
     expect(await observe(record, TREE)).toEqual([])
   })

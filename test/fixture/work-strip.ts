@@ -20,7 +20,7 @@ export const plan: Extract<SessionEvent, { readonly kind: "work-plan" }> = {
   delegatedRange: { kind: "none" },
   skippedPhases: [],
   awaitingSummary: { kind: "none" },
-  phases: ["架空の段A", "架空の段B"],
+  phases: ["架空のフェーズA", "架空のフェーズB"],
   phaseIds: [],
   current: 0,
   finishedInGroup: [],

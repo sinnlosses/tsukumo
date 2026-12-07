@@ -65,7 +65,7 @@ export const firstLineOf = (step?: MainViewStep) =>
 export const passedTimesOf = (head?: MainViewSurfaceHead): readonly string[] =>
   head?.checks.kind === "checks" ? head.checks.passed.map((row) => row.time) : []
 
-/** 頭の段ごとの所要時間（最終のときの頭）の、計の字と一覧の段の行（`番号 名前`・所要の字・割合の字）。 */
+/** 頭のフェーズごとの所要時間（最終のときの頭）の、計の字と一覧のフェーズの行（`番号 名前`・所要の字・割合の字）。 */
 export const phaseTimesOf = (head?: MainViewSurfaceHead) => {
   const times = head?.finalStatus.phaseTimes
   const rowText = (row: PhaseListRowView): readonly string[] => [

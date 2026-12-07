@@ -1,4 +1,4 @@
-// ワークフロースクリプトごとの、いちばん新しく始まった手順（`WorkflowStep`）と、SDK が運ぶ段と agent の写し（`WorkflowProgress`）。
+// ワークフロースクリプトごとの、いちばん新しく始まった手順（`WorkflowStep`）と、SDK が運ぶフェーズと agent の写し（`WorkflowProgress`）。
 
 import type { BackgroundTask } from "../session-driver/background-task.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
@@ -39,7 +39,7 @@ export type WorkflowAgentStopReason = "skipped" | "blocked" | "stalled" | "faile
 /**
  * ワークフロースクリプトの agent のインスタンス1つの写し（SDK の `workflow_agent`）。インスタンスの鍵は `index`。
  * `agentId` は agent の hook の `agent_id` と突き合わせる id で、並びの門で待つエージェントには無い。
- * `phaseTitle` はその agent が走る段の題で、欄が無いか文字列でなければ空の文字列。
+ * `phaseTitle` はその agent が走るフェーズの題で、欄が無いか文字列でなければ空の文字列。
  * `model` は `fallbackModel` があればその値。時刻はエポックミリ秒。
  * `stopReason` は `state` が `error` のエージェントだけに付く。
  */
@@ -62,7 +62,7 @@ export type WorkflowAgent = {
 }
 
 /**
- * ワークフロースクリプト1本の段と agent の写し（SDK の `task_progress` の `workflow_progress`）。
+ * ワークフロースクリプト1本のフェーズと agent の写し（SDK の `task_progress` の `workflow_progress`）。
  * `agents` は入力の順のまま。
  */
 export type WorkflowProgress = {

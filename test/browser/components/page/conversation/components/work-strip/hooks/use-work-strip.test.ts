@@ -185,7 +185,11 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     })
     const strip = renderHook(() => useWorkStrip()).result.current
 
-    expect(strip).toMatchObject({ kind: "finished", result: "working", headLabel: "架空の段B" })
+    expect(strip).toMatchObject({
+      kind: "finished",
+      result: "working",
+      headLabel: "架空のフェーズB",
+    })
   })
 
   it("委譲中に送った補足メッセージのあいだも、親のワークプラン・今の段・依頼からの経過を出し続ける", () => {
@@ -211,7 +215,7 @@ describe("useWorkStrip（時刻に依るもの）", () => {
 
     expect(strip).toMatchObject({
       kind: "working",
-      headLabel: "架空の段B",
+      headLabel: "架空のフェーズB",
       steps: { elapsedLabel: "経過 1分12秒" },
     })
     expect(segmentsNow()).toHaveLength(2)

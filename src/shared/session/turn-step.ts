@@ -40,7 +40,7 @@ export type TurnStep = {
   readonly startedAt: RecordTime
   readonly status: TurnStepStatus
   readonly backgroundEnd: BackgroundEnd
-  /** 始まったときのワークプランの段（{@link WorkPhase}）。 */
+  /** 始まったときのワークプランのフェーズ（{@link WorkPhase}）。 */
   readonly phase: WorkPhase
 }
 
@@ -75,7 +75,7 @@ export function toolRecordDuration(
 /**
  * {@link currentTurnSteps} の戻り値。「依頼が一度も無い」と「依頼はあるが手順が0件」を
  * 分ける（帯の一覧では出す文面が違う）。`plan` はその依頼で最後に渡されたワークプラン、
- * `trail` は段の所要を計る記録の並び（{@link advanceWorkPlanTrail}。止めて再開した依頼の記録も引き継ぐ）。
+ * `trail` はフェーズの所要を計る記録の並び（{@link advanceWorkPlanTrail}。止めて再開した依頼の記録も引き継ぐ）。
  */
 export type TurnStepList =
   | { readonly kind: "no-request" }
@@ -93,7 +93,7 @@ export type TurnStepList =
  * - 依頼が一度も無ければ `{ kind: "no-request" }`。0件の配列（依頼はあったがまだツールを使っていない）とは型で区別する
  * - 結果の届いていない手順は running のまま返す（ターンが終わっても、依頼が終わっても。背景で走り続けるものがあるため）。
  *   ただし `sessionEnded` が true のときは running の手順を落とす（セッションが終わったあとは実行中の印を出さない）
- * - 手順の段は、その手順より前で最後の `work-plan` の記録の今の段
+ * - 手順のフェーズは、その手順より前で最後の `work-plan` の記録の今のフェーズ
  */
 export function currentTurnSteps(
   records: readonly SessionRecord[],

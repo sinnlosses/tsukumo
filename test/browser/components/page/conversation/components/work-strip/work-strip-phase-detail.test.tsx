@@ -54,46 +54,46 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
   it("別の区間を押すと詳細が入れ替わり、同じ区間をもう一度押すと閉じる", () => {
     renderProgressed()
 
-    click(dot(/架空の段A/))
-    click(dot(/架空の段C/))
-    const swapped = [detailOf("架空の段A"), detailOf("架空の段C")]
-    click(dot(/架空の段C/))
+    click(dot(/架空のフェーズA/))
+    click(dot(/架空のフェーズC/))
+    const swapped = [detailOf("架空のフェーズA"), detailOf("架空のフェーズC")]
+    click(dot(/架空のフェーズC/))
 
     expect(swapped.map((detail) => detail === null)).toEqual([true, false])
-    expect(detailOf("架空の段C")).toBeNull()
+    expect(detailOf("架空のフェーズC")).toBeNull()
   })
 
   it("外を押すと詳細が閉じ、押した区間と詳細の中を押しても閉じない", () => {
     renderProgressed()
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
 
     act(() => {
-      fireEvent.pointerDown(detailOf("架空の段A") ?? document.body)
+      fireEvent.pointerDown(detailOf("架空のフェーズA") ?? document.body)
     })
-    const insideDetail = detailOf("架空の段A")
+    const insideDetail = detailOf("架空のフェーズA")
     act(() => {
-      fireEvent.pointerDown(dot(/架空の段A/))
+      fireEvent.pointerDown(dot(/架空のフェーズA/))
     })
-    const onSegment = detailOf("架空の段A")
+    const onSegment = detailOf("架空のフェーズA")
     act(() => {
       fireEvent.pointerDown(document.body)
     })
 
     expect(insideDetail).not.toBeNull()
     expect(onSegment).not.toBeNull()
-    expect(detailOf("架空の段A")).toBeNull()
+    expect(detailOf("架空のフェーズA")).toBeNull()
   })
 
   it("Esc で閉じて、フォーカスが押した区間へ戻る", () => {
     renderProgressed()
-    const done = dot(/架空の段A/)
+    const done = dot(/架空のフェーズA/)
     click(done)
 
     act(() => {
       fireEvent.keyDown(document, { key: "Escape" })
     })
 
-    expect(detailOf("架空の段A")).toBeNull()
+    expect(detailOf("架空のフェーズA")).toBeNull()
     expect(document.activeElement).toBe(done)
   })
 
@@ -101,9 +101,9 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
     renderProgressed()
 
     const before = isOverlayOpen()
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
     const during = isOverlayOpen()
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
 
     expect([before, during, isOverlayOpen()]).toEqual([false, true, false])
   })
@@ -111,15 +111,15 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
   it("詳細と手順の一覧は同時に1つだけ開き、片方を開くともう片方は閉じる", () => {
     renderProgressed()
 
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
     click(screen.getByRole("button", { name: /^手順/ }))
     const stepsOpen = screen.queryByRole("region", { name: "依頼の手順" })
-    const detailAfterSteps = detailOf("架空の段A")
-    click(dot(/架空の段A/))
+    const detailAfterSteps = detailOf("架空のフェーズA")
+    click(dot(/架空のフェーズA/))
 
     expect(stepsOpen).not.toBeNull()
     expect(detailAfterSteps).toBeNull()
-    expect(detailOf("架空の段A")).not.toBeNull()
+    expect(detailOf("架空のフェーズA")).not.toBeNull()
     expect(screen.queryByRole("region", { name: "依頼の手順" })).toBeNull()
   })
 
@@ -133,9 +133,9 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
       label.getAttribute("data-progress"),
     ])
     expect(progress).toEqual([
-      ["架空の段A", "completed"],
-      ["架空の段B", "in-progress"],
-      ["架空の段C", "not-started"],
+      ["架空のフェーズA", "completed"],
+      ["架空のフェーズB", "in-progress"],
+      ["架空のフェーズC", "not-started"],
     ])
     expect(list.querySelector("ol[data-emphasis]")?.getAttribute("data-emphasis")).toBe("active")
   })
@@ -159,7 +159,7 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
         ?.textContent
     const before = head()
 
-    click(dot(/架空の段A/))
+    click(dot(/架空のフェーズA/))
 
     expect(head()).toBe(before)
   })

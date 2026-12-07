@@ -1,4 +1,4 @@
-// `work_plan` の呼び出し1つで済んだ段と、そのまとめ（メインビューの中間レポート）を導く決まり。
+// `work_plan` の呼び出し1つで済んだフェーズと、そのまとめ（メインビューの中間レポート）を導く決まり。
 
 import { isBlankText } from "../utils/blank-text.ts"
 import { phaseLabel } from "./work-plan-phase-number.ts"
@@ -12,8 +12,8 @@ import {
 } from "./work-plan.ts"
 
 /**
- * `work_plan` の呼び出し1つで段が移ったか。
- * `finished` は終えた段（見出しの字）とそのまとめで、中間レポートになる。
+ * `work_plan` の呼び出し1つでフェーズが移ったか。
+ * `finished` は終えたフェーズ（見出しの字）とそのまとめで、中間レポートになる。
  */
 export type PhaseShift = {
   readonly finished:
@@ -29,12 +29,12 @@ export type PhaseShift = {
 /**
  * 同じ依頼の中の前のワークプラン `previous` から `next` へ移ったときに、メインビューに出すもの（{@link PhaseShift}）。
  *
- * - 依頼で最初のワークプランと、全部の段を終えたワークプランでは何も出さない（最後の段のまとめは最終レポートが担う）
- * - 中間レポートは、前の今の段のどれかが新しい並びで済んだ段になったときだけ出す。
- *   段は名前と同じ名前の段の中で何番目かで探すので、段を進めながら後ろの段を組み替えても終えた段を見失わず、
- *   同じ名前の済んだ段を今の段と取り違えない。
- *   戻った・組み替えただけで前の今の段が済んでいない（今の段以降にある・並びから消えた）ときは出さない
- * - そのほか、前のワークプランのまとめ待ちのフェーズが新しい並びで済んでいれば、新しいまとめをその段の中間レポートにする
+ * - 依頼で最初のワークプランと、全部のフェーズを終えたワークプランでは何も出さない（最後のフェーズのまとめは最終レポートが担う）
+ * - 中間レポートは、前の今のフェーズのどれかが新しい並びで済んだフェーズになったときだけ出す。
+ *   フェーズは名前と同じ名前のフェーズの中で何番目かで探すので、フェーズを進めながら後ろのフェーズを組み替えても終えたフェーズを見失わず、
+ *   同じ名前の済んだフェーズを今のフェーズと取り違えない。
+ *   戻った・組み替えただけで前の今のフェーズが済んでいない（今のフェーズ以降にある・並びから消えた）ときは出さない
+ * - そのほか、前のワークプランのまとめ待ちのフェーズが新しい並びで済んでいれば、新しいまとめをそのフェーズの中間レポートにする
  */
 export function phaseShiftOf(previous: LatestWorkPlan, next: WorkPlan): PhaseShift {
   const shifted = shiftedPhaseOf(previous, next)
@@ -58,7 +58,7 @@ export function phaseShiftOf(previous: LatestWorkPlan, next: WorkPlan): PhaseShi
 }
 
 /**
- * `previous` から `next` へ移ったときに済んだ段（`next` の並びの段）とそのまとめ。
+ * `previous` から `next` へ移ったときに済んだフェーズ（`next` の並びのフェーズ）とそのまとめ。
  * 出す・出さないの条件は {@link phaseShiftOf} と同じで、出さないときは `none`。
  */
 export function shiftedPhaseOf(

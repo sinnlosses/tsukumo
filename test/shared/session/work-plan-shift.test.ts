@@ -9,14 +9,14 @@ import {
 } from "../../../src/shared/session/work-plan.ts"
 import { GROUPED, next, PHASES, planned } from "../../fixture/work-plan-draft.ts"
 
-describe("並列のフェーズの中の段を済ませる順", () => {
+describe("並列のフェーズの中のフェーズを済ませる順", () => {
   const stateOf = (plan: LatestWorkPlan) =>
     plan.kind === "planned" ? plannedPhasesOf(plan).map((phase) => phase.state) : []
 
-  it("後ろの番号から済ませても、済んだ段は戻らず、全部の段が済みになる", () => {
+  it("後ろの番号から済ませても、済んだフェーズは戻らず、全部のフェーズが済みになる", () => {
     const steps = [
       planned(GROUPED, 1),
-      planned(GROUPED, 1, ["架空の段C"]),
+      planned(GROUPED, 1, ["架空のフェーズC"]),
       planned(GROUPED, 2),
       planned(GROUPED, 3),
     ]
@@ -29,63 +29,63 @@ describe("並列のフェーズの中の段を済ませる順", () => {
     ])
   })
 
-  it("済んだ順が前後しても、中間レポートは段ごとに1つずつ、済んだ段の番号で出る", () => {
+  it("済んだ順が前後しても、中間レポートはフェーズごとに1つずつ、済んだフェーズの番号で出る", () => {
     const backward = [
-      phaseShiftOf(planned(GROUPED, 1), next(GROUPED, 1, "Cのまとめ。", ["架空の段C"])),
-      phaseShiftOf(planned(GROUPED, 1, ["架空の段C"]), next(GROUPED, 2, "Bのまとめ。")),
+      phaseShiftOf(planned(GROUPED, 1), next(GROUPED, 1, "Cのまとめ。", ["架空のフェーズC"])),
+      phaseShiftOf(planned(GROUPED, 1, ["架空のフェーズC"]), next(GROUPED, 2, "Bのまとめ。")),
     ]
     const forward = [
-      phaseShiftOf(planned(GROUPED, 1), next(GROUPED, 1, "Bのまとめ。", ["架空の段B"])),
-      phaseShiftOf(planned(GROUPED, 1, ["架空の段B"]), next(GROUPED, 2, "Cのまとめ。")),
+      phaseShiftOf(planned(GROUPED, 1), next(GROUPED, 1, "Bのまとめ。", ["架空のフェーズB"])),
+      phaseShiftOf(planned(GROUPED, 1, ["架空のフェーズB"]), next(GROUPED, 2, "Cのまとめ。")),
     ]
 
     expect(backward.map((shift) => shift.finished)).toEqual([
-      { kind: "finished", label: "3/4 架空の段C", summary: "Cのまとめ。", skipped: false },
-      { kind: "finished", label: "2/4 架空の段B", summary: "Bのまとめ。", skipped: false },
+      { kind: "finished", label: "3/4 架空のフェーズC", summary: "Cのまとめ。", skipped: false },
+      { kind: "finished", label: "2/4 架空のフェーズB", summary: "Bのまとめ。", skipped: false },
     ])
     expect(forward.map((shift) => shift.finished)).toEqual([
-      { kind: "finished", label: "2/4 架空の段B", summary: "Bのまとめ。", skipped: false },
-      { kind: "finished", label: "3/4 架空の段C", summary: "Cのまとめ。", skipped: false },
+      { kind: "finished", label: "2/4 架空のフェーズB", summary: "Bのまとめ。", skipped: false },
+      { kind: "finished", label: "3/4 架空のフェーズC", summary: "Cのまとめ。", skipped: false },
     ])
   })
 
-  it("今の段が2つ以上なら、今の段は番号と名前をつないで言う", () => {
+  it("今のフェーズが2つ以上なら、今のフェーズは番号と名前をつないで言う", () => {
     expect(currentPhaseOf(planned(GROUPED, 1))).toEqual({
       kind: "phase",
       indexes: [1, 2],
       count: 4,
-      name: "架空の段B・架空の段C",
+      name: "架空のフェーズB・架空のフェーズC",
       range: { kind: "none" },
     })
   })
 })
 
 describe("phaseShiftOf", () => {
-  it("段を進めると、終えた段のまとめを出す", () => {
+  it("フェーズを進めると、終えたフェーズのまとめを出す", () => {
     expect(phaseShiftOf(planned(PHASES, 0), next(PHASES, 1, "架空のまとめ。"))).toEqual({
       finished: {
         kind: "finished",
-        label: "1/3 架空の段A",
+        label: "1/3 架空のフェーズA",
         summary: "架空のまとめ。",
         skipped: false,
       },
     })
   })
 
-  it("進めながら後ろの段を組み替えても、終えた段を名前で見つける", () => {
-    const reordered = ["架空の段A", "架空の段D", "架空の段C"]
+  it("進めながら後ろのフェーズを組み替えても、終えたフェーズを名前で見つける", () => {
+    const reordered = ["架空のフェーズA", "架空のフェーズD", "架空のフェーズC"]
 
     expect(phaseShiftOf(planned(PHASES, 0), next(reordered, 1, "架空のまとめ。"))).toEqual({
       finished: {
         kind: "finished",
-        label: "1/3 架空の段A",
+        label: "1/3 架空のフェーズA",
         summary: "架空のまとめ。",
         skipped: false,
       },
     })
   })
 
-  it("同じ名前の段が並んでも、済んだ同じ名前の段を今の段と取り違えない", () => {
+  it("同じ名前のフェーズが並んでも、済んだ同じ名前のフェーズを今のフェーズと取り違えない", () => {
     const repeated = ["架空の検証", "架空の直し", "架空の検証"]
 
     expect(phaseShiftOf(planned(repeated, 2), next(repeated, 2, "架空のまとめ。"))).toEqual({
@@ -102,33 +102,33 @@ describe("phaseShiftOf", () => {
   })
 
   it.each<[string, LatestWorkPlan, WorkPlan]>([
-    ["段が戻ったとき", planned(PHASES, 2), next(PHASES, 1, "架空のまとめ。")],
+    ["フェーズが戻ったとき", planned(PHASES, 2), next(PHASES, 1, "架空のまとめ。")],
     [
-      "前の今の段が並びから消えたとき",
+      "前の今のフェーズが並びから消えたとき",
       planned(PHASES, 0),
-      next(["架空の段D", "架空の段E", "架空の段C"], 1, "架空のまとめ。"),
+      next(["架空のフェーズD", "架空のフェーズE", "架空のフェーズC"], 1, "架空のまとめ。"),
     ],
-    ["今の段が変わらない送り直し", planned(PHASES, 1), next(PHASES, 1, "架空のまとめ。")],
+    ["今のフェーズが変わらない送り直し", planned(PHASES, 1), next(PHASES, 1, "架空のまとめ。")],
     [
-      "今の段が変わらない組み替え",
+      "今のフェーズが変わらない組み替え",
       planned(PHASES, 1),
-      next([...PHASES, "架空の段D"], 1, "架空のまとめ。"),
+      next([...PHASES, "架空のフェーズD"], 1, "架空のまとめ。"),
     ],
   ])("%sは、中間レポートを出さない", (_, before, after) => {
     expect(phaseShiftOf(before, after)).toEqual({ finished: { kind: "none" } })
   })
 
-  it("まとめ待ちのフェーズが済んだままなら、位置の同じ呼び出しのまとめをその段の中間レポートにする", () => {
+  it("まとめ待ちのフェーズが済んだままなら、位置の同じ呼び出しのまとめをそのフェーズの中間レポートにする", () => {
     const awaiting: LatestWorkPlan = {
       kind: "planned",
       ...next(PHASES, 1),
-      awaitingSummary: { kind: "awaiting", key: "架空の段A\u00000" },
+      awaitingSummary: { kind: "awaiting", key: "架空のフェーズA\u00000" },
     }
 
     expect(phaseShiftOf(awaiting, next(PHASES, 1, "架空のまとめ。"))).toEqual({
       finished: {
         kind: "finished",
-        label: "1/3 架空の段A",
+        label: "1/3 架空のフェーズA",
         summary: "架空のまとめ。",
         skipped: false,
       },
@@ -142,11 +142,13 @@ describe("phaseShiftOf", () => {
     })
   })
 
-  it("依頼で最初のワークプランと、全部の段を終えたワークプランでは何も出さない", () => {
+  it("依頼で最初のワークプランと、全部のフェーズを終えたワークプランでは何も出さない", () => {
     const nothing = { finished: { kind: "none" } }
 
     expect(phaseShiftOf({ kind: "none" }, next(PHASES, 1, "架空のまとめ。"))).toEqual(nothing)
     expect(phaseShiftOf(planned(PHASES, 2), next(PHASES, 3, "架空のまとめ。"))).toEqual(nothing)
-    expect(phaseShiftOf(planned(["架空の段A"], 0), next(["架空の段A"], 1))).toEqual(nothing)
+    expect(phaseShiftOf(planned(["架空のフェーズA"], 0), next(["架空のフェーズA"], 1))).toEqual(
+      nothing,
+    )
   })
 })

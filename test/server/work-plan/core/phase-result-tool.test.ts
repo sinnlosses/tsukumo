@@ -70,7 +70,7 @@ describe("answerPhaseResultCall", () => {
     expect(events).toEqual([])
   })
 
-  it("段の id を持つワークプランでは、戻り・飛ばしの申告を差し戻して帯を動かさず、今の段の申告は進める", () => {
+  it("フェーズの id を持つワークプランでは、戻り・飛ばしの申告を差し戻して帯を動かさず、今のフェーズの申告は進める", () => {
     const review = createCallReview()
     review.pass(requestEvent())
     review.judgeWorkPlan({
@@ -127,7 +127,7 @@ describe("judgePhaseResultCaller", () => {
     expect(judge("mcp__tsukumo__work_plan", undefined, {})).toEqual(ALLOW)
   })
 
-  it("agent の段が phaseIds にあり step も phase も無い呼び出しは、その段を step に足して差し替える", () => {
+  it("agent のフェーズが phaseIds にあり step も phase も無い呼び出しは、そのフェーズを step に足して差し替える", () => {
     expect(judge(PHASE_RESULT, "agent-accept", { outcome: "finished", summary: "架空" })).toEqual({
       kind: "rewrite",
       input: { outcome: "finished", summary: "架空", step: "accept" },
@@ -137,7 +137,7 @@ describe("judgePhaseResultCaller", () => {
   it.each([
     ["phase がある", "agent-accept", { phase: 1, count: 2, outcome: "finished" }, undefined],
     ["step がある", "agent-accept", { step: "impl-1", outcome: "finished" }, undefined],
-    ["agent の段が phaseIds に無い", "agent-accept", { outcome: "finished" }, ["impl-1"]],
+    ["agent のフェーズが phaseIds に無い", "agent-accept", { outcome: "finished" }, ["impl-1"]],
     ["agent が写しに無い", "agent-other", { outcome: "finished" }, undefined],
   ])("%s 呼び出しは差し替えずに通す", (_, agentId, toolInput, phaseIds) => {
     expect(judge(PHASE_RESULT, agentId, toolInput, phaseIds)).toEqual(ALLOW)

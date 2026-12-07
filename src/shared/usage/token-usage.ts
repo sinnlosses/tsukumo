@@ -109,7 +109,7 @@ export type TurnUsageBreakdown = z.infer<typeof turnUsageBreakdownSchema>
 
 /**
  * JSONL に書く1行の形。1行 = 1ターン（SDK の `result` 1つ。サブエージェントの中の `result` は数えない）で、モデルが複数出たターンは `models` に並ぶ。
- * 着手の登録がある作業ツリーのターンだけ、タスクIDと段の名前（どちらも tw が決めた短い識別子で、会話の文面ではない）を持つ。
+ * 着手の登録がある作業ツリーのターンだけ、タスクIDとフェーズの名前（どちらも tw が決めた短い識別子で、会話の文面ではない）を持つ。
  * `v` が書く版と読める古い版のどちらでもない行は schema で落ちる。古い版の行は `taskId`・`stage` を持たないものとして読む。
  */
 export const tokenUsageRecordSchema = z
@@ -126,7 +126,7 @@ export const tokenUsageRecordSchema = z
     mode: z.enum(["work", "chat"]),
     /** 着手中のタスクのID（着手の登録のファイル名）。登録が無ければ無い。旧い版の行にも無い。 */
     taskId: z.string().optional(),
-    /** 台帳の最新の `lap` の段の名前。タスクIDがあっても台帳に（当月と前月のどちらにも）そのタスクの lap が無い・読めなければ無い。 */
+    /** 台帳の最新の `lap` のフェーズの名前。タスクIDがあっても台帳に（当月と前月のどちらにも）そのタスクの lap が無い・読めなければ無い。 */
     stage: z.string().optional(),
     /**
      * 進みの差し込み（`progress-nudged`）で始まったターンだけが持つ。差し込み後に `speak` が出たら `spoke`、出なければ `silent`。

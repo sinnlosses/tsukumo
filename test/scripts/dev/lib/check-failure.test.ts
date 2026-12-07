@@ -1,4 +1,4 @@
-// `pnpm run check` が落ちた重い段と落ちたテストを名指しする行の組み立てを検証する。
+// `pnpm run check` が落ちた重いフェーズと落ちたテストを名指しする行の組み立てを検証する。
 
 import { describe, expect, test } from "vitest"
 
@@ -22,11 +22,11 @@ function outcome(
 }
 
 describe("describeFailedStages", () => {
-  test("全段が通ったときは空", () => {
+  test("全フェーズが通ったときは空", () => {
     expect(describeFailedStages([outcome("test", 0), outcome("test:e2e", 0)])).toEqual([])
   })
 
-  test("落ちた段だけを名前と終了コードの1行にし、複数なら入力の順に並べる", () => {
+  test("落ちたフェーズだけを名前と終了コードの1行にし、複数なら入力の順に並べる", () => {
     expect(describeFailedStages([outcome("test", 0), outcome("test:e2e", 2)])).toEqual([
       "test:e2e が終了コード 2 で落ちた",
     ])
@@ -36,7 +36,7 @@ describe("describeFailedStages", () => {
     ])
   })
 
-  test("落ちたテストは段の行のあとに段ごとに並べる", () => {
+  test("落ちたテストはフェーズの行のあとにフェーズごとに並べる", () => {
     expect(
       describeFailedStages([
         outcome("test", 1, ["test/a.test.ts > a b"]),
@@ -50,13 +50,13 @@ describe("describeFailedStages", () => {
     ])
   })
 
-  test("止めた段は落ちた段に数えず、最後の行に分けて出す", () => {
+  test("止めたフェーズは落ちたフェーズに数えず、最後の行に分けて出す", () => {
     expect(
       describeFailedStages([
         outcome("test", 1, ["test/a.test.ts"]),
         outcome("test:e2e", 143, [], true),
       ]),
-    ).toEqual(["test が終了コード 1 で落ちた", "test: test/a.test.ts", "止めた段: test:e2e"])
+    ).toEqual(["test が終了コード 1 で落ちた", "test: test/a.test.ts", "止めたフェーズ: test:e2e"])
   })
 })
 
@@ -68,23 +68,23 @@ describe("pickStagesToStop", () => {
     { name: "test:e2e", heavy: true },
   ]
 
-  test("軽い段が落ちても、止めるのは重い段だけで、ほかの軽い段は止めない", () => {
+  test("軽いフェーズが落ちても、止めるのは重いフェーズだけで、ほかの軽いフェーズは止めない", () => {
     expect(pickStagesToStop(running, [outcome("lint", 1)]).map((stage) => stage.name)).toEqual([
       "test",
       "test:e2e",
     ])
   })
 
-  test("落ちた段が無ければ何も止めない", () => {
+  test("落ちたフェーズが無ければ何も止めない", () => {
     expect(pickStagesToStop(running, [])).toEqual([])
     expect(pickStagesToStop(running, [outcome("lint", 0)])).toEqual([])
   })
 
-  test("重い段が落ちたら、走っている重い段を止める", () => {
+  test("重いフェーズが落ちたら、走っている重いフェーズを止める", () => {
     expect(pickStagesToStop(running, [outcome("test", 1)])).toHaveLength(2)
   })
 
-  test("止められただけの段では、ほかを止めない", () => {
+  test("止められただけのフェーズでは、ほかを止めない", () => {
     expect(pickStagesToStop(running, [outcome("test", 143, [], true)])).toEqual([])
   })
 })

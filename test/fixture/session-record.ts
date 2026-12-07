@@ -113,7 +113,7 @@ export function workPlanRecord(
 ): SessionRecord {
   return {
     kind: "work-plan",
-    phases: ["架空の段A", "架空の段B"],
+    phases: ["架空のフェーズA", "架空のフェーズB"],
     phaseIds: [],
     current: 0,
     finishedInGroup: [],

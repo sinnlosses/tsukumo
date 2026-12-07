@@ -35,7 +35,7 @@ function workPlanEvent(
 
 describe("applySessionEvent（委譲とワークプラン）", () => {
   const request = requestEvent()
-  const PHASES = ["架空の計画", "架空の段1", "架空の段2", "架空のレビュー"]
+  const PHASES = ["架空の計画", "架空のフェーズ1", "架空のフェーズ2", "架空のレビュー"]
   const mainPlan = (current: number, phaseSummary = ""): SessionEvent =>
     workPlanEvent({ phases: PHASES, current, phaseSummary })
   const currentOf = (state: SessionState) => {
@@ -59,7 +59,7 @@ describe("applySessionEvent（委譲とワークプラン）", () => {
         kind: "tool-started",
         toolUseId: checkedToolUseId("toolu_handback"),
         name: "SubagentHandback",
-        input: { message: "段 2/2 | 架空の返却。" },
+        input: { message: "フェーズ 2/2 | 架空の返却。" },
         parentToolUseId: checkedToolUseId("toolu_sub"),
       },
       { kind: "background-tasks-changed", tasks: [] },
@@ -90,7 +90,7 @@ describe("applySessionEvent（委譲の返却で進むワークプラン）", ()
     summary,
   })
 
-  it("返却の届いた時刻で、段を済ませたワークプランの記録を登録する", () => {
+  it("返却の届いた時刻で、フェーズを済ませたワークプランの記録を登録する", () => {
     const planned = applySessionEvent(
       applySessionEvent(INITIAL_SESSION_STATE, request, 1_000),
       plan(1, RANGE),
@@ -166,7 +166,7 @@ describe("applySessionEvent（ワークフロースクリプトの写しで進�
     },
   })
 
-  it("写しの agent が後ろの段に入ると、届いた時刻で今の段を進めた記録を登録し、同じ写しでは登録し直さない", () => {
+  it("写しの agent が後ろのフェーズに入ると、届いた時刻で今のフェーズを進めた記録を登録し、同じ写しでは登録し直さない", () => {
     const planned = applySessionEvent(
       applySessionEvent(INITIAL_SESSION_STATE, request, 1_000),
       plan,
@@ -185,7 +185,7 @@ describe("applySessionEvent（ワークフロースクリプトの写しで進�
 
 describe("applySessionEvent（report のフェーズの閉じ方とワークプラン）", () => {
   const request = requestEvent()
-  const PHASES = ["架空の段A", "架空の段B", "架空の段C"]
+  const PHASES = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"]
   const mainPlan = (current: number): SessionEvent =>
     workPlanEvent({
       phases: PHASES,
@@ -196,7 +196,7 @@ describe("applySessionEvent（report のフェーズの閉じ方とワークプ�
     reportEvent({ toolUseId: "toolu_r1", workPlanClosing })
   const currentPlan = (state: SessionState) => currentWorkPlan(state.records)
 
-  it("最後の段で finished の report を受けると、帯が全部済みになる", () => {
+  it("最後のフェーズで finished の report を受けると、帯が全部済みになる", () => {
     const state = apply(request, mainPlan(2), reportOf("finished"))
 
     expect(currentPlan(state)).toEqual({
@@ -213,7 +213,7 @@ describe("applySessionEvent（report のフェーズの閉じ方とワークプ�
     expect(state.records.at(-1)?.kind).toBe("report")
   })
 
-  it("stopped の report では、帯は今の段のまま残る", () => {
+  it("stopped の report では、帯は今のフェーズのまま残る", () => {
     const state = apply(request, mainPlan(2), reportOf("stopped"))
 
     expect(currentPlan(state)).toMatchObject({ current: 2 })

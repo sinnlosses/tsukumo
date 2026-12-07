@@ -164,7 +164,7 @@ describe("readPreparations", () => {
     }
   })
 
-  test("知らない旗と値の無い旗は parseArgs の段で落ちる", () => {
+  test("知らない旗と値の無い旗は parseArgs のフェーズで落ちる", () => {
     expect(() => readArguments(["--foo", "x"])).toThrow("Unknown option '--foo'")
     expect(() => readArguments(["--click"])).toThrow("Option '--click <value>' argument missing")
     expect(() => readArguments(["--advance", "-5"])).toThrow(

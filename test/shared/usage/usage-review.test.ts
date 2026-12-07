@@ -118,7 +118,7 @@ describe("applyUsageReviewEvent", () => {
     )
   }
 
-  it("始まると、段の届く前から見直し中になり、始まりはそのイベントの時刻", () => {
+  it("始まると、フェーズの届く前から見直し中になり、始まりはそのイベントの時刻", () => {
     expect(fold(IDLE, [[100, { kind: "usage-review-started" }]]).usageReview).toEqual({
       kind: "running",
       startedAt: 100,
@@ -127,7 +127,7 @@ describe("applyUsageReviewEvent", () => {
     })
   })
 
-  it("段とセリフが届いても始まりは動かず、段とセリフだけが差し替わる", () => {
+  it("フェーズとセリフが届いても始まりは動かず、フェーズとセリフだけが差し替わる", () => {
     const running = fold(IDLE, [
       [100, { kind: "usage-review-started" }],
       [300, { kind: "usage-review-stage", stage: "model", days: 7 }],

@@ -65,7 +65,7 @@ export type ConclusionEntry = {
   readonly estimate?: WorkEstimate
   /** 依頼の中のワークプランが委譲先のフェーズの範囲を持ったか。 */
   readonly delegated: boolean
-  /** 最後に受け取ったワークプランの段の数。ワークプランが無ければ 0。 */
+  /** 最後に受け取ったワークプランのフェーズの数。ワークプランが無ければ 0。 */
   readonly phaseCount: number
   /** `report` のフェーズの閉じ方が `stopped` だったか。 */
   readonly planStopped: boolean

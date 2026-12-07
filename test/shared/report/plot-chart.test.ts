@@ -83,13 +83,13 @@ describe("plotChartOf", () => {
 
   it("g・h: 量 2 列の range は span、時間 2 列の range は表", () => {
     const quantities = plotOf("range", [
-      { name: "段", type: "N", values: names(4) },
+      { name: "フェーズ", type: "N", values: names(4) },
       { name: "始", type: "Q", values: numbers(4) },
       { name: "終", type: "Q", values: numbers(4, 2) },
     ])
     expect(chartOf(quantities)).toMatchObject({ chartKind: "span" })
     const times = plotOf("range", [
-      { name: "段", type: "N", values: names(4) },
+      { name: "フェーズ", type: "N", values: names(4) },
       { name: "始", type: "T", values: names(4) },
       { name: "終", type: "T", values: names(4) },
     ])

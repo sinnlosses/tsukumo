@@ -79,7 +79,7 @@ describe("createReportReview の judge（ワークプランの残った report�
     }
   })
 
-  it("finished で段が2つ以上残っていれば差し戻し、最後の段か全部済みなら通す", () => {
+  it("finished でフェーズが2つ以上残っていれば差し戻し、最後のフェーズか全部済みなら通す", () => {
     expect(reviewWith({ kind: "planned", remaining: 2 }).review.judge(closing("finished"))).toEqual(
       {
         kind: "rejected",
@@ -94,7 +94,7 @@ describe("createReportReview の judge（ワークプランの残った report�
     }
   })
 
-  it("stopped は段が残っていても通す（タスクが stopped・awaiting-answer でも、タスクが無くても）", () => {
+  it("stopped はフェーズが残っていても通す（タスクが stopped・awaiting-answer でも、タスクが無くても）", () => {
     const { review } = reviewWith({ kind: "planned", remaining: 2 })
 
     expect(review.judge(closing("stopped"))).toEqual({ kind: "accepted" })
@@ -102,7 +102,7 @@ describe("createReportReview の judge（ワークプランの残った report�
     expect(review.judge(withTask("awaiting-answer", "stopped"))).toEqual({ kind: "accepted" })
   })
 
-  it("タスクが finished なのに stopped で段が残っていれば差し戻し、全部済みなら通す", () => {
+  it("タスクが finished なのに stopped でフェーズが残っていれば差し戻し、全部済みなら通す", () => {
     expect(
       reviewWith({ kind: "planned", remaining: 1 }).review.judge(withTask("finished", "stopped")),
     ).toEqual({

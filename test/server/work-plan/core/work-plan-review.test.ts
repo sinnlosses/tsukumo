@@ -14,7 +14,7 @@ import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
 import { handedBack, REQUEST, SUMMARY } from "../../../fixture/work-plan-review.ts"
 import { WORK_PLAN_SCENES } from "../../../fixture/work-plan-scene.ts"
 
-const PHASES = ["架空の段A", "架空の段B", "架空の段C"]
+const PHASES = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"]
 
 const planOf = (current: number): Extract<SessionEvent, { kind: "work-plan" }> => ({
   kind: "work-plan",
@@ -46,7 +46,7 @@ const reportOf = (workPlanClosing: WorkPlanClosing): SessionEvent =>
   reportEvent({ workPlanClosing })
 
 describe("WorkPlanReview の判定", () => {
-  it("同じ段の並びのまま位置を2つ以上進めると差し戻し、1つずつなら通す", () => {
+  it("同じフェーズの並びのまま位置を2つ以上進めると差し戻し、1つずつなら通す", () => {
     const review = createWorkPlanReview()
 
     expect(review.judge(inputOf(0)).kind).toBe("accepted")
@@ -81,22 +81,22 @@ describe("WorkPlanReview の判定", () => {
     )
   })
 
-  it("並列のフェーズの中の段は後ろの番号から1つずつ済ませても通り、残りの数が減っていく", () => {
-    const grouped = ["架空の段A", ["架空の段B", "架空の段C"], "架空の段D"]
+  it("並列のフェーズの中のフェーズは後ろの番号から1つずつ済ませても通り、残りの数が減っていく", () => {
+    const grouped = ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"], "架空のフェーズD"]
     const review = createWorkPlanReview()
     const judge = (current: number, finishedInGroup: readonly string[]) =>
       review.judge({ phases: grouped, current, finishedInGroup, phaseSummary: SUMMARY }).kind
 
     review.judge({ phases: grouped, current: 0 })
     expect(judge(1, [])).toBe("accepted")
-    expect(judge(1, ["架空の段C"])).toBe("accepted")
+    expect(judge(1, ["架空のフェーズC"])).toBe("accepted")
     expect(review.standing()).toEqual({ kind: "planned", remaining: 2 })
     expect(judge(2, [])).toBe("accepted")
     expect(review.standing()).toEqual({ kind: "planned", remaining: 1 })
   })
 
-  it("並列のフェーズの中の段を1回で2つ済ませる呼び出しは差し戻し、途中でまとめが空なら summary-missing で差し戻す", () => {
-    const grouped = ["架空の段A", ["架空の段B", "架空の段C"], "架空の段D"]
+  it("並列のフェーズの中のフェーズを1回で2つ済ませる呼び出しは差し戻し、途中でまとめが空なら summary-missing で差し戻す", () => {
+    const grouped = ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"], "架空のフェーズD"]
     const review = createWorkPlanReview()
     review.judge({ phases: grouped, current: 0 })
     review.judge({ phases: grouped, current: 1, phaseSummary: SUMMARY })
@@ -104,27 +104,33 @@ describe("WorkPlanReview の判定", () => {
     expect(review.judge({ phases: grouped, current: 2, phaseSummary: SUMMARY }).kind).toBe(
       "skipped-phase",
     )
-    expect(review.judge({ phases: grouped, current: 1, finishedInGroup: ["架空の段B"] }).kind).toBe(
-      "summary-missing",
-    )
+    expect(
+      review.judge({ phases: grouped, current: 1, finishedInGroup: ["架空のフェーズB"] }).kind,
+    ).toBe("summary-missing")
   })
 
-  it("段の並びを組み替えた呼び出しは、位置がどこでも通す", () => {
+  it("フェーズの並びを組み替えた呼び出しは、位置がどこでも通す", () => {
     const review = createWorkPlanReview()
     review.judge(inputOf(0))
 
     expect(
-      review.judge({ phases: ["架空の段X", "架空の段Y"], current: 1, phaseSummary: SUMMARY }).kind,
+      review.judge({
+        phases: ["架空のフェーズX", "架空のフェーズY"],
+        current: 1,
+        phaseSummary: SUMMARY,
+      }).kind,
     ).toBe("accepted")
   })
 
-  it("位置を戻す呼び出しと段の並びの組み替えは、まとめが空でも通す", () => {
+  it("位置を戻す呼び出しとフェーズの並びの組み替えは、まとめが空でも通す", () => {
     const review = createWorkPlanReview()
     review.judge(inputOf(0))
     review.judge(inputOf(1))
 
     expect(review.judge({ phases: PHASES, current: 0 }).kind).toBe("accepted")
-    expect(review.judge({ phases: ["架空の段X", "架空の段Y"], current: 0 }).kind).toBe("accepted")
+    expect(review.judge({ phases: ["架空のフェーズX", "架空のフェーズY"], current: 0 }).kind).toBe(
+      "accepted",
+    )
   })
 
   it("依頼のあとは、前の位置を忘れる", () => {
@@ -136,7 +142,7 @@ describe("WorkPlanReview の判定", () => {
     expect(review.judge(inputOf(1)).kind).toBe("accepted")
   })
 
-  it("その依頼の最初が current 1 以上でも（範囲の有無によらず）差し戻さず、範囲の無い呼び出しでは前の段を済んだ段に数える", () => {
+  it("その依頼の最初が current 1 以上でも（範囲の有無によらず）差し戻さず、範囲の無い呼び出しでは前のフェーズを済んだフェーズに数える", () => {
     const review = createWorkPlanReview()
 
     expect(review.judge(inputOf(1)).kind).toBe("accepted")
@@ -176,7 +182,7 @@ describe("WorkPlanReview の判定", () => {
     expect(review.judge({ phases: PHASES, current: 9 }).kind).toBe("malformed")
   })
 
-  it("範囲の無いワークプランでは、phase_result を受けても位置は動かず、範囲の無い呼び出しは今の位置の次から count 段の範囲を確定する", () => {
+  it("範囲の無いワークプランでは、phase_result を受けても位置は動かず、範囲の無い呼び出しは今の位置の次から count フェーズの範囲を確定する", () => {
     const review = createWorkPlanReview()
     review.pass(REQUEST)
     review.judge(inputOf(0))
@@ -191,7 +197,7 @@ describe("WorkPlanReview の判定", () => {
 })
 
 describe("WorkPlanReview の立ち位置", () => {
-  it("受け付けたワークプランの残りの段の数を返し、全部済みなら 0", () => {
+  it("受け付けたワークプランの残りのフェーズの数を返し、全部済みなら 0", () => {
     const review = createWorkPlanReview()
     review.judge(inputOf(0))
     review.judge(inputOf(1))
@@ -219,7 +225,7 @@ describe("WorkPlanReview の立ち位置", () => {
     expect(review.standing()).toEqual({ kind: "planned", remaining: 3 })
   })
 
-  it("最後の段で finished の report が流れると、残りが 0 になる", () => {
+  it("最後のフェーズで finished の report が流れると、残りが 0 になる", () => {
     const review = createWorkPlanReview()
     review.judge(inputOf(0))
     review.judge(inputOf(1))
@@ -230,7 +236,7 @@ describe("WorkPlanReview の立ち位置", () => {
     expect(review.planMissing()).toBe(false)
   })
 
-  it("stopped の report と、段が2つ以上残った finished の report では位置が動かない", () => {
+  it("stopped の report と、フェーズが2つ以上残った finished の report では位置が動かない", () => {
     const stopped = createWorkPlanReview()
     stopped.judge(inputOf(0))
     stopped.judge(inputOf(1))

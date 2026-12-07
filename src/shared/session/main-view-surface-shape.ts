@@ -13,7 +13,7 @@ import type { ReportVerification } from "../report/report-verification.ts"
  * 面の頭を部分ごとに持つ値。どの部分も値で持つ。
  * `lead` は結論。`task` のあるレポートでは `conclusion`、無いレポートでは `conclusion-lead`。空なら `none`。
  * `checks` は合図の行（検証結果）。所要時間とお願いへの飛び先は引き当て済み。
- * `status` は包み（`<div class="status">`）の中の合図の行より後ろで、最終でないときは両方 `none`。`finalStatus` は最終レポートのときのもので、段ごとの所要時間と変更したファイル。
+ * `status` は包み（`<div class="status">`）の中の合図の行より後ろで、最終でないときは両方 `none`。`finalStatus` は最終レポートのときのもので、フェーズごとの所要時間と変更したファイル。
  */
 export type MainViewSurfaceHead = {
   readonly lead:
@@ -31,7 +31,7 @@ export type MainViewSurfaceHead = {
   readonly finalStatus: MainViewSurfaceStatus
 }
 
-/** 包みの中の合図の行より後ろ。段ごとの所要時間と変更したファイルと、検証の記録から運んだ検証の段と件数。 */
+/** 包みの中の合図の行より後ろ。フェーズごとの所要時間と変更したファイルと、検証の記録から運んだ検証のフェーズと件数。 */
 export type MainViewSurfaceStatus = {
   readonly phaseTimes: PhaseTimesView
   readonly changedFiles: ChangedFilesView

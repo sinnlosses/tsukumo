@@ -10,13 +10,13 @@ import { GROUPED, next } from "../../fixture/work-plan-draft.ts"
 
 describe("phaseNumberOf", () => {
   const none = { kind: "none" } as const
-  // GROUPED を平らにすると A=0, B=1, C=2, D=3。範囲は B・C・D（先頭 1、3 段）
+  // GROUPED を平らにすると A=0, B=1, C=2, D=3。範囲は B・C・D（先頭 1、3 フェーズ）
   const range = { kind: "range", first: 1, count: 3 } as const
 
-  // 前・本・後の3群（7段）。前は計画（0）、本は段B〜D（1〜3）、後はレビュー・振り返り・マージ（4〜6）
+  // 前・本・後の3群（7フェーズ）。前は計画（0）、本はフェーズB〜D（1〜3）、後はレビュー・振り返り・マージ（4〜6）
   const spannedRange = { kind: "range", first: 1, count: 3 } as const
 
-  it("範囲が無ければ並び全体の通し番号と全体の段の数で数える", () => {
+  it("範囲が無ければ並び全体の通し番号と全体のフェーズの数で数える", () => {
     expect(phaseNumberOf(none, [1], 4)).toEqual({
       kind: "numbered",
       span: "whole",
@@ -52,16 +52,18 @@ describe("phaseNumberOf", () => {
 
   it("見出しは群の名と番号と名前で言う", () => {
     const withRange: WorkPlan = { ...next(GROUPED, 0), delegatedRange: range }
-    expect(phaseLabel(phaseOf(withRange))).toBe("前 1/1 架空の段A")
-    expect(phaseLabel(phaseOf({ ...withRange, current: 1 }))).toBe("本 1–2/3 架空の段B・架空の段C")
-    expect(phaseLabel(phaseOf(next(GROUPED, 1)))).toBe("2–3/4 架空の段B・架空の段C")
+    expect(phaseLabel(phaseOf(withRange))).toBe("前 1/1 架空のフェーズA")
+    expect(phaseLabel(phaseOf({ ...withRange, current: 1 }))).toBe(
+      "本 1–2/3 架空のフェーズB・架空のフェーズC",
+    )
+    expect(phaseLabel(phaseOf(next(GROUPED, 1)))).toBe("2–3/4 架空のフェーズB・架空のフェーズC")
   })
 })
 
 function phaseOf(plan: WorkPlan): Extract<WorkPhase, { readonly kind: "phase" }> {
   const phase = currentPhaseOf({ kind: "planned", ...plan })
   if (phase.kind !== "phase") {
-    throw new Error("今の段があるワークプランを渡す")
+    throw new Error("今のフェーズがあるワークプランを渡す")
   }
   return phase
 }

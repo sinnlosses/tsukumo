@@ -80,7 +80,7 @@ describe("applyDiaryEvent", () => {
     100,
   )
 
-  it("diary-requested で writing になり、段は read", () => {
+  it("diary-requested で writing になり、フェーズは read", () => {
     expect(requested).toEqual({
       kind: "writing",
       date: "2026-09-23",
@@ -89,7 +89,7 @@ describe("applyDiaryEvent", () => {
     })
   })
 
-  it("diary-drafting で段が write に進む", () => {
+  it("diary-drafting でフェーズが write に進む", () => {
     expect(applyDiaryEvent(requested, { kind: "diary-drafting", toolUseId: "t1" }, 200)).toEqual({
       kind: "writing",
       date: "2026-09-23",
@@ -98,7 +98,7 @@ describe("applyDiaryEvent", () => {
     })
   })
 
-  it("diary-stage で段が pick に進む", () => {
+  it("diary-stage でフェーズが pick に進む", () => {
     expect(applyDiaryEvent(requested, { kind: "diary-stage", stage: "pick" }, 300)).toEqual({
       kind: "writing",
       date: "2026-09-23",
@@ -107,7 +107,7 @@ describe("applyDiaryEvent", () => {
     })
   })
 
-  it("前の段への diary-stage は段を戻さない", () => {
+  it("前のフェーズへの diary-stage はフェーズを戻さない", () => {
     const picked = applyDiaryEvent(requested, { kind: "diary-stage", stage: "pick" }, 300)
 
     expect(applyDiaryEvent(picked, { kind: "diary-stage", stage: "read" }, 400)).toEqual(picked)

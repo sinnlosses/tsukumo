@@ -28,7 +28,7 @@ type UsageReviewQueryWatch = Pick<ThrowawayQueryWatch, "record" | "now">
 
 /**
  * 見直しを1回走らせる。走りきったら resolve し、起こせない・失敗・中断なら reject する。
- * 段と結果は `intake` が、セリフは `speak` の handler が `onEvent` へ流す。
+ * フェーズと結果は `intake` が、セリフは `speak` の handler が `onEvent` へ流す。
  */
 export async function queryUsageReview(
   request: UsageReviewQueryRequest,

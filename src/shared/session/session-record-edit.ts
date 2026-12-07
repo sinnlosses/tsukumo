@@ -31,8 +31,8 @@ export function workPlanRecords(
 
 /**
  * `work-plan` のイベント1件で登録する記録。ワークプランは {@link nextWorkPlan} で畳んだものを持たせる。
- * 呼び出しのままの `current` を持たせると、範囲を初めて宣言した呼び出しで帯が進めた範囲の先頭の段が、
- * 記録から求める所要では一度も今の段にならず不明になる。
+ * 呼び出しのままの `current` を持たせると、範囲を初めて宣言した呼び出しで帯が進めた範囲の先頭のフェーズが、
+ * 記録から求める所要では一度も今のフェーズにならず不明になる。
  */
 export function workPlanRecordOf(
   records: readonly SessionRecord[],
@@ -92,7 +92,7 @@ export function withReportChangeSummary(
   }
 }
 
-/** 同じ `toolUseId` の `report` の記録の検証を届いた段に差し替える。記録の集計期間に無ければ姿を変えない。 */
+/** 同じ `toolUseId` の `report` の記録の検証を届いたフェーズに差し替える。記録の集計期間に無ければ姿を変えない。 */
 export function withReportVerification(
   state: SessionState,
   event: Extract<SessionEvent, { readonly kind: "report-verification" }>,

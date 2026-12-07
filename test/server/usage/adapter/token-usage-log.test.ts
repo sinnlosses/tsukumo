@@ -205,7 +205,7 @@ describe("createTokenUsageLog", () => {
 })
 
 describe("着手中のタスクとの結び付き", () => {
-  it("口が着手中のタスクを返せば、行にタスクIDと段が入る", async () => {
+  it("口が着手中のタスクを返せば、行にタスクIDとフェーズが入る", async () => {
     const record = await lineWrittenAfterPrefetch(
       claimsRunner([{ task: "job-7", stage: "accept" }]).run,
     )
@@ -226,7 +226,7 @@ describe("着手中のタスクとの結び付き", () => {
 
   it.each<[string, TwClaimsRunner, readonly string[]]>([
     [
-      "段が null なら、タスクIDだけ",
+      "フェーズが null なら、タスクIDだけ",
       claimsRunner([{ task: "job-7", stage: null }]).run,
       ["taskId"],
     ],
@@ -247,7 +247,7 @@ describe("着手中のタスクとの結び付き", () => {
     expect(keys.filter((key) => key === "taskId" || key === "stage")).toEqual(expected)
   })
 
-  it("先読み前の append は口を打たず、タスクIDも段も付けずに書く", async () => {
+  it("先読み前の append は口を打たず、タスクIDもフェーズも付けずに書く", async () => {
     const runner = claimsRunner([{ task: "job-7", stage: "delegate" }])
     const log = createTokenUsageLog(createOpenTaskReader(runner.run), root())
 

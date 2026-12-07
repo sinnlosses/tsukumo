@@ -1,8 +1,8 @@
-// `work_plan` の差し戻し（形の崩れ・段の一足飛び）と、いまのワークプランの立ち位置。
-// `phase_result` の `count` を受けたあとの `work_plan` は、委譲先のフェーズの範囲の段の数をその `count` で確定する。
-// 一足飛びは、同じ依頼の中で同じ段の並びのまま、済んだ段（並びを平らにして数える）を1回で2つ以上増やした呼び出し。
-// 一足飛びで越えた段には段のまとめが無く、メインビューの中間レポートがその段だけ抜けるため。
-// 飛ばした段（`skippedPhases`）は、前に印なしに済んでいた段を新しく入れる呼び出しと、メインが入れた印をまだ済んでいる段から外す呼び出しも差し戻す。
+// `work_plan` の差し戻し（形の崩れ・フェーズの一足飛び）と、いまのワークプランの立ち位置。
+// `phase_result` の `count` を受けたあとの `work_plan` は、委譲先のフェーズの範囲のフェーズの数をその `count` で確定する。
+// 一足飛びは、同じ依頼の中で同じフェーズの並びのまま、済んだフェーズ（並びを平らにして数える）を1回で2つ以上増やした呼び出し。
+// 一足飛びで越えたフェーズにはフェーズのまとめが無く、メインビューの中間レポートがそのフェーズだけ抜けるため。
+// 飛ばしたフェーズ（`skippedPhases`）は、前に印なしに済んでいたフェーズを新しく入れる呼び出しと、メインが入れた印をまだ済んでいるフェーズから外す呼び出しも差し戻す。
 //
 // 判定の窓口は handler だけ（`WorkPlanReview.judge`・`WorkPlanReview.judgeResult`）。
 // 委譲先の返却（`delegate-handed-back`）は本文を読まず、委譲ゲートと注記（`phase-result-called` を受けた委譲先かどうかで文が変わる）だけを立て、イベントは捨てる。
@@ -60,7 +60,7 @@ export type WorkPlanVerdict =
 
 /**
  * `phase_result` の判定。`accepted` の `moved` は帯を動かしたか、`handback` は結果を返却の形にしたもの、`plan` は判定のあとのワークプラン。
- * 帯を動かさない呼び出しも差し戻さないが、段の id を持つワークプランで順を外れた申告は `out-of-order` で差し戻す。
+ * 帯を動かさない呼び出しも差し戻さないが、フェーズの id を持つワークプランで順を外れた申告は `out-of-order` で差し戻す。
  * `step` が受け付け済みのワークプランの `phaseIds` に無ければ `unknown-step` で差し戻す。
  */
 export type PhaseResultVerdict =
@@ -78,8 +78,8 @@ export type WorkPlanReview = {
   /** `work_plan` の handler から、届いた引数のままで呼ぶ。 */
   readonly judge: (input: unknown) => WorkPlanVerdict
   /**
-   * `phase_result` の handler から、届いた引数のままで呼ぶ。受け付けたら、帯の段を済ませる条件を満たすときだけワークプランを進める。
-   * 委譲ゲートと注記は触らない。`skipped` で済ませた段の名前は、同じ依頼のあいだ飛ばした段として覚える。
+   * `phase_result` の handler から、届いた引数のままで呼ぶ。受け付けたら、帯のフェーズを済ませる条件を満たすときだけワークプランを進める。
+   * 委譲ゲートと注記は触らない。`skipped` で済ませたフェーズの名前は、同じ依頼のあいだ飛ばしたフェーズとして覚える。
    */
   readonly judgeResult: (input: unknown) => PhaseResultVerdict
   /** いまのワークプランの立ち位置（{@link WorkPlanStanding}）。 */
@@ -90,7 +90,7 @@ export type WorkPlanReview = {
   readonly planMissing: () => boolean
   /** 受け付け済みのワークプラン（返却やワークフロースクリプトの写しで進めた位置を含む）。無ければ `none`。 */
   readonly latestPlan: () => LatestWorkPlan
-  /** ワークフロースクリプトの写しで、この agent がいる段の題（段の id）。写しに無ければ undefined。 */
+  /** ワークフロースクリプトの写しで、この agent がいるフェーズの題（フェーズの id）。写しに無ければ undefined。 */
   readonly workflowAgentPhase: (agentId: string) => string | undefined
   /** 受け付け済みのワークプランの委譲先のフェーズの範囲。ワークプランが無ければ `none`。 */
   readonly delegatedRange: () => DelegatedRange
@@ -118,7 +118,7 @@ export function createWorkPlanReview(): WorkPlanReview {
   let accepted: LatestWorkPlan = { kind: "none" }
   let unansweredRejection = false
   let held: readonly WorkPlanCalled[] = []
-  // 同じ依頼で最後に受けた `phase_result` の段の数。
+  // 同じ依頼で最後に受けた `phase_result` のフェーズの数。
   let returnedCount: number | undefined = undefined
   // 直近の受け付けで `returnedCount` から確定した範囲。`judge` を通らない組み直しでは立たない。
   let confirmedRange: DelegatedRange | undefined = undefined
@@ -126,15 +126,15 @@ export function createWorkPlanReview(): WorkPlanReview {
   // 直近の受け付けのあとに、まとめ（`summary`）つきの `phase_result` が帯を動かしたか。
   let summaryReturned = false
   let handbackLines: readonly string[] = []
-  // `phase_result` の `skipped` で付いた飛ばした段の名前と、`phase_result` を呼んで次の返却をまだ返していない委譲先。
+  // `phase_result` の `skipped` で付いた飛ばしたフェーズの名前と、`phase_result` を呼んで次の返却をまだ返していない委譲先。
   let resultMarks: readonly string[] = []
   let resultCallers: ReadonlySet<string> = new Set()
   // 走り出して、完了の知らせがまだ届いていないワークフロースクリプト（`Workflow`）の `task_id`。
   let workflowTasks: ReadonlySet<TaskId> = new Set()
-  // ワークフロースクリプトの写しで見えた agent の id と、いる段の題。
+  // ワークフロースクリプトの写しで見えた agent の id と、いるフェーズの題。
   const workflowAgentPhases = new Map<string, string>()
 
-  /** `plan` の飛ばした段に、`phase_result` で付いた印のうち `plan` で済んでいる段を足す。 */
+  /** `plan` の飛ばしたフェーズに、`phase_result` で付いた印のうち `plan` で済んでいるフェーズを足す。 */
   const withResultMarks = (plan: WorkPlan): WorkPlan => {
     const finished = finishedPhaseNames(plan)
     const kept = resultMarks.filter(

@@ -56,7 +56,7 @@ describe("applySessionEvent（見直し）", () => {
     ...EMPTY_FINDINGS_EXTRAS,
   } as const
 
-  /** 会話のターンが 100 で始まって進行中のところへ、見直しを 300 で始めて段を 500 で渡した姿。 */
+  /** 会話のターンが 100 で始まって進行中のところへ、見直しを 300 で始めてフェーズを 500 で渡した姿。 */
   function running(): SessionState {
     const events: readonly StampedEvent[] = [
       { at: 100, event: requestEvent() },

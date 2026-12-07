@@ -1,7 +1,7 @@
 // 地図の定義（`docs/architecture/architecture-map.toml`）と実際の依存のずれを検査し、根の `.architecture-map.json` を書き直す入口。
 // 作り手は tsukumo-plugins の `architecture_map.py`。ずれ（error）があれば作り手の終了コード 1 をそのまま返す。
 //
-// タスクの台帳から作った成果の入力は、作り手へ `--outcomes` で渡す（台帳が読めなければ渡さず、段は落とさない）。
+// タスクの台帳から作った成果の入力は、作り手へ `--outcomes` で渡す（台帳が読めなければ渡さず、フェーズは落とさない）。
 //
 // 使い方:
 //   pnpm run architecture-map

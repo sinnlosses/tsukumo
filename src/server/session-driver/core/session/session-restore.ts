@@ -193,7 +193,7 @@ function isHandback(message: unknown): boolean {
   )
 }
 
-/** 差し戻しの1段を通す。通ったあとの出来事は、元の出来事の時刻を引き継ぐ。差し戻しの記録（`report-rejected`・`speech-rejected`）は使われ方の記録の口なので、復元では出さない。 */
+/** 差し戻しの1フェーズを通す。通ったあとの出来事は、元の出来事の時刻を引き継ぐ。差し戻しの記録（`report-rejected`・`speech-rejected`）は使われ方の記録の口なので、復元では出さない。 */
 function passThrough(
   events: readonly RestoredEvent[],
   pass: (event: SessionEvent) => readonly SessionEvent[],

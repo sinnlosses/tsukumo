@@ -29,7 +29,7 @@ const agent = (overrides: Partial<WorkflowAgent> = {}): WorkflowAgent => ({
   index: 0,
   agentId: "agent-1",
   state: "progress",
-  phaseTitle: "架空の段",
+  phaseTitle: "架空のフェーズ",
   ...overrides,
 })
 const stepStarted = (toolUseId: string, agentId = "agent-1"): SessionEvent => ({

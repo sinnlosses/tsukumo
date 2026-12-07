@@ -9,12 +9,12 @@ import {
   usageProposalKey,
 } from "./usage-proposal.ts"
 
-/** 見直しの段。この並びが段の順で、いまの段より前は済、後は未着手と読む。 */
+/** 見直しのフェーズ。この並びがフェーズの順で、いまのフェーズより前は済、後は未着手と読む。 */
 export const USAGE_REVIEW_STAGES = ["model", "cache", "tool", "context", "proposal"] as const
 
 export type UsageReviewStage = (typeof USAGE_REVIEW_STAGES)[number]
 
-/** 段の見出し。ツールの説明文（モデルが読む）と画面の段の並び（利用者が読む）の両方に使う。 */
+/** フェーズの見出し。ツールの説明文（モデルが読む）と画面のフェーズの並び（利用者が読む）の両方に使う。 */
 export const USAGE_REVIEW_STAGE_LABELS = {
   model: "モデルの使い分けを見る",
   cache: "キャッシュの効き方を見る",
@@ -71,8 +71,8 @@ export type UsageReviewSpeech =
 /**
  * 見直し中の進み。
  *
- * - `preparing`: 始まったが、最初の段がまだ届いていない
- * - `stage`: いまの段と、見ている期間（今日を含む直近何日か）
+ * - `preparing`: 始まったが、最初のフェーズがまだ届いていない
+ * - `stage`: いまのフェーズと、見ている期間（今日を含む直近何日か）
  */
 export type UsageReviewProgress =
   | { readonly kind: "preparing" }
@@ -82,7 +82,7 @@ export type UsageReviewProgress =
  * 見直しの状態。会話のターンとは関係なく、見直しの走りが流すイベントだけで動く。
  *
  * - `idle`: ふだん。一度も見直していない・見直しが結果を渡さずに終わった
- * - `running`: 見直し中。`startedAt` は見直しが始まった時刻（最初の段が届くまでの間も経過に数える）
+ * - `running`: 見直し中。`startedAt` は見直しが始まった時刻（最初のフェーズが届くまでの間も経過に数える）
  * - `result`: 結果が届いた。`reviewedAt` は届いた時刻。次の見直しが始まるまで持ち続ける
  */
 export type UsageReview =
@@ -170,7 +170,7 @@ export type UsageReviewFields = {
 export type UsageReviewEvent =
   /** 見直しが始まった。 */
   | { readonly kind: "usage-review-started" }
-  /** 見直しが段に入った（`usage_review_stage` ツールが受け付けた呼び出し）。 */
+  /** 見直しがフェーズに入った（`usage_review_stage` ツールが受け付けた呼び出し）。 */
   | { readonly kind: "usage-review-stage"; readonly stage: UsageReviewStage; readonly days: number }
   /** 見直しの結果が届いた（`usage_review_result` ツールが受け付けた呼び出し）。 */
   | { readonly kind: "usage-review-result"; readonly findings: UsageReviewFindings }

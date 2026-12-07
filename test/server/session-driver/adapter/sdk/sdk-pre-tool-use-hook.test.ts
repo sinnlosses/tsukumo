@@ -93,7 +93,7 @@ describe("preToolUseHooks（Agent を背景に固定し、委譲ゲートで作�
   it("返却を受けた CallReview の印に従い、受け付けた work_plan のあとは通す", async () => {
     const review = createCallReview()
     const plan = {
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current: 0,
       phaseSummary: "",
       delegatedRange: { first: 0, count: 2 },
@@ -112,7 +112,7 @@ describe("preToolUseHooks（Agent を背景に固定し、委譲ゲートで作�
         hookEventName: "PreToolUse",
         permissionDecision: "deny",
         permissionDecisionReason: expect.stringContaining(
-          "プログレスバーの今のフェーズは 本 1/2 架空の段A。",
+          "プログレスバーの今のフェーズは 本 1/2 架空のフェーズA。",
         ),
       },
     })
@@ -184,7 +184,11 @@ describe("preToolUseHooks（work_plan の前に Edit・Write を拒む）", () =
     review.pass(requestEvent())
     expect(await runWith()).toEqual(DENIED)
 
-    review.judgeWorkPlan({ phases: ["架空の段A", "架空の段B"], current: 0, phaseSummary: "" })
+    review.judgeWorkPlan({
+      phases: ["架空のフェーズA", "架空のフェーズB"],
+      current: 0,
+      phaseSummary: "",
+    })
     expect(await runWith()).toEqual({})
 
     review.pass(requestEvent("架空の次の依頼"))
@@ -250,7 +254,7 @@ describe("preToolUseHooks（メインの phase_result を拒む）", () => {
     ).toEqual({})
   })
 
-  it("写しにいる agent の phase・step の無い phase_result は、updatedInput でその agent の段を step に補う", async () => {
+  it("写しにいる agent の phase・step の無い phase_result は、updatedInput でその agent のフェーズを step に補う", async () => {
     const review = createWorkPlanReview()
     review.pass(requestEvent())
     review.judge({

@@ -1,5 +1,5 @@
 // 書く前の手引き（材料の形の宣言と部品の引き方の目安）が部品の選びを変えるかと、
-// 主役の欄に置かれる部品が第 1 段の導入の前後で変わるかを測る、条件・依頼の文・集計。
+// 主役の欄に置かれる部品が第 1 フェーズの導入の前後で変わるかを測る、条件・依頼の文・集計。
 // 外のプロセスを起こさない純粋な部品だけを持つ。
 
 import { entries, isPlainObject, sumBy, unique } from "remeda"
@@ -35,16 +35,16 @@ const CHOICE_TRIAL_FIGURE_COMPONENTS: readonly string[] = [
   ...(["Compare", "Stats", "Plot"] as const satisfies readonly (keyof typeof LEAF_COMPONENTS)[]),
 ]
 
-/** ADR 0112 の第 1 段で、主役の欄に置けるようにした図でない部品。 */
+/** ADR 0112 の第 1 フェーズで、主役の欄に置けるようにした図でない部品。 */
 const STAGE_ONE_PLACED_COMPONENTS = [
   "OptionCompare",
   "Decisions",
 ] as const satisfies readonly (keyof typeof REPORT_COMPONENT_SCHEMAS)[]
 
-/** 第 1 段の導入前（before）と今（after）。 */
+/** 第 1 フェーズの導入前（before）と今（after）。 */
 export type CatalogEra = "before" | "after"
 
-// 第 1 段のマージ（f7f688e1c）の親にあった文面の写し。図の説明は既定の図の設定（chart）の版
+// 第 1 フェーズのマージ（f7f688e1c）の親にあった文面の写し。図の説明は既定の図の設定（chart）の版
 const BEFORE_FIGURE_DESCRIPTION =
   "図1つ（図の部品の ID。同じ部品を節には置かない）。利用者は図を主に読む設定。" +
   "次のどれかがあれば図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）を置く: " +

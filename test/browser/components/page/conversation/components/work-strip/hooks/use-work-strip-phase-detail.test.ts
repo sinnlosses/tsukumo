@@ -44,7 +44,7 @@ describe("useWorkStripPhaseDetail", () => {
     expect(result.current.popup).toMatchObject({
       kind: "open",
       segmentKey: "segment-1",
-      detail: { name: "架空の段B", state: "current" },
+      detail: { name: "架空のフェーズB", state: "current" },
     })
   })
 

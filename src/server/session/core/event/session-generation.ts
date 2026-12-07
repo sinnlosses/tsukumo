@@ -41,7 +41,7 @@ export type GenerationTally = {
   readonly waitingLineAlarm: WaitingLineAlarm
   /** 依頼の頭の HEAD を記録し、`task` のある `report` の変更のラベルを数える係。 */
   readonly reportChangeCounter: ReportChangeCounter
-  /** `task` のある `report` の時点の木と検証の記録を照らし、段と件数を運ぶ係。 */
+  /** `task` のある `report` の時点の木と検証の記録を照らし、フェーズと件数を運ぶ係。 */
   readonly reportVerifier: ReportVerifier
   /** `report-change-summary` のあとに、変えたファイルを地図の箱に当てた地図を運ぶ係。 */
   readonly reportMapper: ReportMapper

@@ -13,7 +13,7 @@ export function workerBudget(cores: number, override?: string): number {
   return STAGE_COUNT * Math.max(1, Math.round(cores * SHARE_OF_CORES))
 }
 
-/** 走っている検証が `running` 本のとき、単体と E2E の段それぞれに配る worker の数（最小 1）。 */
+/** 走っている検証が `running` 本のとき、単体と E2E のフェーズそれぞれに配る worker の数（最小 1）。 */
 export function workersPerStage(budget: number, running: number): number {
   return Math.max(1, Math.floor(budget / Math.max(1, running) / STAGE_COUNT))
 }

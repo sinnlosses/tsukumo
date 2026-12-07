@@ -14,7 +14,7 @@ export type E2eRunPlan =
   | { readonly kind: "none"; readonly line: string }
   | { readonly kind: "run"; readonly args: readonly string[]; readonly line: string }
 
-/** `--full` か、変えたファイルから選んだ結果で、`test:e2e` の段を流すか・何を渡すか・出す1行。 */
+/** `--full` か、変えたファイルから選んだ結果で、`test:e2e` のフェーズを流すか・何を渡すか・出す1行。 */
 export function planE2eRun(
   root: string,
   changedPaths: readonly string[],

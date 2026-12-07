@@ -28,7 +28,7 @@ import { buildUsageProposalEffects, usageAdoptionLines } from "./usage-adoption-
 import { usageDiagnosisLines } from "./usage-diagnosis-line-list.ts"
 import type { UsageProposalAdoption } from "./usage-proposal-adoption-record.ts"
 
-/** 段の進みを受け取るツールの名前。 */
+/** フェーズの進みを受け取るツールの名前。 */
 export const USAGE_REVIEW_STAGE_TOOL_NAME = "usage_review_stage"
 
 /** 結果を受け取るツールの名前。 */
@@ -39,9 +39,9 @@ const MAX_USAGE_PROPOSALS = 5
 
 /** モデルに見せる `usage_review_stage` の説明。いつ呼ぶかをここに書く（スキルの手順はこれを前提にする）。 */
 export const USAGE_REVIEW_STAGE_TOOL_DESCRIPTION =
-  "トークン消費の減らし方の見直し（スキル tsukumo:token-usage-diet）で、段に入るたびに呼ぶ。" +
-  "最初の段に入るときに必ず呼ぶ（この呼び出しで画面が「見直し中」になる）。" +
-  `段は ${USAGE_REVIEW_STAGES.join(" → ")} の順。` +
+  "トークン消費の減らし方の見直し（スキル tsukumo:token-usage-diet）で、フェーズに入るたびに呼ぶ。" +
+  "最初のフェーズに入るときに必ず呼ぶ（この呼び出しで画面が「見直し中」になる）。" +
+  `フェーズは ${USAGE_REVIEW_STAGES.join(" → ")} の順。` +
   "戻り値に利用者が見送った提案の識別子（種類:対象）が並んだら、その提案は usage_review_result に入れない。" +
   "戻り値にタスク運用なしと出たら、提案の followUp に task を使わない。" +
   "戻り値に採用した提案が並んだら、同じ期間で検証指標の今の値を測り、usage_review_result の effects に1件ずつ書く。" +
@@ -56,12 +56,12 @@ export const USAGE_REVIEW_RESULT_TOOL_DESCRIPTION =
   "割合は 0〜100。effects は戻り値に並んだ採用した提案ごとに1件。無ければ空の並び。" +
   "受け付けられないときは理由が返るので、直して呼び直す。"
 
-/** `stage` の引数の説明（段の名前と見出しの対応）。 */
+/** `stage` の引数の説明（フェーズの名前と見出しの対応）。 */
 export function usageReviewStageGuide(): string {
   const guide = USAGE_REVIEW_STAGES.map(
     (stage) => `${stage}（${USAGE_REVIEW_STAGE_LABELS[stage]}）`,
   ).join(" / ")
-  return `いま入った段。${guide}`
+  return `いま入ったフェーズ。${guide}`
 }
 
 /** 提案の `kind` の引数の説明（種類ごとに `target` へ何を入れるかと、`metricValue` に書く検証指標）。 */
@@ -88,7 +88,7 @@ export type UsageReviewSubmission = Omit<UsageReviewFindings, "effects"> & {
 
 /** 2つのツールの handler が呼ぶ窓口。 */
 export type UsageReviewIntake = {
-  /** 段に入った。`usage-review-stage` を流し、戻り値の文面（見送った提案の一覧とタスク運用の有無つき）を返す。 */
+  /** フェーズに入った。`usage-review-stage` を流し、戻り値の文面（見送った提案の一覧とタスク運用の有無つき）を返す。 */
   readonly enterStage: (
     stage: UsageReviewStage,
     days: number,
@@ -108,7 +108,7 @@ export type UsageReviewAdoptions = {
  * {@link UsageReviewIntake} を1つ作る。
  * `dismissedKeys` は利用者が見送った提案の識別子（`usageProposalKey`）を呼ぶたびに読み直す口（見直しの途中で見送りが増えても効く）。
  * `hasTaskOperation` は起動先のプロジェクトにタスク運用があるかを呼ぶたびに読み直す口で、無ければ `followUp: "task"` の提案を断る。
- * `adoptions` の記録は最初の段（`model`）に入ったときに1回だけ読み、その一覧がこの見直しの追跡の対象になる。
+ * `adoptions` の記録は最初のフェーズ（`model`）に入ったときに1回だけ読み、その一覧がこの見直しの追跡の対象になる。
  */
 export function createUsageReviewIntake(
   dismissedKeys: () => readonly string[],
@@ -311,7 +311,7 @@ function violationLine(violation: UsageReviewViolation): string {
 
 /**
  * `usage_review_stage` の戻り値。見送った提案が無く、タスク運用があり、診断が付かなければ `"ok"` だけ。
- * 並べるのは tsukumo が記録した識別子・設定から読んだ有無・`proposal` の段で取れた診断の数と語だけで、画面の状態は載せない。
+ * 並べるのは tsukumo が記録した識別子・設定から読んだ有無・`proposal` のフェーズで取れた診断の数と語だけで、画面の状態は載せない。
  */
 function usageReviewStageReply(
   dismissed: readonly string[],

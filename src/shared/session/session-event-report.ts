@@ -131,7 +131,7 @@ export type ReportEvent =
       readonly toolUseId: string
     } & ReportChangeCount)
   /**
-   * `task` のある受理された `report` のあとに、作業ツリーの根の検証の記録の木が `report` の時点の作業ツリーの木と一致したとき、記録の段と件数を届ける。
+   * `task` のある受理された `report` のあとに、作業ツリーの根の検証の記録の木が `report` の時点の作業ツリーの木と一致したとき、記録のフェーズと件数を届ける。
    * `toolUseId` はその `report` の呼び出しの id。記録が無い・読めない・形が違う・木が合わない・git が打てないときは流れず、transcript からの復元でも流れない。
    */
   | {

@@ -128,7 +128,7 @@ describe("readFakeSession", () => {
 })
 
 describe("同梱の疑似セッションの委譲の返却", () => {
-  it("場面 delegated-handback は、phase_result の結果だけで帯を最後の1段の手前まで進める", () => {
+  it("場面 delegated-handback は、phase_result の結果だけで帯を最後の1フェーズの手前まで進める", () => {
     const scene = bundledFakeSession().turns.find((turn) => turn.name === "delegated-handback")
     if (scene === undefined) {
       throw new Error("場面 delegated-handback が無い")
@@ -178,7 +178,7 @@ describe("同梱の疑似セッションのワークプラン", () => {
   })
 })
 
-/** 件の段の名前と平らにした段の id から、`work_plan` に渡す段の並びを組み直す。id が無ければ名前のまま。 */
+/** 件のフェーズの名前と平らにしたフェーズの id から、`work_plan` に渡すフェーズの並びを組み直す。id が無ければ名前のまま。 */
 function phaseElementsOf(
   phases: readonly WorkPlanEntry[],
   phaseIds: readonly string[],
