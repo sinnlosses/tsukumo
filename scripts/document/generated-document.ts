@@ -1,4 +1,4 @@
-// `pnpm run format` が書き直す生成の文書の登録簿と、書き直しが要るかの判定。
+// `pnpm run format` が書き直す生成物の登録簿と、書き直しが要るかの判定。
 
 import { entries } from "remeda"
 
@@ -11,6 +11,7 @@ import {
 import { rewriteFigureDecisionTables } from "./figure-decision-table.ts"
 import { listIndexTargets } from "./lib/document-index-repository.ts"
 import { PLAIN_WORD_TABLE_PATHS, rewritePlainWordTable } from "./plain-word-table.ts"
+import { themeTokenNameTargets } from "./theme-token-name.ts"
 
 /** 書き先（リポジトリの根からの相対パス）と、その文書を書き直す純粋関数。 */
 export type GeneratedTarget = { readonly path: string; readonly rewrite: (text: string) => string }
@@ -49,6 +50,7 @@ export const GENERATED_DOCUMENTS = [
       }),
   },
   { name: "document-index", targets: listIndexTargets },
+  { name: "theme-token-name", targets: themeTokenNameTargets },
 ] as const satisfies readonly GeneratedDocument[]
 
 /**

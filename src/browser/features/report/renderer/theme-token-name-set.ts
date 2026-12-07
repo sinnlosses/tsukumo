@@ -1,6 +1,5 @@
 // `src/browser/styles/theme.css` に定義があるトークンの名前（`--` を除く）。
-// inline code の語が色のトークンかを、描画の最中にブラウザへ問い合わせる前に絞るのに使う。
-// `theme.css` に変数を足す・消すときはここも直す（単体が食い違いを落とす）。
+// 生成物。手で編集しない（`pnpm run format` が `theme.css` から書き直す）。
 
 export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set([
   "accent",
@@ -61,15 +60,15 @@ export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set([
   "gutter-page",
   "gutter-region",
   "icon-chevron-down",
+  "ink",
+  "ink-bright",
+  "ink-quiet",
+  "ink-soft",
   "inline-control",
   "inline-group",
   "inline-tight",
   "inset-card",
   "inset-control",
-  "ink",
-  "ink-bright",
-  "ink-quiet",
-  "ink-soft",
   "line-height-body",
   "line-height-reading",
   "manpu-bubble",

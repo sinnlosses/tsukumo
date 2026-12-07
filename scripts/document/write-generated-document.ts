@@ -1,4 +1,4 @@
-// 登録簿の生成の文書を、並びの順に書き直す（`pnpm run format` が打つ）。
+// 登録簿の生成物を、並びの順に書き直す（`pnpm run format` が打つ）。
 
 import { readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"

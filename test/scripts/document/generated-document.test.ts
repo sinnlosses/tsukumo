@@ -9,7 +9,7 @@ import { REPOSITORY_ROOT } from "../../../scripts/shared/repository-root.ts"
 
 const CRITERIA_PATH = "docs/architecture/display/block-criteria.md"
 
-describe("生成の文書の登録簿", () => {
+describe("生成物の登録簿", () => {
   it.each(GENERATED_DOCUMENTS)(
     "$name の書き先は、登録簿から書き直した内容と同じ（直すのは pnpm run format）",
     ({ targets }) => {
@@ -24,12 +24,13 @@ describe("生成の文書の登録簿", () => {
     },
   )
 
-  it("4つの生成物の書き先が欠けずに載っている", () => {
+  it("生成物の書き先が欠けずに載っている", () => {
     expect(GENERATED_DOCUMENTS.map(({ name }) => name)).toEqual([
       "figure-decision-table",
       "feature-edge",
       "plain-word",
       "document-index",
+      "theme-token-name",
     ])
     expect(registeredTargets().map(({ path }) => path)).toEqual(
       expect.arrayContaining([
@@ -38,6 +39,7 @@ describe("生成の文書の登録簿", () => {
         "docs/guide/overview.md",
         ...Object.values(PLAIN_WORD_TABLE_PATHS),
         "docs/architecture/adr.md",
+        "src/browser/features/report/renderer/theme-token-name-set.ts",
       ]),
     )
   })
