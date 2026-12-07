@@ -11,6 +11,7 @@ import { reportOutline, sectionLeaves } from "../../../../shared/report/report-o
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
 import type { ReportTask } from "../../../../shared/report/report-task.ts"
 import type { FigurePreference } from "../../../../shared/session/session-default.ts"
+import type { ReportCalledEvent } from "../../../../shared/session/session-event.ts"
 import { isToolUseId, type ToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import { WORK_PLAN_CLOSINGS } from "../../../../shared/session/work-plan.ts"
 import { REPORT_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
@@ -52,6 +53,8 @@ import { speechShape } from "./sdk-speech-tool.ts"
  * 入力は A2UI のカタログの部品の一覧 `components` だけで受ける。
  * 構造の規約に外れた一覧は、判定より先に `CallReview.judgeReportStructure` に渡し、差し戻すなら `VALIDATION_FAILED` の文を `isError` で返す。
  * 画像を持たない辿れない部品だけなら、渡さずに捨てて通す。
+ * 構造の検査は、届いた一覧の根を土台で埋めた根に替えて当てる（根で相方の欄を見る検査が、引き継いだ相方を見落とさないため）。
+ * 埋めた値の一覧そのものには当てない。根を書かない一覧では、それが土台の本文を引き継いだ一覧になるため。
  */
 export function reportTool(
   expressions: readonly ExpressionChoice[],
@@ -61,11 +64,7 @@ export function reportTool(
   figurePreference: FigurePreference,
 ) {
   const expressionNames = expressions.map((choice) => choice.name)
-  const answer = async (input: unknown) => {
-    const called = reportEvents(handlerToolUseId(), input, expressionNames).find(
-      (event) => event.kind === "report",
-    )
-    const report = called === undefined ? undefined : review.fillReport(called)
+  const answer = async (report?: ReportCalledEvent) => {
     const missing = (
       report === undefined ? ALL_REQUIRED_REPORT_FIELDS : requiredFieldsOf(report)
     ).filter((field) => report === undefined || !hasReportField(report, field))
@@ -108,53 +107,39 @@ export function reportTool(
     REPORT_TOOL_NAME,
     REPORT_TOOL_DESCRIPTION,
     a2uiInputShape(expressions, figurePreference),
-    async (rawInput) => {
-      const input = { ...rawInput, components: withInheritedRootProps(rawInput.components) }
-      const faults = a2uiStructureFaults(input.components)
+    async (input) => {
+      const called = reportEvents(handlerToolUseId(), input, expressionNames).find(
+        (event) => event.kind === "report",
+      )
+      const report = called === undefined ? undefined : review.fillReport(called)
+      const filledRoot = report === undefined ? undefined : reportRootOf(report)
+      const components = input.components.map((part) =>
+        filledRoot !== undefined && part.id === A2UI_ROOT_ID && part.component === "Report"
+          ? { ...filledRoot, ...part }
+          : part,
+      )
+      const faults = a2uiStructureFaults(components)
       const structure = faults.every((fault) => fault.kind === "unreferenced-component")
         ? { kind: "accepted" as const }
         : review.judgeReportStructure(faults)
       if (structure.kind === "rejected") {
         return { content: [{ type: "text" as const, text: structure.text }], isError: true }
       }
-      const dropped = unreferencedOnlyIds(input.components, faults)
+      const dropped = unreferencedOnlyIds(components, faults)
       if (dropped.length > 0) {
         review.noteDroppedParts(dropped)
-        return answer({
-          ...input,
-          components: input.components.filter((part) => !dropped.includes(part.id)),
-        })
+        return answer(
+          report === undefined
+            ? undefined
+            : {
+                ...report,
+                components: report.components.filter((part) => !dropped.includes(part.id)),
+              },
+        )
       }
-      return answer(input)
+      return answer(report)
     },
   )
-
-  /**
-   * 構造の検査を、届いた根に無い鍵を引き継いだあとの根の値で埋めた一覧に当てる（`pass` が描く値と同じ土台）。
-   * `keyFigures` と `favor` はイベントの欄として引き継ぐので、引き継いだときだけ根に埋める。
-   * 根で相方の欄を見る `keyFigureConditions` と `favorOptions` を、相方が無いと見誤らないため。
-   */
-  function withInheritedRootProps<Part extends { readonly id: string; readonly component: string }>(
-    components: readonly Part[],
-  ): readonly Part[] {
-    const called = reportEvents(handlerToolUseId(), { components }, expressionNames).find(
-      (event) => event.kind === "report",
-    )
-    const filled = called === undefined ? undefined : review.fillReport(called)
-    const filledRoot = filled === undefined ? undefined : reportRootOf(filled)
-    if (filled === undefined || filledRoot === undefined) {
-      return components
-    }
-    const eventFields = {
-      ...(filled.inheritedFields.includes("keyFigures") ? { keyFigures: filled.keyFigures } : {}),
-      ...(filled.inheritedFields.includes("favor") ? { favor: filled.favor } : {}),
-    }
-    return components.map((part) =>
-      part.id === A2UI_ROOT_ID && part.component === "Report"
-        ? { ...filledRoot, ...part, ...eventFields }
-        : part,
-    )
-  }
 }
 
 /**

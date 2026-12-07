@@ -144,3 +144,4 @@
 | `docs/architecture/adr/0116-count-ledger-floor-generated-by-format.md`               | 規約テストの件数の台帳は台帳ごとの基底値1つを `format` が下げ、上方修正は登録簿の理由行で足す                         | 採用                                                                   |
 | `docs/architecture/adr/0117-report-figure-leaf-direct-in-question.md`                | 質問の添え書きの図も内容部品で直接描き、図の部品を Markdown に変換する経路を廃止する                                  | 採用                                                                   |
 | `docs/architecture/adr/0118-remembered-setting-table-derivation.md`                  | 覚える設定の3組は組の厳密なスキーマと既定値を正典にし、型・契約の入力・保存の読みをそこから導出する                   | 採用                                                                   |
+| `docs/architecture/adr/0119-report-inheritance-root-merge.md`                        | `report` の差し戻しのあとの継承は根の props の併合に一本化し、最上位の欄は引き継いだ欄の分だけ土台から写す            | 採用                                                                   |

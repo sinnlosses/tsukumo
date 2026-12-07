@@ -101,8 +101,6 @@ type ReportRoot = Extract<ReportCalledEvent["components"][number], { readonly co
 type RootInheritance =
   /** 出し直しの根に無く、土台の根に在れば写す。 */
   | "copy"
-  /** イベントの欄として引き継ぎ、根へは写さない。 */
-  | "event-field"
   /** `figure` と `figureNone` の2つを、出し直しの根がどちらも持たないときだけ写す。`figure` は指す ID の部品が今回の一覧に在るときだけ。 */
   | "figure-frame"
   /** 出し直しの根に無ければ写し、`blocks` は今回の一覧に在る ID だけに絞る。 */
@@ -114,30 +112,53 @@ const ROOT_INHERITANCE = {
   id: "resent-only",
   component: "resent-only",
   children: "resent-only",
-  task: "event-field",
-  workPlanClosing: "event-field",
-  conclusion: "event-field",
-  keyFigures: "event-field",
+  task: "copy",
+  workPlanClosing: "copy",
+  conclusion: "copy",
+  keyFigures: "copy",
   keyFigureConditions: "copy",
   workDone: "copy",
   notDone: "copy",
   figure: "figure-frame",
   figureNone: "figure-frame",
   retrospective: "retrospective",
-  favor: "event-field",
+  favor: "copy",
   favorOptions: "copy",
-  checks: "event-field",
+  checks: "copy",
   sources: "copy",
   terms: "copy",
-  title: "event-field",
-  sessionSummary: "event-field",
-  sessionRemaining: "event-field",
-  continueRequest: "event-field",
+  title: "copy",
+  sessionSummary: "copy",
+  sessionRemaining: "copy",
+  continueRequest: "copy",
   nextSteps: "copy",
-  closing: "event-field",
-  waitingLine: "event-field",
+  closing: "copy",
+  waitingLine: "copy",
   defs: "copy",
 } as const satisfies Record<keyof ReportRoot, RootInheritance>
+
+/** 引数の欄を引き継いだとき、土台のイベントから一緒に写す最上位の欄。 */
+const INHERITED_EVENT_KEYS = {
+  task: ["task"],
+  workPlanClosing: ["workPlanClosing"],
+  conclusion: ["conclusion", "conclusionSentenceChars", "conclusionFirstSentence"],
+  keyFigures: ["keyFigures"],
+  favor: ["favor"],
+  checks: ["checks"],
+  title: ["title"],
+  sessionSummary: ["sessionSummary"],
+  sessionRemaining: ["sessionRemaining"],
+  closing: ["closing"],
+  waitingLine: ["waitingLine"],
+  continueRequest: [],
+  keyFigureConditions: [],
+  workDone: [],
+  figure: [],
+  sections: [],
+  body: [],
+  retrospective: [],
+  nextSteps: [],
+} as const satisfies Record<ReportArgumentField, readonly (keyof ReportCalledEvent)[]>
 
 /** 根の `Report` の props。部品の一覧が根を持たなければ undefined。 */
 export function reportRootOf(report: ReportCalledEvent) {
@@ -158,7 +179,6 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
     ),
   )
   const fromBody = BODY_FIELDS.some((field) => fields.has(field)) ? base : event
-  const from = (field: ReportArgumentField): ReportCalledEvent => (fields.has(field) ? base : event)
   const eventRoot = reportRootOf(event)
   const baseRoot = reportRootOf(base)
   const rootProps =
@@ -172,23 +192,14 @@ function inherited(event: ReportCalledEvent, base: ReportCalledEvent): ReportCal
       : event.components.map((part) => (part === eventRoot ? { ...part, ...rootProps } : part))
   return {
     ...event,
+    ...pick(
+      base,
+      [...fields].flatMap((field) => INHERITED_EVENT_KEYS[field]),
+    ),
     inheritedFields: keepsFigure ? [...fields, "figure"] : [...fields],
-    task: from("task").task,
-    workPlanClosing: from("workPlanClosing").workPlanClosing,
-    conclusion: from("conclusion").conclusion,
-    conclusionSentenceChars: from("conclusion").conclusionSentenceChars,
-    conclusionFirstSentence: from("conclusion").conclusionFirstSentence,
-    keyFigures: from("keyFigures").keyFigures,
     droppedCount: fromBody.droppedCount,
     brokenFenceCount: fromBody.brokenFenceCount,
     components,
-    favor: from("favor").favor,
-    checks: from("checks").checks,
-    title: from("title").title,
-    sessionSummary: from("sessionSummary").sessionSummary,
-    sessionRemaining: from("sessionRemaining").sessionRemaining,
-    closing: from("closing").closing,
-    waitingLine: from("waitingLine").waitingLine,
   }
 }
 

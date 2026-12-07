@@ -115,6 +115,118 @@ describe("ReportInheritance", () => {
     })
   })
 
+  describe("最上位の欄", () => {
+    type Values = Partial<Omit<ReportCalledEvent, "kind">>
+    const speech = (text: string) => ({ kind: "speech", text, expression: "default" }) as const
+    const figures = (value: string) =>
+      ["1", "2", "3"].map((suffix) => ({
+        before: "",
+        value: `${value}${suffix}`,
+        total: "",
+        label: "架空の数",
+        series: [],
+        better: "" as const,
+        target: "",
+        targetGap: "",
+        change: "",
+      }))
+    const taskOf = (name: string) =>
+      ({ kind: "task", id: "T-1", name, outcome: "stopped", genre: "unspecified" }) as const
+
+    it.each([
+      {
+        field: "task",
+        base: { task: taskOf("架空の土台の作業") },
+        empty: { task: { kind: "none" } },
+        resent: { task: taskOf("架空の直した作業") },
+      },
+      {
+        field: "workPlanClosing",
+        base: { workPlanClosing: "stopped" },
+        empty: { workPlanClosing: "none" },
+        resent: { workPlanClosing: "finished" },
+      },
+      {
+        field: "conclusion",
+        base: {
+          conclusion: "架空の土台の結論",
+          conclusionSentenceChars: [3, 4],
+          conclusionFirstSentence: "架空の土台の一文",
+        },
+        empty: { conclusion: "", conclusionSentenceChars: [], conclusionFirstSentence: "" },
+        resent: {
+          conclusion: "架空の直した結論",
+          conclusionSentenceChars: [8],
+          conclusionFirstSentence: "架空の直した一文",
+        },
+      },
+      {
+        field: "keyFigures",
+        base: { keyFigures: figures("10") },
+        empty: { keyFigures: [] },
+        resent: { keyFigures: figures("20") },
+      },
+      {
+        field: "favor",
+        base: { favor: "架空の土台のお願い" },
+        empty: { favor: "" },
+        resent: { favor: "架空の直したお願い" },
+      },
+      {
+        field: "checks",
+        base: { checks: [CHECK] },
+        empty: { checks: [] },
+        resent: { checks: [{ ...CHECK, label: "架空の直した検査" }] },
+      },
+      {
+        field: "title",
+        base: { title: "架空の土台の題" },
+        empty: { title: "" },
+        resent: { title: "架空の直した題" },
+      },
+      {
+        field: "sessionSummary",
+        base: { sessionSummary: "架空の土台の要約" },
+        empty: { sessionSummary: undefined },
+        resent: { sessionSummary: "架空の直した要約" },
+      },
+      {
+        field: "sessionRemaining",
+        base: { sessionRemaining: { kind: "remaining", text: "架空の土台の残り" } },
+        empty: { sessionRemaining: { kind: "none" } },
+        resent: { sessionRemaining: { kind: "remaining", text: "架空の直した残り" } },
+      },
+      {
+        field: "closing",
+        base: { closing: speech("架空の土台の締め") },
+        empty: { closing: { kind: "none" } },
+        resent: { closing: speech("架空の直した締め") },
+      },
+      {
+        field: "waitingLine",
+        base: { waitingLine: speech("架空の土台の一言") },
+        empty: { waitingLine: { kind: "none" } },
+        resent: { waitingLine: speech("架空の直した一言") },
+      },
+    ] satisfies readonly {
+      readonly field: ReportArgumentField
+      readonly base: Values
+      readonly empty: Values
+      readonly resent: Values
+    }[])(
+      "$field は、省けば土台の値、空の値を渡せば空、値を渡せば渡した値になる",
+      ({ field, base, empty, resent }) => {
+        const inheritance = createReportInheritance()
+        inheritance.pass(called("toolu_r1", [field], base))
+        inheritance.pass(finished("toolu_r1", true))
+
+        expect(inheritance.fill(called("toolu_r2", []))).toMatchObject(base)
+        expect(inheritance.fill(called("toolu_r2", [field], empty))).toMatchObject(empty)
+        expect(inheritance.fill(called("toolu_r2", [field], resent))).toMatchObject(resent)
+      },
+    )
+  })
+
   describe("本文の欄（sections・body・figure）", () => {
     const COMPONENTS = [
       { id: "p", component: "Paragraph", text: "架空の文。", fold: "", aside: "" },
@@ -374,6 +486,8 @@ describe("ReportInheritance", () => {
       },
       { field: "terms", props: { terms: [{ term: "架空の語", note: "架空の注" }] } },
       { field: "defs", props: { defs: { total: "1 + 2" } } },
+      { field: "conclusion", props: { conclusion: ["架空の差し戻された結論"] } },
+      { field: "checks", props: { checks: [{ ...CHECK, supports: ["s1"] }] } },
     ] satisfies readonly { readonly field: string; readonly props: RootProps }[])(
       "$field を省いた出し直しは、根の $field を差し戻した値で埋める",
       ({ props }) => {

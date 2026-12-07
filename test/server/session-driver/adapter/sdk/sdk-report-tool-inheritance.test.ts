@@ -282,6 +282,50 @@ describe("report の差し戻しのあとの出し直し", () => {
     expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
   })
 
+  it("差し戻しのあと節を減らして checks を省くと、引き継いだ checks の supports が辿れず構造の検査で差し戻す", async () => {
+    const live = session()
+    const check = {
+      status: "ok",
+      label: "架空の検査",
+      figure: "",
+      command: "",
+      detail: "",
+      howToVerify: "",
+      supports: ["s2"],
+    }
+
+    await live.call({
+      ...VIOLATING,
+      checks: [check],
+      sections: [
+        { blocks: [{ kind: "text", text: "架空の本文。" }] },
+        { blocks: [{ kind: "text", text: "架空の根拠。" }] },
+      ],
+    })
+    const resent = await live.call({ conclusion: ["架空の直した結論"] })
+
+    expect(resent.reply).toMatchObject({
+      isError: true,
+      text: expect.stringContaining("supports"),
+    })
+    expect(resent.drawn).toBeUndefined()
+  })
+
+  it("差し戻しのあと根を書かない一覧を出し直すと、土台の本文を引き継がず構造の検査で差し戻す", async () => {
+    const live = session()
+
+    await live.call(VIOLATING)
+    const resent = await live.callInput({
+      components: [{ id: "p", component: "Paragraph", text: "架空の文。" }],
+    })
+
+    expect(resent.reply).toMatchObject({
+      isError: true,
+      text: expect.stringContaining("root"),
+    })
+    expect(resent.drawn).toBeUndefined()
+  })
+
   it("空の値を渡した欄は引き継がずに上書きする", async () => {
     const live = session()
 
