@@ -160,7 +160,7 @@ function CurrentWorkPlanSpan(props: { readonly span: CurrentWorkPlanSpan }): Rea
   )
 }
 
-/** ワークプランの段1つ。済んだ・今・残りの見分けは頭の丸（✓ / 差し色の番号 / 番号）が持ち、枠と地は補助。 */
+/** ワークプランのフェーズ1つ。済んだ・今・残りの見分けは頭の丸（✓ / 差し色の番号 / 番号）が持ち、枠と地は補助。 */
 function CurrentWorkPlanPhase(props: { readonly phase: CurrentWorkPlanPhase }): ReactElement {
   const { phase } = props
   return (

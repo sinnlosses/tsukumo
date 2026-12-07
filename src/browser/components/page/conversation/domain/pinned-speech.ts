@@ -62,7 +62,7 @@ export function resolvePinnedSpeech(
   return speechesOfTurn(viewed.turnId)?.[viewed.index]
 }
 
-/** いまの記録の並びから、留めるときに控える {@link PinAnchor} を作る。 */
+/** いまの記録の並びから、留めるときに記録する {@link PinAnchor} を作る。 */
 export function pinAnchorOf(turns: readonly TurnSpeech[], viewedTurn: ViewedTurn): PinAnchor {
   const newest = turns.at(-1)
   return {

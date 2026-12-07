@@ -7,7 +7,7 @@
 // - 突き合わせの外に残った本文・質問の記録（書きかけの本文など）は、ステップの順に末尾へ並べる
 // - 失敗・中断の表示は、`turn-failure`・`turn-interrupted` の記録の位置に置く
 //
-// 最終レポートがあるやり取りは、最終レポートより前の段の札・セリフ・補足の投稿・質問の記録・本文を、最終レポートの上の「作業の経過」1つに畳む。
+// 最終レポートがあるやり取りは、最終レポートより前のフェーズの札・セリフ・補足の投稿・質問の記録・本文を、最終レポートの上の「作業の経過」1つに畳む。
 // 依頼の投稿と、最終レポートより後ろの行は畳まない。
 
 import type { TurnFailure } from "../../../../../../../shared/session-driver/turn-failure.ts"
@@ -33,7 +33,7 @@ export type ProgressItem =
   | { readonly kind: "body"; readonly step: MainViewStep }
   | { readonly kind: "question"; readonly entry: MainViewQuestion }
 
-/** 流れの最上位に並べる1件。段の札は「作業の経過」の中にだけ入る。 */
+/** 流れの最上位に並べる1件。フェーズの札は「作業の経過」の中にだけ入る。 */
 export type StreamItem =
   | {
       readonly kind: "failure"
@@ -53,7 +53,7 @@ export type FailureEnding =
 
 /**
  * 記録から導けた、残ったもの。導けない項目は持たない。
- * `phases` は済んだ段の数 `done`・段の数 `total`・止めた段の名前 `stopped`（並列の段は「・」でつなぐ。全部済んでいれば持たない）。
+ * `phases` は済んだフェーズの数 `done`・フェーズの数 `total`・止めたフェーズの名前 `stopped`（並列のフェーズは「・」でつなぐ。全部済んでいれば持たない）。
  * `files` は書き換えたファイルの数と、最初の1件のファイル名。
  */
 export type FailureRemains = {
@@ -222,7 +222,7 @@ export function streamGroupsOf(items: readonly StreamItem[]): readonly StreamGro
   })
 }
 
-/** 「作業の経過」の `<summary>` に出す字。件数・段ごとの所要は `progressFoldSummary` が組む。 */
+/** 「作業の経過」の `<summary>` に出す字。件数・フェーズごとの所要は `progressFoldSummary` が組む。 */
 export function foldSummaryOf(items: readonly ProgressItem[]): string {
   return `作業の${progressFoldSummary(items.flatMap(entryOf))}`
 }

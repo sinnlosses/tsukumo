@@ -8,7 +8,7 @@ import { Markdown } from "../../../../../src/browser/features/report/renderer/ma
 
 const parsed = vi.hoisted(() => ({ count: 0 }))
 
-// remark の段は parse のあとに、描くたびに取り付けられる。取り付けの回数が parse の回数になる。
+// remark のフェーズは parse のあとに、描くたびに取り付けられる。取り付けの回数が parse の回数になる。
 vi.mock("remark-gfm", async (importOriginal) => {
   const original = await importOriginal<{ default: typeof remarkGfm }>()
   return {

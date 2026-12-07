@@ -267,7 +267,7 @@ export async function openRoom(
     if (UPDATE_EXPECTED) {
       await page.screenshot({ path: path.join(outDir, `${options.scenario}.png`) })
     }
-    // 両方を書いてから比べる（先の比べで落ちると、控えに前の回の成果物が混ざる）。
+    // 両方を書いてから比べる（先の比べで落ちると、記録に前の回の成果物が混ざる）。
     const texts = {
       dom: writeArtifact(options.scenario, "dom", dom, replacements, outDir),
       messages: writeArtifact(
@@ -387,7 +387,7 @@ export async function openRoom(
   }
 }
 
-/** 食い違いで落ちた回だけ、残した成果物の置き場へスクリーンショットを足して投げ直す。 */
+/** 食い違いで落ちた回だけ、残した成果物の保存先へスクリーンショットを足して投げ直す。 */
 async function shootOnMismatch(page: Page, scenario: string, match: () => void): Promise<void> {
   try {
     match()

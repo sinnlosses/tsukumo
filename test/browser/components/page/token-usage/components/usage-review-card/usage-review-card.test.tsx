@@ -137,7 +137,7 @@ describe("UsageReviewCard（見直し中）", () => {
     stages: FIXTURE_STAGES,
   }
 
-  it("段の印は済 / 進行中 / 未着手で分かれ、数はモデル・キャッシュ・ツールの3段だけに出る", () => {
+  it("フェーズの印は済 / 進行中 / 未着手で分かれ、数はモデル・キャッシュ・ツールの3フェーズだけに出る", () => {
     const { container, getByText } = render(<UsageReviewCard review={runningReview} />)
 
     const marks = [...container.querySelectorAll(".usage-review-stage-mark")].map(

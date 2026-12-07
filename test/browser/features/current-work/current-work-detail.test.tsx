@@ -39,7 +39,7 @@ function listLines(selector: string): (string | null)[] {
   return [...workList().querySelectorAll(selector)].map((node) => node.textContent)
 }
 
-/** 手順の行を「印 名前」で読む（実行中は破線の輪のアイコン、済みはチェックのアイコン）。段の小見出しも並べる。 */
+/** 手順の行を「印 名前」で読む（実行中は破線の輪のアイコン、済みはチェックのアイコン）。フェーズの小見出しも並べる。 */
 function stepLines(): (string | null)[] {
   return [
     ...workList().querySelectorAll(
@@ -54,7 +54,7 @@ function stepLines(): (string | null)[] {
   })
 }
 
-describe("いまの作業（押すと開く依頼の手順の一覧）。語・要約・段の出し分けは hooks/use-current-work.test.ts", () => {
+describe("いまの作業（押すと開く依頼の手順の一覧）。語・要約・フェーズの出し分けは hooks/use-current-work.test.ts", () => {
   it("依頼が一度も無ければ、開くと「まだ依頼が無い」と出る", () => {
     renderCurrentWork()
 
@@ -152,7 +152,7 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
   })
 
   describe("ワークプラン（work_plan）", () => {
-    const PHASES = ["架空の段A", "架空の段B", "架空の段C"]
+    const PHASES = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"]
     const PLANNED_RECORDS = [
       requestRecord(),
       workPlanRecord({ phases: PHASES, current: 0 }),
@@ -166,7 +166,7 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
       toolRecord({ toolUseId: "toolu_b", name: "Bash", input: { command: "echo b" } }),
     ]
 
-    it("飛ばした段は「/」と取り消し線の class を持ち、済んだ段は「✓」のまま", () => {
+    it("飛ばしたフェーズは「/」と取り消し線の class を持ち、済んだフェーズは「✓」のまま", () => {
       renderCurrentWork({
         turn: { kind: "running", startedAt: 0 },
         records: [
@@ -175,7 +175,7 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
             phases: PHASES,
             current: 2,
             phaseSummary: "架空のまとめ。",
-            skippedPhases: ["架空の段A"],
+            skippedPhases: ["架空のフェーズA"],
           }),
         ],
       })
@@ -184,27 +184,31 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
 
       const phases = [...workList().querySelectorAll(".current-work-plan li")]
       expect(phases.map((phase) => phase.textContent)).toEqual([
-        "/架空の段A",
-        "✓架空の段B",
-        "3架空の段C",
+        "/架空のフェーズA",
+        "✓架空のフェーズB",
+        "3架空のフェーズC",
       ])
       expect(
         phases.map((phase) => phase.className.includes("current-work-plan-phase-skipped")),
       ).toEqual([true, false, false])
     })
 
-    it("一覧の頭に全部の段が ✓・番号で並び、手順は始まったときの段ごとに区切られる", () => {
+    it("一覧の頭に全部のフェーズが ✓・番号で並び、手順は始まったときのフェーズごとに区切られる", () => {
       renderCurrentWork({ turn: { kind: "running", startedAt: 0 }, records: PLANNED_RECORDS })
 
       fireEvent.click(workToggle())
 
       expect(within(workList()).getByText("この依頼のワークプラン")).not.toBeNull()
-      expect(listLines(".current-work-plan li")).toEqual(["✓架空の段A", "2架空の段B", "3架空の段C"])
+      expect(listLines(".current-work-plan li")).toEqual([
+        "✓架空のフェーズA",
+        "2架空のフェーズB",
+        "3架空のフェーズC",
+      ])
       expect(workList().querySelector(".current-work-plan-span-name")).toBeNull()
       expect(stepLines()).toEqual([
-        "2/3 架空の段B",
+        "2/3 架空のフェーズB",
         "… Bash: echo b",
-        "1/3 架空の段A",
+        "1/3 架空のフェーズA",
         "✓ Read: /tmp/a.txt（0秒）",
       ])
     })
@@ -215,7 +219,7 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
         records: [
           requestRecord(),
           workPlanRecord({
-            phases: ["架空の計画", "架空の段A", "架空の段B", "架空の受け入れ"],
+            phases: ["架空の計画", "架空のフェーズA", "架空のフェーズB", "架空のレビュー"],
             current: 1,
             delegatedRange: { kind: "range", first: 1, count: 2 },
           }),
@@ -231,16 +235,16 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
         ]),
       ).toEqual([
         ["前", ["✓架空の計画"]],
-        ["本", ["1架空の段A", "2架空の段B"]],
-        ["後", ["1架空の受け入れ"]],
+        ["本", ["1架空のフェーズA", "2架空のフェーズB"]],
+        ["後", ["1架空のレビュー"]],
       ])
       expect(workList().querySelector(".current-work-plan-span-current")?.textContent).toBe("本")
     })
 
-    it("同じ段の手順は隣どうしで1まとまりになり、段が戻れば別のまとまりになる", () => {
+    it("同じフェーズの手順は隣どうしで1まとまりになり、フェーズが戻れば別のまとまりになる", () => {
       const bash = (id: string) =>
         toolRecord({ toolUseId: id, name: "Bash", input: { command: `echo ${id}` } })
-      const phases = ["架空の段A", "架空の段B"]
+      const phases = ["架空のフェーズA", "架空のフェーズB"]
       renderCurrentWork({
         turn: { kind: "running", startedAt: 0 },
         records: [
@@ -259,11 +263,11 @@ describe("いまの作業（押すと開く依頼の手順の一覧）。語・�
       fireEvent.click(workToggle())
 
       expect(stepLines()).toEqual([
-        "1/2 架空の段A",
+        "1/2 架空のフェーズA",
         "… Bash: echo t4",
-        "2/2 架空の段B",
+        "2/2 架空のフェーズB",
         "… Bash: echo t3",
-        "1/2 架空の段A",
+        "1/2 架空のフェーズA",
         "… Bash: echo t2",
         "… Bash: echo t1",
         "… Bash: echo t0",

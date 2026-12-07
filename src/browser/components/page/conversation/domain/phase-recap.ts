@@ -1,4 +1,4 @@
-// ワークプランの記録の並び（止めて再開した依頼をまたいでつないだもの）から、段ごとの所要と段のまとめを引く決まり。
+// ワークプランの記録の並び（止めて再開した依頼をまたいでつないだもの）から、フェーズごとの所要とフェーズのまとめを引く決まり。
 
 import { phaseDurationOf } from "../../../../../shared/session/phase-duration.ts"
 import type { RecordTime } from "../../../../../shared/session/session-record.ts"
@@ -8,15 +8,15 @@ import type { WorkPlanTrail } from "../../../../../shared/session/work-plan-trai
 import { type LatestWorkPlan, plannedPhasesOf } from "../../../../../shared/session/work-plan.ts"
 import type { MeasuredTime } from "../../../../../shared/utils/elapsed-time.ts"
 
-/** 段1つの所要（{@link phaseDurationOf}）と段のまとめ（無ければ空の文字列）。 */
+/** フェーズ1つの所要（{@link phaseDurationOf}）とフェーズのまとめ（無ければ空の文字列）。 */
 export type PhaseRecap = {
   readonly duration: MeasuredTime
   readonly summary: string
 }
 
 /**
- * 記録の並び `trail` から、今の依頼の最後の段の並びの段の `key` ごとの {@link PhaseRecap}。
- * まとめは引き継いだ区間の記録も含めて隣どうしの記録を {@link shiftedPhaseOf} に通して済んだ段に載せ、同じ段が2回済めば後のまとめ。
+ * 記録の並び `trail` から、今の依頼の最後のフェーズの並びのフェーズの `key` ごとの {@link PhaseRecap}。
+ * まとめは引き継いだ区間の記録も含めて隣どうしの記録を {@link shiftedPhaseOf} に通して済んだフェーズに載せ、同じフェーズが2回済めば後のまとめ。
  */
 export function phaseRecapsOf(
   trail: WorkPlanTrail,

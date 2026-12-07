@@ -75,7 +75,7 @@ test.describe("進み具合のプログレスバー", () => {
 
     await strip.getByRole("button", { name: /^手順 \d+件$/ }).click()
 
-    // 面を描く場所は Astryx の層が決めるので、帯の中ではなくページから引く。置き場所は開いて測ってから決まるので、そろうまで待つ。
+    // 面を描く場所は Astryx の層が決めるので、帯の中ではなくページから引く。位置は開いて測ってから決まるので、そろうまで待つ。
     const list = room.page.getByRole("region", { name: "依頼の手順" })
     await expect(list).toBeVisible()
     const stripBox = await boxOf(strip)

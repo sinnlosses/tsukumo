@@ -90,7 +90,7 @@ describe("タスクのモーダルの閉じたタスクの一言", () => {
   })
 })
 
-describe("タスクのモーダルの置き場所（Beads 方式）", () => {
+describe("タスクのモーダルの保存先（Beads 方式）", () => {
   it("external_ref の URL を情報の表の Issue の行に出し、操作の帯の「Issue を開く」で新しいタブに開く", () => {
     renderBoard(beadsTask({ kind: "issue", url: ISSUE_URL }))
 
@@ -101,7 +101,7 @@ describe("タスクのモーダルの置き場所（Beads 方式）", () => {
     expect(open.getAttribute("target")).toBe("_blank")
   })
 
-  it("置き場所の無い課題は、置き場所の行も開くボタンも出さない", () => {
+  it("保存先の無い課題は、保存先の行も開くボタンも出さない", () => {
     renderBoard(beadsTask({ kind: "none" }))
 
     expect(screen.queryByText("Issue")).toBeNull()

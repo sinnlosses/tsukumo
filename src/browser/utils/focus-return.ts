@@ -1,5 +1,5 @@
 // モーダルを閉じたあと、フォーカスを開いた口へ戻す。
-// 開いた口は開く時点で控え、閉じたときに取れなければ画面ごとに決まった口へ戻す。
+// 開いた口は開く時点で記録し、閉じたときに取れなければ画面ごとに決まった口へ戻す。
 
 /** いまフォーカスのある要素。どこにも無い（body・html・null）なら undefined。 */
 export function focusedElement(): HTMLElement | undefined {
@@ -16,7 +16,7 @@ export function focusedElement(): HTMLElement | undefined {
 
 /**
  * 押した開く口へ、開く前にフォーカスを置く。
- * WebKit はクリック・タップでボタンにフォーカスを移さないので、置かないと開く時点の activeElement を控える側が口を取り違える。
+ * WebKit はクリック・タップでボタンにフォーカスを移さないので、置かないと開く時点の activeElement を記録する側が口を取り違える。
  */
 export function focusPressedOpener(opener: HTMLElement): void {
   opener.focus({ preventScroll: true })

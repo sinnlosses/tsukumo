@@ -31,14 +31,14 @@ import { draftPendingOf, NO_DRAFT_PENDING } from "./a2ui-draft-pending.ts"
 /**
  * 草稿の出どころ。
  * `writing` は引数をいま書いている途中か（真のあいだ、届いていない部品を骨組みにし、根が届く前から紙を出す）。
- * `imageSource` は画像の取り出し元。置き場に置く前の草稿は `pending`。
+ * `imageSource` は画像の取り出し元。格納先に置く前の草稿は `pending`。
  */
 export type DraftSource = {
   readonly writing: boolean
   readonly imageSource: ReportImageSource
 }
 
-/** 草稿は段ごとの所要時間も変更したファイルも持たない。 */
+/** 草稿はフェーズごとの所要時間も変更したファイルも持たない。 */
 const NO_SURFACE_STATUS = {
   phaseTimes: { kind: "none" },
   changedFiles: { kind: "none" },

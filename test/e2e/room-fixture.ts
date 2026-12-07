@@ -10,7 +10,7 @@ type RoomFixtures = {
   readonly run: ScenarioRun
 }
 
-// openRoom の後始末は、積んだ順の逆に走らせる前提（コンテキスト → tsukumo → 一時のディレクトリ）
+// openRoom の後始末は、登録した順の逆に走らせる前提（コンテキスト → tsukumo → 一時のディレクトリ）
 export const test = base.extend<RoomFixtures>({
   run: async ({ browser }, use, testInfo) => {
     const cleanups: (() => Promise<void>)[] = []

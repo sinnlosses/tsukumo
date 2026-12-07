@@ -1,5 +1,5 @@
 /* サイドシート。値は見本 `docs/history/mockup/sidebar-task-board-2026-11-16/side.css` の `body[data-refine="2"] .sh`（幅 480px・角 16px・頭の帯・詳細の余白 8px 20px 20px）を `theme.css` のトークンに写したもの。
-   幅と高さは置き場（`conversation-layout.module.css` の `.layout-sheet`）が決め、ここは置き場いっぱいに広がる。 */
+   幅と高さは配置先（`conversation-layout.module.css` の `.layout-sheet`）が決め、ここは配置先いっぱいに広がる。 */
 .task-sheet-face {
   box-sizing: border-box;
   width: 100%;

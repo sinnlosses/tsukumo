@@ -6,7 +6,7 @@
 .step-heading {
   letter-spacing: 0.08em;
 }
-/* 済んだフェーズの控えの所要（と飛ばした印）。1行の右端へ寄せる。 */
+/* 済んだフェーズの記録の所要（と飛ばした印）。1行の右端へ寄せる。 */
 .step-heading-time {
   float: right;
 }

@@ -1,4 +1,4 @@
-/* 「手順」を押すと出る依頼全体の詳細の中身。器は `ui/` の `Popover` で、置き場所と幅は帯を測って決める（`useWorkStripStepsPop`）。
+/* 「手順」を押すと出る依頼全体の詳細の中身。器は `ui/` の `Popover` で、位置と幅は帯を測って決める（`useWorkStripStepsPop`）。
    高さはビューポートに収めて超えたら中身の中で転がし、頭と目安の残りはその中で貼り付く。 */
 .work-strip-steps {
   box-sizing: border-box;

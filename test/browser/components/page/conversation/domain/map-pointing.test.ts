@@ -46,7 +46,7 @@ describe("pointedBoxIdsBetween", () => {
     expect(pointedBoxIdsBetween(INITIAL_SESSION_STATE, next)).toEqual(["deep/box"])
   })
 
-  it("前に積まれていた記録と、inline code の中の印は拾わない", () => {
+  it("前に登録されていた記録と、inline code の中の印は拾わない", () => {
     const old = speechRecord({ text: "{{map: old/box}}" })
     const previous = withRecords(old)
     const next = withRecords(old, speechRecord({ text: "`{{map: in/code}}` と {{map: fresh}}" }))

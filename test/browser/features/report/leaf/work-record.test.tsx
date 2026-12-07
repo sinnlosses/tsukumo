@@ -32,14 +32,14 @@ const CHANGED = changedFilesView({
 const TIMES = phaseTimesView([
   {
     kind: "phase",
-    label: "1/2 架空の段A",
+    label: "1/2 架空のフェーズA",
     start: { kind: "known", milliseconds: 0 },
     duration: { kind: "known", milliseconds: 20_000 },
     absence: "none",
   },
   {
     kind: "phase",
-    label: "2/2 架空の段B",
+    label: "2/2 架空のフェーズB",
     start: { kind: "known", milliseconds: 20_000 },
     duration: { kind: "known", milliseconds: 10_000 },
     absence: "none",
@@ -160,7 +160,7 @@ describe("作業の記録", () => {
     expect(screen.getByText("確かめ方: 架空の画面を開く")).toBeTruthy()
   })
 
-  it("段が届いたレポートは札を表示名と件数で並べ、コマンドの検証の行は重ねて出さない", () => {
+  it("フェーズが届いたレポートは札を表示名と件数で並べ、コマンドの検証の行は重ねて出さない", () => {
     const { container } = render(
       <HeadRegion
         head={head({
@@ -173,7 +173,7 @@ describe("作業の記録", () => {
                 { name: "typecheck", result: "passed", count: { kind: "none" } },
                 { name: "format:check", result: "carried", count: { kind: "none" } },
                 { name: "test", result: "passed", count: { kind: "counted", tests: 3152 } },
-                { name: "架空の段", result: "failed", count: { kind: "none" } },
+                { name: "架空のフェーズ", result: "failed", count: { kind: "none" } },
                 { name: "test:e2e", result: "passed", count: { kind: "counted", tests: 71 } },
               ],
             },
@@ -183,7 +183,7 @@ describe("作業の記録", () => {
     )
 
     const tags = [...container.querySelectorAll("ul > li")].map((li) => li.textContent)
-    expect(tags).toEqual(["型検査", "整形", "単体3,152", "架空の段", "E2E71"])
+    expect(tags).toEqual(["型検査", "整形", "単体3,152", "架空のフェーズ", "E2E71"])
     expect(screen.getByText("架空の検証（3件）")).toBeTruthy()
     expect(screen.queryByText("架空のコマンドの検証")).toBeNull()
   })
@@ -208,7 +208,7 @@ describe("作業の記録", () => {
         drift,
       }) as const
 
-    it("drift があり段 architecture-map があるときだけ、ずれのエッジの行が出る", () => {
+    it("drift がありフェーズ architecture-map があるときだけ、ずれのエッジの行が出る", () => {
       render(
         <HeadRegion
           head={head({
@@ -238,7 +238,7 @@ describe("作業の記録", () => {
     })
   })
 
-  it("段が届いても、落ちた・確かめていないコマンドの検証の行は隠さない", () => {
+  it("フェーズが届いても、落ちた・確かめていないコマンドの検証の行は隠さない", () => {
     const checks: ReportChecksView = {
       kind: "checks",
       summary: {
@@ -280,7 +280,7 @@ describe("作業の記録", () => {
     expect(screen.getByText("架空の別コマンド")).toBeTruthy()
   })
 
-  it("段が届かないレポートはコマンドの検証の行も今のまま出す", () => {
+  it("フェーズが届かないレポートはコマンドの検証の行も今のまま出す", () => {
     const { container } = render(<HeadRegion head={head({ checks: CHECKS })} />)
 
     expect(container.querySelector("ul")).toBeNull()

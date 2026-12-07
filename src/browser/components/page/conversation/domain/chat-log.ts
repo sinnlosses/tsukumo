@@ -12,7 +12,7 @@ import {
 /**
  * 会話のログ1件。話したのがどちらかと文面、話した時刻を持つ。
  * `expression` はキャラクターの側にだけ付く（話者の印に使う）。
- * 利用者の側は代わりに、添えた画像の控え（`images`。添えていなければ空）を持つ。
+ * 利用者の側は代わりに、添えた画像のコピー（`images`。添えていなければ空）を持つ。
  */
 export type ChatLogEntry =
   | {
@@ -110,7 +110,7 @@ export type EntryDay =
   | { readonly kind: "restored" }
   | { readonly kind: "date"; readonly date: Temporal.PlainDate }
 
-/** {@link chatLogRows} の途中の姿（積んだ行と、1つ前の発言の日）。 */
+/** {@link chatLogRows} の途中の姿（登録した行と、1つ前の発言の日）。 */
 type RowsInProgress = {
   readonly rows: readonly ChatLogRow[]
   readonly previous: EntryDay

@@ -1,6 +1,6 @@
 // 入力欄の素の `<textarea>` の面。
 // 元に戻す履歴はブラウザが要素ごとに持つ。
-// 外からの書き換えは、履歴に積むときは `insertText` で打ち、履歴を新しく始めるときは要素を作り直す。
+// 外からの書き換えは、履歴に登録するときは `insertText` で打ち、履歴を新しく始めるときは要素を作り直す。
 // `value` の代入と `setRangeText` は履歴と中身をずらし、⌘Z・⌘⇧Z が古い字を入れ直す。
 
 import {
@@ -74,7 +74,7 @@ export function TextAreaSurface({
         textAreaRef.current?.blur()
       },
       caret: () => textAreaRef.current?.selectionStart ?? 0,
-      // 打っている最中でなければ積む手が無いので、履歴を新しく始める。
+      // 打っている最中でなければ登録する手が無いので、履歴を新しく始める。
       replace: (text, caret) => {
         const area = textAreaRef.current
         if (area === null || !isFocused(area)) {

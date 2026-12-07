@@ -75,7 +75,7 @@ const PARALLEL = {
         agentId: `agent-${String(index)}`,
         state: "progress",
         startedAt: START,
-        phaseTitle: "架空の段",
+        phaseTitle: "架空のフェーズ",
       })),
     },
   ],

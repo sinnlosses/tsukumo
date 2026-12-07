@@ -87,7 +87,7 @@
   height: 10px;
   fill: var(--ink-quiet);
 }
-/* 段の見出しは1行目、箱の列は2行目に置き、箱の列は受け持った段の幅にまたがる。 */
+/* フェーズの見出しは1行目、箱の列は2行目に置き、箱の列は受け持ったフェーズの幅にまたがる。 */
 .workflow-diagram-column {
   position: relative;
   display: flex;

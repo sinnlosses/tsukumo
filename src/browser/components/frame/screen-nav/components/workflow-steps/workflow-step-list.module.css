@@ -135,7 +135,7 @@
 .step-grabbed .step-grip {
   cursor: grabbing;
 }
-/* 置き場所の線。行の間（間 12）の中央に引き、行の位置は動かさない。 */
+/* 配置先の線。行の間（間 12）の中央に引き、行の位置は動かさない。 */
 .step-drop-before::after,
 .step-drop-after::after {
   content: "";

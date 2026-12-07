@@ -1,4 +1,4 @@
-// 冒頭の検証のまとめ（字の1行）と、節の末尾の印と控え。状態の印は行ごと・節ごとに1個だけ持つ。
+// 冒頭の検証のまとめ（字の1行）と、節の末尾の印と記録。状態の印は行ごと・節ごとに1個だけ持つ。
 
 import type { ReactElement } from "react"
 
@@ -63,7 +63,7 @@ export function ChecksTotalLine(props: {
   )
 }
 
-/** 節の末尾の印と控え。控えは同じやり取りで打ったコマンドと照らせた行だけを並べる。 */
+/** 節の末尾の印と記録。記録は同じやり取りで打ったコマンドと照らせた行だけを並べる。 */
 export function SectionProof(props: { readonly section: ReportSectionProof }): ReactElement {
   const { mark, receipts, runCount } = props.section
   return (

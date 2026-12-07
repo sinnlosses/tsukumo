@@ -26,12 +26,12 @@ const diagramOf = (columns: readonly WorkflowDiagramColumn[]): WorkflowDiagram =
 describe("stageColumnsOf", () => {
   const diagram = diagramOf([agents("a", ["a", "b"]), upcoming("c"), upcoming("d")])
 
-  it("列の開始位置は先頭に譲った列と前の列の受け持つ段の数で決まる", () => {
+  it("列の開始位置は先頭に譲った列と前の列の受け持つフェーズの数で決まる", () => {
     const columns = stageColumnsOf(diagram, { leadCount: 1, finished: false })
     expect(columns.map((column) => column.start)).toEqual([2, 4, 5])
   })
 
-  it("送り出しの箱は鍵が合う「これから」の列にだけ載り、依頼が済んだ最後の列だけが印を持つ", () => {
+  it("マージの箱は鍵が合う「これから」の列にだけ載り、依頼が済んだ最後の列だけが印を持つ", () => {
     const columns = stageColumnsOf(diagram, {
       leadCount: 0,
       finished: true,
@@ -66,7 +66,7 @@ describe("columnHeadsOf", () => {
   }
   const durations = new Map([["b", "3 分"]])
 
-  it("先頭の見出しだけ列の名前で、残りは段の鍵と所要を出す", () => {
+  it("先頭の見出しだけ列の名前で、残りはフェーズの鍵と所要を出す", () => {
     expect(columnHeadsOf(stage(false), durations)).toEqual([
       { key: "a", name: "aの名前", start: 2, current: false, duration: "" },
       { key: "b", name: "b", start: 3, current: false, duration: "3 分" },
@@ -74,7 +74,7 @@ describe("columnHeadsOf", () => {
     ])
   })
 
-  it("計画の今の段がこの列にあればその段の見出しが今で、無ければ今の列の先頭が今", () => {
+  it("計画の今のフェーズがこの列にあればそのフェーズの見出しが今で、無ければ今の列の先頭が今", () => {
     expect(columnHeadsOf(stage(false), durations, "c").map((head) => head.current)).toEqual([
       false,
       false,

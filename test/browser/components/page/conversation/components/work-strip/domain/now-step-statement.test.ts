@@ -119,7 +119,7 @@ describe("nowStepStatementOf", () => {
     description: "架空の流れ",
   } satisfies BackgroundTask
 
-  it("背景のワークフロースクリプトの agent が手順の合間に走っていれば段の題を対象にする（agentId の無い門で待つエージェントは見ない）", () => {
+  it("背景のワークフロースクリプトの agent が手順の合間に走っていればフェーズの題を対象にする（agentId の無い門で待つエージェントは見ない）", () => {
     const statement = doing(
       nowStepStatementOf(
         sourceOf({
@@ -140,8 +140,8 @@ describe("nowStepStatementOf", () => {
               taskId: WORKFLOW.taskId,
               phases: [],
               agents: [
-                { index: 0, agentId: "agent-1", state: "progress", phaseTitle: "架空の段" },
-                { index: 1, state: "start", phaseTitle: "架空の門で待つ段" },
+                { index: 0, agentId: "agent-1", state: "progress", phaseTitle: "架空のフェーズ" },
+                { index: 1, state: "start", phaseTitle: "架空の門で待つフェーズ" },
               ],
             },
           ],
@@ -149,7 +149,7 @@ describe("nowStepStatementOf", () => {
       ),
     )
     expect(statement).toMatchObject({
-      target: "架空の段",
+      target: "架空のフェーズ",
       particle: "を",
       verb: "進めています",
     })
@@ -365,7 +365,7 @@ describe("nowStepStatementOf のエージェントの並走", () => {
         agentId: `agent-${String(index)}`,
         state,
         startedAt: START,
-        phaseTitle: "架空の段",
+        phaseTitle: "架空のフェーズ",
       })),
     },
   ]

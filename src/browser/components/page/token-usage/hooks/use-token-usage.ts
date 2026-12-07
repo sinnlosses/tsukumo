@@ -139,7 +139,7 @@ function reportOf(source: ReportSource): TokenUsageReport {
   }
   // 記録が1件も無い期間かどうかはモデル別で見る。
   // 推移は期間のすべての刻みが0で並ぶので長さでは分からない。
-  // 行はモデルの増分が1つでもあるときにだけ積まれるので、モデル別が空なら行が無い。
+  // 行はモデルの増分が1つでもあるときにだけ登録されるので、モデル別が空なら行が無い。
   if (source.byModel.length === 0) {
     return { kind: "empty" }
   }

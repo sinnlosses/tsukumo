@@ -1,8 +1,8 @@
-// 読み上げの領域に挿入された文を、ページの側で控えに積むスクリプト。
+// 読み上げの領域に挿入された文を、ページの側で記録に登録するスクリプト。
 
 export const ANNOUNCED_LOG = "__announced"
 
-/** 読み上げの領域へ挿入された文を、ページを開いた時点から控えへ積むスクリプト。 */
+/** 読み上げの領域へ挿入された文を、ページを開いた時点から記録へ登録するスクリプト。 */
 export const RECORD_ANNOUNCEMENTS_SCRIPT = `(() => {
   const log = [];
   window.${ANNOUNCED_LOG} = log;

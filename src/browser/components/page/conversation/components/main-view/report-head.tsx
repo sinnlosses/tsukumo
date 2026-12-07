@@ -1,5 +1,5 @@
 // レポートの結論部の頭（タスクの見出しの行とメタの行）。結論の一文はこの下のレポート本文の先頭にある。
-// 見出しの行はタスクID・作業の名前・終わり方の札、メタの行はラベル・終えた段のうちあるものだけを描き、1つも無ければ何も描かない。
+// 見出しの行はタスクID・作業の名前・終わり方の札、メタの行はラベル・終えたフェーズのうちあるものだけを描き、1つも無ければ何も描かない。
 // 終わり方の `stopped` は描かない。書いている途中のレポートは、まだ終わっていないので終わり方の札を出さない。
 
 import clsx from "clsx"
@@ -22,7 +22,7 @@ export type ReportLabel = "none" | "interim" | "final" | "draft"
 type ReportHeadProps = {
   readonly label: ReportLabel
   readonly task: ReportTask
-  /** 段のまとめなら、終えた段の見出し。 */
+  /** フェーズのまとめなら、終えたフェーズの見出し。 */
   readonly phase: MainViewPhaseLabel
 }
 

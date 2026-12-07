@@ -287,9 +287,9 @@ export function UiGallery(): ReactElement {
           density="compact"
           textSize="standard"
         >
-          <Step step={0} label="済んだ段" />
-          <Step step={1} label="今の段" />
-          <Step step={2} label="これからの段" />
+          <Step step={0} label="済んだフェーズ" />
+          <Step step={1} label="今のフェーズ" />
+          <Step step={2} label="これからのフェーズ" />
         </Stepper>
         <Stepper
           progress={{ kind: "sequence" }}

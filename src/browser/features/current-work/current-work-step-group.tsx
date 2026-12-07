@@ -1,4 +1,4 @@
-// 段で区切った依頼の手順のまとまり1つ。
+// フェーズで区切った依頼の手順のまとまり1つ。
 //
 // 失敗した手順の引数と出力を読める場所はここだけ。
 
@@ -18,7 +18,7 @@ import type {
   RunningMark,
 } from "./current-work-step.ts"
 
-/** 段で区切った手順のまとまり。段の小見出しがあれば手順の上に置く。 */
+/** フェーズで区切った手順のまとまり。フェーズの小見出しがあれば手順の上に置く。 */
 export function CurrentWorkStepGroup(props: {
   readonly group: CurrentWorkStepGroupView
   readonly runningMark: RunningMark

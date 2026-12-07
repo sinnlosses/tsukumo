@@ -17,7 +17,7 @@ import type {
 function segment(
   position: number,
   state: WorkSegmentState,
-  names: readonly string[] = [`架空の段${String(position)}`],
+  names: readonly string[] = [`架空のフェーズ${String(position)}`],
 ): WorkStripSegment {
   return {
     key: `segment-${String(position)}`,
@@ -109,7 +109,7 @@ describe("phaseDetailOf", () => {
 
     expect(detail).toMatchObject({
       state: "done",
-      name: "架空の段0",
+      name: "架空のフェーズ0",
       meta: "1/3 · 済み · 48秒",
       number: "",
       summary: "架空のまとめ。",
@@ -168,10 +168,10 @@ describe("phaseDetailOf", () => {
 
   it("並列の区間は名前を「・」でつなぐ", () => {
     const detail = phaseDetailOf(
-      source({ segments: [segment(0, "current", ["段X", "段Y"])], index: 0 }),
+      source({ segments: [segment(0, "current", ["フェーズX", "フェーズY"])], index: 0 }),
     )
 
-    expect(detail?.name).toBe("段X・段Y")
+    expect(detail?.name).toBe("フェーズX・フェーズY")
   })
 
   it("委譲の範囲の中のフェーズだけ群の番号「本 2」を添える", () => {

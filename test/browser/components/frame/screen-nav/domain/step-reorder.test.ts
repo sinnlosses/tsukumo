@@ -75,12 +75,12 @@ describe("dropIndexAt", () => {
 })
 
 describe("dropLineSlot", () => {
-  it("上へ動かすときは、置き場所の行の上に線を引く", () => {
+  it("上へ動かすときは、配置先の行の上に線を引く", () => {
     expect(dropLineSlot(3, 0)).toBe(0)
     expect(dropLineSlot(2, 1)).toBe(1)
   })
 
-  it("下へ動かすときは、置き場所の行の下に線を引く", () => {
+  it("下へ動かすときは、配置先の行の下に線を引く", () => {
     expect(dropLineSlot(0, 3)).toBe(4)
     expect(dropLineSlot(0, 1)).toBe(2)
   })
@@ -93,7 +93,7 @@ describe("dropLineSlot", () => {
 describe("nextStepGrab", () => {
   const idle: StepGrab = { kind: "idle" }
 
-  it("Space でつかむと、つかんだ行の位置に置き場所がある", () => {
+  it("Space でつかむと、つかんだ行の位置に配置先がある", () => {
     expect(nextStepGrab(idle, 1, "toggle", 4)).toEqual({
       grab: { kind: "grabbed", from: 1, to: 1 },
       outcome: { kind: "none" },
@@ -106,7 +106,7 @@ describe("nextStepGrab", () => {
     }
   })
 
-  it("↑↓ で置き場所が動き、先頭・末尾で止まる", () => {
+  it("↑↓ で配置先が動き、先頭・末尾で止まる", () => {
     const grabbed: StepGrab = { kind: "grabbed", from: 1, to: 1 }
     const up = nextStepGrab(grabbed, 1, "up", 4).grab
     expect(up).toEqual({ kind: "grabbed", from: 1, to: 0 })
@@ -116,7 +116,7 @@ describe("nextStepGrab", () => {
     expect(nextStepGrab(last, 1, "down", 4).grab).toEqual(last)
   })
 
-  it("Space で置くと、つかむ前の位置から置き場所への移動を返す", () => {
+  it("Space で置くと、つかむ前の位置から配置先への移動を返す", () => {
     const grabbed: StepGrab = { kind: "grabbed", from: 0, to: 2 }
     expect(nextStepGrab(grabbed, 0, "toggle", 4)).toEqual({
       grab: idle,

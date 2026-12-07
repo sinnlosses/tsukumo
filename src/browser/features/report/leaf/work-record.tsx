@@ -99,7 +99,7 @@ export function WorkRecord(props: {
   )
 }
 
-/** 控えの段名から表示名への置き換え。表に無い段名はそのまま出す。 */
+/** 記録のフェーズ名から表示名への置き換え。表に無いフェーズ名はそのまま出す。 */
 const STAGE_DISPLAY_NAMES: ReadonlyMap<string, string> = new Map([
   ["typecheck", "型検査"],
   ["lint", "lint"],
@@ -115,7 +115,7 @@ function stageDisplayName(name: string): string {
 }
 
 /**
- * 段の札の列（届いたときだけ）の下に、通った・確かめていない（止まっている含む）・落ちた の順に1項目1行で並べる。
+ * フェーズの札の列（届いたときだけ）の下に、通った・確かめていない（止まっている含む）・落ちた の順に1項目1行で並べる。
  * 札の列があるときは、通ったコマンドの検証の行だけを札と重ねて出さない（落ちた・確かめていない行は隠さない）。お願いがあれば末尾に飛び印を添える。
  */
 function CheckLines(props: {

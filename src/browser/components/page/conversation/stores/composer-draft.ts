@@ -10,7 +10,7 @@ export type ComposerSurface = {
   readonly blur: () => void
   /** いまの選択の位置。打たずにキャレットだけ動かしたぶんは下書きの `caret` に入っていないので、ここから読む。 */
   readonly caret: () => number
-  /** 外からの書き換えを、元に戻す履歴の1手として積む。文面と選択を置き、`onChange` は通さない。 */
+  /** 外からの書き換えを、元に戻す履歴の1手として登録する。文面と選択を置き、`onChange` は通さない。 */
   readonly replace: (text: string, caret: number) => void
   /** 外からの書き換えで、元に戻す履歴を新しく始める。文面と選択を置き、`onChange` は通さない。 */
   readonly reset: (text: string, caret: number) => void

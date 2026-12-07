@@ -102,7 +102,7 @@ describe("MainView（依頼の全文）", () => {
 
 describe("MainView（中間レポート）", () => {
   it("上限を超えて古いステップが落ちても、閉じた <details> が別のステップに化けない", () => {
-    // 十分な数の中間レポート（それぞれ report + tool の対）を積み、1つのやり取りが画面に出す
+    // 十分な数の中間レポート（それぞれ report + tool の対）を登録し、1つのやり取りが画面に出す
     // 記録の上限（40。ツールの実行は数えないので、数えるのはレポートの件数）を超えさせる。
     // 全部のあとに非中間の締めの report を置くので、手前は全部 superseded = true になり
     // <details> で畳まれる。
@@ -141,11 +141,11 @@ describe("MainView（中間レポート）", () => {
     target.open = false
     expect(target.open).toBe(false)
 
-    // 別の1件（i=16、触っていない）も、化けていないかの対照として控えておく。
+    // 別の1件（i=16、触っていない）も、化けていないかの対照として記録しておく。
     const untouchedText = "見出し16"
     expect(findBySummary(untouchedText).open).toBe(true)
 
-    // 記録がさらに積まれ（46件）、前のほうがもう1件古いほうから落ちる
+    // 記録がさらに登録され（46件）、前のほうがもう1件古いほうから落ちる
     // （i=15 自体はまだ残る範囲）。
     rerenderMainView(buildRecords(46))
 
@@ -345,7 +345,7 @@ describe("MainView（答えた質問の記録）", () => {
 describe("MainView（プログレスバーのいまの手順の一文）", () => {
   const RECORDS = [
     requestRecord({ text: "架空の依頼", turnId: 0 }),
-    workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+    workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 0 }),
     speechRecord({ text: "架空の一言目" }),
   ]
 

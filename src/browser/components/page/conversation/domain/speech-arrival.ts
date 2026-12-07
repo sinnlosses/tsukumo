@@ -75,14 +75,14 @@ export type SpeechArrival =
 /** 声（やり取りの番号と、そのやり取りの並びの中の位置）。 */
 export type VoiceAt = { readonly turnId: number; readonly index: number }
 
-/** 声ごとの、その声のあいだに実際に出した最後のエフェクトの控え。キーは `voiceKeyOf`。 */
+/** 声ごとの、その声のあいだに実際に出した最後のエフェクトの記録。キーは `voiceKeyOf`。 */
 export type ShownManpus = ReadonlyMap<string, SpeechManpu | EndingManpu>
 
 export const NO_SHOWN_MANPUS: ShownManpus = new Map()
 
 /**
- * 声で出したエフェクトを控えに足す（同じ声の前の控えは置き換える）。
- * 声が `newest` なら、いちばん新しいやり取りの最後の声と組にする。その声が無ければ控えない。
+ * 声で出したエフェクトを記録に足す（同じ声の前の記録は置き換える）。
+ * 声が `newest` なら、いちばん新しいやり取りの最後の声と組にする。その声が無ければ記録しない。
  */
 export function withRecordedManpu(
   shown: ShownManpus,
@@ -109,7 +109,7 @@ export function replayedArrivalOf(
   return { kind: "arrived", turnId: voice.turnId, index: voice.index, expression, at }
 }
 
-/** 掛け直す届きに、同じ声で実際に出したエフェクトを添える。その声の控えが無ければ添えない。 */
+/** 掛け直す届きに、同じ声で実際に出したエフェクトを添える。その声の記録が無ければ添えない。 */
 export function withShownManpu(arrival: SpeechArrival, shown: ShownManpus): SpeechArrival {
   if (arrival.kind === "none") {
     return arrival
@@ -122,7 +122,7 @@ export const NO_SPEECH_ARRIVAL = { kind: "none" } as const satisfies SpeechArriv
 
 /**
  * いちばん新しいやり取りの声（流れのセリフ・反応の行・定位置の声）を数える。
- * 迎えの挨拶は、画面が出してから記録に積まれる。出している挨拶に記録がまだ無いあいだは1件に数える。
+ * 迎えの挨拶は、画面が出してから記録に登録される。出している挨拶に記録がまだ無いあいだは1件に数える。
  */
 export function newestVoicesOf(state: SessionState): NewestVoices {
   const onShow = greetingOnShow(state)

@@ -1,6 +1,6 @@
 // 内容部品を直接描く部品が共通で使う枠（題・番号・欄外注の外枠）。
 // 欄（`[data-report-region]`）の直接の子として、旧い Markdown の描画と同じ class の要素を返す。包みの要素は足さない。
-// 図表番号と欄外注は組み立ての段が振った値（`LeafValue`）を描くだけで、数えない。
+// 図表番号と欄外注は組み立てのフェーズが振った値（`LeafValue`）を描くだけで、数えない。
 
 import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"

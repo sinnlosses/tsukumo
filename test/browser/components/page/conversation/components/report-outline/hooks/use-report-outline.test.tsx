@@ -288,7 +288,7 @@ function ProgressFoldProbe(): ReactElement {
         <details data-testid="progress-fold">
           <summary>経過 1 件</summary>
           <details data-testid="interim">
-            <summary>中間レポート: 架空の段</summary>
+            <summary>中間レポート: 架空のフェーズ</summary>
             <div className={detailBlockClassName}>
               <h3>中間の節</h3>
             </div>
@@ -365,7 +365,7 @@ function section(): unknown {
   return readingSectionOf(useReadingSection.getState())
 }
 
-/** 実際には転がさず、呼ばれた回数と対象だけを控える（差し替えは `restoreMocks` が戻す）。 */
+/** 実際には転がさず、呼ばれた回数と対象だけを記録する（差し替えは `restoreMocks` が戻す）。 */
 function stubScrollIntoView() {
   return vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined)
 }

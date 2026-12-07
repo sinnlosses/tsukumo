@@ -115,7 +115,7 @@
   border-color: var(--accent);
 }
 
-/* 3段の進み。 */
+/* 3フェーズの進み。 */
 .achievement-diary-progress {
   display: flex;
   flex-wrap: wrap;

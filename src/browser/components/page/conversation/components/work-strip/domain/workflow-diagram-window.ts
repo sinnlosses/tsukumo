@@ -34,7 +34,7 @@ export function currentPositionOf(
   return waiting >= 0 ? waiting : Math.max(0, groups.length - 1)
 }
 
-/** 今の列から後ろを4段分まで残し、空いた段に今の列の直前の列を後ろから入れる。範囲の列は受け持った段の数で数える。 */
+/** 今の列から後ろを4フェーズ分まで残し、空いたフェーズに今の列の直前の列を後ろから入れる。範囲の列は受け持ったフェーズの数で数える。 */
 export function shownColumns(
   columns: readonly PlannedColumn[],
   currentPosition: number,

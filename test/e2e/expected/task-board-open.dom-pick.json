@@ -27,7 +27,7 @@
           { "tag": "li", "children": [{ "tag": "input", "attributes": { "type": "checkbox", "checked": false } }, "まだの条件"] },
           { "tag": "li", "children": [{ "tag": "input", "attributes": { "type": "checkbox", "checked": true } }, "済んだ条件"] },
           { "tag": "ol", "children": [{ "tag": "li", "children": ["一つ目の手順"] }] },
-          { "tag": "h5", "children": ["段の見出し"] }
+          { "tag": "h5", "children": ["フェーズの見出し"] }
         ] }
       ] }
     ] }

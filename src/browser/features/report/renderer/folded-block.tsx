@@ -59,7 +59,7 @@ export function UnorderedList(props: UnorderedListProps): ReactElement {
 type OrderedListProps = JSX.IntrinsicElements["ol"] & ExtraProps
 
 /**
- * 記法の class を持たない `ol` は 10 項目で切る。脚注の節の `ol` と class を持つ `ol`（段の並びなど）は切らない。
+ * 記法の class を持たない `ol` は 10 項目で切る。脚注の節の `ol` と class を持つ `ol`（フェーズの並びなど）は切らない。
  * 切る `ol` は、地の文なら List（{@link ProseList}）、記法の容れ物の中なら素の `ol` で描く。
  * 脚注の `ol` を List にしないのは、項目の `id` が参照元からの飛び先で、ListItem が `id` を描かないため。
  */

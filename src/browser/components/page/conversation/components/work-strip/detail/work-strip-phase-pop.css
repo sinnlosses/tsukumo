@@ -1,4 +1,4 @@
-/* 下線の区間を押すと出るフェーズの詳細の中身。器は `ui/` の `Popover` で、置き場所と幅は押した区間と帯を測って決める（`useWorkStripPhaseDetail`）。
+/* 下線の区間を押すと出るフェーズの詳細の中身。器は `ui/` の `Popover` で、位置と幅は押した区間と帯を測って決める（`useWorkStripPhaseDetail`）。
    見出しの印の箱の幅（`--work-strip-pop-mark`）は、まとめと手順の字頭をそろえるために共有する。 */
 .work-strip-phase-pop {
   --work-strip-pop-mark: 1.25rem;

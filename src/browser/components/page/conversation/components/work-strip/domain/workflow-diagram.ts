@@ -49,7 +49,7 @@ export type WorkflowDiagramFold = {
   readonly indexes: readonly number[]
 }
 
-/** 列。`agents` はエージェントが載った列（`spanKeys` は受け持つ段の鍵の並びで、先頭は自分の `key`）で、`others` は「ほか n 件」。`upcoming` はエージェントがまだ載らない後ろのフェーズの「これから」の列。 */
+/** 列。`agents` はエージェントが載った列（`spanKeys` は受け持つフェーズの鍵の並びで、先頭は自分の `key`）で、`others` は「ほか n 件」。`upcoming` はエージェントがまだ載らない後ろのフェーズの「これから」の列。 */
 export type WorkflowDiagramColumn =
   | {
       readonly kind: "agents"
@@ -69,7 +69,7 @@ export type WorkflowDiagram = {
   readonly columns: readonly WorkflowDiagramColumn[]
   readonly arrows: readonly WorkflowDiagramArrow[]
   readonly foldedPhases?: WorkflowDiagramFold
-  /** 利用者が開いた図だけが持つ。畳み直したとき「済んだ n フェーズ」になる段の数（`count`）。 */
+  /** 利用者が開いた図だけが持つ。畳み直したとき「済んだ n フェーズ」になるフェーズの数（`count`）。 */
   readonly refoldable?: { readonly count: number }
 }
 
@@ -86,10 +86,10 @@ const BOX_PRIORITY = [
 
 /**
  * 図の形を組む。`phaseIds` はワークプランのフェーズの id で、`phaseTitle` を列に当てる。
- * エージェントの載った列は、次にエージェントの載った列の手前までの段を受け持つ（走っている列は `planCurrentKey` の段まで）。
+ * エージェントの載った列は、次にエージェントの載った列の手前までのフェーズを受け持つ（走っている列は `planCurrentKey` のフェーズまで）。
  * `unfold.phases` なら前の列を畳まず、`unfold.columns` にある列の鍵は「ほか n 件」に畳まない。
  * `hasPrelude` で前の列を畳んでいなければ、範囲の前のメインの「着手」の箱から最初のエージェントの箱へ矢印を引く（畳んだ図は着手の列も畳む）。
- * `unfold.refoldable` は利用者が開いた図で、畳み直せる段の数を `refoldable` に持たせる（終わって全部開いた図では立てない）。
+ * `unfold.refoldable` は利用者が開いた図で、畳み直せるフェーズの数を `refoldable` に持たせる（終わって全部開いた図では立てない）。
  */
 export function workflowDiagramOf(
   run: WorkflowRun,
@@ -204,8 +204,8 @@ function columnGroupsOf(
 }
 
 /**
- * 各列の受け持つ段を決める。`phaseIds` に引けた列は、次に引けた列の手前までを受け持つ。
- * 走っている列は `planCurrentKey` の段までに限り、それが範囲の外・無いときは広げない。後ろに引けた列が無い列は、走っているときだけ `planCurrentKey` の段まで広げる。
+ * 各列の受け持つフェーズを決める。`phaseIds` に引けた列は、次に引けた列の手前までを受け持つ。
+ * 走っている列は `planCurrentKey` のフェーズまでに限り、それが範囲の外・無いときは広げない。後ろに引けた列が無い列は、走っているときだけ `planCurrentKey` のフェーズまで広げる。
  */
 function spannedGroupsOf(
   groups: readonly ColumnGroup[],

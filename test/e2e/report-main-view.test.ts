@@ -21,7 +21,7 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 //   「次の一手」のカードを押すと入力欄に下書きが入ってフォーカスが移り、会話へは送られない）・
 //   `report-favor-options-two`（お願いの選択肢の札を押すと入力欄に下書きが入り、会話へは送られない）・
 //   `reading-position`（別のやり取りへ移って戻ると、読んでいた見出しが同じ位置にあり、初めて開くやり取りは先頭から見える）
-// 残す理由: 流れ（4.1）。実寸（ベンダの描画・コンテナクエリ）。画像の部品は `markdown-renderer` の単体が持つ（置き場の経路はお伺いの preview の画像）
+// 残す理由: 流れ（4.1）。実寸（ベンダの描画・コンテナクエリ）。画像の部品は `markdown-renderer` の単体が持つ（格納先の経路はお伺いの preview の画像）
 // 流れ: レポートで選んだ語を「読みにくい語」に登録する（結果は帯の中の1行・保存先は語と日時だけ）
 // 場面: `reply-next`（本文の語をマウスで引いて選び「読みにくい語」を押すと、帯に結果が出て保存先に語と日時の1行が入る。
 //   文を選ぶと「読みにくい語」は出ない）
@@ -303,7 +303,7 @@ test.describe("report → メインビュー", () => {
     })
     const topOf = (): Promise<number> =>
       heading.evaluate((element) => element.getBoundingClientRect().top)
-    // 転がり終えて落ち着いた位置を控える（Scroll Anchoring で動くことがあるので値が止まるまで待つ）。
+    // 転がり終えて落ち着いた位置を記録する（Scroll Anchoring で動くことがあるので値が止まるまで待つ）。
     await expect
       .poll(async () => {
         const first = await topOf()

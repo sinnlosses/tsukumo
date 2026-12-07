@@ -13,7 +13,7 @@ afterEach(() => {
   useAwaySeam.setState({ hidden: undefined, away: undefined })
 })
 
-const FOUR: typeof plan = { ...plan, phases: ["段A", "段B", "段C", "段D"] }
+const FOUR: typeof plan = { ...plan, phases: ["フェーズA", "フェーズB", "フェーズC", "フェーズD"] }
 
 function stateAt(current: number) {
   return foldTimed([

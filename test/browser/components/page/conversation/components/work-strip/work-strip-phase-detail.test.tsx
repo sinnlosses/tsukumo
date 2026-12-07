@@ -21,7 +21,7 @@ afterEach(() => {
 
 const REQUEST = requestEvent()
 
-/** 段A を済ませてまとめを渡し、段B が今の段、段C がまだの段。 */
+/** フェーズA を済ませてまとめを渡し、フェーズB が今のフェーズ、フェーズC がまだのフェーズ。 */
 function renderProgressed(): void {
   putSession(
     stateAfter([
@@ -29,7 +29,7 @@ function renderProgressed(): void {
       plan(0),
       bashStarted("toolu_1"),
       bashFinished("toolu_1"),
-      plan(1, "架空の段Aのまとめ。"),
+      plan(1, "架空のフェーズAのまとめ。"),
       bashStarted("toolu_2"),
     ]),
   )
@@ -141,7 +141,7 @@ describe("WorkStrip（フェーズの詳細の開閉）", () => {
   })
 
   it("今のフェーズが無い並び（全部済み）でも、済んだフェーズは済みの印で描かれる", () => {
-    putSession(stateAfter([REQUEST, plan(2, "", ["架空の段A", "架空の段B"])]))
+    putSession(stateAfter([REQUEST, plan(2, "", ["架空のフェーズA", "架空のフェーズB"])]))
     render(<WorkStrip stepsOpener="popover" />)
     click(screen.getByRole("button", { name: /^手順/ }))
 

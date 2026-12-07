@@ -47,7 +47,7 @@ function MeasuredStreamAim(): ReactElement {
     }
     aimAgain()
 
-    // 流れを送るのはメインビューの外側の領域なので、どの要素の scroll も捕捉の段で拾う（scroll は泡立たない）。
+    // 流れを送るのはメインビューの外側の領域なので、どの要素の scroll も捕捉のフェーズで拾う（scroll は泡立たない）。
     document.addEventListener("scroll", aimAgain, { capture: true, passive: true })
     const scroller = svg.closest(SCROLLER_SELECTOR)
     const onPortraitSettled = (event: Event): void => {

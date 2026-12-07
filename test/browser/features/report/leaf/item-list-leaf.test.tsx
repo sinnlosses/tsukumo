@@ -78,7 +78,7 @@ describe("ItemList の部品", () => {
     expect(fresh).toContain('data-list-style="decimal"')
   })
 
-  it("flow は短い流れを横向き、分岐や長い段のある流れを縦向きの Stepper で描く", () => {
+  it("flow は短い流れを横向き、分岐や長いフェーズのある流れを縦向きの Stepper で描く", () => {
     const short = leafHtml("flow", [{ text: "架空の一段目" }, { text: "架空の二段目" }])
     const branched = leafHtml("flow", [
       { text: "架空の一段目" },
@@ -92,7 +92,7 @@ describe("ItemList の部品", () => {
     expect(long).toContain('data-orientation="vertical"')
   })
 
-  it("flow の分岐は段の右端に札で残る", () => {
+  it("flow の分岐はフェーズの右端に札で残る", () => {
     const fresh = leafHtml("flow", [
       { label: "名前", text: "架空の一段目", source: "src/a.ts" },
       { text: "架空の二段目", branch: "違反あり → 差し戻し", branchTone: "ng" },

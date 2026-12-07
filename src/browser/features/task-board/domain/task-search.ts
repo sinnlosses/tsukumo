@@ -57,7 +57,7 @@ export function moveActiveIndex(current: number, delta: 1 | -1, count: number): 
   return Math.min(count - 1, Math.max(0, current + delta))
 }
 
-/** 畳むと長さが変わる字があるので、1字ずつ畳んで元の字の範囲を控え、当たりを元の字の位置へ写す。 */
+/** 畳むと長さが変わる字があるので、1字ずつ畳んで元の字の範囲を記録し、当たりを元の字の位置へ写す。 */
 function matchedFlags(whole: string, needle: string): readonly boolean[] {
   let folded = ""
   const sources: { readonly start: number; readonly end: number }[] = []

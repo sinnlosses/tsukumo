@@ -12,7 +12,7 @@
 .character-create-generation-note {
   margin: 0;
 }
-/* 生成中の進み。成果ページの日記の3段と同じ見た目で、縦に並べる。 */
+/* 生成中の進み。成果ページの日記の3フェーズと同じ見た目で、縦に並べる。 */
 .character-create-progress {
   display: flex;
   flex-direction: column;
@@ -75,7 +75,7 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  /* スクロールバーが入力欄に被らないよう、右に余白を取って置き場を確保する。 */
+  /* スクロールバーが入力欄に被らないよう、右に余白を取って配置先を確保する。 */
   scrollbar-gutter: stable;
   padding-right: var(--space-md);
   /* 入力欄のフォーカスの輪が左で切れないよう、左にも余白を取り、負の margin で字の位置は動かさない。 */

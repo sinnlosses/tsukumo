@@ -141,7 +141,7 @@
     translate: 0 -8px;
   }
 }
-/* 立ち絵が従っているセリフ。尾（`.stream-aim`）の置き場の基準になる。 */
+/* 立ち絵が従っているセリフ。尾（`.stream-aim`）の位置の基準になる。 */
 .stream-entry-aimed {
   position: relative;
 }

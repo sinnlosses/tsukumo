@@ -3,7 +3,7 @@
 import type { TurnResult } from "./turn-result.ts"
 
 /**
- * 進み具合のプログレスバーの状態の印が言える状態。レポートの無いやり取りは帯が段の進みから決めるか、出さないので入らない。
+ * 進み具合のプログレスバーの状態の印が言える状態。レポートの無いやり取りは帯がフェーズの進みから決めるか、出さないので入らない。
  * `background` はターンが終わってバックグラウンドタスクだけが残るときで、やり取りの列の印には無い。
  */
 export type WorkStripResult = Exclude<TurnResult, "no-report"> | "background"

@@ -1,4 +1,4 @@
-// ワークフロースクリプトの図の両端に置く、メインの「着手」の列と、メインの箱（着手・送り出し）。
+// ワークフロースクリプトの図の両端に置く、メインの「着手」の列と、メインの箱（着手・マージ）。
 
 import type { ReactElement } from "react"
 
@@ -9,7 +9,7 @@ import { Text } from "../../../../ui/text/text.tsx"
 import type { WorkStripMainBox } from "./domain/work-strip-step-list.ts"
 import styles from "./work-strip.module.css"
 
-/** 段の列の前の「着手」の列。見出しの下線は点線で、箱は押すと手元に着手の手順を出すメインの箱。 */
+/** フェーズの列の前の「着手」の列。見出しの下線は点線で、箱は押すと手元に着手の手順を出すメインの箱。 */
 export function WorkflowPrelude(props: {
   readonly box: WorkStripMainBox
   readonly pressed: boolean

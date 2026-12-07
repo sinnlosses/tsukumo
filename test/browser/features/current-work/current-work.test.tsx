@@ -50,7 +50,7 @@ const FIXTURE_QUESTION: StampedPendingAsk = {
   askedAt: 0,
 }
 
-describe("いまの作業（押すと開く依頼の手順の一覧）。語・要約・段の出し分けは hooks/use-current-work.test.ts", () => {
+describe("いまの作業（押すと開く依頼の手順の一覧）。語・要約・フェーズの出し分けは hooks/use-current-work.test.ts", () => {
   it.each([
     ["質問", FIXTURE_QUESTION],
     ["許可要求", FIXTURE_PENDING],

@@ -15,9 +15,9 @@ const steps: WorkflowSettingStepsField = {
   label: "並び",
   description: "",
   values: [
-    { value: "甲", label: "架空の甲", title: "甲の段", description: "" },
-    { value: "乙", label: "架空の乙", title: "乙の段", description: "" },
-    { value: "丙", label: "架空の丙", title: "丙の段", description: "" },
+    { value: "甲", label: "架空の甲", title: "甲のフェーズ", description: "" },
+    { value: "乙", label: "架空の乙", title: "乙のフェーズ", description: "" },
+    { value: "丙", label: "架空の丙", title: "丙のフェーズ", description: "" },
   ],
   current: ["甲", "乙", "丙"],
 }
@@ -36,11 +36,11 @@ describe("workflowDraftChange", () => {
     expect(workflowDraftChange([], new Map())).toEqual({ kind: "none" })
   })
 
-  it("並びから1つだけ外して順がそのままなら、その段の名前で「を外した」", () => {
+  it("並びから1つだけ外して順がそのままなら、そのフェーズの名前で「を外した」", () => {
     const drafts = new Map([[steps.key, ["甲", "丙"]]])
     expect(workflowDraftChange([steps], drafts)).toEqual({
       kind: "changed",
-      text: "乙の段を外した",
+      text: "乙のフェーズを外した",
     })
   })
 

@@ -101,7 +101,7 @@
   }
   /* 名前付きの並び（`list` の `label`）。
    ラベルと本文を2列に組み、項目の間を細い横線で区切る。
-   1列目は `ordered` の番号と `check` のチェックの置き場で、印の無い `bullet` では幅0に縮む。
+   1列目は `ordered` の番号と `check` のチェックの配置先で、印の無い `bullet` では幅0に縮む。
    器が狭いときは、同じ理由で1列に積み、ラベル（と番号・チェック）を本文の上の行に置く。 */
   & .report-labeled-list > :is(ul, ol) {
     display: grid;
@@ -167,7 +167,7 @@
     font-size: 0.86em;
   }
   /* 一本道の流れ（`list` の `flow`）。番号の丸を1本の線でつなぐ。
-   段の数に上限を置かないので、縦積みの高さを縛る値は書かない。 */
+   フェーズの数に上限を置かないので、縦積みの高さを縛る値は書かない。 */
   & .report-flow {
     list-style: none;
     margin: var(--report-block-gap) 0;
@@ -200,7 +200,7 @@
     font-weight: 600;
     color: var(--ink-soft);
   }
-  /* 段の名前（`<b>`）と本文のあいだの区切り。名前の無い段には `<b>` 自体が無いので掛からない。 */
+  /* フェーズの名前（`<b>`）と本文のあいだの区切り。名前の無いフェーズには `<b>` 自体が無いので掛からない。 */
   & .report-flow-step > span > b {
     margin-inline-end: var(--space-xs);
   }
@@ -212,7 +212,7 @@
     width: 1px;
     background: var(--rule-soft);
   }
-  /* 段が少なく短い流れ（`flow-row`）は横の箱の列にする。器が狭いときは縦の流れの見た目へ戻す（丸・線・段の間）。 */
+  /* フェーズが少なく短い流れ（`flow-row`）は横の箱の列にする。器が狭いときは縦の流れの見た目へ戻す（丸・線・フェーズの間）。 */
   & .report-flow-row {
     display: flex;
     flex-wrap: wrap;
@@ -288,7 +288,7 @@
       display: none;
     }
   }
-  /* 出どころ・分岐のある流れ（`flow-detailed`）。段は箱で囲まず平らに置き、段の名前を題にする。
+  /* 出どころ・分岐のある流れ（`flow-detailed`）。フェーズは箱で囲まず平らに置き、フェーズの名前を題にする。
    出どころは等幅の小さい字、分岐は判定の記号の札（`Badge` と同じ 13% の地）に語を添える。 */
   & .report-flow-detailed .report-flow-step > span:not(.report-flow-number, .report-flow-rail) {
     min-width: 0;

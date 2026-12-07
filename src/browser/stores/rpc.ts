@@ -1,4 +1,4 @@
-// 画面全体で共有する手続きの口。今のページの URL と `fetch` を読んで `createRpc` に渡す、読む側の置き場。
+// 画面全体で共有する手続きの口。今のページの URL と `fetch` を読んで `createRpc` に渡す、読む側の配置先。
 
 import { RPC_PATH } from "../../shared/rpc.ts"
 import { sessionTokenUrl } from "../domain/session-token-url.ts"

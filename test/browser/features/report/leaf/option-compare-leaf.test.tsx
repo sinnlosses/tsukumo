@@ -53,7 +53,7 @@ function drawn(
   const part: OptionComparePart = {
     id: "oc",
     component: "OptionCompare",
-    title: "架空の置き場の3案",
+    title: "架空の配置先の3案",
     options: [...options],
     criteria: CRITERIA.map((criterion) => ({
       name: criterion.name,
@@ -171,7 +171,7 @@ describe("OptionCompare の部品", () => {
 
     const number = within(container).getByText("図2")
     const caption = number.parentElement ?? number
-    expect(caption.textContent).toBe("図2架空の置き場の3案")
+    expect(caption.textContent).toBe("図2架空の配置先の3案")
     expect(root.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )

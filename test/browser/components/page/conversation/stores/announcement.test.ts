@@ -23,7 +23,7 @@ function receiveRequest(): void {
 }
 
 describe("useAnnouncement", () => {
-  it("姿が進んで読むものができたときだけ積む", () => {
+  it("姿が進んで読むものができたときだけ登録する", () => {
     putSession(INITIAL_SESSION_STATE)
     expect(useAnnouncement.getState().batch.texts).toEqual([])
 

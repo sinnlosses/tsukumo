@@ -61,7 +61,7 @@ describe("reportProofView", () => {
     ])
   })
 
-  it("節の打った回数は、控えの行の回数の合計", () => {
+  it("節の打った回数は、記録の行の回数の合計", () => {
     const view = bandOf(
       proofOf([check("ok", "架空の一", ["a"], true), check("ok", "架空の二", ["a"], true)]),
     )
@@ -106,7 +106,7 @@ describe("reportProofView", () => {
     expect(view.sections[0]?.mark).toBe("ng")
   })
 
-  it("1つの行が複数の節に結ばれると、どちらの控えにも載る", () => {
+  it("1つの行が複数の節に結ばれると、どちらの記録にも載る", () => {
     const view = bandOf(proofOf([check("ok", "架空の一", ["a", "b"], true)]))
     expect(view.sections.map((section) => section.receipts.length)).toEqual([1, 1])
   })

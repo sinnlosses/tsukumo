@@ -107,7 +107,7 @@ export function workflowIsCurrentColumn(
   return column.kind === "agents" && column.current
 }
 
-/** 列が受け持つ段の鍵。範囲の無い列は自分の鍵だけ。 */
+/** 列が受け持つフェーズの鍵。範囲の無い列は自分の鍵だけ。 */
 export function columnKeysOf(column: WorkflowDiagramColumn): readonly string[] {
   return column.kind === "agents" ? column.spanKeys : [column.key]
 }
@@ -119,8 +119,8 @@ export type WorkflowSpanTick = {
 }
 
 /**
- * 範囲の箱（2段以上を受け持つ列の箱）の段ごとの目盛り。範囲が1段なら空。
- * 済んだ箱か依頼が済んでいれば全部済み、走っている箱は `planCurrentKey` の前が済みでその段が「いま」、それ以外は全部これから。
+ * 範囲の箱（2フェーズ以上を受け持つ列の箱）のフェーズごとの目盛り。範囲が1フェーズなら空。
+ * 済んだ箱か依頼が済んでいれば全部済み、走っている箱は `planCurrentKey` の前が済みでそのフェーズが「いま」、それ以外は全部これから。
  */
 export function workflowSpanScaleOf(
   state: WorkflowDiagramBoxState,

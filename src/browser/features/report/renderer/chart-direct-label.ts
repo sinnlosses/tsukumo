@@ -165,7 +165,7 @@ function arrowExtent(chart: ChartInstance, head: number) {
   return { ...arrowPadding(nameWidth, valueWidth, head), nameWidth }
 }
 
-// share は左右の余白が0で x 軸が 0〜100 なので、部分の幅は `chart.width` と割合だけから決まる。`beforeLayout` と描く時で同じ置き場になる。
+// share は左右の余白が0で x 軸が 0〜100 なので、部分の幅は `chart.width` と割合だけから決まる。`beforeLayout` と描く時で同じ位置になる。
 function shareRows(
   chart: ChartInstance,
 ): (ShareLabelPlace & { readonly text: string; readonly color: unknown })[] {

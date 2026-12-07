@@ -1,6 +1,6 @@
 // 貼り付け・ドロップ・ファイルを選ぶウィンドウで届いたファイルを、依頼に添える画像（`PromptImage`）にする。
 //
-// 控えを作るのは「原寸を手放しても依頼の記録が読める」ようにするためで、押して拡大する面は作らない（作ろうとしても開くものが無い）。
+// コピーを作るのは「原寸を手放しても依頼の記録が読める」ようにするためで、押して拡大する面は作らない（作ろうとしても開くものが無い）。
 //
 // 読めなかった1枚は例外を投げずに unreadable として返し、添えずに落とした分は理由ごとに数えて入力欄のそばの1行で知らせる。
 
@@ -90,7 +90,7 @@ export function carriesFiles(transfer?: DataTransfer): boolean {
   return transfer !== undefined && [...transfer.types].includes("Files")
 }
 
-/** ファイル1つを原寸と控えの対にする。読めない・受け付けない種類・大きすぎるときは unreadable（その1枚だけを諦める）。 */
+/** ファイル1つを原寸とコピーの対にする。読めない・受け付けない種類・大きすぎるときは unreadable（その1枚だけを諦める）。 */
 export async function readPromptImage(file: File): Promise<PromptImageReading> {
   if (!isPromptImageMediaType(file.type)) {
     return UNREADABLE

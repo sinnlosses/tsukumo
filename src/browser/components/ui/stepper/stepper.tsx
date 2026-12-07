@@ -7,15 +7,15 @@ import styles from "./stepper.module.css"
 
 /**
  * 並びが進み具合を持つか。
- * progress は今の段まで線と番号に色を付ける。sequence は進み具合の無い順番の並びで、
- * 番号を1本の線の上に置き、どの段の題も地の色で描く。
+ * progress は今のフェーズまで線と番号に色を付ける。sequence は進み具合の無い順番の並びで、
+ * 番号を1本の線の上に置き、どのフェーズの題も地の色で描く。
  */
 export type StepperProgress =
   | {
       readonly kind: "progress"
       /** 今の手順の番号（0 始まり）。どれも今でないときは -1。 */
       readonly activeStep: number
-      /** 今の段の題を太字・地の色に、済んだ段とこれからの段の題を控えめの色にするか。 */
+      /** 今のフェーズの題を太字・地の色に、済んだフェーズとこれからのフェーズの題を控えめの色にするか。 */
       readonly emphasizeActive: boolean
     }
   | { readonly kind: "sequence" }

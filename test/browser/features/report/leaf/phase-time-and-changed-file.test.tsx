@@ -32,13 +32,16 @@ const phase = (
 const PHASE_CASES: readonly (readonly [string, readonly PhaseTimeRow[], readonly string[]])[] = [
   [
     "帯だけの回",
-    [phase("1/2 架空の段A", at(0), at(20_000)), phase("2/2 架空の段B", at(20_000), at(10_000))],
-    ["架空の段A", "架空の段B", "計 30秒"],
+    [
+      phase("1/2 架空のフェーズA", at(0), at(20_000)),
+      phase("2/2 架空のフェーズB", at(20_000), at(10_000)),
+    ],
+    ["架空のフェーズA", "架空のフェーズB", "計 30秒"],
   ],
   [
     "並列のフェーズのある滝の回",
     [
-      phase("1/3 架空の段A", at(0), at(5_000)),
+      phase("1/3 架空のフェーズA", at(0), at(5_000)),
       {
         kind: "parallel",
         label: "並列 2–3",
@@ -46,22 +49,22 @@ const PHASE_CASES: readonly (readonly [string, readonly PhaseTimeRow[], readonly
         wall: at(20_000),
         absence: "none",
         phases: [
-          { label: "2/3 架空の段B", start: at(5_000), duration: at(10_000), absence: "none" },
-          { label: "3/3 架空の段C", start: UNKNOWN, duration: UNKNOWN, absence: "none" },
+          { label: "2/3 架空のフェーズB", start: at(5_000), duration: at(10_000), absence: "none" },
+          { label: "3/3 架空のフェーズC", start: UNKNOWN, duration: UNKNOWN, absence: "none" },
         ],
       },
     ],
-    ["架空の段A", "並列 2–3", "架空の段C"],
+    ["架空のフェーズA", "並列 2–3", "架空のフェーズC"],
   ],
   [
-    "測れない段と未着手・飛ばした段を含む回",
+    "測れないフェーズと未着手・飛ばしたフェーズを含む回",
     [
-      phase("1/4 架空の段A", at(0), at(20_000)),
-      phase("2/4 架空の段B", UNKNOWN, UNKNOWN),
-      phase("3/4 架空の段C", UNKNOWN, UNKNOWN, "skipped"),
-      phase("架空の名前だけの段", UNKNOWN, UNKNOWN, "not-started"),
+      phase("1/4 架空のフェーズA", at(0), at(20_000)),
+      phase("2/4 架空のフェーズB", UNKNOWN, UNKNOWN),
+      phase("3/4 架空のフェーズC", UNKNOWN, UNKNOWN, "skipped"),
+      phase("架空の名前だけのフェーズ", UNKNOWN, UNKNOWN, "not-started"),
     ],
-    ["架空の段A", "不明", "飛ばした", "未着手", "架空の名前だけの段"],
+    ["架空のフェーズA", "不明", "飛ばした", "未着手", "架空の名前だけのフェーズ"],
   ],
 ]
 
@@ -98,7 +101,7 @@ const FILE_CASES: readonly (readonly [string, readonly ChangedFile[], readonly s
   ],
 ]
 
-describe("PhaseTimes（面の段ごとの所要時間）", () => {
+describe("PhaseTimes（面のフェーズごとの所要時間）", () => {
   it.each(PHASE_CASES)("%s の字が部品の text に出る", (_, rows, texts) => {
     const view = phaseTimesView(rows)
     if (view.kind !== "times") throw new Error("所要時間が無い")

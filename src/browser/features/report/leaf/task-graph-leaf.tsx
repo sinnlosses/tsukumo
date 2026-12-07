@@ -1,5 +1,5 @@
 // `TaskGraph`（タスクの依存図）を Markdown に戻さず直接描く。
-// 記録から読むのは書き手の ID と依存の対だけで、題・属性・状態の印は描くたびにタスクの置き場の一覧から引く。
+// 記録から読むのは書き手の ID と依存の対だけで、題・属性・状態の印は描くたびにタスクの保存先の一覧から引く。
 // DOM は1つで、札の格子と列と矢印の切り替えは task-graph-leaf.css が器の幅と配置の種類で決める。
 
 import type { CSSProperties, ReactElement } from "react"

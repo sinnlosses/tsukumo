@@ -1,4 +1,4 @@
-// 最新のやり取りの最終レポートから段ごとの所要時間を読む `finalPhaseTimesOf`。
+// 最新のやり取りの最終レポートからフェーズごとの所要時間を読む `finalPhaseTimesOf`。
 import { describe, expect, it } from "vitest"
 
 import { finalPhaseTimesOf } from "../../../../src/browser/domain/main-view/main-view-report-body.ts"
@@ -12,7 +12,7 @@ const plan = (current: number, phaseSummary: string): SessionEvent => ({
   skippedPhases: [],
   awaitingSummary: { kind: "none" },
   phaseIds: [],
-  phases: ["架空の段A", "架空の段B"],
+  phases: ["架空のフェーズA", "架空のフェーズB"],
   current,
   finishedInGroup: [],
   phaseSummary,

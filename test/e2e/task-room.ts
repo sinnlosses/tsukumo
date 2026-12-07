@@ -285,7 +285,7 @@ const RICH_DESCRIPTION = [
 const RICH_ACCEPTANCE = ["- [ ] まだの条件", "- [x] 済んだ条件"].join("\n")
 
 /** 先頭のタスクの `notes`。 */
-const RICH_NOTES = ["1. 一つ目の手順", "2. 二つ目の手順", "", "### 段の見出し"].join("\n")
+const RICH_NOTES = ["1. 一つ目の手順", "2. 二つ目の手順", "", "### フェーズの見出し"].join("\n")
 
 /**
  * 始め方の一覧の足場のタスクの、画面に出る ID。着手できるものと、前者に依存して止まるもの。

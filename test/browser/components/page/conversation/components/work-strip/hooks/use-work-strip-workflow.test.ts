@@ -47,7 +47,7 @@ const progressOf = (taskId: string, ...agentIds: readonly string[]): SessionEven
       index,
       agentId,
       state: "progress",
-      phaseTitle: "架空の段",
+      phaseTitle: "架空のフェーズ",
     })),
   },
 })

@@ -2,7 +2,7 @@
 // 骨格を決めるのはモデル、装飾に使う class 名を決めるのは tsukumo という分担にして、モデルが書いた文字列と CSS のセレクタが直接つながらないようにする（つながっていると、片方だけ足したときに黙って崩れる）。
 //
 // 受け持つのは記法が挙げている5系統（`note` / `badge` / `cols` / `card` / `stats` / `stat`）と、
-// tsukumo が組む `ol` / `li`（段の並び・連鎖・説明の並び）。
+// tsukumo が組む `ol` / `li`（フェーズの並び・連鎖・説明の並び）。
 // 知らない class 名と `style` 属性はそのまま残す（この層は足し算だけで、記法の表に無いモデルの即興を落とさない）。
 // class 名そのものは無害で、危ない経路（`script` の除去・`href` のスキーム）は `REPORT_SANITIZE_SCHEMA` が、`style` の値は `rehypeStyleAllowlist` が別に見る。
 
@@ -147,7 +147,7 @@ export function NotationInline(props: NotationInlineProps): ReactElement {
 
 type NotationOrderedListProps = JSX.IntrinsicElements["ol"] & ExtraProps
 
-/** レポートの `ol`（`flow` の段の並び・連鎖・画像の説明の並び）。 */
+/** レポートの `ol`（`flow` のフェーズの並び・連鎖・画像の説明の並び）。 */
 export function NotationOrderedList(props: NotationOrderedListProps): ReactElement {
   const { node: _node, className, children, ...rest } = props
 
@@ -162,7 +162,7 @@ type NotationListItemProps = JSX.IntrinsicElements["li"] & ExtraProps
 
 /**
  * レポートの `li`。地の文の並びの中なら ListItem（{@link ProseListItem}）で描き、
- * それ以外（`flow` の段・連鎖のカード・画像の説明・脚注・記法の容れ物の中の並び）は素の `li` に記法の class を解決して描き、
+ * それ以外（`flow` のフェーズ・連鎖のカード・画像の説明・脚注・記法の容れ物の中の並び）は素の `li` に記法の class を解決して描き、
  * チェックリストの項目なら行頭に済み・未了の印（{@link TaskMark}）を置く。
  */
 export function NotationListItem(props: NotationListItemProps): ReactElement {

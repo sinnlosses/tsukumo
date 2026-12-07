@@ -17,7 +17,7 @@ afterEach(() => {
   useWorkStripSteps.setState(useWorkStripSteps.getInitialState(), true)
 })
 
-const PHASES = ["架空の計画", "架空の実装", "架空の受け入れ", "架空の振り返り"]
+const PHASES = ["架空の計画", "架空の実装", "架空のレビュー", "架空の振り返り"]
 const WORKFLOW = {
   taskId: checkedTaskId("wf-1"),
   kind: "workflow",
@@ -45,8 +45,8 @@ const IMPLEMENTER: WorkflowAgent = {
 const reviewer = (index: number): WorkflowAgent => ({
   index,
   agentId: `agent-${String(index)}`,
-  label: `架空の受け入れ ${String(index)}`,
-  phaseTitle: "架空の受け入れ",
+  label: `架空のレビュー ${String(index)}`,
+  phaseTitle: "架空のレビュー",
   state: "progress",
   queuedAt: 2,
   startedAt: 2,
@@ -72,7 +72,7 @@ describe("WorkStrip のワークフローの図", () => {
     const diagram = screen.getByRole("region", { name: "架空の流れ の図" })
     expect(list.contains(diagram)).toBe(true)
     expect(screen.getByRole("button", { name: "架空の実装役、implementer、済み" })).toBeTruthy()
-    expect(screen.getByRole("button", { name: "架空の受け入れ 1、動いている" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "架空のレビュー 1、動いている" })).toBeTruthy()
     expect(diagram.textContent).toContain("動いている 1")
     expect(diagram.textContent).toContain("済み 1")
   })
@@ -100,7 +100,7 @@ describe("WorkStrip のワークフローの図", () => {
     const reviewers = [1, 2, 3, 4, 5, 6].map(reviewer)
     openSteps([tasksChanged, progressOf([IMPLEMENTER, ...reviewers])])
     const reviewerBoxes = (): number =>
-      screen.queryAllByRole("button", { name: /^架空の受け入れ \d、動いている$/ }).length
+      screen.queryAllByRole("button", { name: /^架空のレビュー \d、動いている$/ }).length
 
     const folded = reviewerBoxes()
     act(() => {
@@ -113,7 +113,7 @@ describe("WorkStrip のワークフローの図", () => {
 })
 
 describe("WorkStrip のワークフローの図の範囲の箱", () => {
-  const SPAN_PHASES = ["計画", "impl-1", "impl-2", "impl-3", "受け入れ"]
+  const SPAN_PHASES = ["計画", "impl-1", "impl-2", "impl-3", "レビュー"]
   const spanPlan: SessionEvent = { ...plan(3, "", SPAN_PHASES), phaseIds: SPAN_PHASES }
   const implementer: WorkflowAgent = {
     index: 0,
@@ -126,7 +126,7 @@ describe("WorkStrip のワークフローの図の範囲の箱", () => {
     startedAt: 0,
   }
 
-  it("実装役の箱は受け持った段ごとの目盛りを持ち、今の段の目盛りだけが「いま」になる", () => {
+  it("実装役の箱は受け持ったフェーズごとの目盛りを持ち、今のフェーズの目盛りだけが「いま」になる", () => {
     putSession(stateAfter([requestEvent(), spanPlan, tasksChanged, progressOf([implementer])]))
     render(<WorkStrip stepsOpener="popover" />)
     act(() => {
@@ -139,7 +139,7 @@ describe("WorkStrip のワークフローの図の範囲の箱", () => {
     expect(ticks.map((tick) => tick.textContent)).toEqual(["✓", "✓", "いま"])
   })
 
-  it("範囲の箱が受け持った段も図の列として数え、手順の一覧の行には出さない", () => {
+  it("範囲の箱が受け持ったフェーズも図の列として数え、手順の一覧の行には出さない", () => {
     putSession(stateAfter([requestEvent(), spanPlan, tasksChanged, progressOf([implementer])]))
     render(<WorkStrip stepsOpener="popover" />)
     act(() => {
@@ -177,22 +177,22 @@ describe("WorkStrip のワークフローの図の手元", () => {
       stepStarted("agent-1", "tu-1", "/架空/a.ts"),
     ])
 
-    const hand = screen.getByRole("region", { name: "架空の受け入れ 1 の手元" })
+    const hand = screen.getByRole("region", { name: "架空のレビュー 1 の手元" })
     expect(hand.textContent).toContain("fake:implementer · sonnet")
     expect(hand.textContent).toContain("/架空/a.ts")
     expect(
       screen
-        .getByRole("button", { name: "架空の受け入れ 1、implementer、動いている" })
+        .getByRole("button", { name: "架空のレビュー 1、implementer、動いている" })
         .getAttribute("aria-pressed"),
     ).toBe("false")
   })
 
-  it("種類の無いエージェントの手元は「既定のエージェント」と言い、申し送りの行は出さない", () => {
+  it("種類の無いエージェントの手元は「既定のエージェント」と言い、引き継ぎの行は出さない", () => {
     openSteps([tasksChanged, progressOf([reviewer(1)])])
 
-    const hand = screen.getByRole("region", { name: "架空の受け入れ 1 の手元" })
+    const hand = screen.getByRole("region", { name: "架空のレビュー 1 の手元" })
     expect(hand.textContent).toContain("既定のエージェント")
-    expect(hand.textContent).not.toContain("申し送り")
+    expect(hand.textContent).not.toContain("引き継ぎ")
   })
 
   it("箱を押すと、そのエージェントの手元に替わる", () => {
@@ -211,7 +211,7 @@ describe("WorkStrip のワークフローの図の手元", () => {
     ).toBe("true")
     expect(
       screen
-        .getByRole("button", { name: "架空の受け入れ 1、動いている" })
+        .getByRole("button", { name: "架空のレビュー 1、動いている" })
         .getAttribute("aria-pressed"),
     ).toBe("false")
   })
@@ -221,7 +221,7 @@ describe("WorkStrip のワークフローの図の手元", () => {
       stepStarted("agent-1", `tu-${String(n)}`, `/架空/${String(n)}.ts`),
     )
     openSteps([tasksChanged, progressOf([IMPLEMENTER, reviewer(1)]), ...steps])
-    const hand = screen.getByRole("region", { name: "架空の受け入れ 1 の手元" })
+    const hand = screen.getByRole("region", { name: "架空のレビュー 1 の手元" })
     expect(hand.textContent).not.toContain("/架空/1.ts")
     expect(hand.textContent).toContain("/架空/6.ts")
 

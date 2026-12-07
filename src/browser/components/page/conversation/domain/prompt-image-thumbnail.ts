@@ -1,20 +1,20 @@
-// 依頼に添えた画像の控え（縮めた絵）を作る。
+// 依頼に添えた画像のコピー（縮めた絵）を作る。
 //
 // 縮めるのはここ（ブラウザ側）だけで、サーバは画像を加工しない。
 
 import { parsePromptImageThumbnail } from "../../../../../shared/session-driver/prompt-image.ts"
 
 /**
- * 控えの長いほうの辺（px）。送ったあとの控えは吹き出しの幅いっぱいに描くので、広い画面の吹き出し（約 600px）を2倍の画面で引き伸ばさない大きさにする。
- * 札にも控えにも、この1枚をそのまま出す。
+ * コピーの長いほうの辺（px）。送ったあとのコピーは吹き出しの幅いっぱいに描くので、広い画面の吹き出し（約 600px）を2倍の画面で引き伸ばさない大きさにする。
+ * 札にもコピーにも、この1枚をそのまま出す。
  */
 const THUMBNAIL_MAX_EDGE_PX = 1280
 
-/** 控えの形式。受け付ける4つのうち、同じ絵をいちばん小さく持てるもの。 */
+/** コピーの形式。受け付ける4つのうち、同じ絵をいちばん小さく持てるもの。 */
 const THUMBNAIL_MEDIA_TYPE = "image/webp"
 
 /**
- * WebP を書き出せないブラウザ（WebKit）での控えの形式。
+ * WebP を書き出せないブラウザ（WebKit）でのコピーの形式。
  * WebKit は WebP を頼まれると PNG を返し、品質の指定が効かないので、字の多い絵が上限を超えたまま縮まない。
  */
 const FALLBACK_THUMBNAIL_MEDIA_TYPE = "image/jpeg"
@@ -26,7 +26,7 @@ const FALLBACK_BACKGROUND = "#ffffff"
 const THUMBNAIL_QUALITIES = [0.9, 0.8, 0.6, 0.4] as const
 
 /**
- * 原寸（data URL か、置き場の原寸を配る経路の URL）から控えを作る。
+ * 原寸（data URL か、格納先の原寸を配る経路の URL）からコピーを作る。
  * 長いほうの辺を {@link THUMBNAIL_MAX_EDGE_PX} に収め、上限に収まったものだけを返す（読めない・どの品質でも収まらなければ undefined）。
  */
 export async function shrinkToThumbnail(full: string): Promise<string | undefined> {

@@ -22,7 +22,7 @@ import { checkedTaskId } from "../../../../../../../fixture/task-id.ts"
 
 const agent = (index: number, overrides: Partial<WorkflowRunAgent> = {}): WorkflowRunAgent => ({
   index,
-  phaseTitle: "架空の段",
+  phaseTitle: "架空のフェーズ",
   state: "done",
   steps: [],
   stepCount: 0,

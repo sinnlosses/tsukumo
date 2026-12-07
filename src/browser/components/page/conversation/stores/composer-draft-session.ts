@@ -27,8 +27,8 @@ function replaceOnSessionChange(previous: ShownSession, next: ShownSession): voi
 }
 
 /**
- * 新しく積まれた依頼・補足メッセージのどれかが入力欄の文と同じなら、入力欄を空にする。
- * 新しく積まれたかは長さでなく参照で見る（古いターンが落ちて記録が縮んでも、残った記録の参照は変わらない）。
+ * 新しく登録された依頼・補足メッセージのどれかが入力欄の文と同じなら、入力欄を空にする。
+ * 新しく登録されたかは長さでなく参照で見る（古いターンが落ちて記録が縮んでも、残った記録の参照は変わらない）。
  */
 function clearWhenSentElsewhere(
   previous: readonly SessionRecord[],

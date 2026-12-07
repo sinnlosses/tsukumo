@@ -32,7 +32,7 @@ function row(
   return {
     key: `phase-${String(index)}`,
     phaseIndex: index,
-    name: `架空の段${String(index)}`,
+    name: `架空のフェーズ${String(index)}`,
     mark: String(index + 1),
     state,
     skipped: false,

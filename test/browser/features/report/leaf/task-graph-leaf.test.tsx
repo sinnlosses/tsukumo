@@ -61,7 +61,7 @@ function cardTexts(): readonly string[] {
 }
 
 describe("TaskGraph の部品", () => {
-  it("置き場が読めたら、カードごとに ID と印・題・属性の行・先に済ませる ID が読む順に出る", () => {
+  it("保存先が読めたら、カードごとに ID と印・題・属性の行・先に済ませる ID が読む順に出る", () => {
     drawnWith(LISTED)
 
     expect(cardTexts()).toEqual([
@@ -73,8 +73,8 @@ describe("TaskGraph の部品", () => {
 
   it.each<readonly [string, TaskSummaryResult]>([
     ["読み込み中", { kind: "loading" }],
-    ["読めない置き場", { kind: "unknown" }],
-    ["置き場が無い", { kind: "no-beads" }],
+    ["読めない保存先", { kind: "unknown" }],
+    ["保存先が無い", { kind: "no-beads" }],
     ["一覧に無い ID だけ", knownTaskSummary([fakeTaskItem("a-9")])],
   ])("%s のときは ID と依存の対だけが出て、押せない", (_, tasks) => {
     drawnWith(tasks)
@@ -83,7 +83,7 @@ describe("TaskGraph の部品", () => {
     expect(screen.queryByRole("button")).toBeNull()
   })
 
-  it("読み込み中に描いた図は、置き場が読めたあとに題と印を足す", () => {
+  it("読み込み中に描いた図は、保存先が読めたあとに題と印を足す", () => {
     drawnWith({ kind: "loading" })
     act(() => {
       putState(stateWith({ tasks: LISTED }))
@@ -92,7 +92,7 @@ describe("TaskGraph の部品", () => {
     expect(cardTexts()[0]).toBe("A-1｜● 着手可能｜架空の索引を作り直す｜難しさ sonnet・ループ可")
   })
 
-  it("一覧にあるカードを押すと、置き場の ID でタスクのモーダルを開く", () => {
+  it("一覧にあるカードを押すと、保存先の ID でタスクのモーダルを開く", () => {
     drawnWith(knownTaskSummary([fakeTaskItem("a-1", { summary: "架空の索引を作り直す" })]))
 
     const [first, second] = screen.getAllByRole("listitem")

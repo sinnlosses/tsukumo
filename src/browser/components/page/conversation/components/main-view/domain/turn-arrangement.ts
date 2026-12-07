@@ -21,8 +21,8 @@ export type ProgressEntry =
 /**
  * 経過の畳みの `<summary>` に出す字。
  * 件数は中間レポートの数で、セリフがあれば「 · セリフ <s> 件」、質問の記録があれば「 · 質問 <m> 件」、補足メッセージがあれば「 · 補足 <k> 件」を足す。
- * 段のまとめがあれば「 · 所要 <合計>（<段> <所要> · …）」を添える。
- * 測れなかった段が1つでもあれば合計は出さない。
+ * フェーズのまとめがあれば「 · 所要 <合計>（<フェーズ> <所要> · …）」を添える。
+ * 測れなかったフェーズが1つでもあれば合計は出さない。
  */
 export function progressFoldSummary(progress: readonly ProgressEntry[]): string {
   const interims = progress.flatMap((entry) => (entry.kind === "interim" ? [entry.step] : []))

@@ -30,7 +30,7 @@ test.describe("進み具合のフェーズの詳細", () => {
     const segment = strip.locator('[data-segment-state="done"]').first()
     await segment.click()
 
-    // 面を描く場所は Astryx の層が決めるので、帯の中ではなくページから引く。置き場所は開いて測ってから決まるので、そろうまで待つ。
+    // 面を描く場所は Astryx の層が決めるので、帯の中ではなくページから引く。位置は開いて測ってから決まるので、そろうまで待つ。
     const detail = room.page.getByRole("region", { name: /の詳細$/ })
     await expect(detail).toBeVisible()
     await expect(detail).toContainText("1/4 · 済み")

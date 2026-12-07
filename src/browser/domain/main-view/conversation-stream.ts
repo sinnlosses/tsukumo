@@ -11,7 +11,7 @@ type RecordOf<K extends SessionRecord["kind"]> = Extract<SessionRecord, { readon
  *
  * - `post`: 右寄せの投稿（依頼・補足）
  * - `say`: 左寄せの行（セリフ・反応）
- * - `step`: 段の札（ワークプランの記録・中間の本文）
+ * - `step`: フェーズの札（ワークプランの記録・中間の本文）
  * - `question`: 答え終わった質問の記録
  * - `report`: 最終レポートの紙
  * - `failure`: ターンの末尾の失敗・中断の表示

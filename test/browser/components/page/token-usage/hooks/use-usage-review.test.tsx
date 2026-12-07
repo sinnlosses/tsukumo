@@ -59,7 +59,7 @@ function stubSummaryFetch(): void {
   fetchStub = stubRpcFetch(() => rpcOutput(FIXTURE_SUMMARY))
 }
 
-/** その段に入った見直し中の状態（始まりは 0、セリフはまだ無い）。 */
+/** そのフェーズに入った見直し中の状態（始まりは 0、セリフはまだ無い）。 */
 function runningReview(stage: UsageReviewStage, days: number): UsageReview {
   return {
     kind: "running",
@@ -156,7 +156,7 @@ describe("useUsageReview（ふだん）", () => {
 })
 
 describe("useUsageReview（見直し中）", () => {
-  it("段は並びどおりに done / running / pending に分かれる", () => {
+  it("フェーズは並びどおりに done / running / pending に分かれる", () => {
     const state = stateWith({ usageReview: runningReview("tool", 7) })
     const { result } = renderUsageReview(state)
 
@@ -178,7 +178,7 @@ describe("useUsageReview（見直し中）", () => {
     ])
   })
 
-  it("最初の段が届くまでは、見直し中のまま全部の段が未着手", () => {
+  it("最初のフェーズが届くまでは、見直し中のまま全部のフェーズが未着手", () => {
     const state = stateWith({
       usageReview: {
         kind: "running",
@@ -193,7 +193,7 @@ describe("useUsageReview（見直し中）", () => {
     expect(stages.map((stage) => stage.status)).toEqual(Array(5).fill("pending"))
   })
 
-  it("モデル・キャッシュ・ツールの3段だけ、集計から数を引く", async () => {
+  it("モデル・キャッシュ・ツールの3フェーズだけ、集計から数を引く", async () => {
     const state = stateWith({ usageReview: runningReview("tool", 7) })
     const { result } = renderUsageReview(state)
 

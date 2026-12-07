@@ -1,5 +1,5 @@
 // サイドシート（サイドバーの行から開く、タスク1件の非モーダルの詳細と、ドラフトの分類の場面）の入口。
-// 開いている面（`useTaskSheet` の `sheet`）は置き場が読んで渡す。
+// 開いている面（`useTaskSheet` の `sheet`）は配置先が読んで渡す。
 
 import type { ReactElement } from "react"
 

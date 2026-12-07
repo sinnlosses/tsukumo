@@ -1,4 +1,4 @@
-// ワークフロースクリプトの図の両端に置く、メインの「着手」と「送り出し」の手順の数と所要を、依頼の手順から引く。
+// ワークフロースクリプトの図の両端に置く、メインの「着手」と「マージ」の手順の数と所要を、依頼の手順から引く。
 
 import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
 import { toolDuration } from "../../../../../../../shared/session/turn-step.ts"
@@ -26,11 +26,11 @@ const EMPTY_SPAN = {
 } as const satisfies WorkflowMainStepSpan
 
 /**
- * `runCount` 本のワークフロースクリプト（起こした順）それぞれの着手と送り出しのメインの手順を引く。
+ * `runCount` 本のワークフロースクリプト（起こした順）それぞれの着手とマージのメインの手順を引く。
  * `steps` は古い順の依頼の手順で、サブエージェントの中の手順は数えない。
  * n 本目の着手は、n−1 本目の `Workflow` の呼び出しの次（最初は依頼の始まり）から n 本目の `Workflow` の呼び出しまで。
- * 送り出しは最後の `Workflow` の呼び出しより後ろで、`landingFrom`（委譲の範囲の次の段の位置）以降の段で始まった手順だけ。
- * `landingFrom` が無ければ（範囲の後ろに段が無い・範囲が未確定）送り出しは無い。呼び出しが見つからないスクリプトは着手が無い。
+ * マージは最後の `Workflow` の呼び出しより後ろで、`landingFrom`（委譲の範囲の次のフェーズの位置）以降のフェーズで始まった手順だけ。
+ * `landingFrom` が無ければ（範囲の後ろにフェーズが無い・範囲が未確定）マージは無い。呼び出しが見つからないスクリプトは着手が無い。
  */
 export function workflowMainStepEndsOf(
   steps: readonly TurnStep[],

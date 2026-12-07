@@ -1,5 +1,5 @@
 // `<Composer>` に添える画像の持ち方と、貼り付け・ドロップ・ファイルを選ぶウィンドウからの取り込み。
-// ここは state とイベントの読み替えだけを持ち、読み込みそのもの（原寸と控えを作る・添えられる種類か見分ける）と落とした分の数え方は `readPromptImage`・`admitPromptImages` などの関数が持つ。
+// ここは state とイベントの読み替えだけを持ち、読み込みそのもの（原寸とコピーを作る・添えられる種類か見分ける）と落とした分の数え方は `readPromptImage`・`admitPromptImages` などの関数が持つ。
 
 import { useRef, useState, type RefObject } from "react"
 

@@ -26,14 +26,14 @@ function step(
             kind: "phase",
             indexes: [phaseIndex],
             count: 5,
-            name: "段",
+            name: "フェーズ",
             range: { kind: "range", first: 1, count: 3 },
           },
   }
 }
 
 describe("workflowMainStepEndsOf", () => {
-  it("2本目の着手を1本目の呼び出しのあとから数え、送り出しは最後の1本だけが持つ", () => {
+  it("2本目の着手を1本目の呼び出しのあとから数え、マージは最後の1本だけが持つ", () => {
     const steps = [
       step("a", "Bash", 0, 1000),
       step("b", "Workflow", 1000, 1500),
@@ -60,7 +60,7 @@ describe("workflowMainStepEndsOf", () => {
     })
   })
 
-  it("範囲の後ろの段が無ければ、呼び出しのあとの手順があっても送り出しは無い", () => {
+  it("範囲の後ろのフェーズが無ければ、呼び出しのあとの手順があってもマージは無い", () => {
     const steps = [step("b", "Workflow", 0, 10), step("w", "Bash", 20, 30, false, 2)]
     const [only] = workflowMainStepEndsOf(steps, 1)
     expect(only?.landing.count).toBe(0)

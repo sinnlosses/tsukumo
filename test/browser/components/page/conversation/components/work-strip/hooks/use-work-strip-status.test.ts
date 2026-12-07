@@ -247,7 +247,7 @@ describe("useWorkStrip（今の区間）", () => {
       : []
   }
 
-  it("作業中は今の区間だけが今の段になる", () => {
+  it("作業中は今の区間だけが今のフェーズになる", () => {
     const strip = stripAt(
       foldTimed([
         [workRequest, START],
@@ -260,11 +260,18 @@ describe("useWorkStrip（今の区間）", () => {
     expect(spinningOf(strip)).toEqual([true, false])
   })
 
-  it("済んだ段とまだの段は今の段にならない", () => {
+  it("済んだフェーズとまだのフェーズは今のフェーズにならない", () => {
     const strip = stripAt(
       foldTimed([
         [workRequest, START],
-        [{ ...plan, phases: ["架空の段A", "架空の段B", "架空の段C"], current: 1 }, START + 1_000],
+        [
+          {
+            ...plan,
+            phases: ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"],
+            current: 1,
+          },
+          START + 1_000,
+        ],
       ]),
       START + 5_000,
     )
@@ -285,7 +292,7 @@ describe("useWorkStrip（今の区間）", () => {
     expect(spinningOf(strip)).toEqual([false, false])
   })
 
-  it("バックグラウンドで作業中のあいだも今の区間だけが今の段になる", () => {
+  it("バックグラウンドで作業中のあいだも今の区間だけが今のフェーズになる", () => {
     const strip = stripAt(
       foldTimed([
         [workRequest, START],
@@ -312,14 +319,14 @@ describe("useWorkStrip（今の区間）", () => {
     expect(spinningOf(stripAt(foldTimed([[workRequest, START]]), START + 5_000))).toEqual([])
   })
 
-  it("並列のフェーズで今の段が複数なら、今の区間がすべて今の段になる", () => {
+  it("並列のフェーズで今のフェーズが複数なら、今の区間がすべて今のフェーズになる", () => {
     const grouped: SessionEvent = {
       kind: "work-plan",
       delegatedRange: { kind: "none" },
       skippedPhases: [],
       awaitingSummary: { kind: "none" },
       phaseIds: [],
-      phases: ["架空の段A", ["架空の段B", "架空の段C"]],
+      phases: ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]],
       current: 1,
       finishedInGroup: [],
       phaseSummary: "架空のまとめ。",

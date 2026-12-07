@@ -30,7 +30,7 @@ const TASK_STATE_PATTERN = /^(?:done|open)$/
 /**
  * 通してよい要素（46個）。ここに無い要素は、中身のテキストだけを残してタグが落ちる。
  *
- * `img` は通すが、`src` は tsukumo のサーバが置き場から配る `/report-image/` だけを通す（外部の URL・`data:`・ほかのパスは属性ごと落ちる）。
+ * `img` は通すが、`src` は tsukumo のサーバが格納先から配る `/report-image/` だけを通す（外部の URL・`data:`・ほかのパスは属性ごと落ちる）。
  *
  * 操作できる要素は1つも無い（`input` / `button` / `meter` / `progress`）。
  * レポートは読む面で、押せるように見えて何も起きないものを混ぜない。

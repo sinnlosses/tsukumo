@@ -59,17 +59,17 @@ function known(seconds: number) {
 
 const UNKNOWN = { kind: "unknown" } as const
 
-/** 段の名前（同じ名前の段が無い並び）から `key` を引く。 */
+/** フェーズの名前（同じ名前のフェーズが無い並び）から `key` を引く。 */
 function keyOf(record: WorkPlanRecord, name: string): string {
   const found = plannedPhasesOf(record).find((phase) => phase.name === name)
   if (found === undefined) {
-    throw new Error(`段が無い: ${name}`)
+    throw new Error(`フェーズが無い: ${name}`)
   }
   return found.key
 }
 
 describe("phaseRecapsOf", () => {
-  it("済んだ段は所要とまとめ、今の段は closedAt までの経過、まだの段は所要が不明でまとめが空", () => {
+  it("済んだフェーズは所要とまとめ、今のフェーズは closedAt までの経過、まだのフェーズは所要が不明でまとめが空", () => {
     const last = plan(2, at(25), "架空の実装のまとめ")
     const recaps = phaseRecapsOf(
       within([plan(0, at(0)), plan(1, at(10), "架空の調べのまとめ"), last]),
@@ -87,14 +87,14 @@ describe("phaseRecapsOf", () => {
     expect(recaps.get(keyOf(last, "架空の検証"))).toEqual({ duration: known(15), summary: "" })
   })
 
-  it("一度も今の段にならなかった段は所要が不明でまとめが空", () => {
+  it("一度も今のフェーズにならなかったフェーズは所要が不明でまとめが空", () => {
     const last = plan(1, at(10), "架空の調べのまとめ")
     const recaps = phaseRecapsOf(within([plan(0, at(0)), last]), at(30))
 
     expect(recaps.get(keyOf(last, "架空の検証"))).toEqual({ duration: UNKNOWN, summary: "" })
   })
 
-  it("依頼の最初の記録が途中から始まったら、そのとき今だった段の所要は不明", () => {
+  it("依頼の最初の記録が途中から始まったら、そのとき今だったフェーズの所要は不明", () => {
     const last = plan(2, at(10), "架空の実装のまとめ")
     const recaps = phaseRecapsOf(within([plan(1, at(0)), last]), at(30))
 
@@ -105,7 +105,7 @@ describe("phaseRecapsOf", () => {
     expect(recaps.get(keyOf(last, "架空の調べ"))).toEqual({ duration: UNKNOWN, summary: "" })
   })
 
-  it("まとめを渡さずに進んだ段は、まとめが空", () => {
+  it("まとめを渡さずに進んだフェーズは、まとめが空", () => {
     const last = plan(1, at(10))
     const recaps = phaseRecapsOf(within([plan(0, at(0)), last]), at(30))
 
@@ -134,7 +134,7 @@ describe("phaseRecapsOf", () => {
     })
   })
 
-  it("委譲の返却で積まれた記録のまとめも、済んだ段のまとめとして拾う", () => {
+  it("委譲の返却で登録された記録のまとめも、済んだフェーズのまとめとして拾う", () => {
     const ranged = (current: number, time: RecordTime, phaseSummary = ""): WorkPlanRecord => ({
       ...plan(current, time, phaseSummary),
       delegatedRange: { kind: "range", first: 0, count: 3 },
@@ -145,7 +145,7 @@ describe("phaseRecapsOf", () => {
     expect(recaps.get(keyOf(last, "架空の調べ"))?.summary).toBe("返却の要約の1文。")
   })
 
-  it("まとめの空の返却で済んだ段は、同じ位置の次の記録のまとめを段のまとめにする", () => {
+  it("まとめの空の返却で済んだフェーズは、同じ位置の次の記録のまとめをフェーズのまとめにする", () => {
     const returned: WorkPlanRecord = {
       ...plan(1, at(10)),
       awaitingSummary: { kind: "awaiting", key: "架空の調べ\u00000" },
@@ -159,7 +159,7 @@ describe("phaseRecapsOf", () => {
     })
   })
 
-  it("止めて再開した依頼では、前の依頼で済んだ段も所要とまとめを持つ", () => {
+  it("止めて再開した依頼では、前の依頼で済んだフェーズも所要とまとめを持つ", () => {
     const last = plan(2, at(108), "架空の実装のまとめ")
     const recaps = phaseRecapsOf(
       {

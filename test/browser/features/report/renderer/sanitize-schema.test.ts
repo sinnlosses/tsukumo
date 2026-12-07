@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest"
 import { REPORT_SANITIZE_SCHEMA } from "../../../../../src/browser/features/report/renderer/sanitize-schema.ts"
 import { rehypeStyleAllowlist } from "../../../../../src/browser/features/report/renderer/style-allowlist.ts"
 
-// jsdom は不正な CSS を CSSOM に入れる段で捨てるため、DOM を見ると素通しでも落ちて見える。木の段階で見る。
+// jsdom は不正な CSS を CSSOM に入れるフェーズで捨てるため、DOM を見ると素通しでも落ちて見える。木の段階で見る。
 function sanitizedStyle(style: string): unknown {
   const div: Element = { type: "element", tagName: "div", properties: { style }, children: [] }
   const tree: Root = { type: "root", children: [div] }

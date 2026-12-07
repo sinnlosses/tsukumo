@@ -1,4 +1,4 @@
-// 会話の流れの中の、投稿（右寄せ）・セリフ（左寄せ）・段の札。
+// 会話の流れの中の、投稿（右寄せ）・セリフ（左寄せ）・フェーズの札。
 // 依頼は依頼の塊（札と地の文）、補足は文面と添えた画像を投稿にする。
 
 import type { ReactElement, ReactNode } from "react"
@@ -185,7 +185,7 @@ export function AwaySeamLine(props: { readonly label: string }): ReactElement {
 
 type PlanRecord = Extract<ProgressItem, { readonly kind: "plan" }>["record"]
 
-/** 段の札。ワークプランの記録が指す、そのとき走っている段。 */
+/** フェーズの札。ワークプランの記録が指す、そのとき走っているフェーズ。 */
 export function PlanCard(props: { readonly record: PlanRecord }): ReactElement {
   return (
     <div className={styles["stream-plan"]}>
@@ -206,7 +206,7 @@ function planLabel(record: PlanRecord): string {
   const phase = currentPhaseOf({ ...record, kind: "planned" })
   const first = phase.kind === "phase" ? phase.indexes.at(0) : undefined
   if (phase.kind !== "phase" || first === undefined) {
-    return "段が済んだ"
+    return "フェーズが済んだ"
   }
-  return `段 ${String(first + 1)}/${String(phase.count)} ${phase.name}`
+  return `フェーズ ${String(first + 1)}/${String(phase.count)} ${phase.name}`
 }

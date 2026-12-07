@@ -1,4 +1,4 @@
-// 段が移った `work_plan` から作る中間レポート（段のまとめ）。
+// フェーズが移った `work_plan` から作る中間レポート（フェーズのまとめ）。
 import { describe, expect, it } from "vitest"
 
 import { mainViewTurns } from "../../../../src/browser/domain/main-view/main-view.ts"
@@ -12,13 +12,13 @@ import { reportOf, SETTLED, WRITING } from "../../../fixture/main-view-entry.ts"
 import { reportEvent } from "../../../fixture/report-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 
-describe("mainViewTurns（段が移ったときの中間レポート）", () => {
+describe("mainViewTurns（フェーズが移ったときの中間レポート）", () => {
   const fold = (events: readonly SessionEvent[]) =>
     events.reduce((current, event) => applySessionEvent(current, event, 0), INITIAL_SESSION_STATE)
   const turnOf = (events: readonly SessionEvent[], unsettled: TurnBodies, closed: boolean) =>
     mainViewTurns(mainViewEntries(fold(events)), unsettled, closed).at(-1)
   const ask = requestEvent()
-  const phases = ["架空の段A", "架空の段B"]
+  const phases = ["架空のフェーズA", "架空のフェーズB"]
   const plan = (current: number, phaseSummary = "", names = phases): SessionEvent => ({
     kind: "work-plan",
     delegatedRange: { kind: "none" },
@@ -33,7 +33,7 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
   const report: SessionEvent = reportEvent({ toolUseId: "toolu_r1", conclusion: "架空の結論。" })
   const finished: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
 
-  it("段を進めると、ターンが動いているあいだも終えた段の中間レポートを出す", () => {
+  it("フェーズを進めると、ターンが動いているあいだも終えたフェーズの中間レポートを出す", () => {
     const turn = turnOf([ask, plan(0), plan(1, "架空のまとめ。")], WRITING, false)
     const step = turn?.steps.at(-1)
 
@@ -41,11 +41,11 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
     expect(step?.body).toEqual({
       kind: "text",
       report: { kind: "markdown", markdown: "架空のまとめ。" },
-      firstLine: "1/2 架空の段A",
+      firstLine: "1/2 架空のフェーズA",
       task: { kind: "none" },
       finishedPhase: {
         kind: "phase",
-        label: "1/2 架空の段A",
+        label: "1/2 架空のフェーズA",
         duration: { kind: "known", milliseconds: 0 },
         skipped: false,
       },
@@ -53,7 +53,7 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
     })
   })
 
-  it("中間レポートには終えた段の所要を記録の時刻から測って載せ、測れなければ不明にする", () => {
+  it("中間レポートには終えたフェーズの所要を記録の時刻から測って載せ、測れなければ不明にする", () => {
     const foldAt = (events: readonly SessionEvent[]) =>
       events.reduce(
         (current, event, index) => applySessionEvent(current, event, index * 7000),
@@ -65,11 +65,11 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
         ?.steps.at(-1)?.body
       return body?.kind === "text" ? body.finishedPhase : undefined
     }
-    const three = ["架空の段A", "架空の段B", "架空の段C"]
+    const three = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"]
 
     expect(finishedPhaseOf([ask, plan(0), plan(1, "架空のまとめ。")])).toEqual({
       kind: "phase",
-      label: "1/2 架空の段A",
+      label: "1/2 架空のフェーズA",
       duration: { kind: "known", milliseconds: 7000 },
       skipped: false,
     })
@@ -77,13 +77,13 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
       finishedPhaseOf([ask, plan(1, "架空のまとめ。", three), plan(2, "架空のまとめ。", three)]),
     ).toEqual({
       kind: "phase",
-      label: "2/3 架空の段B",
+      label: "2/3 架空のフェーズB",
       duration: { kind: "unknown" },
       skipped: false,
     })
   })
 
-  it("最終レポートが出ると段のまとめは畳まれ、最終レポートのラベルの条件（中間レポートがある）が立つ", () => {
+  it("最終レポートが出るとフェーズのまとめは畳まれ、最終レポートのラベルの条件（中間レポートがある）が立つ", () => {
     const turn = turnOf(
       [ask, plan(0), plan(1, "架空のまとめ。"), plan(2), report, finished],
       SETTLED,
@@ -97,7 +97,7 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
     expect(turn?.hasInterimReport).toBe(true)
   })
 
-  it("report の無いターンでも、段のまとめは最終レポートにならない", () => {
+  it("report の無いターンでも、フェーズのまとめは最終レポートにならない", () => {
     const turn = turnOf(
       [
         ask,
@@ -114,18 +114,18 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
     expect(reportOf(turn?.steps.find((step) => step.mark === "final"))).toBe("架空の答え")
   })
 
-  it("段が戻っても、終えた段のまとめが無ければ何も出ない", () => {
+  it("フェーズが戻っても、終えたフェーズのまとめが無ければ何も出ない", () => {
     const turn = turnOf([ask, plan(0), plan(1, "架空のまとめ。"), plan(0)], WRITING, false)
 
     expect(turn?.steps.length).toBe(1)
     expect(turn?.steps.at(-1)?.body).toEqual({
       kind: "text",
       report: { kind: "markdown", markdown: "架空のまとめ。" },
-      firstLine: "1/2 架空の段A",
+      firstLine: "1/2 架空のフェーズA",
       task: { kind: "none" },
       finishedPhase: {
         kind: "phase",
-        label: "1/2 架空の段A",
+        label: "1/2 架空のフェーズA",
         duration: { kind: "known", milliseconds: 0 },
         skipped: false,
       },
@@ -133,8 +133,8 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
     })
   })
 
-  it("1段だけのワークプランでは、中間レポートも出ない", () => {
-    const single = ["架空の段A"]
+  it("1フェーズだけのワークプランでは、中間レポートも出ない", () => {
+    const single = ["架空のフェーズA"]
     const turn = turnOf(
       [ask, plan(0, "", single), plan(1, "", single), report, finished],
       SETTLED,
@@ -147,8 +147,8 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
     expect(turn?.hasInterimReport).toBe(false)
   })
 
-  it("段のまとめも、1つのやり取りで画面に出す記録の上限に数える", () => {
-    const many = Array.from({ length: 45 }, (_, index) => `架空の段${String(index)}`)
+  it("フェーズのまとめも、1つのやり取りで画面に出す記録の上限に数える", () => {
+    const many = Array.from({ length: 45 }, (_, index) => `架空のフェーズ${String(index)}`)
     const turn = turnOf(
       [
         ask,
@@ -159,7 +159,7 @@ describe("mainViewTurns（段が移ったときの中間レポート）", () => 
       true,
     )
 
-    // 44 の段の移り（まとめのみ）= 44 件のうち、上限の 40 件を残す。
+    // 44 のフェーズの移り（まとめのみ）= 44 件のうち、上限の 40 件を残す。
     expect(turn?.droppedCount).toBe(4)
   })
 })

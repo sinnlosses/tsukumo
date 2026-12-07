@@ -18,12 +18,12 @@ import { expect } from "@playwright/test"
 
 import { missingPicks, parseDomTreeByRoot } from "../fixture/dom-pick.ts"
 
-/** 走らせた結果とスクリーンショットの置き場（リポジトリの外。毎回書き直す）。 */
+/** 走らせた結果とスクリーンショットの保存先（リポジトリの外。毎回書き直す）。 */
 export const OUTPUT_ROOT = "/tmp/tsukumo-e2e"
 
 export const REPOSITORY_ROOT = fileURLToPath(new URL("../..", import.meta.url)).replace(/\/$/, "")
 
-/** 落ちた it の Playwright の trace を `<シナリオ>/trace.zip` で残す置き場（`.gitignore` 済み）。 */
+/** 落ちた it の Playwright の trace を `<シナリオ>/trace.zip` で残す保存先（`.gitignore` 済み）。 */
 export const TRACE_ROOT = path.join(REPOSITORY_ROOT, "test/e2e/output")
 
 export type ArtifactKind = "dom" | "messages"
@@ -118,7 +118,7 @@ export function matchPickedArtifact(scenario: string, domText: string, outDir: s
   )
 }
 
-/** 期待値との食い違い。残した置き場を持ち、スクリーンショットを足せるようにする。 */
+/** 期待値との食い違い。残した保存先を持ち、スクリーンショットを足せるようにする。 */
 export class ArtifactMismatchError extends Error {
   readonly failureDir: string
 
@@ -159,7 +159,7 @@ function assertNoExpected(scenario: string, kind: ArtifactKind, what: string, hi
 /** 期待値と食い違った回を、シナリオごとに直近何回まで `failures/` の下へ残すか。 */
 const FAILURE_RETENTION_COUNT = 5
 
-/** 期待値の置き場（リポジトリに入れる）。 */
+/** 期待値の保存先（リポジトリに入れる）。 */
 const EXPECTED_ROOT = fileURLToPath(new URL("./expected", import.meta.url))
 
 /** 期待値を書き直すか（`pnpm run test:e2e:update`）。 */

@@ -10,7 +10,7 @@ import { detailRecord, requestRecord, speechRecord } from "../../../../../fixtur
 // 雑談のログは素直な時系列（docs/architecture/screen-design.md「雑談モードの画面」）。`mainViewEntries` のように依頼で
 // まとめ直さないことを、並びと落とすものの2点で固定する。
 //
-// 交互に積む並びと圧縮の区切りは、雑談の切り替えと忘却の区切りを撮る E2E のシナリオが守る。
+// 交互に登録する並びと圧縮の区切りは、雑談の切り替えと忘却の区切りを撮る E2E のシナリオが守る。
 // 本文・ツール・質問を落とす分岐だけは、疑似セッションに同じ並び（雑談中に本文が出る、規約違反の
 // 場面）が無いのでここに残す（docs/architecture/testing.md「E2E に任せず単体テストに残すもの」）。
 

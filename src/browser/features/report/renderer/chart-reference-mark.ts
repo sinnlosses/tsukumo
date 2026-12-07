@@ -85,7 +85,7 @@ export function annotationHeadroom(chart: ChartInstance): number {
     : RING_RADIUS + NOTE_GAP + NOTE_LINE_HEIGHT
 }
 
-/** 名指した点・棒・部分に輪の印を付け、注記の字を `notePlacesOf` の置き場に書く。 */
+/** 名指した点・棒・部分に輪の印を付け、注記の字を `notePlacesOf` の位置に書く。 */
 export function drawAnnotations(chart: ChartInstance): void {
   const { ctx } = chart
   const color = resolveColor(chart.canvas, "--state-ng")
@@ -114,7 +114,7 @@ type NotePlace = {
 }
 
 /**
- * 輪と字の置き場所（名指しが外れて描けなければ空）。折れ線は点の下（収まらなければ上）で、点が右半分なら左へ・左半分なら右へ伸ばす。
+ * 輪と字の位置（名指しが外れて描けなければ空）。折れ線は点の下（収まらなければ上）で、点が右半分なら左へ・左半分なら右へ伸ばす。
  * 縦棒は輪を棒の頭の内側に置いて字を棒の右隣（収まらなければ左隣）へ、横棒は輪を棒の端の内側に置いて字を棒の下の隙間へ、
  * share は輪を部分の上辺に置いて字をその上へ、arrow は輪を前か後の端に置いて字を線の下へ書く。
  * 棒の頭・端の外には値の字があるので、輪はそこへ出さない。

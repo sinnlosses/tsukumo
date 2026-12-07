@@ -74,7 +74,7 @@ export type CharacterViewModel = {
   readonly onPortraitPress: () => void
   /** セリフが届いた瞬間の漫符。出さないときは `none`。`at` が替わるたびに作り直して1回だけ再生させる。 */
   readonly manpu: ArrivalManpu
-  /** エフェクトを出したとき。立ち絵を押して掛け直すときに同じものを出すため、出した声と組で控える。 */
+  /** エフェクトを出したとき。立ち絵を押して掛け直すときに同じものを出すため、出した声と組で記録する。 */
   readonly onManpuShown: (manpu: SpeechManpu | EndingManpu, voice?: VoiceAt) => void
   /** 狭い画面の顔（パックの `face` の1枚）。 */
   readonly face: CharacterFaceInfo

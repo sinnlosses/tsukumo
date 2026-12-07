@@ -1,4 +1,4 @@
-// 札の右隣に開くセッションの詳細の、置き場所と閉じる合図の判定とフォーカスの扱い。
+// 札の右隣に開くセッションの詳細の、位置と閉じる合図の判定とフォーカスの扱い。
 // 面は札の上端にそろえて札の右に置き、幅は右端から 16px を残す。高さはビューポートに収める。
 // 一覧の中の押下は外に数えない（別の行を押したら、閉じて開き直さず詳細がその行へ移る）。
 
@@ -79,7 +79,7 @@ export function useSessionDetailPop(open: boolean, selectedKey: string): Session
 
   useEventListener(window, "resize", measure, { enabled: open })
 
-  // `Popover` の外押下は document の泡の段階で聞くので、その前の捕まえの段階で押した先を控える。
+  // `Popover` の外押下は document の泡の段階で聞くので、その前の捕まえの段階で押した先を記録する。
   useEventListener(
     document,
     "pointerdown",
@@ -90,7 +90,7 @@ export function useSessionDetailPop(open: boolean, selectedKey: string): Session
     { enabled: open, capture: true },
   )
 
-  // Esc は押下の履歴に関係なく閉じる合図なので、`Popover` が聞く前に一覧の中の押下の控えを外す。
+  // Esc は押下の履歴に関係なく閉じる合図なので、`Popover` が聞く前に一覧の中の押下の記録を外す。
   useEventListener(
     document,
     "keydown",

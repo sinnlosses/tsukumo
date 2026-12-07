@@ -1,6 +1,6 @@
 // ワークフローの設定の並びを、つかんで並べ替える計算。
 // 添字の `to` は、動かしたあとの並びでつかんだ行が占める位置。
-// 置き場所の線の `slot` は行の間の番号で、0 が先頭の行の上、並びの長さが末尾の行の下。
+// 配置先の線の `slot` は行の間の番号で、0 が先頭の行の上、並びの長さが末尾の行の下。
 
 /** 行の縦の範囲。`DOMRect` をそのまま渡せる。 */
 export type StepRowBounds = { readonly top: number; readonly bottom: number }
@@ -35,7 +35,7 @@ export function reorderSteps<T>(steps: readonly T[], from: number, to: number): 
 }
 
 /**
- * ポインタの y から置き場所を決める。
+ * ポインタの y から配置先を決める。
  * `rows` はつかむ前の並びの矩形で、中点がポインタより上にある行の数が、線を引く行の間になる。
  */
 export function dropIndexAt(

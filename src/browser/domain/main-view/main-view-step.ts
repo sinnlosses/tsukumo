@@ -34,7 +34,7 @@ export type GroupedTurn = {
 }
 
 /**
- * 時系列に積まれた記録を、利用者の依頼を境目にしてやり取りごとへまとめる（割るのは {@link splitIntoTurns}）。
+ * 時系列に登録された記録を、利用者の依頼を境目にしてやり取りごとへまとめる（割るのは {@link splitIntoTurns}）。
  * 割るのは表示の形に変えたあとなので、依頼より前のまとまりは、メインビューに出す記録（セリフと圧縮の区切りを落としたあと）が1件でもあるときだけできる。
  */
 export function groupIntoTurns(entries: readonly MainViewEntry[]): readonly GroupedTurn[] {
@@ -213,7 +213,7 @@ function newStep(
 }
 
 /**
- * 段が移った `work_plan` のステップ。終えた段のまとめがあれば本文にし、届いた時点で中間レポートと決める
+ * フェーズが移った `work_plan` のステップ。終えたフェーズのまとめがあれば本文にし、届いた時点で中間レポートと決める
  * （あとから最終レポートへ回ることが無いので、中間レポートの印をここで付ける）。
  */
 function phaseShiftStep(

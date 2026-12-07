@@ -17,27 +17,27 @@ function catalog(phase: MainViewPhaseLabel): string {
   return container.querySelector("p")?.textContent ?? ""
 }
 
-describe("ReportHead の終えた段", () => {
-  it("済んだ段は見出しと所要だけを出す", () => {
+describe("ReportHead の終えたフェーズ", () => {
+  it("済んだフェーズは見出しと所要だけを出す", () => {
     expect(
       catalog({
         kind: "phase",
-        label: "1/3 架空の段A",
+        label: "1/3 架空のフェーズA",
         duration: { kind: "known", milliseconds: 12_000 },
         skipped: false,
       }),
-    ).toBe("✓ 1/3 架空の段A所要 12秒")
+    ).toBe("✓ 1/3 架空のフェーズA所要 12秒")
   })
 
-  it("飛ばした段は所要の前に「飛ばした」を添え、所要は残す", () => {
+  it("飛ばしたフェーズは所要の前に「飛ばした」を添え、所要は残す", () => {
     expect(
       catalog({
         kind: "phase",
-        label: "1/3 架空の段A",
+        label: "1/3 架空のフェーズA",
         duration: { kind: "known", milliseconds: 0 },
         skipped: true,
       }),
-    ).toBe("－ 1/3 架空の段A飛ばした所要 0秒")
+    ).toBe("－ 1/3 架空のフェーズA飛ばした所要 0秒")
   })
 })
 

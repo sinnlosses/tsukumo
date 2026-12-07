@@ -56,7 +56,7 @@ test.describe("会話の画面の局面", () => {
   }
 })
 
-/** メインビューの中身の値が変わるたびに、ページの中の控えに積む。 */
+/** メインビューの中身の値が変わるたびに、ページの中の記録に登録する。 */
 async function recordContentChanges(page: Page): Promise<void> {
   await page.evaluate((logName) => {
     const log: string[] = []

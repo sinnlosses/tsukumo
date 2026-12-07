@@ -1,4 +1,4 @@
-// ワークフローの図で選んだエージェントの手元（頭と手順の並び）の材料。申し送りは持たない。
+// ワークフローの図で選んだエージェントの手元（頭と手順の並び）の材料。引き継ぎは持たない。
 
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
 import { type TurnStep, toolDuration } from "../../../../../../../shared/session/turn-step.ts"

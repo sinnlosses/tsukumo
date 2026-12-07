@@ -80,7 +80,7 @@ export function mainViewTurns(
  * いちばん新しいやり取りの草稿の後ろに、いま書いている `report` の草稿（`SessionState.sdkTurn` の `reportDrafting`）を足す。
  * 同じ `toolUseId` の草稿が既にあれば足さない。
  * 書いている途中（`drafting`）は根が届く前から足し、差し戻されて保留の草稿（`held`）は根が無ければ足さない。
- * どちらも画像はまだ置き場に無い。
+ * どちらも画像はまだ格納先に無い。
  */
 export function withReportDrafting(
   turns: readonly MainViewTurn[],
@@ -108,11 +108,11 @@ export function withReportDrafting(
 /**
  * `report` ツールが1回も呼ばれなかったやり取りの本文を選ぶ。
  * 出すのは最後の本文（空白だけのものは除く）1つだけで、それが最終レポートになる。
- * それより前の本文は、資料らしい形をしていても出さない（中間レポートは `report` ツールと段のまとめからしか生まれない）。
- * 段のまとめ（{@link isDecidedStep}）はそのまま出す。
+ * それより前の本文は、資料らしい形をしていても出さない（中間レポートは `report` ツールとフェーズのまとめからしか生まれない）。
+ * フェーズのまとめ（{@link isDecidedStep}）はそのまま出す。
  *
  * `settled` でないあいだは何も出さない。
- * 書きかけは最後のステップへ積まれるので、最後の本文はまだ伸びる途中か、次の本文に席を譲るかもしれない。
+ * 書きかけは最後のステップへ登録されるので、最後の本文はまだ伸びる途中か、次の本文に席を譲るかもしれない。
  * 出してから変わると、書き上げる演出（マウントした時点でしか始まらない）が確定した本文に掛からない。
  */
 function selectLastText(turn: MainViewTurn, settled: boolean): MainViewTurn {
@@ -133,8 +133,8 @@ function selectLastText(turn: MainViewTurn, settled: boolean): MainViewTurn {
 }
 
 /**
- * 選ぶ前から出し方が決まっているステップ（本文が無いか、段のまとめ）。
- * 段のまとめは届いた時点で中間レポートと決まるので、ターンが動いているあいだも伏せず、最後の本文・最後の `report` の候補にもしない。
+ * 選ぶ前から出し方が決まっているステップ（本文が無いか、フェーズのまとめ）。
+ * フェーズのまとめは届いた時点で中間レポートと決まるので、ターンが動いているあいだも伏せず、最後の本文・最後の `report` の候補にもしない。
  */
 function isDecidedStep(step: MainViewStep): boolean {
   return step.body.kind === "none" || isInterimStep(step)
@@ -142,7 +142,7 @@ function isDecidedStep(step: MainViewStep): boolean {
 
 /**
  * `report` ツールが呼ばれたやり取りの本文を選ぶ。
- * 出すのは `report` から来たステップと段のまとめ（{@link isDecidedStep}）だけで、ツールの外に書いた本文は1つも出さない（推測の {@link selectLastText} は通さない）。
+ * 出すのは `report` から来たステップとフェーズのまとめ（{@link isDecidedStep}）だけで、ツールの外に書いた本文は1つも出さない（推測の {@link selectLastText} は通さない）。
  * 最後の呼び出しが最終レポート、それより前は中間レポートで、あとに作業が続いたかどうかは見ない。
  *
  * `settled` でないあいだ、いちばん新しい `report` は出さない（次の `report` が来れば中間レポートに、来なければ最終レポートになるので、まだ決まっていない）。
@@ -226,7 +226,7 @@ function markSupersededSteps(turn: MainViewTurn): MainViewTurn {
  * 2つに分かれているのは、箱とラベルで条件が違うため。
  * 最終レポートなら常に箱を外し、ラベル（「最終レポート」）は中間レポートのあるやり取りか、本文に `task` があるときだけ出す。
  *
- * 印を立てた本文は頭を最終のときの頭に替える（段ごとの所要時間を出すのは最終レポートだけ。{@link finalReportBody}）。
+ * 印を立てた本文は頭を最終のときの頭に替える（フェーズごとの所要時間を出すのは最終レポートだけ。{@link finalReportBody}）。
  * 変更のラベルは印を立てた `task` のある本文にだけ残し、ほかの本文では `none` に戻す。
  *
  * `closed` が false のとき（{@link mainViewTurns} の同名の引数）は `final` の印を1つも付けない。

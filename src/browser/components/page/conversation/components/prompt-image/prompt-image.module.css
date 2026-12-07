@@ -1,4 +1,4 @@
-/* 依頼に添えた画像の札と控え。
+/* 依頼に添えた画像の札とコピー。
    横に転がらないことが要件（狭い画面 390x844 でも並ぶ）なので、並びは必ず折り返し、 1枚の幅は器を超えない。 */
 .prompt-images {
   display: flex;
@@ -39,7 +39,7 @@
   max-width: 100%;
   line-height: 0;
 }
-/* 控え（送ったあと）。
+/* コピー（送ったあと）。
    押すと拡大するが、外す口は持たない。
    `max-width: 100%` の理由は `.prompt-image-chip` と同じ。 */
 .prompt-image-thumbnail {
@@ -61,15 +61,15 @@
   width: auto;
   object-fit: contain;
 }
-/* 送ったあとの控え。
+/* 送ったあとのコピー。
    高さで揃えず、吹き出しの幅と高さ 28rem を上限に比率のまま描く。
-   控えの長いほうの辺は 1280px（`THUMBNAIL_MAX_EDGE_PX`）で、2倍の画面でも 640px 幅までは画素を引き伸ばさない。 */
+   コピーの長いほうの辺は 1280px（`THUMBNAIL_MAX_EDGE_PX`）で、2倍の画面でも 640px 幅までは画素を引き伸ばさない。 */
 .prompt-image-posted {
   height: auto;
   max-width: 100%;
   max-height: 28rem;
 }
-/* 札・控えの絵を押すボタン（押すと原寸を拡大の面で開く）。
+/* 札・コピーの絵を押すボタン（押すと原寸を拡大の面で開く）。
    枠・地は `<Button variant="ghost">` が持つ（透明）。
    `position: relative` は虫眼鏡を重ねる基準で、`×` はこのボタンの兄弟なので `.prompt-image-chip` のほうを基準に重なる。 */
 .prompt-image-zoom {
@@ -99,7 +99,7 @@
   opacity: 1;
 }
 /* 外す `×`。
-   札にだけ付く（控えは送ったあとなので外せない）。
+   札にだけ付く（コピーは送ったあとなので外せない）。
    絵の右上の角に中心を寄せて外へ 7px 出し、絵の中身に重ねない。
    上へ出た分は `.prompt-image-tray` の上の余白が受け、右へ出た分は札どうしの間が受ける（入力欄の領域の外へ出るとスクロールする）。 */
 .prompt-image-remove {

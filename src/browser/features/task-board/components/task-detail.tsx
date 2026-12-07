@@ -25,7 +25,7 @@ import { TaskState } from "./task-state.tsx"
 
 export function TaskDetail(props: {
   readonly detail: TaskBoardDetail
-  /** 題の見出しの DOM の id。置き場の器が `aria-labelledby` で指す。 */
+  /** 題の見出しの DOM の id。配置先の器が `aria-labelledby` で指す。 */
   readonly titleId: string
   readonly breadcrumb: TaskBoardBreadcrumb
   readonly knownIds: ReadonlySet<string>

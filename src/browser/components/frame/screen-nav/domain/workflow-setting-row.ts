@@ -34,7 +34,7 @@ type ScreenNavWorkflowSettingNotice =
 export type ScreenNavWorkflowSettingStep = {
   readonly value: string
   readonly label: string
-  /** 日本語の段の名前。候補に無い名前では `value`。 */
+  /** 日本語のフェーズの名前。候補に無い名前では `value`。 */
   readonly title: string
   readonly description: string
   /** 候補に無い名前（過去に入れたスキルが消えた）。消さずに残す。 */

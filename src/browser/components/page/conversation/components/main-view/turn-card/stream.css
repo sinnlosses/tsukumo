@@ -1,5 +1,5 @@
 /* 仕事のメインビューの会話の流れ。
-   行（セリフ・投稿・時刻）の見た目は `stream-row/stream-row.module.css` と共用で、ここは流れの縦の並びと、段の札・投稿の幅だけを持つ。 */
+   行（セリフ・投稿・時刻）の見た目は `stream-row/stream-row.module.css` と共用で、ここは流れの縦の並びと、フェーズの札・投稿の幅だけを持つ。 */
 /* 狭い画面の行の間は、組を入れる前と同じ 12px のまま。 */
 .conversation-stream {
   display: flex;
@@ -85,7 +85,7 @@
   font-weight: 650;
   color: var(--accent);
 }
-/* 段の札。小さな字の1行で、セリフの行と見分ける。 */
+/* フェーズの札。小さな字の1行で、セリフの行と見分ける。 */
 .stream-plan {
   align-self: flex-start;
   padding: 0 var(--inline-control);

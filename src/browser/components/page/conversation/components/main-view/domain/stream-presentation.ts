@@ -17,7 +17,7 @@ export type PinnedPlace =
 
 const NO_PINNED_PLACE = { kind: "none" } as const satisfies PinnedPlace
 
-/** 留めた状態から、`turnId` のやり取りの並び `items` の中の置き場を出す。別のやり取り・別の並び（畳みの中など）にあれば `outside`。 */
+/** 留めた状態から、`turnId` のやり取りの並び `items` の中の位置を出す。別のやり取り・別の並び（畳みの中など）にあれば `outside`。 */
 export function pinnedPlaceOf(
   items: readonly PresentedItem[],
   turnId: number,
@@ -64,7 +64,7 @@ export type PresentationContext = {
    * 入力欄の上の定位置が声を出しているあいだは、立ち絵はそちらに従うので偽にする。
    */
   readonly follow: boolean
-  /** 押して留めたセリフの置き場。留めているあいだは、その1件だけが明るく尾が付き、ほかは落ち着く。 */
+  /** 押して留めたセリフの位置。留めているあいだは、その1件だけが明るく尾が付き、ほかは落ち着く。 */
   readonly pinned: PinnedPlace
   /** 届いたばかりの声の、並びの中の位置と出方。従っている行がその位置のときだけ、出方を付ける。 */
   readonly arriving?: { readonly index: number; readonly bubble: SpeechArrivalBubble }

@@ -102,13 +102,13 @@ describe("progressFoldSummary", () => {
     )
   })
 
-  it("質問があっても、段のまとめの所要は後ろに添える", () => {
+  it("質問があっても、フェーズのまとめの所要は後ろに添える", () => {
     expect(
       summaryOf(
-        [step(0, { kind: "interim", ...PLAIN, finishedPhase: phase("1/1 架空の段", 9_000) })],
+        [step(0, { kind: "interim", ...PLAIN, finishedPhase: phase("1/1 架空のフェーズ", 9_000) })],
         ["q0"],
       ),
-    ).toBe("経過 1 件 · 質問 1 件 · 所要 9秒（1/1 架空の段 9秒）")
+    ).toBe("経過 1 件 · 質問 1 件 · 所要 9秒（1/1 架空のフェーズ 9秒）")
   })
 
   it("補足メッセージがあれば、件数は欄の中の件数で「 · 補足 k 件」が付く", () => {
@@ -124,22 +124,22 @@ describe("progressFoldSummary", () => {
           step: step(0, {
             kind: "interim",
             ...PLAIN,
-            finishedPhase: phase("1/1 架空の段", 9_000),
+            finishedPhase: phase("1/1 架空のフェーズ", 9_000),
           }),
         },
         { kind: "question", entry: question("q0") },
         asides,
       ]),
-    ).toBe("経過 1 件 · 質問 1 件 · 補足 2 件 · 所要 9秒（1/1 架空の段 9秒）")
+    ).toBe("経過 1 件 · 質問 1 件 · 補足 2 件 · 所要 9秒（1/1 架空のフェーズ 9秒）")
   })
 
-  it("段のまとめが無ければ件数だけ", () => {
+  it("フェーズのまとめが無ければ件数だけ", () => {
     expect(
       summaryOf([step(0, { kind: "interim", ...PLAIN }), step(1, { kind: "interim", ...PLAIN })]),
     ).toBe("経過 2 件")
   })
 
-  it("段のまとめがあれば、合計の所要と段ごとの所要を届いた順に添える", () => {
+  it("フェーズのまとめがあれば、合計の所要とフェーズごとの所要を届いた順に添える", () => {
     expect(
       summaryOf([
         step(0, { kind: "interim", ...PLAIN, finishedPhase: phase("1/3 今の形を調べる", 9_000) }),
@@ -151,16 +151,20 @@ describe("progressFoldSummary", () => {
     )
   })
 
-  it("測れなかった段が混じれば合計を出さず、その段は「不明」", () => {
+  it("測れなかったフェーズが混じれば合計を出さず、そのフェーズは「不明」", () => {
     expect(
       summaryOf([
-        step(0, { kind: "interim", ...PLAIN, finishedPhase: phase("1/2 架空の段A", 3_000) }),
-        step(1, { kind: "interim", ...PLAIN, finishedPhase: phase("2/2 架空の段B", "unknown") }),
+        step(0, { kind: "interim", ...PLAIN, finishedPhase: phase("1/2 架空のフェーズA", 3_000) }),
+        step(1, {
+          kind: "interim",
+          ...PLAIN,
+          finishedPhase: phase("2/2 架空のフェーズB", "unknown"),
+        }),
       ]),
-    ).toBe("経過 2 件（1/2 架空の段A 3秒 · 2/2 架空の段B 不明）")
+    ).toBe("経過 2 件（1/2 架空のフェーズA 3秒 · 2/2 架空のフェーズB 不明）")
   })
 
-  it("飛ばした段は所要の前に「飛ばした」を添える", () => {
+  it("飛ばしたフェーズは所要の前に「飛ばした」を添える", () => {
     expect(
       summaryOf([
         step(0, {
@@ -168,12 +172,12 @@ describe("progressFoldSummary", () => {
           ...PLAIN,
           finishedPhase: {
             kind: "phase",
-            label: "1/1 架空の段",
+            label: "1/1 架空のフェーズ",
             duration: { kind: "known", milliseconds: 0 },
             skipped: true,
           },
         }),
       ]),
-    ).toBe("経過 1 件 · 所要 0秒（1/1 架空の段 飛ばした 0秒）")
+    ).toBe("経過 1 件 · 所要 0秒（1/1 架空のフェーズ 飛ばした 0秒）")
   })
 })

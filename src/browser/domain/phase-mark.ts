@@ -1,4 +1,4 @@
-// 段の印。済んだ段は「✓」（飛ばした段は「/」）、ほかの段は段の番号の序数、番号を持たない段は「…」。
+// フェーズの印。済んだフェーズは「✓」（飛ばしたフェーズは「/」）、ほかのフェーズはフェーズの番号の序数、番号を持たないフェーズは「…」。
 
 import { plannedPhaseNumber } from "../../shared/session/work-plan-phase-number.ts"
 import type { LatestWorkPlan, PlannedPhase } from "../../shared/session/work-plan.ts"

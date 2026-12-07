@@ -5,7 +5,7 @@ import type { SessionRecord } from "../../../../../shared/session/session-record
 import type { SessionState } from "../../../../../shared/session/session-state.ts"
 
 /**
- * `previous` から `next` へ進んだ間に新しく積まれた記録だけを見て、セリフの本文と
+ * `previous` から `next` へ進んだ間に新しく登録された記録だけを見て、セリフの本文と
  * レポートの結論・部品の文字列から `map` の印の ID を返す。記録が縮んだときは空。
  */
 export function pointedBoxIdsBetween(

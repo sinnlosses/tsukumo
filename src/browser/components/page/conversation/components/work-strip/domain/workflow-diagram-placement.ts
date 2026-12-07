@@ -19,8 +19,8 @@ export function hasStartPoint(diagram: WorkflowDiagram): boolean {
 }
 
 /**
- * 列の本体の種類。`landing` は「これから」の列に送り出しの箱を置くとき、`upcoming` は送り出しの箱が無い「これから」の列。
- * `reachedEnd` は、依頼が済んだ図で最後の列に当たるとき（送り出し・これからの札に「いま」の印を付ける）。
+ * 列の本体の種類。`landing` は「これから」の列にマージの箱を置くとき、`upcoming` はマージの箱が無い「これから」の列。
+ * `reachedEnd` は、依頼が済んだ図で最後の列に当たるとき（マージ・これからの札に「いま」の印を付ける）。
  */
 export type StageColumn<Landing> = {
   readonly column: WorkflowDiagramColumn
@@ -63,7 +63,7 @@ export function stageColumnsOf<Landing>(
   })
 }
 
-/** 列の見出し1つ。範囲の列は受け持つ段ごとに1つで、先頭だけ列の名前、残りは段の鍵を出す。 */
+/** 列の見出し1つ。範囲の列は受け持つフェーズごとに1つで、先頭だけ列の名前、残りはフェーズの鍵を出す。 */
 export type ColumnHead = {
   readonly key: string
   readonly name: string

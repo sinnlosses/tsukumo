@@ -100,7 +100,7 @@ function recordTimes(record: SessionRecord): readonly RecordTime[] {
     case "compact-boundary":
     case "turn-failure":
     case "turn-interrupted":
-    // 待ちの一言はターンが閉じたあとに積むので、ターンの長さに数えない。
+    // 待ちの一言はターンが閉じたあとに登録するので、ターンの長さに数えない。
     case "reaction":
       return []
   }

@@ -95,11 +95,11 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     })
   })
 
-  it("範囲が pending のあいだは、前の段だけを数え、範囲の先頭から後ろの丸は、どちらも「…」にする", () => {
+  it("範囲が pending のあいだは、前のフェーズだけを数え、範囲の先頭から後ろの丸は、どちらも「…」にする", () => {
     const pending: SessionEvent = {
       ...plan,
       delegatedRange: { kind: "pending", first: 1 },
-      phases: ["架空の計画", "架空の段", "架空の受け入れ"],
+      phases: ["架空の計画", "架空のフェーズ", "架空のレビュー"],
     }
     const strip = stripAt(
       foldTimed([
@@ -125,7 +125,13 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     const ranged: SessionEvent = {
       ...plan,
       delegatedRange: { kind: "range", first: 1, count: 2 },
-      phases: ["架空の計画", "架空の段A", "架空の段B", "架空の受け入れ", "架空の送り出し"],
+      phases: [
+        "架空の計画",
+        "架空のフェーズA",
+        "架空のフェーズB",
+        "架空のレビュー",
+        "架空のマージ",
+      ],
       current: 3,
       phaseSummary: "架空のまとめ。",
     }
@@ -148,11 +154,11 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     ])
   })
 
-  it("範囲の中が全部済んで外の段が残ったまま閉じたら、結果の見出しは全部の段で数える", () => {
+  it("範囲の中が全部済んで外のフェーズが残ったまま閉じたら、結果の見出しは全部のフェーズで数える", () => {
     const ranged: SessionEvent = {
       ...plan,
       delegatedRange: { kind: "range", first: 1, count: 2 },
-      phases: ["架空の計画", "架空の段A", "架空の段B", "架空の受け入れ"],
+      phases: ["架空の計画", "架空のフェーズA", "架空のフェーズB", "架空のレビュー"],
     }
     const closed = (current: number) =>
       stripAt(
@@ -168,7 +174,7 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     expect(closed(4)).toMatchObject({ kind: "finished", headLabel: "できました" })
   })
 
-  it("閉じたあとの続きのターンが走っているあいだは、済み具合でなく今の段の名前を出す", () => {
+  it("閉じたあとの続きのターンが走っているあいだは、済み具合でなく今のフェーズの名前を出す", () => {
     vi.spyOn(Temporal.Now, "instant").mockReturnValue(
       Temporal.Instant.fromEpochMilliseconds(START + 7_000),
     )
@@ -192,7 +198,7 @@ describe("useWorkStrip（時刻に依るもの）", () => {
     })
   })
 
-  it("委譲中に送った補足メッセージのあいだも、親のワークプラン・今の段・依頼からの経過を出し続ける", () => {
+  it("委譲中に送った補足メッセージのあいだも、親のワークプラン・今のフェーズ・依頼からの経過を出し続ける", () => {
     const state = foldTimed([
       [workRequest, START],
       [plan, START + 1_000],
@@ -263,13 +269,13 @@ describe("useWorkStrip（並列のフェーズ）", () => {
     skippedPhases: [],
     awaitingSummary: { kind: "none" },
     phaseIds: [],
-    phases: ["架空の段A", ["架空の段B", "架空の段C"]],
+    phases: ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]],
     current,
     finishedInGroup,
     phaseSummary: current > 0 || finishedInGroup.length > 0 ? "架空のまとめ。" : "",
   })
 
-  it("並列のフェーズは配列を区間1つにまとめ、今の段が2つなら頭の字と位置をつなぐ", () => {
+  it("並列のフェーズは配列を区間1つにまとめ、今のフェーズが2つなら頭の字と位置をつなぐ", () => {
     const state = foldTimed([
       [workRequest, START],
       [groupedPlan(1, []), START + 1_000],
@@ -279,14 +285,14 @@ describe("useWorkStrip（並列のフェーズ）", () => {
 
     expect(strip).toMatchObject({
       kind: "working",
-      headLabel: "架空の段B・架空の段C",
+      headLabel: "架空のフェーズB・架空のフェーズC",
       steps: { elapsedLabel: "経過 5秒" },
     })
     expect(segmentsNow()).toMatchObject([
       { parallelLabel: "", phases: [{ mark: "✓", state: "done" }] },
       {
         parallelLabel: "並列 2–3",
-        label: "フェーズ 2/2 架空の段B・架空の段C（いま）",
+        label: "フェーズ 2/2 架空のフェーズB・架空のフェーズC（いま）",
         phases: [
           { mark: "2", state: "current" },
           { mark: "3", state: "current" },
@@ -295,16 +301,19 @@ describe("useWorkStrip（並列のフェーズ）", () => {
     ])
   })
 
-  it("後ろの段から済ませると、済んだ丸だけが ✓ になり、今の段は残った1つ", () => {
+  it("後ろのフェーズから済ませると、済んだ丸だけが ✓ になり、今のフェーズは残った1つ", () => {
     const state = foldTimed([
       [workRequest, START],
       [groupedPlan(1, []), START + 1_000],
-      [groupedPlan(1, ["架空の段C"]), START + 2_000],
+      [groupedPlan(1, ["架空のフェーズC"]), START + 2_000],
     ])
 
     const strip = stripAt(state, START + 5_000)
 
-    expect(strip).toMatchObject({ headLabel: "架空の段B", steps: { elapsedLabel: "経過 5秒" } })
+    expect(strip).toMatchObject({
+      headLabel: "架空のフェーズB",
+      steps: { elapsedLabel: "経過 5秒" },
+    })
     expect(segmentsNow()[1]).toMatchObject({
       phases: [
         { mark: "2", state: "current" },
@@ -313,12 +322,12 @@ describe("useWorkStrip（並列のフェーズ）", () => {
     })
   })
 
-  it("重なって走った段があっても、右端の所要は段の和ではなく依頼の壁時計", () => {
+  it("重なって走ったフェーズがあっても、右端の所要はフェーズの和ではなく依頼の壁時計", () => {
     const state = foldTimed([
       [workRequest, START],
       [groupedPlan(0, []), START + 1_000],
       [groupedPlan(1, []), START + 10_000],
-      [groupedPlan(1, ["架空の段C"]), START + 40_000],
+      [groupedPlan(1, ["架空のフェーズC"]), START + 40_000],
       [groupedPlan(2, []), START + 50_000],
       [{ kind: "turn-finished", outcome: { kind: "completed" } }, START + 60_000],
     ])
@@ -433,11 +442,11 @@ describe("useWorkStrip（出す場面と出さない場面）", () => {
 describe("useWorkStrip（目安の残り）", () => {
   const threePhases = (current: number): SessionEvent => ({
     ...plan,
-    phases: ["架空の段A", "架空の段B", "架空の段C"],
+    phases: ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"],
     current,
   })
 
-  // 段Aが 120 秒、段Bが 120 秒で済み、段C が今。
+  // フェーズAが 120 秒、フェーズBが 120 秒で済み、フェーズC が今。
   const afterTwoPhases = foldTimed([
     [workRequest, START],
     [threePhases(0), START],

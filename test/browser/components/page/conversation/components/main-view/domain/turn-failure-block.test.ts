@@ -96,7 +96,7 @@ describe("turnFailureBlockOf", () => {
       turnFailureBlockOf(
         source({
           remains: {
-            phases: { done: 2, total: 5, stopped: "段C" },
+            phases: { done: 2, total: 5, stopped: "フェーズC" },
             files: { count: 3, first: "a.ts" },
           },
         }),
@@ -105,12 +105,12 @@ describe("turnFailureBlockOf", () => {
     expect(turnFailureBlockOf(source({})).remains).toBe("")
   })
 
-  it("中断は「止めた」と止めた段・続きを頼む文・手順を見る口を持ち、送らない口だけにする", () => {
+  it("中断は「止めた」と止めたフェーズ・続きを頼む文・手順を見る口を持ち、送らない口だけにする", () => {
     const block = turnFailureBlockOf(
       source({
         ending: { kind: "interrupted" },
         remains: {
-          phases: { done: 1, total: 4, stopped: "段B" },
+          phases: { done: 1, total: 4, stopped: "フェーズB" },
           files: { count: 1, first: "a.ts" },
         },
         hasSteps: true,
@@ -118,7 +118,7 @@ describe("turnFailureBlockOf", () => {
     )
 
     expect(block.heading).toBe("止めた")
-    expect(block.reason).toBe("フェーズ 2/4「段B」の途中で止めた")
+    expect(block.reason).toBe("フェーズ 2/4「フェーズB」の途中で止めた")
     expect(block.detail).toBe("")
     expect(block.remains).toBe("残ったもの　済んだフェーズ 1/4・書き換えた 1 ファイル（a.ts）")
     expect(block.retry).toEqual({

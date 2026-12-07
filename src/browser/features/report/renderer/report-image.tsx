@@ -40,7 +40,7 @@ const NO_FALLBACK = { kind: "none" } as const satisfies ImageZoomFallback
 
 /**
  * 画像の代わりに出す札の文字。
- * `pending` は書いている途中のレポートの画像。置き場に置くのは書き終えたあとなので、「出せない」とは言わない。
+ * `pending` は書いている途中のレポートの画像。格納先に置くのは書き終えたあとなので、「出せない」とは言わない。
  */
 const CARD_TEXT = {
   missing: { label: "画像を出せない", reason: "読めなかったか、tsukumo を起こし直して手放した" },

@@ -27,7 +27,7 @@ describe("MainView（失敗の表示から帯の手順へ）", () => {
     renderMainView(
       [
         requestRecord({ text: "架空の依頼", turnId: 0 }),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+        workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 0 }),
         toolRecord({
           toolUseId: "fake-ok",
           status: finishedToolStatus(),

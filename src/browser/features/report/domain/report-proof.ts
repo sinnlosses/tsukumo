@@ -23,7 +23,7 @@ export type ReportSectionProof = {
   readonly mark: ReportProofMark
   /** 節に結ばれた行すべて（入力の並び）。 */
   readonly rows: readonly ReportProofRow[]
-  /** `rows` のうち同じやり取りで打ったコマンドと照らせた行。控えに出す。 */
+  /** `rows` のうち同じやり取りで打ったコマンドと照らせた行。記録に出す。 */
   readonly receipts: readonly ReportProofRow[]
   /** `receipts` の打った回数の合計。 */
   readonly runCount: number

@@ -19,7 +19,7 @@ function drawn(overrides: Partial<HaltPointPart> = {}) {
   const part: HaltPointPart = {
     id: "hp",
     component: "HaltPoint",
-    stoppedAt: "架空の移行の 3 段目",
+    stoppedAt: "架空の移行の 3 番目のフェーズ",
     cause: "架空の重複したキー",
     evidence: "架空の記録の 12 行目",
     kept: ["架空の定義", "架空の一覧"],
@@ -40,7 +40,7 @@ describe("HaltPoint の部品", () => {
     const { terms, values } = drawn()
 
     expect(terms).toEqual(["停止位置", "原因", "現在の状態", "再開の条件"])
-    expect(values[0]?.textContent).toBe("架空の移行の 3 段目")
+    expect(values[0]?.textContent).toBe("架空の移行の 3 番目のフェーズ")
     expect(values[3]?.textContent).toBe("架空の重複の扱いの決定")
   })
 

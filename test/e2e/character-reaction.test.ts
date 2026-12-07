@@ -11,7 +11,7 @@ export const WATCHED_REGIONS = ["character"] as const satisfies readonly E2eRegi
 // 場面: `reaction-accepted`（セリフのあと3秒あけて本文を流す）・`waiting-idle`（締めのセリフで閉じるやり取りとして使う）・
 //   `welcome-greeting`（`opening` のセリフを `conversation-cleared` で消してから挨拶を流す。
 //   cwd の `FAKE_BEADS_ISSUES_PATH` に架空の課題を置いてカードを後から決め、送ると次の場面 `welcome-greeting-cleared` が `/clear` と挨拶の書き直しを流す）
-// 残す理由: 流れ（4.3）・往復（`recordWelcomeGreeting` がサーバで記録に積まれて吹き出しに戻る）
+// 残す理由: 流れ（4.3）・往復（`recordWelcomeGreeting` がサーバで記録に登録されて吹き出しに戻る）
 //
 // 広い画面のキャラビューは吹き出しを持たない（声の1件は入力欄の上の帯に出る）ので、反応は狭い画面の吹き出しで確かめる。
 // 狭い画面の吹き出しは声の1件の席で、そこに出したセリフは流れの行に重ねて出さない。
@@ -96,7 +96,7 @@ async function expectOnlyInBubble(page: Page, text: string): Promise<void> {
 
 /**
  * 迎えの挨拶 `text` が吹き出しにだけ出て、記録の時刻が添う。
- * 時刻はサーバが積んだ記録からしか付かず、積んだ記録が2件あれば流れに1件残るので、記録がちょうど1件だと分かる。
+ * 時刻はサーバが登録した記録からしか付かず、登録した記録が2件あれば流れに1件残るので、記録がちょうど1件だと分かる。
  */
 async function expectRecordedGreeting(page: Page, text: string): Promise<void> {
   await expectOnlyInBubble(page, text)

@@ -89,7 +89,7 @@ describe("speechArrivalOf", () => {
     })
   })
 
-  it("挨拶を出していて記録が無いあいだから、記録が積まれても無い", () => {
+  it("挨拶を出していて記録が無いあいだから、記録が登録されても無い", () => {
     const shown = stateOf([], {
       character: FIXTURE_CHARACTER,
       welcomeGreeting: { kind: "written", greeting: GREETING },

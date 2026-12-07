@@ -1,10 +1,10 @@
 // トークン消費の画面の「減らし方を見てもらう」区画（ふだん・見直し中・結果）のロジック。
 //
-// 見直しと提案の実行は会話とは別の問い合わせで走り、見直し中かどうか・段の進み・セリフ・結果・前回の提案・提案の実行の様子は
+// 見直しと提案の実行は会話とは別の問い合わせで走り、見直し中かどうか・フェーズの進み・セリフ・結果・前回の提案・提案の実行の様子は
 // サーバの状態（`SessionState.usageReview` / `previousUsageReview` / `usageProposalRun`）が持つ。
 // ここが畳むのは:
 // - 経過時間の刻み（ローカルなタイマー）
-// - 段の右に添える数（モデルの数・キャッシュ読み・ツールの種類）。
+// - フェーズの右に添える数（モデルの数・キャッシュ読み・ツールの種類）。
 //   スキルからは受け取らず、既存の集計（手続き `tokenUsage.summary` に見直しの期間を渡す）から引く。
 //   手続きの入力は選べる日数（1/7/30）だけなので、見直しの期間がそれ以外なら数を出さない
 // - ボタンを押せない理由（提案の実行が走っている間だけ）。
@@ -69,14 +69,14 @@ type ReviewStageSummary =
   | { readonly kind: "none" }
   | { readonly kind: "known"; readonly summary: TokenUsageSummary }
 
-/** 段の右に添える数。数える元が無い段（コンテキスト・見直し案）は常に `none`。 */
+/** フェーズの右に添える数。数える元が無いフェーズ（コンテキスト・見直し案）は常に `none`。 */
 type UsageReviewStageCount =
   | { readonly kind: "none" }
   | { readonly kind: "shown"; readonly label: string }
 
 export type UsageReviewStageStatus = "done" | "running" | "pending"
 
-/** 段1つぶんの見た目。 */
+/** フェーズ1つぶんの見た目。 */
 export type UsageReviewStageView = {
   readonly stage: UsageReviewStage
   readonly label: string
@@ -361,7 +361,7 @@ function proposalRunView(key: string, actions: ProposalActions): UsageProposalRu
   return { kind: "ended", outcome: run.outcome, speech: run.speech }
 }
 
-/** 段の並び（{@link USAGE_REVIEW_STAGES}）より前は済、いまの段は進行中、後は未着手。最初の段が届くまでは全部未着手。 */
+/** フェーズの並び（{@link USAGE_REVIEW_STAGES}）より前は済、いまのフェーズは進行中、後は未着手。最初のフェーズが届くまでは全部未着手。 */
 function stageViews(
   progress: UsageReviewProgress,
   summary: ReviewStageSummary,
@@ -375,7 +375,7 @@ function stageViews(
   }))
 }
 
-/** モデル・キャッシュ・ツールの3段だけ数を持つ。 */
+/** モデル・キャッシュ・ツールの3フェーズだけ数を持つ。 */
 function stageCount(stage: UsageReviewStage, loaded: ReviewStageSummary): UsageReviewStageCount {
   if (loaded.kind === "none") {
     return { kind: "none" }
@@ -400,7 +400,7 @@ function asTokenUsageDays(days: number): TokenUsageDays | undefined {
 }
 
 /**
- * 見直し中の段の右の数を引く集計。
+ * 見直し中のフェーズの右の数を引く集計。
  * 画面が使う集計と同じ手続き（`tokenUsage.summary`）を、いまの期間の選択とは別に引く（同じ日数ならキャッシュを分け合う）。
  */
 function useReviewStageSummary(period: ReviewPeriod): ReviewStageSummary {

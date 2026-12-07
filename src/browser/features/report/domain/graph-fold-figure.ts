@@ -61,7 +61,7 @@ export type FoldMetrics = {
   readonly notes: readonly (readonly string[])[]
 }
 
-/** ノードの置き場。`side` は主経路のノードの上の段。 */
+/** ノードの位置。`side` は主経路のノードの上の段。 */
 export type FoldSlot = {
   readonly row: number
   readonly column: number

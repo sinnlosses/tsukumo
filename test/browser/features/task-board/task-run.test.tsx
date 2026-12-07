@@ -45,13 +45,13 @@ function launchSkillState(launchSkill: string): Partial<SessionState> {
   return { gearPreferences: { ...BUILTIN_GEAR_PREFERENCES, launchSkill } }
 }
 
-/** サイドバーの区画の一覧。置き場と同じく store の一覧を読んで渡す。 */
+/** サイドバーの区画の一覧。配置先と同じく store の一覧を読んで渡す。 */
 function ListOnStore(): ReactElement {
   const tasks = useSession((session) => session.state.tasks)
   return <TaskList tasks={tasks} />
 }
 
-/** 見出しの「一覧を見る」で開くタスクのモーダル（開いた状態で描く）。置き場と同じく store の一覧を読んで渡す。 */
+/** 見出しの「一覧を見る」で開くタスクのモーダル（開いた状態で描く）。配置先と同じく store の一覧を読んで渡す。 */
 function BoardOnStore(props: { readonly onClose: () => void }): ReactElement {
   const tasks = useSession((session) => session.state.tasks)
   return (

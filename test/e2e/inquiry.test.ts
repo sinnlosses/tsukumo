@@ -15,7 +15,7 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 //   `question-brief`（添え書き付き。広いビューポートの2列から、ビューポートを狭めてカードの1列へ）・
 //   `question-multi`（複数選択。入力欄にフォーカスしたままビューポートを低くする）。
 //   どの場面も答え待ちを出したまま、答えると次の `pending-changed` が流れる
-// 残す理由: 流れ（4.1 `canUseTool`）。実寸（当たり判定）・往復（置き場の画像）
+// 残す理由: 流れ（4.1 `canUseTool`）。実寸（当たり判定）・往復（格納先の画像）
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
 const ELAPSED_MS = 60_000

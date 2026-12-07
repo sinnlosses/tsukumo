@@ -314,7 +314,7 @@ export function useReportOutline(props: ReportOutlineProps): ReportOutlineModel 
     setOutlineCollapsed(collapsed)
   }, [setOutlineCollapsed, collapsed])
   // 中身の種類が替わって列が作り直されると、新しい列が見出しを書いたあとに古い列の passive な後始末が走る。
-  // 描く前の段の後始末なら新しい列の書き込みより先に走るので、こちらで消す。
+  // 描く前のフェーズの後始末なら新しい列の書き込みより先に走るので、こちらで消す。
   useBeforePaintSync(
     () => () => {
       clear()

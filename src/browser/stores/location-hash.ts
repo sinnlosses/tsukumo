@@ -111,7 +111,7 @@ export function readHashRoute(): HashRoute {
   return parseHash(window.location.hash)
 }
 
-/** hash を書く。`hashchange` が起きて {@link useHashRoute} が読み直す。履歴に1つ積まれる。 */
+/** hash を書く。`hashchange` が起きて {@link useHashRoute} が読み直す。履歴に1つ登録される。 */
 export function writeHashRoute(route: HashRoute): void {
   window.location.hash = formatHash(route)
 }

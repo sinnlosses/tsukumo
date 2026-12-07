@@ -3,7 +3,7 @@
 // 語と位置は保存しない。
 //
 // サイドシートを開いてもフォーカスは押した行に残り、↑↓・Esc・Alt+← は一覧の器（`rootRef`）が受ける。
-// 狭い画面（760px 以下）にはサイドシートの置き場が無いので、行を開くとタスクのモーダルをそのタスクを選んで開く。
+// 狭い画面（760px 以下）にはサイドシートの配置先が無いので、行を開くとタスクのモーダルをそのタスクを選んで開く。
 
 import { useId, useRef, useState, type KeyboardEvent, type RefObject } from "react"
 
@@ -41,7 +41,7 @@ export type TaskListModel = {
   readonly matchCount: number
   readonly listId: string
   readonly sheet: TaskListSheet
-  /** ドラフトの段の「仕分ける」。サイドシートの置き場が無い狭い幅では `none`。 */
+  /** ドラフトの段の「仕分ける」。サイドシートの配置先が無い狭い幅では `none`。 */
   readonly sort:
     | { readonly kind: "none" }
     | { readonly kind: "some"; readonly open: boolean; readonly onToggle: () => void }

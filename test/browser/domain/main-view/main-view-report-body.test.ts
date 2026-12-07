@@ -34,7 +34,7 @@ import { reportEvent } from "../../../fixture/report-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
 
-/** 段ごとの所要時間も振り返りもお願いも無い `report` の欄。 */
+/** フェーズごとの所要時間も振り返りもお願いも無い `report` の欄。 */
 const regionsOf = (
   leadText: string,
   sections: readonly MainViewReportSection[],
@@ -205,14 +205,14 @@ describe("mainViewTurns（report ツールで受け取ったレポート）", ()
     ])
   })
 
-  it("段ごとの所要時間は最終のときの頭にだけ入り、最終レポートの印が立つと本文の頭がそれに替わる", () => {
+  it("フェーズごとの所要時間は最終のときの頭にだけ入り、最終レポートの印が立つと本文の頭がそれに替わる", () => {
     const plan = (current: number, phaseSummary: string): SessionEvent => ({
       kind: "work-plan",
       delegatedRange: { kind: "none" },
       skippedPhases: [],
       awaitingSummary: { kind: "none" },
       phaseIds: [],
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current,
       finishedInGroup: [],
       phaseSummary,
@@ -243,14 +243,14 @@ describe("mainViewTurns（report ツールで受け取ったレポート）", ()
     ).toEqual(surface?.head.finalStatus)
   })
 
-  it("workPlanClosing が stopped の最終レポートでは、呼ばなかった段が「未着手」と出て、none なら「不明」と出る", () => {
+  it("workPlanClosing が stopped の最終レポートでは、呼ばなかったフェーズが「未着手」と出て、none なら「不明」と出る", () => {
     const plan: SessionEvent = {
       kind: "work-plan",
       delegatedRange: { kind: "none" },
       skippedPhases: [],
       awaitingSummary: { kind: "none" },
       phaseIds: [],
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current: 0,
       finishedInGroup: [],
       phaseSummary: "",
@@ -277,14 +277,14 @@ describe("mainViewTurns（report ツールで受け取ったレポート）", ()
     expect(valuesOf("none")).toContain("不明")
   })
 
-  it("やり取りが閉じていないあいだの report には、段ごとの所要時間の帯と一覧を出さない", () => {
+  it("やり取りが閉じていないあいだの report には、フェーズごとの所要時間の帯と一覧を出さない", () => {
     const plan = (current: number, phaseSummary: string): SessionEvent => ({
       kind: "work-plan",
       delegatedRange: { kind: "none" },
       skippedPhases: [],
       awaitingSummary: { kind: "none" },
       phaseIds: [],
-      phases: ["架空の段A", "架空の段B"],
+      phases: ["架空のフェーズA", "架空のフェーズB"],
       current,
       finishedInGroup: [],
       phaseSummary,

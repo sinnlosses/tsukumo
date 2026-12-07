@@ -46,26 +46,26 @@ import {
 const MAX_COLLAPSED_STEPS = 5
 
 /**
- * 札に出す今の段（`.current-work-phase`）。作業中・答え待ちで、その依頼にワークプランがあるときだけ `shown`。
- * 字は「2/4 段の名前」、全部の段を終えていれば「済」。
+ * 札に出す今のフェーズ（`.current-work-phase`）。作業中・答え待ちで、その依頼にワークプランがあるときだけ `shown`。
+ * 字は「2/4 フェーズの名前」、全部のフェーズを終えていれば「済」。
  */
 type CurrentWorkPhase =
   | { readonly kind: "none" }
   | { readonly kind: "shown"; readonly label: string }
 
-/** 一覧の頭の段の並び1つ。印は済んだ段が「✓」、ほかは群の中の番号（段の数が決まる前の段は「…」）。 */
+/** 一覧の頭のフェーズの並び1つ。印は済んだフェーズが「✓」、ほかは群の中の番号（フェーズの数が決まる前のフェーズは「…」）。 */
 export type CurrentWorkPlanPhase = {
   readonly key: string
   readonly mark: string
   readonly name: string
   readonly state: "done" | "current" | "upcoming"
-  /** 済んだ段のうち飛ばした段。`state` は `done` のまま。 */
+  /** 済んだフェーズのうち飛ばしたフェーズ。`state` は `done` のまま。 */
   readonly skipped: boolean
 }
 
 /**
  * 一覧の頭のフェーズのグループ1つ（前・本・後）。`name` は「前」「本」「後」で、範囲が無い依頼の並び全体の群は空の文字列。
- * `current` は今の段がその群にあるか。
+ * `current` は今のフェーズがその群にあるか。
  */
 export type CurrentWorkPlanSpan = {
   readonly key: string
@@ -137,7 +137,7 @@ type CurrentWorkStepList =
       readonly kind: "steps"
       /** 「この依頼での手順」（ターンが走っていなければ「前の依頼での手順」）。 */
       readonly headingLabel: string
-      /** 閉じている間は新しい5件、開いていれば全件（{@link expanded}）を、段で区切ったもの。 */
+      /** 閉じている間は新しい5件、開いていれば全件（{@link expanded}）を、フェーズで区切ったもの。 */
       readonly groups: readonly CurrentWorkStepGroup[]
       readonly expanded: boolean
       readonly onToggleExpanded: () => void
@@ -163,7 +163,7 @@ export type CurrentWork = {
    */
   readonly chatIdle: boolean
   readonly pendingHint: CurrentWorkPendingHint
-  /** 札の今の段（{@link CurrentWorkPhase}）。要約とは別の欄で、要約の判定には関わらない。 */
+  /** 札の今のフェーズ（{@link CurrentWorkPhase}）。要約とは別の欄で、要約の判定には関わらない。 */
   readonly phase: CurrentWorkPhase
   /** 札の要約（{@link CurrentWorkSummary}）。答え待ちの質問はこれで実行中の手順を覆う。 */
   readonly summary: CurrentWorkSummary
@@ -318,7 +318,7 @@ function toPlanView(turnStepList: TurnStepList, turnInProgress: boolean): Curren
     }
     return { number, view }
   })
-  // 段の数が決まる前の段（番号を持たない）は、前の群に続けて並べる
+  // フェーズの数が決まる前のフェーズ（番号を持たない）は、前の群に続けて並べる
   const spans = phases.reduce<readonly CurrentWorkPlanSpan[]>((built, { number, view }) => {
     const last = built.at(-1)
     const name = number.kind === "numbered" ? PHASE_SPAN_NAMES[number.span] : (last?.name ?? "")

@@ -30,7 +30,7 @@ afterEach(() => {
 
 /**
  * ブラウザの画像の読み込みの代役。jsdom は画像を読み込まないので、読み込みを `error` で終わらせる
- * （置き場から原寸が消えていた）。
+ * （格納先から原寸が消えていた）。
  */
 class UnreadableImage extends EventTarget {
   readonly naturalWidth = 0
@@ -109,7 +109,7 @@ describe("PromptImageChips", () => {
 })
 
 describe("PromptImageThumbnails", () => {
-  // 記録に載っている控えと id の組（id は架空の UUID）。
+  // 記録に載っているコピーと id の組（id は架空の UUID）。
   const RECORDED_A = {
     kind: "sent",
     id: "0b6f7a52-3c1e-4d7a-9f2b-5e8c1d4a6b3f",
@@ -125,12 +125,12 @@ describe("PromptImageThumbnails", () => {
     return zoomDialog()?.querySelector("img") ?? null
   }
 
-  /** 拡大の面が原寸を読めるか確かめる `Image` の読み込みが失敗した（置き場から消えていて 404 だった）ことにする。 */
+  /** 拡大の面が原寸を読めるか確かめる `Image` の読み込みが失敗した（格納先から消えていて 404 だった）ことにする。 */
   async function failZoomedImage(): Promise<void> {
     await waitFor(() => expect(zoomedImage()?.getAttribute("src")).toBe(RECORDED_A.thumbnail))
   }
 
-  it("控えを押すと、置き場の原寸を起動トークン付きの経路で拡大の面に開く", () => {
+  it("コピーを押すと、格納先の原寸を起動トークン付きの経路で拡大の面に開く", () => {
     setPageUrl("http://127.0.0.1:7517/?t=fictional-token")
     render(<PromptImageThumbnails images={[RECORDED_A, RECORDED_B]} />)
 
@@ -149,7 +149,7 @@ describe("PromptImageThumbnails", () => {
     )
   })
 
-  it("原寸を読めなかった（置き場から消えていた）ときは、控えを出して手放したことを1行添える", async () => {
+  it("原寸を読めなかった（格納先から消えていた）ときは、コピーを出して手放したことを1行添える", async () => {
     vi.stubGlobal("Image", UnreadableImage)
     render(<PromptImageThumbnails images={[RECORDED_A]} />)
 
@@ -184,7 +184,7 @@ describe("PromptImageThumbnails（続きから復元した依頼）", () => {
     kind: "restored",
     id: "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
   } as const satisfies RecordedPromptImage
-  it("棚に原寸が無ければ控えを描かない", async () => {
+  it("棚に原寸が無ければコピーを描かない", async () => {
     vi.stubGlobal("Image", UnreadableImage)
     const client = createTestQueryClient()
     render(<PromptImageThumbnails images={[RESTORED]} />, {

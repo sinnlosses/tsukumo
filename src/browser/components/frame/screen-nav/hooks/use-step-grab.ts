@@ -1,5 +1,5 @@
 // ワークフローの並びの行を、つかむ点で並べ替える操作。
-// ポインタは押してから離すまで、キーボードは Space でつかんでから Space で置くまで、置き場所だけを動かし、
+// ポインタは押してから離すまで、キーボードは Space でつかんでから Space で置くまで、配置先だけを動かし、
 // 置いたときに1回だけ `onReorder` を呼ぶ。
 // 結果は `announcement` の1文で読み上げに渡す。
 
@@ -14,7 +14,7 @@ import {
   type StepRowBounds,
 } from "../domain/step-reorder.ts"
 
-/** つかんでいる行と置き場所。`offsetY` はポインタで動かした縦の量で、キーボードでは 0。 */
+/** つかんでいる行と配置先。`offsetY` はポインタで動かした縦の量で、キーボードでは 0。 */
 type StepGrabView =
   | { readonly kind: "idle" }
   | {

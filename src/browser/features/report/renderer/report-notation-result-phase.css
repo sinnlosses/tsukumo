@@ -1,5 +1,5 @@
 .detail-block {
-  /* 段ごとの所要時間（検証結果の下に tsukumo が組む）。見出しの行・1本の帯・段の一覧の順に並べる。 */
+  /* フェーズごとの所要時間（検証結果の下に tsukumo が組む）。見出しの行・1本の帯・フェーズの一覧の順に並べる。 */
   & .report-phase-times {
     min-width: 0;
   }
@@ -168,7 +168,7 @@
   & .report-phase-time-group {
     min-width: 0;
   }
-  /* 並列のフェーズの中の段は、一覧にだけ名前を字下げして並べる（帯には出さない）。 */
+  /* 並列のフェーズの中のフェーズは、一覧にだけ名前を字下げして並べる（帯には出さない）。 */
   & .report-phase-time-inner .report-phase-time-label {
     padding-left: var(--space-md);
   }

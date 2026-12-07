@@ -38,7 +38,7 @@ function strip(): HTMLElement {
 }
 
 describe("WorkStrip", () => {
-  it("「手順 n」を押すと段ごとに区切った一覧が帯の下に開き、もう一度押すと閉じる", () => {
+  it("「手順 n」を押すとフェーズごとに区切った一覧が帯の下に開き、もう一度押すと閉じる", () => {
     putSession(
       stateAfter([
         REQUEST,
@@ -195,7 +195,7 @@ describe("WorkStrip", () => {
 
 describe("WorkStrip（フェーズが多いとき）", () => {
   const NAMES = (count: number): string[] =>
-    Array.from({ length: count }, (_, index) => `架空の段${String(index + 1)}`)
+    Array.from({ length: count }, (_, index) => `架空のフェーズ${String(index + 1)}`)
 
   function renderAt(current: number, count: number): void {
     putSession(stateAfter([REQUEST, plan(current, "", NAMES(count))]))
@@ -207,7 +207,9 @@ describe("WorkStrip（フェーズが多いとき）", () => {
 
     expect(strip().querySelectorAll("[data-segment-state]")).toHaveLength(10)
     expect(strip().querySelectorAll("[data-segment-state='done']")).toHaveLength(4)
-    expect(screen.getByRole("button", { name: "フェーズ 5/10 架空の段5（いま）" })).not.toBeNull()
+    expect(
+      screen.getByRole("button", { name: "フェーズ 5/10 架空のフェーズ5（いま）" }),
+    ).not.toBeNull()
     expect(strip().textContent).toContain("5/10")
     expect(strip().textContent).not.toContain("✓4")
   })
@@ -242,7 +244,7 @@ describe("WorkStrip（フェーズが多いとき）", () => {
 })
 
 describe("WorkStrip（下線の区間）", () => {
-  /** 段A を済ませてまとめを渡し、段B が今の段、段C がまだの段。 */
+  /** フェーズA を済ませてまとめを渡し、フェーズB が今のフェーズ、フェーズC がまだのフェーズ。 */
   function renderProgressed(extra: readonly SessionEvent[] = []): void {
     putSession(
       stateAfter([
@@ -250,7 +252,7 @@ describe("WorkStrip（下線の区間）", () => {
         plan(0),
         bashStarted("toolu_1"),
         bashFinished("toolu_1"),
-        plan(1, "架空の段Aのまとめ。"),
+        plan(1, "架空のフェーズAのまとめ。"),
         bashStarted("toolu_2"),
         ...extra,
       ]),
@@ -319,7 +321,7 @@ describe("WorkStrip（下線の区間）", () => {
 
     const detail = detailOf("架空のフェーズA")
     expect(detail?.textContent).toContain("1/3 · 済み")
-    expect(detail?.textContent).toContain("架空の段Aのまとめ。")
+    expect(detail?.textContent).toContain("架空のフェーズAのまとめ。")
     expect(detail?.textContent).toContain("架空のコマンド toolu_1")
   })
 
@@ -374,7 +376,7 @@ describe("WorkStrip（下線の区間）", () => {
     expect(afterToggle.map((element) => element === null)).toEqual([false, true])
   })
 
-  it("一覧は全フェーズを順に並べ、済んだ段も今の段も手順は畳み、まだの段は名前だけ", () => {
+  it("一覧は全フェーズを順に並べ、済んだフェーズも今のフェーズも手順は畳み、まだのフェーズは名前だけ", () => {
     renderProgressed()
 
     openSteps()
@@ -392,11 +394,11 @@ describe("WorkStrip（下線の区間）", () => {
     ])
     const [a, b, c] = rows.map((row) => row.closest("li")?.textContent)
     expect(c).toContain("架空のフェーズC")
-    expect(a).toContain("架空の段Aのまとめ。")
+    expect(a).toContain("架空のフェーズAのまとめ。")
     expect(b).not.toContain("まとめ")
   })
 
-  it("飛ばした段の区間は済みで、一覧の行に飛ばした印が付く", () => {
+  it("飛ばしたフェーズの区間は済みで、一覧の行に飛ばした印が付く", () => {
     putSession(
       stateAfter([
         REQUEST,
@@ -450,16 +452,19 @@ describe("WorkStrip（下線の区間）", () => {
     putSession(
       stateAfter([
         REQUEST,
-        plan(1, "架空の段Aのまとめ。", ["架空の段A", ["架空の段B", "架空の段C"]]),
+        plan(1, "架空のフェーズAのまとめ。", [
+          "架空のフェーズA",
+          ["架空のフェーズB", "架空のフェーズC"],
+        ]),
       ]),
     )
     render(<WorkStrip stepsOpener="popover" />)
 
     expect(strip().querySelectorAll("[data-segment-state]")).toHaveLength(2)
 
-    click(dot(/架空の段B・架空の段C（いま）/))
+    click(dot(/架空のフェーズB・架空のフェーズC（いま）/))
 
-    expect(detailOf("架空の段B・架空の段C")).not.toBeNull()
+    expect(detailOf("架空のフェーズB・架空のフェーズC")).not.toBeNull()
   })
 
   it("やり取りが替わると詳細は閉じる", () => {
@@ -512,7 +517,7 @@ describe("WorkStrip（所要時間）", () => {
   const FINISHED_EVENTS: readonly SessionEvent[] = [
     REQUEST,
     plan(0),
-    plan(1, "架空の段Aのまとめ。"),
+    plan(1, "架空のフェーズAのまとめ。"),
     reportEvent({ toolUseId: "toolu_r1", conclusion: "架空の結論。" }),
     { kind: "turn-finished", outcome: { kind: "completed" } },
   ]
@@ -536,7 +541,7 @@ describe("WorkStrip（所要時間）", () => {
   })
 
   it.each([
-    ["作業中", [REQUEST, plan(0), plan(1, "架空の段Aのまとめ。")]],
+    ["作業中", [REQUEST, plan(0), plan(1, "架空のフェーズAのまとめ。")]],
     [
       "ワークプランの無い済んだ姿",
       [

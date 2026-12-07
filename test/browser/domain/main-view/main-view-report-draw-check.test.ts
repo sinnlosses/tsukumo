@@ -69,7 +69,7 @@ describe("reportDrawsAnything", () => {
     expect(reportDrawsAnything(regionsWith(surface({ retrospective: leaves })))).toBe(true)
   })
 
-  it("最終のときだけ持つ段ごとの所要時間と変更ファイルも、頭の中身として数える", () => {
+  it("最終のときだけ持つフェーズごとの所要時間と変更ファイルも、頭の中身として数える", () => {
     const plain = regionsWith(noRootA2ui())
     const finalStatus = {
       phaseTimes: { kind: "none" },

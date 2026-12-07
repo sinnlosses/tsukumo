@@ -36,12 +36,18 @@ describe("headNoticeOf", () => {
       { kind: "none" },
     ],
     [
-      "過去を見ていて、最新がワークプランの2段目で作業中",
+      "過去を見ていて、最新がワークプランの2番目のフェーズで作業中",
       {
         content: REPORT,
         moment: "work",
         viewingPast: true,
-        phase: { kind: "phase", indexes: [1], count: 3, name: "架空の段", range: { kind: "none" } },
+        phase: {
+          kind: "phase",
+          indexes: [1],
+          count: 3,
+          name: "架空のフェーズ",
+          range: { kind: "none" },
+        },
       },
       { kind: "notice", text: "作業中 2/3", action: "to-newest" },
     ],

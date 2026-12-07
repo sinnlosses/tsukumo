@@ -94,7 +94,7 @@ describe("streamItemsOf", () => {
     )
   })
 
-  it("最終レポートの前の段・質問・中間の本文は、最終レポートの上の作業の経過1つに畳む", () => {
+  it("最終レポートの前のフェーズ・質問・中間の本文は、最終レポートの上の作業の経過1つに畳む", () => {
     const items = streamItemsOf(
       rowsOf([
         requestRecord(),
@@ -178,8 +178,8 @@ describe("streamItemsOf", () => {
     expect(items.map((item) => item.kind)).toEqual(["post", "say", "body"])
   })
 
-  it("段のまとめは、出どころの work_plan の記録の位置に出し、段を進めない呼び直しは取らない", () => {
-    const phases = ["架空の段A", "架空の段B", "架空の段C", "架空の段D"]
+  it("フェーズのまとめは、出どころの work_plan の記録の位置に出し、フェーズを進めない呼び直しは取らない", () => {
+    const phases = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC", "架空のフェーズD"]
     const finishing = (current: number, phaseSummary: string) => {
       const record = workPlanRecord({ phases, current, phaseSummary })
       if (record.kind !== "work-plan") {
@@ -199,7 +199,7 @@ describe("streamItemsOf", () => {
           task: { kind: "none" },
           finishedPhase: {
             kind: "phase",
-            label: `段${String(id)}`,
+            label: `フェーズ${String(id)}`,
             duration: { kind: "unknown" },
             skipped: false,
           },
@@ -211,13 +211,13 @@ describe("streamItemsOf", () => {
       rowsOf([
         requestRecord(),
         workPlanRecord({ phases, current: 0 }),
-        speechRecord({ text: "段Aのセリフ" }),
+        speechRecord({ text: "フェーズAのセリフ" }),
         finishedA,
-        speechRecord({ text: "段Bのセリフ" }),
+        speechRecord({ text: "フェーズBのセリフ" }),
         workPlanRecord({ phases, current: 1 }),
-        speechRecord({ text: "段Bの続き" }),
+        speechRecord({ text: "フェーズBの続き" }),
         finishedB,
-        speechRecord({ text: "段Cのセリフ" }),
+        speechRecord({ text: "フェーズCのセリフ" }),
       ]),
       turn([phaseStep(1, finishedA), phaseStep(2, finishedB)]),
     )
@@ -257,7 +257,7 @@ describe("streamItemsOf", () => {
     expect(items.at(-1)).toMatchObject({ kind: "failure", ending: { kind: "interrupted" } })
   })
 
-  it("残ったものは、済んだ段「n/N」・止めた段の名前・書き換えたファイルの数と1件の名前", () => {
+  it("残ったものは、済んだフェーズ「n/N」・止めたフェーズの名前・書き換えたファイルの数と1件の名前", () => {
     const written = (path: string, result: "succeeded" | "failed") =>
       ({
         kind: "tool",
@@ -273,7 +273,10 @@ describe("streamItemsOf", () => {
     const items = streamItemsOf(
       rowsOf([
         requestRecord(),
-        workPlanRecord({ phases: ["段A", ["段B", "段C"], "段D"], current: 1 }),
+        workPlanRecord({
+          phases: ["フェーズA", ["フェーズB", "フェーズC"], "フェーズD"],
+          current: 1,
+        }),
         { kind: "turn-failure", failure: { kind: "execution-error" } },
       ]),
       turn([
@@ -292,7 +295,7 @@ describe("streamItemsOf", () => {
     expect(items.at(-1)).toMatchObject({
       kind: "failure",
       remains: {
-        phases: { done: 1, total: 3, stopped: "段B・段C" },
+        phases: { done: 1, total: 3, stopped: "フェーズB・フェーズC" },
         files: { count: 2, first: "a.ts" },
       },
     })
@@ -314,7 +317,7 @@ describe("streamItemsOf（同じ記録から導いたやり取りと流れの行
   const speech = (text: string): SessionEvent => ({ kind: "speech", text, expression: "default" })
   const workPlan = (current: number, phaseSummary = ""): SessionEvent => ({
     kind: "work-plan",
-    phases: ["架空の段A", "架空の段B", "架空の段C"],
+    phases: ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"],
     phaseIds: [],
     current,
     finishedInGroup: [],
@@ -361,7 +364,7 @@ describe("streamItemsOf（同じ記録から導いたやり取りと流れの行
     ])
   })
 
-  it("段のまとめは段を済ませた work_plan の位置に出て、段を進めない呼び直しは本文を取らない", () => {
+  it("フェーズのまとめはフェーズを済ませた work_plan の位置に出て、フェーズを進めない呼び直しは本文を取らない", () => {
     expect(
       streamOf([
         workPlan(0),

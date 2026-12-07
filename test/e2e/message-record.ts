@@ -1,5 +1,5 @@
 // E2E が見るブラウザとの往復の記録。WebSocket で送ったコマンドと受け取ったフレーム、
-// 届いた応答の URL を控え、狙ったイベントや応答が届くまで待つ口を渡す。
+// 届いた応答の URL を記録し、狙ったイベントや応答が届くまで待つ口を渡す。
 // 形の正典は `docs/architecture/testing.md`「E2E の成果物と再現」。
 
 import type { Page } from "playwright-core"

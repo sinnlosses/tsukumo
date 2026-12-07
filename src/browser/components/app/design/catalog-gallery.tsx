@@ -33,7 +33,7 @@ export function CatalogGallery(props: CatalogGalleryProps): ReactElement {
   )
 }
 
-/** 見本は書き終えた一覧で、画像の置き場を持たない。 */
+/** 見本は書き終えた一覧で、画像の格納先を持たない。 */
 const GALLERY_SOURCE = {
   writing: false,
   imageSource: { kind: "none" },

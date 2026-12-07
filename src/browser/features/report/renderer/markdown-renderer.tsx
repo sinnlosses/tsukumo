@@ -18,7 +18,7 @@
 // （`NotationBlock` / `NotationAside` / `NotationInline` / `NotationOrderedList` / `NotationListItem`）。
 //
 // `img` は `ReportImage` で、棚の画像を起動トークンを付けて読む（読めなければ「出せない」の札）。
-// 質問の preview（`QuestionPreviewMarkdown`）は、Markdown の画像を質問の棚の経路に替える段（`remarkPreviewImage`）を足して描く。
+// 質問の preview（`QuestionPreviewMarkdown`）は、Markdown の画像を質問の棚の経路に替えるフェーズ（`remarkPreviewImage`）を足して描く。
 //
 // 地の文の箇条書きは `UnorderedList` / `OrderedList` / `NotationListItem` が `ui/` の List で描き、`details` は `ReportDetails` が `ui/` の Collapsible で描く。
 // 長い表と一覧は `TableBody` / `UnorderedList` / `OrderedList` の上書きが切る。
@@ -105,7 +105,7 @@ const FOOTNOTE_OPTIONS = {
 // remark-cjk-friendly は remark-gfm より後（README の使用例どおり）。
 // 効くのは `` と `*` だけで、GFM の取り消し線 `~~` には効かない（あちらは micromark-extension-gfm-strikethrough の別の判定を通るため。直すには remark-cjk-friendly-gfm-strikethrough が要る）。
 // 取り消し線はレポートの記法（`REPORT_NOTATION_PROMPT`）が勧めていないので、穴のまま置いてある。
-// この2段は、サーバが質問の preview から置き場に置く画像を拾う読み方（`questionImagePaths`）とそろえる。
+// この2フェーズは、サーバが質問の preview から格納先に置く画像を拾う読み方（`questionImagePaths`）とそろえる。
 const REPORT_REMARK_PLUGINS = [remarkGfm, remarkCjkFriendly] satisfies NonNullable<
   Options["remarkPlugins"]
 >
@@ -123,7 +123,7 @@ const REPORT_REHYPE_PLUGINS = [
 ] satisfies RehypePlugins
 
 /**
- * `rehype-highlight` は呼ぶたびに既定の言語をすべて登録し直し、react-markdown は描画のたびに段を呼び直す。
+ * `rehype-highlight` は呼ぶたびに既定の言語をすべて登録し直し、react-markdown は描画のたびにフェーズを呼び直す。
  * 変換は1つだけ作り、{@link rehypeHighlightShared} がそれを返す。
  */
 const HIGHLIGHT_TRANSFORM = rehypeHighlight()
@@ -154,7 +154,7 @@ export type QuestionPreviewMarkdownProps = {
   readonly toolUseId: string
 }
 
-/** 質問の選択肢の `preview` の Markdown を、レポートと同じ経路で描く。手元の画像はその質問の置き場から引く。 */
+/** 質問の選択肢の `preview` の Markdown を、レポートと同じ経路で描く。手元の画像はその質問の格納先から引く。 */
 export function QuestionPreviewMarkdown(props: QuestionPreviewMarkdownProps): ReactElement {
   return (
     <ReportMarkdown
@@ -226,10 +226,10 @@ export function InlineMarkdown(props: MarkdownProps): ReactElement {
 }
 
 /**
- * `remarkPlugins` は、共通の段（GFM・CJK）のあとに足す段。
+ * `remarkPlugins` は、共通のフェーズ（GFM・CJK）のあとに足すフェーズ。
  *
  * `cache` があれば、描き終えた hast を文字列で覚える。
- * 覚えた文字列は、空の本文を読ませて最後の段で覚えた木に差し替えるので、remark の parse もサニタイズも色付けも走らない。
+ * 覚えた文字列は、空の本文を読ませて最後のフェーズで覚えた木に差し替えるので、remark の parse もサニタイズも色付けも走らない。
  * 木は react-markdown が後処理で触るが、2回目以降も結果が変わらない処理だけ。
  */
 function ReportMarkdown(props: {

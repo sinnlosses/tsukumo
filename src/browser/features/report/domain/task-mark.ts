@@ -1,4 +1,4 @@
-// タスクの依存図のカード1枚に描く値（題・状態の印・属性の行）を、タスクの置き場の一覧から引く。
+// タスクの依存図のカード1枚に描く値（題・状態の印・属性の行）を、タスクの保存先の一覧から引く。
 
 import {
   type TaskLoopable,
@@ -23,7 +23,7 @@ export type TaskMark = {
 export type TaskView =
   | {
       readonly kind: "listed"
-      /** 置き場の表記の ID。タスクのモーダルを開くときに渡す。 */
+      /** 保存先の表記の ID。タスクのモーダルを開くときに渡す。 */
       readonly id: string
       readonly summary: string
       readonly mark?: TaskMark
@@ -48,7 +48,7 @@ const LOOPABLE_WORDS = { Y: "ループ可", N: "手で進める" } as const sati
 
 /**
  * 一覧から ID の大文字小文字を無視して 1 件を引く。一覧に無い・読めない・読み込み中は ID だけを描く `bare`。
- * 状態の印の待ちの有無は置き場の待ち（`waitingFor`）で決め、語彙の外の状態には印を付けない。
+ * 状態の印の待ちの有無は保存先の待ち（`waitingFor`）で決め、語彙の外の状態には印を付けない。
  */
 export function taskViewOf(tasks: TaskSummaryResult, id: string): TaskView {
   if (tasks.kind !== "known") {

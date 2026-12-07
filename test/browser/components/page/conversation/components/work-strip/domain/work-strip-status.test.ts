@@ -8,7 +8,7 @@ function shortOf(result: Parameters<typeof workStripStatusOf>[0]["result"]): {
 } {
   const { heading, shortHeading } = workStripStatusOf({
     result,
-    phaseName: "架空の段",
+    phaseName: "架空のフェーズ",
     planned: true,
     pending: [],
   })
@@ -26,7 +26,10 @@ describe("workStripStatusOf の短い語", () => {
     expect(shortOf("failed")).toEqual({ heading: "失敗しました", shortHeading: "失敗" })
   })
 
-  it("作業中は今の段の名前を縮めない", () => {
-    expect(shortOf("working")).toEqual({ heading: "架空の段", shortHeading: "架空の段" })
+  it("作業中は今のフェーズの名前を縮めない", () => {
+    expect(shortOf("working")).toEqual({
+      heading: "架空のフェーズ",
+      shortHeading: "架空のフェーズ",
+    })
   })
 })

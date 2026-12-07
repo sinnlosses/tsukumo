@@ -29,7 +29,7 @@ const plan = (current: number, phaseSummary: string): SessionEvent => ({
   skippedPhases: [],
   awaitingSummary: { kind: "none" },
   phaseIds: [],
-  phases: ["架空の段A", "架空の段B"],
+  phases: ["架空のフェーズA", "架空のフェーズB"],
   current,
   finishedInGroup: [],
   phaseSummary,
@@ -52,7 +52,7 @@ function renderFinal(options: { readonly newest: boolean; readonly phone: boolea
   return stubs.at(-1)?.getAttribute("data-phase-times") ?? ""
 }
 
-describe("Turn（所要時間の置き場）", () => {
+describe("Turn（所要時間の配置先）", () => {
   it("広い画面の最新のやり取りでは、最終レポートの頭に所要時間を渡さない", () => {
     expect(renderFinal({ newest: true, phone: false })).toBe("none")
   })

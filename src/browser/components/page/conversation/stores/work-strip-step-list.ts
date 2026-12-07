@@ -46,7 +46,7 @@ type WorkStripStepsOpened =
 
 type WorkStripStepsState = {
   readonly opened: WorkStripStepsOpened
-  /** 行や段を指して開いた回数。合図を押すたびに変えるために数える。 */
+  /** 行やフェーズを指して開いた回数。合図を押すたびに変えるために数える。 */
   readonly landingCount: number
   /** 「手順 n」の口。そのやり取りで開いていれば閉じ、そうでなければ開く。 */
   readonly toggle: (exchange: number) => void

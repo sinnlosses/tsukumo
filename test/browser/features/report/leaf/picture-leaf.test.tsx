@@ -43,8 +43,8 @@ describe("Picture の部品", () => {
   })
 
   it.each([
-    ["置き場に置けなかった画像", SHELVED, "/tmp/置けない.png"],
-    ["置き場に置いていない本文の画像", { kind: "none" }, "/tmp/架空の画面.png"],
+    ["格納先に置けなかった画像", SHELVED, "/tmp/置けない.png"],
+    ["格納先に置いていない本文の画像", { kind: "none" }, "/tmp/架空の画面.png"],
   ] as const)("%s は img を描かず「画像を出せない」の札にする", (_, source, path) => {
     const { container } = renderDirectLeaf(pair(path, []).part, source)
 
@@ -80,7 +80,7 @@ describe("Picture の部品", () => {
     expect(view.getByRole("button", { name: "この画像を拡大" })).toBeDefined()
   })
 
-  it("画像の src は置き場の経路だけで、置き場に置かないものには付けない", () => {
+  it("画像の src は格納先の経路だけで、格納先に置かないものには付けない", () => {
     const shelved = pair("/tmp/架空の画面.png", [])
     const none = pair("/tmp/架空の画面.png", [])
 

@@ -389,7 +389,7 @@ function Column(props: {
       >
         {stageColumn.body === "landing" && stageColumn.landing !== undefined ? (
           <WorkflowMainBox
-            name="送り出し"
+            name="マージ"
             box={stageColumn.landing}
             endKey={upcomingEnd}
             current={stageColumn.reachedEnd}

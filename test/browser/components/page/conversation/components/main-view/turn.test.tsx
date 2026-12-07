@@ -170,11 +170,11 @@ describe("Turn（畳んだ中間レポートの見出し）", () => {
       body: {
         kind: "text",
         report: { kind: "markdown", markdown: "架空のまとめ" },
-        firstLine: `${String(id + 1)}/2 架空の段`,
+        firstLine: `${String(id + 1)}/2 架空のフェーズ`,
         task: { kind: "none" },
         finishedPhase: {
           kind: "phase",
-          label: `${String(id + 1)}/2 架空の段`,
+          label: `${String(id + 1)}/2 架空のフェーズ`,
           duration: { kind: "known", milliseconds: 0 },
           skipped,
         },
@@ -183,7 +183,7 @@ describe("Turn（畳んだ中間レポートの見出し）", () => {
     })
   }
 
-  it("飛ばした段の <summary> は所要の前に「飛ばした」を出し、済んだ段は出さない", () => {
+  it("飛ばしたフェーズの <summary> は所要の前に「飛ばした」を出し、済んだフェーズは出さない", () => {
     putSession(INITIAL_SESSION_STATE)
     const { container } = render(
       <Turn
@@ -197,17 +197,17 @@ describe("Turn（畳んだ中間レポートの見出し）", () => {
       [...container.querySelectorAll("details.is-interim > summary")].map(
         (node) => node.textContent,
       ),
-    ).toEqual(["✓ 1/2 架空の段 所要 0秒", "－ 2/2 架空の段 飛ばした 所要 0秒"])
+    ).toEqual(["✓ 1/2 架空のフェーズ 所要 0秒", "－ 2/2 架空のフェーズ 飛ばした 所要 0秒"])
   })
 
-  it("最新の中間レポートも開いた <details> で描き、段の字は <summary> の1回だけ出す", () => {
+  it("最新の中間レポートも開いた <details> で描き、フェーズの字は <summary> の1回だけ出す", () => {
     putSession(INITIAL_SESSION_STATE)
     const latest = { ...phaseStep(0, false), mark: "interim-kept" as const }
     const { container } = render(<Turn turn={turn([latest])} newest freshReport={false} />)
 
     const details = container.querySelector("details.is-interim")
     expect(details?.hasAttribute("open")).toBe(true)
-    expect(details?.textContent?.split("1/2 架空の段")).toHaveLength(2)
+    expect(details?.textContent?.split("1/2 架空のフェーズ")).toHaveLength(2)
   })
 })
 
@@ -230,11 +230,11 @@ describe("Turn（組の入れ物）", () => {
             body: {
               kind: "text",
               report: { kind: "markdown", markdown: "架空のまとめ" },
-              firstLine: "1/2 架空の段",
+              firstLine: "1/2 架空のフェーズ",
               task: { kind: "none" },
               finishedPhase: {
                 kind: "phase",
-                label: "1/2 架空の段",
+                label: "1/2 架空のフェーズ",
                 duration: { kind: "known", milliseconds: 0 },
                 skipped: false,
               },
@@ -255,7 +255,7 @@ describe("Turn（組の入れ物）", () => {
     ])
     expect(groups.map((group) => group.querySelectorAll("details").length)).toEqual([0, 0, 1])
     expect(groups[2]?.textContent).toContain("二言目")
-    expect(groups[2]?.textContent).toContain("1/2 架空の段")
+    expect(groups[2]?.textContent).toContain("1/2 架空のフェーズ")
     expect(groups[2]?.textContent).toContain("所要 0秒")
   })
 })

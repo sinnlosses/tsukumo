@@ -29,7 +29,7 @@ type ProgressFoldProps = {
   readonly speakerName: string
 }
 
-/** 最終レポートの上の「作業の経過」。段の札・セリフ・補足の投稿・質問の記録・本文（1行の畳みの形）を届いた順に入れる。 */
+/** 最終レポートの上の「作業の経過」。フェーズの札・セリフ・補足の投稿・質問の記録・本文（1行の畳みの形）を届いた順に入れる。 */
 export function ProgressFold(props: ProgressFoldProps): ReactElement {
   const { turn } = props
   const viewed = useViewedSpeech((state) => state.viewed)

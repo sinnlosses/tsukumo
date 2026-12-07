@@ -39,7 +39,7 @@ export function reportHeadedSections(
       )
 }
 
-/** 最終レポートの印の付いたステップが持つ段ごとの所要時間。印・本文・頭のどれかが無ければ `none`。 */
+/** 最終レポートの印の付いたステップが持つフェーズごとの所要時間。印・本文・頭のどれかが無ければ `none`。 */
 export function finalPhaseTimesOf(turn: MainViewTurn): PhaseTimesView {
   const body = turn.steps.find((step) => step.mark === "final")?.body
   if (body === undefined || body.kind !== "text" || body.report.kind !== "regions") {
@@ -48,7 +48,7 @@ export function finalPhaseTimesOf(turn: MainViewTurn): PhaseTimesView {
   return body.report.a2ui.head.status.phaseTimes
 }
 
-/** 段ごとの所要時間だけを消した本文。ほかの欄と `markdown` はそのまま。 */
+/** フェーズごとの所要時間だけを消した本文。ほかの欄と `markdown` はそのまま。 */
 export function withoutPhaseTimes(body: MainViewReportBody): MainViewReportBody {
   if (body.kind === "markdown") {
     return body
@@ -66,7 +66,7 @@ export function withoutPhaseTimes(body: MainViewReportBody): MainViewReportBody 
   }
 }
 
-/** 最終レポートの本文。面の頭の段ごとの所要時間と変更したファイルを、最終のときのものに替える。 */
+/** 最終レポートの本文。面の頭のフェーズごとの所要時間と変更したファイルを、最終のときのものに替える。 */
 export function finalReportBody(body: MainViewReportBody): MainViewReportBody {
   if (body.kind === "markdown") {
     return body

@@ -16,7 +16,7 @@ const GRIP_DOTS = [0, 1, 2, 3, 4, 5] as const
 
 /**
  * 行の札の並び。左のつかむ点をポインタで押して動かすか、Space でつかんで ↑↓ で動かし Space で置く。
- * つかんだ札は元の位置から浮かせ、置き場所は行の間の線で見せる（行そのものは動かさない）。
+ * つかんだ札は元の位置から浮かせ、配置先は行の間の線で見せる（行そのものは動かさない）。
  */
 export function WorkflowStepList(props: {
   readonly row: ScreenNavWorkflowSettingStepsRow

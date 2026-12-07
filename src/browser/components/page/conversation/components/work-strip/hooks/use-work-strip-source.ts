@@ -96,7 +96,7 @@ export function useWorkStripSource(): WorkStripSource {
 
 /**
  * 最新のやり取りの結果から、チップの状態。出さないなら undefined。
- * 閉じたのに本文が無いやり取りは、ワークプランがあれば段の進みから（途中なら止めた、全部済みなら完了）、無ければ出さない。
+ * 閉じたのに本文が無いやり取りは、ワークプランがあればフェーズの進みから（途中なら止めた、全部済みなら完了）、無ければ出さない。
  */
 function stripResultOf(
   newest: TurnResult,

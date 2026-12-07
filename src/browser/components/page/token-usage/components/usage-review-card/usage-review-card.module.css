@@ -13,7 +13,7 @@
   background: color-mix(in srgb, var(--usage-card), var(--accent) 6%);
   border-color: color-mix(in srgb, var(--usage-rule), var(--accent) 30%);
 }
-/* 見直し中は縦に積む（頭の行・進みの棒・段の一覧・注記）。
+/* 見直し中は縦に積む（頭の行・進みの棒・フェーズの一覧・注記）。
    枠は accent そのもの。見直し中ははっきり分かってよい状態で、染めるだけでは弱い。 */
 .usage-review-running {
   align-items: stretch;
@@ -113,7 +113,7 @@
   background: var(--accent);
 }
 
-/* 段の一覧。広い画面では2列、狭い画面（このファイル末尾の @media）では1列に折る。 */
+/* フェーズの一覧。広い画面では2列、狭い画面（このファイル末尾の @media）では1列に折る。 */
 .usage-review-stages {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -480,7 +480,7 @@
   color: var(--usage-ink-cell);
 }
 @media (max-width: 760px) {
-  /* 段の一覧は2列だと1件が狭すぎて右の数が詰まるので1列にする。 */
+  /* フェーズの一覧は2列だと1件が狭すぎて右の数が詰まるので1列にする。 */
   .usage-review-stages {
     grid-template-columns: 1fr;
   }

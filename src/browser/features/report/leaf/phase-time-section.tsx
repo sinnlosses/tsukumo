@@ -1,4 +1,4 @@
-// 面の頭の段ごとの所要時間（合計とフェーズの数の行・帯か横棒・一覧）を、値から直接描く。
+// 面の頭のフェーズごとの所要時間（合計とフェーズの数の行・帯か横棒・一覧）を、値から直接描く。
 
 import clsx from "clsx"
 import type { ReactElement } from "react"
@@ -86,7 +86,7 @@ function PhaseTimeList(props: { readonly rows: Times["rows"] }): ReactElement {
   )
 }
 
-/** 一覧の行の数。並列のフェーズは頭の行（壁時計の区間）を数えず、中の段を数える。 */
+/** 一覧の行の数。並列のフェーズは頭の行（壁時計の区間）を数えず、中のフェーズを数える。 */
 function phaseCount(rows: Times["rows"]): number {
   return sumBy(rows, (entry) => (entry.kind === "row" ? 1 : entry.inner.length))
 }

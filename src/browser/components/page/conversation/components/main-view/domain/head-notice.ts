@@ -22,7 +22,7 @@ export type HeadNoticeInput = {
   readonly moment: ConversationMoment
   /** 過去のやり取りを見ているか。 */
   readonly viewingPast: boolean
-  /** いちばん新しいやり取りの今の段。 */
+  /** いちばん新しいやり取りの今のフェーズ。 */
   readonly phase: WorkPhase
 }
 

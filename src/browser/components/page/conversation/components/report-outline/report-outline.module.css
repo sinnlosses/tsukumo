@@ -1,5 +1,5 @@
 /* やり取りの列。左の列の上に、集計期間の中のやり取りと見ているやり取りの見出しの一覧を置く。
-   幅と高さの上限は置き場（`conversation-layout.module.css` の `.layout-outline`）が決め、ここは入れ物の高さに収まるよう、頭を残して一覧だけを転がす。 */
+   幅と高さの上限は配置先（`conversation-layout.module.css` の `.layout-outline`）が決め、ここは入れ物の高さに収まるよう、頭を残して一覧だけを転がす。 */
 
 /* 面は広い画面でだけ出る透ける面（値は `conversation-layout/panel/panel.css`）。 */
 @media (min-width: 761px) {
@@ -342,7 +342,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* セッション側の行が開く詳細。器は `ui/` の `Popover`、置き場所と幅は札を測って決める（`useSessionDetailPop`）。
+/* セッション側の行が開く詳細。器は `ui/` の `Popover`、位置と幅は札を測って決める（`useSessionDetailPop`）。
    高さはビューポートに収め、超えた分は詳細の本文だけが転がる。 */
 .session-detail-panel {
   box-sizing: border-box;

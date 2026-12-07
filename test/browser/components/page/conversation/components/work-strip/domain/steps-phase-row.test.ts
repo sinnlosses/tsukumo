@@ -13,7 +13,7 @@ import type {
 function phase(index: number, overrides: Partial<StepsPhaseSource> = {}): StepsPhaseSource {
   return {
     index,
-    name: `架空の段${String(index)}`,
+    name: `架空のフェーズ${String(index)}`,
     mark: String(index + 1),
     state: "upcoming",
     skipped: false,
@@ -77,9 +77,9 @@ describe("stepsPhaseRowsOf", () => {
     )
 
     expect(rows.map((row) => [row.name, row.mark, row.duration, row.stepCount])).toEqual([
-      ["架空の段0", "✓", "48秒", 0],
-      ["架空の段1", "2", "20秒〜", 1],
-      ["架空の段2", "3", "", 0],
+      ["架空のフェーズ0", "✓", "48秒", 0],
+      ["架空のフェーズ1", "2", "20秒〜", 1],
+      ["架空のフェーズ2", "3", "", 0],
     ])
   })
 

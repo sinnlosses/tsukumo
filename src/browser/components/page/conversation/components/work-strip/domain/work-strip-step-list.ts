@@ -42,11 +42,11 @@ export type WorkStripMainBox = {
   readonly duration: string
 }
 
-/** 着手（範囲の前）と送り出し（範囲の後ろ）のメインの箱。手順が1件も無い側は持たない。 */
+/** 着手（範囲の前）とマージ（範囲の後ろ）のメインの箱。手順が1件も無い側は持たない。 */
 export type WorkStripMainBoxes = {
   readonly prelude?: WorkStripMainBox
   readonly landing?: WorkStripMainBox
-  /** 送り出しの箱を置く列の鍵（範囲の次の段）。 */
+  /** マージの箱を置く列の鍵（範囲の次のフェーズ）。 */
   readonly landingKey?: string
 }
 
@@ -108,7 +108,7 @@ export type WorkStripSteps = {
   readonly card: readonly StepsPlanItem[]
   /** どの行にも付かない手順の群。 */
   readonly rest: readonly CurrentWorkStepGroup[]
-  /** 済んだ姿のときだけ末尾に出す、最終レポートの段ごとの所要時間。作業中は `none`。 */
+  /** 済んだ姿のときだけ末尾に出す、最終レポートのフェーズごとの所要時間。作業中は `none`。 */
   readonly phaseTimes: PhaseTimesView
   /** 実行中の手順と依頼の手順の間に出す「バックグラウンドタスク」の区画。 */
   readonly backgroundList: CurrentWorkBackgroundList

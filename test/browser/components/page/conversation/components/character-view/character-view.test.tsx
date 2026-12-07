@@ -126,7 +126,7 @@ describe("CharacterView", () => {
     )
   })
 
-  it("過去のターンが積んだ反応で終わっていれば、その反応の表情になる", () => {
+  it("過去のターンが登録した反応で終わっていれば、その反応の表情になる", () => {
     renderCharacterView(
       {
         records: [

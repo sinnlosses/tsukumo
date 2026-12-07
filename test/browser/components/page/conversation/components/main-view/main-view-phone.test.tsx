@@ -62,7 +62,7 @@ describe("MainView（狭い画面の依頼）", () => {
 describe("MainView（狭い画面のいまの行）", () => {
   const RUNNING_RECORDS = [
     requestRecord({ text: "架空の依頼", turnId: 0 }),
-    workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+    workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 0 }),
     speechRecord({ text: "架空の一言目" }),
   ]
   const RUNNING_TURN = { kind: "running", startedAt: 0 } as const
@@ -298,7 +298,7 @@ describe("MainView（狭い画面の境をまたいだときの手順）", () =>
     renderMainView(
       [
         requestRecord({ text: "架空の依頼", turnId: 0 }),
-        workPlanRecord({ phases: ["架空の段A", "架空の段B"], current: 0 }),
+        workPlanRecord({ phases: ["架空のフェーズA", "架空のフェーズB"], current: 0 }),
         toolRecord({ name: "Bash", input: { command: "架空のコマンド" } }),
       ],
       { kind: "running", startedAt: 0 },

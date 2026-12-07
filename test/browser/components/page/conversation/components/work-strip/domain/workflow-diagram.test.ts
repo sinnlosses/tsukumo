@@ -17,7 +17,7 @@ const NOW = 10_000
 const agent = (index: number, overrides: Partial<WorkflowRunAgent> = {}): WorkflowRunAgent => ({
   index,
   agentId: `agent-${String(index)}`,
-  phaseTitle: "架空の段",
+  phaseTitle: "架空のフェーズ",
   state: "done",
   steps: [],
   stepCount: 0,
@@ -77,7 +77,7 @@ function accountedIndexes(diagram: WorkflowDiagram): readonly number[] {
 }
 
 const TASK_FLOW_IDS = ["plan", "implement", "accept", "retrospect"]
-// 実装役 → 受け入れ 1 → 直し（実装役と同じ種類）→ 受け入れ 2 → 振り返り
+// 実装役 → レビュー 1 → 直し（実装役と同じ種類）→ レビュー 2 → 振り返り
 const TASK_FLOW = runOf([
   finished(0, 0, 100, {
     phaseTitle: "implement",
@@ -87,7 +87,7 @@ const TASK_FLOW = runOf([
   }),
   finished(1, 100, 50, {
     phaseTitle: "accept",
-    label: "受け入れ 1",
+    label: "レビュー 1",
     agentType: "tsukumo-workflow:acceptor",
   }),
   finished(2, 150, 80, {
@@ -97,7 +97,7 @@ const TASK_FLOW = runOf([
   }),
   finished(3, 230, 40, {
     phaseTitle: "accept",
-    label: "受け入れ 2",
+    label: "レビュー 2",
     agentType: "tsukumo-workflow:acceptor",
   }),
   agent(4, {
@@ -166,7 +166,7 @@ describe("workflowDiagramOf（順に回る形）", () => {
         agent(0, { label: "Retrospector", agentType: "tsukumo-workflow:retrospector" }),
         agent(1, { agentType: "tsukumo-workflow:acceptor" }),
         agent(2),
-        agent(3, { label: "受け入れ", agentType: "acceptor" }),
+        agent(3, { label: "レビュー", agentType: "acceptor" }),
       ]),
       [],
       NOW,
@@ -180,7 +180,7 @@ describe("workflowDiagramOf（順に回る形）", () => {
       ["Retrospector", "retrospector", true],
       ["acceptor", "acceptor", true],
       ["エージェント 2", undefined, false],
-      ["受け入れ", "acceptor", false],
+      ["レビュー", "acceptor", false],
     ])
   })
 
@@ -289,7 +289,7 @@ describe("workflowDiagramOf（列の並びと名前）", () => {
   it("引けた列を phaseIds の順に、引けない列をそのあとに置き、最後に引けた列より後ろの phaseIds を「これから」にする", () => {
     const diagram = workflowDiagramOf(
       runOf([
-        agent(0, { phaseTitle: "架空の引けない段", phaseIndex: 0 }),
+        agent(0, { phaseTitle: "架空の引けないフェーズ", phaseIndex: 0 }),
         agent(1, { phaseTitle: "implement", state: "progress", startedAt: 1 }),
         agent(2, { phaseTitle: "plan" }),
       ]),
@@ -301,7 +301,7 @@ describe("workflowDiagramOf（列の並びと名前）", () => {
     expect(diagram.columns.map((column) => [column.kind, column.name])).toEqual([
       ["agents", "plan"],
       ["agents", "implement"],
-      ["agents", "架空の引けない段"],
+      ["agents", "架空の引けないフェーズ"],
       ["upcoming", "accept"],
       ["upcoming", "retrospect"],
     ])
@@ -352,7 +352,7 @@ describe("workflowDiagramOf（畳み）", () => {
         finished(3, 0, 10),
         finished(4, 0, 10),
         finished(5, 0, 10),
-        agent(6, { phaseTitle: "架空の次の段", phaseIndex: 1, state: "start", queuedAt: 20 }),
+        agent(6, { phaseTitle: "架空の次のフェーズ", phaseIndex: 1, state: "start", queuedAt: 20 }),
       ]),
       [],
       NOW,
@@ -402,7 +402,7 @@ describe("workflowDiagramOf（畳み）", () => {
     expect(diagram).not.toHaveProperty("foldedPhases")
   })
 
-  it("利用者が開いた図（refoldable）だけが、畳み直せば畳まれる段の数を持つ", () => {
+  it("利用者が開いた図（refoldable）だけが、畳み直せば畳まれるフェーズの数を持つ", () => {
     const opened = workflowDiagramOf(sixPhases, SIX_IDS, NOW, {
       phases: true,
       refoldable: true,
@@ -447,7 +447,7 @@ describe("workflowDiagramOf（畳み）", () => {
 describe("workflowDiagramOf（範囲を受け持つ列）", () => {
   const IDS = ["plan", "impl-1", "impl-2", "impl-3", "accept"]
 
-  it("実装役が impl-1 で走り今の段が impl-3 なら、impl-1〜impl-3 を受け持つ今の列になり、accept は「これから」に残る", () => {
+  it("実装役が impl-1 で走り今のフェーズが impl-3 なら、impl-1〜impl-3 を受け持つ今の列になり、accept は「これから」に残る", () => {
     const run = runOf([
       finished(0, 0, 100, { phaseTitle: "plan" }),
       agent(1, { phaseTitle: "impl-1", state: "progress", queuedAt: 100, startedAt: 100 }),
@@ -466,7 +466,7 @@ describe("workflowDiagramOf（範囲を受け持つ列）", () => {
     expect(implColumn?.kind === "agents" && implColumn.current).toBe(true)
   })
 
-  it("受け入れ役が走っているとき、実装役の列は impl-1〜impl-3 を受け持ち、impl-2・impl-3 の列は消えない", () => {
+  it("レビュー役が走っているとき、実装役の列は impl-1〜impl-3 を受け持ち、impl-2・impl-3 の列は消えない", () => {
     const run = runOf([
       finished(0, 0, 100, { phaseTitle: "impl-1" }),
       agent(1, { phaseTitle: "accept", state: "progress", queuedAt: 200, startedAt: 200 }),
@@ -479,7 +479,7 @@ describe("workflowDiagramOf（範囲を受け持つ列）", () => {
     expect(diagram.columns.map((column) => column.key)).toEqual(["impl-1", "accept"])
   })
 
-  it("今の段が無い・範囲の外なら、走っている列は広げない", () => {
+  it("今のフェーズが無い・範囲の外なら、走っている列は広げない", () => {
     const run = runOf([agent(0, { phaseTitle: "impl-1", state: "progress", startedAt: 0 })])
 
     const none = workflowDiagramOf(run, IDS, NOW, FOLDED)

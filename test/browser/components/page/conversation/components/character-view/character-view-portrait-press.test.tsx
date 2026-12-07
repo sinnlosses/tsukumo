@@ -197,7 +197,7 @@ describe("CharacterView（立ち絵を押すと、いまの一言へ戻る）", 
     expect(document.body.querySelector("[data-manpu]")?.getAttribute("data-manpu")).toBe("stars")
   })
 
-  it("控えが前の声のものなら使わず、表情のエフェクトを出す", () => {
+  it("記録が前の声のものなら使わず、表情のエフェクトを出す", () => {
     renderCharacterView(twoSpeechState())
     act(() => {
       useSpeechArrival.getState().recordShown("stars", { turnId: 0, index: 0 })

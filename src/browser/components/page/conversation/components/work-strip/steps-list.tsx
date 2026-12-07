@@ -44,7 +44,7 @@ export function WorkStripPhaseTimes(props: { readonly phaseTimes: PhaseTimesView
 
 /**
  * 押すと開く依頼の全体の詳細。ワークプランのフェーズを並べ、行の下にそのフェーズの手順を置く。
- * 失敗した手順・段を指して開いたときは、その行・区切りへ連れてくる。
+ * 失敗した手順・フェーズを指して開いたときは、その行・区切りへ連れてくる。
  */
 export function StepsList(props: {
   readonly id: string

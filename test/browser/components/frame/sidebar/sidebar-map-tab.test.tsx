@@ -112,7 +112,7 @@ describe("Sidebar の地図のタブ", () => {
     expect(useArchitectureMapSelection.getState().layer).toBe("reason")
   })
 
-  it("ミニマップで箱を押すと役割・目的・概要・置き場・用語・つながりが出て、adr の字は出ない", async () => {
+  it("ミニマップで箱を押すと役割・目的・概要・配置先・用語・つながりが出て、adr の字は出ない", async () => {
     renderSidebar(rpcOutput(ready()))
     fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
 

@@ -259,7 +259,7 @@ describe("boardContent", () => {
     expect(without.workRepos).toEqual([])
   })
 
-  it("詳細に依存と依存元の札・置き場所の口・頼めるかを畳む", () => {
+  it("詳細に依存と依存元の札・保存先の口・頼めるかを畳む", () => {
     const content = contentOf(
       known([
         taskOf("X-001", { status: taskStatusOfWord("doing") }),

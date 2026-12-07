@@ -114,7 +114,7 @@ describe("RequestBlock", () => {
     expect(screen.getByRole("button", { name: "全文" })).toBeDefined()
   })
 
-  it("画像は畳んだままで控えが見え、「全文」の理由にならない", () => {
+  it("画像は畳んだままでコピーが見え、「全文」の理由にならない", () => {
     renderBlock("架空の依頼", { images: [image("a")] })
 
     expect(document.querySelectorAll("img")).toHaveLength(1)

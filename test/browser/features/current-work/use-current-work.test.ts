@@ -86,7 +86,7 @@ const RUNNING_BASH = [
   requestRecord(),
   toolRecord({ toolUseId: "toolu_1", name: "Bash", input: { command: "echo dummy" } }),
 ]
-const PHASES = ["架空の段A", "架空の段B", "架空の段C"]
+const PHASES = ["架空のフェーズA", "架空のフェーズB", "架空のフェーズC"]
 const PLANNED_RECORDS = [
   requestRecord(),
   workPlanRecord({ phases: PHASES, current: 1 }),
@@ -206,27 +206,31 @@ describe("useCurrentWork の札の語・印・要約（状態の強さの順）"
   })
 })
 
-describe("useCurrentWork の札の今の段", () => {
+describe("useCurrentWork の札の今のフェーズ", () => {
   const cases: readonly (readonly [string, Partial<SessionState>, string | undefined])[] = [
-    ["作業中は「位置/段の数 名前」", { turn: RUNNING, records: PLANNED_RECORDS }, "2/3 架空の段B"],
     [
-      "レポートを書いている途中も段は残る",
+      "作業中は「位置/フェーズの数 名前」",
+      { turn: RUNNING, records: PLANNED_RECORDS },
+      "2/3 架空のフェーズB",
+    ],
+    [
+      "レポートを書いている途中もフェーズは残る",
       { turn: RUNNING, records: PLANNED_RECORDS, sdkTurn: DRAFTING },
-      "2/3 架空の段B",
+      "2/3 架空のフェーズB",
     ],
     [
-      "段が1つでも「1/1 名前」",
+      "フェーズが1つでも「1/1 名前」",
       {
         turn: RUNNING,
-        records: [requestRecord(), workPlanRecord({ phases: ["架空の段A"], current: 0 })],
+        records: [requestRecord(), workPlanRecord({ phases: ["架空のフェーズA"], current: 0 })],
       },
-      "1/1 架空の段A",
+      "1/1 架空のフェーズA",
     ],
     [
-      "段が1つのワークプランを済ませると「済」",
+      "フェーズが1つのワークプランを済ませると「済」",
       {
         turn: RUNNING,
-        records: [requestRecord(), workPlanRecord({ phases: ["架空の段A"], current: 1 })],
+        records: [requestRecord(), workPlanRecord({ phases: ["架空のフェーズA"], current: 1 })],
       },
       "済",
     ],
@@ -237,16 +241,16 @@ describe("useCurrentWork の札の今の段", () => {
         records: [
           requestRecord(),
           workPlanRecord({
-            phases: ["架空の計画", "架空の段A", "架空の段B", "架空の受け入れ"],
+            phases: ["架空の計画", "架空のフェーズA", "架空のフェーズB", "架空のレビュー"],
             current: 1,
             delegatedRange: { kind: "range", first: 1, count: 2 },
           }),
         ],
       },
-      "本 1/2 架空の段A",
+      "本 1/2 架空のフェーズA",
     ],
     [
-      "ターンが終わると札から段は消える",
+      "ターンが終わると札からフェーズは消える",
       {
         turn: FINISHED,
         records: [...PLANNED_RECORDS, workPlanRecord({ phases: PHASES, current: 3 })],

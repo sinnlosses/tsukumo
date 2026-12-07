@@ -65,7 +65,7 @@ type SubmitState =
 
 type GenerationStage = (typeof GENERATION_STAGES)[number]["stage"]
 
-/** 生成中の段の並び。済んだ段・いまの段・まだの段を `state` で言う。 */
+/** 生成中のフェーズの並び。済んだフェーズ・いまのフェーズ・まだのフェーズを `state` で言う。 */
 type GenerationProgressModel =
   | { readonly kind: "idle" }
   | {

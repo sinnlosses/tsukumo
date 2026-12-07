@@ -78,7 +78,7 @@ describe("マークダウンの面", () => {
     expect(view.state.doc.toString()).toBe("")
   })
 
-  it("replace は元に戻す履歴に1手として積む", () => {
+  it("replace は元に戻す履歴に1手として登録する", () => {
     const ref: { current: ComposerSurface | null } = { current: null }
     render(surfaceElement(ref, { text: "", caret: 0 }, () => {}))
     ref.current?.replace("/clear ", 7)

@@ -229,7 +229,7 @@ function rowClasses(list: HTMLElement): string[] {
 }
 
 describe("設定のダイアログの「ワークフロー」の面（つかんで並べ替える）", () => {
-  it("つかむ点を押して動かすと置き場所の線が出て、離すと下書きの並びと流れの帯が変わり、まだ書かない", async () => {
+  it("つかむ点を押して動かすと配置先の線が出て、離すと下書きの並びと流れの帯が変わり、まだ書かない", async () => {
     const sent = renderWorkflowFace(() => rpcOutput(stepsView(["架空:甲", "架空:乙", "架空:丙"])))
     const list = await stepList()
     layOutRows(list)

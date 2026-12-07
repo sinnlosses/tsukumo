@@ -14,7 +14,7 @@ const NONE = { kind: "none" } as const
 
 const agent = (index: number, overrides: Partial<WorkflowRunAgent>): WorkflowRunAgent => ({
   index,
-  phaseTitle: "架空の段",
+  phaseTitle: "架空のフェーズ",
   state: "progress",
   startedAt: 1000,
   steps: [],

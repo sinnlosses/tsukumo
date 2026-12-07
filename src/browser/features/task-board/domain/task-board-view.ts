@@ -71,7 +71,7 @@ export type TaskDependencyCard =
     }
   | { readonly kind: "unlisted"; readonly id: string }
 
-/** パンくず。直前の1つだけを持つ（履歴を積まない）。一覧で別の行を選ぶと `none` に戻る。 */
+/** パンくず。直前の1つだけを持つ（履歴を登録しない）。一覧で別の行を選ぶと `none` に戻る。 */
 export type TaskBoardBreadcrumb =
   | { readonly kind: "none" }
   | { readonly kind: "some"; readonly previousId: string; readonly onBack: () => void }

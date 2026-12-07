@@ -129,7 +129,7 @@ describe("mainViewTurns（依頼で区切り、直近5件に絞る）", () => {
     const before = mainViewTurns(entries, SETTLED, true)
     const idsBefore = (before[0]?.steps ?? []).map((step) => step.id)
 
-    // さらに記録が積まれ、前の呼び出しでは残っていたステップも古いほうから落ちる。
+    // さらに記録が登録され、前の呼び出しでは残っていたステップも古いほうから落ちる。
     const after = mainViewTurns(
       [...entries, toolReport(materialReport("レポート45"))],
       SETTLED,

@@ -45,7 +45,7 @@ describe("taskViewOf の引き方", () => {
     fakeTaskItem("a-3", { summary: "架空の履歴を出す" }),
   ])
 
-  it("一覧の課題は ID の大文字小文字を無視して引き、置き場の ID・題・印・属性の行を返す", () => {
+  it("一覧の課題は ID の大文字小文字を無視して引き、保存先の ID・題・印・属性の行を返す", () => {
     expect(taskViewOf(listed, "A-1")).toEqual({
       kind: "listed",
       id: "a-1",
@@ -65,8 +65,8 @@ describe("taskViewOf の引き方", () => {
   it.each<readonly [string, TaskSummaryResult, string]>([
     ["一覧に無い ID", listed, "A-9"],
     ["読み込み中", { kind: "loading" }, "A-1"],
-    ["読めない置き場", { kind: "unknown" }, "A-1"],
-    ["置き場が無い", { kind: "no-beads" }, "A-1"],
+    ["読めない保存先", { kind: "unknown" }, "A-1"],
+    ["保存先が無い", { kind: "no-beads" }, "A-1"],
   ])("%s は ID だけを描く bare", (_, tasks, id) => {
     expect(taskViewOf(tasks, id)).toEqual({ kind: "bare" })
   })

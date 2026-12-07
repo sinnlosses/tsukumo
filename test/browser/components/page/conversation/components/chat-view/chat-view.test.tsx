@@ -69,7 +69,7 @@ const FIXTURE_CHARACTER: NonNullable<SessionState["character"]> = characterInfo(
 })
 
 describe("ChatView", () => {
-  it("本文（レポート）は積まない（雑談中はレポートを出さない）", () => {
+  it("本文（レポート）は登録しない（雑談中はレポートを出さない）", () => {
     renderChatView({
       records: [
         requestRecord({ turnId: 2, text: "架空の依頼" }),

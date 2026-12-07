@@ -255,7 +255,7 @@ export function checksClassName(
   return notationStyles[`report-${name}`]
 }
 
-/** 段ごとの所要時間の部品が付ける class 名（所要時間の HTML の塊と同じ見た目）。 */
+/** フェーズごとの所要時間の部品が付ける class 名（所要時間の HTML の塊と同じ見た目）。 */
 export function phaseTimesClassName(
   name: Extract<(typeof REPORT_DRAWN_MARK_NAMES)[number], `phase-${string}`>,
 ): string | undefined {

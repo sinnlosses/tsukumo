@@ -98,7 +98,7 @@ describe("reportImageProps", () => {
     unshelved: ["b.png"],
   } as const
 
-  it("置き場にある画像は src と寸法、置き場に置けなかった・置き場が無いときは src を持たない", () => {
+  it("格納先にある画像は src と寸法、格納先に置けなかった・格納先が無いときは src を持たない", () => {
     expect(reportImageProps(shelved, "a.png")).toEqual({
       src: "/report-image/tool_1/a.png",
       size: { width: 10, height: 20 },
