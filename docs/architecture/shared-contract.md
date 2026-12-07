@@ -123,7 +123,8 @@
   起こし直した直後のログが全部「いま」に見える
 
 **`session-advance.ts` は純粋な畳み込み。** 姿から導くだけのもの（メインビューに出す形・`/`
-補完の候補）は `browser/domain/main-view/main-view.ts` / `command-suggestion.ts` に分けてある。状態を持つのはサーバ側の `session-manager` と
+補完の候補）は `browser/domain/main-view/main-view.ts` と
+`shared/session/command-suggestion.ts` に分けてある。状態を持つのはサーバ側の `session-manager` と
 ブラウザ側（`browser/stores/session.ts` の zustand の store）だけで、「イベント1件でどう変わるか」はすべてここのテストで守れる。
 
 **1つの機能だけが動かす欄の畳み方は、その機能の `shared/<機能>/` に置く**（日記の `applyDiaryEvent` の形）。
@@ -172,4 +173,5 @@
 `PROTOCOL_VERSION` は整数1つ。**イベントの追加は版を上げない**（知らない `kind` は reducer が
 無視する）。既存イベントの形を変える・状態の形を変えるときだけ上げる。
 **版が守る範囲は `shared/session/` のイベント・状態・契約に限る。**
-描画のためにブラウザだけが読むものやサーバだけが読むものは `shared` に置かず、それぞれの層へ置く（版を上げる理由にしない）。
+描画のためにブラウザだけ（またはサーバだけ）が直接読む値でも、`shared` の別ファイルを経て両側から届くものは `shared` に置き、片側からしか届かないものだけをそれぞれの層へ置く（どちらも版を上げる理由にしない）。
+読み手の数え方は `test/architecture/shared-feature.test.ts` の検査と同じで、直接か `shared` の別ファイル経由かを問わず、型だけの import も数える。

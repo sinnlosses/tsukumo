@@ -1,9 +1,10 @@
 # SDK の道具の境界と、ブラウザだけが読むように見える shared の描画の語彙の置き場（2026-11-06）
 
-ステータス: 提案
+ステータス: 採用
 
 **問い1（SDK の道具の境界をどこに置くか）は、案1C を推す。道具の名前・説明文・判定は持ち主の機能の `core/` に置いたまま、SDK の `tool()` で包む継ぎ目は `mcpServers` に載せる側の session-driver の adapter に残し、規約の文面をこの分け方に合わせて直す。問い2（ブラウザだけが読むように見える描画の語彙を shared から下ろすか）は、案2B を推す。型の辺まで辿ると、ブラウザだけが読むファイルは `src/shared/report/` に1つも無い。直接の読み手がブラウザだけの 13 ファイルも、残る shared のファイルから 12 本の import が入っていて、いまの形のままでは下ろせない。**
-このファイルは利用者が決める前の比較の記録で、まだ何も決めていない。決まるまでコードと規約の文は変えない。
+決定（2026-12-06）: 利用者が、問い1は案1C、問い2は案2B を採った。コードは移さず、規約の文面（`docs/architecture/server-feature.md`・`docs/architecture/shared-contract.md`）をいまの置き場に合わせて直す。`sdk-report-tool.ts` に残る zod の形の組み立てを `report/core` へ寄せる作業は登録しない。ツールの境界のファイル（`sdk-*-tool.ts`）は、この ADR を書いた時点の5本から、いまは6本（`sdk-map-box-tool.ts`・`sdk-memory-tool.ts`・`sdk-part-card-tool.ts`・`sdk-report-tool.ts`・`sdk-speech-tool.ts`・`sdk-work-tool.ts`）に増えている。
+規約の文面は、案の表の文と3点が違う。ツールの名前は持ち主の `core/` ではなく、共有モジュールの `src/server/core/tsukumo-tool-name.ts` に置く（`docs/architecture/core-and-adapter.md`「core と adapter」）。説明文の置き場は決めない（`speak`・`remember`・`forget`・`map_box` の説明文は境界のファイルにある）。`shared` に置く条件は、`test/architecture/shared-feature.test.ts` の読み手の検査（型だけの import も数える）に合わせた。
 
 ## 何が困っていたか
 

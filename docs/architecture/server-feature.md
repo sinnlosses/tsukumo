@@ -90,8 +90,11 @@
   足跡（`wireDiagnostic`）・待ちの時間切れ（`wirePresentScene`）。どれも本番と同じ口（関数の引数・配線の欄・ホームの置き場の環境変数）で
   外の世界を替えて書け、差し替えのための関数を足さない
 - **Agent SDK を import してよいのは、機能の `adapter/` の直下（または `adapter/sdk/`。`usage/` は `adapter/review/` も）の `sdk-` で始まるファイルだけ**
-  （原則3）。1つの箱にはまとめず、**その境界が属する機能に置く**（「core と adapter」）。
+  （原則3）。1つの箱にはまとめない（「core と adapter」）。
   例外は共有モジュールの `server/adapter/` 直下の `sdk-` で始まる、どの機能の語彙も名乗らない使い捨ての問い合わせの関数
+- **tsukumo の MCP のツールは、判断と SDK の境界を分けて置く。** 引数を受けて何を返すかの判断はツールの持ち主の機能の `core/` に置き、
+  zod の形に説明文を付けて SDK の `tool()` で包み、`mcpServers` に載せる境界のファイル（`sdk-*-tool.ts`）は、載せる機能（`session-driver`）の
+  `adapter/sdk/` に置く。ツールの名前は複数の機能が読むので、共有モジュールの `src/server/core/tsukumo-tool-name.ts` に置く（「core と adapter」）
 - **機能を足すときは、`scripts/shared/feature-registry.ts` の `serverFeatureImports` に1行足す**
   （`.dependency-cruiser.cjs` の機能の規則と `test/architecture/feature-graph.ts` の機能の一覧はここから作られる。
   知らない機能のディレクトリと、`core/` `adapter/` の外に置いたファイルは `test/architecture/server-feature.test.ts` が落とす）。
