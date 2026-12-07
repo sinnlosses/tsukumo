@@ -6,13 +6,7 @@ import {
   FIGURE_DECISION_ROWS,
   FIGURE_HARD_RULES,
 } from "../../src/shared/report/figure-decision.ts"
-
-export type MarkedTable = {
-  readonly start: string
-  readonly end: string
-  readonly columns: readonly string[]
-  readonly rows: readonly (readonly string[])[]
-}
+import { type MarkedTable, rewriteMarkedTable } from "./marked-table.ts"
 
 /** 決定表の表。`rows` は見出しの行と区切りの行を含まない。 */
 const FIGURE_DECISION_TABLE = {
@@ -55,41 +49,4 @@ export const FIGURE_DECISION_TABLES = [
 /** 文書の3つの印に挟まれた範囲を、それぞれの表に書き直す。印が無い表は変えない。 */
 export function rewriteFigureDecisionTables(text: string): string {
   return FIGURE_DECISION_TABLES.reduce<string>(rewriteMarkedTable, text)
-}
-
-/** 文書の印に挟まれた表の、いま書かれている行のセル。印が無ければ空。 */
-export function readMarkedRows(
-  text: string,
-  table: Pick<MarkedTable, "start" | "end">,
-): readonly (readonly string[])[] {
-  const start = text.indexOf(table.start)
-  const end = text.indexOf(table.end)
-  if (start < 0 || end < start) {
-    return []
-  }
-  return text
-    .slice(start + table.start.length, end)
-    .split("\n")
-    .filter((line) => line.startsWith("|"))
-    .slice(2)
-    .map((line) =>
-      line
-        .slice(1, line.lastIndexOf("|"))
-        .split("|")
-        .map((cell) => cell.trim()),
-    )
-}
-
-export function rewriteMarkedTable(text: string, table: MarkedTable): string {
-  const start = text.indexOf(table.start)
-  const end = text.indexOf(table.end)
-  if (start < 0 || end < start) {
-    return text
-  }
-  const body = [
-    `| ${table.columns.join(" | ")} |`,
-    `| ${table.columns.map(() => "---").join(" | ")} |`,
-    ...table.rows.map((cells) => `| ${cells.join(" | ")} |`),
-  ].join("\n")
-  return `${text.slice(0, start + table.start.length)}\n\n${body}\n\n${text.slice(end)}`
 }

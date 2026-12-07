@@ -1,0 +1,78 @@
+// `pnpm run format` が書き直す生成の文書の登録簿と、書き直しが要るかの判定。
+
+import { entries } from "remeda"
+
+import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
+import {
+  readFeatureEdgeGraph,
+  rewriteFeatureEdgeGraph,
+  rewriteFeatureEdgeTable,
+} from "./feature-edge-table.ts"
+import { rewriteFigureDecisionTables } from "./figure-decision-table.ts"
+import { listIndexTargets } from "./lib/document-index-repository.ts"
+import { PLAIN_WORD_TABLE_PATHS, rewritePlainWordTable } from "./plain-word-table.ts"
+
+/** 書き先（リポジトリの根からの相対パス）と、その文書を書き直す純粋関数。 */
+export type GeneratedTarget = { readonly path: string; readonly rewrite: (text: string) => string }
+
+type GeneratedDocument = {
+  readonly name: string
+  readonly targets: (root: string) => readonly GeneratedTarget[]
+}
+
+const SEPARATOR_CELL = /^:?-{3,}:?$/u
+
+/** 並びが書き直す順。後の行の `targets` は、前の行が書いたあとの文書から組む。 */
+export const GENERATED_DOCUMENTS = [
+  {
+    name: "figure-decision-table",
+    targets: () => [
+      { path: "docs/architecture/display/block-criteria.md", rewrite: rewriteFigureDecisionTables },
+    ],
+  },
+  {
+    name: "feature-edge",
+    targets: () => {
+      const graph = readFeatureEdgeGraph()
+      return [
+        { path: "docs/architecture/server-feature.md", rewrite: rewriteFeatureEdgeTable },
+        { path: "docs/guide/overview.md", rewrite: (text) => rewriteFeatureEdgeGraph(text, graph) },
+      ]
+    },
+  },
+  {
+    name: "plain-word",
+    targets: () =>
+      entries(PLAIN_WORD_TABLE_PATHS).map(([stage, path]) => {
+        const words = PLAIN_WORDS.filter((word) => word.stage === stage)
+        return { path, rewrite: (text: string) => rewritePlainWordTable(text, words) }
+      }),
+  },
+  { name: "document-index", targets: listIndexTargets },
+] as const satisfies readonly GeneratedDocument[]
+
+/**
+ * `rewritten` が `text` と同じ内容か。
+ * `oxfmt` が表に入れる詰め物（セルの前後の空白と区切りの行の `-` の数）は差に数えない。
+ */
+export function isFresh(text: string, rewritten: string): boolean {
+  return withoutTablePadding(text) === withoutTablePadding(rewritten)
+}
+
+function withoutTablePadding(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => (line.startsWith("|") ? withoutRowPadding(line) : line))
+    .join("\n")
+}
+
+function withoutRowPadding(line: string): string {
+  const cells = line
+    .slice(1, line.lastIndexOf("|"))
+    .split("|")
+    .map((cell) => cell.trim())
+  const normalized = cells.every((cell) => SEPARATOR_CELL.test(cell))
+    ? cells.map(() => "---")
+    : cells
+  return `| ${normalized.join(" | ")} |`
+}

@@ -2,7 +2,7 @@
 // 範囲は、開始と終了の印のコメントに挟まれた行。
 
 import { FEATURE_REGISTRY } from "../shared/feature-registry.ts"
-import { rewriteMarkedTable, type MarkedTable } from "./figure-decision-table.ts"
+import { rewriteMarkedTable, type MarkedTable } from "./marked-table.ts"
 
 /** 機能ごとの、読んでよい機能（自分を除く）。キーの並びが表の行と図の箱の並びになる。 */
 type FeatureImports = Readonly<Record<string, readonly string[]>>

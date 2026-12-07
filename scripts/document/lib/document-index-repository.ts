@@ -1,6 +1,6 @@
-// ADR の表・親の文書の目次・子の文書の節の索引（消す対象）を読み書きし、`document-index` の関数に渡す。
+// ADR の表・親の文書の目次・子の文書の節の索引（消す対象）の入力を読み、`document-index` の関数に渡す。
 
-import { readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 
 import {
@@ -76,38 +76,30 @@ export function readIndexStates(root: string): IndexState[] {
   ]
 }
 
-/** `root` 以下の表を、題と見出しから組み立てた行に書き直す。 */
-export function writeIndexes(root: string): void {
-  const decisionTablePath = join(root, DECISION_TABLE_PATH)
-  writeFileSync(
-    decisionTablePath,
-    replaceTable(
-      readFileSync(decisionTablePath, "utf8"),
-      DECISION_TABLE_HEADING,
-      DECISION_TABLE_COLUMNS,
-      decisionRows(readAdrs(root)),
-    ),
-  )
-  for (const parentPath of PARENT_PATHS) {
-    const path = join(root, parentPath)
-    writeFileSync(
-      path,
-      replaceTable(
-        readFileSync(path, "utf8"),
-        CHILD_LIST_HEADING,
-        CHILD_LIST_COLUMNS,
-        childListRows(childDirectoryOf(parentPath), readChildFiles(root, parentPath)),
-      ),
-    )
-  }
-  for (const childPath of listChildDocuments(root)) {
-    const path = join(root, childPath)
-    const text = readFileSync(path, "utf8")
-    const rewritten = rewriteChildIndex(text)
-    if (rewritten !== text) {
-      writeFileSync(path, rewritten)
-    }
-  }
+/**
+ * `root` 以下の表の書き先（`root` からの相対パス）と、題と見出しから組み立てた行に書き直す関数の組。
+ * 行は呼んだ時点の文書から組み、書き直す関数の中ではファイルを読まない。
+ */
+export function listIndexTargets(
+  root: string,
+): readonly { readonly path: string; readonly rewrite: (text: string) => string }[] {
+  const decisions = decisionRows(readAdrs(root))
+  return [
+    {
+      path: DECISION_TABLE_PATH,
+      rewrite: (text) =>
+        replaceTable(text, DECISION_TABLE_HEADING, DECISION_TABLE_COLUMNS, decisions),
+    },
+    ...PARENT_PATHS.map((parentPath) => {
+      const children = childListRows(childDirectoryOf(parentPath), readChildFiles(root, parentPath))
+      return {
+        path: parentPath,
+        rewrite: (text: string) =>
+          replaceTable(text, CHILD_LIST_HEADING, CHILD_LIST_COLUMNS, children),
+      }
+    }),
+    ...listChildDocuments(root).map((path) => ({ path, rewrite: rewriteChildIndex })),
+  ]
 }
 
 /** 節の索引を照らす子の文書（`docs/` 以下の `.md` から、親・記録・調査の記録を除いたもの。昇順）。 */

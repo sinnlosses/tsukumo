@@ -220,7 +220,7 @@ HTML の字として埋める部品（`htmlInline`・`htmlInlineWithCode`）と�
 散布は外れ値の点だけ濃くして名前を 18 字で切って出し（4 点以上は 3 点までで残りは「ほか N 点」）、ヒストグラムは中央値の縦線と範囲を必ず出す。
 この 2 形は描かれた部品が値・外れ値の名前・中央値と範囲を必ず出すので、題の数は数えない。
 値の注記は描く側が必ず出す（棒は端の値、折れ線は線端の系列名と終点の値、円は項目名と値）。題（`question`）に数が無い部品は `plot-title-without-number` と数える（`count`）。
-下の 3 つの表は `pnpm run format`（`scripts/document/write-figure-decision-table.ts`）が書き直す。手で直さない。
+下の 3 つの表は `pnpm run format`（`scripts/document/write-generated-document.ts`）が書き直す。手で直さない。
 
 <!-- figure-decision-table:start -->
 

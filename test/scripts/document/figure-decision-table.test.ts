@@ -1,18 +1,10 @@
-import { readFileSync } from "node:fs"
-
 import { describe, expect, test } from "vitest"
 
 import {
   FIGURE_DECISION_TABLES,
-  readMarkedRows,
   rewriteFigureDecisionTables,
 } from "../../../scripts/document/figure-decision-table.ts"
-import { REPOSITORY_ROOT } from "../../../scripts/shared/repository-root.ts"
-
-const CRITERIA = readFileSync(
-  `${REPOSITORY_ROOT}/docs/architecture/display/block-criteria.md`,
-  "utf8",
-)
+import { readMarkedRows } from "../../../scripts/document/marked-table.ts"
 
 describe("rewriteFigureDecisionTables", () => {
   test("印に挟まれた範囲を、それぞれの表に書き直す", () => {
@@ -28,22 +20,5 @@ describe("rewriteFigureDecisionTables", () => {
 
   test("印が無い文書は変えない", () => {
     expect(rewriteFigureDecisionTables("本文\n")).toBe("本文\n")
-  })
-})
-
-describe("塊の基準の「図の決定表」の表", () => {
-  test.each(FIGURE_DECISION_TABLES)(
-    "$start の表は決定表から書き直した行と同じ（pnpm run format で直す）",
-    (table) => {
-      expect(readMarkedRows(CRITERIA, table)).toEqual(table.rows)
-    },
-  )
-
-  test("手で1セル直した表は、決定表の行と食い違う", () => {
-    const [table] = FIGURE_DECISION_TABLES
-    const edited = CRITERIA.replace("`one-value`", "`single-value`")
-
-    expect(edited).not.toBe(CRITERIA)
-    expect(readMarkedRows(edited, table)).not.toEqual(table.rows)
   })
 })

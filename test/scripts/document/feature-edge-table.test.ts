@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-
 import { describe, expect, test } from "vitest"
 
 import {
@@ -11,13 +9,7 @@ import {
   readFeatureEdgeTable,
   rewriteFeatureEdgeTable,
 } from "../../../scripts/document/feature-edge-table.ts"
-import { readMarkedRows } from "../../../scripts/document/figure-decision-table.ts"
-import { REPOSITORY_ROOT } from "../../../scripts/shared/repository-root.ts"
-
-const SERVER_FEATURE = readFileSync(
-  `${REPOSITORY_ROOT}/docs/architecture/server-feature.md`,
-  "utf8",
-)
+import { readMarkedRows } from "../../../scripts/document/marked-table.ts"
 
 describe("buildFeatureEdgeTable", () => {
   const imports = { a: ["b", "c"], b: [], c: ["b"], d: [] }
@@ -81,21 +73,5 @@ describe("rewriteFeatureEdgeTable", () => {
 
     expect(readMarkedRows(rewritten, table)).toEqual(table.rows)
     expect(rewriteFeatureEdgeTable("本文\n")).toBe("本文\n")
-  })
-})
-
-describe("server-feature.md の機能どうしのエッジの表", () => {
-  test("登録簿から書き直した行と同じ（pnpm run format で直す）", () => {
-    const table = readFeatureEdgeTable()
-
-    expect(readMarkedRows(SERVER_FEATURE, table)).toEqual(table.rows)
-  })
-
-  test("手で1セル直した表は、登録簿の行と食い違う", () => {
-    const table = readFeatureEdgeTable()
-    const edited = SERVER_FEATURE.replace("| `view-server`", "| `view-servers`")
-
-    expect(edited).not.toBe(SERVER_FEATURE)
-    expect(readMarkedRows(edited, table)).not.toEqual(table.rows)
   })
 })
