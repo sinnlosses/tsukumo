@@ -11,14 +11,14 @@ import { Kbd } from "../../../../ui/kbd/kbd.tsx"
 import type { SessionOutlineRow } from "./domain/session-outline-row.ts"
 import type { SessionDetailPop } from "./hooks/use-session-detail-pop.ts"
 import type { SessionOutlineModel } from "./hooks/use-session-outline.ts"
-import { PresentationalSessionDetailPanel } from "./presentational-session-detail-panel.tsx"
 import styles from "./report-outline.module.css"
+import { SessionDetailPanel } from "./session-detail-panel.tsx"
 
 const OCCUPIED_TITLE = "別のウィンドウで使用中"
 const OPEN_SWITCHER_LABEL = "ほかの作業ツリー・探す"
 const SESSION_ROW_SELECTOR = "button[data-session-row]:not([aria-disabled='true'])"
 
-export function PresentationalSessionOutline({
+export function SessionOutline({
   sections,
   selectedKey,
   onSelectRow,
@@ -86,7 +86,7 @@ export function PresentationalSessionOutline({
           <Kbd keys="mod+j" />
         </button>
       </div>
-      <PresentationalSessionDetailPanel detail={detail} pop={pop} />
+      <SessionDetailPanel detail={detail} pop={pop} />
     </>
   )
 }

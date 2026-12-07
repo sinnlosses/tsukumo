@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { subscribeScrollFrame } from "../../../../../../../src/browser/components/page/conversation/components/hooks/scroll-frame.ts"
+import { subscribeScrollFrame } from "../../../src/browser/utils/scroll-frame.ts"
 
 let pendingFrames: (() => void)[]
 

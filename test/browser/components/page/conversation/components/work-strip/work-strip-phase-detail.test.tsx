@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { WorkStrip } from "../../../../../../../src/browser/components/page/conversation/components/work-strip/work-strip.tsx"
 import { useWorkStripSteps } from "../../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
-import { isOverlayOpen } from "../../../../../../../src/browser/hooks/open-overlay.ts"
+import { isOverlayOpen } from "../../../../../../../src/browser/lib/open-overlay.ts"
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import {
   bashFinished,

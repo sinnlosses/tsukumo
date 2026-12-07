@@ -17,6 +17,10 @@ import { useState } from "react"
 
 import type { AccentTarget } from "../../../../../../shared/character-pack/character-definition.ts"
 import type { CharacterPackName } from "../../../../../../shared/character-pack/character-pack-name.ts"
+import type {
+  CharacterInfo,
+  CharacterPackRemoval,
+} from "../../../../../../shared/character-pack/character.ts"
 import {
   expressionRoleName,
   expressionRoleWithLabel,
@@ -24,11 +28,16 @@ import {
 import { EXPRESSIONS, type Expression } from "../../../../../../shared/character-pack/expression.ts"
 import type { CommandClient } from "../../../../../../shared/rpc.ts"
 import { readAccentColor } from "../../../../../stores/appearance-color-root.ts"
-import { useRestartRefused, useSession } from "../../../../../stores/session.ts"
+import {
+  useRestartRefused,
+  useSession,
+  type SessionDispatch,
+} from "../../../../../stores/session.ts"
 import type { AccentSwatchModel } from "../../domain/accent-swatch-model.ts"
 import {
   BACKGROUND_FILE_ACCEPT,
   BACKGROUND_LABEL,
+  DELETE_COPY,
   FACE_FILE_ACCEPT,
   FACE_LABEL,
   IMAGE_REJECTED_NOTE,
@@ -47,7 +56,6 @@ import type {
 } from "../../domain/character-edit-model.ts"
 import { readPicked } from "../../domain/picked-image.ts"
 import { portraitCards } from "../../domain/portrait-card.ts"
-import { deleteBandOf } from "./character-delete-band.ts"
 import { useHeldAccent } from "./use-held-accent.ts"
 import { useItemEdit } from "./use-item-edit.ts"
 import { useSelectedPack } from "./use-selected-pack.ts"
@@ -313,4 +321,35 @@ function rejectedTargetIn(
   pack: CharacterPackName,
 ): ImageTarget | { readonly kind: "none" } {
   return rejected.kind === "rejected" && rejected.pack === pack ? rejected.target : { kind: "none" }
+}
+
+/**
+ * キャラクターを消す／同梱に戻す帯とダイアログの文言・押せるか・送り先を畳む（`removal` が `"none"` でないときだけ呼ぶ）。
+ * 打った id が一致するかどうかの判定は `CharacterDeleteConfirm` が持つ。
+ */
+function deleteBandOf(
+  removal: Exclude<CharacterPackRemoval, "none">,
+  character: CharacterInfo,
+  inUse: boolean,
+  dispatch: SessionDispatch,
+): CharacterDeleteBandModel {
+  const copy = DELETE_COPY[removal]
+  const name = character.name
+  return {
+    kind: "shown",
+    pack: character.pack,
+    heading: copy.heading,
+    note: copy.note,
+    buttonLabel: `${name} を${copy.verb}`,
+    dialogHeading: `${name} を${copy.dialogQuestion}`,
+    dialogNote: copy.dialogNote(character.expressionsWithPortrait.length),
+    okLabel: copy.verb,
+    face:
+      character.face === undefined ? { kind: "absent" } : { kind: "shown", url: character.face },
+    disabled: inUse,
+    title: inUse ? copy.blockedTitle : undefined,
+    onSubmit: () => {
+      void dispatch.characterPack.delete({ pack: character.pack })
+    },
+  }
 }

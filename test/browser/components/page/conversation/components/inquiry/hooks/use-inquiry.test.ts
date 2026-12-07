@@ -6,7 +6,7 @@ import {
   type InquiryOpenBoard,
   type InquiryView,
 } from "../../../../../../../../src/browser/components/page/conversation/components/inquiry/hooks/use-inquiry.ts"
-import { acquireOverlay } from "../../../../../../../../src/browser/hooks/open-overlay.ts"
+import { acquireOverlay } from "../../../../../../../../src/browser/lib/open-overlay.ts"
 import { useComposerFocus } from "../../../../../../../../src/browser/stores/composer-focus.ts"
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
 import type { StampedPendingAsk } from "../../../../../../../../src/shared/session-driver/pending-ask.ts"

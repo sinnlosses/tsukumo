@@ -44,19 +44,22 @@
 | `domain/*.ts`               | **フックに入れられない**機能固有の語彙（対応表・文言）                            | JSX・フック・React                 |
 
 - **部品に算出を残さない。** フックが畳んでから渡し、部品に残ってよいのは**class を選ぶ分岐だけ**。
-  **presenter に許すフックは無い**（`useId`・`useRef` のような描画に閉じたフックも container 側で呼んで渡す）
+  **presenter に許すフックは無い**（`useId`・`useRef` のような描画に閉じたフックも container 側で呼んで渡す）。
+  presenter が組む子部品（接頭辞の無い `<子部品>.tsx`）は、その部品の描画の寿命に閉じたフック（開閉の state・ref・
+  寸法の測定・`deferredModule` の読み込み）を自分で呼んでよい。container へ上げると、外したときに畳む・描いたときに
+  読み始める・一覧の1件ずつ測る、という寿命が変わるため。割るかどうかは上の「振る舞いの種類」の数で決める
 - **純関数でも、まず `hooks/use-<名前>.ts` に入らないかを見る**（呼ぶのがそのフック1つならフックの下に
   置く）。**`domain/` を切るのは、フックを呼ばない相手が読み、その機能固有の語彙で名乗れるものだけ**
   （フックに置くと、フックを使わない側が `use-*.ts` を import することになる）。**フックでない関数は、
-  純関数も DOM に触る関数（`scroll-frame.ts`・`smooth-scroll.ts` など）も `hooks/` に置かない。**
-  読むフックが1つならそのフックのファイルに入れ（純関数と同じ）、読み手が2つ以上なら
+  純関数も DOM に触る関数も `hooks/` に置かない。**
+  読むフックが1つならそのフックのファイルに入れ（純関数と同じ。例 `use-character-view.ts` の `scrollToFollowedRow`）、読み手が2つ以上なら
   `docs/architecture/browser-box.md` の上げ先と `docs/architecture/lib-and-utils-criterion.md`「`lib/` と `utils/` に置く基準」で決める
-  （tsukumo の語彙を持たない DOM の道具は `browser/utils/`。例 `browser/utils/scroller.ts`）
+  （tsukumo の語彙を持たない DOM の道具は `browser/utils/`。例 `browser/utils/scroller.ts`・`browser/utils/scroll-frame.ts`）
 - **`presentational-` の接頭辞は、この形のときだけ付けてよい**（`docs/architecture/code-placement.md` 原則5 の例外。**container と
   1対1で対になっている**ことがファイル名で分かるため）。**フックと presenter の名前は container の名前に
   合わせる**（機能名で名乗ると対が分からなくなる）。**1ファイル1フック**。対の container は同じディレクトリの
   `<名前>.tsx` だけを数える。presenter のフックの呼び出し・対の無い presenter・フックを公開しない `hooks/` の
-  ファイルの3つは `test/architecture/container-presenter.test.ts` が検査し、今ある違反は理由つきの許可表で凍結している
+  ファイルの3つは `test/architecture/container-presenter.test.ts` が検査する。3つの許可表は空で、例外を足すときは行ごとに理由を書く
 - **機能の中の `hooks/` に置くのは、その機能だけが読むフック**（container と対になっていないフックは
   **その概念**の名前）。読み手が2つになったら `browser/hooks/` へ上げる
 - 語彙を持たない汎用の部品は、読み手が1つでも `components/ui/` に置く。**描き直しを止める `memo` は

@@ -2,8 +2,8 @@ import { renderHook } from "@testing-library/react"
 import { createRef } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import { isOverlayOpen } from "../../../src/browser/hooks/open-overlay.ts"
 import { useDismissSignal } from "../../../src/browser/hooks/use-dismiss-signal.ts"
+import { isOverlayOpen } from "../../../src/browser/lib/open-overlay.ts"
 
 afterEach(() => {
   vi.restoreAllMocks()

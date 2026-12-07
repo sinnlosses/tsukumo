@@ -33,7 +33,10 @@ import {
   type PortraitMotion,
   type PortraitMotionInput,
 } from "../../../../../../domain/portrait-motion.ts"
-import { prefersReducedMotionNow } from "../../../../../../stores/gear-preference-seed.ts"
+import {
+  prefersReducedMotionNow,
+  smoothScrollBehavior,
+} from "../../../../../../stores/gear-preference-seed.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { useTurnSelection } from "../../../../../../stores/turn-selection.ts"
 import { nowEpochMilliseconds } from "../../../../../../utils/clock.ts"
@@ -47,7 +50,6 @@ import { useViewedSpeech } from "../../../stores/viewed-speech.ts"
 import { useWelcomeCards } from "../../hooks/use-welcome-card-list.ts"
 import { arrivalManpuOf, newerManpu, type ArrivalManpu } from "../domain/arrival-manpu.ts"
 import { viewedSpeechOf } from "../domain/past-turn-view.ts"
-import { scrollToFollowedRow } from "./scroll-to-followed-row.ts"
 import { useCharacterClock } from "./use-character-clock.ts"
 import { useTabVisibility } from "./use-tab-visibility.ts"
 import { useWelcomeGreetingRecord } from "./use-welcome-greeting-record.ts"
@@ -183,6 +185,18 @@ export function useCharacterView(): CharacterViewModel {
     seats: (character === undefined ? undefined : itemSeats[character.pack]) ?? EMPTY_SEATS,
     packFaceAt: character?.faceAtByExpression?.[expression] ?? character?.faceAt,
   }
+}
+
+/**
+ * 立ち絵が従っているセリフの行（`data-followed`）まで流れを送る。入力欄の上の定位置の声は流れの外にあるので送らない。
+ * 描画が済んでから呼ぶ（従う行の印は、留めを解いた描画のあとで付く）。
+ */
+function scrollToFollowedRow(): void {
+  const row = document.querySelector("[data-followed]")
+  if (row === null || row.closest("[data-voice-slot]") !== null) {
+    return
+  }
+  row.scrollIntoView({ block: "nearest", behavior: smoothScrollBehavior() })
 }
 
 const EMPTY_SEATS: ItemSeatMap = {

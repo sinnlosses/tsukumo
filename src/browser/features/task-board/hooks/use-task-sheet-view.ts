@@ -4,8 +4,12 @@
 // 開いているタスクがタスクの一覧から消えたら閉じる。探す語で行が隠れただけでは閉じない。
 // 済みの段を畳んだときに閉じるのは `useTaskListModel` の `onToggleDone`。
 // 外側（`KEEPS_SHEET_OPEN` の外）を押しても閉じる。
+//
+// つながりの札・本文中の ID・パンくずの「戻る」は、押すと詳細が作り直り押した要素ごと DOM から消えて
+// フォーカスが body へ落ち、Esc・Alt+← が器に届かなくなる。`focusSignal` が増えるたびに器（`asideRef`）へフォーカスを戻す
+// （0 のままの初回はフォーカスを奪わない）。
 
-import { useState, type KeyboardEvent } from "react"
+import { useRef, useState, type KeyboardEvent, type RefObject } from "react"
 
 import type { TaskSummaryResult } from "../../../../shared/repository/task-summary.ts"
 import { useEventListener } from "../../../hooks/use-event-listener.ts"
@@ -50,8 +54,8 @@ export type TaskSheetView =
       readonly listMode:
         | { readonly kind: "none" }
         | { readonly kind: "some"; readonly onOpen: () => void }
-      /** つながり・パンくずで詳細を切り替えるたびに増える。器へフォーカスを戻す合図。 */
-      readonly focusSignal: number
+      /** つながり・パンくずで詳細を切り替えるたびにフォーカスを戻す器。 */
+      readonly asideRef: RefObject<HTMLElement | null>
       readonly onStep: (delta: 1 | -1) => void
       /** 前・次の口が押せるか。偽ならその向きの `onStep` は動かない。 */
       readonly canStep: { readonly previous: boolean; readonly next: boolean }
@@ -83,6 +87,14 @@ export function useTaskSheetView(
   const byId = new Map(entries.map((entry) => [entry.task.id, entry]))
   const entry = sheet.kind === "open" ? byId.get(sheet.id) : undefined
   const vanished = sheet.kind === "open" && tasks.kind === "known" && entry === undefined
+  const asideRef = useRef<HTMLElement>(null)
+  const shownFocusSignal = sheet.kind === "open" && entry !== undefined ? focusSignal : 0
+
+  useExternalSync(() => {
+    if (shownFocusSignal > 0) {
+      asideRef.current?.focus()
+    }
+  }, [shownFocusSignal])
 
   useExternalSync(() => {
     if (vanished) {
@@ -151,7 +163,7 @@ export function useTaskSheetView(
           },
         }
       : { kind: "none" },
-    focusSignal,
+    asideRef,
     onStep: step,
     canStep: {
       previous: neighborOf(order, sheet.id, -1) !== undefined,

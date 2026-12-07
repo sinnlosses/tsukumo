@@ -3,8 +3,8 @@
 import { useState } from "react"
 
 import { SETTING_ENTRIES, SETTING_FACE_LABEL } from "../../../../domain/setting-entry.ts"
-import { isOverlayOpen } from "../../../../hooks/open-overlay.ts"
 import { useEventListener } from "../../../../hooks/use-event-listener.ts"
+import { isOverlayOpen } from "../../../../lib/open-overlay.ts"
 import { useComposerFocus } from "../../../../stores/composer-focus.ts"
 import { useLayoutSplitReset } from "../../../../stores/layout-split-reset.ts"
 import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../stores/location-hash.ts"

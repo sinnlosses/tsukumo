@@ -5,9 +5,8 @@ import type { ReactElement } from "react"
 
 import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
 import type { TaskSheetSubject } from "../../stores/task-sheet.ts"
-import { useDraftSortSheet } from "./hooks/use-draft-sort-sheet.ts"
+import { DraftSortSheet } from "./draft-sort-sheet.tsx"
 import { useTaskSheetView } from "./hooks/use-task-sheet-view.ts"
-import { PresentationalDraftSortSheet } from "./presentational-draft-sort-sheet.tsx"
 import { PresentationalTaskSheet } from "./presentational-task-sheet.tsx"
 
 export function TaskSheet(props: {
@@ -39,8 +38,4 @@ function TaskDetailSheet(props: {
       view={useTaskSheetView(props.tasks, props.sheet, props.listModeAvailable)}
     />
   )
-}
-
-function DraftSortSheet(props: { readonly tasks: TaskSummaryResult }): ReactElement {
-  return <PresentationalDraftSortSheet view={useDraftSortSheet(props.tasks)} />
 }

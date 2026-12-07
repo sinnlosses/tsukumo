@@ -9,8 +9,10 @@
 
 import { useState, type RefCallback, type RefObject } from "react"
 
-import { plainDateOfDateKey } from "../../../shared/diary/date-key.ts"
+import { plainDateOfDateKey, type DateKey } from "../../../shared/diary/date-key.ts"
+import type { DiaryWriting } from "../../../shared/diary/diary.ts"
 import type { BackgroundTask } from "../../../shared/session-driver/background-task.ts"
+import type { PendingAsk } from "../../../shared/session-driver/pending-ask.ts"
 import { reportDraftingOf, type ReportDrafting } from "../../../shared/session/turn-progress.ts"
 import type { TurnStep, TurnStepList } from "../../../shared/session/turn-step.ts"
 import {
@@ -39,11 +41,6 @@ import {
   type CurrentWorkBackgroundList,
   type CurrentWorkStepGroup,
 } from "./current-work-step.ts"
-import {
-  questionSummaryLabel,
-  summaryLeadOf,
-  type SummaryLead,
-} from "./hooks/current-work-summary-lead.ts"
 
 /** 閉じている間に出す手順の件数（これより多いと「すべて見る」の口が出る）。 */
 const MAX_COLLAPSED_STEPS = 5
@@ -112,6 +109,14 @@ type CurrentWorkRunningStep =
 type CurrentWorkSummary =
   | { readonly kind: "none" }
   | { readonly kind: "text"; readonly label: string }
+
+type PendingQuestion = Extract<PendingAsk, { readonly kind: "question" }>
+
+/** 札の要約で、手順の要約より先に出すもの（日記を書いている・質問を待っている）。 */
+type SummaryLead =
+  | { readonly kind: "diary"; readonly date: DateKey }
+  | { readonly kind: "question"; readonly ask: PendingQuestion }
+  | { readonly kind: "none" }
 
 /** 「手順をすべて見る」の口。{@link MAX_COLLAPSED_STEPS} 件以下なら出さない（`fixed`）。 */
 type CurrentWorkToggleAll =
@@ -333,6 +338,21 @@ function toPlanView(turnStepList: TurnStepList, turnInProgress: boolean): Curren
   }
 }
 
+function summaryLeadOf(
+  state: CurrentWorkState,
+  pending: readonly PendingAsk[],
+  diaryWriting: DiaryWriting,
+): SummaryLead {
+  if (state === "diary" && diaryWriting.kind === "writing") {
+    return { kind: "diary", date: diaryWriting.date }
+  }
+  const [first] = pending
+  if (state === "pending" && first?.kind === "question") {
+    return { kind: "question", ask: first }
+  }
+  return { kind: "none" }
+}
+
 /**
  * {@link CurrentWorkSummary} を組み立てる。
  * 答え待ちの先頭が質問なら、実行中の手順の要約より質問の要約を優先する。
@@ -368,6 +388,19 @@ function toSummaryView(
   return runningStep.kind === "shown"
     ? { kind: "text", label: runningStep.summaryLabel }
     : { kind: "none" }
+}
+
+/**
+ * 質問の要約。1問目の `header` をそのまま使う。
+ * `AskUserQuestion` の入力の型（`node_modules/@anthropic-ai/claude-agent-sdk/sdk-tools.d.ts`）で「最大12字」と決まっているので、切り詰める必要が無い。
+ * 2問以上あれば「ほか n問」を添える。
+ */
+function questionSummaryLabel(pending: PendingQuestion): string | undefined {
+  const [first, ...rest] = pending.questions
+  if (first === undefined) {
+    return undefined
+  }
+  return rest.length > 0 ? `${first.header} ほか${String(rest.length)}問` : first.header
 }
 
 function toPendingHintView(

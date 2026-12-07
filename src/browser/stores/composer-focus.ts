@@ -3,7 +3,7 @@
 
 import { create } from "zustand"
 
-import { isOverlayOpen } from "../hooks/open-overlay.ts"
+import { isOverlayOpen } from "../lib/open-overlay.ts"
 
 type ComposerFocusState = {
   readonly signal: number

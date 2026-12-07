@@ -43,12 +43,9 @@ import type {
   WorkflowDiagramBox,
 } from "./domain/workflow-diagram.ts"
 import { useWorkflowArrowPaths } from "./hooks/use-workflow-arrow-path.ts"
-import { PresentationalWorkflowAgentHand } from "./presentational-workflow-agent-hand.tsx"
-import {
-  PresentationalWorkflowMainBox,
-  PresentationalWorkflowPrelude,
-} from "./presentational-workflow-main-box.tsx"
 import styles from "./work-strip.module.css"
+import { WorkflowAgentHandBody } from "./workflow-agent-hand-body.tsx"
+import { WorkflowMainBox, WorkflowPrelude } from "./workflow-main-box.tsx"
 
 type BoxTone = "plain" | "accent" | "danger" | "dashed"
 
@@ -85,9 +82,7 @@ const ARROW_MARKER = {
 } as const satisfies Record<WorkflowDiagramArrowKind, "back" | "live" | "quiet">
 
 /** ワークフロースクリプトの図を新しい順に並べる。無ければ何も出さない。 */
-export function PresentationalWorkflowDiagrams(props: {
-  readonly steps: WorkStripSteps
-}): ReactElement {
+export function WorkflowDiagrams(props: { readonly steps: WorkStripSteps }): ReactElement {
   const { steps } = props
   return (
     <>
@@ -172,7 +167,7 @@ function WorkflowItem(props: {
         steps={steps}
       />
       {view.hand !== undefined && (
-        <PresentationalWorkflowAgentHand key={handKeyOf(view.hand.owner)} hand={view.hand} />
+        <WorkflowAgentHandBody key={handKeyOf(view.hand.owner)} hand={view.hand} />
       )}
     </section>
   )
@@ -271,7 +266,7 @@ function DiagramStage(props: {
         </svg>
       )}
       {prelude !== undefined && (
-        <PresentationalWorkflowPrelude
+        <WorkflowPrelude
           box={prelude}
           pressed={props.selected?.kind === "prelude"}
           onPress={() => {
@@ -393,7 +388,7 @@ function Column(props: {
         }}
       >
         {stageColumn.body === "landing" && stageColumn.landing !== undefined ? (
-          <PresentationalWorkflowMainBox
+          <WorkflowMainBox
             name="送り出し"
             box={stageColumn.landing}
             endKey={upcomingEnd}

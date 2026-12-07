@@ -5,9 +5,9 @@ import { useRef, useState, type RefObject } from "react"
 
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useMountEffect } from "../../../../../../hooks/use-mount-effect.ts"
+import { smoothScrollBehavior } from "../../../../../../stores/gear-preference-seed.ts"
+import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
 import { scrollerOf } from "../../../../../../utils/scroller.ts"
-import { subscribeScrollFrame } from "../../hooks/scroll-frame.ts"
-import { smoothScrollBehavior } from "../../hooks/smooth-scroll.ts"
 import {
   anchorAfterScroll,
   isAwayFromTail,

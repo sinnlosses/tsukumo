@@ -6,12 +6,8 @@
 // 詳細はタスクごとに作り直す（前のタスクで転がした位置を持ち越さない）。
 // 確認（`TaskRunConfirm`）はモーダルの `<dialog>` で最上位の層に出るので、サイドシートの上に重なる。
 // サイドシートが閉じていても確認が開いていれば、確認だけを描く。
-//
-// つながりの札・本文中の ID・パンくずの「戻る」は、押すと詳細が作り直り押した要素ごと DOM から消えて
-// フォーカスが body へ落ち、Esc・Alt+← が器に届かなくなる。`focusSignal` が増えるたびに器へフォーカスを戻す
-// （0 のままの初回はフォーカスを奪わない）。
 
-import { useRef, type ReactElement } from "react"
+import type { ReactElement } from "react"
 
 import { Button } from "../../components/ui/button/button.tsx"
 import {
@@ -21,7 +17,6 @@ import {
   MaximizeIcon,
 } from "../../components/ui/icon/icon.tsx"
 import { Surface } from "../../components/ui/surface/surface.tsx"
-import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { TaskBoardAction } from "./components/task-board-action.tsx"
 import { TaskDetail } from "./components/task-detail.tsx"
 import styles from "./components/task-sheet.module.css"
@@ -35,22 +30,13 @@ export function PresentationalTaskSheet(props: {
   readonly view: TaskSheetView
 }): ReactElement | undefined {
   const { view } = props
-  const asideRef = useRef<HTMLElement>(null)
-  const focusSignal = view.kind === "open" ? view.focusSignal : 0
-
-  useExternalSync(() => {
-    if (focusSignal > 0) {
-      asideRef.current?.focus()
-    }
-  }, [focusSignal])
-
   if (view.kind === "closed") {
     if (view.confirm.kind === "closed") {
       return undefined
     }
     return <TaskRunConfirm target={view.confirm.target} onClose={view.onConfirmClose} />
   }
-  const { selection } = view
+  const { selection, asideRef } = view
   return (
     <Surface
       tone="surface"

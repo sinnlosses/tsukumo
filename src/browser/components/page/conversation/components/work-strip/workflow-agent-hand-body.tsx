@@ -45,9 +45,7 @@ const STEP_WORD = {
   failed: "失敗",
 } satisfies Record<WorkflowHandStep["state"], string>
 
-export function PresentationalWorkflowAgentHand(props: {
-  readonly hand: WorkflowAgentHand
-}): ReactElement {
+export function WorkflowAgentHandBody(props: { readonly hand: WorkflowAgentHand }): ReactElement {
   const { hand } = props
   const [expanded, setExpanded] = useState(false)
   const shown = expanded ? hand.steps : hand.steps.slice(-WORKFLOW_HAND_RECENT)

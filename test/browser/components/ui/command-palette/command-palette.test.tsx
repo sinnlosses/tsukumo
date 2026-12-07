@@ -6,7 +6,7 @@ import {
   type CommandPaletteProps,
   type CommandPaletteRow,
 } from "../../../../../src/browser/components/ui/command-palette/command-palette.tsx"
-import { isOverlayOpen } from "../../../../../src/browser/hooks/open-overlay.ts"
+import { isOverlayOpen } from "../../../../../src/browser/lib/open-overlay.ts"
 
 afterEach(() => {
   cleanup()

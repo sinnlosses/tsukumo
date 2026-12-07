@@ -23,8 +23,8 @@ import type { WorkStripPhaseDetail } from "./hooks/use-work-strip-phase-detail.t
 import type { WorkStripSegmentsModel } from "./hooks/use-work-strip-segment-list.ts"
 import type { WorkStripStepsPop } from "./hooks/use-work-strip-steps-pop.ts"
 import type { WorkStripModel } from "./hooks/use-work-strip.ts"
-import { PresentationalPhaseDetail } from "./presentational-phase-detail.tsx"
-import { PresentationalStepsList, WorkStripPhaseTimes } from "./presentational-steps-list.tsx"
+import { PhaseDetailBody } from "./phase-detail-body.tsx"
+import { StepsList, WorkStripPhaseTimes } from "./steps-list.tsx"
 import styles from "./work-strip.module.css"
 
 /** 「手順」の口が開く全体の詳細の id。 */
@@ -165,11 +165,7 @@ export function PresentationalWorkStrip(props: {
               className=""
             >
               {strip.steps.list.kind === "open" && (
-                <PresentationalStepsList
-                  id={STEPS_ID}
-                  steps={strip.steps}
-                  landing={strip.steps.list.landing}
-                />
+                <StepsList id={STEPS_ID} steps={strip.steps} landing={strip.steps.list.landing} />
               )}
             </Popover>
           </>
@@ -401,7 +397,7 @@ function SegmentTrack(props: {
         onClose={phaseDetail.onClose}
         className=""
       >
-        {popup.kind === "open" && <PresentationalPhaseDetail detail={popup.detail} />}
+        {popup.kind === "open" && <PhaseDetailBody detail={popup.detail} />}
       </Popover>
     </>
   )

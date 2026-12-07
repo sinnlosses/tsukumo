@@ -46,7 +46,7 @@ import するので、食い違うと入口を別のモジュールとして読�
   store に持つ。読み終わっていれば同じ描画で本体を出し、まだなら高さを持たない空の器に `aria-busy="true"` を出す。
   ブラウザは同じ URL の `import()` の失敗を覚えていて取り直さないので、読めなかったら本文を字のまま出して
   `aria-busy` を出さず、回復はページの読み直しに任せる
-- マークダウンエディタは面が `markdown` になったとき `presentational-composer.tsx` が読む。読み終わるまでは、
+- マークダウンエディタは面が `markdown` になったとき `deferred-markdown-surface.tsx` が読む。読み終わるまでは、
   書式の行と同じ高さの空きを上に置いた素の `<textarea>` を出し、フォーカスがあれば替わったあとへ引き継ぐ。
   3画面は `layout.tsx` が `deferredScreen` で包み、開いたときに読む。
   読み込み中は `aria-busy="true"` の空の器、読めなければ `<ScreenBoundary>` の「読み込み直す」

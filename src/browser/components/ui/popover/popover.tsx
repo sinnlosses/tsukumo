@@ -7,11 +7,11 @@
 import { Popover as AstryxPopover } from "@astryxdesign/core/Popover"
 import { type ReactElement, type ReactNode, type RefObject, useRef, useState } from "react"
 
-import { acquireOverlay } from "../../../hooks/open-overlay.ts"
 import { useBeforePaintSync } from "../../../hooks/use-before-paint-sync.ts"
 import { useEventListener } from "../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useResizeObservedRef } from "../../../hooks/use-observed-ref.ts"
+import { acquireOverlay } from "../../../lib/open-overlay.ts"
 import styles from "./popover.module.css"
 
 /** 面を結ぶ口。開く前に読むので、`ref` が指すのは開く時点の口でよい。 */

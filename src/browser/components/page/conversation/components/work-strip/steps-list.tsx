@@ -20,8 +20,8 @@ import type { StepsLanding } from "../../stores/work-strip-step-list.ts"
 import type { StepsPlanItem } from "./domain/steps-plan-card.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import { useStepsLanding } from "./hooks/use-steps-landing.ts"
-import { PresentationalWorkflowDiagrams } from "./presentational-workflow-diagram.tsx"
 import styles from "./work-strip.module.css"
+import { WorkflowDiagrams } from "./workflow-diagram-list.tsx"
 
 type PhaseItem = Extract<StepsPlanItem, { readonly kind: "phase" }>
 type FoldItem = Exclude<StepsPlanItem, PhaseItem>
@@ -46,7 +46,7 @@ export function WorkStripPhaseTimes(props: { readonly phaseTimes: PhaseTimesView
  * 押すと開く依頼の全体の詳細。ワークプランのフェーズを並べ、行の下にそのフェーズの手順を置く。
  * 失敗した手順・段を指して開いたときは、その行・区切りへ連れてくる。
  */
-export function PresentationalStepsList(props: {
+export function StepsList(props: {
   readonly id: string
   readonly steps: WorkStripSteps
   readonly landing: StepsLanding
@@ -69,7 +69,7 @@ export function PresentationalStepsList(props: {
           </Badge>
         )}
       </p>
-      <PresentationalWorkflowDiagrams steps={steps} />
+      <WorkflowDiagrams steps={steps} />
       <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
       <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
       {runsOf(steps.card).map((run) => (

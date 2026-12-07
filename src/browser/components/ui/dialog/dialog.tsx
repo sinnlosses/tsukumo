@@ -5,8 +5,8 @@
 import { Dialog as AstryxDialog, type DialogVariant } from "@astryxdesign/core/Dialog"
 import type { ReactElement, ReactNode } from "react"
 
-import { acquireOverlay } from "../../../hooks/open-overlay.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
+import { acquireOverlay } from "../../../lib/open-overlay.ts"
 
 type DialogBackdrop = "dim" | "clear"
 

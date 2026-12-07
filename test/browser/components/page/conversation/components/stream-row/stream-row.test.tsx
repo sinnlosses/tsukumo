@@ -6,7 +6,7 @@ import {
   StreamPostRow,
   StreamSpeechRow,
 } from "../../../../../../../src/browser/components/page/conversation/components/stream-row/stream-row.tsx"
-import { acquireOverlay } from "../../../../../../../src/browser/hooks/open-overlay.ts"
+import { acquireOverlay } from "../../../../../../../src/browser/lib/open-overlay.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
 import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../../../../rpc-fetch-stub.ts"
 

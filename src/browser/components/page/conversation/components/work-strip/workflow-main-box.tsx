@@ -10,7 +10,7 @@ import type { WorkStripMainBox } from "./domain/work-strip-step-list.ts"
 import styles from "./work-strip.module.css"
 
 /** 段の列の前の「着手」の列。見出しの下線は点線で、箱は押すと手元に着手の手順を出すメインの箱。 */
-export function PresentationalWorkflowPrelude(props: {
+export function WorkflowPrelude(props: {
   readonly box: WorkStripMainBox
   readonly pressed: boolean
   readonly onPress: () => void
@@ -62,7 +62,7 @@ export function PresentationalWorkflowPrelude(props: {
 }
 
 /** メインの箱。エージェントの箱と区別できるよう破線の枠に「メイン」の札を付ける。 */
-export function PresentationalWorkflowMainBox(props: {
+export function WorkflowMainBox(props: {
   readonly name: string
   readonly box: WorkStripMainBox
   readonly endKey: string

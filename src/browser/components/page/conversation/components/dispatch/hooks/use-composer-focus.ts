@@ -5,9 +5,9 @@
 import type { RefObject } from "react"
 
 import { isExchangeClosed } from "../../../../../../../shared/session/conversation-moment.ts"
-import { isOverlayOpen } from "../../../../../../hooks/open-overlay.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { isPhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
+import { isOverlayOpen } from "../../../../../../lib/open-overlay.ts"
 import { useComposerFocus } from "../../../../../../stores/composer-focus.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { isFocusWithinMainView, MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"

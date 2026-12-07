@@ -11,9 +11,9 @@ import {
 import type { SearchSource } from "@astryxdesign/core/Typeahead"
 import { useState, type KeyboardEvent, type ReactElement } from "react"
 
-import { acquireOverlay } from "../../../hooks/open-overlay.ts"
 import { useBeforePaintSync } from "../../../hooks/use-before-paint-sync.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
+import { acquireOverlay } from "../../../lib/open-overlay.ts"
 import { Kbd } from "../kbd/kbd.tsx"
 import styles from "./command-palette.module.css"
 

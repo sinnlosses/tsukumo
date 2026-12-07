@@ -5,7 +5,7 @@ import {
   Popover,
   type PopoverProps,
 } from "../../../../../src/browser/components/ui/popover/popover.tsx"
-import { isOverlayOpen } from "../../../../../src/browser/hooks/open-overlay.ts"
+import { isOverlayOpen } from "../../../../../src/browser/lib/open-overlay.ts"
 
 afterEach(() => {
   cleanup()

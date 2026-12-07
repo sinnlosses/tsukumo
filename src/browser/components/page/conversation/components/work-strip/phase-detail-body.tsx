@@ -8,7 +8,7 @@ import { CheckIcon } from "../../../../ui/icon/icon.tsx"
 import type { PhaseDetail } from "./domain/phase-detail.ts"
 import styles from "./work-strip.module.css"
 
-export function PresentationalPhaseDetail(props: { readonly detail: PhaseDetail }): ReactElement {
+export function PhaseDetailBody(props: { readonly detail: PhaseDetail }): ReactElement {
   const { detail } = props
   return (
     <section

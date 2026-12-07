@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import type { ComposerSurface } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/domain/composer-surface.ts"
 import { useComposerFocusTiming } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer-focus.ts"
-import { acquireOverlay } from "../../../../../../../../src/browser/hooks/open-overlay.ts"
+import { acquireOverlay } from "../../../../../../../../src/browser/lib/open-overlay.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,

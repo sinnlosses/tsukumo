@@ -16,12 +16,12 @@ import {
   useReadingSection,
   type ReportOutlineEntry,
 } from "../../../../../../stores/reading-section.ts"
+import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
 import { MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"
 import { outlineReportHeadOf } from "../../../domain/outline-report-head.ts"
 import type { OutlineReport } from "../../../domain/outline-report-row.ts"
 import { readableOutlineItems, type OutlineItem } from "../../../domain/report-heading.ts"
 import type { TurnResult } from "../../../domain/turn-result.ts"
-import { subscribeScrollFrame } from "../../hooks/scroll-frame.ts"
 import {
   activeLineOf,
   bandRootMargin,

@@ -14,7 +14,7 @@ import { useHiddenTurnCount, useReportOutlineTurns } from "../hooks/use-report-o
 import { useReportOutline } from "./hooks/use-report-outline.ts"
 import { useSessionOutline } from "./hooks/use-session-outline.ts"
 import { OutlineBand, PresentationalReportOutline } from "./presentational-report-outline.tsx"
-import { PresentationalSessionOutline } from "./presentational-session-outline.tsx"
+import { SessionOutline } from "./session-outline.tsx"
 
 export function ReportOutline(): ReactElement {
   const { activeTurnId, newestTurnId } = useTurnSelection()
@@ -39,9 +39,7 @@ function BandedReportOutline(props: { readonly turnCount: number }): ReactElemen
       turnCount={props.turnCount}
       sessionCount={session.count}
       onSelectSide={session.onSelectSide}
-      sessionBody={
-        session.side === "sessions" ? <PresentationalSessionOutline {...session} /> : undefined
-      }
+      sessionBody={session.side === "sessions" ? <SessionOutline {...session} /> : undefined}
     />
   )
 }
@@ -61,7 +59,7 @@ function ShownReportOutline(props: { readonly activeTurnId: number }): ReactElem
       hiddenTurnCount={hiddenTurnCount}
       side={session.side}
       sessionCount={session.count}
-      sessionBody={<PresentationalSessionOutline {...session} />}
+      sessionBody={<SessionOutline {...session} />}
       onSelectSide={(side) => {
         session.onSelectSide(side)
         if (outline.collapsed) {

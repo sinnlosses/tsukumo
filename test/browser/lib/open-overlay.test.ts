@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { acquireOverlay, isOverlayOpen } from "../../../src/browser/hooks/open-overlay.ts"
+import { acquireOverlay, isOverlayOpen } from "../../../src/browser/lib/open-overlay.ts"
 
 describe("open-overlay", () => {
   it("開いている面が1つでもあるあいだは true、全部解くと false", () => {

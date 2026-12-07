@@ -7,8 +7,8 @@ import { useState, type KeyboardEvent, type ReactElement } from "react"
 import { characterFaceInfo } from "../../../../../domain/character-face.ts"
 import { codeSpanParts } from "../../../../../domain/code-span.ts"
 import type { NextStep } from "../../../../../features/report/next-step.ts"
-import { isOverlayOpen } from "../../../../../hooks/open-overlay.ts"
 import { useEventListener } from "../../../../../hooks/use-event-listener.ts"
+import { isOverlayOpen } from "../../../../../lib/open-overlay.ts"
 import {
   returnFocusToComposerOnEscape,
   useComposerFocus,

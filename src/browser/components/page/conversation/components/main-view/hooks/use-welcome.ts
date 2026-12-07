@@ -9,8 +9,8 @@ import {
   type CharacterFaceInfo,
 } from "../../../../../../domain/character-face.ts"
 import type { TaskRunConfirmOutcome } from "../../../../../../features/task-board/task-run-confirm.tsx"
-import { isOverlayOpen } from "../../../../../../hooks/open-overlay.ts"
 import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
+import { isOverlayOpen } from "../../../../../../lib/open-overlay.ts"
 import { useComposerFocus } from "../../../../../../stores/composer-focus.ts"
 import { useSessionSwitcherRequest } from "../../../../../../stores/session-switcher-request.ts"
 import { useSession } from "../../../../../../stores/session.ts"

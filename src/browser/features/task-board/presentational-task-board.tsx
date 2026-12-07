@@ -8,19 +8,12 @@
 // 行や本文のような押せない所を押すとフォーカスはこの器に移るので、そのあとも ↑↓ が効く。
 // 詳細は選んだタスクごとに作り直す（前のタスクで転がした位置を持ち越さない）。
 // 確認（`TaskRunConfirm`）は器の外に置く。器の中に置くと、確認の中で打った ↑↓ が React の木を伝って下の一覧の選択を動かす。
-//
-// つながりの札・本文中の ID・パンくずの「戻る」はリンク・ボタン（押せる要素）で、押すと
-// 詳細が作り直り押した要素ごと DOM から消えるので、フォーカスがウィンドウ（body）へ落ちて ↑↓・Alt+←
-// が器に届かなくなる。`focusSignal` が増えるたびに器へフォーカスを戻す
-// （0 のままの初回の描画では検索欄の `autoFocus` を奪わないよう、そのときは戻さない）。
 
 import type { ReactElement } from "react"
-import { useRef } from "react"
 
 import { Dialog } from "../../components/ui/dialog/dialog.tsx"
 import { Surface } from "../../components/ui/surface/surface.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
-import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { DraftSortBand, DraftSortPanel } from "./components/draft-sort-panel.tsx"
 import { TaskBoardAction } from "./components/task-board-action.tsx"
 import { TaskBoardColumns } from "./components/task-board-column-list.tsx"
@@ -31,23 +24,15 @@ import { TaskBoardList } from "./components/task-board-list.tsx"
 import { TaskBoardSearch } from "./components/task-board-search.tsx"
 import { TaskDetail } from "./components/task-detail.tsx"
 import { TaskSkeleton } from "./components/task-skeleton.tsx"
-import type { TaskBoardView } from "./domain/task-board-view.ts"
 import { BOARD_SORT_PANE_DOM_ID } from "./domain/task-row-dom-id.ts"
+import type { TaskBoardModel } from "./hooks/use-task-board.ts"
 import styles from "./task-board.module.css"
 import { TaskRunConfirm } from "./task-run-confirm.tsx"
 
 const SORT_TITLE_ID = "task-board-sort-title"
 
-export function PresentationalTaskBoard(props: TaskBoardView): ReactElement {
+export function PresentationalTaskBoard({ frameRef, ...props }: TaskBoardModel): ReactElement {
   const content = props.content
-  const frameRef = useRef<HTMLDivElement>(null)
-
-  useExternalSync(() => {
-    if (props.focusSignal > 0) {
-      frameRef.current?.focus()
-    }
-  }, [props.focusSignal])
-
   return (
     <Dialog
       open={props.open}

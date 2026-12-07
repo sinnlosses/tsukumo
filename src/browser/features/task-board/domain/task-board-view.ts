@@ -241,9 +241,4 @@ export type TaskBoardView = {
    */
   readonly onSearchKeyDown: (event: TaskBoardKeyEvent) => void
   readonly onConfirmClose: (outcome: TaskRunConfirmOutcome) => void
-  /**
-   * つながりの札・本文中の ID・パンくずの「戻る」を押すたびに増える。詳細が丸ごと作り直り
-   * 押した要素ごとフォーカスが落ちるので、増えるたびに中身の器へフォーカスを戻す合図にする。
-   */
-  readonly focusSignal: number
 }

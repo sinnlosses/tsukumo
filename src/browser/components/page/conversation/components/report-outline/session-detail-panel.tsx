@@ -11,15 +11,12 @@ import { SESSION_DETAIL_ATTRIBUTE, type SessionDetailPop } from "./hooks/use-ses
 import type { SessionDetailModel } from "./hooks/use-session-outline.ts"
 import styles from "./report-outline.module.css"
 
-type PresentationalSessionDetailPanelProps = {
+type SessionDetailPanelProps = {
   readonly detail?: SessionDetailModel
   readonly pop: SessionDetailPop
 }
 
-export function PresentationalSessionDetailPanel({
-  detail,
-  pop,
-}: PresentationalSessionDetailPanelProps): ReactElement {
+export function SessionDetailPanel({ detail, pop }: SessionDetailPanelProps): ReactElement {
   return (
     <Popover
       open={detail !== undefined}

@@ -4,14 +4,7 @@
 
 import clsx from "clsx"
 import { AtSign, Heading, ImageIcon, Plus, Slash } from "lucide-react"
-import {
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
-} from "react"
+import type { ReactElement } from "react"
 
 import {
   MAX_PROMPT_IMAGES,
@@ -19,26 +12,20 @@ import {
 } from "../../../../../../shared/session-driver/prompt-image.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
 import { RunSettingGroup } from "../../../../../features/run-setting/run-setting-group.tsx"
-import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
-import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
-import { deferredModule } from "../../../../../stores/deferred-module.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { ComposerShell } from "../../../../ui/composer-shell/composer-shell.tsx"
-import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
 import { PromptImageChips } from "../prompt-image/prompt-image.tsx"
 import { CommandSuggestions } from "./command-suggestion-list.tsx"
 import { ComposerBandRow } from "./composer-band-row.tsx"
+import { MarkdownSurface } from "./deferred-markdown-surface.tsx"
 import styles from "./dispatch.module.css"
-import type { ComposerSurface } from "./domain/composer-surface.ts"
 import { FileSuggestions } from "./file-suggestion-list.tsx"
 import { NEW_SESSION_LABEL, type ComposerModel } from "./hooks/use-composer.ts"
-import type { CompletionTrigger } from "./hooks/use-suggestion.ts"
+import { PhoneComposerBox } from "./phone-composer-box.tsx"
 import { TextAreaSurface } from "./text-area-surface.tsx"
-import { PhoneTurnAction, TurnStatus } from "./turn-status.tsx"
-
-const markdownEditorSurface = deferredModule(() => import("./markdown-editor-surface.tsx"))
+import { TurnStatus } from "./turn-status.tsx"
 
 type PresentationalComposerProps = ComposerModel
 
@@ -64,11 +51,11 @@ export function PresentationalComposer({
   },
   band,
   answering,
+  phone,
   onSubmit,
   onInsertTrigger,
   newSession,
 }: PresentationalComposerProps): ReactElement {
-  const phone = usePhoneWidth()
   const chips = <PromptImageChips images={images} onRemove={onRemoveImage} />
   const imagesFull = images.length >= MAX_PROMPT_IMAGES
   const imageLabel = imagesFull ? IMAGES_FULL_LABEL : IMAGE_LABEL
@@ -264,157 +251,6 @@ export function PresentationalComposer({
   )
 }
 
-type MarkdownSurfaceProps = Omit<ComponentProps<typeof TextAreaSurface>, "ref"> & {
-  readonly ref: RefObject<ComposerSurface | null>
-}
-
-/**
- * 読み終わるまで（読めなかったときも）は、書式の行と同じ高さの空きを上に置いた素の `<textarea>` を出す。
- * 読み込み中の `<textarea>` にフォーカスがあれば、エディタに替わったあとへ引き継ぐ。
- */
-function MarkdownSurface({ ref, ...surface }: MarkdownSurfaceProps): ReactElement {
-  const state = markdownEditorSurface.useLoadState()
-  const pendingHadFocus = useRef(false)
-  const ready = state.kind === "ready"
-  useExternalSync(() => {
-    if (ready && pendingHadFocus.current) {
-      pendingHadFocus.current = false
-      ref.current?.focus()
-    }
-  }, [ready, ref])
-  if (state.kind === "ready") {
-    return <state.module.MarkdownEditorSurface ref={ref} {...surface} />
-  }
-  return <PendingMarkdownSurface ref={ref} hadFocus={pendingHadFocus} {...surface} />
-}
-
-function PendingMarkdownSurface({
-  hadFocus,
-  ...surface
-}: MarkdownSurfaceProps & { readonly hadFocus: RefObject<boolean> }): ReactElement {
-  return (
-    <div
-      ref={(frame) => {
-        if (frame === null) {
-          return undefined
-        }
-        return () => {
-          hadFocus.current = frame.contains(document.activeElement)
-        }
-      }}
-      className={styles["dispatch-surface-pending"]}
-    >
-      <div aria-hidden="true" className={styles["dispatch-format-bar-space"]} />
-      <TextAreaSurface {...surface} />
-    </div>
-  )
-}
-
-/** 狭い画面（760px 以下）だけ、欄を箱にし、下の1行の左に ＋ とモデル・effort・許可モードの札、右端に送る（止める）を置く。 */
-function PhoneComposerBox({
-  surfaceRef,
-  onPickImages,
-  onInsertTrigger,
-  children,
-}: PhoneAttachProps & { readonly children: ReactNode }): ReactElement {
-  return (
-    <div className={styles["dispatch-phone-box"]}>
-      {children}
-      <div className={styles["dispatch-phone-row"]}>
-        <PhoneAttach
-          surfaceRef={surfaceRef}
-          onPickImages={onPickImages}
-          onInsertTrigger={onInsertTrigger}
-        />
-        <RunSettingGroup />
-        <PhoneTurnAction />
-      </div>
-    </div>
-  )
-}
-
-type PhoneAttachProps = {
-  readonly surfaceRef: RefObject<ComposerSurface | null>
-  readonly onPickImages: () => void
-  readonly onInsertTrigger: (trigger: CompletionTrigger) => void
-}
-
-/** 狭い画面（760px 以下）の入力欄の左の ＋ と、押すと欄の上に開く3行の面。 */
-function PhoneAttach({
-  surfaceRef,
-  onPickImages,
-  onInsertTrigger,
-}: PhoneAttachProps): ReactElement {
-  const [open, setOpen] = useState(false)
-  const attachRef = useRef<HTMLButtonElement>(null)
-  const dismiss = () => {
-    setOpen(false)
-    attachRef.current?.focus()
-  }
-  const choose = (action: () => void) => () => {
-    setOpen(false)
-    action()
-    surfaceRef.current?.focus()
-  }
-  return (
-    <>
-      <button
-        ref={attachRef}
-        type="button"
-        aria-label={ATTACH_LABEL}
-        aria-expanded={open}
-        className={styles["phone-attach"]}
-        onClick={() => {
-          setOpen(!open)
-        }}
-      >
-        <Plus size={16} strokeWidth={2} aria-hidden="true" />
-      </button>
-      {open && (
-        <>
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            className={styles["phone-attach-cover"]}
-            onClick={dismiss}
-          />
-          <div
-            role="group"
-            aria-label={ATTACH_LABEL}
-            className={styles["phone-attach-sheet"]}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.stopPropagation()
-                dismiss()
-              }
-            }}
-          >
-            <Surface
-              tone="surface"
-              space="none"
-              radius="xl"
-              shadow="none"
-              className={styles["phone-attach-sheet-face"]}
-            >
-              <button type="button" autoFocus onClick={choose(onPickImages)}>
-                画像を添える
-              </button>
-              <button type="button" onClick={choose(() => onInsertTrigger("/"))}>
-                / コマンド
-              </button>
-              <button type="button" onClick={choose(() => onInsertTrigger("@"))}>
-                @ ファイル
-              </button>
-            </Surface>
-          </div>
-        </>
-      )}
-    </>
-  )
-}
-
-const ATTACH_LABEL = "添える"
 const IMAGE_LABEL = "画像を添える"
 const IMAGES_FULL_LABEL = `画像は${MAX_PROMPT_IMAGES}枚まで（外すと添えられる）`
 /** 道具の口の絵の一辺（px）。口どうしで揃える。 */

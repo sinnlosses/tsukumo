@@ -14,6 +14,7 @@ import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { useMountEffect } from "../../../../../../hooks/use-mount-effect.ts"
 import { useSession } from "../../../../../../stores/session.ts"
+import { subscribeScrollFrame } from "../../../../../../utils/scroll-frame.ts"
 import { scrollerOf } from "../../../../../../utils/scroller.ts"
 import { hasInquiry } from "../../../domain/inquiry-answer.ts"
 import { readableHeadings } from "../../../domain/report-heading.ts"
@@ -22,7 +23,6 @@ import {
   useReadingPosition,
   type ReadingPosition,
 } from "../../../stores/reading-position.ts"
-import { subscribeScrollFrame } from "../../hooks/scroll-frame.ts"
 import { readingPositionOf, scrollDeltaToRestore } from "../domain/reading-position.ts"
 
 /** いま出している中身。`none` は先頭へ戻す相手が無い（始め方の一覧を出している）とき。 */

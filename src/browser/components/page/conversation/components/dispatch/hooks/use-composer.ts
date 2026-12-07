@@ -48,7 +48,12 @@ import {
   favorWaiting,
   useFavorVisibility,
 } from "../../../stores/favor-visibility.ts"
-import { nextStepCardsShown, useNextStepCards } from "../../../stores/next-step-card-list.ts"
+import {
+  NEXT_STEP_CARD_BUTTON_SELECTOR,
+  NEXT_STEP_CARDS_ID,
+  nextStepCardsShown,
+  useNextStepCards,
+} from "../../../stores/next-step-card-list.ts"
 import { useInquiryAnswer } from "../../hooks/use-inquiry-answer.ts"
 import {
   composerBand,
@@ -58,7 +63,6 @@ import {
 } from "../domain/composer-band.ts"
 import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain/composer-mode.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
-import { focusNextStepCards } from "./next-step-card-jump.ts"
 import { focusMainViewOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
 import { useFavorJump } from "./use-favor-jump.ts"
 import { usePromptImage, type PromptImageModel } from "./use-prompt-image.ts"
@@ -104,6 +108,8 @@ export type ComposerModel = {
   readonly band: ComposerBand
   /** 質問に答えている間か（狭い画面だけ枠を `--state-warn` にする。送るボタンの字は広い画面でも変える）。 */
   readonly answering: boolean
+  /** 狭い画面（760px 以下）か。殻を使わず、欄の下の1行に ＋・札・送る（止める）を置く。 */
+  readonly phone: boolean
   readonly onSubmit: (event: { readonly preventDefault: () => void }) => void
   /** `/` / `@` のボタン。キャレットの位置にその文字を打ち、入力欄へフォーカスを戻す。 */
   readonly onInsertTrigger: (trigger: CompletionTrigger) => void
@@ -358,6 +364,7 @@ export function useComposer(): ComposerModel {
       onFavorJump: jumpToFavor,
     }),
     answering: inquiry.kind === "question",
+    phone,
     onSubmit: (event) => {
       event.preventDefault()
       if (sendHeld) {
@@ -416,4 +423,17 @@ function isPlainArrowUp(event: ComposerKey, composing: boolean): boolean {
 /** IME の変換確定中か。`isComposing` に加え、対応していない古いブラウザ向けに `keyCode` も見る。 */
 function isComposingEvent(event: ComposerKey): boolean {
   return event.isComposing || event.keyCode === 229
+}
+
+/**
+ * 流れの末尾の区画「次の一手」を見える範囲へ寄せ、先頭のカードのボタンへフォーカスを移す。
+ * 区画が描かれていなければ何もしない。既に見えていればスクロールしない。
+ */
+function focusNextStepCards(): void {
+  const section = document.getElementById(NEXT_STEP_CARDS_ID)
+  if (section === null) {
+    return
+  }
+  section.scrollIntoView({ block: "nearest" })
+  section.querySelector<HTMLElement>(NEXT_STEP_CARD_BUTTON_SELECTOR)?.focus({ preventScroll: true })
 }

@@ -9,7 +9,7 @@
 
 import type { RefObject } from "react"
 
-import { acquireOverlay } from "./open-overlay.ts"
+import { acquireOverlay } from "../lib/open-overlay.ts"
 import { useEventListener } from "./use-event-listener.ts"
 import { useExternalSync } from "./use-external-sync.ts"
 

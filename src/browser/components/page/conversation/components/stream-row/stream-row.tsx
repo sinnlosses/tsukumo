@@ -9,7 +9,7 @@ import clsx from "clsx"
 import type { KeyboardEvent, ReactElement, ReactNode } from "react"
 
 import { MapMarkText } from "../../../../../features/architecture-map/map-box-mark.tsx"
-import { isOverlayOpen } from "../../../../../hooks/open-overlay.ts"
+import { isOverlayOpen } from "../../../../../lib/open-overlay.ts"
 import { CopyIconButton } from "../../../../ui/copy-icon-button/copy-icon-button.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { TypingDots } from "../../../../ui/typing-dot-list/typing-dot-list.tsx"
