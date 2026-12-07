@@ -5,7 +5,7 @@
 // ブラウザは `/character/<pack>/<file>` から取りに行く。
 
 import { readdirSync, statSync } from "node:fs"
-import { join } from "node:path"
+import { basename, join } from "node:path"
 
 import { unique } from "remeda"
 
@@ -27,9 +27,10 @@ import {
 } from "../../../shared/character-pack/character.ts"
 import { personaBody } from "../../../shared/character-pack/persona-section.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
-import { bundledFilePath } from "../../adapter/bundled-path.ts"
+import { bundledFilePath, resolveBundledDir } from "../../adapter/bundled-path.ts"
 import { readOptionalBinaryFile, readOptionalFile } from "../../adapter/lib/optional-file.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
+import type { CharacterSource } from "../../core/config.ts"
 
 /** 定義ファイルの名前。 */
 export const CHARACTER_DEFINITION_FILE_NAME = "character.json"
@@ -98,6 +99,33 @@ export function readCharacterPack(dir: string, name: CharacterPackName): Charact
 export function readCharacterPackDefinition(dir: string) {
   const content = readOptionalFile(join(dir, CHARACTER_DEFINITION_FILE_NAME))
   return content === undefined ? undefined : parseCharacterDefinition(content)
+}
+
+/**
+ * 起動の指定（`TSUKUMO_CHARACTER`）か同梱の既定のディレクトリを、パックとして読む。
+ * 指したディレクトリの名前がパックの名前として通らないときは、警告を1行出して同梱の既定を使う。
+ */
+export function readStartupCharacterPack(cwd: string, source: CharacterSource): CharacterPack {
+  const specifiedDir = resolveBundledDir(
+    source.kind === "directory" ? source.path : undefined,
+    cwd,
+    DEFAULT_CHARACTER_DIR_RELATIVE_PATH,
+  )
+  const specifiedName = parseCharacterPackName(basename(specifiedDir))
+  if (specifiedName !== undefined) {
+    return readCharacterPack(specifiedDir, specifiedName)
+  }
+
+  process.stderr.write(
+    `tsukumo: TSUKUMO_CHARACTER の「${basename(specifiedDir)}」は名前が半角英数字と . _ - だけではないので、同梱の既定を使います\n`,
+  )
+  const defaultDir = resolveBundledDir(undefined, cwd, DEFAULT_CHARACTER_DIR_RELATIVE_PATH)
+  const defaultName = parseCharacterPackName(basename(defaultDir))
+  if (defaultName === undefined) {
+    throw new Error(`同梱の既定のパックの名前が不正です: ${basename(defaultDir)}`)
+  }
+
+  return readCharacterPack(defaultDir, defaultName)
 }
 
 /** パックの探し先3箇所。`local` の1つ固定は起動先の側だけ。 */

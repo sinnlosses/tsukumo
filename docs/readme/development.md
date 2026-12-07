@@ -27,7 +27,7 @@
 │   ├── main.ts             # 起動の段取り（前提チェック → 組み立て → 配信とセッション → 終了の登録と開く）を並べるだけ
 │   └── wiring/             # 配線。機能ごとの組み立てと、起動の各段の中身
 │       ├── router.ts       #   全機能の手続き（oRPC）を束ねる
-│       ├── current-character.ts  # いま出しているパックと選択肢の持ち主
+│       ├── current-character.ts  # いま出しているパックの持ち主（character-pack の core）に読み書きをつなぐ
 │       ├── view-delivery.ts      # ビューの配信（起動トークン・組み立てたもの・開いているタブ）
 │       └── session-start.ts      # セッションを1つ起こす（機能ごとの組み立てを結ぶ）
 │                           #   ※ src/ 直下の入口と wiring/ は配線層。全層を import してよい唯一の場所

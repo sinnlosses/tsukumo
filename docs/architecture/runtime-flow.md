@@ -21,8 +21,8 @@
    知らせる）、取り込んだプラグインを読めるか（成果物とこれは互いに依らないので並べて読む。`startup-order.ts`）、
    fake driver なら疑似セッションを読めるか
 3. `startup-assembly.ts` がビューとセッションの両側が共有する入れ物（記録の口・画像の棚・Beads の読み）を1つずつ作る。
-   いま出すキャラクターは `current-character.ts` が初期パック（指定されたもの・覚えていたもの・既定）を決める。
-   **以降このパックの持ち回りはここに閉じる**
+   いま出すキャラクターは、`current-character.ts` が組み立てる `character-pack` の持ち主（`current-character-pack.ts`）が
+   初期パック（指定されたもの・覚えていたもの・既定）を決める。**以降このパックの持ち回りはその持ち主に閉じる**
 4. `view-delivery.ts` が**起動トークン**を1つ作り、`server.ts` を `127.0.0.1` で listen させる
    （`--dev` のときは `src/browser/` の見張りもここで始め、中身が変わったら Vite の開発サーバを差し込む。`docs/architecture/build.md`「作り直しを押す仕組み」）
 5. `session-start.ts` が `session-manager.ts` にセッションを1つ作る。駆動は `TSUKUMO_DRIVER` が

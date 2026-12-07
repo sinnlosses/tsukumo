@@ -83,8 +83,12 @@
   各欄が2つ以上の `src/wiring/*.ts` から読まれることは `test/architecture/wiring-context.test.ts` が見る。組み立てどうしの受け渡しは関数で渡す（起こす組み立てが代を起こすたびに
   日記の組み立ての `noteLaunched` を呼ぶ）。`createSessionManager` の引数を機能ごとの束に変える案は
   採らない（`session-manager.ts` は割らない。`docs/architecture/adr/0021-feature-state-fold-in-feature.md`）。
-  配線には単体テストを持たない（守る振る舞いは E2E が本物のプロセスで、関数の揃いは型検査が守り、
-  単体で書くには adapter を差し替える本番に要らない関数が要る）
+  配線の組み立て（関数の組を返して結ぶこと）には単体テストを持たない（守る振る舞いは E2E が本物のプロセスで、関数の揃いは型検査が守り、
+  単体で書くには adapter を差し替える本番に要らない関数が要る）。`test/wiring/` に単体テストを持つのは、配線の中で分岐する判断だけで、
+  種類は次の6つ: ルーターの振り分け（`createSocketRouter` が手続きを機能の関数へ渡し、受け付けない場面を拒否で返す。`router*.test.ts`）・
+  駆動ごとの実装の選択（疑似セッションか本物か・`chooseTw`）・起動の順序（`startup-order.ts`）・失敗の畳み込み（`foldPortFailure`）・
+  足跡（`wireDiagnostic`）・待ちの時間切れ（`wirePresentScene`）。どれも本番と同じ口（関数の引数・配線の欄・ホームの置き場の環境変数）で
+  外の世界を替えて書け、差し替えのための関数を足さない
 - **Agent SDK を import してよいのは、機能の `adapter/` の直下（または `adapter/sdk/`。`usage/` は `adapter/review/` も）の `sdk-` で始まるファイルだけ**
   （原則3）。1つの箱にはまとめず、**その境界が属する機能に置く**（「core と adapter」）。
   例外は共有モジュールの `server/adapter/` 直下の `sdk-` で始まる、どの機能の語彙も名乗らない使い捨ての問い合わせの関数
