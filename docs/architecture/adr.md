@@ -142,3 +142,4 @@
 | `docs/architecture/adr/0114-next-step-cards-in-stream.md`                            | 次の一手を、最終レポートの後ろに初期画面と同じカードで並べる                                                          | 採用                                                                   |
 | `docs/architecture/adr/0115-display-fact-owner-per-kind.md`                          | 表示の事実は種類ごとにオーナーの文書を1つに定め、値とコードの文面はコードを正典にする                                 | 採用                                                                   |
 | `docs/architecture/adr/0116-count-ledger-floor-generated-by-format.md`               | 規約テストの件数の台帳は台帳ごとの基底値1つを `format` が下げ、上方修正は登録簿の理由行で足す                         | 採用                                                                   |
+| `docs/architecture/adr/0117-report-figure-leaf-direct-in-question.md`                | 質問の添え書きの図も内容部品で直接描き、図の部品を Markdown に変換する経路を廃止する                                  | 採用                                                                   |
