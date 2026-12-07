@@ -110,6 +110,7 @@ export function keyFiguresRowOf(record: UsageRecord): readonly KeyFiguresRow[] {
 export const rejectionSchema = z.object({
   v: z.number().int().min(MIN_FORMAT_VERSION).max(REPORT_USAGE_FORMAT_VERSION),
   kind: z.literal("rejected"),
+  at: z.iso.datetime({ offset: true }),
   reasons: z.array(z.string()),
   argumentChars: argumentCharsSchema,
   inheritedFields: z.array(z.string()),

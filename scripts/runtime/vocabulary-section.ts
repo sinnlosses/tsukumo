@@ -75,6 +75,12 @@ export function speechCountSection(rows: readonly SpeechCountRow[]): string {
   )
 }
 
+/** 行の時刻はローカル時刻のオフセット付きで、頭の10字がその日の日付。 */
+export function weekStartOf(at: string): string {
+  const date = Temporal.PlainDate.from(at.slice(0, 10))
+  return date.subtract({ days: date.dayOfWeek - 1 }).toString()
+}
+
 /**
  * `spellingsOfRows` は、綴りの欄を記録した行ごとの綴り（欄の無い行は呼ぶ側が除き、分母に入れない）。
  * `subject` は数える綴りの名前、`countedRows` は見出しで行の数の前に置く、数えた行の出どころ（「の」まで）。
@@ -120,10 +126,4 @@ function weekLine(weekStart: string, rows: readonly WeekPredicateCounts[]): stri
   const sahen = sumBy(rows, (row) => row.sahenCount)
   const rate = wago + sahen === 0 ? "該当なし" : `${((wago / (wago + sahen)) * 100).toFixed(1)}%`
   return `  ${weekStart} の週 ${String(rows.length).padStart(5)}件  和語の動詞 ${String(wago).padStart(5)}  サ変 ${String(sahen).padStart(5)}  和語率 ${rate.padStart(6)}`
-}
-
-/** 行の時刻はローカル時刻のオフセット付きで、頭の10字がその日の日付。 */
-function weekStartOf(at: string): string {
-  const date = Temporal.PlainDate.from(at.slice(0, 10))
-  return date.subtract({ days: date.dayOfWeek - 1 }).toString()
 }

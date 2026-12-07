@@ -130,6 +130,23 @@ describe("集計が読む記録の形", () => {
     expect(PAST_BLOCK_FIELDS).toEqual(["beforeAfterRegion"])
   })
 
+  it("差し戻しの行は時刻を読み、時刻の無い行は読まない", () => {
+    const rejected = {
+      v: REPORT_USAGE_FORMAT_VERSION,
+      kind: "rejected",
+      sessionId: "claude-session-1",
+      driver: "sdk",
+      reasons: ["plain-word"],
+      argumentChars: { total: 10, fields: {} },
+      inheritedFields: [],
+    }
+
+    expect(
+      rejectionSchema.safeParse({ ...rejected, at: "2026-09-22T09:05:00+09:00" }).data?.at,
+    ).toBe("2026-09-22T09:05:00+09:00")
+    expect(rejectionSchema.safeParse(rejected).success).toBe(false)
+  })
+
   it("直後の依頼の行(followed)は、どの形にも当たらず読み飛ばされる", () => {
     const followed = {
       v: REPORT_USAGE_FORMAT_VERSION,

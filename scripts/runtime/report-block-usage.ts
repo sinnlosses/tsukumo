@@ -16,7 +16,6 @@ import process from "node:process"
 
 import { groupBy } from "remeda"
 
-import { dateFileNames, readJsonLines } from "../../src/server/adapter/lib/jsonl.ts"
 import { reportUsageDir } from "../../src/server/report/adapter/report-usage-log.ts"
 import { A2UI_STRUCTURE_REJECTION_REASONS } from "../../src/server/report/core/review/report-review.ts"
 import { REPORT_PROCEDURE_REJECTIONS } from "../../src/server/report/core/rules/procedure-rejection.ts"
@@ -40,21 +39,12 @@ import { argumentCharsSection } from "./argument-chars-section.ts"
 import { table } from "./count-table.ts"
 import { countedSection } from "./counted-section.ts"
 import { patternSection } from "./pattern-section.ts"
+import { readRecentRecords } from "./read-recent-usage.ts"
 import { rejectionResolutionSection } from "./rejection-resolution-section.ts"
 import {
-  type CountedRecord,
-  countedSchema,
-  isFakeSessionRow,
+  keyFiguresRowOf,
   PAST_BLOCK_FIELDS,
   PAST_BLOCK_KINDS,
-  recordSchema,
-  rejectionSchema,
-  keyFiguresRowOf,
-  type RejectionRecord,
-  type SpeechCountRow,
-  speechCountSchema,
-  type SpeechRejectionRow,
-  speechRejectionSchema,
   type UsageRecord,
 } from "./report-usage-row.ts"
 import {
@@ -200,55 +190,6 @@ process.stdout.write(speechRejectionSection(speechRejections))
 process.stdout.write("\n\n")
 process.stdout.write(speechCountSection(speechCounts))
 process.stdout.write("\n")
-
-/** 今日を含む直近 `dayCount` 日の記録を、日付でファイルを絞って読む（壊れた行は読み飛ばす）。 */
-function readRecentRecords(
-  root: string,
-  dayCount: number,
-  withFake: boolean,
-): {
-  readonly records: readonly UsageRecord[]
-  readonly rejections: readonly RejectionRecord[]
-  readonly counts: readonly CountedRecord[]
-  readonly speechRejections: readonly SpeechRejectionRow[]
-  readonly speechCounts: readonly SpeechCountRow[]
-  readonly fakeCount: number
-} {
-  const endDate = Temporal.Now.plainDateISO().toString()
-  const startDate = Temporal.PlainDate.from(endDate)
-    .subtract({ days: dayCount - 1 })
-    .toString()
-  const allRaws = dateFileNames(root)
-    .filter((name) => {
-      const date = name.slice(0, 10)
-      return date >= startDate && date <= endDate
-    })
-    .flatMap((name) => readJsonLines(`${root}/${name}`))
-  const raws = withFake ? allRaws : allRaws.filter((raw) => !isFakeSessionRow(raw))
-  return {
-    fakeCount: allRaws.length - raws.length,
-    records: raws.flatMap((raw) => {
-      const record = recordSchema.safeParse(raw)
-      return record.success ? [record.data] : []
-    }),
-    rejections: raws.flatMap((raw) => {
-      const rejection = rejectionSchema.safeParse(raw)
-      return rejection.success ? [rejection.data] : []
-    }),
-    counts: raws.flatMap((raw) => {
-      const counted = countedSchema.safeParse(raw)
-      return counted.success ? [counted.data] : []
-    }),
-    speechRejections: raws.flatMap((raw) => {
-      const speechRejection = speechRejectionSchema.safeParse(raw)
-      return speechRejection.success ? [speechRejection.data] : []
-    }),
-    speechCounts: raws.flatMap((raw) => {
-      const speechCount = speechCountSchema.safeParse(raw)
-      return speechCount.success ? [speechCount.data] : []
-    }),
-  }
-}
 
 /** メインが画像のファイルを Read したのに image の塊が無かったレポートの割合。 */
 function imageOversightSection(rows: readonly UsageRecord[]): string {
