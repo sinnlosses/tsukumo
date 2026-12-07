@@ -2,7 +2,7 @@
 // arrow・slope・span・share の種類と系列名は `options.plugins["tsukumo-direct-label"]` から読む。
 // 折れ線の基準線と点の注記も、系列名の札と重ならないよう同じ plugin で描く。
 
-import { SHARE_BAR_THICKNESS } from "../report-diagram-markdown.ts"
+import { SHARE_BAR_THICKNESS } from "../domain/chart-config.ts"
 import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-label-option.ts"
 import {
   ARROW_HEAD,

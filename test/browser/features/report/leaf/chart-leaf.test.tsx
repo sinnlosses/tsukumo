@@ -3,6 +3,7 @@ import type { ReactElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { chartConfigOf } from "../../../../../src/browser/features/report/domain/chart-config.ts"
 import { ChartLeaf } from "../../../../../src/browser/features/report/leaf/chart-leaf.tsx"
 import {
   ChartTermLinkScope,
@@ -10,7 +11,6 @@ import {
   type ChartTermLink,
 } from "../../../../../src/browser/features/report/leaf/chart-term-link.tsx"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
-import { chartConfigOf } from "../../../../../src/browser/features/report/report-diagram-markdown.ts"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import {
   newLeafHtml,

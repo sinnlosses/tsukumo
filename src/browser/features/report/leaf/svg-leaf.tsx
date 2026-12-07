@@ -5,8 +5,8 @@ import type { ReactElement } from "react"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { type SvgPrimitive, svgDrawingOf } from "../domain/svg-drawing.ts"
 import { figureClassName, ZoomableSvgFigure } from "../markdown.tsx"
-import { type SvgPrimitive, svgDrawingOf } from "../report-diagram-markdown.ts"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 type SvgFigure = Parameters<typeof svgDrawingOf>[0]

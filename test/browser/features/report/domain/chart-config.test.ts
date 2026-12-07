@@ -3,28 +3,10 @@ import { describe, expect, it } from "vitest"
 import {
   chartConfigOf,
   chartGridConfigsOf,
-} from "../../../../src/browser/features/report/report-diagram-markdown.ts"
-import type { LeafComponent } from "../../../../src/shared/report/report-block.ts"
-import { fencedFigureCaptioned, markdownOf } from "../../../fixture/report-markdown.ts"
+} from "../../../../../src/browser/features/report/domain/chart-config.ts"
+import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 
 type ChartBlock = Extract<LeafComponent, { readonly kind: "chart" }>
-
-describe("reportSectionsMarkdown", () => {
-  it("sequenceDiagram の mermaid には autonumber を1つだけ足し、既にあるものと別の種類は変えない", () => {
-    const mermaidOf = (source: string): string =>
-      markdownOf({ kind: "mermaid", title: "", source, fold: "", aside: "" })
-
-    const numbered = fencedFigureCaptioned(
-      "```mermaid\nsequenceDiagram\n  autonumber\n  A ->> B: x\n```",
-    )
-
-    expect(mermaidOf("sequenceDiagram\n  A ->> B: x")).toBe(numbered)
-    expect(mermaidOf("sequenceDiagram\n  autonumber\n  A ->> B: x")).toBe(numbered)
-    expect(mermaidOf("stateDiagram-v2\n  [*] --> A")).toBe(
-      fencedFigureCaptioned("```mermaid\nstateDiagram-v2\n  [*] --> A\n```"),
-    )
-  })
-})
 
 describe("chartConfigOf", () => {
   const labels = ["架空A", "架空B"]

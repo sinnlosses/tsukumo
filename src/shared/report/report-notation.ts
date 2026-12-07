@@ -6,7 +6,7 @@
 // claude に教える文面（`REPORT_NOTATION_PROMPT`）はここから組み立てず、手で書く。
 // 印を足すときは見た目（`report-notation.module.css` の `report-<名前>`）にも書き足す（書き忘れはテストが落とす）。
 
-import { TIMELINE_MARK_NAMES } from "./timeline-markdown.ts"
+import { TIMELINE_MARK_NAMES } from "./timeline-layout.ts"
 
 /**
  * `note` の種別。記法の class 名 → tsukumo が文字として描くラベル。

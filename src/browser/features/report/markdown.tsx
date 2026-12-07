@@ -10,7 +10,7 @@ import type {
   REPORT_DRAWN_MARK_NAMES,
   ReportFileMarkName,
 } from "../../../shared/report/report-notation.ts"
-import type { TIMELINE_MARK_NAMES } from "../../../shared/report/timeline-markdown.ts"
+import type { TIMELINE_MARK_NAMES } from "../../../shared/report/timeline-layout.ts"
 import { deferredModule } from "../../stores/deferred-module.ts"
 import { useCitationScope } from "./leaf/citation-list.tsx"
 import { useTermNotesFor } from "./leaf/term-note-scope.tsx"

@@ -6,8 +6,8 @@ import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outli
 import { plotRows } from "../../../../shared/report/figure-grammar.ts"
 import { plotDrawingOf, type PlotDrawing } from "../../../../shared/report/plot-drawing.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { chartConfigOf } from "../domain/chart-config.ts"
 import { FigureFence } from "../markdown.tsx"
-import { chartConfigOf } from "../report-diagram-markdown.ts"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 import { TableFigure } from "./table-leaf.tsx"
 

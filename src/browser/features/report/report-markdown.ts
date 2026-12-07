@@ -23,7 +23,7 @@ import { graphFoldHtml } from "./domain/graph-fold-html.ts"
 import { compareMarkdown } from "./domain/report-comparison-markdown.ts"
 import { graphLegendMarkdown } from "./domain/report-graph-markdown.ts"
 import { listMarkdown } from "./domain/report-list-markdown.ts"
-import { withSequenceAutonumber } from "./report-diagram-markdown.ts"
+import { withSequenceAutonumber } from "./domain/sequence-autonumber.ts"
 
 /**
  * 節の並びを1つの Markdown に組む。空の塊・空の節は置かず、節の間は空行で区切る。

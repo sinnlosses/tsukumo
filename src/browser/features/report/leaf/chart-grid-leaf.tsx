@@ -4,8 +4,8 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { chartGridConfigsOf } from "../domain/chart-config.ts"
 import { FigureCaptionScope, FigureFence, InlineCodeText, useCaptionedScope } from "../markdown.tsx"
-import { chartGridConfigsOf } from "../report-diagram-markdown.ts"
 import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 

@@ -4,8 +4,8 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { withSequenceAutonumber } from "../domain/sequence-autonumber.ts"
 import { MermaidFigure } from "../markdown.tsx"
-import { withSequenceAutonumber } from "../report-diagram-markdown.ts"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
 export function MermaidLeaf(props: {

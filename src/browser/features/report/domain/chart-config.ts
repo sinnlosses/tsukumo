@@ -1,18 +1,119 @@
-// 図の部品（`chart`・`chartGrid`・`svg`・`mermaid`）の本体の値を組む。Chart.js の設定・SVG の図形の並び・時系列の図の通し番号を持つ（`graph` は `graphSource`）。
+// レポートの `chart`・`chartGrid` の塊から組む Chart.js の設定の形と、それを組む関数。
 
 import { sumBy } from "remeda"
 
-import type { LeafComponent } from "../../../shared/report/report-block.ts"
-import {
-  hasOnlyIntegers,
-  INTEGER_AXIS,
-  type ChartBody,
-  type ChartConfig,
-  type VerticalIntegerScale,
-  type DirectLabelPlugins,
-  type MarksPlugins,
-  type SeriesPlugins,
-} from "./chart-config.ts"
+import type { ReportChartTone } from "../../../../shared/report/report-block-diagram.ts"
+import type { LeafComponent } from "../../../../shared/report/report-block.ts"
+
+export type ChartConfig =
+  | ChartBody
+  | (ChartBody & { readonly tsukumo: { readonly height: number } })
+
+export type ChartBody = {
+  readonly type: string
+  readonly data: {
+    readonly labels: readonly string[]
+    readonly datasets: readonly (
+      | { readonly label: string; readonly data: readonly number[] }
+      | {
+          readonly label: string
+          readonly data: readonly (readonly [number, number])[]
+          readonly barThickness: number
+        }
+      | {
+          readonly label: string
+          readonly data: readonly number[]
+          readonly barThickness: number
+        }
+    )[]
+  }
+  readonly options:
+    | {
+        readonly indexAxis: "y"
+        readonly scales: HorizontalScales
+      }
+    | {
+        readonly indexAxis: "y"
+        readonly scales: HorizontalScales
+        readonly plugins: SeriesPlugins
+      }
+    | PluginOptions
+    | VerticalIntegerScale
+    | (VerticalIntegerScale & Exclude<PluginOptions, Record<string, never>>)
+    | {
+        readonly indexAxis: "y"
+        readonly scales: { readonly y: { readonly display: false } }
+        readonly plugins: DirectLabelPlugins
+      }
+    | {
+        readonly scales: { readonly y: { readonly display: false } }
+        readonly plugins: DirectLabelPlugins
+      }
+    | {
+        readonly indexAxis: "y"
+        readonly scales: {
+          readonly x: {
+            readonly stacked: true
+            readonly display: false
+            readonly min: 0
+            readonly max: 100
+          }
+          readonly y: { readonly stacked: true; readonly display: false }
+        }
+        readonly plugins: DirectLabelPlugins
+      }
+}
+
+/** 縦の棒・折れ線の設定のうち、軸に触らない plugin だけの形。 */
+type PluginOptions =
+  | Record<string, never>
+  | { readonly plugins: SeriesPlugins }
+  | { readonly plugins: MarksPlugins }
+  | { readonly plugins: DirectLabelPlugins }
+  | { readonly plugins: DirectLabelPlugins & MarksPlugins }
+
+/** 横向きの棒の軸。項目の軸（`y`）は目盛りを間引かず、値の軸（`x`）は値が整数だけのときに目盛りを整数に限る。 */
+type HorizontalScales = {
+  readonly y: { readonly ticks: { readonly autoSkip: false } }
+  readonly x?: IntegerAxis
+}
+
+/** 値が整数だけの縦の棒・折れ線の値の軸。 */
+export type VerticalIntegerScale = { readonly scales: { readonly y: IntegerAxis } }
+
+/** Chart.js の既定は整数だけの値にも 0.5 刻みの目盛りを足すので、目盛りを整数に限る。 */
+type IntegerAxis = { readonly ticks: { readonly precision: 0 } }
+
+export type SeriesPlugins = {
+  readonly "tsukumo-series":
+    | { readonly emphasis: readonly number[] }
+    | { readonly tones: readonly ReportChartTone[] }
+}
+
+export type DirectLabelPlugins = {
+  readonly "tsukumo-direct-label": {
+    readonly mode: "arrow" | "slope" | "span" | "share" | "values"
+    readonly names: readonly string[]
+  }
+}
+
+/**
+ * `series` は `datasets` の位置。ただし share は部分ごとの dataset の位置（`index` は 0）、
+ * arrow は1本の浮き棒の前（0）か後（1）の端を指す。
+ */
+export type ChartMarks = {
+  readonly references: readonly { readonly value: number; readonly label: string }[]
+  readonly annotations: readonly {
+    readonly series: number
+    readonly index: number
+    readonly text: string
+  }[]
+}
+
+export type MarksPlugins = { readonly "tsukumo-chart-marks": ChartMarks }
+
+/** 値の軸の目盛りを整数に限る設定。値が整数だけのグラフ（`hasOnlyIntegers`）に添える。 */
+const INTEGER_AXIS = { ticks: { precision: 0 } } as const satisfies IntegerAxis
 
 const ARROW_BAR_THICKNESS = 4
 const SPAN_BAR_THICKNESS = 12
@@ -197,97 +298,6 @@ export function chartGridConfigsOf(block: ChartGridBlock): readonly ChartGridPan
   })
 }
 
-type SvgFigure = {
-  readonly width: number
-  readonly height: number
-  readonly shapes: readonly SvgShape[]
-  readonly legend: Extract<LeafComponent, { readonly kind: "svg" }>["legend"]
-}
-
-type SvgShape = Extract<LeafComponent, { readonly kind: "svg" }>["shapes"][number]
-
-const SVG_ARROW_MARKER_ID = "report-svg-arrow"
-
-const SVG_LABEL_FONT_SIZE = 14
-
-const SVG_LABEL_INSET = 12
-
-const SVG_LABEL_TOP_GAP = 8
-
-const SVG_SUB_FONT_SIZE = 12
-
-/** `top-left` の題の下に説明を置くときの、題の基線から説明の基線までの距離。 */
-const SVG_SUB_LINE_GAP = 16
-
-/** `center` で説明があるとき、題を枠の中心から上げる量。 */
-const SVG_SUB_LABEL_SHIFT = 8
-
-/** `center` で説明があるとき、説明を枠の中心から下げる量。 */
-const SVG_SUB_DROP = 10
-
-export type SvgTone = Exclude<Extract<SvgShape, { readonly kind: "rect" }>["tone"], "none">
-
-/** 描く図形1つ。`tone` が無いときは色の目印を付けない。字の `sub` は説明の字（弱い色）。 */
-export type SvgPrimitive =
-  | {
-      readonly kind: "rect"
-      readonly x: number
-      readonly y: number
-      readonly width: number
-      readonly height: number
-      readonly emphasis: boolean
-      readonly tone?: SvgTone
-    }
-  | {
-      readonly kind: "line"
-      readonly x1: number
-      readonly y1: number
-      readonly x2: number
-      readonly y2: number
-      readonly arrow: boolean
-      readonly dashed: boolean
-      readonly tone?: SvgTone
-    }
-  | {
-      readonly kind: "text"
-      readonly x: number
-      readonly y: number
-      readonly text: string
-      readonly fontSize: number
-      readonly centered: boolean
-      readonly anchor: "start" | "middle" | "end"
-      readonly sub: boolean
-    }
-
-export type SvgDrawing = {
-  readonly width: number
-  readonly height: number
-  /** 矢じりの定義の id。線の矢印はこの id を `url(#…)` で指す。 */
-  readonly arrowMarkerId: string
-  readonly primitives: readonly SvgPrimitive[]
-  readonly legend: SvgFigure["legend"]
-}
-
-/** `svg` の塊の図形を、描く順の図形の並びにする。色は持たず、`tone` の目印だけを運ぶ。 */
-export function svgDrawingOf({ width, height, shapes, legend }: SvgFigure): SvgDrawing {
-  return {
-    width,
-    height,
-    arrowMarkerId: SVG_ARROW_MARKER_ID,
-    primitives: shapes.flatMap(svgShapePrimitives),
-    legend,
-  }
-}
-
-/** 本文から「3 の呼び出し」と指せるよう、時系列の図の矢印に通し番号を振る。書き手が `autonumber` を書いていれば足さない。 */
-export function withSequenceAutonumber(source: string): string {
-  const [head = "", ...rest] = source.split("\n")
-  if (head.trim() !== "sequenceDiagram" || rest.some((line) => /^\s*autonumber\b/.test(line))) {
-    return source
-  }
-  return ["sequenceDiagram", "  autonumber", ...rest].join("\n")
-}
-
 /** 刻みを 1・2・5 の 10 の冪倍に丸める。 */
 export function niceStep(raw: number): number {
   const exponent = 10 ** Math.floor(Math.log10(raw))
@@ -301,130 +311,14 @@ export function roundedTick(value: number): number {
   return Number(value.toPrecision(12))
 }
 
+function hasOnlyIntegers(block: Extract<LeafComponent, { readonly kind: "chart" }>): boolean {
+  return block.series.every(({ values }) => values.every(Number.isInteger))
+}
+
 /** 各値を（負を0に丸めた）合計に対する百分率にする。合計が0なら全部0。 */
 function percentagesOf(values: readonly number[]): number[] {
   const total = sumBy(values, (value) => Math.max(0, value))
   return values.map((value) => (total > 0 ? (Math.max(0, value) / total) * 100 : 0))
-}
-
-function toneOf(tone: Extract<SvgShape, { readonly kind: "rect" }>["tone"]): SvgTone | undefined {
-  return tone === "none" ? undefined : tone
-}
-
-function svgShapePrimitives(shape: SvgShape): readonly SvgPrimitive[] {
-  switch (shape.kind) {
-    case "rect": {
-      const rect: SvgPrimitive = {
-        kind: "rect",
-        x: shape.x,
-        y: shape.y,
-        width: shape.width,
-        height: shape.height,
-        emphasis: shape.emphasis,
-        tone: toneOf(shape.tone),
-      }
-      if (shape.label.trim() === "") return [rect]
-      const hasSub = shape.sub.trim() !== ""
-      if (shape.labelAt === "top-left") {
-        const labelY = shape.y + SVG_LABEL_FONT_SIZE + SVG_LABEL_TOP_GAP
-        return [
-          rect,
-          svgText(shape.x + SVG_LABEL_INSET, labelY, shape.label, {
-            centered: false,
-            anchor: "start",
-            sub: false,
-          }),
-          ...(hasSub
-            ? [
-                svgText(shape.x + SVG_LABEL_INSET, labelY + SVG_SUB_LINE_GAP, shape.sub, {
-                  centered: false,
-                  anchor: "start",
-                  sub: true,
-                }),
-              ]
-            : []),
-        ]
-      }
-      const centerX = shape.x + shape.width / 2
-      const centerY = shape.y + shape.height / 2
-      if (!hasSub) {
-        return [
-          rect,
-          svgText(centerX, centerY, shape.label, { centered: true, anchor: "middle", sub: false }),
-        ]
-      }
-      return [
-        rect,
-        svgText(centerX, centerY - SVG_SUB_LABEL_SHIFT, shape.label, {
-          centered: true,
-          anchor: "middle",
-          sub: false,
-        }),
-        svgText(centerX, centerY + SVG_SUB_DROP, shape.sub, {
-          centered: true,
-          anchor: "middle",
-          sub: true,
-        }),
-      ]
-    }
-    case "line": {
-      const line: SvgPrimitive = {
-        kind: "line",
-        x1: shape.x1,
-        y1: shape.y1,
-        x2: shape.x2,
-        y2: shape.y2,
-        arrow: shape.arrow,
-        dashed: shape.dashed,
-        tone: toneOf(shape.tone),
-      }
-      return shape.label.trim() === ""
-        ? [line]
-        : [
-            line,
-            svgText((shape.x1 + shape.x2) / 2, (shape.y1 + shape.y2) / 2 - 6, shape.label, {
-              centered: true,
-              anchor: "middle",
-              sub: false,
-            }),
-          ]
-    }
-    case "text":
-      return [
-        svgText(shape.x, shape.y, shape.text, {
-          centered: false,
-          anchor: shape.anchor,
-          sub: false,
-        }),
-      ]
-  }
-}
-
-/** `sub` は `rect` の説明の字。`report-notation-figure.css` が `data-sub` を目印に弱い色を当てる。 */
-function svgText(
-  x: number,
-  y: number,
-  text: string,
-  {
-    centered,
-    anchor,
-    sub,
-  }: {
-    readonly centered: boolean
-    readonly anchor: "start" | "middle" | "end"
-    readonly sub: boolean
-  },
-): SvgPrimitive {
-  return {
-    kind: "text",
-    x,
-    y,
-    text,
-    fontSize: sub ? SVG_SUB_FONT_SIZE : SVG_LABEL_FONT_SIZE,
-    centered,
-    anchor,
-    sub,
-  }
 }
 
 /** 基準線と点の注記を、描く側の plugin に渡す。注記の系列は `series` の位置に直し、名指しの外れた注記は描かない。 */

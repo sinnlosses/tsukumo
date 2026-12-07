@@ -61,7 +61,7 @@
 
 server も読む: 59（型の辺も含めて推移で辿った読み手にサーバが入る）。
 
-- 直接の 13 は `report-expression-block.ts`・`report-file-markdown.ts`・`report-file-tree.ts`・`report-inline-markdown.ts`・`plot-drawing.ts`・`plot-gauge.ts`・`plot-histogram.ts`・`plot-scatter.ts`・`report-caption.ts`・`report-notation.ts`・`timeline-markdown.ts`・`report-table-markdown.ts`・`report-fence.ts`。移すファイルからは 23 本の import が出ている（移すと相対の書き方が変わる）
+- 直接の 13 は `report-expression-block.ts`・`report-file-markdown.ts`・`report-file-tree.ts`・`report-inline-markdown.ts`・`plot-drawing.ts`・`plot-gauge.ts`・`plot-histogram.ts`・`plot-scatter.ts`・`report-caption.ts`・`report-notation.ts`・`timeline-layout.ts`・`report-table-markdown.ts`・`report-fence.ts`。移すファイルからは 23 本の import が出ている（移すと相対の書き方が変わる）
 - 13 には、13 の外に残る shared のファイルから 12 本の import が入る（`a2ui-report-catalog.ts`・`changed-file-section.ts`・`drawn-entry-markdown.ts`・`report-leaf-value.ts`・`report-phase-time.ts`・`report-tidy.ts`・`report-image-markdown.ts` から）。13 を browser へ移すと、この 12 本が shared → browser の辺になる
 - その読み手を辿ると、サーバに行き着く。`report-leaf-value.ts` → `shared/session/report-drawn-markdown.ts` → `main-view-entry.ts` → `conversation-moment.ts` → `server/usage/core/experience/experience-metric.ts`、`report-tidy.ts` → `report-drawn-outline.ts` → `server/usage/core/experience/report-body-length.ts`、`a2ui-report-catalog.ts` → `server/report/core/rules/structure.ts` など
 - `main-view-entry.ts` が `drawn-entry-markdown.ts` を読む1本を断っても、数は変わらない（値の辺で 1、型の辺も含めて 0）。`report-drawn-markdown.ts`・`changed-file-section.ts`・`a2ui-report-catalog.ts`・`report-drawn-outline.ts` の経路が残るため

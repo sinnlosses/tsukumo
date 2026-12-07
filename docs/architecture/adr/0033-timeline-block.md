@@ -8,7 +8,7 @@ CSS で、Chart.js にも `svg` の塊の経路にも載せない。形の札 `t
 
 ## 何が困っていたか
 
-時間の順・所要・経過を見せる塊が無かった。`chart` の `span`（`report-diagram-markdown.ts` の `chartConfigOf`）は
+時間の順・所要・経過を見せる塊が無かった。`chart` の `span`（`chart-config.ts` の `chartConfigOf`）は
 項目ごとの始まりと終わりを分の数の浮き棒にするだけで、時刻の目盛り・差し戻しで延びた分・割り込みの印を持てない。
 2026-10-24 の疑似セッション（8 手順の時刻と往復 2 回）では、`span` の棒が 1 文字分の幅になり、始まりと終わりの
 分の数が並ぶだけだった。`mermaid` の `gantt` は見た目を制御できず、`sequenceDiagram` は往復を表せるが縦に長い（546px）。

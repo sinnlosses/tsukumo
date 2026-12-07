@@ -11,7 +11,7 @@ import {
   type TimelineRowLayout,
   type TimelineTrackLayout,
   timelineLayoutOf,
-} from "../../../../shared/report/timeline-markdown.ts"
+} from "../../../../shared/report/timeline-layout.ts"
 import { figureClassName } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 

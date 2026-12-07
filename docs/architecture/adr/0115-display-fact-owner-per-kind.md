@@ -87,7 +87,7 @@
 
 - 散文の中の px はコードの宣言と対応付けられず、一致を検査できない。照合できるのは `` `--名前`（値） `` の対の形だけで、表示の4分野で 52 件、そのうち `src/` で宣言済みのトークンは 51 件。
 - `layout.md` は px 73 件・トークン名 31 件・対 4 件、`work-strip.md` は px 13 件・トークン名 19 件・対 0 件を持つ。
-- 値はすでにコードにある。たとえば図の高さの上限と縮小の下限は `src/browser/features/report/renderer/report-notation-body.css` の `--report-figure-max: 70cqh` と `--report-figure-min-scale: 0.75`、立ち絵の高さは `src/browser/components/page/conversation/components/character-view/stage/stage-size.module.css` の `clamp(260px, 38dvb, 420px)`、横棒の図の最小の高さは `src/browser/features/report/report-diagram-markdown.ts` の `CHART_MIN_HEIGHT`（320）が持つ。
+- 値はすでにコードにある。たとえば図の高さの上限と縮小の下限は `src/browser/features/report/renderer/report-notation-body.css` の `--report-figure-max: 70cqh` と `--report-figure-min-scale: 0.75`、立ち絵の高さは `src/browser/components/page/conversation/components/character-view/stage/stage-size.module.css` の `clamp(260px, 38dvb, 420px)`、横棒の図の最小の高さは `src/browser/features/report/domain/chart-config.ts` の `CHART_MIN_HEIGHT`（320）が持つ。
 - 対の形とコードの宣言の照合は、移行の任意の段（論点 5 の⑧）にする。
 
 ### 論点 3: 検査の方式と判定規則

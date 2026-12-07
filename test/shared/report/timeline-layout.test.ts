@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { timelineBlockSchema } from "../../../src/shared/report/timeline-block.ts"
-import { timelineLayoutOf } from "../../../src/shared/report/timeline-markdown.ts"
+import { timelineLayoutOf } from "../../../src/shared/report/timeline-layout.ts"
 
 const levelsOf = (events: readonly { readonly at: string; readonly label: string }[]) =>
   timelineLayoutOf(
@@ -237,5 +237,42 @@ describe("timelineLayoutOf の待ちの区間", () => {
     )
 
     expect(legend).toContainEqual({ swatch: "wait", label: "待ち" })
+  })
+})
+
+describe("timelineLayoutOf", () => {
+  const block = timelineBlockSchema.parse({
+    kind: "timeline",
+    rows: [
+      { name: "架空の甲", start: "10:00", end: "10:10", extra: ["10:15"], lane: "架空の役" },
+      { name: "架空の乙", start: "10:10" },
+      { name: "架空の丙", start: "10:10", end: "10:20" },
+    ],
+    events: [{ at: "10:12", label: "架空の出来事" }],
+    emphasis: ["架空の甲"],
+  })
+
+  it("行・出来事の名前と時刻が全部、値に残る", () => {
+    const layout = timelineLayoutOf(block)
+
+    expect(layout.lanes.flatMap((lane) => lane.rows.map((row) => row.name)).toSorted()).toEqual(
+      ["架空の乙", "架空の丙", "架空の甲"].toSorted(),
+    )
+    expect(layout.events.map((event) => event.label)).toEqual(["架空の出来事"])
+    expect(layout.legend.map((item) => item.swatch)).toEqual([
+      "emphasis",
+      "plain",
+      "extra",
+      "point",
+      "event",
+    ])
+  })
+
+  it("行を 1 つ落とすと、残る名前の確かめが落ちる", () => {
+    const dropped = timelineLayoutOf({ ...block, rows: block.rows.slice(1) })
+
+    expect(dropped.lanes.flatMap((lane) => lane.rows.map((row) => row.name))).not.toContain(
+      "架空の甲",
+    )
   })
 })
