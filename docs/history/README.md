@@ -29,3 +29,10 @@ git show history/2026-10-26:docs/history/<ファイル名>
 ```bash
 git log --diff-filter=D --name-only -- docs/history/
 ```
+
+見本のうち、どのテキストからも名前を指されない画像は次で一覧する。`--exclude` は採否が未決の見本などを外し、`--paths` は `git rm` に渡すパスだけを出す。消した画像は上の `git log` で探す。
+ページのスクリプトが画像の名前を組み立てて表示する見本は、照合では参照なしと判定されるので `--exclude` で外す。
+
+```bash
+node scripts/dev/mockup-unreferenced-image.ts [--exclude <見本の名前>]... [--paths]
+```
