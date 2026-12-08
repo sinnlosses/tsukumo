@@ -51,13 +51,14 @@ export const REPORT_FIELD_DESCRIPTIONS = {
   terms: "読み手が知らない外の用語の注。本文に出る字で、1文で書く。付けるときだけ",
   title: `セッション一覧の題（${String(MAX_SESSION_HEADING_LENGTH)}字以内）。話題が変化したときだけ`,
   sessionSummary: `セッション全体の要約。変更したいときだけ（${String(MAX_SESSION_SUMMARY_LENGTH)}字以内）`,
-  sessionRemaining: "残っている作業を1〜2文で。無ければ空文字",
+  sessionRemaining:
+    "必須（task の outcome が finished のときだけ省略可）。残っている作業を1〜2文で。無ければ空文字にし、無いことを文で書かない",
   continueRequest: "続きの依頼の文（〜して の形）。sessionRemaining と一緒に、続きがあるときだけ",
   nextSteps:
     "このレポートを読んだ利用者が次に出すと助けになる依頼（3つまで）。レポートの後ろの区画「次の一手」の先頭にカードで出る。無ければ省略する",
   closing: "締めのセリフ（1〜2文）。レポートのどこから読むとよいかを言い、中身は言い直さない",
   waitingLine:
-    "待ちの一言（1〜2文）。次の一手の候補を言う。お願い・答え待ちを残したら、それを次の一手にする",
+    "必須。待ちの一言（1〜2文）。次の一手の候補を言う。お願い・答え待ちを残したら、それを次の一手にする",
 } as const
 
 /**
