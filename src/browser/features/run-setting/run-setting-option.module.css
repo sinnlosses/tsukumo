@@ -1,8 +1,7 @@
 /* モデルの頭文字を丸で囲んだ印。 */
 .run-setting-model {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   width: 18px;
   height: 18px;
   box-sizing: border-box;
@@ -12,6 +11,11 @@
   font-size: var(--font-label);
   font-weight: 700;
   line-height: 1;
+}
+/* 行の箱で中央に置くと、明朝の大文字は丸の中心より上に寄る。
+   字の箱を大文字の高さに切り詰めて、字形そのものを中央に置く。 */
+.run-setting-model-letter {
+  text-box: trim-both cap alphabetic;
 }
 /* effort の段の棒。いまの段までを字の色で塗り、その上の段は `--rule` のまま残す。 */
 .run-setting-effort {

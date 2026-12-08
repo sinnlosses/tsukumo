@@ -187,7 +187,11 @@ export function RunSettingName(props: {
 
 /** モデルの頭文字を丸で囲んだ印。 */
 function ModelIcon(props: { readonly letter: string }): ReactElement {
-  return <span className={styles["run-setting-model"]}>{props.letter}</span>
+  return (
+    <span className={styles["run-setting-model"]}>
+      <span className={styles["run-setting-model-letter"]}>{props.letter}</span>
+    </span>
+  )
 }
 
 /** モデルの重さ。狐火の●を `weight` の数だけ灯す。 */
