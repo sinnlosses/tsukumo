@@ -163,8 +163,9 @@ export function useCharacterEdit(): CharacterEditModel {
     subject: "顔",
     accept: FACE_FILE_ACCEPT,
     image:
-      character.face === undefined ? { kind: "absent" } : { kind: "present", url: character.face },
-    label: character.face === undefined ? FACE_LABEL.absent : FACE_LABEL.present,
+      character.face === undefined
+        ? { kind: "absent", note: FACE_LABEL.absent }
+        : { kind: "present", url: character.face },
     rejection:
       rejectedTarget.kind === "face"
         ? { kind: "shown", text: IMAGE_REJECTED_NOTE.face }
@@ -187,8 +188,7 @@ export function useCharacterEdit(): CharacterEditModel {
     image:
       character.hasOwnMini && character.mini !== undefined
         ? { kind: "present", url: character.mini }
-        : { kind: "absent" },
-    label: character.hasOwnMini ? MINI_LABEL.present : MINI_LABEL.absent,
+        : { kind: "absent", note: MINI_LABEL.absent },
     rejection:
       rejectedTarget.kind === "mini"
         ? { kind: "shown", text: IMAGE_REJECTED_NOTE.mini }
@@ -209,9 +209,8 @@ export function useCharacterEdit(): CharacterEditModel {
     accept: BACKGROUND_FILE_ACCEPT,
     image:
       character.background === undefined
-        ? { kind: "absent" }
+        ? { kind: "absent", note: BACKGROUND_LABEL.absent }
         : { kind: "present", url: character.background.image },
-    label: character.background === undefined ? BACKGROUND_LABEL.absent : BACKGROUND_LABEL.present,
     rejection:
       rejectedTarget.kind === "background"
         ? { kind: "shown", text: IMAGE_REJECTED_NOTE.background }

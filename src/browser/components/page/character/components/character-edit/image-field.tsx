@@ -59,7 +59,7 @@ export function ImageField(props: {
           aria-label={`${field.subject}を拡大`}
           onClick={() => setZoomed(true)}
         >
-          <img className={styles[thumbnail.preview]} src={field.image.url} alt={field.label} />
+          <img className={styles[thumbnail.preview]} src={field.image.url} alt={field.subject} />
         </button>
       )}
       <VStack
@@ -71,9 +71,11 @@ export function ImageField(props: {
         wrap="nowrap"
         className=""
       >
-        <Text element="span" size="secondary" tone="inherit" weight="inherit" className="">
-          {field.label}
-        </Text>
+        {field.image.kind === "absent" && (
+          <Text element="span" size="secondary" tone="inherit" weight="inherit" className="">
+            {field.image.note}
+          </Text>
+        )}
         {field.rejection.kind === "shown" && (
           <Text element="span" size="secondary" tone="state-ng" weight="inherit" className="">
             {field.rejection.text}
@@ -129,7 +131,7 @@ export function ImageField(props: {
       {zoomed && field.image.kind === "present" && (
         <ImageZoom
           src={field.image.url}
-          alt={field.label}
+          alt={field.subject}
           size="modest"
           fallback={{ kind: "none" }}
           onClose={() => setZoomed(false)}

@@ -6,17 +6,14 @@ import { MAX_PORTRAIT_BYTES } from "../../../../../shared/character-pack/portrai
 import { FRAME_ERROR_REASON } from "../../../../../shared/frame-error-reason.ts"
 import { MAX_ITEM_NAME_LENGTH, MAX_ITEMS, type SeatKey } from "../../../../../shared/item/item.ts"
 
-/** 背景の行の、いまの状態を表す字（印だけにしない）。 */
-export const BACKGROUND_LABEL = { present: "いまの背景", absent: "背景なし" } as const
+/** 背景の行の、画像が無いときの字（空の枠だけにしない）。 */
+export const BACKGROUND_LABEL = { absent: "背景なし" } as const
 
-/** 顔の行の、いまの状態を表す字（印だけにしない）。 */
-export const FACE_LABEL = { present: "いまの顔", absent: "顔なし" } as const
+/** 顔の行の、画像が無いときの字（空の枠だけにしない）。 */
+export const FACE_LABEL = { absent: "顔なし" } as const
 
-/** ミニ立ち絵の行の、いまの状態を表す字。持たないときは、いつもの立ち絵を縮めて使うことを言う。 */
-export const MINI_LABEL = {
-  present: "いまのミニ立ち絵",
-  absent: "いつもの立ち絵を縮めて使う",
-} as const
+/** ミニ立ち絵の行の、画像が無いときの字。いつもの立ち絵を縮めて使うことを言う。 */
+export const MINI_LABEL = { absent: "いつもの立ち絵を縮めて使う" } as const
 
 /** 画像の行の「消す」の確かめの見出し。`subject` は行の読み上げの名前（顔・ミニ立ち絵・背景）。 */
 export function imageClearHeading(subject: string): string {

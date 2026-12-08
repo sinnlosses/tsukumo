@@ -20,7 +20,6 @@ type ImageFieldCase = {
   kind: "Background" | "Face" | "Mini"
   blankSelector: string
   blankText: string
-  alt: string
   url: string
   present: (url: string) => Partial<NonNullable<SessionState["character"]>>
 }
@@ -31,7 +30,6 @@ const IMAGE_FIELDS = [
     kind: "Background",
     blankSelector: ".character-background-blank",
     blankText: "背景なし",
-    alt: "いまの背景",
     url: "/character/background.png?v=fictional@1",
     present: (url: string) => ({ background: { image: url, veil: 0.75 } }),
   },
@@ -40,7 +38,6 @@ const IMAGE_FIELDS = [
     kind: "Face",
     blankSelector: ".character-face-field-blank",
     blankText: "顔なし",
-    alt: "いまの顔",
     url: "/character/face.png?v=fictional@1",
     present: (url: string) => ({ face: url }),
   },
@@ -49,7 +46,6 @@ const IMAGE_FIELDS = [
     kind: "Mini",
     blankSelector: ".character-mini-field-blank",
     blankText: "いつもの立ち絵を縮めて使う",
-    alt: "いまのミニ立ち絵",
     url: "/character/mini.png?v=fictional@1",
     present: (url: string) => ({ mini: url, hasOwnMini: true }),
   },
@@ -229,28 +225,29 @@ describe("CharacterEdit", () => {
   // 「ミニ立ち絵」）。差し替える・消すの2つだけで、覆いの濃さのつまみは背景にだけ要らない。
   it.each(IMAGE_FIELDS)(
     "$label が無いパックでは、点線の枠と「$blankText」を出し、消す口は出さない",
-    ({ label, blankSelector, blankText, alt }) => {
+    ({ label, blankSelector, blankText }) => {
       renderCharacterEdit(FIXTURE_CHARACTER)
 
       expect(document.querySelectorAll(blankSelector)).toHaveLength(1)
       expect(screen.getByText(blankText)).toBeDefined()
       expect(screen.getByLabelText(`${label}を差し替える`)).toBeDefined()
-      expect(screen.queryByAltText(alt)).toBeNull()
+      expect(screen.queryByAltText(label)).toBeNull()
       expect(screen.queryByRole("button", { name: `${label}を消す` })).toBeNull()
     },
   )
 
   it.each(IMAGE_FIELDS)(
-    "$label があるパックでは、いまの画像を小さく出して消す口も出す",
-    ({ label, alt, url, present }) => {
+    "$label があるパックでは、いまの画像を小さく出して消す口も出し、「$blankText」は出さない",
+    ({ label, blankText, url, present }) => {
       renderCharacterEdit({ ...FIXTURE_CHARACTER, ...present(url) })
 
       expect(
-        typedElement(screen.getByAltText(alt), HTMLImageElement, `${alt}の画像`).getAttribute(
+        typedElement(screen.getByAltText(label), HTMLImageElement, `${label}の画像`).getAttribute(
           "src",
         ),
       ).toBe(url)
       expect(screen.getByRole("button", { name: `${label}を消す` })).toBeDefined()
+      expect(screen.queryByText(blankText)).toBeNull()
     },
   )
 
@@ -361,7 +358,7 @@ describe("CharacterEdit", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "ミニ立ち絵を拡大" }))
 
-    expect(screen.getAllByAltText("いまのミニ立ち絵")).toHaveLength(2)
+    expect(screen.getAllByAltText("ミニ立ち絵")).toHaveLength(2)
   })
 
   it("画面から変えられないパックでは、ミニ立ち絵の差し替える・消すが押せない", () => {

@@ -118,15 +118,16 @@ export type ChatAccentResetModel =
   | { readonly kind: "shown"; readonly onClick: () => void }
 
 /**
- * 画像1枚の行（顔・ミニ立ち絵・背景）。字（`label`）は有無どちらでも出す。
- * `kind` は縮図と空の枠の見た目を選び、`subject` は読み上げの名前の頭になる。
+ * 画像1枚の行（顔・ミニ立ち絵・背景）。字（`note`）は画像が無いときだけ出す。
+ * `kind` は縮図と空の枠の見た目を選び、`subject` は読み上げの名前の頭と縮図の代替テキストになる。
  */
 export type ImageFieldModel = {
   readonly kind: "face" | "mini" | "background"
   readonly subject: string
   readonly accept: string
-  readonly image: { readonly kind: "absent" } | { readonly kind: "present"; readonly url: string }
-  readonly label: string
+  readonly image:
+    | { readonly kind: "absent"; readonly note: string }
+    | { readonly kind: "present"; readonly url: string }
   readonly rejection: ImageRejectionNoteModel
   readonly onPick: (input: HTMLInputElement) => void
   readonly onClear: () => void
