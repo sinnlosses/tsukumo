@@ -55,7 +55,8 @@ export const REPORT_FIELD_CARD_NOTES = {
     "結論の下に総括行と、落ちた・確かめていない項目の行で描かれ、通った項目は畳む。" +
     "結果の数は figure に、打ったコマンドは command に分ける。" +
     "label・figure・detail・howToVerify は素の文字で描かれる。" +
-    "supports には、その行が裏づける節（Section）の id を並べる。",
+    "supports には、その行が裏づける節（Section）の id を並べる。" +
+    "完了条件でない計測値の目標未達を ng にすると、finished が差し戻されて outcome が stopped になり、進み具合の見出しが「止めました」、次の一手が再開の依頼になる。",
   sources:
     "id は英小文字か数字で始まる16字までで、s1 から振る。本文は主張の直後に {{cite: s1}}、複数は {{cite: s1 s2}} と指す。" +
     `置ける欄は ${CITABLE_FIELDS_PHRASE} で、結論・見出し・keyFigures・checks・favor には置かない。` +
