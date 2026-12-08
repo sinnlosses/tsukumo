@@ -154,7 +154,7 @@ export const claimsBlockSchema = z
               question: partCardNote(omittable(inlineText, ""), "この所見が答える問いの1文"),
               source: partCardNote(
                 omittable(inlineText, ""),
-                "出どころ（path:line・URL・{{cite: …}}）。問いを持つ確定の項目は必須",
+                "出どころ（path:line・URL・{{cite: …}}）。Report.sources の出典は id を素で書かず {{cite: id}} で指す。問いを持つ確定の項目は必須",
               ),
             })
             .refine(hasRequiredHowToVerify, {
