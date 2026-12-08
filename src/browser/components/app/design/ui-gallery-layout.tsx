@@ -1,6 +1,6 @@
 // 見本帳の `ui/` の節のうち、配置（Stack・HStack）・アイコン・読み込み中（Skeleton・Spinner・TypingDots）・パンくずの部品。
 
-import type { ReactElement, ReactNode } from "react"
+import { useRef, type ReactElement, type ReactNode } from "react"
 
 import { BreadcrumbTrail } from "../../ui/breadcrumb-trail/breadcrumb-trail.tsx"
 import { HStack } from "../../ui/h-stack/h-stack.tsx"
@@ -21,6 +21,7 @@ import {
   UploadIcon,
   WorkIcon,
 } from "../../ui/icon/icon.tsx"
+import { SideSheetFrame } from "../../ui/side-sheet-frame/side-sheet-frame.tsx"
 import { Skeleton } from "../../ui/skeleton/skeleton.tsx"
 import { Spinner } from "../../ui/spinner/spinner.tsx"
 import { Stack } from "../../ui/stack/stack.tsx"
@@ -126,11 +127,40 @@ export function LayoutGroups(): ReactElement {
           （この行のほかには何も見えない）
         </Text>
       </Group>
+      <Group title="SideSheetFrame（サイドシートの面の枠）" parts={["side-sheet-frame"]}>
+        <SideSheetFrameSample />
+      </Group>
       <Group title="BreadcrumbTrail（default・supporting）" parts={["breadcrumb-trail"]}>
         <BreadcrumbTrail variant="default" label="見本のパンくず" crumbs={SAMPLE_CRUMBS} />
         <BreadcrumbTrail variant="supporting" label="見本の小さいパンくず" crumbs={SAMPLE_CRUMBS} />
       </Group>
     </>
+  )
+}
+
+function SideSheetFrameSample(): ReactElement {
+  const asideRef = useRef<HTMLElement>(null)
+  return (
+    <div className={styles["design-side-sheet"]}>
+      <SideSheetFrame
+        domId="design-side-sheet"
+        titleId="design-side-sheet-title"
+        asideRef={asideRef}
+        onKeyDown={() => undefined}
+        step={{
+          previousLabel: "前へ",
+          nextLabel: "次へ",
+          canPrevious: false,
+          canNext: true,
+          onStep: () => undefined,
+        }}
+        onClose={() => undefined}
+      >
+        <Text element="p" size="body" tone="ink" weight="normal" className="">
+          <span id="design-side-sheet-title">面の中身（架空の短い文）</span>
+        </Text>
+      </SideSheetFrame>
+    </div>
   )
 }
 
