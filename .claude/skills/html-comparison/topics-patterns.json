@@ -1,6 +1,7 @@
 [
   {
     "id": "p-change",
+    "task": { "id": "T-304", "outcome": "finished" },
     "request": "架空の設定画面で、保存ボタンの位置と未保存の警告を直した作業の報告を書いて。",
     "facts": "材料（すべて架空）: 変更前は保存ボタンが設定画面の下端にあり、1366×768 の画面では 240px スクロールしないと見えなかった。未保存のまま別の画面へ移ると、入力が黙って消えていた（先月の問い合わせ 14 件）。変更後は保存ボタンを画面右上の見出しの行に固定し、未保存のまま移ろうとすると「保存せずに移動しますか？」の確認を出す。変えたファイルは src/settings/settings-page.tsx・src/settings/unsaved-guard.ts・src/settings/settings-page.css の 3 つ。CSS の差分は `.save-bar { position: static; }` を `.save-bar { position: sticky; top: 0; }` に替えたもの。単体テストは 412 件から 418 件に増えて全部通った。1366×768 と 390×844 で目視し、どちらもスクロールせずに保存ボタンが見えた。確認のダイアログの文言はまだ文書担当の確認を受けていない。"
   },
@@ -36,6 +37,7 @@
   },
   {
     "id": "p-halt",
+    "task": { "id": "T-305", "outcome": "stopped" },
     "request": "架空のデータ移行の作業が途中で止まったので、状況と再開に要ることを報告して。",
     "facts": "材料（すべて架空）: 移行は 5 段（orders → items → users → payments → 索引の作り直し）で、3 段目の users の途中で止まった。原因は移行先の DB の容量の上限 50GB に達したこと（残り 0.2GB、エラーは disk quota exceeded）。残したもの: 1 段目の orders 120 万行、2 段目の items 380 万行は移行済みで、件数の照合も通った。戻したもの: 3 段目の途中まで入った users 42 万行は削除して、移行先を 3 段目の前の状態に戻した。再開に要ること: 移行先の容量を 80GB 以上に上げる（管理者の承認が要る）。4 段目の payments に要る容量の見積もりは 18GB だが、確かめていない。"
   },
@@ -46,6 +48,7 @@
   },
   {
     "id": "structure-deps",
+    "task": { "id": "T-303", "outcome": "finished" },
     "request": "架空の通知まわりの依存を整理した報告を書いて。前と後が分かるように。",
     "facts": "材料（すべて架空）: 前は api・batch・admin の3つが mailer・push・template へそれぞれ直に依存し、template から notify へ戻る循環があった（依存の矢印は 9 本）。後は api・batch・admin が notify だけに依存し、notify が mailer・push・template を呼ぶ形にした（矢印は 6 本、循環なし）。変えたファイルは 7 つ。単体テスト 230 件が通った。admin の古い送り口 1 つは来月まで残す。"
   },

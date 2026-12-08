@@ -93,7 +93,7 @@ describe("measureTrialRun（レポート）", () => {
 
     expect(measure).toMatchObject({
       kind: "measured",
-      verdicts: ["rejected:missing-sessionRemaining"],
+      verdicts: ["rejected:missing-sessionRemaining+missing-waitingLine"],
       metric: {
         wagoVerbCount: 1,
         sahenCount: 1,

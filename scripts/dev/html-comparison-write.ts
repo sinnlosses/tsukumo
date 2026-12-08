@@ -17,8 +17,8 @@ import {
   extractHtml,
   htmlSystemPrompt,
   judgeReport,
+  type OnceRejectionStage,
   parseTopics,
-  type RejectionStage,
   reportScene,
   reportSystemPrompt,
   sessionIndexFor,
@@ -104,7 +104,7 @@ async function writeReport(file: string, topic: ComparisonTopic, writer: Writer)
   const request = writerRequest(topic)
   let outputs: readonly string[] = []
   let rejections: ReportRecord["rejections"] = []
-  let spent: ReadonlySet<RejectionStage> = new Set()
+  let spent: ReadonlySet<OnceRejectionStage> = new Set()
   let user = request
   for (let call = 1; call <= MAX_REPORT_CALLS; call += 1) {
     const reply = await askPlainClaude(writer, system, user)
@@ -121,7 +121,7 @@ async function writeReport(file: string, topic: ComparisonTopic, writer: Writer)
       return
     }
     rejections = [...rejections, { stage: judged.stage, codes: [...judged.codes] }]
-    spent = judged.stage === "schema" ? spent : new Set([...spent, judged.stage])
+    spent = judged.spent
     user = [
       request,
       "前回の出力:",

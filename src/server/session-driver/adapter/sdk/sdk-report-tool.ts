@@ -24,6 +24,7 @@ import {
   REPORT_TOOL_DESCRIPTION,
 } from "../../../report/core/prompt/report-tool.ts"
 import { hasReportField, reportRootOf } from "../../../report/core/review/report-inheritance.ts"
+import type { ReportDraft } from "../../../report/core/rules/draft.ts"
 import { REPORT_CHANGED_FIELDS_ONLY_TEXT } from "../../../report/core/rules/procedure-rejection.ts"
 import { a2uiStructureFaults, unreferencedOnlyIds } from "../../../report/core/rules/structure.ts"
 import type { CallReview } from "../../core/call-review.ts"
@@ -65,9 +66,7 @@ export function reportTool(
 ) {
   const expressionNames = expressions.map((choice) => choice.name)
   const answer = async (report?: ReportCalledEvent) => {
-    const missing = (
-      report === undefined ? ALL_REQUIRED_REPORT_FIELDS : requiredFieldsOf(report)
-    ).filter((field) => report === undefined || !hasReportField(report, field))
+    const missing = missingReportFields(report)
     if (report === undefined || missing.length > 0) {
       return {
         content: [{ type: "text" as const, text: missingFieldsText(missing) }],
@@ -76,21 +75,9 @@ export function reportTool(
     }
     const { components } = staticReportComponents(report.components)
     const fileContents = await readLeafComponentFiles(cwd, sectionLeaves(reportOutline(components)))
-    const verdict = review.judgeReport({
-      conclusion: report.conclusion,
-      conclusionSentenceChars: report.conclusionSentenceChars,
-      keyFigures: report.keyFigures,
-      components,
-      favor: report.favor,
-      checks: report.checks,
-      fileContents,
-      task: report.task,
-      workPlanClosing: report.workPlanClosing,
-      figurePreference,
-      speechTexts: [report.closing, report.waitingLine].flatMap((speech) =>
-        speech.kind === "speech" ? [speech.text] : [],
-      ),
-    })
+    const verdict = review.judgeReport(
+      reportDraftOf(report, { components, fileContents, figurePreference }),
+    )
     if (verdict.kind === "rejected") {
       return { content: [{ type: "text" as const, text: verdict.text }], isError: true }
     }
@@ -142,48 +129,40 @@ export function reportTool(
   )
 }
 
-/**
- * 組んだ値で省けない欄。モデルに渡す schema ではどれも任意で、省いた欄は差し戻した呼び出しから引き継ぐ。
- * `sessionRemaining` は作業を終えた（`task.outcome` が `finished`）ときだけ省ける。
- * `figure` は省ける（省くと図なしとして描かれる）。
- * `waitingLine` を省けないのは、省くと待ちの吹き出しがレポートの中身を知らない控えの行になるため。
- */
-const ALL_REQUIRED_REPORT_FIELDS = [
-  "conclusion",
-  "sessionRemaining",
-  "closing",
-  "waitingLine",
-] as const satisfies readonly ReportArgumentField[]
-
-function requiredFieldsOf(report: { readonly task: ReportTask }): readonly ReportArgumentField[] {
-  const finished = report.task.kind === "task" && report.task.outcome === "finished"
-  return finished
-    ? ALL_REQUIRED_REPORT_FIELDS.filter((field) => field !== "sessionRemaining")
-    : ALL_REQUIRED_REPORT_FIELDS
+/** 組んだ値に無い省けない欄。組めなかった（`report` が無い）ときは省けない欄の全部。 */
+export function missingReportFields(report?: ReportCalledEvent): readonly ReportArgumentField[] {
+  return report === undefined
+    ? ALL_REQUIRED_REPORT_FIELDS
+    : requiredFieldsOf(report).filter((field) => !hasReportField(report, field))
 }
 
-/** handler で組む `report` のイベントの id。土台で埋めるだけで、預かりの突き合わせには使わない。 */
-function handlerToolUseId(): ToolUseId {
-  const id = "report-handler"
-  if (!isToolUseId(id)) {
-    throw new Error(`handler の呼び出しの ID が綴りの規則に通らない: ${id}`)
+/** 組んだ値を記法の条の入力にする。 */
+export function reportDraftOf(
+  report: ReportCalledEvent,
+  judged: Pick<ReportDraft, "components" | "fileContents" | "figurePreference">,
+): ReportDraft {
+  return {
+    conclusion: report.conclusion,
+    conclusionSentenceChars: report.conclusionSentenceChars,
+    keyFigures: report.keyFigures,
+    components: judged.components,
+    favor: report.favor,
+    checks: report.checks,
+    fileContents: judged.fileContents,
+    task: report.task,
+    workPlanClosing: report.workPlanClosing,
+    figurePreference: judged.figurePreference,
+    speechTexts: [report.closing, report.waitingLine].flatMap((speech) =>
+      speech.kind === "speech" ? [speech.text] : [],
+    ),
   }
-  return id
-}
-
-/** 省けない欄が組んだ値に無いときの戻り値。欄の名前だけを載せ、モデルが書いた本文は写さない。 */
-function missingFieldsText(missing: readonly ReportArgumentField[]): string {
-  return (
-    `Input validation error: ${REPORT_TOOL_NAME} に省けない欄が無い（渡さず、引き継ぐ差し戻しも無い）: ${missing.join(", ")}\n` +
-    REPORT_CHANGED_FIELDS_ONLY_TEXT
-  )
 }
 
 /**
  * モデルに渡す引数の形。`Report` の欄に説明を付け、締めのセリフと待ちの一言だけ、表情を選べる名前に絞る。
  * 結論の説明は `Report` の部品の定義が持つ。セリフの長さは欄の説明が言うので、`text` には説明を付けない。
  */
-function a2uiInputShape(
+export function a2uiInputShape(
   expressions: readonly ExpressionChoice[],
   figurePreference: FigurePreference,
 ) {
@@ -224,6 +203,43 @@ function a2uiInputShape(
       .min(1)
       .describe(REPORT_A2UI_COMPONENTS_DESCRIPTION),
   }
+}
+
+/**
+ * 組んだ値で省けない欄。モデルに渡す schema ではどれも任意で、省いた欄は差し戻した呼び出しから引き継ぐ。
+ * `sessionRemaining` は作業を終えた（`task.outcome` が `finished`）ときだけ省ける。
+ * `figure` は省ける（省くと図なしとして描かれる）。
+ * `waitingLine` を省けないのは、省くと待ちの吹き出しがレポートの中身を知らない控えの行になるため。
+ */
+const ALL_REQUIRED_REPORT_FIELDS = [
+  "conclusion",
+  "sessionRemaining",
+  "closing",
+  "waitingLine",
+] as const satisfies readonly ReportArgumentField[]
+
+function requiredFieldsOf(report: { readonly task: ReportTask }): readonly ReportArgumentField[] {
+  const finished = report.task.kind === "task" && report.task.outcome === "finished"
+  return finished
+    ? ALL_REQUIRED_REPORT_FIELDS.filter((field) => field !== "sessionRemaining")
+    : ALL_REQUIRED_REPORT_FIELDS
+}
+
+/** handler で組む `report` のイベントの id。土台で埋めるだけで、預かりの突き合わせには使わない。 */
+function handlerToolUseId(): ToolUseId {
+  const id = "report-handler"
+  if (!isToolUseId(id)) {
+    throw new Error(`handler の呼び出しの ID が綴りの規則に通らない: ${id}`)
+  }
+  return id
+}
+
+/** 省けない欄が組んだ値に無いときの戻り値。欄の名前だけを載せ、モデルが書いた本文は写さない。 */
+function missingFieldsText(missing: readonly ReportArgumentField[]): string {
+  return (
+    `Input validation error: ${REPORT_TOOL_NAME} に省けない欄が無い（渡さず、引き継ぐ差し戻しも無い）: ${missing.join(", ")}\n` +
+    REPORT_CHANGED_FIELDS_ONLY_TEXT
+  )
 }
 
 /** ツールの結果の `_meta` に true で載せると、Claude Code がそこでターンを閉じるキー。 */
