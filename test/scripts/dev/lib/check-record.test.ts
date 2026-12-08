@@ -18,10 +18,10 @@ import { e2eStage, type Stage } from "../../../../scripts/dev/lib/check-stage.ts
 const TREE = "tree-a"
 
 const STAGES: readonly Stage[] = [
-  { name: "typecheck", args: [], heavy: false },
-  { name: "lint", args: [], heavy: false },
-  { name: "format:check", args: [], heavy: false },
-  { name: "test", args: ["--related", "src/cli.ts"], heavy: true },
+  { name: "typecheck", args: [], heavy: false, loadsTypeProgram: true },
+  { name: "lint", args: [], heavy: false, loadsTypeProgram: true },
+  { name: "format:check", args: [], heavy: false, loadsTypeProgram: false },
+  { name: "test", args: ["--related", "src/cli.ts"], heavy: true, loadsTypeProgram: false },
   e2eStage(["test/e2e/a.test.ts", "test/e2e/b.test.ts"]),
 ]
 
@@ -114,6 +114,7 @@ describe("planRerun と nextRecord", () => {
         name: "test:e2e",
         args: ["test/e2e/a.test.ts", "test/e2e/b.test.ts", "--max-failures=3", "--last-failed"],
         heavy: true,
+        loadsTypeProgram: false,
       },
     ])
     expect(second.notices).toEqual([
@@ -137,7 +138,12 @@ describe("planRerun と nextRecord", () => {
     const first = recordAfter(EMPTY_CHECK_RECORD, ALL_PASSED)
     const changed: readonly Stage[] = [
       ...STAGES.slice(0, 3),
-      { name: "test", args: ["--related", "src/cli.ts", "src/server.ts"], heavy: true },
+      {
+        name: "test",
+        args: ["--related", "src/cli.ts", "src/server.ts"],
+        heavy: true,
+        loadsTypeProgram: false,
+      },
       e2eStage([]),
     ]
     expect(runStages(planRerun(changed, first, TREE)).map((stage) => stage.name)).toEqual([

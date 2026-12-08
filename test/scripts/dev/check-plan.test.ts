@@ -11,6 +11,7 @@ import { collectChangedPaths } from "../../../scripts/dev/lib/changed-path-repos
 import {
   DOCUMENT_CHECK_TEST_PATHS,
   e2eStage,
+  groupSerialStages,
   planStages,
 } from "../../../scripts/dev/lib/check-stage.ts"
 import { isDocumentOnlyChange, isDocumentPath } from "../../../scripts/dev/lib/document-change.ts"
@@ -56,7 +57,7 @@ describe("E2E の bail", () => {
 })
 
 describe("planStages", () => {
-  const chosenStage = { name: "test:e2e", args: [], heavy: true }
+  const chosenStage = { name: "test:e2e", args: [], heavy: true, loadsTypeProgram: false }
   const choose = () => [chosenStage]
 
   test("文書だけの変更は E2E を選ばず、format:check・token-limit と文書の検査だけ", () => {
@@ -68,9 +69,14 @@ describe("planStages", () => {
       false,
     )
     expect(plan.stages).toEqual([
-      { name: "format:check", args: [], heavy: false },
-      { name: "token-limit", args: [], heavy: false },
-      { name: "test:document", args: DOCUMENT_CHECK_TEST_PATHS, heavy: false },
+      { name: "format:check", args: [], heavy: false, loadsTypeProgram: false },
+      { name: "token-limit", args: [], heavy: false, loadsTypeProgram: false },
+      {
+        name: "test:document",
+        args: DOCUMENT_CHECK_TEST_PATHS,
+        heavy: false,
+        loadsTypeProgram: false,
+      },
     ])
     expect(DOCUMENT_CHECK_TEST_PATHS).toEqual(["test/document/", "test/scripts/document/"])
   })
@@ -139,6 +145,65 @@ describe("planStages", () => {
       expect(existsSync(directory)).toBe(true)
       expect(readdirSync(directory).some((name) => name.endsWith(".test.ts"))).toBe(true)
     }
+  })
+})
+
+describe("groupSerialStages", () => {
+  const fullStages = planStages([], () => [e2eStage([])], false).stages
+
+  function groupNames(groups: ReturnType<typeof groupSerialStages>) {
+    return groups.map((group) => group.map((stage) => stage.name))
+  }
+
+  test("型のプログラムを読む typecheck・lint を1組にし、ほかは1フェーズずつの組にする", () => {
+    expect(groupNames(groupSerialStages(fullStages))).toEqual([
+      ["typecheck", "lint"],
+      ["architecture-map"],
+      ["format:check"],
+      ["token-limit"],
+      ["test"],
+      ["test:e2e"],
+    ])
+  })
+
+  test("文書だけの変更のフェーズは全部1フェーズずつの組", () => {
+    const documentStages = planStages(
+      ["docs/workflow.md"],
+      () => {
+        throw new Error("E2E は選ばない")
+      },
+      false,
+    ).stages
+    expect(groupNames(groupSerialStages(documentStages))).toEqual([
+      ["format:check"],
+      ["token-limit"],
+      ["test:document"],
+    ])
+  })
+
+  test("型のプログラムを読むフェーズが lint だけなら、lint の組が先頭", () => {
+    expect(groupNames(groupSerialStages(fullStages.slice(1)))).toEqual([
+      ["lint"],
+      ["architecture-map"],
+      ["format:check"],
+      ["token-limit"],
+      ["test"],
+      ["test:e2e"],
+    ])
+  })
+
+  test("離れて並んだ型のフェーズは最初の位置に集まり、平らに戻すと入力のフェーズが欠けず重ならない", () => {
+    const scattered = [
+      ...fullStages.filter((stage) => stage.name !== "lint"),
+      ...fullStages.filter((stage) => stage.name === "lint"),
+    ]
+    const groups = groupSerialStages(scattered)
+    expect(groupNames(groups)[0]).toEqual(["typecheck", "lint"])
+    const flattened = groups.flat()
+    expect(flattened).toHaveLength(scattered.length)
+    expect(flattened.map((stage) => stage.name).toSorted()).toEqual(
+      scattered.map((stage) => stage.name).toSorted(),
+    )
   })
 })
 

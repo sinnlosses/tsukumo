@@ -1,6 +1,6 @@
 // `pnpm run check` の入口。`test:e2e` は変えたファイルから選んだ E2E のファイルだけを流し
 // （選び方は `selectE2eFiles`）、何を選んだかを1行で出す。
-// 軽いフェーズと重いフェーズ（`test`・`test:e2e`）は全部同時に起こす。
+// 型のプログラムを読む `typecheck`・`lint` はこの順に直列に走らせ、ほかのフェーズとその組は同時に起こす。
 // フェーズが落ちたら止めるのは走っている重いフェーズだけで、軽いフェーズは最後まで走らせる。
 // 出力はフェーズごとに溜め、全フェーズが終わってからフェーズの順に出し、落ちたフェーズは最後の行で名指しする。
 // そのあとに、計画のフェーズごとの `STAGE<TAB><フェーズ名><TAB><値>` の行をフェーズの順に出す（`tw verify` が読む）。
@@ -28,6 +28,8 @@ import { availableParallelism, tmpdir } from "node:os"
 import { join } from "node:path"
 import process from "node:process"
 import { parseArgs } from "node:util"
+
+import { sortBy } from "remeda"
 
 import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
@@ -60,7 +62,13 @@ import {
   type StageRunResult,
 } from "./lib/check-record.ts"
 import { countRunning, registerRunning, runningDirectory } from "./lib/check-running.ts"
-import { e2eStage, FULL_STAGE_NAMES, planStages, type Stage } from "./lib/check-stage.ts"
+import {
+  e2eStage,
+  FULL_STAGE_NAMES,
+  groupSerialStages,
+  planStages,
+  type Stage,
+} from "./lib/check-stage.ts"
 import {
   DEFAULT_EXCLUSION_OPTIONS,
   e2eExclusionDirectory,
@@ -204,9 +212,9 @@ type RunningStage = {
 }
 
 async function runConcurrently(stages: readonly Stage[]): Promise<readonly BufferedResult[]> {
-  const running = stages.map((stage) => startStage(stage))
+  const running = groupSerialStages(stages).flatMap((group) => startInSeries(group))
   const finished: BufferedResult[] = []
-  const results = await Promise.all(
+  const settled = await Promise.all(
     running.map(async (run) => {
       const result = await run.result
       finished.push(result)
@@ -215,6 +223,9 @@ async function runConcurrently(stages: readonly Stage[]): Promise<readonly Buffe
       }
       return result
     }),
+  )
+  const results = sortBy(settled, (result) =>
+    stages.findIndex((stage) => stage.name === result.name),
   )
   for (const result of results) {
     process.stdout.write(result.output)
@@ -229,9 +240,13 @@ async function runConcurrently(stages: readonly Stage[]): Promise<readonly Buffe
   return results
 }
 
-function startStage(stage: Stage): RunningStage {
-  const control = createStopControl()
-  return { heavy: stage.heavy, result: runLockedIfFullE2e(stage, control), stop: control.stop }
+function startInSeries(group: readonly Stage[]): readonly RunningStage[] {
+  return group.reduce<readonly RunningStage[]>((started, stage) => {
+    const control = createStopControl()
+    const previous: Promise<unknown> = started.at(-1)?.result ?? Promise.resolve()
+    const result = previous.then(() => runLockedIfFullE2e(stage, control))
+    return [...started, { heavy: stage.heavy, result, stop: control.stop }]
+  }, [])
 }
 
 type StopControl = {
