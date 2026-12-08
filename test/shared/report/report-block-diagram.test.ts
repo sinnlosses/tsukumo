@@ -6,6 +6,56 @@ import {
   parseLeafComponents,
 } from "../../../src/shared/report/report-block.ts"
 
+describe("samples の塊", () => {
+  const valuesOf = (count: number) => Array.from({ length: count }, (_, index) => index + 1)
+  const base = {
+    kind: "samples",
+    title: "架空の計測",
+    values: valuesOf(10),
+    unit: "秒",
+    label: "架空の待ち時間",
+  }
+  const samples = (fields: Readonly<Record<string, unknown>>): unknown => ({ ...base, ...fields })
+  const read = (fields: Readonly<Record<string, unknown>>) => ({
+    ...base,
+    axis: "value",
+    target: [],
+    fold: "",
+    aside: "",
+    ...fields,
+  })
+  const goal = { value: 1, label: "目標" }
+  const previous = { value: 2, label: "前回" }
+
+  it("3 件と 60 件の値を受け、軸を省くと値の軸・目標を省くと空の並びとして読む", () => {
+    expect(
+      parseLeafComponents([samples({ values: valuesOf(3) }), samples({ values: valuesOf(60) })]),
+    ).toEqual([read({ values: valuesOf(3) }), read({ values: valuesOf(60) })])
+  })
+
+  it("1本の目標の object は1件の並びとして読み、2本の並びと測った順の軸はそのまま読む", () => {
+    expect(
+      parseLeafComponents([
+        samples({ target: goal }),
+        samples({ axis: "order", target: [goal, previous] }),
+      ]),
+    ).toEqual([read({ target: [goal] }), read({ axis: "order", target: [goal, previous] })])
+  })
+
+  it.each([
+    ["値が 2 件", samples({ values: valuesOf(2) })],
+    ["値が 61 件", samples({ values: valuesOf(61) })],
+    ["単位の欠けた形", omit(base, ["unit"])],
+    ["軸の名前の欠けた形", omit(base, ["label"])],
+    ["空白だけの単位", samples({ unit: "  " })],
+    ["空白だけの目標の線の名前", samples({ target: { value: 1, label: " " } })],
+    ["語彙の外の軸", samples({ axis: "time" })],
+    ["3 本の目標の線", samples({ target: [goal, previous, goal] })],
+  ])("%s の塊は落とす", (_, block) => {
+    expect(parseLeafComponents([block])).toEqual([])
+  })
+})
+
 describe("taskGraph の塊", () => {
   const graph = {
     kind: "taskGraph",

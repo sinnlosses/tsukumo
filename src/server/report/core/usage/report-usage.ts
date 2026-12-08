@@ -165,6 +165,8 @@ const IMAGE_FILE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".gif
  * - compareRegion: 見比べの部品（`compare`）の画像の側の `region`
  * - claimsQuestion: `claims` の項目の `question`
  * - claimsSource: `claims` の項目の `source`
+ * - samplesOrderAxis: `samples` の `axis` が `order`
+ * - samplesSecondTarget: `samples` の `target` が2本
  */
 export const LEAF_COMPONENT_FIELDS = [
   "tableChange",
@@ -181,6 +183,8 @@ export const LEAF_COMPONENT_FIELDS = [
   "compareRegion",
   "claimsQuestion",
   "claimsSource",
+  "samplesOrderAxis",
+  "samplesSecondTarget",
 ] as const satisfies readonly string[]
 
 export type LeafComponentField = (typeof LEAF_COMPONENT_FIELDS)[number]
@@ -441,5 +445,9 @@ function hasField(leaf: ReportOutlineLeaf, field: LeafComponentField): boolean {
       return leaf.component === "Claims" && leaf.items.some(hasClaimQuestion)
     case "claimsSource":
       return leaf.component === "Claims" && leaf.items.some((item) => item.source.trim() !== "")
+    case "samplesOrderAxis":
+      return leaf.component === "Samples" && leaf.axis === "order"
+    case "samplesSecondTarget":
+      return leaf.component === "Samples" && leaf.target.length === 2
   }
 }

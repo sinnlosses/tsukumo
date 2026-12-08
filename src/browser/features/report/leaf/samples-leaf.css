@@ -1,11 +1,21 @@
 /* 計測値の分布。字の大きさは包みの Text から継ぎ、色は灰と強調の 1 色だけ。
-   中央値と目標の線は、色に加えて実線と破線・ラベルの太さでも見分ける。 */
+   中央値と2本の目標の線は、色に加えて実線・破線・点線とラベルの太さでも見分ける。 */
 /* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
 [data-report-region] .samples {
   inline-size: 100%;
 }
 [data-report-region] .samples-plot {
   display: block;
+  overflow: visible;
+}
+/* 測った順の軸は、目盛りの字と線の名前の列を字の幅で取り、点の面だけを残りの幅に伸ばす。 */
+[data-report-region] .samples-order {
+  display: flex;
+}
+[data-report-region] .samples-order-plot {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
   overflow: visible;
 }
 [data-report-region] .samples-axis {
@@ -30,6 +40,12 @@
   stroke: var(--ink-soft);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
+}
+[data-report-region] .samples-second-target {
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-dasharray: 0.5 4;
+  stroke-linecap: round;
 }
 [data-report-region] .samples-target-label {
   fill: var(--ink-soft);

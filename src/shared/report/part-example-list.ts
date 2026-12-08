@@ -294,6 +294,25 @@ const LEAF_EXAMPLES = mapValues(LEAF_COMPONENT_KINDS, (kind, component) => [
 /** 部品の名前ごとの `components` の例。根と節と配置の部品は、子の ID が例の中で閉じるように内容部品を添える。 */
 export const PART_EXAMPLES = {
   ...LEAF_EXAMPLES,
+  Samples: [
+    ...LEAF_EXAMPLES.Samples,
+    {
+      id: "p2",
+      component: "Samples",
+      title: "架空の検索の応答は 20 回のうち 5・12・18 回目だけ 300 ms を超えた",
+      values: [
+        182, 176, 190, 185, 320, 179, 188, 183, 177, 186, 181, 335, 184, 178, 189, 180, 187, 310,
+        183, 179,
+      ],
+      unit: "ms",
+      label: "応答時間",
+      axis: "order",
+      target: [
+        { value: 200, label: "目標" },
+        { value: 180, label: "前回" },
+      ],
+    },
+  ],
   Report: [
     {
       id: "root",

@@ -250,60 +250,6 @@ describe("parseLeafComponents", () => {
     })
   })
 
-  describe("samples の塊", () => {
-    const valuesOf = (count: number) => Array.from({ length: count }, (_, index) => index + 1)
-    const base = {
-      kind: "samples",
-      title: "架空の計測",
-      values: valuesOf(10),
-      unit: "秒",
-      label: "架空の待ち時間",
-    }
-    const samples = (fields: Readonly<Record<string, unknown>>): unknown => ({ ...base, ...fields })
-
-    it("3 件と 60 件の値を受け、目標を省いた形も通す", () => {
-      const target = { value: 1, label: "目標" }
-
-      expect(
-        parseLeafComponents([
-          samples({ values: valuesOf(3), target }),
-          samples({ values: valuesOf(60) }),
-        ]),
-      ).toEqual([
-        {
-          kind: "samples",
-          title: "架空の計測",
-          values: valuesOf(3),
-          unit: "秒",
-          label: "架空の待ち時間",
-          target,
-          fold: "",
-          aside: "",
-        },
-        {
-          kind: "samples",
-          title: "架空の計測",
-          values: valuesOf(60),
-          unit: "秒",
-          label: "架空の待ち時間",
-          fold: "",
-          aside: "",
-        },
-      ])
-    })
-
-    it.each([
-      ["値が 2 件", samples({ values: valuesOf(2) })],
-      ["値が 61 件", samples({ values: valuesOf(61) })],
-      ["単位の欠けた形", omit(base, ["unit"])],
-      ["軸の名前の欠けた形", omit(base, ["label"])],
-      ["空白だけの単位", samples({ unit: "  " })],
-      ["空白だけの目標の線の名前", samples({ target: { value: 1, label: " " } })],
-    ])("%s の塊は落とす", (_, block) => {
-      expect(parseLeafComponents([block])).toEqual([])
-    })
-  })
-
   it("mermaid と chart の塊は省いた title を空文字で補う", () => {
     const mermaid = { kind: "mermaid", source: "sequenceDiagram\n  A ->> B: x" }
     const chart = {

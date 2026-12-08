@@ -10,12 +10,12 @@ const ENTRIES = Object.entries(REPORT_COMPONENT_SCHEMAS)
 const NAMES = ENTRIES.map(([name]) => name)
 
 describe("partCardOf", () => {
-  it.each(ENTRIES)("%s の例は、その部品の schema を通る", (name, schema) => {
+  it.each(ENTRIES)("%s の例は、その部品を含み、どれもその部品の schema を通る", (name, schema) => {
     const example = examplesIn(cardText(name))
 
     const own = example.filter((part) => part.component === name)
-    expect(own).toHaveLength(1)
-    expect(schema.safeParse(own[0]).success).toBe(true)
+    expect(own.length).toBeGreaterThan(0)
+    expect(own.filter((part) => !schema.safeParse(part).success)).toEqual([])
   })
 
   it.each(ENTRIES)(

@@ -217,6 +217,18 @@ describe("reportUsageEntryOf", () => {
     })
     const plain = { kind: "image", path: "架空/a.png" } as const
     const framed = { ...plain, region }
+    const line = { value: 1, label: "架空の線" }
+    const samples = (axis: "value" | "order", target: readonly (typeof line)[]): LeafComponent => ({
+      kind: "samples",
+      title: "架空の計測",
+      values: [1, 2, 3],
+      unit: "秒",
+      label: "架空の時間",
+      axis,
+      target: [...target],
+      fold: "",
+      aside: "",
+    })
 
     it.each([
       ["compareRegion（前の側）", compareFigure(framed, plain), ["compareRegion"]],
@@ -241,6 +253,9 @@ describe("reportUsageEntryOf", () => {
       ["codeMarks（marks なし）", code([]), []],
       ["blockAside", text("架空の出典"), ["blockAside"]],
       ["blockAside（空白だけ）", text(" "), []],
+      ["samplesOrderAxis", samples("order", [line]), ["samplesOrderAxis"]],
+      ["samplesSecondTarget", samples("value", [line, line]), ["samplesSecondTarget"]],
+      ["samples（値の軸・線 1 本）", samples("value", [line]), []],
     ] as const)("%s の欄", (_, block, expected) => {
       expect(usageEntryOfBlocks([block]).blockFields).toEqual(expected)
     })

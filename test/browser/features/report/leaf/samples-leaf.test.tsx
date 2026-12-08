@@ -1,4 +1,5 @@
 import { cleanup, within } from "@testing-library/react"
+import { sortBy } from "remeda"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
@@ -17,7 +18,9 @@ type SamplesPart = Extract<A2uiReportComponent, { readonly component: "Samples" 
 
 const VALUES = [1.6, 1.7, 1.7, 1.8, 1.8, 1.8, 1.9, 2.0, 2.2, 2.6]
 
-function drawn(target?: SamplesPart["target"]) {
+const GOAL = { value: 1, label: "目標" }
+
+function drawn(fields: Partial<Pick<SamplesPart, "values" | "axis" | "target">> = {}) {
   const part: SamplesPart = {
     id: "sa",
     component: "Samples",
@@ -25,9 +28,11 @@ function drawn(target?: SamplesPart["target"]) {
     values: VALUES,
     unit: "秒",
     label: "架空の起動時間",
-    ...(target === undefined ? {} : { target }),
+    axis: "value",
+    target: [],
     fold: "",
     aside: "",
+    ...fields,
   }
   const { container } = renderDirectLeaf(
     part,
@@ -55,7 +60,7 @@ function referenceLines(figure: HTMLElement): readonly SVGLineElement[] {
 
 describe("SamplesLeaf", () => {
   it("値の数だけ点を、軸より上に描く", () => {
-    const { figure } = drawn({ value: 1, label: "目標" })
+    const { figure } = drawn({ target: [GOAL] })
     const circles = [...figure.querySelectorAll("circle")]
 
     expect(circles).toHaveLength(VALUES.length)
@@ -64,14 +69,47 @@ describe("SamplesLeaf", () => {
     }
   })
 
-  it("中央値と目標の線を同じ軸まで引き、値と単位を添えたラベルを付ける", () => {
-    const { figure } = drawn({ value: 1, label: "目標" })
+  it("中央値と2本の目標の線を同じ軸まで引き、値と単位を添えたラベルを付ける", () => {
+    const { figure } = drawn({ target: [GOAL, { value: 2.5, label: "前回" }] })
 
     expect(within(figure).getByText("中央値 1.8 秒")).toBeDefined()
     expect(within(figure).getByText("目標 1.0 秒")).toBeDefined()
+    expect(within(figure).getByText("前回 2.5 秒")).toBeDefined()
     const lines = referenceLines(figure)
-    expect(lines).toHaveLength(2)
-    expect(lines.map((line) => line.getAttribute("y2"))).toEqual([axisY(figure), axisY(figure)])
+    expect(lines).toHaveLength(3)
+    expect(lines.map((line) => line.getAttribute("y2"))).toEqual(
+      Array.from({ length: 3 }, () => axisY(figure)),
+    )
+  })
+
+  it("測った順の軸では、点を測った回の順に左から並べ、中央値と2本の目標の線を横に引く", () => {
+    const values = [180, 320, 178]
+    const { figure } = drawn({
+      values,
+      axis: "order",
+      target: [
+        { value: 200, label: "目標" },
+        { value: 190, label: "前回" },
+      ],
+    })
+    const [highest = 0, ...others] = sortBy([...figure.querySelectorAll("circle")], (circle) =>
+      Number(circle.getAttribute("cy")),
+    ).map((circle) => Number.parseFloat(circle.getAttribute("cx") ?? ""))
+    const lines = [...figure.querySelectorAll("line[data-line]")]
+
+    expect(others).toHaveLength(values.length - 1)
+    expect(highest).toBeGreaterThan(Math.min(...others))
+    expect(highest).toBeLessThan(Math.max(...others))
+    expect(lines.map((line) => line.getAttribute("data-line")).toSorted()).toEqual([
+      "median",
+      "secondTarget",
+      "target",
+    ])
+    for (const line of lines) {
+      expect(line.getAttribute("y1")).toBe(line.getAttribute("y2"))
+    }
+    expect(within(figure).getByText("前回 190 秒")).toBeDefined()
+    expect(within(figure).getByText("測った順（回目）")).toBeDefined()
   })
 
   it("目標を省くと、目標の線とラベルを描かない", () => {
