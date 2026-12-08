@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>やり取り A を置いて B をし、A に戻る — 3案（2026-12-09）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 34px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 12px; max-width: 1720px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #6fe3cd; }
+  b.rec { color: #6fe3cd; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>やり取り A を置いて B をし、A に戻る — 3案</h1>
+<p>土台は今の画面を疑似セッションで撮ったもの（1400×900。会話は架空）。A は「架空の置き場の案を比べる」（移行の確認の途中で止めた）、B は「架空の印の頭文字を中央に寄せる」。場面は <a href="scene.html?form=a-pins">scene.html?form=a-pins|a-return|b-start|b-detour|b-return|c-mark|c-fork</a>。</p>
+
+<section><h2>今<small>B から A へ戻るのに4手。A は時刻順の一覧に埋もれ、昨日より前は ⌘J の中</small></h2>
+  <ul>
+    <li>「＋ 新規」で B を始める → 左の札の「セッション」→ A の行 → 詳細の「切り替える」。戻ると流れは A の最終レポートまで組み直される</li>
+    <li>A がターン中・委譲中のあいだは切り替え自体を断る（起こし直しになるため）。A を動かしたまま B をする道は、tsukumo-grid の別の部屋だけ</li>
+  </ul>
+  <div class="row"><figure><img src="now.png" alt="今の戻り方" /><figcaption>セッション側で A の行を押し、詳細を開いたところ。ここで「切り替える」を押してやっと戻る</figcaption></figure></div></section>
+
+<section><h2>案A ピン留め<small>セッションにピンを挿す。札のセッション側の先頭に「ピン留め」の群を置き、行の右端の口で1手で戻る</small></h2>
+  <ul>
+    <li>ピンは日付で落ちない（今日・昨日の外の 1/11 のセッションも残る）。同じ行を日付の群には重ねて出さない</li>
+    <li>戻ると、ボクが A の残り（最後のレポートの <code>sessionRemaining</code>）を一言で言う。流れには出ていない値なので重複しない</li>
+    <li>挿し忘れると今と同じ。B を始める時点では何も変わらない</li>
+  </ul>
+  <div class="row">
+    <figure><img src="a-pins.png" alt="案A ピン留めの群" /><figcaption>B の最中。ピン留めの行は ↩ で詳細を経ずに切り替える。ほかの行は触れるとピンの口が出る</figcaption></figure>
+    <figure><img src="a-return.png" alt="案A 戻ったところ" /><figcaption>A に戻ったところ。吹き出しが「どこで止めたか」を言う</figcaption></figure>
+  </div></section>
+
+<section><h2>案B 寄り道 <b class="rec">（推奨）</b><small>「A に戻るつもりで B をする」を始める時点で言える口。A は自動でピン留めし、B のあいだ入力欄の上に戻る口が出る</small></h2>
+  <ul>
+    <li>入力欄の「寄り道」から始める。まっさら（新規）か、A の会話の写しから分かれる（SDK の <code>forkSession</code>）かを選ぶ</li>
+    <li>B のあいだ、入力欄の上の帯（今「お願い」の知らせが出る場所）に戻り先と2つの口。「結論を持って戻る」は B の最後のレポートの結論を A の入力欄に札で添える（送るかはきみが決める）</li>
+    <li>ピン留めの群（案A）を土台に含む。寄り道は1段だけ（B からさらに寄り道はしない）</li>
+  </ul>
+  <div class="row">
+    <figure><img src="b-start.png" alt="案B 寄り道を始める" /><figcaption>A で「寄り道」を押したところ。A がターン中・委譲中は押せない</figcaption></figure>
+    <figure><img src="b-detour.png" alt="案B 寄り道中" /><figcaption>B の最中。帯の口から1手で A へ戻る</figcaption></figure>
+    <figure><img src="b-return.png" alt="案B 結論を持って戻ったところ" /><figcaption>「結論を持って戻る」で A に戻ったところ。B の結論が入力欄の札になる</figcaption></figure>
+  </div></section>
+
+<section><h2>案C やり取りのしおり<small>同じセッションの中で、やり取りにしおりを挟む。しおりから再開すると、その時点までの写しで新しいセッションを起こす</small></h2>
+  <ul>
+    <li>「A の話の途中で B を同じセッションでしてしまった」ときに、B を文脈から外して A へ戻る道。SDK の <code>forkSession</code> の <code>upToMessageId</code> で分ける</li>
+    <li>戻るのは会話の文脈だけで、ファイルの変更は戻らない（7〜12件目で変えたコードは残る）。元のセッションは残り、分けるたびに一覧の行が1つ増える</li>
+  </ul>
+  <div class="row">
+    <figure><img src="c-mark.png" alt="案C しおり" /><figcaption>やり取り側の行に挟んだしおりを押したところ</figcaption></figure>
+    <figure><img src="c-fork.png" alt="案C しおりから再開したところ" /><figcaption>6件目の直後から再開したところ。流れの区切りから元のセッションへ行ける</figcaption></figure>
+  </div></section>
+</body>
+</html>

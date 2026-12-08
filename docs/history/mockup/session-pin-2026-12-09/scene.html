@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>セッションのピン留めと寄り道 — 場面</title>
+<!--
+  土台は capture-view の疑似セッションの画（架空の会話・1400×900）。
+  base-a.png は A（置き場の案を比べる）、base-b.png・base-b-sessions.png は B（印の頭文字を直す）、
+  base-many.png は turn-outline-many（やり取り12件）。now.png は今の戻り方をそのまま撮ったもの。
+  ?form=a-pins|a-return|b-start|b-detour|b-return|c-mark|c-fork
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #e9e7ee;
+    --ink-soft: color-mix(in srgb, var(--ink) 74%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 50%, transparent);
+    --line: color-mix(in srgb, var(--ink) 10%, transparent);
+    --panel: rgb(31 30 39 / .92);
+    --panel-solid: rgb(34 33 43);
+    --accent: #6fe3cd;
+    --accent-ink: #10322d;
+    --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+    --accent-line: color-mix(in srgb, var(--accent) 55%, transparent);
+    --warn: #f0b46a;
+    --bubble: rgb(24 52 50 / .94);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1400px; height: 900px; overflow: hidden; position: relative; background: #000 0 0 / 1400px 900px no-repeat;
+    font: 13px/1.5 "Hiragino Sans", system-ui, sans-serif; color: var(--ink); }
+  body[data-base="a"] { --base: url(base-a.png); }
+  body[data-base="b"] { --base: url(base-b.png); }
+  body[data-base="b-sessions"] { --base: url(base-b-sessions.png); }
+  body[data-base="many"] { --base: url(base-many.png); }
+  body { background-image: var(--base); }
+  [data-form] { display: none; }
+  body[data-show="a-pins"] [data-form~="a-pins"],
+  body[data-show="a-return"] [data-form~="a-return"],
+  body[data-show="b-start"] [data-form~="b-start"],
+  body[data-show="b-detour"] [data-form~="b-detour"],
+  body[data-show="b-return"] [data-form~="b-return"],
+  body[data-show="c-mark"] [data-form~="c-mark"],
+  body[data-show="c-fork"] [data-form~="c-fork"] { display: block; }
+
+  /* 今の画の一部を消す: 同じ位置の土台をぼかして重ねる */
+  .wipe { position: absolute; overflow: hidden; left: var(--x); top: var(--y); width: var(--w); height: var(--h); }
+  .wipe::before { content: ""; position: absolute; inset: -60px; background: var(--base) calc(60px - var(--x)) calc(60px - var(--y)) / 1400px 900px no-repeat;
+    filter: blur(28px) brightness(.9); }
+  .wipe.flat::before { filter: none; background: rgb(22 21 28); }
+  /* 札の跡を、札の短い土台（base-b.png）の同じ位置の背景で塞ぐ */
+  .wipe.clean::before { inset: 0; filter: none; background: url(base-b.png) calc(0px - var(--x)) calc(0px - var(--y)) / 1400px 900px no-repeat; }
+
+  /* 左の札 */
+  .card { position: absolute; left: 28px; top: 68px; width: 234px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 10px 28px rgb(0 0 0 / .32); backdrop-filter: blur(8px); padding-bottom: 8px; }
+  .tabs { display: flex; align-items: center; gap: 4px; padding: 14px 12px 6px 16px; }
+  .tab { padding: 4px 8px 8px; color: var(--ink-quiet); font-size: 13px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tab b { font-weight: 400; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .tab.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+  .tabs .chev { margin-left: auto; color: var(--ink-soft); font-size: 12px; }
+  .grp { display: flex; align-items: center; gap: 6px; padding: 8px 20px 4px; font-size: 12px; color: var(--ink-quiet); }
+  .grp svg { width: 13px; height: 13px; color: var(--accent); }
+  .rows { padding: 0 8px; }
+  .row { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 12px; border-radius: 9px; color: var(--ink-soft); white-space: nowrap; font-size: 13px; }
+  .row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .row .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-quiet); flex: none; }
+  .row .time { flex: none; color: var(--ink-quiet); font-size: 12px; font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; }
+  .row.cur { color: var(--ink); font-weight: 600; }
+  .row.cur .dot { width: 8px; height: 8px; background: var(--accent); }
+  .row.hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .row.pinned .dot { background: var(--accent); opacity: .7; }
+  .ibtn { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; color: var(--ink-soft); border: 1px solid var(--line); background: rgb(255 255 255 / .04); }
+  .ibtn svg { width: 14px; height: 14px; }
+  .ibtn.go { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+  .more { display: flex; align-items: center; gap: 6px; margin: 4px 8px 0; padding: 8px 12px; color: var(--ink-quiet); font-size: 12px; }
+  .more kbd { margin-left: auto; font: 12px/1 system-ui; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); }
+  .turn { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px 0 14px; border-radius: 9px; color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
+  .turn .ck { color: var(--ink-quiet); width: 12px; text-align: center; }
+  .turn.cur { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--ink); font-weight: 600; }
+  .turn.cur .ck::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin: auto; }
+  .tip { position: absolute; padding: 5px 9px; border-radius: 7px; background: var(--panel-solid); border: 1px solid var(--line); font-size: 12px; color: var(--ink); white-space: nowrap; box-shadow: 0 6px 16px rgb(0 0 0 / .4); }
+
+  /* 吹き出し（立ち絵へ向く） */
+  .bubble { position: absolute; left: 308px; padding: 11px 20px; border-radius: 16px; background: var(--bubble); border: 1.5px solid var(--accent-line);
+    font-size: 14px; letter-spacing: .02em; color: var(--ink); white-space: nowrap; }
+  .bubble::before { content: ""; position: absolute; left: -15px; top: 50%; translate: 0 -55%; border: 8px solid transparent; border-right: 10px solid var(--accent-line); }
+  .stamp { position: absolute; font: 12px ui-monospace, Menlo, monospace; color: var(--ink-quiet); }
+
+  /* 入力欄の上の帯 */
+  .band { position: absolute; left: 296px; width: 771px; height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 2px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 12.5px; white-space: nowrap; }
+  .chip svg { width: 14px; height: 14px; }
+  .chip.detour { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); font-weight: 600; }
+  .band .to { color: var(--ink-soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .band .to b { color: var(--ink); font-weight: 600; }
+  .band .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 9px; font-size: 13px; white-space: nowrap; border: 1px solid var(--line);
+    background: rgb(255 255 255 / .05); color: var(--ink); }
+  .btn svg { width: 14px; height: 14px; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+  .btn.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+
+  /* 浮く面（Popover） */
+  .pop { position: absolute; background: var(--panel-solid); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 14px;
+    box-shadow: 0 18px 44px rgb(0 0 0 / .5); padding: 16px 18px; }
+  .pop h3 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .pop h3 svg { width: 16px; height: 16px; color: var(--accent); }
+  .pop p { margin: 0 0 12px; color: var(--ink-soft); font-size: 13px; line-height: 1.6; }
+  .opt { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 8px; }
+  .opt .r { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink-quiet); margin-top: 3px; }
+  .opt.on { border-color: var(--accent-line); background: var(--accent-soft); }
+  .opt.on .r { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--panel-solid), inset 0 0 0 8px var(--accent); }
+  .opt b { font-size: 13.5px; }
+  .opt span { grid-column: 2; color: var(--ink-soft); font-size: 12.5px; }
+  .foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+  .foot .note { color: var(--ink-quiet); font-size: 12px; }
+  .warn { display: flex; gap: 8px; align-items: flex-start; padding: 9px 11px; border-radius: 9px; background: color-mix(in srgb, var(--warn) 12%, transparent);
+    color: color-mix(in srgb, var(--warn) 90%, white); font-size: 12.5px; line-height: 1.55; margin-bottom: 12px; }
+  .warn svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+
+  /* 入力欄の中の札 */
+  .attach { position: absolute; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 10px; border-radius: 9px;
+    background: var(--accent-soft); border: 1px solid var(--accent-line); font-size: 13px; color: var(--ink); white-space: nowrap; }
+  .attach .k { color: var(--accent); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+  .attach .k svg { width: 14px; height: 14px; }
+  .attach .x { color: var(--ink-quiet); margin-left: 4px; }
+  .ph { position: absolute; color: var(--ink-quiet); font-size: 15px; }
+
+  /* 流れ（c-fork） */
+  .req { position: absolute; right: 346px; padding: 12px 20px; border-radius: 14px; background: rgb(58 56 68 / .92); font-size: 14px; }
+  .rep { position: absolute; left: 309px; width: 746px; padding: 18px 18px 22px; border-radius: 12px; background: rgb(48 46 58 / .9); border: 1px solid var(--line); }
+  .rep .lab { color: var(--ink-quiet); font-size: 12px; margin-bottom: 8px; }
+  .rep .c { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+  .rep .b { color: var(--ink-soft); font-size: 14px; }
+  .divider { position: absolute; left: 309px; width: 746px; display: flex; align-items: center; gap: 12px; color: var(--accent); font-size: 13px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--accent-line); }
+  .divider .mid { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 15px; border: 1px solid var(--accent-line); background: var(--accent-soft); white-space: nowrap; }
+  .divider .mid svg { width: 14px; height: 14px; }
+  .divider .mid u { text-decoration: none; color: var(--ink-soft); }
+  .divider .mid a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol>
+  <symbol id="i-detour" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+</svg>
+
+<!-- 案A: 札のセッション側の先頭に「ピン留め」の群 -->
+<div data-form="a-pins">
+  <div class="wipe" style="--x:20px;--y:58px;--w:256px;--h:340px"></div>
+  <nav class="card">
+    <div class="tabs"><span class="tab">やり取り<b>1</b></span><span class="tab on">セッション<b>5</b></span><span class="chev">︿</span></div>
+    <div class="grp"><svg><use href="#i-pin"/></svg>ピン留め</div>
+    <div class="rows">
+      <div class="row pinned"><span class="dot"></span><span class="t">架空の置き場の案を比べる</span><span class="ibtn go" title="戻る"><svg><use href="#i-back"/></svg></span></div>
+      <div class="row pinned"><span class="dot"></span><span class="t">架空の地図の物差しを決める</span><span class="ibtn go"><svg><use href="#i-back"/></svg></span></div>
+    </div>
+    <div class="grp">今日</div>
+    <div class="rows">
+      <div class="row cur"><span class="dot"></span><span class="t">架空の印の頭文字が少し…</span><span class="time" style="font-family:inherit;color:var(--ink-soft)">いま</span></div>
+    </div>
+    <div class="grp">昨日</div>
+    <div class="rows">
+      <div class="row hover"><span class="dot"></span><span class="t">架空の成果の画面に振り返り</span><span class="ibtn"><svg><use href="#i-pin"/></svg></span></div>
+      <div class="row"><span class="dot"></span><span class="t">/retrospect</span><span class="time">14:02</span></div>
+    </div>
+    <div class="more">ほかの作業ツリー・探す<kbd>⌘ J</kbd></div>
+  </nav>
+  <div class="tip" style="left:254px;top:324px">ピン留めする</div>
+  <div class="tip" style="left:254px;top:156px">A に戻る</div>
+</div>
+
+<!-- 案A: 戻ったところ（A の流れ）。吹き出しが「どこで止めたか」を言う -->
+<div data-form="a-return b-return b-start">
+  <div class="wipe" style="--x:282px;--y:662px;--w:250px;--h:62px"></div>
+</div>
+<div data-form="a-return">
+  <div class="bubble" style="top:668px">おかえり！A は「案Aの移行の手順を書く」ところで止めてあったぞ</div>
+</div>
+
+<!-- 案B: 寄り道を始める -->
+<div data-form="b-start">
+  <div class="bubble" style="top:668px">寄り道だな！A にはピンを挿しておくぞ</div>
+  <span class="btn on" style="position:absolute;left:842px;top:826px"><svg><use href="#i-detour"/></svg>寄り道</span>
+  <div class="pop" style="left:648px;top:474px;width:418px">
+    <h3><svg><use href="#i-detour"/></svg>寄り道する</h3>
+    <p>このセッション（A）にピンを挿し、入力欄の上に戻る口を残して、新しいセッションを始める。</p>
+    <div class="opt on"><i class="r"></i><b>まっさらで始める</b><span>A の文脈を持ち込まない。軽い別件向け</span></div>
+    <div class="opt"><i class="r"></i><b>A の文脈を写して始める</b><span>A の会話の写しから分かれる。A 自体は変わらない</span></div>
+    <div class="foot"><span class="note">作業中（ターン・委譲）は押せない</span><span style="flex:1"></span><span class="btn primary">寄り道を始める</span></div>
+  </div>
+</div>
+
+<!-- 案B: 寄り道中（B の流れ）。入力欄の上の帯に戻り先と戻る口 -->
+<div data-form="b-detour">
+  <div class="wipe" style="--x:282px;--y:698px;--w:200px;--h:66px"></div>
+  <div class="bubble" style="top:664px">そろったぞ</div>
+  <span class="stamp" style="left:431px;top:700px">01:30</span>
+  <div class="band" style="top:735px">
+    <span class="chip detour"><svg><use href="#i-detour"/></svg>寄り道中</span>
+    <span class="to">戻り先 <b>架空の置き場の案を比べる</b>（11:40 に止めた）</span>
+    <span class="sp"></span>
+    <span class="btn"><svg><use href="#i-back"/></svg>そのまま戻る</span>
+    <span class="btn primary"><svg><use href="#i-back"/></svg>結論を持って戻る</span>
+  </div>
+</div>
+
+<!-- 案B: 結論を持って戻ったところ（A の流れ）。結論は入力欄の札で、送るかはきみが決める -->
+<div data-form="b-return">
+  <div class="bubble" style="top:668px">おかえり！寄り道の結論は入力欄に添えといたぞ</div>
+  <div class="wipe" style="--x:304px;--y:782px;--w:400px;--h:40px"></div>
+  <span class="attach" style="left:316px;top:786px"><span class="k"><svg><use href="#i-detour"/></svg>寄り道の結論</span>架空の印の頭文字が、丸の中央にそろうように…<span class="x">✕</span></span>
+  <span class="ph" style="left:774px;top:790px">続きを書く</span>
+</div>
+
+<!-- 案C: やり取りにしおりを挟む（同じセッションの中で） -->
+<div data-form="c-mark">
+  <div class="wipe" style="--x:40px;--y:182px;--w:216px;--h:38px"></div>
+  <div class="turn" style="position:absolute;left:37px;top:182px;width:216px;gap:8px;padding:0 6px 0 14px;background:color-mix(in srgb, var(--ink) 8%, transparent)"><span class="ck">✓</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">6件目の依頼（架空の依頼）</span><span class="ibtn go" style="width:24px;height:24px"><svg><use href="#i-mark"/></svg></span></div>
+  <div class="pop" style="left:272px;top:168px;width:404px">
+    <h3><svg><use href="#i-mark"/></svg>6件目にしおり</h3>
+    <p>しおりから再開すると、6件目までの会話の写しで新しいセッションを起こす。7〜12件目はボクの文脈に入らない。元のセッションはそのまま残る。</p>
+    <div class="warn"><svg><use href="#i-warn"/></svg>ファイルの変更は戻らない。7〜12件目で変えたコードは作業ツリーに残ったまま。</div>
+    <div class="foot"><span class="btn">しおりを外す</span><span style="flex:1"></span><span class="btn primary"><svg><use href="#i-detour"/></svg>6件目の直後から再開</span></div>
+  </div>
+</div>
+
+<!-- 案C: しおりから再開したところ -->
+<div data-form="c-fork">
+  <div class="wipe clean" style="--x:24px;--y:64px;--w:244px;--h:406px"></div>
+  <nav class="card">
+    <div class="tabs"><span class="tab on">やり取り<b>6</b></span><span class="tab">セッション<b>2</b></span><span class="chev">︿</span></div>
+    <div class="rows" style="padding-top:4px">
+      <div class="turn"><span class="ck">✓</span>1件目の依頼（架空の依頼）</div>
+      <div class="turn"><span class="ck">✓</span>2件目の依頼（架空の依頼）</div>
+      <div class="turn"><span class="ck">✓</span>3件目の依頼（架空の依頼）</div>
+      <div class="turn"><span class="ck">✓</span>4件目の依頼（架空の依頼）</div>
+      <div class="turn"><span class="ck">✓</span>5件目の依頼（架空の依頼）</div>
+      <div class="turn cur"><span class="ck"></span>6件目の依頼（架空の依頼）</div>
+    </div>
+  </nav>
+  <div class="wipe flat" style="--x:300px;--y:100px;--w:768px;--h:340px;border-radius:0"></div>
+  <div class="wipe" style="--x:296px;--y:100px;--w:776px;--h:560px"></div>
+  <div class="req" style="top:122px">6件目の依頼（架空の依頼）</div>
+  <span class="stamp" style="left:790px;top:146px">01:16</span>
+  <div class="rep" style="top:196px"><div class="lab">最終レポート</div><div class="c">6件目の報告（架空）</div><div class="b">架空の本文。</div></div>
+  <div class="divider" style="top:350px"><span class="mid"><svg><use href="#i-detour"/></svg>6件目の直後から再開<u>· 元のセッションの 7〜12件目は文脈に入っていない ·</u><a>元のセッション</a></span></div>
+  <div class="bubble" style="top:706px">6件目のところから続けるぞ。7件目からあとは覚えてないのだ</div>
+</div>
+
+<script>
+  const form = new URLSearchParams(location.search).get("form") ?? "a-pins"
+  const base = { "a-pins": "b-sessions", "a-return": "a", "b-start": "a", "b-detour": "b", "b-return": "a", "c-mark": "many", "c-fork": "many" }[form]
+  document.body.dataset.show = form
+  document.body.dataset.base = base
+</script>
+</body>
+</html>
