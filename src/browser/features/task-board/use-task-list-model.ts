@@ -11,8 +11,8 @@ import type { TaskSummaryResult } from "../../../shared/repository/task-summary.
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
 import { useComposerFocus } from "../../stores/composer-focus.ts"
+import { useSideSheet } from "../../stores/side-sheet.ts"
 import { useTaskBoardRequest } from "../../stores/task-board-request.ts"
-import { useTaskSheet } from "../../stores/task-sheet.ts"
 import { boardEntries } from "./domain/task-board-content.ts"
 import { taskRowDomId } from "./domain/task-row-dom-id.ts"
 import { isSearching, moveActiveIndex, searchStages } from "./domain/task-search.ts"
@@ -63,14 +63,14 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const [activeIndex, setActiveIndex] = useState(-1)
   const [doneOpen, setDoneOpen] = useState(false)
   const requestFocus = useComposerFocus((state) => state.requestFocus)
-  const sheetState = useTaskSheet((state) => state.sheet)
-  const openSheet = useTaskSheet((state) => state.open)
-  const toggleSheet = useTaskSheet((state) => state.toggle)
-  const toggleSort = useTaskSheet((state) => state.toggleSort)
-  const stepSheet = useTaskSheet((state) => state.step)
-  const backSheet = useTaskSheet((state) => state.back)
-  const closeSheet = useTaskSheet((state) => state.close)
-  const setOrder = useTaskSheet((state) => state.setOrder)
+  const sheetState = useSideSheet((state) => state.sheet)
+  const openSheet = useSideSheet((state) => state.open)
+  const toggleSheet = useSideSheet((state) => state.toggle)
+  const toggleSort = useSideSheet((state) => state.toggleSort)
+  const stepSheet = useSideSheet((state) => state.step)
+  const backSheet = useSideSheet((state) => state.back)
+  const closeSheet = useSideSheet((state) => state.close)
+  const setOrder = useSideSheet((state) => state.setOrder)
   const openTask = useTaskBoardRequest((request) => request.openTask)
   const phone = usePhoneWidth()
 
@@ -82,7 +82,7 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
       : group.entries.map((entry) => entry.task.id),
   )
   const activeId = shownIds[activeIndex]
-  const openId = sheetState.kind === "open" ? sheetState.id : undefined
+  const openId = sheetState.kind === "task" ? sheetState.id : undefined
   const openStage = groups.find((group) =>
     group.entries.some((entry) => entry.task.id === openId),
   )?.stage
@@ -90,7 +90,7 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   // 並びの配列は描画のたびに作り直るので、字に畳んで変わったときだけ書く。
   const orderKey = shownIds.join("\n")
   useExternalSync(() => {
-    setOrder(orderKey === "" ? [] : orderKey.split("\n"))
+    setOrder("task", orderKey === "" ? [] : orderKey.split("\n"))
   }, [orderKey, setOrder])
 
   const focusRow = (taskId: string): void => {
@@ -156,7 +156,7 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
     if (event.altKey) {
       if (
         event.key === "ArrowLeft" &&
-        sheetState.kind === "open" &&
+        sheetState.kind === "task" &&
         sheetState.previousId !== undefined
       ) {
         event.preventDefault()

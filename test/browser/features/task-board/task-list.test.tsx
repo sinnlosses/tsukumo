@@ -6,8 +6,8 @@ import { TaskState } from "../../../../src/browser/features/task-board/component
 import { loadTaskBody } from "../../../../src/browser/features/task-board/deferred-task-body.tsx"
 import { boardEntries } from "../../../../src/browser/features/task-board/domain/task-board-content.ts"
 import { useTaskSearchQuery } from "../../../../src/browser/features/task-board/stores/task-search-query.ts"
+import { useSideSheet } from "../../../../src/browser/stores/side-sheet.ts"
 import { useTaskBoardRequest } from "../../../../src/browser/stores/task-board-request.ts"
-import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
 import type {
   TaskSummaryItem,
   TaskSummaryResult,
@@ -27,7 +27,7 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   useTaskBoardRequest.setState(useTaskBoardRequest.getInitialState(), true)
-  useTaskSheet.setState(useTaskSheet.getInitialState(), true)
+  useSideSheet.setState(useSideSheet.getInitialState(), true)
   useTaskSearchQuery.setState(useTaskSearchQuery.getInitialState(), true)
 })
 

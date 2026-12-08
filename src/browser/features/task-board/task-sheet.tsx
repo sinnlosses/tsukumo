@@ -1,17 +1,17 @@
 // サイドシート（サイドバーの行から開く、タスク1件の非モーダルの詳細と、ドラフトの分類の場面）の入口。
-// 開いている面（`useTaskSheet` の `sheet`）は配置先が読んで渡す。
+// 開いている面（`useSideSheet` の `sheet`）は配置先が読んで渡す。
 
 import type { ReactElement } from "react"
 
 import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
-import type { TaskSheetSubject } from "../../stores/task-sheet.ts"
+import type { SideSheetSubject } from "../../stores/side-sheet.ts"
 import { DraftSortSheet } from "./draft-sort-sheet.tsx"
 import { useTaskSheetView } from "./hooks/use-task-sheet-view.ts"
 import { PresentationalTaskSheet } from "./presentational-task-sheet.tsx"
 
 export function TaskSheet(props: {
   readonly tasks: TaskSummaryResult
-  readonly sheet: TaskSheetSubject
+  readonly sheet: SideSheetSubject
   /** タスクのモーダルが置かれている画面か。真のときだけ「一覧モードで開く」を出す。 */
   readonly listModeAvailable: boolean
 }): ReactElement {
@@ -30,7 +30,7 @@ export function TaskSheet(props: {
 
 function TaskDetailSheet(props: {
   readonly tasks: TaskSummaryResult
-  readonly sheet: Exclude<TaskSheetSubject, { readonly kind: "sort" }>
+  readonly sheet: Exclude<SideSheetSubject, { readonly kind: "sort" }>
   readonly listModeAvailable: boolean
 }): ReactElement {
   return (

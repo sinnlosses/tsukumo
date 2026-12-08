@@ -7,7 +7,7 @@ import { useState, type KeyboardEvent } from "react"
 import type { TaskSummaryResult } from "../../../../shared/repository/task-summary.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useTurnRunning } from "../../../stores/session.ts"
-import { useTaskSheet } from "../../../stores/task-sheet.ts"
+import { useSideSheet } from "../../../stores/side-sheet.ts"
 import { draftTasksOf } from "../domain/draft-sort-sheet-content.ts"
 import type { DraftSortPanelView } from "../domain/task-board-view.ts"
 import { SORT_OPEN_DOM_ID } from "../domain/task-row-dom-id.ts"
@@ -28,7 +28,7 @@ export type DraftSortSheetView = {
 }
 
 export function useDraftSortSheet(tasks: TaskSummaryResult): DraftSortSheetView {
-  const close = useTaskSheet((state) => state.close)
+  const close = useSideSheet((state) => state.close)
   const [confirm, setConfirm] = useState<DraftSortConfirm>({ kind: "closed" })
 
   const drafts = tasks.kind === "known" ? draftTasksOf(tasks.items) : []

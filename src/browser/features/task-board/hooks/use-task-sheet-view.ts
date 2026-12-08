@@ -1,5 +1,5 @@
 // `<TaskSheet>`（サイドシート）のロジック。
-// 開いているタスクは `useTaskSheet` が持ち、ここはそのタスクの詳細と操作の口を一覧モードと同じ形（`selectionOf`）に畳み、
+// 開いているタスクは `useSideSheet` が持ち、ここはそのタスクの詳細と操作の口を一覧モードと同じ形（`selectionOf`）に畳み、
 // 頼む口の確認の開閉を持つ。
 // 開いているタスクがタスクの一覧から消えたら閉じる。探す語で行が隠れただけでは閉じない。
 // 済みの段を畳んだときに閉じるのは `useTaskListModel` の `onToggleDone`。
@@ -15,8 +15,8 @@ import type { TaskSummaryResult } from "../../../../shared/repository/task-summa
 import { useEventListener } from "../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useTurnRunning } from "../../../stores/session.ts"
+import { neighborOf, useSideSheet, type SideSheetSubject } from "../../../stores/side-sheet.ts"
 import { useTaskBoardRequest } from "../../../stores/task-board-request.ts"
-import { neighborOf, useTaskSheet, type TaskSheetSubject } from "../../../stores/task-sheet.ts"
 import { boardEntries, selectionOf } from "../domain/task-board-content.ts"
 import type { TaskBoardSelection } from "../domain/task-board-view.ts"
 import { TASK_SHEET_DOM_ID, taskRowDomId } from "../domain/task-row-dom-id.ts"
@@ -68,27 +68,27 @@ export type TaskSheetView =
 /** `listModeAvailable` は、タスクのモーダルが置かれている画面か（雑談の画面には置かれず、開く口を出さない）。 */
 export function useTaskSheetView(
   tasks: TaskSummaryResult,
-  sheet: Exclude<TaskSheetSubject, { readonly kind: "sort" }>,
+  sheet: Exclude<SideSheetSubject, { readonly kind: "sort" }>,
   listModeAvailable: boolean,
 ): TaskSheetView {
-  const focusSignal = useTaskSheet((state) => state.focusSignal)
+  const focusSignal = useSideSheet((state) => state.focusSignal)
   const openTask = useTaskBoardRequest((request) => request.openTask)
   const searchQuery = useTaskSearchQuery((state) => state.query)
-  const step = useTaskSheet((state) => state.step)
-  const order = useTaskSheet((state) => state.order)
-  const jump = useTaskSheet((state) => state.jump)
-  const back = useTaskSheet((state) => state.back)
-  const close = useTaskSheet((state) => state.close)
+  const step = useSideSheet((state) => state.step)
+  const order = useSideSheet((state) => state.order.task)
+  const jump = useSideSheet((state) => state.jump)
+  const back = useSideSheet((state) => state.back)
+  const close = useSideSheet((state) => state.close)
   const [confirm, setConfirm] = useState<TaskSheetConfirm>({ kind: "closed" })
   const turnRunning = useTurnRunning()
 
   const items = tasks.kind === "known" ? tasks.items : []
   const entries = boardEntries(items)
   const byId = new Map(entries.map((entry) => [entry.task.id, entry]))
-  const entry = sheet.kind === "open" ? byId.get(sheet.id) : undefined
-  const vanished = sheet.kind === "open" && tasks.kind === "known" && entry === undefined
+  const entry = sheet.kind === "task" ? byId.get(sheet.id) : undefined
+  const vanished = sheet.kind === "task" && tasks.kind === "known" && entry === undefined
   const asideRef = useRef<HTMLElement>(null)
-  const shownFocusSignal = sheet.kind === "open" && entry !== undefined ? focusSignal : 0
+  const shownFocusSignal = sheet.kind === "task" && entry !== undefined ? focusSignal : 0
 
   useExternalSync(() => {
     if (shownFocusSignal > 0) {
@@ -111,10 +111,10 @@ export function useTaskSheetView(
         close()
       }
     },
-    { enabled: sheet.kind === "open" && entry !== undefined && confirm.kind === "closed" },
+    { enabled: sheet.kind === "task" && entry !== undefined && confirm.kind === "closed" },
   )
 
-  if (sheet.kind !== "open" || entry === undefined) {
+  if (sheet.kind !== "task" || entry === undefined) {
     return {
       kind: "closed",
       confirm,

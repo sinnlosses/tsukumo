@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { TaskBoard } from "../../../../src/browser/features/task-board/task-board.tsx"
 import { useSession } from "../../../../src/browser/stores/session.ts"
-import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
+import { useSideSheet } from "../../../../src/browser/stores/side-sheet.ts"
 import { FRAME_ERROR_REASON } from "../../../../src/shared/frame-error-reason.ts"
 import type {
   TaskSummaryItem,
@@ -25,7 +25,7 @@ import { sheet, TaskList } from "./task-list-harness.tsx"
 
 afterEach(() => {
   cleanup()
-  useTaskSheet.setState(useTaskSheet.getInitialState(), true)
+  useSideSheet.setState(useSideSheet.getInitialState(), true)
 })
 
 function known(items: readonly TaskSummaryItem[]): TaskSummaryResult {

@@ -4,16 +4,16 @@ import { TaskList as TaskListBase } from "../../../../src/browser/features/task-
 import { TaskSearchField } from "../../../../src/browser/features/task-board/task-search-field.tsx"
 import { TaskSheet } from "../../../../src/browser/features/task-board/task-sheet.tsx"
 import { useTaskListModel } from "../../../../src/browser/features/task-board/use-task-list-model.ts"
-import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
+import { useSideSheet } from "../../../../src/browser/stores/side-sheet.ts"
 import type { TaskSummaryResult } from "../../../../src/shared/repository/task-summary.ts"
 
 /**
  * サイドバーの区画と同じ組み合わせ（探す欄と一覧が1つの状態を共有する）に、会話の画面に置くサイドシートを並べる。
- * サイドバーとサイドシートは別の木だが、同じ `useTaskSheet` を読む。
+ * サイドバーとサイドシートは別の木だが、同じ `useSideSheet` を読む。
  */
 export function TaskList(props: { readonly tasks: TaskSummaryResult }): ReactElement {
   const { model, rootRef } = useTaskListModel(props.tasks)
-  const subject = useTaskSheet((state) => state.sheet)
+  const subject = useSideSheet((state) => state.sheet)
   return (
     <>
       <TaskSearchField

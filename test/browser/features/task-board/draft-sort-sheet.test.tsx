@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest"
 
 import { TaskBoard } from "../../../../src/browser/features/task-board/task-board.tsx"
-import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
+import { useSideSheet } from "../../../../src/browser/stores/side-sheet.ts"
 import { FRAME_ERROR_REASON } from "../../../../src/shared/frame-error-reason.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
 import {
@@ -19,7 +19,7 @@ import { TaskList, sheet } from "./task-list-harness.tsx"
 
 afterEach(() => {
   cleanup()
-  useTaskSheet.setState(useTaskSheet.getInitialState(), true)
+  useSideSheet.setState(useSideSheet.getInitialState(), true)
 })
 
 const RUNNING_TURN: Partial<SessionState> = { turn: { kind: "running", startedAt: 0 } }

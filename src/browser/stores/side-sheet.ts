@@ -1,21 +1,23 @@
-// サイドシート（サイドバーの左に開く、タスク1件の詳細）で開いているタスク。
+// サイドシート（サイドバーの左に開く面）で開いている面。
 // サイドバーの行（開いている印）と、会話の画面のサイドシートの配置先の両方が読む。
 
 import { create } from "zustand"
 
 /**
- * 開いている面の種類。`open` はタスク1件の詳細、`sort` はドラフトの全件を分類する場面。
+ * 開いている面の種類。`task` はタスク1件の詳細、`sort` はドラフトの全件を分類する場面。
  * `previousId` はつながり・本文中の ID で飛んだときだけ持つ、パンくずの「戻る」先（直前の1つだけ）。
  */
-export type TaskSheetSubject =
+export type SideSheetSubject =
   | { readonly kind: "closed" }
-  | { readonly kind: "open"; readonly id: string; readonly previousId?: string }
+  | { readonly kind: "task"; readonly id: string; readonly previousId?: string }
   | { readonly kind: "sort" }
 
-type TaskSheetState = {
-  readonly sheet: TaskSheetSubject
-  /** サイドバーが出している行の ID を、画面の上からの順で。前後の口と ↑↓ の移り先。 */
-  readonly order: readonly string[]
+/** サイドバーが出している行の ID を、面の種類ごとに画面の上からの順で。前後の口と ↑↓ の移り先。 */
+type SideSheetOrder = { readonly task: readonly string[]; readonly memory: readonly string[] }
+
+type SideSheetState = {
+  readonly sheet: SideSheetSubject
+  readonly order: SideSheetOrder
   /**
    * つながり・本文中の ID・パンくずで詳細を切り替えるたびに増える。
    * 押した要素は詳細の作り直しで消えてフォーカスが落ちるので、サイドシートの器へ戻す合図にする。
@@ -26,25 +28,26 @@ type TaskSheetState = {
   readonly toggle: (id: string) => void
   /** ドラフトの分類の場面を開く。すでに開いていれば閉じる。 */
   readonly toggleSort: () => void
-  /** `order` の隣へ移る。端と、開いているタスクが `order` に無いときは動かない。 */
+  /** `order.task` の隣へ移る。端と、開いているタスクが `order.task` に無いときは動かない。 */
   readonly step: (delta: 1 | -1) => void
   readonly jump: (id: string) => void
   readonly back: () => void
   readonly close: () => void
-  readonly setOrder: (ids: readonly string[]) => void
+  /** 渡した種類の並びだけを置き換える。 */
+  readonly setOrder: (kind: keyof SideSheetOrder, ids: readonly string[]) => void
 }
 
-export const useTaskSheet = create<TaskSheetState>()((set, get) => ({
+export const useSideSheet = create<SideSheetState>()((set, get) => ({
   sheet: { kind: "closed" },
-  order: [],
+  order: { task: [], memory: [] },
   focusSignal: 0,
   open: (id) => {
-    set({ sheet: { kind: "open", id } })
+    set({ sheet: { kind: "task", id } })
   },
   toggle: (id) => {
     const { sheet } = get()
     set({
-      sheet: sheet.kind === "open" && sheet.id === id ? { kind: "closed" } : { kind: "open", id },
+      sheet: sheet.kind === "task" && sheet.id === id ? { kind: "closed" } : { kind: "task", id },
     })
   },
   toggleSort: () => {
@@ -53,33 +56,33 @@ export const useTaskSheet = create<TaskSheetState>()((set, get) => ({
   },
   step: (delta) => {
     const { sheet, order } = get()
-    if (sheet.kind !== "open") {
+    if (sheet.kind !== "task") {
       return
     }
-    const next = neighborOf(order, sheet.id, delta)
+    const next = neighborOf(order.task, sheet.id, delta)
     if (next !== undefined) {
-      set({ sheet: { kind: "open", id: next } })
+      set({ sheet: { kind: "task", id: next } })
     }
   },
   jump: (id) => {
     const { sheet, focusSignal } = get()
-    if (sheet.kind !== "open" || sheet.id === id) {
+    if (sheet.kind !== "task" || sheet.id === id) {
       return
     }
-    set({ sheet: { kind: "open", id, previousId: sheet.id }, focusSignal: focusSignal + 1 })
+    set({ sheet: { kind: "task", id, previousId: sheet.id }, focusSignal: focusSignal + 1 })
   },
   back: () => {
     const { sheet, focusSignal } = get()
-    if (sheet.kind !== "open" || sheet.previousId === undefined) {
+    if (sheet.kind !== "task" || sheet.previousId === undefined) {
       return
     }
-    set({ sheet: { kind: "open", id: sheet.previousId }, focusSignal: focusSignal + 1 })
+    set({ sheet: { kind: "task", id: sheet.previousId }, focusSignal: focusSignal + 1 })
   },
   close: () => {
     set({ sheet: { kind: "closed" } })
   },
-  setOrder: (ids) => {
-    set({ order: ids })
+  setOrder: (kind, ids) => {
+    set((state) => ({ order: { ...state.order, [kind]: ids } }))
   },
 }))
 

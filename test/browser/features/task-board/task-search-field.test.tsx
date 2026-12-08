@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { loadTaskBody } from "../../../../src/browser/features/task-board/deferred-task-body.tsx"
 import { useTaskSearchQuery } from "../../../../src/browser/features/task-board/stores/task-search-query.ts"
 import { useComposerFocus } from "../../../../src/browser/stores/composer-focus.ts"
-import { useTaskSheet } from "../../../../src/browser/stores/task-sheet.ts"
+import { useSideSheet } from "../../../../src/browser/stores/side-sheet.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
 import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { sheetTitle, TaskList } from "./task-list-harness.tsx"
@@ -18,7 +18,7 @@ beforeAll(async () => {
 afterEach(() => {
   cleanup()
   useComposerFocus.setState(useComposerFocus.getInitialState(), true)
-  useTaskSheet.setState(useTaskSheet.getInitialState(), true)
+  useSideSheet.setState(useSideSheet.getInitialState(), true)
   useTaskSearchQuery.setState(useTaskSearchQuery.getInitialState(), true)
 })
 
