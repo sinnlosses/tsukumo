@@ -30,6 +30,7 @@ const SERVER_FEATURE_IMPORTS = {
   report: [],
   item: [],
   "architecture-map": [],
+  "auto-memory": [],
   "work-plan": [],
   question: [],
 } as const
@@ -90,6 +91,7 @@ export const FEATURE_REGISTRY = {
   sharedFeatures: [
     "achievement",
     "architecture-map",
+    "auto-memory",
     "character-pack",
     "chat",
     "diagnostic",

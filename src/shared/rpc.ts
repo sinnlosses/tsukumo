@@ -12,6 +12,7 @@ import type { ContractRouterClient } from "@orpc/contract"
 
 import { achievementContract } from "./contract/achievement.ts"
 import { architectureMapContract } from "./contract/architecture-map.ts"
+import { autoMemoryContract } from "./contract/auto-memory.ts"
 import { characterPackContract } from "./contract/character-pack.ts"
 import { chatContract } from "./contract/chat.ts"
 import { contextUsageContract } from "./contract/context-usage.ts"
@@ -41,6 +42,7 @@ export const rpcContract = {
   repository: repositoryContract,
   tokenUsage: tokenUsageContract,
   contextUsage: contextUsageContract,
+  autoMemory: autoMemoryContract,
   planUsage: planUsageContract,
   achievement: achievementContract,
   architectureMap: architectureMapContract,

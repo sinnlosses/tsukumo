@@ -135,6 +135,7 @@ flowchart LR
     report["report"]
     item["item"]
     architecture_map["architecture-map"]
+    auto_memory["auto-memory"]
     work_plan["work-plan"]
     question["question"]
   end

@@ -48,6 +48,7 @@ export const EMPTY_RPC_PORTS = {
   projectName: () => "架空のプロジェクト",
   readTokenUsageSummary: () => EMPTY_TOKEN_USAGE_SUMMARY,
   readContextUsage: () => Promise.resolve(UNAVAILABLE_CONTEXT_USAGE),
+  readAutoMemoryDirectory: () => Promise.resolve({ kind: "missing" }),
   readPlanUsage: () => Promise.resolve(UNAVAILABLE_PLAN_USAGE),
   readSessionDigest: () => Promise.resolve(UNAVAILABLE_SESSION_DIGEST),
   readOccupiedSessionIds: () => Promise.resolve([]),

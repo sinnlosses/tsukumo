@@ -17,11 +17,11 @@ import { recordedPromptImages } from "../../core/prompt-image-shelf.ts"
 import { promptOpeningEvent } from "../../core/prompt-opening-event.ts"
 import type { SessionDriver } from "../../core/session-driver.ts"
 import {
-  FAKE_CONTEXT_USAGE,
   FAKE_DEFAULT_EFFORT,
   FAKE_MODEL_EFFORT_SUPPORT,
   FAKE_PLAN,
   FAKE_PLAN_USAGE,
+  fakeContextUsage,
 } from "./fake-fixed-reply.ts"
 import { type FakeSession, type FakeSessionStep, startupSteps } from "./fake-session.ts"
 
@@ -247,8 +247,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
     pending: () => pending,
     // 本物は SDK に問い合わせる。
     // fake driver は claude を起こさないので、いま動いているモデルだけを載せた固定の内訳を返す（画面の札を疑似セッションでも確かめられるように）。
-    readContextUsage: () =>
-      Promise.resolve({ kind: "ready", usage: { model, ...FAKE_CONTEXT_USAGE } }),
+    readContextUsage: () => Promise.resolve({ kind: "ready", usage: fakeContextUsage(model) }),
     // 本物は SDK の実験中の口に問い合わせる。fake driver は claude を起こさないので、固定のプラン使用量を返す。
     readPlanUsage: () => Promise.resolve({ kind: "ready", usage: FAKE_PLAN_USAGE }),
     // 本物は transcript を読む。fake driver は疑似セッションに書いた架空の中身を返す。

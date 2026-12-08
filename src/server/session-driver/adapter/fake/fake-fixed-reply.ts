@@ -1,9 +1,11 @@
 // fake driver が claude の代わりに固定で返す値。
 // 会話の内容ではないので疑似セッションの JSON には持たせず、ここに直接書く。
 
+import { fileURLToPath } from "node:url"
+
 import type { EffortLevel } from "../../../../shared/session/run-setting-value.ts"
 import type { ModelEffortSupport } from "../../../../shared/session/session-event-setting.ts"
-import type { ContextUsage } from "../../../../shared/usage/context-usage.ts"
+import { AUTO_MEMORY_SOURCE, type ContextUsage } from "../../../../shared/usage/context-usage.ts"
 import type { PlanUsage } from "../../../../shared/usage/plan-usage.ts"
 
 /** fake driver が流す固定のプラン。会話の内容ではないので、疑似セッションの JSON に持たせず、ここに直接書く。 */
@@ -46,13 +48,34 @@ export const FAKE_MODEL_EFFORT_SUPPORT: readonly ModelEffortSupport[] = [
 /** fake driver が起こしたときに効いている既定の effort（疑似セッションだけの値）。 */
 export const FAKE_DEFAULT_EFFORT: EffortLevel = "medium"
 
+/** 疑似セッションの自動の記憶の索引（手で書いた架空の記憶）。tsukumo 自身の場所から解く（cwd に依存させない）。 */
+const FAKE_AUTO_MEMORY_INDEX_URL = new URL(
+  "../../../../../fixture/fake-auto-memory/MEMORY.md",
+  import.meta.url,
+)
+
+/**
+ * fake driver が返すコンテキストの内訳。
+ * 自動の記憶の行は本物と同じく `MEMORY.md` の絶対パスにする（相対だと自動の記憶の手続きが読まない）。
+ */
+export function fakeContextUsage(model: string): ContextUsage {
+  return {
+    model,
+    ...FAKE_CONTEXT_USAGE,
+    memoryFiles: [
+      { name: "CLAUDE.md", source: "Project", tokens: 11_400 },
+      { name: fileURLToPath(FAKE_AUTO_MEMORY_INDEX_URL), source: AUTO_MEMORY_SOURCE, tokens: 800 },
+    ],
+  }
+}
+
 /**
  * fake driver が返すコンテキストの内訳の数。
  * 会話の内容ではないので疑似セッションの JSON には持たせず、ここに直接書く。
  * 架空の値だが、分類の並びと種別・合計とコンテキストウィンドウの関係だけは本物に合わせてある。
  * `used` の合計が `totalTokens`、それに `buffer` と `free` を足すとコンテキストウィンドウの大きさになる。
  */
-export const FAKE_CONTEXT_USAGE = {
+const FAKE_CONTEXT_USAGE = {
   totalTokens: 121_500,
   maxTokens: 200_000,
   percentage: 61,
@@ -71,12 +94,8 @@ export const FAKE_CONTEXT_USAGE = {
     { name: "mcp__tsukumo__speak", source: "tsukumo", tokens: 180 },
     { name: "mcp__tsukumo__remember", source: "tsukumo", tokens: 120 },
   ],
-  memoryFiles: [
-    { name: "CLAUDE.md", source: "Project", tokens: 11_400 },
-    { name: "MEMORY.md", source: "AutoMem", tokens: 800 },
-  ],
   skills: [{ name: "next-task", source: "userSettings", tokens: 120 }],
-} satisfies Omit<ContextUsage, "model">
+} satisfies Omit<ContextUsage, "model" | "memoryFiles">
 
 /**
  * fake driver が返すプラン使用量。会話の内容ではないので疑似セッションの JSON には持たせず、ここに直接書く。

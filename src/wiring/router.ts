@@ -14,6 +14,10 @@ import {
   type ArchitectureMapProcedurePorts,
   architectureMapProcedure,
 } from "../server/architecture-map/adapter/architecture-map-procedure.ts"
+import {
+  type AutoMemoryProcedurePorts,
+  autoMemoryProcedure,
+} from "../server/auto-memory/adapter/auto-memory-procedure.ts"
 import { characterPackProcedure } from "../server/character-pack/adapter/character-pack-procedure.ts"
 import type { CharacterPackCommandPorts } from "../server/character-pack/core/character-pack-command.ts"
 import { chatProcedure } from "../server/chat/adapter/chat-procedure.ts"
@@ -83,6 +87,7 @@ import { commandContract, rpcContract } from "../shared/rpc.ts"
 export type RpcRouterPorts = RepositoryProcedurePorts &
   TokenUsageProcedurePorts &
   ContextUsageProcedurePorts &
+  AutoMemoryProcedurePorts &
   PlanUsageProcedurePorts &
   AchievementProcedurePorts &
   ArchitectureMapProcedurePorts &
@@ -99,6 +104,7 @@ export function createRpcRouter(ports: RpcRouterPorts) {
       repository: repositoryProcedure(ports),
       tokenUsage: tokenUsageProcedure(ports),
       contextUsage: contextUsageProcedure(ports),
+      autoMemory: autoMemoryProcedure(ports),
       planUsage: planUsageProcedure(ports),
       achievement: achievementProcedure(ports),
       architectureMap: architectureMapProcedure(ports),

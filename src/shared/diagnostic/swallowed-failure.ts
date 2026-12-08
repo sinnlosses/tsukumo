@@ -76,6 +76,7 @@ const SWALLOWED_FAILURE_PLACES = {
     "write-diary-reply",
   ],
   "architecture-map": ["read-view", "read-boxes", "read-changes", "mark-viewed"],
+  "auto-memory": ["read-directory"],
   "character-pack": ["generation-failed"],
   process: ["unhandled-rejection", "uncaught-exception"],
 } as const satisfies Record<string, readonly string[]>

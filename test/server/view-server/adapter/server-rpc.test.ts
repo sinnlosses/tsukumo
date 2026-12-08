@@ -9,7 +9,10 @@ import type {
   DailyAchievement,
 } from "../../../../src/shared/achievement/achievement.ts"
 import { RPC_PATH, type RpcClient } from "../../../../src/shared/rpc.ts"
-import { UNAVAILABLE_CONTEXT_USAGE } from "../../../../src/shared/usage/context-usage.ts"
+import {
+  AUTO_MEMORY_SOURCE,
+  UNAVAILABLE_CONTEXT_USAGE,
+} from "../../../../src/shared/usage/context-usage.ts"
 import {
   EMPTY_TOKEN_USAGE_SUMMARY,
   type TokenUsageDays,
@@ -193,6 +196,51 @@ describe("startViewServer", () => {
       await ready.close()
     })
 
+    it("autoMemory.read は、内訳の自動の記憶の行の親を読む口へ渡し、記憶の写しを返す", async () => {
+      const directory = "/架空/.claude/projects/-架空/memory"
+      const asked: string[] = []
+      const server = await startViewWithRpc({
+        readContextUsage: () =>
+          Promise.resolve(
+            readyContextUsage({
+              memoryFiles: [
+                { name: `${directory}/MEMORY.md`, source: AUTO_MEMORY_SOURCE, tokens: 800 },
+              ],
+            }),
+          ),
+        readAutoMemoryDirectory: (target) => {
+          asked.push(target)
+          return Promise.resolve({
+            kind: "read",
+            indexText: "- [架空の記憶](fictional.md)",
+            files: [
+              {
+                fileName: "fictional.md",
+                text: "---\nname: 架空の記憶\ntype: user\n---\n\n架空の本文",
+                updatedAtEpochMilliseconds: 1000,
+              },
+            ],
+          })
+        },
+      })
+
+      expect(await rpcClientOf(server, TOKEN).autoMemory.read()).toEqual({
+        kind: "ready",
+        directory,
+        entries: [
+          {
+            fileName: "fictional.md",
+            title: "架空の記憶",
+            type: { kind: "known", value: "user" },
+            updatedAtEpochMilliseconds: 1000,
+            indexed: true,
+            body: "架空の本文",
+          },
+        ],
+      })
+      expect(asked).toEqual([directory])
+    })
+
     it("achievement.day は、見る日の選び方をそのまま読み取り側へ渡し、成果を返す", async () => {
       const achievement: DailyAchievement = {
         kind: "known",
@@ -261,6 +309,7 @@ describe("startViewServer", () => {
         listRepositoryFiles: () => count(Promise.resolve({ paths: [], omittedCount: 0 })),
         readTokenUsageSummary: () => count(EMPTY_TOKEN_USAGE_SUMMARY),
         readContextUsage: () => count(Promise.resolve(UNAVAILABLE_CONTEXT_USAGE)),
+        readAutoMemoryDirectory: () => count(Promise.resolve({ kind: "missing" })),
         readAchievementDay: () =>
           count(Promise.resolve({ kind: "ok", achievement: { kind: "unknown" } })),
         readAchievementCalendar: () =>
@@ -274,6 +323,7 @@ describe("startViewServer", () => {
         expect(await rpcErrorOf(client.repository.projectName())).toEqual(forbidden)
         expect(await rpcErrorOf(client.tokenUsage.summary({ days: 7 }))).toEqual(forbidden)
         expect(await rpcErrorOf(client.contextUsage.report())).toEqual(forbidden)
+        expect(await rpcErrorOf(client.autoMemory.read())).toEqual(forbidden)
         expect(await rpcErrorOf(client.achievement.day({ kind: "today" }))).toEqual(forbidden)
         expect(await rpcErrorOf(client.achievement.calendar())).toEqual(forbidden)
       }

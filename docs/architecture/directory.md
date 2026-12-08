@@ -25,6 +25,7 @@ src/                          直下は入口だけ。cli.ts（入口）・main.
   browser/                    React の部品・hooks・CSS（下の「`src/browser/` の箱と、置く基準」）
 test/                         src/<相対パス>.ts → test/<相対パス>.test.ts
 fixture/fake-session/         疑似セッション（索引 index.json と、場面1つにつき <場面名>.json。TSUKUMO_FAKE_SESSION の既定）
+fixture/fake-auto-memory/     疑似セッションの自動の記憶（手で書いた架空の MEMORY.md と記憶。fake driver の内訳の行が指す）
 characters/<name>/            character.json・persona.md・素材
 plugin/                       セッションに載せる同梱のプラグイン（`token-usage-diet` だけを持つ。`buildQuerySeedOptions` が渡す。取り込みの図のプラグインは別で、下の行のとおり任意）
 vendor/tsukumo-plugins/       取り込んだ tsukumo-plugins（git submodule。契約に型の合うスキルの1つの例。利用者が同じスキルとエージェントを `~/.claude` にリンクで入れていなければ `buildQuerySeedOptions` が渡す。`plugins/tsukumo-figure` は任意で別に判定し、無い版や利用者が `figure-capture` を入れているときは載せない）

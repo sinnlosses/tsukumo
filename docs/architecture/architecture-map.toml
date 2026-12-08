@@ -98,6 +98,7 @@ edges = [
   { from = "server/achievement", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/adapter", to = "server/core", reason = "共有の境界は共有の判断を読み、core から adapter へは向かわない" },
   { from = "server/architecture-map", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
+  { from = "server/auto-memory", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/character-pack", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/character-pack", to = "server/core", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/chat", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
@@ -138,6 +139,7 @@ edges = [
   { from = "server/wiring", to = "server/host", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/item", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/architecture-map", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
+  { from = "server/wiring", to = "server/auto-memory", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/recommendation", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/report", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
   { from = "server/wiring", to = "server/repository", reason = "配線が機能ごとに組み立て、外の世界の実装を選んで渡す" },
@@ -160,6 +162,7 @@ edges = [
   { from = "shared/contract", to = "shared/diary", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
   { from = "shared/contract", to = "shared/item", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
   { from = "shared/contract", to = "shared/architecture-map", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
+  { from = "shared/contract", to = "shared/auto-memory", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
   { from = "shared/contract", to = "shared/protocol" },
   { from = "shared/contract", to = "shared/recommendation", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
   { from = "shared/contract", to = "shared/repository", reason = "契約が機能の語彙を読む一方向で、機能は contract を読まない" },
@@ -549,6 +552,19 @@ links = { adr = [
   "docs/architecture/adr/0082-architecture-map-contract.md",
   "docs/architecture/adr/0090-architecture-map-layers-and-measures.md",
   "docs/architecture/adr/0091-architecture-map-layer-switch-and-panel.md",
+] }
+
+[[boxes.children]]
+id = "server/auto-memory"
+title = "自動の記憶"
+summary = "Claude Code が書く自動の記憶を読み、本文込みの写しを手続きで返す"
+purpose = "保存先をコンテキストの内訳から決め、外を読ませない読みの判断をほかの機能から切り離す"
+overview = "内訳の自動の記憶の行（MEMORY.md の絶対パス）から保存先を決め、直下の通常のファイルの .md だけを読む。頭を読んで題と種類を出し、索引の順 → 更新の新しい順に並べる。"
+paths = ["src/server/auto-memory/**"]
+links = { adr = [
+  "docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md",
+], terms = [
+  "自動の記憶",
 ] }
 
 # ---------------------------------------------------------------------------
@@ -1008,6 +1024,19 @@ links = { adr = [
   "docs/architecture/adr/0082-architecture-map-contract.md",
   "docs/architecture/adr/0085-architecture-map-lanes.md",
   "docs/architecture/adr/0089-architecture-map-entrypoints.md",
+] }
+
+[[boxes.children]]
+id = "shared/auto-memory"
+title = "自動の記憶の語彙"
+summary = "自動の記憶の写しと記憶1件の型を定義する"
+purpose = "記憶の写しをサーバと画面が同じ形で読めるよう共有層へ置く"
+overview = "写しの3つの状態（取れない・読み込まれていない・読めた）と、記憶1件の題・種類・本文の型を持つ。"
+paths = ["src/shared/auto-memory/**"]
+links = { adr = [
+  "docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md",
+], terms = [
+  "自動の記憶",
 ] }
 
 [[boxes.children]]

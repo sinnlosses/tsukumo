@@ -29,6 +29,9 @@ export type ContextUsageItem = {
   readonly tokens: number
 }
 
+/** メモリファイルの行のうち、自動の記憶の索引（`MEMORY.md`）の `source`。SDK の `memoryFiles[].type` の語。 */
+export const AUTO_MEMORY_SOURCE = "AutoMem"
+
 /** いまのセッションのコンテキストの内訳。 */
 export type ContextUsage = {
   /** 内訳を計算したモデル（SDK が返す名前をそのまま）。 */
