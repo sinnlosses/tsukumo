@@ -1,4 +1,4 @@
-// tsukumo-grid の格子が受けるキー（⌃⌥ と数字）の読み取りと、部屋から格子へ渡すメッセージの形。
+// tsukumo-grid の格子が受けるキー（⌃⌥ と数字、⌥ の2度押し）の読み取りと、部屋から格子へ渡すメッセージの形。
 // 部屋は格子と別オリジンの iframe なので、部屋で打ったキーは格子の document に届かない。
 // 部屋の側が読んで `postMessage` で格子へ渡し、格子は自分の document で打たれたものと同じに扱う。
 // ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
@@ -13,9 +13,16 @@ export const GRID_KEY_MESSAGE_KIND = "tsukumo-grid-key"
  */
 export const GRID_ROOM_READY_MESSAGE_KIND = "tsukumo-grid-room-ready"
 
+/** 部屋で ⌥ が2度押しされたことを格子へ渡すメッセージの `kind`。格子は格子と直前の部屋を行き来する。 */
+export const GRID_TOGGLE_MESSAGE_KIND = "tsukumo-grid-toggle"
+
+/** 2度押しとみなす、1回目と2回目の ⌥ の keydown の間隔の上限（ミリ秒）。 */
+export const OPTION_DOUBLE_TAP_MS = 400
+
 /** 部屋から格子へ渡すメッセージ。`digit` は 0〜9（0 は格子に戻す、1〜9 はその番号の部屋を広げる）。 */
 export type GridRoomMessage =
   | { readonly kind: typeof GRID_KEY_MESSAGE_KIND; readonly digit: number }
+  | { readonly kind: typeof GRID_TOGGLE_MESSAGE_KIND }
   | { readonly kind: typeof GRID_ROOM_READY_MESSAGE_KIND }
 
 export type GridKeyEvent = {
@@ -37,4 +44,34 @@ export function gridKeyDigit(event: GridKeyEvent): number | "none" {
   }
   const match = /^(?:Digit|Numpad)(\d)$/u.exec(event.code)
   return match === null ? "none" : Number(match[1])
+}
+
+export type OptionTapEvent = GridKeyEvent & { readonly repeat: boolean }
+
+/** 直前に単独の ⌥ を押した時刻。別のキーを打つと消える。 */
+export type OptionTapState = { readonly lastTapAt?: number }
+
+/**
+ * keydown を1つ読み、⌥ の2度押しが成立したかを返す。
+ * ⌥ と別のキーの組み合わせ（記号の入力）のあいだに挟まった ⌥ では成立させないため、⌥ 以外の keydown で数え直す。
+ */
+export function readOptionDoubleTap(
+  state: OptionTapState,
+  event: OptionTapEvent,
+  now: number,
+): { readonly state: OptionTapState; readonly doubleTap: boolean } {
+  const isLoneOption =
+    (event.code === "AltLeft" || event.code === "AltRight") &&
+    !event.repeat &&
+    !event.isComposing &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey
+  if (!isLoneOption) {
+    return { state: {}, doubleTap: false }
+  }
+  if (state.lastTapAt !== undefined && now - state.lastTapAt <= OPTION_DOUBLE_TAP_MS) {
+    return { state: {}, doubleTap: true }
+  }
+  return { state: { lastTapAt: now }, doubleTap: false }
 }

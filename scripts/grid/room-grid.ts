@@ -8,6 +8,8 @@
 import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
+  GRID_TOGGLE_MESSAGE_KIND,
+  OPTION_DOUBLE_TAP_MS,
 } from "../../src/browser/lib/grid-key.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
@@ -131,7 +133,9 @@ const ROOM_FOCUS_NONE_ID = "room-focus-none"
  *
  * 部屋には並びの順に 1 始まりの番号を振り、上端に浮かぶコントローラーに番号の札を並べる。
  * ⌃⌥ と数字（`gridKeyDigit`）でその番号の部屋を広げ、広げている番号をもう一度押すか ⌃⌥0 で格子に戻す。
- * 部屋の中で打ったキーは部屋の側が `GRID_KEY_MESSAGE_KIND` のメッセージで渡してくるので、
+ * ⌥ の2度押し（`readOptionDoubleTap`）は格子と直前に広げた部屋（無ければ 1 番）を行き来する。
+ * 格子を出しているあいだは修飾キーなしの 1〜9 でも広げる。そのため格子に戻すときはフォーカスを格子のページへ移す。
+ * 部屋の中で打ったキーは部屋の側が `GRID_KEY_MESSAGE_KIND`・`GRID_TOGGLE_MESSAGE_KIND` のメッセージで渡してくるので、
  * 送り主が自分の iframe のものだけを受ける。広げた部屋へはフォーカスを移し、そのまま打てるようにする。
  * ただし `GRID_ROOM_READY_MESSAGE_KIND` を送ってこない部屋（中継を持たない古い tsukumo）へは移さず、
  * 格子のページに残す。その札は枠を破線にする。
@@ -197,9 +201,9 @@ ${controllerHighlightCss(rooms)}
 <input class="room-focus" type="radio" name="room-focus" id="${ROOM_FOCUS_NONE_ID}" autocomplete="off" checked>
 <nav class="grid-controller" aria-label="部屋の切り替え">
 <span class="grid-grip" title="ドラッグで動かす" aria-hidden="true">⠿</span>
-<label class="grid-pad" for="${ROOM_FOCUS_NONE_ID}" title="格子に戻る（⌃⌥0）">格子</label>
-${rooms.map((room, index) => `<label class="grid-pad" for="${roomFocusId(room)}" title="${escapeHtml(`${roomHeading(room)}（${index < 9 ? `⌃⌥${String(index + 1)}` : "キーなし"}。枠が破線の部屋は中継を持たない古い tsukumo で、中で打った ⌃⌥ は格子に届かない）`)}">${String(index + 1)}</label>`).join("\n")}
-<span class="grid-hint"><kbd>⌃⌥</kbd>+番号で拡大・<kbd>⌃⌥0</kbd>で戻る</span>
+<label class="grid-pad" for="${ROOM_FOCUS_NONE_ID}" title="格子に戻る（⌥ を2度押し・⌃⌥0）">格子</label>
+${rooms.map((room, index) => `<label class="grid-pad" for="${roomFocusId(room)}" title="${escapeHtml(`${roomHeading(room)}（${index < 9 ? `格子で ${String(index + 1)}・⌃⌥${String(index + 1)}` : "キーなし"}。枠が破線の部屋は中継を持たない古い tsukumo で、中で打ったキーは格子に届かない）`)}">${String(index + 1)}</label>`).join("\n")}
+<span class="grid-hint">番号で拡大・<kbd>⌥⌥</kbd>で格子と往復</span>
 <a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a>
 </nav>
 <div class="room-grid">
@@ -207,27 +211,35 @@ ${cells}
 </div>
 <script>
   const gridKeyMessageKind = ${JSON.stringify(GRID_KEY_MESSAGE_KIND)};
+  const toggleMessageKind = ${JSON.stringify(GRID_TOGGLE_MESSAGE_KIND)};
   const roomReadyMessageKind = ${JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND)};
+  const optionDoubleTapMs = ${String(OPTION_DOUBLE_TAP_MS)};
   const noneFocus = document.getElementById(${JSON.stringify(ROOM_FOCUS_NONE_ID)});
   const roomFocuses = [...document.querySelectorAll(".room > .room-focus")];
   const frames = roomFocuses.map((focus) => focus.closest(".room").querySelector("iframe"));
   const readyFrames = new Set();
+  let lastDigit = 1;
   function keepFocusOnGrid() {
     if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
     window.focus();
   }
+  function showGrid() {
+    noneFocus.checked = true;
+    keepFocusOnGrid();
+  }
   function showRoom(digit) {
     if (digit === 0) {
-      noneFocus.checked = true;
+      showGrid();
       return;
     }
     const focus = roomFocuses[digit - 1];
     if (focus === undefined) return;
     if (focus.checked) {
-      noneFocus.checked = true;
+      showGrid();
       return;
     }
     focus.checked = true;
+    lastDigit = digit;
     const frame = frames[digit - 1];
     if (readyFrames.has(frame)) {
       frame.focus();
@@ -235,12 +247,40 @@ ${cells}
       keepFocusOnGrid();
     }
   }
+  function toggleGrid() {
+    if (noneFocus.checked) {
+      showRoom(lastDigit);
+    } else {
+      showGrid();
+    }
+  }
+  roomFocuses.forEach((focus, index) => {
+    focus.addEventListener("change", () => {
+      lastDigit = index + 1;
+    });
+  });
+  let lastOptionTapAt;
   addEventListener("keydown", (event) => {
-    if (event.isComposing || !event.ctrlKey || !event.altKey || event.metaKey || event.shiftKey) return;
+    if (event.isComposing) return;
+    const isLoneOption = (event.code === "AltLeft" || event.code === "AltRight") && !event.repeat && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    if (isLoneOption) {
+      if (lastOptionTapAt !== undefined && event.timeStamp - lastOptionTapAt <= optionDoubleTapMs) {
+        lastOptionTapAt = undefined;
+        toggleGrid();
+      } else {
+        lastOptionTapAt = event.timeStamp;
+      }
+      return;
+    }
+    lastOptionTapAt = undefined;
     const match = /^(?:Digit|Numpad)(\\d)$/.exec(event.code);
-    if (match === null) return;
+    if (match === null || event.metaKey || event.shiftKey) return;
+    const digit = Number(match[1]);
+    const isGridKey = event.ctrlKey && event.altKey;
+    const isPlainOnGrid = !event.ctrlKey && !event.altKey && noneFocus.checked && digit !== 0;
+    if (!isGridKey && !isPlainOnGrid) return;
     event.preventDefault();
-    showRoom(Number(match[1]));
+    showRoom(digit);
   });
   addEventListener("message", (event) => {
     const index = frames.findIndex((frame) => frame.contentWindow === event.source);
@@ -248,6 +288,10 @@ ${cells}
     if (event.data?.kind === roomReadyMessageKind) {
       readyFrames.add(frames[index]);
       document.querySelector(\`.grid-pad[for="\${roomFocuses[index].id}"]\`)?.classList.add("is-key-ready");
+      return;
+    }
+    if (event.data?.kind === toggleMessageKind) {
+      toggleGrid();
       return;
     }
     const digit = event.data?.digit;

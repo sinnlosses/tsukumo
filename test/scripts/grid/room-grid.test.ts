@@ -15,6 +15,7 @@ import {
 import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
+  GRID_TOGGLE_MESSAGE_KIND,
 } from "../../../src/browser/lib/grid-key.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
@@ -138,6 +139,7 @@ describe("buildRoomGridHtml", () => {
     )
     expect(scripts[0]).toContain("sendBeacon")
     expect(scripts[0]).toContain(JSON.stringify(GRID_KEY_MESSAGE_KIND))
+    expect(scripts[0]).toContain(JSON.stringify(GRID_TOGGLE_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND))
   })
 
