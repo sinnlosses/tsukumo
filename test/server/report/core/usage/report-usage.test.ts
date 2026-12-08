@@ -259,6 +259,26 @@ describe("reportUsageEntryOf", () => {
       fold: "",
       aside: "",
     })
+    const timeline = (tone: "none" | "ng"): LeafComponent => ({
+      kind: "timeline",
+      title: "",
+      rows: [
+        {
+          name: "架空の工程",
+          start: 0,
+          end: 10,
+          extra: [],
+          uncertain: { until: "", label: "" },
+          after: [],
+          lane: "",
+          tone,
+        },
+      ],
+      events: [],
+      emphasis: [],
+      fold: "",
+      aside: "",
+    })
 
     it.each([
       ["compareRegion（前の側）", compareFigure(framed, plain), ["compareRegion"]],
@@ -286,6 +306,8 @@ describe("reportUsageEntryOf", () => {
       ["samplesOrderAxis", samples("order", [line]), ["samplesOrderAxis"]],
       ["samplesSecondTarget", samples("value", [line, line]), ["samplesSecondTarget"]],
       ["samples（値の軸・線 1 本）", samples("value", [line]), []],
+      ["timelineTone", timeline("ng"), ["timelineTone"]],
+      ["timeline（tone なし）", timeline("none"), []],
     ] as const)("%s の欄", (_, block, expected) => {
       expect(usageEntryOfBlocks([block]).blockFields).toEqual(expected)
     })

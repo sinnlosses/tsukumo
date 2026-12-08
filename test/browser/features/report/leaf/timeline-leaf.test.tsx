@@ -1,7 +1,9 @@
 import { cleanup } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
+import type { z } from "zod"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
+import type { timelineBlockSchema } from "../../../../../src/shared/report/timeline-block.ts"
 import { newLeafHtml } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
@@ -16,6 +18,8 @@ const NO_UNCERTAIN = { until: "", label: "" }
 
 const NO_AFTER: string[] = []
 
+const NO_TONE = "none" as const
+
 const ROWS = [
   {
     name: "架空の受付",
@@ -25,6 +29,7 @@ const ROWS = [
     uncertain: NO_UNCERTAIN,
     after: NO_AFTER,
     lane: "",
+    tone: NO_TONE,
   },
   {
     name: "架空の実装",
@@ -34,6 +39,7 @@ const ROWS = [
     uncertain: NO_UNCERTAIN,
     after: NO_AFTER,
     lane: "架空の役A",
+    tone: NO_TONE,
   },
   {
     name: "架空の確認",
@@ -43,6 +49,7 @@ const ROWS = [
     uncertain: NO_UNCERTAIN,
     after: NO_AFTER,
     lane: "架空の役B",
+    tone: NO_TONE,
   },
   {
     name: "架空の検証",
@@ -52,13 +59,16 @@ const ROWS = [
     uncertain: NO_UNCERTAIN,
     after: NO_AFTER,
     lane: "架空の役B",
+    tone: NO_TONE,
   },
 ]
 
 const EVENTS = [{ at: "14:35", label: "架空の割り込み" }]
 
-function pair(rows: typeof ROWS, events: typeof EVENTS) {
-  const fields = { title: "架空の時間", rows, events, emphasis: [] }
+type TimelineRow = z.infer<typeof timelineBlockSchema>["rows"][number]
+
+function pair(rows: TimelineRow[], events: typeof EVENTS, emphasis: string[] = []) {
+  const fields = { title: "架空の時間", rows, events, emphasis }
   return {
     block: { kind: "timeline", ...fields, fold: "", aside: "" } as const,
     part: { id: "tl", component: "Timeline", ...fields, fold: "", aside: "" } as const,
@@ -84,6 +94,7 @@ describe("Timeline の部品", () => {
         uncertain: { until: "15:20", label: "架空の承認待ち" },
         after: ["架空の実装", "架空の検証"],
         lane: "架空の役B",
+        tone: NO_TONE,
       },
     ]
     const { block, part } = pair(rows, EVENTS)
@@ -102,6 +113,26 @@ describe("Timeline の部品", () => {
     expect(html).toMatch(/report-timeline-duration[^>]*>38分</)
   })
 
+  it("状態の語を書いた行の帯はその語の class で塗り、差し色を付けず、凡例に見本と語を出す", () => {
+    const rows = ROWS.map((row): TimelineRow =>
+      row.name === "架空の検証" ? { ...row, tone: "ng" } : row,
+    )
+    const { block, part } = pair(rows, EVENTS, ["架空の検証"])
+    const html = newLeafHtml(block, part)
+
+    expect(html).toMatch(/class="[^"]*report-timeline-bar-ng"[^>]*title="14:50–15:00"/)
+    expect(html).not.toContain("report-timeline-bar-emphasis")
+    expect(html).toMatch(/report-timeline-legend-swatch-ng"[^>]*><\/span>異常/)
+  })
+
+  it("状態の語を書かない行は、今の帯の class のまま", () => {
+    const { block, part } = pair(ROWS, EVENTS)
+    const html = newLeafHtml(block, part)
+
+    expect(html).not.toMatch(/report-timeline-bar-(ok|warn|ng)/)
+    expect(html).not.toMatch(/report-timeline-legend-swatch-(ok|warn|ng)/)
+  })
+
   it("待たれる行の終わりから待つ行の始まりまでを、待ちの区間として幅の style つきで出す", () => {
     const rows = [
       ...ROWS,
@@ -113,6 +144,7 @@ describe("Timeline の部品", () => {
         uncertain: NO_UNCERTAIN,
         after: ["架空の検証"],
         lane: "架空の役B",
+        tone: NO_TONE,
       },
     ]
     const { block, part } = pair(rows, EVENTS)

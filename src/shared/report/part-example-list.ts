@@ -119,7 +119,14 @@ const LEAF_BLOCK_EXAMPLES = {
     title: "架空の検査のフェーズが2分延びた",
     rows: [
       { name: "準備", start: "10:00", end: "10:05" },
-      { name: "検査", start: "10:05", end: "10:10", extra: ["10:12"], lane: "検査役" },
+      {
+        name: "検査",
+        start: "10:05",
+        end: "10:10",
+        extra: ["10:12"],
+        lane: "検査役",
+        tone: "ng",
+      },
     ],
     events: [{ at: "10:10", label: "再試" }],
   },

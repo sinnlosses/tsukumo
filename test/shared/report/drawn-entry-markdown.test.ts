@@ -217,6 +217,7 @@ const ROWS: readonly (readonly [
             uncertain: { until: "", label: "" },
             after: [],
             lane: "",
+            tone: "none",
           },
         ],
         events: [],

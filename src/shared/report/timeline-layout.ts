@@ -1,6 +1,6 @@
 // `timeline` の塊の本体（時刻の軸・行ごとの帯・延びた分・出来事・凡例）を、位置を % にした値に組む。
 
-import { sumBy, unique } from "remeda"
+import { keys, sumBy, unique } from "remeda"
 
 import type { ReportTimeline } from "./timeline-block.ts"
 import {
@@ -23,6 +23,9 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-track",
   "timeline-bar",
   "timeline-bar-emphasis",
+  "timeline-bar-ok",
+  "timeline-bar-warn",
+  "timeline-bar-ng",
   "timeline-extra",
   "timeline-uncertain",
   "timeline-uncertain-label",
@@ -39,6 +42,9 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-legend-swatch",
   "timeline-legend-swatch-emphasis",
   "timeline-legend-swatch-plain",
+  "timeline-legend-swatch-ok",
+  "timeline-legend-swatch-warn",
+  "timeline-legend-swatch-ng",
   "timeline-legend-swatch-extra",
   "timeline-legend-swatch-uncertain",
   "timeline-legend-swatch-wait",
@@ -46,18 +52,22 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-legend-swatch-event",
 ] as const
 
+type TimelineTone = Exclude<Row["tone"], "none">
+
+export type TimelinePaint = "plain" | "emphasis" | TimelineTone
+
 /** 行の軌跡。位置と幅は軸に対する % の数。 */
 export type TimelineTrackLayout =
   | {
       readonly kind: "point"
       readonly title: string
-      readonly emphasized: boolean
+      readonly paint: TimelinePaint
       readonly marginLeft: number
     }
   | {
       readonly kind: "bar"
       readonly title: string
-      readonly emphasized: boolean
+      readonly paint: TimelinePaint
       readonly marginLeft: number
       readonly width: number
       /** 延びた分の幅（%）の並び。 */
@@ -103,8 +113,7 @@ export type TimelineLaneLayout = {
 }
 
 export type TimelineLegendSwatch =
-  | "emphasis"
-  | "plain"
+  | TimelinePaint
   | "extra"
   | "uncertain"
   | "wait"
@@ -153,7 +162,7 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
   const share = (minutesWide: number): number =>
     width > 0 ? Math.round((minutesWide / width) * 10_000) / 100 : 0
   const percent = (at: number): number => share(at - from)
-  const emphasized = new Set(block.emphasis)
+  const emphasis = new Set(block.emphasis)
 
   const laneNames = unique(["", ...drawn.map(({ row }) => row.lane)])
   const ordered = laneNames.flatMap((lane) => drawn.filter(({ row }) => row.lane === lane))
@@ -161,6 +170,7 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
   const waitOf = waitLayoutOf(block, ordered, percent, reading.scale)
   const rowLayout = (item: DrawnRow, position: number): TimelineRowLayout => {
     const { row, shape } = item
+    const paint = paintOf(row, emphasis)
     return {
       name: row.name,
       track:
@@ -168,10 +178,10 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
           ? {
               kind: "point",
               title: written(row.start),
-              emphasized: emphasized.has(row.name),
+              paint,
               marginLeft: percent(shape.start),
             }
-          : barLayout(row, shape, emphasized.has(row.name), percent, {
+          : barLayout(row, shape, paint, percent, {
               scale: reading.scale,
               wait: waitOf(position),
             }),
@@ -202,8 +212,8 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
       })),
     ),
     legend: legendOf(
-      block,
       drawn,
+      new Set(rowLayouts.map(({ track }) => track.paint)),
       events.length > 0,
       rowLayouts.some(({ track }) => track.kind === "bar" && track.wait.kind === "shown"),
     ),
@@ -295,10 +305,15 @@ function lastAtOf(shape: RowShape): number {
   return shape.uncertain.kind === "until" ? shape.uncertain.at : (shape.ends.at(-1) ?? shape.start)
 }
 
+function paintOf(row: Row, emphasis: ReadonlySet<string>): TimelinePaint {
+  if (row.tone !== "none") return row.tone
+  return emphasis.has(row.name) ? "emphasis" : "plain"
+}
+
 function barLayout(
   row: Row,
   shape: Extract<RowShape, { readonly kind: "bar" }>,
-  emphasized: boolean,
+  paint: TimelinePaint,
   percent: (at: number) => number,
   { scale, wait }: { readonly scale: TimelineScale; readonly wait: TimelineWaitLayout },
 ): TimelineTrackLayout {
@@ -311,7 +326,7 @@ function barLayout(
   return {
     kind: "bar",
     title: `${written(row.start)}–${written(row.end)}${extraText}${uncertainText}`,
-    emphasized,
+    paint,
     marginLeft: percent(shape.start),
     width: percent(end) - percent(shape.start),
     extras: extraEnds.map((at, index) => {
@@ -408,13 +423,19 @@ function countIn(flags: readonly boolean[], from: number, to: number): number {
   return flags.slice(from, to).filter(Boolean).length
 }
 
+const TIMELINE_TONE_LABELS = {
+  ok: "正常",
+  warn: "注意",
+  ng: "異常",
+} as const satisfies Record<TimelineTone, string>
+
 function legendOf(
-  block: ReportTimeline,
   drawn: readonly DrawnRow[],
+  paints: ReadonlySet<TimelinePaint>,
   hasEvents: boolean,
   hasWait: boolean,
 ): TimelineLayout["legend"] {
-  const emphasized = drawn.some(({ row }) => block.emphasis.includes(row.name))
+  const emphasized = paints.has("emphasis")
   const items: readonly {
     readonly swatch: TimelineLegendSwatch
     readonly label: string
@@ -422,6 +443,11 @@ function legendOf(
   }[] = [
     { swatch: "emphasis", label: "注目", shown: emphasized },
     { swatch: "plain", label: "ほか", shown: emphasized },
+    ...keys(TIMELINE_TONE_LABELS).map((tone) => ({
+      swatch: tone,
+      label: TIMELINE_TONE_LABELS[tone],
+      shown: paints.has(tone),
+    })),
     {
       swatch: "extra",
       label: "延びた分",

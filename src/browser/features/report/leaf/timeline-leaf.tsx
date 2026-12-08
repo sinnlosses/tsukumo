@@ -197,11 +197,11 @@ function alongAxis(value: number): string {
 
 function TrackView(props: { readonly track: TimelineTrackLayout }): ReactElement {
   const { track } = props
-  const emphasis = track.emphasized ? figureClassName("timeline-bar-emphasis") : undefined
+  const paint = track.paint === "plain" ? undefined : figureClassName(`timeline-bar-${track.paint}`)
   if (track.kind === "point") {
     return (
       <span
-        className={clsx(figureClassName("timeline-point"), emphasis)}
+        className={clsx(figureClassName("timeline-point"), paint)}
         title={plainInline(track.title)}
         style={{ marginLeft: percent(track.marginLeft) }}
       />
@@ -210,7 +210,7 @@ function TrackView(props: { readonly track: TimelineTrackLayout }): ReactElement
   return (
     <>
       <span
-        className={clsx(figureClassName("timeline-bar"), emphasis)}
+        className={clsx(figureClassName("timeline-bar"), paint)}
         title={plainInline(track.title)}
         style={{ marginLeft: percent(track.marginLeft), width: percent(track.width) }}
       />

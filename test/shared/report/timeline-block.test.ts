@@ -8,7 +8,7 @@ import { parseReportFigure } from "../../../src/shared/report/a2ui-report-catalo
 import { parseLeafComponents, type LeafComponent } from "../../../src/shared/report/report-block.ts"
 import { draft } from "../../fixture/report-draft-block.ts"
 
-type Row = { name: string; start: string | number; end?: string | number }
+type Row = { name: string; start: string | number; end?: string | number; tone?: string }
 
 const timeline = (rows: readonly Row[], emphasis: readonly string[] = []): unknown => ({
   kind: "timeline",
@@ -35,6 +35,24 @@ describe("timeline の受け付け", () => {
     const value = timeline([{ name: "架空の工程", start, end }])
     expect(blockOf(value).kind).toBe("timeline")
     expect(parseReportFigure(value).kind).toBe("timeline")
+  })
+
+  it("行の tone は書いても省いても受け付け、省くと none になる", () => {
+    const block = blockOf(
+      timeline([
+        { name: "架空の停止", start: "14:00", end: "14:30", tone: "ng" },
+        { name: "架空の再開", start: "14:30", end: "15:00" },
+      ]),
+    )
+
+    expect(block.kind === "timeline" && block.rows.map((row) => row.tone)).toEqual(["ng", "none"])
+  })
+
+  it("語彙の外の tone を書いた塊は受け付けない", () => {
+    const value = timeline([{ name: "架空の工程", start: "14:00", end: "14:30", tone: "red" }])
+
+    expect(parseLeafComponents([value])).toEqual([])
+    expect(parseReportFigure(value).kind).toBe("none")
   })
 })
 

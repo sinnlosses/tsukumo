@@ -81,10 +81,23 @@
     flex: 0 0 auto;
     block-size: 10px;
     border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--ink) 30%, transparent);
+    background: var(--timeline-paint, color-mix(in srgb, var(--ink) 30%, transparent));
   }
-  & .report-timeline-bar-emphasis {
-    background: var(--chart-series-1);
+  & .report-timeline-bar-emphasis,
+  & .report-timeline-legend-swatch-emphasis {
+    --timeline-paint: var(--chart-series-1);
+  }
+  & .report-timeline-bar-ok,
+  & .report-timeline-legend-swatch-ok {
+    --timeline-paint: var(--state-ok);
+  }
+  & .report-timeline-bar-warn,
+  & .report-timeline-legend-swatch-warn {
+    --timeline-paint: var(--state-warn);
+  }
+  & .report-timeline-bar-ng,
+  & .report-timeline-legend-swatch-ng {
+    --timeline-paint: var(--state-ng);
   }
   & .report-timeline-extra {
     box-sizing: border-box;
@@ -156,10 +169,7 @@
     block-size: 10px;
     translate: -5px 0;
     rotate: 45deg;
-    background: color-mix(in srgb, var(--ink) 30%, transparent);
-  }
-  & .report-timeline-point.report-timeline-bar-emphasis {
-    background: var(--chart-series-1);
+    background: var(--timeline-paint, color-mix(in srgb, var(--ink) 30%, transparent));
   }
   & .report-timeline-events {
     position: absolute;
@@ -199,13 +209,10 @@
     display: inline-block;
     inline-size: 1.5em;
     block-size: 0.75em;
-    background: color-mix(in srgb, var(--ink) 30%, transparent);
-  }
-  & .report-timeline-legend-swatch-emphasis {
-    background: var(--chart-series-1);
+    background: var(--timeline-paint, color-mix(in srgb, var(--ink) 30%, transparent));
   }
   & .report-timeline-legend-swatch-plain {
-    background: color-mix(in srgb, var(--ink) 30%, transparent);
+    --timeline-paint: color-mix(in srgb, var(--ink) 30%, transparent);
   }
   & .report-timeline-legend-swatch-extra {
     background: repeating-linear-gradient(

@@ -63,6 +63,7 @@
 - 版33: 部品の欄に `claimsQuestion`・`claimsSource` を足し、出典の有無に `Claims` の `source` と本文を含める（節に加えて主役の欄の部品も見る）。
   主役の欄の種類 `figureKind` の値に `claims` が加わり、導出は `research` にする
 - 版34: 部品の欄に `samplesOrderAxis`（`Samples` の `axis` が `order`）・`samplesSecondTarget`（`Samples` の `target` が2本）を足す
+- 版35: 部品の欄に `timelineTone`（`Timeline` の行に `tone` を書いた）を足す
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類

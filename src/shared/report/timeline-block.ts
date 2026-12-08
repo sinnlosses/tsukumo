@@ -18,6 +18,10 @@ const timelineRowSchema = z.object({
   ),
   after: partCardNote(omittable(inlineText.array(), []), "待つ行の name"),
   lane: partCardNote(omittable(inlineText, ""), "役ごとのまとまりの名前"),
+  tone: partCardNote(
+    omittable(z.enum(["none", "ok", "warn", "ng"]), "none"),
+    "止まっていた・復旧したのような区間の状態。色そのものは書かない",
+  ),
 })
 
 export const timelineBlockSchema = z

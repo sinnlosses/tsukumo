@@ -165,6 +165,65 @@ const waitsOf = (rows: readonly Record<string, unknown>[]) =>
     track.kind === "bar" && track.wait.kind === "shown" ? track.wait.label : undefined,
   ])
 
+describe("timelineLayoutOf の行の状態の塗り", () => {
+  const incident = (emphasis: readonly string[]) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [
+          { name: "架空の集計（停止）", start: "01:00", end: "03:00", tone: "ng" },
+          { name: "架空のバックアップ", start: "03:00", end: "03:30", tone: "warn" },
+          { name: "架空の気づき", start: "03:10", tone: "warn" },
+          { name: "架空の集計（再開）", start: "03:30", end: "04:00", tone: "ok" },
+          { name: "架空の通常の集計", start: "04:00", end: "04:30" },
+        ],
+        emphasis,
+      }),
+    )
+  const paintsOf = (layout: ReturnType<typeof timelineLayoutOf>) =>
+    layout.lanes.flatMap((lane) => lane.rows.map((row) => [row.name, row.track.paint]))
+
+  it("tone を書いた行は帯も一点もその語で塗り、省いた行は plain・emphasis の行は emphasis", () => {
+    expect(paintsOf(incident(["架空の通常の集計"]))).toEqual([
+      ["架空の集計（停止）", "ng"],
+      ["架空のバックアップ", "warn"],
+      ["架空の気づき", "warn"],
+      ["架空の集計（再開）", "ok"],
+      ["架空の通常の集計", "emphasis"],
+    ])
+    expect(paintsOf(incident([])).at(-1)).toEqual(["架空の通常の集計", "plain"])
+  })
+
+  it("emphasis と tone を同じ行に書くと、状態の語で塗り、凡例に注目を出さない", () => {
+    const layout = incident(["架空の集計（停止）"])
+
+    expect(paintsOf(layout)[0]).toEqual(["架空の集計（停止）", "ng"])
+    expect(layout.legend.map((item) => item.swatch)).not.toContain("emphasis")
+  })
+
+  it("凡例は使った状態の語だけを、注目・ほかの後ろに ok・warn・ng の順で出す", () => {
+    expect(incident(["架空の通常の集計"]).legend).toEqual([
+      { swatch: "emphasis", label: "注目" },
+      { swatch: "plain", label: "ほか" },
+      { swatch: "ok", label: "正常" },
+      { swatch: "warn", label: "注意" },
+      { swatch: "ng", label: "異常" },
+      { swatch: "point", label: "一点" },
+    ])
+    expect(
+      timelineLayoutOf(
+        timelineBlockSchema.parse({
+          kind: "timeline",
+          rows: [
+            { name: "架空の甲", start: 0, end: 10, tone: "ng" },
+            { name: "架空の乙", start: 10, end: 20 },
+          ],
+        }),
+      ).legend,
+    ).toEqual([{ swatch: "ng", label: "異常" }])
+  })
+})
+
 describe("timelineLayoutOf の所要の字", () => {
   it("clock は時間と分、分の尺度は分、ISO は日と時間で書く", () => {
     expect(durationsOf([{ name: "甲", start: "14:00", end: "15:05" }])).toEqual(["1時間5分"])
@@ -265,6 +324,16 @@ describe("timelineLayoutOf", () => {
       "extra",
       "point",
       "event",
+    ])
+  })
+
+  it("状態の語が無ければ、凡例に状態の見本を出さない", () => {
+    expect(timelineLayoutOf(block).legend.map((item) => item.label)).toEqual([
+      "注目",
+      "ほか",
+      "延びた分",
+      "一点",
+      "出来事",
     ])
   })
 

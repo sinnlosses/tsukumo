@@ -98,6 +98,7 @@ describe("依頼の型の雛形", () => {
           extra: [],
           uncertain: { until: "", label: "" },
           after: [],
+          tone: "none",
         },
       ],
       events: [],
