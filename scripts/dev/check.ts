@@ -1,6 +1,7 @@
 // `pnpm run check` の入口。`test:e2e` は変えたファイルから選んだ E2E のファイルだけを流し
 // （選び方は `selectE2eFiles`）、何を選んだかを1行で出す。
-// 型のプログラムを読む `typecheck`・`lint` はこの順に直列に走らせ、ほかのフェーズとその組は同時に起こす。
+// 型のプログラムを読む `typecheck`・`lint` はこの順に直列に、作業ツリーをまたいで同時に1組だけ走らせ、
+// ほかのフェーズとその組は同時に起こす。
 // フェーズが落ちたら止めるのは走っている重いフェーズだけで、軽いフェーズは最後まで走らせる。
 // 出力はフェーズごとに溜め、全フェーズが終わってからフェーズの順に出し、落ちたフェーズは最後の行で名指しする。
 // そのあとに、計画のフェーズごとの `STAGE<TAB><フェーズ名><TAB><値>` の行をフェーズの順に出す（`tw verify` が読む）。
@@ -29,7 +30,7 @@ import { join } from "node:path"
 import process from "node:process"
 import { parseArgs } from "node:util"
 
-import { sortBy } from "remeda"
+import { sortBy, zip } from "remeda"
 
 import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
@@ -72,7 +73,11 @@ import {
 import {
   DEFAULT_EXCLUSION_OPTIONS,
   e2eExclusionDirectory,
+  exclusionDirectory,
   occupyE2eExclusion,
+  runInSeries,
+  runSeriesExclusively,
+  TYPE_PROGRAM_LOCK_NAME,
 } from "./lib/e2e-exclusion-directory.ts"
 import { E2E_FULL_ENVIRONMENT } from "./lib/e2e-full-guard.ts"
 import { planE2eRun } from "./lib/e2e-selection-repository.ts"
@@ -241,12 +246,27 @@ async function runConcurrently(stages: readonly Stage[]): Promise<readonly Buffe
 }
 
 function startInSeries(group: readonly Stage[]): readonly RunningStage[] {
-  return group.reduce<readonly RunningStage[]>((started, stage) => {
+  const runs = group.map((stage) => {
     const control = createStopControl()
-    const previous: Promise<unknown> = started.at(-1)?.result ?? Promise.resolve()
-    const result = previous.then(() => runLockedIfFullE2e(stage, control))
-    return [...started, { heavy: stage.heavy, result, stop: control.stop }]
-  }, [])
+    return { stage, stop: control.stop, run: () => runLockedIfFullE2e(stage, control) }
+  })
+  const results =
+    group.at(0)?.loadsTypeProgram === true
+      ? runSeriesExclusively(
+          exclusionDirectory(ROOT, TYPE_PROGRAM_LOCK_NAME),
+          DEFAULT_EXCLUSION_OPTIONS,
+          "型のプログラムを読む段",
+          runs.map(({ stage, run }) => ({
+            run,
+            timedOut: (message: string) => lockTimedOutResult(stage, message),
+          })),
+        )
+      : runInSeries(runs.map(({ run }) => run))
+  return zip(runs, results).map(([{ stage, stop }, result]) => ({
+    heavy: stage.heavy,
+    result,
+    stop,
+  }))
 }
 
 type StopControl = {
@@ -283,23 +303,26 @@ async function runLockedIfFullE2e(stage: Stage, control: StopControl): Promise<B
   }
   const exclusion = await occupyE2eExclusion(e2eExclusionDirectory(ROOT), DEFAULT_EXCLUSION_OPTIONS)
   if (exclusion.kind === "timed-out") {
-    return {
-      name: stage.name,
-      status: 1,
-      failedTests: [],
-      passedTests: [],
-      failed: NO_FAILED_FILES,
-      stopped: false,
-      lockTimedOut: true,
-      selectedTestCount: undefined,
-      output: `${exclusion.message}\n`,
-    }
+    return lockTimedOutResult(stage, exclusion.message)
   }
-  process.on("exit", exclusion.release)
   try {
     return await runBuffered(stage, control)
   } finally {
     exclusion.release()
+  }
+}
+
+function lockTimedOutResult(stage: Stage, message: string): BufferedResult {
+  return {
+    name: stage.name,
+    status: 1,
+    failedTests: [],
+    passedTests: [],
+    failed: NO_FAILED_FILES,
+    stopped: false,
+    lockTimedOut: true,
+    selectedTestCount: undefined,
+    output: `${message}\n`,
   }
 }
 
