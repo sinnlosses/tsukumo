@@ -79,6 +79,20 @@ describe("reportFigureDescription", () => {
       expect(description.includes("置いてよい")).toBe(preference === "text")
     },
   )
+
+  it.each(["chart", "text"] as const)(
+    "%s でも、主役が数値や分岐を描かないときに Chart と Graph をセクションに添えてよいと1度だけ言う",
+    (preference) => {
+      const supplements = reportFigureDescription(preference)
+        .split("。")
+        .filter((sentence) => sentence.includes("数値や分岐を描かない"))
+
+      expect(supplements).toHaveLength(1)
+      expect(supplements[0]).toContain("Chart")
+      expect(supplements[0]).toContain("Graph")
+      expect(supplements[0]).toContain("セクション")
+    },
+  )
 })
 
 const INIT: SessionEvent = {

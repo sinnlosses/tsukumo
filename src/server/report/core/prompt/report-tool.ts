@@ -66,7 +66,8 @@ export const REPORT_FIELD_DESCRIPTIONS = {
 export function reportFigureDescription(preference: FigurePreference): string {
   const head =
     "主役の部品1つ（部品の ID。同じ部品をセクションには置かない）。" +
-    `題材が次に当たれば、図の設定によらずその部品を主役にする: ${Object.values(LEAD_PART_USES).join("・")}。`
+    `題材が次に当たれば、図の設定によらずその部品を主役にする: ${Object.values(LEAD_PART_USES).join("・")}。` +
+    "主役が数値や分岐を描かない部品（CauseChain・OptionCompare・Decisions など）なら、3つ以上の数値は Chart、分岐は Graph でセクションに添えてよい。"
   const parts = "図の部品（image・mermaid・graph・svg・timeline・compare・chart・stats・plot）"
   const notFigure = "表（Table）・箇条書きは図の部品ではないので、セクションに置く。"
   const conditions =
