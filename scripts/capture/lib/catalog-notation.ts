@@ -284,6 +284,17 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-task-graph-deep",
+    scene: "a2ui-task-graph-deep",
+    label:
+      "5 段の一本道と列を越える 1 対を持つタスクの依存図を主役の欄に置き、カードを縦に積んで矢印を左の帯に通す",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "task-graph" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-row-card-status",
     scene: "a2ui-row-card-status",
     label: "数とコマンドの左右を 1 枚の枠に入れ、区分の下に表（a2ui）",

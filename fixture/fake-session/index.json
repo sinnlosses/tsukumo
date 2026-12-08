@@ -189,6 +189,7 @@
     "a2ui-halt-point",
     "a2ui-task-graph",
     "a2ui-task-graph-unlisted",
+    "a2ui-task-graph-deep",
     "a2ui-staged-draft",
     "a2ui-staged-rejected",
     "a2ui-same-update",

@@ -1,6 +1,6 @@
 // `TaskGraph`（タスクの依存図）を Markdown に戻さず直接描く。
 // 記録から読むのは書き手の ID と依存の対だけで、題・属性・状態の印は描くたびにタスクの保存先の一覧から引く。
-// DOM は1つで、札の格子と列と矢印の切り替えは task-graph-leaf.css が器の幅と配置の種類で決める。
+// DOM は1つで、札の格子・列の形・積む形の切り替えは task-graph-leaf.css が器の幅と配置の種類で決める。
 
 import type { CSSProperties, ReactElement } from "react"
 
@@ -37,6 +37,9 @@ const MARK_TONES = {
 /** 矢じりの長さと半分の幅（rem）。 */
 const ARROW_HEAD = { length: 0.4375, halfWidth: 0.25 } as const
 
+/** 通り道の線の角の丸みの半径（rem）。最も内側の通り道でも、丸めた角が矢じりの根元より左に収まる。 */
+const TRACK_CORNER = 0.375
+
 export function TaskGraphLeaf(props: {
   readonly part: A2uiReportPart<"TaskGraph">
   readonly value: LeafValue
@@ -69,11 +72,12 @@ export function TaskGraphLeaf(props: {
                   }}
                 />
               ))}
-              {column.exits.length > 0 && layout.kind === "arrows" && (
-                <TaskEdges exits={column.exits} height={layout.height} />
+              {column.exits.length > 0 && layout.kind === "columns" && (
+                <ColumnEdges exits={column.exits} height={layout.height} />
               )}
             </div>
           ))}
+          {layout.kind === "tracks" && <TrackEdges layout={layout} />}
         </div>
       </div>
     </FoldedLeafFrame>
@@ -182,7 +186,7 @@ function TaskCardBody(props: {
 }
 
 /** 次の列への矢印。座標は rem で、`viewBox` を溝の幅と図の高さに合わせて縦横の倍率をそろえる。 */
-function TaskEdges(props: {
+function ColumnEdges(props: {
   readonly exits: TaskGraphColumn["exits"]
   readonly height: number
 }): ReactElement {
@@ -200,31 +204,70 @@ function TaskEdges(props: {
           <path
             d={`M0 ${String(exit.from)} C${String(middle)} ${String(exit.from)} ${String(middle)} ${String(exit.to)} ${String(end)} ${String(exit.to)}`}
           />
-          <polygon
-            points={`${String(width)},${String(exit.to)} ${String(end)},${String(exit.to - ARROW_HEAD.halfWidth)} ${String(end)},${String(exit.to + ARROW_HEAD.halfWidth)}`}
-          />
+          <polygon points={arrowHeadOf(width, exit.to)} />
         </g>
       ))}
     </svg>
   )
 }
 
+/** 通り道の帯の矢印。座標は rem で、`viewBox` を帯の幅と図の高さに合わせて縦横の倍率をそろえる。 */
+function TrackEdges(props: {
+  readonly layout: Extract<TaskGraphLayout, { readonly kind: "tracks" }>
+}): ReactElement {
+  const { trackWidth, height, routes } = props.layout
+  const end = trackWidth - ARROW_HEAD.length
+  return (
+    <svg
+      className={styles["task-graph-edges"]}
+      viewBox={`0 0 ${String(trackWidth)} ${String(height)}`}
+      aria-hidden="true"
+    >
+      {routes.map(({ x, from, to }) => {
+        const corner = Math.min(TRACK_CORNER, (to - from) / 2)
+        return (
+          <g key={`${String(from)}:${String(to)}`}>
+            <path
+              d={`M${String(trackWidth)} ${String(from)} H${String(x + corner)} Q${String(x)} ${String(from)} ${String(x)} ${String(from + corner)} V${String(to - corner)} Q${String(x)} ${String(to)} ${String(x + corner)} ${String(to)} H${String(end)}`}
+            />
+            <polygon points={arrowHeadOf(trackWidth, to)} />
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/** 先端が `(tip, y)` で右を向く矢じり。 */
+function arrowHeadOf(tip: number, y: number): string {
+  const base = tip - ARROW_HEAD.length
+  return `${String(tip)},${String(y)} ${String(base)},${String(y - ARROW_HEAD.halfWidth)} ${String(base)},${String(y + ARROW_HEAD.halfWidth)}`
+}
+
 function columnsOf(layout: TaskGraphLayout): readonly TaskGraphColumn[] {
-  return layout.kind === "arrows"
+  return layout.kind === "columns"
     ? layout.columns
     : layout.columns.map((cards) => ({ cards, exits: [] }))
 }
 
-/** 列と矢印の形の寸法。札の格子では読まれない。 */
+/** 矢印で描く形の寸法。札の格子では読まれない。 */
 function boardStyleOf(layout: TaskGraphLayout): CSSProperties {
-  if (layout.kind === "cards") {
-    return {}
-  }
-  return {
-    "--task-graph-columns": String(layout.columns.length),
-    "--task-graph-height": `${String(layout.height)}rem`,
-    "--task-graph-gap": `${String(TASK_GRAPH_METRICS.columnGap)}rem`,
-    "--task-graph-card-height": `${String(TASK_GRAPH_METRICS.cardHeight)}rem`,
+  switch (layout.kind) {
+    case "cards":
+      return {}
+    case "columns":
+      return {
+        "--task-graph-columns": String(layout.columns.length),
+        "--task-graph-height": `${String(layout.height)}rem`,
+        "--task-graph-gap": `${String(TASK_GRAPH_METRICS.columnGap)}rem`,
+        "--task-graph-card-height": `${String(TASK_GRAPH_METRICS.cardHeight)}rem`,
+      }
+    case "tracks":
+      return {
+        "--task-graph-height": `${String(layout.height)}rem`,
+        "--task-graph-track-width": `${String(layout.trackWidth)}rem`,
+        "--task-graph-card-height": `${String(TASK_GRAPH_METRICS.stackCardHeight)}rem`,
+      }
   }
 }
 

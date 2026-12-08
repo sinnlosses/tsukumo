@@ -1,7 +1,8 @@
 /* タスクの依存図。DOM は1つで、器（task-graph）の幅と配置の種類（data-task-graph）で見え方を切り替える。
    既定は札の格子で、深さの順に折り返して並べ、矢印の代わりに「先に済ませる」の行を出す。
-   配置が arrows で器が 42.5rem 以上のときだけ、列を左から並べ、カードを固定の高さで TS の決めた位置に置き、次の列への矢印を列の右の溝に描く。
-   カードの高さ・溝の幅・縦の位置は TASK_GRAPH_METRICS と taskGraphLayoutOf が決め、ここは var() で受ける。 */
+   器が 42.5rem 以上のときだけ、配置が columns なら列を左から並べて次の列への矢印を列の右の溝に描き、
+   tracks ならカードを深さの順に縦に積んで矢印を左の通り道の帯に描く。どちらもカードは固定の高さで TS の決めた位置に置く。
+   カードの高さ・溝と帯の幅・縦の位置は TASK_GRAPH_METRICS と taskGraphLayoutOf が決め、ここは var() で受ける。 */
 /* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
 [data-report-region] .task-graph {
   container: task-graph / inline-size;
@@ -44,29 +45,48 @@
   fill: var(--ink-quiet);
 }
 @container task-graph (min-width: 42.5rem) {
-  [data-report-region] .task-graph-board[data-task-graph="arrows"] {
+  [data-report-region] .task-graph-board[data-task-graph="columns"] {
     grid-template-columns: repeat(var(--task-graph-columns), minmax(0, 1fr));
     column-gap: var(--task-graph-gap);
     block-size: var(--task-graph-height);
   }
-  [data-report-region] [data-task-graph="arrows"] .task-graph-column {
+  [data-report-region] .task-graph-board[data-task-graph="tracks"] {
+    position: relative;
+    display: block;
+    block-size: var(--task-graph-height);
+  }
+  [data-report-region] [data-task-graph="columns"] .task-graph-column {
     position: relative;
     display: block;
   }
-  [data-report-region] [data-task-graph="arrows"] .task-graph-slot {
+  [data-report-region]
+    :is([data-task-graph="columns"], [data-task-graph="tracks"])
+    .task-graph-slot {
     position: absolute;
     inset-block-start: var(--task-graph-top);
-    inset-inline: 0;
     block-size: var(--task-graph-card-height);
   }
-  [data-report-region] [data-task-graph="arrows"] .task-graph-title {
+  [data-report-region] [data-task-graph="columns"] .task-graph-slot {
+    inset-inline: 0;
+  }
+  [data-report-region] [data-task-graph="tracks"] .task-graph-slot {
+    inset-inline: var(--task-graph-track-width) 0;
+  }
+  [data-report-region] [data-task-graph="columns"] .task-graph-title {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
+  [data-report-region] [data-task-graph="tracks"] .task-graph-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   /* 矢印が同じことを言うので画面からは隠し、読み上げには残す。 */
-  [data-report-region] [data-task-graph="arrows"] .task-graph-after {
+  [data-report-region]
+    :is([data-task-graph="columns"], [data-task-graph="tracks"])
+    .task-graph-after {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -74,13 +94,21 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  [data-report-region] [data-task-graph="arrows"] .task-graph-edges {
+  [data-report-region]
+    :is([data-task-graph="columns"], [data-task-graph="tracks"])
+    .task-graph-edges {
     position: absolute;
     inset-block-start: 0;
-    inset-inline-start: 100%;
     display: block;
-    inline-size: var(--task-graph-gap);
     block-size: var(--task-graph-height);
     overflow: visible;
+  }
+  [data-report-region] [data-task-graph="columns"] .task-graph-edges {
+    inset-inline-start: 100%;
+    inline-size: var(--task-graph-gap);
+  }
+  [data-report-region] [data-task-graph="tracks"] .task-graph-edges {
+    inset-inline-start: 0;
+    inline-size: var(--task-graph-track-width);
   }
 }

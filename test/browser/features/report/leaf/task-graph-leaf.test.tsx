@@ -35,6 +35,18 @@ const PART: TaskGraphPart = {
   aside: "",
 }
 
+/** 4 列で、A-2 → A-4 が列を越える。 */
+const DEEP_PART: TaskGraphPart = {
+  ...PART,
+  tasks: ["A-1", "A-2", "A-3", "A-4"],
+  edges: [
+    ["A-1", "A-2"],
+    ["A-2", "A-3"],
+    ["A-2", "A-4"],
+    ["A-3", "A-4"],
+  ],
+}
+
 const LISTED = knownTaskSummary([
   fakeTaskItem("a-1", { summary: "架空の索引を作り直す", difficulty: "sonnet", loopable: "Y" }),
   fakeTaskItem("a-2", { summary: "架空の表記をそろえる", status: "done" }),
@@ -46,9 +58,9 @@ const LISTED = knownTaskSummary([
   }),
 ])
 
-function drawnWith(tasks: TaskSummaryResult) {
+function drawnWith(tasks: TaskSummaryResult, part: TaskGraphPart = PART) {
   putSession(stateWith({ tasks }))
-  return renderDirectLeaf(PART)
+  return renderDirectLeaf(part)
 }
 
 function cardTexts(): readonly string[] {
@@ -114,9 +126,31 @@ describe("TaskGraph の部品", () => {
     })
 
     expect(container.querySelector("[data-task-graph]")?.getAttribute("data-task-graph")).toBe(
-      "arrows",
+      "columns",
     )
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
     expect(container.textContent).toContain("図1架空の登録の依存")
+  })
+
+  it.each<readonly [string, string, TaskGraphPart]>([
+    ["隣の列だけをつなぐ図", "columns", PART],
+    ["4 列で列を越える対を持つ図", "tracks", DEEP_PART],
+  ])("%s は %s の形で、対の数だけ矢印の線を引く", (_, kind, part) => {
+    putSession(stateWith({ tasks: LISTED }))
+    const { container } = renderDirectLeaf(part)
+
+    expect(container.querySelector("[data-task-graph]")?.getAttribute("data-task-graph")).toBe(kind)
+    expect(container.querySelectorAll("svg path")).toHaveLength(part.edges.length)
+  })
+
+  it("積む形でも、カードは読む順に並び、先に済ませる ID の行を持つ", () => {
+    drawnWith(knownTaskSummary([]), DEEP_PART)
+
+    expect(cardTexts()).toEqual([
+      "A-1",
+      "A-2｜先に済ませる: A-1",
+      "A-3｜先に済ませる: A-2",
+      "A-4｜先に済ませる: A-2・A-3",
+    ])
   })
 })
