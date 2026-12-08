@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>作業の記憶の閲覧 — 見本の場面</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #17151c; --card: #1d1a23; --card-2: #232029; --line: #3a3541; --line-soft: #2c2832;
+    --ink: #ece7ef; --ink-soft: #c9c2cf; --ink-quiet: #8f8796;
+    --accent: #f4a3a0; --accent-ink: #3b1416; --chip: #2a2630;
+    --t-user: #8fb8ff; --t-feedback: #f0b36a; --t-project: #79d9c3; --t-reference: #c7a3f0;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  button { font: inherit; color: inherit; }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+  /* 上端の帯 */
+  .nav { height: 40px; display: flex; align-items: center; gap: 18px; padding: 0 22px; border-bottom: 1px solid var(--line); }
+  .nav .logo { display: flex; align-items: center; gap: 8px; font-family: Georgia, serif; font-size: 18px; }
+  .nav .face { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6c7c4, #b4434a 70%); }
+  .nav .item { display: flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 13px; padding: 3px 9px; border-radius: 6px; border: 1px solid transparent; }
+  .nav .item.on { border-color: var(--line); background: var(--chip); color: var(--ink); }
+  .nav .sep { width: 1px; height: 16px; background: var(--line); }
+  .nav .gear { margin-left: auto; color: var(--ink-quiet); }
+  .nav .ico { font-size: 12px; opacity: .8; }
+
+  .page { max-width: 952px; margin: 0 auto; padding: 14px 0 40px; }
+  .page-title { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 18px; }
+  .page-title h1 { font-size: 18px; font-weight: 500; margin: 0; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; font-size: 12px; color: var(--ink-soft); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px 32px; }
+  .card h2 { font-size: 14px; font-weight: 500; margin: 0; display: inline; }
+  .note { color: var(--ink-quiet); font-size: 12px; }
+
+  /* いまのコンテキストの札（案A の下地） */
+  table.t { border-collapse: collapse; font-size: 13px; margin: 2px 0 8px 0; }
+  table.t th { text-align: left; color: var(--ink-soft); font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line-soft); }
+  table.t td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); color: var(--ink-soft); }
+  table.t td.r { text-align: right; }
+  .row-open { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--chip); border-radius: 6px; padding: 0 8px; font-size: 12px; color: var(--ink); }
+  tr.sel td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .sub { color: var(--ink-soft); margin: 6px 0 0; font-size: 13px; }
+
+  /* 記憶の一覧と本文（両案で共通の中身） */
+  .search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; color: var(--ink-quiet); font-size: 13px; background: var(--card-2); }
+  .group { font-size: 12px; color: var(--ink-quiet); margin: 14px 0 4px; display: flex; justify-content: space-between; }
+  .entry { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+  .entry .ttl { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); }
+  .entry .hook { font-size: 12px; color: var(--ink-quiet); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .entry.sel { background: var(--chip); box-shadow: inset 2px 0 0 var(--accent); }
+  .type { font-size: 12px; line-height: 1.4; border-radius: 4px; padding: 0 5px; border: 1px solid currentColor; flex: none; }
+  .type.user { color: var(--t-user); } .type.feedback { color: var(--t-feedback); } .type.project { color: var(--t-project); } .type.reference { color: var(--t-reference); }
+  .orphan .ttl { color: var(--ink-soft); }
+
+  .reader h3 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-quiet); margin-bottom: 12px; align-items: center; }
+  .reader .desc { color: var(--ink-soft); font-size: 13px; margin: 0 0 12px; padding: 8px 12px; border-left: 2px solid var(--line); background: var(--card-2); border-radius: 0 6px 6px 0; }
+  .reader p { margin: 0 0 10px; color: var(--ink-soft); }
+  .reader b { color: var(--ink); }
+  .reader a { color: var(--accent); text-underline-offset: 3px; }
+  .path { font-family: var(--font-mono); font-size: 12px; color: var(--ink-quiet); word-break: break-all; }
+  .readonly { font-size: 12px; color: var(--ink-quiet); border: 1px dashed var(--line); border-radius: 999px; padding: 0 8px; }
+
+  /* 案B: 新しい画面「記憶」 */
+  .b-wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--card); min-height: 700px; overflow: hidden; }
+  .b-list { border-right: 1px solid var(--line); padding: 16px 12px; }
+  .b-reader { padding: 22px 32px; }
+  .b-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 6px 0 14px; }
+  .b-head h1 { font-size: 18px; font-weight: 500; margin: 0; }
+  .back { display: none; }
+
+  /* 案A: 右から出るシート */
+  .scrim { position: fixed; inset: 40px 0 0 0; background: rgb(0 0 0 / .45); }
+  .sheet { position: fixed; top: 40px; right: 0; bottom: 0; width: 560px; background: var(--card); border-left: 1px solid var(--line); display: grid; grid-template-rows: auto minmax(0, 1fr); box-shadow: -12px 0 32px rgb(0 0 0 / .35); }
+  .sheet-head { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .sheet-head h2 { font-size: 15px; font-weight: 500; margin: 0; }
+  .x { margin-left: auto; border: 1px solid var(--line); background: var(--chip); border-radius: 6px; padding: 0 8px; font-size: 12px; }
+  .sheet-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 0; }
+  .sheet-list { border-right: 1px solid var(--line); padding: 12px 8px; overflow: hidden; }
+  .sheet-reader { padding: 16px 20px; overflow: hidden; }
+  .sheet .entry .hook { display: none; }
+
+  /* 狭い幅 */
+  body.narrow .nav { gap: 10px; padding: 0 10px; overflow: hidden; }
+  body.narrow .nav .item span.l { display: none; }
+  body.narrow .nav .logo .nm { display: none; }
+  body.narrow .page { padding: 10px 12px 30px; }
+  body.narrow .card { padding: 16px 14px; }
+  body.narrow .b-wrap { grid-template-columns: 1fr; min-height: 0; }
+  body.narrow .b-list { border-right: 0; }
+  body.narrow.reading .b-list { display: none; }
+  body.narrow:not(.reading) .b-reader { display: none; }
+  body.narrow .b-reader { padding: 14px 14px; }
+  body.narrow .back { display: inline-flex; margin-bottom: 10px; }
+  body.narrow .sheet { width: 100%; }
+  body.narrow .sheet-body { grid-template-columns: 1fr; }
+  body.narrow.reading .sheet-list { display: none; }
+  body.narrow:not(.reading) .sheet-reader { display: none; }
+  body.narrow .sheet-list { border-right: 0; }
+  body.narrow .sheet .entry .hook { display: -webkit-box; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <span class="logo"><span class="face"></span><span class="nm">task-board</span></span>
+  <span class="item"><span class="ico">▣</span><span class="l">仕事</span></span>
+  <span class="item"><span class="ico">◯</span><span class="l">雑談</span></span>
+  <span class="sep"></span>
+  <span class="item"><span class="ico">☺</span><span class="l">キャラ</span></span>
+  <span class="item" id="nav-token"><span class="ico">∞</span><span class="l">トークン</span></span>
+  <span class="item"><span class="ico">♕</span><span class="l">成果</span></span>
+  <span class="item" id="nav-memory" hidden><span class="ico">✎</span><span class="l">記憶</span></span>
+  <span class="gear">⚙</span>
+</header>
+<div id="root"></div>
+
+<template id="list">
+  <div class="search">⌕ <span>名前と説明で絞る</span></div>
+  <div class="group"><span>索引（MEMORY.md）の順</span><span class="num">6</span></div>
+  <button class="entry sel"><span class="ttl"><span class="type feedback">feedback</span>入力欄の検証は送信時に</span><span class="hook">打つたびに赤くしない。送ったときにまとめて出す</span></button>
+  <button class="entry"><span class="ttl"><span class="type user">user</span>読み手は実務経験のあるエンジニア</span><span class="hook">用語の注は外部の語だけに付ける</span></button>
+  <button class="entry"><span class="ttl"><span class="type project">project</span>請求画面の作り直し</span><span class="hook">案B に決定。月次の表は残す</span></button>
+  <button class="entry"><span class="ttl"><span class="type reference">reference</span>障害の記録の置き場</span><span class="hook">社内の wiki の「障害」ページ</span></button>
+  <button class="entry"><span class="ttl"><span class="type feedback">feedback</span>テストは実データを使わない</span><span class="hook">フィクスチャは架空の値で作る</span></button>
+  <button class="entry"><span class="ttl"><span class="type project">project</span>週次のリリース手順</span><span class="hook">金曜の午後は避ける</span></button>
+  <div class="group"><span>索引に無いファイル</span><span class="num">1</span></div>
+  <button class="entry orphan"><span class="ttl"><span class="type project">project</span>古い移行計画</span><span class="hook">索引から外れた。Claude は毎ターンには読まない</span></button>
+</template>
+
+<template id="reader">
+  <button class="x back">← 一覧へ</button>
+  <h3>入力欄の検証は送信時に</h3>
+  <div class="meta"><span class="type feedback">feedback</span><span>更新 2026-12-02</span><span class="readonly">閲覧のみ</span></div>
+  <p class="desc">打つたびに赤くしない。送ったときにまとめて出す</p>
+  <p>フォームの入力欄は、打っている途中にエラーを出さず、送信を押したときに欄ごとの理由をまとめて表示する。</p>
+  <p><b>Why:</b> 途中で赤くなると、まだ打ち終えていないのに責められているように見える、と利用者が指摘した。</p>
+  <p><b>How to apply:</b> 新しいフォームでも同じ。必須の欄だけは、離れたときに1回だけ知らせてよい。関連: <a href="#">テストは実データを使わない</a></p>
+  <div class="path">~/.claude/projects/-Users-me-src-app/memory/validate-on-submit.md</div>
+</template>
+
+<template id="context-card">
+  <section class="card">
+    <h2>いまのコンテキスト</h2> <span class="note">このセッション · /context と同じ内容</span>
+    <p class="sub">⌄ MCP ツール・メモリファイル・スキルの内訳を見る</p>
+    <div class="sub">メモリファイル</div>
+    <table class="t">
+      <tr><th>ファイル</th><th>出どころ</th><th>トークン</th><th></th></tr>
+      <tr><td>CLAUDE.md</td><td>Project</td><td class="r num">11.4k</td><td></td></tr>
+      <tr class="SEL"><td>MEMORY.md</td><td>AutoMem</td><td class="r num">800</td><td><span class="row-open">記憶を読む ›</span></td></tr>
+    </table>
+    <div class="sub">スキル</div>
+    <table class="t"><tr><th>スキル</th><th>出どころ</th><th>トークン</th></tr><tr><td>next-task</td><td>userSettings</td><td class="r num">120</td></tr></table>
+  </section>
+</template>
+
+<script>
+const params = new URLSearchParams(location.search)
+const form = params.get("form") ?? "b"
+const narrow = params.get("w") === "narrow"
+const reading = params.get("read") === "1"
+document.body.classList.toggle("narrow", narrow)
+document.body.classList.toggle("reading", reading)
+const root = document.getElementById("root")
+const t = (id) => document.getElementById(id).innerHTML
+
+if (form === "a") {
+  document.getElementById("nav-token").classList.add("on")
+  root.innerHTML = `<main class="page"><div class="page-title"><h1>トークン消費</h1><span class="pill">Claude Max</span></div>${t("context-card").replace("SEL", "sel")}</main>
+  <div class="scrim"></div>
+  <aside class="sheet">
+    <div class="sheet-head"><h2>作業の記憶</h2><span class="note">MEMORY.md から 6件 · 閲覧のみ</span><button class="x">閉じる ✕</button></div>
+    <div class="sheet-body"><div class="sheet-list">${t("list")}</div><div class="sheet-reader reader">${t("reader")}</div></div>
+  </aside>`
+} else {
+  document.getElementById("nav-memory").hidden = false
+  document.getElementById("nav-memory").classList.add("on")
+  root.innerHTML = `<main class="page">
+    <div class="b-head"><h1>作業の記憶</h1><span class="note">Claude Code がこのプロジェクトで覚えたこと</span><span class="readonly">閲覧のみ</span></div>
+    <div class="b-wrap"><div class="b-list">${t("list")}</div><div class="b-reader reader">${t("reader")}</div></div>
+  </main>`
+}
+</script>
+</body>
+</html>

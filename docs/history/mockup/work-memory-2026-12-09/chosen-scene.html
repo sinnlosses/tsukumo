@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>作業の記憶の閲覧 — 決まった形（右の列のタブ・概要と一覧）</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --panel: rgb(36 32 42 / .92); --panel-2: rgb(48 43 55 / .9); --modal: #221e28; --line: #3e3846; --line-soft: #2e2a35;
+    --ink: #ece7ef; --ink-soft: #c9c2cf; --ink-quiet: #8f8796;
+    --accent: #f4a3a0; --chip: #2f2a35;
+    --t-user: #8fb8ff; --t-feedback: #f0b36a; --t-project: #79d9c3; --t-reference: #c7a3f0;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif;
+    background: radial-gradient(ellipse at 30% 20%, #3a2a3a 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, #2b2430 0%, transparent 60%), #141118; }
+  .num { font-family: var(--font-mono); font-size: 12px; color: var(--ink-quiet); }
+  .nav { height: 40px; display: flex; align-items: center; gap: 18px; padding: 0 22px; border-bottom: 1px solid var(--line); background: rgb(20 17 24 / .85); }
+  .nav .logo { display: flex; align-items: center; gap: 8px; font-family: Georgia, serif; font-size: 18px; }
+  .nav .face { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6c7c4, #b4434a 70%); }
+  .nav .item { color: var(--ink-soft); font-size: 13px; padding: 3px 9px; border-radius: 6px; border: 1px solid transparent; }
+  .nav .item.on { border-color: var(--line); background: var(--chip); color: var(--ink); }
+  .nav .gear { margin-left: auto; color: var(--ink-quiet); }
+  #root { height: calc(100% - 40px); }
+  .frame { display: grid; grid-template-columns: 258px minmax(0, 1fr) 302px; height: 100%; }
+  .left { position: relative; padding: 16px 12px; }
+  .center { padding: 16px 20px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; min-height: 0; }
+  .right { padding: 16px 12px 16px 0; min-height: 0; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .report { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; color: var(--ink-soft); }
+  .report h4 { margin: 0 0 8px; color: var(--ink); font-size: 15px; }
+  .composer { border: 1px solid #e79e9c; border-radius: 14px; background: var(--panel); padding: 12px 16px; color: var(--ink-quiet); height: 92px; }
+  .portrait { position: absolute; left: 14px; bottom: 0; width: 230px; height: 230px; border-radius: 50% 50% 0 0; background: radial-gradient(circle at 50% 35%, #c9586a 0 30%, #6d2333 31% 60%, transparent 61%); opacity: .75; }
+  .tabs { display: flex; gap: 14px; padding: 10px 14px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; white-space: nowrap; }
+  .tabs span { padding-bottom: 6px; color: var(--ink-quiet); }
+  .tabs span.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .tabs .c { font-family: var(--font-mono); font-size: 12px; margin-left: 4px; }
+  .head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 4px; font-size: 13px; }
+  .head .more { color: var(--ink-soft); font-size: 12px; }
+  .search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; color: var(--ink-quiet); font-size: 13px; background: var(--panel-2); margin: 4px 12px 0; }
+  .group { font-size: 12px; color: var(--ink-quiet); margin: 10px 14px 2px; display: flex; justify-content: space-between; }
+  .row { display: block; margin: 0 6px; padding: 5px 8px; border-radius: 8px; }
+  .row .ttl { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .sub { display: block; font-size: 12px; color: var(--ink-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.sel { background: var(--chip); box-shadow: inset 2px 0 0 var(--accent); }
+  .type { font-size: 12px; line-height: 1.4; border-radius: 4px; padding: 0 5px; border: 1px solid currentColor; margin-right: 6px; }
+  .type.user { color: var(--t-user); } .type.feedback { color: var(--t-feedback); } .type.project { color: var(--t-project); } .type.reference { color: var(--t-reference); }
+  .fold { font-size: 12px; color: var(--ink-soft); margin: 10px 14px; }
+
+  /* 行を押したときのサイドシート（TaskSheet と同じ置き場） */
+  .sheet { background: var(--modal); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; color: var(--ink-soft); }
+  .sheet .bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-quiet); margin-bottom: 6px; }
+  .sheet .bar .x { margin-left: auto; }
+  .sheet h3, .reader h3 { font-size: 16px; color: var(--ink); margin: 0 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-quiet); margin-bottom: 10px; align-items: center; }
+  .desc { color: var(--ink-soft); font-size: 13px; margin: 0 0 10px; padding: 6px 10px; border-left: 2px solid var(--line); background: var(--panel-2); border-radius: 0 6px 6px 0; }
+  .sheet p, .reader p { margin: 0 0 8px; }
+  b { color: var(--ink); }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  .path { font-family: var(--font-mono); font-size: 12px; color: var(--ink-quiet); word-break: break-all; }
+  .readonly { font-size: 12px; color: var(--ink-quiet); border: 1px dashed var(--line); border-radius: 999px; padding: 0 8px; }
+
+  /* 一覧を見る（TaskList のモーダルと同じ形） */
+  .scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .55); }
+  .modal { position: fixed; inset: 48px 80px 48px 80px; background: var(--modal); border: 1px solid var(--line); border-radius: 14px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .m-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px 6px; }
+  .m-head .ttl { font-weight: 600; }
+  .m-head .search { margin: 0; width: 420px; border-color: var(--accent); }
+  .m-head .x { margin-left: auto; color: var(--ink-quiet); }
+  .chips { display: flex; gap: 6px; padding: 4px 16px 10px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
+  .chips span { font-size: 13px; padding: 1px 10px; border-radius: 6px; color: var(--ink-soft); }
+  .chips span.on { background: var(--chip); color: var(--ink); font-weight: 600; }
+  .m-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: 0; }
+  .m-list { padding: 6px 8px; border-right: 1px solid var(--line-soft); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--ink-quiet); font-weight: 400; font-size: 12px; padding: 4px 8px; }
+  td { padding: 5px 8px; border-bottom: 1px solid var(--line-soft); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 0; }
+  td.name { color: var(--ink); }
+  tr.sel td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  tr.grp td { color: var(--ink-quiet); font-size: 12px; border-bottom: 0; padding-top: 10px; }
+  .reader { padding: 20px 24px; color: var(--ink-soft); }
+  .m-foot { display: flex; gap: 14px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-quiet); }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 12px var(--font-mono); color: var(--ink-soft); }
+
+  body.narrow .nav { gap: 10px; padding: 0 10px; }
+  body.narrow .nav .l, body.narrow .nav .nm { display: none; }
+  body.narrow .frame { display: block; padding: 10px; }
+  .drawer-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .drawer-tabs span { border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; font-size: 13px; color: var(--ink-quiet); background: var(--panel); }
+  .drawer-tabs span.on { color: var(--ink); border-color: var(--accent); }
+  body.narrow .modal { inset: 44px 6px 6px 6px; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  body.narrow .m-head .search { width: auto; flex: 1; }
+  body.narrow .m-body { grid-template-columns: 1fr; }
+  body.narrow .m-list { display: none; }
+  body.narrow .m-foot { display: none; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <span class="logo"><span class="face"></span><span class="nm">task-board</span></span>
+  <span class="item on">▣ <span class="l">仕事</span></span>
+  <span class="item">◯ <span class="l">雑談</span></span>
+  <span class="item">☺ <span class="l">キャラ</span></span>
+  <span class="item">∞ <span class="l">トークン</span></span>
+  <span class="item">♕ <span class="l">成果</span></span>
+  <span class="gear">⚙</span>
+</header>
+<div id="root"></div>
+
+<template id="overview">
+  <div class="tabs"><span>タスク<span class="c">8</span></span><span>地図</span><span class="on">記憶<span class="c">7</span></span></div>
+  <div class="head"><span>記憶 <span class="num">7</span></span><span class="more">一覧を見る</span></div>
+  <div class="search">⌕ <span>名前・説明で探す</span></div>
+  <div class="group"><span>最近の更新</span><span class="num">3</span></div>
+  <span class="row sel"><span class="ttl"><span class="type feedback">feedback</span>入力欄の検証は送信時に</span><span class="sub">12-02 · 打つたびに赤くしない</span></span>
+  <span class="row"><span class="ttl"><span class="type project">project</span>請求画面の作り直し</span><span class="sub">11-28 · 案B に決定</span></span>
+  <span class="row"><span class="ttl"><span class="type user">user</span>読み手は実務経験のあるエンジニア</span><span class="sub">11-20 · 用語の注は外部の語だけ</span></span>
+  <div class="group"><span>種類</span><span class="num">7</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 14px"><span class="type feedback">feedback 2</span><span class="type project">project 3</span><span class="type user">user 1</span><span class="type reference">reference 1</span></div>
+  <div class="fold">› 索引に無いファイル 1</div>
+</template>
+
+<template id="body">
+  <h3>入力欄の検証は送信時に</h3>
+  <div class="meta"><span class="type feedback">feedback</span><span>更新 2026-12-02</span><span class="readonly">閲覧のみ</span></div>
+  <p class="desc">打つたびに赤くしない。送ったときにまとめて出す</p>
+  <p>フォームの入力欄は、打っている途中にエラーを出さず、送信を押したときに欄ごとの理由をまとめて表示する。</p>
+  <p><b>Why:</b> 途中で赤くなると、まだ打ち終えていないのに責められているように見える、と利用者が指摘した。</p>
+  <p><b>How to apply:</b> 新しいフォームでも同じ。必須の欄だけは、離れたときに1回だけ知らせてよい。関連: <a href="#">テストは実データを使わない</a></p>
+  <div class="path">~/.claude/projects/-Users-me-src-app/memory/validate-on-submit.md</div>
+</template>
+
+<template id="modal">
+  <div class="scrim"></div>
+  <div class="modal">
+    <div class="m-head"><span class="ttl">記憶 <span class="num">7</span></span><span class="search">⌕ <span>名前・説明で探す</span></span><span class="x">✕</span></div>
+    <div class="chips"><span class="on">すべて 7</span><span>feedback 2</span><span>project 3</span><span>user 1</span><span>reference 1</span><span>索引に無い 1</span></div>
+    <div class="m-body">
+      <div class="m-list"><table>
+        <tr><th style="width:96px">種類</th><th>名前</th><th>説明</th><th style="width:64px">更新</th></tr>
+        <tr class="grp"><td colspan="4">索引（MEMORY.md）の順 6</td></tr>
+        <tr class="sel"><td><span class="type feedback">feedback</span></td><td class="name">入力欄の検証は送信時に</td><td>打つたびに赤くしない。送ったときにまとめて出す</td><td class="num">12-02</td></tr>
+        <tr><td><span class="type user">user</span></td><td class="name">読み手は実務経験のあるエンジニア</td><td>用語の注は外部の語だけに付ける</td><td class="num">11-20</td></tr>
+        <tr><td><span class="type project">project</span></td><td class="name">請求画面の作り直し</td><td>案B に決定。月次の表は残す</td><td class="num">11-28</td></tr>
+        <tr><td><span class="type reference">reference</span></td><td class="name">障害の記録の置き場</td><td>社内の wiki の「障害」ページ</td><td class="num">11-02</td></tr>
+        <tr><td><span class="type feedback">feedback</span></td><td class="name">テストは実データを使わない</td><td>フィクスチャは架空の値で作る</td><td class="num">10-30</td></tr>
+        <tr><td><span class="type project">project</span></td><td class="name">週次のリリース手順</td><td>金曜の午後は避ける</td><td class="num">10-12</td></tr>
+        <tr class="grp"><td colspan="4">索引に無いファイル 1</td></tr>
+        <tr><td><span class="type project">project</span></td><td class="name">古い移行計画</td><td>索引から外れた。毎ターンには読まれない</td><td class="num">09-01</td></tr>
+      </table></div>
+      <div class="reader">BODY</div>
+    </div>
+    <div class="m-foot"><span><kbd>↑↓</kbd> 選ぶ</span><span><kbd>Esc</kbd> 閉じる</span><span style="margin-left:auto">閲覧のみ · Claude Code が書いた記憶</span></div>
+  </div>
+</template>
+
+<script>
+const params = new URLSearchParams(location.search)
+const view = params.get("view") ?? "sheet"
+const narrow = params.get("w") === "narrow"
+document.body.classList.toggle("narrow", narrow)
+const t = (id) => document.getElementById(id).innerHTML
+const root = document.getElementById("root")
+const left = `<div class="left"><div class="panel"><div class="tabs"><span class="on">やり取り<span class="c">1</span></span><span>セッション<span class="c">1</span></span></div><div style="padding:8px 14px;font-size:13px;color:var(--ink-soft)">● 疑似セッションのレポート</div></div><div class="portrait"></div></div>`
+const sheet = `<div class="sheet"><div class="bar"><span>記憶</span><span class="x">閉じる ✕</span></div>${t("body")}</div>`
+const report = `<div class="report"><h4>疑似セッションのレポート</h4>これは架空の本文で、実物の会話ではない。</div>`
+
+if (!narrow) {
+  root.innerHTML = `<div class="frame">${left}
+    <div class="center"><div class="num">› 作業の経過 0 件 · セリフ 2 件</div><div>${view === "sheet" ? sheet : report}</div><div class="composer">唐傘 への依頼を書く</div></div>
+    <div class="right"><div class="panel" style="height:100%;overflow:hidden">${t("overview")}</div></div></div>
+    ${view === "list" ? t("modal").replace("BODY", t("body")) : ""}`
+} else if (view === "list") {
+  root.innerHTML = `<div class="frame"></div>${t("modal").replace("BODY", t("body"))}`
+} else {
+  root.innerHTML = `<div class="frame"><div class="drawer-tabs"><span>メインビュー</span><span class="on">サイドバー</span></div><div class="panel">${t("overview")}</div></div>`
+}
+</script>
+</body>
+</html>

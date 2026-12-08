@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>作業の記憶の閲覧 — 仕事の画面の左右の列に置く見本の場面</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #17151c; --panel: rgb(36 32 42 / .92); --panel-2: rgb(48 43 55 / .9); --line: #3e3846; --line-soft: #2e2a35;
+    --ink: #ece7ef; --ink-soft: #c9c2cf; --ink-quiet: #8f8796;
+    --accent: #f4a3a0; --chip: #2f2a35;
+    --t-user: #8fb8ff; --t-feedback: #f0b36a; --t-project: #79d9c3; --t-reference: #c7a3f0;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif;
+    background: radial-gradient(ellipse at 30% 20%, #3a2a3a 0%, transparent 55%), radial-gradient(ellipse at 70% 80%, #2b2430 0%, transparent 60%), #141118; }
+  button { font: inherit; color: inherit; }
+  .num { font-family: var(--font-mono); font-size: 12px; }
+
+  .nav { height: 40px; display: flex; align-items: center; gap: 18px; padding: 0 22px; border-bottom: 1px solid var(--line); background: rgb(20 17 24 / .85); }
+  .nav .logo { display: flex; align-items: center; gap: 8px; font-family: Georgia, serif; font-size: 18px; }
+  .nav .face { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f6c7c4, #b4434a 70%); }
+  .nav .item { display: flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 13px; padding: 3px 9px; border-radius: 6px; border: 1px solid transparent; }
+  .nav .item.on { border-color: var(--line); background: var(--chip); color: var(--ink); }
+  .nav .sep { width: 1px; height: 16px; background: var(--line); }
+  .nav .gear { margin-left: auto; color: var(--ink-quiet); }
+
+  #root { height: calc(100% - 40px); }
+  .entry .ttl, .entry .hook { display: block; }
+  .entry .ttl .type { margin-right: 6px; }
+  .tabs { white-space: nowrap; }
+  .left .tabs { gap: 10px; padding-left: 10px; padding-right: 10px; }
+  .left .panel { max-height: calc(100% - 250px); overflow: hidden; }
+  .frame { height: 100% !important; }
+  .frame { display: grid; grid-template-columns: 258px minmax(0, 1fr) 302px; gap: 0; height: calc(100% - 40px); }
+  .left { position: relative; padding: 16px 12px; }
+  .center { padding: 16px 20px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; min-height: 0; }
+  .right { padding: 16px 12px 16px 0; min-height: 0; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .tabs { display: flex; gap: 14px; padding: 10px 14px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+  .tabs span { padding-bottom: 6px; color: var(--ink-quiet); }
+  .tabs span.on { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .tabs .c { font-family: var(--font-mono); font-size: 12px; margin-left: 4px; }
+
+  .portrait { position: absolute; left: 14px; bottom: 0; width: 230px; height: 230px; border-radius: 50% 50% 0 0; background: radial-gradient(circle at 50% 35%, #c9586a 0 30%, #6d2333 31% 60%, transparent 61%); opacity: .75; }
+
+  .report { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; color: var(--ink-soft); }
+  .report h4 { margin: 0 0 8px; color: var(--ink); font-size: 15px; }
+  .composer { border: 1px solid #e79e9c; border-radius: 14px; background: var(--panel); padding: 12px 16px; color: var(--ink-quiet); height: 92px; }
+  .stream-head { color: var(--ink-quiet); font-size: 12px; }
+
+  /* 記憶の一覧と本文 */
+  .search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; color: var(--ink-quiet); font-size: 13px; background: var(--panel-2); margin: 10px 10px 0; }
+  .group { font-size: 12px; color: var(--ink-quiet); margin: 10px 14px 2px; display: flex; justify-content: space-between; }
+  .entry { display: block; width: calc(100% - 12px); margin: 0 6px; text-align: left; background: none; border: 0; border-radius: 8px; padding: 5px 8px; }
+  .entry .ttl { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry .hook { font-size: 12px; color: var(--ink-quiet); line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .entry.sel { background: var(--chip); box-shadow: inset 2px 0 0 var(--accent); }
+  .type { font-size: 12px; line-height: 1.4; border-radius: 4px; padding: 0 5px; border: 1px solid currentColor; flex: none; }
+  .type.user { color: var(--t-user); } .type.feedback { color: var(--t-feedback); } .type.project { color: var(--t-project); } .type.reference { color: var(--t-reference); }
+  .orphan .ttl { color: var(--ink-soft); }
+  .list-foot { font-size: 12px; color: var(--ink-quiet); padding: 8px 14px 12px; }
+
+  .reader { padding: 16px 18px; }
+  .reader .bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--ink-quiet); }
+  .btn { border: 1px solid var(--line); background: var(--chip); border-radius: 6px; padding: 0 8px; font-size: 12px; }
+  .bar .btn.close { margin-left: auto; }
+  .reader h3 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-quiet); margin-bottom: 10px; align-items: center; }
+  .desc { color: var(--ink-soft); font-size: 13px; margin: 0 0 10px; padding: 6px 10px; border-left: 2px solid var(--line); background: var(--panel-2); border-radius: 0 6px 6px 0; }
+  .reader p { margin: 0 0 8px; color: var(--ink-soft); }
+  .reader b { color: var(--ink); }
+  .reader a { color: var(--accent); text-underline-offset: 3px; }
+  .path { font-family: var(--font-mono); font-size: 12px; color: var(--ink-quiet); word-break: break-all; }
+  .readonly { font-size: 12px; color: var(--ink-quiet); border: 1px dashed var(--line); border-radius: 999px; padding: 0 8px; }
+
+  /* 案D の右の列の中で読むとき */
+  .right .reader { padding: 12px 14px; }
+  .right .reader h3 { font-size: 15px; }
+
+  /* 狭い幅（760px 以下） */
+  body.narrow .nav { gap: 10px; padding: 0 10px; overflow: hidden; }
+  body.narrow .nav .l { display: none; }
+  body.narrow .nav .nm { display: none; }
+  body.narrow .frame { display: block; height: auto; padding: 10px; }
+  .drawer-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .drawer-tabs span { border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; font-size: 13px; color: var(--ink-quiet); background: var(--panel); }
+  .drawer-tabs span.on { color: var(--ink); border-color: var(--accent); }
+  .scrim { position: fixed; inset: 40px 0 0 0; background: rgb(0 0 0 / .5); }
+  .drawer { position: fixed; top: 40px; left: 0; bottom: 0; width: 320px; background: #211d27; border-right: 1px solid var(--line); padding: 12px 0; }
+  .drawer .tabs { padding-top: 0; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <span class="logo"><span class="face"></span><span class="nm">task-board</span></span>
+  <span class="item on">▣ <span class="l">仕事</span></span>
+  <span class="item">◯ <span class="l">雑談</span></span>
+  <span class="sep"></span>
+  <span class="item">☺ <span class="l">キャラ</span></span>
+  <span class="item">∞ <span class="l">トークン</span></span>
+  <span class="item">♕ <span class="l">成果</span></span>
+  <span class="gear">⚙</span>
+</header>
+<div id="root"></div>
+
+<template id="list">
+  <div class="search">⌕ <span>名前と説明で絞る</span></div>
+  <div class="group"><span>索引（MEMORY.md）の順</span><span class="num">6</span></div>
+  <button class="entry sel"><span class="ttl"><span class="type feedback">feedback</span>入力欄の検証は送信時に</span><span class="hook">打つたびに赤くしない。送ったときにまとめて出す</span></button>
+  <button class="entry"><span class="ttl"><span class="type user">user</span>読み手は実務経験のあるエンジニア</span><span class="hook">用語の注は外部の語だけに付ける</span></button>
+  <button class="entry"><span class="ttl"><span class="type project">project</span>請求画面の作り直し</span><span class="hook">案B に決定。月次の表は残す</span></button>
+  <button class="entry"><span class="ttl"><span class="type reference">reference</span>障害の記録の置き場</span><span class="hook">社内の wiki の「障害」ページ</span></button>
+  <button class="entry"><span class="ttl"><span class="type feedback">feedback</span>テストは実データを使わない</span><span class="hook">フィクスチャは架空の値で作る</span></button>
+  <button class="entry"><span class="ttl"><span class="type project">project</span>週次のリリース手順</span><span class="hook">金曜の午後は避ける</span></button>
+  <div class="group"><span>索引に無いファイル</span><span class="num">1</span></div>
+  <button class="entry orphan"><span class="ttl"><span class="type project">project</span>古い移行計画</span><span class="hook">索引から外れた。毎ターンには読まれない</span></button>
+  <div class="list-foot">閲覧のみ · Claude Code が書いた記憶</div>
+</template>
+
+<template id="reader-body">
+  <h3>入力欄の検証は送信時に</h3>
+  <div class="meta"><span class="type feedback">feedback</span><span>更新 2026-12-02</span><span class="readonly">閲覧のみ</span></div>
+  <p class="desc">打つたびに赤くしない。送ったときにまとめて出す</p>
+  <p>フォームの入力欄は、打っている途中にエラーを出さず、送信を押したときに欄ごとの理由をまとめて表示する。</p>
+  <p><b>Why:</b> 途中で赤くなると、まだ打ち終えていないのに責められているように見える、と利用者が指摘した。</p>
+  <p><b>How to apply:</b> 新しいフォームでも同じ。必須の欄だけは、離れたときに1回だけ知らせてよい。関連: <a href="#">テストは実データを使わない</a></p>
+  <div class="path">~/.claude/projects/-Users-me-src-app/memory/validate-on-submit.md</div>
+</template>
+
+<template id="tasks">
+  <div class="group"><span>いま</span><span class="num">3</span></div>
+  <button class="entry"><span class="ttl">◎ 架空の課題1</span><span class="hook">T-101</span></button>
+  <button class="entry"><span class="ttl">◎ 架空の課題4</span><span class="hook">T-104</span></button>
+  <div class="group"><span>つぎ</span><span class="num">3</span></div>
+  <button class="entry"><span class="ttl">○ 架空のタスク</span><span class="hook">T-002</span></button>
+</template>
+
+<script>
+const params = new URLSearchParams(location.search)
+const side = params.get("side") ?? "left"
+const narrow = params.get("w") === "narrow"
+const reading = params.get("read") === "1"
+document.body.classList.toggle("narrow", narrow)
+const t = (id) => document.getElementById(id).innerHTML
+const root = document.getElementById("root")
+
+const memoryTab = (on) => `<span class="${on ? "on" : ""}">記憶<span class="c">7</span></span>`
+const leftTabs = (memoryOn, withMemory = true) => `<div class="tabs"><span class="${memoryOn ? "" : "on"}">やり取り<span class="c">1</span></span><span>セッション<span class="c">1</span></span>${withMemory ? memoryTab(memoryOn) : ""}</div>`
+const rightTabs = (memoryOn, withMemory = true) => `<div class="tabs"><span class="${memoryOn ? "" : "on"}">タスク<span class="c">8</span></span>${withMemory ? memoryTab(memoryOn) : ""}</div>`
+const conversation = `<div class="stream-head">› 作業の経過 0 件 · セリフ 2 件</div>
+  <div class="report"><h4>疑似セッションのレポート</h4>これは架空の本文で、実物の会話ではない。</div>`
+const readerCard = `<div class="report reader"><div class="bar"><span>作業の記憶</span><span class="btn close">閉じる ✕</span></div>${t("reader-body")}</div>`
+const composer = `<div class="composer">唐傘 への依頼を書く</div>`
+
+if (!narrow) {
+  if (side === "left") {
+    root.innerHTML = `<div class="frame">
+      <div class="left"><div class="panel">${leftTabs(true)}${t("list")}</div><div class="portrait"></div></div>
+      <div class="center"><div class="stream-head">› 作業の経過 0 件 · セリフ 2 件</div><div>${readerCard}</div>${composer}</div>
+      <div class="right"><div class="panel" style="height:100%">${rightTabs(false, false)}${t("tasks")}</div></div>
+    </div>`
+  } else {
+    const inner = reading ? `<div class="reader"><div class="bar"><span class="btn">← 一覧へ</span></div>${t("reader-body")}</div>` : t("list")
+    root.innerHTML = `<div class="frame">
+      <div class="left"><div class="panel">${leftTabs(false, false)}<div style="padding:8px 14px;color:var(--ink-soft);font-size:13px">● 疑似セッションのレポート</div></div><div class="portrait"></div></div>
+      <div class="center"><div class="stream-head">› 作業の経過 0 件 · セリフ 2 件</div><div class="report"><h4>疑似セッションのレポート</h4>これは架空の本文で、実物の会話ではない。</div>${composer}</div>
+      <div class="right"><div class="panel" style="height:100%;overflow:hidden">${rightTabs(true)}${inner}</div></div>
+    </div>`
+  }
+} else if (side === "left") {
+  root.innerHTML = `<div class="frame">${conversation}</div><div class="scrim"></div>
+    <aside class="drawer">${leftTabs(true)}${reading ? `<div class="reader"><div class="bar"><span class="btn">← 一覧へ</span></div>${t("reader-body")}</div>` : t("list")}</aside>`
+} else {
+  root.innerHTML = `<div class="frame"><div class="drawer-tabs"><span>メインビュー</span><span class="on">サイドバー</span></div>
+    <div class="panel">${rightTabs(true)}${reading ? `<div class="reader"><div class="bar"><span class="btn">← 一覧へ</span></div>${t("reader-body")}</div>` : t("list")}</div></div>`
+}
+</script>
+</body>
+</html>

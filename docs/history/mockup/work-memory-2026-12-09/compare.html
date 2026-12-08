@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>作業の記憶（MEMORY.md）を閲覧する画面の置き場 — 今と5案（2026-12-09）</title>
+<style>
+  :root { color-scheme: dark; --bg: #15131b; --ink: #ece7ef; --ink-soft: color-mix(in srgb, var(--ink) 74%, transparent); --ink-quiet: color-mix(in srgb, var(--ink) 54%, transparent); --line: color-mix(in srgb, var(--ink) 12%, transparent); --accent: #f4a3a0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 40px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+  p, li, td { color: var(--ink-soft); }
+  code { font: 12.5px/1.5 ui-monospace, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-quiet); font-weight: 600; }
+  .trio { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .pair { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .trio, .pair { grid-template-columns: 1fr; } }
+  figure { margin: 8px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--ink-quiet); font-size: 12px; margin-top: 4px; text-align: center; }
+  .note { font-size: 13px; color: var(--ink-quiet); }
+  .rec { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>作業の記憶（MEMORY.md）を閲覧する画面の置き場 — 今と5案</h1>
+  <p>tsukumo は Claude Code の自動の記憶（索引 <code>MEMORY.md</code> と各ファイル）を毎ターン読み込ませているが、利用者がその中身を画面で読む手段が無い。この見本は、閲覧だけの画面の置き場を5案描く（案A・B を見せたあと、利用者の答えを受けて案C・D、さらに案E を足した。案E を採用）。どの案も中身の部品（索引の順の一覧・索引に無いファイル・本文の読み手）は同じで、違うのは入口と器。</p>
+  <p class="note">案A・B の見本の HTML は <code>scene.html?form=a|b</code>（<code>&amp;w=narrow</code> で狭い幅、<code>&amp;read=1</code> で狭い幅の本文）。色と字の段はトークン消費の画面の実物に寄せた。記憶の中身はすべて架空で、手元の記憶は写していない。広い幅は 1400×900、狭い幅は 390×844 で撮った。</p>
+
+  <h2>今</h2>
+  <div class="pair">
+    <figure><img src="now-wide.png" alt="今のトークン消費の画面。いまのコンテキストの札の内訳を開くと、メモリファイルの表に CLAUDE.md と MEMORY.md の名前・出どころ・トークン数だけが並ぶ" /><figcaption>1400×900（疑似セッションの実物。内訳を開いた状態）</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今のトークン消費の画面の狭い幅" /><figcaption>390×844（実物。この幅では表が 48px はみ出す）</figcaption></figure>
+  </div>
+  <p>メモリファイルの表は名前・出どころ（<code>AutoMem</code> など）・トークン数だけで、中身は読めない。</p>
+
+  <h2>案A トークン画面の「メモリファイル」の行から、右のシートで開く</h2>
+  <div class="trio">
+    <figure><img src="a-wide.png" alt="案Aの広い幅。MEMORY.md の行に「記憶を読む」ボタンがあり、押すと右から幅560pxのシートが出て、左に一覧、右に本文" /><figcaption>1400×900（シートを開いた状態）</figcaption></figure>
+    <figure><img src="a-narrow.png" alt="案Aの狭い幅の一覧" /><figcaption>390×844 一覧</figcaption></figure>
+    <figure><img src="a-narrow-read.png" alt="案Aの狭い幅の本文" /><figcaption>390×844 本文</figcaption></figure>
+  </div>
+  <p>新しい入口を作らない。自動の記憶の行（種類 <code>AutoMem</code>）にだけ「記憶を読む」を置き、押すと右からシートが出る。狭い幅ではシートが全面になり、一覧と本文を切り替える。記憶の情報はトークン画面の1か所にまとまる。シートの幅が 560px なので、一覧の題が折り返しやすい。トークン消費を見に来た人しか入口に気づかない。</p>
+
+  <h2>案B 帯に新しい画面「記憶」を置く</h2>
+  <div class="trio">
+    <figure><img src="b-wide.png" alt="案Bの広い幅。帯の成果の右に「記憶」があり、画面は左に一覧、右に本文の2列" /><figcaption>1400×900</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案Bの狭い幅の一覧" /><figcaption>390×844 一覧</figcaption></figure>
+    <figure><img src="b-narrow-read.png" alt="案Bの狭い幅の本文" /><figcaption>390×844 本文</figcaption></figure>
+  </div>
+  <p>帯の「成果」の右に「記憶」を足し、成果・キャラ画面と同じ1画面にする。左に一覧（索引の順と索引に無いファイル）、右に本文。狭い幅では一覧と本文を切り替える。トークン画面のメモリファイルの表は名前とトークン数のまま残し、自動の記憶の行の名前を「記憶」の画面へのリンクにする（中身は「記憶」の画面にだけ出す）。記憶が百件を超えても一覧が窮屈にならない。帯の項目が1つ増える。</p>
+  <p class="note">案A・案B を見た利用者は「仕事の中の出来事なので、左の列か右の列がよい」と答えた（2026-12-09）。そこで仕事の画面の左右の列に置く案C・案D を足した。</p>
+
+  <h2>今の仕事の画面</h2>
+  <figure><img src="work-now.png" alt="今の仕事の画面。左の列にやり取りとセッションのタブ、中央にメインビューと入力欄、右の列にタスクの一覧" /><figcaption>1400×900（疑似セッションの実物）</figcaption></figure>
+  <p>左の列はやり取り・セッションのタブ（下に立ち絵）、右の列（サイドバー）はタスクの一覧。見本の場面は <code>work-scene.html?side=left|right</code>（<code>&amp;w=narrow</code>・<code>&amp;read=1</code>）。</p>
+
+  <h2>案C 左の列のタブに「記憶」を足し、本文はメインビューに開く</h2>
+  <div class="trio">
+    <figure><img src="c-wide.png" alt="案Cの広い幅。左の列のタブがやり取り・セッション・記憶の3つになり、記憶の一覧が出る。押した記憶の本文はメインビューにカードで開き、右上に閉じる" /><figcaption>1400×900</figcaption></figure>
+    <figure><img src="c-narrow.png" alt="案Cの狭い幅。引き出しのタブに記憶が加わる" /><figcaption>390×844 引き出しの一覧</figcaption></figure>
+    <figure><img src="c-narrow-read.png" alt="案Cの狭い幅の本文" /><figcaption>390×844 本文</figcaption></figure>
+  </div>
+  <p>やり取り・セッションの隣に「記憶」のタブを足す。一覧は左の列（立ち絵の上の高さまで）に出し、押した記憶の本文はメインビューにカードで開いて「閉じる」で会話へ戻る。狭い幅では、やり取りと同じ引き出しのタブに入る。本文を読むあいだは会話が隠れる。左の列は 200〜400px で、一覧の題が切れやすい。</p>
+
+  <h2>案D 右の列（サイドバー）のタブに「記憶」を足し、列の中で読む</h2>
+  <div class="pair">
+    <figure><img src="d-wide.png" alt="案Dの広い幅。右の列の頭がタスク・記憶のタブになり、記憶の一覧が出る" /><figcaption>1400×900 一覧</figcaption></figure>
+    <figure><img src="d-narrow.png" alt="案Dの狭い幅。サイドバーのタブの中にタスク・記憶のタブ" /><figcaption>390×844 一覧</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="d-wide-read.png" alt="案Dの広い幅の本文。右の列の中で一覧が本文に替わり、左上に一覧へ戻るボタン" /><figcaption>1400×900 本文</figcaption></figure>
+    <figure><img src="d-narrow-read.png" alt="案Dの狭い幅の本文" /><figcaption>390×844 本文</figcaption></figure>
+  </div>
+  <p>右の列の頭を「タスク／記憶」のタブにする。一覧も本文も右の列の中で開き、本文から「← 一覧へ」で戻る。会話とメインビューは隠れないので、記憶を読みながら依頼を書ける。右の列は仕切りで器の幅の 40% まで広げられる。狭い幅では、今の「サイドバー」のタブの中に同じタブが入る。タスクと記憶が同じ列を取り合うので、記憶を開いているあいだはタスクの一覧が見えない。</p>
+  <p class="note">案C・案D を見た利用者は「タスクと同じような出し方でよい。タスク・地図・記憶の3つを右の列にして、概要と一覧の画面がある形。統一感を重視する」と答えた（2026-12-09）。これを案E として描いた。</p>
+
+  <h2>案E 右の列のタブ「タスク・地図・記憶」で、概要と一覧をタスクにそろえる <span class="rec">（採用）</span></h2>
+  <div class="pair">
+    <figure><img src="e-wide.png" alt="案Eの広い幅。右の列のタブがタスク・地図・記憶の3つで、記憶のタブは概要（最近の更新3件・種類ごとの件数・索引に無いファイルの畳み・一覧を見る）。押した記憶の本文はタスクのサイドシートと同じ置き場に開く" /><figcaption>1400×900 概要と、行を押したときのサイドシート</figcaption></figure>
+    <figure><img src="e-narrow.png" alt="案Eの狭い幅の概要" /><figcaption>390×844 概要（サイドバーのタブ）</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="e-wide-list.png" alt="案Eの「一覧を見る」。タスクの一覧のモーダルと同じ形で、探す欄・種類の絞り込み・表・右に本文・下にキーの案内" /><figcaption>1400×900 一覧を見る（モーダル）</figcaption></figure>
+    <figure><img src="e-narrow-list.png" alt="案Eの狭い幅の一覧のモーダル。本文だけを出す" /><figcaption>390×844 一覧のモーダルの本文</figcaption></figure>
+  </div>
+  <figure><img src="task-list-modal.png" alt="今のタスクの一覧のモーダル。探す欄・状態の絞り込み・表・右に詳細・下にキーの案内" /><figcaption>そろえる手本: 今のタスクの一覧のモーダル（疑似セッションの実物）</figcaption></figure>
+  <p>右の列の頭を「タスク・地図・記憶」の3つのタブにし、記憶のタブもタスクと同じく「概要」と「一覧を見る」の2段にする。概要は最近の更新・種類ごとの件数・索引に無いファイルの畳みで、行を押すと本文がタスクのサイドシートと同じ置き場に開く。「一覧を見る」はタスクの一覧と同じモーダルで、探す欄・種類の絞り込み・表・本文・キーの案内を持つ（閲覧のみなので「頼む」は無い）。狭い幅では、サイドバーのタブの中に同じ3つのタブが入る。</p>
+
+  <h2>どの案でも共通の決め事（論点2〜4の候補）</h2>
+  <table>
+    <tr><th>論点</th><th>候補</th></tr>
+    <tr><td>2 読み取りの経路</td><td>保存先は cwd から組み立てず、<code>memoryFiles</code> のうち種類が <code>AutoMem</code> の行のパスのディレクトリとする。一覧は <code>MEMORY.md</code> が名指す順に並べ、同じディレクトリにあって索引が名指さない <code>.md</code> を「索引に無いファイル」として末尾に並べる。<code>AutoMem</code> の行が無い（自動の記憶が無効・まだ取れていない）ときは「このセッションでは自動の記憶が読み込まれていない」とだけ出し、ディレクトリが無いときは「まだ記憶は無い」と出す</td></tr>
+    <tr><td>3 読む手続き</td><td>コンテキストの使用量の手続きには載せず、閲覧の手続きを新しく足す（一覧と1件の本文の2つ）。サーバはいまのセッションの <code>memoryFiles</code> から許すディレクトリを1つ決め、渡された名前がその直下の <code>.md</code> に解決されるときだけ読む（パスはブラウザから受け取らず、名前だけを受ける）</td></tr>
+    <tr><td>4 <code>memory_recall</code></td><td>この設計には含めず、別のタスクにする。思い出した記憶をやり取りの流れに出すかは、会話の画面の配置の判断になるため</td></tr>
+  </table>
+  <p class="note">記憶の中身は読み込んでメモリ上のビュー（127.0.0.1）に出すだけで、tsukumo の側に書き出さない。編集・削除は範囲の外（閲覧のみ）。</p>
+</main>
+</body>
+</html>
