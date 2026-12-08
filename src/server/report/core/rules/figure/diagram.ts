@@ -4,7 +4,10 @@
 import { unique } from "remeda"
 
 import { readGraphSource } from "../../../../../shared/report/graph-source.ts"
-import { REPORT_MERMAID_KINDS } from "../../../../../shared/report/report-block-diagram.ts"
+import {
+  REPORT_MERMAID_KINDS,
+  type ReportGraph,
+} from "../../../../../shared/report/report-block-diagram.ts"
 import {
   comparisonSidesOf,
   type ReportOutlineLeaf,
@@ -51,8 +54,6 @@ type SvgFigure = Pick<
   "width" | "height" | "shapes" | "legend"
 >
 
-type GraphLeaf = Extract<ReportOutlineLeaf, { readonly component: "Graph" }>
-
 export function svgFaultsInLeaves(leaves: readonly ReportOutlineLeaf[]): readonly SvgFault[] {
   return svgFiguresOfLeaves(leaves).flatMap((figure, figureIndex) =>
     figure.shapes.flatMap((shape, shapeIndex) =>
@@ -85,11 +86,20 @@ export function svgFaultPositions(faults: readonly SvgFault[]): string {
     .join("、")
 }
 
-/** `block` は `graph` の塊の出現順の1始まり、`line` は `source` の1始まりの行。 */
+/** `Graph` の内容部品と見比べの部品の `graph` の側。内容部品の出現順に並び、見比べの部品は左の側が先。 */
+export function graphsOfLeaves(leaves: readonly ReportOutlineLeaf[]): readonly ReportGraph[] {
+  return leaves.flatMap((leaf): readonly ReportGraph[] =>
+    leaf.component === "Graph"
+      ? [leaf]
+      : comparisonSidesOf(leaf).flatMap((side) => (side.kind === "graph" ? [side] : [])),
+  )
+}
+
+/** `block` は `graph`（見比べの部品の側を含む）の出現順の1始まり、`line` は `source` の1始まりの行。 */
 export type GraphFault = { readonly block: number; readonly line: number }
 
 export function graphFaultsInLeaves(leaves: readonly ReportOutlineLeaf[]): readonly GraphFault[] {
-  return graphLeavesOf(leaves).flatMap((graph, graphIndex) =>
+  return graphsOfLeaves(leaves).flatMap((graph, graphIndex) =>
     readGraphSource(graph.source).brokenLines.map((line) => ({ block: graphIndex + 1, line })),
   )
 }
@@ -101,7 +111,7 @@ export function graphFaultPositions(faults: readonly GraphFault[]): string {
 export function graphToneFaultsInLeaves(
   leaves: readonly ReportOutlineLeaf[],
 ): readonly ToneFault[] {
-  return graphLeavesOf(leaves).flatMap((graph, graphIndex) => {
+  return graphsOfLeaves(leaves).flatMap((graph, graphIndex) => {
     const { nodes, edges, groups } = readGraphSource(graph.source)
     const legended = new Set(graph.legend.map((entry) => entry.tone))
     const used = [...nodes, ...edges, ...groups].map(({ tone }) => tone)
@@ -109,10 +119,6 @@ export function graphToneFaultsInLeaves(
       .filter((tone) => tone !== "none" && !legended.has(tone))
       .map((tone) => ({ block: graphIndex + 1, tone }))
   })
-}
-
-function graphLeavesOf(leaves: readonly ReportOutlineLeaf[]): readonly GraphLeaf[] {
-  return leaves.flatMap((leaf): readonly GraphLeaf[] => (leaf.component === "Graph" ? [leaf] : []))
 }
 
 function svgFiguresOfLeaves(leaves: readonly ReportOutlineLeaf[]): readonly SvgFigure[] {

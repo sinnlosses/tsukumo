@@ -33,7 +33,7 @@ import type {
 } from "../../../../shared/session/session-event.ts"
 import { reportImagePaths } from "../image/report-image-shelf.ts"
 import { numberCountOutsideCode } from "../rules/draft.ts"
-import { mermaidKind, mermaidSourcesOfLeaves } from "../rules/figure/diagram.ts"
+import { graphsOfLeaves, mermaidKind, mermaidSourcesOfLeaves } from "../rules/figure/diagram.ts"
 import {
   containedNotationsInSections,
   escapeNotationsInSections,
@@ -123,7 +123,7 @@ export type ReportUsageEntry = ReportVerifyUsage &
     readonly readImageWithoutImageBlock: boolean
     /** `text` の塊の本文・`list` の項目の text・表のセルに出た強調の対の数の合計。インラインコードの中は数えない。 */
     readonly emphasisCount: number
-    /** `graph` のエッジの数の合計。 */
+    /** `graph`（`compare` の側を含む）のエッジの数の合計。 */
     readonly graphEdgeCount: number
     /** `graph` のエッジのうちラベルの無いものの数の合計。 */
     readonly graphUnlabeledEdgeCount: number
@@ -361,9 +361,7 @@ export function isMainImageFileRead(event: ToolStartedEvent): boolean {
 function graphCountsOf(
   leaves: readonly ReportOutlineLeaf[],
 ): Pick<ReportUsageEntry, "graphEdgeCount" | "graphUnlabeledEdgeCount" | "graphNodeCount"> {
-  const readings = leaves.flatMap((leaf) =>
-    leaf.component === "Graph" ? [readGraphSource(leaf.source)] : [],
-  )
+  const readings = graphsOfLeaves(leaves).map((graph) => readGraphSource(graph.source))
   const edges = readings.flatMap((reading) => reading.edges)
   return {
     graphEdgeCount: edges.length,

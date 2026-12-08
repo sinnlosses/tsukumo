@@ -1,6 +1,7 @@
 import { sum } from "remeda"
 
 import { isReadableTextPx, pickMeasure } from "./mermaid-figure-measure.ts"
+import styles from "./report-notation.module.css"
 
 const NATURAL_WIDTH_PROPERTY = "--natural-width"
 const FIGURE_WIDTH_PROPERTY = "--figure-width"
@@ -15,7 +16,7 @@ const SVG_TEXT_PX = 16
  * 前後の部品の側の図は側の幅に収めるので、段を当てない。
  */
 export function placeInMeasure(node: HTMLPreElement): boolean {
-  if (node.closest(".report-compare-figure-side") !== null) {
+  if (node.closest(`.${styles["report-compare-figure-side"] ?? ""}`) !== null) {
     return true
   }
   releaseFigureWidth(node)

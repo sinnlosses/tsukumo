@@ -74,6 +74,48 @@ describe("OptionCompare の入力の検査", () => {
   })
 })
 
+const graphSide = (source: string) => ({
+  kind: "graph",
+  heading: "",
+  direction: "TD",
+  source,
+  legend: [{ tone: "a", label: "架空の循環" }],
+})
+
+const compare = (sides: readonly object[]) => ({
+  id: "cp",
+  component: "Compare",
+  title: "架空の依存の前後",
+  relation: "before-after",
+  sides,
+})
+
+const parsedCompare = (value: unknown) => REPORT_COMPONENT_SCHEMAS.Compare.safeParse(value)
+
+describe("Compare の入力の検査", () => {
+  it("graph の側は Graph と同じ向き・source・凡例のまま読む", () => {
+    const before = graphSide("架空A -> 架空B: 送る\n架空B -.> 架空A: 戻す @a")
+
+    expect(parsedCompare(compare([before, graphSide("架空A -> 架空C")])).data?.sides[0]).toEqual(
+      before,
+    )
+  })
+
+  it("左右で側の種類が違っても受ける", () => {
+    const points = { kind: "points", heading: "", points: ["架空の点"] }
+
+    expect(parsedCompare(compare([points, graphSide("架空A -> 架空B")])).success).toBe(true)
+  })
+
+  it("graph の側の source に箱が1つも無ければ、その側の source を指して落ちる", () => {
+    expect(
+      parsedCompare(compare([graphSide("架空A -> 架空B"), graphSide("")])).error?.issues.map(
+        (issue) => issue.path,
+      ),
+    ).toEqual([["sides", 1, "source"]])
+  })
+})
+
 const decisionItem = {
   topic: "架空の論点",
   decision: "架空の決定",

@@ -123,6 +123,36 @@ describe("reportUsageEntryOf", () => {
     expect(entry.mermaidKinds).toEqual(["sequenceDiagram"])
   })
 
+  it("graph の側だけの Compare を段1の図に数え、両側の辺と節を graph の数に入れる", () => {
+    const graphSide = (source: string) =>
+      ({ heading: "", kind: "graph", direction: "TD", legend: [], source }) as const
+    const entry = usageEntryOfBlocks([
+      {
+        kind: "compare",
+        title: "",
+        relation: "before-after",
+        sides: [
+          graphSide("甲 -> 乙: 送る\n甲 -> 丙\n乙 -> 丙"),
+          graphSide("甲 -> 丁: 渡す\n丁 -> 乙: 送る\n丁 -> 丙"),
+        ],
+        fold: "",
+        aside: "",
+      },
+    ])
+
+    expect({
+      hasFigure: entry.hasFigure,
+      graphEdgeCount: entry.graphEdgeCount,
+      graphUnlabeledEdgeCount: entry.graphUnlabeledEdgeCount,
+      graphNodeCount: entry.graphNodeCount,
+    }).toEqual({
+      hasFigure: true,
+      graphEdgeCount: 6,
+      graphUnlabeledEdgeCount: 3,
+      graphNodeCount: 4,
+    })
+  })
+
   it("塊の種類は節をまたいで重複を畳んだ集合にする", () => {
     const event = reportOfSections([
       {

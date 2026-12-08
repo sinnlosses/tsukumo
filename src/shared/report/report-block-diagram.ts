@@ -100,6 +100,7 @@ export const compareSideSchema = z
   .discriminatedUnion("kind", [
     z.object({ kind: z.literal("svg"), ...svgFields }),
     z.object({ kind: z.literal("mermaid"), source: z.string() }),
+    z.object({ kind: z.literal("graph"), ...graphFields }),
     z.object({
       kind: z.literal("image"),
       path: partCardNote(z.string(), "撮った画像のファイル（絶対か cwd から）"),

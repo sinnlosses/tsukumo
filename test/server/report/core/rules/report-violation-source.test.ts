@@ -135,6 +135,37 @@ describe("reportViolations", () => {
       expect(text).not.toContain("秘密")
     })
 
+    it("前後の Compare の graph の側も、Graph の部品と出現順（左が先）に数えて broken-graph の位置を返す", () => {
+      const graphSide = (source: string) =>
+        ({ heading: "", kind: "graph", direction: "TD", legend: [], source }) as const
+      const violations = reportViolations(
+        draft([
+          {
+            kind: "graph",
+            title: "",
+            direction: "TD",
+            legend: [],
+            source: "A -> B",
+            fold: "",
+            aside: "",
+          },
+          {
+            kind: "compare",
+            title: "",
+            relation: "before-after",
+            sides: [graphSide("A -> B: 語"), graphSide("A -> B\n秘密の一行 - 秘密の二行")],
+            fold: "",
+            aside: "",
+          },
+        ]),
+      )
+
+      expect(violations).toEqual([
+        { kind: "broken-graph", count: 1, faults: [{ block: 3, line: 2 }] },
+      ])
+      expect(reportRejectionText(violations)).not.toContain("秘密")
+    })
+
     it("カードの連鎖になる一本道の graph でも、legend に無い色の目印は unlegended-graph-tone にする", () => {
       const violations = reportViolations(
         draft([

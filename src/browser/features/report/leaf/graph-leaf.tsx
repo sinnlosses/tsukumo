@@ -3,12 +3,12 @@
 import clsx from "clsx"
 import { Fragment, type ReactElement } from "react"
 
-import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
+import type { ReportGraph } from "../../../../shared/report/report-block-diagram.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import type { CardChainItem } from "../domain/card-chain-markdown.ts"
-import { graphDrawingOf } from "../domain/graph-drawing.ts"
+import { type GraphDrawing, graphDrawingOf } from "../domain/graph-drawing.ts"
 import {
   type FoldText,
   type GraphFoldDrawing,
@@ -17,8 +17,6 @@ import {
 import { graphLegendItemsOf } from "../domain/report-graph-markdown.ts"
 import { figureClassName, MermaidFigure, ZoomableSvgFigure } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
-
-type GraphPart = Extract<A2uiReportComponent, { readonly component: "Graph" }>
 
 export function GraphLeaf(props: {
   readonly part: A2uiReportPart<"Graph">
@@ -34,26 +32,39 @@ export function GraphLeaf(props: {
       fold={part.fold}
       swap={false}
     >
-      {drawing.kind === "chain" && (
-        <>
-          <CardChainView chain={drawing.chain} />
-          <GraphLegend part={part} withShapes={false} />
-        </>
-      )}
-      {drawing.kind === "fold" && (
-        <>
-          <FoldView drawing={graphFoldDrawingOf(drawing.figure)} />
-          <GraphLegend part={part} withShapes />
-        </>
-      )}
-      {drawing.kind === "mermaid" && (
-        <>
-          <MermaidFigure source={drawing.source} />
-          <GraphLegend part={part} withShapes />
-        </>
-      )}
+      <GraphFigure graph={part} drawing={drawing} />
     </FoldedLeafFrame>
   )
+}
+
+export function GraphFigure(props: {
+  readonly graph: ReportGraph
+  readonly drawing: GraphDrawing
+}): ReactElement {
+  const { graph, drawing } = props
+  switch (drawing.kind) {
+    case "chain":
+      return (
+        <>
+          <CardChainView chain={drawing.chain} />
+          <GraphLegend graph={graph} withShapes={false} />
+        </>
+      )
+    case "fold":
+      return (
+        <>
+          <FoldView drawing={graphFoldDrawingOf(drawing.figure)} />
+          <GraphLegend graph={graph} withShapes />
+        </>
+      )
+    case "mermaid":
+      return (
+        <>
+          <MermaidFigure source={drawing.source} />
+          <GraphLegend graph={graph} withShapes />
+        </>
+      )
+  }
 }
 
 function CardChainView(props: { readonly chain: readonly CardChainItem[] }): ReactElement {
@@ -203,10 +214,10 @@ function FoldTextView(props: { readonly text: FoldText }): ReactElement {
 }
 
 function GraphLegend(props: {
-  readonly part: GraphPart
+  readonly graph: ReportGraph
   readonly withShapes: boolean
 }): ReactElement {
-  const items = graphLegendItemsOf(props.part, props.withShapes)
+  const items = graphLegendItemsOf(props.graph, props.withShapes)
   return (
     <>
       {items.length > 0 && (

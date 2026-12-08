@@ -1,0 +1,92 @@
+{
+  "name": "report-compare-graph",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "通知まわりの依存の前後を並べて見たい（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "speech",
+        "text": "前と後の依存図を並べるね。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "task": {
+          "kind": "none"
+        },
+        "closing": {
+          "kind": "speech",
+          "text": "書けたよ！",
+          "expression": "proud"
+        },
+        "toolUseId": "fake-report-compare-graph-1",
+        "conclusion": "架空の結論: 呼び手3つから送り先3つへの直の依存9本を、窓口1つを通す6本にし、循環が消えた。",
+        "sections": [
+          {
+            "heading": "架空の依存の前後",
+            "blocks": [
+              {
+                "kind": "compare",
+                "title": "架空の通知まわりの依存は9本から6本になり、循環が消えた",
+                "relation": "before-after",
+                "sides": [
+                  {
+                    "heading": "直に依存",
+                    "kind": "graph",
+                    "direction": "TD",
+                    "source": "api -> mailer: 送る\napi -> push: 送る\nbatch -> mailer: 送る\nbatch -> push: 送る\nadmin -> mailer: 送る\nadmin -> template: 組む\nmailer -> template: 組む\npush -> template: 組む\ntemplate -.> api: 宛先を引く @a",
+                    "legend": [
+                      {
+                        "tone": "a",
+                        "label": "循環"
+                      }
+                    ]
+                  },
+                  {
+                    "heading": "窓口を通す",
+                    "kind": "graph",
+                    "direction": "TD",
+                    "source": "api -> notify: 頼む\nbatch -> notify: 頼む\nadmin -> notify: 頼む\nnotify -> mailer: 送る\nnotify -> push: 送る\nnotify -> template: 組む",
+                    "legend": []
+                  }
+                ],
+                "fold": "",
+                "aside": ""
+              }
+            ]
+          }
+        ],
+        "favor": "",
+        "checks": []
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-report-compare-graph-1",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 // `Compare`（2つを左右に並べて見比べる）を Markdown に戻さず直接描く。
 // 対等（versus）で両側が箇条なら、見出しと箇条の札（Markdown の `compare` と同じ見た目）。
-// ほかは側ごとに画像・コード・箇条・mermaid・svg を並べ、前後（before-after）は見出しを札にして（無ければ「前」「後」）間に矢印を置く。
+// ほかは側ごとに画像・コード・箇条・mermaid・graph・svg を並べ、前後（before-after）は見出しを札にして（無ければ「前」「後」）間に矢印を置く。
 // 両側が画像のときだけ見せ方の口を持つ包みにし、「重ねる」は前後でだけ出す。
 
 import clsx from "clsx"
@@ -12,6 +12,7 @@ import type { ReportImageSource } from "../../../../shared/report/report-image-m
 import { formatImageRegion } from "../../../../shared/report/report-image.ts"
 import { fencedMarkdown } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { graphDrawingOf } from "../domain/graph-drawing.ts"
 import { comparisonImageAltOf } from "../domain/report-comparison-markdown.ts"
 import {
   CodeFence,
@@ -27,6 +28,7 @@ import {
   type SwapSettings,
   SwapSideContext,
 } from "../markdown.tsx"
+import { GraphFigure } from "./graph-leaf.tsx"
 import { PairViewContext } from "./pair-view-context.ts"
 import { PairViewSwitch } from "./pair-view-switch.tsx"
 import { PictureImage } from "./picture-leaf.tsx"
@@ -350,6 +352,8 @@ function SideContent(props: {
       )
     case "mermaid":
       return <MermaidFigure source={content.source} />
+    case "graph":
+      return <GraphFigure graph={content} drawing={graphDrawingOf(content)} />
     case "svg":
       return <SvgFigureView figure={content} />
   }

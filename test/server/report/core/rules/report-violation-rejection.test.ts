@@ -190,6 +190,26 @@ describe("reportRejectionText", () => {
       expect(kinds(draft([graph("C -> D @c", [{ tone: "c", label: "線" }])]))).toEqual([])
     })
 
+    it("前後の Compare の graph の側の色の目印も legend に無ければ差し戻し、legend にあれば通す", () => {
+      const graphSide = (legend: Extract<LeafComponent, { kind: "graph" }>["legend"]) =>
+        ({ heading: "", kind: "graph", direction: "TD", source: "A -> B @a", legend }) as const
+      const compare = (
+        after: Extract<LeafComponent, { kind: "graph" }>["legend"],
+      ): LeafComponent => ({
+        kind: "compare",
+        title: "",
+        relation: "before-after",
+        sides: [graphSide([{ tone: "a", label: "循環" }]), graphSide(after)],
+        fold: "",
+        aside: "",
+      })
+
+      expect(reportViolations(draft([compare([])]))).toEqual([
+        { kind: "unlegended-graph-tone", count: 1, faults: [{ block: 2, tone: "a" }] },
+      ])
+      expect(kinds(draft([compare([{ tone: "a", label: "循環" }])]))).toEqual([])
+    })
+
     it("line の tone も legend に無ければ差し戻す", () => {
       const line = {
         kind: "line",

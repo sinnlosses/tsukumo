@@ -170,6 +170,40 @@ describe("Compare の部品", () => {
     })
   })
 
+  it("graph の側は Graph と同じ描き分けで、一本道は側ごとにカードの連鎖と凡例になる", () => {
+    const graphSide = (
+      source: string,
+      legend: readonly { tone: "a"; label: string }[],
+    ): ComparePart["sides"][number] => ({
+      kind: "graph",
+      heading: "",
+      direction: "LR",
+      source,
+      legend: [...legend],
+    })
+    const { container } = renderPart(
+      codePart(
+        "before-after",
+        graphSide("架空の呼び手 -> 架空の送り先: 直に呼ぶ", []),
+        graphSide("架空の呼び手 -> 架空の窓口 @a\n架空の窓口 -> 架空の送り先", [
+          { tone: "a", label: "架空の色の意味" },
+        ]),
+      ),
+    )
+    const sideText = (side: "before" | "after") =>
+      container.querySelector(`[data-side="${side}"]`)?.textContent ?? ""
+    const cardsOf = (side: "before" | "after") =>
+      [...container.querySelectorAll(`[data-side="${side}"] [aria-label="連鎖"] > li`)].flatMap(
+        (item) => (item.getAttribute("aria-hidden") === "true" ? [] : [item.textContent]),
+      )
+
+    expect(cardsOf("before")).toEqual(["架空の呼び手", "架空の送り先"])
+    expect(cardsOf("after")).toEqual(["架空の呼び手", "架空の窓口", "架空の送り先"])
+    expect(sideText("before")).toContain("直に呼ぶ")
+    expect(sideText("after")).toContain("架空の色の意味")
+    expect(sideText("before")).not.toContain("架空の色の意味")
+  })
+
   describe("対の札", () => {
     const side = (heading: string, point: string): PointsSide => ({
       kind: "points",

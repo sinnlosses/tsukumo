@@ -119,7 +119,7 @@ describe("parseLeafComponents", () => {
     }
   })
 
-  it("前後の compare の側に mermaid を置け、graph の側は受けない", () => {
+  it("前後の compare の側に mermaid と graph を置け、graph の側の凡例は省ける", () => {
     const graph = {
       heading: "",
       kind: "graph",
@@ -137,7 +137,9 @@ describe("parseLeafComponents", () => {
     const mermaid = { heading: "", kind: "mermaid", source: "sequenceDiagram\n  A->>B: 架空" }
 
     expect(firstOf(compareFigure(mermaid, mermaid))).toMatchObject({ sides: [mermaid, mermaid] })
-    expect(firstOf(compareFigure(graph, mermaid))).toBeUndefined()
+    expect(firstOf(compareFigure(graph, mermaid))).toMatchObject({
+      sides: [{ ...graph, legend: [] }, mermaid],
+    })
   })
 
   it("compare の塊は側がちょうど2つで箇条があるときだけ受け、kind の無い旧い側は対等な2つの箇条として読む", () => {
