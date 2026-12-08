@@ -22,7 +22,7 @@
         "awaitingSummary": {
           "kind": "none"
         },
-        "phases": ["計画", "実装", "受け入れ", "振り返り", "送り出し"],
+        "phases": ["計画", "実装", "受け入れ", "振り返り", "マージ"],
         "current": 1,
         "finishedInGroup": [],
         "phaseSummary": ""

@@ -39,7 +39,7 @@
                 "kind": "graph",
                 "title": "架空の4段の流れ",
                 "direction": "LR",
-                "source": "架空の設計 -> 架空の実装: 案A を選んでやることを書き直す\n架空の実装 -> 架空の検証: PASS+NOTES で返す\n架空の検証 -> 架空の送り出し: VERIFIED",
+                "source": "架空の設計 -> 架空の実装: 案A を選んでやることを書き直す\n架空の実装 -> 架空の検証: PASS+NOTES で返す\n架空の検証 -> 架空のマージ: VERIFIED",
                 "fold": "",
                 "aside": ""
               }

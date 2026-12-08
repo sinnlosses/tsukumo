@@ -12,14 +12,41 @@ export const COINED_PLAIN_WORDS = [
     ...COINED,
     spelling: "再演集",
     replacement: "タスクの再試集",
-    meaning: "送り出し済みのタスクを、前後で解かせ直すために凍結して保存したもの",
+    meaning: "マージ済みのタスクを、前後で解かせ直すために凍結して保存したもの",
   },
   {
     ...COINED,
     spelling: "再演",
     replacement: "タスクの再試",
     meaning:
-      "設定や文書を変える前後で、送り出し済みのタスクを本物の claude に解かせ直して結果を比べること",
+      "設定や文書を変える前後で、マージ済みのタスクを本物の claude に解かせ直して結果を比べること",
+  },
+  {
+    ...COINED,
+    spelling: "送り出し",
+    replacement: "マージ",
+    meaning:
+      "レビューと検証を通ったタスクの差分を main へ取り込むこと。データやイベントを送る意味の「送り出して」「送り出した」にも当たるので、その意味なら送信・出力と書く",
+  },
+  {
+    ...COINED,
+    spelling: "申し送り",
+    replacement: "引き継ぎ",
+    meaning: "前のフェーズの結果を、後のフェーズへ渡す記録（tw relay が書き、読む）",
+  },
+  {
+    ...COINED,
+    spelling: "受け入れ役",
+    replacement: "レビュー役",
+    meaning:
+      "実装の差分を完了条件と規約に照らし、通すか差し戻すかを決める役（agent の名前は acceptor）",
+  },
+  {
+    ...COINED,
+    spelling: "着手の印",
+    replacement: "着手の登録",
+    meaning:
+      "タスクに着手したことを記録し、ほかのセッションが同じタスクを取らないようにすること（tw claim）",
   },
   {
     ...COINED,
@@ -345,20 +372,20 @@ export const COINED_PLAIN_WORDS = [
   {
     ...COINED,
     spelling: "画像の棚",
-    replacement: "画像の置き場",
+    replacement: "画像の保存先",
     meaning: "サーバのメモリに、レポートや依頼に添える画像を置いておく場所",
   },
   {
     ...COINED,
     spelling: "棚に置",
-    replacement: "置き場に置",
-    meaning: "画像をサーバのメモリの置き場に入れること",
+    replacement: "保存先に置",
+    meaning: "画像をサーバのメモリの保存先に入れること",
   },
   {
     ...COINED,
     spelling: "棚から",
-    replacement: "置き場から",
-    meaning: "サーバのメモリの置き場から画像を取り出すこと",
+    replacement: "保存先から",
+    meaning: "サーバのメモリの保存先から画像を取り出すこと",
   },
   {
     ...LITERAL,

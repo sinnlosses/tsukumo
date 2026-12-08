@@ -382,11 +382,9 @@ describe("plainWordSpellingsIn", () => {
     expect(plainWordSpellingsInSpeech(text)).toEqual(expected)
   })
 
-  it("見本帳・手紙・容器・着手の印・送り出しは、紙・器・見本・印・送り出しの複合語に当たらない", () => {
+  it("見本帳・手紙・容器・送り出すは、紙・器・見本・送り出しの複合語に当たらない", () => {
     expect(
-      plainWordSpellingsInSpeech(
-        "架空の見本帳を開き、手紙と容器を置き、着手の印を立てて送り出す。",
-      ),
+      plainWordSpellingsInSpeech("架空の見本帳を開き、手紙と容器を置き、タスクを送り出す。"),
     ).toEqual([])
   })
 
@@ -399,6 +397,7 @@ describe("plainWordSpellingsIn", () => {
     ["複数の札束", ["数の札"]],
     ["意図の塊", ["図の塊"]],
     ["白紙の末尾と楽器が狭い話", ["紙の末尾", "器が狭"]],
+    ["イベントを送り出した", ["送り出し"]],
   ])("既知の巻き込み: %s は、部分一致で当たる", (text, expected) => {
     expect(plainWordSpellingsIn(draft([reportDraftText(`架空の${text}。`)]))).toEqual(expected)
   })
@@ -408,6 +407,10 @@ describe("plainWordSpellingsIn", () => {
     ["押す口", "「押す口」は「ボタン」"],
     ["失敗の塊", "「失敗の塊」は「失敗の表示」"],
     ["答え待ちの札", "「答え待ちの札」は「答え待ちのカード」"],
+    ["送り出し", "「送り出し」は「マージ」"],
+    ["申し送り", "「申し送り」は「引き継ぎ」"],
+    ["受け入れ役", "「受け入れ役」は「レビュー役」"],
+    ["着手の印", "「着手の印」は「着手の登録」"],
   ])("複合語「%s」の差し戻しは、言い換え先を示す", (spelling, expected) => {
     const text = reportRejectionText(
       reportViolations(draft([reportDraftText(`架空の${spelling}の話。`)])),

@@ -69,8 +69,6 @@ test("差し戻しの段階には、単独の綴り・別の意味の語は登�
     "見本",
     "帯",
     "見本帳",
-    "着手の印",
-    "送り出し",
     "脇の話",
   ]) {
     expect(REJECTED_SPELLINGS).not.toContain(spelling)

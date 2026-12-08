@@ -41,7 +41,7 @@
         "kind": "tool-started",
         "toolUseId": "fake-main-1",
         "name": "Bash",
-        "input": { "command": "tw claim", "description": "架空の着手の印" }
+        "input": { "command": "tw claim", "description": "架空の着手の登録" }
       }
     },
     {

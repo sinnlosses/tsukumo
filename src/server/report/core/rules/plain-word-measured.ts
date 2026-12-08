@@ -109,14 +109,14 @@ export const MEASURED_PLAIN_WORDS = [
     spelling: "寄せる",
     pattern: /寄せ/gu,
     replacement: "統合",
-    meaning: "ばらばらのものを、1つの形や置き場にまとめること",
+    meaning: "ばらばらのものを、1つの形や配置先にまとめること",
   },
   {
     ...WAGO_VERB,
     spelling: "積む",
     pattern: /積[むまみんめ]/gu,
     replacement: "登録",
-    meaning: "タスクやドラフトを、置き場に加えること",
+    meaning: "タスクやドラフトを、保存先に加えること",
   },
   {
     ...WAGO_VERB,
@@ -353,7 +353,7 @@ export const MEASURED_PLAIN_WORDS = [
   {
     ...SHORT_WORD,
     spelling: "棚",
-    replacement: "置き場",
+    replacement: "保存先・配置先",
     meaning: "あとで使うものを置いておく場所",
   },
   {
