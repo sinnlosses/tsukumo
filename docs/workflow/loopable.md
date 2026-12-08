@@ -59,7 +59,7 @@ hook は書き込みの形を事前に列挙して拒む。Bash の前後の作�
 （最大 600000）を付けて打つよう案内する。`nice`・`timeout`・`env`・`pnpm exec`・`bash -c`・パス付きの
 `tw` 越しの `tw verify` も同じ。メインの呼び出し（`agent_id` が無い）は対象にしない。
 
-段の確かめの単体は `pnpm run test <ファイル or ディレクトリ>` で流す（`pnpm exec vitest` を直に打たない。規約のテストが一緒に走る）。`tw step` が打つ `step_check`（`pnpm run step-check`）が段の返却の前に typecheck・lint と、変えたコードのファイルに関連する単体（規約の `test/architecture` を含む）を自動で流すので、置き場所や export の違反は段の終わりで落ちる（手で足さない）。
+フェーズの確かめの単体は `pnpm run test <ファイル or ディレクトリ>` で流す（`pnpm exec vitest` を直に打たない。規約のテストが一緒に走る）。`tw step` が打つ `step_check`（`pnpm run step-check`）がフェーズの返却の前に typecheck・lint と、変えたコードのファイルに関連する単体（規約の `test/architecture` を含む）を自動で流すので、配置先や export の違反はフェーズの終わりで落ちる（手で足さない）。
 
 E2E の全件（約 65 秒）は回数に上限を掛けない。全件を打つ入口は `TSUKUMO_E2E_FULL=1` を立てた呼び出しだけで、ファイル単位の実行（`pnpm run test:e2e test/e2e/<ファイル>.test.ts`）は立てずに打てる。
 

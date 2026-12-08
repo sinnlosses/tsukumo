@@ -2,7 +2,7 @@
 
 ステータス: **正典**。入口は `docs/architecture/testing.md`（テストの全体）。
 
-責務: E2E のランナーとブラウザ、置き場所、`pnpm run check` の段と選び方、起こし方と後始末、場面の流し方、負荷の抑え方。
+責務: E2E のランナーとブラウザ、配置先、`pnpm run check` の段と選び方、起こし方と後始末、場面の流し方、負荷の抑え方。
 読む時: E2E を走らせる・足場や `check` の段を直すとき。
 直す時: E2E の走らせ方・選び方・負荷の抑え方を変えたとき。
 
@@ -21,7 +21,7 @@
   `check` は E2E の段に Playwright 本来の旗（`--workers`・`--max-failures`・`--reporter=list,json`）を渡し、JSON の出力先は環境変数 `PLAYWRIGHT_JSON_OUTPUT_FILE` で渡す。
   入口は引数を Playwright へそのまま渡し、`scripts/dev/lib/check-failure.ts` が Playwright の JSON（`suites`・`stats`）を直接読む。
   `playwright.config.ts` は選び方の足場の根（`HARNESS_ROOTS`）に入っているため、変えると `check` の E2E は全件になる
-- **置き場所は `test/e2e/<シナリオ>.test.ts`**（1ファイル = 1つの機能のまとまり。E2E は1つのファイルの
+- **配置先は `test/e2e/<シナリオ>.test.ts`**（1ファイル = 1つの機能のまとまり。E2E は1つのファイルの
   振る舞いではないので、`src/` の写しの構成には従わない）
 - **`pnpm run check` の中の別の段にする**（`pnpm run test` は既定の設定が `test/e2e/` を外し、E2E は
   `pnpm run test:e2e` が `playwright.config.ts` で走らせる）。時間切れの既定を E2E の段だけ延ばし、単体テストを
@@ -59,7 +59,7 @@
   環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）で上書きして下げられる。1 本あたりは `floor(予算 / 本数 / 2)`、最小 1。
   並列は止めない。途中から増えた検証は、その時点の本数で自分の分を決め、走っている検証の worker は変えない。
   本数が多く最小 1 に当たるときは予算を超えうる）。単体は `dom`・`node` の2つの project に分け、DOM のグローバルを借りる
-  happy-dom の環境（`environment: "happy-dom"`）と `test/dom-setup.ts` は `dom`（`test/browser/` と、DOM を描くほかの置き場のファイル）にだけ掛ける。
+  happy-dom の環境（`environment: "happy-dom"`）と `test/dom-setup.ts` は `dom`（`test/browser/` と、DOM を描くほかの配置先のファイル）にだけ掛ける。
   `vitest.config.ts` の `DOM_TEST_FILES` に無いファイルが DOM を要するようになったら、そこへ足す
 - **変えたファイルがすべて文書なら、`--full` でも段は `format:check`・`token-limit` と文書の検査（`pnpm run test:document`）だけになり、E2E は流れない。**
   選んだ段は `文書だけの変更のため…` の1行で出る（`scripts/dev/lib/check-stage.ts` の `planStages`）
@@ -122,7 +122,7 @@
   `bd` を起こしうるほかの機能のために残す）・
   `TZ=Asia/Tokyo`・下の固定の時計。**親の環境から `TSUKUMO_` で始まる変数は外してから渡す**。
   場面が指す手元の画像のように起こす前に cwd へ要るファイルは、`run.open` の `cwdFiles` で渡す（`open` のあとに書くと場面の手と競う）
-- **`setTimeout`・`requestAnimationFrame` で束ねる・遅らせる表示を変える計画は、`## やること` の段1「前提の裏取り」に、E2E と撮影の偽の時計が rAF も止めることをどのファイルで確かめたかの1行を入れる**
+- **`setTimeout`・`requestAnimationFrame` で束ねる・遅らせる表示を変える計画は、`## やること` のフェーズ1「前提の裏取り」に、E2E と撮影の偽の時計が rAF も止めることをどのファイルで確かめたかの1行を入れる**
   （本物のフレームで呼ぶ仕組みは `followFakeClock`。`docs/architecture/testing/e2e-artifact-and-expectation.md`「E2E の成果物と再現」の「時計の固定」）
 - **名指しの場面も `opening` も、ページが繋がってから流れ始める**（起こした直後に流すと、繋がる前の
   ぶんが `hello` に畳まれてメッセージの列が揃わない）。**`open` は、`opening` と名指しの場面の予定の

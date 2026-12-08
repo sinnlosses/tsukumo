@@ -25,7 +25,7 @@ import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 
-// 帯の右端の歯車で開く設定（docs/architecture/screen-design.md「設定の置き場所」「画面のナビゲーション」）。
+// 帯の右端の歯車で開く設定（docs/architecture/screen-design.md「設定の配置先」「画面のナビゲーション」）。
 // いまここにある群は「画面の色」・
 // 「新しいセッションの既定」・「書き上げる演出の速さ」の3つ。
 // 色と演出の速さを覚えるのはサーバ（手続き `session.setGearPreference`）。
@@ -361,7 +361,7 @@ describe("設定の歯車（帯の右端）", () => {
   })
 })
 
-// 新しいセッションの既定（docs/architecture/screen-design.md「設定の置き場所」）。覚えるのはサーバなので、ここが見るのは
+// 新しいセッションの既定（docs/architecture/screen-design.md「設定の配置先」）。覚えるのはサーバなので、ここが見るのは
 // 「届いた値をそのまま出す」「選ぶと `session.setSessionDefault` を送る」「全部許すは並べない」の3つ。
 describe("設定の歯車（新しいセッションの既定）", () => {
   it("届いた既定をそのまま出す", () => {
@@ -577,7 +577,7 @@ function defaultSelect(label: string): HTMLSelectElement {
   return controlOf(label, HTMLSelectElement, `行「${label}」の <select>`)
 }
 
-// 書き上げる演出の速さ（docs/architecture/screen-design.md「設定の置き場所」）。覚えるのはサーバで、表示は届いた値に従う。
+// 書き上げる演出の速さ（docs/architecture/screen-design.md「設定の配置先」）。覚えるのはサーバで、表示は届いた値に従う。
 describe("設定の歯車（書き上げる演出の速さ）", () => {
   it("選ぶとすぐ session.setGearPreference を送る（色と違いまとめない）", () => {
     const sent: SentCommand[] = []

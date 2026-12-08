@@ -15,7 +15,7 @@
    （`bin/tsukumo` が無いときと、自分のリポジトリに git が登録した利用者の持ち物の作業ツリーでないときは、
    委ねずに食い違いを出して止まる。外か同じ根なら下へ進む）
 1. `cli.ts` が `config.ts` で環境変数を読み、`main.ts` の `run(config, launch)` を呼ぶ（`launch` は引数の `--dev`）。
-   `run` は下の段を呼ぶ順に並べるだけで、各段の中身は `src/wiring/` にある
+   `run` は下の段階を呼ぶ順に並べるだけで、各段階の中身は `src/wiring/` にある
 2. `startup-prerequisite.ts` が**即時終了する前提**を4つ確かめる — ポート番号として読めるか（`port-resolution.ts`）、
    組み立て済みの成果物（`dist/browser/`。`docs/architecture/build.md`）を読めるか（ソースの指紋が組み立て時と違えば、止めずに1行
    知らせる）、取り込んだプラグインを読めるか（成果物とこれは互いに依らないので並べて読む。`startup-order.ts`）、

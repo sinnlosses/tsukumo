@@ -17,7 +17,7 @@
 ├── src/
 │   ├── shared/             # サーバとブラウザの両方で動く契約・語彙（zod。node: も document も触らない）
 │   ├── server/             # サーバ（Node）
-│   │   ├── <機能>/         #   機能ごとの置き場（session・session-driver・view-server・report・chat・
+│   │   ├── <機能>/         #   機能ごとの配置先（session・session-driver・view-server・report・chat・
 │   │   │   ├── core/       #     character-pack など）。core は純粋な判断、
 │   │   │   └── adapter/    #     adapter は外の世界に触る境界（1ファイル = 1つの境界）
 │   │   ├── core/           #   どの機能にも属さない共有の判断
@@ -25,7 +25,7 @@
 │   ├── browser/            # ブラウザ。React の部品、unified の Markdown 変換、CSS
 │   ├── cli.ts              # エントリポイント。引数・環境変数の読み出し・終了コードだけ
 │   ├── main.ts             # 起動の段取り（前提チェック → 組み立て → 配信とセッション → 終了の登録と開く）を並べるだけ
-│   └── wiring/             # 配線。機能ごとの組み立てと、起動の各段の中身
+│   └── wiring/             # 配線。機能ごとの組み立てと、起動の各段階の中身
 │       ├── router.ts       #   全機能の手続き（oRPC）を束ねる
 │       ├── current-character.ts  # いま出しているパックの持ち主（character-pack の core）に読み書きをつなぐ
 │       ├── view-delivery.ts      # ビューの配信（起動トークン・組み立てたもの・開いているタブ）
@@ -44,16 +44,16 @@
 ```
 
 **層はディレクトリで表し、許した依存のエッジ以外は `test/architecture/` が落とします。**
-各ファイルの責務はそのファイルの冒頭のコメントが正典です。機能の一覧と置き場所の基準は
+各ファイルの責務はそのファイルの冒頭のコメントが正典です。機能の一覧と配置先の基準は
 [`docs/architecture.md`](../architecture.md)「サーバの機能と、機能どうしのエッジ」「ディレクトリ」にあります。
 
 ### ドキュメント
 
 - [`docs/requirements.md`](../requirements.md) — 要件定義（やること・**やらないこと**・技術制約・未決事項）
-- [`docs/architecture.md`](../architecture.md) — アーキテクチャ詳細（全体図、`shared` / `server`（`core`・`adapter`）/ `browser` の層・共有層・置き場所、設計判断）
+- [`docs/architecture.md`](../architecture.md) — アーキテクチャ詳細（全体図、`shared` / `server`（`core`・`adapter`）/ `browser` の層・共有層・配置先、設計判断）
 - [`docs/architecture/browser.md`](../architecture/browser.md) — ブラウザ側（状態の持ち方・Markdown・重いライブラリ・立ち絵の動き・CSS・`components/ui/` の部品）
-- [`docs/architecture/character-pack.md`](../architecture/character-pack.md) — キャラクターパック（形・探索順・画面から書くときの境界・会話の記録の置き場）
-- [`docs/architecture/stage-item.md`](../architecture/stage-item.md) — アイテム（キャラビューの席に置く飾りの一覧と席の置き場・画面から足すときの受け取り方・配る URL）
+- [`docs/architecture/character-pack.md`](../architecture/character-pack.md) — キャラクターパック（形・探索順・画面から書くときの境界・会話の記録の保存先）
+- [`docs/architecture/stage-item.md`](../architecture/stage-item.md) — アイテム（キャラビューの席に置く飾りの一覧と席の保存先・画面から足すときの受け取り方・配る URL）
 - [`docs/architecture/testing.md`](../architecture/testing.md) — テスト（対象ごとの方法・E2E・目視確認の手順）
 - [`docs/architecture/build.md`](../architecture/build.md) — ビルドと依存（事前の組み立て・HMR・足す依存の一覧）
 - [`docs/architecture/screen-design.md`](../architecture/screen-design.md) — 画面のデザイン（色・書体・レイアウトの計画とトークン、雑談モードの画面、背景、画面のナビの帯）

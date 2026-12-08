@@ -2,8 +2,8 @@
 
 ステータス: **正典**。入口は `docs/architecture.md`（全体構造の入口と、子のファイルの一覧）。
 
-責務: リポジトリのディレクトリの木と、設定・タスク一覧の読み元の置き場、ファイル名の付け方、ページの形、`scripts/` の配置の基準を持つ（ディレクトリの節の前半）。
-読む時: 新しいファイル・ディレクトリの置き場所や名前に迷ったとき、ページの中の部品をどこに置くか決めるとき。
+責務: リポジトリのディレクトリの木と、設定・タスク一覧の読み元の保存先、ファイル名の付け方、ページの形、`scripts/` の配置の基準を持つ（ディレクトリの節の前半）。
+読む時: 新しいファイル・ディレクトリの配置先や名前に迷ったとき、ページの中の部品をどこに置くか決めるとき。
 直す時: ディレクトリの木・ファイル名の規則・ページの形・`scripts/` の配置の基準を変えたとき（`src/browser/` の箱の表は `docs/architecture/browser-box.md`）。
 
 ## 全体構成
@@ -30,8 +30,8 @@ plugin/                       セッションに載せる同梱のプラグイ�
 vendor/tsukumo-plugins/       取り込んだ tsukumo-plugins（git submodule。契約に型の合うスキルの1つの例。利用者が同じスキルとエージェントを `~/.claude` にリンクで入れていなければ `buildQuerySeedOptions` が渡す。`plugins/tsukumo-figure` は任意で別に判定し、無い版や利用者が `figure-capture` を入れているときは載せない）
 ```
 
-**設定の置き場は環境変数と歯車の設定の2つ**（`docs/architecture/adr/0025-no-project-settings.md`。リポジトリに属する値の
-置き場は無い）。ワークフローの設定（スキルの並び）は tsukumo が持たず、ワークフローの `.tw/config.toml` に置いたまま、
+**設定の保存先は環境変数と歯車の設定の2つ**（`docs/architecture/adr/0025-no-project-settings.md`。リポジトリに属する値の
+保存先は無い）。ワークフローの設定（スキルの並び）は tsukumo が持たず、ワークフローの `.tw/config.toml` に置いたまま、
 歯車の「ワークフロー」の面が設定コマンド（`tw config --schema`・`tw config set`。`server/workflow-setting/`）を通して見せて書く
 （同じ ADR の「2026-10-14 の改訂」）。タスクの節と使い方の見直しの「タスクにする」は、起動先の `.beads` が読めるかだけで出し分ける。
 タスクを頼む口の文面と頼めるかは、`browser/features/task-board/domain/task-run-prompt.ts` の `taskRunStandingOf` がいまの一覧から決める。
@@ -59,7 +59,7 @@ Beads アダプタ（`server/**/adapter/` の Beads を読むファイル）が�
 （始め方の一覧のカードとおすすめは `loading` も `unknown` と同じ扱いで出さない）。
 
 **ファイル名は概念で、単数形**（原則5）。`helpers/` と `common/` は作らない。**ディレクトリ名に単数形の
-縛りは無く**、`src/browser/` の置き場所のディレクトリ（`components/`（とその下の `page/` `frame/` `ui/`）
+縛りは無く**、`src/browser/` の配置先のディレクトリ（`components/`（とその下の `page/` `frame/` `ui/`）
 `features/` `hooks/` `domain/` `lib/` `utils/` `stores/` `styles/` `types/`）は bullet-proof-react の名前を
 そのまま採る（`components/` の下の3つは利用者の Next.js の雛形の名前）。機能・領域の名前は用語集の語に、
 画面の名前は `stores/location-hash.ts` の `Screen` の値に合わせる。**画面の部品は `components/page/` に置く。**
@@ -98,11 +98,11 @@ components/page/<ページ>/
   名前を決め打ちできる）。container が state か副作用を持つなら `hooks/use-<ページ>.ts` へ出す。
   **2つ目の画面**（ページの中で並ぶか重なるもの）は直下に置かず `components/<部品>/` の部品にする。
   ファイル名の `-screen` は付けない
-- **置き場所は下の表で決める**（部品・フック・語彙・CSS のどれも同じ）。読み手を数えて箱を移すのは、
+- **配置先は下の表で決める**（部品・フック・語彙・CSS のどれも同じ）。読み手を数えて箱を移すのは、
   2つ以上のページ・枠が読むようになってページの外へ上げるとき（表の4行目）だけで、ページの中では import が
-  1本増えても置き場を動かさない。数えるのは `import`（`import type` も含む）で、テストは数えない:
+  1本増えても配置先を動かさない。数えるのは `import`（`import type` も含む）で、テストは数えない:
 
-  | 読み手                                               | 置き場                                                                                                        |
+  | 読み手                                               | 配置先                                                                                                        |
   | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
   | ページの直下（対・`hooks/`・`domain/`）を1つでも含む | ページの `hooks/` / `domain/` / `stores/`（状態）/ `components/<部品>/`                                       |
   | `components/` の下の2つ以上の部品（直下は含まない）  | フックは `components/hooks/`、語彙はページの `domain/`、状態はページの `stores/`、部品は `components/<部品>/` |
@@ -127,7 +127,7 @@ components/page/<ページ>/
 
 ### `scripts/` の配置
 
-**部品の置き場は、読み手の `scripts/<用途>/` の数で決める。** `src/` から `scripts/` は読まない。
+**部品の配置先は、読み手の `scripts/<用途>/` の数で決める。** `src/` から `scripts/` は読まない。
 
 ```
 scripts/

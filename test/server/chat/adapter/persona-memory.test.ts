@@ -43,7 +43,7 @@ describe("createPersonaMemory", () => {
     const written = homePersona("fictional")
     expect(written).toBeDefined()
     expect(rememberedLines(written ?? "")).toEqual([`- ${LINE}`])
-    // 同梱のパックは書き換わらない（書くのはホームだけ。docs/architecture/character-pack.md「画面から作るときの置き場と受け取り方」）。
+    // 同梱のパックは書き換わらない（書くのはホームだけ。docs/architecture/character-pack.md「画面から作るときの保存先と受け取り方」）。
     expect(readFileSync(join(pack.dir, "persona.md"), "utf8")).toBe(PERSONA)
   })
 

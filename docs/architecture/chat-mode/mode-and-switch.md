@@ -63,7 +63,7 @@
   間が一定時間続いたら合図を送る案と比べ、この決定を保った。見直しの結論は `docs/requirements/expression.md` 4.3
   「黙って立つだけの場面の埋め方」）
 - **仕事のときは押す場所そのものが無い**（メインビューが雑談のログではないため）。
-  ボタンの置き場所・見え方・ターン進行中の扱いは `docs/architecture/screen-design.md` 13.7
+  ボタンの配置先・見え方・ターン進行中の扱いは `docs/architecture/screen-design.md` 13.7
 
 ## 切り替え方
 

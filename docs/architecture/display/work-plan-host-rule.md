@@ -49,14 +49,14 @@
   差し戻された `work_plan` のあいだも受け付け済みは無いので拒み続け、`request` で掛かり直す。最後のフェーズを `report` で閉じたあとは掛からない
 - **拒むもの**: `Edit` と `Write` だけ。`Bash`・`Agent`・`SendMessage`・`NotebookEdit`・読み取りのツール・tsukumo のツールは通す。
   拒否文は `work_plan` を `current: 0`（フェーズ1）で先に渡すよう言い、プログレスバーの位置は足さない。利用者には見えない差し戻し
-- **通すもの**: 自動メモリの置き場（`…/.claude/projects/<1語>/memory/…`。`..` を含むパスは除く）への書き込み
+- **通すもの**: 自動メモリの保存先（`…/.claude/projects/<1語>/memory/…`。`..` を含むパスは除く）への書き込み
 - 委譲ゲートの印（`gateRaised`）とは別の判定で、意味を混ぜない。掛かるのは同じ `PreToolUse` のフック（`judgeEditAgainstMissingPlan`）
 
 ## phase_result の差し戻しと動かさない条件
 
 - 引数は zod で検証し、形が合わなければ差し戻す（`phase` と `count` の片方だけ、`phase` が `count` を超える、`reason` の有無が `outcome` と合わない・空白だけの `reason`）。
   メインの呼び出しは `PreToolUse` のフックが `agent_id` の無い呼び出しとして拒む（メインは `work_plan` で進める。SDK の handler は呼び手を知らないので、handler では見分けない）
-- プログレスバーを動かさない条件と、段の id を渡したワークプランで順を外れる申告を差し戻す例外は `docs/architecture/workflow-contract/port-and-return.md`「委譲の返却」の「プログレスバーの進め方」が持つ。
+- プログレスバーを動かさない条件と、フェーズの id を渡したワークプランで順を外れる申告を差し戻す例外は `docs/architecture/workflow-contract/port-and-return.md`「委譲の返却」の「プログレスバーの進め方」が持つ。
   `step` で返した呼び出しは範囲によらず `phases` のその id のフェーズに当たり、今のフェーズの集合にあれば済ませ、済んだフェーズ・先のフェーズは差し戻す
 - プログレスバーを動かす判定は handler が行い、プログレスバーを動かしたときだけ、結果を読んだ形の返却のイベントを1件流す（画面のプログレスバーはそれで動く）
 - 戻り値は `work_plan` と同じく `ok` の次の行にプログレスバーの今のフェーズ。プログレスバーを動かさなかったときは、その行の頭に「プログレスバーは動いていない。」を付ける

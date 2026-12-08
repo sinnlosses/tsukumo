@@ -106,7 +106,7 @@ function teardownProblems(counts: TeardownCounts, limits: TeardownCounts): reado
     const limit = limits[kind]
     if (actual > limit) {
       return [
-        `${kind} の手書きの後始末を書いた test/ のファイルが ${String(actual)} 件で、上限 ${String(limit)} を超える。${TEARDOWN_KINDS[kind].sharedBy}ので、テストファイルには書かない（docs/coding-standards/test.md「置き場所とモック」）`,
+        `${kind} の手書きの後始末を書いた test/ のファイルが ${String(actual)} 件で、上限 ${String(limit)} を超える。${TEARDOWN_KINDS[kind].sharedBy}ので、テストファイルには書かない（docs/coding-standards/test.md「配置先とモック」）`,
       ]
     }
     return actual < limit

@@ -13,7 +13,7 @@
 （上の「E2E の走らせ方」。`pnpm run check` の最後の段の `pnpm run test:e2e`）
 まで。E2E のスクリーンショットは落ちた回と `E2E_UPDATE=1` の回だけ `/tmp/tsukumo-e2e/` に出て判定には使わないので、表示に関わる変更をしたら、
 次を確認してその結果を `evidence` に書く（`~/.claude/skills/task-model/WORKFLOW.md`
-「結果の書き方と知見の置き場」と `docs/workflow.md`「タスクを書くとき・レビューするとき」）。
+「結果の書き方と知見の保存先」と `docs/workflow.md`「タスクを書くとき・レビューするとき」）。
 
 **fake driver（`TSUKUMO_DRIVER=fake`）で起こせる**ので、claude を起こさず（API を使わず）に
 下の手順を回せる（上の「テスト」）。
@@ -30,7 +30,7 @@
 **件によっては撮る前に操作を当ててから撮る**（領域の内側を送る・ボタンを押す・
 入力欄に打つ・`location.hash` を書く、など） — 疑似セッションを流しただけでは出ない
 状態（記法の見本の下側・タスク一覧のモーダル・`/`と`@`の補完・キャラクター画面）をこれで出している。
-`/tmp/tsukumo-catalog/index.html` に並べる（`--out` で置き場を変えられる）。**依頼を手で送らなくても狙った状態が出る**ので、
+`/tmp/tsukumo-catalog/index.html` に並べる（`--out` で保存先を変えられる）。**依頼を手で送らなくても狙った状態が出る**ので、
 お伺いのカード・レポートの記法を直したら前後で撮り比べる。1枚だけ撮って要素の位置と大きさを
 数値で読むのは `capture-view.ts`（class セレクタで測るときは `[class*="…"]` — CSS Modules が
 `名前_ハッシュ` に焼くため）。**`scripts/capture/lib/` の `catalog-*.ts`（`capture-catalog.ts` の件の定義。件は概念ごとのファイルに置き、`catalog-entry.ts` が組み立てる）が待つ `[class*="名前_"]` の名前が CSS Modules に
@@ -57,7 +57,7 @@
 （`settlePage`。比べる撮影は `animations: "disabled"` で、回る輪のような終わりのない動きだけを
 比べから外す）。演出の終わり（`data-revealing` が消える）と `selector` の件の要素の出現は、
 `@playwright/test` の `expect` の自動待ちで待つ（撮影の道具は runner に載せず `expect` だけを借りる）。途中の手を待つ件（`scene-event`）は、ビューポートごとに場面を起こし直して同じ手を待つ。印が上限まで立たなければ、
-件の名前とビューポートの名前を添えて失敗で終わる（途中の画を黙って撮らない）。場面を足す段には、その場面を引くカタログのラベル（`scripts/capture/lib/` の `catalog-*.ts` の `scene`）も同じ段に入れる。答え待ちで終わらない場面のラベルは `settle` を `phase: "before-prepare"` の `selector` にする（`after-prepare` は操作の前に場面の終わりを待つので、上限で落ちる）。
+件の名前とビューポートの名前を添えて失敗で終わる（途中の画を黙って撮らない）。場面を足すフェーズには、その場面を引くカタログのラベル（`scripts/capture/lib/` の `catalog-*.ts` の `scene`）も同じフェーズに入れる。答え待ちで終わらない場面のラベルは `settle` を `phase: "before-prepare"` の `selector` にする（`after-prepare` は操作の前に場面の終わりを待つので、上限で落ちる）。
 
 **要素が出るまで待ってから1枚だけ撮るときは `capture-view.ts --wait-for <selector>`。**
 `capture-catalog.ts` と同じ理由（演出中の要素は現れているだけで書き上がっていない）で、

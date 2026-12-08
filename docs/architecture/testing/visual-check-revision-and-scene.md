@@ -113,7 +113,7 @@ node scripts/capture/capture-view.ts --scene report --size 1400x900 --hash '#tok
 （`#achievement?date=2026-09-20`）でも会話の画面でも画面の下中央にカードが出ることと、「日記帳で開く」で
 その日の見開きが開くこと、× で消えて再読み込みするまで戻らないことを見る。日記の中身（本文・
 しおり）も見るときは、`~/.tsukumo/diary/<リポジトリ>/2026-09-20.json`（`TSUKUMO_HOME` を
-分けていればその下。置き場の形は `src/server/diary/adapter/diary.ts`）に架空の日記を1件置いてから
+分けていればその下。保存先の形は `src/server/diary/adapter/diary.ts`）に架空の日記を1件置いてから
 起こす——fake driver は `diary` ツールの中身を持たないので、置かなければ手続き `achievement.day` の
 その日は「日記が無い」のまま。**この置く手間ごと `capture-catalog.ts` の `diary-book` 件がやる**
 （次の段落）ので、見開きを撮るだけなら手で置かなくてよい。`diary-book` 件は「日記帳で開く」を
@@ -152,4 +152,4 @@ node scripts/capture/capture-view.ts --scene report --size 1400x900 --hash '#tok
 node /tmp/<名前>/make-png.mjs > /tmp/<名前>/band.png
 ```
 
-止まった形は、書き先を変数で決める形（`OUT=/tmp/<名前>/band.png; node /tmp/<名前>/make-png.mjs > "$OUT"`）。Bash の入口 `bash-guard.ts` の書き込みの判定が、展開しないと書き先が分からないものを作業ツリーへの書き込みとみなして `Bash` の段で止める。書き先を絶対パスで書けば通る。`cd <作業ツリー> && node …` の前置きは、書き先が絶対パスなら止まらない。
+止まった形は、書き先を変数で決める形（`OUT=/tmp/<名前>/band.png; node /tmp/<名前>/make-png.mjs > "$OUT"`）。Bash の入口 `bash-guard.ts` の書き込みの判定が、展開しないと書き先が分からないものを作業ツリーへの書き込みとみなして `Bash` の段階で止める。書き先を絶対パスで書けば通る。`cd <作業ツリー> && node …` の前置きは、書き先が絶対パスなら止まらない。

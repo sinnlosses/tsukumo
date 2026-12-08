@@ -130,7 +130,7 @@ describe("CharacterCreate", () => {
     expect(screen.queryByText(/2 MiB までの画像/u)).toBeNull()
   })
 
-  // id はディレクトリ名になるので、送る前に画面で止める（docs/architecture/character-pack.md「画面から作るときの置き場と受け取り方」）。
+  // id はディレクトリ名になるので、送る前に画面で止める（docs/architecture/character-pack.md「画面から作るときの保存先と受け取り方」）。
   it("形の合わない id では押せず、理由を id の欄の下に出す", async () => {
     render(characterCreate(true, () => {}))
     fireEvent.change(screen.getByLabelText("ID"), { target: { value: "../escape" } })

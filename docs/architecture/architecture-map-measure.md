@@ -2,7 +2,7 @@
 
 ステータス: **正典**。
 
-責務: 地図のファイル（`.architecture-map.json`）の任意の欄 `measures` — 集計期間・集計した物差しの種類・兆候の欄・種類ごとの根拠の欄・対処の類型・並び順・承知した兆候と地図の定義の承知の書式・傾向・成果の入力 — を持つ。地図の契約のほかの決まり（置き場・欄・版・作り手の義務）は `docs/architecture/architecture-map.md` が持つ。
+責務: 地図のファイル（`.architecture-map.json`）の任意の欄 `measures` — 集計期間・集計した物差しの種類・兆候の欄・種類ごとの根拠の欄・対処の類型・並び順・承知した兆候と地図の定義の承知の書式・傾向・成果の入力 — を持つ。地図の契約のほかの決まり（配置先・欄・版・作り手の義務）は `docs/architecture/architecture-map.md` が持つ。
 読む時: 地図の作り手が物差しを集計する・兆候と承知した兆候と傾向を書くとき、地図の定義に承知を書くとき、tsukumo で兆候を読む・数える・描くコードを書くとき。
 直す時: 物差しの種類・兆候の欄・対処の類型・集計期間の欄・並び順・承知した兆候と承知の書式・傾向・成果の入力の欄を変えたとき。判断の経緯は `docs/architecture/adr/0093-architecture-map-measures-and-signs.md`（成果は `docs/architecture/adr/0099-architecture-map-outcome-measure.md`、承知と傾向は `docs/architecture/adr/0101-architecture-map-acknowledgment-and-trend.md`）。
 

@@ -11,7 +11,7 @@ export const WATCHED_REGIONS = ["screen-nav", "character"] as const satisfies re
 //   期待値は撮らず、無限のアニメーションの数で判定する）
 // 残す理由: 流れ。実ブラウザの CSS でしか確かめられない
 //
-// 設定の保存先は docs/architecture/screen-design/setting-place.md「設定の置き場所」。
+// 設定の保存先は docs/architecture/screen-design/setting-place.md「設定の配置先」。
 
 /** 無限に繰り返すアニメーションを持つ要素（と ::before・::after）の数。 */
 function countInfiniteAnimations(page: Page): Promise<number> {

@@ -1,5 +1,5 @@
 // `pnpm run check` の最後に出す、E2E の期待値（`test/e2e/expected/`）の差分行数の `STAGE` 行を組む。
-// 行の見方の正典は `docs/architecture/testing/e2e-artifact-and-expectation.md`「置き場所と比べ方」。
+// 行の見方の正典は `docs/architecture/testing/e2e-artifact-and-expectation.md`「配置先と比べ方」。
 
 /** 差分を数える配置先（リポジトリ直下からの相対パス）。 */
 export const EXPECTED_DIRECTORY = "test/e2e/expected"

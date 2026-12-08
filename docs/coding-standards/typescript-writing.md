@@ -33,7 +33,7 @@
 許可リストに理由を付けて置けるのは、テストだけが読む `<部品>Props` の型だけ（自己テストが縛る）。
 同じファイルの中で使うなら export を外し、使わないなら消す。
 
-テストのその他の規約（置き場所・モック・カバレッジ・消す/足すの判断）は下の「テスト」節。
+テストのその他の規約（配置先・モック・カバレッジ・消す/足すの判断）は下の「テスト」節。
 
 ## 変数は基本イミュータブル
 
@@ -86,7 +86,7 @@ prototype を持つものを見るときだけ `isObjectType` で、`code` の�
 
 `test/**` では `typescript/consistent-type-assertions`（`assertionStyle: "never"`）を
 `.oxlintrc.json` の `overrides` で有効にしてある。`as const` 以外の `as` キャスト（`any` 経由の
-二段のものも含む）を全部落とす。`screen.getByLabelText(...) as HTMLSelectElement` のような、
+二重のものも含む）を全部落とす。`screen.getByLabelText(...) as HTMLSelectElement` のような、
 クエリの戻り値を具体クラスとして扱うためのキャストが特に多かった（導入時に 15
 ファイル・74 か所）。
 
@@ -117,7 +117,7 @@ DOM 要素の instanceof に絞れない、性質の違う `as` が `test/` の�
   `Object.assign(new Error(...), { code })` で構造ごと満たせる
 - **`Reflect.get` / `Reflect.set` は動的なプロパティ名の読み書きに `as` が要らない。**
   `test/dom-setup.ts` が `globalThis` にテスト環境の合図を立てるのに使っている
-  （`any` を経由する `Record<string, unknown>` への二段キャストの代わり）
+  （`any` を経由する `Record<string, unknown>` への二重キャストの代わり）
 - **それでも構造的に合わないものだけ、`// oxlint-disable-next-line
   typescript/consistent-type-assertions` を理由のコメントと1組で残す。** `test/browser/
   components/frame/portrait.test.tsx` の `fetch` のスタブ（`fetch` の実装のうち使う分しか
@@ -139,7 +139,7 @@ DOM 要素の instanceof に絞れない、性質の違う `as` が `test/` の�
   返す `groupBy`・`countBy` に置き換える、など。呼び出し側の型まで連鎖して直す羽目になる
   置き換えは、「置き換えのための置き換え」になっていないかを疑う
 
-**`utils/` を作る前に remeda にあるかを見る**という**置き場所**の判断は、`docs/architecture.md`
+**`utils/` を作る前に remeda にあるかを見る**という**配置先**の判断は、`docs/architecture.md`
 「`lib/` と `utils/` に置く基準」が正典（ここでは重複させない）。この節が扱うのは、
 `utils/` に切り出すかどうかに関係なく、その場で書く `reduce`・比較関数などのインラインの
 書き方の基準。

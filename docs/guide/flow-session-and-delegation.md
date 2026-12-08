@@ -65,10 +65,10 @@ sequenceDiagram
   participant review as 返却の見張り
   participant gate as 関門
   participant view as 画面
-  main->>plan: work_plan（段の並び）
+  main->>plan: work_plan（フェーズの並び）
   plan-->>view: 帯を出す
-  main->>sub: 段を1つ委譲する
-  sub->>plan: phase_result（段の結果）※会話画面の MCP の中だけ
+  main->>sub: フェーズを1つ委譲する
+  sub->>plan: phase_result（フェーズの結果）※会話画面の MCP の中だけ
   sub-->>main: 返却（delegate-handed-back）
   main->>review: 返却を受けた
   review->>gate: gateRaised = true
@@ -93,12 +93,12 @@ sequenceDiagram
 
 ## 3. ワークプランのフェーズの状態
 
-段の状態は先（`upcoming`）・今（`current`）・済み（`done`）の3つ。止めた状態は独立した値ではなく、`report` の `workPlanClosing: stopped` で今のまま残るもの。
+フェーズの状態は先（`upcoming`）・今（`current`）・済み（`done`）の3つ。止めた状態は独立した値ではなく、`report` の `workPlanClosing: stopped` で今のまま残るもの。
 
 ```mermaid
 stateDiagram-v2
   [*] --> upcoming
-  upcoming --> current: 手前の段が済む
+  upcoming --> current: 手前のフェーズが済む
   current --> done: phase_result（finished）
   current --> done: phase_result（skipped、飛ばした印つき）
   current --> current: report の stopped（今のまま残る終端）

@@ -12,7 +12,7 @@
 
 デザイントークンと部品を1ページに並べたページ。帯には出ないので、`pnpm run start` で起こしたページの URL の末尾に `#design` を打って開く（理由は ADR 0041）。入口は `src/browser/components/app/design/design.tsx`。
 
-| 節               | 並ぶもの                                                                       | 置き場（`src/browser/components/app/design/`） |
+| 節               | 並ぶもの                                                                       | 配置先（`src/browser/components/app/design/`） |
 | ---------------- | ------------------------------------------------------------------------------ | ---------------------------------------------- |
 | デザイントークン | 色・字の大きさ・余白・角丸・影・動きの値と見本                                 | `token-gallery.tsx`                            |
 | `ui/` の部品     | Surface・Badge・Divider・Button・Heading・Text などの組み合わせ（種類 × 状態） | `ui-gallery.tsx`                               |
@@ -54,4 +54,4 @@ node scripts/capture/capture-view.ts --list-scenes             # 場面の一覧
 node scripts/capture/capture-view.ts --scene <場面>            # 1枚だけ撮る
 ```
 
-場面の置き場は `fixture/fake-session/`。
+場面の配置先は `fixture/fake-session/`。

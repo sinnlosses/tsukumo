@@ -26,7 +26,7 @@
 
 ### 地図の定義
 
-- **英語識別子（予定）**: `docs/architecture/architecture-map.toml`（tsukumo での置き場は `docs/architecture/` の下）
+- **英語識別子（予定）**: `docs/architecture/architecture-map.toml`（tsukumo での配置先は `docs/architecture/` の下）
 - **定義**: 人が直す大・中の**モジュール**と**意図したエッジ**を書いた、**作り手**の入力の TOML。作り手はこれと抽出の結果を合わせて**地図のファイル**を書く。tsukumo は読まない
 - **注記**: 書式は契約の外で、作り手が決める。TOML にした理由は `docs/architecture/adr/0082-architecture-map-contract.md` の論点 1
 - **避ける言い方**: 地図の正典（tsukumo が読む契約は**地図のファイル**のほう）

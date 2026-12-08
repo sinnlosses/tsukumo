@@ -32,7 +32,7 @@
 
 ### セッションの占有ファイル
 
-- **英語識別子**: `SessionClaim`（置き場は `$TSUKUMO_HOME/session-claim/<pid>.json`）/ `occupiedElsewhere`（切り替え画面の行が別のウィンドウで使用中か）
+- **英語識別子**: `SessionClaim`（保存先は `$TSUKUMO_HOME/session-claim/<pid>.json`）/ `occupiedElsewhere`（切り替え画面の行が別のウィンドウで使用中か）
 - **定義**: 動いている tsukumo が、いま持っているセッションのIDを自分の pid と一緒に書き置いたもの。
   ほかの tsukumo はこれを読み、そのプロセスが生きているものだけを「別のウィンドウで使用中」とする
 - **注記**: 書くのは pid とセッションIDだけ（`docs/requirements.md` 4.8「別のウィンドウで使用中のセッション」）。
@@ -172,7 +172,7 @@
 
 ### 入力の記録
 
-- **英語識別子**: `InputLedger`（置き場は `$TSUKUMO_HOME/input-ledger/<sessionId>.jsonl`。駆動の側で組むのは `InputLedgerIntake`、入力の種類は `LedgeredInputKind`）
+- **英語識別子**: `InputLedger`（保存先は `$TSUKUMO_HOME/input-ledger/<sessionId>.jsonl`。駆動の側で組むのは `InputLedgerIntake`、入力の種類は `LedgeredInputKind`）
 - **定義**: tsukumo が送った入力の種類（依頼・補足メッセージ・進みの差し込み）と、ターンの終わり方を、送った
   `SDKUserMessage` の `uuid` を鍵に持つ記録。組み直しは transcript に残らないこの2つをここから引く
 - **注記**: 持つのは uuid と決まった語だけで、本文は持たない（`docs/architecture/conversation-safety.md`
@@ -182,7 +182,7 @@
 ### プロジェクトスラッグ
 
 - **英語識別子（予定）**: `projectSlug`
-- **定義**: transcript の置き場所を決めるために、cwd をスラッグ化したディレクトリ名
+- **定義**: transcript の保存先を決めるために、cwd をスラッグ化したディレクトリ名
 - **注記**: **方針転換で役目を終えた語。** transcript を読まなくなり、追従先を
   探す必要も無くなった（`docs/history/decision.md`「追従先は自前でスラッグ化せず、hookが書いた
   パスを読む」に経緯がある）。スラッグはセッションごとでなく cwd（プロジェクト）ごとに決まるので、

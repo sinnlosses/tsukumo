@@ -57,7 +57,7 @@ describe("readHashRoute", () => {
     expect(readHash("#?turn=")).toEqual(route({}))
   })
 
-  // 選んでいるパックはキャラクター画面のときだけ読む（docs/architecture/screen-design.md「設定の置き場所」）。
+  // 選んでいるパックはキャラクター画面のときだけ読む（docs/architecture/screen-design.md「設定の配置先」）。
   it("キャラクター画面の pack は選んでいるパック、ほかの画面では読まない", () => {
     expect(readHash("#character?pack=other&turn=2")).toEqual(
       route({

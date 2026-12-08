@@ -47,7 +47,7 @@ describe("readRememberedCharacter", () => {
 // そちらが持ち主として検査する。
 // ここで確かめるのは `readRememberedCharacter` 自身の読み取りまで（このファイル冒頭の describe）。
 
-// 新しいセッションの既定（モデル・effort・許可モード・図の既定。docs/architecture/screen-design.md「設定の置き場所」）。壊れた
+// 新しいセッションの既定（モデル・effort・許可モード・図の既定。docs/architecture/screen-design.md「設定の配置先」）。壊れた
 // state.json でも起動を止めないので、読めないときは同梱の既定へ畳む。
 describe("readRememberedSessionDefault", () => {
   const VALID = {

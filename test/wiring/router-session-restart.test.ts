@@ -27,7 +27,7 @@ describe("createSocketRouter（session）", () => {
 
     expect(await commands.session.switchCharacter({ name: "fictional" })).toEqual({ ok: true })
 
-    // 名前で渡すのは画面から選ばれたときだけ（＝覚える側。docs/architecture/screen-design.md「設定の置き場所」）。
+    // 名前で渡すのは画面から選ばれたときだけ（＝覚える側。docs/architecture/screen-design.md「設定の配置先」）。
     expect(restarts).toEqual([
       { selection: { by: "name", name: "fictional" }, chat: true, resume: { by: "new" } },
     ])
@@ -61,7 +61,7 @@ describe("createSocketRouter（session）", () => {
     })
 
     // 変わるのは「どの transcript の続きから始めるか」だけ。
-    // パックは「いま出しているまま」（名前で渡すと覚えた値が書き換わる。docs/architecture/screen-design.md「設定の置き場所」）。
+    // パックは「いま出しているまま」（名前で渡すと覚えた値が書き換わる。docs/architecture/screen-design.md「設定の配置先」）。
     expect(restarts).toEqual([
       {
         selection: { by: "current" },
@@ -141,7 +141,7 @@ describe("createSocketRouter（session）", () => {
 
     // パックは「いま出しているまま」として渡す（名前では渡さない）。名前で渡すと画面から
     // 選ばれたのと区別がつかず、モードを切り替えただけで覚えた値が書き換わる
-    // （docs/architecture/screen-design.md「設定の置き場所」）。
+    // （docs/architecture/screen-design.md「設定の配置先」）。
     expect(restarts).toEqual([{ selection: { by: "current" }, chat: true, resume: { by: "new" } }])
   })
 

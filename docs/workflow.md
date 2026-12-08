@@ -4,7 +4,7 @@
 共通。フィールド定義・`summary` の書き方・`difficulty` の基準・結果の書き方・
 コミットメッセージ・ドラフトの課題は、すべてそちらにある）。
 プロジェクト固有の値は `.tw/config.toml` が持つ（このリポジトリでは
-検証コマンド = `pnpm run check`、整形コマンド = `pnpm run format`、タスクの置き場 = Beads、
+検証コマンド = `pnpm run check`、整形コマンド = `pnpm run format`、タスクの保存先 = Beads、
 トラッカー = GitHub の `sinnlosses/tsukumo` と Project 1）。
 
 ここに残すのは、**共通版が知らないこのリポジトリの事情**だけ。

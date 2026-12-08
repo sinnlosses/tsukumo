@@ -92,7 +92,7 @@ describe("usePackHref", () => {
 
 describe("selectPack", () => {
   // 作るダイアログで作れたパックを、閉じたあと一覧で選んだ状態にするために呼ぶ
-  // （docs/architecture/screen-design.md「設定の置き場所」）。
+  // （docs/architecture/screen-design.md「設定の配置先」）。
   it.each(["#character?turn=3", "#?turn=3"])(
     "%s からでも、キャラクター画面でそのパックを選んだ状態に書き換える",
     (from) => {

@@ -19,7 +19,7 @@
 | `components/app/`      | **`<Root>` と、出す画面を選ぶ `<Layout>`**。すべての画面を知る composition root                                      | `components/page` / `components/frame` / `components/ui` / `features` / `hooks` / `domain` / `lib` / `utils` / `stores` / `shared` |
 | `components/page/`     | **画面**。1つの画面（会話の画面は1つの領域）に閉じた部品・状態・保存                                                 | `components/frame` / `components/ui` / `features` / `hooks` / `domain` / `lib` / `utils` / `stores` / `shared`                     |
 | `components/frame/`    | **tsukumo の語彙を持つ部品**。直下は2つ以上の領域が読む部品、サブディレクトリは全画面で共有する枠（領域）            | `components/ui` / `features` / `hooks` / `domain` / `lib` / `utils` / `stores` / `shared`                                          |
-| `features/`            | **置かれる機能**（置き場所を持たず、領域に置いてもらう機能の部品・状態）                                             | `components/ui` / `hooks` / `domain` / `lib` / `utils` / `stores` / `shared`                                                       |
+| `features/`            | **置かれる機能**（配置先を持たず、領域に置いてもらう機能の部品・状態）                                               | `components/ui` / `hooks` / `domain` / `lib` / `utils` / `stores` / `shared`                                                       |
 | `components/ui/`       | **語彙を持たない** React の部品（値と呼び先を全部受け取る）                                                          | `components/ui` / `hooks` / `lib` / `utils` / `shared`                                                                             |
 | `hooks/`               | **語彙を持たない** React のフック（`use-window-away.ts`）                                                            | `lib` / `utils` / `shared`                                                                                                         |
 | `domain/`              | **画面全体の語彙**（tsukumo の語彙を名乗り、複数の領域・機能が読むもの。部品ではないもの）                           | `hooks` / `lib` / `utils` / `shared`                                                                                               |
@@ -35,7 +35,7 @@
   （枠が画面を import する逆向きのエッジになるので、`page` より上の段 `components/app/` に置く）
 - **`components/frame` と `components/ui` の線は、tsukumo の語彙を持つかで引く**（`Portrait` は `frame`、
   `Select`・`Button`・`ImageZoom` は `ui`）
-- **`stores/` は「状態ライブラリの置き場」ではなく「画面全体で共有する状態の置き場」**（`docs/architecture/browser.md`「状態の持ち方」）。置くのは
+- **`stores/` は「状態ライブラリの配置先」ではなく「画面全体で共有する状態の配置先」**（`docs/architecture/browser.md`「状態の持ち方」）。置くのは
   **複数の領域が読む**状態で、領域の中に置けず、`app.tsx` に残すと領域が入口を import することになる
   ので箱が要る。**1つの画面（領域）だけが読む状態は、その画面の直下の `stores/`
   （`components/page/<画面>/stores/`）に置く**（会話の画面の下書き・お伺いの答え・メインビューの中身など）。
@@ -50,7 +50,7 @@
   だけが読むファイル」が無いことは `test/architecture/browser-box.test.ts` が見る（どの領域・機能も
   読まないもの、領域の外のファイル〔別の `stores/` や `components/frame/` 直下〕も読むものは対象外。
   `components/ui/<部品>/` は1つの読み手に数え、`hooks/use-modal-dialog.ts` は `ui/dialog/hooks/` にある。
-  `hooks/use-before-paint-sync.ts` はラッパーの置き場として規約が名指ししているので、読み手が1つの領域でも
+  `hooks/use-before-paint-sync.ts` はラッパーの配置先として規約が名指ししているので、読み手が1つの領域でも
   `hooks/` に残す。テストの `KEPT_SHARED_FILES`）
 - **`domain/` と `lib/` の線は、tsukumo の語彙を名乗るか、固有のライブラリ（`orpc` のような）を
   包むかで引く。** `domain/first-note.ts` は `localStorage` を包むが名前が指すのは**最初の一度だけ出す案内**
@@ -63,11 +63,11 @@
 画面を組み立てる部品のまとまりは3種類ある。**まとまりどうしのエッジは「枠・画面 → 置かれる機能」と
 「画面 → 枠」だけ**を許し、それ以外は落とす。
 
-| 種類                       | どういうものか                                                       | 置き場                    | エッジ                                                                                                      | いまの中身                                                                                                                          |
+| 種類                       | どういうものか                                                       | 配置先                    | エッジ                                                                                                      | いまの中身                                                                                                                          |
 | -------------------------- | -------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | **枠**（frame）            | 全画面で共有する枠。差し込み部分は props で受け、画面を知らない      | `components/frame/<枠>/`  | 画面と `<Layout>` から import してよい。**枠どうしは import しない**                                        | `screen-nav` / `sidebar` / `command-palette`                                                                                        |
 | **画面**（screen）         | 1つの画面 = 1つのページ。**どの画面を出すかを決めるのは `<Layout>`** | `components/page/<画面>/` | `<Layout>` だけが import する。**画面どうしは import しない**                                               | `conversation` / `character` / `token-usage` / `achievement`                                                                        |
-| **置かれる機能**（placed） | 自分の置き場所を持たず、枠か画面の中に置いてもらう                   | `features/<機能>/`        | 枠・画面から import してよい。**自分はどの機能も、枠・画面も、`components/frame` も import しない（末端）** | `task-board` / `current-work` / `run-setting` / `session-switcher` / `report`（`leaf/`・`domain/`・A2UI の面） / `architecture-map` |
+| **置かれる機能**（placed） | 自分の配置先を持たず、枠か画面の中に置いてもらう                     | `features/<機能>/`        | 枠・画面から import してよい。**自分はどの機能も、枠・画面も、`components/frame` も import しない（末端）** | `task-board` / `current-work` / `run-setting` / `session-switcher` / `report`（`leaf/`・`domain/`・A2UI の面） / `architecture-map` |
 
 - **`components/frame/` の直下のファイルは領域ではなく共有の部品**。**直下にサブディレクトリを足す
   ときは枠として一覧に載せる**（載せ忘れは検査が `throw` する。どの一覧にも無いディレクトリが
@@ -78,11 +78,11 @@
   一覧と画面いっぱいの `<dialog>` の対で、どちらも**タスクの語彙**で書かれている。`current-work` は
   帯と会話の画面の2箇所に置かれ、どちらの持ち物でもない。`run-setting` はモデル・effort・許可モードの
   吊り下げのカードで、入力欄の下の行と設定の「新しいセッション」の両方が同じ行の中身を使う）。置かれる機能の側は
-  「サイドバー」も「区画」も名乗らず、置き場所を知らないまま書く。語彙を持たない `components/ui/` とは別物
+  「サイドバー」も「区画」も名乗らず、配置先を知らないまま書く。語彙を持たない `components/ui/` とは別物
 - **「2つ以上の枠・画面に置かれるもの」と並べて、「`shared/` に同じ名前の機能を持つ語彙の塊で、画面の中の他の部品を
   import せずに書けるもの」も置かれる機能にする**（`report` は `shared/report/`・`server/report/` と同じ名前で、
   Markdown の描画と `repository-link`、レポートの内容部品（`leaf/`）・A2UI の面（公開面 `a2ui-surface.tsx`）・レポート本体（`report.tsx`）、図と Markdown の組み立て（`domain/`、公開面 `report-markdown.ts`）を持つ。
-  読み手は会話の画面だけだが、画面の他の部品に依らずに書ける。`main-view/` に残るのはターンの並び・作業帯・アウトライン・段の一覧）
+  読み手は会話の画面だけだが、画面の他の部品に依らずに書ける。`main-view/` に残るのはターンの並び・作業帯・アウトライン・フェーズの一覧）
 - **区画ひとまとまりは領域の側に置く。** 枠・見出しの文言・ボタン・購読・state を1ファイルにまとめて
   領域の中に置き（`components/frame/sidebar/components/task-section.tsx`）、置かれる機能からは「何を描くか」だけを
   import する。**購読と state を区画が持つ**ので、描き直しはその区画で止まる（`<Root>` へ上げると

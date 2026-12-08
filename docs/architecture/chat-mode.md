@@ -20,7 +20,7 @@
 **ここには決定と、いまも効いている理由だけを置く。** 採らなかった案・ユーザーの発言の引用・
 実測の数字と測り方は `docs/history/decision.md` の「chat-mode.md 4.9 …」の節にある。
 **ファイルの形・上限・書く順・読み戻し方もここが持つ。** `~/.tsukumo/` のどこに置き、どの機能の
-`core/` / `adapter/` が書くかは `docs/architecture/character-pack.md`「会話の記録の置き場」、
+`core/` / `adapter/` が書くかは `docs/architecture/character-pack.md`「会話の記録の保存先」、
 規約の例外の範囲は `docs/coding-standards.md`「会話内容の扱い」の表が持つ。
 
 ## 目次
@@ -35,6 +35,6 @@
 | `docs/architecture/chat-mode/memory-layers.md`         | 記憶を層で持つ決定、容量の表の値とその根拠、忘却が起きる縁と画面への出し方を持つ。                         |
 | `docs/architecture/chat-mode/mode-and-switch.md`       | 雑談モードの入口の仕様（モードとして分けること、仕事のときから変わるもの、切り替えの道、遡れる幅）を持つ。 |
 | `docs/architecture/chat-mode/persona-writeback.md`     | 書き戻してよい範囲、`remember` / `forget` のツール、外部由来の印、上限、書き方と消し方、元に戻す手を持つ。 |
-| `docs/architecture/chat-mode/synopsis-and-topics.md`   | あらすじの置き場・書き直し・載せ分け・話題の見出し・縛りの表を持つ。                                       |
+| `docs/architecture/chat-mode/synopsis-and-topics.md`   | あらすじの保存先・書き直し・載せ分け・話題の見出し・縛りの表を持つ。                                       |
 | `docs/architecture/chat-mode/synopsis-file.md`         | あらすじの写し（`~/.tsukumo/chat-summary/<パック名>.summary.json`）の形と書き方を持つ。                    |
 | `docs/architecture/chat-mode/verbatim-readback.md`     | 作業記憶（直近の逐語）の容量の決め方、画面との入れ子、`systemPrompt` への載せ方を持つ。                    |

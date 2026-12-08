@@ -2,7 +2,7 @@
 
 ステータス: **正典**。入口は `docs/architecture/screen-design.md`（画面のデザインの全体）。
 
-責務: 余白・角丸・影・動きのデザイントークンの段と値、使い分け、直書きの許す範囲、`ui/` の箱の部品（`Surface`・`Badge`・`Divider`）、見本帳（`#design`）の置き場を持つ。
+責務: 余白・角丸・影・動きのデザイントークンの段と値、使い分け、直書きの許す範囲、`ui/` の箱の部品（`Surface`・`Badge`・`Divider`）、見本帳（`#design`）の配置先を持つ。
 読む時: 余白・角丸・影・動きの値を CSS に書くとき、`ui/` の部品を足すとき、見本帳に触るとき。
 直す時: トークンの段や値を変えたとき、直書きを許す範囲を変えたとき、`ui/` の箱の部品を足したとき。
 
@@ -66,7 +66,7 @@ Astryx のトークンは `<html>` に置かれる（`Theme` が `data-astryx-th
 | `--shadow-ring`      | （直書き）      | `0 0 0 2px var(--accent)`                          | 選んでいる・目印の輪     |
 | `--shadow-ring-thin` | （直書き）      | `0 0 0 1px var(--accent)`                          | 枠つきの差し色の印       |
 
-- 背景の透ける面（上部の帯・やり取りの列・サイドバー・進行の帯・段の札・入力欄）の値は、`conversation-layout/panel/panel.css`（`conversation-layout.module.css` から読む）の `body` のカスタムプロパティ（`--panel-fill` 45%・`--panel-blur` 12px・`--panel-edge`・`--panel-edge-quiet`・`--panel-glass`・`--panel-glass-dense`・`--panel-glass-strip`・`--panel-lift`。濃さの3値はどれも `--panel-fill` から導く）に置く。Astryx のテーマにも `theme.css` にも足さない（ADR 0058 論点 5）。角丸は `--radius-xl`（サイドバー）を引き、影は `--shadow-*` に近い向きのある段が無いので同じファイルの `--panel-lift`・`--panel-paper-lift`（向きのある影）に置く。
+- 背景の透ける面（上部の帯・やり取りの列・サイドバー・進行の帯・フェーズの札・入力欄）の値は、`conversation-layout/panel/panel.css`（`conversation-layout.module.css` から読む）の `body` のカスタムプロパティ（`--panel-fill` 45%・`--panel-blur` 12px・`--panel-edge`・`--panel-edge-quiet`・`--panel-glass`・`--panel-glass-dense`・`--panel-glass-strip`・`--panel-lift`。濃さの3値はどれも `--panel-fill` から導く）に置く。Astryx のテーマにも `theme.css` にも足さない（ADR 0058 論点 5）。角丸は `--radius-xl`（サイドバー）を引き、影は `--shadow-*` に近い向きのある段が無いので同じファイルの `--panel-lift`・`--panel-paper-lift`（向きのある影）に置く。
 - ぼかしのある影（ぼかし 1px 以上で `inset` でないもの）はトークンを使う。向きのある影と、色・幅が部品ごとに違う輪・内側の線（`inset`）は直書きのまま許す。
 
 #### 動き
@@ -86,7 +86,7 @@ Astryx のトークンは `<html>` に置かれる（`Theme` が `data-astryx-th
 
 置き換えが済んだあとも一覧に残してよい例外は、トークンにすると意味が変わる値。親の角丸に追従させる `border-radius: inherit`（`dispatch/dispatch.module.css`）がそれで、件数 1 で載せ、検査の許す値は広げない。
 
-`astryx theme build` が書く組み立て物の置き場 `src/browser/components/ui/theme-root/built/` は、手で書かない生成物なので、`test/architecture/source-file.ts` の `GENERATED_DIRECTORIES` に載せて、この検査を含む構造の検査から外す。
+`astryx theme build` が書く組み立て物の配置先 `src/browser/components/ui/theme-root/built/` は、手で書かない生成物なので、`test/architecture/source-file.ts` の `GENERATED_DIRECTORIES` に載せて、この検査を含む構造の検査から外す。
 
 ### 13.16 `ui/` の箱の部品
 
@@ -110,4 +110,4 @@ CSS の層の順は、`styles/layer-order.css` が `@layer reset, tsukumo-base, 
 
 ### 13.17 見本帳
 
-**見本帳は専用の画面 `#design`。** 帯に出さず、hash を打って開く。初期読み込みの束には入れず、`import()` で外して読む。置き場は `src/browser/components/app/design/`（カタログの描き手を引くので、全画面を知る `components/app/` に置く）。デザイントークン（値と使われ方）・`ui/` の部品（状態ごと）・カタログの全部品を 1 ページに並べる。カタログの部品の例は `report_part_card` が返す例（`src/shared/report/part-example-list.ts`）をそのまま使い、a2ui の面で描く（セクションを持たない例は見出しの無いセクションに入れ、部品名の見出しの次に部品の本体が来る。撮るときは `--advance 3000` で動きの終わりを待つ。グラフは画面に入ってから伸びるので、`--scroll-to '[data-catalog-part="Chart"]' --advance 4000` のように部品を指して撮る）。見本帳が並べるカタログの部品は例の一覧から導くので、部品を足せば自動で並ぶ。見本帳が描いた部品の名前がカタログ（`REPORT_COMPONENT_SCHEMAS`）の全部品と一致すること、余白・角丸・影・動きのトークンの一覧が `theme.css` の宣言と一致することは、単体テスト（`test/browser/components/app/design/`）が見る。撮影（`scripts/capture/capture-view.ts --hash '#design'`）と E2E からは hash で開いて撮る。Storybook は入れない（理由は ADR 0041）。
+**見本帳は専用の画面 `#design`。** 帯に出さず、hash を打って開く。初期読み込みの束には入れず、`import()` で外して読む。配置先は `src/browser/components/app/design/`（カタログの描き手を引くので、全画面を知る `components/app/` に置く）。デザイントークン（値と使われ方）・`ui/` の部品（状態ごと）・カタログの全部品を 1 ページに並べる。カタログの部品の例は `report_part_card` が返す例（`src/shared/report/part-example-list.ts`）をそのまま使い、a2ui の面で描く（セクションを持たない例は見出しの無いセクションに入れ、部品名の見出しの次に部品の本体が来る。撮るときは `--advance 3000` で動きの終わりを待つ。グラフは画面に入ってから伸びるので、`--scroll-to '[data-catalog-part="Chart"]' --advance 4000` のように部品を指して撮る）。見本帳が並べるカタログの部品は例の一覧から導くので、部品を足せば自動で並ぶ。見本帳が描いた部品の名前がカタログ（`REPORT_COMPONENT_SCHEMAS`）の全部品と一致すること、余白・角丸・影・動きのトークンの一覧が `theme.css` の宣言と一致することは、単体テスト（`test/browser/components/app/design/`）が見る。撮影（`scripts/capture/capture-view.ts --hash '#design'`）と E2E からは hash で開いて撮る。Storybook は入れない（理由は ADR 0041）。

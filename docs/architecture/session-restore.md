@@ -10,7 +10,7 @@
 
 **復元の決定は `docs/requirements.md` 4.8 のまま**（`cwd` + tsukumo の印（パックごと。`docs/architecture/character-pack.md`）、
 常に自動で続きから、**復元のためには**会話を保存しない、失敗したら新規で起こす）。**会話の
-アーカイブ（`docs/architecture/character-pack.md`「会話の記録の置き場」）は復元の材料ではない** — 画面を組み直すのは transcript からで、アーカイブは読み戻さない。
+アーカイブ（`docs/architecture/character-pack.md`「会話の記録の保存先」）は復元の材料ではない** — 画面を組み直すのは transcript からで、アーカイブは読み戻さない。
 
 - 画面の履歴の組み直しは「`getSessionMessages` → `SessionEvent[]`（時刻付き）→ `session-manager` の
   `state` に畳む」だけ。接続したブラウザは `hello` の snapshot でそのまま同じ姿になる

@@ -1,4 +1,4 @@
-// `~/.tsukumo/items/items.json`（アイテムの一覧と席の選択）の読み書き。形の正典は `docs/architecture/stage-item.md`「置き場と形」。
+// `~/.tsukumo/items/items.json`（アイテムの一覧と席の選択）の読み書き。形の正典は `docs/architecture/stage-item.md`「保存先と形」。
 // 読めない・形が違うファイルは `unreadable` として分け、書き込みの口はこれを見て断る。
 
 import { z } from "zod"

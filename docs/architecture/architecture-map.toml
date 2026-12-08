@@ -6,7 +6,7 @@ forbidden_prefixes = ["server-feature-edge:"]
 edges = [
   { from = "server", to = "claude-code", label = "SDK", reason = "Claude Code は別のプロセスで、SDK 越しに起こして会話を受け取る" },
   { from = "server", to = "tsukumo-plugins", label = "読み込み", reason = "スキルの中身は読まず、契約の口と欄だけを見て会話へ読み込ませる" },
-  { from = "server", to = "character-pack", label = "読み込み", reason = "キャラクターの中身をコードに書かず、置き場のパックを読み込んで使う" },
+  { from = "server", to = "character-pack", label = "読み込み", reason = "キャラクターの中身をコードに書かず、配置先のパックを読み込んで使う" },
   { from = "server", to = "shared", reason = "サーバとブラウザが読む語彙と契約を共有層に置き、形の食い違いを防ぐ" },
   { from = "browser", to = "shared", reason = "ブラウザが読めるのは共有層だけ（layer-browser）で、サーバと同じ契約を使う" },
   { from = "browser/achievement-page", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
@@ -258,7 +258,7 @@ id = "character-pack"
 title = "キャラクターパック"
 summary = "立ち絵・表情・人格の定義と素材を渡す"
 purpose = "キャラクターの中身をコードに書かず、差し替えられる素材と定義として本体の外に置く"
-overview = "利用者のホームと同梱の置き場にあるパックを、サーバが読み込む。素材と表情の対応は定義ファイル側が持つ。"
+overview = "利用者のホームと同梱の配置先にあるパックを、サーバが読み込む。素材と表情の対応は定義ファイル側が持つ。"
 external = true
 lane = "external"
 place = { column = 0, row = 2 }
@@ -367,9 +367,9 @@ links = { adr = [
 [[boxes.children]]
 id = "server/work-plan"
 title = "ワークプラン"
-summary = "作業の計画と段の進みを受け付けて検査し、進み具合を判断する"
+summary = "作業の計画とフェーズの進みを受け付けて検査し、進み具合を判断する"
 purpose = "計画と進みの規則を独立させ、会話の進行を外から見張れるようにする"
-overview = "計画を立てるツールと段の返却のツールの説明・判断・差し戻しを持つ。委譲の関門と進み具合の表示の位置もここが決める。"
+overview = "計画を立てるツールとフェーズの返却のツールの説明・判断・差し戻しを持つ。委譲の関門と進み具合の表示の位置もここが決める。"
 paths = ["src/server/work-plan/**"]
 links = { terms = ["ワークプラン"] }
 
@@ -407,7 +407,7 @@ id = "server/character-pack"
 title = "キャラクターパック"
 summary = "キャラクターパックを選び、読み込み、画面からの編集と立ち絵からの生成を受ける"
 purpose = "キャラクターの素材と定義の出入りを1つの機能に集め、コードにキャラクターの中身を持たせない"
-overview = "ホームと同梱の置き場にあるパックを探して読み込み、画面からの編集をファイルへ戻す。立ち絵からの生成は使い捨ての問い合わせで行う。"
+overview = "ホームと同梱の配置先にあるパックを探して読み込み、画面からの編集をファイルへ戻す。立ち絵からの生成は使い捨ての問い合わせで行う。"
 paths = ["src/server/character-pack/**"]
 links = { adr = [
   "docs/architecture/adr/0014-no-bundled-character-asset.md",
@@ -447,7 +447,7 @@ id = "server/diagnostic"
 title = "診断ログ"
 summary = "不具合の経緯を追うための足跡を残し、古いものを掃除する"
 purpose = "診断の書き込みを1つの出口にまとめ、会話の中身を書かない決まりを守りやすくする"
-overview = "足跡を書く関数・束ね・置き場の掃除を持つ。ほかの機能は、この機能が受け取る形でだけ足跡を残す。"
+overview = "足跡を書く関数・束ね・保存先の掃除を持つ。ほかの機能は、この機能が受け取る形でだけ足跡を残す。"
 paths = ["src/server/diagnostic/**"]
 links = { adr = ["docs/architecture/adr/0023-local-diagnostic-log.md"] }
 
@@ -522,7 +522,7 @@ links = { adr = ["docs/architecture/adr/0003-orca-owns-worktree.md"] }
 id = "server/workflow-setting"
 title = "ワークフローの設定"
 summary = "ワークフローの設定の読み書きを、設定コマンド越しに受け持つ"
-purpose = "ワークフローの設定を tsukumo が持たず、元の置き場のまま読み書きする窓口を独立させる"
+purpose = "ワークフローの設定を tsukumo が持たず、元の保存先のまま読み書きする窓口を独立させる"
 overview = "設定コマンドを起こす関数と、読み書きの手続きを持つ。設定の解釈は元の道具に任せる。"
 paths = ["src/server/workflow-setting/**"]
 links = { adr = [
@@ -533,9 +533,9 @@ links = { adr = [
 [[boxes.children]]
 id = "server/item"
 title = "アイテム"
-summary = "キャラビューの席に置くアイテムの一覧と置き場を読み書きする"
-purpose = "アイテムの置き場と素材を独立させ、キャラクターの素材から切り離す"
-overview = "アイテムの一覧と席の置き場の読み書き、素材を配る判断を持つ。素材はキャラクターパックに混ぜない。"
+summary = "キャラビューの席に置くアイテムの一覧と保存先を読み書きする"
+purpose = "アイテムの保存先と素材を独立させ、キャラクターの素材から切り離す"
+overview = "アイテムの一覧と席の保存先の読み書き、素材を配る判断を持つ。素材はキャラクターパックに混ぜない。"
 paths = ["src/server/item/**"]
 
 [[boxes.children]]
@@ -792,9 +792,9 @@ links = { adr = [
 [[boxes.children]]
 id = "browser/current-work"
 title = "いまの作業"
-summary = "いま進んでいる作業の段と背景のタスクを描く"
+summary = "いま進んでいる作業のフェーズと背景のタスクを描く"
 purpose = "進行の表示は複数の領域が置くので、画面に属さない機能にして共有する"
-overview = "進行中の段の一覧、段のグループ、背景で動く作業を描く。値の算出はこの機能の中の状態が受け持つ。"
+overview = "進行中のフェーズの一覧、フェーズのグループ、背景で動く作業を描く。値の算出はこの機能の中の状態が受け持つ。"
 paths = ["src/browser/features/current-work/**"]
 links = { adr = [
   "docs/architecture/adr/0070-work-strip-pill-with-now-and-segments.md",
@@ -826,7 +826,7 @@ links = { adr = ["docs/architecture/adr/0086-left-card-session-side-and-detail.m
 id = "browser/support"
 title = "共有の語彙と状態"
 summary = "画面全体の語彙・状態・フック・道具を、複数の領域へ提供する"
-purpose = "領域をまたいで要るものを部品から引き離し、2つ目の読み手が出たときの置き場にする"
+purpose = "領域をまたいで要るものを部品から引き離し、2つ目の読み手が出たときの配置先にする"
 overview = "全画面で共有する状態の入れ物、語彙を持たないフック、tsukumo の語彙を名乗る純粋な関数、特定のライブラリを包む道具、汎用の道具、全体の CSS が並ぶ。1つの領域だけが読むものは領域の中へ戻す。"
 paths = [
   "src/browser/domain/**",
@@ -877,7 +877,7 @@ links = { terms = ["フレーム", "手続き"] }
 id = "shared/contract"
 title = "手続きの契約"
 summary = "サーバが受ける手続きの形と、断る条件を定義する"
-purpose = "手続きの名前と機能の名前は1対1でないので、機能の語彙とは別の置き場で持つ"
+purpose = "手続きの名前と機能の名前は1対1でないので、機能の語彙とは別の配置先で持つ"
 overview = "手続きごとに入力と出力の形・断る条件を定義する。機能の語彙を読み、サーバとブラウザの両方がここを読む。"
 paths = ["src/shared/contract/**"]
 links = { terms = ["契約", "手続き"] }

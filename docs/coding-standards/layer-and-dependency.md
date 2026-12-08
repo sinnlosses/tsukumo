@@ -3,7 +3,7 @@
 ステータス: **正典**。入口は `docs/coding-standards.md`（規約の理由と例外の入口と、子のファイルの一覧）。
 
 責務: 層と依存の向きのうち、`docs/architecture.md` の表だけでは読み取れない決まり（配線・`core` と `browser`・`import type`・`browser` の箱）と、ファイル名・ディレクトリ名・barrel file の規約を持つ。
-読む時: 新しいファイルの層と置き場所を決めるとき、import の向きやファイル名・ディレクトリ名を確かめるとき。
+読む時: 新しいファイルの層と配置先を決めるとき、import の向きやファイル名・ディレクトリ名を確かめるとき。
 直す時: 層のエッジ・命名の規約を変えたとき、`.dependency-cruiser.cjs` や `test/architecture/` の検査を変えたとき。
 
 ## 層と依存の向き
@@ -41,10 +41,10 @@ import してよい先が決まっている**（表は二重に書かず `docs/a
 `taskSummaryItemsOfBeadsIssues`）。理由は、ファイル名が**概念**を指すため（原則5）。概念は1つで、いくつ返すかは
 関数の都合。
 
-**ディレクトリ名には単数形の縛りを掛けない**（外した）。置き場所のディレクトリは
+**ディレクトリ名には単数形の縛りを掛けない**（外した）。配置先のディレクトリは
 bullet-proof-react の名前（`features/` `components/` `lib/` `stores/` `styles/` `types/`）をそのまま使い、
 機能・領域のディレクトリは `features/report/renderer/` のように
-**概念の名前**を付ける。**置き場所を名前にしたディレクトリのうち、`lib/` と `utils/` はどの層の中にも作ってよく、
+**概念の名前**を付ける。**配置先を名前にしたディレクトリのうち、`lib/` と `utils/` はどの層の中にも作ってよく、
 `helpers/` と `common/` は作らない**（どちらの箱に置くかの判定手順・`utils/` を
 受け皿にしないための歯止め・層ごとの読み方は二重に書かず `docs/architecture.md`「全体構成」
 「`lib/` と `utils/` に置く基準」を正典とする）。**ファイル名としての `utils.ts` / `helpers.ts` /
@@ -53,9 +53,9 @@ bullet-proof-react の名前（`features/` `components/` `lib/` `stores/` `style
 **barrel file を作らない。** ディレクトリに `index.ts` を置いて中身をまとめて re-export しない
 （import は実ファイルを直接指す）。理由は2つ: (1) 束ねるときの tree-shaking が効かなくなる
 （`browser` は `vite build` で1本に束ねる。`docs/architecture/build.md`）。(2) `index.ts` という名前自体が
-「置き場所を名前にしたファイル」になり、原則5に反する（ディレクトリ名がすでに概念や置き場所を
+「配置先を名前にしたファイル」になり、原則5に反する（ディレクトリ名がすでに概念や配置先を
 表すのに、その中の `index.ts` は何も指さない。**ディレクトリ名の例外を足した後も、ファイル名は
-概念のまま**）。`src/browser/` を切った段（`docs/history/decision.md`
+概念のまま**）。`src/browser/` を切った段階（`docs/history/decision.md`
 「design.md 12. 移行の段階」の段3）で bulletproof-react の実例と突き合わせて決めた。
 
 **`components/ui/` の部品は `ui/<部品>/<部品>.tsx` に置き、`index.tsx` は作らない。検査が

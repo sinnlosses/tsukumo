@@ -2,7 +2,7 @@
 
 ステータス: **正典**。
 
-責務: tsukumo が地図のファイル（`.architecture-map.json`）に対して定める契約 — 置き場・欄と必須か・モジュールの ID とパス・版・作り手の義務・読まないものと読めないとき・モジュールを指す語 — を1か所に持つ。
+責務: tsukumo が地図のファイル（`.architecture-map.json`）に対して定める契約 — 配置先・欄と必須か・モジュールの ID とパス・版・作り手の義務・読まないものと読めないとき・モジュールを指す語 — を1か所に持つ。
 読む時: 地図の作り手を書く・直すとき、tsukumo で地図を読む・描く・指すコードを書くとき、利用者独自の作り手を tsukumo に当てるとき。
 直す時: 地図のファイルの欄・版・モジュールの ID とパスの決まり・作り手の義務・読まないもの・モジュールを指す語を変えたとき。判断の経緯は `docs/architecture/adr/0082-architecture-map-contract.md`（区画は `docs/architecture/adr/0085-architecture-map-lanes.md`、エントリポイントは `docs/architecture/adr/0089-architecture-map-entrypoints.md`、物差しと兆候は `docs/architecture/adr/0093-architecture-map-measures-and-signs.md`）。物差しと兆候の欄の中身は `docs/architecture/architecture-map-measure.md` を直す。
 
@@ -15,9 +15,9 @@ tsukumo が定めるのはこのファイルの形と、モジュールを指す
 契約を満たす作り手は、`tsukumo-plugins` のもの（プラグイン `tsukumo-architecture-map`）も利用者独自のものも同じ立場で当てられる。
 `tsukumo-plugins` のものは契約に型の合う1つの例で、tsukumo の一部ではない。tsukumo は作り手を起こさず、ファイルだけを読む。
 
-## 置き場と書式
+## 配置先と書式
 
-- 置き場は、tsukumo を起こした作業ディレクトリの根の `.architecture-map.json` の1か所だけ。tsukumo はほかの場所を探さない
+- 配置先は、tsukumo を起こした作業ディレクトリの根の `.architecture-map.json` の1か所だけ。tsukumo はほかの場所を探さない
 - 書式は UTF-8 の JSON の値1つ（オブジェクト）。大きさの上限は 5 MiB で、超えたら壊れている扱い
 - コミットするかはリポジトリが決める。tsukumo の開発では検証（`pnpm run check`）が毎回書き直すので、git の外に置く
 - 作り手は一時ファイルに書いてから名前を替えて置く。tsukumo が書きかけを読まないため

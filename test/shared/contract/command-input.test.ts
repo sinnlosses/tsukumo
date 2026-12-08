@@ -160,7 +160,7 @@ describe("コマンドの契約の入力（落とす形）", () => {
   })
 
   // 名前はディレクトリ名になるので、パスの区切りと `..` を通さない。必須の立ち絵は消させない
-  // （docs/architecture/character-pack.md「画面から作るときの置き場と受け取り方」）。
+  // （docs/architecture/character-pack.md「画面から作るときの保存先と受け取り方」）。
   const rejected: readonly (readonly [string, `${string}.${string}`, unknown])[] = [
     ["prompt の routing が知らない値", "session.prompt", { text: "架空の依頼", routing: "aside" }],
     ["空白だけの依頼", "session.prompt", { text: "   " }],

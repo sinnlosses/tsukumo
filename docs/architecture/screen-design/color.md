@@ -84,7 +84,7 @@
 **この検算は画像には効かない。** キャラビューに敷く背景画像は、**覆い（`ground` 一色）の
 不透明度の下限**で同じ保証を作る（13.8）。
 
-**透ける面（761px 以上）。** 会話の画面の面（帯・やり取りの列・サイドバー・進行の帯・段の札・入力欄）は、`--panel-fill` から濃さを導く半透明の地（やり取りの列・サイドバー・進行の帯・段の札は `--panel-glass`、入力欄の本体は `--panel-fill` に 43% 足した `--panel-glass-dense`、上部の帯は `--ground` を `--panel-fill` に 10% 足した濃さで混ぜる `--panel-glass-strip`）と `--panel-edge`（`ink` の 10%）の縁で描く。透ける面の上では弱い字（`--ink-quiet`）を `--ink-soft` へ一段上げて 4.5:1 を保つ。値の置き場は `design-token.md`。
+**透ける面（761px 以上）。** 会話の画面の面（帯・やり取りの列・サイドバー・進行の帯・フェーズの札・入力欄）は、`--panel-fill` から濃さを導く半透明の地（やり取りの列・サイドバー・進行の帯・フェーズの札は `--panel-glass`、入力欄の本体は `--panel-fill` に 43% 足した `--panel-glass-dense`、上部の帯は `--ground` を `--panel-fill` に 10% 足した濃さで混ぜる `--panel-glass-strip`）と `--panel-edge`（`ink` の 10%）の縁で描く。透ける面の上では弱い字（`--ink-quiet`）を `--ink-soft` へ一段上げて 4.5:1 を保つ。値の配置先は `design-token.md`。
 
 **色付けが薄いのは色相ではなく地の段差。** 「機械の名前に地を敷いて区別する」仕組みは既にあり、
 `ground` と `surface` の差が段差として見えていないだけだった。だから足すのは色相ではなく
@@ -224,14 +224,14 @@
 値は結論部の `report-outcome-finished` と同じ（強調の1色）だが、「完了」とは意味が別なので流用せず、読む順を示す印
 という意味を名に持つ `report-sequence-ink` を別に立てる。
 
-**寸法**（9段のタイプスケールに無い値も固定で書く）: 丸は直径 22px・枠 1px `rule`・字は `ink-soft` の等幅 12px で、どの段も塗らない。
-縦の線は 1px の `rule-soft` 単色で、丸の下端から次の丸の上端まで。本文は 14px・行間 1.95、段の間は `--space-xl`、左の列は 22px・本文との間は `--space-lg`（狭い幅でもこの形のまま、本文だけが折り返す）。
+**寸法**（9段のタイプスケールに無い値も固定で書く）: 丸は直径 22px・枠 1px `rule`・字は `ink-soft` の等幅 12px で、どの段階も塗らない。
+縦の線は 1px の `rule-soft` 単色で、丸の下端から次の丸の上端まで。本文は 14px・行間 1.95、段階の間は `--space-xl`、左の列は 22px・本文との間は `--space-lg`（狭い幅でもこの形のまま、本文だけが折り返す）。
 画像を出せないカードは高さ 168px・角丸 14px。
 横の列（`flow-row`）の箱は角丸 `radius-md`（8px）・枠 1px（`--report-chunk-rule`、無ければ `rule-soft`）・地 `--surface-raised` で、色は付けない。番号は等幅 12px で箱の中に置き、矢印の字は `report-sequence-ink`。
 レポートの `image` の画像は押すと拡大して見られる（`ImageZoom`、`size="width"`。原寸を上限に面の幅へ合わせ、縦に長ければ面が縦に流れる。カードには入口を付けない）。前後の部品の中の画像は別の面（`CompareZoom`）で開き、前／後の2つ組は選んだ側を強調の1色の枠と薄い地、もう一方を `rule` の枠で描く。暗幕は `Dialog` の `dim`。
 
 `report-sequence-ink` は強調の1色（`chart-series-1`）。
-出どころ・分岐のある流れ（`flow-detailed`）は、段を箱で囲まず平らに置く。出どころの行は等幅（`--font-code`）の `--font-label`・`ink-quiet`、分岐は判定の記号のバッジ（地は判定の色の 13%、`Badge` と同じ割合。ok＝✓・warn＝〜・ng＝✕・色の無い分岐＝→）に、`ink-soft` の語を添える。記号は飾りで、読み上げには出さない。
+出どころ・分岐のある流れ（`flow-detailed`）は、段階を箱で囲まず平らに置く。出どころの行は等幅（`--font-code`）の `--font-label`・`ink-quiet`、分岐は判定の記号のバッジ（地は判定の色の 13%、`Badge` と同じ割合。ok＝✓・warn＝〜・ng＝✕・色の無い分岐＝→）に、`ink-soft` の語を添える。記号は飾りで、読み上げには出さない。
 `cards`・`Compare` の枠は 1px の `--report-chunk-rule`（無ければ `rule-soft`）・角 `radius-md`（8px）で、前後のラベルは `--font-label`・600・`ink-quiet`。`Picture` の注の番号の丸は枠も字も `ink-soft`。
 
 **レポートの見出しの線は `rule-quiet` で、キャラクターの色を持たない。** 文字は `ink-bright`・地は `surface` / `surface-raised`・

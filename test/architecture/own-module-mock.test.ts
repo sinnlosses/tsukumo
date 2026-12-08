@@ -185,12 +185,12 @@ function allowanceProblems(
 ): readonly string[] {
   if (allowance === undefined) {
     return [
-      `${module} を差し替える vi.mock が ${String(actual)} か所ある。自分たちのモジュール同士はモックしない（docs/coding-standards/test.md「置き場所とモック」）。システム境界なら OWN_MODULE_MOCKS に件数と理由を足す`,
+      `${module} を差し替える vi.mock が ${String(actual)} か所ある。自分たちのモジュール同士はモックしない（docs/coding-standards/test.md「配置先とモック」）。システム境界なら OWN_MODULE_MOCKS に件数と理由を足す`,
     ]
   }
   if (actual > allowance.sites) {
     return [
-      `${module} を差し替える vi.mock が ${String(actual)} か所で、上限 ${String(allowance.sites)} を超える。自分たちのモジュール同士はモックしない（docs/coding-standards/test.md「置き場所とモック」）`,
+      `${module} を差し替える vi.mock が ${String(actual)} か所で、上限 ${String(allowance.sites)} を超える。自分たちのモジュール同士はモックしない（docs/coding-standards/test.md「配置先とモック」）`,
     ]
   }
   return actual < allowance.sites

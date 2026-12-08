@@ -24,7 +24,7 @@
 
 - **英語識別子**: `adapter`（ディレクトリ `src/server/adapter/`）
 - **定義**: 外の世界（Agent SDK・HTTP/WebSocket・ホスト・ファイル・子プロセス）に触るコードの
-  置き場所。**1ファイル = 1つの境界**。判断は持たず、`core` から呼ばれるか `cli.ts` が結ぶ
+  配置先。**1ファイル = 1つの境界**。判断は持たず、`core` から呼ばれるか `cli.ts` が結ぶ
 - **注記**: インターフェースは**実装が2つあるもの（駆動・ホスト）にだけ** `core` に置く
   （`session-driver/core/session-driver.ts` / `host/core/host.ts`）。`core → adapter` の import は
   `.dependency-cruiser.cjs` の `layer-core` が落とす
