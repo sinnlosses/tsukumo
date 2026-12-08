@@ -10,6 +10,16 @@ import { useTempDir } from "../../../fixture/temp-dir.ts"
 /** 組み立てたときのソースの指紋を置くファイル（`SOURCE_FINGERPRINT_FILE_NAME`）。 */
 const SOURCE_FINGERPRINT_FILE_NAME = "source-fingerprint.txt"
 
+const INPUT_FILE_NAMES = [
+  "vite.config.ts",
+  "pnpm-lock.yaml",
+  "tsconfig.json",
+  "tsconfig.base.json",
+  "tsconfig.browser.json",
+  "tsconfig.server.json",
+  "tsconfig.tooling.json",
+]
+
 function knownHash(fingerprint: Awaited<ReturnType<typeof bundledSourceFingerprint>>): string {
   return fingerprint.kind === "known" ? fingerprint.hash : ""
 }
@@ -29,7 +39,7 @@ describe("入力が同じ組み立ての省略", () => {
       join(builtDir(), SOURCE_FINGERPRINT_FILE_NAME),
       knownHash(await bundledSourceFingerprint()),
     )
-    for (const name of ["vite.config.ts", "pnpm-lock.yaml", "tsconfig.json"]) {
+    for (const name of INPUT_FILE_NAMES) {
       writeFileSync(join(root(), name), `${name} 前回`)
     }
     await recordBuildInputs(builtDir(), root())
@@ -41,15 +51,12 @@ describe("入力が同じ組み立ての省略", () => {
     await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(true)
   })
 
-  test.each(["vite.config.ts", "pnpm-lock.yaml", "tsconfig.json"])(
-    "%s が変わったら組み立てる",
-    async (name) => {
-      await writeBuilt()
-      writeFileSync(join(root(), name), "変えた")
+  test.each(INPUT_FILE_NAMES)("%s が変わったら組み立てる", async (name) => {
+    await writeBuilt()
+    writeFileSync(join(root(), name), "変えた")
 
-      await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(false)
-    },
-  )
+    await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(false)
+  })
 
   test("ソースの指紋が違う・入力の指紋が無い・成果物が無いなら組み立てる", async () => {
     await expect(isBuiltUiCurrent(builtDir(), root())).resolves.toBe(false)

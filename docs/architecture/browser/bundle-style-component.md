@@ -83,7 +83,7 @@ class 名は用語集の語（`balloon` / `portrait` / `work-strip` など）を
 （4領域の `data-region`。`scripts/capture/capture-view.ts` が使う）。
 
 **`styles["..."]` の型は、CSS に書いた class 名ごとに生成した型宣言から来る**（`happy-css-modules` が
-`dist/css-module-type/` に書き、`tsconfig.json` の `rootDirs` で隣にあるものとして解決させる。部品の隣に
+`dist/css-module-type/` に書き、`tsconfig.base.json` の `rootDirs` で隣にあるものとして解決させる。部品の隣に
 置かないのは、ページと部品の直下に置けるファイルが決まっているため）。CSS に無い名前は型エラーになり、
 ある名前は `string` で届くので `?? ""` で受けない。
 

@@ -17,6 +17,10 @@ const BUILD_INPUT_FILES = [
   "vite.config.ts",
   "pnpm-lock.yaml",
   "tsconfig.json",
+  "tsconfig.base.json",
+  "tsconfig.browser.json",
+  "tsconfig.server.json",
+  "tsconfig.tooling.json",
   "scripts/dev/lib/strip-css-comment.ts",
 ] as const
 

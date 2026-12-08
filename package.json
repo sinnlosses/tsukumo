@@ -15,7 +15,7 @@
     "build": "pnpm run --silent css-types && node scripts/dev/build-ui.ts",
     "css-types": "hcm 'src/**/*.module.css' --outDir dist/css-module-type --logLevel silent --no-cache",
     "catalog": "pnpm run --silent build && node scripts/capture/capture-catalog.ts",
-    "typecheck": "pnpm run css-types && tsc --noEmit --singleThreaded",
+    "typecheck": "pnpm run css-types && tsc --noEmit --singleThreaded -p tsconfig.browser.json && tsc --noEmit --singleThreaded -p tsconfig.server.json && tsc --noEmit --singleThreaded -p tsconfig.tooling.json",
     "theme:build": "astryx theme build src/browser/components/ui/theme-root/tsukumo-theme.ts --out src/browser/components/ui/theme-root/built/tsukumo.css",
     "lint": "oxlint --type-aware src test scripts vite.config.ts --ignore-pattern src/browser/components/ui/theme-root/built/ --deny-warnings && depcruise src --config .dependency-cruiser.cjs && astryx theme build src/browser/components/ui/theme-root/tsukumo-theme.ts --out src/browser/components/ui/theme-root/built/tsukumo.css --check",
     "lint:fix": "oxlint --type-aware src test scripts vite.config.ts --ignore-pattern src/browser/components/ui/theme-root/built/ --fix --deny-warnings",

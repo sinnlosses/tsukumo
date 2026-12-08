@@ -13,7 +13,7 @@
 - **成果物は事前に組み立てて `dist/browser/` に置き、起動（`src/main.ts`）は置いてあるものを読む**
   （`docs/architecture/adr/0006-prebuild-browser.md`）。作るのは `pnpm run build`
   （`scripts/dev/build-ui.ts`）だけで、`pnpm run dev` も起こす前に1回組み立てる（HMR を止めたときに戻る先）
-- `pnpm run build` は、`src/browser/`・`src/shared/` と `vite.config.ts`・`pnpm-lock.yaml`・`tsconfig.json`・後処理（`scripts/dev/lib/strip-css-comment.ts`）の指紋が前回の組み立てと同じなら、vite を起こさず1行知らせて終わる（`scripts/dev/lib/build-ui-skip.ts`）
+- `pnpm run build` は、`src/browser/`・`src/shared/` と `vite.config.ts`・`pnpm-lock.yaml`・`tsconfig.json` と、それが参照する `tsconfig.base.json`・`tsconfig.browser.json`・`tsconfig.server.json`・`tsconfig.tooling.json`・後処理（`scripts/dev/lib/strip-css-comment.ts`）の指紋が前回の組み立てと同じなら、vite を起こさず1行知らせて終わる（`scripts/dev/lib/build-ui-skip.ts`）
 - 組み立ての後処理で `main.css` のブロックコメントを postcss で落とす（`cssMinify` を入れない理由は `docs/architecture/adr/0007-vite-build-cli.md`）。
   配るときは、読んだ成果物の中身から決めた ETag を付けて `cache-control: no-cache` で送り、`If-None-Match` が合えば 304 を返す。
   ページの `<head>` には `markdown-renderer.js` と `lib.js` の `<link rel="modulepreload">` を置く（`dev` の配り方は変えない）

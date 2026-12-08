@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "src/browser/**/*.ts",
+    "src/browser/**/*.tsx",
+    "src/types/**/*.ts",
+    "test/browser/**/*.ts",
+    "test/browser/**/*.tsx",
+    "test/dom-setup.ts",
+    "test/beads-template-setup.ts",
+    "test/fixture/character-view.tsx",
+    "test/fixture/main-view.tsx",
+    "test/fixture/current-work.tsx",
+    "test/fixture/markdown-figure-stub.tsx",
+    "test/fixture/direct-leaf-compare.tsx",
+    "test/fixture/repository-file-link.tsx"
+  ]
+}

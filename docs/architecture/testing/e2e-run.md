@@ -101,9 +101,9 @@
   成功ではなく、同じテストが繰り返し載るなら直す候補
 - **bail の印**: `--max-failures=3` が発火した回は、`STAGE` 行の次に `STAGE<TAB>test:e2e<TAB>bailed` の行を出す（全件は見ていない印）。
   `tw verify` の読み手は4値以外の行を読み飛ばすので、段の値は変わらない
-- **ファイル単位の `pnpm run test:e2e <ファイル>` は、組み立てのあとに `tsc --noEmit` を通す**
+- **ファイル単位の `pnpm run test:e2e <ファイル>` は、組み立てのあとに `pnpm run typecheck` を通す**
   （E2E の本体は実ブラウザの中で動くので、型の誤りは実行時に現れず、`tw verify` の型検査まで見つからない。
-  実測 3 秒前後）。全件の印を立てて入る `check` と `test:e2e:update` は、型検査の段が別にある
+  実測 7 秒前後）。全件の印を立てて入る `check` と `test:e2e:update` は、型検査の段が別にある
   （`check`）ので省く
 - **`dist/browser/` は E2E の段が自分で組み立てる**（起動は古い成果物でも止まらずに配る〔`docs/architecture/build.md`〕ので、
   組み立てを前提にすると古い画面を確かめて通ってしまう）。`playwright test` を直に流したときは `playwright.config.ts` の

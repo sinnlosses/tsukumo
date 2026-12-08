@@ -1,0 +1,27 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "src/server/**/*.ts",
+    "src/server/**/*.tsx",
+    "src/wiring/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/shared/**/*.tsx",
+    "src/types/**/*.ts",
+    "src/browser/types/**/*.ts",
+    "src/browser/components/ui/theme-root/built/tsukumo.variants.d.ts",
+    "test/beads-template-setup.ts",
+    "test/architecture/source-table-setup.ts",
+    "src/cli.ts",
+    "src/main.ts",
+    "test/server/**/*.ts",
+    "test/server/**/*.tsx",
+    "test/wiring/**/*.ts",
+    "test/shared/**/*.ts",
+    "test/shared/**/*.tsx",
+    "test/fixture/mcp-server.ts",
+    "test/fixture/a2ui-report.ts",
+    "test/fixture/sdk-tool.ts",
+    "test/fixture/tool-use-hook-table.ts",
+    "test/fixture/workflow-hooks-json.ts"
+  ]
+}

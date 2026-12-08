@@ -95,13 +95,13 @@ tsukumo を起こしたディレクトリ（`process.cwd()`）も同じで、読
 状態ファイルがまだ書かれていない、キャラクターパックに該当する表情が無い、環境変数の未設定。
 要件を変えても消えない情報なので、正直に表す。
 
-例外2は `tsconfig.json` の `noUncheckedIndexedAccess` を有効にしてあるために自動で付くもの。
+例外2は `tsconfig.base.json` の `noUncheckedIndexedAccess` を有効にしてあるために自動で付くもの。
 **これを `!` で潰さない**（上の「型を迂回するキャストを使わない」）。消したいなら、添字ではなく
 「必ずある」ことを型で表せる形（合併型・全域の対応表）に変える。
 
 **プロパティと引数の「無い」は `?:` で書き、`T | undefined` を書かない。** 書き方は
 `readonly x?: T`（プロパティ）と `x?: T`（引数）。`x?: T | undefined` とも重ねない。
-`tsconfig.json` は `exactOptionalPropertyTypes` を有効にしていないので、`x?: T` を読む側の型は
+`tsconfig.base.json` は `exactOptionalPropertyTypes` を有効にしていないので、`x?: T` を読む側の型は
 `T | undefined` のままで、`x: undefined` と書いて渡すこともできる。
 既定値を持つ調整用のつまみ（引数オブジェクトごと省略できる中身）や、省略が普通の DOM 属性
 （ui の部品の `aria*`・`title` など）も同じ `?:` で書き、別扱いにしない。

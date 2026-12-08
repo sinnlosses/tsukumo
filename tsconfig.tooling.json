@@ -1,0 +1,35 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "scripts/**/*.ts",
+    "src/types/**/*.ts",
+    "src/browser/types/**/*.ts",
+    "src/browser/components/ui/theme-root/built/tsukumo.variants.d.ts",
+    "test/scripts/**/*.ts",
+    "test/scripts/**/*.tsx",
+    "test/architecture/**/*.ts",
+    "test/e2e/**/*.ts",
+    "test/e2e/**/*.tsx",
+    "test/document/**/*.ts",
+    "test/fixture/**/*.ts",
+    "test/fixture/**/*.tsx",
+    "test/*.ts",
+    "test/*.tsx",
+    "vite.config.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": [
+    "test/dom-setup.ts",
+    "test/fixture/character-view.tsx",
+    "test/fixture/main-view.tsx",
+    "test/fixture/current-work.tsx",
+    "test/fixture/markdown-figure-stub.tsx",
+    "test/fixture/direct-leaf-compare.tsx",
+    "test/fixture/repository-file-link.tsx",
+    "test/fixture/mcp-server.ts",
+    "test/fixture/a2ui-report.ts",
+    "test/fixture/sdk-tool.ts",
+    "test/fixture/tool-use-hook-table.ts",
+    "test/fixture/workflow-hooks-json.ts"
+  ]
+}

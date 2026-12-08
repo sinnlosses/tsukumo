@@ -23,7 +23,7 @@ if (build.status !== 0) {
   process.exit(build.status ?? 1)
 }
 if (shouldTypecheckBeforeE2e(fullValue)) {
-  const typecheck = spawnSync("pnpm", ["exec", "tsc", "--noEmit"], { cwd: ROOT, stdio: "inherit" })
+  const typecheck = spawnSync("pnpm", ["run", "typecheck"], { cwd: ROOT, stdio: "inherit" })
   if (typecheck.status !== 0) {
     process.exit(typecheck.status ?? 1)
   }
