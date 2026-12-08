@@ -59,6 +59,28 @@ describe("useSideSheet", () => {
     expect(store().focusSignal).toBe(2)
   })
 
+  it("記憶の面は memory の並びで step し、jump は直前の記憶を戻る先に持ち、back で戻る", () => {
+    store().setOrder("task", ["b.md", "z.md"])
+    store().setOrder("memory", ["a.md", "b.md", "c.md"])
+    store().openMemory("b.md")
+
+    store().step(1)
+    expect(store().sheet).toEqual({ kind: "memory", fileName: "c.md" })
+    store().jump("a.md")
+    expect(store().sheet).toEqual({ kind: "memory", fileName: "a.md", previousFileName: "c.md" })
+    store().back()
+    expect(store().sheet).toEqual({ kind: "memory", fileName: "c.md" })
+  })
+
+  it("記憶を開くとタスクの面は閉じ、同じ記憶をもう一度 toggleMemory すると閉じる", () => {
+    store().open("X-001")
+
+    store().toggleMemory("a.md")
+    expect(store().sheet).toEqual({ kind: "memory", fileName: "a.md" })
+    store().toggleMemory("a.md")
+    expect(store().sheet).toEqual({ kind: "closed" })
+  })
+
   it.each([
     ["open", () => store().open("X-003")],
     ["step", () => store().step(1)],

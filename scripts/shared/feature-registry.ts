@@ -124,5 +124,6 @@ export const FEATURE_REGISTRY = {
     "features/session-switcher",
     "features/report",
     "features/architecture-map",
+    "features/auto-memory",
   ],
 } as const

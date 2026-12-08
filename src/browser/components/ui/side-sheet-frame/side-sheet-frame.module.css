@@ -1,0 +1,54 @@
+/* サイドシートの面の枠。値は見本 `docs/history/mockup/sidebar-task-board-2026-11-16/side.css` の `body[data-refine="2"] .sh`（幅 480px・角 16px・頭の帯・詳細の余白 8px 20px 20px）を `theme.css` のトークンに写したもの。
+   幅と高さは配置先（`conversation-layout.module.css` の `.layout-sheet`）が決め、ここは配置先いっぱいに広がる。 */
+.face {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-shadow: var(--shadow-overlay);
+}
+.frame {
+  box-sizing: border-box;
+  display: grid;
+  /* 列も `minmax(0, 1fr)` で器の幅に縛る。暗黙の `auto` の列は、中身の1行の字（`nowrap`）の長さまで広がり、右がはみ出す。 */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+}
+.frame:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--stack-block) var(--inline-control) 0;
+}
+.tools {
+  display: inline-flex;
+  gap: var(--inline-tight);
+}
+/* 箱だけ。顔は `<Button variant="ghost">` が持つ。 */
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-md);
+}
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* 中身（内側で転がる `<section>`）の余白は、一覧モードの右の欄（幅が広い）より詰める。 */
+.body > section {
+  padding: var(--stack-block) var(--space-xl) var(--space-xl);
+}

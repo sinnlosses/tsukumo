@@ -32,6 +32,15 @@
 /* ── 仕事中のタブ ──────────────────────
    タブの列は固定、パネルは区画をそのまま子に並べる（枠を足さない）。
    タスクの区画は隠すだけで外さない。 */
+/* タブの中身の区画（タスク・記憶）。中身の量が変わるので、残りの高さをここへ割り当てる（下端の帯は伸縮しないので、余りはすべてここへ来る）。
+   一覧を見渡すのは画面いっぱいの表（モーダル）なので、ここは一覧の全長に合わせて高さを取りに行かない。
+   左右は雑談中の区画（`.sidebar-chat-body`）と同じく領域の縁まで広げ、見出しの左端をそろえる。
+   縁まで出た分は `--block-bleed` を 0 にして見出しの帯へ伝える。 */
+.sidebar-block-tab {
+  --block-bleed: 0px;
+  flex: 1 1 0;
+  margin-inline: calc(-1 * var(--region-padding));
+}
 .sidebar-tabs {
   flex: none;
 }
@@ -52,7 +61,8 @@
 .sidebar-tab-panel {
   display: contents;
 }
-.sidebar-tab-tasks {
+.sidebar-tab-tasks,
+.sidebar-tab-memory {
   display: contents;
 }
 .sidebar-tab-tasks[hidden] {

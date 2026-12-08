@@ -1,0 +1,54 @@
+/* 記憶の概要の探す欄。形はタスクの探す欄（`task-search-field.module.css`）にそろえる。高さは固定で、語の有無とフォーカスで変えない。 */
+.auto-memory-search {
+  box-sizing: border-box;
+  display: flex;
+  min-width: auto;
+  overflow: visible;
+  align-items: center;
+  gap: var(--inline-control);
+  height: 34px;
+  padding: 0 var(--inline-control);
+  color: var(--ink-quiet);
+}
+.auto-memory-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.auto-memory-search-icon {
+  display: inline-flex;
+  flex: none;
+}
+.auto-memory-search-input {
+  color: var(--ink);
+  font-size: var(--font-secondary);
+}
+.auto-memory-search-tail {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--inline-tight);
+  visibility: hidden;
+}
+.auto-memory-search-tail[data-visible="true"] {
+  visibility: visible;
+}
+.auto-memory-search-count {
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  white-space: nowrap;
+}
+.auto-memory-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.auto-memory-search-clear:hover {
+  color: var(--ink);
+}

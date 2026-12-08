@@ -1,0 +1,91 @@
+/* 記憶の概要。段の見出しと行の形はタスクの区画（`task-list.module.css`）にそろえ、間は gap で取る（margin を持たない）。 */
+.auto-memory-overview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-group);
+}
+.auto-memory-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+.auto-memory-group-head,
+.auto-memory-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+  margin: 0;
+  padding: 0 var(--inline-control);
+  color: var(--ink-soft);
+  font-size: var(--font-label);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+.auto-memory-group-head {
+  justify-content: space-between;
+}
+.auto-memory-group-count {
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+/* 索引に無いファイルの畳み。ボタンの既定の枠・背景を落とす。 */
+.auto-memory-fold {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 26px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.auto-memory-fold:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+.auto-memory-fold-chevron {
+  display: inline-flex;
+  transition: transform var(--motion-fast);
+}
+.auto-memory-fold[aria-expanded="true"] .auto-memory-fold-chevron {
+  transform: rotate(90deg);
+}
+.auto-memory-row-list,
+.auto-memory-type-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.auto-memory-row-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+/* 種類ごとの件数。押せないので札を並べるだけ。 */
+.auto-memory-type-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stack-tight) var(--inline-control);
+  padding: 0 var(--inline-control);
+}
+.auto-memory-type {
+  flex: none;
+}
+.auto-memory-note {
+  margin: 0;
+  padding: var(--stack-block) var(--inline-control);
+}
+.auto-memory-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-group);
+  padding: var(--stack-block) var(--inline-control);
+}
+.auto-memory-skeleton-bar {
+  display: block;
+  height: 0.875rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}

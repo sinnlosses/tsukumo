@@ -24,8 +24,8 @@ import { MainView } from "./components/main-view/main-view.tsx"
 import { PendingAskCard } from "./components/pending-ask-card/pending-ask-card.tsx"
 import { ReportOutline } from "./components/report-outline/report-outline.tsx"
 import {
+  RequestedSideSheet,
   RequestedTaskBoard,
-  RequestedTaskSheet,
 } from "./components/requested-task-board/requested-task-board.tsx"
 import { VoiceBand } from "./components/voice-band/voice-band.tsx"
 
@@ -47,7 +47,7 @@ export function PresentationalConversation(props: PresentationalConversationProp
       inquiry={!props.chatMode && <PendingAskCard />}
       inquiryShown={inquiryShown}
       voice={!props.chatMode && <VoiceBand />}
-      sheet={<RequestedTaskSheet listModeAvailable={!props.chatMode} />}
+      sheet={<RequestedSideSheet listModeAvailable={!props.chatMode} />}
       map={!props.chatMode && <ArchitectureMapExpanded />}
       rail={{ badge: !props.chatMode && <TaskDoingCount /> }}
       narrowGround={props.chatMode}

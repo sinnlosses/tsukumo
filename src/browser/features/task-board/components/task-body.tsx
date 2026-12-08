@@ -4,7 +4,8 @@
 // 生の HTML は解釈せず字のまま出す（`rehype-raw` を差さないと、react-markdown は HTML を字に戻す）。
 // チェックは `remark-gfm` が出す押せない `<input type="checkbox" disabled>` のまま置く。
 // リンクは `http(s)` だけを新しいタブで開き、`taskLinkId` が読める内向きのリンク（本文中の ID の
-// 自動リンク）は `onJump` を呼ぶ。それ以外（相対パスなど）は字のまま出す。
+// 自動リンク）と、行き先が `knownIds` にそのまま当たるリンク（記憶の本文の `[題](名前.md)`）は `onJump` を呼ぶ。
+// それ以外（相対パスなど）は字のまま出す。
 //
 // 見出しは段を下げる（`#`・`##` → `h4`、`###` 以下 → `h5`）。
 // モーダルの見出しが `h2`、タスクのタイトルが `h3` なので、本文の `##` をそのまま `h2` にすると段が逆になる。
@@ -33,7 +34,7 @@ export function TaskBody(props: TaskBodyProps): ReactElement {
     <div className={styles["task-body"]}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkTaskLink(props.knownIds)]}
-        components={{ ...TASK_BODY_COMPONENTS, a: anchorOf(props.onJump) }}
+        components={{ ...TASK_BODY_COMPONENTS, a: anchorOf(props.knownIds, props.onJump) }}
         urlTransform={taskLinkUrlTransform}
       >
         {props.text}
@@ -78,11 +79,14 @@ function SubHeading(props: HeadingProps): ReactElement {
 
 type AnchorProps = JSX.IntrinsicElements["a"] & ExtraProps
 
-/** 本文中の ID の自動リンク（`taskLinkId` が読めるもの）は `onJump` を呼ぶ形の `a` を返す。 */
-function anchorOf(onJump: (id: string) => void): (props: AnchorProps) => ReactElement {
+/** 内向きのリンク（`taskLinkId` が読めるもの・`knownIds` に当たるもの）は `onJump` を呼ぶ形の `a` を返す。 */
+function anchorOf(
+  knownIds: ReadonlySet<string>,
+  onJump: (id: string) => void,
+): (props: AnchorProps) => ReactElement {
   return function Anchor(props: AnchorProps): ReactElement {
     const href = props.href ?? ""
-    const jumpId = taskLinkId(href)
+    const jumpId = taskLinkId(href) ?? (knownIds.has(href) ? href : undefined)
     if (jumpId !== undefined) {
       return (
         <a

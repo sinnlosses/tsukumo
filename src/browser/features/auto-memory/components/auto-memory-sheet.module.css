@@ -1,0 +1,62 @@
+/* 記憶の面の中身。値は見本 `docs/history/mockup/work-memory-2026-12-09/chosen-scene.html` の `.sheet`（題 16px・札と更新日の行・左に罫のある説明・等幅のパス）を `theme.css` のトークンに写したもの。
+   余白は面の枠（`SideSheetFrame`）が子の `<section>` に付け、ここは内側で転がす縦積みだけを持つ。 */
+.auto-memory-sheet-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--stack-group);
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.auto-memory-sheet-breadcrumb {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  font-size: var(--font-label);
+}
+.auto-memory-sheet-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  padding: 0;
+}
+.auto-memory-sheet-title {
+  margin: 0;
+  font-size: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.auto-memory-sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--stack-tight) var(--inline-group);
+  margin: 0;
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+}
+.auto-memory-sheet-type {
+  flex: none;
+}
+.auto-memory-sheet-readonly {
+  padding: 0 var(--inline-control);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-pill);
+}
+.auto-memory-sheet-description {
+  margin: 0;
+  padding: var(--inset-control);
+  border-left: 2px solid var(--rule);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--ground);
+  color: var(--ink-soft);
+  font-size: var(--font-secondary);
+}
+.auto-memory-sheet-path {
+  margin: 0;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  word-break: break-all;
+}

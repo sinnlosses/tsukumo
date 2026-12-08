@@ -9,19 +9,23 @@
 // 雑談中は4段に差し替える: 上からプロフィール・最近の話題・覚えていること・下端の帯。
 // 差し替えを決めるのは `<Layout>` ではなくここで、どちらの形もサイドバーの中に閉じる。
 
-// 仕事中で、地図が読める（読めない理由がある）ときだけ、頭に「タスク｜地図」のタブを置く。
-// タスクの区画はタブが地図のあいだも付けたまま隠し、探す欄と開いた段を保つ。
+// 仕事中は頭にタブの列を置く。並びはタスク（`.beads` があるとき）・地図（読める、または読めない理由があるとき）・記憶（常に）。
+// タスクの区画はほかのタブのあいだも付けたまま隠し、探す欄と開いた段を保つ。地図と記憶の中身は選んでいるときだけ付ける。
 
 import type { ReactElement } from "react"
 
 import { ArchitectureMapPanel } from "../../../features/architecture-map/architecture-map-panel.tsx"
-import { useArchitectureMapSelection } from "../../../features/architecture-map/architecture-map-selection.ts"
+import {
+  useArchitectureMapSelection,
+  type SidebarTab,
+} from "../../../features/architecture-map/architecture-map-selection.ts"
 import {
   useArchitectureMapOverview,
   useMarkMapViewed,
 } from "../../../features/architecture-map/use-architecture-map.ts"
 import { useSession } from "../../../stores/session.ts"
 import { TabList } from "../../ui/tab-list/tab-list.tsx"
+import { AutoMemorySection } from "./components/auto-memory-section.tsx"
 import { PersonaMemorySection } from "./components/persona-memory-section.tsx"
 import { ProfileCard } from "./components/profile-card.tsx"
 import { RecentTopicSection } from "./components/recent-topic-section.tsx"
@@ -58,6 +62,11 @@ export function Sidebar(): ReactElement {
 
 const TAB_PANEL_ID = "sidebar-tab-panel"
 
+const TAB_LABEL = { tasks: "タスク", map: "地図", memory: "記憶" } satisfies Record<
+  SidebarTab,
+  string
+>
+
 function MapTabEndContent(props: { readonly count: number }): ReactElement {
   return (
     <span className={styles["sidebar-tab-point"]} data-testid="sidebar-map-tab-point">
@@ -72,53 +81,57 @@ function WorkBody(props: { readonly noBeads: boolean; readonly hasMapTab: boolea
   const chooseSidebarTab = useArchitectureMapSelection((state) => state.chooseSidebarTab)
   const unseenPointCount = useArchitectureMapSelection((state) => state.unseenPointCount)
   const markViewed = useMarkMapViewed()
-  // `.beads` が無いときはタスクのタブに中身が無いので、地図のタブで始める
-  const tab = props.noBeads ? "map" : chosen
+  const shown: readonly SidebarTab[] = [
+    ...(props.noBeads ? [] : (["tasks"] as const)),
+    ...(props.hasMapTab ? (["map"] as const) : []),
+    "memory",
+  ]
+  const tab = shown.includes(chosen) ? chosen : (shown[0] ?? "memory")
   // 地図のタブから離れたとき、広げた地図も開いていなければ基準を進める
-  const chooseTab = (next: "tasks" | "map") => {
+  const chooseTab = (next: SidebarTab) => {
     chooseSidebarTab(next)
-    if (tab === "map" && next === "tasks" && !useArchitectureMapSelection.getState().expanded) {
+    if (tab === "map" && next !== "map" && !useArchitectureMapSelection.getState().expanded) {
       markViewed()
     }
   }
-  const tabs = [
-    { value: "tasks", label: "タスク", id: "sidebar-tab-tasks" },
-    {
-      value: "map",
-      label: "地図",
-      id: "sidebar-tab-map",
-      ...(unseenPointCount > 0 && tab === "tasks"
-        ? { endContent: <MapTabEndContent count={unseenPointCount} /> }
-        : {}),
-    },
-  ] as const
+  const tabs = shown.map((value) => ({
+    value,
+    label: TAB_LABEL[value],
+    id: `sidebar-tab-${value}`,
+    ...(value === "map" && tab !== "map" && unseenPointCount > 0
+      ? { endContent: <MapTabEndContent count={unseenPointCount} /> }
+      : {}),
+  }))
   return (
     <>
-      {props.hasMapTab && (
-        <div className={styles["sidebar-tabs"]}>
-          <TabList
-            label="サイドバー"
-            value={tab}
-            tabs={tabs}
-            panelId={TAB_PANEL_ID}
-            onChange={chooseTab}
-          />
-        </div>
-      )}
+      <div className={styles["sidebar-tabs"]}>
+        <TabList
+          label="サイドバー"
+          value={tab}
+          tabs={tabs}
+          panelId={TAB_PANEL_ID}
+          onChange={chooseTab}
+        />
+      </div>
       <div
         id={TAB_PANEL_ID}
-        role={props.hasMapTab ? "tabpanel" : undefined}
-        aria-labelledby={props.hasMapTab ? `sidebar-tab-${tab}` : undefined}
+        role="tabpanel"
+        aria-labelledby={`sidebar-tab-${tab}`}
         className={styles["sidebar-tab-panel"]}
       >
         {!props.noBeads && (
-          <div className={styles["sidebar-tab-tasks"]} hidden={props.hasMapTab && tab !== "tasks"}>
+          <div className={styles["sidebar-tab-tasks"]} hidden={tab !== "tasks"}>
             <TaskSection />
           </div>
         )}
-        {props.hasMapTab && tab === "map" && (
+        {tab === "map" && (
           <div className={styles["sidebar-tab-map"]}>
             <ArchitectureMapPanel />
+          </div>
+        )}
+        {tab === "memory" && (
+          <div className={styles["sidebar-tab-memory"]}>
+            <AutoMemorySection />
           </div>
         )}
       </div>

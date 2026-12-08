@@ -14,8 +14,8 @@ import { TaskSearchField } from "../../../../features/task-board/task-search-fie
 import { useTaskListModel } from "../../../../features/task-board/use-task-list-model.ts"
 import { useSession } from "../../../../stores/session.ts"
 import { useTaskBoardRequest } from "../../../../stores/task-board-request.ts"
+import sidebarStyles from "../sidebar.module.css"
 import { SidebarSection } from "./section.tsx"
-import styles from "./task-section.module.css"
 
 export function TaskSection(): ReactElement {
   const tasks = useSession((session) => session.state.tasks)
@@ -25,7 +25,7 @@ export function TaskSection(): ReactElement {
   return (
     <SidebarSection
       title="タスク"
-      extraClass={styles["sidebar-block-tasks"]}
+      extraClass={sidebarStyles["sidebar-block-tab"]}
       action={{
         label: "一覧を見る",
         domId: TASK_LIST_OPEN_DOM_ID,

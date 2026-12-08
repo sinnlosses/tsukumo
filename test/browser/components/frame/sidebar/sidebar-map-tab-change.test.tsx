@@ -168,14 +168,14 @@ describe("Sidebar の地図のタブ", () => {
       expect(countOf("architectureMap/markViewed")).toBe(0)
     })
 
-    it("地図のタブから別のタブへ替えると基準を進める", async () => {
+    it.each(["タスク", "記憶"])("地図のタブから%sのタブへ替えると基準を進める", async (next) => {
       renderWithChanges()
       fireEvent.click(await screen.findByRole("tab", { name: "地図" }))
       await waitFor(() => {
         expect(countOf("architectureMap/changesSinceViewed")).toBe(1)
       })
 
-      fireEvent.click(screen.getByRole("tab", { name: "タスク" }))
+      fireEvent.click(screen.getByRole("tab", { name: next }))
 
       await waitFor(() => {
         expect(countOf("architectureMap/markViewed")).toBe(1)

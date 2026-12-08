@@ -1,4 +1,4 @@
-/* サイドシート。値は見本 `docs/history/mockup/sidebar-task-board-2026-11-16/side.css` の `body[data-refine="2"] .sh`（幅 480px・角 16px・頭の帯・詳細の余白 8px 20px 20px）を `theme.css` のトークンに写したもの。
+/* ドラフトの分類の場面の器と頭の帯。値はサイドシートの面の枠（`SideSheetFrame`）と同じ。
    幅と高さは配置先（`conversation-layout.module.css` の `.layout-sheet`）が決め、ここは配置先いっぱいに広がる。 */
 .task-sheet-face {
   box-sizing: border-box;
@@ -11,7 +11,7 @@
 .task-sheet {
   box-sizing: border-box;
   display: grid;
-  /* 列も `minmax(0, 1fr)` で器の幅に縛る。暗黙の `auto` の列は、つながりの札の1行の題（`nowrap`）の長さまで広がり、右がはみ出す。 */
+  /* 列も `minmax(0, 1fr)` で器の幅に縛る。暗黙の `auto` の列は、札の1行の題（`nowrap`）の長さまで広がり、右がはみ出す。 */
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
@@ -29,10 +29,6 @@
   justify-content: space-between;
   padding: var(--stack-block) var(--inline-control) 0;
 }
-.task-sheet-step {
-  display: inline-flex;
-  gap: var(--inline-tight);
-}
 /* 箱だけ。顔は `<Button variant="ghost">` が持つ。 */
 .task-sheet-tool {
   display: inline-flex;
@@ -42,13 +38,4 @@
   height: 28px;
   padding: 0;
   border-radius: var(--radius-md);
-}
-.task-sheet-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-/* 詳細（`TaskDetail` の `<section>`）の余白は、一覧モードの右の欄（幅が広い）より詰める。 */
-.task-sheet-body > section {
-  padding: var(--stack-block) var(--space-xl) var(--space-xl);
 }

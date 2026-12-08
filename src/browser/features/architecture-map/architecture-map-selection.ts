@@ -24,7 +24,7 @@ export type SelectedBox = {
   readonly by: "screen" | "conversation"
 }
 
-type SidebarTab = "tasks" | "map"
+export type SidebarTab = "tasks" | "map" | "memory"
 
 export type MapLayer = "structure" | "reason" | "change" | "sign"
 

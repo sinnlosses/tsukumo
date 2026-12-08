@@ -27,6 +27,8 @@ edges = [
   { from = "browser/app", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/architecture-map", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/architecture-map", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
+  { from = "browser/auto-memory", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
+  { from = "browser/auto-memory", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/character-page", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
   { from = "browser/character-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/character-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
@@ -46,6 +48,7 @@ edges = [
   { from = "browser/conversation-entry", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/conversation-entry", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/conversation", to = "browser/architecture-map", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
+  { from = "browser/conversation", to = "browser/auto-memory", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/current-work", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/report", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/conversation", to = "browser/session-switcher", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
@@ -67,6 +70,7 @@ edges = [
   { from = "browser/entry", to = "browser/task-board", reason = "入口（main.tsx と app.tsx）はどの箱も import してよい" },
   { from = "browser/entry", to = "browser/ui", reason = "入口（main.tsx と app.tsx）はどの箱も import してよい" },
   { from = "browser/frame", to = "browser/architecture-map", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
+  { from = "browser/frame", to = "browser/auto-memory", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
   { from = "browser/frame", to = "browser/current-work", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
   { from = "browser/frame", to = "browser/run-setting", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
   { from = "browser/frame", to = "browser/session-switcher", reason = "枠は置かれる機能を import してよく、置かれる機能は枠を知らない末端" },
@@ -804,6 +808,15 @@ links = { adr = [
   "docs/architecture/adr/0090-architecture-map-layers-and-measures.md",
   "docs/architecture/adr/0091-architecture-map-layer-switch-and-panel.md",
 ] }
+
+[[boxes.children]]
+id = "browser/auto-memory"
+title = "自動の記憶"
+summary = "Claude Code が書いた自動の記憶を、サイドバーのタブとサイドシートに読むだけの形で描く"
+purpose = "記憶の概要はサイドバーから、記憶の面は会話の画面から置くので、画面に属さない機能にして共有する"
+overview = "サーバから受け取った記憶の写しを、最近の更新・種類・索引に無いファイルの概要と、探す欄の当たりに畳む。行を押すとサイドシートの配置先に本文と参照先を開き、本文の中の記憶へのリンクで飛んで戻れる。書き換えはしない。"
+paths = ["src/browser/features/auto-memory/**"]
+links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md"] }
 
 [[boxes.children]]
 id = "browser/current-work"

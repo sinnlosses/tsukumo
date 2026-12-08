@@ -2148,6 +2148,380 @@
               },
               "children": [
                 {
+                  "tag": "div",
+                  "attributes": {
+                    "data-astryx-edge-comp": "",
+                    "data-size": "md"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "attributes": {
+                        "role": "tablist",
+                        "aria-label": "サイドバー"
+                      },
+                      "children": [
+                        {
+                          "tag": "button",
+                          "attributes": {
+                            "data-astryx-pressable": "",
+                            "data-astryx-edge-comp": "",
+                            "data-tab-value": "memory",
+                            "role": "tab",
+                            "aria-selected": "true",
+                            "data-selected": "selected",
+                            "type": "button"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "attributes": {
+                                "aria-hidden": "true"
+                              }
+                            },
+                            "記憶",
+                            {
+                              "tag": "span",
+                              "attributes": {
+                                "aria-hidden": "true"
+                              },
+                              "children": [
+                                "記憶"
+                              ]
+                            },
+                            {
+                              "tag": "span",
+                              "attributes": {
+                                "data-selected": "selected"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "attributes": {
+                    "role": "tabpanel"
+                  },
+                  "children": [
+                    {
+                      "tag": "section",
+                      "attributes": {
+                        "aria-label": "記憶"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "attributes": {
+                            "data-scrolled": "false"
+                          },
+                          "children": [
+                            {
+                              "tag": "h2",
+                              "attributes": {
+                                "data-level": "2",
+                                "data-color": "disabled",
+                                "data-weight": "semibold"
+                              },
+                              "children": [
+                                {
+                                  "tag": "span",
+                                  "attributes": {
+                                    "data-type": "supporting",
+                                    "data-color": "inherit"
+                                  },
+                                  "children": [
+                                    "記憶",
+                                    "5"
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "div",
+                              "attributes": {
+                                "data-variant": "default",
+                                "data-elevation": "none"
+                              },
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "attributes": {
+                                    "data-size": "sm",
+                                    "data-color": "inherit"
+                                  }
+                                },
+                                {
+                                  "tag": "label",
+                                  "children": [
+                                    "記憶を探す"
+                                  ]
+                                },
+                                {
+                                  "tag": "div",
+                                  "attributes": {
+                                    "data-size": "md",
+                                    "data-pressable-container": "true"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "input",
+                                      "attributes": {
+                                        "role": "combobox",
+                                        "aria-expanded": "true",
+                                        "type": "text",
+                                        "value": ""
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "span",
+                                  "attributes": {
+                                    "data-visible": "false"
+                                  },
+                                  "children": [
+                                    "3件",
+                                    {
+                                      "tag": "button",
+                                      "attributes": {
+                                        "aria-label": "語を消す",
+                                        "type": "button"
+                                      },
+                                      "children": [
+                                        {
+                                          "tag": "svg",
+                                          "attributes": {
+                                            "data-size": "sm",
+                                            "data-color": "inherit"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "section",
+                          "children": [
+                            {
+                              "tag": "h3",
+                              "children": [
+                                "最近の更新",
+                                "3"
+                              ]
+                            },
+                            {
+                              "tag": "ul",
+                              "children": [
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "button",
+                                      "attributes": {
+                                        "aria-expanded": "false",
+                                        "type": "button"
+                                      },
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "data-variant": "gray",
+                                            "data-tone": "neutral"
+                                          },
+                                          "children": [
+                                            "project"
+                                          ]
+                                        },
+                                        "架空のリリースの窓",
+                                        "12-09 · 架空の製品は月末の週にだけ出す"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "button",
+                                      "attributes": {
+                                        "aria-expanded": "false",
+                                        "type": "button"
+                                      },
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "data-variant": "gray",
+                                            "data-tone": "neutral"
+                                          },
+                                          "children": [
+                                            "feedback"
+                                          ]
+                                        },
+                                        "完了の前に検査を打つ",
+                                        "12-09 · 「できた」と言う前に検査を打って出力を読む"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "button",
+                                      "attributes": {
+                                        "aria-expanded": "false",
+                                        "type": "button"
+                                      },
+                                      "children": [
+                                        {
+                                          "tag": "span",
+                                          "attributes": {
+                                            "data-variant": "gray",
+                                            "data-tone": "neutral"
+                                          },
+                                          "children": [
+                                            "user"
+                                          ]
+                                        },
+                                        "返事は短めに",
+                                        "12-09 · 架空の利用者は結論を先に、短い返事を好む"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "section",
+                          "children": [
+                            {
+                              "tag": "h3",
+                              "children": [
+                                "種類",
+                                "5"
+                              ]
+                            },
+                            {
+                              "tag": "ul",
+                              "children": [
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "attributes": {
+                                        "data-variant": "gray",
+                                        "data-tone": "neutral"
+                                      },
+                                      "children": [
+                                        "user 1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "attributes": {
+                                        "data-variant": "gray",
+                                        "data-tone": "neutral"
+                                      },
+                                      "children": [
+                                        "feedback 1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "attributes": {
+                                        "data-variant": "gray",
+                                        "data-tone": "neutral"
+                                      },
+                                      "children": [
+                                        "project 1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "attributes": {
+                                        "data-variant": "gray",
+                                        "data-tone": "neutral"
+                                      },
+                                      "children": [
+                                        "reference 1"
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "li",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "attributes": {
+                                        "data-variant": "gray",
+                                        "data-tone": "neutral"
+                                      },
+                                      "children": [
+                                        "種類なし 1"
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "section",
+                          "children": [
+                            {
+                              "tag": "button",
+                              "attributes": {
+                                "aria-expanded": "false",
+                                "type": "button"
+                              },
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "attributes": {
+                                    "data-size": "sm",
+                                    "data-color": "inherit"
+                                  }
+                                },
+                                "索引に無いファイル",
+                                "2"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
                   "tag": "button",
                   "attributes": {
                     "aria-label": "コンテキスト 61%（122k / 200k）",

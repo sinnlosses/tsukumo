@@ -1,8 +1,6 @@
-// サイドシートの器だけ。フックも算出も持たず、受け取った値と呼び先をそのまま置く。
+// サイドシートのタスクの面の器だけ。フックも算出も持たず、受け取った値と呼び先をそのまま置く。
 //
-// 非モーダルの `<aside>` で、会話の画面の配置先（中央の列の進行の帯の下から入力欄の上まで）に収まる。
-// 最上位の層には出さず、位置も測らない。
-// 上から、前後の口・「一覧モードで開く」・閉じる口の帯 → 詳細（内側で転がる） → 操作の帯。
+// 枠（前後・閉じる口の帯と中身の器）は `SideSheetFrame` で、中身は詳細（内側で転がる）、下端は操作の帯。
 // 詳細はタスクごとに作り直す（前のタスクで転がした位置を持ち越さない）。
 // 確認（`TaskRunConfirm`）はモーダルの `<dialog>` で最上位の層に出るので、サイドシートの上に重なる。
 // サイドシートが閉じていても確認が開いていれば、確認だけを描く。
@@ -10,13 +8,8 @@
 import type { ReactElement } from "react"
 
 import { Button } from "../../components/ui/button/button.tsx"
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CloseIcon,
-  MaximizeIcon,
-} from "../../components/ui/icon/icon.tsx"
-import { Surface } from "../../components/ui/surface/surface.tsx"
+import { MaximizeIcon } from "../../components/ui/icon/icon.tsx"
+import { SideSheetFrame } from "../../components/ui/side-sheet-frame/side-sheet-frame.tsx"
 import { TaskBoardAction } from "./components/task-board-action.tsx"
 import { TaskDetail } from "./components/task-detail.tsx"
 import styles from "./components/task-sheet.module.css"
@@ -38,98 +31,54 @@ export function PresentationalTaskSheet(props: {
   }
   const { selection, asideRef } = view
   return (
-    <Surface
-      tone="surface"
-      space="none"
-      radius="xl"
-      shadow="none"
-      className={styles["task-sheet-face"]}
+    <SideSheetFrame
+      domId={TASK_SHEET_DOM_ID}
+      titleId={TITLE_ID}
+      asideRef={asideRef}
+      onKeyDown={view.onKeyDown}
+      step={{
+        previousLabel: "前のタスク",
+        nextLabel: "次のタスク",
+        canPrevious: view.canStep.previous,
+        canNext: view.canStep.next,
+        onStep: view.onStep,
+      }}
+      tools={
+        view.listMode.kind === "some" && (
+          <Button
+            variant="ghost"
+            size="action"
+            pressed="none"
+            disabled={false}
+            ariaLabel="一覧モードで開く"
+            disclosure={{ kind: "dialog" }}
+            title="一覧モードで開く"
+            className={styles["task-sheet-tool"]}
+            onClick={view.listMode.onOpen}
+          >
+            <MaximizeIcon />
+          </Button>
+        )
+      }
+      onClose={view.onClose}
+      footer={
+        <>
+          <TaskBoardAction lead={false} opener={selection.opener} run={selection.run} />
+          {view.confirm.kind === "open" && (
+            <TaskRunConfirm target={view.confirm.target} onClose={view.onConfirmClose} />
+          )}
+        </>
+      }
     >
-      <aside
-        ref={asideRef}
-        id={TASK_SHEET_DOM_ID}
-        aria-labelledby={TITLE_ID}
-        tabIndex={-1}
-        className={styles["task-sheet"]}
-        onKeyDown={view.onKeyDown}
-      >
-        <div className={styles["task-sheet-head"]}>
-          <span className={styles["task-sheet-step"]}>
-            <Button
-              variant="ghost"
-              size="action"
-              pressed="none"
-              disabled={!view.canStep.previous}
-              ariaLabel="前のタスク"
-              disclosure={{ kind: "none" }}
-              className={styles["task-sheet-tool"]}
-              onClick={() => {
-                view.onStep(-1)
-              }}
-            >
-              <ChevronLeftIcon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="action"
-              pressed="none"
-              disabled={!view.canStep.next}
-              ariaLabel="次のタスク"
-              disclosure={{ kind: "none" }}
-              className={styles["task-sheet-tool"]}
-              onClick={() => {
-                view.onStep(1)
-              }}
-            >
-              <ChevronRightIcon />
-            </Button>
-          </span>
-          <span className={styles["task-sheet-step"]}>
-            {view.listMode.kind === "some" && (
-              <Button
-                variant="ghost"
-                size="action"
-                pressed="none"
-                disabled={false}
-                ariaLabel="一覧モードで開く"
-                disclosure={{ kind: "dialog" }}
-                title="一覧モードで開く"
-                className={styles["task-sheet-tool"]}
-                onClick={view.listMode.onOpen}
-              >
-                <MaximizeIcon />
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              size="action"
-              pressed="none"
-              disabled={false}
-              ariaLabel="閉じる"
-              disclosure={{ kind: "none" }}
-              className={styles["task-sheet-tool"]}
-              onClick={view.onClose}
-            >
-              <CloseIcon />
-            </Button>
-          </span>
-        </div>
-        <div className={styles["task-sheet-body"]}>
-          <TaskDetail
-            key={selection.detail.id}
-            detail={selection.detail}
-            titleId={TITLE_ID}
-            breadcrumb={selection.breadcrumb}
-            knownIds={view.knownIds}
-            onJump={selection.onJump}
-            onCopy={selection.onCopy}
-          />
-        </div>
-        <TaskBoardAction lead={false} opener={selection.opener} run={selection.run} />
-        {view.confirm.kind === "open" && (
-          <TaskRunConfirm target={view.confirm.target} onClose={view.onConfirmClose} />
-        )}
-      </aside>
-    </Surface>
+      <TaskDetail
+        key={selection.detail.id}
+        detail={selection.detail}
+        titleId={TITLE_ID}
+        breadcrumb={selection.breadcrumb}
+        knownIds={view.knownIds}
+        onJump={selection.onJump}
+        onCopy={selection.onCopy}
+      />
+    </SideSheetFrame>
   )
 }

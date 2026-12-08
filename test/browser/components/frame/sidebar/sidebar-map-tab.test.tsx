@@ -18,8 +18,12 @@ import {
 
 registerMapTabCleanup()
 
+function tabsNamed(names: readonly string[]): readonly HTMLElement[] {
+  return names.map((name) => screen.getByRole("tab", { name }))
+}
+
 describe("Sidebar の地図のタブ", () => {
-  it("地図が無いときはタブの列を出さない", async () => {
+  it("地図が無いときはタスク・記憶のタブを出す", async () => {
     renderSidebar(rpcOutput({ kind: "absent" }))
 
     await waitFor(() => {
@@ -29,15 +33,41 @@ describe("Sidebar の地図のタブ", () => {
           .some((call) => call.procedure.includes("architectureMap")),
       ).toBe(true)
     })
-    expect(screen.queryByRole("tablist")).toBeNull()
+    expect(screen.getAllByRole("tab")).toEqual(tabsNamed(["タスク", "記憶"]))
     expect(screen.getByRole("region", { name: "タスク" })).toBeTruthy()
   })
 
-  it("地図の手続きが失敗してもタブの列を出さない", () => {
+  it("地図の手続きが失敗しても、タスク・記憶のタブを出す", () => {
     renderSidebar(rpcError(500))
 
-    expect(screen.queryByRole("tablist")).toBeNull()
+    expect(screen.getAllByRole("tab")).toEqual(tabsNamed(["タスク", "記憶"]))
   })
+
+  it("地図が読めるときはタスク・地図・記憶の順に並び、記憶のタブではタスクの区画を隠して記憶の区画を出す", async () => {
+    renderSidebar(rpcOutput(ready()))
+    await screen.findByRole("tab", { name: "地図" })
+
+    fireEvent.click(screen.getByRole("tab", { name: "記憶" }))
+
+    expect(screen.getAllByRole("tab")).toEqual(tabsNamed(["タスク", "地図", "記憶"]))
+    expect(screen.getByRole("region", { name: "記憶" })).toBeTruthy()
+    expect(screen.queryByRole("region", { name: "タスク" })).toBeNull()
+  })
+
+  it.each([
+    ["読める", rpcOutput(ready()), ["地図", "記憶"]],
+    ["無い", rpcOutput({ kind: "absent" }), ["記憶"]],
+  ] as const)(
+    ".beads が無く地図が%sときは、タスクのタブを出さず先頭のタブを選ぶ",
+    async (_, reply, names) => {
+      renderSidebar(reply, { tasks: { kind: "no-beads" } })
+
+      await waitFor(() => {
+        expect(screen.getAllByRole("tab")).toEqual(tabsNamed(names))
+      })
+      expect(screen.getByRole("tab", { name: names[0], selected: true })).toBeTruthy()
+    },
+  )
 
   it.each([
     ["newer-version", "新しい版"],
@@ -110,6 +140,22 @@ describe("Sidebar の地図のタブ", () => {
     })
 
     expect(useArchitectureMapSelection.getState().layer).toBe("reason")
+  })
+
+  it("記憶のタブで箱を指されても、地図のタブに点と件数が付く", async () => {
+    renderSidebar(rpcOutput(ready()))
+    await screen.findByRole("tab", { name: "地図" })
+    fireEvent.click(screen.getByRole("tab", { name: "記憶" }))
+    const alpha = WHOLE.boxes[0]
+    if (alpha === undefined) {
+      throw new Error("箱が無い")
+    }
+
+    act(() => {
+      useArchitectureMapSelection.getState().pointBox(alpha, WHOLE)
+    })
+
+    expect(screen.getByTestId("sidebar-map-tab-point").textContent).toBe("1")
   })
 
   it("ミニマップで箱を押すと役割・目的・概要・配置先・用語・つながりが出て、adr の字は出ない", async () => {
