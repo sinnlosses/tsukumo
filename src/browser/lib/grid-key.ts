@@ -1,4 +1,4 @@
-// tsukumo-grid の格子が受けるキー（⌃⌥ と数字、⌥ の2度押し）の読み取りと、部屋から格子へ渡すメッセージの形。
+// tsukumo-grid の格子が受けるキー（⌃⌥ と数字、⌥ の2度押し）の読み取りと、部屋から格子へ渡すメッセージの形と送り口。
 // 部屋は格子と別オリジンの iframe なので、部屋で打ったキーは格子の document に届かない。
 // 部屋の側が読んで `postMessage` で格子へ渡し、格子は自分の document で打たれたものと同じに扱う。
 // ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
@@ -16,14 +16,32 @@ export const GRID_ROOM_READY_MESSAGE_KIND = "tsukumo-grid-room-ready"
 /** 部屋で ⌥ が2度押しされたことを格子へ渡すメッセージの `kind`。格子は格子と直前の部屋を行き来する。 */
 export const GRID_TOGGLE_MESSAGE_KIND = "tsukumo-grid-toggle"
 
+/** 部屋が状態の語を格子へ渡すメッセージの `kind`。格子はマスの頭と番号の札に出す。 */
+export const GRID_ROOM_STATUS_MESSAGE_KIND = "tsukumo-grid-room-status"
+
 /** 2度押しとみなす、1回目と2回目の ⌥ の keydown の間隔の上限（ミリ秒）。 */
 export const OPTION_DOUBLE_TAP_MS = 400
+
+/** 部屋の状態の語。判定は `roomStatusOf` で、`none` は印を出さない。 */
+export type RoomStatus = "awaiting-answer" | "working" | "failed" | "done" | "stopped" | "none"
 
 /** 部屋から格子へ渡すメッセージ。`digit` は 0〜9（0 は格子に戻す、1〜9 はその番号の部屋を広げる）。 */
 export type GridRoomMessage =
   | { readonly kind: typeof GRID_KEY_MESSAGE_KIND; readonly digit: number }
   | { readonly kind: typeof GRID_TOGGLE_MESSAGE_KIND }
   | { readonly kind: typeof GRID_ROOM_READY_MESSAGE_KIND }
+  | { readonly kind: typeof GRID_ROOM_STATUS_MESSAGE_KIND; readonly status: RoomStatus }
+
+/**
+ * tsukumo-grid の格子に iframe で埋め込まれているときだけ、格子へメッセージを渡す。
+ * 格子は別オリジンなので宛先を名指せない。渡すのは数字と知らせと状態の語だけで、会話の中身は載らない。
+ */
+export function toGrid(message: GridRoomMessage): void {
+  if (window.parent === window) {
+    return
+  }
+  window.parent.postMessage(message, "*")
+}
 
 export type GridKeyEvent = {
   readonly code: string

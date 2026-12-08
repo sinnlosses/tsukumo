@@ -1,17 +1,19 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, render } from "@testing-library/react"
+import { act, cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { Dispatch } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/dispatch.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import { GRID_ROOM_STATUS_MESSAGE_KIND } from "../../../../../../../src/browser/lib/grid-key.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../../../src/shared/session/session-state.ts"
 import { requestRecord, workPlanRecord } from "../../../../../../fixture/session-record.ts"
+import { embedInGrid } from "../../../../../grid-parent.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
-import { putSession } from "../../../../../session-store.ts"
+import { putSession, putState, stateWith } from "../../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
@@ -76,5 +78,29 @@ describe("Dispatch", () => {
     })
 
     expect(document.title).toBe("tsukumo")
+  })
+
+  it("格子の iframe の中では、状態の語が替わるたびに1回だけ、語だけを格子へ渡す", () => {
+    const grid = embedInGrid()
+    const pending = [
+      { kind: "permission", id: "ask-1", toolName: "Bash", input: {}, askedAt: 0 },
+    ] as const satisfies SessionState["pending"]
+    const running = { kind: "running", startedAt: 0 } as const
+    document.title = "tsukumo"
+    renderDispatch({ pending })
+    const advance = (patch: Partial<SessionState>): void => {
+      act(() => {
+        putState(stateWith(patch))
+      })
+    }
+    advance({ pending, turn: running, records: [requestRecord()] })
+    advance({ turn: running, records: [requestRecord()] })
+    advance({ turn: running, records: [requestRecord(), workPlanRecord({ current: 1 })] })
+
+    expect(document.title).toBe("… 2/2 架空のフェーズB · tsukumo")
+    expect(grid.received()).toEqual([
+      { kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "awaiting-answer" },
+      { kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "working" },
+    ])
   })
 })

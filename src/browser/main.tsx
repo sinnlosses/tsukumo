@@ -22,10 +22,10 @@ import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
-  type GridRoomMessage,
   gridKeyDigit,
   type OptionTapState,
   readOptionDoubleTap,
+  toGrid,
 } from "./lib/grid-key.ts"
 import { reportBrowserError } from "./stores/browser-error-report.ts"
 import {
@@ -65,10 +65,6 @@ window.addEventListener("unhandledrejection", (event) => {
 })
 
 // tsukumo-grid の格子に iframe で埋め込まれたときだけ、⌃⌥ と数字・⌥ の2度押しを格子へ渡す。
-// 格子は別オリジンなので宛先を名指せない。渡すのは数字と知らせだけで、会話の中身は載らない。
-function toGrid(message: GridRoomMessage): void {
-  window.parent.postMessage(message, "*")
-}
 if (window.parent !== window) {
   let optionTap: OptionTapState = {}
   window.addEventListener(

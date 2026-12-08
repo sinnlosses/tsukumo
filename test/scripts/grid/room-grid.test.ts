@@ -12,9 +12,11 @@ import {
   roomLocations,
   routeRoomGridRequest,
 } from "../../../scripts/grid/room-grid.ts"
+import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
+  GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
 } from "../../../src/browser/lib/grid-key.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
@@ -156,8 +158,24 @@ describe("buildRoomGridHtml", () => {
       ["room-focus-7328", "2"],
     ])
     expect(html).toContain(
-      `<span class="room-number">2</span><label class="room-title" for="room-focus-7328">`,
+      `<span class="room-number">2</span><span class="room-status" hidden></span><label class="room-title" for="room-focus-7328">`,
     )
+  })
+
+  test("部屋から渡る状態の語の受け口と記号と字の表が入り、各マスの頭の番号の後ろに語の置き場（初めは隠す）が入る", () => {
+    const html = buildRoomGridHtml(
+      [room(), room({ port: 7328, name: "若草の間", url: "http://127.0.0.1:7328/" })],
+      PAGE,
+    )
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
+    const heads = [...html.matchAll(/<h2><span class="room-number">(\d+)<\/span>(<span[^>]*>)/g)]
+
+    expect(script).toContain(JSON.stringify(GRID_ROOM_STATUS_MESSAGE_KIND))
+    expect(script).toContain(JSON.stringify(ROOM_STATUS_MARKS))
+    expect(heads.map((head) => [head[1], head[2]])).toEqual([
+      ["1", `<span class="room-status" hidden>`],
+      ["2", `<span class="room-status" hidden>`],
+    ])
   })
 
   test("部屋が0件でも壊れず、並べる部屋が無いことを出す", () => {

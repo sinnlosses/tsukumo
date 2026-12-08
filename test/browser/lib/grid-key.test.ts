@@ -1,13 +1,17 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import {
+  GRID_ROOM_STATUS_MESSAGE_KIND,
+  GRID_TOGGLE_MESSAGE_KIND,
   type GridKeyEvent,
   gridKeyDigit,
   OPTION_DOUBLE_TAP_MS,
   type OptionTapEvent,
   type OptionTapState,
   readOptionDoubleTap,
+  toGrid,
 } from "../../../src/browser/lib/grid-key.ts"
+import { embedInGrid } from "../grid-parent.ts"
 
 function press(code: string, modifiers: Partial<GridKeyEvent> = {}): GridKeyEvent {
   return {
@@ -113,5 +117,27 @@ describe("readOptionDoubleTap", () => {
         [option("AltLeft", { isComposing: true }), 1050],
       ]),
     ).toEqual([false, false])
+  })
+})
+
+describe("toGrid", () => {
+  it("格子の iframe の中では、親の window へメッセージをそのまま渡す", () => {
+    const grid = embedInGrid()
+
+    toGrid({ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "working" })
+    toGrid({ kind: GRID_TOGGLE_MESSAGE_KIND })
+
+    expect(grid.received()).toEqual([
+      { kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "working" },
+      { kind: GRID_TOGGLE_MESSAGE_KIND },
+    ])
+  })
+
+  it("iframe の外（親が自分）では何も送らない", () => {
+    const postMessage = vi.spyOn(window, "postMessage").mockImplementation(() => {})
+
+    toGrid({ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "working" })
+
+    expect(postMessage).not.toHaveBeenCalled()
   })
 })

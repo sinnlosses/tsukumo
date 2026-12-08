@@ -5,11 +5,14 @@
 //
 // 所在を書かない古いプロセスは並べない（起動トークンが取り戻せない）。
 
+import { ROOM_STATUS_MARKS } from "../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
+  GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
   OPTION_DOUBLE_TAP_MS,
+  type RoomStatus,
 } from "../../src/browser/lib/grid-key.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
@@ -125,6 +128,12 @@ const ROOM_FRAME_HEIGHT_PX = 900
 /** 「格子に戻る」が選ぶ、どのマスも広げない側のラジオボタン。 */
 const ROOM_FOCUS_NONE_ID = "room-focus-none"
 
+/** 広げていないあいだにこの語から `ENDED_ROOM_STATUSES` の語へ替わった部屋だけ、終わった語を出す。 */
+const OPEN_ROOM_STATUSES = ["awaiting-answer", "working"] as const satisfies readonly RoomStatus[]
+
+/** 広げていないあいだに替わったときだけ出し、広げたら外す語。 */
+const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly RoomStatus[]
+
 /**
  * 格子1枚ぶんの HTML。「拡大」「格子に戻る」は同じ名前のラジオボタンの `<label>` で、
  * 選ばれたマスが `:has(:checked)` の CSS で全面に広がる。リンク（`#` への移動）にしない —
@@ -139,6 +148,9 @@ const ROOM_FOCUS_NONE_ID = "room-focus-none"
  * 送り主が自分の iframe のものだけを受ける。広げた部屋へはフォーカスを移し、そのまま打てるようにする。
  * ただし `GRID_ROOM_READY_MESSAGE_KIND` を送ってこない部屋（中継を持たない古い tsukumo）へは移さず、
  * 格子のページに残す。その札は枠を破線にする。
+ * 部屋が `GRID_ROOM_STATUS_MESSAGE_KIND` で渡す状態の語は、マスの頭の番号の後ろに語、番号の札に記号（`ROOM_STATUS_MARKS`）で出す。
+ * 完了・止めたは、その部屋を広げていないあいだに作業中か答え待ちから替わったときだけ出し、広げたら外す。
+ * 同じ語が届き直しても何も変えない（部屋の読み直しで印を消さない）。
  * コントローラーは左端のつまみでドラッグして動かせ、置いた位置は localStorage に覚える。
  *
  * 「再読み込み」は同じ格子の URL（`reloadHref`。鍵込み）へのただのリンクで、読み込むたびにサーバが
@@ -169,6 +181,9 @@ export function buildRoomGridHtml(
   .grid-pad { flex: none; min-width: 24px; padding: 3px 8px; border: 1px solid #666; border-radius: 999px; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
   .grid-pad:hover { background: #444; }
   .grid-pad:not([for="${ROOM_FOCUS_NONE_ID}"], .is-key-ready) { border-style: dashed; }
+  .grid-pad[data-mark]::after { content: attr(data-mark); margin-left: 4px; }
+  .grid-pad[data-status="awaiting-answer"] { border-color: #e0a63a; }
+  .grid-pad[data-status="awaiting-answer"]::after { color: #e0a63a; }
   .grid-grip { flex: none; padding: 2px 2px 2px 0; color: #999; font-size: 14px; cursor: grab; touch-action: none; user-select: none; }
   .grid-controller.is-dragging, .grid-controller.is-dragging .grid-grip { cursor: grabbing; }
   .grid-hint { flex: none; color: #aaa; white-space: nowrap; }
@@ -181,6 +196,8 @@ ${controllerHighlightCss(rooms)}
   .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(520px, calc((100% - var(--room-gap)) / 2)), 1fr)); gap: var(--room-gap); --room-gap: 12px; }
   .room { display: flex; flex-direction: column; border: 1px solid #555; min-width: 0; }
   .room h2 { display: flex; gap: 8px; align-items: center; margin: 0; padding: 6px 8px; font-size: 14px; background: #333; }
+  .room-status { flex: none; padding: 0 8px; border: 1px solid #888; border-radius: 999px; font-size: 12px; font-weight: normal; }
+  .room-status[data-status="awaiting-answer"] { border-color: #e0a63a; background: #e0a63a; color: #1c1c1c; font-weight: bold; }
   .room-focus { display: none; }
   .room-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
   .room-action { flex: none; padding: 2px 10px; border: 1px solid #777; border-radius: 999px; font-size: 12px; cursor: pointer; }
@@ -213,12 +230,50 @@ ${cells}
   const gridKeyMessageKind = ${JSON.stringify(GRID_KEY_MESSAGE_KIND)};
   const toggleMessageKind = ${JSON.stringify(GRID_TOGGLE_MESSAGE_KIND)};
   const roomReadyMessageKind = ${JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND)};
+  const roomStatusMessageKind = ${JSON.stringify(GRID_ROOM_STATUS_MESSAGE_KIND)};
+  const roomStatusMarks = ${JSON.stringify(ROOM_STATUS_MARKS)};
+  const openRoomStatuses = new Set(${JSON.stringify(OPEN_ROOM_STATUSES)});
+  const endedRoomStatuses = new Set(${JSON.stringify(ENDED_ROOM_STATUSES)});
   const optionDoubleTapMs = ${String(OPTION_DOUBLE_TAP_MS)};
   const noneFocus = document.getElementById(${JSON.stringify(ROOM_FOCUS_NONE_ID)});
   const roomFocuses = [...document.querySelectorAll(".room > .room-focus")];
   const frames = roomFocuses.map((focus) => focus.closest(".room").querySelector("iframe"));
   const readyFrames = new Set();
+  const roomStatuses = frames.map(() => ({ status: "none", endedWhileCollapsed: false }));
   let lastDigit = 1;
+  function drawRoomStatus(index) {
+    const { status, endedWhileCollapsed } = roomStatuses[index];
+    const shown = status !== "none" && (!endedRoomStatuses.has(status) || endedWhileCollapsed);
+    const label = roomFocuses[index].closest(".room").querySelector(".room-status");
+    const pad = document.querySelector(\`.grid-pad[for="\${roomFocuses[index].id}"]\`);
+    if (shown) {
+      label.textContent = roomStatusMarks[status].label;
+      label.dataset.status = status;
+      pad.dataset.mark = roomStatusMarks[status].mark;
+      pad.dataset.status = status;
+    } else {
+      label.textContent = "";
+      delete label.dataset.status;
+      delete pad.dataset.mark;
+      delete pad.dataset.status;
+    }
+    label.hidden = !shown;
+  }
+  function receiveRoomStatus(index, status) {
+    if (status !== "none" && !Object.hasOwn(roomStatusMarks, status)) return;
+    const previous = roomStatuses[index];
+    if (previous.status === status) return;
+    roomStatuses[index] = {
+      status,
+      endedWhileCollapsed: !roomFocuses[index].checked && openRoomStatuses.has(previous.status) && endedRoomStatuses.has(status),
+    };
+    drawRoomStatus(index);
+  }
+  function acknowledgeRoom(index) {
+    if (!roomStatuses[index].endedWhileCollapsed) return;
+    roomStatuses[index] = { ...roomStatuses[index], endedWhileCollapsed: false };
+    drawRoomStatus(index);
+  }
   function keepFocusOnGrid() {
     if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
     window.focus();
@@ -240,6 +295,7 @@ ${cells}
     }
     focus.checked = true;
     lastDigit = digit;
+    acknowledgeRoom(digit - 1);
     const frame = frames[digit - 1];
     if (readyFrames.has(frame)) {
       frame.focus();
@@ -257,6 +313,7 @@ ${cells}
   roomFocuses.forEach((focus, index) => {
     focus.addEventListener("change", () => {
       lastDigit = index + 1;
+      acknowledgeRoom(index);
     });
   });
   let lastOptionTapAt;
@@ -292,6 +349,10 @@ ${cells}
     }
     if (event.data?.kind === toggleMessageKind) {
       toggleGrid();
+      return;
+    }
+    if (event.data?.kind === roomStatusMessageKind) {
+      receiveRoomStatus(index, event.data.status);
       return;
     }
     const digit = event.data?.digit;
@@ -360,12 +421,12 @@ ${cells}
 `
 }
 
-/** 部屋1つぶんの `<section>`。見出しに番号と、部屋の名前・作業ツリー名・ブランチ・ポートを出す。 */
+/** 部屋1つぶんの `<section>`。見出しに番号・状態の語（届くまで隠す）と、部屋の名前・作業ツリー名・ブランチ・ポートを出す。 */
 function roomCellHtml(room: Room, number: number): string {
   const focusId = roomFocusId(room)
   return `<section class="room">
 <input class="room-focus" type="radio" name="room-focus" id="${focusId}" autocomplete="off">
-<h2><span class="room-number">${String(number)}</span><label class="room-title" for="${focusId}">${escapeHtml(roomHeading(room))}</label><label class="room-action room-expand" for="${focusId}">拡大</label><label class="room-action room-close" for="${ROOM_FOCUS_NONE_ID}">格子に戻る</label></h2>
+<h2><span class="room-number">${String(number)}</span><span class="room-status" hidden></span><label class="room-title" for="${focusId}">${escapeHtml(roomHeading(room))}</label><label class="room-action room-expand" for="${focusId}">拡大</label><label class="room-action room-close" for="${ROOM_FOCUS_NONE_ID}">格子に戻る</label></h2>
 <div class="room-frame"><iframe src="${escapeHtml(room.url)}"></iframe></div>
 </section>`
 }

@@ -1,15 +1,17 @@
 // 入力欄一式（<Composer>）。
-// 答え待ちの印（タブのタイトルの先頭の「● 」・枠の色）は `state.pending` からここが出す。
+// 状態の印（タブのタイトルの先頭の印・答え待ちの枠の色・tsukumo-grid の格子へ渡す状態の語）はここが出す。
 
 import { useState, type ReactElement } from "react"
 
 import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
 import type { LatestWorkPlan } from "../../../../../../shared/session/work-plan.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
+import { GRID_ROOM_STATUS_MESSAGE_KIND, toGrid } from "../../../../../lib/grid-key.ts"
 import { useCurrentTurnSteps } from "../../../../../stores/current-turn-step-list.ts"
 import { useMainViewTurns } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
+import { roomStatusOf } from "../../domain/room-status.ts"
 import {
   endedWhileHiddenOf,
   tabTitleMarkOf,
@@ -67,6 +69,11 @@ export function Dispatch(): ReactElement {
       progress,
     )
   }, [pendingActive, newestResult, endedWhileHidden, originalTitle, progress])
+
+  const roomStatus = roomStatusOf({ pendingActive, newestResult })
+  useExternalSync(() => {
+    toGrid({ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: roomStatus })
+  }, [roomStatus])
 
   return (
     <VStack

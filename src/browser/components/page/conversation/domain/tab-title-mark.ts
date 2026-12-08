@@ -2,35 +2,27 @@
 // 作業中だけは印の後ろに、位置と今のフェーズの名前（「2/4 名前」）を足す。
 
 import { currentPhaseOf, type LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
-import { TURN_RESULT_MARKS } from "./turn-result-mark.ts"
+import { ROOM_STATUS_MARKS, roomStatusOf } from "./room-status.ts"
 import type { TurnResult } from "./turn-result.ts"
 import { workSegmentsOf } from "./work-segment.ts"
 
-/** 答え待ち（お伺いがある）の印。やり取りの結果の印「?」とは別で、前から変わらない。 */
-const PENDING_MARK = "●"
-
-/**
- * 題の頭の印（無ければ空）。上の条件が先。
- * 答え待ち → 作業中 → 失敗 → 隠れているあいだに終わった完了・止めた → なし。
- */
+/** 題の頭の印（無ければ空）。状態の語（`roomStatusOf`）の記号で、完了・止めたは隠れているあいだに終わったときだけ。 */
 export function tabTitleMarkOf(input: {
   readonly pendingActive: boolean
   readonly newestResult: TurnResult
   readonly endedWhileHidden: boolean
 }): string {
-  if (input.pendingActive) {
-    return PENDING_MARK
-  }
-  switch (input.newestResult) {
-    case "working":
-    case "failed":
-      return TURN_RESULT_MARKS[input.newestResult].mark
+  const status = roomStatusOf(input)
+  switch (status) {
+    case "none":
+      return ""
     case "done":
     case "stopped":
-      return input.endedWhileHidden ? TURN_RESULT_MARKS[input.newestResult].mark : ""
+      return input.endedWhileHidden ? ROOM_STATUS_MARKS[status].mark : ""
     case "awaiting-answer":
-    case "no-report":
-      return ""
+    case "working":
+    case "failed":
+      return ROOM_STATUS_MARKS[status].mark
   }
 }
 
