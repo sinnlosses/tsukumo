@@ -29,6 +29,7 @@ import {
   Maximize2,
   MessageCircle,
   Pencil,
+  Pin,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -36,6 +37,7 @@ import {
   Trash2,
   Trophy,
   Upload,
+  Undo2,
   UserRound,
   X,
 } from "lucide-react"
@@ -214,6 +216,16 @@ export function SearchIcon(): ReactElement {
 /** 円に感嘆符。 */
 export function CircleAlertIcon(): ReactElement {
   return <Icon icon={CircleAlert} {...ICON_ATTRIBUTES} />
+}
+
+/** ピン留め（画鋲）。 */
+export function PinIcon(): ReactElement {
+  return <Icon icon={Pin} {...ICON_ATTRIBUTES} />
+}
+
+/** 元の場所へ戻る（左へ折り返す矢印）。 */
+export function ReturnIcon(): ReactElement {
+  return <Icon icon={Undo2} {...ICON_ATTRIBUTES} />
 }
 
 const ICON_ATTRIBUTES = { size: "sm", strokeWidth: 1.9 } as const

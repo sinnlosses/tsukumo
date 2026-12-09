@@ -5,12 +5,14 @@ import type { CharacterPackName } from "../../../shared/character-pack/character
 import type { CommandInputs } from "../../../shared/command.ts"
 import type { PromptRouting, sessionContract } from "../../../shared/contract/session.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
-import { FRAME_ERROR_REASON } from "../../../shared/frame-error-reason.ts"
+import {
+  FRAME_ERROR_REASON,
+  SESSION_PIN_REFUSAL_REASON,
+} from "../../../shared/frame-error-reason.ts"
 import type { ReactionLine } from "../../../shared/recommendation/reaction.ts"
 import { isWelcomeGreetingLine } from "../../../shared/recommendation/welcome-greeting.ts"
 import type { BackgroundModels } from "../../../shared/session/background-model.ts"
 import type { GearPreferenceChange } from "../../../shared/session/gear-preference.ts"
-import type { SessionPinRefusal } from "../../../shared/session/session-choice.ts"
 import {
   BUILTIN_SESSION_DEFAULT,
   type SessionDefault,
@@ -76,11 +78,6 @@ export type SessionCommandPorts = {
     readonly chat: boolean
   }) => Promise<SessionPinChange>
 }
-
-const PIN_REFUSAL_REASON = {
-  unlisted: FRAME_ERROR_REASON.sessionPinUnlisted,
-  full: FRAME_ERROR_REASON.sessionPinFull,
-} as const satisfies Record<SessionPinRefusal, string>
 
 /** `session` が受けるコマンドの表（契約 `sessionContract` の手続きごとに1行）。 */
 export type SessionCommandTable = {
@@ -302,7 +299,7 @@ async function setSessionPin(
     chat: state.chatMode,
   })
   if (change.kind === "refused") {
-    return declined(PIN_REFUSAL_REASON[change.reason])
+    return declined(SESSION_PIN_REFUSAL_REASON[change.reason])
   }
   generation.emit({ kind: "sessions-changed", sessions: change.choices })
   return ACCEPTED

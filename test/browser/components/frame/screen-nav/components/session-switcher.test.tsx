@@ -164,6 +164,29 @@ describe("セッションのラベルと切り替え画面", () => {
     expect(current.textContent).toContain("いま")
   })
 
+  it("ピンの行にだけピンの印が付き、ピン留めの群は作らない", () => {
+    const [now, yesterday, earlier] = SESSIONS
+    if (now === undefined || yesterday === undefined || earlier === undefined) {
+      throw new Error("架空の一覧が足りない")
+    }
+    const pin = { pinnedAt: earlier.lastModified, expiresAt: earlier.lastModified + 30 * DAY_MS }
+    renderNav({ sessions: [now, yesterday, { ...earlier, pin }] })
+    openByTag()
+
+    const list = within(sessionList())
+    expect(list.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual([
+      "今日",
+      "昨日",
+      "それより前",
+    ])
+    expect(
+      within(list.getByRole("option", { name: /架空の古い作業/u })).queryByRole("img", {
+        name: "ピン留め",
+      }),
+    ).not.toBeNull()
+    expect(list.getAllByRole("img", { name: "ピン留め" })).toHaveLength(1)
+  })
+
   it("作業ツリーが1つだけなら塊の見出しは出ないが、どの行にも作業ツリーの名前が付く", () => {
     renderNav({})
     openByTag()

@@ -33,9 +33,16 @@
   align-items: center;
   gap: var(--space-sm);
 }
-/* 題は1行で、長ければ末尾を切る。 */
-.session-switcher-detail-title {
+/* 題は1行で、長ければ末尾を切る。右に操作を添えるときも題だけが縮む。 */
+.session-switcher-detail-title-row {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: var(--inline-control);
+}
+.session-switcher-detail-title {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -53,3 +53,9 @@ export const FRAME_ERROR_REASON = {
   achievementReflectionUnavailable: "その日の成果が読めない、または振り返る成果が無い",
   welcomeGreetingNotShown: "いま出している迎えの挨拶から組める文ではない",
 } as const
+
+/** ピンを挿せない理由（`SessionPinRefusal`）ごとの文。 */
+export const SESSION_PIN_REFUSAL_REASON = {
+  unlisted: FRAME_ERROR_REASON.sessionPinUnlisted,
+  full: FRAME_ERROR_REASON.sessionPinFull,
+} as const

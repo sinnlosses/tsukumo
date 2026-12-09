@@ -129,6 +129,11 @@
 .session-switcher-row-current {
   flex: none;
 }
+.session-switcher-row-pin {
+  display: inline-flex;
+  flex: none;
+  color: var(--accent);
+}
 .session-switcher-row-body {
   display: flex;
   flex: 1 1 auto;

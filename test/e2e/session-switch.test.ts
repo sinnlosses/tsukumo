@@ -8,8 +8,8 @@ import { expect, test } from "./room-fixture.ts"
 export const WATCHED_REGIONS = "every"
 
 // 流れ: セッションの切り替え（セッションのラベルで開き、↓ と Enter で起こし直す。別のウィンドウで使用中の行は選べず、開いた直後の選びと ↑↓ が飛ばす。
-//   左の札のセッション側の行で詳細が開閉し、ボタンで切り替わる。⌘K のパレットと ⌘J からも開き、Ctrl+K では開かず、`/` で入力欄へ移る）
-// 場面: `session-list`（作り物の一覧を `sessions-changed` で流す。別の作業ツリーの行を含む）。
+//   左の札のセッション側の行で詳細が開閉し、ボタンで切り替わる。ピンの行の ↩ では詳細を経ずに切り替わる。⌘K のパレットと ⌘J からも開き、Ctrl+K では開かず、`/` で入力欄へ移る）
+// 場面: `session-list`（作り物の一覧を `sessions-changed` で流す。別の作業ツリーの行とピンの行を含む）。
 //   使用中の行の場面は `session-switch-occupied`、占有ファイルを置く足場は `ScenarioRoom.home`
 // 残す理由: 流れ（4.8）。往復（起こし直しと、ほかのプロセスが書いた占有ファイルを手続き `sessionClaim.occupied` 越しに読むこと）
 //
@@ -78,13 +78,13 @@ test.describe("セッションの切り替え", () => {
     })
     expect(await occupied.getAttribute("aria-disabled")).toBe("true")
     const selected = list.locator('[role="option"][aria-selected="true"]')
-    expect(await selected.innerText()).toContain("/retrospect")
+    expect(await selected.innerText()).toContain("架空の地図の物差しを決める")
 
     const search = room.page.getByRole("combobox", { name: "セッションを探す" })
     await search.press("ArrowUp")
     expect(await selected.innerText()).toContain("入力欄の送信ボタンの位置を架空に直す")
     await search.press("ArrowDown")
-    expect(await selected.innerText()).toContain("/retrospect")
+    expect(await selected.innerText()).toContain("架空の地図の物差しを決める")
 
     await room.settleAndMatchPicked(ELAPSED_MS)
   })
@@ -159,6 +159,33 @@ test.describe("セッションの切り替え", () => {
     await detail.getByRole("button", { name: /に切り替える/u }).click()
     await room.waitForEvent("sessions-changed", 2)
     await expect(detail).toBeHidden()
+    await expect(outline.getByRole("tab", { name: /セッション/u })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    )
+  })
+
+  test("左の札のピンの行の ↩ を押すと、詳細を開かずに1手で切り替わり、札は「やり取り」へ戻る", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "session-switch-outline-return",
+      scene: "session-list",
+      viewport: "wide",
+      domRoots: ["session-switcher"],
+    })
+    await room.waitForEvent("sessions-changed")
+    const outline = room.page.getByRole("navigation", { name: "やり取り" })
+    await outline.getByRole("tab", { name: /セッション/u }).click()
+    const pinned = outline.getByRole("group", { name: "ピン留め" })
+    await expect(pinned).toBeVisible()
+    const detail = room.page.locator("[data-session-detail]")
+
+    await pinned.getByRole("button", { name: "架空の地図の物差しを決めるに戻る" }).click()
+    expect(await detail.count()).toBe(0)
+    await room.waitForEvent("sessions-changed", 2)
+
+    expect(await detail.count()).toBe(0)
     await expect(outline.getByRole("tab", { name: /セッション/u })).toHaveAttribute(
       "aria-selected",
       "false",

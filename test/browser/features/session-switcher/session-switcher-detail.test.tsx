@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import type { ReactElement } from "react"
+import type { ReactElement, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { SessionSwitcherDetail } from "../../../../src/browser/features/session-switcher/session-switcher-detail.tsx"
@@ -35,7 +35,12 @@ function row(patch: Partial<SessionSwitcherRow> = {}): SessionSwitcherRow {
 }
 
 function renderDetail(
-  props: { row?: SessionSwitcherRow; showTitle?: boolean; blocked?: boolean },
+  props: {
+    row?: SessionSwitcherRow
+    showTitle?: boolean
+    headAction?: ReactNode
+    blocked?: boolean
+  },
   onSwitch: (sessionId: SessionId) => void = () => {},
 ): void {
   render(
@@ -45,6 +50,7 @@ function renderDetail(
       characterName="架空の名前"
       face={null}
       showTitle={props.showTitle ?? false}
+      headAction={props.headAction}
       blocked={props.blocked ?? false}
       onSwitch={onSwitch}
     />,
@@ -102,6 +108,15 @@ describe("SessionSwitcherDetail", () => {
     cleanup()
     renderDetail({ showTitle: false })
     expect(screen.queryByText("架空の昨日の作業")).toBeNull()
+  })
+
+  it("headAction を渡すと、題と同じ行に出る", () => {
+    renderDetail({ showTitle: true, headAction: <button type="button">架空の操作</button> })
+
+    const title = screen.getByText("架空の昨日の作業")
+    expect(title.parentElement?.contains(screen.getByRole("button", { name: "架空の操作" }))).toBe(
+      true,
+    )
   })
 
   it("切り替えるボタンは、そのセッションの ID を渡す", () => {

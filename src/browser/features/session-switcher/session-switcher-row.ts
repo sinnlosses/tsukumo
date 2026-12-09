@@ -1,7 +1,7 @@
 // セッション一覧の行の組み立て。
 // 一覧（`SessionState.sessions`）は軽いもの（ID・見出し・時刻）だけを持つ。
 
-import type { SessionChoice } from "../../../shared/session/session-choice.ts"
+import type { SessionChoice, SessionPin } from "../../../shared/session/session-choice.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import { clockTime, zonedDateTime } from "../../utils/clock.ts"
 
@@ -29,6 +29,7 @@ export type SessionSwitcherRow = {
   readonly inCurrentWorktree: boolean
   /** 別のウィンドウの tsukumo がいま開いているか。いまの行は使用中にしない。 */
   readonly occupiedElsewhere: boolean
+  readonly pin?: SessionPin
 }
 
 /** 見出しが無い（SDK の `summary` が空・読めない）行に代わりに出す字。 */
@@ -59,6 +60,7 @@ export function switcherRow(
     current,
     worktree: session.worktree,
     inCurrentWorktree: session.inCurrentWorktree,
+    ...(session.pin === undefined ? {} : { pin: session.pin }),
     occupiedElsewhere,
   }
 }

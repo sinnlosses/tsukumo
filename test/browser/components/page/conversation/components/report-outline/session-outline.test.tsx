@@ -8,8 +8,12 @@ import { afterEach, describe, expect, it } from "vitest"
 import { ReportOutline } from "../../../../../../../src/browser/components/page/conversation/components/report-outline/report-outline.tsx"
 import { useOutlineSide } from "../../../../../../../src/browser/components/page/conversation/stores/outline-side.ts"
 import { useSessionSwitcherRequest } from "../../../../../../../src/browser/stores/session-switcher-request.ts"
+import { FRAME_ERROR_REASON } from "../../../../../../../src/shared/frame-error-reason.ts"
 import type { SessionChoice } from "../../../../../../../src/shared/session/session-choice.ts"
-import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
+import {
+  INITIAL_SESSION_STATE,
+  type SessionState,
+} from "../../../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../../../dom-setup.ts"
 import { checkedSessionId } from "../../../../../../fixture/session-id.ts"
 import { detailRecord, requestRecord } from "../../../../../../fixture/session-record.ts"
@@ -46,9 +50,27 @@ function listed(sessionId: string, heading: string, ageMs: number, worktree = tr
   }
 }
 
-const OCCUPIED_ID = "c3000000-0000"
+function pinned(choice: SessionChoice): SessionChoice {
+  return {
+    ...choice,
+    pin: { pinnedAt: choice.lastModified, expiresAt: choice.lastModified + 30 * DAY_MS },
+  }
+}
 
-function renderOutline(spy: CommandSpy = () => {}): void {
+const OCCUPIED_ID = "c3000000-0000"
+const PINNED_ID = "a1000000-0000"
+
+const LISTED_SESSIONS = [
+  listed("7b000000-0000", "架空の昨日の作業", DAY_MS),
+  listed(OCCUPIED_ID, "架空の使用中の作業", MINUTE_MS),
+  listed("d4000000-0000", "架空の古い作業", 5 * DAY_MS),
+  listed("e5000000-0000", "架空の別の作業ツリー", HOUR_MS, false),
+]
+
+function renderOutline(
+  spy: CommandSpy = () => {},
+  over: Partial<Pick<SessionState, "sessions" | "turn">> = {},
+): void {
   setPageUrl("http://127.0.0.1:7327/")
   fetchStub = stubRpcFetch((call) =>
     call.procedure === "sessionClaim/occupied" ? rpcOutput([OCCUPIED_ID]) : rpcOutput(undefined),
@@ -57,13 +79,9 @@ function renderOutline(spy: CommandSpy = () => {}): void {
     {
       ...INITIAL_SESSION_STATE,
       session: { kind: "identified", sessionId: checkedSessionId("fa000000-0000") },
-      sessions: [
-        listed("7b000000-0000", "架空の昨日の作業", DAY_MS),
-        listed(OCCUPIED_ID, "架空の使用中の作業", MINUTE_MS),
-        listed("d4000000-0000", "架空の古い作業", 5 * DAY_MS),
-        listed("e5000000-0000", "架空の別の作業ツリー", HOUR_MS, false),
-      ],
+      sessions: LISTED_SESSIONS,
       records: [requestRecord({ text: "架空のいまの依頼", turnId: 0 }), detailRecord("本文")],
+      ...over,
     },
     spy,
   )
@@ -75,6 +93,15 @@ function renderOutline(spy: CommandSpy = () => {}): void {
   fireEvent.click(screen.getByRole("tab", { name: /セッション/ }))
 }
 
+/** 本体のボタンの入れ物（選んだ印と右端の口を持つ）。 */
+function itemOf(body: HTMLElement): HTMLElement {
+  const item = body.parentElement
+  if (item === null) {
+    throw new Error("行の入れ物が無い")
+  }
+  return item
+}
+
 describe("左の札のセッション側", () => {
   it("一覧に無いいまのセッションを今日の先頭に「いま」で出し、この作業ツリーの昨日までだけを並べる", async () => {
     renderOutline()
@@ -83,11 +110,9 @@ describe("左の札のセッション側", () => {
       expect(screen.getByRole("group", { name: "昨日" })).toBeTruthy()
     })
     const today = screen.getByRole("group", { name: "今日" })
-    expect(
-      within(today)
-        .getAllByRole("button")
-        .map((row) => row.textContent),
-    ).toEqual(["架空のいまの依頼いま", expect.stringMatching(/^架空の使用中の作業\d/u)])
+    expect([...today.querySelectorAll("[data-session-row]")].map((row) => row.textContent)).toEqual(
+      ["架空のいまの依頼いま", expect.stringMatching(/^架空の使用中の作業\d/u)],
+    )
     expect(screen.queryByText("架空の古い作業")).toBeNull()
     expect(screen.queryByText("架空の別の作業ツリー")).toBeNull()
   })
@@ -101,9 +126,9 @@ describe("左の札のセッション側", () => {
     })
 
     fireEvent.click(occupied)
-    expect(occupied.getAttribute("data-selected")).toBe("false")
+    expect(itemOf(occupied).getAttribute("data-selected")).toBe("false")
     fireEvent.click(free)
-    expect(free.getAttribute("data-selected")).toBe("true")
+    expect(itemOf(free).getAttribute("data-selected")).toBe("true")
   })
 
   it("行を押すと詳細が開き、同じ行をもう一度押すと閉じる", async () => {
@@ -128,8 +153,8 @@ describe("左の札のセッション側", () => {
 
     expect(await screen.findByRole("region", { name: /セッション FA/u })).toBeTruthy()
     expect(screen.queryByRole("region", { name: /セッション 7B/u })).toBeNull()
-    expect(now.getAttribute("data-selected")).toBe("true")
-    expect(yesterday.getAttribute("data-selected")).toBe("false")
+    expect(itemOf(now).getAttribute("data-selected")).toBe("true")
+    expect(itemOf(yesterday).getAttribute("data-selected")).toBe("false")
   })
 
   it("使用中の行を押しても詳細は開かない", async () => {
@@ -177,5 +202,167 @@ describe("左の札のセッション側", () => {
     fireEvent.click(screen.getByRole("button", { name: /ほかの作業ツリー・探す/ }))
 
     expect(useSessionSwitcherRequest.getState().open).toBe(true)
+  })
+})
+
+describe("左の札のピンの行の ↩ と挿す口", () => {
+  const PINNED_SESSIONS = [
+    pinned(listed(PINNED_ID, "架空のピンの作業", 3 * DAY_MS)),
+    ...LISTED_SESSIONS,
+  ]
+
+  function sentOf(sent: readonly SentCommand[], procedure: string): readonly SentCommand[] {
+    return sent.filter((command) => command.procedure === procedure)
+  }
+
+  it("↩ を押すと詳細を開かずに切り替える。本体を押す・Enter・Space は詳細を開くだけ", async () => {
+    const sent: SentCommand[] = []
+    renderOutline(
+      (command) => {
+        sent.push(command)
+      },
+      { sessions: PINNED_SESSIONS },
+    )
+    const body = await screen.findByRole("button", { name: "架空のピンの作業" })
+
+    fireEvent.click(body)
+    fireEvent.keyDown(body, { key: "Enter" })
+    fireEvent.keyDown(body, { key: " " })
+    await screen.findByRole("region", { name: /セッション A1/u })
+    expect(sentOf(sent, "session.switchSession")).toEqual([])
+    fireEvent.click(body)
+    fireEvent.click(screen.getByRole("button", { name: "架空のピンの作業に戻る" }))
+
+    await waitFor(() => {
+      expect(sentOf(sent, "session.switchSession")).toEqual([
+        { procedure: "session.switchSession", sessionId: PINNED_ID },
+      ])
+    })
+    expect(screen.queryByRole("region")).toBeNull()
+  })
+
+  it("ターン中・委譲中は ↩ を押せず、title に理由を出す", async () => {
+    const sent: SentCommand[] = []
+    renderOutline(
+      (command) => {
+        sent.push(command)
+      },
+      { sessions: PINNED_SESSIONS, turn: { kind: "running", startedAt: 0 } },
+    )
+    const back = await screen.findByRole("button", { name: "架空のピンの作業に戻る" })
+
+    fireEvent.click(back)
+
+    expect(back.getAttribute("title")).toBe(FRAME_ERROR_REASON.sessionSwitchDuringTurn)
+    expect(back.hasAttribute("disabled")).toBe(true)
+    expect(sentOf(sent, "session.switchSession")).toEqual([])
+  })
+
+  it("別のウィンドウで使用中のピンの行は ↩ を押せず、title に理由を出す", async () => {
+    renderOutline(() => {}, {
+      sessions: [pinned(listed(OCCUPIED_ID, "架空の使用中のピン", MINUTE_MS))],
+    })
+    const back = await screen.findByRole("button", { name: "架空の使用中のピンに戻る" })
+
+    await waitFor(() => {
+      expect(back.getAttribute("title")).toBe("別のウィンドウで使用中")
+    })
+    expect(back.hasAttribute("disabled")).toBe(true)
+  })
+
+  it("ピンでない行の挿す口は setSessionPin を送り、ピンの行には挿す口が無い", async () => {
+    const sent: SentCommand[] = []
+    renderOutline(
+      (command) => {
+        sent.push(command)
+      },
+      { sessions: PINNED_SESSIONS },
+    )
+    const pinnedItem = itemOf(await screen.findByRole("button", { name: "架空のピンの作業" }))
+    const freeItem = itemOf(screen.getByRole("button", { name: /^架空の昨日の作業/u }))
+
+    expect(within(pinnedItem).queryByRole("button", { name: "ピン留めする" })).toBeNull()
+    fireEvent.click(within(freeItem).getByRole("button", { name: "ピン留めする" }))
+
+    await waitFor(() => {
+      expect(sentOf(sent, "session.setSessionPin")).toEqual([
+        { procedure: "session.setSessionPin", sessionId: "7b000000-0000", pinned: true },
+      ])
+    })
+    expect(screen.queryByRole("region")).toBeNull()
+  })
+
+  it("詳細の頭の切り替えで、ピンでない行は挿し、ピンの行は外す", async () => {
+    const sent: SentCommand[] = []
+    renderOutline(
+      (command) => {
+        sent.push(command)
+      },
+      { sessions: PINNED_SESSIONS },
+    )
+
+    fireEvent.click(await screen.findByRole("button", { name: /^架空の昨日の作業/u }))
+    const free = await screen.findByRole("region", { name: /セッション 7B/u })
+    fireEvent.click(within(free).getByRole("button", { name: "ピン留めする" }))
+    fireEvent.click(screen.getByRole("button", { name: "架空のピンの作業" }))
+    const pinnedDetail = await screen.findByRole("region", { name: /セッション A1/u })
+    fireEvent.click(within(pinnedDetail).getByRole("button", { name: "ピンを外す" }))
+
+    await waitFor(() => {
+      expect(sentOf(sent, "session.setSessionPin")).toEqual([
+        { procedure: "session.setSessionPin", sessionId: "7b000000-0000", pinned: true },
+        { procedure: "session.setSessionPin", sessionId: PINNED_ID, pinned: false },
+      ])
+    })
+  })
+
+  it("ピンが上限のときと、一覧に載る前のいまの行では、詳細の頭で挿せず title に理由を出す。外すのは押せる", async () => {
+    const fullPins = ["a1", "a2", "a3", "a4", "a5"].map((head, index) =>
+      pinned(listed(`${head}000000-0000`, `架空のピン${String(index + 1)}`, (index + 2) * DAY_MS)),
+    )
+    renderOutline(() => {}, { sessions: [...fullPins, ...LISTED_SESSIONS] })
+    const toggleIn = async (rowName: RegExp, shortId: RegExp): Promise<HTMLElement> => {
+      fireEvent.click(screen.getByRole("button", { name: rowName }))
+      const detail = await screen.findByRole("region", { name: shortId })
+      return within(detail).getByRole("button", { name: /ピン留めする|ピンを外す/u })
+    }
+    await screen.findByRole("button", { name: /^架空の昨日の作業/u })
+
+    const full = await toggleIn(/^架空の昨日の作業/u, /セッション 7B/u)
+    expect([full.getAttribute("title"), full.getAttribute("aria-disabled")]).toEqual([
+      FRAME_ERROR_REASON.sessionPinFull,
+      "true",
+    ])
+    const unlisted = await toggleIn(/^架空のいまの依頼/u, /セッション FA/u)
+    expect([unlisted.getAttribute("title"), unlisted.getAttribute("aria-disabled")]).toEqual([
+      FRAME_ERROR_REASON.sessionPinUnlisted,
+      "true",
+    ])
+    const unpin = await toggleIn(/^架空のピン1$/u, /セッション A1/u)
+    expect([unpin.textContent, unpin.getAttribute("aria-disabled") === "true"]).toEqual([
+      "ピンを外す",
+      false,
+    ])
+  })
+
+  it("ピンが上限のときと、一覧に載る前のいまの行では挿す口を押せず、title に理由を出す", async () => {
+    const fullPins = ["a1", "a2", "a3", "a4", "a5"].map((head, index) =>
+      pinned(listed(`${head}000000-0000`, `架空のピン${String(index + 1)}`, (index + 2) * DAY_MS)),
+    )
+    renderOutline(() => {}, { sessions: [...fullPins, ...LISTED_SESSIONS] })
+    const freeItem = itemOf(await screen.findByRole("button", { name: /^架空の昨日の作業/u }))
+    const nowItem = itemOf(screen.getByRole("button", { name: /^架空のいまの依頼/u }))
+
+    const full = within(freeItem).getByRole("button", { name: "ピン留めする" })
+    const unlisted = within(nowItem).getByRole("button", { name: "ピン留めする" })
+
+    expect([full.getAttribute("title"), full.hasAttribute("disabled")]).toEqual([
+      FRAME_ERROR_REASON.sessionPinFull,
+      true,
+    ])
+    expect([unlisted.getAttribute("title"), unlisted.hasAttribute("disabled")]).toEqual([
+      FRAME_ERROR_REASON.sessionPinUnlisted,
+      true,
+    ])
   })
 })

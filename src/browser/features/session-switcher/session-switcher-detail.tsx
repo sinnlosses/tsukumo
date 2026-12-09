@@ -30,6 +30,8 @@ type SessionSwitcherDetailProps = {
   readonly face: ReactNode
   /** 短縮IDの行の下に題を1行で出すか。 */
   readonly showTitle: boolean
+  /** 題の行の右に置く操作。 */
+  readonly headAction?: ReactNode
   readonly blocked: boolean
   readonly blockedTitle?: string
   /** ボタンの左に添える一言（キーの印など）。 */
@@ -73,15 +75,18 @@ export function SessionSwitcherDetail(props: SessionSwitcherDetailProps): ReactE
         </Text>
       </div>
       {props.showTitle && (
-        <Text
-          element="p"
-          size="secondary"
-          tone="ink"
-          weight="bold"
-          className={styles["session-switcher-detail-title"]}
-        >
-          {row.heading}
-        </Text>
+        <div className={styles["session-switcher-detail-title-row"]}>
+          <Text
+            element="p"
+            size="secondary"
+            tone="ink"
+            weight="bold"
+            className={styles["session-switcher-detail-title"]}
+          >
+            {row.heading}
+          </Text>
+          {props.headAction}
+        </div>
       )}
       <div className={styles["session-switcher-detail-body"]}>
         <DigestBody digest={digest} characterName={props.characterName} />

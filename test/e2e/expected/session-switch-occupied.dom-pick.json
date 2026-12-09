@@ -5,13 +5,15 @@
       { "tag": "div", "attributes": { "role": "listbox", "aria-label": "セッション" }, "children": [
         { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "aria-disabled": "false", "data-current": "true", "data-occupied": "false" }, "children": ["FA", "入力欄の送信ボタンの位置を架空に直す"] },
         { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "aria-disabled": "true", "data-current": "false", "data-occupied": "true" }, "children": ["7B", "架空の成果の画面に振り返りの口を置きたい", "別のウィンドウで使用中"] },
-        { "tag": "div", "attributes": { "role": "option", "aria-selected": "true", "aria-disabled": "false", "data-occupied": "false" }, "children": ["C3", "/retrospect"] },
+        { "tag": "div", "attributes": { "role": "option", "aria-selected": "true", "aria-disabled": "false", "data-occupied": "false" }, "children": ["5C", "架空の地図の物差しを決める"] },
+        { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "data-occupied": "false" }, "children": ["C3", "/retrospect"] },
         { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "data-occupied": "false" }, "children": ["2D", "（題なし）"] },
+        { "tag": "div", "attributes": { "role": "option", "aria-selected": "false", "data-occupied": "false" }, "children": ["9A", "架空の置き場の案を比べる"] },
         { "tag": "div", "attributes": { "role": "option", "data-occupied": "false" }, "children": ["E1"] },
         { "tag": "div", "attributes": { "role": "option", "data-occupied": "false" }, "children": ["E2"] }
       ] },
-      { "tag": "section", "attributes": { "aria-label": "セッション C3" }, "children": [
-        { "tag": "button", "children": ["C3 に切り替える"] }
+      { "tag": "section", "attributes": { "aria-label": "セッション 5C" }, "children": [
+        { "tag": "button", "children": ["5C に切り替える"] }
       ] }
     ] }
   ]

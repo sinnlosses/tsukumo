@@ -26,6 +26,16 @@
           },
           {
             "viewPort": 7327,
+            "sessionId": "5c100000-0000-4000-8000-000000000007",
+            "lastModified": 1768379400000,
+            "startedAt": 1768371000000,
+            "heading": "架空の地図の物差しを決める",
+            "worktree": "fictional-main",
+            "inCurrentWorktree": true,
+            "pin": { "pinnedAt": 1768186800000, "expiresAt": 1770971400000 }
+          },
+          {
+            "viewPort": 7327,
             "sessionId": "c3a10000-0000-4000-8000-000000000002",
             "lastModified": 1768366920000,
             "startedAt": 1768365000000,
@@ -40,6 +50,16 @@
             "startedAt": 1768219200000,
             "worktree": "fictional-main",
             "inCurrentWorktree": true
+          },
+          {
+            "viewPort": 7327,
+            "sessionId": "9a000000-0000-4000-8000-000000000006",
+            "lastModified": 1766307600000,
+            "startedAt": 1766302800000,
+            "heading": "架空の置き場の案を比べる",
+            "worktree": "fictional-main",
+            "inCurrentWorktree": true,
+            "pin": { "pinnedAt": 1768359600000, "expiresAt": 1768899600000 }
           },
           {
             "viewPort": 7328,

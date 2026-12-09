@@ -15,6 +15,7 @@ import {
 } from "../../../../features/session-switcher/session-switcher-row.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
+import { PinIcon } from "../../../ui/icon/icon.tsx"
 import { Kbd } from "../../../ui/kbd/kbd.tsx"
 import { SearchField } from "../../../ui/search-field/search-field.tsx"
 import { Surface } from "../../../ui/surface/surface.tsx"
@@ -36,6 +37,7 @@ const NEW_SESSION_LABEL = "＋ 新しいセッション"
 const NO_MATCH = "当たるセッションが無い"
 const NO_SESSIONS = "切り替えられるセッションはまだ無い"
 const CURRENT_MARK = "いま"
+const PINNED_MARK = "ピン留め"
 const OCCUPIED_MARK = "別のウィンドウで使用中"
 const THIS_WORKTREE = "この作業ツリー"
 const OTHER_WORKTREES = "ほかの作業ツリー"
@@ -194,6 +196,15 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
                             >
                               {row.heading}
                             </Text>
+                            {row.pin !== undefined && (
+                              <span
+                                role="img"
+                                aria-label={PINNED_MARK}
+                                className={styles["session-switcher-row-pin"]}
+                              >
+                                <PinIcon />
+                              </span>
+                            )}
                             {row.current && (
                               <Text
                                 element="span"

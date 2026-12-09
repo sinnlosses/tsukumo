@@ -98,26 +98,54 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* セッション側。行の頭の丸は印の幅だけ取り、いまの行は大きな差し色の丸、使用中は白抜きの丸にする。 */
+/* セッション側。行の頭の丸は印の幅だけ取り、いまの行は大きな差し色の丸、ピンの行は薄い差し色の丸、使用中は白抜きの丸にする。 */
 .outline-session-group {
   display: flex;
   flex-direction: column;
   gap: var(--stack-tight);
 }
 .outline-session-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-tight);
   padding: var(--stack-tight) var(--gutter-region) 0;
   color: var(--ink-quiet);
   font-size: var(--font-label);
   letter-spacing: 0.1em;
 }
-.outline-session {
+.outline-session-group-icon {
+  display: inline-flex;
+  color: var(--accent);
+}
+/* 行の入れ物。本体のボタンと右端の口（↩・挿す口）を兄弟に並べ、地と選んだ印は入れ物が持つ。 */
+.outline-session-item {
+  position: relative;
   display: flex;
   align-items: center;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-md);
+}
+.outline-session-item:hover {
+  background: var(--surface-accent);
+}
+.outline-session-item:has(> .outline-session[aria-disabled="true"]):hover {
+  background: transparent;
+}
+.outline-session-item[data-selected="true"] {
+  border-left-color: var(--accent);
+  background: var(--surface-accent);
+}
+.outline-session-item:has(> .outline-session-action) {
+  padding-right: var(--inline-control);
+}
+.outline-session {
+  display: flex;
+  flex: 1;
+  align-items: center;
   gap: var(--inline-control);
-  width: 100%;
+  min-width: 0;
   padding: var(--inset-control);
   border: none;
-  border-left: 2px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-quiet);
@@ -126,23 +154,15 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.outline-session:hover {
-  background: var(--surface-accent);
-}
-.outline-session[data-current="true"] {
+.outline-session-item[data-current="true"] .outline-session {
   color: var(--ink);
   font-weight: 600;
 }
-.outline-session[data-selected="true"] {
-  border-left-color: var(--accent);
-  background: var(--surface-accent);
+.outline-session-item[data-selected="true"] .outline-session {
   color: var(--ink);
 }
 .outline-session[aria-disabled="true"] {
   cursor: default;
-}
-.outline-session[aria-disabled="true"]:hover {
-  background: transparent;
 }
 .outline-session-mark {
   display: flex;
@@ -158,7 +178,10 @@
   border-radius: 50%;
   background: var(--ink-quiet);
 }
-.outline-session[data-current="true"] .outline-session-mark::before {
+.outline-session-item[data-pinned="true"] .outline-session-mark::before {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.outline-session-item[data-current="true"] .outline-session-mark::before {
   width: 8px;
   height: 8px;
   background: var(--accent);
@@ -177,6 +200,53 @@
   font-family: var(--font-mono);
   font-size: var(--font-action);
   font-weight: normal;
+}
+.outline-session-expiry {
+  flex: none;
+  color: var(--state-warn);
+  font-size: var(--font-label);
+  font-weight: normal;
+}
+.outline-session-action {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.outline-session-action[data-action="return"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: var(--surface-accent);
+  color: var(--accent);
+}
+.outline-session-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* 挿す口は時刻の位置に重ね、ホバー・フォーカスの間だけ出す。
+   display・visibility で隠すと Tab で届かず :focus-within が効かないので、透明にして押せなくする。 */
+.outline-session-pin-slot {
+  position: absolute;
+  inset-block: 0;
+  right: var(--inline-control);
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.outline-session-item:is(:hover, :focus-within) .outline-session-pin-slot {
+  opacity: 1;
+  pointer-events: auto;
+}
+.outline-session-item:has(.outline-session-pin-slot):is(:hover, :focus-within)
+  .outline-session-time {
+  opacity: 0;
 }
 .outline-session-more {
   display: flex;
@@ -353,6 +423,9 @@
 }
 .session-detail-body.session-detail-body {
   padding: var(--stack-group) var(--gutter-page);
+}
+.session-detail-pin {
+  flex: none;
 }
 .session-detail-face {
   width: 1.25rem;
