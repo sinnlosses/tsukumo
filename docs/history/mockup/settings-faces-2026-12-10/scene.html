@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>設定の4面に共通の形を当てた見本の場面</title>
+<style>
+  /* 色・字の段・余白は src/browser/styles/theme.css のトークン（Astryx の段を解いた値）。差し色は撮った場面のパック（#6fe3cd） */
+  :root {
+    color-scheme: dark;
+    --ground: #191720;
+    --surface: #221f2b;
+    --nav: #1e1b26;
+    --ink: #e8e3ea;
+    --accent: #6fe3cd;
+    --state-warn: #f2b544;
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+    --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+    --rule-control: color-mix(in srgb, var(--surface), var(--ink) 44%);
+    --rule-soft: color-mix(in srgb, var(--surface), var(--ink) 12%);
+    --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 6%);
+    --font-label: 12px;
+    --font-secondary: 12px;
+    --font-subheading: 14px;
+    --font-body: 14px;
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-2xl: 24px;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --font-sans: Figtree, -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, monospace;
+    /* ADR 0124 の論点3 の寸法。操作の列は ↺ の枠を含む */
+    --control-column: 288px;
+    --reset-slot: 28px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: var(--font-body)/1.6 var(--font-sans); -webkit-font-smoothing: antialiased; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 舞台: 今の画面を背景に敷き、ダイアログの位置にだけ見本を重ねる */
+  .stage { position: relative; width: 1400px; height: 900px; background: no-repeat 0 0 / 1400px 900px; }
+  .dlg { position: absolute; left: 261px; top: 150px; width: 878px; height: 599px; display: flex; flex-direction: column;
+         background: var(--surface); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 18px 48px rgb(0 0 0 / 45%); overflow: hidden; }
+  .dlg-head { flex: none; height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid var(--rule-quiet); font-weight: 700; font-size: 14px; }
+  .dlg-head .close { margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; color: var(--ink-soft); }
+  .dlg-main { flex: 1; min-height: 0; display: flex; }
+
+  /* 左のナビ（今のまま） */
+  .nav { flex: none; width: 232px; display: flex; flex-direction: column; padding: 20px 12px 16px; background: var(--nav); border-right: 1px solid var(--rule-quiet); }
+  .search { height: 32px; border: 1px solid var(--rule-control); border-radius: var(--radius-md); padding: 0 10px; display: flex; align-items: center; color: var(--ink-soft); font-size: 13.5px; }
+  .nav-group { display: flex; justify-content: space-between; padding: 0 8px; margin: 18px 0 6px; color: var(--ink-quiet); font-size: 12.5px; }
+  .nav-item { position: relative; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 9px; color: color-mix(in srgb, var(--ink) 66%, transparent); font-size: 13px; margin-bottom: 2px; }
+  .nav-item.on { background: color-mix(in srgb, var(--accent) 14%, var(--nav)); color: var(--ink); font-weight: 700; }
+  .nav-item.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
+  .nav-item.on svg { color: var(--accent); }
+  .nav-item .count { margin-left: auto; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: #10201d; font-size: 12px; font-weight: 700; }
+  .nav-foot { margin-top: auto; padding: 0 12px; color: var(--ink-soft); font-size: 13px; }
+
+  /* 右の面 */
+  .face { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .face-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 32px 24px; scrollbar-width: none; }
+  .face-scroll.more { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+  .foot { flex: none; display: flex; justify-content: flex-end; padding: 14px 32px 16px; }
+  .reset-page { height: 28px; padding: 0 12px; border-radius: 9px; border: 0; background: color-mix(in srgb, var(--ink) 10%, var(--surface)); color: var(--ink-quiet); font: 13px var(--font-sans); }
+  .reset-page.live { color: var(--ink); }
+
+  .title { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; font-size: var(--font-label); color: var(--ink-quiet); }
+  .scope { border: 1px solid var(--rule); color: var(--ink-soft); border-radius: 999px; padding: 0 8px; line-height: 20px; }
+  .path { font-family: var(--font-mono); color: var(--ink-soft); }
+
+  /* 節: 見出しの無い節は面の先頭に1つだけ。見出しのある節は見出しを面の上端に残す */
+  .section { margin-top: var(--space-2xl); }
+  .section.plain { margin-top: var(--space-md); }
+  .group-head { position: sticky; top: -24px; z-index: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-md);
+                padding: 10px 0 8px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+  .group-title { margin: 0; font-size: var(--font-subheading); font-weight: 700; }
+  .group-note { margin: 0; font-size: var(--font-label); color: var(--ink-quiet); }
+
+  /* 行: 左に名前と説明、右に幅を決めた操作の列（操作 ＋ ↺ の枠） */
+  .row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--control-column); gap: 6px var(--space-lg); align-items: center;
+         padding: var(--space-md) var(--space-sm); border-bottom: 1px solid var(--rule-quiet); }
+  .row:last-child { border-bottom: 0; }
+  .row-label { margin: 0; font-size: var(--font-subheading); font-weight: 500; line-height: 1.5; }
+  .row-desc { margin: 2px 0 0; font-size: var(--font-label); color: var(--ink-quiet); line-height: 1.5; text-wrap: pretty; }
+  .ctl { display: grid; grid-template-columns: minmax(0, 1fr) var(--reset-slot); align-items: center; column-gap: var(--space-sm); min-width: 0; }
+  .ctl-main { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .ctl-note { margin: 0; font-size: var(--font-label); color: var(--ink-quiet); line-height: 1.5; }
+  .mark { position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: var(--radius-sm); background: var(--accent); }
+  .reset { width: 28px; height: 28px; display: grid; place-items: center; color: var(--ink-quiet); }
+  .reset svg.i { width: 14px; height: 14px; stroke-width: 1.8; }
+
+  /* 操作: 区切りボタン（SegmentedControl） */
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
+  .seg span { height: 26px; display: flex; align-items: center; padding: 0 11px; border-radius: 7px; color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
+  .seg span.on { background: var(--ground); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
+
+  /* 操作: プルダウン（RunSettingSelect の口。列の幅いっぱい） */
+  .select { width: 100%; height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 12px; border: 1px solid var(--rule-soft); border-radius: var(--radius-md);
+            background: color-mix(in srgb, var(--ground) 60%, var(--surface)); font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .select .v { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .select .chev { margin-left: auto; color: var(--ink-soft); }
+  .select .chev svg.i { width: 14px; height: 14px; }
+  .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+  .bars i { width: 2px; border-radius: 1px; background: var(--ink); }
+  .bars i.dim { background: var(--ink-quiet); }
+
+  /* 操作: 範囲入力と読み出し */
+  .range { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 7rem; align-items: center; gap: var(--space-md); }
+  .track { position: relative; height: 4px; border-radius: 2px; background: var(--rule); }
+  .track b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
+  .track i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--ink-bright, #f7f6f8); box-shadow: 0 1px 3px rgb(0 0 0 / 45%); }
+  .readout { font: 12px var(--font-mono); color: var(--ink-soft); white-space: nowrap; }
+
+  /* 操作: 色見本と16進 */
+  .color { display: flex; align-items: center; gap: var(--space-sm); }
+  .swatch { width: 30px; height: 30px; padding: 4px; border: 1px solid var(--rule); border-radius: var(--radius-md); }
+  .swatch i { display: block; width: 100%; height: 100%; border-radius: var(--radius-sm); }
+  .hex { padding: 4px 12px; border-radius: var(--radius-md); background: var(--ground); font: 12px var(--font-mono); color: var(--ink-soft); }
+
+  /* 見た目の面の頭: テーマの札（今のまま） */
+  .presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); margin-top: var(--space-lg); }
+  .preset { display: grid; gap: var(--space-sm); padding: 12px; border: 1px solid var(--rule); border-radius: var(--radius-lg); font-size: var(--font-label); }
+  .preset.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .preset-sample { display: flex; align-items: center; gap: var(--space-sm); min-height: 40px; padding: var(--space-sm); border-radius: var(--radius-md); white-space: nowrap; }
+  .preset-sample i { padding: 0 var(--space-sm); border-radius: var(--radius-sm); font-style: normal; }
+
+  /* 演出の面の頭: 立ち絵と吹き出しの見本（今のまま。今の画から切り抜いて敷く） */
+  .sample { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: var(--space-lg); margin-top: var(--space-lg); }
+  .portrait { width: 72px; height: 76px; background: url(now-reveal.png) no-repeat -523px -293px / 1400px 900px; }
+  .bubble { padding: 12px 16px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--ink) 16%, var(--surface)); font-size: 13px; }
+  .sample-foot { display: flex; justify-content: space-between; margin-top: var(--space-sm); font-size: var(--font-label); color: var(--ink-soft); }
+  .sample-foot a { color: var(--accent); text-decoration: none; }
+
+  /* 狭い画面（760px 以下）: ナビを上に積み、行は名前の下に操作を全幅で置く */
+  @media (max-width: 760px) {
+    .stage { width: 390px; height: 844px; background-size: 390px 844px; }
+    .dlg { left: 16px; top: 62px; width: 358px; height: 720px; }
+    .dlg-main { flex-direction: column; }
+    .nav { width: auto; max-height: 38%; overflow-y: auto; border-right: 0; border-bottom: 1px solid var(--rule-quiet); padding: 10px 12px; scrollbar-width: none; }
+    .nav-foot { display: none; }
+    .nav > * { flex: none; }
+    .face { min-height: 0; }
+    .face-scroll { padding: 18px 16px; }
+    .foot { padding: 10px 16px 12px; }
+    .group-head { top: -18px; }
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="dlg">
+    <div class="dlg-head"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>設定
+      <span class="close"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+    <div class="dlg-main">
+      <nav class="nav" id="nav"></nav>
+      <section class="face">
+        <div class="face-scroll" id="scroll"></div>
+        <div class="foot" id="foot"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+  // 場面の切り替え: ?face=look|session|reveal|launch&scroll=<px>
+  // 値はすべて架空。行の名前と説明は SETTING_ENTRIES のまま。裏方のモデルの4行だけ、群の注と重なる末尾の「モデル」を外した
+  const params = new URLSearchParams(location.search)
+  const face = params.get("face") ?? "look"
+  const narrow = matchMedia("(max-width: 760px)").matches
+  document.getElementById("stage").style.backgroundImage = `url(${narrow ? `now-${face}-narrow.png` : `now-${face}.png`})`
+
+  const ICON = {
+    palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
+    sliders: '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
+    sparkles: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+    play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
+    workflow: '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    model: '<circle cx="12" cy="12" r="10"/><path d="M12 7v10"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  }
+  const icon = (name, style = "") => `<svg class="i" viewBox="0 0 24 24" style="${style}">${ICON[name]}</svg>`
+  const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
+  const seg = (labels, on) => `<div class="seg" role="radiogroup">${labels.map((label) => `<span class="${label === on ? "on" : ""}">${esc(label)}</span>`).join("")}</div>`
+  const select = (value, lead = "") => `<div class="select">${lead}<span class="v">${esc(value)}</span><span class="chev">${icon("chevron")}</span></div>`
+  const bars = (level) => `<span class="bars">${[4, 6, 9, 12].map((height, index) => `<i class="${index < level ? "" : "dim"}" style="height:${height}px"></i>`).join("")}</span>`
+  const range = (ratio, readout) => `<div class="range"><div class="track"><b style="width:${ratio * 100}%"></b><i style="left:${ratio * 100}%"></i></div><span class="readout">${esc(readout)}</span></div>`
+  const color = (hex) => `<div class="color"><span class="swatch"><i style="background:${hex}"></i></span><span class="hex">${hex}</span></div>`
+
+  // changed は既定と違う行（左の線と ↺）
+  function row(label, desc, control, changed = false) {
+    return `<div class="row">${changed ? '<span class="mark"></span>' : ""}<div><p class="row-label">${esc(label)}</p><p class="row-desc">${esc(desc)}</p></div>
+      <div class="ctl"><div class="ctl-main">${control}</div>${changed ? `<span class="reset">${icon("reset")}</span>` : "<span></span>"}</div></div>`
+  }
+  const plain = (rows) => `<div class="section plain">${rows.join("")}</div>`
+  const group = (title, note, rows) => `<section class="section"><div class="group-head"><h3 class="group-title">${esc(title)}</h3>${note === "" ? "" : `<p class="group-note">${esc(note)}</p>`}</div>${rows.join("")}</section>`
+  const header = (title) => `<h2 class="title">${esc(title)}</h2>
+    <div class="meta"><span class="scope">あなた</span><span>保存先</span><span class="path">~/.tsukumo/state.json</span></div>`
+
+  const FACES = {
+    look: {
+      title: "見た目",
+      changed: 0,
+      body: () => {
+        const themes = [["夜（既定）", "夜", "#191720", "#221f2b", "#e8e3ea", true], ["墨", "墨", "#101012", "#1b1b1f", "#d9d9de"], ["宵", "宵", "#141a26", "#1d2534", "#e2e8f2"], ["行灯", "行灯", "#1d1915", "#2a241e", "#efe6da"]]
+        return `<div class="presets">${themes.map(([name, short, ground, surface, ink, on]) => `<div class="preset${on ? " on" : ""}"><span class="preset-sample" style="background:${ground};color:${ink}"><i style="background:${surface}">領域</i>${short}</span>${name}</div>`).join("")}</div>`
+          + group("カスタムの色", "地・領域・字の3色を 16 進で決める", [
+            row("地の色", "画面のいちばん奥の色", color("#191720")),
+            row("領域の色", "紙・入力欄・パネルの地の色", color("#221f2b")),
+            row("字の色", "本文の字の色。地との差が足りない色は受け取らず、理由を出す", color("#e8e3ea")),
+          ])
+          + group("背景とパネル", "背景の絵とパネルの重なり方", [
+            row("背景の暗さ", "背景の絵に掛ける暗幕。既定の濃さはキャラクターごとに決まっている", range(0.55, "55%（パックの値）")),
+            row("パネルのぼかし", "パネルの後ろの背景をぼかす量", range(0.4, "12px")),
+            row("パネルの濃さ", "パネルの地の不透明さ", range(0.82, "82%")),
+          ])
+      },
+    },
+    session: {
+      title: "新しいセッション",
+      changed: 0,
+      body: () => plain([
+          row("モデル", "新しいセッションで最初に使うモデル。入力欄でセッションごとに変えられる", select("Opus", icon("model"))),
+          row("effort（考える深さ）", "深いほど答えが遅く、使用量も増える", select("Medium", bars(2))),
+          row("許可モード", "ファイルの書き換えやコマンドを、聞いてから行うか自動で判定するか", select("自動判定", icon("shield"))),
+          row("図の既定", "レポートに図を置くか、文を主にするか", seg(["図を置く", "文を主にする"], "図を置く")),
+        ])
+        + group("裏方のモデル", "画面の小さな文を作るモデル。既定のままでよい", [
+          row("おすすめ", "サイドバーの「次のタスク」の理由の文を作る", select("Haiku", icon("model"))),
+          row("迎えの一言", "起動したときにキャラクターが言う一言を作る", select("Haiku", icon("model"))),
+          row("雑談の記憶の整理", "雑談のあらすじと「覚えたこと」をまとめる", select("Sonnet", icon("model"))),
+          row("キャラクターの生成", "キャラクター画面で新しいキャラクターを作る", select("Opus", icon("model"))),
+        ]),
+    },
+    reveal: {
+      title: "演出",
+      changed: 0,
+      body: () => `<div class="sample"><span class="portrait"></span><div class="bubble">読み終わったよ。中身はダミーだけどね。</div></div>
+          <div class="sample-foot"><span>書き上げる速さ「標準」・待ちの一言は2分黙ったら</span><a>見本をもう一度</a></div>`
+        + plain([
+          row("書き上げる速さ", "レポートとセリフを書き上げる演出の速さ", seg(["標準", "速い", "切る"], "標準")),
+          row("動き", "立ち絵や点々の常時の動きを減らすか", seg(["OS の設定に従う", "減らす"], "OS の設定に従う")),
+        ])
+        + group("話しかける間合い", "キャラクターが自分から話しかけるまでの間", [
+          row("待ちの一言", "作業が終わってきみが黙っているとき、次の一手を言うまでの間", seg(["1分", "2分", "5分", "出さない"], "2分")),
+          row("進み具合の催促", "作業が長引いてセリフが途切れたとき、様子を話すよう促すまでの間", seg(["3分", "5分", "10分", "しない"], "5分")),
+        ]),
+    },
+    launch: {
+      title: "タスクの実行",
+      changed: 1,
+      body: () => plain([
+        row("起動するスキル", "タスクの実行で呼ぶスキル。未設定なら「タスク GH-xxxx を進めて」と送る", select("tsukumo-workflow:next-task"), true),
+      ]),
+    },
+  }
+
+  function navHtml() {
+    const items = [["look", "palette", "見た目"], ["session", "sliders", "新しいセッション"], ["reveal", "sparkles", "演出"], ["launch", "play", "タスクの実行"]]
+      .map(([key, name, label]) => `<div class="nav-item${key === face ? " on" : ""}">${icon(name)}${label}${FACES[key].changed > 0 ? `<span class="count">${FACES[key].changed}</span>` : ""}</div>`).join("")
+    return `<div class="search">設定を探す</div>
+      <div class="nav-group"><span>あなた</span><span>全リポジトリ</span></div>${items}
+      <div class="nav-group"><span>このリポジトリ</span><span>task-board</span></div><div class="nav-item">${icon("workflow")}ワークフロー</div>
+      <div class="nav-foot">初回の説明をもう一度出す</div>`
+  }
+
+  const current = FACES[face]
+  document.getElementById("nav").innerHTML = navHtml()
+  document.getElementById("scroll").innerHTML = header(current.title) + current.body()
+  document.getElementById("foot").innerHTML = `<button class="reset-page${current.changed > 0 ? " live" : ""}">このページを既定に戻す（${current.changed}件）</button>`
+  const scroller = document.getElementById("scroll")
+  const scroll = Number(params.get("scroll") ?? "0")
+  if (scroll > 0) scroller.scrollTop = scroll
+  if (scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight) scroller.classList.add("more")
+</script>
+</body>
+</html>
