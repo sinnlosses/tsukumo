@@ -8,6 +8,11 @@
 詳細とつながりのたどり方は見本2枚（`docs/history/mockup/task-board-2026-09-28/` の
 `TASK-1-List.dc.html`・`TASK-2-Jump.dc.html` と同名の `.png`。見本の中のタスクの文言はダミー）。
 中身とふるまいは次の箇条書き、寸法・色・狭い画面の並びは下の「13.12 タスクのモーダル」に置く。
+一覧モードの器はタスクと記憶で共有する: 箱と頭の1行と絞り込みの帯（`BoardDialog`・`BoardFilterBar`。`src/browser/components/ui/board-dialog/board-dialog.tsx`）、
+下の操作の帯（`src/browser/components/ui/action-band/action-band.tsx`）、キーの案内（`src/browser/components/ui/key-hint/key-hint.tsx`）。
+記憶の一覧モードの箱・頭の1行・絞り込みの帯・下の操作の帯の寸法はこの器のもの（13.12）に従い、
+表と本文の欄の幅は記憶の一覧モードが持つ（仕切りは置かない）。
+記憶の一覧モードの中身とふるまいは `docs/architecture/display/sidebar.md`「頭のタブの列と記憶のタブ」。
 
 - **本文の出どころ**: タスクの本文は**一覧の要約と一緒に届ける**（選んだときに取りに行く手続きは作らない）。
   見回りが読んだものから作るので、一覧と本文の新しさがずれず、検索が本文まで引ける。
