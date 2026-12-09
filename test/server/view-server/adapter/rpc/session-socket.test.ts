@@ -330,7 +330,7 @@ describe("attachSessionSocket", () => {
     await clientOver(client).host.openFile({ path: "src/架空.ts" })
 
     expect(started.openedFiles).toEqual(["src/架空.ts"])
-    expect(started.messageFailures).toEqual([expect.any(SyntaxError), expect.any(TypeError)])
+    expect(started.messageFailures).toEqual([])
     client.close()
   })
 

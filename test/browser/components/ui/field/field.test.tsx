@@ -36,7 +36,11 @@ describe("Field", () => {
     renderField(BASE_PROPS)
 
     const input = screen.getByRole("textbox", { name: "ダミーの名札" })
-    const label = typedElement(screen.getByText("ダミーの名札"), HTMLLabelElement, "ダミーの名札")
+    const label = typedElement(
+      screen.getByText("ダミーの名札").closest("label"),
+      HTMLLabelElement,
+      "ダミーの名札",
+    )
     expect(label.htmlFor).toBe("dummy-field")
     expect(label.control).toBe(input)
   })

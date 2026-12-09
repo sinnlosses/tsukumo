@@ -195,8 +195,6 @@ describe("最終レポートの写し", () => {
     const root = container
     expect(root.querySelector('[role="button"]')).not.toBeNull()
     expect(root.querySelector("button")).not.toBeNull()
-    const tooltip = root.querySelector('[role="tooltip"]')?.textContent ?? ""
-    expect(tooltip).not.toBe("")
 
     const copy = parsed(reportExport(root).html)
 
@@ -206,7 +204,7 @@ describe("最終レポートの写し", () => {
     const codes = [...copy.querySelectorAll("code")].map((code) => code.textContent)
     expect(codes).toEqual(expect.arrayContaining(["src/fictional.ts:12"]))
     expect(copy.querySelector("pre")?.textContent).toContain("const 架空 = 1")
-    expect(copy.textContent).toBe(root.textContent?.replace(tooltip, ""))
+    expect(copy.textContent).toBe(root.textContent)
   })
 
   it("畳みは保存したときの開き方の details にし、見出しと中身をそのまま移す", () => {

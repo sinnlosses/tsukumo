@@ -135,8 +135,8 @@ describe("セッションのラベルと切り替え画面", () => {
     }
 
     expect(tag.textContent).toBe("FA")
-    fireEvent.pointerEnter(tag)
-    expect(screen.getByRole("tooltip").textContent).toContain("セッション FA")
+    const description = document.getElementById(tag.getAttribute("aria-describedby") ?? "")
+    expect(description?.textContent).toContain("セッション FA")
   })
 
   it("札で開くと、選んでいるセッションの要約・残り・最後のひとことが右の欄に出る", async () => {

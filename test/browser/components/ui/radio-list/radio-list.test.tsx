@@ -51,7 +51,7 @@ describe("RadioList", () => {
     render(<RadioList label="ダミー" value="b" items={ITEMS} disabled onChange={onChange} />)
 
     expect(screen.getByText("Aの説明")).toBeTruthy()
-    expect(radio(/ダミーA/).disabled).toBe(true)
+    expect(radio(/ダミーA/).getAttribute("aria-disabled")).toBe("true")
     fireEvent.click(radio(/ダミーA/))
     expect(onChange).not.toHaveBeenCalled()
   })
