@@ -32,6 +32,8 @@ export type SessionClaim = {
    * ほかに同じIDがあれば足したIDを外して `occupied` を返す（同時に選んだ2つのウィンドウは、少なくとも一方が相手を見る）。
    */
   readonly reserve: (sessionId: SessionId) => Promise<SessionReservation>
+  /** ほかの tsukumo がそのIDを占有ファイルに書いているか。自分の占有ファイルには書かない。 */
+  readonly isOccupied: (sessionId: SessionId) => Promise<boolean>
   /** 占有ファイルを消す（起こし直しに失敗したとき・閉じるとき）。 */
   readonly withdraw: () => void
 }
@@ -92,6 +94,7 @@ export function createSessionClaim(store: SessionClaimStore): SessionClaim {
       }
       return "occupied"
     },
+    isOccupied: async (sessionId) => (await store.readOthers()).includes(sessionId),
     withdraw: () => {
       launchCount += 1
       hold([])

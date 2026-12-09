@@ -201,6 +201,9 @@ export function createHibernatingDriver(options: {
         (current) => ({ ...current, permissionMode: mode }),
         { kind: "permission-mode-changed", mode },
       ),
+    noteUserTitle: () => {
+      whenAwake((inner) => inner.noteUserTitle(), undefined)
+    },
     ended: () => {
       switch (phase.kind) {
         case "awake":

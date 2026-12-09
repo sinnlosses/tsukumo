@@ -74,6 +74,12 @@ export function sessionProcedure(ports: SessionCommandPorts) {
         errors,
       ),
     ),
+    renameSession: procedure.renameSession.handler(({ input, context, errors }) =>
+      refusedUnlessAccepted(
+        receiveSessionCommand(table.renameSession, input, context.session),
+        errors,
+      ),
+    ),
     reflectAchievement: procedure.reflectAchievement.handler(({ input, context, errors }) =>
       refusedUnlessAccepted(
         receiveSessionCommand(table.reflectAchievement, input, context.session),

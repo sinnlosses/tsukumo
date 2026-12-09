@@ -273,7 +273,7 @@ function SessionSwitcherBody(props: SessionSwitcherProps): ReactElement {
                 className={styles["session-switcher-detail-face"]}
               />
             }
-            showTitle={false}
+            titleRow={{ kind: "hidden" }}
             blocked={switcher.blocked}
             blockedTitle={switcher.blockedTitle}
             onSwitch={switcher.onSwitch}

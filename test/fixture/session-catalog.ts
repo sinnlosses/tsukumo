@@ -29,15 +29,17 @@ export function createMemoryPinStore(
   }
 }
 
-/** ピンを扱わないテストへ渡す口（ピンは無く、日数は既定、transcript はいつも見つかる）。 */
+/** ピンを扱わないテストへ渡す口（ピンは無く、日数は既定、transcript はいつも見つかり、題はいつも書ける）。 */
 export function pinlessCatalogPorts(): {
   readonly readCleanupPeriodDays: () => Promise<unknown>
   readonly transcriptPresence: () => Promise<TranscriptPresence>
   readonly pinStore: SessionPinStore
+  readonly writeTitle: () => Promise<"written" | "failed">
 } {
   return {
     readCleanupPeriodDays: () => Promise.resolve(undefined),
     transcriptPresence: () => Promise.resolve("found"),
     pinStore: createMemoryPinStore(),
+    writeTitle: () => Promise.resolve("written"),
   }
 }

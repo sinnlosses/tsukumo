@@ -1,0 +1,39 @@
+/* 札の詳細の題の行の、題と鉛筆（読むとき）か入力欄（付け直すとき）。
+   行の右に操作が並んでも、縮むのは題と入力欄だけ。鉛筆は題のすぐ右に付く。 */
+.session-title-editor {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+}
+.session-title-editor-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-title-editor-pencil {
+  flex: none;
+}
+/* 入力欄は題と同じ字の段で、行の残りの幅に収める。高さは鉛筆と同じにして、開いても行の高さを変えない。 */
+.session-title-editor-input {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 1.75rem;
+  padding: 0 var(--inline-control);
+  border: 1px solid var(--rule-quiet);
+  border-radius: var(--radius-md);
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--font-secondary);
+  font-weight: 700;
+}
+.session-title-editor-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}

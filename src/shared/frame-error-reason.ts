@@ -24,6 +24,11 @@ export const FRAME_ERROR_REASON = {
   sessionOccupied: "別のウィンドウで使用中のセッションには切り替えられない",
   sessionPinUnlisted: "最初の依頼が終わると挿せる",
   sessionPinFull: "ピンは5件まで。どれかを外すと挿せる",
+  sessionTitleInvalid: "題は改行の無い24字まで（空にはできない）",
+  sessionTitleUnlisted: "一覧に無いセッションには題を付けられない",
+  sessionTitleBusy:
+    "ターン進行中か委譲中、または別のウィンドウで使用中は題を付け直せない（終わると付け直せる）",
+  sessionTitleWriteFailed: "題を書き込めなかった",
   chatModeSwitchDuringTurn:
     "ターン進行中か委譲中は仕事と雑談を切り替えられない（中断するか委譲を止めると切り替えられる）",
   nudgeDuringTurn: "ターン進行中は話しかけてもらえない（返事を待つ）",

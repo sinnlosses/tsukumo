@@ -150,6 +150,11 @@ export const sessionContract = {
    */
   setSessionPin: commandBase.input(z.object({ sessionId: sessionIdSchema, pinned: z.boolean() })),
   /**
+   * 切り替え先の一覧のセッションに、利用者が打った題を付ける。起こし直さない。
+   * 題の検査（`userSessionTitle`）と、いまのセッションのターン中・別のウィンドウで使用中の断りは受け手が持つ。
+   */
+  renameSession: commandBase.input(z.object({ sessionId: sessionIdSchema, title: z.string() })),
+  /**
    * 成果の画面から送る、成果の日記書き。
    * 画面は日付（`YYYY-MM-DD`）だけを送り、依頼文はサーバがその日の成果を数え直して組む。
    * 会話のターン中・答え待ちでも受けるので `meta` では断らない（断るかどうかは受け手の中で見る）。

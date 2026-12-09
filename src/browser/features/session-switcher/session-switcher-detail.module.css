@@ -40,14 +40,6 @@
   align-items: center;
   gap: var(--inline-control);
 }
-.session-switcher-detail-title {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* 要約と最後のひとことは長くなりうるので、ここだけ内側で転がす（ボタンを押し出さない）。 */
 .session-switcher-detail-body {
   display: flex;

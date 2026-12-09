@@ -22,6 +22,7 @@ import {
   readCleanupPeriodDays,
   readRestoredEvents,
   transcriptPresence,
+  writeUserSessionTitle,
 } from "../server/session-driver/adapter/sdk/sdk-session.ts"
 import {
   createSessionClaimFile,
@@ -113,6 +114,8 @@ export function wireSessionLaunch(options: {
     | "reserveSession"
     | "withdrawSessionClaim"
     | "setSessionPin"
+    | "renameSession"
+    | "isSessionOccupied"
   >
   /** このプロセスの占有ファイルを消す（プロセスを閉じるとき）。 */
   readonly releaseSessionClaim: () => void
@@ -204,6 +207,9 @@ export function wireSessionLaunch(options: {
       withdrawSessionClaim: () => sessionClaim.withdraw(),
       setSessionPin: ({ sessionId, pinned, pack, chat }) =>
         sessionCatalog.setPin(sessionId, pinned, sessionTag(pack, chat, viewPort)),
+      renameSession: ({ sessionId, title, pack, chat }) =>
+        sessionCatalog.rename(sessionId, title, sessionTag(pack, chat, viewPort)),
+      isSessionOccupied: (sessionId) => sessionClaim.isOccupied(sessionId),
     },
     releaseSessionClaim: () => sessionClaim.withdraw(),
   }
@@ -224,6 +230,10 @@ function chooseSessionCatalog(
         pinStore: createSessionPinFile((error) =>
           reportFailure({ feature: "session", place: "session-pin" }, error),
         ),
+        writeTitle: (sessionId, title) =>
+          writeUserSessionTitle(sessionId, title, (error) =>
+            reportFailure({ feature: "session", place: "session-title" }, error),
+          ),
         now: context.now,
         cwd: context.cwd,
       })

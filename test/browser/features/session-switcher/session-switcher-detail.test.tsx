@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import type { ReactElement, ReactNode } from "react"
+import type { ComponentProps, ReactElement, ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { SessionSwitcherDetail } from "../../../../src/browser/features/session-switcher/session-switcher-detail.tsx"
@@ -17,6 +17,7 @@ const REMAINING_LABEL = "残り："
 const LOADING = "読み込み中…"
 const UNAVAILABLE = "このセッションの記録は読めなかった"
 const CURRENT_BUTTON = "いま出しているセッション"
+const RENAME_LABEL = "題を付け直す"
 
 function row(patch: Partial<SessionSwitcherRow> = {}): SessionSwitcherRow {
   return {
@@ -34,11 +35,16 @@ function row(patch: Partial<SessionSwitcherRow> = {}): SessionSwitcherRow {
   }
 }
 
+const HIDDEN_TITLE_ROW = { kind: "hidden" } as const
+
+function shownTitleRow(action: ReactNode = null) {
+  return { kind: "shown", action, onRename: () => {} } as const
+}
+
 function renderDetail(
   props: {
     row?: SessionSwitcherRow
-    showTitle?: boolean
-    headAction?: ReactNode
+    titleRow?: ComponentProps<typeof SessionSwitcherDetail>["titleRow"]
     blocked?: boolean
   },
   onSwitch: (sessionId: SessionId) => void = () => {},
@@ -49,8 +55,7 @@ function renderDetail(
       digest={{ kind: "known", requestCount: 3, summary: "架空の要約。" }}
       characterName="架空の名前"
       face={null}
-      showTitle={props.showTitle ?? false}
-      headAction={props.headAction}
+      titleRow={props.titleRow ?? HIDDEN_TITLE_ROW}
       blocked={props.blocked ?? false}
       onSwitch={onSwitch}
     />,
@@ -64,7 +69,7 @@ function Detail(props: { digest: SessionDigestView }): ReactElement {
       digest={props.digest}
       characterName="架空の名前"
       face={null}
-      showTitle={false}
+      titleRow={HIDDEN_TITLE_ROW}
       blocked={false}
       onSwitch={() => {}}
     />
@@ -101,22 +106,27 @@ describe("SessionSwitcherDetail", () => {
     expect(screen.queryByText(LAST_LINE_HEADING)).not.toBeNull()
   })
 
-  it("showTitle が真なら題が出て、偽なら出ない", () => {
-    renderDetail({ showTitle: true })
+  it("題の行が shown なら題と付け直す口が出て、hidden なら題も口も出ない", () => {
+    renderDetail({ titleRow: shownTitleRow() })
     expect(screen.queryByText("架空の昨日の作業")).not.toBeNull()
+    expect(screen.queryByRole("button", { name: RENAME_LABEL })).not.toBeNull()
 
     cleanup()
-    renderDetail({ showTitle: false })
+    renderDetail({ titleRow: HIDDEN_TITLE_ROW })
     expect(screen.queryByText("架空の昨日の作業")).toBeNull()
+    expect(screen.queryByRole("button", { name: RENAME_LABEL })).toBeNull()
   })
 
-  it("headAction を渡すと、題と同じ行に出る", () => {
-    renderDetail({ showTitle: true, headAction: <button type="button">架空の操作</button> })
+  it("題の行の操作は、題と同じ行に出る", () => {
+    renderDetail({ titleRow: shownTitleRow(<button type="button">架空の操作</button>) })
 
-    const title = screen.getByText("架空の昨日の作業")
-    expect(title.parentElement?.contains(screen.getByRole("button", { name: "架空の操作" }))).toBe(
-      true,
-    )
+    const action = screen.getByRole("button", { name: "架空の操作" })
+    let shared = screen.getByText("架空の昨日の作業").parentElement
+    while (shared !== null && !shared.contains(action)) {
+      shared = shared.parentElement
+    }
+    expect(shared?.textContent).not.toContain("架空の要約。")
+    expect(shared?.textContent).not.toContain("7B に切り替える")
   })
 
   it("切り替えるボタンは、そのセッションの ID を渡す", () => {

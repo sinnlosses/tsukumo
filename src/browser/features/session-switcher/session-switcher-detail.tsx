@@ -12,6 +12,7 @@ import { Heading } from "../../components/ui/heading/heading.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import styles from "./session-switcher-detail.module.css"
 import type { SessionSwitcherRow } from "./session-switcher-row.ts"
+import { SessionTitleEditor } from "./session-title-editor.tsx"
 import type { SessionDigestView } from "./use-session-digest.ts"
 
 const SUMMARY_HEADING = "このセッションの要約"
@@ -28,10 +29,8 @@ type SessionSwitcherDetailProps = {
   readonly characterName: string
   /** 名前の前に出すキャラクターの顔。 */
   readonly face: ReactNode
-  /** 短縮IDの行の下に題を1行で出すか。 */
-  readonly showTitle: boolean
-  /** 題の行の右に置く操作。 */
-  readonly headAction?: ReactNode
+  /** 短縮IDの行の下に出す題の行。出すときは題を付け直す口と、右に置く操作を持つ。 */
+  readonly titleRow: SessionTitleRow
   readonly blocked: boolean
   readonly blockedTitle?: string
   /** ボタンの左に添える一言（キーの印など）。 */
@@ -41,8 +40,18 @@ type SessionSwitcherDetailProps = {
   readonly onSwitch: (sessionId: SessionId) => void
 }
 
+type SessionTitleRow =
+  | { readonly kind: "hidden" }
+  | {
+      readonly kind: "shown"
+      readonly action: ReactNode
+      readonly onRename: (title: string) => void
+      /** 付け直せないときだけ理由を持つ。 */
+      readonly renameRefusalTitle?: string
+    }
+
 export function SessionSwitcherDetail(props: SessionSwitcherDetailProps): ReactElement {
-  const { row, digest } = props
+  const { row, digest, titleRow } = props
   const meta =
     digest.kind === "known"
       ? `${row.rangeLabel} · 依頼 ${String(digest.requestCount)}`
@@ -74,18 +83,15 @@ export function SessionSwitcherDetail(props: SessionSwitcherDetailProps): ReactE
           {props.characterName}
         </Text>
       </div>
-      {props.showTitle && (
+      {titleRow.kind === "shown" && (
         <div className={styles["session-switcher-detail-title-row"]}>
-          <Text
-            element="p"
-            size="secondary"
-            tone="ink"
-            weight="bold"
-            className={styles["session-switcher-detail-title"]}
-          >
-            {row.heading}
-          </Text>
-          {props.headAction}
+          <SessionTitleEditor
+            key={row.sessionId}
+            heading={row.heading}
+            onRename={titleRow.onRename}
+            refusalTitle={titleRow.renameRefusalTitle}
+          />
+          {titleRow.action}
         </div>
       )}
       <div className={styles["session-switcher-detail-body"]}>

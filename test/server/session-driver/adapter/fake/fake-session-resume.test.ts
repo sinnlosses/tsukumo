@@ -5,6 +5,7 @@ import {
   readFakeRestoredEvents,
 } from "../../../../../src/server/session-driver/adapter/fake/fake-session-resume.ts"
 import type { FakeSession } from "../../../../../src/server/session-driver/adapter/fake/fake-session.ts"
+import type { SessionChoice } from "../../../../../src/shared/session/session-choice.ts"
 import { bundledFakeSession } from "../../../../fixture/bundled-fake-session.ts"
 import {
   assistantMessage,
@@ -17,6 +18,28 @@ const TAG = "tsukumo:架空のパック@7327"
 const CWD = "/work/fictional-tree"
 const NOW = (): number => 1_000
 
+const SCRIPTED_CHOICES: readonly SessionChoice[] = [
+  {
+    viewPort: 7327,
+    sessionId: checkedSessionId("listed-1"),
+    lastModified: 2_000,
+    startedAt: 1_500,
+    heading: "架空の台本の題1",
+    worktree: "fictional-main",
+    inCurrentWorktree: true,
+  },
+  {
+    viewPort: 7327,
+    sessionId: checkedSessionId("listed-2"),
+    lastModified: 1_000,
+    startedAt: 500,
+    heading: "架空の台本の題2",
+    worktree: "fictional-main",
+    inCurrentWorktree: true,
+    pin: { pinnedAt: 400, expiresAt: 1_000 + 30 * 86_400_000 },
+  },
+]
+
 function session(): FakeSession {
   return {
     opening: [],
@@ -24,6 +47,26 @@ function session(): FakeSession {
       { name: "with-resume", resume: "past-1", steps: [] },
       { name: "without-resume", resume: undefined, steps: [] },
       { name: "dangling-resume", resume: "past-missing", steps: [] },
+      {
+        name: "listed",
+        resume: "past-1",
+        steps: [
+          {
+            afterMs: 0,
+            event: {
+              kind: "sessions-changed",
+              sessions: [],
+              current: checkedSessionId("listed-1"),
+            },
+            waitForAnswer: false,
+          },
+          {
+            afterMs: 0,
+            event: { kind: "sessions-changed", sessions: SCRIPTED_CHOICES },
+            waitForAnswer: false,
+          },
+        ],
+      },
     ],
     pastSessions: [
       {
@@ -94,6 +137,32 @@ describe("createFakeSessionCatalog", () => {
     expect(await catalog.setPin(past, false, TAG)).toEqual({
       kind: "changed",
       choices: [expect.not.objectContaining({ pin: expect.anything() })],
+    })
+  })
+
+  it("場面が一覧を流すなら、続きより先にその最後の一覧を返す", async () => {
+    const choices = await createFakeSessionCatalog(session(), "listed", CWD, NOW).listChoices(TAG)
+
+    expect(choices).toEqual(SCRIPTED_CHOICES)
+  })
+
+  it("題を付けると、その行の見出しだけが変わり、ほかの行とピンは残る", async () => {
+    const catalog = createFakeSessionCatalog(session(), "listed", CWD, NOW)
+
+    expect(await catalog.rename(checkedSessionId("listed-1"), "架空の付けた題", TAG)).toEqual({
+      kind: "renamed",
+      choices: [{ ...SCRIPTED_CHOICES[0], heading: "架空の付けた題" }, SCRIPTED_CHOICES[1]],
+    })
+  })
+
+  it("台本でピンの行を外すと、その行のピンだけが消えて行は残る", async () => {
+    const catalog = createFakeSessionCatalog(session(), "listed", CWD, NOW)
+
+    const change = await catalog.setPin(checkedSessionId("listed-2"), false, TAG)
+
+    expect(change).toEqual({
+      kind: "changed",
+      choices: [SCRIPTED_CHOICES[0], expect.not.objectContaining({ pin: expect.anything() })],
     })
   })
 })

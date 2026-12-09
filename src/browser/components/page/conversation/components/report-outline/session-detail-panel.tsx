@@ -1,5 +1,5 @@
 // 札のセッション側の行を押すと、札の右隣に開く詳細。
-// 中身は切り替え画面の右の欄と同じ部品（`SessionSwitcherDetail`）で、ここでは題とピンの切り替えを足し、足元にキーの印を添える。
+// 中身は切り替え画面の右の欄と同じ部品（`SessionSwitcherDetail`）で、ここでは題を付け直す口とピンの切り替えを足し、足元にキーの印を添える。
 
 import type { ReactElement } from "react"
 
@@ -55,8 +55,12 @@ export function SessionDetailPanel({ detail, pop }: SessionDetailPanelProps): Re
                 className={styles["session-detail-face"]}
               />
             }
-            showTitle={true}
-            headAction={<SessionPinToggle detail={detail} />}
+            titleRow={{
+              kind: "shown",
+              action: <SessionPinToggle detail={detail} />,
+              onRename: detail.onRename,
+              renameRefusalTitle: detail.renameRefusalTitle,
+            }}
             blocked={detail.blocked}
             blockedTitle={detail.blockedTitle}
             className={styles["session-detail-body"]}

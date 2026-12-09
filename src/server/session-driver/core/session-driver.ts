@@ -197,6 +197,8 @@ export type SessionDriver = {
   readonly setEffort: (effort: EffortLevel) => Promise<void>
   /** 許可モードを切り替える。 */
   readonly setPermissionMode: (mode: PermissionMode) => Promise<void>
+  /** 利用者がこのセッションに題を付けたことを伝える。そのあとの Claude の題で上書きしなくなる。 */
+  readonly noteUserTitle: () => void
   /** 会話が終わったか（`session-ended` を流したあと）。終わったあとの依頼は登録しても誰も読まない。 */
   readonly ended: () => boolean
   /** 入力を閉じてセッションを終える。子プロセスも止まる。 */

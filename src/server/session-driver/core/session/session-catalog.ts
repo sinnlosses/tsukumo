@@ -50,6 +50,11 @@ export type SessionCatalog = {
    * 最初に読み終わるまでは待つ。
    */
   readonly setPin: (sessionId: SessionId, pinned: boolean, tag: string) => Promise<SessionPinChange>
+  /**
+   * 利用者が打った題を書き、書けたら一覧の見出しに重ねて同じ一覧を引き直して返す。書けなければ重ねない。
+   * 重ねは、読み直した一覧の行の最終更新が書いた時刻に追いつくまで残す。
+   */
+  readonly rename: (sessionId: SessionId, title: string, tag: string) => Promise<SessionRename>
 }
 
 /** 読み直した一覧を採ったか（`refreshed`）、持っている一覧のままか（`kept`）。 */
@@ -62,6 +67,11 @@ export type SessionMarkNote = "listed" | "known"
 export type SessionPinChange =
   | { readonly kind: "changed"; readonly choices: readonly SessionChoice[] }
   | { readonly kind: "refused"; readonly reason: SessionPinRefusal }
+
+/** 題を書けて引き直した一覧（`renamed`）か、書けなかったか（`failed`）。 */
+export type SessionRename =
+  | { readonly kind: "renamed"; readonly choices: readonly SessionChoice[] }
+  | { readonly kind: "failed" }
 
 /** ピンの保存先。どの口も同期で、失敗しても投げない。 */
 export type SessionPinStore = {
@@ -80,7 +90,8 @@ export type TranscriptPresence = "found" | "missing"
  * `read` は SDK の `listSessions` の結果（外来の値）を返す。投げたら読めなかったものとして扱う。
  * `readCleanupPeriodDays` は SDK の実効の `cleanupPeriodDays`（外来の値）を返す。1 以上の整数でない・投げたら {@link DEFAULT_CLEANUP_PERIOD_DAYS}。
  * `transcriptPresence` は読んだ一覧に無いピンを確かめる口で、`missing` のときだけそのピンを保存先から消す。
- * `now` は印を写すときの `lastModified` と、ピンを挿した時刻に使う。
+ * `writeTitle` は利用者が打った題を transcript に書く口で、失敗は投げずに `failed` で返す。
+ * `now` は印を写すときの `lastModified` と、ピンを挿した時刻・題を書いた時刻に使う。
  * `cwd` はこのプロセスを起こした作業ディレクトリで、SDK の `cwd` と同じ行を「いまの作業ツリー」とする。
  */
 export function createSessionCatalog(options: {
@@ -88,6 +99,7 @@ export function createSessionCatalog(options: {
   readonly readCleanupPeriodDays: () => Promise<unknown>
   readonly transcriptPresence: (sessionId: SessionId) => Promise<TranscriptPresence>
   readonly pinStore: SessionPinStore
+  readonly writeTitle: (sessionId: SessionId, title: string) => Promise<"written" | "failed">
   readonly now: () => number
   readonly cwd: string
 }): SessionCatalog {
@@ -109,6 +121,8 @@ export function createSessionCatalog(options: {
   let marks: ReadonlyMap<SessionId, Marked> = new Map()
   // セッションのID → 挿した時刻。読みを採るたびに保存先から読み直す。
   let pins: ReadonlyMap<SessionId, number> = new Map()
+  // セッションのID → 利用者が付けた題と、書き始めた時刻。
+  let titles: ReadonlyMap<SessionId, { readonly title: string; readonly at: number }> = new Map()
   let refreshCount = 0
 
   const forgetIfVanished = async (sessionId: SessionId): Promise<void> => {
@@ -139,10 +153,12 @@ export function createSessionCatalog(options: {
 
   const choicesOf = (snapshot: CatalogSnapshot, tag: string): readonly SessionChoice[] => {
     const worktree = worktreeNameOf(options.cwd, undefined)
-    const sessions = [...marks.values()].reduce(
-      (listed, marked) => withSessionMark(listed, marked, worktree),
-      snapshot.sessions,
-    )
+    const sessions = [...marks.values()]
+      .reduce((listed, marked) => withSessionMark(listed, marked, worktree), snapshot.sessions)
+      .map((session) => {
+        const titled = titles.get(session.sessionId)
+        return titled === undefined ? session : { ...session, heading: titled.title }
+      })
     return listMarkedSessions(sessions, tag, pins, snapshot.cleanupPeriodDays)
   }
 
@@ -158,6 +174,14 @@ export function createSessionCatalog(options: {
       }
       loaded = Promise.resolve(adopt(reading))
       marks = unreflectedMarks(marks, reading.sessions)
+      titles = new Map(
+        [...titles].filter(
+          ([sessionId, { at }]) =>
+            !reading.sessions.some(
+              (session) => session.sessionId === sessionId && session.lastModified >= at,
+            ),
+        ),
+      )
       return "refreshed"
     },
     noteMarked: async (sessionId, tag) => {
@@ -189,6 +213,14 @@ export function createSessionCatalog(options: {
         pins = withoutKey(pins, sessionId)
       }
       return { kind: "changed", choices: choicesOf(snapshot, tag) }
+    },
+    rename: async (sessionId, title, tag) => {
+      const at = options.now()
+      if ((await options.writeTitle(sessionId, title)) === "failed") {
+        return { kind: "failed" }
+      }
+      titles = new Map(titles).set(sessionId, { title, at })
+      return { kind: "renamed", choices: choicesOf(await loaded, tag) }
     },
   }
 }

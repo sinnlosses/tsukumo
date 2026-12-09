@@ -178,6 +178,8 @@ export function createSessionManager(
         reserveSession: () => Promise.resolve("reserved"),
         withdrawSessionClaim: () => {},
         setSessionPin: () => Promise.resolve({ kind: "changed", choices: [] }),
+        renameSession: () => Promise.resolve({ kind: "renamed", choices: [] }),
+        isSessionOccupied: () => Promise.resolve(false),
       },
       characterPack: {
         editCharacter,

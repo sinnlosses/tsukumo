@@ -100,6 +100,8 @@ async function start(openFileResult = true): Promise<Started> {
         reserveSession: unexpected,
         withdrawSessionClaim: unexpected,
         setSessionPin: unexpected,
+        renameSession: unexpected,
+        isSessionOccupied: unexpected,
       },
       characterPack: {
         editCharacter: unexpected,

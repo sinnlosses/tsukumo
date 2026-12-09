@@ -5,7 +5,10 @@
 
 import { useState } from "react"
 
-import { SESSION_PIN_REFUSAL_REASON } from "../../../../../../../shared/frame-error-reason.ts"
+import {
+  FRAME_ERROR_REASON,
+  SESSION_PIN_REFUSAL_REASON,
+} from "../../../../../../../shared/frame-error-reason.ts"
 import {
   sessionPinAvailability,
   type SessionPinRefusal,
@@ -38,6 +41,9 @@ export type SessionDetailModel = {
   readonly onTogglePin: () => void
   /** 挿せないときだけ理由を持つ。外すのはいつもできる。 */
   readonly pinRefusalTitle?: string
+  readonly onRename: (title: string) => void
+  /** 付け直せないとき（いまの行で、切り替えを断る間）だけ理由を持つ。 */
+  readonly renameRefusalTitle?: string
   readonly onClose: () => void
 }
 
@@ -153,6 +159,13 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
           rowActions.pin(opened.sessionId, opened.pin === undefined)
         },
         ...pinRefusalOf(rowActions.pinAvailability(opened.sessionId)),
+        onRename: (title) => {
+          void dispatchAwaited((client) =>
+            client.session.renameSession({ sessionId: opened.sessionId, title }),
+          )
+        },
+        ...(opened.current &&
+          switching.blocked && { renameRefusalTitle: FRAME_ERROR_REASON.sessionTitleBusy }),
         onClose: () => {
           setDetailOpen(false)
         },

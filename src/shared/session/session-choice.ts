@@ -3,6 +3,7 @@
 // transcript を読まないと出せないもの（依頼の数・要約）は `SessionDigest` の側。
 // `heading` は SDK 自身が作った表示用の題で、`127.0.0.1` のページに出すだけ（ログ・ファイル・外部へは出さない）。
 
+import { clipText } from "../utils/clip-text.ts"
 import type { SessionId } from "./session-id.ts"
 
 /**
@@ -14,7 +15,7 @@ export const MAX_SESSION_CHOICES = 20
 
 /**
  * tsukumo が題を付けるとき（`decideSessionTitle`）に切り詰める文字数。
- * モデルに指示する長さ（`REPORT_FIELD_DESCRIPTIONS` の `title`）も同じ値を指す。
+ * モデルに指示する長さ（`REPORT_FIELD_DESCRIPTIONS` の `title`）と、利用者が付ける題の上限（{@link userSessionTitle}）も同じ値を指す。
  */
 export const MAX_SESSION_HEADING_LENGTH = 24
 
@@ -84,4 +85,22 @@ export function sessionPinAvailability(
   }
   const pinned = choices.filter((choice) => choice.inCurrentWorktree && choice.pin !== undefined)
   return pinned.length >= MAX_SESSION_PINS ? "full" : "pinnable"
+}
+
+export type UserSessionTitle =
+  | { readonly kind: "valid"; readonly title: string }
+  | { readonly kind: "invalid" }
+
+/**
+ * 利用者が打った題を、前後の空白を落として検査する。
+ * 空・改行入り・{@link MAX_SESSION_HEADING_LENGTH} を超えるもの（コードポイントで数える）は `invalid`。
+ */
+export function userSessionTitle(raw: string): UserSessionTitle {
+  const title = raw.trim()
+  if (title === "" || /[\r\n]/u.test(title)) {
+    return { kind: "invalid" }
+  }
+  return clipText(title, MAX_SESSION_HEADING_LENGTH).omittedLength > 0
+    ? { kind: "invalid" }
+    : { kind: "valid", title }
 }

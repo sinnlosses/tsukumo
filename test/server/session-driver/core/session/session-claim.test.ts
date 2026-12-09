@@ -135,6 +135,17 @@ describe("createSessionClaim", () => {
 
     expect(written.at(-1)).toEqual([])
   })
+
+  it("isOccupied はほかの占有ファイルのIDだけを見て、自分の占有ファイルに書かない", async () => {
+    const { store, written } = fakeStore([SESSION_B])
+    const claim = createSessionClaim(store)
+    claim.noteLaunched({ kind: "resume", sessionId: SESSION_A })
+
+    expect(await claim.isOccupied(SESSION_B)).toBe(true)
+    expect(await claim.isOccupied(SESSION_A)).toBe(false)
+    expect(await claim.isOccupied(OTHER_SESSION)).toBe(false)
+    expect(written).toEqual([["session-a"]])
+  })
 })
 
 describe("readSessionClaimRecord", () => {

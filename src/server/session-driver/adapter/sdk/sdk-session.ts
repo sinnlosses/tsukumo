@@ -35,6 +35,7 @@ import {
   decideSessionTitle,
   INITIAL_SESSION_TITLE_STATE,
   noteConversationCleared,
+  noteUserTitle,
   type SessionTitleState,
 } from "../../core/session/session-title.ts"
 import { readInputLedger } from "../input-ledger-file.ts"
@@ -168,6 +169,8 @@ export type SessionTitleWriter = {
    * Claude Code が前のセッションの題を新しいセッションへ書き写すため、次に書くときだけ現在値を tsukumo が最後に書いたものとみなす（{@link noteConversationCleared}）。
    */
   readonly noteConversationCleared: () => void
+  /** 利用者が題を付けたことを伝える。そのあとの Claude の題で上書きしない（{@link noteUserTitle}）。 */
+  readonly noteUserTitle: () => void
 }
 
 /**
@@ -202,6 +205,27 @@ export function createSessionTitleWriter(): SessionTitleWriter {
     noteConversationCleared() {
       state = noteConversationCleared(state)
     },
+    noteUserTitle() {
+      state = noteUserTitle(state)
+    },
+  }
+}
+
+/**
+ * 利用者が打った題を transcript の `customTitle` に書く。投げたら `reportFailure` へ渡して `failed`。
+ * `dir` を渡さない理由は {@link readRestoredEvents} と同じ（一覧には別の worktree のセッションも載る）。
+ */
+export async function writeUserSessionTitle(
+  sessionId: SessionId,
+  title: string,
+  reportFailure: (error: unknown) => void,
+): Promise<"written" | "failed"> {
+  try {
+    await renameSession(sessionId, title)
+    return "written"
+  } catch (error) {
+    reportFailure(error)
+    return "failed"
   }
 }
 

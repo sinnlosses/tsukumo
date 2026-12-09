@@ -76,8 +76,8 @@ export function createDriverRead(
   }
 }
 
-/** 画面から中身を頼まれてよいセッションか（一覧に載ったものか、いま出しているもの）。 */
-function isReadableSession(state: SessionState, sessionId: SessionId): boolean {
+/** 画面から中身を読む・題を付けると頼まれてよいセッションか（一覧に載ったものか、いま出しているもの）。 */
+export function isReadableSession(state: SessionState, sessionId: SessionId): boolean {
   return (
     state.sessions.some((session) => session.sessionId === sessionId) ||
     (state.session.kind !== "starting" && state.session.sessionId === sessionId)

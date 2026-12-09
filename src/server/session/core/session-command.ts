@@ -12,7 +12,9 @@ import {
 import type { ReactionLine } from "../../../shared/recommendation/reaction.ts"
 import { isWelcomeGreetingLine } from "../../../shared/recommendation/welcome-greeting.ts"
 import type { BackgroundModels } from "../../../shared/session/background-model.ts"
+import { restartRefused } from "../../../shared/session/conversation-moment.ts"
 import type { GearPreferenceChange } from "../../../shared/session/gear-preference.ts"
+import { userSessionTitle } from "../../../shared/session/session-choice.ts"
 import {
   BUILTIN_SESSION_DEFAULT,
   type SessionDefault,
@@ -28,11 +30,15 @@ import { buildDiaryWriteRequest, type ReadAchievementDay } from "../../diary/cor
 import type { DiaryWriterSource } from "../../diary/core/diary-writer.ts"
 import type { PromptImageShelf } from "../../session-driver/core/prompt-image-shelf.ts"
 import type { PromptOpening, SessionDriver } from "../../session-driver/core/session-driver.ts"
-import type { SessionPinChange } from "../../session-driver/core/session/session-catalog.ts"
+import type {
+  SessionPinChange,
+  SessionRename,
+} from "../../session-driver/core/session/session-catalog.ts"
 import type { SessionReservation } from "../../session-driver/core/session/session-claim.ts"
 import type { CommandSession } from "./command-session-port.ts"
 import type { CommandReceiver, SessionReceiver } from "./command-session.ts"
 import { ACCEPTED, askDriver, declined, nudge } from "./driver-command.ts"
+import { isReadableSession } from "./session-driver-read.ts"
 
 export type SessionCommandPorts = {
   /** 依頼に添えた画像の原寸の格納先（`prompt` を受けたときに置く。捨てるのはセッションの管理側）。 */
@@ -77,6 +83,15 @@ export type SessionCommandPorts = {
     readonly pack: CharacterPackName
     readonly chat: boolean
   }) => Promise<SessionPinChange>
+  /** そのパック・モードの一覧のセッションに題を書き、引き直した一覧を返す（`SessionCatalog.rename`）。 */
+  readonly renameSession: (request: {
+    readonly sessionId: SessionId
+    readonly title: string
+    readonly pack: CharacterPackName
+    readonly chat: boolean
+  }) => Promise<SessionRename>
+  /** 別のウィンドウがそのセッションを使っているか（`SessionClaim.isOccupied`）。 */
+  readonly isSessionOccupied: (sessionId: SessionId) => Promise<boolean>
 }
 
 /** `session` が受けるコマンドの表（契約 `sessionContract` の手続きごとに1行）。 */
@@ -212,6 +227,10 @@ export function sessionCommands(ports: SessionCommandPorts): SessionCommandTable
       kind: "session",
       receive: (input, session) => setSessionPin(input, session, ports),
     },
+    renameSession: {
+      kind: "session",
+      receive: (input, session) => renameSession(input, session, ports),
+    },
     // 会話のターン中・答え待ちでも受けるので `meta` では断らない。断るかどうかは受け手の中で見る。
     reflectAchievement: {
       kind: "session",
@@ -303,6 +322,52 @@ async function setSessionPin(
   }
   generation.emit({ kind: "sessions-changed", sessions: change.choices })
   return ACCEPTED
+}
+
+/**
+ * 利用者が打った題を書き、書けたら引き直した一覧を `sessions-changed` で流し直す（`current` は持たせない）。
+ * 断るのは、題が通らない・一覧に無い・ターン中か委譲中のいまのセッション・別のウィンドウで使用中のとき。
+ * いまのセッションに付けたら、そのあとの Claude の題で上書きしないよう駆動に伝える。
+ */
+async function renameSession(
+  input: SessionCommandInputs["renameSession"],
+  session: CommandSession,
+  ports: SessionCommandPorts,
+): Promise<DispatchResult> {
+  const { sessionId } = input
+  const title = userSessionTitle(input.title)
+  if (title.kind === "invalid") {
+    return declined(FRAME_ERROR_REASON.sessionTitleInvalid)
+  }
+  const state = session.state()
+  if (state.character === undefined || !isReadableSession(state, sessionId)) {
+    return declined(FRAME_ERROR_REASON.sessionTitleUnlisted)
+  }
+  const generation = session.generation()
+  const current = state.session.kind !== "starting" && state.session.sessionId === sessionId
+  const driver = current ? session.driver() : undefined
+  const busy = current ? restartRefused(state) : await ports.isSessionOccupied(sessionId)
+  if (busy) {
+    return declined(FRAME_ERROR_REASON.sessionTitleBusy)
+  }
+  const renamed = await ports.renameSession({
+    sessionId,
+    title: title.title,
+    pack: state.character.pack,
+    chat: state.chatMode,
+  })
+  if (renamed.kind === "failed") {
+    return { kind: "failed", reason: FRAME_ERROR_REASON.sessionTitleWriteFailed }
+  }
+  const noted =
+    driver === undefined
+      ? ACCEPTED
+      : await askDriver(driver, (started) => {
+          started.noteUserTitle()
+          return ACCEPTED
+        })
+  generation.emit({ kind: "sessions-changed", sessions: renamed.choices })
+  return noted
 }
 
 /** 駆動へ1件頼む行（駆動が起き上がるのを待ってから `ask` を呼ぶ）。 */

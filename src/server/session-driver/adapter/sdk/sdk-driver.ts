@@ -350,6 +350,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
       await session.setPermissionMode(mode)
       options.onEvent({ kind: "permission-mode-changed", mode })
     },
+    noteUserTitle: titleWriter.noteUserTitle,
     ended: ending.ended,
     close: () => {
       progressNudge.close()

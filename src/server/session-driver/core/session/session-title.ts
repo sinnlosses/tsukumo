@@ -32,6 +32,14 @@ export function noteConversationCleared(state: SessionTitleState): SessionTitleS
   return { ...state, adoptCurrentTitleNext: true }
 }
 
+/**
+ * 利用者が題を付けたことを状態へ持ち越す。
+ * 最後に書いた題も `/clear` の合図も捨て、次の {@link decideSessionTitle} が現在値を利用者の題とみなすようにする。
+ */
+export function noteUserTitle(_state: SessionTitleState): SessionTitleState {
+  return INITIAL_SESSION_TITLE_STATE
+}
+
 /** {@link decideSessionTitle} の判断。 */
 export type SessionTitleAction =
   | { readonly kind: "write"; readonly title: string }

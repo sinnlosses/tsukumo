@@ -18,6 +18,7 @@ const SWALLOWED_FAILURE_PLACES = {
     "event-handler",
     "session-claim",
     "session-pin",
+    "session-title",
     "ask-guard-failed",
     "ask-guard-timed-out",
     "ask-guard-not-started",

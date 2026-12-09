@@ -270,6 +270,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
       options.onEvent({ kind: "permission-mode-changed", mode })
       return Promise.resolve()
     },
+    noteUserTitle: () => {},
     ended: () => ended,
     close: () => {
       closed = true

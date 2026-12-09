@@ -78,6 +78,7 @@ export function createStubDriver(): StubDriver {
         calls.push(`setPermissionMode:${mode}`)
         return Promise.resolve()
       },
+      noteUserTitle: () => calls.push("noteUserTitle"),
       ended: () => stub.ended,
       close: () => calls.push("close"),
       hibernate: (carry: HibernationCarry) =>

@@ -539,6 +539,7 @@ function pinCatalog(options: {
       readCleanupPeriodDays: options.readCleanupPeriodDays ?? (() => Promise.resolve(DEFAULT_DAYS)),
       transcriptPresence: options.transcriptPresence ?? (() => Promise.resolve("found")),
       pinStore: store,
+      writeTitle: () => Promise.resolve("written"),
       now: () => 1_000,
       cwd: CWD,
     }),
@@ -659,6 +660,7 @@ describe("createSessionCatalog のピン", () => {
         return Promise.resolve("missing")
       },
       pinStore: store,
+      writeTitle: () => Promise.resolve("written"),
       now: () => 1_000,
       cwd: CWD,
     })
@@ -724,6 +726,7 @@ describe("createSessionCatalog の setPin", () => {
       readCleanupPeriodDays: () => Promise.resolve(DEFAULT_DAYS),
       transcriptPresence: () => Promise.resolve("found"),
       pinStore: store,
+      writeTitle: () => Promise.resolve("written"),
       now: () => now,
       cwd: CWD,
     })
@@ -828,5 +831,85 @@ describe("createSessionCatalog の noteMarked", () => {
     expect(await catalog.noteMarked(checkedSessionId("s-new"), TAG)).toBe("known")
     expect(await catalog.noteMarked(checkedSessionId("s-read"), TAG)).toBe("known")
     expect(await catalog.noteMarked(checkedSessionId("s-other"), "架空の読めない印")).toBe("known")
+  })
+})
+
+describe("createSessionCatalog の rename", () => {
+  function renameCatalog(
+    reads: readonly (() => Promise<unknown>)[],
+    writeTitle: () => Promise<"written" | "failed">,
+  ) {
+    const written: string[] = []
+    const catalog = createSessionCatalog({
+      read: scriptedRead(reads).read,
+      now: () => 3_000,
+      cwd: CWD,
+      ...pinlessCatalogPorts(),
+      writeTitle: (sessionId, title) => {
+        written.push(`${sessionId}:${title}`)
+        return writeTitle()
+      },
+    })
+    return { catalog, written }
+  }
+
+  const READ = () =>
+    Promise.resolve([
+      sessionRecord({ sessionId: "s-a", lastModified: 2_000, tag: TAG }),
+      sessionRecord({ sessionId: "s-b", lastModified: 1_000, tag: TAG }),
+    ])
+
+  it("書けたら、その行の見出しを付けた題にした一覧を返し、ほかの行は変えない", async () => {
+    const { catalog, written } = renameCatalog([READ], () => Promise.resolve("written"))
+
+    expect(await catalog.rename(checkedSessionId("s-b"), "架空の付けた題", TAG)).toEqual({
+      kind: "renamed",
+      choices: [choiceOf("s-a", 2_000), choiceOf("s-b", 1_000, { heading: "架空の付けた題" })],
+    })
+    expect(written).toEqual(["s-b:架空の付けた題"])
+    expect((await catalog.listChoices(TAG))[1]?.heading).toBe("架空の付けた題")
+  })
+
+  it("書けなければ見出しを重ねずに failed", async () => {
+    const { catalog } = renameCatalog([READ], () => Promise.resolve("failed"))
+
+    expect(await catalog.rename(checkedSessionId("s-b"), "架空の付けた題", TAG)).toEqual({
+      kind: "failed",
+    })
+    expect((await catalog.listChoices(TAG))[1]?.heading).toBe("架空のセッション")
+  })
+
+  it("読み直した行の最終更新が書いた時刻より古いうちは付けた題を重ね、追いついたら SDK の見出しを出す", async () => {
+    const { catalog } = renameCatalog(
+      [
+        READ,
+        () =>
+          Promise.resolve([
+            sessionRecord({
+              sessionId: "s-b",
+              lastModified: 2_999,
+              summary: "架空の古い読み",
+              tag: TAG,
+            }),
+          ]),
+        () =>
+          Promise.resolve([
+            sessionRecord({
+              sessionId: "s-b",
+              lastModified: 3_000,
+              summary: "架空の SDK の題",
+              tag: TAG,
+            }),
+          ]),
+      ],
+      () => Promise.resolve("written"),
+    )
+    await catalog.rename(checkedSessionId("s-b"), "架空の付けた題", TAG)
+
+    await catalog.refresh()
+    expect((await catalog.listChoices(TAG))[0]?.heading).toBe("架空の付けた題")
+
+    await catalog.refresh()
+    expect((await catalog.listChoices(TAG))[0]?.heading).toBe("架空の SDK の題")
   })
 })

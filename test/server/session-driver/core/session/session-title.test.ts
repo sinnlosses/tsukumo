@@ -5,6 +5,7 @@ import {
   decideSessionTitle,
   INITIAL_SESSION_TITLE_STATE,
   noteConversationCleared,
+  noteUserTitle,
   type SessionTitleState,
 } from "../../../../../src/server/session-driver/core/session/session-title.ts"
 import { MAX_SESSION_HEADING_LENGTH } from "../../../../../src/shared/session/session-choice.ts"
@@ -80,6 +81,24 @@ describe("decideSessionTitle", () => {
     const truncated = "あ".repeat(MAX_SESSION_HEADING_LENGTH)
 
     const action = decideSessionTitle(INITIAL_SESSION_TITLE_STATE, long, truncated)
+
+    expect(action).toEqual({ kind: "skip" })
+  })
+
+  it("利用者が題を付けたあとは、Claude が最後に書いた題と同じ文字列でも上書きしない", () => {
+    const state = noteUserTitle({ lastWritten: "架空の題A", adoptCurrentTitleNext: false })
+
+    const action = decideSessionTitle(state, "架空の題B", "架空の題A")
+
+    expect(action).toEqual({ kind: "skip" })
+  })
+
+  it("`/clear` の合図のあとに利用者が題を付けたら、合図を使わずに上書きしない", () => {
+    const state = noteUserTitle(
+      noteConversationCleared({ lastWritten: "架空の題A", adoptCurrentTitleNext: false }),
+    )
+
+    const action = decideSessionTitle(state, "架空の題B", "利用者の架空の題")
 
     expect(action).toEqual({ kind: "skip" })
   })

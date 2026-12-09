@@ -1,6 +1,8 @@
 // 疑似セッションの続き。名指しの場面が持つ過去の transcript を、続きとして探す・組み直す。
 // transcript は疑似セッションに手書きした架空のメッセージ列で、組み直しは本物と同じ変換を通る。
 
+import { omit } from "remeda"
+
 import type { Expression } from "../../../../shared/character-pack/expression.ts"
 import {
   type SessionChoice,
@@ -21,9 +23,9 @@ import { toRestoredEvents } from "../../core/session/session-restore.ts"
 import type { FakeSession } from "./fake-session.ts"
 
 /**
- * 名指しの場面が `resume` に過去の transcript を指しているときだけ、それを切り替え先の1件に出す一覧。
- * 印の目印（ポート）は渡された印のものを使い、行は起こした作業ディレクトリ `cwd` のいまの作業ツリーの行にする。
- * ピンは保存先に書かずメモリだけに持つ（利用者の本物のピンに触れない）。`now` は挿した時刻に使う。
+ * 名指しの場面が流す最後の `sessions-changed` の行を土台にした一覧。
+ * 流さない場面では、`resume` に過去の transcript を指しているときだけそれを1件に出す（目印は渡された印のもの、行は `cwd` のいまの作業ツリーの行）。
+ * ピンと題は保存先にも transcript にも書かずメモリだけに持つ（利用者の本物のピンと transcript に触れない）。`now` は挿した時刻に使う。
  */
 export function createFakeSessionCatalog(
   session: FakeSession,
@@ -31,34 +33,51 @@ export function createFakeSessionCatalog(
   cwd: string,
   now: () => number,
 ): SessionCatalog {
-  const resume = session.turns.find((candidate) => candidate.name === scene)?.resume
-  const sessionId = session.pastSessions.find((past) => past.sessionId === resume)?.sessionId
+  const named = session.turns.find((candidate) => candidate.name === scene)
+  const scripted = named?.steps
+    .flatMap((step) => (step.event.kind === "sessions-changed" ? [step.event.sessions] : []))
+    .at(-1)
+  const sessionId = session.pastSessions.find((past) => past.sessionId === named?.resume)?.sessionId
   const worktree = worktreeNameOf(cwd, undefined)
-  let pins: ReadonlyMap<SessionId, number> = new Map()
-  const choicesOf = (tag: string): readonly SessionChoice[] => {
+  let pins: ReadonlyMap<SessionId, number> = new Map(
+    (scripted ?? []).flatMap((choice): readonly (readonly [SessionId, number])[] =>
+      choice.pin === undefined ? [] : [[choice.sessionId, choice.pin.pinnedAt]],
+    ),
+  )
+  let titles: ReadonlyMap<SessionId, string> = new Map()
+  const baseOf = (tag: string): readonly SessionChoice[] => {
+    if (scripted !== undefined) {
+      return scripted
+    }
     const viewPort = readSessionMark(tag)?.viewPort
-    if (sessionId === undefined || viewPort === undefined || worktree === undefined) {
-      return []
-    }
-    const choice: SessionChoice = {
-      viewPort,
-      sessionId,
-      lastModified: 0,
-      startedAt: 0,
-      heading: undefined,
-      worktree,
-      inCurrentWorktree: true,
-    }
-    const pinnedAt = pins.get(sessionId)
-    return [
-      pinnedAt === undefined
-        ? choice
-        : {
-            ...choice,
-            pin: sessionPinOf(pinnedAt, choice.lastModified, DEFAULT_CLEANUP_PERIOD_DAYS),
+    return sessionId === undefined || viewPort === undefined || worktree === undefined
+      ? []
+      : [
+          {
+            viewPort,
+            sessionId,
+            lastModified: 0,
+            startedAt: 0,
+            heading: undefined,
+            worktree,
+            inCurrentWorktree: true,
           },
-    ]
+        ]
   }
+  const choicesOf = (tag: string): readonly SessionChoice[] =>
+    baseOf(tag).map((choice) => {
+      const titled = {
+        ...omit(choice, ["pin"]),
+        heading: titles.get(choice.sessionId) ?? choice.heading,
+      }
+      const pinnedAt = pins.get(choice.sessionId)
+      return pinnedAt === undefined
+        ? titled
+        : {
+            ...titled,
+            pin: sessionPinOf(pinnedAt, choice.lastModified, DEFAULT_CLEANUP_PERIOD_DAYS),
+          }
+    })
   const setPin = (target: SessionId, pinned: boolean, tag: string): SessionPinChange => {
     if (!pinned) {
       pins = new Map([...pins].filter(([candidate]) => candidate !== target))
@@ -78,6 +97,10 @@ export function createFakeSessionCatalog(
     refresh: () => Promise.resolve("kept"),
     noteMarked: () => Promise.resolve("known"),
     setPin: (target, pinned, tag) => Promise.resolve(setPin(target, pinned, tag)),
+    rename: (target, title, tag) => {
+      titles = new Map(titles).set(target, title)
+      return Promise.resolve({ kind: "renamed", choices: choicesOf(tag) })
+    },
   }
 }
 

@@ -8,12 +8,12 @@ import { expect, test } from "./room-fixture.ts"
 export const WATCHED_REGIONS = "every"
 
 // 流れ: セッションの切り替え（セッションのラベルで開き、↓ と Enter で起こし直す。別のウィンドウで使用中の行は選べず、開いた直後の選びと ↑↓ が飛ばす。
-//   左の札のセッション側の行で詳細が開閉し、ボタンで切り替わる。ピンの行の ↩ では詳細を経ずに切り替わる。⌘K のパレットと ⌘J からも開き、Ctrl+K では開かず、`/` で入力欄へ移る）
+//   左の札のセッション側の行で詳細が開閉し、ボタンで切り替わる。詳細の鉛筆で題を付け直すと札と詳細の見出しが変わる。ピンの行の ↩ では詳細を経ずに切り替わる。⌘K のパレットと ⌘J からも開き、Ctrl+K では開かず、`/` で入力欄へ移る）
 // 場面: `session-list`（作り物の一覧を `sessions-changed` で流す。別の作業ツリーの行とピンの行を含む）。
 //   使用中の行の場面は `session-switch-occupied`、占有ファイルを置く足場は `ScenarioRoom.home`
 // 残す理由: 流れ（4.8）。往復（起こし直しと、ほかのプロセスが書いた占有ファイルを手続き `sessionClaim.occupied` 越しに読むこと）
 //
-// fake driver は claude を起こさないので切り替え先の一覧を持たない。
+// fake driver は claude を起こさないので、切り替え先の一覧は場面の台本の行をメモリに持つ（題とピンもメモリだけ）。
 // 一覧が届くのを待ってから札を押す（場面が流れ終わるのを時間で待たない）。
 
 /** 撮るときの経過（凍らせた瞬間から）。 */
@@ -24,6 +24,9 @@ const SESSION_TAG = /セッション FA。押すとセッションを切り替�
 
 /** 場面 `session-list` の2行目（7B）のセッションのID。 */
 const OCCUPIED_SESSION_ID = "7b3f0000-0000-4000-8000-000000000001"
+
+/** 場面 `session-list` の2行目（7B）の見出し。題を付け直す相手。 */
+const RENAMED_HEADING = "架空の成果の画面に振り返りの口を置きたい"
 
 test.describe("セッションの切り替え", () => {
   test("札で開き、↓ で選んで Enter で切り替えると switchSession が流れて起こし直す", async ({
@@ -42,7 +45,7 @@ test.describe("セッションの切り替え", () => {
     await search.waitFor()
     await search.press("ArrowDown")
     await search.press("Enter")
-    // 起こし直した代が流す一覧（fake driver なので空）を待つ。
+    // 起こし直した代が流す一覧を待つ。
     await room.waitForEvent("sessions-changed", 2)
     expect(await room.page.getByRole("dialog", { name: "セッションを切り替える" }).count()).toBe(0)
     await room.settleAndMatchPickedWithMessages(ELAPSED_MS)
@@ -163,6 +166,44 @@ test.describe("セッションの切り替え", () => {
       "aria-selected",
       "false",
     )
+  })
+
+  test("左の札の詳細の鉛筆で題を付け直すと、入力中の Esc では詳細が閉じず、Enter で札と詳細の見出しが変わる", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "session-switch-outline-rename",
+      scene: "session-list",
+      viewport: "wide",
+      domRoots: ["session-switcher"],
+    })
+    await room.waitForEvent("sessions-changed")
+    const outline = room.page.getByRole("navigation", { name: "やり取り" })
+    await outline.getByRole("tab", { name: /セッション/u }).click()
+    const detail = room.page.locator("[data-session-detail]")
+    const row = outline.locator("button[data-session-row]", { hasText: RENAMED_HEADING })
+    await row.click()
+    await expect(detail).toBeVisible()
+
+    const pencil = detail.getByRole("button", { name: "題を付け直す" })
+    const input = detail.getByRole("textbox", { name: "セッションの題" })
+    await pencil.click()
+    await expect(input).toBeFocused()
+    await input.press("Escape")
+    await expect(input).toBeHidden()
+    await expect(detail).toBeVisible()
+    await expect(pencil).toBeFocused()
+
+    await pencil.click()
+    await input.fill("架空の付け直した題")
+    await input.press("Enter")
+    await room.waitForEvent("sessions-changed", 2)
+    await expect(detail.getByText("架空の付け直した題")).toBeVisible()
+    await expect(
+      outline.locator("button[data-session-row]", { hasText: "架空の付け直した題" }),
+    ).toBeVisible()
+    await expect(outline.getByText(RENAMED_HEADING)).toHaveCount(0)
+    await expect(outline.getByText("入力欄の送信ボタンの位置を架空に直す")).toBeVisible()
   })
 
   test("左の札のピンの行の ↩ を押すと、詳細を開かずに1手で切り替わり、札は「やり取り」へ戻る", async ({

@@ -52,6 +52,16 @@
   （`docs/architecture/adr/0122-session-pin-expiry-and-custom-title.md`）
 - **避ける言い方**: ブックマーク・お気に入り（ブラウザの機能と紛れる）、固定（列の幅の固定と紛れる）
 
+### セッションの題
+
+- **英語識別子**: `renameSession`（利用者が付ける手続きと、SDK の書き込みの口。検査は `userSessionTitle`）
+- **定義**: transcript の `customTitle`。利用者が付けた題も Claude が `report` の `title` で付けた題も同じ欄に入り、
+  一覧の見出しの最初の出どころになる
+- **注記**: 上限は `MAX_SESSION_HEADING_LENGTH`（24字）。利用者は札の詳細の題の行で付ける。
+  自動の題へ戻す操作は無い（SDK に題を消す口が無く、自動の題も同じ欄に書く）。
+  利用者が付けた題は、そのあとの Claude の題で上書きしない（`docs/architecture/adr/0122-session-pin-expiry-and-custom-title.md`）
+- **避ける言い方**: 名前（部屋の名前と紛れる）、タイトル
+
 ### 裏方のモデル
 
 - **英語識別子**: `BackgroundModels`（役は `BackgroundModelRole`、同梱の既定は `BUILTIN_BACKGROUND_MODELS`、イベントは `background-models-changed`、コマンドは `setBackgroundModels`）

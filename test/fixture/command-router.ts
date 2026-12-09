@@ -3,7 +3,10 @@
 import type { DispatchResult } from "../../src/server/core/command-receiver.ts"
 import type { DiaryWriterSource } from "../../src/server/diary/core/diary-writer.ts"
 import { createPromptImageShelf } from "../../src/server/session-driver/core/prompt-image-shelf.ts"
-import type { SessionPinChange } from "../../src/server/session-driver/core/session/session-catalog.ts"
+import type {
+  SessionPinChange,
+  SessionRename,
+} from "../../src/server/session-driver/core/session/session-catalog.ts"
 import type {
   CommandSession,
   SessionLaunchRequest,
@@ -125,6 +128,9 @@ export function createRecordingPorts(
   /** ピンの口へ頼まれたこと（頼まれた順）と、口が返す結果。 */
   const pinRequests: Parameters<SessionCommandPorts["setSessionPin"]>[0][] = []
   let pinChange: SessionPinChange = { kind: "changed", choices: [] }
+  /** 題の口へ頼まれたこと（頼まれた順）と、口が返す結果。 */
+  const renameRequests: Parameters<SessionCommandPorts["renameSession"]>[0][] = []
+  let rename: SessionRename = { kind: "renamed", choices: [] }
   /** 見直しの走りへの頼み（頼まれた順）。走りは止められるまで「走っている」ままにする。 */
   const usageReviewCalls: string[] = []
   let usageReviewRunning = false
@@ -172,6 +178,11 @@ export function createRecordingPorts(
         pinRequests.push(request)
         return Promise.resolve(pinChange)
       },
+      renameSession: (request) => {
+        renameRequests.push(request)
+        return Promise.resolve(rename)
+      },
+      isSessionOccupied: (sessionId) => Promise.resolve(occupiedElsewhere.has(sessionId)),
     },
     characterPack: {
       editCharacter: (edit) => {
@@ -269,6 +280,10 @@ export function createRecordingPorts(
     pinRequests,
     answerPinWith: (change: SessionPinChange) => {
       pinChange = change
+    },
+    renameRequests,
+    answerRenameWith: (result: SessionRename) => {
+      rename = result
     },
     usageReviewCalls,
   }

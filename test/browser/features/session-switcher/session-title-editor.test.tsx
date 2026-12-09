@@ -1,0 +1,135 @@
+import { fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+
+import { NO_HEADING_LABEL } from "../../../../src/browser/features/session-switcher/session-switcher-row.ts"
+import { SessionTitleEditor } from "../../../../src/browser/features/session-switcher/session-title-editor.tsx"
+
+const RENAME_LABEL = "題を付け直す"
+const INPUT_LABEL = "セッションの題"
+const HEADING = "架空の昨日の作業"
+
+function renderEditor(props: { heading?: string; refusalTitle?: string } = {}) {
+  const onRename = vi.fn<(title: string) => void>()
+  const onParentKeyDown = vi.fn<(key: string) => void>()
+  render(
+    <div
+      role="presentation"
+      onKeyDown={(event) => {
+        onParentKeyDown(event.key)
+      }}
+    >
+      <SessionTitleEditor
+        heading={props.heading ?? HEADING}
+        onRename={onRename}
+        refusalTitle={props.refusalTitle}
+      />
+    </div>,
+  )
+  return { onRename, onParentKeyDown }
+}
+
+function openInput(): HTMLInputElement {
+  fireEvent.click(screen.getByRole("button", { name: RENAME_LABEL }))
+  const input = screen.getByRole("textbox", { name: INPUT_LABEL })
+  if (!(input instanceof HTMLInputElement)) {
+    throw new Error("入力欄が input でない")
+  }
+  return input
+}
+
+function type(input: HTMLInputElement, value: string): void {
+  fireEvent.change(input, { target: { value } })
+}
+
+describe("SessionTitleEditor", () => {
+  it("鉛筆を押すと、題を初期値にした 24字までの入力欄になる", () => {
+    renderEditor()
+
+    const input = openInput()
+
+    expect(input.value).toBe(HEADING)
+    expect(input.maxLength).toBe(24)
+    expect(screen.queryByText(HEADING)).toBeNull()
+  })
+
+  it("題の無い行は、空の入力欄で始まる", () => {
+    renderEditor({ heading: NO_HEADING_LABEL })
+
+    expect(openInput().value).toBe("")
+  })
+
+  it("Enter で前後の空白を落とした題を渡し、読むだけの行へ戻って鉛筆にフォーカスを返す", () => {
+    const { onRename } = renderEditor()
+    const input = openInput()
+    type(input, "  架空の付け直した題 ")
+
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    expect(onRename).toHaveBeenCalledExactlyOnceWith("架空の付け直した題")
+    expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: RENAME_LABEL }))
+  })
+
+  it.each([
+    ["Esc", (input: HTMLInputElement) => fireEvent.keyDown(input, { key: "Escape" })],
+    ["外へ出た", (input: HTMLInputElement) => fireEvent.blur(input)],
+  ])("%s ときは打った題を渡さずに閉じる", (_label, leave) => {
+    const { onRename } = renderEditor()
+    const input = openInput()
+    type(input, "架空の付け直した題")
+
+    leave(input)
+
+    expect(onRename).not.toHaveBeenCalled()
+    expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).toBeNull()
+  })
+
+  it.each([
+    ["空白だけ", "   "],
+    ["元の題と同じ", ` ${HEADING} `],
+  ])("%s の題は Enter でも渡さずに閉じる", (_label, value) => {
+    const { onRename } = renderEditor()
+    const input = openInput()
+    type(input, value)
+
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    expect(onRename).not.toHaveBeenCalled()
+    expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).toBeNull()
+  })
+
+  it("変換中の Enter と Esc では渡さず、入力欄のまま", () => {
+    const { onRename } = renderEditor()
+    const input = openInput()
+    type(input, "架空の題")
+
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true })
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true })
+
+    expect(onRename).not.toHaveBeenCalled()
+    expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).not.toBeNull()
+  })
+
+  it("入力欄の Esc・Enter・↑↓ は親の keydown へ届かず、ほかのキーは届く", () => {
+    const { onParentKeyDown } = renderEditor()
+    const input = openInput()
+
+    fireEvent.keyDown(input, { key: "ArrowUp" })
+    fireEvent.keyDown(input, { key: "ArrowDown" })
+    fireEvent.keyDown(input, { key: "a" })
+    fireEvent.keyDown(input, { key: "Escape" })
+
+    expect(onParentKeyDown.mock.calls).toEqual([["a"]])
+  })
+
+  it("理由があると鉛筆は押せず、理由を title に出す", () => {
+    renderEditor({ refusalTitle: "架空の断る理由" })
+
+    const pencil = screen.getByRole("button", { name: RENAME_LABEL })
+    fireEvent.click(pencil)
+
+    expect(pencil.getAttribute("aria-disabled")).toBe("true")
+    expect(pencil.getAttribute("title")).toBe("架空の断る理由")
+    expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).toBeNull()
+  })
+})
