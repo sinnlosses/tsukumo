@@ -526,6 +526,18 @@
       "files": ["src/**", "scripts/**"],
       "excludeFiles": ["**/*.test.ts", "**/*.test.tsx", "**/*.d.ts"],
       "rules": { "tsukumo/function-order": "error" }
+    },
+    {
+      "files": ["src/**", "test/**", "scripts/**"],
+      "rules": {
+        "tsukumo/comment-source-file-name": "error",
+        "tsukumo/comment-numbered-section": "error",
+        "tsukumo/comment-link-in-line": "error",
+        "tsukumo/comment-emphasis": "error",
+        "tsukumo/comment-caller-list": "error",
+        "tsukumo/comment-jsdoc-opening": "error",
+        "tsukumo/comment-link-target": "error"
+      }
     }
   ]
 }

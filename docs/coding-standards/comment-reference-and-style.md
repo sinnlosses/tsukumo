@@ -49,17 +49,20 @@
 ```
 
 `src` `test` `scripts` のコメントのうち、ソースファイル名（`.ts` / `.tsx`。型定義・コマンド・「」の中・
-`foo` などの例は除く）・節番号つきの参照・`//` の中の `{@link}` の3つは、`test/architecture/comment.test.ts`「コメント中の指し方」
-が機械で検査する（`pnpm run check` から走る）。移行待ちの一覧は無く、違反は1件でも落ちる。
-次の3つは検査しない。
+`foo` などの例は除く）・節番号つきの参照・`//` の中の `{@link}` の3つは、lint の規則
+`tsukumo/comment-source-file-name`・`tsukumo/comment-numbered-section`・`tsukumo/comment-link-in-line`
+が機械で検査する（`pnpm run lint`。ファイル名は `test/architecture/` の下を見ない）。移行待ちの一覧は無く、違反は1件でも落ちる。
+次の4つは検査しない。
 
 - ディレクトリのパス。配置先そのものを検査するテストのように、パスが検査の中身である箇所と見分けられない
 - 呼ぶ側・使う側への言及。日本語の述語（「〜が呼ぶ」）で拾うと誤検知が多すぎる。
   ただし括弧の中にバッククォートの名前の並びと「が呼ぶ」「が使う」だけを置く形（``（`Foo` が使う）``）は、
-  `test/architecture/comment.test.ts`「コメント中の呼ぶ側」が機械で検査する（`pnpm run check` から走る）。
+  lint の規則 `tsukumo/comment-caller-list` が機械で検査する（`pnpm run lint`）。
   「から読む」のような述語は、外部の素材の読み元や、制約の理由として名前を1つ挙げる行にも当たるので入れない
-- 番号だけの節の参照と、`{@link}` が解決できるか。前者は `0.66` や `WCAG 2.1` のような数値と
-  見分けられず、後者は `tsc` が検査せず、見るには型検査器を別に起こすことになる
+- 番号だけの節の参照。`0.66` や `WCAG 2.1` のような数値と見分けられない
+- `{@link}` が型検査器の上で解決できるか。`tsc` が検査せず、見るには型検査器を別に起こすことになる。
+  名前の頭の識別子がそのファイルのコードに現れるか（宣言か import があるか）だけは、
+  lint の規則 `tsukumo/comment-link-target` が機械で検査する（`pnpm run lint`）
 
 **書き方は3つ守る。**
 
@@ -71,8 +74,8 @@
 - **複数行の JSDoc は `/**` だけの行で書き出す。** 1行に収まるなら `/** … */`。
   `/** 本文` から次の行へ続く形は、書き出しの行だけ本文の位置がずれて読みにくい
 
-強調の `**` は、`src` `test` `scripts` について `test/architecture/comment.test.ts`「コメント中の強調」が機械で検査する（`pnpm run check` から走る）。
-JSDoc の書き出しは、同じ範囲を `test/architecture/comment.test.ts`「複数行の JSDoc の書き出し」が機械で検査する。
+強調の `**` は、`src` `test` `scripts` について lint の規則 `tsukumo/comment-emphasis` が機械で検査する（`pnpm run lint`）。
+JSDoc の書き出しは、同じ範囲を lint の規則 `tsukumo/comment-jsdoc-opening` が機械で検査する。
 既存のコメントの改行は、そのファイルを触るときに直す（機械では検査できないため）。
 
 ```ts
