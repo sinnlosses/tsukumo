@@ -1,5 +1,6 @@
 {
   "plugins": ["typescript", "react", "unicorn", "oxc", "vitest", "import"],
+  "jsPlugins": ["./scripts/lint/tsukumo-lint-plugin.ts"],
   "settings": {
     "react-hooks": { "additionalEffectHooks": "^(useExternalSync|useBeforePaintSync)$" }
   },
@@ -131,6 +132,7 @@
       // 引いていない禁止と react の禁止が残る。大きさの上限のため、書き直したブロックの message はこのブロックに任せて省く
       "files": ["src/**"],
       "rules": {
+        "tsukumo/floating-then": "error",
         "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
         "no-restricted-globals": [
           "error",

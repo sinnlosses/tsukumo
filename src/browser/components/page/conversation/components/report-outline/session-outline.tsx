@@ -50,7 +50,6 @@ export function SessionOutline({
   }
   return (
     <>
-      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 子のボタンのキー操作を束ねる包み */}
       <div ref={listRef} className={styles["outline-session-list"]} onKeyDown={onKeyDown}>
         {sections.map((section) => (
           <div

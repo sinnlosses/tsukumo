@@ -6,6 +6,7 @@ import { posix } from "node:path"
 import {
   arrayField,
   descendants,
+  literalString,
   objectField,
   stringField,
   type AstNode,
@@ -15,6 +16,9 @@ import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from "./source-file.ts"
 
 export const CONFIG_FILES = ["vite.config.ts", "vitest.config.ts", "playwright.config.ts"] as const
+
+// `jsPlugins` に書いた入口の `default` を、この設定からの import として数える。
+export const LINT_CONFIG_FILE = ".oxlintrc.json"
 
 const EXPORTER_DIRECTORIES = ["src/", "scripts/"] as const
 
@@ -68,6 +72,10 @@ export function readRepositorySources(): ReadonlyMap<string, string> {
     ...listSourceFiles(SRC_ROOT).map((path) => [`src/${path}`, readSourceFile(path)] as const),
     ...listSourceFiles(`${REPOSITORY_ROOT}/test`).map((path) => fromDisk(`test/${path}`)),
     ...CONFIG_FILES.map(fromDisk),
+    [
+      LINT_CONFIG_FILE,
+      lintPluginImports(readFileSync(`${REPOSITORY_ROOT}/${LINT_CONFIG_FILE}`, "utf8")),
+    ],
   ])
 }
 
@@ -104,6 +112,20 @@ const TYPE_DECLARATIONS: ReadonlySet<string> = new Set([
   "TSTypeAliasDeclaration",
   "TSInterfaceDeclaration",
 ])
+
+/** oxlint の設定（コメントつきの JSON）の `jsPlugins` の入口を、`default` の import の文に置き換えた本文。 */
+function lintPluginImports(config: string): string {
+  return descendants(parseSourceProgram(`(${config})`))
+    .filter(
+      (node) =>
+        stringField(node, "type") === "Property" &&
+        literalString(objectField(node, "key")) === "jsPlugins",
+    )
+    .flatMap((property) => arrayField(objectField(property, "value"), "elements"))
+    .flatMap((element) => literalString(element) ?? [])
+    .map((entry, index) => `import plugin${String(index)} from ${JSON.stringify(entry)}`)
+    .join("\n")
+}
 
 function isExporter(path: string): boolean {
   return EXPORTER_DIRECTORIES.some((directory) => path.startsWith(directory))

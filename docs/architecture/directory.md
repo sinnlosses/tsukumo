@@ -132,7 +132,7 @@ components/page/<ページ>/
 
 ```
 scripts/
-  <用途>/        dev・capture・document・runtime・grid・hook。直下は入口（package.json・bin/・.tw/config.toml・hook の設定から起こすか、人が node で打つファイル）
+  <用途>/        dev・capture・document・runtime・grid・hook・lint。直下は入口（package.json・bin/・.tw/config.toml・hook の設定・.oxlintrc.json から起こすか、人が node で打つファイル）
     lib/         その <用途>/ だけが読む部品
   shared/        2つ以上の <用途>/ が読む部品
 ```

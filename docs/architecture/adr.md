@@ -146,3 +146,4 @@
 | `docs/architecture/adr/0118-remembered-setting-table-derivation.md`                  | 覚える設定の3組は組の厳密なスキーマと既定値を正典にし、型・契約の入力・保存の読みをそこから導出する                   | 採用                                                                   |
 | `docs/architecture/adr/0119-report-inheritance-root-merge.md`                        | `report` の差し戻しのあとの継承は根の props の併合に一本化し、最上位の欄は引き継いだ欄の分だけ土台から写す            | 採用                                                                   |
 | `docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md`                    | Claude Code の自動の記憶を右の列の「記憶」のタブで閲覧だけにし、本文込みの写しを入力の無い手続き1本で引く             | 採用                                                                   |
+| `docs/architecture/adr/0121-convention-checks-as-oxlint-js-plugin.md`                | 1ファイルの構文で決まる規約テストは oxlint の JS プラグインへ移し、規約ごとに規則を1つ置く                            | 採用                                                                   |

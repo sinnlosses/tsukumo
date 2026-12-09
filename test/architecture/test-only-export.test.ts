@@ -13,6 +13,7 @@ import { listConventionTests } from "../../scripts/dev/lib/convention-test.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import {
   CONFIG_FILES,
+  LINT_CONFIG_FILE,
   nonPropsTypeExports,
   readExportUse,
   readRepositorySources,
@@ -166,6 +167,7 @@ describe("src/・scripts/ のテストからしか import されない export", 
 function productionReader(): (path: string) => boolean {
   const readers = new Set<string>([
     ...CONFIG_FILES,
+    LINT_CONFIG_FILE,
     ...vitestSetupFiles(),
     ...listConventionTests(REPOSITORY_ROOT).filter(
       (path) => !path.startsWith("test/architecture/"),
