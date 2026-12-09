@@ -58,8 +58,9 @@
 - **`presentational-` の接頭辞は、この形のときだけ付けてよい**（`docs/architecture/code-placement.md` 原則5 の例外。**container と
   1対1で対になっている**ことがファイル名で分かるため）。**フックと presenter の名前は container の名前に
   合わせる**（機能名で名乗ると対が分からなくなる）。**1ファイル1フック**。対の container は同じディレクトリの
-  `<名前>.tsx` だけを数える。presenter のフックの呼び出し・対の無い presenter・フックを公開しない `hooks/` の
-  ファイルの3つは `test/architecture/container-presenter.test.ts` が検査する。3つの許可表は空で、例外を足すときは行ごとに理由を書く
+  `<名前>.tsx` だけを数える。presenter のフックの呼び出しは lint の規則 `tsukumo/presenter-hook-call`、フックを公開しない
+  `hooks/` のファイルは `tsukumo/hook-file-export`（例外はその場の disable と理由）、対の無い presenter は
+  `test/architecture/container-presenter.test.ts`（許可表は空）が検査する
 - **機能の中の `hooks/` に置くのは、その機能だけが読むフック**（container と対になっていないフックは
   **その概念**の名前）。読み手が2つになったら `browser/hooks/` へ上げる
 - 語彙を持たない汎用の部品は、読み手が1つでも `components/ui/` に置く。**描き直しを止める `memo` は

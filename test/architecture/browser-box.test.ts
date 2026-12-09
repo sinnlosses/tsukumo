@@ -1,7 +1,8 @@
-import { existsSync, readdirSync } from "node:fs"
+import { readdirSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
+import { PAGE_CONCEPT_DIRECTORIES } from "../../scripts/lint/lib/page-concept-directory.ts"
 import { FEATURE_REGISTRY } from "../../scripts/shared/feature-registry.ts"
 import {
   featureReadersOf,
@@ -120,21 +121,9 @@ describe("components/ui/ の置き方", () => {
 // `presentational-<部品>.tsx` / `<部品>.module.css` / `hooks/` `domain/` `components/`）で、ほかに
 // 概念のディレクトリを名前の一覧（`PAGE_CONCEPT_DIRECTORIES`）で許す。
 // 子部品は部品と同じディレクトリに `<子部品>.tsx` を平らに並べる。
-// `<部品>.tsx` は自分の `components/` と概念のディレクトリを `export … from` で再エクスポートできない。
+// `<部品>.tsx` からの自分の `components/` と概念のディレクトリの再エクスポートは lint の規則 `tsukumo/component-reexport` が落とす。
 // `components/` の直下はディレクトリだけで、`hooks/` は部品の形（`<名前>.tsx` など）を求めない
 // 固定の配置先として例外にする。
-const PAGE_CONCEPT_DIRECTORIES: ReadonlySet<string> = new Set([
-  "breakpoint",
-  "detail",
-  "form",
-  "panel",
-  "phone",
-  "renderer",
-  "stage",
-  "turn-card",
-  "welcome",
-])
-
 type PageNodeRule = {
   /** このディレクトリ自身が `components/` を持ってよいか。 */
   readonly allowsComponents: boolean
@@ -164,12 +153,6 @@ describe("components/page/ の形", () => {
 
   it("部品のディレクトリの外から import してよいのは <部品>.tsx だけ（main.tsx / app.tsx とテストは除く）", () => {
     const offenders = componentBoundaryViolations()
-
-    expect(offenders.join("\n")).toBe("")
-  })
-
-  it("部品の <部品>.tsx は、自分の components/ と概念のディレクトリの中を export … from で再エクスポートしない", () => {
-    const offenders = componentReexportViolations()
 
     expect(offenders.join("\n")).toBe("")
   })
@@ -293,37 +276,6 @@ function componentBoundaryViolations(): readonly string[] {
           !edge.fromPath.startsWith(`${componentRelPath}/`),
       )
       .map((edge) => `src/${edge.fromPath} → src/${edge.toPath}（${componentRelPath} の外から）`)
-  })
-}
-
-/**
- * 部品の `<部品>.tsx` が、自分の `components/`（子部品）と概念のディレクトリの中のファイルを
- * `export … from` で再エクスポートしている箇所。`hooks/` と `domain/` は数えない。
- */
-function componentReexportViolations(): readonly string[] {
-  return pageComponentDirectories().flatMap((componentRelPath) => {
-    const dirName = componentRelPath.split("/").pop() ?? ""
-    const entryRelPath = `${componentRelPath}/${dirName}.tsx`
-    if (!existsSync(`${SRC_ROOT}/${entryRelPath}`)) {
-      return []
-    }
-    const ownedPrefixes = [
-      `${componentRelPath}/components/`,
-      ...[...PAGE_CONCEPT_DIRECTORIES].map((concept) => `${componentRelPath}/${concept}/`),
-    ]
-    const content = readSourceFile(entryRelPath)
-    return [
-      ...content.matchAll(
-        /export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s+from\s+["'](\.[^"']+)["']/g,
-      ),
-    ].flatMap(([, specifier]) => {
-      const toPath = specifier === undefined ? "" : resolveRelativeImport(entryRelPath, specifier)
-      return ownedPrefixes.some((prefix) => toPath.startsWith(prefix))
-        ? [
-            `src/${entryRelPath} → src/${toPath}（自分の子部品か概念のディレクトリの再エクスポート）`,
-          ]
-        : []
-    })
   })
 }
 

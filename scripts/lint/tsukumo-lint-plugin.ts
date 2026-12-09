@@ -1,6 +1,16 @@
+import { componentReexport } from "./lib/component-reexport.ts"
 import { floatingThen } from "./lib/floating-then.ts"
+import { hookFileExport } from "./lib/hook-file-export.ts"
+import { jsxNullBranch } from "./lib/jsx-null-branch.ts"
+import { presenterHookCall } from "./lib/presenter-hook-call.ts"
 
 export default {
   meta: { name: "tsukumo" },
-  rules: { "floating-then": floatingThen },
+  rules: {
+    "floating-then": floatingThen,
+    "jsx-null-branch": jsxNullBranch,
+    "presenter-hook-call": presenterHookCall,
+    "hook-file-export": hookFileExport,
+    "component-reexport": componentReexport,
+  },
 }
