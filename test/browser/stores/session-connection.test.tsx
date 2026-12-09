@@ -253,33 +253,46 @@ describe("useSessionConnection（ページが隠れている間）", () => {
     expect(useSession.getState().state.turn.kind).toBe("running")
   })
 
-  it("隠れていても pending-changed を含むフレームが来たら、溜めた分と合わせて到着順に1回で渡す", () => {
+  it.each<SessionEvent>([
+    { kind: "pending-changed", pending: [PERMISSION] },
+    { kind: "turn-finished", outcome: { kind: "completed" } },
+    { kind: "turn-resumed" },
+    { kind: "session-ended", reason: "架空の終わり" },
+  ])(
+    "隠れていても $kind を含むフレームが来たら、溜めた分と合わせて到着順に1回で渡す",
+    (boundary) => {
+      putSession(INITIAL_SESSION_STATE)
+      const connected = connect()
+      const before = useSession.getState().state
+      const sets = countSets()
+
+      setPageHidden(true)
+      connected.onFrame(eventsFrame(REQUEST))
+      connected.onFrame(eventsFrame(SPEECH))
+      expect(sets()).toBe(0)
+
+      act(() => {
+        connected.onFrame(eventsFrame(boundary))
+      })
+
+      expect(sets()).toBe(1)
+      expect(useSession.getState().state).toEqual(
+        [REQUEST, SPEECH, boundary].reduce(
+          (state, event) => applySessionEvent(state, event, 0),
+          before,
+        ),
+      )
+    },
+  )
+
+  it("隠れている間、ターンの境目でないフレームは部分発話を含んでも表に戻るまで溜まる", () => {
     putSession(INITIAL_SESSION_STATE)
     const connected = connect()
     const sets = countSets()
 
     setPageHidden(true)
     connected.onFrame(eventsFrame(REQUEST))
-    connected.onFrame(eventsFrame(SPEECH))
-    expect(sets()).toBe(0)
-
-    act(() => {
-      connected.onFrame(eventsFrame({ kind: "pending-changed", pending: [PERMISSION] }))
-    })
-
-    expect(sets()).toBe(1)
-    expect(recordKinds()).toEqual(["request", "speech"])
-    expect(useSession.getState().state.pending).toEqual([PERMISSION])
-  })
-
-  it("隠れている間、pending-changed を含まないフレームは表に戻るまで溜まる", () => {
-    putSession(INITIAL_SESSION_STATE)
-    const connected = connect()
-    const sets = countSets()
-
-    setPageHidden(true)
-    connected.onFrame(eventsFrame(REQUEST))
-    connected.onFrame(eventsFrame(SPEECH))
+    connected.onFrame(eventsFrame(SPEECH, { kind: "partial-utterance", text: "架空の書きかけ" }))
     runAnimationFrame()
 
     expect(sets()).toBe(0)

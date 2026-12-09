@@ -1,19 +1,23 @@
 import { QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, render } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { Dispatch } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/dispatch.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { GRID_ROOM_STATUS_MESSAGE_KIND } from "../../../../../../../src/browser/lib/grid-key.ts"
+import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
+import { applySessionEvent } from "../../../../../../../src/shared/session/session-fold.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../../../src/shared/session/session-state.ts"
+import { reportEvent } from "../../../../../../fixture/report-event.ts"
+import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import { requestRecord, workPlanRecord } from "../../../../../../fixture/session-record.ts"
 import { embedInGrid } from "../../../../../grid-parent.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
-import { putSession, putState, stateWith } from "../../../../../session-store.ts"
+import { advanceState, putSession, putState, stateWith } from "../../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
@@ -79,6 +83,66 @@ describe("Dispatch", () => {
 
     expect(document.title).toBe("tsukumo")
   })
+
+  const COMPLETED: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
+
+  it.each<{
+    readonly ended: string
+    readonly events: readonly SessionEvent[]
+    readonly hiddenTitle: string
+    readonly shownTitle: string
+  }>([
+    {
+      ended: "完了",
+      events: [reportEvent(), COMPLETED],
+      hiddenTitle: "✓ tsukumo",
+      shownTitle: "tsukumo",
+    },
+    {
+      ended: "止めた",
+      events: [
+        reportEvent({
+          task: {
+            kind: "task",
+            id: "fictional-task",
+            name: "架空の作業",
+            outcome: "stopped",
+            genre: "work",
+          },
+        }),
+        COMPLETED,
+      ],
+      hiddenTitle: "‖ tsukumo",
+      shownTitle: "tsukumo",
+    },
+    {
+      ended: "失敗",
+      events: [
+        { kind: "turn-finished", outcome: { kind: "failed", cause: { kind: "api-error" } } },
+      ],
+      hiddenTitle: "✕ tsukumo",
+      shownTitle: "✕ tsukumo",
+    },
+  ])(
+    "隠れているあいだに「$ended」で終わると題に印が付き、表に戻ると完了と止めたの印だけ外れる",
+    ({ events, hiddenTitle, shownTitle }) => {
+      document.title = "tsukumo"
+      const working = applySessionEvent(INITIAL_SESSION_STATE, requestEvent(), 0)
+      renderDispatch(working)
+      const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+
+      act(() => {
+        advanceState(events.reduce((state, event) => applySessionEvent(state, event, 0), working))
+      })
+      expect(document.title).toBe(hiddenTitle)
+
+      hidden.mockReturnValue(false)
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"))
+      })
+      expect(document.title).toBe(shownTitle)
+    },
+  )
 
   it("格子の iframe の中では、状態の語が替わるたびに1回だけ、語だけを格子へ渡す", () => {
     const grid = embedInGrid()
