@@ -15,5 +15,11 @@ export function hostProcedure(ports: HostCommandPorts) {
     openFile: procedure.openFile.handler(({ input, context, errors }) =>
       refusedUnlessAccepted(receiveFeatureCommand(table.openFile, input, context.session), errors),
     ),
+    noticeView: procedure.noticeView.handler(({ input, context, errors }) =>
+      refusedUnlessAccepted(
+        receiveFeatureCommand(table.noticeView, input, context.session),
+        errors,
+      ),
+    ),
   })
 }

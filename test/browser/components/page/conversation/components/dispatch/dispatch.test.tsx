@@ -6,6 +6,7 @@ import { Dispatch } from "../../../../../../../src/browser/components/page/conve
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { GRID_ROOM_STATUS_MESSAGE_KIND } from "../../../../../../../src/browser/lib/grid-key.ts"
+import type { NoticeEvent } from "../../../../../../../src/shared/contract/host.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../../../../../src/shared/session/session-fold.ts"
 import {
@@ -17,7 +18,14 @@ import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import { requestRecord, workPlanRecord } from "../../../../../../fixture/session-record.ts"
 import { embedInGrid } from "../../../../../grid-parent.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
-import { advanceState, putSession, putState, stateWith } from "../../../../../session-store.ts"
+import {
+  advanceState,
+  type CommandSpy,
+  putSession,
+  putState,
+  type SentCommand,
+  stateWith,
+} from "../../../../../session-store.ts"
 
 afterEach(() => {
   cleanup()
@@ -27,8 +35,8 @@ afterEach(() => {
   document.title = "tsukumo"
 })
 
-function renderDispatch(stateOverrides: Partial<SessionState>): void {
-  putSession({ ...INITIAL_SESSION_STATE, ...stateOverrides })
+function renderDispatch(stateOverrides: Partial<SessionState>, spy?: CommandSpy): void {
+  putSession({ ...INITIAL_SESSION_STATE, ...stateOverrides }, spy)
   // 中の `<Composer>` が `@` 補完の一覧を `useQuery` で取るので Provider が要る
   // （この検査では取りに行かないが、hook そのものは呼ばれる）。
   const client = createTestQueryClient()
@@ -37,6 +45,13 @@ function renderDispatch(stateOverrides: Partial<SessionState>): void {
       <Dispatch />
     </QueryClientProvider>,
   )
+}
+
+/** 送ったコマンドのうち、タブの知らせの中身（送った順）。 */
+function viewNoticesIn(sent: readonly SentCommand[]): readonly unknown[] {
+  return sent
+    .filter((command) => command.procedure === "host.noticeView")
+    .map((command) => command["notice"])
 }
 
 describe("Dispatch", () => {
@@ -85,18 +100,24 @@ describe("Dispatch", () => {
   })
 
   const COMPLETED: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
+  const FAILED: SessionEvent = {
+    kind: "turn-finished",
+    outcome: { kind: "failed", cause: { kind: "api-error" } },
+  }
 
   it.each<{
     readonly ended: string
     readonly events: readonly SessionEvent[]
     readonly hiddenTitle: string
     readonly shownTitle: string
+    readonly notice: NoticeEvent
   }>([
     {
       ended: "完了",
       events: [reportEvent(), COMPLETED],
       hiddenTitle: "✓ tsukumo",
       shownTitle: "tsukumo",
+      notice: "done",
     },
     {
       ended: "止めた",
@@ -114,35 +135,75 @@ describe("Dispatch", () => {
       ],
       hiddenTitle: "‖ tsukumo",
       shownTitle: "tsukumo",
+      notice: "stopped",
     },
     {
       ended: "失敗",
-      events: [
-        { kind: "turn-finished", outcome: { kind: "failed", cause: { kind: "api-error" } } },
-      ],
+      events: [FAILED],
       hiddenTitle: "✕ tsukumo",
       shownTitle: "✕ tsukumo",
+      notice: "failed",
     },
   ])(
-    "隠れているあいだに「$ended」で終わると題に印が付き、表に戻ると完了と止めたの印だけ外れる",
-    ({ events, hiddenTitle, shownTitle }) => {
+    "隠れているあいだに「$ended」で終わると題に印が付き $notice の知らせを上げ、表に戻ると完了と止めたの印だけ外れて知らせを外す",
+    ({ events, hiddenTitle, shownTitle, notice }) => {
       document.title = "tsukumo"
+      const sent: SentCommand[] = []
       const working = applySessionEvent(INITIAL_SESSION_STATE, requestEvent(), 0)
-      renderDispatch(working)
+      renderDispatch(working, (command) => sent.push(command))
       const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
 
       act(() => {
         advanceState(events.reduce((state, event) => applySessionEvent(state, event, 0), working))
       })
       expect(document.title).toBe(hiddenTitle)
+      expect(viewNoticesIn(sent)).toEqual([{ kind: "raise", event: notice }])
 
       hidden.mockReturnValue(false)
       act(() => {
         document.dispatchEvent(new Event("visibilitychange"))
       })
       expect(document.title).toBe(shownTitle)
+      expect(viewNoticesIn(sent)).toEqual([{ kind: "raise", event: notice }, { kind: "clear" }])
     },
   )
+
+  it("隠れているあいだにお伺いが届くと答え待ちの知らせを上げる", () => {
+    const sent: SentCommand[] = []
+    const working = applySessionEvent(INITIAL_SESSION_STATE, requestEvent(), 0)
+    renderDispatch(working, (command) => sent.push(command))
+    vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+
+    act(() => {
+      advanceState({
+        ...working,
+        pending: [{ kind: "permission", id: "ask-1", toolName: "Bash", input: {}, askedAt: 0 }],
+      })
+    })
+
+    expect(viewNoticesIn(sent)).toEqual([{ kind: "raise", event: "awaiting-answer" }])
+  })
+
+  it("見ているあいだに終わると知らせを上げず、そのあと隠れて表に戻っても外す知らせを送らない", () => {
+    const sent: SentCommand[] = []
+    const working = applySessionEvent(INITIAL_SESSION_STATE, requestEvent(), 0)
+    renderDispatch(working, (command) => sent.push(command))
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false)
+
+    act(() => {
+      advanceState(applySessionEvent(working, FAILED, 0))
+    })
+    hidden.mockReturnValue(true)
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+    hidden.mockReturnValue(false)
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+
+    expect(viewNoticesIn(sent)).toEqual([])
+  })
 
   it("格子の iframe の中では、状態の語が替わるたびに1回だけ、語だけを格子へ渡す", () => {
     const grid = embedInGrid()

@@ -84,6 +84,7 @@ function defaultSessionManagerOptions() {
   return {
     now: () => 1_000,
     openFile: () => Promise.resolve(true),
+    noticeView: () => Promise.resolve(true),
     readAchievementDay: () => Promise.resolve(undefined),
     batchIntervalMs: BATCH_MS,
     chatConsolidation: NO_CHAT_CONSOLIDATION,
@@ -162,6 +163,7 @@ export function createSessionManager(
     adoptUsageProposal,
     runner,
     openFile,
+    noticeView,
     ...rest
   } = options
   const manager = createSessionManagerWithoutCommands(rest)
@@ -195,7 +197,7 @@ export function createSessionManager(
       },
       chat: { forgetRememberedLine },
       usageReview: { dismissUsageProposal, adoptUsageProposal, runner },
-      host: { openFile },
+      host: { openFile, noticeView },
       reportExport: UNUSED_REPORT_EXPORT_PORTS,
       userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
       workflowSetting: {

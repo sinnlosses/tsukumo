@@ -1,7 +1,7 @@
 // 入力欄一式（<Composer>）。
-// 状態の印（タブのタイトルの先頭の印・答え待ちの枠の色・tsukumo-grid の格子へ渡す状態の語）はここが出す。
+// 状態の印（タブのタイトルの先頭の印・答え待ちの枠の色・tsukumo-grid の格子へ渡す状態の語）とタブの知らせはここが出す。
 
-import { useState, type ReactElement } from "react"
+import { useRef, useState, type ReactElement } from "react"
 
 import { conversationMoment } from "../../../../../../shared/session/conversation-moment.ts"
 import type { LatestWorkPlan } from "../../../../../../shared/session/work-plan.ts"
@@ -19,6 +19,7 @@ import {
   tabTitleProgressOf,
 } from "../../domain/tab-title-mark.ts"
 import { turnResultsOf } from "../../domain/turn-result.ts"
+import { viewNoticeOf } from "../../domain/view-notice.ts"
 import { Composer } from "./composer.tsx"
 import styles from "./dispatch.module.css"
 
@@ -44,17 +45,36 @@ export function Dispatch(): ReactElement {
   }
   const { endedWhileHidden } = tracked
 
+  // タブの知らせの帳簿。描画に使わないので ref に持ち、触るのは下の effect と visibilitychange のハンドラだけ。
+  const dispatch = useSession((session) => session.dispatch)
+  const previousNoticeInput = useRef({ pendingActive, newestResult })
+  const noticeRaised = useRef(false)
+
   useExternalSync(() => {
     const onVisibilityChange = (): void => {
       if (!document.hidden) {
         setTracked((current) => ({ ...current, endedWhileHidden: false }))
+        if (noticeRaised.current) {
+          noticeRaised.current = false
+          void dispatch.host.noticeView({ notice: { kind: "clear" } })
+        }
       }
     }
     document.addEventListener("visibilitychange", onVisibilityChange)
     return () => {
       document.removeEventListener("visibilitychange", onVisibilityChange)
     }
-  }, [])
+  }, [dispatch])
+
+  useExternalSync(() => {
+    const next = { pendingActive, newestResult }
+    const event = viewNoticeOf(previousNoticeInput.current, next, document.hidden)
+    previousNoticeInput.current = next
+    if (event !== "none") {
+      noticeRaised.current = true
+      void dispatch.host.noticeView({ notice: { kind: "raise", event } })
+    }
+  }, [pendingActive, newestResult, dispatch])
 
   const progress = tabTitleProgressOf({
     pendingActive,

@@ -44,6 +44,7 @@ export const FRAME_ERROR_REASON = {
   usageProposalSelfOnly: "「自分でやった」の提案は頼む中身が無いので、実行しない",
   usageReviewInterruptFailed: "見直しを止められなかった",
   openFileFailed: "ファイルを開けなかった",
+  noticeViewFailed: "タブに知らせを出せなかった",
   reportExportNotFinal:
     "書き出せるのは、閉じたやり取りの最終レポートだけ（草稿・中間レポート・雑談は書き出せない）",
   reportExportTooLarge: "書き出す文書が大きすぎる",

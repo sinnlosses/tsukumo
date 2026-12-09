@@ -126,6 +126,7 @@ async function start(openFileResult = true): Promise<Started> {
           openedFiles.push(path)
           return Promise.resolve(openFileResult)
         },
+        noticeView: unexpected,
       },
       reportExport: UNUSED_REPORT_EXPORT_PORTS,
       userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,

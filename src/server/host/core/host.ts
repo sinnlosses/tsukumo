@@ -4,8 +4,9 @@
 //
 // 失敗を例外にしない。ホストのコマンドが無い環境ではその操作を諦めて動作を続けるので、成否を戻り値で返す。
 //
-// 操作は「ビューを見せる」と「ファイルを開く」の2つだけ（見せたビューを閉じる手段と、まだ見えているかを問う手段は「見せる」の結果に付く）。
-// 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」と「レポートに書かれたファイルをホストのエディタで開く」に絞ってある。
+// 操作は「ビューを見せる」と「ファイルを開く」の2つと、持つホストだけが付ける任意の操作「タブの知らせ」（`noticeView`）。
+// 見せたビューを閉じる手段と、まだ見えているかを問う手段は「見せる」の結果に付く。
+// 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」「レポートに書かれたファイルをホストのエディタで開く」「隠れているタブに知らせる」に絞ってある。
 
 /** ホストへの依頼の結果。失敗しても呼び出し側は続行できる。 */
 export type HostResult =
@@ -30,6 +31,16 @@ export type ShowViewResult =
     }
   | { readonly kind: "failed"; readonly reason: string }
 
+/** タブの知らせ。`urgent` が真なら利用者の手を止めてでも見せる（OS のバナーを出す）。 */
+export type ViewNotice =
+  | {
+      readonly kind: "raise"
+      readonly title: string
+      readonly subtitle: string
+      readonly urgent: boolean
+    }
+  | { readonly kind: "clear" }
+
 export type Host = {
   /**
    * URL のビューを見えている状態にする。まだ無ければ開き、既にあればその内容を最新にする。
@@ -42,4 +53,6 @@ export type Host = {
    * 行番号は渡さない（いまのホストに口が無い）。
    */
   readonly openFile: (path: string) => Promise<HostResult>
+  /** `url` のビューのタブにタブの知らせを上げる・外す。持たないホストには付けない。 */
+  readonly noticeView?: (url: string, notice: ViewNotice) => Promise<HostResult>
 }

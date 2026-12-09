@@ -1,4 +1,4 @@
-// ホストの配線。設定でホストの実装を選び、レポートのパスを開くコマンドの中身を組む。
+// ホストの配線。設定でホストの実装を選び、レポートのパスを開くコマンドとタブの知らせのコマンドの中身を組む。
 
 import type { HostKind } from "../server/core/config.ts"
 import { createBrowserHost } from "../server/host/adapter/browser-host.ts"
@@ -8,7 +8,9 @@ import { createOrcaHost } from "../server/host/adapter/orca-host.ts"
 import type { HostCommandPorts } from "../server/host/core/host-command.ts"
 import type { Host } from "../server/host/core/host.ts"
 import { openTrackedFile } from "../server/host/core/tracked-file.ts"
+import { sendViewNotice } from "../server/host/core/view-notice.ts"
 import { listRepositoryFiles } from "../server/repository/adapter/repository-file.ts"
+import { worktreeNameOf } from "../server/session-driver/core/session/session-catalog.ts"
 import type { WiringContext } from "./wiring-context.ts"
 
 /** `TSUKUMO_HOST` で選んだホストの実装を作る。 */
@@ -25,10 +27,13 @@ export function createHost(kind: HostKind, cmuxWorkspaceId?: string): Host {
   }
 }
 
+/** `viewUrl` は `showView` に渡すのと同じビューの URL で、タブの知らせの送り先になる。 */
 export function wireHost(
   context: WiringContext,
   host: Host,
+  viewUrl: string,
 ): { readonly commands: HostCommandPorts } {
+  const noticeTarget = { url: viewUrl, worktree: worktreeNameOf(context.cwd, undefined) ?? "" }
   return {
     commands: {
       openFile: (path) =>
@@ -37,6 +42,7 @@ export function wireHost(
           async () => (await listRepositoryFiles(context.cwd)).paths,
           (tracked) => host.openFile(tracked),
         ),
+      noticeView: (notice) => sendViewNotice(host, noticeTarget, notice),
     },
   }
 }

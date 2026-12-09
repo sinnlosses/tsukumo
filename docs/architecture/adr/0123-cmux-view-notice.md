@@ -87,12 +87,12 @@ const NOTICE_EVENT_OF_RESULT = {
   stopped: "stopped",
 } as const satisfies Record<TurnResult, NoticeEvent | "none">
 
-/** 上げる事象。上げないときは undefined。 */
+/** 上げる事象。上げないときは none（事象の表と同じ語）。 */
 export function viewNoticeOf(
   previous: RoomInput,
   next: RoomInput,
   hidden: boolean,
-): NoticeEvent | undefined
+): NoticeEvent | "none"
 
 // 契約（shared/contract/host.ts。境界で zod）
 // hostContract.noticeView の入力
@@ -129,14 +129,14 @@ export type Host = {
 
 状態の持ち主:
 
-| 状態         | 持ち主                                                                            | 形                                |
-| ------------ | --------------------------------------------------------------------------------- | --------------------------------- |
-| 隠れているか | ページの `document.hidden`                                                        | 真偽。その場で読む                |
-| 前の入力     | 会話の画面の `Dispatch`（タブの題の「隠れているあいだに終わったか」と同じ持ち方） | `pendingActive` と `newestResult` |
-| 上げたか     | 会話の画面の `Dispatch`（メモリだけ。保存しない）                                 | 真偽1つ                           |
-| 文面         | サーバ core の表                                                                  | 事象 → 語と `urgent`              |
-| 作業ツリー名 | サーバの配線（`src/wiring/host.ts`）                                              | 起動時の cwd の basename          |
-| 送り先のタブ | 持たない。知らせるたびに `cmux tree` から探す                                     | ref の並び                        |
+| 状態         | 持ち主                                                                | 形                                |
+| ------------ | --------------------------------------------------------------------- | --------------------------------- |
+| 隠れているか | ページの `document.hidden`                                            | 真偽。その場で読む                |
+| 前の入力     | 会話の画面の `Dispatch` の ref（描画に使わないので state に置かない） | `pendingActive` と `newestResult` |
+| 上げたか     | 会話の画面の `Dispatch` の ref（メモリだけ。保存しない）              | 真偽1つ                           |
+| 文面         | サーバ core の表                                                      | 事象 → 語と `urgent`              |
+| 作業ツリー名 | サーバの配線（`src/wiring/host.ts`）                                  | 起動時の cwd の basename          |
+| 送り先のタブ | 持たない。知らせるたびに `cmux tree` から探す                         | ref の並び                        |
 
 #### 候補と選んだわけ
 

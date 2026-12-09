@@ -32,3 +32,27 @@ describe("createSocketRouter（host。レポートに書かれたパスを開く
     expect(openedFiles).toEqual(["src/foo.ts"])
   })
 })
+
+describe("createSocketRouter（host。タブの知らせ）", () => {
+  it("出せたら ok を返し、届いた知らせがそのまま options.noticeView に渡る", async () => {
+    const { commands, stub, viewNotices, restarts, emitted } = startRouter()
+
+    expect(
+      await commands.host.noticeView({ notice: { kind: "raise", event: "awaiting-answer" } }),
+    ).toEqual({ ok: true })
+    expect(await commands.host.noticeView({ notice: { kind: "clear" } })).toEqual({ ok: true })
+    expect(viewNotices).toEqual([{ kind: "raise", event: "awaiting-answer" }, { kind: "clear" }])
+    expect(stub.calls).toEqual([])
+    expect(restarts).toEqual([])
+    expect(emitted).toEqual([])
+  })
+
+  it("出せなかったら定型文の理由で断る", async () => {
+    const { commands } = startRouter("rejected")
+
+    expect(await commands.host.noticeView({ notice: { kind: "raise", event: "done" } })).toEqual({
+      ok: false,
+      reason: FRAME_ERROR_REASON.noticeViewFailed,
+    })
+  })
+})

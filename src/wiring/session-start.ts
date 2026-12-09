@@ -51,7 +51,9 @@ export type SessionStartOptions = {
   readonly reportImageShelf: ReportImageShelf
   /** ビューが実際に待ち受けているポート。セッションの印の目印がここから決まる（`sessionTag`）。 */
   readonly viewPort: number
-  /** レポートのパスを開くホスト。 */
+  /** ホストに見せるビューの URL（`showView` に渡すのと同じ値）。タブの知らせの送り先。 */
+  readonly viewUrl: string
+  /** レポートのパスを開き、タブの知らせを出すホスト。 */
   readonly host: Host
   readonly plugins: SessionPlugins
   /** ワークフローの設定を書く口（`wireWorkflowSetting`）。 */
@@ -111,7 +113,7 @@ export async function startSession(options: SessionStartOptions): Promise<Starte
   const chat = wireChat(context, character)
   const { repository } = options
   const { achievement } = options
-  const host = wireHost(context, options.host)
+  const host = wireHost(context, options.host, options.viewUrl)
   const characterPack = wireCharacterPack(context, character, diagnosticLog)
 
   const project = await archiveProject

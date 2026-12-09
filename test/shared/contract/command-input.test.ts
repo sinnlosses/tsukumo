@@ -312,6 +312,12 @@ describe("コマンドの契約の入力（落とす形）", () => {
       { line: "あ".repeat(MAX_REMEMBERED_LINE_LENGTH + 1) },
     ],
     ["host.openFile の空の path", "host.openFile", { path: "" }],
+    [
+      "host.noticeView の知らない事象",
+      "host.noticeView",
+      { notice: { kind: "raise", event: "unknown" } },
+    ],
+    ["host.noticeView の kind の無い知らせ", "host.noticeView", { notice: { event: "done" } }],
     ["一覧に無いモデル", "session.setModel", { model: "gpt" }],
     ["一覧に無い許可モード", "session.setPermissionMode", { mode: "dontAsk" }],
     ["一覧に無い effort", "session.setEffort", { effort: "ultra" }],

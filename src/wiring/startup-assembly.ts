@@ -180,6 +180,7 @@ export async function startViewAndSession(
     promptImageShelf: assembly.promptImageShelf,
     reportImageShelf: assembly.reportImageShelf,
     viewPort: view.port,
+    viewUrl: view.url,
     host: assembly.host,
     plugins: prerequisites.plugins,
     workflowSetting: assembly.workflowSetting.commands,

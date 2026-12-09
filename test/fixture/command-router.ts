@@ -19,6 +19,7 @@ import type {
   CharacterDelete,
   CharacterEdit,
 } from "../../src/shared/contract/character-pack.ts"
+import type { NoticeViewInput } from "../../src/shared/contract/host.ts"
 import { BUILTIN_GEAR_PREFERENCES } from "../../src/shared/session/gear-preference.ts"
 import type { SessionDefault } from "../../src/shared/session/session-default.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
@@ -121,6 +122,7 @@ export function createRecordingPorts(
   const remembered: SessionDefault[] = []
   const forgottenLines: string[] = []
   const openedFiles: string[] = []
+  const viewNotices: NoticeViewInput["notice"][] = []
   /** 別のウィンドウが占有ファイルに書いていることにするセッションのID。 */
   const occupiedElsewhere = new Set<string>()
   const reserved: string[] = []
@@ -255,6 +257,10 @@ export function createRecordingPorts(
         openedFiles.push(path)
         return Promise.resolve(writeResult === "written")
       },
+      noticeView: (notice) => {
+        viewNotices.push(notice)
+        return Promise.resolve(writeResult === "written")
+      },
     },
     reportExport: UNUSED_REPORT_EXPORT_PORTS,
     userPlainWord: UNUSED_USER_PLAIN_WORD_PORTS,
@@ -274,6 +280,7 @@ export function createRecordingPorts(
     remembered,
     forgottenLines,
     openedFiles,
+    viewNotices,
     occupiedElsewhere,
     reserved,
     withdrawCount: () => withdrawCount,
