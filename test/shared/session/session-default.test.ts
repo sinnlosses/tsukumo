@@ -1,24 +1,12 @@
 import { describe, expect, it } from "vitest"
 
 import { sessionContract } from "../../../src/shared/contract/session.ts"
-import {
-  isSessionDefaultPermissionMode,
-  SESSION_DEFAULT_PERMISSION_MODES,
-} from "../../../src/shared/session/session-default.ts"
+import { isSessionDefaultPermissionMode } from "../../../src/shared/session/session-default.ts"
 
 // 新しいセッションの既定
 // （docs/requirements/claude-code-driving.md「モデルと許可モードの既定は、画面（帯の右端の歯車）から変えて覚えさせられる」
 // / docs/architecture/screen-design.md「設定の配置先」）。
 describe("既定に選べる許可モード", () => {
-  it("「全部許す」（bypassPermissions）だけを落とした一覧になっている", () => {
-    expect([...SESSION_DEFAULT_PERMISSION_MODES]).toEqual([
-      "default",
-      "acceptEdits",
-      "auto",
-      "plan",
-    ])
-  })
-
   it("「全部許す」は既定として受け付けない", () => {
     expect(isSessionDefaultPermissionMode("bypassPermissions")).toBe(false)
     expect(isSessionDefaultPermissionMode("plan")).toBe(true)

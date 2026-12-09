@@ -4,6 +4,7 @@
 // 許可モードの値の一覧そのものは `PERMISSION_MODES` が持ち、ここが持つのは「既定として選べるのはどれか」という別の問いへの答えだけ。
 // effort は除外する値が無いので、`EFFORT_LEVELS` をそのまま選べる段の全体として使う。
 
+import { keys } from "remeda"
 import { z } from "zod"
 
 import { EFFORT_LEVELS, MODEL_ALIASES, type PermissionMode } from "./run-setting-value.ts"
@@ -14,16 +15,16 @@ import { EFFORT_LEVELS, MODEL_ALIASES, type PermissionMode } from "./run-setting
  */
 export type SessionDefaultPermissionMode = Exclude<PermissionMode, "bypassPermissions">
 
-/**
- * 既定に選べる許可モードの全体（`<select>` に出す順もこの並び）。
- * 型のほうが正典で、ここが {@link SessionDefaultPermissionMode} を余さず並べていることはテストが確かめる。
- */
-export const SESSION_DEFAULT_PERMISSION_MODES = [
-  "default",
-  "acceptEdits",
-  "auto",
-  "plan",
-] as const satisfies readonly SessionDefaultPermissionMode[]
+/** 既定に選べる許可モードの表。{@link SessionDefaultPermissionMode} が増減すると、表の欠けか余りで型検査が落ちる。 */
+const SESSION_DEFAULT_PERMISSION_MODE_SET = {
+  default: true,
+  acceptEdits: true,
+  auto: true,
+  plan: true,
+} satisfies Record<SessionDefaultPermissionMode, true>
+
+/** 既定に選べる許可モードの全体。 */
+export const SESSION_DEFAULT_PERMISSION_MODES = keys(SESSION_DEFAULT_PERMISSION_MODE_SET)
 
 /** `report` の図を置くかの既定。`chart` は図を置く側、`text` は文を主にして図は構造・前後・数がある節に限る側。 */
 export const FIGURE_PREFERENCES = ["chart", "text"] as const
