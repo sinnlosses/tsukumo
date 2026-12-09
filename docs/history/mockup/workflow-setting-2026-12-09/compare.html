@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>設定のワークフローの面を見やすくする — 3案（2026-12-09）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 34px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 12px; max-width: 1780px; }
+  .row.narrow { grid-template-columns: minmax(560px, 880px) 390px; justify-content: start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #6fe3cd; }
+  code { font-size: 12.5px; }
+  b.rec { color: #6fe3cd; font-weight: 600; }
+  .strips { display: flex; align-items: flex-start; gap: 16px; }
+  .strips figure { width: 220px; }
+  .strips img { border-radius: 4px; }
+  .strips .cpages { display: flex; flex-direction: column; gap: 6px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 4px 14px 4px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+</style>
+</head>
+<body>
+<h1>設定のワークフローの面を見やすくする — 3案</h1>
+<p><b class="rec">利用者は案B を採用した（2026-12-09）。</b>設計（ADR）と実装のタスクは未登録。</p>
+<p>土台は今の面を疑似セッションで撮ったもの（1400×900 のダイアログの範囲）。欄と文言はこのリポジトリの <code>tw config --schema</code> のまま、値は架空（流れは pstack 流）。場面は <a href="scene.html?form=b">scene.html?form=a|b|c&amp;page=0〜4&amp;flow=pstack|script</a>。</p>
+
+<section><h2>今<small>18欄を見出しなしで schema の順に1列。中身 2722px を 484px の窓で読む（約5.6画面）</small></h2>
+  <ul>
+    <li>ほかの設定の面は「名前＋説明 ｜ 操作」の行なのに、この面だけ見出し・説明・操作を縦に積む。選択の欄はラジオで、選択肢ごとに名前と説明の2行を使う</li>
+    <li>流れ・並び・シェル書き込み・コミットID・コマンド7つ・ブランチ・読み取り専用6つ、と関心ごとが混ざる。整形は「検証の前に打つ」のに、検証より下にある</li>
+    <li>同じ文の反復: コマンドの注意書き「無効にしたいときは「なし」と書く…」が7回、読み取り専用の「…ので画面からは書けない」が6回、並びは流れの帯とカードで同じ3件を2回</li>
+    <li>流れが pstack 流のとき並びは使われない（pstack-flow は <code>steps</code> を読まない）のに、2番目の欄として 413px を占める</li>
+    <li>保存先を「保存先 .tw/config.toml」と「task-board のリポジトリ ＋ 絶対パス」の2か所で言う</li>
+  </ul>
+  <div class="row"><figure><img src="now.png" alt="今のワークフローの面" /><figcaption>開いた直後。最初の窓に入る欄は流れと並びの頭だけ</figcaption></figure></div></section>
+
+<section><h2>3案に共通の直し</h2>
+  <ul>
+    <li>行の形をほかの面にそろえる: 左に名前と説明、右に操作（幅 324px）。行の間に細い罫線</li>
+    <li>選択の欄は SegmentedControl（<code>ui/segmented-control</code>）にして、選んだ選択肢の説明だけを下に1行出す</li>
+    <li>並びは流れの帯を外し、カードを1行（つかむ点・番号・名前・識別子・説明・「…」）に詰める</li>
+    <li>コマンドの注意書きは1回だけ。値が「なし」の欄は字を薄くして、止まっていると分かるようにする</li>
+    <li>面の頭は「このリポジトリ」の札と「保存先 &lt;絶対パス&gt;」の1行にまとめる</li>
+  </ul></section>
+
+<section><h2>案A 行の形をそろえる<small>契約はそのまま。schema の順を変えず、行の形と反復だけを直す</small></h2>
+  <ul>
+    <li>tsukumo の側だけで済む（tw の変更なし）。欄の種類（<code>kind</code>）だけで、コマンドの前と読み取り専用の前に注意書きを1行ずつ置く</li>
+    <li>関心ごとが混ざる点と、pstack 流で使わない並びが大きい点は残る。中身 2722px → 2153px</li>
+  </ul>
+  <div class="row"><figure><img src="a.png" alt="案A" /><figcaption>開いた直後。並びのカードが1行になり、シェル書き込みの判定まで入る</figcaption></figure></div></section>
+
+<section><h2>案B 見出しで群に分ける <b class="rec">（推奨）</b><small>schema の欄に群（<code>group</code>）と使う条件（<code>when</code>）を足し、面の中に見出しを立てる</small></h2>
+  <ul>
+    <li>群は5つ: 進め方 ／ 検査のコマンド（打つ順: 整形 → フェーズごとの検査 → 検証 → 送る前の検証）／ ブランチとコミット ／ 計画と振り返りの材料 ／ 画面から変えられない値。群の名前・注・順は tw の schema が持ち、tsukumo は欄の名前を持たない（契約どおり）</li>
+    <li>見出しはスクロールしても上端に残る。「なし」と「画面からは書けない」の決まり文句は群の注へ1回だけ移し、各欄の説明は tw の側で縮める</li>
+    <li>並びは <code>when</code>（流れがワークフロースクリプトのとき）を満たさないあいだ、今の並びを1行で見せて畳む。流れを切り替えると、その場でカードが開く</li>
+    <li>画面から変えられない6つは、名前と値の対を1行ずつの一覧にする。中身 2722px → 1753px（流れがワークフロースクリプトなら 1936px）</li>
+  </ul>
+  <div class="row">
+    <figure><img src="b.png" alt="案B 開いた直後" /><figcaption>開いた直後。pstack 流なので並びは1行に畳まれ、検査のコマンドの頭まで入る</figcaption></figure>
+    <figure><img src="b-scrolled.png" alt="案B スクロールしたところ" /><figcaption>スクロールしたところ。いま読んでいる群の見出しが上端に残る</figcaption></figure>
+  </div>
+  <div class="row narrow" style="margin-top:12px">
+    <figure><img src="b-script.png" alt="案B 流れをワークフロースクリプトにしたところ" /><figcaption>流れをワークフロースクリプトに切り替えたところ。並びのカードが開く</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案B 狭い画面" /><figcaption>狭い画面（390×844）。行は名前の下に操作を積む</figcaption></figure>
+  </div></section>
+
+<section><h2>案C 群を左のナビのページに割る<small>案B と同じ <code>group</code> で、「このリポジトリ」の下に群ごとのページを並べる</small></h2>
+  <ul>
+    <li>5ページとも窓（484px）に収まり、スクロールしない（流れがワークフロースクリプトのときだけ、進め方のページが 508px で少しはみ出す）</li>
+    <li>ナビの項目は「ワークフロー」の1つから5つになる。ナビの中身は schema を読むまで決まらないので、読み込み中・読めないときの出し方と、ページをまたぐ下書きの扱い（移るたびに「未保存の変更」を聞かない）を作り直す</li>
+    <li>ワークフローの設定を1画面で見渡すことはできなくなる</li>
+  </ul>
+  <div class="row">
+    <figure><img src="c-0.png" alt="案C 進め方" /><figcaption>進め方</figcaption></figure>
+    <figure><img src="c-1.png" alt="案C 検査のコマンド" /><figcaption>検査のコマンド</figcaption></figure>
+    <figure><img src="c-2.png" alt="案C ブランチとコミット" /><figcaption>ブランチとコミット</figcaption></figure>
+    <figure><img src="c-3.png" alt="案C 計画と振り返りの材料" /><figcaption>計画と振り返りの材料</figcaption></figure>
+    <figure><img src="c-4.png" alt="案C 画面から変えられない値" /><figcaption>画面から変えられない値</figcaption></figure>
+  </div></section>
+
+<section><h2>面の中身の長さ<small>同じ縮尺（646px 幅を 220px に）。窓は 484px</small></h2>
+  <table>
+    <tr><th>形</th><th>中身の高さ</th><th>窓の数</th><th>tw の変更</th></tr>
+    <tr><td>今</td><td class="num">2722px</td><td class="num">5.6</td><td>—</td></tr>
+    <tr><td>案A</td><td class="num">2153px</td><td class="num">4.4</td><td>なし</td></tr>
+    <tr><td>案B</td><td class="num">1753px</td><td class="num">3.6</td><td><code>group</code>・<code>when</code>・説明の短縮</td></tr>
+    <tr><td>案C</td><td class="num">1ページ 486px 以下</td><td class="num">1.0</td><td>案B と同じ</td></tr>
+  </table>
+  <div class="strips">
+    <figure><img src="now-strip.png" alt="今の全体" /><figcaption>今 2722px</figcaption></figure>
+    <figure><img src="a-strip.png" alt="案A の全体" /><figcaption>案A 2153px</figcaption></figure>
+    <figure><img src="b-strip.png" alt="案B の全体" /><figcaption>案B 1753px</figcaption></figure>
+  </div></section>
+</body>
+</html>

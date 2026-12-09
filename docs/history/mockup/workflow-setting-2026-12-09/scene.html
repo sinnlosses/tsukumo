@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>設定のワークフローの面 — 見本の場面</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #191720;
+    --surface: #221f2b;
+    --nav: #1e1b26;
+    --ink: #e8e3ea;
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+    --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+    --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 6%);
+    --raised: color-mix(in srgb, var(--ink) 10%, transparent);
+    --accent: #ff9e9e;
+    --warn: #f2b544;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 14px/1.6 Figtree, -apple-system, "Hiragino Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 舞台（今の画面を背景に敷き、ダイアログの位置にだけ見本を重ねる） */
+  .stage { position: relative; width: 1400px; height: 900px; background: url(bg-wide.png) no-repeat 0 0 / 1400px 900px; }
+  .dlg { position: absolute; left: 260px; top: 150px; width: 880px; height: 600px; display: flex; flex-direction: column;
+         background: var(--surface); border: 1px solid color-mix(in srgb, var(--surface), var(--ink) 22%); border-radius: 16px;
+         box-shadow: 0 18px 48px rgb(0 0 0 / 45%); overflow: hidden; }
+  .dlg-head { flex: none; height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--rule-quiet); font-weight: 700; font-size: 15px; }
+  .dlg-head .close { margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--ink-soft); }
+  .dlg-main { flex: 1; min-height: 0; display: flex; }
+
+  /* 左のナビ */
+  .nav { flex: none; width: 233px; display: flex; flex-direction: column; padding: 20px 12px 16px; background: var(--nav); border-right: 1px solid var(--rule-quiet); }
+  .search { height: 32px; border: 1px solid var(--rule); border-radius: 10px; padding: 0 10px; display: flex; align-items: center; color: var(--ink-soft); font-size: 13.5px; }
+  .nav-group { display: flex; justify-content: space-between; padding: 0 8px; margin: 18px 0 6px; color: var(--ink-quiet); font-size: 12.5px; }
+  .nav-item { position: relative; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 9px; color: color-mix(in srgb, var(--ink) 66%, transparent); font-size: 13px; margin-bottom: 2px; }
+  .nav-item.on { background: color-mix(in srgb, var(--accent) 14%, var(--nav)); color: var(--ink); font-weight: 700; }
+  .nav-item.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
+  .nav-item.on svg { color: var(--accent); }
+  .nav-item .count { margin-left: auto; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: #2a1416; font-size: 12px; font-weight: 700; }
+  .nav-item .n { margin-left: auto; color: var(--ink-quiet); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .nav-foot { margin-top: auto; padding: 0 12px; color: var(--ink-soft); font-size: 13px; }
+
+  /* 右の面 */
+  .face { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .face-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 32px 24px; scrollbar-width: none; }
+  .foot { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 32px 16px; }
+  .btn { height: 28px; padding: 0 12px; border-radius: 9px; border: 0; font-size: 13px; }
+  .btn.quiet { background: color-mix(in srgb, var(--ink) 12%, var(--surface)); color: var(--ink-quiet); }
+  .btn.primary { background: color-mix(in srgb, var(--accent) 45%, var(--surface)); color: color-mix(in srgb, var(--ink) 70%, transparent); }
+
+  .title { margin: 0; font-size: 18px; font-weight: 700; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 12px; color: var(--ink-quiet); }
+  .scope { border: 1px solid var(--warn); color: var(--warn); border-radius: 999px; padding: 0 8px; line-height: 20px; }
+  .path { font-family: var(--font-mono); color: var(--ink-soft); overflow-wrap: anywhere; }
+  .page-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
+
+  /* 欄の行（ほかの面の「名前 ＋ 操作」の2列にそろえる） */
+  .rows { margin-top: 14px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 324px; gap: 6px 16px; padding: 12px 8px; border-bottom: 1px solid var(--rule-quiet); align-items: start; }
+  .row:last-child { border-bottom: 0; }
+  .row.full { grid-template-columns: minmax(0, 1fr); }
+  .row-label { margin: 0; font-size: 14px; font-weight: 500; color: var(--ink); }
+  .row-desc { margin: 2px 0 0; font-size: 12px; color: var(--ink-quiet); line-height: 1.6; }
+  .ctl { min-width: 0; }
+  .ctl-note { margin: 6px 2px 0; font-size: 12px; color: var(--ink-quiet); line-height: 1.55; }
+
+  .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
+  .seg span { height: 26px; display: flex; align-items: center; padding: 0 11px; border-radius: 7px; color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
+  .seg span.on { background: var(--ground); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
+
+  .cmd { height: 32px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--rule); border-radius: 9px; background: color-mix(in srgb, var(--ground) 70%, var(--surface));
+         font: 12px var(--font-mono); color: var(--ink); white-space: nowrap; overflow: hidden; }
+  .cmd.off { color: var(--ink-quiet); }
+  .ro { display: flex; align-items: center; gap: 6px; padding-top: 1px; font: 12.5px/1.6 var(--font-mono); color: var(--ink-soft); overflow-wrap: anywhere; }
+  .ro svg.i { width: 13px; height: 13px; color: var(--ink-quiet); }
+
+  /* 並び（カードだけで出す。流れの帯は出さない） */
+  .steps { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .step { display: grid; grid-template-columns: 14px 24px auto auto minmax(0, 1fr) 28px; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 10px;
+          border: 1px solid var(--rule-quiet); border-radius: 10px; background: color-mix(in srgb, var(--ground) 40%, transparent); }
+  .grip { display: grid; grid-template-columns: repeat(2, 3px); gap: 3px; color: var(--ink-quiet); }
+  .grip i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+  .num { width: 24px; height: 24px; border: 1px solid var(--rule); border-radius: 50%; display: grid; place-items: center; font: 12px var(--font-mono); color: var(--ink-soft); }
+  .step-title { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .step-id { font: 12px var(--font-mono); color: var(--ink-quiet); white-space: nowrap; }
+  .step-desc { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu { width: 28px; height: 28px; display: grid; place-items: center; color: var(--ink-soft); }
+  .add-line { margin-top: 6px; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px dashed var(--rule-quiet); border-radius: 10px; color: var(--ink-quiet); font-size: 12px; }
+  .flow-summary { margin: 0; font-size: 13px; color: var(--ink-soft); }
+
+  /* 画面から変えられない値（案B・案C）: 名前と値の対を1行ずつ。説明は値の後ろに薄く */
+  .ro-list { display: grid; grid-template-columns: 132px minmax(0, 1fr); margin: 6px 0 0; }
+  .ro-list dt, .ro-list dd { margin: 0; padding: 8px 8px; border-bottom: 1px solid var(--rule-quiet); }
+  .ro-list dt { font-size: 13px; color: var(--ink-soft); }
+  .ro-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+  .ro-list dt:nth-last-of-type(1), .ro-list dd:last-of-type { border-bottom: 0; }
+  .ro-list .v { font: 12.5px/1.6 var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
+  .ro-list .d { font-size: 12px; color: var(--ink-quiet); }
+
+  /* 群（案B） */
+  .group { margin-top: 26px; }
+  .group:first-of-type { margin-top: 18px; }
+  .group-head { position: sticky; top: -24px; z-index: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 0 8px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+  .group-title { margin: 0; font-size: 15px; font-weight: 700; }
+  .group-note { margin: 0; font-size: 12px; color: var(--ink-quiet); }
+  .group .rows { margin-top: 0; }
+  .kind-note { margin: 4px 8px 0; padding: 8px 0 0; font-size: 12px; color: var(--ink-quiet); }
+
+  /* 全体の長さを撮るとき: 面だけを実寸の幅で、スクロールなしで描く */
+  body.full { background: var(--surface); }
+  body.full .stage { width: 646px; height: auto; background: none; }
+  body.full .dlg { position: static; width: 646px; height: auto; border: 0; border-radius: 0; box-shadow: none; }
+  body.full .dlg-head, body.full .nav, body.full .foot { display: none; }
+  body.full .face-scroll { overflow: visible; }
+  body.full .group-head { position: static; }
+
+  /* 狭い画面: ナビを上に積み、行は名前の下に操作を置く */
+  @media (max-width: 500px) {
+    .stage { width: 390px; height: 844px; background-image: url(bg-narrow.png); background-size: 390px 844px; }
+    .dlg { left: 16px; top: 62px; width: 358px; height: 720px; }
+    .dlg-main { flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+    .nav { width: auto; border-right: 0; border-bottom: 1px solid var(--rule-quiet); padding: 8px 12px; }
+    .nav .search, .nav-foot { display: none; }
+    .face { flex: none; }
+    .face-scroll { overflow: visible; padding: 20px 16px; }
+    .foot { position: sticky; bottom: 0; background: var(--surface); padding: 12px 16px; }
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .step { grid-template-columns: 14px 24px auto minmax(0, 1fr) 28px; }
+    .step-id { display: none; }
+    .group-head { top: -20px; }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="dlg">
+    <div class="dlg-head"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>設定
+      <span class="close"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+    <div class="dlg-main">
+      <nav class="nav" id="nav"></nav>
+      <section class="face">
+        <div class="face-scroll" id="scroll"></div>
+        <div class="foot"><button class="btn quiet">やめる</button><button class="btn primary">保存</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script>
+  // 場面の切り替え: ?form=a|b|c&flow=pstack|script&page=0..4&scroll=<px>&full=1
+  const params = new URLSearchParams(location.search)
+  const form = params.get("form") ?? "b"
+  const flow = params.get("flow") ?? "pstack"
+  const page = Number(params.get("page") ?? "0")
+  if (params.get("full") === "1") document.body.classList.add("full")
+
+  const ICON = {
+    palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>',
+    sliders: '<path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/>',
+    sparkles: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/>',
+    play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
+    workflow: '<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
+    route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    checks: '<path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/>',
+    branch: '<path d="M15 6a9 9 0 0 0-9 9V3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>',
+    terminal: '<path d="M12 19h8"/><path d="m4 17 6-6-6-6"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    ellipsis: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+  }
+  const icon = (name, style = "") => `<svg class="i" viewBox="0 0 24 24" style="${style}">${ICON[name]}</svg>`
+  const esc = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+
+  // 欄は tw config --schema の順と文言（値は架空）。short は案B・案C で schema の説明から「なし」と「画面からは書けない」の決まり文句を群の注へ移した形。
+  const FIELDS = [
+    { key: "flow", kind: "choice", group: 0, label: "流れ", desc: "タスクのフェーズを進める流れ。plugin のワークフロースクリプト task-flow", short: "どのワークフロースクリプトでフェーズを進めるか",
+      values: [["script", "ワークフロースクリプト", "plugin の workflows/task-flow.js を Workflow で呼ぶ"], ["pstack", "pstack 流", "設計 → 実装 → 検証 → マージ。1件ごとの振り返りが無い"]], current: flow },
+    { key: "steps", kind: "steps", group: 0, when: ["flow", "script"], label: "並び", desc: "タスクを進めるフェーズの並び（上から順に進める）",
+      steps: [["実装", "implement", "`## やること` のフェーズを順に実装する"], ["レビュー", "accept", "レビュー役が判定し、差し戻しを回す"], ["振り返り", "retrospect", "改善候補をドラフトの課題として登録する"]] },
+    { key: "shell_write_guard", kind: "choice", group: 2, order: 1, label: "シェル書き込みの判定", desc: "着手中の作業ツリーのシェルでの書き換えを、tw の hook が止めるか、プロジェクトの hook に任せるか", short: "作業ツリーでのシェルの書き換えを、どの hook が止めるか",
+      values: [["tw", "tw が止める", "tw commit-guard が SHELL_WRITE で拒む"], ["project", "プロジェクトが止める", "プロジェクト自前の hook に任せ、tw は SHELL_WRITE を見ない"]], current: "project" },
+    { key: "commit_task_id", kind: "choice", group: 2, order: 2, label: "コミットのタスクID", desc: "tw finish のコミットの件名の先頭にタスクID（T-xxx: など）を付けるか", short: "送るときのコミットの件名の先頭にタスクIDを付けるか",
+      values: [["付ける", "付ける", "件名を T-xxx: 本文 の形にする"], ["付けない", "付けない", "件名は --message の本文だけにする"]], current: "付ける" },
+    { key: "step_check", kind: "command", group: 1, order: 1, label: "フェーズごとの検査", desc: "フェーズごとに安く打つ検査コマンド（1行）。なし は打たない", short: "フェーズを1つ終えるたびに安く打つ検査", current: "pnpm run step-check" },
+    { key: "verify", kind: "command", group: 1, order: 2, label: "検証", desc: "全体の検証コマンド（1行）。なし は打つものが無い", short: "実装を終えたあとに打つ全体の検証", current: "pnpm run check" },
+    { key: "verify_before_ship", kind: "command", group: 1, order: 3, label: "送る前の検証", desc: "主ブランチへ入れる直前に打つ検証コマンド（1行）。なし は打たない", short: "主ブランチへ入れる直前に打つ検証", current: "pnpm run check --full" },
+    { key: "format", kind: "command", group: 1, order: 0, label: "整形", desc: "検証の前に打つ整形コマンド（1行）。なし は打たない", short: "検証の前に打つ整形", current: "pnpm run format" },
+    { key: "hook_tally", kind: "command", group: 3, order: 1, label: "hook の集計", desc: "直近30日の hook ごとの拒否の回数を出すコマンド（1行）。なし は集計の観点を飛ばす", short: "直近30日の hook ごとの拒否の回数を出す。なし は集計の観点を飛ばす", current: "node scripts/hook-tally.ts --days 30" },
+    { key: "weekly_material", kind: "command", group: 3, order: 2, label: "プロジェクトの集計", desc: "週ごとの振り返りが材料に読む集計のコマンド（1行）。先頭語 CANDIDATE の行が当たり。出力に会話の文面を含めないのはプロジェクトの責任。なし はこの観点を飛ばす",
+      short: "週ごとの振り返りが読む集計。先頭語 CANDIDATE の行が当たり。出力に会話の文面を含めない", current: "node scripts/weekly-material.ts --days 28" },
+    { key: "size_budget", kind: "command", group: 3, order: 0, label: "大きさの残り", desc: "名指すファイルの上限までの残りを出すコマンド（1行）。引数にファイルを足して打ち、1行に パス<TAB>残り<TAB>上限 を出す。なし は打たない",
+      short: "tw plan-check が、計画が名指すファイルの上限までの残りを読む。1行に パス<TAB>残り<TAB>上限", current: "node scripts/size-budget.ts" },
+    { key: "branch", kind: "choice", group: 2, order: 0, label: "ブランチの扱い", desc: "着手のときにブランチをどう扱うか",
+      values: [["既定", "既定", "tw の既定のブランチの扱い"], ["作業ブランチを切る", "作業ブランチを切る", "着手のたびに作業ブランチを切る"], ["切らない", "切らない", "いま居るブランチへそのまま積む"]], current: "切らない" },
+    { key: "store", kind: "readonly", group: 4, label: "保存先", desc: "タスクを置く台帳の種類。外部の保存先が変わるので画面からは書けない", short: "タスクを置く台帳の種類", current: "beads" },
+    { key: "tracker", kind: "readonly", group: 4, label: "トラッカー", desc: "タスクの同期先（なし・github・jira）。GitHub などへ書き込むので画面からは書けない", short: "タスクの同期先（なし・github・jira）", current: "github" },
+    { key: "github_project", kind: "readonly", group: 4, label: "GitHub Project", desc: "tracker が github のときの <owner>/<番号>。外部の書き込み先が変わるので画面からは書けない", short: "tracker が github のときの <owner>/<番号>", current: "example/1" },
+    { key: "backup", kind: "readonly", group: 4, label: "バックアップ先", desc: "台帳の記録を置くディレクトリ。外部の保存先が変わるので画面からは書けない", short: "台帳の記録を置くディレクトリ", current: "/Users/you/.local/share/task-workflow/task-board" },
+    { key: "base_branch", kind: "readonly", group: 4, label: "主ブランチ", desc: "送り先の主ブランチの名前。着手とマージの挙動が変わるので画面からは書けない", short: "送り先の主ブランチの名前", current: "main" },
+    { key: "loop_max_ships", kind: "readonly", group: 4, label: "連続で送る上限", desc: "ループが続けて主ブランチへ送る件数の上限。承認なし実行の範囲が変わるので画面からは書けない", short: "ループが続けて主ブランチへ送る件数の上限", current: "200" },
+  ]
+  const GROUPS = [
+    { title: "進め方", nav: "進め方", icon: "route", note: "タスクを着手から送るまで、どのフェーズで進めるか" },
+    { title: "検査のコマンド", nav: "検査のコマンド", icon: "checks", note: "上から打つ順。無効にするときは「なし」と書く（空では保存できない）" },
+    { title: "ブランチとコミット", nav: "ブランチとコミット", icon: "branch", note: "着手のブランチ・作業中の書き換え・送るときの件名" },
+    { title: "計画と振り返りの材料", nav: "計画と振り返り", icon: "terminal", note: "計画の検査と振り返りが読む集計のコマンド。無効にするときは「なし」と書く" },
+    { title: "画面から変えられない値", nav: "変えられない値", icon: "lock", note: "外部の書き込み先や承認なしで送る範囲が変わるので、.tw/config.toml を直接書き換える" },
+  ]
+
+  function seg(field) {
+    const on = field.values.find((value) => value[0] === field.current)
+    return `<div class="seg" role="radiogroup">${field.values.map((value) => `<span class="${value[0] === field.current ? "on" : ""}">${esc(value[1])}</span>`).join("")}</div>
+      <p class="ctl-note">${esc(on[2])}</p>`
+  }
+  function stepsList() {
+    return `<ol class="steps">${FIELDS[1].steps.map((step, index) => `<li class="step"><span class="grip">${"<i></i>".repeat(6)}</span><span class="num">${index + 1}</span>
+      <span class="step-title">${esc(step[0])}</span><span class="step-id">${esc(step[1])}</span><span class="step-desc">${esc(step[2])}</span><span class="menu">${icon("ellipsis")}</span></li>`).join("")}</ol>
+      <div class="add-line">${icon("plus", "width:14px;height:14px")}足せるスキルはない（3つとも並んでいる）</div>`
+  }
+  function row(field, grouped) {
+    const desc = grouped && field.short !== undefined ? field.short : field.desc
+    const head = `<div><p class="row-label">${esc(field.label)}</p><p class="row-desc">${esc(desc)}</p></div>`
+    switch (field.kind) {
+      case "choice":
+        return `<div class="row">${head}<div class="ctl">${seg(field)}</div></div>`
+      case "command":
+        return `<div class="row">${head}<div class="ctl"><div class="cmd${field.current === "なし" ? " off" : ""}">${esc(field.current)}</div></div></div>`
+      case "readonly":
+        return `<div class="row">${head}<div class="ctl"><p class="ro">${grouped ? "" : icon("lock")}${esc(field.current)}</p></div></div>`
+      case "steps": {
+        const active = !grouped || FIELDS[0].current === field.when[1]
+        if (active) return `<div class="row full">${head}${stepsList()}</div>`
+        return `<div class="row">${head}<div class="ctl"><p class="flow-summary">${FIELDS[1].steps.map((step) => esc(step[0])).join(" → ")}</p>
+          <p class="ctl-note">流れが「ワークフロースクリプト」のときだけ使う。切り替えると並べ替えられる</p></div></div>`
+      }
+    }
+  }
+  const header = (title) => `<h2 class="title">${esc(title)}</h2>
+    <div class="meta"><span class="scope">このリポジトリ</span><span>保存先</span><span class="path">/Users/you/src/task-board/.tw/config.toml</span></div>`
+  const inGroup = (index) => FIELDS.filter((field) => field.group === index).toSorted((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  // 群の中身。読み取り専用だけの群は名前と値の対の一覧にする
+  function groupBody(index) {
+    const fields = inGroup(index)
+    if (fields.every((field) => field.kind === "readonly")) {
+      return `<dl class="ro-list">${fields.map((field) => `<dt>${esc(field.label)}</dt><dd><span class="v">${esc(field.current)}</span><span class="d">${esc(field.short)}</span></dd>`).join("")}</dl>`
+    }
+    return `<div class="rows">${fields.map((field) => row(field, true)).join("")}</div>`
+  }
+
+  function navHtml() {
+    const you = [["palette", "見た目"], ["sliders", "新しいセッション"], ["sparkles", "演出"], ["play", "タスクの実行", '<span class="count">1</span>']]
+      .map(([name, label, extra]) => `<div class="nav-item">${icon(name)}${label}${extra ?? ""}</div>`).join("")
+    const repo = form === "c"
+      ? GROUPS.map((group, index) => `<div class="nav-item${index === page ? " on" : ""}">${icon(group.icon)}${group.nav}</div>`).join("")
+      : `<div class="nav-item on">${icon("workflow")}ワークフロー</div>`
+    return `<div class="search">設定を探す</div>
+      <div class="nav-group"><span>あなた</span><span>全リポジトリ</span></div>${you}
+      <div class="nav-group"><span>このリポジトリ</span><span>task-board</span></div>${repo}
+      <div class="nav-foot">初回の説明をもう一度出す</div>`
+  }
+
+  function faceHtml() {
+    if (form === "a") {
+      // 案A: 契約はそのまま。schema の順のまま行の形だけを替え、コマンドの注意書きは種類の区切りに1回だけ出す
+      let html = header("ワークフロー") + '<div class="rows">'
+      let commandNoted = false
+      let readonlyNoted = false
+      for (const field of FIELDS) {
+        if (field.kind === "command" && !commandNoted) { html += '<p class="kind-note">コマンドの欄は、無効にするとき「なし」と書く（空では保存できない）</p>'; commandNoted = true }
+        if (field.kind === "readonly" && !readonlyNoted) { html += '<p class="kind-note">ここから下は画面から変えられない（.tw/config.toml を直接書き換える）</p>'; readonlyNoted = true }
+        html += row(field, false)
+      }
+      return html + "</div>"
+    }
+    if (form === "b") {
+      // 案B: schema の group で見出しを立て、群の中は打つ順。並びは流れに従って畳む
+      return header("ワークフロー") + GROUPS.map((group, index) => `<section class="group"><div class="group-head"><h3 class="group-title">${esc(group.title)}</h3><p class="group-note">${esc(group.note)}</p></div>
+        ${groupBody(index)}</section>`).join("")
+    }
+    // 案C: 群を左のナビのページに割る。ページの頭に群の注を1行
+    const group = GROUPS[page]
+    return header(group.title) + `<p class="page-note">${esc(group.note)}</p>${groupBody(page)}`
+  }
+
+  document.getElementById("nav").innerHTML = navHtml()
+  document.getElementById("scroll").innerHTML = faceHtml()
+  const scroll = Number(params.get("scroll") ?? "0")
+  if (scroll > 0) {
+    const narrow = matchMedia("(max-width: 500px)").matches
+    document.querySelector(narrow ? ".dlg-main" : "#scroll").scrollTop = scroll
+  }
+</script>
+</body>
+</html>
