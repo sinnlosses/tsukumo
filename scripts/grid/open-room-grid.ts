@@ -48,8 +48,8 @@ import {
   INITIAL_VIEW_WATCH,
   type ViewWatch,
 } from "./grid-presence.ts"
+import { buildRoomGridHtml } from "./room-grid-page.ts"
 import {
-  buildRoomGridHtml,
   roomGridLeavePath,
   roomGridPath,
   roomLocations,
