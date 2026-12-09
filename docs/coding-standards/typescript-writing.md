@@ -12,7 +12,7 @@
 そこからしか呼ばれない非公開関数を下に置く。非公開関数同士は呼ばれる順に並べる。
 
 機械が検査するのは「`export` する関数は、`export` しない関数より前に並ぶ」だけで、
-`test/architecture/function-order.test.ts` が `src/` と `scripts/` のテスト以外のソースを読んで落とす。
+lint の規則 `tsukumo/function-order`（`pnpm run lint`）が `src/` と `scripts/` のテスト以外のソースを読んで落とす。
 数えるのは行頭に字下げの無い関数宣言と、`const` に入れた関数式・アロー関数（`memo(…)` などで包んだものは数えない）。
 非公開関数同士の並びは検査の外で、レビューが見る。
 

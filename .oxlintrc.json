@@ -521,6 +521,11 @@
         "tsukumo/record-annotation": "error",
         "tsukumo/explicit-undefined": "error"
       }
+    },
+    {
+      "files": ["src/**", "scripts/**"],
+      "excludeFiles": ["**/*.test.ts", "**/*.test.tsx", "**/*.d.ts"],
+      "rules": { "tsukumo/function-order": "error" }
     }
   ]
 }

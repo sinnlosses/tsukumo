@@ -101,6 +101,6 @@ describe("listConventionTests", () => {
     const listed = listConventionTests(REPOSITORY_ROOT)
     expect(listed).toContain("test/document/e2e-reference.test.ts")
     expect(listed).toContain("test/scripts/document/lib/environment-variable-repository.test.ts")
-    expect(listed).toContain("test/architecture/function-order.test.ts")
+    expect(listed).toContain("test/architecture/layer.test.ts")
   })
 })

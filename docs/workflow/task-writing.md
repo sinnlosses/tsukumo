@@ -146,7 +146,7 @@
   `~/.claude/skills/task-model/WORKFLOW.md`「フェーズの形」を見る
 - **大きいファイルを割るタスクの計画には、呼ぶ側の数え方と関数の並べ替えを書く。** 呼ぶ側を数える
   `grep` の範囲は `src test scripts docs` にする。群をまたぐ private を `export` にしたフェーズは、
-  `test/architecture/function-order.test.ts`（export する関数は export しない関数より前）が失敗するので、
+  lint の規則 `tsukumo/function-order`（export する関数は export しない関数より前）に違反するので、
   宣言の並べ替えを同じフェーズに含める
 - **テストを割るタスクの計画には、書き出し直した前後の `\u` エスケープの数の確認を書く。**
   `grep -oE '\\u[0-9A-Fa-f]{4}' <ファイル> | wc -l` の合計を、移す前の元のファイルと移したあとの
