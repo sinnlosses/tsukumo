@@ -6,7 +6,6 @@ import {
   SPEECH_ARRIVALS,
   speechArrivalOf,
 } from "../../../../../../src/browser/components/page/conversation/domain/speech-arrival.ts"
-import { EXPRESSIONS } from "../../../../../../src/shared/character-pack/expression.ts"
 import type { SessionRecord } from "../../../../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
@@ -154,7 +153,6 @@ describe("arrivingBubbleOf", () => {
 
 describe("SPEECH_ARRIVALS", () => {
   it("9つの表情のキーを持ち、動きと出方が決めた対応どおり", () => {
-    expect(Object.keys(SPEECH_ARRIVALS).toSorted()).toEqual([...EXPRESSIONS].toSorted())
     expect(SPEECH_ARRIVALS).toEqual({
       default: { motion: "nod", bubble: "pop", manpu: "none" },
       thinking: { motion: "lean", bubble: "ease", manpu: "thought" },

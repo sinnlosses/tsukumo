@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react"
 import { StrictMode } from "react"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, expectTypeOf, it, vi } from "vitest"
 
 import { useBeforePaintSync } from "../../../src/browser/hooks/use-before-paint-sync.ts"
 import { useExternalSync } from "../../../src/browser/hooks/use-external-sync.ts"
@@ -60,20 +60,10 @@ describe.each([
 
 describe("依存配列は省けない", () => {
   it("useExternalSync", () => {
-    const view = renderHook(() => {
-      // @ts-expect-error 第2引数は必須
-      useExternalSync(() => {})
-    })
-    expect(view.result.current).toBeUndefined()
-    view.unmount()
+    expectTypeOf(useExternalSync).parameters.toHaveProperty("length").toEqualTypeOf<2>()
   })
 
   it("useBeforePaintSync", () => {
-    const view = renderHook(() => {
-      // @ts-expect-error 第2引数は必須
-      useBeforePaintSync(() => {})
-    })
-    expect(view.result.current).toBeUndefined()
-    view.unmount()
+    expectTypeOf(useBeforePaintSync).parameters.toHaveProperty("length").toEqualTypeOf<2>()
   })
 })

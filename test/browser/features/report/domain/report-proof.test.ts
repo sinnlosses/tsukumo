@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 
-import { reportProofView } from "../../../../../src/browser/features/report/domain/report-proof.ts"
+import {
+  type ReportProofView,
+  reportProofView,
+} from "../../../../../src/browser/features/report/domain/report-proof.ts"
 import {
   type ReportCheckInput,
   reportChecksView,
@@ -52,13 +55,9 @@ describe("reportProofView", () => {
   })
 
   it("目盛りの帯のための値（ticks・counts・claimCount）は持たない", () => {
-    const view = bandOf(proofOf([check("ok", "架空の一", ["a"], true)]))
-    expect(Object.keys(view).toSorted()).toEqual([
-      "kind",
-      "sections",
-      "unboundPassed",
-      "unboundProblems",
-    ])
+    expectTypeOf<keyof Extract<ReportProofView, { kind: "band" }>>().toEqualTypeOf<
+      "kind" | "sections" | "unboundPassed" | "unboundProblems"
+    >()
   })
 
   it("節の打った回数は、記録の行の回数の合計", () => {

@@ -1,5 +1,7 @@
 // サイドバーと一覧モードの並びを状態の段に分ける。段は状態の kind で決める。
 
+import { keys } from "remeda"
+
 import type { BoardEntry } from "./task-board-content.ts"
 import type { TaskStage, TaskStateKind } from "./task-board-view.ts"
 
@@ -8,6 +10,7 @@ export type TaskStageGroup = {
   readonly entries: readonly BoardEntry[]
 }
 
+/** キーの並びが段の上からの順。 */
 export const TASK_STAGE_LABEL = {
   now: "いま",
   next: "つぎ",
@@ -16,13 +19,7 @@ export const TASK_STAGE_LABEL = {
   done: "済み",
 } as const satisfies Record<TaskStage, string>
 
-const STAGE_ORDER = [
-  "now",
-  "next",
-  "waiting",
-  "draft",
-  "done",
-] as const satisfies readonly TaskStage[]
+const STAGE_ORDER = keys(TASK_STAGE_LABEL)
 
 /** 段ごとの並び。上の順で、0件の段は含めない。段の中は渡された順で、済みの段だけ番号の降順。 */
 export function stageTasks(entries: readonly BoardEntry[]): readonly TaskStageGroup[] {

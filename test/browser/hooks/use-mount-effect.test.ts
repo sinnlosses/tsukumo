@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react"
 import { StrictMode } from "react"
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, expectTypeOf, it, vi } from "vitest"
 
 import { useMountEffect, useUnmountEffect } from "../../../src/browser/hooks/use-mount-effect.ts"
 
@@ -34,12 +34,7 @@ describe("useMountEffect", () => {
   })
 
   it("依存配列を受けない", () => {
-    const view = renderHook(() => {
-      // @ts-expect-error 第2引数は受けない
-      useMountEffect(() => {}, [])
-    })
-    expect(view.result.current).toBeUndefined()
-    view.unmount()
+    expectTypeOf(useMountEffect).parameters.toHaveProperty("length").toEqualTypeOf<1>()
   })
 })
 
