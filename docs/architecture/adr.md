@@ -148,3 +148,4 @@
 | `docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md`                    | Claude Code の自動の記憶を右の列の「記憶」のタブで閲覧だけにし、本文込みの写しを入力の無い手続き1本で引く             | 採用                                                                   |
 | `docs/architecture/adr/0121-convention-checks-as-oxlint-js-plugin.md`                | 1ファイルの構文で決まる規約テストは oxlint の JS プラグインへ移し、規約ごとに規則を1つ置く                            | 採用                                                                   |
 | `docs/architecture/adr/0122-session-pin-expiry-and-custom-title.md`                  | セッションにピンを挿して札の先頭に残し、消えるまでの日数を知らせ、題を利用者が付けられるようにする                    | 採用                                                                   |
+| `docs/architecture/adr/0123-cmux-view-notice.md`                                     | cmux のホストでは、隠れている会話のタブに答え待ち・失敗・完了・止めたを `cmux notify` で知らせる                      | 採用                                                                   |
