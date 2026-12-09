@@ -157,7 +157,7 @@
           {
             "object": "Temporal",
             "property": "Now",
-            "message": "Temporal.Now を読むのは server/adapter/local-time.ts（createServerClock と timeZoneId の中だけ。test/architecture/clock.test.ts が縛る）と browser/utils/clock.ts だけ"
+            "message": "Temporal.Now を読むのは server/adapter/local-time.ts（createServerClock と timeZoneId の中だけ。tsukumo/server-temporal-now が縛る）と browser/utils/clock.ts だけ"
           },
           {
             "object": "globalThis",
@@ -505,6 +505,14 @@
     {
       "files": ["src/browser/components/page/*/**/*.tsx"],
       "rules": { "tsukumo/component-reexport": "error" }
+    },
+    {
+      "files": ["src/browser/**"],
+      "rules": { "tsukumo/render-clock-read": "error" }
+    },
+    {
+      "files": ["src/server/adapter/local-time.ts"],
+      "rules": { "tsukumo/server-temporal-now": "error" }
     }
   ]
 }

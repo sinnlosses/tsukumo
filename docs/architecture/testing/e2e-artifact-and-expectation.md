@@ -29,7 +29,7 @@
   ずれる。経過の計算は `shared` の単体テストが守る）
 - **`Temporal.Now` を読むのはサーバの `src/server/adapter/local-time.ts`（`createServerClock` と
   `timeZoneId` の中だけ）と、ブラウザの `src/browser/utils/clock.ts` の2つだけ**で、`.oxlintrc.json` の
-  `no-restricted-properties`（`Temporal.Now`。ファイル単位）と `test/architecture/clock.test.ts`（関数単位）がそれを縛る（固定が黙って
+  `no-restricted-properties`（`Temporal.Now`。ファイル単位）と `tsukumo/server-temporal-now`（関数単位）がそれを縛る（固定が黙って
   効かなくならないように）
 - **ブラウザの時計は E2E の側だけで差し替える**（`page.clock` は `Temporal.Now` を差し替えないので、
   初期スクリプトで `Temporal.Now.instant()` を `Date.now()` に従わせる。本番のコードに試験用の関数・設定を作らない）。

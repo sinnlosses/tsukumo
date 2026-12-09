@@ -4,7 +4,7 @@
 
 責務: React の部品とフックの書き方（`useEffect` の4類型と代わりに使うもの、ref・時計、部品の定義の形、メモ化、条件付きの描画、zustand の store、TanStack Query）の理由と例外を持つ。
 読む時: `src/browser/` の部品・フック・store を書くとき（`.claude/rules/react.md` の行の括弧の節を確かめるとき）。
-直す時: React の書き方の規約・その検査（oxlint の React のルール・`test/architecture/clock.test.ts` など）を変えたとき。
+直す時: React の書き方の規約・その検査（oxlint の React のルール・`scripts/lint/lib/render-clock-read.ts` など）を変えたとき。
 
 ## React
 
@@ -85,8 +85,7 @@ effect の中と、イベントハンドラ・そこで登録した寿命の長�
 React Compiler は引数の無い呼び出しを依存に数えず、時刻の読み取りごと覚えてしまうので、
 タイマーで描き直しても時刻が進まない。単体テストには Compiler が掛からないので、
 E2E まで気づけない。読んでよいのは、effect・state の初期化関数・タイマーとリスナーの手・
-`on…` の名前のイベントの手の中。`test/architecture/clock.test.ts` の「描画中に時計を読む箇所」が
-落とす。
+`on…` の名前のイベントの手の中。`tsukumo/render-clock-read` の規則が落とす。
 
 ### 部品は `function` で書く
 

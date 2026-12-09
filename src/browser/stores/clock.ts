@@ -44,6 +44,7 @@ function subscribeClock(listener: ClockListener): () => void {
 }
 
 function start(): void {
+  // oxlint-disable-next-line tsukumo/render-clock-read -- React の外で、購読の effect とタイマーの手から呼ばれる
   const untilNextSecond = TICK_INTERVAL_MS - (nowEpochMilliseconds() % TICK_INTERVAL_MS)
   alignTimer = setTimeout(() => {
     alignTimer = undefined
@@ -60,6 +61,7 @@ function stop(): void {
 }
 
 function tick(): void {
+  // oxlint-disable-next-line tsukumo/render-clock-read -- React の外で、購読の effect とタイマーの手から呼ばれる
   const now = nowEpochMilliseconds()
   for (const listener of listeners) {
     listener(now)
