@@ -182,6 +182,7 @@ edges = [
   { from = "shared/protocol", to = "shared/session" },
   { from = "shared/recommendation", to = "shared/character-pack" },
   { from = "shared/recommendation", to = "shared/repository" },
+  { from = "shared/recommendation", to = "shared/utils", reason = "語彙を名乗らない道具は utils に置き、機能が読む" },
   { from = "shared/report", to = "shared/architecture-map" },
   { from = "shared/report", to = "shared/utils", reason = "語彙を名乗らない道具は utils に置き、機能が読む" },
   { from = "shared/session", to = "shared/character-pack", reason = "session は各機能の語彙を束ね、読む向きのエッジが集まる" },

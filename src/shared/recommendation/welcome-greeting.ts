@@ -1,19 +1,29 @@
 // 迎えの挨拶の形と、吹き出しに出す1行の組み立て。
-// 挨拶は札の名前を持たず、札があるときの文は名前の位置に差し込み口を1つ持つ。
+// 挨拶は札の名前も前回の残りも持たず、それぞれを差し込む位置に差し込み口を1つ持つ。
 
 import type { Expression } from "../character-pack/expression.ts"
+import { clipWithEllipsis } from "../utils/clip-text.ts"
 import type { ReactionLine } from "./reaction.ts"
 
 /** 札があるときの文で、先頭の札の名前を差し込む位置。 */
 export const WELCOME_GREETING_CARD_MARK = "{札}"
 
+/** 続きからのおかえりの文で、前回の残りを差し込む位置。 */
+export const WELCOME_GREETING_REMAINING_MARK = "{残り}"
+
+/** 差し込む残りの上限（コードポイント）。超えたら切って「…」を足す。 */
+export const MAX_WELCOME_REMAINING_LENGTH = 40
+
 /**
  * 迎えの挨拶1つ。
  * `withCard` は {@link WELCOME_GREETING_CARD_MARK} をちょうど1つ持ち、`withoutCard` は持たない。
+ * `withRemaining` は続きから迎えるときだけ書かせ、{@link WELCOME_GREETING_REMAINING_MARK} をちょうど1つ持ち、札の印を持たない。
+ * どの文も、自分の印でない差し込み口を持たない。
  */
 export type WelcomeGreeting = {
   readonly withCard: string
   readonly withoutCard: string
+  readonly withRemaining?: string
   readonly expression: Expression
 }
 
@@ -50,6 +60,37 @@ export function welcomeGreetingLine(greeting: WelcomeGreeting, head: WelcomeHead
         : greeting.withoutCard,
     expression: greeting.expression,
   }
+}
+
+/** 前回の残りを差し込んだ1行。組めなければ `none`。 */
+export type WelcomeRemainingLine =
+  | { readonly kind: "none" }
+  | { readonly kind: "line"; readonly line: ReactionLine }
+
+/**
+ * 続きからのおかえりの、前回の残りを差し込んだ1行。
+ * 吹き出しは1行なので、残りは空白の並び（改行を含む）を空白1つに畳み、末尾の句点を1つ落として
+ * {@link MAX_WELCOME_REMAINING_LENGTH} 字で切る。
+ * 挨拶が差し込み口のある文を持たない・整えた残りが空なら `none`。
+ */
+export function welcomeRemainingLine(
+  greeting: WelcomeGreeting,
+  remaining: string,
+): WelcomeRemainingLine {
+  const { withRemaining } = greeting
+  const text = clipWithEllipsis(
+    remaining.trim().replace(/\s+/g, " ").replace(/。$/, ""),
+    MAX_WELCOME_REMAINING_LENGTH,
+  )
+  return withRemaining === undefined || text === ""
+    ? { kind: "none" }
+    : {
+        kind: "line",
+        line: {
+          text: withRemaining.replace(WELCOME_GREETING_REMAINING_MARK, () => text),
+          expression: greeting.expression,
+        },
+      }
 }
 
 /**

@@ -56,13 +56,18 @@
 ### 迎えの挨拶
 
 - **英語識別子**: `welcomeGreeting`（状態の欄。イベントは `welcome-greeting-changed`）。挨拶1つは
-  `WelcomeGreeting`、カードの名前の差し込みの印は `WELCOME_GREETING_CARD_MARK`、書く関数は
+  `WelcomeGreeting`、カードの名前の差し込みの印は `WELCOME_GREETING_CARD_MARK`、続きからのおかえりで前回の残りを差し込む文は
+  `withRemaining` でその印は `WELCOME_GREETING_REMAINING_MARK`、書く関数は
   `src/server/welcome-greeting/core/welcome-greeting-writer.ts` の `greetWelcome`。書けた挨拶と反応の行をセッションごとに
   覚えて同じセッションへ戻る代で出し直す関数は `src/server/welcome-greeting/core/kept-welcome.ts` の `createWelcomeKeeper`
+  （続きから迎える代では、`withRemaining` を持つ挨拶だけを出し直し、持たなければ書かせる）
 - **定義**: 迎える局面の吹き出しに出す、セッションを新しく起こすたびと `/clear` のたびに背景の使い捨ての `query()`
   （`sonnet`）がパックの人格の口調で書く1〜2文の挨拶。カードがあるときは始め方の一覧の先頭のカードを名指す
 - **注記**: カードの名前は書かせず、差し込みの印を書かせて画面が出すときに先頭のカードの名前を差し込む（カードの並びが
-  後から変わっても名指しが古くならない）。反応の行は持たない（別の問い合わせが書く）。反応と同じく記録に登録して会話の流れの行に
+  後から変わっても名指しが古くならない）。続きから迎えるときだけ、差し込みの印 `{残り}` をちょうど1つ持つ3つ目の文 `withRemaining` も書かせ、
+  吹き出しの組み立てが最後の `report` の残り（`sessionRemaining`）を差し込む（問い合わせに残りの文面は渡さない。
+  `docs/architecture/adr/0122-session-pin-expiry-and-custom-title.md` 論点 9）。直近の覚えには入れない。
+  反応の行は持たない（別の問い合わせが書く）。反応と同じく記録に登録して会話の流れの行に
   残し、記録の文は画面が表示した1行（カードの名前込み。コマンド `recordWelcomeGreeting`・イベント `welcome-greeting-shown`）。いつ書き直すか・書けなかったときはどうするか・続きから起こしたときのおかえりは
   `docs/architecture/display.md` 4.2「出力の分離（セリフと詳細）」
 - **避ける言い方**: 自動セリフ、定型の挨拶（毎回書き直すもの）

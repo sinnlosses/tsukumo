@@ -188,7 +188,7 @@ export type SessionChoice = {
 - 差し込みは `{札}` と違って画面だけの仕事にしない。残りは組み直した記録にあり、サーバの畳み込みも画面も同じ材料を持つので、共有の `shownWelcomeBack` の中で差し込む
 - 差し込んだ文は、今のおかえりと同じく畳み込みが記録（`reaction`）に登録する（吹き出しに出したものを記録に残す今の規則。続きからのおかえりは `greetingOnShow` に入らず、畳み込みの側で登録される）。記録はメモリの状態で、会話のアーカイブは反応を書かない（`src/server/chat/core/archive/chat-archive-entry.ts` が残すのは依頼・セリフ・結論）ので、残りの文面が新しい置き場へ書き出されることはない
 - ピンからの戻りに限らず、続きから起こしたすべての戻り（↩・詳細・⌘J・始め方の一覧の「前回の続き」）に効く。経路を区別する印を起こし直しへ運ばない
-- `sessionRemaining` は流れの末尾の区画「次の一手」の「続ける」の札の添え書きにも出る（`src/browser/features/report/domain/next-step-plan.ts` の `continueStepsOf`）ので、吹き出しに残りを差し込む間は同じ残りが2か所に出る。吹き出しに差し込めたときは札の添え書きを出さない（重複の扱いは実装の側で決め、見本と照らして目視で確かめる）
+- `sessionRemaining` は流れの末尾の区画「次の一手」の「続ける」の札の添え書きにも出る（`src/browser/features/report/domain/next-step-plan.ts` の `continueStepsOf`）が、札の部品（`nextStepCardsOf`）は `NextStep.note` を描かないので、いまの画面では同じ残りが2か所に出ない。吹き出しに差し込めたときは添え書きを出さない仕組み（`remainingVoiced`）は、札が添え書きを描くようになったときの重複を防ぐ備えとして置く（目視で、吹き出しだけに残りが出ることを確かめた）
 
 ### 論点 10: 雑談モードと狭い画面
 

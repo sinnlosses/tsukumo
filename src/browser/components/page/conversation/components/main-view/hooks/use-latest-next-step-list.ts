@@ -3,6 +3,7 @@
 
 import type { TaskSummaryResult } from "../../../../../../../shared/repository/task-summary.ts"
 import type { MainViewStep } from "../../../../../../../shared/session/main-view-shape.ts"
+import { isRemainingVoiced } from "../../../../../../../shared/session/shown-reaction.ts"
 import {
   nextStepsOfReport,
   nextTaskCandidatesOf,
@@ -22,10 +23,11 @@ export function useLatestNextSteps(
   finalStep?: MainViewStep,
 ): LatestNextSteps {
   const tasks = useSession((session) => session.state.tasks)
+  const remainingVoiced = useSession((session) => isRemainingVoiced(session.state))
   const dismissedKey = useNextStepCards((state) => state.dismissedKey)
   const latest =
     newest && finalStep !== undefined
-      ? latestNextStepsOf(turnId, finalStep, tasks, dismissedKey)
+      ? latestNextStepsOf(turnId, finalStep, tasks, remainingVoiced, dismissedKey)
       : NONE
   const shownKey = latest.kind === "shown" ? latest.key : undefined
   useExternalSync(() => {
@@ -47,6 +49,7 @@ function latestNextStepsOf(
   turnId: number,
   finalStep: MainViewStep,
   tasks: TaskSummaryResult,
+  remainingVoiced: boolean,
   dismissedKey?: string,
 ): LatestNextSteps {
   const { body } = finalStep
@@ -56,6 +59,7 @@ function latestNextStepsOf(
   }
   const steps = nextStepsOfReport(body.report, {
     sessionRemaining: body.sessionRemaining ?? { kind: "unrecorded" },
+    remainingVoiced,
     ...(body.task.kind === "task"
       ? { outcome: body.task.outcome, nextTasks: nextTaskCandidatesOf(tasks, body.task.id) }
       : {}),

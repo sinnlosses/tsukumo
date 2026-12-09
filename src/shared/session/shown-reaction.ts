@@ -10,7 +10,8 @@
 // 再試行・利用上限・待ちの行は印を持つ文を持ち、値（回数・戻る時刻・次に着手できるタスク）が取れれば差し込み、取れなければ印の無い文を出す。
 // 依頼を待つ間が続いたら、Claude Code が `report` に書いた待ちの一言、無ければ書かせた待ちの行を出す。
 // 待ちの行は、登録した記録があればその文を出す。サーバが登録する文とどの画面の吹き出しも同じ文になるよう、差し込む値は姿のタスク一覧だけから導く。
-// 続きから起こしてまだ依頼が無い間は、前回の待ちの一言、無ければ迎えの挨拶の札の無い文をおかえりとして出す。
+// 続きから起こしてまだ依頼が無い間は、前回の残りを挨拶の差し込み口へ差し込んだ文（挨拶を書いている間は「…」）、
+// 差し込めなければ前回の待ちの一言、無ければ迎えの挨拶の札の無い文をおかえりとして出す。
 
 import {
   type MarkedReactionKind,
@@ -25,6 +26,7 @@ import {
   type WelcomeGreeting,
   type WelcomeHead,
   welcomeGreetingLine,
+  welcomeRemainingLine,
 } from "../recommendation/welcome-greeting.ts"
 import { isBlankText } from "../utils/blank-text.ts"
 import { conversationMoment } from "./conversation-moment.ts"
@@ -84,6 +86,11 @@ export function shownReaction(
   return reaction.kind === "shown"
     ? { ...reaction, time: reactionTime(state, reaction.reaction) }
     : reaction
+}
+
+/** いまの吹き出しが、前回の残りを差し込んだおかえりを出しているか（挨拶を書いている間の「…」は含めない）。 */
+export function isRemainingVoiced(state: SessionState): boolean {
+  return reactionKindOf(state) === "welcome-back" && remainingWelcomeBack(state).kind === "shown"
 }
 
 /** いま吹き出しが迎えの挨拶（札で文が変わるもの）を出しているなら、その挨拶。 */
@@ -166,18 +173,18 @@ function derivedReactionTime(state: SessionState, reaction: ReactionKind): Recor
 }
 
 function untimedReaction(state: SessionState, values: ReactionValues): UntimedReaction {
-  if (state.chatMode || state.character === undefined) {
-    return NO_SHOWN_REACTION
-  }
-  const { head, now } = values
-  const reaction = reactionKindOf(state, now)
+  const reaction = reactionKindOf(state)
   switch (reaction) {
     case "welcome":
-      return shownWelcomeReaction(state.welcomeGreeting, head)
+      return shownWelcomeReaction(state.welcomeGreeting, values.head)
     case "welcome-back":
       return shownWelcomeBack(state)
-    case "idle":
-      return shownWaitingLine(state, values)
+    case "waiting": {
+      const dueAt = waitingLineDueAt(state)
+      return dueAt !== undefined && values.now >= dueAt
+        ? shownWaitingLine(state, values)
+        : NO_SHOWN_REACTION
+    }
     case "accepted":
       return WRITING_REACTION
     case "none":
@@ -215,13 +222,45 @@ function shownWelcomeReaction(
 
 /**
  * 続きから起こしてまだ依頼が無い間の吹き出し（おかえり）。
- * 前回の待ちの一言、無ければ迎えの挨拶の札の無い文（始め方の一覧の札が出ない局面のため）。
+ * 前回の残りを差し込んだ文、差し込めなければ前回の待ちの一言、無ければ迎えの挨拶の札の無い文（始め方の一覧の札が出ない局面のため）。
  */
 function shownWelcomeBack(state: SessionState): UntimedReaction {
+  const remaining = remainingWelcomeBack(state)
+  if (remaining.kind !== "unvoiced") {
+    return remaining
+  }
   const waitingLine = lastWaitingLine(state.records)
   return waitingLine.kind === "speech"
     ? { kind: "shown", reaction: "welcome", line: reactionLineOf(waitingLine) }
     : shownWelcomeReaction(state.welcomeGreeting, NO_WELCOME_HEAD)
+}
+
+/** おかえりが前回の残りに触れず、待ちの一言か札の無い文へ回る印。 */
+const UNVOICED_REMAINING = { kind: "unvoiced" } as const
+
+/**
+ * 前回の最後の `report` に残りがあるときのおかえり。挨拶が書けて差し込めればその文、書いている間は「…」。
+ * 書き始める前（出し直しは「…」を経ずに書けた挨拶が届く）・書けなかった・差し込めないときは {@link UNVOICED_REMAINING}。
+ */
+function remainingWelcomeBack(state: SessionState): UntimedReaction | typeof UNVOICED_REMAINING {
+  const report = lastReport(state.records)
+  if (report?.kind !== "report" || report.sessionRemaining.kind !== "remaining") {
+    return UNVOICED_REMAINING
+  }
+  const { welcomeGreeting } = state
+  switch (welcomeGreeting.kind) {
+    case "writing":
+      return WRITING_REACTION
+    case "written": {
+      const remaining = welcomeRemainingLine(welcomeGreeting.greeting, report.sessionRemaining.text)
+      return remaining.kind === "line"
+        ? { kind: "shown", reaction: "welcome", line: remaining.line }
+        : UNVOICED_REMAINING
+    }
+    case "none":
+    case "unwritten":
+      return UNVOICED_REMAINING
+  }
 }
 
 /**
@@ -343,10 +382,13 @@ function reactionLineOf({ text, expression }: ReactionLine): ReactionLine {
   return { text, expression }
 }
 
+/** 吹き出しに出す反応の種類。`waiting` は依頼を待つ間で、待ちの一言は出す時刻が来てから出す。 */
 function reactionKindOf(
   state: SessionState,
-  now: number,
-): ReactionKind | "accepted" | "welcome-back" | "none" {
+): Exclude<ReactionKind, "idle"> | "accepted" | "welcome-back" | "waiting" | "none" {
+  if (state.chatMode || state.character === undefined) {
+    return "none"
+  }
   if (state.apiTrouble.kind === "retrying") {
     return "retrying"
   }
@@ -358,13 +400,8 @@ function reactionKindOf(
       return state.turn.kind === "running" && !state.speechCalledInTurn ? "accepted" : "none"
     case "stumble":
       return isLimited(state) ? "limited" : "failed"
-    case "deliver": {
-      if (isResumedWithoutRequest(state.records)) {
-        return "welcome-back"
-      }
-      const dueAt = waitingLineDueAt(state)
-      return dueAt !== undefined && now >= dueAt ? "idle" : "none"
-    }
+    case "deliver":
+      return isResumedWithoutRequest(state.records) ? "welcome-back" : "waiting"
   }
 }
 

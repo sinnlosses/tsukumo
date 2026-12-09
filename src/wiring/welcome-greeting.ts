@@ -1,7 +1,8 @@
 // 迎えの挨拶と反応の行の配線。代を起こすたびに、起こす代のパックで両方を背景で書かせ
 // （続きから起こした代は組み直した履歴から決めた迎え方で）、
 // その代で受け取る関数に `/clear` が流れるたびに挨拶だけを書き直す。
-// 同じプロセスの中で前に書けたセッションへ続きから戻る代は、書かせずに覚えたものを出し直す。
+// 同じプロセスの中で前に書けたセッションへ続きから戻る代は、書かせずに覚えたものを出し直す
+// （続きから迎える代では、残りの差し込み口を持つ挨拶だけ）。
 
 import { localCalendarAt } from "../server/adapter/local-time.ts"
 import { queryStructured } from "../server/adapter/sdk-structured-query.ts"
@@ -89,8 +90,9 @@ export function wireWelcomeGreeting(
         case "resume":
           restored.then(
             (events) => {
-              if (!kept.replay()) {
-                greeter.start(material(resumedWelcome(events, context.now())))
+              const visit = resumedWelcome(events, context.now())
+              if (!kept.replay(visit)) {
+                greeter.start(material(visit))
               }
             },
             (error: unknown) => {

@@ -565,6 +565,39 @@ describe("applySessionEvent の反応の記録", () => {
 
       expect(reactionRecords(state)).toEqual(["welcome@3:架空の挨拶だけ"])
     })
+
+    it("前回の残りを差し込んだおかえりは、差し込んだ文で1件だけ登録する", () => {
+      const resumed = applyRestoredEvents(
+        stateAfter([]),
+        [
+          REQUEST,
+          reportEvent({
+            waitingLine: { kind: "speech", text: "架空の待ちの一言", expression: "curious" },
+            sessionRemaining: { kind: "remaining", text: "架空の残り。" },
+          }),
+          COMPLETED,
+        ].map((event) => ({ event, time: { kind: "known", at: 1 } as const })),
+        2,
+      )
+      const remainingGreeted = {
+        kind: "welcome-greeting-changed",
+        state: {
+          kind: "written",
+          greeting: { ...GREETED.state.greeting, withRemaining: "架空のおかえり、{残り} から" },
+        },
+      } as const satisfies SessionEvent
+      const state = [
+        { kind: "welcome-greeting-changed", state: { kind: "writing" } } as const,
+        remainingGreeted,
+        REACTED,
+        SHOWN_WITHOUT_CARD,
+      ].reduce<SessionState>(
+        (next, event, index) => applySessionEvent(next, event, 3 + index),
+        resumed,
+      )
+
+      expect(reactionRecords(state)).toEqual(["welcome@4:架空のおかえり、架空の残り から"])
+    })
   })
 
   it("組み直した出来事では登録しない", () => {

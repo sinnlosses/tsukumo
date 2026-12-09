@@ -7,7 +7,6 @@ import {
   expressionNames,
 } from "../../../shared/character-pack/expression-choice.ts"
 import type { WelcomeRejection } from "../../../shared/diagnostic/welcome-writing.ts"
-import { WELCOME_GREETING_CARD_MARK } from "../../../shared/recommendation/welcome-greeting.ts"
 import type { CheckedAnswer } from "../../core/query/structured-query.ts"
 
 /** 1行を検査する上限（文字。差し込み口も数える）。 */
@@ -27,17 +26,21 @@ const CHECK_REJECTIONS = [
 ] as const satisfies readonly WelcomeRejection[]
 
 /**
- * 空でない・改行を含まない・{@link WELCOME_LINE_CHARS} 字以下で、差し込み口 `mark`（既定は札の印）をちょうど `marks` 個持つ1行
+ * 空でない・改行を含まない・{@link WELCOME_LINE_CHARS} 字以下で、`marks` に挙げた差し込み口をそれぞれちょうどその数だけ持つ1行
  * （前後の空白は落とす）。検査はこの順に当たり、最初に落ちたものが理由になる。
  */
-export function welcomeLineSchema(marks: number, mark: string = WELCOME_GREETING_CARD_MARK) {
+export function welcomeLineSchema(marks: Readonly<Record<string, number>>) {
   return z
     .string()
     .trim()
     .min(1, "empty")
     .refine((line) => !line.includes("\n"), "newline")
     .max(WELCOME_LINE_CHARS, "too-long")
-    .refine((line) => line.split(mark).length - 1 === marks, "mark-count")
+    .refine(
+      (line) =>
+        Object.entries(marks).every(([mark, count]) => line.split(mark).length - 1 === count),
+      "mark-count",
+    )
 }
 
 /** 表情の選択肢にある名前。 */

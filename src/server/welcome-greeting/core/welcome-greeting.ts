@@ -1,7 +1,7 @@
 // 迎えの挨拶の問い合わせの指示文・依頼の文面・出力の形（zod。JSON Schema はそこから導く）・出力の検査。
 // 純関数と定数だけで、`query()` は起こさない。
 // 材料は人格・表情の選択肢・暦・直近の挨拶・迎え方（続きからなら前回からの経過の帯）だけで、
-// 会話から導いたもの（前のセッションの要約・タスク一覧）を入れない。
+// 会話から導いたもの（前のセッションの要約・残り・タスク一覧）を入れない。
 
 import { z } from "zod"
 
@@ -11,7 +11,9 @@ import {
 } from "../../../shared/character-pack/expression-choice.ts"
 import type { WelcomeRejection } from "../../../shared/diagnostic/welcome-writing.ts"
 import {
+  MAX_WELCOME_REMAINING_LENGTH,
   WELCOME_GREETING_CARD_MARK,
+  WELCOME_GREETING_REMAINING_MARK,
   type WelcomeGreeting,
 } from "../../../shared/recommendation/welcome-greeting.ts"
 import type { ModelAlias } from "../../../shared/session/run-setting-value.ts"
@@ -78,7 +80,7 @@ const WELCOME_GREETING_INSTRUCTION = `あなたはいま、作業を始めよう
 
 ## 書き方
 
-- 挨拶の2つは、どちらも1〜2文、${String(WELCOME_LINE_REQUESTED_CHARS)}字まで、改行を含めない
+- 挨拶の文は、どれも1〜2文、${String(WELCOME_LINE_REQUESTED_CHARS)}字まで（差し込み口も数える）、改行を含めない
 - 材料の月・曜日・時間帯は、挨拶の手がかりに使ってよい（毎回すべてに触れなくてよい）
 - 直近の挨拶と同じ言い回し・同じ書き出しを避け、毎回ちがう印象にする
 - カードの中身は知らないので、中身を推し量って書かない
@@ -86,10 +88,13 @@ const WELCOME_GREETING_INSTRUCTION = `あなたはいま、作業を始めよう
 
 ## 続きから迎えるとき
 
-材料の迎え方が「前回の続きに戻ってきた」なら、挨拶のどちらの文も、前回の作業の続きに戻ってきた利用者へのおかえりとして書く。
+材料の迎え方が「前回の続きに戻ってきた」なら、挨拶のどの文も、前回の作業の続きに戻ってきた利用者へのおかえりとして書く。
 
+- 3つ目の文 \`withRemaining\` も書く。前回の作業で残っていることに触れるおかえりの1文で、残っていることを書く位置に \`${WELCOME_GREETING_REMAINING_MARK}\` をちょうど1回書く。\`${WELCOME_GREETING_CARD_MARK}\` は書かない
+- \`${WELCOME_GREETING_REMAINING_MARK}\` には、次に続ける作業を言う短い句（句点なし・${String(MAX_WELCOME_REMAINING_LENGTH)}字まで）が画面で入る。その句が入っても1文として読めるように書く
+- \`withCard\`・\`withoutCard\` には \`${WELCOME_GREETING_REMAINING_MARK}\` を書かない
 - 前回からの経過時間の区分は手がかりに使ってよい（「分からない」なら触れない）
-- 前回に何をしたかは知らないので、中身を推し量って書かない`
+- 前回に何をしたか・何が残っているかは知らないので、中身を推し量って書かない`
 
 const DAY_OF_WEEK_LABELS = ["月", "火", "水", "木", "金", "土", "日"] as const
 
@@ -132,7 +137,7 @@ export function welcomeGreetingQuery(
         ? ["- なし"]
         : material.recent.flatMap((text) => [`- ${text.withCard}`, `- ${text.withoutCard}`])),
     ].join("\n"),
-    schema: structuredOutputSchema(welcomeGreetingSchema(material.expressions)),
+    schema: structuredOutputSchema(welcomeGreetingSchema(material.expressions, material.visit)),
   }
 }
 
@@ -140,12 +145,16 @@ export function welcomeGreetingQuery(
  * 受け取った `structured_output` を検査して挨拶にする。
  * どれか1つでも、空・改行入り・上限超え・差し込み口の数の違い・知らない表情・欠けに当たるか、
  * 直近と同じ文なら、最初に当たった理由で落とす（何も配らない側に倒す）。
+ * 残りを差し込む文は、続きから迎えるときだけ求めて挨拶に持たせる（直近とは比べない）。
  */
 export function parseWelcomeGreeting(
   value: unknown,
-  material: Pick<WelcomeGreetingMaterial, "expressions" | "recent">,
+  material: Pick<WelcomeGreetingMaterial, "expressions" | "recent" | "visit">,
 ): CheckedAnswer<WelcomeGreeting, WelcomeRejection> {
-  const checked = checkWelcomeAnswer(welcomeGreetingSchema(material.expressions), value)
+  const checked = checkWelcomeAnswer(
+    welcomeGreetingSchema(material.expressions, material.visit),
+    value,
+  )
   if (checked.kind === "rejected") {
     return checked
   }
@@ -165,10 +174,29 @@ function visitLines(visit: WelcomeVisit): readonly string[] {
   }
 }
 
-function welcomeGreetingSchema(expressions: readonly ExpressionChoice[]) {
-  return z.object({
-    withCard: welcomeLineSchema(1),
-    withoutCard: welcomeLineSchema(0),
-    expression: welcomeExpressionSchema(expressions),
+function welcomeGreetingSchema(
+  expressions: readonly ExpressionChoice[],
+  visit: WelcomeVisit,
+): z.ZodType<WelcomeGreeting> {
+  const withCard = greetingLineSchema(1, 0)
+  const withoutCard = greetingLineSchema(0, 0)
+  const expression = welcomeExpressionSchema(expressions)
+  switch (visit.kind) {
+    case "start":
+      return z.object({ withCard, withoutCard, expression })
+    case "resume":
+      return z.object({
+        withCard,
+        withoutCard,
+        withRemaining: greetingLineSchema(0, 1),
+        expression,
+      })
+  }
+}
+
+function greetingLineSchema(cards: number, remainings: number) {
+  return welcomeLineSchema({
+    [WELCOME_GREETING_CARD_MARK]: cards,
+    [WELCOME_GREETING_REMAINING_MARK]: remainings,
   })
 }

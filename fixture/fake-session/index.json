@@ -459,7 +459,8 @@
                   "waitingLine": {
                     "text": "前のセッションの架空の待ちの一言。続きはここからだよ。",
                     "expression": "default"
-                  }
+                  },
+                  "sessionRemaining": "架空の見出しの色をそろえる。"
                 }
               }
             ]

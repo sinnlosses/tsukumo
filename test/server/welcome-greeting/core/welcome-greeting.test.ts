@@ -30,6 +30,10 @@ const OUTPUT = {
   expression: "excited",
 }
 
+const RESUMED = { ...MATERIAL, visit: { kind: "resume", away: "数時間" } } as const
+
+const RESUMED_OUTPUT = { ...OUTPUT, withRemaining: "架空のおかえり、{残り} が残ってる" }
+
 describe("welcomeGreetingQuery", () => {
   it("渡したモデルを問い合わせに載せる", () => {
     expect(welcomeGreetingQuery(MATERIAL, "haiku").model).toBe("haiku")
@@ -58,13 +62,10 @@ describe("welcomeGreetingQuery", () => {
     )
   })
 
-  it("続きから起こしたときは、続きからの印と前回からの経過の帯を書き、指示文に続きから迎えるときの節がある", () => {
-    const query = welcomeGreetingQuery(
-      { ...MATERIAL, visit: { kind: "resume", away: "数時間" } },
-      "sonnet",
-    )
+  it("続きから起こしたときは、続きからの印と前回からの経過の帯だけを足し、会話の文面は書かない", () => {
+    const query = welcomeGreetingQuery(RESUMED, "sonnet")
 
-    expect(query.prompt.split("\n\n")[0]).toBe(
+    expect(query.prompt).toBe(
       [
         "## 材料",
         "- 月: 10月",
@@ -72,9 +73,18 @@ describe("welcomeGreetingQuery", () => {
         "- 時間帯: 朝",
         "- 迎え方: 前回の続きに戻ってきた",
         "- 前回から: 数時間",
+        "",
+        "## 表情の選択肢",
+        "- default: 通常（架空のふつう）。特に感情を乗せない、ふだんの話し方のとき",
+        "- excited: 高揚（架空のわくわく）。わくわくする・うれしい・勢いづいているとき",
+        "",
+        "## 直近の挨拶（同じ言い回しを避ける）",
+        "- 架空の前の挨拶、{札} だ",
+        "- 架空の前の挨拶",
       ].join("\n"),
     )
     expect(query.systemPrompt).toContain("## 続きから迎えるとき")
+    expect(query.systemPrompt).toContain("{残り}")
   })
 
   it("人格が空なら指示文だけ", () => {
@@ -94,6 +104,13 @@ describe("welcomeGreetingQuery", () => {
     expect(welcomeGreetingQuery(MATERIAL, "sonnet").schema).toMatchObject({
       properties: { expression: { enum: ["default", "excited"] } },
       required: ["withCard", "withoutCard", "expression"],
+      additionalProperties: false,
+    })
+  })
+
+  it("続きから迎えるときだけ、残りを差し込む文も欠かさず書かせる", () => {
+    expect(welcomeGreetingQuery(RESUMED, "sonnet").schema).toMatchObject({
+      required: ["withCard", "withoutCard", "withRemaining", "expression"],
       additionalProperties: false,
     })
   })
@@ -149,6 +166,34 @@ describe("parseWelcomeGreeting", () => {
 
   it("オブジェクトでなければ落とす", () => {
     expect(parseWelcomeGreeting("架空", MATERIAL)).toEqual({ kind: "rejected", reason: "missing" })
+  })
+
+  it("新しく始めるときは、残りを差し込む文が届いても挨拶に持たせない", () => {
+    expect(parseWelcomeGreeting(RESUMED_OUTPUT, MATERIAL)).toEqual({
+      kind: "accepted",
+      value: OUTPUT,
+    })
+  })
+
+  it("続きから迎えるときは、残りを差し込む文を持つ挨拶にする", () => {
+    expect(parseWelcomeGreeting(RESUMED_OUTPUT, RESUMED)).toEqual({
+      kind: "accepted",
+      value: RESUMED_OUTPUT,
+    })
+  })
+
+  it.each<[string, Record<string, unknown>, WelcomeRejection]>([
+    ["残りを差し込む文が無い", { withRemaining: undefined }, "missing"],
+    ["残りを差し込む文に差し込み口が無い", { withRemaining: "架空のおかえり" }, "mark-count"],
+    ["残りを差し込む文に差し込み口が2つある", { withRemaining: "{残り} と {残り}" }, "mark-count"],
+    ["残りを差し込む文に札の差し込み口がある", { withRemaining: "{札} の {残り}" }, "mark-count"],
+    ["札ありの文に残りの差し込み口がある", { withCard: "{札} の {残り}" }, "mark-count"],
+    ["札なしの文に残りの差し込み口がある", { withoutCard: "{残り} だけ" }, "mark-count"],
+  ])("続きから迎えるとき、%s なら落とす", (_, patch, reason) => {
+    expect(parseWelcomeGreeting({ ...RESUMED_OUTPUT, ...patch }, RESUMED)).toEqual({
+      kind: "rejected",
+      reason,
+    })
   })
 })
 

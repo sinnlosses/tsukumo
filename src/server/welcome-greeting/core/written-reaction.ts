@@ -14,6 +14,7 @@ import {
   REACTION_MARKS,
   type WrittenReactions,
 } from "../../../shared/recommendation/reaction.ts"
+import { WELCOME_GREETING_CARD_MARK } from "../../../shared/recommendation/welcome-greeting.ts"
 import type { ModelAlias } from "../../../shared/session/run-setting-value.ts"
 import { structuredOutputSchema } from "../../core/query/structured-output-schema.ts"
 import type { CheckedAnswer, StructuredQuery } from "../../core/query/structured-query.ts"
@@ -89,11 +90,14 @@ export function parseWrittenReactions(
 
 function writtenReactionsSchema(expressions: readonly ExpressionChoice[]) {
   const expression = welcomeExpressionSchema(expressions)
-  const plainLine = z.object({ text: welcomeLineSchema(0), expression })
+  const plainLine = z.object({
+    text: welcomeLineSchema({ [WELCOME_GREETING_CARD_MARK]: 0 }),
+    expression,
+  })
   const markedLine = (kind: MarkedReactionKind) =>
     z.object({
-      withMark: welcomeLineSchema(1, REACTION_MARKS[kind]),
-      withoutMark: welcomeLineSchema(0, REACTION_MARKS[kind]),
+      withMark: welcomeLineSchema({ [REACTION_MARKS[kind]]: 1 }),
+      withoutMark: welcomeLineSchema({ [REACTION_MARKS[kind]]: 0 }),
       expression,
     })
   return z.object({

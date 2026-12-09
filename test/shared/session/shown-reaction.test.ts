@@ -6,6 +6,7 @@ import {
   NO_WELCOME_HEAD,
   type WelcomeHead,
 } from "../../../src/shared/recommendation/welcome-greeting.ts"
+import type { SessionRemaining } from "../../../src/shared/session/session-digest.ts"
 import type { ReportWaitingLine } from "../../../src/shared/session/session-event-report.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
@@ -13,7 +14,11 @@ import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../src/shared/session/session-state.ts"
-import { shownReaction, waitingLineDueAt } from "../../../src/shared/session/shown-reaction.ts"
+import {
+  isRemainingVoiced,
+  shownReaction,
+  waitingLineDueAt,
+} from "../../../src/shared/session/shown-reaction.ts"
 import { characterChangedEvent } from "../../fixture/character.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
@@ -394,6 +399,80 @@ describe("shownReaction", () => {
       const events = [REQUEST, COMPLETED, RESTORED, ...(greeting === undefined ? [] : [greeting])]
 
       expect(shown(stateAfter(events))).toBe(expected)
+    })
+
+    describe("前回の残り", () => {
+      const left = (sessionRemaining: SessionRemaining): SessionEvent =>
+        reportEvent({
+          waitingLine: { kind: "speech", text: "架空の待ちの一言", expression: "curious" },
+          sessionRemaining,
+        })
+      const LEFT = left({ kind: "remaining", text: "架空の残りの作業。" })
+      const WRITING = {
+        kind: "welcome-greeting-changed",
+        state: { kind: "writing" },
+      } as const satisfies SessionEvent
+      const REMAINING_GREETED = {
+        kind: "welcome-greeting-changed",
+        state: {
+          kind: "written",
+          greeting: {
+            ...GREETED.state.greeting,
+            withRemaining: "架空のおかえり、{残り} が待ってる",
+          },
+        },
+      } as const satisfies SessionEvent
+      const INSERTED = "welcome:架空のおかえり、架空の残りの作業 が待ってる"
+
+      it("挨拶が残りの差し込み口を持てば、待ちの一言より先に、句点を落とした残りを差し込んだ文を出し、残りを声に出している", () => {
+        const state = stateAfter([REQUEST, LEFT, COMPLETED, RESTORED, REMAINING_GREETED])
+
+        expect(shown(state, HEAD)).toBe(INSERTED)
+        expect(isRemainingVoiced(state)).toBe(true)
+      })
+
+      it("挨拶を書いている間は「…」、書き始める前は待ちの一言のままで、どちらも残りを声に出していない", () => {
+        const writing = stateAfter([REQUEST, LEFT, COMPLETED, RESTORED, WRITING])
+        const before = stateAfter([REQUEST, LEFT, COMPLETED, RESTORED])
+
+        expect([shown(writing), shown(before)]).toEqual(["writing", "welcome:架空の待ちの一言"])
+        expect([isRemainingVoiced(writing), isRemainingVoiced(before)]).toEqual([false, false])
+      })
+
+      it.each<[string, readonly (SessionEvent | typeof RESTORED)[]]>([
+        ["残りが無い", [REQUEST, left({ kind: "none" }), COMPLETED, RESTORED, REMAINING_GREETED]],
+        [
+          "残りが記録されていない",
+          [REQUEST, left({ kind: "unrecorded" }), COMPLETED, RESTORED, REMAINING_GREETED],
+        ],
+        ["挨拶が残りの差し込み口を持たない", [REQUEST, LEFT, COMPLETED, RESTORED, GREETED]],
+        [
+          "挨拶が書けなかった",
+          [
+            REQUEST,
+            LEFT,
+            COMPLETED,
+            RESTORED,
+            { kind: "welcome-greeting-changed", state: { kind: "unwritten" } },
+          ],
+        ],
+      ])("%sなら今のまま待ちの一言を出し、残りを声に出していない", (_, events) => {
+        const state = stateAfter(events)
+
+        expect(shown(state)).toBe("welcome:架空の待ちの一言")
+        expect(isRemainingVoiced(state)).toBe(false)
+      })
+
+      it("前回より前のやり取りの残りは使わず、依頼を送れば差し込みをやめる", () => {
+        expect(
+          shown(
+            stateAfter([REQUEST, LEFT, COMPLETED, REQUEST, COMPLETED, RESTORED, REMAINING_GREETED]),
+          ),
+        ).toBe("welcome:架空の挨拶だけ")
+        const sent = stateAfter([REQUEST, LEFT, COMPLETED, RESTORED, REMAINING_GREETED, REQUEST])
+        expect(shown(sent)).toBe("writing")
+        expect(isRemainingVoiced(sent)).toBe(false)
+      })
     })
 
     it("依頼を送れば消える", () => {

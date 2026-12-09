@@ -52,6 +52,19 @@ describe("buildNextSteps", () => {
     expect(draftOf()).toMatchObject({ draft: "続きを進めて。" })
   })
 
+  it("吹き出しが残りを声に出している間は、「続ける」の札を残して添え書きの残りだけを出さない", () => {
+    const continueOf = (remainingVoiced?: boolean) =>
+      buildNextSteps({
+        components: [],
+        sessionRemaining: { kind: "remaining", text: "架空の残り" },
+        ...(remainingVoiced === undefined ? {} : { remainingVoiced }),
+      }).find((step) => step.kind === "continue")
+
+    expect(continueOf()).toMatchObject({ label: "続きを進めて。", note: "架空の残り" })
+    expect(continueOf(false)).toMatchObject({ label: "続きを進めて。", note: "架空の残り" })
+    expect(continueOf(true)).toMatchObject({ label: "続きを進めて。", note: "" })
+  })
+
   it("4つの種類が 再開する → 続ける → 確かめる → 別の案で進める の順に出る", () => {
     const steps = buildNextSteps({
       components: [options, claims([claim("inferred", "架空の手順")])],

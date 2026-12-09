@@ -10,6 +10,8 @@ import { favorOptionsOf } from "./favor-option-list.ts"
 /** 次の一手の元になる、ステップの本文の外の欄。 */
 export type NextStepsOrigin = {
   readonly sessionRemaining: SessionRemaining
+  /** 吹き出しのおかえりが残りを声に出しているか。出していれば「続ける」の札に残りを重ねない。 */
+  readonly remainingVoiced?: boolean
   readonly outcome?: ReportTaskOutcome
   /** 着手できるタスクをおすすめの順に。タスクを終えたレポートだけが先頭から使う。 */
   readonly nextTasks?: readonly NextTaskCandidate[]
@@ -101,7 +103,9 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
   }
 
   if (favorOptionsOf(source.components).length === 0) {
-    steps.push(...continueStepsOf(source.sessionRemaining, options))
+    steps.push(
+      ...continueStepsOf(source.sessionRemaining, source.remainingVoiced ?? false, options),
+    )
   }
 
   steps.push(...suggestionsOf(source.components).map(suggestionStep))
@@ -198,11 +202,13 @@ function nextTaskStep(task: NextTaskCandidate): NextStep {
 
 /**
  * 「続ける」の一手。あれば1つ、無ければ空。
- * 残りの作業があればそれを札の字にする。下書きは残りの文を写さず、書き手が渡した続きの依頼の文があればそれ、無ければ「続きを進めて。」にする。
+ * 残りの作業があればそれを札の字にする（吹き出しが残りを声に出している間は、同じ残りを重ねない）。
+ * 下書きは残りの文を写さず、書き手が渡した続きの依頼の文があればそれ、無ければ「続きを進めて。」にする。
  * 残りの作業が無く `Options` に採った案があれば、その案で進める依頼にする。
  */
 function continueStepsOf(
   remaining: SessionRemaining,
+  remainingVoiced: boolean,
   options: readonly { readonly name: string; readonly verdict: string }[],
 ): readonly NextStep[] {
   const remainingText = remaining.kind === "remaining" ? remaining.text.trim() : ""
@@ -213,7 +219,7 @@ function continueStepsOf(
         "continue",
         "続ける",
         request === "" ? "続きを進めて。" : request,
-        request === "" ? remainingText : "",
+        request === "" && !remainingVoiced ? remainingText : "",
       ),
     ]
   }

@@ -1,5 +1,21 @@
 {
   "name": "session-resume",
   "resume": "fake-past-session",
-  "steps": []
+  "steps": [
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "welcome-greeting-changed",
+        "state": {
+          "kind": "written",
+          "greeting": {
+            "withCard": "架空の挨拶、{札} からどう？",
+            "withoutCard": "架空のおかえりの挨拶。",
+            "withRemaining": "架空のおかえり！「{残り}」ところで止めてあったよ。",
+            "expression": "excited"
+          }
+        }
+      }
+    }
+  ]
 }
