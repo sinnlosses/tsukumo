@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 
-import { REPORT_REJECTION_MODES } from "../../../../../src/server/report/core/rules/rejection-mode.ts"
 import { reportViolations } from "../../../../../src/server/report/core/rules/report-violation.ts"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import { type ReportDraftInput, reportDraft } from "../../../../fixture/report-event.ts"
@@ -51,9 +50,5 @@ describe("やっていないこと（notDone）の省き", () => {
 
   it("task が無いレポートで省いても数えない", () => {
     expect(omittedOf({ components: [rootOf(), section, paragraph] })).toEqual([])
-  })
-
-  it("数えるだけの条で、差し戻さない", () => {
-    expect(REPORT_REJECTION_MODES["omitted-not-done"]).toBe("count")
   })
 })

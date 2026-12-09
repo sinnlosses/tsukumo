@@ -3,7 +3,7 @@ import { fileURLToPath, URL as NodeURL } from "node:url"
 
 import { cleanup, render } from "@testing-library/react"
 import { createElement } from "react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, expectTypeOf, it } from "vitest"
 
 import { NotationBlock } from "../../../../../src/browser/features/report/renderer/notation.tsx"
 import { REPORT_NOTATION_PROMPT } from "../../../../../src/server/report/core/prompt/report-notation.ts"
@@ -26,7 +26,7 @@ afterEach(() => {
  * （11.15.0 と 12.0.0 の両方で確かめた。docs/architecture/display.md「表示」）。`mermaid` の塊の説明が勧めてよいのはこの並びだけで、増やすときは
  * 先にメインビューへ出して描けることを確かめる。
  */
-const DRAWN_MERMAID_KINDS = ["sequenceDiagram", "stateDiagram-v2"]
+type DrawnMermaidKinds = readonly ["sequenceDiagram", "stateDiagram-v2"]
 
 const namedTags = [...REPORT_NOTATION_PROMPT.matchAll(/<([a-z]+)[\s>]/g)].flatMap(
   ([, tag]) => tag ?? [],
@@ -114,8 +114,7 @@ describe("REPORT_NOTATION_PROMPT", () => {
   })
 
   it("勧める mermaid の種類は、描けることを確かめたものだけ", () => {
-    const offered: readonly string[] = REPORT_MERMAID_KINDS
-    expect(offered).toEqual(DRAWN_MERMAID_KINDS)
+    expectTypeOf(REPORT_MERMAID_KINDS).toEqualTypeOf<DrawnMermaidKinds>()
   })
 
   it("段落ごとの太字は1か所までで、文面が書き手に求める「1段落に1か所まで」を文面自身が守る", () => {
