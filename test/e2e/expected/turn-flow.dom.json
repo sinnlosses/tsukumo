@@ -2237,6 +2237,28 @@
                                     "記憶",
                                     "5"
                                   ]
+                                },
+                                {
+                                  "tag": "button",
+                                  "attributes": {
+                                    "data-variant": "ghost",
+                                    "data-size": "sm",
+                                    "data-elevation": "none",
+                                    "data-astryx-pressable": "",
+                                    "aria-haspopup": "dialog",
+                                    "data-astryx-edge-comp": "",
+                                    "type": "button"
+                                  },
+                                  "children": [
+                                    "一覧を見る",
+                                    {
+                                      "tag": "span",
+                                      "attributes": {
+                                        "role": "status",
+                                        "aria-live": "polite"
+                                      }
+                                    }
+                                  ]
                                 }
                               ]
                             },

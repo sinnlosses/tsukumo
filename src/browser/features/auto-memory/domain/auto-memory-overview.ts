@@ -91,21 +91,36 @@ export function autoMemoryUpdatedOn(entry: AutoMemoryEntry, timeZone: string): s
   return zonedDateTime(entry.updatedAtEpochMilliseconds, timeZone).toPlainDate().toString()
 }
 
+/** 題・説明・fileName の部分一致（大小を区別しない）。前後の空白を落として空なら、どれにも当たる。 */
+export function matchesAutoMemoryQuery(entry: AutoMemoryEntry, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+  return [entry.title, entry.description ?? "", entry.fileName].some((text) =>
+    text.toLowerCase().includes(needle),
+  )
+}
+
+/** 全件の種類ごとの件数。known の語は AUTO_MEMORY_TYPE_VALUES の順、other は初出の順、none は最後。0件の種類は出さない。 */
+export function typeCountsOf(entries: readonly AutoMemoryEntry[]): readonly AutoMemoryTypeCount[] {
+  const counts = countBy(entries, (entry) => autoMemoryTypeLabel(entry.type))
+  const others = unique(
+    entries.flatMap((entry) => (entry.type.kind === "other" ? [entry.type.raw] : [])),
+  )
+  return [...AUTO_MEMORY_TYPE_VALUES, ...others, NONE_TYPE_LABEL].flatMap((label) => {
+    const count = counts[label]
+    return count === undefined ? [] : [{ label, count }]
+  })
+}
+
 function readyOverviewOf(entries: readonly AutoMemoryEntry[], query: string): AutoMemoryOverview {
   if (entries.length === 0) {
     return { kind: "empty" }
   }
   if (query !== "") {
-    const needle = query.toLowerCase()
     return {
       kind: "search",
       count: entries.length,
       query,
-      matches: entries.filter((entry) =>
-        [entry.title, entry.description ?? "", entry.fileName].some((text) =>
-          text.toLowerCase().includes(needle),
-        ),
-      ),
+      matches: entries.filter((entry) => matchesAutoMemoryQuery(entry, query)),
     }
   }
   return {
@@ -120,15 +135,4 @@ function readyOverviewOf(entries: readonly AutoMemoryEntry[], query: string): Au
     types: typeCountsOf(entries),
     unindexed: entries.filter((entry) => !entry.indexed),
   }
-}
-
-function typeCountsOf(entries: readonly AutoMemoryEntry[]): readonly AutoMemoryTypeCount[] {
-  const counts = countBy(entries, (entry) => autoMemoryTypeLabel(entry.type))
-  const others = unique(
-    entries.flatMap((entry) => (entry.type.kind === "other" ? [entry.type.raw] : [])),
-  )
-  return [...AUTO_MEMORY_TYPE_VALUES, ...others, NONE_TYPE_LABEL].flatMap((label) => {
-    const count = counts[label]
-    return count === undefined ? [] : [{ label, count }]
-  })
 }

@@ -1,0 +1,19 @@
+.action-band {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  --action-band-gap: 10px;
+  /* 12px に丸めると 360px で頼む口が 2 行目へ落ちる */
+  gap: var(--action-band-gap);
+  min-height: 64px;
+  padding: var(--space-md) var(--space-3xl);
+  border-top: 1px solid var(--rule-quiet);
+  background: color-mix(in srgb, var(--surface), var(--ground) 40%);
+}
+@media (max-width: 760px) {
+  .action-band {
+    padding: var(--space-md) var(--space-lg);
+  }
+}

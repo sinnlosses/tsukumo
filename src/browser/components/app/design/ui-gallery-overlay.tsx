@@ -1,7 +1,9 @@
-// 見本帳の `ui/` の節のうち、重なる面の部品（Dialog・ConfirmDialog・BottomSheet・CommandPalette・Menu・Popover・ImageZoom）。開くボタンを置き、押すと出る。
+// 見本帳の `ui/` の節のうち、重なる面の部品（Dialog・BoardDialog・ConfirmDialog・BottomSheet・CommandPalette・Menu・Popover・ImageZoom）。開くボタンを置き、押すと出る。
 
 import { useRef, useState, type ReactElement } from "react"
 
+import { ActionBand } from "../../ui/action-band/action-band.tsx"
+import { BoardDialog, BoardFilterBar } from "../../ui/board-dialog/board-dialog.tsx"
 import { BottomSheet } from "../../ui/bottom-sheet/bottom-sheet.tsx"
 import { Button } from "../../ui/button/button.tsx"
 import {
@@ -11,6 +13,7 @@ import {
 import { ConfirmDialog, ConfirmDialogCode } from "../../ui/confirm-dialog/confirm-dialog.tsx"
 import { Dialog } from "../../ui/dialog/dialog.tsx"
 import { ImageZoom } from "../../ui/image-zoom/image-zoom.tsx"
+import { KeyHint } from "../../ui/key-hint/key-hint.tsx"
 import { Menu, type MenuItem } from "../../ui/menu/menu.tsx"
 import { Popover } from "../../ui/popover/popover.tsx"
 import { Text } from "../../ui/text/text.tsx"
@@ -51,6 +54,17 @@ const MENU_ITEMS = [
   },
 ] as const satisfies readonly MenuItem[]
 
+const BOARD_FILTERS = [
+  { value: "all", label: "すべて 3" },
+  { value: "a", label: "種類その1 2" },
+  { value: "b", label: "種類その2 1" },
+] as const
+
+const BOARD_KEYS = [
+  { keys: "↑↓", label: "選ぶ" },
+  { keys: "Esc", label: "閉じる" },
+]
+
 const PALETTE_ROWS = [
   { id: "a", label: "操作その1", group: "操作", keys: "mod+k", hiddenUntilTyped: false },
   { id: "b", label: "操作その2", group: "操作", hiddenUntilTyped: false },
@@ -81,6 +95,12 @@ export function OverlayGroups(): ReactElement {
           </Text>
           <CloseButton onClose={() => setDialogOpen(false)} />
         </Dialog>
+      </Group>
+      <Group
+        title="BoardDialog・BoardFilterBar・ActionBand・KeyHint（一覧モードの器。開くと出る）"
+        parts={["board-dialog", "action-band", "key-hint"]}
+      >
+        <BoardDialogSample />
       </Group>
       <Group title="ConfirmDialog（開くと出る）" parts={["confirm-dialog"]}>
         <Opener label="ConfirmDialog を開く" onOpen={() => setConfirmOpen(true)} />
@@ -165,6 +185,52 @@ export function OverlayGroups(): ReactElement {
           />
         )}
       </Group>
+    </>
+  )
+}
+
+function BoardDialogSample(): ReactElement {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState("")
+  const [filter, setFilter] = useState<(typeof BOARD_FILTERS)[number]["value"]>("all")
+  const frameRef = useRef<HTMLDivElement>(null)
+  return (
+    <>
+      <Opener label="BoardDialog を開く" onOpen={() => setOpen(true)} />
+      <BoardDialog
+        open={open}
+        title="見本の一覧"
+        listed={{
+          kind: "some",
+          total: 3,
+          search: {
+            label: "見本を探す",
+            placeholder: "言葉で探す",
+            query,
+            listId: "design-board-list",
+            onQueryChange: setQuery,
+            onKeyDown: () => undefined,
+          },
+        }}
+        frameRef={frameRef}
+        onKeyDown={() => undefined}
+        onClose={() => setOpen(false)}
+      >
+        <BoardFilterBar
+          label="見本を絞る"
+          value={filter}
+          items={BOARD_FILTERS}
+          onChange={setFilter}
+        />
+        <div id="design-board-list" className={styles["design-board-body"]}>
+          <Text element="p" size="body" tone="ink" weight="normal" className="">
+            頭の下の中身（架空の短い文）
+          </Text>
+        </div>
+        <ActionBand>
+          <KeyHint keys={BOARD_KEYS} />
+        </ActionBand>
+      </BoardDialog>
     </>
   )
 }

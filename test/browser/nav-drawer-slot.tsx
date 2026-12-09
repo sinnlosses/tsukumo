@@ -6,11 +6,13 @@ import type { NavDrawerSlots } from "../../src/browser/components/frame/screen-n
 export const EMPTY_NAV_DRAWER_SLOTS = {
   turns: false,
   tasks: false,
+  memory: false,
   usage: false,
 } satisfies NavDrawerSlots
 
 export const MARKED_NAV_DRAWER_SLOTS = {
   turns: <span data-slot="turns" />,
   tasks: <span data-slot="tasks" />,
+  memory: <span data-slot="memory" />,
   usage: <span data-slot="usage" />,
 } satisfies NavDrawerSlots

@@ -3,6 +3,7 @@
 
 import { CommandPalette } from "../frame/command-palette/command-palette.tsx"
 import { ScreenNav } from "../frame/screen-nav/screen-nav.tsx"
+import { SidebarMemoryPane } from "../frame/sidebar/components/sidebar-memory-pane.tsx"
 import { SidebarTaskPane } from "../frame/sidebar/components/sidebar-task-pane.tsx"
 import { UsageCard } from "../frame/sidebar/components/usage-card.tsx"
 import { UsagePane } from "../frame/sidebar/components/usage-pane.tsx"
@@ -33,6 +34,7 @@ export const LAYOUT_SCREENS = {
       drawer={{
         turns: <TurnList />,
         tasks: <SidebarTaskPane />,
+        memory: <SidebarMemoryPane />,
         usage: <UsagePane />,
       }}
       workStrip={<WorkStrip stepsOpener="sheet" />}

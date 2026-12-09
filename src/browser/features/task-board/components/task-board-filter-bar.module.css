@@ -1,25 +1,12 @@
-/* 札の列と右端の「仕分ける」の口を1行に並べる。 */
-.task-board-filter-row {
+/* 作業先の札の列は状態の札の下の行に、幅いっぱいで置く。
+   1行に収め、入りきらない狭い幅では横に転がす（折り返して頭の高さを変えない）。 */
+.task-board-work-repos {
   display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--inline-control);
-  padding: 0 var(--gutter-region) var(--inline-control);
-  border-bottom: 1px solid var(--rule-quiet);
-}
-/* 1行に収める。入りきらない狭い幅では横に転がす（折り返して頭の高さを変えない）。 */
-.task-board-filter {
-  display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 100%;
   gap: var(--inline-control);
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-}
-/* 作業先の札の列は状態の札の下の行に、幅いっぱいで置く。 */
-.task-board-work-repos {
-  flex: 1 0 100%;
 }
 .task-board-chip {
   display: inline-flex;

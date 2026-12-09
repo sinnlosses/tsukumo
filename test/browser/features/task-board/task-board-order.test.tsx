@@ -61,7 +61,7 @@ describe("タスクのモーダルの段の並びと、開いたときの選択"
 
   it("↑↓ は段をまたいで表の順に動く", () => {
     renderSelectionBoard(STAGED_TASKS, OPEN_FIRST)
-    const frame = document.querySelector(".task-board-frame") ?? document.body
+    const frame = screen.getByRole("listbox", { name: "タスク" })
 
     const visited = ["X-002", "X-007", "X-005", "X-004"].map((id) => {
       fireEvent.keyDown(frame, { key: "ArrowDown" })

@@ -131,6 +131,7 @@ export type ScreenNavView = {
 const TAB_LABELS = {
   turns: "やり取り",
   tasks: "タスク",
+  memory: "記憶",
   usage: "使用量",
 } satisfies Record<NavDrawerTab, string>
 
@@ -164,7 +165,11 @@ const GATE_LIST = [
 
 const CHAT_TASKS_LABEL = "話題"
 
-const TAB_ORDER = ["turns", "tasks", "usage"] as const satisfies readonly NavDrawerTab[]
+/** タブの並び。記憶は仕事中だけ出す。 */
+const TAB_ORDER = {
+  work: ["turns", "tasks", "memory", "usage"],
+  chat: ["turns", "tasks", "usage"],
+} as const satisfies Record<"work" | "chat", readonly NavDrawerTab[]>
 
 export function useScreenNav(): ScreenNavView {
   const dispatch = useSession((session) => session.dispatch)
@@ -220,6 +225,10 @@ export function useScreenNav(): ScreenNavView {
     }
   })
 
+  const tabOrder: readonly NavDrawerTab[] = TAB_ORDER[chatMode ? "chat" : "work"]
+  // 選んだタブが並びに無ければ「やり取り」を出す。店へは書き戻さない。
+  const shownTab = tabOrder.includes(drawerTab) ? drawerTab : "turns"
+
   // `<dialog>` の `close` はどの閉じ方（覆い・Esc・中から閉じる）でも届くので、≡ へ戻すのはここ1箇所。
   function onCloseDrawer(): void {
     closeDrawer()
@@ -252,11 +261,11 @@ export function useScreenNav(): ScreenNavView {
       toggleRef: drawerToggleRef,
       onOpen: openDrawer,
       onClose: onCloseDrawer,
-      tabs: TAB_ORDER.map((tab) => ({
+      tabs: tabOrder.map((tab) => ({
         tab,
         label: tab === "tasks" && chatMode ? CHAT_TASKS_LABEL : TAB_LABELS[tab],
       })),
-      tab: drawerTab,
+      tab: shownTab,
       onSelectTab: selectTab,
       newSession: {
         disabled: restartRefused,

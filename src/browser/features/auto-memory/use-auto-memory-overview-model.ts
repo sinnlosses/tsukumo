@@ -1,11 +1,14 @@
 // 記憶の概要の状態。探す語・↑↓ で選んでいる位置・索引に無いファイルの畳みを持ち、行とサイドシートをつなぐ。
 // 探す欄（見出しの帯）と概要（区画の中身）は別の場所に描かれるので、両方が読む状態をここに集める。
+// 狭い画面にはサイドシートが無いので、行と Enter は記憶の一覧モードをその1件を選んで開く。
 //
 // サイドシートを開いてもフォーカスは押した行に残り、↑↓・Esc・Alt+← は概要の器（`rootRef`）が受ける。
 
 import { useId, useRef, useState, type KeyboardEvent, type RefObject } from "react"
 
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
+import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
+import { useAutoMemoryBoardRequest } from "../../stores/auto-memory-board-request.ts"
 import { useComposerFocus } from "../../stores/composer-focus.ts"
 import { useSideSheet } from "../../stores/side-sheet.ts"
 import { localTimeZoneId } from "../../utils/clock.ts"
@@ -46,7 +49,7 @@ export function useAutoMemoryOverviewModel(): {
 } {
   const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
-  const report = useAutoMemory()
+  const report = useAutoMemory({ enabled: true })
   const query = useAutoMemorySearchQuery((state) => state.query)
   const setQuery = useAutoMemorySearchQuery((state) => state.setQuery)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -59,6 +62,8 @@ export function useAutoMemoryOverviewModel(): {
   const backSheet = useSideSheet((state) => state.back)
   const closeSheet = useSideSheet((state) => state.close)
   const setOrder = useSideSheet((state) => state.setOrder)
+  const openEntry = useAutoMemoryBoardRequest((state) => state.openEntry)
+  const phone = usePhoneWidth()
 
   const overview = autoMemoryOverviewOf(report, query)
   const shownNames = autoMemoryRowsOf(overview, unindexedOpen).map((entry) => entry.fileName)
@@ -74,6 +79,14 @@ export function useAutoMemoryOverviewModel(): {
 
   const focusRow = (fileName: string): void => {
     rootRef.current?.ownerDocument.getElementById(autoMemoryRowDomId(fileName))?.focus()
+  }
+
+  const onOpenRow = (fileName: string): void => {
+    if (phone) {
+      openEntry(fileName, query)
+    } else {
+      toggleMemory(fileName)
+    }
   }
 
   const onQueryChange = (next: string): void => {
@@ -104,7 +117,7 @@ export function useAutoMemoryOverviewModel(): {
       case "Enter":
         if (activeFileName !== undefined) {
           event.preventDefault()
-          toggleMemory(activeFileName)
+          onOpenRow(activeFileName)
         }
         return
       case "Escape":
@@ -173,7 +186,7 @@ export function useAutoMemoryOverviewModel(): {
     ...(openFileName === undefined ? {} : { openFileName }),
     matchCount: shownNames.length,
     listId,
-    onOpenRow: toggleMemory,
+    onOpenRow,
     onToggleUnindexed: () => {
       const openUnindexed =
         overview.kind === "browse" &&

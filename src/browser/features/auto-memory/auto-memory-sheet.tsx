@@ -5,11 +5,9 @@
 import type { ReactElement } from "react"
 
 import type { SideSheetSubject } from "../../stores/side-sheet.ts"
+import type { AutoMemoryBodyRenderer } from "./components/auto-memory-article.tsx"
 import { useAutoMemorySheetView } from "./hooks/use-auto-memory-sheet-view.ts"
-import {
-  PresentationalAutoMemorySheet,
-  type AutoMemoryBodyRenderer,
-} from "./presentational-auto-memory-sheet.tsx"
+import { PresentationalAutoMemorySheet } from "./presentational-auto-memory-sheet.tsx"
 
 export function AutoMemorySheet(props: {
   readonly sheet: Extract<SideSheetSubject, { readonly kind: "memory" }>

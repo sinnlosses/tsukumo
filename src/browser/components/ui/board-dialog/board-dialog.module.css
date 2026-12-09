@@ -1,0 +1,130 @@
+/* 一覧モードの器。値は見本 `docs/history/mockup/task-board-2026-09-28/TASK-1-List.dc.html` の inline style を `theme.css` のトークンに写したもの。
+   背景は `<Dialog backdrop="dim">` が持つ。 */
+
+/* 箱。一覧モードの見本（`docs/history/mockup/sidebar-task-board-2026-11-16/` の `view=list`）のとおり、
+   幅は 1240px まで、高さは上下に 48px ずつ空けた残りで、画面の中央に置く。 */
+.board-dialog {
+  box-sizing: border-box;
+  width: min(1240px, calc(100vw - 80px));
+  height: calc(100dvh - 96px);
+  /* `Dialog` の既定の上限（画面の 75%）では 15 件が収まらない。 */
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: var(--radius-xl);
+  background: transparent;
+  box-shadow: var(--shadow-overlay);
+  color: var(--ink);
+}
+.board-surface {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+/* ↑↓ を受ける器。押せない所を押したときにフォーカスを受けるだけなので輪は出さない。 */
+.board-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.board-frame:focus {
+  outline: none;
+}
+
+/* 題・検索欄・口の3つを1行に。検索欄は 420px まで伸び、口は右端に寄る。 */
+.board-head {
+  display: grid;
+  flex: none;
+  grid-template-columns: auto minmax(0, 420px) 1fr;
+  align-items: center;
+  gap: var(--inline-group);
+  padding: var(--inline-control) var(--gutter-region) var(--inline-control) var(--gutter-page);
+}
+.board-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--inline-control);
+  margin: 0;
+  font-size: var(--font-subheading);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.board-total {
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  font-weight: 500;
+}
+.board-search-slot {
+  min-width: 0;
+}
+.board-tools {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: var(--inline-tight);
+}
+/* 箱だけ（大きさ・角丸）。顔は `<Button variant="ghost">` が持つ。 */
+.board-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--radius-md);
+}
+.board-search-label {
+  display: block;
+}
+.board-search {
+  box-sizing: border-box;
+  display: flex;
+  min-width: auto;
+  overflow: visible;
+  align-items: center;
+  gap: var(--inline-control);
+  height: 32px;
+  padding: 0 var(--inline-control);
+  color: var(--ink-quiet);
+}
+/* 開いている間ずっとフォーカスを持つ欄なので、輪の代わりに縁を差し色にする。 */
+.board-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.board-search-input {
+  color: var(--ink);
+  font-size: var(--font-secondary);
+}
+
+/* 札の列と、置く側が後ろに並べる口を1行に並べる。 */
+.board-filter-row {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
+  padding: 0 var(--gutter-region) var(--inline-control);
+  border-bottom: 1px solid var(--rule-quiet);
+}
+.board-filter {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--inline-control);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* 狭い画面では箱を画面いっぱいに近づける。 */
+@media (max-width: 760px) {
+  .board-dialog {
+    width: calc(100vw - 2rem);
+    height: calc(100dvh - 2rem);
+    margin: var(--space-lg) auto auto;
+  }
+}

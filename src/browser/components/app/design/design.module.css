@@ -105,6 +105,13 @@
   height: 12rem;
 }
 
+/* 一覧モードの器の頭と下端の帯のあいだを埋める中身。 */
+.design-board-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--stack-section) var(--gutter-page);
+}
+
 .design-vertical-rule {
   height: 2rem;
 }

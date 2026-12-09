@@ -45,43 +45,10 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* タスクのモーダル。左に一覧、右に選んだタスクの詳細。
+/* タスクのモーダルの中身。左に一覧、右に選んだタスクの詳細。箱と頭は `BoardDialog` が持つ。
    値は見本 `docs/history/mockup/task-board-2026-09-28/TASK-1-List.dc.html` の inline style を `theme.css` のトークンに写したもの（見本の #1f1e28 は --surface、#3a3946 は --rule、#2e2d38・#26252f は --rule-quiet、#15141b・#1a1921 は --ground、#1f2e2e は --surface-accent、#33323e は --surface-raised に当たる）。
-   字の大きさは見本のまま（このモーダルの中だけの値で、字の段に丸めない）。
-   背景は `<Dialog backdrop="dim">` が持つ。 */
+   字の大きさは見本のまま（このモーダルの中だけの値で、字の段に丸めない）。 */
 
-/* 箱。一覧モードの見本（`docs/history/mockup/sidebar-task-board-2026-11-16/` の `view=list`）のとおり、
-   幅は 1240px まで、高さは上下に 48px ずつ空けた残りで、画面の中央に置く。 */
-.task-board {
-  box-sizing: border-box;
-  width: min(1240px, calc(100vw - 80px));
-  height: calc(100dvh - 96px);
-  /* `Dialog` の既定の上限（画面の 75%）では 15 件が収まらない。 */
-  max-height: none;
-  margin: auto;
-  padding: 0;
-  overflow: hidden;
-  border: none;
-  border-radius: var(--radius-xl);
-  background: transparent;
-  box-shadow: var(--shadow-overlay);
-  color: var(--ink);
-}
-.task-board-surface {
-  box-sizing: border-box;
-  height: 100%;
-  min-width: 0;
-  overflow: hidden;
-}
-/* ↑↓ を受ける器。押せない所を押したときにフォーカスを受けるだけなので輪は出さない。 */
-.task-board-frame {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-.task-board-frame:focus {
-  outline: none;
-}
 /* 一覧が読めない・0件・絞った結果が0件のときの一言。字の段・色は `Text` が持つ。 */
 .task-board-message {
   margin: var(--space-xl);
@@ -161,11 +128,6 @@ button.task-detail-dependency:hover {
    一覧は上に高さを区切って置き（内側で転がす）、残りを詳細に渡す。下の操作の帯は箱の下端に残す。
    tsx は幅を測らず広い画面のまま書く。 */
 @media (max-width: 760px) {
-  .task-board {
-    width: calc(100vw - 2rem);
-    height: calc(100dvh - 2rem);
-    margin: var(--space-lg) auto auto;
-  }
   .task-board-columns {
     flex-direction: column;
   }

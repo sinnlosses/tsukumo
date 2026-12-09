@@ -3,6 +3,7 @@
 
 import type { ReactElement, ReactNode } from "react"
 
+import { ActionBand } from "../../../components/ui/action-band/action-band.tsx"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { ExternalLinkIcon, SendIcon } from "../../../components/ui/icon/icon.tsx"
 import type { TaskBoardOpener, TaskBoardRun } from "../domain/task-board-view.ts"
@@ -18,7 +19,7 @@ export function TaskBoardAction(props: {
   const { opener, run } = props
   const askLabel = useAskLabel()
   return (
-    <div className={styles["task-board-action"]}>
+    <ActionBand>
       {props.lead}
       {opener.kind === "issue" && (
         <a
@@ -77,7 +78,7 @@ export function TaskBoardAction(props: {
       {run.kind === "unavailable" && (
         <span className={styles["task-board-run-reason"]}>{run.reason}</span>
       )}
-    </div>
+    </ActionBand>
   )
 }
 

@@ -20,6 +20,7 @@ import styles from "./nav-drawer.module.css"
 export type NavDrawerSlots = {
   readonly turns: ReactNode
   readonly tasks: ReactNode
+  readonly memory: ReactNode
   readonly usage: ReactNode
 }
 

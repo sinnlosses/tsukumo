@@ -2,11 +2,10 @@
 // 「すべて」のほかは状態の印を添え、印の意味もここで読める。
 // ドラフトがあるときは右端に「仕分ける」の口を置き、右の欄をドラフトの分類の場面に替える。
 
-import clsx from "clsx"
 import type { ReactElement } from "react"
 
+import { BoardFilterBar } from "../../../components/ui/board-dialog/board-dialog.tsx"
 import { ListChecksIcon } from "../../../components/ui/icon/icon.tsx"
-import { SegmentedControl } from "../../../components/ui/segmented-control/segmented-control.tsx"
 import type {
   TaskBoardDraftSort,
   TaskBoardFilter,
@@ -26,25 +25,20 @@ export function TaskBoardFilterBar(props: {
 }): ReactElement {
   const { draftSort } = props
   return (
-    <div className={styles["task-board-filter-row"]}>
-      <div className={styles["task-board-filter"]}>
-        <SegmentedControl
-          label="状態で絞る"
-          value={props.chips.find((chip) => chip.pressed)?.filter ?? "all"}
-          items={props.chips.map((chip) => ({
-            value: chip.filter,
-            label: `${chip.label} ${String(chip.count)}`,
-            ...(chip.filter === "all"
-              ? {}
-              : {
-                  icon: (
-                    <TaskState state={{ kind: chip.filter, text: chip.label }} display="mark" />
-                  ),
-                }),
-          }))}
-          onChange={props.onFilter}
-        />
-      </div>
+    <BoardFilterBar
+      label="状態で絞る"
+      value={props.chips.find((chip) => chip.pressed)?.filter ?? "all"}
+      items={props.chips.map((chip) => ({
+        value: chip.filter,
+        label: `${chip.label} ${String(chip.count)}`,
+        ...(chip.filter === "all"
+          ? {}
+          : {
+              icon: <TaskState state={{ kind: chip.filter, text: chip.label }} display="mark" />,
+            }),
+      }))}
+      onChange={props.onFilter}
+    >
       {draftSort.kind !== "none" && (
         <button
           type="button"
@@ -59,11 +53,7 @@ export function TaskBoardFilterBar(props: {
         </button>
       )}
       {props.workRepos.length > 0 && (
-        <div
-          role="group"
-          aria-label="作業先で絞る"
-          className={clsx(styles["task-board-filter"], styles["task-board-work-repos"])}
-        >
+        <div role="group" aria-label="作業先で絞る" className={styles["task-board-work-repos"]}>
           <button
             type="button"
             className={styles["task-board-chip"]}
@@ -86,6 +76,6 @@ export function TaskBoardFilterBar(props: {
           ))}
         </div>
       )}
-    </div>
+    </BoardFilterBar>
   )
 }

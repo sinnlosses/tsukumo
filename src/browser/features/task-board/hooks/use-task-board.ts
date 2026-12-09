@@ -7,6 +7,17 @@
 import { useReducer, useRef, useState, type RefObject } from "react"
 
 import type { TaskSummaryResult } from "../../../../shared/repository/task-summary.ts"
+import {
+  chosenBack,
+  chosenJump,
+  chosenOnOpen,
+  chosenRow,
+  isChosen,
+  isPinned,
+  settledOn,
+  type BoardChosen,
+  type BoardShownRow,
+} from "../../../domain/board-selection.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useTurnRunning } from "../../../stores/session.ts"
 import type { TaskBoardRequest } from "../../../stores/task-board-request.ts"
@@ -46,7 +57,7 @@ type BoardState = {
   readonly filter: TaskBoardFilter
   /** 絞っている作業先。無ければ全部。 */
   readonly workRepo?: string
-  readonly chosen: ChosenRow
+  readonly chosen: BoardChosen
   /**
    * つながりの札・本文中の ID・パンくずの「戻る」で切り替えるたびに増える。押した要素は
    * 詳細が丸ごと作り直る（`key={detail.id}`）ときに消えてフォーカスが body へ落ち、↑↓・Alt+← が器に届かなくなるので、
@@ -56,29 +67,15 @@ type BoardState = {
   readonly focusSignal: number
 }
 
-/**
- * 選んでいる行。
- * - `first`: まだ行を決めていない。一覧の先頭を出す
- * - `row`: 一覧で選んだ・タスクを指して開いた・パンくずで戻った行。`pinned` なら絞り込み・検索の外でも一覧に一時的に出す
- * - `jumped`: つながりの札・本文の ID で飛んだ先。一覧に一時的に出し、`previousId` がパンくずの「戻る」先（直前の1つだけ）
- */
-type ChosenRow =
-  | { readonly kind: "first" }
-  | { readonly kind: "row"; readonly id: string; readonly pinned: boolean }
-  | { readonly kind: "jumped"; readonly id: string; readonly previousId: string }
-
-/** 選択の移り方に渡す、いま一覧で選ばれて出ている行（行が0件なら `none`）。 */
-type ShownRow = { readonly kind: "none" } | { readonly kind: "row"; readonly id: string }
-
 type BoardAction =
   | { readonly kind: "open"; readonly request: TaskBoardRequest }
   | { readonly kind: "close" }
-  | { readonly kind: "query"; readonly query: string; readonly shown: ShownRow }
-  | { readonly kind: "filter"; readonly filter: TaskBoardFilter; readonly shown: ShownRow }
+  | { readonly kind: "query"; readonly query: string; readonly shown: BoardShownRow }
+  | { readonly kind: "filter"; readonly filter: TaskBoardFilter; readonly shown: BoardShownRow }
   | {
       readonly kind: "workRepo"
       readonly workRepo?: string
-      readonly shown: ShownRow
+      readonly shown: BoardShownRow
     }
   | { readonly kind: "select"; readonly id: string }
   | { readonly kind: "jump"; readonly id: string; readonly shownId: string }
@@ -136,16 +133,16 @@ export function useTaskBoard(
   )
   const rows = groups.flatMap((group) => group.entries)
   // 選んでいた行が絞り込み・検索で消えたときも、名指しが無いときと同じ行へ落ちる。
-  const chosenRow = rows.find((entry) => isChosen(chosen, entry.task.id))
+  const chosenEntry = rows.find((entry) => isChosen(chosen, entry.task.id))
   // 分類の場面を開いているあいだは、どの行も選ばず詳細も操作の帯も出さない。
   const selectedView: BoardSelected = sortOpen
     ? { kind: "none" }
-    : chosenRow === undefined
+    : chosenEntry === undefined
       ? defaultBoardRow(rows)
-      : { kind: "some", entry: chosenRow }
+      : { kind: "some", entry: chosenEntry }
   const selected = selectedView.kind === "some" ? selectedView.entry : undefined
-  const shown: ShownRow =
-    selected === undefined ? { kind: "none" } : { kind: "row", id: selected.task.id }
+  const shown: BoardShownRow =
+    selected === undefined ? { kind: "none" } : { kind: "row", key: selected.task.id }
 
   const knownIds = new Set(items.map((item) => item.id))
   const jumpTo = (id: string): void => {
@@ -207,7 +204,7 @@ export function useTaskBoard(
     },
     breadcrumb:
       chosen.kind === "jumped"
-        ? { kind: "some", previousId: chosen.previousId, onBack: goBack }
+        ? { kind: "some", previousId: chosen.previousKey, onBack: goBack }
         : { kind: "none" },
   })
 
@@ -277,12 +274,12 @@ function initialBoardState(request: TaskBoardRequest): BoardState {
     request,
     query: queryOnOpen(request),
     filter: "all",
-    chosen: chosenOnOpen(request),
+    chosen: chosenOnRequest(request),
     focusSignal: 0,
   }
 }
 
-/** 選択の移り方。描画中に出ている行（`ShownRow`）は、検索・絞り込み・飛ぶときに動作が運ぶ。 */
+/** 選択の移り方。描画中に出ている行（`BoardShownRow`）は、検索・絞り込み・飛ぶときに動作が運ぶ。 */
 function boardReducer(state: BoardState, action: BoardAction): BoardState {
   switch (action.kind) {
     case "open":
@@ -292,7 +289,7 @@ function boardReducer(state: BoardState, action: BoardAction): BoardState {
         query: queryOnOpen(action.request),
         filter: "all",
         workRepo: undefined,
-        chosen: chosenOnOpen(action.request),
+        chosen: chosenOnRequest(action.request),
       }
     case "close":
       return {
@@ -309,11 +306,11 @@ function boardReducer(state: BoardState, action: BoardAction): BoardState {
     case "workRepo":
       return { ...state, workRepo: action.workRepo, chosen: settledOn(state.chosen, action.shown) }
     case "select":
-      return { ...state, chosen: { kind: "row", id: action.id, pinned: false } }
+      return { ...state, chosen: chosenRow(action.id) }
     case "jump":
       return {
         ...state,
-        chosen: { kind: "jumped", id: action.id, previousId: action.shownId },
+        chosen: chosenJump(action.id, action.shownId),
         focusSignal: state.focusSignal + 1,
       }
     case "back":
@@ -322,43 +319,20 @@ function boardReducer(state: BoardState, action: BoardAction): BoardState {
       }
       return {
         ...state,
-        chosen: { kind: "row", id: state.chosen.previousId, pinned: true },
+        chosen: chosenBack(state.chosen),
         focusSignal: state.focusSignal + 1,
       }
   }
 }
 
-function isChosen(chosen: ChosenRow, id: string): boolean {
-  return chosen.kind !== "first" && chosen.id === id
-}
-
-/** 絞り込み・検索に当たらなくても一覧に一時的に出す行か。 */
-function isPinned(chosen: ChosenRow, id: string): boolean {
-  return (
-    isChosen(chosen, id) && (chosen.kind === "jumped" || (chosen.kind === "row" && chosen.pinned))
+function chosenOnRequest(request: TaskBoardRequest): BoardChosen {
+  return chosenOnOpen(
+    request.kind === "open" && request.focus.kind === "task" ? request.focus.id : undefined,
   )
-}
-
-/** 開くよう頼まれたときの選択。タスクを選んで開くなら、絞り込み・検索の外でも一覧にその行を出す。 */
-function chosenOnOpen(request: TaskBoardRequest): ChosenRow {
-  return request.kind === "open" && request.focus.kind === "task"
-    ? { kind: "row", id: request.focus.id, pinned: true }
-    : { kind: "first" }
 }
 
 function queryOnOpen(request: TaskBoardRequest): string {
   return request.kind === "open" ? request.query : ""
-}
-
-/**
- * 一覧を絞り直す前に、選択を出ている行へ寄せる。選んでいた行が消えて名指しが無いときと同じ行へ
- * 落ちていたなら、絞り込みを緩めても元の行へは戻らず落ちた先の行のまま。行が0件のあいだは元の選択を持ち続ける。
- */
-function settledOn(chosen: ChosenRow, shown: ShownRow): ChosenRow {
-  if (shown.kind === "none" || isChosen(chosen, shown.id)) {
-    return chosen
-  }
-  return { kind: "row", id: shown.id, pinned: false }
 }
 
 function draftSortOf(

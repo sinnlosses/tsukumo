@@ -2,10 +2,11 @@
 // 引き出しの中に差し込まれた中身（やり取りの行など）からも閉じられるように、開閉はここを通す。
 //
 // 選んだタブはページを開いているあいだだけ覚え、閉じても戻さない。
+// 選んだタブがいまの並びに無い（雑談中の記憶）ときに出すタブは、引き出しの側が導く。
 
 import { create } from "zustand"
 
-export type NavDrawerTab = "turns" | "tasks" | "usage"
+export type NavDrawerTab = "turns" | "tasks" | "memory" | "usage"
 
 type NavDrawerState = {
   readonly open: boolean

@@ -24,6 +24,7 @@ import { MainView } from "./components/main-view/main-view.tsx"
 import { PendingAskCard } from "./components/pending-ask-card/pending-ask-card.tsx"
 import { ReportOutline } from "./components/report-outline/report-outline.tsx"
 import {
+  RequestedAutoMemoryBoard,
   RequestedSideSheet,
   RequestedTaskBoard,
 } from "./components/requested-task-board/requested-task-board.tsx"
@@ -61,6 +62,7 @@ export function PresentationalConversation(props: PresentationalConversationProp
         <ChatViewProvider active={props.chatMode}>{layout}</ChatViewProvider>
         <LiveAnnouncer />
         {!props.chatMode && <RequestedTaskBoard />}
+        {!props.chatMode && <RequestedAutoMemoryBoard />}
       </MinimapProvider>
     </MapMarkProvider>
   )

@@ -315,11 +315,7 @@ describe("タスクのモーダル（つながりをたどる）", () => {
   }
 
   function frame(): Element {
-    const found = document.querySelector(".task-board-frame")
-    if (found === null) {
-      throw new Error("モーダルの枠が無い")
-    }
-    return found
+    return screen.getByRole("listbox", { name: "タスク" })
   }
 
   it("本文中の ID は、地の文と中身がまるごと ID の inline code で一覧にあるものだけ押せる", () => {

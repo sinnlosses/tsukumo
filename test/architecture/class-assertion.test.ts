@@ -59,7 +59,6 @@ const ALLOWED_COUNTS: Readonly<Record<string, number>> = {
   "test/browser/features/run-setting/run-setting-group.test.tsx": 1,
   "test/browser/features/task-board/task-board.test.tsx": 1,
   "test/browser/features/task-board/task-list.test.tsx": 1,
-  "test/browser/features/task-board/task-run.test.tsx": 2,
 }
 
 describe("class 名の assertion", () => {

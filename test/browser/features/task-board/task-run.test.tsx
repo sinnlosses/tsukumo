@@ -180,7 +180,7 @@ describe("タスクの実行を頼む", () => {
 
     expect(closed).toEqual([])
     expect(confirmDialog()).toBeNull()
-    expect(document.querySelector("dialog.task-board")?.hasAttribute("open")).toBe(true)
+    expect(document.querySelector('dialog[aria-label="タスク"]')?.hasAttribute("open")).toBe(true)
   })
 
   // 確認はモーダルの `<dialog>` の中に組み立てられるので、その backdrop のクリックがモーダルまで
@@ -199,7 +199,7 @@ describe("タスクの実行を頼む", () => {
     fireEvent.click(dialog)
 
     expect(closed).toEqual([])
-    expect(document.querySelector("dialog.task-board")?.hasAttribute("open")).toBe(true)
+    expect(document.querySelector('dialog[aria-label="タスク"]')?.hasAttribute("open")).toBe(true)
   })
 
   it("サイドシートの頼む口を押せるのは着手できる todo と待ちの無い保留で、ほかは押せない口と理由を出す", () => {

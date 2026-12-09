@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { FRAME_ERROR_REASON } from "../../../../../src/shared/frame-error-reason.ts"
+import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../dom-setup.ts"
 import { characterInfo, characterPackEntry } from "../../../../fixture/character.ts"
 import { typedElement } from "../../../../typed-element.ts"
@@ -11,7 +12,7 @@ import {
   FIXTURE_PENDING,
   useScreenNavHarness,
 } from "../../../screen-nav-harness.tsx"
-import type { SentCommand } from "../../../session-store.ts"
+import { putSession, type SentCommand } from "../../../session-store.ts"
 
 useScreenNavHarness()
 
@@ -215,7 +216,7 @@ describe("ScreenNav", () => {
   // 狭い画面の ≡ と引き出し（広い画面では CSS が消す。ここでは DOM の有無だけを見る）。
   describe("引き出し", () => {
     // 名乗り・門・歯車は頭の1段目にあるので、引き出しには重ねて置かない（ADR 0105「引き出し」）。
-    it("≡ を押すと、3つのタブ・中身・「＋ 新しいやり取り」だけがこの順に出て、名乗り・門・歯車は出ない", () => {
+    it("≡ を押すと、仕事中は4つのタブ・中身・「＋ 新しいやり取り」だけがこの順に出て、名乗り・門・歯車は出ない", () => {
       renderScreenNav({
         character: characterInfo({ name: "架空の精霊", face: "/character/face.png" }),
       })
@@ -227,7 +228,7 @@ describe("ScreenNav", () => {
       const drawer = openedDrawer()
       expect(toggle.getAttribute("aria-expanded")).toBe("true")
       expect(
-        ["やり取り", "タスク", "使用量"].map((name) => screen.getByRole("tab", { name })),
+        ["やり取り", "タスク", "記憶", "使用量"].map((name) => screen.getByRole("tab", { name })),
       ).toEqual(screen.getAllByRole("tab"))
       const order = [
         within(drawer).getByRole("tablist"),
@@ -261,13 +262,30 @@ describe("ScreenNav", () => {
       expect(openedDrawer().querySelector('[data-slot="usage"]')).not.toBeNull()
     })
 
-    it("雑談中は「タスク」のタブの字が「話題」になる", () => {
+    it("雑談中は記憶のタブが無く、「タスク」のタブの字が「話題」になる", () => {
       renderScreenNav({ chatMode: true })
       fireEvent.click(drawerToggle())
 
       expect(
         ["やり取り", "話題", "使用量"].map((name) => screen.getByRole("tab", { name })),
       ).toEqual(screen.getAllByRole("tab"))
+    })
+
+    it("記憶のタブで記憶の差し込み口を出し、雑談へ移ると「やり取り」を出す", () => {
+      renderScreenNav()
+      fireEvent.click(drawerToggle())
+
+      fireEvent.click(within(openedDrawer()).getByRole("tab", { name: "記憶" }))
+      expect(openedDrawer().querySelector('[data-slot="memory"]')).not.toBeNull()
+
+      act(() => {
+        putSession({ ...INITIAL_SESSION_STATE, chatMode: true })
+      })
+
+      expect(openedDrawer().querySelector('[data-slot="turns"]')).not.toBeNull()
+      expect(
+        within(openedDrawer()).getByRole("tab", { name: "やり取り" }).getAttribute("aria-selected"),
+      ).toBe("true")
     })
 
     it("「＋ 新しいやり取り」で startNewSession を1回送って閉じる", () => {

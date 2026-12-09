@@ -1,6 +1,6 @@
-/* 記憶の面の中身。値は見本 `docs/history/mockup/work-memory-2026-12-09/chosen-scene.html` の `.sheet`（題 16px・札と更新日の行・左に罫のある説明・等幅のパス）を `theme.css` のトークンに写したもの。
-   余白は面の枠（`SideSheetFrame`）が子の `<section>` に付け、ここは内側で転がす縦積みだけを持つ。 */
-.auto-memory-sheet-content {
+/* 記憶1件の本文の欄。値は見本 `docs/history/mockup/work-memory-2026-12-09/chosen-scene.html` の `.sheet`（題 16px・札と更新日の行・左に罫のある説明・等幅のパス）を `theme.css` のトークンに写したもの。
+   余白は置く側が子の `<section>` に付け、ここは内側で転がす縦積みだけを持つ。 */
+.auto-memory-article {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -9,25 +9,25 @@
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
-.auto-memory-sheet-breadcrumb {
+.auto-memory-article-breadcrumb {
   display: flex;
   align-items: center;
   height: 20px;
   font-size: var(--font-label);
 }
-.auto-memory-sheet-back {
+.auto-memory-article-back {
   display: inline-flex;
   align-items: center;
   gap: var(--inline-tight);
   padding: 0;
 }
-.auto-memory-sheet-title {
+.auto-memory-article-title {
   margin: 0;
   font-size: var(--font-heading);
   font-weight: 700;
   line-height: 1.5;
 }
-.auto-memory-sheet-meta {
+.auto-memory-article-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -36,15 +36,15 @@
   color: var(--ink-quiet);
   font-size: var(--font-label);
 }
-.auto-memory-sheet-type {
+.auto-memory-article-type {
   flex: none;
 }
-.auto-memory-sheet-readonly {
+.auto-memory-article-readonly {
   padding: 0 var(--inline-control);
   border: 1px dashed var(--rule);
   border-radius: var(--radius-pill);
 }
-.auto-memory-sheet-description {
+.auto-memory-article-description {
   margin: 0;
   padding: var(--inset-control);
   border-left: 2px solid var(--rule);
@@ -53,7 +53,7 @@
   color: var(--ink-soft);
   font-size: var(--font-secondary);
 }
-.auto-memory-sheet-path {
+.auto-memory-article-path {
   margin: 0;
   color: var(--ink-quiet);
   font-family: var(--font-mono);

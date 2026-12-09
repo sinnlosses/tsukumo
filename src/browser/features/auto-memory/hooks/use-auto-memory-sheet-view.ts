@@ -8,12 +8,11 @@
 
 import { useRef, type KeyboardEvent, type RefObject } from "react"
 
-import type { AutoMemoryEntry } from "../../../../shared/auto-memory/auto-memory.ts"
 import { useEventListener } from "../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { neighborOf, useSideSheet, type SideSheetSubject } from "../../../stores/side-sheet.ts"
 import { localTimeZoneId } from "../../../utils/clock.ts"
-import { autoMemoryUpdatedOn } from "../domain/auto-memory-overview.ts"
+import { autoMemoryArticleOf, type AutoMemoryArticleView } from "../domain/auto-memory-article.ts"
 import { AUTO_MEMORY_SHEET_DOM_ID, autoMemoryRowDomId } from "../domain/auto-memory-row-dom-id.ts"
 import { useAutoMemory } from "../use-auto-memory.ts"
 
@@ -24,29 +23,19 @@ export type AutoMemorySheetView =
   | { readonly kind: "closed" }
   | {
       readonly kind: "open"
-      readonly entry: AutoMemoryEntry
-      /** `YYYY-MM-DD`。 */
-      readonly updatedOn: string
-      /** 写しのディレクトリと名前をつないだ、ファイルのパス。 */
-      readonly path: string
-      /** 本文のリンクが照らす、いまの写しの名前。 */
-      readonly knownFileNames: ReadonlySet<string>
-      readonly breadcrumb:
-        | { readonly kind: "none" }
-        | { readonly kind: "some"; readonly previousTitle: string; readonly onBack: () => void }
+      readonly article: AutoMemoryArticleView
       readonly asideRef: RefObject<HTMLElement | null>
       readonly canStep: { readonly previous: boolean; readonly next: boolean }
       readonly onStep: (delta: 1 | -1) => void
       /** 「×」と Esc。開いていた行へフォーカスを戻す。 */
       readonly onClose: () => void
       readonly onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
-      readonly onJump: (fileName: string) => void
     }
 
 export function useAutoMemorySheetView(
   sheet: Extract<SideSheetSubject, { readonly kind: "memory" }>,
 ): AutoMemorySheetView {
-  const report = useAutoMemory()
+  const report = useAutoMemory({ enabled: true })
   const focusSignal = useSideSheet((state) => state.focusSignal)
   const order = useSideSheet((state) => state.order.memory)
   const step = useSideSheet((state) => state.step)
@@ -89,28 +78,18 @@ export function useAutoMemorySheetView(
     return { kind: "closed" }
   }
 
-  const knownFileNames = new Set(byName.keys())
   const closeToRow = (): void => {
     globalThis.document.getElementById(autoMemoryRowDomId(sheet.fileName))?.focus()
     close()
   }
-  const previous =
-    sheet.previousFileName === undefined ? undefined : byName.get(sheet.previousFileName)
 
   return {
     kind: "open",
-    entry,
-    updatedOn: autoMemoryUpdatedOn(entry, localTimeZoneId()),
-    path: `${report.directory}/${entry.fileName}`,
-    knownFileNames,
-    breadcrumb:
-      sheet.previousFileName === undefined
-        ? { kind: "none" }
-        : {
-            kind: "some",
-            previousTitle: previous?.title ?? sheet.previousFileName,
-            onBack: back,
-          },
+    article: autoMemoryArticleOf(report, entry, localTimeZoneId(), {
+      previousFileName: sheet.previousFileName,
+      onBack: back,
+      onJump: jump,
+    }),
     asideRef,
     canStep: {
       previous: neighborOf(order, sheet.fileName, -1) !== undefined,
@@ -132,11 +111,6 @@ export function useAutoMemorySheetView(
       if (event.key === "Escape") {
         event.preventDefault()
         closeToRow()
-      }
-    },
-    onJump: (fileName) => {
-      if (knownFileNames.has(fileName)) {
-        jump(fileName)
       }
     },
   }

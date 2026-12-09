@@ -1,11 +1,11 @@
-.task-board-key-hint {
+.key-hint {
   color: var(--ink-quiet);
   font-size: var(--font-label);
   white-space: nowrap;
 }
 /* キーの案内は指で触る画面では読まないので畳む。 */
 @media (max-width: 760px) {
-  .task-board-key-hint {
+  .key-hint {
     display: none;
   }
 }
