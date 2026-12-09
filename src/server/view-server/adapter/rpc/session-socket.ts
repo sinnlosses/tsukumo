@@ -49,7 +49,7 @@ export type SessionSocketOptions = {
    * そうならここは断らずに触らない（断りの 403 を書くと、あちらが繋いだ接続を壊す）。
    */
   readonly yieldsUpgrade: (request: IncomingMessage) => boolean
-  /** 手続きの要求が読めなかった・処理が失敗したときに呼ぶ。 */
+  /** 手続きの処理が失敗したときに呼ぶ（読めない要求は oRPC が黙って捨てるので、ここには来ない）。 */
   readonly onMessageFailure: (error: unknown) => void
 }
 
@@ -99,8 +99,8 @@ export function attachSessionSocket(options: SessionSocketOptions): SessionSocke
     }
 
     connection.on("message", (data: RawData) => {
-      // 読めないメッセージ（手続きの要求の形でないもの）は黙って捨てる。
-      // 受け口の既定（`upgrade`）は投げたものを `console.error` へ出し、JSON の読み違いの理由には届いた文面（会話の内容）の断片が入りうる。
+      // 読めないメッセージ（手続きの要求の形でないもの）は oRPC が黙って捨てる。
+      // 受け口の既定（`upgrade`）は処理の失敗を `console.error` へ出し、その理由には届いた文面（会話の内容）の断片が入りうるので、`message` で受けて自前で捕まえる。
       procedures.message(connection, messageText(data), { context }).catch(options.onMessageFailure)
     })
     connection.on("close", () => {
