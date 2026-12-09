@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest"
 
-import { createSessionCatalog } from "../../../../src/server/session-driver/core/session/session-catalog.ts"
+import {
+  createSessionCatalog,
+  type SessionMarkNote,
+} from "../../../../src/server/session-driver/core/session/session-catalog.ts"
 import { sessionTag } from "../../../../src/server/session-driver/core/session/session-mark.ts"
 import type { SessionLaunchRequest } from "../../../../src/server/session/core/command-session-port.ts"
 import {
   createSessionLaunch,
   type SessionLaunchPorts,
 } from "../../../../src/server/session/core/session-launch.ts"
+import type { SessionChoice } from "../../../../src/shared/session/session-choice.ts"
 import type { RestoredEvent, SessionEvent } from "../../../../src/shared/session/session-event.ts"
+import type { SessionId } from "../../../../src/shared/session/session-id.ts"
 import { characterPackName } from "../../../fixture/character.ts"
 import { knownRestored } from "../../../fixture/restored-event.ts"
+import { pinlessCatalogPorts } from "../../../fixture/session-catalog.ts"
 import { createStubDriver } from "../../../fixture/session-driver.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
 import {
@@ -238,6 +244,7 @@ describe("createSessionLaunch", () => {
       },
       now: () => 1_000,
       cwd: "/work/fictional",
+      ...pinlessCatalogPorts(),
     })
     const harness = createHarness({
       listSessions: (pack, chat) => catalog.listChoices(sessionTag(pack.name, chat, 7327)),
@@ -355,6 +362,7 @@ describe("createSessionLaunch", () => {
       },
       now: () => 1_000,
       cwd: "/work/fictional",
+      ...pinlessCatalogPorts(),
     })
     const harness = createHarness({
       listSessions: (pack, chat) => catalog.listChoices(sessionTag(pack.name, chat, 7327)),
@@ -478,5 +486,59 @@ describe("createSessionLaunch", () => {
       "utterance",
       "utterance",
     ])
+  })
+})
+
+describe("createSessionLaunch の印が付いたときの流し直し", () => {
+  const MARKED = checkedSessionId("fresh-session")
+
+  /** 続きから起こした代のセッションに印が付いたことにし、そのあと流れたイベントを返す。 */
+  async function launchThenMark(
+    note: SessionMarkNote,
+    relisted: readonly SessionChoice[],
+  ): Promise<{ readonly noted: readonly string[]; readonly after: readonly SessionEvent[] }> {
+    const noted: string[] = []
+    let listed: readonly SessionChoice[] = CHOICES
+    let markSession: (sessionId: SessionId) => void = () => {}
+    const harness = createHarness({
+      listSessions: () => Promise.resolve(listed),
+      noteSessionMarked: (sessionId, pack, chat) => {
+        noted.push(`${sessionId}:${pack.name}:${modeOf(chat)}`)
+        return Promise.resolve(note)
+      },
+      startDriver: (_seed, _onEvent, _restored, onSessionMarked) => {
+        markSession = onSessionMarked
+        return createStubDriver().driver
+      },
+    })
+    await createSessionLaunch(harness.ports)(harness.receive, harness.receiveRestored, {
+      selection: { by: "initial" },
+      chat: true,
+      resume: PREVIOUS_WORK,
+    })
+    await settle()
+    const before = harness.driverEvents.length
+
+    listed = relisted
+    markSession(MARKED)
+    await settle()
+
+    return { noted, after: harness.driverEvents.slice(before) }
+  }
+
+  it("新しい行が一覧に載ったときは、その代のパック・モードの一覧を current 無しで流し直す", async () => {
+    const relisted = [{ ...CHOICES[0], sessionId: MARKED }, ...CHOICES]
+
+    const { noted, after } = await launchThenMark("listed", relisted)
+
+    expect(noted).toEqual(["fresh-session:tsukumo-spirit:chat"])
+    expect(after).toEqual([{ kind: "sessions-changed", sessions: relisted }])
+    expect(after[0]).not.toHaveProperty("current")
+  })
+
+  it("もう載っていた行の印では流し直さない", async () => {
+    const { after } = await launchThenMark("known", CHOICES)
+
+    expect(after).toEqual([])
   })
 })

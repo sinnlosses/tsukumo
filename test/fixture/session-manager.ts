@@ -177,6 +177,7 @@ export function createSessionManager(
         diary,
         reserveSession: () => Promise.resolve("reserved"),
         withdrawSessionClaim: () => {},
+        setSessionPin: () => Promise.resolve({ kind: "changed", choices: [] }),
       },
       characterPack: {
         editCharacter,

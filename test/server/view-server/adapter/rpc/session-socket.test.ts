@@ -99,6 +99,7 @@ async function start(openFileResult = true): Promise<Started> {
         diary: { kind: "dont-write" },
         reserveSession: unexpected,
         withdrawSessionClaim: unexpected,
+        setSessionPin: unexpected,
       },
       characterPack: {
         editCharacter: unexpected,

@@ -33,6 +33,7 @@ export const TSUKUMO_HOME_PLACES = {
   recommendationCache: "recommendation.json",
   welcomeGreeting: "welcome-greeting",
   sessionClaim: "session-claim",
+  sessionPin: "session-pin",
   inputLedger: "input-ledger",
   taskSummary: "task-summary.json",
   architectureMapViewed: "architecture-map-viewed.json",

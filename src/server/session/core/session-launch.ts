@@ -20,7 +20,10 @@ import type {
 } from "../../character-pack/core/character-selection.ts"
 import type { DiagnosticLog } from "../../diagnostic/core/diagnostic.ts"
 import type { SessionDriver, SessionStart } from "../../session-driver/core/session-driver.ts"
-import type { SessionCatalogRefresh } from "../../session-driver/core/session/session-catalog.ts"
+import type {
+  SessionCatalogRefresh,
+  SessionMarkNote,
+} from "../../session-driver/core/session/session-catalog.ts"
 import type { SessionLaunchRequest, SessionResume } from "./command-session-port.ts"
 
 /** これから起こす駆動の種。 */
@@ -78,12 +81,23 @@ export type SessionLaunchPorts<Pack extends NamedCharacterPack> = {
   /**
    * 駆動を1つ起こす（本物か偽物かはここが選ぶ）。
    * `restored` は、その代で組み直して流し終えた履歴で解ける（新規で起こした・読めなかったときは空）。
+   * `onSessionMarked` は、その代のセッションに印が付くたびに駆動が呼ぶ。
    */
   readonly startDriver: (
     seed: SessionLaunchSeed<Pack>,
     onEvent: (event: SessionEvent) => boolean,
     restored: Promise<readonly RestoredEvent[]>,
+    onSessionMarked: (sessionId: SessionId) => void,
   ) => SessionDriver
+  /**
+   * 印が付いたことを、メモリに持っている一覧へ写す（`SessionCatalog.noteMarked`）。
+   * 一覧に新しく行が載ったときだけ `listed`。
+   */
+  readonly noteSessionMarked: (
+    sessionId: SessionId,
+    pack: Pack,
+    chat: boolean,
+  ) => Promise<SessionMarkNote>
   /**
    * いま切り替え先として選べるセッションを一覧にする（同じパックの、同じモードのものだけ）。読めなかったときは空。
    * メモリに持っている一覧から出す（transcript の一覧は読まない）。
@@ -112,6 +126,7 @@ export type SessionLaunchPorts<Pack extends NamedCharacterPack> = {
  * 続きのセッションを決める → 駆動を起こす（切り替え先の一覧は読み終えたときに流す） →
  * 続きから始まったなら履歴を組み直して流し終える → 一覧の読み直しを始める → 駆動を返す。
  * 読み直しは起こし直し（2代目以降）だけで、読み直した一覧を採ったときだけ切り替え先の一覧をもう一度流す。
+ * 駆動を返したあとも、印で新しい行が一覧に載ったときは切り替え先の一覧を流し直す。
  *
  * 受け口は2つ。`onEvent` は駆動から新しく届くイベント、`onRestoredEvents` は前のセッションの記録を組み直した再生だけを、まとめて1回で渡す。
  * 分けるのは「どちらの口から来たか」を呼び出し側が知れるようにするためだけ。
@@ -171,6 +186,14 @@ export function createSessionLaunch<Pack extends NamedCharacterPack>(
         current: start.kind === "resume" ? start.sessionId : undefined,
       })
     }
+    // 新規のセッションが印で初めて一覧に載ったら、`current` を持たせずに流し直す（いまのセッションは動かさない）。
+    const onSessionMarked = (sessionId: SessionId): void => {
+      void (async () => {
+        if ((await ports.noteSessionMarked(sessionId, pack, chat)) === "listed") {
+          onEvent({ kind: "sessions-changed", sessions: await ports.listSessions(pack, chat) })
+        }
+      })()
+    }
     // 一覧の読みは最初の代では transcript の全件を読み終えるまで解けない。駆動はそれを待たずに起こす。
     const listed = ports.listSessions(pack, chat)
     const restored = Promise.withResolvers<readonly RestoredEvent[]>()
@@ -178,6 +201,7 @@ export function createSessionLaunch<Pack extends NamedCharacterPack>(
       { pack, start, chat, sessionDefault, speakingPace },
       onEvent,
       restored.promise,
+      onSessionMarked,
     )
     void (async () => announceSessions(await listed))()
 

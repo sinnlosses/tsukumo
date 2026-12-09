@@ -1,6 +1,7 @@
 // `session` 自身が受けるコマンドの表。手続き（`sessionProcedure`）がここの行へ委ねる。
 // 断る条件は契約 `sessionContract` の `meta` にあり、ここでは見ない。
 
+import type { CharacterPackName } from "../../../shared/character-pack/character.ts"
 import type { CommandInputs } from "../../../shared/command.ts"
 import type { PromptRouting, sessionContract } from "../../../shared/contract/session.ts"
 import type { DateKey } from "../../../shared/diary/date-key.ts"
@@ -9,6 +10,7 @@ import type { ReactionLine } from "../../../shared/recommendation/reaction.ts"
 import { isWelcomeGreetingLine } from "../../../shared/recommendation/welcome-greeting.ts"
 import type { BackgroundModels } from "../../../shared/session/background-model.ts"
 import type { GearPreferenceChange } from "../../../shared/session/gear-preference.ts"
+import type { SessionPinRefusal } from "../../../shared/session/session-choice.ts"
 import {
   BUILTIN_SESSION_DEFAULT,
   type SessionDefault,
@@ -24,6 +26,7 @@ import { buildDiaryWriteRequest, type ReadAchievementDay } from "../../diary/cor
 import type { DiaryWriterSource } from "../../diary/core/diary-writer.ts"
 import type { PromptImageShelf } from "../../session-driver/core/prompt-image-shelf.ts"
 import type { PromptOpening, SessionDriver } from "../../session-driver/core/session-driver.ts"
+import type { SessionPinChange } from "../../session-driver/core/session/session-catalog.ts"
 import type { SessionReservation } from "../../session-driver/core/session/session-claim.ts"
 import type { CommandSession } from "./command-session-port.ts"
 import type { CommandReceiver, SessionReceiver } from "./command-session.ts"
@@ -65,7 +68,19 @@ export type SessionCommandPorts = {
   readonly reserveSession: (sessionId: SessionId) => Promise<SessionReservation>
   /** 占有ファイルを消す（起こし直しに失敗したとき）。 */
   readonly withdrawSessionClaim: () => void
+  /** そのパック・モードの一覧のセッションにピンを挿すか外す（`SessionCatalog.setPin`）。 */
+  readonly setSessionPin: (request: {
+    readonly sessionId: SessionId
+    readonly pinned: boolean
+    readonly pack: CharacterPackName
+    readonly chat: boolean
+  }) => Promise<SessionPinChange>
 }
+
+const PIN_REFUSAL_REASON = {
+  unlisted: FRAME_ERROR_REASON.sessionPinUnlisted,
+  full: FRAME_ERROR_REASON.sessionPinFull,
+} as const satisfies Record<SessionPinRefusal, string>
 
 /** `session` が受けるコマンドの表（契約 `sessionContract` の手続きごとに1行）。 */
 export type SessionCommandTable = {
@@ -196,6 +211,10 @@ export function sessionCommands(ports: SessionCommandPorts): SessionCommandTable
           resume: { by: "new" },
         }),
     },
+    setSessionPin: {
+      kind: "session",
+      receive: (input, session) => setSessionPin(input, session, ports),
+    },
     // 会話のターン中・答え待ちでも受けるので `meta` では断らない。断るかどうかは受け手の中で見る。
     reflectAchievement: {
       kind: "session",
@@ -258,6 +277,35 @@ function recordWelcomeGreeting(
     line: { text: line.text, expression: line.expression },
   })
   return Promise.resolve(ACCEPTED)
+}
+
+/**
+ * ピンを挿すか外し、通ったら引き直した一覧を `sessions-changed` で流し直す。
+ * いまのセッションは動かさないので `current` を持たせない。
+ * パックがまだ届いていない間は一覧も流れていないので、一覧に無いものとして断る。
+ */
+async function setSessionPin(
+  input: SessionCommandInputs["setSessionPin"],
+  session: CommandSession,
+  ports: SessionCommandPorts,
+): Promise<DispatchResult> {
+  const state = session.state()
+  if (state.character === undefined) {
+    return declined(FRAME_ERROR_REASON.sessionPinUnlisted)
+  }
+  // 待つ間に起こし直しても、流すのは頼まれたときの代にする（閉じた代の `emit` は黙って捨てる）。
+  const generation = session.generation()
+  const change = await ports.setSessionPin({
+    sessionId: input.sessionId,
+    pinned: input.pinned,
+    pack: state.character.pack,
+    chat: state.chatMode,
+  })
+  if (change.kind === "refused") {
+    return declined(PIN_REFUSAL_REASON[change.reason])
+  }
+  generation.emit({ kind: "sessions-changed", sessions: change.choices })
+  return ACCEPTED
 }
 
 /** 駆動へ1件頼む行（駆動が起き上がるのを待ってから `ask` を呼ぶ）。 */

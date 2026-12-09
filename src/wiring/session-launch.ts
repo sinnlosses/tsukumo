@@ -19,12 +19,15 @@ import { isFolderTrusted } from "../server/session-driver/adapter/sdk/claude-fol
 import { startSdkDriver } from "../server/session-driver/adapter/sdk/sdk-driver.ts"
 import {
   listRepositorySessions,
+  readCleanupPeriodDays,
   readRestoredEvents,
+  transcriptPresence,
 } from "../server/session-driver/adapter/sdk/sdk-session.ts"
 import {
   createSessionClaimFile,
   defaultSessionClaimPlace,
 } from "../server/session-driver/adapter/session-claim-file.ts"
+import { createSessionPinFile } from "../server/session-driver/adapter/session-pin-file.ts"
 import { createHibernatingDriver } from "../server/session-driver/core/hibernation.ts"
 import type { PresentSceneSource } from "../server/session-driver/core/present-scene-keeper.ts"
 import type { SessionDriver, SessionMode } from "../server/session-driver/core/session-driver.ts"
@@ -109,6 +112,7 @@ export function wireSessionLaunch(options: {
     | "rememberGearPreference"
     | "reserveSession"
     | "withdrawSessionClaim"
+    | "setSessionPin"
   >
   /** このプロセスの占有ファイルを消す（プロセスを閉じるとき）。 */
   readonly releaseSessionClaim: () => void
@@ -116,7 +120,7 @@ export function wireSessionLaunch(options: {
   const { context, config, character, viewPort } = options
   const reportFailure = failureDiagnostic(options.diagnosticLog, context.now)
   // 印の付いたセッションの一覧。ここで1回読み始め、起こし直しはメモリの一覧から切り替え先を出す。
-  const sessionCatalog = chooseSessionCatalog(context)
+  const sessionCatalog = chooseSessionCatalog(context, reportFailure)
   const sessionClaim = createSessionClaim(
     createSessionClaimFile({
       place: defaultSessionClaimPlace(),
@@ -141,7 +145,9 @@ export function wireSessionLaunch(options: {
         listSessions: (pack, chat) =>
           sessionCatalog.listChoices(sessionTag(pack.name, chat, viewPort)),
         refreshSessions: () => sessionCatalog.refresh(),
-        startDriver: (seed, onEvent, restored) => {
+        noteSessionMarked: (sessionId, pack, chat) =>
+          sessionCatalog.noteMarked(sessionId, sessionTag(pack.name, chat, viewPort)),
+        startDriver: (seed, onEvent, restored, onSessionMarked) => {
           const observeClaim = sessionClaim.noteLaunched(seed.start)
           const observe = options.onLaunch(seed, onEvent, restored)
           const watched = (event: SessionEvent): void => {
@@ -159,7 +165,7 @@ export function wireSessionLaunch(options: {
             ...options.plugins,
             firstViewer: options.firstViewer,
             viewPort,
-            onSessionMarked: (sessionId, tag) => sessionCatalog.noteMarked(sessionId, tag),
+            onSessionMarked,
             onEvent: watched,
             presentSceneSource: () => options.presentSceneSourceOf(restored),
             reportFailure,
@@ -196,23 +202,33 @@ export function wireSessionLaunch(options: {
       rememberGearPreference: (change) => rememberGearPreference(change),
       reserveSession: (sessionId) => sessionClaim.reserve(sessionId),
       withdrawSessionClaim: () => sessionClaim.withdraw(),
+      setSessionPin: ({ sessionId, pinned, pack, chat }) =>
+        sessionCatalog.setPin(sessionId, pinned, sessionTag(pack, chat, viewPort)),
     },
     releaseSessionClaim: () => sessionClaim.withdraw(),
   }
 }
 
-/** fake driver なら疑似セッションの一覧、それ以外は SDK の一覧。 */
-function chooseSessionCatalog(context: WiringContext): SessionCatalog {
+/** fake driver なら疑似セッションの一覧（ピンはメモリだけ）、それ以外は SDK の一覧とホームのピンの保存先。 */
+function chooseSessionCatalog(
+  context: WiringContext,
+  reportFailure: (place: SwallowedFailurePlace, error: unknown) => void,
+): SessionCatalog {
   const { driver } = context
   switch (driver.kind) {
     case "sdk":
       return createSessionCatalog({
         read: () => listRepositorySessions(context.cwd),
+        readCleanupPeriodDays: () => readCleanupPeriodDays(context.cwd),
+        transcriptPresence,
+        pinStore: createSessionPinFile((error) =>
+          reportFailure({ feature: "session", place: "session-pin" }, error),
+        ),
         now: context.now,
         cwd: context.cwd,
       })
     case "fake":
-      return createFakeSessionCatalog(driver.session, driver.scene, context.cwd)
+      return createFakeSessionCatalog(driver.session, driver.scene, context.cwd, context.now)
     default:
       return driver satisfies never
   }
@@ -233,8 +249,8 @@ function startDriver(options: {
   readonly turnStepLimit: number
   readonly firstViewer: Promise<void>
   readonly viewPort: number
-  /** 印が付いたセッションのIDと、付けた印を受け取る口。 */
-  readonly onSessionMarked: (sessionId: SessionId, tag: string) => void
+  /** 印が付いたセッションのIDを受け取る口。 */
+  readonly onSessionMarked: (sessionId: SessionId) => void
   readonly onEvent: (event: SessionEvent) => void
   /** いまの様子の駆動の外の材料を読む口を作る（本物の駆動で仕事のときだけ作る）。 */
   readonly presentSceneSource: () => PresentSceneSource
@@ -306,7 +322,7 @@ function startRealDriver(
         systemPromptAppend,
         start,
         tag,
-        onSessionMarked: (sessionId) => options.onSessionMarked(sessionId, tag),
+        onSessionMarked: options.onSessionMarked,
         mode,
         disallowedTools: options.disallowedTools,
         turnStepLimit: options.turnStepLimit,

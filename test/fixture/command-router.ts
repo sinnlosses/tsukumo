@@ -3,10 +3,12 @@
 import type { DispatchResult } from "../../src/server/core/command-receiver.ts"
 import type { DiaryWriterSource } from "../../src/server/diary/core/diary-writer.ts"
 import { createPromptImageShelf } from "../../src/server/session-driver/core/prompt-image-shelf.ts"
+import type { SessionPinChange } from "../../src/server/session-driver/core/session/session-catalog.ts"
 import type {
   CommandSession,
   SessionLaunchRequest,
 } from "../../src/server/session/core/command-session-port.ts"
+import type { SessionCommandPorts } from "../../src/server/session/core/session-command.ts"
 import type { DailyAchievement, DiaryDayRead } from "../../src/shared/achievement/achievement.ts"
 import type { GeneratedCharacter } from "../../src/shared/character-pack/generated-character.ts"
 import type {
@@ -120,6 +122,9 @@ export function createRecordingPorts(
   const occupiedElsewhere = new Set<string>()
   const reserved: string[] = []
   let withdrawCount = 0
+  /** ピンの口へ頼まれたこと（頼まれた順）と、口が返す結果。 */
+  const pinRequests: Parameters<SessionCommandPorts["setSessionPin"]>[0][] = []
+  let pinChange: SessionPinChange = { kind: "changed", choices: [] }
   /** 見直しの走りへの頼み（頼まれた順）。走りは止められるまで「走っている」ままにする。 */
   const usageReviewCalls: string[] = []
   let usageReviewRunning = false
@@ -162,6 +167,10 @@ export function createRecordingPorts(
       },
       withdrawSessionClaim: () => {
         withdrawCount += 1
+      },
+      setSessionPin: (request) => {
+        pinRequests.push(request)
+        return Promise.resolve(pinChange)
       },
     },
     characterPack: {
@@ -257,6 +266,10 @@ export function createRecordingPorts(
     occupiedElsewhere,
     reserved,
     withdrawCount: () => withdrawCount,
+    pinRequests,
+    answerPinWith: (change: SessionPinChange) => {
+      pinChange = change
+    },
     usageReviewCalls,
   }
 }

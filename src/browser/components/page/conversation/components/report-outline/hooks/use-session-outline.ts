@@ -54,7 +54,7 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
   const selectSide = useOutlineSide((state) => state.selectSide)
   const firstTurnTitle = useReportOutlineTurns()[0]?.title
   const [mountedAt] = useState(nowEpochMilliseconds)
-  const { rows, shortIds, currentSessionId } = useSessionRows(
+  const { rows, shortIds, currentSessionId, currentChoice } = useSessionRows(
     side === "sessions",
     shownAt ?? mountedAt,
   )
@@ -66,6 +66,7 @@ export function useSessionOutline(collapsed: boolean): SessionOutlineModel {
   const { sections, count, detailRows } = sessionOutline({
     rows,
     currentSessionId,
+    currentHeading: currentChoice?.heading,
     firstTurnTitle,
     currentShortId: currentSessionId === undefined ? undefined : shortIds.get(currentSessionId),
   })

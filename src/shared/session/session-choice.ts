@@ -1,5 +1,5 @@
 // 切り替え先として選べるセッション1件。
-// 中身は SDK の一覧から読めるものだけ（目印・セッションのID・最終更新時刻・始まった時刻・見出し）。
+// 中身は SDK の一覧から読めるもの（目印・セッションのID・最終更新時刻・始まった時刻・見出し）と、tsukumo の保存先にあるピンだけ。
 // transcript を読まないと出せないもの（依頼の数・要約）は `SessionDigest` の側。
 // `heading` は SDK 自身が作った表示用の題で、`127.0.0.1` のページに出すだけ（ログ・ファイル・外部へは出さない）。
 
@@ -17,6 +17,9 @@ export const MAX_SESSION_CHOICES = 20
  * モデルに指示する長さ（`REPORT_FIELD_DESCRIPTIONS` の `title`）も同じ値を指す。
  */
 export const MAX_SESSION_HEADING_LENGTH = 24
+
+/** 作業ツリーごとのピンの上限。札の高さの中で「今日」の行を押し出さない数。 */
+const MAX_SESSION_PINS = 5
 
 /** 切り替え先のセッション1件。claude 自身の transcript の一覧から、印を読んで作る。 */
 export type SessionChoice = {
@@ -46,4 +49,39 @@ export type SessionChoice = {
   readonly worktree: string
   /** この tsukumo を起こした作業ディレクトリと、SDK の `cwd` が同じか。 */
   readonly inCurrentWorktree: boolean
+  /** 利用者が挿したピン。挿していない行には無い。 */
+  readonly pin?: SessionPin
+}
+
+export type SessionPin = {
+  /** 挿した時刻（エポックミリ秒）。 */
+  readonly pinnedAt: number
+  /**
+   * Claude Code が transcript を消す見込みの時刻（最終更新 + `cleanupPeriodDays` 日）。
+   * 表示だけに使い、ピンを消すかどうかは transcript があるかで決める。
+   */
+  readonly expiresAt: number
+}
+
+/** ピンを挿せない理由。一覧に無いセッション（`unlisted`）か、いまの作業ツリーのピンが上限に達している（`full`）。 */
+export type SessionPinRefusal = "unlisted" | "full"
+
+/**
+ * 一覧 `choices` の中のセッションにピンを挿せる（`pinnable`）か、挿せない理由。
+ * すでにピンの行は上限に達していても挿せる（挿し直しても変わらない）。
+ * 数えるのは `inCurrentWorktree` のピンの行だけ。
+ */
+export function sessionPinAvailability(
+  choices: readonly SessionChoice[],
+  sessionId: SessionId,
+): "pinnable" | SessionPinRefusal {
+  const target = choices.find((choice) => choice.sessionId === sessionId)
+  if (target === undefined) {
+    return "unlisted"
+  }
+  if (target.pin !== undefined) {
+    return "pinnable"
+  }
+  const pinned = choices.filter((choice) => choice.inCurrentWorktree && choice.pin !== undefined)
+  return pinned.length >= MAX_SESSION_PINS ? "full" : "pinnable"
 }

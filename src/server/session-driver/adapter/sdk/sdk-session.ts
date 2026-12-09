@@ -9,6 +9,7 @@ import {
   getSessionMessages,
   listSessions,
   renameSession,
+  resolveSettings,
   tagSession,
 } from "@anthropic-ai/claude-agent-sdk"
 
@@ -23,6 +24,7 @@ import {
 import type { RestoredEvent } from "../../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../../shared/session/session-id.ts"
 import type { SessionDriverOptions } from "../../core/session-driver.ts"
+import type { TranscriptPresence } from "../../core/session/session-catalog.ts"
 import {
   createSessionDigestCache,
   type TranscriptStamp,
@@ -47,6 +49,22 @@ import { readInputLedger } from "../input-ledger-file.ts"
  */
 export async function listRepositorySessions(cwd: string): Promise<unknown> {
   return listSessions({ dir: cwd, includeWorktrees: true })
+}
+
+/**
+ * Claude Code が transcript を消すまでの実効の日数（CLI と同じ合成の `cleanupPeriodDays`）を、外来の値のまま返す。
+ * `resolveSettings` は SDK の `@alpha` なので、呼ぶのはここだけにする。形が変わった・投げたときに既定へ畳むのは core。
+ */
+export async function readCleanupPeriodDays(cwd: string): Promise<unknown> {
+  return (await resolveSettings({ cwd })).effective.cleanupPeriodDays
+}
+
+/**
+ * セッションの transcript が手元にあるか。読めなかったときは投げる。
+ * `dir` を渡さず全プロジェクトから探すので、ほかのリポジトリのセッションも `found` になる。
+ */
+export async function transcriptPresence(sessionId: SessionId): Promise<TranscriptPresence> {
+  return (await getSessionInfo(sessionId)) === undefined ? "missing" : "found"
 }
 
 /**

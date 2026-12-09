@@ -38,7 +38,12 @@ type SessionOutlineInput = {
   readonly rows: readonly SessionSwitcherRow[]
   /** ID が分かる前（新規に起こして最初の依頼を送る前）は無い。 */
   readonly currentSessionId?: SessionId
-  /** 一覧にいまのセッションが無いときの見出しの元（最初のやり取りの題）。 */
+  /**
+   * 一覧のいまのセッションの、畳む前の見出し（`SessionChoice.heading`）。一覧に無い・見出しが無いときは無い。
+   * 畳んだ行の見出しは見出しの無い行も「（題なし）」で埋まるので、最初のやり取りの題へ落とす判断はこちらで見る。
+   */
+  readonly currentHeading?: string
+  /** いまのセッションの一覧の見出しが無いときの見出しの元（最初のやり取りの題）。 */
   readonly firstTurnTitle?: string
   /** 一覧にいまのセッションが無いときの詳細の短縮ID。 */
   readonly currentShortId?: string
@@ -52,7 +57,7 @@ export function sessionOutline(input: SessionOutlineInput): SessionOutline {
   const current: SessionOutlineRow = {
     key: input.currentSessionId ?? STARTING_KEY,
     ...(input.currentSessionId === undefined ? {} : { sessionId: input.currentSessionId }),
-    heading: listed?.heading ?? input.firstTurnTitle ?? NO_HEADING_LABEL,
+    heading: input.currentHeading ?? input.firstTurnTitle ?? NO_HEADING_LABEL,
     timeLabel: NOW_LABEL,
     current: true,
     occupiedElsewhere: false,

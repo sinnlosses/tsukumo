@@ -15,6 +15,7 @@ import { checkedSessionId } from "../../../../fixture/session-id.ts"
 
 const TAG = "tsukumo:架空のパック@7327"
 const CWD = "/work/fictional-tree"
+const NOW = (): number => 1_000
 
 function session(): FakeSession {
   return {
@@ -47,13 +48,17 @@ function session(): FakeSession {
 
 describe("createFakeSessionCatalog", () => {
   it("続きを持つ場面を名指ししたときだけ、その ID を切り替え先に出す", async () => {
-    const choices = await createFakeSessionCatalog(session(), "with-resume", CWD).listChoices(TAG)
+    const choices = await createFakeSessionCatalog(session(), "with-resume", CWD, NOW).listChoices(
+      TAG,
+    )
 
     expect(choices.map((choice) => choice.sessionId)).toEqual(["past-1"])
   })
 
   it("出す1件は、起こした作業ディレクトリの名前のいまの作業ツリーの行", async () => {
-    const choices = await createFakeSessionCatalog(session(), "with-resume", CWD).listChoices(TAG)
+    const choices = await createFakeSessionCatalog(session(), "with-resume", CWD, NOW).listChoices(
+      TAG,
+    )
 
     expect(choices).toEqual([
       expect.objectContaining({ worktree: "fictional-tree", inCurrentWorktree: true }),
@@ -63,9 +68,34 @@ describe("createFakeSessionCatalog", () => {
   it.each([["without-resume"], ["dangling-resume"], ["unknown-scene"], [undefined]])(
     "場面が %s のときは切り替え先が空",
     async (scene) => {
-      expect(await createFakeSessionCatalog(session(), scene, CWD).listChoices(TAG)).toEqual([])
+      expect(await createFakeSessionCatalog(session(), scene, CWD, NOW).listChoices(TAG)).toEqual(
+        [],
+      )
     },
   )
+
+  it("挿したピンはメモリだけに持って一覧の行に付け、外すと消える。一覧に無いIDには挿せない", async () => {
+    const catalog = createFakeSessionCatalog(session(), "with-resume", CWD, NOW)
+    const past = checkedSessionId("past-1")
+
+    expect(await catalog.setPin(past, true, TAG)).toEqual({
+      kind: "changed",
+      choices: [
+        expect.objectContaining({
+          sessionId: "past-1",
+          pin: { pinnedAt: 1_000, expiresAt: 30 * 86_400_000 },
+        }),
+      ],
+    })
+    expect(await catalog.setPin(checkedSessionId("past-missing"), true, TAG)).toEqual({
+      kind: "refused",
+      reason: "unlisted",
+    })
+    expect(await catalog.setPin(past, false, TAG)).toEqual({
+      kind: "changed",
+      choices: [expect.not.objectContaining({ pin: expect.anything() })],
+    })
+  })
 })
 
 describe("readFakeRestoredEvents", () => {

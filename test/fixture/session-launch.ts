@@ -125,6 +125,7 @@ export function createHarness(overrides: Partial<SessionLaunchPorts<Pack>> = {})
       calls.push(`startDriver:${seed.pack.name}:${modeOf(seed.chat)}:${resumeId}`)
       return stub.driver
     },
+    noteSessionMarked: () => Promise.resolve("known"),
     refreshSessions: () => {
       calls.push("refreshSessions")
       // 読み直しが終わらないまま（読み直したあとの一覧は、それを見るテストだけが差し替えて流す）。

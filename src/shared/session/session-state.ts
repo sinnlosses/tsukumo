@@ -179,7 +179,7 @@ export type SessionState = {
   readonly itemSeats: Readonly<Record<string, ItemSeatMap>>
   /**
    * 切り替え先として選べるセッションの一覧。
-   * `sessions-changed` と一緒に届き、起こしたときの姿のまま変わらない（ターンのたびには引き直さない）。
+   * `sessions-changed` と一緒に届く。起こしたときの姿に、利用者のピン・題の操作と、新規のセッションが載ったことだけを重ねる（ターンのたびには引き直さない）。
    * まだ届いていない・印の付いたセッションが1つも無いときは空。
    */
   readonly sessions: readonly SessionChoice[]

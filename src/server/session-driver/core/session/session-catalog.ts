@@ -1,15 +1,23 @@
-// 印の付いたセッションの一覧を、このプロセスのメモリに持つ。
+// 印の付いたセッションの一覧と、利用者が挿したピンを、このプロセスのメモリに持つ。
 // 切り替え先の一覧は持っている一覧から出し、SDK の一覧を読み直すのは作ったときと `refresh` のときだけ。
-// 持つのは印・ID・時刻・見出しだけで、会話の内容は持たない。
+// 持つのは印・ID・時刻・見出しとピンの時刻だけで、会話の内容は持たない。
 
 import { isPlainObject, omit } from "remeda"
 
 import {
   MAX_SESSION_CHOICES,
   type SessionChoice,
+  type SessionPin,
+  sessionPinAvailability,
+  type SessionPinRefusal,
 } from "../../../../shared/session/session-choice.ts"
 import { parseSessionId, type SessionId } from "../../../../shared/session/session-id.ts"
 import { readSessionMark } from "./session-mark.ts"
+
+/** Claude Code が transcript を消すまでの日数の既定（SDK の `cleanupPeriodDays` の既定）。 */
+export const DEFAULT_CLEANUP_PERIOD_DAYS = 30
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 /** 印の付いたセッション1件（目印まで揃えた印と、目印を除いた印つき）。 */
 export type TaggedSession = SessionChoice & {
@@ -22,7 +30,8 @@ export type TaggedSession = SessionChoice & {
 export type SessionCatalog = {
   /**
    * 渡した印と同じパック・同じモードの、切り替え先として選べるセッション。目印（ポート）では絞らない。
-   * 作業ツリーを問わず新しい順に並べて、先頭から {@link MAX_SESSION_CHOICES} 件まで。最初に読み終わるまでは待つ。
+   * 作業ツリーを問わず新しい順に並べ、先頭から {@link MAX_SESSION_CHOICES} 件と、それより古いピンの行を返す。
+   * ピンの行には `pin` が付く。最初に読み終わるまでは待つ。
    */
   readonly listChoices: (tag: string) => Promise<readonly SessionChoice[]>
   /**
@@ -30,56 +39,115 @@ export type SessionCatalog = {
    * 読めなかったとき・後から始めた読み直しに追い越されたときは持っている一覧のままで、`kept` を返す。
    */
   readonly refresh: () => Promise<SessionCatalogRefresh>
-  /** このプロセスが印を付けた（付け直した）ことを、持っている一覧へ写す。 */
-  readonly noteMarked: (sessionId: SessionId, tag: string) => void
+  /**
+   * このプロセスが印を付けた（付け直した）ことを、持っている一覧へ写す。
+   * 印にも読んだ一覧にも無かったセッションを初めて載せたときだけ `listed`。最初に読み終わるまでは待つ。
+   */
+  readonly noteMarked: (sessionId: SessionId, tag: string) => Promise<SessionMarkNote>
+  /**
+   * ピンを挿す（`pinned` が true）か外す。挿すのは `tag` の一覧（{@link SessionCatalog.listChoices}）で {@link sessionPinAvailability} が `pinnable` のときだけ。
+   * 通ったら保存先へ書き、同じ一覧を引き直して返す。すでにピンなら挿した時刻を変えない。外すのは一覧を問わず通す。
+   * 最初に読み終わるまでは待つ。
+   */
+  readonly setPin: (sessionId: SessionId, pinned: boolean, tag: string) => Promise<SessionPinChange>
 }
 
 /** 読み直した一覧を採ったか（`refreshed`）、持っている一覧のままか（`kept`）。 */
 export type SessionCatalogRefresh = "refreshed" | "kept"
 
+/** 印を写して一覧に新しく行が載ったか（`listed`）、もう載っていたか（`known`）。 */
+export type SessionMarkNote = "listed" | "known"
+
+/** ピンの操作が通って引き直した一覧（`changed`）か、断った理由（`refused`）。 */
+export type SessionPinChange =
+  | { readonly kind: "changed"; readonly choices: readonly SessionChoice[] }
+  | { readonly kind: "refused"; readonly reason: SessionPinRefusal }
+
+/** ピンの保存先。どの口も同期で、失敗しても投げない。 */
+export type SessionPinStore = {
+  /** 保存先にあるピン（セッションのID → 挿した時刻）。読めないものは落とす。 */
+  readonly readAll: () => ReadonlyMap<SessionId, number>
+  /** 無いときだけ書く（あれば挿した時刻を変えない）。 */
+  readonly add: (sessionId: SessionId, pinnedAt: number) => void
+  readonly remove: (sessionId: SessionId) => void
+}
+
+/** そのセッションの transcript が手元にあるか。 */
+export type TranscriptPresence = "found" | "missing"
+
 /**
  * 一覧を1つ作り、その場で1回読み始める。
  * `read` は SDK の `listSessions` の結果（外来の値）を返す。投げたら読めなかったものとして扱う。
- * `now` は印を写すときの `lastModified` に使う。
+ * `readCleanupPeriodDays` は SDK の実効の `cleanupPeriodDays`（外来の値）を返す。1 以上の整数でない・投げたら {@link DEFAULT_CLEANUP_PERIOD_DAYS}。
+ * `transcriptPresence` は読んだ一覧に無いピンを確かめる口で、`missing` のときだけそのピンを保存先から消す。
+ * `now` は印を写すときの `lastModified` と、ピンを挿した時刻に使う。
  * `cwd` はこのプロセスを起こした作業ディレクトリで、SDK の `cwd` と同じ行を「いまの作業ツリー」とする。
  */
 export function createSessionCatalog(options: {
   readonly read: () => Promise<unknown>
+  readonly readCleanupPeriodDays: () => Promise<unknown>
+  readonly transcriptPresence: (sessionId: SessionId) => Promise<TranscriptPresence>
+  readonly pinStore: SessionPinStore
   readonly now: () => number
   readonly cwd: string
 }): SessionCatalog {
   type Marked = { readonly sessionId: SessionId; readonly tag: string; readonly at: number }
-  type Reading =
-    | { readonly kind: "read"; readonly sessions: readonly TaggedSession[] }
-    | { readonly kind: "unreadable" }
+  type Reading = ({ readonly kind: "read" } & CatalogSnapshot) | { readonly kind: "unreadable" }
 
   const readOnce = async (): Promise<Reading> => {
+    const cleanupPeriodDays = readCleanupPeriodDays(options.readCleanupPeriodDays)
     try {
-      return { kind: "read", sessions: readTaggedSessions(await options.read(), options.cwd) }
+      const sessions = readTaggedSessions(await options.read(), options.cwd)
+      return { kind: "read", sessions, cleanupPeriodDays: await cleanupPeriodDays }
     } catch {
       // 一覧が読めないことは unreadable の応答にする
       return { kind: "unreadable" }
     }
   }
 
-  let loaded: Promise<readonly TaggedSession[]> = readOnce().then((reading) =>
-    reading.kind === "read" ? reading.sessions : [],
-  )
   // セッションごとに最新の印だけを持つ。読み直した一覧に載った印は捨てる。
   let marks: ReadonlyMap<SessionId, Marked> = new Map()
+  // セッションのID → 挿した時刻。読みを採るたびに保存先から読み直す。
+  let pins: ReadonlyMap<SessionId, number> = new Map()
   let refreshCount = 0
 
-  const current = async (): Promise<readonly TaggedSession[]> => {
-    const sessions = await loaded
+  const forgetIfVanished = async (sessionId: SessionId): Promise<void> => {
+    try {
+      if ((await options.transcriptPresence(sessionId)) === "missing") {
+        options.pinStore.remove(sessionId)
+        pins = withoutKey(pins, sessionId)
+      }
+    } catch {
+      // 確かめられなかったピンは、transcript が残っているものとして残す
+    }
+  }
+
+  // 保存先のピンを読み直し、読めた一覧に無いピンの transcript を待たずに確かめる。
+  const adopt = (reading: Reading): CatalogSnapshot => {
+    pins = options.pinStore.readAll()
+    if (reading.kind === "unreadable") {
+      return { sessions: [], cleanupPeriodDays: DEFAULT_CLEANUP_PERIOD_DAYS }
+    }
+    const listed = new Set(reading.sessions.map((session) => session.sessionId))
+    for (const sessionId of [...pins.keys()].filter((id) => !listed.has(id))) {
+      void forgetIfVanished(sessionId)
+    }
+    return reading
+  }
+
+  let loaded: Promise<CatalogSnapshot> = readOnce().then(adopt)
+
+  const choicesOf = (snapshot: CatalogSnapshot, tag: string): readonly SessionChoice[] => {
     const worktree = worktreeNameOf(options.cwd, undefined)
-    return [...marks.values()].reduce(
+    const sessions = [...marks.values()].reduce(
       (listed, marked) => withSessionMark(listed, marked, worktree),
-      sessions,
+      snapshot.sessions,
     )
+    return listMarkedSessions(sessions, tag, pins, snapshot.cleanupPeriodDays)
   }
 
   return {
-    listChoices: async (tag) => listMarkedSessions(await current(), tag),
+    listChoices: async (tag) => choicesOf(await loaded, tag),
     refresh: async () => {
       refreshCount += 1
       const started = refreshCount
@@ -88,15 +156,39 @@ export function createSessionCatalog(options: {
       if (reading.kind !== "read" || started !== refreshCount) {
         return "kept"
       }
-      loaded = Promise.resolve(reading.sessions)
+      loaded = Promise.resolve(adopt(reading))
       marks = unreflectedMarks(marks, reading.sessions)
       return "refreshed"
     },
-    noteMarked: (sessionId, tag) => {
+    noteMarked: async (sessionId, tag) => {
       if (readSessionMark(tag) === undefined) {
-        return
+        return "known"
       }
+      const marked = marks.has(sessionId)
       marks = new Map(marks).set(sessionId, { sessionId, tag, at: options.now() })
+      const { sessions } = await loaded
+      return marked || sessions.some((session) => session.sessionId === sessionId)
+        ? "known"
+        : "listed"
+    },
+    // 判定・書き込み・引き直しの間に await を挟まない（挟むと上限と二重の挿しの判定が崩れる）。
+    setPin: async (sessionId, pinned, tag) => {
+      const snapshot = await loaded
+      if (pinned) {
+        const availability = sessionPinAvailability(choicesOf(snapshot, tag), sessionId)
+        if (availability !== "pinnable") {
+          return { kind: "refused", reason: availability }
+        }
+        if (!pins.has(sessionId)) {
+          const pinnedAt = options.now()
+          options.pinStore.add(sessionId, pinnedAt)
+          pins = new Map(pins).set(sessionId, pinnedAt)
+        }
+      } else {
+        options.pinStore.remove(sessionId)
+        pins = withoutKey(pins, sessionId)
+      }
+      return { kind: "changed", choices: choicesOf(snapshot, tag) }
     },
   }
 }
@@ -111,6 +203,38 @@ export function worktreeNameOf(cwd: unknown, gitBranch: unknown): string | undef
   return (
     directory ?? (typeof gitBranch === "string" && gitBranch.trim() !== "" ? gitBranch : undefined)
   )
+}
+
+/** 一覧の行のピン。消える見込みの時刻は transcript の最終更新に `cleanupPeriodDays` 日を足した時刻。 */
+export function sessionPinOf(
+  pinnedAt: number,
+  lastModified: number,
+  cleanupPeriodDays: number,
+): SessionPin {
+  return { pinnedAt, expiresAt: lastModified + cleanupPeriodDays * DAY_MS }
+}
+
+/** 採った読み（印の付いたセッションの並びと、transcript を消すまでの日数）。 */
+type CatalogSnapshot = {
+  readonly sessions: readonly TaggedSession[]
+  readonly cleanupPeriodDays: number
+}
+
+/** 外来の日数を、1 以上の整数のときだけ採る。 */
+async function readCleanupPeriodDays(read: () => Promise<unknown>): Promise<number> {
+  try {
+    const days = await read()
+    return typeof days === "number" && Number.isInteger(days) && days >= 1
+      ? days
+      : DEFAULT_CLEANUP_PERIOD_DAYS
+  } catch {
+    // 日数が読めないときは Claude Code の既定の日数で数える
+    return DEFAULT_CLEANUP_PERIOD_DAYS
+  }
+}
+
+function withoutKey<V>(map: ReadonlyMap<SessionId, V>, key: SessionId): ReadonlyMap<SessionId, V> {
+  return new Map([...map].filter(([candidate]) => candidate !== key))
 }
 
 /** 一覧にまだ載っていない印だけを残す。載っているとは、同じ ID で同じ印・最終更新が印を付けた時刻以降のこと。 */
@@ -188,23 +312,37 @@ function withSessionMark(
 }
 
 /**
- * 切り替え先として選べるセッションを一覧にする（印そのものがセッションの一覧。別の保存先は作らない）。
+ * 切り替え先として選べるセッションを一覧にする（印そのものがセッションの一覧で、別に持つのはピンの時刻だけ）。
  * 渡した `tag` と同じパック・同じモード（目印を除いた印）のものだけを、作業ツリーを問わず新しい順に並べる。
  * 印は目印まで揃えてあるので、昔の印（目印の無いもの・1文字の `@A`）も同じパック・モードの一覧に並ぶ。
  *
- * 返すのは先頭から {@link MAX_SESSION_CHOICES} 件まで（印は使うほど増え続ける）。
- * 作業ツリーを問わず新しい順で切るので、いまの作業ツリーの行が上限の件数に入らないことがある。
+ * 返すのは先頭から {@link MAX_SESSION_CHOICES} 件と、それより古いピンの行（印は使うほど増え続ける）。
+ * 作業ツリーを問わず新しい順で切るので、いまの作業ツリーのピンでない行が上限の件数に入らないことがある。
  */
 function listMarkedSessions(
   sessions: readonly TaggedSession[],
   tag: string,
+  pins: ReadonlyMap<SessionId, number>,
+  cleanupPeriodDays: number,
 ): readonly SessionChoice[] {
   const family = readSessionMark(tag)?.family
   return sessions
     .filter((session) => family !== undefined && session.family === family)
-    .map((session) => omit(session, ["tag", "family"]))
     .toSorted((left, right) => right.lastModified - left.lastModified)
-    .slice(0, MAX_SESSION_CHOICES)
+    .filter((session, index) => index < MAX_SESSION_CHOICES || pins.has(session.sessionId))
+    .map((session) => choiceOf(session, pins, cleanupPeriodDays))
+}
+
+function choiceOf(
+  session: TaggedSession,
+  pins: ReadonlyMap<SessionId, number>,
+  cleanupPeriodDays: number,
+): SessionChoice {
+  const choice = omit(session, ["tag", "family"])
+  const pinnedAt = pins.get(session.sessionId)
+  return pinnedAt === undefined
+    ? choice
+    : { ...choice, pin: sessionPinOf(pinnedAt, session.lastModified, cleanupPeriodDays) }
 }
 
 /**
@@ -245,7 +383,7 @@ function taggedSession(value: unknown, cwd: string): readonly TaggedSession[] {
     : []
 }
 
-/** SDK の `summary`（外来の値）を行の見出しへ畳む。文字列でない・空・空白だけなら無いものとして扱う（`SessionChoice.heading`）。 */
+/** SDK の `summary`（外来の値）を行の見出しへ畳む。文字列でない・空・空白だけなら無いものとして畳む（`SessionChoice.heading`）。 */
 function headingFrom(summary: unknown): string | undefined {
   return typeof summary === "string" && summary.trim() !== "" ? summary : undefined
 }

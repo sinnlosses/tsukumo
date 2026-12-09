@@ -42,6 +42,8 @@ describe("sessionOutline", () => {
     const listed = sessionOutline({
       rows: [row({ sessionId: "aa00-0001", current: true, heading: "架空の一覧の見出し" })],
       currentSessionId: checkedSessionId("aa00-0001"),
+      currentHeading: "架空の一覧の見出し",
+      firstTurnTitle: "架空の依頼",
     })
     expect(listed.count).toBe(1)
     expect(listed.sections[0]?.rows[0]?.heading).toBe("架空の一覧の見出し")
@@ -49,6 +51,17 @@ describe("sessionOutline", () => {
     const starting = sessionOutline({ rows: [] })
     expect(starting.sections[0]?.rows[0]?.sessionId).toBeUndefined()
     expect(starting.sections[0]?.rows[0]?.heading).toBe("（題なし）")
+  })
+
+  it("一覧に載ったいまのセッションに見出しがまだ無いときは、最初の依頼の題で出す", () => {
+    const { sections, detailRows } = sessionOutline({
+      rows: [row({ sessionId: "aa00-0001", current: true, heading: "（題なし）" })],
+      currentSessionId: checkedSessionId("aa00-0001"),
+      firstTurnTitle: "架空の依頼",
+    })
+
+    expect(sections[0]?.rows[0]?.heading).toBe("架空の依頼")
+    expect(detailRows[0]?.heading).toBe("架空の依頼")
   })
 
   it("それより前と、ほかの作業ツリーの行は出さない", () => {

@@ -144,6 +144,12 @@ export const sessionContract = {
     restarts: true,
   }),
   /**
+   * 切り替え先の一覧のセッションにピンを挿す（`pinned` が true）か外す。
+   * 切り替え（トグル）でなく目標の状態を渡すので、二度届いても同じ結果になる。起こし直さず、ターン中も受ける。
+   * 一覧に無いセッションと、いまの作業ツリーのピンが上限に達しているときの挿しは受け手が断る。
+   */
+  setSessionPin: commandBase.input(z.object({ sessionId: sessionIdSchema, pinned: z.boolean() })),
+  /**
    * 成果の画面から送る、成果の日記書き。
    * 画面は日付（`YYYY-MM-DD`）だけを送り、依頼文はサーバがその日の成果を数え直して組む。
    * 会話のターン中・答え待ちでも受けるので `meta` では断らない（断るかどうかは受け手の中で見る）。

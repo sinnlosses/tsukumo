@@ -22,6 +22,8 @@ export const FRAME_ERROR_REASON = {
   sessionSwitchDuringTurn:
     "ターン進行中か委譲中はセッションを切り替えられない（中断するか委譲を止めると切り替えられる）",
   sessionOccupied: "別のウィンドウで使用中のセッションには切り替えられない",
+  sessionPinUnlisted: "最初の依頼が終わると挿せる",
+  sessionPinFull: "ピンは5件まで。どれかを外すと挿せる",
   chatModeSwitchDuringTurn:
     "ターン進行中か委譲中は仕事と雑談を切り替えられない（中断するか委譲を止めると切り替えられる）",
   nudgeDuringTurn: "ターン進行中は話しかけてもらえない（返事を待つ）",

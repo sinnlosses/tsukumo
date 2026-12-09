@@ -68,6 +68,12 @@ export function sessionProcedure(ports: SessionCommandPorts) {
         errors,
       ),
     ),
+    setSessionPin: procedure.setSessionPin.handler(({ input, context, errors }) =>
+      refusedUnlessAccepted(
+        receiveSessionCommand(table.setSessionPin, input, context.session),
+        errors,
+      ),
+    ),
     reflectAchievement: procedure.reflectAchievement.handler(({ input, context, errors }) =>
       refusedUnlessAccepted(
         receiveSessionCommand(table.reflectAchievement, input, context.session),
