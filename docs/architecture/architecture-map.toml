@@ -242,9 +242,7 @@ place = { column = 0, row = 0 }
 links = { adr = [
   "docs/architecture/adr/0008-sdk-instead-of-tui.md",
   "docs/architecture/adr/0009-speech-via-tool.md",
-], terms = [
-  "セッションドライバ",
-] }
+], terms = ["セッションドライバ"] }
 
 [[boxes]]
 id = "tsukumo-plugins"
@@ -273,9 +271,7 @@ place = { column = 0, row = 2 }
 links = { adr = [
   "docs/architecture/adr/0014-no-bundled-character-asset.md",
   "docs/architecture/adr/0084-expression-role-names-in-system.md",
-], terms = [
-  "キャラクターパック",
-] }
+], terms = ["キャラクターパック"] }
 
 # ---------------------------------------------------------------------------
 # サーバ
@@ -291,9 +287,7 @@ place = { column = 1, row = 0 }
 links = { adr = [
   "docs/architecture/adr/0019-layer-as-directory.md",
   "docs/architecture/adr/0037-dependency-cruiser-edge-check.md",
-], terms = [
-  "アダプタ",
-] }
+], terms = ["アダプタ"] }
 
 [[boxes.children]]
 id = "server/wiring"
@@ -341,10 +335,7 @@ links = { adr = [
   "docs/architecture/adr/0040-report-staged-drawing.md",
   "docs/architecture/adr/0050-eperm-is-alive.md",
   "docs/architecture/adr/0088-auto-mode-denial-as-once-grant.md",
-], terms = [
-  "セッションドライバ",
-  "疑似セッション",
-] }
+], terms = ["セッションドライバ", "疑似セッション"] }
 
 [[boxes.children]]
 id = "server/report"
@@ -368,9 +359,7 @@ links = { adr = [
   "docs/architecture/adr/0077-report-drop-redundant-basic-parts.md",
   "docs/architecture/adr/0078-report-citation-and-term-note.md",
   "docs/architecture/adr/0087-figure-escape-rejected-for-chart-preference.md",
-], terms = [
-  "最終レポート",
-] }
+], terms = ["最終レポート"] }
 
 [[boxes.children]]
 id = "server/work-plan"
@@ -417,9 +406,7 @@ summary = "キャラクターパックを選び、読み込み、画面からの
 purpose = "キャラクターの素材と定義の出入りを1つの機能に集め、コードにキャラクターの中身を持たせない"
 overview = "ホームと同梱の配置先にあるパックを探して読み込み、画面からの編集をファイルへ戻す。立ち絵からの生成は使い捨ての問い合わせで行う。"
 paths = ["src/server/character-pack/**"]
-links = { adr = [
-  "docs/architecture/adr/0014-no-bundled-character-asset.md",
-], terms = [
+links = { adr = ["docs/architecture/adr/0014-no-bundled-character-asset.md"], terms = [
   "キャラクターパック",
 ] }
 
@@ -485,9 +472,7 @@ links = { adr = [
   "docs/architecture/adr/0012-bundle-vendor-library.md",
   "docs/architecture/adr/0015-single-host-port.md",
   "docs/architecture/adr/0017-serve-from-local-http.md",
-], terms = [
-  "ビューサーバ",
-] }
+], terms = ["ビューサーバ"] }
 
 [[boxes.children]]
 id = "server/repository"
@@ -566,9 +551,7 @@ summary = "Claude Code が書く自動の記憶を読み、本文込みの写し
 purpose = "保存先をコンテキストの内訳から決め、外を読ませない読みの判断をほかの機能から切り離す"
 overview = "内訳の自動の記憶の行（MEMORY.md の絶対パス）から保存先を決め、直下の通常のファイルの .md だけを読む。頭を読んで題と種類を出し、索引の順 → 更新の新しい順に並べる。"
 paths = ["src/server/auto-memory/**"]
-links = { adr = [
-  "docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md",
-], terms = [
+links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md"], terms = [
   "自動の記憶",
 ] }
 
@@ -591,9 +574,7 @@ links = { adr = [
   "docs/architecture/adr/0052-astryx-design-system.md",
   "docs/architecture/adr/0053-astryx-look.md",
   "docs/architecture/adr/0058-three-column-single-stream.md",
-], terms = [
-  "会話の画面",
-] }
+], terms = ["会話の画面"] }
 
 [[boxes.children]]
 id = "browser/entry"
@@ -647,9 +628,7 @@ paths = [
 links = { adr = [
   "docs/architecture/adr/0018-single-page-view.md",
   "docs/architecture/adr/0058-three-column-single-stream.md",
-], terms = [
-  "会話の画面",
-] }
+], terms = ["会話の画面"] }
 
 [[boxes.children]]
 id = "browser/conversation"
@@ -672,9 +651,7 @@ links = { adr = [
   "docs/architecture/adr/0058-three-column-single-stream.md",
   "docs/architecture/adr/0072-center-read-width-in-center-column.md",
   "docs/architecture/adr/0075-chat-mode-two-pane.md",
-], terms = [
-  "会話の画面",
-] }
+], terms = ["会話の画面"] }
 
 [[boxes.children]]
 id = "browser/main-view"
@@ -694,9 +671,7 @@ links = { adr = [
   "docs/architecture/adr/0069-closing-speech-below-paper.md",
   "docs/architecture/adr/0071-waiting-line-in-stream.md",
   "docs/architecture/adr/0114-next-step-cards-in-stream.md",
-], terms = [
-  "メインビュー",
-] }
+], terms = ["メインビュー"] }
 
 [[boxes.children]]
 id = "browser/character-view"
@@ -711,9 +686,7 @@ paths = [
 links = { adr = [
   "docs/architecture/adr/0063-character-voice-place-and-bearing.md",
   "docs/architecture/adr/0075-chat-mode-two-pane.md",
-], terms = [
-  "キャラビュー",
-] }
+], terms = ["キャラビュー"] }
 
 [[boxes.children]]
 id = "browser/dispatch"
@@ -784,9 +757,7 @@ links = { adr = [
   "docs/architecture/adr/0078-report-citation-and-term-note.md",
   "docs/architecture/adr/0080-report-parts-through-astryx.md",
   "docs/architecture/adr/0083-report-type-scale-plan-b.md",
-], terms = [
-  "最終レポート",
-] }
+], terms = ["最終レポート"] }
 
 [[boxes.children]]
 id = "browser/task-board"
@@ -884,10 +855,7 @@ links = { adr = [
   "docs/architecture/adr/0019-layer-as-directory.md",
   "docs/architecture/adr/0037-dependency-cruiser-edge-check.md",
   "docs/architecture/adr/0049-sdk-tool-boundary-and-shared-drawing-vocabulary.md",
-], terms = [
-  "共有層",
-  "契約",
-] }
+], terms = ["共有層", "契約"] }
 
 [[boxes.children]]
 id = "shared/protocol"
@@ -1047,9 +1015,7 @@ summary = "自動の記憶の写しと記憶1件の型を定義する"
 purpose = "記憶の写しをサーバと画面が同じ形で読めるよう共有層へ置く"
 overview = "写しの3つの状態（取れない・読み込まれていない・読めた）と、記憶1件の題・種類・本文の型を持つ。"
 paths = ["src/shared/auto-memory/**"]
-links = { adr = [
-  "docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md",
-], terms = [
+links = { adr = ["docs/architecture/adr/0120-auto-memory-viewer-in-sidebar-tab.md"], terms = [
   "自動の記憶",
 ] }
 

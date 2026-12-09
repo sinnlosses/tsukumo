@@ -59,9 +59,7 @@ async function drain(
   }
   let thrown: unknown = undefined
   try {
-    for await (const message of recordedMessages(messages, watch, signal)) {
-      void message
-    }
+    await Array.fromAsync(recordedMessages(messages, watch, signal))
   } catch (error) {
     thrown = error
   }
@@ -134,7 +132,7 @@ describe("recordedMessages", () => {
       watch,
       new AbortController().signal,
     )) {
-      void message
+      expect(message).toMatchObject({ type: "result" })
       break
     }
 

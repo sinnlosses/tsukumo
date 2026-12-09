@@ -4,6 +4,7 @@
       "tag": "div",
       "attributes": {
         "data-astryx-theme": "tsukumo",
+        "data-astryx-theme-colors": "",
         "data-theme": "dark"
       },
       "children": [
@@ -930,7 +931,8 @@
               "attributes": {
                 "role": "separator",
                 "aria-orientation": "vertical",
-                "aria-label": "メインビューとサイドバーの境界"
+                "aria-label": "メインビューとサイドバーの境界",
+                "data-direction": "horizontal"
               }
             },
             {

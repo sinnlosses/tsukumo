@@ -4,6 +4,7 @@
       "tag": "div",
       "attributes": {
         "data-astryx-theme": "tsukumo",
+        "data-astryx-theme-colors": "",
         "data-theme": "dark"
       },
       "children": [
