@@ -109,9 +109,9 @@ tsukumo を起こしたディレクトリ（`process.cwd()`）も同じで、読
 `x: T | undefined` と書く。
 戻り値・変数・型引数・入れ子の型（`Record<string, T | undefined>` など）の `undefined` は、
 表記の決まりの対象外（上の表の例外2〜4に当たるか、合併型の値そのもの）。
-`test/architecture/type-shape.test.ts` が、`src`・`test`・`scripts` のプロパティと引数の型の
-最上位の合併に `undefined` を書くと落とす（後ろに必須の引数が続く引数は通す）。
-同じテストが `src`・`scripts` 全体の `| undefined` の合併型（戻り値・変数・型引数を含む）の合計に
+lint の規則 `tsukumo/explicit-undefined`（`pnpm run lint`）が、`src`・`test`・`scripts` のプロパティと引数の型の
+最上位の合併に `undefined` を書くと落とす（`*.d.ts` と、後ろに必須の引数が続く引数は通す）。
+`test/architecture/type-shape.test.ts` が `src`・`scripts` 全体の `| undefined` の合併型（戻り値・変数・型引数を含む）の合計に
 1つの上限（5 の倍数に切り上げ）を置き、超えたら落とす。減らしても上限は下げなくてよい。
 
 **例外1に当てはまらないのに型に「無い」を残すとき**は、書く前に次の3つを確かめる

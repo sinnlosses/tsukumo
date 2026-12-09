@@ -513,6 +513,14 @@
     {
       "files": ["src/server/adapter/local-time.ts"],
       "rules": { "tsukumo/server-temporal-now": "error" }
+    },
+    {
+      "files": ["src/**", "test/**", "scripts/**"],
+      "excludeFiles": ["**/*.d.ts"],
+      "rules": {
+        "tsukumo/record-annotation": "error",
+        "tsukumo/explicit-undefined": "error"
+      }
     }
   ]
 }

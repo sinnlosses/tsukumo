@@ -184,7 +184,7 @@ class 名を手で組むと、条件で落とす class を空文字に畳む三�
 
 定数の型注釈のうち、キーが `string`・`number` でなく、値が読み取り専用の入れ物（`ReadonlySet`・`ReadonlyArray`・
 `ReadonlyMap`・`readonly` の配列）でない `Record`（`Readonly<…>`・`Partial<…>` で包んだものも）は、
-`test/architecture/type-shape.test.ts`「定数の Record の型注釈」が機械で検査する（`pnpm run check` から走る）。
+lint の規則 `tsukumo/record-annotation`（`pnpm run lint`）が機械で検査する。
 値が読み取り専用の入れ物の表は、`satisfies` にすると値の型が書き換えられる `Set` などに戻るので、読み取り専用へ広げる注釈が要る（上の例外）。
 キーが `string`・`number` の表は、値の型を広げる注釈が要る場面と見分けられないので検査しない。
 

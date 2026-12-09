@@ -1,8 +1,10 @@
 import { componentReexport } from "./lib/component-reexport.ts"
+import { explicitUndefined } from "./lib/explicit-undefined.ts"
 import { floatingThen } from "./lib/floating-then.ts"
 import { hookFileExport } from "./lib/hook-file-export.ts"
 import { jsxNullBranch } from "./lib/jsx-null-branch.ts"
 import { presenterHookCall } from "./lib/presenter-hook-call.ts"
+import { recordAnnotation } from "./lib/record-annotation.ts"
 import { renderClockRead } from "./lib/render-clock-read.ts"
 import { serverTemporalNow } from "./lib/server-temporal-now.ts"
 
@@ -16,5 +18,7 @@ export default {
     "component-reexport": componentReexport,
     "render-clock-read": renderClockRead,
     "server-temporal-now": serverTemporalNow,
+    "record-annotation": recordAnnotation,
+    "explicit-undefined": explicitUndefined,
   },
 }
