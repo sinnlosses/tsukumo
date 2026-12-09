@@ -7,7 +7,7 @@ import path from "node:path"
 
 import { spawnFakeTsukumo } from "../../scripts/shared/fake-tsukumo-process.ts"
 import { REPOSITORY_ROOT } from "./artifact.ts"
-import { FIXED_INSTANT, TIME_ZONE } from "./fixed-clock.ts"
+import { FIXED_INSTANT, pinFakeAutoMemoryTimes, TIME_ZONE } from "./fixed-clock.ts"
 
 export type TempDirectory = {
   /** `realpath` を通したパス（macOS では `/private/var/...`）。子プロセスにはこちらを渡す。 */
@@ -47,6 +47,7 @@ export function spawnTsukumo(
   cwd: string,
   port = 0,
 ): ChildProcess {
+  pinFakeAutoMemoryTimes()
   return spawnFakeTsukumo({
     entry: path.join(REPOSITORY_ROOT, "src", "cli.ts"),
     cwd,
