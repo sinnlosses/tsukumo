@@ -13,7 +13,6 @@ import type { ReportTask } from "../../../../shared/report/report-task.ts"
 import type { FigurePreference } from "../../../../shared/session/session-default.ts"
 import type { ReportCalledEvent } from "../../../../shared/session/session-event.ts"
 import { isToolUseId, type ToolUseId } from "../../../../shared/session/tool-use-id.ts"
-import { WORK_PLAN_CLOSINGS } from "../../../../shared/session/work-plan.ts"
 import { REPORT_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
 import { readLeafComponentFiles } from "../../../report/adapter/report-file.ts"
 import {
@@ -177,7 +176,6 @@ export function a2uiInputShape(
   const report = Report.extend({
     figure: shape.figure.describe(reportFigureDescription(figurePreference)),
     task: shape.task.describe(described.task),
-    workPlanClosing: z.enum(WORK_PLAN_CLOSINGS).optional(),
     retrospective: shape.retrospective.describe(described.retrospective),
     favor: shape.favor.describe(described.favor),
     checks: shape.checks.describe(described.checks),

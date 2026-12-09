@@ -3,6 +3,7 @@
 import { sumBy } from "remeda"
 import { z } from "zod"
 
+import { WORK_PLAN_CLOSINGS } from "../report/a2ui-report-catalog.ts"
 import { isBlankText } from "../utils/blank-text.ts"
 import {
   hasConsistentPhaseIds,
@@ -311,9 +312,6 @@ export type WorkPlanStanding =
   | { readonly kind: "none" }
   | { readonly kind: "rejected" }
   | { readonly kind: "planned"; readonly remaining: number }
-
-/** `report` の欄 `workPlanClosing` で渡せるフェーズの閉じ方。`finished` は全部のフェーズを終えた、`stopped` は途中で止めた。 */
-export const WORK_PLAN_CLOSINGS = ["finished", "stopped"] as const
 
 /** `report` が渡したフェーズの閉じ方。欄の無い `report` と、欄を持たなかったころの記録は `none`。 */
 export type WorkPlanClosing = "none" | (typeof WORK_PLAN_CLOSINGS)[number]

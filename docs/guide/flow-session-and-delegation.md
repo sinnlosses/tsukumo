@@ -111,4 +111,4 @@ stateDiagram-v2
 | ----------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- |
 | `upcoming`・`current`・`done` | `src/shared/session/work-plan.ts`（`PlannedPhaseState`）                | `docs/architecture/workflow-contract/port-and-return.md` |
 | 済み・飛ばした印              | `src/shared/session/work-plan-fold.ts`（`phase-done`・`phase-skipped`） | `docs/architecture/workflow-contract/port-and-return.md` |
-| 止めた（今のまま残る）        | `src/shared/session/work-plan.ts`（`WORK_PLAN_CLOSINGS`）               | `docs/architecture/workflow-contract/port-and-return.md` |
+| 止めた（今のまま残る）        | `src/shared/report/a2ui-report-catalog.ts`（`WORK_PLAN_CLOSINGS`）      | `docs/architecture/workflow-contract/port-and-return.md` |

@@ -55,15 +55,22 @@ export type DeclarationShape = {
   readonly quantities: number
 }
 
+/** 図を返す行は値・差・傾向のどれかの注記を添え、表の既定の注記（`unitInHeader`）を採らない。 */
 export type FigureDecisionRow = {
   readonly name: string
   /** 文書の表に出す条件の1句。 */
   readonly condition: string
   readonly matches: (shape: DeclarationShape) => boolean
-  readonly chart: FigureForm
-  readonly text: FigureForm
-  readonly note: FigureNote
-}
+  readonly text: TextLeanForm
+} & (
+  | { readonly chart: TextLeanForm; readonly note: FigureNote }
+  | {
+      readonly chart: Exclude<FigureForm, TextLeanForm>
+      readonly note: Exclude<FigureNote, "unitInHeader">
+    }
+)
+
+type TextLeanForm = "text" | "table" | "stats"
 
 export type FigureChannel = "label" | "x" | "y"
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 
 import {
   CARDINALITY_BOUNDS,
@@ -66,19 +66,9 @@ const ROW_SAMPLES = {
   distribution: declaration("distribution", ["N", "Q"], 30),
 } satisfies Record<RowName, FigureDeclaration>
 
-const FIGURE_FORMS_DRAWN: readonly FigureForm[] = [
-  "bar",
-  "line",
-  "pie",
-  "numberLine",
-  "bullet",
-  "scatter",
-  "histogram",
-]
-
 describe("決定表の行", () => {
   it("行は既存の札の表（14 札）より大きくならず、15 行以内に収まる", () => {
-    expect(FIGURE_DECISION_ROWS.length).toBeLessThanOrEqual(15)
+    expectTypeOf(FIGURE_DECISION_ROWS).not.toHaveProperty("15")
   })
 
   it.each(FIGURE_DECISION_ROWS)("$name の申告は、その行の形と注記を既定ごとに返す", (row) => {
@@ -143,25 +133,12 @@ describe("基数の境の前後", () => {
 })
 
 describe("文派の落ち", () => {
-  it.each(FIGURE_DECISION_ROWS)("$name の文派の形は図でない", (row) => {
-    expect(["text", "table", "stats"]).toContain(row.text)
-  })
-
   it("図派で図になる申告は、文派では表か文になる", () => {
     const sample = ROW_SAMPLES["few-compare"]
     expect(figureDecision(sample, "chart").form).toBe("bar")
     expect(figureDecision(sample, "text").form).toBe("table")
     expect(figureDecision(ROW_SAMPLES["two-compare"], "text").form).toBe("text")
   })
-})
-
-describe("必須の注記", () => {
-  it.each(FIGURE_DECISION_ROWS.filter((row) => FIGURE_FORMS_DRAWN.includes(row.chart)))(
-    "図を返す $name は、表の既定でない注記（値・差・傾向）を返す",
-    (row) => {
-      expect(row.note).not.toBe("unitInHeader")
-    },
-  )
 })
 
 describe("置いてはならない形", () => {

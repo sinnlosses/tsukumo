@@ -90,6 +90,9 @@ export const REPORT_FIGURE_NONE_REASONS = [
   "no-material",
 ] as const
 
+/** `Report.workPlanClosing` に置けるフェーズの閉じ方。`finished` は全部のフェーズを終えた、`stopped` は途中で止めた。 */
+export const WORK_PLAN_CLOSINGS = ["finished", "stopped"] as const
+
 const DIAGRAM_FIGURE_SCHEMAS = [
   imageBlockSchema,
   mermaidBlockSchema,
@@ -207,7 +210,7 @@ const reportComponentSchema = z.object({
   id: z.string(),
   component: z.literal("Report"),
   task: reportTaskSchema.optional(),
-  workPlanClosing: z.enum(["finished", "stopped"]).optional(),
+  workPlanClosing: z.enum(WORK_PLAN_CLOSINGS).optional(),
   conclusion: partCardNote(
     z
       .array(z.string())

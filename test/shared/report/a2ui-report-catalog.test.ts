@@ -1,12 +1,12 @@
 import { keys } from "remeda"
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import type { z } from "zod"
 
 import { partCardOf } from "../../../src/server/report/core/prompt/part-card.ts"
 import { BASIC_PART_SCHEMAS, BASIC_PARTS } from "../../../src/shared/report/a2ui-basic-part-list.ts"
 import {
   a2uiReportComponentSchema,
-  a2uiWrittenComponentSchema,
+  type a2uiWrittenComponentSchema,
   buildReportCatalogDocument,
   FIGURE_COMPONENTS,
   LEAF_COMPONENT_KINDS,
@@ -16,20 +16,7 @@ import { namedWriterBlockSchema } from "../../../src/shared/report/report-block.
 
 const BASIC_COMPONENTS = ["Row", "Column", "Card", "Tabs", "Divider", "ChoicePicker"]
 
-const REMOVED_BASIC_COMPONENTS = ["Row", "Column", "Card", "Divider", "ChoicePicker"] as const
-
-const REMOVED_BASIC_EXAMPLES = {
-  Row: { id: "x", component: "Row", children: ["p"] },
-  Column: { id: "x", component: "Column", children: ["p"] },
-  Card: { id: "x", component: "Card", child: "p" },
-  Divider: { id: "x", component: "Divider" },
-  ChoicePicker: {
-    id: "x",
-    component: "ChoicePicker",
-    options: [{ label: "a", value: "a" }],
-    value: { path: "/view/t/filter" },
-  },
-} as const
+type RemovedBasicComponent = "Row" | "Column" | "Card" | "Divider" | "ChoicePicker"
 
 type Document = ReturnType<typeof buildReportCatalogDocument>
 
@@ -263,17 +250,21 @@ describe("A2UI のカタログ文書", () => {
   })
 
   it("書き手に見せる表は、文書の部品から外した基本の部品を除いた部品を持つ", () => {
-    expect(Object.keys(REPORT_COMPONENT_SCHEMAS).toSorted()).toEqual(
-      expected.filter((name) => !Object.hasOwn(REMOVED_BASIC_EXAMPLES, name)).toSorted(),
-    )
+    expectTypeOf<keyof typeof REPORT_COMPONENT_SCHEMAS>().toEqualTypeOf<
+      Exclude<keyof Document["components"], RemovedBasicComponent>
+    >()
   })
 
-  it.each(REMOVED_BASIC_COMPONENTS)("書き手の表に %s は無く、読み戻しの部品は受ける", (name) => {
-    const part = REMOVED_BASIC_EXAMPLES[name]
-
-    expect(a2uiWrittenComponentSchema.safeParse(part).success).toBe(true)
-    expect(Object.hasOwn(REPORT_COMPONENT_SCHEMAS, name)).toBe(false)
-    expect(a2uiReportComponentSchema.safeParse(part).success).toBe(true)
+  it("書き手の表に外した基本の部品は無く、読み戻しの部品は受ける", () => {
+    expectTypeOf<
+      Extract<keyof typeof REPORT_COMPONENT_SCHEMAS, RemovedBasicComponent>
+    >().toEqualTypeOf<never>()
+    expectTypeOf<RemovedBasicComponent>().toExtend<
+      z.input<typeof a2uiWrittenComponentSchema>["component"]
+    >()
+    expectTypeOf<RemovedBasicComponent>().toExtend<
+      z.input<typeof a2uiReportComponentSchema>["component"]
+    >()
   })
 
   it("Trace は題と状態の 1 行で通り、items が空・status が語彙の外・title が無ければ拒み、supplement・output・fold・aside を受ける", () => {
@@ -385,15 +376,6 @@ describe("A2UI のカタログ文書", () => {
       expect(required.toSorted()).toEqual([...part.required, "id"].toSorted())
     },
   )
-
-  it("Report の workPlanClosing は WORK_PLAN_CLOSINGS と一致する", async () => {
-    const { WORK_PLAN_CLOSINGS } = await import("../../../src/shared/session/work-plan.ts")
-    const report = JSON.stringify(document.components.Report)
-
-    for (const closing of WORK_PLAN_CLOSINGS) {
-      expect(report).toContain(`"${closing}"`)
-    }
-  })
 
   it("Report の nextSteps の項目は任意の reason を受け、省いても通る", () => {
     const nextSteps = [
