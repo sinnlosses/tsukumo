@@ -40,19 +40,11 @@
   border-radius: var(--radius-sm);
   font-style: normal;
 }
-/* 操作子の列。幅を決めて、色見本・つまみ・読み出しの左端を行どうしでそろえる。
-   ↺ の無い行（操作子が行の最後の子）は、↺ の幅（28px）と行の間の分だけ列を右へ伸ばし、↺ のある行と左端をそろえる。 */
+/* 色見本と読み出し、つまみと読み出しを、行の操作の枠いっぱいに並べる。 */
 .control {
-  --control-width: calc(140px + var(--inline-control) + 8rem);
-
   display: flex;
-  flex: none;
   align-items: center;
   gap: var(--inline-control);
-  inline-size: var(--control-width);
-}
-.control:last-child {
-  inline-size: calc(var(--control-width) + 28px + var(--inline-group));
 }
 .swatch {
   box-sizing: border-box;

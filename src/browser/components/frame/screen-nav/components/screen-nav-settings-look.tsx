@@ -1,4 +1,4 @@
-// 設定のダイアログの「見た目」の面。テーマの見本の札と、いつも開いた「カスタムの色」（色ごとの行：色見本の四角＋16進の読み出し）、背景の暗さ・パネルのぼかし・パネルの濃さの範囲入力を置く。
+// 設定のダイアログの「見た目」の面。テーマの見本の札と、いつも開いた「カスタムの色」（色ごとの行：色見本の四角＋16進の読み出し）、「背景とパネル」（背景の暗さ・パネルのぼかし・パネルの濃さの範囲入力）を置く。
 // 色の読み書きは `ScreenNavSettings.colors` と `themeId`・`onChooseTheme`（`useAppearanceColor`）のまま。
 
 import { Fragment, useId, type ReactElement } from "react"
@@ -6,11 +6,12 @@ import { Fragment, useId, type ReactElement } from "react"
 import { BLUR_RANGE, FILL_RANGE } from "../../../../../shared/session/gear-preference.ts"
 import { VEIL_PERCENT_RANGE } from "../../../../domain/appearance-adjust.ts"
 import { APPEARANCE_THEMES } from "../../../../domain/appearance-color.ts"
-import { SETTING_GROUP_LABEL, settingEntryLabel } from "../../../../domain/setting-entry.ts"
+import { SETTING_GROUP_HEADING, settingEntryLabel } from "../../../../domain/setting-entry.ts"
 import { Slider } from "../../../ui/slider/slider.tsx"
 import { Surface } from "../../../ui/surface/surface.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import type { ScreenNavSettingsItem, SettingItemKey } from "../hooks/use-settings.ts"
+import { ScreenNavSettingsGroup } from "./screen-nav-settings-group.tsx"
 import styles from "./screen-nav-settings-look.module.css"
 import { ScreenNavSettingsRow } from "./screen-nav-settings-row.tsx"
 import rowStyles from "./screen-nav-settings.module.css"
@@ -48,13 +49,7 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
           </button>
         ))}
       </div>
-      <div role="group" aria-labelledby={`${fieldId}-custom`}>
-        <p id={`${fieldId}-custom`} className={rowStyles["screen-nav-settings-group-heading"]}>
-          {SETTING_GROUP_LABEL["custom-color"]}
-          <span className={rowStyles["screen-nav-settings-group-note"]}>
-            地・領域・字の3色を 16 進で決める
-          </span>
-        </p>
+      <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING["custom-color"]}>
         {settings.colors.map((color) => (
           <Fragment key={color.key}>
             <ScreenNavSettingsRow
@@ -97,33 +92,37 @@ export function ScreenNavSettingsLookFace(props: ScreenNavSettingsProps): ReactE
             )}
           </Fragment>
         ))}
-      </div>
-      <RangeRow
-        itemKey="veil"
-        item={settings.items.veil}
-        range={VEIL_PERCENT_RANGE}
-        value={adjust.veilPercent}
-        readout={
-          adjust.veilFollowsPack ? `${adjust.veilPercent}%（パックの値）` : `${adjust.veilPercent}%`
-        }
-        onChange={adjust.onChangeVeilPercent}
-      />
-      <RangeRow
-        itemKey="blur"
-        item={settings.items.blur}
-        range={BLUR_RANGE}
-        value={adjust.blur}
-        readout={`${adjust.blur}px`}
-        onChange={adjust.onChangeBlur}
-      />
-      <RangeRow
-        itemKey="fill"
-        item={settings.items.fill}
-        range={FILL_RANGE}
-        value={adjust.fill}
-        readout={`${adjust.fill}%`}
-        onChange={adjust.onChangeFill}
-      />
+      </ScreenNavSettingsGroup>
+      <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING.backdrop}>
+        <RangeRow
+          itemKey="veil"
+          item={settings.items.veil}
+          range={VEIL_PERCENT_RANGE}
+          value={adjust.veilPercent}
+          readout={
+            adjust.veilFollowsPack
+              ? `${adjust.veilPercent}%（パックの値）`
+              : `${adjust.veilPercent}%`
+          }
+          onChange={adjust.onChangeVeilPercent}
+        />
+        <RangeRow
+          itemKey="blur"
+          item={settings.items.blur}
+          range={BLUR_RANGE}
+          value={adjust.blur}
+          readout={`${adjust.blur}px`}
+          onChange={adjust.onChangeBlur}
+        />
+        <RangeRow
+          itemKey="fill"
+          item={settings.items.fill}
+          range={FILL_RANGE}
+          value={adjust.fill}
+          readout={`${adjust.fill}%`}
+          onChange={adjust.onChangeFill}
+        />
+      </ScreenNavSettingsGroup>
     </>
   )
 }

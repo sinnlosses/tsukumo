@@ -31,32 +31,57 @@
     height: 40px;
   }
 }
-/* 群の区切りの見出し。2つ目からは上に余白を置く。字の大きさ・色は `Text` が持つ。 */
-.screen-nav-settings-heading {
-  margin: 0 0 var(--space-sm);
+/* 面の中の群。見出しは面の転がる器の上端に留まり、群の末尾で押し出される。
+   上端の位置は転がる器（`.face-scroll`）の `--face-sticky-top` が持つ。 */
+.screen-nav-settings-group {
+  padding-top: var(--stack-section);
 }
-.screen-nav-settings-heading ~ .screen-nav-settings-heading {
-  margin-top: var(--space-md);
-}
-/* 面の中の群（カスタムの色・裏方のモデル）の見出しと、横に添える注。 */
 .screen-nav-settings-group-heading {
+  position: sticky;
+  top: var(--face-sticky-top, 0px);
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--inline-group);
-  margin: 0;
+  column-gap: var(--inline-group);
   padding-block: var(--stack-block);
-  font-weight: 600;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.screen-nav-settings-group-label {
+  margin: 0;
+  font-size: var(--font-subheading);
+  font-weight: 700;
 }
 .screen-nav-settings-group-note {
+  margin: 0;
   color: var(--ink-quiet);
   font-size: var(--font-label);
-  font-weight: 400;
 }
-/* ラベルと操作子の2列。並べ・間隔・揃えは `HStack` が持つ。 */
+/* 設定の面の行。左に名前と説明、右に幅を決めた操作の列（操作と、右端の ↺ の枠）を置き、行の間に細い罫線を引く。
+   操作の列の幅と ↺ の枠の幅は、この2つの custom property だけが持つ。 */
 .screen-nav-settings-row {
+  --settings-control-column: 288px;
+  --settings-reset-slot: 28px;
+
   position: relative;
-  min-height: 1.9rem;
-  padding-left: var(--inline-control);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--settings-control-column);
+  align-items: center;
+  gap: var(--stack-block) var(--inline-group);
+  padding: var(--gutter-region) var(--inline-control);
+  border-bottom: 1px solid var(--rule-quiet);
+}
+/* 狭い画面では1列にし、操作を名前と説明の下に全幅で積む（↺ の枠は操作の右に残る）。 */
+@media (max-width: 760px) {
+  .screen-nav-settings-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 節の末尾の行（群の最後・群の前の行）は罫線を引かない。 */
+.screen-nav-settings-row:is(:last-child, :has(+ .screen-nav-settings-group)),
+.screen-nav-settings-notice:last-child {
+  border-bottom: none;
 }
 /* パレットから指された行を一瞬光らせる（動きを減らす設定のときは付かない）。 */
 .screen-nav-settings-row[data-found="true"] {
@@ -80,22 +105,34 @@
   border-radius: var(--radius-sm);
   background: var(--accent);
 }
-/* 名前は左へ寄せ、操作子と ↺ を右にまとめる（狭い幅でも重ならない）。 */
 .screen-nav-settings-name {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--stack-tight);
   min-width: 0;
+}
+/* 名前は説明より一段大きく中太にして、色だけに頼らず見出しと説明を分ける。 */
+.screen-nav-settings-name > :first-child {
+  font-size: var(--font-subheading);
+  font-weight: 500;
 }
 .screen-nav-settings-description {
   margin: 0;
   line-height: 1.5;
+  text-wrap: pretty;
 }
-/* その項目だけ既定へ戻すボタン。行の右端に付く。 */
+.screen-nav-settings-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--settings-reset-slot);
+  align-items: center;
+  column-gap: var(--inline-control);
+}
+.screen-nav-settings-control-main {
+  min-width: 0;
+}
+/* その項目だけ既定へ戻すボタン。操作の列の右端の枠に付く。 */
 .screen-nav-settings-item-reset {
   display: flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -110,37 +147,8 @@
 .screen-nav-settings-item-reset:hover {
   color: var(--ink);
 }
-/* ダイアログの面の行。「名前 132 ＋ 操作 1fr」の2列で、行の間に細い罫線を引く。 */
 .screen-nav-settings-table {
   font-size: var(--font-secondary);
-}
-.screen-nav-settings-table .screen-nav-settings-row {
-  min-height: 0;
-  padding: var(--space-md) 0 var(--space-md) var(--inline-control);
-  border-bottom: 1px solid var(--rule-quiet);
-}
-/* 名前と説明の列は余りを取り、下の説明が折り返しても操作子を押さない。操作子と ↺ は右へまとまる。 */
-.screen-nav-settings-table .screen-nav-settings-row > .screen-nav-settings-name {
-  min-width: 132px;
-}
-/* 狭い画面のダイアログでは名前の列の下限を下げ、操作子も縮めて面の右端で切らない（名前と説明は折り返し、長い値は操作子の中で末尾が切れる）。 */
-@media (max-width: 760px) {
-  .screen-nav-settings-table .screen-nav-settings-row > .screen-nav-settings-name {
-    min-width: 96px;
-  }
-  .screen-nav-settings-table .screen-nav-settings-row > :not(.screen-nav-settings-name) {
-    flex: 0 1 200px;
-    min-width: 0;
-  }
-  .screen-nav-settings-table .screen-nav-settings-row > :not(.screen-nav-settings-name) select {
-    width: 100%;
-    min-width: 0;
-  }
-}
-/* 名前は説明より一段大きく中太にして、色だけに頼らず見出しと説明を分ける。 */
-.screen-nav-settings-table .screen-nav-settings-name > :first-child {
-  font-size: var(--font-subheading);
-  font-weight: 500;
 }
 /* 色を受け取らなかった理由の1行。面の幅を押し広げないように、幅は行の並びに任せて折り返す。 */
 .screen-nav-settings-notice {
@@ -148,13 +156,13 @@
   width: 0;
   min-width: 100%;
   margin: 0;
-  padding: 0 0 var(--space-md) var(--inline-control);
+  padding: 0 var(--inline-control) var(--gutter-region);
   border-bottom: 1px solid var(--rule-quiet);
   /* 面の中へ送ったとき、`face-scroll` の下端の 28px のぼかしに字を掛けない。 */
   scroll-margin-bottom: 28px;
 }
 /* 理由が続く行は罫線と下の余白を理由へ譲り、理由がその行の内側に見えるようにする。 */
-.screen-nav-settings-table .screen-nav-settings-row:has(+ .screen-nav-settings-notice) {
+.screen-nav-settings-row:has(+ .screen-nav-settings-notice) {
   padding-bottom: var(--stack-tight);
   border-bottom: none;
 }

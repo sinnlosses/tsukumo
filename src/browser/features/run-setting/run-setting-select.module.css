@@ -205,10 +205,11 @@
   outline-offset: 1px;
 }
 
-/* 設定の欄の口（`mouth="field"`）。絵・いまの名前・開閉の矢印を並べる。
+/* 設定の欄の口（`mouth="field"`）。置かれた枠の幅いっぱいに、絵・いまの名前・開閉の矢印を並べる。
    閉じた口に写る `.run-setting-select-row` は、名前（`data-part="name"`）だけを残す。 */
 .run-setting-select.is-field {
   justify-content: flex-start;
+  width: 100%;
   min-width: 200px;
   height: 34px;
   border: 1px solid var(--rule-quiet);

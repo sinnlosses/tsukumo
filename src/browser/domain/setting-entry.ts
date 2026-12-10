@@ -13,14 +13,26 @@ export const SETTING_FACE_LABEL = {
 
 export type SettingFaceKey = keyof typeof SETTING_FACE_LABEL
 
-/** 面の中の群（ページの中で行を束ねる見出し）の名前。 */
-export const SETTING_GROUP_LABEL = {
-  "custom-color": "カスタムの色",
-  "background-model": "裏方のモデル",
-  "speaking-pace": "話しかける間合い",
-} as const
+type SettingGroupHeading = {
+  readonly label: string
+  readonly note?: string
+}
 
-export type SettingGroupKey = keyof typeof SETTING_GROUP_LABEL
+/** 面の中の群（ページの中で行を束ねる見出し）の名前と、名前の横に添える注。探す欄が当てるのは名前だけ。 */
+export const SETTING_GROUP_HEADING = {
+  "custom-color": { label: "カスタムの色", note: "地・領域・字の3色を 16 進で決める" },
+  backdrop: { label: "背景とパネル", note: "背景の絵とパネルの重なり方" },
+  "background-model": {
+    label: "裏方のモデル",
+    note: "画面の小さな文を作るモデル。既定のままでよい",
+  },
+  "speaking-pace": {
+    label: "話しかける間合い",
+    note: "キャラクターが自分から話しかけるまでの間",
+  },
+} as const satisfies Record<string, SettingGroupHeading>
+
+export type SettingGroupKey = keyof typeof SETTING_GROUP_HEADING
 
 export type SettingEntry = {
   readonly faceKey: SettingFaceKey
@@ -58,18 +70,21 @@ export const SETTING_ENTRIES = [
     itemKey: "veil",
     label: "背景の暗さ",
     description: "背景の絵に掛ける暗幕。既定の濃さはキャラクターごとに決まっている",
+    group: "backdrop",
   },
   {
     faceKey: "look",
     itemKey: "blur",
     label: "パネルのぼかし",
     description: "パネルの後ろの背景をぼかす量",
+    group: "backdrop",
   },
   {
     faceKey: "look",
     itemKey: "fill",
     label: "パネルの濃さ",
     description: "パネルの地の不透明さ",
+    group: "backdrop",
   },
   {
     faceKey: "session-default",

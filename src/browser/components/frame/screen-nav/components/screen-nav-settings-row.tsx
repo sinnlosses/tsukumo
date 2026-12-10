@@ -1,16 +1,13 @@
-// 設定の面の1行。名前と操作子を並べ、既定と違う項目には左端の線と、その項目だけ既定へ戻す ↺ を足す。
+// 設定の面の1行。名前と説明を `SETTING_ENTRIES` から引き、既定と違う項目には左端の線と、その項目だけ既定へ戻す ↺ を足す。
 // パレットから「この行」を指して開かれたときは、マウント時に見える位置へ送り、動きを減らす設定でなければ一瞬光らせる。
 
-import { RotateCcw } from "lucide-react"
 import { useRef, type ReactElement, type ReactNode } from "react"
 
 import { settingEntryOf } from "../../../../domain/setting-entry.ts"
 import { useMountEffect } from "../../../../hooks/use-mount-effect.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
-import { HStack } from "../../../ui/h-stack/h-stack.tsx"
-import { Text } from "../../../ui/text/text.tsx"
 import type { ScreenNavSettingsItem, SettingItemKey } from "../hooks/use-settings.ts"
-import styles from "./screen-nav-settings.module.css"
+import { ScreenNavSettingsRowFrame } from "./screen-nav-settings-row-frame.tsx"
 
 const FOUND_MILLISECONDS = 1200
 
@@ -24,7 +21,7 @@ export function ScreenNavSettingsRow(props: {
 }): ReactElement {
   const { item, itemKey, labelFor } = props
   const { label, description } = settingEntryOf(itemKey)
-  const rowRef = useRef<HTMLElement>(null)
+  const rowRef = useRef<HTMLDivElement>(null)
 
   useMountEffect(() => {
     const row = rowRef.current
@@ -47,43 +44,19 @@ export function ScreenNavSettingsRow(props: {
   })
 
   return (
-    <HStack
-      element="div"
-      name={{ kind: "none" }}
+    <ScreenNavSettingsRowFrame
       ref={rowRef}
-      gap="lg"
-      align="center"
-      justify="between"
-      wrap="nowrap"
-      className={styles["screen-nav-settings-row"]}
+      label={label}
+      labelFor={labelFor}
+      description={description}
+      marked={item.changed}
+      reset={
+        item.changed
+          ? { kind: "shown", title: item.resetTitle, onReset: item.onReset }
+          : { kind: "idle" }
+      }
     >
-      <div className={styles["screen-nav-settings-name"]}>
-        {labelFor === undefined ? <span>{label}</span> : <label htmlFor={labelFor}>{label}</label>}
-        <Text
-          element="p"
-          size="label"
-          tone="ink-quiet"
-          weight="inherit"
-          className={styles["screen-nav-settings-description"]}
-        >
-          {description}
-        </Text>
-      </div>
       {props.children}
-      {item.changed && (
-        <button
-          type="button"
-          className={styles["screen-nav-settings-item-reset"]}
-          aria-label={item.resetTitle}
-          title={item.resetTitle}
-          onClick={item.onReset}
-        >
-          <RotateCcw size={14} strokeWidth={1.8} />
-        </button>
-      )}
-      {item.changed && (
-        <span className={styles["screen-nav-settings-row-mark"]} aria-hidden="true" />
-      )}
-    </HStack>
+    </ScreenNavSettingsRowFrame>
   )
 }

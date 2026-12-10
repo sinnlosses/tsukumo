@@ -8,7 +8,7 @@ import { Fragment, useRef, useState, type ReactElement } from "react"
 import {
   SETTING_ENTRIES,
   SETTING_FACE_LABEL,
-  SETTING_GROUP_LABEL,
+  SETTING_GROUP_HEADING,
   type SettingEntry,
 } from "../../../../domain/setting-entry.ts"
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
@@ -396,7 +396,7 @@ function SearchResults(props: {
     (entry) =>
       includesWord(entry.label) ||
       includesWord(entry.description) ||
-      (entry.group !== undefined && includesWord(SETTING_GROUP_LABEL[entry.group])),
+      (entry.group !== undefined && includesWord(SETTING_GROUP_HEADING[entry.group].label)),
   )
   return (
     <div className={styles["results"]}>
@@ -438,7 +438,7 @@ function SearchResults(props: {
                   {entry.group !== undefined && (
                     <>
                       {" › "}
-                      <Highlighted text={SETTING_GROUP_LABEL[entry.group]} word={word} />
+                      <Highlighted text={SETTING_GROUP_HEADING[entry.group].label} word={word} />
                     </>
                   )}
                   {" — "}

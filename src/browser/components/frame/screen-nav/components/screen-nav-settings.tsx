@@ -10,7 +10,7 @@ import { SESSION_DEFAULT_PERMISSION_MODES } from "../../../../../shared/session/
 import { EFFORT_PLACEHOLDER_VALUE } from "../../../../domain/effort-label.ts"
 import { REVEAL_SPEED_LABELS } from "../../../../domain/reveal-speed.ts"
 import { prefersReducedMotion } from "../../../../domain/reveal/reduced-motion.ts"
-import { SETTING_GROUP_LABEL, settingEntryLabel } from "../../../../domain/setting-entry.ts"
+import { SETTING_GROUP_HEADING, settingEntryLabel } from "../../../../domain/setting-entry.ts"
 import {
   RunSettingName,
   effortSelectOptions,
@@ -21,7 +21,6 @@ import {
   RunSettingSelect,
   type RunSettingSelectOption,
 } from "../../../../features/run-setting/run-setting-select.tsx"
-import { Text } from "../../../ui/text/text.tsx"
 import { MOTION_PREFERENCE_LABELS } from "../domain/motion-preference.ts"
 import {
   FIGURE_PREFERENCE_LABELS,
@@ -30,9 +29,9 @@ import {
 } from "../domain/setting-label.ts"
 import { useLaunchSkillOptions } from "../hooks/use-launch-skill-setting.ts"
 import type { ScreenNavSettings } from "../hooks/use-settings.ts"
+import { ScreenNavSettingsGroup } from "./screen-nav-settings-group.tsx"
 import { ScreenNavSettingsRevealSample } from "./screen-nav-settings-reveal-sample.tsx"
 import { ScreenNavSettingsRow } from "./screen-nav-settings-row.tsx"
-import styles from "./screen-nav-settings.module.css"
 
 export type ScreenNavSettingsProps = {
   readonly settings: ScreenNavSettings
@@ -123,13 +122,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
           onChange={settings.sessionDefault.onChangeFigurePreference}
         />
       </ScreenNavSettingsRow>
-      <div role="group" aria-labelledby={`${fieldId}-background`}>
-        <p id={`${fieldId}-background`} className={styles["screen-nav-settings-group-heading"]}>
-          {SETTING_GROUP_LABEL["background-model"]}
-          <span className={styles["screen-nav-settings-group-note"]}>
-            画面の小さな文を作るモデル。既定のままでよい
-          </span>
-        </p>
+      <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING["background-model"]}>
         {BACKGROUND_MODEL_ROLES.map((role) => {
           const label = settingEntryLabel(`background-${role}`)
           return (
@@ -140,7 +133,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
             >
               <RunSettingSelect
                 id={`${fieldId}-background-${role}`}
-                ariaLabel={`${SETTING_GROUP_LABEL["background-model"]}（${label}）`}
+                ariaLabel={`${SETTING_GROUP_HEADING["background-model"].label}（${label}）`}
                 heading={label}
                 value={settings.backgroundModels.values[role]}
                 options={modelSelectOptions(settings.sessionDefault.modelEffortSupport)}
@@ -157,7 +150,7 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
             </ScreenNavSettingsRow>
           )
         })}
-      </div>
+      </ScreenNavSettingsGroup>
     </>
   )
 }
@@ -211,47 +204,40 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
           onChange={settings.motion.onChange}
         />
       </ScreenNavSettingsRow>
-      <Text
-        element="p"
-        size="label"
-        tone="ink-quiet"
-        weight="inherit"
-        className={styles["screen-nav-settings-heading"]}
-      >
-        {SETTING_GROUP_LABEL["speaking-pace"]}
-      </Text>
-      <ScreenNavSettingsRow itemKey="waitingLine" item={settings.items.waitingLine}>
-        <RunSettingSelect
-          id={`${fieldId}-waiting-line`}
-          ariaLabel={`${SETTING_GROUP_LABEL["speaking-pace"]}（待ちの一言）`}
-          heading="待ちの一言"
-          value={settings.speakingPace.values.waitingLine}
-          options={WAITING_LINE_OPTIONS}
-          disabled={false}
-          danger={false}
-          layout="list"
-          mouth="field"
-          title={undefined}
-          dot="none"
-          onChange={settings.speakingPace.onChangeWaitingLine}
-        />
-      </ScreenNavSettingsRow>
-      <ScreenNavSettingsRow itemKey="progressNudge" item={settings.items.progressNudge}>
-        <RunSettingSelect
-          id={`${fieldId}-progress-nudge`}
-          ariaLabel={`${SETTING_GROUP_LABEL["speaking-pace"]}（進み具合の催促）`}
-          heading="進み具合の催促"
-          value={settings.speakingPace.values.progressNudge}
-          options={PROGRESS_NUDGE_OPTIONS}
-          disabled={false}
-          danger={false}
-          layout="list"
-          mouth="field"
-          title={undefined}
-          dot="none"
-          onChange={settings.speakingPace.onChangeProgressNudge}
-        />
-      </ScreenNavSettingsRow>
+      <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING["speaking-pace"]}>
+        <ScreenNavSettingsRow itemKey="waitingLine" item={settings.items.waitingLine}>
+          <RunSettingSelect
+            id={`${fieldId}-waiting-line`}
+            ariaLabel={`${SETTING_GROUP_HEADING["speaking-pace"].label}（待ちの一言）`}
+            heading="待ちの一言"
+            value={settings.speakingPace.values.waitingLine}
+            options={WAITING_LINE_OPTIONS}
+            disabled={false}
+            danger={false}
+            layout="list"
+            mouth="field"
+            title={undefined}
+            dot="none"
+            onChange={settings.speakingPace.onChangeWaitingLine}
+          />
+        </ScreenNavSettingsRow>
+        <ScreenNavSettingsRow itemKey="progressNudge" item={settings.items.progressNudge}>
+          <RunSettingSelect
+            id={`${fieldId}-progress-nudge`}
+            ariaLabel={`${SETTING_GROUP_HEADING["speaking-pace"].label}（進み具合の催促）`}
+            heading="進み具合の催促"
+            value={settings.speakingPace.values.progressNudge}
+            options={PROGRESS_NUDGE_OPTIONS}
+            disabled={false}
+            danger={false}
+            layout="list"
+            mouth="field"
+            title={undefined}
+            dot="none"
+            onChange={settings.speakingPace.onChangeProgressNudge}
+          />
+        </ScreenNavSettingsRow>
+      </ScreenNavSettingsGroup>
     </>
   )
 }
