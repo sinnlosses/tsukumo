@@ -134,6 +134,7 @@ export function BoardFilterBar<T extends string>(props: BoardFilterBarProps<T>):
           label={props.label}
           value={props.value}
           items={props.items}
+          fit="content"
           onChange={props.onChange}
         />
       </div>

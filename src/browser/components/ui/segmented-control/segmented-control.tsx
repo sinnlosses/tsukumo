@@ -7,6 +7,8 @@ import {
 } from "@astryxdesign/core/SegmentedControl"
 import type { ReactElement, ReactNode } from "react"
 
+import styles from "./segmented-control.module.css"
+
 type SegmentItem<T extends string> = {
   readonly value: T
   readonly label: string
@@ -22,6 +24,11 @@ type SegmentedControlProps<T extends string> = {
   /** 渡さなければ Astryx の既定の大きさ。 */
   readonly size?: "sm" | "md" | "lg"
   readonly disabled?: boolean
+  /**
+   * 省略は `"container"`（器の幅を上限に縮み、札の名前を省略する）。
+   * `"content"` は札の幅のまま縮まない。器からはみ出す分は置く側が転がす。
+   */
+  readonly fit?: "container" | "content"
 }
 
 export function SegmentedControl<T extends string>(props: SegmentedControlProps<T>): ReactElement {
@@ -31,6 +38,7 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
       value={props.value}
       {...(props.size === undefined ? {} : { size: props.size })}
       {...(props.disabled === undefined ? {} : { isDisabled: props.disabled })}
+      {...(props.fit === "content" ? { className: styles["fit-content"] } : {})}
       onChange={(next) => {
         const item = props.items.find((candidate) => candidate.value === next)
         if (item !== undefined) props.onChange(item.value)

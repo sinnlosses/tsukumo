@@ -1,0 +1,5 @@
+/* Astryx は文字の札があると根を器の幅で縮め（`max-width: 100%`・`min-width: 0`）、札の名前を省略する。その上限を外して札の幅のまま置く。 */
+.fit-content {
+  flex: none;
+  max-width: none;
+}
