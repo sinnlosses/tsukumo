@@ -29,6 +29,7 @@ import {
 } from "../domain/setting-label.ts"
 import { useLaunchSkillOptions } from "../hooks/use-launch-skill-setting.ts"
 import type { ScreenNavSettings } from "../hooks/use-settings.ts"
+import { ScreenNavSettingsChoice } from "./screen-nav-settings-choice.tsx"
 import { ScreenNavSettingsGroup } from "./screen-nav-settings-group.tsx"
 import { ScreenNavSettingsRevealSample } from "./screen-nav-settings-reveal-sample.tsx"
 import { ScreenNavSettingsRow } from "./screen-nav-settings-row.tsx"
@@ -36,12 +37,6 @@ import { ScreenNavSettingsRow } from "./screen-nav-settings-row.tsx"
 export type ScreenNavSettingsProps = {
   readonly settings: ScreenNavSettings
 }
-
-const REVEAL_SPEED_OPTIONS = labelOptions(REVEAL_SPEED_LABELS)
-const MOTION_OPTIONS = labelOptions(MOTION_PREFERENCE_LABELS)
-const FIGURE_PREFERENCE_OPTIONS = labelOptions(FIGURE_PREFERENCE_LABELS)
-const WAITING_LINE_OPTIONS = labelOptions(WAITING_LINE_LABELS)
-const PROGRESS_NUDGE_OPTIONS = labelOptions(PROGRESS_NUDGE_LABELS)
 
 /** 新しいセッションの面（見出しなし）。下に裏方のモデルの群を並べる。 */
 export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProps): ReactElement {
@@ -107,18 +102,12 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
         />
       </ScreenNavSettingsRow>
       <ScreenNavSettingsRow itemKey="figurePreference" item={settings.items.figurePreference}>
-        <RunSettingSelect
+        <ScreenNavSettingsChoice
           id={`${fieldId}-default-figure-preference`}
           ariaLabel="新しいセッションの図の既定"
           heading="図の既定"
+          labels={FIGURE_PREFERENCE_LABELS}
           value={settings.sessionDefault.figurePreference}
-          options={FIGURE_PREFERENCE_OPTIONS}
-          disabled={false}
-          danger={false}
-          layout="list"
-          mouth="field"
-          title={undefined}
-          dot="none"
           onChange={settings.sessionDefault.onChangeFigurePreference}
         />
       </ScreenNavSettingsRow>
@@ -173,67 +162,43 @@ export function ScreenNavSettingsRevealFace(props: ScreenNavSettingsProps): Reac
         pace={settings.speakingPace.values}
       />
       <ScreenNavSettingsRow itemKey="revealSpeed" item={settings.items.revealSpeed}>
-        <RunSettingSelect
+        <ScreenNavSettingsChoice
           id={`${fieldId}-reveal-speed`}
           ariaLabel="書き上げる演出の速さ"
           heading="書き上げる速さ"
+          labels={REVEAL_SPEED_LABELS}
           value={settings.revealSpeed.value}
-          options={REVEAL_SPEED_OPTIONS}
-          disabled={false}
-          danger={false}
-          layout="list"
-          mouth="field"
-          title={undefined}
-          dot="none"
           onChange={settings.revealSpeed.onChange}
         />
       </ScreenNavSettingsRow>
       <ScreenNavSettingsRow itemKey="motion" item={settings.items.motion}>
-        <RunSettingSelect
+        <ScreenNavSettingsChoice
           id={`${fieldId}-motion`}
           ariaLabel="動きを減らすか"
           heading="動き"
+          labels={MOTION_PREFERENCE_LABELS}
           value={settings.motion.value}
-          options={MOTION_OPTIONS}
-          disabled={false}
-          danger={false}
-          layout="list"
-          mouth="field"
-          title={undefined}
-          dot="none"
           onChange={settings.motion.onChange}
         />
       </ScreenNavSettingsRow>
       <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING["speaking-pace"]}>
         <ScreenNavSettingsRow itemKey="waitingLine" item={settings.items.waitingLine}>
-          <RunSettingSelect
+          <ScreenNavSettingsChoice
             id={`${fieldId}-waiting-line`}
             ariaLabel={`${SETTING_GROUP_HEADING["speaking-pace"].label}（待ちの一言）`}
             heading="待ちの一言"
+            labels={WAITING_LINE_LABELS}
             value={settings.speakingPace.values.waitingLine}
-            options={WAITING_LINE_OPTIONS}
-            disabled={false}
-            danger={false}
-            layout="list"
-            mouth="field"
-            title={undefined}
-            dot="none"
             onChange={settings.speakingPace.onChangeWaitingLine}
           />
         </ScreenNavSettingsRow>
         <ScreenNavSettingsRow itemKey="progressNudge" item={settings.items.progressNudge}>
-          <RunSettingSelect
+          <ScreenNavSettingsChoice
             id={`${fieldId}-progress-nudge`}
             ariaLabel={`${SETTING_GROUP_HEADING["speaking-pace"].label}（進み具合の催促）`}
             heading="進み具合の催促"
+            labels={PROGRESS_NUDGE_LABELS}
             value={settings.speakingPace.values.progressNudge}
-            options={PROGRESS_NUDGE_OPTIONS}
-            disabled={false}
-            danger={false}
-            layout="list"
-            mouth="field"
-            title={undefined}
-            dot="none"
             onChange={settings.speakingPace.onChangeProgressNudge}
           />
         </ScreenNavSettingsRow>
@@ -273,15 +238,4 @@ export function ScreenNavSettingsLaunchSkillFace(props: ScreenNavSettingsProps):
       </ScreenNavSettingsRow>
     </>
   )
-}
-
-function labelOptions(
-  table: readonly (readonly [string, string])[],
-): readonly RunSettingSelectOption[] {
-  return table.map(([value, label]): RunSettingSelectOption => ({
-    value,
-    disabled: false,
-    icon: undefined,
-    row: <RunSettingName danger={false}>{label}</RunSettingName>,
-  }))
 }

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { BUILTIN_GEAR_PREFERENCES } from "../../../../../src/shared/session/gear-preference.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
-import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { echoGearPreference, putSession, type SentCommand } from "../../../session-store.ts"
@@ -39,7 +38,7 @@ afterEach(() => {
 function openMotionFace(
   sent: SentCommand[] = [],
   motionPreference: "system" | "reduce" = "system",
-): HTMLSelectElement {
+): HTMLElement {
   putSession(
     {
       ...INITIAL_SESSION_STATE,
@@ -48,19 +47,19 @@ function openMotionFace(
     echoGearPreference(sent),
   )
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
-  return typedElement(
-    openSettingsFace("演出").querySelector("select[aria-label='動きを減らすか']"),
-    HTMLSelectElement,
-    "動きの select",
-  )
+  return within(openSettingsFace("演出")).getByRole("radiogroup", { name: "動きを減らすか" })
+}
+
+function checked(group: HTMLElement, label: string): string | null {
+  return within(group).getByRole("radio", { name: label }).getAttribute("aria-checked")
 }
 
 describe("設定の「動き」", () => {
   it("「減らす」を選ぶと覚えさせ、<html> に属性が付く", () => {
     const sent: SentCommand[] = []
-    const select = openMotionFace(sent)
+    const group = openMotionFace(sent)
 
-    fireEvent.change(select, { target: { value: "reduce" } })
+    fireEvent.click(within(group).getByRole("radio", { name: "減らす" }))
 
     expect(sent).toEqual([
       { procedure: "session.setGearPreference", field: "motionPreference", value: "reduce" },
@@ -69,13 +68,13 @@ describe("設定の「動き」", () => {
   })
 
   it("覚えた選択が開いたときの値に出る", () => {
-    expect(openMotionFace([], "reduce").value).toBe("reduce")
+    expect(checked(openMotionFace([], "reduce"), "減らす")).toBe("true")
   })
 
   it("「既定に戻す」で「OS の設定に従う」へ戻り、属性も外れる", () => {
     const sent: SentCommand[] = []
-    const select = openMotionFace(sent)
-    fireEvent.change(select, { target: { value: "reduce" } })
+    const group = openMotionFace(sent)
+    fireEvent.click(within(group).getByRole("radio", { name: "減らす" }))
 
     fireEvent.click(
       within(screen.getByRole("dialog", { name: "設定" })).getByRole("button", {
@@ -83,7 +82,7 @@ describe("設定の「動き」", () => {
       }),
     )
 
-    expect(select.value).toBe("system")
+    expect(checked(group, "OS の設定に従う")).toBe("true")
     expect(sent).toContainEqual({
       procedure: "session.setGearPreference",
       field: "motionPreference",

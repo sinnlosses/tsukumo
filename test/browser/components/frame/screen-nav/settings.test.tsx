@@ -586,7 +586,7 @@ describe("設定の歯車（書き上げる演出の速さ）", () => {
     })
     openFace("演出")
 
-    fireEvent.change(defaultSelect("書き上げる速さ"), { target: { value: "fast" } })
+    fireEvent.click(revealSpeedChoice("速い"))
 
     expect(sent).toEqual([
       { procedure: "session.setGearPreference", field: "revealSpeed", value: "fast" },
@@ -597,6 +597,12 @@ describe("設定の歯車（書き上げる演出の速さ）", () => {
     renderScreenNav({ gearPreferences: { ...BUILTIN_GEAR_PREFERENCES, revealSpeed: "fast" } })
     openFace("演出")
 
-    expect(defaultSelect("書き上げる速さ").value).toBe("fast")
+    expect(revealSpeedChoice("速い").getAttribute("aria-checked")).toBe("true")
   })
 })
+
+function revealSpeedChoice(label: string): HTMLElement {
+  return within(
+    within(openedSettingsDialog()).getByRole("radiogroup", { name: "書き上げる演出の速さ" }),
+  ).getByRole("radio", { name: label })
+}

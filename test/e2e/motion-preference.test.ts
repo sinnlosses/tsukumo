@@ -45,10 +45,11 @@ test.describe("動きを減らす", () => {
     await page.locator('button[aria-label="設定"][aria-haspopup="dialog"]').click()
     const dialog = page.getByRole("dialog", { name: "設定" })
     await dialog.getByRole("button", { name: "演出" }).click()
-    await dialog.getByLabel("動きを減らすか").selectOption("reduce")
+    const motion = dialog.getByRole("radiogroup", { name: "動きを減らすか" })
+    await motion.getByRole("radio", { name: "減らす", exact: true }).click()
     await expect.poll(() => countInfiniteAnimations(page)).toBe(0)
 
-    await dialog.getByLabel("動きを減らすか").selectOption("system")
+    await motion.getByRole("radio", { name: "OS の設定に従う", exact: true }).click()
     await expect.poll(() => countInfiniteAnimations(page)).toBeGreaterThan(0)
   })
 })

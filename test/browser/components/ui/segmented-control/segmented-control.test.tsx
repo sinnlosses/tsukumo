@@ -48,6 +48,15 @@ describe("SegmentedControl", () => {
     expect(screen.getByRole("radio", { name: /ダミーA/ }).getAttribute("aria-checked")).toBe("true")
   })
 
+  it("disabled のとき別の項目を押しても onChange は呼ばれない", () => {
+    const onChange = vi.fn<(value: "a" | "b") => void>()
+    render(<SegmentedControl label="ダミー" value="b" items={ITEMS} onChange={onChange} disabled />)
+
+    fireEvent.click(screen.getByRole("radio", { name: /ダミーA/ }))
+
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   it("icon が項目の中に出る", () => {
     render(
       <SegmentedControl label="ダミー" value="b" items={ITEMS} onChange={vi.fn<() => void>()} />,

@@ -1,10 +1,9 @@
-import { cleanup, fireEvent, render } from "@testing-library/react"
+import { cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { useNavDrawer } from "../../../../../src/browser/stores/nav-drawer.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
-import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
@@ -38,29 +37,28 @@ function openedDialog(sent: unknown[]): HTMLElement {
   return openSettingsFace("演出")
 }
 
-function select(dialog: HTMLElement, label: string): HTMLSelectElement {
-  return typedElement(
-    dialog.querySelector(`select[aria-label='話しかける間合い（${label}）']`),
-    HTMLSelectElement,
-    `${label}の select`,
-  )
+function choice(dialog: HTMLElement, row: string, label: string): HTMLElement {
+  return within(
+    within(dialog).getByRole("radiogroup", { name: `話しかける間合い（${row}）` }),
+  ).getByRole("radio", { name: label })
 }
 
 describe("設定の歯車（話しかける間合い）", () => {
   it("覚えた値を2つとも出す（動いているセッションの値ではない）", () => {
     const dialog = openedDialog([])
 
-    expect(["待ちの一言", "進み具合の催促"].map((label) => select(dialog, label).value)).toEqual([
-      "5m",
-      "10m",
-    ])
+    expect(
+      [choice(dialog, "待ちの一言", "5分"), choice(dialog, "進み具合の催促", "10分")].map((radio) =>
+        radio.getAttribute("aria-checked"),
+      ),
+    ).toEqual(["true", "true"])
   })
 
   it("1つ選ぶと、もう1つはいまの値を写して session.setSpeakingPace を送る", () => {
     const sent: unknown[] = []
     const dialog = openedDialog(sent)
 
-    fireEvent.change(select(dialog, "待ちの一言"), { target: { value: "off" } })
+    fireEvent.click(choice(dialog, "待ちの一言", "出さない"))
 
     expect(sent).toEqual([
       { procedure: "session.setSpeakingPace", waitingLine: "off", progressNudge: "10m" },
@@ -71,8 +69,8 @@ describe("設定の歯車（話しかける間合い）", () => {
     const sent: unknown[] = []
     const dialog = openedDialog(sent)
 
-    fireEvent.change(select(dialog, "待ちの一言"), { target: { value: "off" } })
-    fireEvent.change(select(dialog, "進み具合の催促"), { target: { value: "3m" } })
+    fireEvent.click(choice(dialog, "待ちの一言", "出さない"))
+    fireEvent.click(choice(dialog, "進み具合の催促", "3分"))
 
     expect(sent.at(-1)).toEqual({
       procedure: "session.setSpeakingPace",

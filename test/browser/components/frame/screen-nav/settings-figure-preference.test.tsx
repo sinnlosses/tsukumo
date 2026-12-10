@@ -1,11 +1,10 @@
-import { cleanup, fireEvent, render } from "@testing-library/react"
+import { cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { useNavDrawer } from "../../../../../src/browser/stores/nav-drawer.ts"
 import type { FigurePreference } from "../../../../../src/shared/session/session-default.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
-import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
@@ -35,24 +34,22 @@ function renderWith(figurePreference: FigurePreference, sent: unknown[]): void {
   render(<ScreenNav drawer={EMPTY_NAV_DRAWER_SLOTS} />, { wrapper: queryClientWrapper() })
 }
 
-function figureSelect(): HTMLSelectElement {
-  return typedElement(
-    openSettingsFace("新しいセッション").querySelector(
-      "select[aria-label='新しいセッションの図の既定']",
-    ),
-    HTMLSelectElement,
-    "図の既定の select",
-  )
+function figureChoice(label: string): HTMLElement {
+  return within(
+    within(openSettingsFace("新しいセッション")).getByRole("radiogroup", {
+      name: "新しいセッションの図の既定",
+    }),
+  ).getByRole("radio", { name: label })
 }
 
 describe("設定の歯車（新しいセッションの図の既定）", () => {
   it("選ぶと、いまのモデル・effort・許可モードと一緒に session.setSessionDefault を送る", () => {
     const sent: unknown[] = []
     renderWith("chart", sent)
-    const select = figureSelect()
-    expect(select.value).toBe("chart")
+    const text = figureChoice("文を主にする")
+    expect(text.getAttribute("aria-checked")).toBe("false")
 
-    fireEvent.change(select, { target: { value: "text" } })
+    fireEvent.click(text)
 
     expect(sent).toEqual([
       {
@@ -65,14 +62,9 @@ describe("設定の歯車（新しいセッションの図の既定）", () => {
     ])
   })
 
-  it("届いた図の既定をそのまま出し、知らない値は送らない", () => {
-    const sent: unknown[] = []
-    renderWith("text", sent)
-    const select = figureSelect()
+  it("届いた図の既定が選ばれた区切りに出る", () => {
+    renderWith("text", [])
 
-    expect(select.value).toBe("text")
-    fireEvent.change(select, { target: { value: "no-such" } })
-
-    expect(sent).toEqual([])
+    expect(figureChoice("文を主にする").getAttribute("aria-checked")).toBe("true")
   })
 })
