@@ -42,12 +42,23 @@ describe("設定のダイアログの範囲の群分け", () => {
     expect(await within(nav).findByText("架空の作業ツリー")).toBeInstanceOf(HTMLElement)
   })
 
-  it("どのページも面の名前の下に範囲の札と保存先を出す", () => {
+  it("どのページも面の名前の下に範囲の札と保存先を出し、ワークフローは読み込み中なら .tw/config.toml", () => {
     renderWorkflowFace(() => ({ kind: "pending" }))
 
     for (const name of ["見た目", "新しいセッション", "演出", "タスクの実行"]) {
       expect(show(name)).toContain(`${name}あなた保存先 ~/.tsukumo/state.json`)
     }
     expect(show("ワークフロー")).toContain("ワークフローこのリポジトリ保存先 .tw/config.toml")
+  })
+
+  it("ワークフローの保存先は、設定を読めたら .tw/config.toml の絶対パスになる", async () => {
+    renderWorkflowFace(() =>
+      rpcOutput({ kind: "unavailable", repository: REPOSITORY, reason: "tw-missing", detail: "" }),
+    )
+
+    await within(dialog()).findByText(REPOSITORY.configPath)
+    expect(within(dialog()).getByRole("region").textContent).toContain(
+      `ワークフローこのリポジトリ保存先 ${REPOSITORY.configPath}`,
+    )
   })
 })

@@ -3,7 +3,7 @@
 
 import { z } from "zod"
 
-/** どのリポジトリの設定か。面の見出しの下に出す。 */
+/** どのリポジトリの設定か。`configPath` は面の頭の保存先に、`worktreeName` はナビのリポジトリの名前に出す。 */
 export type WorkflowSettingRepository = {
   /** 作業ツリーの名前（帯に出すプロジェクト名と同じ値）。 */
   readonly worktreeName: string

@@ -1,17 +1,12 @@
-/* コマンドの欄。見出しは入力欄の名前を兼ねる。 */
-.command-label {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--font-subheading);
-  font-weight: 700;
-}
 .command-input {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: auto;
-  padding: var(--space-md);
   font-family: var(--font-mono);
+}
+/* 下書きが打たない値と同じときは入力欄の字を薄くする。Astryx の 1 行入力は字の色を中の input に直に持つ。 */
+.command-off input {
+  color: var(--ink-quiet);
 }
 .command-hint {
   margin: 0;

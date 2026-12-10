@@ -1,6 +1,6 @@
-// 設定のダイアログの「ワークフロー」の面。どのリポジトリの設定かを先頭に出し、欄を schema の順に置く。
-// 並びの欄は頭の行・流れの帯・行の札（つかむ点・番号・名前・識別子・説明・「…」）・並びに入っていないスキルの札、
-// 選択の欄は選択肢のラジオ（名前と説明）、コマンドの欄は1行のテキスト欄を置く。
+// 設定のダイアログの「ワークフロー」の面。頭は範囲の札と保存先の絶対パスの1行で、欄を schema の順に置く。
+// 選択とコマンドの欄はほかの面と同じ「名前＋説明 ｜ 操作」の行で、選択は区切りボタンと選んだ選択肢の説明1行、コマンドは行の右の入力欄。
+// 並びの欄は頭の行・1行の札（つかむ点・番号・名前・識別子・説明・「…」）の並び・並びに入っていないスキルの札を置く。
 // 読み取り専用の欄は名前・説明・値の字だけで、入力は置かない。
 // 下の帯に「やめる」「保存」を置き、操作は保存するまで書かない。
 // 欄はワークフローの設定コマンドから来たものだけで、出せないときは欄を出さずに何が無いかを1文で言う。
@@ -15,7 +15,6 @@ import { ScreenNavSettingsFaceFrame } from "./screen-nav-settings-face-frame.tsx
 import type { ScreenNavSettingsStoreProps } from "./screen-nav-settings-store.tsx"
 import { WorkflowField } from "./workflow-field/workflow-field.tsx"
 import { WorkflowMessage } from "./workflow-message/workflow-message.tsx"
-import { WorkflowRepository } from "./workflow-repository/workflow-repository.tsx"
 import { WorkflowSaveBand } from "./workflow-save-band/workflow-save-band.tsx"
 
 export function ScreenNavSettingsWorkflowFace(props: {
@@ -59,8 +58,11 @@ export function ScreenNavSettingsWorkflowFace(props: {
       )
     case "unavailable":
       return (
-        <ScreenNavSettingsFaceFrame title={props.title} store={props.store} foot={undefined}>
-          <WorkflowRepository repository={setting.repository} />
+        <ScreenNavSettingsFaceFrame
+          title={props.title}
+          store={{ ...props.store, store: setting.configPath }}
+          foot={undefined}
+        >
           <WorkflowMessage text={setting.message} tone="ink" />
         </ScreenNavSettingsFaceFrame>
       )
@@ -68,7 +70,7 @@ export function ScreenNavSettingsWorkflowFace(props: {
       return (
         <ScreenNavSettingsFaceFrame
           title={props.title}
-          store={props.store}
+          store={{ ...props.store, store: setting.configPath }}
           foot={
             <WorkflowSaveBand
               change={setting.change}
@@ -80,7 +82,6 @@ export function ScreenNavSettingsWorkflowFace(props: {
             />
           }
         >
-          <WorkflowRepository repository={setting.repository} />
           {setting.rows.map((row) => (
             <WorkflowField key={row.key} row={row} busy={setting.busy} />
           ))}

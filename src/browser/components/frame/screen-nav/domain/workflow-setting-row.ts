@@ -8,7 +8,6 @@ import type {
   WorkflowSettingCommandField,
   WorkflowSettingField,
   WorkflowSettingReadonlyField,
-  WorkflowSettingRepository,
   WorkflowSettingStepsField,
   WorkflowSettingView,
 } from "../../../../../shared/workflow-setting/workflow-setting.ts"
@@ -20,12 +19,6 @@ import {
   type WorkflowSettingChoiceOption,
   type WorkflowSettingOption,
 } from "./workflow-setting-option.ts"
-
-/** 面の見出しの下に出す、どのリポジトリの設定か。 */
-export type ScreenNavWorkflowSettingRepository = {
-  readonly name: string
-  readonly path: string
-}
 
 type ScreenNavWorkflowSettingNotice =
   | { readonly kind: "none" }
@@ -78,9 +71,16 @@ export type ScreenNavWorkflowSettingChoiceRow = ScreenNavWorkflowSettingRowBase 
   readonly onSelect: (value: string) => void
 }
 
+/** コマンドの下書きの見え方。`off` は打たない値と同じ（字を薄くする）、`empty` は空白だけで保存できない。 */
+export type ScreenNavWorkflowCommandDraftState =
+  | { readonly kind: "command" }
+  | { readonly kind: "off" }
+  | { readonly kind: "empty"; readonly hint: string }
+
 export type ScreenNavWorkflowSettingCommandRow = ScreenNavWorkflowSettingRowBase & {
   readonly kind: "command"
   readonly text: string
+  readonly draftState: ScreenNavWorkflowCommandDraftState
   readonly onChange: (text: string) => void
 }
 
@@ -126,6 +126,7 @@ export const UNREACHABLE_MESSAGE = "ワークフローの設定を読めなか�
 const SEND_FAILED_MESSAGE = "書けなかった（サーバに届かない）。"
 const REORDERED_TEXT = "並びを変えた"
 const SEVERAL_CHANGED_TEXT = "設定を変えた"
+const EMPTY_COMMAND_HINT = "空では保存できない"
 
 export function workflowSettingRows(
   fields: readonly WorkflowSettingField[],
@@ -241,12 +242,6 @@ export function workflowDraftChange(
   return { kind: "changed", text: `${title}を外した` }
 }
 
-export function workflowRepositoryLine(
-  repository: WorkflowSettingRepository,
-): ScreenNavWorkflowSettingRepository {
-  return { name: repository.worktreeName, path: repository.configPath }
-}
-
 export function workflowUnavailableMessage(
   view: Extract<WorkflowSettingView, { kind: "unavailable" }>,
 ): string {
@@ -318,8 +313,25 @@ function commandRow(
     description: field.description,
     notice,
     text: draft,
+    draftState: commandDraftStateOf(field, draft),
     onChange: setDraft,
   }
+}
+
+function commandDraftStateOf(
+  field: WorkflowSettingCommandField,
+  text: string,
+): ScreenNavWorkflowCommandDraftState {
+  if (!isWorkflowCommandSaveable(text)) {
+    return {
+      kind: "empty",
+      hint:
+        field.off === undefined
+          ? EMPTY_COMMAND_HINT
+          : `${EMPTY_COMMAND_HINT}。無効にするときは「${field.off}」と書く`,
+    }
+  }
+  return text.trim() === field.off ? { kind: "off" } : { kind: "command" }
 }
 
 function stepsRow(

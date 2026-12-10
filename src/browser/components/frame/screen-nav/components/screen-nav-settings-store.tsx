@@ -23,9 +23,7 @@ export function ScreenNavSettingsStore(props: ScreenNavSettingsStoreProps): Reac
       <span className={clsx(styles["scope"], group === "repository" && styles["scope-repository"])}>
         {SCOPE_LABEL[group]}
       </span>
-      <span>
-        保存先 <code className={styles["path"]}>{store}</code>
-      </span>
+      <span>保存先</span> <code className={styles["path"]}>{store}</code>
     </Text>
   )
 }

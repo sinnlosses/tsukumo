@@ -1,7 +1,8 @@
-/* 面の名前の下の、範囲の札と保存先の1行。 */
+/* 面の名前の下の、範囲の札と保存先の1行。絶対パスは面の幅を押し広げず、入りきらなければ次の行へ送ってどこでも折り返す。 */
 
 .store {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--inline-control);
   align-items: center;
   padding-bottom: var(--stack-group);
@@ -18,4 +19,5 @@
 .path {
   font-family: var(--font-mono);
   color: var(--ink-soft);
+  overflow-wrap: anywhere;
 }

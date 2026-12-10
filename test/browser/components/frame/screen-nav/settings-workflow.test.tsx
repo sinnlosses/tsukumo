@@ -44,10 +44,6 @@ function addStep(title: string): void {
   fireEvent.click(within(dialog()).getByRole("button", { name: `${title} を並びの最後に足す` }))
 }
 
-function flowText(): string | null {
-  return typedElement(dialog().querySelector(".flow"), HTMLElement, "流れの帯").textContent
-}
-
 function stepTexts(list: HTMLElement): (string | null)[] {
   return within(list)
     .getAllByRole("listitem")
@@ -61,7 +57,6 @@ describe("設定のダイアログの「ワークフロー」の面（スキル�
     const list = await stepList()
 
     expect(stepTexts(list)).toEqual(["1架空の乙乙", "2架空:消えた候補に無い"])
-    expect(flowText()).toBe("1架空の乙→2架空:消えた")
     expect(
       within(dialog())
         .getAllByRole("button", { name: /を並びの最後に足す$/u })
@@ -98,7 +93,7 @@ describe("設定のダイアログの「ワークフロー」の面（スキル�
     ).toEqual(["true", "true"])
   })
 
-  it("いちばん上へ・いちばん下へで端まで動かし、流れの帯も同じ順になる", async () => {
+  it("いちばん上へ・いちばん下へで端まで動かす", async () => {
     renderWorkflowFace(() => rpcOutput(stepsView(["架空:甲", "架空:乙", "架空:丙"])))
     const list = await stepList()
 
@@ -111,7 +106,6 @@ describe("設定のダイアログの「ワークフロー」の面（スキル�
     moveStep("架空の丙", "bottom")
 
     expect(stepTexts(list)).toEqual(["1架空の甲甲", "2架空の乙乙", "3架空の丙丙"])
-    expect(flowText()).toBe("1架空の甲→2架空の乙→3架空の丙")
   })
 
   it("外すと「並びに入っていないスキル」の札に出て、押すと並びの最後に戻る", async () => {
@@ -229,7 +223,7 @@ function rowClasses(list: HTMLElement): string[] {
 }
 
 describe("設定のダイアログの「ワークフロー」の面（つかんで並べ替える）", () => {
-  it("つかむ点を押して動かすと配置先の線が出て、離すと下書きの並びと流れの帯が変わり、まだ書かない", async () => {
+  it("つかむ点を押して動かすと配置先の線が出て、離すと下書きの並びが変わり、まだ書かない", async () => {
     const sent = renderWorkflowFace(() => rpcOutput(stepsView(["架空:甲", "架空:乙", "架空:丙"])))
     const list = await stepList()
     layOutRows(list)
@@ -254,7 +248,6 @@ describe("設定のダイアログの「ワークフロー」の面（つかん�
       "2架空の丙丙● 並びを変えた",
       "3架空の甲甲● 並びを変えた",
     ])
-    expect(flowText()).toBe("1架空の乙→2架空の丙→3架空の甲")
     expect(rowClasses(list).some((name) => name.includes("step-drop"))).toBe(false)
     expect(announcement()).toBe("架空の甲 を 3 番目へ置いた")
     expect(typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent).toBe(
@@ -297,11 +290,15 @@ describe("設定のダイアログの「ワークフロー」の面（つかん�
     fireEvent.keyDown(handle, { key: "ArrowDown" })
     expect(announcement()).toBe("架空の甲 を 3 番目へ")
     expect(rowClasses(list)[2]).toContain("step-drop-after")
-    expect(flowText()).toBe("1架空の甲→2架空の乙→3架空の丙")
+    expect(stepTexts(list)).toEqual(["1架空の甲甲", "2架空の乙乙", "3架空の丙丙"])
 
     fireEvent.keyDown(handle, { key: " " })
 
-    expect(flowText()).toBe("1架空の乙→2架空の丙→3架空の甲")
+    expect(stepTexts(list)).toEqual([
+      "1架空の乙乙● 並びを変えた",
+      "2架空の丙丙● 並びを変えた",
+      "3架空の甲甲● 並びを変えた",
+    ])
     expect(announcement()).toBe("架空の甲 を 3 番目へ置いた")
     expect(setCommands(sent)).toEqual([])
     fireEvent.click(bandButton("保存"))
@@ -340,14 +337,19 @@ describe("設定のダイアログの「ワークフロー」の面（つかん�
   })
 })
 
-describe("設定のダイアログの「ワークフロー」の面（リポジトリと書き込みの結果）", () => {
-  it("見出しの下にリポジトリを出す", async () => {
+function faceText(): string {
+  return within(dialog()).getByRole("region").textContent ?? ""
+}
+
+describe("設定のダイアログの「ワークフロー」の面（保存先と書き込みの結果）", () => {
+  it("面の頭に範囲の札と保存先の絶対パスを1行で1つずつ出し、リポジトリの名前の行は出さない", async () => {
     renderWorkflowFace(() => rpcOutput(stepsView(["架空:甲"])))
 
-    await within(dialog()).findByRole("list", { name: "スキルの並び" })
+    await stepList()
 
-    expect(dialog().textContent).toContain("架空の作業ツリー のリポジトリ")
-    expect(dialog().textContent).toContain("/架空/作業ツリー/.tw/config.toml")
+    expect(faceText()).toContain(`ワークフローこのリポジトリ保存先 ${REPOSITORY.configPath}`)
+    expect(faceText().split(REPOSITORY.configPath)).toHaveLength(2)
+    expect(faceText()).not.toContain(REPOSITORY.worktreeName)
   })
 
   it("変更が無いあいだは「保存」「やめる」が押せず、変更中の印も出ない", async () => {
@@ -442,7 +444,7 @@ describe("設定のダイアログの「ワークフロー」の面（リポジ�
     )
 
     expect(await within(dialog()).findByText(text, { exact: false })).toBeTruthy()
-    expect(dialog().textContent).toContain("架空の作業ツリー のリポジトリ")
+    expect(faceText()).toContain(`このリポジトリ保存先 ${REPOSITORY.configPath}`)
     expect(within(dialog()).queryAllByRole("combobox")).toHaveLength(0)
     expect(
       within(dialog()).getByRole("button", { name: "ワークフロー" }).getAttribute("aria-current"),

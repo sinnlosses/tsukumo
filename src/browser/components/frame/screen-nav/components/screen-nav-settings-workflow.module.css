@@ -1,10 +1,15 @@
 /* ワークフローの面の部品が、概念ディレクトリをまたいで読む class。 */
+/* 行の形でない欄（並び・読み取り専用）。内側の余白と下の罫線を設定の面の行にそろえる。 */
 .field {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
   min-width: 0;
-  padding-top: var(--space-lg);
+  padding: var(--gutter-region) var(--inline-control);
+  border-bottom: 1px solid var(--rule-quiet);
+}
+.field:last-child {
+  border-bottom: none;
 }
 .step-id {
   color: var(--ink-quiet);

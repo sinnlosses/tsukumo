@@ -127,7 +127,17 @@
   align-items: center;
   column-gap: var(--inline-control);
 }
+.screen-nav-settings-control-without-reset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
 .screen-nav-settings-control-main {
+  min-width: 0;
+}
+.screen-nav-settings-choice {
+  display: grid;
+  row-gap: var(--stack-tight);
   min-width: 0;
 }
 /* その項目だけ既定へ戻すボタン。操作の列の右端の枠に付く。 */

@@ -1,8 +1,7 @@
-/* 行の札。札の間に番号の丸どうしをつなぐ細い縦線を引く。 */
 .steps {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--stack-block);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -11,20 +10,12 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-md);
+  gap: var(--inline-control);
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 var(--space-xs) 0 var(--space-md);
   border: 1px solid var(--rule-quiet);
   border-radius: var(--radius-lg);
-}
-.step + .step::before {
-  content: "";
-  position: absolute;
-  top: -13px;
-  /* 番号の丸の中心。左の内側 12・つかむ点の幅と余白の 12・間 12・丸の半分 12。 */
-  left: 48px;
-  width: 1px;
-  height: 12px;
-  background: var(--rule);
 }
 .step-number {
   display: flex;
@@ -41,42 +32,46 @@
   font-size: var(--font-label);
 }
 .step-body {
-  flex: 1;
-  min-width: 0;
-}
-.step-name {
   display: flex;
-  flex-wrap: wrap;
+  flex: 1;
   align-items: baseline;
-  gap: var(--space-2xs) var(--space-md);
+  gap: var(--inline-control);
+  min-width: 0;
   margin: 0;
+  white-space: nowrap;
 }
 .step-title {
+  min-width: 0;
+  overflow: hidden;
   color: var(--ink);
   font-size: var(--font-subheading);
   font-weight: 700;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
 }
-.step-unknown {
+/* 識別子の字の形は読み取り専用の欄と共有し、並びの中では縮めず、狭い画面では隠す。 */
+.step-list-id {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .step-list-id {
+    display: none;
+  }
+}
+.step-mark {
   flex: none;
 }
 /* 保存前の並びと位置が違う行。枠の色に「● 並びを変えた」の字を添える。 */
 .step-moved {
   border-color: var(--state-warn);
 }
-.step-moved-mark {
-  flex: none;
-}
 /* 説明は SKILL.md の説明の全文で長いので、1行で切って全文は `title` に渡す。 */
 .step-description {
-  display: -webkit-box;
-  margin: var(--space-xs) 0 0;
+  flex: 1 1 0;
+  min-width: 0;
   overflow: hidden;
   color: var(--ink-soft);
   font-size: var(--font-secondary);
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  text-overflow: ellipsis;
 }
 .step-menu {
   align-self: center;
@@ -91,8 +86,7 @@
   justify-content: center;
   width: 24px;
   height: 40px;
-  margin: calc(-1 * var(--space-sm)) calc(-1 * var(--space-sm)) calc(-1 * var(--space-sm))
-    calc(-1 * var(--space-xs));
+  margin: 0 calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-xs));
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
@@ -135,7 +129,7 @@
 .step-grabbed .step-grip {
   cursor: grabbing;
 }
-/* 配置先の線。行の間（間 12）の中央に引き、行の位置は動かさない。 */
+/* 配置先の線。行の間（間 8）の中央に引き、行の位置は動かさない。 */
 .step-drop-before::after,
 .step-drop-after::after {
   content: "";
@@ -148,8 +142,8 @@
   pointer-events: none;
 }
 .step-drop-before::after {
-  top: -9px;
+  top: -7px;
 }
 .step-drop-after::after {
-  bottom: -9px;
+  bottom: -7px;
 }

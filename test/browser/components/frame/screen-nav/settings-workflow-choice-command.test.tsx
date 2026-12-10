@@ -72,6 +72,7 @@ function mixedView(current: MixedCurrent): WorkflowSettingView {
             label: "架空のコマンド",
             description: "架空のコマンドの説明",
             current: current.verify,
+            off: "架空の打たない値",
           },
         ],
       },
@@ -87,8 +88,12 @@ function guardGroup(): HTMLElement {
   return within(dialog()).getByRole("radiogroup", { name: "架空の選択" })
 }
 
-function radio(label: string): HTMLInputElement {
-  return within(guardGroup()).getByRole<HTMLInputElement>("radio", { name: new RegExp(label, "u") })
+function segment(label: string): HTMLElement {
+  return within(guardGroup()).getByRole("radio", { name: label })
+}
+
+function isChecked(label: string): boolean {
+  return segment(label).getAttribute("aria-checked") === "true"
 }
 
 function commandBox(): HTMLInputElement {
@@ -103,30 +108,42 @@ function bandText(): string | null {
   return typedElement(dialog().querySelector("footer"), HTMLElement, "下の帯").textContent
 }
 
+function faceText(): string {
+  return dialog().textContent ?? ""
+}
+
+/** `earlier` が `later` より文書の前にある。 */
+function precedes(earlier: string, later: string): boolean {
+  const position = within(dialog())
+    .getByText(earlier)
+    .compareDocumentPosition(within(dialog()).getByText(later))
+  return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+}
+
 describe("設定のダイアログの「ワークフロー」の面（選択とコマンド）", () => {
-  it("並び・選択・コマンドの欄を schema の順に出し、選択肢には説明を添える", async () => {
+  it("並び・選択・コマンドの欄を schema の順に出し、選択は区切りボタンで選んだ選択肢の説明だけを添える", async () => {
     renderMixed()
     await stepList()
 
-    const labels = Array.from(dialog().querySelectorAll("p, label"))
-      .map((element) => element.textContent)
-      .filter((text) => ["スキルの並び", "架空の選択", "架空のコマンド"].includes(text ?? ""))
-    expect(labels).toEqual(["スキルの並び", "架空の選択", "架空のコマンド"])
-    expect(guardGroup().textContent).toContain("アルファの説明")
-    expect(guardGroup().textContent).toContain("ベータの説明")
+    expect(precedes("スキルの並び", "架空の選択")).toBe(true)
+    expect(precedes("架空の選択", "架空のコマンド")).toBe(true)
     expect(within(guardGroup()).getAllByRole("radio")).toHaveLength(2)
-    expect(radio("架空のアルファ").checked).toBe(true)
+    expect(isChecked("架空のアルファ")).toBe(true)
+    expect(faceText()).toContain("アルファの説明")
+    expect(faceText()).not.toContain("ベータの説明")
     expect(commandBox().value).toBe("架空の検証")
   })
 
-  it("ラジオを替えてもまだ書かず、帯の「保存」が押せるようになる", async () => {
+  it("区切りボタンを替えてもまだ書かず、説明が選んだ選択肢のものに替わり、帯の「保存」が押せるようになる", async () => {
     const sent = renderMixed()
     await stepList()
     expect(isSaveDisabled()).toBe(true)
 
-    fireEvent.click(radio("架空のベータ"))
+    fireEvent.click(segment("架空のベータ"))
 
-    expect(radio("架空のベータ").checked).toBe(true)
+    expect(isChecked("架空のベータ")).toBe(true)
+    expect(faceText()).toContain("ベータの説明")
+    expect(faceText()).not.toContain("アルファの説明")
     expect(isSaveDisabled()).toBe(false)
     expect(setCommands(sent)).toEqual([])
     expect(bandText()).toBe("● 架空の選択を変えた未保存の変更 1件やめる保存")
@@ -161,7 +178,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     }))
     await stepList()
 
-    fireEvent.click(radio("架空のベータ"))
+    fireEvent.click(segment("架空のベータ"))
     fireEvent.click(bandButton("保存"))
 
     await waitFor(() => {
@@ -171,7 +188,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     })
   })
 
-  it("断られたら、その欄の下に理由を出して、選んだラジオと入力した文字を残す", async () => {
+  it("断られたら、その欄の下に理由を出して、選んだ区切りボタンと入力した文字を残す", async () => {
     renderMixed((): WorkflowSettingChange => ({
       kind: "failed",
       key: "verify",
@@ -179,12 +196,12 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     }))
     await stepList()
 
-    fireEvent.click(radio("架空のベータ"))
+    fireEvent.click(segment("架空のベータ"))
     fireEvent.change(commandBox(), { target: { value: "断られる検証" } })
     fireEvent.click(bandButton("保存"))
 
     expect(await within(dialog()).findByText("架空の断りの理由")).toBeTruthy()
-    expect(radio("架空のベータ").checked).toBe(true)
+    expect(isChecked("架空のベータ")).toBe(true)
     expect(commandBox().value).toBe("断られる検証")
     expect(isSaveDisabled()).toBe(false)
   })
@@ -193,17 +210,25 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     renderMixed()
     await stepList()
 
-    fireEvent.click(radio("架空のベータ"))
+    fireEvent.click(segment("架空のベータ"))
     fireEvent.change(commandBox(), { target: { value: "途中の検証" } })
     fireEvent.click(bandButton("やめる"))
 
-    expect(radio("架空のアルファ").checked).toBe(true)
+    expect(isChecked("架空のアルファ")).toBe(true)
     expect(commandBox().value).toBe("架空の検証")
     expect(isSaveDisabled()).toBe(true)
   })
 
+  it("コマンドの欄に常設の注は無い", async () => {
+    renderMixed()
+    await stepList()
+
+    expect(faceText()).not.toContain("空では保存できない")
+    expect(faceText()).not.toContain("無効にしたいとき")
+  })
+
   it.each([[""], ["   "]])(
-    "コマンドを %j にすると「保存」は押せず、「やめる」は押せる",
+    "コマンドを %j にすると「保存」は押せず「やめる」は押せて、欄の下に打たない値を添えた断りが出る",
     async (text) => {
       renderMixed()
       await stepList()
@@ -212,11 +237,11 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
 
       expect(isSaveDisabled()).toBe(true)
       expect(bandButton("やめる").getAttribute("aria-disabled")).toBeNull()
-      expect(dialog().textContent).toContain("空にして保存はできない")
+      expect(faceText()).toContain("空では保存できない。無効にするときは「架空の打たない値」と書く")
     },
   )
 
-  it("保存しているあいだは、コマンドの欄に入力できない", async () => {
+  it("保存しているあいだは、区切りボタンを選べず、コマンドの欄に入力できない", async () => {
     renderMixed(() => new Promise<WorkflowSettingChange>(() => undefined))
     await stepList()
 
@@ -226,6 +251,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     await waitFor(() => {
       expect(commandBox().getAttribute("aria-disabled")).toBe("true")
     })
+    expect(segment("架空のベータ").getAttribute("aria-disabled")).toBe("true")
   })
 
   it("並びと選択を両方変えて保存すると、欄ごとに1回ずつ書く", async () => {
@@ -236,7 +262,7 @@ describe("設定のダイアログの「ワークフロー」の面（選択と�
     await stepList()
 
     fireEvent.click(menuItem("架空の乙", "並びから外す"))
-    fireEvent.click(radio("架空のベータ"))
+    fireEvent.click(segment("架空のベータ"))
     expect(bandText()).toBe("● 設定を変えた未保存の変更 2件やめる保存")
     fireEvent.click(bandButton("保存"))
 

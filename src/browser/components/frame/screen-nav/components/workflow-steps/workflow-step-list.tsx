@@ -15,7 +15,8 @@ import { stepMenuItems } from "./workflow-step-menu-item-list.ts"
 const GRIP_DOTS = [0, 1, 2, 3, 4, 5] as const
 
 /**
- * 行の札の並び。左のつかむ点をポインタで押して動かすか、Space でつかんで ↑↓ で動かし Space で置く。
+ * 行の札の並び。札は1行（つかむ点・番号・名前・識別子・印・説明・「…」）で、説明は残りの幅で切る。
+ * 左のつかむ点をポインタで押して動かすか、Space でつかんで ↑↓ で動かし Space で置く。
  * つかんだ札は元の位置から浮かせ、配置先は行の間の線で見せる（行そのものは動かさない）。
  */
 export function WorkflowStepList(props: {
@@ -77,39 +78,41 @@ export function WorkflowStepList(props: {
               <span className={styles["step-number"]} aria-hidden="true">
                 {index + 1}
               </span>
-              <div className={styles["step-body"]}>
-                <p className={styles["step-name"]}>
-                  <span className={styles["step-title"]}>{step.title}</span>
-                  {step.known && <span className={sharedStyles["step-id"]}>{step.label}</span>}
-                  {!step.known && (
-                    <Text
-                      element="span"
-                      size="label"
-                      tone="state-warn"
-                      weight="inherit"
-                      className={styles["step-unknown"]}
-                    >
-                      候補に無い
-                    </Text>
-                  )}
-                  {step.moved && (
-                    <Text
-                      element="span"
-                      size="label"
-                      tone="state-warn"
-                      weight="inherit"
-                      className={styles["step-moved-mark"]}
-                    >
-                      <span aria-hidden="true">● </span>並びを変えた
-                    </Text>
-                  )}
-                </p>
-                {step.description !== "" && (
-                  <p className={styles["step-description"]} title={step.description}>
-                    {step.description}
-                  </p>
+              <p className={styles["step-body"]}>
+                <span className={styles["step-title"]}>{step.title}</span>
+                {step.known && (
+                  <span className={clsx(sharedStyles["step-id"], styles["step-list-id"])}>
+                    {step.label}
+                  </span>
                 )}
-              </div>
+                {!step.known && (
+                  <Text
+                    element="span"
+                    size="label"
+                    tone="state-warn"
+                    weight="inherit"
+                    className={styles["step-mark"]}
+                  >
+                    候補に無い
+                  </Text>
+                )}
+                {step.moved && (
+                  <Text
+                    element="span"
+                    size="label"
+                    tone="state-warn"
+                    weight="inherit"
+                    className={styles["step-mark"]}
+                  >
+                    <span aria-hidden="true">● </span>並びを変えた
+                  </Text>
+                )}
+                {step.description !== "" && (
+                  <span className={styles["step-description"]} title={step.description}>
+                    {step.description}
+                  </span>
+                )}
+              </p>
               <Menu
                 triggerLabel={`${step.title} の操作`}
                 disabled={busy}

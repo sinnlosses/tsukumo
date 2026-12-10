@@ -15,13 +15,11 @@ import {
   failureAfterSave,
   workflowDraftChange,
   workflowFieldWrites,
-  workflowRepositoryLine,
   workflowSettingRows,
   workflowUnavailableMessage,
   type FieldWrite,
   type SaveOutcome,
   type ScreenNavWorkflowSettingDraftChange,
-  type ScreenNavWorkflowSettingRepository,
   type ScreenNavWorkflowSettingRow,
   type SetFailure,
 } from "../domain/workflow-setting-row.ts"
@@ -31,7 +29,6 @@ export type {
   ScreenNavWorkflowSettingCommandRow,
   ScreenNavWorkflowSettingDraftChange,
   ScreenNavWorkflowSettingReadonlyRow,
-  ScreenNavWorkflowSettingRepository,
   ScreenNavWorkflowSettingRow,
   ScreenNavWorkflowSettingStep,
   ScreenNavWorkflowSettingStepsRow,
@@ -44,12 +41,14 @@ type ScreenNavWorkflowSetting =
   /** 欄を出せない。`message` は何が無いかの1文。 */
   | {
       readonly kind: "unavailable"
-      readonly repository: ScreenNavWorkflowSettingRepository
+      /** `.tw/config.toml` の絶対パス。 */
+      readonly configPath: string
       readonly message: string
     }
   | {
       readonly kind: "available"
-      readonly repository: ScreenNavWorkflowSettingRepository
+      /** `.tw/config.toml` の絶対パス。 */
+      readonly configPath: string
       readonly rows: readonly ScreenNavWorkflowSettingRow[]
       readonly change: ScreenNavWorkflowSettingDraftChange
       readonly onSave: () => void
@@ -114,7 +113,7 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
   if (view.kind === "unavailable") {
     return {
       kind: "unavailable",
-      repository: workflowRepositoryLine(view.repository),
+      configPath: view.repository.configPath,
       message: workflowUnavailableMessage(view),
     }
   }
@@ -123,7 +122,7 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
   const writes = workflowFieldWrites(dirtyFields, drafts, textDrafts)
   return {
     kind: "available",
-    repository: workflowRepositoryLine(view.repository),
+    configPath: view.repository.configPath,
     rows: workflowSettingRows(fields, drafts, textDrafts, failure, {
       setSteps: (key, next) => {
         setDrafts((previous) => new Map(previous).set(key, next))

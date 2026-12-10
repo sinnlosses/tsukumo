@@ -21,7 +21,7 @@ export function workflowSettingChoiceOptions(
   return field.values.map((option) => ({ ...option, selected: option.value === draft }))
 }
 
-/** `command` は空白だけでは保存できない（無効にしたいときは `なし` と書く）。 */
+/** `command` は空白だけでは保存できない。 */
 export function isWorkflowCommandSaveable(draft: string): boolean {
   return draft.trim() !== ""
 }

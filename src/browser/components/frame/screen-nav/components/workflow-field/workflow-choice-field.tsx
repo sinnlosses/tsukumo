@@ -1,10 +1,11 @@
 import type { ReactElement } from "react"
 
-import { RadioList } from "../../../../ui/radio-list/radio-list.tsx"
+import { CHOICE_ROOM } from "../../domain/choice-control.ts"
 import type { ScreenNavWorkflowSettingChoiceRow } from "../../hooks/use-workflow-setting.ts"
-import fieldStyles from "../screen-nav-settings-workflow.module.css"
-import { WorkflowFieldHead } from "./workflow-field-head.tsx"
+import { ScreenNavSettingsChoice } from "../screen-nav-settings-choice.tsx"
+import { ScreenNavSettingsRowFrame } from "../screen-nav-settings-row-frame.tsx"
 import { WorkflowFieldNotice } from "./workflow-field-notice.tsx"
+import styles from "./workflow-field.module.css"
 
 export function WorkflowChoiceField(props: {
   readonly row: ScreenNavWorkflowSettingChoiceRow
@@ -13,20 +14,29 @@ export function WorkflowChoiceField(props: {
   const { row, busy } = props
   const selected = row.options.find((option) => option.selected)
   return (
-    <div className={fieldStyles["field"]}>
-      <WorkflowFieldHead label={row.label} description={row.description} />
-      <RadioList
-        label={row.label}
-        value={selected?.value ?? ""}
-        items={row.options.map((option) => ({
-          value: option.value,
-          label: option.label,
-          description: option.description,
-        }))}
-        disabled={busy}
-        onChange={row.onSelect}
-      />
-      <WorkflowFieldNotice row={row} />
-    </div>
+    <ScreenNavSettingsRowFrame
+      label={row.label}
+      description={row.description}
+      marked={false}
+      reset={{ kind: "none" }}
+    >
+      <div className={styles["field-control"]}>
+        <ScreenNavSettingsChoice
+          id={`workflow-setting-${row.key}`}
+          ariaLabel={row.label}
+          heading={row.label}
+          labels={row.options.map((option): readonly [string, string] => [
+            option.value,
+            option.label,
+          ])}
+          value={selected?.value ?? ""}
+          room={CHOICE_ROOM.workflow.px}
+          disabled={busy}
+          selectedDescription={selected?.description ?? ""}
+          onChange={row.onSelect}
+        />
+        <WorkflowFieldNotice row={row} />
+      </div>
+    </ScreenNavSettingsRowFrame>
   )
 }
