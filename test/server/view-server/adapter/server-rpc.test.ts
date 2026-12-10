@@ -1,6 +1,6 @@
 import { createORPCClient, ORPCError } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { ViewServer } from "../../../../src/server/view-server/adapter/server.ts"
 import type { AchievementCalendar } from "../../../../src/shared/achievement/achievement-calendar.ts"
@@ -372,6 +372,31 @@ describe("startViewServer", () => {
 
       expect(response.status).toBe(413)
       expect(asked).toBe(0)
+    })
+
+    it("応答を書き終える前に client が要求を中断すると、手続きの口へ渡した signal が止まる", async () => {
+      const received = Promise.withResolvers<AbortSignal | undefined>()
+      const server = await startViewWithRpc({
+        readArchitectureMapView: (_selection, signal) => {
+          received.resolve(signal)
+          return new Promise((resolve) => {
+            signal?.addEventListener("abort", () => resolve({ kind: "absent" }), { once: true })
+          })
+        },
+      })
+      const aborter = new AbortController()
+
+      const call = rpcClientOf(server, TOKEN).architectureMap.view(
+        { kind: "level", level: 1 },
+        { signal: aborter.signal },
+      )
+      const signal = await received.promise
+      const abortedBefore = signal?.aborted
+      aborter.abort()
+
+      await expect(call).rejects.toMatchObject({ name: "AbortError" })
+      expect(abortedBefore).toBe(false)
+      await vi.waitFor(() => expect(signal?.aborted).toBe(true))
     })
   })
 })

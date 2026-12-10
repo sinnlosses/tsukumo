@@ -6,6 +6,7 @@ import type { SwallowedFailurePlace } from "../shared/diagnostic/swallowed-failu
 /**
  * `read` を包み、投げたら足跡（場所・`error.name`・`code` だけ。`message` は載せない）を1件残して `failed` を返す。
  * 投げなければ値をそのまま返し、足跡は残さない。
+ * 要求の中断（`AbortError`）は失敗ではないので、足跡を残さずに `failed` を返す。
  */
 export function foldPortFailure<Args extends readonly unknown[], Result>(
   reportFailure: (place: SwallowedFailurePlace, error: unknown) => void,
@@ -17,8 +18,14 @@ export function foldPortFailure<Args extends readonly unknown[], Result>(
     try {
       return await read(...args)
     } catch (error) {
-      reportFailure(place, error)
+      if (!isAbort(error)) {
+        reportFailure(place, error)
+      }
       return failed
     }
   }
+}
+
+function isAbort(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError"
 }

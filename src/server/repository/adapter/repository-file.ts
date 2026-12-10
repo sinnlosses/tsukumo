@@ -10,6 +10,7 @@ import {
   EMPTY_REPOSITORY_FILE_LIST,
   type RepositoryFileList,
 } from "../../../shared/repository/repository-file-list.ts"
+import { fileStampOf } from "../../adapter/lib/file-stamp.ts"
 import { runGit } from "./git.ts"
 
 /**
@@ -32,6 +33,12 @@ export async function listRepositoryFiles(
   }
   const paths = splitNulSeparated(outcome.stdout)
   return { paths: paths.slice(0, limit), omittedCount: Math.max(0, paths.length - limit) }
+}
+
+/** `git ls-files` が読む索引のファイルの刻印。索引が書き換わると変わる。git リポジトリでないときは `absent`。 */
+export async function stampRepositoryIndex(cwd: string): Promise<string> {
+  const outcome = await runGit(cwd, ["rev-parse", "--path-format=absolute", "--git-path", "index"])
+  return outcome.kind === "output" ? fileStampOf(outcome.stdout.trim()) : "absent"
 }
 
 /** NUL 区切りの出力をパスの並びにする（末尾の NUL が作る空文字は落とす）。 */

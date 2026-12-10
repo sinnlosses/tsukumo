@@ -31,6 +31,17 @@ describe("foldPortFailure", () => {
     expect(reported).toEqual([{ place: PLACE, error: failure }])
   })
 
+  it("要求の中断（AbortError）は失敗の値を返し、足跡を残さない", async () => {
+    const { reported, report } = recorder()
+
+    const read = foldPortFailure(report, PLACE, "failed", (_n: number) =>
+      Promise.reject<string>(new DOMException("中断", "AbortError")),
+    )
+
+    expect(await read(1)).toBe("failed")
+    expect(reported).toEqual([])
+  })
+
   it("投げなければ値をそのまま返し、足跡は残さない", async () => {
     const { reported, report } = recorder()
 

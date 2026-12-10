@@ -24,6 +24,7 @@ export function createRpcHandler(router: RpcRouter): RPCHandler<RpcContext> {
  * `/rpc` の要求を手続きへ渡す。
  * 照合（起動トークン・`Origin`）は手続きの前のミドルウェア（`rpcGuard`）が見るので、ここは要求を写して渡し、応答を書き戻すだけ。
  * どの手続きにも当たらなければ 404。
+ * 応答を書き終える前に接続が閉じたら、`Request` の `signal` を止めて手続きへ中断を伝える。
  *
  * `@orpc/server/node` ではなく `@orpc/server/fetch` の受け口を使い、`node:http` との橋渡しをここで書く。
  * node の受け口の型宣言が壊れた型宣言（`@orpc/interop` の compression が公開物の中から CI の絶対パスを指す）を辿り、`tsc` が型宣言の中で落ちるため（`docs/research/external-dependency.md` の表1の oRPC の行）。
@@ -41,8 +42,17 @@ export function serveRpc(
     startupToken: rpc.startupToken,
     serverOrigin: rpc.serverOrigin,
   })
+  const aborter = new AbortController()
+  response.once("close", () => {
+    if (!response.writableFinished) {
+      aborter.abort()
+    }
+  })
   rpc.rpcHandler
-    .handle(toFetchRequest(request, rpc.serverOrigin), { prefix: RPC_PATH, context })
+    .handle(toFetchRequest(request, rpc.serverOrigin, aborter.signal), {
+      prefix: RPC_PATH,
+      context,
+    })
     .then(async (result) => {
       if (!result.matched) {
         response.writeHead(404, { "content-type": "text/plain; charset=utf-8" })
@@ -66,7 +76,11 @@ export function serveRpc(
 }
 
 /** `node:http` の要求を fetch の `Request` に写す（本文は読み込まずに流れのまま渡す）。 */
-function toFetchRequest(request: IncomingMessage, serverOrigin: string): Request {
+function toFetchRequest(
+  request: IncomingMessage,
+  serverOrigin: string,
+  signal: AbortSignal,
+): Request {
   const headers = new Headers()
   for (const [name, value] of Object.entries(request.headers)) {
     for (const each of typeof value === "string" ? [value] : (value ?? [])) {
@@ -81,6 +95,7 @@ function toFetchRequest(request: IncomingMessage, serverOrigin: string): Request
     headers,
     body: hasBody ? bodyStreamOf(request) : undefined,
     duplex: "half",
+    signal,
   }
   return new Request(new URL(request.url ?? "/", serverOrigin), init)
 }

@@ -3,8 +3,8 @@
 import type { ArchitectureMapProcedurePorts } from "../server/architecture-map/adapter/architecture-map-procedure.ts"
 import { readReportMap } from "../server/architecture-map/adapter/architecture-map-report.ts"
 import {
+  createMapViewReader,
   readMapBoxes,
-  readMapView,
 } from "../server/architecture-map/adapter/architecture-map-view.ts"
 import { rememberBySourceCommit } from "../server/architecture-map/adapter/map-change-log.ts"
 import {
@@ -23,7 +23,10 @@ import {
   listRecentCommits,
   readHeadCommit,
 } from "../server/repository/adapter/recent-commit.ts"
-import { listRepositoryFiles } from "../server/repository/adapter/repository-file.ts"
+import {
+  listRepositoryFiles,
+  stampRepositoryIndex,
+} from "../server/repository/adapter/repository-file.ts"
 import type { SessionManagerOptions } from "../server/session/core/session-manager-port.ts"
 import { failureDiagnostic } from "./failure-diagnostic.ts"
 import { foldPortFailure } from "./fold-port-failure.ts"
@@ -42,9 +45,13 @@ export function wireArchitectureMap(
     const list = await listRepositoryFiles(context.cwd)
     return list.omittedCount > 0 ? [] : list.paths
   }
-  const readChangeLog = rememberBySourceCommit(() =>
-    listRecentCommits(context.cwd, changeWindowStartOf(context.now())),
-  )
+  const readView = createMapViewReader(context.cwd, {
+    listFiles,
+    stampFiles: () => stampRepositoryIndex(context.cwd),
+    readChangeLog: rememberBySourceCommit(() =>
+      listRecentCommits(context.cwd, changeWindowStartOf(context.now())),
+    ),
+  })
   const viewedPorts: MapViewedPorts = {
     readBase: () => readViewedBase(context.cwd),
     writeBase: (commit) => writeViewedBase(context.cwd, commit),
@@ -65,7 +72,7 @@ export function wireArchitectureMap(
         reportFailure,
         { feature: "architecture-map", place: "read-view" },
         { kind: "unreadable", reason: "read-failed" },
-        (selection) => readMapView(context.cwd, selection, listFiles, readChangeLog),
+        readView,
       ),
       readArchitectureMapBoxes: foldPortFailure(
         reportFailure,

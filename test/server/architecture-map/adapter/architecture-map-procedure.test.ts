@@ -8,8 +8,8 @@ import { RPCLink } from "@orpc/client/fetch"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import {
+  createMapViewReader,
   readMapBoxes,
-  readMapView,
 } from "../../../../src/server/architecture-map/adapter/architecture-map-view.ts"
 import {
   type MapViewedPorts,
@@ -51,13 +51,12 @@ async function clientOverRealPort(
   counted = false,
 ): Promise<RpcClient> {
   const server = await startView(noCharacterAsset, noPromptImage, {
-    readArchitectureMapView: (selection) =>
-      readMapView(
-        cwd,
-        selection,
-        () => Promise.resolve(files),
-        () => Promise.resolve(counted ? { kind: "read", commits } : { kind: "uncounted" }),
-      ),
+    readArchitectureMapView: createMapViewReader(cwd, {
+      listFiles: () => Promise.resolve(files),
+      stampFiles: () => Promise.resolve("index"),
+      readChangeLog: () =>
+        Promise.resolve(counted ? { kind: "read", commits } : { kind: "uncounted" }),
+    }),
     readArchitectureMapBoxes: () => readMapBoxes(cwd),
   })
   const url = new URL(`${viewOrigin(server)}${RPC_PATH}`)
