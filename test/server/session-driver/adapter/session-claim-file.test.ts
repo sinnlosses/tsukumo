@@ -34,6 +34,14 @@ function putClaim(pid: number, content: unknown, name = `${String(pid)}.json`): 
   return path
 }
 
+/** 誰も握っていない錠前のファイルを手で置く（持ち主が落ちたあとの形）。 */
+function putLock(pid: number): string {
+  mkdirSync(place().dir, { recursive: true })
+  const path = join(place().dir, `${String(pid)}.lock`)
+  writeFileSync(path, "")
+  return path
+}
+
 /** 起こしてすぐ終わったプロセスの pid（もう生きていない）。 */
 async function endedPid(): Promise<number> {
   return Number(
@@ -72,18 +80,20 @@ describe("createSessionClaimFile", () => {
 })
 
 describe("readOccupiedSessionIds", () => {
-  it("生きているほかのプロセスの占有ファイルを使用中にする", async () => {
+  it("錠前の無い旧い形の占有ファイルは、そのプロセスが生きていれば使用中にする", async () => {
     putClaim(process.pid, { pid: process.pid, sessionIds: ["session-a"] })
 
     expect(await readOccupiedSessionIds(place())).toEqual(["session-a"])
   })
 
-  it("もういないプロセスの占有ファイルは使用中にせず、ファイルを消す", async () => {
+  it("もういないプロセスの占有ファイルは使用中にせず、占有ファイルと錠前を消す", async () => {
     const pid = await endedPid()
     const path = putClaim(pid, { pid, sessionIds: ["session-a"] })
+    const lockPath = putLock(pid)
 
     expect(await readOccupiedSessionIds(place())).toEqual([])
     expect(existsSync(path)).toBe(false)
+    expect(existsSync(lockPath)).toBe(false)
   })
 
   it("別の利用者のプロセス（pid 1）の占有ファイルは生きている占有として使用中にし、ファイルも消さない", async () => {
@@ -103,5 +113,34 @@ describe("readOccupiedSessionIds", () => {
 
   it("保存先が無ければ空", async () => {
     expect(await readOccupiedSessionIds(place())).toEqual([])
+  })
+})
+
+describe.runIf(process.platform === "darwin")("占有ファイルの錠前", () => {
+  it("PID が tsukumo でないプロセスに使い回された占有ファイルは、使用中にせず、占有ファイルと錠前を消す", async () => {
+    const path = putClaim(process.pid, { pid: process.pid, sessionIds: ["session-a"] })
+    const lockPath = putLock(process.pid)
+
+    expect(await readOccupiedSessionIds(place())).toEqual([])
+    expect(existsSync(path)).toBe(false)
+    expect(existsSync(lockPath)).toBe(false)
+  })
+
+  it("持ち主が錠前を握る占有ファイルは使用中にし、持ち主が空にすると錠前も消える", async () => {
+    const failures: unknown[] = []
+    const owner = createSessionClaimFile({
+      place: { dir: place().dir, ownPid: process.pid },
+      reportFailure: (e) => failures.push(e),
+    })
+    const lockPath = join(place().dir, `${String(process.pid)}.lock`)
+
+    owner.write([checkedSessionId("session-a")])
+    expect(existsSync(lockPath)).toBe(true)
+    expect(await readOccupiedSessionIds(place())).toEqual(["session-a"])
+
+    owner.write([])
+    expect(await readOccupiedSessionIds(place())).toEqual([])
+    expect(existsSync(lockPath)).toBe(false)
+    expect(failures).toEqual([])
   })
 })
