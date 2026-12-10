@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
+import {
+  EDGE_FONT_SIZE,
+  LABEL_FONT_SIZE,
+  NOTE_FONT_SIZE,
+} from "../../../../../src/browser/features/report/domain/graph-fold-figure.ts"
 import { graphFoldDrawingOf } from "../../../../../src/browser/features/report/domain/graph-fold-html.ts"
+import { textWidth } from "../../../../../src/browser/features/report/domain/graph-fold-text.ts"
 import { graphFoldFigure } from "../../../../../src/browser/features/report/domain/graph-fold.ts"
 
 const LONG = [
@@ -28,6 +34,24 @@ const LONG = [
   "直し <- 判定: 違反あり",
   "検査 <- 直し: 呼び直す",
   "入口 <- 関所: 呼び直させる",
+].join("\n")
+
+const IDENTIFIERS = [
+  "[Server]",
+  "configSchemaSchema | .optional().catch(undefined)",
+  "sectionsOf | WorkflowSettingSectionHeading",
+  "foldConfig | available.sections",
+  "[]",
+  "[Browser]",
+  "useWorkflowSetting | view.sections.flatMap((section) => section.fields)",
+  "isWorkflowFieldInUse | textDrafts.get(key)",
+  "ScreenNavSettingsWorkflowFace",
+  "[]",
+  "configSchemaSchema -> sectionsOf: validatedEntries",
+  "sectionsOf -> foldConfig: WorkflowSettingSection[]",
+  "foldConfig -> useWorkflowSetting: oRPC workflowSetting.read",
+  "useWorkflowSetting -> isWorkflowFieldInUse",
+  "isWorkflowFieldInUse -> ScreenNavSettingsWorkflowFace: folded | rows",
 ].join("\n")
 
 type Rect = {
@@ -76,6 +100,33 @@ describe("graphFoldFigure", () => {
     expect(figure?.width ?? Infinity).toBeLessThanOrEqual(1000)
     for (const box of figure?.boxes ?? []) {
       expect(box.x + box.width).toBeLessThanOrEqual(1000)
+    }
+  })
+
+  it("空白の無い長い識別子でも、ノードの字は箱の内側に、エッジの札は viewBox の内側に収まる", () => {
+    const figure = graphFoldFigure(IDENTIFIERS)
+
+    expect(figure).toBeDefined()
+    for (const box of figure?.boxes ?? []) {
+      for (const line of box.lines) {
+        expect(textWidth(line, LABEL_FONT_SIZE)).toBeLessThanOrEqual(box.width)
+      }
+      for (const line of box.notes) {
+        expect(textWidth(line, NOTE_FONT_SIZE)).toBeLessThanOrEqual(box.width)
+      }
+    }
+    for (const path of figure?.paths ?? []) {
+      for (const line of path.label) {
+        const width = textWidth(line, EDGE_FONT_SIZE)
+        const left =
+          path.labelAnchor === "start"
+            ? path.labelX
+            : path.labelAnchor === "end"
+              ? path.labelX - width
+              : path.labelX - width / 2
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(left + width).toBeLessThanOrEqual(figure?.width ?? 0)
+      }
     }
   })
 

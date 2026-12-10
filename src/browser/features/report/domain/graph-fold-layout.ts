@@ -1,6 +1,7 @@
 // 折り返し配置の座標を、1行の数を1つ決めて組む。主経路を蛇行の行に並べ、上の段・行のあいだの通り道・図の左の外側にエッジを回す。
 
 import type { GraphSourceEdge, GraphSourceReading } from "../../../../shared/report/graph-source.ts"
+import { withLabelRoom } from "./graph-fold-label-room.ts"
 import {
   EDGE_FONT_SIZE,
   EDGE_LINE_HEIGHT,
@@ -201,13 +202,13 @@ export function laidOut(
     }
   })
 
-  return {
+  return withLabelRoom({
     width,
     height,
     boxes,
     paths: [...straight, ...sidePaths, ...routedPaths],
     frames: framesOf(reading, boxes, slots),
-  }
+  })
 }
 
 /** 行の先頭のノード（上の行から折り返して入る列）。 */
