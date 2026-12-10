@@ -5,10 +5,15 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import type { ReportImageSource } from "../../../../shared/report/report-image-markdown.ts"
+import {
+  type ReportImageSource,
+  reportImageProps,
+} from "../../../../shared/report/report-image-markdown.ts"
+import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import type { ImageZoomItem } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
-import { InlineCodeText } from "../markdown.tsx"
+import { ImageGalleryContext, InlineCodeText, zoomableImageSrc } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { PictureImage } from "./picture-leaf.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
@@ -26,18 +31,31 @@ export function ShotsLeaf(props: {
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
       <div className={styles["shots"]}>
-        <div role="list" className={styles["shots-grid"]}>
-          {part.items.map((shot, index) => (
-            <ShotItem
-              key={`${String(index)}:${shot.label}`}
-              shot={shot}
-              imageSource={imageSource}
-            />
-          ))}
-        </div>
+        <ImageGalleryContext value={galleryOf(part.items, imageSource)}>
+          <div role="list" className={styles["shots-grid"]}>
+            {part.items.map((shot, index) => (
+              <ShotItem
+                key={`${String(index)}:${shot.label}`}
+                shot={shot}
+                imageSource={imageSource}
+              />
+            ))}
+          </div>
+        </ImageGalleryContext>
       </div>
     </FoldedLeafFrame>
   )
+}
+
+/** 拡大した場面を ← → で送る並び。出せない場面は並びに入れない。 */
+function galleryOf(
+  shots: readonly Shot[],
+  imageSource: ReportImageSource,
+): readonly ImageZoomItem[] {
+  return shots.flatMap((shot) => {
+    const src = zoomableImageSrc(reportImageProps(imageSource, shot.path).src)
+    return src === undefined ? [] : [{ src, alt: plainInline(shot.label) }]
+  })
 }
 
 function ShotItem(props: {

@@ -22,7 +22,11 @@ import {
   REPORT_IMAGE_PATH_PREFIX,
 } from "../../../../shared/report/report-image.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
-import { ImageZoom, type ImageZoomFallback } from "../../../components/ui/image-zoom/image-zoom.tsx"
+import {
+  ImageZoom,
+  type ImageZoomFallback,
+  type ImageZoomItem,
+} from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { Slider } from "../../../components/ui/slider/slider.tsx"
 import { sessionTokenUrl } from "../../../domain/session-token-url.ts"
 import type { ChangedRegion } from "../domain/changed-region.ts"
@@ -110,6 +114,19 @@ type SwapZoom = {
 }
 
 type OwnZoom = { readonly kind: "closed" } | { readonly kind: "open"; readonly alt: string }
+
+/**
+ * 画像を並べる部品が、中の画像の拡大を ← → で送る並びとして渡すもの。
+ * 外では空で、拡大は画像ごと。並びの `src` は {@link zoomableImageSrc} で作る（押した画像を `src` で引き当てる）。
+ */
+export const ImageGalleryContext = createContext<readonly ImageZoomItem[]>([])
+
+/** 拡大して見せられる画像の `src`（起動トークン付き）。棚の経路でなければ札になる画像なので `undefined`。 */
+export function zoomableImageSrc(src?: string): string | undefined {
+  return src?.startsWith(REPORT_IMAGE_PATH_PREFIX) === true
+    ? sessionTokenUrl(src, window.location.href)
+    : undefined
+}
 
 /** 見比べの包みの中の画像がどちらの側か。`by-alt` は包みの側が言わない画像で、`alt` から決める。 */
 export const SwapSideContext = createContext<SwapSide | "by-alt">("by-alt")
@@ -323,10 +340,12 @@ export function ReportImage(props: ReportImageProps): ReactElement {
   const { reportMissing, reportImage, reportSize, reportLoaded, detected, zoom } =
     use(CompareSwapContext)
   const sideScope = use(SwapSideContext)
+  const gallery = use(ImageGalleryContext)
   const captionRow = useCaptionRow()
   const imageRef = useRef<HTMLImageElement>(null)
   const alt = props.alt ?? ""
   const side = sideScope === "by-alt" ? sideOfAlt(alt) : sideScope
+  const src = failed ? undefined : zoomableImageSrc(props.src)
 
   function openZoom(): void {
     if (zoom.kind === "swap") {
@@ -336,7 +355,7 @@ export function ReportImage(props: ReportImageProps): ReactElement {
     }
   }
 
-  if (failed || typeof props.src !== "string" || !props.src.startsWith(REPORT_IMAGE_PATH_PREFIX)) {
+  if (src === undefined) {
     const pending = props.pending === true
     const text = CARD_TEXT[pending ? "pending" : "missing"]
     return (
@@ -358,7 +377,6 @@ export function ReportImage(props: ReportImageProps): ReactElement {
       </span>
     )
   }
-  const src = sessionTokenUrl(props.src, window.location.href)
   const ownRegion = parseImageRegion(props["data-change-region"])
   const detectedRegion =
     side === "after" && detected.kind === "region" ? detected.region : undefined
@@ -414,6 +432,7 @@ export function ReportImage(props: ReportImageProps): ReactElement {
           alt={ownZoom.alt}
           size="width"
           fallback={NO_FALLBACK}
+          gallery={gallery}
           onClose={() => setOwnZoom({ kind: "closed" })}
         />
       )}

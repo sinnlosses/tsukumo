@@ -1,6 +1,6 @@
 /* 画面に収めた大きさより小さく見せる。`--image-zoom-fit` は収めた大きさ（原寸と器の小さいほう）に対する割合（1 で収めた大きさ）。
    器に対する割合だけで縮めると、原寸が器より小さい絵は見た目が変わらないまま割合だけが下がる。
-   原寸が読めるまでは器だけで縮める。 */
+   原寸（絵ごとの `--image-zoom-natural-*`）が読めるまでは器だけで縮める。 */
 .image-zoom [data-lightbox-page-media] img {
   max-width: min(
     calc(var(--image-zoom-fit, 1) * 100%),
@@ -10,6 +10,22 @@
     calc(var(--image-zoom-fit, 1) * 100%),
     calc(var(--image-zoom-fit, 1) * var(--image-zoom-natural-height, 100vh))
   );
+}
+
+/* 幅に合わせる絵は、原寸が器より小さくても原寸の2倍までは引き伸ばして器に収める。
+   幅を器の幅・器の高さに縦横比を掛けた幅・原寸の2倍の最小にし、高さは縦横比に任せる。 */
+.fill [data-lightbox-page-media] {
+  container-type: size;
+}
+
+.fill [data-lightbox-page-media] img[data-image-zoom-measured] {
+  width: calc(
+    var(--image-zoom-fit, 1) *
+      min(100cqw, 100cqh * var(--image-zoom-ratio), 2 * var(--image-zoom-natural-width))
+  );
+  height: auto;
+  max-width: none;
+  max-height: none;
 }
 
 /* `Lightbox` は拡大・移動を img の inline の style とアニメーションで書くので、`!important` でしか隠せない。 */

@@ -28,6 +28,8 @@ const MIN_FIT = 0.3
 
 const LIGHTBOX_IMAGE = "[data-lightbox-page-media] img"
 
+const CURRENT_IMAGE = `[data-current] ${LIGHTBOX_IMAGE}`
+
 // ホイールの量 1 あたりの変化。トラックパッドのピンチ 1 回（量の合計がおよそ 100）で半分ほどになる。
 const FIT_SENSITIVITY = 0.007
 
@@ -45,7 +47,10 @@ type ImageZoomProps = {
   /** 拡大して見せる原寸（data URL か、原寸を配る経路の URL）。 */
   readonly src: string
   readonly alt: string
-  /** 呼ぶ側の意図（原寸・控えめ・幅に合わせる）。大きさは `Lightbox` の拡大に任せ、見た目には使わない。 */
+  /**
+   * 呼ぶ側の意図（原寸・控えめ・幅に合わせる）。
+   * `width` だけは原寸より小さい絵も原寸の2倍まで引き伸ばして器に収め、ほかは原寸が上限。
+   */
   readonly size: "original" | "modest" | "width"
   /** `src` が読めなかったときに代わりに出すもの。 */
   readonly fallback: ImageZoomFallback
@@ -53,13 +58,18 @@ type ImageZoomProps = {
   readonly onClose: () => void
   /** 絵の下の帯に出すもの（操作など）。代わりの絵を出している間は、代わりの1行が優先する。 */
   readonly caption?: ReactNode
+  /**
+   * ← → で送れる絵の並び。`src` が並びにあり2枚以上のときだけ送れ、`src` の絵から開く。
+   * 並びの絵には代わりの絵を出さない。
+   */
+  readonly gallery?: readonly ImageZoomItem[]
 }
+
+/** 並びの絵1枚。`alt` は絵の下の帯にも出す。 */
+export type ImageZoomItem = { readonly src: string; readonly alt: string }
 
 /** 2本指を置いたときの間隔と割合。指が2本でなくなるまで持つ。 */
 type PinchStart = { readonly distance: number; readonly fit: number }
-
-/** 絵の原寸（CSS px）。 */
-type NaturalSize = { readonly width: number; readonly height: number }
 
 /** 開いた状態で組み立てられる部品。閉じるときは呼び出し側がこの部品ごと外す。 */
 export function ImageZoom(props: ImageZoomProps): ReactElement {
@@ -80,14 +90,19 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
   const [dialog, setDialog] = useState<HTMLDialogElement>()
   // 収めた大きさ（原寸と器の小さいほう）に対する割合。開くたびに組み立て直すので、開き直せば 1 に戻る。
   const [fit, setFit] = useState(1)
-  const [natural, setNatural] = useState<NaturalSize>()
+  const galleryIndex = props.gallery?.findIndex((item) => item.src === props.src) ?? -1
+  const gallery =
+    props.gallery !== undefined && props.gallery.length > 1 && galleryIndex >= 0
+      ? props.gallery
+      : undefined
+  const [index, setIndex] = useState(Math.max(0, galleryIndex))
 
   useExternalSync(() => {
     if (dialog === undefined) {
       return
     }
-    // load は泡立たないので capture で受ける。代わりの絵に替わったときも届く。
-    const read = (): void => setNatural(lightboxNaturalSize(dialog))
+    // load は泡立たないので capture で受ける。代わりの絵に替わったときも、並びの隣の絵が読めたときも届く。
+    const read = (): void => markNaturalSizes(dialog)
     read()
     dialog.addEventListener("load", read, { capture: true })
     return () => {
@@ -193,24 +208,31 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
   return (
     <Lightbox
       ref={(element) => setDialog(element ?? undefined)}
-      className={clsx(styles["image-zoom"], veiled && styles.veiled)}
-      style={{
-        "--image-zoom-fit": String(fit),
-        "--image-zoom-natural-width":
-          natural === undefined ? undefined : `${String(natural.width)}px`,
-        "--image-zoom-natural-height":
-          natural === undefined ? undefined : `${String(natural.height)}px`,
-      }}
+      className={clsx(
+        styles["image-zoom"],
+        props.size === "width" && styles["fill"],
+        veiled && styles.veiled,
+      )}
+      style={{ "--image-zoom-fit": String(fit) }}
       isOpen={true}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
           props.onClose()
         }
       }}
-      media={{
-        src: substitute?.src ?? props.src,
-        alt: props.alt,
-        caption: substitute?.note ?? props.caption,
+      media={
+        gallery !== undefined
+          ? gallery.map((item) => ({ src: item.src, alt: item.alt, caption: item.alt }))
+          : {
+              src: substitute?.src ?? props.src,
+              alt: props.alt,
+              caption: substitute?.note ?? props.caption,
+            }
+      }
+      index={gallery === undefined ? undefined : index}
+      onIndexChange={(next) => {
+        setIndex(next)
+        setFit(1)
       }}
       hasZoom={true}
       aria-label={HEADING}
@@ -228,18 +250,23 @@ function isLightboxZoomed(dialog: HTMLDialogElement): boolean {
 }
 
 function finishLightboxAnimations(dialog: HTMLDialogElement): void {
-  for (const animation of dialog.querySelector(LIGHTBOX_IMAGE)?.getAnimations() ?? []) {
+  for (const animation of dialog.querySelector(CURRENT_IMAGE)?.getAnimations() ?? []) {
     animation.finish()
   }
 }
 
-// 読めていない絵と大きさを持たない svg は、ブラウザが原寸を 0 で返す。
-function lightboxNaturalSize(dialog: HTMLDialogElement): NaturalSize | undefined {
-  const image = dialog.querySelector<HTMLImageElement>(LIGHTBOX_IMAGE)
-  if (image === null || image.naturalWidth === 0 || image.naturalHeight === 0) {
-    return undefined
+// 並びの隣の絵は送る途中に原寸の違う絵と並んで見えるので、原寸は絵ごとに持たせる。
+// 読めていない絵と大きさを持たない svg は、ブラウザが原寸を 0 で返すので印を付けない（器だけで収める）。
+function markNaturalSizes(dialog: HTMLDialogElement): void {
+  for (const image of dialog.querySelectorAll<HTMLImageElement>(LIGHTBOX_IMAGE)) {
+    if (image.naturalWidth === 0 || image.naturalHeight === 0) {
+      continue
+    }
+    image.style.setProperty("--image-zoom-natural-width", `${String(image.naturalWidth)}px`)
+    image.style.setProperty("--image-zoom-natural-height", `${String(image.naturalHeight)}px`)
+    image.style.setProperty("--image-zoom-ratio", String(image.naturalWidth / image.naturalHeight))
+    image.dataset["imageZoomMeasured"] = ""
   }
-  return { width: image.naturalWidth, height: image.naturalHeight }
 }
 
 /** 指がちょうど2本のときの間隔。 */

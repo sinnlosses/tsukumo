@@ -42,9 +42,11 @@ import { CodeSpan } from "./renderer/report-code.tsx"
 import { ReportFold } from "./renderer/report-fold.tsx"
 import {
   CompareSwap,
+  ImageGalleryContext,
   ReportImage,
   type SwapSettings,
   SwapSideContext,
+  zoomableImageSrc,
 } from "./renderer/report-image.tsx"
 import notationStyles from "./renderer/report-notation.module.css"
 
@@ -276,7 +278,14 @@ export function filesClassName(name: ReportFileMarkName): string | undefined {
 
 export { ZoomableSvgFigure }
 
-export { CompareSwap, ReportImage, type SwapSettings, SwapSideContext }
+export {
+  CompareSwap,
+  ImageGalleryContext,
+  ReportImage,
+  type SwapSettings,
+  SwapSideContext,
+  zoomableImageSrc,
+}
 
 export { CaptionedFigure, FigureCaptionScope, useCaptionedScope, useCaptionRow }
 

@@ -1,10 +1,11 @@
-import { cleanup, within } from "@testing-library/react"
+import { cleanup, fireEvent, within } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 import type { ReportImageSource } from "../../../../../src/shared/report/report-image-markdown.ts"
 import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
+import { typedElement } from "../../../../typed-element.ts"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -88,5 +89,25 @@ describe("ShotsLeaf", () => {
     const caption = number.parentElement ?? number
     expect(caption.textContent).toBe("図2架空の画面の3場面")
     expect(items.at(-1)?.compareDocumentPosition(caption)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it("場面を押すと、その場面から開いた拡大を → で次の場面へ送れる", () => {
+    const { items } = drawn()
+
+    fireEvent.click(
+      within(items[1] ?? document.body).getByRole("button", { name: "この画像を拡大" }),
+    )
+    const dialog = typedElement(
+      document.querySelector("dialog[aria-label='画像の拡大']"),
+      HTMLDialogElement,
+      "拡大の面",
+    )
+    const current = (): string | null | undefined =>
+      dialog.querySelector("[data-current] img")?.getAttribute("alt")
+    expect(current()).toBe("架空の長い名前")
+
+    fireEvent.keyDown(dialog, { key: "ArrowRight" })
+
+    expect(current()).toBe("架空の狭い幅")
   })
 })
