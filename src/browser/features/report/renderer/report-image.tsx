@@ -25,7 +25,7 @@ import { Button } from "../../../components/ui/button/button.tsx"
 import {
   ImageZoom,
   type ImageZoomFallback,
-  type ImageZoomItem,
+  type ImageZoomGallery,
 } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { Slider } from "../../../components/ui/slider/slider.tsx"
 import { sessionTokenUrl } from "../../../domain/session-token-url.ts"
@@ -116,10 +116,10 @@ type SwapZoom = {
 type OwnZoom = { readonly kind: "closed" } | { readonly kind: "open"; readonly alt: string }
 
 /**
- * 画像を並べる部品が、中の画像の拡大を ← → で送る並びとして渡すもの。
- * 外では空で、拡大は画像ごと。並びの `src` は {@link zoomableImageSrc} で作る（押した画像を `src` で引き当てる）。
+ * 画像を並べる部品が、中の画像ごとに渡す拡大の並び（← → で送る）と、その画像の並びの中の番号。
+ * 並べる部品の外と並びに入らない画像では空の並びで、拡大はその画像だけ。並びの `src` は {@link zoomableImageSrc} で作る。
  */
-export const ImageGalleryContext = createContext<readonly ImageZoomItem[]>([])
+export const ImageGalleryContext = createContext<ImageZoomGallery>({ items: [], start: 0 })
 
 /** 拡大して見せられる画像の `src`（起動トークン付き）。棚の経路でなければ札になる画像なので `undefined`。 */
 export function zoomableImageSrc(src?: string): string | undefined {

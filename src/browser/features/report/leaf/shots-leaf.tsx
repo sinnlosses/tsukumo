@@ -11,7 +11,7 @@ import {
 } from "../../../../shared/report/report-image-markdown.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
-import type { ImageZoomItem } from "../../../components/ui/image-zoom/image-zoom.tsx"
+import type { ImageZoomGallery } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
 import { ImageGalleryContext, InlineCodeText, zoomableImageSrc } from "../markdown.tsx"
 import styles from "./leaf.module.css"
@@ -28,45 +28,56 @@ export function ShotsLeaf(props: {
   readonly imageSource: ReportImageSource
 }): ReactElement {
   const { part, value, imageSource } = props
+  const galleries = galleriesOf(part.items, imageSource)
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
       <div className={styles["shots"]}>
-        <ImageGalleryContext value={galleryOf(part.items, imageSource)}>
-          <div role="list" className={styles["shots-grid"]}>
-            {part.items.map((shot, index) => (
-              <ShotItem
-                key={`${String(index)}:${shot.label}`}
-                shot={shot}
-                imageSource={imageSource}
-              />
-            ))}
-          </div>
-        </ImageGalleryContext>
+        <div role="list" className={styles["shots-grid"]}>
+          {part.items.map((shot, index) => (
+            <ShotItem
+              key={`${String(index)}:${shot.label}`}
+              shot={shot}
+              imageSource={imageSource}
+              gallery={galleries.get(index)}
+            />
+          ))}
+        </div>
       </div>
     </FoldedLeafFrame>
   )
 }
 
-/** 拡大した場面を ← → で送る並び。出せない場面は並びに入れない。 */
-function galleryOf(
+/**
+ * 場面の番号ごとの、拡大した場面を ← → で送る並びと、その場面の並びの中の番号。
+ * 出せない場面は並びに入れず、番号も持たない。
+ */
+function galleriesOf(
   shots: readonly Shot[],
   imageSource: ReportImageSource,
-): readonly ImageZoomItem[] {
-  return shots.flatMap((shot) => {
+): ReadonlyMap<number, ImageZoomGallery> {
+  const zoomable = shots.flatMap((shot, index) => {
     const src = zoomableImageSrc(reportImageProps(imageSource, shot.path).src)
-    return src === undefined ? [] : [{ src, alt: plainInline(shot.label) }]
+    return src === undefined ? [] : [{ index, item: { src, alt: plainInline(shot.label) } }]
   })
+  const items = zoomable.map(({ item }) => item)
+  return new Map(zoomable.map(({ index }, start) => [index, { items, start }]))
 }
 
 function ShotItem(props: {
   readonly shot: Shot
   readonly imageSource: ReportImageSource
+  readonly gallery?: ImageZoomGallery
 }): ReactElement {
   const { shot } = props
+  const picture = <PictureImage imageSource={props.imageSource} path={shot.path} alt={shot.label} />
   return (
     <div role="listitem" className={styles["shots-item"]}>
       <div className={styles["shots-thumb"]}>
-        <PictureImage imageSource={props.imageSource} path={shot.path} alt={shot.label} />
+        {props.gallery === undefined ? (
+          picture
+        ) : (
+          <ImageGalleryContext value={props.gallery}>{picture}</ImageGalleryContext>
+        )}
       </div>
       <div className={styles["shots-label"]}>
         <StatusSymbol status={shot.status} />

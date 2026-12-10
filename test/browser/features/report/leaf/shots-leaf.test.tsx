@@ -30,20 +30,32 @@ const SHELVED: ReportImageSource = {
   unshelved: [],
 }
 
-function drawn() {
+function drawn(items: ShotsPart["items"] = [...ITEMS], source: ReportImageSource = SHELVED) {
   const part: ShotsPart = {
     id: "sh",
     component: "Shots",
     title: "架空の画面の3場面",
-    items: [...ITEMS],
+    items,
     fold: "",
     aside: "",
   }
-  const { container } = renderDirectLeaf(part, SHELVED, {
+  const { container } = renderDirectLeaf(part, source, {
     ...PLAIN_LEAF_VALUE,
     captionNumber: { kind: "figure", ordinal: 2 },
   })
   return { container, items: within(container).getAllByRole("listitem") }
+}
+
+function openZoomOf(item?: HTMLElement) {
+  fireEvent.click(within(item ?? document.body).getByRole("button", { name: "この画像を拡大" }))
+  const dialog = typedElement(
+    document.querySelector("dialog[aria-label='画像の拡大']"),
+    HTMLDialogElement,
+    "拡大の面",
+  )
+  const current = (): string | null | undefined =>
+    dialog.querySelector("[data-current] img")?.getAttribute("alt")
+  return { dialog, current }
 }
 
 describe("ShotsLeaf", () => {
@@ -94,20 +106,27 @@ describe("ShotsLeaf", () => {
   it("場面を押すと、その場面から開いた拡大を → で次の場面へ送れる", () => {
     const { items } = drawn()
 
-    fireEvent.click(
-      within(items[1] ?? document.body).getByRole("button", { name: "この画像を拡大" }),
-    )
-    const dialog = typedElement(
-      document.querySelector("dialog[aria-label='画像の拡大']"),
-      HTMLDialogElement,
-      "拡大の面",
-    )
-    const current = (): string | null | undefined =>
-      dialog.querySelector("[data-current] img")?.getAttribute("alt")
+    const { dialog, current } = openZoomOf(items[1])
     expect(current()).toBe("架空の長い名前")
 
     fireEvent.keyDown(dialog, { key: "ArrowRight" })
 
     expect(current()).toBe("架空の狭い幅")
+  })
+
+  it("同じ画像を指す場面が2つあっても、押した場面から拡大が開く", () => {
+    const shared = "/tmp/架空の絞り込み.png"
+    const unshelved = "/tmp/架空の出せない画面.png"
+    const { items } = drawn(
+      [
+        { path: shared, label: "架空の絞り込み", width: 1400, status: "ok" },
+        { path: unshelved, label: "架空の出せない画面", width: 1400, status: "ok" },
+        { path: "/tmp/架空の一覧.png", label: "架空の一覧", width: 1400, status: "ok" },
+        { path: shared, label: "架空のキー操作", width: 1400, status: "ok" },
+      ],
+      { kind: "shelved", toolUseId: "toolu_1", sizes: [], unshelved: [unshelved] },
+    )
+
+    expect(openZoomOf(items[3]).current()).toBe("架空のキー操作")
   })
 })

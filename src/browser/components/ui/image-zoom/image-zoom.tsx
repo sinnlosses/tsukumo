@@ -59,14 +59,20 @@ type ImageZoomProps = {
   /** 絵の下の帯に出すもの（操作など）。代わりの絵を出している間は、代わりの1行が優先する。 */
   readonly caption?: ReactNode
   /**
-   * ← → で送れる絵の並び。`src` が並びにあり2枚以上のときだけ送れ、`src` の絵から開く。
+   * ← → で送れる絵の並び。2枚以上のときだけ送れる。
    * 並びの絵には代わりの絵を出さない。
    */
-  readonly gallery?: readonly ImageZoomItem[]
+  readonly gallery?: ImageZoomGallery
 }
 
 /** 並びの絵1枚。`alt` は絵の下の帯にも出す。 */
-export type ImageZoomItem = { readonly src: string; readonly alt: string }
+type ImageZoomItem = { readonly src: string; readonly alt: string }
+
+/** ← → で送れる絵の並びと、開く絵の `items` の中の番号。 */
+export type ImageZoomGallery = {
+  readonly items: readonly ImageZoomItem[]
+  readonly start: number
+}
 
 /** 2本指を置いたときの間隔と割合。指が2本でなくなるまで持つ。 */
 type PinchStart = { readonly distance: number; readonly fit: number }
@@ -90,12 +96,9 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
   const [dialog, setDialog] = useState<HTMLDialogElement>()
   // 収めた大きさ（原寸と器の小さいほう）に対する割合。開くたびに組み立て直すので、開き直せば 1 に戻る。
   const [fit, setFit] = useState(1)
-  const galleryIndex = props.gallery?.findIndex((item) => item.src === props.src) ?? -1
   const gallery =
-    props.gallery !== undefined && props.gallery.length > 1 && galleryIndex >= 0
-      ? props.gallery
-      : undefined
-  const [index, setIndex] = useState(Math.max(0, galleryIndex))
+    props.gallery !== undefined && props.gallery.items.length > 1 ? props.gallery : undefined
+  const [index, setIndex] = useState(gallery?.start ?? 0)
 
   useExternalSync(() => {
     if (dialog === undefined) {
@@ -222,7 +225,7 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
       }}
       media={
         gallery !== undefined
-          ? gallery.map((item) => ({ src: item.src, alt: item.alt, caption: item.alt }))
+          ? gallery.items.map((item) => ({ src: item.src, alt: item.alt, caption: item.alt }))
           : {
               src: substitute?.src ?? props.src,
               alt: props.alt,
