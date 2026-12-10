@@ -6,8 +6,11 @@ import type {
   WorkflowSettingChange,
   WorkflowSettingChoiceField,
   WorkflowSettingCommandField,
+  WorkflowSettingCondition,
   WorkflowSettingField,
   WorkflowSettingReadonlyField,
+  WorkflowSettingSection,
+  WorkflowSettingSectionHeading,
   WorkflowSettingStepsField,
   WorkflowSettingView,
 } from "../../../../../shared/workflow-setting/workflow-setting.ts"
@@ -50,11 +53,36 @@ type ScreenNavWorkflowSettingRowBase = {
   readonly notice: ScreenNavWorkflowSettingNotice
 }
 
+/** 欄が全部読み取り専用の設定のセクションは `values` で、名前と値の一覧で描く。 */
+export type ScreenNavWorkflowSettingSection =
+  | {
+      readonly layout: "rows"
+      readonly heading: WorkflowSettingSectionHeading
+      readonly rows: readonly ScreenNavWorkflowSettingRow[]
+    }
+  | {
+      readonly layout: "values"
+      readonly heading: WorkflowSettingSectionHeading
+      readonly rows: readonly ScreenNavWorkflowSettingReadonlyRow[]
+    }
+
 export type ScreenNavWorkflowSettingRow =
   | ScreenNavWorkflowSettingStepsRow
   | ScreenNavWorkflowSettingChoiceRow
   | ScreenNavWorkflowSettingCommandRow
   | ScreenNavWorkflowSettingReadonlyRow
+  | ScreenNavWorkflowSettingFoldedRow
+
+/** 使う条件を満たさない欄。操作を持たず、下書きか今の値を1行で見せる。下書きは畳んでも残り、保存で書く。 */
+export type ScreenNavWorkflowSettingFoldedRow = ScreenNavWorkflowSettingRowBase & {
+  readonly kind: "folded"
+  /** 並びはフェーズの名前を「 → 」でつなぐ。 */
+  readonly summary: string
+  /** 「<条件の欄の名前>が「<選択肢の名前>」のときだけ使う」の1文。 */
+  readonly condition: string
+  /** 下書きが今の値と違う。 */
+  readonly changed: boolean
+}
 
 /** 画面から書けない欄。操作も下書きも断りの理由も持たず、`current` は1行の文字列。 */
 export type ScreenNavWorkflowSettingReadonlyRow = {
@@ -128,35 +156,37 @@ const REORDERED_TEXT = "並びを変えた"
 const SEVERAL_CHANGED_TEXT = "設定を変えた"
 const EMPTY_COMMAND_HINT = "空では保存できない"
 
-export function workflowSettingRows(
-  fields: readonly WorkflowSettingField[],
+export function workflowSettingSections(
+  sections: readonly WorkflowSettingSection[],
   drafts: StepsDrafts,
   textDrafts: TextDrafts,
   failure: SetFailure,
   setters: DraftSetters,
-): readonly ScreenNavWorkflowSettingRow[] {
-  return fields.map((field): ScreenNavWorkflowSettingRow => {
-    if (field.kind === "readonly") {
-      return readonlyRow(field)
+): readonly ScreenNavWorkflowSettingSection[] {
+  const choices = new Map(
+    sections
+      .flatMap((section) => section.fields)
+      .filter((field) => field.kind === "choice")
+      .map((field) => [field.key, field] as const),
+  )
+  const choiceValues = new Map(
+    Array.from(
+      choices.values(),
+      (field) => [field.key, textDrafts.get(field.key) ?? field.current] as const,
+    ),
+  )
+  const rowOf = (field: WorkflowSettingField): ScreenNavWorkflowSettingRow => {
+    const { when } = field
+    if (when !== undefined && !isWorkflowFieldInUse(field, choiceValues)) {
+      return foldedRow(field, conditionSentence(when, choices), drafts, textDrafts, failure)
     }
-    const notice: ScreenNavWorkflowSettingNotice =
-      failure.kind === "shown" && failure.key === field.key
-        ? { kind: "shown", text: failure.message }
-        : { kind: "none" }
-    switch (field.kind) {
-      case "steps":
-        return stepsRow(field, drafts.get(field.key) ?? field.current, notice, (next) => {
-          setters.setSteps(field.key, next)
-        })
-      case "choice":
-        return choiceRow(field, textDrafts.get(field.key) ?? field.current, notice, (next) => {
-          setters.setText(field.key, next)
-        })
-      case "command":
-        return commandRow(field, textDrafts.get(field.key) ?? field.current, notice, (next) => {
-          setters.setText(field.key, next)
-        })
+    return fieldRow(field, drafts, textDrafts, failure, setters)
+  }
+  return sections.map(({ heading, fields }): ScreenNavWorkflowSettingSection => {
+    if (fields.every((field) => field.kind === "readonly")) {
+      return { layout: "values", heading, rows: fields.map(readonlyRow) }
     }
+    return { layout: "rows", heading, rows: fields.map(rowOf) }
   })
 }
 
@@ -271,6 +301,110 @@ function isDirty(
   }
   const draft = textDrafts.get(field.key)
   return draft !== undefined && draft !== field.current
+}
+
+/** 条件の欄が選択の欄に無ければ、使う側に倒す。 */
+function isWorkflowFieldInUse(
+  field: WorkflowSettingField,
+  choiceValues: ReadonlyMap<string, string>,
+): boolean {
+  if (field.when === undefined) {
+    return true
+  }
+  const value = choiceValues.get(field.when.key)
+  return value === undefined || field.when.values.includes(value)
+}
+
+function conditionSentence(
+  when: WorkflowSettingCondition,
+  choices: ReadonlyMap<string, WorkflowSettingChoiceField>,
+): string {
+  const choice = choices.get(when.key)
+  const values = when.values.map(
+    (value) => choice?.values.find((option) => option.value === value)?.label ?? value,
+  )
+  return `${choice?.label ?? when.key}が「${values.join("・")}」のときだけ使う`
+}
+
+function foldedRow(
+  field: WorkflowSettingField,
+  condition: string,
+  drafts: StepsDrafts,
+  textDrafts: TextDrafts,
+  failure: SetFailure,
+): ScreenNavWorkflowSettingFoldedRow {
+  return {
+    kind: "folded",
+    key: field.key,
+    label: field.label,
+    description: field.description,
+    notice: noticeOf(field, failure),
+    summary: foldedSummary(field, drafts, textDrafts),
+    condition,
+    changed: isDirty(field, drafts, textDrafts),
+  }
+}
+
+function foldedSummary(
+  field: WorkflowSettingField,
+  drafts: StepsDrafts,
+  textDrafts: TextDrafts,
+): string {
+  switch (field.kind) {
+    case "steps": {
+      const { items } = workflowSettingSteps({
+        ...field,
+        current: drafts.get(field.key) ?? field.current,
+      })
+      return items.map((item) => item.title).join(" → ")
+    }
+    case "choice": {
+      const draft = textDrafts.get(field.key) ?? field.current
+      return (
+        workflowSettingChoiceOptions(field, draft).find((option) => option.selected)?.label ?? draft
+      )
+    }
+    case "command":
+      return textDrafts.get(field.key) ?? field.current
+    case "readonly":
+      return field.current
+  }
+}
+
+function fieldRow(
+  field: WorkflowSettingField,
+  drafts: StepsDrafts,
+  textDrafts: TextDrafts,
+  failure: SetFailure,
+  setters: DraftSetters,
+): ScreenNavWorkflowSettingRow {
+  if (field.kind === "readonly") {
+    return readonlyRow(field)
+  }
+  const notice = noticeOf(field, failure)
+  switch (field.kind) {
+    case "steps":
+      return stepsRow(field, drafts.get(field.key) ?? field.current, notice, (next) => {
+        setters.setSteps(field.key, next)
+      })
+    case "choice":
+      return choiceRow(field, textDrafts.get(field.key) ?? field.current, notice, (next) => {
+        setters.setText(field.key, next)
+      })
+    case "command":
+      return commandRow(field, textDrafts.get(field.key) ?? field.current, notice, (next) => {
+        setters.setText(field.key, next)
+      })
+  }
+}
+
+function noticeOf(
+  field: WorkflowSettingField,
+  failure: SetFailure,
+): ScreenNavWorkflowSettingNotice {
+  return failure.kind === "shown" && failure.key === field.key
+    ? { kind: "shown", text: failure.message }
+    : { kind: "none" }
 }
 
 function readonlyRow(field: WorkflowSettingReadonlyField): ScreenNavWorkflowSettingReadonlyRow {

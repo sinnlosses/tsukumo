@@ -15,12 +15,12 @@ import {
   failureAfterSave,
   workflowDraftChange,
   workflowFieldWrites,
-  workflowSettingRows,
+  workflowSettingSections,
   workflowUnavailableMessage,
   type FieldWrite,
   type SaveOutcome,
   type ScreenNavWorkflowSettingDraftChange,
-  type ScreenNavWorkflowSettingRow,
+  type ScreenNavWorkflowSettingSection,
   type SetFailure,
 } from "../domain/workflow-setting-row.ts"
 
@@ -28,8 +28,10 @@ export type {
   ScreenNavWorkflowSettingChoiceRow,
   ScreenNavWorkflowSettingCommandRow,
   ScreenNavWorkflowSettingDraftChange,
+  ScreenNavWorkflowSettingFoldedRow,
   ScreenNavWorkflowSettingReadonlyRow,
   ScreenNavWorkflowSettingRow,
+  ScreenNavWorkflowSettingSection,
   ScreenNavWorkflowSettingStep,
   ScreenNavWorkflowSettingStepsRow,
 } from "../domain/workflow-setting-row.ts"
@@ -49,7 +51,7 @@ type ScreenNavWorkflowSetting =
       readonly kind: "available"
       /** `.tw/config.toml` の絶対パス。 */
       readonly configPath: string
-      readonly rows: readonly ScreenNavWorkflowSettingRow[]
+      readonly sections: readonly ScreenNavWorkflowSettingSection[]
       readonly change: ScreenNavWorkflowSettingDraftChange
       readonly onSave: () => void
       /** 書いて、書けたかを返す。 */
@@ -123,7 +125,7 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
   return {
     kind: "available",
     configPath: view.repository.configPath,
-    rows: workflowSettingRows(fields, drafts, textDrafts, failure, {
+    sections: workflowSettingSections(view.sections, drafts, textDrafts, failure, {
       setSteps: (key, next) => {
         setDrafts((previous) => new Map(previous).set(key, next))
       },

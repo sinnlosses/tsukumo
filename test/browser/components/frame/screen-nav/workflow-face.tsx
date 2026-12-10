@@ -97,6 +97,81 @@ export function stepsView(current: readonly string[], candidates = 3): WorkflowS
   }
 }
 
+export type GroupedCurrent = {
+  readonly flow: "script" | "pstack"
+  readonly steps: readonly string[]
+}
+
+/** 群を持つ tw の形。並びは流れが `script` のときだけ使い、最後の群は読み取り専用だけ。 */
+export function groupedView(current: GroupedCurrent): WorkflowSettingView {
+  return {
+    kind: "available",
+    repository: REPOSITORY,
+    sections: [
+      {
+        heading: { kind: "shown", label: "架空の進め方", note: "架空の進め方の注" },
+        fields: [
+          {
+            kind: "choice",
+            key: "flow",
+            label: "架空の流れ",
+            description: "架空の流れの説明",
+            values: [
+              { value: "script", label: "架空のスクリプト", description: "" },
+              { value: "pstack", label: "架空の別の流れ", description: "" },
+            ],
+            current: current.flow,
+          },
+          {
+            kind: "steps",
+            key: "steps",
+            label: "スキルの並び",
+            description: "架空の並びの説明",
+            values: [
+              { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
+              { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
+              { value: "架空:丙", label: "丙", title: "架空の丙", description: "" },
+            ],
+            current: current.steps,
+            when: { key: "flow", values: ["script"] },
+          },
+        ],
+      },
+      {
+        heading: { kind: "shown", label: "架空の検査", note: "架空の検査の注" },
+        fields: [
+          {
+            kind: "command",
+            key: "verify",
+            label: "架空のコマンド",
+            description: "架空のコマンドの説明",
+            current: "架空の検証",
+          },
+        ],
+      },
+      {
+        heading: { kind: "shown", label: "架空の固定値" },
+        fields: [
+          {
+            kind: "readonly",
+            key: "tracker",
+            label: "架空の同期先",
+            description: "架空の同期先の説明",
+            current: "架空の値",
+          },
+          {
+            kind: "readonly",
+            key: "base_branch",
+            label: "架空の主ブランチ",
+            description: "架空の主ブランチの説明",
+            current: "架空の枝",
+          },
+        ],
+      },
+    ],
+  }
+}
+
 export function dialog(): HTMLElement {
   return screen.getByRole("dialog", { name: "設定" })
 }

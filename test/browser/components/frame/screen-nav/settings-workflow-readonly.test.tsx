@@ -7,6 +7,7 @@ import { rpcOutput } from "../../../rpc-fetch-stub.ts"
 import {
   bandButton,
   dialog,
+  groupedView,
   menuItem,
   REPOSITORY,
   renderWorkflowFace,
@@ -17,6 +18,7 @@ import {
 
 // 設定のダイアログの「ワークフロー」の面の、読み取り専用（`readonly`）の欄。
 // 入力を置かず、名前・説明・値だけを schema の順に描き、下書きや帯の数に入れない。
+// 欄が全部読み取り専用の設定のセクションは、名前と値の一覧にする。
 
 afterEach(tearDownWorkflowFace)
 
@@ -122,6 +124,75 @@ describe("設定のダイアログの「ワークフロー」の面（読み取�
         "steps",
       ])
     })
+  })
+
+  it("欄が全部読み取り専用の群は、名前と値の対を欄の数だけ一覧に並べ、入力も操作も置かない", async () => {
+    renderWorkflowFace(() => rpcOutput(groupedView({ flow: "script", steps: ["架空:甲"] })))
+    await stepList()
+
+    const fixed = within(dialog()).getByRole("group", { name: "架空の固定値" })
+
+    expect(
+      within(fixed)
+        .getAllByRole("term")
+        .map((term) => term.textContent),
+    ).toEqual(["架空の同期先", "架空の主ブランチ"])
+    expect(
+      within(fixed)
+        .getAllByRole("definition")
+        .map((value) => value.textContent),
+    ).toEqual(["架空の値架空の同期先の説明", "架空の枝架空の主ブランチの説明"])
+    expect(fixed.querySelector("input, textarea, button")).toBeNull()
+  })
+
+  it("一覧にするかは欄の種類だけで決め、種類の混ざる設定のセクションの読み取り専用は行のまま描く", async () => {
+    renderWorkflowFace(() =>
+      rpcOutput({
+        kind: "available",
+        repository: REPOSITORY,
+        sections: [
+          {
+            heading: { kind: "none" },
+            fields: [
+              {
+                kind: "command",
+                key: "verify",
+                label: "架空のコマンド",
+                description: "",
+                current: "架空の検証",
+              },
+              {
+                kind: "readonly",
+                key: "tracker",
+                label: "架空の固定",
+                description: "",
+                current: "架空の固定値",
+              },
+            ],
+          },
+          {
+            heading: { kind: "shown", label: "架空の見出し" },
+            fields: [
+              {
+                kind: "readonly",
+                key: "架空の鍵",
+                label: "架空の名前",
+                description: "",
+                current: "架空の中身",
+              },
+            ],
+          },
+        ],
+      } satisfies WorkflowSettingView),
+    )
+    await within(dialog()).findByText("架空の中身")
+
+    expect(
+      within(dialog())
+        .getAllByRole("term")
+        .map((term) => term.textContent),
+    ).toEqual(["架空の名前"])
+    expect(readonlyField("架空の固定").textContent).toContain("架空の固定値")
   })
 
   it("読み取り専用の欄だけの面でも、保存の帯は押せない", async () => {

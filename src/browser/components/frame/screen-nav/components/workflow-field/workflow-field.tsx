@@ -4,6 +4,7 @@ import type { ScreenNavWorkflowSettingRow } from "../../hooks/use-workflow-setti
 import { WorkflowStepsField } from "../workflow-steps/workflow-steps-field.tsx"
 import { WorkflowChoiceField } from "./workflow-choice-field.tsx"
 import { WorkflowCommandField } from "./workflow-command-field.tsx"
+import { WorkflowFoldedField } from "./workflow-folded-field.tsx"
 import { WorkflowReadonlyField } from "./workflow-readonly-field.tsx"
 
 export function WorkflowField(props: {
@@ -20,5 +21,7 @@ export function WorkflowField(props: {
       return <WorkflowCommandField row={row} busy={busy} />
     case "readonly":
       return <WorkflowReadonlyField row={row} />
+    case "folded":
+      return <WorkflowFoldedField row={row} />
   }
 }

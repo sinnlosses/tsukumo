@@ -132,7 +132,7 @@
 
 ### 畳んだ行
 
-- **英語識別子（予定）**: `ScreenNavWorkflowSettingFoldedRow`（行の種類は `folded`）
+- **英語識別子**: `ScreenNavWorkflowSettingFoldedRow`（行の種類は `folded`）
 - **定義**: **使う条件**を満たさない欄の描き方。名前・説明・今の値か下書きの1行・使う条件の1文を出し、操作を出さない
 - **注記**: 畳むのは見せ方だけで、畳んだ欄の下書きも捨てずに保存で書く（`docs/architecture/adr/0124-settings-face-groups-and-field-conditions.md` 論点 2）
 - **避ける言い方**: 隠した欄（消えずに1行で見える）、無効な欄

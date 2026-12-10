@@ -1,0 +1,39 @@
+/* 欄が全部読み取り専用の設定のセクション。名前の列と、値の後ろに説明を薄く置く対を1行ずつ並べる。 */
+.value-list {
+  margin: 0;
+}
+.value-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--inline-control);
+  padding: var(--stack-block) var(--inline-control);
+  border-bottom: 1px solid var(--rule-quiet);
+}
+.value-row:last-child {
+  border-bottom: none;
+}
+.value-name {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--font-secondary);
+  overflow-wrap: anywhere;
+}
+.value-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--inline-control);
+  min-width: 0;
+  margin: 0;
+}
+.value {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  overflow-wrap: anywhere;
+}
+.value-description {
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
+}
