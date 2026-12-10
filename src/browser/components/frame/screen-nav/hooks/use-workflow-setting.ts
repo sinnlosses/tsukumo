@@ -118,12 +118,13 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
       message: workflowUnavailableMessage(view),
     }
   }
-  const dirtyFields = dirtyWorkflowFields(view.fields, drafts, textDrafts)
+  const fields = view.sections.flatMap((section) => section.fields)
+  const dirtyFields = dirtyWorkflowFields(fields, drafts, textDrafts)
   const writes = workflowFieldWrites(dirtyFields, drafts, textDrafts)
   return {
     kind: "available",
     repository: workflowRepositoryLine(view.repository),
-    rows: workflowSettingRows(view.fields, drafts, textDrafts, failure, {
+    rows: workflowSettingRows(fields, drafts, textDrafts, failure, {
       setSteps: (key, next) => {
         setDrafts((previous) => new Map(previous).set(key, next))
       },

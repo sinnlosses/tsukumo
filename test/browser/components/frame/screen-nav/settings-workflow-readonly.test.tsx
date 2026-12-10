@@ -23,38 +23,43 @@ afterEach(tearDownWorkflowFace)
 const VIEW: WorkflowSettingView = {
   kind: "available",
   repository: REPOSITORY,
-  fields: [
+  sections: [
     {
-      kind: "steps",
-      key: "steps",
-      label: "スキルの並び",
-      description: "架空の並びの説明",
-      values: [
-        { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
-        { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
+      heading: { kind: "none" },
+      fields: [
+        {
+          kind: "steps",
+          key: "steps",
+          label: "スキルの並び",
+          description: "架空の並びの説明",
+          values: [
+            { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
+            { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
+          ],
+          current: ["架空:甲", "架空:乙"],
+        },
+        {
+          kind: "readonly",
+          key: "tracker",
+          label: "架空の固定",
+          description: "架空の固定の説明",
+          current: "架空の固定値",
+        },
+        {
+          kind: "command",
+          key: "verify",
+          label: "架空のコマンド",
+          description: "架空のコマンドの説明",
+          current: "架空の検証",
+        },
+        {
+          kind: "readonly",
+          key: "project",
+          label: "架空の未設定",
+          description: "",
+          current: "-",
+        },
       ],
-      current: ["架空:甲", "架空:乙"],
-    },
-    {
-      kind: "readonly",
-      key: "tracker",
-      label: "架空の固定",
-      description: "架空の固定の説明",
-      current: "架空の固定値",
-    },
-    {
-      kind: "command",
-      key: "verify",
-      label: "架空のコマンド",
-      description: "架空のコマンドの説明",
-      current: "架空の検証",
-    },
-    {
-      kind: "readonly",
-      key: "project",
-      label: "架空の未設定",
-      description: "",
-      current: "-",
     },
   ],
 }
@@ -124,13 +129,18 @@ describe("設定のダイアログの「ワークフロー」の面（読み取�
       rpcOutput({
         kind: "available",
         repository: REPOSITORY,
-        fields: [
+        sections: [
           {
-            kind: "readonly",
-            key: "tracker",
-            label: "架空の固定",
-            description: "架空の固定の説明",
-            current: "架空の固定値",
+            heading: { kind: "none" },
+            fields: [
+              {
+                kind: "readonly",
+                key: "tracker",
+                label: "架空の固定",
+                description: "架空の固定の説明",
+                current: "架空の固定値",
+              },
+            ],
           },
         ],
       } satisfies WorkflowSettingView),

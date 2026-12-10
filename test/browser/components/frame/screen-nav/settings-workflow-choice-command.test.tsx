@@ -40,35 +40,40 @@ function mixedView(current: MixedCurrent): WorkflowSettingView {
   return {
     kind: "available",
     repository: REPOSITORY,
-    fields: [
+    sections: [
       {
-        kind: "steps",
-        key: "steps",
-        label: "スキルの並び",
-        description: "架空の並びの説明",
-        values: [
-          { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
-          { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
+        heading: { kind: "none" },
+        fields: [
+          {
+            kind: "steps",
+            key: "steps",
+            label: "スキルの並び",
+            description: "架空の並びの説明",
+            values: [
+              { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
+              { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
+            ],
+            current: current.steps,
+          },
+          {
+            kind: "choice",
+            key: "guard",
+            label: "架空の選択",
+            description: "架空の選択の説明",
+            values: [
+              { value: "alpha", label: "架空のアルファ", description: "アルファの説明" },
+              { value: "beta", label: "架空のベータ", description: "ベータの説明" },
+            ],
+            current: current.guard,
+          },
+          {
+            kind: "command",
+            key: "verify",
+            label: "架空のコマンド",
+            description: "架空のコマンドの説明",
+            current: current.verify,
+          },
         ],
-        current: current.steps,
-      },
-      {
-        kind: "choice",
-        key: "guard",
-        label: "架空の選択",
-        description: "架空の選択の説明",
-        values: [
-          { value: "alpha", label: "架空のアルファ", description: "アルファの説明" },
-          { value: "beta", label: "架空のベータ", description: "ベータの説明" },
-        ],
-        current: current.guard,
-      },
-      {
-        kind: "command",
-        key: "verify",
-        label: "架空のコマンド",
-        description: "架空のコマンドの説明",
-        current: current.verify,
       },
     ],
   }

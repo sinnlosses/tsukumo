@@ -11,6 +11,12 @@ export type WorkflowSettingRepository = {
   readonly configPath: string
 }
 
+/** 欄 `key`（選択の欄）の値が `values` のどれかのときだけ、その欄を使う。 */
+export type WorkflowSettingCondition = {
+  readonly key: string
+  readonly values: readonly string[]
+}
+
 /** 並びに置ける候補1つ。 */
 export type WorkflowSettingChoice = {
   readonly value: string
@@ -31,6 +37,7 @@ export type WorkflowSettingStepsField = {
   readonly description: string
   readonly values: readonly WorkflowSettingChoice[]
   readonly current: readonly string[]
+  readonly when?: WorkflowSettingCondition
 }
 
 /** 選択肢1つ。 */
@@ -48,15 +55,18 @@ export type WorkflowSettingChoiceField = {
   readonly description: string
   readonly values: readonly WorkflowSettingOptionValue[]
   readonly current: string
+  readonly when?: WorkflowSettingCondition
 }
 
-/** コマンド1行を書く欄。`current` は書いてある値か既定。 */
+/** コマンド1行を書く欄。`current` は書いてある値か既定。`off` はこのコマンドを打たないことを表す値。 */
 export type WorkflowSettingCommandField = {
   readonly kind: "command"
   readonly key: string
   readonly label: string
   readonly description: string
   readonly current: string
+  readonly when?: WorkflowSettingCondition
+  readonly off?: string
 }
 
 /** 画面から書けない欄。`current` は `tw config --json` の値を1行の文字列にしたもの。 */
@@ -66,6 +76,7 @@ export type WorkflowSettingReadonlyField = {
   readonly label: string
   readonly description: string
   readonly current: string
+  readonly when?: WorkflowSettingCondition
 }
 
 /** tsukumo が読む欄1つ。 */
@@ -74,6 +85,16 @@ export type WorkflowSettingField =
   | WorkflowSettingChoiceField
   | WorkflowSettingCommandField
   | WorkflowSettingReadonlyField
+
+export type WorkflowSettingSectionHeading =
+  | { readonly kind: "none" }
+  | { readonly kind: "shown"; readonly label: string; readonly note?: string }
+
+/** 面に描く単位。`fields` は1つ以上で、`tw config --schema` の `keys` の順。 */
+export type WorkflowSettingSection = {
+  readonly heading: WorkflowSettingSectionHeading
+  readonly fields: readonly WorkflowSettingField[]
+}
 
 /** 欄を出せないわけ。 */
 export type WorkflowSettingUnavailableReason =
@@ -90,7 +111,7 @@ export type WorkflowSettingView =
   | {
       readonly kind: "available"
       readonly repository: WorkflowSettingRepository
-      readonly fields: readonly WorkflowSettingField[]
+      readonly sections: readonly WorkflowSettingSection[]
     }
   | {
       readonly kind: "unavailable"
@@ -110,6 +131,8 @@ export type WorkflowSettingChange =
 
 const repositorySchema = z.object({ worktreeName: z.string(), configPath: z.string() })
 
+const conditionSchema = z.object({ key: z.string(), values: z.array(z.string()).readonly() })
+
 const fieldSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("steps"),
@@ -127,6 +150,7 @@ const fieldSchema = z.discriminatedUnion("kind", [
       )
       .readonly(),
     current: z.array(z.string()).readonly(),
+    when: conditionSchema.optional(),
   }),
   z.object({
     kind: z.literal("choice"),
@@ -137,6 +161,7 @@ const fieldSchema = z.discriminatedUnion("kind", [
       .array(z.object({ value: z.string(), label: z.string(), description: z.string() }))
       .readonly(),
     current: z.string(),
+    when: conditionSchema.optional(),
   }),
   z.object({
     kind: z.literal("command"),
@@ -144,6 +169,8 @@ const fieldSchema = z.discriminatedUnion("kind", [
     label: z.string(),
     description: z.string(),
     current: z.string(),
+    when: conditionSchema.optional(),
+    off: z.string().optional(),
   }),
   z.object({
     kind: z.literal("readonly"),
@@ -151,15 +178,24 @@ const fieldSchema = z.discriminatedUnion("kind", [
     label: z.string(),
     description: z.string(),
     current: z.string(),
+    when: conditionSchema.optional(),
   }),
 ])
+
+const sectionSchema = z.object({
+  heading: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("none") }),
+    z.object({ kind: z.literal("shown"), label: z.string(), note: z.string().optional() }),
+  ]),
+  fields: z.array(fieldSchema).readonly(),
+})
 
 /** 配る形そのもの。 */
 export const workflowSettingViewSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("available"),
     repository: repositorySchema,
-    fields: z.array(fieldSchema).readonly(),
+    sections: z.array(sectionSchema).readonly(),
   }),
   z.object({
     kind: z.literal("unavailable"),

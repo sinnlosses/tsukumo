@@ -75,18 +75,23 @@ export function stepsView(current: readonly string[], candidates = 3): WorkflowS
   return {
     kind: "available",
     repository: REPOSITORY,
-    fields: [
+    sections: [
       {
-        kind: "steps",
-        key: "steps",
-        label: "スキルの並び",
-        description: "架空の並びの説明",
-        values: [
-          { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
-          { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
-          { value: "架空:丙", label: "丙", title: "架空の丙", description: "" },
-        ].slice(0, candidates),
-        current,
+        heading: { kind: "none" },
+        fields: [
+          {
+            kind: "steps",
+            key: "steps",
+            label: "スキルの並び",
+            description: "架空の並びの説明",
+            values: [
+              { value: "架空:甲", label: "甲", title: "架空の甲", description: "" },
+              { value: "架空:乙", label: "乙", title: "架空の乙", description: "" },
+              { value: "架空:丙", label: "丙", title: "架空の丙", description: "" },
+            ].slice(0, candidates),
+            current,
+          },
+        ],
       },
     ],
   }

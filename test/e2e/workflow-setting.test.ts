@@ -137,7 +137,7 @@ async function openWorkflowFace(
         json: {
           kind: "available",
           repository: { worktreeName: "架空の作業ツリー", configPath: "/架空/.tw/config.toml" },
-          fields,
+          sections: [{ heading: { kind: "none" }, fields }],
         },
       }),
     }),

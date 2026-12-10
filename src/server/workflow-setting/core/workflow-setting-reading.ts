@@ -1,6 +1,7 @@
 // ワークフローの設定コマンド（`tw config --schema`・`tw config --json`・`tw config set`）の出力を、画面に見せる形へ畳む。
 // 欄の名前・値の語彙・既定は schema が言うものだけを使い、ここには書かない。
 
+import { uniqueBy } from "remeda"
 import { z } from "zod"
 
 import { parseJsonWith } from "../../../shared/utils/parse-json.ts"
@@ -10,6 +11,7 @@ import {
   type WorkflowSettingChange,
   type WorkflowSettingField,
   type WorkflowSettingRepository,
+  type WorkflowSettingSection,
   type WorkflowSettingUnavailableReason,
   type WorkflowSettingView,
 } from "../../../shared/workflow-setting/workflow-setting.ts"
@@ -53,6 +55,14 @@ const configOutputSchema = z.object({
   keys: z.array(z.object({ key: z.string(), value: z.unknown() })),
 })
 
+const conditionSchema = z.object({ key: z.string(), values: z.array(z.string()) })
+
+// 見せ方の属性（`groups`・`group`・`when`・`off`）は、形が違えば無いものとして読み、面ごと読めなくはしない。
+const presentationShape = {
+  group: z.string().optional().catch(undefined),
+  when: conditionSchema.optional().catch(undefined),
+}
+
 const stepsEntrySchema = z.object({
   key: z.string(),
   label: z.string(),
@@ -68,6 +78,7 @@ const stepsEntrySchema = z.object({
       description: z.string(),
     }),
   ),
+  ...presentationShape,
 })
 
 const choiceEntrySchema = z.object({
@@ -77,6 +88,7 @@ const choiceEntrySchema = z.object({
   kind: z.literal("choice"),
   default: z.string(),
   values: z.array(z.object({ value: z.string(), label: z.string(), description: z.string() })),
+  ...presentationShape,
 })
 
 const commandEntrySchema = z.object({
@@ -85,6 +97,9 @@ const commandEntrySchema = z.object({
   description: z.string(),
   kind: z.literal("command"),
   default: z.string(),
+  ...presentationShape,
+  // 空の文字列は `tw config set` が受けないので、打たない値になれない。
+  off: z.string().min(1).optional().catch(undefined),
 })
 
 const readonlyEntrySchema = z.object({
@@ -92,6 +107,7 @@ const readonlyEntrySchema = z.object({
   label: z.string(),
   description: z.string(),
   kind: z.literal("readonly"),
+  ...presentationShape,
 })
 
 const READABLE_KINDS: readonly string[] = ["steps", "choice", "command", "readonly"]
@@ -107,9 +123,15 @@ const otherKindEntrySchema = z
   .object({ kind: z.string().refine((kind) => !READABLE_KINDS.includes(kind)) })
   .transform(() => undefined)
 
+const groupSchema = z.object({ id: z.string(), label: z.string(), note: z.string().optional() })
+
+type SchemaGroup = z.infer<typeof groupSchema>
+
+// `when` はここで1度だけ確かめ、ここを出た schema の `when` はどれも使える条件。
 const configSchemaSchema = z
   .object({
     schema: z.literal(2),
+    groups: z.array(groupSchema).optional().catch(undefined),
     keys: z.array(
       z.union([
         stepsEntrySchema,
@@ -120,10 +142,13 @@ const configSchemaSchema = z
       ]),
     ),
   })
-  .transform((parsed) => ({
-    schema: parsed.schema,
-    keys: parsed.keys.filter((entry): entry is SchemaEntry => entry !== undefined),
-  }))
+  .transform((parsed) => {
+    const keys = parsed.keys.filter((entry): entry is SchemaEntry => entry !== undefined)
+    return {
+      groups: parsed.groups ?? [],
+      keys: keys.map((entry) => withCheckedCondition(entry, keys)),
+    }
+  })
 
 const entriesOutputSchema = z.object({ entries: workflowEntriesSchema })
 
@@ -184,6 +209,22 @@ function parseConfigSchema(
   return parseJsonWith(configSchemaSchema, outcome.stdout)
 }
 
+// 指す先の `when` は確かめる前の値で見る。自分を指す条件と鎖になった条件は、これで外れる。
+function withCheckedCondition(entry: SchemaEntry, entries: readonly SchemaEntry[]): SchemaEntry {
+  const { when } = entry
+  if (when === undefined) {
+    return entry
+  }
+  const target = entries.find((other) => other.key === when.key)
+  const values =
+    target?.kind === "choice" && target.when === undefined
+      ? when.values.filter((value) => target.values.some((choice) => choice.value === value))
+      : []
+  return values.length === 0
+    ? { ...entry, when: undefined }
+    : { ...entry, when: { key: when.key, values } }
+}
+
 function stepsOf(raw: unknown, fallback: readonly string[]): readonly string[] {
   const parsed = z.array(z.string()).safeParse(raw)
   return parsed.success ? parsed.data : fallback
@@ -221,12 +262,48 @@ function foldConfig(
   return {
     kind: "available",
     repository: repositoryOf(place, config.config),
-    fields: schema.keys.map((entry) => fieldOf(entry, values.get(entry.key))),
+    sections: sectionsOf(
+      schema.groups,
+      schema.keys.map((entry) => ({
+        group: entry.group,
+        field: fieldOf(entry, values.get(entry.key)),
+      })),
+    ),
   }
 }
 
+function sectionsOf(
+  groups: readonly SchemaGroup[],
+  entries: readonly { readonly group?: string; readonly field: WorkflowSettingField }[],
+): readonly WorkflowSettingSection[] {
+  const tableGroups = uniqueBy(groups, (group) => group.id)
+  const ids = new Set(tableGroups.map((group) => group.id))
+  const sections: readonly WorkflowSettingSection[] = [
+    {
+      heading: { kind: "none" },
+      fields: entries
+        .filter((entry) => entry.group === undefined || !ids.has(entry.group))
+        .map((entry) => entry.field),
+    },
+    ...tableGroups.map((group) => ({
+      heading: {
+        kind: "shown" as const,
+        label: group.label,
+        ...(group.note === undefined ? {} : { note: group.note }),
+      },
+      fields: entries.filter((entry) => entry.group === group.id).map((entry) => entry.field),
+    })),
+  ]
+  return sections.filter((section) => section.fields.length > 0)
+}
+
 function fieldOf(entry: SchemaEntry, raw: unknown): WorkflowSettingField {
-  const head = { key: entry.key, label: entry.label, description: entry.description }
+  const head = {
+    key: entry.key,
+    label: entry.label,
+    description: entry.description,
+    ...(entry.when === undefined ? {} : { when: entry.when }),
+  }
   switch (entry.kind) {
     case "steps":
       return {
@@ -248,7 +325,12 @@ function fieldOf(entry: SchemaEntry, raw: unknown): WorkflowSettingField {
         current: textOf(raw, entry.default),
       }
     case "command":
-      return { kind: "command", ...head, current: textOf(raw, entry.default) }
+      return {
+        kind: "command",
+        ...head,
+        current: textOf(raw, entry.default),
+        ...(entry.off === undefined ? {} : { off: entry.off }),
+      }
     case "readonly":
       return { kind: "readonly", ...head, current: displayOf(raw) }
   }

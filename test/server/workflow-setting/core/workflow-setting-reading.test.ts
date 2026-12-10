@@ -8,6 +8,10 @@ import {
   type TwOutcome,
   type WorkflowSettingPlace,
 } from "../../../../src/server/workflow-setting/core/workflow-setting-reading.ts"
+import type {
+  WorkflowSettingField,
+  WorkflowSettingView,
+} from "../../../../src/shared/workflow-setting/workflow-setting.ts"
 
 const PLACE: WorkflowSettingPlace = {
   worktreeName: "架空の作業ツリー",
@@ -75,6 +79,57 @@ const ENTRIES_JSON = JSON.stringify({
 
 function ran(exitCode: number, stdout: string, stderr = ""): TwOutcome {
   return { kind: "ran", exitCode, stdout, stderr }
+}
+
+function fieldsOf(view: WorkflowSettingView): readonly WorkflowSettingField[] {
+  return view.kind === "available" ? view.sections.flatMap((section) => section.fields) : []
+}
+
+/** セクションごとの見出しの名前（見出しが無ければ空）と、欄の key の並び。 */
+function outlineOf(view: WorkflowSettingView): readonly (readonly [string, readonly string[]])[] {
+  return view.kind === "available"
+    ? view.sections.map((section) => [
+        section.heading.kind === "shown" ? section.heading.label : "",
+        section.fields.map((field) => field.key),
+      ])
+    : []
+}
+
+function readonlyEntry(key: string, presentation: object = {}): object {
+  return { key, label: `${key}の名`, description: "", kind: "readonly", ...presentation }
+}
+
+function choiceEntry(key: string, presentation: object = {}): object {
+  return {
+    key,
+    label: `${key}の名`,
+    description: "",
+    kind: "choice",
+    default: "甲",
+    values: [
+      { value: "甲", label: "甲の名", description: "" },
+      { value: "乙", label: "乙の名", description: "" },
+    ],
+    ...presentation,
+  }
+}
+
+function commandEntry(key: string, presentation: object = {}): object {
+  return {
+    key,
+    label: `${key}の名`,
+    description: "",
+    kind: "command",
+    default: "なし",
+    ...presentation,
+  }
+}
+
+async function readSchema(schema: object): Promise<WorkflowSettingView> {
+  return readWorkflowSetting(
+    portOf({ schema: ran(0, JSON.stringify(schema)), config: ran(0, configJson([])) }),
+    PLACE,
+  )
 }
 
 function portOf(
@@ -211,17 +266,22 @@ describe("readWorkflowSetting", () => {
     expect(view).toEqual({
       kind: "available",
       repository: REPOSITORY,
-      fields: [
+      sections: [
         {
-          kind: "steps",
-          key: "steps",
-          label: "並び",
-          description: "並びの説明",
-          values: [
-            { value: "架空:一つ目", label: "一つ目", title: "架空の一つ目", description: "" },
-            { value: "架空:二つ目", label: "二つ目", title: "二つ目", description: "" },
+          heading: { kind: "none" },
+          fields: [
+            {
+              kind: "steps",
+              key: "steps",
+              label: "並び",
+              description: "並びの説明",
+              values: [
+                { value: "架空:一つ目", label: "一つ目", title: "架空の一つ目", description: "" },
+                { value: "架空:二つ目", label: "二つ目", title: "二つ目", description: "" },
+              ],
+              current: ["架空:二つ目", "架空:消えた"],
+            },
           ],
-          current: ["架空:二つ目", "架空:消えた"],
         },
       ],
     })
@@ -233,7 +293,7 @@ describe("readWorkflowSetting", () => {
     const currents = await Promise.all(
       outputs.map(async (config) => {
         const view = await readWorkflowSetting(portOf({ config: ran(0, config) }), PLACE)
-        return view.kind === "available" ? view.fields[0]?.current : undefined
+        return fieldsOf(view)[0]?.current
       }),
     )
 
@@ -246,20 +306,22 @@ describe("readWorkflowSetting", () => {
 
     const view = await readWorkflowSetting(portOf({ schema: ran(0, JSON.stringify(mixed)) }), PLACE)
 
-    expect(view.kind === "available" ? view.fields.map((field) => field.key) : view.kind).toEqual([
-      "steps",
-    ])
+    expect(fieldsOf(view).map((field) => field.key)).toEqual(["steps"])
   })
 
-  it("読める欄が無ければ欄は空で、schema-unsupported にしない", async () => {
-    const onlyFixed = { schema: 2, keys: [{ key: "架空の固定", kind: "架空の種類" }] }
+  it("読める欄が無ければセクションは空で、schema-unsupported にしない", async () => {
+    const onlyFixed = {
+      schema: 2,
+      groups: [{ id: "架空の群", label: "群" }],
+      keys: [{ key: "架空の固定", kind: "架空の種類", group: "架空の群" }],
+    }
 
     const view = await readWorkflowSetting(
       portOf({ schema: ran(0, JSON.stringify(onlyFixed)) }),
       PLACE,
     )
 
-    expect(view).toEqual({ kind: "available", repository: REPOSITORY, fields: [] })
+    expect(view).toEqual({ kind: "available", repository: REPOSITORY, sections: [] })
   })
 
   it("steps・choice・readonly・command の欄を schema の順に返す", async () => {
@@ -300,13 +362,13 @@ describe("readWorkflowSetting", () => {
       PLACE,
     )
 
-    expect(view.kind === "available" ? view.fields.map((field) => field.kind) : view.kind).toEqual([
+    expect(fieldsOf(view).map((field) => field.kind)).toEqual([
       "steps",
       "choice",
       "readonly",
       "command",
     ])
-    expect(view.kind === "available" ? view.fields.slice(1) : []).toEqual([
+    expect(fieldsOf(view).slice(1)).toEqual([
       {
         kind: "choice",
         key: "架空の選択",
@@ -366,11 +428,7 @@ describe("readWorkflowSetting", () => {
       PLACE,
     )
 
-    expect(
-      view.kind === "available"
-        ? view.fields.map((field) => [field.key, field.current])
-        : view.kind,
-    ).toEqual([
+    expect(fieldsOf(view).map((field) => [field.key, field.current])).toEqual([
       ["文字列", "架空の文字列"],
       ["数", "12"],
       ["真偽値", "false"],
@@ -406,9 +464,7 @@ describe("readWorkflowSetting", () => {
           portOf({ schema: ran(0, JSON.stringify(schema)), config: ran(0, config) }),
           PLACE,
         )
-        return view.kind === "available"
-          ? view.fields.map((field) => (field.kind === "steps" ? "" : field.current))
-          : view.kind
+        return fieldsOf(view).map((field) => (field.kind === "steps" ? "" : field.current))
       }),
     )
 
@@ -440,6 +496,136 @@ describe("readWorkflowSetting", () => {
       detail: "",
     })
   })
+})
+
+describe("readWorkflowSetting の群と使う条件", () => {
+  it("群の表の順に見出しのあるセクションを組み、中は keys の順で、注・使う条件・打たない値を渡す", async () => {
+    const view = await readSchema({
+      schema: 2,
+      groups: [
+        { id: "checks", label: "検査", note: "検査の注" },
+        { id: "progress", label: "進め方" },
+      ],
+      keys: [
+        choiceEntry("flow", { group: "progress" }),
+        { ...SCHEMA.keys[0], group: "progress", when: { key: "flow", values: ["甲"] } },
+        commandEntry("verify", { group: "checks", off: "なし" }),
+      ],
+    })
+
+    expect(view.kind === "available" ? view.sections : view.kind).toEqual([
+      {
+        heading: { kind: "shown", label: "検査", note: "検査の注" },
+        fields: [
+          {
+            kind: "command",
+            key: "verify",
+            label: "verifyの名",
+            description: "",
+            current: "なし",
+            off: "なし",
+          },
+        ],
+      },
+      {
+        heading: { kind: "shown", label: "進め方" },
+        fields: [
+          expect.objectContaining({ key: "flow", kind: "choice" }),
+          expect.objectContaining({
+            key: "steps",
+            kind: "steps",
+            when: { key: "flow", values: ["甲"] },
+          }),
+        ],
+      },
+    ])
+  })
+
+  it("群の表を返さない schema は、見出しの無いセクション1つに keys の順で全欄を入れる", async () => {
+    const view = await readSchema({
+      schema: 2,
+      keys: [readonlyEntry("甲"), commandEntry("乙", { group: "架空の群" }), choiceEntry("丙")],
+    })
+
+    expect(outlineOf(view)).toEqual([["", ["甲", "乙", "丙"]]])
+  })
+
+  it("群に入らない欄は先頭の見出しの無いセクションに入れ、欄の無い群は出さず、同じ id の群は最初の行を使う", async () => {
+    const view = await readSchema({
+      schema: 2,
+      groups: [
+        { id: "甲群", label: "甲群" },
+        { id: "空群", label: "空群" },
+        { id: "甲群", label: "甲群の二度目" },
+      ],
+      keys: [
+        readonlyEntry("甲", { group: "甲群" }),
+        readonlyEntry("乙"),
+        readonlyEntry("丙", { group: "表に無い群" }),
+        readonlyEntry("丁", { group: "甲群" }),
+      ],
+    })
+
+    expect(outlineOf(view)).toEqual([
+      ["", ["乙", "丙"]],
+      ["甲群", ["甲", "丁"]],
+    ])
+  })
+
+  it("使う条件は、自分以外の使う条件を持たない choice の欄を指し、値が当たるときだけ、当たる値に絞って残す", async () => {
+    const view = await readSchema({
+      schema: 2,
+      keys: [
+        choiceEntry("flow"),
+        choiceEntry("自分を指す", { when: { key: "自分を指す", values: ["甲"] } }),
+        commandEntry("命令"),
+        readonlyEntry("choice でない欄を指す", { when: { key: "命令", values: ["なし"] } }),
+        readonlyEntry("条件を持つ欄を指す", { when: { key: "自分を指す", values: ["甲"] } }),
+        readonlyEntry("無い欄を指す", { when: { key: "無い欄", values: ["甲"] } }),
+        readonlyEntry("値が当たらない", { when: { key: "flow", values: ["丙"] } }),
+        readonlyEntry("一部の値が当たる", { when: { key: "flow", values: ["乙", "丙"] } }),
+        readonlyEntry("当たる", { when: { key: "flow", values: ["甲", "乙"] } }),
+      ],
+    })
+
+    expect(
+      fieldsOf(view).map((field) => [field.key, "when" in field ? field.when : "いつも"]),
+    ).toEqual([
+      ["flow", "いつも"],
+      ["自分を指す", "いつも"],
+      ["命令", "いつも"],
+      ["choice でない欄を指す", "いつも"],
+      ["条件を持つ欄を指す", "いつも"],
+      ["無い欄を指す", "いつも"],
+      ["値が当たらない", "いつも"],
+      ["一部の値が当たる", { key: "flow", values: ["乙"] }],
+      ["当たる", { key: "flow", values: ["甲", "乙"] }],
+    ])
+  })
+
+  it.each([
+    ["群の表が配列でない", "壊れた群"],
+    ["群の表の行の形が違う", [{ id: "甲群", label: 1 }]],
+  ])(
+    "%s・形の違う group・when・off があっても、その属性が無いものとして面を返す",
+    async (_, groups) => {
+      const view = await readSchema({
+        schema: 2,
+        groups,
+        keys: [
+          readonlyEntry("甲", { group: "甲群" }),
+          readonlyEntry("乙", { group: 1 }),
+          readonlyEntry("丙", { when: "壊れた条件" }),
+          readonlyEntry("丁", { when: { key: 1, values: ["甲"] } }),
+          commandEntry("戊", { off: 2 }),
+          commandEntry("己", { off: "" }),
+        ],
+      })
+
+      expect(outlineOf(view)).toEqual([["", ["甲", "乙", "丙", "丁", "戊", "己"]]])
+      expect(fieldsOf(view).filter((field) => "when" in field || "off" in field)).toEqual([])
+    },
+  )
 })
 
 describe("changeWorkflowSetting", () => {
