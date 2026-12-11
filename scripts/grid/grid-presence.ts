@@ -12,9 +12,14 @@ const LEAVE_GRACE_MS = 5_000
 /** 格子のタブが無いという答えがこの回数続いたら閉じたとみなす。 */
 const VIEW_MISSED_LIMIT = 2
 
-/** `latestLoad` は最後に返したページの読み込みの番号（1 から数え、0 はまだ1度も返していない）。 */
+/**
+ * `latestLoad` は最後に返したページの読み込みの番号（1 から数え、0 はまだ1度も返していない）。
+ * `openLoads` は返したうち、数える別れがまだ届いていない番号。
+ * `leftAt` は `openLoads` を空にした別れの時刻で、次の読み込みで外す。
+ */
 export type GridPresence = {
   readonly latestLoad: number
+  readonly openLoads: ReadonlySet<number>
   readonly leftAt?: number
 }
 
@@ -28,7 +33,10 @@ export type GridPageEvent =
     }
   | { readonly kind: "tick"; readonly at: number }
 
-export const INITIAL_GRID_PRESENCE = { latestLoad: 0 } satisfies GridPresence
+export const INITIAL_GRID_PRESENCE = {
+  latestLoad: 0,
+  openLoads: new Set<number>(),
+} satisfies GridPresence
 
 /** `missedInRow` は格子のタブが無いという答えが続いた回数。 */
 export type ViewWatch = {
@@ -38,8 +46,9 @@ export type ViewWatch = {
 export const INITIAL_VIEW_WATCH = { missedInRow: 0 } satisfies ViewWatch
 
 /**
- * 事象1つを畳む。数える別れは最新の番号のページのものだけで、別れの番号は 1 以上なので、
- * 最初の読み込みまでは閉じない。
+ * 事象1つを畳む。返した読み込みのすべてから数える別れが届いたときだけ猶予を始めるので、
+ * 開いているページが1枚でも残るあいだと、最初の読み込みまでは閉じない。
+ * 同じ番号の別れの2度目と、返していない番号の別れは数えない。
  * 別れのあと猶予のうちに読み込みが来れば取り消す（再読み込みで要求と別れが逆順に届いても）。
  */
 export function foldGridPresence(
@@ -47,16 +56,26 @@ export function foldGridPresence(
   event: GridPageEvent,
 ): { readonly presence: GridPresence; readonly closed: boolean } {
   switch (event.kind) {
-    case "loaded":
-      return { presence: { latestLoad: presence.latestLoad + 1 }, closed: false }
-    case "left":
+    case "loaded": {
+      const load = presence.latestLoad + 1
       return {
-        presence:
-          event.load === presence.latestLoad && event.hiddenForMs <= LEAVE_HIDDEN_LIMIT_MS
-            ? { ...presence, leftAt: event.at }
-            : presence,
+        presence: { latestLoad: load, openLoads: new Set([...presence.openLoads, load]) },
         closed: false,
       }
+    }
+    case "left": {
+      if (event.hiddenForMs > LEAVE_HIDDEN_LIMIT_MS || !presence.openLoads.has(event.load)) {
+        return { presence, closed: false }
+      }
+      const openLoads = new Set([...presence.openLoads].filter((load) => load !== event.load))
+      return {
+        presence:
+          openLoads.size === 0
+            ? { ...presence, openLoads, leftAt: event.at }
+            : { ...presence, openLoads },
+        closed: false,
+      }
+    }
     case "tick":
       return {
         presence,

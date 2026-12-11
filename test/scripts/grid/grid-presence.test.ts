@@ -35,13 +35,19 @@ describe("foldGridPresence", () => {
     expect(closedAfter([left(1, 0), tick(60_000)])).toBe(false)
   })
 
-  test("見えているページの最新の番号の別れから 5 秒で閉じ、5 秒より前は閉じない", () => {
+  test("開いている読み込みが1つなら、その別れから 5 秒で閉じ、5 秒より前は閉じない", () => {
     expect(closedAfter([LOADED, left(1, 1_000), tick(5_999)])).toBe(false)
     expect(closedAfter([LOADED, left(1, 1_000), tick(6_000)])).toBe(true)
   })
 
-  test("古い番号の別れは数えない（再読み込みで新しいページの要求が先に届く順）", () => {
+  test("ほかの読み込みが開いていれば閉じない（再読み込みで新しいページの要求が先に届く順）", () => {
     expect(closedAfter([LOADED, LOADED, left(1, 0), tick(60_000)])).toBe(false)
+  })
+
+  test("2つの読み込みのうち新しいほうの別れでは閉じず、両方の別れの最後から 5 秒で閉じる", () => {
+    expect(closedAfter([LOADED, LOADED, left(2, 0), tick(60_000)])).toBe(false)
+    expect(closedAfter([LOADED, LOADED, left(2, 0), left(1, 1_000), tick(5_999)])).toBe(false)
+    expect(closedAfter([LOADED, LOADED, left(2, 0), left(1, 1_000), tick(6_000)])).toBe(true)
   })
 
   test("別れのあと猶予のうちに読み込みが来れば取り消す（別れが先に届く順の再読み込み）", () => {
