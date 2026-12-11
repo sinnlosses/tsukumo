@@ -45,6 +45,16 @@ characters/<name>/
 
 名前が `parseCharacterPackName` を通らないディレクトリ（日本語・空白入りなど）は一覧に載せず、警告を1行出す。`session.switchCharacter` も同じ規則で見る。
 
+**定義の読めない版は、同名の読める版を隠さない。** `character.json` が JSON として読めない（BOM・末尾カンマ・0バイト）か、
+最上位がオブジェクトでない版は、同じ名前の下の版が読めればそちらを出し、読める版が無ければ定義の無いパックとして出す。
+どちらでも最優先の版が読めなければ `unreadableDefinition`（`problem` と `place`）を付け、一覧とキャラクター画面に理由を出す
+（文言は `docs/architecture/screen-design/character-screen.md`）。知らせのあるパックは `isEditableCharacterPack` が false で、
+画面からは写しも書き込みもしない。一覧を読んだあとに手で壊した場合に備えて、書き込みの側（`applyEdit`）も書く直前に読み直し、
+読めなければ人格も含めて何も書かない（読めない中身に1欄を重ねると、ほかの欄が全部消える）。
+
+**`TSUKUMO_CHARACTER` が読めるパックを指さないとき**（ディレクトリが無い・定義が無い・読めない・形が違う）は、名前の形が
+不正なときと同じく警告を1行出して同梱の既定で起動する（`readStartupCharacterPack`）。
+
 **`faceAt`（立ち絵の中の顔の位置）は `parseCharacterDefinition` が読む。** x・y が 0〜1 の数の組だけ通し、
 それ以外は undefined に畳む。`CharacterInfo.faceAt` へそのまま運び、既定（`DEFAULT_FACE_AT`）へ落とすのは
 描く側（`faceOnScreen`）で、画面から書き換える手続きは無い。

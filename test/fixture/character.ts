@@ -21,7 +21,11 @@
 // なので、`characterChangedEvent` は `characterInfo` に `kind` / `packs` を足して広げるだけ。
 // 一覧の1件（`CharacterPackEntry`）は `characterPackEntry` で組む。
 
-import type { CharacterDefinition } from "../../src/shared/character-pack/character-definition.ts"
+import {
+  type CharacterDefinition,
+  type DefinitionFields,
+  parseCharacterDefinition,
+} from "../../src/shared/character-pack/character-definition.ts"
 import {
   type CharacterInfo,
   type CharacterPackEntry,
@@ -119,6 +123,24 @@ export function characterDefinition(
     diaryFont: undefined,
     ...overrides,
   }
+}
+
+/** `character.json` の文字列を読んだ定義。読めない文字列を渡したテストの書き間違いは throw で落とす。 */
+export function definitionOf(json: string): CharacterDefinition {
+  return readDefinitionJson(json).definition
+}
+
+/** `character.json` の文字列の、書き戻しの土台になる生の欄。読めない文字列は throw で落とす。 */
+export function fieldsOf(json: string): DefinitionFields {
+  return readDefinitionJson(json).fields
+}
+
+function readDefinitionJson(json: string) {
+  const reading = parseCharacterDefinition(json)
+  if (reading.kind !== "read") {
+    throw new Error(`定義として読めない: ${reading.problem}`)
+  }
+  return reading
 }
 
 /** characters/tsukumo-spirit/character.json と同じ形の、手で書いた架空の定義。 */

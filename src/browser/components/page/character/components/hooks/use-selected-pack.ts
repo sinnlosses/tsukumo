@@ -10,6 +10,7 @@
 import type {
   CharacterInfo,
   CharacterPackRemoval,
+  UnreadableDefinition,
 } from "../../../../../../shared/character-pack/character.ts"
 import { usePackSelection } from "../../../../../stores/screen.tsx"
 import { useSession } from "../../../../../stores/session.ts"
@@ -28,6 +29,8 @@ type SelectedPack =
       readonly removal: CharacterPackRemoval
       /** ペルソナ（一覧の同じ名前の1件から引く。無ければ空）。 */
       readonly personaBody: string
+      /** 定義が読めないこと（一覧の同じ名前の1件から引く）。 */
+      readonly unreadableDefinition?: UnreadableDefinition
     }
 
 export function useSelectedPack(): SelectedPack {
@@ -50,6 +53,7 @@ export function useSelectedPack(): SelectedPack {
       inUse: false,
       removal: chosen.removal,
       personaBody: chosen.personaBody,
+      unreadableDefinition: chosen.unreadableDefinition,
     }
   }
   const inUseEntry = packs.find((entry) => entry.name === character.pack)
@@ -59,5 +63,6 @@ export function useSelectedPack(): SelectedPack {
     inUse: true,
     removal: inUseEntry?.removal ?? "none",
     personaBody: inUseEntry?.personaBody ?? "",
+    unreadableDefinition: inUseEntry?.unreadableDefinition,
   }
 }

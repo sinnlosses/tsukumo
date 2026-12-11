@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { fromKeys } from "remeda"
@@ -312,6 +312,71 @@ describe("editCharacterPack（受け付けないもの）", () => {
     ).toBeUndefined()
     expect(existsSync(join(home(), "fictional-missing"))).toBe(false)
     expect(existsSync(join(home(), "tsukumo"))).toBe(false)
+  })
+})
+
+describe("editCharacterPack（読めない定義）", () => {
+  const WITH_BOM = `${String.fromCodePoint(0xfeff)}${DEFINITION_JSON}`
+  const TRAILING_COMMA = `${DEFINITION_JSON.slice(0, -1)},}`
+
+  function writeHomePack(definition: string): string {
+    const packDir = join(home(), "tsukumo")
+    mkdirSync(packDir, { recursive: true })
+    writeFileSync(join(packDir, "character.json"), definition)
+    writeFileSync(join(packDir, "persona.md"), PERSONA)
+    writeFileSync(join(packDir, "default.svg"), PLAUSIBLE_SVG)
+    return packDir
+  }
+
+  function filesIn(packDir: string): Readonly<Record<string, string>> {
+    return Object.fromEntries(
+      readdirSync(packDir).map((name) => [name, readFileSync(join(packDir, name), "utf8")]),
+    )
+  }
+
+  it.each([
+    ["名前と自己紹介文", { kind: "setProfile", pack: TSUKUMO, name: "唐傘", tagline: "" }],
+    ["差し色", { kind: "setAccent", pack: TSUKUMO, target: "work", color: "#123456" }],
+    ["立ち絵", setPortrait("proud", PNG_DATA_URL)],
+    ["立ち絵の消去", { kind: "clearPortrait", pack: TSUKUMO, expression: "proud" }],
+    ["人格", { kind: "setPersona", pack: TSUKUMO, persona: "新しい人格" }],
+  ] satisfies readonly (readonly [string, CharacterEdit])[])(
+    "BOM の付いた定義には%sを書かず、パックのファイルは1つも変わらない",
+    (_, command) => {
+      const packDir = writeHomePack(WITH_BOM)
+      const before = filesIn(packDir)
+
+      expect(editInHome(readPackAt(packDir), command)).toBeUndefined()
+      expect(filesIn(packDir)).toEqual(before)
+    },
+  )
+
+  it("同梱の版しか無いパックの定義が読めなければ、ホームへ写しもしない", () => {
+    const bundled = join(dir(), "bundled", "tsukumo")
+    mkdirSync(bundled, { recursive: true })
+    writeFileSync(join(bundled, "character.json"), TRAILING_COMMA)
+    const cwd = join(dir(), "cwd")
+    const packs = listCharacterPacks(cwd, { bundled: join(dir(), "bundled"), home: home() })
+    const [pack] = packs
+    if (pack === undefined) {
+      throw new Error("一覧が空")
+    }
+
+    expect(editCharacterPack(pack, packs, setPortrait("proud", PNG_DATA_URL), cwd, home())).toBe(
+      undefined,
+    )
+    expect(existsSync(join(home(), "tsukumo"))).toBe(false)
+  })
+
+  it("一覧を読んだあとで壊れた定義にも書かない", () => {
+    const packDir = writeHomePack(DEFINITION_JSON)
+    const pack = readPackAt(packDir)
+    writeFileSync(join(packDir, "character.json"), TRAILING_COMMA)
+
+    expect(
+      editInHome(pack, { kind: "setProfile", pack: TSUKUMO, name: "唐傘", tagline: "" }),
+    ).toBeUndefined()
+    expect(readFileSync(join(packDir, "character.json"), "utf8")).toBe(TRAILING_COMMA)
   })
 })
 

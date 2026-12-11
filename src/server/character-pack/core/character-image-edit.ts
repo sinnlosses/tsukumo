@@ -7,6 +7,9 @@ import {
   parseBackgroundImage,
 } from "../../../shared/character-pack/character-background.ts"
 import {
+  type CharacterDefinition,
+  type DefinitionFields,
+  definitionJson,
   definitionWithAccent,
   definitionWithBackground,
   definitionWithFace,
@@ -18,7 +21,6 @@ import {
   definitionWithoutPortrait,
   definitionWithPortrait,
   definitionWithTagline,
-  parseCharacterDefinition,
 } from "../../../shared/character-pack/character-definition.ts"
 import {
   type FaceImage,
@@ -51,11 +53,11 @@ export function newDefinitionJson(
   create: CharacterCreate,
   fileNames: Readonly<Record<RequiredExpression, string>>,
 ): string {
-  const withName = definitionWithName(undefined, create.name)
+  const withName = definitionWithName({}, create.name)
   const withTagline = definitionWithTagline(withName, create.tagline)
   const withPortraits = definitionWithPortrait(withTagline, "default", fileNames.default)
   const withAccent = definitionWithAccent(withPortraits, "work", create.accent)
-  return definitionWithAccent(withAccent, "chat", create.chatAccent)
+  return definitionJson(definitionWithAccent(withAccent, "chat", create.chatAccent))
 }
 
 /**
@@ -71,16 +73,16 @@ export type ImageEdit<Image extends { readonly base64: string; readonly format: 
       /** ほどいた画像から書き込み先のファイル名を組み立てる。 */
       readonly fileName: (image: Image) => string
       /** 書き換える前の、いまの定義が指しているファイル名。 */
-      readonly previousFileName: (content?: string) => string | undefined
+      readonly previousFileName: (definition?: CharacterDefinition) => string | undefined
       /** 定義にファイル名を書き込む。 */
-      readonly withImage: (content: string | undefined, fileName: string) => string
+      readonly withImage: (fields: DefinitionFields, fileName: string) => DefinitionFields
     }
   | {
       readonly kind: "clear"
       /** 書き換える前の、いまの定義が指しているファイル名。 */
-      readonly previousFileName: (content?: string) => string | undefined
+      readonly previousFileName: (definition?: CharacterDefinition) => string | undefined
       /** 定義から参照を外す。 */
-      readonly withoutImage: (content?: string) => string
+      readonly withoutImage: (fields: DefinitionFields) => DefinitionFields
     }
 
 /** 立ち絵の差し替え（表情ごとに書き込み先とファイル名が変わる）。 */
@@ -90,8 +92,8 @@ export function portraitSetEdit(expression: Expression, image: string): ImageEdi
     image,
     parseImage: parsePortraitImage,
     fileName: (portrait) => portraitFileName(expression, portrait.format),
-    previousFileName: (content) => portraitFileNameOf(content, expression),
-    withImage: (content, fileName) => definitionWithPortrait(content, expression, fileName),
+    previousFileName: (definition) => definition?.portraits[expression],
+    withImage: (fields, fileName) => definitionWithPortrait(fields, expression, fileName),
   }
 }
 
@@ -99,8 +101,8 @@ export function portraitSetEdit(expression: Expression, image: string): ImageEdi
 export function portraitClearEdit(expression: RemovableExpression): ImageEdit<PortraitImage> {
   return {
     kind: "clear",
-    previousFileName: (content) => portraitFileNameOf(content, expression),
-    withoutImage: (content) => definitionWithoutPortrait(content, expression),
+    previousFileName: (definition) => definition?.portraits[expression],
+    withoutImage: (fields) => definitionWithoutPortrait(fields, expression),
   }
 }
 
@@ -111,7 +113,7 @@ export function backgroundSetEdit(image: string): ImageEdit<BackgroundImage> {
     image,
     parseImage: parseBackgroundImage,
     fileName: (background) => backgroundFileName(background.format),
-    previousFileName: backgroundFileNameOf,
+    previousFileName: (definition) => definition?.background?.image,
     withImage: definitionWithBackground,
   }
 }
@@ -120,7 +122,7 @@ export function backgroundSetEdit(image: string): ImageEdit<BackgroundImage> {
 export function backgroundClearEdit(): ImageEdit<BackgroundImage> {
   return {
     kind: "clear",
-    previousFileName: backgroundFileNameOf,
+    previousFileName: (definition) => definition?.background?.image,
     withoutImage: definitionWithoutBackground,
   }
 }
@@ -132,7 +134,7 @@ export function faceSetEdit(image: string): ImageEdit<FaceImage> {
     image,
     parseImage: parseFaceImage,
     fileName: (face) => faceFileName(face.format),
-    previousFileName: faceFileNameOf,
+    previousFileName: (definition) => definition?.face,
     withImage: definitionWithFace,
   }
 }
@@ -141,7 +143,7 @@ export function faceSetEdit(image: string): ImageEdit<FaceImage> {
 export function faceClearEdit(): ImageEdit<FaceImage> {
   return {
     kind: "clear",
-    previousFileName: faceFileNameOf,
+    previousFileName: (definition) => definition?.face,
     withoutImage: definitionWithoutFace,
   }
 }
@@ -153,7 +155,7 @@ export function miniSetEdit(image: string): ImageEdit<MiniImage> {
     image,
     parseImage: parseMiniImage,
     fileName: (mini) => miniFileName(mini.format),
-    previousFileName: miniFileNameOf,
+    previousFileName: (definition) => definition?.mini,
     withImage: definitionWithMini,
   }
 }
@@ -162,32 +164,7 @@ export function miniSetEdit(image: string): ImageEdit<MiniImage> {
 export function miniClearEdit(): ImageEdit<MiniImage> {
   return {
     kind: "clear",
-    previousFileName: miniFileNameOf,
+    previousFileName: (definition) => definition?.mini,
     withoutImage: definitionWithoutMini,
   }
-}
-
-/** 書き換える前の、その表情の立ち絵のファイル名（定義が無い・読めないときは undefined）。 */
-function portraitFileNameOf(
-  content: string | undefined,
-  expression: Expression,
-): string | undefined {
-  return content === undefined
-    ? undefined
-    : parseCharacterDefinition(content)?.portraits[expression]
-}
-
-/** 書き換える前の背景のファイル名（定義が無い・背景が無いときは undefined）。 */
-function backgroundFileNameOf(content?: string): string | undefined {
-  return content === undefined ? undefined : parseCharacterDefinition(content)?.background?.image
-}
-
-/** 書き換える前の顔のファイル名（定義が無い・顔が無いときは undefined）。 */
-function faceFileNameOf(content?: string): string | undefined {
-  return content === undefined ? undefined : parseCharacterDefinition(content)?.face
-}
-
-/** 書き換える前のミニ立ち絵のファイル名（定義が無い・`mini` が無いときは undefined）。 */
-function miniFileNameOf(content?: string): string | undefined {
-  return content === undefined ? undefined : parseCharacterDefinition(content)?.mini
 }

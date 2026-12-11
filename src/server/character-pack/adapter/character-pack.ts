@@ -15,20 +15,28 @@ import {
 } from "../../../shared/character-pack/character-asset.ts"
 import {
   type CharacterDefinition,
+  type CharacterDefinitionProblem,
+  type CharacterDefinitionReading,
   parseCharacterDefinition,
 } from "../../../shared/character-pack/character-definition.ts"
 import { diaryFontMimeType } from "../../../shared/character-pack/character-diary-font.ts"
 import {
   type CharacterPackEntry,
   type CharacterPackName,
+  type CharacterPackPlace,
   type CharacterPackRemoval,
   parseCharacterPackName,
   toCharacterInfo,
+  type UnreadableDefinition,
 } from "../../../shared/character-pack/character.ts"
 import { personaBody } from "../../../shared/character-pack/persona-section.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import { bundledFilePath, resolveBundledDir } from "../../adapter/bundled-path.ts"
-import { readOptionalBinaryFile, readOptionalFile } from "../../adapter/lib/optional-file.ts"
+import {
+  readOptionalBinaryFile,
+  readOptionalFile,
+  readTextFile,
+} from "../../adapter/lib/optional-file.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import type { CharacterSource } from "../../core/config.ts"
 
@@ -52,6 +60,13 @@ const LOCAL_PACK_NAME = "local"
  * どの保存先にあっても（ホームで上書きされても）先頭に来る。
  */
 const LEADING_PACK_NAME = "tsukumo"
+
+/** `TSUKUMO_CHARACTER` の指したパックで起動しない警告の、「定義（character.json）」に続く理由。 */
+const STARTUP_DEFINITION_REJECTION = {
+  absent: "が無い",
+  unreadable: "が読めない",
+  "not-object": "の形が違う",
+} as const satisfies Record<"absent" | CharacterDefinitionProblem, string>
 
 /**
  * キャラクターパックのディレクトリの既定値。自作で権利がクリーンな tsukumo-spirit を使う。
@@ -78,6 +93,8 @@ export type CharacterPack = {
    * 素材の URL の `?v=` に混ぜて、差し替えた素材をブラウザに取り直させるためだけにある。読めなければ undefined。
    */
   readonly revision?: string
+  /** {@link listCharacterPacks} が付ける。この名前の最優先の版の `character.json` が読めないこと。 */
+  readonly unreadableDefinition?: UnreadableDefinition
 }
 
 /**
@@ -85,25 +102,29 @@ export type CharacterPack = {
  * 無い・壊れているときは `definition: undefined`（立ち絵なしにフォールバック。そのまま {@link characterChangedEvent} へ渡してよい）。
  */
 export function readCharacterPack(dir: string, name: CharacterPackName): CharacterPack {
-  const definition = readCharacterPackDefinition(dir)
-  return {
-    name,
-    dir,
-    definition,
-    persona: readOptionalFile(join(dir, PERSONA_FILE_NAME)),
-    revision: readPackRevision(dir, definition),
-  }
+  return packFrom(dir, name, readCharacterPackDefinition(dir))
 }
 
-/** パックのディレクトリの `character.json` だけを読む。無い・壊れているときは undefined。 */
-export function readCharacterPackDefinition(dir: string) {
-  const content = readOptionalFile(join(dir, CHARACTER_DEFINITION_FILE_NAME))
-  return content === undefined ? undefined : parseCharacterDefinition(content)
+/** パックの `character.json` を読んだ結果。`absent` はファイルが無い（定義がまだ無いパック）。 */
+type PackDefinitionReading = { readonly kind: "absent" } | CharacterDefinitionReading
+
+/** パックのディレクトリの `character.json` だけを読む。ファイルはあるのに開けないときも、中身が読めないのと同じ `unreadable`。 */
+export function readCharacterPackDefinition(dir: string): PackDefinitionReading {
+  const file = readTextFile(join(dir, CHARACTER_DEFINITION_FILE_NAME))
+  switch (file.kind) {
+    case "absent":
+      return file
+    case "unreadable":
+      return { kind: "problem", problem: "unreadable" }
+    case "read":
+      return parseCharacterDefinition(file.content)
+  }
 }
 
 /**
  * 起動の指定（`TSUKUMO_CHARACTER`）か同梱の既定のディレクトリを、パックとして読む。
- * 指したディレクトリの名前がパックの名前として通らないときは、警告を1行出して同梱の既定を使う。
+ * 指したディレクトリの名前がパックの名前として通らないとき・指したパックの定義が読めないときは、警告を1行出して同梱の既定を使う。
+ * 同梱の既定そのものの定義は確かめない。
  */
 export function readStartupCharacterPack(cwd: string, source: CharacterSource): CharacterPack {
   const specifiedDir = resolveBundledDir(
@@ -111,13 +132,13 @@ export function readStartupCharacterPack(cwd: string, source: CharacterSource): 
     cwd,
     DEFAULT_CHARACTER_DIR_RELATIVE_PATH,
   )
-  const specifiedName = parseCharacterPackName(basename(specifiedDir))
-  if (specifiedName !== undefined) {
-    return readCharacterPack(specifiedDir, specifiedName)
+  const specified = readSpecifiedPack(specifiedDir, source)
+  if (specified.kind === "pack") {
+    return specified.pack
   }
 
   process.stderr.write(
-    `tsukumo: TSUKUMO_CHARACTER の「${basename(specifiedDir)}」は名前が半角英数字と . _ - だけではないので、同梱の既定を使います\n`,
+    `tsukumo: TSUKUMO_CHARACTER の「${basename(specifiedDir)}」は${specified.reason}ので、同梱の既定を使います\n`,
   )
   const defaultDir = resolveBundledDir(undefined, cwd, DEFAULT_CHARACTER_DIR_RELATIVE_PATH)
   const defaultName = parseCharacterPackName(basename(defaultDir))
@@ -149,9 +170,13 @@ export function homeCharacterDir(): string {
  * このパックを画面から変えてよいか。
  * 書き込み先はホームの1箇所だけなので、探索の順でホームに勝つもの（起動先の `characters/local` と同じ名前のパック）だけは false にする。
  * 書いても次の起動では起動先のほうが読まれて、変更が消えたように見える。
+ * 最優先の版の定義が読めないパックも false にする（写す前に断る。読めない中身に1欄を重ねると、ほかの欄が全部消える）。
  */
 export function isEditableCharacterPack(pack: CharacterPack, cwd: string): boolean {
-  return !(pack.name === LOCAL_PACK_NAME && hasDefinition(localPackDir(cwd)))
+  return (
+    pack.unreadableDefinition === undefined &&
+    !(pack.name === LOCAL_PACK_NAME && hasDefinition(localPackDir(cwd)))
+  )
 }
 
 /**
@@ -181,6 +206,7 @@ export function characterPackRemoval(
  * 3. 起動先の `characters/local/`（利用者が自分で用意した素材。ここは1つ固定）
  *
  * 同名は後ろが勝つ（ホームは同梱を上書きし、起動先はそのホームにも勝つ）。
+ * ただし定義の読めない版は、同名の読める版を隠さない。出すのは読める版のうち最も優先されるもので、最優先の版が読めなければ `unreadableDefinition` を付ける。
  * 並びはこの3箇所の順（各保存先の中は名前順）で、`tsukumo` だけは先頭に出す。
  * 読めないディレクトリは黙って飛ばす（一覧が短くなるだけで、起動は止めない）。
  *
@@ -195,17 +221,37 @@ export function listCharacterPacks(
   const local = localPackDir(cwd)
   const localName = parseCharacterPackName(LOCAL_PACK_NAME)
   const dirs = [
-    ...listPackDirs(roots.bundled, warnSkipped),
-    ...listPackDirs(roots.home, warnSkipped),
-    ...(hasDefinition(local) && localName !== undefined ? [{ dir: local, name: localName }] : []),
+    ...listPackDirs(roots.bundled, "bundled", warnSkipped),
+    ...listPackDirs(roots.home, "home", warnSkipped),
+    ...(hasDefinition(local) && localName !== undefined
+      ? [{ dir: local, name: localName, place: "local" as const }]
+      : []),
   ]
 
-  // 同名は後勝ち。同梱 → ホーム → 起動先の順に並べてあるので、これがそのまま優先順になる。
-  const packs = dirs.map(({ dir, name }) => readCharacterPack(dir, name))
-  const lastOfEachName = [...new Map(packs.map((pack) => [pack.name, pack] as const)).values()]
+  // 同梱 → ホーム → 起動先の順に並べてあるので、名前ごとの後ろの版ほど優先される。
+  const versions = dirs.map(({ dir, name, place }) => {
+    const reading = readCharacterPackDefinition(dir)
+    return { place, reading, pack: packFrom(dir, name, reading) }
+  })
+  const byName = Map.groupBy(versions, (version) => version.pack.name)
+  const packs = [...byName.values()].flatMap((ofName) => {
+    const top = ofName.at(-1)
+    const shown = ofName.findLast((version) => version.reading.kind === "read") ?? top
+    if (top === undefined || shown === undefined) {
+      return []
+    }
+    return top.reading.kind === "problem"
+      ? [
+          {
+            ...shown.pack,
+            unreadableDefinition: { problem: top.reading.problem, place: top.place },
+          },
+        ]
+      : [shown.pack]
+  })
   return [
-    ...lastOfEachName.filter((pack) => pack.name === LEADING_PACK_NAME),
-    ...lastOfEachName.filter((pack) => pack.name !== LEADING_PACK_NAME),
+    ...packs.filter((pack) => pack.name === LEADING_PACK_NAME),
+    ...packs.filter((pack) => pack.name !== LEADING_PACK_NAME),
   ]
 }
 
@@ -360,6 +406,7 @@ function toCharacterPackEntry(
     inUse,
     removal: characterPackRemoval(pack, roots),
     personaBody: personaBody(pack.persona ?? ""),
+    unreadableDefinition: pack.unreadableDefinition,
   }
 }
 
@@ -378,8 +425,13 @@ function isDefined<T>(value?: T): value is T {
  */
 function listPackDirs(
   root: string,
+  place: CharacterPackPlace,
   warnSkipped: (name: string) => void,
-): readonly { readonly dir: string; readonly name: CharacterPackName }[] {
+): readonly {
+  readonly dir: string
+  readonly name: CharacterPackName
+  readonly place: CharacterPackPlace
+}[] {
   let names: readonly string[]
   try {
     names = readdirSync(root)
@@ -398,8 +450,45 @@ function listPackDirs(
         return []
       }
 
-      return [{ dir: join(root, name), name: parsed }]
+      return [{ dir: join(root, name), name: parsed, place }]
     })
+}
+
+function packFrom(
+  dir: string,
+  name: CharacterPackName,
+  reading: PackDefinitionReading,
+): CharacterPack {
+  const definition = reading.kind === "read" ? reading.definition : undefined
+  return {
+    name,
+    dir,
+    definition,
+    persona: readOptionalFile(join(dir, PERSONA_FILE_NAME)),
+    revision: readPackRevision(dir, definition),
+  }
+}
+
+/** 起動の指定のパックで起動してよいか。断るときは警告の文の「〜ので」の前に入る理由を返す。 */
+function readSpecifiedPack(
+  dir: string,
+  source: CharacterSource,
+):
+  | { readonly kind: "pack"; readonly pack: CharacterPack }
+  | { readonly kind: "rejected"; readonly reason: string } {
+  const name = parseCharacterPackName(basename(dir))
+  if (name === undefined) {
+    return { kind: "rejected", reason: "名前が半角英数字と . _ - だけではない" }
+  }
+
+  const reading = readCharacterPackDefinition(dir)
+  if (source.kind === "directory" && reading.kind !== "read") {
+    return {
+      kind: "rejected",
+      reason: `定義（character.json）${STARTUP_DEFINITION_REJECTION[reading.kind === "absent" ? "absent" : reading.problem]}`,
+    }
+  }
+  return { kind: "pack", pack: packFrom(dir, name, reading) }
 }
 
 /** 起動先のパックの保存先（`<cwd>/characters/local`）。ここだけは1つ固定。 */

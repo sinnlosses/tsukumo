@@ -1,5 +1,5 @@
 // キャラクター画面の左の列、パックの一覧。
-// 見出し「キャラクター」と件数、パックごとの行（丸い顔・名前・「表情 <枚数> · 使用中」）、点線の「新しく作る」を置く。
+// 見出し「キャラクター」と件数、パックごとの行（丸い顔・名前・「表情 <枚数> · 使用中」・定義が読めなければその字）、点線の「新しく作る」を置く。
 //
 // 行はただのリンク（`#character?pack=<名前>`）で、押すと右側がそのパックの詳しい設定に替わる。
 // 選んでいる行は `aria-current="page"` で示す（色だけにしない）。
@@ -14,6 +14,7 @@ import { Heading } from "../../../../ui/heading/heading.tsx"
 import { PlusIcon } from "../../../../ui/icon/icon.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
+import { UNREADABLE_DEFINITION_LABEL } from "../../domain/character-edit-copy.ts"
 import { useSelectedPack } from "../hooks/use-selected-pack.ts"
 import styles from "./character-list.module.css"
 
@@ -73,6 +74,11 @@ export function CharacterList(props: { readonly onCreate: () => void }): ReactEl
               <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
                 {entry.inUse ? `${countText} · 使用中` : countText}
               </Text>
+              {entry.unreadableDefinition !== undefined && (
+                <Text element="span" size="label" tone="state-warn" weight="inherit" className="">
+                  {UNREADABLE_DEFINITION_LABEL[entry.unreadableDefinition.problem]}
+                </Text>
+              )}
             </VStack>
           </a>
         )

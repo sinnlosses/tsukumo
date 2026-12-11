@@ -13,9 +13,9 @@ function definitionOf(json: object) {
 }
 
 function definitionFrom(content: string) {
-  const definition = parseCharacterDefinition(content)
-  if (definition === undefined) throw new Error("定義として読めない")
-  return definition
+  const reading = parseCharacterDefinition(content)
+  if (reading.kind !== "read") throw new Error("定義として読めない")
+  return reading.definition
 }
 
 describe("appearancePromptPart", () => {

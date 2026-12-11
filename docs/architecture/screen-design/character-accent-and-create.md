@@ -17,9 +17,9 @@
 - **`accent`（仕事）を消す手続きは無い。** `accent` は画面全体の色の元なので、消すと戻り先が無い。
   戻す手続きを持つのは「決まっていること」どおり `chatAccent` だけ
 - **`character-definition.ts` に最上位の欄を書く関数を足した**（`definitionWithAccent` /
-  `definitionWithoutChatAccent`）。既存の `editedDefinitionJson` は `portraits` /
+  `definitionWithoutChatAccent`）。既存の `withNestedField` は `portraits` /
   `background` という**入れ子**の1件を差し替える形なので、そのまま `group` を
-  省略可能にはせず、入れ子を重ねない `editedTopLevelDefinitionJson` を別に置いた（採らなかった案は同じ節）
+  省略可能にはせず、入れ子を重ねない `withTopLevelField` を別に置いた（採らなかった案は同じ節）
 - **雑談の差し色が無いときの色見本は、いまの仕事の差し色（引きずり中の値も含む）をそのまま出す。**
   仕事の色をドラッグしている最中も雑談側が一緒に動く。**「仕事と同じ」であることは色だけで
   伝えず**、戻すボタンの場所に同じ字を添える（13.1 原則1）

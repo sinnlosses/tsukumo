@@ -6,7 +6,12 @@ import { fromKeys } from "remeda"
 
 import { characterAssetPath } from "./character-asset.ts"
 import type { CharacterBackground } from "./character-background.ts"
-import { type CharacterDefinition, DEFAULT_FACE_AT, type FaceAt } from "./character-definition.ts"
+import {
+  type CharacterDefinition,
+  type CharacterDefinitionProblem,
+  DEFAULT_FACE_AT,
+  type FaceAt,
+} from "./character-definition.ts"
 import type { CharacterPackName } from "./character-pack-name.ts"
 import { type ExpressionChoice, expressionChoices } from "./expression-choice.ts"
 import { type Expression, EXPRESSIONS } from "./expression.ts"
@@ -109,6 +114,20 @@ export type CharacterPackEntry = CharacterPackChoice & {
   readonly removal: CharacterPackRemoval
   /** 人格（`persona.md`）の `## 覚えたこと` より前の本文。無いパックは空文字。 */
   readonly personaBody: string
+  /** この名前の版のうち最優先の版の `character.json` が読めないこと。読めていれば持たない。 */
+  readonly unreadableDefinition?: UnreadableDefinition
+}
+
+/** パックの探し先。`bundled` は同梱の `characters/`、`home` は `~/.tsukumo/characters/`、`local` は起動先の `characters/local`。 */
+export type CharacterPackPlace = "bundled" | "home" | "local"
+
+/**
+ * 探索の順で最も優先される版の `character.json` が読めないこと。
+ * 同じ名前の下の版が読めればそちらを出し（同梱を出し、ホームが読めない）、読める版が無ければ定義の無いパックとして出す。
+ */
+export type UnreadableDefinition = {
+  readonly problem: CharacterDefinitionProblem
+  readonly place: CharacterPackPlace
 }
 
 /**

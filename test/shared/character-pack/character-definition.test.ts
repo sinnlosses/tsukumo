@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  type DefinitionFields,
+  definitionJson,
   definitionWithAccent,
   definitionWithBackground,
   definitionWithFace,
@@ -14,23 +16,31 @@ import {
   parseCharacterDefinition,
 } from "../../../src/shared/character-pack/character-definition.ts"
 import { toCharacterInfo } from "../../../src/shared/character-pack/character.ts"
-import { characterPackName, FULL_DEFINITION_JSON } from "../../fixture/character.ts"
+import {
+  characterPackName,
+  definitionOf,
+  fieldsOf,
+  FULL_DEFINITION_JSON,
+} from "../../fixture/character.ts"
+
+/** 生の JSON に書き換えを1回重ね、書き出す文字列にする（画面から1欄を変えたときにファイルへ書く中身）。 */
+function edited(json: string, edit: (fields: DefinitionFields) => DefinitionFields): string {
+  return definitionJson(edit(fieldsOf(json)))
+}
 
 describe("parseCharacterDefinition", () => {
   it("あるものだけの portraits をそのまま持つ", () => {
-    const definition = parseCharacterDefinition(FULL_DEFINITION_JSON)
+    const definition = definitionOf(FULL_DEFINITION_JSON)
 
-    expect(definition?.name).toBe("架空の精霊")
-    expect(definition?.portraits.thinking).toBe("thinking.svg")
+    expect(definition.name).toBe("架空の精霊")
+    expect(definition.portraits.thinking).toBe("thinking.svg")
   })
 
   it("見つからない表情は undefined になる（キー自体は消えない）", () => {
-    const definition = parseCharacterDefinition(
-      JSON.stringify({ portraits: { default: "default.svg" } }),
-    )
+    const definition = definitionOf(JSON.stringify({ portraits: { default: "default.svg" } }))
 
-    expect(definition?.portraits.default).toBe("default.svg")
-    expect(definition?.portraits.thinking).toBeUndefined()
+    expect(definition.portraits.default).toBe("default.svg")
+    expect(definition.portraits.thinking).toBeUndefined()
   })
 
   it("古い版の outfitAccents が残っていても読めて、結果には現れない", () => {
@@ -40,12 +50,9 @@ describe("parseCharacterDefinition", () => {
       outfitAccents: { default: "#b8c7ff", heavy: "#ffb3a7" },
     })
 
-    const definition = parseCharacterDefinition(json)
-    expect(definition?.name).toBe("架空の精霊")
+    const definition = definitionOf(json)
+    expect(definition.name).toBe("架空の精霊")
     expect(definition).not.toHaveProperty("outfitAccents")
-    if (definition === undefined) {
-      throw new Error("定義が読めなかった")
-    }
     const info = toCharacterInfo({
       definition,
       pack: characterPackName("fictional"),
@@ -63,29 +70,29 @@ describe("parseCharacterDefinition", () => {
     ["miniCall", "架空の使い魔"],
     ["chatAccent", "#f2984a"],
   ] as const)("任意の %s を読む。無い・数など壊れた値は undefined", (key, value) => {
-    const parse = (raw: unknown) => parseCharacterDefinition(JSON.stringify({ [key]: raw }))?.[key]
+    const parse = (raw: unknown) => definitionOf(JSON.stringify({ [key]: raw }))[key]
 
     expect(parse(value)).toBe(value)
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.[key]).toBeUndefined()
+    expect(definitionOf(FULL_DEFINITION_JSON)[key]).toBeUndefined()
     expect(parse(3)).toBeUndefined()
   })
 
   it.each(["tagline", "userCall", "miniCall"] as const)("%s は空白だけなら undefined", (key) => {
-    expect(parseCharacterDefinition(JSON.stringify({ [key]: "  " }))?.[key]).toBeUndefined()
+    expect(definitionOf(JSON.stringify({ [key]: "  " }))[key]).toBeUndefined()
   })
 
   it("任意の faceAt（立ち絵の中の顔の位置）を読む。無い・範囲外・数でない値は undefined", () => {
-    const parse = (faceAt: unknown) => parseCharacterDefinition(JSON.stringify({ faceAt }))?.faceAt
+    const parse = (faceAt: unknown) => definitionOf(JSON.stringify({ faceAt })).faceAt
     expect(parse({ x: 0.5, y: 0.36 })).toEqual({ x: 0.5, y: 0.36 })
     expect(parse({ x: 1.2, y: 0.3 })).toBeUndefined()
     expect(parse({ x: "0.5", y: 0.3 })).toBeUndefined()
     expect(parse({ x: 0.5 })).toBeUndefined()
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.faceAt).toBeUndefined()
+    expect(definitionOf(FULL_DEFINITION_JSON).faceAt).toBeUndefined()
   })
 
   it("任意の faceAtByExpression を読む。表情名でないキー・範囲外・数でない値は捨て、残らなければ空の表", () => {
     const parse = (value: unknown) =>
-      parseCharacterDefinition(JSON.stringify({ faceAtByExpression: value }))?.faceAtByExpression
+      definitionOf(JSON.stringify({ faceAtByExpression: value })).faceAtByExpression
     expect(
       parse({
         thinking: { x: 0.52, y: 0.5 },
@@ -96,168 +103,161 @@ describe("parseCharacterDefinition", () => {
     ).toEqual({ thinking: { x: 0.52, y: 0.5 } })
     expect(parse({ unknown: { x: 0.5, y: 0.5 } })).toEqual({})
     expect(parse("thinking")).toEqual({})
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.faceAtByExpression).toEqual({})
+    expect(definitionOf(FULL_DEFINITION_JSON).faceAtByExpression).toEqual({})
   })
 
   it("expressions の型が違うときも undefined に落ちる", () => {
-    const definition = parseCharacterDefinition(JSON.stringify({ expressions: "not an object" }))
+    const definition = definitionOf(JSON.stringify({ expressions: "not an object" }))
 
-    expect(definition?.expressions.default).toBeUndefined()
+    expect(definition.expressions.default).toBeUndefined()
   })
 
   it("name が無くても壊れない", () => {
-    const definition = parseCharacterDefinition(JSON.stringify({ portraits: {} }))
+    const definition = definitionOf(JSON.stringify({ portraits: {} }))
 
-    expect(definition?.name).toBeUndefined()
+    expect(definition.name).toBeUndefined()
   })
 
-  it("JSON として不正なときは undefined", () => {
-    expect(parseCharacterDefinition("{this is not valid json")).toBeUndefined()
+  it.each([
+    ["BOM 付き", `${String.fromCodePoint(0xfeff)}${FULL_DEFINITION_JSON}`],
+    ["末尾カンマ", `${FULL_DEFINITION_JSON.slice(0, -1)},}`],
+    ["0バイト", ""],
+    ["閉じていない", "{this is not valid json"],
+  ])("JSON として読めない（%s）ときは unreadable", (_, content) => {
+    expect(parseCharacterDefinition(content)).toEqual({ kind: "problem", problem: "unreadable" })
   })
 
-  it("トップレベルが配列など、オブジェクトでないときは undefined", () => {
-    expect(parseCharacterDefinition("[1, 2, 3]")).toBeUndefined()
-    expect(parseCharacterDefinition("null")).toBeUndefined()
+  it.each([
+    ["配列", "[1, 2, 3]"],
+    ["数", "3"],
+    ["null", "null"],
+  ])("トップレベルが%sなど、オブジェクトでないときは not-object", (_, content) => {
+    expect(parseCharacterDefinition(content)).toEqual({ kind: "problem", problem: "not-object" })
   })
 
   it("background（素材のファイル名と覆いの濃さ）を読む。壊れた値は背景なしに落ちる", () => {
-    const withBackground = parseCharacterDefinition(
+    const withBackground = definitionOf(
       JSON.stringify({ background: { image: "background.png", veil: 0.8 } }),
     )
-    expect(withBackground?.background).toEqual({ image: "background.png", veil: 0.8 })
+    expect(withBackground.background).toEqual({ image: "background.png", veil: 0.8 })
 
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.background).toBeUndefined()
+    expect(definitionOf(FULL_DEFINITION_JSON).background).toBeUndefined()
     expect(
-      parseCharacterDefinition(JSON.stringify({ background: { image: "../evil.png" } }))
-        ?.background,
+      definitionOf(JSON.stringify({ background: { image: "../evil.png" } })).background,
     ).toBeUndefined()
   })
 
   it("diaryFont（日記の書体のファイル名）を読む。無い・壊れた値・パックの外を指す値は undefined", () => {
-    expect(parseCharacterDefinition(JSON.stringify({ diaryFont: "shodo.woff2" }))?.diaryFont).toBe(
-      "shodo.woff2",
-    )
-    expect(parseCharacterDefinition(FULL_DEFINITION_JSON)?.diaryFont).toBeUndefined()
-    expect(parseCharacterDefinition(JSON.stringify({ diaryFont: 3 }))?.diaryFont).toBeUndefined()
-    expect(
-      parseCharacterDefinition(JSON.stringify({ diaryFont: "../evil.woff2" }))?.diaryFont,
-    ).toBeUndefined()
-    expect(
-      parseCharacterDefinition(JSON.stringify({ diaryFont: "shodo.png" }))?.diaryFont,
-    ).toBeUndefined()
+    expect(definitionOf(JSON.stringify({ diaryFont: "shodo.woff2" })).diaryFont).toBe("shodo.woff2")
+    expect(definitionOf(FULL_DEFINITION_JSON).diaryFont).toBeUndefined()
+    expect(definitionOf(JSON.stringify({ diaryFont: 3 })).diaryFont).toBeUndefined()
+    expect(definitionOf(JSON.stringify({ diaryFont: "../evil.woff2" })).diaryFont).toBeUndefined()
+    expect(definitionOf(JSON.stringify({ diaryFont: "shodo.png" })).diaryFont).toBeUndefined()
   })
 
   it("portraits が無い・型が違っても、キーはすべて undefined として持つ", () => {
-    const definition = parseCharacterDefinition(JSON.stringify({ portraits: "not an object" }))
+    const definition = definitionOf(JSON.stringify({ portraits: "not an object" }))
 
-    expect(definition?.portraits.default).toBeUndefined()
+    expect(definition.portraits.default).toBeUndefined()
   })
 })
 
 describe("definitionWithPortrait / definitionWithoutPortrait", () => {
   it("立ち絵1件を差し替え、ほかのキーは残す", () => {
-    const edited = definitionWithPortrait(FULL_DEFINITION_JSON, "proud", "proud.png")
-    const definition = parseCharacterDefinition(edited)
+    const json = edited(FULL_DEFINITION_JSON, (fields) =>
+      definitionWithPortrait(fields, "proud", "proud.png"),
+    )
+    const definition = definitionOf(json)
 
-    expect(definition?.portraits.proud).toBe("proud.png")
+    expect(definition.portraits.proud).toBe("proud.png")
     // 手で書いた値（name / license / accent / ほかの表情）はそのまま。
-    expect(definition?.name).toBe("架空の精霊")
-    expect(definition?.accent).toBe("#f2b0a0")
-    expect(definition?.portraits.default).toBe("default.svg")
-    expect(JSON.parse(edited)["license"]).toBe("テスト用に手で書いたもの")
+    expect(definition.name).toBe("架空の精霊")
+    expect(definition.accent).toBe("#f2b0a0")
+    expect(definition.portraits.default).toBe("default.svg")
+    expect(JSON.parse(json)["license"]).toBe("テスト用に手で書いたもの")
   })
 
   it("立ち絵1件を消すと、その表情のキーが消える（ほかは残る）", () => {
-    const edited = definitionWithoutPortrait(FULL_DEFINITION_JSON, "flustered")
-    const definition = parseCharacterDefinition(edited)
+    const definition = definitionOf(
+      edited(FULL_DEFINITION_JSON, (fields) => definitionWithoutPortrait(fields, "flustered")),
+    )
 
-    expect(definition?.portraits.flustered).toBeUndefined()
-    expect(definition?.portraits.proud).toBe("proud.svg")
+    expect(definition.portraits.flustered).toBeUndefined()
+    expect(definition.portraits.proud).toBe("proud.svg")
     // ラベル（`expressions`）は消さない（立ち絵が無くても `speak` で選べる。4.4）。
-    expect(definition?.expressions.flustered).toBe("あわあわ")
-  })
-
-  it("定義が無い・壊れているときは、その1件だけを持つ定義を作る", () => {
-    expect(
-      parseCharacterDefinition(definitionWithPortrait(undefined, "default", "default.png"))
-        ?.portraits.default,
-    ).toBe("default.png")
-    expect(
-      parseCharacterDefinition(definitionWithPortrait("{壊れた", "thinking", "thinking.png"))
-        ?.portraits.thinking,
-    ).toBe("thinking.png")
+    expect(definition.expressions.flustered).toBe("あわあわ")
   })
 
   it("書き出す JSON は2スペース整形で、末尾に改行を付ける（手で編集できる形）", () => {
-    const edited = definitionWithPortrait(FULL_DEFINITION_JSON, "proud", "proud.png")
+    const json = edited(FULL_DEFINITION_JSON, (fields) =>
+      definitionWithPortrait(fields, "proud", "proud.png"),
+    )
 
-    expect(edited.endsWith("\n")).toBe(true)
-    expect(edited).toContain('\n  "portraits": {')
+    expect(json.endsWith("\n")).toBe(true)
+    expect(json).toContain('\n  "portraits": {')
   })
 })
 
 describe("definitionWithAccent / definitionWithoutChatAccent", () => {
   it("仕事の差し色（accent）を差し替え、ほかのキーは残す", () => {
-    const edited = definitionWithAccent(FULL_DEFINITION_JSON, "work", "#123456")
-    const definition = parseCharacterDefinition(edited)
+    const definition = definitionOf(
+      edited(FULL_DEFINITION_JSON, (fields) => definitionWithAccent(fields, "work", "#123456")),
+    )
 
-    expect(definition?.accent).toBe("#123456")
-    expect(definition?.name).toBe("架空の精霊")
-    expect(definition?.portraits.default).toBe("default.svg")
+    expect(definition.accent).toBe("#123456")
+    expect(definition.name).toBe("架空の精霊")
+    expect(definition.portraits.default).toBe("default.svg")
   })
 
   it("雑談の差し色（chatAccent）を差し替え、仕事の差し色（accent）はそのまま", () => {
-    const edited = definitionWithAccent(FULL_DEFINITION_JSON, "chat", "#f2984a")
-    const definition = parseCharacterDefinition(edited)
+    const definition = definitionOf(
+      edited(FULL_DEFINITION_JSON, (fields) => definitionWithAccent(fields, "chat", "#f2984a")),
+    )
 
-    expect(definition?.chatAccent).toBe("#f2984a")
-    expect(definition?.accent).toBe("#f2b0a0")
+    expect(definition.chatAccent).toBe("#f2984a")
+    expect(definition.accent).toBe("#f2b0a0")
   })
 
   it("chatAccent を消すと欄が無くなり、ほかのキーは残る（仕事と同じにする）", () => {
-    const withChatAccent = definitionWithAccent(FULL_DEFINITION_JSON, "chat", "#f2984a")
+    const withChatAccent = edited(FULL_DEFINITION_JSON, (fields) =>
+      definitionWithAccent(fields, "chat", "#f2984a"),
+    )
 
-    const cleared = definitionWithoutChatAccent(withChatAccent)
+    const cleared = edited(withChatAccent, definitionWithoutChatAccent)
 
-    expect(parseCharacterDefinition(cleared)?.chatAccent).toBeUndefined()
+    expect(definitionOf(cleared).chatAccent).toBeUndefined()
     expect(JSON.parse(cleared)).not.toHaveProperty("chatAccent")
-    expect(parseCharacterDefinition(cleared)?.accent).toBe("#f2b0a0")
-    expect(parseCharacterDefinition(cleared)?.name).toBe("架空の精霊")
-  })
-
-  it("定義が無い・壊れているときは、その1件だけを持つ定義を作る", () => {
-    expect(
-      parseCharacterDefinition(definitionWithAccent(undefined, "work", "#123456"))?.accent,
-    ).toBe("#123456")
-    expect(
-      parseCharacterDefinition(definitionWithAccent("{壊れた", "chat", "#f2984a"))?.chatAccent,
-    ).toBe("#f2984a")
+    expect(definitionOf(cleared).accent).toBe("#f2b0a0")
+    expect(definitionOf(cleared).name).toBe("架空の精霊")
   })
 })
 
 describe("definitionWithBackground / definitionWithoutBackground", () => {
   it("背景の素材を差し替え、ほかのキーは残す", () => {
-    const edited = definitionWithBackground(FULL_DEFINITION_JSON, "background.png")
-    const definition = parseCharacterDefinition(edited)
+    const definition = definitionOf(
+      edited(FULL_DEFINITION_JSON, (fields) => definitionWithBackground(fields, "background.png")),
+    )
 
-    expect(definition?.background?.image).toBe("background.png")
-    expect(definition?.name).toBe("架空の精霊")
-    expect(definition?.portraits.default).toBe("default.svg")
+    expect(definition.background?.image).toBe("background.png")
+    expect(definition.name).toBe("架空の精霊")
+    expect(definition.portraits.default).toBe("default.svg")
   })
 
   it("差し替えても覆いの濃さ（veil）はそのまま残る", () => {
     const withVeil = JSON.stringify({ background: { image: "old.jpg", veil: 0.9 } })
-    const definition = parseCharacterDefinition(definitionWithBackground(withVeil, "new.png"))
+    const definition = definitionOf(
+      edited(withVeil, (fields) => definitionWithBackground(fields, "new.png")),
+    )
 
-    expect(definition?.background).toEqual({ image: "new.png", veil: 0.9 })
+    expect(definition.background).toEqual({ image: "new.png", veil: 0.9 })
   })
 
   it("消すと背景なしになる（濃さは残るが、素材が無いので出ない）", () => {
     const withVeil = JSON.stringify({ background: { image: "old.jpg", veil: 0.9 } })
-    const edited = definitionWithoutBackground(withVeil)
+    const json = edited(withVeil, definitionWithoutBackground)
 
-    expect(parseCharacterDefinition(edited)?.background).toBeUndefined()
-    expect(JSON.parse(edited)["background"]).toEqual({ veil: 0.9 })
+    expect(definitionOf(json).background).toBeUndefined()
+    expect(JSON.parse(json)["background"]).toEqual({ veil: 0.9 })
   })
 })
 
@@ -266,26 +266,27 @@ describe("definitionWithMini / definitionWithoutMini / definitionWithFace / defi
     ["mini", definitionWithMini],
     ["face", definitionWithFace],
   ] as const)("%s の素材を差し替え、ほかのキーは残す", (key, replace) => {
-    const definition = parseCharacterDefinition(replace(FULL_DEFINITION_JSON, `${key}.png`))
+    const definition = definitionOf(
+      edited(FULL_DEFINITION_JSON, (fields) => replace(fields, `${key}.png`)),
+    )
 
-    expect(definition?.[key]).toBe(`${key}.png`)
-    expect(definition?.name).toBe("架空の精霊")
-    expect(definition?.portraits.default).toBe("default.svg")
+    expect(definition[key]).toBe(`${key}.png`)
+    expect(definition.name).toBe("架空の精霊")
+    expect(definition.portraits.default).toBe("default.svg")
   })
 
   it("mini を外すとミニ立ち絵なしになり、ほかのキーは残す", () => {
     const withMini = JSON.stringify({ mini: "old.png", miniCall: "使い魔", face: "face.png" })
-    const definition = parseCharacterDefinition(definitionWithoutMini(withMini))
+    const definition = definitionOf(edited(withMini, definitionWithoutMini))
 
-    expect(definition?.mini).toBeUndefined()
-    expect(definition?.miniCall).toBe("使い魔")
-    expect(definition?.face).toBe("face.png")
+    expect(definition.mini).toBeUndefined()
+    expect(definition.miniCall).toBe("使い魔")
+    expect(definition.face).toBe("face.png")
   })
 
   it("face を消すと顔なしになる", () => {
     const withFace = JSON.stringify({ face: "old.png" })
-    const edited = definitionWithoutFace(withFace)
 
-    expect(parseCharacterDefinition(edited)?.face).toBeUndefined()
+    expect(definitionOf(edited(withFace, definitionWithoutFace)).face).toBeUndefined()
   })
 })

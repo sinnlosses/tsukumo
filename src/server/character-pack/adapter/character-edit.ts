@@ -18,6 +18,8 @@ import { unique } from "remeda"
 import { portraitImageMimeType } from "../../../shared/character-pack/character-asset.ts"
 import {
   type CharacterDefinition,
+  type DefinitionFields,
+  definitionJson,
   definitionWithAccent,
   definitionWithExpressionLabels,
   definitionWithName,
@@ -203,26 +205,41 @@ export function copyPackOnce(pack: CharacterPack, dir: string): void {
   }
 }
 
-/** 編集1件をディスクに書く。書けたら true、受け付けられなければ false。 */
+/** 書き換えの土台。定義がまだ無いパックは空の欄から重ねる。 */
+type DefinitionBase = {
+  readonly definition?: CharacterDefinition
+  readonly fields: DefinitionFields
+}
+
+/**
+ * 編集1件をディスクに書く。書けたら true、受け付けられなければ false。
+ * `character.json` が読めないパックには、人格も含めて何も書かない（読めない中身に1欄を重ねると、ほかの欄が全部消える）。
+ */
 function applyEdit(dir: string, edit: CharacterEdit): boolean {
   const definitionPath = join(dir, CHARACTER_DEFINITION_FILE_NAME)
-  const content = readOptionalFile(definitionPath)
+  const reading = readCharacterPackDefinition(dir)
+  if (reading.kind === "problem") {
+    return false
+  }
+  const base: DefinitionBase = reading.kind === "read" ? reading : { fields: {} }
+  const writeDefinition = (fields: DefinitionFields): void => {
+    writeFileAtomic(definitionPath, definitionJson(fields))
+  }
 
   switch (edit.kind) {
     case "setAccent":
-      writeFileAtomic(definitionPath, definitionWithAccent(content, edit.target, edit.color))
+      writeDefinition(definitionWithAccent(base.fields, edit.target, edit.color))
       return true
     case "clearChatAccent":
-      writeFileAtomic(definitionPath, definitionWithoutChatAccent(content))
+      writeDefinition(definitionWithoutChatAccent(base.fields))
       return true
     case "setProfile":
-      writeFileAtomic(
-        definitionPath,
-        definitionWithTagline(definitionWithName(content, edit.name), edit.tagline),
+      writeDefinition(
+        definitionWithTagline(definitionWithName(base.fields, edit.name), edit.tagline),
       )
       return true
     case "setExpressionLabels":
-      writeFileAtomic(definitionPath, definitionWithExpressionLabels(content, edit.labels))
+      writeDefinition(definitionWithExpressionLabels(base.fields, edit.labels))
       return true
     case "setPersona": {
       const personaPath = join(dir, PERSONA_FILE_NAME)
@@ -233,28 +250,28 @@ function applyEdit(dir: string, edit: CharacterEdit): boolean {
       return true
     }
     case "clearPortrait":
-      return applyImageEdit(dir, definitionPath, content, portraitClearEdit(edit.expression))
+      return applyImageEdit(dir, writeDefinition, base, portraitClearEdit(edit.expression))
     case "setPortrait":
       // 検証は境界（`portraitDataUrlSchema`）で済んでいるので、`parseImage` が undefined を返すのは配線の誤りのときだけ。
       // 型を迂回せずほどくために、もう一度同じ関数を通す。
       return applyImageEdit(
         dir,
-        definitionPath,
-        content,
+        writeDefinition,
+        base,
         portraitSetEdit(edit.expression, edit.image),
       )
     case "clearBackground":
-      return applyImageEdit(dir, definitionPath, content, backgroundClearEdit())
+      return applyImageEdit(dir, writeDefinition, base, backgroundClearEdit())
     case "setBackground":
-      return applyImageEdit(dir, definitionPath, content, backgroundSetEdit(edit.image))
+      return applyImageEdit(dir, writeDefinition, base, backgroundSetEdit(edit.image))
     case "clearFace":
-      return applyImageEdit(dir, definitionPath, content, faceClearEdit())
+      return applyImageEdit(dir, writeDefinition, base, faceClearEdit())
     case "setFace":
-      return applyImageEdit(dir, definitionPath, content, faceSetEdit(edit.image))
+      return applyImageEdit(dir, writeDefinition, base, faceSetEdit(edit.image))
     case "clearMini":
-      return applyImageEdit(dir, definitionPath, content, miniClearEdit())
+      return applyImageEdit(dir, writeDefinition, base, miniClearEdit())
     case "setMini":
-      return applyImageEdit(dir, definitionPath, content, miniSetEdit(edit.image))
+      return applyImageEdit(dir, writeDefinition, base, miniSetEdit(edit.image))
   }
 }
 
@@ -265,13 +282,13 @@ function applyEdit(dir: string, edit: CharacterEdit): boolean {
  */
 function applyImageEdit<Image extends { readonly base64: string; readonly format: string }>(
   dir: string,
-  definitionPath: string,
-  content: string | undefined,
+  writeDefinition: (fields: DefinitionFields) => void,
+  base: DefinitionBase,
   edit: ImageEdit<Image>,
 ): boolean {
   if (edit.kind === "clear") {
-    const previous = edit.previousFileName(content)
-    writeFileAtomic(definitionPath, edit.withoutImage(content))
+    const previous = edit.previousFileName(base.definition)
+    writeDefinition(edit.withoutImage(base.fields))
     removeUnreferencedImage(dir, previous)
     return true
   }
@@ -286,9 +303,9 @@ function applyImageEdit<Image extends { readonly base64: string; readonly format
     return false
   }
 
-  const previous = edit.previousFileName(content)
+  const previous = edit.previousFileName(base.definition)
   writeFileSync(join(dir, fileName), Buffer.from(image.base64, "base64"))
-  writeFileAtomic(definitionPath, edit.withImage(content, fileName))
+  writeDefinition(edit.withImage(base.fields, fileName))
   removeUnreferencedImage(dir, previous)
   return true
 }
@@ -296,14 +313,15 @@ function applyImageEdit<Image extends { readonly base64: string; readonly format
 /**
  * 差し替え・消去で参照が外れた素材のファイルを消す（書いた先のディレクトリの中の、定義のどこからも参照されていない画像だけ）。
  * 形式を変えて差し替えたときに古い拡張子のファイルが残り続けるのを防ぐ。消せなくてもそのまま続ける。
+ * 読み直した定義が読めなければ、参照されているかが分からないので消さない。
  */
 function removeUnreferencedImage(dir: string, fileName?: string): void {
   if (fileName === undefined || !isCharacterImageFileName(fileName)) {
     return
   }
 
-  const definition = readCharacterPackDefinition(dir)
-  if (referencedImageFileNames(definition).includes(fileName)) {
+  const reading = readCharacterPackDefinition(dir)
+  if (reading.kind !== "read" || referencedImageFileNames(reading.definition).includes(fileName)) {
     return
   }
 

@@ -1,9 +1,10 @@
 // `character.json` そのものの形。
-// 読み取り（解析）と、画面から変えられる1件を重ねた書き戻しの文字列を持つ。
+// 読み取り（解析）と、画面から変えられる1件を重ねた書き戻しの欄を持つ。
 // 扱うのは文字列までで、ファイルを読み書きするのは呼び出し側。
 //
 // character.json は利用者が用意する外部由来のファイルなので構造を信用しない。
-// unknown で受けて検証し、壊れている・キーが無いときは undefined に落とす。
+// unknown で受けて検証し、欄が無い・壊れているときは undefined に落とす。
+// ファイルそのものが読めないときは、定義が無いのとは分けて読めない理由を返す（読めない中身に書き戻すと、手で書いた欄が全部消えるため）。
 
 import { fromKeys, isPlainObject } from "remeda"
 
@@ -93,35 +94,54 @@ export type CharacterDefinition = {
   readonly diaryFont?: string
 }
 
-/**
- * character.json の内容をパースする。
- * JSON として不正、またはトップレベルがオブジェクトでないときは undefined を返す（定義ファイルが無いのと同じ「立ち絵なし」扱いにするため）。
- */
-export function parseCharacterDefinition(content: string): CharacterDefinition | undefined {
-  return toCharacterDefinition(parseJson(content))
-}
+/** `unreadable` は JSON として読めない（BOM・末尾カンマ・0バイトを含む）、`not-object` は最上位がオブジェクトでない。 */
+export type CharacterDefinitionProblem = "unreadable" | "not-object"
 
 /**
- * 生の `character.json` の文字列に、立ち絵1件の差し替えを重ねた JSON を返す。
- * `portraits` の当該の表情だけを差し替え、ほかのキー（`name` / `license` / `persona` の指定など）はそのまま残す。
- * 定義を組み直して書き戻すと、利用者が手で書いた値が消えてしまう。
- *
- * 読めない・オブジェクトでない内容は空の定義として作り直す（定義がまだ無いパックに立ち絵を足せるようにするため）。
+ * 書き戻しの土台になる、`character.json` の最上位の欄の生の表。
+ * 定義を組み直して書き戻すと利用者が手で書いた値（`license` など読まない欄も）が消えるので、書き換えはこの表に重ねる。
  */
+export type DefinitionFields = Readonly<Record<string, unknown>>
+
+export type CharacterDefinitionReading =
+  | {
+      readonly kind: "read"
+      readonly definition: CharacterDefinition
+      readonly fields: DefinitionFields
+    }
+  | { readonly kind: "problem"; readonly problem: CharacterDefinitionProblem }
+
+export function parseCharacterDefinition(content: string): CharacterDefinitionReading {
+  const value = parseJson(content)
+  if (value === undefined) {
+    return { kind: "problem", problem: "unreadable" }
+  }
+  if (!isPlainObject(value)) {
+    return { kind: "problem", problem: "not-object" }
+  }
+  return { kind: "read", definition: toCharacterDefinition(value), fields: value }
+}
+
+/** 書き出す `character.json` の中身。利用者があとから手で編集するファイルなので、1行に潰さず2スペースで整形する。 */
+export function definitionJson(fields: DefinitionFields): string {
+  return `${JSON.stringify(fields, undefined, 2)}\n`
+}
+
+/** `portraits` の当該の表情だけを差し替え、ほかの欄はそのまま残す。 */
 export function definitionWithPortrait(
-  content: string | undefined,
+  fields: DefinitionFields,
   expression: Expression,
   fileName: string,
-): string {
-  return editedDefinitionJson(content, "portraits", expression, fileName)
+): DefinitionFields {
+  return withNestedField(fields, "portraits", expression, fileName)
 }
 
-/** 立ち絵1件を消した JSON を返す。受け取れるのは必須でない表情だけ（`default` は {@link RemovableExpression} の型で入らない）。 */
+/** 立ち絵1件を消す。受け取れるのは必須でない表情だけ（`default` は {@link RemovableExpression} の型で入らない）。 */
 export function definitionWithoutPortrait(
-  content: string | undefined,
+  fields: DefinitionFields,
   expression: RemovableExpression,
-): string {
-  return editedDefinitionJson(content, "portraits", expression, undefined)
+): DefinitionFields {
+  return withNestedField(fields, "portraits", expression, undefined)
 }
 
 /** 画面の差し色のうちどちらを差すか。`work` は仕事中（`accent`）、`chat` は雑談中だけ（`chatAccent`）に対応する。 */
@@ -139,21 +159,21 @@ export function isAccentColor(value: string): boolean {
   return /^#[0-9a-f]{6}$/i.test(value)
 }
 
-/** 画面の差し色（`accent` / `chatAccent`）1件を差し替えた JSON を返す。ほかのキーはそのまま残す。 */
+/** 画面の差し色（`accent` / `chatAccent`）1件を差し替える。ほかの欄はそのまま残す。 */
 export function definitionWithAccent(
-  content: string | undefined,
+  fields: DefinitionFields,
   target: AccentTarget,
   color: string,
-): string {
-  return editedTopLevelDefinitionJson(content, target === "work" ? "accent" : "chatAccent", color)
+): DefinitionFields {
+  return withTopLevelField(fields, target === "work" ? "accent" : "chatAccent", color)
 }
 
 /**
- * `chatAccent` を消した JSON を返す（画面の「仕事と同じにする」）。
+ * `chatAccent` を消す（画面の「仕事と同じにする」）。
  * `accent` を消す口は無い（`accent` が無いと吹き出しなど画面全体の色が既定値へ落ちてしまうため）。
  */
-export function definitionWithoutChatAccent(content?: string): string {
-  return editedTopLevelDefinitionJson(content, "chatAccent", undefined)
+export function definitionWithoutChatAccent(fields: DefinitionFields): DefinitionFields {
+  return withTopLevelField(fields, "chatAccent", undefined)
 }
 
 /**
@@ -166,90 +186,84 @@ export const MAX_CHARACTER_NAME_LENGTH = 100
 export const MAX_CHARACTER_TAGLINE_LENGTH = 120
 
 /**
- * 表示名（`character.json` の `name`）を差し替えた JSON を返す。
+ * 表示名（`character.json` の `name`）を差し替える。
  * 空文字（前後の空白だけも含む）は書かない。
  * 名前が無い定義は読む側がパックの id へ落とすので、ここでわざわざ id を書き込まない。
  */
-export function definitionWithName(content: string | undefined, name: string): string {
-  return editedTopLevelDefinitionJson(content, "name", name.trim() === "" ? undefined : name)
+export function definitionWithName(fields: DefinitionFields, name: string): DefinitionFields {
+  return withTopLevelField(fields, "name", name.trim() === "" ? undefined : name)
 }
 
 /**
- * 自己紹介文（`tagline`）を差し替えた JSON を返す。
+ * 自己紹介文（`tagline`）を差し替える。
  * 空文字は消すのと同じ（{@link toCharacterDefinition} の読み取りが空白だけの値を無いものへ畳むのに揃える）。
  */
-export function definitionWithTagline(content: string | undefined, tagline: string): string {
-  return editedTopLevelDefinitionJson(
-    content,
-    "tagline",
-    tagline.trim() === "" ? undefined : tagline,
-  )
+export function definitionWithTagline(fields: DefinitionFields, tagline: string): DefinitionFields {
+  return withTopLevelField(fields, "tagline", tagline.trim() === "" ? undefined : tagline)
 }
 
 /** 表情の名前（`expressions` の値）として受け付ける長さの上限。表情のカードの2行目に収まる長さで止める。 */
 export const MAX_EXPRESSION_LABEL_LENGTH = 20
 
 /**
- * 表情の名前（`expressions`）を、渡した表情の分だけ差し替えた JSON を返す。
- * 渡していない表情と、表情でないキーはそのまま残す。
+ * 表情の名前（`expressions`）を、渡した表情の分だけ差し替える。
+ * 渡していない表情と、表情でない欄はそのまま残す。
  * 空文字（前後の空白だけも含む）はその表情の名前を消すのと同じ（読む側は役割の名だけを出す）。
  */
 export function definitionWithExpressionLabels(
-  content: string | undefined,
+  fields: DefinitionFields,
   labels: Readonly<Partial<Record<Expression, string>>>,
-): string {
-  const source = parsedDefinitionRecord(content)
+): DefinitionFields {
   const edited = {
-    ...asRecord(source["expressions"]),
+    ...asRecord(fields["expressions"]),
     ...fromKeys(
       EXPRESSIONS.filter((expression) => labels[expression] !== undefined),
       (expression) => nonBlankString(labels[expression]?.trim()),
     ),
   }
-  return `${JSON.stringify({ ...source, expressions: edited }, undefined, 2)}\n`
+  return { ...fields, expressions: edited }
 }
 
-/** 帯の左端・一覧の丸・名乗りの大きな丸に出す顔（`character.json` の `face`）を差し替えた JSON を返す。 */
-export function definitionWithFace(content: string | undefined, fileName: string): string {
-  return editedTopLevelDefinitionJson(content, "face", fileName)
+/** 帯の左端・一覧の丸・名乗りの大きな丸に出す顔（`character.json` の `face`）を差し替える。 */
+export function definitionWithFace(fields: DefinitionFields, fileName: string): DefinitionFields {
+  return withTopLevelField(fields, "face", fileName)
 }
 
-/** 顔を消した JSON を返す（消すと帯・一覧・名乗りの丸には何も出なくなる。点線の丸に戻る）。 */
-export function definitionWithoutFace(content?: string): string {
-  return editedTopLevelDefinitionJson(content, "face", undefined)
+/** 顔を消す（消すと帯・一覧・名乗りの丸には何も出なくなる。点線の丸に戻る）。 */
+export function definitionWithoutFace(fields: DefinitionFields): DefinitionFields {
+  return withTopLevelField(fields, "face", undefined)
 }
 
-/** ミニ立ち絵（`character.json` の `mini`）を差し替えた JSON を返す。 */
-export function definitionWithMini(content: string | undefined, fileName: string): string {
-  return editedTopLevelDefinitionJson(content, "mini", fileName)
+/** ミニ立ち絵（`character.json` の `mini`）を差し替える。 */
+export function definitionWithMini(fields: DefinitionFields, fileName: string): DefinitionFields {
+  return withTopLevelField(fields, "mini", fileName)
 }
 
-/** ミニ立ち絵を外した JSON を返す（外すと表示は `portraits.default` の縮小に落ちる）。 */
-export function definitionWithoutMini(content?: string): string {
-  return editedTopLevelDefinitionJson(content, "mini", undefined)
+/** ミニ立ち絵を外す（外すと表示は `portraits.default` の縮小に落ちる）。 */
+export function definitionWithoutMini(fields: DefinitionFields): DefinitionFields {
+  return withTopLevelField(fields, "mini", undefined)
 }
 
 /**
- * 背景の素材を差し替えた JSON を返す。
+ * 背景の素材を差し替える。
  * 覆いの不透明度（`veil`）はそのまま残す（キャラクター画面から変えられるのは素材だけで、濃さは定義ファイルを手で直す）。
  */
-export function definitionWithBackground(content: string | undefined, fileName: string): string {
-  return editedDefinitionJson(content, "background", "image", fileName)
+export function definitionWithBackground(
+  fields: DefinitionFields,
+  fileName: string,
+): DefinitionFields {
+  return withNestedField(fields, "background", "image", fileName)
 }
 
 /**
- * 背景を消した JSON を返す。
+ * 背景を消す。
  * 消すのは素材の指定だけで、`veil` は残る（もう一度差したときにその人が書いた濃さが戻る。素材が無ければ背景は出ない）。
  */
-export function definitionWithoutBackground(content?: string): string {
-  return editedDefinitionJson(content, "background", "image", undefined)
+export function definitionWithoutBackground(fields: DefinitionFields): DefinitionFields {
+  return withNestedField(fields, "background", "image", undefined)
 }
 
-function toCharacterDefinition(value: unknown): CharacterDefinition | undefined {
-  if (!isPlainObject(value)) {
-    return undefined
-  }
-
+function toCharacterDefinition(value: Readonly<Record<string, unknown>>): CharacterDefinition {
   return {
     name: typeof value.name === "string" ? value.name : undefined,
     accent: typeof value.accent === "string" ? value.accent : undefined,
@@ -311,33 +325,24 @@ function stringField(record: Readonly<Record<string, unknown>>, key: string): st
 }
 
 /**
- * 定義の入れ子のキー1つを差し替えた JSON 文字列を作る。
- * 値が undefined のキーは `JSON.stringify` が落とすので、それが「消す」になる。
- * 整形は2スペース（利用者があとから手で編集する前提のファイルなので、1行に潰さない）。
+ * 入れ子の欄1つを差し替える。入れ子がオブジェクトでなければ、その入れ子だけを作り直す。
+ * 値が undefined の欄は {@link definitionJson} の `JSON.stringify` が落とすので、それが「消す」になる。
  */
-function editedDefinitionJson(
-  content: string | undefined,
+function withNestedField(
+  fields: DefinitionFields,
   group: "portraits" | "background",
   key: string,
   value?: string,
-): string {
-  const source = parsedDefinitionRecord(content)
-  const edited = { ...asRecord(source[group]), [key]: value }
-  return `${JSON.stringify({ ...source, [group]: edited }, undefined, 2)}\n`
+): DefinitionFields {
+  return { ...fields, [group]: { ...asRecord(fields[group]), [key]: value } }
 }
 
-/** 最上位のキー1つ（`accent` / `chatAccent` / `name` / `tagline` / `face` / `mini`）を差し替えた JSON 文字列を作る。 */
-function editedTopLevelDefinitionJson(
-  content: string | undefined,
+function withTopLevelField(
+  fields: DefinitionFields,
   key: "accent" | "chatAccent" | "name" | "tagline" | "face" | "mini",
   value?: string,
-): string {
-  const source = parsedDefinitionRecord(content)
-  return `${JSON.stringify({ ...source, [key]: value }, undefined, 2)}\n`
-}
-
-function parsedDefinitionRecord(content?: string): Readonly<Record<string, unknown>> {
-  return asRecord(content === undefined ? undefined : parseJson(content))
+): DefinitionFields {
+  return { ...fields, [key]: value }
 }
 
 function asRecord(value: unknown): Readonly<Record<string, unknown>> {

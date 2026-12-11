@@ -20,6 +20,7 @@ import type { CharacterPackName } from "../../../../../../shared/character-pack/
 import type {
   CharacterInfo,
   CharacterPackRemoval,
+  UnreadableDefinition,
 } from "../../../../../../shared/character-pack/character.ts"
 import {
   expressionRoleName,
@@ -45,6 +46,7 @@ import {
   MINI_LABEL,
   NOT_EDITABLE_NOTE,
   SWITCH_BLOCKED_TITLE,
+  unreadableDefinitionNote,
 } from "../../domain/character-edit-copy.ts"
 import type {
   CharacterDeleteBandModel,
@@ -242,7 +244,7 @@ export function useCharacterEdit(): CharacterEditModel {
       character.tagline === undefined || character.tagline === ""
         ? { kind: "absent" }
         : { kind: "shown", text: character.tagline },
-    note: disabled ? { kind: "shown", text: NOT_EDITABLE_NOTE } : { kind: "none" },
+    note: profileNote(selected, disabled),
     switchTo: selected.inUse
       ? { kind: "hidden" }
       : {
@@ -320,6 +322,23 @@ function rejectedTargetIn(
   pack: CharacterPackName,
 ): ImageTarget | { readonly kind: "none" } {
   return rejected.kind === "rejected" && rejected.pack === pack ? rejected.target : { kind: "none" }
+}
+
+/** 名乗りの下の一言。変えられない理由が定義の読めないことなら、その理由を先に出す。 */
+function profileNote(
+  selected: {
+    readonly character: CharacterInfo
+    readonly unreadableDefinition?: UnreadableDefinition
+  },
+  disabled: boolean,
+): CharacterProfileModel["note"] {
+  if (selected.unreadableDefinition !== undefined) {
+    return {
+      kind: "shown",
+      text: unreadableDefinitionNote(selected.character.pack, selected.unreadableDefinition),
+    }
+  }
+  return disabled ? { kind: "shown", text: NOT_EDITABLE_NOTE } : { kind: "none" }
 }
 
 /**

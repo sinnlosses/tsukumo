@@ -1,7 +1,11 @@
 // `<CharacterEdit>` の文言と、顔・ミニ立ち絵・背景に選べる種類の表。
 
 import { MAX_BACKGROUND_BYTES } from "../../../../../shared/character-pack/character-background.ts"
-import type { CharacterPackRemoval } from "../../../../../shared/character-pack/character.ts"
+import type {
+  CharacterPackName,
+  CharacterPackRemoval,
+  UnreadableDefinition,
+} from "../../../../../shared/character-pack/character.ts"
 import { REMEMBERED_SECTION_HEADING } from "../../../../../shared/character-pack/persona-section.ts"
 import { MAX_PORTRAIT_BYTES } from "../../../../../shared/character-pack/portrait-image.ts"
 import { FRAME_ERROR_REASON } from "../../../../../shared/frame-error-reason.ts"
@@ -60,6 +64,32 @@ export const DEFAULT_EXPRESSION_BADGE = "いつもの顔"
 
 /** 画面から変えられないパックのときに出す一言。 */
 export const NOT_EDITABLE_NOTE = "起動先の characters/local のパックは、画面からは変えられない"
+
+/** 一覧の行に添える、定義が読めないことの短い字。 */
+export const UNREADABLE_DEFINITION_LABEL = {
+  unreadable: "定義が読めない",
+  "not-object": "定義の形が違う",
+} as const satisfies Record<UnreadableDefinition["problem"], string>
+
+/**
+ * 定義が読めないパックのときに出す一言。どのファイルを手で直せばよいかを、探し先とパックの名前から組む。
+ * 同梱の版を出していてもホームの版が読めなければ、直す先はホームの版。
+ */
+export function unreadableDefinitionNote(
+  pack: CharacterPackName,
+  unreadable: UnreadableDefinition,
+): string {
+  const path = {
+    bundled: `同梱の characters/${pack}/character.json`,
+    home: `~/.tsukumo/characters/${pack}/character.json`,
+    local: "起動先の characters/local/character.json",
+  }[unreadable.place]
+  const problem = {
+    unreadable: `${path} が JSON として読めない（BOM・末尾のカンマ・空のファイルなど）`,
+    "not-object": `${path} の中身が { } で囲んだ形になっていない`,
+  }[unreadable.problem]
+  return `${problem}ので、画面からは変えられない。ファイルを手で直してほしい`
+}
 
 // 切り替えは起こし直し（会話が消える）なので、`restartRefused` の間は塞ぐ。
 // 理由の文面はサーバが断るときと同じ定型文を使う。

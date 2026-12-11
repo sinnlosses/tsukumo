@@ -13,22 +13,27 @@ import {
   toCharacterInfo,
 } from "../../../src/shared/character-pack/character.ts"
 import { EXPRESSIONS } from "../../../src/shared/character-pack/expression.ts"
-import { characterInfo, characterPackName, FULL_DEFINITION_JSON } from "../../fixture/character.ts"
+import {
+  characterInfo,
+  characterPackName,
+  definitionOf,
+  FULL_DEFINITION_JSON,
+} from "../../fixture/character.ts"
 
 /** 定義ファイルの JSON から、画面に渡る姿を作る。 */
 function infoOf(
   json: string,
   revision: CharacterInfoSource["revision"] = undefined,
 ): CharacterInfo | undefined {
-  const definition = parseCharacterDefinition(json)
-  return definition === undefined
-    ? undefined
-    : toCharacterInfo({
-        definition,
+  const reading = parseCharacterDefinition(json)
+  return reading.kind === "read"
+    ? toCharacterInfo({
+        definition: reading.definition,
         pack: characterPackName("fictional"),
         revision,
         editable: true,
       })
+    : undefined
 }
 
 describe("faceAtOf の引き方", () => {
@@ -106,11 +111,7 @@ describe("toCharacterInfo", () => {
   })
 
   it("素材の版が違えば、同じパック・同じファイル名でも URL が変わる（差し替えたら取り直す）", () => {
-    const definition = parseCharacterDefinition(FULL_DEFINITION_JSON)
-    expect(definition).toBeDefined()
-    if (definition === undefined) {
-      return
-    }
+    const definition = definitionOf(FULL_DEFINITION_JSON)
 
     const before = toCharacterInfo({
       definition,

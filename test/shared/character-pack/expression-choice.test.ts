@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 
-import { parseCharacterDefinition } from "../../../src/shared/character-pack/character-definition.ts"
 import {
   expressionChoices,
   expressionEnumForSpeak,
@@ -8,13 +7,17 @@ import {
   expressionLabelNote,
   expressionNames,
 } from "../../../src/shared/character-pack/expression-choice.ts"
-import { characterDefinition, FULL_DEFINITION_JSON, portraits } from "../../fixture/character.ts"
+import {
+  characterDefinition,
+  definitionOf,
+  FULL_DEFINITION_JSON,
+  portraits,
+} from "../../fixture/character.ts"
 
 describe("expressionChoices", () => {
   it("定義の expressions をラベルにする", () => {
-    const definition = parseCharacterDefinition(FULL_DEFINITION_JSON)
+    const definition = definitionOf(FULL_DEFINITION_JSON)
 
-    expect(definition).toBeDefined()
     expect(expressionChoices(definition)).toEqual([
       { name: "default", role: "通常", label: "通常" },
       { name: "thinking", role: "考え中", label: "作業中" },
@@ -24,7 +27,7 @@ describe("expressionChoices", () => {
   })
 
   it("ラベルが無い表情は、役割の名だけを持つ", () => {
-    const definition = parseCharacterDefinition(
+    const definition = definitionOf(
       JSON.stringify({ portraits: { default: "default.svg", thinking: "thinking.svg" } }),
     )
 
@@ -42,7 +45,7 @@ describe("expressionChoices", () => {
   })
 
   it("立ち絵が無くてもラベルがあれば選べる（絵は default に落ちる）", () => {
-    const definition = parseCharacterDefinition(
+    const definition = definitionOf(
       JSON.stringify({ portraits: { default: "default.svg" }, expressions: { proud: "どや顔" } }),
     )
 
@@ -56,7 +59,7 @@ describe("expressionChoices", () => {
 
 describe("expressionLabelNote", () => {
   it("ラベルがあれば返し、無い・一覧に無い表情は空", () => {
-    const choices = expressionChoices(parseCharacterDefinition(FULL_DEFINITION_JSON))
+    const choices = expressionChoices(definitionOf(FULL_DEFINITION_JSON))
 
     expect(expressionLabelNote(choices, "proud")).toEqual({ labelNote: "どや顔" })
     expect(expressionLabelNote([], "thinking")).toEqual({})
@@ -65,7 +68,7 @@ describe("expressionLabelNote", () => {
 
 describe("expressionEnumForSpeak", () => {
   it("default を先頭に置き、重複なく選べる全ての表情を含む", () => {
-    const choices = expressionChoices(parseCharacterDefinition(FULL_DEFINITION_JSON))
+    const choices = expressionChoices(definitionOf(FULL_DEFINITION_JSON))
 
     const result = expressionEnumForSpeak(choices)
     expect(result[0]).toBe("default")
@@ -82,7 +85,7 @@ describe("expressionEnumForSpeak", () => {
 
 describe("expressionGuideForSpeak", () => {
   it("各表情を名前（ラベル）の形で組む", () => {
-    const choices = expressionChoices(parseCharacterDefinition(FULL_DEFINITION_JSON))
+    const choices = expressionChoices(definitionOf(FULL_DEFINITION_JSON))
 
     const result = expressionGuideForSpeak(choices)
     expect(result).toBe(
@@ -96,7 +99,7 @@ describe("expressionGuideForSpeak", () => {
   })
 
   it("ラベルが無い場合も役割の名が出る", () => {
-    const definition = parseCharacterDefinition(
+    const definition = definitionOf(
       JSON.stringify({ portraits: { default: "default.svg", thinking: "thinking.svg" } }),
     )
 

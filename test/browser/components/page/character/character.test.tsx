@@ -214,6 +214,30 @@ describe("Character", () => {
     expect(profileName()).toBe("架空の精霊")
   })
 
+  it("定義の読めないパックは、一覧の行に字を添え、詳しい設定に直すファイルと理由を出す", () => {
+    window.location.hash = "#character?pack=other"
+    renderCharacter({
+      characterPacks: [
+        characterPackEntry("fictional", "架空の精霊", {
+          character: FIXTURE_CHARACTER,
+          inUse: true,
+        }),
+        characterPackEntry("other", "別の精霊", {
+          character: { ...OTHER_CHARACTER, editable: false },
+          unreadableDefinition: { problem: "unreadable", place: "home" },
+        }),
+      ],
+    })
+
+    expect(screen.getByRole("link", { name: /別の精霊/ }).textContent).toContain("定義が読めない")
+    expect(screen.getByRole("link", { name: /架空の精霊/ }).textContent).not.toContain("定義")
+    expect(
+      screen.getByText(
+        "~/.tsukumo/characters/other/character.json が JSON として読めない（BOM・末尾のカンマ・空のファイルなど）ので、画面からは変えられない。ファイルを手で直してほしい",
+      ),
+    ).toBeDefined()
+  })
+
   it("使用中以外のパックでは「このキャラクターに切り替える」が session.switchCharacter を送る", () => {
     const calls: unknown[] = []
     window.location.hash = "#character?pack=other"
