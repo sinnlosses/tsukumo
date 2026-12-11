@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { beforeEach, describe, expect, it } from "vitest"
@@ -10,6 +10,7 @@ import {
   listDiaryDates,
   readDiaryDay,
   readDiaryDayWithRecent,
+  writeDiaryReply,
 } from "../../../../src/server/diary/adapter/diary.ts"
 import type { DiaryDayRead } from "../../../../src/shared/achievement/achievement.ts"
 import type { DateKey } from "../../../../src/shared/diary/date-key.ts"
@@ -141,34 +142,6 @@ describe("appendDiaryParagraph / readDiaryDay", () => {
     expect(afterThird.diary).not.toHaveProperty("abilities")
   })
 
-  it("壊れたファイルは unreadable。書き足すと新しい1段落だけのファイルで置き換わる", async () => {
-    const dir = diary
-    mkdirSync(dir, { recursive: true })
-    // リポジトリの id が分からないとファイル名を組み立てられないので、まず1回書いて保存先を
-    // 作り、そのファイルを壊す。
-    await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の本文1"), diary)
-    const repoDirName = readdirSync(dir)[0]
-    if (repoDirName === undefined) {
-      throw new Error("保存先ができていない")
-    }
-    const path = join(dir, repoDirName, "2026-09-23.json")
-    writeFileSync(path, "これは JSON ではない")
-
-    expect(await readDiaryDay(repository, DAY_23, diary)).toEqual({ kind: "unreadable" })
-
-    const saved = await appendDiaryParagraph(
-      repository,
-      paragraphInput(DAY_23, "書き直した本文"),
-      diary,
-    )
-    expect(saved).toBe(true)
-    const status = await readDiaryDay(repository, DAY_23, diary)
-    if (status.kind !== "written") {
-      throw new Error("written ではなかった")
-    }
-    expect(status.diary.paragraphs.map((paragraph) => paragraph.body)).toEqual(["書き直した本文"])
-  })
-
   it("git リポジトリでなければ保存できない・読めない", async () => {
     const notARepository = join(root(), "not-a-repository")
     mkdirSync(notARepository)
@@ -177,6 +150,118 @@ describe("appendDiaryParagraph / readDiaryDay", () => {
       await appendDiaryParagraph(notARepository, paragraphInput(DAY_23, "架空の本文"), diary),
     ).toBe(false)
     expect(await readDiaryDay(notARepository, DAY_23, diary)).toEqual({ kind: "none" })
+  })
+})
+
+const STORED_DIARY = {
+  version: 1,
+  date: "2026-09-23",
+  dayName: "架空の日の名前",
+  paragraphs: [
+    {
+      writtenAt: isoWithOffset(1_600_000_000_000),
+      body: "架空の1段落目",
+      expression: "default",
+      writer: { pack: "tsukumo", name: "つくも" },
+    },
+    {
+      writtenAt: isoWithOffset(1_600_000_100_000),
+      body: "架空の2段落目",
+      expression: "default",
+      writer: { pack: "tsukumo", name: "つくも" },
+    },
+  ],
+  bookmark: { kind: "none" },
+  reply: { writtenAt: isoWithOffset(1_600_000_200_000), body: "架空のひとこと" },
+}
+
+/** 保存先を作るために1回書いてから、そのファイルを `content` で置き換えてパスを返す。 */
+async function seedDiaryFile(date: DateKey, content: string): Promise<string> {
+  await appendDiaryParagraph(repository, paragraphInput(date, "置き換える前の本文"), diary)
+  const repositoryDirName = readdirSync(diary)[0]
+  if (repositoryDirName === undefined) {
+    throw new Error("保存先ができていない")
+  }
+  const path = join(diary, repositoryDirName, `${date}.json`)
+  writeFileSync(path, content)
+  return path
+}
+
+describe("読めない既存の日記", () => {
+  it.each([
+    { label: "JSON が壊れている", content: "これは JSON ではない", mode: 0o644 },
+    {
+      label: "版が違う",
+      content: JSON.stringify({ ...STORED_DIARY, version: 2 }),
+      mode: 0o644,
+    },
+    { label: "読み取りの権限が無い", content: JSON.stringify(STORED_DIARY), mode: 0o000 },
+  ])(
+    "$label 日記は unreadable と読み、書き足しもひとことも元のファイルを変えない",
+    async ({ content, mode }) => {
+      const path = await seedDiaryFile(DAY_23, content)
+      chmodSync(path, mode)
+      try {
+        expect(await readDiaryDay(repository, DAY_23, diary)).toEqual({ kind: "unreadable" })
+        expect(
+          await appendDiaryParagraph(repository, paragraphInput(DAY_23, "架空の書き足し"), diary),
+        ).toBe(false)
+        expect(
+          await writeDiaryReply(
+            repository,
+            {
+              date: DAY_23,
+              body: "架空の新しいひとこと",
+              writtenAtEpochMilliseconds: 1_700_000_000_000,
+            },
+            diary,
+          ),
+        ).toBe("unreadable")
+        expect(statSync(path).mode & 0o777).toBe(mode)
+      } finally {
+        chmodSync(path, 0o644)
+      }
+      expect(readFileSync(path, "utf8")).toBe(content)
+    },
+  )
+})
+
+describe("最上位の知らない欄", () => {
+  it("ひとことを書いても知らない欄が残る", async () => {
+    const path = await seedDiaryFile(
+      DAY_23,
+      JSON.stringify({ ...STORED_DIARY, mood: "架空の気分" }),
+    )
+
+    const result = await writeDiaryReply(
+      repository,
+      { date: DAY_23, body: "直した架空のひとこと", writtenAtEpochMilliseconds: 1_700_000_000_000 },
+      diary,
+    )
+
+    expect(result).toBe("saved")
+    expect(JSON.parse(readFileSync(path, "utf8"))).toMatchObject({
+      mood: "架空の気分",
+      reply: { body: "直した架空のひとこと" },
+    })
+  })
+
+  it("段落を書き足しても知らない欄が残る", async () => {
+    const path = await seedDiaryFile(
+      DAY_23,
+      JSON.stringify({ ...STORED_DIARY, mood: "架空の気分" }),
+    )
+
+    const saved = await appendDiaryParagraph(
+      repository,
+      paragraphInput(DAY_23, "架空の3段落目"),
+      diary,
+    )
+
+    expect(saved).toBe(true)
+    const stored: unknown = JSON.parse(readFileSync(path, "utf8"))
+    expect(stored).toMatchObject({ mood: "架空の気分" })
+    expect(stored).toHaveProperty("paragraphs.length", 3)
   })
 })
 

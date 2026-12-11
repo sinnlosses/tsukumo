@@ -24,7 +24,7 @@ import type {
   CharacterPackEntry,
 } from "../../../../../shared/character-pack/character.ts"
 import type { DateKey } from "../../../../../shared/diary/date-key.ts"
-import type { Diary, DiaryWriting } from "../../../../../shared/diary/diary.ts"
+import type { DailyDiaryStatus, Diary, DiaryWriting } from "../../../../../shared/diary/diary.ts"
 import { monthDayLabel } from "../../../../../shared/utils/month-day-label.ts"
 import type { PortraitAppearance } from "../../../../domain/portrait-appearance.ts"
 import { rpc } from "../../../../stores/rpc.ts"
@@ -113,6 +113,8 @@ type DiaryBookRight =
       readonly reply?: DiaryReplyNote
     }
   | { readonly kind: "blank"; readonly review: AchievementReviewButton }
+  /** 日記のファイルはあるのに読めない日。振り返りの口を出さない。 */
+  | { readonly kind: "unreadable" }
 
 export type DiaryBookPage =
   | { readonly kind: "loading" }
@@ -309,32 +311,27 @@ function pageOf(
   const parsed = Temporal.PlainDate.from(date)
 
   const right: DiaryBookRight =
-    written === undefined
-      ? {
-          kind: "blank",
-          review: blankReviewOf(
-            data.doneTasks,
-            diaryWriting,
-            date,
-            onDateSelected,
-            dispatch,
-            onClose,
-          ),
-        }
-      : {
-          kind: "written",
-          paragraphs: paragraphsOf(written),
-          ...(written.reply === undefined ? {} : { reply: diaryReplyNoteOf(written.reply) }),
-        }
+    data.diary.kind === "unreadable"
+      ? { kind: "unreadable" }
+      : written === undefined
+        ? {
+            kind: "blank",
+            review: blankReviewOf(
+              data.doneTasks,
+              diaryWriting,
+              date,
+              onDateSelected,
+              dispatch,
+              onClose,
+            ),
+          }
+        : {
+            kind: "written",
+            paragraphs: paragraphsOf(written),
+            ...(written.reply === undefined ? {} : { reply: diaryReplyNoteOf(written.reply) }),
+          }
 
   const dayField = diaryDayFieldOf(written)
-  const bookmark: DiaryBookBookmark =
-    written === undefined
-      ? { kind: "pending" }
-      : written.bookmark.kind === "placed" &&
-          !(dayField.kind === "fields" && dayField.bookmarkMelted)
-        ? written.bookmark
-        : { kind: "none" }
   const lamp = lampLevel(data.doneTasks.length)
 
   return {
@@ -344,7 +341,7 @@ function pageOf(
     weekday: kanjiWeekdayLabel(parsed),
     lampLevel: lamp,
     lampLabel: `灯り　${LAMP_LABEL[lamp]}`,
-    bookmark,
+    bookmark: bookmarkOf(data.diary, dayField),
     dayField,
     tasks: taskListOf(tasksBesideAbilities(data.doneTasks, dayField)),
     badges: badgesOf(data.graduations, data.milestones),
@@ -352,6 +349,21 @@ function pageOf(
     portraitName: portrait.name,
     portrait: portrait.portrait,
     focusedTaskId,
+  }
+}
+
+function bookmarkOf(diary: DailyDiaryStatus, dayField: DiaryDayField): DiaryBookBookmark {
+  switch (diary.kind) {
+    case "none":
+      return { kind: "pending" }
+    case "unreadable":
+      return { kind: "none" }
+    case "written": {
+      const { bookmark } = diary.diary
+      return bookmark.kind === "placed" && !(dayField.kind === "fields" && dayField.bookmarkMelted)
+        ? bookmark
+        : { kind: "none" }
+    }
   }
 }
 
@@ -400,9 +412,14 @@ function dialogLabelOf(page: DiaryBookPage): string {
   if (page.kind !== "ready") {
     return DIARY_BOOK_TITLE
   }
-  return page.right.kind === "written"
-    ? `${page.kanjiDate}の日記`
-    : `${page.kanjiDate}のページ（まだ白紙）`
+  switch (page.right.kind) {
+    case "written":
+      return `${page.kanjiDate}の日記`
+    case "blank":
+      return `${page.kanjiDate}のページ（まだ白紙）`
+    case "unreadable":
+      return `${page.kanjiDate}の日記（読めなかった）`
+  }
 }
 
 function taskListOf(doneTasks: readonly AchievementTask[]): DiaryBookTaskList {

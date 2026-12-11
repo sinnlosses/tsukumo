@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs"
+import { chmodSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import {
   readOptionalBinaryFile,
   readOptionalFile,
+  readTextFile,
 } from "../../../../src/server/adapter/lib/optional-file.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
@@ -22,6 +23,28 @@ describe("readOptionalFile", () => {
     writeFileSync(path, content)
 
     expect(readOptionalFile(path)).toBe(content)
+  })
+})
+
+describe("readTextFile", () => {
+  it("無いファイルは absent", () => {
+    expect(readTextFile(join(dir(), "no-such-file.txt"))).toEqual({ kind: "absent" })
+  })
+
+  it("あるのに読めないファイルは unreadable", () => {
+    const path = join(dir(), "locked.txt")
+    writeFileSync(path, "test content")
+    chmodSync(path, 0o000)
+
+    expect(readTextFile(path)).toEqual({ kind: "unreadable" })
+    expect(readTextFile(dir())).toEqual({ kind: "unreadable" })
+  })
+
+  it("あるファイルは中身を読む", () => {
+    const path = join(dir(), "content.txt")
+    writeFileSync(path, "test content")
+
+    expect(readTextFile(path)).toEqual({ kind: "read", content: "test content" })
   })
 })
 

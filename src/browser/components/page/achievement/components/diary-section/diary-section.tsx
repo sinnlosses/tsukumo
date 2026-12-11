@@ -10,6 +10,7 @@ import { Portrait } from "../../../../frame/portrait.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { DiaryWriterPortrait } from "../../domain/diary-writer.ts"
+import { UNREADABLE_DIARY_NOTE } from "../../domain/review-note.ts"
 import type {
   AchievementReviewButton,
   AchievementWriting,
@@ -97,11 +98,13 @@ export function DiarySection(props: DiarySectionProps): ReactElement {
             {dayFields.label}
           </Text>
         )}
-        <Controls
-          writing={props.writing}
-          review={props.review}
-          nudging={diary.bubble.kind === "nudge"}
-        />
+        {diary.bubble.kind !== "unreadable" && (
+          <Controls
+            writing={props.writing}
+            review={props.review}
+            nudging={diary.bubble.kind === "nudge"}
+          />
+        )}
       </div>
     </section>
   )
@@ -163,10 +166,11 @@ function Bubble(props: {
     return <div className={styles["achievement-diary-bubble-empty"]} />
   }
 
-  if (bubble.kind === "notes") {
+  if (bubble.kind === "notes" || bubble.kind === "unreadable") {
+    const notes = bubble.kind === "notes" ? bubble.notes : [UNREADABLE_DIARY_NOTE]
     return (
       <div className={styles["achievement-diary-bubble-empty"]}>
-        {bubble.notes.map((note) => (
+        {notes.map((note) => (
           <Text key={note} element="p" size="body" tone="ink-quiet" weight="inherit" className="">
             {note}
           </Text>

@@ -3,6 +3,7 @@ import { useRef, type ReactElement } from "react"
 import { Portrait } from "../../../../frame/portrait.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
+import { UNREADABLE_DIARY_NOTE } from "../../domain/review-note.ts"
 import type { DiaryBookPage } from "../../hooks/use-diary-book.ts"
 import { Lamp } from "../lamp/lamp.tsx"
 import { BlankReview } from "./blank-review.tsx"
@@ -59,7 +60,7 @@ export function RightPage(props: {
         </div>
       ) : (
         <div ref={bodyRef} className={styles["diary-book-blank-body"]}>
-          {BLANK_BODY}
+          {page.right.kind === "blank" ? BLANK_BODY : UNREADABLE_DIARY_NOTE}
         </div>
       )}
       <HStack

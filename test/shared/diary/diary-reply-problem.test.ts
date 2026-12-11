@@ -4,7 +4,7 @@ import {
   DIARY_REPLY_MAX_LENGTH,
   DIARY_VERSION,
   diaryReplyProblemOf,
-  readDiary,
+  readStoredDiary,
   type Diary,
 } from "../../../src/shared/diary/diary.ts"
 import { characterPackName } from "../../fixture/character.ts"
@@ -46,9 +46,9 @@ describe("diaryReplyProblemOf", () => {
   })
 })
 
-describe("readDiary とひとこと", () => {
+describe("readStoredDiary とひとこと", () => {
   it("ひとことの欄の無い既存の形を読める", () => {
-    expect(readDiary(DIARY_WITHOUT_REPLY)).toEqual(DIARY_WITHOUT_REPLY)
+    expect(readStoredDiary(DIARY_WITHOUT_REPLY)?.diary).toEqual(DIARY_WITHOUT_REPLY)
   })
 
   it("ひとこと入りの形を読める", () => {
@@ -56,6 +56,6 @@ describe("readDiary とひとこと", () => {
       ...DIARY_WITHOUT_REPLY,
       reply: { writtenAt: "2026-09-23T22:00:00+09:00", body: "架空のひとこと" },
     } satisfies Diary
-    expect(readDiary(replied)).toEqual(replied)
+    expect(readStoredDiary(replied)?.diary).toEqual(replied)
   })
 })

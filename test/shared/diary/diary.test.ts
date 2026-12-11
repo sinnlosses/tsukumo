@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   applyDiaryEvent,
   DIARY_VERSION,
-  readDiary,
+  readStoredDiary,
   type Diary,
   type DiaryWriting,
 } from "../../../src/shared/diary/diary.ts"
@@ -29,9 +29,18 @@ const FIXTURE_DIARY = {
   },
 } satisfies Diary
 
-describe("readDiary", () => {
-  it("正しい形はそのまま読む", () => {
-    expect(readDiary(FIXTURE_DIARY)).toEqual(FIXTURE_DIARY)
+describe("readStoredDiary", () => {
+  const diaryOf = (value: unknown) => readStoredDiary(value)?.diary
+
+  it("正しい形はそのまま読み、知らない欄は無い", () => {
+    expect(readStoredDiary(FIXTURE_DIARY)).toEqual({ diary: FIXTURE_DIARY, unknownFields: {} })
+  })
+
+  it("最上位の知らない欄は日記から外し、別に持つ", () => {
+    expect(readStoredDiary({ ...FIXTURE_DIARY, mood: "架空の気分", tags: ["架空"] })).toEqual({
+      diary: FIXTURE_DIARY,
+      unknownFields: { mood: "架空の気分", tags: ["架空"] },
+    })
   })
 
   it("書き手のパックが名前として通らない段落は、pack の欄を落として読む", () => {
@@ -41,7 +50,7 @@ describe("readDiary", () => {
       paragraphs: [{ ...paragraph, writer: { pack: "架空 パック", name: "つくも" } }],
     }
 
-    const read = readDiary(stored)
+    const read = diaryOf(stored)
 
     expect(read?.paragraphs[0]?.writer.name).toBe("つくも")
     expect(read?.paragraphs[0]?.writer.pack).toBeUndefined()
@@ -49,7 +58,7 @@ describe("readDiary", () => {
 
   it("しおりが無い形もそのまま読む", () => {
     const diary = { ...FIXTURE_DIARY, bookmark: { kind: "none" } } satisfies Diary
-    expect(readDiary(diary)).toEqual(diary)
+    expect(diaryOf(diary)).toEqual(diary)
   })
 
   it("この日の名前とできるようになったことが付いた形を読む。欄の形が崩れていれば undefined", () => {
@@ -58,17 +67,17 @@ describe("readDiary", () => {
       dayName: "架空の日",
       abilities: [{ taskId: "T-1", text: "架空のこと", summary: "架空のタスク" }],
     } satisfies Diary
-    expect(readDiary(withFields)).toEqual(withFields)
-    expect(readDiary({ ...withFields, dayName: 1 })).toBeUndefined()
-    expect(readDiary({ ...withFields, abilities: [{ taskId: "T-1" }] })).toBeUndefined()
+    expect(diaryOf(withFields)).toEqual(withFields)
+    expect(diaryOf({ ...withFields, dayName: 1 })).toBeUndefined()
+    expect(diaryOf({ ...withFields, abilities: [{ taskId: "T-1" }] })).toBeUndefined()
   })
 
   it("版が違う・段落が0件・形が崩れていれば undefined", () => {
-    expect(readDiary({ ...FIXTURE_DIARY, version: 2 })).toBeUndefined()
-    expect(readDiary({ ...FIXTURE_DIARY, paragraphs: [] })).toBeUndefined()
-    expect(readDiary({ kind: "びっくり" })).toBeUndefined()
-    expect(readDiary("日記ではない")).toBeUndefined()
-    expect(readDiary(undefined)).toBeUndefined()
+    expect(diaryOf({ ...FIXTURE_DIARY, version: 2 })).toBeUndefined()
+    expect(diaryOf({ ...FIXTURE_DIARY, paragraphs: [] })).toBeUndefined()
+    expect(diaryOf({ kind: "びっくり" })).toBeUndefined()
+    expect(diaryOf("日記ではない")).toBeUndefined()
+    expect(diaryOf(undefined)).toBeUndefined()
   })
 })
 

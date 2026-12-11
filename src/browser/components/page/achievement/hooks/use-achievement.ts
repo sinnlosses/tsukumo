@@ -100,11 +100,12 @@ export type AchievementWriting =
   | { readonly kind: "writing"; readonly stage: DiaryStage }
   | { readonly kind: "failed" }
 
-/** 日記の区画の吹き出し。 */
+/** 日記の区画の吹き出し。`unreadable` は日記のファイルはあるのに読めない日で、振り返りの口を出さない。 */
 export type DiarySectionBubble =
   | { readonly kind: "blank" }
   | { readonly kind: "notes"; readonly notes: readonly string[] }
   | { readonly kind: "nudge"; readonly lines: readonly string[] }
+  | { readonly kind: "unreadable" }
   | {
       readonly kind: "written"
       readonly key: string
@@ -342,12 +343,13 @@ function bubbleOf(
   if (isEmptyAchievementDay(view.doneTasks)) {
     return { kind: "notes", notes: [EMPTY_DAY_NOTE] }
   }
+  if (view.diary.kind === "unreadable") {
+    return { kind: "unreadable" }
+  }
   if (latest.kind === "none") {
-    // 成果があり日記が無い今日だけ誘う。日記が読めない日（`unreadable`）は誘わない。
-    if (today && view.diary.kind === "none") {
-      return { kind: "nudge", lines: nudgeLinesOf(name) }
-    }
-    return { kind: "notes", notes: [NO_DIARY_NOTE] }
+    return today
+      ? { kind: "nudge", lines: nudgeLinesOf(name) }
+      : { kind: "notes", notes: [NO_DIARY_NOTE] }
   }
   return {
     kind: "written",

@@ -2,6 +2,7 @@
 // 運ぶのは日記の本文・この日の名前・できるようになったこと・しおり・表情・書いた時刻とパックだけ（日記はモデルが書いた成果物で、逐語の会話とは別に扱う）と、
 // 利用者が返したひとこと（利用者が書く文なので、会話の内容と同じに扱う）。
 
+import { omit } from "remeda"
 import { z } from "zod"
 
 import {
@@ -10,7 +11,7 @@ import {
 } from "../character-pack/character-pack-name.ts"
 import { dateKeySchema, type DateKey } from "./date-key.ts"
 
-/** 保存の形の版。読めた版はこれだけで、違えば「読めなかった」に倒す（読み手の {@link readDiary}）。 */
+/** 保存の形の版。読めた版はこれだけで、違えば「読めなかった」に倒す（読み手の {@link readStoredDiary}）。 */
 export const DIARY_VERSION = 1
 
 /** 日記に挟む「この日のいちばん」。終えたタスクが無い日は `none`。 */
@@ -163,10 +164,25 @@ export const dailyDiaryStatusSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("unreadable") }),
 ])
 
-/** 届いた値を {@link Diary} として読む。版が違う・形が崩れていれば `undefined`。 */
-export function readDiary(value: unknown): Diary | undefined {
-  const parsed = diarySchema.safeParse(value)
-  return parsed.success ? parsed.data : undefined
+/**
+ * 保存されていた1日ぶんの日記。
+ * `unknownFields` は最上位にあった知らない欄で、書き戻すときにそのまま残す（{@link Diary} には載せない）。
+ */
+export type StoredDiary = {
+  readonly diary: Diary
+  readonly unknownFields: Readonly<Record<string, unknown>>
+}
+
+const storedFieldsSchema = z.record(z.string(), z.unknown())
+
+/** 保存されていた値を {@link StoredDiary} として読む。版が違う・形が崩れていれば `undefined`。 */
+export function readStoredDiary(value: unknown): StoredDiary | undefined {
+  const diary = diarySchema.safeParse(value)
+  const fields = storedFieldsSchema.safeParse(value)
+  if (!diary.success || !fields.success) {
+    return undefined
+  }
+  return { diary: diary.data, unknownFields: omit(fields.data, diarySchema.keyof().options) }
 }
 
 /** 振り返りの進み（{@link DiaryWriting}）を動かすイベント。 */

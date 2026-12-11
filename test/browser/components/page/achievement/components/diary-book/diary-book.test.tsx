@@ -215,6 +215,18 @@ describe("DiaryBook", () => {
     expect(screen.getByText("振り返る成果が無い")).toBeDefined()
   })
 
+  it("読めない日は読めない旨を出し、「この日を振り返る」もしおりの待ちも出さない", () => {
+    renderBook(
+      openModel({
+        page: { ...BLANK_PAGE, bookmark: { kind: "none" }, right: { kind: "unreadable" } },
+      }),
+    )
+    expect(screen.getByText("この日の日記は読めなかった。")).toBeDefined()
+    expect(screen.queryByText("このページは、まだ白紙。")).toBeNull()
+    expect(screen.queryByRole("button", { name: "この日を振り返る" })).toBeNull()
+    expect(screen.queryByText(/振り返りのあとに/)).toBeNull()
+  })
+
   it("目次を開くと月ごとに並び、選ぶと onSelectTocDate が呼ばれる", () => {
     const selected: string[] = []
     renderBook(

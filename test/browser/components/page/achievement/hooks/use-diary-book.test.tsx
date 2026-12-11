@@ -312,6 +312,18 @@ describe("useDiaryBook（白紙の日）", () => {
   })
 })
 
+describe("useDiaryBook（読めない日）", () => {
+  it("読めない日記の日は右ページが unreadable で、しおりを待たず、題も白紙と言わない", async () => {
+    stubFetch(() => rpcOutput({ ...BLANK_DAY, diary: { kind: "unreadable" } }))
+    const { result } = await openReadyPage({ daySwitch: KNOWN_BLANK_DAY })
+
+    const page = result.current.page
+    expect(page.kind === "ready" ? page.right : undefined).toEqual({ kind: "unreadable" })
+    expect(page.kind === "ready" ? page.bookmark : undefined).toEqual({ kind: "none" })
+    expect(result.current.dialogLabel).toBe("九月二十三日の日記（読めなかった）")
+  })
+})
+
 describe("useDiaryBook（前後の送りと目次）", () => {
   it("前後は日記のある日だけへ飛び、無ければ undefined", () => {
     stubFetch(() => rpcOutput(WRITTEN_DAY))

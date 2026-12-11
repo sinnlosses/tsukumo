@@ -127,6 +127,14 @@ describe("DiarySection", () => {
     expect(document.querySelector(".achievement-diary-bubble")).toBeNull()
   })
 
+  it("日記が読めない日は、読めない旨を出し、振り返りのボタンを描かない", () => {
+    renderSection({ diary: { ...READY_NO_DIARY, bubble: { kind: "unreadable" } } })
+
+    expect(screen.getByText("この日の日記は読めなかった。")).toBeDefined()
+    expect(screen.queryByText("まだこの日の日記は無い。")).toBeNull()
+    expect(screen.queryByRole("button", { name: "架空の名前と振り返る" })).toBeNull()
+  })
+
   it("空の日は、吹き出しの場所に終えたタスクが無い旨、ボタンは押せない", () => {
     renderSection({
       diary: READY_EMPTY_DAY,

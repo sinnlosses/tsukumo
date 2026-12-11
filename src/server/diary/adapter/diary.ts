@@ -18,16 +18,18 @@ import type { CharacterPackName } from "../../../shared/character-pack/character
 import { parseDateKey, type DateKey } from "../../../shared/diary/date-key.ts"
 import {
   DIARY_VERSION,
-  readDiary,
+  readStoredDiary,
   type DailyDiaryStatus,
   type Diary,
   type DiaryAbility,
   type DiaryBookmark,
   type DiaryParagraph,
   type DiaryReplyWrite,
+  type StoredDiary,
 } from "../../../shared/diary/diary.ts"
+import { parseJson } from "../../../shared/utils/parse-json.ts"
 import { writeFileAtomic } from "../../adapter/lib/atomic-file.ts"
-import { readOptionalFile } from "../../adapter/lib/optional-file.ts"
+import { readTextFile } from "../../adapter/lib/optional-file.ts"
 import { isoWithOffset } from "../../adapter/local-time.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import { runGit } from "../../repository/adapter/git.ts"
@@ -52,10 +54,11 @@ export type DiaryParagraphInput = {
 
 /**
  * その日の日記に1段落を書き足す（無ければ新しく作る）。しおり・この日の名前・できるようになったことは渡した値に差し替える（前の段落の値は残らない。渡さなければ欄を持たない形で書く）。
- * 読めない・版の違う既存ファイルは、新しい1段落だけのファイルで置き換える（壊れたファイルのために書けなくしない）。
+ * 最上位の知らない欄はそのまま残す。
  * 一時ファイルに書いてから置き換えるので、途中で落ちても前の版が残る。
  *
- * リポジトリが見分けられない（`git` が無い・共有の `.git` が取れない）ときと、書き込みが失敗したときは `false`。
+ * リポジトリが見分けられない（`git` が無い・共有の `.git` が取れない）とき、既存のファイルが読めない（版が違うを含む）とき、書き込みが失敗したときは `false`。
+ * 読めない既存のファイルは書き換えない。
  */
 export async function appendDiaryParagraph(
   cwd: string,
@@ -69,12 +72,21 @@ export async function appendDiaryParagraph(
 
   const path = diaryFilePath(root, repositoryId, input.date)
   const existing = readDiaryFile(path)
-  const base: Diary = existing ?? {
-    version: DIARY_VERSION,
-    date: input.date,
-    paragraphs: [],
-    bookmark: { kind: "none" },
+  if (existing.kind === "unreadable") {
+    return false
   }
+  const { diary: base, unknownFields }: StoredDiary =
+    existing.kind === "read"
+      ? existing.stored
+      : {
+          diary: {
+            version: DIARY_VERSION,
+            date: input.date,
+            paragraphs: [],
+            bookmark: { kind: "none" },
+          },
+          unknownFields: {},
+        }
   const paragraph: DiaryParagraph = {
     writtenAt: isoWithOffset(input.writtenAtEpochMilliseconds),
     body: input.body,
@@ -90,7 +102,7 @@ export async function appendDiaryParagraph(
     ...(input.abilities === undefined ? {} : { abilities: input.abilities }),
     ...(base.reply === undefined ? {} : { reply: base.reply }),
   }
-  return writeDiaryFileAtomic(path, next)
+  return writeDiaryFileAtomic(path, next, unknownFields)
 }
 
 /** ひとことを書くのに渡すもの。`body` が空なら欄を消す。 */
@@ -101,8 +113,8 @@ export type DiaryReplyInput = {
 }
 
 /**
- * その日の日記のひとことを差し替える（空の `body` なら欄を消す）。直すと `writtenAt` も新しくなる。
- * 日記の無い日はファイルを作らず `no-diary`、読めない日記は置き換えず `unreadable`。
+ * その日の日記のひとことを差し替える（空の `body` なら欄を消す）。直すと `writtenAt` も新しくなる。最上位の知らない欄はそのまま残す。
+ * 日記の無い日はファイルを作らず `no-diary`、読めない日記（版が違うを含む）は書き換えず `unreadable`。
  * リポジトリが見分けられないときと書き込みが失敗したときは `failed`。
  *
  * 書き足し（{@link appendDiaryParagraph}）と交互に挟まらないよう、`await` のあとの読む・組む・置き換えるを同期の1区間で行う。
@@ -118,30 +130,30 @@ export async function writeDiaryReply(
   }
 
   const path = diaryFilePath(root, repositoryId, input.date)
-  const raw = readOptionalFile(path)
-  if (raw === undefined) {
+  const existing = readDiaryFile(path)
+  if (existing.kind === "absent") {
     return "no-diary"
   }
-  const existing = parseDiaryContent(raw)
-  if (existing === undefined) {
+  if (existing.kind === "unreadable") {
     return "unreadable"
   }
-  if (input.body === "" && existing.reply === undefined) {
+  const { diary, unknownFields } = existing.stored
+  if (input.body === "" && diary.reply === undefined) {
     return "saved"
   }
   const next: Diary =
     input.body === ""
-      ? omit(existing, ["reply"])
+      ? omit(diary, ["reply"])
       : {
-          ...existing,
+          ...diary,
           reply: { writtenAt: isoWithOffset(input.writtenAtEpochMilliseconds), body: input.body },
         }
-  return writeDiaryFileAtomic(path, next) ? "saved" : "failed"
+  return writeDiaryFileAtomic(path, next, unknownFields) ? "saved" : "failed"
 }
 
 /**
  * その日の日記の状態を読む（`DailyAchievement.diary` に載せる形）。
- * ファイルが無い・リポジトリが見分けられないときは `none`、ファイルはあるのに読めない（JSON が壊れている・版が違う）ときだけ `unreadable`。
+ * ファイルが無い・リポジトリが見分けられないときは `none`、ファイルはあるのに読めない（権限が無い・JSON が壊れている・版が違う）ときだけ `unreadable`。
  */
 export async function readDiaryDay(
   cwd: string,
@@ -153,13 +165,15 @@ export async function readDiaryDay(
     return { kind: "none" }
   }
 
-  const path = diaryFilePath(root, repositoryId, date)
-  const raw = readOptionalFile(path)
-  if (raw === undefined) {
-    return { kind: "none" }
+  const existing = readDiaryFile(diaryFilePath(root, repositoryId, date))
+  switch (existing.kind) {
+    case "absent":
+      return { kind: "none" }
+    case "unreadable":
+      return { kind: "unreadable" }
+    case "read":
+      return { kind: "written", diary: existing.stored.diary }
   }
-  const diary = parseDiaryContent(raw)
-  return diary === undefined ? { kind: "unreadable" } : { kind: "written", diary }
 }
 
 /**
@@ -253,26 +267,30 @@ async function repositoryDiaryId(cwd: string): Promise<string | undefined> {
   return `${repositoryRootName}-${hash}`
 }
 
-function readDiaryFile(path: string): Diary | undefined {
-  const raw = readOptionalFile(path)
-  return raw === undefined ? undefined : parseDiaryContent(raw)
-}
+/** 1日ぶんのファイルを読んだ結果。ファイルはあるのに読めない・JSON が壊れている・形や版が違うは `unreadable`。 */
+type DiaryFileRead =
+  | { readonly kind: "absent" }
+  | { readonly kind: "unreadable" }
+  | { readonly kind: "read"; readonly stored: StoredDiary }
 
-/** JSON として読めない・形が崩れていれば `undefined`（呼び出し側が「壊れた既存ファイル」として扱う）。 */
-function parseDiaryContent(content: string): Diary | undefined {
-  try {
-    return readDiary(JSON.parse(content))
-  } catch {
-    // 壊れた既存ファイルは undefined で返し、呼び出し側が扱いを決める
-    return undefined
+function readDiaryFile(path: string): DiaryFileRead {
+  const file = readTextFile(path)
+  if (file.kind !== "read") {
+    return file
   }
+  const stored = readStoredDiary(parseJson(file.content))
+  return stored === undefined ? { kind: "unreadable" } : { kind: "read", stored }
 }
 
 /** 一時ファイルに書いてから置き換える。失敗したら `false`（例外を投げない）。 */
-function writeDiaryFileAtomic(path: string, diary: Diary): boolean {
+function writeDiaryFileAtomic(
+  path: string,
+  diary: Diary,
+  unknownFields: StoredDiary["unknownFields"],
+): boolean {
   try {
     mkdirSync(dirname(path), { recursive: true })
-    writeFileAtomic(path, JSON.stringify(diary))
+    writeFileAtomic(path, JSON.stringify({ ...unknownFields, ...diary }))
     return true
   } catch {
     // 書けなかったことは戻り値の false で呼び出し側へ返す
