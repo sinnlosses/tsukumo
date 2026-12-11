@@ -65,16 +65,32 @@ describe("REPORT_SANITIZE_SCHEMA の style", () => {
   })
 })
 
-describe("REPORT_SANITIZE_SCHEMA の SVG", () => {
-  function sanitizedTree(tagName: string, properties: Element["properties"]): Element | undefined {
-    const element: Element = { type: "element", tagName, properties, children: [] }
-    const result = unified()
-      .use(rehypeSanitize, REPORT_SANITIZE_SCHEMA)
-      .runSync({ type: "root", children: [element] })
-    const first = result.children[0]
-    return first?.type === "element" ? first : undefined
-  }
+function sanitizedTree(tagName: string, properties: Element["properties"]): Element | undefined {
+  const element: Element = { type: "element", tagName, properties, children: [] }
+  const result = unified()
+    .use(rehypeSanitize, REPORT_SANITIZE_SCHEMA)
+    .runSync({ type: "root", children: [element] })
+  const first = result.children[0]
+  return first?.type === "element" ? first : undefined
+}
 
+describe("REPORT_SANITIZE_SCHEMA の class", () => {
+  it("記法の名前と言語の class は残り、画面の部品の class は1語ずつ落ちる", () => {
+    const div = sanitizedTree("div", {
+      className: [
+        "note",
+        "_diary-notice-frame_ab12c",
+        "nav-drawer",
+        "astryx-dialog",
+        "language-ts",
+      ],
+    })
+
+    expect(div?.properties["className"]).toEqual(["note", "language-ts"])
+  })
+})
+
+describe("REPORT_SANITIZE_SCHEMA の SVG", () => {
   it("tsukumo が組む図形と座標の属性は残る", () => {
     const rect = sanitizedTree("rect", { x: "1", y: "2", width: "3", height: "4", rx: "2" })
 

@@ -19,10 +19,15 @@ import {
   REPORT_IMAGE_SRC_PATTERN,
 } from "../../../../shared/report/report-image.ts"
 import {
+  REPORT_DRAWN_MARK_NAMES,
+  REPORT_NOTATION_NAMES,
+} from "../../../../shared/report/report-notation.ts"
+import {
   CODE_FILE_NAME_PROPERTY,
   CODE_FILE_PATH_PROPERTY,
   CODE_MARKS_PROPERTY,
 } from "./code-file-name.ts"
+import { REPORT_LINK_SCHEMES } from "./external-link.ts"
 import { TASK_PROPERTY } from "./task-check.ts"
 
 const TASK_STATE_PATTERN = /^(?:done|open)$/
@@ -109,14 +114,13 @@ const STRIPPED_TAG_NAMES: readonly string[] = [
 ]
 
 /**
- * 要素を問わず通してよい属性（class・id・title・aria・role・tsukumo が組む SVG の座標や描画の属性。32個）。
- * `href` は `<a>` だけ、`marker-end` / `marker-start` は値を検査するので別に定義する（`style` の値の検査は schema の外）。
+ * 要素を問わず値を見ずに通してよい属性（id・title・aria・role・tsukumo が組む SVG の座標や描画の属性。31個）。
+ * `href` は `<a>` だけ、`class` と `marker-end` / `marker-start` は値を検査するので別に定義する（`style` の値の検査は schema の外）。
  *
  * 名前は hast のプロパティ名（DOM プロパティ名に合わせた camelCase。`property-information` の変換規則）で書く。
  * もとの HTML 属性名（kebab-case）はコメントで添える。
  */
 const GLOBAL_ATTRIBUTES: readonly string[] = [
-  "className", // class
   "id",
   "title",
   "ariaLabel", // aria-label
@@ -154,16 +158,21 @@ const GLOBAL_ATTRIBUTES: readonly string[] = [
 ]
 
 /**
- * `href` に入れてよいスキームの allowlist。それ以外（`javascript:` / `data:` / 不明なスキーム）は落ちる。
- * 相対リンク（`/` や `#` で始まるもの）は `protocols` の仕組み上、スキームが無いので常に通る。
+ * 通してよい class 名。hast-util-sanitize は1語ずつ照らし、合わない語だけを落とす。
+ * 画面の部品の class（CSS Modules のハッシュ付きの名前・Astryx の名前）を通すと、紙の外に要素を浮かせられる。
+ * `language-…` は Markdown がフェンスの `code` に付け、`Pre` がフェンスを振り分けるのに読む。
  */
-const ALLOWED_LINK_SCHEMES: readonly string[] = ["http", "https", "mailto"]
+const ALLOWED_CLASS_NAMES = [
+  ...REPORT_NOTATION_NAMES,
+  ...REPORT_DRAWN_MARK_NAMES,
+  /^language-./,
+] satisfies readonly (string | RegExp)[]
 
 /** `marker-end` / `marker-start` は、ページ内の定義（`url(#id)`）だけを許す（外部を指す形は落とす）。 */
 const ALLOWED_MARKER_REFERENCE_PATTERN = /^url\(#[A-Za-z0-9_-]+\)$/
 
 /**
- * レポートの HTML を削ぎ落とす rehype-sanitize の schema（46要素・32属性）。
+ * レポートの HTML を削ぎ落とす rehype-sanitize の schema（46要素・値を見ない31属性）。
  *
  * - `clobber: []`。defaultSchema の既定は `id` 等に `user-content-` を前置して DOM クロバー対策をするが、それをやると SVG の `marker-end="url(#foo)"` が指す `id="foo"` と値がズレて参照が壊れる
  * - `strip` に script 等7要素を指定し、中身ごと捨てる（既定の `strip` は `script` だけなので明示する必要がある）
@@ -189,7 +198,7 @@ export const REPORT_SANITIZE_SCHEMA: Schema = {
     th: ["align"],
     td: ["align"],
     // フェンスの info 文字列に書いたファイル名（```diff src/foo.ts）を `rehypeCodeFileName` が移してくる属性。
-    // `code` だけに許す（`*` に足すと、どの要素にも書ける属性が1つ増える。上の32個の数もこの属性を含まない）。
+    // `code` だけに許す（`*` に足すと、どの要素にも書ける属性が1つ増える。上の31個の数もこの属性を含まない）。
     // 読むのは `Pre` で、hast の段階でラベルに変える（属性そのものは `data-filename` として DOM にも残るが、CSS も JS も引いていない）。
     // `files` の塊の `code` が運ぶフルパス（`data-file-path`）も同じ理由で `code` だけに許す。
     code: [CODE_FILE_NAME_PROPERTY, CODE_FILE_PATH_PROPERTY, CODE_MARKS_PROPERTY],
@@ -226,6 +235,7 @@ export const REPORT_SANITIZE_SCHEMA: Schema = {
       ["height", REPORT_IMAGE_SIZE_PATTERN],
     ],
     "*": [
+      ["className", ...ALLOWED_CLASS_NAMES],
       ...GLOBAL_ATTRIBUTES,
       // 値の検査は `rehypeStyleAllowlist`（サニタイザの直前）が済ませる。
       "style",
@@ -233,7 +243,9 @@ export const REPORT_SANITIZE_SCHEMA: Schema = {
       ["markerStart", ALLOWED_MARKER_REFERENCE_PATTERN],
     ],
   },
+  // 許可の外のスキーム（`javascript:` / `data:` / 不明なもの）は落ちる。
+  // 相対リンク（`/` や `#` で始まるもの）はスキームが無いので常に通る。
   protocols: {
-    href: [...ALLOWED_LINK_SCHEMES],
+    href: [...REPORT_LINK_SCHEMES],
   },
 }

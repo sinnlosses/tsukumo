@@ -4,6 +4,7 @@ import { createContext, use, type ReactElement, type ReactNode } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { citationTableOf, type CitationTable } from "../domain/citation-number.ts"
+import { EXTERNAL_LINK_ATTRIBUTES } from "../renderer/external-link.ts"
 import styles from "../renderer/report-notation.module.css"
 import { ReportHeading } from "../report-heading.tsx"
 
@@ -53,7 +54,7 @@ export function CitationList(props: { readonly table: CitationTable }): ReactEle
               <li key={entry.rowId} id={entry.rowId}>
                 <span className={styles["report-cite-list-number"]}>{entry.number}</span>
                 <span>
-                  <a href={entry.url} rel="noopener noreferrer">
+                  <a href={entry.url} {...EXTERNAL_LINK_ATTRIBUTES}>
                     {entry.title}
                   </a>
                   <span className={styles["report-cite-list-host"]}>{entry.host}</span>

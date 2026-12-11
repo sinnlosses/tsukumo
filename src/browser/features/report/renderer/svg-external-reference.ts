@@ -1,5 +1,10 @@
 // mermaid が描いた SVG の文字列から、文書の外を指す参照を外す。
 // mermaid の securityLevel "strict" は、ラベルの外部 src の img・form の action・style の url() を通す。
+// 押すまで要求を出さない `a` のリンクだけは、許可したスキームなら新しいタブで開く形で残す。
+
+import { partition } from "remeda"
+
+import { EXTERNAL_LINK_ATTRIBUTES, REPORT_LINK_SCHEMES } from "./external-link.ts"
 
 /** 値を URL として読む属性。断片（`#…`）を指すものだけを残す。 */
 const REFERENCE_ATTRIBUTES: ReadonlySet<string> = new Set([
@@ -15,6 +20,9 @@ const REFERENCE_ATTRIBUTES: ReadonlySet<string> = new Set([
   "ping",
 ])
 
+/** `a` の行き先の属性。SVG の `a` は `xlink:href`、foreignObject の中の HTML の `a` は `href` に持つ。 */
+const LINK_ATTRIBUTES: ReadonlySet<string> = new Set(["href", "xlink:href"])
+
 /**
  * 外を読みうる CSS の字。逃がし（`\`）は `url(` を字面から隠せるので、含むだけで外す。
  * 外した残りにこの字が1つも無いことが、読み方の違うブラウザでも外を読まない保証になる。
@@ -26,9 +34,18 @@ export function withoutExternalReferences(svg: string): string {
   const template = document.createElement("template")
   template.innerHTML = svg
   for (const element of template.content.querySelectorAll("*")) {
-    for (const name of element.getAttributeNames()) {
-      if (REFERENCE_ATTRIBUTES.has(name) && !element.getAttribute(name)?.trim().startsWith("#")) {
-        element.removeAttribute(name)
+    const outward = element
+      .getAttributeNames()
+      .filter(
+        (name) => REFERENCE_ATTRIBUTES.has(name) && !referenceOf(element, name).startsWith("#"),
+      )
+    const [links, others] = partition(outward, (name) => isReportLink(element, name))
+    for (const name of others) {
+      element.removeAttribute(name)
+    }
+    if (links.length > 0) {
+      for (const [name, value] of Object.entries(EXTERNAL_LINK_ATTRIBUTES)) {
+        element.setAttribute(name, value)
       }
     }
     const style = element.getAttribute("style")
@@ -40,6 +57,19 @@ export function withoutExternalReferences(svg: string): string {
     style.textContent = withoutExternalCss(style.textContent)
   }
   return template.innerHTML
+}
+
+function referenceOf(element: Element, name: string): string {
+  return element.getAttribute(name)?.trim() ?? ""
+}
+
+/** スキームはブラウザが押したときと同じ URL の読み方で確かめる。相対の値は読めないので外れる。 */
+function isReportLink(element: Element, name: string): boolean {
+  if (element.localName !== "a" || !LINK_ATTRIBUTES.has(name)) {
+    return false
+  }
+  const scheme = URL.parse(referenceOf(element, name))?.protocol.slice(0, -1)
+  return REPORT_LINK_SCHEMES.some((allowed) => allowed === scheme)
 }
 
 /**

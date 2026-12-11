@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { MermaidBlock as MermaidBlockComponent } from "../../../../../src/browser/features/report/renderer/mermaid-block.tsx"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
+import { typedElement } from "../../../../typed-element.ts"
 
 // jsdom には canvas が無く、色のトークンも解けない。
 vi.mock("../../../../../src/browser/features/report/renderer/theme-color.ts", () => ({
@@ -195,6 +196,61 @@ describe("MermaidBlock の描いた SVG の外部の参照", () => {
     const second = render(<MermaidBlock code="graph X1" />)
     expect(renderDiagram).toHaveBeenCalledTimes(1)
     expectNoExternalReference(second.container.querySelector("pre.mermaid"))
+  })
+})
+
+describe("MermaidBlock の図の中のリンク", () => {
+  const LINKED = "https://linked.example.invalid"
+
+  function svgWithLinks(id: string): string {
+    return [
+      `<svg id="${id}">`,
+      `<a xlink:href="${LINKED}/node"><text>架空のノード</text></a>`,
+      `<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">`,
+      `<a href="${LINKED}/label">架空のラベル</a>`,
+      `<a href="javascript:alert(1)">架空の危険</a>`,
+      `<a href="relative/page">架空の相対</a>`,
+      `</div></foreignObject>`,
+      `</svg>`,
+    ].join("")
+  }
+
+  async function drawnWithLinks(code: string): Promise<HTMLElement> {
+    renderDiagram.mockImplementation((id: string) => Promise.resolve({ svg: svgWithLinks(id) }))
+    const view = render(<MermaidBlock code={code} />)
+    await finishLoading()
+    await waitFor(() => {
+      expect(view.container.querySelector("pre svg")).not.toBeNull()
+    })
+    return typedElement(view.container.querySelector("pre"), HTMLElement, "図の枠")
+  }
+
+  it("許可したスキームのリンクは href を保って新しいタブで開き、javascript: と相対のリンクは href を失う", async () => {
+    const pre = await drawnWithLinks("graph L1")
+
+    expect(
+      [...pre.querySelectorAll("a")].map((a) => [
+        a.textContent,
+        a.getAttribute("href") ?? a.getAttribute("xlink:href"),
+        a.getAttribute("target"),
+        a.getAttribute("rel"),
+      ]),
+    ).toEqual([
+      ["架空のノード", `${LINKED}/node`, "_blank", "noopener noreferrer"],
+      ["架空のラベル", `${LINKED}/label`, "_blank", "noopener noreferrer"],
+      ["架空の危険", null, null, null],
+      ["架空の相対", null, null, null],
+    ])
+  })
+
+  it("図の中のリンクを押しても拡大は開かず、リンクの外を押すと開く", async () => {
+    const pre = await drawnWithLinks("graph L2")
+
+    fireEvent.click(typedElement(pre.querySelector("svg > a text"), Element, "ノードのリンクの字"))
+    expect(document.querySelector("dialog[aria-label='画像の拡大']")).toBeNull()
+
+    fireEvent.click(pre)
+    expect(document.querySelector("dialog[aria-label='画像の拡大']")).not.toBeNull()
   })
 })
 

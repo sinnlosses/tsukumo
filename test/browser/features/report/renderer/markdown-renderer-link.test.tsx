@@ -205,7 +205,7 @@ describe("Markdown（レポートのパスを押して Orca のエディタで�
     expect(container.textContent).toContain("無い")
   })
 
-  it("外部リンク・脚注の `#` リンクはこれまでどおり <a> のまま", () => {
+  it("外部リンクは新しいタブで開く <a>、脚注の `#` リンクは今のタブの中で動く <a>", () => {
     const { wrap } = withFiles(["src/foo.ts"])
     const { container } = render(
       wrap(<Markdown text={"[外部](https://example.com)\n\n結論[^1]\n\n[^1]: 補足。"} />),
@@ -215,7 +215,11 @@ describe("Markdown（レポートのパスを押して Orca のエディタで�
       (a) => a.getAttribute("href") === "https://example.com",
     )
     expect(external?.textContent).toBe("外部")
-    expect(container.querySelector("sup > a")?.getAttribute("href")).toBe("#user-content-fn-1")
+    expect(external?.getAttribute("target")).toBe("_blank")
+    expect(external?.getAttribute("rel")).toBe("noopener noreferrer")
+    const footnote = container.querySelector("sup > a")
+    expect(footnote?.getAttribute("href")).toBe("#user-content-fn-1")
+    expect(footnote?.hasAttribute("target")).toBe(false)
   })
 
   it("字がホスト名と同じ外部リンクだけ出典のバッジの class が付く", () => {

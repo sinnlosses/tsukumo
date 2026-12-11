@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { Markdown } from "../../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
 import { firstFold } from "../../../../fixture/report-fold.ts"
+import { typedElement } from "../../../../typed-element.ts"
 
 afterEach(() => {
   cleanup()
@@ -109,17 +110,22 @@ describe("Markdown（unified への置き換えが求める記法）", () => {
     expect(container.textContent).toContain(kept)
   })
 
-  it("記法に無い class 名は素通しで描かれ、tsukumo の形でない style は落ちる", () => {
+  it("記法に無い class 名（画面の部品の名前を含む）と tsukumo の形でない style は落ちる", () => {
     const { container } = render(
       <Markdown
         text={
-          '<div class="zzz">知らない印</div>\n\n' +
+          '<div class="zzz _diary-notice-frame_ab12c astryx-dialog">知らない印</div>\n\n' +
           '<div style="display:grid;grid-template-columns:1fr 1fr">即興の段組み</div>'
         }
       />,
     )
 
-    expect(container.querySelector("div.zzz")?.textContent).toBe("知らない印")
+    const unknown = typedElement(
+      [...container.querySelectorAll("div")].find((div) => div.textContent === "知らない印"),
+      HTMLDivElement,
+      "知らない印の div",
+    )
+    expect([...unknown.classList]).toEqual([])
     const improvised = [...container.querySelectorAll("div")].find(
       (div) => div.textContent === "即興の段組み",
     )

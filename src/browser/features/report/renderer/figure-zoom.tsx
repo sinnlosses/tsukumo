@@ -82,7 +82,11 @@ export function figureZoomTriggerProps(
     role: "button",
     tabIndex: 0,
     "aria-label": ZOOM_LABEL,
-    onClick: (event) => open(event.currentTarget),
+    onClick: (event) => {
+      if (!isInsideLink(event.target)) {
+        open(event.currentTarget)
+      }
+    },
     onKeyDown: (event) => {
       if (event.target !== event.currentTarget) {
         return
@@ -132,6 +136,18 @@ export function ZoomableSvgFigure(props: ZoomableSvgFigureProps): ReactElement {
       {zoomed !== undefined && <SvgZoom svg={zoomed} onClose={() => setZoomed(undefined)} />}
     </>
   )
+}
+
+/**
+ * 押した先が図の中のリンクの中か。リンクは新しいタブで開くので、拡大は重ねて開かない。
+ * SVG の `a` の行き先は `xlink:href` にあり CSS の `a[href]` に当たらないので、属性を直に見る。
+ */
+function isInsideLink(target: EventTarget): boolean {
+  if (!(target instanceof Element)) {
+    return false
+  }
+  const link = target.closest("a")
+  return link !== null && (link.hasAttribute("href") || link.hasAttribute("xlink:href"))
 }
 
 /** svg を、実寸（`viewBox` の幅と高さ）を持つ `<img>` 用の data URL にする。 */

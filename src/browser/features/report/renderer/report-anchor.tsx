@@ -8,6 +8,7 @@ import {
   RepositoryFileLinkTarget,
   useRepositoryFileLink,
 } from "../repository-link.tsx"
+import { EXTERNAL_LINK_ATTRIBUTES } from "./external-link.ts"
 import styles from "./report-notation.module.css"
 import { isSourceLink } from "./source-link.ts"
 
@@ -15,7 +16,7 @@ type AnchorProps = JSX.IntrinsicElements["a"] & ExtraProps
 
 /**
  * リンク。
- * スキームの許可は `REPORT_SANITIZE_SCHEMA` の `protocols` が済ませている（通らない `href` はここに来る前に落ちている）ので、`http:` / `https:` / `mailto:` はそのまま `<a>` にする（`rel="noopener noreferrer"` を添えるだけ）。
+ * スキームの許可は `REPORT_SANITIZE_SCHEMA` の `protocols` が済ませている（通らない `href` はここに来る前に落ちている）ので、`http:` / `https:` / `mailto:` はそのまま新しいタブで開く `<a>` にする。
  *
  * ページ内のリンク（`#` で始まるもの。脚注の往復・合図の行のお願いの口）は、押すと `location.hash` を書かずに飛び先の `id` の要素へ転がす。
  * `location.hash` は画面と見ているターンの経路なので、書くと見ているターンが外れる。
@@ -57,7 +58,7 @@ export function Anchor(props: AnchorProps): ReactElement {
         href={href}
         title={title}
         className={isSource ? clsx(className, styles["report-source"]) : className}
-        rel="noopener noreferrer"
+        {...EXTERNAL_LINK_ATTRIBUTES}
       >
         {children}
       </a>

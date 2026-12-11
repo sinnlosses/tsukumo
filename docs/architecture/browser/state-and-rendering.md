@@ -58,14 +58,16 @@ react-markdown
   `import()` で読む描画一式は `renderer/` に入る。`.detail-block` の class 名は入口が `detailBlockClassName` で公開し、
   外の部品は CSS を import しない。`block-split.ts` は `report/domain/`、`repository-link.tsx` は
   `features/report/` の直下
-- **`schema` は許可リスト**（Markdown が作る要素と、tsukumo が部品から組む HTML の要素・属性）。SVG は tsukumo が組む要素と座標の属性だけで、色・変形・`g` は通さない。`style` 属性は
+- **`schema` は許可リスト**（Markdown が作る要素と、tsukumo が部品から組む HTML の要素・属性）。SVG は tsukumo が組む要素と座標の属性だけで、色・変形・`g` は通さない。
+  `class` は記法の名前（`report-notation.ts` の語彙）と言語の class（`language-…`）だけを1語ずつ残し、
+  画面の部品の class（CSS Modules のハッシュ付きの名前・Astryx の名前）は落とす。`style` 属性は
   `schema` の外の `style-allowlist.ts`（`rehypeStyleAllowlist`。`rehypeSanitize` の直前に差す）が、
   tsukumo が棒・目盛・点に付ける形（`width` / `margin-left` の割合と `flex` の数値3つ）だけを残し、
   それ以外の宣言が1つでもあれば属性ごと落とす。**規約
   （`report-notation.ts`）・schema・部品（`notation.tsx`）・CSS の4つは同じコミットで揃える**
 - **記法の class 名は部品に解決する**（`notation.tsx`）。モデルが書くのは骨格（`note` / `badge` など）で、
   **CSS が受ける class 名（`report-` 付き）は tsukumo が付ける**ので、モデルの書いた文字列とセレクタが
-  直接つながらない。**知らない class 名と `style` 属性は素通し**（変換は足し算だけ）
+  直接つながらない。部品の変換は足し算だけで、**サニタイズを通った知らない class 名と `style` 属性は素通し**
 - **class の置き換えが掛かるのは `div`・`aside`・`span`・`ol`・`li` だけ**（`REPORT_COMPONENTS`）。`svg` の中身の
   class はハッシュ名にならず CSS に当たらないので、親の要素からの子孫の規則（例: `.report-stat b > svg`）で当てる
 - 引用 `> `・ネストしたリスト・水平線・列揃え（`:---:`）・コードスパンの中の HTML は GFM の仕様どおりに

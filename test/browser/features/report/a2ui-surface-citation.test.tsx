@@ -58,7 +58,10 @@ describe("本文の末尾の出典の一覧", () => {
       ["report-source-7-b", "1架空の出典Bwww.example.org"],
       ["report-source-7-a", "2架空の出典Aa.example.com"],
     ])
-    expect(rows[0]?.querySelector("a")?.getAttribute("href")).toBe("https://www.example.org/y#z")
+    const link = rows[0]?.querySelector("a")
+    expect(link?.getAttribute("href")).toBe("https://www.example.org/y#z")
+    expect(link?.getAttribute("target")).toBe("_blank")
+    expect(link?.getAttribute("rel")).toBe("noopener noreferrer")
   })
 
   it("sources の無いレポートでは一覧を出さない", () => {
