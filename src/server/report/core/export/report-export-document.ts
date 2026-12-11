@@ -29,6 +29,10 @@ export type ReportExportInput = {
   readonly findImage: ReportImageShelf["find"]
 }
 
+/** 書き出した文書は `file://` で開かれ `'self'` が効かないので、画面の CSP を使い回さない。 */
+const EXPORT_CONTENT_SECURITY_POLICY =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"
+
 const SHELF_IMG = new RegExp(
   `<img\\b[^>]*?\\bsrc="(${escapeRegExp(REPORT_IMAGE_PATH_PREFIX)}[^"]*)"[^>]*>`,
   "g",
@@ -40,6 +44,7 @@ export function buildReportExportDocument(input: ReportExportInput): string {
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${EXPORT_CONTENT_SECURITY_POLICY}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="tsukumo">
 <title>${escapeHtml(masthead.title)} — ${escapeHtml(masthead.kind)}</title>

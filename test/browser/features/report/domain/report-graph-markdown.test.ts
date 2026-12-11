@@ -73,6 +73,18 @@ describe("graph の部品の mermaid のソースと凡例", () => {
     )
   })
 
+  it("graph の名前・群・辺のラベルの HTML は字として逃がし、mermaid に要素として読ませない", () => {
+    // 名前は `:` を持てないので、名前と群には scheme の無い URL を書く
+    const nameTag = "<img src='//example.invalid/a.png'>"
+    const labelTag = "<img src='https://example.invalid/b.png'>"
+    const source = sourceOf(`[${nameTag}]\n${nameTag} -> 乙: ${labelTag} & c\n[]`)
+
+    expect(source).toContain(`subgraph g0["#lt;img src='//example.invalid/a.png'#gt;"]`)
+    expect(source).toContain(`n0["#lt;img src='//example.invalid/a.png'#gt;"]`)
+    expect(source).toContain(`n0 -->|"#lt;img src='https://example.invalid/b.png'#gt; #amp; c"| n1`)
+    expect(source).not.toContain("<img")
+  })
+
   it("graph の囲みを subgraph にして、群の外のノードを先に宣言し、群ごとに地の色の style を足す", () => {
     expect(sourceOf("A -> B\n[架空の群]\nB -> C\n[]\nD")).toBe(
       [

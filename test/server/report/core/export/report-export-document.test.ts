@@ -42,6 +42,23 @@ describe("buildReportExportDocument", () => {
     expect(html).toContain("@media print")
   })
 
+  it("style より前の CSP が、外への読み込みと送信を data: の画像のほかは止める", () => {
+    const html = build({})
+    const policy = /<meta http-equiv="Content-Security-Policy" content="([^"]*)">/.exec(html)
+    expect(policy).not.toBeNull()
+    expect(policy?.index).toBeLessThan(html.indexOf("<style>"))
+    const directives = new Map(
+      (policy?.[1] ?? "").split(";").map((directive) => {
+        const [name = "", ...sources] = directive.trim().split(/\s+/)
+        return [name, sources] as const
+      }),
+    )
+    expect(directives.get("default-src")).toEqual(["'none'"])
+    expect(directives.get("img-src")).toEqual(["data:"])
+    expect(directives.get("form-action")).toEqual(["'none'"])
+    expect(directives.get("base-uri")).toEqual(["'none'"])
+  })
+
   it("印刷では閉じた畳みの中身も出し、見出しは消さない", () => {
     const print = /@media print \{([\s\S]*?)\n\}/.exec(build({}))?.[1] ?? ""
     expect(print).toMatch(/details::details-content \{[^}]*content-visibility: visible/)

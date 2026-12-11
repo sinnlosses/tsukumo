@@ -147,6 +147,57 @@ describe("MermaidBlock の描いた SVG の使い回し", () => {
   })
 })
 
+describe("MermaidBlock の描いた SVG の外部の参照", () => {
+  const EXTERNAL = "https://example.invalid"
+
+  // happy-dom は svg の中の style の文を読み落とすので、style は svg の前に置く
+  function svgWithExternalReferences(id: string): string {
+    return [
+      `<style>@import url("${EXTERNAL}/a.css"); #${id} .node { fill: red; filter: url(#${id}-shadow); } #${id} .bg { background: url(${EXTERNAL}/b.png); }</style>`,
+      `<svg id="${id}">`,
+      `<g marker-end="url(#${id}_arrow)" style="filter: url(#${id}-shadow); background-image: url('${EXTERNAL}/c.png'); fill: red">`,
+      `<image href="${EXTERNAL}/d.png"></image>`,
+      `<image xlink:href="${EXTERNAL}/e.png"></image>`,
+      `<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">`,
+      `<img src="${EXTERNAL}/f.png" srcset="${EXTERNAL}/g.png 2x">`,
+      `<video poster="${EXTERNAL}/h.png"></video>`,
+      `<input type="image" src="${EXTERNAL}/i.png">`,
+      `<form action="${EXTERNAL}/j"><button formaction="${EXTERNAL}/k">x</button></form>`,
+      `</div></foreignObject>`,
+      `</g></svg>`,
+    ].join("")
+  }
+
+  function expectNoExternalReference(pre: Element | null): void {
+    const svg = pre?.querySelector("svg")
+    if (pre === null || svg === null || svg === undefined) {
+      throw new Error("描いた SVG が無い")
+    }
+    expect(pre.innerHTML).not.toContain(EXTERNAL)
+    expect(pre.innerHTML).not.toMatch(/@import/i)
+    expect(svg.querySelector("g")?.getAttribute("marker-end")).toBe(`url(#${svg.id}_arrow)`)
+    expect(svg.querySelector("g")?.getAttribute("style")).toContain(`url(#${svg.id}-shadow)`)
+    expect(pre.querySelector("style")?.textContent).toContain(`url(#${svg.id}-shadow)`)
+  }
+
+  it("初回の描画にも控えからの再描画にも、断片のほかを指す参照を残さない", async () => {
+    renderDiagram.mockImplementation((id: string) =>
+      Promise.resolve({ svg: svgWithExternalReferences(id) }),
+    )
+    const first = render(<MermaidBlock code="graph X1" />)
+    await finishLoading()
+    await waitFor(() => {
+      expect(first.container.querySelector("pre svg")).not.toBeNull()
+    })
+    expectNoExternalReference(first.container.querySelector("pre.mermaid"))
+    first.unmount()
+
+    const second = render(<MermaidBlock code="graph X1" />)
+    expect(renderDiagram).toHaveBeenCalledTimes(1)
+    expectNoExternalReference(second.container.querySelector("pre.mermaid"))
+  })
+})
+
 describe("MermaidBlock の幅の段", () => {
   // jsdom は配置しないので、描いた幅を `<pre>` の段とソース（TD か LR か）から決めて返す。
   function stubDrawnWidth(

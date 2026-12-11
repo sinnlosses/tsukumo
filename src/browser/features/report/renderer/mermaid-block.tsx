@@ -31,6 +31,7 @@ import {
   resolveThemeVariables,
   resolveTokens,
 } from "./mermaid-theme.ts"
+import { withoutExternalReferences } from "./svg-external-reference.ts"
 import { loadVendorScript, preloadVendorScript } from "./vendor-script.ts"
 
 const MERMAID_SRC = vendorAssetPath("mermaid.min.js")
@@ -103,14 +104,11 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
           }
           return
         }
-        initializeFor(themeVariables, themeNode)
-        const id = newDiagramId()
-        const rendered = await mermaid.render(id, resolveTokens(code, themeNode))
-        drawn.set(code, { svg: rendered.svg, id })
+        const diagram = await renderAndRemember(code, themeNode, themeVariables)
         if (cancelled || node === null) {
           return
         }
-        if (!showRendered(node, rendered)) {
+        if (!showRendered(node, diagram)) {
           await fit(node)
         }
       }).catch(reportError)
@@ -238,12 +236,23 @@ function alignClusterLabelsStart(node: HTMLElement): void {
   }
 }
 
+/** 図を描き、外を指す参照を外した SVG を覚えて返す。画面も書き出しの写しも、この控えの SVG しか差さない。 */
+async function renderAndRemember(
+  source: string,
+  themeNode: HTMLElement,
+  themeVariables: Readonly<Record<string, string | boolean>>,
+): Promise<DrawnDiagram> {
+  initializeFor(themeVariables, themeNode)
+  const id = newDiagramId()
+  const rendered = await mermaid.render(id, resolveTokens(source, themeNode))
+  const diagram = { svg: withoutExternalReferences(rendered.svg), id }
+  drawn.set(source, diagram)
+  return diagram
+}
+
 /** 描いたばかりの SVG を差し、段に置けたかを返す。 */
-function showRendered(
-  node: HTMLPreElement,
-  rendered: Awaited<ReturnType<typeof mermaid.render>>,
-): boolean {
-  node.innerHTML = rendered.svg
+function showRendered(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
+  node.innerHTML = diagram.svg
   node.dataset["processed"] = "true"
   markThemed(node)
   alignClusterLabelsStart(node)
@@ -270,11 +279,8 @@ async function fitTopDown(fit: TopDownFit): Promise<void> {
     await loadVendorScript(MERMAID_SRC)
     const cached = drawn.get(topDown)
     if (cached === undefined) {
-      initializeFor(themeVariables, themeNode)
-      const id = newDiagramId()
-      const rendered = await mermaid.render(id, resolveTokens(topDown, themeNode))
-      drawn.set(topDown, { svg: rendered.svg, id })
-      if (isCancelled() || showRendered(node, rendered)) {
+      const diagram = await renderAndRemember(topDown, themeNode, themeVariables)
+      if (isCancelled() || showRendered(node, diagram)) {
         return
       }
     } else if (!isCancelled() && insertDiagram(node, cached)) {

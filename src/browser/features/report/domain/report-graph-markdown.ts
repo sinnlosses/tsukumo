@@ -21,7 +21,7 @@ export function graphSource(block: ReportGraph): string {
     if (node === undefined) {
       return ""
     }
-    const label = node.note === "" ? quoted(node.name) : noteLabel(node.name, node.note)
+    const label = node.note === "" ? textLabel(node.name) : noteLabel(node.name, node.note)
     const id = mermaidId(index)
     switch (node.shape) {
       case "box":
@@ -40,7 +40,7 @@ export function graphSource(block: ReportGraph): string {
       return []
     }
     return [
-      `${indent}subgraph g${String(index)}[${quoted(group.name)}]`,
+      `${indent}subgraph g${String(index)}[${textLabel(group.name)}]`,
       ...group.inner.flatMap((at) => groupLines(at, `${indent}  `)),
       ...group.nodes.map((at) => nodeLine(at, `${indent}  `)),
       `${indent}end`,
@@ -56,7 +56,7 @@ export function graphSource(block: ReportGraph): string {
       `  style g${String(index)} ${group.tone === "none" ? graphGroundStyle(groundOf[index] ?? 1) : graphToneGroupStyle(group.tone)}`,
   )
   const edgeLines = edges.map((edge) => {
-    const arrow = edge.label === "" ? "-->" : `-->|${quoted(edge.label)}|`
+    const arrow = edge.label === "" ? "-->" : `-->|${textLabel(edge.label)}|`
     return `  ${mermaidId(edge.from)} ${arrow} ${mermaidId(edge.to)}`
   })
   const changes = new Set([...nodes, ...edges].map(({ change }) => change))
@@ -200,18 +200,23 @@ function mermaidId(index: number): string {
   return `n${String(index)}`
 }
 
-/** 名前の下に小さい字で説明を置くノードのラベル。HTML として読まれるので `<` `>` `&` は実体にする。 */
+/** 書き手の字だけのラベル。mermaid はラベルを HTML として読むので、`<` `>` `&` は実体にする。 */
+function textLabel(text: string): string {
+  return quotedHtml(escapedForLabel(text))
+}
+
+/** 名前の下に小さい字で説明を置くノードのラベル。HTML の要素を組むのはここだけ。 */
 function noteLabel(name: string, note: string): string {
   const lines = note.split("\n").map(escapedForLabel).join("<br/>")
-  return quoted(`${escapedForLabel(name)}<br/><small>${lines}</small>`)
+  return quotedHtml(`${escapedForLabel(name)}<br/><small>${lines}</small>`)
 }
 
 function escapedForLabel(value: string): string {
   return value.replaceAll("&", "#amp;").replaceAll("<", "#lt;").replaceAll(">", "#gt;")
 }
 
-function quoted(label: string): string {
-  return `"${label.replaceAll('"', "#quot;").replaceAll("`", "#96;")}"`
+function quotedHtml(html: string): string {
+  return `"${html.replaceAll('"', "#quot;").replaceAll("`", "#96;")}"`
 }
 
 function graphStroke(color: string, dashed: boolean, width: number): string {
