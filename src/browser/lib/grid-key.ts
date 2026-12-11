@@ -13,10 +13,13 @@ export const GRID_KEY_MESSAGE_KIND = "tsukumo-grid-key"
  */
 export const GRID_ROOM_READY_MESSAGE_KIND = "tsukumo-grid-room-ready"
 
-/** 部屋で ⌥ が2度押しされたことを格子へ渡すメッセージの `kind`。格子は格子と直前の部屋を行き来する。 */
+/** 部屋で ⌥ が2度押しされたことを格子へ渡すメッセージの `kind`。格子は送り主の部屋と格子を行き来する。 */
 export const GRID_TOGGLE_MESSAGE_KIND = "tsukumo-grid-toggle"
 
-/** 部屋が状態の語を格子へ渡すメッセージの `kind`。格子はマスの頭と番号の札に出す。 */
+/**
+ * 部屋が状態の語を格子へ渡すメッセージの `kind`。格子はマスの頭と番号の札に出す。
+ * 部屋は最初の hello が届いてから送る（届く前の初期の姿の `none` で、格子が覚えていた印を消さない）。
+ */
 export const GRID_ROOM_STATUS_MESSAGE_KIND = "tsukumo-grid-room-status"
 
 /** 格子が部屋を広げてフォーカスを移したことを、その部屋へ知らせるメッセージの `kind`。部屋は入力欄へフォーカスを渡す。 */

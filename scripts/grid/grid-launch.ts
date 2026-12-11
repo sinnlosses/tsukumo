@@ -1,9 +1,10 @@
 // 格子が tsukumo を起こして並べるときの、外の世界に触らない判断を置く。
 // 子の process・所在の保存先・ログのファイルを実際に扱うのは `launchGridChildren` と `prepareGridLogDir`。
 
+import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../../src/server/view-server/core/port-resolution.ts"
-import { type GridChild, roomLocations } from "./room-grid.ts"
+import { compareRoomOrder, type GridChild, roomLocations } from "./room-grid.ts"
 
 /** 子の所在が出たかを読み直す間隔。 */
 export const CHILD_POLL_INTERVAL_MS = 250
@@ -21,6 +22,12 @@ const MASKED_STARTUP_TOKEN = "t=<伏せ>"
 
 /** `<YYYY-MM-DD-HHmmss>-<格子の pid>`。 */
 const GRID_LOG_DIR_NAME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})-\d+$/u
+
+const FAILED_REASON_LABELS = {
+  "spawn-error": "起こせなかった",
+  exited: "所在を書く前に終わった",
+  timeout: "待っても所在が出なかったので止めた",
+} satisfies Record<FailedStart["reason"], string>
 
 const USAGE = `使い方: tsukumo-grid [N]
   N を省くと、動いている tsukumo の部屋を並べるだけ（疑似セッションは並べない。何も起こさず、何も止めない）
@@ -106,6 +113,23 @@ export function settleStarts(starts: readonly ChildStart[]): GridLaunchOutcome {
   const located = starts.filter((start): start is LocatedStart => start.kind === "located")
   const failed = starts.filter((start): start is FailedStart => start.kind === "failed")
   return located.length === 0 ? { kind: "abort", failed } : { kind: "open", located, failed }
+}
+
+/**
+ * 端末に出す部屋の一覧。起きた部屋は `compareRoomOrder` の順に、格子の札と同じ番号を付けて並べる。
+ * 起きなかった子は格子に出ないので、番号を付けずに起こした順で後ろへ並べる。部屋の URL（起動トークン入り）は入れない。
+ */
+export function formatRoomList(outcome: GridLaunchOutcome): string {
+  const rooms = (outcome.kind === "open" ? outcome.located : [])
+    .toSorted((a, b) => compareRoomOrder(a.location, b.location))
+    .map(
+      (start, position) =>
+        `${String(position + 1)}. ${roomName(start.location.port)}（ポート ${String(start.location.port)}）  ログ: ${start.child.logPath}\n`,
+    )
+  const failures = outcome.failed
+    .toSorted((a, b) => a.child.index - b.child.index)
+    .map((start) => `- ${FAILED_REASON_LABELS[start.reason]}  ログ: ${start.child.logPath}\n`)
+  return [...rooms, ...failures].join("")
 }
 
 export function createLineMasker(): LineMasker {

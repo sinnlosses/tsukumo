@@ -47,7 +47,7 @@ export type Room = {
 }
 
 /**
- * 生きている所在から並べる部屋をポートの昇順で選ぶ。`running` は疑似セッション（`driver` が `fake`）を落とす。
+ * 生きている所在から並べる部屋を `compareRoomOrder` の順で選ぶ。`running` は疑似セッション（`driver` が `fake`）を落とす。
  * `spawned` は `pid` か `ppid` が子の pid のものだけ
  * （別の作業ツリーで起こすとチェックアウトへの委譲で孫が所在を書き、孫の親が子になる）。
  */
@@ -55,7 +55,12 @@ export function roomLocations(
   source: RoomSource,
   live: readonly InstanceLocation[],
 ): readonly InstanceLocation[] {
-  return pickLocations(source, live).toSorted((a, b) => a.port - b.port)
+  return pickLocations(source, live).toSorted(compareRoomOrder)
+}
+
+/** 部屋の並び（ポートの昇順）。格子の札と端末の一覧は、この並びの 1 始まりの位置を番号にする。 */
+export function compareRoomOrder(a: InstanceLocation, b: InstanceLocation): number {
+  return a.port - b.port
 }
 
 /**

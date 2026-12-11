@@ -33,12 +33,7 @@ import { createStartupToken } from "../../src/server/view-server/adapter/server.
 import { createHost } from "../../src/wiring/host.ts"
 import { readLiveInstanceLocations } from "../shared/live-instance-location.ts"
 import { run } from "../shared/port-listener.ts"
-import {
-  type FailedStart,
-  type GridLaunchOutcome,
-  parseGridArguments,
-  settleStarts,
-} from "./grid-launch.ts"
+import { formatRoomList, parseGridArguments, settleStarts } from "./grid-launch.ts"
 import {
   foldGridPresence,
   foldViewPresence,
@@ -67,12 +62,6 @@ const TICK_INTERVAL_MS = 1_000
 
 /** 格子のタブがまだあるかをホストに問う間隔。 */
 const CHECK_SHOWN_INTERVAL_MS = 3_000
-
-const FAILED_REASON_LABELS = {
-  "spawn-error": "起こせなかった",
-  exited: "所在を書く前に終わった",
-  timeout: "待っても所在が出なかったので止めた",
-} satisfies Record<FailedStart["reason"], string>
 
 /** 格子のサーバが要求に答えるのに要るもの。`record` は事象を畳んだあとの状態を返す。 */
 type GridPage = {
@@ -207,26 +196,6 @@ async function main(): Promise<void> {
 
 function noChildrenToStop(): Promise<void> {
   return Promise.resolve()
-}
-
-/** 起こした子を番号の順に1行ずつ並べる。部屋の URL（起動トークン入り）は入れない。 */
-function formatRoomList(outcome: GridLaunchOutcome): string {
-  const rows = [
-    ...(outcome.kind === "open" ? outcome.located : []).map((start) => ({
-      index: start.child.index,
-      text: `${roomName(start.location.port)}（ポート ${String(start.location.port)}）`,
-      logPath: start.child.logPath,
-    })),
-    ...outcome.failed.map((start) => ({
-      index: start.child.index,
-      text: FAILED_REASON_LABELS[start.reason],
-      logPath: start.child.logPath,
-    })),
-  ]
-  return rows
-    .toSorted((a, b) => a.index - b.index)
-    .map((row) => `${String(row.index)}. ${row.text}  ログ: ${row.logPath}\n`)
-    .join("")
 }
 
 /** OS に空きポートを選ばせて待ち受け、そのポート番号を返す。待ち受けられなければ即時終了。 */

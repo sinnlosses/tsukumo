@@ -40,7 +40,8 @@ const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly Room
  *
  * 部屋には並びの順に 1 始まりの番号を振り、上端に浮かぶコントローラーに番号の札を並べる。
  * ⌃⌥ と数字（`gridKeyDigit`）でその番号の部屋を広げ、広げている番号をもう一度押すか ⌃⌥0 で格子に戻す。
- * ⌥ の2度押し（`readOptionDoubleTap`）は格子と直前に広げた部屋（無ければ 1 番）を行き来する。
+ * ⌥ の2度押し（`readOptionDoubleTap`）は、格子のページで打てば格子と直前に広げた部屋（無ければ 1 番）を、
+ * 部屋の中で打てば格子とその部屋を行き来する。
  * 格子を出しているあいだは修飾キーなしの 1〜9 でも広げる。そのため格子に戻すときはフォーカスを格子のページへ移す。
  * 部屋の中で打ったキーは部屋の側が `GRID_KEY_MESSAGE_KIND`・`GRID_TOGGLE_MESSAGE_KIND` のメッセージで渡してくるので、
  * 送り主が自分の iframe のものだけを受ける。
@@ -50,6 +51,7 @@ const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly Room
  * 部屋が `GRID_ROOM_STATUS_MESSAGE_KIND` で渡す状態の語は、マスの頭の番号の後ろに語、番号の札に記号（`ROOM_STATUS_MARKS`）で出す。
  * 完了・止めたは、その部屋を広げていないあいだに作業中か答え待ちから替わったときだけ出し、広げたら外す。
  * 同じ語が届き直しても何も変えない（部屋の読み直しで印を消さない）。
+ * 語と未読の印はタブの sessionStorage に部屋ごとに写し、格子を読み直したあとに戻す。
  * コントローラーは左端のつまみでドラッグして動かせ、置いた位置は localStorage に覚える。
  *
  * 「再読み込み」は同じ格子の URL（`reloadHref`。鍵込み）へのただのリンクで、読み込むたびにサーバが
@@ -76,7 +78,7 @@ export function buildRoomGridHtml(
 <title>${escapeHtml(ROOM_GRID_TITLE)}</title>
 <style>
   body { margin: 0; padding: 56px 12px 12px; background: #1c1c1c; color: #eee; font-family: sans-serif; }
-  .grid-controller { position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 6px; align-items: center; max-width: calc(100vw - 32px); padding: 4px 6px 4px 8px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 92%); box-shadow: 0 4px 16px rgb(0 0 0 / 45%); font-size: 12px; overflow-x: auto; }
+  .grid-controller { position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 6px; align-items: center; width: max-content; max-width: calc(100vw - 32px); padding: 4px 6px 4px 8px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 92%); box-shadow: 0 4px 16px rgb(0 0 0 / 45%); font-size: 12px; overflow-x: auto; }
   .grid-pad { flex: none; min-width: 24px; padding: 3px 8px; border: 1px solid #666; border-radius: 999px; text-align: center; cursor: pointer; font-variant-numeric: tabular-nums; }
   .grid-pad:hover { background: #444; }
   .grid-pad:not([for="${ROOM_FOCUS_NONE_ID}"], .is-key-ready) { border-style: dashed; }
@@ -87,12 +89,12 @@ export function buildRoomGridHtml(
   .grid-controller.is-dragging, .grid-controller.is-dragging .grid-grip { cursor: grabbing; }
   .grid-hint { flex: none; color: #aaa; white-space: nowrap; }
   .grid-hint kbd { font-family: inherit; }
-  .room-grid-reload { flex: none; padding: 3px 12px; border: 1px solid #777; border-radius: 999px; color: inherit; text-decoration: none; }
+  .room-grid-reload { position: sticky; right: 0; flex: none; padding: 3px 12px; border: 1px solid #777; border-radius: 999px; background: rgb(40 40 40); color: inherit; text-decoration: none; }
   .room-grid-reload:hover { background: #444; }
   body:not(:has(#${ROOM_FOCUS_NONE_ID}:checked)) .room-grid-reload { display: none; }
 ${controllerHighlightCss(rooms)}
   .room-number { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #555; text-align: center; font-variant-numeric: tabular-nums; }
-  .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(520px, calc((100% - var(--room-gap)) / 2)), 1fr)); gap: var(--room-gap); --room-gap: 12px; }
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(520px, calc((100% - var(--room-gap)) / 2))), 1fr)); gap: var(--room-gap); --room-gap: 12px; }
   .room { display: flex; flex-direction: column; border: 1px solid #555; min-width: 0; }
   .room h2 { display: flex; gap: 8px; align-items: center; margin: 0; padding: 6px 8px; font-size: 14px; background: #333; }
   .room-status { flex: none; padding: 0 8px; border: 1px solid #888; border-radius: 999px; font-size: 12px; font-weight: normal; }
@@ -111,6 +113,9 @@ ${controllerHighlightCss(rooms)}
   .room:has(> .room-focus:checked) .room-close { display: inline; }
   .room:has(> .room-focus:checked) .room-frame { flex: 1; aspect-ratio: auto; }
   .room:has(> .room-focus:checked) iframe { width: 100%; height: 100%; scale: none; }
+  @media (max-width: 600px) {
+    .grid-hint { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -139,8 +144,33 @@ ${cells}
   const roomFocuses = [...document.querySelectorAll(".room > .room-focus")];
   const frames = roomFocuses.map((focus) => focus.closest(".room").querySelector("iframe"));
   const readyFrames = new Set();
-  const roomStatuses = frames.map(() => ({ status: "none", endedWhileCollapsed: false }));
+  const roomStatusesKey = "tsukumo-grid-room-statuses";
+  const roomStatuses = readSavedRoomStatuses();
+  roomStatuses.forEach((_, index) => drawRoomStatus(index));
   let lastDigit = 1;
+  function isRoomStatus(status) {
+    return status === "none" || Object.hasOwn(roomStatusMarks, status);
+  }
+  function readSavedRoomStatuses() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(roomStatusesKey) ?? "{}");
+      return roomFocuses.map((focus) => {
+        const entry = Object.hasOwn(saved, focus.id) ? saved[focus.id] : undefined;
+        return isRoomStatus(entry?.status) && typeof entry.endedWhileCollapsed === "boolean"
+          ? { status: entry.status, endedWhileCollapsed: entry.endedWhileCollapsed }
+          : { status: "none", endedWhileCollapsed: false };
+      });
+    } catch {
+      return roomFocuses.map(() => ({ status: "none", endedWhileCollapsed: false }));
+    }
+  }
+  function setRoomStatus(index, next) {
+    roomStatuses[index] = next;
+    drawRoomStatus(index);
+    try {
+      sessionStorage.setItem(roomStatusesKey, JSON.stringify(Object.fromEntries(roomFocuses.map((focus, i) => [focus.id, roomStatuses[i]]))));
+    } catch {}
+  }
   function drawRoomStatus(index) {
     const { status, endedWhileCollapsed } = roomStatuses[index];
     const shown = status !== "none" && (!endedRoomStatuses.has(status) || endedWhileCollapsed);
@@ -160,19 +190,17 @@ ${cells}
     label.hidden = !shown;
   }
   function receiveRoomStatus(index, status) {
-    if (status !== "none" && !Object.hasOwn(roomStatusMarks, status)) return;
+    if (!isRoomStatus(status)) return;
     const previous = roomStatuses[index];
     if (previous.status === status) return;
-    roomStatuses[index] = {
+    setRoomStatus(index, {
       status,
       endedWhileCollapsed: !roomFocuses[index].checked && openRoomStatuses.has(previous.status) && endedRoomStatuses.has(status),
-    };
-    drawRoomStatus(index);
+    });
   }
   function acknowledgeRoom(index) {
     if (!roomStatuses[index].endedWhileCollapsed) return;
-    roomStatuses[index] = { ...roomStatuses[index], endedWhileCollapsed: false };
-    drawRoomStatus(index);
+    setRoomStatus(index, { ...roomStatuses[index], endedWhileCollapsed: false });
   }
   function keepFocusOnGrid() {
     if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
@@ -249,7 +277,7 @@ ${cells}
       return;
     }
     if (event.data?.kind === toggleMessageKind) {
-      toggleGrid();
+      showRoom(index + 1);
       return;
     }
     if (event.data?.kind === roomStatusMessageKind) {

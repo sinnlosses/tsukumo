@@ -6,6 +6,7 @@ import { Dispatch } from "../../../../../../../src/browser/components/page/conve
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
 import { GRID_ROOM_STATUS_MESSAGE_KIND } from "../../../../../../../src/browser/lib/grid-key.ts"
+import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { NoticeEvent } from "../../../../../../../src/shared/contract/host.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../../../../../src/shared/session/session-fold.ts"
@@ -227,5 +228,29 @@ describe("Dispatch", () => {
       { kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "awaiting-answer" },
       { kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "working" },
     ])
+  })
+
+  it("格子の iframe の中では、最初の hello が届くまで状態の語を渡さない", () => {
+    const grid = embedInGrid()
+    act(() => {
+      useSession.setState(useSession.getInitialState(), true)
+    })
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <Dispatch />
+      </QueryClientProvider>,
+    )
+
+    expect(grid.received()).toEqual([])
+
+    const done = [requestEvent(), reportEvent(), COMPLETED].reduce(
+      (state, event) => applySessionEvent(state, event, 0),
+      INITIAL_SESSION_STATE,
+    )
+    act(() => {
+      putState(done)
+    })
+
+    expect(grid.received()).toEqual([{ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "done" }])
   })
 })

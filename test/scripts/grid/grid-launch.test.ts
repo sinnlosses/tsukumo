@@ -5,11 +5,13 @@ import {
   createLineMasker,
   decideChildStart,
   expiredGridLogDirs,
+  formatRoomList,
   gridLogDirName,
   parseGridArguments,
   settleStarts,
 } from "../../../scripts/grid/grid-launch.ts"
 import type { GridChild } from "../../../scripts/grid/room-grid.ts"
+import { roomName } from "../../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN = "0123456789abcdef".repeat(3)
@@ -137,6 +139,46 @@ describe("settleStarts", () => {
     const starts = [failed(1, "spawn-error"), failed(2, "exited")]
 
     expect(settleStarts(starts)).toEqual({ kind: "abort", failed: starts })
+  })
+})
+
+describe("formatRoomList", () => {
+  test("番号は起こした順でなく、格子の札と同じポートの昇順で 1 から振る", () => {
+    const outcome = settleStarts([located(1, 101, 7333), located(2, 102, 7331)])
+
+    expect(formatRoomList(outcome)).toBe(
+      [
+        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/grid-log/2.log\n`,
+        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/grid-log/1.log\n`,
+      ].join(""),
+    )
+  })
+
+  test("起きなかった子は番号を付けずに後ろへ並べ、起きた部屋には 1 から詰めて振る", () => {
+    const outcome = settleStarts([
+      located(1, 101, 7333),
+      failed(2, "timeout"),
+      located(3, 103, 7331),
+    ])
+
+    expect(formatRoomList(outcome)).toBe(
+      [
+        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/grid-log/3.log\n`,
+        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/grid-log/1.log\n`,
+        "- 待っても所在が出なかったので止めた  ログ: /架空/grid-log/2.log\n",
+      ].join(""),
+    )
+  })
+
+  test("1つも起きなければ、起きなかった子の行だけを起こした順に出す", () => {
+    const outcome = settleStarts([failed(2, "exited"), failed(1, "spawn-error")])
+
+    expect(formatRoomList(outcome)).toBe(
+      [
+        "- 起こせなかった  ログ: /架空/grid-log/1.log\n",
+        "- 所在を書く前に終わった  ログ: /架空/grid-log/2.log\n",
+      ].join(""),
+    )
   })
 })
 

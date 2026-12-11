@@ -107,6 +107,35 @@ describe("buildRoomGridHtml", () => {
     ])
   })
 
+  test("部屋から届いた ⌥⌥ は、直前に広げた部屋でなく送り主の部屋と格子を行き来する", () => {
+    const html = buildRoomGridHtml([room()], PAGE)
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
+    const toggleBranch =
+      /if \(event\.data\?\.kind === toggleMessageKind\) \{([\s\S]*?)\n {4}\}/.exec(script)?.[1] ??
+      ""
+
+    expect(toggleBranch).toContain("showRoom(index + 1)")
+    expect(toggleBranch).not.toContain("toggleGrid()")
+  })
+
+  test("部屋ごとの状態の語と未読の印を sessionStorage の鍵1つに書き、読み込みのときに読み戻す", () => {
+    const html = buildRoomGridHtml([room()], PAGE)
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
+
+    expect(script).toContain(JSON.stringify("tsukumo-grid-room-statuses"))
+    expect(script).toContain("sessionStorage.getItem(")
+    expect(script).toContain("sessionStorage.setItem(")
+  })
+
+  test("狭い幅では、マスの列の下限を画面の幅で頭打ちにし、コントローラーの案内を隠す", () => {
+    const html = buildRoomGridHtml([room()], PAGE)
+    const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? ""
+    const narrow = /@media \(max-width: 600px\) \{([\s\S]*?)\n {2}\}/.exec(style)?.[1] ?? ""
+
+    expect(style).toContain("minmax(min(100%, max(520px, ")
+    expect(narrow).toMatch(/\.grid-hint \{ display: none; \}/)
+  })
+
   test("部屋が0件でも壊れず、並べる部屋が無いことを出す", () => {
     const html = buildRoomGridHtml([], PAGE)
     expect(html).toContain("<title>")

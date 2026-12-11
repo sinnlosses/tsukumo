@@ -91,9 +91,12 @@ export function Dispatch(): ReactElement {
   }, [pendingActive, newestResult, endedWhileHidden, originalTitle, progress])
 
   const roomStatus = roomStatusOf({ pendingActive, newestResult })
+  const awaitingHello = useSession((session) => session.generation === 0)
   useExternalSync(() => {
-    toGrid({ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: roomStatus })
-  }, [roomStatus])
+    if (!awaitingHello) {
+      toGrid({ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: roomStatus })
+    }
+  }, [roomStatus, awaitingHello])
 
   return (
     <VStack
