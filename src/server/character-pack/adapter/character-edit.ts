@@ -13,8 +13,6 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 
-import { unique } from "remeda"
-
 import { portraitImageMimeType } from "../../../shared/character-pack/character-asset.ts"
 import {
   type CharacterDefinition,
@@ -58,6 +56,7 @@ import {
 import {
   type CharacterPack,
   CHARACTER_DEFINITION_FILE_NAME,
+  characterPackFileNames,
   type CharacterPackRoots,
   characterPackRemoval,
   defaultCharacterPackRoots,
@@ -191,6 +190,7 @@ export function deleteCharacterPack(
 /**
  * ホームにまだ同じ名前のパックが無ければ、書き込む先のパックを丸ごと写す。
  * 人格（`persona.md`）も写す（写し忘れると、次の起動でそのパックの人格が消える）。
+ * 素材は配るのと同じ一覧（{@link characterPackFileNames}）で写し、日記の書体のライセンスも写す。
  * ホームのパックへ書くものは、どれも書く前にここを通す。
  * 写し元のディレクトリが消えていれば、作り直さずに投げる（一覧を読んだあとで消されたパックを、空の定義で生き返らせないため）。
  */
@@ -206,7 +206,8 @@ export function copyPackOnce(pack: CharacterPack, dir: string): void {
   for (const name of [
     CHARACTER_DEFINITION_FILE_NAME,
     PERSONA_FILE_NAME,
-    ...referencedImageFileNames(pack.definition),
+    ...characterPackFileNames(pack.definition),
+    ...diaryFontLicenseFileNames(pack.definition),
   ]) {
     copyIfExists(join(pack.dir, name), join(dir, name))
   }
@@ -328,7 +329,7 @@ function removeUnreferencedImage(dir: string, fileName?: string): void {
   }
 
   const reading = readCharacterPackDefinition(dir)
-  if (reading.kind !== "read" || referencedImageFileNames(reading.definition).includes(fileName)) {
+  if (reading.kind !== "read" || characterPackFileNames(reading.definition).includes(fileName)) {
     return
   }
 
@@ -344,23 +345,15 @@ function withinImageFileLimit(dir: string, fileName: string): boolean {
   return existing.includes(fileName) || existing.length < MAX_IMAGE_FILES_PER_PACK
 }
 
-/**
- * 定義が指している素材のファイル名（立ち絵・ミニ立ち絵・背景・顔。重複なし・ディレクトリを跨がないものだけ）。
- * 写す先と消してよいものの両方がこの一覧で決まる。
- */
-function referencedImageFileNames(definition?: CharacterDefinition): readonly string[] {
-  const names = [
-    ...Object.values(definition?.portraits ?? {}),
-    definition?.mini,
-    definition?.background?.image,
-    definition?.face,
-  ].filter(isCharacterImageFileName)
-  return unique(names)
+/** 日記の書体のライセンスは、書体の拡張子を除いた名前に `-OFL.txt` を付けて同じディレクトリに置く。 */
+function diaryFontLicenseFileNames(definition?: CharacterDefinition): readonly string[] {
+  const font = definition?.diaryFont
+  return font === undefined ? [] : [`${font.slice(0, font.lastIndexOf("."))}-OFL.txt`]
 }
 
 /**
  * キャラクターの素材として扱ってよいファイル名か。
- * 定義ファイルに書かれた名前も外部由来なので、ディレクトリを跨ぐ名前（`../foo`）はここで落とす（写す・消すのがホームの1階層に閉じる）。
+ * 定義ファイルに書かれた名前も外部由来なので、ディレクトリを跨ぐ名前（`../foo`）はここで落とす（消すのがホームの1階層に閉じる）。
  */
 function isCharacterImageFileName(name?: string): name is string {
   return name !== undefined && basename(name) === name && portraitImageMimeType(name) !== undefined

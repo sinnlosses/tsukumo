@@ -217,6 +217,68 @@ describe("editCharacterPack（名前と自己紹介文）", () => {
   })
 })
 
+describe("editCharacterPack（日記の書体）", () => {
+  const FONT = "fictional-brush.ttf"
+  const FONT_BYTES = "fictional font bytes"
+  const LICENSE = "fictional-brush-OFL.txt"
+  const LICENSE_TEXT = "fictional license text"
+  const SET_PROFILE = {
+    kind: "setProfile",
+    pack: TSUKUMO,
+    name: "架空の精霊",
+    tagline: "1字だけ変えた自己紹介文",
+  } satisfies CharacterEdit
+
+  function writeBundledPackWithDiaryFont(
+    diaryFont: string,
+    files: Readonly<Record<string, string>>,
+  ): string {
+    const bundled = writeBundledPack("tsukumo")
+    writeFileSync(
+      join(bundled, "character.json"),
+      JSON.stringify({ name: "架空の精霊", portraits: { default: "default.svg" }, diaryFont }),
+    )
+    for (const [fileName, content] of Object.entries(files)) {
+      writeFileSync(join(bundled, fileName), content)
+    }
+    return bundled
+  }
+
+  it("同梱のパックを画面から直すと、ホームの写しに書体とライセンスが入り、定義は書体を指したまま", () => {
+    const bundled = writeBundledPackWithDiaryFont(FONT, {
+      [FONT]: FONT_BYTES,
+      [LICENSE]: LICENSE_TEXT,
+    })
+
+    const edited = editInHome(readPackAt(bundled), SET_PROFILE)
+
+    expect(edited?.definition?.diaryFont).toBe(FONT)
+    expect(readFileSync(join(home(), "tsukumo", FONT), "utf8")).toBe(FONT_BYTES)
+    expect(readFileSync(join(home(), "tsukumo", LICENSE), "utf8")).toBe(LICENSE_TEXT)
+  })
+
+  it("ライセンスが無いパックでも受け付け、書体だけを写す", () => {
+    const bundled = writeBundledPackWithDiaryFont(FONT, { [FONT]: FONT_BYTES })
+
+    const edited = editInHome(readPackAt(bundled), SET_PROFILE)
+
+    expect(edited).toBeDefined()
+    expect(readFileSync(join(home(), "tsukumo", FONT), "utf8")).toBe(FONT_BYTES)
+    expect(existsSync(join(home(), "tsukumo", LICENSE))).toBe(false)
+  })
+
+  it("パックの外を指す diaryFont では、ホームの外に何も写さない", () => {
+    const bundled = writeBundledPackWithDiaryFont("../outside.ttf", {})
+    writeFileSync(join(dir(), "bundled", "outside.ttf"), FONT_BYTES)
+    writeFileSync(join(dir(), "bundled", "outside-OFL.txt"), LICENSE_TEXT)
+
+    editInHome(readPackAt(bundled), SET_PROFILE)
+
+    expect(existsSync(join(home(), "outside.ttf"))).toBe(false)
+    expect(existsSync(join(home(), "outside-OFL.txt"))).toBe(false)
+  })
+})
+
 describe("editCharacterPack（表情の名前）", () => {
   it("表情の名前を差し替え、空（空白だけも）にした表情は名前が消える。ほかのキーは残る", () => {
     const bundled = writeBundledPack("tsukumo")

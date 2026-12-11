@@ -336,6 +336,26 @@ export function createSkippedPackWarner(): (name: string) => void {
 }
 
 /**
+ * `character.json` の `portraits` `mini` `face` `background` `diaryFont` に載っているファイル名の一覧（重複なし）。
+ * 顔もミニ立ち絵も背景も日記の書体も同じ経路（`/character/<pack>/<file>`）で配るので、ここに入れないと 404 になる。
+ * 画面から直したときにホームへ写すのもこの一覧なので、ここに入れないとホームの写しからも欠ける。
+ */
+export function characterPackFileNames(definition?: CharacterDefinition): readonly string[] {
+  if (definition === undefined) {
+    return []
+  }
+
+  const fileNames = [
+    ...Object.values(definition.portraits),
+    definition.mini,
+    definition.face,
+    definition.background?.image,
+    definition.diaryFont,
+  ].filter(isDefined)
+  return unique(fileNames)
+}
+
+/**
  * パック1つの中で、配ってよい1件を読む。`character.json` に載っているファイル名（{@link characterPackFileNames}）だけを許す。
  * パスから組み立てないので、`..` を含む要求や定義に無い名前は undefined になる（呼び出し側は404にする）。
  */
@@ -354,25 +374,6 @@ function readCharacterPackFile(
 
   const content = readOptionalBinaryFile(join(pack.dir, fileName))
   return content === undefined ? undefined : { contentType, content }
-}
-
-/**
- * `character.json` の `portraits` `mini` `face` `background` `diaryFont` に載っているファイル名の一覧（重複なし）。
- * 顔もミニ立ち絵も背景も日記の書体も同じ経路（`/character/<pack>/<file>`）で配るので、ここに入れないと 404 になる。
- */
-function characterPackFileNames(definition?: CharacterDefinition): readonly string[] {
-  if (definition === undefined) {
-    return []
-  }
-
-  const fileNames = [
-    ...Object.values(definition.portraits),
-    definition.mini,
-    definition.face,
-    definition.background?.image,
-    definition.diaryFont,
-  ].filter(isDefined)
-  return unique(fileNames)
 }
 
 /**
