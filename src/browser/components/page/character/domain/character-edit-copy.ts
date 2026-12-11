@@ -2,6 +2,7 @@
 
 import { MAX_BACKGROUND_BYTES } from "../../../../../shared/character-pack/character-background.ts"
 import type { CharacterPackRemoval } from "../../../../../shared/character-pack/character.ts"
+import { REMEMBERED_SECTION_HEADING } from "../../../../../shared/character-pack/persona-section.ts"
 import { MAX_PORTRAIT_BYTES } from "../../../../../shared/character-pack/portrait-image.ts"
 import { FRAME_ERROR_REASON } from "../../../../../shared/frame-error-reason.ts"
 import { MAX_ITEM_NAME_LENGTH, MAX_ITEMS, type SeatKey } from "../../../../../shared/item/item.ts"
@@ -50,6 +51,9 @@ export const IMAGE_REJECTED_NOTE = {
 
 /** 作るダイアログの立ち絵が上限を超えていたとき、選んだ時点で枠の下に出す一言。 */
 export const CREATE_PORTRAIT_TOO_LARGE_NOTE = `置けなかった。立ち絵は SVG・PNG・GIF の ${mebibytes(MAX_PORTRAIT_BYTES)} までの画像にしてほしい`
+
+/** ペルソナに覚えたことの節の見出しと同じ行があるとき、ペルソナの欄の下に出す一言。 */
+export const PERSONA_HEADING_NOTE = `「${REMEMBERED_SECTION_HEADING}」だけの行は覚えたことの節の見出しになるので書けない。字を変えるか消してほしい`
 
 /** 必須の1つ（`default`）のカードに添える札。どの表情が「いつもの顔」かを字で出す。 */
 export const DEFAULT_EXPRESSION_BADGE = "いつもの顔"

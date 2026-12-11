@@ -18,6 +18,7 @@ import { useState } from "react"
 
 import { parseCharacterPackName } from "../../../../../../../shared/character-pack/character.ts"
 import type { GeneratedCharacter } from "../../../../../../../shared/character-pack/generated-character.ts"
+import { isWritablePersonaBody } from "../../../../../../../shared/character-pack/persona-section.ts"
 import { MAX_PORTRAIT_BYTES } from "../../../../../../../shared/character-pack/portrait-image.ts"
 import { readAccentColor } from "../../../../../../stores/appearance-color-root.ts"
 import { selectPack } from "../../../../../../stores/screen.tsx"
@@ -25,7 +26,10 @@ import { useSession } from "../../../../../../stores/session.ts"
 import { readDataUrl } from "../../../../../../utils/data-url.ts"
 import { promptReadyDataUrl } from "../../../../../../utils/raster-image.ts"
 import type { AccentSwatchModel } from "../../../domain/accent-swatch-model.ts"
-import { CREATE_PORTRAIT_TOO_LARGE_NOTE } from "../../../domain/character-edit-copy.ts"
+import {
+  CREATE_PORTRAIT_TOO_LARGE_NOTE,
+  PERSONA_HEADING_NOTE,
+} from "../../../domain/character-edit-copy.ts"
 
 const NAME_HINT = "画面や吹き出しに出る名前"
 const ID_HINT =
@@ -91,6 +95,13 @@ type CreateTextModel = {
   readonly onChange: (persona: string) => void
 }
 
+/** 人格の欄。下に出す一言は、書ける間は静かな案内、覚えたことの節の見出しと同じ行があると理由に変わる。 */
+type CreatePersonaModel = {
+  readonly note: { readonly kind: "hint" | "invalid"; readonly text: string }
+  readonly value: string
+  readonly onChange: (persona: string) => void
+}
+
 export type CharacterCreateModel = {
   readonly open: boolean
   readonly form: {
@@ -105,7 +116,7 @@ export type CharacterCreateModel = {
     readonly workAccent: AccentSwatchModel
     readonly chatAccent: AccentSwatchModel
     readonly tagline: CreateTextModel
-    readonly persona: CreateTextModel
+    readonly persona: CreatePersonaModel
     readonly canSubmit: boolean
     readonly onSubmit: () => void
   }
@@ -150,7 +161,14 @@ export function useCharacterCreate(open: boolean, onClose: () => void): Characte
   const taken = id !== "" && characterPacks.some((pack) => pack.name === id)
   const packName = parseCharacterPackName(id)
   const validFormat = packName !== undefined
-  const canSubmit = validFormat && !taken && portraitImage !== undefined && !sending && !generating
+  const writablePersona = isWritablePersonaBody(persona)
+  const canSubmit =
+    validFormat &&
+    !taken &&
+    writablePersona &&
+    portraitImage !== undefined &&
+    !sending &&
+    !generating
   const canGenerate = portraitImage !== undefined && !generating && !sending
 
   async function generate(): Promise<void> {
@@ -278,7 +296,13 @@ export function useCharacterCreate(open: boolean, onClose: () => void): Characte
         onChange: setChatAccent,
       },
       tagline: { hint: TAGLINE_HINT, value: tagline, onChange: setTagline },
-      persona: { hint: PERSONA_HINT, value: persona, onChange: setPersona },
+      persona: {
+        note: writablePersona
+          ? { kind: "hint", text: PERSONA_HINT }
+          : { kind: "invalid", text: PERSONA_HEADING_NOTE },
+        value: persona,
+        onChange: setPersona,
+      },
       canSubmit,
       onSubmit: () => {
         void create()

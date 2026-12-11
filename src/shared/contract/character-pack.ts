@@ -26,7 +26,10 @@ import {
   type RemovableExpression,
 } from "../character-pack/expression.ts"
 import { generatedCharacterSchema } from "../character-pack/generated-character.ts"
-import { MAX_PERSONA_BODY_LENGTH } from "../character-pack/persona-section.ts"
+import {
+  isWritablePersonaBody,
+  MAX_PERSONA_BODY_LENGTH,
+} from "../character-pack/persona-section.ts"
 import {
   MAX_PORTRAIT_DATA_URL_LENGTH,
   parsePortraitImage,
@@ -104,7 +107,7 @@ const characterNameSchema = z.string().max(MAX_CHARACTER_NAME_LENGTH)
 const characterTaglineSchema = z.string().max(MAX_CHARACTER_TAGLINE_LENGTH)
 
 /** ペルソナ（`persona.md` の `## 覚えたこと` より前）。空文字も通す（本文を空にする）。 */
-const characterPersonaSchema = z.string().max(MAX_PERSONA_BODY_LENGTH)
+const characterPersonaSchema = z.string().max(MAX_PERSONA_BODY_LENGTH).refine(isWritablePersonaBody)
 
 const expressionSchema = z.custom<Expression>(
   (value) => typeof value === "string" && isExpression(value),

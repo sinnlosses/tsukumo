@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
+import { REMEMBERED_SECTION_HEADING } from "../../../../../../../src/shared/character-pack/persona-section.ts"
 import { characterPackEntry } from "../../../../../../fixture/character.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
 import {
@@ -171,6 +172,23 @@ describe("CharacterEdit の名前と人格", () => {
       await waitFor(() => {
         expect(calls).toHaveLength(1)
       })
+      expect(personaDialog()).not.toBeNull()
+    })
+
+    it("覚えたことの節の見出しと同じ行を打つと、理由を出して「保存する」を塞ぎ、何も送らない", () => {
+      const calls: unknown[] = []
+      renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command), PACKS)
+
+      fireEvent.click(screen.getByRole("button", { name: "プロフィールを設定する" }))
+      fireEvent.change(screen.getByLabelText("本文"), {
+        target: { value: `口調の説明\n\n${REMEMBERED_SECTION_HEADING}\n\n続き` },
+      })
+      const save = screen.getByRole("button", { name: "保存する" })
+      fireEvent.click(save)
+
+      expect(screen.getByText(/覚えたことの節の見出し/u)).toBeDefined()
+      expect(save.getAttribute("aria-disabled")).toBe("true")
+      expect(calls).toEqual([])
       expect(personaDialog()).not.toBeNull()
     })
 

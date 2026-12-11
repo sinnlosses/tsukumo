@@ -185,9 +185,21 @@ export function PresentationalCharacterCreate({
             id="character-create-persona"
             label="人格"
             hint={
-              <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
-                {form.persona.hint}
-              </Text>
+              form.persona.note.kind === "hint" ? (
+                <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
+                  {form.persona.note.text}
+                </Text>
+              ) : (
+                <Text
+                  element="p"
+                  size="label"
+                  tone="ink-quiet"
+                  weight="inherit"
+                  className={characterStyles["character-screen-note"]}
+                >
+                  {form.persona.note.text}
+                </Text>
+              )
             }
           >
             <TextField

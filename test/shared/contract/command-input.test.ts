@@ -4,7 +4,10 @@ import {
   MAX_CHARACTER_NAME_LENGTH,
   MAX_CHARACTER_TAGLINE_LENGTH,
 } from "../../../src/shared/character-pack/character-definition.ts"
-import { MAX_PERSONA_BODY_LENGTH } from "../../../src/shared/character-pack/persona-section.ts"
+import {
+  MAX_PERSONA_BODY_LENGTH,
+  REMEMBERED_SECTION_HEADING,
+} from "../../../src/shared/character-pack/persona-section.ts"
 import { MAX_REMEMBERED_LINE_LENGTH } from "../../../src/shared/chat/persona-memory.ts"
 import { MAX_SHOWN_WELCOME_GREETING_LENGTH } from "../../../src/shared/recommendation/welcome-greeting.ts"
 import { commandContract } from "../../../src/shared/rpc.ts"
@@ -227,6 +230,16 @@ describe("コマンドの契約の入力（落とす形）", () => {
       "create のペルソナが上限超え",
       "characterPack.create",
       createCharacter({ persona: "あ".repeat(MAX_PERSONA_BODY_LENGTH + 1) }),
+    ],
+    [
+      "create のペルソナに覚えたことの節の見出しと同じ行がある",
+      "characterPack.create",
+      createCharacter({ persona: `口調の説明\n\n${REMEMBERED_SECTION_HEADING}\n\n続き` }),
+    ],
+    [
+      "setPersona のペルソナに覚えたことの節の見出しと同じ行がある",
+      "characterPack.setPersona",
+      { pack: "fictional", persona: `口調の説明\n\n${REMEMBERED_SECTION_HEADING}\n\n続き` },
     ],
     [
       "setProfile の名前が長すぎる",

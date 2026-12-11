@@ -27,6 +27,14 @@ export function personaWithBody(content: string, body: string): string {
 }
 
 /**
+ * 画面から書ける本文か。節の見出しと同じ行があると、読み直したときにそこから後ろが節に数えられて欠ける。
+ * 書くときに落とす末尾の空白を落としてから見る。
+ */
+export function isWritablePersonaBody(body: string): boolean {
+  return rememberedSectionStart(body.trimEnd()) === undefined
+}
+
+/**
  * 節の見出しが始まる位置（無ければ undefined）。
  * 見出しは最後のものを見る。節はいちばん最後に置くので、そこから末尾までが機械の書いた領域になる。
  */

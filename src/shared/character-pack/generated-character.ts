@@ -9,7 +9,7 @@ import {
   MAX_CHARACTER_TAGLINE_LENGTH,
 } from "./character-definition.ts"
 import { parseCharacterPackName } from "./character.ts"
-import { MAX_PERSONA_BODY_LENGTH, rememberedSectionStart } from "./persona-section.ts"
+import { isWritablePersonaBody, MAX_PERSONA_BODY_LENGTH } from "./persona-section.ts"
 
 /**
  * 生成した欄の値の形。
@@ -28,7 +28,7 @@ export const generatedCharacterSchema = z.object({
   persona: z
     .string()
     .max(MAX_PERSONA_BODY_LENGTH)
-    .refine((value) => value.trim() !== "" && rememberedSectionStart(value) === undefined),
+    .refine((value) => value.trim() !== "" && isWritablePersonaBody(value)),
 })
 
 export type GeneratedCharacter = z.infer<typeof generatedCharacterSchema>

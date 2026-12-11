@@ -5,7 +5,10 @@
 
 import { useState, type ReactElement } from "react"
 
-import { MAX_PERSONA_BODY_LENGTH } from "../../../../../../shared/character-pack/persona-section.ts"
+import {
+  isWritablePersonaBody,
+  MAX_PERSONA_BODY_LENGTH,
+} from "../../../../../../shared/character-pack/persona-section.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Dialog } from "../../../../ui/dialog/dialog.tsx"
 import { Field } from "../../../../ui/field/field.tsx"
@@ -14,6 +17,7 @@ import { Surface } from "../../../../ui/surface/surface.tsx"
 import { TextField } from "../../../../ui/text-field/text-field.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import styles from "../../character.module.css"
+import { PERSONA_HEADING_NOTE } from "../../domain/character-edit-copy.ts"
 import type { PersonaSubmitResult } from "../../domain/character-edit-model.ts"
 
 const PERSONA_HINT =
@@ -30,6 +34,7 @@ type CharacterPersonaEditDialogProps = {
 
 export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProps): ReactElement {
   const [persona, setPersona] = useState(props.persona)
+  const writable = isWritablePersonaBody(persona)
 
   async function save(): Promise<void> {
     const result = await props.onSubmit(persona)
@@ -70,9 +75,21 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
           id="character-persona-edit-body"
           label="本文"
           hint={
-            <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
-              {PERSONA_HINT}
-            </Text>
+            writable ? (
+              <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
+                {PERSONA_HINT}
+              </Text>
+            ) : (
+              <Text
+                element="p"
+                size="label"
+                tone="ink-quiet"
+                weight="inherit"
+                className={styles["character-screen-note"]}
+              >
+                {PERSONA_HEADING_NOTE}
+              </Text>
+            )
           }
         >
           <TextField
@@ -101,7 +118,7 @@ export function CharacterPersonaEditDialog(props: CharacterPersonaEditDialogProp
             variant="primary"
             size="secondary"
             pressed="none"
-            disabled={false}
+            disabled={!writable}
             disclosure={{ kind: "none" }}
             className={styles["character-create-submit"]}
             onClick={submit}

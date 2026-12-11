@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { CharacterCreate } from "../../../../../../../src/browser/components/page/character/components/character-create/character-create.tsx"
 import type { CharacterPackEntry } from "../../../../../../../src/shared/character-pack/character.ts"
+import { REMEMBERED_SECTION_HEADING } from "../../../../../../../src/shared/character-pack/persona-section.ts"
 import { MAX_PORTRAIT_BYTES } from "../../../../../../../src/shared/character-pack/portrait-image.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../../src/shared/session/session-state.ts"
 import { characterPackEntry } from "../../../../../../fixture/character.ts"
@@ -138,6 +139,20 @@ describe("CharacterCreate", () => {
 
     expect(submitButton().getAttribute("aria-disabled")).toBe("true")
     expect(document.querySelector(".character-screen-note")?.textContent).toContain("英数字")
+  })
+
+  it("人格に覚えたことの節の見出しと同じ行があると押せず、理由を人格の欄の下に出す", async () => {
+    render(characterCreate(true, () => {}))
+    fireEvent.change(screen.getByLabelText("ID"), { target: { value: "fictional-2" } })
+    await pickPortrait()
+    expect(submitButton().getAttribute("aria-disabled")).toBeNull()
+
+    fireEvent.change(screen.getByLabelText("人格"), {
+      target: { value: `口調の説明\n\n${REMEMBERED_SECTION_HEADING}\n\n続き` },
+    })
+
+    expect(submitButton().getAttribute("aria-disabled")).toBe("true")
+    expect(screen.getByText(/覚えたことの節の見出し/u)).toBeDefined()
   })
 
   it("既にある id では押せず、使われていることを出す", async () => {
