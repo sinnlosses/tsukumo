@@ -155,6 +155,27 @@ describe("parseCharacterDefinition", () => {
     expect(definitionOf(JSON.stringify({ diaryFont: "shodo.png" })).diaryFont).toBeUndefined()
   })
 
+  describe.each([
+    [
+      "portraits.default",
+      (name: string) =>
+        definitionOf(JSON.stringify({ portraits: { default: name } })).portraits.default,
+    ],
+    ["mini", (name: string) => definitionOf(JSON.stringify({ mini: name })).mini],
+    ["face", (name: string) => definitionOf(JSON.stringify({ face: name })).face],
+  ] as const)("%s（素材のファイル名）", (_, read) => {
+    it.each(["../evil.png", "a/b.png", "a\\b.png", "..", ".", ""])(
+      "パックの直下の1件を指さない「%s」は undefined",
+      (name) => {
+        expect(read(name)).toBeUndefined()
+      },
+    )
+
+    it("日本語のファイル名は通す", () => {
+      expect(read("日本語.png")).toBe("日本語.png")
+    })
+  })
+
   it("portraits が無い・型が違っても、キーはすべて undefined として持つ", () => {
     const definition = definitionOf(JSON.stringify({ portraits: "not an object" }))
 

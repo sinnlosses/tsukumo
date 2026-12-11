@@ -270,8 +270,8 @@ function toCharacterDefinition(value: Readonly<Record<string, unknown>>): Charac
     chatAccent: typeof value.chatAccent === "string" ? value.chatAccent : undefined,
     expressions: toExpressionLabels(value.expressions),
     portraits: toPortraits(value.portraits),
-    mini: typeof value.mini === "string" ? value.mini : undefined,
-    face: typeof value.face === "string" ? value.face : undefined,
+    mini: toPackFileName(value.mini),
+    face: toPackFileName(value.face),
     faceAt: toFaceAt(value.faceAt),
     faceAtByExpression: toFaceAtByExpression(value.faceAtByExpression),
     tagline: nonBlankString(value.tagline),
@@ -310,6 +310,15 @@ function toDiaryFont(value: unknown): string | undefined {
   return typeof value === "string" && isDiaryFontFileName(value) ? value : undefined
 }
 
+/** 素材のファイル名を読む。文字列でない・パックの直下の1件を指さない名前は undefined（配る側はこの名前をパックのディレクトリにつなぐ）。 */
+function toPackFileName(value: unknown): string | undefined {
+  return typeof value === "string" && isPackLocalFileName(value) ? value : undefined
+}
+
+function isPackLocalFileName(name: string): boolean {
+  return name !== "" && name !== "." && !/[/\\]/.test(name) && !name.includes("..")
+}
+
 function toExpressionLabels(source: unknown): Readonly<Record<Expression, string | undefined>> {
   const record = isPlainObject(source) ? source : {}
   return fromKeys(EXPRESSIONS, (expression) => stringField(record, expression))
@@ -317,7 +326,7 @@ function toExpressionLabels(source: unknown): Readonly<Record<Expression, string
 
 function toPortraits(source: unknown): Readonly<Record<Expression, string | undefined>> {
   const record = isPlainObject(source) ? source : {}
-  return fromKeys(EXPRESSIONS, (expression) => stringField(record, expression))
+  return fromKeys(EXPRESSIONS, (expression) => toPackFileName(record[expression]))
 }
 
 function stringField(record: Readonly<Record<string, unknown>>, key: string): string | undefined {

@@ -130,6 +130,28 @@ describe("readCharacterAsset のファイル名の判断", () => {
     expect(readFileOf("../character.json")).toBeUndefined()
   })
 
+  it.each([
+    { key: "portraits.default", definition: { portraits: { default: "../outside.png" } } },
+    {
+      key: "mini",
+      definition: { portraits: { default: "default.svg" }, mini: "../outside.png" },
+    },
+    {
+      key: "face",
+      definition: { portraits: { default: "default.svg" }, face: "../outside.png" },
+    },
+  ])("定義の $key がパックの外を指していても、外のファイルは配らない", ({ definition }) => {
+    const packDir = join(dir(), "pack")
+    mkdirSync(packDir)
+    writeFileSync(join(packDir, "character.json"), JSON.stringify(definition))
+    writeFileSync(join(dir(), "outside.png"), "bytes outside the pack")
+    const pack = readPackAt(packDir)
+
+    expect(
+      readCharacterAsset(pack, [pack], { pack: pack.name, fileName: "../outside.png" }, undefined),
+    ).toBeUndefined()
+  })
+
   it("定義にあってもディスクに無ければ undefined", () => {
     writeFileSync(join(dir(), "character.json"), DEFINITION_JSON)
     // default.svg をわざと置かない。
