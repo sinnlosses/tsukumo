@@ -16,6 +16,7 @@ import {
 } from "../../../../../../../src/shared/session/session-state.ts"
 import { characterInfo, characterPackName } from "../../../../../../fixture/character.ts"
 import { checkedSessionId } from "../../../../../../fixture/session-id.ts"
+import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
 import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../../../../rpc-fetch-stub.ts"
@@ -575,6 +576,81 @@ describe("Composer", () => {
       expect(calls).toEqual([
         { procedure: "session.interrupt" },
         { procedure: "session.prompt", text: DRAFT, images: [], routing: "aside-when-background" },
+      ])
+    })
+  })
+
+  describe("送信を押して円が中断に替わった直後", () => {
+    type SendScene = {
+      readonly before: Partial<SessionState>
+      readonly after: Partial<SessionState>
+    }
+
+    const STARTED_AT = 1_000
+    const DRAFT = "架空の下書き"
+    const FINISHED_TURN = {
+      kind: "finished",
+      startedAt: STARTED_AT,
+      finishedAt: 2_000,
+      ending: { kind: "ended" },
+    } as const satisfies SessionState["turn"]
+    const BACKGROUND_TASKS = [
+      { taskId: checkedTaskId("task-1"), kind: "agent", description: "架空の委譲" },
+    ] as const satisfies SessionState["backgroundTasks"]
+    const NEW_REQUEST = {
+      before: { turn: FINISHED_TURN },
+      after: { turn: { kind: "running", startedAt: 3_000 } },
+    } as const satisfies SendScene
+    // バックグラウンドタスクが残っていると依頼は脇の話になり、終わったターンの startedAt を引き継ぐ。
+    const ASIDE = {
+      before: { turn: FINISHED_TURN, backgroundTasks: BACKGROUND_TASKS },
+      after: {
+        turn: { kind: "running", startedAt: STARTED_AT },
+        backgroundTasks: BACKGROUND_TASKS,
+      },
+    } as const satisfies SendScene
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    /** 終わったターンのあとで下書きを打って「送信」を押し、サーバが依頼を受けて円が「中断」に替わるところまで進める。 */
+    function sendWithDraft(scene: SendScene, calls: unknown[]): void {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+      renderComposer(scene.before, (command) => calls.push(command))
+      fireEvent.change(textArea(), { target: { value: DRAFT } })
+      fireEvent.click(screen.getByRole("button", { name: "送信" }))
+      act(() => {
+        putState(stateWith(scene.after))
+      })
+    }
+
+    it.each([
+      ["新しい依頼", NEW_REQUEST],
+      ["startedAt を引き継ぐ脇の話", ASIDE],
+    ] as const)("%sでは、同じ円をもう一度押しても中断を送らない", (_, scene) => {
+      const calls: unknown[] = []
+      sendWithDraft(scene, calls)
+
+      fireEvent.click(screen.getByRole("button", { name: "中断" }))
+
+      expect(calls).toEqual([
+        { procedure: "session.prompt", text: DRAFT, images: [], routing: "aside-when-background" },
+      ])
+    })
+
+    it("800ms 過ぎてからの押下は中断を送る", () => {
+      const calls: unknown[] = []
+      sendWithDraft(ASIDE, calls)
+
+      act(() => {
+        vi.advanceTimersByTime(800)
+      })
+      fireEvent.click(screen.getByRole("button", { name: "中断" }))
+
+      expect(calls).toEqual([
+        { procedure: "session.prompt", text: DRAFT, images: [], routing: "aside-when-background" },
+        { procedure: "session.interrupt" },
       ])
     })
   })

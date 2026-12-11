@@ -2,7 +2,7 @@
 //
 // `<Composer>` の `<form>` の中に置くことを前提にする。
 // 送るほう（`action.kind === "send"`）は `type="submit"` で、押すと Composer の `onSubmit` がそのまま依頼を送る。
-// `holdingPress` のあいだは見た目を送信のまま、form を送らない `type="button"` にする。
+// `holdingPress` のあいだは見た目をそのまま、押しても何もしない `type="button"` にする（送信は form を送らず、中断は `onInterrupt` を呼ばない）。
 
 import { ArrowUp, Square } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
@@ -167,7 +167,11 @@ export function PresentationalTurnStatus(props: PresentationalTurnStatusProps): 
       <div className={styles["dispatch-action"]}>
         {props.action.kind === "interrupt" ? (
           <RoundButton
-            action={{ kind: "press", onClick: props.action.onInterrupt }}
+            action={
+              props.action.holdingPress
+                ? HELD_PRESS
+                : { kind: "press", onClick: props.action.onInterrupt }
+            }
             ariaLabel={props.action.label}
             title={props.action.title}
             disabled={props.action.disabled}

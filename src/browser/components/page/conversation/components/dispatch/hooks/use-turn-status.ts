@@ -6,7 +6,8 @@
 // 押す先を決めるのもここ。
 // 進行中でなければ `type="submit"` で、押すと `<Composer>` の `onSubmit` がそのまま依頼を送る（この部品は `<form>` の中に置かれることを前提にする）。
 // 進行中は `interrupt` を dispatch する `type="button"` にして、送信と中断が同時に押せる状態を作らない。
-// React は中断と送信で同じ DOM の button を使い回すので、中断を押して送信に替わった直後（`SEND_HOLD_MS`）は押しても送らない（`holdingPress`）。
+// React は中断と送信で同じ DOM の button を使い回すので、席が替わった直後（`SEND_HOLD_MS`）の押下は数えない（`holdingPress`）。
+// 中断に替わった直後は押しても中断せず、中断を押して送信に替わった直後は押しても送らない。
 //
 // API の知らせもこの行に出す。出すのは1つだけで、強いほうを選ぶ（`turnStatusNotice`）。
 // 仕事のときは利用上限だけで、再試行中と失敗の理由も出すのは雑談モードのときだけ。
@@ -69,6 +70,8 @@ type TurnStatusAction =
       /** サーバと切れている間は押せず、`onInterrupt` も送らない。 */
       readonly disabled: boolean
       readonly title: string
+      /** この席が中断に替わった直後で、押しても中断しない（`onInterrupt` そのものは止めない）。 */
+      readonly holdingPress: boolean
       readonly onInterrupt: () => void
     }
 
@@ -102,6 +105,16 @@ export type TurnStatusModel = {
   readonly notice: TurnStatusNotice
 }
 
+/**
+ * 送信⇄中断の席の覚え。
+ * `interruptible` は前の描画の席の役、`interruptPressed` はいまの「中断」の間に中断を押したか。
+ */
+type SeatMemory = {
+  readonly interruptible: boolean
+  readonly interruptPressed: boolean
+  readonly holding: boolean
+}
+
 export function useTurnStatus(): TurnStatusModel {
   const dispatch = useSession((session) => session.dispatch)
   // 質問に答えている間は、ターンが進行中でも「中断」ではなく答えるボタンを出す（SDK は答えを待って止まっているので、押す先は中断ではなく送信）。
@@ -117,7 +130,7 @@ export function useTurnStatus(): TurnStatusModel {
   const backgroundTaskCount = useSession((session) => session.state.backgroundTasks.length)
   const now = useNowWhile(chatMode && isTurnCounting(turn, backgroundTaskCount))
   const interruptible = turn.kind === "running" && inquiry.kind !== "question"
-  const hold = useInterruptHold(turn, interruptible)
+  const hold = useSeatHold(interruptible)
 
   return {
     elapsed: chatMode
@@ -133,11 +146,12 @@ export function useTurnStatus(): TurnStatusModel {
           label: INTERRUPT_LABEL,
           disabled: !connected,
           title: connected ? INTERRUPT_LABEL : LINK_LOST_TITLE,
+          holdingPress: hold.holding,
           onInterrupt: () => {
             if (!connected) {
               return
             }
-            hold.markInterrupted(turn.startedAt)
+            hold.markInterrupted()
             void dispatch.session.interrupt()
           },
         }
@@ -154,29 +168,50 @@ export function useTurnStatus(): TurnStatusModel {
 }
 
 /**
- * 中断を押したターンの `startedAt` を1つだけ覚え、そのターンで席が送信に替わった描画から `SEND_HOLD_MS` のあいだ `holding` にする。
- * 次の依頼は `startedAt` が変わるので、覚えが消える前に次のターンへ進んでも古い覚えは当たらない。
+ * 席の役が替わった描画から `SEND_HOLD_MS` のあいだ `holding` にする。
+ * 中断へ替わったときは替わったわけを問わず、送信へ替わったときは今の「中断」の間に `markInterrupted` が呼ばれていたときだけ。
+ * マウントした描画の役は替わり目に数えない。
+ * 替わり目は描画中に拾う（effect で拾うと保留の無い描画が1回コミットされ、その隙の押下が通る）。
  */
-function useInterruptHold(
-  turn: TurnProgress,
-  interruptible: boolean,
-): { readonly holding: boolean; readonly markInterrupted: (startedAt: number) => void } {
-  const [interruptedAt, setInterruptedAt] = useState<number | undefined>(undefined)
-  const holding = !interruptible && turn.kind !== "idle" && turn.startedAt === interruptedAt
+function useSeatHold(interruptible: boolean): {
+  readonly holding: boolean
+  readonly markInterrupted: () => void
+} {
+  const [seat, setSeat] = useState<SeatMemory>({
+    interruptible,
+    interruptPressed: false,
+    holding: false,
+  })
+
+  if (seat.interruptible !== interruptible) {
+    setSeat({
+      interruptible,
+      interruptPressed: false,
+      holding: interruptible || seat.interruptPressed,
+    })
+  }
 
   useExternalSync(() => {
-    if (!holding) {
+    if (!seat.holding) {
       return
     }
+    const heldInterruptible = seat.interruptible
     const timer = setTimeout(() => {
-      setInterruptedAt(undefined)
+      setSeat((current) =>
+        current.interruptible === heldInterruptible ? { ...current, holding: false } : current,
+      )
     }, SEND_HOLD_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [holding])
+  }, [seat.holding, seat.interruptible])
 
-  return { holding, markInterrupted: setInterruptedAt }
+  return {
+    holding: seat.holding,
+    markInterrupted: () => {
+      setSeat((current) => ({ ...current, interruptPressed: true }))
+    },
+  }
 }
 
 /**
