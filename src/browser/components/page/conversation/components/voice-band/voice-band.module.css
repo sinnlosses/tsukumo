@@ -1,9 +1,11 @@
 /* 声の帯。メインビューの領域の外（入力欄のすぐ上）に吹き出し1件ぶんの高さを先に取り、
    セリフの有無や入れ替わりでメインビューの高さが動かないようにする。
-   左右の余白は流れ（`.turn-card-body`）と同じにして、吹き出しの左端を流れのセリフとそろえる。 */
+   左右の余白は流れ（`.turn-card-body`）と同じにして、吹き出しの左端を流れのセリフとそろえる。
+   `--voice-band-held` は同じやり取りの作業中に最も高かった帯の高さ（`VoiceBand` が書く）で、短いセリフに替わっても帯を縮めない。
+   縮めると、メインビューの下端に付いた「末尾へ」の口が押す直前に跳んで、押下が本文に落ちる。 */
 .voice-band {
   box-sizing: border-box;
-  min-block-size: 2.75rem;
+  min-block-size: max(2.75rem, var(--voice-band-held, 0px));
   padding-inline: calc(2 * var(--gutter-region));
 }
 .voice-band [data-speaker="typing"] {
