@@ -6,6 +6,7 @@
 
 import { useState } from "react"
 
+import { MAX_PORTRAIT_BYTES } from "../../../../../../shared/character-pack/portrait-image.ts"
 import { MAX_ITEMS, SEAT_KEYS } from "../../../../../../shared/item/item.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import {
@@ -18,7 +19,7 @@ import type {
   ItemRemoveConfirmModel,
   ItemSectionModel,
 } from "../../domain/item-edit-model.ts"
-import { readFile } from "../../domain/picked-image.ts"
+import { readPickedImage } from "../../domain/picked-image.ts"
 import { useSelectedPack } from "./use-selected-pack.ts"
 
 export function useItemEdit(): ItemSectionModel | undefined {
@@ -34,9 +35,24 @@ export function useItemEdit(): ItemSectionModel | undefined {
     return undefined
   }
 
-  const addItem = async (name: string, image: string): Promise<void> => {
-    const result = await dispatchAwaited((client) => client.item.add({ name, image }))
-    setAdding(result.kind === "ok" ? { kind: "closed" } : { kind: "open", rejected: true })
+  const addItem = async (name: string, file: File): Promise<void> => {
+    const reading = await readPickedImage(file, MAX_PORTRAIT_BYTES)
+    switch (reading.kind) {
+      case "unreadable": {
+        return
+      }
+      case "too-large": {
+        setAdding({ kind: "open", rejected: true })
+        return
+      }
+      case "read": {
+        const result = await dispatchAwaited((client) =>
+          client.item.add({ name, image: reading.image }),
+        )
+        setAdding(result.kind === "ok" ? { kind: "closed" } : { kind: "open", rejected: true })
+        return
+      }
+    }
   }
 
   const pack = selected.character.pack
@@ -52,9 +68,7 @@ export function useItemEdit(): ItemSectionModel | undefined {
             : { kind: "none" },
           onSubmit: (name, file) => {
             setAdding({ kind: "open", rejected: false })
-            void readFile(file, (image) => {
-              void addItem(name, image)
-            })
+            void addItem(name, file)
           },
           onClose: () => {
             setAdding({ kind: "closed" })

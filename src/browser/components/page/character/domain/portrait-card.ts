@@ -14,11 +14,11 @@ import {
 } from "../../../../../shared/character-pack/expression.ts"
 import { DEFAULT_EXPRESSION_BADGE } from "./character-edit-copy.ts"
 import type { PortraitCardModel } from "./character-edit-model.ts"
-import { readFile, readPicked } from "./picked-image.ts"
+import { takePickedFile } from "./picked-image.ts"
 
 /** カードから送る2つ（どちらも選んでいるパックへ書く）。 */
 type PortraitSenders = {
-  readonly pick: (expression: Expression, image: string) => void
+  readonly pick: (expression: Expression, file: File) => void
   readonly clear: (expression: RemovableExpression) => void
 }
 
@@ -35,9 +35,6 @@ export function portraitCards(
     const url = character.expressionsWithPortrait.includes(expression)
       ? character.portraits?.[expression]
       : undefined
-    const sendImage = (image: string): void => {
-      send.pick(expression, image)
-    }
     return {
       expression,
       role: expressionRoleName(expression),
@@ -50,10 +47,13 @@ export function portraitCards(
       image: url === undefined ? { kind: "blank" } : { kind: "shown", url },
       pickAriaLabel: `${label}を${url === undefined ? "選ぶ" : "差し替える"}`,
       onPick: (input) => {
-        void readPicked(input, sendImage)
+        const file = takePickedFile(input)
+        if (file !== undefined) {
+          send.pick(expression, file)
+        }
       },
       onDropFile: (file) => {
-        void readFile(file, sendImage)
+        send.pick(expression, file)
       },
       clear:
         isRemovableExpression(expression) && url !== undefined

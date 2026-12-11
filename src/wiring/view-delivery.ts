@@ -149,6 +149,7 @@ export async function startViewDelivery(options: ViewDeliveryOptions): Promise<V
         token,
         origin: new URL(server.layoutUrl).origin,
         onMessageFailure: (error) => reportSwallowedFailure(options, "socket-message", error),
+        onConnectionError: (error) => reportSwallowedFailure(options, "socket-connection", error),
         subscribe: (send) => {
           viewers.add(send)
           const unsubscribe = manager.subscribe(send)
@@ -299,7 +300,7 @@ function describeError(error: unknown): string {
  */
 function reportSwallowedFailure(
   options: ViewDeliveryOptions,
-  place: "socket-message" | "http-server-error",
+  place: "socket-message" | "socket-connection" | "http-server-error",
   error: unknown,
 ): void {
   options.diagnosticLog.append([

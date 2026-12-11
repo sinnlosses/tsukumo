@@ -28,7 +28,12 @@ const SWALLOWED_FAILURE_PLACES = {
     "lap-hook-not-started",
     "handback-head-mismatch",
   ],
-  "view-server": ["socket-message", "http-server-error", "instance-location-write"],
+  "view-server": [
+    "socket-message",
+    "socket-connection",
+    "http-server-error",
+    "instance-location-write",
+  ],
   chat: [
     "consolidation-aborted",
     "consolidation-threw",
@@ -118,6 +123,7 @@ const KNOWN_ERROR_CODES = {
   ECONNRESET: true,
   ETIMEDOUT: true,
   EADDRINUSE: true,
+  WS_ERR_UNSUPPORTED_MESSAGE_LENGTH: true,
 } satisfies Record<string, true>
 
 /** 握りつぶした失敗の `error.code`（Node の `ErrnoException` など）を写した形。無ければ `"none"`、知らない値は `"other"`。 */

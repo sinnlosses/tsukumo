@@ -30,6 +30,12 @@ const TOKEN = createStartupToken()
 /** ほかの持ち主が受ける upgrade の経路（この経路だけを譲る）。 */
 const YIELDED_UPGRADE_PATH = "/other-socket"
 
+/** 受け口が受け取るメッセージ1件の上限（`MAX_MESSAGE_BYTES`）。 */
+const MESSAGE_LIMIT_BYTES = 16 * 1024 * 1024
+
+/** WebSocket の close コード「Message Too Big」。 */
+const MESSAGE_TOO_BIG = 1009
+
 let running: { readonly server: Server; readonly socket: SessionSocket } | undefined = undefined
 
 type Started = {
@@ -41,6 +47,8 @@ type Started = {
   readonly subscriberCount: () => number
   /** `onMessageFailure` に渡った値。 */
   readonly messageFailures: readonly unknown[]
+  /** `onConnectionError` に渡った値。 */
+  readonly connectionErrors: readonly unknown[]
 }
 
 /**
@@ -71,12 +79,14 @@ async function start(openFileResult = true): Promise<Started> {
 
   const openedFiles: string[] = []
   const messageFailures: unknown[] = []
+  const connectionErrors: unknown[] = []
   const subscribers = new Set<(frame: ServerFrame) => void>()
   const socket = attachSessionSocket({
     httpServer: server,
     token: TOKEN,
     origin,
     onMessageFailure: (error) => messageFailures.push(error),
+    onConnectionError: (error) => connectionErrors.push(error),
     subscribe: (send) => {
       subscribers.add(send)
       send({
@@ -150,6 +160,7 @@ async function start(openFileResult = true): Promise<Started> {
     },
     subscriberCount: () => subscribers.size,
     messageFailures,
+    connectionErrors,
   }
 }
 
@@ -334,6 +345,23 @@ describe("attachSessionSocket", () => {
     expect(started.openedFiles).toEqual(["src/架空.ts"])
     expect(started.messageFailures).toEqual([])
     client.close()
+  })
+
+  it("上限を超えるメッセージを送った接続だけを閉じ、ほかの接続は使い続けられる", async () => {
+    const started = await start()
+    const oversized = await connect(socketUrl(started.origin, TOKEN))
+    const other = await connect(socketUrl(started.origin, TOKEN))
+    const closeCode = new Promise<number>((resolve) => {
+      oversized.on("close", (code) => resolve(code))
+    })
+
+    oversized.send("x".repeat(MESSAGE_LIMIT_BYTES + 1))
+
+    expect(await closeCode).toBe(MESSAGE_TOO_BIG)
+    await clientOver(other).host.openFile({ path: "src/架空.ts" })
+    expect(started.openedFiles).toEqual(["src/架空.ts"])
+    expect(started.connectionErrors).toHaveLength(1)
+    other.close()
   })
 
   it("購読に押されたフレームが、hello のあとに押した順で取りこぼさず流れる", async () => {

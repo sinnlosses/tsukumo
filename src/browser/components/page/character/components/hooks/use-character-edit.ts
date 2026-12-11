@@ -5,6 +5,7 @@
 // 使用中以外を直しても使用中の姿は変わらない。
 // ここは選んだ画像を data URL にして渡すだけで、素材をブラウザ側に持ち続けない。
 // 画像の中身（種類・大きさ）の検証はサーバ側で、断られたら選んだ欄に一言を出す。
+// 欄ごとの上限（`IMAGE_MAX_BYTES`）を超えるファイルは読まずに、サーバに断られたときと同じ一言にする（`/ws` のメッセージの上限を超えると接続ごと切れるため）。
 //
 // `default` には消す口を出さない（立ち絵が必ず要る1つ。`REQUIRED_EXPRESSIONS`）。
 //
@@ -15,6 +16,7 @@
 
 import { useState } from "react"
 
+import { MAX_BACKGROUND_BYTES } from "../../../../../../shared/character-pack/character-background.ts"
 import type { AccentTarget } from "../../../../../../shared/character-pack/character-definition.ts"
 import type { CharacterPackName } from "../../../../../../shared/character-pack/character-pack-name.ts"
 import type {
@@ -27,6 +29,7 @@ import {
   expressionRoleWithLabel,
 } from "../../../../../../shared/character-pack/expression-choice.ts"
 import { EXPRESSIONS, type Expression } from "../../../../../../shared/character-pack/expression.ts"
+import { MAX_PORTRAIT_BYTES } from "../../../../../../shared/character-pack/portrait-image.ts"
 import type { CommandClient } from "../../../../../../shared/rpc.ts"
 import { readAccentColor } from "../../../../../stores/appearance-color-root.ts"
 import {
@@ -56,7 +59,7 @@ import type {
   ExpressionLabelsEditModel,
   ImageFieldModel,
 } from "../../domain/character-edit-model.ts"
-import { readPicked } from "../../domain/picked-image.ts"
+import { readPickedImage, takePickedFile } from "../../domain/picked-image.ts"
 import { portraitCards } from "../../domain/portrait-card.ts"
 import { useHeldAccent } from "./use-held-accent.ts"
 import { useItemEdit } from "./use-item-edit.ts"
@@ -85,27 +88,43 @@ export function useCharacterEdit(): CharacterEditModel {
   const heldScreen = screenAccent.heldOf(pack)
 
   const disabled = !character.editable
-  const sendImageAndWait = async (
+  const sendImage = async (
     target: ImageTarget,
-    send: (client: CommandClient) => Promise<unknown>,
+    file: File,
+    send: (client: CommandClient, image: string) => Promise<unknown>,
   ): Promise<void> => {
     setRejected({ kind: "none" })
-    const result = await dispatchAwaited(send)
-    if (result.kind !== "ok") {
-      setRejected({ kind: "rejected", pack, target })
+    const reading = await readPickedImage(file, IMAGE_MAX_BYTES[target.kind])
+    switch (reading.kind) {
+      case "unreadable": {
+        return
+      }
+      case "too-large": {
+        setRejected({ kind: "rejected", pack, target })
+        return
+      }
+      case "read": {
+        const result = await dispatchAwaited((client) => send(client, reading.image))
+        if (result.kind !== "ok") {
+          setRejected({ kind: "rejected", pack, target })
+        }
+        return
+      }
     }
   }
-  const sendImage = (
-    target: ImageTarget,
-    send: (client: CommandClient) => Promise<unknown>,
-  ): void => {
-    void sendImageAndWait(target, send)
-  }
+  const pickImage =
+    (target: ImageTarget, send: (client: CommandClient, image: string) => Promise<unknown>) =>
+    (input: HTMLInputElement): void => {
+      const file = takePickedFile(input)
+      if (file !== undefined) {
+        void sendImage(target, file, send)
+      }
+    }
   const rejectedTarget = rejectedTargetIn(rejected, pack)
 
   const cards = portraitCards(character, {
-    pick: (expression, image) => {
-      sendImage({ kind: "portrait", expression }, (client) =>
+    pick: (expression, file) => {
+      void sendImage({ kind: "portrait", expression }, file, (client, image) =>
         client.characterPack.setPortrait({ pack, expression, image }),
       )
     },
@@ -172,11 +191,9 @@ export function useCharacterEdit(): CharacterEditModel {
       rejectedTarget.kind === "face"
         ? { kind: "shown", text: IMAGE_REJECTED_NOTE.face }
         : { kind: "none" },
-    onPick: (input) => {
-      void readPicked(input, (image) => {
-        sendImage({ kind: "face" }, (client) => client.characterPack.setFace({ pack, image }))
-      })
-    },
+    onPick: pickImage({ kind: "face" }, (client, image) =>
+      client.characterPack.setFace({ pack, image }),
+    ),
     onClear: () => {
       void dispatch.characterPack.clearFace({ pack })
     },
@@ -195,11 +212,9 @@ export function useCharacterEdit(): CharacterEditModel {
       rejectedTarget.kind === "mini"
         ? { kind: "shown", text: IMAGE_REJECTED_NOTE.mini }
         : { kind: "none" },
-    onPick: (input) => {
-      void readPicked(input, (image) => {
-        sendImage({ kind: "mini" }, (client) => client.characterPack.setMini({ pack, image }))
-      })
-    },
+    onPick: pickImage({ kind: "mini" }, (client, image) =>
+      client.characterPack.setMini({ pack, image }),
+    ),
     onClear: () => {
       void dispatch.characterPack.clearMini({ pack })
     },
@@ -217,13 +232,9 @@ export function useCharacterEdit(): CharacterEditModel {
       rejectedTarget.kind === "background"
         ? { kind: "shown", text: IMAGE_REJECTED_NOTE.background }
         : { kind: "none" },
-    onPick: (input) => {
-      void readPicked(input, (image) => {
-        sendImage({ kind: "background" }, (client) =>
-          client.characterPack.setBackground({ pack, image }),
-        )
-      })
-    },
+    onPick: pickImage({ kind: "background" }, (client, image) =>
+      client.characterPack.setBackground({ pack, image }),
+    ),
     onClear: () => {
       void dispatch.characterPack.clearBackground({ pack })
     },
@@ -311,6 +322,14 @@ type ImageTarget =
   | { readonly kind: "mini" }
   | { readonly kind: "background" }
   | { readonly kind: "portrait"; readonly expression: Expression }
+
+/** 欄ごとの画像の上限（バイト）。サーバが同じ欄で断る上限と同じ値。 */
+const IMAGE_MAX_BYTES = {
+  face: MAX_PORTRAIT_BYTES,
+  mini: MAX_PORTRAIT_BYTES,
+  background: MAX_BACKGROUND_BYTES,
+  portrait: MAX_PORTRAIT_BYTES,
+} as const satisfies Record<ImageTarget["kind"], number>
 
 /** 断られた画像と、そのときのパック（一覧で別のパックを選んだら出さない）。 */
 type RejectedImage =

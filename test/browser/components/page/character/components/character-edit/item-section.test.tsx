@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest"
 
 import { CharacterEdit } from "../../../../../../../src/browser/components/page/character/components/character-edit/character-edit.tsx"
+import { MAX_PORTRAIT_BYTES } from "../../../../../../../src/shared/character-pack/portrait-image.ts"
 import { MAX_ITEMS, type ItemInfo } from "../../../../../../../src/shared/item/item.ts"
 import {
   INITIAL_SESSION_STATE,
@@ -180,5 +181,24 @@ describe("アイテムの区画", () => {
     expect(sent).toHaveLength(1)
     expect(sent[0]?.procedure).toBe("item.add")
     expect(sent[0]?.name).toBe("ぼうし")
+  })
+
+  it("足すダイアログで上限を1バイト超える画像を選ぶと、送らずに開いたまま一言を出す", async () => {
+    const sent: SentCommand[] = []
+    renderEdit({ items: [] }, (command) => sent.push(command))
+
+    fireEvent.click(screen.getByRole("button", { name: "アイテムを足す" }))
+    fireEvent.change(screen.getByLabelText("名前"), { target: { value: "ぼうし" } })
+    fireEvent.change(screen.getByLabelText("画像"), {
+      target: {
+        files: [
+          new File([new Uint8Array(MAX_PORTRAIT_BYTES + 1)], "hat.png", { type: "image/png" }),
+        ],
+      },
+    })
+    fireEvent.click(screen.getByRole("button", { name: "足す" }))
+
+    expect(await screen.findByText(/足せなかった/)).toBeDefined()
+    expect(sent).toEqual([])
   })
 })

@@ -1,7 +1,9 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
+import { MAX_BACKGROUND_BYTES } from "../../../../../../../src/shared/character-pack/character-background.ts"
 import { EXPRESSIONS } from "../../../../../../../src/shared/character-pack/expression.ts"
+import { MAX_PORTRAIT_BYTES } from "../../../../../../../src/shared/character-pack/portrait-image.ts"
 import type { SessionState } from "../../../../../../../src/shared/session/session-state.ts"
 import { shownPortraits } from "../../../../../../fixture/character.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
@@ -50,6 +52,26 @@ const IMAGE_FIELDS = [
     present: (url: string) => ({ mini: url, hasOwnMini: true }),
   },
 ] satisfies readonly ImageFieldCase[]
+
+/** 画像の口ごとの上限と、断られたときの一言。 */
+const IMAGE_SLOT_LIMITS = [
+  {
+    label: "得意気（どや顔）",
+    maxBytes: MAX_PORTRAIT_BYTES,
+    note: /得意気（どや顔）を差し替えられなかった。立ち絵は SVG・PNG・GIF の 2 MiB までの画像/u,
+  },
+  { label: "顔", maxBytes: MAX_PORTRAIT_BYTES, note: /顔は SVG・PNG・GIF の 2 MiB までの画像/u },
+  {
+    label: "ミニ立ち絵",
+    maxBytes: MAX_PORTRAIT_BYTES,
+    note: /ミニ立ち絵は SVG・PNG・GIF の 2 MiB までの画像/u,
+  },
+  {
+    label: "背景",
+    maxBytes: MAX_BACKGROUND_BYTES,
+    note: /背景は PNG・JPEG・WebP の 5 MiB までの画像/u,
+  },
+] as const
 
 describe("CharacterEdit", () => {
   setUpCharacterEditScreen()
@@ -393,6 +415,29 @@ describe("CharacterEdit", () => {
       screen.getByRole("button", { name: "ミニ立ち絵を消す" }).getAttribute("aria-disabled"),
     ).toBe("true")
   })
+
+  it.each(IMAGE_SLOT_LIMITS)(
+    "$label の口で上限を1バイト超える画像を選ぶと、送らずに上限を言う一言を出す",
+    async ({ label, maxBytes, note }) => {
+      const calls: unknown[] = []
+      renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command))
+      const input = typedElement(
+        screen.getByLabelText(`${label}を差し替える`),
+        HTMLInputElement,
+        `${label}を差し替えるの入力欄`,
+      )
+
+      fireEvent.change(input, {
+        target: {
+          files: [new File([new Uint8Array(maxBytes + 1)], "large.png", { type: "image/png" })],
+        },
+      })
+
+      expect(await screen.findByText(note)).toBeDefined()
+      expect(calls).toEqual([])
+      expect(input.value).toBe("")
+    },
+  )
 
   it("立ち絵の書き込みが断られたら、その表情のカードの下に上限を言う一言を出す", async () => {
     renderCharacterEdit(FIXTURE_CHARACTER, () => Promise.reject(new Error("断り")))

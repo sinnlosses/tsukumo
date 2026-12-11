@@ -51,6 +51,8 @@ export type SessionSocketOptions = {
   readonly yieldsUpgrade: (request: IncomingMessage) => boolean
   /** 手続きの処理が失敗したときに呼ぶ（読めない要求は oRPC が黙って捨てるので、ここには来ない）。 */
   readonly onMessageFailure: (error: unknown) => void
+  /** 接続が `error`（上限を超えるメッセージなど）を出したときに呼ぶ。`ws` が接続を閉じてから呼ぶので、閉じ直さない。 */
+  readonly onConnectionError: (error: unknown) => void
 }
 
 /** `/ws` に載せるルータ（コマンドと押し出しの購読）。 */
@@ -103,6 +105,7 @@ export function attachSessionSocket(options: SessionSocketOptions): SessionSocke
       // 受け口の既定（`upgrade`）は処理の失敗を `console.error` へ出し、その理由には届いた文面（会話の内容）の断片が入りうるので、`message` で受けて自前で捕まえる。
       procedures.message(connection, messageText(data), { context }).catch(options.onMessageFailure)
     })
+    connection.on("error", options.onConnectionError)
     connection.on("close", () => {
       procedures.close(connection)
     })
