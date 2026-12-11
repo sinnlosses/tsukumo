@@ -21,6 +21,7 @@ import type { MainViewTurn } from "../../../../../../shared/session/main-view-sh
 import { currentPhaseOf, type WorkPhase } from "../../../../../../shared/session/work-plan.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
 import { RepositoryFileLinkProvider } from "../../../../../features/report/repository-link.tsx"
+import { UserWordPortContext } from "../../../../../features/report/user-word-port.ts"
 import { useBeforePaintSync } from "../../../../../hooks/use-before-paint-sync.ts"
 import { useCloseOnPhoneWidthChange } from "../../../../../hooks/use-close-on-phone-width-change.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
@@ -45,6 +46,7 @@ import { NO_VOICE_SLOT } from "./domain/voice-slot.ts"
 import { HeadNotice } from "./head-notice.tsx"
 import { type ShownTarget, useActiveTurnScroll } from "./hooks/use-active-turn-scroll.ts"
 import { useTailReturn } from "./hooks/use-tail-return.ts"
+import { useUserWordPort } from "./hooks/use-user-word-port.ts"
 import { useVoiceSlot } from "./hooks/use-voice-slot.ts"
 import styles from "./main-view.module.css"
 import { NowLine } from "./now-line.tsx"
@@ -128,6 +130,7 @@ export function MainView(): ReactElement {
   const voice = viewingPast ? NO_VOICE_SLOT : shownVoice
   const speakerName =
     useSession((session) => session.state.character?.name) ?? DEFAULT_CHARACTER_NAME
+  const userWordPort = useUserWordPort()
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
     const keyEvent = {
@@ -235,14 +238,18 @@ export function MainView(): ReactElement {
               <div className={styles["turn-card-body"]}>
                 {/* `key` にターンの番号を渡す。
                   前後へ移っても同じ位置の `<Turn>` を使い回すと、「このターンを出し始めた時点で既にあった本文」（演出の対象を決める材料）が最初のターンのものに留まってしまう。 */}
-                <Turn
-                  turn={cardTurn.turn}
-                  newest={cardTurn.turn.id === newestTurnId}
-                  freshReport={cardTurn.fresh}
-                  voice={voice}
-                  band={!viewingPast && voice.kind !== "voice" && cardTurn.turn.id === newestTurnId}
-                  key={cardTurn.turn.id}
-                />
+                <UserWordPortContext value={{ kind: "open", port: userWordPort }}>
+                  <Turn
+                    turn={cardTurn.turn}
+                    newest={cardTurn.turn.id === newestTurnId}
+                    freshReport={cardTurn.fresh}
+                    voice={voice}
+                    band={
+                      !viewingPast && voice.kind !== "voice" && cardTurn.turn.id === newestTurnId
+                    }
+                    key={cardTurn.turn.id}
+                  />
+                </UserWordPortContext>
                 {/* 草稿が出たらいまの行を外す。確定で消える行を草稿のあいだも置くと、確定で紙が行の高さだけ跳ねる。 */}
                 {phoneWidth &&
                   !viewingPast &&

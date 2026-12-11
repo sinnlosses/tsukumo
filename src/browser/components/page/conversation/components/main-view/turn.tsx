@@ -17,7 +17,6 @@ import {
 } from "../../../../../../shared/session/main-view-shape.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
 import { ReplyPortContext } from "../../../../../features/report/reply-port.ts"
-import { UserWordPortContext } from "../../../../../features/report/user-word-port.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useConversationStreamRows } from "../../../../../stores/main-view-turn.ts"
@@ -49,7 +48,6 @@ import { FoldedStep, StepReport } from "./folded-step.tsx"
 import { useArrivingBubble } from "./hooks/use-arriving-bubble.ts"
 import { useLatestNextSteps } from "./hooks/use-latest-next-step-list.ts"
 import { useReplyPort } from "./hooks/use-reply-port.ts"
-import { useUserWordPort } from "./hooks/use-user-word-port.ts"
 import styles from "./main-view.module.css"
 import { NextStepCards } from "./next-step-card-list.tsx"
 import { ProgressFold } from "./progress-fold.tsx"
@@ -101,7 +99,6 @@ export function Turn(props: TurnProps): ReactElement {
   const latestStepId = props.newest ? finalStep?.id : undefined
   const nextSteps = useLatestNextSteps(turn.id, props.newest, finalStep)
   const port = useReplyPort()
-  const userWordPort = useUserWordPort()
   const tasks = useSession((session) => session.state.tasks)
   const viewed = useViewedSpeech((state) => state.viewed)
   const moment = useSession((session) => conversationMoment(session.state))
@@ -130,85 +127,81 @@ export function Turn(props: TurnProps): ReactElement {
 
   return (
     <ReplyPortContext value={{ kind: "open", port }}>
-      <UserWordPortContext value={{ kind: "open", port: userWordPort }}>
-        {bandItem?.kind === "say" && (
-          <VoiceBandPortal>
-            {(seat) => (
-              <SayRow
-                row={bandItem}
-                turnId={turn.id}
-                presentation={presentations[bandIndex] ?? PLAIN_PRESENTATION}
-                speakerName={speakerName}
-                seat={seat}
-              />
-            )}
-          </VoiceBandPortal>
+      {bandItem?.kind === "say" && (
+        <VoiceBandPortal>
+          {(seat) => (
+            <SayRow
+              row={bandItem}
+              turnId={turn.id}
+              presentation={presentations[bandIndex] ?? PLAIN_PRESENTATION}
+              speakerName={speakerName}
+              seat={seat}
+            />
+          )}
+        </VoiceBandPortal>
+      )}
+      <div
+        {...(nextSteps.kind === "none"
+          ? endsWithSayAttribute(streamItems, turn.drafts.length)
+          : {})}
+      >
+        {turn.droppedCount > 0 && (
+          <Text
+            element="p"
+            size="secondary"
+            tone="ink-quiet"
+            weight="inherit"
+            className={styles["turn-dropped"]}
+          >
+            これ以前の {turn.droppedCount} 件は省略した
+          </Text>
         )}
-        <div
-          {...(nextSteps.kind === "none"
-            ? endsWithSayAttribute(streamItems, turn.drafts.length)
-            : {})}
-        >
-          {turn.droppedCount > 0 && (
-            <Text
-              element="p"
-              size="secondary"
-              tone="ink-quiet"
-              weight="inherit"
-              className={styles["turn-dropped"]}
-            >
-              これ以前の {turn.droppedCount} 件は省略した
-            </Text>
-          )}
-          {hasContent && (
-            <div className={styles["conversation-stream"]}>
-              {/* `key` は配列の添字ではなく、記録の位置と本文のステップの `step.id`（`MainViewStep.id`。古いステップを落とす前に振った通し番号）を使う。
+        {hasContent && (
+          <div className={styles["conversation-stream"]}>
+            {/* `key` は配列の添字ではなく、記録の位置と本文のステップの `step.id`（`MainViewStep.id`。古いステップを落とす前に振った通し番号）を使う。
               添字だと、古いステップが落ちて残りの添字が1つずつ前へずれた瞬間に React が別のステップの DOM を使い回してしまい、`<details>` の `open` のような制御されていない DOM の状態が別のステップへ乗り移って見える。 */}
-              {groups.map((group) => (
-                <div
-                  key={groupKey(group)}
-                  className={styles["stream-group"]}
-                  data-stream-group={group.speaker}
-                >
-                  {group.items.map((item, offset) => (
-                    <Fragment key={streamItemKey(item, group.start + offset)}>
-                      {seam.kind === "seam" && seam.before === group.start + offset && (
-                        <AwaySeamLine label={seam.label} />
-                      )}
-                      <StreamItemView
-                        item={item}
-                        turn={turn}
-                        tasks={tasks}
-                        presentation={
-                          streamPresentations[group.start + offset] ?? PLAIN_PRESENTATION
-                        }
-                        speakerName={speakerName}
-                        newest={props.newest}
-                        questionForm={questionForm}
-                        redoToolUseId={redoToolUseId}
-                        isRevealed={(stepId) => stepId === revealStepId}
-                        isLatest={(stepId) => stepId === latestStepId}
-                      />
-                    </Fragment>
-                  ))}
-                </div>
-              ))}
-              {/* `key` を `toolUseId` にするので、書いている途中の部品から記録の部品へ移っても面を作り直さない。 */}
-              {turn.drafts.map((draft) => (
-                <DraftReport
-                  draft={draft}
-                  turnId={turn.id}
-                  hasInterimReport={turn.hasInterimReport}
-                  key={`draft:${draft.toolUseId}`}
-                />
-              ))}
-              {nextSteps.kind === "shown" && (
-                <NextStepCards steps={nextSteps.steps} key={nextSteps.key} />
-              )}
-            </div>
-          )}
-        </div>
-      </UserWordPortContext>
+            {groups.map((group) => (
+              <div
+                key={groupKey(group)}
+                className={styles["stream-group"]}
+                data-stream-group={group.speaker}
+              >
+                {group.items.map((item, offset) => (
+                  <Fragment key={streamItemKey(item, group.start + offset)}>
+                    {seam.kind === "seam" && seam.before === group.start + offset && (
+                      <AwaySeamLine label={seam.label} />
+                    )}
+                    <StreamItemView
+                      item={item}
+                      turn={turn}
+                      tasks={tasks}
+                      presentation={streamPresentations[group.start + offset] ?? PLAIN_PRESENTATION}
+                      speakerName={speakerName}
+                      newest={props.newest}
+                      questionForm={questionForm}
+                      redoToolUseId={redoToolUseId}
+                      isRevealed={(stepId) => stepId === revealStepId}
+                      isLatest={(stepId) => stepId === latestStepId}
+                    />
+                  </Fragment>
+                ))}
+              </div>
+            ))}
+            {/* `key` を `toolUseId` にするので、書いている途中の部品から記録の部品へ移っても面を作り直さない。 */}
+            {turn.drafts.map((draft) => (
+              <DraftReport
+                draft={draft}
+                turnId={turn.id}
+                hasInterimReport={turn.hasInterimReport}
+                key={`draft:${draft.toolUseId}`}
+              />
+            ))}
+            {nextSteps.kind === "shown" && (
+              <NextStepCards steps={nextSteps.steps} key={nextSteps.key} />
+            )}
+          </div>
+        )}
+      </div>
     </ReplyPortContext>
   )
 }

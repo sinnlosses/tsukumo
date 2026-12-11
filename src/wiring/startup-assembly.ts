@@ -36,6 +36,7 @@ import { wireSessionClaim } from "./session-claim.ts"
 import { type StartedSession, startSession } from "./session-start.ts"
 import type { StartupPrerequisites } from "./startup-prerequisite.ts"
 import { type WiredUsageLogs, wireTokenUsage, wireUsageLogs } from "./usage.ts"
+import { userPlainWordReader } from "./user-plain-word.ts"
 import { startViewDelivery, type ViewDeliveryOptions } from "./view-delivery.ts"
 import type { WiringContext } from "./wiring-context.ts"
 import { wireWorkflowSetting } from "./workflow-setting.ts"
@@ -127,6 +128,7 @@ export function assembleStartup(
       ...architectureMap.rpc,
       ...autoMemory.rpc,
       ...workflowSetting.rpc,
+      readUserPlainWords: userPlainWordReader(driver),
     },
     headSha: readHeadSha(cwd),
   }

@@ -29,7 +29,7 @@ import { sessionDigestContract } from "./contract/session-digest.ts"
 import { sessionContract } from "./contract/session.ts"
 import { tokenUsageContract } from "./contract/token-usage.ts"
 import { usageReviewContract } from "./contract/usage-review.ts"
-import { userPlainWordContract } from "./contract/user-plain-word.ts"
+import { userPlainWordCommandContract, userPlainWordContract } from "./contract/user-plain-word.ts"
 import {
   workflowSettingCommandContract,
   workflowSettingContract,
@@ -48,6 +48,7 @@ export const rpcContract = {
   architectureMap: architectureMapContract,
   sessionDigest: sessionDigestContract,
   sessionClaim: sessionClaimContract,
+  userPlainWord: userPlainWordContract,
   workflowSetting: workflowSettingContract,
 }
 
@@ -63,7 +64,7 @@ export const commandContract = {
   usageReview: usageReviewContract,
   host: hostContract,
   reportExport: reportExportContract,
-  userPlainWord: userPlainWordContract,
+  userPlainWord: userPlainWordCommandContract,
   workflowSetting: workflowSettingCommandContract,
   diagnostic: diagnosticContract,
   experienceMetric: experienceMetricContract,

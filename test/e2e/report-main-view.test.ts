@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-import type { Page } from "playwright-core"
+import type { Locator, Page } from "playwright-core"
 
 import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
@@ -22,9 +22,9 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 //   `report-favor-options-two`（お願いの選択肢の札を押すと入力欄に下書きが入り、会話へは送られない）・
 //   `reading-position`（別のやり取りへ移って戻ると、読んでいた見出しが同じ位置にあり、初めて開くやり取りは先頭から見える）
 // 残す理由: 流れ（4.1）。実寸（ベンダの描画・コンテナクエリ）。画像の部品は `markdown-renderer` の単体が持つ（格納先の経路はお伺いの preview の画像）
-// 流れ: レポートで選んだ語を「読みにくい語」に登録する（結果は帯の中の1行・保存先は語と日時だけ）
-// 場面: `reply-next`（本文の語をマウスで引いて選び「読みにくい語」を押すと、帯に結果が出て保存先に語と日時の1行が入る。
-//   文を選ぶと「読みにくい語」は出ない）
+// 流れ: レポートで選んだ語を「読みにくい語」に登録して外す（結果は帯の中の1行・保存先は語と日時だけ）
+// 場面: `reply-next`（本文の語をマウスで引いて選び「読みにくい語」を押すと、帯に結果が出て保存先に語と日時の1行が入り、
+//   口が「読みにくい語から外す」に替わる。押すと保存先からその行が消える。文を選ぶと「読みにくい語」は出ない）
 // 残す理由: 流れ（4.1）。語の判定・結果の表示・保存の行は単体と手続きのテストも持つ
 
 /** 撮るときの経過（凍らせた瞬間から）。「何秒前」の類いをこの値で揃える。 */
@@ -185,7 +185,7 @@ test.describe("report → メインビュー", () => {
     ).toHaveCount(0)
   })
 
-  test("本文の語を選んで「読みにくい語」を押すと結果が帯に出て、文を選ぶと「引いて聞く」だけが出て、押すと入力欄の頭に引用が入ってフォーカスが移る", async ({
+  test("本文の語を選んで「読みにくい語」を押すと結果が帯に出て外す口に替わり、文を選ぶと「引いて聞く」だけが出て、押すと入力欄の頭に引用が入ってフォーカスが移る", async ({
     run,
   }) => {
     const room = await run.open({
@@ -204,16 +204,23 @@ test.describe("report → メインビュー", () => {
     await conclusion.waitFor()
 
     await dragOverWord(room.page, "置き場")
-    const hardWord = room.page.getByRole("button", { name: "読みにくい語" })
+    const hardWord = room.page.getByRole("button", { name: "読みにくい語", exact: true })
     await hardWord.click()
     await expect(room.page.locator("output")).toHaveText("読みにくい語に登録した")
-    const saved = await readFile(join(room.home, TSUKUMO_HOME_PLACES.fakeUserPlainWords), "utf8")
+    const storePath = join(room.home, TSUKUMO_HOME_PLACES.fakeUserPlainWords)
     expect(
-      saved
+      (await readFile(storePath, "utf8"))
         .trimEnd()
         .split("\n")
         .map((line): unknown => JSON.parse(line)),
     ).toEqual([{ word: "置き場", at: expect.any(String) }])
+
+    const unregister = room.page.getByRole("button", { name: "読みにくい語から外す" })
+    await expect.poll(() => countWithClockRunning(room.page, unregister)).toBe(1)
+    await unregister.click()
+    await expect(room.page.locator("output")).toHaveText("読みにくい語から外した")
+    expect(await readFile(storePath, "utf8")).toBe("")
+    await expect.poll(() => countWithClockRunning(room.page, hardWord)).toBe(1)
 
     await conclusion.click({ clickCount: 3 })
     const ask = room.page.getByRole("button", { name: "引いて聞く" })
@@ -355,4 +362,13 @@ async function dragOverWord(page: Page, word: string): Promise<void> {
   await page.mouse.down()
   await page.mouse.move(rect.right - 1, rect.middle, { steps: 4 })
   await page.mouse.up()
+}
+
+/**
+ * 時計を少し進めてから数える。
+ * 凍らせた時計では、手続きの一覧が届いても TanStack Query が描き直しを知らせる `setTimeout` が走らない。
+ */
+async function countWithClockRunning(page: Page, locator: Locator): Promise<number> {
+  await page.clock.runFor(50)
+  return locator.count()
 }

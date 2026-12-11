@@ -77,6 +77,7 @@ const TABLE_SPELLINGS: ReadonlySet<string> = new Set(PLAIN_WORDS.map((word) => w
  * 差し戻しの段階の行 → 許容リストの語 → 計測の段階の行 → 利用者が登録した語の順に、当たった箇所を断片から切り出す。
  * 先に切り出した箇所は後の行に数えないので、複合語の綴りに当たった「札」を計測に数えず、許容リストの語も計測に数えない。
  * 表と同じ綴りの登録語は表の照合に任せ、項目名が記録に2度入らないようにする。
+ * 1字の登録語（漢字だけ）は熟語の中に当てないよう、語の切れ目で当てる。
  */
 function vocabularyHitsOf(
   prose: readonly string[],
@@ -97,7 +98,10 @@ function vocabularyHitsOf(
     ...PLAIN_WORDS.filter((word) => word.stage === "count"),
     ...userWords
       .filter((spelling) => !TABLE_SPELLINGS.has(spelling))
-      .map((spelling): WordMatcher => ({ spelling, match: "substring" })),
+      .map((spelling): WordMatcher => ({
+        spelling,
+        match: Array.from(spelling).length === 1 ? "word" : "substring",
+      })),
   ])
   return { rejected: rejected.spellings, measured: measured.spellings }
 }

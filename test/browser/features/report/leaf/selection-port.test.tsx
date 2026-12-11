@@ -15,10 +15,12 @@ import {
   UserWordPortContext,
   type UserWordPortSlot,
   type UserWordRegistration,
+  type UserWordUnregistration,
 } from "../../../../../src/browser/features/report/user-word-port.ts"
 
 const PORT_NAME = "引いて聞く"
 const WORD_NAME = "読みにくい語"
+const UNREGISTER_NAME = "読みにくい語から外す"
 const TWENTY_CHARS = "架".repeat(20)
 const TWENTY_ONE_CHARS = "空".repeat(21)
 
@@ -45,6 +47,12 @@ function Report(): ReactElement {
           <p>架空の 空白入りの行</p>
           <p>{TWENTY_CHARS}</p>
           <p>{TWENTY_ONE_CHARS}</p>
+          <p>
+            架空の語<span>。</span>
+          </p>
+          <p>
+            架空の語で<span>た</span>
+          </p>
         </div>
         <SelectionPort rootRef={rootRef} />
       </div>
@@ -55,20 +63,35 @@ function Report(): ReactElement {
 
 function renderReport(
   slot: "open" | "none",
-  wordSlot: "open" | "none" = "open",
-  registration: UserWordRegistration = { kind: "registered" },
+  options: {
+    readonly wordSlot?: "open" | "none"
+    readonly registered?: readonly string[]
+    readonly registration?: UserWordRegistration
+    readonly unregistration?: UserWordUnregistration
+  } = {},
 ): {
   readonly prependDraft: Mock<ReplyPort["prependDraft"]>
   readonly register: Mock<UserWordPort["register"]>
+  readonly unregister: Mock<UserWordPort["unregister"]>
 } {
   const prependDraft = vi.fn<ReplyPort["prependDraft"]>()
-  const register = vi.fn<UserWordPort["register"]>(() => Promise.resolve(registration))
+  const register = vi.fn<UserWordPort["register"]>(() =>
+    Promise.resolve(options.registration ?? { kind: "registered" }),
+  )
+  const unregister = vi.fn<UserWordPort["unregister"]>(() =>
+    Promise.resolve(options.unregistration ?? { kind: "unregistered" }),
+  )
   const value: ReplyPortSlot =
     slot === "open"
       ? { kind: "open", port: { appendDraft: vi.fn<ReplyPort["appendDraft"]>(), prependDraft } }
       : { kind: "none" }
   const wordValue: UserWordPortSlot =
-    wordSlot === "open" ? { kind: "open", port: { register } } : { kind: "none" }
+    (options.wordSlot ?? "open") === "open"
+      ? {
+          kind: "open",
+          port: { registered: new Set(options.registered ?? []), register, unregister },
+        }
+      : { kind: "none" }
   render(
     <ReplyPortContext value={value}>
       <UserWordPortContext value={wordValue}>
@@ -76,7 +99,7 @@ function renderReport(
       </UserWordPortContext>
     </ReplyPortContext>,
   )
-  return { prependDraft, register }
+  return { prependDraft, register, unregister }
 }
 
 function selectText(text: string): void {
@@ -94,9 +117,9 @@ function selectText(text: string): void {
   })
 }
 
-async function pressWordButton(): Promise<void> {
+async function pressWordButton(name: string = WORD_NAME): Promise<void> {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: WORD_NAME }))
+    fireEvent.click(screen.getByRole("button", { name }))
     await Promise.resolve()
   })
 }
@@ -144,18 +167,19 @@ describe("選んだ語を「読みにくい語」として登録する口", () =
     },
   )
 
-  it.each(["架空の 空白入りの行", TWENTY_ONE_CHARS])(
-    "空白入りか21字以上の「%s」を選ぶと、「引いて聞く」だけを出す",
+  it.each(["架空の 空白入りの行", TWENTY_ONE_CHARS, "。", "た"])(
+    "空白入りか21字以上か記号かかな1字の「%s」を選ぶと、「引いて聞く」だけを出す",
     (text) => {
       renderReport("open")
       selectText(text)
       expect(screen.getByRole("button", { name: PORT_NAME })).toBeTruthy()
       expect(screen.queryByRole("button", { name: WORD_NAME })).toBeNull()
+      expect(screen.queryByRole("button", { name: UNREGISTER_NAME })).toBeNull()
     },
   )
 
   it("登録の口が渡されていない描画では、「読みにくい語」だけを出さない", () => {
-    renderReport("open", "none")
+    renderReport("open", { wordSlot: "none" })
     selectText("架空の本体")
     expect(screen.getByRole("button", { name: PORT_NAME })).toBeTruthy()
     expect(screen.queryByRole("button", { name: WORD_NAME })).toBeNull()
@@ -175,7 +199,7 @@ describe("選んだ語を「読みにくい語」として登録する口", () =
     [{ kind: "duplicate" }, "登録済みの語"],
     [{ kind: "refused", reason: "架空の断りの理由" }, "架空の断りの理由"],
   ] as const)("結果 %o を帯の中の1行に出す", async (registration, text) => {
-    renderReport("open", "open", registration)
+    renderReport("open", { registration })
     selectText("架空の本体")
     await pressWordButton()
     expect(resultLine()).toBe(text)
@@ -189,6 +213,34 @@ describe("選んだ語を「読みにくい語」として登録する口", () =
 
     selectText(TWENTY_CHARS)
     expect(resultLine()).toBeUndefined()
+  })
+})
+
+describe("登録済みの語を「読みにくい語」から外す口", () => {
+  it("登録済みの語を選ぶと、「読みにくい語」の代わりに「読みにくい語から外す」を出す", () => {
+    renderReport("open", { registered: ["架空の本体"] })
+    selectText("架空の本体")
+    expect(screen.getByRole("button", { name: UNREGISTER_NAME })).toBeTruthy()
+    expect(screen.queryByRole("button", { name: WORD_NAME })).toBeNull()
+  })
+
+  it("押すと選んだ語で外す口を呼び、登録の口は呼ばない", async () => {
+    const { register, unregister } = renderReport("open", { registered: ["架空の本体"] })
+    selectText("架空の本体")
+    await pressWordButton(UNREGISTER_NAME)
+    expect(unregister).toHaveBeenCalledWith("架空の本体")
+    expect(register).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ kind: "unregistered" }, "読みにくい語から外した"],
+    [{ kind: "absent" }, "登録されていない語"],
+    [{ kind: "refused", reason: "架空の断りの理由" }, "架空の断りの理由"],
+  ] as const)("結果 %o を帯の中の1行に出す", async (unregistration, text) => {
+    renderReport("open", { registered: ["架空の本体"], unregistration })
+    selectText("架空の本体")
+    await pressWordButton(UNREGISTER_NAME)
+    expect(resultLine()).toBe(text)
   })
 })
 

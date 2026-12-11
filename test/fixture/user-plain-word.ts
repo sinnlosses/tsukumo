@@ -1,4 +1,4 @@
-import type { UserPlainWordProcedurePorts } from "../../src/server/report/adapter/user-plain-word-procedure.ts"
+import type { UserPlainWordCommandPorts } from "../../src/server/report/adapter/user-plain-word-procedure.ts"
 import {
   isUserPlainWordSpelling,
   type UserPlainWordSpelling,
@@ -12,8 +12,9 @@ export function checkedUserPlainWord(value: string): UserPlainWordSpelling {
   return value
 }
 
-/** コマンドのルータを組むテストのうち、読みにくい語の登録を使わないものが渡す口。呼ばれたら書けないと答える。 */
+/** コマンドのルータを組むテストのうち、読みにくい語の登録と外すを使わないものが渡す口。呼ばれたら書けないと答える。 */
 export const UNUSED_USER_PLAIN_WORD_PORTS = {
   now: () => 0,
   register: () => "write-failed",
-} satisfies UserPlainWordProcedurePorts
+  unregister: () => "write-failed",
+} satisfies UserPlainWordCommandPorts

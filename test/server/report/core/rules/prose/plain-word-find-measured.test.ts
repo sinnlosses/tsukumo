@@ -152,6 +152,13 @@ describe("利用者が登録した語", () => {
     expect(measuredWordSpellingsInSpeech("名札と札", [checkedUserPlainWord("札")])).toEqual(["札"])
   })
 
+  it("漢字1字の語は、熟語の中には当たらず、単独の語に当たる", () => {
+    const words = [checkedUserPlainWord("器")]
+
+    expect(measuredWordSpellingsInSpeech("容器を開ける", words)).toEqual([])
+    expect(measuredWordSpellingsInSpeech("器を開ける", words)).toEqual(["器"])
+  })
+
   it("渡さなければ、登録した語は計測に出ない", () => {
     expect(measuredWordSpellingsInSpeech("架空語彙を確かめた")).toEqual(["確かめる"])
   })

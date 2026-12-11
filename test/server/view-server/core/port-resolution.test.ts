@@ -53,6 +53,7 @@ const emptyViewServerOptions: ViewServerOptions = {
     readArchitectureMapBoxes: () => Promise.resolve({ kind: "absent" }),
     readArchitectureMapChanges: () => Promise.resolve({ kind: "absent" }),
     markArchitectureMapViewed: () => Promise.resolve({ kind: "failed" }),
+    readUserPlainWords: () => [],
     readWorkflowEntries: () => Promise.resolve([]),
     readWorkflowSetting: () =>
       Promise.resolve({

@@ -4,8 +4,9 @@ import { tsukumoHomePath } from "../server/adapter/tsukumo-home.ts"
 import {
   readUserPlainWords,
   registerUserPlainWord,
+  unregisterUserPlainWord,
 } from "../server/report/adapter/user-plain-word-file.ts"
-import type { UserPlainWordProcedurePorts } from "../server/report/adapter/user-plain-word-procedure.ts"
+import type { UserPlainWordCommandPorts } from "../server/report/adapter/user-plain-word-procedure.ts"
 import type { UserPlainWordSpelling } from "../shared/report/user-plain-word-spelling.ts"
 import type { WiringContext, WiringDriver } from "./wiring-context.ts"
 
@@ -17,11 +18,12 @@ export function userPlainWordReader(driver: WiringDriver): () => readonly UserPl
 
 export function wireUserPlainWord(
   context: Pick<WiringContext, "driver" | "now">,
-): UserPlainWordProcedurePorts {
+): UserPlainWordCommandPorts {
   const path = userPlainWordPath(context.driver)
   return {
     now: context.now,
     register: (word, at) => registerUserPlainWord(path, word, at),
+    unregister: (word) => unregisterUserPlainWord(path, word),
   }
 }
 

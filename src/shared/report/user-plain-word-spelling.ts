@@ -10,8 +10,13 @@ export const USER_PLAIN_WORD_CAPACITY = 200
 /** 登録できると検査した綴り。作れるのは {@link isUserPlainWordSpelling} だけ。 */
 export type UserPlainWordSpelling = string & { readonly __brand: "UserPlainWordSpelling" }
 
-/** 1字以上・上限以下で、空白と改行を含まないか。前後の空白は落とさない（落とすのは呼ぶ側）。 */
+/** 上限以下で、空白と改行を含まず、文字か数字を1字以上含み、1字なら漢字か。前後の空白は落とさない（落とすのは呼ぶ側）。 */
 export function isUserPlainWordSpelling(text: string): text is UserPlainWordSpelling {
   const chars = Array.from(text).length
-  return chars >= 1 && chars <= USER_PLAIN_WORD_MAX_CHARS && !/\s/u.test(text)
+  return (
+    chars <= USER_PLAIN_WORD_MAX_CHARS &&
+    !/\s/u.test(text) &&
+    /[\p{L}\p{N}]/u.test(text) &&
+    (chars >= 2 || /^\p{Script=Han}$/u.test(text))
+  )
 }

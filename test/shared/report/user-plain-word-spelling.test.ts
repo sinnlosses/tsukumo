@@ -24,4 +24,25 @@ describe("isUserPlainWordSpelling", () => {
     expect(isUserPlainWordSpelling(word)).toBe(true)
     expect(isUserPlainWordSpelling(`${word}架`)).toBe(false)
   })
+
+  it.each([
+    ["句点", "。"],
+    ["読点", "、"],
+    ["三点リーダ", "…"],
+    ["記号だけの2字", "！？"],
+    ["ひらがな1字", "た"],
+    ["カタカナ1字", "ア"],
+    ["英字1字", "a"],
+    ["数字1字", "1"],
+  ])("%sの語は通さない", (_name, text) => {
+    expect(isUserPlainWordSpelling(text)).toBe(false)
+  })
+
+  it.each([
+    ["熟語", "熟語"],
+    ["かなを含む語", "置き場"],
+    ["漢字1字", "器"],
+  ])("%sは通す", (_name, text) => {
+    expect(isUserPlainWordSpelling(text)).toBe(true)
+  })
 })

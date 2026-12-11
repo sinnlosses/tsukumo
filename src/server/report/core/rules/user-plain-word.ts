@@ -17,6 +17,9 @@ type UserPlainWordLine = z.infer<typeof userPlainWordLineSchema>
 /** 登録の判定。`registered` だけが保存の行を1つ足す。 */
 export type UserPlainWordRegistration = "registered" | "duplicate" | "limit"
 
+/** 外した結果。`unregistered` だけが保存の行を減らす。 */
+export type UserPlainWordRemoval = "unregistered" | "absent"
+
 /** 検査を通らない語は飛ばし、同じ語は最初の1件だけ残す。上限では切らない。 */
 export function userPlainWordsOf(
   lines: readonly UserPlainWordLine[],
