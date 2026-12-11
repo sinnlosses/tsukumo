@@ -36,7 +36,7 @@ export type CurrentCharacterPackOptions<Pack extends NamedCharacterPack> = {
     packs: readonly Pack[],
     edit: CharacterEdit,
   ) => Pack | undefined
-  /** 新しいパックを作る。`taken` と名前がぶつかる・作れないときは undefined。 */
+  /** 新しいパックを作る。`taken`（書く直前に読み直した一覧の名前）と名前がぶつかる・作れないときは undefined。 */
   readonly createPack: (create: CharacterCreate, taken: readonly string[]) => Pack | undefined
   /** `remove.pack` のホームの版を消し、消して起きたことを返す。消さないときは undefined。 */
   readonly deletePack: (
@@ -50,7 +50,10 @@ export type CurrentCharacterPackOptions<Pack extends NamedCharacterPack> = {
 
 export type CurrentCharacterPack<Pack extends NamedCharacterPack> = {
   readonly current: () => Pack
-  /** 最後に {@link CurrentCharacterPack.event} で読み直した一覧。 */
+  /**
+   * 最後に {@link CurrentCharacterPack.event} で画面へ配った一覧。素材を配るときはこれと突き合わせる。
+   * 編集・作成・削除は書く直前に読み直した一覧で判断し、その一覧はここに残さない（受け付けなかった回に、配っていない一覧と突き合わせないため）。
+   */
   readonly packs: () => readonly Pack[]
   /**
    * いま出しているパックと全パックの一覧を画面へ流す形（`character-changed`）。
@@ -144,7 +147,7 @@ export function createCurrentCharacterPack<Pack extends NamedCharacterPack>(
       return current
     },
     applyEdit: (edit) => {
-      const edited = options.editPack(current, packs, edit)
+      const edited = options.editPack(current, findPacks(), edit)
       if (edited === undefined) {
         return undefined
       }
@@ -156,7 +159,7 @@ export function createCurrentCharacterPack<Pack extends NamedCharacterPack>(
     applyCreate: (create) => {
       const created = options.createPack(
         create,
-        packs.map((pack) => pack.name),
+        findPacks().map((pack) => pack.name),
       )
       if (created === undefined) {
         return undefined
@@ -164,7 +167,7 @@ export function createCurrentCharacterPack<Pack extends NamedCharacterPack>(
       return event()
     },
     applyDelete: (remove) => {
-      const removal = options.deletePack(current, packs, remove)
+      const removal = options.deletePack(current, findPacks(), remove)
       if (removal === undefined) {
         return undefined
       }

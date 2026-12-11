@@ -1,4 +1,4 @@
-// キャラクターパックの配線。画面からパックを作る・直す・消すコマンドと、作る前に欄を埋める生成の中身を選ぶ。
+// キャラクターパックの配線。画面からパックを作る・直す・消す・一覧を読み直すコマンドと、作る前に欄を埋める生成の中身を選ぶ。
 
 import { queryStructured } from "../server/adapter/sdk-structured-query.ts"
 import { generateCharacter } from "../server/character-pack/core/character-generation.ts"
@@ -27,6 +27,7 @@ export function wireCharacterPack(
       editCharacter: (edit) => Promise.resolve(character.applyEdit(edit)),
       createCharacter: (create) => Promise.resolve(character.applyCreate(create)),
       deleteCharacter: (remove) => Promise.resolve(character.applyDelete(remove)),
+      refreshCharacters: () => Promise.resolve(character.event()),
       generateFromPortrait: foldPortFailure<[string], PortraitGeneration>(
         reportFailure,
         { feature: "character-pack", place: "generation-failed" },

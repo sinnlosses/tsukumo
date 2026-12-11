@@ -144,6 +144,7 @@ export type CharacterPackRemoval = "delete" | "revert-to-bundled" | "none"
 export {
   type CharacterPackName,
   characterPackNameSchema,
+  isCharacterPackNameTaken,
   parseCharacterPackName,
 } from "./character-pack-name.ts"
 

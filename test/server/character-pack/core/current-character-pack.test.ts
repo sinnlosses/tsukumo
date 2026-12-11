@@ -39,12 +39,11 @@ type Ports = Partial<Omit<CurrentCharacterPackOptions<FakePack>, "toEvent" | "li
   readonly listPacks?: () => readonly FakePack[]
 }
 
-/** 偽のポートで組み、外の世界へ出たもの（配った一覧・読んだ回数・破棄）を記録する。 */
+/** 偽のポートで組み、外の世界へ出たもの（配った一覧・覚えた名前を読んだ回数・破棄）を記録する。 */
 function startHolder(ports: Ports = {}) {
   const published: { readonly current: FakePack; readonly packs: readonly FakePack[] }[] = []
   const discarded: string[] = []
-  const reads = { list: 0, remembered: 0 }
-  const listPacks = ports.listPacks ?? (() => [SPIRIT_HOME, KAGAMI])
+  const reads = { remembered: 0 }
   const readRemembered = ports.readRemembered ?? (() => undefined)
   const holder = createCurrentCharacterPack<FakePack>({
     source: { kind: "bundled" },
@@ -55,10 +54,7 @@ function startHolder(ports: Ports = {}) {
     discardChatSummary: (name) => discarded.push(`summary:${name}`),
     discardChatArchive: (name) => discarded.push(`archive:${name}`),
     ...ports,
-    listPacks: () => {
-      reads.list += 1
-      return listPacks()
-    },
+    listPacks: ports.listPacks ?? (() => [SPIRIT_HOME, KAGAMI]),
     readRemembered: () => {
       reads.remembered += 1
       return readRemembered()
@@ -159,12 +155,28 @@ describe("applyEdit", () => {
     expect(holder.current()).toBe(editedSpirit)
     expect(published.map(({ current }) => current)).toEqual([SPIRIT_HOME, editedSpirit])
   })
+
+  it("書く直前に一覧を読み直し、ディスクから消えたパックを含まない一覧を渡す", () => {
+    const given: (readonly FakePack[])[] = []
+    const { holder } = startHolder({
+      listPacks: diskReads([SPIRIT_HOME, KAGAMI], [SPIRIT_HOME]),
+      editPack: (_current, packs) => {
+        given.push(packs)
+        return undefined
+      },
+    })
+    holder.choose({ by: "initial" })
+
+    holder.applyEdit(EDIT_KAGAMI)
+    expect(given).toEqual([[SPIRIT_HOME]])
+  })
 })
 
 describe("applyCreate", () => {
-  it("作っても持ち替えず、ぶつかりの判定に最後に読んだ一覧の名前を渡す", () => {
+  it("作っても持ち替えず、ぶつかりの判定に書く直前に読んだ一覧の名前を渡す", () => {
     const taken: (readonly string[])[] = []
     const { holder, published } = startHolder({
+      listPacks: diskReads([SPIRIT_HOME], [SPIRIT_HOME, KAGAMI]),
       createPack: (_create, names) => {
         taken.push(names)
         return fakePack("fresh", "home")
@@ -190,19 +202,35 @@ describe("applyDelete", () => {
     expect(discarded).toEqual(expected)
     expect(published).toHaveLength(1)
   })
+
+  it("書く直前に一覧を読み直し、ディスクから消えたパックを含まない一覧を渡す", () => {
+    const given: (readonly FakePack[])[] = []
+    const { holder } = startHolder({
+      listPacks: diskReads([SPIRIT_HOME, KAGAMI], [SPIRIT_HOME]),
+      deletePack: (_current, packs) => {
+        given.push(packs)
+        return undefined
+      },
+    })
+    holder.choose({ by: "initial" })
+
+    holder.applyDelete({ pack: KAGAMI.name })
+    expect(given).toEqual([[SPIRIT_HOME]])
+  })
 })
 
 describe("受け付けなかった回", () => {
-  it("編集・作成・削除のどれも undefined を返し、一覧を読み直さず、記録も消さない", () => {
-    const { holder, published, discarded, reads } = startHolder()
+  it("編集・作成・削除のどれも undefined を返し、配らず、最後に配った一覧も変えず、記録も消さない", () => {
+    const { holder, published, discarded } = startHolder({
+      listPacks: diskReads([SPIRIT_HOME, KAGAMI], [SPIRIT_HOME]),
+    })
     holder.choose({ by: "initial" })
-    const listReadsBefore = reads.list
 
     expect(holder.applyEdit(EDIT_SPIRIT)).toBeUndefined()
     expect(holder.applyCreate(CREATE_NEW)).toBeUndefined()
     expect(holder.applyDelete({ pack: KAGAMI.name })).toBeUndefined()
-    expect(reads.list).toBe(listReadsBefore)
     expect(published).toEqual([])
+    expect(holder.packs()).toEqual([SPIRIT_HOME, KAGAMI])
     expect(discarded).toEqual([])
     expect(holder.current()).toBe(SPIRIT_HOME)
   })
@@ -210,4 +238,14 @@ describe("受け付けなかった回", () => {
 
 function fakePack(name: string, place: string): FakePack {
   return { name: characterPackName(name), place }
+}
+
+/** 読むたびに `lists` を順に返し、最後の1つのあとはそれを返し続けるディスク。 */
+function diskReads(...lists: readonly (readonly FakePack[])[]): () => readonly FakePack[] {
+  let reads = 0
+  return () => {
+    const list = lists[Math.min(reads, lists.length - 1)] ?? []
+    reads += 1
+    return list
+  }
 }

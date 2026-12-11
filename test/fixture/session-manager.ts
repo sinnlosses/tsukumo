@@ -121,6 +121,7 @@ function defaultSessionManagerOptions() {
     editCharacter: () => Promise.resolve(undefined),
     createCharacter: () => Promise.resolve(undefined),
     deleteCharacter: () => Promise.resolve(undefined),
+    refreshCharacters: () => Promise.resolve(CHARACTER_EVENT),
     forgetRememberedLine: () => Promise.resolve(undefined),
     readPreviousUsageReview: (): PreviousUsageReview => ({ kind: "none" }),
     changeCountGit: IDLE_CHANGE_COUNT_GIT,
@@ -158,6 +159,7 @@ export function createSessionManager(
     editCharacter,
     createCharacter,
     deleteCharacter,
+    refreshCharacters,
     forgetRememberedLine,
     dismissUsageProposal,
     adoptUsageProposal,
@@ -187,6 +189,7 @@ export function createSessionManager(
         editCharacter,
         createCharacter,
         deleteCharacter,
+        refreshCharacters,
         generateFromPortrait: () => Promise.resolve({ kind: "failed" }),
       },
       item: {

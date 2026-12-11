@@ -88,6 +88,12 @@ export function characterPackProcedure(ports: CharacterPackCommandPorts) {
     delete: procedure.delete.handler(({ input, context, errors }) =>
       refusedUnlessAccepted(receiveFeatureCommand(table.delete, input, context.session), errors),
     ),
+    refreshList: procedure.refreshList.handler(({ input, context, errors }) =>
+      refusedUnlessAccepted(
+        receiveFeatureCommand(table.refreshList, input, context.session),
+        errors,
+      ),
+    ),
     generateFromPortrait: procedure.generateFromPortrait.handler(async ({ input, errors }) => {
       const generation = await ports.generateFromPortrait(input.portrait)
       if (generation.kind === "failed") {

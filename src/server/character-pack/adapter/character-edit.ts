@@ -26,7 +26,10 @@ import {
   definitionWithoutChatAccent,
   definitionWithTagline,
 } from "../../../shared/character-pack/character-definition.ts"
-import type { CharacterPackRemoval } from "../../../shared/character-pack/character.ts"
+import {
+  type CharacterPackRemoval,
+  isCharacterPackNameTaken,
+} from "../../../shared/character-pack/character.ts"
 import { EXPRESSIONS, type RequiredExpression } from "../../../shared/character-pack/expression.ts"
 import { personaWithBody } from "../../../shared/character-pack/persona-section.ts"
 import {
@@ -110,7 +113,7 @@ export function editCharacterPack(
 /**
  * 新しいキャラクターパックを1つ作り、作れたパックを読み直して返す。作らないときは undefined:
  *
- * - `taken`（いま切り替えられるパックの名前）に同じ名前がある（探索の順で後ろが勝つので、黙って既存のパックを隠してしまわないため）
+ * - `taken`（いま切り替えられるパックの名前）に、大文字小文字を区別せずに同じ名前がある（探索の順で後ろが勝つので、黙って既存のパックを隠してしまわないため）
  * - 書き込み先に同じ名前のディレクトリが既にある（一覧に出ていない壊れたパックの保存先）
  * - ディスクに書けない（書きかけのディレクトリは消すので、欠けたパックは残らない）
  *
@@ -123,7 +126,7 @@ export function createCharacterPack(
   root: string = homeCharacterDir(),
 ): CharacterPack | undefined {
   const dir = join(root, create.id)
-  if (taken.includes(create.id) || existsSync(dir)) {
+  if (isCharacterPackNameTaken(taken, create.id) || existsSync(dir)) {
     return undefined
   }
 
@@ -189,8 +192,12 @@ export function deleteCharacterPack(
  * ホームにまだ同じ名前のパックが無ければ、書き込む先のパックを丸ごと写す。
  * 人格（`persona.md`）も写す（写し忘れると、次の起動でそのパックの人格が消える）。
  * ホームのパックへ書くものは、どれも書く前にここを通す。
+ * 写し元のディレクトリが消えていれば、作り直さずに投げる（一覧を読んだあとで消されたパックを、空の定義で生き返らせないため）。
  */
 export function copyPackOnce(pack: CharacterPack, dir: string): void {
+  if (!existsSync(pack.dir)) {
+    throw new Error(`キャラクターパックのディレクトリが無い: ${pack.name}`)
+  }
   mkdirSync(dir, { recursive: true })
   if (dir === pack.dir || existsSync(join(dir, CHARACTER_DEFINITION_FILE_NAME))) {
     return

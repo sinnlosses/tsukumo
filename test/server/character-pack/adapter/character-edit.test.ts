@@ -9,7 +9,12 @@ import { listCharacterPacks } from "../../../../src/server/character-pack/adapte
 import { EXPRESSIONS } from "../../../../src/shared/character-pack/expression.ts"
 import { REMEMBERED_SECTION_HEADING } from "../../../../src/shared/character-pack/persona-section.ts"
 import type { CharacterEdit } from "../../../../src/shared/contract/character-pack.ts"
-import { DEFINITION_JSON, PERSONA, PLAUSIBLE_SVG } from "../../../fixture/bundled-character-pack.ts"
+import {
+  DEFINITION_JSON,
+  PERSONA,
+  PLAUSIBLE_SVG,
+  writeBundledPackUnder,
+} from "../../../fixture/bundled-character-pack.ts"
 import {
   PNG_DATA_URL,
   SVG_DATA_URL,
@@ -312,6 +317,20 @@ describe("editCharacterPack（受け付けないもの）", () => {
     ).toBeUndefined()
     expect(existsSync(join(home(), "fictional-missing"))).toBe(false)
     expect(existsSync(join(home(), "tsukumo"))).toBe(false)
+  })
+
+  it.each([
+    { role: "使用中のパック", inUse: true },
+    { role: "一覧に残ったパック", inUse: false },
+  ])("一覧を読んだあとでディレクトリが消えた $role には書かず、作り直さない", ({ inUse }) => {
+    const gone = readPackAt(writeBundledPackUnder(home(), "fictional-gone"))
+    const current = inUse ? gone : readPackAt(writeBundledPack("tsukumo"))
+    rmSync(gone.dir, { recursive: true })
+
+    expect(
+      editInHome(current, setPortrait("proud", PNG_DATA_URL, "fictional-gone"), [current, gone]),
+    ).toBeUndefined()
+    expect(existsSync(join(home(), "fictional-gone"))).toBe(false)
   })
 })
 

@@ -30,7 +30,12 @@ import type { CommandRouterPorts } from "../../src/wiring/router.ts"
 import { createCommandClient } from "./command-client.ts"
 import { UNUSED_REPORT_EXPORT_PORTS } from "./report-export.ts"
 import { createStubDriver, type StubDriver } from "./session-driver.ts"
-import { CHARACTER_EVENT, ITEMS_EVENT, requestEvent } from "./session-event.ts"
+import {
+  CHARACTER_EVENT,
+  ITEMS_EVENT,
+  REFRESHED_CHARACTER_EVENT,
+  requestEvent,
+} from "./session-event.ts"
 import { UNUSED_USER_PLAIN_WORD_PORTS } from "./user-plain-word.ts"
 
 /** 立ち絵から生成できたときに口が返す欄の値（手で書いた架空のキャラクター）。 */
@@ -199,6 +204,7 @@ export function createRecordingPorts(
         deletes.push(remove)
         return Promise.resolve(written())
       },
+      refreshCharacters: () => Promise.resolve(REFRESHED_CHARACTER_EVENT),
       generateFromPortrait: (portrait) => {
         generations.push(portrait)
         return Promise.resolve(

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { Character } from "../../../../../src/browser/components/page/character/character.tsx"
+import { useSession } from "../../../../../src/browser/stores/session.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -15,7 +16,7 @@ import {
 } from "../../../../fixture/character.ts"
 import { typedElement } from "../../../../typed-element.ts"
 import { createTestQueryClient } from "../../../query-client.tsx"
-import { type CommandSpy, putState, putSession } from "../../../session-store.ts"
+import { type CommandSpy, putState, putSession, type SentCommand } from "../../../session-store.ts"
 
 // 使用中の `fictional` と、使用中ではない `other`。
 const FIXTURE_CHARACTER: NonNullable<SessionState["character"]> = characterInfo({
@@ -89,6 +90,15 @@ function clickListRow(name: string): void {
   })
 }
 
+/** 開いたとき・繋がったときに送る一覧の読み直しを除き、操作で送ったコマンドだけを `calls` に溜める送り先。 */
+function recordActions(calls: unknown[]): CommandSpy {
+  return (command) => {
+    if (command.procedure !== "characterPack.refreshList") {
+      calls.push(command)
+    }
+  }
+}
+
 function profileName(): string | null | undefined {
   return document.querySelector(".character-profile-name")?.textContent
 }
@@ -122,7 +132,7 @@ describe("Character", () => {
     const calls: unknown[] = []
     putSession(
       { ...INITIAL_SESSION_STATE, character: FIXTURE_CHARACTER, characterPacks: FIXTURE_PACKS },
-      (command) => calls.push(command),
+      recordActions(calls),
     )
     render(
       <QueryClientProvider client={createTestQueryClient()}>
@@ -169,7 +179,7 @@ describe("Character", () => {
   // そのパックに書かれる。
   it("一覧で別のパックを選ぶと右側がそのパックに替わり、差し替えた立ち絵はそのパックへ書く", async () => {
     const calls: unknown[] = []
-    renderCharacter({}, (command) => calls.push(command))
+    renderCharacter({}, recordActions(calls))
 
     clickListRow("別の精霊")
 
@@ -241,7 +251,7 @@ describe("Character", () => {
   it("使用中以外のパックでは「このキャラクターに切り替える」が session.switchCharacter を送る", () => {
     const calls: unknown[] = []
     window.location.hash = "#character?pack=other"
-    renderCharacter({}, (command) => calls.push(command))
+    renderCharacter({}, recordActions(calls))
 
     fireEvent.click(screen.getByRole("button", { name: /このキャラクターに切り替える/ }))
 
@@ -271,5 +281,34 @@ describe("Character", () => {
     renderCharacter({ character: undefined, characterPacks: [] })
 
     expect(screen.getByRole("button", { name: "新しく作る" })).toBeDefined()
+  })
+
+  it("繋がっているときに開くと、一覧の読み直しを1回送る", () => {
+    const calls: SentCommand[] = []
+    renderCharacter({}, (command) => calls.push(command))
+
+    expect(calls).toEqual([{ procedure: "characterPack.refreshList" }])
+  })
+
+  it("繋がる前に開いたときは送らず、繋がった時点で1回送る", () => {
+    const calls: SentCommand[] = []
+    putSession(
+      { ...INITIAL_SESSION_STATE, character: FIXTURE_CHARACTER, characterPacks: FIXTURE_PACKS },
+      (command) => calls.push(command),
+    )
+    act(() => {
+      useSession.getState().setConnection("connecting")
+    })
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <Character />
+      </QueryClientProvider>,
+    )
+    expect(calls).toEqual([])
+
+    act(() => {
+      useSession.getState().setConnection("open")
+    })
+    expect(calls).toEqual([{ procedure: "characterPack.refreshList" }])
   })
 })

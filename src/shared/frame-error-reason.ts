@@ -11,6 +11,7 @@ export const FRAME_ERROR_REASON = {
   characterEditFailed: "キャラクターの見た目を変えられなかった",
   characterCreateFailed: "キャラクターを作れなかった",
   characterDeleteFailed: "キャラクターを消せなかった",
+  characterListRefreshFailed: "キャラクターの一覧を読み直せなかった",
   characterGenerationFailed: "立ち絵から生成できなかった",
   itemEditFailed: "アイテムを変えられなかった",
   sessionDefaultFailed: "新しいセッションの既定を覚えられなかった",

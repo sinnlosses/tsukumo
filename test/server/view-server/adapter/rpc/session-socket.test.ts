@@ -107,6 +107,7 @@ async function start(openFileResult = true): Promise<Started> {
         editCharacter: unexpected,
         createCharacter: unexpected,
         deleteCharacter: unexpected,
+        refreshCharacters: unexpected,
         generateFromPortrait: unexpected,
       },
       item: {

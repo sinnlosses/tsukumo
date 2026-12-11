@@ -27,6 +27,15 @@ export function parseCharacterPackName(value: string): CharacterPackName | undef
 
 export const characterPackNameSchema = z.string().refine(hasPackNameShape)
 
+/**
+ * `name` が `taken` のどれかと大文字小文字を区別せずに重なるなら true。
+ * 大文字小文字を区別しないファイルシステムでは、大文字小文字だけ違う名前が同じディレクトリを指す。
+ */
+export function isCharacterPackNameTaken(taken: readonly string[], name: string): boolean {
+  const folded = name.toLowerCase()
+  return taken.some((other) => other.toLowerCase() === folded)
+}
+
 function hasPackNameShape(value: string): value is CharacterPackName {
   return value.length <= MAX_CHARACTER_PACK_NAME_LENGTH && CHARACTER_PACK_NAME_PATTERN.test(value)
 }

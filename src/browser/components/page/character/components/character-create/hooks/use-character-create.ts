@@ -16,7 +16,10 @@
 
 import { useState } from "react"
 
-import { parseCharacterPackName } from "../../../../../../../shared/character-pack/character.ts"
+import {
+  isCharacterPackNameTaken,
+  parseCharacterPackName,
+} from "../../../../../../../shared/character-pack/character.ts"
 import type { GeneratedCharacter } from "../../../../../../../shared/character-pack/generated-character.ts"
 import { isWritablePersonaBody } from "../../../../../../../shared/character-pack/persona-section.ts"
 import {
@@ -159,7 +162,12 @@ export function useCharacterCreate(open: boolean, onClose: () => void): Characte
     setPortraitImage(image)
   }
 
-  const taken = id !== "" && characterPacks.some((pack) => pack.name === id)
+  const taken =
+    id !== "" &&
+    isCharacterPackNameTaken(
+      characterPacks.map((pack) => pack.name),
+      id,
+    )
   const packName = parseCharacterPackName(id)
   const validFormat = packName !== undefined
   const writablePersona = isWritablePersonaBody(persona)

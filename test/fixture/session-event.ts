@@ -2,7 +2,7 @@
 
 import type { RecordedPromptImage } from "../../src/shared/session-driver/prompt-image.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
-import { characterChangedEvent, shownPortraits } from "./character.ts"
+import { characterChangedEvent, characterPackEntry, shownPortraits } from "./character.ts"
 import { checkedSessionId } from "./session-id.ts"
 
 export function requestEvent(
@@ -33,6 +33,12 @@ export function sessionInfoEvent(
 export const CHARACTER_EVENT: SessionEvent = characterChangedEvent({
   ...shownPortraits({ default: "/character/default.png?v=fictional@2" }),
 })
+
+/** 一覧を読み直したときに流し直す `character-changed`（{@link CHARACTER_EVENT} と見分けられるよう、ホームへ足された架空のパックを含む）。 */
+export const REFRESHED_CHARACTER_EVENT: SessionEvent = characterChangedEvent({}, [
+  characterPackEntry("fictional", "架空の精霊"),
+  characterPackEntry("fictional-added", "足された精霊"),
+])
 
 /** アイテムの一覧・席を変えられたときに流し直す `items-changed`（空の一覧）。 */
 export const ITEMS_EVENT: SessionEvent = { kind: "items-changed", items: [], seats: {} }

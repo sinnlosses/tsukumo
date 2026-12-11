@@ -11,7 +11,7 @@ import {
   REQUEST_EVENT,
   startRouter,
 } from "../fixture/command-router.ts"
-import { CHARACTER_EVENT } from "../fixture/session-event.ts"
+import { CHARACTER_EVENT, REFRESHED_CHARACTER_EVENT } from "../fixture/session-event.ts"
 
 /** 作る・生成に渡す立ち絵（PNG の署名の8バイトだけ）。 */
 const PORTRAIT_PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
@@ -128,6 +128,18 @@ describe("createSocketRouter（characterPack）", () => {
     expect(restarts).toEqual([])
     expect(deletes.map((remove) => remove.pack)).toEqual(["fictional-2"])
     expect(emitted).toEqual([CHARACTER_EVENT])
+  })
+
+  it("一覧の読み直しは駆動にも起こし直しにも渡らず、ターン中でも読み直した character-changed を配る", async () => {
+    const { commands, stub, edits, creates, deletes, emitted, restarts, observe } = startRouter()
+    observe(REQUEST_EVENT)
+
+    expect(await commands.characterPack.refreshList()).toEqual({ ok: true })
+
+    expect(stub.calls).toEqual([])
+    expect(restarts).toEqual([])
+    expect([...edits, ...creates, ...deletes]).toEqual([])
+    expect(emitted).toEqual([REFRESHED_CHARACTER_EVENT])
   })
 
   it("パックを消せなかったら、消す側の定型文の理由を返す", async () => {

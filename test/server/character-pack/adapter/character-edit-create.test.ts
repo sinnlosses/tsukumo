@@ -87,6 +87,11 @@ describe("createCharacterPack", () => {
     )
   })
 
+  it("既にある名前と大文字小文字だけ違う名前も弾き、ディレクトリを作らない", () => {
+    expect(createCharacterPack(createCharacter("Chou"), ["chou"], home())).toBeUndefined()
+    expect(existsSync(join(home(), "Chou"))).toBe(false)
+  })
+
   it("一覧に無くても、書き込み先に同じ名前のディレクトリがあれば弾く", () => {
     mkdirSync(join(home(), "fictional-2"), { recursive: true })
     writeFileSync(join(home(), "fictional-2", "keep.txt"), "先にあったもの")

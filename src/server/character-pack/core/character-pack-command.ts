@@ -1,5 +1,5 @@
-// `character-pack` が受けるコマンドの表と口。見た目の編集13種と、作る・消すの2種と、作る前に欄を埋める生成。
-// どれも駆動には渡らず、セッションも起こし直さない（書いて、`character-changed` を流し直すだけ）。
+// `character-pack` が受けるコマンドの表と口。見た目の編集13種と、作る・消すの2種と、一覧の読み直しと、作る前に欄を埋める生成。
+// どれも駆動には渡らず、セッションも起こし直さない（書くか読み直して、`character-changed` を流し直すだけ）。
 
 import type { GeneratedCharacter } from "../../../shared/character-pack/generated-character.ts"
 import type {
@@ -30,6 +30,11 @@ export type CharacterPackCommandPorts = {
    * ターン中も受け付ける（使用中のパックは消せないので、いまの会話には触らない）。
    */
   readonly deleteCharacter: (remove: CharacterDelete) => Promise<SessionEvent | undefined>
+  /**
+   * パックの一覧をディスクから読み直し、読み直した一覧を載せた `character-changed` を返す。
+   * ターン中も受け付ける（書き込まず、いまの会話には触らない）。
+   */
+  readonly refreshCharacters: () => Promise<SessionEvent>
   /**
    * 立ち絵1枚の data URL から作るダイアログの欄の値を生成して返す。何も書き込まない。
    * 生成できなかったときは `failed`。
@@ -77,6 +82,11 @@ export function characterPackCommands(
       kind: "write",
       receive: ports.deleteCharacter,
       failure: FRAME_ERROR_REASON.characterDeleteFailed,
+    },
+    refreshList: {
+      kind: "write",
+      receive: ports.refreshCharacters,
+      failure: FRAME_ERROR_REASON.characterListRefreshFailed,
     },
   }
 }

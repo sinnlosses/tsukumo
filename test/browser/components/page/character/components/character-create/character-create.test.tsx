@@ -225,6 +225,15 @@ describe("CharacterCreate", () => {
     )
   })
 
+  it("既にある id と大文字小文字だけ違う id でも押せず、使われていることを出す", async () => {
+    render(characterCreate(true, () => {}, undefined, [characterPackEntry("chou", "架空のちょう")]))
+    fireEvent.change(screen.getByLabelText("ID"), { target: { value: "Chou" } })
+    await pickPortrait()
+
+    expect(submitButton().getAttribute("aria-disabled")).toBe("true")
+    expect(screen.getByText(/もう使われている/u)).toBeDefined()
+  })
+
   it("そろった状態で押すと、名前・自己紹介文・id・立ち絵・画面の差し色2つを載せた characterPack.create を dispatch する", async () => {
     const calls: unknown[] = []
     render(
