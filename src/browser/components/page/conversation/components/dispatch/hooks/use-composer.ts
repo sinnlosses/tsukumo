@@ -268,6 +268,7 @@ export function useComposer(): ComposerModel {
 
   const bandState: ComposerBandState = {
     linkLost,
+    pageHostname: window.location.hostname,
     endedReason,
     clearDropped: blockedClearText === draft.text,
     promptOverBy: overLimitPrompt?.draft === draft ? overLimitPrompt.overBy : undefined,

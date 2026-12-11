@@ -5,7 +5,7 @@
 // 押し出しもブラウザが呼ぶ購読の手続き（`frame.subscribe`）の Event Iterator として流れ、購読の元（`subscribe`）は接続の context に載せる。
 //
 // 安全のための決まり:
-//   - 起動トークン（`createStartupToken`。起動ごとの乱数で、ディスクに書かない）が合わないと upgrade をしない
+//   - 起動トークン（`createStartupToken`）が合わないと upgrade をしない
 //   - `Origin` があれば自分のオリジンと一致すること（無ければ通す）
 //   - 断るときの理由は定型文だけ（会話の内容を混ぜない）。読めないメッセージは中身をどこにも出さずに捨てる
 

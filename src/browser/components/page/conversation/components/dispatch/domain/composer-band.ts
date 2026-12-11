@@ -1,6 +1,7 @@
 // 入力欄の上の帯をどれにするかと、空の入力欄の ↑ で移る先を、入力欄の状態から決める。
 
 import { MAX_PROMPT_TEXT_LENGTH } from "../../../../../../../shared/contract/session.ts"
+import { BIND_HOST } from "../../../../../../../shared/view-server/bind-host.ts"
 
 /**
  * `<textarea>` の上の帯。接続が切れているあいだ・会話が終わったあと・`/clear` に続く文を止めたあと・上限を超える依頼を止めたあと・進行中に送るキーで送らなかったあと・答え待ち（お伺い）があるあいだ・見えていないお願いがあるあいだ・プロジェクトの設定を読まずに起きた代のあいだだけ出す（この順に先）。
@@ -27,6 +28,8 @@ export type ComposerBand =
 /** 帯と ↑ の移る先を決める入力欄の状態。 */
 export type ComposerBandState = {
   readonly linkLost: boolean
+  /** ページを開いたホスト名。{@link BIND_HOST} と違うと、サーバは Origin の不一致で接続を断る。 */
+  readonly pageHostname: string
   readonly endedReason?: string
   /** `/clear` の続きがあって送らなかった文が、いまの下書きのままか。 */
   readonly clearDropped: boolean
@@ -55,7 +58,13 @@ export type ComposerBandActions = {
 
 export function composerBand(state: ComposerBandState, actions: ComposerBandActions): ComposerBand {
   if (state.linkLost) {
-    return { kind: "disconnected", text: DISCONNECTED_BAND_TEXT }
+    return {
+      kind: "disconnected",
+      text:
+        state.pageHostname === BIND_HOST
+          ? DISCONNECTED_BAND_TEXT
+          : foreignHostBandText(state.pageHostname),
+    }
   }
   if (state.endedReason !== undefined) {
     return {
@@ -120,6 +129,10 @@ const FAVOR_BAND_TEXT = "お願いが1件あります"
 
 const PROJECT_SETTINGS_SKIPPED_BAND_TEXT =
   "このフォルダは Claude Code で信頼の確認が済んでいないため、プロジェクトの設定（.claude/ の settings.json・settings.local.json のフックと許可の規則、CLAUDE.md、スキル・サブエージェント・コマンド）を読まずに起動しました。読み込むには、このフォルダで claude を起動して信頼すると答えてから「新規」で始め直してください"
+
+function foreignHostBandText(pageHostname: string): string {
+  return `サーバとつながっていません。${pageHostname} で開いたページからの接続は、サーバが断ります。起動時にターミナルに出た ${BIND_HOST} の URL で開き直してください`
+}
 
 function promptTooLongBandText(overBy: number): string {
   return `依頼が長すぎて送っていません。上限は ${MAX_PROMPT_TEXT_LENGTH.toLocaleString("en-US")} 字で、${overBy.toLocaleString("en-US")} 字超えています`

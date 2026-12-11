@@ -14,6 +14,7 @@ import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../../../../src/shared/session/session-state.ts"
+import { setPageUrl } from "../../../../../../../dom-setup.ts"
 import { queryClientWrapper } from "../../../../../../query-client.tsx"
 import { putSession } from "../../../../../../session-store.ts"
 
@@ -32,6 +33,7 @@ afterEach(() => {
   useComposerDraft.setState(useComposerDraft.getInitialState(), true)
   useFavorVisibility.setState(useFavorVisibility.getInitialState(), true)
   useNextStepCards.setState(useNextStepCards.getInitialState(), true)
+  setPageUrl("http://127.0.0.1/")
 })
 
 function renderUseComposer(stateOverrides: Partial<SessionState> = {}): {
@@ -90,6 +92,23 @@ describe("useComposer のお願いの帯", () => {
     })
 
     expect(result.current.band.kind).toBe("disconnected")
+    expect(result.current.band).toMatchObject({ text: expect.stringContaining("起こし直した") })
+  })
+
+  it("localhost で開いたページの切断の帯は、127.0.0.1 の URL で開き直すよう案内する", () => {
+    setPageUrl("http://localhost:7327/?t=fictional-token")
+    const { result } = renderUseComposer()
+    act(() => {
+      useSession.getState().setConnection("closed")
+    })
+
+    const band = result.current.band
+    if (band.kind !== "disconnected") {
+      throw new Error("切断の帯が出ていない")
+    }
+    expect(band.text).toContain("localhost")
+    expect(band.text).toContain("127.0.0.1")
+    expect(band.text).not.toContain("起こし直した")
   })
 
   it("依頼を送ると none になる", () => {

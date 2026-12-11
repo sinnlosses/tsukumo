@@ -7,7 +7,7 @@
 //
 // 安全のための決まり:
 //   - バインド先は `127.0.0.1` だけ（listen するのはここ）
-//   - 起動トークン（起動ごとの乱数。ディスクに書かない）は `/prompt-image`・`/report-image` と `/rpc` を守る。
+//   - 起動トークン（起動ごとの乱数）は `/prompt-image`・`/report-image` と `/rpc` を守る。
 //     ページ・同梱物・素材そのものは会話を含まないので、トークンは求めない。
 //     `/prompt-image`・`/report-image` はここの経路の表（`requiresToken`）が、`/rpc` は `rpcGuard` が見る。
 //     同じ1つを WebSocket の upgrade も見る
@@ -25,6 +25,7 @@ import { REPORT_IMAGE_PATH_PREFIX } from "../../../shared/report/report-image.ts
 import { RPC_PATH } from "../../../shared/rpc.ts"
 import { PROMPT_IMAGE_PATH_PREFIX } from "../../../shared/session-driver/prompt-image.ts"
 import type { FoldedGearPreferences } from "../../../shared/session/gear-preference.ts"
+import { BIND_HOST } from "../../../shared/view-server/bind-host.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../../shared/view-server/session-socket.ts"
 import { VENDOR_PATH_PREFIX } from "../../../shared/view-server/vendor-asset.ts"
 import { createRpcHandler, serveRpc } from "./rpc-bridge.ts"
@@ -53,9 +54,10 @@ import {
 } from "./view-response.ts"
 
 /**
- * 起動トークンを1つ作る。起動ごとに変わり、メモリにしか置かない（ディスクに書かない）。
+ * 起動トークンを1つ作る。起動ごとに変わる。
  * 同じマシンの別プロセスが `127.0.0.1` を読めるという割り切りを塞ぐ。
  * 配信（`/prompt-image`・`/rpc`）と WebSocket の upgrade が同じ1つを見る。
+ * トークン入りの URL は、所在のファイル（`writeInstanceLocation`）へ利用者だけが読める権限で書く。
  */
 export function createStartupToken(): string {
   return randomBytes(24).toString("hex")
@@ -63,9 +65,6 @@ export function createStartupToken(): string {
 
 /** レイアウトページの URL パス。利用者が開くのはこの1本だけ。 */
 export const LAYOUT_PATH = "/"
-
-// 外から届かないようにループバックにだけバインドする。ここを 0.0.0.0 に変えない。
-const BIND_HOST = "127.0.0.1"
 
 /** {@link startViewServer} が配るために要るもの一式。 */
 export type ViewServerOptions = {
