@@ -204,7 +204,7 @@ describe("createSessionManager", () => {
       await manager.commands.characterPack.setPortrait({
         pack: "fictional",
         expression: "proud",
-        image: "data:image/png;base64,AAAA",
+        image: "data:image/png;base64,iVBORw0KGgo=",
       }),
     ).toEqual({ ok: true })
     await waitForBatch()

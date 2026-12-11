@@ -49,8 +49,8 @@ export const IMAGE_REJECTED_NOTE = {
     `${label}を差し替えられなかった。立ち絵は SVG・PNG・GIF の ${mebibytes(MAX_PORTRAIT_BYTES)} までの画像にしてほしい`,
 } as const
 
-/** 作るダイアログの立ち絵が上限を超えていたとき、選んだ時点で枠の下に出す一言。 */
-export const CREATE_PORTRAIT_TOO_LARGE_NOTE = `置けなかった。立ち絵は SVG・PNG・GIF の ${mebibytes(MAX_PORTRAIT_BYTES)} までの画像にしてほしい`
+/** 作るダイアログの立ち絵が受け付けない画像だったとき、置いた時点で枠の下に出す一言。 */
+export const CREATE_PORTRAIT_REJECTED_NOTE = `置けなかった。立ち絵は SVG・PNG・GIF の ${mebibytes(MAX_PORTRAIT_BYTES)} までの画像にしてほしい`
 
 /** ペルソナに覚えたことの節の見出しと同じ行があるとき、ペルソナの欄の下に出す一言。 */
 export const PERSONA_HEADING_NOTE = `「${REMEMBERED_SECTION_HEADING}」だけの行は覚えたことの節の見出しになるので書けない。字を変えるか消してほしい`

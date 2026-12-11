@@ -19,7 +19,10 @@ import { useState } from "react"
 import { parseCharacterPackName } from "../../../../../../../shared/character-pack/character.ts"
 import type { GeneratedCharacter } from "../../../../../../../shared/character-pack/generated-character.ts"
 import { isWritablePersonaBody } from "../../../../../../../shared/character-pack/persona-section.ts"
-import { MAX_PORTRAIT_BYTES } from "../../../../../../../shared/character-pack/portrait-image.ts"
+import {
+  MAX_PORTRAIT_BYTES,
+  parsePortraitImage,
+} from "../../../../../../../shared/character-pack/portrait-image.ts"
 import { readAccentColor } from "../../../../../../stores/appearance-color-root.ts"
 import { selectPack } from "../../../../../../stores/screen.tsx"
 import { useSession } from "../../../../../../stores/session.ts"
@@ -27,7 +30,7 @@ import { readDataUrl } from "../../../../../../utils/data-url.ts"
 import { promptReadyDataUrl } from "../../../../../../utils/raster-image.ts"
 import type { AccentSwatchModel } from "../../../domain/accent-swatch-model.ts"
 import {
-  CREATE_PORTRAIT_TOO_LARGE_NOTE,
+  CREATE_PORTRAIT_REJECTED_NOTE,
   PERSONA_HEADING_NOTE,
 } from "../../../domain/character-edit-copy.ts"
 
@@ -135,7 +138,7 @@ export function useCharacterCreate(open: boolean, onClose: () => void): Characte
   const [chatAccent, setChatAccent] = useState(readAccentColor)
   const [tagline, setTagline] = useState("")
   const [persona, setPersona] = useState("")
-  const [portraitTooLarge, setPortraitTooLarge] = useState(false)
+  const [portraitRejected, setPortraitRejected] = useState(false)
   const [submit, setSubmit] = useState<SubmitState>({ kind: "idle" })
   const sending = submit.kind === "sending"
   const failed = submit.kind === "failed"
@@ -147,15 +150,13 @@ export function useCharacterCreate(open: boolean, onClose: () => void): Characte
   const [generationFailed, setGenerationFailed] = useState(false)
 
   async function holdPortraitFile(file: File): Promise<void> {
-    if (file.size > MAX_PORTRAIT_BYTES) {
-      setPortraitTooLarge(true)
+    const image = file.size > MAX_PORTRAIT_BYTES ? undefined : await readDataUrl(file)
+    if (image === undefined || parsePortraitImage(image) === undefined) {
+      setPortraitRejected(true)
       return
     }
-    setPortraitTooLarge(false)
-    const image = await readDataUrl(file)
-    if (image !== undefined) {
-      setPortraitImage(image)
-    }
+    setPortraitRejected(false)
+    setPortraitImage(image)
   }
 
   const taken = id !== "" && characterPacks.some((pack) => pack.name === id)
@@ -258,8 +259,8 @@ export function useCharacterCreate(open: boolean, onClose: () => void): Characte
           portraitImage === undefined
             ? "いつもの顔の立ち絵を選ぶ"
             : "いつもの顔の立ち絵を差し替える",
-        note: portraitTooLarge
-          ? { kind: "shown", text: CREATE_PORTRAIT_TOO_LARGE_NOTE }
+        note: portraitRejected
+          ? { kind: "shown", text: CREATE_PORTRAIT_REJECTED_NOTE }
           : { kind: "none" },
         onPick: (input) => {
           const file = input.files?.[0]

@@ -29,7 +29,7 @@ const CREATE_NEW: CharacterCreate = {
   id: characterPackName("fresh"),
   name: "",
   tagline: "",
-  portraits: { default: "data:image/png;base64,AAECAwQ=" },
+  portraits: { default: "data:image/png;base64,iVBORw0KGgo=" },
   accent: "#b8c7ff",
   chatAccent: "#eaa77a",
   persona: "",

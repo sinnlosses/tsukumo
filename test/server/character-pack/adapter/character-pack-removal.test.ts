@@ -19,7 +19,7 @@ import { characterPackName } from "../../../fixture/character.ts"
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 /** 差し替えに使う架空の PNG（中身は見ないので数バイトでよい）。 */
-const PNG_DATA_URL = "data:image/png;base64,AAECAwQ="
+const PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
 
 const dir = useTempDir("character-delete")
 

@@ -38,8 +38,8 @@ function parseInput(procedure: `${string}.${string}`, value: unknown): unknown {
   return parsed.success ? parsed.data : undefined
 }
 
-// 立ち絵の代わりに使う、1バイトぶんの架空の data URL（中身は見ないので何でもよい）。
-const TINY_PNG_DATA_URL = "data:image/png;base64,AAAA"
+// 立ち絵の代わりに使う、PNG の署名の8バイトだけの架空の data URL。
+const TINY_PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
 
 /** 依頼に添える画像1枚ぶん（原寸とコピーの対）。どちらも手で作った最小の data URL。 */
 const TINY_PROMPT_IMAGE = { full: TINY_PNG_DATA_URL, thumbnail: TINY_PNG_DATA_URL }
@@ -312,6 +312,11 @@ describe("コマンドの契約の入力（落とす形）", () => {
         portraits: { default: "data:text/plain;base64,AAAA" },
         persona: undefined,
       }),
+    ],
+    [
+      "create の必須の立ち絵の中身が png でない",
+      "characterPack.create",
+      createCharacter({ portraits: { default: "data:image/png;base64,AAAA" } }),
     ],
     [
       "create の雑談の差し色が欠けている（両方 required）",

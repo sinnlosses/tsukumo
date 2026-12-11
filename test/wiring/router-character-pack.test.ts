@@ -13,8 +13,8 @@ import {
 } from "../fixture/command-router.ts"
 import { CHARACTER_EVENT } from "../fixture/session-event.ts"
 
-/** 生成に渡す立ち絵（中身は見ないので最小の png の data URL）。 */
-const PORTRAIT_PNG_DATA_URL = "data:image/png;base64,AAAA"
+/** 作る・生成に渡す立ち絵（PNG の署名の8バイトだけ）。 */
+const PORTRAIT_PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
 
 describe("createSocketRouter（characterPack）", () => {
   it("使用中でないパックを変えるコマンドも起こし直さず、書き込み先へ pack をそのまま渡す", async () => {
@@ -65,9 +65,7 @@ describe("createSocketRouter（characterPack）", () => {
         id: "fictional-2",
         name: "",
         tagline: "",
-        portraits: {
-          default: "data:image/png;base64,AAAA",
-        },
+        portraits: { default: PORTRAIT_PNG_DATA_URL },
         accent: "#b8c7ff",
         chatAccent: "#eaa77a",
         persona: "",
@@ -90,9 +88,7 @@ describe("createSocketRouter（characterPack）", () => {
         id: "fictional",
         name: "",
         tagline: "",
-        portraits: {
-          default: "data:image/png;base64,AAAA",
-        },
+        portraits: { default: PORTRAIT_PNG_DATA_URL },
         accent: "#b8c7ff",
         chatAccent: "#eaa77a",
         persona: "",

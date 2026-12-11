@@ -48,15 +48,31 @@ async function pickPortrait(): Promise<void> {
   await screen.findByLabelText("いつもの顔の立ち絵を差し替える")
 }
 
+/** PNG の署名の8バイトだけの架空の立ち絵。 */
+const PNG_SIGNATURE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+
 /** モデルへそのまま渡せる png の立ち絵を選ぶ（svg は canvas で直す経路を通り、happy-dom では描けない）。 */
 async function pickPngPortrait(): Promise<void> {
   fireEvent.change(screen.getByLabelText("いつもの顔の立ち絵を選ぶ"), {
-    target: { files: [new File(["png"], "picked.png", { type: "image/png" })] },
+    target: { files: [new File([PNG_SIGNATURE], "picked.png", { type: "image/png" })] },
   })
   await screen.findByLabelText("いつもの顔の立ち絵を差し替える")
 }
 
-const PICKED_PNG_DATA_URL = `data:image/png;base64,${Buffer.from("png").toString("base64")}`
+const PICKED_PNG_DATA_URL = `data:image/png;base64,${Buffer.from(PNG_SIGNATURE).toString("base64")}`
+
+const PICKED_SVG_DATA_URL = `data:image/svg+xml;base64,${Buffer.from("<svg/>").toString("base64")}`
+
+const JPEG_FILE = new File(["jpeg"], "dropped.jpg", { type: "image/jpeg" })
+
+const PORTRAIT_REJECTED_TEXT = /置けなかった。立ち絵は SVG・PNG・GIF の 2 MiB までの画像/u
+
+/** 立ち絵の枠に画像を落とす（`<input accept>` を通らない経路）。 */
+function dropPortrait(file: File): void {
+  fireEvent.drop(screen.getByLabelText(/^いつもの顔の立ち絵を/u), {
+    dataTransfer: { files: [file] },
+  })
+}
 
 /** 生成の手続きが返す欄の値（手で書いた架空のキャラクター）。 */
 const GENERATED = {
@@ -111,24 +127,67 @@ describe("CharacterCreate", () => {
     expect(submitButton().getAttribute("aria-disabled")).toBeNull()
   })
 
-  it("2 MiB を超える立ち絵は置かず、上限を言う一言を枠の下に出す。選び直すと消える", async () => {
+  it.each([
+    {
+      label: "JPEG を落とす",
+      put: () => {
+        dropPortrait(JPEG_FILE)
+      },
+    },
+    {
+      label: "中身がテキストの PNG を落とす",
+      put: () => {
+        dropPortrait(new File(["text"], "fake.png", { type: "image/png" }))
+      },
+    },
+    {
+      label: "0バイトの PNG を選ぶ",
+      put: () => {
+        fireEvent.change(screen.getByLabelText("いつもの顔の立ち絵を選ぶ"), {
+          target: { files: [new File([], "empty.png", { type: "image/png" })] },
+        })
+      },
+    },
+    {
+      label: "2 MiB を超える PNG を選ぶ",
+      put: () => {
+        fireEvent.change(screen.getByLabelText("いつもの顔の立ち絵を選ぶ"), {
+          target: {
+            files: [
+              new File([new Uint8Array(MAX_PORTRAIT_BYTES + 1)], "big.png", { type: "image/png" }),
+            ],
+          },
+        })
+      },
+    },
+  ])(
+    "$label と、置かずに受け付ける形式と大きさを枠の下に出す。選び直すと消える",
+    async ({ put }) => {
+      render(characterCreate(true, () => {}))
+      fireEvent.change(screen.getByLabelText("ID"), { target: { value: "fictional-2" } })
+
+      put()
+
+      expect(await screen.findByText(PORTRAIT_REJECTED_TEXT)).toBeDefined()
+      expect(screen.getByLabelText("いつもの顔の立ち絵を選ぶ")).toBeDefined()
+      expect(document.querySelector("dialog img")).toBeNull()
+      expect(submitButton().getAttribute("aria-disabled")).toBe("true")
+
+      await pickPortrait()
+      expect(screen.queryByText(PORTRAIT_REJECTED_TEXT)).toBeNull()
+    },
+  )
+
+  it("置いた立ち絵のあとに読めない画像を落としても、置いた立ち絵は残る", async () => {
     render(characterCreate(true, () => {}))
     fireEvent.change(screen.getByLabelText("ID"), { target: { value: "fictional-2" } })
-
-    fireEvent.change(screen.getByLabelText("いつもの顔の立ち絵を選ぶ"), {
-      target: {
-        files: [
-          new File([new Uint8Array(MAX_PORTRAIT_BYTES + 1)], "big.png", { type: "image/png" }),
-        ],
-      },
-    })
-
-    expect(await screen.findByText(/2 MiB までの画像/u)).toBeDefined()
-    expect(screen.getByLabelText("いつもの顔の立ち絵を選ぶ")).toBeDefined()
-    expect(submitButton().getAttribute("aria-disabled")).toBe("true")
-
     await pickPortrait()
-    expect(screen.queryByText(/2 MiB までの画像/u)).toBeNull()
+
+    dropPortrait(JPEG_FILE)
+
+    expect(await screen.findByText(PORTRAIT_REJECTED_TEXT)).toBeDefined()
+    expect(document.querySelector("dialog img")?.getAttribute("src")).toBe(PICKED_SVG_DATA_URL)
+    expect(submitButton().getAttribute("aria-disabled")).toBeNull()
   })
 
   // id はディレクトリ名になるので、送る前に画面で止める（docs/architecture/character-pack.md「画面から作るときの保存先と受け取り方」）。
@@ -190,9 +249,7 @@ describe("CharacterCreate", () => {
         id: "fictional-2",
         name: "架空の2号",
         tagline: "架空の一言",
-        portraits: {
-          default: `data:image/svg+xml;base64,${Buffer.from("<svg/>").toString("base64")}`,
-        },
+        portraits: { default: PICKED_SVG_DATA_URL },
         accent: "#22ff88",
         chatAccent: "#ff8822",
         persona: "",

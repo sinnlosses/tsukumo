@@ -10,8 +10,8 @@ import { PLAUSIBLE_SVG, writeBundledPackUnder } from "./bundled-character-pack.t
 import { characterPackName } from "./character.ts"
 import { useTempDir } from "./temp-dir.ts"
 
-/** 差し替えに使う架空の PNG（中身は見ないので数バイトでよい）。 */
-export const PNG_DATA_URL = "data:image/png;base64,AAECAwQ="
+/** 差し替えに使う架空の PNG（署名の8バイトだけ）。 */
+export const PNG_DATA_URL = "data:image/png;base64,iVBORw0KGgo="
 export const SVG_DATA_URL = `data:image/svg+xml;base64,${Buffer.from(PLAUSIBLE_SVG).toString("base64")}`
 /** 背景の差し替えに使う架空の WebP（中身は見ないので数バイトでよい）。 */
 export const WEBP_DATA_URL = "data:image/webp;base64,AAECAwQ="
