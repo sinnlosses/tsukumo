@@ -1,4 +1,6 @@
-// 帯に並ぶ口1つ。ただのリンクなので、リロードで同じ画面に戻り、ブラウザの「戻る」も効く。
+// 帯に並ぶ口1つ。
+// どのボタン・修飾キーで押しても既定の動作を止め、`onGo` に移動を任せる（解決後の URL に起動トークンが乗るので、新しいタブを開かない）。
+// 同じ理由でドラッグも始めない。
 // 押せない口（`restartRefused` の間の、いまと違うモードの口）は移動も送信もしない。
 
 import clsx from "clsx"
@@ -22,6 +24,9 @@ const GATE_ICONS = {
   achievement: <AchievementIcon />,
 } satisfies Record<Gate["icon"], ReactElement>
 
+/** `MouseEvent.button` の中ボタン。右ボタン（2）の `auxclick` では移らない。 */
+const MIDDLE_BUTTON = 1
+
 type ScreenNavGateProps = {
   readonly gate: Gate
 }
@@ -29,12 +34,17 @@ type ScreenNavGateProps = {
 export function ScreenNavGate(props: ScreenNavGateProps): ReactElement {
   const { gate } = props
 
-  function onClick(event: MouseEvent<HTMLAnchorElement>): void {
-    if (gate.disabled) {
-      event.preventDefault()
-      return
+  function go(event: MouseEvent<HTMLAnchorElement>): void {
+    event.preventDefault()
+    if (!gate.disabled) {
+      gate.onGo()
     }
-    gate.onGo()
+  }
+
+  function onAuxClick(event: MouseEvent<HTMLAnchorElement>): void {
+    if (event.button === MIDDLE_BUTTON) {
+      go(event)
+    }
   }
 
   const markedLabel =
@@ -54,7 +64,11 @@ export function ScreenNavGate(props: ScreenNavGateProps): ReactElement {
       aria-label={markedLabel}
       title={gate.title ?? markedLabel}
       data-return-tone={gate.returnMark?.tone}
-      onClick={onClick}
+      onClick={go}
+      onAuxClick={onAuxClick}
+      onDragStart={(event) => {
+        event.preventDefault()
+      }}
     >
       <span className={styles["screen-nav-gate-icon"]} aria-hidden="true">
         {GATE_ICONS[gate.icon]}

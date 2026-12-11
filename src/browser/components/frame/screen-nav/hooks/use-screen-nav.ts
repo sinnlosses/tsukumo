@@ -1,7 +1,7 @@
 // 画面のナビの帯のロジック。
 // いま出している画面・口（仕事/雑談は会話の画面の2つの口）・モデル/許可モードの操作子・狭い画面の頭と引き出しを、見た目が受け取れる形まで畳んで返す。
 //
-// 口は `<a href>` で、画面の正典は `location.hash` のまま（`navigateTo` は使わない）。
+// 口は `<a href>` だが、移動は `onGo` が `enterScreen` で href と同じ hash を書く（既定の動作は `ScreenNavGate` が止める）。
 //
 // 動き方の操作子（仕事/雑談の口・モデル・許可モード）の表示はサーバから届いた値だけに従い、押した側へ先に倒さない。
 //
@@ -19,7 +19,7 @@ import { useCurrentWork } from "../../../../features/current-work/use-current-wo
 import { usePhoneWidth } from "../../../../hooks/use-phone-width.ts"
 import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../stores/location-hash.ts"
 import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
-import { useScreen, useScreenHref } from "../../../../stores/screen.tsx"
+import { enterScreen, useScreen, useScreenHref } from "../../../../stores/screen.tsx"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { roomName } from "../domain/room.ts"
@@ -37,12 +37,13 @@ type ScreenNavGateIcon = "work" | "chat" | "character" | "token" | "achievement"
 
 /**
  * 帯に並ぶ口1つ。「いまの画面か」「押せるか」は畳んで渡す（部品は判定を持たない）。
- * 仕事・雑談の口はどちらも会話の画面へのリンクで、`onGo` が違うモードなら `session.setChatMode` を送る。
+ * 仕事・雑談の口はどちらも会話の画面への口で、`onGo` が違うモードなら `session.setChatMode` を送る。
  */
 export type ScreenNavGate = {
   readonly screen: Screen
   readonly label: string
   readonly icon: ScreenNavGateIcon
+  /** リンクの役割・フォーカス・Enter のために持つ。移動には使わない。 */
   readonly href: string
   readonly active: boolean
   /**
@@ -60,7 +61,7 @@ export type ScreenNavGate = {
    * `aria-disabled` の要素はブラウザ既定のツールチップに頼れないので、`title` に定型文を出す。
    */
   readonly title?: string
-  /** 押したとき。同じモードの口・モードを持たない口では何も送らない。 */
+  /** 押したとき（どのボタン・修飾キーでも）。同じタブのまま移り、同じモードの口・モードを持たない口では何も送らない。 */
   readonly onGo: () => void
 }
 
@@ -221,6 +222,7 @@ export function useScreenNav(): ScreenNavView {
         if (modeDiffers && !restartRefused) {
           void dispatch.session.setChatMode({ chat: entry.chat })
         }
+        enterScreen(entry.screen)
       },
     }
   })

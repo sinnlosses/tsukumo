@@ -7,7 +7,8 @@
 // 同じ hash の `turn` は見ているターンのもので、画面を移しても消さずに運ぶ。
 //
 // 画面を選ぶのは `<Layout>` で、機能の側は `useScreen` を読まない。
-// 出る口・入る口はただのリンクで書け、`navigateTo` が要るのはコマンドを送った直後に画面も移す作る画面だけ。
+// 出る口・入る口は `<a href>` で書く。
+// 移動を自分で書くときは、帯の口と同じ行き先なら `enterScreen`、パックと日も運ぶなら `navigateTo`。
 //
 // キャラクター画面で選んでいるパック（`#character?pack=<名前>`）と、成果の画面で見ている日（`#achievement?date=<日付>`）も hash に持つ。
 // 前後の日の計算は呼ぶ側が持ち、ここは hash の読み書きだけ。
@@ -20,8 +21,10 @@ import {
   writeHashRoute,
   formatHash,
   type AchievementDateSelection,
+  type HashRoute,
   type PackSelection,
   type Screen,
+  type ViewedTurn,
 } from "./location-hash.ts"
 
 const IN_USE: PackSelection = { kind: "in-use" }
@@ -46,11 +49,16 @@ export function navigateTo(screen: Screen): void {
 
 /**
  * 画面へ入る `<a href>` を作る関数。見ているターンを hash に残すので、ターンが変わると描き直す（hook にしてあるのはそのため）。
- * パック・成果の日は使用中/今日に戻す（帯の口はどの画面からでも同じ場所へ移るための入口なので、前に選んでいたものへは戻さない）。
+ * 行き先は {@link enterScreen} が書く hash と同じ。
  */
 export function useScreenHref(): (screen: Screen) => string {
   const turn = useHashRoute((route) => route.turn)
-  return (screen) => formatHash({ screen, turn, pack: IN_USE, achievementDate: TODAY })
+  return (screen) => formatHash(entranceRoute(screen, turn))
+}
+
+/** {@link useScreenHref} の `<a href>` と同じ hash を書いて、同じタブのまま画面へ入る。 */
+export function enterScreen(screen: Screen): void {
+  writeHashRoute(entranceRoute(screen, readHashRoute().turn))
 }
 
 /** キャラクター画面で選んでいるパック（hash の `pack`）。 */
@@ -101,4 +109,12 @@ export function selectAchievementDate(date: DateKey): void {
 /** 成果の画面で今日を見る（hash の `date` を外す）。 */
 export function selectAchievementToday(): void {
   writeHashRoute({ ...readHashRoute(), screen: "achievement", achievementDate: TODAY })
+}
+
+/**
+ * 帯の口から画面へ入るときの行き先。見ているターンは運ぶ。
+ * パック・成果の日は使用中/今日に戻す（帯の口はどの画面からでも同じ場所へ移るための入口なので、前に選んでいたものへは戻さない）。
+ */
+function entranceRoute(screen: Screen, turn: ViewedTurn): HashRoute {
+  return { screen, turn, pack: IN_USE, achievementDate: TODAY }
 }

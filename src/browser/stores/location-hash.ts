@@ -79,7 +79,7 @@ export type AchievementDateSelection =
   | { readonly kind: "today" }
   | { readonly kind: "chosen"; readonly date: DateKey }
 
-type HashRoute = {
+export type HashRoute = {
   readonly screen: Screen
   readonly turn: ViewedTurn
   readonly pack: PackSelection
