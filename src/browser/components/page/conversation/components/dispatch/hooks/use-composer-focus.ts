@@ -53,12 +53,16 @@ export function focusMainViewOnEscape(event: ComposerKey): boolean {
   return true
 }
 
-/** メインビューを読んでいる・重なる面が開いている・別の入力欄に打っているあいだは、フォーカスを奪わない。 */
+/**
+ * メインビューを読んでいる・重なる面が開いている・別の入力欄に打っている・
+ * 格子の枠の外（格子のページや隣の部屋）にフォーカスがあるあいだは、フォーカスを奪わない。
+ */
 function holdsFocusElsewhere(): boolean {
   return (
     isFocusWithinMainView(document.activeElement ?? undefined) ||
     isOverlayOpen() ||
-    isTypingElement()
+    isTypingElement() ||
+    isFocusOutsideFrame()
   )
 }
 
@@ -69,4 +73,8 @@ function isTypingElement(): boolean {
     element instanceof HTMLTextAreaElement ||
     (element instanceof HTMLElement && element.isContentEditable)
   )
+}
+
+function isFocusOutsideFrame(): boolean {
+  return window.parent !== window && !document.hasFocus()
 }
