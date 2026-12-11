@@ -22,8 +22,6 @@ describe("素の入力欄の面", () => {
         onChange={onChange}
         onKeyDown={() => false}
         onPaste={() => {}}
-        onDragOver={() => {}}
-        onDrop={() => {}}
       />,
     )
     return ref
@@ -67,8 +65,6 @@ describe("素の入力欄の面", () => {
         onChange={() => {}}
         onKeyDown={() => false}
         onPaste={() => {}}
-        onDragOver={() => {}}
-        onDrop={() => {}}
       />
     )
     const { rerender } = render(element)

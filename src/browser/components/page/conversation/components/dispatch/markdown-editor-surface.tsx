@@ -39,6 +39,7 @@ import {
 } from "react"
 
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
+import { carriesFiles } from "../../domain/file-drag.ts"
 import { useComposerDraft, type Draft } from "../../stores/composer-draft.ts"
 import styles from "./dispatch.module.css"
 import type {
@@ -67,8 +68,6 @@ export function MarkdownEditorSurface({
   onChange,
   onKeyDown,
   onPaste,
-  onDragOver,
-  onDrop,
 }: MarkdownEditorSurfaceProps): ReactElement {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const viewRef = useRef<EditorView | undefined>(undefined)
@@ -95,12 +94,6 @@ export function MarkdownEditorSurface({
     })
     view.focus()
   }
-  const dragOver = useEffectEvent((event: DragEvent) => {
-    onDragOver(event)
-  })
-  const drop = useEffectEvent((event: DragEvent) => {
-    onDrop(event)
-  })
 
   const [surface] = useState<ComposerSurface>(() => ({
     focus: () => {
@@ -162,14 +155,9 @@ export function MarkdownEditorSurface({
                 }
                 return pasteAsLink(event, pastedView)
               },
-              dragover: (event) => {
-                dragOver(event)
-                return event.defaultPrevented
-              },
-              drop: (event) => {
-                drop(event)
-                return event.defaultPrevented
-              },
+              // CodeMirror は落ちたファイルを字として読み込むので、ファイルなら先に止める。
+              // 止めても泡立ちは続き、添えるのは入力欄の枠の drop が受ける。
+              drop: (event) => carriesFiles(event.dataTransfer ?? undefined),
             }),
           ),
           HISTORY.of(history()),

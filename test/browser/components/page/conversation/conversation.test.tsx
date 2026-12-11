@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { act, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeAll, describe, expect, it } from "vitest"
 
 import { Conversation } from "../../../../../src/browser/components/page/conversation/conversation.tsx"
@@ -72,4 +72,24 @@ describe("Conversation（答え待ちのカードと器の印）", () => {
     })
     expect(shown()).toEqual({ marked: true, card: true })
   })
+})
+
+describe("Conversation（入力欄の枠の外へ持ってきたもの）", () => {
+  const IN_HAND = {
+    files: { types: ["Files"], files: [new File(["架空の画像"], "fictional.png")] },
+    text: { types: ["text/plain"], files: [] },
+  }
+
+  it.each([
+    ["ファイルの dragover", fireEvent.dragOver, IN_HAND.files, false],
+    ["ファイルの drop", fireEvent.drop, IN_HAND.files, false],
+    ["字の drop", fireEvent.drop, IN_HAND.text, true],
+  ] as const)(
+    "%s: 既定の動作（ファイルを開いて画面を離れる）を止めるのはファイルだけ",
+    (_, fire, dataTransfer, kept) => {
+      renderConversation({ phone: false, chatMode: false, pending: [] })
+
+      expect(fire(document.body, { dataTransfer })).toBe(kept)
+    },
+  )
 })

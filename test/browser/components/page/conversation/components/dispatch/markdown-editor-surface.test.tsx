@@ -30,8 +30,6 @@ function surfaceElement(
       onChange={onChange}
       onKeyDown={() => false}
       onPaste={() => {}}
-      onDragOver={() => {}}
-      onDrop={() => {}}
     />
   )
 }

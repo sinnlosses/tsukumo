@@ -42,9 +42,12 @@ export function PresentationalComposer({
     imageInputRef,
     images,
     dropNotice,
+    filesOver,
     onRemoveImage,
     onPaste,
+    onDragEnter,
     onDragOver,
+    onDragLeave,
     onDrop,
     onPickImages,
     onImagesChosen,
@@ -93,8 +96,6 @@ export function PresentationalComposer({
           onChange={onChange}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
-          onDragOver={onDragOver}
-          onDrop={onDrop}
         />
       )}
       {mode === "markdown" && !phone && (
@@ -106,8 +107,6 @@ export function PresentationalComposer({
           onChange={onChange}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
-          onDragOver={onDragOver}
-          onDrop={onDrop}
         />
       )}
       {suggestions.kind === "command" && (
@@ -215,8 +214,16 @@ export function PresentationalComposer({
   )
   return (
     <form
-      className={clsx(styles["dispatch-form"], answering && styles["is-answering"])}
+      className={clsx(
+        styles["dispatch-form"],
+        answering && styles["is-answering"],
+        filesOver && styles["is-files-over"],
+      )}
       onSubmit={onSubmit}
+      onDragEnter={onDragEnter}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
     >
       <ComposerBandRow band={band} />
       {phone ? (

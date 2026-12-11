@@ -41,8 +41,6 @@ export function TextAreaSurface({
   onChange,
   onKeyDown,
   onPaste,
-  onDragOver,
-  onDrop,
 }: TextAreaSurfaceProps): ReactElement {
   const textAreaRef = useRef<HTMLTextAreaElement | null>(null)
   /** `replace` が打った `insertText` の `input` が、その場で同期に届くあいだ true。 */
@@ -135,8 +133,6 @@ export function TextAreaSurface({
         })
       }}
       onPaste={onPaste}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
       required
     />
   )

@@ -107,6 +107,12 @@
     backdrop-filter: var(--panel-filter);
     --ink-quiet: var(--ink-soft);
   }
+  /* ファイルを掴んだまま枠の上にあるあいだは、枠の色と地で落とせることを示す。
+     フォーカスの輪も accent なので、枠の色だけではフォーカス中に見分けられない。 */
+  .dispatch-form.is-files-over .dispatch-shell > * {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 12%, var(--panel-glass-dense));
+  }
   /* 書く道具（この依頼に効く）と設定の札（この会話に効く）の境目の縦線。 */
   .dispatch-tool-divider {
     flex: none;
@@ -179,6 +185,12 @@
   }
   .dispatch-form.is-answering .dispatch-phone-box:focus-within {
     border-color: color-mix(in srgb, var(--state-warn) 60%, var(--rule));
+  }
+  /* 落とせることの印は、フォーカスと答え待ちの枠の色より前に出す。 */
+  .dispatch-form.is-files-over .dispatch-phone-box,
+  .dispatch-form.is-files-over .dispatch-phone-box:focus-within {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   }
   /* 3列目が残りの幅を取り、送る（止める）を右端へ寄せる。 */
   .dispatch-phone-row {

@@ -4,9 +4,9 @@
 import { useRef, useState, type RefObject } from "react"
 
 import type { PromptImage } from "../../../../../../../shared/session-driver/prompt-image.ts"
+import { carriesFiles } from "../../../domain/file-drag.ts"
 import {
   admitPromptImages,
-  carriesFiles,
   promptImageDropText,
   readPromptImage,
   sortPromptImageFiles,
@@ -25,9 +25,14 @@ export type PromptImageModel = {
   readonly images: readonly PromptImage[]
   /** 直前の取り込みで添えなかった分の知らせ（落とした分があるときだけ）。 */
   readonly dropNotice?: string
+  /** ファイルを掴んだまま入力欄の枠の上にあるか。 */
+  readonly filesOver: boolean
   readonly onRemoveImage: (index: number) => void
   readonly onPaste: (event: Pick<ClipboardEvent, "clipboardData" | "preventDefault">) => void
+  readonly onDragEnter: (event: Pick<DragEvent, "dataTransfer">) => void
   readonly onDragOver: (event: Pick<DragEvent, "dataTransfer" | "preventDefault">) => void
+  /** 枠の内側の子へ移っただけのときは、掴んだまま枠の上にあると見る。 */
+  readonly onDragLeave: (event: Pick<DragEvent, "currentTarget" | "relatedTarget">) => void
   readonly onDrop: (event: Pick<DragEvent, "dataTransfer" | "preventDefault">) => void
   /** 画像のボタン。ファイルを選ぶウィンドウを開く。 */
   readonly onPickImages: () => void
@@ -43,6 +48,7 @@ export type PromptImageModel = {
 
 export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
   const [tray, setTray] = useState<PromptImageTray>(EMPTY_TRAY)
+  const [filesOver, setFilesOver] = useState(false)
   const imageInputRef = useRef<HTMLInputElement | null>(null)
 
   const attachFiles = (files: readonly File[]): void => {
@@ -64,6 +70,7 @@ export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
     imageInputRef,
     images: tray.images,
     dropNotice: tray.drop === undefined ? undefined : promptImageDropText(tray.drop),
+    filesOver,
     onRemoveImage: (index) => {
       setTray((current) => ({ images: current.images.filter((_, at) => at !== index) }))
     },
@@ -76,13 +83,28 @@ export function usePromptImage(args: UsePromptImageArgs): PromptImageModel {
       event.preventDefault()
       attachFiles(files)
     },
+    onDragEnter: (event) => {
+      if (carriesFiles(event.dataTransfer ?? undefined)) {
+        setFilesOver(true)
+      }
+    },
     onDragOver: (event) => {
       // ファイルを掴んできたときだけ落とせるようにする（文字のドラッグは入力欄のサーフェスの既定の振る舞いのまま）。
       if (carriesFiles(event.dataTransfer ?? undefined)) {
         event.preventDefault()
       }
     },
+    onDragLeave: ({ currentTarget, relatedTarget }) => {
+      const stillInside =
+        currentTarget instanceof Node &&
+        relatedTarget instanceof Node &&
+        currentTarget.contains(relatedTarget)
+      if (!stillInside) {
+        setFilesOver(false)
+      }
+    },
     onDrop: (event) => {
+      setFilesOver(false)
       const files = [...(event.dataTransfer?.files ?? [])]
       if (files.length === 0) {
         return

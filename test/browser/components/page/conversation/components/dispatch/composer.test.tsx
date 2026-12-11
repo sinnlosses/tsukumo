@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -18,6 +19,7 @@ import { characterInfo, characterPackName } from "../../../../../../fixture/char
 import { checkedSessionId } from "../../../../../../fixture/session-id.ts"
 import { checkedTaskId } from "../../../../../../fixture/task-id.ts"
 import { typedElement } from "../../../../../../typed-element.ts"
+import { stubImageDecoding } from "../../../../../image-decoding.ts"
 import { createTestQueryClient } from "../../../../../query-client.tsx"
 import { rpcOutput, stubRpcFetch, type RpcFetchStub } from "../../../../../rpc-fetch-stub.ts"
 import { type CommandSpy, putSession, putState, stateWith } from "../../../../../session-store.ts"
@@ -87,6 +89,8 @@ function stubPhoneWidth(): void {
 afterEach(() => {
   restorePhoneWidth?.()
   restorePhoneWidth = undefined
+  vi.unstubAllGlobals()
+  localStorage.clear()
   cleanup()
   // 組み立て中の答えはモジュール単位で残るので、次のテストへ持ち越さない。
   useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
@@ -433,6 +437,37 @@ describe("Composer", () => {
     fireEvent.change(textArea(), { target: { value: "架" } })
 
     expect(screen.queryByText(/添えていません/)).toBeNull()
+  })
+
+  describe("画像のドロップ", () => {
+    const PNG = new File(["架空の画像"], "fictional.png", { type: "image/png" })
+
+    function dropFiles(target: Element): void {
+      fireEvent.drop(target, { dataTransfer: { types: ["Files"], files: [PNG] } })
+    }
+
+    it("道具の行に落とした画像も、札として添わる", async () => {
+      stubImageDecoding("data:image/webp;base64,AAAA")
+      renderComposer()
+
+      dropFiles(screen.getByRole("button", { name: "コマンドを補完する" }))
+
+      expect(await screen.findAllByAltText("添えた画像")).toHaveLength(1)
+    })
+
+    it("マークダウンの面に落とした画像は、字として入らずに札として添わる", async () => {
+      stubImageDecoding("data:image/webp;base64,AAAA")
+      renderComposer()
+      fireEvent.click(screen.getByRole("button", { name: "マークダウンエディタで書く" }))
+      const editor = await waitFor(() =>
+        typedElement(document.querySelector(".cm-editor"), HTMLElement, "マークダウンの面"),
+      )
+
+      dropFiles(typedElement(editor.querySelector(".cm-content"), HTMLElement, "面の本文"))
+
+      expect(await screen.findAllByAltText("添えた画像")).toHaveLength(1)
+      expect(EditorView.findFromDOM(editor)?.state.doc.toString()).toBe("")
+    })
   })
 
   it("道具の行の「新規」を押すと新しいセッションを始める", () => {

@@ -82,14 +82,6 @@ export function promptImageDropText(drop: PromptImageDrop): string {
 
 const MIB = 1024 * 1024
 
-/**
- * 掴んで持ってきているものがファイルか。
- * `dragover` の時点では中身（`files`）がまだ読めないので、ここだけは種類の並び（`types`）で見る（受け取れるかどうかは落ちたあとに {@link sortPromptImageFiles} が決める）。
- */
-export function carriesFiles(transfer?: DataTransfer): boolean {
-  return transfer !== undefined && [...transfer.types].includes("Files")
-}
-
 /** ファイル1つを原寸とコピーの対にする。読めない・受け付けない種類・大きすぎるときは unreadable（その1枚だけを諦める）。 */
 export async function readPromptImage(file: File): Promise<PromptImageReading> {
   if (!isPromptImageMediaType(file.type)) {

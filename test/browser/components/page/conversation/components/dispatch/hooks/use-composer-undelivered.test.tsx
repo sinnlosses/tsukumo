@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { useComposer } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer.ts"
 import { useArchitectureMapSelection } from "../../../../../../../../src/browser/features/architecture-map/architecture-map-selection.ts"
 import { FRAME_ERROR_REASON } from "../../../../../../../../src/shared/frame-error-reason.ts"
+import { stubImageDecoding } from "../../../../../../image-decoding.ts"
 import {
   BOX,
   key,
@@ -30,29 +31,10 @@ describe("useComposer の届かなかった依頼", () => {
     vi.restoreAllMocks()
   })
 
-  /** happy-dom は画像を読み込まず canvas にも描けないので、コピーを作るブラウザの境界だけを代役にする。 */
-  function stubImageDecoding(): void {
-    vi.stubGlobal(
-      "Image",
-      class extends EventTarget {
-        readonly naturalWidth = 1
-        readonly naturalHeight = 1
-        set src(_value: string) {
-          queueMicrotask(() => this.dispatchEvent(new Event("load")))
-        }
-      },
-    )
-    const fake = { imageSmoothingQuality: "low", drawImage: () => {} }
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- コピーを作るのに使う2つだけの代役を、構造的に合わない canvas の文脈として差し込むため
-    const context = fake as unknown as CanvasRenderingContext2D
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context)
-    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(THUMBNAIL)
-  }
-
   async function attachImage(result: {
     readonly current: ReturnType<typeof useComposer>
   }): Promise<void> {
-    stubImageDecoding()
+    stubImageDecoding(THUMBNAIL)
     const input = document.createElement("input")
     Object.defineProperty(input, "files", {
       value: [new File(["架空の画像"], "fictional.png", { type: "image/png" })],
