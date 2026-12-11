@@ -132,7 +132,7 @@ function textArea(): HTMLTextAreaElement {
 }
 
 describe("Composer", () => {
-  it("(3) Enter 単独（preventDefault もしない）と、IME の変換確定中の Command+Enter は送らない（isComposing・古いブラウザ向けの keyCode 229）", () => {
+  it("(3) Enter 単独（preventDefault もしない）と、IME の変換確定中の Command+Enter は送らない（isComposing・確定のあとに届く keyCode 229）", () => {
     const calls: unknown[] = []
     renderComposer({}, (command) => calls.push(command))
 

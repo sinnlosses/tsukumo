@@ -2,8 +2,7 @@
 // 下書き・質問の帯を持ち、送信とキーの読み替え（補完へ回すか・送信するか）を持つ（送信の Enter と補完のキーが同じ `keydown` を共有するため）。
 //
 // 入力欄の規則:
-// - Enter は改行、Command+Enter で送信。IME の変換確定の Command+Enter は送らない
-//   （`isComposing` と、対応していない古いブラウザ向けの `keyCode === 229` の両方を見る）
+// - Enter は改行、Command+Enter で送信。IME の変換確定の Command+Enter は送らない（`isComposingKey`）
 // - Command+Enter と送信ボタンはバックグラウンドタスクが残っていれば脇の話になる送り方で、Command+Shift+Enter はいつも新しい依頼として送る
 //   （脇の話にするかを決めるのはサーバ。`docs/architecture/display.md`「補足メッセージ」）
 // - 入力欄が空のときの ↑ は、待っているお伺い → 区画「次の一手」の先頭のカード → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
@@ -36,6 +35,7 @@ import { useDebouncedCallback } from "../../../../../../hooks/use-debounced-call
 import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
 import { useRestartRefused, useSession, useTurnRunning } from "../../../../../../stores/session.ts"
+import { isComposingKey } from "../../../../../../utils/composing-key.ts"
 import { clearSessionDraft, saveSessionDraft } from "../../../domain/composer-draft-storage.ts"
 import { sendableText } from "../../../domain/sendable-text.ts"
 import { isClearWithArgs } from "../../../domain/slash-clear.ts"
@@ -302,7 +302,7 @@ export function useComposer(): ComposerModel {
         dismissDropNotice()
       },
       onKeyDown: (event) => {
-        const composing = isComposingEvent(event)
+        const composing = isComposingKey(event)
 
         if (!composing && suggestion.onKeyDown(event)) {
           return true
@@ -418,11 +418,6 @@ function isPlainArrowUp(event: ComposerKey, composing: boolean): boolean {
   return (
     event.key === "ArrowUp" && !composing && !event.metaKey && !event.ctrlKey && !event.shiftKey
   )
-}
-
-/** IME の変換確定中か。`isComposing` に加え、対応していない古いブラウザ向けに `keyCode` も見る。 */
-function isComposingEvent(event: ComposerKey): boolean {
-  return event.isComposing || event.keyCode === 229
 }
 
 /**

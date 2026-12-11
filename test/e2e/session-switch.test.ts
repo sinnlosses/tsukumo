@@ -168,7 +168,7 @@ test.describe("セッションの切り替え", () => {
     )
   })
 
-  test("左の札の詳細の鉛筆で題を付け直すと、入力中の Esc では詳細が閉じず、Enter で札と詳細の見出しが変わる", async ({
+  test("左の札の詳細の鉛筆で題を付け直すと、入力中の Esc では詳細が閉じず、上限を超えて足した字はキャレットを動かさずに断り、Enter で札と詳細の見出しが変わる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -195,6 +195,16 @@ test.describe("セッションの切り替え", () => {
     await expect(pencil).toBeFocused()
 
     await pencil.click()
+    // 24字ちょうどの題の途中に足した字は断られ、キャレットはその場に残る。
+    // React Compiler は組み立てた画面にだけ掛かるので、単体テストでは確かめられない。
+    await input.fill("あいうえおかきくけこさしすせそたちつてとなにぬね")
+    await input.evaluate((element: HTMLInputElement) => {
+      element.setSelectionRange(5, 5)
+    })
+    await room.page.keyboard.insertText("足")
+    await input.press("Backspace")
+    await expect(input).toHaveValue("あいうえかきくけこさしすせそたちつてとなにぬね")
+
     await input.fill("架空の付け直した題")
     await input.press("Enter")
     await room.waitForEvent("sessions-changed", 2)

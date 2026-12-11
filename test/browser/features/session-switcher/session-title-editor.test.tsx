@@ -41,15 +41,64 @@ function type(input: HTMLInputElement, value: string): void {
   fireEvent.change(input, { target: { value } })
 }
 
+function codePointLength(text: string): number {
+  return [...text].length
+}
+
 describe("SessionTitleEditor", () => {
-  it("鉛筆を押すと、題を初期値にした 24字までの入力欄になる", () => {
+  it("鉛筆を押すと、題を初期値にした入力欄になる", () => {
     renderEditor()
 
     const input = openInput()
 
     expect(input.value).toBe(HEADING)
-    expect(input.maxLength).toBe(24)
     expect(screen.queryByText(HEADING)).toBeNull()
+  })
+
+  it("絵文字20字は20字のまま入り、Enter で20字のまま渡る", () => {
+    const { onRename } = renderEditor()
+    const input = openInput()
+    const emoji = "🍣".repeat(20)
+
+    type(input, emoji)
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(emoji)
+  })
+
+  it("絵文字25字を打つと24字で止まる", () => {
+    renderEditor()
+    const input = openInput()
+
+    type(input, "🍣".repeat(25))
+
+    expect(input.value).toBe("🍣".repeat(24))
+  })
+
+  it("24字の題の途中に1字足しても足した字だけを断り、末尾の字を残す", () => {
+    const full = `${"架".repeat(23)}末`
+    renderEditor({ heading: full })
+    const input = openInput()
+
+    fireEvent.change(input, {
+      target: { value: `架架架架架足${"架".repeat(18)}末`, selectionStart: 6, selectionEnd: 6 },
+    })
+
+    expect(input.value).toBe(full)
+  })
+
+  it("変換中は上限を超えても切らず、変換を確定すると上限に収まる", () => {
+    renderEditor({ heading: NO_HEADING_LABEL })
+    const input = openInput()
+
+    fireEvent.compositionStart(input)
+    type(input, "あ".repeat(30))
+
+    expect(codePointLength(input.value)).toBe(30)
+
+    fireEvent.compositionEnd(input)
+
+    expect(input.value).toBe("あ".repeat(24))
   })
 
   it("題の無い行は、空の入力欄で始まる", () => {
@@ -105,6 +154,19 @@ describe("SessionTitleEditor", () => {
 
     fireEvent.keyDown(input, { key: "Enter", isComposing: true })
     fireEvent.keyDown(input, { key: "Escape", isComposing: true })
+
+    expect(onRename).not.toHaveBeenCalled()
+    expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).not.toBeNull()
+  })
+
+  it("変換の確定のあとに届く keyCode 229 の Enter では渡さず、入力欄のまま", () => {
+    const { onRename } = renderEditor()
+    const input = openInput()
+
+    fireEvent.compositionStart(input)
+    type(input, "へんかん")
+    fireEvent.compositionEnd(input)
+    fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 229 })
 
     expect(onRename).not.toHaveBeenCalled()
     expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).not.toBeNull()
