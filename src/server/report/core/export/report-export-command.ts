@@ -6,6 +6,8 @@
 import type { CommandInputs, CommandRefusalReason } from "../../../../shared/command.ts"
 import type { reportExportContract } from "../../../../shared/contract/report-export.ts"
 import { FRAME_ERROR_REASON } from "../../../../shared/frame-error-reason.ts"
+import { foldInlineMarks } from "../../../../shared/report/inline-mark.ts"
+import { markdownInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 import { isExchangeClosed } from "../../../../shared/session/conversation-moment.ts"
 import { recordTimeAt, type SessionRecord } from "../../../../shared/session/session-record.ts"
@@ -13,6 +15,7 @@ import type { SessionState } from "../../../../shared/session/session-state.ts"
 import { splitIntoTurns, type Turn, turnIdOf } from "../../../../shared/session/turn.ts"
 import type { CallReceiver } from "../../../core/command-receiver.ts"
 import type { ReportImageShelf } from "../image/report-image-shelf.ts"
+import { markdownTreeOf, nodesInOrder } from "../rules/draft.ts"
 import { buildReportExportDocument, type ReportExportMasthead } from "./report-export-document.ts"
 import { figureExportFileName, reportExportFileName } from "./report-export-file-name.ts"
 
@@ -205,7 +208,9 @@ function mastheadOf(
 ): ReportExportMasthead {
   const title =
     final.task?.name ??
-    (firstLine(final.conclusion ?? "") || firstLine(final.request ?? "") || MASTHEAD_KIND)
+    (plainTextOfMarkdown(firstLine(final.conclusion ?? "")) ||
+      firstLine(final.request ?? "") ||
+      MASTHEAD_KIND)
   const at = final.reportedAt ?? final.requestedAt
   return {
     kind: MASTHEAD_KIND,
@@ -216,6 +221,23 @@ function mastheadOf(
     ...(final.request === undefined ? {} : { request: firstLine(final.request) }),
     ...(at === undefined ? {} : { at: displayTime(localTimeAt(at)) }),
   }
+}
+
+function plainTextOfMarkdown(line: string): string {
+  return nodesInOrder(markdownTreeOf(markdownInline(foldInlineMarks(line))))
+    .map((node) => {
+      switch (node.type) {
+        case "text":
+        case "inlineCode":
+          return node.value
+        case "image":
+          return node.alt ?? ""
+        default:
+          return ""
+      }
+    })
+    .join("")
+    .trim()
 }
 
 function firstLine(text: string): string {

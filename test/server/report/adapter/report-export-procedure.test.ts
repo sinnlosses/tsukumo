@@ -102,6 +102,21 @@ describe("reportExport の手続き", () => {
     expect(written).toContain("架空の依頼の1行目")
   })
 
+  it("タスクの無い最終レポートは、結論の1行目から Markdown の記号を外した字を表紙の題と <title> に出す", async () => {
+    const state = stateWith([
+      requestRecord({ turnId: 3, text: "架空の依頼" }),
+      reportRecord(
+        "**太字**と*斜体*と`code`と[リンク](https://example.invalid)を直した\n架空の2行目",
+      ),
+    ])
+
+    const saved = await setUp({ state }).client.save(SAVE_INPUT)
+
+    const written = await readFile(saved.path, "utf8")
+    expect(written).toContain("<title>太字と斜体とcodeとリンクを直した — 最終レポート</title>")
+    expect(written).toContain("<h1>太字と斜体とcodeとリンクを直した</h1>")
+  })
+
   it("同じ名前が既にあれば上書きせず、末尾に -2 を足した名前で書く", async () => {
     const { client } = setUp()
 
