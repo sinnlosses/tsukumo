@@ -129,6 +129,8 @@ describe("parseWelcomeGreeting", () => {
     ["札なしの文に差し込み口がある", { withoutCard: "{札} だけ" }, "mark-count"],
     ["空", { withoutCard: "  " }, "empty"],
     ["改行入り", { withoutCard: "架空の\n挨拶" }, "newline"],
+    ["JSON の配列に包まれている", { withCard: '["架空の挨拶、{札} だ"]' }, "json-encoded"],
+    ["JSON の文字列に包まれている", { withoutCard: '"架空の挨拶"' }, "json-encoded"],
     ["上限を超える", { withoutCard: "あ".repeat(LINE_LIMIT_CHARS + 1) }, "too-long"],
     ["知らない表情", { expression: "架空の表情" }, "unknown-expression"],
     ["表情が無い", { expression: undefined }, "missing"],

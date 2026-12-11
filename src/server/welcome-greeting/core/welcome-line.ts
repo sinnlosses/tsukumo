@@ -19,6 +19,7 @@ export const WELCOME_LINE_REQUESTED_CHARS = 50
 const CHECK_REJECTIONS = [
   "empty",
   "newline",
+  "json-encoded",
   "too-long",
   "mark-count",
   "unknown-expression",
@@ -26,7 +27,7 @@ const CHECK_REJECTIONS = [
 ] as const satisfies readonly WelcomeRejection[]
 
 /**
- * 空でない・改行を含まない・{@link WELCOME_LINE_CHARS} 字以下で、`marks` に挙げた差し込み口をそれぞれちょうどその数だけ持つ1行
+ * 空でない・改行を含まない・JSON に包まれていない・{@link WELCOME_LINE_CHARS} 字以下で、`marks` に挙げた差し込み口をそれぞれちょうどその数だけ持つ1行
  * （前後の空白は落とす）。検査はこの順に当たり、最初に落ちたものが理由になる。
  */
 export function welcomeLineSchema(marks: Readonly<Record<string, number>>) {
@@ -35,6 +36,7 @@ export function welcomeLineSchema(marks: Readonly<Record<string, number>>) {
     .trim()
     .min(1, "empty")
     .refine((line) => !line.includes("\n"), "newline")
+    .refine((line) => !isJsonEncoded(line), "json-encoded")
     .max(WELCOME_LINE_CHARS, "too-long")
     .refine(
       (line) =>
@@ -71,6 +73,20 @@ export function rejected(reason: WelcomeRejection): {
   readonly reason: WelcomeRejection
 } {
   return { kind: "rejected", reason }
+}
+
+/**
+ * 文が JSON の文字列か配列として読めるか。
+ * モデルが文字列の欄に `["…"]` のように符号化した値を書くことがあり、そのまま画面に括弧と引用符が出る。
+ */
+function isJsonEncoded(line: string): boolean {
+  try {
+    const value: unknown = JSON.parse(line)
+    return typeof value === "string" || Array.isArray(value)
+  } catch {
+    // JSON として読めないのはふつうの文なので、包まれていない側に倒す
+    return false
+  }
 }
 
 function rejectionOf(issue: z.core.$ZodIssue): WelcomeRejection {

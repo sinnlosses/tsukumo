@@ -9,6 +9,7 @@ import { z } from "zod"
  * - `missing`: 欠け（オブジェクトでない・欄が無い・文字列でない）
  * - `empty`: 空
  * - `newline`: 改行を含む
+ * - `json-encoded`: 文が JSON の文字列か配列に包まれている（`["…"]`・`"…"`）
  * - `too-long`: 字数の上限を超える
  * - `mark-count`: 差し込み口の数が違う
  * - `unknown-expression`: 表情の選択肢に無い表情
@@ -18,6 +19,7 @@ const WELCOME_REJECTIONS = [
   "missing",
   "empty",
   "newline",
+  "json-encoded",
   "too-long",
   "mark-count",
   "unknown-expression",
