@@ -34,7 +34,7 @@ import {
   readShownColors,
 } from "../../../../stores/appearance-color-root.ts"
 import { useGearPreferences } from "../../../../stores/gear-preference-seed.ts"
-import { useSession } from "../../../../stores/session.ts"
+import type { PreferenceSend } from "./use-preference-save.ts"
 
 export type ScreenNavSettingsColor = {
   readonly key: AppearanceColorKey
@@ -86,13 +86,12 @@ const APPEARANCE_COLOR_DEBOUNCE_MS = 200
 /** 書き込みをまとめる鍵。3色を1つの欄で覚えるので、色ごとには分けない。 */
 const APPEARANCE_COLOR_SAVE_KEY = "appearance-color"
 
-export function useAppearanceColor(): AppearanceColor {
+export function useAppearanceColor(send: PreferenceSend): AppearanceColor {
   // 上書きの正典は `state.json`。反映（`documentElement`）は入口と、イベントを受けた store が済ませているので、
   // ここは「次の1色を足すための下地」として、マウント時の値から手元で持ち続ける。
   // 送るのを 200ms まとめるので、届いた値を下地にすると、続けて別の色を変えたときに前の色が落ちる。
   const stored = useGearPreferences().appearanceColor
   const [override, setOverride] = useState<AppearanceColorOverride>(stored)
-  const dispatch = useSession((session) => session.dispatch)
   const [displayColor, setDisplayColor] = useState<Record<AppearanceColorKey, string>>(() => ({
     ground: readCurrentColor("ground"),
     surface: readCurrentColor("surface"),
@@ -100,7 +99,7 @@ export function useAppearanceColor(): AppearanceColor {
   }))
   const [colorNotice, setColorNotice] = useState<ScreenNavSettingsColorNotice>(NO_COLOR_NOTICE)
   const saveOverride = useDebouncedCallback<string, AppearanceColorOverride>((_key, value) => {
-    void dispatch.session.setGearPreference({ field: "appearanceColor", value })
+    send((client) => client.session.setGearPreference({ field: "appearanceColor", value }))
   }, APPEARANCE_COLOR_DEBOUNCE_MS)
 
   function changeColor(key: AppearanceColorKey, value: string): void {

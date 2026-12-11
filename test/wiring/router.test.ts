@@ -5,6 +5,7 @@ import type { ShelvedPromptImage } from "../../src/server/session-driver/core/pr
 import type { PromptRouting } from "../../src/shared/contract/session.ts"
 import { FRAME_ERROR_REASON } from "../../src/shared/frame-error-reason.ts"
 import type { PromptImage } from "../../src/shared/session-driver/prompt-image.ts"
+import { BUILTIN_BACKGROUND_MODELS } from "../../src/shared/session/background-model.ts"
 import { BUILTIN_GEAR_PREFERENCES } from "../../src/shared/session/gear-preference.ts"
 import { createCommandClient } from "../fixture/command-client.ts"
 import {
@@ -17,6 +18,8 @@ import {
 } from "../fixture/command-router.ts"
 import { createStubDriver } from "../fixture/session-driver.ts"
 import { checkedTaskId } from "../fixture/task-id.ts"
+
+type RouterCommands = ReturnType<typeof startRouter>["commands"]
 
 describe("createSocketRouter（session）", () => {
   // 帯のドロップダウンはセッション限り（`docs/architecture/screen-design.md`「設定の配置先」）。既定は書き換わらない。
@@ -224,6 +227,49 @@ describe("createSocketRouter（session）", () => {
     ])
     expect(stub.calls).toEqual([])
   })
+
+  it.each([
+    [
+      "setSessionDefault",
+      (commands: RouterCommands) =>
+        commands.session.setSessionDefault({
+          model: "sonnet",
+          effort: "high",
+          permissionMode: "plan",
+          figurePreference: "text",
+        }),
+      FRAME_ERROR_REASON.sessionDefaultFailed,
+    ],
+    [
+      "setBackgroundModels",
+      (commands: RouterCommands) =>
+        commands.session.setBackgroundModels({
+          ...BUILTIN_BACKGROUND_MODELS,
+          recommendation: "opus",
+        }),
+      FRAME_ERROR_REASON.backgroundModelsFailed,
+    ],
+    [
+      "setSpeakingPace",
+      (commands: RouterCommands) =>
+        commands.session.setSpeakingPace({ waitingLine: "off", progressNudge: "10m" }),
+      FRAME_ERROR_REASON.speakingPaceFailed,
+    ],
+    [
+      "setGearPreference",
+      (commands: RouterCommands) =>
+        commands.session.setGearPreference({ field: "revealSpeed", value: "fast" }),
+      FRAME_ERROR_REASON.gearPreferenceFailed,
+    ],
+  ] as const)(
+    "session.%s は覚えられなければ断り、イベントを配らない",
+    async (_procedure, send, reason) => {
+      const { commands, emitted } = startRouter("rejected")
+
+      expect(await send(commands)).toEqual({ ok: false, reason })
+      expect(emitted).toEqual([])
+    },
+  )
 
   describe("キャラクターから話しかけてもらう（nudge）", () => {
     it("雑談モードなら、記録に残さない口へ core が持つ文面を渡す（依頼としては送らない）", async () => {

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs"
+import { chmodSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
@@ -126,9 +126,8 @@ describe("readRememberedSessionDefault", () => {
 })
 
 describe("writeRememberedSessionDefault", () => {
-  // ディレクトリが無ければ作って書く／書き込み先が塞がっていても例外を投げないのは
-  // `writeJsonFile` の契約で、
-  // 2つの覚える口（character・sessionDefault）はどちらもその薄いラッパー。
+  // ディレクトリが無ければ作って書く／書き込み先が塞がっていても例外を投げず false を返すのは
+  // `writeJsonFile` の契約。
 
   // 同じファイルを2つの口が書くので、片方の書き込みがもう片方を消さないことを見る
   // （書き込みはファイル丸ごとの置き換え。`writeRememberedSessionDefault`）。
@@ -411,7 +410,7 @@ describe("書き込み関数", () => {
     revealSpeed: "fast",
   } as const
 
-  it.each<[string, keyof typeof WRITTEN, (path: string) => void]>([
+  it.each<[string, keyof typeof WRITTEN, (path: string) => boolean]>([
     [
       "writeRememberedCharacter",
       "character",
@@ -443,7 +442,7 @@ describe("書き込み関数", () => {
     (_writer, field, write) => {
       writeFileSync(statePath(), JSON.stringify(SEED))
 
-      write(statePath())
+      expect(write(statePath())).toBe(true)
 
       expect(JSON.parse(readFileSync(statePath(), "utf8"))).toEqual({
         ...SEED,
@@ -453,14 +452,37 @@ describe("書き込み関数", () => {
   )
 
   it.each([
-    ["壊れた JSON", "{ 壊れた"],
-    ["配列", "[1, 2]"],
-    ["null", "null"],
-  ])("ファイルの中身が%sなら、書いた1欄だけのファイルになる", (_label, content) => {
-    writeFileSync(statePath(), content)
+    { label: "読み取りの権限が無い", content: JSON.stringify(SEED), mode: 0o000 },
+    { label: "末尾にカンマが残った JSON", content: '{"character":"tsukumo",}', mode: 0o644 },
+    { label: "配列", content: "[1, 2]", mode: 0o644 },
+    { label: "null", content: "null", mode: 0o644 },
+  ])(
+    "$label state.json は、1欄を書いても中身と権限が変わらず false を返す",
+    ({ content, mode }) => {
+      writeFileSync(statePath(), content)
+      chmodSync(statePath(), mode)
 
-    writeRememberedCharacter("kagami", statePath())
+      const written = writeRememberedGearPreference(
+        { field: "revealSpeed", value: WRITTEN.revealSpeed },
+        statePath(),
+      )
 
-    expect(JSON.parse(readFileSync(statePath(), "utf8"))).toEqual({ character: "kagami" })
+      try {
+        expect(statSync(statePath()).mode & 0o777).toBe(mode)
+      } finally {
+        chmodSync(statePath(), 0o644)
+      }
+      expect(readFileSync(statePath(), "utf8")).toBe(content)
+      expect(written).toBe(false)
+    },
+  )
+
+  it("state.json が無く置き場に書けないときは false を返す", () => {
+    chmodSync(dir(), 0o500)
+    try {
+      expect(writeRememberedCharacter(WRITTEN.character, statePath())).toBe(false)
+    } finally {
+      chmodSync(dir(), 0o700)
+    }
   })
 })

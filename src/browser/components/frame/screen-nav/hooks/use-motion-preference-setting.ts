@@ -7,8 +7,8 @@ import {
 } from "../../../../../shared/session/gear-preference.ts"
 import { useGearPreferences } from "../../../../stores/gear-preference-seed.ts"
 import { applyMotionPreference } from "../../../../stores/motion-preference-root.ts"
-import { useSession } from "../../../../stores/session.ts"
 import { isMotionPreference } from "../domain/motion-preference.ts"
+import type { PreferenceSend } from "./use-preference-save.ts"
 
 export type ScreenNavSettingsMotion = {
   readonly value: MotionPreference
@@ -22,13 +22,12 @@ type MotionPreferenceControl = {
   readonly onReset: () => void
 }
 
-export function useMotionPreferenceSetting(): MotionPreferenceControl {
+export function useMotionPreferenceSetting(send: PreferenceSend): MotionPreferenceControl {
   const value = useGearPreferences().motionPreference
-  const dispatch = useSession((session) => session.dispatch)
 
   function commit(next: MotionPreference): void {
     applyMotionPreference(next)
-    void dispatch.session.setGearPreference({ field: "motionPreference", value: next })
+    send((client) => client.session.setGearPreference({ field: "motionPreference", value: next }))
   }
 
   return {

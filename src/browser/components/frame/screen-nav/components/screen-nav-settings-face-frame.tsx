@@ -4,6 +4,7 @@
 import type { ReactElement, ReactNode } from "react"
 
 import { Text } from "../../../ui/text/text.tsx"
+import type { ScreenNavSettingsSaveNotice } from "../hooks/use-preference-save.ts"
 import styles from "./screen-nav-settings-face-frame.module.css"
 import {
   ScreenNavSettingsStore,
@@ -16,6 +17,7 @@ export function ScreenNavSettingsFaceFrame(props: {
   readonly store: ScreenNavSettingsStoreProps
   readonly children: ReactNode
   readonly foot?: ReactNode
+  readonly saveNotice?: ScreenNavSettingsSaveNotice
 }): ReactElement {
   return (
     <>
@@ -24,6 +26,21 @@ export function ScreenNavSettingsFaceFrame(props: {
           {props.title}
         </Text>
         <ScreenNavSettingsStore {...props.store} />
+        {props.saveNotice !== undefined && (
+          <div role="status">
+            {props.saveNotice.kind === "shown" && (
+              <Text
+                element="p"
+                size="label"
+                tone="state-warn"
+                weight="inherit"
+                className={styles["save-notice"]}
+              >
+                {props.saveNotice.text}
+              </Text>
+            )}
+          </div>
+        )}
         <div className={gearStyles["screen-nav-settings-table"]}>{props.children}</div>
       </div>
       {props.foot !== undefined && <footer className={styles["foot"]}>{props.foot}</footer>}

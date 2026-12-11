@@ -152,26 +152,24 @@ export function createRecordingPorts(
   }
   const written = (): SessionEvent | undefined =>
     writeResult === "written" ? CHARACTER_EVENT : undefined
+  const remembers = (event: SessionEvent): SessionEvent | undefined =>
+    writeResult === "written" ? event : undefined
   const ports: CommandRouterPorts = {
     session: {
       promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
       rememberSessionDefault: (sessionDefault) => {
         remembered.push(sessionDefault)
-        return { kind: "session-default-changed", sessionDefault }
+        return remembers({ kind: "session-default-changed", sessionDefault })
       },
-      rememberBackgroundModels: (backgroundModels) => ({
-        kind: "background-models-changed",
-        backgroundModels,
-      }),
-      rememberSpeakingPace: (speakingPace) => ({
-        kind: "speaking-pace-changed",
-        speakingPace,
-        scope: "remembered",
-      }),
-      rememberGearPreference: (change) => ({
-        kind: "gear-preferences-changed",
-        gearPreferences: { ...BUILTIN_GEAR_PREFERENCES, [change.field]: change.value },
-      }),
+      rememberBackgroundModels: (backgroundModels) =>
+        remembers({ kind: "background-models-changed", backgroundModels }),
+      rememberSpeakingPace: (speakingPace) =>
+        remembers({ kind: "speaking-pace-changed", speakingPace, scope: "remembered" }),
+      rememberGearPreference: (change) =>
+        remembers({
+          kind: "gear-preferences-changed",
+          gearPreferences: { ...BUILTIN_GEAR_PREFERENCES, [change.field]: change.value },
+        }),
       readAchievementDay: async (date) => asDiaryDayRead(await readAchievementDay(date)),
       diary,
       reserveSession: (sessionId) => {

@@ -67,17 +67,17 @@ describe("versionedJsonFile", () => {
 })
 
 describe("writeJsonFile", () => {
-  it("ディレクトリが無ければ作って書く", () => {
+  it("ディレクトリが無ければ作って書き、true を返す", () => {
     const path = join(dir(), "nested", "value.json")
-    writeJsonFile(path, { seq: 1 })
+    expect(writeJsonFile(path, { seq: 1 })).toBe(true)
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ seq: 1 })
   })
 
-  it("書けなくても例外を投げない（常駐プロセスを落とさない）", () => {
+  it("書けなくても例外を投げず（常駐プロセスを落とさない）、false を返す", () => {
     const blocked = join(dir(), "blocked")
     writeFileSync(blocked, "")
     const path = join(blocked, "value.json")
 
-    expect(() => writeJsonFile(path, { seq: 1 })).not.toThrow()
+    expect(writeJsonFile(path, { seq: 1 })).toBe(false)
   })
 })

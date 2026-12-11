@@ -46,24 +46,28 @@ export type SessionCommandPorts = {
   /**
    * 新しいセッションの既定（モデル・effort・許可モード・図の既定）を覚え、画面へ流す `session-default-changed` イベントを返す。
    * いま動いているセッションには効かない（効くのは次に起こすときから）。
-   * 書き込みは失敗しても投げない口なので、返すイベントは常に1つ。
+   * 覚えられなかった（状態ファイルが読めない・書けない）ときは投げずに undefined を返す。
    */
-  readonly rememberSessionDefault: (sessionDefault: SessionDefault) => SessionEvent
+  readonly rememberSessionDefault: (sessionDefault: SessionDefault) => SessionEvent | undefined
   /**
    * 裏方のモデルを覚え、画面へ流す `background-models-changed` イベントを返す。
    * いま走っている問い合わせには効かない（効くのは次に起こす問い合わせから）。
+   * 覚えられなかったときは undefined（{@link SessionCommandPorts.rememberSessionDefault} と同じ）。
    */
-  readonly rememberBackgroundModels: (backgroundModels: BackgroundModels) => SessionEvent
+  readonly rememberBackgroundModels: (
+    backgroundModels: BackgroundModels,
+  ) => SessionEvent | undefined
   /**
    * 話しかける間合いを覚え、画面へ流す `speaking-pace-changed`（`remembered`）を返す。
    * いま動いているセッションの時刻は変えない（効くのは次に起こすセッションから）。
+   * 覚えられなかったときは undefined（{@link SessionCommandPorts.rememberSessionDefault} と同じ）。
    */
-  readonly rememberSpeakingPace: (speakingPace: SpeakingPace) => SessionEvent
+  readonly rememberSpeakingPace: (speakingPace: SpeakingPace) => SessionEvent | undefined
   /**
    * 歯車の見た目と演出の設定を1欄だけ覚え、書いたあと読み直した5欄を運ぶ `gear-preferences-changed` を返す。
-   * 書き込みは失敗しても投げない口なので、返すイベントは常に1つ。
+   * 覚えられなかったときは undefined（{@link SessionCommandPorts.rememberSessionDefault} と同じ）。
    */
-  readonly rememberGearPreference: (change: GearPreferenceChange) => SessionEvent
+  readonly rememberGearPreference: (change: GearPreferenceChange) => SessionEvent | undefined
   /**
    * 成果の日記書きを受けたときに、その日の成果を数え直す口。
    * 画面が出している手続き `achievement.day` と同じ数え方を使う。

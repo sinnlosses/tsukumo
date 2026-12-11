@@ -7,7 +7,7 @@ import {
 } from "../../../../../shared/session/gear-preference.ts"
 import { isRevealSpeed } from "../../../../domain/reveal-speed.ts"
 import { useGearPreferences } from "../../../../stores/gear-preference-seed.ts"
-import { useSession } from "../../../../stores/session.ts"
+import type { PreferenceSend } from "./use-preference-save.ts"
 
 export type ScreenNavSettingsRevealSpeed = {
   readonly value: RevealSpeed
@@ -21,12 +21,11 @@ type RevealSpeedControl = {
   readonly onReset: () => void
 }
 
-export function useRevealSpeedSetting(): RevealSpeedControl {
+export function useRevealSpeedSetting(send: PreferenceSend): RevealSpeedControl {
   const revealSpeed = useGearPreferences().revealSpeed
-  const dispatch = useSession((session) => session.dispatch)
 
   function commit(value: RevealSpeed): void {
-    void dispatch.session.setGearPreference({ field: "revealSpeed", value })
+    send((client) => client.session.setGearPreference({ field: "revealSpeed", value }))
   }
 
   function onChange(value: string): void {

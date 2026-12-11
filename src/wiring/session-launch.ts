@@ -385,32 +385,33 @@ function startRealDriver(
 
 /**
  * 歯車から届いた「新しいセッションの既定」を覚え、画面へ流すイベントを返す。
- * 書き込みは失敗しても例外を投げないので、返すイベントは常に1つ。
+ * 覚えられなかったときは undefined（手続きが断る）。
  */
-function rememberSessionDefault(sessionDefault: SessionDefault): SessionEvent {
-  writeRememberedSessionDefault(sessionDefault)
-  return { kind: "session-default-changed", sessionDefault }
+function rememberSessionDefault(sessionDefault: SessionDefault): SessionEvent | undefined {
+  return writeRememberedSessionDefault(sessionDefault)
+    ? { kind: "session-default-changed", sessionDefault }
+    : undefined
 }
 
 /** 歯車から届いた「裏方のモデル」を覚え、画面へ流すイベントを返す（失敗の扱いは {@link rememberSessionDefault} と同じ）。 */
-function rememberBackgroundModels(backgroundModels: BackgroundModels): SessionEvent {
-  writeRememberedBackgroundModels(backgroundModels)
-  return { kind: "background-models-changed", backgroundModels }
+function rememberBackgroundModels(backgroundModels: BackgroundModels): SessionEvent | undefined {
+  return writeRememberedBackgroundModels(backgroundModels)
+    ? { kind: "background-models-changed", backgroundModels }
+    : undefined
 }
 
 /** 歯車から届いた「話しかける間合い」を覚え、画面へ流すイベントを返す。動いているセッションの待ちの一言の間は変わらない。 */
-function rememberSpeakingPace(speakingPace: SpeakingPace): SessionEvent {
-  writeRememberedSpeakingPace(speakingPace)
-  return { kind: "speaking-pace-changed", speakingPace, scope: "remembered" }
+function rememberSpeakingPace(speakingPace: SpeakingPace): SessionEvent | undefined {
+  return writeRememberedSpeakingPace(speakingPace)
+    ? { kind: "speaking-pace-changed", speakingPace, scope: "remembered" }
+    : undefined
 }
 
 /** 歯車から届いた1欄を覚え、読み直した5欄を画面へ流すイベントを返す（ほかのページが覚えた欄もそのまま運ぶ）。 */
-function rememberGearPreference(change: GearPreferenceChange): SessionEvent {
-  writeRememberedGearPreference(change)
-  return {
-    kind: "gear-preferences-changed",
-    gearPreferences: readRememberedGearPreferences().values,
-  }
+function rememberGearPreference(change: GearPreferenceChange): SessionEvent | undefined {
+  return writeRememberedGearPreference(change)
+    ? { kind: "gear-preferences-changed", gearPreferences: readRememberedGearPreferences().values }
+    : undefined
 }
 
 /**

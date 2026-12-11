@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query"
 import { BUILTIN_GEAR_PREFERENCES } from "../../../../../shared/session/gear-preference.ts"
 import { useGearPreferences } from "../../../../stores/gear-preference-seed.ts"
 import { rpc } from "../../../../stores/rpc.ts"
-import { useSession } from "../../../../stores/session.ts"
+import type { PreferenceSend } from "./use-preference-save.ts"
 
 const UNSET_LABEL = "未設定"
 const UNKNOWN_SUFFIX = "（一覧に無い）"
@@ -30,12 +30,11 @@ type LaunchSkillControl = {
   readonly onReset: () => void
 }
 
-export function useLaunchSkillSetting(): LaunchSkillControl {
+export function useLaunchSkillSetting(send: PreferenceSend): LaunchSkillControl {
   const launchSkill = useGearPreferences().launchSkill
-  const dispatch = useSession((session) => session.dispatch)
 
   function onChange(value: string): void {
-    void dispatch.session.setGearPreference({ field: "launchSkill", value })
+    send((client) => client.session.setGearPreference({ field: "launchSkill", value }))
   }
 
   return {

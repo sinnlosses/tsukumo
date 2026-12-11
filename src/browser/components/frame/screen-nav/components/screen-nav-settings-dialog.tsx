@@ -466,6 +466,7 @@ function SelectedFace(props: {
     <ScreenNavSettingsFaceFrame
       title={face.label}
       store={{ group: face.group, store: face.store }}
+      saveNotice={settings.saveNotice}
       foot={
         <Button
           variant="secondary"

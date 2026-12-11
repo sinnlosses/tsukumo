@@ -24,9 +24,16 @@ export function readJsonFile(path: string): unknown {
   return parseJson(content)
 }
 
-/** JSON として丸ごと書く。ディレクトリが無ければ作る。失敗したその回は諦めて次へ進む。 */
-export function writeJsonFile(path: string, value: unknown): void {
-  writeJsonFileReporting(path, value)
+/** JSON として丸ごと書き、書けたかを返す。ディレクトリが無ければ作る。 */
+export function writeJsonFile(path: string, value: unknown): boolean {
+  try {
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileAtomic(path, JSON.stringify(value))
+    return true
+  } catch {
+    // 書けなかった回は諦めて次へ進む。
+    return false
+  }
 }
 
 /**
@@ -54,18 +61,7 @@ export function versionedJsonFile<T extends z.ZodRawShape>(options: {
       return parsed.success ? parsed.data : undefined
     },
     write(body) {
-      return writeJsonFileReporting(path, { v: version, ...body })
+      return writeJsonFile(path, { v: version, ...body })
     },
-  }
-}
-
-function writeJsonFileReporting(path: string, value: unknown): boolean {
-  try {
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileAtomic(path, JSON.stringify(value))
-    return true
-  } catch {
-    // 書けなかった回は諦めて次へ進む。
-    return false
   }
 }

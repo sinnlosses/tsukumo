@@ -12,6 +12,7 @@ import { countAppearanceAdjust } from "../../../../domain/appearance-adjust.ts"
 import { applyAppearanceAdjust } from "../../../../stores/appearance-adjust-root.ts"
 import { useGearPreferences } from "../../../../stores/gear-preference-seed.ts"
 import { useSession } from "../../../../stores/session.ts"
+import type { PreferenceSend } from "./use-preference-save.ts"
 
 // パックが背景の `veil` を持たないときに操作子へ出す値。パックの定義で `veil` を省略したときの値と同じ。
 const FALLBACK_PACK_VEIL = 0.75
@@ -42,20 +43,19 @@ type AdjustItem = {
   readonly onReset: () => void
 }
 
-export function useAppearanceAdjust(): AppearanceAdjustControl {
+export function useAppearanceAdjust(send: PreferenceSend): AppearanceAdjustControl {
   const stored = useGearPreferences().appearanceAdjust
   // 3つは1欄にまとめて書くので、覚えた値が届く前に続けて動かすと、届く前の値に重ねて前の動きを消してしまう。
   // 一度動かしたら、このあとは自分が動かした値に重ねる。
   const [committed, setCommitted] = useState<AppearanceAdjust>()
   const value = committed ?? stored
-  const dispatch = useSession((session) => session.dispatch)
   const packVeil =
     useSession((session) => session.state.character?.background?.veil) ?? FALLBACK_PACK_VEIL
 
   function commit(next: AppearanceAdjust): void {
     setCommitted(next)
     applyAppearanceAdjust(next)
-    void dispatch.session.setGearPreference({ field: "appearanceAdjust", value: next })
+    send((client) => client.session.setGearPreference({ field: "appearanceAdjust", value: next }))
   }
 
   return {

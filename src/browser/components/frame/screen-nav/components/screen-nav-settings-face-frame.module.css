@@ -57,6 +57,10 @@
 .face-title {
   margin: 0 0 var(--space-xs);
 }
+.save-notice {
+  margin: 0;
+  padding-bottom: var(--stack-group);
+}
 .foot {
   display: flex;
   flex: none;

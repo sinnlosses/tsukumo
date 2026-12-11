@@ -5,6 +5,8 @@
 // 書き込みがファイル丸ごとの置き換えなので、別々のモジュールから書くと、後から書いたほうが相手の欄を消す。
 // だから読むのも書くのもここに閉じ、書くときはファイルの生の中身を読み直して対象の欄だけを差し替える。
 // 版の違う tsukumo が同じファイルを書くので、知らない欄と読めない欄も生のまま残す。
+// ファイルが読めない（権限が無い・JSON が壊れている・オブジェクトでない）ときは書き込みをすべて断る。
+// 読めた分で上書きすると、覚えた設定が黙って消えるため。ファイルが無いのは「まだ何も覚えていない」で、最初に書いたときに作る。
 //
 // 選択そのものはセッション限り（起こし直すと初期値に戻る／帯で変えた値はそのセッション限り）だが、次に起こすときの初期値としてはここに残る。
 //
@@ -34,7 +36,9 @@ import {
   speakingPaceSchema,
   type SpeakingPace,
 } from "../../../shared/session/speaking-pace.ts"
+import { parseJsonWith } from "../../../shared/utils/parse-json.ts"
 import { readJsonFile, writeJsonFile } from "../../adapter/lib/json-file.ts"
+import { readTextFile } from "../../adapter/lib/optional-file.ts"
 import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 
 const recordSchema = z.record(z.string(), z.unknown())
@@ -114,43 +118,43 @@ export function readRememberedGearPreferences(
 export function writeRememberedGearPreference(
   change: GearPreferenceChange,
   path: string = defaultStatePath(),
-): void {
-  writeState(change.field, change.value, path)
+): boolean {
+  return writeState(change.field, change.value, path)
 }
 
 /**
- * 覚えた名前を書く。失敗しても例外を投げず、書けなかった回はその回を諦めて次へ進む。
+ * 覚えた名前を書き、書けたかを返す。読めない状態ファイルには書かずに false を返し、例外は投げない。
  * ディレクトリが無ければ作る。
  */
 export function writeRememberedCharacter(
   character: string,
   path: string = defaultStatePath(),
-): void {
-  writeState("character", character, path)
+): boolean {
+  return writeState("character", character, path)
 }
 
 /** 覚えた「新しいセッションの既定」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
 export function writeRememberedSessionDefault(
   sessionDefault: SessionDefault,
   path: string = defaultStatePath(),
-): void {
-  writeState("sessionDefault", sessionDefault, path)
+): boolean {
+  return writeState("sessionDefault", sessionDefault, path)
 }
 
 /** 覚えた「裏方のモデル」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
 export function writeRememberedBackgroundModels(
   backgroundModels: BackgroundModels,
   path: string = defaultStatePath(),
-): void {
-  writeState("backgroundModels", backgroundModels, path)
+): boolean {
+  return writeState("backgroundModels", backgroundModels, path)
 }
 
 /** 覚えた「話しかける間合い」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
 export function writeRememberedSpeakingPace(
   speakingPace: SpeakingPace,
   path: string = defaultStatePath(),
-): void {
-  writeState("speakingPace", speakingPace, path)
+): boolean {
+  return writeState("speakingPace", speakingPace, path)
 }
 
 /** 状態ファイルを読む。読めない欄はその欄だけ同梱の既定か undefined にする（ファイルごと捨てない）。 */
@@ -180,17 +184,29 @@ function fieldwise<S extends z.ZodObject>(schema: S, builtin: z.output<S>) {
 }
 
 /**
- * 状態ファイルの1欄だけを差し替えて書く。
+ * 状態ファイルの1欄だけを差し替えて書き、書けたかを返す。
  * 土台はファイルの生の中身なので、知らない欄・読めない欄も読む側の正規化を通さず生のまま残る。
- * 中身がオブジェクトでなければ、その1欄だけのファイルになる。
  */
 function writeState<Field extends keyof RememberedState>(
   field: Field,
   value: Required<RememberedState>[Field],
   path: string,
-): void {
-  const raw = recordSchema.safeParse(readJsonFile(path))
-  writeJsonFile(path, { ...(raw.success ? raw.data : {}), [field]: value })
+): boolean {
+  const base = writableState(path)
+  return base !== undefined && writeJsonFile(path, { ...base, [field]: value })
+}
+
+/** 書き込みの土台にする状態ファイルの生の中身。無ければ空、読めなければ undefined（書き込みを断る）。 */
+function writableState(path: string): Readonly<Record<string, unknown>> | undefined {
+  const file = readTextFile(path)
+  switch (file.kind) {
+    case "absent":
+      return {}
+    case "unreadable":
+      return undefined
+    case "read":
+      return parseJsonWith(recordSchema, file.content)
+  }
 }
 
 /** 既定の保存先。ホームの場所は `tsukumoHomePath` が持つ（呼んだときだけ読む）。 */

@@ -62,6 +62,7 @@ import {
   useMotionPreferenceSetting,
   type ScreenNavSettingsMotion,
 } from "./use-motion-preference-setting.ts"
+import { usePreferenceSave, type ScreenNavSettingsSaveNotice } from "./use-preference-save.ts"
 import {
   useRevealSpeedSetting,
   type ScreenNavSettingsRevealSpeed,
@@ -117,6 +118,8 @@ export type ScreenNavSettings = {
   readonly revealSpeed: ScreenNavSettingsRevealSpeed
   readonly motion: ScreenNavSettingsMotion
   readonly launchSkill: ScreenNavSettingsLaunchSkill
+  /** `state.json` に覚えるのを断られた理由。保存先が `state.json` の面の頭に出す。 */
+  readonly saveNotice: ScreenNavSettingsSaveNotice
   /** 覚えた「初回の説明を見た」を消し、説明をまた初回として出す。 */
   readonly onReplayFirstNotes: () => void
   /** 「既定に戻す」を持つページごとの口。 */
@@ -126,26 +129,26 @@ export type ScreenNavSettings = {
 }
 
 export function useSettings(): ScreenNavSettings {
-  const dispatch = useSession((session) => session.dispatch)
   const sessionDefault = useSession((session) => session.state.sessionDefault)
   const backgroundModels = useSession((session) => session.state.backgroundModels)
   const speakingPace = useSession((session) => session.state.speakingPace.remembered)
   const modelEffortSupport = useSession((session) => session.state.modelEffortSupport)
-  const color = useAppearanceColor()
-  const adjust = useAppearanceAdjust()
-  const revealSpeed = useRevealSpeedSetting()
-  const motion = useMotionPreferenceSetting()
-  const launchSkill = useLaunchSkillSetting()
+  const save = usePreferenceSave()
+  const color = useAppearanceColor(save.send)
+  const adjust = useAppearanceAdjust(save.send)
+  const revealSpeed = useRevealSpeedSetting(save.send)
+  const motion = useMotionPreferenceSetting(save.send)
+  const launchSkill = useLaunchSkillSetting(save.send)
   const resetFirstNotes = useFirstNoteSeen((state) => state.resetAll)
 
   const sendSessionDefault = useSendOverLastSent(sessionDefault, (value) => {
-    void dispatch.session.setSessionDefault(value)
+    save.send((client) => client.session.setSessionDefault(value))
   })
   const sendBackgroundModels = useSendOverLastSent(backgroundModels, (value) => {
-    void dispatch.session.setBackgroundModels(value)
+    save.send((client) => client.session.setBackgroundModels(value))
   })
   const sendSpeakingPace = useSendOverLastSent(speakingPace, (value) => {
-    void dispatch.session.setSpeakingPace(value)
+    save.send((client) => client.session.setSpeakingPace(value))
   })
 
   function onChangeBackgroundModel(role: BackgroundModelRole, value: string): void {
@@ -247,6 +250,7 @@ export function useSettings(): ScreenNavSettings {
     revealSpeed: revealSpeed.revealSpeed,
     motion: motion.motion,
     launchSkill: launchSkill.launchSkill,
+    saveNotice: save.notice,
     onReplayFirstNotes: resetFirstNotes,
   }
 }
