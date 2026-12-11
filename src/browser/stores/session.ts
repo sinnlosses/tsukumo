@@ -274,8 +274,10 @@ function resultOfFailure(error: unknown): CommandResult<never> {
   return { kind: "failed" }
 }
 
-/** 隠れていてもすぐ渡すイベント。答え待ちとターンの境目で、タブの題の印が変わる。 */
+/** 隠れていてもすぐ渡すイベント。ターンの始まり・続き・終わりと答え待ちの変化で、タブの題の印と知らせはこの境目の前後で決まる。 */
 const DELIVERED_WHILE_HIDDEN_EVENT_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set([
+  "request",
+  "turn-started",
   "pending-changed",
   "turn-finished",
   "turn-resumed",

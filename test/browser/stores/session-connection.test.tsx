@@ -2,13 +2,17 @@
 // 日記が書き上がったとき（`diary-written`）、成果の画面のクエリが取り直し対象になる。
 // `events` は描画の手前（rAF）まで溜めて1回で store へ渡し、ページが隠れている間は表に戻るまで溜める。
 
-import { act, cleanup, renderHook } from "@testing-library/react"
+import { QueryClientProvider } from "@tanstack/react-query"
+import { act, cleanup, render, renderHook } from "@testing-library/react"
+import { isPlainObject } from "remeda"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { Dispatch } from "../../../src/browser/components/page/conversation/components/dispatch/dispatch.tsx"
 import { queryClient } from "../../../src/browser/lib/query-client.ts"
 import type { connectSessionSocket } from "../../../src/browser/lib/socket.ts"
 import { rpc } from "../../../src/browser/stores/rpc.ts"
 import { useSession, useSessionConnection } from "../../../src/browser/stores/session.ts"
+import type { NoticeEvent } from "../../../src/shared/contract/host.ts"
 import { PROTOCOL_VERSION, type ServerFrame } from "../../../src/shared/frame.ts"
 import type { StampedPendingAsk } from "../../../src/shared/session-driver/pending-ask.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
@@ -17,16 +21,28 @@ import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state
 import { dateKey } from "../../fixture/date-key.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
+import { createTestQueryClient } from "../query-client.tsx"
 import { putSession, stateWith } from "../session-store.ts"
 
 type SessionSocketHandlers = Parameters<typeof connectSessionSocket>[1]
 
+type SentCall = { readonly procedure: string; readonly input: unknown }
+
 let handlers: SessionSocketHandlers | undefined = undefined
+let sentCalls: SentCall[] = []
 
 vi.mock("../../../src/browser/lib/socket.ts", () => ({
   connectSessionSocket: (_path: string, given: SessionSocketHandlers) => {
     handlers = given
-    return { commandLink: { call: () => Promise.resolve(undefined) }, close: () => {} }
+    return {
+      commandLink: {
+        call: (path: readonly string[], input: unknown) => {
+          sentCalls.push({ procedure: path.join("."), input })
+          return Promise.resolve(undefined)
+        },
+      },
+      close: () => {},
+    }
   },
 }))
 
@@ -41,6 +57,7 @@ const unsubscribers: (() => void)[] = []
 beforeEach(() => {
   queryClient.setQueryData(ACHIEVEMENT_DAY_KEY, { kind: "unknown" })
   animationFrames = new Map()
+  sentCalls = []
   pageHidden = false
   vi.spyOn(document, "hidden", "get").mockImplementation(() => pageHidden)
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
@@ -115,8 +132,17 @@ function recordKinds(): readonly string[] {
   return useSession.getState().state.records.map((record) => record.kind)
 }
 
+/** 繋いだ接続へ送られたタブの知らせの中身（送った順）。 */
+function viewNotices(): readonly unknown[] {
+  return sentCalls.flatMap(({ procedure, input }) =>
+    procedure === "host.noticeView" && isPlainObject(input) ? [input["notice"]] : [],
+  )
+}
+
 const REQUEST = requestEvent()
 const SPEECH: SessionEvent = { kind: "speech", text: "架空のセリフ", expression: "default" }
+const PARTIAL_UTTERANCE: SessionEvent = { kind: "partial-utterance", text: "架空の書きかけ" }
+const COMPLETED: SessionEvent = { kind: "turn-finished", outcome: { kind: "completed" } }
 const PERMISSION: StampedPendingAsk = {
   kind: "permission",
   id: "ask-1",
@@ -254,8 +280,10 @@ describe("useSessionConnection（ページが隠れている間）", () => {
   })
 
   it.each<SessionEvent>([
+    REQUEST,
+    { kind: "turn-started" },
     { kind: "pending-changed", pending: [PERMISSION] },
-    { kind: "turn-finished", outcome: { kind: "completed" } },
+    COMPLETED,
     { kind: "turn-resumed" },
     { kind: "session-ended", reason: "架空の終わり" },
   ])(
@@ -267,8 +295,8 @@ describe("useSessionConnection（ページが隠れている間）", () => {
       const sets = countSets()
 
       setPageHidden(true)
-      connected.onFrame(eventsFrame(REQUEST))
       connected.onFrame(eventsFrame(SPEECH))
+      connected.onFrame(eventsFrame(PARTIAL_UTTERANCE))
       expect(sets()).toBe(0)
 
       act(() => {
@@ -277,7 +305,7 @@ describe("useSessionConnection（ページが隠れている間）", () => {
 
       expect(sets()).toBe(1)
       expect(useSession.getState().state).toEqual(
-        [REQUEST, SPEECH, boundary].reduce(
+        [SPEECH, PARTIAL_UTTERANCE, boundary].reduce(
           (state, event) => applySessionEvent(state, event, 0),
           before,
         ),
@@ -291,13 +319,58 @@ describe("useSessionConnection（ページが隠れている間）", () => {
     const sets = countSets()
 
     setPageHidden(true)
-    connected.onFrame(eventsFrame(REQUEST))
-    connected.onFrame(eventsFrame(SPEECH, { kind: "partial-utterance", text: "架空の書きかけ" }))
+    connected.onFrame(eventsFrame(SPEECH, PARTIAL_UTTERANCE))
     runAnimationFrame()
 
     expect(sets()).toBe(0)
     expect(recordKinds()).toEqual([])
   })
+
+  it.each<{
+    readonly ended: string
+    readonly report: SessionEvent
+    readonly title: string
+    readonly notice: NoticeEvent
+  }>([
+    { ended: "完了", report: reportEvent(), title: "✓ tsukumo", notice: "done" },
+    {
+      ended: "止めた",
+      report: reportEvent({
+        task: {
+          kind: "task",
+          id: "fictional-task",
+          name: "架空の作業",
+          outcome: "stopped",
+          genre: "work",
+        },
+      }),
+      title: "‖ tsukumo",
+      notice: "stopped",
+    },
+  ])(
+    "隠れてから始まったターンが「$ended」で終わると、題に印が付き $notice の知らせを1回上げる",
+    ({ report, title, notice }) => {
+      document.title = "tsukumo"
+      putSession(INITIAL_SESSION_STATE)
+      render(
+        <QueryClientProvider client={createTestQueryClient()}>
+          <Dispatch />
+        </QueryClientProvider>,
+      )
+      const connected = connect()
+
+      setPageHidden(true)
+      act(() => {
+        connected.onFrame(eventsFrame(REQUEST))
+      })
+      act(() => {
+        connected.onFrame(eventsFrame(report, COMPLETED))
+      })
+
+      expect(document.title).toBe(title)
+      expect(viewNotices()).toEqual([{ kind: "raise", event: notice }])
+    },
+  )
 
   it("隠れていても hello はその場で置き換え、表に戻ったときに溜めた events を渡さない", () => {
     putSession(INITIAL_SESSION_STATE)
@@ -305,7 +378,7 @@ describe("useSessionConnection（ページが隠れている間）", () => {
     const replaced = stateWith({ nextTurnId: 7 })
 
     setPageHidden(true)
-    connected.onFrame(eventsFrame(REQUEST))
+    connected.onFrame(eventsFrame(SPEECH))
     connected.onFrame({ type: "hello", protocolVersion: PROTOCOL_VERSION, state: replaced })
     expect(useSession.getState().state).toBe(replaced)
 
