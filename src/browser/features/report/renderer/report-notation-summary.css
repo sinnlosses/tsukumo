@@ -454,7 +454,7 @@
     color: var(--ink-soft);
   }
   & .report-claim-field {
-    margin-right: 0.5em;
+    margin-right: 0.2em;
   }
   & :is(.report-claim-field, .report-claim-question, .report-claim-source) {
     font-size: var(--font-label);

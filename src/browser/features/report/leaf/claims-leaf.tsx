@@ -72,7 +72,7 @@ function ClaimField(props: {
     <></>
   ) : (
     <span className={props.className}>
-      <span className={textLeafClassNames.claimField}>{props.name}</span>
+      <span className={textLeafClassNames.claimField}>{props.name}</span>{" "}
       <InlineMarkdown text={props.text} />
     </span>
   )

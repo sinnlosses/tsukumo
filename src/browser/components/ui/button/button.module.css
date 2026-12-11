@@ -3,3 +3,8 @@
 :where(.button) > span > span:has(svg) {
   display: contents;
 }
+
+/* ボタンの字は操作の札なので、本文を選んで写した字に混ぜない。 */
+:where(.button) {
+  user-select: none;
+}

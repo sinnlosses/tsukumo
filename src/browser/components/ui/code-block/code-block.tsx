@@ -1,8 +1,11 @@
 // コードの段（行番号・言語名・コピーのボタン付き）を描く部品。中身は Astryx の `CodeBlock`。
 // 折り返さず、長い行は横にスクロールする。
+// diff の塊の中を選んで写すと、Astryx が選べなくした +・- の印を元の行から戻して写す。
 
 import { CodeBlock as AstryxCodeBlock } from "@astryxdesign/core/CodeBlock"
-import type { ReactElement, ReactNode } from "react"
+import type { ClipboardEvent, ReactElement, ReactNode } from "react"
+
+import styles from "./code-block.module.css"
 
 export type CodeBlockProps = {
   readonly code: string
@@ -35,6 +38,87 @@ export function CodeBlock(props: CodeBlockProps): ReactElement {
       hasLineNumbers
       hasLanguageLabel
       hasCopyButton={props.hasCopyButton ?? true}
+      className={styles["code-block"]}
+      // Astryx の onCopy はコピーのボタンを押したあとの口で、選択を写す DOM の copy は届かない。
+      onCopyCapture={
+        props.isDiff === true
+          ? (event) => {
+              copyDiffSelection(event, props.code)
+            }
+          : undefined
+      }
     />
   )
+}
+
+/** Astryx が中身の無い行に置く字。 */
+const EMPTY_LINE_PLACEHOLDER = String.fromCodePoint(0x200b)
+
+function copyDiffSelection(event: ClipboardEvent<HTMLPreElement>, code: string): void {
+  const pre = event.currentTarget
+  const selection = pre.ownerDocument.getSelection()
+  if (selection === null || selection.rangeCount !== 1) {
+    return
+  }
+  const range = selection.getRangeAt(0)
+  if (range.collapsed || !pre.contains(range.startContainer) || !pre.contains(range.endContainer)) {
+    return
+  }
+  const lines = sourceLines(code)
+  const picked = [...pre.querySelectorAll("[data-line]")].flatMap((row, index) => {
+    const line = lines[index]
+    const text = line === undefined ? undefined : selectedRowText(row, line, range)
+    return text === undefined ? [] : [text]
+  })
+  if (picked.length === 0) {
+    return
+  }
+  event.clipboardData.setData("text/plain", picked.join("\n"))
+  event.preventDefault()
+}
+
+/** Astryx と同じく、末尾の改行が作る空の行は行に数えない。 */
+function sourceLines(code: string): readonly string[] {
+  const lines = code.split("\n")
+  return lines.length > 1 && lines.at(-1) === "" ? lines.slice(0, -1) : lines
+}
+
+/**
+ * 行のうち選ばれた字。行の頭から選んでいれば、元の行から中身を除いた頭（+・-・空白）を付ける。
+ * 印の span の字は空の印を空白で描くので、頭は元の行から取る。
+ */
+function selectedRowText(row: Element, line: string, range: Range): string | undefined {
+  const content = row.querySelector(":scope > [data-diff-marker] + span")
+  if (content === null || !range.intersectsNode(content)) {
+    return undefined
+  }
+  const text = shownText(content.textContent ?? "")
+  const start = offsetInContent(content, text.length, range.startContainer, range.startOffset)
+  const end = offsetInContent(content, text.length, range.endContainer, range.endOffset)
+  if (text !== "" && start >= end) {
+    return undefined
+  }
+  const head = start === 0 ? line.slice(0, line.length - text.length) : ""
+  return head + text.slice(start, end)
+}
+
+/** 選択の端が行の中身の何字目にあたるか。中身より前なら 0、後ろなら中身の字数。 */
+function offsetInContent(
+  content: Element,
+  length: number,
+  container: Node,
+  offset: number,
+): number {
+  const before = content.ownerDocument.createRange()
+  before.selectNodeContents(content)
+  const side = before.comparePoint(container, offset)
+  if (side !== 0) {
+    return side < 0 ? 0 : length
+  }
+  before.setEnd(container, offset)
+  return Math.min(shownText(before.toString()).length, length)
+}
+
+function shownText(text: string): string {
+  return text === EMPTY_LINE_PLACEHOLDER ? "" : text
 }

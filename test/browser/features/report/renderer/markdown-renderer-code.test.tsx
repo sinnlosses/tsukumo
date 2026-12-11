@@ -220,30 +220,6 @@ describe("Markdown（shell の塊）", () => {
   ])("%sは分けず、全文を写す", async (_name, text, copied) => {
     expect(await copiedText(text)).toEqual([copied])
   })
-
-  it("写すとボタンの名前が短いあいだ「コピーした」に変わり、やがて戻る", async () => {
-    vi.useFakeTimers()
-    try {
-      stubClipboardWriteText()
-      const { container } = render(<Markdown text={"```bash\n$ pwd\n/tmp\n```"} />)
-      const button = typedElement(
-        container.querySelector("pre button"),
-        HTMLButtonElement,
-        "コピーのボタン",
-      )
-
-      expect(button.getAttribute("aria-label")).toBe("コピー")
-      await clickButton(button, "コピーのボタン")
-      expect(button.getAttribute("aria-label")).toBe("コピーした")
-
-      act(() => {
-        vi.advanceTimersByTime(1500)
-      })
-      expect(button.getAttribute("aria-label")).toBe("コピー")
-    } finally {
-      vi.useRealTimers()
-    }
-  })
 })
 
 describe("Markdown（図の言語のフェンス）", () => {

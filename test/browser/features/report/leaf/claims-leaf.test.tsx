@@ -57,21 +57,26 @@ describe("Claims の部品", () => {
     renderDirectLeaf({ id: "c1", component: "Claims", items: ITEMS, fold: "", aside: "" })
 
     const confirmed = rowTextOf("架空の確かな主張")
-    expect(confirmed).toContain("根拠架空の根拠")
+    expect(confirmed).toContain("根拠 架空の根拠")
     expect(confirmed).not.toContain("確かめ方")
     const inferred = rowTextOf("架空の推測の主張")
     expect(inferred).not.toContain("根拠")
-    expect(inferred).toContain("確かめ方架空の手順")
+    expect(inferred).toContain("確かめ方 架空の手順")
+  })
+
+  it("選んで写した字で札と値がつながらないよう、札と値のあいだに空白を置く", () => {
+    renderDirectLeaf({ id: "c1", component: "Claims", items: ITEMS, fold: "", aside: "" })
+
     const unverified = rowTextOf("架空の未確認の主張")
-    expect(unverified).toContain("根拠架空の別の根拠")
-    expect(unverified).toContain("確かめ方架空の別の手順")
+    expect(unverified).toContain("根拠 架空の別の根拠")
+    expect(unverified).toContain("確かめ方 架空の別の手順")
   })
 
   it("問いの無い並びには問い・出どころの欄が出ない", () => {
     renderDirectLeaf({ id: "c1", component: "Claims", items: ITEMS, fold: "", aside: "" })
 
     expect(screen.queryByText("出どころ")).toBeNull()
-    expect(rowTextOf("架空の確かな主張")).toBe("✓確定架空の確かな主張根拠架空の根拠")
+    expect(rowTextOf("架空の確かな主張")).toBe("✓確定架空の確かな主張根拠 架空の根拠")
   })
 
   it("問いを持つ項目は、問い → 所見 → 出どころ → 根拠・確かめ方の順に描く", () => {
@@ -86,7 +91,7 @@ describe("Claims の部品", () => {
     renderDirectLeaf({ id: "c1", component: "Claims", items: [finding], fold: "", aside: "" })
 
     expect(rowTextOf("架空の起動時に1回だけ読む")).toBe(
-      "〜推測架空の設定はどこで読む?架空の起動時に1回だけ読む架空の出典根拠架空の根拠確かめ方架空の手順",
+      "〜推測架空の設定はどこで読む?架空の起動時に1回だけ読む架空の出典根拠 架空の根拠確かめ方 架空の手順",
     )
   })
 
@@ -120,6 +125,6 @@ describe("Claims の部品", () => {
     renderDirectLeaf({ id: "c1", component: "Claims", items, fold: "", aside: "" })
 
     expect(rowTextOf("架空の所見")).toContain("架空の問い?")
-    expect(rowTextOf("架空の主張")).toContain("根拠架空の根拠出どころ架空の出典B")
+    expect(rowTextOf("架空の主張")).toContain("根拠 架空の根拠出どころ 架空の出典B")
   })
 })

@@ -1,0 +1,4 @@
+/* 頭の帯（ファイル名・言語名・帯のボタン）は札なので、本文を選んで写した字に混ぜない。 */
+.code-block :global(.astryx-code-block-header) {
+  user-select: none;
+}

@@ -180,7 +180,7 @@ export function UiGallery(): ReactElement {
         <SmallIconButton label="コピー" tooltip="コピー" onClick={() => {}}>
           <CopyIcon />
         </SmallIconButton>
-        <SmallIconButton label="コピーした" tooltip="コピー" onClick={() => {}}>
+        <SmallIconButton label="コピーしました" tooltip="コピー" onClick={() => {}}>
           <CheckIcon />
         </SmallIconButton>
       </Group>

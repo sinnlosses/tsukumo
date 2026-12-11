@@ -1,35 +1,27 @@
 // 文をクリップボードへ写す絵だけの小さなボタン。写ったことは、短い間だけ絵を check に変えて示す。
+// 写す・印を保つ長さ・読み上げは Astryx の useClipboard に任せ、CodeBlock のコピーのボタンとそろえる。
 
-import { useState, type ReactElement } from "react"
+import { useClipboard } from "@astryxdesign/core/hooks"
+import type { ReactElement } from "react"
 
 import { CheckIcon, CopyIcon } from "../icon/icon.tsx"
 import { SmallIconButton } from "../small-icon-button/small-icon-button.tsx"
 
-/** 写した印（check の絵）を保つ長さ（ミリ秒）。 */
-const COPIED_MARK_DURATION_MS = 1500
+/** Astryx の CodeBlock のコピーのボタンが ja-JP で出す文言と同じ。 */
+const COPIED_LABEL = "コピーしました"
 
 export function CopyIconButton(props: { readonly text: string }): ReactElement {
-  const [copied, setCopied] = useState(false)
+  const { copy, isCopied } = useClipboard({ announce: COPIED_LABEL })
 
   return (
     <SmallIconButton
-      label={copied ? "コピーした" : "コピー"}
+      label={isCopied ? COPIED_LABEL : "コピー"}
       tooltip="コピー"
       onClick={() => {
-        void navigator.clipboard
-          .writeText(props.text)
-          .then(() => {
-            setCopied(true)
-            setTimeout(() => {
-              setCopied(false)
-            }, COPIED_MARK_DURATION_MS)
-          })
-          .catch(() => {
-            // クリップボードへ書けなかったときは写した印を出さないだけにする
-          })
+        void copy(props.text)
       }}
     >
-      {copied ? <CheckIcon /> : <CopyIcon />}
+      {isCopied ? <CheckIcon /> : <CopyIcon />}
     </SmallIconButton>
   )
 }
