@@ -24,6 +24,7 @@ function Host(props: HostProps): ReactElement {
         orientation="vertical"
         containerRef={containerRef}
         ariaLabel="仕切り"
+        resizes="before"
         toValue={(ratio) => ratio * 100}
         onChange={() => {
           setMoves((current) => current + 1)
@@ -31,6 +32,7 @@ function Host(props: HostProps): ReactElement {
         onCommit={(value) => {
           props.onCommit(moves, value)
         }}
+        onCancel={() => {}}
         className=""
       />
     </div>
@@ -52,17 +54,23 @@ function stubRect(element: HTMLElement, rect: ReturnType<typeof rectOf>): void {
   })
 }
 
-/** 幅 `width` の入れ物に、`toValue` が px を返す仕切りを置く。 */
+/** 幅 `width` の入れ物の 600〜610 に、`toValue` が px を返す仕切りを置く。 */
 function renderResizer(
   width: number,
-  options: { readonly keyboardStepPx?: number; readonly value?: LayoutResizerValue } = {},
+  options: {
+    readonly keyboardStepPx?: number
+    readonly value?: LayoutResizerValue
+    readonly resizes?: "before" | "after"
+  } = {},
 ): {
   readonly resizer: HTMLElement
   readonly changed: number[]
   readonly committed: number[]
+  readonly cancelled: number[]
 } {
   const changed: number[] = []
   const committed: number[] = []
+  const cancelled: number[] = []
   function Probe(): ReactElement {
     const containerRef = useRef<HTMLDivElement>(null)
     return (
@@ -71,6 +79,7 @@ function renderResizer(
           orientation="vertical"
           containerRef={containerRef}
           ariaLabel="仕切り"
+          resizes={options.resizes ?? "before"}
           toValue={(ratio, rect) => ratio * rect.width}
           onChange={(value) => {
             changed.push(value)
@@ -78,7 +87,11 @@ function renderResizer(
           onCommit={(value) => {
             committed.push(value)
           }}
-          {...options}
+          onCancel={() => {
+            cancelled.push(changed.length)
+          }}
+          keyboardStepPx={options.keyboardStepPx}
+          value={options.value}
           className=""
         />
       </div>
@@ -91,8 +104,8 @@ function renderResizer(
     throw new Error("container が見つからない")
   }
   stubRect(container, rectOf(width))
-  stubRect(resizer, { ...rectOf(10, 600), right: 610 })
-  return { resizer, changed, committed }
+  stubRect(resizer, rectOf(10, 600))
+  return { resizer, changed, committed, cancelled }
 }
 
 describe("LayoutResizer", () => {
@@ -111,6 +124,7 @@ describe("LayoutResizer", () => {
       throw new Error("container が見つからない")
     }
     stubRect(container, rectOf(1000))
+    stubRect(resizer, rectOf(10, 500))
 
     fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 500, clientY: 0 })
     fireEvent.pointerMove(resizer, { clientX: 400, clientY: 0 })
@@ -121,13 +135,105 @@ describe("LayoutResizer", () => {
   })
 
   it("toValue が呼び出し側の単位の値を作る（px のような非 % の値も渡せる）", () => {
-    const { resizer, committed } = renderResizer(400)
+    const { resizer, committed } = renderResizer(1000)
 
-    fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 100, clientY: 0 })
+    fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 600, clientY: 0 })
     fireEvent.pointerMove(resizer, { clientX: 300, clientY: 0 })
     fireEvent.pointerUp(resizer, { clientX: 300, clientY: 0 })
 
     expect(committed).toEqual([300])
+  })
+
+  it.each([
+    { button: 1, name: "中ボタン" },
+    { button: 2, name: "右ボタン" },
+  ])("$name で押して動かしても、値は変わらず保存もしない", ({ button }) => {
+    const { resizer, changed, committed } = renderResizer(1000)
+
+    fireEvent.pointerDown(resizer, { pointerId: 1, button, clientX: 600, clientY: 0 })
+    fireEvent.pointerMove(resizer, { clientX: 700, clientY: 0 })
+    fireEvent.pointerUp(resizer, { clientX: 700, clientY: 0 })
+
+    expect(changed).toEqual([])
+    expect(committed).toEqual([])
+  })
+
+  it.each([
+    { resizes: "before", expected: 601 },
+    { resizes: "after", expected: 611 },
+  ] as const)(
+    "大きさを表す領域が仕切りの $resizes のとき、仕切りの中ほどを掴んで 1px 動かすと境界も 1px だけ動く",
+    ({ resizes, expected }) => {
+      const { resizer, committed } = renderResizer(1000, { resizes })
+
+      fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 605, clientY: 0 })
+      fireEvent.pointerMove(resizer, { clientX: 606, clientY: 0 })
+      fireEvent.pointerUp(resizer, { clientX: 606, clientY: 0 })
+
+      expect(committed).toEqual([expected])
+    },
+  )
+
+  describe("取り消し", () => {
+    it.each([
+      {
+        how: "Esc",
+        end: () => fireEvent.keyDown(document.body, { key: "Escape" }),
+      },
+      {
+        how: "pointercancel",
+        end: (resizer: HTMLElement) => fireEvent.pointerCancel(resizer, { pointerId: 1 }),
+      },
+      {
+        how: "lostpointercapture",
+        end: (resizer: HTMLElement) => fireEvent.lostPointerCapture(resizer, { pointerId: 1 }),
+      },
+    ])(
+      "動かしたあと $how で終わると onCancel を1回だけ呼び、onCommit は呼ばない。そのあと動かして離しても何もしない",
+      ({ end }) => {
+        const { resizer, changed, committed, cancelled } = renderResizer(1000)
+
+        fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 600, clientY: 0 })
+        fireEvent.pointerMove(resizer, { clientX: 650, clientY: 0 })
+        end(resizer)
+        fireEvent.pointerMove(resizer, { clientX: 700, clientY: 0 })
+        fireEvent.pointerUp(resizer, { clientX: 700, clientY: 0 })
+
+        expect(changed).toEqual([650])
+        expect(cancelled).toEqual([1])
+        expect(committed).toEqual([])
+      },
+    )
+
+    it("一度も動かさずに Esc で終わると、onCancel も onCommit も呼ばない", () => {
+      const { resizer, committed, cancelled } = renderResizer(1000)
+
+      fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 600, clientY: 0 })
+      fireEvent.keyDown(document.body, { key: "Escape" })
+      fireEvent.pointerUp(resizer, { clientX: 600, clientY: 0 })
+
+      expect(cancelled).toEqual([])
+      expect(committed).toEqual([])
+    })
+
+    it("ドラッグ中の Esc はほかの受け手へ渡さず、ドラッグしていないときの Esc は素通しする", () => {
+      const { resizer } = renderResizer(1000)
+      const received: string[] = []
+      const listen = (event: KeyboardEvent): void => {
+        received.push(event.key)
+      }
+      document.addEventListener("keydown", listen)
+
+      const idle = fireEvent.keyDown(document.body, { key: "Escape" })
+      fireEvent.pointerDown(resizer, { pointerId: 1, clientX: 600, clientY: 0 })
+      fireEvent.pointerMove(resizer, { clientX: 650, clientY: 0 })
+      const dragging = fireEvent.keyDown(document.body, { key: "Escape" })
+      document.removeEventListener("keydown", listen)
+
+      expect(idle).toBe(true)
+      expect(dragging).toBe(false)
+      expect(received).toEqual(["Escape"])
+    })
   })
 
   describe("矢印キー", () => {

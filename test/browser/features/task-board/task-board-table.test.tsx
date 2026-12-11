@@ -121,7 +121,34 @@ describe("タスクのモーダルの一覧と詳細の仕切り", () => {
     expect(localStorage.getItem(WIDTH_KEY)).toBe("840")
     localStorage.removeItem(WIDTH_KEY)
   })
+
+  it("幅を覚えていない一覧は、ドラッグ中の Esc で既定の幅（CSS の比率）に戻り、覚えない", () => {
+    localStorage.removeItem(WIDTH_KEY)
+    renderSelectionBoard(TABLE_TASKS, OPEN_FIRST)
+    const separator = screen.getByRole("separator", { name: "一覧と詳細の仕切り" })
+    const columns = separator.parentElement
+    if (columns === null) {
+      throw new Error("2列の器が見つからない")
+    }
+    stubLeft(columns, 0, 1200)
+    stubLeft(separator, 768, 8)
+
+    fireEvent.pointerDown(separator, { pointerId: 1, clientX: 768, clientY: 0 })
+    fireEvent.pointerMove(separator, { clientX: 800, clientY: 0 })
+    expect(columns.style.getPropertyValue("--task-board-list-width")).toBe("800px")
+    fireEvent.keyDown(document.body, { key: "Escape" })
+
+    expect(columns.style.getPropertyValue("--task-board-list-width")).toBe("")
+    expect(localStorage.getItem(WIDTH_KEY)).toBeNull()
+  })
 })
+
+function stubLeft(element: HTMLElement, left: number, width: number): void {
+  Object.defineProperty(element, "getBoundingClientRect", {
+    configurable: true,
+    value: () => ({ top: 0, left, width, height: 400, right: left + width, bottom: 400 }),
+  })
+}
 
 const WIDTH_KEY = "tsukumo-task-board-list-width:v2"
 

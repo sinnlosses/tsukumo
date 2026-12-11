@@ -23,6 +23,8 @@ type TaskBoardListWidth = {
   readonly toValue: (ratio: number, rect: DOMRect) => number
   readonly onChange: (px: number) => void
   readonly onCommit: (px: number) => void
+  /** ドラッグを取り消したとき、覚えた幅（無ければ CSS の既定）へ戻す。 */
+  readonly onCancel: () => void
 }
 
 const LIST_WIDTH_VARIABLE = "--task-board-list-width"
@@ -56,6 +58,14 @@ export function useTaskBoardListWidth(): TaskBoardListWidth {
     onCommit: (px) => {
       setWidthPx(px)
       saveTaskBoardListWidth(px)
+    },
+    onCancel: () => {
+      const columns = columnsRef.current?.style
+      if (widthPx === undefined) {
+        columns?.removeProperty(LIST_WIDTH_VARIABLE)
+      } else {
+        columns?.setProperty(LIST_WIDTH_VARIABLE, `${String(widthPx)}px`)
+      }
     },
   }
 }

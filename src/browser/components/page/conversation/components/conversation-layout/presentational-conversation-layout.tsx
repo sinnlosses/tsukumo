@@ -105,9 +105,11 @@ export function PresentationalConversationLayout({
               orientation="vertical"
               containerRef={gridRef}
               ariaLabel="キャラビューとメインビューの境界"
+              resizes="before"
               toValue={leftPxFromRatio}
               onChange={left.onChange}
               onCommit={left.onCommit}
+              onCancel={left.onCancel}
               onReset={onReset}
               className=""
             />
@@ -139,9 +141,11 @@ export function PresentationalConversationLayout({
           orientation="vertical"
           containerRef={gridRef}
           ariaLabel="メインビューとサイドバーの境界"
+          resizes="after"
           toValue={sidebarPercentFromRatio}
           onChange={sidebarSplitter.onChange}
           onCommit={sidebarSplitter.onCommit}
+          onCancel={sidebarSplitter.onCancel}
           onReset={onReset}
           className=""
         />

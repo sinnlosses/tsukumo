@@ -4,6 +4,7 @@
 // 仕切りの位置が state に入るのはドラッグを離した1回だけ。
 // 動かしている間の位置は過渡的な値で、効くのは CSS カスタムプロパティだけなので、pointermove の間は DOM へ直接書く（`on*Change`）。
 // 離した瞬間に呼ばれる `on*Commit` だけが state を更新し、`saveSplit` で保存する。
+// 取り消したとき（`on*Cancel`）は state の幅を DOM へ書き戻し、保存しない。
 
 import {
   useId,
@@ -40,11 +41,13 @@ export type UseConversationLayoutResult = {
     readonly left: {
       readonly onChange: (px: number) => void
       readonly onCommit: (px: number) => void
+      readonly onCancel: () => void
     }
     /** 中央とサイドバーの境界。値は器の幅に対する %（サイドバーの幅）。 */
     readonly sidebar: {
       readonly onChange: (percent: number) => void
       readonly onCommit: (percent: number) => void
+      readonly onCancel: () => void
     }
     /** 仕切りのダブルクリックで呼ぶ。左の列の幅とサイドバーの幅の両方を既定に戻す。 */
     readonly onReset: () => void
@@ -102,6 +105,13 @@ export function useConversationLayout(): UseConversationLayoutResult {
     }
   }, [resetSignal])
 
+  const writeLeftPx = (px: number): void => {
+    gridRef.current?.style.setProperty(LEFT_WIDTH_VARIABLE, `${String(px)}px`)
+  }
+  const writeSidebarPercent = (percent: number): void => {
+    gridRef.current?.style.setProperty(SIDEBAR_WIDTH_VARIABLE, `${String(percent)}%`)
+  }
+
   return {
     splitters: {
       gridRef,
@@ -110,21 +120,23 @@ export function useConversationLayout(): UseConversationLayoutResult {
         [SIDEBAR_WIDTH_VARIABLE]: `${String(split.sidebar)}%`,
       },
       left: {
-        onChange: (px) => {
-          gridRef.current?.style.setProperty(LEFT_WIDTH_VARIABLE, `${String(px)}px`)
-        },
+        onChange: writeLeftPx,
         onCommit: (px) => {
           commitSplit({ ...split, leftPx: px })
         },
+        onCancel: () => {
+          writeLeftPx(split.leftPx)
+        },
       },
       sidebar: {
-        onChange: (percent) => {
-          gridRef.current?.style.setProperty(SIDEBAR_WIDTH_VARIABLE, `${String(percent)}%`)
-        },
+        onChange: writeSidebarPercent,
         onCommit: (percent) => {
           // 体験の記録の語彙は「メインの幅の比」のまま（左の列は px で記録の形に合わないので送らない）。
           reportSplitRelease("topLeft", 100 - percent, 100 - split.sidebar)
           commitSplit({ ...split, sidebar: percent })
+        },
+        onCancel: () => {
+          writeSidebarPercent(split.sidebar)
         },
       },
       onReset: () => {

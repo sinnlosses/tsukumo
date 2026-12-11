@@ -16,7 +16,7 @@ type TaskBoardColumnsProps = {
 const KEYBOARD_STEP_PX = 24
 
 export function TaskBoardColumns(props: TaskBoardColumnsProps): ReactElement {
-  const { columnsRef, observeColumns, value, style, toValue, onChange, onCommit } =
+  const { columnsRef, observeColumns, value, style, toValue, onChange, onCommit, onCancel } =
     useTaskBoardListWidth()
   return (
     <div ref={observeColumns} className={taskBoardStyles["task-board-columns"]} style={style}>
@@ -25,9 +25,11 @@ export function TaskBoardColumns(props: TaskBoardColumnsProps): ReactElement {
         orientation="vertical"
         containerRef={columnsRef}
         ariaLabel="一覧と詳細の仕切り"
+        resizes="before"
         toValue={toValue}
         onChange={onChange}
         onCommit={onCommit}
+        onCancel={onCancel}
         keyboardStepPx={KEYBOARD_STEP_PX}
         value={value}
         className=""
