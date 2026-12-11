@@ -131,7 +131,10 @@ describe("useChatView のセリフを遡る", () => {
 
     expect(speechRows(result.current.rows).map((row) => row.selected)).toEqual([false, true])
     expect(result.current.expression).toBe("proud")
-    expect(result.current.portraitUrl).toBe("/character/proud.png")
+    expect(result.current.portraitImage).toEqual({
+      url: "/character/proud.png",
+      fallbackUrl: "/character/default.png",
+    })
   })
 
   it("新しいセリフが来ると留めた選択は失効する", () => {

@@ -9,6 +9,7 @@ import type { ReactElement } from "react"
 import { EXPRESSIONS } from "../../../../../../shared/character-pack/expression.ts"
 import { usePackHref } from "../../../../../stores/screen.tsx"
 import { useSession } from "../../../../../stores/session.ts"
+import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
 import { PlusIcon } from "../../../../ui/icon/icon.tsx"
@@ -48,11 +49,12 @@ export function CharacterList(props: { readonly onCreate: () => void }): ReactEl
             href={packHref(entry.name)}
             aria-current={isSelected ? "page" : undefined}
           >
-            {entry.character.face === undefined ? (
-              <span className={styles["character-list-face-blank"]} />
-            ) : (
-              <img className={styles["character-list-face"]} src={entry.character.face} alt="" />
-            )}
+            <CharacterFace
+              url={entry.character.face}
+              alt=""
+              className={styles["character-list-face"]}
+              blank={<span className={styles["character-list-face-blank"]} />}
+            />
             <VStack
               element="span"
               name={{ kind: "none" }}

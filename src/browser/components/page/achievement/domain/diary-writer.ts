@@ -61,7 +61,7 @@ function diaryWriterPortraitOf(
     name: paragraph.writer.name,
     portrait:
       pack === undefined
-        ? { portraitUrl: undefined, altText: paragraph.writer.name }
+        ? { altText: paragraph.writer.name }
         : {
             ...portraitAppearance(pack.character, expression),
             altText: `${paragraph.writer.name}（${expressionRoleName(expression)}）`,

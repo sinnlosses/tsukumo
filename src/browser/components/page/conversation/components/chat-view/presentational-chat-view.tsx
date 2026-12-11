@@ -26,7 +26,7 @@ export type PresentationalChatViewProps = ChatViewModel & {
  * ref を持つ入れ物を `props.logRef` の形で描画中に読むと、lint の `react(refs)` が落ちるため。
  */
 export function PresentationalChatView({
-  portraitUrl,
+  portraitImage,
   altText,
   expression,
   turnInProgress,
@@ -49,11 +49,11 @@ export function PresentationalChatView({
         wrap="nowrap"
         className={styles["chat-region"]}
       >
-        {portraitUrl !== undefined && (
+        {portraitImage !== undefined && (
           <div className={styles["chat-stage"]}>
             <div className={styles["chat-stage-layout"]}>
               <NudgePortrait
-                url={portraitUrl}
+                image={portraitImage}
                 altText={altText}
                 expression={expression}
                 turnInProgress={turnInProgress}
@@ -71,11 +71,12 @@ export function PresentationalChatView({
         />
       </HStack>
       <div className={styles["chat-face-row"]}>
-        {portraitUrl === undefined ? (
+        {portraitImage === undefined ? (
           <CharacterFace url={face.url} alt={face.alt} className={styles["chat-face"]} />
         ) : (
           <Portrait
-            url={portraitUrl}
+            url={portraitImage.url}
+            fallbackUrl={portraitImage.fallbackUrl}
             altText={altText}
             expression={expression}
             className={styles["chat-face-portrait"]}

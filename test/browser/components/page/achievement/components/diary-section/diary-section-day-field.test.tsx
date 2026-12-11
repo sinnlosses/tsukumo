@@ -57,7 +57,7 @@ function renderSection(
       diary={diary}
       isFetching={false}
       writing={{ kind: "none" }}
-      portrait={{ name: "架空の名前", portrait: { portraitUrl: undefined, altText: "" } }}
+      portrait={{ name: "架空の名前", portrait: { altText: "" } }}
       reveal={false}
       onRevealed={NOOP}
       review={{

@@ -79,7 +79,7 @@ const DEFAULT_PROPS: PresentationalAchievementProps = {
   writing: { kind: "none" },
   diaryPortrait: {
     name: "架空の名前",
-    portrait: { portraitUrl: undefined, altText: "" },
+    portrait: { altText: "" },
   },
   diaryReveal: false,
   onDiaryRevealed: NOOP,

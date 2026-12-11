@@ -9,7 +9,10 @@ import {
   characterFaceInfo,
   type CharacterFaceInfo,
 } from "../../../../../../domain/character-face.ts"
-import { portraitAppearance } from "../../../../../../domain/portrait-appearance.ts"
+import {
+  portraitAppearance,
+  type PortraitImage,
+} from "../../../../../../domain/portrait-appearance.ts"
 import { useSession, useTurnRunning } from "../../../../../../stores/session.ts"
 import { localTimeZoneId } from "../../../../../../utils/clock.ts"
 import { dayLabel } from "../../../../../../utils/day-label.ts"
@@ -57,8 +60,8 @@ export type ChatRow =
 
 /** `<ChatView>` が画面に出す形。presenter はこれをそのまま部品へ渡すだけ。 */
 export type ChatViewModel = {
-  /** 立ち絵の素材 URL。character が届いていなければ `undefined`（立ち絵を出さない）。 */
-  readonly portraitUrl?: string
+  /** 立ち絵の素材。character が届いていなければ `undefined`（立ち絵を出さない）。 */
+  readonly portraitImage?: PortraitImage
   /** 出ている絵をそのまま説明する（行を押して遡れば、その行の表情の名前になる）。 */
   readonly altText: string
   readonly expression: Expression

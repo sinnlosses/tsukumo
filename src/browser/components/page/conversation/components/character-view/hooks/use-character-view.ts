@@ -23,7 +23,10 @@ import {
   characterFaceInfo,
   type CharacterFaceInfo,
 } from "../../../../../../domain/character-face.ts"
-import { portraitAppearance } from "../../../../../../domain/portrait-appearance.ts"
+import {
+  portraitAppearance,
+  type PortraitImage,
+} from "../../../../../../domain/portrait-appearance.ts"
 import {
   endingManpuOf,
   isListeningPose,
@@ -56,8 +59,8 @@ import { useWelcomeGreetingRecord } from "./use-welcome-greeting-record.ts"
 
 /** `<CharacterView>` が画面に出す形。presenter はこれをそのまま部品へ渡すだけ。 */
 export type CharacterViewModel = {
-  /** 立ち絵の素材 URL。character が届いていなければ `undefined`（立ち絵を出さない）。 */
-  readonly portraitUrl?: string
+  /** 立ち絵の素材。character が届いていなければ `undefined`（立ち絵を出さない）。 */
+  readonly portraitImage?: PortraitImage
   readonly altText: string
   readonly expression: Expression
   readonly motion: PortraitMotion
@@ -150,10 +153,10 @@ export function useCharacterView(): CharacterViewModel {
   })
   const motion = resolvePortraitMotion({ ...motionBase, draftingReport, sentAt, arrival }, now)
 
-  const { portraitUrl, altText } = portraitAppearance(character, expression)
+  const { portraitImage, altText } = portraitAppearance(character, expression)
 
   return {
-    portraitUrl,
+    portraitImage,
     altText,
     expression,
     motion,

@@ -81,7 +81,7 @@ function renderScreen(
     onSelectDate: NOOP_DATE,
     review: { label: "架空の名前と振り返る", availability: { kind: "available" }, onReview: NOOP },
     writing: { kind: "none" },
-    diaryPortrait: { name: "架空の名前", portrait: { portraitUrl: undefined, altText: "" } },
+    diaryPortrait: { name: "架空の名前", portrait: { altText: "" } },
     diaryReveal: false,
     onDiaryRevealed: NOOP,
     calendar: { kind: "loading" },

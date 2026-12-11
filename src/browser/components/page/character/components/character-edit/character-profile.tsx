@@ -4,6 +4,7 @@
 
 import type { ReactElement } from "react"
 
+import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
@@ -18,13 +19,19 @@ import { CharacterProfileEdit } from "./character-profile-edit.tsx"
 
 export function CharacterProfile(props: { readonly profile: CharacterProfileModel }): ReactElement {
   const { profile } = props
+  const faceBlank = <span className={styles["character-profile-face-blank"]} />
 
   return (
     <div className={styles["character-profile"]}>
       {profile.face.kind === "shown" ? (
-        <img className={styles["character-profile-face"]} src={profile.face.url} alt="" />
+        <CharacterFace
+          url={profile.face.url}
+          alt=""
+          className={styles["character-profile-face"]}
+          blank={faceBlank}
+        />
       ) : (
-        <span className={styles["character-profile-face-blank"]} />
+        faceBlank
       )}
       <VStack
         element="div"

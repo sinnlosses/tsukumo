@@ -18,7 +18,7 @@ const NOOP = (): void => {}
 
 const PORTRAIT: DiaryWriterPortrait = {
   name: "架空の名前",
-  portrait: { portraitUrl: undefined, altText: "架空の名前" },
+  portrait: { altText: "架空の名前" },
 }
 
 function sectionWith(bubble: DiarySectionBubble): DiarySectionModel {

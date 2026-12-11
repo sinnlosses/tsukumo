@@ -386,7 +386,7 @@ describe("useAchievement（日記の立ち絵）", () => {
     const { result } = await renderReady(WRITTEN_TODAY, stateWith({ characterPacks: packs }))
 
     expect(result.current.diaryPortrait.name).toBe("架空の名前")
-    expect(result.current.diaryPortrait.portrait.portraitUrl).toBeUndefined()
+    expect(result.current.diaryPortrait.portrait.portraitImage).toBeUndefined()
   })
 })
 

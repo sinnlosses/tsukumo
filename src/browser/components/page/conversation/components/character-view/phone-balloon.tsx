@@ -12,6 +12,7 @@ import type { FaceAt } from "../../../../../../shared/character-pack/character-d
 import type { Expression } from "../../../../../../shared/character-pack/expression.ts"
 import type { ItemSeatMap } from "../../../../../../shared/item/item.ts"
 import type { CharacterFaceInfo } from "../../../../../domain/character-face.ts"
+import type { PortraitImage } from "../../../../../domain/portrait-appearance.ts"
 import type { PortraitMotion } from "../../../../../domain/portrait-motion.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Portrait, type PortraitPress } from "../../../../frame/portrait.tsx"
@@ -21,7 +22,7 @@ import { PhoneVoiceSeat } from "./phone-voice-seat.tsx"
 
 type PhoneBalloonProps = {
   /** 立ち絵の素材が無いパックは `undefined`（そのときは顔を出す）。 */
-  readonly portraitUrl?: string
+  readonly portraitImage?: PortraitImage
   readonly altText: string
   readonly expression: Expression
   readonly motion?: PortraitMotion
@@ -36,7 +37,7 @@ type PhoneBalloonProps = {
 export function PhoneBalloon(props: PhoneBalloonProps): ReactElement {
   return (
     <div className={styles["phone-balloon"]}>
-      {props.portraitUrl === undefined ? (
+      {props.portraitImage === undefined ? (
         <button
           type="button"
           data-phone-face=""
@@ -53,7 +54,8 @@ export function PhoneBalloon(props: PhoneBalloonProps): ReactElement {
       ) : (
         <div className={styles["phone-balloon-figure"]} data-phone-figure="">
           <Portrait
-            url={props.portraitUrl}
+            url={props.portraitImage.url}
+            fallbackUrl={props.portraitImage.fallbackUrl}
             altText={props.altText}
             expression={props.expression}
             motion={props.motion}

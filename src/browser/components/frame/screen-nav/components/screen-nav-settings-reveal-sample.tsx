@@ -80,14 +80,15 @@ function RevealSampleRound(props: RevealSampleRoundProps): ReactElement {
   }, [revealSpeed, instant, total])
 
   const shown = visibleChunkCount(chunks.length, elapsed, instant)
-  const { portraitUrl, altText } = portraitAppearance(character, "default")
+  const { portraitImage, altText } = portraitAppearance(character, "default")
 
   return (
     <div className={styles["sample"]}>
       <div className={styles["stage"]}>
-        {portraitUrl !== undefined && (
+        {portraitImage !== undefined && (
           <Portrait
-            url={portraitUrl}
+            url={portraitImage.url}
+            fallbackUrl={portraitImage.fallbackUrl}
             altText={altText}
             expression="default"
             className={styles["portrait"]}

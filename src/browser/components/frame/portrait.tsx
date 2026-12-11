@@ -15,12 +15,18 @@ import { unique } from "remeda"
 import type { Expression } from "../../../shared/character-pack/expression.ts"
 import type { PortraitMotion } from "../../domain/portrait-motion.ts"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
+import { useReadableImage } from "../../hooks/use-readable-image.ts"
 import { isActivationKey } from "../../utils/activation-key.ts"
 import styles from "./portrait.module.css"
 
 export type PortraitProps = {
   /** `/character/<pack>/<file>` の URL。 */
   readonly url: string
+  /**
+   * `url` が読めないときに出す `default` の立ち絵の URL。落とし先の無い置き方は `undefined`。
+   * これも読めなければ `<img>` を外し、枠と `overlay` だけ残す。
+   */
+  readonly fallbackUrl?: string
   readonly altText: string
   readonly expression: Expression
   /**
@@ -76,6 +82,9 @@ export function usePortraitPreload(portraits?: Readonly<Record<string, string>>)
 
 export function Portrait(props: PortraitProps): ReactElement {
   const { press } = props
+  const { src, onError } = useReadableImage(
+    props.fallbackUrl === undefined ? [props.url] : [props.url, props.fallbackUrl],
+  )
   const pressProps =
     press === undefined
       ? { role: "img", "aria-label": props.altText }
@@ -101,7 +110,9 @@ export function Portrait(props: PortraitProps): ReactElement {
       data-motion={props.motion}
       {...(props.listening === true ? { "data-listening": "" } : {})}
     >
-      <img className={styles["portrait-image"]} src={props.url} alt={props.altText} />
+      {src !== undefined && (
+        <img className={styles["portrait-image"]} src={src} alt={props.altText} onError={onError} />
+      )}
       {props.overlay}
     </div>
   )

@@ -251,6 +251,19 @@ describe("CharacterEdit", () => {
     },
   )
 
+  it.each(IMAGE_FIELDS)(
+    "$label の画像が読めないと、画像と拡大の口を外し、消す口は残す",
+    ({ label, url, present }) => {
+      renderCharacterEdit({ ...FIXTURE_CHARACTER, ...present(url) })
+
+      fireEvent.error(screen.getByAltText(label))
+
+      expect(screen.queryByAltText(label)).toBeNull()
+      expect(screen.queryByRole("button", { name: `${label}を拡大` })).toBeNull()
+      expect(screen.getByRole("button", { name: `${label}を消す` })).toBeDefined()
+    },
+  )
+
   describe.each(IMAGE_FIELDS)("$label を消す前の確かめ", ({ label, kind, url, present }) => {
     const openConfirm = (calls: unknown[]): void => {
       renderCharacterEdit({ ...FIXTURE_CHARACTER, ...present(url) }, (command) =>

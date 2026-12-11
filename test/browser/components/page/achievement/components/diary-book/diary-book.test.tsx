@@ -19,7 +19,7 @@ afterEach(() => {
 const NOOP = (): void => {}
 const NOOP_DATE = (_date: string): void => {}
 
-const NO_PORTRAIT = { portraitUrl: undefined, accent: undefined, altText: "架空の名前" }
+const NO_PORTRAIT = { accent: undefined, altText: "架空の名前" }
 
 const WRITTEN_PAGE: DiaryBookPage = {
   kind: "ready",

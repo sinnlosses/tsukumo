@@ -62,9 +62,10 @@ export function DiarySection(props: DiarySectionProps): ReactElement {
       aria-label="この日の日記"
       className={clsx(styles["achievement-diary"], props.isFetching && styles["is-fetching"])}
     >
-      {props.portrait.portrait.portraitUrl !== undefined && (
+      {props.portrait.portrait.portraitImage !== undefined && (
         <Portrait
-          url={props.portrait.portrait.portraitUrl}
+          url={props.portrait.portrait.portraitImage.url}
+          fallbackUrl={props.portrait.portrait.portraitImage.fallbackUrl}
           altText={props.portrait.portrait.altText}
           expression="default"
           motion={undefined}

@@ -4,6 +4,7 @@
 
 import { type ReactElement, useRef, useState } from "react"
 
+import { useReadableImage } from "../../../../../hooks/use-readable-image.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { TrashIcon, UploadIcon } from "../../../../ui/icon/icon.tsx"
@@ -35,6 +36,7 @@ export function ImageField(props: {
 }): ReactElement {
   const { field, disabled } = props
   const thumbnail = THUMBNAIL_CLASS[field.kind]
+  const preview = useReadableImage(field.image.kind === "absent" ? [] : [field.image.url])
   const [zoomed, setZoomed] = useState(false)
   // 消す前の確かめの吹き出し。開いているかと、開いた瞬間に測った口の行の位置を一緒に持つ。
   const actionsRef = useRef<HTMLDivElement>(null)
@@ -50,7 +52,7 @@ export function ImageField(props: {
       wrap="wrap"
       className=""
     >
-      {field.image.kind === "absent" ? (
+      {preview.src === undefined ? (
         <span className={styles[thumbnail.blank]} />
       ) : (
         <button
@@ -59,7 +61,12 @@ export function ImageField(props: {
           aria-label={`${field.subject}を拡大`}
           onClick={() => setZoomed(true)}
         >
-          <img className={styles[thumbnail.preview]} src={field.image.url} alt={field.subject} />
+          <img
+            className={styles[thumbnail.preview]}
+            src={preview.src}
+            alt={field.subject}
+            onError={preview.onError}
+          />
         </button>
       )}
       <VStack

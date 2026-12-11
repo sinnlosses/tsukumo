@@ -76,9 +76,10 @@ export function RightPage(props: {
           <BlankReview review={page.right.review} writerName={page.portraitName} />
         )}
         <div className={styles["diary-book-signature-portrait"]}>
-          {page.portrait.portraitUrl !== undefined && (
+          {page.portrait.portraitImage !== undefined && (
             <Portrait
-              url={page.portrait.portraitUrl}
+              url={page.portrait.portraitImage.url}
+              fallbackUrl={page.portrait.portraitImage.fallbackUrl}
               altText={page.portrait.altText}
               expression="default"
               motion={undefined}

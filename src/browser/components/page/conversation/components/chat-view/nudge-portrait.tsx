@@ -19,6 +19,7 @@ import { useId, type ReactElement } from "react"
 
 import type { Expression } from "../../../../../../shared/character-pack/expression.ts"
 import { FRAME_ERROR_REASON } from "../../../../../../shared/frame-error-reason.ts"
+import type { PortraitImage } from "../../../../../domain/portrait-appearance.ts"
 import { Portrait } from "../../../../frame/portrait.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import styles from "./chat-view.module.css"
@@ -31,7 +32,7 @@ import styles from "./chat-view.module.css"
 const NUDGE_HINT = "話しかけてもらう"
 
 export function NudgePortrait(props: {
-  readonly url: string
+  readonly image: PortraitImage
   readonly altText: string
   readonly expression: Expression
   readonly turnInProgress: boolean
@@ -51,7 +52,8 @@ export function NudgePortrait(props: {
       onClick={props.onNudge}
     >
       <Portrait
-        url={props.url}
+        url={props.image.url}
+        fallbackUrl={props.image.fallbackUrl}
         altText={props.altText}
         expression={props.expression}
         motion={props.turnInProgress ? "waiting" : "reading"}

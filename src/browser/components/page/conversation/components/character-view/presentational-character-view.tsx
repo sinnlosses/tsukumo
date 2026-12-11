@@ -20,7 +20,7 @@ const PRESS_TO_NEWEST = "（押すと、いまの一言へ戻る）"
 const PRESS_TO_PINNED = "（押すと、選んだ一言の出方をもう一度）"
 
 export function PresentationalCharacterView({
-  portraitUrl,
+  portraitImage,
   altText,
   expression,
   motion,
@@ -45,12 +45,13 @@ export function PresentationalCharacterView({
     onPress: onPortraitPress,
   }
   const failShade =
-    portraitUrl !== undefined && manpu.kind === "shown" && manpu.manpu === "shock" ? (
-      <FailShade key={manpu.at} url={portraitUrl} />
+    portraitImage !== undefined && manpu.kind === "shown" && manpu.manpu === "shock" ? (
+      <FailShade key={manpu.at} url={portraitImage.url} />
     ) : undefined
-  const stagePortrait = portraitUrl !== undefined && (
+  const stagePortrait = portraitImage !== undefined && (
     <Portrait
-      url={portraitUrl}
+      url={portraitImage.url}
+      fallbackUrl={portraitImage.fallbackUrl}
       {...portraitProps}
       listening={listeningPose}
       overlay={failShade}
@@ -68,7 +69,7 @@ export function PresentationalCharacterView({
       className={styles["character-region"]}
     >
       <PhoneBalloon
-        portraitUrl={portraitUrl}
+        portraitImage={portraitImage}
         altText={altText}
         expression={expression}
         motion={motion}
@@ -90,7 +91,7 @@ export function PresentationalCharacterView({
         >
           {stagePortrait}
         </HStack>
-        {(portraitUrl !== undefined || face.url !== undefined) && manpu.kind === "shown" && (
+        {(portraitImage !== undefined || face.url !== undefined) && manpu.kind === "shown" && (
           <Manpu
             key={manpu.at}
             manpu={manpu.manpu}
@@ -101,7 +102,7 @@ export function PresentationalCharacterView({
           />
         )}
       </div>
-      <ItemSeats seats={seats} portraitShown={portraitUrl !== undefined} />
+      <ItemSeats seats={seats} portraitShown={portraitImage !== undefined} />
     </VStack>
   )
 }

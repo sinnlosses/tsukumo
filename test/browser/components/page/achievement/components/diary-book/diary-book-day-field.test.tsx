@@ -65,7 +65,7 @@ const FIELD_PAGE: ReadyPage = {
     ],
   },
   portraitName: "架空の名前",
-  portrait: { portraitUrl: undefined, altText: "架空の名前" },
+  portrait: { altText: "架空の名前" },
   focusedTaskId: "架空-2",
 }
 

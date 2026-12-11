@@ -6,9 +6,15 @@ import type { Expression } from "../../shared/character-pack/expression.ts"
 /** character.json に `name` が無い・定義自体が無いときの、キャラクターの既定の呼び名。 */
 export const DEFAULT_CHARACTER_NAME = "キャラクター"
 
+export type PortraitImage = {
+  readonly url: string
+  /** `url` が読めないときに出す `default` の立ち絵（`url` と同じこともある）。 */
+  readonly fallbackUrl: string
+}
+
 export type PortraitAppearance = {
-  /** 立ち絵の素材 URL。character が届いていなければ undefined（吹き出しだけで成立させる）。 */
-  readonly portraitUrl?: string
+  /** 立ち絵の素材。character が届いていなければ undefined（吹き出しだけで成立させる）。 */
+  readonly portraitImage?: PortraitImage
   readonly altText: string
 }
 
@@ -19,8 +25,12 @@ export function portraitAppearance(
   character: CharacterInfo | undefined,
   expression: Expression,
 ): PortraitAppearance {
+  const portraits = character?.portraits
   return {
-    portraitUrl: character?.portraits?.[expression],
+    portraitImage:
+      portraits === undefined
+        ? undefined
+        : { url: portraits[expression], fallbackUrl: portraits.default },
     altText: `${character?.name ?? DEFAULT_CHARACTER_NAME}（${expressionRoleName(expression)}）`,
   }
 }

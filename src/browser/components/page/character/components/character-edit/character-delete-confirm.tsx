@@ -7,6 +7,7 @@
 
 import { useState, type ReactElement } from "react"
 
+import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Dialog } from "../../../../ui/dialog/dialog.tsx"
 import { Field } from "../../../../ui/field/field.tsx"
@@ -30,6 +31,7 @@ export function CharacterDeleteConfirm(props: CharacterDeleteConfirmProps): Reac
   const { band } = props
   const [typedId, setTypedId] = useState("")
   const canSubmit = typedId === band.pack
+  const faceBlank = <span className={styles["character-delete-portrait-blank"]} />
 
   return (
     <Dialog
@@ -51,9 +53,14 @@ export function CharacterDeleteConfirm(props: CharacterDeleteConfirmProps): Reac
       >
         <div className={styles["character-delete-head"]}>
           {band.face.kind === "shown" ? (
-            <img className={styles["character-delete-portrait"]} src={band.face.url} alt="" />
+            <CharacterFace
+              url={band.face.url}
+              alt=""
+              className={styles["character-delete-portrait"]}
+              blank={faceBlank}
+            />
           ) : (
-            <span className={styles["character-delete-portrait-blank"]} />
+            faceBlank
           )}
           <Heading level={2} tone="inherit" weight="bold" className="">
             {band.dialogHeading}
