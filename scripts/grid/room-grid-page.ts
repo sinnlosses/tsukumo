@@ -101,6 +101,7 @@ ${controllerHighlightCss(rooms)}
   .room-status[data-status="awaiting-answer"] { border-color: #e0a63a; background: #e0a63a; color: #1c1c1c; font-weight: bold; }
   .room-focus { display: none; }
   .room-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .room-place { margin-left: 10px; color: #aaa; font-weight: normal; }
   .room-action { flex: none; padding: 2px 10px; border: 1px solid #777; border-radius: 999px; font-size: 12px; cursor: pointer; }
   .room-action:hover { background: #444; }
   .room-close { display: none; }
@@ -110,6 +111,7 @@ ${controllerHighlightCss(rooms)}
   body.is-controller-moved { padding-top: 12px; }
   body.is-controller-moved .room:has(> .room-focus:checked) { padding-top: 0; }
   .room:has(> .room-focus:checked) .room-expand { display: none; }
+  .room:has(> .room-focus:checked) .room-title { visibility: hidden; }
   .room:has(> .room-focus:checked) .room-close { display: inline; }
   .room:has(> .room-focus:checked) .room-frame { flex: 1; aspect-ratio: auto; }
   .room:has(> .room-focus:checked) iframe { width: 100%; height: 100%; scale: none; }
@@ -123,7 +125,7 @@ ${controllerHighlightCss(rooms)}
 <nav class="grid-controller" aria-label="部屋の切り替え">
 <span class="grid-grip" title="ドラッグで動かす" aria-hidden="true">⠿</span>
 <label class="grid-pad" for="${ROOM_FOCUS_NONE_ID}" title="格子に戻る（⌥ を2度押し・⌃⌥0）">格子</label>
-${rooms.map((room, index) => `<label class="grid-pad" for="${roomFocusId(room)}" title="${escapeHtml(`${roomHeading(room)}（${index < 9 ? `格子で ${String(index + 1)}・⌃⌥${String(index + 1)}` : "キーなし"}。枠が破線の部屋は中継を持たない古い tsukumo で、中で打ったキーは格子に届かない）`)}">${String(index + 1)}</label>`).join("\n")}
+${rooms.map((room, index) => `<label class="grid-pad" for="${roomFocusId(room)}" title="${escapeHtml(`${roomDetail(room)}（${index < 9 ? `格子で ${String(index + 1)}・⌃⌥${String(index + 1)}` : "キーなし"}。枠が破線の部屋は中継を持たない古い tsukumo で、中で打ったキーは格子に届かない）`)}">${String(index + 1)}</label>`).join("\n")}
 <span class="grid-hint">番号で拡大・<kbd>⌥⌥</kbd>で格子と往復</span>
 <a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a>
 </nav>
@@ -350,12 +352,17 @@ ${cells}
 `
 }
 
-/** 部屋1つぶんの `<section>`。見出しに番号・状態の語（届くまで隠す）と、部屋の名前・作業ツリー名・ブランチ・ポートを出す。 */
+/**
+ * 部屋1つぶんの `<section>`。見出しに番号・状態の語（届くまで隠す）と、部屋の名前・作業ツリー名を出す。
+ * ブランチは作業ツリー名と違うときだけ出し、ポートは title にだけ載せる。
+ */
 function roomCellHtml(room: Room, number: number): string {
   const focusId = roomFocusId(room)
+  const place = roomPlace(room)
+  const placeHtml = place === "" ? "" : `<span class="room-place">${escapeHtml(place)}</span>`
   return `<section class="room">
 <input class="room-focus" type="radio" name="room-focus" id="${focusId}" autocomplete="off">
-<h2><span class="room-number">${String(number)}</span><span class="room-status" hidden></span><label class="room-title" for="${focusId}">${escapeHtml(roomHeading(room))}</label><label class="room-action room-expand" for="${focusId}">拡大</label><label class="room-action room-close" for="${ROOM_FOCUS_NONE_ID}">格子に戻る</label></h2>
+<h2><span class="room-number">${String(number)}</span><span class="room-status" hidden></span><label class="room-title" for="${focusId}" title="${escapeHtml(roomDetail(room))}"><span class="room-name">${escapeHtml(room.name)}</span>${placeHtml}</label><label class="room-action room-expand" for="${focusId}">拡大</label><label class="room-action room-close" for="${ROOM_FOCUS_NONE_ID}">格子に戻る</label></h2>
 <div class="room-frame"><iframe src="${escapeHtml(room.url)}"></iframe></div>
 </section>`
 }
@@ -364,10 +371,17 @@ function roomFocusId(room: Room): string {
   return `room-focus-${String(room.port)}`
 }
 
-function roomHeading(room: Room): string {
+/** 部屋の名前・作業ツリー名・ブランチ・ポートを全部並べた語。title に載せる。 */
+function roomDetail(room: Room): string {
   return [room.name, room.worktree, room.branch, String(room.port)]
     .filter((part): part is string => part !== undefined)
     .join(" ・ ")
+}
+
+/** 見出しで部屋の名前に添える作業ツリー名。ブランチは作業ツリー名と違うときだけ続ける。 */
+function roomPlace(room: Room): string {
+  const branch = room.branch === room.worktree ? undefined : room.branch
+  return [room.worktree, branch].filter((part): part is string => part !== undefined).join(" ・ ")
 }
 
 /** いま選ばれている側（格子か、広げた部屋）のコントローラーの札を塗る CSS。 */

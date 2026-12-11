@@ -38,6 +38,21 @@ describe("buildRoomGridHtml", () => {
     expect(html).toContain("空色の間")
   })
 
+  test("見出しは部屋の名前と作業ツリー名で、作業ツリー名と同じブランチとポートは title にだけ載る", () => {
+    const html = buildRoomGridHtml([room()], PAGE)
+    const title = /<label class="room-title"[^>]*title="([^"]*)"[^>]*>(.*?)<\/label>/.exec(html)
+
+    expect(title?.[1]).toBe("空色の間 ・ tsukumo-6 ・ tsukumo-6 ・ 7327")
+    expect(title?.[2]).toBe(
+      `<span class="room-name">空色の間</span><span class="room-place">tsukumo-6</span>`,
+    )
+  })
+
+  test("ブランチが作業ツリー名と違えば見出しに続ける", () => {
+    const html = buildRoomGridHtml([room({ branch: "feature-x" })], PAGE)
+    expect(html).toContain(`<span class="room-place">tsukumo-6 ・ feature-x</span>`)
+  })
+
   test("iframe の src に部屋の URL（トークン込み）を載せる", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     expect(html).toContain(`src="http://127.0.0.1:7327/?t=${FAKE_TOKEN_A}"`)
@@ -87,7 +102,7 @@ describe("buildRoomGridHtml", () => {
       ["room-focus-7328", "2"],
     ])
     expect(html).toContain(
-      `<span class="room-number">2</span><span class="room-status" hidden></span><label class="room-title" for="room-focus-7328">`,
+      `<span class="room-number">2</span><span class="room-status" hidden></span><label class="room-title" for="room-focus-7328" `,
     )
   })
 
