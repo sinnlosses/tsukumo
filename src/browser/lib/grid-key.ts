@@ -1,4 +1,4 @@
-// tsukumo-grid の格子が受けるキー（⌃⌥ と数字、⌥ の2度押し）の読み取りと、部屋から格子へ渡すメッセージの形と送り口。
+// tsukumo-grid の格子が受けるキー（⌃⌥ と数字、⌥ の2度押し）の読み取りと、部屋から格子へ渡すメッセージの形と送り口、格子から部屋への知らせの読み口。
 // 部屋は格子と別オリジンの iframe なので、部屋で打ったキーは格子の document に届かない。
 // 部屋の側が読んで `postMessage` で格子へ渡し、格子は自分の document で打たれたものと同じに扱う。
 // ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
@@ -18,6 +18,9 @@ export const GRID_TOGGLE_MESSAGE_KIND = "tsukumo-grid-toggle"
 
 /** 部屋が状態の語を格子へ渡すメッセージの `kind`。格子はマスの頭と番号の札に出す。 */
 export const GRID_ROOM_STATUS_MESSAGE_KIND = "tsukumo-grid-room-status"
+
+/** 格子が部屋を広げてフォーカスを移したことを、その部屋へ知らせるメッセージの `kind`。部屋は入力欄へフォーカスを渡す。 */
+export const GRID_ROOM_EXPANDED_MESSAGE_KIND = "tsukumo-grid-room-expanded"
 
 /** 2度押しとみなす、1回目と2回目の ⌥ の keydown の間隔の上限（ミリ秒）。 */
 export const OPTION_DOUBLE_TAP_MS = 400
@@ -41,6 +44,20 @@ export function toGrid(message: GridRoomMessage): void {
     return
   }
   window.parent.postMessage(message, "*")
+}
+
+/** 格子に埋め込まれた部屋が、親の窓（格子）から `GRID_ROOM_EXPANDED_MESSAGE_KIND` の知らせを受けたか。 */
+export function isRoomExpandedMessage(event: Pick<MessageEvent, "source" | "data">): boolean {
+  if (window.parent === window || event.source !== window.parent) {
+    return false
+  }
+  const data: unknown = event.data
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "kind" in data &&
+    data.kind === GRID_ROOM_EXPANDED_MESSAGE_KIND
+  )
 }
 
 export type GridKeyEvent = {

@@ -7,6 +7,7 @@ import { type Room, roomGridLeavePath, roomGridPath } from "../../../scripts/gri
 import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
+  GRID_ROOM_EXPANDED_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
   GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
@@ -70,6 +71,7 @@ describe("buildRoomGridHtml", () => {
     expect(scripts[0]).toContain(JSON.stringify(GRID_KEY_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_TOGGLE_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND))
+    expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_EXPANDED_MESSAGE_KIND))
   })
 
   test("部屋に並びの順の番号を振り、コントローラーに格子と番号の札を並べる", () => {

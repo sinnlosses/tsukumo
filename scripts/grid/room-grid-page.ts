@@ -3,6 +3,7 @@
 import { ROOM_STATUS_MARKS } from "../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
+  GRID_ROOM_EXPANDED_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
   GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
@@ -42,7 +43,8 @@ const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly Room
  * ⌥ の2度押し（`readOptionDoubleTap`）は格子と直前に広げた部屋（無ければ 1 番）を行き来する。
  * 格子を出しているあいだは修飾キーなしの 1〜9 でも広げる。そのため格子に戻すときはフォーカスを格子のページへ移す。
  * 部屋の中で打ったキーは部屋の側が `GRID_KEY_MESSAGE_KIND`・`GRID_TOGGLE_MESSAGE_KIND` のメッセージで渡してくるので、
- * 送り主が自分の iframe のものだけを受ける。広げた部屋へはフォーカスを移し、そのまま打てるようにする。
+ * 送り主が自分の iframe のものだけを受ける。
+ * 広げた部屋へは、キーでもラベルでもフォーカスを移して `GRID_ROOM_EXPANDED_MESSAGE_KIND` を送り、入力欄でそのまま打てるようにする。
  * ただし `GRID_ROOM_READY_MESSAGE_KIND` を送ってこない部屋（中継を持たない古い tsukumo）へは移さず、
  * 格子のページに残す。その札は枠を破線にする。
  * 部屋が `GRID_ROOM_STATUS_MESSAGE_KIND` で渡す状態の語は、マスの頭の番号の後ろに語、番号の札に記号（`ROOM_STATUS_MARKS`）で出す。
@@ -128,6 +130,7 @@ ${cells}
   const toggleMessageKind = ${JSON.stringify(GRID_TOGGLE_MESSAGE_KIND)};
   const roomReadyMessageKind = ${JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND)};
   const roomStatusMessageKind = ${JSON.stringify(GRID_ROOM_STATUS_MESSAGE_KIND)};
+  const roomExpandedMessageKind = ${JSON.stringify(GRID_ROOM_EXPANDED_MESSAGE_KIND)};
   const roomStatusMarks = ${JSON.stringify(ROOM_STATUS_MARKS)};
   const openRoomStatuses = new Set(${JSON.stringify(OPEN_ROOM_STATUSES)});
   const endedRoomStatuses = new Set(${JSON.stringify(ENDED_ROOM_STATUSES)});
@@ -191,11 +194,15 @@ ${cells}
       return;
     }
     focus.checked = true;
-    lastDigit = digit;
-    acknowledgeRoom(digit - 1);
-    const frame = frames[digit - 1];
+    enterRoom(digit - 1);
+  }
+  function enterRoom(index) {
+    lastDigit = index + 1;
+    acknowledgeRoom(index);
+    const frame = frames[index];
     if (readyFrames.has(frame)) {
       frame.focus();
+      frame.contentWindow.postMessage({ kind: roomExpandedMessageKind }, new URL(frame.src).origin);
     } else {
       keepFocusOnGrid();
     }
@@ -208,10 +215,7 @@ ${cells}
     }
   }
   roomFocuses.forEach((focus, index) => {
-    focus.addEventListener("change", () => {
-      lastDigit = index + 1;
-      acknowledgeRoom(index);
-    });
+    focus.addEventListener("change", () => enterRoom(index));
   });
   let lastOptionTapAt;
   addEventListener("keydown", (event) => {

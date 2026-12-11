@@ -1,12 +1,14 @@
 // 入力欄へフォーカスを入れる時機と、Esc でメインビューへ移す条件。
-// やり取りが閉じているときにマウントされたとき・閉じたとき（会話の画面へ戻ったときも同じ）と、スキップリンクが押されたとき。
+// やり取りが閉じているときにマウントされたとき・閉じたとき（会話の画面へ戻ったときも同じ）と、スキップリンクが押されたとき、格子で部屋が広げられたとき。
 // 狭い画面（760px 以下）は、開いただけでキーボードと吹き出しの畳みを起こさないよう、前の2つでは入れない。
 
 import type { RefObject } from "react"
 
 import { isExchangeClosed } from "../../../../../../../shared/session/conversation-moment.ts"
+import { useEventListener } from "../../../../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../../../../hooks/use-external-sync.ts"
 import { isPhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
+import { isRoomExpandedMessage } from "../../../../../../lib/grid-key.ts"
 import { isOverlayOpen } from "../../../../../../lib/open-overlay.ts"
 import { useComposerFocus } from "../../../../../../stores/composer-focus.ts"
 import { useSession } from "../../../../../../stores/session.ts"
@@ -28,6 +30,12 @@ export function useComposerFocusTiming(surfaceRef: RefObject<ComposerSurface | n
       surfaceRef.current?.focus()
     }
   }, [signal, surfaceRef])
+
+  useEventListener(window, "message", (event) => {
+    if (isRoomExpandedMessage(event) && !isOverlayOpen()) {
+      surfaceRef.current?.focus()
+    }
+  })
 }
 
 /**

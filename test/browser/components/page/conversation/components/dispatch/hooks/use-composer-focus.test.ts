@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { ComposerSurface } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/domain/composer-surface.ts"
 import { useComposerFocusTiming } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/hooks/use-composer-focus.ts"
+import { GRID_ROOM_EXPANDED_MESSAGE_KIND } from "../../../../../../../../src/browser/lib/grid-key.ts"
 import { acquireOverlay } from "../../../../../../../../src/browser/lib/open-overlay.ts"
 import {
   INITIAL_SESSION_STATE,
@@ -105,6 +106,34 @@ describe("useComposerFocusTiming（格子の枠の中）", () => {
     close()
 
     expect(focusedCount()).toBe(1)
+  })
+})
+
+describe("useComposerFocusTiming（格子で部屋が広げられたとき）", () => {
+  function receive(source: Window): void {
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", { source, data: { kind: GRID_ROOM_EXPANDED_MESSAGE_KIND } }),
+      )
+    })
+  }
+
+  it("親の窓から広げた知らせが届いたら、入力欄へ入れる", () => {
+    embedInGrid()
+    const focusedCount = renderAt(RUNNING)
+
+    receive(window.parent)
+
+    expect(focusedCount()).toBe(1)
+  })
+
+  it("親の窓以外から同じ形の知らせが届いても、入力欄へ移さない", () => {
+    embedInGrid()
+    const focusedCount = renderAt(RUNNING)
+
+    receive(window)
+
+    expect(focusedCount()).toBe(0)
   })
 })
 
