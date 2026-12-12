@@ -3,6 +3,8 @@
 
 import process from "node:process"
 
+import { createServerClock } from "./server/adapter/local-time.ts"
+import { sweepHomeTempFiles } from "./server/adapter/tsukumo-home.ts"
 import type { Config } from "./server/core/config.ts"
 import { assembleStartup, startViewAndSession } from "./wiring/startup-assembly.ts"
 import { checkStartupPrerequisites } from "./wiring/startup-prerequisite.ts"
@@ -26,6 +28,8 @@ export async function run(config: Config, launch: LaunchOptions): Promise<number
     return 1
   }
   const { prerequisites } = checked
+
+  sweepHomeTempFiles(createServerClock()())
 
   const assembly = assembleStartup(config, launch.cwd, prerequisites)
 

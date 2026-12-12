@@ -1,6 +1,7 @@
 // 作業ディレクトリのリポジトリの配線。タスク一覧の見張りと、一覧が届くたびに札を作り直す推薦役を選ぶ。
 
 import { queryStructured } from "../server/adapter/sdk-structured-query.ts"
+import { homeShortenedPath, tsukumoHomePath } from "../server/adapter/tsukumo-home.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import {
   readRecommendationCache,
@@ -103,6 +104,7 @@ export function wireRepository(
           ),
       ),
       projectName: () => projectNameOf(context.cwd),
+      stateFilePath: () => homeShortenedPath(tsukumoHomePath("rememberedDefault")),
     },
     manager: {
       changeCountGit: changeCountGitOfContext(context),

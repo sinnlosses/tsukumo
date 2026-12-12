@@ -25,7 +25,7 @@ export type Face = {
   readonly label: string
   /** ナビで並べる群。値がだれに効くか（`you` は利用者のホーム、`repository` はリポジトリの設定ファイル）。 */
   readonly group: ScreenNavSettingsStoreProps["group"]
-  /** 値の保存先（実物の持ち先）。 */
+  /** 値の保存先（実物の持ち先）。`state-file` はサーバが実際のホームから答える。 */
   readonly store: string
   readonly icon: ComponentType<{ readonly size: number; readonly strokeWidth: number }>
 } & (
@@ -43,7 +43,8 @@ export type Face = {
     }
 )
 
-const STATE_JSON = "~/.tsukumo/state.json"
+/** `Face.store` に置くと、設定の保存先（`state.json`）の実際の場所を出す。 */
+export const STATE_FILE = "state-file"
 
 /** ナビの群の並びと見出し。`aside` は見出しの右の語で、`repository` の分はリポジトリの名前が読めたときにダイアログが足す。 */
 export const FACE_GROUPS = [
@@ -61,7 +62,7 @@ export const FACES = [
     label: SETTING_FACE_LABEL.look,
     icon: Palette,
     group: "you",
-    store: STATE_JSON,
+    store: STATE_FILE,
     Body: ScreenNavSettingsLookFace,
     foot: "reset",
   },
@@ -70,7 +71,7 @@ export const FACES = [
     label: SETTING_FACE_LABEL["session-default"],
     icon: SlidersHorizontal,
     group: "you",
-    store: STATE_JSON,
+    store: STATE_FILE,
     Body: ScreenNavSettingsSessionDefaultFace,
     foot: "reset",
   },
@@ -79,7 +80,7 @@ export const FACES = [
     label: SETTING_FACE_LABEL.reveal,
     icon: Sparkles,
     group: "you",
-    store: STATE_JSON,
+    store: STATE_FILE,
     Body: ScreenNavSettingsRevealFace,
     foot: "reset",
   },
@@ -88,7 +89,7 @@ export const FACES = [
     label: SETTING_FACE_LABEL["launch-skill"],
     icon: Play,
     group: "you",
-    store: STATE_JSON,
+    store: STATE_FILE,
     Body: ScreenNavSettingsLaunchSkillFace,
     foot: "reset",
   },

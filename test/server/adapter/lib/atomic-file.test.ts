@@ -1,9 +1,26 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { writeFileAtomic } from "../../../../src/server/adapter/lib/atomic-file.ts"
+import {
+  sweepStaleTempFiles,
+  writeFileAtomic,
+} from "../../../../src/server/adapter/lib/atomic-file.ts"
+
+const TWO_MINUTES_MS = 120_000
+
+function nowMs(): number {
+  return Temporal.Now.instant().epochMilliseconds
+}
 import { useTempDir } from "../../../fixture/temp-dir.ts"
 
 const dir = useTempDir("atomic-file")
@@ -32,9 +49,54 @@ describe("writeFileAtomic", () => {
     expect(readFileSync(join(path, "inner.txt"), "utf8")).toBe("元の中身")
   })
 
+  it("書き込み先が symlink なら symlink を残してリンク先を置き換える", () => {
+    const real = join(dir(), "real.json")
+    const link = join(dir(), "link.json")
+    writeFileSync(real, "古い中身")
+    symlinkSync(real, link)
+    writeFileAtomic(link, "新しい中身")
+    expect(lstatSync(link).isSymbolicLink()).toBe(true)
+    expect(readFileSync(real, "utf8")).toBe("新しい中身")
+    expect(readdirSync(dir()).toSorted()).toEqual(["link.json", "real.json"])
+  })
+
   it("書けない場所では例外を投げる", () => {
     expect(() => writeFileAtomic(join(dir(), "no-such-dir", "value.json"), "中身")).toThrow(
       "ENOENT",
     )
+  })
+})
+
+describe("sweepStaleTempFiles", () => {
+  it("古い一時ファイルは消し、新しいものと本体は残す（下のディレクトリも見る）", () => {
+    const sub = join(dir(), "diary")
+    mkdirSync(sub)
+    const stale = join(sub, "value.json.0123456789ab.tmp")
+    const body = join(sub, "value.json")
+    writeFileSync(stale, "途中")
+    writeFileSync(body, "本体")
+    const fresh = join(dir(), "state.json.ba9876543210.tmp")
+    writeFileSync(fresh, "書き込み中")
+    const later = nowMs() + TWO_MINUTES_MS
+
+    sweepStaleTempFiles(dir(), later)
+    expect(existsSync(stale)).toBe(false)
+    expect(existsSync(body)).toBe(true)
+    expect(existsSync(fresh)).toBe(false)
+
+    writeFileSync(fresh, "書き込み中")
+    sweepStaleTempFiles(dir(), nowMs())
+    expect(existsSync(fresh)).toBe(true)
+  })
+
+  it("一時ファイルの形でない名前は古くても消さない", () => {
+    const other = join(dir(), "notes.tmp")
+    writeFileSync(other, "利用者のファイル")
+    sweepStaleTempFiles(dir(), nowMs() + TWO_MINUTES_MS)
+    expect(existsSync(other)).toBe(true)
+  })
+
+  it("無いディレクトリでは何もしない", () => {
+    expect(() => sweepStaleTempFiles(join(dir(), "none"), nowMs())).not.toThrow()
   })
 })

@@ -7,10 +7,11 @@
 // 読み取り箇所が2つを超えないことは検査が見張る。
 
 import { homedir } from "node:os"
-import { join, resolve } from "node:path"
+import { join, resolve, sep } from "node:path"
 import process from "node:process"
 
 import { ENV_NAMES } from "../core/config.ts"
+import { sweepStaleTempFiles } from "./lib/atomic-file.ts"
 
 const HOME_DIR_NAME = ".tsukumo"
 const CLAUDE_CONFIG_DIR_NAME = ".claude"
@@ -63,6 +64,19 @@ export type TsukumoHomePlace = keyof typeof TSUKUMO_HOME_PLACES
 /** 保存先のパス。`home` を渡すとそれを根にし、省くと {@link tsukumoHomeDir}。 */
 export function tsukumoHomePath(place: TsukumoHomePlace, home: string = tsukumoHomeDir()): string {
   return join(home, TSUKUMO_HOME_PLACES[place])
+}
+
+/** 保存先のパスを、利用者のホームの下なら `~` で縮めた表示にする。 */
+export function homeShortenedPath(path: string): string {
+  const userHome = userHomeDir()
+  return path === userHome || path.startsWith(`${userHome}${sep}`)
+    ? `~${path.slice(userHome.length)}`
+    : path
+}
+
+/** ホームの下に残った古い一時ファイルを消す（起動時に1回）。 */
+export function sweepHomeTempFiles(nowMs: number): void {
+  sweepStaleTempFiles(tsukumoHomeDir(), nowMs)
 }
 
 /** 利用者のホームディレクトリ（`~`）。`homedir()` を読むのはこのファイルだけ。 */

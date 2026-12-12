@@ -21,6 +21,8 @@ export type RepositoryProcedurePorts = {
   readonly readCodeBlockStart: (request: CodeBlockStartRequest) => Promise<CodeBlockStart>
   /** 作業ディレクトリの名前。 */
   readonly projectName: () => string
+  /** 設定の保存先の表示用のパス。 */
+  readonly stateFilePath: () => string
   /** タスク一覧を今すぐ1回読み直し、読み終えてから解決する。 */
   readonly refreshTasks: () => Promise<void>
 }
@@ -34,6 +36,7 @@ export function repositoryProcedure(ports: RepositoryProcedurePorts) {
       ports.readCodeBlockStart(input),
     ),
     projectName: procedure.projectName.handler(() => ports.projectName()),
+    stateFilePath: procedure.stateFilePath.handler(() => ports.stateFilePath()),
     refreshTasks: procedure.refreshTasks.handler(() => ports.refreshTasks()),
   })
 }

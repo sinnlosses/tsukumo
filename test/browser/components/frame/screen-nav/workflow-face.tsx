@@ -8,7 +8,7 @@ import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import {
   stubRpcFetch,
-  type rpcOutput,
+  rpcOutput,
   type RpcCall,
   type RpcFetchStub,
 } from "../../../rpc-fetch-stub.ts"
@@ -20,6 +20,8 @@ export const REPOSITORY = {
   worktreeName: "架空の作業ツリー",
   configPath: "/架空/作業ツリー/.tw/config.toml",
 }
+
+export const STATE_FILE_PATH = "/架空/ホーム/state.json"
 
 let rpcStub: RpcFetchStub | undefined
 
@@ -36,9 +38,16 @@ export function renderWorkflowFace(
 ): SentCommand[] {
   const sent: SentCommand[] = []
   // 帯はほかの手続き（作業ディレクトリの名前など）も引くので、この面の読み取りにだけ `read` を返す。
-  rpcStub = stubRpcFetch((call) =>
-    call.procedure === "workflowSetting/read" ? read() : { kind: "pending" },
-  )
+  rpcStub = stubRpcFetch((call) => {
+    switch (call.procedure) {
+      case "workflowSetting/read":
+        return read()
+      case "repository/stateFilePath":
+        return rpcOutput(STATE_FILE_PATH)
+      default:
+        return { kind: "pending" }
+    }
+  })
   putSession(INITIAL_SESSION_STATE, (command) => {
     sent.push(command)
     return onSet(command)

@@ -2,7 +2,13 @@ import { fireEvent, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { rpcOutput } from "../../../rpc-fetch-stub.ts"
-import { dialog, renderWorkflowFace, REPOSITORY, tearDownWorkflowFace } from "./workflow-face.tsx"
+import {
+  dialog,
+  renderWorkflowFace,
+  REPOSITORY,
+  STATE_FILE_PATH,
+  tearDownWorkflowFace,
+} from "./workflow-face.tsx"
 
 // 設定のダイアログの「あなた」と「このリポジトリ」の群分けと、各ページの範囲の札・保存先。
 
@@ -42,11 +48,13 @@ describe("設定のダイアログの範囲の群分け", () => {
     expect(await within(nav).findByText("架空の作業ツリー")).toBeInstanceOf(HTMLElement)
   })
 
-  it("どのページも面の名前の下に範囲の札と保存先を出し、ワークフローは読み込み中なら .tw/config.toml", () => {
+  it("どのページも面の名前の下に範囲の札と保存先を出し、ワークフローは読み込み中なら .tw/config.toml", async () => {
     renderWorkflowFace(() => ({ kind: "pending" }))
+    show("見た目")
+    await within(dialog()).findByText(STATE_FILE_PATH)
 
     for (const name of ["見た目", "新しいセッション", "演出", "タスクの実行"]) {
-      expect(show(name)).toContain(`${name}あなた保存先 ~/.tsukumo/state.json`)
+      expect(show(name)).toContain(`${name}あなた保存先 ${STATE_FILE_PATH}`)
     }
     expect(show("ワークフロー")).toContain("ワークフローこのリポジトリ保存先 .tw/config.toml")
   })

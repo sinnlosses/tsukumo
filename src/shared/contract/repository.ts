@@ -33,6 +33,8 @@ export const repositoryContract = {
   codeBlockStart: oc.input(codeBlockStartRequestSchema).output(codeBlockStartSchema),
   /** 作業ディレクトリの名前（末尾のディレクトリ名）。 */
   projectName: oc.output(z.string()),
+  /** 設定の保存先（`state.json`）の表示用のパス。利用者のホームの下なら `~` で縮めてある。 */
+  stateFilePath: oc.output(z.string()),
   /** タスク一覧を今すぐ1回読み直し、読み終えてから返る。一覧そのものは `tasks-changed` で届く。 */
   refreshTasks: oc.output(z.void()),
 }

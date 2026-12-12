@@ -21,12 +21,13 @@ import { Text } from "../../../ui/text/text.tsx"
 import { useCloseOnScreenChange } from "../hooks/use-close-on-screen-change.ts"
 import type { ScreenNavSettingsGearView } from "../hooks/use-screen-nav.ts"
 import { useSettings } from "../hooks/use-settings.ts"
+import { useStateFilePath } from "../hooks/use-state-file-path.ts"
 import { useWorkflowRepositoryName } from "../hooks/use-workflow-repository-name.ts"
 import { useWorkflowDraft } from "../hooks/workflow-draft-store.ts"
 import shellStyles from "../screen-nav.module.css"
 import styles from "./screen-nav-settings-dialog.module.css"
 import { ScreenNavSettingsFaceFrame } from "./screen-nav-settings-face-frame.tsx"
-import { FACES, FACE_GROUPS, type Face } from "./screen-nav-settings-face.tsx"
+import { FACES, FACE_GROUPS, STATE_FILE, type Face } from "./screen-nav-settings-face.tsx"
 import gearStyles from "./screen-nav-settings.module.css"
 import type { ScreenNavSettingsProps } from "./screen-nav-settings.tsx"
 
@@ -458,14 +459,19 @@ function SelectedFace(props: {
   readonly settings: ScreenNavSettingsProps["settings"]
 }): ReactElement {
   const { face, settings } = props
+  const stateFilePath = useStateFilePath()
+  const store = {
+    group: face.group,
+    store: face.store === STATE_FILE ? stateFilePath : face.store,
+  }
   if (face.foot === "own") {
-    return <face.Body title={face.label} store={{ group: face.group, store: face.store }} />
+    return <face.Body title={face.label} store={store} />
   }
   const reset = settings.pageReset[face.key]
   return (
     <ScreenNavSettingsFaceFrame
       title={face.label}
-      store={{ group: face.group, store: face.store }}
+      store={store}
       saveNotice={settings.saveNotice}
       foot={
         <Button

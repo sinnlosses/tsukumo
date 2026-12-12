@@ -46,6 +46,7 @@ export const EMPTY_RPC_PORTS = {
   readCodeBlockStart: () => Promise.resolve({ kind: "unknown" }),
   refreshTasks: () => Promise.resolve(),
   projectName: () => "架空のプロジェクト",
+  stateFilePath: () => "~/.tsukumo/state.json",
   readTokenUsageSummary: () => EMPTY_TOKEN_USAGE_SUMMARY,
   readContextUsage: () => Promise.resolve(UNAVAILABLE_CONTEXT_USAGE),
   readAutoMemoryDirectory: () => Promise.resolve({ kind: "missing" }),
