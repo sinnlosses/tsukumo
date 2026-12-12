@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>目標の分解と並行の実行 — 代替の形: 格子が統括する</title>
+<!--
+  今の tsukumo-grid の格子のページ（番号のパッド・マスの頭・状態の語）と同じ形に、目標のバーとマスの頭の「つぎ」だけを追加した見本。
+  マスは実物と同じく、部屋の画面を縮小して表示する（scene.html の lead・lane-run・lane-ask・lane-done）。
+  値・タスク・セリフはすべて架空。
+-->
+<style>
+  :root { color-scheme: dark; --amber: #e0a63a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { position: relative; width: 1400px; height: 900px; overflow: hidden; background: #1c1c1c; color: #eee; font: 12px/1.5 -apple-system, "Hiragino Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  svg.i { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .bar { position: absolute; top: 8px; left: 12px; right: 12px; display: flex; justify-content: center; gap: 10px; }
+  .grid-controller, .goal { display: flex; align-items: center; gap: 6px; height: 34px; padding: 4px 6px 4px 8px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 92%); box-shadow: 0 4px 16px rgb(0 0 0 / 45%); white-space: nowrap; }
+  .grid-pad { display: inline-flex; align-items: center; gap: 4px; min-width: 24px; padding: 3px 8px; border: 1px solid #666; border-radius: 999px; justify-content: center; font-variant-numeric: tabular-nums; }
+  .grid-pad.on { background: #e8e8e8; border-color: #e8e8e8; color: #1c1c1c; }
+  .grid-pad[data-status="awaiting-answer"] { border-color: var(--amber); }
+  .dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
+  .grid-hint { color: #aaa; }
+  .grid-hint kbd { font-family: inherit; }
+  .reload, .goal-btn { padding: 3px 12px; border: 1px solid #777; border-radius: 999px; background: rgb(40 40 40); }
+
+  /* 追加する部分: 目標のバー（件数・答え待ちの順送り・使用量・停止） */
+  .goal { gap: 10px; padding: 4px 6px 4px 14px; border-color: #8a8a8a; }
+  .goal-k { color: #aaa; }
+  .goal b { font-weight: 600; }
+  .goal-track { display: flex; gap: 3px; width: 92px; height: 4px; }
+  .goal-track i { flex: 1; border-radius: 2px; background: #555; }
+  .goal-track i.done { background: #e8e8e8; }
+  .goal-track i.run { background: linear-gradient(90deg, #e8e8e8 65%, #555 65%); }
+  .goal-track i.ask { background: var(--amber); }
+  .goal .sep { width: 1px; height: 14px; background: #666; }
+  .goal-ask { display: inline-flex; align-items: center; gap: 6px; color: var(--amber); font-weight: 600; }
+  .goal-btn.go { border-color: var(--amber); }
+  .goal .quiet { color: #aaa; }
+
+  .room-grid { position: absolute; top: 54px; left: 103px; display: grid; grid-template-columns: repeat(2, 591px); gap: 12px; }
+  .room { display: flex; flex-direction: column; border: 1px solid #555; min-width: 0; }
+  .room h2 { display: flex; gap: 8px; align-items: center; height: 33px; margin: 0; padding: 0 8px; font-size: 14px; background: #333; white-space: nowrap; }
+  .room-number { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #555; text-align: center; font-variant-numeric: tabular-nums; }
+  .room-status { flex: none; padding: 0 8px; border: 1px solid #888; border-radius: 999px; font-size: 12px; font-weight: normal; }
+  .room-status[data-status="awaiting-answer"] { border-color: var(--amber); background: var(--amber); color: #1c1c1c; font-weight: bold; }
+  .room-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .room-place { margin-left: 10px; color: #aaa; font-weight: normal; }
+  .room-next { flex: none; color: #aaa; font-size: 12px; font-weight: normal; }
+  .room-action { flex: none; padding: 2px 10px; border: 1px solid #777; border-radius: 999px; font-size: 12px; font-weight: normal; }
+  .room-frame { width: 589px; height: 379px; overflow: hidden; }
+  .room iframe { display: block; width: 1400px; height: 900px; border: 0; transform-origin: 0 0; scale: 0.4208; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol></defs>
+</svg>
+
+<div class="bar" data-region="main">
+  <nav class="grid-controller" aria-label="部屋の切り替え">
+    <span class="grid-pad on">格子</span>
+    <span class="grid-pad">1</span>
+    <span class="grid-pad">2</span>
+    <span class="grid-pad" data-status="awaiting-answer">3<i class="dot"></i></span>
+    <span class="grid-pad">4<svg class="i" aria-hidden="true"><use href="#i-check"/></svg></span>
+    <span class="grid-hint">番号で拡大・<kbd>⌥⌥</kbd>で格子と往復</span>
+    <span class="reload">再読み込み</span>
+  </nav>
+  <section class="goal" aria-label="目標">
+    <span class="goal-k">目標</span>
+    <b>検索の改善（架空）</b>
+    <span class="goal-track" aria-hidden="true"><i class="run"></i><i class="done"></i><i class="done"></i><i class="ask"></i><i></i></span>
+    <span class="num">2/5 完了</span>
+    <span class="sep"></span>
+    <span class="goal-ask"><i class="dot"></i>答え待ち 1 件</span>
+    <button class="goal-btn go" type="button">3 へ移動</button>
+    <span class="sep"></span>
+    <span class="quiet">使用量 5h</span><span class="num">55%</span>
+    <button class="goal-btn" type="button">停止</button>
+  </section>
+</div>
+
+<div class="room-grid">
+  <section class="room">
+    <h2><span class="room-number">1</span><span class="room-title">統括<span class="room-place">tsukumo ・ 依頼と分解</span></span><span class="room-action">拡大</span></h2>
+    <div class="room-frame"><iframe src="scene.html?scene=lead" title="部屋 1 の画面" tabindex="-1"></iframe></div>
+  </section>
+  <section class="room">
+    <h2><span class="room-number">2</span><span class="room-status">作業中</span><span class="room-title">T-331 検索の索引を再構築する<span class="room-place">t-331</span></span><span class="room-next">つぎ T-333</span><span class="room-action">拡大</span></h2>
+    <div class="room-frame"><iframe src="scene.html?scene=lane-run" title="部屋 2 の画面" tabindex="-1"></iframe></div>
+  </section>
+  <section class="room">
+    <h2><span class="room-number">3</span><span class="room-status" data-status="awaiting-answer">答え待ち</span><span class="room-title">T-334 検索の履歴を表示する<span class="room-place">t-334</span></span><span class="room-action">拡大</span></h2>
+    <div class="room-frame"><iframe src="scene.html?scene=lane-ask" title="部屋 3 の画面" tabindex="-1"></iframe></div>
+  </section>
+  <section class="room">
+    <h2><span class="room-number">4</span><span class="room-status">完了</span><span class="room-title">T-336 結果の並び順を調整する<span class="room-place">t-336</span></span><span class="room-next">空き</span><span class="room-action">拡大</span></h2>
+    <div class="room-frame"><iframe src="scene.html?scene=lane-done" title="部屋 4 の画面" tabindex="-1"></iframe></div>
+  </section>
+</div>
+</body>
+</html>

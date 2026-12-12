@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>目標の分解と並行の実行 — 再設計の要否と画面の見本（2026-12-12）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 14px; max-width: 1780px; }
+  .row.one { grid-template-columns: minmax(560px, 1180px); }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; }
+  code { font-size: 12.5px; }
+  b.rec { color: #f0c58a; font-weight: 600; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1400px; }
+  caption { margin-bottom: 4px; font-size: 12.5px; color: #9a95a0; text-align: left; }
+  th, td { padding: 5px 16px 5px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; white-space: nowrap; }
+  td.verdict { white-space: nowrap; color: #ece9ef; }
+</style>
+</head>
+<body>
+<h1>目標の分解と並行の実行を tsukumo が担当するとしたら — 再設計の要否と画面の見本</h1>
+<p><b class="rec">採否は未決（2026-12-12 の提案）。</b>「依頼 → 目標の分解 → 並行の実行」を tsukumo の中で完結させる場合に、再設計が必要な範囲と、画面の形を見本で示す。</p>
+<p>背景は今の画面を疑似セッションで撮影した画（1400×900）で、メインビュー・やり取りの一覧・サイドバーの中身だけを HTML で描画した。タスク・数値・セリフはすべて架空。場面は <a href="scene.html?scene=plan">scene.html?scene=plan|run|board|ask|result|stream</a>、格子の形は <a href="grid.html">grid.html</a>。</p>
+
+<section><h2>結論<small>本体の再設計は不要。追加するのは、並行の実行の仕組みと、進行の表示の単位</small></h2>
+  <ul>
+    <li>依頼・分解・質問・結果の部品は、今の画面のものをそのまま使用できる。分解は <code>/plan-tasks</code> と Beads の依存、表示はレポートの TaskGraph が担当している</li>
+    <li>不足しているのは並行の実行だけ。本体（画面とサーバ）の構造は変更せず、タスク運用の道具（tw）とワークフローの台本を拡張すれば実現できる（下の「形1」）</li>
+    <li>画面は、今の1タスクの文法を目標の単位へ1段持ち上げる。フェーズだった単位がタスクになり、「手順」の図にタスクの行が加わる</li>
+    <li>セッションの複数化（統括の部屋が作業の部屋を起動する形）まで進む場合だけ、要件 2.2 と <code>SessionManager</code> の再設計が必要になる</li>
+  </ul></section>
+
+<section><h2>再設計の要否<small>層ごとの、今の作りと判定</small></h2>
+  <table>
+    <tr><th>層</th><th>今の作り</th><th>判定</th><th>追加・変更する内容</th></tr>
+    <tr><td>依頼</td><td>入力欄から、1回の依頼として送信する</td><td class="verdict">変更なし</td><td>—</td></tr>
+    <tr><td>目標の分解</td><td><code>/plan-tasks</code> が Beads へ登録し、依存を記録する。レポートの TaskGraph が依存を描画する</td><td class="verdict">変更なし</td><td>分解のレポートへ、並行の組（レーン）・見込み・使用量の予測・進め方のお願いを追加する</td></tr>
+    <tr><td>並行の実行</td><td>未実装。<code>/loop /next-task</code> は1件ずつ順に実行し、着手の登録（<code>tw claim</code>）は作業ツリー1つにつき1件</td><td class="verdict">追加（本体の外）</td><td>tw に、同じリポジトリのタスクへ作業ツリーを用意して合流する仕組みを追加する（別リポジトリ向けは実装済み）。タスクを依存の順に並行で実行する台本を追加する</td></tr>
+    <tr><td>進行の表示</td><td>ピル（ADR 0070）・「手順」の図（ADR 0081）・中間レポート。単位は1タスクの中のフェーズ</td><td class="verdict">単位の変更</td><td>ピルの区間をタスクにし、「手順」の図へタスクの行を追加する（部品は流用）</td></tr>
+    <tr><td>利用者への質問</td><td>お伺いとお願いは最下部。<code>ask-guard</code> がサブエージェントの質問を拒否するので、質問は主のセッションだけが出す</td><td class="verdict">変更なし</td><td>お伺いへ、どのタスクの件かのラベルを追加する。停止したタスクの判断は、主のセッションが代行して質問する</td></tr>
+    <tr><td>結果</td><td>フェーズごとの中間レポートと、最終レポート</td><td class="verdict">単位の変更</td><td>タスク1件の完了を中間レポート1枚に、目標の完了を集約の最終レポートにする</td></tr>
+    <tr><td>セッションの構造</td><td>1画面＝1セッション。<code>SessionManager</code> はセッションを1つだけ持ち、要件 2.2 は複数セッション・常駐を対象外にしている</td><td class="verdict">形1・形2 は変更なし</td><td>形3（統括の部屋が作業の部屋を起動）だけ、再設計が必要</td></tr>
+  </table>
+  <ul>
+    <li>ワークフローのエージェントの <code>isolation: 'worktree'</code> は、分岐元が <code>origin/main</code> で未送信のコミットが見えないため、不使用と決定済み（ADR 0045）。作業ツリーは、tw が手元の main から作成する必要がある</li>
+    <li>tw の hook は「cwd の作業ツリーの着手の記録が1件」を前提に記録する。1つのセッションが複数の着手を統括する形への対応が必要</li>
+    <li>規則の再決定が必要: AGENTS.md「新しい作業ツリーの立ち上げは人がやる」。ADR 0003（作業ツリーの用意は orca の担当で、tsukumo の本体は作成しない）は、tw が作成する形なら変更しない</li>
+  </ul></section>
+
+<section><h2>表示の考え方<small>今の1タスクの文法を、目標の単位へ1段持ち上げる</small></h2>
+  <table>
+    <tr><th>今（1タスク）</th><th>目標の単位</th></tr>
+    <tr><td>フェーズ（設計・実装・検証）</td><td>タスク。並行の単位は「レーン」（作業ツリー1つ）</td></tr>
+    <tr><td>ピルの区間＝フェーズ。1行は今のフェーズと手順</td><td>ピルの区間＝タスク。1行は件数（「タスク 3 件が並んで動いています」）</td></tr>
+    <tr><td>「手順」の図: フェーズの列 × エージェントの箱。箱を押すと手元</td><td>進行表: 同じ列と箱に、タスクの行を追加。箱を押すと、そのエージェントの手元</td></tr>
+    <tr><td>中間レポート: フェーズの結論</td><td>中間レポート: タスク1件の結論（完了のたびに1枚）</td></tr>
+    <tr><td>最終レポート: タスクの結論</td><td>最終レポート: 目標の結論と、タスクごとの結論の表</td></tr>
+    <tr><td>お伺い・お願い: 最下部</td><td>位置は同じ。どのタスクの件かのラベルと、回答のあいだも継続するものを追加</td></tr>
+    <tr><td>サイドバーのタスクの一覧</td><td>同じ。作業中の行にレーンを追加</td></tr>
+  </table>
+  <div class="row">
+    <figure><img src="now-task-graph.png" alt="今の画面。分解のレポートが、タスクの依存を図で描画している" /><figcaption>今: 分解のレポート。TaskGraph がタスクの依存と状態を描画する（疑似セッション a2ui-task-graph）</figcaption></figure>
+    <figure><img src="../workflow-span-2026-11-23/now-impl3.png" alt="今の「手順」の図。フェーズの列にエージェントの箱が並ぶ" /><figcaption>今: 「手順」の図（workflow-span-2026-11-23 の見本の画。差し色は別のキャラクター）。列がフェーズ、箱がエージェント</figcaption></figure>
+  </div></section>
+
+<section><h2>場面 1　依頼と分解<small>今の分解のレポートへ、レーン・見込み・進め方のお願いを追加</small></h2>
+  <ul>
+    <li>依存の図の箱に、実行するレーンを表示する。依存の無い 3 件が 3 レーンで開始し、後続は同じレーンで継続する</li>
+    <li>並行の数・見込み・使用量の予測を1行で示し、進め方はレポートの最下部の「お願い」で選択する（開始・レーンの数の変更・順に実行）</li>
+    <li>設計の決定が必要なタスク（T-335）は、並行の実行から除外して破線で示す</li>
+  </ul>
+  <div class="row one"><figure><img src="plan.png" alt="場面1: 目標を6件のタスクに分解したレポートと、進め方のお願い" /><figcaption>分解のレポート。選択した進め方が、次の依頼として送信される</figcaption></figure></div></section>
+
+<section><h2>場面 2　並行の実行<small>閉じたピルは件数と区間。詳細は「手順」を押したときだけ</small></h2>
+  <ul>
+    <li>ピルの1行は「タスク 3 件が並んで動いています」と完了の数（1/5）。区間はタスク1件で、実行中の区間は進んだ分だけ伸びる</li>
+    <li>流れには、キャラクターの中継のセリフと、完了したタスクの中間レポートだけが残る</li>
+    <li>「手順」を押すと、ピルの下に進行表が重なる。行はタスク、列はフェーズ、箱は担当のエージェント。箱を押すと下にそのエージェントの手元が表示され、差分の表示とタスクの停止を操作できる</li>
+    <li>サイドバーは今のタスクの一覧のまま、作業中の行にレーンを追加する</li>
+  </ul>
+  <div class="row">
+    <figure><img src="run.png" alt="場面2: 並行の実行中。ピルを閉じた既定の形" /><figcaption>既定の形。進行の詳細は流れに表示しない</figcaption></figure>
+    <figure><img src="board.png" alt="場面2: 「手順」を押して進行表を開いた形" /><figcaption>「手順」を開いた形。進行表と、選択したエージェントの手元</figcaption></figure>
+  </div></section>
+
+<section><h2>場面 3　1件が答えを待つ<small>質問は最下部の1か所に集約。ほかのレーンは継続</small></h2>
+  <ul>
+    <li>停止したタスクの判断を、主のセッションがお伺いとして出す。カードの頭に「T-334 · レーン 2」のラベルが付く</li>
+    <li>選択肢の右に、回答のあいだも継続するものを表示する。選択肢には「このタスクを保留して、残りを継続する」を含める</li>
+    <li>ピルは「T-334 が答えを待っています　ほかの 1 件は進行中」。該当の区間と「手順」の点が警告の色になる</li>
+  </ul>
+  <div class="row one"><figure><img src="ask.png" alt="場面3: タスクの1件が答えを待つ。お伺いのカードにタスクのラベルが付く" /><figcaption>お伺いのカードは今の形のまま。追加はラベルと、継続するものの一覧</figcaption></figure></div></section>
+
+<section><h2>場面 4　完了<small>集約の最終レポート。経過は1行に畳む</small></h2>
+  <ul>
+    <li>結論は目標の単位で1文。その下に、タスクごとの結論・検証・所要の表</li>
+    <li>所要は実測と、順に実行した場合の合計を並べて示す（見本の値は 52 分と 98 分）</li>
+    <li>未確認の事項は確認事項に、残したタスクの判断は最下部のお願いに表示する</li>
+  </ul>
+  <div class="row one"><figure><img src="result.png" alt="場面4: 5件が完了したあとの、集約の最終レポート" /><figcaption>実行中のセリフと中間レポートは「作業の経過 5 件」に畳まれる</figcaption></figure></div></section>
+
+<section><h2>配置の代替案<small>推奨は、上の「ピルと「手順」の進行表」</small></h2>
+  <ul>
+    <li><b>進行表を流れの中に配置する形</b>: 開かずに全体が見える。一方で、流れの高さ 594px のうち 401px を進行表が占有してセリフと中間レポートが押し出され、ピル・進行表・サイドバーの3か所に進行が表示される。ADR 0081 の決定（図の配置はピルの「手順」の中だけ）とも不一致</li>
+    <li><b>格子が統括する形</b>（下の「形2」）: 今の <code>tsukumo-grid</code> に、目標のバー（件数・答え待ちの部屋への移動・使用量・停止）を追加する。本体は変更しないが、キャラクターと会話が部屋の数に分散し、全体の把握には 4 画面の読み取りが必要になる</li>
+  </ul>
+  <div class="row">
+    <figure><img src="alt-stream.png" alt="代替案: 進行表を会話の流れの中に配置した形" /><figcaption>進行表を流れの中に配置する形（scene.html?scene=stream）</figcaption></figure>
+    <figure><img src="alt-grid.png" alt="代替案: 格子が統括する形。4つの部屋を縮小して並べ、上端に目標のバーを追加" /><figcaption>格子が統括する形（grid.html）。マスは今の格子と同じく、部屋の画面の縮小表示</figcaption></figure>
+  </div></section>
+
+<section><h2>実現の形<small>3つの形の比較。<b class="rec">推奨は形1</b></small></h2>
+  <table>
+    <tr><th></th><th>形1　1部屋の中の並行 <b class="rec">（推奨）</b></th><th>形2　格子が統括</th><th>形3　統括の部屋が作業の部屋を起動</th></tr>
+    <tr><th>並行の単位</th><td>1つのセッションの中の、ワークフローのエージェント（タスクごとの作業ツリー）</td><td>部屋（作業ツリーごとの tsukumo）</td><td>部屋（統括の部屋がサーバ経由で起動）</td></tr>
+    <tr><th>本体の変更</th><td>表示だけ（ピル・進行表・お伺いのラベル）</td><td>なし（外の道具の格子を拡張）</td><td>セッションの複数化（要件 2.2・<code>SessionManager</code>）</td></tr>
+    <tr><th>追加するもの</th><td>tw の作業ツリーの拡張と、並行の台本</td><td>格子に、作業ツリーごとの起動・依頼の送信・依存の順送り</td><td>部屋の間の通信、起動と終了の管理</td></tr>
+    <tr><th>利用者への質問</th><td>主のセッションへ集約（最下部の1か所）</td><td>部屋ごと。格子のバーから該当の部屋へ移動して回答</td><td>統括の部屋へ集約（中継が必要）</td></tr>
+    <tr><th>全体の把握</th><td>ピルと進行表の1画面</td><td>格子のバーと、部屋の数だけの画面</td><td>統括の部屋の1画面</td></tr>
+    <tr><th>弱点</th><td>セッションが停止すると全レーンが停止する。タスクごとの会話は残らない（結論は中間レポートと tw の記録）</td><td>キャラクターと会話が分散する。メモリは部屋の数に比例する（1部屋 約 1.4GB。2026-12-05 の開発モードでの実測）</td><td>構造の再設計。部屋の外へ会話の中身を出さない設計（格子へは状態の語だけ）と衝突する</td></tr>
+    <tr><th>再決定が必要な規則</th><td>AGENTS.md「新しい作業ツリーの立ち上げは人がやる」</td><td>同じ規則と、ADR 0110（格子は同じ cwd で子を起動）</td><td>要件 2.2、ADR 0003、会話内容の扱い</td></tr>
+  </table></section>
+
+<section><h2>情報と表示箇所<small>同じ情報は1か所にだけ表示する</small></h2>
+  <table>
+    <tr><th>情報</th><th>表示箇所</th></tr>
+    <tr><td>全体の状態（実行中・完了・答え待ちの数）</td><td>ピルの1行と区間</td></tr>
+    <tr><td>タスクごとのフェーズ・担当・所要</td><td>「手順」の進行表（開いたときだけ）</td></tr>
+    <tr><td>エージェントの手元（直近の手順・差分・停止）</td><td>進行表の箱を押した詳細</td></tr>
+    <tr><td>タスクの完了と結論</td><td>流れの中間レポート（1件につき1枚）</td></tr>
+    <tr><td>キャラクターの中継</td><td>声の定位置と、流れのセリフ</td></tr>
+    <tr><td>利用者の判断（質問・お願い）</td><td>最下部（お伺いのカード・レポートのお願い）</td></tr>
+    <tr><td>タスクの状態の一覧（作業中・答え待ち・待ち）</td><td>サイドバーのタスクの一覧</td></tr>
+    <tr><td>使用量の水準</td><td>サイドバーの足元（進行表は、開始時からの増分だけ）</td></tr>
+  </table></section>
+
+<section><h2>未確認・未決</h2>
+  <ul>
+    <li>未確認: tw の別リポジトリ向けの仕組み（<code>tw claim</code> が作業ツリーを作成し <code>tw land</code> で合流）を、同じリポジトリへ適用したときの合流の順序と hook の動作</li>
+    <li>未確認: 並行の実行での使用量。見本の値（5h 枠 34% → 71%）は架空。ADR 0045 は、使用量の上限でエージェントが一時停止せず失敗すると記録している（文書の記述で、実機では未確認）</li>
+    <li>未作成: 狭い画面（390 幅）の見本。進行表は列が 4 つあるため、狭い幅ではタスクごとの行へ畳む形が必要になる見込み</li>
+    <li>未決: 並行の数の上限（見本は 3）と、使用量の水準で新しいタスクの開始を保留する条件</li>
+    <li>未決: 手元への「差分を表示」「このタスクを停止」の配置（今の「手順」の手元には、操作のボタンが無い）</li>
+    <li>未決: サイドバーの作業中の行にレーンを表示するか（進行表との重複を避けるなら、状態の語だけにする）</li>
+  </ul></section>
+</body>
+</html>
