@@ -15,6 +15,7 @@ import { hookFileExport } from "./lib/hook-file-export.ts"
 import { jsxNullBranch } from "./lib/jsx-null-branch.ts"
 import { localStorageAccess } from "./lib/local-storage.ts"
 import { presenterHookCall } from "./lib/presenter-hook-call.ts"
+import { procedureFailure } from "./lib/procedure-failure.ts"
 import { recordAnnotation } from "./lib/record-annotation.ts"
 import { renderClockRead } from "./lib/render-clock-read.ts"
 import { reportEventLiteral } from "./lib/report-event-literal.ts"
@@ -22,6 +23,7 @@ import { routePathLiteral } from "./lib/route-path-literal.ts"
 import { serverTemporalNow } from "./lib/server-temporal-now.ts"
 import { sharedBrowserGlobal } from "./lib/shared-browser-global.ts"
 import { smoothScroll } from "./lib/smooth-scroll.ts"
+import { swallowedCatch } from "./lib/swallowed-catch.ts"
 import { writeFileSyncImport } from "./lib/write-file-sync-import.ts"
 
 export default {
@@ -52,5 +54,7 @@ export default {
     "smooth-scroll": smoothScroll,
     "route-path-literal": routePathLiteral,
     "report-event-literal": reportEventLiteral,
+    "procedure-failure": procedureFailure,
+    "swallowed-catch": swallowedCatch,
   },
 }

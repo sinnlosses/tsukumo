@@ -543,7 +543,8 @@
       "files": ["src/**"],
       "rules": {
         "tsukumo/local-storage": "error",
-        "tsukumo/write-file-sync-import": "error"
+        "tsukumo/write-file-sync-import": "error",
+        "tsukumo/swallowed-catch": "error"
       }
     },
     {
@@ -570,6 +571,10 @@
     {
       "files": ["test/**"],
       "rules": { "tsukumo/report-event-literal": "error" }
+    },
+    {
+      "files": ["src/server/*/adapter/*-procedure.ts"],
+      "rules": { "tsukumo/procedure-failure": "error" }
     }
   ]
 }
