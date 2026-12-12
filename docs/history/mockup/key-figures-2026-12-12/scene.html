@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>keyFigures のカード — 場面（2026-12-12）</title>
+<style>
+  /* 今のアプリのトークンを写した値（report-notation-stat.css が参照するもの） */
+  :root {
+    color-scheme: dark;
+    --ink: #ece9ef;
+    --ink-bright: #f7f6f8;
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+    --surface: #221f2b;
+    --surface-raised: color-mix(in srgb, var(--ink) 10%, transparent);
+    --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 6%);
+    --state-ok: #5fd38a;
+    --state-ng: #ef6b6b;
+    --chart-series-1: #87bafd;
+    --font-secondary: 12px;
+    --font-subheading: 14px;
+    --font-size-xl: 21px;
+    --space-2xs: 2px;
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+  }
+  body {
+    margin: 0;
+    padding: 20px 24px;
+    background: #2a2733;
+    color: var(--ink-soft);
+    font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif;
+  }
+  .paper { max-width: 712px; }
+  .conclusion { font-size: 18px; color: var(--ink-bright); font-weight: 600; margin: 0 0 12px; }
+  .stats { display: grid; gap: var(--space-md); grid-template-columns: repeat(4, minmax(132px, max-content)); justify-content: start; }
+  @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat {
+    min-inline-size: 132px;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    font-size: var(--font-secondary);
+    line-height: 1.4;
+    color: var(--ink-soft);
+    box-sizing: border-box;
+  }
+  .stat.missed { border-color: var(--state-ng); }
+  .num { font-size: var(--font-size-xl); font-weight: 700; line-height: 1.3; color: var(--ink-bright); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .unit { font-size: var(--font-subheading); font-weight: 400; color: var(--ink-quiet); }
+  .before { font-size: var(--font-subheading); color: var(--ink-quiet); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pill { display: inline-block; padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-sm); white-space: nowrap; color: var(--ink-quiet); }
+  .pill.ok { color: var(--state-ok); background: color-mix(in srgb, var(--state-ok) 14%, transparent); }
+  .pill.ng { color: var(--state-ng); background: color-mix(in srgb, var(--state-ng) 14%, transparent); }
+  .meter { display: block; height: 4px; border-radius: var(--radius-sm); background: var(--surface-raised); overflow: hidden; }
+  .meter > i { display: block; height: 100%; background: var(--chart-series-1); }
+  svg.spark { width: 5.6em; height: 1.4em; overflow: visible; }
+  svg.spark polyline { fill: none; stroke: var(--ink-quiet); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  svg.spark circle { fill: var(--ink-bright); }
+  .target { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px dashed var(--rule-quiet); color: var(--ink-quiet); }
+
+  /* 今: 前→数 / 差 / 帯 / 名前 / 目標 */
+  .f-now .stat > div + div { margin-top: var(--space-xs); }
+  .f-now .before { margin-right: .5em; }
+
+  /* 案A: 名前を頭へ移すだけ（並びの入れ替え） */
+  .f-a .label { color: var(--ink-soft); margin-bottom: var(--space-2xs); }
+  .f-a .stat > div + div { margin-top: var(--space-xs); }
+  .f-a .before { margin-right: .5em; }
+
+  /* 案B: 名前を見出しにし、変化を1行に（前 → 今 ＋ 差の札を右） */
+  .f-b .stat { display: grid; grid-template-rows: auto auto auto 1fr; align-content: start; gap: var(--space-xs); min-inline-size: 156px; }
+  .f-b .foot > .meter { flex: 1; }
+  .f-b .label { font-size: 13px; font-weight: 600; color: var(--ink); padding-bottom: var(--space-xs); border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+  .f-b .change-row { display: flex; align-items: baseline; gap: .35em; flex-wrap: wrap; }
+  .f-b .arrow { color: var(--ink-quiet); font-size: var(--font-subheading); }
+  .f-b .foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 20px; }
+
+  /* 案C: 名前を見出し、前と今を同じ段で対にして差を下に */
+  .f-c .stat { min-inline-size: 156px; }
+  .f-c .label { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: var(--space-sm); }
+  .f-c .pair { display: grid; grid-template-columns: auto auto 1fr; align-items: end; column-gap: .5em; }
+  .f-c .pair .side { display: grid; }
+  .f-c .pair small { font-size: 11px; color: var(--ink-quiet); }
+  .f-c .pair .was { font-size: 16px; font-weight: 600; color: var(--ink-quiet); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .f-c .pair .arrow { color: var(--ink-quiet); padding-bottom: 3px; }
+  .f-c .below { margin-top: var(--space-sm); }
+</style>
+</head>
+<body>
+<div class="paper">
+  <p class="conclusion" id="conclusion">架空の結論: 上限を30から60に変更し、途中で切断されていた8件をすべて表示できるようになった。</p>
+  <div class="stats" id="stats"></div>
+</div>
+<script>
+// 値は架空。今のアプリの keyFigures の欄（label・before・value・total・change・better・series・target・targetGap）の組み合わせを1枚ずつ当てる
+const items = [
+  { label: "最大メモリ", before: "3.8GB", value: "2.8GB", change: "-1.0GB", better: "down" },
+  { label: "E2E の件数", before: "140 件", value: "144 件", change: "+4 件", better: "up" },
+  { label: "SKILL.md の量", value: "7086", total: "7100 B", meter: 99.8 },
+  { label: "1件の所要（中央値）", before: "36 分", value: "41 分", change: "+5 分", better: "down", series: [30, 33, 36, 41], target: "30 分", targetGap: "+11 分", missed: true },
+]
+const form = new URLSearchParams(location.search).get("form") ?? "now"
+document.body.classList.add(`f-${form}`)
+const arrowOf = (it) => (it.change?.startsWith("-") ? "▼ " : "▲ ")
+const toneOf = (it) => {
+  if (!it.change || !it.better) return ""
+  const down = it.change.startsWith("-")
+  return (down && it.better === "down") || (!down && it.better === "up") ? "ok" : "ng"
+}
+const spark = (s) => {
+  const w = 73, h = 18, min = Math.min(...s), max = Math.max(...s)
+  const pts = s.map((v, i) => [ (i / (s.length - 1)) * w, h - ((v - min) / (max - min || 1)) * h ])
+  const last = pts.at(-1)
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}"><polyline points="${pts.map((p) => p.join(",")).join(" ")}"/><circle cx="${last[0]}" cy="${last[1]}" r="2.5"/></svg>`
+}
+const total = (it) => (it.total ? `<span class="unit"> / ${it.total}</span>` : "")
+const pill = (it) => (it.change ? `<span class="pill ${toneOf(it)}">${arrowOf(it)}${it.change}</span>` : "")
+const meter = (it) => (it.meter ? `<span class="meter"><i style="width:${it.meter}%"></i></span>` : "")
+const target = (it) =>
+  it.target ? `<div class="target">目標 ${it.target} 以下<br><span class="pill ${it.missed ? "ng" : "ok"}">${it.missed ? "✕ 未達" : "✓ 達成"} ${it.targetGap}</span></div>` : ""
+
+const render = {
+  now: (it) => `
+    <div>${it.before ? `<span class="before">${it.before} →</span>` : ""}${it.series ? spark(it.series) : ""}</div>
+    <div class="num">${it.value}${total(it)}</div>
+    ${it.change ? `<div>${pill(it)}</div>` : ""}
+    ${it.meter ? `<div>${meter(it)}</div>` : ""}
+    <div>${it.label}</div>${target(it)}`,
+  a: (it) => `
+    <div class="label">${it.label}</div>
+    <div>${it.before ? `<span class="before">${it.before} →</span>` : ""}${it.series ? spark(it.series) : ""}</div>
+    <div class="num">${it.value}${total(it)}</div>
+    ${it.change ? `<div>${pill(it)}</div>` : ""}
+    ${it.meter ? `<div>${meter(it)}</div>` : ""}${target(it)}`,
+  b: (it) => `
+    <div class="label">${it.label}</div>
+    <div class="change-row">${it.before ? `<span class="before">${it.before}</span><span class="arrow">→</span>` : ""}<span class="num">${it.value}${total(it)}</span></div>
+    <div class="foot">${pill(it) || meter(it) || "<span></span>"}${it.series ? spark(it.series) : ""}</div>${target(it)}`,
+  c: (it) => `
+    <div class="label">${it.label}</div>
+    ${it.before
+      ? `<div class="pair"><span class="side"><small>前</small><span class="was">${it.before}</span></span><span class="arrow">→</span><span class="side"><small>後</small><span class="num">${it.value}${total(it)}</span></span></div>`
+      : `<div class="num">${it.value}${total(it)}</div>`}
+    <div class="below">${pill(it)}${meter(it)}${it.series ? ` ${spark(it.series)}` : ""}</div>${target(it)}`,
+}
+document.getElementById("stats").innerHTML = items
+  .map((it) => `<div class="stat${it.missed ? " missed" : ""}">${render[form](it)}</div>`)
+  .join("")
+</script>
+</body>
+</html>

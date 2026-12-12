@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>レポートの keyFigures のカード — 「何について」を頭に置く3案（2026-12-12）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 34px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: 760px 390px; gap: 16px; align-items: start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #6fe3cd; }
+  code { font-size: 12.5px; }
+  b.rec { color: #6fe3cd; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>レポートの keyFigures のカード — 「何について」を頭に置く3案</h1>
+<p>レポートの結論の下に出る数のカード（<code>keyFigures</code>。描画は <code>stats-leaf.tsx</code>、見た目は <code>report-notation-stat.css</code>）の並びを変える案。値は架空で、4枚に今の欄の組み合わせ（前後と差・分母と割合の帯・推移の折れ線と目標の未達）を1つずつ当てた。色・字の大きさはアプリのトークンを写した。場面は <a href="scene.html?form=b">scene.html?form=now|a|b|c</a>。</p>
+
+<section><h2>今<small>前の値 → 今の値 → 差の札 → 帯 → 名前 → 目標</small></h2>
+  <ul>
+    <li>名前（何についての数か）が最下段で、数を読んでから何の数かが分かる。名前の字は 12px・薄い色で、カードの中でいちばん目立たない</li>
+    <li>前の値と今の値が別の行に割れ、「3.8GB → 2.8GB」が1つの変化として読みにくい</li>
+  </ul>
+  <div class="row">
+    <figure><img src="now.png" alt="今のカード（広い画面）" /><figcaption>広い画面（紙の幅 712px）</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今のカード（390 幅）" /><figcaption>390 幅</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>案A 名前を頭へ移すだけ<small>名前 → 前の値 → 今の値 → 差の札 → 帯 → 目標</small></h2>
+  <ul>
+    <li>字の大きさと色は今のまま、名前の行を先頭へ移す。変更は描画の順だけで最も小さい</li>
+    <li>名前は 12px の薄い字のままなので、頭に来ても見出しとしては弱い。前の値と今の値も2行に割れたまま</li>
+  </ul>
+  <div class="row">
+    <figure><img src="a.png" alt="案A（広い画面）" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="a-narrow.png" alt="案A（390 幅）" /><figcaption>390 幅</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>案B 名前を見出しにし、変化を1行に <b class="rec">おすすめ</b><small>名前（見出し・区切り線） → 前の値 → 今の値 → 差の札・帯・折れ線 → 目標</small></h2>
+  <ul>
+    <li>名前を 13px・太字・明るい字の見出しにして細い線で区切る。カードの上端を左から読むだけで「何について」が並ぶ</li>
+    <li>前の値と今の値を1行の「3.8GB → <b>2.8GB</b>」にする。前は薄く小さく、今は大きく太く、変化の向きを1行で読める</li>
+    <li>差の札・割合の帯・折れ線はその下の1行にまとめる。カードの高さは今とほぼ同じ</li>
+  </ul>
+  <div class="row">
+    <figure><img src="b.png" alt="案B（広い画面）" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案B（390 幅）" /><figcaption>390 幅</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>案C 名前を見出しにし、前後を「前」「後」の対で並べる<small>名前（見出し） → 前｜後 の対 → 差の札・帯・折れ線 → 目標</small></h2>
+  <ul>
+    <li>見出しは案B と同じ。前の値と今の値の上に小さく「前」「後」を付け、どちらが今の値かを字でも示す</li>
+    <li>前の値を 16px にして比べやすくする代わりに、前後のあるカードが1行ぶん高くなる。前後の無いカード（分母と帯だけ）とは段がそろわない</li>
+  </ul>
+  <div class="row">
+    <figure><img src="c.png" alt="案C（広い画面）" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="c-narrow.png" alt="案C（390 幅）" /><figcaption>390 幅</figcaption></figure>
+  </div>
+</section>
+</body>
+</html>
