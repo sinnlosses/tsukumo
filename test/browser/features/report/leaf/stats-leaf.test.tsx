@@ -49,11 +49,26 @@ function renderStats(items: StatsPart["items"]): HTMLElement {
 /** 札（数の `<b>` を持つ要素）ごとの字。 */
 function cardTextsOf(items: StatsPart["items"]): string[] {
   return [...renderStats(items).querySelectorAll("b")].map(
-    (value) => value.parentElement?.textContent ?? "",
+    (value) => value.closest(`.${statsLeafClassNames.stat}`)?.textContent ?? "",
   )
 }
 
 describe("Stats の部品", () => {
+  it("名前が札の先頭にあり、前の値と今の値が同じ行の要素に入る", () => {
+    const container = renderStats([
+      item({ before: "12", value: "9", label: "架空の落ちた件数" }),
+      item({ value: "1", label: "架空の一" }),
+      item({ value: "2", label: "架空の二" }),
+    ])
+    const card = container.querySelector(`.${statsLeafClassNames.stat}`)
+    const value = card?.querySelector("b")
+    const before = card?.querySelector(`.${statsLeafClassNames.statBefore}`)
+
+    expect(card?.firstElementChild?.textContent).toBe("架空の落ちた件数")
+    expect(value?.parentElement).toBe(before?.parentElement)
+    expect(value?.parentElement).not.toBe(card)
+  })
+
   it("入力の項目の数だけ札が残り、ラベルの字が全部描画に残る", () => {
     const container = renderStats(THREE)
     const text = container.textContent ?? ""
@@ -73,7 +88,7 @@ describe("Stats の部品", () => {
       [...(container.querySelector(selector)?.childNodes ?? [])].map((node) => node.textContent)
     expect(nodeTexts("b > span")).toEqual([" / 48"])
     expect(nodeTexts("b")).toEqual(["9", " / 48"])
-    expect(nodeTexts("div > span:first-child")).toEqual(["12 →"])
+    expect(nodeTexts(`.${statsLeafClassNames.statBefore}`)).toEqual(["12 →"])
   })
 
   it("目標のある札は達否の印を持ち、目標の無い札は目標の行を出さない", () => {
@@ -90,9 +105,9 @@ describe("Stats の部品", () => {
     ])
 
     expect(texts).toEqual([
-      "99.82%架空の率目標 99.9% 以上✕ 未達 −0.08pt",
-      "420ms架空の所要目標 500ms 以下✓ 達成",
-      "312 件架空の件数",
+      "架空の率99.82%目標 99.9% 以上✕ 未達 −0.08pt",
+      "架空の所要420ms目標 500ms 以下✓ 達成",
+      "架空の件数312 件",
     ])
   })
 
@@ -103,7 +118,7 @@ describe("Stats の部品", () => {
       item({ value: "2", label: "架空の二" }),
     ])
 
-    expect(texts[0]).toBe("99.82%架空の率目標 99.9%")
+    expect(texts[0]).toBe("架空の率99.82%目標 99.9%")
   })
 
   it("差の印は増減の記号と字を出し、向きの class を better に従って付ける", () => {
@@ -125,12 +140,14 @@ describe("Stats の部品", () => {
       item({ value: "9", before: "5", better: "down", label: "架空の失敗", change: "+4件" }),
       item({ value: "3件", before: "3件", better: "", label: "架空の保留", change: "変化なし" }),
     ])
-    const changes = [...container.querySelectorAll("b + span")].map((node) => ({
-      text: node.textContent,
-      better: node.classList.contains(statsLeafClassNames.statChangeBetter ?? "?"),
-      worse: node.classList.contains(statsLeafClassNames.statChangeWorse ?? "?"),
-      base: node.classList.contains(statsLeafClassNames.statChange ?? "?"),
-    }))
+    const changes = [...container.querySelectorAll(`.${statsLeafClassNames.statChange}`)].map(
+      (node) => ({
+        text: node.textContent,
+        better: node.classList.contains(statsLeafClassNames.statChangeBetter ?? "?"),
+        worse: node.classList.contains(statsLeafClassNames.statChangeWorse ?? "?"),
+        base: node.classList.contains(statsLeafClassNames.statChange ?? "?"),
+      }),
+    )
 
     expect(changes).toEqual([
       { text: "▲ +6.9%", better: true, worse: false, base: true },
@@ -141,10 +158,12 @@ describe("Stats の部品", () => {
   })
 
   it("差の字が空なら差の印を出さない", () => {
-    expect(renderStats(THREE).querySelectorAll("b + span")).toHaveLength(0)
+    expect(renderStats(THREE).querySelectorAll(`.${statsLeafClassNames.statChange}`)).toHaveLength(
+      0,
+    )
   })
 
   it("どの項目にも目標が無ければ、目標の行を出さない", () => {
-    expect(cardTextsOf(THREE)).toEqual(["8架空の件数", "0架空の失敗", "12架空の秒"])
+    expect(cardTextsOf(THREE)).toEqual(["架空の件数8", "架空の失敗0", "架空の秒12"])
   })
 })

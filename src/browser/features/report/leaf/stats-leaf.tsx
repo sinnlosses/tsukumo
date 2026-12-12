@@ -73,36 +73,48 @@ function Stat(props: { readonly item: StatItem }): ReactElement {
   )
   return (
     <div className={clsx(statsLeafClassNames.stat, missed && statsLeafClassNames.statMissed)}>
-      {layout.spark.kind === "none" ? (
-        before
-      ) : (
-        <span className={statsLeafClassNames.statTrend}>
-          {before}
-          <Spark spark={layout.spark} />
-        </span>
+      <div className={statsLeafClassNames.statName}>
+        <InlineCodeText text={item.label} />
+      </div>
+      <div className={statsLeafClassNames.statValueRow}>
+        {before}
+        <b>
+          <InlineCodeText text={item.value} />
+          {item.total.trim() !== "" && (
+            <span className={statsLeafClassNames.statTotal}>
+              <AffixedCodeText lead=" / " text={item.total} tail="" />
+            </span>
+          )}
+        </b>
+      </div>
+      {(layout.change.kind === "change" ||
+        layout.meter.kind === "meter" ||
+        layout.spark.kind !== "none") && (
+        <div className={statsLeafClassNames.statFoot}>
+          {layout.change.kind === "change" && (
+            <span className={CHANGE_CLASS_NAMES[layout.change.tone]}>
+              <AffixedCodeText
+                lead={CHANGE_ARROWS[layout.change.arrow]}
+                text={item.change}
+                tail=""
+              />
+            </span>
+          )}
+          {layout.meter.kind === "meter" && (
+            <span className={statsLeafClassNames.statMeter} aria-hidden="true">
+              <span
+                className={statsLeafClassNames.statMeterFill}
+                style={{ width: `${String(layout.meter.percent)}%` }}
+              />
+            </span>
+          )}
+          {layout.spark.kind !== "none" && (
+            <span className={statsLeafClassNames.statTrend}>
+              <Spark spark={layout.spark} />
+            </span>
+          )}
+        </div>
       )}
-      <b>
-        <InlineCodeText text={item.value} />
-        {item.total.trim() !== "" && (
-          <span className={statsLeafClassNames.statTotal}>
-            <AffixedCodeText lead=" / " text={item.total} tail="" />
-          </span>
-        )}
-      </b>
-      {layout.change.kind === "change" && (
-        <span className={CHANGE_CLASS_NAMES[layout.change.tone]}>
-          <AffixedCodeText lead={CHANGE_ARROWS[layout.change.arrow]} text={item.change} tail="" />
-        </span>
-      )}
-      {layout.meter.kind === "meter" && (
-        <span className={statsLeafClassNames.statMeter} aria-hidden="true">
-          <span
-            className={statsLeafClassNames.statMeterFill}
-            style={{ width: `${String(layout.meter.percent)}%` }}
-          />
-        </span>
-      )}
-      <InlineCodeText text={item.label} />
       {layout.target.kind === "target" && <TargetLine item={item} target={layout.target} />}
     </div>
   )

@@ -58,13 +58,30 @@
     font-variant-numeric: tabular-nums;
     color: var(--ink-bright);
   }
-  /* 数のあとで行を改め、割合の帯・名前を次の行に送る。 */
-  & .report-stat b::after,
-  & .report-stat strong::after {
-    content: "\A";
-    white-space: pre;
+  /* 札の並びは上から、名前の見出し・変化の行（前の数 → 今の数）・差の札と割合の帯の行・目標の行。 */
+  & .report-stat {
+    display: grid;
+    align-content: start;
+    gap: var(--stack-tight);
   }
-  /* `stats` の変わる前の数。矢印の文字でつなぎ、折れ線が無い札では数の左に同じ行で、ある札では折れ線の左に添える（`ink-quiet` の 14px）。
+  & .report-stat-name {
+    padding-block-end: var(--stack-tight);
+    border-block-end: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+    font-weight: 600;
+    color: var(--ink);
+  }
+  & .report-stat-value-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  & .report-stat-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+  /* `stats` の変わる前の数。矢印の文字でつなぎ、数の左に同じ行で添える（`ink-quiet` の 14px）。
    良し悪しは字の色で言わない（better・worse も同じ色）。 */
   & .report-stat-before,
   & .report-stat-better,
@@ -74,9 +91,11 @@
     margin-inline-end: 0.5em;
     color: var(--ink-quiet);
   }
-  /* `stats` の推移の折れ線。前の数と同じ1行目に幅 5.6em・高さ 1.4em（約 73×18）で置き、数は次の行。最新の点だけ明るくする。 */
+  /* `stats` の推移の折れ線。差の札・割合の帯と同じ3行目の右端に幅 5.6em・高さ 1.4em（約 73×18）で置く。最新の点だけ明るくする。 */
   & .report-stat-trend {
     display: flex;
+    flex: 1;
+    justify-content: flex-end;
     align-items: center;
   }
   & .report-stat-trend > svg {
@@ -115,8 +134,8 @@
   }
   & .report-stat-meter {
     display: block;
+    flex: 1;
     height: 4px;
-    margin: var(--space-sm) 0;
     border-radius: var(--radius-sm);
     background: var(--surface-raised);
     overflow: hidden;
@@ -126,9 +145,9 @@
     height: 100%;
     background: var(--chart-series-1);
   }
-  /* `stats` の目標の行。label の下に破線で分けて置き、達否の印はその下の行。 */
+  /* `stats` の目標の行。上の行と破線で分けて置き、達否の印はその下の行。 */
   & .report-stat-target {
-    margin-block-start: var(--space-sm);
+    margin-block-start: var(--space-xs);
     padding-block-start: var(--space-sm);
     border-block-start: 1px dashed var(--rule-quiet);
     color: var(--ink-quiet);
@@ -154,7 +173,6 @@
   & .report-stat-change {
     display: block;
     inline-size: fit-content;
-    margin-block-start: var(--space-xs);
     padding: var(--space-2xs) var(--space-sm);
     border-radius: var(--radius-sm);
     font-weight: 400;
