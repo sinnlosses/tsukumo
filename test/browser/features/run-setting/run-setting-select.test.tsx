@@ -1,7 +1,7 @@
 // 吊り下げのカードの開くリストを持つ選択の口（`RunSettingSelect`）。選択肢の描画・`onChange`・disabled の
 // 絞り込みをここで測る。地・枠・角などの見た目は目視で確かめる（`docs/architecture/testing.md`）。
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type { ComponentProps } from "react"
 import { afterEach, describe, expect, it } from "vitest"
 
@@ -20,8 +20,8 @@ function select(): HTMLSelectElement {
   )
 }
 
-const OPTION_A = { value: "a", disabled: false, icon: "A", row: "A の行" }
-const OPTION_B = { value: "b", disabled: false, icon: "B", row: "B の行" }
+const OPTION_A = { value: "a", disabled: false, label: "A の名前", icon: "A", row: "A の行" }
+const OPTION_B = { value: "b", disabled: false, label: "B の名前", icon: "B", row: "B の行" }
 
 function renderSelect(patch: Partial<ComponentProps<typeof RunSettingSelect>> = {}): void {
   render(
@@ -50,8 +50,8 @@ describe("RunSettingSelect", () => {
     expect(select().value).toBe("b")
     expect(select().options).toHaveLength(2)
     expect(screen.getByText("架空の見出し")).toBeDefined()
-    expect(screen.getByText("A の行")).toBeDefined()
-    expect(screen.getByText("B の行")).toBeDefined()
+    expect(within(select()).getByText("A の行")).toBeDefined()
+    expect(within(select()).getByText("B の行")).toBeDefined()
   })
 
   it("変更で onChange に選ばれた値を渡す", () => {

@@ -55,6 +55,7 @@ export function modelSelectOptions(
     return {
       value,
       disabled: false,
+      label,
       icon: <ModelIcon letter={label.slice(0, 1)} />,
       row: (
         <>
@@ -76,6 +77,7 @@ export function unknownModelOption(name: string): RunSettingSelectOption {
   return {
     value: name,
     disabled: false,
+    label: name,
     icon: <ModelIcon letter={name.slice(0, 1).toUpperCase()} />,
     row: (
       <RunSettingName danger={false} short={name}>
@@ -91,6 +93,7 @@ export function effortSelectOptions(effort: EffortSelect): readonly RunSettingSe
       {
         value: EFFORT_PLACEHOLDER_VALUE,
         disabled: true,
+        label: effort.reason,
         icon: <EffortBars litCount={0} />,
         row: <RunSettingName danger={false}>{effort.reason}</RunSettingName>,
       },
@@ -100,6 +103,7 @@ export function effortSelectOptions(effort: EffortSelect): readonly RunSettingSe
   return effort.options.map((value) => ({
     value,
     disabled: false,
+    label: effortLabel(value),
     // 閉じた口は選ばれている行の絵だけが写る。選ばれていない行の絵は出ない（`.is-row` が消す）。
     icon: <EffortBars litCount={effortLitCount(value)} />,
     row: (
@@ -118,6 +122,7 @@ export function unknownPermissionModeOption(raw: string): RunSettingSelectOption
   return {
     value: raw,
     disabled: false,
+    label: raw,
     icon: (
       <span className={styles["run-setting-shield"]} data-fill="empty">
         <Shield size={16} strokeWidth={1.9} aria-hidden="true" />
@@ -140,6 +145,7 @@ export function permissionModeSelectOptions(
     return {
       value,
       disabled: false,
+      label,
       icon: (
         <span className={styles["run-setting-shield"]} data-fill={permissionModeShieldFill(value)}>
           <PermissionIcon size={16} strokeWidth={1.9} aria-hidden="true" />

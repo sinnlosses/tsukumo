@@ -5,6 +5,9 @@
 // 閉じた口は `<selectedcontent>` がいまの `<option>` の中身をそのまま写す（React からは渡せない）ので、
 // 各行は「閉じていても出す絵」（`icon`）と「開いたときだけ出す中身」（`row`）に分ける。
 // 閉じた口は `selectedcontent` の中の `.run-setting-select-row` から名前（`data-part="name"`）だけを残し、絵と名前を写す（`run-setting-select.module.css`）。
+//
+// customizable select を描けないブラウザ（Safari 26 より前など）では、`<selectedcontent>` が写らず option の中身が文字として連なる。
+// そのため閉じた口と同じ絵を `RunSettingSelectFallback` が描き、CSS の `@supports` で透明にした `<select>` をその上に重ねる。
 
 import clsx from "clsx"
 import { Check, ChevronDown } from "lucide-react"
@@ -16,6 +19,8 @@ import styles from "./run-setting-select.module.css"
 export type RunSettingSelectOption = {
   readonly value: string
   readonly disabled: boolean
+  /** customizable select を描けないブラウザの OS 標準の一覧に出す名前（`<option label>`）。 */
+  readonly label: string
   /** 閉じた口でも出す絵（モデルの頭文字・effort の棒・許可モードの盾）。 */
   readonly icon: ReactNode
   /** 開いたときだけ出す中身（名前・用途や段の字・注意）。 */
@@ -45,6 +50,7 @@ type RunSettingSelectProps = {
 export function RunSettingSelect(props: RunSettingSelectProps): ReactElement {
   return (
     <span className={styles["run-setting-select-wrap"]}>
+      <RunSettingSelectFallback {...props} />
       <RunSettingSelectBody {...props} />
       {props.dot !== "none" && (
         <span className={styles["run-setting-dot"]} data-dot={props.dot} aria-hidden="true" />
@@ -53,17 +59,37 @@ export function RunSettingSelect(props: RunSettingSelectProps): ReactElement {
   )
 }
 
+/** customizable select を描けないブラウザで、閉じた口の絵の代わりに見せる写し。押すのは上に重ねた `<select>`。 */
+function RunSettingSelectFallback(props: RunSettingSelectProps): ReactElement {
+  const selected = props.options.find((option) => option.value === props.value)
+  return (
+    <span
+      className={clsx(selectClassName(props), styles["run-setting-select-fallback"])}
+      aria-hidden="true"
+    >
+      <span className={styles["run-setting-select-button"]}>
+        <span className={styles["run-setting-select-closed"]}>
+          {selected !== undefined && (
+            <>
+              <span className={styles["run-setting-select-icon"]}>{selected.icon}</span>
+              <span className={styles["run-setting-select-row"]}>{selected.row}</span>
+            </>
+          )}
+        </span>
+        <ChevronDown size={14} strokeWidth={2} className={styles["run-setting-select-chevron"]} />
+      </span>
+    </span>
+  )
+}
+
 function RunSettingSelectBody(props: RunSettingSelectProps): ReactElement {
+  // customizable select は `label` があると option の中身の代わりに label の字だけを描くので、描けないブラウザでだけ付ける。
+  const usesNativeList = !CSS.supports("appearance", "base-select")
   return (
     <select
       id={props.id}
       aria-label={props.ariaLabel}
-      className={clsx(
-        styles["run-setting-select"],
-        props.danger && styles["is-danger"],
-        props.layout === "row" && styles["is-row"],
-        props.mouth === "field" ? styles["is-field"] : styles["is-chip"],
-      )}
+      className={selectClassName(props)}
       value={props.value}
       disabled={props.disabled}
       title={props.title}
@@ -85,6 +111,7 @@ function RunSettingSelectBody(props: RunSettingSelectProps): ReactElement {
         <option
           key={option.value}
           value={option.value}
+          {...(usesNativeList && { label: option.label })}
           disabled={option.disabled}
           className={styles["run-setting-select-option"]}
         >
@@ -102,5 +129,14 @@ function RunSettingSelectBody(props: RunSettingSelectProps): ReactElement {
         </option>
       ))}
     </select>
+  )
+}
+
+function selectClassName(props: RunSettingSelectProps): string {
+  return clsx(
+    styles["run-setting-select"],
+    props.danger && styles["is-danger"],
+    props.layout === "row" && styles["is-row"],
+    props.mouth === "field" ? styles["is-field"] : styles["is-chip"],
   )
 }

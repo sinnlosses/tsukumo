@@ -224,6 +224,7 @@ export function ScreenNavSettingsLaunchSkillFace(props: ScreenNavSettingsProps):
           options={options.map((option): RunSettingSelectOption => ({
             value: option.value,
             disabled: false,
+            label: option.label,
             icon: undefined,
             row: <RunSettingName danger={false}>{option.label}</RunSettingName>,
           }))}

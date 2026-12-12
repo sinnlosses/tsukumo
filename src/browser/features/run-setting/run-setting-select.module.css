@@ -349,6 +349,53 @@
     display: none;
   }
 }
+/* customizable select を描けないブラウザでは、閉じた口の写し（`.run-setting-select-fallback`）を見せ、
+   その上に透明な `<select>` を同じ大きさで重ねる。押すと OS 標準の一覧が `<option label>` の名前で開く。 */
+.run-setting-select-fallback {
+  display: none;
+}
+@supports not (appearance: base-select) {
+  .run-setting-select-fallback {
+    display: flex;
+  }
+  .run-setting-select-wrap > select.run-setting-select {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    opacity: 0;
+  }
+  .run-setting-select-wrap:hover > .run-setting-select-fallback {
+    background: var(--surface-raised);
+  }
+  .run-setting-select-wrap:hover > .run-setting-select-fallback.is-chip {
+    color: var(--ink);
+  }
+  .run-setting-select-wrap:hover > .run-setting-select-fallback.is-chip.is-danger {
+    color: var(--state-ng);
+  }
+  .run-setting-select-wrap:has(select:focus-visible) > .run-setting-select-fallback {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .run-setting-select-wrap:has(select:disabled) > .run-setting-select-fallback {
+    color: var(--ink-quiet);
+  }
+}
+@supports not (appearance: base-select) {
+  @media (max-width: 760px) {
+    .run-setting-select-wrap:hover > .run-setting-select-fallback.is-chip {
+      background: none;
+    }
+    .run-setting-select-wrap:hover
+      > .run-setting-select-fallback.is-chip
+      .run-setting-select-button {
+      background: var(--surface-raised);
+    }
+  }
+}
 @media (forced-colors: active) {
   .run-setting-select-chevron {
     color: CanvasText;

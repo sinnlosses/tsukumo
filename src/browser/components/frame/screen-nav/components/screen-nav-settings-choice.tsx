@@ -76,6 +76,7 @@ function ChoiceControl(props: ScreenNavSettingsChoiceProps): ReactElement {
       options={props.labels.map(([value, label]): RunSettingSelectOption => ({
         value,
         disabled: false,
+        label,
         icon: undefined,
         row: <RunSettingName danger={false}>{label}</RunSettingName>,
       }))}
