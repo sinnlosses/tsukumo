@@ -180,8 +180,8 @@ A を採る理由は、状態の持ち主が1つずつで、上方修正の規�
 | `docs/architecture/adr/0080-report-parts-through-astryx.md`      | ステータス | 一部置き換え。論点 5 の「ファイルごとの上限の表」         | この ADR |
 | `test/architecture/design-token-declaration.ts`                  | 移動       | 2つの計測関数を `scripts/shared/` へ                      | 3        |
 | `test/architecture/source-file.ts`                               | 移動       | `SourceTable`・`readSourceTable` を `scripts/shared/` へ  | 2        |
-| `test/architecture/design-token-raw-scale.test.ts`               | 削除       | 定数と両側の比較（門は `count-ledger.test.ts` へ）        | 3        |
-| `test/architecture/design-token-margin.test.ts`                  | 削減       | 定数と両側の比較。見本のテストは移した先の鏡のテストへ    | 3        |
+| `design-token-raw-scale.test.ts`（`test/architecture/` の下）    | 削除       | 定数と両側の比較（門は `count-ledger.test.ts` へ）        | 3        |
+| `design-token-margin.test.ts`（`test/architecture/` の下）       | 削減       | 定数と両側の比較。見本のテストは移した先の鏡のテストへ    | 3        |
 | `test/architecture/design-token.test.ts`                         | 置き換え   | `EXCLUDED_DECLARATION_COUNTS` を範囲の合計の台帳へ        | 5        |
 | `test/architecture/report-visual-declaration.test.ts`            | 置き換え   | `VISUAL_DECLARATION_LIMITS` を範囲の合計の台帳へ          | 6        |
 | `test/architecture/class-assertion.test.ts`                      | 置き換え   | `ALLOWED_COUNTS` を `test/browser/` の合計の台帳へ        | 7        |

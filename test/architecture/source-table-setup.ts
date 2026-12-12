@@ -2,7 +2,7 @@
 
 import type { TestProject } from "vitest/node"
 
-import { readSourceTable, type SourceTable } from "./source-file.ts"
+import { readSourceTable, type SourceTable } from "../../scripts/shared/source-table.ts"
 
 export default function setup(project: TestProject): void {
   project.provide("sourceTable", readSourceTable())

@@ -1,27 +1,15 @@
 // 規約のテストが共有する、ソースファイルの列挙と import の specifier の読み取り。
 
-import { readdirSync, readFileSync, statSync } from "node:fs"
+import { readFileSync } from "node:fs"
 
 import { inject } from "vitest"
 
 import { parseProgram, type AstNode } from "../../scripts/dev/lib/ast-node.ts"
 import { DYNAMIC, readReferences } from "../../scripts/dev/lib/module-reference.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
+import { TABLE_EXTENSIONS, walkSourceFiles } from "../../scripts/shared/source-walk.ts"
 
 export const SRC_ROOT = `${REPOSITORY_ROOT}/src`
-
-/** `src/` からの相対パスから本文への表。globalSetup が実行ごとに1回読み、`inject("sourceTable")` で配る。 */
-export type SourceTable = Readonly<Record<string, string>>
-
-// 並んで走る e2e が書いて消す生成物と、`astryx theme build` の組み立て物。
-// e2e の生成物は走査で拾うと stat の前にファイルが消えて落ちる。組み立て物は `--check` が見張る。
-const GENERATED_DIRECTORIES = [
-  `${REPOSITORY_ROOT}/test/e2e/output`,
-  `${SRC_ROOT}/browser/components/ui/theme-root/built`,
-]
-
-// `sourceTable` に入れる拡張子。これに収まる拡張子での `src/` の列挙だけが表から引ける。
-const TABLE_EXTENSIONS = [".ts", ".tsx", ".css"] as const
 
 /**
  * `root` 配下の `.ts` / `.tsx` を再帰的に集める（生成物のディレクトリは下りない）。相対パス（`shared/<機能>/<名前>.ts`）で返す。
@@ -44,15 +32,6 @@ export function readSourceFile(relPath: string): string {
     throw new Error(`src/${relPath} は sourceTable に無い`)
   }
   return content
-}
-
-export function readSourceTable(): SourceTable {
-  return Object.fromEntries(
-    walkSourceFiles(SRC_ROOT, SRC_ROOT, TABLE_EXTENSIONS).map((relPath) => [
-      relPath,
-      readFileSync(`${SRC_ROOT}/${relPath}`, "utf8"),
-    ]),
-  )
 }
 
 /** `./` / `../` で始まる specifier を、`importSpecifiers` と同じ範囲から拾う。 */
@@ -155,29 +134,6 @@ export function readFileIfPresent(path: string): string | undefined {
     }
     throw error
   }
-}
-
-function walkSourceFiles(
-  root: string,
-  dir: string,
-  extensions: readonly string[],
-): readonly string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const fullPath = `${dir}/${name}`
-    if (GENERATED_DIRECTORIES.includes(fullPath)) {
-      return []
-    }
-    const stat = statSync(fullPath, { throwIfNoEntry: false })
-    if (stat === undefined) {
-      return []
-    }
-    if (stat.isDirectory()) {
-      return walkSourceFiles(root, fullPath, extensions)
-    }
-    return extensions.some((extension) => name.endsWith(extension))
-      ? [fullPath.slice(root.length + 1)]
-      : []
-  })
 }
 
 // 機能ごとの読み手の探索が同じファイルを何度も読むので、本文ごとに結果を覚える。

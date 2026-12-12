@@ -51,7 +51,7 @@
 
 ### 論点 5: 外への広がりを規約テストで止める
 
-**採る: すべての移行を終えた段で、`leaf/` と `renderer/` の CSS が `color`・`background`・`border`・`border-radius`・`font-size` を宣言する数をファイルごとの上限の表で持ち、減る向きにだけ動かす（`test/architecture/design-token-margin.test.ts` と同じ形）。** 上限は図・表・脚注の分だけを残す。
+**採る: すべての移行を終えた段で、`leaf/` と `renderer/` の CSS が `color`・`background`・`border`・`border-radius`・`font-size` を宣言する数をファイルごとの上限の表で持ち、減る向きにだけ動かす（`margin-declaration` の台帳と同じ形）。** 上限は図・表・脚注の分だけを残す。
 
 ## 後段
 

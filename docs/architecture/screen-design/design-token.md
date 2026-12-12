@@ -86,7 +86,7 @@ Astryx のトークンは `<html>` に置かれる（`Theme` が `data-astryx-th
 
 置き換えが済んだあとも一覧に残してよい例外は、トークンにすると意味が変わる値。親の角丸に追従させる `border-radius: inherit`（`dispatch/dispatch.module.css`）がそれで、件数 1 で載せ、検査の許す値は広げない。
 
-`astryx theme build` が書く組み立て物の配置先 `src/browser/components/ui/theme-root/built/` は、手で書かない生成物なので、`test/architecture/source-file.ts` の `GENERATED_DIRECTORIES` に載せて、この検査を含む構造の検査から外す。
+`astryx theme build` が書く組み立て物の配置先 `src/browser/components/ui/theme-root/built/` は、手で書かない生成物なので、`scripts/shared/source-walk.ts` の `GENERATED_DIRECTORIES` に載せて、この検査を含む構造の検査から外す。
 
 ### 13.16 `ui/` の箱の部品
 

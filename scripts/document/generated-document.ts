@@ -3,6 +3,15 @@
 import { entries } from "remeda"
 
 import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
+import {
+  COUNT_LEDGERS,
+  countLedgerPath,
+  nextFloor,
+  parseFloor,
+  raisedTotal,
+  renderFloor,
+} from "../shared/count-ledger.ts"
+import { readSourceTable } from "../shared/source-table.ts"
 import { rewriteE2eScenarioList } from "./e2e-scenario-list.ts"
 import {
   readFeatureEdgeGraph,
@@ -65,6 +74,17 @@ export const GENERATED_DOCUMENTS = [
   },
   { name: "document-index", targets: listIndexTargets },
   { name: "theme-token-name", targets: themeTokenNameTargets },
+  {
+    name: "count-ledger",
+    targets: () => {
+      const table = readSourceTable()
+      return entries(COUNT_LEDGERS).map(([name, ledger]) => ({
+        path: countLedgerPath(name),
+        rewrite: (text: string) =>
+          renderFloor(nextFloor(parseFloor(text), ledger.measure(table), raisedTotal(ledger))),
+      }))
+    },
+  },
 ] as const satisfies readonly GeneratedDocument[]
 
 /**

@@ -32,6 +32,7 @@ describe("生成物の登録簿", () => {
       "e2e-scenario-list",
       "document-index",
       "theme-token-name",
+      "count-ledger",
     ])
     expect(registeredTargets().map(({ path }) => path)).toEqual(
       expect.arrayContaining([
@@ -42,6 +43,8 @@ describe("生成物の登録簿", () => {
         "docs/architecture/testing/e2e-scenario-list.md",
         "docs/architecture/adr.md",
         "src/browser/features/report/renderer/theme-token-name-set.ts",
+        "test/architecture/count-ledger/raw-scale-reference.json",
+        "test/architecture/count-ledger/margin-declaration.json",
       ]),
     )
   })

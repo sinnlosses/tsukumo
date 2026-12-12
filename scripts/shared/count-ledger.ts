@@ -1,0 +1,56 @@
+// 件数の台帳の登録簿と、台帳ファイルの基底値を実数へ下げる規則。
+
+import {
+  browserCssTotal,
+  marginDeclarationCount,
+  rawScaleReferenceCount,
+} from "./design-token-count.ts"
+import type { SourceTable } from "./source-table.ts"
+
+export type CountLedger = {
+  readonly measure: (table: SourceTable) => number
+  /** 実数が基底値と理由行の合計を超えたときに、門のテストが出す直し方。 */
+  readonly increasedHint: string
+  /** やむを得ず基底値を上回る分。人が理由つきで足す。 */
+  readonly raises: readonly { readonly count: number; readonly reason: string }[]
+}
+
+export const COUNT_LEDGERS = {
+  "raw-scale-reference": {
+    measure: (table) => browserCssTotal(table, rawScaleReferenceCount),
+    increasedHint: "意味のトークン（--inset-*・--stack-*・--inline-*・--gutter-*）を使う",
+    raises: [],
+  },
+  "margin-declaration": {
+    measure: (table) => browserCssTotal(table, marginDeclarationCount),
+    increasedHint: "部品が外の余白を持たない。親の gap で間を決める",
+    raises: [],
+  },
+} as const satisfies Record<string, CountLedger>
+
+export type CountLedgerName = keyof typeof COUNT_LEDGERS
+
+export function countLedgerPath(name: CountLedgerName): string {
+  return `test/architecture/count-ledger/${name}.json`
+}
+
+export function raisedTotal(ledger: CountLedger): number {
+  return ledger.raises.reduce((sum, { count }) => sum + count, 0)
+}
+
+/** 基底値は実数が減ったときだけ下がり、理由行の分は実数から引いて残す。 */
+export function nextFloor(floor: number, actual: number, raised: number): number {
+  return Math.min(floor, actual - raised)
+}
+
+export function parseFloor(text: string): number {
+  const value = Number(text.trim())
+  if (text.trim() === "" || !Number.isInteger(value)) {
+    throw new Error(`台帳ファイルの中身が整数でない: ${JSON.stringify(text)}`)
+  }
+  return value
+}
+
+export function renderFloor(floor: number): string {
+  return `${floor}\n`
+}

@@ -18,11 +18,6 @@ export function countByBrowserCss(
   )
 }
 
-/** 部品の CSS 全体で count の値を足した合計。部品を別のディレクトリへ移しても変わらない。 */
-export function totalByBrowserCss(count: (css: string) => number): number {
-  return Object.values(countByBrowserCss(count)).reduce((sum, value) => sum + value, 0)
-}
-
 /** 数えた結果と上限の表を比べ、増えたファイルと減ったファイルを「パス: 実数（上限 n）」の行で返す。 */
 export function compareWithLimits(
   actual: Readonly<Record<string, number>>,
@@ -47,20 +42,6 @@ export function hardcodedDeclarations(css: string): readonly string[] {
     const value = rawValue.trim()
     return isAllowedDeclaration(property, value) ? [] : [`${property}: ${value}`]
   })
-}
-
-export function rawScaleReferenceCount(css: string): number {
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "")
-  return [...withoutComments.matchAll(/(?<![\w-])(-{0,2}[a-z][\w-]*)\s*:\s*([^;{}]+)/g)].filter(
-    (match) => /var\(--space-[\w-]+/.test(match[2] ?? ""),
-  ).length
-}
-
-export function marginDeclarationCount(css: string): number {
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "")
-  return [...withoutComments.matchAll(/(?<![\w-])margin(?:-[a-z]+)*\s*:\s*([^;{}]+)/g)].filter(
-    (match) => (match[1] ?? "").trim() !== "0",
-  ).length
 }
 
 /** 色・背景・枠（角丸を含む）・字の大きさを宣言する数。値は問わず、宣言があれば1つと数える。 */
