@@ -1,7 +1,7 @@
 // 目標の分解と並行の実行 — 見本の場面を組み立てる。値と会話はすべて架空。
-// ?scene=plan|run|board|ask|result  推奨の配置（board は run の「手順」を開いた形）
+// ?scene=plan|run|board|ask|result  推奨の配置（board は run の「手順」を開いた表示）
 // ?scene=stream                     代替の配置（進行表を流れの中に置く）
-// ?scene=lead|lane-run|lane-ask|lane-done  格子が統括する形で、マスに入る部屋
+// ?scene=lead|lane-run|lane-ask|lane-done  格子が統括する方式で、マスに入る部屋
 
 const query = new URLSearchParams(location.search)
 const scene = query.get("scene") ?? "plan"
@@ -216,7 +216,7 @@ const interimCard = interim(
   "1/5 T-332 検索語の表記を統一する", "11分", "全角・半角とかなの差を吸収して検索できるようになった。",
   `<div class="proof"><span>${icon("check", true)}検証コマンド（単体 3,204 件）<span class="rec">記録あり</span></span><span>${icon("check", true)}main へマージ済み</span></div>`,
 )
-// 格子の形では、部屋はどれも今の 1 タスクの画面のまま。サイドバーは共有のタスクの一覧を出す
+// 格子の方式では、部屋はどれも今の 1 タスクの画面のまま。サイドバーは共有のタスクの一覧を出す
 const gridSide = side({
   count: 4,
   groups: [["作業中", [taskRow("T-331", "run"), taskRow("T-334", "run")]], WAITING_ROWS],
