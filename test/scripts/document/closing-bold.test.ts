@@ -37,6 +37,23 @@ describe("findUnclosedBold", () => {
     expect(findUnclosedBold("文中の \\*\\*語\\*\\* は記号\n")).toEqual([])
   })
 
+  it.each(["- **a\n- b**", "| **a | b** |\n|---|---|", "# **a\nb**", "[**a](b)**"])(
+    "リスト・表・見出し・リンクの境界をまたぐ `**` は拾う: %s",
+    (body) => {
+      expect(findUnclosedBold(body).length).toBeGreaterThan(0)
+    },
+  )
+
+  it.each([
+    "**a\n* x\nb**\n**c",
+    "**a\n* * *\nb**\n**c",
+    "**a\n___\nb**\n**c",
+    "**a\n```\nx\n```\nb**\n**c",
+    "**a\n~~~\nx\n~~~\nb**\n**c",
+  ])("開いたまま次の行へ進む本文は構文木で判定する: %s", (body) => {
+    expect(findUnclosedBold(body).length).toBeGreaterThan(0)
+  })
+
   it("コードのフェンスの中は見ない", () => {
     expect(findUnclosedBold("```\n**ない。**正典\n```\n")).toEqual([])
   })

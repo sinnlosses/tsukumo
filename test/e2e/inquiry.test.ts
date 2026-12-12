@@ -166,8 +166,13 @@ test.describe("お伺い", () => {
     await room.page.locator('[data-region="dispatch"] textarea').click()
     await room.resize(VIEWPORTS["tablet-keyboard"])
 
-    await expect.poll(() => insideOf(answer, main)).toBe(true)
-    expect(await hitsAtCenter(answer)).toBe(true)
+    // 縮める前の配置のままの値で通らないよう、メインビューが縮んだのを見てから、収まりと当たり判定を同じ回で読む。
+    await expect
+      .poll(async () => (await main.boundingBox())?.height ?? Infinity)
+      .toBeLessThanOrEqual(VIEWPORTS["tablet-keyboard"].height)
+    await expect
+      .poll(async () => (await insideOf(answer, main)) && (await hitsAtCenter(answer)))
+      .toBe(true)
   })
 
   test("添え書き付きの質問は、広いビューポートで左に選択肢・右に詳細の2列になり、選び替えで詳細が替わり、Enter で次へ進む", async ({
