@@ -36,7 +36,8 @@ const BAND_REACH_PX = 1_000_000
 export function bandRootMargin(line: number, scroller?: Element): string {
   const rootBottom =
     scroller === undefined
-      ? document.documentElement.clientHeight
+      ? // oxlint-disable-next-line tsukumo/browser-domain-global -- DOM の寸法を読むだけの関数を集めた場所
+        document.documentElement.clientHeight
       : scroller.getBoundingClientRect().bottom
   return `${String(BAND_REACH_PX)}px 0px ${String(Math.round(line - rootBottom))}px 0px`
 }

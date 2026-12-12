@@ -10,6 +10,7 @@
 //
 // 失敗しても例外を投げない。受け付けられなかった回は undefined を返す。
 
+// oxlint-disable-next-line tsukumo/write-file-sync-import -- 画像（バイナリ）の書き出し
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { basename, join } from "node:path"
 

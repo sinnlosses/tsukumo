@@ -2,6 +2,7 @@
 // ディレクトリは作らない。失敗は例外のまま投げ、握りつぶすかは呼び出し側が決める。
 
 import { randomBytes } from "node:crypto"
+// oxlint-disable-next-line tsukumo/write-file-sync-import -- writeFileAtomic の本体
 import { renameSync, rmSync, writeFileSync } from "node:fs"
 
 /**

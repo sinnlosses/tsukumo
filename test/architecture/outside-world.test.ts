@@ -167,10 +167,6 @@ describe("起こす外部コマンドの一覧", () => {
     expect(outside).toEqual([])
   })
 
-  it("`node:child_process` を名前空間・default で取り込むファイルは無い", () => {
-    expect(files.filter(({ use }) => use.wholesale).map(({ file }) => file)).toEqual([])
-  })
-
   it("リテラル・最上位 const は名前を返し、それ以外は `undefined` にする", () => {
     const head = 'import { execFile } from "node:child_process"\nconst C = "orca"\n'
     const commandsOf = (content: string) => spawnUse("src/a.ts", content).commands
@@ -194,16 +190,12 @@ describe("起こす外部コマンドの一覧", () => {
       spawnUse("src/a.ts", `import { execFile } ${from}const x = promisify(execFile)\nx("git")`)
         .commands,
     ).toEqual(["git"])
-    expect(spawnUse("src/a.ts", `import * as cp ${from}cp.spawn("git")`).wholesale).toBe(true)
-    expect(spawnUse("src/a.ts", `import cp ${from}cp.spawn("git")`).wholesale).toBe(true)
   })
 })
 
 type SpawnUse = {
   /** 起こす呼び出しの第1引数。静的に決まらなければ `undefined`。 */
   readonly commands: readonly (string | undefined)[]
-  /** 名前空間か default で取り込み、どの関数を呼ぶか追えない。 */
-  readonly wholesale: boolean
 }
 
 /**
@@ -216,15 +208,13 @@ function spawnUse(file: string, content: string): SpawnUse {
   const spawners = new Set<string>(
     SPAWN_WRAPPERS.filter((wrapper) => wrapper.file === file).map((wrapper) => wrapper.name),
   )
-  let wholesale = false
   for (const node of nodes.filter((n) => stringField(n, "type") === "ImportDeclaration")) {
     const source = stringField(objectField(node, "source"), "value") ?? ""
     for (const specifier of arrayField(node, "specifiers")) {
       const local = stringField(objectField(specifier, "local"), "name") ?? ""
       if (["node:child_process", "child_process"].includes(source)) {
-        if (stringField(specifier, "type") !== "ImportSpecifier") {
-          wholesale = true
-        } else if (
+        if (
+          stringField(specifier, "type") === "ImportSpecifier" &&
           SPAWN_FUNCTIONS.has(stringField(objectField(specifier, "imported"), "name") ?? "")
         ) {
           spawners.add(local)
@@ -288,7 +278,7 @@ function spawnUse(file: string, content: string): SpawnUse {
     ]
   })
 
-  return { commands, wholesale }
+  return { commands }
 }
 
 // 会話の中身を外へ送る経路を足せないよう、受け口は view-server の server.ts（127.0.0.1 だけに listen する）に限る。
@@ -371,63 +361,6 @@ function isProcessImportUnderOtherName(node: AstNode): boolean {
   )
 }
 
-// テキストのファイルは `writeFileAtomic` が書き、途中の状態を見せない。
-// `writeFileSync` を取り込めるのは、それを包む atomic-file.ts と、置き換えでは足りない書き方のファイルだけ。
-const WRITE_FILE_SYNC_ALLOWED = [
-  "server/adapter/lib/atomic-file.ts",
-  // 画像（バイナリ）の書き出し
-  "server/item/adapter/item-store.ts",
-  "server/character-pack/adapter/character-edit.ts",
-  // `wx` で排他的に作る錠
-  "server/chat/adapter/query-lock.ts",
-]
-
-describe("ファイルの書き出し", () => {
-  it("`writeFileSync` を取り込むのは atomic-file.ts と許可リストのファイルだけ", () => {
-    const importing = listSourceFiles(SRC_ROOT).filter(
-      (relPath) => importFactsOf(relPath).importsWriteFileSync,
-    )
-
-    expect(importing.filter((relPath) => !WRITE_FILE_SYNC_ALLOWED.includes(relPath))).toEqual([])
-  })
-
-  it("許可リストのファイルは、いまも `writeFileSync` を取り込んでいる", () => {
-    const stale = WRITE_FILE_SYNC_ALLOWED.filter(
-      (relPath) => !importFactsOf(relPath).importsWriteFileSync,
-    )
-
-    expect(stale).toEqual([])
-  })
-
-  it("名前付き・別名・名前空間・default の import は拾い、ほかの関数の import は拾わない", () => {
-    expect(importsWriteFileSync('import { writeFileSync } from "node:fs"')).toBe(true)
-    expect(importsWriteFileSync('import { writeFileSync as put } from "fs"')).toBe(true)
-    expect(importsWriteFileSync('import * as fs from "node:fs"')).toBe(true)
-    expect(importsWriteFileSync('import fs from "node:fs"')).toBe(true)
-
-    expect(importsWriteFileSync('import { readFileSync } from "node:fs"')).toBe(false)
-    expect(importsWriteFileSync('import { writeFile } from "node:fs/promises"')).toBe(false)
-    expect(importsWriteFileSync('import { writeFileSync } from "./other.ts"')).toBe(false)
-  })
-})
-
-/** `node:fs` から `writeFileSync` を取り込むか。名前空間・default は呼び先を追えないので取り込むとみなす。 */
-function importsWriteFileSync(content: string): boolean {
-  return descendants(parseSourceProgram(content)).some(isWriteFileSyncImport)
-}
-
-function isWriteFileSyncImport(node: AstNode): boolean {
-  return (
-    stringField(node, "type") === "ImportDeclaration" &&
-    ["node:fs", "fs"].includes(stringField(objectField(node, "source"), "value") ?? "") &&
-    arrayField(node, "specifiers").some(
-      (specifier) =>
-        stringField(specifier, "type") !== "ImportSpecifier" ||
-        stringField(objectField(specifier, "imported"), "name") === "writeFileSync",
-    )
-  )
-}
-
 /** 第2引数が識別子 `BIND_HOST` でない `.listen(…)` の呼び出しがあるか。 */
 function listenWithoutBindHost(content: string): boolean {
   return descendants(parseSourceProgram(content)).some(isListenWithoutBindHost)
@@ -451,7 +384,6 @@ function isListenWithoutBindHost(node: AstNode): boolean {
 type ImportFacts = {
   readonly listenWithoutBindHost: boolean
   readonly importsProcessUnderOtherName: boolean
-  readonly importsWriteFileSync: boolean
 }
 
 // `src/` からの相対パスをキーにする。
@@ -466,7 +398,6 @@ function importFactsOf(relPath: string): ImportFacts {
   const facts = {
     listenWithoutBindHost: nodes.some(isListenWithoutBindHost),
     importsProcessUnderOtherName: nodes.some(isProcessImportUnderOtherName),
-    importsWriteFileSync: nodes.some(isWriteFileSyncImport),
   }
   IMPORT_FACTS.set(relPath, facts)
   return facts

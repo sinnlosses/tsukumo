@@ -61,6 +61,7 @@ export function startPop(root: HTMLElement, options: PopOptions): () => void {
     shown = blocks.length
     root.removeAttribute(REVEALING_ATTRIBUTE)
     for (const name of SKIP_EVENT_NAMES) {
+      // oxlint-disable-next-line tsukumo/browser-domain-global -- 演出の本体。根の DOM を動かし、飛ばす合図を window で聞く
       window.removeEventListener(name, finish, SKIP_LISTENER_OPTIONS)
     }
     options.onFinish()
@@ -83,6 +84,7 @@ export function startPop(root: HTMLElement, options: PopOptions): () => void {
 
   // 塊が1つなら `next` の中で出し切って外すので、聞き始めるのは先にする。
   for (const name of SKIP_EVENT_NAMES) {
+    // oxlint-disable-next-line tsukumo/browser-domain-global -- 演出の本体。根の DOM を動かし、飛ばす合図を window で聞く
     window.addEventListener(name, finish, SKIP_LISTENER_OPTIONS)
   }
   next()

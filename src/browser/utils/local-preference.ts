@@ -38,6 +38,7 @@ export function localPreference<Value>(
   return {
     load: () => {
       try {
+        // oxlint-disable-next-line tsukumo/local-storage -- localStorage を読み書きする唯一の口
         const raw = localStorage.getItem(key)
         if (raw === null) {
           return fallback
@@ -51,6 +52,7 @@ export function localPreference<Value>(
     },
     save: (value) => {
       try {
+        // oxlint-disable-next-line tsukumo/local-storage -- localStorage を読み書きする唯一の口
         localStorage.setItem(key, codec.serialize(value))
       } catch {
         // 書けないだけなので、保存できないまま続ける。
@@ -80,6 +82,7 @@ export function legacyPreference<Value>(
   return {
     read: () => {
       try {
+        // oxlint-disable-next-line tsukumo/local-storage -- localStorage を読み書きする唯一の口
         const raw = localStorage.getItem(key)
         if (raw === null) {
           return { kind: "absent" }
@@ -93,6 +96,7 @@ export function legacyPreference<Value>(
     },
     remove: () => {
       try {
+        // oxlint-disable-next-line tsukumo/local-storage -- localStorage を読み書きする唯一の口
         localStorage.removeItem(key)
       } catch {
         // 消せなくても、`state.json` に値が入れば次に開いたときに古い鍵として消える。

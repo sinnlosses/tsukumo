@@ -4,6 +4,7 @@
 // 書き込みの口は、`items.json` が読めない（壊れている・形が違う）ときはすべて断る（undefined を返す）。
 // 壊れたファイルを読めた分で上書きすると、一覧が黙って消えるため。ファイルが無いのは「まだ何も足していない」で、最初に足したときに作る。
 
+// oxlint-disable-next-line tsukumo/write-file-sync-import -- 画像（バイナリ）の書き出し
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 

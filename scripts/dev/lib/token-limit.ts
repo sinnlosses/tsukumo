@@ -9,6 +9,7 @@ const BYTES_PER_TOKEN = 4
 /** 検査から外すパス。前方一致（末尾が `/` のもの）か完全一致。足すときはここだけを直す。 */
 const EXEMPT_PATH_PATTERNS = [
   "pnpm-lock.yaml",
+  ".oxlintrc.json",
   "test/e2e/expected/",
   "docs/history/",
   "docs/research/",

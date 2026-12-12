@@ -41,6 +41,7 @@ export async function shrinkToThumbnail(full: string): Promise<string | undefine
   }
 
   const scale = Math.min(1, THUMBNAIL_MAX_EDGE_PX / longestEdge)
+  // oxlint-disable-next-line tsukumo/browser-domain-global -- 画像を canvas で縮める。DOM の描画が仕事の本体
   const canvas = document.createElement("canvas")
   canvas.width = Math.max(1, Math.round(decoded.naturalWidth * scale))
   canvas.height = Math.max(1, Math.round(decoded.naturalHeight * scale))

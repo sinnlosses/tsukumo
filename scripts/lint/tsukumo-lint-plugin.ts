@@ -1,3 +1,5 @@
+import { browserDomainGlobal } from "./lib/browser-domain-global.ts"
+import { childProcessWholesaleImport } from "./lib/child-process-wholesale-import.ts"
 import { commentCallerList } from "./lib/comment-caller-list.ts"
 import { commentEmphasis } from "./lib/comment-emphasis.ts"
 import { commentJsdocOpening } from "./lib/comment-jsdoc-opening.ts"
@@ -11,10 +13,13 @@ import { floatingThen } from "./lib/floating-then.ts"
 import { functionOrder } from "./lib/function-order.ts"
 import { hookFileExport } from "./lib/hook-file-export.ts"
 import { jsxNullBranch } from "./lib/jsx-null-branch.ts"
+import { localStorageAccess } from "./lib/local-storage.ts"
 import { presenterHookCall } from "./lib/presenter-hook-call.ts"
 import { recordAnnotation } from "./lib/record-annotation.ts"
 import { renderClockRead } from "./lib/render-clock-read.ts"
 import { serverTemporalNow } from "./lib/server-temporal-now.ts"
+import { sharedBrowserGlobal } from "./lib/shared-browser-global.ts"
+import { writeFileSyncImport } from "./lib/write-file-sync-import.ts"
 
 export default {
   meta: { name: "tsukumo" },
@@ -36,5 +41,10 @@ export default {
     "comment-caller-list": commentCallerList,
     "comment-jsdoc-opening": commentJsdocOpening,
     "comment-link-target": commentLinkTarget,
+    "local-storage": localStorageAccess,
+    "shared-browser-global": sharedBrowserGlobal,
+    "browser-domain-global": browserDomainGlobal,
+    "child-process-wholesale-import": childProcessWholesaleImport,
+    "write-file-sync-import": writeFileSyncImport,
   },
 }

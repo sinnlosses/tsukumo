@@ -538,6 +538,25 @@
         "tsukumo/comment-jsdoc-opening": "error",
         "tsukumo/comment-link-target": "error"
       }
+    },
+    {
+      "files": ["src/**"],
+      "rules": {
+        "tsukumo/local-storage": "error",
+        "tsukumo/write-file-sync-import": "error"
+      }
+    },
+    {
+      "files": ["src/shared/**"],
+      "rules": { "tsukumo/shared-browser-global": "error" }
+    },
+    {
+      "files": ["src/browser/**/domain/**"],
+      "rules": { "tsukumo/browser-domain-global": "error" }
+    },
+    {
+      "files": ["src/**", "scripts/**"],
+      "rules": { "tsukumo/child-process-wholesale-import": "error" }
     }
   ]
 }
