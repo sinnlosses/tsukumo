@@ -6,7 +6,7 @@ import { UNAVAILABLE_SESSION_DIGEST } from "../../../shared/session/session-dige
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import type { SessionState } from "../../../shared/session/session-state.ts"
 import { UNAVAILABLE_CONTEXT_USAGE } from "../../../shared/usage/context-usage.ts"
-import { UNAVAILABLE_PLAN_USAGE } from "../../../shared/usage/plan-usage.ts"
+import { type PlanUsageReport, UNAVAILABLE_PLAN_USAGE } from "../../../shared/usage/plan-usage.ts"
 import type { DiagnosticBuffer } from "../../diagnostic/core/diagnostic.ts"
 import type { SessionDriver } from "../../session-driver/core/session-driver.ts"
 import type { SessionManager } from "./session-manager-port.ts"
@@ -22,6 +22,8 @@ type DriverReadPorts = {
 export function createDriverRead(
   ports: DriverReadPorts,
 ): Pick<SessionManager, "readContextUsage" | "readPlanUsage" | "readSessionDigest"> {
+  // プラン使用量はアカウント単位なので、代をまたいで最後に読めた値を持つ。
+  let lastReadyPlanUsage: PlanUsageReport | undefined
   return {
     readContextUsage: async () => {
       // 起こし直しの最中・起こせなかったときは駆動そのものが無い。画面の札が1枚出ないだけで、常駐プロセスは落とさない。
@@ -43,7 +45,15 @@ export function createDriverRead(
       // 起こし直しの最中・起こせなかったときは駆動そのものが無い。
       try {
         const started = await ports.driver()
-        return await started.readPlanUsage()
+        const report = await started.readPlanUsage()
+        // 駆動が今取った値（takenAt が無い）は、読めた時刻を付けて覚える。休止中の駆動が返す値は覚え直さない。
+        if (report.kind === "ready" && report.takenAt === undefined) {
+          lastReadyPlanUsage = { ...report, takenAt: ports.now() }
+        }
+        if (report.kind === "hibernating" && lastReadyPlanUsage !== undefined) {
+          return lastReadyPlanUsage
+        }
+        return report
       } catch (error) {
         ports.diagnostic.add(
           swallowedFailureFootprint(

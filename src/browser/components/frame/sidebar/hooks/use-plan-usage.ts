@@ -130,5 +130,8 @@ function toReportState(report: PlanUsageReport, dataUpdatedAt: number): PlanUsag
       takenAt: report.takenAt ?? dataUpdatedAt,
     }
   }
+  if (report.kind === "hibernating") {
+    return { kind: "hibernating" }
+  }
   return { kind: "unavailable", takenAt: dataUpdatedAt === 0 ? undefined : dataUpdatedAt }
 }

@@ -9,6 +9,7 @@ import { rpc } from "../../../../../../src/browser/stores/rpc.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../../src/shared/session/session-state.ts"
 import {
   type ContextUsageReport,
+  HIBERNATING_CONTEXT_USAGE,
   UNAVAILABLE_CONTEXT_USAGE,
 } from "../../../../../../src/shared/usage/context-usage.ts"
 import { readyContextUsage } from "../../../../../fixture/context-usage.ts"
@@ -98,5 +99,12 @@ describe("ContextUsageRow", () => {
     expect(link?.getAttribute("aria-label")).toBe(
       "コンテキストは取れていない。トークン消費の画面で詳しく見る",
     )
+  })
+
+  it("休止中は失敗の言い方をせず、休止中の一言を出す", () => {
+    renderRow(HIBERNATING_CONTEXT_USAGE)
+
+    expect(screen.queryByText("休止中。依頼を送ると読み直す")).not.toBeNull()
+    expect(screen.queryByText("いまのコンテキストは取れていない")).toBeNull()
   })
 })

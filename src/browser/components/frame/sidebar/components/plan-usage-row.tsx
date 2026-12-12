@@ -30,6 +30,8 @@ const ROW_LABEL = "プラン使用量"
 const FETCHING_TEXT = "取得中…"
 const TIME_PLACEHOLDER = "—"
 const UNAVAILABLE_TEXT = "プラン使用量を取れませんでした。↻ で取り直せます"
+const HIBERNATING_TEXT = "休止中。依頼を送ると取り直す"
+
 export function PlanUsageRow(props: {
   readonly planUsage: UsePlanUsageResult
   readonly currentMeter?: UsageMeterId
@@ -68,7 +70,7 @@ export function PlanUsageRow(props: {
         </Button>
       </div>
       {windows === undefined ? (
-        <PlanUsageNote />
+        <PlanUsageNote hibernating={state.kind === "hibernating"} />
       ) : (
         <div
           className={clsx(fetching && state.kind === "ready" && styles["plan-usage-row-dimmed"])}
@@ -101,7 +103,14 @@ export function PlanUsageRow(props: {
 }
 
 /** 取れないときの一言（5時間・7日の枠の行と同じ高さぶんの1行）。 */
-function PlanUsageNote(): ReactElement {
+function PlanUsageNote(props: { readonly hibernating: boolean }): ReactElement {
+  if (props.hibernating) {
+    return (
+      <div className={styles["plan-usage-row-note"]}>
+        <span>{HIBERNATING_TEXT}</span>
+      </div>
+    )
+  }
   return (
     <div className={styles["plan-usage-row-note"]}>
       <span className={styles["plan-usage-row-note-icon"]} aria-hidden="true">

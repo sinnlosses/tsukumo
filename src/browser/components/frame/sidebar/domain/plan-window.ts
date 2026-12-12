@@ -13,6 +13,7 @@ export type PlanUsageState =
   | { readonly kind: "pending" }
   | { readonly kind: "ready"; readonly usage: PlanUsage; readonly takenAt: number }
   | { readonly kind: "unavailable"; readonly takenAt?: number }
+  | { readonly kind: "hibernating" }
 
 export type WindowDisplay = {
   readonly utilization?: number

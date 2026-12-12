@@ -43,10 +43,15 @@ export type PlanUsageReport =
       readonly takenAt?: number
     }
   | { readonly kind: "unavailable" }
+  /** 休止中で、返せる読めた値が無い。失敗ではなく、依頼を送ると取り直す。 */
+  | { readonly kind: "hibernating" }
   | { readonly kind: "not-applicable" }
 
 /** 取れなかった（落ちた・読めない）ときの結果。再読み込みで直る見込みがある。 */
 export const UNAVAILABLE_PLAN_USAGE = { kind: "unavailable" } satisfies PlanUsageReport
+
+/** 休止中で読めた値が無いときの結果。 */
+export const HIBERNATING_PLAN_USAGE = { kind: "hibernating" } satisfies PlanUsageReport
 
 /** claude.ai の契約でないときの結果（API キーなど）。再読み込みしても変わらない。 */
 export const NOT_APPLICABLE_PLAN_USAGE = { kind: "not-applicable" } satisfies PlanUsageReport
@@ -68,5 +73,6 @@ export const planUsageReportSchema = z.discriminatedUnion("kind", [
     takenAt: z.number().optional(),
   }),
   z.object({ kind: z.literal("unavailable") }),
+  z.object({ kind: z.literal("hibernating") }),
   z.object({ kind: z.literal("not-applicable") }),
 ]) satisfies z.ZodType<PlanUsageReport>

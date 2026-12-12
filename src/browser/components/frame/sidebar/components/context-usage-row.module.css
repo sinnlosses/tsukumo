@@ -36,10 +36,10 @@
   font-variant-numeric: tabular-nums;
 }
 .context-usage-row-value {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .context-usage-row-warn .context-usage-row-percentage {
   color: var(--state-warn);

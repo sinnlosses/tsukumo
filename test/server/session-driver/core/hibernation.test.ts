@@ -161,11 +161,11 @@ describe("createHibernatingDriver", () => {
     expect(inner(0).calls).toEqual(["readContextUsage", "close", "readSessionDigest:s-1"])
   })
 
-  it("起きていたときに内訳を読めていなければ、休止中は「取れない」を返す", async () => {
+  it("代の始めから一度も内訳を読まずに休止すると、休止中は hibernating を返す", async () => {
     const { driver } = hibernating()
     driver.hibernate({})
 
-    expect(await driver.readContextUsage()).toEqual({ kind: "unavailable" })
+    expect(await driver.readContextUsage()).toEqual({ kind: "hibernating" })
   })
 
   it("休止中のプラン使用量は、起きていたときに最後に読めた値を読めた時刻つきで返す", async () => {
@@ -178,7 +178,7 @@ describe("createHibernatingDriver", () => {
     expect(await driver.readPlanUsage()).toEqual({ ...readyPlanUsage(), takenAt: 7000 })
   })
 
-  it("休止中のプラン使用量は、最後が「該当しない」ならそのまま返し、読めていなければ「取れない」を返す", async () => {
+  it("休止中のプラン使用量は、最後が「該当しない」ならそのまま返し、一度も読まずに休止すれば hibernating を返す", async () => {
     const notApplicable = hibernating(undefined, notApplicablePlanUsage())
     await notApplicable.driver.readPlanUsage()
     notApplicable.driver.hibernate({})
@@ -186,7 +186,7 @@ describe("createHibernatingDriver", () => {
     neverRead.driver.hibernate({})
 
     expect(await notApplicable.driver.readPlanUsage()).toEqual(notApplicablePlanUsage())
-    expect(await neverRead.driver.readPlanUsage()).toEqual({ kind: "unavailable" })
+    expect(await neverRead.driver.readPlanUsage()).toEqual({ kind: "hibernating" })
   })
 
   it("起きているあいだに「取れない」が返っても、休止中は最後に読めた値を返す", async () => {

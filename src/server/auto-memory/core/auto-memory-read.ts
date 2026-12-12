@@ -64,7 +64,7 @@ const INDEX_SUFFIX = "/MEMORY.md"
 
 /** 絶対パスで名前が `MEMORY.md` の行だけを保存先にする。相対の `MEMORY.md` の親を取ると cwd を読んでしまう。 */
 function autoMemoryDirectoryOf(report: ContextUsageReport): AutoMemoryDirectoryPlace {
-  if (report.kind === "unavailable") {
+  if (report.kind !== "ready") {
     return { kind: "unknown" }
   }
   const index = report.usage.memoryFiles.find(

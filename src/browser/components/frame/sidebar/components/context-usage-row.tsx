@@ -20,6 +20,7 @@ import styles from "./context-usage-row.module.css"
 const ROW_LABEL = "コンテキスト"
 const PENDING_TEXT = "取得中…"
 const UNAVAILABLE_TEXT = "いまのコンテキストは取れていない"
+const HIBERNATING_TEXT = "休止中。依頼を送ると読み直す"
 const PERCENTAGE_PLACEHOLDER = "—"
 const LINK_HOVER_TEXT = "詳しく"
 const UNTIL_PLACEHOLDER = "\u00a0"
@@ -100,6 +101,9 @@ function valueText(usage: UseContextUsageResult): string {
   if (usage.kind === "unavailable") {
     return UNAVAILABLE_TEXT
   }
+  if (usage.kind === "hibernating") {
+    return HIBERNATING_TEXT
+  }
   return `${formatCount(usage.totalTokens)} / ${formatCount(usage.maxTokens)}`
 }
 
@@ -123,6 +127,9 @@ function ariaLabel(usage: UseContextUsageResult): string {
   }
   if (usage.kind === "unavailable") {
     return `コンテキストは取れていない。${suffix}`
+  }
+  if (usage.kind === "hibernating") {
+    return `コンテキストは休止中。${suffix}`
   }
   return `コンテキスト ${usage.percentage}% 使用。${suffix}`
 }

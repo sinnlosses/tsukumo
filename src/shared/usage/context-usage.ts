@@ -57,9 +57,14 @@ export type ContextUsage = {
 export type ContextUsageReport =
   | { readonly kind: "ready"; readonly usage: ContextUsage }
   | { readonly kind: "unavailable" }
+  /** 休止中で、返せる読めた値が無い。失敗ではなく、依頼を送ると読み直す。 */
+  | { readonly kind: "hibernating" }
 
 /** 取れなかったときの結果。 */
 export const UNAVAILABLE_CONTEXT_USAGE = { kind: "unavailable" } satisfies ContextUsageReport
+
+/** 休止中で読めた値が無いときの結果。 */
+export const HIBERNATING_CONTEXT_USAGE = { kind: "hibernating" } satisfies ContextUsageReport
 
 const contextUsageItemSchema = z.object({
   name: z.string(),
@@ -91,4 +96,5 @@ export const contextUsageSchema = z.object({
 export const contextUsageReportSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ready"), usage: contextUsageSchema }),
   z.object({ kind: z.literal("unavailable") }),
+  z.object({ kind: z.literal("hibernating") }),
 ]) satisfies z.ZodType<ContextUsageReport>

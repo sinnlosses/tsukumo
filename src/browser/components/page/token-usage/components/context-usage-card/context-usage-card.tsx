@@ -46,6 +46,9 @@ const SKELETON_TEXT = " "
 /** 内訳を取れなかったときの一言（札そのものを出さない）。 */
 const UNAVAILABLE_NOTE = "いまのコンテキストはまだ取れていない"
 
+/** 休止中で内訳を持っていないときの一言。 */
+const HIBERNATING_NOTE = "休止中。依頼を送ると読み直す"
+
 /** 畳んだ内訳の見出し。 */
 const DETAIL_SUMMARY = "MCP ツール・メモリファイル・スキルの内訳を見る"
 
@@ -59,10 +62,10 @@ export function ContextUsageCard(props: ContextUsageCardProps): ReactElement {
   if (card.kind === "pending") {
     return <ContextUsageCardSkeleton />
   }
-  if (card.kind === "unavailable") {
+  if (card.kind === "unavailable" || card.kind === "hibernating") {
     return (
       <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
-        {UNAVAILABLE_NOTE}
+        {card.kind === "hibernating" ? HIBERNATING_NOTE : UNAVAILABLE_NOTE}
       </Text>
     )
   }

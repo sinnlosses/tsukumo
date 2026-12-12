@@ -182,5 +182,8 @@ function contextGaugeLabel(usage: UseContextUsageResult): string {
   if (usage.kind === "unavailable") {
     return "コンテキストは取れていない"
   }
+  if (usage.kind === "hibernating") {
+    return "コンテキストは休止中"
+  }
   return `コンテキスト ${String(usage.percentage)}%（${formatCount(usage.totalTokens)} / ${formatCount(usage.maxTokens)}）`
 }

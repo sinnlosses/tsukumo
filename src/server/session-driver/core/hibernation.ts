@@ -7,9 +7,14 @@ import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
 import {
   type ContextUsageReport,
+  HIBERNATING_CONTEXT_USAGE,
   UNAVAILABLE_CONTEXT_USAGE,
 } from "../../../shared/usage/context-usage.ts"
-import { type PlanUsageReport, UNAVAILABLE_PLAN_USAGE } from "../../../shared/usage/plan-usage.ts"
+import {
+  HIBERNATING_PLAN_USAGE,
+  type PlanUsageReport,
+  UNAVAILABLE_PLAN_USAGE,
+} from "../../../shared/usage/plan-usage.ts"
 import type {
   AwakeDriver,
   HibernationCarry,
@@ -167,21 +172,31 @@ export function createHibernatingDriver(options: {
     answer: (id, answer) => whenAwake((inner) => inner.answer(id, answer), false),
     pending: () => whenAwake((inner) => inner.pending(), []),
     readContextUsage: () =>
-      whenAwake(async (inner) => {
-        const report = await inner.readContextUsage()
-        if (report.kind === "ready") {
-          lastContextUsage = report
-        }
-        return report
-      }, Promise.resolve(lastContextUsage)),
+      whenAwake(
+        async (inner) => {
+          const report = await inner.readContextUsage()
+          if (report.kind === "ready") {
+            lastContextUsage = report
+          }
+          return report
+        },
+        Promise.resolve(
+          lastContextUsage.kind === "unavailable" ? HIBERNATING_CONTEXT_USAGE : lastContextUsage,
+        ),
+      ),
     readPlanUsage: () =>
-      whenAwake(async (inner) => {
-        const report = await inner.readPlanUsage()
-        if (report.kind !== "unavailable") {
-          lastPlanUsage = report.kind === "ready" ? { ...report, takenAt: options.now() } : report
-        }
-        return report
-      }, Promise.resolve(lastPlanUsage)),
+      whenAwake(
+        async (inner) => {
+          const report = await inner.readPlanUsage()
+          if (report.kind !== "unavailable") {
+            lastPlanUsage = report.kind === "ready" ? { ...report, takenAt: options.now() } : report
+          }
+          return report
+        },
+        Promise.resolve(
+          lastPlanUsage.kind === "unavailable" ? HIBERNATING_PLAN_USAGE : lastPlanUsage,
+        ),
+      ),
     readSessionDigest: (sessionId) => readSessionDigest(sessionId),
     setModel: (model) =>
       changeSetting(

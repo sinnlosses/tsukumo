@@ -37,6 +37,15 @@ describe("PlanUsageRow", () => {
     expect(screen.getByText("12/4 18:03 に失敗")).toBeDefined()
   })
 
+  it("休止中は失敗の印と「に失敗」を出さず、休止中の一言を出す", () => {
+    vi.setSystemTime(epochOf("2026-12-05T20:05:00Z"))
+    renderRow({ kind: "hibernating" })
+
+    expect(screen.getByText("休止中。依頼を送ると取り直す")).toBeDefined()
+    expect(screen.queryByText(/に失敗/)).toBeNull()
+    expect(screen.queryByText("プラン使用量を取れませんでした。↻ で取り直せます")).toBeNull()
+  })
+
   it("過ぎた戻る時刻は「に戻った」、別の日の戻る時刻は日付付きの「に戻る」", () => {
     vi.setSystemTime(epochOf("2026-12-05T19:00:00Z"))
     renderRow({

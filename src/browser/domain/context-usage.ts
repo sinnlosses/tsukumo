@@ -39,6 +39,7 @@ export type ContextUsageRow = {
 export type UseContextUsageResult =
   | { readonly kind: "pending" }
   | { readonly kind: "unavailable" }
+  | { readonly kind: "hibernating" }
   | {
       readonly kind: "ready"
       readonly model: string
@@ -96,6 +97,9 @@ function contextUsageQueryKey(
  * 横棒と凡例が同じ並びを見るように、中身・空き・自動圧縮バッファをこの順で1本の並びにする（`deferred` はコンテキストウィンドウの外なので別の並び）。
  */
 function toCard(report: ContextUsageReport, takenAt: number): UseContextUsageResult {
+  if (report.kind === "hibernating") {
+    return { kind: "hibernating" }
+  }
   if (report.kind !== "ready") {
     return { kind: "unavailable" }
   }
