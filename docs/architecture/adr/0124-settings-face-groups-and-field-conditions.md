@@ -28,22 +28,20 @@
 
 ## 前提の裏取り
 
-| 前提                                                                    | 確かめた場所                                                                                                                                                                          | 結果                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| tw の `config_schema` の今の欄                                          | `tw config --schema`（PATH）の出力を node で数えた（2026-12-10）。`vendor/tsukumo-plugins/skills/task-model/scripts/core/layout.py` の `config_schema`                                | `schema` 2・最上位は `schema`・`keys`・`repos`・欄は18。順は flow・steps・shell_write_guard・commit_task_id・コマンド7つ・branch・読み取り専用6つ。種類は choice 4・steps 1・command 7・readonly 6。`group`・`when`・`off` に当たる属性は無い |
-| コマンドの説明に「なし」の決まり文句が入っている                        | `layout.py` の `COMMAND_FIELDS`                                                                                                                                                       | 7つの説明すべてが「なし は…」で終わる。打たない値は `NO_COMMAND = "なし"`                                                                                                                                                                     |
-| 読み取り専用の説明に「画面からは書けない」の決まり文句が入っている      | `layout.py` の `READONLY_FIELDS`                                                                                                                                                      | 6つの説明すべてが「…ので画面からは書けない」で終わる                                                                                                                                                                                          |
-| tsukumo の zod の読みは知らない属性を捨てる                             | `node -e` で zod 4.6.7 の `z.object({schema: z.literal(2), keys: z.array(z.union([…]))}).parse({schema: 2, groups: […], keys: [{…, group, when}]})` を打った                          | `{"schema":2,"keys":[{"key":"flow","kind":"choice"}]}`。`groups`・`group`・`when` が消える。`z.discriminatedUnion` の欄も `group` を捨てる                                                                                                    |
-| `.optional().catch(undefined)` は形の違う属性を「無い」として読む       | `node -e` で `z.object({key, group: z.string().optional().catch(undefined), when: z.object({…}).optional().catch(undefined)})` に `group: 3`・`when: "flow=script"` を渡した          | `{"key":"a"}`。形が合えば残り、無ければ欠ける。例外を投げない                                                                                                                                                                                 |
-| サーバは schema の番号を 2 だけ読み、知らない `kind` の欄を読み飛ばす   | `src/server/workflow-setting/core/workflow-setting-reading.ts` の `configSchemaSchema`（`z.literal(2)`）・`otherKindEntrySchema`・`parseConfigSchema`                                 | そのとおり。2 以外は `schema-unsupported` で面ごと「描ける版でない」になる                                                                                                                                                                    |
-| サーバが欄に写すのは `key`・`label`・`description` と種類ごとの値だけ   | 同じファイルの `fieldOf`                                                                                                                                                              | そのとおり。zod が属性を残しても、`fieldOf` を通ると落ちる                                                                                                                                                                                    |
-| サーバとブラウザのあいだの形も知らない属性を捨てる                      | `src/shared/workflow-setting/workflow-setting.ts` の `workflowSettingViewSchema`、それを出力に使う `src/shared/contract/workflow-setting.ts` の `oc.output`                           | 配る形の zod は `available` に `fields` だけを持つ。型に属性を足して zod に足し忘れると、契約の出力で黙って消える                                                                                                                             |
-| 面の行の順は tw の `keys` の順のまま。束ねる処理はどこにも無い          | `workflow-setting-reading.ts` の `foldConfig`（`schema.keys.map`）、`src/browser/components/frame/screen-nav/domain/workflow-setting-row.ts` の当時の `workflowSettingRows`（`.map`） | そのとおり                                                                                                                                                                                                                                    |
-| pstack 流は並びを読まない                                               | `grep -c steps vendor/tsukumo-plugins/workflows/pstack-flow.js`、ADR 0107「段の並び」                                                                                                 | 0件。ADR 0107 も「`tw config` の `steps` は読まない」と書く                                                                                                                                                                                   |
-| `tw config --json` の `flow` は旧い値 `skills` を `script` に直して出す | `layout.py` の `read_config`（`FLOW_SCRIPT if values.get(FLOW_KEY) == FLOW_SKILLS`）                                                                                                  | 直して出す。旧い値の設定でも `when.values: ["script"]` に当たる                                                                                                                                                                               |
-| 「なし」は tw の語彙なのに tsukumo が文に直書きしている                 | `layout.py` の `NO_COMMAND`、`src/browser/components/frame/screen-nav/components/workflow-field/workflow-command-field.tsx` の注                                                      | そのとおり。注は「無効にしたいときは「なし」と書く。空にして保存はできない。」                                                                                                                                                                |
-| 契約は足すだけなら `schema` を上げない                                  | `docs/architecture/workflow-contract/config-and-beads.md`「設定コマンド」                                                                                                             | 「`schema` は欄を消す・意味を変えるときだけ上がる」「欄を足しても `schema` は上げない」                                                                                                                                                       |
-| 区切りボタンの包みは全体を押せなくする口をまだ持たない                  | `src/browser/components/ui/segmented-control/segmented-control.tsx`、`node_modules/@astryxdesign/core/src/SegmentedControl/SegmentedControl.doc.mjs`                                  | 包みの props は `label`・`value`・`items`・`onChange`・`size` だけ。Astryx の `SegmentedControl` は `isDisabled` を持つ                                                                                                                       |
+| 前提                                                                    | 確かめた場所                                                                                                                                                                 | 結果                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tw の `config_schema` の今の欄                                          | `tw config --schema`（PATH）の出力を node で数えた（2026-12-10）。`vendor/tsukumo-plugins/skills/task-model/scripts/core/layout.py` の `config_schema`                       | `schema` 2・最上位は `schema`・`keys`・`repos`・欄は18。順は flow・steps・shell_write_guard・commit_task_id・コマンド7つ・branch・読み取り専用6つ。種類は choice 4・steps 1・command 7・readonly 6。`group`・`when`・`off` に当たる属性は無い |
+| コマンドの説明に「なし」の決まり文句が入っている                        | `layout.py` の `COMMAND_FIELDS`                                                                                                                                              | 7つの説明すべてが「なし は…」で終わる。打たない値は `NO_COMMAND = "なし"`                                                                                                                                                                     |
+| 読み取り専用の説明に「画面からは書けない」の決まり文句が入っている      | `layout.py` の `READONLY_FIELDS`                                                                                                                                             | 6つの説明すべてが「…ので画面からは書けない」で終わる                                                                                                                                                                                          |
+| tsukumo の zod の読みは知らない属性を捨てる                             | `node -e` で zod 4.6.7 の `z.object({schema: z.literal(2), keys: z.array(z.union([…]))}).parse({schema: 2, groups: […], keys: [{…, group, when}]})` を打った                 | `{"schema":2,"keys":[{"key":"flow","kind":"choice"}]}`。`groups`・`group`・`when` が消える。`z.discriminatedUnion` の欄も `group` を捨てる                                                                                                    |
+| `.optional().catch(undefined)` は形の違う属性を「無い」として読む       | `node -e` で `z.object({key, group: z.string().optional().catch(undefined), when: z.object({…}).optional().catch(undefined)})` に `group: 3`・`when: "flow=script"` を渡した | `{"key":"a"}`。形が合えば残り、無ければ欠ける。例外を投げない                                                                                                                                                                                 |
+| サーバは schema の番号を 2 だけ読み、知らない `kind` の欄を読み飛ばす   | `src/server/workflow-setting/core/workflow-setting-reading.ts` の `configSchemaSchema`（`z.literal(2)`）・`otherKindEntrySchema`・`parseConfigSchema`                        | そのとおり。2 以外は `schema-unsupported` で面ごと「描ける版でない」になる                                                                                                                                                                    |
+| サーバが欄に写すのは `key`・`label`・`description` と種類ごとの値だけ   | 同じファイルの `fieldOf`                                                                                                                                                     | そのとおり。zod が属性を残しても、`fieldOf` を通ると落ちる                                                                                                                                                                                    |
+| サーバとブラウザのあいだの形も知らない属性を捨てる                      | `src/shared/workflow-setting/workflow-setting.ts` の `workflowSettingViewSchema`、それを出力に使う `src/shared/contract/workflow-setting.ts` の `oc.output`                  | 配る形の zod は `available` に `fields` だけを持つ。型に属性を足して zod に足し忘れると、契約の出力で黙って消える                                                                                                                             |
+| pstack 流は並びを読まない                                               | `grep -c steps vendor/tsukumo-plugins/workflows/pstack-flow.js`、ADR 0107「段の並び」                                                                                        | 0件。ADR 0107 も「`tw config` の `steps` は読まない」と書く                                                                                                                                                                                   |
+| `tw config --json` の `flow` は旧い値 `skills` を `script` に直して出す | `layout.py` の `read_config`（`FLOW_SCRIPT if values.get(FLOW_KEY) == FLOW_SKILLS`）                                                                                         | 直して出す。旧い値の設定でも `when.values: ["script"]` に当たる                                                                                                                                                                               |
+| 「なし」は tw の語彙なのに tsukumo が文に直書きしている                 | `layout.py` の `NO_COMMAND`、`src/browser/components/frame/screen-nav/components/workflow-field/workflow-command-field.tsx` の注                                             | そのとおり。注は「無効にしたいときは「なし」と書く。空にして保存はできない。」                                                                                                                                                                |
+| 区切りボタンの包みは全体を押せなくする口をまだ持たない                  | `src/browser/components/ui/segmented-control/segmented-control.tsx`、`node_modules/@astryxdesign/core/src/SegmentedControl/SegmentedControl.doc.mjs`                         | 包みの props は `label`・`value`・`items`・`onChange`・`size` だけ。Astryx の `SegmentedControl` は `isDisabled` を持つ                                                                                                                       |
 
 ## 決めたこと
 
@@ -178,15 +176,7 @@ export type ScreenNavWorkflowSettingSection = {
 }
 ```
 
-状態の持ち主:
-
-| 状態                       | 持ち主                                                             | 形                                   |
-| -------------------------- | ------------------------------------------------------------------ | ------------------------------------ |
-| 群の名前・注・順、使う条件 | tw の `config_schema`                                              | `groups` の表と欄の `group`・`when`  |
-| 打たない値                 | tw の `config_schema`                                              | コマンドの欄の `off`                 |
-| 節への畳み方               | tsukumo のサーバの境界（`workflow-setting-reading.ts`）            | 純関数 `sectionsOf(groups, entries)` |
-| 使うかどうか               | ブラウザの行の導出（毎回の描画で導く。保存しない）                 | `isWorkflowFieldInUse`               |
-| 下書き                     | 今の `useWorkflowSetting` の下書き（並び・文字の2つの Map のまま） | 畳んだ欄の下書きも同じ Map に残す    |
+状態の持ち主: 群・使う条件・打たない値は tw の `config_schema`、節への畳み方はサーバの境界の純関数 `sectionsOf`、使うかどうかはブラウザの `isWorkflowFieldInUse`（毎回の描画で導き、保存しない）、下書きは今の `useWorkflowSetting` の2つの Map（畳んだ欄の下書きも同じ Map に残す）。
 
 #### 候補と選んだわけ
 
@@ -199,12 +189,12 @@ export type ScreenNavWorkflowSettingSection = {
 | 表に無い群を指す欄       | 起こりうる。サーバの境界の `sectionsOf` 1か所で見出しの無い節に寄せる   | 形の上で起こらない                                                      |
 | 宙に浮いた `when`        | 境界で捨てる                                                            | 同じ                                                                    |
 
-形B の利点は、表に無い群を指す欄を書けないこと。形A でもサーバの境界で節に畳めば、tsukumo の中の型（`sections`）では同じく書けない。形A は新旧の組み合わせ4通りのどれでも今の面と同等以上に描け、契約の「足すだけなら上げない」に沿う。
+形A は新旧の組み合わせ4通りのどれでも今の面と同等以上に描け、契約の「足すだけなら上げない」に沿う。
 
 ### 論点 1: schema の拡張 — 平らな `keys` に属性を足し、`schema` は 2 のまま。サーバが見せ方の属性を緩く読んで節に畳む
 
 - **線の上**: 上の「データの形」のとおり。最上位に `groups`、欄に `group`・`when`、コマンドの欄に `off` を足す。どれも任意
-- **`schema` の番号**: 2 のまま据える。足すのは任意の属性だけで、欄を消さず、今ある属性の意味も変えない（`config-and-beads.md`「`schema` は欄を消す・意味を変えるときだけ上がる」）。`keys` の順は「画面に出す順の欄」のまま、群ごと・打つ順に並べ替えた順を返す
+- **`schema` の番号**: 2 のまま据える。足すのは任意の属性だけで、欄を消さず、今ある属性の意味も変えない（`docs/architecture/workflow-contract/config-and-beads.md`「設定コマンド」の「`schema` は欄を消す・意味を変えるときだけ上がる」）。`keys` の順は「画面に出す順の欄」のまま、群ごと・打つ順に並べ替えた順を返す
 - **サーバの読み**（`configSchemaSchema`）: 中核の属性（`key`・`label`・`description`・`kind`・`default`・`values`）は今どおり厳しく読む。見せ方の属性（`groups`・`group`・`when`・`off`）は `.optional().catch(undefined)` で読み、形が違ってもその属性が無いものとして描く。見せ方の属性の不備で面ごと「描ける版でない」にはしない
 - **`when` を残す条件**: 同じ schema の中で、自分以外の選択（`choice`）の欄で、その欄自身は `when` を持たないものを指し、`values` にその選択の欄の値が1つ以上あるときだけ残す。それ以外の `when` は捨て、その欄はいつも使う欄にする（自分を指す・循環する・決して開かない欄を作らない）
 - **節に畳む**（純関数 `sectionsOf(groups, entries)`。サーバの core）:
@@ -273,17 +263,15 @@ export type ScreenNavWorkflowSettingSection = {
 
 ### 見本
 
-- ワークフローの面: `docs/history/mockup/workflow-setting-2026-12-09/compare.html`（案B。場面は `scene.html?form=b&flow=pstack|script`）
-- ほかの4面: `docs/history/mockup/settings-faces-2026-12-10/compare.html`。今の画は `now-look.png`・`now-session.png`・`now-reveal.png`・`now-launch.png`・`now-session-narrow.png`、見本の画は `look.png`・`look-scrolled.png`・`session.png`・`session-narrow.png`・`reveal.png`・`launch.png`。場面は `scene.html?face=look|session|reveal|launch`
-- ワークフローの面を操作の列 288px で描いた画: 同じディレクトリの `workflow-288.png`
+- ワークフローの面: `docs/history/mockup/workflow-setting-2026-12-09/compare.html`（場面は `scene.html?form=b&flow=pstack|script`）
+- ほかの4面: `docs/history/mockup/settings-faces-2026-12-10/compare.html`（場面は `scene.html?face=look|session|reveal|launch`）。ワークフローの面を操作の列 288px で描いた画は同じディレクトリの `workflow-288.png`
 
 ### 実装の落とし穴
 
-- **配る形の zod に足し忘れると黙って消える。** `sections`・`when`・`off` は型（`WorkflowSettingView`）と zod（`workflowSettingViewSchema`）の両方に足す。契約の出力（`oc.output`）が知らない属性を捨てるので、型だけ足してもブラウザに届かず、型の検査も落ちない
-- **`available` の値を組むテストの代役とフィクスチャ**（サーバとブラウザの両方。`grep -rn 'kind: "available"'` で数える）は、`fields` から `sections` へ同じ段で移す。下書き・書き込みの関数は `sections.flatMap((section) => section.fields)` を受けるので、シグネチャは変えない
-- **上端に残す見出しの `top`** は、面のスクロールの器の上の内側の余白を打ち消す負の値にする（0 だと余白の分だけ下に留まり、その上を行が透けて流れる）。下端のぼかしのマスクは下だけに掛かるので、見出しとは重ならない
+- **配る形の zod に足し忘れると黙って消える。** `sections`・`when`・`off` は型（`WorkflowSettingView`）と zod（`workflowSettingViewSchema`）の両方に足す。契約の出力（`oc.output`）が知らない属性を捨てるので、型の検査は落ちない
+- **`available` の値を組むテストの代役とフィクスチャ**（`grep -rn 'kind: "available"'` で数える）は、`fields` から `sections` へ同じ段で移す。下書き・書き込みの関数は `sections.flatMap((section) => section.fields)` を受けるので、シグネチャは変えない
+- **上端に残す見出しの `top`** は、面のスクロールの器の上の内側の余白を打ち消す負の値にする（0 だと余白の分だけ下に留まり、その上を行が透けて流れる）
 - **区切りボタンの選択肢の説明**は Astryx の `SegmentedControl` が描かないので、包みの外で区切りボタンの下に1行を置く
-- **`text-wrap: pretty`** は対応の無いブラウザでは普通の折り返しになるだけで、説明の上限（2行）は字数の検査が守る
 
 ### 後段の切り方
 
@@ -296,7 +284,6 @@ export type ScreenNavWorkflowSettingSection = {
 
 ## 採らなかった案
 
-- **形B 群の入れ子 `groups[].keys[]`（`schema` 3）**: 上の「候補と選んだわけ」
 - **配る形を平らな `fields` に `group` を足したままにし、ブラウザが束ねる**: 表に無い群を指す欄と群に入らない欄の規則がブラウザに入り、外部の入力の検査が境界の外へ漏れる。束ねるのはサーバの境界1か所にする
 - **`when` を式の文字列（`"flow=script"`）にする**: 小さな言語の構文解析を tw と tsukumo の両方に持つことになる
 - **選択肢の側に `enables: ["steps"]` を持たせる（逆向き）**: ある欄を使うかを決めるのに全部の選択の欄を走査することになり、2つの選択の欄が同じ欄を指したときの意味も決まらない
