@@ -14,7 +14,7 @@ import {
   type RpcFetchStub,
   type RpcStubReply,
 } from "../../../rpc-fetch-stub.ts"
-import { putSession, type SentCommand } from "../../../session-store.ts"
+import { putSession, sentTo, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「タスクの実行」の面。起動するスキルは、ワークフローが返す入口のスキルから選ぶ。
@@ -70,7 +70,7 @@ describe("設定の「起動するスキル」", () => {
     })
     fireEvent.change(select, { target: { value: "架空の別口" } })
 
-    expect(sent).toEqual([
+    expect(sentTo(sent, "session.setGearPreference")).toEqual([
       { procedure: "session.setGearPreference", field: "launchSkill", value: "架空の別口" },
     ])
   })
@@ -87,7 +87,7 @@ describe("設定の「起動するスキル」", () => {
       expect(optionTexts(select)).toEqual(["未設定", "架空の入口の題", "消えた名前（一覧に無い）"])
     })
     expect(select.value).toBe("消えた名前")
-    expect(sent).toEqual([])
+    expect(sentTo(sent, "session.setGearPreference")).toEqual([])
   })
 
   it("候補が空・読めないときは未設定だけで、覚えた名前は残る", async () => {
@@ -97,7 +97,7 @@ describe("設定の「起動するスキル」", () => {
     await waitFor(() => {
       expect(optionTexts(select)).toEqual(["未設定", "消えた名前（一覧に無い）"])
     })
-    expect(sent).toEqual([])
+    expect(sentTo(sent, "session.setGearPreference")).toEqual([])
   })
 
   it("候補が空で未設定なら、未設定だけ", async () => {

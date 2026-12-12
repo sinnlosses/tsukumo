@@ -1,6 +1,8 @@
 // `session` 自身が受けるコマンドの表。手続き（`sessionProcedure`）がここの行へ委ねる。
 // 断る条件は契約 `sessionContract` の `meta` にあり、ここでは見ない。
 
+import { isDeepEqual } from "remeda"
+
 import type { CharacterPackName } from "../../../shared/character-pack/character.ts"
 import type { CommandInputs } from "../../../shared/command.ts"
 import type { PromptRouting, sessionContract } from "../../../shared/contract/session.ts"
@@ -44,30 +46,30 @@ export type SessionCommandPorts = {
   /** 依頼に添えた画像の原寸の格納先（`prompt` を受けたときに置く。捨てるのはセッションの管理側）。 */
   readonly promptImageShelf: PromptImageShelf
   /**
-   * 新しいセッションの既定（モデル・effort・許可モード・図の既定）を覚え、画面へ流す `session-default-changed` イベントを返す。
+   * 新しいセッションの既定（モデル・effort・許可モード・図の既定）のうち変えた欄だけを覚え、書いたあと読み直した組を運ぶ `session-default-changed` イベントを返す。
    * いま動いているセッションには効かない（効くのは次に起こすときから）。
    * 覚えられなかった（状態ファイルが読めない・書けない）ときは投げずに undefined を返す。
    */
-  readonly rememberSessionDefault: (sessionDefault: SessionDefault) => SessionEvent | undefined
+  readonly rememberSessionDefault: (change: Partial<SessionDefault>) => SessionEvent | undefined
   /**
-   * 裏方のモデルを覚え、画面へ流す `background-models-changed` イベントを返す。
+   * 裏方のモデルのうち変えた役だけを覚え、読み直した組を運ぶ `background-models-changed` イベントを返す。
    * いま走っている問い合わせには効かない（効くのは次に起こす問い合わせから）。
    * 覚えられなかったときは undefined（{@link SessionCommandPorts.rememberSessionDefault} と同じ）。
    */
-  readonly rememberBackgroundModels: (
-    backgroundModels: BackgroundModels,
-  ) => SessionEvent | undefined
+  readonly rememberBackgroundModels: (change: Partial<BackgroundModels>) => SessionEvent | undefined
   /**
-   * 話しかける間合いを覚え、画面へ流す `speaking-pace-changed`（`remembered`）を返す。
+   * 話しかける間合いのうち変えた欄だけを覚え、読み直した組を運ぶ `speaking-pace-changed`（`remembered`）を返す。
    * いま動いているセッションの時刻は変えない（効くのは次に起こすセッションから）。
    * 覚えられなかったときは undefined（{@link SessionCommandPorts.rememberSessionDefault} と同じ）。
    */
-  readonly rememberSpeakingPace: (speakingPace: SpeakingPace) => SessionEvent | undefined
+  readonly rememberSpeakingPace: (change: Partial<SpeakingPace>) => SessionEvent | undefined
   /**
    * 歯車の見た目と演出の設定を1欄だけ覚え、書いたあと読み直した5欄を運ぶ `gear-preferences-changed` を返す。
    * 覚えられなかったときは undefined（{@link SessionCommandPorts.rememberSessionDefault} と同じ）。
    */
   readonly rememberGearPreference: (change: GearPreferenceChange) => SessionEvent | undefined
+  /** 覚えた3組（新しいセッションの既定・裏方のモデル・話しかける間合い）を1回の読みで読む。起こすときと同じ読みで、読めない欄は同梱の既定に畳む。 */
+  readonly readRememberedDefaults: () => RememberedDefaults
   /**
    * 成果の日記書きを受けたときに、その日の成果を数え直す口。
    * 画面が出している手続き `achievement.day` と同じ数え方を使う。
@@ -96,6 +98,13 @@ export type SessionCommandPorts = {
   }) => Promise<SessionRename>
   /** 別のウィンドウがそのセッションを使っているか（`SessionClaim.isOccupied`）。 */
   readonly isSessionOccupied: (sessionId: SessionId) => Promise<boolean>
+}
+
+/** 覚えた3組。 */
+export type RememberedDefaults = {
+  readonly sessionDefault: SessionDefault
+  readonly backgroundModels: BackgroundModels
+  readonly speakingPace: SpeakingPace
 }
 
 /** `session` が受けるコマンドの表（契約 `sessionContract` の手続きごとに1行）。 */
@@ -264,7 +273,38 @@ export function sessionCommands(ports: SessionCommandPorts): SessionCommandTable
       receive: (input) => ports.rememberGearPreference(input),
       failure: FRAME_ERROR_REASON.gearPreferenceFailed,
     },
+    refreshRememberedDefaults: {
+      kind: "session",
+      receive: (_input, session) => refreshRememberedDefaults(session, ports),
+    },
   }
+}
+
+/**
+ * 覚えた3組を読み直し、状態と違う組だけを流す。同じ組は流さないので、何度届いても同じ状態に収まる。
+ * 別の部屋が同じ `state.json` に書いた値を、設定の画面の表示と次に起こす値にそろえる。
+ */
+function refreshRememberedDefaults(
+  session: CommandSession,
+  ports: SessionCommandPorts,
+): Promise<DispatchResult> {
+  const read = ports.readRememberedDefaults()
+  const state = session.state()
+  const generation = session.generation()
+  if (!isDeepEqual(read.sessionDefault, state.sessionDefault)) {
+    generation.emit({ kind: "session-default-changed", sessionDefault: read.sessionDefault })
+  }
+  if (!isDeepEqual(read.backgroundModels, state.backgroundModels)) {
+    generation.emit({ kind: "background-models-changed", backgroundModels: read.backgroundModels })
+  }
+  if (!isDeepEqual(read.speakingPace, state.speakingPace.remembered)) {
+    generation.emit({
+      kind: "speaking-pace-changed",
+      speakingPace: read.speakingPace,
+      scope: "remembered",
+    })
+  }
+  return Promise.resolve(ACCEPTED)
 }
 
 function promptOpening(routing: PromptRouting | "ask", state: SessionState): PromptOpening {

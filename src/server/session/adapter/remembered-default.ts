@@ -101,6 +101,14 @@ export function readRememberedSpeakingPace(path: string = defaultStatePath()): S
   return readState(path).speakingPace
 }
 
+/** 覚えた3組（新しいセッションの既定・裏方のモデル・話しかける間合い）を1回の読みで読む（畳み方は組ごとの読みと同じ）。 */
+export function readRememberedDefaults(
+  path: string = defaultStatePath(),
+): Pick<RememberedState, "sessionDefault" | "backgroundModels" | "speakingPace"> {
+  const { sessionDefault, backgroundModels, speakingPace } = readState(path)
+  return { sessionDefault, backgroundModels, speakingPace }
+}
+
 /**
  * 覚えた「歯車の見た目と演出の設定」を読む。
  * 欄が無い・壊れている・知らない値の欄は、その欄だけ同梱の既定（`BUILTIN_GEAR_PREFERENCES`）にし、`stored` を偽にする。
@@ -133,28 +141,28 @@ export function writeRememberedCharacter(
   return writeState("character", character, path)
 }
 
-/** 覚えた「新しいセッションの既定」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
+/** 覚えた「新しいセッションの既定」のうち変えた欄だけを書く（重ね方は {@link writeGroup}、失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
 export function writeRememberedSessionDefault(
-  sessionDefault: SessionDefault,
+  change: Partial<SessionDefault>,
   path: string = defaultStatePath(),
 ): boolean {
-  return writeState("sessionDefault", sessionDefault, path)
+  return writeGroup("sessionDefault", change, path)
 }
 
-/** 覚えた「裏方のモデル」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
+/** 覚えた「裏方のモデル」のうち変えた役だけを書く（{@link writeRememberedSessionDefault} と同じ）。 */
 export function writeRememberedBackgroundModels(
-  backgroundModels: BackgroundModels,
+  change: Partial<BackgroundModels>,
   path: string = defaultStatePath(),
 ): boolean {
-  return writeState("backgroundModels", backgroundModels, path)
+  return writeGroup("backgroundModels", change, path)
 }
 
-/** 覚えた「話しかける間合い」を書く（失敗の扱いは {@link writeRememberedCharacter} と同じ）。 */
+/** 覚えた「話しかける間合い」のうち変えた欄だけを書く（{@link writeRememberedSessionDefault} と同じ）。 */
 export function writeRememberedSpeakingPace(
-  speakingPace: SpeakingPace,
+  change: Partial<SpeakingPace>,
   path: string = defaultStatePath(),
 ): boolean {
-  return writeState("speakingPace", speakingPace, path)
+  return writeGroup("speakingPace", change, path)
 }
 
 /** 状態ファイルを読む。読めない欄はその欄だけ同梱の既定か undefined にする（ファイルごと捨てない）。 */
@@ -194,6 +202,23 @@ function writeState<Field extends keyof RememberedState>(
 ): boolean {
   const base = writableState(path)
   return base !== undefined && writeJsonFile(path, { ...base, [field]: value })
+}
+
+/**
+ * 組の欄のうち変えた欄だけを、書く直前の生の組（record でなければ空）に重ねて書き、書けたかを返す。
+ * 触っていない欄・組の中の知らない欄と知らない値は生のまま残るので、別の部屋や版の違う tsukumo が書いた欄を古い値で戻さない。
+ */
+function writeGroup<Group extends keyof z.output<typeof rememberedGroupsSchema>>(
+  group: Group,
+  change: Partial<RememberedState[Group]>,
+  path: string,
+): boolean {
+  const base = writableState(path)
+  if (base === undefined) {
+    return false
+  }
+  const raw = recordSchema.safeParse(base[group])
+  return writeJsonFile(path, { ...base, [group]: { ...(raw.success ? raw.data : {}), ...change } })
 }
 
 /** 書き込みの土台にする状態ファイルの生の中身。無ければ空、読めなければ undefined（書き込みを断る）。 */

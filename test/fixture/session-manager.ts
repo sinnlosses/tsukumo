@@ -13,8 +13,11 @@ import type { ExperienceMetricLog } from "../../src/server/usage/core/experience
 import type { TokenUsageLog } from "../../src/server/usage/core/token-usage.ts"
 import type { CharacterEdit } from "../../src/shared/contract/character-pack.ts"
 import type { UsageProposalKeyInput } from "../../src/shared/contract/usage-review.ts"
+import { BUILTIN_BACKGROUND_MODELS } from "../../src/shared/session/background-model.ts"
 import { BUILTIN_GEAR_PREFERENCES } from "../../src/shared/session/gear-preference.ts"
+import { BUILTIN_SESSION_DEFAULT } from "../../src/shared/session/session-default.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
+import { BUILTIN_SPEAKING_PACE } from "../../src/shared/session/speaking-pace.ts"
 import { usageProposalKey } from "../../src/shared/usage/usage-proposal.ts"
 import type { PreviousUsageReview } from "../../src/shared/usage/usage-review.ts"
 import type { CommandRouterPorts } from "../../src/wiring/router.ts"
@@ -101,17 +104,17 @@ function defaultSessionManagerOptions() {
     promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
     reportImageShelf: createReportImageShelf(),
     readReportImage: () => undefined,
-    rememberSessionDefault: (sessionDefault) => ({
+    rememberSessionDefault: (change) => ({
       kind: "session-default-changed",
-      sessionDefault,
+      sessionDefault: { ...BUILTIN_SESSION_DEFAULT, ...change },
     }),
-    rememberBackgroundModels: (backgroundModels) => ({
+    rememberBackgroundModels: (change) => ({
       kind: "background-models-changed",
-      backgroundModels,
+      backgroundModels: { ...BUILTIN_BACKGROUND_MODELS, ...change },
     }),
-    rememberSpeakingPace: (speakingPace) => ({
+    rememberSpeakingPace: (change) => ({
       kind: "speaking-pace-changed",
-      speakingPace,
+      speakingPace: { ...BUILTIN_SPEAKING_PACE, ...change },
       scope: "remembered",
     }),
     rememberGearPreference: (change) => ({
@@ -177,6 +180,11 @@ export function createSessionManager(
         rememberBackgroundModels,
         rememberSpeakingPace,
         rememberGearPreference,
+        readRememberedDefaults: () => ({
+          sessionDefault: BUILTIN_SESSION_DEFAULT,
+          backgroundModels: BUILTIN_BACKGROUND_MODELS,
+          speakingPace: BUILTIN_SPEAKING_PACE,
+        }),
         readAchievementDay,
         diary,
         reserveSession: () => Promise.resolve("reserved"),

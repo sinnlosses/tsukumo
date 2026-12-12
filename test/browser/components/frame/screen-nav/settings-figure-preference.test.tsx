@@ -8,7 +8,7 @@ import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
-import { putSession } from "../../../session-store.ts"
+import { putSession, sentTo, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「新しいセッション」の面の、図の既定（`figurePreference`）の行。
@@ -23,7 +23,7 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-function renderWith(figurePreference: FigurePreference, sent: unknown[]): void {
+function renderWith(figurePreference: FigurePreference, sent: SentCommand[]): void {
   putSession(
     {
       ...INITIAL_SESSION_STATE,
@@ -43,22 +43,16 @@ function figureChoice(label: string): HTMLElement {
 }
 
 describe("設定の歯車（新しいセッションの図の既定）", () => {
-  it("選ぶと、いまのモデル・effort・許可モードと一緒に session.setSessionDefault を送る", () => {
-    const sent: unknown[] = []
+  it("選ぶと、図の既定だけを session.setSessionDefault で送る", () => {
+    const sent: SentCommand[] = []
     renderWith("chart", sent)
     const text = figureChoice("文を主にする")
     expect(text.getAttribute("aria-checked")).toBe("false")
 
     fireEvent.click(text)
 
-    expect(sent).toEqual([
-      {
-        procedure: "session.setSessionDefault",
-        model: "opus",
-        effort: "high",
-        permissionMode: "plan",
-        figurePreference: "text",
-      },
+    expect(sentTo(sent, "session.setSessionDefault")).toEqual([
+      { procedure: "session.setSessionDefault", figurePreference: "text" },
     ])
   })
 

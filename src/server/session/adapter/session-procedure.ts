@@ -110,5 +110,12 @@ export function sessionProcedure(ports: SessionCommandPorts) {
         errors,
       ),
     ),
+    refreshRememberedDefaults: procedure.refreshRememberedDefaults.handler(
+      ({ input, context, errors }) =>
+        refusedUnlessAccepted(
+          receiveSessionCommand(table.refreshRememberedDefaults, input, context.session),
+          errors,
+        ),
+    ),
   })
 }

@@ -37,6 +37,12 @@ describe("session.setSessionDefault コマンド", () => {
     })
   })
 
+  it("変えた欄だけの組を受け付ける", () => {
+    expect(parseSessionDefault({ permissionMode: "acceptEdits" })).toEqual({
+      permissionMode: "acceptEdits",
+    })
+  })
+
   it("「全部許す」は境界で落とす（画面に選択肢が無いだけにしない）", () => {
     expect(
       parseSessionDefault({
@@ -70,14 +76,6 @@ describe("session.setSessionDefault コマンド", () => {
     [
       "知らない figurePreference",
       { model: "sonnet", effort: "medium", permissionMode: "auto", figurePreference: "no-such" },
-    ],
-    [
-      "effort が無い（4つで1組）",
-      { model: "sonnet", permissionMode: "auto", figurePreference: "chart" },
-    ],
-    [
-      "figurePreference が無い（4つで1組）",
-      { model: "sonnet", effort: "medium", permissionMode: "auto" },
     ],
   ])("%s は落とす", (_name, value) => {
     expect(parseSessionDefault(value)).toBeUndefined()

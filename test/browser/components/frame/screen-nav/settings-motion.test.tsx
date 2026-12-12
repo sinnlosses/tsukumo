@@ -6,7 +6,7 @@ import { BUILTIN_GEAR_PREFERENCES } from "../../../../../src/shared/session/gear
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { queryClientWrapper } from "../../../query-client.tsx"
-import { echoGearPreference, putSession, type SentCommand } from "../../../session-store.ts"
+import { echoGearPreference, putSession, sentTo, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「演出」の面の「動き」。OS の設定とは別に、tsukumo だけ動きを減らせる。
@@ -61,7 +61,7 @@ describe("設定の「動き」", () => {
 
     fireEvent.click(within(group).getByRole("radio", { name: "減らす" }))
 
-    expect(sent).toEqual([
+    expect(sentTo(sent, "session.setGearPreference")).toEqual([
       { procedure: "session.setGearPreference", field: "motionPreference", value: "reduce" },
     ])
     expect(document.documentElement.dataset["motion"]).toBe("reduce")

@@ -43,7 +43,7 @@ export const sessionDefaultSchema = z.object({
   figurePreference: z.enum(FIGURE_PREFERENCES),
 })
 
-/** 新しいセッションを起こすときの既定。4つで1組（1つだけ覚えている状態は作らない）。 */
+/** 新しいセッションを起こすときの既定。4つで1組（起こすときは4つとも値がある。覚え先に無い欄は同梱の既定に畳む）。 */
 export type SessionDefault = Readonly<z.output<typeof sessionDefaultSchema>>
 
 /**

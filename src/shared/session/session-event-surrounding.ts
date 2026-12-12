@@ -107,17 +107,17 @@ export type SurroundingEvent =
       readonly seats: Readonly<Record<string, ItemSeatMap>>
     }
   /**
-   * 新しいセッションの既定が分かった。駆動を起こしたときと、起こし直したときの1回ずつと、歯車から `session.setSessionDefault` で覚え直したときに流れる。
-   * 運ぶのは覚えた値（読めなければ同梱の既定へ畳んだあとの値）で、いま動いているセッションの値ではない（そちらは `session-info` の `model` / `permissionMode`）。
+   * 新しいセッションの既定が分かった。駆動を起こしたときと、起こし直したときの1回ずつと、歯車から `session.setSessionDefault` で覚え直したときと、`session.refreshRememberedDefaults` で読み直した値が違ったときに流れる。
+   * 運ぶのは書いたあと・読み直した覚えた値（読めなければ同梱の既定へ畳んだあとの値）で、いま動いているセッションの値ではない（そちらは `session-info` の `model` / `permissionMode`）。
    */
   | { readonly kind: "session-default-changed"; readonly sessionDefault: SessionDefault }
   /**
-   * 裏方のモデルが分かった。駆動を起こしたときと、起こし直したときの1回ずつと、歯車から `session.setBackgroundModels` で覚え直したときに流れる。
+   * 裏方のモデルが分かった。駆動を起こしたときと、起こし直したときの1回ずつと、歯車から `session.setBackgroundModels` で覚え直したときと、`session.refreshRememberedDefaults` で読み直した値が違ったときに流れる。
    * 運ぶのは覚えた値（読めなければ役ごとに同梱の既定へ畳んだあとの値）。
    */
   | { readonly kind: "background-models-changed"; readonly backgroundModels: BackgroundModels }
   /**
-   * 話しかける間合いが分かった。`launch` は駆動を起こしたときに読んだ値、`remembered` は歯車から覚え直した値。
+   * 話しかける間合いが分かった。`launch` は駆動を起こしたときに読んだ値、`remembered` は歯車から覚え直した値か、`session.refreshRememberedDefaults` で読み直して違った値。
    */
   | {
       readonly kind: "speaking-pace-changed"

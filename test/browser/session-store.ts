@@ -24,6 +24,11 @@ export type CommandSpy = (command: SentCommand) => unknown
 /** 送られたコマンド1件の記録。 */
 export type SentCommand = { readonly procedure: string } & Readonly<Record<string, unknown>>
 
+/** 送られたコマンドのうち、手続きの名前が `procedure` のもの（設定の画面が開くたびに送る読み直しなどを除いて見る）。 */
+export function sentTo(sent: readonly SentCommand[], procedure: string): readonly SentCommand[] {
+  return sent.filter((command) => command.procedure === procedure)
+}
+
 /**
  * store を初期の姿に戻してから `state` を入れる。送られたコマンドは `spy` へ渡る。
  * store はモジュールに1つなので、前のテストの姿と送り先を持ち越さないよう、テストごとに呼ぶ。

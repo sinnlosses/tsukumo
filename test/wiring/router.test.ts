@@ -7,6 +7,8 @@ import { FRAME_ERROR_REASON } from "../../src/shared/frame-error-reason.ts"
 import type { PromptImage } from "../../src/shared/session-driver/prompt-image.ts"
 import { BUILTIN_BACKGROUND_MODELS } from "../../src/shared/session/background-model.ts"
 import { BUILTIN_GEAR_PREFERENCES } from "../../src/shared/session/gear-preference.ts"
+import { BUILTIN_SESSION_DEFAULT } from "../../src/shared/session/session-default.ts"
+import { BUILTIN_SPEAKING_PACE } from "../../src/shared/session/speaking-pace.ts"
 import { createCommandClient } from "../fixture/command-client.ts"
 import {
   CHAT_MODE_EVENT,
@@ -183,31 +185,52 @@ describe("createSocketRouter（session）", () => {
     expect(stub.calls).toContain("setEffort:xhigh")
   })
 
-  it("session.setSessionDefault を覚えさせ、姿に載せて配る", async () => {
+  it("session.setSessionDefault は変えた欄だけを覚えさせ、覚えた組を姿に載せて配る", async () => {
     const { commands, remembered, emitted } = startRouter()
 
-    const result = await commands.session.setSessionDefault({
-      model: "sonnet",
-      effort: "high",
-      permissionMode: "plan",
-      figurePreference: "text",
-    })
+    const result = await commands.session.setSessionDefault({ model: "sonnet" })
 
     expect(result).toEqual({ ok: true })
-    expect(remembered).toEqual([
-      { model: "sonnet", effort: "high", permissionMode: "plan", figurePreference: "text" },
-    ])
+    expect(remembered).toEqual([{ model: "sonnet" }])
     expect(emitted).toEqual([
       {
         kind: "session-default-changed",
-        sessionDefault: {
-          model: "sonnet",
-          effort: "high",
-          permissionMode: "plan",
-          figurePreference: "text",
-        },
+        sessionDefault: { ...BUILTIN_SESSION_DEFAULT, model: "sonnet" },
       },
     ])
+  })
+
+  it("session.refreshRememberedDefaults は、読み直した3組のうち状態と違う組だけを配り、2回目は何も配らない", async () => {
+    const { commands, emitted, answerRememberedDefaultsWith, stub } = startRouter()
+    answerRememberedDefaultsWith({
+      sessionDefault: { ...BUILTIN_SESSION_DEFAULT, model: "sonnet" },
+      backgroundModels: BUILTIN_BACKGROUND_MODELS,
+      speakingPace: { ...BUILTIN_SPEAKING_PACE, waitingLine: "off" },
+    })
+
+    expect(await commands.session.refreshRememberedDefaults()).toEqual({ ok: true })
+    expect(await commands.session.refreshRememberedDefaults()).toEqual({ ok: true })
+
+    expect(emitted).toEqual([
+      {
+        kind: "session-default-changed",
+        sessionDefault: { ...BUILTIN_SESSION_DEFAULT, model: "sonnet" },
+      },
+      {
+        kind: "speaking-pace-changed",
+        speakingPace: { ...BUILTIN_SPEAKING_PACE, waitingLine: "off" },
+        scope: "remembered",
+      },
+    ])
+    expect(stub.calls).toEqual([])
+  })
+
+  it("session.refreshRememberedDefaults は、読んだ3組が状態と同じなら何も配らない", async () => {
+    const { commands, emitted } = startRouter()
+
+    expect(await commands.session.refreshRememberedDefaults()).toEqual({ ok: true })
+
+    expect(emitted).toEqual([])
   })
 
   it("session.setGearPreference を1欄覚えさせ、5欄を運ぶイベントを配る（駆動には触らない）", async () => {

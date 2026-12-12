@@ -7,7 +7,7 @@ import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
-import { putSession } from "../../../session-store.ts"
+import { putSession, sentTo, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「演出」の面の下の、話しかける間合いの群。
@@ -22,7 +22,7 @@ afterEach(() => {
   window.location.hash = ""
 })
 
-function openedDialog(sent: unknown[]): HTMLElement {
+function openedDialog(sent: SentCommand[]): HTMLElement {
   putSession(
     {
       ...INITIAL_SESSION_STATE,
@@ -54,28 +54,14 @@ describe("設定の歯車（話しかける間合い）", () => {
     ).toEqual(["true", "true"])
   })
 
-  it("1つ選ぶと、もう1つはいまの値を写して session.setSpeakingPace を送る", () => {
-    const sent: unknown[] = []
+  it("1つ選ぶと、選んだ欄だけを session.setSpeakingPace で送る", () => {
+    const sent: SentCommand[] = []
     const dialog = openedDialog(sent)
 
     fireEvent.click(choice(dialog, "待ちの一言", "出さない"))
 
-    expect(sent).toEqual([
-      { procedure: "session.setSpeakingPace", waitingLine: "off", progressNudge: "10m" },
+    expect(sentTo(sent, "session.setSpeakingPace")).toEqual([
+      { procedure: "session.setSpeakingPace", waitingLine: "off" },
     ])
-  })
-
-  it("返事を待たずに2つ続けて変えると、2回目の送信に1回目の値が乗る", () => {
-    const sent: unknown[] = []
-    const dialog = openedDialog(sent)
-
-    fireEvent.click(choice(dialog, "待ちの一言", "出さない"))
-    fireEvent.click(choice(dialog, "進み具合の催促", "3分"))
-
-    expect(sent.at(-1)).toEqual({
-      procedure: "session.setSpeakingPace",
-      waitingLine: "off",
-      progressNudge: "3m",
-    })
   })
 })

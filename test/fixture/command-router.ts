@@ -11,7 +11,10 @@ import type {
   CommandSession,
   SessionLaunchRequest,
 } from "../../src/server/session/core/command-session-port.ts"
-import type { SessionCommandPorts } from "../../src/server/session/core/session-command.ts"
+import type {
+  RememberedDefaults,
+  SessionCommandPorts,
+} from "../../src/server/session/core/session-command.ts"
 import type { DailyAchievement, DiaryDayRead } from "../../src/shared/achievement/achievement.ts"
 import type { GeneratedCharacter } from "../../src/shared/character-pack/generated-character.ts"
 import type {
@@ -20,11 +23,16 @@ import type {
   CharacterEdit,
 } from "../../src/shared/contract/character-pack.ts"
 import type { NoticeViewInput } from "../../src/shared/contract/host.ts"
+import { BUILTIN_BACKGROUND_MODELS } from "../../src/shared/session/background-model.ts"
 import { BUILTIN_GEAR_PREFERENCES } from "../../src/shared/session/gear-preference.ts"
-import type { SessionDefault } from "../../src/shared/session/session-default.ts"
+import {
+  BUILTIN_SESSION_DEFAULT,
+  type SessionDefault,
+} from "../../src/shared/session/session-default.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE, type SessionState } from "../../src/shared/session/session-state.ts"
+import { BUILTIN_SPEAKING_PACE } from "../../src/shared/session/speaking-pace.ts"
 import { usageProposalKey } from "../../src/shared/usage/usage-proposal.ts"
 import type { CommandRouterPorts } from "../../src/wiring/router.ts"
 import { createCommandClient } from "./command-client.ts"
@@ -124,7 +132,7 @@ export function createRecordingPorts(
   const deletes: CharacterDelete[] = []
   const generations: string[] = []
   const itemCalls: string[] = []
-  const remembered: SessionDefault[] = []
+  const remembered: Partial<SessionDefault>[] = []
   const forgottenLines: string[] = []
   const openedFiles: string[] = []
   const viewNotices: NoticeViewInput["notice"][] = []
@@ -138,6 +146,12 @@ export function createRecordingPorts(
   /** 題の口へ頼まれたこと（頼まれた順）と、口が返す結果。 */
   const renameRequests: Parameters<SessionCommandPorts["renameSession"]>[0][] = []
   let rename: SessionRename = { kind: "renamed", choices: [] }
+  /** 覚えた3組の読みの口が返す値（別の部屋が書いた `state.json` の代役）。 */
+  let rememberedDefaults: RememberedDefaults = {
+    sessionDefault: BUILTIN_SESSION_DEFAULT,
+    backgroundModels: BUILTIN_BACKGROUND_MODELS,
+    speakingPace: BUILTIN_SPEAKING_PACE,
+  }
   /** 見直しの走りへの頼み（頼まれた順）。走りは止められるまで「走っている」ままにする。 */
   const usageReviewCalls: string[] = []
   let usageReviewRunning = false
@@ -157,19 +171,30 @@ export function createRecordingPorts(
   const ports: CommandRouterPorts = {
     session: {
       promptImageShelf: createPromptImageShelf(() => crypto.randomUUID()),
-      rememberSessionDefault: (sessionDefault) => {
-        remembered.push(sessionDefault)
-        return remembers({ kind: "session-default-changed", sessionDefault })
+      rememberSessionDefault: (change) => {
+        remembered.push(change)
+        return remembers({
+          kind: "session-default-changed",
+          sessionDefault: { ...BUILTIN_SESSION_DEFAULT, ...change },
+        })
       },
-      rememberBackgroundModels: (backgroundModels) =>
-        remembers({ kind: "background-models-changed", backgroundModels }),
-      rememberSpeakingPace: (speakingPace) =>
-        remembers({ kind: "speaking-pace-changed", speakingPace, scope: "remembered" }),
+      rememberBackgroundModels: (change) =>
+        remembers({
+          kind: "background-models-changed",
+          backgroundModels: { ...BUILTIN_BACKGROUND_MODELS, ...change },
+        }),
+      rememberSpeakingPace: (change) =>
+        remembers({
+          kind: "speaking-pace-changed",
+          speakingPace: { ...BUILTIN_SPEAKING_PACE, ...change },
+          scope: "remembered",
+        }),
       rememberGearPreference: (change) =>
         remembers({
           kind: "gear-preferences-changed",
           gearPreferences: { ...BUILTIN_GEAR_PREFERENCES, [change.field]: change.value },
         }),
+      readRememberedDefaults: () => rememberedDefaults,
       readAchievementDay: async (date) => asDiaryDayRead(await readAchievementDay(date)),
       diary,
       reserveSession: (sessionId) => {
@@ -295,6 +320,9 @@ export function createRecordingPorts(
     renameRequests,
     answerRenameWith: (result: SessionRename) => {
       rename = result
+    },
+    answerRememberedDefaultsWith: (read: RememberedDefaults) => {
+      rememberedDefaults = read
     },
     usageReviewCalls,
   }

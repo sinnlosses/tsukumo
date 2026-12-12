@@ -2,14 +2,12 @@
 // 画面の色と演出の速さは別のフックが持ち、ここは新しいセッションの既定を持って束ねる。
 //
 // - 既定はサーバが覚える値（`~/.tsukumo/state.json`。`session.setSessionDefault` で送り、`SessionState.sessionDefault` を読む）
+// - 送るのは利用者が変えた欄だけ。触っていない欄を画面の値で送ると、同じホームの別の tsukumo が書いた欄を古い値へ戻す
 //
 // 既定は次に起こすときから効くので、送ってもいまのセッションのモデル・許可モードは変わらない（帯のドロップダウンはセッション限りの別物）。
 //
 // 呼ぶのは開いているあいだだけマウントされるダイアログの本体なので、ここで持つ state（色の注意書きなど）は開くたびに空で始まる。
 // 開閉は帯（`ScreenNavSettingsGearView`）が持つ。
-
-import { useRef } from "react"
-import { isDeepEqual } from "remeda"
 
 import type {
   BackgroundModelRole,
@@ -26,6 +24,7 @@ import {
   isFigurePreference,
   isSessionDefaultPermissionMode,
   type FigurePreference,
+  type SessionDefault,
   type SessionDefaultPermissionMode,
 } from "../../../../../shared/session/session-default.ts"
 import type { ModelEffortSupport } from "../../../../../shared/session/session-event-setting.ts"
@@ -37,7 +36,8 @@ import {
 } from "../../../../../shared/session/speaking-pace.ts"
 import type { AppearanceTheme } from "../../../../domain/appearance-color.ts"
 import { resolveEffortSelect, type EffortSelect } from "../../../../domain/effort-label.ts"
-import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
+import { useEventListener } from "../../../../hooks/use-event-listener.ts"
+import { useMountEffect } from "../../../../hooks/use-mount-effect.ts"
 import { useFirstNoteSeen } from "../../../../stores/first-note-seen.ts"
 import { useSession } from "../../../../stores/session.ts"
 import {
@@ -133,6 +133,7 @@ export function useSettings(): ScreenNavSettings {
   const backgroundModels = useSession((session) => session.state.backgroundModels)
   const speakingPace = useSession((session) => session.state.speakingPace.remembered)
   const modelEffortSupport = useSession((session) => session.state.modelEffortSupport)
+  const dispatch = useSession((session) => session.dispatch)
   const save = usePreferenceSave()
   const color = useAppearanceColor(save.send)
   const adjust = useAppearanceAdjust(save.send)
@@ -141,15 +142,28 @@ export function useSettings(): ScreenNavSettings {
   const launchSkill = useLaunchSkillSetting(save.send)
   const resetFirstNotes = useFirstNoteSeen((state) => state.resetAll)
 
-  const sendSessionDefault = useSendOverLastSent(sessionDefault, (value) => {
-    save.send((client) => client.session.setSessionDefault(value))
+  // 同じホームの別の tsukumo が書いた値を、画面が見えるようになったときに読み直させる（違う組だけがイベントで戻る）。
+  function refreshRememberedDefaults(): void {
+    void dispatch.session.refreshRememberedDefaults()
+  }
+  useMountEffect(refreshRememberedDefaults)
+  useEventListener(document, "visibilitychange", () => {
+    if (!document.hidden) {
+      refreshRememberedDefaults()
+    }
   })
-  const sendBackgroundModels = useSendOverLastSent(backgroundModels, (value) => {
-    save.send((client) => client.session.setBackgroundModels(value))
-  })
-  const sendSpeakingPace = useSendOverLastSent(speakingPace, (value) => {
-    save.send((client) => client.session.setSpeakingPace(value))
-  })
+
+  function sendSessionDefault(change: Partial<SessionDefault>): void {
+    save.send((client) => client.session.setSessionDefault(change))
+  }
+
+  function sendBackgroundModels(change: Partial<BackgroundModels>): void {
+    save.send((client) => client.session.setBackgroundModels(change))
+  }
+
+  function sendSpeakingPace(change: Partial<SpeakingPace>): void {
+    save.send((client) => client.session.setSpeakingPace(change))
+  }
 
   function onChangeBackgroundModel(role: BackgroundModelRole, value: string): void {
     // 知らない値は送らない（`<select>` の選択肢の外から来たときは何もしない）。
@@ -252,30 +266,5 @@ export function useSettings(): ScreenNavSettings {
     launchSkill: launchSkill.launchSkill,
     saveNotice: save.notice,
     onReplayFirstNotes: resetFirstNotes,
-  }
-}
-
-/**
- * 1組を丸ごと覚え直す手続きへ、変えた欄だけを重ねて送る口。
- * 返事（届いた値）を待たずに続けて送っても前の変更が消えないよう、最後に送った値に重ねる。
- * 最後に送った値と同じ値が届いたときだけ届いた値を土台へ戻す。
- * 途中の返事で戻すと、3回続けて変えたときに2回目の変更が消える。
- */
-function useSendOverLastSent<T extends object>(
-  received: T,
-  send: (value: T) => void,
-): (change: Partial<T>) => void {
-  const lastSent = useRef<T | undefined>(undefined)
-
-  useExternalSync(() => {
-    if (lastSent.current !== undefined && isDeepEqual(received, lastSent.current)) {
-      lastSent.current = undefined
-    }
-  }, [received])
-
-  return (change) => {
-    const value = { ...(lastSent.current ?? received), ...change }
-    lastSent.current = value
-    send(value)
   }
 }

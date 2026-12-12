@@ -11,7 +11,7 @@ import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
-import { putSession } from "../../../session-store.ts"
+import { putSession, sentTo, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「新しいセッション」の面の下の、裏方のモデルの群。
@@ -27,7 +27,7 @@ afterEach(() => {
 })
 
 function openedDialog(
-  sent: unknown[],
+  sent: SentCommand[],
   backgroundModels: SessionState["backgroundModels"] = {
     recommendation: "haiku",
     welcomeGreeting: "sonnet",
@@ -73,36 +73,14 @@ describe("設定の歯車（裏方のモデル）", () => {
     ).toEqual(["haiku", "sonnet", "haiku", "opus"])
   })
 
-  it("1つ選ぶと、残りの3つはいまの値を写して session.setBackgroundModels を送る", () => {
-    const sent: unknown[] = []
+  it("1つ選ぶと、選んだ役だけを session.setBackgroundModels で送る", () => {
+    const sent: SentCommand[] = []
     const dialog = openedDialog(sent)
 
     fireEvent.change(select(dialog, "迎えの一言"), { target: { value: "haiku" } })
 
-    expect(sent).toEqual([
-      {
-        procedure: "session.setBackgroundModels",
-        recommendation: "haiku",
-        welcomeGreeting: "haiku",
-        chatConsolidation: "haiku",
-        characterGeneration: "opus",
-      },
+    expect(sentTo(sent, "session.setBackgroundModels")).toEqual([
+      { procedure: "session.setBackgroundModels", welcomeGreeting: "haiku" },
     ])
-  })
-
-  it("返事を待たずに2役続けて変えると、2回目の送信に1回目の役の値が乗る", () => {
-    const sent: unknown[] = []
-    const dialog = openedDialog(sent)
-
-    fireEvent.change(select(dialog, "迎えの一言"), { target: { value: "haiku" } })
-    fireEvent.change(select(dialog, "おすすめ"), { target: { value: "sonnet" } })
-
-    expect(sent.at(-1)).toEqual({
-      procedure: "session.setBackgroundModels",
-      recommendation: "sonnet",
-      welcomeGreeting: "haiku",
-      chatConsolidation: "haiku",
-      characterGeneration: "opus",
-    })
   })
 })

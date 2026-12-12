@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest"
 import {
   readRememberedBackgroundModels,
   readRememberedCharacter,
+  readRememberedDefaults,
   readRememberedGearPreferences,
   readRememberedSessionDefault,
   readRememberedSpeakingPace,
@@ -281,6 +282,25 @@ describe("writeRememberedSpeakingPace", () => {
   })
 })
 
+describe("readRememberedDefaults", () => {
+  it("3組を、組ごとの読みと同じ畳み方で1回に読む", () => {
+    writeFileSync(
+      statePath(),
+      JSON.stringify({
+        sessionDefault: { model: "claude-next", effort: "high" },
+        backgroundModels: { welcomeGreeting: "opus" },
+        speakingPace: "壊れた",
+      }),
+    )
+
+    expect(readRememberedDefaults(statePath())).toEqual({
+      sessionDefault: { ...BUILTIN_SESSION_DEFAULT, effort: "high" },
+      backgroundModels: { ...BUILTIN_BACKGROUND_MODELS, welcomeGreeting: "opus" },
+      speakingPace: BUILTIN_SPEAKING_PACE,
+    })
+  })
+})
+
 describe("readRememberedGearPreferences", () => {
   it("ファイルが無いときは5欄とも同梱の既定で、stored は全部偽", () => {
     expect(readRememberedGearPreferences(statePath())).toEqual({
@@ -484,5 +504,84 @@ describe("書き込み関数", () => {
     } finally {
       chmodSync(dir(), 0o700)
     }
+  })
+})
+
+describe("組の書き込み関数", () => {
+  it.each([
+    {
+      group: "sessionDefault",
+      first: (path: string) => writeRememberedSessionDefault({ model: "sonnet" }, path),
+      second: (path: string) =>
+        writeRememberedSessionDefault({ permissionMode: "acceptEdits" }, path),
+      read: readRememberedSessionDefault,
+      expected: { ...BUILTIN_SESSION_DEFAULT, model: "sonnet", permissionMode: "acceptEdits" },
+    },
+    {
+      group: "backgroundModels",
+      first: (path: string) => writeRememberedBackgroundModels({ welcomeGreeting: "opus" }, path),
+      second: (path: string) => writeRememberedBackgroundModels({ recommendation: "sonnet" }, path),
+      read: readRememberedBackgroundModels,
+      expected: { ...BUILTIN_BACKGROUND_MODELS, welcomeGreeting: "opus", recommendation: "sonnet" },
+    },
+    {
+      group: "speakingPace",
+      first: (path: string) => writeRememberedSpeakingPace({ waitingLine: "off" }, path),
+      second: (path: string) => writeRememberedSpeakingPace({ progressNudge: "10m" }, path),
+      read: readRememberedSpeakingPace,
+      expected: { waitingLine: "off", progressNudge: "10m" },
+    },
+  ])(
+    "$group は、別の書き手が先に書いた欄を後の1欄の書き込みで消さない",
+    ({ first, second, read, expected }) => {
+      expect(first(statePath())).toBe(true)
+      expect(second(statePath())).toBe(true)
+
+      expect(read(statePath())).toEqual(expected)
+    },
+  )
+
+  it.each([
+    {
+      group: "sessionDefault",
+      seed: { model: "claude-next", permissionMode: "superMode", futureField: "新しい版の欄" },
+      write: (path: string) => writeRememberedSessionDefault({ effort: "high" }, path),
+      change: { effort: "high" },
+    },
+    {
+      group: "backgroundModels",
+      seed: { recommendation: "claude-next", futureRole: "haiku" },
+      write: (path: string) => writeRememberedBackgroundModels({ welcomeGreeting: "sonnet" }, path),
+      change: { welcomeGreeting: "sonnet" },
+    },
+    {
+      group: "speakingPace",
+      seed: { waitingLine: "9m", futurePace: "1m" },
+      write: (path: string) => writeRememberedSpeakingPace({ progressNudge: "off" }, path),
+      change: { progressNudge: "off" },
+    },
+  ])(
+    "$group の1欄を書いても、組の中の知らない欄と知らない値は生のまま残る",
+    ({ group, seed, write, change }) => {
+      writeFileSync(statePath(), JSON.stringify({ futureTop: 1, [group]: seed }))
+
+      expect(write(statePath())).toBe(true)
+
+      expect(JSON.parse(readFileSync(statePath(), "utf8"))).toEqual({
+        futureTop: 1,
+        [group]: { ...seed, ...change },
+      })
+    },
+  )
+
+  it("組の欄が record でなければ、変えた欄だけの組で書き直す", () => {
+    writeFileSync(statePath(), JSON.stringify({ character: "kagami", sessionDefault: "壊れた" }))
+
+    expect(writeRememberedSessionDefault({ model: "haiku" }, statePath())).toBe(true)
+
+    expect(JSON.parse(readFileSync(statePath(), "utf8"))).toEqual({
+      character: "kagami",
+      sessionDefault: { model: "haiku" },
+    })
   })
 })

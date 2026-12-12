@@ -40,6 +40,7 @@ import { createSessionClaim } from "../server/session-driver/core/session/sessio
 import { sessionTag } from "../server/session-driver/core/session/session-mark.ts"
 import {
   readRememberedBackgroundModels,
+  readRememberedDefaults,
   readRememberedGearPreferences,
   readRememberedSessionDefault,
   readRememberedSpeakingPace,
@@ -111,6 +112,7 @@ export function wireSessionLaunch(options: {
     | "rememberBackgroundModels"
     | "rememberSpeakingPace"
     | "rememberGearPreference"
+    | "readRememberedDefaults"
     | "reserveSession"
     | "withdrawSessionClaim"
     | "setSessionPin"
@@ -199,10 +201,11 @@ export function wireSessionLaunch(options: {
     },
     sessionCommands: {
       // 歯車から届いた既定は、覚えてから画面へ流し直すだけ（いまのセッションには効かない）。
-      rememberSessionDefault: (sessionDefault) => rememberSessionDefault(sessionDefault),
-      rememberBackgroundModels: (backgroundModels) => rememberBackgroundModels(backgroundModels),
-      rememberSpeakingPace: (speakingPace) => rememberSpeakingPace(speakingPace),
+      rememberSessionDefault: (change) => rememberSessionDefault(change),
+      rememberBackgroundModels: (change) => rememberBackgroundModels(change),
+      rememberSpeakingPace: (change) => rememberSpeakingPace(change),
       rememberGearPreference: (change) => rememberGearPreference(change),
+      readRememberedDefaults: () => readRememberedDefaults(),
       reserveSession: (sessionId) => sessionClaim.reserve(sessionId),
       withdrawSessionClaim: () => sessionClaim.withdraw(),
       setSessionPin: ({ sessionId, pinned, pack, chat }) =>
@@ -384,26 +387,30 @@ function startRealDriver(
 }
 
 /**
- * 歯車から届いた「新しいセッションの既定」を覚え、画面へ流すイベントを返す。
+ * 歯車から届いた「新しいセッションの既定」の変えた欄を覚え、読み直した組を画面へ流すイベントを返す（ほかの部屋が覚えた欄もそのまま運ぶ）。
  * 覚えられなかったときは undefined（手続きが断る）。
  */
-function rememberSessionDefault(sessionDefault: SessionDefault): SessionEvent | undefined {
-  return writeRememberedSessionDefault(sessionDefault)
-    ? { kind: "session-default-changed", sessionDefault }
+function rememberSessionDefault(change: Partial<SessionDefault>): SessionEvent | undefined {
+  return writeRememberedSessionDefault(change)
+    ? { kind: "session-default-changed", sessionDefault: readRememberedSessionDefault() }
     : undefined
 }
 
-/** 歯車から届いた「裏方のモデル」を覚え、画面へ流すイベントを返す（失敗の扱いは {@link rememberSessionDefault} と同じ）。 */
-function rememberBackgroundModels(backgroundModels: BackgroundModels): SessionEvent | undefined {
-  return writeRememberedBackgroundModels(backgroundModels)
-    ? { kind: "background-models-changed", backgroundModels }
+/** 歯車から届いた「裏方のモデル」の変えた役を覚え、読み直した組を画面へ流すイベントを返す（{@link rememberSessionDefault} と同じ）。 */
+function rememberBackgroundModels(change: Partial<BackgroundModels>): SessionEvent | undefined {
+  return writeRememberedBackgroundModels(change)
+    ? { kind: "background-models-changed", backgroundModels: readRememberedBackgroundModels() }
     : undefined
 }
 
-/** 歯車から届いた「話しかける間合い」を覚え、画面へ流すイベントを返す。動いているセッションの待ちの一言の間は変わらない。 */
-function rememberSpeakingPace(speakingPace: SpeakingPace): SessionEvent | undefined {
-  return writeRememberedSpeakingPace(speakingPace)
-    ? { kind: "speaking-pace-changed", speakingPace, scope: "remembered" }
+/** 歯車から届いた「話しかける間合い」の変えた欄を覚え、読み直した組を画面へ流すイベントを返す。動いているセッションの待ちの一言の間は変わらない。 */
+function rememberSpeakingPace(change: Partial<SpeakingPace>): SessionEvent | undefined {
+  return writeRememberedSpeakingPace(change)
+    ? {
+        kind: "speaking-pace-changed",
+        speakingPace: readRememberedSpeakingPace(),
+        scope: "remembered",
+      }
     : undefined
 }
 

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
@@ -7,13 +7,11 @@ import {
   SETTING_FACE_LABEL,
 } from "../../../../../src/browser/domain/setting-entry.ts"
 import { useNavDrawer } from "../../../../../src/browser/stores/nav-drawer.ts"
-import { useSession } from "../../../../../src/browser/stores/session.ts"
 import { useSettingsRequest } from "../../../../../src/browser/stores/settings-request.ts"
 import {
   BUILTIN_GEAR_PREFERENCES,
   hexColorSchema,
 } from "../../../../../src/shared/session/gear-preference.ts"
-import type { SessionDefault } from "../../../../../src/shared/session/session-default.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -23,7 +21,7 @@ import { goToHash } from "../../../location-hash.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
-import { putSession, type CommandSpy, type SentCommand } from "../../../session-store.ts"
+import { putSession, sentTo, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 
 // 帯の右端の歯車で開く設定（docs/architecture/screen-design.md「設定の配置先」「画面のナビゲーション」）。
 // いまここにある群は「画面の色」・
@@ -42,6 +40,11 @@ function sentColors(sent: readonly SentCommand[]): readonly unknown[] {
         command.procedure === "session.setGearPreference" && command["field"] === "appearanceColor",
     )
     .map((command) => command["value"])
+}
+
+/** 送った手続きのうち、覚えた既定を読み直させたもの。 */
+function refreshes(sent: readonly SentCommand[]): readonly SentCommand[] {
+  return sentTo(sent, "session.refreshRememberedDefaults")
 }
 
 beforeEach(() => {
@@ -379,6 +382,34 @@ describe("設定の歯車（新しいセッションの既定）", () => {
     expect(defaultSelect("許可モード").value).toBe("plan")
   })
 
+  it("開くと、覚えた既定を読み直させる session.refreshRememberedDefaults を1回送る（閉じているあいだは送らない）", () => {
+    const sent: SentCommand[] = []
+    renderScreenNav({}, (command) => {
+      sent.push(command)
+    })
+    expect(refreshes(sent)).toHaveLength(0)
+
+    fireEvent.click(gear())
+
+    expect(refreshes(sent)).toHaveLength(1)
+  })
+
+  it("開いたまま隠れたタブが見える状態に戻ると、もう1回読み直させる（隠れたときは送らない）", () => {
+    const sent: SentCommand[] = []
+    renderScreenNav({}, (command) => {
+      sent.push(command)
+    })
+    fireEvent.click(gear())
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+
+    fireEvent(document, new Event("visibilitychange"))
+    expect(refreshes(sent)).toHaveLength(1)
+
+    hidden.mockReturnValue(false)
+    fireEvent(document, new Event("visibilitychange"))
+    expect(refreshes(sent)).toHaveLength(2)
+  })
+
   it("許可モードの選択肢に「全部許す」は並ばない", () => {
     renderScreenNav()
     openFace("新しいセッション")
@@ -396,29 +427,26 @@ describe("設定の歯車（新しいセッションの既定）", () => {
       "モデル",
       { model: "opus", effort: "high", permissionMode: "plan", figurePreference: "chart" },
       "sonnet",
-      { model: "sonnet", effort: "high", permissionMode: "plan", figurePreference: "chart" },
+      { model: "sonnet" },
     ],
     [
       "許可モード",
       { model: "haiku", effort: "medium", permissionMode: "auto", figurePreference: "chart" },
       "acceptEdits",
-      {
-        model: "haiku",
-        effort: "medium",
-        permissionMode: "acceptEdits",
-        figurePreference: "chart",
-      },
+      { permissionMode: "acceptEdits" },
     ],
   ] as const)(
-    "%s を選ぶと、ほかの欄はいまの値のまま session.setSessionDefault を送る",
+    "%s を選ぶと、選んだ欄だけを session.setSessionDefault で送る",
     (label, sessionDefault, chosen, expected) => {
-      const sent: unknown[] = []
+      const sent: SentCommand[] = []
       renderScreenNav({ sessionDefault }, (command) => sent.push(command))
       openFace("新しいセッション")
 
       fireEvent.change(defaultSelect(label), { target: { value: chosen } })
 
-      expect(sent).toEqual([{ procedure: "session.setSessionDefault", ...expected }])
+      expect(sentTo(sent, "session.setSessionDefault")).toEqual([
+        { procedure: "session.setSessionDefault", ...expected },
+      ])
     },
   )
 })
@@ -439,12 +467,6 @@ describe("設定の歯車（新しいセッションの既定の effort）", () 
     supportsEffort: false,
     effortLevels: [],
   } as const
-  const SONNET_SUPPORT = {
-    model: "sonnet",
-    resolvedModel: "claude-sonnet-5",
-    supportsEffort: true,
-    effortLevels: ["low", "medium", "high"],
-  } as const
 
   // haiku は実測で supportsEffort が無いモデル（docs/history/decision.md）。帯といま出している
   // モデルが違っても、既定のモデル（haiku）の対応がそのまま出る。
@@ -464,8 +486,8 @@ describe("設定の歯車（新しいセッションの既定の effort）", () 
     expect(defaultSelect("effort（考える深さ）").disabled).toBe(true)
   })
 
-  it("effort を選ぶと、いまのモデル・許可モードと一緒に session.setSessionDefault を送る", () => {
-    const sent: unknown[] = []
+  it("effort を選ぶと、選んだ effort だけを session.setSessionDefault で送る", () => {
+    const sent: SentCommand[] = []
     renderScreenNav(
       {
         sessionDefault: {
@@ -482,95 +504,11 @@ describe("設定の歯車（新しいセッションの既定の effort）", () 
 
     fireEvent.change(defaultSelect("effort（考える深さ）"), { target: { value: "xhigh" } })
 
-    expect(sent).toEqual([
-      {
-        procedure: "session.setSessionDefault",
-        model: "opus",
-        effort: "xhigh",
-        permissionMode: "plan",
-        figurePreference: "chart",
-      },
+    expect(sentTo(sent, "session.setSessionDefault")).toEqual([
+      { procedure: "session.setSessionDefault", effort: "xhigh" },
     ])
   })
-
-  it("返事を待たずに続けて変えると、2回目の送信に1回目の変更が乗る", () => {
-    const sent: unknown[] = []
-    renderScreenNav(
-      {
-        sessionDefault: {
-          model: "opus",
-          effort: "medium",
-          permissionMode: "plan",
-          figurePreference: "chart",
-        },
-        modelEffortSupport: [OPUS_SUPPORT],
-      },
-      (command) => sent.push(command),
-    )
-    openFace("新しいセッション")
-
-    fireEvent.change(defaultSelect("モデル"), { target: { value: "sonnet" } })
-    fireEvent.change(defaultSelect("effort（考える深さ）"), { target: { value: "low" } })
-
-    expect(sent.at(-1)).toEqual({
-      procedure: "session.setSessionDefault",
-      model: "sonnet",
-      effort: "low",
-      permissionMode: "plan",
-      figurePreference: "chart",
-    })
-  })
-
-  it("送った値が届いたあとは、続けて届いたほかのタブの値に重ねて送る", () => {
-    const sent: unknown[] = []
-    renderScreenNav(
-      {
-        sessionDefault: {
-          model: "opus",
-          effort: "medium",
-          permissionMode: "plan",
-          figurePreference: "chart",
-        },
-        modelEffortSupport: [OPUS_SUPPORT, SONNET_SUPPORT],
-      },
-      (command) => sent.push(command),
-    )
-    openFace("新しいセッション")
-
-    fireEvent.change(defaultSelect("モデル"), { target: { value: "sonnet" } })
-    receiveSessionDefault({
-      model: "sonnet",
-      effort: "medium",
-      permissionMode: "plan",
-      figurePreference: "chart",
-    })
-    receiveSessionDefault({
-      model: "sonnet",
-      effort: "medium",
-      permissionMode: "acceptEdits",
-      figurePreference: "chart",
-    })
-    fireEvent.change(defaultSelect("effort（考える深さ）"), { target: { value: "low" } })
-
-    expect(sent.at(-1)).toEqual({
-      procedure: "session.setSessionDefault",
-      model: "sonnet",
-      effort: "low",
-      permissionMode: "acceptEdits",
-      figurePreference: "chart",
-    })
-  })
 })
-
-/** サーバが覚え直した既定を `session-default-changed` で届ける。 */
-function receiveSessionDefault(sessionDefault: SessionDefault): void {
-  act(() => {
-    useSession.getState().receive({
-      type: "events",
-      events: [{ at: 0, event: { kind: "session-default-changed", sessionDefault } }],
-    })
-  })
-}
 
 /** 開いている面の、名前が label の行の `<select>`。 */
 function defaultSelect(label: string): HTMLSelectElement {
@@ -588,7 +526,7 @@ describe("設定の歯車（書き上げる演出の速さ）", () => {
 
     fireEvent.click(revealSpeedChoice("速い"))
 
-    expect(sent).toEqual([
+    expect(sentTo(sent, "session.setGearPreference")).toEqual([
       { procedure: "session.setGearPreference", field: "revealSpeed", value: "fast" },
     ])
   })

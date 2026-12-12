@@ -9,7 +9,7 @@ import {
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
 import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
-import { putSession, type CommandSpy, type SentCommand } from "../../../session-store.ts"
+import { putSession, sentTo, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の既定と違う行の印（左の線と ↺）と、ナビのページ名の件数。
@@ -52,14 +52,8 @@ describe("設定の既定と違う項目の印", () => {
     expect(within(dialog).getAllByRole("button", { name: /に戻す$/u })).toHaveLength(2)
     fireEvent.click(within(dialog).getByRole("button", { name: "既定（Opus）に戻す" }))
 
-    expect(sent).toEqual([
-      {
-        procedure: "session.setSessionDefault",
-        model: "opus",
-        effort: "high",
-        permissionMode: "auto",
-        figurePreference: "chart",
-      },
+    expect(sentTo(sent, "session.setSessionDefault")).toEqual([
+      { procedure: "session.setSessionDefault", model: "opus" },
     ])
   })
 

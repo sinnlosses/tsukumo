@@ -161,27 +161,31 @@ export const sessionContract = {
    */
   reflectAchievement: commandBase.input(z.object({ date: dateKeySchema })),
   /**
-   * 新しいセッションの既定（モデル・effort・許可モード・図の既定）を覚える（帯の右端の歯車）。
+   * 新しいセッションの既定（モデル・effort・許可モード・図の既定）のうち、利用者が変えた欄だけを覚える（帯の右端の歯車）。
    * いま動いているセッションには効かず、効くのは次に起こすときから。
    *
-   * 4つを1つのコマンドで運ぶのは、覚え先（`~/.tsukumo/state.json`）が1組で書き換わるものだから（1つだけ覚えている状態を作らない）。
+   * 運ぶのは変えた欄だけ。触っていない欄を画面の古い値で送ると、同じホームの別の tsukumo が書いた欄を戻す。
    * 「全部許す」は選択肢に無いので、届いても検証で落ちる（`SESSION_DEFAULT_PERMISSION_MODES`）。
    */
-  setSessionDefault: commandBase.input(sessionDefaultSchema),
+  setSessionDefault: commandBase.input(sessionDefaultSchema.partial()),
   /**
-   * 裏方のモデル（おすすめ・迎えの一言と反応・雑談の記憶の整理・キャラクターの生成の4つの問い合わせ）を覚える（歯車）。
-   * いま走っている問い合わせには効かず、効くのは次に起こす問い合わせから。
-   * 覚え先が1組で書き換わるので4つを1つのコマンドで運ぶ（役は `BackgroundModelRole`）。
+   * 裏方のモデル（おすすめ・迎えの一言と反応・雑談の記憶の整理・キャラクターの生成の4つの問い合わせ）のうち、変えた役だけを覚える（歯車）。
+   * いま走っている問い合わせには効かず、効くのは次に起こす問い合わせから（役は `BackgroundModelRole`）。
    */
-  setBackgroundModels: commandBase.input(backgroundModelsSchema),
+  setBackgroundModels: commandBase.input(backgroundModelsSchema.partial()),
   /**
-   * 話しかける間合い（待ちの一言の間・進み具合の催促の黙りの間）を覚える（歯車）。
+   * 話しかける間合い（待ちの一言の間・進み具合の催促の黙りの間）のうち、変えた欄だけを覚える（歯車）。
    * 効くのは次に起こすセッションから。いま動いているセッションの時刻は変えない。
    */
-  setSpeakingPace: commandBase.input(speakingPaceSchema),
+  setSpeakingPace: commandBase.input(speakingPaceSchema.partial()),
   /**
    * 歯車の見た目と演出の設定を1欄だけ覚える（歯車）。
    * 1欄ずつ運ぶのは、別のページが古い値でほかの欄を上書きしないため。
    */
   setGearPreference: commandBase.input(gearPreferenceChangeSchema),
+  /**
+   * 覚えた3組（新しいセッションの既定・裏方のモデル・話しかける間合い）を `state.json` から読み直させる（設定の画面が見えるようになったとき）。
+   * 同じホームの別の tsukumo が書いた値を、表示と次に起こす値にそろえる。状態と違う組だけがイベントで戻る。
+   */
+  refreshRememberedDefaults: commandBase,
 }

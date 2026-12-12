@@ -105,6 +105,7 @@ async function start(openFileResult = true): Promise<Started> {
         rememberBackgroundModels: unexpected,
         rememberSpeakingPace: unexpected,
         rememberGearPreference: unexpected,
+        readRememberedDefaults: unexpected,
         readAchievementDay: unexpected,
         diary: { kind: "dont-write" },
         reserveSession: unexpected,

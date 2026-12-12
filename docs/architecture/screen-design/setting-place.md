@@ -87,7 +87,7 @@ ADR 0025 の改訂の節）。値は `.tw/config.toml` にワークフローが�
 **新しいセッションの既定（モデル・effort・許可モード・図の既定）は `~/.tsukumo/state.json` に覚える**
 （覚えたキャラクターと同じファイル・同じ扱い。`src/server/session/adapter/remembered-default.ts` の冒頭）。**`localStorage` には
 置けない** — セッションはブラウザが繋がる前にサーバ側で起こすので、起こすときに読める場所に無いと
-意味がない。効き方は5つ:
+意味がない。効き方は6つ:
 
 - **起こすたびに効く**（起動も起こし直しも、切り替え画面からの再開でも新規でも同じ）。読むのは `session-launch` の
   1回だけで、同じ値が `query()` のモデル・effort・許可モードにも、画面へ流す
@@ -106,6 +106,12 @@ ADR 0025 の改訂の節）。値は `.tw/config.toml` にワークフローが�
 - **図の既定（`figurePreference`。図を置く `chart`／文を主にする `text`、同梱の既定は `chart`）は4つ目で、効き方は同じ。**
   起こすときの値が `report` の `figure` の欄の説明の文を変える（`docs/architecture/adr/0036-optional-figure-and-preference.md`）。
   欄が無い古い `state.json` も知らない値も、ほかの欄と同じく図の既定だけ同梱の既定に畳み、ほかの3つは読んだ値のまま
+- **書くのは利用者が変えた欄だけ。** 歯車は変えた欄だけを送り、サーバは書く直前の `state.json` の組に重ねる。
+  触っていない欄と、組の中の知らない欄・知らない値（版の新しい tsukumo が書いたモデル名など）はファイルの生の値のまま残るので、
+  同じ `TSUKUMO_HOME` の別の tsukumo が覚えた欄を古い値で戻さない。知らない値は、画面には同梱の既定に畳んだ値で出す（この版が起こす値と同じ）。
+  別の tsukumo が書いた値は、設定の画面を開いたときと、開いたまま隠れていたタブが見える状態に戻ったときに `state.json` から読み直し、
+  画面に出ている値と違う組だけを差し替える。書いたあとも読み直した組を出すので、設定の画面の表示と「新規」で起こす値は同じ読みを通る。
+  裏方のモデルと話しかける間合いも同じ書き方と読み直し（`docs/architecture/adr/0128-remembered-group-writes-changed-fields.md`）
 - **`TSUKUMO_HOME` を分ければ既定も分かれる**（ホームごと差し替わるため。`TSUKUMO_HOME` の doc コメント）
 
 **裏方のモデルは同じ `state.json` に別の欄（`backgroundModels`）として覚える**（`src/shared/session/background-model.ts`）。
