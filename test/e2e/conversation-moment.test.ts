@@ -44,7 +44,7 @@ test.describe("会話の画面の局面", () => {
 
       await room.waitForEvent("turn-finished")
       await waitForContent(room.page, "report")
-      const delivered = await regionRects(room.page)
+      const delivered = await settledRegionRects(room.page)
 
       expect(await contentLog(room.page)).toEqual(["welcome", "work", "report"])
       expect(working).toEqual(before)
@@ -85,6 +85,31 @@ async function contentLog(page: Page): Promise<unknown> {
 
 async function waitForContent(page: Page, kind: string): Promise<void> {
   await page.waitForSelector(`[data-main-view-content="${kind}"]`)
+}
+
+/**
+ * 4領域の寸法が2回続けて一致するまで待った値。
+ * 動きを減らす設定（`reduced-motion.css`）は全要素の transition-duration を 1ms にするので、
+ * レポートへ替わった直後の1〜2枚は、帯の min-block-size が保った高さから戻る途中の値を返し、メインビューが縮んで見える。
+ * 帯の保った高さの変数は同じ描画で外れている。
+ */
+async function settledRegionRects(page: Page): Promise<Readonly<Record<string, RegionRect>>> {
+  let previous = JSON.stringify(await regionRects(page))
+  await expect
+    .poll(async () => {
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      )
+      const current = JSON.stringify(await regionRects(page))
+      const same = current === previous
+      previous = current
+      return same
+    })
+    .toBe(true)
+  return regionRects(page)
 }
 
 /** 4領域の位置と大きさ。 */
