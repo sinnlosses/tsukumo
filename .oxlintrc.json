@@ -557,6 +557,19 @@
     {
       "files": ["src/**", "scripts/**"],
       "rules": { "tsukumo/child-process-wholesale-import": "error" }
+    },
+    {
+      "files": ["src/browser/**"],
+      "rules": { "tsukumo/smooth-scroll": "error" }
+    },
+    {
+      "files": ["src/**"],
+      "excludeFiles": ["src/shared/**"],
+      "rules": { "tsukumo/route-path-literal": "error" }
+    },
+    {
+      "files": ["test/**"],
+      "rules": { "tsukumo/report-event-literal": "error" }
     }
   ]
 }

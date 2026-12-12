@@ -25,28 +25,6 @@ describe("テストが起こす外部コマンド", () => {
   })
 })
 
-// イベントは `test/fixture/report-event.ts` の `reportEvent` から作り、確かめたい欄だけを渡す。
-// `session-record.ts` は `SessionRecord`（イベントではない記録）の組み立て。
-const REPORT_EVENT_LITERAL_FILES: ReadonlySet<string> = new Set([
-  "fixture/report-event.ts",
-  "fixture/session-record.ts",
-])
-
-describe("テストの report イベント", () => {
-  it('`kind: "report"` に `toolUseId` が続くイベントの直書きは、組み立て関数のファイルにだけある', () => {
-    const offenders = listSourceFiles(TEST_ROOT)
-      .filter((relPath) => !REPORT_EVENT_LITERAL_FILES.has(relPath))
-      .filter((relPath) =>
-        /kind:\s*"report",\s*toolUseId/.test(
-          withoutComments(readFileSync(`${TEST_ROOT}/${relPath}`, "utf8")),
-        ),
-      )
-      .map((relPath) => `test/${relPath}`)
-
-    expect(offenders).toEqual([])
-  })
-})
-
 /** `spawn(` / `runSubprocess(` / `runSubprocessOrThrow(` の最初の引数が文字列リテラルなら拾う。 */
 function subprocessCommandsOf(content: string): readonly string[] {
   const matches = content.matchAll(

@@ -1,3 +1,4 @@
+/* oxlint-disable tsukumo/report-event-literal -- 記録に載る report イベントの形を組み立てる */
 // テストが使う、手で書いた架空の記録（`SessionRecord`）1件分の組み立て
 // （docs/coding-standards.md「消すかどうか」の「同じモックの準備が複数ファイルに重複している →
 // 準備を共通のフィクスチャに寄せる」）。形は架空のキャラクターパックの

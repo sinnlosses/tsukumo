@@ -1,3 +1,4 @@
+/* oxlint-disable tsukumo/report-event-literal -- report イベントを組み立てる本体 */
 // テストが使う、手で書いた架空の `report` イベント（`SessionEvent`）と `ReportDraft` の組み立て。
 // 既定は欄の「無い」の値で、呼ぶ側は確かめたい欄だけを渡す。
 // `conclusionSentenceChars` は、渡さなければ `conclusion` を1要素として数える。
