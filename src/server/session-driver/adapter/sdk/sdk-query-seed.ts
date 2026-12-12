@@ -49,20 +49,22 @@ export type QuerySeedOptions = {
    */
   readonly resume?: string
   /**
-   * ターンの最後の応答が空だと Claude Code が差し込む催促（`[Your previous response had no visible output. ...]`）への返事が、指定なしだと日本語の依頼でも英語に滑るための保険。
+   * `language`: ターンの最後の応答が空だと Claude Code が差し込む催促（`[Your previous response had no visible output. ...]`）への返事が、指定なしだと日本語の依頼でも英語に滑るための保険。
    * 値は固定で、キャラクターパックや利用者から変える口は作らない。
+   *
+   * `permissions.allow`: 自動判定（分類器）の前で許可するツール。tsukumo のプロセス内の MCP サーバ全体だけ。
+   * 取り込んだプラグインや外の MCP サーバは載せない。
+   * `allowedTools` に載せても効き目は同じだが、`canUseTool` と併せると SDK が起動のたびに警告（`CLAUDE_SDK_CAN_USE_TOOL_SHADOWED`）を出すので、設定の許可の規則として渡す。
    */
-  readonly settings: { readonly language: "japanese" }
+  readonly settings: {
+    readonly language: "japanese"
+    readonly permissions: { readonly allow: string[] }
+  }
   /**
    * 子プロセスの環境変数。
    * 渡すと tsukumo 自身の環境と混ざらず丸ごと置き換わるので、引き継いだ環境に Claude Code の催促を止める変数を足したもの（`childProcessEnv`）を渡す。
    */
   readonly env: Readonly<Record<string, string | undefined>>
-  /**
-   * 自動判定（分類器）の前で許可するツール。tsukumo のプロセス内の MCP サーバ全体だけ。
-   * 取り込んだプラグインや外の MCP サーバは載せない。
-   */
-  readonly allowedTools: string[]
   /** 文脈から消す組み込みツール。 */
   readonly disallowedTools: string[]
   /** セッションに載せるプラグイン。同梱の `plugin/`（`tsukumo:token-usage-diet`）と、取り込んだ tsukumo-plugins（`mountWorkflowPlugin` のときだけ）と、その図のプラグイン（`mountFigurePlugin` のときだけ）。 */
@@ -90,9 +92,8 @@ export function buildQuerySeedOptions(options: SessionDriverOptions): QuerySeedO
     model: options.model,
     effort: options.effort,
     resume: options.start.kind === "resume" ? options.start.sessionId : undefined,
-    settings: { language: "japanese" },
+    settings: { language: "japanese", permissions: { allow: [tsukumoServerAllowName()] } },
     env: childProcessEnv(options.inheritedEnv),
-    allowedTools: [tsukumoServerAllowName()],
     disallowedTools: options.mode.kind === "work" ? [...options.disallowedTools] : [],
     plugins: [
       { type: "local", path: bundledFilePath("plugin") },

@@ -79,7 +79,7 @@ describe("buildQuerySeedOptions", () => {
   })
 
   it("settings.language を japanese 固定で渡す", () => {
-    expect(buildQuerySeedOptions(BASE_OPTIONS).settings).toEqual({ language: "japanese" })
+    expect(buildQuerySeedOptions(BASE_OPTIONS).settings.language).toBe("japanese")
   })
 
   // 信頼していないフォルダの `.claude/settings.json` などは、フック・許可の規則・環境変数を子プロセスへ効かせるので読ませない。
@@ -110,10 +110,10 @@ describe("buildQuerySeedOptions", () => {
   })
 
   it("tsukumo の MCP サーバだけを分類器の前で許可し、仕事でも雑談でも載せる", () => {
-    expect(buildQuerySeedOptions(BASE_OPTIONS).allowedTools).toEqual(["mcp__tsukumo"])
-    expect(buildQuerySeedOptions({ ...BASE_OPTIONS, mode: CHAT_MODE }).allowedTools).toEqual([
-      "mcp__tsukumo",
-    ])
+    expect(buildQuerySeedOptions(BASE_OPTIONS).settings.permissions.allow).toEqual(["mcp__tsukumo"])
+    expect(
+      buildQuerySeedOptions({ ...BASE_OPTIONS, mode: CHAT_MODE }).settings.permissions.allow,
+    ).toEqual(["mcp__tsukumo"])
   })
 
   it("取り込んだ tsukumo-plugins は mountWorkflowPlugin のときだけ plugins に載せる", () => {
