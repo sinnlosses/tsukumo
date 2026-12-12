@@ -3,7 +3,12 @@
 import { describe, expect, test } from "vitest"
 
 import { buildRoomGridHtml } from "../../../scripts/grid/room-grid-page.ts"
-import { type Room, roomGridLeavePath, roomGridPath } from "../../../scripts/grid/room-grid.ts"
+import {
+  type Room,
+  roomGridBringToFrontPath,
+  roomGridLeavePath,
+  roomGridPath,
+} from "../../../scripts/grid/room-grid.ts"
 import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
@@ -160,6 +165,32 @@ describe("buildRoomGridHtml", () => {
   test("再読み込みは同じ格子の URL（鍵込み）へのリンクで、JS を使わない", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     expect(html).toContain(`<a class="room-grid-reload" href="${PAGE.reloadHref}">`)
+  })
+
+  test("移動の経路があれば、各マスの頭に port 入りの「元のタブへ」と隠れた結果の置き場が出て、script に経路が入る", () => {
+    const html = buildRoomGridHtml(
+      [room(), room({ port: 7328, name: "若草の間", url: "http://127.0.0.1:7328/" })],
+      { ...PAGE, bringToFrontHref: roomGridBringToFrontPath(FAKE_GRID_KEY) },
+    )
+    const buttons = [
+      ...html.matchAll(
+        /<span class="room-bring-to-front-result" role="status" hidden><\/span><button type="button" class="[^"]*room-bring-to-front" data-port="(\d+)">元のタブへ<\/button>/g,
+      ),
+    ]
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
+
+    expect(buttons.map((button) => button[1])).toEqual(["7327", "7328"])
+    expect(script).toContain(JSON.stringify(`/room-grid/bring-to-front?t=${FAKE_GRID_KEY}`))
+    expect(script).toContain(`method: "POST"`)
+  })
+
+  test("移動の経路が無ければ「元のタブへ」も結果の置き場も出ず、script は POST を送らない", () => {
+    const html = buildRoomGridHtml([room()], PAGE)
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
+
+    expect(html).not.toContain("元のタブへ")
+    expect(html).not.toContain(`<span class="room-bring-to-front-result"`)
+    expect(script).not.toContain(`method: "POST"`)
   })
 
   test("拡大の選択は再読み込みのあとに持ち越さない（ブラウザにフォームの状態を戻させない）", () => {

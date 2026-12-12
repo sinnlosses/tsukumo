@@ -11,7 +11,7 @@ import {
   type RoomStatus,
 } from "../../src/browser/lib/grid-key.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
-import { HIDDEN_QUERY_NAME, type Room } from "./room-grid.ts"
+import { HIDDEN_QUERY_NAME, PORT_QUERY_NAME, type Room } from "./room-grid.ts"
 
 const ROOM_GRID_TITLE = "tsukumoの格子"
 
@@ -62,15 +62,23 @@ const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly Room
  * 別れの合図は、bfcache に入らずにページが捨てられるとき、`leaveHref`（鍵と読み込みの
  * 番号入り）に隠れていたミリ秒（見えていれば 0）を付けて `sendBeacon` で送る。読み込んだ時点で隠れて
  * いれば、その時刻から数える（裏で開かれて止められたページが 0 を送らないように）。
+ *
+ * `bringToFrontHref`（鍵入り）があるときだけ、各マスの頭に「元のタブへ」を出す。押すとその部屋の port を足して POST し、
+ * 前に出せなかったときは応答の本文（タブが見つからない・失敗の理由）をそのマスの頭に出す。広げているあいだも押せる。
  */
 export function buildRoomGridHtml(
   rooms: readonly Room[],
-  page: { readonly reloadHref: string; readonly leaveHref: string },
+  page: {
+    readonly reloadHref: string
+    readonly leaveHref: string
+    readonly bringToFrontHref?: string
+  },
 ): string {
+  const canBringToFront = page.bringToFrontHref !== undefined
   const cells =
     rooms.length === 0
       ? `<p class="room-grid-empty">並べる部屋が無い（所在を書いた動いている tsukumo が見つからなかった）</p>`
-      : rooms.map((room, index) => roomCellHtml(room, index + 1)).join("\n")
+      : rooms.map((room, index) => roomCellHtml(room, index + 1, canBringToFront)).join("\n")
   return `<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -104,6 +112,9 @@ ${controllerHighlightCss(rooms)}
   .room-place { margin-left: 10px; color: #aaa; font-weight: normal; }
   .room-action { flex: none; padding: 2px 10px; border: 1px solid #777; border-radius: 999px; font-size: 12px; cursor: pointer; }
   .room-action:hover { background: #444; }
+  .room-bring-to-front { background: none; color: inherit; font-family: inherit; font-weight: inherit; }
+  .room-bring-to-front:disabled { cursor: progress; opacity: 0.6; }
+  .room-bring-to-front-result { flex: none; color: #e0a63a; font-size: 12px; font-weight: normal; }
   .room-close { display: none; }
   .room-frame { container-type: inline-size; aspect-ratio: ${String(ROOM_FRAME_WIDTH_PX)} / ${String(ROOM_FRAME_HEIGHT_PX)}; overflow: hidden; }
   .room iframe { display: block; width: ${String(ROOM_FRAME_WIDTH_PX)}px; height: ${String(ROOM_FRAME_HEIGHT_PX)}px; border: 0; transform-origin: 0 0; scale: calc(100cqi / ${String(ROOM_FRAME_WIDTH_PX)}px); }
@@ -335,7 +346,8 @@ ${cells}
     const box = controller.getBoundingClientRect();
     placeController(box.left, box.top);
   });
-  const leaveHref = ${JSON.stringify(page.leaveHref).replaceAll("<", "\\u003c")};
+${bringToFrontScript(page.bringToFrontHref)}
+  const leaveHref =${JSON.stringify(page.leaveHref).replaceAll("<", "\\u003c")};
   let hiddenSince = document.visibilityState === "hidden" ? performance.now() : undefined;
   document.addEventListener("visibilitychange", () => {
     hiddenSince = document.visibilityState === "hidden" ? performance.now() : undefined;
@@ -356,15 +368,43 @@ ${cells}
  * 部屋1つぶんの `<section>`。見出しに番号・状態の語（届くまで隠す）と、部屋の名前・作業ツリー名を出す。
  * ブランチは作業ツリー名と違うときだけ出し、ポートは title にだけ載せる。
  */
-function roomCellHtml(room: Room, number: number): string {
+function roomCellHtml(room: Room, number: number, canBringToFront: boolean): string {
   const focusId = roomFocusId(room)
   const place = roomPlace(room)
   const placeHtml = place === "" ? "" : `<span class="room-place">${escapeHtml(place)}</span>`
+  const bringToFrontHtml = canBringToFront
+    ? `<span class="room-bring-to-front-result" role="status" hidden></span><button type="button" class="room-action room-bring-to-front" data-port="${String(room.port)}">元のタブへ</button>`
+    : ""
   return `<section class="room">
 <input class="room-focus" type="radio" name="room-focus" id="${focusId}" autocomplete="off">
-<h2><span class="room-number">${String(number)}</span><span class="room-status" hidden></span><label class="room-title" for="${focusId}" title="${escapeHtml(roomDetail(room))}"><span class="room-name">${escapeHtml(room.name)}</span>${placeHtml}</label><label class="room-action room-expand" for="${focusId}">拡大</label><label class="room-action room-close" for="${ROOM_FOCUS_NONE_ID}">格子に戻る</label></h2>
+<h2><span class="room-number">${String(number)}</span><span class="room-status" hidden></span><label class="room-title" for="${focusId}" title="${escapeHtml(roomDetail(room))}"><span class="room-name">${escapeHtml(room.name)}</span>${placeHtml}</label>${bringToFrontHtml}<label class="room-action room-expand" for="${focusId}">拡大</label><label class="room-action room-close" for="${ROOM_FOCUS_NONE_ID}">格子に戻る</label></h2>
 <div class="room-frame"><iframe src="${escapeHtml(room.url)}"></iframe></div>
 </section>`
+}
+
+function bringToFrontScript(href?: string): string {
+  if (href === undefined) {
+    return ""
+  }
+  return `  const bringToFrontHref = ${JSON.stringify(href).replaceAll("<", "\\u003c")};
+  document.querySelectorAll(".room-bring-to-front").forEach((button) => {
+    const result = button.closest(".room").querySelector(".room-bring-to-front-result");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      const target = new URL(bringToFrontHref, location.href);
+      target.searchParams.set(${JSON.stringify(PORT_QUERY_NAME)}, button.dataset.port);
+      let message;
+      try {
+        const response = await fetch(target, { method: "POST" });
+        message = response.ok ? "" : await response.text();
+      } catch {
+        message = "格子のサーバに届かなかった";
+      }
+      result.textContent = message;
+      result.hidden = message === "";
+      button.disabled = false;
+    });
+  });`
 }
 
 function roomFocusId(room: Room): string {

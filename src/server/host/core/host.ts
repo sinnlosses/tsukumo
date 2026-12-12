@@ -4,9 +4,9 @@
 //
 // 失敗を例外にしない。ホストのコマンドが無い環境ではその操作を諦めて動作を続けるので、成否を戻り値で返す。
 //
-// 操作は「ビューを見せる」と「ファイルを開く」の2つと、持つホストだけが付ける任意の操作「タブの知らせ」（`noticeView`）。
+// 操作は「ビューを見せる」と「ファイルを開く」の2つと、持つホストだけが付ける任意の操作「タブの知らせ」（`noticeView`）と「ビューを前に出す」（`bringViewToFront`）。
 // 見せたビューを閉じる手段と、まだ見えているかを問う手段は「見せる」の結果に付く。
-// 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」「レポートに書かれたファイルをホストのエディタで開く」「隠れているタブに知らせる」に絞ってある。
+// 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」「レポートに書かれたファイルをホストのエディタで開く」「隠れているタブに知らせる」「別の tsukumo が配るビューのタブへ移る」に絞ってある。
 
 /** ホストへの依頼の結果。失敗しても呼び出し側は続行できる。 */
 export type HostResult =
@@ -41,6 +41,12 @@ export type ViewNotice =
     }
   | { readonly kind: "clear" }
 
+/** ビューを前に出した結果。`missing` はそのビューのタブがホストに無い（新しく開かない）。 */
+export type BringViewToFrontResult =
+  | { readonly kind: "ok" }
+  | { readonly kind: "missing" }
+  | { readonly kind: "failed"; readonly reason: string }
+
 export type Host = {
   /**
    * URL のビューを見えている状態にする。まだ無ければ開き、既にあればその内容を最新にする。
@@ -55,4 +61,13 @@ export type Host = {
   readonly openFile: (path: string) => Promise<HostResult>
   /** `url` のビューのタブにタブの知らせを上げる・外す。持たないホストには付けない。 */
   readonly noticeView?: (url: string, notice: ViewNotice) => Promise<HostResult>
+  /**
+   * `url` のビューを開いているタブを探して前に出す。持たないホストには付けない。
+   * `cwd` はそのビューを配る tsukumo を起こしたディレクトリ。
+   * 探す範囲は tsukumo を起こした場所に絞らず、タブが無ければ新しく開かない。
+   */
+  readonly bringViewToFront?: (view: {
+    readonly url: string
+    readonly cwd: string
+  }) => Promise<BringViewToFrontResult>
 }

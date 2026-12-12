@@ -9,6 +9,8 @@
 //              無ければ orca tab create --url <url> --json
 //   checkShown → orca tab list --json にそのページIDのタブがあるか
 //              （`--worktree` は付けず、`tab create` と同じ範囲を見る）
+//   bringViewToFront → orca tab list --worktree path:<cwd> --json でオリジンとパスが同じタブを探し、
+//              あれば orca tab switch --page <pageId> --worktree path:<cwd> --focus --json、無ければ開かずに missing
 //   openFile → orca file open <path> --json（行番号を渡す引数は無い）。
 //              `--worktree` は省き、cwd から作業ツリーを推してもらう。
 //              tsukumo は起こしたディレクトリでそのまま動くので、この execFile の cwd（既定は tsukumo 自身の process.cwd()）がそのまま合う（`orca agent-context --json` で実測）。
@@ -23,7 +25,13 @@ import { isObjectType } from "remeda"
 
 import { parseJson } from "../../../shared/utils/parse-json.ts"
 import { isMissingFileError } from "../../adapter/lib/missing-file-error.ts"
-import type { Host, HostResult, ShowViewResult, ViewPresence } from "../core/host.ts"
+import type {
+  BringViewToFrontResult,
+  Host,
+  HostResult,
+  ShowViewResult,
+  ViewPresence,
+} from "../core/host.ts"
 import { readOrcaFailure } from "./orca-failure.ts"
 import { parseOrcaCreatedPageId, parseOrcaTabList, parseOrcaTabPresence } from "./orca-tab.ts"
 
@@ -34,7 +42,11 @@ const ORCA_COMMAND_TIMEOUT_MS = 5_000
 
 /** Orca のアダプタを作る。`orca` が入っていない環境でも、失敗を返すだけで例外は投げない。 */
 export function createOrcaHost(): Host {
-  return { showView: (url) => showView(url), openFile: (path) => openFile(path) }
+  return {
+    showView: (url) => showView(url),
+    openFile: (path) => openFile(path),
+    bringViewToFront: (view) => bringViewToFront(view),
+  }
 }
 
 async function showView(url: string): Promise<ShowViewResult> {
@@ -108,6 +120,35 @@ async function checkTabShown(pageId: string): Promise<ViewPresence> {
 async function openFile(path: string): Promise<HostResult> {
   const opened = await runOrca(["file", "open", path, "--json"], "ファイルを開く")
   return opened.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: opened.reason }
+}
+
+/**
+ * `cwd` の作業ツリーで同じビューを開いているタブを探し、そのタブへ切り替えて Orca の前に出す。
+ * 比べるのはオリジンとパスだけ。一覧に無ければ新しく開かない。
+ */
+async function bringViewToFront(view: {
+  readonly url: string
+  readonly cwd: string
+}): Promise<BringViewToFrontResult> {
+  const worktreeArgs = ["--worktree", `path:${view.cwd}`]
+  const listed = await runOrca(["tab", "list", ...worktreeArgs, "--json"], "タブ一覧を取得する")
+  if (listed.kind === "failed") {
+    return { kind: "failed", reason: listed.reason }
+  }
+
+  const wanted = viewLocation(view.url)
+  const pageId = parseOrcaTabList(parseJson(listed.stdout)).find(
+    (tab) => viewLocation(tab.url) === wanted,
+  )?.pageId
+  if (pageId === undefined) {
+    return { kind: "missing" }
+  }
+
+  const switched = await runOrca(
+    ["tab", "switch", "--page", pageId, ...worktreeArgs, "--focus", "--json"],
+    "タブへ移る",
+  )
+  return switched.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: switched.reason }
 }
 
 /**

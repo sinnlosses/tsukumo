@@ -1,21 +1,27 @@
-// 純粋関数（部屋の絞り込み・要求の振り分け）を検証する。所在のファイル / ホスト / git は
+// 純粋関数（部屋の絞り込み・要求の振り分け・部屋のタブへの移動の可否と答え）を検証する。所在のファイル / ホスト / git は
 // 一切読まない（それは別の入口の道具の役目）。
 
 import { describe, expect, test } from "vitest"
 
 import {
   type GridChild,
+  PORT_QUERY_NAME,
+  roomBringToFrontOf,
+  roomBringToFrontReply,
+  roomGridBringToFrontPath,
   roomGridLeavePath,
   roomGridPath,
   roomLocations,
   routeRoomGridRequest,
 } from "../../../scripts/grid/room-grid.ts"
+import type { BringViewToFrontResult } from "../../../src/server/host/core/host.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN_A = "fake0000aaaa1111bbbb2222cccc3333"
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const ROOM_GRID_PATH = "/room-grid"
 const ROOM_GRID_LEAVE_PATH = "/room-grid/leave"
+const ROOM_GRID_BRING_TO_FRONT_PATH = "/room-grid/bring-to-front"
 
 function location(
   port: number,
@@ -97,6 +103,15 @@ describe("routeRoomGridRequest", () => {
     })
   })
 
+  test("部屋のタブへの移動の POST で、鍵が合えば部屋の port を読む", () => {
+    const path = `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&${PORT_QUERY_NAME}=7328`
+
+    expect(routeRoomGridRequest("POST", path, FAKE_GRID_KEY)).toEqual({
+      kind: "bring-to-front",
+      port: 7328,
+    })
+  })
+
   test.each([
     ["鍵が無い", "GET", ROOM_GRID_PATH, "forbidden"],
     ["鍵が違う", "GET", roomGridPath(FAKE_TOKEN_A), "forbidden"],
@@ -132,7 +147,58 @@ describe("routeRoomGridRequest", () => {
       `${roomGridLeavePath(FAKE_GRID_KEY, 1)}&hidden=1.5`,
       "not-found",
     ],
+    ["移動の鍵が違う", "POST", `${roomGridBringToFrontPath(FAKE_TOKEN_A)}&port=7327`, "forbidden"],
+    [
+      "移動の鍵が違い、port も読めない",
+      "POST",
+      `${ROOM_GRID_BRING_TO_FRONT_PATH}?t=${FAKE_TOKEN_A}&port=x`,
+      "forbidden",
+    ],
+    ["移動の port が無い", "POST", roomGridBringToFrontPath(FAKE_GRID_KEY), "not-found"],
+    ["移動の port が 0", "POST", `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=0`, "not-found"],
+    [
+      "移動の port が数でない",
+      "POST",
+      `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=x`,
+      "not-found",
+    ],
+    ["移動への GET", "GET", `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=7327`, "not-found"],
   ])("%s（%s %s）は %s の判定を返す", (_name, method, path, expected) => {
     expect(routeRoomGridRequest(method, path, FAKE_GRID_KEY)).toEqual({ kind: expected })
+  })
+})
+
+describe("roomBringToFrontOf", () => {
+  function bringViewToFront(): Promise<BringViewToFrontResult> {
+    return Promise.resolve({ kind: "ok" })
+  }
+
+  test("spawned の格子では、ホストが操作を持っていても無い", () => {
+    expect(
+      roomBringToFrontOf({ kind: "spawned", children: [child(1, 101)] }, { bringViewToFront }),
+    ).toBeUndefined()
+  })
+
+  test("running の格子でも、操作を持たないホストでは無い", () => {
+    expect(roomBringToFrontOf({ kind: "running" }, {})).toBeUndefined()
+  })
+
+  test("running の格子で、ホストが操作を持っていればその操作", () => {
+    expect(roomBringToFrontOf({ kind: "running" }, { bringViewToFront })).toBe(bringViewToFront)
+  })
+})
+
+describe("roomBringToFrontReply", () => {
+  test.each([
+    [{ kind: "ok" }, 200, "前に出した"],
+    [{ kind: "missing" }, 404, "タブが見つからない"],
+    [{ kind: "room-missing" }, 404, "部屋が見つからない（再読み込みで並べ直す）"],
+    [
+      { kind: "failed", reason: "cmux コマンドが見つからない" },
+      502,
+      "タブへ移れなかった: cmux コマンドが見つからない",
+    ],
+  ] as const)("%o は状態コード %i と本文「%s」", (outcome, status, body) => {
+    expect(roomBringToFrontReply(outcome)).toEqual({ status, body })
   })
 })

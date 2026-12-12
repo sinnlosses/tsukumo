@@ -5,6 +5,7 @@ import {
   parseCmuxCallerPane,
   parseCmuxCreatedSurface,
   parseCmuxSurfacePresence,
+  parseCmuxWorkspaceBrowserSurfaces,
 } from "../../../../src/server/host/adapter/cmux-surface.ts"
 import { parseJson } from "../../../../src/shared/utils/parse-json.ts"
 
@@ -59,6 +60,68 @@ describe("parseCmuxBrowserSurfaces", () => {
     expect(parseCmuxBrowserSurfaces({ windows: "x" })).toEqual([])
     expect(parseCmuxBrowserSurfaces(undefined)).toEqual([])
     expect(parseCmuxBrowserSurfaces("not-json")).toEqual([])
+  })
+})
+
+describe("parseCmuxWorkspaceBrowserSurfaces", () => {
+  it("ワークスペースが2つの tree から、ブラウザのタブをそれを持つワークスペースの ref つきで採る", () => {
+    const value = {
+      windows: [
+        {
+          workspaces: [
+            {
+              ref: "workspace:1",
+              panes: [
+                {
+                  surfaces: [
+                    { ref: "surface:1", type: "terminal" },
+                    { ref: "surface:2", type: "browser", url: "http://127.0.0.1:7327/" },
+                  ],
+                },
+              ],
+            },
+            {
+              ref: "workspace:2",
+              panes: [
+                { surfaces: [{ ref: "surface:3", type: "terminal" }] },
+                {
+                  surfaces: [{ ref: "surface:4", type: "browser", url: "http://127.0.0.1:7328/" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    expect(parseCmuxWorkspaceBrowserSurfaces(value)).toEqual([
+      { ref: "surface:2", url: "http://127.0.0.1:7327/", workspaceRef: "workspace:1" },
+      { ref: "surface:4", url: "http://127.0.0.1:7328/", workspaceRef: "workspace:2" },
+    ])
+  })
+
+  it("ref が文字列でないワークスペースの枝は捨て、ほかのワークスペースは読む", () => {
+    const value = {
+      windows: [
+        {
+          workspaces: [
+            { panes: [{ surfaces: [{ ref: "surface:1", type: "browser", url: "http://a/" }] }] },
+            {
+              ref: 2,
+              panes: [{ surfaces: [{ ref: "surface:2", type: "browser", url: "http://b/" }] }],
+            },
+            {
+              ref: "workspace:3",
+              panes: [{ surfaces: [{ ref: "surface:3", type: "browser", url: "http://c/" }] }],
+            },
+          ],
+        },
+      ],
+    }
+
+    expect(parseCmuxWorkspaceBrowserSurfaces(value)).toEqual([
+      { ref: "surface:3", url: "http://c/", workspaceRef: "workspace:3" },
+    ])
   })
 })
 

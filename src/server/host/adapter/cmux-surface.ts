@@ -10,18 +10,31 @@ export type CmuxBrowserSurface = {
   readonly url: string
 }
 
+/** ブラウザのタブ1つと、それを持つワークスペースの `ref`。 */
+export type CmuxWorkspaceBrowserSurface = CmuxBrowserSurface & {
+  readonly workspaceRef: string
+}
+
 /** `tree` の surface のうち、`ref` と `url` が文字列のブラウザのタブだけを採る。 */
 export function parseCmuxBrowserSurfaces(value: unknown): readonly CmuxBrowserSurface[] {
-  return surfacesOf(value).flatMap((surface) => {
-    if (
-      isPlainObject(surface) &&
-      surface.type === "browser" &&
-      typeof surface.ref === "string" &&
-      typeof surface.url === "string"
-    ) {
-      return [{ ref: surface.ref, url: surface.url }]
+  return surfacesOf(value).flatMap((surface) => browserSurfaceOf(surface))
+}
+
+/**
+ * `tree` の全部のワークスペースから、ブラウザのタブをワークスペースの `ref` つきで採る。
+ * `ref` が文字列でないワークスペースの枝は捨てる。
+ */
+export function parseCmuxWorkspaceBrowserSurfaces(
+  value: unknown,
+): readonly CmuxWorkspaceBrowserSurface[] {
+  return workspacesOf(value).flatMap((workspace) => {
+    if (!isPlainObject(workspace) || typeof workspace.ref !== "string") {
+      return []
     }
-    return []
+    const workspaceRef = workspace.ref
+    return surfacesInWorkspace(workspace).flatMap((surface) =>
+      browserSurfaceOf(surface).map((browser) => ({ ...browser, workspaceRef })),
+    )
   })
 }
 
@@ -57,12 +70,30 @@ export function parseCmuxCreatedSurface(value: unknown): { readonly ref?: string
   return typeof surfaceRef === "string" ? { ref: surfaceRef } : {}
 }
 
+/** surface 1つが `ref` と `url` の文字列を持つブラウザのタブなら、その1つだけの配列。 */
+function browserSurfaceOf(surface: unknown): readonly CmuxBrowserSurface[] {
+  if (
+    isPlainObject(surface) &&
+    surface.type === "browser" &&
+    typeof surface.ref === "string" &&
+    typeof surface.url === "string"
+  ) {
+    return [{ ref: surface.ref, url: surface.url }]
+  }
+  return []
+}
+
 /** `tree` の `windows[].workspaces[].panes[].surfaces[]` を辿る。途中が欠けた枝は捨てる。 */
 function surfacesOf(value: unknown): readonly unknown[] {
-  return childrenOf(value, "windows")
-    .flatMap((window) => childrenOf(window, "workspaces"))
-    .flatMap((workspace) => childrenOf(workspace, "panes"))
-    .flatMap((pane) => childrenOf(pane, "surfaces"))
+  return workspacesOf(value).flatMap((workspace) => surfacesInWorkspace(workspace))
+}
+
+function workspacesOf(value: unknown): readonly unknown[] {
+  return childrenOf(value, "windows").flatMap((window) => childrenOf(window, "workspaces"))
+}
+
+function surfacesInWorkspace(workspace: unknown): readonly unknown[] {
+  return childrenOf(workspace, "panes").flatMap((pane) => childrenOf(pane, "surfaces"))
 }
 
 function childrenOf(value: unknown, key: string): readonly unknown[] {

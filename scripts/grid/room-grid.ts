@@ -1,9 +1,10 @@
-// 動いている tsukumo が書いた所在から並べる部屋を選び、格子を配るサーバの要求を振り分ける（鍵の照合と別れの合図の読み取り）。
+// 動いている tsukumo が書いた所在から並べる部屋を選び、格子を配るサーバの要求を振り分ける（鍵の照合と別れの合図・部屋のタブへの移動の読み取り）。
 // 外の世界に触らない純粋な関数だけをここに置く（所在のファイル / ホスト / git / HTTP を
 // 実際に扱うのは別の入口の道具）。
 //
 // 所在を書かない古いプロセスは並べない（起動トークンが取り戻せない）。
 
+import type { BringViewToFrontResult, Host } from "../../src/server/host/core/host.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../src/shared/view-server/session-socket.ts"
 
@@ -11,17 +12,23 @@ const ROOM_GRID_PATH = "/room-grid"
 
 const ROOM_GRID_LEAVE_PATH = "/room-grid/leave"
 
+const ROOM_GRID_BRING_TO_FRONT_PATH = "/room-grid/bring-to-front"
+
 const LOAD_QUERY_NAME = "load"
 
 export const HIDDEN_QUERY_NAME = "hidden"
 
+export const PORT_QUERY_NAME = "port"
+
 /**
  * 格子のサーバへの要求の行き先。`leave` の `load` は 1 以上（読み込みの番号）、`hiddenForMs` は 0 以上の整数。
- * `forbidden` は鍵が合わない要求で、格子のページと別れの合図の両方に当たる。
+ * `bring-to-front` の `port` は 1 以上の整数で、タブを前に出す部屋を指す。
+ * `forbidden` は鍵が合わない要求で、格子のページ・別れの合図・部屋のタブへの移動のどれにも当たる。
  */
 export type RoomGridRoute =
   | { readonly kind: "grid" }
   | { readonly kind: "leave"; readonly load: number; readonly hiddenForMs: number }
+  | { readonly kind: "bring-to-front"; readonly port: number }
   | { readonly kind: "forbidden" }
   | { readonly kind: "not-found" }
 
@@ -76,10 +83,53 @@ export function roomGridLeavePath(key: string, load: number): string {
   return `${ROOM_GRID_LEAVE_PATH}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}&${LOAD_QUERY_NAME}=${String(load)}`
 }
 
+/** 部屋のタブへの移動の、オリジンを除いた URL（パス + 鍵）。部屋の port はページが足す。 */
+export function roomGridBringToFrontPath(key: string): string {
+  return `${ROOM_GRID_BRING_TO_FRONT_PATH}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}`
+}
+
+/**
+ * 格子のマスから部屋のタブを前に出す操作。ページにボタンを出すかと、サーバが要求を受けるかの両方をこれで決める。
+ * `spawned` の子は自分のタブを持たずに起きる（`TSUKUMO_OPEN_VIEW=0`）ので、ホストが操作を持っていても無い。
+ */
+export function roomBringToFrontOf(
+  source: RoomSource,
+  host: Pick<Host, "bringViewToFront">,
+): Host["bringViewToFront"] {
+  switch (source.kind) {
+    case "running":
+      return host.bringViewToFront
+    case "spawned":
+      return undefined
+  }
+}
+
+/**
+ * 部屋のタブへの移動の結果を、格子のページへ返す状態コードと本文にする。本文はページがそのマスにそのまま出す。
+ * `room-missing` は要求の port の部屋がもう所在に無い。
+ */
+export function roomBringToFrontReply(
+  outcome: BringViewToFrontResult | { readonly kind: "room-missing" },
+): {
+  readonly status: number
+  readonly body: string
+} {
+  switch (outcome.kind) {
+    case "ok":
+      return { status: 200, body: "前に出した" }
+    case "missing":
+      return { status: 404, body: "タブが見つからない" }
+    case "room-missing":
+      return { status: 404, body: "部屋が見つからない（再読み込みで並べ直す）" }
+    case "failed":
+      return { status: 502, body: `タブへ移れなかった: ${outcome.reason}` }
+  }
+}
+
 /**
  * 格子のサーバへの要求を振り分ける。格子のページには全部の部屋の起動トークンが入るので、
  * `127.0.0.1` の他のページやプロセスから読まれないよう、鍵（`?t=`）が合わない要求は断る。
- * 別れの合図も鍵を先に照らし、番号が読めなくても鍵が違えば `forbidden` にする。
+ * 別れの合図と部屋のタブへの移動も鍵を先に照らし、番号や port が読めなくても鍵が違えば `forbidden` にする。
  */
 export function routeRoomGridRequest(
   method: string,
@@ -105,6 +155,13 @@ export function routeRoomGridRequest(
     return load === undefined || hiddenForMs === undefined
       ? { kind: "not-found" }
       : { kind: "leave", load, hiddenForMs }
+  }
+  if (method === "POST" && parsed.pathname === ROOM_GRID_BRING_TO_FRONT_PATH) {
+    if (!keyMatches) {
+      return { kind: "forbidden" }
+    }
+    const port = readInteger(parsed.searchParams, PORT_QUERY_NAME, 1)
+    return port === undefined ? { kind: "not-found" } : { kind: "bring-to-front", port }
   }
   return { kind: "not-found" }
 }

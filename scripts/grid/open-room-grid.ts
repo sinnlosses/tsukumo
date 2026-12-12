@@ -4,6 +4,7 @@
 // 使い方: tsukumo-grid [N]
 // N を省くと、動いている部屋を並べるだけで、何も起こさず何も止めない。
 // N を渡すと、打った cwd で tsukumo を N 個子として起こし、その子の部屋だけを並べ、格子が終わるときに子もまとめて止める。
+// N を省いた格子では、ホストが orca か cmux ならマスから部屋の実際のタブへ移れる（子は自分のタブを持たない）。
 //
 // 格子のページを開いているあいだ常駐する。127.0.0.1 の空きポート（OS に選ばせるので、tsukumo の
 // 探索範囲には入らない）で格子を配る小さな HTTP サーバになり、格子のページを読み込むたびに
@@ -24,7 +25,7 @@ import { setTimeout as delay } from "node:timers/promises"
 import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
 import { errorMessage } from "../../src/browser/utils/error-message.ts"
 import { readConfig } from "../../src/server/core/config.ts"
-import type { ShowViewResult, ViewPresence } from "../../src/server/host/core/host.ts"
+import type { Host, ShowViewResult, ViewPresence } from "../../src/server/host/core/host.ts"
 import {
   defaultInstanceLocationDir,
   type InstanceLocation,
@@ -45,6 +46,9 @@ import {
 } from "./grid-presence.ts"
 import { buildRoomGridHtml } from "./room-grid-page.ts"
 import {
+  roomBringToFrontOf,
+  roomBringToFrontReply,
+  roomGridBringToFrontPath,
   roomGridLeavePath,
   roomGridPath,
   roomLocations,
@@ -67,6 +71,7 @@ const CHECK_SHOWN_INTERVAL_MS = 3_000
 type GridPage = {
   readonly key: string
   readonly source: RoomSource
+  readonly host: Host
   readonly record: (event: GridPageEvent) => GridPresence
 }
 
@@ -88,15 +93,15 @@ async function main(): Promise<void> {
   let stopping = false
 
   const server = createServer((request, response) => {
-    // 読み込み1回の失敗で常駐プロセスを落とさない。受け止めるのはここ1箇所。
-    try {
-      respond(request, response, { key, source, record } satisfies GridPage)
-    } catch (error) {
-      process.stderr.write(`格子を組み立てられなかった: ${errorMessage(error)}\n`)
-      if (!response.headersSent) {
-        writeText(response, 500, "格子を組み立てられなかった\n")
-      }
-    }
+    // 要求1件の失敗で常駐プロセスを落とさない。受け止めるのはここ1箇所。
+    respond(request, response, { key, source, host, record } satisfies GridPage).catch(
+      (error: unknown) => {
+        process.stderr.write(`格子の要求に答えられなかった: ${errorMessage(error)}\n`)
+        if (!response.headersSent) {
+          writeText(response, 500, "格子の要求に答えられなかった\n")
+        }
+      },
+    )
   })
   const tick = setInterval(() => {
     record({ kind: "tick", at: Temporal.Now.instant().epochMilliseconds })
@@ -216,9 +221,17 @@ function listen(server: Server): Promise<number> {
   })
 }
 
-/** 格子のサーバへの要求1件に答える。格子のページは読み込むたびに部屋を拾い直して組み立てる。 */
-function respond(request: IncomingMessage, response: ServerResponse, page: GridPage): void {
+/**
+ * 格子のサーバへの要求1件に答える。格子のページは読み込むたびに部屋を拾い直して組み立てる。
+ * 部屋のタブへの移動は、ページから port だけを受けて所在を読み直し、その部屋の URL と cwd をホストに渡す。
+ */
+async function respond(
+  request: IncomingMessage,
+  response: ServerResponse,
+  page: GridPage,
+): Promise<void> {
   const route = routeRoomGridRequest(request.method ?? "", request.url ?? "/", page.key)
+  const bringViewToFront = roomBringToFrontOf(page.source, page.host)
   switch (route.kind) {
     case "not-found":
       writeText(response, 404, "not found\n")
@@ -236,6 +249,23 @@ function respond(request: IncomingMessage, response: ServerResponse, page: GridP
       response.writeHead(204, { "cache-control": "no-store" })
       response.end()
       return
+    case "bring-to-front": {
+      if (bringViewToFront === undefined) {
+        writeText(response, 404, "not found\n")
+        return
+      }
+      const room = roomLocations(
+        page.source,
+        readLiveInstanceLocations(defaultInstanceLocationDir()),
+      ).find((location) => location.port === route.port)
+      const reply = roomBringToFrontReply(
+        room === undefined
+          ? { kind: "room-missing" }
+          : await bringViewToFront({ url: room.url, cwd: room.cwd }),
+      )
+      writeText(response, reply.status, reply.body)
+      return
+    }
     case "grid": {
       const { latestLoad } = page.record({ kind: "loaded" })
       response.writeHead(200, {
@@ -246,6 +276,9 @@ function respond(request: IncomingMessage, response: ServerResponse, page: GridP
         buildRoomGridHtml(scanRooms(page.source), {
           reloadHref: roomGridPath(page.key),
           leaveHref: roomGridLeavePath(page.key, latestLoad),
+          ...(bringViewToFront === undefined
+            ? {}
+            : { bringToFrontHref: roomGridBringToFrontPath(page.key) }),
         }),
       )
       return
