@@ -232,6 +232,11 @@ export type SessionState = {
    */
   readonly backgroundTasks: readonly BackgroundTask[]
   /**
+   * {@link backgroundTasks} が最後に空になった時刻。待ちの一言の間は、ターンが閉じた時刻とこれの遅いほうから数える。
+   * 一度も空になっていなければ無い。
+   */
+  readonly backgroundTasksEmptiedAt?: number
+  /**
    * このセッションをあとで起こす予約（`CronCreate`・`ScheduleWakeup`・`/loop`）の数。
    * `scheduled-wakeups-changed` が届くたびに置き換え、メインのターンの `CronCreate`・`ScheduleWakeup` の呼び出しごとに仮に 1 足す（`Stop` が来ずに終わるターンがあるため。次に届いた件数が置き換える）。
    * `session-ended` で 0 にする。組み直した出来事では動かさない（前のプロセスのセッション限りの予約は、プロセスと一緒に消えている）。

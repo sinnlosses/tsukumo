@@ -407,9 +407,11 @@ const SESSION_EVENT_FOLDS = {
     ...state,
     records: [...state.records, { kind: "compact-boundary" }],
   }),
-  "background-tasks-changed": (state, event) => ({
+  "background-tasks-changed": (state, event, at) => ({
     ...state,
     backgroundTasks: event.tasks,
+    ...(state.backgroundTasks.length > 0 &&
+      event.tasks.length === 0 && { backgroundTasksEmptiedAt: at }),
     workflowSteps: workflowItemsOfTasks(state.workflowSteps, event.tasks),
     workflowProgress: workflowItemsOfTasks(state.workflowProgress, event.tasks),
     workflowRuns: markEndedWorkflowRuns(state.workflowRuns, event.tasks),

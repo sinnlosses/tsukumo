@@ -102,7 +102,8 @@ export function greetingOnShow(state: SessionState): GreetingOnShow {
 }
 
 /**
- * 待ちの一言を出し始める時刻（エポックミリ秒）。ターンが閉じた時刻から、このセッションを起こしたときの待ちの一言の間だけ後。
+ * 待ちの一言を出し始める時刻（エポックミリ秒）。やり取りが閉じた時刻（ターンが閉じた時刻と、委譲先が空になった時刻の遅いほう）から、このセッションを起こしたときの待ちの一言の間だけ後。
+ * 委譲先が終わった瞬間に続きのターンが始まるので、ターンが閉じた時刻から数えると、その隙間に一言が出てしまう。
  * 依頼を待つ間（局面が渡す）でない・雑談・間が「出さない」・いちばん新しい依頼が組み直した記録（続きから起こした直後）なら undefined。
  *
  * 時刻が来た瞬間には何のイベントも来ないので、ブラウザはこの時刻に1回描き直し、サーバはこの時刻に `waiting-line-due` を流す。
@@ -115,7 +116,11 @@ export function waitingLineDueAt(state: SessionState): number | undefined {
     return undefined
   }
   const delay = waitingLineDelayMs(state.speakingPace.launchedWaitingLine)
-  return delay === undefined ? undefined : state.turn.finishedAt + delay
+  const closedAt = Math.max(
+    state.turn.finishedAt,
+    state.backgroundTasksEmptiedAt ?? state.turn.finishedAt,
+  )
+  return delay === undefined ? undefined : closedAt + delay
 }
 
 /**
