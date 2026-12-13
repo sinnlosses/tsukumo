@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>1つの会話の2つのレーンの進み具合 — 見本の場面</title>
+<!--
+  背景は今の画面の撮影（広い画面は ../goal-parallel-2026-12-12/base-run.png、狭い画面は base-390.png と頭の帯を2行ぶんに伸ばした base-390-tall.png）。
+  ピル・流れ・吹き出し・「手順」の面・板・やり取りの一覧・サイドバーの中身だけを上から描く。
+  ?scene=<案>-<場面>
+    案   a（レーンごとの行）・b（1行のピルとレーンの表）・c（レーンの切り替え）・d（プルダウンで選ぶレーン）
+    場面 run（ピルを閉じた既定）・board（「手順」を開いた形）・stop（レーン B が止まった場面。ピルを閉じた形）
+         run-390・board-390（狭い画面 390×844）
+         案 d だけ menu・menu-390（レーンを選ぶ一覧を開いた形）
+    中間レポートの2パターン r1（タスクごとに分離）・r2（1枚に並べる）、場面 run・run-390（ピルは案 d の閉じた形）
+  例: scene.html?scene=a-run・scene.html?scene=b-board-390・scene.html?scene=d-menu・scene.html?scene=r2-run
+  タスク・数値・セリフはすべて架空。
+-->
+<link rel="stylesheet" href="scene.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 0 0 8c3 0 5-8 8-8a4 4 0 1 1 0 8c-3 0-5-8-8-8z"/></symbol>
+  </defs>
+</svg>
+<div class="stage" id="stage"></div>
+<script src="scene.js"></script>
+</body>
+</html>

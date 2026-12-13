@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>1つの会話の2つのレーンの進み具合 — 案D・中間レポートの2パターンと比べた3案の見本（2026-12-13）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 40px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  ul.points { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 6px 28px; max-width: 1400px; padding-left: 0; list-style: none; }
+  ul.points li b { display: block; color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; max-width: 1780px; margin-bottom: 14px; }
+  .row.phone { grid-template-columns: repeat(auto-fill, 300px); }
+  .row.pair { grid-template-columns: minmax(520px, 1000px) 300px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  blockquote { margin: 0 0 10px; padding: 6px 0 6px 14px; border-left: 3px solid #4a4652; color: #ece9ef; max-width: 1080px; }
+  blockquote cite { display: block; font-size: 12.5px; font-style: normal; color: #9a95a0; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1400px; }
+  caption { margin-bottom: 4px; font-size: 12.5px; color: #9a95a0; text-align: left; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  tbody th { white-space: nowrap; }
+</style>
+</head>
+<body>
+<h1>1つの会話で2つのレーンを並行に進めるときの進み具合 — 案D・中間レポートの2パターンと、比べた3案の見本</h1>
+<p>比べる問い: 2つのレーン（タスク1件＝作業ツリー1つ＝ワークフロースクリプト <code>task-flow</code> の実行1つ。ADR 0129）を同時に走らせるとき、進み具合のピルと「手順」の面で、進み具合をどう見せるか。</p>
+<p>前提: タスク・数値・セリフはすべて架空。背景は今の画面の撮影で、広い画面は <a href="../goal-parallel-2026-12-12/base-run.png">goal-parallel-2026-12-12/base-run.png</a>（1400×900）、狭い画面は疑似セッションを 390×844 で撮った <a href="base-390.png">base-390.png</a>（案A だけ、ピルの器を2行ぶんの高さにして撮った <a href="base-390-tall.png">base-390-tall.png</a>）。ピル・流れ・吹き出し・「手順」の面・板・やり取りの一覧・サイドバーの中身だけを HTML で重ねた。場面は <a href="scene.html?scene=a-run">scene.html?scene=&lt;案&gt;-&lt;場面&gt;</a>（案 a・b・c・d、場面 run・board・stop・run-390・board-390。案 d だけ menu・menu-390 も。中間レポートの2パターンは r1・r2 で、場面 run・run-390）。</p>
+
+<section><h2>利用者の答え（2026-12-13）<small>案A〜C の見本を見ての答え。これを受けて案D と中間レポートの2パターンを足した</small></h2>
+  <blockquote>「C の方向性に近いが、横に並べる札ではなくプルダウンで選べるようにしたい。『手順』の詳細では縦に並んでいるほうが見やすいので縦に並べる」<cite>画面の形について → 案D</cite></blockquote>
+  <blockquote>「並列するタスクごとに分離したパターンと、1枚に並べるパターンの見本が見たい」<cite>中間レポートについて → パターン1・パターン2</cite></blockquote>
+</section>
+
+<section><h2>各案で共通の題材<small>流れ（中央）の中身は案A〜D で同じ。中間レポートの2パターンだけ流れを替える</small></h2>
+  <ul>
+    <li>依頼は <code>/next-task</code>（並行 2 件）、経過 18分、会話は作業中</li>
+    <li>レーン A <code>T-412</code>「検索の索引を作り直す」: 1 索引の形を決める（済み 6分）・2 書き込みを差し替える（済み 9分）・3 読み出しを差し替える（実装役が走っている 4分）・レビュー・振り返り・マージ。位置 3/6</li>
+    <li>レーン B <code>T-415</code>「結果の並び順を調整する」: 1 並び順の規則を足す（済み 5分）・2 画面の並びに反映する（済み 7分）・レビュー（レビュー役が走っている 2分）・振り返り・マージ。位置 3/5</li>
+    <li>流れ: 依頼の吹き出し、中間レポート1枚（「T-415 · 2/5 画面の並びに反映する」、所要 7分）、キャラクターのセリフ1つ</li>
+    <li>止まった場面（stop）: レーン B がレビューの差し戻しの上限で止まり、レーン A は実装を続けている（経過 25分）。止まったレーンの印と区間は、今の「止めた」と同じ（灰色の四角、縁だけの区間）</li>
+  </ul></section>
+
+<section><h2>案D　プルダウンで選ぶレーン<small>案C の札2つをプルダウンの引き金に替え、「手順」の面と板は案A と同じくレーンを縦に並べる</small></h2>
+  <p>ピルの頭に、選んだレーンの状態の印・ID・ほかのレーンの数「+1」・山形をまとめた引き金を置き、残りは選んだレーン1本の今の形（今の段・一文と秒・位置・目安の残り・「手順 n件」と下線）。引き金を押すと、レーンごとに状態の印・ID・題・今の段・位置を並べた一覧が開く。</p>
+  <div class="row">
+    <figure><img src="d-run.png" alt="案D の既定の形。ピルの頭に「T-412 +1」と山形の引き金があり、残りは T-412 の今の段・一文・位置・目安の残り" /><figcaption>run: ピルを閉じた既定の形（T-412 を選んでいる）</figcaption></figure>
+    <figure><img src="d-menu.png" alt="案D の引き金を押した形。引き金の下に T-412 と T-415 の2行の一覧が開き、T-412 の行に地とチェックがある" /><figcaption>menu: 引き金を押してレーンの一覧を開いた形</figcaption></figure>
+    <figure><img src="d-stop.png" alt="案D の止まった場面。ピルは T-412 の今の形のまま、「+1」の札が灰色の四角の印になる" /><figcaption>stop: T-415 が止まり、「+1」が止めたの灰色になる</figcaption></figure>
+    <figure><img src="d-board.png" alt="案D の「手順」を開いた形。案A と同じく、レーンごとの見出しとワークフローの図が2本縦に並び、下に T-412 の実装役の手元がある" /><figcaption>board: 「手順」を開いた形（面の頭にプルダウンは無し。面の高さ 543px）</figcaption></figure>
+  </div>
+  <div class="row phone">
+    <figure><img src="d-run-390.png" alt="案D の狭い画面。頭のピルに T-412 と +1 と山形の引き金、切れた今の段の名前、位置 3/6" /><figcaption>run-390: 頭は1行のまま（今の段の名前は「読み…」）</figcaption></figure>
+    <figure><img src="d-menu-390.png" alt="案D の狭い画面で一覧を開いた形。下から上がる板に「レーンを選ぶ」と2行ずつの2つのレーン" /><figcaption>menu-390: 一覧は下から上がる板</figcaption></figure>
+    <figure><img src="d-board-390.png" alt="案D の狭い画面の板。レーンごとの節に段の一覧がある" /><figcaption>board-390: レーンごとの節に段の一覧（案A と同じ）</figcaption></figure>
+  </div>
+  <ul class="points">
+    <li><b>閉じたままで分かること</b>選んだレーン（T-412）は、今の段の名前・いまの手順の一文と秒・位置（3/6）・目安の残りが今と同じ形で読める。もう一方は「+1」の札の印と色だけで、作業中は差し色の点、止めたは灰色の四角（stop）。段も位置も出ない。ピルの高さは今と同じ 40px で、経過は案C と同じく外した</li>
+    <li><b>開くと分かること</b>引き金の一覧で、両レーンの状態の印・ID・題・今の段・位置を1行ずつ見比べられる（選んだ行は地と ✓）。「手順」の面は案A と同じく、レーンごとの見出しと今の形の図を縦に2本、下に選んだレーン（T-412）の実装役の手元。面の頭にプルダウンは置かない</li>
+    <li><b>今の部品の流用</b>一覧は今の Menu（Astryx の <code>MoreMenu</code>。面の地・角丸 12px・内側 4px・行の角丸 8px）の形に、行の状態の印と位置を足したもの。引き金の形は案C の選んだ札。ピルの残りは案C と同じく今の形にレーン1本を渡す。面と板は案A と同じ（今の図と板の一覧をレーンの数だけ重ねる）</li>
+    <li><b>狭い画面</b>頭は1行のまま（引き金は印を外して ID・「+1」・山形、今の段の名前、位置、山形の丸）。今の段の名前に残るのは 49px で、「読み…」の2字まで。一覧は今の Menu（<code>presentation="adaptive"</code>）と同じく下から上がる板で、行は2行（ID と題／今の段と位置）。「手順」の板は案A と同じレーンごとの節</li>
+  </ul></section>
+
+<section><h2>中間レポートの2パターン<small>ピルは案D の閉じた形。どちらも同じ4つの段の完了を流す</small></h2>
+  <p>題材: 段が済んだ順に、T-412 1/6 索引の形を決める（6分）→ T-415 1/5 並び順の規則を足す（5分）→ T-412 2/6 書き込みを差し替える（9分）→ T-415 2/5 画面の並びに反映する（7分）。まとめは架空の1文ずつ。セリフは流れの中に1つ（13:03）と定位置に1つ（13:18）。狭い画面では依頼の吹き出しが上へ流れて切れる。</p>
+  <h3>パターン1　タスクごとに分離</h3>
+  <p>段が済むたびに1枚。見出しの頭に ID（「T-412 · 1/6 索引の形を決める」）を置き、左の縁の内側に細い線を引く。色は足さず、T-412 は明るい実線、T-415 は暗い点線で見分ける。</p>
+  <div class="row pair">
+    <figure><img src="r1-run.png" alt="パターン1 の広い画面。中間レポートが4枚、T-412 と T-415 が交互に並び、左の縁の線が実線と点線で違う" /><figcaption>r1-run: 4枚が時刻の順に交互に並ぶ</figcaption></figure>
+    <figure><img src="r1-run-390.png" alt="パターン1 の狭い画面。中間レポートが4枚縦に並び、見出しの2行目に ID と段がある" /><figcaption>r1-run-390: 4枚で流れがほぼ埋まる</figcaption></figure>
+  </div>
+  <h3>パターン2　1枚に並べる</h3>
+  <p>並行の依頼1つに中間レポート1枚。頭は「中間レポート · 並行 2 件」、列＝レーン（狭い画面は上下の節）に、済んだ段（位置・名前・所要と1文）を積む。段が済むたびにこの1枚を更新し、流れの末尾へ移す。</p>
+  <div class="row pair">
+    <figure><img src="r2-run.png" alt="パターン2 の広い画面。1枚の中間レポートに T-412 と T-415 の2列があり、各列に済んだ段が2つずつ積まれている" /><figcaption>r2-run: 2列に済んだ段を積んだ1枚（更新 13:18）</figcaption></figure>
+    <figure><img src="r2-run-390.png" alt="パターン2 の狭い画面。1枚の中間レポートに T-412 と T-415 の節が上下に並ぶ" /><figcaption>r2-run-390: 2つの節を上下に</figcaption></figure>
+  </div>
+  <table>
+    <caption>2パターンの違い</caption>
+    <thead><tr><th scope="col"></th><th scope="col">パターン1　タスクごとに分離</th><th scope="col">パターン2　1枚に並べる</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">流れの枚数</th><td>段が済むたびに1枚（この題材で4枚、狭い画面で間を含め 370px）。レーンの数と段の数だけ増え、狭い画面では4枚で流れがほぼ埋まる</td><td>並行の依頼1つに1枚。段が増えるとこの1枚が縦に伸びる（この題材で広い画面 172px・狭い画面 299px）</td></tr>
+      <tr><th scope="row">どのレーンの話かの見分け方</th><td>見出しの頭の ID と、左の縁の線（T-412 は明るい実線、T-415 は暗い点線）</td><td>列（狭い画面は節）の頭の ID と題。1枚の中の置き場で決まる</td></tr>
+      <tr><th scope="row">段のまとめの読み方</th><td>時刻の順に交互に並ぶ。どちらが先に済んだかは読めるが、1つのレーンの流れは1枚おきに拾う</td><td>レーンごとに上から積む。1つのレーンの流れは列を下へ読めるが、レーンをまたいだ前後は読めない</td></tr>
+      <tr><th scope="row">今の作りからの変更</th><td>今の中間レポート1枚の形のまま、見出しの頭に ID と、左の縁の線を足す</td><td>列（節）と段の行の器を新しく足し、済むたびに既存の1枚を書き換えて流れの末尾へ動かす仕組みが要る</td></tr>
+    </tbody>
+  </table></section>
+
+<section><h2>案A　レーンごとの行（比べた案）<small>ピルをレーンごとの2行にし、「手順」の面は今の図をレーンごとに縦に重ねる</small></h2>
+  <div class="row">
+    <figure><img src="a-run.png" alt="案A の既定の形。ピルが2行になり、各行にレーンの ID・題・今の段・位置と下線がある" /><figcaption>run: ピルを閉じた既定の形</figcaption></figure>
+    <figure><img src="a-stop.png" alt="案A の止まった場面。T-415 の行の印が四角になり、行に「差し戻しの上限で止めた」と出る" /><figcaption>stop: T-415 が止まり、T-412 は実装を続けている</figcaption></figure>
+    <figure><img src="a-board.png" alt="案A の「手順」を開いた形。レーンごとの見出しとワークフローの図が2本重なり、下に T-412 の実装役の手元がある" /><figcaption>board: 「手順」を開いた形（面の高さ 543px）</figcaption></figure>
+  </div>
+  <div class="row phone">
+    <figure><img src="a-run-390.png" alt="案A の狭い画面。頭のピルが2行になり、今の段の名前が切れている" /><figcaption>run-390: 頭のピルが2行（66px）</figcaption></figure>
+    <figure><img src="a-board-390.png" alt="案A の狭い画面の板。レーンごとの節に段の一覧がある" /><figcaption>board-390: レーンごとの節に段の一覧</figcaption></figure>
+  </div>
+  <ul class="points">
+    <li><b>閉じたままで分かること</b>両レーンの ID・題・今の段の名前（「読み出しを差し替える」「レビュー」）・位置（3/6・3/5）と、レーンごとの段の数で等分した下線。止まったレーンは行の印が四角になり、行の中に「差し戻しの上限で止めた」と出る。経過と「手順」は2行の縦の中央に1つ</li>
+    <li><b>開くと分かること</b>レーンごとの見出し（ID・題・動いている数・経過）と、今の形の図（列＝段、実装役の範囲の箱に段 1·2·3 の目盛り、これからの箱と矢印）を2本重ね、下に T-412 の実装役の手元（直近4手）。面は 543px で、上限の 560px（<code>min(70dvh, 35rem)</code>）の手前に収まった</li>
+    <li><b>今の部品の流用</b>行は今のピルの部品（状態の印・縦線・位置・区間）をレーンの数だけ繰り返す。図と手元は今の形のまま2本。足すのは2行の器（角丸は今のピルの端と同じ 20px）とレーンの見出しの行。一文（いまの手順と秒）と目安の残りは行に置いていない</li>
+    <li><b>狭い画面</b>頭の帯が2行ぶん伸び（ピル 40px → 66px、流れが 22px 下がる）、使用量の札と並ぶ幅（234px）では今の段の名前が「読み出しを差…」で切れる。「手順 n件」の字は置けず山形の丸だけにした。板はレーンごとの節に段の一覧（✓・●・○ と名前と所要）</li>
+  </ul></section>
+
+<section><h2>案B　1行のピルとレーンの表（比べた案）<small>ピルは今の1行のまま一文で2レーンを言い、下線を2本の帯に分ける。「手順」の面は行＝レーン・列＝段の表</small></h2>
+  <div class="row">
+    <figure><img src="b-run.png" alt="案B の既定の形。ピルは1行で「T-412 は実装 3/6、T-415 はレビュー 3/5」、下線が2本の帯に分かれている" /><figcaption>run: ピルを閉じた既定の形</figcaption></figure>
+    <figure><img src="b-stop.png" alt="案B の止まった場面。一文の後半が「T-415 はレビューで止めた」になり、2本目の帯の今の区間が縁だけになる" /><figcaption>stop: 一文と2本目の帯で止まったことを言う</figcaption></figure>
+    <figure><img src="b-board.png" alt="案B の「手順」を開いた形。行がレーン、列が実装・レビュー・振り返り・マージの表と、T-412 の実装役の手元" /><figcaption>board: 「手順」を開いた形（面の高さ 375px）</figcaption></figure>
+  </div>
+  <div class="row phone">
+    <figure><img src="b-run-390.png" alt="案B の狭い画面。頭は1行のまま「並行 2件」と2本の帯" /><figcaption>run-390: 頭は1行のまま</figcaption></figure>
+    <figure><img src="b-board-390.png" alt="案B の狭い画面の板。レーンごとのカードに4つの段の札" /><figcaption>board-390: レーンごとのカードと4つの段の札</figcaption></figure>
+  </div>
+  <ul class="points">
+    <li><b>閉じたままで分かること</b>見出し「並行の実行」と一文「T-412 は実装 3/6、T-415 はレビュー 3/5」、経過、レーンごとの段で等分した2本の帯（間に 12px）。分かるのは段の種類（実装・レビュー）と位置までで、今の段の名前（「読み出しを差し替える」）は出ない。止まった場面は一文の後半が「T-415 はレビューで止めた」になり、2本目の帯の今の区間が縁だけになる。ピルの状態の印は作業中のまま</li>
+    <li><b>開くと分かること</b>表の升目で、両レーンの段を同じ列にそろえて見比べられる（実装の升目に段 1·2·3 の目盛り、済み〔✓ と所要〕・走っている役〔名前と所要〕・これから）。升目を押すとその役の手元が下に出る形で、T-412 の実装役を開いた。面は 375px</li>
+    <li><b>今の部品の流用</b>ピルは今の1行のまま（一文の作り方を替える）。下線の区間の部品を2本に分けて並べる。面は前の見本 <a href="../goal-parallel-2026-12-12/compare.html">goal-parallel-2026-12-12</a> の表の形を script 流の列にしたもので、今の図（列×箱・矢印・差し戻し・同じ列に並ぶ複数の箱）は使わない。升目の枠・地・角丸は今の箱の値</li>
+    <li><b>狭い画面</b>頭は1行のまま（状態の印・「並行 2件」・経過・「手順 64件」と2本の帯）。帯の区間は1つ 11〜14px に細る。板はレーンごとのカードに、4つの段の札（実装 2/3・レビュー・振り返り・マージ。状態の印つき）を1行に並べる</li>
+  </ul></section>
+
+<section><h2>案C　レーンの切り替え（比べた案）<small>ピルの頭にレーンの札を並べ、残りは選んだレーン1本の今の形。「手順」の面も同じ札で切り替える</small></h2>
+  <div class="row">
+    <figure><img src="c-run.png" alt="案C の既定の形。ピルの頭に T-412 と T-415 の札があり、残りは T-412 の今の段・一文・位置・目安の残り" /><figcaption>run: ピルを閉じた既定の形（T-412 を選んでいる）</figcaption></figure>
+    <figure><img src="c-stop.png" alt="案C の止まった場面。T-415 の札の印が四角になるだけで、ほかは T-412 の今の形" /><figcaption>stop: T-415 の札の印だけが変わる</figcaption></figure>
+    <figure><img src="c-board.png" alt="案C の「手順」を開いた形。面の頭に同じ札があり、T-412 の今の形の図と手元" /><figcaption>board: 「手順」を開いた形（面の高さ 357px）</figcaption></figure>
+  </div>
+  <div class="row phone">
+    <figure><img src="c-run-390.png" alt="案C の狭い画面。頭に札2つと位置 3/6" /><figcaption>run-390: 頭に札2つと位置</figcaption></figure>
+    <figure><img src="c-board-390.png" alt="案C の狭い画面の板。頭に札があり、T-412 の段の一覧" /><figcaption>board-390: 板の頭に札、選んだレーンの段の一覧</figcaption></figure>
+  </div>
+  <ul class="points">
+    <li><b>閉じたままで分かること</b>選んだレーン（T-412）は、今の段の名前・いまの手順の一文と秒・位置・目安の残りが今と同じ形で読める。もう一方（T-415）は札の状態の点だけで、段も位置も出ない。止まった場面も、T-415 の札の印が四角になるだけ。経過は幅が足りず外した</li>
+    <li><b>開くと分かること</b>選んだレーンの今の形の図と手元。面は 357px。もう一方のレーンを見るには札を押して切り替える（2本を同時には見比べられない）</li>
+    <li><b>今の部品の流用</b>札の後ろは今のピル・図・手元をそのまま使い、レーン1本の並びを渡すだけ。足すのは札の並び（ピルと面の頭）と「どのレーンを選んでいるか」の状態</li>
+    <li><b>狭い画面</b>頭に札2つと位置（3/6）と山形の丸。「手順 n件」の字と今の段の名前は置けない。板の頭に同じ札、選んだレーンの段の一覧</li>
+  </ul></section>
+
+<section><h2>3案の比較</h2>
+  <table>
+    <thead><tr><th scope="col"></th><th scope="col">案A　レーンごとの行</th><th scope="col">案B　1行のピルとレーンの表</th><th scope="col">案C　レーンの切り替え</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">閉じたままの各レーンの今</th><td>両レーンの段の名前と位置</td><td>両レーンの段の種類と位置（段の名前は無い）</td><td>選んだレーンだけ（段の名前・一文・位置・目安の残り）。もう一方は札の点</td></tr>
+      <tr><th scope="row">止まったレーン（閉じたまま）</th><td>行の印が四角、行に「差し戻しの上限で止めた」、区間が縁だけ</td><td>一文の後半「レビューで止めた」、帯の区間が縁だけ</td><td>札の印が四角になるだけ</td></tr>
+      <tr><th scope="row">ピルの高さ（広い画面）</th><td>79px（今の約2倍）</td><td>40px（今と同じ）</td><td>40px（今と同じ）</td></tr>
+      <tr><th scope="row">ピルの右の群</th><td>経過・「手順」</td><td>経過・「手順」</td><td>位置・目安の残り・「手順」（経過は外した）</td></tr>
+      <tr><th scope="row">「手順」の面</th><td>今の図をレーンの数だけ重ねる（543px）</td><td>行＝レーン・列＝段の表（375px）</td><td>選んだレーンの今の図（357px）</td></tr>
+      <tr><th scope="row">2レーンの見比べ</th><td>開けば図を上下に並べて</td><td>開けば表の同じ列で</td><td>切り替えて1本ずつ</td></tr>
+      <tr><th scope="row">今の部品の流用</th><td>ピルの行と図を繰り返す。足すのは2行の器とレーンの見出し</td><td>ピルの行はそのまま。面は新しい表で、今の図を使わない</td><td>ピル・図・手元はそのまま。足すのは札と選んだレーンの状態</td></tr>
+      <tr><th scope="row">狭い画面の頭</th><td>2行（66px）。段の名前が切れ、「手順」は山形だけ</td><td>1行のまま。帯の区間が細い</td><td>1行のまま。「手順」は山形だけ、もう一方は札だけ</td></tr>
+      <tr><th scope="row">狭い画面の板</th><td>レーンごとの節に段の一覧</td><td>レーンごとのカードと4つの段の札</td><td>札で切り替える段の一覧</td></tr>
+    </tbody>
+  </table></section>
+</body>
+</html>
