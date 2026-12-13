@@ -10,15 +10,10 @@ import { CheckIcon } from "../../components/ui/icon/icon.tsx"
 import { Surface } from "../../components/ui/surface/surface.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import { CurrentWorkBackground } from "./current-work-background.tsx"
+import type { CurrentWorkLane, CurrentWorkLanePhase } from "./current-work-lane.ts"
 import styles from "./current-work-list.module.css"
 import { CurrentWorkStepGroup } from "./current-work-step-group.tsx"
-import type {
-  CurrentWork,
-  CurrentWorkLane,
-  CurrentWorkLanePhase,
-  CurrentWorkPlanPhase,
-  CurrentWorkPlanSpan,
-} from "./use-current-work.ts"
+import type { CurrentWork, CurrentWorkPlanPhase, CurrentWorkPlanSpan } from "./use-current-work.ts"
 
 type CurrentWorkListProps = {
   /** 開くボタンの `aria-controls` が指す id。 */
