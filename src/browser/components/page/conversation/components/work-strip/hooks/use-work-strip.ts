@@ -1,6 +1,8 @@
 // `<WorkStrip>` のロジック。いちばん新しい依頼のワークプラン・走っている手順・答え待ち・再試行を、帯に出す形へ畳む。
+// レーンのある依頼では、見出し・区間・目安の残りは出しているレーンのワークプランで、「手順」の詳細はレーンを縦に重ねる。
 
 import type { PhaseTimesView } from "../../../../../../../shared/report/report-phase-time.ts"
+import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import { phaseDurations } from "../../../../../../../shared/session/phase-duration.ts"
 import {
   currentPhaseOf,
@@ -14,6 +16,7 @@ import {
   turnElapsedLabel,
   turnElapsedText,
 } from "../../../../../../domain/turn-elapsed.ts"
+import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import {
   readingLabelOf,
@@ -22,12 +25,28 @@ import {
 } from "../../../../../../stores/reading-section.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { type PhaseRecap, phaseRecapsOf } from "../../../domain/phase-recap.ts"
+import type { ShownLane } from "../../../domain/shown-lane.ts"
 import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
+import { useLanePick } from "../../../stores/lane-pick.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
+import { type LanePickModel, lanePickModelOf } from "../domain/lane-pick-option.ts"
 import { type RemainingEstimate, remainingEstimateOf } from "../domain/remaining-estimate.ts"
-import { type WorkStripMark, workStripStatusOf } from "../domain/work-strip-status.ts"
-import { type WorkStripSteps, workStripStepsOf } from "../domain/work-strip-step-list.ts"
+import { workStripStatusOf } from "../domain/work-strip-status.ts"
+import {
+  type WorkStripSteps,
+  type WorkStripStepsLanes,
+  workStripStepsOf,
+} from "../domain/work-strip-step-list.ts"
 import { useWorkStripSource } from "./use-work-strip-source.ts"
+
+/**
+ * 帯の頭のプルダウン。レーンを出していない依頼（レーンが無い・全部のレーンが決着した）は `none`。`onPick` はレーンを選んだとき（フェーズの詳細を閉じる）。
+ */
+export type WorkStripLanePick =
+  | { readonly kind: "none" }
+  | (Extract<LanePickModel, { readonly kind: "lanes" }> & {
+      readonly onPick: (taskId: LaneTaskId) => void
+    })
 
 /**
  * 帯に出す形。`mark` は状態の印の形、`headLabel` はその右の見出し、`statement` は見出しの右の一文（作業中・バックグラウンドで作業中は空）。
@@ -53,6 +72,7 @@ export type WorkStripModel =
       /** 位置の右に出す目安の残り。出さないときは `none`。 */
       readonly estimate: RemainingEstimate
       readonly steps: WorkStripSteps
+      readonly lanePick: WorkStripLanePick
     }
   | {
       readonly kind: "finished"
@@ -64,6 +84,7 @@ export type WorkStripModel =
       readonly statement: string
       readonly estimate: RemainingEstimate
       readonly steps: WorkStripSteps
+      readonly lanePick: WorkStripLanePick
     }
 
 const NO_PHASE_TIMES = { kind: "none" } as const satisfies PhaseTimesView
@@ -71,6 +92,8 @@ const NO_PHASE_TIMES = { kind: "none" } as const satisfies PhaseTimesView
 const NO_ESTIMATE = { kind: "none" } as const satisfies RemainingEstimate
 
 const NO_RECAPS = new Map<string, PhaseRecap>()
+
+const NO_LANES = { kind: "none" } as const satisfies WorkStripStepsLanes
 
 export function useWorkStrip(): WorkStripModel {
   const source = useWorkStripSource()
@@ -84,6 +107,8 @@ export function useWorkStrip(): WorkStripModel {
   const openWorkflowRun = useWorkStripSteps((state) => state.openWorkflowRun)
   const selectWorkflowAgent = useWorkStripSteps((state) => state.selectWorkflowAgent)
   const selectWorkflowPrelude = useWorkStripSteps((state) => state.selectWorkflowPrelude)
+  const closePhase = useWorkStripSteps((state) => state.closePhase)
+  const pickLane = useLanePick((state) => state.pickLane)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
   const now = useNowWhile(source.kind === "shown" && source.counting)
   // 狭い画面は帯の幅が足りず、経過と「手順 n」を押し出すので出さない。
@@ -100,8 +125,9 @@ export function useWorkStrip(): WorkStripModel {
   const { turnStepList, result, pending, turn, backgroundTasks, phoneWidth, working, exchange } =
     source
   const { plan } = turnStepList
-  const planned = plan.kind === "planned" ? plannedPhasesOf(plan) : []
-  const nowPhase = currentPhaseOf(plan)
+  const shown = source.shownPlan.plan
+  const planned = shown.kind === "planned" ? plannedPhasesOf(shown) : []
+  const nowPhase = currentPhaseOf(shown)
   const status = workStripStatusOf({
     result,
     phaseName: nowPhase.kind === "phase" ? nowPhase.name : "",
@@ -115,7 +141,7 @@ export function useWorkStrip(): WorkStripModel {
           landing: opened.landing,
           doneExpanded: opened.doneExpanded,
           stepsExpanded: opened.stepsExpanded,
-          workflowPhasesUnfolded: opened.workflowPhasesUnfolded,
+          unfoldedPhaseScopes: opened.unfoldedPhaseScopes,
           unfoldedWorkflowColumns: opened.unfoldedWorkflowColumns,
           openedWorkflowRuns: opened.openedWorkflowRuns,
           selectedWorkflowAgent: opened.selectedWorkflowAgent,
@@ -129,31 +155,33 @@ export function useWorkStrip(): WorkStripModel {
     phoneWidth && result !== "failed" && source.counting
       ? elapsedText
       : `${elapsedWord} ${elapsedText}`
+  const countedUntil = turnCountedUntil(turn, backgroundTasks.length, now)
   const recaps =
     list.kind === "closed"
       ? NO_RECAPS
-      : phaseRecapsOf(turnStepList.trail, {
-          kind: "stamped",
-          at: turnCountedUntil(turn, backgroundTasks.length, now),
-        })
+      : phaseRecapsOf(turnStepList.trail, { kind: "stamped", at: countedUntil })
   const estimate =
-    plan.kind === "planned"
+    shown.kind === "planned"
       ? remainingEstimateOf({
           rows: phaseDurations(
-            turnStepList.trail,
-            { kind: "stamped", at: turnCountedUntil(turn, backgroundTasks.length, now) },
+            source.shownPlan.trail,
+            { kind: "stamped", at: countedUntil },
             "none",
           ),
-          current: plan.current,
-          rangePending: plan.delegatedRange.kind === "pending",
-          shown: (result === "working" || result === "background") && !phoneWidth,
+          current: shown.current,
+          rangePending: shown.delegatedRange.kind === "pending",
+          shown:
+            (result === "working" || result === "background") &&
+            !phoneWidth &&
+            source.shownPlan.settle === "open",
         })
       : NO_ESTIMATE
+  const { lane } = source
   const steps = workStripStepsOf({
     estimate,
     list,
     steps: turnStepList.steps,
-    segments: source.segments,
+    segments: source.mainSegments,
     recaps,
     finished: !working,
     phaseTimes:
@@ -164,6 +192,7 @@ export function useWorkStrip(): WorkStripModel {
     workflowRuns,
     phaseIds: plan.kind === "planned" ? plan.phaseIds : [],
     delegatedRange: plan.kind === "planned" ? plan.delegatedRange : NO_DELEGATED_RANGE,
+    lanes: stepsLanesOf(lane, countedUntil),
     now,
     elapsedLabel: elapsedLabel,
     onToggle: () => {
@@ -175,14 +204,14 @@ export function useWorkStrip(): WorkStripModel {
     onExpandSteps: () => {
       expandSteps(exchange)
     },
-    onUnfoldPhases: () => {
-      unfoldWorkflowPhases(exchange)
+    onUnfoldPhases: (scope) => {
+      unfoldWorkflowPhases(exchange, scope)
     },
-    onFoldPhases: () => {
-      foldWorkflowPhases(exchange)
+    onFoldPhases: (scope) => {
+      foldWorkflowPhases(exchange, scope)
     },
-    onUnfoldColumn: (column) => {
-      unfoldWorkflowColumn(exchange, column)
+    onUnfoldColumn: (scope, column) => {
+      unfoldWorkflowColumn(exchange, scope, column)
     },
     onOpenRun: (taskId) => {
       openWorkflowRun(exchange, taskId)
@@ -194,6 +223,18 @@ export function useWorkStrip(): WorkStripModel {
       selectWorkflowPrelude(exchange, taskId)
     },
   })
+  const pickModel = lanePickModelOf(lane)
+  const lanePick: WorkStripLanePick =
+    pickModel.kind === "none"
+      ? pickModel
+      : {
+          ...pickModel,
+          onPick: (taskId) => {
+            const option = pickModel.options.find((candidate) => candidate.taskId === taskId)
+            pickLane(exchange, taskId, option?.settled ?? false)
+            closePhase()
+          },
+        }
 
   if (!working) {
     return {
@@ -206,6 +247,7 @@ export function useWorkStrip(): WorkStripModel {
       statement: status.statement,
       estimate: NO_ESTIMATE,
       steps,
+      lanePick,
     }
   }
 
@@ -219,5 +261,17 @@ export function useWorkStrip(): WorkStripModel {
     statement: status.statement,
     estimate,
     steps,
+    lanePick,
+  }
+}
+
+function stepsLanesOf(lane: ShownLane, countedUntil: number): WorkStripStepsLanes {
+  switch (lane.kind) {
+    case "none":
+      return NO_LANES
+    case "all-settled":
+      return { kind: "lanes", views: lane.views, countedUntil }
+    case "lane":
+      return { kind: "lanes", views: lane.views, shownRun: lane.view.lane.run, countedUntil }
   }
 }

@@ -282,10 +282,11 @@
 - `test/e2e/work-strip.test.ts`
   - 流れ: 進み具合のプログレスバー（作業中の書き換わり・スクロールしても動かない・「手順」で全体の詳細が重なって出て外を押すと閉じる・
     1000x800 でもいまの手順の一文が切れない・バックグラウンドに替わっても区間の並びが動かない・
-    1024 でお伺いと長いレポートの末尾を覆わない・作業内容が長くても帯からはみ出さない）
+    1024 でお伺いと長いレポートの末尾を覆わない・作業内容が長くても帯からはみ出さない・レーンが2つの進行を追う）
   - 場面: `work-strip-running`（1つ目の手順のあとと、4つ目の長い Bash が走り出した直後）・`work-strip-long-target`（件名の長いコミット）・
     `work-strip-background`（作業中からバックグラウンドで作業中に替わる）・`work-strip-ask`・`work-strip-question`（どちらも 1024x768）・
-    `work-strip-long-report-quick`（末尾までスクロールする）。覆わないことは `document.elementFromPoint` で確かめる
+    `work-strip-long-report-quick`（末尾までスクロールする）・`work-strip-lanes`（レーン2つ。あとに始めたレーンの手順の6秒後に先のレーンの手順が始まり、続けてあとのレーンが止まる）。
+    覆わないことは `document.elementFromPoint` で確かめる
   - 残す理由: 流れ（4.1）。実寸（当たり判定）
 - `test/e2e/workflow-setting.test.ts`
   - 流れ: 歯車の設定のワークフローのサーフェス（「…」から外してバッジから足し、保存すると、並び全体の書き込みが `tw config set` まで届く。

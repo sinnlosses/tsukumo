@@ -2,7 +2,6 @@
 
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import type { WorkflowAgentStopReason } from "../../../../../../../shared/session/workflow-step.ts"
-import type { MeasuredTime } from "../../../../../../../shared/utils/elapsed-time.ts"
 import {
   type WorkflowDiagramBoxState,
   workflowBoxStateOf,
@@ -228,24 +227,6 @@ export function workflowBoxNoteOf(box: WorkflowDiagramBox): string {
     case "waiting":
       return ""
   }
-}
-
-/** ワークフロースクリプト全体の所要（最初に始まったエージェントから、終わっていれば最後に終わったエージェントまで、走っていれば今まで）。始まったエージェントが無ければ `unknown`。 */
-export function workflowRunElapsedOf(run: WorkflowRun, now: number): MeasuredTime {
-  const starts = run.agents.flatMap((agent) =>
-    agent.startedAt === undefined ? [] : [agent.startedAt],
-  )
-  if (starts.length === 0) {
-    return { kind: "unknown" }
-  }
-  const settled = run.agents.every((agent) => agent.state === "done" || agent.state === "error")
-  const ends = run.agents.flatMap((agent) =>
-    agent.startedAt === undefined || agent.durationMs === undefined
-      ? []
-      : [agent.startedAt + agent.durationMs],
-  )
-  const end = (run.ended || settled) && ends.length > 0 ? Math.max(...ends) : now
-  return { kind: "known", milliseconds: Math.max(0, end - Math.min(...starts)) }
 }
 
 function shifted(

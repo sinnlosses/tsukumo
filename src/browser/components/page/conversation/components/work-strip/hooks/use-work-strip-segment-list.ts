@@ -6,7 +6,7 @@ import { useState } from "react"
 import { useSession } from "../../../../../../stores/session.ts"
 import type { WorkStripPosition, WorkStripSegment } from "../../../domain/work-segment.ts"
 import { useAwaySeam } from "../../../stores/away-seam.ts"
-import { useWorkStripSource } from "./use-work-strip-source.ts"
+import { type ShownPlanSettle, useWorkStripSource } from "./use-work-strip-source.ts"
 
 /** 区間1つの描画の元。 */
 export type WorkStripSegmentView = WorkStripSegment & {
@@ -22,15 +22,25 @@ export type WorkStripSegmentsModel =
       readonly kind: "shown"
       readonly segments: readonly WorkStripSegmentView[]
       readonly position: WorkStripPosition
+      /** 出しているワークプランの決着。止めたレーンの今の区間は、伸びる線を止めて縁だけで描く。 */
+      readonly settle: ShownPlanSettle
       /** 光の動きが終わったとき、その区間の `landing` を外す。 */
       readonly onLanded: (key: string) => void
     }
 
+/** `shown` は数えたワークプランの鍵（メインは `main`、レーンは `lane:<タスク ID>`）。替わったら光らせずに数え直す。 */
 type Seen =
   | { readonly kind: "none" }
-  | { readonly kind: "counted"; readonly done: number; readonly landing: readonly string[] }
+  | {
+      readonly kind: "counted"
+      readonly shown: string
+      readonly done: number
+      readonly landing: readonly string[]
+    }
 
 const NONE = { kind: "none" } as const
+
+const MAIN_KEY = "main"
 
 export function useWorkStripSegmentList(): WorkStripSegmentsModel {
   const source = useWorkStripSource()
@@ -41,20 +51,22 @@ export function useWorkStripSegmentList(): WorkStripSegmentsModel {
   if (source.kind === "hidden") {
     return NONE
   }
-  const { segments, position } = source
+  const { segments, position, lane } = source
+  const shown = lane.kind === "lane" ? `lane:${lane.view.lane.taskId}` : MAIN_KEY
   const doneCount = segments.filter((segment) => segment.state === "done").length
   const keys = segments.map((segment) => segment.key)
 
   let landing: readonly string[] = seen.kind === "counted" ? seen.landing : []
-  if (seen.kind === "none" || doneCount < seen.done) {
-    setSeen({ kind: "counted", done: doneCount, landing: [] })
+  if (seen.kind === "none" || seen.shown !== shown || doneCount < seen.done) {
+    setSeen({ kind: "counted", shown, done: doneCount, landing: [] })
     landing = []
   } else if (doneCount > seen.done) {
     landing = [...seen.landing, ...keys.slice(seen.done, doneCount)]
-    setSeen({ kind: "counted", done: doneCount, landing })
+    setSeen({ kind: "counted", shown, done: doneCount, landing })
   }
 
   const awayHere =
+    shown === MAIN_KEY &&
     away?.generation === generation &&
     away.turnId === source.newestTurn?.id &&
     doneCount <= away.visibleDoneSegments
@@ -63,6 +75,7 @@ export function useWorkStripSegmentList(): WorkStripSegmentsModel {
   return {
     kind: "shown",
     position,
+    settle: source.shownPlan.settle,
     segments: segments.map((segment, index) => ({
       ...segment,
       unseen:

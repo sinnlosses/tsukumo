@@ -37,7 +37,7 @@ type WorkPlanRecord = Extract<SessionRecord, { readonly kind: "work-plan" }>
  * `skipped`: 最後の記録の `skippedPhases` のフェーズ（区間が測れていても）。
  * `not-started`: `closing` が `stopped` で、引き継いだ区間を含めて一度も今のフェーズにならず、最後の記録で済んでいないフェーズ。
  * `none` の `unknown`: 一度も今のフェーズにならなかったフェーズのうち上のどちらでもないもの、端が `restored` の区間を含むフェーズ、
- * 並び全体の最初の記録が途中の位置で始まったときに今だったフェーズと並列のフェーズ（始まりがこの並びの外にあって測れない）。
+ * 並び全体の最初の記録が途中の位置で始まったときに今だったフェーズと並列のフェーズ（始まりがこの並びの外にあって測れない。`startsAtFirstRecord` の並びは除く）。
  * 並列のフェーズの行は、中のフェーズが全部 `not-started` なら `not-started`、全部 `skipped` なら `skipped`。
  */
 export function phaseDurations(
@@ -177,7 +177,8 @@ function timingsOf(
 ): (key: string) => EnteredTiming {
   const stretches = [...trail.carried, { plans: trail.plans, closedAt }]
   const first = stretches[0]?.plans[0]
-  const opensMidway = first !== undefined && finishedPhaseCount(first) > 0
+  const opensMidway =
+    trail.startsAtFirstRecord !== true && first !== undefined && finishedPhaseCount(first) > 0
   const offsets = offsetsOf(stretches)
   const stints = stretches.flatMap((stretch, order) =>
     stintsOf(stretch, offsets[order] ?? UNKNOWN, order === 0 && opensMidway, keysOf),

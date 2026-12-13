@@ -3,7 +3,6 @@
 
 import { type RefObject, useRef, useState } from "react"
 
-import type { TurnStepList } from "../../../../../../../shared/session/turn-step.ts"
 import {
   type DelegatedRange,
   type LatestWorkPlan,
@@ -18,7 +17,7 @@ import { WHOLE_SEGMENT_KEY, type WorkStripSegment } from "../../../domain/work-s
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import { type PhaseDetail, phaseDetailOf } from "../domain/phase-detail.ts"
 import { phaseRowSlotOf, stepsPhaseRowsOf } from "../domain/steps-phase-row.ts"
-import { useWorkStripSource } from "./use-work-strip-source.ts"
+import { type ShownPlan, useWorkStripSource } from "./use-work-strip-source.ts"
 
 /** 詳細の面の幅の上限（CSS の `inline-size` と同じ値）。 */
 const POP_WIDTH = 340
@@ -66,7 +65,7 @@ export function useWorkStripPhaseDetail(): WorkStripPhaseDetail {
   const popup: WorkStripPhasePopup =
     source.kind === "shown" && opened.kind === "phase" && opened.exchange === source.exchange
       ? popupOf({
-          turnStepList: source.turnStepList,
+          shownPlan: source.shownPlan,
           segments: source.segments,
           segmentKey: opened.segmentKey,
           countedUntil: turnCountedUntil(source.turn, source.backgroundTasks.length, now),
@@ -107,22 +106,22 @@ function placeOf(strip: DOMRect, button: HTMLElement): PopPlace {
 }
 
 function popupOf(input: {
-  readonly turnStepList: Extract<TurnStepList, { readonly kind: "turn" }>
+  readonly shownPlan: ShownPlan
   readonly segments: readonly WorkStripSegment[]
   readonly segmentKey: string
   readonly countedUntil: number
 }): WorkStripPhasePopup {
-  const { turnStepList, segments, segmentKey } = input
-  const { plan } = turnStepList
+  const { shownPlan, segments, segmentKey } = input
+  const { plan } = shownPlan
   const index = segments.findIndex((candidate) => candidate.key === segmentKey)
   const segment = segments[index]
   if (segment === undefined) {
     return CLOSED
   }
-  const recaps = phaseRecapsOf(turnStepList.trail, { kind: "stamped", at: input.countedUntil })
+  const recaps = phaseRecapsOf(shownPlan.trail, { kind: "stamped", at: input.countedUntil })
   const { rows } = stepsPhaseRowsOf(
     segments.map((each) => phaseRowSlotOf(each, recaps)),
-    currentWorkStepGroups(turnStepList.steps),
+    currentWorkStepGroups(shownPlan.steps),
   )
   return {
     kind: "open",

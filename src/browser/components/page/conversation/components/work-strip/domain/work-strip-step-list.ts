@@ -9,6 +9,8 @@ import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
+import type { LaneView } from "../../../../../../domain/lane-view.ts"
+import { workflowRunElapsedOf } from "../../../../../../domain/workflow-run-elapsed.ts"
 import {
   currentWorkStepGroups,
   toBackgroundListView,
@@ -18,7 +20,16 @@ import {
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import type { WorkStripSegment } from "../../../domain/work-segment.ts"
 import { workflowBoxStateOf } from "../../../domain/workflow-box-state.ts"
-import type { SelectedWorkflowAgent, StepsLanding } from "../../../stores/work-strip-step-list.ts"
+import {
+  type DiagramScope,
+  isPhasesUnfolded,
+  MAIN_DIAGRAM_SCOPE,
+  type SelectedWorkflowAgent,
+  type StepsLanding,
+  unfoldedColumnsOf,
+  type UnfoldedWorkflowColumn,
+} from "../../../stores/work-strip-step-list.ts"
+import { laneDiagramsOf, type WorkStripLaneDiagrams } from "./lane-diagram.ts"
 import type { RemainingEstimate } from "./remaining-estimate.ts"
 import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "./steps-phase-row.ts"
 import { type StepsPlanItem, stepsPlanCardOf } from "./steps-plan-card.ts"
@@ -27,7 +38,6 @@ import {
   columnKeysOf,
   type WorkflowAgentCount,
   workflowAgentCountsOf,
-  workflowRunElapsedOf,
 } from "./workflow-diagram-view.ts"
 import { type WorkflowDiagram, workflowDiagramOf } from "./workflow-diagram.ts"
 import {
@@ -58,10 +68,31 @@ export type WorkStripStepsList =
       readonly landing: StepsLanding
       readonly doneExpanded: boolean
       readonly stepsExpanded: boolean
-      readonly workflowPhasesUnfolded: boolean
-      readonly unfoldedWorkflowColumns: readonly string[]
+      readonly unfoldedPhaseScopes: readonly DiagramScope[]
+      readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
       readonly openedWorkflowRuns: readonly TaskId[]
       readonly selectedWorkflowAgent: SelectedWorkflowAgent
+    }
+
+/**
+ * 詳細の頭の図。`runs` はレーンの無い依頼のワークフロースクリプトの図（新しい順。どれもメインのワークプランで描く）、
+ * `lanes` はレーンのある依頼のレーンの図（開始の順）と最下部の手元。
+ */
+export type WorkStripDiagrams =
+  | { readonly kind: "runs"; readonly workflows: readonly WorkStripWorkflow[] }
+  | ({ readonly kind: "lanes" } & WorkStripLaneDiagrams)
+
+/**
+ * 詳細が描くレーン。`none` はレーンの無い依頼。`shownRun` はプログレスバーに出ているレーンの実行（全部のレーンが決着してメインを出しているあいだは無い）、
+ * `countedUntil` は列の所要を閉じる時刻。
+ */
+export type WorkStripStepsLanes =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "lanes"
+      readonly views: readonly LaneView[]
+      readonly shownRun?: TaskId
+      readonly countedUntil: number
     }
 
 /**
@@ -94,15 +125,15 @@ export type WorkStripSteps = {
   readonly onToggle: () => void
   readonly onExpandDone: () => void
   readonly onExpandSteps: () => void
-  /** 新しい順。開いていないときと、ワークフロースクリプトが無いときは空。 */
-  readonly workflows: readonly WorkStripWorkflow[]
-  readonly onUnfoldPhases: () => void
-  readonly onFoldPhases: () => void
-  readonly onUnfoldColumn: (column: string) => void
+  /** 開いていないときは図が無い（`runs` の空の並び）。 */
+  readonly diagrams: WorkStripDiagrams
+  readonly onUnfoldPhases: (scope: DiagramScope) => void
+  readonly onFoldPhases: (scope: DiagramScope) => void
+  readonly onUnfoldColumn: (scope: DiagramScope, column: string) => void
   readonly onOpenRun: (taskId: TaskId) => void
   readonly onAgentPress: (taskId: TaskId, index: number) => void
   readonly onPreludePress: (taskId: TaskId) => void
-  /** 「4 フェーズ」。ワークプランが無ければ空。 */
+  /** 「4 フェーズ」（レーンのある依頼は「2 レーン」）。ワークプランが無ければ空。 */
   readonly phaseCountLabel: string
   /** 並べる項目（済んだ n フェーズの畳み・フェーズの行・ほか n フェーズ）。 */
   readonly card: readonly StepsPlanItem[]
@@ -124,7 +155,8 @@ export type WorkStripSteps = {
 
 const WORKFLOW_FALLBACK_NAME = "ワークフロースクリプト"
 
-export function workStripStepsOf(input: {
+/** 詳細の材料。`segments`・`recaps`・`steps`・`phaseIds`・`delegatedRange` はメインのワークプランと依頼の手順のもの。 */
+type StepsInput = {
   readonly estimate: RemainingEstimate
   readonly list: WorkStripStepsList
   readonly steps: readonly TurnStep[]
@@ -136,19 +168,25 @@ export function workStripStepsOf(input: {
   readonly workflowRuns: readonly WorkflowRun[]
   readonly phaseIds: readonly string[]
   readonly delegatedRange: DelegatedRange
+  readonly lanes: WorkStripStepsLanes
   readonly now: number
   readonly elapsedLabel: string
   readonly onToggle: () => void
   readonly onExpandDone: () => void
   readonly onExpandSteps: () => void
-  readonly onUnfoldPhases: () => void
-  readonly onFoldPhases: () => void
-  readonly onUnfoldColumn: (column: string) => void
+  readonly onUnfoldPhases: (scope: DiagramScope) => void
+  readonly onFoldPhases: (scope: DiagramScope) => void
+  readonly onUnfoldColumn: (scope: DiagramScope, column: string) => void
   readonly onOpenRun: (taskId: TaskId) => void
   readonly onAgentPress: (taskId: TaskId, index: number) => void
   readonly onPreludePress: (taskId: TaskId) => void
-}): WorkStripSteps {
-  const { list } = input
+}
+
+export function workStripStepsOf(input: StepsInput): WorkStripSteps {
+  const { list, lanes } = input
+  if (lanes.kind === "lanes") {
+    return laneStepsOf(input, lanes)
+  }
   const runs = list.kind === "open" ? listedRunsOf(input, list) : []
   const preludeIds = new Set(
     runs.flatMap(({ open, ends }) =>
@@ -179,7 +217,40 @@ export function workStripStepsOf(input: {
   )
   const drawnTaskIds = new Set(drawn.map((workflow) => workflow.taskId))
   return {
-    list,
+    ...sharedStepsOf(input),
+    diagrams: {
+      kind: "runs",
+      workflows: drawn.map((workflow): WorkStripWorkflow => ({
+        ...omit(workflow, ["phaseKeys"]),
+        view:
+          workflow.view.kind === "open"
+            ? {
+                ...workflow.view,
+                columnDurations,
+                finished: input.finished,
+                ...(planCurrentKey === undefined ? {} : { planCurrentKey }),
+              }
+            : workflow.view,
+      })),
+    },
+    phaseCountLabel: planRows.rows.length === 0 ? "" : `${String(planRows.rows.length)} フェーズ`,
+    card: cardOf(
+      input,
+      planRows.rows.filter((row) => !isColumnRow(row)),
+    ),
+    rest: planRows.rest,
+    backgroundList: toBackgroundListView(
+      input.backgroundTasks.filter((task) => !drawnTaskIds.has(task.taskId)),
+    ),
+  }
+}
+
+/** 図とメインの行の組み方に関わらず、口・畳みの操作・所要時間の帯・経過・目安の残りは同じ。 */
+function sharedStepsOf(
+  input: StepsInput,
+): Omit<WorkStripSteps, "diagrams" | "phaseCountLabel" | "card" | "rest" | "backgroundList"> {
+  return {
+    list: input.list,
     toggleLabel: `手順 ${String(input.steps.length)}件`,
     hasFailedAgent: input.workflowRuns.some((run) =>
       run.agents.some((agent) => workflowBoxStateOf(agent, run.ended) === "failed"),
@@ -187,42 +258,90 @@ export function workStripStepsOf(input: {
     onToggle: input.onToggle,
     onExpandDone: input.onExpandDone,
     onExpandSteps: input.onExpandSteps,
-    workflows: drawn.map((workflow): WorkStripWorkflow => ({
-      ...omit(workflow, ["phaseKeys"]),
-      view:
-        workflow.view.kind === "open"
-          ? {
-              ...workflow.view,
-              columnDurations,
-              finished: input.finished,
-              ...(planCurrentKey === undefined ? {} : { planCurrentKey }),
-            }
-          : workflow.view,
-    })),
     onUnfoldPhases: input.onUnfoldPhases,
     onFoldPhases: input.onFoldPhases,
     onUnfoldColumn: input.onUnfoldColumn,
     onOpenRun: input.onOpenRun,
     onAgentPress: input.onAgentPress,
     onPreludePress: input.onPreludePress,
-    phaseCountLabel: planRows.rows.length === 0 ? "" : `${String(planRows.rows.length)} フェーズ`,
-    card:
-      list.kind === "open"
-        ? stepsPlanCardOf({
-            rows: planRows.rows.filter((row) => !isColumnRow(row)),
-            finished: input.finished,
-            landing: list.landing,
-            doneExpanded: list.doneExpanded,
-            stepsExpanded: list.stepsExpanded,
-          })
-        : [],
-    rest: planRows.rest,
     phaseTimes: input.phaseTimes,
-    backgroundList: toBackgroundListView(
-      input.backgroundTasks.filter((task) => !drawnTaskIds.has(task.taskId)),
-    ),
     elapsedLabel: input.elapsedLabel,
     estimate: input.estimate,
+  }
+}
+
+function cardOf(input: StepsInput, rows: readonly StepsPhaseRow[]): readonly StepsPlanItem[] {
+  const { list } = input
+  return list.kind === "open"
+    ? stepsPlanCardOf({
+        rows,
+        finished: input.finished,
+        landing: list.landing,
+        doneExpanded: list.doneExpanded,
+        stepsExpanded: list.stepsExpanded,
+      })
+    : []
+}
+
+/**
+ * レーンのある依頼の詳細。図はレーンの枝（{@link laneDiagramsOf}）で描き、メインの行からは id がレーンのタスク ID の行（図で描いた）を外して、その位置に `lanes` の項目を置く。
+ * レーンでない実行は図にせず、バックグラウンドタスクの区画に残す。
+ */
+function laneStepsOf(
+  input: StepsInput,
+  lanes: Extract<WorkStripStepsLanes, { readonly kind: "lanes" }>,
+): WorkStripSteps {
+  const { list } = input
+  const laneTaskIds = new Set<string>(lanes.views.map((view) => view.lane.taskId))
+  const laneRuns = new Set<TaskId>(lanes.views.map((view) => view.lane.run))
+  const planRows =
+    list.kind === "open"
+      ? stepsPhaseRowsOf(
+          input.segments.map((segment) => phaseRowSlotOf(segment, input.recaps)),
+          currentWorkStepGroups(input.steps),
+        )
+      : { rows: [], rest: [] }
+  const isLaneRow = (row: StepsPhaseRow): boolean => {
+    const key = input.phaseIds[row.phaseIndex]
+    return key !== undefined && laneTaskIds.has(key)
+  }
+  const firstLaneRow = planRows.rows.findIndex(isLaneRow)
+  const card: readonly StepsPlanItem[] =
+    firstLaneRow < 0
+      ? cardOf(input, planRows.rows)
+      : [
+          ...cardOf(input, planRows.rows.slice(0, firstLaneRow)),
+          { kind: "lanes" },
+          ...cardOf(
+            input,
+            planRows.rows.slice(firstLaneRow).filter((row) => !isLaneRow(row)),
+          ),
+        ]
+  return {
+    ...sharedStepsOf(input),
+    diagrams:
+      list.kind === "open"
+        ? {
+            kind: "lanes",
+            ...laneDiagramsOf({
+              views: lanes.views,
+              shownRun: lanes.shownRun,
+              workflowRuns: input.workflowRuns,
+              unfoldedPhaseScopes: list.unfoldedPhaseScopes,
+              unfoldedWorkflowColumns: list.unfoldedWorkflowColumns,
+              openedWorkflowRuns: list.openedWorkflowRuns,
+              selectedWorkflowAgent: list.selectedWorkflowAgent,
+              now: input.now,
+              countedUntil: lanes.countedUntil,
+            }),
+          }
+        : { kind: "lanes", lanes: [] },
+    phaseCountLabel: `${String(lanes.views.length)} レーン`,
+    card,
+    rest: planRows.rest,
+    backgroundList: toBackgroundListView(
+      input.backgroundTasks.filter((task) => !laneRuns.has(task.taskId)),
+    ),
   }
 }
 
@@ -325,14 +444,15 @@ function drawnWorkflowsOf(
         },
       }
     }
+    const unfolded = isPhasesUnfolded(list.unfoldedPhaseScopes, MAIN_DIAGRAM_SCOPE)
     const diagram = workflowDiagramOf(
       run,
       input.phaseIds,
       input.now,
       {
-        phases: input.finished || list.workflowPhasesUnfolded,
-        refoldable: !input.finished && list.workflowPhasesUnfolded,
-        columns: list.unfoldedWorkflowColumns,
+        phases: input.finished || unfolded,
+        refoldable: !input.finished && unfolded,
+        columns: unfoldedColumnsOf(list.unfoldedWorkflowColumns, MAIN_DIAGRAM_SCOPE),
       },
       planCurrentKey,
       prelude !== undefined,

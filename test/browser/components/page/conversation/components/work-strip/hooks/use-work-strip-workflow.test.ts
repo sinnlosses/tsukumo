@@ -293,6 +293,8 @@ describe("useWorkStrip（ワークフローの図の着手の箱）", () => {
     if (strip.kind === "none") throw new Error("帯が出ていない")
     return strip.steps
   }
+  const firstRunView = (steps: WorkStripSteps) =>
+    steps.diagrams.kind === "runs" ? steps.diagrams.workflows[0]?.view : undefined
 
   afterEach(() => {
     useWorkStripSteps.setState(useWorkStripSteps.getInitialState(), true)
@@ -306,8 +308,8 @@ describe("useWorkStrip（ワークフローの図の着手の箱）", () => {
     const after = openedSteps()
 
     expect(listedKeys(before)).toEqual([])
-    expect(before.workflows[0]?.view).toMatchObject({ mainBoxes: { prelude: { count: 2 } } })
-    expect(after.workflows[0]?.view).toMatchObject({
+    expect(firstRunView(before)).toMatchObject({ mainBoxes: { prelude: { count: 2 } } })
+    expect(firstRunView(after)).toMatchObject({
       hand: {
         owner: { kind: "prelude" },
         steps: [{ key: "pre-1" }, { key: "pre-2" }],

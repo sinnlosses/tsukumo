@@ -69,6 +69,20 @@
 - **注記**: 狭い画面（760px 以下）では出さず、同じものを画面の頭の2行が持つ
 - **避ける言い方**: 作業の地図（置き換えた前の案）、進捗バー、ステッパー、ダッシュボード
 
+### 表示するレーン
+
+- **英語識別子**: `LaneView`（画面が描くレーン1本。**レーンのワークプラン**に題と状態を足した形。`laneViewsOf` が導き、状態の印・語・注意の順は `LANE_STATUS_LOOK`。`src/browser/domain/lane-view.ts`）、
+  `ShownLane`・`shownLaneOf`・`useShownLane`（進み具合のプログレスバーに出すレーンと、ほかのレーン。レーンの無い依頼は `none`、全部のレーンが決着した依頼は `all-settled`）、
+  `LanePick`（利用者がプルダウンで選んだレーン。`follow`〔追随〕と `picked`。`src/browser/components/page/conversation/stores/lane-pick.ts`）、
+  `DiagramScope`（「手順」の詳細の図の開閉を分ける単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと）、
+  `laneDiagramsOf`（「手順」の詳細のレーンの図の並び）、`laneActivitySourceOf`（いまの手順の一文といまの行の源を、表示するレーンの実行に絞る。`shownActivitySourceOf` が、表示するレーンの実行が動いているときだけ通す）、`newestSteppedRunOf`（最も新しく手順が始まった実行）
+- **定義**: 1つの依頼に**レーン**が2つ以上あるとき、進み具合のプログレスバーが今の形で描く1本。選ぶ前は最も新しく手順が始まったレーンに追随し、
+  利用者がプルダウンで選んだら、そのレーンが決着（済んだ・止めた）するまで選択を保つ。決着したレーンは止めた・済んだの区間で描き、目安の残りといまの手順の一文を出さない。
+  全部のレーンが決着したら、プログレスバーはメインのワークプランを出し、プルダウンを出さない。「手順」の詳細はレーンを開始の順に縦に重ねる
+- **注記**: 選択は記録に持たず、画面の状態として持つ。レーンの状態は `laneStatusOf` から読み、部品で導き直さない。レーンの無い依頼の表示は変えない
+  （`docs/architecture/adr/0130-lane-progress-contract-and-pill-dropdown.md` 論点 4）
+- **避ける言い方**: タブ（並べて切り替える案と紛れる）、選択中のタスク
+
 ### いまの手順の一文
 
 - **英語識別子**: `NowStepStatement`（`src/browser/components/page/conversation/components/work-strip/domain/now-step-statement.ts`）

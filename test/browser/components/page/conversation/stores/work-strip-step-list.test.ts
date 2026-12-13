@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest"
 
-import { useWorkStripSteps } from "../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
+import {
+  isPhasesUnfolded,
+  MAIN_DIAGRAM_SCOPE as MAIN,
+  unfoldedColumnsOf,
+  useWorkStripSteps,
+} from "../../../../../../src/browser/components/page/conversation/stores/work-strip-step-list.ts"
 import { checkedTaskId } from "../../../../../fixture/task-id.ts"
 
 afterEach(() => {
@@ -65,11 +70,11 @@ describe("useWorkStripSteps のフェーズの詳細", () => {
     const taskId = checkedTaskId("wf-1")
 
     state.toggle(2)
-    state.unfoldWorkflowPhases(2)
-    state.unfoldWorkflowColumn(2, "column-a")
+    state.unfoldWorkflowPhases(2, MAIN)
+    state.unfoldWorkflowColumn(2, MAIN, "column-a")
     state.openWorkflowRun(2, taskId)
     state.selectWorkflowAgent(2, taskId, 3)
-    state.unfoldWorkflowPhases(5)
+    state.unfoldWorkflowPhases(5, MAIN)
     const unfolded = useWorkStripSteps.getState().opened
     state.closeSteps()
     state.toggle(2)
@@ -78,13 +83,13 @@ describe("useWorkStripSteps のフェーズの詳細", () => {
     expect(unfolded).toMatchObject({
       kind: "steps",
       exchange: 2,
-      workflowPhasesUnfolded: true,
-      unfoldedWorkflowColumns: ["column-a"],
+      unfoldedPhaseScopes: [MAIN],
+      unfoldedWorkflowColumns: [{ scope: MAIN, column: "column-a" }],
       openedWorkflowRuns: [taskId],
       selectedWorkflowAgent: { kind: "agent", taskId, index: 3 },
     })
     expect(reopened).toMatchObject({
-      workflowPhasesUnfolded: false,
+      unfoldedPhaseScopes: [],
       unfoldedWorkflowColumns: [],
       openedWorkflowRuns: [],
       selectedWorkflowAgent: { kind: "none" },
@@ -95,18 +100,42 @@ describe("useWorkStripSteps のフェーズの詳細", () => {
     const state = useWorkStripSteps.getState()
 
     state.toggle(2)
-    state.unfoldWorkflowPhases(2)
-    state.unfoldWorkflowColumn(2, "column-a")
-    state.foldWorkflowPhases(5)
+    state.unfoldWorkflowPhases(2, MAIN)
+    state.unfoldWorkflowColumn(2, MAIN, "column-a")
+    state.foldWorkflowPhases(5, MAIN)
     const otherExchange = useWorkStripSteps.getState().opened
-    state.foldWorkflowPhases(2)
+    state.foldWorkflowPhases(2, MAIN)
     const folded = useWorkStripSteps.getState().opened
 
-    expect(otherExchange).toMatchObject({ workflowPhasesUnfolded: true })
+    expect(otherExchange).toMatchObject({ unfoldedPhaseScopes: [MAIN] })
     expect(folded).toMatchObject({
-      workflowPhasesUnfolded: false,
-      unfoldedWorkflowColumns: ["column-a"],
+      unfoldedPhaseScopes: [],
+      unfoldedWorkflowColumns: [{ scope: MAIN, column: "column-a" }],
     })
+  })
+
+  it("レーンの図の開閉は実行ごとに分かれ、同じ鍵の列でもほかのレーンとメインの図は開かない", () => {
+    const state = useWorkStripSteps.getState()
+    const laneA = { kind: "lane", run: checkedTaskId("wf-a") } as const
+    const laneB = { kind: "lane", run: checkedTaskId("wf-b") } as const
+
+    state.toggle(2)
+    state.unfoldWorkflowPhases(2, laneA)
+    state.unfoldWorkflowColumn(2, laneB, "impl-1")
+    const { opened } = useWorkStripSteps.getState()
+    const scopes = opened.kind === "steps" ? opened.unfoldedPhaseScopes : []
+    const columns = opened.kind === "steps" ? opened.unfoldedWorkflowColumns : []
+
+    expect([laneA, laneB, MAIN].map((scope) => isPhasesUnfolded(scopes, scope))).toEqual([
+      true,
+      false,
+      false,
+    ])
+    expect([laneA, laneB, MAIN].map((scope) => unfoldedColumnsOf(columns, scope))).toEqual([
+      [],
+      ["impl-1"],
+      [],
+    ])
   })
 
   it("closeSteps は全体の詳細だけを閉じ、フェーズの詳細は触らない", () => {

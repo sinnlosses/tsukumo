@@ -4,10 +4,8 @@ import type {
   WorkflowRun,
   WorkflowRunAgent,
 } from "../../../../../../../shared/session/workflow-run.ts"
-import type {
-  WorkflowAgent,
-  WorkflowAgentStopReason,
-} from "../../../../../../../shared/session/workflow-step.ts"
+import type { WorkflowAgentStopReason } from "../../../../../../../shared/session/workflow-step.ts"
+import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
 import {
   type WorkflowDiagramBoxState,
   workflowBoxStateOf,
@@ -156,13 +154,6 @@ export function workflowDiagramOf(
         }),
     ...(refoldableCount === 0 ? {} : { refoldable: { count: refoldableCount } }),
   }
-}
-
-/** 名札。`label`、無ければ種類の短い名、それも無ければ「エージェント n」。 */
-export function workflowAgentNameOf(
-  agent: Pick<WorkflowAgent, "index" | "label" | "agentType">,
-): string {
-  return agent.label ?? agent.agentType?.split(":").at(-1) ?? `エージェント ${String(agent.index)}`
 }
 
 /**

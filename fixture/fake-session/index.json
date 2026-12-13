@@ -196,6 +196,7 @@
     "workflow-steps",
     "workflow-diagram-seq",
     "workflow-diagram-par",
+    "work-strip-lanes",
     "report-compare-versus",
     "speech-arrival",
     "map-mark",

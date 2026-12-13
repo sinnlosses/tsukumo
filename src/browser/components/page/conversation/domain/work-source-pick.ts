@@ -81,6 +81,30 @@ export function pickWorkSource(source: WorkActivitySource): PickedWorkSource {
     : busy
 }
 
+/**
+ * 源をワークフロースクリプトの実行1本（表示するレーンの実行）に絞る。依頼の手順は空にし、ワークフローの手順・写し・バックグラウンドタスクはその実行のものだけにする。
+ * 答え待ち・再試行・レポートの下書きは会話のものなので残す。
+ */
+export function laneActivitySourceOf(source: WorkActivitySource, run: TaskId): WorkActivitySource {
+  return {
+    ...source,
+    turnStepList: { ...source.turnStepList, steps: [] },
+    workflowSteps: source.workflowSteps.filter((step) => step.taskId === run),
+    workflowProgress: source.workflowProgress.filter((progress) => progress.taskId === run),
+    backgroundTasks: source.backgroundTasks.filter((task) => task.taskId === run),
+  }
+}
+
+/** 実行のうち、ワークフローの手順が最も新しく始まったもの。同時刻と、どれにも手順が無いときは `runs` の後ろの方。 */
+export function newestSteppedRunOf(
+  runs: readonly [TaskId, ...TaskId[]],
+  workflowSteps: readonly WorkflowStep[],
+): TaskId {
+  const startedAtOf = (run: TaskId): number =>
+    Math.max(...workflowSteps.filter((step) => step.taskId === run).map((step) => step.startedAt))
+  return runs.reduce((newest, run) => (startedAtOf(run) >= startedAtOf(newest) ? run : newest))
+}
+
 function busySourceOf(source: WorkActivitySource): BusySource {
   if (source.reportDrafting.kind === "drafting") {
     return { kind: "drafting" }

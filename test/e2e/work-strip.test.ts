@@ -9,10 +9,11 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 
 // 流れ: 進み具合のプログレスバー（作業中の書き換わり・スクロールしても動かない・「手順」で全体の詳細が重なって出て外を押すと閉じる・
 //   1000x800 でもいまの手順の一文が切れない・バックグラウンドに替わっても区間の並びが動かない・
-//   1024 でお伺いと長いレポートの末尾を覆わない・作業内容が長くても帯からはみ出さない）
+//   1024 でお伺いと長いレポートの末尾を覆わない・作業内容が長くても帯からはみ出さない・レーンが2つの進行を追う）
 // 場面: `work-strip-running`（1つ目の手順のあとと、4つ目の長い Bash が走り出した直後）・`work-strip-long-target`（件名の長いコミット）・
 //   `work-strip-background`（作業中からバックグラウンドで作業中に替わる）・`work-strip-ask`・`work-strip-question`（どちらも 1024x768）・
-//   `work-strip-long-report-quick`（末尾までスクロールする）。覆わないことは `document.elementFromPoint` で確かめる
+//   `work-strip-long-report-quick`（末尾までスクロールする）・`work-strip-lanes`（レーン2つ。あとに始めたレーンの手順の6秒後に先のレーンの手順が始まり、続けてあとのレーンが止まる）。
+//   覆わないことは `document.elementFromPoint` で確かめる
 // 残す理由: 流れ（4.1）。実寸（当たり判定）
 //
 // 場面 `work-strip-running` は1つ目の手順のあと間を空け、4つ目の手順（長い Bash）が十数秒走るので、そこで撮る。
@@ -213,6 +214,52 @@ test.describe("進み具合のプログレスバー", () => {
     await scrollMainToBottom(room.page)
     await expectUncovered(
       room.page.locator('[data-region="main"] p', { hasText: "これが本文の最後の段落" }),
+    )
+  })
+
+  test("レーンが2つの依頼は、手順の新しいレーンを追い、止まったレーンを「+n」の形と「手順」の畳みで知らせ、一覧で選んだレーンに替わる", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "work-strip-lanes",
+      scene: "work-strip-lanes",
+      viewport: "large",
+      domRoots: ["work-strip"],
+    })
+    const strip = stripOf(room.page)
+    const trigger = strip.getByRole("button", { name: /^レーンを選ぶ/ })
+
+    await room.waitForEvent("workflow-step-started", 1)
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "レーンを選ぶ（いま T-b、動いている。ほかのレーン 1件）",
+    )
+    await expect(strip).toContainText("架空のレビュー")
+
+    await room.waitForEvent("workflow-step-started", 2)
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "レーンを選ぶ（いま T-a、動いている。ほかのレーン 1件）",
+    )
+    await expect(strip).toContainText("架空の索引の形を決める")
+
+    await room.waitForEvent("background-tasks-changed", 2)
+    await expect(trigger.locator("[data-mark]").nth(1)).toHaveAttribute("data-mark", "square")
+    const toggle = strip.getByRole("button", { name: /^手順 \d+件$/ })
+    await toggle.click()
+    const list = room.page.getByRole("region", { name: "依頼の手順" })
+    const openLane = list.getByRole("region", { name: "T-a の図" })
+    const foldedLane = list.getByRole("button", { name: "T-b 架空の並び順を調整する、止めた" })
+    await expect(openLane).toBeVisible()
+    await expect(foldedLane).toBeVisible()
+    expect((await boxOf(openLane)).bottom).toBeLessThanOrEqual((await boxOf(foldedLane)).top)
+    await toggle.click()
+
+    await trigger.click()
+    await room.page.getByRole("menuitem", { name: /T-b/ }).click()
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "レーンを選ぶ（いま T-b、止めた。ほかのレーン 1件）",
     )
   })
 })

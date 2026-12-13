@@ -3,14 +3,24 @@ import { describe, expect, it } from "vitest"
 import {
   laneOfRun,
   laneStatusOf,
+  laneTrailOf,
   type LaneWorkPlan,
   nextLaneWorkPlans,
 } from "../../../src/shared/session/lane-work-plan.ts"
 import type { Lane } from "../../../src/shared/session/lane.ts"
+import { phaseDurationOf } from "../../../src/shared/session/phase-duration.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
-import type { SessionState } from "../../../src/shared/session/session-state.ts"
+import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
+import {
+  INITIAL_SESSION_STATE,
+  type SessionState,
+} from "../../../src/shared/session/session-state.ts"
 import { currentWorkPlan } from "../../../src/shared/session/work-plan-fold.ts"
-import { type LatestWorkPlan, parseWorkPlan } from "../../../src/shared/session/work-plan.ts"
+import {
+  type LatestWorkPlan,
+  parseWorkPlan,
+  plannedPhasesOf,
+} from "../../../src/shared/session/work-plan.ts"
 import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"
@@ -100,6 +110,41 @@ describe("レーンのワークプラン（記録）", () => {
     )
 
     expect(laneRecordsOf(state)).toEqual(["T-a:1"])
+  })
+})
+
+describe("laneTrailOf", () => {
+  it("範囲の頭のフェーズは、レーンの最初の記録から測り、メインとほかのレーンの記録を混ぜない", () => {
+    const timed: readonly (readonly [SessionEvent, number])[] = [
+      [requestEvent(), 0],
+      [MAIN_PLAN, 500],
+      [laneStarted(LANE_A), 1_000],
+      [laneStarted(LANE_B), 2_000],
+      [laneReturned(LANE_B, "impl-1"), 5_000],
+      [laneReturned(LANE_A, "impl-1"), 61_000],
+      [{ ...MAIN_PLAN, current: 2 }, 70_000],
+    ]
+    const state = timed.reduce(
+      (current, [event, at]) => applySessionEvent(current, event, at),
+      INITIAL_SESSION_STATE,
+    )
+    const closedAt = { kind: "stamped", at: 91_000 } as const
+    const durationsOf = (lane: Lane) => {
+      const trail = laneTrailOf(state.records, lane.taskId)
+      const durationOf = phaseDurationOf(trail, closedAt)
+      const last = trail.plans.at(-1)
+      return last === undefined
+        ? []
+        : plannedPhasesOf(last).map((phase) => [phase.name, durationOf(phase.key)])
+    }
+
+    expect(durationsOf(LANE_A)).toEqual([
+      ["架空の計画", { kind: "unknown" }],
+      ["架空の実装", { kind: "known", milliseconds: 60_000 }],
+      ["架空の受け入れ", { kind: "known", milliseconds: 30_000 }],
+      ["架空の送り出し", { kind: "unknown" }],
+    ])
+    expect(durationsOf(LANE_B)[1]).toEqual(["架空の実装", { kind: "known", milliseconds: 3_000 }])
   })
 })
 

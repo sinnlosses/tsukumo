@@ -9,12 +9,12 @@ import type {
 } from "../../../../../../../shared/session/workflow-run.ts"
 import { formatElapsed, formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
+import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
 import {
   type WorkflowDiagramBoxState,
   workflowBoxStateOf,
 } from "../../../domain/workflow-box-state.ts"
 import type { SelectedWorkflowAgent } from "../../../stores/work-strip-step-list.ts"
-import { workflowAgentNameOf } from "./workflow-diagram.ts"
 
 /** 畳んだ姿で出す直近の手順の数。 */
 export const WORKFLOW_HAND_RECENT = 4

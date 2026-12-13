@@ -1,10 +1,8 @@
 // 進み具合のプログレスバーの左側。状態の印の種類と、見出しと、作業中でない状態の一文を決める。
 
 import type { StampedPendingAsk } from "../../../../../../../shared/session-driver/pending-ask.ts"
+import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
 import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
-
-/** 状態の印の形。点は差し色（答え待ちは琥珀）、四角は灰、✕ は赤、チェックは緑。 */
-export type WorkStripMark = "dot" | "square" | "cross" | "check"
 
 export type WorkStripStatus = {
   readonly mark: WorkStripMark

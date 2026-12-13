@@ -16,7 +16,13 @@ const START = 1_700_000_000_000
 
 function sourceOf(overrides: Partial<WorkActivitySource>, steps: readonly TurnStep[] = []) {
   return {
-    turnStepList: { kind: "turn", steps, plan: { kind: "none" }, trail: EMPTY_WORK_PLAN_TRAIL },
+    turnStepList: {
+      kind: "turn",
+      steps,
+      plan: { kind: "none" },
+      trail: EMPTY_WORK_PLAN_TRAIL,
+      lanes: [],
+    },
     reportDrafting: { kind: "idle" },
     backgroundTasks: [],
     workflowSteps: [],

@@ -119,6 +119,133 @@
   color: var(--accent);
   font-weight: 700;
 }
+/* レーン1本。見出しとフェーズの並びを縦に積み、レーンのあいだは細い線で区切る。 */
+.current-work-lane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  padding-block-end: var(--stack-block);
+  border-bottom: 1px solid var(--rule-soft);
+}
+/* 題が残りの幅を取り、経過を右端へ押す。 */
+.current-work-lane-head {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+}
+/* 状態の印。点は差し色、止めたの四角は控えめの色、済んだのチェックは成功の色。 */
+.current-work-lane-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--accent);
+}
+.current-work-lane-mark > span {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.current-work-lane-mark[data-mark="square"] {
+  color: var(--ink-soft);
+}
+/* 角丸の字句は箱の半分を超えて丸に見えるので、四角は箱に比べた割合で角を落とす。 */
+.current-work-lane-mark[data-mark="square"] > span {
+  border-radius: 20%;
+}
+.current-work-lane-mark[data-mark="check"] {
+  color: var(--state-ok);
+}
+.current-work-lane-id {
+  flex: none;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+}
+.current-work-lane-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.current-work-lane-elapsed {
+  flex: none;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+}
+.current-work-lane-phases {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* フェーズ1行。頭の印・名前・役・所要を並べ、役が残りの幅を取って所要を右端へ押す。今の行は差し色を混ぜた地で示す。 */
+.current-work-lane-phase {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+  padding: var(--stack-tight) var(--inline-control);
+  border-radius: var(--radius-md);
+  color: var(--ink-soft);
+}
+.current-work-lane-phase[data-state="current"] {
+  background: color-mix(in srgb, var(--surface), var(--accent) 14%);
+  color: var(--ink);
+  font-weight: 700;
+}
+.current-work-lane-phase[data-skipped="true"] {
+  color: var(--ink-quiet);
+  text-decoration: line-through;
+}
+.current-work-lane-phase-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--state-ok);
+}
+.current-work-lane-phase-mark > svg,
+.current-work-lane-mark > svg {
+  width: 100%;
+  height: 100%;
+}
+.current-work-lane-phase-mark > span {
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid var(--ink-quiet);
+  border-radius: 50%;
+}
+.current-work-lane-phase[data-state="current"] .current-work-lane-phase-mark > span {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.current-work-lane-phase-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.current-work-lane-phase-role {
+  flex: 1 0 auto;
+  color: var(--ink-quiet);
+  font-weight: 400;
+}
+.current-work-lane-phase-duration {
+  flex: none;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
 .current-work-full {
   margin: 0 0 var(--space-sm);
 }

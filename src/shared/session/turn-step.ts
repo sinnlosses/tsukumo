@@ -4,6 +4,7 @@ import { isPlainObject } from "remeda"
 
 import type { ClippedText } from "../utils/clip-text.ts"
 import type { MeasuredTime } from "../utils/elapsed-time.ts"
+import { currentLaneWorkPlans, laneTrailOf, type LaneWorkPlan } from "./lane-work-plan.ts"
 import {
   type BackgroundEnd,
   type RecordTime,
@@ -72,10 +73,14 @@ export function toolRecordDuration(
   return toolDuration(toTurnStep(record, { kind: "none" }))
 }
 
+/** 依頼の中のレーン1本。レーン・ワークプランと、そのレーンの所要を計る記録の並び（{@link laneTrailOf}）。 */
+export type TurnLane = LaneWorkPlan & { readonly trail: WorkPlanTrail }
+
 /**
  * {@link currentTurnSteps} の戻り値。「依頼が一度も無い」と「依頼はあるが手順が0件」を
  * 分ける（帯の一覧では出す文面が違う）。`plan` はその依頼で最後に渡されたワークプラン、
  * `trail` はフェーズの所要を計る記録の並び（{@link advanceWorkPlanTrail}。止めて再開した依頼の記録も引き継ぐ）。
+ * `lanes` はその依頼のレーンで、レーンの開始の順。レーンが無ければ空。
  */
 export type TurnStepList =
   | { readonly kind: "no-request" }
@@ -84,6 +89,7 @@ export type TurnStepList =
       readonly steps: readonly TurnStep[]
       readonly plan: LatestWorkPlan
       readonly trail: WorkPlanTrail
+      readonly lanes: readonly TurnLane[]
     }
 
 /**
@@ -112,7 +118,8 @@ export function currentTurnSteps(
       EMPTY_WORK_PLAN_TRAIL,
     )
   let plan: LatestWorkPlan = { kind: "none" }
-  for (const record of records.slice(requestIndex + 1)) {
+  const turnRecords = records.slice(requestIndex + 1)
+  for (const record of turnRecords) {
     trail = advanceWorkPlanTrail(trail, record)
     if (isWorkPlanRecord(record)) {
       plan = nextWorkPlan(plan, record)
@@ -120,7 +127,11 @@ export function currentTurnSteps(
       steps.push(toTurnStep(record, currentPhaseOf(plan)))
     }
   }
-  return { kind: "turn", steps, plan, trail }
+  const lanes = currentLaneWorkPlans(turnRecords).map((lane): TurnLane => ({
+    ...lane,
+    trail: laneTrailOf(turnRecords, lane.lane.taskId),
+  }))
+  return { kind: "turn", steps, plan, trail, lanes }
 }
 
 /** Bash の入力（外来の値）から、打ったコマンドの文字列を取り出す。読めなければ空文字。 */

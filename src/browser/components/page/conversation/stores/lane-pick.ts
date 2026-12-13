@@ -1,0 +1,31 @@
+// 進み具合のプログレスバーのプルダウンで利用者が選んだレーン。記録には持たない画面の状態で、
+// プログレスバーの外（タブの題）からも同じ選択を読めるよう store に持つ。
+
+import { create } from "zustand"
+
+import type { LaneTaskId } from "../../../../../shared/session/lane.ts"
+
+/**
+ * `follow` は選んでいない（最も新しく手順が始まったレーンに追随する）。
+ * `picked` は選んだやり取り（`MainViewContent` の `exchange`）とレーンのタスク ID と、選んだ時点でそのレーンが決着していたか。
+ */
+export type LanePick =
+  | { readonly kind: "follow" }
+  | {
+      readonly kind: "picked"
+      readonly exchange: number
+      readonly taskId: LaneTaskId
+      readonly settledWhenPicked: boolean
+    }
+
+type LanePickState = {
+  readonly pick: LanePick
+  readonly pickLane: (exchange: number, taskId: LaneTaskId, settled: boolean) => void
+}
+
+export const useLanePick = create<LanePickState>()((set) => ({
+  pick: { kind: "follow" },
+  pickLane: (exchange, taskId, settled) => {
+    set({ pick: { kind: "picked", exchange, taskId, settledWhenPicked: settled } })
+  },
+}))

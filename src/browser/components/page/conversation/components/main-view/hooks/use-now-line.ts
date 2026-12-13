@@ -5,11 +5,14 @@ import { isTurnCounting } from "../../../../../../domain/turn-elapsed.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../../../stores/session.ts"
+import { shownActivitySourceOf } from "../../../domain/shown-lane.ts"
 import { workActivityOf } from "../../../domain/work-activity.ts"
+import { useShownLane } from "../../../hooks/use-shown-lane.ts"
 import { nowLineOf, type NowLine } from "../domain/now-line.ts"
 
 export function useNowLine(): NowLine {
   const turnStepList = useCurrentTurnSteps()
+  const lane = useShownLane()
   const turn = useSession((session) => session.state.turn)
   const pending = useSession((session) => session.state.pending)
   const reportDrafting = useSession((session) => reportDraftingOf(session.state.sdkTurn))
@@ -25,18 +28,20 @@ export function useNowLine(): NowLine {
   }
 
   return nowLineOf(
-    workActivityOf({
-      turnStepList,
-      firstPending: pending[0],
-      reportDrafting,
-      backgroundTasks,
-      workflowSteps,
-      workflowProgress,
-      turn,
-      apiTrouble,
-      records,
-      now,
-    }),
+    workActivityOf(
+      shownActivitySourceOf(lane, {
+        turnStepList,
+        firstPending: pending[0],
+        reportDrafting,
+        backgroundTasks,
+        workflowSteps,
+        workflowProgress,
+        turn,
+        apiTrouble,
+        records,
+        now,
+      }),
+    ),
     backgroundTasks,
   )
 }

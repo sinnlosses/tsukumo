@@ -6,12 +6,19 @@ import clsx from "clsx"
 import type { ReactElement } from "react"
 
 import { Button } from "../../components/ui/button/button.tsx"
+import { CheckIcon } from "../../components/ui/icon/icon.tsx"
 import { Surface } from "../../components/ui/surface/surface.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import { CurrentWorkBackground } from "./current-work-background.tsx"
 import styles from "./current-work-list.module.css"
 import { CurrentWorkStepGroup } from "./current-work-step-group.tsx"
-import type { CurrentWork, CurrentWorkPlanPhase, CurrentWorkPlanSpan } from "./use-current-work.ts"
+import type {
+  CurrentWork,
+  CurrentWorkLane,
+  CurrentWorkLanePhase,
+  CurrentWorkPlanPhase,
+  CurrentWorkPlanSpan,
+} from "./use-current-work.ts"
 
 type CurrentWorkListProps = {
   /** 開くボタンの `aria-controls` が指す id。 */
@@ -79,6 +86,24 @@ export function CurrentWorkList(props: CurrentWorkListProps): ReactElement {
             </div>
           </>
         )}
+        {work.plan.kind === "lanes" && (
+          <>
+            <Text
+              element="p"
+              size="inherit"
+              tone="ink-quiet"
+              weight="inherit"
+              className={styles["current-work-plan-heading"]}
+            >
+              {work.plan.headingLabel}
+            </Text>
+            <div className={styles["current-work-plan-spans"]}>
+              {work.plan.lanes.map((lane) => (
+                <CurrentWorkLaneSection key={lane.key} lane={lane} />
+              ))}
+            </div>
+          </>
+        )}
         {work.runningStep.kind !== "none" && (
           <div className={styles["current-work-full"]}>
             <Text
@@ -133,6 +158,53 @@ export function CurrentWorkList(props: CurrentWorkListProps): ReactElement {
         )}
       </Surface>
     </div>
+  )
+}
+
+/** レーン1本。見出し（状態の印・タスク ID・題・経過）の下に、そのレーンのフェーズを縦に並べる。 */
+function CurrentWorkLaneSection(props: { readonly lane: CurrentWorkLane }): ReactElement {
+  const { lane } = props
+  return (
+    <section aria-label={`${lane.taskId} ${lane.title}`} className={styles["current-work-lane"]}>
+      <p className={styles["current-work-lane-head"]}>
+        <span
+          className={styles["current-work-lane-mark"]}
+          data-mark={lane.mark}
+          role="img"
+          aria-label={lane.statusLabel}
+        >
+          {lane.mark === "check" ? <CheckIcon /> : <span />}
+        </span>
+        <span className={styles["current-work-lane-id"]}>{lane.taskId}</span>
+        <span className={styles["current-work-lane-title"]}>{lane.title}</span>
+        <span className={styles["current-work-lane-elapsed"]}>{lane.elapsed}</span>
+      </p>
+      <ol className={styles["current-work-lane-phases"]}>
+        {lane.phases.map((phase) => (
+          <CurrentWorkLanePhaseRow key={phase.key} phase={phase} />
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/** レーンのフェーズ1行。済んだ・今・残りの見分けは頭の印（✓・点・輪）が持ち、今の行は地の色でも示す。 */
+function CurrentWorkLanePhaseRow(props: { readonly phase: CurrentWorkLanePhase }): ReactElement {
+  const { phase } = props
+  return (
+    <li
+      className={styles["current-work-lane-phase"]}
+      data-state={phase.state}
+      data-skipped={String(phase.skipped)}
+      aria-current={phase.state === "current" ? "step" : undefined}
+    >
+      <span aria-hidden="true" className={styles["current-work-lane-phase-mark"]}>
+        {phase.state === "done" ? <CheckIcon /> : <span />}
+      </span>
+      <span className={styles["current-work-lane-phase-name"]}>{phase.name}</span>
+      <span className={styles["current-work-lane-phase-role"]}>{phase.role}</span>
+      <span className={styles["current-work-lane-phase-duration"]}>{phase.duration}</span>
+    </li>
   )
 }
 

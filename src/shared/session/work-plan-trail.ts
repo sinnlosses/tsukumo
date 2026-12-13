@@ -18,12 +18,14 @@ export type WorkPlanStretch = {
  * `carried` は前の依頼から引き継いだ区間（古い順）、`plans` は今の依頼の `work-plan` の記録（登録された順）。
  * `awaiting` は、今の依頼の最初の `work-plan` の記録を見て引き継ぐかを決めるまで持つ、前の依頼までの区間。
  * `closedAt` は今の依頼の区間を閉じる時刻（最後の `report` の時刻。そのあとに `work-plan` の記録が来たらその時刻）。
+ * `startsAtFirstRecord` は、最初の記録の時刻にその記録の今のフェーズが始まった並び（レーンの並び。レーンは範囲の頭から記録が始まる）。
  */
 export type WorkPlanTrail = {
   readonly carried: readonly WorkPlanStretch[]
   readonly plans: readonly WorkPlanRecord[]
   readonly awaiting: readonly WorkPlanStretch[]
   readonly closedAt: RecordTime | "none"
+  readonly startsAtFirstRecord?: true
 }
 
 export const EMPTY_WORK_PLAN_TRAIL = {

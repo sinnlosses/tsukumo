@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 
+import type { Lane } from "../../../src/shared/session/lane.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
@@ -9,6 +10,7 @@ import {
   type TurnStep,
 } from "../../../src/shared/session/turn-step.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../src/shared/session/work-plan-trail.ts"
+import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import {
@@ -51,6 +53,7 @@ describe("currentTurnSteps（依頼の手順を最後の依頼から導く）", 
       steps: [],
       plan: { kind: "none" },
       trail: EMPTY_WORK_PLAN_TRAIL,
+      lanes: [],
     })
   })
 
@@ -227,6 +230,7 @@ describe("currentTurnSteps（report ツール）", () => {
       steps: [],
       plan: { kind: "none" },
       trail: { ...EMPTY_WORK_PLAN_TRAIL, closedAt: { kind: "stamped", at: 0 } },
+      lanes: [],
     })
   })
 })
@@ -361,5 +365,46 @@ describe("currentTurnSteps（ワークプラン）", () => {
       "toolu_after_aside",
     ])
     expect(list).toMatchObject({ plan: { kind: "planned", current: 1 } })
+  })
+})
+
+describe("currentTurnSteps（レーン）", () => {
+  const laneA = laneOf("T-a", "wf-a")
+  const laneB = laneOf("T-b", "wf-b")
+  const returned = (lane: Lane, step: string): SessionEvent => ({
+    kind: "lane-returned",
+    lane,
+    handback: { kind: "phase-done", position: { kind: "step", step }, summary: "架空のまとめ。" },
+  })
+
+  it("レーンは開始の順に並び、所要はそのレーンの記録だけで計る（メインと前の依頼の記録を混ぜない）", () => {
+    const timed: readonly (readonly [SessionEvent, number])[] = [
+      [requestEvent(), 0],
+      [{ kind: "lane-started", lane: laneA, plan: LANE_PLAN }, 0],
+      [requestEvent(), 1_000],
+      [{ kind: "work-plan", ...LANE_PLAN, current: 1 }, 1_000],
+      [{ kind: "lane-started", lane: laneB, plan: LANE_PLAN }, 2_000],
+      [{ kind: "lane-started", lane: laneA, plan: LANE_PLAN }, 3_000],
+      [returned(laneA, "impl-1"), 63_000],
+    ]
+    const state = timed.reduce(
+      (current, [event, at]) => applySessionEvent(current, event, at),
+      INITIAL_SESSION_STATE,
+    )
+    const list = currentTurnSteps(state.records, false)
+    const lanes = list.kind === "turn" ? list.lanes : []
+
+    expect(lanes.map((lane) => [lane.lane.taskId, lane.plan.current])).toEqual([
+      ["T-b", 1],
+      ["T-a", 2],
+    ])
+    expect(lanes.map((lane) => lane.trail.plans.map((plan) => plan.time))).toEqual([
+      [{ kind: "stamped", at: 2_000 }],
+      [
+        { kind: "stamped", at: 3_000 },
+        { kind: "stamped", at: 63_000 },
+      ],
+    ])
+    expect(lanes.map((lane) => lane.trail.carried)).toEqual([[], []])
   })
 })

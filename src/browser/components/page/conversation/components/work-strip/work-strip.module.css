@@ -135,6 +135,7 @@
 /* 働くあいだ（バックグラウンドで作業中も含む）、今の区間の中を線が始端から終端まで伸び、消えてまた始端から伸びる（2.4 秒で 1 周）。transform だけを間引かずに動かす。
    静止画でも途中まで伸びた形に見えるよう、周期の途中から始める。 */
 .work-strip[data-work-strip="working"]:is([data-result="working"], [data-result="background"])
+  .work-strip-segment-list:not([data-settle])
   .work-strip-segment[data-segment-state="current"]
   > .work-strip-segment-line::after {
   position: absolute;
@@ -164,11 +165,14 @@
 .work-strip-segment[data-segment-state="asking"] > .work-strip-segment-line {
   background: color-mix(in srgb, var(--state-warn) 72%, transparent);
 }
-/* 止めた・失敗の今の区間は縁だけを残す。 */
+/* 止めた・失敗の今の区間は縁だけを残す。止めたレーンを出しているあいだも同じ。 */
 .work-strip[data-result="stopped"]
   .work-strip-segment[data-segment-state="current"]
   > .work-strip-segment-line,
 .work-strip[data-result="failed"]
+  .work-strip-segment[data-segment-state="current"]
+  > .work-strip-segment-line,
+.work-strip-segment-list[data-settle="stopped"]
   .work-strip-segment[data-segment-state="current"]
   > .work-strip-segment-line {
   background: color-mix(in srgb, var(--ink) 12%, transparent);
@@ -176,6 +180,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .work-strip[data-work-strip="working"]:is([data-result="working"], [data-result="background"])
+    .work-strip-segment-list:not([data-settle])
     .work-strip-segment[data-segment-state="current"]
     > .work-strip-segment-line::after {
     animation: none;
@@ -459,6 +464,182 @@
 @media (max-width: 379px) {
   .work-strip[data-steps-opener="sheet"] .work-strip-toggle-mark {
     display: none;
+  }
+}
+/* レーンを選ぶプルダウンの口。選んだレーンの状態の印・タスク ID・ほかのレーンの数・山形を、帯の中の低いピルに並べる。 */
+.work-strip-lane-pick {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--inline-tight);
+  box-sizing: border-box;
+  block-size: 24px;
+  padding: 0 var(--inline-control) 0 var(--inline-tight);
+  border: 1px solid var(--rule-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--font-label);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.work-strip-lane-pick[aria-expanded="true"] {
+  background: var(--surface-accent);
+}
+.work-strip-lane-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.work-strip-lane-pick-id {
+  font-variant-numeric: tabular-nums;
+}
+.work-strip-lane-pick-chevron {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-soft);
+  transform: rotate(90deg);
+}
+.work-strip-lane-pick[aria-expanded="true"] .work-strip-lane-pick-chevron {
+  transform: rotate(-90deg);
+}
+/* ほかのレーンの数「+n」。ほかのレーンのうち最も注意の要る状態の印と色で描く（止めたレーンがあれば灰の四角）。 */
+.work-strip-lane-more {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  padding: 0 var(--inline-tight);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-weight: 500;
+}
+.work-strip-lane-more[data-mark="square"] {
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink-soft);
+}
+.work-strip-lane-more[data-mark="check"] {
+  background: color-mix(in srgb, var(--state-ok) 16%, transparent);
+  color: var(--state-ok);
+}
+/* レーンの状態の印。点・四角・チェックを 12px の箱に収める。 */
+.work-strip-lane-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--ink-soft);
+}
+.work-strip-lane-mark > .work-strip-dot,
+.work-strip-lane-mark > .work-strip-square {
+  width: 0.4375rem;
+  height: 0.4375rem;
+}
+/* 角丸の字句は箱の半分を超えて丸に見えるので、四角は箱に比べた割合で角を落とす。 */
+.work-strip-lane-mark > .work-strip-square {
+  border-radius: 20%;
+}
+.work-strip-lane-mark[data-mark="check"] {
+  color: var(--state-ok);
+}
+.work-strip-lane-rule {
+  flex: none;
+  width: 1px;
+  height: 0.875rem;
+  background: var(--rule);
+}
+/* 一覧の行。広い画面は1行に、状態の印・タスク ID・題・今のフェーズの名前・位置を列にそろえて並べる。 */
+.work-strip-lane-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.work-strip-lane-option-id {
+  min-inline-size: 3.5em;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+}
+.work-strip-lane-option[data-selected="true"] > .work-strip-lane-option-id {
+  color: var(--ink);
+  font-weight: 700;
+}
+.work-strip-lane-option-title {
+  min-inline-size: 10em;
+  max-inline-size: 16em;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.work-strip-lane-option-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
+}
+.work-strip-lane-option .work-strip-lane-option-phase {
+  min-inline-size: 10em;
+  justify-content: space-between;
+}
+.work-strip-lane-option-stage {
+  color: var(--ink);
+  font-weight: 700;
+}
+.work-strip-lane-option-position {
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+/* 「手順」の詳細のレーンの見出し。状態の印・タスク ID・題・エージェントの数・経過を1行に並べ、数か状態の語が残りの幅を取って経過を右端へ押す。 */
+.work-strip-lane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+}
+.work-strip-lane-head > .workflow-diagram-name {
+  flex: 0 1 auto;
+}
+.work-strip-lane-head > .workflow-diagram-counts,
+.work-strip-lane-state {
+  flex: 1 1 auto;
+}
+.work-strip-lane-id {
+  font-family: var(--font-mono);
+}
+.work-strip-lane-elapsed {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+/* 縦に重ねたレーンのあいだの細い線。 */
+.work-strip-steps > [data-lane] + [data-lane] {
+  padding-block-start: var(--stack-block);
+  border-top: 1px solid var(--rule-soft);
+}
+.work-strip-lane-hand {
+  padding: 0 var(--inline-control);
+}
+/* 板の頭の「依頼の手順」。残りの幅を取り、レーンの数の札を右端へ押す。 */
+.work-strip-sheet-title {
+  flex: 1 1 auto;
+}
+/* 狭い画面のレーンのある依頼は、頭の1行を口・今のフェーズの名前・位置・手順の山形にする（状態の印・経過は出さない）。 */
+@media (max-width: 760px) {
+  .work-strip[data-lanes="true"] .work-strip-mark-box,
+  .work-strip[data-lanes="true"] .work-strip-elapsed,
+  .work-strip[data-lanes="true"] .work-strip-lane-rule,
+  .work-strip[data-lanes="true"] .work-strip-lane-pick > .work-strip-lane-mark {
+    display: none;
+  }
+  .work-strip[data-lanes="true"] .work-strip-lane-pick {
+    order: -3;
+  }
+  .work-strip[data-lanes="true"] .work-strip-position {
+    order: 2;
   }
 }
 /* 「手順 n」で開く板の中の一覧。一覧の箱の枠と地は板が持つので、領域の中の箱から外す（属性で詳細度を上げ、箱の class に勝つ）。 */

@@ -30,7 +30,13 @@ function runningStep(name: string, input: unknown, startedAt = START): TurnStep 
 
 function sourceOf(overrides: Partial<WorkActivitySource> = {}, steps: readonly TurnStep[] = []) {
   return {
-    turnStepList: { kind: "turn", steps, plan: { kind: "none" }, trail: EMPTY_WORK_PLAN_TRAIL },
+    turnStepList: {
+      kind: "turn",
+      steps,
+      plan: { kind: "none" },
+      trail: EMPTY_WORK_PLAN_TRAIL,
+      lanes: [],
+    },
     reportDrafting: { kind: "idle" },
     backgroundTasks: [],
     workflowSteps: [],

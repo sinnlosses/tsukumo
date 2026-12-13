@@ -1,14 +1,19 @@
 // レーンのワークプラン（レーンの中のフェーズの並びと今の位置）を、イベントと記録から畳む決まりと、写しと返却の行き先の判定。
 // メインのワークプランとは別の並びに持ち、レーンの実行の写しをメインのワークプランへ通さない。
 
-import { isDeepEqual } from "remeda"
+import { isDeepEqual, omit } from "remeda"
 
 import type { TaskId } from "../session-driver/task-id.ts"
-import type { Lane, LaneStatus } from "./lane.ts"
+import type { Lane, LaneStatus, LaneTaskId } from "./lane.ts"
 import type { SessionEvent } from "./session-event.ts"
 import { workPlanRecords } from "./session-record-edit.ts"
 import type { SessionRecord } from "./session-record.ts"
 import { nextWorkPlan, type WorkPlanEvent, workPlanOf } from "./work-plan-fold.ts"
+import {
+  advanceWorkPlanTrail,
+  EMPTY_WORK_PLAN_TRAIL,
+  type WorkPlanTrail,
+} from "./work-plan-trail.ts"
 import {
   finishedPhaseCount,
   type LatestWorkPlan,
@@ -109,7 +114,7 @@ export function laneWorkPlanRecords(
 }
 
 /** 記録の並びから畳んだレーンのワークプランの並び。`request` で空にし、`lane-work-plan` の記録をレーンごとの最新にする。 */
-function currentLaneWorkPlans(records: readonly SessionRecord[]): readonly LaneWorkPlan[] {
+export function currentLaneWorkPlans(records: readonly SessionRecord[]): readonly LaneWorkPlan[] {
   return records.reduce<readonly LaneWorkPlan[]>((lanes, record) => {
     switch (record.kind) {
       case "request":
@@ -120,6 +125,27 @@ function currentLaneWorkPlans(records: readonly SessionRecord[]): readonly LaneW
         return lanes
     }
   }, [])
+}
+
+/**
+ * レーン1本の所要を計る記録の並び。そのタスクの `lane-work-plan` の記録を `work-plan` の形に写して `advanceWorkPlanTrail` で畳む。
+ * メインの `work-plan` の記録は読まず、`request` と `report` はメインと同じく区間を閉じる。
+ * レーンの最初の記録は範囲の頭のフェーズが始まった時刻なので、そのフェーズも最初の記録から測る。
+ */
+export function laneTrailOf(records: readonly SessionRecord[], taskId: LaneTaskId): WorkPlanTrail {
+  const trail = records.reduce<WorkPlanTrail>((advanced, record) => {
+    switch (record.kind) {
+      case "lane-work-plan":
+        return record.lane.taskId === taskId
+          ? advanceWorkPlanTrail(advanced, { ...omit(record, ["lane"]), kind: "work-plan" })
+          : advanced
+      case "work-plan":
+        return advanced
+      default:
+        return advanceWorkPlanTrail(advanced, record)
+    }
+  }, EMPTY_WORK_PLAN_TRAIL)
+  return { ...trail, startsAtFirstRecord: true }
 }
 
 /** 同じタスクのレーンがあればその位置で置き換え、無ければ末尾に足す。 */

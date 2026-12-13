@@ -6,8 +6,10 @@
 import clsx from "clsx"
 import type { ReactElement, Ref, RefObject } from "react"
 
+import type { WorkStripMark } from "../../../../../domain/work-strip-mark.ts"
 import { CurrentWorkList } from "../../../../../features/current-work/current-work-list.tsx"
 import type { CurrentWork } from "../../../../../features/current-work/use-current-work.ts"
+import { Badge } from "../../../../ui/badge/badge.tsx"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { CheckIcon, ChevronRightIcon, CloseIcon } from "../../../../ui/icon/icon.tsx"
@@ -16,13 +18,13 @@ import { StatusDot } from "../../../../ui/status-dot/status-dot.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { WorkStripResult } from "../../domain/turn-result-mark.ts"
 import { nowStepKeyOf, targetPartsOf, type Doing } from "./domain/now-step-statement.ts"
-import type { WorkStripMark } from "./domain/work-strip-status.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import type { WorkStripNow } from "./hooks/use-work-strip-now.ts"
 import type { WorkStripPhaseDetail } from "./hooks/use-work-strip-phase-detail.ts"
 import type { WorkStripSegmentsModel } from "./hooks/use-work-strip-segment-list.ts"
 import type { WorkStripStepsPop } from "./hooks/use-work-strip-steps-pop.ts"
 import type { WorkStripModel } from "./hooks/use-work-strip.ts"
+import { LanePickMenu } from "./lane-pick-menu.tsx"
 import { PhaseDetailBody } from "./phase-detail-body.tsx"
 import { StepsList, WorkStripPhaseTimes } from "./steps-list.tsx"
 import styles from "./work-strip.module.css"
@@ -71,10 +73,20 @@ export function PresentationalWorkStrip(props: {
       data-work-strip={strip.kind}
       data-result={strip.result}
       data-steps-opener={stepsOpener.kind}
+      data-lanes={strip.lanePick.kind === "lanes" ? "true" : undefined}
       ref={stepsOpener.kind === "sheet" ? stepsOpener.boundaryRef : undefined}
     >
       <div className={styles["work-strip-line"]}>
         <StateMark result={strip.result} mark={strip.mark} />
+        {strip.lanePick.kind === "lanes" && (
+          <>
+            <LanePickMenu
+              pick={strip.lanePick}
+              presentation={stepsOpener.kind === "sheet" ? "bottom-sheet" : "popover"}
+            />
+            <span aria-hidden="true" className={styles["work-strip-lane-rule"]} />
+          </>
+        )}
         <Text
           element="span"
           size="secondary"
@@ -148,6 +160,7 @@ export function PresentationalWorkStrip(props: {
             <StepsToggle
               steps={strip.steps}
               open={strip.steps.list.kind === "open"}
+              iconOnly={false}
               toggleRef={stepsOpener.pop.toggleRef}
               onToggle={strip.steps.onToggle}
             />
@@ -170,7 +183,11 @@ export function PresentationalWorkStrip(props: {
             </Popover>
           </>
         ) : (
-          <StepsSheet steps={strip.steps} work={stepsOpener.work} />
+          <StepsSheet
+            steps={strip.steps}
+            work={stepsOpener.work}
+            iconOnly={strip.lanePick.kind === "lanes"}
+          />
         )}
         {track.kind === "shown" && (
           <SegmentTrack
@@ -339,9 +356,10 @@ function SegmentTrack(props: {
 }): ReactElement {
   const { track, phaseDetail } = props
   const { popup, place, anchorRef, onSegmentPress } = phaseDetail
+  const settle = track.settle === "open" ? undefined : track.settle
   if (!props.pressable) {
     return (
-      <ol aria-hidden="true" className={styles["work-strip-segment-list"]}>
+      <ol aria-hidden="true" className={styles["work-strip-segment-list"]} data-settle={settle}>
         {track.segments.map((segment) => (
           <li key={segment.key}>
             <span
@@ -363,7 +381,7 @@ function SegmentTrack(props: {
   }
   return (
     <>
-      <ol className={styles["work-strip-segment-list"]}>
+      <ol className={styles["work-strip-segment-list"]} data-settle={settle}>
         {track.segments.map((segment) => (
           <li key={segment.key}>
             <button
@@ -403,10 +421,11 @@ function SegmentTrack(props: {
   )
 }
 
-/** 狭い画面の「手順」の口と、押すと下から上がる板の中の「いまの作業」の一覧。 */
+/** 狭い画面の「手順」の口と、押すと下から上がる板の中の「いまの作業」の一覧。`iconOnly` は口を山形だけにする（レーンのある依頼）。 */
 function StepsSheet(props: {
   readonly steps: WorkStripSteps
   readonly work: CurrentWork
+  readonly iconOnly: boolean
 }): ReactElement {
   const { work } = props
   // 預け先はここで分解して受ける（`work.toggleRef` の形のまま `ref` に渡すと `react(refs)` が落ちる）。
@@ -416,6 +435,7 @@ function StepsSheet(props: {
       <StepsToggle
         steps={props.steps}
         open={work.open}
+        iconOnly={props.iconOnly}
         toggleRef={toggleRef}
         onToggle={work.onToggle}
       />
@@ -425,9 +445,22 @@ function StepsSheet(props: {
         ariaLabel={STEPS_LABEL}
         onClose={work.onClose}
         header={
-          <Text element="span" size="subheading" tone="ink" weight="bold" className="">
-            {STEPS_LABEL}
-          </Text>
+          <>
+            <Text
+              element="span"
+              size="subheading"
+              tone="ink"
+              weight="bold"
+              className={styles["work-strip-sheet-title"]}
+            >
+              {STEPS_LABEL}
+            </Text>
+            {props.iconOnly && (
+              <Badge tone="neutral" className="">
+                {props.steps.phaseCountLabel}
+              </Badge>
+            )}
+          </>
         }
         footer={{ kind: "none" }}
       >
@@ -438,22 +471,24 @@ function StepsSheet(props: {
   )
 }
 
-/** 「手順」の口。山形は閉じていれば下、開いていれば上を向く。 */
+/** 「手順」の口。山形は閉じていれば下、開いていれば上を向く。`iconOnly` は字を出さず、読み上げの名前に回す。 */
 function StepsToggle(props: {
   readonly steps: WorkStripSteps
   readonly open: boolean
+  readonly iconOnly: boolean
   readonly toggleRef: Ref<HTMLButtonElement>
   readonly onToggle: () => void
 }): ReactElement {
-  const { open } = props
+  const { open, iconOnly } = props
+  const failed = props.steps.hasFailedAgent ? `、${FAILED_AGENT_LABEL}` : ""
   return (
     <Button
       variant="secondary"
       size="secondary"
       pressed="none"
       disabled={false}
-      {...(props.steps.hasFailedAgent
-        ? { ariaLabel: `${props.steps.toggleLabel}、${FAILED_AGENT_LABEL}` }
+      {...(props.steps.hasFailedAgent || iconOnly
+        ? { ariaLabel: `${props.steps.toggleLabel}${failed}` }
         : {})}
       disclosure={{
         kind: "popover",
@@ -466,7 +501,7 @@ function StepsToggle(props: {
       onClick={props.onToggle}
     >
       {props.steps.hasFailedAgent && <StatusDot tone="ng" label={FAILED_AGENT_LABEL} />}
-      {props.steps.toggleLabel}
+      {!iconOnly && props.steps.toggleLabel}
       <span
         aria-hidden="true"
         className={styles["work-strip-toggle-mark"]}

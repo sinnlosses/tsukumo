@@ -6,6 +6,7 @@ import { useState } from "react"
 import { reportDraftingOf } from "../../../../../../../shared/session/turn-progress.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useSession } from "../../../../../../stores/session.ts"
+import { shownActivitySourceOf } from "../../../domain/shown-lane.ts"
 import { nowStepKeyOf, nowStepStatementOf, type Doing } from "../domain/now-step-statement.ts"
 import { useWorkStripSource } from "./use-work-strip-source.ts"
 
@@ -45,18 +46,20 @@ export function useWorkStripNow(): WorkStripNow {
 
   const statement =
     source.kind === "shown" && source.nowStatement
-      ? nowStepStatementOf({
-          turnStepList: source.turnStepList,
-          firstPending: source.pending[0],
-          reportDrafting,
-          backgroundTasks: source.backgroundTasks,
-          workflowSteps,
-          workflowProgress,
-          turn: source.turn,
-          apiTrouble,
-          records,
-          now,
-        })
+      ? nowStepStatementOf(
+          shownActivitySourceOf(source.lane, {
+            turnStepList: source.turnStepList,
+            firstPending: source.pending[0],
+            reportDrafting,
+            backgroundTasks: source.backgroundTasks,
+            workflowSteps,
+            workflowProgress,
+            turn: source.turn,
+            apiTrouble,
+            records,
+            now,
+          }),
+        )
       : NONE
   const current: Seen =
     statement.kind === "doing" ? { kind: "doing", key: nowStepKeyOf(statement), statement } : NONE

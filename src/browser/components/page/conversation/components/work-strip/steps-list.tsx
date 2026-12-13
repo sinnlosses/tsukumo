@@ -20,15 +20,25 @@ import type { StepsLanding } from "../../stores/work-strip-step-list.ts"
 import type { StepsPlanItem } from "./domain/steps-plan-card.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import { useStepsLanding } from "./hooks/use-steps-landing.ts"
+import { LaneDiagrams } from "./lane-diagram-list.tsx"
 import styles from "./work-strip.module.css"
 import { WorkflowDiagrams } from "./workflow-diagram-list.tsx"
 
 type PhaseItem = Extract<StepsPlanItem, { readonly kind: "phase" }>
-type FoldItem = Exclude<StepsPlanItem, PhaseItem>
+type FoldItem = Exclude<StepsPlanItem, PhaseItem | { readonly kind: "lanes" }>
 
-/** フェーズの行が続く1まとまり（縦の `Stepper` 1本）か、そのあいだに挟まる畳みの行1つ。 */
+/**
+ * フェーズの行が続く1まとまり（縦の `Stepper` 1本）か、そのあいだに挟まる畳みの行1つ。
+ * `firstStep` は先頭の行の番号（0 始まり）。`afterLanes` はレーンの図で描いたフェーズのあとの並びで、今のフェーズが無ければ1行目から「これから」にする。
+ */
 type PlanRun =
-  | { readonly kind: "phases"; readonly key: string; readonly items: readonly PhaseItem[] }
+  | {
+      readonly kind: "phases"
+      readonly key: string
+      readonly items: readonly PhaseItem[]
+      readonly firstStep: number
+      readonly afterLanes: boolean
+    }
   | { readonly kind: "fold"; readonly key: string; readonly item: FoldItem }
 
 export function WorkStripPhaseTimes(props: { readonly phaseTimes: PhaseTimesView }): ReactNode {
@@ -69,7 +79,15 @@ export function StepsList(props: {
           </Badge>
         )}
       </p>
-      <WorkflowDiagrams steps={steps} />
+      {steps.diagrams.kind === "runs" ? (
+        <WorkflowDiagrams workflows={steps.diagrams.workflows} steps={steps} />
+      ) : (
+        <LaneDiagrams
+          lanes={steps.diagrams.lanes}
+          {...(steps.diagrams.hand === undefined ? {} : { hand: steps.diagrams.hand })}
+          steps={steps}
+        />
+      )}
       <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
       <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
       {runsOf(steps.card).map((run) => (
@@ -97,26 +115,48 @@ export function StepsList(props: {
 function runsOf(card: readonly StepsPlanItem[]): readonly PlanRun[] {
   const runs: PlanRun[] = []
   for (const item of card) {
+    const last = runs.at(-1)
+    if (item.kind === "lanes") {
+      const before = last?.kind === "phases" ? last.firstStep + last.items.length : 0
+      runs.push({
+        kind: "phases",
+        key: "lanes",
+        items: [],
+        firstStep: before + 1,
+        afterLanes: true,
+      })
+      continue
+    }
     if (item.kind !== "phase") {
       runs.push({ kind: "fold", key: item.kind, item })
       continue
     }
-    const last = runs.at(-1)
     if (last?.kind === "phases") {
       runs[runs.length - 1] = { ...last, items: [...last.items, item] }
     } else {
-      runs.push({ kind: "phases", key: item.row.key, items: [item] })
+      runs.push({
+        kind: "phases",
+        key: item.row.key,
+        items: [item],
+        firstStep: 0,
+        afterLanes: false,
+      })
     }
   }
-  return runs
+  return runs.filter((run) => run.kind === "fold" || run.items.length > 0)
 }
 
-/** 今のフェーズがあればその位置、無い並びでは最初の済みでない行の位置（全部済みなら行数）。 */
-function activeStepOf(items: readonly PhaseItem[]): number {
+/**
+ * 今のフェーズがあればその位置、無い並びでは最初の済みでない行の位置（全部済みなら行数）。
+ * レーンのあとの並びが済みでない行で始まり今のフェーズが無いときは、今のフェーズはレーンにあるので、レーンの番号（並びの手前）を指す。
+ */
+function activeStepOf(run: Extract<PlanRun, { readonly kind: "phases" }>): number {
+  const { items, firstStep } = run
   const current = items.findIndex(({ row }) => row.state === "current" || row.state === "asking")
-  if (current >= 0) return current
+  if (current >= 0) return firstStep + current
   const firstOpen = items.findIndex(({ row }) => row.state !== "done")
-  return firstOpen >= 0 ? firstOpen : items.length
+  if (firstOpen < 0) return firstStep + items.length
+  return run.afterLanes && firstOpen === 0 ? firstStep - 1 : firstStep + firstOpen
 }
 
 function PlanRun(props: { readonly run: PlanRun; readonly steps: WorkStripSteps }): ReactElement {
@@ -124,7 +164,7 @@ function PlanRun(props: { readonly run: PlanRun; readonly steps: WorkStripSteps 
   if (run.kind === "fold") {
     return <FoldRow item={run.item} onExpandDone={steps.onExpandDone} />
   }
-  const activeStep = activeStepOf(run.items)
+  const activeStep = activeStepOf(run)
   return (
     <div className={styles["work-strip-plan"]}>
       <Stepper
@@ -137,7 +177,7 @@ function PlanRun(props: { readonly run: PlanRun; readonly steps: WorkStripSteps 
           <PhaseRow
             key={item.row.key}
             item={item}
-            position={position}
+            position={run.firstStep + position}
             onExpandSteps={steps.onExpandSteps}
           />
         ))}

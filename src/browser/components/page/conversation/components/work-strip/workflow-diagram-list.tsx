@@ -14,6 +14,7 @@ import { StatusDot } from "../../../../ui/status-dot/status-dot.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { WorkflowDiagramBoxState } from "../../domain/workflow-box-state.ts"
+import { type DiagramScope, MAIN_DIAGRAM_SCOPE } from "../../stores/work-strip-step-list.ts"
 import type {
   WorkStripMainBox,
   WorkStripMainBoxes,
@@ -82,103 +83,24 @@ const ARROW_MARKER = {
 } as const satisfies Record<WorkflowDiagramArrowKind, "back" | "live" | "quiet">
 
 /** ワークフロースクリプトの図を新しい順に並べる。無ければ何も出さない。 */
-export function WorkflowDiagrams(props: { readonly steps: WorkStripSteps }): ReactElement {
+export function WorkflowDiagrams(props: {
+  readonly workflows: readonly WorkStripWorkflow[]
+  readonly steps: WorkStripSteps
+}): ReactElement {
   const { steps } = props
   return (
     <>
-      {steps.workflows.map((workflow) => (
+      {props.workflows.map((workflow) => (
         <WorkflowItem key={workflow.taskId} workflow={workflow} steps={steps} />
       ))}
     </>
   )
 }
 
-function WorkflowItem(props: {
-  readonly workflow: WorkStripWorkflow
-  readonly steps: WorkStripSteps
+/** 状態ごとのエージェントの数の札。 */
+export function CountBadges(props: {
+  readonly counts: readonly WorkflowAgentCount[]
 }): ReactElement {
-  const { workflow, steps } = props
-  const { view } = workflow
-  if (view.kind === "folded") {
-    const label = [workflow.name, `エージェント ${String(view.agentCount)} 件`, view.duration]
-      .filter((part) => part !== "")
-      .join("、")
-    return (
-      <div className={styles["workflow-diagram-folded"]}>
-        <ClickableCard
-          label={label}
-          tone="plain"
-          onClick={() => {
-            steps.onOpenRun(workflow.taskId)
-          }}
-          className=""
-        >
-          <span className={styles["workflow-diagram-row"]}>
-            <Text
-              element="span"
-              size="secondary"
-              tone="ink"
-              weight="semibold"
-              className={styles["workflow-diagram-name"]}
-            >
-              {workflow.name}
-            </Text>
-            <Text element="span" size="label" tone="ink-quiet" weight="normal" className="">
-              エージェント {String(view.agentCount)} 件
-            </Text>
-            {view.duration !== "" && (
-              <Text
-                element="span"
-                size="label"
-                tone="ink-quiet"
-                weight="normal"
-                className={styles["workflow-diagram-time"]}
-              >
-                {view.duration}
-              </Text>
-            )}
-          </span>
-        </ClickableCard>
-      </div>
-    )
-  }
-  return (
-    <section aria-label={`${workflow.name} の図`} className={styles["workflow-diagram"]}>
-      <p className={styles["workflow-diagram-head"]}>
-        <Text
-          element="span"
-          size="secondary"
-          tone="ink"
-          weight="semibold"
-          className={styles["workflow-diagram-name"]}
-        >
-          {workflow.name}
-        </Text>
-        <CountBadges counts={workflow.counts} />
-      </p>
-      <DiagramStage
-        taskId={workflow.taskId}
-        diagram={view.diagram}
-        mainBoxes={view.mainBoxes}
-        columnDurations={view.columnDurations}
-        finished={view.finished}
-        {...(view.planCurrentKey === undefined ? {} : { planCurrentKey: view.planCurrentKey })}
-        selected={view.hand?.chosen === true ? view.hand.owner : undefined}
-        steps={steps}
-      />
-      {view.hand !== undefined && (
-        <WorkflowAgentHandBody key={handKeyOf(view.hand.owner)} hand={view.hand} />
-      )}
-    </section>
-  )
-}
-
-/** 手元の鍵。選んだ箱が替わると手元の開いた状態を畳み直す。 */
-function handKeyOf(owner: WorkflowHandOwner): string {
-  return owner.kind === "agent" ? `agent-${String(owner.index)}` : "prelude"
-}
-
-function CountBadges(props: { readonly counts: readonly WorkflowAgentCount[] }): ReactElement {
   return (
     <span className={styles["workflow-diagram-counts"]}>
       {props.counts.map((count) => (
@@ -190,8 +112,10 @@ function CountBadges(props: { readonly counts: readonly WorkflowAgentCount[] }):
   )
 }
 
-function DiagramStage(props: {
+/** 図の器。列・箱・矢印を置く。`scope` は畳みの開閉を覚える図の単位。 */
+export function DiagramStage(props: {
   readonly taskId: TaskId
+  readonly scope: DiagramScope
   readonly diagram: WorkflowDiagram
   readonly mainBoxes: WorkStripMainBoxes
   readonly columnDurations: ReadonlyMap<string, string>
@@ -200,7 +124,7 @@ function DiagramStage(props: {
   readonly selected?: WorkflowHandOwner
   readonly steps: WorkStripSteps
 }): ReactElement {
-  const { diagram, steps, taskId } = props
+  const { diagram, steps, taskId, scope } = props
   const { ref, paths } = useWorkflowArrowPaths(diagram)
   const markerId = useId()
   const hasStart = hasStartPoint(diagram)
@@ -280,7 +204,9 @@ function DiagramStage(props: {
             <ClickableCard
               label={`済んだ ${String(diagram.foldedPhases.count)} フェーズ`}
               tone="plain"
-              onClick={steps.onUnfoldPhases}
+              onClick={() => {
+                steps.onUnfoldPhases(scope)
+              }}
               className=""
             >
               <Text element="span" size="label" tone="ink-quiet" weight="normal" className="">
@@ -300,7 +226,9 @@ function DiagramStage(props: {
             ariaLabel={`済んだ ${String(diagram.refoldable.count)} フェーズを畳む`}
             disclosure={{ kind: "none" }}
             className=""
-            onClick={steps.onFoldPhases}
+            onClick={() => {
+              steps.onFoldPhases(scope)
+            }}
           >
             <ChevronLeftIcon />
             畳む
@@ -311,6 +239,7 @@ function DiagramStage(props: {
         <Column
           key={stageColumn.column.key}
           taskId={taskId}
+          scope={scope}
           stageColumn={stageColumn}
           columnDurations={props.columnDurations}
           finished={props.finished}
@@ -340,15 +269,102 @@ function DiagramStage(props: {
   )
 }
 
+function WorkflowItem(props: {
+  readonly workflow: WorkStripWorkflow
+  readonly steps: WorkStripSteps
+}): ReactElement {
+  const { workflow, steps } = props
+  const { view } = workflow
+  if (view.kind === "folded") {
+    const label = [workflow.name, `エージェント ${String(view.agentCount)} 件`, view.duration]
+      .filter((part) => part !== "")
+      .join("、")
+    return (
+      <div className={styles["workflow-diagram-folded"]}>
+        <ClickableCard
+          label={label}
+          tone="plain"
+          onClick={() => {
+            steps.onOpenRun(workflow.taskId)
+          }}
+          className=""
+        >
+          <span className={styles["workflow-diagram-row"]}>
+            <Text
+              element="span"
+              size="secondary"
+              tone="ink"
+              weight="semibold"
+              className={styles["workflow-diagram-name"]}
+            >
+              {workflow.name}
+            </Text>
+            <Text element="span" size="label" tone="ink-quiet" weight="normal" className="">
+              エージェント {String(view.agentCount)} 件
+            </Text>
+            {view.duration !== "" && (
+              <Text
+                element="span"
+                size="label"
+                tone="ink-quiet"
+                weight="normal"
+                className={styles["workflow-diagram-time"]}
+              >
+                {view.duration}
+              </Text>
+            )}
+          </span>
+        </ClickableCard>
+      </div>
+    )
+  }
+  return (
+    <section aria-label={`${workflow.name} の図`} className={styles["workflow-diagram"]}>
+      <p className={styles["workflow-diagram-head"]}>
+        <Text
+          element="span"
+          size="secondary"
+          tone="ink"
+          weight="semibold"
+          className={styles["workflow-diagram-name"]}
+        >
+          {workflow.name}
+        </Text>
+        <CountBadges counts={workflow.counts} />
+      </p>
+      <DiagramStage
+        taskId={workflow.taskId}
+        scope={MAIN_DIAGRAM_SCOPE}
+        diagram={view.diagram}
+        mainBoxes={view.mainBoxes}
+        columnDurations={view.columnDurations}
+        finished={view.finished}
+        {...(view.planCurrentKey === undefined ? {} : { planCurrentKey: view.planCurrentKey })}
+        selected={view.hand?.chosen === true ? view.hand.owner : undefined}
+        steps={steps}
+      />
+      {view.hand !== undefined && (
+        <WorkflowAgentHandBody key={handKeyOf(view.hand.owner)} hand={view.hand} />
+      )}
+    </section>
+  )
+}
+
+/** 手元の鍵。選んだ箱が替わると手元の開いた状態を畳み直す。 */
+function handKeyOf(owner: WorkflowHandOwner): string {
+  return owner.kind === "agent" ? `agent-${String(owner.index)}` : "prelude"
+}
+
 function Column(props: {
   readonly taskId: TaskId
+  readonly scope: DiagramScope
   readonly stageColumn: StageColumn<WorkStripMainBox>
   readonly columnDurations: ReadonlyMap<string, string>
   readonly finished: boolean
   readonly planCurrentKey?: string
   readonly steps: WorkStripSteps
 }): ReactElement {
-  const { stageColumn, steps, taskId } = props
+  const { stageColumn, steps, taskId, scope } = props
   const { column, keys } = stageColumn
   const upcomingEnd = workflowDiagramEndKeyOf({ kind: "upcoming", column: column.key })
   return (
@@ -434,7 +450,7 @@ function Column(props: {
                   label={`ほか ${String(column.others.count)} 件`}
                   tone="plain"
                   onClick={() => {
-                    steps.onUnfoldColumn(column.key)
+                    steps.onUnfoldColumn(scope, column.key)
                   }}
                   className=""
                 >

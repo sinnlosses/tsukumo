@@ -1,7 +1,7 @@
 // 開いた依頼の手順の一覧の、フェーズの行。ワークプランの全フェーズを上から1行ずつにし、そのフェーズで始まった手順の群を行の下に付ける。
 
 import type { MeasuredTime } from "../../../../../../../shared/utils/elapsed-time.ts"
-import { formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
+import { phaseDurationTextOf } from "../../../../../../domain/phase-duration-text.ts"
 import type { CurrentWorkStepGroup } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import type { WorkStripSegment } from "../../../domain/work-segment.ts"
@@ -84,7 +84,7 @@ export function stepsPhaseRowsOf(
         skipped: phase.skipped,
         spanName: position === 0 ? slot.spanName : "",
         parallelLabel: position === 0 ? slot.parallelLabel : "",
-        duration: durationTextOf(phase),
+        duration: phaseDurationTextOf(phase),
         measured: phase.duration,
         summary: phase.state === "done" ? phase.summary : "",
         groups: bare,
@@ -121,11 +121,3 @@ export function phaseRowSlotOf(
 }
 
 const NO_HEADING = { kind: "none" } as const satisfies CurrentWorkStepGroup["heading"]
-
-function durationTextOf(phase: StepsPhaseSource): string {
-  if (phase.skipped || phase.state === "upcoming" || phase.duration.kind !== "known") {
-    return ""
-  }
-  const text = formatMeasured(phase.duration)
-  return phase.state === "done" ? text : `${text}〜`
-}
