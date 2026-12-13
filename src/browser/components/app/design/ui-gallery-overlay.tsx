@@ -1,4 +1,4 @@
-// 見本帳の `ui/` の節のうち、重なる面の部品（Dialog・BoardDialog・ConfirmDialog・BottomSheet・CommandPalette・Menu・Popover・ImageZoom）。開くボタンを置き、押すと出る。
+// 見本帳の `ui/` の節のうち、重なる面の部品（Dialog・BoardDialog・ConfirmDialog・BottomSheet・CommandPalette・Menu・OptionMenu・Popover・ImageZoom）。開くボタンを置き、押すと出る。
 
 import { useRef, useState, type ReactElement } from "react"
 
@@ -15,7 +15,9 @@ import { Dialog } from "../../ui/dialog/dialog.tsx"
 import { ImageZoom } from "../../ui/image-zoom/image-zoom.tsx"
 import { KeyHint } from "../../ui/key-hint/key-hint.tsx"
 import { Menu, type MenuItem } from "../../ui/menu/menu.tsx"
+import { OptionMenu } from "../../ui/option-menu/option-menu.tsx"
 import { Popover } from "../../ui/popover/popover.tsx"
+import { StatusDot } from "../../ui/status-dot/status-dot.tsx"
 import { Text } from "../../ui/text/text.tsx"
 import { Tooltip } from "../../ui/tooltip/tooltip.tsx"
 import styles from "./design.module.css"
@@ -155,6 +157,10 @@ export function OverlayGroups(): ReactElement {
         <Menu triggerLabel="見本のメニュー" disabled={false} items={MENU_ITEMS} className="" />
         <Menu triggerLabel="押せないメニュー" disabled={true} items={MENU_ITEMS} className="" />
       </Group>
+      <Group title="OptionMenu（1つを選ぶ一覧。開くと出る）" parts={["option-menu"]}>
+        <OptionMenuSample presentation="popover" />
+        <OptionMenuSample presentation="bottom-sheet" />
+      </Group>
       <Group title="Popover（口の下に重なって出る）" parts={["popover"]}>
         <PopoverSample />
       </Group>
@@ -232,6 +238,35 @@ function BoardDialogSample(): ReactElement {
         </ActionBand>
       </BoardDialog>
     </>
+  )
+}
+
+const OPTION_MENU_OPTIONS = [
+  { key: "a", label: "選択肢その1", description: "2行目の説明", tone: "accent" },
+  { key: "b", label: "選択肢その2", description: "", tone: "ok" },
+] as const
+
+function OptionMenuSample(props: {
+  readonly presentation: "popover" | "bottom-sheet"
+}): ReactElement {
+  const [selectedKey, setSelectedKey] = useState<string>(OPTION_MENU_OPTIONS[0].key)
+  const label = props.presentation === "popover" ? "重なる一覧" : "下から上がる板"
+  return (
+    <OptionMenu
+      label={`見本の${label}`}
+      triggerLabel={`見本の${label}（いま ${selectedKey}）`}
+      trigger={`${label}: ${selectedKey}`}
+      presentation={props.presentation}
+      items={OPTION_MENU_OPTIONS.map((option) => ({
+        key: option.key,
+        mark: <StatusDot tone={option.tone} label={option.label} />,
+        label: option.label,
+        description: option.description,
+        selected: option.key === selectedKey,
+        onSelect: () => setSelectedKey(option.key),
+      }))}
+      className=""
+    />
   )
 }
 
