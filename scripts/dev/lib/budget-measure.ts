@@ -5,12 +5,12 @@ import { join } from "node:path"
 
 import { z } from "zod"
 
+import { SUBMODULE_PREFIX } from "../../../test/document/vocabulary-count.ts"
 import { mcpRequest } from "../../../test/fixture/mcp-server.ts"
 import { workServer } from "../../../test/fixture/sdk-tool.ts"
 import { queryGit } from "../../shared/git-query.ts"
 import {
   AGENTS_MD_LIMIT,
-  IMPLEMENTER_BRIEF_LIMIT,
   REPORT_INPUT_SCHEMA_MAX_CHARS,
   RULES_TOTAL_LIMIT,
   SYSTEM_PROMPT_TEXTS,
@@ -19,6 +19,7 @@ import {
 } from "./addition-budget.ts"
 import type { BudgetMeasurement } from "./budget-review.ts"
 import { countTokens, splitStepsFor } from "./token-limit.ts"
+import { upstreamBudgetMeasurements } from "./upstream-text-limit.ts"
 
 const BUDGET_FILE = "`scripts/dev/lib/addition-budget.ts` の"
 
@@ -50,12 +51,7 @@ export async function measureBudgets(root: string): Promise<readonly BudgetMeasu
     ),
     chars("AGENTS.md", [text("AGENTS.md")], AGENTS_MD_LIMIT, "AGENTS_MD_LIMIT"),
     chars(".claude/rules の合計", rules, RULES_TOTAL_LIMIT, "RULES_TOTAL_LIMIT"),
-    chars(
-      "implementer-brief.md",
-      [text("vendor/tsukumo-plugins/workflow-briefs/implementer-brief.md")],
-      IMPLEMENTER_BRIEF_LIMIT,
-      "IMPLEMENTER_BRIEF_LIMIT",
-    ),
+    ...upstreamBudgetMeasurements(join(root, SUBMODULE_PREFIX)),
     chars(
       "task-writing.md",
       [text("docs/workflow/task-writing.md")],

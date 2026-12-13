@@ -2,9 +2,9 @@
 
 入口は `docs/workflow.md`（このリポジトリでのタスク運用の上乗せ）。
 
-責務: 作業ツリーの並行、タスクに紐付かない作業のマージ、実機の Claude Code を動かす計測の作法を持つ。
-読む時: 作業ツリーを並行させる、`main` へ送る、実機の CLI を動かして計測するとき。
-直す時: 並行・マージ・計測のこのリポジトリ固有の作法を変えたとき。
+責務: 作業ツリーの並行、タスクに紐付かない作業のマージ、上流の文面の上限の検査、実機の Claude Code を動かす計測の作法を持つ。
+読む時: 作業ツリーを並行させる、`main` へ送る、submodule の版を上げる、実機の CLI を動かして計測するとき。
+直す時: 並行・マージ・上流の文面の検査・計測のこのリポジトリ固有の作法を変えたとき。
 
 ## 作業ツリーを並行させるとき
 
@@ -122,6 +122,10 @@ Claude Code の hook は `tw finish` や `tw ship` が子プロセスで打つ `
 - 検査は `mise run setup`（または `node scripts/dev/install-git-hook.ts`）が共有の `.git/hooks/pre-commit` に置く。
   別の中身の `pre-commit` が既にあれば上書きしない。共有の `.git/hooks` はリポジトリの外にあるので、
   置くのは各自が本体の作業ツリーで 1 回打つ
+
+## 上流の文面の上限を取り込む前に検査する
+
+上流（`vendor/tsukumo-plugins`）の文面に tsukumo が課す語彙と字数の上限の検査 `node scripts/dev/upstream-text-limit.ts [<上流の根>]` は、上流の `./check.sh` が git config の `check.downstream` に登録したコマンドとして毎回実行し、submodule の版を上げるときは `tw verify` の前にも実行する。
 
 ## 実機の Claude Code を動かす計測のとき
 

@@ -4,6 +4,8 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
+import { countBy, entries } from "remeda"
+
 import {
   type AstNode,
   arrayField,
@@ -11,7 +13,6 @@ import {
   parseProgram,
   stringField,
 } from "../../scripts/dev/lib/ast-node.ts"
-import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
 import {
   plainWordSpellingsInSpeech,
@@ -25,6 +26,13 @@ export type VocabularyHit = {
   readonly category: VocabularyCategory
   readonly spelling: string
 }
+
+export const SUBMODULE_PREFIX = "vendor/tsukumo-plugins/"
+
+const CATEGORY_LABELS = {
+  rejected: "差し戻しの段階の語",
+  wagoVerb: "和語の動詞",
+} as const satisfies Record<VocabularyCategory, string>
 
 const WAGO_VERBS = PLAIN_WORDS.flatMap((word) =>
   word.kind === "wago-verb" && word.match === "stem" ? [word] : [],
@@ -67,9 +75,33 @@ export function stringLiteralTextsOf(source: string): readonly string[] {
   return textsIn(program).filter((text) => text !== "")
 }
 
+/** `relPath` は `root` からの相対で、文面にもそのまま出る。 */
+export function vocabularyOverLimitMessages(
+  root: string,
+  relPath: string,
+  limit: Readonly<Record<VocabularyCategory, number>>,
+): readonly string[] {
+  const hits = vocabularyHitsOfFile(root, relPath)
+  const origin = relPath.startsWith(SUBMODULE_PREFIX)
+    ? "。submodule（vendor/tsukumo-plugins）の版で、tsukumo の側では書き換えられない"
+    : ""
+  return entries(CATEGORY_LABELS).flatMap(([category, label]) => {
+    const found = hits.filter((hit) => hit.category === category)
+    if (found.length <= limit[category]) {
+      return []
+    }
+    const bySpelling = entries(countBy(found, (hit) => hit.spelling))
+      .map(([spelling, count]) => `${spelling}×${count}`)
+      .join(" ")
+    return [
+      `${relPath}: ${label}が ${found.length}件（${bySpelling}）で、上限 ${limit[category]}件を超えた${origin}`,
+    ]
+  })
+}
+
 /** `.md` は全文を、それ以外は `stringLiteralTextsOf` の断片を、断片どうしを連結せずに数える。 */
-export function vocabularyHitsOfFile(relPath: string): readonly VocabularyHit[] {
-  const content = readFileSync(join(REPOSITORY_ROOT, relPath), "utf8")
+function vocabularyHitsOfFile(root: string, relPath: string): readonly VocabularyHit[] {
+  const content = readFileSync(join(root, relPath), "utf8")
   const texts = relPath.endsWith(".md") ? [content] : stringLiteralTextsOf(content)
   return texts.flatMap(vocabularyHitsIn)
 }
