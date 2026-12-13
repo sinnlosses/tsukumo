@@ -14,6 +14,8 @@ export const REPORT_PROCEDURE_REJECTIONS = [
   "missing-work-plan-closing",
   "unfinished-phases",
   "finished-but-stopped",
+  "lane-running",
+  "finished-with-stopped-lane",
   "finished-with-ng",
   "background-running",
   "unrun-check-command",
@@ -62,6 +64,25 @@ export const REPORT_FINISHED_BUT_STOPPED_REJECTION_TEXT =
   "全部終えたなら最後のフェーズまで進めて `finished` にし、途中で停止したなら outcome を `stopped` か `awaiting-answer` にして呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
+
+/** 走っているレーンがあるあいだの `report` を差し戻すときの戻り値。走っているレーンのタスクの ID を添える。 */
+export function reportLaneRunningRejectionText(taskIds: readonly string[]): string {
+  return (
+    `レーン ${taskIds.join("・")} のワークフロースクリプトがまだ走っている。` +
+    "完了の知らせが届くまで `report` を呼ばず、知らせの届いたターンで `work_plan` を進めてから呼び直すこと。" +
+    "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
+  )
+}
+
+/** `workPlanClosing` が `finished` なのに停止したレーンがある `report` を差し戻すときの戻り値。停止したレーンのタスクの ID を添える。 */
+export function reportFinishedWithStoppedLaneRejectionText(taskIds: readonly string[]): string {
+  return (
+    `workPlanClosing が \`finished\` なのに、レーン ${taskIds.join("・")} は最後のフェーズの手前で停止している。` +
+    "1つでも停止したレーンがあるなら、workPlanClosing を `stopped` にして呼び直すこと。" +
+    REPORT_CHANGED_FIELDS_ONLY_TEXT +
+    "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
+  )
+}
 
 /** `task.outcome` が `finished` なのに `checks` に `ng` の行がある `report` を差し戻すときの戻り値。`checks` の中身も写さない。 */
 export const REPORT_FINISHED_WITH_NG_REJECTION_TEXT =

@@ -35,6 +35,7 @@ export function preTable(
   return preToolUseHooks({
     gateRaised: () => false,
     bandPosition: () => "",
+    gateLaneTaskIds: () => [],
     externalToolMark: createExternalToolMark(),
     rewriteBash: () => Promise.resolve(undefined),
     hookClock: createToolHookClock(() => 0),
@@ -46,6 +47,7 @@ export function preTable(
       return { kind: "main", phaseIds: plan.kind === "planned" ? plan.phaseIds : [] }
     },
     holdLaunch: () => {},
+    runningLaneTaskIds: () => [],
     reviewByGrant: () => "pass",
     ...setup,
   })

@@ -179,7 +179,7 @@ laneOfRun(lanes, run): LaneWorkPlan | undefined
 
 - レーンの手順は、`/next-task` の手順書と `tw plan-phases` の出力に配置する
 - ツールの説明（`SYSTEM_PROMPT_TOTAL_LIMIT` の対象外）は、`phase_result` の `step` と `work_plan` の `phases` の説明に、それぞれ 80 字以内を足す
-- 差し戻しの文は3本（isolated の起動の照合・`phase_result` の打ち直し・走っているレーンがあるときの `report`）。返却の注記の行と進みの差し込みの行には、タスク ID を添える
+- 差し戻しの文は4本（isolated の起動の照合・`phase_result` の打ち直し・走っているレーンがあるときの `report`・止めたレーンがあるのに `finished` で閉じた `report`）。4本目は論点 6 の閉じ方を守る検査で、実装で数に加えた。返却の注記の行と進みの差し込みの行には、タスク ID を添える
 - 常設の規約は既に `SYSTEM_PROMPT_TOTAL_LIMIT` を超えており、縮める作業はこの ADR の外で扱う
 
 ## 採らなかった案

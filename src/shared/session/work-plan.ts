@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import { WORK_PLAN_CLOSINGS } from "../report/a2ui-report-catalog.ts"
 import { isBlankText } from "../utils/blank-text.ts"
+import type { LaneStatus } from "./lane.ts"
 import {
   hasConsistentPhaseIds,
   phaseElementSchema,
@@ -311,7 +312,15 @@ export function finishedPhaseNames(
 export type WorkPlanStanding =
   | { readonly kind: "none" }
   | { readonly kind: "rejected" }
-  | { readonly kind: "planned"; readonly remaining: number }
+  | {
+      readonly kind: "planned"
+      readonly remaining: number
+      /** レーンがあるときだけ付く、レーンごとのタスクの ID と状態。 */
+      readonly lanes?: readonly LaneStanding[]
+    }
+
+/** レーン1つの立ち位置。`status` は `laneStatusOf` で導く。 */
+export type LaneStanding = { readonly taskId: string; readonly status: LaneStatus }
 
 /** `report` が渡したフェーズの閉じ方。欄の無い `report` と、欄を持たなかったころの記録は `none`。 */
 export type WorkPlanClosing = "none" | (typeof WORK_PLAN_CLOSINGS)[number]

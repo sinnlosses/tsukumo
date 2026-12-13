@@ -43,6 +43,7 @@ const GRANT_REVIEW_MATCHER = matcherExcluding(
 export type PreToolUseHookPorts = {
   readonly gateRaised: () => boolean
   readonly bandPosition: () => string
+  readonly gateLaneTaskIds: CallReview["gateLaneTaskIds"]
   readonly externalToolMark: Pick<ExternalToolMark, "observeTool">
   readonly rewriteBash: (command: string) => Promise<string | undefined>
   readonly planMissing?: () => boolean
@@ -52,6 +53,7 @@ export type PreToolUseHookPorts = {
   readonly workflowAgentPhase: CallReview["workflowAgentPhase"]
   readonly routePhaseResult: CallReview["routePhaseResult"]
   readonly holdLaunch: CallReview["holdLaunch"]
+  readonly runningLaneTaskIds: CallReview["runningLaneTaskIds"]
   readonly reviewByGrant: DenialGrants["review"]
 }
 
@@ -82,6 +84,7 @@ export type PreToolUseHookPorts = {
 export function preToolUseHooks({
   gateRaised,
   bandPosition,
+  gateLaneTaskIds,
   externalToolMark,
   rewriteBash,
   planMissing,
@@ -91,6 +94,7 @@ export function preToolUseHooks({
   workflowAgentPhase,
   routePhaseResult,
   holdLaunch,
+  runningLaneTaskIds,
   reviewByGrant,
 }: PreToolUseHookPorts): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
   return {
@@ -130,7 +134,12 @@ export function preToolUseHooks({
               return {}
             }
             await waitForQueuedMessages()
-            const gated = judgeToolAgainstGate(input.tool_name, inSubagent, bandPosition())
+            const gated = judgeToolAgainstGate(
+              input.tool_name,
+              inSubagent,
+              bandPosition(),
+              gateLaneTaskIds(),
+            )
             return toPreToolUseOutput(
               gated.kind === "deny" && gateRaised() ? gated : { kind: "allow" },
             )
@@ -178,6 +187,7 @@ export function preToolUseHooks({
               input.tool_input,
               inSubagent,
               latestPlan(),
+              runningLaneTaskIds(),
             )
             const toolUseId = parseToolUseId(input.tool_use_id)
             const launch = inSubagent ? undefined : isolatedLaunchOf(input.tool_input)

@@ -6,6 +6,7 @@ import {
   judgeToolAgainstGate,
   judgeWorkflowPhaseIds,
 } from "../../../../src/server/work-plan/core/work-plan-gate.ts"
+import { createWorkPlanReview } from "../../../../src/server/work-plan/core/work-plan-review.ts"
 import type { LatestWorkPlan } from "../../../../src/shared/session/work-plan.ts"
 
 describe("judgeEditAgainstMissingPlan", () => {
@@ -176,5 +177,80 @@ describe("judgeWorkflowPhaseIds", () => {
     expect(judgeWorkflowPhaseIds("Workflow", { args: { taskId: "T" } }, false, plan).kind).toBe(
       "allow",
     )
+  })
+})
+
+describe("judgeWorkflowPhaseIds（isolated の起動）", () => {
+  const mainPlan = (phases: object): LatestWorkPlan => {
+    const review = createWorkPlanReview()
+    review.judge({ phases, current: 0 })
+    return review.latestPlan()
+  }
+  const groupMain = mainPlan([
+    [
+      { id: "T-a", name: "架空のタスクA" },
+      { id: "T-b", name: "架空のタスクB" },
+    ],
+  ])
+  const launchArgs = {
+    isolated: true,
+    taskId: "T-a",
+    phaseIds: ["impl-1"],
+    workPlan: { phases: [{ id: "impl-1", name: "架空の実装" }], current: 0 },
+  }
+  const judge = (args: object, main = groupMain, running: readonly string[] = []) =>
+    judgeWorkflowPhaseIds("Workflow", { args }, false, main, running)
+
+  it("4条件を満たす起動は通す", () => {
+    expect(judge(launchArgs).kind).toBe("allow")
+  })
+
+  it.each([
+    ["並列のフェーズに taskId が無い", { ...launchArgs, taskId: "T-z" }, groupMain, []],
+    [
+      "taskId のフェーズが並列でない",
+      launchArgs,
+      mainPlan([{ id: "T-a", name: "架空のタスクA" }]),
+      [],
+    ],
+    ["ワークプランが無い", launchArgs, createWorkPlanReview().latestPlan(), []],
+    [
+      "phaseIds に impl- の id が無い",
+      {
+        ...launchArgs,
+        phaseIds: ["accept"],
+        workPlan: { phases: [{ id: "accept", name: "架空の受け入れ" }], current: 0 },
+      },
+      groupMain,
+      [],
+    ],
+    ["同じタスクのレーンが走っている", launchArgs, groupMain, ["T-a"]],
+    ["workPlan が検査を通らない", { ...launchArgs, workPlan: {} }, groupMain, []],
+    [
+      "workPlan の並びが phaseIds と違う",
+      { ...launchArgs, phaseIds: ["impl-1", "impl-2"] },
+      groupMain,
+      [],
+    ],
+  ] as const)(
+    "%s起動は、tw plan-phases の JSON を指定し直すよう案内して拒む",
+    (_name, args, main, running) => {
+      const verdict = judge(args, main, running)
+
+      expect(verdict.kind).toBe("deny")
+      if (verdict.kind === "deny") {
+        expect(verdict.reason).toContain("tw plan-phases")
+        expect(verdict.reason).toContain("workPlan")
+        expect(verdict.reason).toContain("phaseIds")
+      }
+    },
+  )
+
+  it("isolated でない起動とサブエージェントの中の起動は、今の照合のまま", () => {
+    expect(judge({ taskId: "T-a", phaseIds: ["impl-1"] }).kind).toBe("allow")
+    expect(
+      judgeWorkflowPhaseIds("Workflow", { args: { ...launchArgs, taskId: "T-z" } }, true, groupMain)
+        .kind,
+    ).toBe("allow")
   })
 })

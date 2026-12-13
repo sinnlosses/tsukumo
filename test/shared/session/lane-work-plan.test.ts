@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest"
 
-import { laneOfRun, nextLaneWorkPlans } from "../../../src/shared/session/lane-work-plan.ts"
+import {
+  laneOfRun,
+  laneStatusOf,
+  type LaneWorkPlan,
+  nextLaneWorkPlans,
+} from "../../../src/shared/session/lane-work-plan.ts"
 import type { Lane } from "../../../src/shared/session/lane.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import type { SessionState } from "../../../src/shared/session/session-state.ts"
 import { currentWorkPlan } from "../../../src/shared/session/work-plan-fold.ts"
+import { type LatestWorkPlan, parseWorkPlan } from "../../../src/shared/session/work-plan.ts"
 import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"
@@ -94,6 +100,82 @@ describe("レーンのワークプラン（記録）", () => {
     )
 
     expect(laneRecordsOf(state)).toEqual(["T-a:1"])
+  })
+})
+
+describe("laneStatusOf", () => {
+  const lanePlanAt = (steps: readonly string[]): LaneWorkPlan => {
+    const lanes = steps.reduce(
+      (current, step) =>
+        nextLaneWorkPlans(current, {
+          kind: "lane-returned",
+          lane: LANE_A,
+          handback: {
+            kind: "phase-done",
+            position: { kind: "step", step },
+            summary: "架空のまとめ。",
+          },
+        }),
+      nextLaneWorkPlans([], { kind: "lane-started", lane: LANE_A, plan: LANE_PLAN }),
+    )
+    const [entry] = lanes
+    if (entry === undefined) {
+      throw new Error("レーンが無い")
+    }
+    return entry
+  }
+  const groupMain = (finishedInGroup: readonly string[]): LatestWorkPlan => {
+    const plan = parseWorkPlan({
+      phases: [
+        [
+          { id: "T-a", name: "架空のタスクA" },
+          { id: "T-b", name: "架空のタスクB" },
+        ],
+      ],
+      current: 0,
+      finishedInGroup,
+    })
+    return plan === undefined ? { kind: "none" } : { kind: "planned", ...plan }
+  }
+
+  it("実行の終わりの通知が未着なら running", () => {
+    expect(laneStatusOf(lanePlanAt([]), false, groupMain([]))).toBe("running")
+  })
+
+  it("終わっていて送り出しにいて、メインの並列のフェーズが未完なら awaiting-merge", () => {
+    expect(laneStatusOf(lanePlanAt(["plan", "impl-1", "accept"]), true, groupMain([]))).toBe(
+      "awaiting-merge",
+    )
+  })
+
+  it("同じ位置でメインの並列のフェーズが finishedInGroup に入っていれば merged", () => {
+    expect(
+      laneStatusOf(lanePlanAt(["plan", "impl-1", "accept"]), true, groupMain(["架空のタスクA"])),
+    ).toBe("merged")
+  })
+
+  it("メインの並列のフェーズが report で閉じて済んでいれば merged", () => {
+    const closed = parseWorkPlan({
+      phases: [
+        [
+          { id: "T-a", name: "架空のタスクA" },
+          { id: "T-b", name: "架空のタスクB" },
+        ],
+      ],
+      current: 1,
+    })
+    expect(closed).toBeDefined()
+    expect(
+      laneStatusOf(
+        lanePlanAt(["plan", "impl-1", "accept"]),
+        true,
+        closed === undefined ? { kind: "none" } : { kind: "planned", ...closed },
+      ),
+    ).toBe("merged")
+  })
+
+  it("終わっていて送り出しの手前なら stopped", () => {
+    expect(laneStatusOf(lanePlanAt(["plan"]), true, groupMain([]))).toBe("stopped")
   })
 })
 

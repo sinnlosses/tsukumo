@@ -35,12 +35,26 @@
 - 印と注記の元は、委譲先の `SubagentHandback` の呼び出し（`delegate-handed-back`）と `phase_result` の呼び出し（`phase-result-called`）、ワークフロースクリプトの走り出し（`workflow-started`）と完了の知らせ（`task-notified`）。
   委譲先のメッセージのうち前の2つだけを `WorkPlanReview` に通し、あとの2つはメインの `system` メッセージから作る。
   委譲先が `SubagentHandback` で返すのは、許可モードが `auto` で auto に対応するモデルのときだけで、それ以外の返却（`<task-notification>`）では印も注記も立たない
+- **レーン（isolated で走らせたワークフロースクリプト）の完了の知らせでも同じ印が立つ**（印は会話に1つで、`work_plan` 1回で下りる）。拒むのはメインの道具だけで、レーンの agent（`agent_id` のある呼び出し）は止めない。
+  注記の行と拒否文の末尾には、返却したレーンのタスク ID（`WorkPlanReview.gateLaneTaskIds`）を添える。印が下りる（受け付けた `work_plan`・`request`・`turn-started`）とタスク ID も忘れる
+- ワークフロースクリプトの agent が終わろうとするときの関門（`judgeImplementerStop`）は、写しの実行がレーンならそのレーンのワークプラン（`WorkPlanReview.latestPlan` の `agentId`）で判定する
 - 差し戻しの返却を受けて同じフェーズをやり直させるときは、同じ位置のまま `work_plan` を呼べば下りる
 - 印は組み直しでは戻さない
 - 許可の判定は `PreToolUse` のフック（許可モードによらず毎回呼ばれ、`agent_id` でサブエージェントの中を見分けられる）。疑似セッションは `work_plan` の判定もしないので、委譲ゲートも効かない
 - 判定の実装は `judgeToolAgainstGate`（`src/server/work-plan/core/work-plan-gate.ts`）と `CallReview` の `gateRaised`
 
 画面の側の説明（拒否文の見え方・防げないこと）は `docs/architecture/display/work-plan.md`「委譲ゲート」。
+
+## isolated の起動の照合
+
+メインの `Workflow` の起動で `args.isolated` が true のとき（レーンを1つ走らせる起動）は、`judgeWorkflowPhaseIds` が次の4条件で照らす。`args.isolated` が true でない起動とサブエージェントの中の起動は、`phaseIds` を今のワークプランと照らす今までの判定のまま。
+
+1. メインのワークプランの並列のフェーズに、id が `args.taskId` のフェーズがある
+2. `args.phaseIds` に `impl-` で始まる id がある
+3. 同じタスクのレーンの実行が走っていない（`WorkPlanReview.runningLaneTaskIds`）。走り出しを待つ起動は数えない（ほかのフックに拒まれた起動の預かりが、次の起動を止めないため）
+4. `args.workPlan` が `work_plan` と同じ検査を通り、その id の並びが `args.phaseIds` と一致する
+
+当たらない条件があれば、その条件を言い、`tw plan-phases <タスク ID>` の JSON をそのまま `args.workPlan` に、その `phases` を `args.phaseIds` に指定し直すよう言って拒む。利用者には見えない差し戻し。通した起動だけが `holdLaunch` で預けられる。
 
 ## ワークプラン前の編集の門
 

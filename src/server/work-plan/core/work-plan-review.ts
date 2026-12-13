@@ -8,8 +8,6 @@
 // 委譲先の返却（`delegate-handed-back`）は本文を読まず、委譲ゲートと注記（`phase-result-called` を受けた委譲先かどうかで文が変わる）だけを立て、イベントは捨てる。
 // ワークフロースクリプト（`Workflow`）の完了の知らせ（`workflow-started` で覚えた `taskId` の `task-notified`）も、返却と同じく委譲ゲートと注記を立てて捨てる。
 // 覚えるワークプランは `nextWorkPlan` で畳んだ結果だけで、忘れる区切りも返却と `report` での進め方もここでは決めない。
-// isolated の起動の走り出しは `lane-started` に変え、レーンの実行の写しと `phase_result` はそのレーンのワークプランだけを進める。
-// レーンの返却をメインの返却の数（`returnedCount`）に混ぜると、メインの範囲の確定（`settleDelegatedRange`）がレーンの `count` で狂う。
 //
 // 差し戻したあと同じターンで受け付けた呼び出しが無いことも覚え、`report` の差し戻し（`ReportReview`）が `standing` で読む。
 // ターンの区切りは `session-info`（ターンの頭に毎回届く）と `turn-finished`。
@@ -18,13 +16,6 @@
 // transcript から組み直すときも結果は残っているので、`pass` だけを通せば同じ並びになる。
 
 import type { TaskId } from "../../../shared/session-driver/task-id.ts"
-import type { DelegateReturn } from "../../../shared/session/delegate-return.ts"
-import {
-  laneOfRun,
-  type LaneWorkPlan,
-  nextLaneWorkPlans,
-} from "../../../shared/session/lane-work-plan.ts"
-import type { Lane } from "../../../shared/session/lane.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { ToolUseId } from "../../../shared/session/tool-use-id.ts"
 import {
@@ -51,12 +42,14 @@ import {
   bandPositionText,
   delegatedRangeFromAnswer,
   handbackNoteText,
+  laneFinishedHandbackLine,
   PHASE_RESULT_MISSING_HANDBACK_LINE,
   RESULT_CALLED_HANDBACK_LINE,
   WORKFLOW_FINISHED_HANDBACK_LINE,
 } from "./band-position.ts"
 import type { IsolatedLaunch } from "./lane-launch.ts"
-import { delegateReturnOf, parsePhaseResult, type PhaseResult } from "./phase-result.ts"
+import { createLaneTable, type PhaseResultRoute, type PhaseResultVerdict } from "./lane-table.ts"
+import { delegateReturnOf, parsePhaseResult } from "./phase-result.ts"
 import { skipsPhase, writesReturnedSummary } from "./work-plan-advance-rule.ts"
 
 export type WorkPlanVerdict =
@@ -67,35 +60,6 @@ export type WorkPlanVerdict =
   | { readonly kind: "closed-by-plan" }
   | { readonly kind: "skip-mark-late" }
   | { readonly kind: "skip-mark-dropped" }
-
-/**
- * `phase_result` の判定。`accepted` の `moved` は帯を動かしたか、`handback` は結果を返却の形にしたもの、`plan` は判定のあとのワークプラン。
- * `destination` は判定したワークプランで、`lane` ならそのレーンのワークプラン（`plan` もそのレーンのもの）。
- * 帯を動かさない呼び出しも差し戻さないが、フェーズの id を持つワークプランで順を外れた申告は `out-of-order` で差し戻す。
- * `step` が判定するワークプランの `phaseIds` に無ければ `unknown-step` で差し戻す。
- */
-export type PhaseResultVerdict =
-  | {
-      readonly kind: "accepted"
-      readonly moved: boolean
-      readonly handback: DelegateReturn
-      readonly plan: LatestWorkPlan
-      readonly destination:
-        | { readonly kind: "main" }
-        | { readonly kind: "lane"; readonly lane: Lane }
-    }
-  | { readonly kind: "malformed" }
-  | { readonly kind: "out-of-order" }
-  | { readonly kind: "unknown-step" }
-
-/**
- * `phase_result` の呼び出しの行き先（`WorkPlanReview.routePhaseResult`）。`phaseIds` は `step` を補うときに引く並び。
- * `retry` は、レーンの実行が走っているのに呼んだ agent の実行が写しから分からない呼び出しで、打ち直させる。
- */
-export type PhaseResultRoute =
-  | { readonly kind: "main"; readonly phaseIds: readonly string[] }
-  | { readonly kind: "lane"; readonly lane: Lane; readonly phaseIds: readonly string[] }
-  | { readonly kind: "retry" }
 
 export type WorkPlanReview = {
   /** `work_plan` の handler から、届いた引数のままで呼ぶ。 */
@@ -109,6 +73,8 @@ export type WorkPlanReview = {
   readonly judgeResult: (input: unknown, toolUseId?: ToolUseId) => PhaseResultVerdict
   /** `PreToolUse` が通した isolated の `Workflow` の起動を、同じ `toolUseId` の `workflow-started` まで預かる。 */
   readonly holdLaunch: (toolUseId: ToolUseId, launch: IsolatedLaunch) => void
+  /** 実行が走っているレーンのタスクの ID。走り出しを待つ起動は数えない。 */
+  readonly runningLaneTaskIds: () => readonly string[]
   /**
    * `PreToolUse` から、`phase_result` の呼び出しの行き先を解く。呼んだ agent の写しの実行がレーンなら `lane` で、呼び出しの ID をそのレーンへ預ける。
    * 写しに無い agent は、レーンの実行が走っているあいだ agent ごとに1回だけ `retry`。ほかは `main`。
@@ -123,8 +89,13 @@ export type WorkPlanReview = {
   readonly gateRaised: () => boolean
   /** 受け付け済みのワークプランが無いあいだ真。差し戻されただけでは真のまま、`request` で真に戻る。 */
   readonly planMissing: () => boolean
-  /** 受け付け済みのワークプラン（返却やワークフロースクリプトの写しで進めた位置を含む）。無ければ `none`。 */
-  readonly latestPlan: () => LatestWorkPlan
+  /** 返却が届いたレーンのタスクの ID（印が下りるまで）。 */
+  readonly gateLaneTaskIds: () => readonly string[]
+  /**
+   * 受け付け済みのワークプラン（返却やワークフロースクリプトの写しで進めた位置を含む）。無ければ `none`。
+   * `agentId` の写しの実行がレーンなら、そのレーンのワークプラン。
+   */
+  readonly latestPlan: (agentId?: string) => LatestWorkPlan
   /** ワークフロースクリプトの写しで、この agent がいるフェーズの題（フェーズの id）。写しに無ければ undefined。 */
   readonly workflowAgentPhase: (agentId: string) => string | undefined
   /** 受け付け済みのワークプランの委譲先のフェーズの範囲。ワークプランが無ければ `none`。 */
@@ -148,8 +119,6 @@ export type WorkPlanReview = {
 
 type WorkPlanCalled = Extract<SessionEvent, { readonly kind: "work-plan-called" }>
 
-type LaneStarted = Extract<SessionEvent, { readonly kind: "lane-started" }>
-
 const MAIN_DESTINATION = { kind: "main" } as const
 
 /** {@link WorkPlanReview} を1つ作る。セッション1つに1つ。 */
@@ -162,6 +131,8 @@ export function createWorkPlanReview(): WorkPlanReview {
   // 直近の受け付けで `returnedCount` から確定した範囲。`judge` を通らない組み直しでは立たない。
   let confirmedRange: DelegatedRange | undefined = undefined
   let gateRaised = false
+  // 印を立てたレーンの返却のタスクの ID（印が下りるまで）。
+  let gateLaneTaskIds: readonly string[] = []
   // 直近の受け付けのあとに、まとめ（`summary`）つきの `phase_result` が帯を動かしたか。
   let summaryReturned = false
   let handbackLines: readonly string[] = []
@@ -172,11 +143,7 @@ export function createWorkPlanReview(): WorkPlanReview {
   let workflowTasks: ReadonlySet<TaskId> = new Set()
   // ワークフロースクリプトの写しで見えた agent の id と、その実行・いるフェーズの題。
   const workflowAgents = new Map<string, { readonly run: TaskId; readonly phaseTitle: string }>()
-  // 走り出しを待つ isolated の起動、走り出したレーン、`routePhaseResult` がレーンへ預けた `phase_result` の呼び出し、打ち直させた agent。
-  let launches: ReadonlyMap<ToolUseId, IsolatedLaunch> = new Map()
-  let lanes: readonly LaneWorkPlan[] = []
-  let laneCalls: ReadonlyMap<ToolUseId, Lane> = new Map()
-  let retriedAgents: ReadonlySet<string> = new Set()
+  const laneTable = createLaneTable()
 
   /** `plan` の飛ばしたフェーズに、`phase_result` で付いた印のうち `plan` で済んでいるフェーズを足す。 */
   const withResultMarks = (plan: WorkPlan): WorkPlan => {
@@ -248,6 +215,7 @@ export function createWorkPlanReview(): WorkPlanReview {
     confirmedRange = plan.delegatedRange
     accepted = nextWorkPlan(accepted, { kind: "work-plan", ...withResultMarks(plan) })
     gateRaised = false
+    gateLaneTaskIds = []
     summaryReturned = false
     handbackLines = []
     return { kind: "accepted", plan }
@@ -258,43 +226,19 @@ export function createWorkPlanReview(): WorkPlanReview {
     return verdict
   }
 
-  /** レーンへ預けた `phase_result` を、そのレーンのワークプランで判定する。 */
-  const judgeLaneResult = (
-    { lane, plan }: LaneWorkPlan,
-    result: PhaseResult,
-  ): PhaseResultVerdict => {
-    const { position } = result
-    if (position.kind === "step" && !plan.phaseIds.includes(position.step)) {
-      return { kind: "unknown-step" }
-    }
-    const handback = delegateReturnOf(result)
-    if (isOutOfOrderReturn(plan, handback)) {
-      return { kind: "out-of-order" }
-    }
-    const destination = { kind: "lane", lane } as const
-    if (phaseFinishedByReturn(plan, handback).kind !== "finished") {
-      return { kind: "accepted", moved: false, handback, plan, destination }
-    }
-    lanes = nextLaneWorkPlans(lanes, { kind: "lane-returned", lane, handback })
-    const advanced = nextWorkPlan(plan, { kind: "delegate-returned", handback })
-    return { kind: "accepted", moved: true, handback, plan: advanced, destination }
-  }
-
   return {
     judge: (input) => {
       const call = parseWorkPlanCall(input)
       return settle(call === undefined ? { kind: "malformed" } : judgeWellFormed(call))
     },
     judgeResult: (input, toolUseId) => {
-      const laneCall = toolUseId === undefined ? undefined : laneCalls.get(toolUseId)
-      laneCalls = new Map([...laneCalls].filter(([called]) => called !== toolUseId))
       const result = parsePhaseResult(input)
+      const laneVerdict = laneTable.judgeResult(toolUseId, result)
+      if (laneVerdict.kind !== "not-lane") {
+        return laneVerdict
+      }
       if (result === undefined) {
         return { kind: "malformed" }
-      }
-      const lane = laneCall === undefined ? undefined : laneOfRun(lanes, laneCall.run)
-      if (lane !== undefined) {
-        return judgeLaneResult(lane, result)
       }
       const { position } = result
       if (
@@ -335,47 +279,35 @@ export function createWorkPlanReview(): WorkPlanReview {
         destination: MAIN_DESTINATION,
       }
     },
-    holdLaunch: (toolUseId, launch) => {
-      launches = new Map([...launches, [toolUseId, launch]])
-    },
-    routePhaseResult: ({ agentId, toolUseId }) => {
-      const main = {
-        kind: "main",
-        phaseIds: accepted.kind === "planned" ? accepted.phaseIds : [],
-      } as const
-      if (agentId === undefined) {
-        return main
-      }
-      const agent = workflowAgents.get(agentId)
-      if (agent === undefined) {
-        const laneRunning = lanes.some((entry) => workflowTasks.has(entry.lane.run))
-        if (!laneRunning || retriedAgents.has(agentId)) {
-          return main
-        }
-        retriedAgents = new Set([...retriedAgents, agentId])
-        return { kind: "retry" }
-      }
-      const lane = laneOfRun(lanes, agent.run)
-      if (lane === undefined || toolUseId === undefined) {
-        return main
-      }
-      laneCalls = new Map([...laneCalls, [toolUseId, lane.lane]])
-      return { kind: "lane", lane: lane.lane, phaseIds: lane.plan.phaseIds }
-    },
+    holdLaunch: laneTable.holdLaunch,
+    runningLaneTaskIds: () => laneTable.runningTaskIds(workflowTasks),
+    routePhaseResult: (call) =>
+      laneTable.route(call, {
+        agentRun: call.agentId === undefined ? undefined : workflowAgents.get(call.agentId)?.run,
+        runningRuns: workflowTasks,
+        mainPhaseIds: accepted.kind === "planned" ? accepted.phaseIds : [],
+      }),
     standing: () => {
       if (unansweredRejection) {
         return { kind: "rejected" }
       }
-      return accepted.kind === "none"
-        ? { kind: "none" }
-        : {
-            kind: "planned",
-            remaining: phaseCount(accepted.phases) - finishedPhaseCount(accepted),
-          }
+      if (accepted.kind === "none") {
+        return { kind: "none" }
+      }
+      const remaining = phaseCount(accepted.phases) - finishedPhaseCount(accepted)
+      const lanes = laneTable.standings(workflowTasks, accepted)
+      return lanes.length === 0
+        ? { kind: "planned", remaining }
+        : { kind: "planned", remaining, lanes }
     },
     gateRaised: () => gateRaised,
+    gateLaneTaskIds: () => gateLaneTaskIds,
     planMissing: () => accepted.kind === "none",
-    latestPlan: () => accepted,
+    latestPlan: (agentId) => {
+      const run = agentId === undefined ? undefined : workflowAgents.get(agentId)?.run
+      const owner = run === undefined ? undefined : laneTable.ofRun(run)
+      return owner?.kind === "lane" ? owner.plan : accepted
+    },
     workflowAgentPhase: (agentId) => workflowAgents.get(agentId)?.phaseTitle,
     delegatedRange: () =>
       accepted.kind === "planned" ? accepted.delegatedRange : NO_DELEGATED_RANGE,
@@ -412,10 +344,10 @@ export function createWorkPlanReview(): WorkPlanReview {
           hookedAgents(event.progress).forEach((agent) => {
             workflowAgents.set(agent.agentId, { run, phaseTitle: agent.phaseTitle })
           })
-          if (laneOfRun(lanes, run) === undefined) {
-            accepted = nextWorkPlan(accepted, event)
+          if (laneTable.ownsRun(run)) {
+            laneTable.progress(event)
           } else {
-            lanes = nextLaneWorkPlans(lanes, event)
+            accepted = nextWorkPlan(accepted, event)
           }
           return [event]
         }
@@ -439,18 +371,7 @@ export function createWorkPlanReview(): WorkPlanReview {
         }
         case "workflow-started": {
           workflowTasks = new Set([...workflowTasks, event.taskId])
-          const launch = event.toolUseId === undefined ? undefined : launches.get(event.toolUseId)
-          if (launch === undefined) {
-            return []
-          }
-          launches = new Map([...launches].filter(([launched]) => launched !== event.toolUseId))
-          const started: LaneStarted = {
-            kind: "lane-started",
-            lane: { taskId: launch.taskId, run: event.taskId },
-            plan: launch.plan,
-          }
-          lanes = nextLaneWorkPlans(lanes, started)
-          return [started]
+          return laneTable.start(event)
         }
         case "task-notified": {
           if (!workflowTasks.has(event.taskId)) {
@@ -458,20 +379,27 @@ export function createWorkPlanReview(): WorkPlanReview {
           }
           workflowTasks = new Set([...workflowTasks].filter((taskId) => taskId !== event.taskId))
           if (accepted.kind === "planned") {
+            const owner = laneTable.ofRun(event.taskId)
             gateRaised = true
-            handbackLines = [...handbackLines, WORKFLOW_FINISHED_HANDBACK_LINE]
+            if (owner.kind === "lane") {
+              gateLaneTaskIds = [...gateLaneTaskIds, owner.lane.taskId]
+            }
+            handbackLines = [
+              ...handbackLines,
+              owner.kind === "lane"
+                ? laneFinishedHandbackLine(owner.lane.taskId)
+                : WORKFLOW_FINISHED_HANDBACK_LINE,
+            ]
           }
           return []
         }
         case "request":
           accepted = nextWorkPlan(accepted, event)
-          lanes = nextLaneWorkPlans(lanes, event)
-          launches = new Map()
-          laneCalls = new Map()
-          retriedAgents = new Set()
+          laneTable.reset(event)
           workflowTasks = new Set()
           returnedCount = undefined
           gateRaised = false
+          gateLaneTaskIds = []
           summaryReturned = false
           handbackLines = []
           unansweredRejection = false
@@ -481,6 +409,7 @@ export function createWorkPlanReview(): WorkPlanReview {
         case "turn-started":
           returnedCount = undefined
           gateRaised = false
+          gateLaneTaskIds = []
           summaryReturned = false
           handbackLines = []
           unansweredRejection = false

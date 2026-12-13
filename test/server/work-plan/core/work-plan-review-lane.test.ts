@@ -85,6 +85,54 @@ describe("WorkPlanReview のレーン", () => {
     ).toEqual([])
   })
 
+  it("同じタスクのレーンが走っているあいだだけタスクの ID を返し、預かっただけの起動は数えず、完了の知らせのあとは返さない", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    expect(review.runningLaneTaskIds()).toEqual([])
+
+    review.holdLaunch(checkedToolUseId("toolu_held"), { taskId: LANE_A.taskId, plan: LANE_PLAN })
+    expect(review.runningLaneTaskIds()).toEqual([])
+
+    launch(review, "T-b", "wf-b")
+    expect(review.runningLaneTaskIds()).toContain("T-b")
+
+    review.pass({ kind: "task-notified", taskId: checkedTaskId("wf-b") })
+    expect(review.runningLaneTaskIds()).not.toContain("T-b")
+  })
+
+  it("レーンの完了の知らせの注記にはタスクの ID が出て、レーンでないワークフロースクリプトの注記は今の文のまま。印が下りるとタスクの ID も忘れる", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    review.pass({
+      kind: "workflow-started",
+      taskId: checkedTaskId("wf-plain"),
+      toolUseId: checkedToolUseId("toolu_plain"),
+    })
+
+    review.pass({ kind: "task-notified", taskId: checkedTaskId("wf-a") })
+    expect(review.gateLaneTaskIds()).toEqual(["T-a"])
+    expect(review.takeHandbackNote()).toContain("レーン T-a のワークフロースクリプトが完了した")
+
+    review.pass({ kind: "task-notified", taskId: checkedTaskId("wf-plain") })
+    expect(review.gateLaneTaskIds()).toEqual(["T-a"])
+    const plainNote = review.takeHandbackNote()
+    expect(plainNote).toContain("ワークフロースクリプトが完了した。ワークフロースクリプトの中")
+    expect(plainNote).not.toContain("レーン")
+
+    review.judge(LANE_GROUP_MAIN)
+    expect(review.gateLaneTaskIds()).toEqual([])
+  })
+
+  it("レーンの agent の latestPlan はそのレーンのワークプランを返し、写しに無い agent とメインはメインのワークプランを返す", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "impl-1")
+
+    const lanePlan = review.latestPlan("agent-a")
+    expect(lanePlan.kind === "planned" ? lanePlan.phaseIds : []).toEqual(LANE_PLAN.phaseIds)
+    expect(review.latestPlan("agent-unknown")).toEqual(review.latestPlan())
+    expect(review.latestPlan()).not.toEqual(lanePlan)
+  })
+
   it("2つの実行から交互に届く phase_result を、それぞれのレーンのワークプランへ返し、メインのワークプランは動かさない", () => {
     const review = reviewWith(SAME_IDS_MAIN)
     launch(review, "T-a", "wf-a")

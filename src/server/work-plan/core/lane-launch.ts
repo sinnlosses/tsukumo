@@ -13,11 +13,17 @@ export type IsolatedLaunch = { readonly taskId: LaneTaskId; readonly plan: WorkP
  * `args.isolated` が true で、`args.taskId` が空でない文字列、`args.workPlan` が `work_plan` と同じ検査（`parseWorkPlan`）を通るときだけ返す。
  */
 export function isolatedLaunchOf(toolInput: unknown): IsolatedLaunch | undefined {
-  const args = isPlainObject(toolInput) ? toolInput.args : undefined
-  if (!isPlainObject(args) || args.isolated !== true) {
+  const args = isolatedArgsOf(toolInput)
+  if (args === undefined) {
     return undefined
   }
   const taskId = parseLaneTaskId(args.taskId)
   const plan = parseWorkPlan(args.workPlan)
   return taskId === undefined || plan === undefined ? undefined : { taskId, plan }
+}
+
+/** `Workflow` の起動の入力の `args`。`args.isolated` が true でなければ undefined。 */
+export function isolatedArgsOf(toolInput: unknown): Record<string, unknown> | undefined {
+  const args = isPlainObject(toolInput) ? toolInput.args : undefined
+  return isPlainObject(args) && args.isolated === true ? args : undefined
 }

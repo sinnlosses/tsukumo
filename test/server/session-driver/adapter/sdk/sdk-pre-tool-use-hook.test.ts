@@ -285,12 +285,24 @@ describe("preToolUseHooks（レーン）", () => {
     args: {
       isolated: true,
       taskId: "T-a",
+      phaseIds: ["impl-1"],
       workPlan: { phases: [{ id: "impl-1", name: "架空の実装" }], current: 0 },
     },
   }
   const heldBy = async (input: unknown, agentId?: string): Promise<readonly string[]> => {
     const held: string[] = []
+    const review = createWorkPlanReview()
+    review.judge({
+      phases: [
+        [
+          { id: "T-a", name: "架空のタスクA" },
+          { id: "T-b", name: "架空のタスクB" },
+        ],
+      ],
+      current: 0,
+    })
     await runPreToolUse("Workflow", input, agentId, {
+      latestPlan: review.latestPlan,
       holdLaunch: (toolUseId, launch) => {
         held.push(`${toolUseId}:${launch.taskId}`)
       },

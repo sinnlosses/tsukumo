@@ -5,6 +5,7 @@
 // そのあとに新しい要約が届いたか（背景の Bash だけの待ちでは要らない）。
 // これとは別に、`phase_result` が帯を動かしたとき（`delegate-returned` の `phase-done`・`phase-skipped`）は黙りを待たずに差し込む。
 // 預けているあいだに何度進んでも最新の1通だけで、`stopped` は差し込まない。
+// レーンの返却（`lane-returned`）は、レーンごとの最新の1通を預け、1回の差し込みにまとめる（行ごとにタスクの ID を添える）。メインの預かりも同時にあれば同じ1回に含める。
 //
 // 時計もタイマーも持たない。時刻は `observe` と `take` の引数で受け、待つのは呼び手が `due` の時刻まで。
 // メインがターンの途中のあいだは差し込まず、ターンが終わるまで預ける。
@@ -13,7 +14,7 @@
 // 要約は委譲先の会話から作られた字なので、ここから先は差し込む文面にだけ入れる。
 
 import type { TaskId } from "../../../shared/session-driver/task-id.ts"
-import type { PhasePosition } from "../../../shared/session/delegate-return.ts"
+import type { DelegateReturn, PhasePosition } from "../../../shared/session/delegate-return.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import {
   progressNudgeSilenceMs,
@@ -24,16 +25,22 @@ export type ProgressNudgeDue =
   | { readonly kind: "none" }
   | { readonly kind: "at"; readonly at: number }
 
+/** 返却が進めたフェーズ。`phase` は返却が申告したフェーズの言い方で、番号なら `n/m`、フェーズの id ならその id。 */
+type AdvancedPhase = {
+  readonly phase: string
+  readonly summary: string
+  readonly skipped: boolean
+}
+
 export type ProgressNudgeTake =
   | { readonly kind: "none" }
   | { readonly kind: "nudge"; readonly summary: string }
   | { readonly kind: "shell-wait"; readonly count: number }
+  | ({ readonly kind: "phase-advanced" } & AdvancedPhase)
   | {
-      readonly kind: "phase-advanced"
-      /** 返却が申告したフェーズの言い方。番号なら `n/m`、フェーズの id ならその id。 */
-      readonly phase: string
-      readonly summary: string
-      readonly skipped: boolean
+      readonly kind: "lanes-advanced"
+      /** レーンごとの最新の1通。メインの預かりが同時にあれば `taskId` の無い1件で含む。 */
+      readonly advances: readonly (AdvancedPhase & { readonly taskId?: string })[]
     }
 
 export type ProgressNudgeSend = Exclude<ProgressNudgeTake, { readonly kind: "none" }>
@@ -69,7 +76,17 @@ export function createProgressNudge(silence: ProgressNudgeSilence): ProgressNudg
   let latest: LatestSummary = { kind: "none" }
   let inTurn = false
   let phaseAdvanced: PhaseAdvanced = NO_PHASE_ADVANCED
+  // レーンのタスクの ID ごとの、預けている最新の1通。
+  let laneAdvanced: ReadonlyMap<string, PhaseAdvanced> = new Map()
 
+  const advancedTimes = (): readonly number[] =>
+    [phaseAdvanced, ...laneAdvanced.values()].flatMap((advanced) =>
+      advanced.kind === "phase-advanced" ? [advanced.observedAt] : [],
+    )
+  const clearAdvanced = (): void => {
+    phaseAdvanced = NO_PHASE_ADVANCED
+    laneAdvanced = new Map()
+  }
   const waitingOnShellsOnly = (): boolean => shells.size > 0 && delegates.size === 0
   const due = (): ProgressNudgeDue => {
     if (inTurn) {
@@ -79,11 +96,10 @@ export function createProgressNudge(silence: ProgressNudgeSilence): ProgressNudg
       silenceMs !== undefined &&
       ((delegates.size > 0 && latest.kind === "fresh") || waitingOnShellsOnly())
     const silentAt = silentSince + (silenceMs ?? 0)
-    if (phaseAdvanced.kind === "phase-advanced") {
-      return {
-        kind: "at",
-        at: silent ? Math.min(silentAt, phaseAdvanced.observedAt) : phaseAdvanced.observedAt,
-      }
+    const advanced = advancedTimes()
+    if (advanced.length > 0) {
+      const earliest = Math.min(...advanced)
+      return { kind: "at", at: silent ? Math.min(silentAt, earliest) : earliest }
     }
     return silent ? { kind: "at", at: silentAt } : { kind: "none" }
   }
@@ -102,7 +118,7 @@ export function createProgressNudge(silence: ProgressNudgeSilence): ProgressNudg
             latest = { kind: "none" }
           }
           if (event.tasks.length === 0) {
-            phaseAdvanced = NO_PHASE_ADVANCED
+            clearAdvanced()
           }
           delegates = nextDelegates
           shells = nextShells
@@ -114,24 +130,23 @@ export function createProgressNudge(silence: ProgressNudgeSilence): ProgressNudg
           }
           return
         case "delegate-returned": {
-          const handback = event.handback
-          if (handback.kind === "stopped" || handback.position.kind === "unplaced") {
-            return
+          const advanced = advancedBy(event.handback, at)
+          if (advanced.kind === "phase-advanced") {
+            phaseAdvanced = advanced
           }
-          const done = handback.kind === "phase-done"
-          phaseAdvanced = {
-            kind: "phase-advanced",
-            phase: phasePositionText(handback.position),
-            summary: done ? handback.summary : "",
-            skipped: !done,
-            observedAt: at,
+          return
+        }
+        case "lane-returned": {
+          const advanced = advancedBy(event.handback, at)
+          if (advanced.kind === "phase-advanced") {
+            laneAdvanced = new Map([...laneAdvanced, [event.lane.taskId, advanced]])
           }
           return
         }
         case "speech":
           silentSince = at
           latest = { kind: "none" }
-          phaseAdvanced = NO_PHASE_ADVANCED
+          clearAdvanced()
           return
         case "request":
         case "aside":
@@ -147,7 +162,7 @@ export function createProgressNudge(silence: ProgressNudgeSilence): ProgressNudg
           delegates = new Set()
           shells = new Set()
           latest = { kind: "none" }
-          phaseAdvanced = NO_PHASE_ADVANCED
+          clearAdvanced()
           inTurn = false
           return
         default:
@@ -160,11 +175,23 @@ export function createProgressNudge(silence: ProgressNudgeSilence): ProgressNudg
       if (scheduled.kind === "none" || at < scheduled.at) {
         return { kind: "none" }
       }
+      if (laneAdvanced.size > 0) {
+        const main = phaseAdvanced
+        const advances = [
+          ...(main.kind === "phase-advanced" ? [phaseOf(main)] : []),
+          ...[...laneAdvanced].flatMap(([taskId, advanced]) =>
+            advanced.kind === "phase-advanced" ? [{ taskId, ...phaseOf(advanced) }] : [],
+          ),
+        ]
+        clearAdvanced()
+        silentSince = at
+        return { kind: "lanes-advanced", advances }
+      }
       if (phaseAdvanced.kind === "phase-advanced") {
-        const { observedAt: _observedAt, ...advanced } = phaseAdvanced
+        const advanced = phaseOf(phaseAdvanced)
         phaseAdvanced = NO_PHASE_ADVANCED
         silentSince = at
-        return advanced
+        return { kind: "phase-advanced", ...advanced }
       }
       if (latest.kind === "none") {
         if (!waitingOnShellsOnly()) {
@@ -206,14 +233,21 @@ export function progressNudgeSendText(taken: ProgressNudgeSend, bandPosition: st
       return progressNudgePromptText(taken.summary)
     case "shell-wait":
       return backgroundWaitPromptText(taken.count)
-    case "phase-advanced": {
-      const lines = [
-        taken.skipped ? `フェーズ ${taken.phase} は飛ばした` : `フェーズ ${taken.phase} が済んだ`,
-        ...(taken.summary === "" ? [] : [`まとめ: ${taken.summary}`]),
-        ...(bandPosition === "" ? [] : [bandPosition]),
-      ]
-      return wrapProgress(PHASE_ADVANCED_NOTE, lines.join("\n"))
-    }
+    case "phase-advanced":
+      return wrapProgress(
+        PHASE_ADVANCED_NOTE,
+        [...advanceLines(taken, ""), ...bandLines(bandPosition)].join("\n"),
+      )
+    case "lanes-advanced":
+      return wrapProgress(
+        PHASE_ADVANCED_NOTE,
+        [
+          ...taken.advances.flatMap((advance) =>
+            advanceLines(advance, advance.taskId === undefined ? "" : `${advance.taskId}: `),
+          ),
+          ...bandLines(bandPosition),
+        ].join("\n"),
+      )
   }
 }
 
@@ -235,6 +269,38 @@ function progressNudgePromptText(summary: string): string {
 /** 要約の無い背景 Bash の待ちを、件数だけの事実でメインへ送る文面に包む。 */
 function backgroundWaitPromptText(count: number): string {
   return wrapProgress(BACKGROUND_WAIT_NOTE, `背景の Bash を ${count} 件待っている`)
+}
+
+/** 返却が帯を動かしたなら進んだフェーズ。`stopped` と位置の無い返却は動かさないので `none`。 */
+function advancedBy(handback: DelegateReturn, observedAt: number): PhaseAdvanced {
+  if (handback.kind === "stopped" || handback.position.kind === "unplaced") {
+    return NO_PHASE_ADVANCED
+  }
+  const done = handback.kind === "phase-done"
+  return {
+    kind: "phase-advanced",
+    phase: phasePositionText(handback.position),
+    summary: done ? handback.summary : "",
+    skipped: !done,
+    observedAt,
+  }
+}
+
+/** 進んだフェーズの行。`prefix` はレーンのタスクの ID を頭に置くときの `T-a: ` の形。 */
+function advanceLines(advance: AdvancedPhase, prefix: string): readonly string[] {
+  return [
+    `${prefix}${advance.skipped ? `フェーズ ${advance.phase} は飛ばした` : `フェーズ ${advance.phase} が済んだ`}`,
+    ...(advance.summary === "" ? [] : [`${prefix}まとめ: ${advance.summary}`]),
+  ]
+}
+
+function bandLines(bandPosition: string): readonly string[] {
+  return bandPosition === "" ? [] : [bandPosition]
+}
+
+/** 預かりから `observedAt` を除いた、進んだフェーズ。 */
+function phaseOf({ phase, summary, skipped }: AdvancedPhase): AdvancedPhase {
+  return { phase, summary, skipped }
 }
 
 function phasePositionText(

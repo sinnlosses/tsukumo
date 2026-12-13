@@ -70,6 +70,16 @@ export const RESULT_CALLED_HANDBACK_LINE = "委譲先は `phase_result` で結�
 export const WORKFLOW_FINISHED_HANDBACK_LINE =
   "ワークフロースクリプトが完了した。ワークフロースクリプトの中の委譲先が `phase_result` で返した結果で、プログレスバーは進んでいる。"
 
+/** レーン（isolated で走らせたワークフロースクリプト）の完了の知らせに添える1文。どのレーンの返却かをタスクの ID で言う。 */
+export function laneFinishedHandbackLine(taskId: string): string {
+  return `レーン ${taskId} のワークフロースクリプトが完了した。ワークフロースクリプトの中の委譲先が \`phase_result\` で返した結果で、そのレーンのプログレスバーは進んでいる。`
+}
+
+/** 委譲ゲートの拒否文に添える、ゲートを立てたレーンのタスクの ID。レーンが無ければ空文字列。 */
+export function gateLanesText(taskIds: readonly string[]): string {
+  return taskIds.length === 0 ? "" : `（レーン ${taskIds.join("・")} の返却で立った印）`
+}
+
 /** `phase_result` を呼ばなかった委譲先の返却に添える1文。計画だけの回は呼ばない決まりなので、帯が動いていない事実だけを言う。 */
 export const PHASE_RESULT_MISSING_HANDBACK_LINE =
   "委譲先は `phase_result` を呼ばなかったので、返却ではプログレスバーは動いていない（計画だけの回なら正しい）。"

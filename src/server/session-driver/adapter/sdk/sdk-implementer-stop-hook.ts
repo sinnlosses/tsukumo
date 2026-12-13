@@ -26,7 +26,7 @@ export function implementerStopHooks(
             }
             const verdict = judgeImplementerStop(
               agentPhaseTitle,
-              review.latestPlan(),
+              review.latestPlan(input.agent_id),
               input.stop_hook_active,
             )
             return verdict.kind === "block" ? { decision: "block", reason: verdict.reason } : {}

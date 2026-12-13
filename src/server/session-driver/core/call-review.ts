@@ -11,7 +11,6 @@
 import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
 import type { BackgroundTask } from "../../../shared/session-driver/background-task.ts"
 import type { ReportCalledEvent, SessionEvent } from "../../../shared/session/session-event.ts"
-import type { LatestWorkPlan } from "../../../shared/session/work-plan.ts"
 import { createReportInheritance } from "../../report/core/review/report-inheritance.ts"
 import type { ReportVerdict } from "../../report/core/review/report-review-type.ts"
 import { createReportReview } from "../../report/core/review/report-review.ts"
@@ -46,6 +45,8 @@ export type CallReview = {
   readonly judgePhaseResult: WorkPlanReview["judgeResult"]
   /** `PreToolUse` が通した isolated の `Workflow` の起動を預ける（`WorkPlanReview.holdLaunch`）。 */
   readonly holdLaunch: WorkPlanReview["holdLaunch"]
+  /** 走っているレーンのタスクの ID（`WorkPlanReview.runningLaneTaskIds`）。 */
+  readonly runningLaneTaskIds: WorkPlanReview["runningLaneTaskIds"]
   /** `PreToolUse` から `phase_result` の呼び出しの行き先を解く（`WorkPlanReview.routePhaseResult`）。 */
   readonly routePhaseResult: WorkPlanReview["routePhaseResult"]
   /**
@@ -57,8 +58,10 @@ export type CallReview = {
   readonly gateRaised: () => boolean
   /** その依頼で受け付け済みの `work_plan` が無いあいだ真（`WorkPlanReview.planMissing`）。 */
   readonly planMissing: () => boolean
+  /** 返却が届いたレーンのタスクの ID（`WorkPlanReview.gateLaneTaskIds`）。 */
+  readonly gateLaneTaskIds: WorkPlanReview["gateLaneTaskIds"]
   /** 受け付け済みのワークプラン（`WorkPlanReview.latestPlan`）。 */
-  readonly latestPlan: () => LatestWorkPlan
+  readonly latestPlan: WorkPlanReview["latestPlan"]
   /** ワークフロースクリプトの写しでの agent のいるフェーズの題（`WorkPlanReview.workflowAgentPhase`）。 */
   readonly workflowAgentPhase: (agentId: string) => string | undefined
   /** 委譲ゲートの拒否文に足す帯の位置の文。ワークプランが無ければ空。 */
@@ -124,6 +127,7 @@ export function createCallReview(
     judgeWorkPlan: workPlanReview.judge,
     judgePhaseResult: workPlanReview.judgeResult,
     holdLaunch: workPlanReview.holdLaunch,
+    runningLaneTaskIds: workPlanReview.runningLaneTaskIds,
     routePhaseResult: workPlanReview.routePhaseResult,
     pass: (event) => {
       const filled = reportInheritance.pass(event)
@@ -132,6 +136,7 @@ export function createCallReview(
     },
     gateRaised: workPlanReview.gateRaised,
     planMissing: workPlanReview.planMissing,
+    gateLaneTaskIds: workPlanReview.gateLaneTaskIds,
     latestPlan: workPlanReview.latestPlan,
     workflowAgentPhase: workPlanReview.workflowAgentPhase,
     bandPosition: workPlanReview.bandPosition,

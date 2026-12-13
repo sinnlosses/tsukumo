@@ -16,7 +16,7 @@ export const PHASE_RESULT_TOOL_DESCRIPTION =
   "メイン（委譲していない側）は呼ばない（work_plan で進める）。"
 
 export const PHASE_RESULT_STEP_DESCRIPTION =
-  "結果を返すフェーズの id（work_plan の phases のフェーズの id）。ワークフロースクリプトの agent が省略すると、その agent のフェーズで補われる"
+  "結果を返すフェーズの id（work_plan の phases のフェーズの id）。ワークフロースクリプトの agent が省略すると、その agent のフェーズで補われる。レーンの agent は、そのレーンの起動の workPlan の id を指定する"
 
 export const PHASE_RESULT_PHASE_DESCRIPTION =
   "結果を返すフェーズの番号（1起点）。委譲先の並びの中の番号で、count 以下。count と一緒に指定する。step を指定するときは省略する（互換の欄）"

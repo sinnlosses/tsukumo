@@ -54,6 +54,7 @@ import {
   REPORT_UNRUN_CHECK_COMMAND_REJECTION_TEXT,
   REPORT_UNANSWERED_WORK_PLAN_REJECTION_TEXT,
   reportBackgroundRunningRejectionText,
+  reportLaneRunningRejectionText,
 } from "../rules/procedure-rejection.ts"
 import type { ReportRejectionModes, ReportRejectionReason } from "../rules/rejection-mode.ts"
 import {
@@ -199,9 +200,24 @@ export function createReportReview(
       if (unanswered.kind === "rejected") {
         return unanswered
       }
+      const runningLanes =
+        standing.kind === "planned" && !asideTurn.aside
+          ? (standing.lanes ?? []).filter((lane) => lane.status === "running")
+          : []
+      const laneRunning =
+        runningLanes.length > 0
+          ? settle(
+              "lane-running",
+              "lane-running",
+              reportLaneRunningRejectionText(runningLanes.map((lane) => lane.taskId)),
+            )
+          : accepted
+      if (laneRunning.kind === "rejected") {
+        return laneRunning
+      }
       const closing: ClosingFit =
         standing.kind === "planned" && !asideTurn.aside
-          ? judgeWorkPlanClosing(report, standing.remaining)
+          ? judgeWorkPlanClosing(report, standing.remaining, standing.lanes)
           : { kind: "fit" }
       const closingVerdict =
         closing.kind === "unfit" ? settle("closing", closing.reason, closing.text) : accepted

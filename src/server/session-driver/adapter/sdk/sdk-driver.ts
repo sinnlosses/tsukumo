@@ -187,6 +187,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
               ...preToolUseHooks({
                 gateRaised: callReview.gateRaised,
                 bandPosition: callReview.bandPosition,
+                gateLaneTaskIds: callReview.gateLaneTaskIds,
                 externalToolMark,
                 rewriteBash: createRtkRewrite(),
                 ...(options.mode.kind === "work" ? { planMissing: callReview.planMissing } : {}),
@@ -196,6 +197,7 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
                 workflowAgentPhase: callReview.workflowAgentPhase,
                 routePhaseResult: callReview.routePhaseResult,
                 holdLaunch: callReview.holdLaunch,
+                runningLaneTaskIds: callReview.runningLaneTaskIds,
                 reviewByGrant: denials.review,
               }),
               ...postToolUseHooks({

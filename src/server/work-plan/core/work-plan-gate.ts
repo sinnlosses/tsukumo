@@ -5,9 +5,15 @@ import { isDeepEqual, isPlainObject } from "remeda"
 import { z } from "zod"
 
 import { phaseElementSchema } from "../../../shared/session/work-plan-phase-id.ts"
-import { type LatestWorkPlan, plannedPhasesOf } from "../../../shared/session/work-plan.ts"
+import {
+  type LatestWorkPlan,
+  parseWorkPlan,
+  plannedPhasesOf,
+} from "../../../shared/session/work-plan.ts"
 import type { ToolVerdict } from "../../core/tool-verdict.ts"
 import { tsukumoToolFullName } from "../../core/tsukumo-tool-name.ts"
+import { gateLanesText } from "./band-position.ts"
+import { isolatedArgsOf } from "./lane-launch.ts"
 
 /** 委譲ゲートが拒まないツールの名前（読み取り）。 */
 export const GATE_EXEMPT_TOOL_NAMES = [
@@ -28,13 +34,14 @@ export function judgeToolAgainstGate(
   toolName: string,
   inSubagent: boolean,
   bandPosition: string,
+  laneTaskIds: readonly string[] = [],
 ): ToolVerdict {
   if (inSubagent || !isGatedTool(toolName)) {
     return { kind: "allow" }
   }
   return {
     kind: "deny",
-    reason: bandPosition === "" ? DENY_REASON : `${DENY_REASON}${bandPosition}`,
+    reason: `${DENY_REASON}${gateLanesText(laneTaskIds)}${bandPosition}`,
   }
 }
 
@@ -120,14 +127,20 @@ const phaseIdsArgSchema = z.array(z.union([phaseElementSchema, z.array(phaseElem
  * ワークフロースクリプト（`Workflow`）の起動の args の `phaseIds` を、今のワークプランのフェーズの id の並び全体（計画のフェーズを含む）と照らす。
  * 違えば、正しい並びを添えて拒む。
  * `phaseIds` の無い起動、`Workflow` 以外、サブエージェントの中、フェーズの id を持たないワークプラン、委譲の範囲を持たないワークプランは通す。
+ * ただしメインの isolated の起動は例外で、`phaseIds` が無くても、ワークプランが範囲を持たなくても、`judgeIsolatedLaunch` の4条件で照らして拒みうる。
  */
 export function judgeWorkflowPhaseIds(
   toolName: string,
   toolInput: unknown,
   inSubagent: boolean,
   plan: LatestWorkPlan,
+  runningLaneTaskIds: readonly string[] = [],
 ): ToolVerdict {
   const given = givenPhaseIdsOf(toolInput)
+  const isolatedArgs = isolatedArgsOf(toolInput)
+  if (toolName === WORKFLOW_TOOL_NAME && !inSubagent && isolatedArgs !== undefined) {
+    return judgeIsolatedLaunch(isolatedArgs, given, plan, runningLaneTaskIds)
+  }
   if (
     toolName !== WORKFLOW_TOOL_NAME ||
     inSubagent ||
@@ -148,6 +161,61 @@ export function judgeWorkflowPhaseIds(
       `Workflow の args の phaseIds が、今のワークプランのフェーズの id の並びと違います。正しい並びは ${JSON.stringify(expected)} です。` +
       "`tw plan-phases` の phases をそのまま `work_plan` と args の両方へ指定し直してください。これは利用者には見えない差し戻しです。",
   }
+}
+
+/**
+ * メインの isolated の起動（レーンを1つ走らせる起動）を、次の4条件で照らす。違えば当たらなかった条件を言って拒む。
+ * 1. メインのワークプランの並列のフェーズに、id が `args.taskId` のフェーズがある
+ * 2. `args.phaseIds` に `impl-` の頭を持つ id がある
+ * 3. 同じタスクのレーンの実行が走っていない
+ * 4. `args.workPlan` が `work_plan` と同じ検査（`parseWorkPlan`）に合格し、その id の並びが `args.phaseIds` と一致する
+ */
+function judgeIsolatedLaunch(
+  args: Record<string, unknown>,
+  given: GivenPhaseIds | undefined,
+  plan: LatestWorkPlan,
+  runningLaneTaskIds: readonly string[],
+): ToolVerdict {
+  const taskId = typeof args.taskId === "string" ? args.taskId : ""
+  const ids = given?.kind === "ids" ? given.ids : []
+  const launchPlan = parseWorkPlan(args.workPlan)
+  const failed = [
+    {
+      met: hasParallelPhase(plan, taskId),
+      reason: "メインのワークプランの並列のフェーズに、id が args.taskId のフェーズがありません",
+    },
+    {
+      met: ids.some((id) => id.startsWith("impl-")),
+      reason: "args.phaseIds に impl- の頭を持つ id がありません",
+    },
+    {
+      met: !runningLaneTaskIds.includes(taskId),
+      reason: "同じタスクのレーンがすでに走っています",
+    },
+    {
+      met: launchPlan !== undefined && isDeepEqual(launchPlan.phaseIds, ids),
+      reason:
+        "args.workPlan が work_plan と同じ検査に不合格か、その id の並びが args.phaseIds と一致しません",
+    },
+  ].find(({ met }) => !met)
+  if (failed === undefined) {
+    return { kind: "allow" }
+  }
+  return {
+    kind: "deny",
+    reason:
+      `isolated の起動の条件に当たりません（${failed.reason}）。` +
+      "`tw plan-phases <タスク ID>` の JSON をそのまま args.workPlan に、その phases を args.phaseIds に指定し直してください。これは利用者には見えない差し戻しです。",
+  }
+}
+
+function hasParallelPhase(plan: LatestWorkPlan, taskId: string): boolean {
+  return (
+    plan.kind === "planned" &&
+    plannedPhasesOf(plan).some(
+      (phase) => plan.phaseIds[phase.index] === taskId && Array.isArray(plan.phases[phase.entry]),
+    )
+  )
 }
 
 type GivenPhaseIds =

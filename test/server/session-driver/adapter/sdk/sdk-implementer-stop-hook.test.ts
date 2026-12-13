@@ -32,6 +32,37 @@ async function run(phaseOf: (agentId: string) => string | undefined) {
   return hook?.(input, undefined, { signal: new AbortController().signal })
 }
 
+describe("implementerStopHooks（レーン）", () => {
+  it("レーンの実装役は、レーンのワークプランの範囲の最後まで申告せずに終わろうとすると止められる", async () => {
+    const lanePlan: LatestWorkPlan = {
+      ...plan,
+      phases: ["架空の実装1", "架空の実装2", "架空の受け入れ"],
+      phaseIds: ["impl-1", "impl-2", "accept"],
+      current: 0,
+      delegatedRange: { kind: "range", first: 0, count: 2 },
+    }
+    const hook = implementerStopHooks({
+      latestPlan: (agentId) => (agentId === "lane-agent" ? lanePlan : plan),
+      workflowAgentPhase: () => "impl-1",
+    }).SubagentStop?.[0]?.hooks[0]
+    const input: HookInput = {
+      hook_event_name: "SubagentStop",
+      session_id: "s1",
+      transcript_path: "/t.jsonl",
+      cwd: "/repo",
+      agent_id: "lane-agent",
+      agent_transcript_path: "/a.jsonl",
+      agent_type: "general-purpose",
+      stop_hook_active: false,
+    }
+
+    expect(await hook?.(input, undefined, { signal: new AbortController().signal })).toMatchObject({
+      decision: "block",
+      reason: expect.stringContaining('["impl-1","impl-2"]'),
+    })
+  })
+})
+
 describe("implementerStopHooks", () => {
   it("写しに無い agent は止めない", async () => {
     expect(await run(() => undefined)).toEqual({})

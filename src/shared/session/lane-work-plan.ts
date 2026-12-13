@@ -4,12 +4,18 @@
 import { isDeepEqual } from "remeda"
 
 import type { TaskId } from "../session-driver/task-id.ts"
-import type { Lane } from "./lane.ts"
+import type { Lane, LaneStatus } from "./lane.ts"
 import type { SessionEvent } from "./session-event.ts"
 import { workPlanRecords } from "./session-record-edit.ts"
 import type { SessionRecord } from "./session-record.ts"
 import { nextWorkPlan, type WorkPlanEvent, workPlanOf } from "./work-plan-fold.ts"
-import type { PlannedWorkPlan } from "./work-plan.ts"
+import {
+  finishedPhaseCount,
+  type LatestWorkPlan,
+  phaseCount,
+  type PlannedWorkPlan,
+  plannedPhasesOf,
+} from "./work-plan.ts"
 
 /** レーンとそのワークプラン。 */
 export type LaneWorkPlan = { readonly lane: Lane; readonly plan: PlannedWorkPlan }
@@ -48,6 +54,31 @@ export function nextLaneWorkPlans(
 /** ワークフロースクリプトの実行が当たるレーンのワークプラン。レーンの実行でなければ undefined（メインの経路）。 */
 export function laneOfRun(lanes: readonly LaneWorkPlan[], run: TaskId): LaneWorkPlan | undefined {
   return lanes.find((entry) => entry.lane.run === run)
+}
+
+/**
+ * レーンの状態。`ended` は実行の終わりの通知が届いたか。
+ * 終わっていて、レーンのワークプランの済んでいないフェーズが1つ以下（最後の送り出しにいる）なら、
+ * メインのワークプランで id がレーンのタスクの ID のフェーズが済んでいれば `merged`、そうでなければ `awaiting-merge`。
+ * 送り出しの手前で終わっていれば `stopped`。
+ */
+export function laneStatusOf(
+  { lane, plan }: LaneWorkPlan,
+  ended: boolean,
+  main: LatestWorkPlan,
+): LaneStatus {
+  if (!ended) {
+    return "running"
+  }
+  if (phaseCount(plan.phases) - finishedPhaseCount(plan) > 1) {
+    return "stopped"
+  }
+  const mainFinished =
+    main.kind === "planned" &&
+    plannedPhasesOf(main).some(
+      (phase) => main.phaseIds[phase.index] === lane.taskId && phase.state === "done",
+    )
+  return mainFinished ? "merged" : "awaiting-merge"
 }
 
 /**

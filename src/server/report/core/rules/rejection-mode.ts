@@ -21,6 +21,8 @@ export const REPORT_REJECTION_MODES = {
   "missing-work-plan-closing": "reject",
   "unfinished-phases": "reject",
   "finished-but-stopped": "reject",
+  "lane-running": "reject",
+  "finished-with-stopped-lane": "reject",
   "finished-with-ng": "reject",
   "background-running": "reject",
   "unrun-check-command": "count",

@@ -10,6 +10,7 @@ import {
 import type { BackgroundTaskKind } from "../../../../src/shared/session-driver/background-task.ts"
 import type { DelegateReturn } from "../../../../src/shared/session/delegate-return.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
+import { laneOf } from "../../../fixture/lane.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
 import { checkedTaskId } from "../../../fixture/task-id.ts"
 
@@ -70,6 +71,57 @@ const advanced = (phase: number, summary = "架空のまとめ", skipped = false
   skipped,
 })
 const PHASE_AT = SPOKEN_AT + 10
+
+describe("レーンの進みの差し込み", () => {
+  const laneReturned = (taskId: string, step: string, summary: string): SessionEvent => ({
+    kind: "lane-returned",
+    lane: laneOf(taskId, `wf-${taskId}`),
+    handback: { kind: "phase-done", position: { kind: "step", step }, summary },
+  })
+  const delegating = () => {
+    const watch = createProgressNudge("5m")
+    DELEGATING.forEach(([event, at]) => watch.observe(event, at))
+    return watch
+  }
+
+  it("2つのレーンの返却が近い時刻に届いても1回の取り出しにまとめ、文面は行ごとにタスクの ID を言う", () => {
+    const watch = delegating()
+    watch.observe(laneReturned("T-a", "impl-1", "架空のまとめA"), PHASE_AT)
+    watch.observe(laneReturned("T-b", "accept", "架空のまとめB"), PHASE_AT + 1)
+
+    const taken = watch.take(PHASE_AT + 2)
+
+    expect(taken).toEqual({
+      kind: "lanes-advanced",
+      advances: [
+        { taskId: "T-a", phase: "impl-1", summary: "架空のまとめA", skipped: false },
+        { taskId: "T-b", phase: "accept", summary: "架空のまとめB", skipped: false },
+      ],
+    })
+    expect(watch.take(PHASE_AT + 3)).toEqual(NONE)
+    if (taken.kind !== "none") {
+      const text = progressNudgeSendText(taken, "架空の帯の位置")
+      expect(text).toContain("T-a: フェーズ impl-1 が済んだ")
+      expect(text).toContain("T-b: まとめ: 架空のまとめB")
+      expect(text.match(/架空の帯の位置/gu)).toHaveLength(1)
+    }
+  })
+
+  it("同じレーンから2通届けば新しいほうだけが残り、メインの預かりも同じ1回に含める", () => {
+    const watch = delegating()
+    watch.observe(laneReturned("T-a", "impl-1", "古いまとめ"), PHASE_AT)
+    watch.observe(laneReturned("T-a", "accept", "新しいまとめ"), PHASE_AT + 1)
+    watch.observe(done(1), PHASE_AT + 2)
+
+    expect(watch.take(PHASE_AT + 3)).toEqual({
+      kind: "lanes-advanced",
+      advances: [
+        { phase: "1/3", summary: "架空のまとめ", skipped: false },
+        { taskId: "T-a", phase: "accept", summary: "新しいまとめ", skipped: false },
+      ],
+    })
+  })
+})
 
 describe("フェーズの切れ目の差し込み", () => {
   it.each<readonly [string, Scene, readonly number[], readonly ProgressNudgeTake[]]>([

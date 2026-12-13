@@ -177,6 +177,8 @@
 - `missing-work-plan-closing`: 導入時は数えていない（GH-404・2026-10-06。名前を付けたのは GH-466）
 - `unfinished-phases`: 導入時は数えていない（GH-404・2026-10-06。名前を付けたのは GH-466）
 - `finished-but-stopped`: 導入時は数えていない（GH-469・2026-10-08。名前を付けたのは GH-466）
+- `lane-running`: 導入時は数えていない（2026-12-13。数えずに `reject` で入れた。レーンは有効化まで走らず `count` では記録が集まらない一方、守らないと閉じ方の誤りで依頼の外にレーンが残るため。前例は `figure-escape`。ADR 0130 論点 6）
+- `finished-with-stopped-lane`: 導入時は数えていない（2026-12-13。数えずに `reject` で入れた。理由は `lane-running` と同じ。「1つでも止めたら `stopped`」を検査で守る。ADR 0130 論点 6）
 - `finished-with-ng`: 導入時は数えていない（GH-943・2026-10-16）
 - `background-running`: 導入時は数えていない（GH-527・2026-10-10）
 - `long-conclusion`: 導入時は数えていない（T-487・2026-09-23）
