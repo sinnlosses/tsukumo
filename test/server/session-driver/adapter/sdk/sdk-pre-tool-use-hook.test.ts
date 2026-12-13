@@ -279,6 +279,46 @@ describe("preToolUseHooks（メインの phase_result を拒む）", () => {
   })
 })
 
+describe("preToolUseHooks（レーン）", () => {
+  const isolatedLaunch = {
+    script: "架空のスクリプト",
+    args: {
+      isolated: true,
+      taskId: "T-a",
+      workPlan: { phases: [{ id: "impl-1", name: "架空の実装" }], current: 0 },
+    },
+  }
+  const heldBy = async (input: unknown, agentId?: string): Promise<readonly string[]> => {
+    const held: string[] = []
+    await runPreToolUse("Workflow", input, agentId, {
+      holdLaunch: (toolUseId, launch) => {
+        held.push(`${toolUseId}:${launch.taskId}`)
+      },
+    })
+    return held
+  }
+
+  it("行き先が retry の phase_result は、同じ入力での打ち直しを求めて拒む", async () => {
+    expect(
+      await runPreToolUse("mcp__tsukumo__phase_result", { outcome: "finished" }, "agent-1", {
+        routePhaseResult: () => ({ kind: "retry" }),
+      }),
+    ).toEqual({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: expect.stringContaining("同じ入力のまま"),
+      },
+    })
+  })
+
+  it("通したメインの isolated の起動だけを、呼び出しの ID で預ける", async () => {
+    expect(await heldBy(isolatedLaunch)).toEqual(["t-1:T-a"])
+    expect(await heldBy(isolatedLaunch, "agent-1")).toEqual([])
+    expect(await heldBy({ ...isolatedLaunch, args: { taskId: "T-a" } })).toEqual([])
+  })
+})
+
 describe("preToolUseHooks（ワークフロースクリプトの中の手順を出来事にする）", () => {
   const eventsOf = async (
     toolName: string,

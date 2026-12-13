@@ -100,6 +100,7 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
  * ターンの通し番号は `request` の記録が持っているので、何を落としても番号はずれない。
  *
  * `compact-boundary` も落とす（圧縮の区切りは雑談のログだけに出す）。`reaction` も落とす（会話の流れの行だけに出す）。`turn-interrupted` は止めた印として通す。
+ * `lane-work-plan` も落とす（メインのワークプランのフェーズの移りに混ぜない）。
  *
  * `work-plan` は、フェーズが移ったときだけ `phase-shift` にする。
  *
@@ -109,7 +110,11 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
   if (record.kind === "speech") {
     return record.answersAside ? [{ kind: "aside-answer", text: record.text }] : []
   }
-  if (record.kind === "compact-boundary" || record.kind === "reaction") {
+  if (
+    record.kind === "compact-boundary" ||
+    record.kind === "reaction" ||
+    record.kind === "lane-work-plan"
+  ) {
     return []
   }
   if (record.kind === "aside") {

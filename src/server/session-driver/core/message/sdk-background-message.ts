@@ -54,13 +54,17 @@ export function taskNotificationEvents(
   ]
 }
 
-/** `task_started` のうち、`task_type` が `local_workflow` で `task_id` があるものだけ `workflow-started` にする。 */
+/**
+ * `task_started` のうち、`task_type` が `local_workflow` で `task_id` があるものだけ `workflow-started` にする。
+ * `tool_use_id`（起動した `Workflow` の呼び出しの ID）があれば `toolUseId` に写す。
+ */
 export function taskStartedEvents(
   message: Readonly<Record<string, unknown>>,
 ): readonly SessionEvent[] {
   const taskId = parseTaskId(message.task_id)
+  const toolUseId = parseToolUseId(message.tool_use_id)
   return message.task_type === "local_workflow" && taskId !== undefined
-    ? [{ kind: "workflow-started", taskId }]
+    ? [{ kind: "workflow-started", taskId, ...(toolUseId === undefined ? {} : { toolUseId }) }]
     : []
 }
 

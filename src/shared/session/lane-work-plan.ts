@@ -1,0 +1,113 @@
+// レーンのワークプラン（レーンの中のフェーズの並びと今の位置）を、イベントと記録から畳む決まりと、写しと返却の行き先の判定。
+// メインのワークプランとは別の並びに持ち、レーンの実行の写しをメインのワークプランへ通さない。
+
+import { isDeepEqual } from "remeda"
+
+import type { TaskId } from "../session-driver/task-id.ts"
+import type { Lane } from "./lane.ts"
+import type { SessionEvent } from "./session-event.ts"
+import { workPlanRecords } from "./session-record-edit.ts"
+import type { SessionRecord } from "./session-record.ts"
+import { nextWorkPlan, type WorkPlanEvent, workPlanOf } from "./work-plan-fold.ts"
+import type { PlannedWorkPlan } from "./work-plan.ts"
+
+/** レーンとそのワークプラン。 */
+export type LaneWorkPlan = { readonly lane: Lane; readonly plan: PlannedWorkPlan }
+
+type LaneEvent = Extract<
+  SessionEvent,
+  { readonly kind: "request" | "lane-started" | "lane-returned" | "workflow-progress" }
+>
+
+/**
+ * イベント1件を受けたあとのレーンのワークプランの並び。並びはレーンの開始の順。
+ * `request` で空にし、`lane-started` で足し（同じタスクのレーンがあればその位置で置き換える）、
+ * `lane-returned` は同じ実行のレーン、`workflow-progress` は {@link laneOfRun} が当てたレーンだけを `nextWorkPlan` で進める。
+ */
+export function nextLaneWorkPlans(
+  lanes: readonly LaneWorkPlan[],
+  event: LaneEvent,
+): readonly LaneWorkPlan[] {
+  switch (event.kind) {
+    case "request":
+      return []
+    case "lane-started": {
+      const plan = nextWorkPlan({ kind: "none" }, { kind: "work-plan", ...event.plan })
+      return plan.kind === "planned" ? withLane(lanes, { lane: event.lane, plan }) : lanes
+    }
+    case "lane-returned":
+      return advancedLanes(lanes, event.lane.run, {
+        kind: "delegate-returned",
+        handback: event.handback,
+      })
+    case "workflow-progress":
+      return advancedLanes(lanes, event.progress.taskId, event)
+  }
+}
+
+/** ワークフロースクリプトの実行が当たるレーンのワークプラン。レーンの実行でなければ undefined（メインの経路）。 */
+export function laneOfRun(lanes: readonly LaneWorkPlan[], run: TaskId): LaneWorkPlan | undefined {
+  return lanes.find((entry) => entry.lane.run === run)
+}
+
+/**
+ * レーンのイベントとワークフロースクリプトの写し1件で登録する記録。
+ * 記録から畳んだレーンのワークプランを {@link nextLaneWorkPlans} で畳み、変わったレーンだけを届いた時刻で1件ずつ登録する。
+ * 写しの実行がレーンでなければ、メインのワークプランの記録（`workPlanRecords`）を返す。
+ */
+export function laneWorkPlanRecords(
+  records: readonly SessionRecord[],
+  event: Extract<
+    LaneEvent,
+    { readonly kind: "lane-started" | "lane-returned" | "workflow-progress" }
+  >,
+  at: number,
+): readonly SessionRecord[] {
+  const lanes = currentLaneWorkPlans(records)
+  if (event.kind === "workflow-progress" && laneOfRun(lanes, event.progress.taskId) === undefined) {
+    return workPlanRecords(records, event, at)
+  }
+  return nextLaneWorkPlans(lanes, event)
+    .filter((next) => !lanes.some((previous) => isDeepEqual(previous, next)))
+    .map(({ lane, plan }): SessionRecord => ({
+      ...plan,
+      kind: "lane-work-plan",
+      lane,
+      time: { kind: "stamped", at },
+    }))
+}
+
+/** 記録の並びから畳んだレーンのワークプランの並び。`request` で空にし、`lane-work-plan` の記録をレーンごとの最新にする。 */
+function currentLaneWorkPlans(records: readonly SessionRecord[]): readonly LaneWorkPlan[] {
+  return records.reduce<readonly LaneWorkPlan[]>((lanes, record) => {
+    switch (record.kind) {
+      case "request":
+        return []
+      case "lane-work-plan":
+        return withLane(lanes, { lane: record.lane, plan: workPlanOf(record) })
+      default:
+        return lanes
+    }
+  }, [])
+}
+
+/** 同じタスクのレーンがあればその位置で置き換え、無ければ末尾に足す。 */
+function withLane(lanes: readonly LaneWorkPlan[], next: LaneWorkPlan): readonly LaneWorkPlan[] {
+  return lanes.some((entry) => entry.lane.taskId === next.lane.taskId)
+    ? lanes.map((entry) => (entry.lane.taskId === next.lane.taskId ? next : entry))
+    : [...lanes, next]
+}
+
+function advancedLanes(
+  lanes: readonly LaneWorkPlan[],
+  run: TaskId,
+  event: Extract<WorkPlanEvent, { readonly kind: "delegate-returned" | "workflow-progress" }>,
+): readonly LaneWorkPlan[] {
+  return lanes.map((entry) => {
+    if (entry.lane.run !== run) {
+      return entry
+    }
+    const plan = nextWorkPlan(entry.plan, event)
+    return plan.kind === "planned" ? { lane: entry.lane, plan } : entry
+  })
+}

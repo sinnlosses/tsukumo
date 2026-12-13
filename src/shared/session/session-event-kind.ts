@@ -33,6 +33,8 @@ const SESSION_EVENT_KINDS = {
   "phase-result-called": true,
   "delegate-handed-back": true,
   "workflow-started": true,
+  "lane-started": true,
+  "lane-returned": true,
   "task-notified": true,
   "workflow-step-started": true,
   "workflow-step-finished": true,

@@ -87,6 +87,7 @@ function recordTimes(record: SessionRecord): readonly RecordTime[] {
     case "aside":
     case "report":
     case "work-plan":
+    case "lane-work-plan":
     case "speech":
       return [record.time]
     case "tool":

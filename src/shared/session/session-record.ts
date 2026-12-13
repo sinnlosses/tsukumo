@@ -15,6 +15,7 @@ import type { QuestionBrief } from "../session-driver/question-brief.ts"
 import type { Question, QuestionAnswer } from "../session-driver/question.ts"
 import type { TurnFailure } from "../session-driver/turn-failure.ts"
 import type { ClippedText } from "../utils/clip-text.ts"
+import type { Lane } from "./lane.ts"
 import type { ReplyTarget } from "./reply-target.ts"
 import type { SessionRemaining } from "./session-digest.ts"
 import type { ReportWaitingLine } from "./session-event-report.ts"
@@ -153,6 +154,15 @@ export type SessionRecord =
   | ({
       readonly kind: "work-plan"
       /** 登録した時刻。 */
+      readonly time: RecordTime
+    } & WorkPlan)
+  /**
+   * レーンのワークプラン。レーンの開始・返却・実行の写しで変わったときに、届いた位置に登録する。
+   * 今のレーンのワークプランは `laneWorkPlanRecords` が記録から畳む。`work-plan` の記録の読み手は読まない。
+   */
+  | ({
+      readonly kind: "lane-work-plan"
+      readonly lane: Lane
       readonly time: RecordTime
     } & WorkPlan)
   /**

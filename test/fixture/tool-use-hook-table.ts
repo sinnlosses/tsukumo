@@ -24,10 +24,14 @@ export type PreToolUseSetup = PreToolUseHookPorts & {
   readonly permissionMode?: string
 }
 
-/** 渡さなかった口を既定（印は下り、差し替えず、時計は 0、出来事は捨てる、一度だけの許可は無い）で埋めた `preToolUseHooks` の表。 */
+/**
+ * 渡さなかった口を既定（印は下り、差し替えず、時計は 0、出来事は捨てる、一度だけの許可は無い、
+ * `phase_result` の行き先は `latestPlan` の並びのメイン、起動は預けない）で埋めた `preToolUseHooks` の表。
+ */
 export function preTable(
   setup: Partial<PreToolUseSetup>,
 ): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
+  const latestPlan = setup.latestPlan ?? (() => ({ kind: "none" }) as const)
   return preToolUseHooks({
     gateRaised: () => false,
     bandPosition: () => "",
@@ -35,8 +39,13 @@ export function preTable(
     rewriteBash: () => Promise.resolve(undefined),
     hookClock: createToolHookClock(() => 0),
     onEvent: () => {},
-    latestPlan: () => ({ kind: "none" }),
+    latestPlan,
     workflowAgentPhase: () => undefined,
+    routePhaseResult: () => {
+      const plan = latestPlan()
+      return { kind: "main", phaseIds: plan.kind === "planned" ? plan.phaseIds : [] }
+    },
+    holdLaunch: () => {},
     reviewByGrant: () => "pass",
     ...setup,
   })

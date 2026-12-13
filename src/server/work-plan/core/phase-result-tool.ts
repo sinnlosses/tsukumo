@@ -2,6 +2,7 @@
 // ツールは仕事のときだけ載る。引数と帯の動かし方の正典は `docs/architecture/workflow-contract/skill-sequence.md`「スキルの契約」。
 
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
+import type { ToolUseId } from "../../../shared/session/tool-use-id.ts"
 import type { ToolVerdict } from "../../core/tool-verdict.ts"
 import { PHASE_RESULT_TOOL_NAME, tsukumoToolFullName } from "../../core/tsukumo-tool-name.ts"
 import { bandPositionText } from "./band-position.ts"
@@ -49,7 +50,16 @@ const PHASE_RESULT_REJECTIONS = {
     "phase_result は委譲先がフェーズの結果を返すツールで、メインは呼ばない。" +
     "メインで走るフェーズは work_plan で進め、飛ばしたものは skippedPhases に入れる。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
+  retry:
+    "並行に走るワークフロースクリプトのうち、どの実行の呼び出しかをまだ解決できていない。同じ入力のまま、もう1回だけ phase_result を呼び直すこと。" +
+    "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
 } as const
+
+/** 行き先が `retry` の `phase_result` の呼び出しを、`PreToolUse` で打ち直させる判定。 */
+export const PHASE_RESULT_RETRY_VERDICT = {
+  kind: "deny",
+  reason: PHASE_RESULT_REJECTIONS.retry,
+} as const satisfies ToolVerdict
 
 const BAND_UNMOVED_TEXT = "プログレスバーは動いていない。"
 
@@ -57,15 +67,16 @@ const BAND_UNMOVED_TEXT = "プログレスバーは動いていない。"
 export type PhaseResultAnswer = { readonly text: string; readonly isError: boolean }
 
 /**
- * `phase_result` の呼び出し1つを判定して返す文を決める。
- * 帯を動かしたときだけ、結果を読んだ形の `delegate-returned` を `onEvent` で流す（`CallReview.pass` は通さず、委譲ゲートは立てない）。
+ * `phase_result` の呼び出し1つを判定して返す文を決める。`toolUseId` は呼び出しの ID（レーンへ預けた呼び出しを引き当てる）。
+ * 帯を動かしたときだけ、結果を読んだ形の `delegate-returned`（レーンのワークプランなら `lane-returned`）を `onEvent` で流す（`CallReview.pass` は通さず、委譲ゲートは立てない）。
  */
 export function answerPhaseResultCall(
   review: { readonly judgePhaseResult: WorkPlanReview["judgeResult"] },
   input: unknown,
   onEvent: (event: SessionEvent) => void,
+  toolUseId?: ToolUseId,
 ): PhaseResultAnswer {
-  const verdict = review.judgePhaseResult(input)
+  const verdict = review.judgePhaseResult(input, toolUseId)
   if (verdict.kind === "out-of-order") {
     return { text: PHASE_RESULT_REJECTIONS.outOfOrder, isError: true }
   }
@@ -76,7 +87,12 @@ export function answerPhaseResultCall(
     return { text: PHASE_RESULT_REJECTIONS.malformed, isError: true }
   }
   if (verdict.moved) {
-    onEvent({ kind: "delegate-returned", handback: verdict.handback })
+    const { destination, handback } = verdict
+    onEvent(
+      destination.kind === "lane"
+        ? { kind: "lane-returned", lane: destination.lane, handback }
+        : { kind: "delegate-returned", handback },
+    )
   }
   const position = bandPositionText(verdict.plan)
   return {
@@ -92,7 +108,7 @@ export type PhaseResultCaller = {
   readonly toolInput: unknown
   /** ワークフロースクリプトの写しで、この agent がいるフェーズの題（`WorkPlanReview.workflowAgentPhase`）。 */
   readonly workflowAgentPhase: WorkPlanReview["workflowAgentPhase"]
-  /** いまのワークプランの `phaseIds`。ワークプランが無ければ空。 */
+  /** 呼び出しの行き先のワークプラン（メインかレーン）の `phaseIds`。ワークプランが無ければ空。 */
   readonly phaseIds: readonly string[]
 }
 

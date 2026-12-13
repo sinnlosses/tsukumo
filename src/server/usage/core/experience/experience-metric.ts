@@ -355,7 +355,7 @@ function followAsking(
   return exchange
 }
 
-/** `work_plan` の呼び出しと `report` のフェーズの閉じ方を、開いている依頼の勘定に登録する。 */
+/** `work_plan` の呼び出し・レーンの開始（委譲ありに数える）と `report` のフェーズの閉じ方を、開いている依頼の勘定に登録する。 */
 function followPlan(
   exchange: ExperienceTally["exchange"],
   event: SessionEvent,
@@ -375,6 +375,9 @@ function followPlan(
         planStopped: plan.planStopped,
       },
     }
+  }
+  if (event.kind === "lane-started") {
+    return { ...exchange, plan: { ...plan, delegated: true } }
   }
   if (event.kind === "report" && event.workPlanClosing === "stopped") {
     return { ...exchange, plan: { ...plan, planStopped: true } }

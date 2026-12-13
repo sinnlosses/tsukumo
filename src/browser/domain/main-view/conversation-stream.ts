@@ -87,6 +87,7 @@ function rowOf(record: SessionRecord, speechIndex: number): readonly Conversatio
       return [{ kind: "failure", record }]
     case "tool":
     case "compact-boundary":
+    case "lane-work-plan":
       return []
   }
 }

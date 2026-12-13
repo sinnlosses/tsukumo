@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest"
+
+import { answerPhaseResultCall } from "../../../../src/server/work-plan/core/phase-result-tool.ts"
+import {
+  createWorkPlanReview,
+  type WorkPlanReview,
+} from "../../../../src/server/work-plan/core/work-plan-review.ts"
+import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
+import { LANE_PLAN, laneOf } from "../../../fixture/lane.ts"
+import { checkedTaskId } from "../../../fixture/task-id.ts"
+import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
+import { REQUEST, SUMMARY } from "../../../fixture/work-plan-review.ts"
+
+const LANE_A = laneOf("T-a", "wf-a")
+const LANE_B = laneOf("T-b", "wf-b")
+
+/** レーンの並びと同じ id を持つメインのワークプラン（レーンの返却や写しがメインに通れば動いてしまう並び）。 */
+const SAME_IDS_MAIN = {
+  phases: [
+    { id: "plan", name: "架空の計画" },
+    { id: "impl-1", name: "架空の実装" },
+    { id: "accept", name: "架空の受け入れ" },
+    { id: "ship", name: "架空の送り出し" },
+  ],
+  current: 0,
+  delegatedRange: { first: 1, count: 2 },
+}
+
+/** レーンの組を並列のフェーズに持つメインのワークプラン。 */
+const LANE_GROUP_MAIN = {
+  phases: [
+    [
+      { id: "T-a", name: "架空のタスクA" },
+      { id: "T-b", name: "架空のタスクB" },
+    ],
+  ],
+  current: 0,
+}
+
+const reviewWith = (main: object): WorkPlanReview => {
+  const review = createWorkPlanReview()
+  review.pass(REQUEST)
+  review.judge(main)
+  return review
+}
+
+/** isolated の起動を預け、同じ呼び出しの走り出しを流す。返すのは `pass` が出したイベント。 */
+const launch = (review: WorkPlanReview, taskId: string, run: string): readonly SessionEvent[] => {
+  const toolUseId = checkedToolUseId(`toolu_launch_${run}`)
+  review.holdLaunch(toolUseId, { taskId: laneOf(taskId, run).taskId, plan: LANE_PLAN })
+  return review.pass({ kind: "workflow-started", taskId: checkedTaskId(run), toolUseId })
+}
+
+const copy = (review: WorkPlanReview, run: string, agentId: string, phaseTitle: string) => {
+  review.pass({
+    kind: "workflow-progress",
+    progress: {
+      taskId: checkedTaskId(run),
+      phases: [],
+      agents: [{ index: 0, agentId, state: "start", phaseTitle }],
+    },
+  })
+}
+
+const mainCurrentOf = (review: WorkPlanReview) => {
+  const plan = review.latestPlan()
+  return plan.kind === "planned" ? plan.current : undefined
+}
+
+const finished = (step: string) => ({ step, outcome: "finished", summary: SUMMARY })
+
+describe("WorkPlanReview のレーン", () => {
+  it("預けた isolated の起動の走り出しで lane-started を出し、預けていない起動の走り出しは今どおり捨てる", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+
+    expect(launch(review, "T-a", "wf-a")).toEqual([
+      { kind: "lane-started", lane: LANE_A, plan: LANE_PLAN },
+    ])
+    expect(
+      review.pass({
+        kind: "workflow-started",
+        taskId: checkedTaskId("wf-other"),
+        toolUseId: checkedToolUseId("toolu_not_held"),
+      }),
+    ).toEqual([])
+  })
+
+  it("2つの実行から交互に届く phase_result を、それぞれのレーンのワークプランへ返し、メインのワークプランは動かさない", () => {
+    const review = reviewWith(SAME_IDS_MAIN)
+    launch(review, "T-a", "wf-a")
+    launch(review, "T-b", "wf-b")
+    copy(review, "wf-a", "agent-a", "impl-1")
+    copy(review, "wf-b", "agent-b", "impl-1")
+    const events: SessionEvent[] = []
+    const callA = checkedToolUseId("toolu_result_a")
+    const callB = checkedToolUseId("toolu_result_b")
+    const answer = (toolUseId: typeof callA) =>
+      answerPhaseResultCall(
+        { judgePhaseResult: review.judgeResult },
+        finished("impl-1"),
+        (event) => {
+          events.push(event)
+        },
+        toolUseId,
+      )
+
+    expect(review.routePhaseResult({ agentId: "agent-a", toolUseId: callA })).toEqual({
+      kind: "lane",
+      lane: LANE_A,
+      phaseIds: LANE_PLAN.phaseIds,
+    })
+    expect(review.routePhaseResult({ agentId: "agent-b", toolUseId: callB }).kind).toBe("lane")
+    expect(answer(callB).isError).toBe(false)
+    expect(answer(callA).isError).toBe(false)
+
+    const handback = {
+      kind: "phase-done",
+      position: { kind: "step", step: "impl-1" },
+      summary: SUMMARY,
+    }
+    expect(events).toEqual([
+      { kind: "lane-returned", lane: LANE_B, handback },
+      { kind: "lane-returned", lane: LANE_A, handback },
+    ])
+    expect(mainCurrentOf(review)).toBe(1)
+  })
+
+  it("レーンの実行の写しはレーンのワークプランだけを進め、同じ id のフェーズを持つメインのワークプランを動かさない", () => {
+    const review = reviewWith(SAME_IDS_MAIN)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "accept")
+    const call = checkedToolUseId("toolu_result_a")
+    review.routePhaseResult({ agentId: "agent-a", toolUseId: call })
+
+    expect(mainCurrentOf(review)).toBe(1)
+    expect(review.judgeResult(finished("impl-1"), call).kind).toBe("out-of-order")
+
+    copy(review, "wf-main", "agent-main", "accept")
+
+    expect(mainCurrentOf(review)).toBe(2)
+  })
+
+  it("レーンの番号つきの返却は、メインの範囲の確定に使う返却の数に混ざらない", () => {
+    const pendingMain = { ...SAME_IDS_MAIN, delegatedRange: { first: 1 } }
+    const review = reviewWith(pendingMain)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "impl-1")
+    const call = checkedToolUseId("toolu_result_a")
+    review.routePhaseResult({ agentId: "agent-a", toolUseId: call })
+
+    expect(review.judgeResult({ phase: 1, count: 2, outcome: "finished" }, call)).toMatchObject({
+      kind: "accepted",
+      moved: true,
+      destination: { kind: "lane", lane: LANE_A },
+    })
+    expect(review.judge(pendingMain).kind).toBe("accepted")
+    expect(review.delegatedRange()).toEqual({ kind: "pending", first: 1 })
+  })
+
+  it("写しに無い agent の phase_result は、レーンの実行が走っているあいだ agent ごとに1回だけ打ち直させる", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    const route = (callId: string) =>
+      review.routePhaseResult({ agentId: "agent-new", toolUseId: checkedToolUseId(callId) })
+
+    expect(route("toolu_first")).toEqual({ kind: "retry" })
+    expect(route("toolu_second")).toEqual({ kind: "main", phaseIds: ["T-a", "T-b"] })
+  })
+
+  it("レーンの実行が終わったあとと、レーンが無いあいだは、写しに無い agent を打ち直させない", () => {
+    const ended = reviewWith(LANE_GROUP_MAIN)
+    launch(ended, "T-a", "wf-a")
+    ended.pass({ kind: "task-notified", taskId: checkedTaskId("wf-a") })
+    const unlaned = reviewWith(LANE_GROUP_MAIN)
+    const call = { agentId: "agent-new", toolUseId: checkedToolUseId("toolu_result") }
+
+    expect(ended.routePhaseResult(call).kind).toBe("main")
+    expect(unlaned.routePhaseResult(call).kind).toBe("main")
+  })
+
+  it("レーンへ預けていない呼び出しはメインの経路で判定し、メインの並びに無いレーンの step は差し戻す", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "impl-1")
+
+    expect(review.judgeResult(finished("impl-1")).kind).toBe("unknown-step")
+    expect(review.judgeResult(finished("impl-1"), checkedToolUseId("toolu_not_routed")).kind).toBe(
+      "unknown-step",
+    )
+  })
+
+  it("依頼でレーンを忘れ、前の依頼のレーンの agent の呼び出しはメインの経路にする", () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "impl-1")
+    review.pass(REQUEST)
+
+    expect(
+      review.routePhaseResult({ agentId: "agent-a", toolUseId: checkedToolUseId("toolu_r") }),
+    ).toEqual({ kind: "main", phaseIds: [] })
+  })
+})

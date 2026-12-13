@@ -65,8 +65,10 @@ type LaneWorkPlan = { readonly lane: Lane; readonly plan: PlannedWorkPlan }
 
 nextLaneWorkPlans(lanes, event): readonly LaneWorkPlan[]
 currentLaneWorkPlans(records): readonly LaneWorkPlan[]
-laneOfRun(lanes, run): Lane | undefined
+laneOfRun(lanes, run): LaneWorkPlan | undefined
 ```
+
+`laneOfRun` は、呼び手がレーンとその並びの両方を使うので、`Lane` でなく `LaneWorkPlan` を返す（実装で改めた）。
 
 `SessionEvent` に足す2種類と、`SessionRecord` に足す1種類:
 
@@ -209,7 +211,7 @@ laneOfRun(lanes, run): Lane | undefined
 
 ## 未決
 
-- 続きから復元したとき、レーンのワークプランを戻せるか。戻せなければメインの群だけが戻る
+- 続きから復元したとき、レーンのワークプランを戻せるか。戻せなければメインの群だけが戻る。戻すなら、復元の時刻の写し替え（`restored-event.ts` の `mapRecordTimes`。網羅の形でない）に `lane-work-plan` を加える
 - `phase_result` を打ち直しても実行を解決できないときの扱い
 - マージに失敗して解放したレーンを、依頼を閉じる前からマージ待ちと区別して出すか。出すなら `laneStatusOf` が読む事実（解放の記録）を決める
 - `task_started` の `tool_use_id` が tsukumo の SDK の版で入るか。有効化の実機の確認で確かめ、入らなければ起動と実行を結ぶ手段を決め直す

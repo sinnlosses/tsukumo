@@ -1,6 +1,7 @@
 // 仕事のときだけ載る `work_plan` / `phase_result` / `question_brief` / `permission_request` ツール。
 
 import { tool } from "@anthropic-ai/claude-agent-sdk"
+import { isPlainObject } from "remeda"
 import { z } from "zod"
 
 import {
@@ -8,6 +9,7 @@ import {
   questionBriefSchema,
 } from "../../../../shared/session-driver/question-brief.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
+import { parseToolUseId, type ToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import { workPlanShape } from "../../../../shared/session/work-plan.ts"
 import {
   PERMISSION_REQUEST_TOOL_NAME,
@@ -81,6 +83,7 @@ export function workPlanTool(review: CallReview) {
  * 委譲先がフェーズの結果を返すツール。引数の形は shared の `phaseResultShape` に説明文を足したもの。
  * 欄をまたぐ検査は `phaseResultSchema` にあり、`answerPhaseResultCall` の判定が同じ `parsePhaseResult` で行って差し戻す。
  * メインの呼び出しは `PreToolUse` のフックが拒むので、ここでは見分けない。
+ * 呼び出しの ID は {@link toolUseIdOfCall} で読み、`PreToolUse` がレーンへ預けた呼び出しを引き当てる。
  */
 export function phaseResultTool(review: CallReview, onEvent: (event: SessionEvent) => void) {
   return tool(
@@ -94,8 +97,8 @@ export function phaseResultTool(review: CallReview, onEvent: (event: SessionEven
       reason: phaseResultShape.reason.describe(PHASE_RESULT_REASON_DESCRIPTION),
       summary: phaseResultShape.summary.describe(PHASE_RESULT_SUMMARY_DESCRIPTION),
     },
-    async (input) => {
-      const answer = answerPhaseResultCall(review, input, onEvent)
+    async (input, extra) => {
+      const answer = answerPhaseResultCall(review, input, onEvent, toolUseIdOfCall(extra))
       return {
         content: [{ type: "text" as const, text: answer.text }],
         isError: answer.isError,
@@ -135,3 +138,17 @@ export function questionBriefTool(holdBrief: (briefs: readonly QuestionBrief[]) 
     },
   )
 }
+
+/**
+ * MCP の handler の第2引数から、Claude Code がツールの呼び出しに付ける ID（`_meta["claudecode/toolUseId"]`。公開の型に無い）を読む。
+ * 無ければ undefined。
+ */
+function toolUseIdOfCall(extra: unknown): ToolUseId | undefined {
+  if (!isPlainObject(extra)) {
+    return undefined
+  }
+  const { _meta: meta } = extra
+  return isPlainObject(meta) ? parseToolUseId(meta[TOOL_USE_ID_META_KEY]) : undefined
+}
+
+const TOOL_USE_ID_META_KEY = "claudecode/toolUseId"

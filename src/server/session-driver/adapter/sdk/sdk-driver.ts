@@ -194,6 +194,8 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
                 onEvent: options.onEvent,
                 latestPlan: callReview.latestPlan,
                 workflowAgentPhase: callReview.workflowAgentPhase,
+                routePhaseResult: callReview.routePhaseResult,
+                holdLaunch: callReview.holdLaunch,
                 reviewByGrant: denials.review,
               }),
               ...postToolUseHooks({

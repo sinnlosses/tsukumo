@@ -7,7 +7,11 @@ import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { parseToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import type { LatestWorkPlan } from "../../../../shared/session/work-plan.ts"
 import { PHASE_RESULT_TOOL_NAME, tsukumoToolFullName } from "../../../core/tsukumo-tool-name.ts"
-import { judgePhaseResultCaller } from "../../../work-plan/core/phase-result-tool.ts"
+import { isolatedLaunchOf } from "../../../work-plan/core/lane-launch.ts"
+import {
+  judgePhaseResultCaller,
+  PHASE_RESULT_RETRY_VERDICT,
+} from "../../../work-plan/core/phase-result-tool.ts"
 import {
   GATE_EXEMPT_TOOL_NAMES,
   GATE_EXEMPT_TOOL_PREFIX,
@@ -46,6 +50,8 @@ export type PreToolUseHookPorts = {
   readonly onEvent: (event: SessionEvent) => void
   readonly latestPlan: () => LatestWorkPlan
   readonly workflowAgentPhase: CallReview["workflowAgentPhase"]
+  readonly routePhaseResult: CallReview["routePhaseResult"]
+  readonly holdLaunch: CallReview["holdLaunch"]
   readonly reviewByGrant: DenialGrants["review"]
 }
 
@@ -58,7 +64,9 @@ export type PreToolUseHookPorts = {
  *   ワークフロースクリプトの agent かは畳み込みが `agent_id` で決める
  * - 委譲ゲート（読み取りと tsukumo のツール以外）: 外部由来の印を立て、委譲ゲート（`judgeToolAgainstGate`）で拒む。
  *   印は結果のフック（`postToolUseHooks`）でも立てる
- * - `mcp__tsukumo__phase_result`: メインの呼び出しを拒み、ワークフロースクリプトの agent のフェーズを `step` に補う（`judgePhaseResultCaller`）
+ * - `mcp__tsukumo__phase_result`: 行き先を `routePhaseResult` で解き、`retry` なら打ち直させる。
+ *   ほかはメインの呼び出しを拒み、ワークフロースクリプトの agent のフェーズを行き先の `phaseIds` で `step` に補う（`judgePhaseResultCaller`）
+ * - `Workflow`: 起動の `phaseIds` を照らし（`judgeWorkflowPhaseIds`）、通したメインの isolated の起動を `holdLaunch` で預ける
  * - `Edit|Write`: `planMissing` が真のあいだ、メインの呼び出しを拒む（`judgeEditAgainstMissingPlan`。渡さなければ登録しない）
  * - `Agent`: メインの明示の `run_in_background: false` だけを背景へ差し替える（許可を添える）
  * - `Bash`: `permission_mode` が `auto` でなければ、`command` を `rewriteBash` が返した短い出力の版へ差し替える（入力の差し替えだけ。サブエージェントの中の呼び出しも対象）
@@ -81,6 +89,8 @@ export function preToolUseHooks({
   onEvent,
   latestPlan,
   workflowAgentPhase,
+  routePhaseResult,
+  holdLaunch,
   reviewByGrant,
 }: PreToolUseHookPorts): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
   return {
@@ -135,15 +145,22 @@ export function preToolUseHooks({
               return {}
             }
             hookClock.started(input.tool_use_id)
-            const plan = latestPlan()
+            const agent = input.agent_id === undefined ? {} : { agentId: input.agent_id }
+            const toolUseId = parseToolUseId(input.tool_use_id)
+            const route = routePhaseResult({
+              ...agent,
+              ...(toolUseId === undefined ? {} : { toolUseId }),
+            })
             return toPreToolUseOutput(
-              judgePhaseResultCaller({
-                toolName: input.tool_name,
-                ...(input.agent_id === undefined ? {} : { agentId: input.agent_id }),
-                toolInput: input.tool_input,
-                workflowAgentPhase,
-                phaseIds: plan.kind === "planned" ? plan.phaseIds : [],
-              }),
+              route.kind === "retry"
+                ? PHASE_RESULT_RETRY_VERDICT
+                : judgePhaseResultCaller({
+                    toolName: input.tool_name,
+                    ...agent,
+                    toolInput: input.tool_input,
+                    workflowAgentPhase,
+                    phaseIds: route.phaseIds,
+                  }),
             )
           },
         ],
@@ -155,14 +172,19 @@ export function preToolUseHooks({
             if (input.hook_event_name !== "PreToolUse") {
               return {}
             }
-            return toPreToolUseOutput(
-              judgeWorkflowPhaseIds(
-                input.tool_name,
-                input.tool_input,
-                isInSubagent(input),
-                latestPlan(),
-              ),
+            const inSubagent = isInSubagent(input)
+            const verdict = judgeWorkflowPhaseIds(
+              input.tool_name,
+              input.tool_input,
+              inSubagent,
+              latestPlan(),
             )
+            const toolUseId = parseToolUseId(input.tool_use_id)
+            const launch = inSubagent ? undefined : isolatedLaunchOf(input.tool_input)
+            if (verdict.kind === "allow" && toolUseId !== undefined && launch !== undefined) {
+              holdLaunch(toolUseId, launch)
+            }
+            return toPreToolUseOutput(verdict)
           },
         ],
       },

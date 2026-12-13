@@ -16,7 +16,11 @@ import {
   advanceBySpeech,
   advanceByToolStarted,
 } from "./session-advance-record.ts"
-import { advanceByWorkflowProgress, advanceByWorkflowStep } from "./session-advance-workflow.ts"
+import {
+  advanceByLaneEvent,
+  advanceByWorkflowProgress,
+  advanceByWorkflowStep,
+} from "./session-advance-workflow.ts"
 import { isSessionEventKind } from "./session-event-kind.ts"
 import type { SessionEvent } from "./session-event.ts"
 import { permissionModeValue } from "./session-info.ts"
@@ -238,6 +242,8 @@ const SESSION_EVENT_FOLDS = {
   "workflow-step-started": advanceByWorkflowStep,
   "workflow-step-finished": advanceByWorkflowStep,
   "workflow-progress": advanceByWorkflowProgress,
+  "lane-started": advanceByLaneEvent,
+  "lane-returned": advanceByLaneEvent,
   "delegate-returned": (state, event, at) => ({
     ...state,
     records: [...state.records, ...workPlanRecords(state.records, event, at)],

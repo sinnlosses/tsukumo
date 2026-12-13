@@ -3,6 +3,7 @@
 import type { BackgroundTask } from "../session-driver/background-task.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
 import type { DelegateReturn } from "./delegate-return.ts"
+import type { Lane } from "./lane.ts"
 import type { ToolUseId } from "./tool-use-id.ts"
 import type { WorkPlan } from "./work-plan.ts"
 import type { WorkflowProgress } from "./workflow-step.ts"
@@ -40,8 +41,18 @@ export type DelegateEvent =
   /**
    * ワークフロースクリプト（`Workflow`）の走り出し（SDK の `system` / `task_started` のうち `task_type` が `local_workflow` のもの）。サーバの中だけで流れる。
    * `CallReview.pass` が `taskId` を覚え、同じ `taskId` の `task-notified` と対にしてワークフロースクリプトの完了を見分ける（畳み込み・ブラウザには届かない）。
+   * `toolUseId` は起動した `Workflow` の呼び出しの ID（`task_started` の `tool_use_id`）で、isolated の起動と実行を結ぶ。
    */
-  | { readonly kind: "workflow-started"; readonly taskId: TaskId }
+  | { readonly kind: "workflow-started"; readonly taskId: TaskId; readonly toolUseId?: ToolUseId }
+  /**
+   * isolated の `Workflow` の起動が走り出し、レーンのワークプランを作った。`plan` は起動の `args.workPlan` を読んだもの。
+   * `CallReview.pass` が同じ起動の `workflow-started` から作る。
+   */
+  | { readonly kind: "lane-started"; readonly lane: Lane; readonly plan: WorkPlan }
+  /**
+   * レーンの委譲先が `phase_result` でレーンのワークプランを動かした。`delegate-returned` と同じく `CallReview.pass` は通らない。
+   */
+  | { readonly kind: "lane-returned"; readonly lane: Lane; readonly handback: DelegateReturn }
   /**
    * バックグラウンドタスクの完了・失敗・停止の知らせが届いた（SDK の `system` / `task_notification` の `task_id`）。サーバの中だけで流れる。
    * `task_notification` に `task_type` は無いので、ワークフロースクリプトのものかは `workflow-started` の `taskId` との突き合わせで決める。

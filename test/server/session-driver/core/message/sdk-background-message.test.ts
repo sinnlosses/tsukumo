@@ -458,6 +458,20 @@ describe("バックグラウンドタスク（実測で届いた順: background_
     expect(toSessionEvents(started("local_agent"), EXPRESSIONS)).toEqual([])
   })
 
+  it("task_started の tool_use_id（起動した Workflow の呼び出し）を workflow-started の toolUseId に写す", () => {
+    const message = {
+      type: "system",
+      subtype: "task_started",
+      task_id: "wf-1",
+      tool_use_id: "toolu_workflow",
+      task_type: "local_workflow",
+    }
+
+    expect(toSessionEvents(message, EXPRESSIONS)).toEqual([
+      { kind: "workflow-started", taskId: "wf-1", toolUseId: "toolu_workflow" },
+    ])
+  })
+
   it("知らせのあとの続きのターンの result（origin が task-notification）も turn-finished にする", () => {
     const message = {
       type: "result",

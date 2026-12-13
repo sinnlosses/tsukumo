@@ -40,13 +40,19 @@ export async function alwaysLoadedToolNames(
     .map((tool) => tool.name)
 }
 
-/** ツールを1回呼び、文面・`isError`・ターンを閉じる印を読む。 */
+/** ツールを1回呼び、文面・`isError`・ターンを閉じる印を読む。`requestMeta` は要求の `_meta`（Claude Code が呼び出しに付ける欄）。 */
 export async function callTool(
   server: McpSdkServerConfigWithInstance,
   name: string,
   args: unknown,
+  requestMeta?: Readonly<Record<string, unknown>>,
 ): Promise<{ readonly text: string; readonly isError: boolean; readonly endsTurn: boolean }> {
-  const reply = await mcpRequest(server, "tools/call", { name, arguments: args }, TOOLS_CALL_REPLY)
+  const reply = await mcpRequest(
+    server,
+    "tools/call",
+    { name, arguments: args, ...(requestMeta === undefined ? {} : { _meta: requestMeta }) },
+    TOOLS_CALL_REPLY,
+  )
   const { _meta: meta } = reply.result
   return {
     text: reply.result.content.map((block) => block.text).join("\n"),

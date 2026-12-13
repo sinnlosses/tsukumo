@@ -13,6 +13,7 @@ import {
   type SessionState,
 } from "../../../../../src/shared/session/session-state.ts"
 import { parseWorkPlan } from "../../../../../src/shared/session/work-plan.ts"
+import { LANE_PLAN, laneOf } from "../../../../fixture/lane.ts"
 import { reportOfDrawn } from "../../../../fixture/report-event.ts"
 import { requestEvent } from "../../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
@@ -141,6 +142,17 @@ describe("createExperienceMetricRecorder", () => {
 
       send(10, REQUEST)
       send(12, planCall({ delegatedRange: {} }))
+      send(40, COMPLETED)
+
+      expect(entries).toMatchObject([{ delegated: true, phaseCount: 2 }])
+    })
+
+    it("範囲の無いメインのワークプランでも、レーンが走り出せば delegated が真になり、フェーズの数はメインのまま", () => {
+      const { entries, send } = createHarness()
+
+      send(10, REQUEST)
+      send(12, planCall({}))
+      send(14, { kind: "lane-started", lane: laneOf("T-a", "wf-a"), plan: LANE_PLAN })
       send(40, COMPLETED)
 
       expect(entries).toMatchObject([{ delegated: true, phaseCount: 2 }])

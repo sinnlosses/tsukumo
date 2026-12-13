@@ -7,9 +7,13 @@ import {
 import { toSessionEvents } from "../../../../../src/server/session-driver/core/message/sdk-message.ts"
 import type { QuestionBrief } from "../../../../../src/shared/session-driver/question-brief.ts"
 import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
+import { LANE_PLAN, laneOf } from "../../../../fixture/lane.ts"
 import { callTool } from "../../../../fixture/mcp-server.ts"
 import { WORK_PLAN_TOOL_FULL_NAME } from "../../../../fixture/sdk-message.ts"
 import { workServer } from "../../../../fixture/sdk-tool.ts"
+import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
+
+const LANE_A = laneOf("T-a", "wf-a")
 
 describe("question_brief", () => {
   const BRIEF_ARGS = {
@@ -143,6 +147,41 @@ describe("phase_result（委譲先のフェーズの結果）", () => {
 
     expect(reply.isError).toBe(true)
     expect(reply.text).toContain("reason は outcome が stopped のときだけ")
+  })
+
+  it("PreToolUse がレーンへ預けた呼び出しは、_meta の呼び出しの ID で引き当て、lane-returned を流す", async () => {
+    const review = createCallReview()
+    review.pass({ kind: "request", text: "架空の依頼", images: [] })
+    const launch = checkedToolUseId("toolu_launch")
+    review.holdLaunch(launch, { taskId: LANE_A.taskId, plan: LANE_PLAN })
+    review.pass({ kind: "workflow-started", taskId: LANE_A.run, toolUseId: launch })
+    review.pass({
+      kind: "workflow-progress",
+      progress: {
+        taskId: LANE_A.run,
+        phases: [],
+        agents: [{ index: 0, agentId: "agent-a", state: "start", phaseTitle: "impl-1" }],
+      },
+    })
+    const call = checkedToolUseId("toolu_result")
+    review.routePhaseResult({ agentId: "agent-a", toolUseId: call })
+    const events: SessionEvent[] = []
+
+    const reply = await callTool(
+      workServer(events, [], review),
+      "phase_result",
+      { step: "impl-1", outcome: "finished" },
+      { "claudecode/toolUseId": call },
+    )
+
+    expect(reply.isError).toBe(false)
+    expect(events).toEqual([
+      {
+        kind: "lane-returned",
+        lane: LANE_A,
+        handback: { kind: "phase-done", position: { kind: "step", step: "impl-1" }, summary: "" },
+      },
+    ])
   })
 })
 

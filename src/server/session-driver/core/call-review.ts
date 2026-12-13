@@ -20,7 +20,7 @@ import { REPORT_REJECTION_MODES } from "../../report/core/rules/rejection-mode.t
 import type { A2uiStructureFault, A2uiStructureVerdict } from "../../report/core/rules/structure.ts"
 import {
   createWorkPlanReview,
-  type PhaseResultVerdict,
+  type WorkPlanReview,
   type WorkPlanVerdict,
 } from "../../work-plan/core/work-plan-review.ts"
 import { createSpeechReview, type SpeechCall, type SpeechVerdict } from "./speech-review.ts"
@@ -42,8 +42,12 @@ export type CallReview = {
   readonly fillReport: (report: ReportCalledEvent) => ReportCalledEvent
   /** `work_plan` の handler から、届いた引数のままで呼ぶ。 */
   readonly judgeWorkPlan: (input: unknown) => WorkPlanVerdict
-  /** `phase_result` の handler から、届いた引数のままで呼ぶ（`WorkPlanReview.judgeResult`）。 */
-  readonly judgePhaseResult: (input: unknown) => PhaseResultVerdict
+  /** `phase_result` の handler から、届いた引数と呼び出しの ID で呼ぶ（`WorkPlanReview.judgeResult`）。 */
+  readonly judgePhaseResult: WorkPlanReview["judgeResult"]
+  /** `PreToolUse` が通した isolated の `Workflow` の起動を預ける（`WorkPlanReview.holdLaunch`）。 */
+  readonly holdLaunch: WorkPlanReview["holdLaunch"]
+  /** `PreToolUse` から `phase_result` の呼び出しの行き先を解く（`WorkPlanReview.routePhaseResult`）。 */
+  readonly routePhaseResult: WorkPlanReview["routePhaseResult"]
   /**
    * 届いたイベントを、差し戻しを済ませた並びに変える（メインのイベントだけを渡す）。
    * 呼び出しは同じ `toolUseId` の `tool-finished` まで預かり、差し戻されなかったものだけを出す。
@@ -119,6 +123,8 @@ export function createCallReview(
     fillReport: reportInheritance.fill,
     judgeWorkPlan: workPlanReview.judge,
     judgePhaseResult: workPlanReview.judgeResult,
+    holdLaunch: workPlanReview.holdLaunch,
+    routePhaseResult: workPlanReview.routePhaseResult,
     pass: (event) => {
       const filled = reportInheritance.pass(event)
       ledger.observe(filled)
