@@ -29,6 +29,24 @@
 - サブエージェントの WebFetch が許可リストの外のホストを読む形は、
   hook `deny-web-fetch-host`（`scripts/hook/lib/web-fetch-host.ts`）が log-only で記録する（拒まない。許可リストと照らし方は `docs/coding-standards/external-send.md`「調べものの委譲先」）
 
+## 1つの会話の中で並行させるとき（レーン）
+
+`.tw/config.toml` の `lanes` が 2 のとき、`/next-task` は `tw lanes` が選んだ2件を1つの会話の中で並行に進める
+（手順は `vendor/tsukumo-plugins/skills/next-task/lane-flow.md`、設計は ADR 0129）。タスクごとの作業ツリーと枝を
+**レーン**と呼び、`AGENTS.md`「Git運用」の「自分でブランチを切らない」「新しい作業ツリーの立ち上げは人がやる」の例外として tw が作成・削除する。
+
+- **作成**: `tw claim --lane` が、起点の作業ツリーの隣（`<起点の親>/<タスクIDの小文字>`。起点が本体なら
+  `<本体の親>/<本体の名前>-<タスクIDの小文字>`）に、主ブランチの先端からタスクIDの小文字の枝で作業ツリーを作成し、
+  submodule の更新と `lane_setup`（`pnpm install --offline --frozen-lockfile`）で依存を用意する。登録簿は台帳の根の `lanes/<ID>.json`
+- **結び付け**: ワークフロースクリプトの agent の隔離の起動は、`.claude/settings.json` の `WorktreeCreate` の hook
+  （`tw lane-hook`）がレーンの作業ツリーへ結び付ける。レーンでない隔離は `.claude/worktrees/<name>` に作成し、
+  `SubagentStop` の hook が、変更が無ければ作業ツリーと枝を削除する
+- **削除**: `tw finish` のマージ（`SHIPPED` のあと）か `tw release` の解放で、作業ツリー・枝・登録簿を削除する。
+  `release` は差分を台帳の根の `lane-patches/` へ patch で退避してから削除する。未コミットの変更が残るなどで削除できなければ
+  `LANE_KEPT` を出して残す
+- **残ったとき**: 会話が途中で終わるとレーンが残る。起点の作業ツリーで `tw status --lanes` を打つと `LANE` の行
+  （`ACTIVE`・`LEFTOVER`・`GONE`）で一覧が出るので、`tw release <ID>` で片付ける
+
 ## タスクに紐付かない作業を main へ送る
 
 **`main` へ入れるまでが開発のひと区切り。** 会話で頼まれた雑多な変更も、検証（`pnpm run check`、

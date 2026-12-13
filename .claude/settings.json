@@ -61,6 +61,26 @@
           }
         ]
       }
+    ],
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/vendor/tsukumo-plugins/bin/tw-hook\" lane-hook"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/vendor/tsukumo-plugins/bin/tw-hook\" lane-hook"
+          }
+        ]
+      }
     ]
   }
 }

@@ -18,6 +18,9 @@ characters/local/
 # Claude Code のセッションが作るロック（設定ファイルだけを履歴に入れる）
 .claude/scheduled_tasks.lock
 
+# レーンに結び付かない隔離のサブエージェントの作業ツリー（tw lane-hook が作成し、変更が無ければ終了時に削除する）
+.claude/worktrees/
+
 # vitest のアーティファクトディレクトリ
 .vitest/
 
