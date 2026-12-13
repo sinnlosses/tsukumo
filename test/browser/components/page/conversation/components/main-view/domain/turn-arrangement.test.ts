@@ -10,6 +10,7 @@ import type {
   MainViewQuestion,
   MainViewStep,
 } from "../../../../../../../../src/shared/session/main-view-shape.ts"
+import { checkedLaneTaskId } from "../../../../../../../fixture/lane.ts"
 
 type StepShape = {
   readonly kind: "interim" | "final" | "empty"
@@ -179,5 +180,22 @@ describe("progressFoldSummary", () => {
         }),
       ]),
     ).toBe("経過 1 件 · 所要 0秒（1/1 架空のフェーズ 飛ばした 0秒）")
+  })
+
+  it("レーンのフェーズは見出しの頭にタスク ID が付き、同じ番号の2本を一覧で見分けられる", () => {
+    const laned = (taskId: string): MainViewPhaseLabel => ({
+      kind: "phase",
+      label: "1/2 架空のフェーズ",
+      duration: { kind: "known", milliseconds: 3_000 },
+      skipped: false,
+      lane: { taskId: checkedLaneTaskId(taskId), edge: "solid" },
+    })
+
+    expect(
+      summaryOf([
+        step(0, { kind: "interim", ...PLAIN, finishedPhase: laned("T-a") }),
+        step(1, { kind: "interim", ...PLAIN, finishedPhase: laned("T-b") }),
+      ]),
+    ).toBe("経過 2 件 · 所要 6秒（T-a 1/2 架空のフェーズ 3秒 · T-b 1/2 架空のフェーズ 3秒）")
   })
 })

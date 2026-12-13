@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest"
 
 import { conversationStreamRows } from "../../../../src/browser/domain/main-view/conversation-stream.ts"
+import { applySessionEvent } from "../../../../src/shared/session/session-fold.ts"
 import type { SessionRecord } from "../../../../src/shared/session/session-record.ts"
+import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import { turnSpeeches } from "../../../../src/shared/session/turn-speech.ts"
 import { splitIntoTurns } from "../../../../src/shared/session/turn.ts"
+import {
+  laneOf,
+  laneReturnedEvent,
+  laneStartedEvent,
+  MAIN_PARALLEL_PLAN_EVENT,
+} from "../../../fixture/lane.ts"
+import { requestEvent } from "../../../fixture/session-event.ts"
 import {
   asideRecord,
   compactBoundaryRecord,
@@ -112,6 +121,27 @@ describe("conversationStreamRows（やり取り1つの記録を流れの行に�
       [0, 1, 2],
     )
     expect(turn?.speeches.map((line) => line.text)).toEqual(["1件目", "反応", "3件目"])
+  })
+
+  it("レーンの lane-work-plan の記録は、記録の位置の step の行になる", () => {
+    const state = [
+      requestEvent(),
+      MAIN_PARALLEL_PLAN_EVENT,
+      laneStartedEvent(laneOf("T-a", "wf-a")),
+      laneReturnedEvent(laneOf("T-a", "wf-a"), "impl-1", "架空のまとめ。"),
+    ].reduce(
+      (current, event, index) => applySessionEvent(current, event, index * 1000),
+      INITIAL_SESSION_STATE,
+    )
+
+    const rows = rowsOf(state.records)
+
+    expect(rows.map((row) => (row.kind === "step" ? row.record.kind : row.kind))).toEqual([
+      "post",
+      "work-plan",
+      "lane-work-plan",
+      "lane-work-plan",
+    ])
   })
 
   it("依頼より前の記録だけのやり取りも流れにする", () => {

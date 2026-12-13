@@ -218,7 +218,7 @@ function newStep(
  */
 function phaseShiftStep(
   id: number,
-  { record, shift, duration }: Extract<StepEntry, { readonly kind: "phase-shift" }>,
+  { record, shift, duration, lane }: Extract<StepEntry, { readonly kind: "phase-shift" }>,
 ): MainViewStep {
   const step = newStep(
     id,
@@ -234,6 +234,7 @@ function phaseShiftStep(
             label: shift.finished.label,
             duration,
             skipped: shift.finished.skipped,
+            ...(lane === undefined ? {} : { lane }),
           },
           changeSummary: NO_REPORT_CHANGE_SUMMARY,
         },

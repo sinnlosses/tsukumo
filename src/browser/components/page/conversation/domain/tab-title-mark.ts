@@ -1,6 +1,7 @@
 // タブの題の頭に付ける状態の印。最新のやり取りの結果と、ページが隠れているあいだに終わったかから決める。
 // 作業中だけは印の後ろに、位置と今のフェーズの名前（「2/4 名前」）を足す。
 
+import type { LaneTaskId } from "../../../../../shared/session/lane.ts"
 import { currentPhaseOf, type LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
 import { ROOM_STATUS_MARKS, roomStatusOf } from "./room-status.ts"
 import type { TurnResult } from "./turn-result.ts"
@@ -43,22 +44,30 @@ export function endedWhileHiddenOf(
 /**
  * 作業中の題に足す「2/4 今のフェーズの名前」。足さないときは空。
  * 作業中（答え待ちでない）でワークプランがあり、今のフェーズがあるときだけ。位置はプログレスバーと同じ区間の数え方。
+ * `lane` はプログレスバーに出ているレーン（無ければ省く）で、あればそのレーンのワークプランで導き、頭にタスク ID を空白で足す。
  */
 export function tabTitleProgressOf(input: {
   readonly pendingActive: boolean
   readonly newestResult: TurnResult
   readonly plan: LatestWorkPlan
+  readonly lane?: TabTitleLane
 }): string {
   if (input.pendingActive || input.newestResult !== "working") {
     return ""
   }
-  const phase = currentPhaseOf(input.plan)
-  const { position } = workSegmentsOf(input.plan, { asking: false, finished: false })
+  const { lane } = input
+  const plan = lane === undefined ? input.plan : lane.plan
+  const phase = currentPhaseOf(plan)
+  const { position } = workSegmentsOf(plan, { asking: false, finished: false })
   if (phase.kind !== "phase" || position.kind !== "shown") {
     return ""
   }
-  return `${position.text} ${phase.name}`
+  const text = `${position.text} ${phase.name}`
+  return lane === undefined ? text : `${lane.taskId} ${text}`
 }
+
+/** 題に出すレーン。プログレスバーに出ているレーンのタスク ID とそのワークプラン。 */
+export type TabTitleLane = { readonly taskId: LaneTaskId; readonly plan: LatestWorkPlan }
 
 /** 題を組む。印が空なら元の題のまま。足す文があれば印と元の題のあいだに「 · 」で挟む。 */
 export function tabTitleOf(originalTitle: string, mark: string, progress = ""): string {

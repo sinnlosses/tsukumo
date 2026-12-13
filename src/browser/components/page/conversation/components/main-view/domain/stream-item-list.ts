@@ -3,7 +3,7 @@
 //
 // 本文と記録の突き合わせ:
 // - `report` は同じ `toolUseId` を持つ `origin.kind === "tool-report"` のステップ
-// - `detail`・`work-plan` は、行と同じ記録を出どころ（`detail`・`phase-summary`）に持つステップ
+// - `detail`・`work-plan`・`lane-work-plan` は、行と同じ記録を出どころ（`detail`・`phase-summary`）に持つステップ
 // - 突き合わせの外に残った本文・質問の記録（書きかけの本文など）は、ステップの順に末尾へ並べる
 // - 失敗・中断の表示は、`turn-failure`・`turn-interrupted` の記録の位置に置く
 //

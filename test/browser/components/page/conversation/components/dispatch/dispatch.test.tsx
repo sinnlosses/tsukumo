@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { Dispatch } from "../../../../../../../src/browser/components/page/conversation/components/dispatch/dispatch.tsx"
 import { useComposerDraft } from "../../../../../../../src/browser/components/page/conversation/stores/composer-draft.ts"
 import { useInquiryDraft } from "../../../../../../../src/browser/components/page/conversation/stores/inquiry-draft.ts"
+import { useLanePick } from "../../../../../../../src/browser/components/page/conversation/stores/lane-pick.ts"
 import { GRID_ROOM_STATUS_MESSAGE_KIND } from "../../../../../../../src/browser/lib/grid-key.ts"
 import { useSession } from "../../../../../../../src/browser/stores/session.ts"
 import type { NoticeEvent } from "../../../../../../../src/shared/contract/host.ts"
@@ -14,6 +15,11 @@ import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../../../src/shared/session/session-state.ts"
+import {
+  laneOf,
+  laneStartedEvent,
+  MAIN_PARALLEL_PLAN_EVENT,
+} from "../../../../../../fixture/lane.ts"
 import { reportEvent } from "../../../../../../fixture/report-event.ts"
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import { requestRecord, workPlanRecord } from "../../../../../../fixture/session-record.ts"
@@ -33,6 +39,7 @@ afterEach(() => {
   // 組み立て中の答えはモジュール単位で残るので、次のテストへ持ち越さない。
   useInquiryDraft.setState(useInquiryDraft.getInitialState(), true)
   useComposerDraft.setState(useComposerDraft.getInitialState(), true)
+  useLanePick.setState(useLanePick.getInitialState(), true)
   document.title = "tsukumo"
 })
 
@@ -80,6 +87,40 @@ describe("Dispatch", () => {
     })
 
     expect(document.title).toBe("… 2/2 架空のフェーズB · tsukumo")
+  })
+
+  describe("レーンが2つあるとき", () => {
+    const laneA = laneOf("T-a", "wf-a")
+    const laneB = laneOf("T-b", "wf-b")
+    const applyEvent = (state: SessionState, event: SessionEvent) =>
+      applySessionEvent(state, event, 0)
+    const twoLanes = {
+      turn: { kind: "running", startedAt: 0 },
+      records: [
+        requestEvent(),
+        MAIN_PARALLEL_PLAN_EVENT,
+        laneStartedEvent(laneA),
+        laneStartedEvent(laneB),
+      ].reduce(applyEvent, INITIAL_SESSION_STATE).records,
+      backgroundTasks: [laneA, laneB].map((lane) => ({
+        taskId: lane.run,
+        kind: "workflow" as const,
+        description: "架空の流れ",
+      })),
+    } as const
+
+    it("ピルが追随するレーンのタスク ID・位置・今のフェーズの名前が題に出る", () => {
+      renderDispatch(twoLanes)
+
+      expect(document.title).toBe("… T-b 2/4 架空の実装 · tsukumo")
+    })
+
+    it("選んだレーンの題に替わる", () => {
+      useLanePick.getState().pickLane(0, laneA.taskId, false)
+      renderDispatch(twoLanes)
+
+      expect(document.title).toBe("… T-a 2/4 架空の実装 · tsukumo")
+    })
   })
 
   it("ワークプランの無い作業中は印だけ", () => {

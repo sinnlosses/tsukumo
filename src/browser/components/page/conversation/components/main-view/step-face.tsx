@@ -2,6 +2,7 @@
 
 import type { ReactElement, ReactNode } from "react"
 
+import type { MainViewLaneMark } from "../../../../../../shared/session/main-view-shape.ts"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import styles from "./main-view.module.css"
 
@@ -20,8 +21,37 @@ export function StepFace(props: { readonly children: ReactNode }): ReactElement 
   )
 }
 
-/** 中間レポートの顔（破線の枠）。`Disclosure` の外に置く。 */
-export function InterimStepFace(props: { readonly children: ReactNode }): ReactElement {
+/** 中間レポートの顔（破線の枠）。`Disclosure` の外に置く。`lane` があれば左の縁に線を足す。 */
+export function InterimStepFace(props: {
+  readonly children: ReactNode
+  readonly lane?: MainViewLaneMark
+}): ReactElement {
+  if (props.lane?.edge === "solid") {
+    return (
+      <Surface
+        tone="surface"
+        space="none"
+        radius="md"
+        shadow="none"
+        className={styles["main-step-face-lane-solid"]}
+      >
+        {props.children}
+      </Surface>
+    )
+  }
+  if (props.lane?.edge === "dotted") {
+    return (
+      <Surface
+        tone="surface"
+        space="none"
+        radius="md"
+        shadow="none"
+        className={styles["main-step-face-lane-dotted"]}
+      >
+        {props.children}
+      </Surface>
+    )
+  }
   return (
     <Surface
       tone="surface"

@@ -111,6 +111,8 @@
   `report` はそこで SDK のターンを閉じるので、`report` からの中間レポートはバックグラウンドタスクや委譲の返却で
   始まる続きのターンをまたいで生まれる。フェーズのまとめからの中間レポートは1つのターンの中で生まれ、届いた
   時点で中間と決まるのでターンが動いているあいだも出る
+- **注記**: レーンの返却のまとめ（`lane-work-plan` の記録の `phaseSummary`）も出どころになる。レーンの印（`MainViewLaneMark`。タスク ID `taskId` と縁の線 `edge`）を持ち、
+  見出しの頭のタスク ID と左の縁の線で2本を見分ける。規則は `docs/architecture/display/work-plan-timing.md`「フェーズが移ったときの中間レポート」が正典
 - **注記**: `report` もフェーズのまとめも無いターンには中間レポートは無い（最後の本文だけを出す）。規則は
   `docs/architecture/display.md` 4.2 が正典
 - **注記**: 中間レポートは全部、利用者が畳める `<details>` にする（既定は開いた形。`MainViewStep.mark` の `interim-kept` /

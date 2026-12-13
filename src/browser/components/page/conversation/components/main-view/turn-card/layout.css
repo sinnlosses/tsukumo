@@ -189,6 +189,37 @@
   composes: main-step-face;
   border-style: dashed;
 }
+/* レーンの中間レポートの顔。左の縁の内側に細い線を引く。線の分だけ左のあきを広げる。 */
+.main-step-face-lane-solid,
+.main-step-face-lane-dotted {
+  composes: main-step-face-interim;
+  position: relative;
+  padding-left: calc(var(--gutter-page) + var(--inline-control));
+}
+.main-step-face-lane-solid::before,
+.main-step-face-lane-dotted::before {
+  content: "";
+  position: absolute;
+  top: var(--stack-block);
+  bottom: var(--stack-block);
+  left: var(--inline-control);
+  width: 3px;
+  border-radius: var(--radius-sm);
+}
+.main-step-face-lane-solid::before {
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+.main-step-face-lane-dotted::before {
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--ink) 38%, transparent) 0 4px,
+    transparent 4px 7px
+  );
+}
+.lane-task-id {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
 .main-step.is-interim {
   --report-chunk-rule: transparent;
   --report-chunk-ground: var(--surface-raised);

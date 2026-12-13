@@ -17,6 +17,7 @@ import type {
 import type { SessionEvent } from "../../../../../../../../src/shared/session/session-event.ts"
 import type { SessionRecord } from "../../../../../../../../src/shared/session/session-record.ts"
 import { splitIntoTurns } from "../../../../../../../../src/shared/session/turn.ts"
+import { laneOf, laneReturnedEvent, laneStartedEvent } from "../../../../../../../fixture/lane.ts"
 import { reportOf, SETTLED } from "../../../../../../../fixture/main-view-entry.ts"
 import { fold as foldEvents } from "../../../../../../../fixture/main-view-report.ts"
 import { requestEvent } from "../../../../../../../fixture/session-event.ts"
@@ -375,6 +376,19 @@ describe("streamItemsOf（同じ記録から導いたやり取りと流れの行
         utterance("本文B"),
       ]),
     ).toEqual(["post", "fold[plan, plan, body(まとめ1), say(セリフ), plan]", "body(本文B)"])
+  })
+
+  it("レーンの中間レポートはセリフのあいだの記録の位置に入り、フェーズの札を作らない", () => {
+    const lane = laneOf("T-a", "wf-a")
+
+    expect(
+      streamOf([
+        laneStartedEvent(lane),
+        speech("セリフ1"),
+        laneReturnedEvent(lane, "impl-1", "レーンのまとめ"),
+        speech("セリフ2"),
+      ]),
+    ).toEqual(["post", "say(セリフ1)", "body(レーンのまとめ)", "say(セリフ2)"])
   })
 })
 

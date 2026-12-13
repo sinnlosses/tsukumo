@@ -35,7 +35,7 @@ export type ConversationStreamRow =
     }
   | {
       readonly kind: "step"
-      readonly record: RecordOf<"work-plan"> | RecordOf<"detail">
+      readonly record: RecordOf<"work-plan"> | RecordOf<"lane-work-plan"> | RecordOf<"detail">
       readonly at?: number
     }
   | { readonly kind: "question"; readonly record: RecordOf<"question"> }
@@ -75,6 +75,7 @@ function rowOf(record: SessionRecord, speechIndex: number): readonly Conversatio
     case "reaction":
       return [{ kind: "say", origin: record.kind, record, speechIndex, ...timeOf(record.time) }]
     case "work-plan":
+    case "lane-work-plan":
       return [{ kind: "step", record, ...timeOf(record.time) }]
     case "detail":
       return [{ kind: "step", record }]
@@ -87,7 +88,6 @@ function rowOf(record: SessionRecord, speechIndex: number): readonly Conversatio
       return [{ kind: "failure", record }]
     case "tool":
     case "compact-boundary":
-    case "lane-work-plan":
       return []
   }
 }

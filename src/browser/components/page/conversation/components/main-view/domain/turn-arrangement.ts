@@ -49,7 +49,7 @@ export function progressFoldSummary(progress: readonly ProgressEntry[]): string 
   const list = phases
     .map(
       (phase) =>
-        `${phase.label}${phase.skipped ? " 飛ばした" : ""} ${formatMeasured(phase.duration)}`,
+        `${phase.lane === undefined ? "" : `${phase.lane.taskId} `}${phase.label}${phase.skipped ? " 飛ばした" : ""} ${formatMeasured(phase.duration)}`,
     )
     .join(" · ")
   return `${head}${total.kind === "known" ? ` · 所要 ${formatMeasured(total)}` : ""}（${list}）`

@@ -12,6 +12,8 @@ import {
 import { NO_REPORT_VERIFICATION } from "../report/report-verification.ts"
 import { isBlankText } from "../utils/blank-text.ts"
 import { a2uiReportView } from "./a2ui-report-view.ts"
+import { advanceLaneTrail } from "./lane-work-plan.ts"
+import type { LaneTaskId } from "./lane.ts"
 import type { MainViewEntry, MainViewReportRegions } from "./main-view-shape.ts"
 import { finishedPhaseDuration, phaseDurations } from "./phase-duration.ts"
 import { reportDrawnPieces } from "./report-drawn-markdown.ts"
@@ -26,8 +28,10 @@ import {
   latestWorkPlanOf,
   type TurnContext,
 } from "./turn-context.ts"
+import { workPlanOf } from "./work-plan-fold.ts"
 import { phaseShiftOf } from "./work-plan-shift.ts"
-import { advanceWorkPlanTrail } from "./work-plan-trail.ts"
+import { advanceWorkPlanTrail, EMPTY_WORK_PLAN_TRAIL } from "./work-plan-trail.ts"
+import { type LatestWorkPlan, plannedPhasesOf } from "./work-plan.ts"
 
 /**
  * メインビューに渡す記録。
@@ -83,6 +87,9 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
   if (record.kind === "work-plan") {
     return [context.plan]
   }
+  if (record.kind === "lane-work-plan") {
+    return [context.lanes.get(record.lane.taskId)?.record ?? "none", context.plan]
+  }
   if (record.kind === "report") {
     return [
       ...record.checks.map((check) => lastBashOf(context, check.command)),
@@ -100,9 +107,9 @@ function dependenciesOf(record: SessionRecord, context: TurnContext): readonly E
  * ターンの通し番号は `request` の記録が持っているので、何を落としても番号はずれない。
  *
  * `compact-boundary` も落とす（圧縮の区切りは雑談のログだけに出す）。`reaction` も落とす（会話の流れの行だけに出す）。`turn-interrupted` は止めた印として通す。
- * `lane-work-plan` も落とす（メインのワークプランのフェーズの移りに混ぜない）。
  *
  * `work-plan` は、フェーズが移ったときだけ `phase-shift` にする。
+ * `lane-work-plan` は、同じレーンの前の記録からフェーズが移ってまとめがあるときだけ、レーンの印つきの `phase-shift` にする。
  *
  * `tool` は `toolUseId` / `nested`（突き合わせにしか使わない内部の付随情報）を落とす（メインビューの部品が見てよいのは名前・入力・結果だけ）。
  */
@@ -110,12 +117,11 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
   if (record.kind === "speech") {
     return record.answersAside ? [{ kind: "aside-answer", text: record.text }] : []
   }
-  if (
-    record.kind === "compact-boundary" ||
-    record.kind === "reaction" ||
-    record.kind === "lane-work-plan"
-  ) {
+  if (record.kind === "compact-boundary" || record.kind === "reaction") {
     return []
+  }
+  if (record.kind === "lane-work-plan") {
+    return laneShiftEntries(record, context)
   }
   if (record.kind === "aside") {
     return [
@@ -172,6 +178,45 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
     return [record]
   }
   return [{ kind: "tool", name: record.name, input: record.input, status: record.status }]
+}
+
+function laneShiftEntries(
+  record: Extract<SessionRecord, { readonly kind: "lane-work-plan" }>,
+  context: TurnContext,
+): readonly MainViewEntry[] {
+  const { taskId } = record.lane
+  const previous = context.lanes.get(taskId)
+  const shift = phaseShiftOf(
+    previous === undefined ? { kind: "none" } : workPlanOf(previous.record),
+    record,
+  )
+  if (shift.finished.kind === "none") {
+    return []
+  }
+  const trail = advanceLaneTrail(previous?.trail ?? EMPTY_WORK_PLAN_TRAIL, record, taskId)
+  return [
+    {
+      kind: "phase-shift",
+      record,
+      shift,
+      duration: finishedPhaseDuration(trail, shift.finished.label, record.time),
+      lane: { taskId, edge: laneEdgeOf(latestWorkPlanOf(context), taskId) },
+    },
+  ]
+}
+
+/** メインのワークプランの並列の群の中で、レーンのタスクが先頭なら実線、2番目以降なら点線。群に引けなければ実線。 */
+function laneEdgeOf(main: LatestWorkPlan, taskId: LaneTaskId): "solid" | "dotted" {
+  if (main.kind !== "planned") {
+    return "solid"
+  }
+  const phases = plannedPhasesOf(main)
+  const own = phases.find((phase) => main.phaseIds[phase.index] === taskId)
+  if (own === undefined) {
+    return "solid"
+  }
+  const group = phases.filter((phase) => phase.entry === own.entry)
+  return group.indexOf(own) === 0 ? "solid" : "dotted"
 }
 
 /**

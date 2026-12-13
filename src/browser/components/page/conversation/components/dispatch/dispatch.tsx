@@ -20,6 +20,7 @@ import {
 } from "../../domain/tab-title-mark.ts"
 import { turnResultsOf } from "../../domain/turn-result.ts"
 import { viewNoticeOf } from "../../domain/view-notice.ts"
+import { useShownLane } from "../../hooks/use-shown-lane.ts"
 import { Composer } from "./composer.tsx"
 import styles from "./dispatch.module.css"
 
@@ -30,6 +31,7 @@ export function Dispatch(): ReactElement {
   const turns = useMainViewTurns()
   const moment = useSession((session) => conversationMoment(session.state))
   const turnStepList = useCurrentTurnSteps()
+  const shownLane = useShownLane()
   const chatMode = useSession((session) => session.state.chatMode)
   // 雑談モードは答え待ちの印だけ。
   const newestResult = chatMode ? "no-report" : (turnResultsOf(turns, moment).at(-1) ?? "no-report")
@@ -80,6 +82,9 @@ export function Dispatch(): ReactElement {
     pendingActive,
     newestResult,
     plan: turnStepList.kind === "turn" ? turnStepList.plan : NO_PLAN,
+    ...(shownLane.kind === "lane"
+      ? { lane: { taskId: shownLane.view.lane.taskId, plan: shownLane.view.plan } }
+      : {}),
   })
 
   useExternalSync(() => {

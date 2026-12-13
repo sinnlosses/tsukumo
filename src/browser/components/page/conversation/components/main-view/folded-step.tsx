@@ -5,6 +5,7 @@ import { useState, type ReactElement } from "react"
 import type { ReportTask } from "../../../../../../shared/report/report-task.ts"
 import {
   isInterimStep,
+  type MainViewLaneMark,
   type MainViewStep,
   type MainViewStepBody,
 } from "../../../../../../shared/session/main-view-shape.ts"
@@ -36,7 +37,7 @@ type FoldedStepProps = {
 export function FoldedStep(props: FoldedStepProps): ReactElement {
   const [open, setOpen] = useState(true)
   return (
-    <InterimStepFace>
+    <InterimStepFace lane={laneOf(props.step.body)}>
       <Disclosure
         open={open}
         onToggle={(event) => {
@@ -136,6 +137,12 @@ function reportLabel(
   return step.mark === "final" && (hasInterimReport || task.kind === "task") ? "final" : "none"
 }
 
+function laneOf(body: MainViewStepBody): MainViewLaneMark | undefined {
+  return body.kind === "text" && body.finishedPhase.kind === "phase"
+    ? body.finishedPhase.lane
+    : undefined
+}
+
 /**
  * 畳んだ中間レポートの `<summary>` の中身。
  * 済んだフェーズは、印・「n/N 名前」・飛ばしたか・所要（右寄せ）の1行。先頭行が無ければラベルだけ。
@@ -148,10 +155,16 @@ function InterimSummary(props: { readonly body: MainViewStepBody }): ReactElemen
   if (body.finishedPhase.kind !== "phase") {
     return <>{body.firstLine}</>
   }
-  const { skipped, duration } = body.finishedPhase
+  const { skipped, duration, lane } = body.finishedPhase
   return (
     <>
-      <span aria-hidden="true">{skipped ? "－" : "✓"}</span> {body.firstLine}
+      <span aria-hidden="true">{skipped ? "－" : "✓"}</span>{" "}
+      {lane !== undefined && (
+        <>
+          <span className={styles["lane-task-id"]}>{lane.taskId}</span> ·{" "}
+        </>
+      )}
+      {body.firstLine}
       <span className={styles["step-heading-time"]}>
         {skipped ? " 飛ばした" : ""} 所要 {formatMeasured(duration)}
       </span>

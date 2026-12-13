@@ -133,19 +133,36 @@ export function currentLaneWorkPlans(records: readonly SessionRecord[]): readonl
  * レーンの最初の記録は範囲の頭のフェーズが始まった時刻なので、そのフェーズも最初の記録から測る。
  */
 export function laneTrailOf(records: readonly SessionRecord[], taskId: LaneTaskId): WorkPlanTrail {
-  const trail = records.reduce<WorkPlanTrail>((advanced, record) => {
-    switch (record.kind) {
-      case "lane-work-plan":
-        return record.lane.taskId === taskId
-          ? advanceWorkPlanTrail(advanced, { ...omit(record, ["lane"]), kind: "work-plan" })
-          : advanced
-      case "work-plan":
-        return advanced
-      default:
-        return advanceWorkPlanTrail(advanced, record)
-    }
-  }, EMPTY_WORK_PLAN_TRAIL)
+  const trail = records.reduce<WorkPlanTrail>(
+    (advanced, record) => advanceLaneTrail(advanced, record, taskId),
+    EMPTY_WORK_PLAN_TRAIL,
+  )
   return { ...trail, startsAtFirstRecord: true }
+}
+
+/**
+ * {@link laneTrailOf} の1件ぶん。`record` を1件なぞったあとのレーン `taskId` の並び。
+ * 最初の記録は並びを作り直すので、`startsAtFirstRecord` は毎回付け直す。
+ */
+export function advanceLaneTrail(
+  trail: WorkPlanTrail,
+  record: SessionRecord,
+  taskId: LaneTaskId,
+): WorkPlanTrail {
+  return { ...laneStep(trail, record, taskId), startsAtFirstRecord: true }
+}
+
+function laneStep(trail: WorkPlanTrail, record: SessionRecord, taskId: LaneTaskId): WorkPlanTrail {
+  switch (record.kind) {
+    case "lane-work-plan":
+      return record.lane.taskId === taskId
+        ? advanceWorkPlanTrail(trail, { ...omit(record, ["lane"]), kind: "work-plan" })
+        : trail
+    case "work-plan":
+      return trail
+    default:
+      return advanceWorkPlanTrail(trail, record)
+  }
 }
 
 /** 同じタスクのレーンがあればその位置で置き換え、無ければ末尾に足す。 */

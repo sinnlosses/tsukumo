@@ -2,6 +2,8 @@
 // フェーズの所要を計る記録の並びだけは、止めて再開した依頼をまたいで持ち回す。
 // 記録を前から1回なぞるあいだに順に登録し、記録ごとに頭から探し直さないために置く。
 
+import { advanceLaneTrail } from "./lane-work-plan.ts"
+import type { LaneTaskId } from "./lane.ts"
 import type { SessionRecord } from "./session-record.ts"
 import { bashCommandOf, isToolRecord, toolRecordDuration, type ToolDuration } from "./turn-step.ts"
 import { isWorkPlanRecord, workPlanOf } from "./work-plan-fold.ts"
@@ -14,9 +16,17 @@ import type { LatestWorkPlan } from "./work-plan.ts"
 
 type WorkPlanRecord = Extract<SessionRecord, { readonly kind: "work-plan" }>
 type ToolRecord = Extract<SessionRecord, { readonly kind: "tool" }>
+type LaneWorkPlanRecord = Extract<SessionRecord, { readonly kind: "lane-work-plan" }>
+
+/** レーン1本の最後の `lane-work-plan` の記録と、そのレーンのフェーズの所要を計る並び。 */
+export type LaneContext = {
+  readonly record: LaneWorkPlanRecord
+  readonly trail: WorkPlanTrail
+}
 
 /**
  * 持ち回すもの。
+ * `lanes` はレーンのタスクの ID ごとの {@link LaneContext}。
  * `plan` は最後の `work-plan` の記録、`trail` はフェーズの所要を計る記録の並び、`bashByCommand` はコマンドごとの最後の Bash の `tool` の記録。
  */
 export type TurnContext = {
@@ -24,6 +34,7 @@ export type TurnContext = {
   readonly trail: WorkPlanTrail
   readonly bashByCommand: ReadonlyMap<string, ToolRecord>
   readonly bashCountByCommand: ReadonlyMap<string, number>
+  readonly lanes: ReadonlyMap<LaneTaskId, LaneContext>
 }
 
 export const EMPTY_TURN_CONTEXT = {
@@ -31,6 +42,7 @@ export const EMPTY_TURN_CONTEXT = {
   trail: EMPTY_WORK_PLAN_TRAIL,
   bashByCommand: new Map<string, ToolRecord>(),
   bashCountByCommand: new Map<string, number>(),
+  lanes: new Map<LaneTaskId, LaneContext>(),
 } as const satisfies TurnContext
 
 /** `record` を1件なぞったあとの文脈。`request` で `trail` のほかは空に戻る（`trail` は {@link advanceWorkPlanTrail}）。 */
@@ -41,6 +53,35 @@ export function advanceTurnContext(context: TurnContext, record: SessionRecord):
   }
   if (isWorkPlanRecord(record)) {
     return { ...context, plan: record, trail }
+  }
+  if (record.kind === "lane-work-plan") {
+    const { taskId } = record.lane
+    const previous = context.lanes.get(taskId)
+    return {
+      ...context,
+      lanes: new Map([
+        ...context.lanes,
+        [
+          taskId,
+          {
+            record,
+            trail: advanceLaneTrail(previous?.trail ?? EMPTY_WORK_PLAN_TRAIL, record, taskId),
+          },
+        ],
+      ]),
+    }
+  }
+  if (record.kind === "report" && context.lanes.size > 0) {
+    return {
+      ...context,
+      trail,
+      lanes: new Map(
+        [...context.lanes].map(([taskId, lane]) => [
+          taskId,
+          { ...lane, trail: advanceLaneTrail(lane.trail, record, taskId) },
+        ]),
+      ),
+    }
   }
   if (isToolRecord(record) && record.name === "Bash") {
     const command = bashCommandOf(record.input)

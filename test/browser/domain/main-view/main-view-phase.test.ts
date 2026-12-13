@@ -8,6 +8,12 @@ import type { SessionEvent } from "../../../../src/shared/session/session-event.
 import { applySessionEvent } from "../../../../src/shared/session/session-fold.ts"
 import { INITIAL_SESSION_STATE } from "../../../../src/shared/session/session-state.ts"
 import type { TurnBodies } from "../../../../src/shared/session/turn-progress.ts"
+import {
+  laneOf,
+  laneReturnedEvent,
+  laneStartedEvent,
+  MAIN_PARALLEL_PLAN_EVENT,
+} from "../../../fixture/lane.ts"
 import { reportOf, SETTLED, WRITING } from "../../../fixture/main-view-entry.ts"
 import { reportEvent } from "../../../fixture/report-event.ts"
 import { requestEvent } from "../../../fixture/session-event.ts"
@@ -161,5 +167,29 @@ describe("mainViewTurns（フェーズが移ったときの中間レポート）
 
     // 44 のフェーズの移り（まとめのみ）= 44 件のうち、上限の 40 件を残す。
     expect(turn?.droppedCount).toBe(4)
+  })
+
+  it("レーンの中間レポートは終えたフェーズにレーンの印を持ち、レーンの無い中間レポートには付かない", () => {
+    const laneTurn = turnOf(
+      [
+        ask,
+        MAIN_PARALLEL_PLAN_EVENT,
+        laneStartedEvent(laneOf("T-b", "wf-b")),
+        laneReturnedEvent(laneOf("T-b", "wf-b"), "impl-1", "架空のまとめ。"),
+      ],
+      WRITING,
+      false,
+    )
+    const plainTurn = turnOf([ask, plan(0), plan(1, "架空のまとめ。")], WRITING, false)
+    const phaseOf = (turn: typeof laneTurn) => {
+      const body = turn?.steps.at(-1)?.body
+      return body?.kind === "text" ? body.finishedPhase : undefined
+    }
+
+    expect(phaseOf(laneTurn)).toMatchObject({
+      kind: "phase",
+      lane: { taskId: "T-b", edge: "dotted" },
+    })
+    expect(phaseOf(plainTurn)).not.toHaveProperty("lane")
   })
 })

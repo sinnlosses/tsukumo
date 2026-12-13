@@ -13,6 +13,7 @@ import type { QuestionBrief } from "../session-driver/question-brief.ts"
 import type { Question, QuestionAnswer } from "../session-driver/question.ts"
 import type { TurnFailure } from "../session-driver/turn-failure.ts"
 import type { MeasuredTime } from "../utils/elapsed-time.ts"
+import type { LaneTaskId } from "./lane.ts"
 import type { MainViewDraftPending } from "./main-view-draft-pending.ts"
 import type { MainViewSurfaceHead, MainViewSurfaceLeafRegion } from "./main-view-surface-shape.ts"
 import type { ReplyTarget } from "./reply-target.ts"
@@ -86,10 +87,12 @@ export type MainViewEntry =
    */
   | {
       readonly kind: "phase-shift"
-      readonly record: RecordOf<"work-plan">
+      readonly record: RecordOf<"work-plan"> | RecordOf<"lane-work-plan">
       readonly shift: PhaseShift
       /** 終えたフェーズの所要。記録の時刻から測れなければ `unknown`。 */
       readonly duration: MeasuredTime
+      /** レーンの `lane-work-plan` の記録から作ったときだけ持つ。 */
+      readonly lane?: MainViewLaneMark
     }
   /**
    * 失敗で終わったターンの理由（`SessionRecord` の `turn-failure` をそのまま通す）。
@@ -223,7 +226,10 @@ export function isInterimStep(step: Pick<MainViewStep, "mark">): boolean {
 export type MainViewStepOrigin =
   | { readonly kind: "tool-report"; readonly toolUseId: string }
   | { readonly kind: "detail"; readonly record: RecordOf<"detail"> }
-  | { readonly kind: "phase-summary"; readonly record: RecordOf<"work-plan"> }
+  | {
+      readonly kind: "phase-summary"
+      readonly record: RecordOf<"work-plan"> | RecordOf<"lane-work-plan">
+    }
   | { readonly kind: "partial-utterance" }
   | { readonly kind: "none" }
 
@@ -237,7 +243,14 @@ export type MainViewPhaseLabel =
       readonly label: string
       readonly duration: MeasuredTime
       readonly skipped: boolean
+      readonly lane?: MainViewLaneMark
     }
+
+/** 中間レポートを出したレーンの印。 */
+export type MainViewLaneMark = {
+  readonly taskId: LaneTaskId
+  readonly edge: "solid" | "dotted"
+}
 
 /**
  * ステップの本文。本文が無い（レポートより前に起きたことをまとめたステップか、出さないと決めた本文）なら `none`。

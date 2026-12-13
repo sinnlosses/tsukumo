@@ -6,6 +6,7 @@ import {
   tabTitleOf,
   tabTitleProgressOf,
 } from "../../../../../../src/browser/components/page/conversation/domain/tab-title-mark.ts"
+import { checkedLaneTaskId } from "../../../../../fixture/lane.ts"
 import { GROUPED, PHASES, planned } from "../../../../../fixture/work-plan-draft.ts"
 
 describe("tabTitleMarkOf", () => {
@@ -67,6 +68,16 @@ describe("tabTitleProgressOf", () => {
     expect(tabTitleProgressOf({ ...working, plan: planned(GROUPED, 1) })).toBe(
       "2/3 架空のフェーズB・架空のフェーズC",
     )
+  })
+
+  it("ピルに出ているレーンがあれば、そのレーンのワークプランで導き、頭にタスク ID を足す", () => {
+    expect(
+      tabTitleProgressOf({
+        ...working,
+        plan: planned(PHASES, 0),
+        lane: { taskId: checkedLaneTaskId("T-a"), plan: planned(PHASES, 1) },
+      }),
+    ).toBe("T-a 2/3 架空のフェーズB")
   })
 
   it("ワークプランが無い作業中は空", () => {
