@@ -8,7 +8,7 @@ export const RULES_TOTAL_LIMIT = 2300
 
 export const SYSTEM_PROMPT_TOTAL_LIMIT = 6265
 
-export const IMPLEMENTER_BRIEF_LIMIT = 5000
+export const IMPLEMENTER_BRIEF_LIMIT = 10_000
 
 export const TASK_WRITING_LIMIT = 10_000
 
