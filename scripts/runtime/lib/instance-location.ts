@@ -2,7 +2,7 @@
 // 所在のファイルを書かない古いプロセスのために、ポートの走査を併用する。
 
 import { defaultInstanceLocationDir } from "../../../src/server/view-server/adapter/instance-location-file.ts"
-import { readLiveInstanceLocations } from "../../shared/live-instance-location.ts"
+import { readServingInstanceLocations } from "../../shared/live-instance-location.ts"
 import { findListener, type Listener } from "../../shared/port-listener.ts"
 
 /** 動いている tsukumo。所在を書かない古いプロセスは `cwd`・`startHead` が無い。 */
@@ -33,21 +33,16 @@ export function findRunningTsukumo(
   dir = defaultInstanceLocationDir(),
 ): readonly RunningTsukumo[] {
   const scanned = scanPorts.flatMap((port) => findListener(port) ?? [])
-  const confirmed = readLiveInstanceLocations(dir).flatMap((location): RunningTsukumo[] => {
-    const listener =
-      scanned.find((found) => found.port === location.port) ?? findListener(location.port)
-    return listener?.pid === location.pid
-      ? [
-          {
-            port: location.port,
-            pid: location.pid,
-            command: location.cwd,
-            cwd: location.cwd,
-            startHead: location.head,
-          },
-        ]
-      : []
-  })
+  const confirmed = readServingInstanceLocations(
+    dir,
+    (port) => scanned.find((found) => found.port === port) ?? findListener(port),
+  ).map((location): RunningTsukumo => ({
+    port: location.port,
+    pid: location.pid,
+    command: location.cwd,
+    cwd: location.cwd,
+    startHead: location.head,
+  }))
   const confirmedPids = new Set(confirmed.map((found) => found.pid))
   const unlocated = scanned
     .filter((found) => !confirmedPids.has(found.pid))

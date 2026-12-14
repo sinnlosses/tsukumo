@@ -43,17 +43,14 @@ describe("readLiveInstanceLocations", () => {
 })
 
 describe("readServingInstanceLocations", () => {
-  test("pid が生きていても、url のポートでその pid が待ち受けていないファイルは落とす", async () => {
+  test("pid が生きていても、port でその pid が待ち受けていないファイルは落とす", async () => {
     const server = createServer()
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
     try {
       const address = server.address()
       const servingPort = typeof address === "object" && address !== null ? address.port : 0
-      put("1.json", {
-        ...location(process.pid),
-        url: `http://127.0.0.1:${String(servingPort)}/?t=架空`,
-      })
-      put("2.json", { ...location(process.pid), cwd: "/再利用", url: "http://127.0.0.1:1/?t=架空" })
+      put("1.json", { ...location(process.pid), port: servingPort })
+      put("2.json", { ...location(process.pid), port: 1, cwd: "/再利用" })
 
       expect(readServingInstanceLocations(dir()).map((entry) => entry.cwd)).toEqual(["/架空"])
     } finally {
