@@ -32,7 +32,7 @@ import {
 } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { createStartupToken } from "../../src/server/view-server/adapter/server.ts"
 import { createHost } from "../../src/wiring/host.ts"
-import { readLiveInstanceLocations } from "../shared/live-instance-location.ts"
+import { readServingInstanceLocations } from "../shared/live-instance-location.ts"
 import { run } from "../shared/port-listener.ts"
 import { formatRoomList, parseGridArguments, settleStarts } from "./grid-launch.ts"
 import {
@@ -256,7 +256,7 @@ async function respond(
       }
       const room = roomLocations(
         page.source,
-        readLiveInstanceLocations(defaultInstanceLocationDir()),
+        readServingInstanceLocations(defaultInstanceLocationDir()),
       ).find((location) => location.port === route.port)
       const reply = roomBringToFrontReply(
         room === undefined
@@ -296,7 +296,7 @@ function writeText(response: ServerResponse, status: number, body: string): void
 
 /** 生きている所在を読み、`source` に当たるものを部屋にする。 */
 function scanRooms(source: RoomSource): readonly Room[] {
-  return roomLocations(source, readLiveInstanceLocations(defaultInstanceLocationDir())).map(
+  return roomLocations(source, readServingInstanceLocations(defaultInstanceLocationDir())).map(
     (location) => buildRoom(location),
   )
 }

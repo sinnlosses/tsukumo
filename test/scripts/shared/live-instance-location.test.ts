@@ -1,4 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs"
+import { createServer } from "node:http"
 import { join } from "node:path"
 import process from "node:process"
 
@@ -7,6 +8,7 @@ import { describe, expect, test } from "vitest"
 import {
   readInstanceLocation,
   readLiveInstanceLocations,
+  readServingInstanceLocations,
 } from "../../../scripts/shared/live-instance-location.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
@@ -37,6 +39,26 @@ describe("readLiveInstanceLocations", () => {
 
   test("保存先が無ければ空", () => {
     expect(readLiveInstanceLocations(join(dir(), "無い"))).toEqual([])
+  })
+})
+
+describe("readServingInstanceLocations", () => {
+  test("pid が生きていても、url のポートでその pid が待ち受けていないファイルは落とす", async () => {
+    const server = createServer()
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+    try {
+      const address = server.address()
+      const servingPort = typeof address === "object" && address !== null ? address.port : 0
+      put("1.json", {
+        ...location(process.pid),
+        url: `http://127.0.0.1:${String(servingPort)}/?t=架空`,
+      })
+      put("2.json", { ...location(process.pid), cwd: "/再利用", url: "http://127.0.0.1:1/?t=架空" })
+
+      expect(readServingInstanceLocations(dir()).map((entry) => entry.cwd)).toEqual(["/架空"])
+    } finally {
+      await new Promise((resolve) => server.close(resolve))
+    }
   })
 })
 

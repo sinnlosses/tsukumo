@@ -10,6 +10,7 @@ import {
   type InstanceLocation,
 } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
+import { findListener } from "./port-listener.ts"
 
 /** 所在のファイルを1つ読む。読めない・形が違うときは undefined。 */
 export function readInstanceLocation(path: string): InstanceLocation | undefined {
@@ -25,6 +26,16 @@ export function readLiveInstanceLocations(dir: string): readonly InstanceLocatio
   return listFileNames(dir)
     .flatMap((name) => readInstanceLocation(join(dir, name)) ?? [])
     .filter((location) => isProcessAlive(location.pid))
+}
+
+/**
+ * `readLiveInstanceLocations` のうち、書いたプロセスが `url` のポートで実際に待ち受けているものだけ。
+ * 消し損ねたファイルの pid が別のプロセスに再利用されると、pid の生存だけでは見分けられない。
+ */
+export function readServingInstanceLocations(dir: string): readonly InstanceLocation[] {
+  return readLiveInstanceLocations(dir).filter(
+    (location) => findListener(Number(new URL(location.url).port))?.pid === location.pid,
+  )
 }
 
 function listFileNames(dir: string): readonly string[] {
