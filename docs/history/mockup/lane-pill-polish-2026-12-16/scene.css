@@ -80,7 +80,7 @@ svg.i.s { width: 13px; height: 13px; }
 /* 案B: 2本の下線のぶん、ピルの下側を 4px 足す */
 .pill.two { min-height: 44px; padding-bottom: 8px; }
 .pill > .tracks { display: flex; flex-direction: column; gap: 3px; bottom: 3px; }
-.pill.two ~ .board { top: 108px; }
+.pill.two ~ .board { top: var(--board-top, 108px); }
 /* 今の形: 左端の状態の印 */
 .pill.now-form { padding-left: 12px; }
 
@@ -305,3 +305,54 @@ svg.i.s { width: 13px; height: 13px; }
 .seg.chosen { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .eta { position: absolute; top: 0; height: 30px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; border-radius: 0 6px 6px 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent), transparent); font: 12px var(--font-mono); color: var(--ink-quiet); white-space: nowrap; }
 .nowline { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--accent); pointer-events: none; }
+
+/* ---------- 5レーンの場面: 決着したレーンの印（済んだ＝チェック・止めた＝四角。今の LANE_STATUS_LOOK の形） ---------- */
+.mark.stop::before { width: 8px; height: 8px; border-radius: 1.5px; background: var(--ng); }
+.mark.sm.stop::before { width: 7px; height: 7px; }
+.mark.merged { color: var(--ok); }
+.mark.merged::before { display: none; }
+.track span.stop { height: 5px; background: color-mix(in srgb, var(--ng) 70%, transparent); }
+.track.other span.stop { height: 2px; }
+.ph.stop i { height: 5px; margin: -1px 0; background: color-mix(in srgb, var(--ng) 70%, transparent); }
+.ph.stop .nm { color: var(--ink); font-weight: 700; }
+.ph .nm .mark { flex: none; }
+.agent.stop { border-color: color-mix(in srgb, var(--ng) 60%, transparent); }
+.lane.folded { padding: 6px 0; }
+.lane-head .settled { color: var(--ink-quiet); }
+.lane-head .settled.stopped, .st.stop, .pill .now .reason { color: color-mix(in srgb, var(--ng) 72%, var(--ink)); }
+.hand li.stop { background: color-mix(in srgb, var(--ng) 12%, transparent); color: var(--ink); }
+.hand-note { margin-top: 4px; padding: 0 4px; color: color-mix(in srgb, var(--ng) 72%, var(--ink)); }
+/* 案C をそのまま5レーンにした形: 面の高さの上限 560px の中で転がす */
+.board.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 28%, transparent) transparent; }
+
+/* ---------- 案E: ほかのレーンの印（引き金の中。印1つ＝レーン1本、開始の順） ---------- */
+.meter-pick { gap: 8px; padding-right: 7px; }
+/* 引き金が広がったぶんは、いまの一文のディレクトリから縮める（フェーズの名前は切らない） */
+.pill.e .head { flex: 0 0 auto; max-width: 240px; }
+.others { display: inline-flex; align-items: center; gap: 6px; height: 16px; padding-left: 8px; border-left: 1px solid var(--rule); }
+.om { flex: none; display: inline-grid; place-items: center; height: 12px; }
+.om.run { position: relative; width: 18px; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, transparent); overflow: hidden; }
+.om.run::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--f, 0%); background: color-mix(in srgb, var(--accent) 80%, transparent); }
+.om.merged { width: 12px; color: var(--ok); }
+.om.merged svg.i.s { width: 12px; height: 12px; stroke-width: 2.6; }
+.om.stop { width: 10px; }
+.om.stop .mark.sm.stop::before { width: 8px; height: 8px; }
+.attn { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px 0 4px; border-radius: 999px; background: color-mix(in srgb, var(--ng) 18%, transparent); font: 500 12px/18px Figtree, -apple-system, "Hiragino Sans", sans-serif; color: var(--ink); }
+
+/* 1行のレーン（プルダウンの一覧と、案F の畳んだレーンが共有）。列は 印・ID・題・下線・今のフェーズ・役・位置 */
+.lane-row { display: grid; grid-template-columns: 13px 44px minmax(0, 1fr) 112px 150px 96px 28px; align-items: center; column-gap: 10px; height: 34px; margin: 0 -8px; padding: 0 8px; border-radius: 8px; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+.lane-row:hover { background: var(--raised); }
+.lane-row .lid { font: 700 12px var(--font-mono); color: var(--ink); }
+.lane-row .ltitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--ink); }
+.lane-row .st { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--ink); }
+.lane-row .st.quiet { font-weight: 400; color: var(--ink-quiet); }
+.lane-row .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-quiet); }
+.lane-row .pos { text-align: right; font-family: var(--font-mono); color: var(--ink-soft); }
+.lane-row.merged .lid, .lane-row.merged .ltitle { color: var(--ink-quiet); }
+.lane-row.sel { background: var(--accent-wash); }
+.lane-menu { position: absolute; left: 326px; top: 100px; width: 726px; display: flex; flex-direction: column; gap: 2px; padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 12px; background: var(--surface); box-shadow: 0 18px 48px rgb(0 0 0 / 0.5); font-size: 12px; line-height: 1.5; }
+
+/* ---------- 案F: 選んだ1本だけ開く ---------- */
+.lane-list { display: flex; flex-direction: column; gap: 2px; }
+.lane-open { margin: 2px -10px; padding: 0 10px 2px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 3%, transparent); box-shadow: inset 0 0 0 1px var(--rule-quiet); }
+.lane-open .lane { padding-top: 8px; }
