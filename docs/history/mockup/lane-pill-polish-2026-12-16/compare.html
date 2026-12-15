@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>レーンが2本走るときの進み具合のピルと「手順」の面 — 改善案の見本（2026-12-16）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  ::selection { background: rgb(240 197 138 / 0.35); }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  ul, ol { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; max-width: 1780px; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1400px; }
+  caption { margin-bottom: 4px; font-size: 12.5px; color: #9a95a0; text-align: left; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  tbody th { white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+  /* ピルの拡大: 撮影の上端の帯（x 282・y 46 から 800×130）を 2 倍で見せる */
+  .zoom { width: 100%; max-width: 1600px; aspect-ratio: 800 / 130; border-radius: 10px; background-repeat: no-repeat; background-size: 175% auto; background-position: 47% 6%; }
+  .zooms { display: grid; gap: 8px; max-width: 1600px; margin-bottom: 14px; }
+  .zooms figcaption { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<h1>レーンが2本走るときの進み具合のピルと「手順」の面 — 改善案の見本</h1>
+<p>比べる問い: 2つのレーン（タスク1件＝作業ツリー1つ＝ワークフロースクリプトの実行1つ。ADR 0129）を同時に走らせるとき、上端のピル（閉じた形）と「手順」を押すと開く面で、状況をひと目で把握できるようにするには何を変えるか。操作の感触も含める。</p>
+<p>前提: タスク・数値・パス・セリフはすべて架空。背景は今の画面の撮影 <a href="../goal-parallel-2026-12-12/base-run.png">goal-parallel-2026-12-12/base-run.png</a>（1400×900）で、ピル・流れ・吹き出し・「手順」の面・やり取りの一覧・サイドバーの中身だけを HTML で重ねた。場面は <a href="scene.html?scene=c-board">scene.html?scene=&lt;場面&gt;</a>（now-run・now-board・a-run・b-run・b-tip・c-board・c-switch・d-board）。守る決定は ADR 0130 の「レーンはプルダウンで選ぶ」「『手順』の面ではレーンを縦に重ねる」と、ADR 0070 の「下線は差し色・完了の緑はチェックだけ・外を押すと閉じる」。</p>
+
+<section><h2>共通の題材</h2>
+  <ul>
+    <li>依頼は <code>/next-task</code>（並行 2 件）。13:00 に始まり、いまは 13:20（経過 20分）。目安の残りは 9〜15分</li>
+    <li>レーン <code>T-412</code>「検索の索引を作り直す」: 索引の形を決める（済み 6分）・書き込みを差し替える（済み 8分）・読み出しを差し替える（実装役 4分〜）・レビュー・振り返り・マージ。位置 3/6</li>
+    <li>レーン <code>T-415</code>「結果の並び順を調整する」: 並び順の規則を足す（済み 5分）・画面の並びに反映する（済み 7分）・レビュー（レビュー役 2分〜）・振り返り・マージ。位置 3/5</li>
+  </ul>
+</section>
+
+<section><h2>今の形<small>疑似セッション <code>work-strip-lanes</code> の撮影と、同じ形を題材のデータで描き直した見本</small></h2>
+  <div class="row">
+    <figure><img src="real-board.png" alt="疑似セッションの実物で「手順」を開いた形。列の見出しが impl-1 などの id で、見出しの段と箱の間に空きがあり、下端で着手とマージの行が切れている" /><figcaption>実物（疑似セッション、データは架空）: 「手順」を開いた形。「経過 8037時間」は偽の時計の産物</figcaption></figure>
+    <figure><img src="now-board.png" alt="今の形を題材のデータで描いた見本。ピルは見出しが「読み出…」まで縮み、面は段の行と箱が同じフェーズを2回描き、手元は絶対パスの1行で下端の目安の残りに切られる" /><figcaption>now-board: 今の形を題材のデータで描いた見本</figcaption></figure>
+  </div>
+  <h3>読みにくさの原因（撮影と Impeccable の評価から）</h3>
+  <table>
+    <thead><tr><th scope="col">場所</th><th scope="col">何が起きているか</th><th scope="col">数</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">閉じたピル</th><td>状態の印・引き金の点・「+1」の点が約 110px に3つ並び、どれが何の状態か区別できない</td><td class="num">点 3つ</td></tr>
+      <tr><th scope="row">閉じたピル</th><td>1行に数が5つ（秒・位置・あと・経過・手順 n件）。経過は依頼全体、手順 n件はメインの道具の呼び出しの数で、ほかはレーンの話。1行の中で主語が替わる</td><td class="num">数 5つ</td></tr>
+      <tr><th scope="row">閉じたピル</th><td>いまの一文の対象がレーンの作業ツリーの絶対パス。頭が「/User…」に縮み、見出し（今のフェーズの名前）も押し縮められる</td><td></td></tr>
+      <tr><th scope="row">「手順」の面</th><td>段の行と図の箱が同じフェーズを2回描く。列の見出しはフェーズの id（<code>impl-1</code>）で、ピルの見出しの名前と食い違う</td><td class="num">これからのフェーズ名 各 2回</td></tr>
+      <tr><th scope="row">「手順」の面</th><td>列の見出しから自分の箱までの空きが 40px、レーンとレーンの間が約 14px で、近さの関係が逆になっている</td><td class="num">40px と 14px</td></tr>
+      <tr><th scope="row">「手順」の面</th><td>時間の数が同時に多く見える（ピル・レーンの見出し・列・箱・手元・下端）。経過はピル・レーンの見出し・箱、目安の残りはピルと下端に重複する</td><td class="num">16個</td></tr>
+      <tr><th scope="row">「手順」の面</th><td>手元（いま何を書いているか）が面の最下部で、高さの上限 560px と下端の「目安の残り」に切られる。利用者の実機の撮影では1行だけ見えた</td><td class="num">4行中 1〜2行</td></tr>
+      <tr><th scope="row">「手順」の面</th><td>「いま実装中」の1つの事実を、太字・下線・「〜」・枠・点・目盛り・「いま」・「動いている 1」の8通りで描く</td><td class="num">8通り</td></tr>
+    </tbody>
+  </table>
+  <p>Impeccable の評価（Nielsen の10観点）は <b class="num">23/40</b>。最も重いのは「手元が面の下で切れる」と「ピルと面でフェーズの名前と数が食い違う」の2件。検出器の走査は 40 ファイルで 0 件だった（正規表現だけの走査で、字の小ささとコントラストの規則は走らない）。</p>
+</section>
+
+<section><h2>閉じたピル</h2>
+  <div class="zooms">
+    <figcaption>上から 今・案A・案B・案B の区間に触れた形（ピルの付近を 2 倍に拡大）</figcaption>
+    <div class="zoom" style="background-image:url(now-run.png)" role="img" aria-label="今のピル。左端の点、点つきの T-412 と点つきの +1、縮んだ見出し、絶対パス、3/6・あと・経過・手順 64件"></div>
+    <div class="zoom" style="background-image:url(a-run.png)" role="img" aria-label="案A のピル。左端の点が1つ、字だけの +1、見出しの全文、書き換えの印と相対パス、3/6・あと、手順"></div>
+    <div class="zoom" style="background-image:url(b-run.png)" role="img" aria-label="案B のピル。案A の下に、T-415 の進みを示す細い2本目の下線がある"></div>
+    <div class="zoom" style="background-image:url(b-tip.png)" role="img" aria-label="案B で T-415 の下線の区間に触れ、T-415・3/5 レビューの札が出た形"></div>
+  </div>
+
+  <h3>案A　整える</h3>
+  <ul>
+    <li><b>点を1つにする</b>: 引き金の中の点と「+1」の点を外し、左端の状態の印だけを残す。「+1」はほかのレーンが止まった・マージ待ちになったときだけ印を付ける</li>
+    <li><b>数を3つにする</b>: 秒・位置・あと。経過は「手順」の面の頭へ移し、「手順 n件」は「手順」だけにする（メインの道具の呼び出しの数は利用者の判断に使わない）</li>
+    <li><b>いまの一文は相対パス</b>: レーンの作業ツリーからの相対パスにして、ファイル名を全部出す。動詞の代わりに小さな種類の印（書き換え・読み取り・実行）を前に付ける。フルパスは title</li>
+    <li>空いた幅で、今のフェーズの名前を切らずに出す</li>
+  </ul>
+  <h3>案B　2本の下線<span class="rec">推奨</span></h3>
+  <ul>
+    <li>案A に、ほかのレーンの区間の下線を細く（2px・同じ差し色を薄く）重ねる。開かなくても、もう1本がどこまで進んだかが見える。ピルは 4px 高くなる（40→44px）</li>
+    <li>下線の区間に触れると、そのレーンの ID・位置・フェーズの名前・誰が作業中かの札が出る。押すとそのレーンをピルに表示する</li>
+    <li>レーンが3本以上のときの扱い（3本目以降を重ねるか、「+n」に任せるか）は未決</li>
+  </ul>
+</section>
+
+<section><h2>「手順」の面</h2>
+  <h3>案C　1段の図<span class="rec">推奨</span></h3>
+  <div class="row">
+    <figure><img src="c-board.png" alt="案C。レーンごとに、見出しの1行・フェーズの段（上の線が状態、下に名前と所要）・エージェントの帯（受け持つフェーズにまたがる）を並べ、選んだエージェントの手元をそのレーンの直下に4行出す" /><figcaption>c-board: T-412 をピルに表示中。手元は T-412 の実装役の直下</figcaption></figure>
+    <figure><img src="c-switch.png" alt="案C で T-415 の見出しを押した形。ピルが T-415 のレビューに替わり、手元が T-415 のレビュー役に替わってそのレーンの直下へ移る" /><figcaption>c-switch: T-415 の見出しを押した形。ピルと手元が一緒に替わる</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>段の行と箱を1段に統合</b>: 上段はフェーズ（ピルの区間と同じ線・名前・所要）、下段はエージェントの帯（受け持つフェーズの範囲にまたがる）。同じフェーズを2回描かず、フェーズの名前はピルと同じ名前にそろえる</li>
+    <li><b>列の幅は今のフェーズに渡す</b>: 今のフェーズは名前を切らない幅、これからは名前の幅、済んだフェーズが残りを分ける</li>
+    <li><b>手元は持ち主のレーンの直下</b>: 帯を押した位置のすぐ下で替わるので、押した反応が見える。直近4手を固定で出し、パスは相対パス。面の高さは 2 レーンで 496px（上限 560px）に収まり、スクロールが要らない</li>
+    <li><b>重複を外す</b>: 目安の残りはピルだけ、経過は面の頭だけ、「動いている 1」「済み 1」「2 レーン」の札は外す。モデルは表示名（Sonnet 5.5）、エージェントの種類（implementer）は title へ下げる</li>
+    <li>「いま」の強調は3つ（線の伸び・太字の名前・帯の枠）に絞る</li>
+  </ul>
+  <h3>案D　時間の帯</h3>
+  <div class="row">
+    <figure><img src="d-board.png" alt="案D。共通の時間の軸に2本のレーンの帯を並べ、区間の長さがフェーズの実際の所要、縦の線がいま、線の右の斜線がこれからのフェーズ、その先のぼかしが目安の終わり" /><figcaption>d-board: 共通の時間の軸に2本を並べ、いまの縦線とレーンごとの目安の終わりを出す</figcaption></figure>
+  </div>
+  <ul>
+    <li>答える問いが案C と違う: 「どちらが先に終わりそうか」「どのフェーズに時間が掛かったか」。案C は「どのフェーズにいて、誰が何をしているか」</li>
+    <li>前提の追加が要る: レーンごとの目安の終わりは今の記録に無い（目安は依頼全体の1つ）。済んだフェーズの所要の記録から作る仕組みを足す必要がある</li>
+    <li>短いフェーズ（2分のレビュー）は区間に名前が入らないので、今のフェーズの名前は見出しの行に出す</li>
+  </ul>
+</section>
+
+<section><h2>操作の感触<small>案C の見本に入れたもの（c-board・c-switch・b-tip）と、見本に描いていないもの</small></h2>
+  <table>
+    <thead><tr><th scope="col">操作</th><th scope="col">結果</th><th scope="col">見本</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">面のレーンの見出しを押す</th><td>ピルの表示がそのレーンに替わり、手元もそのレーンの作業中のエージェントへ替わる。プルダウンと面で選択を1つにする</td><td>c-switch</td></tr>
+      <tr><th scope="row">エージェントの帯を押す</th><td>手元がその帯のエージェントに替わり、帯の直下に出る</td><td>c-board</td></tr>
+      <tr><th scope="row">ピルの下線の区間に触れる</th><td>レーンの ID・位置・フェーズの名前・作業中の役の札が出る。押すとそのレーンをピルに表示する（今は押すとフェーズの詳細が開く）</td><td>b-tip</td></tr>
+      <tr><th scope="row">面を開いているあいだのキー</th><td>↑↓ でレーン、←→ でエージェント、Esc で閉じる。面の下端に案内を1行出す。入力欄のカーソルの移動とぶつけないため、面にフォーカスがあるときだけ効く</td><td>c-board</td></tr>
+      <tr><th scope="row">ほかのレーンの状態が変わる</th><td>フェーズが済んだ瞬間に「+1」が一度だけ明るくなる。止まった・マージ待ちになったら印の形を替えて残す（今は走っているとマージ待ちが同じ点）</td><td>無し</td></tr>
+      <tr><th scope="row">失敗したエージェントがある</th><td>「手順」の口の赤い点を、形の違う印か「失敗 1」の字に替える（今は差し色の点と色だけで区別している）</td><td>無し</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section><h2>同じ情報の置き場<small>開いた形で同時に見える場所の数（題材のデータで数えた）</small></h2>
+  <table>
+    <thead><tr><th scope="col">情報</th><th scope="col">今</th><th scope="col">案B＋案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">今のフェーズの名前</th><td>ピルの見出し（名前）と面の列の見出し（id）の2か所で、語が食い違う</td><td>ピルの見出しと面の段の2か所で、同じ名前</td></tr>
+      <tr><th scope="row">経過</th><td>ピル・レーンの見出し・箱の3か所</td><td>面の頭の1か所</td></tr>
+      <tr><th scope="row">目安の残り</th><td>ピルと面の下端の2か所</td><td>ピルの1か所</td></tr>
+      <tr><th scope="row">これからのフェーズ名</th><td>列の見出しと「これから」の箱の2回</td><td>段の1回</td></tr>
+      <tr><th scope="row">時間の数（同時に見える数）</th><td class="num">16個</td><td class="num">11個</td></tr>
+      <tr><th scope="row">状態の点（閉じたピル）</th><td class="num">3つ</td><td class="num">1つ</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section><h2>決まりとの関係と、見本に描いていないこと</h2>
+  <ul>
+    <li>ADR 0130 の決定（プルダウンで選ぶ・面では縦に重ねる）は変えない。変えるのは、ピルの数の選び方（経過と手順 n件を外す）・面の図の描き方（ADR 0081 の列と箱の図）・手元の位置</li>
+    <li>ADR 0070 の「道具の手順は対象だけ」は、種類の印を足す形で残す。下線の色の決定は変えない</li>
+    <li>狭い画面（390×844）は描いていない。今の形は位置と目安を落とすので、案A の整理（経過と手順 n件を外す）はそのまま効く見込み</li>
+    <li>レーン3本以上・止まった・マージ待ち・差し戻しの矢印の場面は描いていない</li>
+    <li>利用者の実機の撮影では、ピルの位置が 2/6 なのに面の図の列が4つだった。原因は確かめていない</li>
+  </ul>
+</section>
+</body>
+</html>
