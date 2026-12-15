@@ -221,8 +221,7 @@
     height: auto;
   }
   /* 図（graph・mermaid・svg・image）の高さは読む面の高さ（`.layout-main` の内寸）の 70% まで。縦横比を保って縮み、全体は拡大で見る。chart は固定の高さのまま。
-   縦に長い svg と image は、高さの上限に合わせて縮めると字が読めなくなるので、原寸の幅の `--report-figure-min-scale` 倍より小さくしない。
-   そのぶん上限を超える高さは、包みの中で縦にスクロールして読む（高さが上限に収まる図は包みが転がらず、幅も高さも変わらない）。
+   縦に長い svg と image も、縦横比のまま高さの上限と器の幅の両方に収め、包みの中でスクロールさせない。字が読めなくなるほど縮んだ図は拡大の印（`data-figure-shrunk`）を出す。
    svg の塊は書き手の `width` の1.5倍まで拡大し、高さの上限に当たるときは幅が縦横比に従う。上限は `max-width: 100%` が受けるので、`width` に百分率を混ぜず、図の幅が器の幅と無関係に決まる。
    包みは図の幅に縮め（`fit-content`）、題は図の幅の中で中央に置く。`attr()` を解さない描画では `width: auto`（書き手の幅まで）に戻る。 */
   & pre:global(.mermaid) svg {
@@ -233,8 +232,6 @@
     align-self: stretch;
     justify-content: flex-start;
     align-items: flex-start;
-    max-height: var(--report-figure-max);
-    overflow-y: auto;
   }
   & .report-svg-figure svg {
     min-width: 0;
@@ -242,11 +239,8 @@
     width: auto;
     width: min(
       calc(attr(width px, 9999px) * 1.5),
-      max(
-        calc(
-          var(--report-figure-max) * attr(width type(<number>), 1) / attr(height type(<number>), 1)
-        ),
-        calc(attr(width px, 9999px) * var(--report-figure-min-scale))
+      calc(
+        var(--report-figure-max) * attr(width type(<number>), 1) / attr(height type(<number>), 1)
       )
     );
   }
@@ -255,21 +249,13 @@
   }
   /* 寸法の属性がある画像は、属性の幅が `width` に写って高さの上限で縦横比が崩れるので、幅を高さの上限から縦横比で決める（読み込み前の箱も同じ寸法）。
    `%` を `width` に混ぜない（包みのボタンが中身の幅に縮むので、`%` の幅の画像は読み込み前に幅 0 になる）。器より広いときは `max-width: 100%` が縦横比のまま縮める。
-   縦に長い画像は svg と同じく原寸の幅の `--report-figure-min-scale` 倍より小さくせず、高さの上限は包みに移して転がす。
    前後の部品の画像は列の幅いっぱいに描くので除く。`attr()` を解さない描画では `width: auto`（比は保つが、読み込み前は箱を取らない）に戻る。 */
-  & .report-image-zoom:not(.report-compare-swap .report-image-zoom) {
-    max-height: var(--report-figure-max);
-    overflow-y: auto;
-  }
   & .report-image-zoom img[width][height]:not(.report-compare-swap img) {
     width: auto;
     width: min(
       attr(width px, 9999px),
-      max(
-        calc(
-          var(--report-figure-max) * attr(width type(<number>), 1) / attr(height type(<number>), 1)
-        ),
-        calc(attr(width px, 9999px) * var(--report-figure-min-scale))
+      calc(
+        var(--report-figure-max) * attr(width type(<number>), 1) / attr(height type(<number>), 1)
       )
     );
     max-height: none;
@@ -278,6 +264,48 @@
   & pre:global(.mermaid)[data-processed],
   & .report-svg-figure {
     cursor: zoom-in;
+  }
+  /* 字が読めない大きさまで縮んだ図（`data-figure-shrunk`）の右上の「拡大」の印。
+   印は図の包みの疑似要素で、押すと包みの拡大の口が開く。`::before` が札、`::after` が札の左端の虫眼鏡。
+   札は 24px 以上の押せる大きさで、図の字より後ろに回らない。 */
+  & pre:global(.mermaid)[data-figure-shrunk],
+  & .report-svg-figure[data-figure-shrunk],
+  & .report-image-zoom:has(img[data-figure-shrunk]) {
+    position: relative;
+    /* 印の z-index を包みの中に閉じ、転がっても上に残る札の頭（進行の帯）より下に描く。 */
+    isolation: isolate;
+  }
+  & :is(pre:global(.mermaid), .report-svg-figure)[data-figure-shrunk]::before,
+  & .report-image-zoom:has(img[data-figure-shrunk])::before {
+    content: "拡大";
+    position: absolute;
+    inset-block-start: var(--inline-control);
+    inset-inline-end: var(--inline-control);
+    z-index: 1;
+    box-sizing: border-box;
+    inline-size: 4.25rem;
+    min-block-size: 1.75rem;
+    padding-inline-start: 1.75em;
+    line-height: 1.75rem;
+    text-align: center;
+    font-size: var(--font-secondary);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-md);
+  }
+  & :is(pre:global(.mermaid), .report-svg-figure)[data-figure-shrunk]::after,
+  & .report-image-zoom:has(img[data-figure-shrunk])::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(var(--inline-control) + 0.4375rem);
+    inset-inline-end: calc(var(--inline-control) + 4.25rem - 1.375rem);
+    z-index: 2;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background: var(--ink);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    pointer-events: none;
   }
 
   /* コードは機械の側の文字なので等幅。

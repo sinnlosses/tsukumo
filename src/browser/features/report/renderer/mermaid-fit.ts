@@ -1,9 +1,6 @@
-import { sum } from "remeda"
-
-import { isReadableTextPx, pickMeasure } from "./mermaid-figure-measure.ts"
+import { pickMeasure } from "./mermaid-figure-measure.ts"
 import styles from "./report-notation.module.css"
 
-const NATURAL_WIDTH_PROPERTY = "--natural-width"
 const FIGURE_WIDTH_PROPERTY = "--figure-width"
 
 /** mermaid の SVG の文字は、自然な大きさで 16px。 */
@@ -28,35 +25,18 @@ export function placeInMeasure(node: HTMLPreElement): boolean {
     return false
   }
   node.dataset["measure"] = measure
-  node.style.removeProperty(NATURAL_WIDTH_PROPERTY)
   holdFigureWidth(node)
   return true
 }
 
 /**
- * 高さの上限を外して描く。自然幅が本文の列（body）の内幅に収まれば body の幅のまま自然幅で描く（natural）。
- * 超えれば読む面の幅にして（scroll）、自然幅が読む面の内幅を超えるとき、内幅まで縮めても字が下限以上なら内幅に縮め、下回るなら自然幅のまま `<pre>` の中で横に転がす。
+ * どの段でも字が下限を下回る図を、最も広い段（full）に縦横比のまま幅と高さの上限へ収めて置く。
+ * 字は読めない大きさに縮むので、拡大の印を出す印（`data-figure-shrunk`）を付ける。
  */
-export function scrollAtNaturalWidth(node: HTMLPreElement): void {
-  const [naturalWidth] = naturalSizeOf(node)
-  node.dataset["measure"] = "body"
-  if (naturalWidth <= innerWidthOf(node)) {
-    node.dataset["measure"] = "natural"
-    if (naturalWidth > 0) {
-      node.style.setProperty(NATURAL_WIDTH_PROPERTY, `${naturalWidth}px`)
-      setFigureWidth(node, naturalWidth)
-    }
-    return
-  }
-  node.dataset["measure"] = "scroll"
-  const surfaceInnerWidth = innerWidthOf(node)
-  const fitsSurface =
-    surfaceInnerWidth < naturalWidth &&
-    isReadableTextPx((SVG_TEXT_PX * surfaceInnerWidth) / naturalWidth)
-  node.style.setProperty(
-    NATURAL_WIDTH_PROPERTY,
-    `${fitsSurface ? surfaceInnerWidth : naturalWidth}px`,
-  )
+export function shrinkToFull(node: HTMLPreElement): void {
+  node.dataset["measure"] = "full"
+  holdFigureWidth(node)
+  node.dataset["figureShrunk"] = ""
 }
 
 /** 題と凡例が図の幅の中で中央に並ぶよう、`<pre>` を描いた図の幅に縮める（`svg` の幅は百分率で、包みが図の幅を知れない）。 */
@@ -76,6 +56,7 @@ function setFigureWidth(node: HTMLPreElement, width: number): void {
 function releaseFigureWidth(node: HTMLPreElement): void {
   node.style.removeProperty(FIGURE_WIDTH_PROPERTY)
   delete node.dataset["figureFit"]
+  delete node.dataset["figureShrunk"]
 }
 
 /**
@@ -99,12 +80,4 @@ function naturalSizeOf(node: HTMLPreElement): readonly [number, number] {
     width !== undefined && width > 0 ? width : 0,
     height !== undefined && height > 0 ? height : 0,
   ]
-}
-
-function innerWidthOf(node: HTMLPreElement): number {
-  const style = getComputedStyle(node)
-  const padding = sum(
-    [style.paddingLeft, style.paddingRight].map((value) => Number.parseFloat(value) || 0),
-  )
-  return node.clientWidth - padding
 }

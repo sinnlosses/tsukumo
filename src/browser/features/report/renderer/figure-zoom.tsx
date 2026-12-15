@@ -9,12 +9,15 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  useRef,
   useState,
 } from "react"
 
 import { ImageZoom, type ImageZoomFallback } from "../../../components/ui/image-zoom/image-zoom.tsx"
+import { useMountEffect } from "../../../hooks/use-mount-effect.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { FigureExportBar } from "./figure-export.tsx"
+import { isSvgTextShrunk, watchShrunk } from "./figure-shrunk.ts"
 
 const ZOOM_LABEL = "この図を拡大"
 
@@ -127,10 +130,20 @@ type ZoomableSvgFigureProps = {
 /** `svg` の塊の包み。押すと中の svg を拡大する。 */
 export function ZoomableSvgFigure(props: ZoomableSvgFigureProps): ReactElement {
   const [zoomed, setZoomed] = useState<SVGSVGElement | undefined>(undefined)
+  const figureRef = useRef<HTMLDivElement>(null)
+
+  useMountEffect(() => {
+    const figure = figureRef.current
+    const svg = figure?.querySelector("svg")
+    if (figure === null || svg === null || svg === undefined) {
+      return undefined
+    }
+    return watchShrunk(svg, figure, () => isSvgTextShrunk(svg))
+  })
 
   return (
     <>
-      <div className={props.className} {...figureZoomTriggerProps(setZoomed)}>
+      <div ref={figureRef} className={props.className} {...figureZoomTriggerProps(setZoomed)}>
         {props.children}
       </div>
       {zoomed !== undefined && <SvgZoom svg={zoomed} onClose={() => setZoomed(undefined)} />}

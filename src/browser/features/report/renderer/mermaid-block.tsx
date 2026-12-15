@@ -22,7 +22,7 @@ import { useSeenOnce } from "../hooks/use-seen-once.ts"
 import { figureZoomTriggerProps, SvgZoom } from "./figure-zoom.tsx"
 import styles from "./mermaid-block.module.css"
 import { topDownSource } from "./mermaid-figure-measure.ts"
-import { placeInMeasure, scrollAtNaturalWidth } from "./mermaid-fit.ts"
+import { placeInMeasure, shrinkToFull } from "./mermaid-fit.ts"
 import { mermaidFrameHeight } from "./mermaid-frame-height.ts"
 import {
   figureThemeCss,
@@ -269,7 +269,7 @@ type TopDownFit = {
 
 /**
  * どの段でも下回った図を、TD に置き換えたソースで描き直して段に置く（TD の SVG は置き換えたソースを鍵に覚える）。
- * TD にできない図と、TD でも下回る図は、高さの上限を外して描く。
+ * TD にできない図と、TD でも下回る図は、最も広い段に縮めて置く（拡大の印が付く）。
  * 初めて描くときも覚えた SVG を差すときも、同じソースと幅なら同じ形になる。
  */
 async function fitTopDown(fit: TopDownFit): Promise<void> {
@@ -288,7 +288,7 @@ async function fitTopDown(fit: TopDownFit): Promise<void> {
     }
   }
   if (!isCancelled()) {
-    scrollAtNaturalWidth(node)
+    shrinkToFull(node)
   }
 }
 

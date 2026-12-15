@@ -308,47 +308,23 @@ describe("MermaidBlock の幅の段", () => {
     expect(renderDiagram).toHaveBeenCalledTimes(2)
     expect(renderDiagram.mock.calls[1]?.[1]).toBe("flowchart TD\n  A3 --> B3")
     expect(pre.dataset["measure"]).toBe("body")
-    expect(pre.style.getPropertyValue("--natural-width")).toBe("")
+    expect(pre.hasAttribute("data-figure-shrunk")).toBe(false)
   })
 
-  it.each([
-    [
-      "TD でも足りず自然幅が本文の列の内幅を超えるときは自然幅で描いて横に転がす",
-      630,
-      2,
-      "scroll",
-      "1000px",
-    ],
-    [
-      "自然幅が読む面の内幅を超えても、内幅まで縮めて字が 12px 以上なら内幅に縮める",
-      750,
-      undefined,
-      "scroll",
-      "750px",
-    ],
-    [
-      "足りなくても自然幅が本文の列の内幅に収まるなら、段を上げず自然寸法で描く",
-      1200,
-      undefined,
-      "natural",
-      "1000px",
-    ],
-  ])("%s", async (_name, clientWidth, draws, measure, naturalWidth) => {
+  it("TD でも足りない図は、最も広い段に縮めて置き、縮んだ印を付ける", async () => {
     stubDrawnWidth(() => 300)
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(clientWidth)
     const pre = await drawn("flowchart LR\n  A4 --> B4")
-    if (draws !== undefined) {
-      expect(renderDiagram).toHaveBeenCalledTimes(draws)
-    }
-    expect(pre.dataset["measure"]).toBe(measure)
-    expect(pre.style.getPropertyValue("--natural-width")).toBe(naturalWidth)
+    expect(renderDiagram).toHaveBeenCalledTimes(2)
+    expect(pre.dataset["measure"]).toBe("full")
+    expect(pre.hasAttribute("data-figure-shrunk")).toBe(true)
   })
 
-  it("LR でない図は描き直さず、足りなければ自然寸法で描く", async () => {
+  it("LR でない図は描き直さず、足りなければ最も広い段に縮めて置く", async () => {
     stubDrawnWidth(() => 300)
     const pre = await drawn("sequenceDiagram\n  A5->>B5: x")
     expect(renderDiagram).toHaveBeenCalledTimes(1)
-    expect(["scroll", "natural"]).toContain(pre.dataset["measure"])
+    expect(pre.dataset["measure"]).toBe("full")
+    expect(pre.hasAttribute("data-figure-shrunk")).toBe(true)
   })
 
   it("LR を描き終えたところで取り消されても、覚えた LR を次に差すときは TD にする", async () => {

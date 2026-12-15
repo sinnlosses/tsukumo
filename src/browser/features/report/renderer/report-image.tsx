@@ -29,12 +29,14 @@ import {
 } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { Slider } from "../../../components/ui/slider/slider.tsx"
 import { sessionTokenUrl } from "../../../domain/session-token-url.ts"
+import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import type { ChangedRegion } from "../domain/changed-region.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { compareLoadedImages } from "./compare-loaded-image.ts"
 import { type CompareView, loadCompareView, saveCompareView } from "./compare-view.ts"
 import { CompareZoom } from "./compare-zoom.tsx"
 import { FigureCaptionScope, useCaptionedScope, useCaptionRow } from "./figure-caption.tsx"
+import { isImageShrunk, watchShrunk } from "./figure-shrunk.ts"
 import { RegionFramed } from "./region-frame.tsx"
 import styles from "./report-notation.module.css"
 
@@ -346,6 +348,16 @@ export function ReportImage(props: ReportImageProps): ReactElement {
   const alt = props.alt ?? ""
   const side = sideScope === "by-alt" ? sideOfAlt(alt) : sideScope
   const src = failed ? undefined : zoomableImageSrc(props.src)
+  const ownsZoom = zoom.kind === "own"
+  const hasImage = src !== undefined
+
+  useExternalSync(() => {
+    const element = imageRef.current
+    if (!ownsZoom || !hasImage || element === null) {
+      return undefined
+    }
+    return watchShrunk(element, element, () => isImageShrunk(element))
+  }, [ownsZoom, hasImage])
 
   function openZoom(): void {
     if (zoom.kind === "swap") {

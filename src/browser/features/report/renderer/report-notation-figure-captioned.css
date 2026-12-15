@@ -62,23 +62,8 @@
   & .report-captioned:has(> pre:global(.mermaid)[data-measure="wide"]) {
     --figure-measure: var(--report-measure-wide);
   }
-  &
-    .report-captioned:has(
-      > pre:global(.mermaid)[data-measure="full"],
-      > pre:global(.mermaid)[data-measure="scroll"]
-    ) {
+  & .report-captioned:has(> pre:global(.mermaid)[data-measure="full"]) {
     --figure-measure: 100%;
-  }
-  & .report-captioned pre:global(.mermaid):is([data-measure="scroll"], [data-measure="natural"]) {
-    overflow-x: auto;
-  }
-  &
-    .report-captioned
-    pre:global(.mermaid):is([data-measure="scroll"], [data-measure="natural"])
-    svg {
-    width: var(--natural-width);
-    max-width: none;
-    max-height: none;
   }
   & .report-captioned pre:global(.mermaid) svg {
     display: block;
