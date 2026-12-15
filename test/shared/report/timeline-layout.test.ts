@@ -50,8 +50,41 @@ describe("timelineLayoutOf の出来事の段", () => {
       ),
       [0, 1, 2, 3, 4, 5],
     ],
+    [
+      "名前だけなら収まる近さでも、時刻の字を足した幅で重なるなら次の段へ送る",
+      at(["14:00", "ab"], ["14:05", "cd"]),
+      [0, 1],
+    ],
   ])("%s", (_, events, levels) => {
     expect(levelsOf(events)).toEqual(levels)
+  })
+})
+
+describe("timelineLayoutOf の出来事の時刻の字", () => {
+  const timesOf = (
+    rows: readonly { start: string | number }[],
+    events: readonly (string | number)[],
+  ) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: rows.map((row) => ({ name: "架空の作業", ...row })),
+        events: events.map((at) => ({ at, label: "架空の出来事" })),
+      }),
+    ).events.map((event) => event.time)
+
+  it("分の尺度は n分、時刻は HH:MM で書く", () => {
+    expect(timesOf([{ start: 0 }], [5, 12.5])).toEqual(["5分", "12.5分"])
+    expect(timesOf([{ start: "09:00" }], ["09:05", "14:30"])).toEqual(["09:05", "14:30"])
+  })
+
+  it("ISO は同じ日なら時刻だけ、日をまたぐなら日付を添える", () => {
+    expect(
+      timesOf([{ start: "2026-01-02T09:00" }], ["2026-01-02T09:05", "2026-01-02T10:00"]),
+    ).toEqual(["09:05", "10:00"])
+    expect(
+      timesOf([{ start: "2026-01-02T22:00" }], ["2026-01-02T23:30", "2026-01-03T01:15"]),
+    ).toEqual(["1/2 23:30", "1/3 01:15"])
   })
 })
 

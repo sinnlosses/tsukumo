@@ -83,6 +83,14 @@ describe("Timeline の部品", () => {
     expect(newLeafHtml(block, part)).toMatch(/width: [\d.]+%/)
   })
 
+  it("出来事のラベルは、時刻・名前の順に描く", () => {
+    const { block, part } = pair(ROWS, EVENTS)
+
+    expect(newLeafHtml(block, part)).toMatch(
+      /report-timeline-event-label[^>]*><time[^>]*report-timeline-event-time[^>]*>14:35<\/time> 架空の割り込み</,
+    )
+  })
+
   it("待つ行ごとに矢印の svg を1つ描き、止まりうる区間の一言を棒の下に出す", () => {
     const rows = [
       ...ROWS,

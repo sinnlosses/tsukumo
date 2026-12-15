@@ -8,6 +8,7 @@ import {
   type TimelineRowReading,
   type TimelineScale,
   timelineDurationLabel,
+  timelineInstantLabel,
   timelineTicks,
 } from "./timeline-scale.ts"
 
@@ -37,6 +38,7 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-events",
   "timeline-event",
   "timeline-event-label",
+  "timeline-event-time",
   "timeline-legend",
   "timeline-legend-item",
   "timeline-legend-swatch",
@@ -125,6 +127,8 @@ export type TimelineLayout = {
   readonly axis: readonly { readonly label: string; readonly width: number }[]
   readonly lanes: readonly TimelineLaneLayout[]
   readonly events: readonly {
+    /** ラベルの前に添える時刻の字（目盛りと同じ尺度の書き方）。 */
+    readonly time: string
     readonly label: string
     readonly title: string
     readonly marginLeft: number
@@ -156,7 +160,8 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
     ...events.map(({ at }) => at),
   ]
   const range = minutes.length === 0 ? [0] : minutes
-  const { interval, ticks } = timelineTicks(Math.min(...range), Math.max(...range), reading.scale)
+  const rangeBounds = { min: Math.min(...range), max: Math.max(...range) }
+  const { interval, ticks } = timelineTicks(rangeBounds.min, rangeBounds.max, reading.scale)
   const from = ticks[0]?.at ?? 0
   const width = (ticks.at(-1)?.at ?? from) - from
   const share = (minutesWide: number): number =>
@@ -206,6 +211,7 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
     lanes,
     events: eventsOf(
       events.map(({ event, at }) => ({
+        time: timelineInstantLabel(at, reading.scale, rangeBounds),
         label: event.label,
         title: `${written(event.at)} ${event.label}`,
         marginLeft: percent(at),
@@ -236,6 +242,7 @@ function labelWidthPercent(label: string): number {
 
 function eventsOf(
   events: readonly {
+    readonly time: string
     readonly label: string
     readonly title: string
     readonly marginLeft: number
@@ -254,7 +261,7 @@ function eventsOf(
         level < TIMELINE_EVENT_REUSED_LEVELS && edge + LABEL_GAP_PERCENT <= event.marginLeft,
     )
     const level = free === -1 ? rightEdges.length : free
-    rightEdges[level] = event.marginLeft + labelWidthPercent(event.label)
+    rightEdges[level] = event.marginLeft + labelWidthPercent(`${event.time} ${event.label}`)
     levels.set(index, level)
   }
   return events.map((event, index) => ({ ...event, level: levels.get(index) ?? 0 }))

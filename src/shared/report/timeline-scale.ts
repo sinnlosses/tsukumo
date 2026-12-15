@@ -211,6 +211,30 @@ export function timelineDurationLabel(minutes: number, scale: TimelineScale): st
     .join("")
 }
 
+/**
+ * 1点の時刻の字。分の尺度は目盛りの単位によらず `n分`、`clock` は `HH:MM`、ISO は `HH:MM`。
+ * ISO は `range`（図に載る最小と最大の分）が日をまたぐときだけ `M/D` を前に添える（目盛りの書き方とは独立）。
+ */
+export function timelineInstantLabel(
+  at: number,
+  scale: TimelineScale,
+  range: { readonly min: number; readonly max: number },
+): string {
+  switch (scale) {
+    case "minutes":
+      return `${String(Math.round(at * 100) / 100)}分`
+    case "clock":
+      return hourMinute(Math.floor(at / 60), at % 60)
+    case "iso": {
+      const date = Temporal.Instant.fromEpochMilliseconds(at * 60_000).toZonedDateTimeISO("UTC")
+      const time = hourMinute(date.hour, date.minute)
+      return sameUtcDay(range.min, range.max)
+        ? time
+        : `${String(date.month)}/${String(date.day)} ${time}`
+    }
+  }
+}
+
 type ValueKind = "clock" | "minutes" | `iso${string}`
 
 type ReadValue = { readonly kind: ValueKind; readonly minutes: number }

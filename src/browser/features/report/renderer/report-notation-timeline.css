@@ -191,6 +191,10 @@
     white-space: nowrap;
     color: var(--ink-quiet);
   }
+  & .report-timeline-event-time {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
   & .report-timeline-legend {
     display: flex;
     flex-wrap: wrap;

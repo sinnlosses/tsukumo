@@ -7,6 +7,7 @@ import {
 import {
   readTimeline,
   timelineDurationLabel,
+  timelineInstantLabel,
   timelineTicks,
 } from "../../../src/shared/report/timeline-scale.ts"
 
@@ -280,6 +281,17 @@ describe("timelineTicks", () => {
 
   it("範囲が0でも区間を1つ持つ", () => {
     expect(timelineTicks(30, 30, "minutes").ticks.length).toBe(2)
+  })
+})
+
+describe("timelineInstantLabel", () => {
+  const day =
+    Temporal.PlainDate.from("2026-01-02").toZonedDateTime("UTC").epochMilliseconds / 60_000
+  it("尺度ごとに、目盛りと同じ書き方で1点の時刻を書く", () => {
+    expect(timelineInstantLabel(150, "minutes", { min: 0, max: 200 })).toBe("150分")
+    expect(timelineInstantLabel(125, "clock", { min: 0, max: 200 })).toBe("02:05")
+    expect(timelineInstantLabel(day + 65, "iso", { min: day, max: day + 120 })).toBe("01:05")
+    expect(timelineInstantLabel(day + 65, "iso", { min: day, max: day + 1440 })).toBe("1/2 01:05")
   })
 })
 

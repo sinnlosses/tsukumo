@@ -64,6 +64,9 @@ export function TimelineLeaf(props: {
                   }}
                 >
                   <span className={figureClassName("timeline-event-label")}>
+                    <time className={figureClassName("timeline-event-time")}>
+                      {plainInline(event.time)}
+                    </time>{" "}
                     {plainInline(event.label)}
                   </span>
                 </span>
