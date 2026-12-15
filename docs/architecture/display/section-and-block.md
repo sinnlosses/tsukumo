@@ -58,10 +58,11 @@
   （縦棒・`line`・`pie` ほかは 320px）。高さは tsukumo が組む設定の最上位 `tsukumo.height` で描く側へ運び、書き手は何も渡さない。
   `emphasis`（省ける。`labels` の部分集合）は題の主語の項目だけを差し色（`--chart-series-1`）にし、ほかを `--ink` の 26% にする。
   `bar`・`pie`・`share` に効き、`arrow`・`slope`・`span`・`line` では無視する。`labels` に無い名前があれば `unknown-emphasis` で差し戻す。
-  `share` だけに、部分ごとの状態の色 `tones`（`labels` と同じ長さの `ok`・`warn`・`ng`・`info`・`none` の並び。省ける）を書ける。
+  `share` と系列が1つの `bar` だけに、部分（`bar` は項目）ごとの状態の色 `tones`（`labels` と同じ長さの `ok`・`warn`・`ng`・`info`・`none` の並び。省ける）を書ける。
   `ok`・`warn`・`ng`・`info` は `--state-ok`・`--state-warn`・`--state-ng`・`--state-info`、`none` は `--ink` の 26% で塗る。
   `ok` の緑と `warn` の黄は2型色覚で見分けにくいので、色だけで意味を渡さず、部分の名前は棒の中か棒の下の行に必ず書く。
-  `tones` を `share` 以外に付けた、長さが `labels` と違う、または `emphasis` と併せたら `chart-tone-range` で差し戻す。
+  系列が2つ以上の `bar` は系列の色で区別するので、状態の色と併せない。
+  `tones` を `share` と系列が1つの `bar` 以外に付けた、長さが `labels` と違う、または `emphasis` と併せたら `chart-tone-range` で差し戻す。
   `line` だけに、目標・上限の基準線 `references`（`{ value, label }` の並び。省ける）を書ける。点の注記 `annotations`（`{ label, index, text }` の並び。
   `label` は系列名・`index` は `labels` の 0 始まりの位置・`text` は値と一言。省ける）は `line`・`bar`・`share`・`arrow` に書ける
   （`share` は `label` が先頭の系列の名前で `index` が部分の位置、`arrow` は `label` が前か後の系列の名前で、輪は `label` の系列が指す端に描く。前の系列なら前の端、後の系列なら後の端）。目標は全部同じ値の2本目の系列で書かず `references` で書く

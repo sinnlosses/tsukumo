@@ -66,6 +66,21 @@
               },
               {
                 "kind": "chart",
+                "chartKind": "bar",
+                "labels": ["架空の通常時", "架空の月末", "架空の対処後"],
+                "series": [
+                  {
+                    "name": "架空の所要分",
+                    "values": [18, 74, 21]
+                  }
+                ],
+                "horizontal": true,
+                "tones": ["info", "ng", "ok"],
+                "fold": "",
+                "aside": ""
+              },
+              {
+                "kind": "chart",
                 "chartKind": "line",
                 "labels": ["架空1週", "架空2週", "架空3週", "架空4週"],
                 "series": [

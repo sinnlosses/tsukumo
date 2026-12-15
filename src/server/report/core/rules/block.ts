@@ -88,7 +88,7 @@ export type BlockViolation =
   | { readonly kind: "unknown-emphasis"; readonly count: number }
   /** `references` を `line` 以外に、`annotations` を `line`・`bar`・`share`・`arrow` 以外に付けた、または `annotations` の `label` が `series` に無いか `index` が `labels` の外の `chart` の塊がある。`count` は塊の数。 */
   | { readonly kind: "chart-annotation-range"; readonly count: number }
-  /** `tones` を `share` 以外に付けた、長さが `labels` と違う、または `emphasis` と併せた `chart` の塊がある。`count` は塊の数。 */
+  /** `tones` を `share` と系列が1つの `bar` 以外に付けた、長さが `labels` と違う、または `emphasis` と併せた `chart` の塊がある。`count` は塊の数。 */
   | { readonly kind: "chart-tone-range"; readonly count: number }
   /** `stats` の項目の `series` が1〜2個のものがある塊がある。`count` は塊の数。 */
   | { readonly kind: "short-series"; readonly count: number }

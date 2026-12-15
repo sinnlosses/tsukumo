@@ -348,7 +348,7 @@ export const chartBlockSchema = z
     ),
     tones: partCardNote(
       z.enum(REPORT_CHART_TONES).array().optional(),
-      "share だけ。labels と同じ長さで部分ごとの状態の色。emphasis とは併せない",
+      "share と、系列が1つの bar だけ。labels と同じ長さで部分（bar は項目）ごとの状態の色。emphasis とは併せない",
     ),
     fold,
     aside,

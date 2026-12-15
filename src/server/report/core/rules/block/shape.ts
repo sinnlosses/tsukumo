@@ -236,11 +236,11 @@ export function hasBadChartAnnotation(leaf: ReportOutlineLeaf): boolean {
   )
 }
 
-/** 状態の色を share 以外に付けた、長さが labels と違う、または emphasis と併せた Chart か。 */
+/** 状態の色を share と系列が1つの bar 以外に付けた、長さが labels と違う、または emphasis と併せた Chart か。 */
 export function hasBadChartTones(leaf: ReportOutlineLeaf): boolean {
   if (leaf.component !== "Chart" || leaf.tones === undefined) return false
   return (
-    leaf.chartKind !== "share" ||
+    !(leaf.chartKind === "share" || (leaf.chartKind === "bar" && leaf.series.length === 1)) ||
     leaf.tones.length !== leaf.labels.length ||
     leaf.emphasis.length > 0
   )

@@ -42,7 +42,11 @@ type SeriesColoring =
       readonly positions: readonly number[]
       readonly axis: EmphasisAxis
     }
-  | { readonly kind: "tones"; readonly tones: readonly ReportChartTone[] }
+  | {
+      readonly kind: "tones"
+      readonly tones: readonly ReportChartTone[]
+      readonly axis: EmphasisAxis
+    }
 
 const SERIES_PROPERTIES = [
   "--chart-series-1",
@@ -123,7 +127,7 @@ function registerSeriesPlugin(palette: ChartPalette): void {
           coloring === undefined
             ? colorsForDataset(dataset, chart.config.type ?? "", index, current)
             : coloring.kind === "tones"
-              ? tonedColorsForDataset(dataset, index, current, coloring.tones)
+              ? tonedColorsForDataset(dataset, index, current, coloring)
               : emphasisColorsForDataset(dataset, index, current, coloring)
         if (colors !== undefined) {
           dataset.backgroundColor = colors.backgroundColor
@@ -141,11 +145,8 @@ function seriesColoringOf(options: unknown): SeriesColoring | undefined {
   }
   const { plugins } = parsed.data
   const series = plugins["tsukumo-series"]
+  const axis = plugins["tsukumo-direct-label"]?.mode === "share" ? "series" : "point"
   return "tones" in series
-    ? { kind: "tones", tones: series.tones }
-    : {
-        kind: "emphasis",
-        positions: series.emphasis,
-        axis: plugins["tsukumo-direct-label"]?.mode === "share" ? "series" : "point",
-      }
+    ? { kind: "tones", tones: series.tones, axis }
+    : { kind: "emphasis", positions: series.emphasis, axis }
 }

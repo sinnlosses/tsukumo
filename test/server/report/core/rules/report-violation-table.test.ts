@@ -481,18 +481,22 @@ describe("reportViolations", () => {
     })
   })
 
-  describe("chart の tones は share だけに labels と同じ数で、emphasis と併せない", () => {
+  describe("chart の tones は share と系列が1つの bar だけに labels と同じ数で、emphasis と併せない", () => {
     type Tone = "ok" | "warn" | "ng" | "info" | "none"
     const chartOf = (
       chartKind: "share" | "bar",
       tones: readonly Tone[],
       emphasis: readonly string[] = [],
+      seriesCount = 1,
     ): LeafComponent => ({
       kind: "chart",
       title: "",
       chartKind,
       labels: ["架空A", "架空B"],
-      series: [{ name: "架空系列", values: [1, 2] }],
+      series: Array.from({ length: seriesCount }, (_, index) => ({
+        name: `架空系列${index}`,
+        values: [1, 2],
+      })),
       horizontal: false,
       emphasis,
       tones,
@@ -501,14 +505,19 @@ describe("reportViolations", () => {
     })
 
     it.each([
-      ["bar の tones", chartOf("bar", ["ok", "none"])],
+      ["系列が2つの bar の tones", chartOf("bar", ["ok", "none"], [], 2)],
+      ["labels より短い bar の tones", chartOf("bar", ["ok"])],
       ["labels より短い tones", chartOf("share", ["ok"])],
       ["labels より長い tones", chartOf("share", ["ok", "warn", "info"])],
       ["emphasis と併せた tones", chartOf("share", ["ok", "none"], ["架空A"])],
     ])("%s は違反", (_, chart) => {
       const violations = reportViolations(draft([chart]))
       expect(violations).toEqual([{ kind: "chart-tone-range", count: 1 }])
-      expect(reportRejectionText(violations)).toContain("`share` だけに")
+      expect(reportRejectionText(violations)).toContain("系列が1つの `bar`")
+    })
+
+    it("系列が1つの bar で labels と同じ数なら違反にしない", () => {
+      expect(kinds(draft([chartOf("bar", ["ng", "ok"])]))).toEqual([])
     })
 
     it("share で labels と同じ数なら違反にしない", () => {

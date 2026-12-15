@@ -60,7 +60,7 @@ export function blockViolationMessage(violation: BlockViolation): string {
     case "chart-annotation-range":
       return `\`references\` を \`line\` 以外に付けた、\`annotations\` を \`line\`・\`bar\`・\`share\`・\`arrow\` 以外に付けた、または \`annotations\` の \`label\` が \`series\` の \`name\`（\`share\` は先頭の系列だけ）に無いか \`index\` が \`labels\` の外の \`Chart\` が${violation.count}個ある。\`references\` は \`line\` に、\`annotations\` は \`line\`・\`bar\`・\`share\`・\`arrow\` に付け、\`label\` は \`series\` の \`name\`、\`index\` は \`labels\` の数より小さい位置（0 起点）にする`
     case "chart-tone-range":
-      return `\`tones\` を \`share\` 以外に付けた、長さが \`labels\` と違う、または \`emphasis\` と併せた \`Chart\` が${violation.count}個ある。\`tones\` は \`share\` だけに \`labels\` と同じ数で書き、\`emphasis\` は空にする`
+      return `\`tones\` を \`share\` と系列が1つの \`bar\` 以外に付けた、長さが \`labels\` と違う、または \`emphasis\` と併せた \`Chart\` が${violation.count}個ある。\`tones\` は \`share\` か系列が1つの \`bar\` だけに \`labels\` と同じ数で書き、\`emphasis\` は空にする`
     case "short-series":
       return `\`Stats\` の \`series\` が1〜2個の項目がある部品が${violation.count}個ある。3つ以上にするか省略する`
     case "code-mismatch":

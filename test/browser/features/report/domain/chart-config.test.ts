@@ -287,7 +287,7 @@ describe("chartConfigOf", () => {
     },
   )
 
-  it("share の tones は labels の順の色の語として plugin へ渡し、bar の tones は渡さない", () => {
+  it("share の tones は labels の順の色の語として plugin へ渡し、bar の tones も同じ形で渡す", () => {
     const toned = (chartKind: ChartBlock["chartKind"]): ChartBlock => ({
       ...chartOf(chartKind, [{ name: "架空系列", values: [1, 2, 3] }], false, [
         "架空A",
@@ -300,7 +300,9 @@ describe("chartConfigOf", () => {
     expect(JSON.stringify(chartConfigOf(toned("share")))).toContain(
       '"tsukumo-series":{"tones":["none","info","ok"]}',
     )
-    expect(JSON.stringify(chartConfigOf(toned("bar")))).not.toContain("tones")
+    expect(JSON.stringify(chartConfigOf(toned("bar")))).toContain(
+      '"tsukumo-series":{"tones":["none","info","ok"]}',
+    )
   })
 
   it("縦棒と share には高さを添えない", () => {

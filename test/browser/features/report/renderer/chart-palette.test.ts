@@ -36,7 +36,8 @@ describe("colorsForDataset", () => {
 describe("tonedColorsForDataset", () => {
   const tones = ["ok", "warn", "ng", "info", "none"] as const
   const colorOf = (index: number): unknown =>
-    tonedColorsForDataset({ data: [20] }, index, PALETTE, tones)?.backgroundColor
+    tonedColorsForDataset({ data: [20] }, index, PALETTE, { tones, axis: "series" })
+      ?.backgroundColor
 
   it("系列（部分）ごとに同じ位置の語の状態の色にし、none は muted", () => {
     expect([0, 1, 2, 3, 4].map(colorOf)).toEqual([
@@ -52,8 +53,17 @@ describe("tonedColorsForDataset", () => {
     expect(colorOf(5)).toBe("#777777")
   })
 
+  it("bar は項目（データ点）ごとに同じ位置の語の状態の色にし、none は muted", () => {
+    const colors = ["#00aa01", "#00aa02", "#00aa03", "#00aa04", "#777777"]
+    expect(
+      tonedColorsForDataset({ data: [1, 2, 3, 4, 5] }, 0, PALETTE, { tones, axis: "point" }),
+    ).toEqual({ backgroundColor: colors, borderColor: colors })
+  })
+
   it("書き手が色を指定した系列は上書きしない", () => {
-    expect(tonedColorsForDataset({ borderColor: "red" }, 0, PALETTE, tones)).toBeUndefined()
+    expect(
+      tonedColorsForDataset({ borderColor: "red" }, 0, PALETTE, { tones, axis: "series" }),
+    ).toBeUndefined()
   })
 })
 

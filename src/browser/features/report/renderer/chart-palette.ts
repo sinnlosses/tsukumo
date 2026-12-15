@@ -56,32 +56,41 @@ export function emphasisColorsForDataset(
   palette: ChartPalette,
   emphasis: { readonly positions: readonly number[]; readonly axis: EmphasisAxis },
 ): DatasetColors | undefined {
-  if (dataset.backgroundColor !== undefined || dataset.borderColor !== undefined) {
-    return undefined
-  }
-  const colorAt = (position: number): string =>
-    emphasis.positions.includes(position) ? (palette.series[0] ?? palette.other) : palette.muted
-  const colors =
-    emphasis.axis === "series"
-      ? colorAt(index)
-      : (dataset.data ?? []).map((_, position) => colorAt(position))
-  return { backgroundColor: colors, borderColor: colors }
+  return colorsByAxis(dataset, index, emphasis.axis, (position) =>
+    emphasis.positions.includes(position) ? (palette.series[0] ?? palette.other) : palette.muted,
+  )
 }
 
 /**
- * 系列 `index`（share の部分）を、`tones` の同じ位置の状態の色にする。`none` と語の無い位置は `muted`。
+ * `axis` が series なら系列 `index`（share の部分）、point ならデータ点（bar の項目）を、`tones` の同じ位置の状態の色にする。
+ * `none` と語の無い位置は `muted`。
  * 色を持つ系列は `undefined`。
  */
 export function tonedColorsForDataset(
   dataset: DatasetShape,
   index: number,
   palette: ChartPalette,
-  tones: readonly ReportChartTone[],
+  toning: { readonly tones: readonly ReportChartTone[]; readonly axis: EmphasisAxis },
+): DatasetColors | undefined {
+  return colorsByAxis(dataset, index, toning.axis, (position) => {
+    const tone = toning.tones[position] ?? "none"
+    return tone === "none" ? palette.muted : palette.states[tone]
+  })
+}
+
+/** 位置から色を返す関数を、axis が series なら系列 `index` に1色、point ならデータ点ごとに配る。色を持つ系列は `undefined`。 */
+function colorsByAxis(
+  dataset: DatasetShape,
+  index: number,
+  axis: EmphasisAxis,
+  colorAt: (position: number) => string,
 ): DatasetColors | undefined {
   if (dataset.backgroundColor !== undefined || dataset.borderColor !== undefined) {
     return undefined
   }
-  const tone = tones[index] ?? "none"
-  const color = tone === "none" ? palette.muted : palette.states[tone]
-  return { backgroundColor: color, borderColor: color }
+  const colors =
+    axis === "series"
+      ? colorAt(index)
+      : (dataset.data ?? []).map((_, position) => colorAt(position))
+  return { backgroundColor: colors, borderColor: colors }
 }

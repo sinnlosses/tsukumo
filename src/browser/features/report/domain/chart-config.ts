@@ -346,12 +346,12 @@ function marksPluginsOf(
 /**
  * `emphasis` の項目を、`labels` の何番目かの並びにして描く側の plugin に渡す。
  * 効くのは bar・pie・share だけで、`emphasis` が空ならなにも足さない。
- * share に `tones` があれば、`emphasis` の代わりに部分ごとの色の語を渡す。
+ * share と bar に `tones` があれば、`emphasis` の代わりに部分ごとの色の語を渡す。
  */
 function seriesPluginsOf(
   block: Extract<LeafComponent, { readonly kind: "chart" }>,
 ): { readonly plugins: SeriesPlugins } | Record<string, never> {
-  if (block.chartKind === "share" && block.tones !== undefined) {
+  if ((block.chartKind === "share" || block.chartKind === "bar") && block.tones !== undefined) {
     return { plugins: { "tsukumo-series": { tones: [...block.tones] } } }
   }
   const emphasized = ["bar", "pie", "share"].includes(block.chartKind) && block.emphasis.length > 0
