@@ -128,7 +128,7 @@ const CHART_FRAME_HEIGHT = 48
  * `span` は項目ごとの始まり〜終わりを矢じりの無い太い浮き棒にする。`share` は先頭の系列を百分率にして、部分ごとに1系列の積み上げ横棒1本にする。
  * どれも項目名・部分の名前は plugin が書くので、縦の軸（`y`）は出さない。
  * `annotation.values` は `plot` 由来の印で、line は線端に系列名と終点の値、pie は項目名と値を plugin に書かせる。
- * line の基準線（`references`）と点の注記（`annotations`）も plugin に描かせる。
+ * line・bar の基準線（`references`）と点の注記（`annotations`）も plugin に描かせる。
  */
 export function chartConfigOf(
   block: Extract<LeafComponent, { readonly kind: "chart" }>,

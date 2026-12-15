@@ -81,6 +81,36 @@
               },
               {
                 "kind": "chart",
+                "chartKind": "bar",
+                "labels": ["架空1月", "架空2月", "架空3月"],
+                "series": [
+                  {
+                    "name": "架空の保管日数",
+                    "values": [42, 75, 58]
+                  }
+                ],
+                "horizontal": false,
+                "references": [{ "value": 60, "label": "架空の要件 60 日" }],
+                "fold": "",
+                "aside": ""
+              },
+              {
+                "kind": "chart",
+                "chartKind": "bar",
+                "labels": ["架空案A", "架空案B", "架空案C"],
+                "series": [
+                  {
+                    "name": "架空の容量KB",
+                    "values": [2.4, 5.1, 3.8]
+                  }
+                ],
+                "horizontal": true,
+                "references": [{ "value": 4, "label": "架空の上限 4KB" }],
+                "fold": "",
+                "aside": ""
+              },
+              {
+                "kind": "chart",
                 "chartKind": "line",
                 "labels": ["架空1週", "架空2週", "架空3週", "架空4週"],
                 "series": [

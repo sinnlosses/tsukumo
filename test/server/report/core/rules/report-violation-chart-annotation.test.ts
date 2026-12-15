@@ -7,7 +7,7 @@ import {
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 import { draft, kinds } from "../../../../fixture/report-draft-block.ts"
 
-describe("chart の基準線と注記は line に付け、名指しは series と labels の中", () => {
+describe("chart の基準線は line・bar に、注記は line などに付け、名指しは series と labels の中", () => {
   const chartOf = (
     chartKind: "line" | "bar" | "pie" | "share" | "arrow" | "slope" | "span",
     references: readonly { readonly value: number; readonly label: string }[],
@@ -37,7 +37,8 @@ describe("chart の基準線と注記は line に付け、名指しは series �
   it.each([
     ["series に無い系列名", chartOf("line", [], [{ label: "架空C", index: 0, text: "x" }])],
     ["labels の数と同じ位置", chartOf("line", [], [{ label: "架空系列", index: 2, text: "x" }])],
-    ["bar の基準線", chartOf("bar", [reference], [])],
+    ["pie の基準線", chartOf("pie", [reference], [])],
+    ["share の基準線", chartOf("share", [reference], [])],
     ["pie の注記", chartOf("pie", [], [{ label: "架空系列", index: 0, text: "x" }])],
     ["slope の注記", chartOf("slope", [], [{ label: "架空系列", index: 0, text: "x" }])],
     ["span の注記", chartOf("span", [], [{ label: "架空系列", index: 0, text: "x" }])],
@@ -45,13 +46,13 @@ describe("chart の基準線と注記は line に付け、名指しは series �
   ])("%s は違反", (_, chart) => {
     const violations = reportViolations(draft([chart]))
     expect(violations).toEqual([{ kind: "chart-annotation-range", count: 1 }])
-    expect(reportRejectionText(violations)).toContain("`line` に")
+    expect(reportRejectionText(violations)).toContain("`line`・`bar` に")
   })
 
   it.each(["line", "bar", "share", "arrow"] as const)(
     "%s は系列名と位置が範囲の中なら通る",
     (kind) => {
-      const refs = kind === "line" ? [reference] : []
+      const refs = kind === "line" || kind === "bar" ? [reference] : []
       const chart = chartOf(kind, refs, [{ label: "架空系列", index: 1, text: "x" }])
       expect(kinds(draft([chart]))).toEqual([])
     },

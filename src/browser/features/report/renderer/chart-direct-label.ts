@@ -1,6 +1,6 @@
 // グラフの凡例を出さない代わりに、系列名・項目名を線と棒の端に直接書く Chart.js の plugin。
 // arrow・slope・span・share の種類と系列名は `options.plugins["tsukumo-direct-label"]` から読む。
-// 折れ線の基準線と点の注記も、系列名の札と重ならないよう同じ plugin で描く。
+// 折れ線・棒の基準線と点の注記も、系列名の札と重ならないよう同じ plugin で描く。
 
 import { SHARE_BAR_THICKNESS } from "../domain/chart-config.ts"
 import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-label-option.ts"
@@ -34,11 +34,13 @@ import {
   annotationHeadroom,
   chartMarksOf,
   drawAnnotations,
+  drawBarReferences,
   widenToReferences,
 } from "./chart-reference-mark.ts"
 import { resolveColor } from "./theme-color.ts"
 
 const BAR_VALUE_WEIGHT = 600
+const VALUE_HALO_WIDTH = 5
 const PIE_SIDE_PADDING = 90
 const PIE_VERTICAL_PADDING = 24
 const SLOPE_SIDE_PADDING = 130
@@ -81,6 +83,7 @@ export const directLabelPlugin = {
     } else if (chart.config.type === "line") {
       drawLineEnds(chart, option?.mode === "values")
     } else if (chart.config.type === "bar") {
+      drawBarReferences(chart)
       drawBarEnds(chart)
     }
     drawAnnotations(chart)
@@ -128,25 +131,38 @@ function paddingFor(chart: ChartInstance): Padding {
         bottom: PIE_VERTICAL_PADDING,
       }
     case "line": {
-      const references = chartMarksOf(chart).references
-      const referenceWidth =
-        references.length === 0
-          ? 0
-          : LABEL_OFFSET +
-            measuredWidth(
-              chart.ctx,
-              references.map(({ label }) => label),
-            )
       return {
         ...none,
-        right: Math.max(lineEndSeriesPadding(chart, option?.mode === "values"), referenceWidth),
+        right: Math.max(
+          lineEndSeriesPadding(chart, option?.mode === "values"),
+          referenceRightPadding(chart),
+        ),
       }
     }
-    case "bar":
-      return barEndPadding(chart.options.indexAxis === "y", seriesCount, barEndTextWidth(chart))
+    case "bar": {
+      const horizontal = chart.options.indexAxis === "y"
+      const base = barEndPadding(horizontal, seriesCount, barEndTextWidth(chart))
+      if (chartMarksOf(chart).references.length === 0) {
+        return base
+      }
+      return horizontal
+        ? { ...base, top: Math.max(base.top, NAME_ROW_PADDING) }
+        : { ...base, right: Math.max(base.right, referenceRightPadding(chart)) }
+    }
     default:
       return none
   }
+}
+
+function referenceRightPadding(chart: ChartInstance): number {
+  const { references } = chartMarksOf(chart)
+  return references.length === 0
+    ? 0
+    : LABEL_OFFSET +
+        measuredWidth(
+          chart.ctx,
+          references.map(({ label }) => label),
+        )
 }
 
 function barValueFont(): string {
@@ -220,16 +236,27 @@ function drawBarEnds(chart: ChartInstance): void {
   const horizontal = chart.options.indexAxis === "y"
   const emphasisColor = resolveColor(chart.canvas, "--ink-bright")
   const quietColor = Chart.defaults.color
+  const groundColor = resolveColor(chart.canvas, "--ground")
+  const withReferences = chartMarksOf(chart).references.length > 0
   chart.ctx.font = barValueFont()
   chart.data.datasets.forEach((dataset, index) => {
     chart.getDatasetMeta(index).data.forEach((bar, point) => {
       const text = barTextAt(chart, index, point, dataset.data[point])
-      chart.ctx.fillStyle = emphasizedAt(chart, point) ? emphasisColor : quietColor
-      if (horizontal) {
-        drawText(chart.ctx, text, bar.x + BAR_END_GAP, bar.y, "left", "middle")
-      } else {
-        drawText(chart.ctx, text, bar.x, bar.y - BAR_END_GAP, "center", "bottom")
+      const x = horizontal ? bar.x + BAR_END_GAP : bar.x
+      const y = horizontal ? bar.y : bar.y - BAR_END_GAP
+      const align = horizontal ? "left" : "center"
+      const baseline = horizontal ? "middle" : "bottom"
+      if (withReferences) {
+        // 基準線が値の字を横切るとき、字の周りを地の色で抜いて読めるようにする
+        chart.ctx.strokeStyle = groundColor
+        chart.ctx.lineWidth = VALUE_HALO_WIDTH
+        chart.ctx.lineJoin = "round"
+        chart.ctx.textAlign = align
+        chart.ctx.textBaseline = baseline
+        chart.ctx.strokeText(text, x, y)
       }
+      chart.ctx.fillStyle = emphasizedAt(chart, point) ? emphasisColor : quietColor
+      drawText(chart.ctx, text, x, y, align, baseline)
     })
   })
 }

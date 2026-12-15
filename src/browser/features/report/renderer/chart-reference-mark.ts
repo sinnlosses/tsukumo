@@ -1,16 +1,17 @@
-// 折れ線の基準線（目標・上限の水平の点線と右端の名前）と、点の注記（輪の印と字）を描く。
+// 折れ線・棒の基準線（目標・上限の点線と名前。横棒は垂直の線と上端の名前）と、点の注記（輪の印と字）を描く。
 // 中身は `options.plugins["tsukumo-chart-marks"]` から読む。
 
 import { z } from "zod"
 
 import type { ChartMarks } from "../domain/chart-config.ts"
 import { directLabelOptionOf } from "./chart-direct-label-option.ts"
-import { LABEL_OFFSET } from "./chart-label-layout.ts"
+import { LABEL_OFFSET, spreadLabels } from "./chart-label-layout.ts"
 import { resolveColor } from "./theme-color.ts"
 
 const MARKS_PLUGIN_ID = "tsukumo-chart-marks"
 const REFERENCE_DASH = [6, 5]
 const REFERENCE_WIDTH = 1.5
+const REFERENCE_LABEL_GAP = 14
 const RING_RADIUS = 6
 const RING_WIDTH = 2
 const NOTE_GAP = 10
@@ -23,18 +24,26 @@ const marksSchema = z.object({
 
 export type ReferenceLabel = { readonly y: number; readonly text: string }
 
-export function chartMarksOf(chart: ChartInstance): ChartMarks {
+type MarksSource = {
+  readonly config: { readonly type: string }
+  readonly options: {
+    readonly indexAxis: string
+    readonly plugins: Readonly<Record<string, unknown>>
+  }
+}
+
+export function chartMarksOf(chart: MarksSource): ChartMarks {
   const parsed = marksSchema.safeParse(chart.options.plugins[MARKS_PLUGIN_ID])
   return parsed.success ? parsed.data : { references: [], annotations: [] }
 }
 
-/** 基準線の値が描く範囲に入るよう、値の軸（`y`）の範囲を広げる。 */
+/** 基準線の値が描く範囲に入るよう、値の軸（縦棒・折れ線は `y`、横棒は `x`）の範囲を広げる。 */
 export function widenToReferences(
-  chart: ChartInstance,
+  chart: MarksSource,
   scale: { readonly id: string; min: number; max: number },
 ): void {
   const values = chartMarksOf(chart).references.map(({ value }) => value)
-  if (scale.id !== "y" || values.length === 0) {
+  if (scale.id !== valueAxisId(chart) || values.length === 0) {
     return
   }
   scale.min = Math.min(scale.min, ...values)
@@ -74,6 +83,57 @@ export function drawReferences(
     ctx.textAlign = "left"
     ctx.textBaseline = "middle"
     ctx.fillText(text, chartArea.right + LABEL_OFFSET, labelYs[index] ?? y)
+  })
+  ctx.restore()
+}
+
+/** 棒の基準線を点の無い点線で引く。縦棒は水平の線と右端の名前、横棒は垂直の線と上端の名前。 */
+export function drawBarReferences(chart: ChartInstance): void {
+  if (chart.options.indexAxis !== "y") {
+    const labels = referenceLabelsOf(chart)
+    drawReferences(
+      chart,
+      labels,
+      spreadLabels(
+        labels.map(({ y }) => y),
+        REFERENCE_LABEL_GAP,
+      ),
+    )
+    return
+  }
+  const { references } = chartMarksOf(chart)
+  const scale = chart.scales["x"]
+  if (scale === undefined || references.length === 0) {
+    return
+  }
+  const { ctx, chartArea } = chart
+  const color = resolveColor(chart.canvas, "--report-chart-reference")
+  const positions = references.map(({ value }) => scale.getPixelForValue(value))
+  const widths = references.map(({ label }) => ctx.measureText(label).width)
+  const labelPositions = spreadLabels(
+    positions,
+    REFERENCE_LABEL_GAP,
+    widths.map((width) => width + REFERENCE_LABEL_GAP),
+  )
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.fillStyle = color
+  ctx.lineWidth = REFERENCE_WIDTH
+  ctx.setLineDash(REFERENCE_DASH)
+  ctx.textAlign = "center"
+  ctx.textBaseline = "bottom"
+  references.forEach(({ label }, index) => {
+    const at = positions[index] ?? 0
+    const half = (widths[index] ?? 0) / 2
+    ctx.beginPath()
+    ctx.moveTo(at, chartArea.top)
+    ctx.lineTo(at, chartArea.bottom)
+    ctx.stroke()
+    ctx.fillText(
+      label,
+      Math.min(Math.max(labelPositions[index] ?? at, half), chart.width - half),
+      chartArea.top - LABEL_OFFSET,
+    )
   })
   ctx.restore()
 }
@@ -191,6 +251,10 @@ function notePlacesOf(
       baseline: "middle",
     },
   ]
+}
+
+function valueAxisId(chart: MarksSource): string {
+  return chart.config.type === "bar" && chart.options.indexAxis === "y" ? "x" : "y"
 }
 
 function belowPoint(x: number, y: number, middle: number, bottom: number): NotePlace {

@@ -358,6 +358,11 @@ describe("chartConfigOf", () => {
       })
     })
 
+    it.each([false, true])("bar（horizontal: %s）の基準線は plugin に渡る", (horizontal) => {
+      const block = { ...chartOf("bar", two, horizontal), references: [reference] }
+      expect(marksOf(block)).toEqual({ references: [reference], annotations: [] })
+    })
+
     it("share の注記は部分の位置を datasets の位置に、arrow の注記は前か後の端に写す", () => {
       const annotations = [{ label: "架空の前", index: 1, text: "架空の注記" }]
       expect(marksOf({ ...chartOf("share", pair, true), annotations })).toEqual({
