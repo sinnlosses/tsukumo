@@ -2,6 +2,10 @@ import { omit } from "remeda"
 import { describe, expect, it } from "vitest"
 
 import {
+  compareSideSchema,
+  graphBlockSchema,
+} from "../../../src/shared/report/report-block-diagram.ts"
+import {
   namedWriterBlockSchema,
   parseLeafComponents,
 } from "../../../src/shared/report/report-block.ts"
@@ -136,5 +140,30 @@ describe("taskGraph の塊", () => {
         ],
       }),
     ).toHaveLength(1)
+  })
+})
+
+describe("graph の source に箱が1つも無いときの差し戻しの文", () => {
+  const mermaidStyle = "api --> mailer\nmailer -->|なし| queue"
+  const graphBlock = { kind: "graph", direction: "TD", legend: [], source: mermaidStyle }
+
+  const messagesOf = (result: {
+    readonly error?: { readonly issues: readonly { readonly message: string }[] }
+  }) => result.error?.issues.map((issue) => issue.message) ?? []
+
+  it("Graph は読めなかった行の番号と -> の書き方・mermaid が読めないことを言う", () => {
+    const [message] = messagesOf(graphBlockSchema.safeParse(graphBlock))
+    expect(message).toContain("1・2 行目")
+    expect(message).toContain("A -> B: 語")
+    expect(message).toContain("`-->`")
+    expect(message).toContain("`-->|語|`")
+    expect(message).toContain("`id[名前]`")
+    expect(message).not.toContain("mailer")
+  })
+
+  it("Compare の graph の側も同じ文で落ちる", () => {
+    const [message] = messagesOf(compareSideSchema.safeParse(graphBlock))
+    expect(message).toContain("1・2 行目")
+    expect(message).toContain("A -> B: 語")
   })
 })

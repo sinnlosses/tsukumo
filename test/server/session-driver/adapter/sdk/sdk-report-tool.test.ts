@@ -19,7 +19,7 @@ import {
 } from "../../../../fixture/sdk-tool.ts"
 
 const UNKNOWN_MERMAID_LINE =
-  "- `Mermaid` の図に規約の2種（sequenceDiagram・stateDiagram-v2）の外の種類が1個ある。flowchart は `Graph` で書き、それ以外の図は `Table`・`ItemList`・`Svg` で書く"
+  "- `Mermaid` の図に規約の2種（sequenceDiagram・stateDiagram-v2）の外の種類が1個ある。flowchart は `Graph` で書き（矢印は `->`。`-->` は読めない）、それ以外の図は `Table`・`ItemList`・`Svg` で書く"
 
 /** 省けない欄をそろえた `report` の欄。 */
 const COMPLETE = {

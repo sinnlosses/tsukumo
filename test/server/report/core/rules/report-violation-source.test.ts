@@ -40,11 +40,11 @@ describe("reportViolations", () => {
     })
 
     it("flowchart は旧い graph の書き出しも含めて違反にし、graph の塊は違反にしない", () => {
-      expect(
-        reportViolations(
-          draft([mermaid("flowchart LR\n  a --> b"), mermaid("graph TD\n  a --> b")]),
-        ),
-      ).toEqual([{ kind: "unknown-mermaid", count: 2 }])
+      const flowcharts = reportViolations(
+        draft([mermaid("flowchart LR\n  a --> b"), mermaid("graph TD\n  a --> b")]),
+      )
+      expect(flowcharts).toEqual([{ kind: "unknown-mermaid", count: 2 }])
+      expect(reportRejectionText(flowcharts)).toContain("`-->` は読めない")
       const graph: LeafComponent = {
         kind: "graph",
         title: "",
@@ -132,6 +132,7 @@ describe("reportViolations", () => {
       const text = reportRejectionText(violations)
       expect(text).toContain("2個目の 3 行目、3個目の 1 行目、4個目の 2 行目、5個目の 2 行目")
       expect(text).toContain("A -> B: 語")
+      expect(text).toContain("`-->`")
       expect(text).not.toContain("秘密")
     })
 

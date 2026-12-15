@@ -154,7 +154,7 @@ export function isFigureViolation(violation: {
 export function figureViolationMessage(violation: FigureViolation): string {
   switch (violation.kind) {
     case "unknown-mermaid":
-      return `\`Mermaid\` の図に規約の2種（sequenceDiagram・stateDiagram-v2）の外の種類が${violation.count}個ある。flowchart は \`Graph\` で書き、それ以外の図は \`Table\`・\`ItemList\`・\`Svg\` で書く`
+      return `\`Mermaid\` の図に規約の2種（sequenceDiagram・stateDiagram-v2）の外の種類が${violation.count}個ある。flowchart は \`Graph\` で書き（矢印は \`->\`。\`-->\` は読めない）、それ以外の図は \`Table\`・\`ItemList\`・\`Svg\` で書く`
     case "broken-svg":
       return `\`Svg\` の図形が \`width\` × \`height\` の外に出ている（${svgFaultPositions(violation.faults)}）。幅の目安は 480〜640 で、図形の座標と大きさを 0〜\`width\`・0〜\`height\` の内側に収める`
     case "unlegended-svg-tone":
@@ -162,7 +162,7 @@ export function figureViolationMessage(violation: FigureViolation): string {
     case "unlegended-graph-tone":
       return `\`Graph\` の \` @a\`〜\` @e\` の色の目印が \`legend\` に無い（${toneFaultPositions(violation.faults)}）。\`legend\` に \`tone\` と名前を追加する（色だけで意味を言わない）`
     case "broken-graph":
-      return `\`Graph\` の \`source\` に読めない行がある（${graphFaultPositions(violation.faults)}）。1行を \`A -> B: 語\` の形に直す（\`: 語\` は省略できる）。囲みは \`[群の名]\` 〜 \`[]\` で、内側を先に \`[]\` で閉じる入れ子は2階層まで（3階層以上と閉じ忘れは読めない）。箱の説明は \`名前 | 一\\n二\` の \`\\n\` で区切って3行まで（空の行も不可）`
+      return `\`Graph\` の \`source\` に読めない行がある（${graphFaultPositions(violation.faults)}）。1行を \`A -> B: 語\` の形に直す（\`: 語\` は省略できる）。mermaid の \`-->\`・\`-->|語|\`・\`id[名前]\` は読めない。囲みは \`[群の名]\` 〜 \`[]\` で、内側を先に \`[]\` で閉じる入れ子は2階層まで（3階層以上と閉じ忘れは読めない）。箱の説明は \`名前 | 一\\n二\` の \`\\n\` で区切って3行まで（空の行も不可）`
     case "broken-timeline":
       return `\`Timeline\` の時刻に誤りがある（${timelineFaultPositions(violation.faults)}）。時刻は HH:MM・ISO の日時・分の数のどれか1つに統一し（日をまたぐなら ISO）、同じ lane の行は start の昇順、extra は昇順、end は start より後、出来事は at の昇順にし、\`emphasis\` と \`after\` は行の \`name\` と同じ字にする（\`after\` で待つ行は1つに特定できる名前にし、循環させない）。\`uncertain.until\` は終了（\`extra\` があればその最後）より後にし、一点の行には書かない`
     case "figure-number-mismatch":
