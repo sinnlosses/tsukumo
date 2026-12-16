@@ -51,6 +51,33 @@ test.describe("最終レポートの HTML での書き出し", () => {
     expect(existsSync(join(room.userHome, "Downloads"))).toBe(false)
   })
 
+  test("画面に入れずに保存しても、Chart は明るい環境用と暗い環境用の2枚の画で入る", async ({
+    run,
+    browser,
+  }) => {
+    const { file } = await saveReport(run)
+
+    const context = await browser.newContext({ viewport: VIEWPORTS.wide })
+    try {
+      const page = await context.newPage()
+      await page.goto(pathToFileURL(file).href)
+      const sources = await page.evaluate(() =>
+        ["light", "dark"].map(
+          (scheme) =>
+            document.querySelector<HTMLImageElement>(`img.report-export-chart-${scheme}`)?.src ??
+            "",
+        ),
+      )
+      const [light = "", dark = ""] = sources
+      expect(light).toMatch(/^data:image\/png;base64,/u)
+      expect(dark).toMatch(/^data:image\/png;base64,/u)
+      expect(light).not.toBe(dark)
+      expect(await page.locator("canvas").count()).toBe(0)
+    } finally {
+      await context.close()
+    }
+  })
+
   test("書き出した採否の札「採る」は明るい環境・印刷でも地に対して読め、暗い環境では画面と同じ色になる", async ({
     run,
     browser,

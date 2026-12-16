@@ -19,6 +19,7 @@ import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
 import { VisuallyHidden } from "../../../components/ui/visually-hidden/visually-hidden.tsx"
 import { mergeRefs } from "../../../utils/merge-ref.ts"
 import { useSeenOnce } from "../hooks/use-seen-once.ts"
+import { reportExportMark } from "../report-export-copy.ts"
 import { nextChartItem } from "./chart-item-key.ts"
 import { tooltipControlOf, type ChartTooltipControl } from "./chart-tooltip.ts"
 import { loadChart } from "./chart.ts"
@@ -114,6 +115,7 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
       aria-describedby={hintId}
       onKeyDown={onKeyDown}
       onBlur={hide}
+      {...reportExportMark.chart(props.spec)}
     >
       <canvas ref={mergeRefs(seenRef, chartRef)} />
       <span id={hintId} hidden>

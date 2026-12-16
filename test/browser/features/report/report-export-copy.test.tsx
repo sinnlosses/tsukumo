@@ -4,7 +4,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { loadMarkdown } from "../../../../src/browser/features/report/markdown.tsx"
 import { Markdown } from "../../../../src/browser/features/report/renderer/markdown-renderer.tsx"
 import { ReportFold } from "../../../../src/browser/features/report/renderer/report-fold.tsx"
-import { reportExport } from "../../../../src/browser/features/report/report-export-copy.ts"
+import {
+  reportExport,
+  reportExportMark,
+} from "../../../../src/browser/features/report/report-export-copy.ts"
 import { Report } from "../../../../src/browser/features/report/report.tsx"
 import { UNREADABLE_FILE_EXCERPT } from "../../../../src/shared/repository/file-excerpt.ts"
 import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../fixture/direct-leaf-compare.tsx"
@@ -29,6 +32,13 @@ function parsed(html: string): Element {
   const [copy] = holder.children
   if (copy === undefined) throw new Error("写しが空")
   return copy
+}
+
+/** `reportExportMark` の印を、HTML の属性の文字列にする。 */
+function reportExportAttributes(mark: Readonly<Record<string, string>>): string {
+  return Object.entries(mark)
+    .map(([name, value]) => `${name}='${value}'`)
+    .join(" ")
 }
 
 function firstChild(container: HTMLElement): Element {
@@ -285,6 +295,48 @@ describe("最終レポートの写し", () => {
     expect(figure?.querySelector("svg")).not.toBeNull()
     expect(figure?.querySelector("label")?.htmlFor).toBe(toggle?.id)
     expect(copy.querySelector("[data-report-export-zoom]")).toBeNull()
+  })
+
+  it("Chart は書き出し用に描いた明暗2枚の img に替え、画面の canvas の画は使わない", () => {
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL")
+    const root = document.createElement("div")
+    root.innerHTML = `<div ${reportExportAttributes(reportExportMark.chart("{}"))}><canvas aria-label="架空の図" width="40" height="20"></canvas></div>`
+    document.body.append(root)
+    const image = (source: string) => ({ source, width: 40, height: 20 })
+
+    const block = root.firstElementChild
+    if (block === null) throw new Error("Chart の入れ物が無い")
+    const charts = new Map([
+      [
+        block,
+        { light: image("data:image/png;base64,LIGHT"), dark: image("data:image/png;base64,DARK") },
+      ],
+    ])
+
+    const copy = parsed(reportExport(root, charts).html)
+
+    expect(toDataURL).not.toHaveBeenCalled()
+    expect(copy.querySelector("canvas")).toBeNull()
+    expect(copy.querySelector("[data-report-export]")).toBeNull()
+    expect(copy.querySelector("[data-report-export-value]")).toBeNull()
+    const light = copy.querySelector("img.report-export-chart-light")
+    const dark = copy.querySelector("img.report-export-chart-dark")
+    expect(light?.getAttribute("src")).toBe("data:image/png;base64,LIGHT")
+    expect(dark?.getAttribute("src")).toBe("data:image/png;base64,DARK")
+    expect(light?.getAttribute("alt")).toBe("架空の図")
+  })
+
+  it("書き出し用に描けなかった Chart は画面の canvas の画を img にする", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,AAAA")
+    const root = document.createElement("div")
+    root.innerHTML = `<div ${reportExportAttributes(reportExportMark.chart("{}"))}><canvas width="40" height="20"></canvas></div>`
+    document.body.append(root)
+
+    const copy = parsed(reportExport(root, new Map()).html)
+
+    expect(copy.querySelector("canvas")).toBeNull()
+    expect(copy.querySelectorAll("img")).toHaveLength(1)
+    expect(copy.querySelector("img")?.getAttribute("src")).toBe("data:image/png;base64,AAAA")
   })
 
   it("canvas は描いた画を img に替える", () => {

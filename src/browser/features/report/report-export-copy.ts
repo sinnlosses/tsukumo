@@ -31,7 +31,36 @@ export const reportExportMark = {
    * mermaid の図は同じ要素に `themedSvg` の印も付くので、ほかの印と別の属性で持つ。
    */
   zoom: { [ZOOM_MARK]: "" },
+  /** Chart の入れ物。`spec` は描いた Chart.js の設定（JSON）。写しでは画面の canvas を使わず、`spec` から明暗の2枚の画にする。 */
+  chart: (spec: string) => ({ [MARK]: "chart", [MARK_VALUE]: spec }),
 } as const
+
+/** 書き出し用に描いた Chart の画。 */
+export type ExportChartImage = {
+  readonly source: string
+  readonly width: number
+  readonly height: number
+}
+
+/** 1つの Chart を、書き出した文書の明るい環境・印刷用と暗い環境用に描いた2枚。 */
+export type ExportChartImages = {
+  readonly light: ExportChartImage
+  readonly dark: ExportChartImage
+}
+
+const CHART_SELECTOR = `[${MARK}="chart"]`
+const CHART_LIGHT_CLASS = "report-export-chart-light"
+const CHART_DARK_CLASS = "report-export-chart-dark"
+
+/** 根の中の Chart の入れ物と、描いた設定。出る順。 */
+export function reportExportCharts(
+  root: Element,
+): readonly { readonly element: HTMLElement; readonly spec: string }[] {
+  return [...root.querySelectorAll<HTMLElement>(CHART_SELECTOR)].map((element) => ({
+    element,
+    spec: element.getAttribute(MARK_VALUE) ?? "",
+  }))
+}
 
 /** 写しの拡大の口の class。開いたときの見た目は書き出した文書の基礎の CSS（`REPORT_EXPORT_STYLE`）が持つ。 */
 const ZOOM_TOGGLE_CLASS = "report-export-zoom-toggle"
@@ -41,18 +70,25 @@ const ZOOM_LABEL = "拡大して見る（もう一度押すと閉じる）"
 const COLOR = /#[0-9a-f]{6}\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/gi
 const COLOR_ATTRIBUTES = ["fill", "stroke", "style"] as const
 
-/** 根の要素の写し（画面の操作を落とし動く部品を止めた形の HTML）と、写しに当たる CSS。 */
-export function reportExport(root: Element): { readonly html: string; readonly css: string } {
-  const copy = reportExportCopy(root)
+/**
+ * 根の要素の写し（画面の操作を落とし動く部品を止めた形の HTML）と、写しに当たる CSS。
+ * `charts` は Chart の入れ物（画面の要素）ごとに書き出し用に描いた画。無い Chart は画面の canvas の画を使う。
+ */
+export function reportExport(
+  root: Element,
+  charts: ReadonlyMap<Element, ExportChartImages> = new Map(),
+): { readonly html: string; readonly css: string } {
+  const copy = reportExportCopy(root, charts)
   return { html: copy.outerHTML, css: reportExportCss(copy, root.ownerDocument) }
 }
 
 /** 根の要素の写し。印を読み替えたあとの要素で、文書には繋がっていない。 */
-function reportExportCopy(root: Element): Element {
+function reportExportCopy(root: Element, charts: ReadonlyMap<Element, ExportChartImages>): Element {
   const copy = root.cloneNode(true)
   if (!(copy instanceof Element)) {
     throw new Error("レポートの根の複製が要素にならなかった")
   }
+  freezeCharts(root, copy, charts)
   freezeCanvases(root, copy)
   for (const marked of copy.querySelectorAll(`[${MARK}]`)) {
     applyMark(marked)
@@ -180,9 +216,58 @@ function openTermNotes(copy: Element): void {
   }
 }
 
-/** 複製は canvas の描いた画素を持たないので、元の canvas の画を `img` にして差し替える。 */
+/**
+ * Chart の canvas を、書き出し用に描いた明暗2枚の `img` に替える。描けなかった Chart は画面の canvas の画にする。
+ * 替えたあとの canvas は `freezeCanvases` の対象から外れる。
+ */
+function freezeCharts(
+  root: Element,
+  copy: Element,
+  charts: ReadonlyMap<Element, ExportChartImages>,
+): void {
+  const originals = [...root.querySelectorAll(CHART_SELECTOR)]
+  copy.querySelectorAll(CHART_SELECTOR).forEach((block, index) => {
+    const canvas = block.querySelector("canvas")
+    const original = originals[index]
+    if (canvas === null || original === undefined) {
+      return
+    }
+    const images = charts.get(original)
+    if (images === undefined) {
+      const screenCanvas = original.querySelector("canvas")
+      if (screenCanvas !== null) {
+        freezeCanvas(screenCanvas, canvas)
+      }
+      return
+    }
+    const alt = canvas.getAttribute("aria-label") ?? ""
+    canvas.replaceWith(
+      chartImage(canvas, images.light, CHART_LIGHT_CLASS, alt),
+      chartImage(canvas, images.dark, CHART_DARK_CLASS, alt),
+    )
+  })
+}
+
+function chartImage(
+  canvas: HTMLCanvasElement,
+  { source, width, height }: ExportChartImage,
+  className: string,
+  alt: string,
+): HTMLImageElement {
+  const image = canvas.ownerDocument.createElement("img")
+  image.src = source
+  image.alt = alt
+  image.className = `${canvas.className} ${className}`.trim()
+  image.width = width
+  image.height = height
+  return image
+}
+
+/** 複製は canvas の描いた画素を持たないので、元の canvas の画を `img` にして差し替える。Chart の canvas は `freezeCharts` が扱う。 */
 function freezeCanvases(root: Element, copy: Element): void {
-  const originals = [...root.querySelectorAll("canvas")]
+  const originals = [...root.querySelectorAll("canvas")].filter(
+    (canvas) => canvas.closest(CHART_SELECTOR) === null,
+  )
   const copies = [...copy.querySelectorAll("canvas")]
   copies.forEach((canvas, index) => {
     const original = originals[index]
@@ -234,6 +319,10 @@ function applyMark(element: Element): void {
     case "term":
     case "term-list":
     case "fold":
+      return
+    case "chart":
+      element.removeAttribute(MARK)
+      element.removeAttribute(MARK_VALUE)
       return
     case "themed-svg":
       restoreTokens(element)

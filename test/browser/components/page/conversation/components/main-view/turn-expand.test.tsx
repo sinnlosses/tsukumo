@@ -24,6 +24,7 @@ vi.mock("../../../../../../../src/browser/features/report/report.tsx", () => ({
 
 vi.mock("../../../../../../../src/browser/features/report/report-export-copy.ts", () => ({
   reportExport: () => ({ html: "<div>写し</div>", css: "" }),
+  reportExportCharts: () => [],
 }))
 
 const { Turn } =

@@ -4,6 +4,7 @@
 
 import { useState } from "react"
 
+import { renderExportCharts } from "../../../../../../features/report/report-export-chart.ts"
 import { reportExport } from "../../../../../../features/report/report-export-copy.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import type { SaveState } from "../../../../../ui/expand-button/save-button.tsx"
@@ -34,7 +35,7 @@ export function useReportExport(turnId: number): ReportExportModel {
   const saveRoot = async (root: Element): Promise<void> => {
     setState("saving")
     setNotice({ kind: "none" })
-    const copy = reportExport(root)
+    const copy = reportExport(root, await renderExportCharts(root))
     const result = await dispatchAwaited((client) =>
       client.reportExport.save({ turnId, bodyHtml: copy.html, css: copy.css }),
     )

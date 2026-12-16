@@ -63,6 +63,25 @@
                 "aside": ""
               }
             ]
+          },
+          {
+            "heading": "架空の件数の推移",
+            "blocks": [
+              {
+                "kind": "chart",
+                "chartKind": "bar",
+                "labels": ["架空1月", "架空2月", "架空3月"],
+                "series": [
+                  {
+                    "name": "架空系列A",
+                    "values": [12, 18, 9]
+                  }
+                ],
+                "horizontal": false,
+                "fold": "",
+                "aside": ""
+              }
+            ]
           }
         ],
         "favor": "",

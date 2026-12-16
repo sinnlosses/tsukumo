@@ -35,11 +35,16 @@ export function resolveHexOver(element: HTMLElement, property: string, backdrop:
   return toHex((get) => get(front) * front.a + get(back) * (1 - front.a))
 }
 
+// 動きを減らす設定の全体規則は `transition-duration` を 0.001s にするので、`color` を書いた直後の実効値は変化の始点（継いだ色）を返す。変化を切って読む。
 function resolveColorExpression(element: HTMLElement, expression: string): string {
   const before = element.style.color
+  const transition = element.style.getPropertyValue("transition")
+  const transitionPriority = element.style.getPropertyPriority("transition")
+  element.style.setProperty("transition", "none", "important")
   element.style.color = expression
   const resolved = getComputedStyle(element).color
   element.style.color = before
+  element.style.setProperty("transition", transition, transitionPriority)
   return resolved
 }
 
