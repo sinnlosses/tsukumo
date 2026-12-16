@@ -1,10 +1,14 @@
-/* 「手順」の全体の詳細の頭に置くワークフローの図の並べ方。
-   列の横並び・箱の幅・矢印の SVG の重ね方だけを書き、箱と字の見た目は `ui/` の部品の既定のまま。 */
+/* 「手順」の全体の詳細の頭に置く、開いたワークフローの図の器（見出し・1段の図・手元）と、畳んだ1行と、手元。
+   開いた器は枠と地で囲み、見出し・図・直下の手元を1つのまとまりにする。箱と字の見た目は `ui/` の部品の既定のまま。 */
 .workflow-diagram {
   display: flex;
+  box-sizing: border-box;
   flex-direction: column;
   gap: var(--stack-block);
-  padding: 0 var(--inline-control);
+  padding: var(--stack-block) var(--inline-control);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
 }
 .workflow-diagram-head {
   display: flex;
@@ -12,11 +16,6 @@
   align-items: center;
   gap: var(--inline-control);
   margin: 0;
-}
-.workflow-diagram-counts {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--inline-tight);
 }
 .workflow-diagram-name {
   flex: 1 1 auto;
@@ -31,139 +30,12 @@
   font-family: var(--font-mono);
   white-space: nowrap;
 }
-/* 列と箱を置く器。矢印の SVG と差し戻しの字はこの器の左上を原点に重ねる。 */
-.workflow-diagram-stage {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--diagram-lead,) var(--diagram-tracks);
-  align-items: start;
-  column-gap: calc(2 * var(--inline-group) + var(--inline-control));
-  row-gap: calc(2 * var(--stack-group) + var(--stack-block));
-}
-.workflow-diagram-stage[data-has-start="true"] {
-  padding-inline-start: calc(3 * var(--inline-group));
-}
-/* 箱より先に置き、箱の地が線の上に来るようにする。 */
-.workflow-diagram-arrows {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-}
-.workflow-diagram-arrow {
-  fill: none;
-  stroke: color-mix(in srgb, var(--ink) 40%, transparent);
-  stroke-width: 1.5;
-}
-.workflow-diagram-arrow[data-arrow="toRunning"] {
-  stroke: var(--accent);
-}
-.workflow-diagram-arrow[data-arrow="sentBack"] {
-  stroke: var(--state-warn);
-}
-.workflow-diagram-arrow[data-arrow="toWaiting"],
-.workflow-diagram-arrow[data-arrow="toUpcoming"] {
-  stroke-dasharray: 4 3;
-}
-.workflow-diagram-arrow[data-arrow="settled"] {
-  stroke: color-mix(in srgb, var(--ink) 25%, transparent);
-}
-.workflow-diagram-marker {
-  fill: color-mix(in srgb, var(--ink) 40%, transparent);
-}
-.workflow-diagram-marker[data-marker="live"] {
-  fill: var(--accent);
-}
-.workflow-diagram-marker[data-marker="back"] {
-  fill: var(--state-warn);
-}
-.workflow-diagram-start {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 0;
-  width: 10px;
-  height: 10px;
-  fill: var(--ink-quiet);
-}
-/* フェーズの見出しは1行目、箱の列は2行目に置き、箱の列は受け持ったフェーズの幅にまたがる。 */
-.workflow-diagram-column {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  grid-row: 2;
-  grid-column: var(--step-start) / span var(--step-span);
-  gap: calc(2 * var(--stack-group) + var(--stack-block));
-  min-width: 0;
-}
-.workflow-diagram-folded-column {
-  position: relative;
-  grid-row: 1 / span 2;
-  grid-column: var(--lead-folded-col);
-  padding-block-start: var(--stack-group);
-}
-.workflow-diagram-scale {
-  display: grid;
-  grid-template-columns: repeat(var(--scale-steps), minmax(0, 1fr));
-  gap: calc(2 * var(--inline-group));
-  width: 100%;
-  min-width: 0;
-}
-.workflow-diagram-tick {
-  display: flex;
-  flex-direction: column;
-  gap: var(--stack-tight);
-  min-width: 0;
-}
-.workflow-diagram-tick-bar {
-  display: block;
-  height: var(--stack-tight);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink) 25%, transparent);
-}
-.workflow-diagram-tick[data-tick="done"] .workflow-diagram-tick-bar {
-  background: var(--state-ok);
-}
-.workflow-diagram-tick[data-tick="now"] .workflow-diagram-tick-bar {
-  background: var(--accent);
-}
-.workflow-diagram-column-head {
-  grid-row: 1;
-  grid-column: var(--step-start);
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
-  margin: 0;
-  padding-block-end: var(--stack-tight);
-  border-bottom: 2px solid var(--rule-quiet);
-}
-/* 所要の無い見出しも2行目の高さを取る。 */
-.workflow-diagram-head-time {
-  min-height: 1lh;
-  font-family: var(--font-mono);
-  white-space: nowrap;
-}
-.workflow-diagram-column-head[data-current="true"] {
-  border-bottom-color: var(--accent);
-}
 .workflow-diagram-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--inline-tight);
   min-width: 0;
-}
-.workflow-diagram-note {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.workflow-diagram-upcoming-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 /* 選んだエージェントの手元。走っている手順の行は差し色の地。 */
 .workflow-hand {
@@ -199,29 +71,6 @@
 .workflow-hand li:has(.workflow-hand-step[data-running="true"]) {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   border-radius: var(--radius-sm);
-}
-/* メインの箱は破線の枠で、実線のエージェントの箱と区別する。 */
-.workflow-diagram-upcoming,
-.workflow-diagram-main {
-  border-style: dashed;
-}
-.workflow-diagram-column-head[data-kind="prelude"] {
-  border-bottom: 2px dotted var(--rule-quiet);
-}
-[data-current="true"] > .workflow-diagram-upcoming,
-[data-current="true"] > .workflow-diagram-main {
-  border-style: solid;
-  border-color: var(--accent);
-}
-.workflow-diagram-arrow-label {
-  position: absolute;
-  inset-block-start: var(--arrow-label-y);
-  inset-inline-start: var(--arrow-label-x);
-  transform: translate(calc(-100% - var(--inline-tight)), -50%);
-  padding: 0 var(--inline-control);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--state-warn) 16%, var(--surface));
-  pointer-events: none;
 }
 .workflow-diagram-folded {
   padding: 0 var(--inline-control);

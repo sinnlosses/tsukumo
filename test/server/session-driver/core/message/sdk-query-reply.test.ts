@@ -59,7 +59,7 @@ describe("toPlan", () => {
 })
 
 describe("toModelEffortSupport", () => {
-  it("value・supportsEffort・supportedEffortLevels を取り出す（実測: supportedModels() の形）", () => {
+  it("value・displayName・supportsEffort・supportedEffortLevels を取り出す（実測: supportedModels() の形）", () => {
     expect(
       toModelEffortSupport([
         {
@@ -76,16 +76,28 @@ describe("toModelEffortSupport", () => {
       {
         model: "opus",
         resolvedModel: "claude-opus-5-5",
+        displayName: "Opus 5.5",
         supportsEffort: true,
         effortLevels: ["low", "medium", "high", "xhigh", "max"],
       },
       {
         model: "haiku",
         resolvedModel: "claude-haiku-4-5",
+        displayName: "Haiku 4.5",
         supportsEffort: false,
         effortLevels: [],
       },
     ])
+  })
+
+  it("displayName が無い・空・文字列でないときは持たない", () => {
+    expect(
+      toModelEffortSupport([
+        { value: "a" },
+        { value: "b", displayName: "" },
+        { value: "c", displayName: 7 },
+      ]).map((entry) => "displayName" in entry),
+    ).toEqual([false, false, false])
   })
 
   it("resolvedModel が無い・空・文字列でないときは value で埋める", () => {

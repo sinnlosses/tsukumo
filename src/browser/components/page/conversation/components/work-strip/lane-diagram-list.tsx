@@ -11,13 +11,12 @@ import { ClickableCard } from "../../../../ui/clickable-card/clickable-card.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { WorkStripLane } from "./domain/lane-diagram.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
+import { handKeyOf } from "./domain/workflow-agent-hand.ts"
 import { LaneMark } from "./lane-mark.tsx"
 import { LaneRow } from "./lane-row.tsx"
+import { OneRowDiagramView } from "./one-row-diagram-view.tsx"
 import styles from "./work-strip.module.css"
 import { WorkflowAgentHandBody } from "./workflow-agent-hand-body.tsx"
-import { DiagramStage } from "./workflow-diagram-list.tsx"
-
-const NO_MAIN_BOXES = {} as const
 
 export function LaneDiagrams(props: {
   readonly lanes: readonly WorkStripLane[]
@@ -67,22 +66,21 @@ function LaneItem(props: {
       data-open-lane="true"
     >
       <LaneHead lane={lane} shown={view.shown} />
-      <DiagramStage
-        taskId={lane.scope.run}
-        scope={lane.scope}
+      <OneRowDiagramView
         diagram={view.diagram}
-        mainBoxes={NO_MAIN_BOXES}
-        columnDurations={view.columnDurations}
-        finished={view.finished}
-        {...(view.planCurrentKey === undefined ? {} : { planCurrentKey: view.planCurrentKey })}
         {...(chosen === undefined ? {} : { selected: chosen })}
-        steps={steps}
+        onAgentPress={(index) => {
+          steps.onAgentPress(lane.scope.run, index)
+        }}
+        onMainPress={(first) => {
+          steps.onMainPress(lane.scope.run, first)
+        }}
+        onUnfold={(groupKey) => {
+          steps.onUnfoldColumn(lane.scope, groupKey)
+        }}
       />
       {view.hand !== undefined && (
-        <WorkflowAgentHandBody
-          key={view.hand.owner.kind === "agent" ? String(view.hand.owner.index) : "prelude"}
-          hand={view.hand}
-        />
+        <WorkflowAgentHandBody key={handKeyOf(view.hand.owner)} hand={view.hand} />
       )}
     </section>
   )

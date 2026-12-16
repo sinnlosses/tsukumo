@@ -68,7 +68,7 @@ function roleOf(view: LaneView, runs: readonly WorkflowRun[], countedUntil: numb
       if (run === undefined) {
         return ""
       }
-      const { hand } = workflowHandOf(run, { kind: "none" }, countedUntil, [])
+      const { hand } = workflowHandOf(run, { kind: "none" }, countedUntil, { models: [] })
       return hand?.state === "running" ? hand.name : ""
     }
   }

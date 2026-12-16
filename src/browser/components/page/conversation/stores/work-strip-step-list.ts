@@ -6,22 +6,17 @@ import { create } from "zustand"
 
 import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
 
-/** 図の開閉を分ける単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと。 */
+/** 「ほか n 件」を開いた群を覚える図の単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと。 */
 export type DiagramScope =
   | { readonly kind: "main" }
   | { readonly kind: "lane"; readonly run: TaskId }
 
-/** 「ほか n 件」を開いた列。列の鍵はレーンをまたいで重なるので、図の単位と組で持つ。 */
+/** 「ほか n 件」を開いた群。群の鍵はレーンをまたいで重なるので、図の単位と組で持つ。 */
 export type UnfoldedWorkflowColumn = { readonly scope: DiagramScope; readonly column: string }
 
 export const MAIN_DIAGRAM_SCOPE = { kind: "main" } as const satisfies DiagramScope
 
-/** その図の「済んだ n フェーズ」を開いたか。 */
-export function isPhasesUnfolded(unfolded: readonly DiagramScope[], scope: DiagramScope): boolean {
-  return unfolded.some((candidate) => isDeepEqual(candidate, scope))
-}
-
-/** その図で「ほか n 件」を開いた列の鍵。 */
+/** その図で「ほか n 件」を開いた群の鍵。 */
 export function unfoldedColumnsOf(
   unfolded: readonly UnfoldedWorkflowColumn[],
   scope: DiagramScope,
@@ -37,11 +32,11 @@ export type StepsLanding =
   | { readonly kind: "top" }
   | { readonly kind: "failure"; readonly signal: number }
 
-/** ワークフローの図で押した箱。`index` はエージェントの鍵、`prelude` はメインの着手の箱。 */
+/** ワークフローの図で押した帯。`index` はエージェントの鍵、`main` の `first` は「メイン」の群の段の位置。 */
 export type SelectedWorkflowAgent =
   | { readonly kind: "none" }
   | { readonly kind: "agent"; readonly taskId: TaskId; readonly index: number }
-  | { readonly kind: "prelude"; readonly taskId: TaskId }
+  | { readonly kind: "main"; readonly taskId: TaskId; readonly first: number }
 
 /**
  * 開いている詳細。手順の一覧とフェーズの詳細は同時に1つだけ開くので、判別合併型の1つの値で持つ。
@@ -58,9 +53,7 @@ type WorkStripStepsOpened =
       readonly doneExpanded: boolean
       /** 今のフェーズの手順を全部開いたか。 */
       readonly stepsExpanded: boolean
-      /** ワークフローの図の「済んだ n フェーズ」を開いた図の単位。 */
-      readonly unfoldedPhaseScopes: readonly DiagramScope[]
-      /** ワークフローの図で「ほか n 件」を開いた列。 */
+      /** ワークフローの図で「ほか n 件」を開いた群。 */
       readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
       /** 畳んだ見出しから開いたワークフロースクリプト。いちばん新しいものは載せなくても開いている。 */
       readonly openedWorkflowRuns: readonly TaskId[]
@@ -90,18 +83,14 @@ type WorkStripStepsState = {
   readonly expandDone: (exchange: number) => void
   /** 今のフェーズの手順を全部開く。 */
   readonly expandSteps: (exchange: number) => void
-  /** ワークフローの図の「済んだ n フェーズ」を開く。 */
-  readonly unfoldWorkflowPhases: (exchange: number, scope: DiagramScope) => void
-  /** 開いたワークフローの図を、「済んだ n フェーズ」を畳んだ形へ戻す。 */
-  readonly foldWorkflowPhases: (exchange: number, scope: DiagramScope) => void
-  /** ワークフローの図の列の「ほか n 件」を開く。 */
+  /** ワークフローの図の群の「ほか n 件」を開く。 */
   readonly unfoldWorkflowColumn: (exchange: number, scope: DiagramScope, column: string) => void
   /** 畳んだワークフロースクリプトを開く。 */
   readonly openWorkflowRun: (exchange: number, taskId: TaskId) => void
-  /** ワークフローの図の箱を選ぶ。 */
+  /** ワークフローの図の帯を選ぶ。 */
   readonly selectWorkflowAgent: (exchange: number, taskId: TaskId, index: number) => void
-  /** ワークフローの図の着手の箱を選ぶ。 */
-  readonly selectWorkflowPrelude: (exchange: number, taskId: TaskId) => void
+  /** ワークフローの図の、段の位置が `first` の「メイン」を選ぶ。 */
+  readonly selectWorkflowMain: (exchange: number, taskId: TaskId, first: number) => void
 }
 
 const TOP = { kind: "top" } as const satisfies StepsLanding
@@ -113,7 +102,6 @@ function stepsOpenedOf(exchange: number, landing: StepsLanding): WorkStripStepsO
     landing,
     doneExpanded: false,
     stepsExpanded: false,
-    unfoldedPhaseScopes: [],
     unfoldedWorkflowColumns: [],
     openedWorkflowRuns: [],
     selectedWorkflowAgent: { kind: "none" },
@@ -159,24 +147,6 @@ export const useWorkStripSteps = create<WorkStripStepsState>()((set) => ({
   expandSteps: (exchange) => {
     set((state) => withSteps(state, exchange, () => ({ stepsExpanded: true })))
   },
-  unfoldWorkflowPhases: (exchange, scope) => {
-    set((state) =>
-      withSteps(state, exchange, (steps) => ({
-        unfoldedPhaseScopes: isPhasesUnfolded(steps.unfoldedPhaseScopes, scope)
-          ? steps.unfoldedPhaseScopes
-          : [...steps.unfoldedPhaseScopes, scope],
-      })),
-    )
-  },
-  foldWorkflowPhases: (exchange, scope) => {
-    set((state) =>
-      withSteps(state, exchange, (steps) => ({
-        unfoldedPhaseScopes: steps.unfoldedPhaseScopes.filter(
-          (candidate) => !isDeepEqual(candidate, scope),
-        ),
-      })),
-    )
-  },
   unfoldWorkflowColumn: (exchange, scope, column) => {
     set((state) =>
       withSteps(state, exchange, (steps) => ({
@@ -198,10 +168,10 @@ export const useWorkStripSteps = create<WorkStripStepsState>()((set) => ({
       })),
     )
   },
-  selectWorkflowPrelude: (exchange, taskId) => {
+  selectWorkflowMain: (exchange, taskId, first) => {
     set((state) =>
       withSteps(state, exchange, () => ({
-        selectedWorkflowAgent: { kind: "prelude", taskId },
+        selectedWorkflowAgent: { kind: "main", taskId, first },
       })),
     )
   },

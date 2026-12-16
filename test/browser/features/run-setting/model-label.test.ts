@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  modelDisplayNameOf,
   modelLabel,
   resolveShownModel,
 } from "../../../../src/browser/features/run-setting/model-label.ts"
@@ -33,5 +34,23 @@ describe("modelLabel", () => {
   it("エイリアスは日本語ラベル、知らない名前はそのまま", () => {
     expect(modelLabel("sonnet")).toBe("Sonnet")
     expect(modelLabel("claude-opus-4-8")).toBe("claude-opus-4-8")
+  })
+})
+
+describe("modelDisplayNameOf", () => {
+  const named = [
+    { ...entry("sonnet", "claude-sonnet-5-5"), displayName: "Sonnet 5.5" },
+    entry("haiku", "claude-haiku-4-5-20251001"),
+  ]
+
+  it.each([
+    ["表の別名", "sonnet", "Sonnet 5.5"],
+    ["表の正規の ID", "claude-sonnet-5-5", "Sonnet 5.5"],
+    ["表示名の無い行のエイリアス", "haiku", "Haiku"],
+    ["表に無いエイリアス", "opus", "Opus"],
+    ["表に無い名前", "claude-opus-4-8", "claude-opus-4-8"],
+    ["空の名前", "", ""],
+  ])("%s（%s）は %s", (_, model, expected) => {
+    expect(modelDisplayNameOf(model, named)).toBe(expected)
   })
 })

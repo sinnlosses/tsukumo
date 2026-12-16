@@ -259,7 +259,7 @@ describe("useWorkStrip（ワークフロースクリプトの中の手順）", (
   })
 })
 
-describe("useWorkStrip（ワークフローの図の着手の箱）", () => {
+describe("useWorkStrip（ワークフローの1段の図とメインの段）", () => {
   const mainTool = (id: string, name: string): readonly SessionEvent[] => [
     {
       kind: "tool-started",
@@ -270,14 +270,31 @@ describe("useWorkStrip（ワークフローの図の着手の箱）", () => {
     },
     { kind: "tool-finished", toolUseId: checkedToolUseId(id), content: "", isError: false },
   ]
+  const planAt = (current: number): SessionEvent => ({
+    ...plan,
+    phases: ["架空の着手", "架空の実装", "架空の送り出し"],
+    phaseIds: ["claim", "impl", "ship"],
+    delegatedRange: current === 0 ? { kind: "none" } : { kind: "range", first: 1, count: 1 },
+    current,
+  })
+  const implProgress: SessionEvent = {
+    kind: "workflow-progress",
+    progress: {
+      taskId: WORKFLOW.taskId,
+      phases: [],
+      agents: [{ index: 0, agentId: "agent-1", state: "progress", phaseTitle: "impl" }],
+    },
+  }
   const state = foldTimed(
     [
       workRequest,
       ...mainTool("pre-1", "Bash"),
-      plan,
-      ...mainTool("pre-2", "Workflow"),
+      planAt(0),
+      ...mainTool("claim-1", "Bash"),
+      planAt(1),
+      ...mainTool("wf-call", "Workflow"),
       tasksChanged(WORKFLOW),
-      WORKFLOW_PROGRESS,
+      implProgress,
     ].map((event, index) => [event, START + index * 1_000] as const),
   )
   const exchangeNow = (): number => {
@@ -285,10 +302,6 @@ describe("useWorkStrip（ワークフローの図の着手の箱）", () => {
     const { content } = useMainViewContent.getState()
     return content.kind === "welcome" ? -1 : content.exchange
   }
-  const listedKeys = (steps: WorkStripSteps): readonly string[] =>
-    [...steps.card.flatMap((item) => (item.kind === "phase" ? item.groups : [])), ...steps.rest]
-      .flatMap((group) => group.steps)
-      .map((step) => step.key)
   const openedSteps = (): WorkStripSteps => {
     const strip = stripAt(state, START + 60_000)
     if (strip.kind === "none") throw new Error("帯が出ていない")
@@ -301,19 +314,31 @@ describe("useWorkStrip（ワークフローの図の着手の箱）", () => {
     useWorkStripSteps.setState(useWorkStripSteps.getInitialState(), true)
   })
 
-  it("着手の手順はフェーズの行とどの行にも付かない群から外し、着手の箱を押すと手元に出す", () => {
+  it("段はワークプランの全部で、フェーズの行は出さず、ワークプランの前の手順はどの行にも付かない群に残る", () => {
     useWorkStripSteps.getState().toggle(exchangeNow())
 
-    const before = openedSteps()
-    useWorkStripSteps.getState().selectWorkflowPrelude(exchangeNow(), WORKFLOW.taskId)
-    const after = openedSteps()
+    const steps = openedSteps()
+    const view = firstRunView(steps)
 
-    expect(listedKeys(before)).toEqual([])
-    expect(firstRunView(before)).toMatchObject({ mainBoxes: { prelude: { count: 2 } } })
-    expect(firstRunView(after)).toMatchObject({
+    expect(steps.card).toEqual([])
+    expect(steps.rest.flatMap((group) => group.steps).map((step) => step.key)).toEqual(["pre-1"])
+    expect(view?.kind === "open" && view.diagram.stages.map((stage) => stage.name)).toEqual([
+      "架空の着手",
+      "架空の実装",
+      "架空の送り出し",
+    ])
+    expect(view?.kind === "open" && view.position).toBe("2/3")
+  })
+
+  it("着手の段の「メイン」を選ぶと、手元にその段のメインの手順を出す", () => {
+    useWorkStripSteps.getState().toggle(exchangeNow())
+    useWorkStripSteps.getState().selectWorkflowMain(exchangeNow(), WORKFLOW.taskId, 0)
+
+    expect(firstRunView(openedSteps())).toMatchObject({
       hand: {
-        owner: { kind: "prelude" },
-        steps: [{ key: "pre-1" }, { key: "pre-2" }],
+        owner: { kind: "main", first: 0 },
+        name: "架空の着手",
+        steps: [{ key: "claim-1" }],
       },
     })
   })

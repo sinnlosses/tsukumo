@@ -1,12 +1,5 @@
-/* 「手順」の面の開いたレーン。枠と地で囲み、見出し・図・直下の手元を1つのまとまりにする。
+/* 「手順」の面の開いたレーンの見出し。枠と地は開いたワークフローの図の器（`.workflow-diagram`）と同じ。
    見出しは、印・タスク ID・題・「ピルに表示中」・止めた事情を左から並べ、位置を右端へ押す。 */
-.workflow-diagram[data-open-lane="true"] {
-  box-sizing: border-box;
-  padding-block: var(--stack-block);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
 .work-strip-lane-head {
   display: flex;
   flex-wrap: wrap;

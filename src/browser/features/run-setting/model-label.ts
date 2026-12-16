@@ -1,6 +1,6 @@
 // Claude Code のモデルのエイリアス（`MODEL_ALIASES`）を、画面に出す日本語ラベルにする。
 
-import { sameModel } from "../../../shared/session/model-name.ts"
+import { findModelSupport, sameModel } from "../../../shared/session/model-name.ts"
 import type { ModelAlias } from "../../../shared/session/run-setting-value.ts"
 import type { ModelEffortSupport } from "../../../shared/session/session-event-setting.ts"
 
@@ -44,4 +44,9 @@ export function resolveShownModel(model: string, support: readonly ModelEffortSu
 
 export function modelLabel(name: string): string {
   return MODEL_LABELS.find(([alias]) => alias === name)?.[1] ?? name
+}
+
+/** 画面に出すモデルの表示名。表で引けた行の `displayName`、無ければエイリアスのラベル、それも無ければ届いた名前のまま。 */
+export function modelDisplayNameOf(model: string, support: readonly ModelEffortSupport[]): string {
+  return findModelSupport(support, model)?.displayName ?? modelLabel(model)
 }

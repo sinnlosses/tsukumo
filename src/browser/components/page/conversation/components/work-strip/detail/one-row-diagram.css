@@ -1,0 +1,171 @@
+/* 「手順」の面の1段の図。1行目に段、2行目に帯の群を、段と同じ列の格子に置く。
+   列の幅は部品が段ごとに `--stage-tracks` で渡す。段の線の色と太さはピルの下線（`.work-strip-segment-line`）と同じ描き分けで、動かさない。 */
+.one-row-diagram {
+  --stage-line-size: 5px;
+
+  display: grid;
+  grid-template-columns: var(--stage-tracks);
+  column-gap: var(--inline-control);
+  row-gap: var(--stack-block);
+  align-items: start;
+  min-width: 0;
+}
+.one-row-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+  grid-row: 1;
+  min-width: 0;
+}
+/* 線の箱はどの段も同じ高さで、今の段のほかは上下の透明な縁で細く見せる（段の名前の行の位置をそろえる）。 */
+.one-row-stage-line {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  block-size: var(--stage-line-size);
+  overflow: hidden;
+  border-block: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  background-clip: padding-box;
+}
+.one-row-stage[data-stage-state="done"] > .one-row-stage-line {
+  background-color: color-mix(in srgb, var(--accent) 62%, transparent);
+}
+.one-row-stage:is([data-stage-state="current"], [data-stage-state="asking"]) > .one-row-stage-line {
+  border-block-width: 0;
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* 今の段は線の中を途中まで伸ばした形で止める（ピルの下線が動きを持つ）。 */
+.one-row-stage[data-stage-state="current"] > .one-row-stage-line::after {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  content: "";
+  transform: scaleX(0.5);
+  transform-origin: left center;
+}
+.one-row-stage[data-stage-state="asking"] > .one-row-stage-line {
+  background-color: color-mix(in srgb, var(--state-warn) 72%, transparent);
+}
+.one-row-stage-name {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  min-width: 0;
+}
+.one-row-stage-check {
+  display: inline-grid;
+  flex: none;
+  color: var(--state-ok);
+}
+.one-row-stage-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 所要の無い段も2行目の高さを取り、帯の行の上端をそろえる。 */
+.one-row-stage-time {
+  min-height: 1lh;
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+/* 線だけにした済んだ段の下に置く「済んだ n フェーズ」。段と同じ行に重ね、線の箱と段の中の間の分だけ下げる。 */
+.one-row-done-fold {
+  display: inline-flex;
+  box-sizing: border-box;
+  grid-row: 1;
+  align-items: center;
+  gap: var(--inline-tight);
+  min-width: 0;
+  padding-block-start: calc(var(--stage-line-size) + var(--stack-tight));
+  overflow: hidden;
+  white-space: nowrap;
+}
+.one-row-done-fold-total {
+  flex: none;
+  font-family: var(--font-mono);
+}
+.one-row-group {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2;
+  gap: var(--stack-tight);
+  min-width: 0;
+}
+/* 「メイン」は帯の行の高さの中で上下の中央に置き、押せる群と押せない群の字の位置をそろえる。 */
+.one-row-group[data-main] {
+  align-self: stretch;
+  justify-content: center;
+}
+.one-row-main-note {
+  align-self: start;
+  padding: 0 var(--inline-tight);
+}
+.one-row-main-button {
+  align-self: start;
+}
+/* 帯1本。中身は1行で、名前とモデルから縮め、末尾の語は右端に寄せる。 */
+.agent-band-row {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-tight);
+  min-width: 0;
+  white-space: nowrap;
+}
+.agent-band-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.agent-band-mark[data-state="done"] {
+  color: var(--state-ok);
+}
+.agent-band-dot,
+.agent-band-ring,
+.agent-band-square {
+  box-sizing: border-box;
+  width: 0.5rem;
+  height: 0.5rem;
+}
+.agent-band-dot {
+  border-radius: 50%;
+  background: var(--accent);
+}
+.agent-band-ring {
+  border: 1.5px solid var(--ink-quiet);
+  border-radius: 50%;
+}
+.agent-band-square {
+  border-radius: 20%;
+  background: var(--state-ng);
+}
+.agent-band-mark[data-state="stopped"] > .agent-band-square {
+  background: var(--ink-soft);
+}
+.agent-band-redo {
+  display: inline-grid;
+  flex: none;
+  color: var(--state-warn);
+}
+.agent-band-name,
+.agent-band-model {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-band-name {
+  flex: 0 1 auto;
+}
+.agent-band-model {
+  flex: 0 1000 auto;
+}
+/* 末尾の語は残りの幅を取って右に寄せる。 */
+.agent-band-tail {
+  flex: 1 0 auto;
+  font-family: var(--font-mono);
+  text-align: end;
+}

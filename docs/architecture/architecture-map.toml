@@ -83,6 +83,7 @@ edges = [
   { from = "browser/main-view", to = "browser/dispatch" },
   { from = "browser/main-view", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
   { from = "browser/main-view", to = "browser/report", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
+  { from = "browser/main-view", to = "browser/run-setting", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/main-view", to = "browser/session-switcher", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/main-view", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/main-view", to = "browser/task-board", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },

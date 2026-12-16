@@ -1,5 +1,6 @@
-// ワークフローの図で選んだエージェントの手元（頭と手順の並び）の材料。引き継ぎは持たない。
+// ワークフローの図で選んだエージェントか「メイン」の手元（頭と手順の並び）の材料。引き継ぎは持たない。
 
+import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
 import { type TurnStep, toolDuration } from "../../../../../../../shared/session/turn-step.ts"
 import type {
@@ -10,11 +11,13 @@ import type {
 import { formatElapsed, formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
 import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
+import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
 import {
   type WorkflowDiagramBoxState,
   workflowBoxStateOf,
 } from "../../../domain/workflow-box-state.ts"
 import type { SelectedWorkflowAgent } from "../../../stores/work-strip-step-list.ts"
+import type { MainBandGroup, OneRowDiagram } from "./one-row-diagram.ts"
 
 /** 畳んだ姿で出す直近の手順の数。 */
 export const WORKFLOW_HAND_RECENT = 4
@@ -22,9 +25,10 @@ export const WORKFLOW_HAND_RECENT = 4
 /** 種類を渡さないエージェントの種類の字。 */
 const DEFAULT_KIND = "既定のエージェント"
 
-/** 着手の箱の手元の名札と種類の字。図のメインの箱と同じ語。 */
-const PRELUDE_NAME = "着手"
+/** 「メイン」の群の手元の種類の字。図の「メイン」と同じ語。 */
 const MAIN_KIND = "メイン"
+
+const STAGE_NAME_SEPARATOR = "・"
 
 const CLOCK = new Intl.DateTimeFormat("ja-JP", {
   hour: "2-digit",
@@ -43,14 +47,14 @@ export type WorkflowHandStep = {
   readonly elapsed: string
 }
 
-/** 手元の持ち主。エージェント（`index` はその鍵）か、メインの着手の箱。 */
+/** 手元の持ち主。エージェント（`index` はその鍵）か、段の位置が `first` の「メイン」の群。 */
 export type WorkflowHandOwner =
   | { readonly kind: "agent"; readonly index: number }
-  | { readonly kind: "prelude" }
+  | { readonly kind: "main"; readonly first: number }
 
 /**
- * 選んだ箱の手元。`chosen` は利用者が箱を押して選んだか（自動で選んだときは偽で、箱は塗らない）。`steps` は古い順で持っている分（エージェントは最大 20 件）、`total` は始まった手順の総数。
- * `model` は渡されていなければ空。
+ * 選んだ帯の手元。`chosen` は利用者が帯を押して選んだか（自動で選んだときは偽で、帯は塗らない）。`steps` は古い順で持っている分（エージェントは最大 20 件）、`total` は始まった手順の総数。
+ * `model` はモデルの表示名で、渡されていなければ空。
  */
 export type WorkflowAgentHand = {
   readonly owner: WorkflowHandOwner
@@ -64,20 +68,31 @@ export type WorkflowAgentHand = {
 }
 
 /**
- * 手元に出す箱を選ぶ。選んだ箱がこのワークフロースクリプトにあればそれ（着手の箱は `prelude` の手順が1件以上あるときだけ）、
+ * 手元に出す帯を選ぶ。選んだ帯がこのワークフロースクリプトにあればそれ（「メイン」は `diagram` のその群に手順が1件以上あるときだけ）、
  * 無ければ走っているエージェント（2つ以上なら最後に手順が始まったもの）、走っているものが無ければ最後に終わったもの。
  * エージェントがいなければ `hand` を持たない。
- * `prelude` は着手のメインの手順（古い順）で、`cwd` はその対象のパスの基準（会話の作業ディレクトリ）。
+ * `diagram` はその実行の1段の図で、`models` はモデルの表示名を引く表、`cwd` はメインの手順の対象のパスの基準（会話の作業ディレクトリ）。
  */
 export function workflowHandOf(
   run: WorkflowRun,
   selected: SelectedWorkflowAgent,
   now: number,
-  prelude: readonly TurnStep[],
-  cwd?: string,
+  context: {
+    readonly diagram?: OneRowDiagram
+    readonly models: readonly ModelEffortSupport[]
+    readonly cwd?: string
+  },
 ): { readonly hand?: WorkflowAgentHand } {
-  if (selected.kind === "prelude" && selected.taskId === run.taskId && prelude.length > 0) {
-    return { hand: preludeHandOf(prelude, now, cwd) }
+  const { diagram } = context
+  const main =
+    selected.kind === "main" && selected.taskId === run.taskId
+      ? diagram?.groups.find(
+          (group): group is MainBandGroup =>
+            group.kind === "main" && group.first === selected.first,
+        )
+      : undefined
+  if (diagram !== undefined && main !== undefined && main.steps.length > 0) {
+    return { hand: mainHandOf(diagram, main, now, context.cwd) }
   }
   const running = run.agents
     .filter((agent) => workflowBoxStateOf(agent, run.ended) === "running")
@@ -100,23 +115,37 @@ export function workflowHandOf(
       state: workflowBoxStateOf(agent, run.ended),
       name: workflowAgentNameOf(agent),
       kind: agent.agentType ?? DEFAULT_KIND,
-      model: agent.model ?? "",
+      model: modelDisplayNameOf(agent.model ?? "", context.models),
       total: agent.stepCount,
       steps: agent.steps.map((step) => handStepOf(step, now)),
     },
   }
 }
 
-function preludeHandOf(steps: readonly TurnStep[], now: number, cwd?: string): WorkflowAgentHand {
-  const shown = steps.map((step) => mainHandStepOf(step, now, cwd))
+/** 手元の鍵。選んだ帯が替わると手元の開いた状態を畳み直す。 */
+export function handKeyOf(owner: WorkflowHandOwner): string {
+  return owner.kind === "agent" ? `agent-${String(owner.index)}` : `main-${String(owner.first)}`
+}
+
+/** 「メイン」の群の手元。名札は群の段の名前の「・」つなぎ。 */
+function mainHandOf(
+  diagram: OneRowDiagram,
+  group: MainBandGroup,
+  now: number,
+  cwd?: string,
+): WorkflowAgentHand {
+  const shown = group.steps.map((step) => mainHandStepOf(step, now, cwd))
   return {
-    owner: { kind: "prelude" },
+    owner: { kind: "main", first: group.first },
     chosen: true,
     state: shown.some((step) => step.state === "running") ? "running" : "done",
-    name: PRELUDE_NAME,
+    name: diagram.stages
+      .slice(group.first, group.first + group.span)
+      .map((stage) => stage.name)
+      .join(STAGE_NAME_SEPARATOR),
     kind: MAIN_KIND,
     model: "",
-    total: steps.length,
+    total: group.steps.length,
     steps: shown,
   }
 }

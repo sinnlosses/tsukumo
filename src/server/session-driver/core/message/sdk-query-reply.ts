@@ -40,10 +40,10 @@ export function toPlan(value: unknown): string | undefined {
 }
 
 /**
- * `supportedModels()` の戻り値から、effort に関わる部分だけを取り出す（`ModelEffortSupport`）。
+ * `supportedModels()` の戻り値から、名前の照合・表示名・effort に関わる部分だけを取り出す（`ModelEffortSupport`）。
  * 運ぶのは「いま効いている値」ではなく「対応の有無・選べる段」だけ（実測は `docs/history/decision.md`「requirements.md 4.1 Claude Code の駆動（スパイクの実測）」）。
  *
- * `value` が文字列でない要素は捨てる。`supportsEffort` は真偽値でなければ `false` に倒す。
+ * `value` が文字列でない要素は捨てる。`displayName` は空でない文字列のときだけ写す。`supportsEffort` は真偽値でなければ `false` に倒す。
  * `supportedEffortLevels` は配列でない・{@link isEffortLevel} を通らない要素を捨て、最終的に空になれば `[]` に畳む。
  * 未知の段が増えても、知っている段だけを選べる一覧として出すため。
  */
@@ -58,10 +58,12 @@ export function toModelEffortSupport(value: unknown): readonly ModelEffortSuppor
     }
     const levels = Array.isArray(item.supportedEffortLevels) ? item.supportedEffortLevels : []
     const resolved = optionalString(item.resolvedModel) ?? ""
+    const displayName = optionalString(item.displayName) ?? ""
     return [
       {
         model: item.value,
         resolvedModel: resolved === "" ? item.value : resolved,
+        ...(displayName === "" ? {} : { displayName }),
         supportsEffort: item.supportsEffort === true,
         effortLevels: levels.filter(
           (level): level is EffortLevel => typeof level === "string" && isEffortLevel(level),

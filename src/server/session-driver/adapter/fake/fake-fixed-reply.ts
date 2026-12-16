@@ -22,24 +22,28 @@ export const FAKE_MODEL_EFFORT_SUPPORT: readonly ModelEffortSupport[] = [
   {
     model: "opus",
     resolvedModel: "claude-opus-5-5",
+    displayName: "Opus 5.5",
     supportsEffort: true,
     effortLevels: ["low", "medium", "high", "xhigh", "max"],
   },
   {
     model: "fable",
     resolvedModel: "claude-fable-5-1",
+    displayName: "Fable 5.1",
     supportsEffort: true,
     effortLevels: ["low", "medium", "high", "xhigh", "max"],
   },
   {
     model: "sonnet",
     resolvedModel: "claude-sonnet-5-5",
+    displayName: "Sonnet 5.5",
     supportsEffort: true,
     effortLevels: ["low", "medium", "high", "xhigh", "max"],
   },
   {
     model: "haiku",
     resolvedModel: "claude-haiku-4-5-20251001",
+    displayName: "Haiku 4.5",
     supportsEffort: false,
     effortLevels: [],
   },

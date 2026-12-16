@@ -105,15 +105,14 @@ export function useWorkStrip(): WorkStripModel {
   const toggle = useWorkStripSteps((state) => state.toggle)
   const expandDone = useWorkStripSteps((state) => state.expandDone)
   const expandSteps = useWorkStripSteps((state) => state.expandSteps)
-  const unfoldWorkflowPhases = useWorkStripSteps((state) => state.unfoldWorkflowPhases)
-  const foldWorkflowPhases = useWorkStripSteps((state) => state.foldWorkflowPhases)
   const unfoldWorkflowColumn = useWorkStripSteps((state) => state.unfoldWorkflowColumn)
   const openWorkflowRun = useWorkStripSteps((state) => state.openWorkflowRun)
   const selectWorkflowAgent = useWorkStripSteps((state) => state.selectWorkflowAgent)
-  const selectWorkflowPrelude = useWorkStripSteps((state) => state.selectWorkflowPrelude)
+  const selectWorkflowMain = useWorkStripSteps((state) => state.selectWorkflowMain)
   const closePhase = useWorkStripSteps((state) => state.closePhase)
   const pickLane = useLanePick((state) => state.pickLane)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
+  const models = useSession((session) => session.state.modelEffortSupport)
   const cwd = useSession((session) => session.state.cwd)
   const now = useNowWhile(source.kind === "shown" && source.counting)
   // 狭い画面は帯の幅が足りず、経過と「手順」を押し出すので出さない。
@@ -147,7 +146,6 @@ export function useWorkStrip(): WorkStripModel {
           landing: opened.landing,
           doneExpanded: opened.doneExpanded,
           stepsExpanded: opened.stepsExpanded,
-          unfoldedPhaseScopes: opened.unfoldedPhaseScopes,
           unfoldedWorkflowColumns: opened.unfoldedWorkflowColumns,
           openedWorkflowRuns: opened.openedWorkflowRuns,
           selectedWorkflowAgent: opened.selectedWorkflowAgent,
@@ -208,6 +206,7 @@ export function useWorkStrip(): WorkStripModel {
     phaseIds: plan.kind === "planned" ? plan.phaseIds : [],
     delegatedRange: plan.kind === "planned" ? plan.delegatedRange : NO_DELEGATED_RANGE,
     lanes: stepsLanesOf(lane, countedUntil),
+    models,
     now,
     elapsedLabel: elapsedLabel,
     onToggle: () => {
@@ -219,12 +218,6 @@ export function useWorkStrip(): WorkStripModel {
     onExpandSteps: () => {
       expandSteps(exchange)
     },
-    onUnfoldPhases: (scope) => {
-      unfoldWorkflowPhases(exchange, scope)
-    },
-    onFoldPhases: (scope) => {
-      foldWorkflowPhases(exchange, scope)
-    },
     onUnfoldColumn: (scope, column) => {
       unfoldWorkflowColumn(exchange, scope, column)
     },
@@ -235,8 +228,8 @@ export function useWorkStrip(): WorkStripModel {
     onAgentPress: (taskId, index) => {
       selectWorkflowAgent(exchange, taskId, index)
     },
-    onPreludePress: (taskId) => {
-      selectWorkflowPrelude(exchange, taskId)
+    onMainPress: (taskId, first) => {
+      selectWorkflowMain(exchange, taskId, first)
     },
   })
   const lanePick: WorkStripLanePick =

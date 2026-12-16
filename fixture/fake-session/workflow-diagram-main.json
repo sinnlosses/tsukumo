@@ -1,0 +1,210 @@
+{
+  "name": "workflow-diagram-main",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "架空のタスクを着手からマージまで進めたい（架空の依頼）",
+        "images": []
+      }
+    },
+    {
+      "afterMs": 100,
+      "event": {
+        "kind": "speech",
+        "text": "着手を済ませてから、流れに任せるね。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": ["claim", "impl-1", "impl-2", "review", "retro", "ship"],
+        "delegatedRange": { "kind": "none" },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" },
+        "phases": [
+          "着手",
+          "架空の索引の形を決める",
+          "架空の書き込みを差し替える",
+          "レビュー",
+          "振り返り",
+          "マージ"
+        ],
+        "current": 0,
+        "finishedInGroup": [],
+        "phaseSummary": ""
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "tool-started",
+        "toolUseId": "fake-main-claim",
+        "name": "Bash",
+        "input": { "command": "tw claim 架空のタスク", "description": "架空の着手の登録" }
+      }
+    },
+    {
+      "afterMs": 1300,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-main-claim",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 1400,
+      "event": {
+        "kind": "tool-started",
+        "toolUseId": "fake-main-plan",
+        "name": "Bash",
+        "input": { "command": "tw plan-phases 架空のタスク", "description": "架空の計画の確認" }
+      }
+    },
+    {
+      "afterMs": 2400,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-main-plan",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2500,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": ["claim", "impl-1", "impl-2", "review", "retro", "ship"],
+        "delegatedRange": { "kind": "range", "first": 1, "count": 4 },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" },
+        "phases": [
+          "着手",
+          "架空の索引の形を決める",
+          "架空の書き込みを差し替える",
+          "レビュー",
+          "振り返り",
+          "マージ"
+        ],
+        "current": 1,
+        "finishedInGroup": [],
+        "phaseSummary": "架空の着手を登録し、計画を確かめた。"
+      }
+    },
+    {
+      "afterMs": 2600,
+      "event": {
+        "kind": "tool-started",
+        "toolUseId": "fake-main-workflow",
+        "name": "Workflow",
+        "input": { "name": "架空の task-flow" }
+      }
+    },
+    {
+      "afterMs": 2700,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-main-workflow",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2800,
+      "event": {
+        "kind": "background-tasks-changed",
+        "tasks": [
+          { "taskId": "fake-workflow-main", "kind": "workflow", "description": "架空の task-flow" }
+        ]
+      }
+    },
+    {
+      "afterMs": 2900,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-workflow-main",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-main-agent-0",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "sonnet",
+              "phaseIndex": 0,
+              "phaseTitle": "impl-1",
+              "state": "progress",
+              "queuedAt": 1768437930000,
+              "startedAt": 1768437930000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 4900,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": ["claim", "impl-1", "impl-2", "review", "retro", "ship"],
+        "delegatedRange": { "kind": "range", "first": 1, "count": 4 },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" },
+        "phases": [
+          "着手",
+          "架空の索引の形を決める",
+          "架空の書き込みを差し替える",
+          "レビュー",
+          "振り返り",
+          "マージ"
+        ],
+        "current": 2,
+        "finishedInGroup": [],
+        "phaseSummary": "架空の索引の項目と並びの形を決めた。"
+      }
+    },
+    {
+      "afterMs": 5000,
+      "event": {
+        "kind": "workflow-step-started",
+        "agentId": "fake-main-agent-0",
+        "toolUseId": "fake-main-agent-read",
+        "name": "Read",
+        "input": { "file_path": "/架空/tsukumo/src/search/index-writer.ts" },
+        "cwd": "/架空/tsukumo"
+      }
+    },
+    {
+      "afterMs": 5100,
+      "event": {
+        "kind": "workflow-step-finished",
+        "agentId": "fake-main-agent-0",
+        "toolUseId": "fake-main-agent-read",
+        "failed": false
+      }
+    },
+    {
+      "afterMs": 5200,
+      "event": {
+        "kind": "workflow-step-started",
+        "agentId": "fake-main-agent-0",
+        "toolUseId": "fake-main-agent-edit",
+        "name": "Edit",
+        "input": { "file_path": "/架空/tsukumo/src/search/index-writer.ts" },
+        "cwd": "/架空/tsukumo"
+      }
+    },
+    {
+      "afterMs": 5300,
+      "event": {
+        "kind": "speech",
+        "text": "実装役が2つめの実装に入ったよ。",
+        "expression": "default"
+      }
+    }
+  ]
+}

@@ -3,15 +3,17 @@
 import type { EffortLevel, PermissionMode } from "./run-setting-value.ts"
 
 /**
- * SDK のモデル一覧（`supportedModels()`）1件のうち、effort に関わる部分だけを写したもの。
+ * SDK のモデル一覧（`supportedModels()`）1件のうち、名前の照合・表示名・effort に関わる部分だけを写したもの。
  * 「いま効いている値」ではなく「対応の有無・選べる段」だけ。
  * `model` は SDK の `ModelInfo.value`（`opus` のような別名や明示のモデル ID）。
  * `resolvedModel` は `model` が指す正規のモデル ID で、SDK が返さないときは `model` と同じ。
  * 名前の照合はこの `resolvedModel` を通して完全一致で行う。
+ * `displayName` は SDK の `ModelInfo.displayName`（「Opus 5.5」）で、空なら持たない。
  */
 export type ModelEffortSupport = {
   readonly model: string
   readonly resolvedModel: string
+  readonly displayName?: string
   readonly supportsEffort: boolean
   readonly effortLevels: readonly EffortLevel[]
 }

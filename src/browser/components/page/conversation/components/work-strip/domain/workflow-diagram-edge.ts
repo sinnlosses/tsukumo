@@ -1,19 +1,19 @@
-// ワークフローの図の、エージェントどうしの矢印（元と先・種類）を決める。
+// ワークフローの図の差し戻しの辺（差し戻したエージェントと、やり直すエージェント）を決める。
 
 import type { WorkflowRunAgent } from "../../../../../../../shared/session/workflow-run.ts"
-import type { WorkflowDiagramArrowKind } from "./workflow-diagram-arrow.ts"
 
+/** 差し戻しの辺1本。`from` は差し戻したエージェント、`to` はやり直すエージェントの `index`。 */
 export type AgentEdge = {
-  readonly from: { readonly kind: "start" } | { readonly kind: "agent"; readonly index: number }
-  readonly to: { readonly kind: "agent"; readonly index: number }
-  readonly kind: Exclude<WorkflowDiagramArrowKind, "toUpcoming">
+  readonly from: number
+  readonly to: number
 }
 
 /**
- * エージェントどうしの矢印。B が A の「後」なのは、A が終わっていて A の終わり（`startedAt` + `durationMs`）が B の `queuedAt` 以前のとき。
+ * 差し戻しの辺。B が A の「後」なのは、A が終わっていて A の終わり（`startedAt` + `durationMs`）が B の `queuedAt` 以前のとき。
  * 終わりの時刻が分からないエージェント（`durationMs` か `startedAt` が無い）は前の側にならない。
- * 「後」は推移的なので、間にエージェントを挟める組を除けば推移で言える組が消える。
- * `stateOf` は箱の状態（`running`・`waiting` を見る）。
+ * 「後」は推移的なので、間にエージェントを挟める組を除いた直前の組だけを辺にする。
+ * 辺の先は、`groups` の前の群に同じ種類（`general-purpose` と種類の無いものを除く）の待ちでないエージェントがいる、やり直しのエージェントだけ。
+ * `stateOf` は帯の状態（`waiting` を見る）。
  */
 export function agentEdgesOf(
   agents: readonly WorkflowRunAgent[],
@@ -22,7 +22,7 @@ export function agentEdgesOf(
 ): readonly AgentEdge[] {
   const positionOf = (agent: WorkflowRunAgent): number =>
     groups.findIndex((group) => group.agents.includes(agent))
-  const sentBack = (agent: WorkflowRunAgent): boolean =>
+  const redoes = (agent: WorkflowRunAgent): boolean =>
     agent.agentType !== undefined &&
     agent.agentType !== "general-purpose" &&
     agents.some(
@@ -31,43 +31,17 @@ export function agentEdgesOf(
         positionOf(earlier) < positionOf(agent) &&
         stateOf(earlier) !== "waiting",
     )
-  const kindOf = (agent: WorkflowRunAgent): AgentEdge["kind"] => {
-    if (sentBack(agent)) {
-      return "sentBack"
-    }
-    const state = stateOf(agent)
-    return state === "running" ? "toRunning" : state === "waiting" ? "toWaiting" : "settled"
-  }
-
-  const direct = agents.flatMap((later) =>
-    agents
-      .filter(
-        (before) =>
-          isAfter(before, later) &&
-          !agents.some((between) => isAfter(before, between) && isAfter(between, later)),
-      )
-      .map((before) => ({ before, later })),
-  )
-  const roots = rootsOf(agents)
-  return [
-    ...(roots.length < 2
-      ? []
-      : roots.map((root): AgentEdge => ({
-          from: { kind: "start" },
-          to: { kind: "agent", index: root.index },
-          kind: kindOf(root),
-        }))),
-    ...direct.map(({ before, later }): AgentEdge => ({
-      from: { kind: "agent", index: before.index },
-      to: { kind: "agent", index: later.index },
-      kind: kindOf(later),
-    })),
-  ]
-}
-
-/** どのエージェントの「後」でもないエージェント。 */
-export function rootsOf(agents: readonly WorkflowRunAgent[]): readonly WorkflowRunAgent[] {
-  return agents.filter((agent) => !agents.some((before) => isAfter(before, agent)))
+  return agents
+    .filter(redoes)
+    .flatMap((later) =>
+      agents
+        .filter(
+          (before) =>
+            isAfter(before, later) &&
+            !agents.some((between) => isAfter(before, between) && isAfter(between, later)),
+        )
+        .map((before): AgentEdge => ({ from: before.index, to: later.index })),
+    )
 }
 
 function isAfter(before: WorkflowRunAgent, later: WorkflowRunAgent): boolean {

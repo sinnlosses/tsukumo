@@ -37,15 +37,17 @@ function diagramsOf(input: {
   readonly shownRun?: string
   readonly opened?: readonly string[]
   readonly selected?: SelectedWorkflowAgent
+  readonly finished?: boolean
 }) {
   return laneDiagramsOf({
     views: input.views,
     ...(input.shownRun === undefined ? {} : { shownRun: checkedTaskId(input.shownRun) }),
     workflowRuns: [runOf("wf-a"), runOf("wf-b")],
-    unfoldedPhaseScopes: [],
     unfoldedWorkflowColumns: [],
     openedWorkflowRuns: (input.opened ?? []).map(checkedTaskId),
     selectedWorkflowAgent: input.selected ?? NONE,
+    finished: input.finished ?? false,
+    models: [],
     now: 100,
     countedUntil: 100,
   }).lanes
@@ -110,6 +112,24 @@ describe("laneDiagramsOf の押したときの動きと表示中の印", () => {
 
     expect(shown?.kind === "open" && shown.shown).toBe(true)
     expect(pressed?.kind === "open" && pressed.shown).toBe(false)
+  })
+})
+
+describe("laneDiagramsOf の段", () => {
+  it("開いたレーンの段はレーンのワークプランの名前で、依頼が閉じたらピルと同じく全部済む", () => {
+    const views = [viewOf("T-a", "wf-a", "running")]
+    const stagesOf = (finished: boolean) => {
+      const view = diagramsOf({ views, shownRun: "wf-a", finished })[0]?.view
+      return view?.kind === "open" ? view.diagram.stages : []
+    }
+
+    expect(stagesOf(false).map((stage) => [stage.name, stage.state])).toEqual([
+      ["架空の計画", "done"],
+      ["架空の実装", "current"],
+      ["架空の受け入れ", "upcoming"],
+      ["架空の送り出し", "upcoming"],
+    ])
+    expect(stagesOf(true).map((stage) => stage.state)).toEqual(["done", "done", "done", "done"])
   })
 })
 
