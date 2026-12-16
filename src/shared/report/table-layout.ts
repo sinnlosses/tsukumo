@@ -67,7 +67,7 @@ type TableLayout = {
   readonly bars: readonly ColumnBar[]
   /** その列に状態のセルが 1 つでもあるか。ある列の素の字は状態の無いセルとして包む。 */
   readonly statusColumns: readonly boolean[]
-  /** 表に出た状態。凡例の並びで、`REPORT_CELL_STATUSES` の順。 */
+  /** 字の無い状態のセルがある状態。凡例の並びで、`REPORT_CELL_STATUSES` の順。字を持つセルは自分の語で読める。 */
   readonly legendStatuses: readonly CellStatus[]
 }
 
@@ -86,7 +86,11 @@ export function tableLayoutOf(table: Pick<TableBlock, "columns" | "rows" | "heat
       }),
     ),
     legendStatuses: REPORT_CELL_STATUSES.filter((status) =>
-      rows.some((cells) => cells.some((cell) => isStatusCell(cell) && cell.status === status)),
+      rows.some((cells) =>
+        cells.some(
+          (cell) => isStatusCell(cell) && cell.status === status && cell.text.trim() === "",
+        ),
+      ),
     ),
   }
 }

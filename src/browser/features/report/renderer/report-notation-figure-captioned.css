@@ -22,10 +22,20 @@
   & .report-captioned:has(> :is(.report-compare, .report-compare-figure)) {
     align-items: stretch;
   }
+  /* 表の包みは本文の幅いっぱいに取り、幅の狭い表も本文の左端に置く（表どうしの左端が揃う）。 */
+  & .report-captioned.report-captioned-table {
+    inline-size: 100%;
+    align-items: flex-start;
+  }
+  & .report-captioned.report-captioned-table > .report-table-status-legend {
+    align-self: flex-start;
+    justify-content: flex-start;
+  }
   /* 表の題は、包みの幅（表の幅）で折り返す。番号は中立の色。 */
   & .report-captioned.report-captioned-table > .report-caption {
     inline-size: 100%;
     max-inline-size: 100%;
+    text-align: start;
     font-size: var(--font-subheading);
   }
   & .report-captioned-table > .report-caption .report-caption-text {

@@ -1037,63 +1037,6 @@
                                                         "表1",
                                                         "直したファイルと結果（架空の数）",
                                                         {
-                                                          "tag": "span",
-                                                          "attributes": {
-                                                            "aria-hidden": "true"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "tag": "span",
-                                                              "attributes": {
-                                                                "data-variant": "success",
-                                                                "data-tone": "ok"
-                                                              },
-                                                              "children": [
-                                                                "✓",
-                                                                "OK"
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
-                                                          "tag": "span",
-                                                          "attributes": {
-                                                            "aria-hidden": "true"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "tag": "span",
-                                                              "attributes": {
-                                                                "data-variant": "warning",
-                                                                "data-tone": "warn"
-                                                              },
-                                                              "children": [
-                                                                "！",
-                                                                "要注意"
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
-                                                          "tag": "span",
-                                                          "attributes": {
-                                                            "aria-hidden": "true"
-                                                          },
-                                                          "children": [
-                                                            {
-                                                              "tag": "span",
-                                                              "attributes": {
-                                                                "data-variant": "error",
-                                                                "data-tone": "ng"
-                                                              },
-                                                              "children": [
-                                                                "✕",
-                                                                "NG"
-                                                              ]
-                                                            }
-                                                          ]
-                                                        },
-                                                        {
                                                           "tag": "table",
                                                           "children": [
                                                             {

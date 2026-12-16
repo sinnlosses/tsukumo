@@ -86,13 +86,14 @@ describe("tableLayoutOf", () => {
     expect(layout.bars[1]).toEqual({ kind: "none" })
   })
 
-  it("凡例は表に出た状態だけを ok・warn・ng の順で返す", () => {
+  it("凡例は字の無い状態のセルがある状態だけを ok・warn・ng の順で返す", () => {
     const layout = tableLayoutOf(
       table(
         ["名前", "状態"],
         [
-          ["架空のA", { status: "ng", text: "不良" }],
-          { cells: ["架空のB", { status: "ok", text: "良好" }], emphasis: true },
+          ["架空のA", { status: "ng", text: "" }],
+          { cells: ["架空のB", { status: "ok", text: " " }], emphasis: true },
+          ["架空のC", { status: "warn", text: "保留" }],
         ],
       ),
     )
@@ -100,12 +101,26 @@ describe("tableLayoutOf", () => {
     expect(layout.legendStatuses).toEqual(["ok", "ng"])
   })
 
-  it("行のどのセルの状態も凡例に残る（1 つでも欠けたら落ちる）", () => {
+  it("字を持つ状態のセルだけの表は凡例を出さない", () => {
+    const layout = tableLayoutOf(
+      table(
+        ["名前", "状態"],
+        [
+          ["架空のA", { status: "ng", text: "不良" }],
+          ["架空のB", { status: "ok", text: "良好" }],
+        ],
+      ),
+    )
+
+    expect(layout.legendStatuses).toEqual([])
+  })
+
+  it("字の無いどの状態のセルも凡例に残る（1 つでも欠けたら落ちる）", () => {
     const statuses = ["ok", "warn", "ng"] as const
     const layout = tableLayoutOf(
       table(
         ["名前", "状態"],
-        statuses.map((status) => ["架空", { status, text: status }]),
+        statuses.map((status) => ["架空", { status, text: "" }]),
       ),
     )
 

@@ -102,7 +102,7 @@ describe("Table の部品", () => {
     expect(leafHtml(rows)).not.toContain("report-cell-bar")
   })
 
-  it("状態のセルは記号と語を描き、表で使った状態だけを凡例に並べる", () => {
+  it("状態のセルは記号と語を描き、字の無いセルの状態だけを凡例に並べる", () => {
     const { container } = renderPart(
       pair(
         [
@@ -119,10 +119,24 @@ describe("Table の部品", () => {
       [...container.querySelectorAll("tbody tr")].map((row) => row.lastElementChild?.textContent),
     ).toEqual(["✓良好", "！要注意", "状態なし"])
     expect([legend.includes("OK"), legend.includes("要注意"), legend.includes("NG")]).toEqual([
-      true,
+      false,
       true,
       false,
     ])
+  })
+
+  it("全部の状態のセルが字を持つ表は凡例を出さない", () => {
+    const { container } = renderPart(
+      pair(
+        [
+          ["架空のA", { status: "ok", text: "進めてよい" }],
+          ["架空のB", { status: "warn", text: "来期へ" }],
+        ],
+        { columns: ["名前", "状態"] },
+      ).part,
+    )
+
+    expect(container.querySelector('[aria-hidden="true"]')).toBeNull()
   })
 
   it("札は 5 種まで色を分け、6 種目からは色を付けない", () => {
