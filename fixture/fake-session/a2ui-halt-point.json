@@ -63,7 +63,13 @@
             "evidence": "`logs/migrate.log:412` UNIQUE constraint failed: notes.key",
             "kept": ["新しい形式の定義（中身は空）", "重複した 12 件の一覧 `tmp/duplicates.csv`"],
             "reverted": ["移行済みの 3,200 件（検証で一致を確認）", "移行用に作った一時の索引"],
-            "needs": "重複した 12 件の扱いの決定（下のお願いの 3 案から選ぶ）"
+            "needs": "重複した 12 件の扱いの決定（下のお願いの 3 案から選ぶ）",
+            "steps": [
+              { "name": "形式の定義", "state": "done" },
+              { "name": "古い形式の読み出し", "state": "done" },
+              { "name": "データの移行", "state": "stopped" },
+              { "name": "索引の作り直し", "state": "todo" }
+            ]
           },
           {
             "id": "s1",

@@ -25,6 +25,7 @@ function drawn(overrides: Partial<HaltPointPart> = {}) {
     kept: ["架空の定義", "架空の一覧"],
     reverted: ["架空の移行済みの行"],
     needs: "架空の重複の扱いの決定",
+    steps: [],
     fold: "",
     aside: "",
     ...overrides,
@@ -32,8 +33,15 @@ function drawn(overrides: Partial<HaltPointPart> = {}) {
   const { container } = renderDirectLeaf(part)
   const terms = [...container.querySelectorAll("dl dt")].map((term) => term.textContent)
   const values = [...container.querySelectorAll("dl dd")]
-  return { terms, values }
+  return { container, terms, values }
 }
+
+const fourSteps: HaltPointPart["steps"] = [
+  { name: "架空の定義", state: "done" },
+  { name: "架空の読み出し", state: "done" },
+  { name: "架空の移行", state: "stopped" },
+  { name: "架空の索引", state: "todo" },
+]
 
 describe("HaltPoint の部品", () => {
   it("停止位置・原因・現在の状態・再開の条件の 4 項目が決まった順に並ぶ", () => {
@@ -72,5 +80,46 @@ describe("HaltPoint の部品", () => {
 
     expect(values[2]?.querySelectorAll("li")).toHaveLength(0)
     expect(values[2]?.textContent).toBe("残したものなし戻したものなし")
+  })
+
+  it("段階の並びは停止位置の行より前に、段階の名前と状態の字を順に並べる", () => {
+    const { container } = drawn({ steps: fourSteps })
+    const band = container.querySelector("ol")
+    const steps = [...(band?.querySelectorAll("li") ?? [])].map((step) => [
+      step.querySelector("span[data-progress]")?.textContent,
+      step.querySelector(".astryx-step-description")?.textContent,
+    ])
+
+    expect(steps).toEqual([
+      ["架空の定義", "済み"],
+      ["架空の読み出し", "済み"],
+      ["架空の移行", "停止"],
+      ["架空の索引", "未着手"],
+    ])
+    const list = container.querySelector("dl")
+    expect(
+      list !== null && band?.compareDocumentPosition(list) === Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(true)
+  })
+
+  it("止めた段階は今の段階として停止の状態を持つ", () => {
+    const { container } = drawn({ steps: fourSteps })
+    const labels = [...container.querySelectorAll("ol li")].map((step) => {
+      const label = step.querySelector("span[data-progress]")
+      return [label?.getAttribute("data-progress"), label?.getAttribute("data-status")]
+    })
+
+    expect(labels).toEqual([
+      ["completed", null],
+      ["completed", null],
+      ["in-progress", "error"],
+      ["not-started", null],
+    ])
+  })
+
+  it("段階の並びが空なら帯を描かない", () => {
+    const { container } = drawn({ steps: [] })
+
+    expect(container.querySelector("ol")).toBeNull()
   })
 })

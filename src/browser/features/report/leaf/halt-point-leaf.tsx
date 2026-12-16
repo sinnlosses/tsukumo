@@ -9,6 +9,7 @@ import {
   MetadataList,
   MetadataListItem,
 } from "../../../components/ui/metadata-list/metadata-list.tsx"
+import { Step, Stepper } from "../../../components/ui/stepper/stepper.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
 import { InlineMarkdown } from "../markdown.tsx"
 import styles from "./leaf.module.css"
@@ -23,6 +24,7 @@ export function HaltPointLeaf(props: {
     <ReportLeafFrame value={value} title="" fit={false}>
       <LeafFold fold={part.fold} empty={false}>
         <div className={styles["halt-point"]}>
+          {part.steps.length > 0 && <StepBand steps={part.steps} />}
           <MetadataList>
             <MetadataListItem label="停止位置">
               <Text element="p" size="inherit" tone="ink" weight="bold" className="">
@@ -52,6 +54,40 @@ export function HaltPointLeaf(props: {
         </div>
       </LeafFold>
     </ReportLeafFrame>
+  )
+}
+
+type HaltPointStep = A2uiReportPart<"HaltPoint">["steps"][number]
+
+const STEP_STATE_TEXT = {
+  done: "済み",
+  stopped: "停止",
+  todo: "未着手",
+} satisfies Record<HaltPointStep["state"], string>
+
+function StepBand(props: { readonly steps: readonly HaltPointStep[] }): ReactElement {
+  return (
+    <Stepper
+      progress={{
+        kind: "progress",
+        activeStep: props.steps.findIndex((step) => step.state === "stopped"),
+        emphasizeActive: false,
+      }}
+      label="作業の段階"
+      orientation="horizontal"
+      density="balanced"
+      textSize="standard"
+    >
+      {props.steps.map((step, index) => (
+        <Step
+          key={`${String(index)}:${step.name}`}
+          step={index}
+          label={step.name}
+          description={STEP_STATE_TEXT[step.state]}
+          stopped={step.state === "stopped"}
+        />
+      ))}
+    </Stepper>
   )
 }
 

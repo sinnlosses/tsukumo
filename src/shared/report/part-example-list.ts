@@ -210,6 +210,12 @@ const LEAF_BLOCK_EXAMPLES = {
     kept: ["検査まで済んだ 120 件の一時ファイル"],
     reverted: ["保存済みの 60 件"],
     needs: "題の上限を 120 字に上げてよいかの判断",
+    steps: [
+      { name: "読み込み", state: "done" },
+      { name: "検査", state: "done" },
+      { name: "保存", state: "stopped" },
+      { name: "索引", state: "todo" },
+    ],
   },
   taskGraph: {
     kind: "taskGraph",

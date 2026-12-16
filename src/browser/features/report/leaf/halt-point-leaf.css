@@ -2,6 +2,9 @@
 /* 器の宣言は中身の幅を測らせないので、幅を決めないと 0 に縮む。 */
 [data-report-region] .halt-point {
   container: halt-point / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--stack-block);
   inline-size: 100%;
 }
 [data-report-region] .halt-point-state {

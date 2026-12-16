@@ -244,6 +244,8 @@ export const causeChainBlockSchema = z
     "症状から根本の原因までの連鎖をステップごとの根拠と確度で並べる。試行した手の順と成否は Trace、名前のつながりは Graph、連鎖に入らない未確認の点は Claims",
   )
 
+const HALT_POINT_STEP_COUNT_MESSAGE = "steps は 2〜8 段階にする（1 段階なら省く）"
+
 export const haltPointBlockSchema = z
   .object({
     kind: z.literal("haltPoint"),
@@ -256,12 +258,64 @@ export const haltPointBlockSchema = z
       nonEmpty(z.string().trim()),
       "再開の条件を1文。利用者が選ぶ・頼むことは favor にも書く",
     ),
+    steps: partCardNote(
+      omittable(
+        z
+          .array(
+            z.object({
+              name: nonEmpty(z.string().trim()),
+              state: z.enum(["done", "stopped", "todo"]),
+            }),
+          )
+          .max(8, HALT_POINT_STEP_COUNT_MESSAGE)
+          .superRefine(addHaltPointStepIssues),
+        [],
+      ),
+      "止めた段階を含む段階の並び（2〜8）。state は done 済み・stopped 停止・todo 未着手。stopped はちょうど 1 つで、前は done・後は todo。無ければ省く",
+    ),
     fold,
     aside,
   })
   .describe(
     "途中で停止した位置・原因と根拠・残したものと戻したもの・再開の条件。試行した手の順と成否は Trace、狙いと今の対は Compare",
   )
+
+// 空の並びは省いた値なので落とさない（下限を `.min` で書くと、読んだ値の読み直しで落ちる）。
+function addHaltPointStepIssues(
+  steps: readonly { readonly state: "done" | "stopped" | "todo" }[],
+  context: z.core.$RefinementCtx,
+): void {
+  if (steps.length === 0) return
+  if (steps.length === 1) {
+    context.addIssue({ code: "custom", message: HALT_POINT_STEP_COUNT_MESSAGE, path: [] })
+  }
+  if (steps.filter((step) => step.state === "stopped").length !== 1) {
+    context.addIssue({
+      code: "custom",
+      message: "steps は止めた段階だけをちょうど 1 つ stopped にする",
+      path: [],
+    })
+    return
+  }
+  const stoppedIndex = steps.findIndex((step) => step.state === "stopped")
+  steps.forEach((step, index) => {
+    const position = `steps の${String(index + 1)}段階目は止めた段階より`
+    if (index < stoppedIndex && step.state !== "done") {
+      context.addIssue({
+        code: "custom",
+        message: `${position}前なので done にする`,
+        path: [index, "state"],
+      })
+    }
+    if (index > stoppedIndex && step.state !== "todo") {
+      context.addIssue({
+        code: "custom",
+        message: `${position}後なので todo にする`,
+        path: [index, "state"],
+      })
+    }
+  })
+}
 
 export const quoteBlockSchema = z.object({
   kind: z.literal("quote"),

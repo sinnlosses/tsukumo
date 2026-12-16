@@ -294,6 +294,7 @@ describe("reportLeafLayoutOf", () => {
       kept: [],
       reverted: [],
       needs: "架空の再開の条件",
+      steps: [],
       fold: "",
       aside: "",
     }

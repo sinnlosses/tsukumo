@@ -3,12 +3,15 @@
 import { Step as AstryxStep, Stepper as AstryxStepper } from "@astryxdesign/core/Stepper"
 import type { ReactElement, ReactNode } from "react"
 
+import { CirclePauseIcon } from "../icon/icon.tsx"
 import styles from "./stepper.module.css"
 
 /**
  * 並びが進み具合を持つか。
  * progress は今のフェーズまで線と番号に色を付ける。sequence は進み具合の無い順番の並びで、
- * 番号を1本の線の上に置き、どのフェーズの題も地の色で描く。
+ * どのフェーズの題も地の色で描く。
+ * 印は、sequence か横の並びなら1本の線の上に置き、縦の progress なら線と分けて置く
+ * （横で分けると、Astryx が狭い器で畳んだときに印を描かず横棒だけになる）。
  */
 export type StepperProgress =
   | {
@@ -35,6 +38,7 @@ export type StepperProps = {
 
 export function Stepper(props: StepperProps): ReactElement {
   const { progress } = props
+  const orientation = props.orientation ?? "vertical"
   return (
     <AstryxStepper
       className={styles["stepper"]}
@@ -42,9 +46,11 @@ export function Stepper(props: StepperProps): ReactElement {
       data-text-size={props.textSize}
       density={props.density}
       activeStep={progress.kind === "progress" ? progress.activeStep : -1}
-      indicatorPosition={progress.kind === "sequence" ? "on-track" : "separated"}
+      indicatorPosition={
+        progress.kind === "sequence" || orientation === "horizontal" ? "on-track" : "separated"
+      }
       label={props.label}
-      orientation={props.orientation ?? "vertical"}
+      orientation={orientation}
     >
       {props.children}
     </AstryxStepper>
@@ -60,6 +66,9 @@ export type StepProps = {
   readonly end?: ReactNode
   /** 済み・今・これからに関わらず、いつも番号の丸で描くか。省くと進み具合で変わる。 */
   readonly alwaysNumbered?: boolean
+  readonly description?: string
+  /** 止めた段階か。`alwaysNumbered` より先に効く。 */
+  readonly stopped?: boolean
 }
 
 export function Step(props: StepProps): ReactElement {
@@ -67,12 +76,22 @@ export function Step(props: StepProps): ReactElement {
     <AstryxStep
       step={props.step}
       label={props.label}
+      description={props.description}
       endContent={props.end}
-      indicator={props.alwaysNumbered === true ? "number" : "auto"}
+      status={props.stopped === true ? "error" : undefined}
+      indicator={indicatorOf(props)}
     >
       {props.children}
     </AstryxStep>
   )
+}
+
+// Astryx は今の段階の印に status の色も絵も付けず、印を渡したときだけ status の色で塗る。
+function indicatorOf(props: StepProps): ReactNode {
+  if (props.stopped === true) {
+    return <CirclePauseIcon />
+  }
+  return props.alwaysNumbered === true ? "number" : "auto"
 }
 
 function emphasisOf(progress: StepperProgress): "active" | "none" | "sequence" {

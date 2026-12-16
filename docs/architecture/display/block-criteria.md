@@ -65,6 +65,7 @@
 - 版34: 部品の欄に `samplesOrderAxis`（`Samples` の `axis` が `order`）・`samplesSecondTarget`（`Samples` の `target` が2本）を足す
 - 版35: 部品の欄に `timelineTone`（`Timeline` の行に `tone` を書いた）を足す
 - 版36: 部品の欄に `samplesBetter`（`Samples` に `better` を書いた）を足す
+- 版37: 部品の欄に `haltPointSteps`（`HaltPoint` に `steps` を書いた）を足す
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -142,9 +143,11 @@
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-cause-chain`（3 段階の連鎖と対処と除外した仮説を主役の欄・確定でない段階を含む 2 段階をセクション）で撮る
 - `HaltPoint`: 途中で止めた位置・原因と根拠・残したものと戻したもの・再開の条件を、名前と値の対の縦の並びで決まった順に置く。中断の報告が「狙いと今」の `Compare` と `Trace` に分かれ、
-  戻したものと再開の条件の配置先が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。欄と必須の材料・描く順は `section-and-block.md` の `HaltPoint` の項。
+  戻したものと再開の条件の配置先が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。
+  省ける欄 `steps`（段階の並び）は、見比べで書き手が主役の外に段階の並びを `ItemList`・`Svg` で描き直したため足した（梯子の 3）。
+  欄と必須の材料は `section-and-block.md` の `HaltPoint` の項、描く側が決めることは `block-field.md` の `haltPoint` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
-  見え方は疑似セッションの場面 `a2ui-halt-point`（終わり方が `stopped` で、停止の状況を主役の欄・お願いの選択肢を最下部）で撮る
+  見え方は疑似セッションの場面 `a2ui-halt-point`（終わり方が `stopped` で、4 段階のうち 3 段階目で停止した帯つきの停止の状況を主役の欄・お願いの選択肢を最下部）で撮る
 - `TaskGraph`: 登録したタスクの ID と依存の対を受け、依存の深さの列にカードを並べ、題・難しさ・ループ可・状態の印はタスクの保存先から描く。`Graph` と `Table` では題と状態を書き手が写し、
   保存先の状態とずれるため部品に上げた（梯子の 4。ADR 0112 論点 6・10）。欄と入力の検査は `section-and-block.md` の `TaskGraph` の項、描き方は `block-field.md` の `taskGraph` の項。
   `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。

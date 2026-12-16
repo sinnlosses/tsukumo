@@ -153,6 +153,28 @@ describe("A2UI のカタログ文書", () => {
     )
   })
 
+  it("HaltPoint は stopped が 2 つの段階の並びで落ち、正しい並びなら通る", () => {
+    const haltPoint = (states: readonly string[]) => ({
+      id: "h",
+      component: "HaltPoint",
+      stoppedAt: "架空の 2 段階目",
+      cause: "架空の原因",
+      evidence: "架空の根拠",
+      kept: [],
+      reverted: [],
+      needs: "架空の再開の条件",
+      steps: states.map((state, index) => ({ name: `架空の段階 ${String(index + 1)}`, state })),
+    })
+
+    expect(
+      REPORT_COMPONENT_SCHEMAS.HaltPoint.safeParse(haltPoint(["done", "stopped", "stopped"]))
+        .success,
+    ).toBe(false)
+    expect(
+      REPORT_COMPONENT_SCHEMAS.HaltPoint.safeParse(haltPoint(["done", "stopped", "todo"])).success,
+    ).toBe(true)
+  })
+
   it("Table は sortable・filterable・filterColumn・emphasisColumn・行の best を任意で受け、数の欄は 0 以上の整数だけ", () => {
     const base = {
       id: "t",

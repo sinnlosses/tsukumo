@@ -284,6 +284,20 @@ describe("reportUsageEntryOf", () => {
       fold: "",
       aside: "",
     })
+    const haltPoint = (
+      steps: readonly { readonly name: string; readonly state: "done" | "stopped" | "todo" }[],
+    ): LeafComponent => ({
+      kind: "haltPoint",
+      stoppedAt: "架空の停止位置",
+      cause: "架空の原因",
+      evidence: "架空の根拠",
+      kept: [],
+      reverted: [],
+      needs: "架空の再開の条件",
+      steps: [...steps],
+      fold: "",
+      aside: "",
+    })
 
     it.each([
       ["compareRegion（前の側）", compareFigure(framed, plain), ["compareRegion"]],
@@ -312,6 +326,15 @@ describe("reportUsageEntryOf", () => {
       ["samplesSecondTarget", samples("value", [line, line]), ["samplesSecondTarget"]],
       ["samplesBetter", samples("value", [line], "down"), ["samplesBetter"]],
       ["samples（値の軸・線 1 本）", samples("value", [line]), []],
+      [
+        "haltPointSteps",
+        haltPoint([
+          { name: "架空の段階 1", state: "stopped" },
+          { name: "架空の段階 2", state: "todo" },
+        ]),
+        ["haltPointSteps"],
+      ],
+      ["haltPoint（steps なし）", haltPoint([]), []],
       ["timelineTone", timeline("ng"), ["timelineTone"]],
       ["timeline（tone なし）", timeline("none"), []],
     ] as const)("%s の欄", (_, block, expected) => {
