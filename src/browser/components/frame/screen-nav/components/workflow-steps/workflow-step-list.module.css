@@ -73,6 +73,10 @@
   font-size: var(--font-secondary);
   text-overflow: ellipsis;
 }
+.step-description code {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
 .step-menu {
   align-self: center;
 }

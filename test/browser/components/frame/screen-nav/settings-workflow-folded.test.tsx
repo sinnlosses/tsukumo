@@ -9,6 +9,7 @@ import {
   dialog,
   groupedView,
   menuItem,
+  REPOSITORY,
   renderWorkflowFace,
   setCommands,
   stepList,
@@ -59,6 +60,50 @@ describe("設定のダイアログの「ワークフロー」の面（畳んだ�
     fireEvent.click(flowSegment("架空の別の流れ"))
     expect(within(dialog()).queryByRole("list", { name: "スキルの並び" })).toBeNull()
     expect(within(dialog()).getByText(CONDITION)).toBeInstanceOf(HTMLElement)
+  })
+
+  it("畳んだ選択の欄の値が選択肢に無ければ、1行は「不明な値: <値>」になる", async () => {
+    renderWorkflowFace(() =>
+      rpcOutput({
+        kind: "available",
+        repository: REPOSITORY,
+        sections: [
+          {
+            heading: { kind: "none" },
+            fields: [
+              {
+                kind: "choice",
+                key: "flow",
+                label: "架空の流れ",
+                description: "",
+                values: [
+                  { value: "script", label: "架空のスクリプト", description: "" },
+                  { value: "pstack", label: "架空の別の流れ", description: "" },
+                ],
+                current: "script",
+              },
+              {
+                kind: "choice",
+                key: "guard",
+                label: "架空の選択",
+                description: "",
+                values: [{ value: "a", label: "甲", description: "" }],
+                current: "unknown-cmt",
+                when: { key: "flow", values: ["pstack"] },
+              },
+            ],
+          },
+        ],
+      }),
+    )
+    await within(dialog()).findByText("架空の流れが「架空の別の流れ」のときだけ使う")
+
+    const row = typedElement(
+      within(dialog()).getByText("架空の選択").closest(".screen-nav-settings-row"),
+      HTMLElement,
+      "畳んだ選択の行",
+    )
+    expect(row.textContent).toContain("不明な値: unknown-cmt")
   })
 
   it("並びを変えてから畳むと、1行は下書きの並びで「● 変えた」が付き、帯に数えられ、保存で並びも書く", async () => {

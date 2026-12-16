@@ -120,6 +120,73 @@ function precedes(earlier: string, later: string): boolean {
   return (position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
 }
 
+const UNKNOWN_DESCRIPTION = "選択肢に無い値。選び直すとその値は上書きされる"
+
+function unknownChoiceView(
+  current: string,
+  values: readonly { readonly value: string; readonly label: string }[],
+): WorkflowSettingView {
+  return {
+    kind: "available",
+    repository: REPOSITORY,
+    sections: [
+      {
+        heading: { kind: "none" },
+        fields: [
+          {
+            kind: "choice",
+            key: "guard",
+            label: "架空の選択",
+            description: "架空の選択の説明",
+            values: values.map((option) => ({ ...option, description: `${option.label}の説明` })),
+            current,
+          },
+        ],
+      },
+    ],
+  }
+}
+
+describe("設定のダイアログの「ワークフロー」の面（選択肢に無い値）", () => {
+  it("区切りボタンの欄でも、値が選択肢に無ければ「不明な値: <値>」を選んだ形で出し、口の下の1行がそれを言う", async () => {
+    renderWorkflowFace(() =>
+      rpcOutput(
+        unknownChoiceView("x1", [
+          { value: "a", label: "甲" },
+          { value: "b", label: "乙" },
+        ]),
+      ),
+    )
+    await within(dialog()).findByRole("radiogroup", { name: "架空の選択" })
+
+    expect(isChecked("不明な値: x1")).toBe(true)
+    expect(isChecked("甲")).toBe(false)
+    expect(faceText()).toContain(UNKNOWN_DESCRIPTION)
+    expect(faceText()).not.toContain("甲の説明")
+    expect(isSaveDisabled()).toBe(true)
+  })
+
+  it("プルダウンの欄でも、値が選択肢に無ければ先頭ではなく「不明な値: <値>」を選んだ形で出し、選び直すまで書かない", async () => {
+    const sent = renderWorkflowFace(() =>
+      rpcOutput(
+        unknownChoiceView("unknown-flow", [
+          { value: "a", label: "架空の長い名前のワークフロースクリプト" },
+          { value: "b", label: "架空の長い名前のワークフロースクリプト（難しさで分ける）" },
+        ]),
+      ),
+    )
+    const select = await within(dialog()).findByRole<HTMLSelectElement>("combobox", {
+      name: "架空の選択",
+    })
+
+    expect(select.value).toBe("unknown-flow")
+    expect(select.selectedOptions[0]?.textContent).toContain("不明な値: unknown-flow")
+    expect(faceText()).toContain(UNKNOWN_DESCRIPTION)
+    expect(setCommands(sent)).toEqual([])
+    expect(isSaveDisabled()).toBe(true)
+  })
+})
+
 describe("設定のダイアログの「ワークフロー」の面（選択とコマンド）", () => {
   it("並び・選択・コマンドの欄を schema の順に出し、選択は区切りボタンで選んだ選択肢の説明だけを添える", async () => {
     renderMixed()

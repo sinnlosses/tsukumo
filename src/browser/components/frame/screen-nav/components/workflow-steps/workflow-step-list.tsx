@@ -1,6 +1,10 @@
 import clsx from "clsx"
 import { useRef, type ReactElement } from "react"
 
+import {
+  htmlInlineSegments,
+  plainInlineMarkdown,
+} from "../../../../../../shared/report/report-inline-markdown.ts"
 import { Menu } from "../../../../ui/menu/menu.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { VisuallyHidden } from "../../../../ui/visually-hidden/visually-hidden.tsx"
@@ -108,8 +112,17 @@ export function WorkflowStepList(props: {
                   </Text>
                 )}
                 {step.description !== "" && (
-                  <span className={styles["step-description"]} title={step.description}>
-                    {step.description}
+                  <span
+                    className={styles["step-description"]}
+                    title={plainInlineMarkdown(step.description)}
+                  >
+                    {htmlInlineSegments(step.description).map((segment) =>
+                      segment.kind === "code" ? (
+                        <code key={segment.value}>{segment.value}</code>
+                      ) : (
+                        segment.value
+                      ),
+                    )}
                   </span>
                 )}
               </p>

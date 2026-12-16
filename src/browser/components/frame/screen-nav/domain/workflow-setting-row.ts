@@ -96,6 +96,8 @@ export type ScreenNavWorkflowSettingReadonlyRow = {
 export type ScreenNavWorkflowSettingChoiceRow = ScreenNavWorkflowSettingRowBase & {
   readonly kind: "choice"
   readonly options: readonly WorkflowSettingChoiceOption[]
+  /** 下書き（無ければ今の値）が選択肢のどれにも一致しないときの、その値。 */
+  readonly unknown?: string
   readonly onSelect: (value: string) => void
 }
 
@@ -155,6 +157,11 @@ const SEND_FAILED_MESSAGE = "書けなかった（サーバに届かない）。
 const REORDERED_TEXT = "並びを変えた"
 const SEVERAL_CHANGED_TEXT = "設定を変えた"
 const EMPTY_COMMAND_HINT = "空では保存できない"
+const UNKNOWN_VALUE_LABEL = "不明な値"
+
+export function unknownValueLabel(value: string): string {
+  return `${UNKNOWN_VALUE_LABEL}: ${value}`
+}
 
 export function workflowSettingSections(
   sections: readonly WorkflowSettingSection[],
@@ -369,7 +376,8 @@ function foldedSummary(
     case "choice": {
       const draft = textDrafts.get(field.key) ?? field.current
       return (
-        workflowSettingChoiceOptions(field, draft).find((option) => option.selected)?.label ?? draft
+        workflowSettingChoiceOptions(field, draft).find((option) => option.selected)?.label ??
+        unknownValueLabel(draft)
       )
     }
     case "command":
@@ -431,13 +439,15 @@ function choiceRow(
   notice: ScreenNavWorkflowSettingNotice,
   setDraft: (next: string) => void,
 ): ScreenNavWorkflowSettingChoiceRow {
+  const options = workflowSettingChoiceOptions(field, draft)
   return {
     kind: "choice",
     key: field.key,
     label: field.label,
     description: field.description,
     notice,
-    options: workflowSettingChoiceOptions(field, draft),
+    options,
+    ...(options.some((option) => option.selected) ? {} : { unknown: draft }),
     onSelect: setDraft,
   }
 }
