@@ -1,22 +1,27 @@
 // 設定のダイアログの「ワークフロー」の面のロジック。
 // 面を開くたびにワークフローの設定を読み直し（`workflowSetting.read`）、並び・選択・コマンドの操作は下書きだけを変える。
-// 保存で、下書きのある欄ごとに1回 `workflowSetting.set` で書き、返った値で描き直す（押した側へ先に倒さない）。
+// 開いたままタブが見える状態に戻ったとき・窓にフォーカスが戻ったときも読み直す（下書きのある欄は下書きのまま）。
+// 保存は直前に読み直し、下書きを始めた時点から値が変わった欄があれば1欄も書かずに知らせる。
+// 食い違いが無ければ、下書きのある欄ごとに1回 `workflowSetting.set` で書き、返った値で描き直す（押した側へ先に倒さない）。
 // 下書きはこのフックの状態なので、面を切り替える・ダイアログを閉じると黙って消える。
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 
+import { useEventListener } from "../../../../hooks/use-event-listener.ts"
 import { rpc } from "../../../../stores/rpc.ts"
 import { useSession } from "../../../../stores/session.ts"
 import {
   UNREACHABLE_MESSAGE,
   canSaveWorkflowDrafts,
+  conflictingWorkflowFields,
   dirtyWorkflowFields,
   failureAfterSave,
   workflowDraftChange,
   workflowFieldWrites,
   workflowSettingSections,
   workflowUnavailableMessage,
+  type FieldValue,
   type FieldWrite,
   type SaveOutcome,
   type ScreenNavWorkflowSettingDraftChange,
@@ -72,6 +77,8 @@ export const WORKFLOW_SETTING_READ_QUERY = rpc.workflowSetting.read.queryOptions
   retry: false,
   // 読む側は開いているあいだだけマウントされるので、開くたびに `tw` を打ち直して `.tw/config.toml` の今を読む。
   staleTime: 0,
+  // フォーカス・可視状態の読み直しは、保存の最中を除くため hook 側で自前で受ける。
+  refetchOnWindowFocus: false,
   // signal を渡すと、閉じて最後の購読が外れた時点で読み込みが中断される。
   queryFn: () => rpc.workflowSetting.read.call(),
 })
@@ -84,8 +91,35 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
   const [textDrafts, setTextDrafts] = useState<ReadonlyMap<string, string>>(new Map())
   const [failure, setFailure] = useState<SetFailure>({ kind: "none" })
   const inFlight = useRef<WorkflowPendingSave>({ kind: "idle" })
+  // 欄の下書きを始めたときの今の値。保存の直前に読み直した値と比べる。
+  const [baselines] = useState(() => new Map<string, FieldValue>())
+  const startDraft = (key: string): void => {
+    if (baselines.has(key)) {
+      return
+    }
+    const data = queryClient.getQueryData(WORKFLOW_SETTING_READ_QUERY.queryKey)
+    const field =
+      data?.kind === "available"
+        ? data.sections.flatMap((section) => section.fields).find((item) => item.key === key)
+        : undefined
+    if (field !== undefined) {
+      baselines.set(key, field.current)
+    }
+  }
   const mutation = useMutation({
     mutationFn: async (writes: readonly FieldWrite[]): Promise<SaveOutcome> => {
+      // 読めないときは比べる相手が無いので、そのまま書く（書けなければ書く側が断る）。
+      const fresh = await queryClient.fetchQuery(WORKFLOW_SETTING_READ_QUERY).catch(() => undefined)
+      if (fresh?.kind === "available") {
+        const fields = conflictingWorkflowFields(
+          fresh.sections.flatMap((section) => section.fields),
+          baselines,
+          writes,
+        )
+        if (fields.length > 0) {
+          return { kind: "conflict", fields }
+        }
+      }
       for (const write of writes) {
         const sent = await dispatchAwaited((client) => client.workflowSetting.set(write))
         if (sent.kind !== "ok") {
@@ -96,11 +130,18 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
           return result
         }
         queryClient.setQueryData(rpc.workflowSetting.read.queryKey(), result.view)
+        baselines.delete(write.key)
       }
       return { kind: "saved" }
     },
     onSuccess: (result, writes) => {
+      if (result.kind === "conflict") {
+        for (const { key, current } of result.fields) {
+          baselines.set(key, current)
+        }
+      }
       if (result.kind === "saved") {
+        baselines.clear()
         setDrafts(new Map())
         setTextDrafts(new Map())
         setFailure({ kind: "none" })
@@ -110,6 +151,18 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
     },
   })
 
+  // 窓にフォーカスが戻ったとき・見える状態に戻ったとき。どちらも保存の最中は読み直さない。
+  const refetchUnlessSaving = (): void => {
+    if (!mutation.isPending) {
+      void queryClient.invalidateQueries({ queryKey: WORKFLOW_SETTING_READ_QUERY.queryKey })
+    }
+  }
+  useEventListener(window, "focus", refetchUnlessSaving)
+  useEventListener(document, "visibilitychange", () => {
+    if (!document.hidden) {
+      refetchUnlessSaving()
+    }
+  })
   if (query.data === undefined) {
     return query.isError
       ? { kind: "unreachable", message: UNREACHABLE_MESSAGE }
@@ -148,9 +201,11 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
     configPath: view.repository.configPath,
     sections: workflowSettingSections(view.sections, drafts, textDrafts, failure, {
       setSteps: (key, next) => {
+        startDraft(key)
         setDrafts((previous) => new Map(previous).set(key, next))
       },
       setText: (key, next) => {
+        startDraft(key)
         setTextDrafts((previous) => new Map(previous).set(key, next))
       },
     }),
@@ -162,6 +217,7 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
     pendingSave: () => inFlight.current,
     draftCount: dirtyFields.length,
     onCancel: () => {
+      baselines.clear()
       setDrafts(new Map())
       setTextDrafts(new Map())
       setFailure({ kind: "none" })

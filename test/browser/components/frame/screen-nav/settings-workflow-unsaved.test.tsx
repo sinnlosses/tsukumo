@@ -8,6 +8,7 @@ import {
   bandButton,
   dialog,
   menuItem,
+  readCalls,
   renderWorkflowFace,
   setCommands,
   stepList,
@@ -159,6 +160,74 @@ describe("設定のダイアログの「ワークフロー」の未保存", () =
     expect(isOpen()).toBe(false)
   })
 
+  describe("別の場所で同じ欄が変わっていた", () => {
+    const ELSEWHERE = ["架空:丙", "架空:甲", "架空:乙"]
+
+    function renderElsewhere(): {
+      readonly sent: ReturnType<typeof renderWorkflowFace>
+      readonly changeElsewhere: () => void
+    } {
+      let remote = ["架空:甲", "架空:乙"]
+      const sent = renderWorkflowFace(
+        () => rpcOutput(stepsView(remote)),
+        (): WorkflowSettingChange => ({ kind: "view", view: stepsView(AFTER) }),
+      )
+      return {
+        sent,
+        changeElsewhere: () => {
+          remote = ELSEWHERE
+        },
+      }
+    }
+
+    it("保存の回は書かず、欄の下に変わった先を添えて知らせ、下書きを残す", async () => {
+      const { sent, changeElsewhere } = renderElsewhere()
+      await stepList()
+      fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+      changeElsewhere()
+
+      fireEvent.click(bandButton("保存"))
+
+      expect(
+        await within(dialog()).findByText(
+          "別の場所で変わった（今は 架空の丙 → 架空の甲 → 架空の乙）",
+        ),
+      ).toBeTruthy()
+      expect(setCommands(sent)).toEqual([])
+      expect(within(dialog()).getByText("未保存の変更 1件")).toBeDefined()
+    })
+
+    it("知らせのあともう一度保存すると、下書きの値で書く", async () => {
+      const { sent, changeElsewhere } = renderElsewhere()
+      await stepList()
+      fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+      changeElsewhere()
+      fireEvent.click(bandButton("保存"))
+      await within(dialog()).findByText(/別の場所で変わった/u)
+
+      fireEvent.click(bandButton("保存"))
+
+      await waitFor(() => {
+        expect(setCommands(sent)).toEqual([
+          { procedure: "workflowSetting.set", key: "steps", value: JSON.stringify(AFTER) },
+        ])
+      })
+    })
+
+    it("食い違いが無ければ、下書きのある欄を1回書く", async () => {
+      const { sent } = renderElsewhere()
+      await stepList()
+      fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+
+      fireEvent.click(bandButton("保存"))
+
+      await waitFor(() => {
+        expect(setCommands(sent)).toHaveLength(1)
+      })
+      expect(within(dialog()).queryByText(/別の場所で変わった/u)).toBeNull()
+    })
+  })
+
   describe("保存の最中", () => {
     function renderSaving(reply: WorkflowSettingChange): {
       readonly sent: ReturnType<typeof renderWorkflowFace>
@@ -216,6 +285,20 @@ describe("設定のダイアログの「ワークフロー」の未保存", () =
         expect(isOpen()).toBe(false)
       })
       expect(setCommands(sent)).toHaveLength(1)
+    })
+
+    it("見える状態に戻ったときも窓にフォーカスが戻ったときも、読み直さない", async () => {
+      const { finish } = renderSaving({ kind: "view", view: stepsView(AFTER, 2) })
+      await stepList()
+      fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+      fireEvent.click(bandButton("保存"))
+      const before = readCalls().length
+
+      fireEvent(document, new Event("visibilitychange", { bubbles: true }))
+      fireEvent.focus(window)
+
+      expect(readCalls()).toHaveLength(before)
+      finish()
     })
 
     it("断られたら移らず、面に残って欄の下に理由が出る", async () => {

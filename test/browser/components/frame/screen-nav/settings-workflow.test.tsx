@@ -1,5 +1,5 @@
 import { fireEvent, waitFor, within } from "@testing-library/react"
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { WorkflowSettingChange } from "../../../../../src/shared/workflow-setting/workflow-setting.ts"
 import { typedElement } from "../../../../typed-element.ts"
@@ -506,6 +506,55 @@ describe("設定のダイアログの「ワークフロー」の面（開き閉�
 
     await waitFor(() => {
       expect(readCalls()).toHaveLength(2)
+    })
+  })
+
+  describe("開いたまま見える状態に戻ったとき", () => {
+    function renderChanging(): { readonly setRemote: (next: readonly string[]) => void } {
+      let remote: readonly string[] = ["架空:甲", "架空:乙"]
+      renderWorkflowFace(() => rpcOutput(stepsView(remote)))
+      return {
+        setRemote: (next) => {
+          remote = next
+        },
+      }
+    }
+
+    it("タブが見える状態に戻ると読み直し、下書きの無い欄は別の場所で書いた値になる", async () => {
+      const { setRemote } = renderChanging()
+      const list = await stepList()
+      expect(stepTexts(list)).toEqual(["1架空の甲甲", "2架空の乙乙"])
+      setRemote(["架空:丙", "架空:甲"])
+
+      fireEvent(document, new Event("visibilitychange", { bubbles: true }))
+
+      await waitFor(() => {
+        expect(stepTexts(list)).toEqual(["1架空の丙丙", "2架空の甲甲"])
+      })
+      expect(readCalls()).toHaveLength(2)
+    })
+
+    it("窓にフォーカスが戻っても読み直す", async () => {
+      const { setRemote } = renderChanging()
+      const list = await stepList()
+      setRemote(["架空:丙"])
+
+      fireEvent.focus(window)
+
+      await waitFor(() => {
+        expect(stepTexts(list)).toEqual(["1架空の丙丙"])
+      })
+    })
+
+    it("タブが隠れるときは読み直さない", async () => {
+      renderChanging()
+      await stepList()
+      const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+
+      fireEvent(document, new Event("visibilitychange", { bubbles: true }))
+
+      expect(readCalls()).toHaveLength(1)
+      hidden.mockRestore()
     })
   })
 })

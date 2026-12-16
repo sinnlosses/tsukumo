@@ -135,13 +135,27 @@ export type ScreenNavWorkflowSettingDraftChange =
 
 export type SetFailure =
   | { readonly kind: "none" }
-  | { readonly kind: "shown"; readonly key: string; readonly message: string }
+  | {
+      readonly kind: "shown"
+      readonly notices: readonly { readonly key: string; readonly message: string }[]
+    }
 
 export type FieldWrite = { readonly key: string; readonly value: string }
+
+/** 並びなら値の並び、選択・コマンドなら文字列。 */
+export type FieldValue = string | readonly string[]
+
+/** 下書きを始めたあとに別の場所で値が変わっていた欄。`current` は読み直した今の値、`shown` はその見せ方。 */
+export type ConflictField = {
+  readonly key: string
+  readonly current: FieldValue
+  readonly shown: string
+}
 
 export type SaveOutcome =
   | { readonly kind: "saved" }
   | { readonly kind: "unsent" }
+  | { readonly kind: "conflict"; readonly fields: readonly ConflictField[] }
   | Extract<WorkflowSettingChange, { kind: "failed" }>
 
 export type StepsDrafts = ReadonlyMap<string, readonly string[]>
@@ -154,6 +168,7 @@ export type DraftSetters = {
 
 export const UNREACHABLE_MESSAGE = "ワークフローの設定を読めなかった（サーバに届かない）。"
 const SEND_FAILED_MESSAGE = "書けなかった（サーバに届かない）。"
+const CONFLICT_MESSAGE = "別の場所で変わった"
 const REORDERED_TEXT = "並びを変えた"
 const SEVERAL_CHANGED_TEXT = "設定を変えた"
 const EMPTY_COMMAND_HINT = "空では保存できない"
@@ -233,14 +248,45 @@ export function canSaveWorkflowDrafts(
   )
 }
 
-/** 断られた欄・届かなかった最初の欄に知らせを付ける。書けたときは知らせを消す。 */
+/**
+ * 書く欄のうち、下書きを始めた時点の値（`baselines`）と読み直した今の値（`fields`）が違う欄。
+ * 比べ方は `isDirty` と同じ（並びは中身、選択とコマンドは文字列の一致）。
+ */
+export function conflictingWorkflowFields(
+  fields: readonly WorkflowSettingField[],
+  baselines: ReadonlyMap<string, FieldValue>,
+  writes: readonly FieldWrite[],
+): readonly ConflictField[] {
+  return writes.flatMap(({ key }): ConflictField[] => {
+    const field = fields.find((candidate) => candidate.key === key)
+    const baseline = baselines.get(key)
+    if (field === undefined || field.kind === "readonly" || baseline === undefined) {
+      return []
+    }
+    if (isDeepEqual(field.current, baseline)) {
+      return []
+    }
+    return [{ key, current: field.current, shown: shownValue(field) }]
+  })
+}
+
+/** 断られた欄・届かなかった最初の欄・別の場所で変わっていた欄に知らせを付ける。書けたときは知らせを消す。 */
 export function failureAfterSave(outcome: SaveOutcome, writes: readonly FieldWrite[]): SetFailure {
   if (outcome.kind === "failed") {
-    return { kind: "shown", key: outcome.key, message: outcome.message }
+    return { kind: "shown", notices: [{ key: outcome.key, message: outcome.message }] }
+  }
+  if (outcome.kind === "conflict") {
+    return {
+      kind: "shown",
+      notices: outcome.fields.map(({ key, shown }) => ({
+        key,
+        message: `${CONFLICT_MESSAGE}（今は ${shown}）`,
+      })),
+    }
   }
   const key = writes[0]?.key
   if (outcome.kind === "unsent" && key !== undefined) {
-    return { kind: "shown", key, message: SEND_FAILED_MESSAGE }
+    return { kind: "shown", notices: [{ key, message: SEND_FAILED_MESSAGE }] }
   }
   return { kind: "none" }
 }
@@ -299,6 +345,21 @@ export function workflowUnavailableMessage(
       return "このリポジトリに .tw/config.toml が無い。"
     case "config-unreadable":
       return `.tw/config.toml を読めない: ${view.detail}`
+  }
+}
+
+function shownValue(
+  field: WorkflowSettingStepsField | WorkflowSettingChoiceField | WorkflowSettingCommandField,
+): string {
+  switch (field.kind) {
+    case "steps":
+      return field.current
+        .map((value) => field.values.find((option) => option.value === value)?.title ?? value)
+        .join(" → ")
+    case "choice":
+      return field.values.find((option) => option.value === field.current)?.label ?? field.current
+    case "command":
+      return field.current
   }
 }
 
@@ -418,9 +479,11 @@ function noticeOf(
   field: WorkflowSettingField,
   failure: SetFailure,
 ): ScreenNavWorkflowSettingNotice {
-  return failure.kind === "shown" && failure.key === field.key
-    ? { kind: "shown", text: failure.message }
-    : { kind: "none" }
+  if (failure.kind === "none") {
+    return { kind: "none" }
+  }
+  const notice = failure.notices.find((candidate) => candidate.key === field.key)
+  return notice === undefined ? { kind: "none" } : { kind: "shown", text: notice.message }
 }
 
 function readonlyRow(field: WorkflowSettingReadonlyField): ScreenNavWorkflowSettingReadonlyRow {

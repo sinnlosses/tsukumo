@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  conflictingWorkflowFields,
   failureAfterSave,
   workflowDraftChange,
   workflowSettingSections,
@@ -246,19 +247,76 @@ describe("workflowSettingSections の使う条件", () => {
   })
 })
 
+describe("conflictingWorkflowFields", () => {
+  const writes = [
+    { key: steps.key, value: "[]" },
+    { key: choice.key, value: "甲" },
+  ]
+
+  it("書く欄で、下書きを始めた時点と読み直した今の値が違う欄だけを返す", () => {
+    const baselines = new Map<string, string | readonly string[]>([
+      [steps.key, ["乙", "甲", "丙"]],
+      [choice.key, choice.current],
+    ])
+    expect(conflictingWorkflowFields([steps, choice], baselines, writes)).toEqual([
+      {
+        key: steps.key,
+        current: ["甲", "乙", "丙"],
+        shown: "甲のフェーズ → 乙のフェーズ → 丙のフェーズ",
+      },
+    ])
+  })
+
+  it("基準の無い欄と書かない欄は見ない", () => {
+    const baselines = new Map<string, string | readonly string[]>([[steps.key, ["丙"]]])
+    expect(
+      conflictingWorkflowFields([steps, choice], baselines, [{ key: choice.key, value: "甲" }]),
+    ).toEqual([])
+  })
+
+  it("同じなら空", () => {
+    const baselines = new Map<string, string | readonly string[]>([[steps.key, steps.current]])
+    expect(conflictingWorkflowFields([steps], baselines, writes)).toEqual([])
+  })
+})
+
 describe("failureAfterSave", () => {
   const writes = [{ key: "架空の並び", value: "[]" }]
 
   it("断られたら、断られた欄に理由を付ける", () => {
     expect(
       failureAfterSave({ kind: "failed", key: "架空の選択", message: "架空の理由" }, writes),
-    ).toEqual({ kind: "shown", key: "架空の選択", message: "架空の理由" })
+    ).toEqual({
+      kind: "shown",
+      notices: [{ key: "架空の選択", message: "架空の理由" }],
+    })
   })
 
   it("届かなかったら、最初に書く欄に届かなかった知らせを付ける", () => {
     expect(failureAfterSave({ kind: "unsent" }, writes)).toMatchObject({
       kind: "shown",
-      key: "架空の並び",
+      notices: [{ key: "架空の並び" }],
+    })
+  })
+
+  it("別の場所で変わっていたら、変わった欄ごとに今の値を添えた知らせを付ける", () => {
+    expect(
+      failureAfterSave(
+        {
+          kind: "conflict",
+          fields: [
+            { key: "架空の並び", current: ["乙"], shown: "乙のフェーズ" },
+            { key: "架空のコマンド", current: "新", shown: "新" },
+          ],
+        },
+        writes,
+      ),
+    ).toEqual({
+      kind: "shown",
+      notices: [
+        { key: "架空の並び", message: "別の場所で変わった（今は 乙のフェーズ）" },
+        { key: "架空のコマンド", message: "別の場所で変わった（今は 新）" },
+      ],
     })
   })
 
