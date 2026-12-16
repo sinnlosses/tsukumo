@@ -74,7 +74,7 @@ test.describe("進み具合のプログレスバー", () => {
     const stripBefore = await boxOf(strip)
     const flowTopBefore = (await boxOf(flowHead)).top
 
-    await strip.getByRole("button", { name: /^手順 \d+件$/ }).click()
+    await strip.getByRole("button", { name: "手順", exact: true }).click()
 
     // 面を描く場所は Astryx の層が決めるので、帯の中ではなくページから引く。位置は開いて測ってから決まるので、そろうまで待つ。
     const list = room.page.getByRole("region", { name: "依頼の手順" })
@@ -245,7 +245,7 @@ test.describe("進み具合のプログレスバー", () => {
 
     await room.waitForEvent("background-tasks-changed", 2)
     await expect(trigger.locator("[data-mark]").nth(1)).toHaveAttribute("data-mark", "square")
-    const toggle = strip.getByRole("button", { name: /^手順 \d+件$/ })
+    const toggle = strip.getByRole("button", { name: "手順", exact: true })
     await toggle.click()
     const list = room.page.getByRole("region", { name: "依頼の手順" })
     const openLane = list.getByRole("region", { name: "T-a の図" })

@@ -38,7 +38,7 @@ function strip(): HTMLElement {
 }
 
 describe("WorkStrip", () => {
-  it("「手順 n」を押すとフェーズごとに区切った一覧が帯の下に開き、もう一度押すと閉じる", () => {
+  it("「手順」を押すとフェーズごとに区切った一覧が帯の下に開き、もう一度押すと閉じる", () => {
     putSession(
       stateAfter([
         REQUEST,
@@ -50,7 +50,7 @@ describe("WorkStrip", () => {
       ]),
     )
     render(<WorkStrip stepsOpener="popover" />)
-    const toggle = screen.getByRole("button", { name: /^手順 \d+件$/ })
+    const toggle = screen.getByRole("button", { name: "手順" })
 
     act(() => {
       fireEvent.click(toggle)
@@ -79,6 +79,7 @@ describe("WorkStrip", () => {
     )
     expect(sentence?.textContent).toContain("toolu_1")
     expect(sentence?.textContent).not.toContain("走らせています")
+    expect(sentence?.querySelector("[role='img'][aria-label='実行']")).not.toBeNull()
     expect(sentence?.textContent).toContain("5秒")
     expect(strip().querySelector("[class*='work-strip-rule']")).not.toBeNull()
 
@@ -228,10 +229,10 @@ describe("WorkStrip（フェーズが多いとき）", () => {
     expect(strip().textContent).not.toContain("3/3")
   })
 
-  it("1行に経過と手順の件数を出し、開いた一覧には経過を重ねて出さない", () => {
+  it("1行に経過と、件数の無い「手順」の口を出し、開いた一覧には経過を重ねて出さない", () => {
     renderAt(0, 3)
 
-    expect(screen.getByRole("button", { name: /^手順 \d+件$/ })).not.toBeNull()
+    expect(screen.getByRole("button", { name: "手順" })).not.toBeNull()
     expect(strip().textContent).toMatch(/経過 \d/)
 
     act(() => {
@@ -327,7 +328,7 @@ describe("WorkStrip（下線の区間）", () => {
 
   it("「手順」を押すと全体の詳細が開き、外を押す・Esc・もう一度押すで閉じ、Esc では「手順」へフォーカスが戻る", () => {
     renderProgressed()
-    const toggle = screen.getByRole("button", { name: /^手順 \d+件$/ })
+    const toggle = screen.getByRole("button", { name: "手順" })
 
     click(toggle)
     const insideList = screen.getByRole("region", { name: "依頼の手順" })
@@ -577,9 +578,9 @@ describe("WorkStrip（狭い画面の板）", () => {
     render(<WorkStrip stepsOpener="sheet" />)
   }
 
-  it("「手順 n」を押すと下から上がる板に依頼の手順の一覧が開き、Esc で閉じて口へフォーカスを戻す", () => {
+  it("「手順」を押すと下から上がる板に依頼の手順の一覧が開き、Esc で閉じて口へフォーカスを戻す", () => {
     renderSheet()
-    const toggle = screen.getByRole("button", { name: /^手順 \d+件$/ })
+    const toggle = screen.getByRole("button", { name: "手順" })
 
     toggle.focus()
     fireEvent.click(toggle)

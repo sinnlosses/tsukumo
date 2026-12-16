@@ -60,7 +60,7 @@ function openSteps(events: readonly SessionEvent[]): HTMLElement {
   putSession(stateAfter([requestEvent(), workPlan, ...events]))
   render(<WorkStrip stepsOpener="popover" />)
   act(() => {
-    fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
+    fireEvent.click(screen.getByRole("button", { name: "手順" }))
   })
   return screen.getByRole("region", { name: "依頼の手順" })
 }
@@ -130,7 +130,7 @@ describe("WorkStrip のワークフローの図の範囲の箱", () => {
     putSession(stateAfter([requestEvent(), spanPlan, tasksChanged, progressOf([implementer])]))
     render(<WorkStrip stepsOpener="popover" />)
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
+      fireEvent.click(screen.getByRole("button", { name: "手順" }))
     })
 
     const box = screen.getByRole("button", { name: "架空の実装役、implementer、動いている" })
@@ -143,7 +143,7 @@ describe("WorkStrip のワークフローの図の範囲の箱", () => {
     putSession(stateAfter([requestEvent(), spanPlan, tasksChanged, progressOf([implementer])]))
     render(<WorkStrip stepsOpener="popover" />)
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
+      fireEvent.click(screen.getByRole("button", { name: "手順" }))
     })
 
     const list = screen.getByRole("region", { name: "依頼の手順" })

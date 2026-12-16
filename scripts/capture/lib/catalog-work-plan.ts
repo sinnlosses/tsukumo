@@ -5,7 +5,7 @@ import { SCENE_END_SETTLE, type CatalogEntry } from "./catalog-type.ts"
 
 export const WORK_PLAN_ENTRIES: readonly CatalogEntry[] = [
   // いまの作業の3状態（`docs/architecture/testing.md`「手で確かめること」）。
-  // 会話の画面の進み具合のバーに出る。一覧を開く口は狭い画面の頭の「手順 n」だけ。
+  // 会話の画面の進み具合のバーに出る。一覧を開く口は狭い画面の頭の「手順」だけ。
   {
     name: "current-work-running",
     // 自分の `request` を持つ場面（`fixture/fake-session/`）なので、名指しで

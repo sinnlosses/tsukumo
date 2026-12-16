@@ -155,7 +155,7 @@ function segmentStates(strip: HTMLElement): readonly (string | null)[] {
 
 function openSteps(): HTMLElement {
   act(() => {
-    fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
+    fireEvent.click(screen.getByRole("button", { name: "手順" }))
   })
   return screen.getByRole("region", { name: "依頼の手順" })
 }
@@ -226,7 +226,7 @@ describe("WorkStrip のレーン", () => {
     putSession(stateAfter(BOTH_RUNNING))
     render(<WorkStrip stepsOpener="sheet" />)
 
-    const toggle = screen.getByRole("button", { name: "手順 0件" })
+    const toggle = screen.getByRole("button", { name: "手順" })
     expect(toggle.textContent).toBe("")
     act(() => {
       fireEvent.click(toggle)

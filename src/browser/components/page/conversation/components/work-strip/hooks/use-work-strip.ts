@@ -111,7 +111,7 @@ export function useWorkStrip(): WorkStripModel {
   const pickLane = useLanePick((state) => state.pickLane)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
   const now = useNowWhile(source.kind === "shown" && source.counting)
-  // 狭い画面は帯の幅が足りず、経過と「手順 n」を押し出すので出さない。
+  // 狭い画面は帯の幅が足りず、経過と「手順」を押し出すので出さない。
   const readingLabel = useReadingSection((state) =>
     state.outlineCollapsed && source.kind === "shown" && !source.phoneWidth
       ? readingLabelOf(readingSectionOf(state))

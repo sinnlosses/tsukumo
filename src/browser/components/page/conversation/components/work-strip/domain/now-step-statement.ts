@@ -26,12 +26,28 @@ const NOW_STEP_VERBS: Readonly<Record<string, string>> = {
   WebSearch: "調べています",
 }
 
+/** 道具の手順の種類。文には出さず、対象の前の印で言う。 */
+export type NowStepToolKind = "write" | "read" | "run"
+
+const NOW_STEP_TOOL_KINDS: Readonly<Record<string, NowStepToolKind>> = {
+  Edit: "write",
+  MultiEdit: "write",
+  NotebookEdit: "write",
+  Write: "write",
+  Read: "read",
+  Grep: "read",
+  Glob: "read",
+  Bash: "run",
+}
+
 export type NowStepStatement =
   | { readonly kind: "asking" }
   | {
       readonly kind: "doing"
       /** 道具の手順なら道具の名前（文に出さず、手順の替わり目を見分ける）。道具でなければ空。 */
       readonly tool: string
+      /** 対象の前に付ける種類。表に無い道具と、対象が引けず動詞で言う文は持たない。 */
+      readonly toolKind?: NowStepToolKind
       readonly target: string
       /** 対象のあとのつなぎ（「を」「に」）。対象が無ければ空。 */
       readonly particle: string
@@ -171,10 +187,12 @@ function toolStatement(tool: {
   }
   const known = NOW_STEP_VERBS[name]
   const target = known === undefined ? name : summarizeToolInput(name, input)
+  const toolKind = NOW_STEP_TOOL_KINDS[name]
   return {
     ...PLAIN,
     kind: "doing",
     tool: name,
+    ...(toolKind === undefined || target === "" ? {} : { toolKind }),
     target,
     verb: target === "" ? (known ?? "") : "",
     mono: target !== "",

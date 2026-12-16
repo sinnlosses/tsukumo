@@ -582,11 +582,11 @@
                                     "data-elevation": "none",
                                     "data-astryx-pressable": "",
                                     "aria-expanded": "false",
-                                    "aria-label": "手順 3件",
+                                    "aria-label": "手順",
                                     "type": "button"
                                   },
                                   "children": [
-                                    "手順 3件",
+                                    "手順",
                                     {
                                       "tag": "span",
                                       "attributes": {

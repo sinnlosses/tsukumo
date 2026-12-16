@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUp,
+  BookOpen,
   Briefcase,
   Check,
   ChevronLeft,
@@ -34,6 +35,7 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Terminal,
   Trash2,
   Trophy,
   Upload,
@@ -66,6 +68,16 @@ export function SwitchIcon(): ReactElement {
 /** 名乗りを変える（鉛筆）。 */
 export function PencilIcon(): ReactElement {
   return <Icon icon={Pencil} {...ICON_ATTRIBUTES} />
+}
+
+/** 読み取る（本）。 */
+export function ReadIcon(): ReactElement {
+  return <Icon icon={BookOpen} {...ICON_ATTRIBUTES} />
+}
+
+/** 実行する（端末のプロンプト）。 */
+export function RunIcon(): ReactElement {
+  return <Icon icon={Terminal} {...ICON_ATTRIBUTES} />
 }
 
 /** 取り直す（円を巡る矢印）。 */

@@ -304,7 +304,7 @@ describe("MainView（狭い画面の境をまたいだときの手順）", () =>
       { kind: "running", startedAt: 0 },
     )
     act(() => {
-      fireEvent.click(screen.getByRole("button", { name: /^手順 \d+件$/ }))
+      fireEvent.click(screen.getByRole("button", { name: "手順" }))
     })
     expect(screen.queryByRole("region", { name: "依頼の手順" })).not.toBeNull()
 
@@ -316,8 +316,6 @@ describe("MainView（狭い画面の境をまたいだときの手順）", () =>
     })
 
     expect(screen.queryByRole("region", { name: "依頼の手順" })).toBeNull()
-    expect(screen.getByRole("button", { name: /^手順 \d+件$/ }).getAttribute("aria-expanded")).toBe(
-      "false",
-    )
+    expect(screen.getByRole("button", { name: "手順" }).getAttribute("aria-expanded")).toBe("false")
   })
 })

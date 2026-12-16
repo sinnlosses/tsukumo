@@ -80,6 +80,29 @@ describe("nowStepStatementOf", () => {
     })
   })
 
+  it.each([
+    ["Edit", { file_path: "/a.ts" }, "write"],
+    ["MultiEdit", { file_path: "/a.ts" }, "write"],
+    ["NotebookEdit", { file_path: "/a.ipynb" }, "write"],
+    ["Write", { file_path: "/a.ts" }, "write"],
+    ["Read", { file_path: "/a/b.ts" }, "read"],
+    ["Grep", { pattern: "架空" }, "read"],
+    ["Glob", { pattern: "*.ts" }, "read"],
+    ["Bash", { command: "pnpm run test" }, "run"],
+  ])("走っている %s の対象には種類 %s の印を付ける", (name, input, toolKind) => {
+    const statement = doing(nowStepStatementOf(sourceOf({}, [runningStep(name, input)])))
+    expect(statement).toMatchObject({ toolKind })
+  })
+
+  it.each([
+    ["表に無い道具", "WebFetch", { url: "https://example.test" }],
+    ["MCP の道具", "mcp__架空__道具", { a: "b" }],
+    ["対象が引けず動詞で言う文", "Read", {}],
+  ])("%s には種類の印を付けない", (_label, name, input) => {
+    const statement = doing(nowStepStatementOf(sourceOf({}, [runningStep(name, input)])))
+    expect(statement).not.toHaveProperty("toolKind")
+  })
+
   it("対象が引けない道具の手順は動詞だけで言う", () => {
     const statement = doing(nowStepStatementOf(sourceOf({}, [runningStep("Read", {})])))
     expect(statement).toMatchObject({ target: "", particle: "", verb: "読んでいます" })

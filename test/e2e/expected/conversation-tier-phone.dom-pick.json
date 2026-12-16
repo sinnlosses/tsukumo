@@ -4,7 +4,7 @@
       { "tag": "section", "attributes": { "aria-label": "進み具合", "data-steps-opener": "sheet" }, "children": [
         { "tag": "span", "children": ["受け入れて架空の置き場を張り替える"] },
         "5/5",
-        { "tag": "button", "attributes": { "aria-label": "手順 1件" } }
+        { "tag": "button", "attributes": { "aria-label": "手順" } }
       ] },
       { "tag": "button", "attributes": { "aria-label": "やり取りとタスクを開く", "aria-expanded": "false" } }
     ] }

@@ -12,12 +12,24 @@ import type { CurrentWork } from "../../../../../features/current-work/use-curre
 import { Badge } from "../../../../ui/badge/badge.tsx"
 import { BottomSheet } from "../../../../ui/bottom-sheet/bottom-sheet.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
-import { CheckIcon, ChevronRightIcon, CloseIcon } from "../../../../ui/icon/icon.tsx"
+import {
+  CheckIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  PencilIcon,
+  ReadIcon,
+  RunIcon,
+} from "../../../../ui/icon/icon.tsx"
 import { Popover } from "../../../../ui/popover/popover.tsx"
 import { StatusDot } from "../../../../ui/status-dot/status-dot.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import type { WorkStripResult } from "../../domain/turn-result-mark.ts"
-import { nowStepKeyOf, targetPartsOf, type Doing } from "./domain/now-step-statement.ts"
+import {
+  nowStepKeyOf,
+  targetPartsOf,
+  type Doing,
+  type NowStepToolKind,
+} from "./domain/now-step-statement.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import type { WorkStripNow } from "./hooks/use-work-strip-now.ts"
 import type { WorkStripPhaseDetail } from "./hooks/use-work-strip-phase-detail.ts"
@@ -40,6 +52,9 @@ const PHASE_DETAIL_LABEL = "フェーズの詳細"
 
 /** 「手順」の口の赤い点の読み上げの名前。 */
 const FAILED_AGENT_LABEL = "失敗したエージェントがある"
+
+/** 「手順」の口の字。 */
+const STEPS_TOGGLE_LABEL = "手順"
 
 /**
  * 「手順」の口の開き先。広い画面は帯の下に重なる面（`popover`）、狭い画面は下から上がる板と「いまの作業」の一覧（`sheet`）。
@@ -228,6 +243,35 @@ function NowStatement(props: {
   )
 }
 
+function ToolKindMark(props: { readonly kind: NowStepToolKind }): ReactElement {
+  switch (props.kind) {
+    case "write":
+      return <ToolKindFrame label="書き換え" icon={<PencilIcon />} />
+    case "read":
+      return <ToolKindFrame label="読み取り" icon={<ReadIcon />} />
+    case "run":
+      return <ToolKindFrame label="実行" icon={<RunIcon />} />
+    default:
+      return props.kind satisfies never
+  }
+}
+
+function ToolKindFrame(props: {
+  readonly label: string
+  readonly icon: ReactElement
+}): ReactElement {
+  return (
+    <span
+      className={styles["work-strip-now-kind"]}
+      role="img"
+      aria-label={props.label}
+      title={props.label}
+    >
+      {props.icon}
+    </span>
+  )
+}
+
 function NowSentence(props: {
   readonly statement: Doing
   readonly motion: "still" | "entering" | "leaving"
@@ -243,6 +287,7 @@ function NowSentence(props: {
       title={statement.retryDetail === "" ? undefined : statement.retryDetail}
       onAnimationEnd={props.onAnimationEnd}
     >
+      {statement.toolKind !== undefined && <ToolKindMark kind={statement.toolKind} />}
       {statement.target !== "" && (
         <span
           className={clsx(
@@ -488,7 +533,7 @@ function StepsToggle(props: {
       pressed="none"
       disabled={false}
       {...(props.steps.hasFailedAgent || iconOnly
-        ? { ariaLabel: `${props.steps.toggleLabel}${failed}` }
+        ? { ariaLabel: `${STEPS_TOGGLE_LABEL}${failed}` }
         : {})}
       disclosure={{
         kind: "popover",
@@ -501,7 +546,7 @@ function StepsToggle(props: {
       onClick={props.onToggle}
     >
       {props.steps.hasFailedAgent && <StatusDot tone="ng" label={FAILED_AGENT_LABEL} />}
-      {!iconOnly && props.steps.toggleLabel}
+      {!iconOnly && STEPS_TOGGLE_LABEL}
       <span
         aria-hidden="true"
         className={styles["work-strip-toggle-mark"]}

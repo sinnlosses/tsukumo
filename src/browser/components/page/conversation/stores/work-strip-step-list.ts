@@ -1,4 +1,4 @@
-// 進み具合のプログレスバーの「手順 n」で開く依頼の手順の一覧が、どのやり取りで開いているか。
+// 進み具合のプログレスバーの「手順」で開く依頼の手順の一覧が、どのやり取りで開いているか。
 // 帯の外（失敗の表示）からも、失敗した手順を指して開けるよう、store に持つ。
 
 import { isDeepEqual } from "remeda"
@@ -30,7 +30,7 @@ export function unfoldedColumnsOf(
 }
 
 /**
- * 開いた一覧をどこへ連れていくか。`top` は「手順 n」の口で開いたときで、どこへも転がさない。
+ * 開いた一覧をどこへ連れていくか。`top` は「手順」の口で開いたときで、どこへも転がさない。
  * `failure` は最初の失敗の行。`signal` は連れていく合図で、同じ行を続けて指しても変わる。
  */
 export type StepsLanding =
@@ -72,7 +72,7 @@ type WorkStripStepsState = {
   readonly opened: WorkStripStepsOpened
   /** 行やフェーズを指して開いた回数。合図を押すたびに変えるために数える。 */
   readonly landingCount: number
-  /** 「手順 n」の口。そのやり取りで開いていれば閉じ、そうでなければ開く。 */
+  /** 「手順」の口。そのやり取りで開いていれば閉じ、そうでなければ開く。 */
   readonly toggle: (exchange: number) => void
   /** 先頭を指して開く（開いていても閉じない）。 */
   readonly openAtTop: (exchange: number) => void

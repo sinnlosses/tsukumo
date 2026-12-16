@@ -143,8 +143,6 @@ export type WorkStripSteps = {
   readonly phaseTimes: PhaseTimesView
   /** 実行中の手順と依頼の手順の間に出す「バックグラウンドタスク」の区画。 */
   readonly backgroundList: CurrentWorkBackgroundList
-  /** 「手順」の口の字（「手順 12件」）。 */
-  readonly toggleLabel: string
   /** 失敗したエージェントがいるか（閉じていても言う）。 */
   readonly hasFailedAgent: boolean
   /** 1行目の右端に出す依頼全体の経過（作業中は「経過 …」、閉じたあとは「所要 …」）。 */
@@ -251,7 +249,6 @@ function sharedStepsOf(
 ): Omit<WorkStripSteps, "diagrams" | "phaseCountLabel" | "card" | "rest" | "backgroundList"> {
   return {
     list: input.list,
-    toggleLabel: `手順 ${String(input.steps.length)}件`,
     hasFailedAgent: input.workflowRuns.some((run) =>
       run.agents.some((agent) => workflowBoxStateOf(agent, run.ended) === "failed"),
     ),
