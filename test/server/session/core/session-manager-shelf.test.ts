@@ -7,9 +7,10 @@ import {
 import {
   createPromptImageShelf,
   type PromptImageShelf,
-  recordedPromptImages,
   type ShelvedPromptImage,
 } from "../../../../src/server/session-driver/core/prompt-image-shelf.ts"
+import { promptOpeningEvent } from "../../../../src/server/session-driver/core/prompt-opening-event.ts"
+import type { OutgoingPrompt } from "../../../../src/server/session-driver/core/session-driver.ts"
 import type { ServerFrame } from "../../../../src/shared/frame.ts"
 import type { PromptImage } from "../../../../src/shared/session-driver/prompt-image.ts"
 import type { RestoredEvent, SessionEvent } from "../../../../src/shared/session/session-event.ts"
@@ -44,9 +45,9 @@ describe("依頼に添えた画像の格納先", () => {
         stub.attach(onEvent)
         return Promise.resolve({
           ...stub.driver,
-          prompt: (text: string, images: readonly ShelvedPromptImage[]) => {
-            prompted.push([...images])
-            onEvent(requestEvent(text, recordedPromptImages(images)))
+          prompt: (sent: OutgoingPrompt) => {
+            prompted.push([...sent.images])
+            onEvent(promptOpeningEvent("request", sent))
             onEvent({ kind: "turn-finished", outcome: { kind: "completed" } })
           },
         })

@@ -35,7 +35,7 @@ const WORD = /[A-Za-z0-9_]+(?:[-.][A-Za-z0-9_]+)*/g
 const URL_PART_NEIGHBOR = /[/:#?=]/
 
 export function requestChips(text: string, tasks?: TaskSummaryResult): RequestChips {
-  let lines = turnRequestLines({ text, images: [] })
+  let lines = turnRequestLines({ text, images: [], documents: [] })
 
   let command: string | undefined
   const first = lines[0]

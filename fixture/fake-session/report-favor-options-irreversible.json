@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の古いデータの整理を進めたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

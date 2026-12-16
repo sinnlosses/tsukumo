@@ -193,7 +193,10 @@ export function reportScene(topic: ComparisonTopic, components: readonly unknown
   return {
     name: topic.id,
     steps: [
-      { afterMs: 0, event: { kind: "request", text: topic.request, images: [] } },
+      {
+        afterMs: 0,
+        event: { kind: "request", text: topic.request, images: [], documents: [] },
+      },
       { afterMs: 1500, event: { kind: "report", toolUseId, components } },
       {
         afterMs: 1550,

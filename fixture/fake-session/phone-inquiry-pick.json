@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の置き場を張り替えたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -15,8 +15,8 @@ import { clsx } from "clsx"
 import { Search, X } from "lucide-react"
 import { useState, type ReactElement } from "react"
 
+import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../shared/session-driver/prompt-attachment.ts"
 import {
-  MAX_PROMPT_IMAGES,
   type PromptImage,
   promptImagePath,
   type RecordedPromptImage,
@@ -104,7 +104,7 @@ export function PromptImageChips(props: PromptImageChipsProps): ReactElement | u
         weight="normal"
         className={styles["prompt-image-count"]}
       >
-        {`${props.images.length} / ${MAX_PROMPT_IMAGES} 枚`}
+        {`${props.images.length} / ${MAX_PROMPT_ATTACHMENTS} 枚`}
       </Text>
       {zoomedImage !== undefined && (
         <ImageZoom

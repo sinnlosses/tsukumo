@@ -47,7 +47,8 @@
       "event": {
         "kind": "request",
         "text": "待ちの一言を書かないターンを見るために頼む（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

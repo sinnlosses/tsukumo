@@ -6,6 +6,10 @@ import type { UUID } from "node:crypto"
 import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk"
 
 import {
+  type PromptDocument,
+  promptPdfBase64,
+} from "../../../../shared/session-driver/prompt-document.ts"
+import {
   parsePromptImage,
   type PromptImage,
 } from "../../../../shared/session-driver/prompt-image.ts"
@@ -13,11 +17,12 @@ import type { PromptDelayWatch } from "../../core/prompt-delay.ts"
 
 /**
  * 送る依頼1件。
- * 駆動が持つ原寸の画像はここまでで、`stream()` が渡したあとは持たない（拡大表示のために残すのは棚の側）。
+ * 駆動が持つ原寸の画像と文書の中身はここまでで、`stream()` が渡したあとは持たない（拡大表示のために残すのは棚の側）。
  */
 export type Prompt = {
   readonly text: string
-  readonly images: readonly PromptContentBlock[]
+  /** 添付（画像と文書）の内容ブロック。並びは {@link attachmentBlocks} が決める。 */
+  readonly attachments: readonly PromptContentBlock[]
   /** 流す user メッセージの `uuid`。transcript の行の `uuid` にそのまま入り、入力の記録の鍵になる。 */
   readonly uuid: UUID
 }
@@ -32,8 +37,8 @@ export type PromptContentBlock = Extract<
  * ストリーミング入力。
  * `query` には「まだ終わらない」非同期イテレータを渡し、依頼が届くたびに user メッセージを1つ流す。
  *
- * 画像を添えられるのはストリーミング入力だけ（単発入力は受け付けない）。
- * 添えたときは `content` を配列にし、画像のブロックを先に、文面を後ろに置く。
+ * 添付（画像と文書）を添えられるのはストリーミング入力だけ（単発入力は受け付けない）。
+ * 添えたときは `content` を配列にし、添付のブロックを先に、文面を後ろに置く。
  */
 export function createPromptStream(
   delayWatch: PromptDelayWatch,
@@ -89,12 +94,20 @@ export function createPromptStream(
   }
 }
 
+/** 依頼に添えた画像と文書を、モデルへ渡す内容ブロックの並び（画像が先、文書が後ろ）にする。 */
+export function attachmentBlocks(prompt: {
+  readonly images: readonly PromptImage[]
+  readonly documents: readonly PromptDocument[]
+}): readonly PromptContentBlock[] {
+  return [...prompt.images.flatMap(toImageBlocks), ...prompt.documents.map(toDocumentBlock)]
+}
+
 /**
  * 依頼に添えられた画像1枚を、モデルへ渡す内容ブロックにする。
  * 渡せない形・大きすぎるものは空（その1枚を諦めて依頼そのものは送る）。
  * 形は境界（契約の zod）で見てあるので、ここは同じ関数でほどくだけ。
  */
-export function toImageBlocks(image: PromptImage): readonly PromptContentBlock[] {
+function toImageBlocks(image: PromptImage): readonly PromptContentBlock[] {
   const source = parsePromptImage(image.full)
   return source === undefined
     ? []
@@ -106,9 +119,31 @@ export function toImageBlocks(image: PromptImage): readonly PromptContentBlock[]
       ]
 }
 
-/** 依頼1件の `content`。画像が無ければ文字列のまま。 */
+/**
+ * 文書1件の `document` ブロック。名前は `title` に入れ、引用（`citations`）は付けない。
+ * PDF は base64 のまま、テキストは文字列のまま渡す（API の `Base64PDFSource`・`PlainTextSource`）。
+ */
+function toDocumentBlock(document: PromptDocument): PromptContentBlock {
+  return document.format === "pdf"
+    ? {
+        type: "document",
+        source: {
+          type: "base64",
+          media_type: "application/pdf",
+          data: promptPdfBase64(document.data),
+        },
+        title: document.name,
+      }
+    : {
+        type: "document",
+        source: { type: "text", media_type: "text/plain", data: document.text },
+        title: document.name,
+      }
+}
+
+/** 依頼1件の `content`。添付が無ければ文字列のまま。 */
 function promptContent(prompt: Prompt): SDKUserMessage["message"]["content"] {
-  return prompt.images.length === 0
+  return prompt.attachments.length === 0
     ? prompt.text
-    : [...prompt.images, { type: "text", text: prompt.text }]
+    : [...prompt.attachments, { type: "text", text: prompt.text }]
 }

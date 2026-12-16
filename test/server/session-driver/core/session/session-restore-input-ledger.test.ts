@@ -79,7 +79,7 @@ describe("toRestoredEvents（入力の記録のあるセッション）", () => 
 
     expect(
       eventsOf([sent("架空の依頼", FIRST), sent(asidePromptText("架空の問い"), SECOND)], ledger)[2],
-    ).toEqual({ kind: "aside", text: "架空の問い", images: [] })
+    ).toEqual({ kind: "aside", text: "架空の問い", images: [], documents: [] })
   })
 
   it("指した所つきの補足メッセージは、字を包みから・鍵を記録から読んで戻る（部品だけ・節つき・行つき）", () => {
@@ -109,7 +109,7 @@ describe("toRestoredEvents（入力の記録のあるセッション）", () => 
       ])
       expect(
         eventsOf([sent(asidePromptText("架空の問い", target.label), FIRST)], ledger)[0],
-      ).toEqual({ kind: "aside", text: "架空の問い", images: [], target })
+      ).toEqual({ kind: "aside", text: "架空の問い", images: [], documents: [], target })
     }
   })
 
@@ -118,7 +118,7 @@ describe("toRestoredEvents（入力の記録のあるセッション）", () => 
 
     expect(
       eventsOf([sent(asidePromptText("架空の問い", { component: "架空の表" }), FIRST)], ledger)[0],
-    ).toEqual({ kind: "aside", text: "架空の問い", images: [] })
+    ).toEqual({ kind: "aside", text: "架空の問い", images: [], documents: [] })
   })
 
   it("記録にあるターンの終わり方（中断・失敗）で閉じ、引けないターンは完了で閉じる", () => {

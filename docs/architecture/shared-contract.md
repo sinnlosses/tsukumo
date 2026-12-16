@@ -42,6 +42,9 @@
 **`request` は文面だけでなく、添えた画像のコピー（`images: string[]`）も運ぶ**（`docs/requirements.md`
 4.10）。**原寸は載らない** — 原寸はモデルへ渡ったあとサーバのメモリの格納先（`prompt-image-shelf.ts`）に
 直近ぶんだけ残る。コピーを作るのはブラウザ側で、**サーバは画像を加工しない**。
+**添えた文書（PDF・テキスト）は名前・種類・大きさの札（`documents`）だけを運ぶ。** 形は
+`src/shared/session-driver/prompt-document.ts` の `RecordedPromptDocument`。**中身は載らず、格納先も通らない** —
+中身はモデルへ渡ったあと claude の transcript にだけ残り、復元はそこから札を作り直す（`docs/requirements.md` 4.10）。
 
 **`character-changed` は、いま出しているパックの姿と一緒に全パックぶんの一覧（`packs`）を運ぶ。**
 **一覧だけの別のイベントにはしない**（契機が重なり、分けると片方を出し忘れたときに一覧と姿がずれる）。
@@ -155,6 +158,10 @@
 - `images` は**原寸とコピーの対**（`PromptImage`。`src/shared/session-driver/prompt-image.ts` が正典）。値そのものは
   `docs/requirements.md` 4.10 が正典。**1枚も無いのが普通**なので、field ごと省いた形も受け取って空に
   畳む。WebSocket の `maxPayload` は原寸が上限まで全部通る大きさにしてある
+- `documents` は PDF とテキストの文書（`PromptDocument`。`src/shared/session-driver/prompt-document.ts` が正典）。
+  受け付けるのは API の `document` ブロックの `Base64PDFSource`・`PlainTextSource` に載る形だけで、上限と
+  件数（画像と合わせて `MAX_PROMPT_ATTACHMENTS`）は `docs/requirements.md` 4.10 が正典。`images` と同じく
+  field ごと省いた形も受け取って空に畳む
 - `PermissionMode` と `ModelAlias` の値の一覧は **`shared`（`src/shared/session/run-setting-value.ts`）に1つだけ
   置く**。SDK の型との一致は `core` 側のテストで守る
 

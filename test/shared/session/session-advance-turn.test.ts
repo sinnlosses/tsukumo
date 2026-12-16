@@ -120,7 +120,7 @@ describe("applySessionEvent", () => {
     )
     const aside = applySessionEvent(
       finished,
-      { kind: "aside", text: "架空の問い", images: [] },
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
       500,
     )
 
@@ -134,6 +134,7 @@ describe("applySessionEvent", () => {
       kind: "aside",
       text: "架空の問い",
       images: [],
+      documents: [],
       time: { kind: "stamped", at: 500 },
     })
 

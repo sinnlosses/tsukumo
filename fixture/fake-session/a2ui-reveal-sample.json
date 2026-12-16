@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "候補を比べて、注意点と一緒に書き上げの演出で見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

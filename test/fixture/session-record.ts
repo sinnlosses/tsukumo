@@ -25,6 +25,7 @@ export function requestRecord(
     turnId: 0,
     text: "架空の依頼",
     images: [],
+    documents: [],
     time: STAMPED,
     ...overrides,
   }
@@ -66,6 +67,7 @@ export function asideRecord(
     kind: "aside",
     text: "架空の補足メッセージ",
     images: [],
+    documents: [],
     time: STAMPED,
     ...overrides,
   }

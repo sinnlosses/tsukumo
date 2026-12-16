@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "長い本文のあとに許可を求めたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

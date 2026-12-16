@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "立ち絵のエフェクトを直したい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

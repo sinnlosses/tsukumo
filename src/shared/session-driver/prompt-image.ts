@@ -45,9 +45,6 @@ export const MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH = maxImageDataUrlLength(
   MAX_PROMPT_IMAGE_THUMBNAIL_BYTES,
 )
 
-/** 1件の依頼に添えられる枚数。1枚あたりの上限を緩める代わりに枚数を絞り、リクエスト全体が API の天井（32 MB）に当たらないことを構造で保証する。 */
-export const MAX_PROMPT_IMAGES = 2
-
 /**
  * 依頼に添える画像1枚。原寸とコピーの対で、対のまま `prompt` コマンドに乗る。
  * ここから先で2つは別々の道へ分かれる（原寸はモデルと棚へ、コピーは記録へ）。

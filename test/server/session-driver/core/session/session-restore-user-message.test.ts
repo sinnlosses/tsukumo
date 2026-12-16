@@ -229,7 +229,7 @@ describe("toRestoredEvents", () => {
       "speak-drawn",
       "turn-finished",
     ])
-    expect(events[4]).toEqual({ kind: "aside", text: "架空の問い", images: [] })
+    expect(events[4]).toEqual({ kind: "aside", text: "架空の問い", images: [], documents: [] })
 
     const state = applyRestoredEvents(
       INITIAL_SESSION_STATE,
@@ -343,5 +343,95 @@ describe("toRestoredEvents の添えた画像", () => {
     ]
 
     expect(promptImagesOf(messages).flat()).toEqual([])
+  })
+})
+
+describe("toRestoredEvents の添えた文書", () => {
+  // 駆動が送る形（document,text の順。PDF は base64、テキストは text の source）を手で組む。中身は架空の数バイト。
+  const PDF_BASE64 = "JVBERi0xLjc="
+  const TEXT_CONTENT = "架空の本文の中身"
+
+  function pdfBlock(title?: string) {
+    return {
+      type: "document",
+      source: { type: "base64", media_type: "application/pdf", data: PDF_BASE64 },
+      ...(title === undefined ? {} : { title }),
+    }
+  }
+
+  function textDocumentBlock(title: string) {
+    return {
+      type: "document",
+      source: { type: "text", media_type: "text/plain", data: TEXT_CONTENT },
+      title,
+    }
+  }
+
+  const MESSAGES_WITH_DOCUMENTS = [
+    userMessage([
+      pdfBlock("架空の資料.pdf"),
+      textDocumentBlock("架空のメモ.md"),
+      { type: "text", text: "架空の依頼" },
+    ]),
+  ]
+
+  it("依頼に添えた文書は、名前・種類・大きさだけを記録に戻し、中身を戻さない", () => {
+    const state = applyRestoredEvents(
+      INITIAL_SESSION_STATE,
+      toRestoredEvents(MESSAGES_WITH_DOCUMENTS, EXPRESSIONS, EMPTY_INPUT_LEDGER),
+      0,
+    )
+
+    const request = state.records.find((record) => record.kind === "request")
+    expect(request?.kind === "request" ? request.documents : []).toEqual([
+      { format: "pdf", name: "架空の資料.pdf", bytes: 8 },
+      { format: "text", name: "架空のメモ.md", bytes: 24 },
+    ])
+    const serialized = JSON.stringify(state)
+    expect(serialized).not.toContain(PDF_BASE64)
+    expect(serialized).not.toContain(TEXT_CONTENT)
+  })
+
+  it("文書だけを添えた依頼は、格納先へ渡す画像の原寸を持たない", () => {
+    expect(
+      toRestoredEvents(MESSAGES_WITH_DOCUMENTS, EXPRESSIONS, EMPTY_INPUT_LEDGER).map(
+        ({ promptImages }) => promptImages,
+      ),
+    ).toEqual([[], []])
+  })
+
+  it("補足メッセージに添えた文書も戻す", () => {
+    const messages = [
+      userMessage("架空の依頼"),
+      userMessage([
+        textDocumentBlock("架空のメモ.md"),
+        { type: "text", text: asidePromptText("架空の脇") },
+      ]),
+    ]
+
+    expect(eventsOf(messages).find((event) => event.kind === "aside")).toEqual({
+      kind: "aside",
+      text: "架空の脇",
+      images: [],
+      documents: [{ format: "text", name: "架空のメモ.md", bytes: 24 }],
+    })
+  })
+
+  it("名前に使えない title（無い・空・256字）の文書は、種類の語を名前にする", () => {
+    const messages = [
+      userMessage([
+        pdfBlock(),
+        textDocumentBlock(""),
+        textDocumentBlock("架".repeat(256)),
+        { type: "text", text: "架空の依頼" },
+      ]),
+    ]
+
+    const request = eventsOf(messages)[0]
+    expect(request?.kind === "request" ? request.documents.map(({ name }) => name) : []).toEqual([
+      "PDF",
+      "テキスト",
+      "テキスト",
+    ])
   })
 })

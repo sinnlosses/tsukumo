@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "絞り込みの置き場所を 3 案で比較して（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

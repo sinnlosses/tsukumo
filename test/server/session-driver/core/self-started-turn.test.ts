@@ -42,7 +42,7 @@ describe("withSelfStartedTurns", () => {
   })
 
   it("補足メッセージで始めたターンの init にも何も補わない", () => {
-    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [] }
+    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
 
     expect(relayedKinds([REQUEST, INIT, FINISHED, aside, INIT, FINISHED])).toEqual([
       "request",

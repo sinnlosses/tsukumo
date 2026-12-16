@@ -20,6 +20,7 @@ import {
   tick,
 } from "../../../../fixture/fake-driver.ts"
 import { reportEvent } from "../../../../fixture/report-event.ts"
+import { outgoingPrompt } from "../../../../fixture/session-driver.ts"
 import { requestEvent } from "../../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
 import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
@@ -58,7 +59,7 @@ describe("startFakeSession", () => {
   it.each([
     [
       "prompt で request を流してから、次の場面を流す",
-      (driver: SessionDriver) => driver.prompt("架空の依頼", [], "request"),
+      (driver: SessionDriver) => driver.prompt(outgoingPrompt("架空の依頼"), "request"),
       requestEvent(),
     ],
     [
@@ -95,7 +96,7 @@ describe("startFakeSession", () => {
     expect(sink.events.at(-1)).toEqual({ kind: "effort-changed", effort: "xhigh" })
     expect(sink.events.some((event) => event.kind === "setting-confirmed")).toBe(false)
 
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
     await tick()
     driver.close()
 
@@ -120,14 +121,59 @@ describe("startFakeSession", () => {
       key: { reportToolUseId: "架空の呼び出し", componentId: "架空の部品ID", rowIndex: 2 },
     }
 
-    driver.prompt("架空の問い", [], "aside", target)
+    driver.prompt(outgoingPrompt("架空の問い"), "aside", target)
     await tick()
     driver.close()
 
-    expect(sink.events).toContainEqual({ kind: "aside", text: "架空の問い", images: [], target })
+    expect(sink.events).toContainEqual({
+      kind: "aside",
+      text: "架空の問い",
+      images: [],
+      documents: [],
+      target,
+    })
     expect(sink.events.some((event) => event.kind === "request")).toBe(false)
     expect(sink.events.some((event) => event.kind === "report-rejected")).toBe(false)
     expect(sink.events).toContainEqual({ kind: "turn-finished", outcome: { kind: "completed" } })
+  })
+
+  it("文書を添えた依頼の request は、文書の種類・名前・大きさだけを持ち、中身を持たない", async () => {
+    const sink = collect()
+    const driver = startWithoutScene(FAKE_SESSION, sink.onEvent)
+    await tick()
+    // `%PDF-1.7` の8バイトだけの架空の PDF と、UTF-8 で 24 バイトの架空のテキスト。
+    const pdfBase64 = "JVBERi0xLjc="
+    const text = "架空の本文の中身"
+
+    driver.prompt(
+      {
+        text: "架空の依頼",
+        images: [],
+        documents: [
+          {
+            format: "pdf",
+            name: "架空の資料.pdf",
+            data: `data:application/pdf;base64,${pdfBase64}`,
+          },
+          { format: "text", name: "架空のメモ.md", text },
+        ],
+      },
+      "request",
+    )
+    await tick()
+    driver.close()
+
+    expect(sink.events).toContainEqual({
+      kind: "request",
+      text: "架空の依頼",
+      images: [],
+      documents: [
+        { format: "pdf", name: "架空の資料.pdf", bytes: 8 },
+        { format: "text", name: "架空のメモ.md", bytes: 24 },
+      ],
+    })
+    const recorded = JSON.stringify(sink.events)
+    expect(recorded.includes(pdfBase64) || recorded.includes(text)).toBe(false)
   })
 
   it("切り替えで流す session-info は、場面が流したスキルとエージェントの名前と作業ディレクトリを保つ", async () => {
@@ -193,7 +239,7 @@ describe("startFakeSession", () => {
     )
     await tick()
     expect(driver.ended()).toBe(false)
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
     await tick()
     driver.close()
 
@@ -229,7 +275,7 @@ describe("startFakeSession", () => {
     const sink = collect()
     const driver = startOnScene(FAKE_SESSION, sink.onEvent, "架空の場面1", undefined)
     await tick()
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
     await tick()
     driver.close()
 

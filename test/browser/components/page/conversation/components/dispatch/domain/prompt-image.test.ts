@@ -7,9 +7,9 @@ import {
   type PromptImageDrop,
   type PromptImageReading,
 } from "../../../../../../../../src/browser/components/page/conversation/components/dispatch/domain/prompt-image.ts"
+import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../../../src/shared/session-driver/prompt-attachment.ts"
 import {
   MAX_PROMPT_IMAGE_BYTES,
-  MAX_PROMPT_IMAGES,
   type PromptImage,
 } from "../../../../../../../../src/shared/session-driver/prompt-image.ts"
 
@@ -29,14 +29,16 @@ const NO_DROP = { overLimit: 0, unreadable: 0 } satisfies PromptImageDrop
 
 describe("sortPromptImageFiles", () => {
   it("上限を超えた分は読まずに上限で落とした数に入れる", () => {
-    const files = Array.from({ length: MAX_PROMPT_IMAGES + 1 }, (_, at) => pngFile(`${at}.png`))
+    const files = Array.from({ length: MAX_PROMPT_ATTACHMENTS + 1 }, (_, at) =>
+      pngFile(`${at}.png`),
+    )
 
     const sorted = sortPromptImageFiles(files)
 
-    expect(sorted.candidates).toEqual(files.slice(0, MAX_PROMPT_IMAGES))
+    expect(sorted.candidates).toEqual(files.slice(0, MAX_PROMPT_ATTACHMENTS))
     expect(sorted.drop).toEqual({ overLimit: 1, unreadable: 0 })
     expect(promptImageDropText(sorted.drop)).toBe(
-      `1件は添えていません（画像は${String(MAX_PROMPT_IMAGES)}枚まで）`,
+      `1件は添えていません（画像は${String(MAX_PROMPT_ATTACHMENTS)}枚まで）`,
     )
   })
 
@@ -96,7 +98,7 @@ describe("admitPromptImages", () => {
 describe("promptImageDropText", () => {
   it("理由が2つあるときは合わせた件数と理由ごとの件数を1行に並べる", () => {
     expect(promptImageDropText({ overLimit: 1, unreadable: 1 })).toBe(
-      `2件は添えていません（${String(MAX_PROMPT_IMAGES)}枚を超えた1件・読めない1件）`,
+      `2件は添えていません（${String(MAX_PROMPT_ATTACHMENTS)}枚を超えた1件・読めない1件）`,
     )
   })
 })

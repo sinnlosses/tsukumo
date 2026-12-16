@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "集計の関数とスクリプトを足したい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "サーバと画面を同時に直したい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

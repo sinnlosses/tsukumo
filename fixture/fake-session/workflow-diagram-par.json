@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の差分を観点ごとに並べて見てほしい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

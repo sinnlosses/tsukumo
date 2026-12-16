@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "いまループに乗る件数と、保留から外せるものを教えて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

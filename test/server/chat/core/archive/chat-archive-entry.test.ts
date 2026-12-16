@@ -60,6 +60,32 @@ describe("appendChatArchiveEntry", () => {
       kind: "request",
       text: "架空の依頼",
       images: [],
+      documents: [],
+    })
+
+    expect(calls).toEqual([
+      {
+        packName: PACK,
+        entry: {
+          mode: "chat",
+          kind: "request",
+          at: 1_000,
+          text: "架空の依頼",
+          images: 0,
+          imageFiles: [],
+        },
+      },
+    ])
+  })
+
+  it("雑談の依頼に添えた文書は、名前・種類・大きさも行に残さない", () => {
+    const { archive, calls } = recordingChatArchive()
+
+    void appendEntryWithoutShelf(archive, PACK, "chat", FICTIONAL_PROJECT, 1_000, {
+      kind: "request",
+      text: "架空の依頼",
+      images: [],
+      documents: [{ format: "pdf", name: "架空の資料.pdf", bytes: 8 }],
     })
 
     expect(calls).toEqual([
@@ -108,6 +134,7 @@ describe("appendChatArchiveEntry", () => {
       kind: "request",
       text,
       images: [],
+      documents: [],
     })
 
     expect(calls).toEqual([
@@ -135,6 +162,7 @@ describe("appendChatArchiveEntry", () => {
       kind: "request",
       text: char.repeat(CHAT_MEMORY_BUDGET.workExcerptChars + 1),
       images: [],
+      documents: [],
     })
 
     expect(calls[0]?.entry.text).toBe(`${char.repeat(CHAT_MEMORY_BUDGET.workExcerptChars)}…`)
@@ -172,6 +200,7 @@ describe("appendChatArchiveEntry", () => {
       kind: "request",
       text: "架空の依頼",
       images: [{ kind: "sent", id: "fictional-id", thumbnail: "data:image/png;base64,AAAA" }],
+      documents: [],
     })
 
     expect(calls[0]?.entry).toMatchObject({ images: 1 })
@@ -241,6 +270,7 @@ describe("appendChatArchiveEntry の画像", () => {
       kind: "request",
       text: "架空の依頼",
       images: ids.map((id) => ({ kind: "sent", id, thumbnail: SYNTHETIC_DATA_URL })),
+      documents: [],
     }
   }
 

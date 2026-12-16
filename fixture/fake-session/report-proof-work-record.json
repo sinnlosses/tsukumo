@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "通知の間引きを入れて、確かめられた範囲を教えて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

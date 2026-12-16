@@ -14,7 +14,8 @@
       "event": {
         "kind": "request",
         "text": "いまの架空の雑談その1",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {
@@ -39,7 +40,8 @@
       "event": {
         "kind": "request",
         "text": "いまの架空の雑談その2",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

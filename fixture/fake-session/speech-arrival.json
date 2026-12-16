@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "表情ごとの出方を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

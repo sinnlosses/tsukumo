@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "形をどちらに揃えるか決めたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "通知の届け先を決めたので、4 案の採否を記録して（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

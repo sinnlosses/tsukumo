@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の通知まわりの依存を、前と後で並べて見せてほしい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

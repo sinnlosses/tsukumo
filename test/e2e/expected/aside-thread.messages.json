@@ -47,7 +47,8 @@
     "event": {
       "kind": "request",
       "text": "架空のタスクに着手して、委譲先に任せたい（架空の依頼）",
-      "images": []
+      "images": [],
+      "documents": []
     }
   },
   {
@@ -192,7 +193,8 @@
     "event": {
       "kind": "aside",
       "text": "いまどこ？（架空の補足メッセージ）",
-      "images": []
+      "images": [],
+      "documents": []
     }
   },
   {

@@ -47,7 +47,8 @@
       "event": {
         "kind": "request",
         "text": "API のサーバが不調な日に頼む（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

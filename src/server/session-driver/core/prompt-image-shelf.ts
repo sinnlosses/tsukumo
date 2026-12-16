@@ -89,10 +89,7 @@ export function createPromptImageShelf(newId: () => string): PromptImageShelf {
   }
 }
 
-/**
- * 格納先に置いた画像を、記録（`request` のイベント）に載せる形へ落とす。原寸をここで外す。
- * 駆動（本物も疑似も）はこれを通してから `request` を流すこと。原寸が記録へ紛れ込む口を1つに決めるため。
- */
+/** 格納先に置いた画像を、記録（`request` のイベント）に載せる形へ落とす。原寸をここで外す。 */
 export function recordedPromptImages(
   images: readonly ShelvedPromptImage[],
 ): readonly RecordedPromptImage[] {

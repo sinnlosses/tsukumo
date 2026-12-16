@@ -39,6 +39,12 @@ export function parseImageDataUrl(dataUrl: string, maxBytes: number): ImageDataU
     : { mediaType: mediaType.toLowerCase(), base64 }
 }
 
+/** base64 の文字列が表すバイト数。デコードせずに長さから計算する（両側で共有する契約にバイト列を持ち込まないため）。 */
+export function decodedBase64Length(base64: string): number {
+  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0
+  return Math.floor(base64.length / 4) * 3 - padding
+}
+
 const DATA_URL_PREFIX_ALLOWANCE = 100
 
 /**
@@ -46,9 +52,3 @@ const DATA_URL_PREFIX_ALLOWANCE = 100
  * `;base64` の無い形・`charset` などの付属の指定が付いた形は受け取らない（画面が `FileReader.readAsDataURL` で作る形に絞る）。
  */
 const DATA_URL_PATTERN = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]+={0,2})$/i
-
-/** base64 の文字列が表すバイト数。デコードせずに長さから計算する（両側で共有する契約にバイト列を持ち込まないため）。 */
-function decodedBase64Length(base64: string): number {
-  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0
-  return Math.floor(base64.length / 4) * 3 - padding
-}

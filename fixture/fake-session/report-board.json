@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "板の型を試したい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

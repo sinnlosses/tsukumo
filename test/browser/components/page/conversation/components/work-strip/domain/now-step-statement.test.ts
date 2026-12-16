@@ -324,6 +324,7 @@ describe("nowStepStatementOf", () => {
         turnId: 1,
         text: "/clear",
         images: [],
+        documents: [],
         time: { kind: "stamped", at: START },
       },
     ]

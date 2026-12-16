@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "並べ替えと絞り込みのできる表を見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

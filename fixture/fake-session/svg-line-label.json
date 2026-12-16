@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "寸法線の札が近い線で重ならないかを確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

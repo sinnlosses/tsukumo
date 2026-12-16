@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の通知の出し方を3通りから選びたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

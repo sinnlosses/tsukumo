@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "書き出しが Markdown だけの理由を調べて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

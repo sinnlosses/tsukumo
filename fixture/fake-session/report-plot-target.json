@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "目標や上限に対する値の見え方を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

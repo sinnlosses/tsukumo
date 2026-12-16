@@ -74,7 +74,7 @@ describe("createReportReview の judge（ng の確認がある finished の repo
 
   it("補足メッセージのターンでも差し戻す", () => {
     const review = createReportReview(noPlan)
-    review.pass({ kind: "aside", text: "架空の問い", images: [] })
+    review.pass({ kind: "aside", text: "架空の問い", images: [], documents: [] })
 
     expect(review.judge(withTask("finished", ["ng"]))).toMatchObject({
       reasons: ["finished-with-ng"],

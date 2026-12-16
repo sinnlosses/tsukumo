@@ -190,7 +190,8 @@
     "event": {
       "kind": "request",
       "text": "会話を消して始め直す（架空の依頼）",
-      "images": []
+      "images": [],
+      "documents": []
     }
   },
   {

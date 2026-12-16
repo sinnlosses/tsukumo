@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "中間レポートの箱の入れ子を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

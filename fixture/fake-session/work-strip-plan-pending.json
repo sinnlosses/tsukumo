@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "手順5を並べ替えたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

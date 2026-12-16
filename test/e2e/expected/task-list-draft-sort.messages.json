@@ -149,7 +149,8 @@
     "event": {
       "kind": "request",
       "text": "/plan-tasks ドラフトを仕分けた。計画（承認済み）: T-003",
-      "images": []
+      "images": [],
+      "documents": []
     }
   },
   {

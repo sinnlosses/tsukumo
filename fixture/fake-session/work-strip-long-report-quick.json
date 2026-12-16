@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "ワークプランのある作業の長いレポートを見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

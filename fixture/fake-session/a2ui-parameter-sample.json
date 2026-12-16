@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "検証コマンドの worker 数をいくつにするか、振って確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

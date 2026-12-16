@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "差し戻された草稿が消えるかを見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -44,7 +44,7 @@ function emptyStep(id: number): MainViewStep {
 function turn(id: number, overrides: Partial<MainViewTurn>): MainViewTurn {
   return {
     id,
-    request: { text: "架空の依頼", images: [] },
+    request: { text: "架空の依頼", images: [], documents: [] },
     steps: [],
     hasInterimReport: false,
     droppedCount: 0,

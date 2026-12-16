@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "通知まわりの依存の前後を並べて見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

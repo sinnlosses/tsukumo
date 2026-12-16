@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "ノートの書き出しの画面を新しく作って（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

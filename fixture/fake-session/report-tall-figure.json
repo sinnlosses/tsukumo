@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "縦に長い図の高さを確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -162,8 +162,8 @@ export function createHibernatingDriver(options: {
   phase = { kind: "awake", inner: first, start: options.start, launchedWith: options.settings }
 
   return {
-    prompt: (text, images, opening, target) => {
-      sendPrompt((inner) => inner.prompt(text, images, opening, target))
+    prompt: (prompt, opening, target) => {
+      sendPrompt((inner) => inner.prompt(prompt, opening, target))
     },
     promptWithoutRecord: (text) => {
       sendPrompt((inner) => inner.promptWithoutRecord(text))

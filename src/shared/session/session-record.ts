@@ -10,6 +10,7 @@ import type { ReportImageSize } from "../report/report-image.ts"
 import type { ReportMap } from "../report/report-map.ts"
 import type { ReportTask } from "../report/report-task.ts"
 import type { ReportVerification } from "../report/report-verification.ts"
+import type { RecordedPromptDocument } from "../session-driver/prompt-document.ts"
 import type { RecordedPromptImage } from "../session-driver/prompt-image.ts"
 import type { QuestionBrief } from "../session-driver/question-brief.ts"
 import type { Question, QuestionAnswer } from "../session-driver/question.ts"
@@ -90,6 +91,7 @@ export type SessionRecord =
   /**
    * 利用者の依頼。`images` は添えた画像のコピーと、格納先の原寸を指す id の組。
    * 原寸は記録に入らない（`hello` に載せない）。拡大して見るときは id で格納先から取りに行く（`promptImagePath`）。
+   * `documents` は添えた文書の名前・種類・大きさで、中身は記録に入らない。
    *
    * `turnId` はそのターンの通し番号（`SessionState.nextTurnId`）。
    * 集計期間から古い記録が落ちても番号は振り直されないので、同じターンはセッションが続くかぎり同じ番号になる。
@@ -99,6 +101,7 @@ export type SessionRecord =
       readonly turnId: number
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly documents: readonly RecordedPromptDocument[]
       readonly time: RecordTime
     }
   /**
@@ -109,6 +112,7 @@ export type SessionRecord =
       readonly kind: "aside"
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly documents: readonly RecordedPromptDocument[]
       readonly target?: ReplyTarget
       readonly time: RecordTime
     }

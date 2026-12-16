@@ -9,6 +9,7 @@ import type { DiaryEvent } from "../diary/diary.ts"
 import type { ReportImageSize } from "../report/report-image.ts"
 import type { PendingAsk } from "../session-driver/pending-ask.ts"
 import type { PermissionDenial } from "../session-driver/permission-denial.ts"
+import type { RecordedPromptDocument } from "../session-driver/prompt-document.ts"
 import type { RecordedPromptImage } from "../session-driver/prompt-image.ts"
 import type { QuestionBrief } from "../session-driver/question-brief.ts"
 import type { Question, QuestionAnswer } from "../session-driver/question.ts"
@@ -81,11 +82,13 @@ export type SessionEvent =
    *
    * `images` は添えた画像のコピーと、格納先の原寸を指す id の組（添えていなければ空）。
    * 原寸はここに載らない（原寸はモデルへ渡り、あとは棚が直近ぶんだけメモリで持つ）。
+   * `documents` は添えた文書の名前・種類・大きさ（添えていなければ空）。中身は載らない。
    */
   | {
       readonly kind: "request"
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly documents: readonly RecordedPromptDocument[]
     }
   /**
    * バックグラウンドタスクが残っているあいだに利用者が送った言葉（脇の話）。
@@ -96,6 +99,7 @@ export type SessionEvent =
       readonly kind: "aside"
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly documents: readonly RecordedPromptDocument[]
       readonly target?: ReplyTarget
     }
   /**

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "主経路の長い流れ図の折り返しと配色を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

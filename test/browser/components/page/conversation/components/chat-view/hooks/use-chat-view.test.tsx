@@ -87,6 +87,7 @@ describe("useChatView の行への畳み方", () => {
           turnId: 0,
           text: "組み直した依頼",
           images: [],
+          documents: [],
           time: { kind: "restored" },
         },
         {
@@ -101,6 +102,7 @@ describe("useChatView の行への畳み方", () => {
           turnId: 1,
           text: "次の日の依頼",
           images: [],
+          documents: [],
           time: localAt("2026-09-23T00:01"),
         },
       ],

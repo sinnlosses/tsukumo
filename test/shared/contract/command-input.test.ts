@@ -11,10 +11,8 @@ import {
 import { MAX_REMEMBERED_LINE_LENGTH } from "../../../src/shared/chat/persona-memory.ts"
 import { MAX_SHOWN_WELCOME_GREETING_LENGTH } from "../../../src/shared/recommendation/welcome-greeting.ts"
 import { commandContract } from "../../../src/shared/rpc.ts"
-import {
-  MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH,
-  MAX_PROMPT_IMAGES,
-} from "../../../src/shared/session-driver/prompt-image.ts"
+import { MAX_PROMPT_ATTACHMENTS } from "../../../src/shared/session-driver/prompt-attachment.ts"
+import { MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH } from "../../../src/shared/session-driver/prompt-image.ts"
 
 /** 手続きの名前（`session.prompt` のように機能と手続きを `.` で繋いだもの）→ 入力のスキーマ。 */
 const INPUT_SCHEMAS = new Map(
@@ -51,6 +49,32 @@ function promptWithImages(images: readonly unknown[]): unknown {
   return { text: "架空の依頼", images }
 }
 
+/** 文書を添えた `prompt`（ほかの欄は通る形で固定する）。 */
+function promptWithDocuments(
+  documents: readonly unknown[],
+  images: readonly unknown[] = [],
+): unknown {
+  return { text: "架空の依頼", images, documents }
+}
+
+const MIB = 1024 * 1024
+
+/** `%PDF-1.7` で始まり、デコード後がちょうど `bytes` バイトになる架空の PDF 1件。 */
+function pdfDocument(bytes: number): unknown {
+  const header = "%PDF-1.7"
+  const content = `${header}${"x".repeat(bytes - header.length)}`
+  return {
+    format: "pdf",
+    name: "架空の資料.pdf",
+    data: `data:application/pdf;base64,${Buffer.from(content).toString("base64")}`,
+  }
+}
+
+/** 架空のテキスト1件。 */
+function textDocument(text: string): unknown {
+  return { format: "text", name: "架空のメモ.md", text }
+}
+
 /** `characterPack.create` の入力（通る形に `overrides` を重ねる。`undefined` を渡した欄は省く）。 */
 function createCharacter(overrides: Record<string, unknown>): unknown {
   return Object.fromEntries(
@@ -71,8 +95,9 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
   it("prompt を受け付ける", () => {
     expect(parseInput("session.prompt", { text: "架空の依頼" })).toEqual({
       text: "架空の依頼",
-      // 画像を添えない依頼は、field ごと省いた形で届いて空に畳まれる。
+      // 添えない依頼は、field ごと省いた形で届いて空に畳まれる。
       images: [],
+      documents: [],
       routing: "new-request",
     })
     expect(
@@ -135,13 +160,53 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
   })
 
   it("上限の枚数までは、原寸とコピーの対をそのまま通す", () => {
-    const images = Array.from({ length: MAX_PROMPT_IMAGES }, () => TINY_PROMPT_IMAGE)
+    const images = Array.from({ length: MAX_PROMPT_ATTACHMENTS }, () => TINY_PROMPT_IMAGE)
 
     expect(parseInput("session.prompt", promptWithImages(images))).toEqual({
       text: "架空の依頼",
       images,
+      documents: [],
       routing: "new-request",
     })
+  })
+
+  it("画像1枚と文書1件は、合わせて上限の内側なのでそのまま通す", () => {
+    const documents = [textDocument("架空のメモ")]
+
+    expect(
+      parseInput("session.prompt", promptWithDocuments(documents, [TINY_PROMPT_IMAGE])),
+    ).toEqual({
+      text: "架空の依頼",
+      images: [TINY_PROMPT_IMAGE],
+      documents,
+      routing: "new-request",
+    })
+  })
+
+  it("5 MiB ちょうどの PDF と 128 KiB ちょうどのテキストは、上限の内側なので通す", () => {
+    const documents = [pdfDocument(5 * MIB), textDocument("a".repeat(128 * 1024))]
+
+    // 一致の比較は失敗の差分に数 MiB の文字列を出すので、通ったかどうかだけを見る。
+    expect(parseInput("session.prompt", promptWithDocuments(documents)) !== undefined).toBe(true)
+  })
+
+  it("合わせた件数の検査は、送り方 ask の枝でも効く", () => {
+    const target = {
+      label: { section: "架空の節", component: "架空の表", row: "架空の行" },
+      key: { reportToolUseId: "toolu_fictional", componentId: "c1", rowIndex: 2 },
+    }
+    const ask = (documents: readonly unknown[]) => ({
+      text: "架空の問い",
+      routing: "ask",
+      target,
+      images: [TINY_PROMPT_IMAGE],
+      documents,
+    })
+
+    expect(parseInput("session.prompt", ask([textDocument("架空のメモ")]))).toBeDefined()
+    expect(
+      parseInput("session.prompt", ask([textDocument("架空のメモ"), textDocument("架空のメモ")])),
+    ).toBeUndefined()
   })
 
   it("半角の英数字と `.` `_` `-` だけで `.` で始まらない名前なら、新しいパックを作らせる", () => {
@@ -153,7 +218,8 @@ describe("コマンドの契約の入力（落とす形）", () => {
   const tooLargeThumbnail = `data:image/png;base64,${"A".repeat(
     MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH,
   )}`
-  const tooManyImages = Array.from({ length: MAX_PROMPT_IMAGES + 1 }, () => TINY_PROMPT_IMAGE)
+  const tooManyImages = Array.from({ length: MAX_PROMPT_ATTACHMENTS + 1 }, () => TINY_PROMPT_IMAGE)
+  const tinyText = textDocument("架空のメモ")
   const welcome = (text: string, expression: string) => ({ text, expression })
   const profile = (overrides: Record<string, unknown>) => ({
     pack: "fictional",
@@ -198,6 +264,48 @@ describe("コマンドの契約の入力（落とす形）", () => {
       "コピーが大きすぎる画像（記録に残るのはコピーなので原寸より厳しく見る）",
       "session.prompt",
       promptWithImages([{ full: TINY_PNG_DATA_URL, thumbnail: tooLargeThumbnail }]),
+    ],
+    [
+      "画像と文書を合わせて上限を超えた依頼",
+      "session.prompt",
+      promptWithDocuments([tinyText], [TINY_PROMPT_IMAGE, TINY_PROMPT_IMAGE]),
+    ],
+    [
+      "文書だけで上限を超えた依頼",
+      "session.prompt",
+      promptWithDocuments([tinyText, tinyText, tinyText]),
+    ],
+    [
+      "%PDF- で始まらない PDF",
+      "session.prompt",
+      promptWithDocuments([
+        { format: "pdf", name: "架空.pdf", data: "data:application/pdf;base64,iVBORw0KGgo=" },
+      ]),
+    ],
+    [
+      "media type が application/pdf でない PDF",
+      "session.prompt",
+      promptWithDocuments([
+        { format: "pdf", name: "架空.pdf", data: "data:image/png;base64,JVBERi0xLjc=" },
+      ]),
+    ],
+    ["5 MiB を超えた PDF", "session.prompt", promptWithDocuments([pdfDocument(5 * MIB + 1)])],
+    ["NUL を含むテキスト", "session.prompt", promptWithDocuments([textDocument("架空\0のメモ")])],
+    [
+      "128 KiB を超えたテキスト（UTF-8 のバイト数で数える）",
+      "session.prompt",
+      promptWithDocuments([textDocument("あ".repeat(Math.floor((128 * 1024) / 3) + 1))]),
+    ],
+    ["空のテキスト", "session.prompt", promptWithDocuments([textDocument("")])],
+    [
+      "名前の無い文書",
+      "session.prompt",
+      promptWithDocuments([{ format: "text", name: "", text: "架空のメモ" }]),
+    ],
+    [
+      "知らない種類の文書",
+      "session.prompt",
+      promptWithDocuments([{ format: "docx", name: "架空.docx", text: "架空のメモ" }]),
     ],
     ["reflectAchievement の YYYY-MM-DD でない日付", "session.reflectAchievement", { date: "9/23" }],
     ["reflectAchievement の空の日付", "session.reflectAchievement", { date: "" }],

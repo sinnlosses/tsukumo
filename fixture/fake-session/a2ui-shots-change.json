@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "検索結果にタグと期間の絞り込みを足して（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

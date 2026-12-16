@@ -32,7 +32,7 @@ function reportStep(id: number, firstLine: string): MainViewStep {
 function turn(overrides: Partial<MainViewTurn>): MainViewTurn {
   return {
     id: 3,
-    request: { text: "架空の依頼", images: [] },
+    request: { text: "架空の依頼", images: [], documents: [] },
     steps: [],
     hasInterimReport: false,
     droppedCount: 0,
@@ -44,18 +44,22 @@ function turn(overrides: Partial<MainViewTurn>): MainViewTurn {
 
 describe("turnTitle（やり取りの題）", () => {
   it("依頼の1行目をタイトルにする", () => {
-    expect(turnTitle(turn({ request: { text: "架空の依頼\n2行目は出さない", images: [] } }))).toBe(
-      "架空の依頼",
-    )
+    expect(
+      turnTitle(
+        turn({ request: { text: "架空の依頼\n2行目は出さない", images: [], documents: [] } }),
+      ),
+    ).toBe("架空の依頼")
   })
 
   it("箱を指す頭の1行は題にせず、次の行から作る。次の行が無ければ箱の表示名にする", () => {
     const line = "{{map: 架空の箱}} 架空の表示名（中の箱）: 架空の役割"
 
-    expect(turnTitle(turn({ request: { text: `${line}\n架空の依頼`, images: [] } }))).toBe(
-      "架空の依頼",
+    expect(
+      turnTitle(turn({ request: { text: `${line}\n架空の依頼`, images: [], documents: [] } })),
+    ).toBe("架空の依頼")
+    expect(turnTitle(turn({ request: { text: line, images: [], documents: [] } }))).toBe(
+      "架空の表示名",
     )
-    expect(turnTitle(turn({ request: { text: line, images: [] } }))).toBe("架空の表示名")
   })
 
   it.each([
@@ -65,7 +69,7 @@ describe("turnTitle（やり取りの題）", () => {
     ["記号だけの行は飛ばし、次の行を題にする", ">\n> 架空の依頼", "架空の依頼"],
     ["記号のあとに空白が無い行（>foo）は落とさない", ">foo", ">foo"],
   ])("%s", (_, text, title) => {
-    expect(turnTitle(turn({ request: { text, images: [] } }))).toBe(title)
+    expect(turnTitle(turn({ request: { text, images: [], documents: [] } }))).toBe(title)
   })
 
   it("レポートの先頭行へ下りたときは、引用の記号を落とさない", () => {
@@ -84,6 +88,7 @@ describe("turnTitle（やり取りの題）", () => {
           request: {
             text: "",
             images: [{ kind: "sent", id: "fictional-id", thumbnail: "data:image/png;base64,AA==" }],
+            documents: [],
           },
           steps,
         }),
@@ -94,7 +99,7 @@ describe("turnTitle（やり取りの題）", () => {
 
 describe("turnRequestLines（依頼の全文に出す行）", () => {
   function lines(text: string): readonly string[] {
-    return turnRequestLines({ text, images: [] })
+    return turnRequestLines({ text, images: [], documents: [] })
   }
 
   it("1行の依頼はその1行になる", () => {

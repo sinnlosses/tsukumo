@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "履歴を出すタスクが何を待っているか教えて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "層の構成を入れ子の囲みで見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "ワークフロースクリプトで進めたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

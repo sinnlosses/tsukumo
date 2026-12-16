@@ -8,6 +8,7 @@ import type { ReportImageSize } from "../report/report-image.ts"
 import type { LeafValue } from "../report/report-leaf-value.ts"
 import type { WrittenReportView } from "../report/report-static-component-list.ts"
 import type { ReportTask } from "../report/report-task.ts"
+import type { RecordedPromptDocument } from "../session-driver/prompt-document.ts"
 import type { RecordedPromptImage } from "../session-driver/prompt-image.ts"
 import type { QuestionBrief } from "../session-driver/question-brief.ts"
 import type { Question, QuestionAnswer } from "../session-driver/question.ts"
@@ -32,6 +33,7 @@ export type MainViewEntry =
       readonly turnId: number
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly documents: readonly RecordedPromptDocument[]
       readonly at?: number
     }
   /**
@@ -283,10 +285,11 @@ export type MainViewAside = {
     | { readonly kind: "answered"; readonly text: string }
 }
 
-/** やり取りの頭に出す依頼。文面と、添えた画像のコピーで1つ。添えていなければ `images` は空。 */
+/** やり取りの頭に出す依頼。文面と、添えた画像のコピーと文書の札で1つ。添えていなければ `images`・`documents` は空。 */
 export type MainViewRequest = {
   readonly text: string
   readonly images: readonly RecordedPromptImage[]
+  readonly documents: readonly RecordedPromptDocument[]
   /** 依頼を送った時刻（エポックのミリ秒）。記録に時刻が無いときは付かない。 */
   readonly at?: number
 }

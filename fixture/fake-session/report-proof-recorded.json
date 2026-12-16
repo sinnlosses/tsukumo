@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "再試行の設定を直して、確かめた結果を見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

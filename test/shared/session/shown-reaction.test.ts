@@ -29,7 +29,12 @@ const WAITING_LINE_DELAY_MS = 120_000
 
 const REQUEST = requestEvent()
 
-const ASIDE = { kind: "aside", text: "架空の問い", images: [] } as const satisfies SessionEvent
+const ASIDE = {
+  kind: "aside",
+  text: "架空の問い",
+  images: [],
+  documents: [],
+} as const satisfies SessionEvent
 
 const RESUMED = { kind: "turn-resumed" } as const satisfies SessionEvent
 

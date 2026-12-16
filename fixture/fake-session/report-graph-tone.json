@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "層の図の色の見え方を graph で確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

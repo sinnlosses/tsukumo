@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の書き出しの形式をどうするか決めたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

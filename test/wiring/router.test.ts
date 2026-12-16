@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { CHAT_NUDGE_PROMPT } from "../../src/server/chat/core/chat-nudge.ts"
-import type { ShelvedPromptImage } from "../../src/server/session-driver/core/prompt-image-shelf.ts"
+import type { OutgoingPrompt } from "../../src/server/session-driver/core/session-driver.ts"
 import type { PromptRouting } from "../../src/shared/contract/session.ts"
 import { FRAME_ERROR_REASON } from "../../src/shared/frame-error-reason.ts"
 import type { PromptImage } from "../../src/shared/session-driver/prompt-image.ts"
@@ -141,15 +141,15 @@ describe("createSocketRouter（session）", () => {
     expect(await commands.session.prompt({ text: "架空の依頼", images: [] })).toEqual({ ok: true })
   })
 
-  it("prompt の原寸を格納先に置き、振った id を駆動へ渡す（格納先から同じ原寸が引ける）", async () => {
-    const prompted: ShelvedPromptImage[][] = []
+  it("prompt の原寸を格納先に置いて振った id を駆動へ渡し（格納先から同じ原寸が引ける）、文書は格納先を通さずそのまま渡す", async () => {
+    const prompted: OutgoingPrompt[] = []
     const stub = createStubDriver()
     const fake = createFakeSession({
       ...stub,
       driver: {
         ...stub.driver,
-        prompt: (_text: string, images: readonly ShelvedPromptImage[]) => {
-          prompted.push([...images])
+        prompt: (sent: OutgoingPrompt) => {
+          prompted.push(sent)
         },
       },
     })
@@ -165,11 +165,14 @@ describe("createSocketRouter（session）", () => {
       thumbnail: "data:image/png;base64,A",
     }
 
-    await commands.session.prompt({ text: "架空の依頼", images: [image] })
+    const document = { format: "text", name: "架空のメモ.md", text: "架空のメモ" } as const
 
-    const [shelved] = prompted[0] ?? []
+    await commands.session.prompt({ text: "架空の依頼", images: [image], documents: [document] })
+
+    const [shelved] = prompted[0]?.images ?? []
     expect(shelved?.full).toBe(image.full)
     expect(ports.session.promptImageShelf.find(shelved?.id ?? "")).toBe(image.full)
+    expect(prompted[0]?.documents).toEqual([document])
   })
 
   it("ターン進行中の session.setEffort は session.setModel と同じく起こし直さず、駆動へそのまま渡す", async () => {

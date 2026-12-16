@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "ノートの同期の衝突の扱いを決めたので、論点ごとに記録して（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

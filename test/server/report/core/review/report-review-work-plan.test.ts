@@ -140,7 +140,7 @@ describe("createReportReview の judge（ワークプランの残った report�
 
   it("補足メッセージのターンでは、ワークプランがあってもフェーズの閉じ方の欄が無いことで差し戻さず、ターンが終われば戻る", () => {
     const { review } = reviewWith({ kind: "planned", remaining: 2 })
-    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [] }
+    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
 
     ;[aside, SESSION_INFO].forEach((event) => review.pass(event))
     expect(review.judge(VALID)).toEqual({ kind: "accepted" })
@@ -154,8 +154,8 @@ describe("createReportReview の judge（ワークプランの残った report�
   })
 
   describe("作業のターンに補足メッセージが届いたとき", () => {
-    const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [] }
-    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [] }
+    const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [], documents: [] }
+    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
     const resumed: SessionEvent = { kind: "turn-resumed" }
     const speech: SessionEvent = { kind: "speech", text: "架空の答え", expression: "default" }
     const missingClosing = {

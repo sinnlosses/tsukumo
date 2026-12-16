@@ -20,7 +20,7 @@ import { next } from "../../../fixture/work-plan-draft.ts"
 
 const REQUEST = requestEvent()
 const TURN_STARTED: SessionEvent = { kind: "turn-started" }
-const ASIDE: SessionEvent = { kind: "aside", text: "架空の問い", images: [] }
+const ASIDE: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
 const SPEECH_REJECTED = {
   kind: "rejected",
   text: expect.stringContaining("このセリフは画面に出していない"),

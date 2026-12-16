@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "この日を振り返って（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

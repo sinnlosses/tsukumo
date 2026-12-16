@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "実況が一瞬だけ本文に出る並びを見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

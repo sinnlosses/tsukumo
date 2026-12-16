@@ -50,6 +50,7 @@ export function groupIntoTurns(entries: readonly MainViewEntry[]): readonly Grou
             : {
                 text: turn.request.text,
                 images: turn.request.images,
+                documents: turn.request.documents,
                 ...(turn.request.at === undefined ? {} : { at: turn.request.at }),
               },
         steps,

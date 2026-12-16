@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "途中経過を報告しながら進めて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

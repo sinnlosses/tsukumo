@@ -194,6 +194,7 @@ describe("ChatView の時刻と日の区切り", () => {
           turnId: 0,
           text: "架空の依頼",
           images: [],
+          documents: [],
           time: localAt("2026-09-23T09:05:42"),
         },
         {
@@ -219,6 +220,7 @@ describe("ChatView の時刻と日の区切り", () => {
           turnId: 0,
           text: "朝の架空の依頼",
           images: [],
+          documents: [],
           time: localAt("2026-09-23T00:00"),
         },
         {
@@ -242,6 +244,7 @@ describe("ChatView の時刻と日の区切り", () => {
           turnId: 0,
           text: "前の日の架空の依頼",
           images: [],
+          documents: [],
           time: localAt("2026-09-22T23:58"),
         },
         {
@@ -256,6 +259,7 @@ describe("ChatView の時刻と日の区切り", () => {
           turnId: 1,
           text: "次の日の架空の依頼",
           images: [],
+          documents: [],
           time: localAt("2026-09-23T00:01"),
         },
         {

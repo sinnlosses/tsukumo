@@ -94,6 +94,7 @@ export const request = (text: string, turnId = 0): MainViewEntry => ({
   turnId,
   text,
   images: [],
+  documents: [],
 })
 export const detail = (markdown: string): MainViewEntry => ({
   kind: "detail",

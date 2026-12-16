@@ -153,6 +153,7 @@ function toMainViewEntries(record: SessionRecord, context: TurnContext): readonl
         turnId: record.turnId,
         text: record.text,
         images: record.images,
+        documents: record.documents,
         ...(at === undefined ? {} : { at }),
       },
     ]

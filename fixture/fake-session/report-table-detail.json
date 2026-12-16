@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "詳しい中身のある表の5行ごとの隙間を見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

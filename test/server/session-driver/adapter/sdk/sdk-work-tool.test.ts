@@ -151,7 +151,7 @@ describe("phase_result（委譲先のフェーズの結果）", () => {
 
   it("PreToolUse がレーンへ預けた呼び出しは、_meta の呼び出しの ID で引き当て、lane-returned を流す", async () => {
     const review = createCallReview()
-    review.pass({ kind: "request", text: "架空の依頼", images: [] })
+    review.pass({ kind: "request", text: "架空の依頼", images: [], documents: [] })
     const launch = checkedToolUseId("toolu_launch")
     review.holdLaunch(launch, { taskId: LANE_A.taskId, plan: LANE_PLAN })
     review.pass({ kind: "workflow-started", taskId: LANE_A.run, toolUseId: launch })

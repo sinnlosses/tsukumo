@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空のタスクを委譲先に任せて進めたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

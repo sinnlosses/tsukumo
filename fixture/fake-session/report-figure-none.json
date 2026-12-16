@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "図を置かない回の見え方を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

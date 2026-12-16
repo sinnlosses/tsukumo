@@ -13,7 +13,11 @@ import type { SessionEvent } from "../../../../src/shared/session/session-event.
 import type { PlanUsageReport } from "../../../../src/shared/usage/plan-usage.ts"
 import { readyContextUsage } from "../../../fixture/context-usage.ts"
 import { notApplicablePlanUsage, readyPlanUsage } from "../../../fixture/plan-usage.ts"
-import { createStubDriver, type StubDriver } from "../../../fixture/session-driver.ts"
+import {
+  createStubDriver,
+  outgoingPrompt,
+  type StubDriver,
+} from "../../../fixture/session-driver.ts"
 import { sessionInfoEvent } from "../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
 import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
@@ -95,7 +99,7 @@ describe("createHibernatingDriver", () => {
     expect(inner(0).calls).toEqual(["close"])
     expect(launched).toHaveLength(1)
 
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
 
     expect(launched.map(({ start }) => start)).toEqual([
       { kind: "new" },
@@ -119,7 +123,7 @@ describe("createHibernatingDriver", () => {
 
     driver.hibernate({ model: "claude-opus-4-1", effort: "max" })
     await driver.setPermissionMode("plan")
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
 
     expect(launched.map(({ settings }) => settings)).toEqual([
       SETTINGS,
@@ -216,7 +220,7 @@ describe("createHibernatingDriver", () => {
     const { driver, received, inner } = hibernating()
     driver.hibernate({})
     inner(0).emit(SESSION_ENDED)
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
     inner(0).emit({ kind: "pending-changed", pending: [] })
     inner(1).emit(sessionInfoEvent())
 
@@ -266,7 +270,7 @@ describe("createHibernatingDriver", () => {
     inner(0).ended = true
 
     driver.hibernate({})
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
 
     expect(launched).toHaveLength(1)
     expect(inner(0).calls).toEqual(["prompt:request:架空の依頼"])
@@ -277,7 +281,7 @@ describe("createHibernatingDriver", () => {
     driver.hibernate({})
 
     driver.close()
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
 
     expect(launched).toHaveLength(1)
     expect(driver.ended()).toBe(true)
@@ -288,7 +292,7 @@ describe("createHibernatingDriver", () => {
     advance(1000)
     driver.hibernate({})
     advance(60_000)
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
     advance(1500)
     inner(1).emit(sessionInfoEvent())
     advance(2000)
@@ -311,7 +315,7 @@ describe("createHibernatingDriver", () => {
     const { driver, footprints, advance } = hibernating()
     driver.hibernate({})
     advance(5000)
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
     advance(800)
 
     driver.close()

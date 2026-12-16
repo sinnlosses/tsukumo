@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "キー・出力・コード・長いパスの見え方を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

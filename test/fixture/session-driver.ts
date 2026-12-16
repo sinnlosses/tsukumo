@@ -2,6 +2,7 @@
 
 import type {
   HibernationCarry,
+  OutgoingPrompt,
   PromptOpening,
   SessionDriver,
 } from "../../src/server/session-driver/core/session-driver.ts"
@@ -27,6 +28,11 @@ export type StubDriver = {
   ended: boolean
 }
 
+/** 添付の無い、文面だけの依頼（駆動の `prompt` へ渡す形）。 */
+export function outgoingPrompt(text: string): OutgoingPrompt {
+  return { text, images: [], documents: [] }
+}
+
 /** 駆動が返すセッションの中身。 */
 export const FAKE_SESSION_DIGEST: SessionDigest = {
   kind: "known",
@@ -42,8 +48,8 @@ export function createStubDriver(): StubDriver {
   let onRestoredEvents: (events: readonly RestoredEvent[]) => void = () => {}
   const stub = {
     driver: {
-      prompt: (text: string, _images: unknown, opening: PromptOpening) =>
-        calls.push(`prompt:${opening}:${text}`),
+      prompt: (prompt: OutgoingPrompt, opening: PromptOpening) =>
+        calls.push(`prompt:${opening}:${prompt.text}`),
       promptWithoutRecord: (text: string) => calls.push(`promptWithoutRecord:${text}`),
       interrupt: () => {
         calls.push("interrupt")

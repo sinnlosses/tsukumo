@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "横に広がる流れ図が包みの中で転がるかを確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -113,7 +113,8 @@
     "event": {
       "kind": "request",
       "text": "タスク T-001 を進めて。",
-      "images": []
+      "images": [],
+      "documents": []
     }
   },
   {

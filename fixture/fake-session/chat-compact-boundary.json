@@ -13,7 +13,8 @@
       "event": {
         "kind": "request",
         "text": "架空の雑談その1（区切りより前）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {
@@ -35,7 +36,8 @@
       "event": {
         "kind": "request",
         "text": "架空の雑談その2（区切りより後）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

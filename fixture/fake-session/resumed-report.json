@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "合図をまたいでも報告が消えないか確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

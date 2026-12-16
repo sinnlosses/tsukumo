@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の検査の段・環境・画面の様子を、並べて見せて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

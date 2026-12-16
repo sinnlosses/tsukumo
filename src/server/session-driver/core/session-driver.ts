@@ -10,6 +10,7 @@ import type { PresentSceneKind } from "../../../shared/diagnostic/present-scene.
 import type { SwallowedFailurePlace } from "../../../shared/diagnostic/swallowed-failure.ts"
 import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
 import type { Answer, PendingAsk } from "../../../shared/session-driver/pending-ask.ts"
+import type { PromptDocument } from "../../../shared/session-driver/prompt-document.ts"
 import type { ReplyTarget } from "../../../shared/session/reply-target.ts"
 import type {
   EffortLevel,
@@ -151,18 +152,19 @@ export type UsageFailurePlace =
 /** 送った言葉をどう開くか。`request` は新しい依頼、`aside` は脇の話（親のやり取りに吊るす）。 */
 export type PromptOpening = "request" | "aside"
 
+/** 利用者が送る言葉と添付。画像は格納先に置いたあと（id 付き）、文書は契約を通ったまま。 */
+export type OutgoingPrompt = {
+  readonly text: string
+  readonly images: readonly ShelvedPromptImage[]
+  readonly documents: readonly PromptDocument[]
+}
+
 export type SessionDriver = {
   /**
    * 利用者の言葉を1つ送る（ストリーミング入力への追加）。`opening` と同じ種類のイベント（`request` か `aside`）も同時に流れる。
-   * `images` は呼ぶ側が格納先に置いたあとのもの（原寸とコピーの対に、棚が振った id を添えたもの）。
-   * 原寸はモデルへ渡すだけで、イベントにはコピーと id だけを載せる（分けるのは `recordedPromptImages`）。
+   * 原寸の画像と文書の中身はモデルへ渡すだけで、イベントに載せる形へ落とすのは `promptOpeningEvent`。
    */
-  readonly prompt: (
-    text: string,
-    images: readonly ShelvedPromptImage[],
-    opening: PromptOpening,
-    target?: ReplyTarget,
-  ) => void
+  readonly prompt: (prompt: OutgoingPrompt, opening: PromptOpening, target?: ReplyTarget) => void
   /**
    * 依頼を1つ送るが、記録に残さない。
    * 流れるのは `request` ではなく `turn-started` なので、送った文面は画面のログにも記録にも会話のアーカイブにも残らない。

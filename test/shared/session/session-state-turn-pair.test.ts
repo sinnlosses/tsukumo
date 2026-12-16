@@ -40,7 +40,7 @@ describe("SessionState の turn と sdkTurn の組", () => {
         requestEvent(),
         BACKGROUND_STARTED,
         TURN_FINISHED,
-        { kind: "aside", text: "架空の問い", images: [] },
+        { kind: "aside", text: "架空の問い", images: [], documents: [] },
         { kind: "speech", text: "架空の答え", expression: "default" },
         TURN_FINISHED,
         { kind: "turn-resumed" },

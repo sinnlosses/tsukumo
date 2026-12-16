@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "行を指したパスの照らし合わせを確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "背景で待つあいだも、帯の段の丸が動かないか見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -7,6 +7,13 @@
 import { isPlainObject } from "remeda"
 
 import type { Expression } from "../../../../shared/character-pack/expression.ts"
+import {
+  isPromptDocumentName,
+  PROMPT_DOCUMENT_FORMAT_LABEL,
+  type PromptDocument,
+  type RecordedPromptDocument,
+  recordedPromptDocument,
+} from "../../../../shared/session-driver/prompt-document.ts"
 import { parsePromptImage } from "../../../../shared/session-driver/prompt-image.ts"
 import type { TurnOutcome } from "../../../../shared/session-driver/turn-failure.ts"
 import type { ReplyTarget, ReplyTargetKey } from "../../../../shared/session/reply-target.ts"
@@ -32,7 +39,8 @@ const UNLEDGERED_TURN_OUTCOME: TurnOutcome = { kind: "completed" }
  * - 委譲先の返却（`origin.handback` が真の `user` メッセージ）: 依頼にもイベントにもしない（`phase_result` で進んだ帯は戻さない）
  * - 利用者の依頼（`request`）と脇の話（`aside`）: 欄で利用者の入力と分かる `user` のテキストブロックから起こす（{@link requestText}）。
  *   依頼・脇の話・進みの差し込みのどれかは、メッセージの `uuid` で記録を引いて決め、記録に無ければ包み（`asideReadingOf`・`isProgressNudgePrompt`）で見分ける。
- *   添えてあった画像の原寸は `promptImages` に載せる（{@link restoredPromptImages}）
+ *   添えてあった画像の原寸は `promptImages` に載せる（{@link restoredPromptImages}）。
+ *   文書は中身を落とし、名前・種類・大きさだけをイベントの `documents` に載せる（{@link restoredPromptDocuments}）
  * - 続きのターンの始まり（`turn-resumed`）: バックグラウンドタスクの知らせの `user` メッセージと、進みの差し込みから起こす。差し込みは依頼にしない
  * - ターンの境目（`turn-finished`）: `result` が残らないので、次の依頼・脇の話・続きのターンの手前と並びの末尾で区切る（{@link boundedTurns}）。時刻は直前の出来事のものを引き継ぐ
  *
@@ -82,6 +90,7 @@ export function restoredMessageEvents(
     return toSessionEvents(message, expressions)
   }
   // 添えてあった画像は `images` に載せない（棚の id がまだ無い）。原寸は `RestoredEvent.promptImages` で別に運ぶ。
+  // 文書は格納先を持たないので、札だけを `documents` に直接載せる。
   const uuid = messageUuid(message)
   const ledgered = uuid === undefined ? undefined : ledger.inputOf(uuid)
   switch (ledgered?.kind ?? kindByWrapping(text)) {
@@ -96,6 +105,7 @@ export function restoredMessageEvents(
           kind: "aside",
           text: reading?.text ?? text,
           images: [],
+          documents: restoredPromptDocuments(message),
           ...(reading?.targetParts === undefined || key === undefined
             ? {}
             : { target: restoredTarget(reading.targetParts, key) }),
@@ -103,7 +113,7 @@ export function restoredMessageEvents(
       ]
     }
     case "request":
-      return [{ kind: "request", text, images: [] }]
+      return [{ kind: "request", text, images: [], documents: restoredPromptDocuments(message) }]
   }
 }
 
@@ -319,6 +329,52 @@ function restoredPromptImages(message: unknown): readonly string[] {
     const dataUrl = `data:${mediaType};base64,${data}`
     return parsePromptImage(dataUrl) === undefined ? [] : [dataUrl]
   })
+}
+
+/**
+ * `user` のメッセージに添えてあった文書を、記録に載せる形（名前・種類・大きさ）にして並びのまま返す。
+ * 駆動は文書を `{ type: "document", source, title }` で渡し、claude はそのまま transcript に書く。
+ * `source` は PDF が `{ type: "base64", media_type: "application/pdf", data }`、テキストが `{ type: "text", data }`。
+ * 上限と NUL は確かめない（記録は中身を持たないので、モデルが受け取ったものをそのまま札にする）。
+ */
+function restoredPromptDocuments(message: unknown): readonly RecordedPromptDocument[] {
+  if (!isPlainObject(message) || !isPlainObject(message.message)) {
+    return []
+  }
+  const content = message.message.content
+  if (!Array.isArray(content)) {
+    return []
+  }
+  return content.flatMap((block): readonly RecordedPromptDocument[] => {
+    if (!isPlainObject(block) || block.type !== "document" || !isPlainObject(block.source)) {
+      return []
+    }
+    const { type, media_type: mediaType, data } = block.source
+    if (typeof data !== "string") {
+      return []
+    }
+    const title = block.title
+    if (type === "base64" && mediaType === "application/pdf") {
+      return [
+        recordedPromptDocument({
+          format: "pdf",
+          name: documentName(title, "pdf"),
+          data: `data:${mediaType};base64,${data}`,
+        }),
+      ]
+    }
+    if (type === "text") {
+      return [
+        recordedPromptDocument({ format: "text", name: documentName(title, "text"), text: data }),
+      ]
+    }
+    return []
+  })
+}
+
+/** `title` が名前として使えなければ（無い・空・長すぎる）、種類の語を名前にする。 */
+function documentName(title: unknown, format: PromptDocument["format"]): string {
+  return isPromptDocumentName(title) ? title : PROMPT_DOCUMENT_FORMAT_LABEL[format]
 }
 
 function isToolResultBlock(block: unknown): boolean {

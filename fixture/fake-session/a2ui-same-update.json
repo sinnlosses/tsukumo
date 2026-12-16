@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "報告と終了が同じ更新で届いたときの演出を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

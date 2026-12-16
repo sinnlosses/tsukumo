@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "ラベルの長い一本道の図の見え方を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

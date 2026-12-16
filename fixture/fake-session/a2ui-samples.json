@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "アプリの起動時間を 10 回測って、目標に届いているか見て（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

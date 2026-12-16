@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "一時のディレクトリを片付けたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

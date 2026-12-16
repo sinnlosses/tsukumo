@@ -41,6 +41,7 @@ function requestRecord(turnId: number, ids: readonly string[]): SessionRecord {
     turnId,
     text: "架空の依頼",
     images: ids.map((id) => ({ kind: "sent", id, thumbnail: `data:image/png;base64,thumb${id}` })),
+    documents: [],
     time: { kind: "stamped", at: 1_000 },
   }
 }

@@ -51,6 +51,7 @@ function renderBlock(
       request={{
         text,
         images: options.images ?? [],
+        documents: [],
         ...(options.at === undefined ? {} : { at: options.at }),
       }}
       tasks={options.tasks ?? LOADING}

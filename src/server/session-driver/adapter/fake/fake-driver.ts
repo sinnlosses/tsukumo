@@ -13,7 +13,6 @@ import type { SessionEvent, SessionInfoEvent } from "../../../../shared/session/
 import { isSessionId, type SessionId } from "../../../../shared/session/session-id.ts"
 import { createCallReview } from "../../core/call-review.ts"
 import { reportEvents } from "../../core/message/sdk-report-message.ts"
-import { recordedPromptImages } from "../../core/prompt-image-shelf.ts"
 import { promptOpeningEvent } from "../../core/prompt-opening-event.ts"
 import type { SessionDriver } from "../../core/session-driver.ts"
 import {
@@ -233,9 +232,9 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
   }
 
   return {
-    prompt: (text, images, opening, target) => {
-      // 疑似セッションを流すだけの駆動でも、コピーと id だけを記録へ渡すのは本物と同じ。
-      emit(promptOpeningEvent(opening, text, recordedPromptImages(images), target))
+    prompt: (prompt, opening, target) => {
+      // 疑似セッションを流すだけの駆動でも、記録へ落とすのは本物と同じ口。
+      emit(promptOpeningEvent(opening, prompt, target))
       playNextTurn()
     },
     promptWithoutRecord: () => {

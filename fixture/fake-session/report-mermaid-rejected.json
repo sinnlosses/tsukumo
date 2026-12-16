@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "呼び出しの流れを図にして見せてほしい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

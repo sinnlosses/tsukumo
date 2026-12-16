@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "ID の変換を両方の形に対応させたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {
@@ -99,7 +100,8 @@
       "event": {
         "kind": "request",
         "text": "続けて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

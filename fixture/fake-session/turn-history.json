@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "起動の手順を見直したい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {
@@ -30,7 +31,8 @@
       "event": {
         "kind": "request",
         "text": "設定ファイルの読み込みで落ちる件を直して。再現手順は下に書いた（架空の依頼）\n1. 起こす\n2. 落ちる",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {
@@ -54,7 +56,8 @@
       "event": {
         "kind": "request",
         "text": "テストが遅い（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {
@@ -78,7 +81,8 @@
       "event": {
         "kind": "request",
         "text": "やり取りの列の行が、1行に収まらない長さの依頼の1行目でどう省略されるかを確かめたい。広い画面でも狭い画面でも横に転がらないこと（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

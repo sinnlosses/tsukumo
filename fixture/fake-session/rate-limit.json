@@ -47,7 +47,8 @@
       "event": {
         "kind": "request",
         "text": "利用上限の近くで頼む（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

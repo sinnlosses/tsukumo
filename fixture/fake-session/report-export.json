@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "/next-task t-003（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

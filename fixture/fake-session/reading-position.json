@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "読み位置の一つ目（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {
@@ -30,7 +31,8 @@
       "event": {
         "kind": "request",
         "text": "読み位置の二つ目（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

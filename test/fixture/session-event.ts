@@ -9,7 +9,7 @@ export function requestEvent(
   text = "架空の依頼",
   images: readonly RecordedPromptImage[] = [],
 ): SessionEvent {
-  return { kind: "request", text, images }
+  return { kind: "request", text, images, documents: [] }
 }
 
 /** 何も運ばない `session-info`。要る欄だけ上書きする。 */

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "終わる会話への依頼（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

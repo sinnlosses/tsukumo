@@ -128,8 +128,11 @@ export function sessionCommands(ports: SessionCommandPorts): SessionCommandTable
             return { kind: "invalid", reason: FRAME_ERROR_REASON.sessionEnded }
           }
           started.prompt(
-            input.text,
-            ports.promptImageShelf.shelve(input.images),
+            {
+              text: input.text,
+              images: ports.promptImageShelf.shelve(input.images),
+              documents: input.documents,
+            },
             promptOpening(input.routing, session.state()),
             input.routing === "ask" ? input.target : undefined,
           )

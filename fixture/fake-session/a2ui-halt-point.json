@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "メモの保存形式を新しい形式へ移行して（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

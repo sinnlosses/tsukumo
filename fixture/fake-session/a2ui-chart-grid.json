@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の4つの観点の前後と、3つの窓口の所要の推移を見比べたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

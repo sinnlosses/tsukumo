@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "「失敗」を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

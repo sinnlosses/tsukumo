@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "検索の改善を一本の順に並べて登録して（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

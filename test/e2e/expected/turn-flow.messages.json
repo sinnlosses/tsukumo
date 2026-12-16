@@ -47,7 +47,8 @@
     "event": {
       "kind": "request",
       "text": "report ツールの描き方を確かめたい（架空の依頼）",
-      "images": []
+      "images": [],
+      "documents": []
     }
   },
   {

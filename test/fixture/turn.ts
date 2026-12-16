@@ -35,7 +35,7 @@ export function step(overrides: Partial<MainViewStep> & { readonly id: number })
 export function turn(steps: readonly MainViewStep[]): MainViewTurn {
   return {
     id: TURN_ID,
-    request: { text: "架空の依頼", images: [] },
+    request: { text: "架空の依頼", images: [], documents: [] },
     steps,
     hasInterimReport: false,
     droppedCount: 0,

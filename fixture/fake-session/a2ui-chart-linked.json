@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "地の文の語と同じ節の図の項目を結んで見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -10,10 +10,11 @@ import { dateKeySchema } from "../diary/date-key.ts"
 import { FRAME_ERROR_REASON } from "../frame-error-reason.ts"
 import { MAX_SHOWN_WELCOME_GREETING_LENGTH } from "../recommendation/welcome-greeting.ts"
 import { answerSchema } from "../session-driver/pending-ask.ts"
+import { MAX_PROMPT_ATTACHMENTS } from "../session-driver/prompt-attachment.ts"
+import { promptDocumentSchema } from "../session-driver/prompt-document.ts"
 import {
   MAX_PROMPT_IMAGE_DATA_URL_LENGTH,
   MAX_PROMPT_IMAGE_THUMBNAIL_DATA_URL_LENGTH,
-  MAX_PROMPT_IMAGES,
   parsePromptImage,
   parsePromptImageThumbnail,
 } from "../session-driver/prompt-image.ts"
@@ -58,14 +59,17 @@ const promptImageSchema = z.object({
 /** 指した所つきで問いを送る送り方。作業は始めず、待ちのときにも補足メッセージになる。`target` が要る。 */
 const ASK_ROUTING = "ask"
 
-const promptBase = z.object({
-  text: z
-    .string()
-    .max(MAX_PROMPT_TEXT_LENGTH)
-    .refine((text) => text.trim() !== ""),
-  // 1枚も無いのが普通なので、field ごと省いた形も受け取って空に畳む（画像を知らない送り手から届いても弾かない）。
-  images: z.array(promptImageSchema).max(MAX_PROMPT_IMAGES).readonly().default([]),
-})
+const promptBase = z
+  .object({
+    text: z
+      .string()
+      .max(MAX_PROMPT_TEXT_LENGTH)
+      .refine((text) => text.trim() !== ""),
+    // 添えないのが普通なので、field ごと省いた形も受け取って空に畳む（添付を知らない送り手から届いても弾かない）。
+    images: z.array(promptImageSchema).max(MAX_PROMPT_ATTACHMENTS).readonly().default([]),
+    documents: z.array(promptDocumentSchema).max(MAX_PROMPT_ATTACHMENTS).readonly().default([]),
+  })
+  .refine(({ images, documents }) => images.length + documents.length <= MAX_PROMPT_ATTACHMENTS)
 
 export const sessionContract = {
   /** 依頼を送る。 */

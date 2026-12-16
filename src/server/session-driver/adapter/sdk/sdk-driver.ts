@@ -31,7 +31,6 @@ import { createPendingAnswerQueue, type PendingAnswerQueue } from "../../core/pe
 import { progressNudgeSendText, stepLimitPromptText } from "../../core/progress-nudge.ts"
 import { createPromptDelayWatch, type PromptDelayWatch } from "../../core/prompt-delay.ts"
 import { handOffPrompt } from "../../core/prompt-handoff.ts"
-import { recordedPromptImages } from "../../core/prompt-image-shelf.ts"
 import { promptOpeningEvent } from "../../core/prompt-opening-event.ts"
 import { withSelfStartedTurns } from "../../core/self-started-turn.ts"
 import type {
@@ -66,7 +65,11 @@ import { permissionDeniedHooks } from "./sdk-permission-denied-hook.ts"
 import { readPlanUsage } from "./sdk-plan-usage.ts"
 import { postToolUseHooks } from "./sdk-post-tool-use-hook.ts"
 import { preToolUseHooks } from "./sdk-pre-tool-use-hook.ts"
-import { createPromptStream, type PromptContentBlock, toImageBlocks } from "./sdk-prompt-stream.ts"
+import {
+  attachmentBlocks,
+  createPromptStream,
+  type PromptContentBlock,
+} from "./sdk-prompt-stream.ts"
 import { buildQuerySeedOptions } from "./sdk-query-seed.ts"
 import {
   relayCommandDescriptions,
@@ -262,9 +265,9 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
 
   const ledgerIntake = createInputLedgerIntake()
   const draftIntake = createReportDraftIntake()
-  const push = (text: string, images: readonly PromptContentBlock[]): UUID => {
+  const push = (text: string, attachments: readonly PromptContentBlock[]): UUID => {
     const uuid = randomUUID()
-    input.push({ text, images, uuid })
+    input.push({ text, attachments, uuid })
     return uuid
   }
 
@@ -303,18 +306,17 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
   }
 
   return {
-    prompt: (text, images, opening, target) => {
-      // コピーと id だけが記録（`request` / `aside`）へ行き、原寸は入力のストリームへ流れる（棚の分は棚の寿命で捨てる）。
+    prompt: (prompt, opening, target) => {
+      // 記録（`request` / `aside`）へ行くのは画像のコピーと id・文書の名前と大きさだけで、原寸と文書の中身は入力のストリームへ流れる（棚の分は棚の寿命で捨てる）。
       const uuid = handOffPrompt({
         now: options.now,
         watch: delayWatch,
         push: () =>
           push(
-            opening === "aside" ? asidePromptText(text, target?.label) : text,
-            images.flatMap(toImageBlocks),
+            opening === "aside" ? asidePromptText(prompt.text, target?.label) : prompt.text,
+            attachmentBlocks(prompt),
           ),
-        record: () =>
-          emitTurnOpening(promptOpeningEvent(opening, text, recordedPromptImages(images), target)),
+        record: () => emitTurnOpening(promptOpeningEvent(opening, prompt, target)),
       })
       ledgerIntake.noteSent(uuid, opening, target?.key)
     },

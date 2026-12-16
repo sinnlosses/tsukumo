@@ -47,7 +47,7 @@ describe("createReportReview の judge（レーン）", () => {
 
   it("補足メッセージのターンでは、走っているレーンがあっても差し戻さない", () => {
     const review = reviewWith(lanesOf("running"))
-    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [] }
+    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
 
     ;[aside, SESSION_INFO].forEach((event) => review.pass(event))
     expect(review.judge(closing("stopped"))).toEqual({ kind: "accepted" })

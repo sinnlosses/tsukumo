@@ -16,7 +16,7 @@ import type { SessionId } from "../../../../src/shared/session/session-id.ts"
 import { characterPackName } from "../../../fixture/character.ts"
 import { knownRestored } from "../../../fixture/restored-event.ts"
 import { pinlessCatalogPorts } from "../../../fixture/session-catalog.ts"
-import { createStubDriver } from "../../../fixture/session-driver.ts"
+import { createStubDriver, outgoingPrompt } from "../../../fixture/session-driver.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
 import {
   CHAT_TOPICS,
@@ -100,7 +100,7 @@ describe("createSessionLaunch", () => {
       },
     )
     await settle()
-    driver.prompt("架空の依頼", [], "request")
+    driver.prompt(outgoingPrompt("架空の依頼"), "request")
 
     expect(harness.events.map((event) => event.kind)).toEqual([
       "character-changed",

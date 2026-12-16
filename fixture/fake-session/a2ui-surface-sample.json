@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "部品の一覧で書いた本文を A2UI の面で描いて見比べたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

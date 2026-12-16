@@ -46,7 +46,7 @@ describe("createExternalToolMark", () => {
   it("依頼（request・turn-started）を送ると下り、補足メッセージとターンの終わりでは下りない", () => {
     const mark = createExternalToolMark()
     mark.observeTool("Read")
-    mark.observe({ kind: "aside", text: "架空の補足メッセージ", images: [] })
+    mark.observe({ kind: "aside", text: "架空の補足メッセージ", images: [], documents: [] })
     mark.observe(FINISHED)
     expect(mark.allowsRemember()).toBe(false)
 

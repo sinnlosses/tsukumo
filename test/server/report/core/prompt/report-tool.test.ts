@@ -140,8 +140,8 @@ function blocks(
 
 describe("createReportGate（Stop の関所）", () => {
   it("補足メッセージのターンは、背景の仕事が無くても report の無い本文を通し、次の依頼で戻る", () => {
-    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [] }
-    const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [] }
+    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
+    const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [], documents: [] }
 
     expect(blocks([aside, INIT, LONG_BODY])).toBe(false)
     expect(blocks([aside, INIT, LONG_BODY, FINISHED, INIT, LONG_BODY])).toBe(true)
@@ -149,8 +149,8 @@ describe("createReportGate（Stop の関所）", () => {
   })
 
   it("作業のターンに届いた補足メッセージは、作業のターンの関所を外さず、続きのターンだけ通す", () => {
-    const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [] }
-    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [] }
+    const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [], documents: [] }
+    const aside: SessionEvent = { kind: "aside", text: "架空の問い", images: [], documents: [] }
     const resumed: SessionEvent = { kind: "turn-resumed" }
     const speech: SessionEvent = { kind: "speech", text: "架空の答え", expression: "default" }
 

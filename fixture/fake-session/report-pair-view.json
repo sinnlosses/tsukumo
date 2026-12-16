@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "再試行の設定の前後を、画面と設定の両方で見たい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "並べ替えの保存を足したい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

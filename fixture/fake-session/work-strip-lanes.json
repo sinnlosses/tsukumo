@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空のタスク2つを並行で進めたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

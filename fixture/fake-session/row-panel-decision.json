@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の置き場の案を3つ並べて比べたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

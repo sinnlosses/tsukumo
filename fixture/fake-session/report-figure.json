@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "レポートの図の欄の見え方を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

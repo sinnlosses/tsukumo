@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "手続きの側と画面の側のつながりを教えて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

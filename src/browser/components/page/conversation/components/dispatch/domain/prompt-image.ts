@@ -4,10 +4,10 @@
 //
 // 読めなかった1枚は例外を投げずに unreadable として返し、添えずに落とした分は理由ごとに数えて入力欄のそばの1行で知らせる。
 
+import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../../shared/session-driver/prompt-attachment.ts"
 import {
   isPromptImageMediaType,
   MAX_PROMPT_IMAGE_BYTES,
-  MAX_PROMPT_IMAGES,
   parsePromptImage,
   type PromptImage,
 } from "../../../../../../../shared/session-driver/prompt-image.ts"
@@ -16,7 +16,7 @@ import { shrinkToThumbnail } from "../../../domain/prompt-image-thumbnail.ts"
 
 /** 添えずに落とした分の、理由ごとの件数。 */
 export type PromptImageDrop = {
-  /** 札が {@link MAX_PROMPT_IMAGES} まで埋まって添えなかった件数。 */
+  /** 札が {@link MAX_PROMPT_ATTACHMENTS} まで埋まって添えなかった件数。 */
   readonly overLimit: number
   /** 受け付けない種類・5 MiB 超・壊れていて読めなかった件数。 */
   readonly unreadable: number
@@ -41,7 +41,7 @@ export function sortPromptImageFiles(files: readonly File[]): {
   const admissible = files.filter(
     (file) => isPromptImageMediaType(file.type) && file.size <= MAX_PROMPT_IMAGE_BYTES,
   )
-  const candidates = admissible.slice(0, MAX_PROMPT_IMAGES)
+  const candidates = admissible.slice(0, MAX_PROMPT_ATTACHMENTS)
   return {
     candidates,
     drop: {
@@ -61,7 +61,7 @@ export function admitPromptImages(
   drop: PromptImageDrop,
 ): PromptImageTray {
   const readable = read.flatMap((reading) => (reading.kind === "read" ? [reading.image] : []))
-  const added = readable.slice(0, MAX_PROMPT_IMAGES - tray.images.length)
+  const added = readable.slice(0, MAX_PROMPT_ATTACHMENTS - tray.images.length)
   const images = [...tray.images, ...added]
   const overLimit = drop.overLimit + readable.length - added.length
   const unreadable = drop.unreadable + read.length - readable.length
@@ -73,10 +73,10 @@ export function promptImageDropText(drop: PromptImageDrop): string {
   const total = drop.overLimit + drop.unreadable
   const reason =
     drop.unreadable === 0
-      ? `画像は${String(MAX_PROMPT_IMAGES)}枚まで`
+      ? `画像は${String(MAX_PROMPT_ATTACHMENTS)}枚まで`
       : drop.overLimit === 0
         ? `読めない種類か ${String(MAX_PROMPT_IMAGE_BYTES / MIB)} MiB 超`
-        : `${String(MAX_PROMPT_IMAGES)}枚を超えた${String(drop.overLimit)}件・読めない${String(drop.unreadable)}件`
+        : `${String(MAX_PROMPT_ATTACHMENTS)}枚を超えた${String(drop.overLimit)}件・読めない${String(drop.unreadable)}件`
   return `${String(total)}件は添えていません（${reason}）`
 }
 

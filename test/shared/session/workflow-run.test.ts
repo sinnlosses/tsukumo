@@ -46,7 +46,7 @@ const stepFinished = (toolUseId: string, failed: boolean): SessionEvent => ({
   toolUseId: checkedToolUseId(toolUseId),
   failed,
 })
-const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [] }
+const request: SessionEvent = { kind: "request", text: "架空の依頼", images: [], documents: [] }
 
 /** 1件目を時刻 1、以降を 1 ずつ進めて畳む。 */
 function applyTimed(...events: readonly SessionEvent[]): SessionState {
@@ -154,7 +154,7 @@ describe("applySessionEvent（ワークフロースクリプトの図の材料�
     expect(ended.workflowProgress).toEqual([])
     const afterAside = applySessionEvent(
       ended,
-      { kind: "aside", text: "架空の脇道", images: [] },
+      { kind: "aside", text: "架空の脇道", images: [], documents: [] },
       10,
     )
     expect(afterAside.workflowRuns).toHaveLength(1)

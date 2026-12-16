@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "中間レポートと質問を挟んで仕上げて（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

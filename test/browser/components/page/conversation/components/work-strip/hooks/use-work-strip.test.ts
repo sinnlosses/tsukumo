@@ -213,7 +213,7 @@ describe("useWorkStrip（時刻に依るもの）", () => {
         START + 3_000,
       ],
       [{ kind: "turn-finished", outcome: { kind: "completed" } }, START + 4_000],
-      [{ kind: "aside", text: "架空の問い", images: [] }, START + 60_000],
+      [{ kind: "aside", text: "架空の問い", images: [], documents: [] }, START + 60_000],
       [{ kind: "speech", text: "架空の答え", expression: "default" }, START + 61_000],
     ])
 

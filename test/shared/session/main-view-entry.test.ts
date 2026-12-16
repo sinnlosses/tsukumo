@@ -333,11 +333,11 @@ describe("mainViewTurns（補足メッセージ）", () => {
   it("バックグラウンドタスクのあいだの補足メッセージは札を増やさず、親のやり取りに答えと対で吊るされる", () => {
     const turns = turnsOf([
       ...delegating,
-      { kind: "aside", text: "架空の問い", images: [] },
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
       { kind: "speech", text: "架空の答え。", expression: "default" },
       { kind: "speech", text: "架空の続き。", expression: "default" },
       { kind: "turn-finished", outcome: { kind: "completed" } },
-      { kind: "aside", text: "架空の頼み", images: [] },
+      { kind: "aside", text: "架空の頼み", images: [], documents: [] },
     ])
 
     expect(turns).toHaveLength(1)
@@ -352,7 +352,7 @@ describe("mainViewTurns（補足メッセージ）", () => {
   it("補足メッセージのターンが終わったあとのセリフは答えにならない", () => {
     const turns = turnsOf([
       ...delegating,
-      { kind: "aside", text: "架空の問い", images: [] },
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
       { kind: "turn-finished", outcome: { kind: "completed" } },
       { kind: "turn-resumed" },
       { kind: "speech", text: "架空の返却の知らせ。", expression: "default" },
@@ -367,10 +367,10 @@ describe("mainViewTurns（補足メッセージ）", () => {
     const turns = turnsOf([
       ...delegating.slice(0, 2),
       plan(1, "架空の1番目のフェーズのまとめ。"),
-      { kind: "aside", text: "架空の問い", images: [] },
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
       { kind: "speech", text: "架空の答え。", expression: "default" },
       plan(2, "架空の2番目のフェーズのまとめ。"),
-      { kind: "aside", text: "架空の頼み", images: [] },
+      { kind: "aside", text: "架空の頼み", images: [], documents: [] },
     ])
 
     const steps = turns[0]?.steps ?? []
@@ -391,9 +391,9 @@ describe("mainViewTurns（補足メッセージ）", () => {
     }
     const turns = turnsOf([
       requestEvent(),
-      { kind: "aside", text: "架空の問い", images: [], target },
+      { kind: "aside", text: "架空の問い", images: [], documents: [], target },
       { kind: "speech", text: "架空の答え。", expression: "default" },
-      { kind: "aside", text: "架空の頼み", images: [] },
+      { kind: "aside", text: "架空の頼み", images: [], documents: [] },
     ])
 
     expect(turns[0]?.steps[0]?.asides).toEqual([
@@ -404,7 +404,10 @@ describe("mainViewTurns（補足メッセージ）", () => {
   })
 
   it("何も出ていない依頼の直後の補足メッセージは、本文なしのステップに入る", () => {
-    const turns = turnsOf([requestEvent(), { kind: "aside", text: "架空の問い", images: [] }])
+    const turns = turnsOf([
+      requestEvent(),
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
+    ])
 
     expect(turns[0]?.steps).toHaveLength(1)
     expect(turns[0]?.steps[0]?.body).toEqual({ kind: "none" })
@@ -433,7 +436,7 @@ describe("mainViewTurns（補足メッセージ）", () => {
   it("次のステップが始まったあとに届いた答えも、最後の補足メッセージにつながる", () => {
     const turns = turnsOf([
       requestEvent(),
-      { kind: "aside", text: "架空の問い", images: [] },
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
       plan(1, "架空のまとめ。"),
       { kind: "speech", text: "架空の答え。", expression: "default" },
     ])

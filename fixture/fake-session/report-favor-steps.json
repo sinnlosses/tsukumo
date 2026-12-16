@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "架空の部品の版を上げて送って（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

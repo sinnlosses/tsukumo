@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "夜間の同期が続けて失敗する原因を調べて直して（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

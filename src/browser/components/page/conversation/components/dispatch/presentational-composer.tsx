@@ -6,10 +6,8 @@ import clsx from "clsx"
 import { AtSign, Heading, ImageIcon, Plus, Slash } from "lucide-react"
 import type { ReactElement } from "react"
 
-import {
-  MAX_PROMPT_IMAGES,
-  PROMPT_IMAGE_MEDIA_TYPES,
-} from "../../../../../../shared/session-driver/prompt-image.ts"
+import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../shared/session-driver/prompt-attachment.ts"
+import { PROMPT_IMAGE_MEDIA_TYPES } from "../../../../../../shared/session-driver/prompt-image.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
 import { RunSettingGroup } from "../../../../../features/run-setting/run-setting-group.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
@@ -60,7 +58,7 @@ export function PresentationalComposer({
   newSession,
 }: PresentationalComposerProps): ReactElement {
   const chips = <PromptImageChips images={images} onRemove={onRemoveImage} />
-  const imagesFull = images.length >= MAX_PROMPT_IMAGES
+  const imagesFull = images.length >= MAX_PROMPT_ATTACHMENTS
   const imageLabel = imagesFull ? IMAGES_FULL_LABEL : IMAGE_LABEL
   const input = (
     <VStack
@@ -259,6 +257,6 @@ export function PresentationalComposer({
 }
 
 const IMAGE_LABEL = "画像を添える"
-const IMAGES_FULL_LABEL = `画像は${MAX_PROMPT_IMAGES}枚まで（外すと添えられる）`
+const IMAGES_FULL_LABEL = `画像は${MAX_PROMPT_ATTACHMENTS}枚まで（外すと添えられる）`
 /** 道具の口の絵の一辺（px）。口どうしで揃える。 */
 const TOOL_ICON_SIZE = 18

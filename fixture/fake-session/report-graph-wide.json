@@ -6,7 +6,8 @@
       "event": {
         "kind": "request",
         "text": "ノードの多い流れ図の幅の選び方を確かめたい（架空の依頼）",
-        "images": []
+        "images": [],
+        "documents": []
       }
     },
     {

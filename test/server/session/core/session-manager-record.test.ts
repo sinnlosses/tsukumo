@@ -135,7 +135,7 @@ describe("createSessionManager", () => {
 
       stub.emit(SESSION_INFO)
       stub.emit(requestEvent("依頼"))
-      stub.emit({ kind: "aside", text: "脇", images: [] })
+      stub.emit({ kind: "aside", text: "脇", images: [], documents: [] })
       stub.emit({ kind: "turn-started" })
       stub.emit({ kind: "turn-resumed" })
       stub.emit({ kind: "step-usage", messageId: "msg-1", scope: "main", usage: STEP_USAGE })

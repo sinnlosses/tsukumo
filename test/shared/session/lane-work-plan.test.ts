@@ -227,7 +227,7 @@ describe("laneStatusOf", () => {
 describe("nextLaneWorkPlans・laneOfRun", () => {
   const started = [LANE_A, LANE_B].reduce(
     (lanes, lane) => nextLaneWorkPlans(lanes, { kind: "lane-started", lane, plan: LANE_PLAN }),
-    nextLaneWorkPlans([], { kind: "request", text: "架空の依頼", images: [] }),
+    nextLaneWorkPlans([], { kind: "request", text: "架空の依頼", images: [], documents: [] }),
   )
 
   it("同じタスクの開始は、開始の順の位置のまま新しい実行に置き換える", () => {
