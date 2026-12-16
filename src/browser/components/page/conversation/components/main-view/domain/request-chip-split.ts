@@ -1,5 +1,7 @@
-// 依頼の文面を、札（slash コマンド・タスク）と地の文に分ける。
-// 札に起こした字は地の文から抜く。全文には元の文面が残る（こちらは `turnRequestLines`）。
+// 依頼の文面を、札（slash コマンド・箱）と地の文に分ける。全文には元の文面が残る（こちらは `turnRequestLines`）。
+//
+// コマンドと箱を除いた残りが ID と空白だけなら `task-chips`（札の列に ID と題を出す）。
+// 字が1字でもあれば `prose` で、ID は書かれた字のまま地の文の中の要素に残す（文が壊れない）。
 //
 // タスクの札は、依頼の中の語のうち、読めているタスクの一覧にある ID と大文字小文字を無視して一致したものだけ。
 // 一覧が読めていないときと、一覧に無い ID らしい語は札にしない。
@@ -20,15 +22,19 @@ export type RequestChipTask = {
   readonly summary: string
 }
 
+export type RequestProseSegment =
+  | { readonly kind: "text"; readonly text: string }
+  | { readonly kind: "task"; readonly text: string; readonly task: RequestChipTask }
+
 export type RequestChips = {
   /** 先頭の slash コマンド（`/next-task`）。名前空間（`plugin:`）は落とす。無ければ undefined。 */
   readonly command?: string
   /** 頭の1行が指す箱。 */
   readonly mapBox?: MapBoxBadgeValue
-  readonly tasks: readonly RequestChipTask[]
-  /** 札に起こした字を抜いた残り。空のときは空文字列。 */
-  readonly prose: string
-}
+} & (
+  | { readonly kind: "task-chips"; readonly tasks: readonly RequestChipTask[] }
+  | { readonly kind: "prose"; readonly segments: readonly RequestProseSegment[] }
+)
 
 const LEADING_COMMAND = /^\s*\/([^\s/]+)(?!\S)/
 const WORD = /[A-Za-z0-9_]+(?:[-.][A-Za-z0-9_]+)*/g
@@ -59,35 +65,60 @@ export function requestChips(text: string, tasks?: TaskSummaryResult): RequestCh
     }
   }
 
-  const found: RequestChipTask[] = []
-  lines = lines.map((line) => {
-    const rewritten = line.replace(WORD, (word, offset: number) => {
+  const segments: RequestProseSegment[] = []
+  const pushText = (piece: string): void => {
+    if (piece === "") {
+      return
+    }
+    const last = segments.at(-1)
+    if (last?.kind === "text") {
+      segments[segments.length - 1] = { kind: "text", text: last.text + piece }
+    } else {
+      segments.push({ kind: "text", text: piece })
+    }
+  }
+
+  trimBlankLines(lines).forEach((line, lineIndex) => {
+    if (lineIndex > 0) {
+      pushText("\n")
+    }
+    let cursor = 0
+    for (const match of line.matchAll(WORD)) {
+      const word = match[0]
+      const offset = match.index
       const item = known.get(word.toLowerCase())
       const partOfUrl =
         URL_PART_NEIGHBOR.test(line.charAt(offset - 1)) ||
         URL_PART_NEIGHBOR.test(line.charAt(offset + word.length))
       if (item === undefined || partOfUrl) {
-        return word
+        continue
       }
-      if (!found.some((chip) => chip.id === item.id)) {
-        found.push({ id: item.id, summary: item.summary })
-      }
-      return ""
-    })
-    return rewritten === line ? line : rewritten.replace(/[ \t]{2,}/g, " ").trim()
+      pushText(line.slice(cursor, offset))
+      segments.push({ kind: "task", text: word, task: { id: item.id, summary: item.summary } })
+      cursor = offset + word.length
+    }
+    pushText(line.slice(cursor))
   })
 
-  return {
-    command,
-    ...(mapBox === undefined ? {} : { mapBox }),
-    tasks: found,
-    prose: proseOf(lines),
+  const head = { command, ...(mapBox === undefined ? {} : { mapBox }) }
+  const onlyTasks = segments.every(
+    (segment) => segment.kind === "task" || segment.text.trim() === "",
+  )
+  if (!onlyTasks) {
+    return { ...head, kind: "prose", segments }
   }
+  const found: RequestChipTask[] = []
+  for (const segment of segments) {
+    if (segment.kind === "task" && !found.some((chip) => chip.id === segment.task.id)) {
+      found.push(segment.task)
+    }
+  }
+  return { ...head, kind: "task-chips", tasks: found }
 }
 
 /** 前後の空行を落とし、字下げは残す。 */
-function proseOf(lines: readonly string[]): string {
+function trimBlankLines(lines: readonly string[]): readonly string[] {
   const first = lines.findIndex((line) => line.trim() !== "")
   const last = lines.findLastIndex((line) => line.trim() !== "")
-  return first === -1 ? "" : lines.slice(first, last + 1).join("\n")
+  return first === -1 ? [] : lines.slice(first, last + 1)
 }

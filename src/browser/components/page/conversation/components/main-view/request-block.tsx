@@ -1,22 +1,28 @@
 // 依頼を出す部品。見ているやり取りの依頼を、本文の頭に札の列・添えた画像のコピー・地の文（広い画面は10行・狭い画面は2行まで）の順で出す。
-// 札は slash コマンドとタスク（ID と題）。地の文がその行数で切れたときだけ「全文」が出て、
-// 開くと元の文面の全文が出て「畳む」で畳み直す。
+// 札の列は slash コマンドと箱、地の文が ID だけの依頼ではタスク（ID と題）。
+// 文の途中にある ID は地の文の中の押せる札で、字を抜かない。
+// 地の文がその行数で切れたときだけ「全文」が出て、開くと元の文面の全文が出て「畳む」で畳み直す。
 // この塊の見出しは `h2` で、レポートの見出しはその下の段に置く（`REPORT_HEADING_TAG`）。
 
 import clsx from "clsx"
-import { useState, type ReactElement } from "react"
+import { Fragment, useState, type ReactElement } from "react"
 
 import type { TaskSummaryResult } from "../../../../../../shared/repository/task-summary.ts"
 import type { MainViewRequest } from "../../../../../../shared/session/main-view-shape.ts"
+import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
+import { useTaskBoardRequest } from "../../../../../stores/task-board-request.ts"
+import { isActivationKey } from "../../../../../utils/activation-key.ts"
 import { localTimeZoneId } from "../../../../../utils/clock.ts"
+import { focusPressedOpener } from "../../../../../utils/focus-return.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
+import { Tooltip } from "../../../../ui/tooltip/tooltip.tsx"
 import { recordClockStamp, type ClockStamp } from "../../domain/clock-stamp.ts"
 import { turnRequestLines } from "../../domain/turn-title.ts"
 import { PromptDocumentCards, PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
-import { requestChips } from "./domain/request-chip-split.ts"
+import { requestChips, type RequestChipTask } from "./domain/request-chip-split.ts"
 import { useClamped } from "./hooks/use-clamped.ts"
 import styles from "./main-view.module.css"
 
@@ -33,13 +39,14 @@ type RequestBlockProps = {
 
 export function RequestBlock(props: RequestBlockProps): ReactElement {
   const [expanded, setExpanded] = useState(false)
-  const { ref, clamped } = useClamped<HTMLParagraphElement>()
+  const { ref, clamped } = useClamped<HTMLDivElement>()
   const chips = requestChips(props.request.text, props.tasks)
   const images = props.request.images
-  const hasChips =
-    chips.command !== undefined || chips.mapBox !== undefined || chips.tasks.length > 0
+  const tasks = chips.kind === "task-chips" ? chips.tasks : []
+  const segments = chips.kind === "prose" ? chips.segments : []
+  const hasChips = chips.command !== undefined || chips.mapBox !== undefined || tasks.length > 0
   const full = turnRequestLines(props.request).join("\n")
-  const hasProse = chips.prose !== ""
+  const hasProse = segments.length > 0
   const { at } = props.request
   const clock: ClockStamp =
     at === undefined || !props.withTime
@@ -57,9 +64,9 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
           {chips.command !== undefined && (
             <Chip className={styles["is-command"] ?? ""}>{chips.command}</Chip>
           )}
-          {chips.tasks.map((task) => (
+          {tasks.map((task) => (
             <span key={task.id} className={styles["request-chip-group"]}>
-              <Chip className={styles["is-task"]}>{task.id}</Chip>
+              <TaskChip task={task} text={task.id} inline={false} />
               <Chip className={styles["is-summary"]}>{task.summary}</Chip>
             </span>
           ))}
@@ -69,11 +76,23 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
       <PromptDocumentCards documents={props.request.documents} />
       {(hasProse || expanded) && (
         <div className={styles["request-row"]}>
-          <p className={clsx(styles["request-lines"], expanded && styles["is-expanded"])} ref={ref}>
+          <div
+            className={clsx(styles["request-lines"], expanded && styles["is-expanded"])}
+            ref={ref}
+          >
             <Text element="span" size="inherit" tone="inherit" weight="inherit" className="">
-              {expanded ? full : chips.prose}
+              {expanded
+                ? full
+                : withOccurrenceKeys(segments, (segment) => segment.text).map(
+                    ({ key, item: segment }) =>
+                      segment.kind === "task" ? (
+                        <TaskChip key={key} task={segment.task} text={segment.text} inline />
+                      ) : (
+                        <Fragment key={key}>{segment.text}</Fragment>
+                      ),
+                  )}
             </Text>
-          </p>
+          </div>
           {(expanded || clamped) && (
             <Button
               variant="ghost"
@@ -101,6 +120,58 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
         </time>
       )}
     </section>
+  )
+}
+
+type TaskChipProps = {
+  readonly task: RequestChipTask
+  /** 札に書く字。地の文の中では書かれたままの字（小文字もそのまま）。 */
+  readonly text: string
+  /** 地の文の中の札か（false は札の列の ID の札）。 */
+  readonly inline: boolean
+}
+
+/** 押すとそのタスクをモーダルで開く札。`<button>` にせず `role="button"` の `span` にして、地の文の中でも行を崩さない。 */
+function TaskChip(props: TaskChipProps): ReactElement {
+  const openTask = useTaskBoardRequest((state) => state.openTask)
+  const open = (element: HTMLElement): void => {
+    focusPressedOpener(element)
+    openTask(props.task.id, "")
+  }
+  return (
+    <Tooltip
+      placement="below"
+      content={`${props.task.id} ${props.task.summary} 押すとタスクを開く`}
+    >
+      <span
+        role="button"
+        tabIndex={0}
+        aria-haspopup="dialog"
+        className={
+          props.inline
+            ? styles["request-task-inline"]
+            : clsx(styles["request-chip"], styles["is-task"], styles["is-pressable"])
+        }
+        onClick={(event) => {
+          open(event.currentTarget)
+        }}
+        onKeyDown={(event) => {
+          if (!isActivationKey(event.key)) {
+            return
+          }
+          event.preventDefault()
+          open(event.currentTarget)
+        }}
+      >
+        {props.inline ? (
+          props.text
+        ) : (
+          <Text element="span" size="label" tone="inherit" weight="inherit" className="">
+            {props.text}
+          </Text>
+        )}
+      </span>
+    </Tooltip>
   )
 }
 

@@ -1,5 +1,6 @@
 /* 依頼の塊。値は見本 `docs/history/mockup/request-chips-2026-11-04/request-chips.html` の案C。
-   札の列と、広い画面は10行・狭い画面は2行までの地の文と「全文」。字の段は `Text`・`Heading` が持つ。 */
+   札の列（コマンド・箱、地の文が ID だけのときはタスク）と、広い画面は10行・狭い画面は2行までの地の文と「全文」。
+   文の途中のタスクIDは地の文の中の札。字の段は `Text`・`Heading` が持つ。 */
 .request-block {
   position: relative;
   color: var(--ink-quiet);
@@ -40,6 +41,34 @@
   background: var(--surface-accent);
   color: var(--accent);
   font-family: var(--font-mono);
+}
+/* 札の列の ID の札は見た目の高さ 22px のまま、透明な ::after で押す範囲だけ縦に広げる */
+.request-chip.is-pressable {
+  position: relative;
+  cursor: pointer;
+}
+.request-chip.is-pressable::after {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+}
+/* 地の文の中の札。地の文より一段小さい字で、押す範囲は広げない */
+.request-task-inline {
+  display: inline;
+  padding: 0 var(--inline-tight);
+  border-radius: var(--radius-sm);
+  background: var(--surface-accent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: var(--font-secondary);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .request-chip.is-pressable::after {
+    inset: -9px 0;
+  }
 }
 .request-row {
   display: flex;

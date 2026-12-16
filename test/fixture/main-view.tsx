@@ -117,7 +117,7 @@ export function title(): string | undefined {
   return screen
     .getByRole("heading", { level: 2, name: "依頼" })
     .closest("section")
-    ?.querySelector("p > span")
+    ?.querySelector("div > span")
     ?.textContent.split("\n")[0]
 }
 

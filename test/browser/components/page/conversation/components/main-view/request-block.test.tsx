@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { RequestBlock } from "../../../../../../../src/browser/components/page/conversation/components/main-view/request-block.tsx"
+import { useTaskBoardRequest } from "../../../../../../../src/browser/stores/task-board-request.ts"
 import type {
   TaskSummaryItem,
   TaskSummaryResult,
@@ -82,8 +83,50 @@ describe("RequestBlock", () => {
     expect(screen.getByText("/next-task")).toBeDefined()
     expect(screen.getByText("TK-2100")).toBeDefined()
     expect(screen.getByText("架空のタスクの題")).toBeDefined()
-    expect(document.querySelector("p")).toBeNull()
-    expect(screen.queryByRole("button")).toBeNull()
+    expect(document.querySelector("section > div + div")).toBeNull()
+    expect(screen.queryByRole("button", { name: "全文" })).toBeNull()
+  })
+
+  it("文の途中のIDは地の文に字が残り、札の列には出ない", () => {
+    renderBlock("逆に tk-2100 とかぶるかもしれないけど", { tasks: KNOWN })
+
+    const chip = screen.getByRole("button", { name: "tk-2100" })
+    const text = chip.closest("section")?.textContent ?? ""
+    expect(text).toContain("逆に tk-2100")
+    expect(text).toContain(" とかぶるかもしれないけど")
+    expect(screen.queryByText("架空のタスクの題")).toBeNull()
+  })
+
+  describe.each([
+    ["地の文の中の札", "逆に TK-2100 とかぶる", "TK-2100"],
+    ["札の列のIDの札", "/next-task TK-2100", "TK-2100"],
+  ])("%s", (_name, text, label) => {
+    const OPENED_TASK = { kind: "open", focus: { kind: "task", id: "TK-2100" } }
+
+    afterEach(() => {
+      useTaskBoardRequest.getState().close()
+    })
+
+    it("クリックでそのタスクを選んで開く頼みになる", () => {
+      renderBlock(text, { tasks: KNOWN })
+      fireEvent.click(screen.getByRole("button", { name: label }))
+      expect(useTaskBoardRequest.getState().request).toMatchObject(OPENED_TASK)
+    })
+
+    it("Enter で開く頼みになる", () => {
+      renderBlock(text, { tasks: KNOWN })
+      fireEvent.keyDown(screen.getByRole("button", { name: label }), { key: "Enter" })
+      expect(useTaskBoardRequest.getState().request).toMatchObject(OPENED_TASK)
+    })
+
+    it("Space で開く頼みになり、既定の動作は止める", () => {
+      renderBlock(text, { tasks: KNOWN })
+      const notPrevented = fireEvent.keyDown(screen.getByRole("button", { name: label }), {
+        key: " ",
+      })
+      expect(notPrevented).toBe(false)
+      expect(useTaskBoardRequest.getState().request).toMatchObject(OPENED_TASK)
+    })
   })
 
   it("一覧に無いIDと、一覧が届いていないときは、タスクの札を出さない", () => {
@@ -109,7 +152,7 @@ describe("RequestBlock", () => {
     renderBlock("/demo:cmd 架空の1行目\n架空の2行目\n架空の3行目")
 
     fireEvent.click(screen.getByRole("button", { name: "全文" }))
-    expect(document.querySelector("p")?.textContent).toBe(
+    expect(screen.getByRole("button", { name: "畳む" }).previousElementSibling?.textContent).toBe(
       "/demo:cmd 架空の1行目\n架空の2行目\n架空の3行目",
     )
     fireEvent.click(screen.getByRole("button", { name: "畳む" }))
