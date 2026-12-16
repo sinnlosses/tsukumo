@@ -91,6 +91,27 @@ describe("reportBrowserError", () => {
     expect(sent[0]).toMatchObject({ errorName: "other", frames: [] })
   })
 
+  it("`window` の `error` で `error` が `null` の通知（ResizeObserver のループなど）は送らない", async () => {
+    const sent = putRecordingSession()
+
+    reportBrowserError("onerror", null)
+    await flush()
+
+    expect(sent).toHaveLength(0)
+  })
+
+  it("`unhandledrejection` と描画の失敗は、`error` が `null` でも送る", async () => {
+    const sent = putRecordingSession()
+
+    reportBrowserError("unhandledrejection", null)
+    reportBrowserError("render-failure", null)
+    await flush()
+
+    expect(sent).toHaveLength(2)
+    expect(sent[0]).toMatchObject({ route: "unhandledrejection", errorName: "other", frames: [] })
+    expect(sent[1]).toMatchObject({ route: "render-failure", errorName: "other", frames: [] })
+  })
+
   it("送信が失敗しても例外を投げない", async () => {
     putSession(INITIAL_SESSION_STATE, () => Promise.reject(new Error("架空の送信失敗")))
 

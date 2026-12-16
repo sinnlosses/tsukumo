@@ -18,6 +18,10 @@ export function reportBrowserError(
   error: unknown,
   componentStack?: string,
 ): void {
+  // `window` の `error` で `null` が届くのは ResizeObserver の通知など、中身を持たない仕様の通知だけなので送らない
+  if (route === "onerror" && error === null) {
+    return
+  }
   const components = componentStack === undefined ? undefined : componentNames(componentStack)
   void useSession.getState().dispatch.diagnostic.reportBrowserError({
     route,
