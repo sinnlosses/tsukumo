@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>コードレビューの指摘の部品 — 案の見本（2026-12-16）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 790px 406px; gap: 18px; align-items: start; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  a { color: #f0c58a; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>コードレビューの指摘の部品 — 案の見本</h1>
+<p>比べる問い: コードレビューの結果を報告する主役の部品が無く、書き手は指摘を <code>Graph</code> のノードに描き、場所（<code>path:line</code>）・重さ・再現は図の下の文に散る。脆弱性の再現は <code>checks</code> の緑の「通った」で描かれ、良い結果に見える。どの形なら、指摘の重さと件数・場所・再現を1か所で読め、マージの可否を結論から読めるか。</p>
+<p>前提: ブランチ・ファイル・指摘はすべて架空（feature/export、9 ファイル・+412/−88 行、指摘 4 件と見送り 1 件）。場面は <a href="scene.html?plan=a&amp;w=wide">scene.html?plan=&lt;a|b|c&gt;&amp;w=&lt;wide|narrow&gt;</a> で、色と字の段はレポートの紙とテーマの既定のトークンから写した。どの案も、結論の1文にマージの可否を書き、再現は <code>checks</code> から指摘の側へ移す（<code>checks</code> に残るのは単体テストと型検査だけ）。今の形は 2026-12-16 のレポートのテストで同じ題材を書かせた本物のレポート（疑似セッション）の紙だけを切り出した。</p>
+
+<section><h2>今の形<small>主役の部品が無く、書き手が Graph を選んだ</small></h2>
+  <div class="row">
+    <figure><img src="now-wide.png" alt="今の形の広い画面。数のカード4枚、確かめたこと3件が緑の「通った」、指摘4件を feature/export から伸びる Graph で描き、場所と再現は図の下の文と見出しに分かれる" /><figcaption>広い画面（1400 幅の列）</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今の形の狭い画面。Graph が縮んで字が読めず、場所は文の中のコードとして出る" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <p>パスの逸脱の再現が「確かめたこと」の緑の「通った 3件」に入る。指摘の場所は図のノードでは「write.ts 77行目」と崩れ、押せる <code>path:line</code> は図の下の文にだけ出る。狭い画面では図が縮み、ノードの字が読めない。</p>
+</section>
+
+<section><h2>案A 指摘のカードを新しい部品にする<span class="rec">推奨</span><small>重さの件数の帯、重さごとの群、1件1枚のカード（重さ・題・扱い・場所・内容・再現）</small></h2>
+  <div class="row">
+    <figure><img src="a-wide.png" alt="案A の広い画面。頭に重大2・軽微2・見送り1 の札と割合の帯。重大の群に赤い縁のカード2枚、軽微の群に黄の縁のカード2枚。1枚目のカードに再現のコードの箱。末尾に見送りの1行" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="a-narrow.png" alt="案A の狭い画面。カードが1列に並び、題は折り返すが場所と再現は欠けない" /><figcaption>狭い画面</figcaption></figure>
+  </div>
+  <ul>
+    <li>重さと件数が頭の帯で一目で読め、重さの順に群で並ぶ。1件の場所・内容・再現が1枚のカードに収まる</li>
+    <li>再現は指摘のカードの中のコードの箱に入り、<code>checks</code> の緑から外れる</li>
+    <li>扱い（未対応・直した・見送り）を項目の欄に持つので、直したあとの再レビューでも同じ部品で書ける</li>
+    <li>弱み: 部品が1つ増える（契約の形・描画・書き手への説明・パターンの導出の行を新しく足す）。指摘が 10 件を超えると縦に長い（群ごとの畳みが要る）</li>
+  </ul>
+</section>
+
+<section><h2>案B Claims に重さの欄を足す<small>今の Claims（確度つきの主張）に重さの札を足し、確かめ方の欄に再現を書く</small></h2>
+  <div class="row">
+    <figure><img src="b-wide.png" alt="案B の広い画面。各行の左に重さの札と「確定」の札、右に確かめ方・主張・場所・根拠・確かめ方の行" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案B の狭い画面。札が主張の上に回り、5件が縦に並ぶ" /><figcaption>狭い画面</figcaption></figure>
+  </div>
+  <ul>
+    <li>既存の部品の拡張で済む（重さの欄を1つ足す）。部品の数は増えない</li>
+    <li>見送りも「測って確認した主張」として同じ形で並ぶ</li>
+    <li>弱み: Claims の主軸は確度で、レビューの指摘は全部「確定」になり、札が意味を持たない。重さの件数の集計が無く、再現は1行の文に詰まる（コードの箱にならない）</li>
+  </ul>
+</section>
+
+<section><h2>案C Table を主役に許す<small>今の Table（状態のセル・行を開く詳しい中身）をそのまま使い、レビューのパターンで主役に許す</small></h2>
+  <div class="row">
+    <figure><img src="c-wide.png" alt="案C の広い画面。重さ・場所・指摘・扱いの4列の表。1行目を開いて内容と再現のコードの箱を出した状態。末尾に見送りの行" /><figcaption>広い画面（1行目を開いた状態）</figcaption></figure>
+    <figure><img src="c-narrow.png" alt="案C の狭い画面。表が横に転がり、指摘と扱いの列が右へ切れる" /><figcaption>狭い画面（表は横に転がる）</figcaption></figure>
+  </div>
+  <ul>
+    <li>広い画面で4件を1画面に並べて見渡せる。部品の描画はほぼ今のまま（状態のセルと行の詳しい中身は既にある）</li>
+    <li>弱み: 内容と再現は行を開くまで見えない。行の詳しい中身は1行の字（<code>inlineText</code>）なので、再現をコードの箱にするには欄の拡張が要る。390 幅では今の Table と同じく横に転がり、指摘と扱いの列が隠れる</li>
+  </ul>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案A</th><th scope="col">案B</th><th scope="col">案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">重さと件数を一目で読める</th><td class="warn">数のカード（重大・軽微）</td><td class="ok">頭の帯と群</td><td class="warn">行ごとの札だけ</td><td class="warn">列の札だけ</td></tr>
+      <tr><th scope="row">場所が項目ごとに押せる</th><td class="ng">図の下の文だけ</td><td class="ok">カードごと</td><td class="ok">行ごと</td><td class="ok">行ごと</td></tr>
+      <tr><th scope="row">再現の置き場</th><td class="ng">checks の緑と文の下</td><td class="ok">カードのコードの箱</td><td class="warn">確かめ方の1行</td><td class="warn">開いた行（欄の拡張が要る）</td></tr>
+      <tr><th scope="row">開かずに内容まで読める</th><td class="warn">文で読める</td><td class="ok">読める</td><td class="ok">読める</td><td class="ng">開くまで見えない</td></tr>
+      <tr><th scope="row">390 幅</th><td class="ng">図の字が読めない</td><td class="ok">1列で欠けない</td><td class="ok">1列で欠けない</td><td class="ng">横に転がり列が隠れる</td></tr>
+      <tr><th scope="row">見送り・扱いの表し方</th><td>文の見出し</td><td>見送りの行・扱いの札</td><td>確度つきの主張</td><td>見送りの行・扱いの列</td></tr>
+      <tr><th scope="row">作りの変更</th><td>—</td><td>部品を新設（契約・描画・説明・導出）</td><td>Claims に重さの欄</td><td>導出で Table を主役に許す・詳しい中身の拡張</td></tr>
+    </tbody>
+  </table>
+  <p>推奨は案A。レビューの報告で読み手が判断するのは「重大が何件あり、どこを直せばマージできるか」なので、重さの件数を頭に置き、1件の場所・内容・再現を開かずに1枚で読める形を優先する。部品は増えるが、ADR 0112 も主役の部品を 7 種新設しており、同じ形（主役の欄が新しい部品を受け、パターンは部品から導出する）で足せる。部品を増やしたくないなら案B（確度の札は外して重さの札に替える調整が要る）。</p>
+</section>
+</body>
+</html>

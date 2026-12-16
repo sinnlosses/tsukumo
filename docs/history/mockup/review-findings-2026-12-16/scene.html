@@ -1,0 +1,180 @@
+<!doctype html>
+<!-- コードレビューの指摘を報告する部品の見本。scene.html?plan=<a|b|c>&w=<wide|narrow> で、同じ架空のレビューの最終レポートを1枚描く。
+     ブランチ・ファイル・指摘はすべて架空。色と字の段はレポートの紙（report-notation-*.css）とテーマの既定のトークンから写した。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>コードレビューの指摘の部品 — 場面</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #17151c;
+    --paper: #24212b;
+    --paper-edge: #34303d;
+    --ink: #e8e3ea;
+    --ink-bright: #f6f2f7;
+    --ink-soft: color-mix(in srgb, var(--ink) 74%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 56%, transparent);
+    --rule: color-mix(in srgb, var(--ink) 10%, transparent);
+    --chunk: color-mix(in srgb, var(--ink) 5%, var(--paper));
+    --accent: #7fdcc8;
+    --ok: #7ed39a;
+    --warn: #f0c35a;
+    --ng: #f0817a;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  .stage.wide { width: 1400px; padding: 24px 346px 24px 308px; }
+  .stage.narrow { width: 390px; padding: 16px 12px; }
+  .paper { background: var(--paper); border: 1px solid var(--paper-edge); border-radius: 12px; padding: 18px 16px 22px; }
+  .stage.narrow .paper { padding: 14px 12px 18px; }
+  .kind { font-size: 12px; color: var(--ink-quiet); margin: 0 0 6px; }
+  .conclusion { margin: 0 0 14px; }
+  .conclusion b { display: block; font-size: 17px; line-height: 1.6; color: var(--ink-bright); }
+  .conclusion span { display: block; color: var(--ink-soft); margin-top: 2px; }
+  .row-label { display: grid; grid-template-columns: 112px 1fr; gap: 12px; margin: 10px 0 18px; font-size: 14px; }
+  .stage.narrow .row-label { grid-template-columns: 1fr; gap: 4px; }
+  .row-label > span:first-child { color: var(--ink-quiet); }
+  .checks { margin: 0; padding: 0; list-style: none; }
+  .checks li::before { content: "✓ "; color: var(--ok); }
+  .fig { margin: 22px 0 6px; }
+  .caption { text-align: center; font-size: 12px; color: var(--ink-quiet); margin-top: 10px; }
+  .caption b { font-weight: 600; margin-right: 4px; }
+  code, .mono { font-family: var(--font-mono); font-size: 12.5px; }
+  .path { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 3px; }
+  .badge { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; line-height: 20px; white-space: nowrap; }
+  .b-ng { background: color-mix(in srgb, var(--ng) 18%, transparent); color: var(--ng); }
+  .b-warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .b-quiet { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink-soft); }
+  .b-ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .b-line { border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); color: var(--ink-soft); background: none; font-weight: 400; }
+  .repro { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: #17151c; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .repro-label { font-size: 12px; color: var(--ink-quiet); margin-top: 6px; }
+
+  /* 案A: 指摘のカード */
+  .tally { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 12.5px; color: var(--ink-soft); flex-wrap: wrap; }
+  .tally .bar { display: flex; gap: 3px; flex: 1 1 160px; max-width: 260px; height: 6px; }
+  .tally .bar i { display: block; height: 100%; border-radius: 3px; }
+  .group-head { font-size: 12.5px; color: var(--ink-quiet); margin: 14px 0 6px; }
+  .finding { position: relative; padding: 10px 12px 10px 14px; border-radius: 10px; background: var(--chunk); border: 1px solid var(--rule); margin-bottom: 8px; }
+  .finding::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; }
+  .finding.ng::before { background: var(--ng); }
+  .finding.warn::before { background: var(--warn); }
+  .finding .head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .finding .title { font-weight: 600; color: var(--ink-bright); flex: 1 1 200px; }
+  .finding .state { margin-left: auto; }
+  .finding .where { margin-top: 2px; }
+  .finding .body { color: var(--ink-soft); margin-top: 4px; }
+  .skipped { display: flex; gap: 8px; align-items: baseline; padding: 6px 2px; color: var(--ink-soft); font-size: 13.5px; border-top: 1px solid var(--rule); }
+
+  /* 案B: Claims に重さの札 */
+  .claim { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); }
+  .claim:first-child { border-top: 0; }
+  .stage.narrow .claim { grid-template-columns: 1fr; gap: 4px; }
+  .claim .marks { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .stage.narrow .claim .marks { flex-direction: row; }
+  .claim .q { font-size: 12px; color: var(--ink-quiet); }
+  .claim .c { font-weight: 600; color: var(--ink-bright); }
+  .claim .meta { font-size: 13px; color: var(--ink-soft); }
+  .claim .meta em { font-style: normal; color: var(--ink-quiet); margin-right: 6px; font-size: 12px; }
+
+  /* 案C: 表を主役に */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th { text-align: left; font-weight: 600; color: var(--ink-soft); font-size: 12.5px; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+  td { padding: 8px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink); }
+  td.open { width: 18px; color: var(--ink-quiet); padding-right: 0; }
+  tr.detail td { padding-top: 0; color: var(--ink-soft); }
+  /* 今の Table と同じく、狭い幅では列を詰めずに横へスクロールする */
+  .tscroll { overflow-x: auto; }
+  .stage.narrow table { font-size: 12.5px; min-width: 640px; }
+  .stage.narrow th, .stage.narrow td { padding: 6px 4px; }
+</style>
+</head>
+<body>
+<div id="stage" class="stage"></div>
+<script>
+  const params = new URLSearchParams(location.search)
+  const plan = params.get("plan") ?? "a"
+  const width = params.get("w") ?? "wide"
+  const stage = document.getElementById("stage")
+  stage.classList.add(width)
+
+  const FINDINGS = [
+    { sev: "重大", tone: "ng", title: "書き出し先が作業ディレクトリの外へ出られる", where: "src/export/write.ts:77",
+      body: "書き出し先のパスを利用者の入力から組み立てていて、<code>../</code> を含む名前で作業ディレクトリの外へ書ける。",
+      repro: "名前: ../../etc/x\n書き込み先: /etc/x（権限で失敗。ホーム配下なら書ける）", how: "再現した", state: "未対応" },
+    { sev: "重大", tone: "ng", title: "API キーの欄を伏せずに書き出す", where: "src/export/serialize.ts:30",
+      body: "書き出したファイルを共有すると、キーがそのまま渡る。", how: "コードで確認", state: "未対応" },
+    { sev: "軽微", tone: "warn", title: "テスト 3 件が実際のファイルシステムへ書く", where: "test/export/write.test.ts",
+      body: "規約は一時ディレクトリ。", how: "コードで確認", state: "未対応" },
+    { sev: "軽微", tone: "warn", title: "関数名 <code>doIt</code> が中身を表していない", where: "src/export/write.ts",
+      body: "", how: "コードで確認", state: "未対応" },
+  ]
+  const SKIPPED = { title: "書き出しが同期で遅いという疑い", reason: "1MB の設定で 12ms で、問題にならない" }
+
+  const head = `
+    <p class="kind">最終レポート</p>
+    <div class="conclusion">
+      <b>feature/export は、重大な指摘 2 件を直すまでマージを勧めない。</b>
+      <span>重大の 2 件は、作業ディレクトリの外への書き込みと API キーの書き出し。</span>
+    </div>
+    <div class="row-label"><span>したこと</span><span>差分（9 ファイル・+412/−88 行）を読み、書き出し先のパスの組み立てを再現し、単体テストと型検査を実行した。</span></div>
+    <div class="row-label"><span>確かめたこと</span><ul class="checks"><li>単体テスト（214 件）</li><li>型検査</li></ul></div>`
+
+  const planA = () => `
+    <div class="fig">
+      <div class="tally"><span class="badge b-ng">重大 2</span><span class="badge b-warn">軽微 2</span><span class="badge b-quiet">見送り 1</span>
+        <span class="bar"><i style="flex:2;background:var(--ng)"></i><i style="flex:2;background:var(--warn)"></i><i style="flex:1;background:color-mix(in srgb,var(--ink) 22%,transparent)"></i></span></div>
+      ${["重大", "軽微"].map((sev) => `
+        <div class="group-head">${sev} ${FINDINGS.filter((f) => f.sev === sev).length} 件</div>
+        ${FINDINGS.filter((f) => f.sev === sev).map((f) => `
+          <div class="finding ${f.tone}">
+            <div class="head"><span class="badge b-${f.tone}">${f.sev}</span><span class="title">${f.title}</span><span class="state badge b-line">${f.state}</span></div>
+            <div class="where"><span class="path">${f.where}</span></div>
+            ${f.body ? `<div class="body">${f.body}</div>` : ""}
+            ${f.repro ? `<div class="repro-label">再現</div><div class="repro">${f.repro}</div>` : ""}
+          </div>`).join("")}`).join("")}
+      <div class="group-head">見送り</div>
+      <div class="skipped"><span class="badge b-quiet">見送り</span><span>${SKIPPED.title} — ${SKIPPED.reason}</span></div>
+      <div class="caption"><b>図1</b>feature/export の指摘 4 件と見送り 1 件</div>
+    </div>`
+
+  const planB = () => `
+    <div class="fig">
+      ${FINDINGS.map((f) => `
+        <div class="claim">
+          <div class="marks"><span class="badge b-${f.tone}">${f.sev}</span><span class="badge ${f.how === "再現した" ? "b-ok" : "b-ok"}">✓ 確定</span></div>
+          <div>
+            <div class="q">${f.how === "再現した" ? "再現した" : "コードを読んで確認"}</div>
+            <div class="c">${f.title}</div>
+            <div><span class="path">${f.where}</span></div>
+            ${f.body ? `<div class="meta"><em>根拠</em>${f.body}</div>` : ""}
+            ${f.repro ? `<div class="meta"><em>確かめ方</em>名前に <code>../../etc/x</code> を渡して書き出す（/etc/x へ書こうとし、権限で失敗）</div>` : ""}
+          </div>
+        </div>`).join("")}
+      <div class="claim">
+        <div class="marks"><span class="badge b-quiet">見送り</span><span class="badge b-ok">✓ 確定</span></div>
+        <div><div class="q">測って確認</div><div class="c">同期の書き出しは遅くない</div><div class="meta"><em>根拠</em>1MB の設定で 12ms</div></div>
+      </div>
+      <div class="caption"><b>図1</b>feature/export の指摘</div>
+    </div>`
+
+  const planC = () => `
+    <div class="fig">
+      <div class="tscroll"><table>
+        <thead><tr><th></th><th>重さ</th><th>場所</th><th>指摘</th><th>扱い</th></tr></thead>
+        <tbody>
+          ${FINDINGS.map((f, i) => `
+            <tr><td class="open">${i === 0 ? "▾" : "▸"}</td><td><span class="badge b-${f.tone}">${f.sev}</span></td><td><span class="path">${f.where}</span></td><td>${f.title}</td><td><span class="badge b-line">${f.state}</span></td></tr>
+            ${i === 0 ? `<tr class="detail"><td></td><td colspan="4">${f.body}<div class="repro">${f.repro}</div></td></tr>` : ""}`).join("")}
+          <tr><td class="open"></td><td><span class="badge b-quiet">見送り</span></td><td>—</td><td>${SKIPPED.title}（${SKIPPED.reason}）</td><td></td></tr>
+        </tbody>
+      </table></div>
+      <div class="caption"><b>図1</b>feature/export の指摘（行を押すと内容と再現が開く）</div>
+    </div>`
+
+  stage.innerHTML = `<div class="paper">${head}${{ a: planA, b: planB, c: planC }[plan]()}</div>`
+</script>
+</body>
+</html>
