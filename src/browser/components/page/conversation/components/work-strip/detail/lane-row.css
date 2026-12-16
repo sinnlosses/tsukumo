@@ -1,9 +1,16 @@
-/* レーンの1行の列の並べ方。行ごとに別の要素でも列の左端がそろうよう、題を含む全部の列を固定の幅にする。
+/* レーンの1行の列の並べ方。行ごとに別の要素でも列の左端がそろうよう、列の幅を中身に依らず面の幅と `--lane-id-chars`（並べる側が渡す最長の ID の字数）だけで決める。
    小さな下線の色は `.work-strip-segment-line` の状態ごとの色と同じで、動きは付けない。
    区間の状態は `data-row-segment` に置き、帯の下線の `data-segment-state` と取り違えない。 */
 .work-strip-lane-row {
   display: grid;
-  grid-template-columns: 13px 2.75rem minmax(0, 12rem) 7rem 9.5rem 6rem 1.75rem;
+  grid-template-columns:
+    13px
+    calc((var(--lane-id-chars, 7) + 0.5) * 1ch)
+    minmax(3rem, 12rem)
+    minmax(1.5rem, 7rem)
+    minmax(3rem, 9.5rem)
+    minmax(2rem, 6rem)
+    1.75rem;
   gap: var(--inline-control);
   align-items: center;
   box-sizing: border-box;
@@ -11,7 +18,15 @@
   color: var(--ink);
   white-space: nowrap;
 }
+/* プルダウンの選択中の行は右端のチェックの 1.5rem だけ狭い。可変幅の列が行の幅で決まるので、ほかの行にも同じだけ空けて列の幅をそろえる。 */
+.work-strip-lane-row[data-reserve-check="true"] {
+  --lane-row-check-space: 1.5rem;
+  padding-inline-end: var(--lane-row-check-space);
+}
 .work-strip-lane-row-id {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ink-quiet);
   font-family: var(--font-mono);
 }

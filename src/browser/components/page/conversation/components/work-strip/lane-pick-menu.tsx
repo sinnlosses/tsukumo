@@ -8,7 +8,7 @@ import { OptionMenu } from "../../../../ui/option-menu/option-menu.tsx"
 import type { LanePickOption, OtherLaneMark } from "./domain/lane-pick-option.ts"
 import type { WorkStripLanePick } from "./hooks/use-work-strip.ts"
 import { LaneMark } from "./lane-mark.tsx"
-import { LaneRow } from "./lane-row.tsx"
+import { LaneRow, laneIdCharsOf } from "./lane-row.tsx"
 import styles from "./work-strip.module.css"
 
 const MENU_LABEL = "レーンを選ぶ"
@@ -19,6 +19,7 @@ export function LanePickMenu(props: {
 }): ReactElement {
   const { pick, presentation } = props
   const { selected, others } = pick
+  const idChars = laneIdCharsOf(pick.options)
   return (
     <OptionMenu
       label={MENU_LABEL}
@@ -43,7 +44,11 @@ export function LanePickMenu(props: {
         key: option.taskId,
         mark: presentation === "popover" ? "" : <LaneMark mark={option.mark} />,
         label:
-          presentation === "popover" ? <LaneRow row={option} /> : <OptionHead option={option} />,
+          presentation === "popover" ? (
+            <LaneRow row={option} idChars={idChars} reserveCheck={!option.selected} />
+          ) : (
+            <OptionHead option={option} />
+          ),
         description: presentation === "popover" ? "" : <OptionPhase option={option} />,
         selected: option.selected,
         onSelect: () => {

@@ -13,7 +13,7 @@ import type { WorkStripLane } from "./domain/lane-diagram.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import { handKeyOf } from "./domain/workflow-agent-hand.ts"
 import { LaneMark } from "./lane-mark.tsx"
-import { LaneRow } from "./lane-row.tsx"
+import { LaneRow, laneIdCharsOf } from "./lane-row.tsx"
 import { OneRowDiagramView } from "./one-row-diagram-view.tsx"
 import styles from "./work-strip.module.css"
 import { WorkflowAgentHandBody } from "./workflow-agent-hand-body.tsx"
@@ -22,10 +22,11 @@ export function LaneDiagrams(props: {
   readonly lanes: readonly WorkStripLane[]
   readonly steps: WorkStripSteps
 }): ReactElement {
+  const idChars = laneIdCharsOf(props.lanes.map((lane) => lane.row))
   return (
     <>
       {props.lanes.map((lane) => (
-        <LaneItem key={lane.taskId} lane={lane} steps={props.steps} />
+        <LaneItem key={lane.taskId} lane={lane} steps={props.steps} idChars={idChars} />
       ))}
     </>
   )
@@ -34,8 +35,9 @@ export function LaneDiagrams(props: {
 function LaneItem(props: {
   readonly lane: WorkStripLane
   readonly steps: WorkStripSteps
+  readonly idChars: number
 }): ReactElement {
-  const { lane, steps } = props
+  const { lane, steps, idChars } = props
   const { view, row } = lane
   if (view.kind === "folded") {
     return (
@@ -52,7 +54,7 @@ function LaneItem(props: {
           }}
           className=""
         >
-          <LaneRow row={row} />
+          <LaneRow row={row} idChars={idChars} />
         </ClickableCard>
       </div>
     )
