@@ -1,12 +1,12 @@
 /* 確認済みの場面。列の数は器の幅と縮小の最小幅から auto-fill が決め、狭い器では列が減る。
-   最小幅 111px と間 8px は、幅 1400 の画の器（713px）で 6 列・幅 390 の画の器（346px）で 2 列になる値。 */
+   最小幅 170px と間 8px は、幅 1400 の画の器（713px）で 4 列・幅 390 の画の器（346px）で 1 列になる値。 */
 /* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
 [data-report-region] .shots {
   inline-size: 100%;
 }
 [data-report-region] .shots-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(111px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: var(--stack-block) var(--inline-control);
 }
 [data-report-region] .shots-item {
