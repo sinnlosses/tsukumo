@@ -74,6 +74,8 @@
 - **英語識別子**: `LaneView`（画面が描くレーン1本。**レーンのワークプラン**に題と状態を足した形。`laneViewsOf` が導き、状態の印・語は `LANE_STATUS_LOOK`。`src/browser/domain/lane-view.ts`）、
   `ShownLane`・`shownLaneOf`・`useShownLane`（進み具合のプログレスバーに出すレーンと、ほかのレーン。レーンの無い依頼は `none`、全部のレーンが決着した依頼は `all-settled`）、
   `OtherLaneMark`（ほかのレーン1本の印。動いているレーンは済んだ区間の割合を持つ横棒 `bar`、済んだレーンは `check`、止めたレーンは `square`。`lanePickModelOf` が開始の順に導き、ピルのトリガーがタスク ID の右に並べる）、
+  `LaneRowModel`・`laneRowOf`（レーンの1行の値。区間と役を持つ。`work-strip/domain/lane-row.ts`）、
+  `LaneRow`（レーンの1行。印・タスク ID・題・小さな下線・今のフェーズの名前・役・位置を、列の幅をそろえて1行に並べる部品。広い画面のプルダウンの一覧の行。`work-strip/lane-row.tsx`）、
   `LanePick`（利用者がプルダウンで選んだレーン。`follow`〔追随〕と `picked`。`src/browser/components/page/conversation/stores/lane-pick.ts`）、
   `DiagramScope`（「手順」の詳細の図の開閉を分ける単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと）、
   `laneStopReasonOf`（止めたレーンの止めた事情。失敗の語の表 `stopReasonWordOf` を読む。`work-strip/domain/lane-stop-reason.ts`）、

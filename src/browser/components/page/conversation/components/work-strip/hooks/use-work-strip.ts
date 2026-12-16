@@ -230,7 +230,7 @@ export function useWorkStrip(): WorkStripModel {
       selectWorkflowPrelude(exchange, taskId)
     },
   })
-  const pickModel = lanePickModelOf(lane)
+  const pickModel = lanePickModelOf(lane, workflowRuns, countedUntil)
   const lanePick: WorkStripLanePick =
     pickModel.kind === "none"
       ? pickModel

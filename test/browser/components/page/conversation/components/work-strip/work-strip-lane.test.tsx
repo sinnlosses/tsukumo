@@ -299,6 +299,48 @@ describe("WorkStrip のレーン", () => {
     )
   })
 
+  it("一覧の行は、動いているレーンの名札と位置・止めたレーンの止めた事情を出す", () => {
+    renderStrip(B_STOPPED_IN_ACCEPT_STALLED)
+    act(() => {
+      fireEvent.click(trigger())
+    })
+
+    const rowA = screen.getByRole("menuitem", { name: /T-a/u })
+    const rowB = screen.getByRole("menuitem", { name: /T-b/u })
+
+    expect(rowA.textContent).toContain("架空の実装役 T-a")
+    expect(rowA.textContent).toMatch(/\d\/\d/u)
+    expect(rowB.textContent).toContain("架空の受け入れで止めた")
+    expect(rowB.textContent).toContain("応答が止まった")
+  })
+
+  it("一覧の済んだレーンの行は「マージ済み」を出し、位置を出さない", () => {
+    renderStrip(B_MERGED)
+    act(() => {
+      fireEvent.click(trigger())
+    })
+
+    const row = screen.getByRole("menuitem", { name: /T-b/u })
+
+    expect(row.textContent).toContain("マージ済み")
+    expect(row.querySelector("[class*='work-strip-lane-row-position']")?.textContent).toBe("")
+  })
+
+  it("一覧の各行は区間の数の小さな下線を持ち、選んだ行だけが末尾のチェックを持つ", () => {
+    renderStrip(BOTH_RUNNING)
+    act(() => {
+      fireEvent.click(trigger())
+    })
+
+    const rows = screen.getAllByRole("menuitem")
+
+    expect(rows.map((row) => row.querySelectorAll("[data-row-segment]").length)).toEqual([4, 4])
+    expect(
+      rows.map((row) => row.querySelector("[class*='work-strip-lane-row-title']") !== null),
+    ).toEqual([true, true])
+    expect(rows.map((row) => row.querySelectorAll("svg").length)).toEqual([1, 0])
+  })
+
   it("止めた事情が無い止めたレーンは、見出しだけで一文も縦線も出ない", () => {
     const strip = renderStrip(B_STOPPED)
 

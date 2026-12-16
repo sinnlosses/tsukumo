@@ -1,5 +1,5 @@
 // 進み具合のプログレスバーの頭の、レーンを選ぶプルダウン。口は選んだレーンのタスク ID・ほかのレーンの印の並び・山形。
-// 広い画面は口の下に重なる一覧（行は1行）、狭い画面は下から上がる板（行は題とフェーズの2行）で出す。
+// 広い画面は口の下に重なる一覧（行はレーンの1行の部品）、狭い画面は下から上がる板（行は題とフェーズの2行）で出す。
 
 import type { ReactElement } from "react"
 
@@ -8,6 +8,7 @@ import { OptionMenu } from "../../../../ui/option-menu/option-menu.tsx"
 import type { LanePickOption, OtherLaneMark } from "./domain/lane-pick-option.ts"
 import type { WorkStripLanePick } from "./hooks/use-work-strip.ts"
 import { LaneMark } from "./lane-mark.tsx"
+import { LaneRow } from "./lane-row.tsx"
 import styles from "./work-strip.module.css"
 
 const MENU_LABEL = "レーンを選ぶ"
@@ -40,8 +41,9 @@ export function LanePickMenu(props: {
       presentation={presentation}
       items={pick.options.map((option) => ({
         key: option.taskId,
-        mark: <LaneMark mark={option.mark} />,
-        label: <OptionHead option={option} inline={presentation === "popover"} />,
+        mark: presentation === "popover" ? "" : <LaneMark mark={option.mark} />,
+        label:
+          presentation === "popover" ? <LaneRow row={option} /> : <OptionHead option={option} />,
         description: presentation === "popover" ? "" : <OptionPhase option={option} />,
         selected: option.selected,
         onSelect: () => {
@@ -68,17 +70,13 @@ function OtherMark(props: { readonly mark: OtherLaneMark }): ReactElement {
   return <LaneMark mark={mark.kind} />
 }
 
-/** 行の頭（タスク ID・題。状態の印は行の印に置く）。`inline` は広い画面の1行の行で、フェーズの名前と位置も同じ行に並べる。 */
-function OptionHead(props: {
-  readonly option: LanePickOption
-  readonly inline: boolean
-}): ReactElement {
+/** 狭い画面の板の行の頭（タスク ID・題。状態の印は行の印に置く）。 */
+function OptionHead(props: { readonly option: LanePickOption }): ReactElement {
   const { option } = props
   return (
     <span className={styles["work-strip-lane-option"]} data-selected={option.selected}>
       <span className={styles["work-strip-lane-option-id"]}>{option.taskId}</span>
       <span className={styles["work-strip-lane-option-title"]}>{option.title}</span>
-      {props.inline && <OptionPhase option={option} />}
     </span>
   )
 }

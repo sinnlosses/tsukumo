@@ -5,6 +5,7 @@
 @import "./detail/work-strip-phase-pop.css";
 @import "./detail/work-strip-steps-pop.css";
 @import "./detail/workflow-diagram.css";
+@import "./detail/lane-row.css";
 
 .work-strip {
   position: relative;
@@ -557,7 +558,7 @@
   height: 0.875rem;
   background: var(--rule);
 }
-/* 一覧の行。広い画面は1行に、状態の印・タスク ID・題・今のフェーズの名前・位置を列にそろえて並べる。 */
+/* 狭い画面の板の行の頭（タスク ID・題）と2行目（今のフェーズの名前・位置）。 */
 .work-strip-lane-option {
   display: inline-flex;
   align-items: center;
@@ -586,10 +587,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--inline-control);
-}
-.work-strip-lane-option .work-strip-lane-option-phase {
-  min-inline-size: 10em;
-  justify-content: space-between;
 }
 .work-strip-lane-option-stage {
   color: var(--ink);

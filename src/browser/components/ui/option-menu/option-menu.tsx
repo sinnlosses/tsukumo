@@ -8,7 +8,7 @@ import { CheckIcon } from "../icon/icon.tsx"
 
 export type OptionMenuItem = {
   readonly key: string
-  /** 行の頭の印。2行目は印の右の、`label` の頭にそろう。 */
+  /** 行の頭の印。2行目は印の右の、`label` の頭にそろう。出さないときは空の文字列。 */
   readonly mark: ReactNode
   readonly label: ReactNode
   /** 行の2行目。出さないときは空の文字列。 */
@@ -49,7 +49,7 @@ export function OptionMenu(props: OptionMenuProps): ReactElement {
       )}
       items={props.items.map((item) => ({
         id: item.key,
-        icon: item.mark,
+        ...(item.mark === "" ? {} : { icon: item.mark }),
         label: item.label,
         ...(item.description === "" ? {} : { description: item.description }),
         ...(item.selected ? { endContent: <CheckIcon /> } : {}),

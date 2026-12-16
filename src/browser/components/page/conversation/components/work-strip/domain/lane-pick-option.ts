@@ -1,23 +1,14 @@
 // 進み具合のプログレスバーの頭のプルダウン（レーンを選ぶ）の、トリガーと一覧の行の中身。
 
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
-import { currentPhaseOf } from "../../../../../../../shared/session/work-plan.ts"
+import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
-import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
 import type { ShownLane } from "../../../domain/shown-lane.ts"
 import { workSegmentsOf } from "../../../domain/work-segment.ts"
+import { type LaneRowModel, laneRowOf } from "./lane-row.ts"
 
-/**
- * 一覧の行1つ。`phaseName` は今のフェーズの名前（止めたレーンは「<名前>で止めた」、済んだレーンは状態の語）、
- * `position` はそのレーンのワークプランの位置「3/6」（済んだレーンは空）。
- */
-export type LanePickOption = {
-  readonly taskId: LaneTaskId
-  readonly title: string
-  readonly mark: WorkStripMark
+export type LanePickOption = LaneRowModel & {
   readonly statusLabel: string
-  readonly phaseName: string
-  readonly position: string
   readonly selected: boolean
   readonly settled: boolean
 }
@@ -44,12 +35,16 @@ export type LanePickModel =
       readonly options: readonly LanePickOption[]
     }
 
-export function lanePickModelOf(lane: ShownLane): LanePickModel {
+export function lanePickModelOf(
+  lane: ShownLane,
+  runs: readonly WorkflowRun[],
+  countedUntil: number,
+): LanePickModel {
   if (lane.kind !== "lane") {
     return { kind: "none" }
   }
-  const options = lane.views.map((view) => optionOf(view, view === lane.view))
-  const selected = optionOf(lane.view, true)
+  const options = lane.views.map((view) => optionOf(view, view === lane.view, runs, countedUntil))
+  const selected = optionOf(lane.view, true, runs, countedUntil)
   const marks = lane.others.map(otherMarkOf)
   return {
     kind: "lanes",
@@ -89,20 +84,16 @@ function othersSummaryOf(others: readonly LaneView[]): string {
   return `ほかに ${String(others.length)} レーン。${shown.join("・")}`
 }
 
-function optionOf(view: LaneView, selected: boolean): LanePickOption {
+function optionOf(
+  view: LaneView,
+  selected: boolean,
+  runs: readonly WorkflowRun[],
+  countedUntil: number,
+): LanePickOption {
   const look = LANE_STATUS_LOOK[view.status]
-  const { plan } = view
-  const phase = currentPhaseOf(plan)
-  const name = phase.kind === "phase" ? phase.name : ""
-  const merged = view.status === "merged"
-  const position = workSegmentsOf(plan, { asking: false, finished: merged }).position
   return {
-    taskId: view.lane.taskId,
-    title: view.title,
-    mark: look.mark,
+    ...laneRowOf(view, runs, countedUntil),
     statusLabel: look.label,
-    phaseName: merged ? look.label : view.status === "stopped" ? `${name}で止めた` : name,
-    position: position.kind === "shown" ? position.text : "",
     selected,
     settled: look.settled,
   }

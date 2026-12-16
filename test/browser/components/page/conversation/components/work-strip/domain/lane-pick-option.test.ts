@@ -24,7 +24,7 @@ function modelWith(...views: readonly LaneView[]) {
     1,
     [],
   )
-  return lanePickModelOf(lane)
+  return lanePickModelOf(lane, [], 0)
 }
 
 describe("lanePickModelOf のほかのレーンの印", () => {

@@ -31,7 +31,7 @@ export type WorkStripStatusSource = {
   readonly laneSettle: LaneSettle
 }
 
-const MERGED_HEADING = "マージ済み"
+export const MERGED_HEADING = "マージ済み"
 
 const WORKING_HEADING = "作業中"
 
