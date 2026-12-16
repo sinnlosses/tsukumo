@@ -396,3 +396,41 @@ describe("Inquiry の添え書きと詳細のサーフェス", () => {
     expect(screen.queryByText("⚠ 戻せない")).toBeNull()
   })
 })
+
+describe("Inquiry（答えたあとのフォーカス）", () => {
+  function renderInMainView(pending: readonly StampedPendingAsk[]): HTMLElement {
+    putSession({ ...INITIAL_SESSION_STATE, pending })
+    render(
+      <div data-main-view="" tabIndex={-1} aria-label="メインビュー" role="region">
+        <Inquiry actions="inline" />
+      </div>,
+    )
+    return screen.getByRole("region", { name: "メインビュー" })
+  }
+
+  it("最後の問に Enter で答えてカードが消えるとき、フォーカスはメインビューの根へ移る", () => {
+    const root = renderInMainView([questionPending([question({ options: [option("A案")] })])])
+    card().focus()
+
+    fireEvent.keyDown(card(), { key: "1" })
+    fireEvent.keyDown(card(), { key: "Enter" })
+
+    expect(document.activeElement).toBe(root)
+  })
+
+  it("途中の問に Enter で答えて次へ進むときは、フォーカスは札に残る", () => {
+    const root = renderInMainView([
+      questionPending([
+        question({ options: [option("A案")] }),
+        question({ text: "次の問", options: [option("B案")] }),
+      ]),
+    ])
+    card().focus()
+
+    fireEvent.keyDown(card(), { key: "1" })
+    fireEvent.keyDown(card(), { key: "Enter" })
+
+    expect(document.activeElement).toBe(card())
+    expect(document.activeElement).not.toBe(root)
+  })
+})

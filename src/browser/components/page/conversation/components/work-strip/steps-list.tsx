@@ -65,6 +65,24 @@ export function StepsList(props: {
 }): ReactElement {
   const { steps } = props
   const listRef = useStepsLanding(props.landing)
+  // 畳んだ行は押すと開いた図に替わって外れる。押した行にあったフォーカスが body へ落ちないよう、面の根へ移す。
+  const landOnList = (open: () => void): void => {
+    open()
+    listRef.current?.focus({ preventScroll: true })
+  }
+  const foldedSteps: WorkStripSteps = {
+    ...steps,
+    onPickLane: (taskId) => {
+      landOnList(() => {
+        steps.onPickLane(taskId)
+      })
+    },
+    onOpenRun: (run) => {
+      landOnList(() => {
+        steps.onOpenRun(run)
+      })
+    },
+  }
   return (
     <div
       ref={listRef}
@@ -86,9 +104,9 @@ export function StepsList(props: {
         )}
       </p>
       {steps.diagrams.kind === "runs" ? (
-        <WorkflowDiagrams workflows={steps.diagrams.workflows} steps={steps} />
+        <WorkflowDiagrams workflows={steps.diagrams.workflows} steps={foldedSteps} />
       ) : (
-        <LaneDiagrams lanes={steps.diagrams.lanes} steps={steps} />
+        <LaneDiagrams lanes={steps.diagrams.lanes} steps={foldedSteps} />
       )}
       <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
       <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />

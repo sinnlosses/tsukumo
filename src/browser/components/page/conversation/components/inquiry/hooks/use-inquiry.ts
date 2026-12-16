@@ -13,6 +13,7 @@ import { useFirstNoteList } from "../../../../../../stores/first-note-seen.ts"
 import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
 import { mergeRefs } from "../../../../../../utils/merge-ref.ts"
 import type { InquiryModel, InquiryOptionRow } from "../../../domain/inquiry-answer.ts"
+import { mainViewRootOf } from "../../../domain/main-view-focus.ts"
 import { useInquiryAnswer } from "../../hooks/use-inquiry-answer.ts"
 import { hasDetail, type ShelvedSource } from "../inquiry-detail.tsx"
 import { useInquiryScroll } from "./use-inquiry-scroll.ts"
@@ -101,9 +102,7 @@ export function useInquiry(props: InquiryProps): InquiryView {
       if (returnFocusToComposerOnEscape(event)) {
         return
       }
-      answerKey(event, inquiry, inquiry.onAnswer, () =>
-        cardRef.current?.focus({ preventScroll: true }),
-      )
+      answerKey(event, inquiry, inquiry.onAnswer, () => holdOrLeave(inquiry, cardRef.current))
     },
   }
   if (props.actions === "none") {
@@ -112,12 +111,14 @@ export function useInquiry(props: InquiryProps): InquiryView {
 
   const closeBoard = (): void => setExpanded(false)
   const answerOnBoard = (): void => {
+    leaveFocusIfCardGoes(inquiry, cardRef.current ?? boardRef.current)
     inquiry.onAnswer()
     if (inquiry.last && inquiry.canAnswer) {
       closeBoard()
     }
   }
   const entrustOnBoard = (): void => {
+    leaveFocusIfEntrustGoes(inquiry, cardRef.current ?? boardRef.current)
     entrust(inquiry)
     if (inquiry.kind === "question" && inquiry.last) {
       closeBoard()
@@ -129,8 +130,14 @@ export function useInquiry(props: InquiryProps): InquiryView {
     face,
     card: {
       ...section,
-      onAnswer: inquiry.onAnswer,
-      onEntrust: () => entrust(inquiry),
+      onAnswer: () => {
+        leaveFocusIfCardGoes(inquiry, cardRef.current)
+        inquiry.onAnswer()
+      },
+      onEntrust: () => {
+        leaveFocusIfEntrustGoes(inquiry, cardRef.current)
+        entrust(inquiry)
+      },
       onOpen: () => setExpanded(true),
     },
     board: expanded
@@ -138,9 +145,7 @@ export function useInquiry(props: InquiryProps): InquiryView {
           kind: "open",
           ref: boardRef,
           onKeyDown: (event) =>
-            answerKey(event, inquiry, answerOnBoard, () =>
-              boardRef.current?.focus({ preventScroll: true }),
-            ),
+            answerKey(event, inquiry, answerOnBoard, () => holdOrLeave(inquiry, boardRef.current)),
           onAnswer: answerOnBoard,
           onEntrust: entrustOnBoard,
           onClose: closeBoard,
@@ -176,6 +181,35 @@ function answerKey(
     holdFocus()
     onAnswer()
   }
+}
+
+/** 答える前にフォーカスを預ける。最後の問に答えられるとカードが消えるので根へ、途中の問では札（または板）へ。 */
+function holdOrLeave(inquiry: OpenInquiry, holder: HTMLElement | null): void {
+  if (inquiry.last && inquiry.canAnswer) {
+    focusMainViewRoot(holder)
+    return
+  }
+  holder?.focus({ preventScroll: true })
+}
+
+/** 最後の問に答えられるとカードが消える。中にあったフォーカスを、`body` へ落とさずメインビューの根へ移す。 */
+function leaveFocusIfCardGoes(inquiry: OpenInquiry, anchor: HTMLElement | null): void {
+  if (inquiry.last && inquiry.canAnswer) {
+    focusMainViewRoot(anchor)
+  }
+}
+
+function leaveFocusIfEntrustGoes(inquiry: OpenInquiry, anchor: HTMLElement | null): void {
+  if (inquiry.kind === "question" && inquiry.last) {
+    focusMainViewRoot(anchor)
+  }
+}
+
+function focusMainViewRoot(anchor: HTMLElement | null): void {
+  if (anchor === null) {
+    return
+  }
+  mainViewRootOf(anchor)?.focus({ preventScroll: true })
 }
 
 function entrust(inquiry: OpenInquiry): void {

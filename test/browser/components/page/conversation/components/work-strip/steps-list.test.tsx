@@ -105,6 +105,21 @@ describe("「手順」の面のキー操作", () => {
     expect(document.activeElement).toBe(list)
   })
 
+  it("畳んだレーンの行を押して開くと、フォーカスは面の根にあり、続く ↓ で次のレーンが開く", () => {
+    const list = openSteps(THREE_LANES)
+    const folded = within(list).getByRole("button", { name: /^T-a / })
+    folded.focus()
+
+    act(() => {
+      fireEvent.click(folded)
+    })
+
+    expect(pillLabel()).toContain("いま T-a")
+    expect(document.activeElement).toBe(list)
+    press(list, "ArrowDown")
+    expect(pillLabel()).toContain("いま T-b")
+  })
+
   it("←→ で開いたレーンの手元の持ち主が前後へ替わり、Esc で面が閉じる", () => {
     const list = openSteps(THREE_LANES)
     press(list, "ArrowUp")
