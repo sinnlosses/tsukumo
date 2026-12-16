@@ -20,7 +20,7 @@ const VALUES = [1.6, 1.7, 1.7, 1.8, 1.8, 1.8, 1.9, 2.0, 2.2, 2.6]
 
 const GOAL = { value: 1, label: "目標" }
 
-function drawn(fields: Partial<Pick<SamplesPart, "values" | "axis" | "target">> = {}) {
+function drawn(fields: Partial<Pick<SamplesPart, "values" | "axis" | "target" | "better">> = {}) {
   const part: SamplesPart = {
     id: "sa",
     component: "Samples",
@@ -30,6 +30,7 @@ function drawn(fields: Partial<Pick<SamplesPart, "values" | "axis" | "target">> 
     label: "架空の起動時間",
     axis: "value",
     target: [],
+    better: "",
     fold: "",
     aside: "",
     ...fields,
@@ -110,6 +111,34 @@ describe("SamplesLeaf", () => {
     }
     expect(within(figure).getByText("前回 190 秒")).toBeDefined()
     expect(within(figure).getByText("測った順（回目）")).toBeDefined()
+  })
+
+  it("値の軸では、外れた点を外れの class で描き、1 本目の札に「外れ n 点」を出す", () => {
+    const { figure } = drawn({ target: [{ value: 2, label: "目標" }], better: "down" })
+
+    expect(figure.querySelectorAll("circle[class*='off-target']")).toHaveLength(2)
+    expect(within(figure).getByText("・外れ 2 点")).toBeDefined()
+  })
+
+  it("測った順の軸では、外れた点の値の字と外れた回の目盛りの字を外れの class で描く", () => {
+    const { figure } = drawn({
+      values: [180, 320, 178, 190],
+      axis: "order",
+      target: [{ value: 200, label: "目標" }],
+      better: "down",
+    })
+    const offTexts = [...figure.querySelectorAll("text[class*='off-target']")].map(
+      (text) => text.textContent,
+    )
+
+    expect(figure.querySelectorAll("circle[class*='off-target']")).toHaveLength(1)
+    expect(offTexts.toSorted()).toEqual(["2", "320"])
+  })
+
+  it("better を省くと、外れの class の点も字も描かない", () => {
+    const { figure } = drawn({ target: [{ value: 2, label: "目標" }] })
+
+    expect(figure.querySelector("[class*='off-target']")).toBeNull()
   })
 
   it("目標を省くと、目標の線とラベルを描かない", () => {

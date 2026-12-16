@@ -248,7 +248,11 @@ describe("reportUsageEntryOf", () => {
     const plain = { kind: "image", path: "架空/a.png" } as const
     const framed = { ...plain, region }
     const line = { value: 1, label: "架空の線" }
-    const samples = (axis: "value" | "order", target: readonly (typeof line)[]): LeafComponent => ({
+    const samples = (
+      axis: "value" | "order",
+      target: readonly (typeof line)[],
+      better: "" | "down" = "",
+    ): LeafComponent => ({
       kind: "samples",
       title: "架空の計測",
       values: [1, 2, 3],
@@ -256,6 +260,7 @@ describe("reportUsageEntryOf", () => {
       label: "架空の時間",
       axis,
       target: [...target],
+      better,
       fold: "",
       aside: "",
     })
@@ -305,6 +310,7 @@ describe("reportUsageEntryOf", () => {
       ["blockAside（空白だけ）", text(" "), []],
       ["samplesOrderAxis", samples("order", [line]), ["samplesOrderAxis"]],
       ["samplesSecondTarget", samples("value", [line, line]), ["samplesSecondTarget"]],
+      ["samplesBetter", samples("value", [line], "down"), ["samplesBetter"]],
       ["samples（値の軸・線 1 本）", samples("value", [line]), []],
       ["timelineTone", timeline("ng"), ["timelineTone"]],
       ["timeline（tone なし）", timeline("none"), []],

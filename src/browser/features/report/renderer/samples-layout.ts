@@ -57,6 +57,15 @@ const TEXT_CENTER = 4
 /** 目盛りの字と面、面と線の名前のあいだの空き。 */
 const COLUMN_GAP = 6
 
+/** 外れた点の値の字と点のあいだの空き、字の高さ（基準線から上）。 */
+const OFF_LABEL_GAP = 3
+const OFF_LABEL_HEIGHT = 10
+
+/** 横に並ぶ字どうしに最低限空ける幅（px）。 */
+const TEXT_SPACE = 4
+
+type OffSide = "above" | "below"
+
 const RUN_TICK_GAP = 18
 const RUN_NAME_GAP = 36
 
@@ -88,6 +97,8 @@ export type ValueAxisLine = {
   readonly labelY: number
   /** `start` は線の右へ、`end` は線の左へ字を伸ばす。 */
   readonly anchor: LineAnchor
+  /** 目標の線の 1 本目にだけ付く「外れ n 点」。外れが 0 点か外れを判定しないときは空。 */
+  readonly offText: string
 }
 
 export type OrderAxisLine = {
@@ -98,9 +109,25 @@ export type OrderAxisLine = {
   readonly labelY: number
 }
 
-type Point = { readonly key: string; readonly at: number; readonly cy: number }
+type Point = {
+  readonly key: string
+  readonly at: number
+  readonly cy: number
+  /** 目標の線の 1 本目より悪い側にある点。 */
+  readonly offTarget: boolean
+}
 
 type Tick = { readonly key: string; readonly at: number; readonly text: string }
+
+type RunTick = Tick & { readonly offTarget: boolean }
+
+/** 測った順の軸で、外れた点のそばに置く値の字。`at` は点の面の幅に対する割合、`y` は字の基準線。 */
+type OffLabel = {
+  readonly key: string
+  readonly at: number
+  readonly y: number
+  readonly text: string
+}
 
 type SamplesFrame = {
   readonly height: number
@@ -140,8 +167,9 @@ type OrderAxisLayout = SamplesFrame & {
     readonly textY: number
     readonly text: string
   }[]
-  /** 回の目盛り（1・刻みの倍数・最後の回）。 */
-  readonly runTicks: readonly Tick[]
+  /** 回の目盛り（1・刻みの倍数・最後の回・外れた回）。外れた回の字と重なる目盛りは外す。 */
+  readonly runTicks: readonly RunTick[]
+  readonly offLabels: readonly OffLabel[]
   readonly runTickY: number
   readonly runAxisName: string
   /** 回の軸の名前の y。横は点の面の右端に右寄せ。 */
@@ -166,18 +194,27 @@ export function samplesLayoutOf(part: SamplesPart): SamplesLayout {
     ...zip(part.target, TARGET_LINE_KINDS).map(([line, kind]) => ({
       kind,
       value: line.value,
-      text: `${line.label} ${numberText(line.value)} ${part.unit}`,
+      text: targetTextOf(line.label, numberText(line.value), part.unit),
     })),
   ]
+  const offs = offTargetsOf(part)
+  const offCount = offs.filter(Boolean).length
+  const offText = offCount > 0 ? `外れ ${String(offCount)} 点` : ""
   const scale = {
     axis,
     ticks: ticks.map((tick) => ({ value: tick, text: tick.toFixed(tickDigits) })),
     marks,
+    offs,
+    offText,
+    offSide: part.better === "up" ? ("below" as const) : ("above" as const),
+    numberText,
     frame: {
       axisName: `${part.label}（${part.unit}）`,
       description: [
         `${part.label}の計測値 ${String(part.values.length)} 点`,
-        ...marks.map((mark) => mark.text),
+        ...marks.map((mark) =>
+          mark.kind === "target" && offText !== "" ? `${mark.text} ${offText}` : mark.text,
+        ),
       ].join("・"),
     },
   }
@@ -190,7 +227,33 @@ type SamplesScale = {
   readonly axis: GaugeAxis
   readonly ticks: readonly { readonly value: number; readonly text: string }[]
   readonly marks: readonly LineMark[]
+  /** 値ごとに、目標の線の 1 本目より悪い側か。 */
+  readonly offs: readonly boolean[]
+  readonly offText: string
+  /** 外れた点の値の字を置く側。悪い側（down は上・up は下）を先に選ぶ。 */
+  readonly offSide: OffSide
+  readonly numberText: (value: number) => string
   readonly frame: Pick<SamplesFrame, "axisName" | "description">
+}
+
+/** 目標の線の 1 本目より悪い側の値。等しい値は外れにしない。向きを省くか目標が無ければ外れを判定しない。 */
+function offTargetsOf(part: SamplesPart): readonly boolean[] {
+  const goal = part.target[0]
+  return part.values.map((value) =>
+    goal === undefined
+      ? false
+      : part.better === "down"
+        ? value > goal.value
+        : part.better === "up" && value < goal.value,
+  )
+}
+
+/** 線の名前に値の字が数として含まれていれば、値と単位は足さない。 */
+function targetTextOf(label: string, valueText: string, unit: string): string {
+  const escaped = valueText.replaceAll(/[.-]/g, String.raw`\$&`)
+  return new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`).test(label)
+    ? label
+    : `${label} ${valueText} ${unit}`
 }
 
 function valueAxisLayoutOf(values: readonly number[], scale: SamplesScale): ValueAxisLayout {
@@ -235,6 +298,7 @@ function valueAxisLayoutOf(values: readonly number[], scale: SamplesScale): Valu
       key: `point-${String(sample.index)}`,
       at: ats[order] ?? 0,
       cy: baseline - DOT_LIFT - (levels[order] ?? 0) * gap,
+      offTarget: scale.offs[sample.index] ?? false,
     })),
     dotRadius: DOT_RADIUS,
     lines: placed.map((mark) => {
@@ -246,6 +310,7 @@ function valueAxisLayoutOf(values: readonly number[], scale: SamplesScale): Valu
         top,
         labelY: top + LABEL_BASELINE,
         anchor: mark.anchor,
+        offText: mark.kind === "target" ? scale.offText : "",
       }
     }),
   }
@@ -270,6 +335,9 @@ function orderAxisLayoutOf(values: readonly number[], scale: SamplesScale): Orde
   )
   const runTickY = plotBottom + RUN_TICK_GAP
   const runAxisNameY = plotBottom + RUN_NAME_GAP
+  const dotRadius = Math.min(DOT_RADIUS, band / 2 - 0.5)
+  const plotWidth = band * values.length
+  const offRuns = values.flatMap((_, index) => (scale.offs[index] === true ? [index + 1] : []))
   return {
     ...frame,
     axis: "order",
@@ -283,11 +351,13 @@ function orderAxisLayoutOf(values: readonly number[], scale: SamplesScale): Orde
       textY: yOf(tick.value) + TEXT_CENTER,
       text: tick.text,
     })),
-    runTicks: runTicksOf(values.length).map((run) => ({
-      key: `run-${String(run)}`,
-      at: atOf(run - 1),
-      text: String(run),
+    runTicks: runTicksWithOffOf(values.length, offRuns, plotWidth).map((tick) => ({
+      key: `run-${String(tick.run)}`,
+      at: atOf(tick.run - 1),
+      text: String(tick.run),
+      offTarget: tick.offTarget,
     })),
+    offLabels: offLabelsOf(values, scale, { yOf, plotWidth, dotRadius }),
     runTickY,
     runAxisName: "測った順（回目）",
     runAxisNameY,
@@ -295,8 +365,9 @@ function orderAxisLayoutOf(values: readonly number[], scale: SamplesScale): Orde
       key: `point-${String(index)}`,
       at: atOf(index),
       cy: yOf(value),
+      offTarget: scale.offs[index] ?? false,
     })),
-    dotRadius: Math.min(DOT_RADIUS, band / 2 - 0.5),
+    dotRadius,
     lines,
   }
 }
@@ -392,6 +463,94 @@ function spreadLabels(lines: readonly OrderAxisLine[]): readonly OrderAxisLine[]
       above === undefined ? line.labelY : Math.max(line.labelY, above.labelY + LABEL_ROW)
     return [...placed, { ...line, labelY }]
   }, [])
+}
+
+type PlacedOffLabel = OffLabel & {
+  readonly side: OffSide
+  /** 点の面の左端からの字の中心（px）。 */
+  readonly x: number
+  readonly width: number
+}
+
+/**
+ * 外れた点の値の字。悪い側の点のそばに置き、面の上端か下端を越えるか、
+ * その側の前の字と横に重なるときは反対側へ置く。
+ */
+function offLabelsOf(
+  values: readonly number[],
+  scale: SamplesScale,
+  geometry: {
+    readonly yOf: (value: number) => number
+    readonly plotWidth: number
+    readonly dotRadius: number
+  },
+): readonly OffLabel[] {
+  const plotBottom = PLOT_TOP + PLOT_HEIGHT
+  const sides: readonly OffSide[] =
+    scale.offSide === "above" ? ["above", "below"] : ["below", "above"]
+  const baselineOf = (cy: number, side: OffSide) =>
+    side === "above"
+      ? cy - geometry.dotRadius - OFF_LABEL_GAP
+      : cy + geometry.dotRadius + OFF_LABEL_GAP + OFF_LABEL_HEIGHT
+  const fits = (baseline: number, side: OffSide) =>
+    side === "above" ? baseline - OFF_LABEL_HEIGHT >= PLOT_TOP : baseline <= plotBottom
+  return values
+    .reduce<readonly PlacedOffLabel[]>((placed, value, index) => {
+      if (scale.offs[index] !== true) {
+        return placed
+      }
+      const text = scale.numberText(value)
+      const width = textWidth(text, FONT_SIZE)
+      const x = ((index + 0.5) / values.length) * geometry.plotWidth
+      const cy = geometry.yOf(value)
+      const clear = (side: OffSide) =>
+        !placed.some(
+          (other) =>
+            other.side === side && Math.abs(other.x - x) < (other.width + width) / 2 + TEXT_SPACE,
+        )
+      const fitting = sides.filter((side) => fits(baselineOf(cy, side), side))
+      const side =
+        fitting.find((candidate) => clear(candidate)) ?? fitting[0] ?? sides[0] ?? "above"
+      return [
+        ...placed,
+        {
+          key: `off-${String(index)}`,
+          at: (index + 0.5) / values.length,
+          y: baselineOf(cy, side),
+          text,
+          side,
+          x,
+          width,
+        },
+      ]
+    }, [])
+    .map(({ key, at, y, text }) => ({ key, at, y, text }))
+}
+
+/**
+ * 回の目盛りに外れた回を足す。外れた回の字と横に重なるほかの目盛りは外し、
+ * 外れた回どうしが重なるときは先の回を残す。
+ */
+function runTicksWithOffOf(
+  count: number,
+  offRuns: readonly number[],
+  plotWidth: number,
+): readonly { readonly run: number; readonly offTarget: boolean }[] {
+  const xOf = (run: number) => ((run - 0.5) / count) * plotWidth
+  const overlaps = (a: number, b: number) =>
+    Math.abs(xOf(a) - xOf(b)) <
+    (textWidth(String(a), FONT_SIZE) + textWidth(String(b), FONT_SIZE)) / 2 + TEXT_SPACE
+  const keptOff = offRuns.reduce<readonly number[]>(
+    (kept, run) => (kept.some((other) => overlaps(run, other)) ? kept : [...kept, run]),
+    [],
+  )
+  const base = runTicksOf(count).filter(
+    (run) => keptOff.includes(run) || !keptOff.some((other) => overlaps(run, other)),
+  )
+  return sortBy([...new Set([...base, ...keptOff])], (run) => run).map((run) => ({
+    run,
+    offTarget: keptOff.includes(run),
+  }))
 }
 
 /** 回の目盛り。1 と最後の回に、刻みの倍数のうち最後の回から刻みの半分以上離れたものを挟む。 */

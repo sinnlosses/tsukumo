@@ -94,7 +94,7 @@ function ValueAxisPlot(props: { readonly layout: ValueAxisLayout }): ReactElemen
       {layout.points.map((point) => (
         <circle
           key={point.key}
-          className={styles["samples-dot"]}
+          className={dotClassOf(point)}
           cx={percent(point.at)}
           cy={point.cy}
           r={layout.dotRadius}
@@ -117,6 +117,9 @@ function ValueAxisPlot(props: { readonly layout: ValueAxisLayout }): ReactElemen
             textAnchor={line.anchor}
           >
             {line.text}
+            {line.offText !== "" && (
+              <tspan className={styles["samples-off-target-label"]}>・{line.offText}</tspan>
+            )}
           </text>
         </g>
       ))}
@@ -130,6 +133,10 @@ function ValueAxisPlot(props: { readonly layout: ValueAxisLayout }): ReactElemen
       </text>
     </svg>
   )
+}
+
+function dotClassOf(point: { readonly offTarget: boolean }): string {
+  return point.offTarget ? styles["samples-off-target-dot"] : styles["samples-dot"]
 }
 
 /** 左の目盛りの字・点の面・右の線の名前を3つの SVG に分け、面だけを幅に合わせて伸ばす。 */
@@ -173,7 +180,9 @@ function OrderAxisPlot(props: { readonly layout: OrderAxisLayout }): ReactElemen
         {layout.runTicks.map((tick) => (
           <text
             key={tick.key}
-            className={styles["samples-quiet"]}
+            className={
+              tick.offTarget ? styles["samples-off-target-label"] : styles["samples-quiet"]
+            }
             x={percent(tick.at)}
             y={layout.runTickY}
             textAnchor="middle"
@@ -198,11 +207,22 @@ function OrderAxisPlot(props: { readonly layout: OrderAxisLayout }): ReactElemen
         {layout.points.map((point) => (
           <circle
             key={point.key}
-            className={styles["samples-dot"]}
+            className={dotClassOf(point)}
             cx={percent(point.at)}
             cy={point.cy}
             r={layout.dotRadius}
           />
+        ))}
+        {layout.offLabels.map((label) => (
+          <text
+            key={label.key}
+            className={styles["samples-off-target-label"]}
+            x={percent(label.at)}
+            y={label.y}
+            textAnchor="middle"
+          >
+            {label.text}
+          </text>
         ))}
       </svg>
       <svg

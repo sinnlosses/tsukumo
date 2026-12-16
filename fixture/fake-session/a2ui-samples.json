@@ -53,7 +53,8 @@
             "values": [1.8, 1.7, 2.2, 1.6, 1.8, 2.6, 1.9, 1.7, 2.0, 1.8],
             "unit": "秒",
             "label": "起動時間",
-            "target": { "value": 1.0, "label": "目標" }
+            "target": { "value": 1.0, "label": "目標" },
+            "better": "down"
           },
           {
             "id": "s1",
@@ -80,7 +81,7 @@
             "id": "s2",
             "component": "Section",
             "heading": "設定の読み込みは 3 回だけ目標を超えた",
-            "children": ["p2", "sc"]
+            "children": ["p2", "sc", "sd"]
           },
           {
             "id": "p2",
@@ -101,7 +102,21 @@
             "target": [
               { "value": 200, "label": "目標" },
               { "value": 180, "label": "前回" }
-            ]
+            ],
+            "better": "down"
+          },
+          {
+            "id": "sd",
+            "component": "Samples",
+            "title": "同じ 20 回を値の軸に積むと、3 回の外れが右へ離れる",
+            "values": [
+              182, 176, 190, 185, 320, 179, 188, 183, 177, 186, 181, 335, 184, 178, 189, 180, 187,
+              310, 183, 179
+            ],
+            "unit": "ミリ秒",
+            "label": "応答時間",
+            "target": { "value": 200, "label": "目標 200ms" },
+            "better": "down"
           }
         ]
       }

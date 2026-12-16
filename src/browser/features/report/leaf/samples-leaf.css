@@ -28,6 +28,13 @@
 [data-report-region] .samples-dot {
   fill: var(--ink-soft);
 }
+/* 目標の線の 1 本目より悪い側の点。色に加えて値の字（測った順）か「外れ n 点」（値の軸）を添える。 */
+[data-report-region] .samples-off-target-dot {
+  fill: var(--state-ng);
+}
+[data-report-region] .samples-off-target-label {
+  fill: var(--state-ng);
+}
 [data-report-region] .samples-median {
   stroke: var(--chart-series-1);
   stroke-width: 2;

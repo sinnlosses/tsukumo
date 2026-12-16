@@ -224,6 +224,7 @@ describe("reportLeafLayoutOf", () => {
       label: "架空の待ち時間",
       axis: "value",
       target: [],
+      better: "",
       fold: "",
       aside: "",
     }

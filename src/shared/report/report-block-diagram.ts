@@ -188,6 +188,10 @@ export const samplesBlockSchema = z
       omittable(samplesTargetSchema, []),
       "目標の線の並び（2本まで。例: 目標と前回）。label は線の名前だけで、値と単位は描く側が添える",
     ),
+    better: partCardNote(
+      omittable(z.enum(["up", "down", ""]), ""),
+      "目標の線の1本目に対してよい向き（up は以上・down は以下がよい）。外れた点は描く側が塗る。省くと塗らない",
+    ),
     fold,
     aside,
   })

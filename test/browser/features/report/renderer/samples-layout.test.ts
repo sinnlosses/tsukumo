@@ -28,6 +28,7 @@ function part(
   values: readonly number[],
   target: readonly Line[],
   axis: SamplesPart["axis"],
+  better: SamplesPart["better"] = "",
 ): SamplesPart {
   return {
     id: "sa",
@@ -38,19 +39,28 @@ function part(
     label: "架空の待ち時間",
     axis,
     target: [...target],
+    better,
     fold: "",
     aside: "",
   }
 }
 
-function valueLayout(values: readonly number[], target: readonly Line[] = []) {
-  const layout = samplesLayoutOf(part(values, target, "value"))
+function valueLayout(
+  values: readonly number[],
+  target: readonly Line[] = [],
+  better: SamplesPart["better"] = "",
+) {
+  const layout = samplesLayoutOf(part(values, target, "value", better))
   if (layout.axis !== "value") throw new Error("値の軸でない")
   return layout
 }
 
-function orderLayout(values: readonly number[], target: readonly Line[] = []) {
-  const layout = samplesLayoutOf(part(values, target, "order"))
+function orderLayout(
+  values: readonly number[],
+  target: readonly Line[] = [],
+  better: SamplesPart["better"] = "",
+) {
+  const layout = samplesLayoutOf(part(values, target, "order", better))
   if (layout.axis !== "order") throw new Error("測った順の軸でない")
   return layout
 }
@@ -319,5 +329,94 @@ describe("samplesLayoutOf の測った順の軸", () => {
     const layout = orderLayout(Array.from({ length: count }, (_, index) => index))
 
     expect(layout.runTicks.map((tick) => tick.text)).toEqual(texts)
+  })
+})
+
+describe("samplesLayoutOf の外れた点", () => {
+  const VALUES = [0.8, 1, 1.2, 0.9, 1.5]
+  const offKeys = (layout: SamplesLayout) =>
+    layout.points.filter((point) => point.offTarget).map((point) => point.key)
+
+  it("better が down なら大きい点、up なら小さい点が外れ、目標と等しい点は外れない", () => {
+    expect(offKeys(orderLayout(VALUES, [GOAL], "down"))).toEqual(["point-2", "point-4"])
+    expect(offKeys(orderLayout(VALUES, [GOAL], "up"))).toEqual(["point-0", "point-3"])
+    expect(offKeys(valueLayout(VALUES, [GOAL], "down")).toSorted()).toEqual(["point-2", "point-4"])
+  })
+
+  it("better を省くか目標が無ければ、どの点も外れず「外れ」の字も出ない", () => {
+    expect(offKeys(valueLayout(VALUES, [GOAL]))).toEqual([])
+    expect(offKeys(orderLayout(VALUES, [], "down"))).toEqual([])
+    expect(valueLayout(VALUES, [GOAL]).lines.map((line) => line.offText)).toEqual(["", ""])
+  })
+
+  it("2 本目の線だけを越える点は外れない", () => {
+    const layout = orderLayout(VALUES, [GOAL, { value: 1.4, label: "前回" }], "down")
+
+    expect(offKeys(layout)).toEqual(["point-2", "point-4"])
+  })
+
+  it("値の軸では、目標の線の 1 本目に「外れ n 点」が付き、0 点なら付かない", () => {
+    const off = valueLayout(VALUES, [GOAL], "down")
+    const none = valueLayout(VALUES, [{ value: 2, label: "目標" }], "down")
+
+    expect(lineOf(off, "target").offText).toBe("外れ 2 点")
+    expect(lineOf(off, "median").offText).toBe("")
+    expect(off.description).toContain("外れ 2 点")
+    expect(lineOf(none, "target").offText).toBe("")
+    expect(none.description).not.toContain("外れ")
+  })
+
+  it("測った順の軸では、外れた点に値の字が付き、外れた回が目盛りに入る", () => {
+    const values = Array.from({ length: 20 }, (_, index) => ([4, 11, 17].includes(index) ? 3 : 1.8))
+    const layout = orderLayout(values, [{ value: 2, label: "目標" }], "down")
+
+    expect(layout.offLabels.map((label) => label.text)).toEqual(["3.0", "3.0", "3.0"])
+    expect(layout.runTicks.filter((tick) => tick.offTarget).map((tick) => tick.text)).toEqual([
+      "5",
+      "12",
+      "18",
+    ])
+    expect(layout.runTicks.map((tick) => tick.text)).toEqual([
+      "1",
+      "5",
+      "10",
+      "12",
+      "15",
+      "18",
+      "20",
+    ])
+  })
+
+  it("近い外れた回が続けば、先の回を残して後ろの回を目盛りに入れない", () => {
+    const values = Array.from({ length: 60 }, (_, index) => (index === 9 || index === 10 ? 3 : 1))
+    const layout = orderLayout(values, [{ value: 2, label: "目標" }], "down")
+
+    expect(layout.runTicks.filter((tick) => tick.offTarget).map((tick) => tick.text)).toEqual([
+      "10",
+    ])
+  })
+
+  it("外れた点の値の字は、前の字と重なるときは反対側に置く", () => {
+    const values = Array.from({ length: 60 }, (_, index) =>
+      index === 40 ? 4 : index === 20 || index === 21 ? 3 : 1,
+    )
+    const layout = orderLayout(values, [{ value: 2, label: "目標" }], "down")
+    const [first, second] = layout.offLabels
+
+    expect(first?.y).toBeLessThan(pointOf(layout, 20).cy)
+    expect(second?.y).toBeGreaterThan(pointOf(layout, 21).cy)
+  })
+})
+
+describe("samplesLayoutOf の線の札", () => {
+  const textOf = (label: string, value: number) =>
+    lineOf(valueLayout(STARTUP, [{ value, label }]), "target").text
+
+  it("label に値の字があれば、値と単位を足さない", () => {
+    expect(textOf("目標 p95 200ms", 200)).toBe("目標 p95 200ms")
+  })
+
+  it("label の数が値の字の一部でしかなければ、値と単位を足す", () => {
+    expect(textOf("目標 2000", 200)).toBe("目標 2000 200 秒")
   })
 })

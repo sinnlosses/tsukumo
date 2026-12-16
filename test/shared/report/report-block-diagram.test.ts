@@ -24,6 +24,7 @@ describe("samples の塊", () => {
     ...base,
     axis: "value",
     target: [],
+    better: "",
     fold: "",
     aside: "",
     ...fields,
@@ -46,7 +47,17 @@ describe("samples の塊", () => {
     ).toEqual([read({ target: [goal] }), read({ axis: "order", target: [goal, previous] })])
   })
 
+  it("外れの向き better の up・down を受ける", () => {
+    expect(
+      parseLeafComponents([
+        samples({ target: goal, better: "up" }),
+        samples({ target: goal, better: "down" }),
+      ]),
+    ).toEqual([read({ target: [goal], better: "up" }), read({ target: [goal], better: "down" })])
+  })
+
   it.each([
+    ["語彙の外の better", samples({ better: "left" })],
     ["値が 2 件", samples({ values: valuesOf(2) })],
     ["値が 61 件", samples({ values: valuesOf(61) })],
     ["単位の欠けた形", omit(base, ["unit"])],

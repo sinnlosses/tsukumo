@@ -318,6 +318,7 @@ export const PART_EXAMPLES = {
         { value: 200, label: "目標" },
         { value: 180, label: "前回" },
       ],
+      better: "down",
     },
   ],
   Report: [

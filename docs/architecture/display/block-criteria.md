@@ -64,6 +64,7 @@
   主役の欄の種類 `figureKind` の値に `claims` が加わり、導出は `research` にする
 - 版34: 部品の欄に `samplesOrderAxis`（`Samples` の `axis` が `order`）・`samplesSecondTarget`（`Samples` の `target` が2本）を足す
 - 版35: 部品の欄に `timelineTone`（`Timeline` の行に `tone` を書いた）を足す
+- 版36: 部品の欄に `samplesBetter`（`Samples` に `better` を書いた）を足す
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -133,9 +134,9 @@
 - `Samples`: 同じ対象を繰り返し測った値（3〜60 件）を点で並べ、中央値と目標の線（2 本まで。目標と前回など）を重ねる。既定は値の軸に点を積み、
   `axis` が `order` なら横に測った回の順・縦に値を取って何回目が外れたかを見せる。`Plot` の数直線は 2〜6 行、ヒストグラムは 21 行以上で、
   その間の回数に当たる形と、目標の線を重ねる欄が無いため部品に上げた（梯子の 4。ADR 0112 論点 6）。測った順の軸と 2 本目の線は、見比べで何回目が外れたかと前回との距離が図から読めなかったため足した（梯子の 3）。
-  欄と必須の材料・描く側が決めることは `section-and-block.md` の `Samples` の項。
+  欄と必須の材料は `section-and-block.md` の `Samples` の項、描く側が決めることは `block-field.md` の `samples` の項。
   `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。
-  見え方は疑似セッションの場面 `a2ui-samples`（1 本の目標の旧い形で書いた 10 回を主役の欄・目標の無い 20 回と、測った順の軸に目標と前回を重ねた 20 回をセクション）で撮る
+  見え方は疑似セッションの場面 `a2ui-samples`（1 本の目標の旧い形に `better` を書いて外れを塗った 10 回を主役の欄・目標の無い 20 回と、測った順の軸に目標と前回を重ねて `better` で外れを塗った 20 回、同じ 20 回を値の軸に積んだ形をセクション）で撮る
 - `CauseChain`: 症状から根本の原因までの連鎖を、段階ごとの根拠と確度で縦の線に並べ、対処と除外した仮説を添える。診断が `Graph`・`Table`・`Trace`・`Claims` に分かれ、
   連鎖の段階ごとに根拠と確度を持つ欄が無いため部品に上げた（梯子の 4。ADR 0112 論点 5・6）。欄と必須の材料・描く順は `section-and-block.md` の `CauseChain` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
