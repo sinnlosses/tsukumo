@@ -159,3 +159,4 @@
 | `docs/architecture/adr/0131-other-lane-marks-and-one-open-lane.md`                   | ピルはほかのレーンを印で示し、「手順」の面は選んだ1本だけを1段の図で開く                                              | 一部置き換え（→ 0132）                                                 |
 | `docs/architecture/adr/0132-one-row-diagram-stacked-bands.md`                        | 1段の図は、差し戻しも並列も今の段に帯を縦に積み、済んだ段は線だけにする                                               | 採用                                                                   |
 | `docs/architecture/adr/0133-decisions-reason-omittable.md`                           | 決定の一覧の理由を省ける欄にし、省いた項目は「理由の記録なし」と描く                                                  | 採用                                                                   |
+| `docs/architecture/adr/0134-pdf-and-text-attachment.md`                              | 入力欄に PDF とテキストのファイルも添え、文書は画像と別の配列で運び、記録には名前・種類・大きさだけを残す             | 採用                                                                   |

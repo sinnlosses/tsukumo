@@ -32,7 +32,7 @@
 **復元のために会話を保存しない。** claude 自身が `~/.claude/projects/` に transcript を
 書いている（SDK の `Options.persistSession`。既定 `true`）ので、**そこを正典として読み直す**。
 tsukumo 側のキャッシュ・スナップショットは作らない。**仕事の依頼に添えた画像も同じで、tsukumo は
-ディスクに書かず、復元で transcript から読み戻す**（`docs/requirements/image-attachment.md`「会話内容の扱い」）。
+ディスクに書かず、復元で transcript から読み戻す**（`docs/requirements/file-attachment.md`「会話内容の扱い」）。
 
 これは `docs/coding-standards.md`「会話内容の扱い」の **「別の場所に複製しない」を満たす**。
 複製にあたるのは「transcript の内容を tsukumo が別の場所へ書き出すこと」であって、正典を

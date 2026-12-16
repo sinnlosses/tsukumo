@@ -25,6 +25,6 @@ export const FROZEN_DISPLAY_VALUE_COUNTS = {
   "docs/glossary/runtime-and-claude-code.md": 3,
   "docs/glossary/speech.md": 3,
   "docs/glossary/view.md": 15,
-  "docs/requirements/image-attachment.md": 2,
+  "docs/requirements/file-attachment.md": 2,
   "docs/requirements/screen-layout.md": 8,
 } as const satisfies Record<string, number>

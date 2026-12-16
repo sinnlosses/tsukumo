@@ -45,7 +45,7 @@
 | `docs/requirements/claude-code-driving.md`        | 4.1 Claude Code の駆動（SDK の `query` の動かし方と、受け取るイベントの行き先）。                                  |
 | `docs/requirements/constraint-and-environment.md` | 3. 技術制約（TUI を使わず SDK で動かす理由）、5. 実行環境・非機能要件。                                            |
 | `docs/requirements/expression.md`                 | 表情の一覧と出す場面、表情の源、黙って立つだけの場面の埋め方（4.3 状態連動の前半）。                               |
-| `docs/requirements/image-attachment.md`           | 4.10 画像の添付（入力欄に画像を添える道。SDK 側の裏取り・受け取り方・上限・見え方・会話内容の扱い）。              |
+| `docs/requirements/file-attachment.md`            | 4.10 ファイルの添付（画像・PDF・テキストを添える道。受け取り方・上限・見え方・会話内容の扱い・`@` との住み分け）。 |
 | `docs/requirements/launch-and-setting.md`         | 4.6 起動と設定（1コマンドでの起動と、既存設定を壊さない制約）。                                                    |
 | `docs/requirements/portrait-motion.md`            | 立ち絵を1枚の矩形として動かす範囲、レポートの書き上げの演出とミニ立ち絵、動いてよいとき（4.3 状態連動の後半）。    |
 | `docs/requirements/purpose-and-scope.md`          | 1. 概要・目的、2. スコープ（やること・やらないこと・想定利用者）、6. 既存のものとの関係。                          |
