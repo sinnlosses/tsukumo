@@ -18,6 +18,7 @@ import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
 import { TextField } from "../../../ui/text-field/text-field.tsx"
 import { Text } from "../../../ui/text/text.tsx"
+import { SETTINGS_GEAR_DOM_ID } from "../domain/settings-gear-dom-id.ts"
 import { useCloseOnScreenChange } from "../hooks/use-close-on-screen-change.ts"
 import type { ScreenNavSettingsGearView } from "../hooks/use-screen-nav.ts"
 import { useSettings } from "../hooks/use-settings.ts"
@@ -42,9 +43,6 @@ export function ScreenNavSettingsGear(props: {
   readonly gear: ScreenNavSettingsGearView
 }): ReactElement {
   const { gear } = props
-  // 預け先はここで分解して受ける。
-  // `gear.toggleRef` の形のまま `ref` に渡すと、`react(refs)` が `gear` への参照ごとレンダー中の ref の読み書きとみなして落ちる。
-  const { toggleRef } = gear
   const guard = useDraftGuard(gear.onClose)
   useCloseOnScreenChange(gear.open, guard.requestCloseOnScreenChange)
 
@@ -53,7 +51,7 @@ export function ScreenNavSettingsGear(props: {
     <div className={clsx(gearStyles["screen-nav-settings"], shellStyles["screen-nav-settings"])}>
       <button
         type="button"
-        ref={toggleRef}
+        id={SETTINGS_GEAR_DOM_ID}
         className={gearStyles["screen-nav-settings-toggle"]}
         aria-haspopup="dialog"
         aria-label={SETTINGS_LABEL}

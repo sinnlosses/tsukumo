@@ -16,13 +16,16 @@ import {
   type WorkTone,
 } from "../../../../features/current-work/current-work-state.ts"
 import { useCurrentWork } from "../../../../features/current-work/use-current-work.ts"
+import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../hooks/use-phone-width.ts"
 import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../stores/location-hash.ts"
 import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
 import { enterScreen, useScreen, useScreenHref } from "../../../../stores/screen.tsx"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
+import { returnFocus } from "../../../../utils/focus-return.ts"
 import { roomName } from "../domain/room.ts"
+import { SETTINGS_GEAR_DOM_ID } from "../domain/settings-gear-dom-id.ts"
 import { useCharacterPicker, type ScreenNavCharacterPicker } from "./use-character-picker.ts"
 import type { PhoneHeadSource } from "./use-phone-head.ts"
 import { useProjectName } from "./use-project-name.ts"
@@ -77,10 +80,8 @@ export type ScreenNavParts = {
 export type ScreenNavSettingsGearView = {
   readonly open: boolean
   readonly onOpen: () => void
-  /** Esc・×・背景のどれで閉じたときも歯車へフォーカスを戻す。 */
+  /** Esc・×・背景のどれで閉じたときも、開いた口（取れなければ歯車）へフォーカスを戻す。 */
   readonly onClose: () => void
-  /** 閉じたときにフォーカスを戻す先（歯車）。 */
-  readonly toggleRef: RefObject<HTMLButtonElement | null>
 }
 
 /** 引き出しの切り替えのタブ1つ。 */
@@ -184,11 +185,19 @@ export function useScreenNav(): ScreenNavView {
   const closeDrawer = useNavDrawer((state) => state.close)
   const selectTab = useNavDrawer((state) => state.selectTab)
   const settingsOpen = useSettingsRequest((state) => state.open)
+  const settingsOpener = useSettingsRequest((state) => state.opener)
   const openSettings = useSettingsRequest((state) => state.openSettings)
   const closeSettings = useSettingsRequest((state) => state.closeSettings)
   const ref = useRef<HTMLElement>(null)
   const drawerToggleRef = useRef<HTMLButtonElement>(null)
-  const settingsToggleRef = useRef<HTMLButtonElement>(null)
+  useExternalSync(() => {
+    if (!settingsOpen) {
+      return
+    }
+    return () => {
+      returnFocus(SETTINGS_GEAR_DOM_ID, settingsOpener)
+    }
+  }, [settingsOpen, settingsOpener])
   const work = useCurrentWork(ref)
   const character = useCharacterPicker()
   const currentRoom = currentRoomName()
@@ -237,11 +246,6 @@ export function useScreenNav(): ScreenNavView {
     drawerToggleRef.current?.focus()
   }
 
-  function onCloseSettings(): void {
-    closeSettings()
-    settingsToggleRef.current?.focus()
-  }
-
   return {
     current,
     parts: {
@@ -253,8 +257,7 @@ export function useScreenNav(): ScreenNavView {
         onOpen: () => {
           openSettings()
         },
-        onClose: onCloseSettings,
-        toggleRef: settingsToggleRef,
+        onClose: closeSettings,
       },
     },
     switcher,

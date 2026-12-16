@@ -1,6 +1,6 @@
 // コマンドパレットの中身（操作と画面の行）と、画面全体のショートカットの受け口。
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { SETTING_ENTRIES, SETTING_FACE_LABEL } from "../../../../domain/setting-entry.ts"
 import { useEventListener } from "../../../../hooks/use-event-listener.ts"
@@ -14,6 +14,7 @@ import { useRestartRefused, useSession } from "../../../../stores/session.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { useTaskBoardRequest } from "../../../../stores/task-board-request.ts"
 import { nowEpochMilliseconds } from "../../../../utils/clock.ts"
+import { focusedElement } from "../../../../utils/focus-return.ts"
 import { SHORTCUT_KEYS, shortcutOf, type Shortcut } from "../domain/shortcut-key.ts"
 
 export type CommandGroup = "action" | "screen" | "setting"
@@ -26,7 +27,8 @@ export type PaletteCommand = {
   readonly group: CommandGroup
   /** `Kbd` の `keys`（`mod+k` のように `+` で区切る）。 */
   readonly keys?: string
-  readonly run: () => void
+  /** `opener` はパレットを開く前にフォーカスがあった要素。操作が開く面は、閉じたらここへフォーカスを戻す。 */
+  readonly run: (opener?: HTMLElement) => void
 }
 
 export type CommandPaletteModel = {
@@ -52,6 +54,7 @@ const SCREEN_COMMAND_LABEL = {
 
 export function useCommandPaletteModel(): CommandPaletteModel {
   const [open, setOpen] = useState(false)
+  const openerRef = useRef<HTMLElement>(undefined)
   const close = (): void => {
     setOpen(false)
   }
@@ -78,11 +81,14 @@ export function useCommandPaletteModel(): CommandPaletteModel {
     }
     event.preventDefault()
     if (shortcut === "command-palette") {
+      if (!open) {
+        openerRef.current = focusedElement()
+      }
       setOpen(!open)
       return
     }
     close()
-    actions[shortcut]()
+    actions[shortcut](open ? openerRef.current : undefined)
   })
 
   function goToConversation(chat: boolean): void {
@@ -124,8 +130,8 @@ export function useCommandPaletteModel(): CommandPaletteModel {
       label: entry.label,
       hint: `設定 › ${SETTING_FACE_LABEL[entry.faceKey]}`,
       group: "setting",
-      run: () => {
-        openSettings({ faceKey: entry.faceKey, itemKey: entry.itemKey })
+      run: (opener) => {
+        openSettings({ faceKey: entry.faceKey, itemKey: entry.itemKey }, opener)
       },
     })),
     ...SCREEN_NAV_ITEMS.filter((item) => item.screen !== "conversation").map(
@@ -150,13 +156,16 @@ export function useCommandPaletteModel(): CommandPaletteModel {
     ),
     onRun: (command) => {
       close()
-      command.run()
+      command.run(openerRef.current)
     },
   }
 }
 
 /** ショートカットを持つ操作の実体。会話の画面にしか無い面（入力欄・タスクのモーダル）は、会話の画面へ移ってから開く。 */
-function useShortcutActions(): Record<Exclude<Shortcut, "command-palette">, () => void> {
+function useShortcutActions(): Record<
+  Exclude<Shortcut, "command-palette">,
+  (opener?: HTMLElement) => void
+> {
   const requestFocus = useComposerFocus((state) => state.requestFocus)
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
   const openList = useTaskBoardRequest((state) => state.openList)
@@ -165,25 +174,27 @@ function useShortcutActions(): Record<Exclude<Shortcut, "command-palette">, () =
     navigateTo("conversation")
     requestFocus()
   }
-  function onSessionSwitcher(): void {
-    openSwitcher(nowEpochMilliseconds())
+  function onSessionSwitcher(opener?: HTMLElement): void {
+    openSwitcher(nowEpochMilliseconds(), opener)
   }
-  function onTaskBoard(): void {
+  function onTaskBoard(opener?: HTMLElement): void {
     navigateTo("conversation")
-    openList("")
+    openList("", opener)
   }
   return {
     composer: onComposer,
     "session-switcher": onSessionSwitcher,
     "task-board": onTaskBoard,
-    settings: openSettings,
+    settings: (opener) => {
+      openSettings(undefined, opener)
+    },
   }
 }
 
 function actionCommand(
   shortcut: Exclude<Shortcut, "command-palette">,
   label: string,
-  run: () => void,
+  run: (opener?: HTMLElement) => void,
 ): PaletteCommand {
   return {
     id: shortcut,

@@ -11,19 +11,20 @@ type SessionSwitcherRequestState = {
   readonly openedAt: number
   /** 開いた時点でフォーカスがあった要素。閉じたらここへ戻し、無ければ帯の札へ戻す。開いているあいだだけ意味を持つ。 */
   readonly opener?: HTMLElement
-  readonly openSwitcher: (at: number) => void
+  /** `opener` を渡すと、開いた時点のフォーカスの代わりにそれを戻り先に記録する（パレットが開く前の口）。 */
+  readonly openSwitcher: (at: number, opener?: HTMLElement) => void
   readonly closeSwitcher: () => void
 }
 
 export const useSessionSwitcherRequest = create<SessionSwitcherRequestState>()((set) => ({
   open: false,
   openedAt: 0,
-  openSwitcher: (at) => {
+  openSwitcher: (at, given) => {
     // 開いたまま呼ばれたら、切り替え画面の中の要素を口と取り違えないよう前の口を引き継ぐ。
     set((state) => ({
       open: true,
       openedAt: at,
-      opener: state.open ? state.opener : focusedElement(),
+      opener: state.open ? state.opener : (given ?? focusedElement()),
     }))
   },
   closeSwitcher: () => {
