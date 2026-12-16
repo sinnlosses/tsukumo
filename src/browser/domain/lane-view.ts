@@ -1,4 +1,4 @@
-// 画面が描くレーン（題と状態を足したレーンのワークプラン）と、レーンの状態ごとの印・語・注意の順。
+// 画面が描くレーン（題と状態を足したレーンのワークプラン）と、レーンの状態ごとの印・語。
 // 進み具合のプログレスバー・「手順」の詳細・狭い画面の手順の一覧が同じ導出を読む。
 
 import type { BackgroundTask } from "../../shared/session-driver/background-task.ts"
@@ -14,19 +14,18 @@ import { workflowRunEndOf } from "./workflow-run-elapsed.ts"
 /** 画面が描くレーン1本。`title` はメインの並列のフェーズの要素の名前（無ければタスク ID）。 */
 export type LaneView = TurnLane & { readonly title: string; readonly status: LaneStatus }
 
-/** レーンの状態の見え方。`attention` は大きいほど注意が要り、「+n」の印はほかのレーンのうち最大のものを描く。`settled` は決着したか。 */
+/** レーンの状態の見え方。`settled` は決着したか。 */
 type LaneStatusLook = {
   readonly mark: WorkStripMark
   readonly label: string
-  readonly attention: number
   readonly settled: boolean
 }
 
 export const LANE_STATUS_LOOK = {
-  running: { mark: "dot", label: "動いている", attention: 1, settled: false },
-  "awaiting-merge": { mark: "dot", label: "マージ待ち", attention: 2, settled: false },
-  merged: { mark: "check", label: "済んだ", attention: 0, settled: true },
-  stopped: { mark: "square", label: "止めた", attention: 3, settled: true },
+  running: { mark: "dot", label: "動いている", settled: false },
+  "awaiting-merge": { mark: "dot", label: "マージ待ち", settled: false },
+  merged: { mark: "check", label: "済んだ", settled: true },
+  stopped: { mark: "square", label: "止めた", settled: true },
 } as const satisfies Record<LaneStatus, LaneStatusLook>
 
 /** 依頼のレーンを開始の順のまま画面の形にする。実行の終わりは、バックグラウンドタスクからその実行が外れたことで読む。 */

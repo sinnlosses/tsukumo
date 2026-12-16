@@ -217,7 +217,7 @@ test.describe("進み具合のプログレスバー", () => {
     )
   })
 
-  test("レーンが2つの依頼は、手順の新しいレーンを追い、止まったレーンを「+n」の形と「手順」の畳みで知らせ、一覧で選んだレーンに替わる", async ({
+  test("レーンが2つの依頼は、手順の新しいレーンを追い、止まったレーンをトリガーの四角の印と「手順」の畳みで知らせ、一覧で選んだレーンに替わる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -232,19 +232,20 @@ test.describe("進み具合のプログレスバー", () => {
     await room.waitForEvent("workflow-step-started", 1)
     await expect(trigger).toHaveAttribute(
       "aria-label",
-      "レーンを選ぶ（いま T-b、動いている。ほかのレーン 1件）",
+      "レーンを選ぶ（いま T-b、動いている。ほかに 1 レーン。動いている 1）",
     )
     await expect(strip).toContainText("架空のレビュー")
 
     await room.waitForEvent("workflow-step-started", 2)
-    await expect(trigger).toHaveAttribute(
-      "aria-label",
-      "レーンを選ぶ（いま T-a、動いている。ほかのレーン 1件）",
-    )
+    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-a、動いている。/u)
     await expect(strip).toContainText("架空の索引の形を決める")
 
     await room.waitForEvent("background-tasks-changed", 2)
-    await expect(trigger.locator("[data-mark]").nth(1)).toHaveAttribute("data-mark", "square")
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "レーンを選ぶ（いま T-a、動いている。ほかに 1 レーン。止めた 1）",
+    )
+    await expect(trigger.locator("[data-mark='square']")).toHaveCount(1)
     const toggle = strip.getByRole("button", { name: "手順", exact: true })
     await toggle.click()
     const list = room.page.getByRole("region", { name: "依頼の手順" })
@@ -259,7 +260,7 @@ test.describe("進み具合のプログレスバー", () => {
     await room.page.getByRole("menuitem", { name: /T-b/ }).click()
     await expect(trigger).toHaveAttribute(
       "aria-label",
-      "レーンを選ぶ（いま T-b、止めた。ほかのレーン 1件）",
+      "レーンを選ぶ（いま T-b、止めた。ほかに 1 レーン。動いている 1）",
     )
   })
 })

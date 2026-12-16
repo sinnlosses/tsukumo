@@ -167,13 +167,14 @@ describe("WorkStrip のレーン", () => {
     expect(screen.queryByRole("button", { name: /^レーンを選ぶ/ })).toBeNull()
   })
 
-  it("選ぶ前は最も新しく手順が始まったレーンを出し、口はそのタスク ID とほかのレーンの数を言う", () => {
+  it("選ぶ前は最も新しく手順が始まったレーンを出し、口はそのタスク ID と、ほかのレーンの横棒を出す", () => {
     renderStrip(BOTH_RUNNING)
 
     expect(trigger().getAttribute("aria-label")).toBe(
-      "レーンを選ぶ（いま T-a、動いている。ほかのレーン 1件）",
+      "レーンを選ぶ（いま T-a、動いている。ほかに 1 レーン。動いている 1）",
     )
-    expect(trigger().textContent).toContain("+1")
+    expect(trigger().textContent).toBe("T-a")
+    expect(trigger().querySelectorAll("[data-mark='bar']")).toHaveLength(1)
   })
 
   it("見出しはメインの並列のフェーズでなく、出しているレーンの今のフェーズ", () => {
@@ -292,13 +293,13 @@ describe("WorkStrip のレーン", () => {
     expect(strip.querySelector("[data-work-strip-now]")?.textContent).toContain("tu-main")
   })
 
-  it("止まったレーンがあれば、ほかのレーンの数の印は止めたの形になる", () => {
+  it("止まったレーンがあれば、ほかのレーンの印は止めたの四角になり、読み上げが状態ごとの数を言う", () => {
     renderStrip(B_STOPPED)
 
-    const more = trigger().querySelector("[data-mark]:not([data-mark='dot'])")
     expect(trigger().getAttribute("aria-label")).toBe(
-      "レーンを選ぶ（いま T-a、動いている。ほかのレーン 1件）",
+      "レーンを選ぶ（いま T-a、動いている。ほかに 1 レーン。止めた 1）",
     )
-    expect(more?.getAttribute("data-mark")).toBe("square")
+    expect(trigger().querySelectorAll("[data-mark='square']")).toHaveLength(1)
+    expect(trigger().querySelector("[data-mark='dot']")).toBeNull()
   })
 })

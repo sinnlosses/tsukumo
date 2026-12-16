@@ -472,7 +472,7 @@
     display: none;
   }
 }
-/* レーンを選ぶプルダウンの口。選んだレーンの状態の印・タスク ID・ほかのレーンの数・山形を、帯の中の低いピルに並べる。 */
+/* レーンを選ぶプルダウンの口。タスク ID・ほかのレーンの印の並び・山形を、帯の中の低いピルに並べる。 */
 .work-strip-lane-pick {
   display: inline-flex;
   flex: none;
@@ -510,24 +510,25 @@
 .work-strip-lane-pick[aria-expanded="true"] .work-strip-lane-pick-chevron {
   transform: rotate(-90deg);
 }
-/* ほかのレーンの数「+n」。ほかのレーンのうち最も注意の要る状態の印と色で描く（止めたレーンがあれば灰の四角）。 */
-.work-strip-lane-more {
+/* ほかのレーンの印の並び。レーンの開始の順に、動いているは横棒・済んだはチェック・止めたは四角。 */
+.work-strip-lane-others {
   display: inline-flex;
   align-items: center;
   gap: var(--inline-tight);
-  padding: 0 var(--inline-tight);
+}
+.work-strip-lane-bar {
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  inline-size: 0.875rem;
+  block-size: 0.25rem;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
-  font-weight: 500;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.work-strip-lane-more[data-mark="square"] {
-  background: color-mix(in srgb, var(--ink) 14%, transparent);
-  color: var(--ink-soft);
-}
-.work-strip-lane-more[data-mark="check"] {
-  background: color-mix(in srgb, var(--state-ok) 16%, transparent);
-  color: var(--state-ok);
+.work-strip-lane-bar-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--accent);
 }
 /* レーンの状態の印。点・四角・チェックを 12px の箱に収める。 */
 .work-strip-lane-mark {

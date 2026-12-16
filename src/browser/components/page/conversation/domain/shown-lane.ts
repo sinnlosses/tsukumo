@@ -1,10 +1,9 @@
 // 進み具合のプログレスバーに出すレーンを、利用者の選択と、最も新しく手順が始まったレーンへの追随から1本選ぶ。
 
-import { firstBy, hasAtLeast, map } from "remeda"
+import { hasAtLeast, map } from "remeda"
 
 import type { WorkflowStep } from "../../../../../shared/session/workflow-step.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../domain/lane-view.ts"
-import type { WorkStripMark } from "../../../../domain/work-strip-mark.ts"
 import type { LanePick } from "../stores/lane-pick.ts"
 import {
   laneActivitySourceOf,
@@ -14,7 +13,7 @@ import {
 
 /**
  * プログレスバーに出すレーン。`none` はレーンの無い依頼。`all-settled` は全部のレーンが決着した依頼で、プログレスバーはメインのワークプランを出す。
- * `views` は全部のレーン、`others` は出していないレーン（どちらも開始の順）、`othersMark` は `others` のうち最も注意の要る状態の印（`others` が空なら無い）。
+ * `views` は全部のレーン、`others` は出していないレーン（どちらも開始の順）。
  */
 export type ShownLane =
   | { readonly kind: "none" }
@@ -24,7 +23,6 @@ export type ShownLane =
       readonly view: LaneView
       readonly views: readonly LaneView[]
       readonly others: readonly LaneView[]
-      readonly othersMark?: WorkStripMark
     }
 
 /**
@@ -55,14 +53,7 @@ export function shownLaneOf(
       : undefined
   const view = picked ?? followedViewOf(unsettled, workflowSteps)
   const others = views.filter((other) => other !== view)
-  const loudest = firstBy(others, [(other) => LANE_STATUS_LOOK[other.status].attention, "desc"])
-  return {
-    kind: "lane",
-    view,
-    views,
-    others,
-    ...(loudest === undefined ? {} : { othersMark: LANE_STATUS_LOOK[loudest.status].mark }),
-  }
+  return { kind: "lane", view, views, others }
 }
 
 /**

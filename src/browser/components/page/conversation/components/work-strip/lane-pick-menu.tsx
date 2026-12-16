@@ -1,11 +1,11 @@
-// 進み具合のプログレスバーの頭の、レーンを選ぶプルダウン。口は選んだレーンの状態の印・タスク ID・ほかのレーンの数「+n」・山形。
+// 進み具合のプログレスバーの頭の、レーンを選ぶプルダウン。口は選んだレーンのタスク ID・ほかのレーンの印の並び・山形。
 // 広い画面は口の下に重なる一覧（行は1行）、狭い画面は下から上がる板（行は題とフェーズの2行）で出す。
 
 import type { ReactElement } from "react"
 
 import { ChevronRightIcon } from "../../../../ui/icon/icon.tsx"
 import { OptionMenu } from "../../../../ui/option-menu/option-menu.tsx"
-import type { LanePickOption } from "./domain/lane-pick-option.ts"
+import type { LanePickOption, OtherLaneMark } from "./domain/lane-pick-option.ts"
 import type { WorkStripLanePick } from "./hooks/use-work-strip.ts"
 import { LaneMark } from "./lane-mark.tsx"
 import styles from "./work-strip.module.css"
@@ -21,14 +21,15 @@ export function LanePickMenu(props: {
   return (
     <OptionMenu
       label={MENU_LABEL}
-      triggerLabel={`${MENU_LABEL}（いま ${selected.taskId}、${selected.statusLabel}。ほかのレーン ${String(others?.count ?? 0)}件）`}
+      triggerLabel={`${MENU_LABEL}（いま ${selected.taskId}、${selected.statusLabel}。${others?.summary ?? "ほかのレーンなし"}）`}
       trigger={
         <>
-          <LaneMark mark={selected.mark} />
           <span className={styles["work-strip-lane-pick-id"]}>{selected.taskId}</span>
           {others !== undefined && (
-            <span className={styles["work-strip-lane-more"]} data-mark={others.mark}>
-              <LaneMark mark={others.mark} />+{others.count}
+            <span aria-hidden="true" className={styles["work-strip-lane-others"]}>
+              {others.marks.map((mark) => (
+                <OtherMark key={mark.taskId} mark={mark} />
+              ))}
             </span>
           )}
           <span aria-hidden="true" className={styles["work-strip-lane-pick-chevron"]}>
@@ -50,6 +51,21 @@ export function LanePickMenu(props: {
       className={styles["work-strip-lane-pick"]}
     />
   )
+}
+
+function OtherMark(props: { readonly mark: OtherLaneMark }): ReactElement {
+  const { mark } = props
+  if (mark.kind === "bar") {
+    return (
+      <span className={styles["work-strip-lane-bar"]} data-mark="bar">
+        <span
+          className={styles["work-strip-lane-bar-fill"]}
+          style={{ inlineSize: `${String(Math.round(mark.fill * 100))}%` }}
+        />
+      </span>
+    )
+  }
+  return <LaneMark mark={mark.kind} />
 }
 
 /** 行の頭（タスク ID・題。状態の印は行の印に置く）。`inline` は広い画面の1行の行で、フェーズの名前と位置も同じ行に並べる。 */

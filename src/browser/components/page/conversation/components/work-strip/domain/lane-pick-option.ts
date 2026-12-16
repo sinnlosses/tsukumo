@@ -23,15 +23,24 @@ export type LanePickOption = {
 }
 
 /**
- * レーンを出していない依頼（レーンが無い・全部のレーンが決着した）は `none`。`others` はほかのレーンの数と、そのうち最も注意の要る状態の印（ほかのレーンが無ければ無い）。
- * 行はレーンの開始の順。
+ * ほかのレーン1本の印。動いているレーン（マージ待ちも）は横棒で、`fill` は区間の数に対する済んだ区間の割合（0〜1。区間の中の進みは記録に無い）。
+ * 済んだレーンはチェック、止めたレーンは四角。
+ */
+export type OtherLaneMark =
+  | { readonly kind: "bar"; readonly taskId: LaneTaskId; readonly fill: number }
+  | { readonly kind: "check"; readonly taskId: LaneTaskId }
+  | { readonly kind: "square"; readonly taskId: LaneTaskId }
+
+/**
+ * レーンを出していない依頼（レーンが無い・全部のレーンが決着した）は `none`。`others` はほかのレーンの印（開始の順。ほかのレーンが無ければ無い）と、
+ * 状態ごとの数を言う読み上げの文。行はレーンの開始の順。
  */
 export type LanePickModel =
   | { readonly kind: "none" }
   | {
       readonly kind: "lanes"
       readonly selected: LanePickOption
-      readonly others?: { readonly count: number; readonly mark: WorkStripMark }
+      readonly others?: { readonly marks: readonly OtherLaneMark[]; readonly summary: string }
       readonly options: readonly LanePickOption[]
     }
 
@@ -41,14 +50,43 @@ export function lanePickModelOf(lane: ShownLane): LanePickModel {
   }
   const options = lane.views.map((view) => optionOf(view, view === lane.view))
   const selected = optionOf(lane.view, true)
+  const marks = lane.others.map(otherMarkOf)
   return {
     kind: "lanes",
     selected,
-    ...(lane.othersMark === undefined
-      ? {}
-      : { others: { count: lane.others.length, mark: lane.othersMark } }),
+    ...(marks.length === 0 ? {} : { others: { marks, summary: othersSummaryOf(lane.others) } }),
     options,
   }
+}
+
+function otherMarkOf(view: LaneView): OtherLaneMark {
+  const { taskId } = view.lane
+  switch (view.status) {
+    case "merged":
+      return { kind: "check", taskId }
+    case "stopped":
+      return { kind: "square", taskId }
+    case "running":
+    case "awaiting-merge": {
+      const { segments } = workSegmentsOf(view.plan, { asking: false, finished: false })
+      const done = segments.filter((segment) => segment.state === "done").length
+      return { kind: "bar", taskId, fill: segments.length === 0 ? 0 : done / segments.length }
+    }
+  }
+}
+
+function othersSummaryOf(others: readonly LaneView[]): string {
+  const statuses = [
+    "running",
+    "awaiting-merge",
+    "stopped",
+    "merged",
+  ] as const satisfies readonly LaneView["status"][]
+  const shown = statuses.flatMap((status) => {
+    const count = others.filter((view) => view.status === status).length
+    return count === 0 ? [] : [`${LANE_STATUS_LOOK[status].label} ${String(count)}`]
+  })
+  return `ほかに ${String(others.length)} レーン。${shown.join("・")}`
 }
 
 function optionOf(view: LaneView, selected: boolean): LanePickOption {

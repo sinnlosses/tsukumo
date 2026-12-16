@@ -103,19 +103,14 @@ describe("shownLaneOf", () => {
     ).toBe("T-b")
   })
 
-  it("ほかのレーンの印は、最も注意の要る状態（止めた → マージ待ち → 動いている → 済んだ）のもの", () => {
+  it("ほかのレーンは、出しているレーンを除いて開始の順に並ぶ", () => {
     const shownWith = (...others: readonly LaneView[]) =>
       shownLaneOf([...others, viewOf("T-z", "running")], picked("T-z"), EXCHANGE, [])
 
     expect(shownWith(viewOf("T-a", "running"), viewOf("T-b", "stopped"))).toMatchObject({
       others: [{ lane: { taskId: "T-a" } }, { lane: { taskId: "T-b" } }],
-      othersMark: "square",
     })
-    expect(shownWith(viewOf("T-a", "merged"), viewOf("T-b", "awaiting-merge"))).toMatchObject({
-      othersMark: "dot",
-    })
-    expect(shownWith(viewOf("T-a", "merged"))).toMatchObject({ othersMark: "check" })
-    expect(shownWith()).not.toHaveProperty("othersMark")
+    expect(shownWith()).toMatchObject({ others: [] })
   })
 })
 

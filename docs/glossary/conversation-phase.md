@@ -71,8 +71,9 @@
 
 ### 表示するレーン
 
-- **英語識別子**: `LaneView`（画面が描くレーン1本。**レーンのワークプラン**に題と状態を足した形。`laneViewsOf` が導き、状態の印・語・注意の順は `LANE_STATUS_LOOK`。`src/browser/domain/lane-view.ts`）、
+- **英語識別子**: `LaneView`（画面が描くレーン1本。**レーンのワークプラン**に題と状態を足した形。`laneViewsOf` が導き、状態の印・語は `LANE_STATUS_LOOK`。`src/browser/domain/lane-view.ts`）、
   `ShownLane`・`shownLaneOf`・`useShownLane`（進み具合のプログレスバーに出すレーンと、ほかのレーン。レーンの無い依頼は `none`、全部のレーンが決着した依頼は `all-settled`）、
+  `OtherLaneMark`（ほかのレーン1本の印。動いているレーンは済んだ区間の割合を持つ横棒 `bar`、済んだレーンは `check`、止めたレーンは `square`。`lanePickModelOf` が開始の順に導き、ピルのトリガーがタスク ID の右に並べる）、
   `LanePick`（利用者がプルダウンで選んだレーン。`follow`〔追随〕と `picked`。`src/browser/components/page/conversation/stores/lane-pick.ts`）、
   `DiagramScope`（「手順」の詳細の図の開閉を分ける単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと）、
   `laneDiagramsOf`（「手順」の詳細のレーンの図の並び）、`laneActivitySourceOf`（いまの手順の一文といまの行の源を、表示するレーンの実行に絞る。`shownActivitySourceOf` が、表示するレーンの実行が動いているときだけ通す）、`newestSteppedRunOf`（最も新しく手順が始まった実行）
