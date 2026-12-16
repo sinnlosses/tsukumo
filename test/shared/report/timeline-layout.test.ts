@@ -60,6 +60,52 @@ describe("timelineLayoutOf の出来事の段", () => {
   })
 })
 
+describe("timelineLayoutOf の出来事のラベルの幅と置き場", () => {
+  const layoutOf = (
+    events: readonly { readonly at: string; readonly label: string }[],
+    axisPx: number,
+  ) =>
+    timelineLayoutOf(
+      timelineBlockSchema.parse({
+        kind: "timeline",
+        rows: [{ name: "架空の作業", start: "10:00", end: "11:00" }],
+        events,
+      }),
+      axisPx,
+    ).events
+
+  it("軸 390px 相当の幅で 10 分おきの 4 件を置くと、重なるラベルは別の段に分かれる", () => {
+    const events = layoutOf(
+      [
+        { at: "10:05", label: "架空のビルド開始" },
+        { at: "10:15", label: "架空のテスト完了" },
+        { at: "10:25", label: "架空の修正を送った" },
+        { at: "10:35", label: "架空の確認完了" },
+      ],
+      390,
+    )
+
+    expect(events.map((event) => event.level)).toEqual([0, 1, 2, 0])
+  })
+
+  it("軸の右端に近い出来事は、線の左へ伸ばす", () => {
+    const [event] = layoutOf([{ at: "11:00", label: "架空の長めの出来事の名前" }], 390)
+
+    expect(event?.side).toBe("end")
+    expect(event?.maxWidthPx).toBeUndefined()
+  })
+
+  it("どちらへも収まらない長い名前は、広い側で器の幅に切る", () => {
+    const [event] = layoutOf(
+      [{ at: "10:30", label: "架空の非常に長い出来事の名前がとても長く続いてしまう場合" }],
+      300,
+    )
+
+    expect(event?.maxWidthPx).toBeLessThanOrEqual(150)
+    expect(event?.maxWidthPx).toBeGreaterThan(0)
+  })
+})
+
 describe("timelineLayoutOf の出来事の時刻の字", () => {
   const timesOf = (
     rows: readonly { start: string | number }[],
@@ -127,12 +173,12 @@ describe("timelineLayoutOf の待つ行の矢印と止まりうる区間", () =>
     expect(rows.map((row) => row.arrows)).toEqual([
       [],
       [],
-      [{ from: 40, to: 43.33, rowSpan: 2, laneSpan: 0, labelSpan: 1 }],
+      [{ from: 36.67, to: 40, rowSpan: 2, laneSpan: 0, labelSpan: 1 }],
       [
-        { from: 63.33, to: 66.67, rowSpan: 1, laneSpan: 0, labelSpan: 0 },
-        { from: 63.33, to: 66.67, rowSpan: 2, laneSpan: 0, labelSpan: 1 },
+        { from: 60, to: 63.33, rowSpan: 1, laneSpan: 0, labelSpan: 0 },
+        { from: 60, to: 63.33, rowSpan: 2, laneSpan: 0, labelSpan: 1 },
       ],
-      [{ from: 90, to: 93.33, rowSpan: 1, laneSpan: 0, labelSpan: 0 }],
+      [{ from: 86.67, to: 90, rowSpan: 1, laneSpan: 0, labelSpan: 0 }],
     ])
   })
 
@@ -141,7 +187,7 @@ describe("timelineLayoutOf の待つ行の矢印と止まりうる区間", () =>
 
     expect(uncertain?.kind === "shown" && uncertain.label).toBe("架空の承認待ち")
     expect(uncertain?.kind === "shown" && uncertain.width).toBeCloseTo(13.33)
-    expect(plan.axis.at(-1)?.label).toBe("12/3")
+    expect(plan.axis.at(-1)?.label).toBe("12/4")
     expect(plan.legend).toEqual([
       { swatch: "uncertain", label: "止まりうる分" },
       { swatch: "wait", label: "待ち" },

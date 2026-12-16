@@ -39,13 +39,20 @@ export type TimelineRowReading = {
 export type TimelineReading = {
   /** 読めた値が1つも無ければ `minutes`。 */
   readonly scale: TimelineScale
+  /** ISO の値がすべて日付だけで書かれている。 */
+  readonly dateOnly: boolean
   readonly rows: readonly TimelineRowReading[]
   readonly events: readonly (number | undefined)[]
   /** 行 → 出来事 → `emphasis` の順。同じ場所・同じ理由は1つにまとめる。 */
   readonly faults: readonly TimelineFault[]
 }
 
-export type TimelineTick = { readonly at: number; readonly label: string }
+/** `showsYear` は年を書いた目盛り。狭い幅で間引くときも残し、年の変わり目を読めるようにする。 */
+export type TimelineTick = {
+  readonly at: number
+  readonly label: string
+  readonly showsYear: boolean
+}
 
 /** 目盛りの数（区間の数）の上限。 */
 const MAX_TICK_SPANS = 8
@@ -75,16 +82,18 @@ const MINUTES_PATTERN = /^-?\d+(?:\.\d+)?$/
 
 /** 塊の時刻を読み、尺度・分の値・誤りを返す。 */
 export function readTimeline(block: ReportTimeline): TimelineReading {
-  const scaleKind = [
+  const reads = [
     ...block.rows.flatMap((row) => [row.start, row.end, ...row.extra, row.uncertain.until]),
     ...block.events.map((event) => event.at),
-  ]
-    .flatMap((value) => {
-      const read = readValue(value)
-      return typeof read === "object" ? [read.kind] : []
-    })
-    .at(0)
+  ].flatMap((value) => {
+    const read = readValue(value)
+    return typeof read === "object" ? [read] : []
+  })
+  const scaleKind = reads.at(0)?.kind
   const scale = scaleKind === undefined ? "minutes" : scaleOfKind(scaleKind)
+  const dateOnly =
+    scale === "iso" &&
+    reads.filter((read) => read.kind === scaleKind).every((read) => read.dateOnly)
   const valueAt = (value: string | number): PlacedValue => {
     const read = readValue(value)
     if (read === "omitted") return { kind: "omitted" }
@@ -151,34 +160,55 @@ export function readTimeline(block: ReportTimeline): TimelineReading {
     ? [{ place: { kind: "emphasis" }, reason: "unknown-emphasis" }]
     : []
 
-  return { scale, rows, events, faults: [...rowFaults, ...eventFaults, ...emphasisFaults] }
+  return {
+    scale,
+    dateOnly,
+    rows,
+    events,
+    faults: [...rowFaults, ...eventFaults, ...emphasisFaults],
+  }
 }
 
 /**
  * 最小〜最大の範囲の目盛り。間隔は区間の数が {@link MAX_TICK_SPANS} 以下になる最小の候補で、
- * 軸の端は最小を切り下げ・最大を切り上げた間隔の倍数。範囲が0なら区間は1つ。
+ * 軸の端は最小を切り下げ・最大を切り上げた間隔の倍数（1日以上の間隔の ISO は最小の日の 0 時から数える）。
+ * 範囲が0なら区間は1つ。`dateOnly` なら間隔は1日以上。
  */
 export function timelineTicks(
   min: number,
   max: number,
   scale: TimelineScale,
+  dateOnly = false,
 ): { readonly interval: number; readonly ticks: readonly TimelineTick[] } {
+  const candidates = dateOnly
+    ? INTERVAL_CANDIDATES.filter((candidate) => candidate >= MINUTES_PER_DAY)
+    : INTERVAL_CANDIDATES
   const interval =
-    INTERVAL_CANDIDATES.find((candidate) => spanCount(min, max, candidate) <= MAX_TICK_SPANS) ??
-    INTERVAL_CANDIDATES.at(-1) ??
+    candidates.find((candidate) => spanCount(min, max, candidate, scale) <= MAX_TICK_SPANS) ??
+    candidates.at(-1) ??
     MINUTES_PER_DAY
-  const from = Math.floor(min / interval) * interval
+  const from = axisStart(min, interval, scale)
   const ats = Array.from(
-    { length: spanCount(min, max, interval) + 1 },
+    { length: spanCount(min, max, interval, scale) + 1 },
     (_, index) => from + index * interval,
   )
+  const crossesYear = scale === "iso" && utcYearOf(ats[0] ?? from) !== utcYearOf(ats.at(-1) ?? from)
   return {
     interval,
     ticks: ats.map((at, index) => {
       const previous = ats[index - 1]
+      const withYear =
+        crossesYear && (previous === undefined || utcYearOf(previous) !== utcYearOf(at))
       return {
         at,
-        label: tickLabel(at, previous !== undefined && sameUtcDay(previous, at), interval, scale),
+        showsYear: withYear,
+        label: tickLabel(
+          at,
+          previous !== undefined && sameUtcDay(previous, at),
+          interval,
+          scale,
+          withYear,
+        ),
       }
     }),
   }
@@ -218,7 +248,7 @@ export function timelineDurationLabel(minutes: number, scale: TimelineScale): st
 export function timelineInstantLabel(
   at: number,
   scale: TimelineScale,
-  range: { readonly min: number; readonly max: number },
+  range: { readonly min: number; readonly max: number; readonly dateOnly?: boolean },
 ): string {
   switch (scale) {
     case "minutes":
@@ -227,17 +257,22 @@ export function timelineInstantLabel(
       return hourMinute(Math.floor(at / 60), at % 60)
     case "iso": {
       const date = Temporal.Instant.fromEpochMilliseconds(at * 60_000).toZonedDateTimeISO("UTC")
+      const withYear = utcYearOf(range.min) !== utcYearOf(range.max)
+      if (range.dateOnly === true) return dateLabel(date, withYear)
       const time = hourMinute(date.hour, date.minute)
-      return sameUtcDay(range.min, range.max)
-        ? time
-        : `${String(date.month)}/${String(date.day)} ${time}`
+      return sameUtcDay(range.min, range.max) ? time : `${dateLabel(date, withYear)} ${time}`
     }
   }
 }
 
 type ValueKind = "clock" | "minutes" | `iso${string}`
 
-type ReadValue = { readonly kind: ValueKind; readonly minutes: number }
+type ReadValue = {
+  readonly kind: ValueKind
+  readonly minutes: number
+  /** ISO で時刻を書かなかった値。 */
+  readonly dateOnly?: boolean
+}
 
 type PlacedValue =
   | { readonly kind: "placed"; readonly minutes: number }
@@ -281,6 +316,7 @@ function readValue(value: string | number): ReadValue | "omitted" | undefined {
     return {
       kind: `iso${zone}`,
       minutes: dateTime.toZonedDateTime("UTC").epochMilliseconds / 60_000,
+      dateOnly: time === undefined,
     }
   } catch {
     // 日時として読めない値は目盛りにならない
@@ -350,10 +386,20 @@ function uniqueReasons(reasons: readonly TimelineFaultReason[]): readonly Timeli
   return unique(reasons)
 }
 
-function spanCount(min: number, max: number, interval: number): number {
-  const from = Math.floor(min / interval) * interval
-  const to = Math.ceil(max / interval) * interval
+/** 1日以上の間隔の ISO は最小の日の 0 時から数え、それ以外は間隔の倍数に切り下げる。 */
+function axisStart(min: number, interval: number, scale: TimelineScale): number {
+  const unit = scale === "iso" && interval >= MINUTES_PER_DAY ? MINUTES_PER_DAY : interval
+  return Math.floor(min / unit) * unit
+}
+
+function spanCount(min: number, max: number, interval: number, scale: TimelineScale): number {
+  const from = axisStart(min, interval, scale)
+  const to = from + Math.ceil((max - from) / interval) * interval
   return Math.max(1, Math.round((to - from) / interval))
+}
+
+function utcYearOf(minutes: number): number {
+  return utcDayOf(minutes).year
 }
 
 function sameUtcDay(a: number, b: number): boolean {
@@ -371,20 +417,27 @@ function tickLabel(
   continuesDay: boolean,
   interval: number,
   scale: TimelineScale,
+  withYear: boolean,
 ): string {
   switch (scale) {
     case "minutes":
+      if (interval >= MINUTES_PER_DAY) return `${String(at / MINUTES_PER_DAY)}日`
       return interval >= 60 ? `${String(at / 60)}時間` : `${String(at)}分`
     case "clock":
       return hourMinute(Math.floor(at / 60), at % 60)
     case "iso": {
       const date = Temporal.Instant.fromEpochMilliseconds(at * 60_000).toZonedDateTimeISO("UTC")
-      const day = `${String(date.month)}/${String(date.day)}`
+      const day = dateLabel(date, withYear)
       if (interval >= MINUTES_PER_DAY) return day
       const time = hourMinute(date.hour, date.minute)
       return continuesDay ? time : `${day} ${time}`
     }
   }
+}
+
+function dateLabel(date: Temporal.ZonedDateTime, withYear: boolean): string {
+  const day = `${String(date.month)}/${String(date.day)}`
+  return withYear ? `${String(date.year)}/${day}` : day
 }
 
 function hourMinute(hour: number, minute: number): string {

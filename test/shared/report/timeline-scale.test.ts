@@ -38,6 +38,14 @@ const reasons = (block: ReportTimeline) =>
   readTimeline(block).faults.map((fault) => [fault.place, fault.reason])
 
 describe("readTimeline", () => {
+  it("ISO の値がすべて日付だけなら dateOnly で、1つでも時刻があれば違う", () => {
+    expect(readTimeline(timeline([{ start: "2026-10-24", end: "2026-10-26" }])).dateOnly).toBe(true)
+    expect(
+      readTimeline(timeline([{ start: "2026-10-24", end: "2026-10-26T01:00" }])).dateOnly,
+    ).toBe(false)
+    expect(readTimeline(timeline([{ start: "14:00", end: "14:25" }])).dateOnly).toBe(false)
+  })
+
   it("HH:MM・ISO・分の数（数と数の文字列）は、それぞれの尺度として誤りなく読む", () => {
     const clock = readTimeline(timeline([{ start: "14:00", end: "14:25" }]))
     const iso = readTimeline(
@@ -282,6 +290,53 @@ describe("timelineTicks", () => {
   it("範囲が0でも区間を1つ持つ", () => {
     expect(timelineTicks(30, 30, "minutes").ticks.length).toBe(2)
   })
+
+  it("年をまたぐ ISO の目盛りは、先頭と年が変わった目盛りに年が付く", () => {
+    const reading = readTimeline(timeline([{ start: "2026-11-03", end: "2027-03-20" }]))
+    const row = reading.rows[0]
+    const text = labels(row?.start ?? 0, row?.end ?? 0, "iso")
+
+    expect(text[0]).toBe("2026/11/3")
+    expect(text.filter((label) => label.startsWith("2027/"))).toHaveLength(1)
+    expect(text.filter((label) => label.startsWith("2026/"))).toHaveLength(1)
+  })
+
+  it("年を書いた目盛りに印が付き、年が変わる目盛りが偶数番目でも間引かれない目盛りで年が読める", () => {
+    const reading = readTimeline(timeline([{ start: "2026-11-03", end: "2027-03-20" }]))
+    const row = reading.rows[0]
+    const { ticks } = timelineTicks(row?.start ?? 0, row?.end ?? 0, "iso", true)
+    const yearIndex = ticks.findIndex((tick) => tick.label.startsWith("2027/"))
+
+    expect(yearIndex).toBeGreaterThan(0)
+    expect(ticks.filter((tick) => /^\d{4}\//.test(tick.label))).toEqual(
+      ticks.filter((tick) => tick.showsYear),
+    )
+    expect(ticks[yearIndex]?.showsYear).toBe(true)
+    expect(
+      ticks.filter((tick) => !tick.showsYear).every((tick) => !/^\d{4}\//.test(tick.label)),
+    ).toBe(true)
+  })
+
+  it("1日以上の間隔の ISO の目盛りは、範囲の最小の日から始まる", () => {
+    const reading = readTimeline(timeline([{ start: "2026-01-05", end: "2026-12-20" }]))
+    const row = reading.rows[0]
+
+    expect(labels(row?.start ?? 0, row?.end ?? 0, "iso")[0]).toBe("1/5")
+  })
+
+  it("日付だけの ISO の目盛りは、日付だけの間隔で 00:00 を書かない", () => {
+    const reading = readTimeline(timeline([{ start: "2026-10-24", end: "2026-10-24" }]))
+    const row = reading.rows[0]
+    const ticks = timelineTicks(row?.start ?? 0, row?.end ?? 0, "iso", true)
+
+    expect(ticks.interval).toBe(1440)
+    expect(ticks.ticks.map((tick) => tick.label)).toEqual(["10/24", "10/25"])
+  })
+
+  it("分の尺度で1日以上の間隔の目盛りは n日 と書き、n時間 と書かない", () => {
+    expect(labels(0, 60 * 1440, "minutes").slice(0, 3)).toEqual(["0日", "10日", "20日"])
+    expect(labels(0, 1440 * 6, "minutes")[1]).toBe("1日")
+  })
 })
 
 describe("timelineInstantLabel", () => {
@@ -292,6 +347,19 @@ describe("timelineInstantLabel", () => {
     expect(timelineInstantLabel(125, "clock", { min: 0, max: 200 })).toBe("02:05")
     expect(timelineInstantLabel(day + 65, "iso", { min: day, max: day + 120 })).toBe("01:05")
     expect(timelineInstantLabel(day + 65, "iso", { min: day, max: day + 1440 })).toBe("1/2 01:05")
+  })
+
+  it("年をまたぐ ISO の図は、出来事の時刻に年を添える", () => {
+    expect(
+      timelineInstantLabel(day + 65, "iso", { min: day - 1440 * 30, max: day + 1440 * 400 }),
+    ).toBe("2026/1/2 01:05")
+  })
+
+  it("日付だけの ISO の図は、書いていない 00:00 を付けない", () => {
+    expect(
+      timelineInstantLabel(day, "iso", { min: day, max: day + 1440 * 3, dateOnly: true }),
+    ).toBe("1/2")
+    expect(timelineInstantLabel(day, "iso", { min: day, max: day, dateOnly: true })).toBe("1/2")
   })
 })
 

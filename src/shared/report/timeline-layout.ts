@@ -38,6 +38,7 @@ export const TIMELINE_MARK_NAMES = [
   "timeline-events",
   "timeline-event",
   "timeline-event-label",
+  "timeline-event-label-end",
   "timeline-event-time",
   "timeline-legend",
   "timeline-legend-item",
@@ -124,7 +125,11 @@ export type TimelineLegendSwatch =
 
 export type TimelineLayout = {
   /** 目盛りの字と、次の目盛りまでの幅（%）。最後の目盛りは 0。 */
-  readonly axis: readonly { readonly label: string; readonly width: number }[]
+  readonly axis: readonly {
+    readonly label: string
+    readonly width: number
+    readonly showsYear: boolean
+  }[]
   readonly lanes: readonly TimelineLaneLayout[]
   readonly events: readonly {
     /** ラベルの前に添える時刻の字（目盛りと同じ尺度の書き方）。 */
@@ -134,6 +139,10 @@ export type TimelineLayout = {
     readonly marginLeft: number
     /** ラベルを置く段（0 が最上段）。前の出来事のラベルと重なるものは次の段へ送る。 */
     readonly level: number
+    /** ラベルを線の右（`start`）と左（`end`）のどちらへ伸ばすか。 */
+    readonly side: "start" | "end"
+    /** 軸に収まらないラベルを切る幅（px）。収まるなら無い。 */
+    readonly maxWidthPx?: number
   }[]
   readonly legend: readonly { readonly swatch: TimelineLegendSwatch; readonly label: string }[]
 }
@@ -142,7 +151,10 @@ export type TimelineLayout = {
  * 塊の軸・行・出来事・凡例を、位置を % の数にした値にする。
  * 読めない・前後の逆な時刻の行は帯にせず飛ばす（入口が差し戻すので、ここでは投げない）。
  */
-export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
+export function timelineLayoutOf(
+  block: ReportTimeline,
+  axisPx: number = TIMELINE_DEFAULT_AXIS_PX,
+): TimelineLayout {
   const reading = readTimeline(block)
   const drawn = block.rows.flatMap((row, index) => {
     const values = reading.rows[index]
@@ -160,8 +172,17 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
     ...events.map(({ at }) => at),
   ]
   const range = minutes.length === 0 ? [0] : minutes
-  const rangeBounds = { min: Math.min(...range), max: Math.max(...range) }
-  const { interval, ticks } = timelineTicks(rangeBounds.min, rangeBounds.max, reading.scale)
+  const rangeBounds = {
+    min: Math.min(...range),
+    max: Math.max(...range),
+    dateOnly: reading.dateOnly,
+  }
+  const { interval, ticks } = timelineTicks(
+    rangeBounds.min,
+    rangeBounds.max,
+    reading.scale,
+    reading.dateOnly,
+  )
   const from = ticks[0]?.at ?? 0
   const width = (ticks.at(-1)?.at ?? from) - from
   const share = (minutesWide: number): number =>
@@ -206,6 +227,7 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
   return {
     axis: ticks.map((tick, index) => ({
       label: tick.label,
+      showsYear: tick.showsYear,
       width: index === ticks.length - 1 ? 0 : share(interval),
     })),
     lanes,
@@ -216,6 +238,7 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
         title: `${written(event.at)} ${event.label}`,
         marginLeft: percent(at),
       })),
+      axisPx,
     ),
     legend: legendOf(
       drawn,
@@ -226,20 +249,30 @@ export function timelineLayoutOf(block: ReportTimeline): TimelineLayout {
   }
 }
 
-/** 軸の幅を 700px 前後、字の大きさを 14px 前後と見て、全角 1 字が占める軸の % の見積もり。 */
-const LABEL_PERCENT_PER_FULL_WIDTH_CHAR = 2
+/** 軸の幅を測れていないあいだの見積もり（px）。 */
+export const TIMELINE_DEFAULT_AXIS_PX = 700
+/** 出来事のラベルの字の大きさ（`--font-label`）の見積もり（px）。 */
+const LABEL_FONT_PX = 14
 /** 半角 1 字が全角 1 字に対して占める割合の見積もり。 */
 const HALF_WIDTH_RATIO = 0.55
-/** ラベルの右端と次のラベルの左端のあいだに空ける % 。 */
-const LABEL_GAP_PERCENT = 1
+/** 線とラベルのあいだの空き（CSS の 0.25em）の px。 */
+const LABEL_OFFSET_PX = LABEL_FONT_PX / 4
+/** ラベルの端と次のラベルの端のあいだに空ける px。 */
+const LABEL_GAP_PX = 7
 /** 先頭から順に空きを探す段の数。全部埋まったら、重ねずに下へ段を足す。 */
 const TIMELINE_EVENT_REUSED_LEVELS = 4
 
-function labelWidthPercent(label: string): number {
+function labelWidthPx(label: string): number {
   const em = sumBy([...label], (char) => (char.charCodeAt(0) < 0x100 ? HALF_WIDTH_RATIO : 1))
-  return em * LABEL_PERCENT_PER_FULL_WIDTH_CHAR
+  return em * LABEL_FONT_PX
 }
 
+type LabelSpan = { readonly left: number; readonly right: number }
+
+/**
+ * 出来事のラベルの置き場と段。ラベルは線の右へ伸ばし、軸の右端を越えるなら線の左へ伸ばす。
+ * どちらにも収まらないときは広い側で、器の幅に切って省略記号を付ける（`maxWidthPx`）。
+ */
 function eventsOf(
   events: readonly {
     readonly time: string
@@ -247,24 +280,45 @@ function eventsOf(
     readonly title: string
     readonly marginLeft: number
   }[],
+  axisPx: number,
 ): TimelineLayout["events"] {
   const order = events
     .map((_, index) => index)
     .toSorted((a, b) => (events[a]?.marginLeft ?? 0) - (events[b]?.marginLeft ?? 0))
-  const rightEdges: number[] = []
-  const levels = new Map<number, number>()
+  const spansByLevel: LabelSpan[][] = []
+  const placed = new Map<number, { level: number; side: "start" | "end"; maxWidthPx?: number }>()
   for (const index of order) {
     const event = events[index]
     if (event === undefined) continue
-    const free = rightEdges.findIndex(
-      (edge, level) =>
-        level < TIMELINE_EVENT_REUSED_LEVELS && edge + LABEL_GAP_PERCENT <= event.marginLeft,
+    const lineAt = (event.marginLeft / 100) * axisPx
+    const full = labelWidthPx(`${event.time} ${event.label}`)
+    const roomAfter = Math.max(0, axisPx - lineAt - LABEL_OFFSET_PX)
+    const roomBefore = Math.max(0, lineAt - LABEL_OFFSET_PX)
+    const side = full <= roomAfter || roomAfter >= roomBefore ? "start" : "end"
+    const room = side === "start" ? roomAfter : roomBefore
+    const width = Math.min(full, room)
+    const span: LabelSpan =
+      side === "start"
+        ? { left: lineAt, right: lineAt + LABEL_OFFSET_PX + width }
+        : { left: lineAt - LABEL_OFFSET_PX - width, right: lineAt }
+    const free = spansByLevel.findIndex(
+      (spans, level) =>
+        level < TIMELINE_EVENT_REUSED_LEVELS &&
+        spans.every(
+          (other) =>
+            span.left >= other.right + LABEL_GAP_PX || span.right + LABEL_GAP_PX <= other.left,
+        ),
     )
-    const level = free === -1 ? rightEdges.length : free
-    rightEdges[level] = event.marginLeft + labelWidthPercent(`${event.time} ${event.label}`)
-    levels.set(index, level)
+    const level = free === -1 ? spansByLevel.length : free
+    spansByLevel[level] = [...(spansByLevel[level] ?? []), span]
+    placed.set(index, { level, side, ...(width < full ? { maxWidthPx: Math.floor(width) } : {}) })
   }
-  return events.map((event, index) => ({ ...event, level: levels.get(index) ?? 0 }))
+  return events.map((event, index) => ({
+    ...event,
+    level: 0,
+    side: "start",
+    ...placed.get(index),
+  }))
 }
 
 type RowShape =

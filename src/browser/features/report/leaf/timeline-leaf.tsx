@@ -1,7 +1,7 @@
 // `Timeline`（時刻の軸に載せた帯・出来事）を Markdown に戻さず直接描く。位置は型のある % の数から style を作る。
 
 import clsx from "clsx"
-import type { ReactElement } from "react"
+import { type ReactElement, useState } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
@@ -9,9 +9,11 @@ import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import {
   type TimelineArrowLayout,
   type TimelineRowLayout,
+  TIMELINE_DEFAULT_AXIS_PX,
   type TimelineTrackLayout,
   timelineLayoutOf,
 } from "../../../../shared/report/timeline-layout.ts"
+import { useResizeObservedRef } from "../../../hooks/use-observed-ref.ts"
 import { figureClassName } from "../markdown.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -22,7 +24,14 @@ export function TimelineLeaf(props: {
   readonly value: LeafValue
 }): ReactElement {
   const { part, value } = props
-  const layout = timelineLayoutOf({ ...part, kind: "timeline" })
+  const [axisPx, setAxisPx] = useState(TIMELINE_DEFAULT_AXIS_PX)
+  const eventsRef = useResizeObservedRef<HTMLDivElement>(
+    (element) => {
+      if (element.clientWidth > 0) setAxisPx(element.clientWidth)
+    },
+    () => undefined,
+  )
+  const layout = timelineLayoutOf({ ...part, kind: "timeline" }, axisPx)
   const deepestLevel = Math.max(0, ...layout.events.map((event) => event.level))
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
@@ -32,6 +41,7 @@ export function TimelineLeaf(props: {
             <span
               key={`${String(index)}:${tick.label}`}
               className={figureClassName("timeline-tick")}
+              data-year={tick.showsYear ? "" : undefined}
               style={{ width: percent(tick.width) }}
             >
               {plainInline(tick.label)}
@@ -52,7 +62,7 @@ export function TimelineLeaf(props: {
             <LaneView key={lane} lane={lane} rows={rows} />
           ))}
           {layout.events.length > 0 && (
-            <div className={figureClassName("timeline-events")}>
+            <div ref={eventsRef} className={figureClassName("timeline-events")}>
               {layout.events.map((event, index) => (
                 <span
                   key={`${String(index)}:${event.label}`}
@@ -63,7 +73,17 @@ export function TimelineLeaf(props: {
                     insetBlockStart: `${String(event.level * LEVEL_HEIGHT_EM)}em`,
                   }}
                 >
-                  <span className={figureClassName("timeline-event-label")}>
+                  <span
+                    className={clsx(
+                      figureClassName("timeline-event-label"),
+                      event.side === "end" && figureClassName("timeline-event-label-end"),
+                    )}
+                    style={
+                      event.maxWidthPx === undefined
+                        ? undefined
+                        : { maxInlineSize: `${String(event.maxWidthPx)}px` }
+                    }
+                  >
                     <time className={figureClassName("timeline-event-time")}>
                       {plainInline(event.time)}
                     </time>{" "}

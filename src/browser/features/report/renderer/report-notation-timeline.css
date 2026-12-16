@@ -191,6 +191,14 @@
     white-space: nowrap;
     color: var(--ink-quiet);
   }
+  /* 軸の右端に近い出来事は線の左へ伸ばす。軸に収まらない長い名前は、塊が書く max-inline-size で省略記号に切る。 */
+  & .report-timeline-event-label-end {
+    inset-inline: auto 0.25em;
+  }
+  & .report-timeline-event-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   & .report-timeline-event-time {
     font-variant-numeric: tabular-nums;
     opacity: 0.75;
@@ -248,9 +256,12 @@
     background: none;
     border-inline-start: 1px dotted var(--ink-quiet);
   }
-  /* 狭い幅では目盛りの字が隣と触れるので、1つおきに隠す（最後の目盛りは残す）。 */
+  /* 狭い幅では目盛りの字が隣と触れるので、1つおきに隠す（最後の目盛りと、年を書いた目盛りは残す）。
+     目盛りの数が偶数だと最後の1つ前が残って並ぶので、そのときは最後の1つ前も隠す。 */
   @container report-body (max-width: 760px) {
-    & .report-timeline-tick:nth-child(even):not(:last-child) {
+    & .report-timeline-tick:nth-child(even):not(:last-child):not([data-year]),
+    & .report-timeline-tick:nth-child(odd):nth-last-child(2):not([data-year]),
+    & .report-timeline-tick[data-year] + .report-timeline-tick:not(:last-child) {
       visibility: hidden;
     }
   }
