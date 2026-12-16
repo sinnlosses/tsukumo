@@ -6,33 +6,36 @@
    数そのものも前の数も良し悪しの色を持たない。色を持つのは差の印・目標の達否の印と、未達の札の枠だけで、印は「▲」「▼」「✓ 達成」「✕ 未達」の字でも読める。 */
   & .report-stats {
     display: grid;
-    grid-template-columns: minmax(min-content, max-content);
-    justify-content: start;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-md);
     margin: var(--report-block-gap) 0;
   }
-  /* 題つきの `stats` の包みは札の並びの幅まで縮めて紙の中央に置く。題は札の並びの幅の中で中央。 */
+  /* 列は器の幅を等分する。値は札の中で折り返すので、長い値で列が器より広がらない。
+   題つきの `stats` の包みも紙の幅いっぱいに取る（縮めると等分する幅が無くなる）。 */
   & .report-captioned:has(> .report-stats) {
-    inline-size: fit-content;
+    inline-size: 100%;
     max-inline-size: 100%;
     min-inline-size: 0;
+  }
+  & .report-captioned > .report-stats {
+    align-self: stretch;
   }
   /* `stats` の列数は、項目数（`stats-of-<n>`。`NotationBlock` が足す）の全部か約数か1列にする（3＋1 のような半端な段を作らない）。
    既定は1列で、器の幅が列の最小幅（10rem。折れ線・値・分母の `36 / 48` が1行に収まる幅）とすき間 0.75rem を足した幅に届くたびに、次に大きい約数の列数へ広げる。
    項目数の class が無いもの（2個、5個以上）は1列のまま。 */
   @container report-body (min-width: calc(2 * 10rem + 0.75rem)) {
     & .report-stats.report-stats-of-4 {
-      grid-template-columns: repeat(2, minmax(min-content, max-content));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @container report-body (min-width: calc(3 * 10rem + 2 * 0.75rem)) {
     & .report-stats.report-stats-of-3 {
-      grid-template-columns: repeat(3, minmax(min-content, max-content));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
   @container report-body (min-width: calc(4 * 10rem + 3 * 0.75rem)) {
     & .report-stats.report-stats-of-4 {
-      grid-template-columns: repeat(4, minmax(min-content, max-content));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
   & .report-stat {
@@ -54,7 +57,7 @@
     font-weight: 700;
     letter-spacing: normal;
     line-height: 1.3;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
     color: var(--ink-bright);
   }
