@@ -239,6 +239,20 @@ describe("最終レポートの写し", () => {
     expect(copy.querySelector("button")).toBeNull()
   })
 
+  it("閉じた畳みの写しには until-found の hidden を持ち込まず、開けば中身が見える", () => {
+    const { container } = render(
+      <ReportFold trigger="架空の閉じた見出し" defaultOpen={false}>
+        架空の閉じた中身
+      </ReportFold>,
+    )
+    expect(container.querySelector("[hidden='until-found']")).not.toBeNull()
+
+    const copy = parsed(reportExport(container).html)
+
+    expect(copy.querySelector("details")?.textContent).toContain("架空の閉じた中身")
+    expect(copy.querySelector("[hidden]")).toBeNull()
+  })
+
   it("検証結果の「通った n件」の畳みも details にし、押さずに開ける見出しにする", () => {
     const check = (status: string, label: string) => ({
       status,

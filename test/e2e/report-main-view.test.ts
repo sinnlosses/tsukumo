@@ -5,6 +5,7 @@ import type { Locator, Page } from "playwright-core"
 
 import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
 import { TSUKUMO_HOME_PLACES } from "../../src/server/adapter/tsukumo-home.ts"
+import { FOLD_FIND_ROOM, findInsideClosedFold } from "./fold-find-procedure.ts"
 import { expect, test, VIEWPORTS } from "./room-fixture.ts"
 import { nextAnimationFrame } from "./scenario-wait.ts"
 
@@ -20,7 +21,8 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 //   `reply-next`（本文の字を選ぶと「引いて聞く」が出て、押すと入力欄の頭に `> ` つきの引用と空行が入りフォーカスが移る。
 //   「次の一手」のカードを押すと入力欄に下書きが入ってフォーカスが移り、会話へは送られない）・
 //   `report-favor-options-two`（お願いの選択肢の札を押すと入力欄に下書きが入り、会話へは送られない）・
-//   `reading-position`（別のやり取りへ移って戻ると、読んでいた見出しが同じ位置にあり、初めて開くやり取りは先頭から見える）
+//   `reading-position`（別のやり取りへ移って戻ると、読んでいた見出しが同じ位置にあり、初めて開くやり取りは先頭から見える）・
+//   `report-caption`（閉じた畳みの中の語にページ内検索が当たる。期待値は撮らず window.find の当たりで判定する）
 // 残す理由: 流れ（4.1）。実寸（ベンダの描画・コンテナクエリ）。画像の部品は `markdown-renderer` の単体が持つ（格納先の経路はお伺いの preview の画像）
 // 流れ: レポートで選んだ語を「読みにくい語」に登録して外す（結果は帯の中の1行・保存先は語と日時だけ）
 // 場面: `reply-next`（本文の語をマウスで引いて選び「読みにくい語」を押すと、帯に結果が出て保存先に語と日時の1行が入り、
@@ -235,6 +237,12 @@ test.describe("report → メインビュー", () => {
       .poll(() => room.page.evaluate(() => document.activeElement?.tagName))
       .toBe("TEXTAREA")
     await ask.waitFor({ state: "hidden" })
+  })
+
+  test("閉じた畳みの中の語にページ内検索が当たる", async ({ run }) => {
+    await findInsideClosedFold(
+      await run.open({ ...FOLD_FIND_ROOM, scenario: "fold-find-chromium" }),
+    )
   })
 
   test("やり取りの列は既定で開き、畳むを選ぶと読み込み直しても畳んだまま、狭い画面（760px 以下）では列を出さない", async ({

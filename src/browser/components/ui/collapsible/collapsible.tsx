@@ -2,7 +2,7 @@
 // 開く側の字は本文の段（`--font-body`）にそろえる。
 
 import { Collapsible as AstryxCollapsible } from "@astryxdesign/core/Collapsible"
-import type { ReactElement, ReactNode } from "react"
+import { useState, type ReactElement, type ReactNode } from "react"
 
 import styles from "./collapsible.module.css"
 
@@ -32,18 +32,26 @@ export type CollapsibleProps = CollapsibleOpenProps & {
 }
 
 export function Collapsible(props: CollapsibleProps): ReactElement {
-  const openProps =
-    props.isOpen === undefined
-      ? { defaultIsOpen: props.defaultOpen }
-      : { isOpen: props.isOpen, onOpenChange: props.onOpenChange }
+  const [ownOpen, setOwnOpen] = useState(props.defaultOpen ?? false)
+  const open = props.isOpen ?? ownOpen
+  const setOpen = (next: boolean): void => {
+    if (props.isOpen === undefined) {
+      setOwnOpen(next)
+    } else {
+      props.onOpenChange?.(next)
+    }
+  }
   return (
     <AstryxCollapsible
+      ref={(root) => attachUntilFound(root, open, setOpen)}
+      className={styles["root"]}
+      isOpen={open}
+      onOpenChange={setOpen}
       trigger={
         <span className={styles["trigger"]} data-text-size={props.textSize}>
           {props.trigger}
         </span>
       }
-      {...openProps}
       chevronPosition={props.chevronPosition}
     >
       <div className={styles["body"]} data-text-size={props.textSize}>
@@ -51,4 +59,28 @@ export function Collapsible(props: CollapsibleProps): ReactElement {
       </div>
     </AstryxCollapsible>
   )
+}
+
+// 閉じた中身をページ内検索に当てる。React の `hidden` は真偽値しか受けず until-found を書けないので、属性と beforematch を ref で付け外しする。
+function attachUntilFound(
+  root: HTMLDivElement | null,
+  open: boolean,
+  setOpen: (open: boolean) => void,
+): (() => void) | undefined {
+  const content = root?.querySelector(":scope > .astryx-collapsible-content")
+  if (content === null || content === undefined) {
+    return undefined
+  }
+  const openOnMatch = (): void => {
+    setOpen(true)
+  }
+  if (open) {
+    content.removeAttribute("hidden")
+  } else {
+    content.setAttribute("hidden", "until-found")
+    content.addEventListener("beforematch", openOnMatch)
+  }
+  return () => {
+    content.removeEventListener("beforematch", openOnMatch)
+  }
 }

@@ -1,9 +1,17 @@
-import { cleanup, fireEvent, render } from "@testing-library/react"
+import { act, cleanup, fireEvent, render } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { Collapsible } from "../../../../../src/browser/components/ui/collapsible/collapsible.tsx"
 
 afterEach(cleanup)
+
+function controlledId(container: HTMLElement): string {
+  const id = container.querySelector("[aria-controls]")?.getAttribute("aria-controls")
+  if (id === null || id === undefined) {
+    throw new Error("見出しのボタンに aria-controls が無い")
+  }
+  return id
+}
 
 describe("Collapsible", () => {
   it("開いた形では見出しと本文が出て、閉じた形では見出しの開閉の印が閉を示す", () => {
@@ -50,6 +58,48 @@ describe("Collapsible", () => {
         本文
       </Collapsible>,
     )
+    expect(container.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")).toBe("true")
+  })
+
+  it("defaultOpen の形で、閉じた中身は until-found で、beforematch を受けると開く", () => {
+    const { container } = render(
+      <Collapsible trigger="見出し" defaultOpen={false} chevronPosition="end">
+        本文
+      </Collapsible>,
+    )
+    const content = container.querySelector("#" + CSS.escape(controlledId(container)))
+    expect(content?.getAttribute("hidden")).toBe("until-found")
+    act(() => {
+      content?.dispatchEvent(new Event("beforematch"))
+    })
+    expect(container.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")).toBe("true")
+    expect(content?.hasAttribute("hidden")).toBe(false)
+  })
+
+  it("isOpen の形で、閉じた中身は until-found で、beforematch を受けると onOpenChange(true) を呼ぶ", () => {
+    const calls: boolean[] = []
+    const { container, rerender } = render(
+      <Collapsible
+        trigger="見出し"
+        isOpen={false}
+        onOpenChange={(open) => calls.push(open)}
+        chevronPosition="end"
+      >
+        本文
+      </Collapsible>,
+    )
+    const content = container.querySelector("#" + CSS.escape(controlledId(container)))
+    expect(content?.getAttribute("hidden")).toBe("until-found")
+    act(() => {
+      content?.dispatchEvent(new Event("beforematch"))
+    })
+    expect(calls).toEqual([true])
+    rerender(
+      <Collapsible trigger="見出し" isOpen onOpenChange={() => {}} chevronPosition="end">
+        本文
+      </Collapsible>,
+    )
+    expect(content?.hasAttribute("hidden")).toBe(false)
     expect(container.querySelector("[aria-expanded]")?.getAttribute("aria-expanded")).toBe("true")
   })
 

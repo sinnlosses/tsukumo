@@ -1,3 +1,9 @@
+/* 閉じた中身（hidden="until-found"）は Astryx の display: none を打ち消し、ページ内検索に当てる。余白は見せない。 */
+.root > :global(.astryx-collapsible-content)[hidden="until-found"] {
+  display: block;
+  padding-block-start: 0;
+}
+
 .body {
   font-size: var(--font-body);
 }
