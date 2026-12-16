@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>差し戻しの判定 — 見本の場面</title>
+<!--
+  共通の部品（ピル・帯・段・レーンの頭）の様式は ../lane-pill-polish-2026-12-16/scene.css と ../one-row-diagram-2026-12-16/scene.css を読み、
+  この見本では開いたレーンの1段の図だけを描く（手元・ほかのレーン・画面の背景は描かない）。
+  ?scene=<ps|tf|ln>-<now|a1|a2>
+  タスク・数値はすべて架空。
+-->
+<link rel="stylesheet" href="../lane-pill-polish-2026-12-16/scene.css" />
+<link rel="stylesheet" href="../one-row-diagram-2026-12-16/scene.css" />
+<style>
+  .stage { width: 820px; height: auto; padding: 24px; background: #141318; overflow: visible; }
+  .board.solo { position: static; width: 771px; max-height: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  </defs>
+</svg>
+<div class="stage" id="stage"></div>
+<script src="scene.js"></script>
+</body>
+</html>

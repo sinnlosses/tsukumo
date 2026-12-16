@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>差し戻しの判定 — 案の見本（2026-12-16）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(560px, 787px)); gap: 18px; align-items: start; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  figcaption b { color: #ece9ef; font-weight: 600; margin-right: 6px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  a { color: #f0c58a; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>差し戻しの判定 — 案の見本</h1>
+<p>比べる問い: 「手順」の面の1段の図は、前の段に同じ種類のエージェントがいる帯を差し戻しのやり直しとみなし、やり直しの帯の頭に戻りの印、差し戻した帯の末尾に「差し戻し」を出す（<code>workflow-diagram-edge.ts</code> の <code>agentEdgesOf</code>）。pstack 流は設計・実装・検証・直しが全部同じ種類（<code>pstack:poteto-agent</code>）なので、設計より後の帯が全部やり直しに見える。どの帯をやり直しとみなせば、本当の直しだけが印を持つか。</p>
+<p>前提: 描き方（今の段の下に帯を回の順で縦に積む・戻りの印・「差し戻し」）は ADR 0132 のまま変えない。変えるのは判定だけ。図の材料は <code>workflow_agent</code> の行だけで、受け入れの判定（差し戻したか）は材料に無い。場面は <a href="scene.html?scene=ps-now">scene.html?scene=&lt;ps|tf|ln&gt;-&lt;now|a1|a2&gt;</a> で、開いたレーンの1段の図だけを描いた（様式は ADR 0132 の見本 <code>one-row-diagram-2026-12-16</code> と ADR 0131 の見本の CSS を読む）。タスク・数値はすべて架空。</p>
+
+<section><h2>案</h2>
+  <ul>
+    <li><b>今</b> 前の段に同じ種類（<code>general-purpose</code> と種類の無いものを除く）の待ちでないエージェントがいる帯を、やり直しにする</li>
+    <li><b>案1 段の頭と違う種類だけ</b> 今の条件に「その段の最初のエージェントと違う種類」を足す。task-flow の受け入れの段の直し（実装役）は段の頭（レビュー役）と違う種類なので今どおり戻り、段の頭になる帯は戻らない</li>
+    <li><b>案2 名札の「直し」</b> 名札が「直し」で始まる帯だけをやり直しにする。種類は見ない</li>
+    <li><b>案3 スクリプトが宣言する</b> <code>agent()</code> の欄で、やり直しを宣言させる。<code>workflow_agent</code> にスクリプトが書けて図に届く欄は名札（<code>label</code>）・種類・段・モデルだけで、宣言を運ぶ欄が無い（<code>attempt</code> は試行の回数の欄で、スクリプトが書けるかは確かめていない。意味が再試行なので宣言に流用しない）。宣言の口は名札しか無く、案2 と同じになるので成り立たない</li>
+  </ul>
+</section>
+
+<section><h2>並びごとのやり直しの辺<small>「元→先」。元の末尾に「差し戻し」、先の頭に戻りの印</small></h2>
+  <table>
+    <thead><tr><th scope="col">並び</th><th scope="col">今</th><th scope="col">案1</th><th scope="col">案2</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">pstack 流・直し0回</th><td class="ng">設計→実装、実装→検証 1</td><td class="ok">なし</td><td class="ok">なし</td></tr>
+      <tr><th scope="row">pstack 流・直し1回</th><td class="ng">設計→実装、実装→検証 1、検証 1→直し 1、直し 1→検証 2</td><td class="warn">なし</td><td class="ok">検証 1→直し 1</td></tr>
+      <tr><th scope="row">pstack 流・直し2回</th><td class="ng">6本（設計から検証 3 まで全部）</td><td class="warn">なし</td><td class="ok">検証 1→直し 1、検証 2→直し 2</td></tr>
+      <tr><th scope="row">task-flow・差し戻し0回</th><td class="ok">なし</td><td class="ok">なし</td><td class="ok">なし</td></tr>
+      <tr><th scope="row">task-flow・差し戻し1回</th><td class="ok">レビュー 1→直し 1</td><td class="ok">レビュー 1→直し 1</td><td class="ok">レビュー 1→直し 1</td></tr>
+      <tr><th scope="row">task-flow・差し戻し2回（上限）</th><td class="ok">レビュー 1→直し 1、レビュー 2→直し 2</td><td class="ok">同じ</td><td class="ok">同じ</td></tr>
+      <tr><th scope="row">同じ種類が段を分けて順に回る</th><td class="ng">実装役→実装役</td><td class="ok">なし</td><td class="ok">なし</td></tr>
+      <tr><th scope="row">独自のフェーズ2つ（step-runner）</th><td class="ng">step-a→step-b</td><td class="ok">なし</td><td class="ok">なし</td></tr>
+    </tbody>
+  </table>
+  <p>辺の元（直前に終わった帯）の引き方は今の <code>agentEdgesOf</code> のまま、やり直しの判定だけを差し替えた probe で出した。案1 の「なし」（黄）は、pstack 流の直しも図に出ないこと。</p>
+</section>
+
+<section><h2>pstack 流（直し1回）<small>検証 1 が通らず直し 1 が回り、検証 2 が作業中</small></h2>
+  <div class="shots">
+    <figure><img src="ps-now.png" alt="今の形。設計・実装・検証 1・直し 1 の末尾が全部「差し戻し」、実装・検証 1・直し 1・検証 2 の頭に戻りの印" /><figcaption><b>今</b>5本中4本が「差し戻し」、4本が戻りの印を持つ</figcaption></figure>
+    <figure><img src="ps-a1.png" alt="案1。印は無く、検証 1 は「5分」、直し 1 は「4分」、検証 2 が作業中" /><figcaption><b>案1</b>印は出ない。直しは名札「直し 1」と積み方だけで読む</figcaption></figure>
+    <figure><img src="ps-a2.png" alt="案2。検証 1 の末尾が「差し戻し」、直し 1 の頭に戻りの印" /><figcaption><b>案2</b>検証 1 の「差し戻し」と直し 1 の戻りの印だけ</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>同じ種類が段を分けて順に回る<small>フェーズごとに別の実装役を起こすワークフロー（疑似セッション <code>work-strip-lanes-five</code> の T-a の形）</small></h2>
+  <div class="shots">
+    <figure><img src="ln-now.png" alt="今の形。1つ目の実装役の末尾が「差し戻し」、2つ目の実装役の頭に戻りの印" /><figcaption><b>今</b>順に回っただけの実装役が差し戻しに見える</figcaption></figure>
+    <figure><img src="ln-a1.png" alt="案1・案2。印は無く、実装役2本とレビュー役が順に並ぶ" /><figcaption><b>案1・案2</b>印は出ない</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>task-flow（差し戻し1回）<small>今・案1・案2 で同じ</small></h2>
+  <div class="shots">
+    <figure><img src="tf-now.png" alt="レビュー役 1 の末尾が「差し戻し」、直し 1 の頭に戻りの印、レビュー役 2 が作業中" /><figcaption><b>今・案1・案2</b>レビュー役 1 の「差し戻し」と直し 1 の戻りの印</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案1 段の頭と違う種類だけ<span class="rec">推奨</span></th><th scope="col">案2 名札の「直し」</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">順に回っただけの帯に印が付かない</th><td class="ng">付く（pstack 流・段を分けた同じ種類・独自のフェーズ）</td><td class="ok">付かない</td><td class="ok">付かない</td></tr>
+      <tr><th scope="row">task-flow の直し</th><td class="ok">出る</td><td class="ok">出る</td><td class="ok">出る</td></tr>
+      <tr><th scope="row">pstack 流の直し</th><td class="ng">全部の帯に紛れる</td><td class="warn">出ない（名札で読む）</td><td class="ok">出る</td></tr>
+      <tr><th scope="row">判定の材料</th><td>種類と段</td><td class="ok">種類と段（SDK が運ぶ事実のまま）</td><td class="warn">名札の語（スクリプトの自由な語・言語に縛られる）</td></tr>
+      <tr><th scope="row">作り手の契約</th><td>増えない</td><td class="ok">増えない</td><td class="warn">「直しの名札は『直し』で始める」が増える（ADR 0081 が退けた形）</td></tr>
+      <tr><th scope="row">ほかのワークフロー</th><td>—</td><td>直しを、前の段にいて段の頭と違う種類で回せば出る</td><td>名札を「直し」で始めれば出る（「fix」などは出ない）</td></tr>
+    </tbody>
+  </table>
+  <p>推奨は案1。判定の材料が SDK の運ぶ種類と段のままで、名札の語の契約を足さずに、順に回っただけの帯から印を外せる。代わりに、pstack 流の直しは印を持たず、名札「直し 1」と検証の段の積み方で読むことになる。pstack 流でも直しを印で見せたいなら案2（ADR 0081 の「名札の語で見分けない」を改める）。</p>
+</section>
+</body>
+</html>
