@@ -3,11 +3,13 @@
 
 import { create } from "zustand"
 
+import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
 import type { LaneTaskId } from "../../../../../shared/session/lane.ts"
 
 /**
  * `follow` は選んでいない（最も新しく手順が始まったレーンに追随する）。
- * `picked` は選んだやり取り（`MainViewContent` の `exchange`）とレーンのタスク ID と、選んだ時点でそのレーンが決着していたか。
+ * `picked` は選んだやり取り（`MainViewContent` の `exchange`）とレーンのタスク ID・実行と、選んだ時点でそのレーンが決着していたか。
+ * 止めたレーンの再開は新しい実行になるので、実行が替わった選択は使わない。
  */
 export type LanePick =
   | { readonly kind: "follow" }
@@ -15,17 +17,18 @@ export type LanePick =
       readonly kind: "picked"
       readonly exchange: number
       readonly taskId: LaneTaskId
+      readonly run: TaskId
       readonly settledWhenPicked: boolean
     }
 
 type LanePickState = {
   readonly pick: LanePick
-  readonly pickLane: (exchange: number, taskId: LaneTaskId, settled: boolean) => void
+  readonly pickLane: (exchange: number, taskId: LaneTaskId, run: TaskId, settled: boolean) => void
 }
 
 export const useLanePick = create<LanePickState>()((set) => ({
   pick: { kind: "follow" },
-  pickLane: (exchange, taskId, settled) => {
-    set({ pick: { kind: "picked", exchange, taskId, settledWhenPicked: settled } })
+  pickLane: (exchange, taskId, run, settled) => {
+    set({ pick: { kind: "picked", exchange, taskId, run, settledWhenPicked: settled } })
   },
 }))

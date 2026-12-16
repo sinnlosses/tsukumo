@@ -41,8 +41,19 @@ function stepOf(taskId: string, startedAt: number): WorkflowStep {
   }
 }
 
-function picked(taskId: string, settledWhenPicked = false, exchange = EXCHANGE): LanePick {
-  return { kind: "picked", exchange, taskId: checkedLaneTaskId(taskId), settledWhenPicked }
+function picked(
+  taskId: string,
+  settledWhenPicked = false,
+  exchange = EXCHANGE,
+  run = `wf-${taskId}`,
+): LanePick {
+  return {
+    kind: "picked",
+    exchange,
+    taskId: checkedLaneTaskId(taskId),
+    run: checkedTaskId(run),
+    settledWhenPicked,
+  }
 }
 
 const FOLLOW: LanePick = { kind: "follow" }
@@ -102,6 +113,24 @@ describe("shownLaneOf", () => {
     expect(
       shownTaskId(shownLaneOf(views, picked("T-a", true, EXCHANGE - 1), EXCHANGE, steps)),
     ).toBe("T-b")
+  })
+
+  it("選んだレーンが止まって、同じタスク ID の新しい実行で動き出しても、古い選択には戻らず追随する", () => {
+    const steps = [stepOf("T-a", 10), stepOf("T-b", 20)]
+    const resumed: LaneView = { ...viewOf("T-a", "running"), lane: laneOf("T-a", "wf-T-a-2") }
+    const views = [resumed, viewOf("T-b", "running")]
+
+    expect(shownTaskId(shownLaneOf(views, picked("T-a"), EXCHANGE, steps))).toBe("T-b")
+  })
+
+  it("選んだレーンを再開した新しい実行を選び直したら、その実行を保つ", () => {
+    const steps = [stepOf("T-a", 10), stepOf("T-b", 20)]
+    const resumed: LaneView = { ...viewOf("T-a", "running"), lane: laneOf("T-a", "wf-T-a-2") }
+    const views = [resumed, viewOf("T-b", "running")]
+
+    expect(
+      shownTaskId(shownLaneOf(views, picked("T-a", false, EXCHANGE, "wf-T-a-2"), EXCHANGE, steps)),
+    ).toBe("T-a")
   })
 
   it("ほかのレーンは、出しているレーンを除いて開始の順に並ぶ", () => {

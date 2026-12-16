@@ -183,11 +183,13 @@ export function useWorkStrip(): WorkStripModel {
   const { lane } = source
   const pickModel = lanePickModelOf(lane, workflowRuns, countedUntil)
   const onPick = (taskId: LaneTaskId): void => {
-    if (pickModel.kind === "none") {
+    const run =
+      lane.kind === "lane" ? lane.views.find((v) => v.lane.taskId === taskId)?.lane.run : undefined
+    if (pickModel.kind === "none" || run === undefined) {
       return
     }
     const option = pickModel.options.find((candidate) => candidate.taskId === taskId)
-    pickLane(exchange, taskId, option?.settled ?? false)
+    pickLane(exchange, taskId, run, option?.settled ?? false)
     closePhase()
   }
   const steps = workStripStepsOf({

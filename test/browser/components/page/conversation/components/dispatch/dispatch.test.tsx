@@ -116,7 +116,7 @@ describe("Dispatch", () => {
     })
 
     it("選んだレーンの題に替わる", () => {
-      useLanePick.getState().pickLane(0, laneA.taskId, false)
+      useLanePick.getState().pickLane(0, laneA.taskId, laneA.run, false)
       renderDispatch(twoLanes)
 
       expect(document.title).toBe("… T-a 2/4 架空の実装 · tsukumo")

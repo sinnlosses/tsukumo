@@ -51,6 +51,7 @@ export function shownLaneOf(
       ? views.find(
           (candidate) =>
             candidate.lane.taskId === pick.taskId &&
+            candidate.lane.run === pick.run &&
             (!LANE_STATUS_LOOK[candidate.status].settled || pick.settledWhenPicked),
         )
       : undefined

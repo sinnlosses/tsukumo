@@ -20,7 +20,13 @@ function viewOf(taskId: string, status: LaneStatus, current = 1): LaneView {
 function modelWith(...views: readonly LaneView[]) {
   const lane = shownLaneOf(
     views,
-    { kind: "picked", exchange: 1, taskId: checkedLaneTaskId("T-z"), settledWhenPicked: false },
+    {
+      kind: "picked",
+      exchange: 1,
+      taskId: checkedLaneTaskId("T-z"),
+      run: laneOf("T-z", "wf-T-z").run,
+      settledWhenPicked: false,
+    },
     1,
     [],
   )
