@@ -13,16 +13,25 @@ export type OutlineReport =
 
 const NO_REPORT = { kind: "none" } as const satisfies OutlineReport
 
-/** 題はタスクのレポートならタスクの名前、無ければレポートの先頭行。 */
+/** 題はタスクのレポートならタスクの名前、無ければレポートの先頭行。レーンの中間レポートは頭に「<タスク ID> · 」を置く。 */
 export function outlineReportOf(turn: MainViewTurn): OutlineReport {
   const shown = shownTextStepOf(turn)
   if (shown?.body.kind !== "text") {
     return NO_REPORT
   }
-  const title = (shown.body.task.kind === "task" ? shown.body.task.name : shown.body.firstLine)
+  const text = (shown.body.task.kind === "task" ? shown.body.task.name : shown.body.firstLine)
     .replace(/\s+/g, " ")
     .trim()
-  return title === ""
-    ? NO_REPORT
-    : { kind: "report", label: shown.mark === "final" ? "final" : "interim", title }
+  if (text === "") {
+    return NO_REPORT
+  }
+  const label = shown.mark === "final" ? "final" : "interim"
+  const { finishedPhase } = shown.body
+  const laneTaskId =
+    label === "interim" && finishedPhase.kind === "phase" ? finishedPhase.lane?.taskId : undefined
+  return {
+    kind: "report",
+    label,
+    title: laneTaskId === undefined ? text : `${laneTaskId} · ${text}`,
+  }
 }

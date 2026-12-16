@@ -22,7 +22,7 @@ export async function scanReadability(page: Page): Promise<ReadabilityReport> {
     const ROOTS =
       '[data-region="main"], [data-region="sidebar"], [data-region="dispatch"], nav[aria-label="画面"], dialog[open]'
     const TARGETS =
-      'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"]'
+      'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="menuitemradio"]'
     const MIN_TARGET = 23.95
     const MIN_CONTRAST = 4.5
 

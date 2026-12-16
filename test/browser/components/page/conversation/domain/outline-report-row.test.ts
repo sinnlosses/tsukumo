@@ -4,15 +4,24 @@ import { outlineReportOf } from "../../../../../../src/browser/components/page/c
 import type { ReportTask } from "../../../../../../src/shared/report/report-task.ts"
 import {
   isInterimStep,
+  type MainViewLaneMark,
   type MainViewDraft,
+  type MainViewPhaseLabel,
   type MainViewStep,
   type MainViewTurn,
 } from "../../../../../../src/shared/session/main-view-shape.ts"
 import { STAGED_PARTS } from "../../../../../fixture/a2ui-component.ts"
 import { partsDraftOf, WRITING_DRAFT } from "../../../../../fixture/a2ui-draft.ts"
+import { checkedLaneTaskId } from "../../../../../fixture/lane.ts"
 import { noRootA2ui } from "../../../../../fixture/main-view-entry.ts"
 
-function textStep(id: number, firstLine: string, task: ReportTask, final: boolean): MainViewStep {
+function textStep(
+  id: number,
+  firstLine: string,
+  task: ReportTask,
+  final: boolean,
+  finishedPhase: MainViewPhaseLabel = { kind: "none" },
+): MainViewStep {
   return {
     id,
     body: {
@@ -24,7 +33,7 @@ function textStep(id: number, firstLine: string, task: ReportTask, final: boolea
       },
       firstLine,
       task,
-      finishedPhase: { kind: "none" },
+      finishedPhase,
       changeSummary: { kind: "none" },
     },
     origin: { kind: "tool-report", toolUseId: "toolu_fictional" },
@@ -93,6 +102,24 @@ describe("outlineReportOf", () => {
       label: "final",
       title: "架空のタスクの名前",
     })
+  })
+
+  it("レーンの中間レポートでは、題の頭にそのレーンのタスク ID が付く（レーンが無ければ今のまま）", () => {
+    const phase = (lane?: MainViewLaneMark): MainViewPhaseLabel => ({
+      kind: "phase",
+      label: "1/3 架空のフェーズ",
+      duration: { kind: "unknown" },
+      skipped: false,
+      ...(lane === undefined ? {} : { lane }),
+    })
+    const lane = { taskId: checkedLaneTaskId("T-q1"), edge: "solid" } as const
+
+    expect(
+      outlineReportOf(turnOf([textStep(0, "本 1/3 架空", NO_TASK, false, phase(lane))])),
+    ).toMatchObject({ label: "interim", title: "T-q1 · 本 1/3 架空" })
+    expect(
+      outlineReportOf(turnOf([textStep(0, "本 1/3 架空", NO_TASK, false, phase())])),
+    ).toMatchObject({ title: "本 1/3 架空" })
   })
 
   it("先頭行の空白の並びは1つに詰める", () => {

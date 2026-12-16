@@ -154,7 +154,7 @@ function pickLane(taskId: string): void {
     fireEvent.click(trigger())
   })
   act(() => {
-    fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(taskId, "u") }))
+    fireEvent.click(screen.getByRole("menuitemradio", { name: new RegExp(taskId, "u") }))
   })
 }
 
@@ -204,7 +204,7 @@ describe("WorkStrip のレーン", () => {
     act(() => {
       fireEvent.click(trigger())
     })
-    const rows = screen.getAllByRole("menuitem")
+    const rows = screen.getAllByRole("menuitemradio")
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("T-a架空の索引の作り直し"),
       expect.stringContaining("T-b架空の並び順の調整"),
@@ -367,8 +367,8 @@ describe("WorkStrip のレーン", () => {
       fireEvent.click(trigger())
     })
 
-    const rowA = screen.getByRole("menuitem", { name: /T-a/u })
-    const rowB = screen.getByRole("menuitem", { name: /T-b/u })
+    const rowA = screen.getByRole("menuitemradio", { name: /T-a/u })
+    const rowB = screen.getByRole("menuitemradio", { name: /T-b/u })
 
     expect(rowA.textContent).toContain("架空の実装役 T-a")
     expect(rowA.textContent).toMatch(/\d\/\d/u)
@@ -382,7 +382,7 @@ describe("WorkStrip のレーン", () => {
       fireEvent.click(trigger())
     })
 
-    const row = screen.getByRole("menuitem", { name: /T-b/u })
+    const row = screen.getByRole("menuitemradio", { name: /T-b/u })
 
     expect(row.textContent).toContain("マージ済み")
     expect(row.querySelector("[class*='work-strip-lane-row-position']")?.textContent).toBe("")
@@ -394,7 +394,7 @@ describe("WorkStrip のレーン", () => {
       fireEvent.click(trigger())
     })
 
-    const rows = screen.getAllByRole("menuitem")
+    const rows = screen.getAllByRole("menuitemradio")
 
     expect(rows.map((row) => row.querySelectorAll("[data-row-segment]").length)).toEqual([4, 4])
     expect(

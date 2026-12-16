@@ -1,10 +1,17 @@
 // 1つを選ぶ一覧の口。中身は Astryx の `DropdownMenu` で、口の中身と行は props で受けて Astryx の行に写す。
-// 選んだ行は末尾にチェックを付ける。下から上がる板で出すときは、`label` が板の見出しになる。
+// 選んだ行は末尾にチェックを付ける。重なる一覧は選んだ行を `aria-checked` で、板は読み上げだけの「（選択中）」で伝える。
+// 下から上がる板で出すときは、`label` が板の見出しになる。
 
-import { DropdownMenu } from "@astryxdesign/core/DropdownMenu"
+import {
+  DropdownMenu,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@astryxdesign/core/DropdownMenu"
 import type { ReactElement, ReactNode } from "react"
 
 import { CheckIcon } from "../icon/icon.tsx"
+import { VisuallyHidden } from "../visually-hidden/visually-hidden.tsx"
+import styles from "./option-menu.module.css"
 
 export type OptionMenuItem = {
   readonly key: string
@@ -32,25 +39,57 @@ export type OptionMenuProps = {
 }
 
 export function OptionMenu(props: OptionMenuProps): ReactElement {
+  const renderTrigger = (trigger: object): ReactElement => (
+    <button type="button" {...trigger} aria-label={props.triggerLabel} className={props.className}>
+      {props.trigger}
+    </button>
+  )
+  if (props.presentation === "popover") {
+    const selected = props.items.find((item) => item.selected)
+    return (
+      <DropdownMenu
+        aria-label={props.label}
+        presentation="popover"
+        menuWidth="max-content"
+        renderTrigger={renderTrigger}
+      >
+        <DropdownMenuRadioGroup
+          className={styles["option-menu-group"]}
+          label={props.label}
+          value={selected?.key}
+          onChange={(key) => props.items.find((item) => item.key === key)?.onSelect()}
+        >
+          {props.items.map((item) => (
+            <DropdownMenuRadioItem
+              key={item.key}
+              value={item.key}
+              label={item.label}
+              {...(item.mark === "" ? {} : { icon: item.mark })}
+              {...(item.description === "" ? {} : { description: item.description })}
+              {...(item.selected ? { endContent: <CheckIcon /> } : {})}
+            />
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenu>
+    )
+  }
   return (
     <DropdownMenu
       aria-label={props.label}
-      presentation={props.presentation}
+      presentation="bottom-sheet"
       menuWidth="max-content"
-      renderTrigger={(trigger) => (
-        <button
-          type="button"
-          {...trigger}
-          aria-label={props.triggerLabel}
-          className={props.className}
-        >
-          {props.trigger}
-        </button>
-      )}
+      renderTrigger={renderTrigger}
       items={props.items.map((item) => ({
         id: item.key,
         ...(item.mark === "" ? {} : { icon: item.mark }),
-        label: item.label,
+        label: item.selected ? (
+          <>
+            {item.label}
+            <VisuallyHidden element="span">（選択中）</VisuallyHidden>
+          </>
+        ) : (
+          item.label
+        ),
         ...(item.description === "" ? {} : { description: item.description }),
         ...(item.selected ? { endContent: <CheckIcon /> } : {}),
         onClick: item.onSelect,

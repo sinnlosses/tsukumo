@@ -1,0 +1,4 @@
+/* 選んだ行の印は末尾のチェックだけにするので、Astryx の行が頭に置く丸い印は描かない（読み上げの役と aria-checked は残る）。 */
+.option-menu-group :global(.astryx-dropdown-menu-radio) {
+  display: none;
+}

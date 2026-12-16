@@ -263,7 +263,7 @@ test.describe("進み具合のプログレスバー", () => {
     await toggle.click()
 
     await trigger.click()
-    await room.page.getByRole("menuitem", { name: /T-b/ }).click()
+    await room.page.getByRole("menuitemradio", { name: /T-b/ }).click()
     await expect(trigger).toHaveAttribute(
       "aria-label",
       "レーンを選ぶ（いま T-b、止めた。ほかに 1 レーン。動いている 1）",
