@@ -190,27 +190,45 @@ describe("readWorkflowSetting", () => {
     })
   })
 
-  it("--schema が失敗する・JSON でない・schema 1・schema が描ける版でなければ schema-unsupported", async () => {
+  it("--schema の失敗は原因ごとに別の理由になる", async () => {
     const outcomes = [
       ran(2, "", "unrecognized arguments: --schema"),
+      ran(1, "", "tw: 架空の異常\n続き"),
+      ran(1, ""),
       ran(0, "JSON でない"),
+      ran(0, JSON.stringify({ schema: "二" })),
       ran(0, JSON.stringify(SCHEMA_1)),
       ran(0, JSON.stringify({ ...SCHEMA, schema: 3 })),
     ]
 
-    const reasons = await Promise.all(
+    const views = await Promise.all(
       outcomes.map(async (schema) => {
         const view = await readWorkflowSetting(portOf({ schema }), PLACE)
-        return view.kind === "unavailable" ? view.reason : view.kind
+        return view.kind === "unavailable" ? [view.reason, view.detail] : view.kind
       }),
     )
 
-    expect(reasons).toEqual([
-      "schema-unsupported",
-      "schema-unsupported",
-      "schema-unsupported",
-      "schema-unsupported",
+    expect(views).toEqual([
+      ["schema-outdated", ""],
+      ["schema-failed", "終了コード 1: tw: 架空の異常"],
+      ["schema-failed", "終了コード 1"],
+      ["schema-unreadable", ""],
+      ["schema-unreadable", ""],
+      ["schema-outdated", ""],
+      ["schema-newer", ""],
     ])
+  })
+
+  it("--schema が時間内に返らなければ timeout", async () => {
+    const view = await readWorkflowSetting(portOf({ schema: { kind: "timeout" } }), PLACE)
+
+    expect(view).toMatchObject({ kind: "unavailable", reason: "timeout" })
+  })
+
+  it("--json が時間内に返らなければ、終了コードでなく timeout と言う", async () => {
+    const view = await readWorkflowSetting(portOf({ config: { kind: "timeout" } }), PLACE)
+
+    expect(view).toMatchObject({ kind: "unavailable", reason: "timeout" })
   })
 
   it("tw config が MISSING（終了コード6）なら config-missing", async () => {
@@ -309,7 +327,7 @@ describe("readWorkflowSetting", () => {
     expect(fieldsOf(view).map((field) => field.key)).toEqual(["steps"])
   })
 
-  it("読める欄が無ければセクションは空で、schema-unsupported にしない", async () => {
+  it("読める欄が無ければセクションは空で、読めない面にしない", async () => {
     const onlyFixed = {
       schema: 2,
       groups: [{ id: "架空の群", label: "群" }],
@@ -481,7 +499,7 @@ describe("readWorkflowSetting", () => {
       { key: "架空の選択", label: "選択", description: "", kind: "choice", default: "a" },
     ],
     ["形の崩れた steps", { key: "steps", kind: "steps" }],
-  ])("%s欄があると欄は作られず schema-unsupported になる", async (_, field) => {
+  ])("%s欄があると欄は作られず schema-unreadable になる", async (_, field) => {
     const broken = { schema: 2, keys: [field] }
 
     const view = await readWorkflowSetting(
@@ -492,7 +510,7 @@ describe("readWorkflowSetting", () => {
     expect(view).toEqual({
       kind: "unavailable",
       repository: REPOSITORY,
-      reason: "schema-unsupported",
+      reason: "schema-unreadable",
       detail: "",
     })
   })
@@ -651,6 +669,19 @@ describe("changeWorkflowSetting", () => {
       key: "steps",
       message: "tw config set: 架空の値 は語彙の外",
     })
+  })
+
+  it("時間内に返らなければ failed で、終了コード -1 とは言わず、書けたか分からないと言う", async () => {
+    const change = await changeWorkflowSetting(
+      portOf({ set: { kind: "timeout" } }),
+      PLACE,
+      "steps",
+      "[]",
+    )
+
+    expect(change).toMatchObject({ kind: "failed", key: "steps" })
+    expect(change.kind === "failed" ? change.message : "").toContain("書けたかは分からない")
+    expect(change.kind === "failed" ? change.message : "").not.toContain("-1")
   })
 
   it.each([

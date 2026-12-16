@@ -99,13 +99,17 @@ export type WorkflowSettingSection = {
 /** 欄を出せないわけ。 */
 export type WorkflowSettingUnavailableReason =
   | "tw-missing"
-  | "schema-unsupported"
+  | "timeout"
+  | "schema-failed"
+  | "schema-outdated"
+  | "schema-newer"
+  | "schema-unreadable"
   | "config-missing"
   | "config-unreadable"
 
 /**
  * ワークフローの設定の面に出すもの。
- * `unavailable` の `detail` は、`tw-missing` なら探した場所、`config-unreadable` なら終了コードの意味か、出力を読めなかったことを言う1行で、ほかは空。
+ * `unavailable` の `detail` は、`tw-missing` なら探した場所、`schema-failed` なら終了コードと stderr の1行目、`config-unreadable` なら終了コードの意味か、出力を読めなかったことを言う1行で、ほかは空。
  */
 export type WorkflowSettingView =
   | {
@@ -200,7 +204,16 @@ export const workflowSettingViewSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("unavailable"),
     repository: repositorySchema,
-    reason: z.enum(["tw-missing", "schema-unsupported", "config-missing", "config-unreadable"]),
+    reason: z.enum([
+      "tw-missing",
+      "timeout",
+      "schema-failed",
+      "schema-outdated",
+      "schema-newer",
+      "schema-unreadable",
+      "config-missing",
+      "config-unreadable",
+    ]),
     detail: z.string(),
   }),
 ]) satisfies z.ZodType<WorkflowSettingView>

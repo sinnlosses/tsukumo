@@ -435,7 +435,15 @@ describe("設定のダイアログの「ワークフロー」の面（保存先�
 
   it.each([
     ["tw-missing", "/架空/bin/tw", "tw コマンドが見つからない（/架空/bin/tw）"],
-    ["schema-unsupported", "", "tw が並び（schema 2）の設定コマンドを返さない"],
+    [
+      "schema-failed",
+      "終了コード 1: 架空の異常",
+      "tw config --schema が失敗した（終了コード 1: 架空の異常）",
+    ],
+    ["schema-outdated", "", "ワークフローを新しくする"],
+    ["schema-newer", "", "tsukumo を新しくする"],
+    ["schema-unreadable", "", "tw config --schema の出力を読めなかった"],
+    ["timeout", "", "時間内に返らなかった"],
     ["config-missing", "", "このリポジトリに .tw/config.toml が無い"],
     ["config-unreadable", "架空の読めない理由", ".tw/config.toml を読めない: 架空の読めない理由"],
   ] as const)("%s のときは欄を出さず、何が無いかを言う", async (reason, detail, text) => {
@@ -449,6 +457,17 @@ describe("設定のダイアログの「ワークフロー」の面（保存先�
     expect(
       within(dialog()).getByRole("button", { name: "ワークフロー" }).getAttribute("aria-current"),
     ).toBe("page")
+  })
+
+  it("読める欄が1つも無い面は、設定が無いと1文で言い、保存の帯を出さない", async () => {
+    renderWorkflowFace(() => rpcOutput({ kind: "available", repository: REPOSITORY, sections: [] }))
+
+    expect(
+      await within(dialog()).findByText("画面から変えられる設定をワークフローが配っていない", {
+        exact: false,
+      }),
+    ).toBeTruthy()
+    expect(within(dialog()).queryByRole("button", { name: "保存" })).toBeNull()
   })
 
   it("手続きが返らなければ、読めなかったことを言う", async () => {

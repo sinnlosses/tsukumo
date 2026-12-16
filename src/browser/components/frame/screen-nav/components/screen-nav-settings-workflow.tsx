@@ -5,7 +5,7 @@
 // 読み取り専用の欄は名前・説明・値の字だけで、入力は置かない。欄が全部読み取り専用の設定のセクションは名前と値の一覧にする。
 // 使う条件を満たさない欄は、操作を置かずに値と条件を1行ずつ見せる。
 // 下の帯に「やめる」「保存」を置き、操作は保存するまで書かない。
-// 欄はワークフローの設定コマンドから来たものだけで、出せないときは欄を出さずに何が無いかを1文で言う。
+// 欄はワークフローの設定コマンドから来たものだけで、出せないときと欄が0個のときは、欄を出さずに何が無いかを1文で言う（欄が0個なら保存の帯も出さない）。
 
 import { useRef, type ReactElement } from "react"
 
@@ -87,16 +87,24 @@ export function ScreenNavSettingsWorkflowFace(props: {
           title={props.title}
           store={{ ...props.store, store: setting.configPath }}
           foot={
-            <WorkflowSaveBand
-              change={setting.change}
-              draftCount={setting.draftCount}
-              busy={setting.busy}
-              onSave={setting.onSave}
-              onCancel={setting.onCancel}
-              canSave={setting.canSave}
-            />
+            setting.sections.length === 0 ? undefined : (
+              <WorkflowSaveBand
+                change={setting.change}
+                draftCount={setting.draftCount}
+                busy={setting.busy}
+                onSave={setting.onSave}
+                onCancel={setting.onCancel}
+                canSave={setting.canSave}
+              />
+            )
           }
         >
+          {setting.sections.length === 0 && (
+            <WorkflowMessage
+              text="画面から変えられる設定をワークフローが配っていない。"
+              tone="ink"
+            />
+          )}
           {setting.sections.map((section) => (
             <WorkflowSection
               key={section.rows.map((row) => row.key).join(" ")}

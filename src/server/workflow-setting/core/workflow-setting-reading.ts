@@ -16,9 +16,10 @@ import {
   type WorkflowSettingView,
 } from "../../../shared/workflow-setting/workflow-setting.ts"
 
-/** `tw` を1回起こした結果。起動できなかった（ENOENT）ときだけ `missing`。 */
+/** `tw` を1回起こした結果。起動できなかった（ENOENT）ときだけ `missing`、時間内に返らず止めたときだけ `timeout`。 */
 export type TwOutcome =
   | { readonly kind: "missing" }
+  | { readonly kind: "timeout" }
   | {
       readonly kind: "ran"
       readonly exitCode: number
@@ -49,6 +50,8 @@ const DEFAULT_CONFIG_PATH = ".tw/config.toml"
 const EXIT_CONFIG_MISSING = 6
 const EXIT_CONFIG_INVALID = 3
 const EXIT_USAGE = 2
+
+const SET_TIMEOUT_MESSAGE = "tw が時間内に返らなかった。書けたかは分からない"
 
 const configOutputSchema = z.object({
   config: z.string(),
@@ -163,17 +166,20 @@ export async function readWorkflowSetting(
   if (outcome.kind === "missing") {
     return unavailable(place, "tw-missing", place.twLocation)
   }
-  const schema = parseConfigSchema(outcome)
-  if (schema === undefined) {
-    return unavailable(place, "schema-unsupported", "")
+  if (outcome.kind === "timeout") {
+    return unavailable(place, "timeout", "")
   }
-  return foldConfig(await port.config(), schema, place)
+  const parsed = parseConfigSchema(outcome)
+  if (parsed.kind === "unavailable") {
+    return unavailable(place, parsed.reason, parsed.detail)
+  }
+  return foldConfig(await port.config(), parsed.schema, place)
 }
 
 /** 起動できる入口のスキルを読む。`tw` が無い・古い・出力が読めないときは空で、例外を投げない。 */
 export async function readWorkflowEntries(port: TwConfigPort): Promise<readonly WorkflowEntry[]> {
   const outcome = await port.entries()
-  if (outcome.kind === "missing" || outcome.exitCode !== 0) {
+  if (outcome.kind !== "ran" || outcome.exitCode !== 0) {
     return []
   }
   const parsed = parseJsonWith(entriesOutputSchema, outcome.stdout)
@@ -191,6 +197,9 @@ export async function changeWorkflowSetting(
   if (outcome.kind === "missing") {
     return { kind: "view", view: unavailable(place, "tw-missing", place.twLocation) }
   }
+  if (outcome.kind === "timeout") {
+    return { kind: "failed", key, message: SET_TIMEOUT_MESSAGE }
+  }
   if (outcome.exitCode === EXIT_CONFIG_MISSING) {
     return { kind: "view", view: unavailable(place, "config-missing", "") }
   }
@@ -200,13 +209,47 @@ export async function changeWorkflowSetting(
   return { kind: "failed", key, message: reasonOf(outcome) }
 }
 
-function parseConfigSchema(
-  outcome: TwOutcome & { readonly kind: "ran" },
-): ConfigSchema | undefined {
-  if (outcome.exitCode !== 0) {
-    return undefined
+type ParsedConfigSchema =
+  | { readonly kind: "read"; readonly schema: ConfigSchema }
+  | {
+      readonly kind: "unavailable"
+      readonly reason: WorkflowSettingUnavailableReason
+      readonly detail: string
+    }
+
+// 版の判定は形を問わず `schema` の数だけで行い、形の検査（`configSchemaSchema`）はその後に行う。
+const schemaVersionSchema = z.object({ schema: z.number() })
+
+const SCHEMA_VERSION = 2
+
+function parseConfigSchema(outcome: TwOutcome & { readonly kind: "ran" }): ParsedConfigSchema {
+  if (outcome.exitCode === EXIT_USAGE) {
+    return { kind: "unavailable", reason: "schema-outdated", detail: "" }
   }
-  return parseJsonWith(configSchemaSchema, outcome.stdout)
+  if (outcome.exitCode !== 0) {
+    return {
+      kind: "unavailable",
+      reason: "schema-failed",
+      detail: `終了コード ${String(outcome.exitCode)}${firstStderrLine(outcome)}`,
+    }
+  }
+  const version = parseJsonWith(schemaVersionSchema, outcome.stdout)?.schema
+  if (version !== undefined && version !== SCHEMA_VERSION) {
+    return {
+      kind: "unavailable",
+      reason: version < SCHEMA_VERSION ? "schema-outdated" : "schema-newer",
+      detail: "",
+    }
+  }
+  const schema = parseJsonWith(configSchemaSchema, outcome.stdout)
+  return schema === undefined
+    ? { kind: "unavailable", reason: "schema-unreadable", detail: "" }
+    : { kind: "read", schema }
+}
+
+function firstStderrLine(outcome: TwOutcome & { readonly kind: "ran" }): string {
+  const line = outcome.stderr.split("\n").find((text) => text.trim() !== "")
+  return line === undefined ? "" : `: ${line.trim()}`
 }
 
 // 指す先の `when` は確かめる前の値で見る。自分を指す条件と鎖になった条件は、これで外れる。
@@ -247,6 +290,9 @@ function foldConfig(
 ): WorkflowSettingView {
   if (outcome.kind === "missing") {
     return unavailable(place, "tw-missing", place.twLocation)
+  }
+  if (outcome.kind === "timeout") {
+    return unavailable(place, "timeout", "")
   }
   if (outcome.exitCode === EXIT_CONFIG_MISSING) {
     return unavailable(place, "config-missing", "")

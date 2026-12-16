@@ -19,7 +19,7 @@ export function twConfigPort(tw: string, cwd: string): TwConfigPort {
   }
 }
 
-/** 起動できない（ENOENT）ときだけ `missing`。タイムアウト・シグナルで止まったときは終了コード -1 の `ran`。 */
+/** 起動できない（ENOENT）ときは `missing`、時間切れで止めたときは `timeout`。ほかのシグナルで止まったときは終了コード -1 の `ran`。 */
 function runTw(tw: string, cwd: string, args: readonly string[]): Promise<TwOutcome> {
   return new Promise((resolve) => {
     execFile(
@@ -31,6 +31,8 @@ function runTw(tw: string, cwd: string, args: readonly string[]): Promise<TwOutc
           resolve({ kind: "ran", exitCode: 0, stdout, stderr })
         } else if (isMissingFileError(error)) {
           resolve({ kind: "missing" })
+        } else if (error.killed === true && error.signal === "SIGTERM") {
+          resolve({ kind: "timeout" })
         } else {
           resolve({
             kind: "ran",

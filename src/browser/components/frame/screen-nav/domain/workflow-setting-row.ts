@@ -278,8 +278,16 @@ export function workflowUnavailableMessage(
   switch (view.reason) {
     case "tw-missing":
       return `tw コマンドが見つからない（${view.detail}）。ワークフローを取り込むかリンクで入れると、ここでスキルの並びを選べる。`
-    case "schema-unsupported":
-      return "tw が並び（schema 2）の設定コマンドを返さない。取り込んだワークフローかリンクで入れたワークフローを新しくする。"
+    case "timeout":
+      return "tw が時間内に返らなかった。面を開き直すと読み直す。"
+    case "schema-failed":
+      return `tw config --schema が失敗した（${view.detail}）。`
+    case "schema-outdated":
+      return "tw が並び（schema 2）の設定コマンドを返さない古い版。取り込んだワークフローかリンクで入れたワークフローを新しくする。"
+    case "schema-newer":
+      return "tw の設定コマンドが tsukumo の読める版（schema 2）より新しい。tsukumo を新しくする。"
+    case "schema-unreadable":
+      return "tw config --schema の出力を読めなかった。"
     case "config-missing":
       return "このリポジトリに .tw/config.toml が無い。"
     case "config-unreadable":
