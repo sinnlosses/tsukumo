@@ -48,6 +48,7 @@ test.describe("狭い画面の入力欄", () => {
       scenario: "phone-composer-size",
       scene: "phone-layout",
       viewport: "phone",
+      touch: true,
       domRoots: [],
     })
     const { page } = room

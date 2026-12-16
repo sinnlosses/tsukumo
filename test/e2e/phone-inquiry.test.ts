@@ -239,6 +239,7 @@ test.describe("狭い画面の答え待ちのカード", () => {
       scenario: "phone-inquiry-keyboard",
       scene: "question-multi",
       viewport: "phone",
+      touch: true,
       domRoots: [],
     })
     await room.waitForEvent("turn-finished")

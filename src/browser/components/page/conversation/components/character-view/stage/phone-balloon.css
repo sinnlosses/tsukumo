@@ -91,7 +91,9 @@
     gap: var(--space-xs);
     min-width: 0;
   }
-  /* 入力欄の欄にフォーカスがあるあいだは立ち絵だけにする。 */
+}
+/* 触る狭い画面で入力欄の欄にフォーカスがあるあいだ（仮想キーボードが出ている）は立ち絵だけにする。 */
+@media (max-width: 760px) and (pointer: coarse) {
   body:has([data-region="dispatch"] textarea:focus) .phone-balloon-body {
     display: none;
   }

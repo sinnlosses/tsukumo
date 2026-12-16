@@ -6,7 +6,7 @@
 // - Command+Enter と送信ボタンはバックグラウンドタスクが残っていれば脇の話になる送り方で、Command+Shift+Enter はいつも新しい依頼として送る
 //   （脇の話にするかを決めるのはサーバ。`docs/architecture/display.md`「補足メッセージ」）
 // - 入力欄が空のときの ↑ は、待っているお伺い → 区画「次の一手」の先頭のカード → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
-// - 送信後は入力欄を空にし、広い画面ではフォーカスを残し、狭い画面では外す
+// - 送信後は入力欄を空にし、触る狭い画面（仮想キーボードが出うる）ではフォーカスを外し、それ以外ではフォーカスを残す
 //   （`docs/architecture/screen-design/narrow-screen.md`「ソフトウェアキーボードが出たとき」）
 // - 依頼が断られた・届く前に接続が切れたら、文面・画像・箱のバッジを入力欄に戻す（戻すまでに打った字・添えた画像・付けたバッジは上書きしない）
 // - 上限（`MAX_PROMPT_TEXT_LENGTH`）を超える依頼は送らず、何も消さずに帯で知らせる
@@ -63,7 +63,11 @@ import {
 } from "../domain/composer-band.ts"
 import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain/composer-mode.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
-import { focusMainViewOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
+import {
+  focusMainViewOnEscape,
+  isTouchPhone,
+  useComposerFocusTiming,
+} from "./use-composer-focus.ts"
 import { useFavorJump } from "./use-favor-jump.ts"
 import { usePromptAttachment, type PromptAttachmentModel } from "./use-prompt-attachment.ts"
 import {
@@ -79,7 +83,7 @@ import {
 export type ComposerModel = {
   /** 入力欄の面（`<textarea>` かマークダウンエディタ）に渡すもの。 */
   readonly input: {
-    /** 入力欄のサーフェス。確定・送信のあとにフォーカスを戻し（狭い画面の送信のあとは外し）、キャレットを置き直す。 */
+    /** 入力欄のサーフェス。確定・送信のあとにフォーカスを戻し（触る狭い画面の送信のあとは外し）、キャレットを置き直す。 */
     readonly surfaceRef: RefObject<ComposerSurface | null>
     readonly placeholder: string
     /** 入力欄の名前（読み上げに伝わる。プレースホルダは名前の代わりにならない）。 */
@@ -258,7 +262,7 @@ export function useComposer(): ComposerModel {
       clearSessionDraft(sessionId)
     }
     suggestion.reset()
-    if (phone) {
+    if (isTouchPhone()) {
       surfaceRef.current?.blur()
     } else {
       surfaceRef.current?.focus()

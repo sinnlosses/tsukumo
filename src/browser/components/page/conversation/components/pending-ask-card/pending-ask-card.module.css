@@ -103,8 +103,8 @@
   padding: 0;
   list-style: none;
 }
-/* 入力欄にフォーカスがあるあいだ（ソフトウェアキーボードでビューポートが低い）は、並びを1行に畳む。 */
-@media (max-width: 760px) {
+/* 触る狭い画面で入力欄にフォーカスがあるあいだ（ソフトウェアキーボードでビューポートが低い）は、並びを1行に畳む。 */
+@media (max-width: 760px) and (pointer: coarse) {
   body:has([data-region="dispatch"] textarea:focus) .pending-ask-card-chips {
     flex-wrap: nowrap;
     overflow: hidden;

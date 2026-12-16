@@ -15,6 +15,13 @@ import { useSession } from "../../../../../../stores/session.ts"
 import { isFocusWithinMainView, MAIN_VIEW_ATTRIBUTE } from "../../../domain/main-view-focus.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
 
+const TOUCH_PHONE_QUERY = "(max-width: 760px) and (pointer: coarse)"
+
+/** 触る狭い画面（仮想キーボードが出うる）か。送ったあとにフォーカスを外すかを、送る時点で決める。 */
+export function isTouchPhone(): boolean {
+  return window.matchMedia(TOUCH_PHONE_QUERY).matches
+}
+
 export function useComposerFocusTiming(surfaceRef: RefObject<ComposerSurface | null>): void {
   const closed = useSession((session) => isExchangeClosed(session.state))
   const signal = useComposerFocus((state) => state.signal)

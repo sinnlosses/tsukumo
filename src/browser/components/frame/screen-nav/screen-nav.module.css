@@ -103,7 +103,9 @@
   .screen-nav > .screen-nav-settings {
     margin-left: 0;
   }
-  /* 入力欄にフォーカスがあるあいだは1段目を畳み、2段目（プログレスバーと ≡）だけを残す。 */
+}
+/* 触る狭い画面で入力欄にフォーカスがあるあいだ（仮想キーボードが出ている）は1段目を畳み、2段目（プログレスバーと ≡）だけを残す。 */
+@media (max-width: 760px) and (pointer: coarse) {
   :global(body):has([data-region="dispatch"] textarea:focus)
     .screen-nav
     > :is(.screen-nav-identity, .screen-nav-gates, .screen-nav-settings) {

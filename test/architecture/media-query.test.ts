@@ -12,6 +12,7 @@ import { listSourceFiles, parseSourceProgram, readSourceFile, SRC_ROOT } from ".
 
 const GLOBAL_CONDITIONS = {
   "(max-width: 760px)": "狭い画面。4領域を並べず縦1列にする",
+  "(max-width: 760px) and (pointer: coarse)": "触る狭い画面。仮想キーボードが出うる",
   "(min-width: 761px)": "広い画面",
   "(max-width: 760px) and (height < 386px)":
     "低い窓。頭を画面の外へ送り出せるようにする（narrow-screen.md「背が低いときの配分」）",
@@ -75,6 +76,8 @@ const LOCAL_CONDITIONS = {
 
 const SCRIPT_COPIES = {
   "browser/hooks/use-phone-width.ts#PHONE_QUERY": "(max-width: 760px)",
+  "browser/components/page/conversation/components/dispatch/hooks/use-composer-focus.ts#TOUCH_PHONE_QUERY":
+    "(max-width: 760px) and (pointer: coarse)",
   "browser/components/page/conversation/components/conversation-layout/hooks/use-conversation-layout.ts#RAIL_TIER_QUERY":
     "(min-width: 761px) and (max-width: 1100px)",
 } as const satisfies Record<string, keyof typeof GLOBAL_CONDITIONS>

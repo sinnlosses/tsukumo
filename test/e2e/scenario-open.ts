@@ -76,6 +76,8 @@ export type ScenarioOptions = {
   readonly domRoots: readonly DomRootName[]
   /** 起こす前に cwd へ置くファイル（cwd からの相対パスと中身の並び）。手元の画像など、場面が指すファイル。 */
   readonly cwdFiles?: readonly CwdFile[]
+  /** 触る画面の文脈にする（`hasTouch: true`。`(pointer: coarse)` が真になる）。 */
+  readonly touch?: boolean
   /**
    * ページを開く前に掛ける細工（画像の応答を止める `page.route` など）。場面の手より先に要るもの。
    * 開いたあとに掛けると、最初の静かな区切りから次の手までの間合いの検査に掛かる。
@@ -200,6 +202,7 @@ export async function openRoom(
 
   const context = await browser.newContext({
     viewport: VIEWPORTS[options.viewport],
+    hasTouch: options.touch === true,
     deviceScaleFactor: 1,
     locale: "ja-JP",
     timezoneId: TIME_ZONE,
