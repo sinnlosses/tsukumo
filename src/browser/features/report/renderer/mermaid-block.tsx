@@ -24,6 +24,7 @@ import styles from "./mermaid-block.module.css"
 import { topDownSource } from "./mermaid-figure-measure.ts"
 import { placeInMeasure, shrinkToFull } from "./mermaid-fit.ts"
 import { mermaidFrameHeight } from "./mermaid-frame-height.ts"
+import { clippedLabelCount } from "./mermaid-label-overflow.ts"
 import {
   figureThemeCss,
   forgetTokens,
@@ -82,13 +83,19 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
       return
     }
     const themeVariables = resolveAndSyncTheme(themeNode)
-    const fit = (node: HTMLPreElement): Promise<void> =>
-      fitTopDown({ node, code, themeNode, themeVariables, isCancelled: () => cancelled })
     const reportError = (reason: unknown): void => {
       if (!cancelled) {
         setError(mermaidErrorText(reason))
       }
     }
+    const redraw = {
+      source: code,
+      redrawn: new Set<string>(),
+      themeNode,
+      themeVariables,
+      isCancelled: () => cancelled,
+    }
+    const fit = (node: HTMLPreElement): Promise<void> => fitTopDown({ node, code, ...redraw })
     const hit = drawn.get(code)
     if (hit === undefined) {
       drawInTurn(async () => {
@@ -99,7 +106,10 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
         const again = drawn.get(code)
         const node = nodeRef.current
         if (again !== undefined) {
-          if (node !== null && !insertDiagram(node, again)) {
+          if (
+            node !== null &&
+            !(await redrawWhenClipped(node, insertDiagram(node, again), redraw))
+          ) {
             await fit(node)
           }
           return
@@ -108,14 +118,21 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
         if (cancelled || node === null) {
           return
         }
-        if (!showRendered(node, diagram)) {
+        if (!(await redrawWhenClipped(node, showRendered(node, diagram), redraw))) {
           await fit(node)
         }
       }).catch(reportError)
     } else {
       const node = nodeRef.current
-      if (node !== null && !insertDiagram(node, hit)) {
-        drawInTurn(() => fit(node)).catch(reportError)
+      if (node !== null) {
+        const placed = insertDiagram(node, hit)
+        if (!placed || clippedLabelCount(node) > 0) {
+          drawInTurn(async () => {
+            if (!(await redrawWhenClipped(node, placed, redraw))) {
+              await fit(node)
+            }
+          }).catch(reportError)
+        }
       }
     }
 
@@ -281,12 +298,40 @@ function showRendered(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
   return placeInMeasure(node)
 }
 
-type TopDownFit = {
-  readonly node: HTMLPreElement
-  readonly code: string
+type Redraw = {
+  readonly source: string
+  readonly redrawn: Set<string>
   readonly themeNode: HTMLElement
   readonly themeVariables: Readonly<Record<string, string | boolean>>
   readonly isCancelled: () => boolean
+}
+
+type TopDownFit = Redraw & {
+  readonly node: HTMLPreElement
+  readonly code: string
+}
+
+/**
+ * 差し込んだ図に枠を超えたラベルがあれば、覚えた SVG を捨てて描き直して差す。
+ * mermaid はラベルの寸法を描く瞬間に焼くので、表示の時点で字が広がると同じ形で切れ続ける。
+ * 描き直しは1つの図のソースにつき1回まで（描き直しても切れるなら、そのまま表示する）。
+ */
+async function redrawWhenClipped(
+  node: HTMLPreElement,
+  placed: boolean,
+  redraw: Redraw,
+): Promise<boolean> {
+  const { source, redrawn, themeNode, themeVariables, isCancelled } = redraw
+  if (clippedLabelCount(node) === 0 || redrawn.has(source)) {
+    return placed
+  }
+  redrawn.add(source)
+  drawn.delete(source)
+  const fresh = await renderAndRemember(source, themeNode, themeVariables)
+  if (isCancelled()) {
+    return placed
+  }
+  return showRendered(node, fresh)
 }
 
 /**
@@ -299,13 +344,17 @@ async function fitTopDown(fit: TopDownFit): Promise<void> {
   const topDown = topDownSource(code)
   if (topDown !== undefined) {
     await loadVendorScript(MERMAID_SRC)
+    const redraw = { ...fit, source: topDown }
     const cached = drawn.get(topDown)
     if (cached === undefined) {
       const diagram = await renderAndRemember(topDown, themeNode, themeVariables)
-      if (isCancelled() || showRendered(node, diagram)) {
+      if (isCancelled() || (await redrawWhenClipped(node, showRendered(node, diagram), redraw))) {
         return
       }
-    } else if (!isCancelled() && insertDiagram(node, cached)) {
+    } else if (
+      !isCancelled() &&
+      (await redrawWhenClipped(node, insertDiagram(node, cached), redraw))
+    ) {
       return
     }
   }

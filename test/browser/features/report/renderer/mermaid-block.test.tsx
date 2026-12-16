@@ -467,6 +467,37 @@ describe("MermaidBlock の拡大", () => {
   })
 })
 
+describe("MermaidBlock の枠を超えたラベル", () => {
+  const labelledSvg = (id: string): string =>
+    `<svg id="${id}"><g class="node"><foreignObject width="100" height="40"><div></div></foreignObject></g></svg>`
+
+  it("切れた図は1回だけ描き直し、描き直しても切れるなら繰り返さない", async () => {
+    renderDiagram.mockImplementation((id: string) => Promise.resolve({ svg: labelledSvg(id) }))
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(60)
+    render(<MermaidBlock code="graph TD\n  Clip1" />)
+    await finishLoading()
+
+    await waitFor(() => {
+      expect(renderDiagram).toHaveBeenCalledTimes(2)
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(renderDiagram).toHaveBeenCalledTimes(2)
+  })
+
+  it("収まっている図は描き直さない", async () => {
+    renderDiagram.mockImplementation((id: string) => Promise.resolve({ svg: labelledSvg(id) }))
+    const view = render(<MermaidBlock code="graph TD\n  Clip2" />)
+    await finishLoading()
+    await waitFor(() => {
+      expect(view.container.querySelector("pre svg")).not.toBeNull()
+    })
+
+    expect(renderDiagram).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe("MermaidBlock のソースの色のトークン", () => {
   it("var(--…) を hex に置き換えてから描く", async () => {
     render(<MermaidBlock code={"graph T1\n  classDef a stroke:var(--state-ok),fill:var(--ink)"} />)
