@@ -40,14 +40,15 @@ test.describe("進み具合のプログレスバー", () => {
       .poll(() => phaseStates(strip))
       .toEqual(["current", "upcoming", "upcoming", "upcoming"])
     await expect.poll(() => strip.textContent()).toContain("今の形を調べる")
-    await expect.poll(() => nowStatementText(room.page)).toContain("/tmp/dummy/metric")
+    await expect.poll(() => nowStatementText(room.page)).toContain("src/metric.ts")
+    expect(await nowStatementText(room.page)).not.toContain("/架空/tsukumo")
 
     await room.waitForEvent("tool-started", LONG_TOOL_OCCURRENCE)
     await expect.poll(() => phaseStates(strip)).toEqual(["done", "current", "upcoming", "upcoming"])
     await expect.poll(() => strip.textContent()).toContain("集計の関数とスクリプト")
     await expect
       .poll(() => nowStatementText(room.page))
-      .toMatch(/pnpm exec vitest run\s*\/tmp\/dummy\/metric/u)
+      .toMatch(/pnpm exec vitest run\s*test\/metric/u)
 
     const topBefore = await topOf(strip)
     await scrollMainToBottom(room.page)
@@ -107,7 +108,7 @@ test.describe("進み具合のプログレスバー", () => {
     await room.waitForEvent("tool-started", LONG_TOOL_OCCURRENCE)
     await expect
       .poll(() => nowStatementText(room.page))
-      .toMatch(/pnpm exec vitest run\s*\/tmp\/dummy\/metric/u)
+      .toMatch(/pnpm exec vitest run\s*test\/metric/u)
     await room.resize({ width: 1000, height: 800 })
 
     await expect.poll(() => clippedTextOf(nowStatementOf(room.page))).toEqual([])

@@ -110,6 +110,7 @@ export function useWorkStrip(): WorkStripModel {
   const closePhase = useWorkStripSteps((state) => state.closePhase)
   const pickLane = useLanePick((state) => state.pickLane)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
+  const cwd = useSession((session) => session.state.cwd)
   const now = useNowWhile(source.kind === "shown" && source.counting)
   // 狭い画面は帯の幅が足りず、経過と「手順」を押し出すので出さない。
   const readingLabel = useReadingSection((state) =>
@@ -178,6 +179,7 @@ export function useWorkStrip(): WorkStripModel {
       : NO_ESTIMATE
   const { lane } = source
   const steps = workStripStepsOf({
+    ...(cwd === undefined ? {} : { cwd }),
     estimate,
     list,
     steps: turnStepList.steps,

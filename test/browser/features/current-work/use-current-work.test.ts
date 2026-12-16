@@ -266,6 +266,29 @@ describe("useCurrentWork の札の今のフェーズ", () => {
   })
 })
 
+describe("useCurrentWork のメインの手順の対象", () => {
+  it("ファイルパスは会話の作業ディレクトリからの相対パスで札と一覧に出し、全文は元の値のまま", () => {
+    const work = renderCurrentWork({
+      turn: RUNNING,
+      cwd: "/架空/作業",
+      records: [
+        requestRecord(),
+        toolRecord({ toolUseId: "toolu_1", name: "Read", input: { file_path: "/架空/作業/a.ts" } }),
+      ],
+    })
+
+    expect(work.runningStep).toMatchObject({
+      summaryLabel: "Read: a.ts",
+      fullText: "/架空/作業/a.ts",
+    })
+    expect(
+      work.stepList.kind === "steps"
+        ? work.stepList.groups.flatMap((group) => group.steps.map((step) => step.label))
+        : [],
+    ).toEqual(["Read: a.ts"])
+  })
+})
+
 describe("useCurrentWork の chatIdle", () => {
   it("雑談中の依頼待ちだけが真になる", () => {
     expect(renderCurrentWork({ chatMode: true }).chatIdle).toBe(true)

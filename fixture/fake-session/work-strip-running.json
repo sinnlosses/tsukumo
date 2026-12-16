@@ -39,7 +39,7 @@
         "toolUseId": "fake-strip-1",
         "name": "Read",
         "input": {
-          "file_path": "/tmp/dummy/metric.ts"
+          "file_path": "/架空/tsukumo/src/metric.ts"
         }
       }
     },
@@ -82,7 +82,7 @@
         "toolUseId": "fake-strip-2",
         "name": "Write",
         "input": {
-          "file_path": "/tmp/dummy/metric-summary.ts"
+          "file_path": "/架空/tsukumo/src/metric-summary.ts"
         }
       }
     },
@@ -102,7 +102,7 @@
         "toolUseId": "fake-strip-3",
         "name": "Bash",
         "input": {
-          "command": "pnpm exec prettier --write /tmp/dummy"
+          "command": "pnpm exec prettier --write src"
         }
       }
     },
@@ -122,7 +122,7 @@
         "toolUseId": "fake-strip-4",
         "name": "Bash",
         "input": {
-          "command": "pnpm exec vitest run /tmp/dummy/metric"
+          "command": "pnpm exec vitest run test/metric"
         }
       }
     },

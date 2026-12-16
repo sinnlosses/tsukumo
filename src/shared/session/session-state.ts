@@ -83,6 +83,11 @@ export type SessionState = {
    */
   readonly model?: string
   /**
+   * 会話の作業ディレクトリ（最後に届いた `init` の `cwd`）。
+   * transcript に `init` は残らないので、続きから復元した直後は次の依頼の `init` が届くまで無い。
+   */
+  readonly cwd?: string
+  /**
    * モデルごとの effort の対応（{@link ModelEffortSupport}）。帯の effort のドロップダウンが、いまのモデルで選べる段を絞るのに読む。
    * 源は `model-effort-support` だけ。まだ届いていなければ空で、読む側は「対応するかどうか分からない」に畳む。
    */

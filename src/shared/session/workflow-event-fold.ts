@@ -30,6 +30,7 @@ export function foldWorkflowEvent(
         toolUseId: event.toolUseId,
         name: event.name,
         input: event.input,
+        cwd: event.cwd,
       }
       return {
         workflowProgress: state.workflowProgress,
@@ -85,7 +86,7 @@ function withWorkflowProgress(
 function withWorkflowStep(
   steps: readonly WorkflowStep[],
   progresses: readonly WorkflowProgress[],
-  started: Pick<WorkflowStep, "agentId" | "toolUseId" | "name" | "input">,
+  started: Pick<WorkflowStep, "agentId" | "toolUseId" | "name" | "input" | "cwd">,
   at: number,
 ): readonly WorkflowStep[] {
   const workflow = progresses.find((progress) =>

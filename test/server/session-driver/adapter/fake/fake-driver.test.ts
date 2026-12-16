@@ -130,7 +130,7 @@ describe("startFakeSession", () => {
     expect(sink.events).toContainEqual({ kind: "turn-finished", outcome: { kind: "completed" } })
   })
 
-  it("切り替えで流す session-info は、場面が流したスキルとエージェントの名前を保つ", async () => {
+  it("切り替えで流す session-info は、場面が流したスキルとエージェントの名前と作業ディレクトリを保つ", async () => {
     const sink = collect()
     const driver = startWithoutScene(
       {
@@ -144,6 +144,7 @@ describe("startFakeSession", () => {
               sessionId: checkedSessionId("fake-session"),
               model: undefined,
               permissionMode: undefined,
+              cwd: "/架空/作業",
               slashCommands: [],
               terminalSlashCommands: [],
               skillNames: ["架空のスキル"],
@@ -162,6 +163,7 @@ describe("startFakeSession", () => {
     expect(infos).toHaveLength(2)
     for (const info of infos) {
       expect(info).toMatchObject({
+        cwd: "/架空/作業",
         skillNames: ["架空のスキル"],
         agentNames: ["架空のプラグイン:架空の役"],
       })

@@ -50,6 +50,37 @@ describe("summarizeToolInput", () => {
   })
 })
 
+describe("summarizeToolInput（作業ディレクトリを基準に対象のパスを外す）", () => {
+  it("基準の下のファイルパスは、基準を外した相対パスにする", () => {
+    expect(summarizeToolInput("Read", { file_path: "/架空/作業/src/a.ts" }, "/架空/作業")).toBe(
+      "src/a.ts",
+    )
+  })
+
+  it("基準の末尾に / があっても同じ相対パスにする", () => {
+    expect(summarizeToolInput("Edit", { file_path: "/架空/作業/src/a.ts" }, "/架空/作業/")).toBe(
+      "src/a.ts",
+    )
+  })
+
+  it("基準の外と基準そのもののパスは絶対パスのまま", () => {
+    expect(summarizeToolInput("Write", { file_path: "/架空/外/a.ts" }, "/架空/作業")).toBe(
+      "/架空/外/a.ts",
+    )
+    expect(summarizeToolInput("Read", { file_path: "/架空/作業" }, "/架空/作業")).toBe("/架空/作業")
+  })
+
+  it("前方一致だけが同じ別のディレクトリは相対にしない", () => {
+    expect(summarizeToolInput("Read", { file_path: "/a/bc/x" }, "/a/b")).toBe("/a/bc/x")
+  })
+
+  it("Bash のコマンドは基準の下のパスを含んでも書き換えない", () => {
+    expect(summarizeToolInput("Bash", { command: "cat /架空/作業/a.ts" }, "/架空/作業")).toBe(
+      "cat /架空/作業/a.ts",
+    )
+  })
+})
+
 describe("toolInputText（同じ欄を切り詰めずに返す。帯の「実行中の手順の全文」用）", () => {
   it("120文字を超えても切り詰めない（summarizeToolInput とは違う）", () => {
     const long = "a".repeat(200)

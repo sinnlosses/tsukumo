@@ -14,6 +14,8 @@ export type WorkflowStep = {
   readonly toolUseId: ToolUseId
   readonly name: string
   readonly input: Readonly<Record<string, string>>
+  /** 手順を実行したエージェントの作業ディレクトリ。 */
+  readonly cwd: string
   /** 手順が始まった時刻（エポックミリ秒。畳み込みの `at`）。 */
   readonly startedAt: number
   /** 手順が走っているか。終わりは `finishWorkflowStep` と、agent の `state` が done・error になったとき（`finishStepsOfEndedAgents`）に付く。 */

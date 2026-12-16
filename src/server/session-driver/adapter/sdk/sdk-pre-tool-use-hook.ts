@@ -113,6 +113,7 @@ export function preToolUseHooks({
                 toolUseId,
                 name: input.tool_name,
                 input: toolSummaryInput(input.tool_name, input.tool_input),
+                cwd: input.cwd,
               })
             }
             return {}

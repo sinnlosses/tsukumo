@@ -183,6 +183,7 @@ function sessionInfoEvents(message: Readonly<Record<string, unknown>>): readonly
       sessionId,
       model,
       permissionMode,
+      cwd: optionalString(message.cwd),
       slashCommands: stringArray(message.slash_commands),
       terminalSlashCommands: stringArray(message.terminal_slash_commands),
       skillNames: stringArray(message.skills),

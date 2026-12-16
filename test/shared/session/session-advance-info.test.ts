@@ -39,6 +39,12 @@ describe("applySessionEvent", () => {
     expect(view.agentNames).toEqual(["tsukumo-workflow:acceptor"])
   })
 
+  it("init のたびに会話の作業ディレクトリを上書きする", () => {
+    const view = apply(info({ cwd: "/架空/前" }), info({ cwd: "/架空/後" }))
+
+    expect(view.cwd).toBe("/架空/後")
+  })
+
   it.each([
     ["知っている別名（MODEL_ALIASES）のときだけ先回りでモデルを更新する", "haiku", "haiku"],
     [

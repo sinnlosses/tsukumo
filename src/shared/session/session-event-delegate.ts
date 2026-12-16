@@ -63,6 +63,7 @@ export type DelegateEvent =
    * サブエージェントの中でツールを使い始めた（`PreToolUse` のフックのうち `agent_id` のあるもの）。
    * `agentId` はそのフックの `agent_id` で、ワークフロースクリプトの agent かとどのワークフロースクリプトに当てるかは `withWorkflowStep` が決める。
    * `input` は要約に使う欄1つだけに絞ってある（`toolSummaryInput`）。
+   * `cwd` はそのフックの入力の `cwd`（手順を実行したエージェントの作業ディレクトリ）。
    */
   | {
       readonly kind: "workflow-step-started"
@@ -70,6 +71,7 @@ export type DelegateEvent =
       readonly toolUseId: ToolUseId
       readonly name: string
       readonly input: Readonly<Record<string, string>>
+      readonly cwd: string
     }
   /**
    * サブエージェントの中のツールが終わった（`PostToolUse`・`PostToolUseFailure` のフックのうち `agent_id` のあるもの）。

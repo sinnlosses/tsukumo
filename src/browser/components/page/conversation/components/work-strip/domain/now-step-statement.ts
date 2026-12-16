@@ -74,7 +74,7 @@ const PLAIN = {
 } satisfies Omit<Doing, "kind" | "verb">
 
 export function nowStepStatementOf(source: WorkActivitySource): NowStepStatement {
-  const { now } = source
+  const { now, cwd } = source
   const picked = pickWorkSource(source)
   switch (picked.kind) {
     case "asking":
@@ -104,6 +104,7 @@ export function nowStepStatementOf(source: WorkActivitySource): NowStepStatement
       return toolStatement({
         name: picked.step.name,
         input: picked.step.input,
+        ...(cwd === undefined ? {} : { cwd }),
         ...(startedAt === undefined ? {} : { startedAt }),
         now,
       })
@@ -118,6 +119,7 @@ export function nowStepStatementOf(source: WorkActivitySource): NowStepStatement
       return toolStatement({
         name: picked.step.name,
         input: picked.step.input,
+        cwd: picked.step.cwd,
         startedAt: picked.step.startedAt,
         now,
       })
@@ -175,10 +177,11 @@ export function targetPartsOf(
 function toolStatement(tool: {
   readonly name: string
   readonly input: unknown
+  readonly cwd?: string
   readonly startedAt?: number
   readonly now: number
 }): Doing {
-  const { name, input, startedAt, now } = tool
+  const { name, input, cwd, startedAt, now } = tool
   const seconds =
     startedAt === undefined ? undefined : Math.max(0, Math.floor((now - startedAt) / 1000))
   const elapsed = seconds === undefined ? "" : formatElapsed(seconds)
@@ -186,7 +189,7 @@ function toolStatement(tool: {
     return { ...delegationStatement(delegationOf(input)), elapsed }
   }
   const known = NOW_STEP_VERBS[name]
-  const target = known === undefined ? name : summarizeToolInput(name, input)
+  const target = known === undefined ? name : summarizeToolInput(name, input, cwd)
   const toolKind = NOW_STEP_TOOL_KINDS[name]
   return {
     ...PLAIN,

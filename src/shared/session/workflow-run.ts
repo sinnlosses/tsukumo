@@ -10,12 +10,14 @@ const WORKFLOW_AGENT_STEP_LIMIT = 20
 
 /**
  * エージェントの手順1つ。`input` は要約に使う欄1つだけに絞った入力で、画面に出すだけでログにもファイルにも書かない。
+ * `cwd` は手順を実行したエージェントの作業ディレクトリ。
  * 時刻は畳み込みの `at`（エポックミリ秒）。`finishedAt` が無ければ走っている。
  */
 export type WorkflowAgentStep = {
   readonly toolUseId: ToolUseId
   readonly name: string
   readonly input: Readonly<Record<string, string>>
+  readonly cwd: string
   readonly startedAt: number
   readonly finishedAt?: number
   readonly failed: boolean
@@ -66,7 +68,7 @@ export function withWorkflowRunProgress(
 /** `agentId` のエージェントを持つワークフロースクリプトのそのエージェントに手順を足す。どこにも無ければ元のまま。 */
 export function withWorkflowRunStepStarted(
   runs: readonly WorkflowRun[],
-  started: Pick<WorkflowStep, "agentId" | "toolUseId" | "name" | "input">,
+  started: Pick<WorkflowStep, "agentId" | "toolUseId" | "name" | "input" | "cwd">,
   at: number,
 ): readonly WorkflowRun[] {
   const target = runs.find((run) => run.agents.some((agent) => agent.agentId === started.agentId))
@@ -77,6 +79,7 @@ export function withWorkflowRunStepStarted(
     toolUseId: started.toolUseId,
     name: started.name,
     input: started.input,
+    cwd: started.cwd,
     startedAt: at,
     failed: false,
   }

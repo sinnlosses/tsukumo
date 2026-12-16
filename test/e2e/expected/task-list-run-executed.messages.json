@@ -11,6 +11,7 @@
       "sessionId": "fake-session",
       "model": "opus",
       "permissionMode": "auto",
+      "cwd": "/架空/tsukumo",
       "slashCommands": "<コマンド一覧>",
       "terminalSlashCommands": "<コマンド一覧>",
       "skillNames": [

@@ -161,6 +161,7 @@ const stepStarted = (agentId: string, toolUseId: string, path: string): SessionE
   toolUseId: checkedToolUseId(toolUseId),
   name: "Read",
   input: { file_path: path },
+  cwd: "/架空/作業",
 })
 
 describe("WorkStrip のワークフローの図の手元", () => {

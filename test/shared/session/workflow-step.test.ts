@@ -52,6 +52,7 @@ const stepStarted = (
   toolUseId: checkedToolUseId(toolUseId),
   name,
   input: { command: "架空のコマンド" },
+  cwd: `/架空/${agentId}`,
 })
 const stepFinished = (agentId: string, toolUseId: string): SessionEvent => ({
   kind: "workflow-step-finished",
@@ -180,14 +181,14 @@ describe("applySessionEvent（ワークフロースクリプトの agent の手�
 describe("applySessionEvent（ワークフロースクリプトの手順の終わり）", () => {
   const setup = [tasksChanged(WORKFLOW_1), progressOf("wf-1", "agent-1")]
 
-  it("始まった時刻は畳み込みの at で記録し、走っている手順として置く", () => {
+  it("始まった時刻は畳み込みの at で記録し、作業ディレクトリを写して、走っている手順として置く", () => {
     const state = [...setup, stepStarted("agent-1", "Bash", "tu-1")].reduce(
       (view, event) => applySessionEvent(view, event, 1234),
       INITIAL_SESSION_STATE,
     )
 
-    expect(state.workflowSteps.map((step) => [step.startedAt, step.running])).toEqual([
-      [1234, true],
+    expect(state.workflowSteps.map((step) => [step.startedAt, step.cwd, step.running])).toEqual([
+      [1234, "/架空/agent-1", true],
     ])
   })
 

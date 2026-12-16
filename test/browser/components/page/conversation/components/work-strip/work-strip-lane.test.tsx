@@ -61,6 +61,7 @@ const stepStarted = (lane: Lane, id: string): SessionEvent => ({
   toolUseId: checkedToolUseId(id),
   name: "Read",
   input: { file_path: `/架空/${id}.ts` },
+  cwd: `/架空/作業/${lane.taskId}`,
 })
 
 /** レーン2本が実装にいて、T-a の手順が後から始まった依頼。 */

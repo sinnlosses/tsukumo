@@ -12,6 +12,7 @@ import {
 import { turnCountedUntil } from "../../../../../../domain/turn-elapsed.ts"
 import { currentWorkStepGroups } from "../../../../../../features/current-work/current-work-step.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
+import { useSession } from "../../../../../../stores/session.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import { WHOLE_SEGMENT_KEY, type WorkStripSegment } from "../../../domain/work-segment.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
@@ -61,6 +62,7 @@ export function useWorkStripPhaseDetail(): WorkStripPhaseDetail {
   const closePhase = useWorkStripSteps((state) => state.closePhase)
   const anchorRef = useRef<HTMLElement>(null)
   const [place, setPlace] = useState<PopPlace>(START_PLACE)
+  const cwd = useSession((session) => session.state.cwd)
   const now = useNowWhile(source.counting)
   const popup: WorkStripPhasePopup =
     source.kind === "shown" && opened.kind === "phase" && opened.exchange === source.exchange
@@ -69,6 +71,7 @@ export function useWorkStripPhaseDetail(): WorkStripPhaseDetail {
           segments: source.segments,
           segmentKey: opened.segmentKey,
           countedUntil: turnCountedUntil(source.turn, source.backgroundTasks.length, now),
+          ...(cwd === undefined ? {} : { cwd }),
         })
       : CLOSED
 
@@ -110,6 +113,7 @@ function popupOf(input: {
   readonly segments: readonly WorkStripSegment[]
   readonly segmentKey: string
   readonly countedUntil: number
+  readonly cwd?: string
 }): WorkStripPhasePopup {
   const { shownPlan, segments, segmentKey } = input
   const { plan } = shownPlan
@@ -121,7 +125,7 @@ function popupOf(input: {
   const recaps = phaseRecapsOf(shownPlan.trail, { kind: "stamped", at: input.countedUntil })
   const { rows } = stepsPhaseRowsOf(
     segments.map((each) => phaseRowSlotOf(each, recaps)),
-    currentWorkStepGroups(shownPlan.steps),
+    currentWorkStepGroups(shownPlan.steps, input.cwd),
   )
   return {
     kind: "open",

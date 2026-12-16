@@ -34,27 +34,28 @@ export type WorkActivityLine = {
 /** 並走は文を持たず下の源を言い、再試行は下の源の行に `retry` を添える。 */
 export function workActivityOf(source: WorkActivitySource): WorkActivity {
   const picked = pickWorkSource(source)
-  return picked.kind === "asking" ? { kind: "asking" } : lineOf(picked, source.now)
+  return picked.kind === "asking" ? { kind: "asking" } : lineOf(picked, source)
 }
 
 function lineOf(
   picked: Exclude<PickedWorkSource, { readonly kind: "asking" }>,
-  now: number,
+  base: Pick<WorkActivitySource, "now" | "cwd">,
 ): WorkActivityLine {
+  const { now, cwd } = base
   switch (picked.kind) {
     case "retrying":
       return {
-        ...lineOf(picked.beneath, now),
+        ...lineOf(picked.beneath, base),
         retry: { kind: "retrying", ...apiRetryNotice(picked.trouble) },
       }
     case "parallel":
-      return lineOf(picked.beneath, now)
+      return lineOf(picked.beneath, base)
     case "drafting":
       return { kind: "drafting", text: "レポートを書いています", mono: false, retry: NO_RETRY }
     case "running":
       return {
         kind: "running",
-        text: [toolLine(picked.step.name, picked.step.input), secondsSince(picked.step, now)]
+        text: [toolLine(picked.step.name, picked.step.input, cwd), secondsSince(picked.step, now)]
           .filter((part) => part !== "")
           .join(" · "),
         mono: true,
@@ -68,7 +69,7 @@ function lineOf(
       const seconds = formatElapsed(Math.max(0, Math.floor((now - step.startedAt) / 1000)))
       return {
         kind: "background",
-        text: `バックグラウンドで · ${toolLine(step.name, step.input)} · ${seconds}`,
+        text: `バックグラウンドで · ${toolLine(step.name, step.input, step.cwd)} · ${seconds}`,
         mono: true,
         retry: NO_RETRY,
       }
@@ -92,8 +93,8 @@ function lineOf(
   }
 }
 
-function toolLine(name: string, input: unknown): string {
-  const summary = summarizeToolInput(name, input)
+function toolLine(name: string, input: unknown, cwd?: string): string {
+  const summary = summarizeToolInput(name, input, cwd)
   return summary === "" ? name : `${name}  ${summary}`
 }
 

@@ -60,8 +60,12 @@ const BACKGROUND_TASK_KIND_LABEL = {
 /**
  * 並びの隣どうしでフェーズが同じ手順を1まとまりにし、群も群の中の手順も新しい順で返す。
  * フェーズを戻るワークプランの変更があっても、まとまりは並びの順で切る。
+ * `cwd` は会話の作業ディレクトリで、手順の対象のパスの基準。
  */
-export function currentWorkStepGroups(steps: readonly TurnStep[]): readonly CurrentWorkStepGroup[] {
+export function currentWorkStepGroups(
+  steps: readonly TurnStep[],
+  cwd?: string,
+): readonly CurrentWorkStepGroup[] {
   const headings = steps.map((step) => stepGroupHeading(step.phase))
   const starts = headings.flatMap((heading, index) =>
     index === 0 || !sameHeading(headings[index - 1] ?? heading, heading) ? [index] : [],
@@ -78,7 +82,7 @@ export function currentWorkStepGroups(steps: readonly TurnStep[]): readonly Curr
               heading,
               steps: steps
                 .slice(start, starts[position + 1] ?? steps.length)
-                .map(toStepView)
+                .map((step) => toStepView(step, cwd))
                 .toReversed(),
             },
           ]
@@ -90,8 +94,8 @@ export function currentWorkStepGroups(steps: readonly TurnStep[]): readonly Curr
  * 手順1件の見出し。終わっていて所要時間が測れれば（{@link toolDuration}）末尾に添える。
  * 復元した手順は測れないので添えない。
  */
-export function currentWorkStepLabel(step: TurnStep): string {
-  const summary = summarizeToolInput(step.name, step.input)
+export function currentWorkStepLabel(step: TurnStep, cwd?: string): string {
+  const summary = summarizeToolInput(step.name, step.input, cwd)
   const base = summary === "" ? step.name : `${step.name}: ${summary}`
   const duration = toolDuration(step)
   return duration.kind === "known"
@@ -177,10 +181,10 @@ function sameHeading(
     : a.kind === b.kind
 }
 
-function toStepView(step: TurnStep): CurrentWorkStep {
+function toStepView(step: TurnStep, cwd?: string): CurrentWorkStep {
   return {
     key: step.toolUseId,
-    label: currentWorkStepLabel(step),
+    label: currentWorkStepLabel(step, cwd),
     nested: step.nested,
     status: step.status,
     failure:

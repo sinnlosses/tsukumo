@@ -62,6 +62,7 @@ const stepStarted = (
   toolUseId: checkedToolUseId(`tu-${name}`),
   name,
   input,
+  cwd: "/架空/作業",
 })
 const stepFinished = (name: string, agentId = "agent-1"): SessionEvent => ({
   kind: "workflow-step-finished",

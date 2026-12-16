@@ -349,7 +349,7 @@ describe("preToolUseHooks（ワークフロースクリプトの中の手順を�
     return events
   }
 
-  it("agent_id のある呼び出しは、agent_type によらず、agentId を添え要約に使う欄だけに絞った入力で workflow-step-started にする", async () => {
+  it("agent_id のある呼び出しは、agent_type によらず、agentId とフックの入力の cwd を添え要約に使う欄だけに絞った入力で workflow-step-started にする", async () => {
     expect(
       await eventsOf(
         "Bash",
@@ -364,6 +364,7 @@ describe("preToolUseHooks（ワークフロースクリプトの中の手順を�
         toolUseId: "t-1",
         name: "Bash",
         input: { command: "架空のコマンド" },
+        cwd: "/tmp/tsukumo-test",
       },
     ])
     expect(
@@ -380,6 +381,7 @@ describe("preToolUseHooks（ワークフロースクリプトの中の手順を�
         toolUseId: "t-1",
         name: "Read",
         input: { file_path: "/架空/a.ts" },
+        cwd: "/tmp/tsukumo-test",
       },
     ])
   })

@@ -67,16 +67,17 @@ export type WorkflowAgentHand = {
  * 手元に出す箱を選ぶ。選んだ箱がこのワークフロースクリプトにあればそれ（着手の箱は `prelude` の手順が1件以上あるときだけ）、
  * 無ければ走っているエージェント（2つ以上なら最後に手順が始まったもの）、走っているものが無ければ最後に終わったもの。
  * エージェントがいなければ `hand` を持たない。
- * `prelude` は着手のメインの手順（古い順）。
+ * `prelude` は着手のメインの手順（古い順）で、`cwd` はその対象のパスの基準（会話の作業ディレクトリ）。
  */
 export function workflowHandOf(
   run: WorkflowRun,
   selected: SelectedWorkflowAgent,
   now: number,
   prelude: readonly TurnStep[],
+  cwd?: string,
 ): { readonly hand?: WorkflowAgentHand } {
   if (selected.kind === "prelude" && selected.taskId === run.taskId && prelude.length > 0) {
-    return { hand: preludeHandOf(prelude, now) }
+    return { hand: preludeHandOf(prelude, now, cwd) }
   }
   const running = run.agents
     .filter((agent) => workflowBoxStateOf(agent, run.ended) === "running")
@@ -106,8 +107,8 @@ export function workflowHandOf(
   }
 }
 
-function preludeHandOf(steps: readonly TurnStep[], now: number): WorkflowAgentHand {
-  const shown = steps.map((step) => mainHandStepOf(step, now))
+function preludeHandOf(steps: readonly TurnStep[], now: number, cwd?: string): WorkflowAgentHand {
+  const shown = steps.map((step) => mainHandStepOf(step, now, cwd))
   return {
     owner: { kind: "prelude" },
     chosen: true,
@@ -120,7 +121,7 @@ function preludeHandOf(steps: readonly TurnStep[], now: number): WorkflowAgentHa
   }
 }
 
-function mainHandStepOf(step: TurnStep, now: number): WorkflowHandStep {
+function mainHandStepOf(step: TurnStep, now: number, cwd?: string): WorkflowHandStep {
   const startedAt = recordTimeAt(step.startedAt)
   const duration = toolDuration(step)
   const elapsed =
@@ -134,7 +135,7 @@ function mainHandStepOf(step: TurnStep, now: number): WorkflowHandStep {
     clock: startedAt === undefined ? "" : CLOCK.format(startedAt),
     state: step.status.kind,
     tool: step.name,
-    target: summarizeToolInput(step.name, step.input),
+    target: summarizeToolInput(step.name, step.input, cwd),
     elapsed,
   }
 }
@@ -156,7 +157,7 @@ function handStepOf(step: WorkflowAgentStep, now: number): WorkflowHandStep {
     clock: CLOCK.format(step.startedAt),
     state: step.finishedAt === undefined ? "running" : step.failed ? "failed" : "done",
     tool: step.name,
-    target: summarizeToolInput(step.name, step.input),
+    target: summarizeToolInput(step.name, step.input, step.cwd),
     elapsed: formatElapsed(Math.max(0, Math.round((finishedAt - step.startedAt) / 1000))),
   }
 }

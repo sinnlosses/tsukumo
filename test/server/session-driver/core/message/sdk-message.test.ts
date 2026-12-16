@@ -276,6 +276,7 @@ describe("toSessionEvents", () => {
       skills: ["tsukumo-workflow:next-task", 7],
       agents: ["tsukumo-workflow:acceptor", "fable-acceptor"],
       output_style: "Asuna",
+      cwd: "/架空/作業",
     }
 
     expect(toSessionEvents(message, EXPRESSIONS)).toEqual([
@@ -284,6 +285,7 @@ describe("toSessionEvents", () => {
         sessionId: "session-dummy",
         model: "claude-opus-5",
         permissionMode: "auto",
+        cwd: "/架空/作業",
         slashCommands: ["clear", "model"],
         terminalSlashCommands: ["doctor"],
         skillNames: ["tsukumo-workflow:next-task"],

@@ -77,9 +77,9 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
   // 差し戻しの預かり（本物の駆動と同じ `CallReview`）。
   // handler が無いので判定はしない。疑似セッションが書いた `tool-finished` の `isError` に従って、描くか捨てるかだけが決まる。
   const callReview = createCallReview()
-  // 最後に流した `session-info` のスキルとエージェントの名前。
-  // `setModel` が流す `session-info` にも載せる（本物の `init` は毎回全部を送るので、空で上書きすると疑似だけ候補が消える）。
-  let names: SessionInfoNames = { skillNames: [], agentNames: [] }
+  // 最後に流した `session-info` のスキルとエージェントの名前と作業ディレクトリ。
+  // `setModel` が流す `session-info` にも載せる（本物の `init` は毎回全部を送るので、空で上書きすると疑似だけ候補と基準が消える）。
+  let carried: CarriedSessionInfo = { skillNames: [], agentNames: [] }
 
   const emit = (event: SessionEvent): void => {
     if (event.kind === "pending-changed") {
@@ -92,7 +92,11 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
       denials = denials.filter((id) => id !== event.toolUseId)
     }
     if (event.kind === "session-info") {
-      names = { skillNames: event.skillNames, agentNames: event.agentNames }
+      carried = {
+        skillNames: event.skillNames,
+        agentNames: event.agentNames,
+        ...(event.cwd === undefined ? {} : { cwd: event.cwd }),
+      }
     }
     if (event.kind === "session-ended") {
       ended = true
@@ -255,7 +259,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
       Promise.resolve(options.session.sessionDigests[sessionId] ?? UNAVAILABLE_SESSION_DIGEST),
     setModel: (next) => {
       model = next
-      emit({ kind: "session-info", ...sessionInfo(), ...names })
+      emit({ kind: "session-info", ...sessionInfo(), ...carried })
       return Promise.resolve()
     },
     // 本物の `setEffort` と同じく、受け付けた値をすぐ流す。
@@ -311,4 +315,4 @@ function fakeSessionId(): SessionId {
   return id
 }
 
-type SessionInfoNames = Pick<SessionInfoEvent, "skillNames" | "agentNames">
+type CarriedSessionInfo = Pick<SessionInfoEvent, "skillNames" | "agentNames" | "cwd">

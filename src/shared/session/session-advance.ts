@@ -133,6 +133,7 @@ const SESSION_EVENT_FOLDS = {
         : { kind: "identified", sessionId: event.sessionId },
     // `model` は `session` とは独立に更新する（`SessionInfo` の doc コメント）。
     model: event.model,
+    cwd: event.cwd,
     slashCommands: commandCandidates(event.slashCommands, event.terminalSlashCommands),
     skillNames: event.skillNames,
     agentNames: event.agentNames,

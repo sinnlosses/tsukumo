@@ -153,8 +153,12 @@ export type WorkStripSteps = {
 
 const WORKFLOW_FALLBACK_NAME = "ワークフロースクリプト"
 
-/** 詳細の材料。`segments`・`recaps`・`steps`・`phaseIds`・`delegatedRange` はメインのワークプランと依頼の手順のもの。 */
+/**
+ * 詳細の材料。`segments`・`recaps`・`steps`・`phaseIds`・`delegatedRange` はメインのワークプランと依頼の手順のもの。
+ * `cwd` は会話の作業ディレクトリで、メインの手順の対象のパスの基準。
+ */
 type StepsInput = {
+  readonly cwd?: string
   readonly estimate: RemainingEstimate
   readonly list: WorkStripStepsList
   readonly steps: readonly TurnStep[]
@@ -195,7 +199,10 @@ export function workStripStepsOf(input: StepsInput): WorkStripSteps {
     list.kind === "open"
       ? stepsPhaseRowsOf(
           input.segments.map((segment) => phaseRowSlotOf(segment, input.recaps)),
-          currentWorkStepGroups(input.steps.filter((step) => !preludeIds.has(step.toolUseId))),
+          currentWorkStepGroups(
+            input.steps.filter((step) => !preludeIds.has(step.toolUseId)),
+            input.cwd,
+          ),
         )
       : { rows: [], rest: [] }
   const planCurrentKeys = planRows.rows.flatMap((row) => {
@@ -295,7 +302,7 @@ function laneStepsOf(
     list.kind === "open"
       ? stepsPhaseRowsOf(
           input.segments.map((segment) => phaseRowSlotOf(segment, input.recaps)),
-          currentWorkStepGroups(input.steps),
+          currentWorkStepGroups(input.steps, input.cwd),
         )
       : { rows: [], rest: [] }
   const isLaneRow = (row: StepsPhaseRow): boolean => {
@@ -412,6 +419,7 @@ function drawnWorkflowsOf(
     readonly delegatedRange: DelegatedRange
     readonly finished: boolean
     readonly now: number
+    readonly cwd?: string
   },
   list: Extract<WorkStripStepsList, { readonly kind: "open" }>,
   runs: readonly ListedRun[],
@@ -472,6 +480,7 @@ function drawnWorkflowsOf(
           list.selectedWorkflowAgent,
           input.now,
           prelude === undefined ? [] : (runMain?.prelude.steps ?? []),
+          input.cwd,
         ),
       },
     }

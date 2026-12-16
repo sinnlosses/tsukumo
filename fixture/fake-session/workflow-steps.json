@@ -112,7 +112,8 @@
         "name": "Read",
         "input": {
           "file_path": "/架空/src/example.ts"
-        }
+        },
+        "cwd": "/架空/tsukumo"
       }
     },
     {
@@ -132,7 +133,8 @@
         "name": "Bash",
         "input": {
           "command": "pnpm run test 架空のテスト"
-        }
+        },
+        "cwd": "/架空/tsukumo"
       }
     },
     {
@@ -144,7 +146,8 @@
         "name": "Read",
         "input": {
           "file_path": "/架空/src/other-subagent.ts"
-        }
+        },
+        "cwd": "/架空/tsukumo"
       }
     },
     {
@@ -164,7 +167,8 @@
         "name": "Grep",
         "input": {
           "pattern": "架空の語"
-        }
+        },
+        "cwd": "/架空/tsukumo"
       }
     },
     {
@@ -184,7 +188,8 @@
         "name": "Edit",
         "input": {
           "file_path": "/架空/src/example.ts"
-        }
+        },
+        "cwd": "/架空/tsukumo"
       }
     },
     {

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { workActivityOf } from "../../../../../../src/browser/components/page/conversation/domain/work-activity.ts"
 import type { WorkActivitySource } from "../../../../../../src/browser/components/page/conversation/domain/work-source-pick.ts"
 import type { ApiTrouble } from "../../../../../../src/shared/session-driver/api-trouble.ts"
+import type { TurnStep } from "../../../../../../src/shared/session/turn-step.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../../../../src/shared/session/work-plan-trail.ts"
 import { checkedTaskId } from "../../../../../fixture/task-id.ts"
 
@@ -85,4 +86,26 @@ describe("workActivityOf", () => {
       })
     },
   )
+
+  it("走っているメインの手順の対象のファイルパスは、会話の作業ディレクトリからの相対パスで言う", () => {
+    const source = parallelWithRunningBash({ kind: "none" })
+    const read = {
+      toolUseId: "tu-read",
+      name: "Read",
+      input: { file_path: "/架空/作業/a.ts" },
+      nested: false,
+      startedAt: { kind: "stamped", at: START },
+      status: { kind: "running" },
+      backgroundEnd: { kind: "foreground" },
+      phase: { kind: "none" },
+    } satisfies TurnStep
+
+    expect(
+      workActivityOf({
+        ...source,
+        cwd: "/架空/作業",
+        turnStepList: { ...source.turnStepList, steps: [read] },
+      }),
+    ).toMatchObject({ kind: "running", text: "Read  a.ts · 5秒" })
+  })
 })

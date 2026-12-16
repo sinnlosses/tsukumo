@@ -21,6 +21,7 @@ export function useNowLine(): NowLine {
   const workflowProgress = useSession((session) => session.state.workflowProgress)
   const apiTrouble = useSession((session) => session.state.apiTrouble)
   const records = useSession((session) => session.state.records)
+  const cwd = useSession((session) => session.state.cwd)
   const now = useNowWhile(isTurnCounting(turn, backgroundTasks.length))
 
   if (turnStepList.kind !== "turn") {
@@ -40,6 +41,7 @@ export function useNowLine(): NowLine {
         apiTrouble,
         records,
         now,
+        ...(cwd === undefined ? {} : { cwd }),
       }),
     ),
     backgroundTasks,

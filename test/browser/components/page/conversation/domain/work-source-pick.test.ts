@@ -105,6 +105,7 @@ const WORKFLOW_STEP = {
   toolUseId: checkedToolUseId("tu-1"),
   name: "Bash",
   input: { command: "架空" },
+  cwd: "/架空/作業",
   startedAt: START,
   running: true,
 } satisfies WorkflowStep

@@ -38,6 +38,7 @@ const stepStarted = (toolUseId: string, agentId = "agent-1"): SessionEvent => ({
   toolUseId: checkedToolUseId(toolUseId),
   name: "Bash",
   input: { command: "架空のコマンド" },
+  cwd: "/架空/作業",
 })
 const stepFinished = (toolUseId: string, failed: boolean): SessionEvent => ({
   kind: "workflow-step-finished",
@@ -134,7 +135,13 @@ describe("applySessionEvent（ワークフロースクリプトの図の材料�
     )
 
     expect(agentsOf(state)[0]?.steps).toEqual([
-      expect.objectContaining({ toolUseId: "tu-ok", startedAt: 3, finishedAt: 4, failed: false }),
+      expect.objectContaining({
+        toolUseId: "tu-ok",
+        cwd: "/架空/作業",
+        startedAt: 3,
+        finishedAt: 4,
+        failed: false,
+      }),
       expect.objectContaining({ toolUseId: "tu-ng", startedAt: 5, finishedAt: 6, failed: true }),
       expect.objectContaining({ toolUseId: "tu-open", startedAt: 7, finishedAt: 8, failed: false }),
     ])

@@ -333,7 +333,8 @@
         "agentId": "fake-lane-b-agent-1",
         "toolUseId": "fake-lane-b-edit",
         "name": "Edit",
-        "input": { "file_path": "/架空/sort.ts" }
+        "input": { "file_path": "/架空/tsukumo-lanes/T-b/src/search/sort.ts" },
+        "cwd": "/架空/tsukumo-lanes/T-b"
       }
     },
     {
@@ -343,7 +344,8 @@
         "agentId": "fake-lane-d-agent-1",
         "toolUseId": "fake-lane-d-read",
         "name": "Read",
-        "input": { "file_path": "/架空/filter.ts" }
+        "input": { "file_path": "/架空/tsukumo-lanes/T-d/src/search/filter.ts" },
+        "cwd": "/架空/tsukumo-lanes/T-d"
       }
     },
     {
@@ -353,7 +355,8 @@
         "agentId": "fake-lane-e-agent-0",
         "toolUseId": "fake-lane-e-edit",
         "name": "Edit",
-        "input": { "file_path": "/架空/export.ts" }
+        "input": { "file_path": "/架空/tsukumo-lanes/T-e/src/search/export.ts" },
+        "cwd": "/架空/tsukumo-lanes/T-e"
       }
     },
     {

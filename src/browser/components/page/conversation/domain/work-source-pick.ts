@@ -28,6 +28,8 @@ export type WorkActivitySource = {
   readonly apiTrouble: ApiTrouble
   readonly records: readonly SessionRecord[]
   readonly now: number
+  /** 会話の作業ディレクトリ。メインの手順の対象のパスはここを基準に外す。 */
+  readonly cwd?: string
 }
 
 /**

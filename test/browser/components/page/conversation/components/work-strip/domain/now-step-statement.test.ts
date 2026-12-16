@@ -103,6 +103,17 @@ describe("nowStepStatementOf", () => {
     expect(statement).not.toHaveProperty("toolKind")
   })
 
+  it("走っているメインの手順の対象のファイルパスは、会話の作業ディレクトリからの相対パスで言う", () => {
+    const statement = doing(
+      nowStepStatementOf(
+        sourceOf({ cwd: "/架空/作業" }, [
+          runningStep("Read", { file_path: "/架空/作業/src/a.ts" }),
+        ]),
+      ),
+    )
+    expect(statement).toMatchObject({ toolKind: "read", target: "src/a.ts" })
+  })
+
   it("対象が引けない道具の手順は動詞だけで言う", () => {
     const statement = doing(nowStepStatementOf(sourceOf({}, [runningStep("Read", {})])))
     expect(statement).toMatchObject({ target: "", particle: "", verb: "読んでいます" })
@@ -160,6 +171,7 @@ describe("nowStepStatementOf", () => {
               toolUseId: checkedToolUseId("tu-1"),
               name: "Read",
               input: {},
+              cwd: "/架空/作業",
               startedAt: START,
               running: false,
             },
@@ -196,6 +208,7 @@ describe("nowStepStatementOf", () => {
               toolUseId: checkedToolUseId("tu-1"),
               name: "Bash",
               input: { command: "架空" },
+              cwd: "/架空/作業",
               startedAt: START,
               running: true,
             },
@@ -209,6 +222,29 @@ describe("nowStepStatementOf", () => {
       verb: "",
       elapsed: "5秒",
     })
+  })
+
+  it("背景の手順の対象のファイルパスは、その手順の作業ディレクトリからの相対パスで言う", () => {
+    const statement = doing(
+      nowStepStatementOf(
+        sourceOf({
+          backgroundTasks: [WORKFLOW],
+          workflowSteps: [
+            {
+              taskId: WORKFLOW.taskId,
+              agentId: "agent-1",
+              toolUseId: checkedToolUseId("tu-1"),
+              name: "Edit",
+              input: { file_path: "/架空/レーン/src/a.ts" },
+              cwd: "/架空/レーン",
+              startedAt: START,
+              running: true,
+            },
+          ],
+        }),
+      ),
+    )
+    expect(statement).toMatchObject({ toolKind: "write", target: "src/a.ts" })
   })
 
   it("手順を持たないバックグラウンドタスクは説明を対象にする", () => {

@@ -208,6 +208,7 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
   const characterName = useSession((session) => session.state.character?.name)
   const turn = useSession((session) => session.state.turn)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
+  const cwd = useSession((session) => session.state.cwd)
   const screen = useScreen()
   const { activeTurnId, newestTurnId, selectTurn } = useTurnSelection()
   const requestInquiryJump = useInquiryJump((state) => state.requestJump)
@@ -260,7 +261,7 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
   // 答え待ち・作業中・止まっているは、雑談中でもそのまま意味を持つ語なので変えない。
   const chatIdle = state === "idle" && chatMode
 
-  const runningStep = toRunningStepView(turnStepList, state)
+  const runningStep = toRunningStepView(turnStepList, state, cwd)
 
   return {
     state,
@@ -293,7 +294,12 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
             }),
           }
         : toPlanView(turnStepList, turnInProgress),
-    stepList: toStepListView(turnStepList, { turnInProgress, expanded, onToggleExpanded }),
+    stepList: toStepListView(turnStepList, {
+      turnInProgress,
+      expanded,
+      onToggleExpanded,
+      ...(cwd === undefined ? {} : { cwd }),
+    }),
     open,
     onToggle,
     onClose: close,
@@ -305,6 +311,7 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
 function toRunningStepView(
   turnStepList: TurnStepList,
   state: CurrentWorkState,
+  cwd?: string,
 ): CurrentWorkRunningStep {
   const latestRunning =
     turnStepList.kind === "turn" ? turnStepList.steps.findLast(isRunningStep) : undefined
@@ -316,7 +323,7 @@ function toRunningStepView(
   const fullText = truncateForDisplay(toolInputText(latestRunning.name, latestRunning.input))
 
   return state === "pending" || state === "running"
-    ? { kind: "shown", toolName, fullText, summaryLabel: currentWorkStepLabel(latestRunning) }
+    ? { kind: "shown", toolName, fullText, summaryLabel: currentWorkStepLabel(latestRunning, cwd) }
     : { kind: "silent", toolName, fullText }
 }
 
@@ -450,6 +457,7 @@ function toStepListView(
     readonly turnInProgress: boolean
     readonly expanded: boolean
     readonly onToggleExpanded: () => void
+    readonly cwd?: string
   },
 ): CurrentWorkStepList {
   if (turnStepList.kind === "no-request") {
@@ -460,13 +468,13 @@ function toStepListView(
   }
 
   const { steps } = turnStepList
-  const { expanded, onToggleExpanded, turnInProgress } = options
+  const { expanded, onToggleExpanded, turnInProgress, cwd } = options
   const visibleSteps = expanded ? steps : steps.slice(-MAX_COLLAPSED_STEPS)
 
   return {
     kind: "steps",
     headingLabel: turnInProgress ? "この依頼での手順" : "前の依頼での手順",
-    groups: currentWorkStepGroups(visibleSteps),
+    groups: currentWorkStepGroups(visibleSteps, cwd),
     expanded,
     onToggleExpanded,
     toggleAll: toToggleAllView(steps, expanded),

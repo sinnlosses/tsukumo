@@ -35,6 +35,7 @@ function stepOf(taskId: string, startedAt: number): WorkflowStep {
     toolUseId: checkedToolUseId(`tu-${taskId}-${String(startedAt)}`),
     name: "Read",
     input: { file_path: "/架空/ファイル.ts" },
+    cwd: "/架空/作業",
     startedAt,
     running: true,
   }

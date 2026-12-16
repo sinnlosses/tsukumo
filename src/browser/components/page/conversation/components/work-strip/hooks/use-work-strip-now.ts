@@ -40,6 +40,7 @@ export function useWorkStripNow(): WorkStripNow {
   const workflowProgress = useSession((session) => session.state.workflowProgress)
   const apiTrouble = useSession((session) => session.state.apiTrouble)
   const records = useSession((session) => session.state.records)
+  const cwd = useSession((session) => session.state.cwd)
   const now = useNowWhile(source.counting)
   const [seen, setSeen] = useState<Seen>(NONE)
   const [leaving, setLeaving] = useState<NowLeaving>(NONE)
@@ -58,6 +59,7 @@ export function useWorkStripNow(): WorkStripNow {
             apiTrouble,
             records,
             now,
+            ...(cwd === undefined ? {} : { cwd }),
           }),
         )
       : NONE
