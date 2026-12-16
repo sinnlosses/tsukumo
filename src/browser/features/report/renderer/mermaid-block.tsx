@@ -244,10 +244,32 @@ async function renderAndRemember(
 ): Promise<DrawnDiagram> {
   initializeFor(themeVariables, themeNode)
   const id = newDiagramId()
-  const rendered = await mermaid.render(id, resolveTokens(source, themeNode))
+  const rendered = await renderMeasuredIn(themeNode, id, resolveTokens(source, themeNode))
   const diagram = { svg: withoutExternalReferences(rendered.svg), id }
   drawn.set(source, diagram)
   return diagram
+}
+
+/**
+ * mermaid がラベルを測る仮の箱を、図を差す `pre` の中に置いて描く。
+ * ラベルの寸法は箱の大きさとして SVG に焼かれるので、差した先と同じ字の組み方（レポートの `line-break`・`text-wrap` など）で測らないと、中身が箱を超えて切れる。
+ * `pre` が描かれていない（畳みの中・隠れたビュー）と箱がすべて高さ 0 に測られるので、そのときは body の直下で測らせる。
+ */
+async function renderMeasuredIn(
+  node: HTMLElement,
+  id: string,
+  code: string,
+): Promise<{ readonly svg: string }> {
+  if (node.getClientRects().length === 0) {
+    return mermaid.render(id, code)
+  }
+  const place = node.appendChild(document.createElement("div"))
+  place.className = styles["measuring-place"] ?? ""
+  try {
+    return await mermaid.render(id, code, place)
+  } finally {
+    place.remove()
+  }
 }
 
 /** 描いたばかりの SVG を差し、段に置けたかを返す。 */

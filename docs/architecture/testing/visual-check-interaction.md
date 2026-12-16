@@ -82,6 +82,10 @@ tsukumo を空きポートで自分で起こし、配信 URL を待って撮り�
 **ノードの多い `graph`（12 ノード・囲み 3 つの LR）の幅の段と TD への差し替えは、場面 `report-graph-wide`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。`--paper-metric` で図の文字の最小 px を数える）。
 **入れ子の囲み（2 階層）と複数行の箱を持つ `graph` は場面 `report-graph-nested`、箱に件数を書いた LR の状態の流れ（戻りのエッジは点線）が横 1 行に収まるかは場面 `report-graph-states`**（どちらも `--until-step 99 --wait-for '[class*="is-final_"]'`。`--paper-metric` で図の文字の最小 px を数える）。
 **自然幅が読む面を超える `graph`（1 つの起点から 10 本に分かれる TD）の収まり方は、場面 `report-graph-scroll`**（`--until-step 99 --wait-for '[class*="is-final_"]'`。`pre.mermaid` が `data-measure="full"` と `data-figure-shrunk` を持ち、横にスクロールせず、頭の帯の右端に「拡大」の印が出て、押すと拡大が開く）。
+**`graph`・mermaid の箱のラベルが箱から切れないかは、16 字のカタカナの箱（「グローバルストレージゲートウェイ」など）を持つ TD の `graph` を置いた疑似セッション（`--session` の索引と場面を `/tmp` に作る）を、Chromium と WebKit の両方で開いて測る。**
+箱の大きさは mermaid がラベルを測ったときの字の組み方で SVG に焼かれ、差した先のレポートの `line-break: strict`・`text-wrap: pretty` の下で行数が増えると中身が箱を超える。どこで折るかはエンジンで違う（cmux の格子とタブは WebKit）。
+Chromium は `capture-view.ts --session <索引> --scene <場面> --wait-for 'pre.mermaid[data-processed]' --measure 'pre.mermaid g.node foreignObject' --measure 'pre.mermaid g.node foreignObject > div'` で、同じ番号の2つの「高さ」を比べる（中身が箱を 1px より大きく超えれば切れている）。
+WebKit は `capture-view.ts` では開けないので、`scripts/capture/lib/fake-scene-launch.ts` の `launchFakeScene` で起こした URL を Playwright の `webkit` で開き、同じ2つの高さを比べる。
 **縦に長い図の収まり方と拡大の印は場面 `report-tall-figure`**（mermaid・svg・画像。`--reveal-at 30000`。縦にスクロールせず高さの上限に収まり、字が読めない大きさまで縮んだ図にだけ印が出る。拡大は `--click 'pre.mermaid'`）、**中間レポートの箱の中の部品の枠は場面 `report-interim-nested`**（`--click summary` で畳みを開く）。
 **計画の返却を待つ間のプログレスバー（`delegatedRange` が `pending`。範囲が下線の区間1つ）は、場面 `work-strip-plan-pending`**（`--wait-for 'text=計画を書き直す'`）。
 **セリフが届いた瞬間の出方（9つの表情を2秒おきに言わせ、立ち絵の `data-motion` と吹き出しの `data-arrival` が替わる）は、場面 `speech-arrival`。** 1回の動きの最中は終わりのある動きを待つ `capture-view.ts` では撮れず、動きを減らす設定で撮る口も無いので、属性の移り変わりは実ブラウザのページに `MutationObserver` を差して時刻つきで測り、動きの形は CSS の値と見本の値を並べて照らす。止まった画（`data-arrival` が無い）は `--advance 25000` で撮る。祝う動きと祝光（場面 `report-task-finished`・`report-task-verdict`）も同じ手で、`data-motion` と `[data-manpu="stars"]` の出入りを測り、出ているあいだに画を撮って確かめる。
