@@ -2,7 +2,7 @@
 // 見出し・ワークフローの図・バックグラウンドタスクの区画・フェーズの行・どの行にも付かない手順・所要時間の帯を並べる。
 
 import clsx from "clsx"
-import type { ReactElement, ReactNode } from "react"
+import type { KeyboardEvent, ReactElement, ReactNode } from "react"
 
 import type { PhaseTimesView } from "../../../../../../shared/report/report-phase-time.ts"
 import { CurrentWorkBackground } from "../../../../../features/current-work/current-work-background.tsx"
@@ -15,8 +15,10 @@ import { PhaseTimeSummary } from "../../../../../features/report/report.tsx"
 import { Badge } from "../../../../ui/badge/badge.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Collapsible } from "../../../../ui/collapsible/collapsible.tsx"
+import { KeyHint } from "../../../../ui/key-hint/key-hint.tsx"
 import { Step, Stepper } from "../../../../ui/stepper/stepper.tsx"
 import type { StepsLanding } from "../../stores/work-strip-step-list.ts"
+import { type StepsKey, stepsKeyHintOf, stepsKeyMoveOf } from "./domain/steps-key-move.ts"
 import type { StepsPlanItem } from "./domain/steps-plan-card.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import { useStepsLanding } from "./hooks/use-steps-landing.ts"
@@ -69,7 +71,11 @@ export function StepsList(props: {
       id={props.id}
       role="region"
       aria-label="依頼の手順"
+      tabIndex={-1}
       className={styles["work-strip-steps"]}
+      onKeyDown={(event) => {
+        applyStepsKey(event, steps)
+      }}
     >
       <p className={styles["work-strip-steps-head"]}>
         <span>依頼の手順</span>
@@ -92,8 +98,46 @@ export function StepsList(props: {
       {steps.rest.map((group) => (
         <CurrentWorkStepGroup key={group.key} group={group} runningMark="still" />
       ))}
+      <p className={styles["work-strip-steps-keys"]}>
+        <KeyHint keys={stepsKeyHintOf(steps.diagrams)} />
+      </p>
     </div>
   )
+}
+
+const STEPS_KEYS: Readonly<Record<string, StepsKey>> = {
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+}
+
+/** 面の根で受けた矢印キーを、開くレーン・手元の持ち主の移動へ写す。受けないキーは何もしない。 */
+function applyStepsKey(event: KeyboardEvent<HTMLDivElement>, steps: WorkStripSteps): void {
+  const key = STEPS_KEYS[event.key]
+  if (
+    key === undefined ||
+    event.nativeEvent.isComposing ||
+    event.shiftKey ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey
+  ) {
+    return
+  }
+  const move = stepsKeyMoveOf(steps.diagrams, key)
+  if (move.kind === "ignored") {
+    return
+  }
+  event.preventDefault()
+  if (move.kind === "lane") {
+    steps.onPickLane(move.taskId)
+  } else if (move.kind === "agent") {
+    steps.onAgentPress(move.run, move.index)
+  } else if (move.kind === "main") {
+    steps.onMainPress(move.run, move.first)
+  }
+  event.currentTarget.focus({ preventScroll: true })
 }
 
 function runsOf(card: readonly StepsPlanItem[]): readonly PlanRun[] {

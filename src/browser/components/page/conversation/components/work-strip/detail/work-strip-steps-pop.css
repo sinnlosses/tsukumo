@@ -1,5 +1,5 @@
 /* 「手順」を押すと出る依頼全体の詳細の中身。器は `ui/` の `Popover` で、位置と幅は帯を測って決める（`useWorkStripStepsPop`）。
-   高さはビューポートに収めて超えたら中身の中で転がし、頭はその中で貼り付く。 */
+   高さはビューポートに収めて超えたら中身の中で転がし、頭と下端の案内の行はその中で貼り付く。 */
 .work-strip-steps {
   box-sizing: border-box;
   display: flex;
@@ -9,12 +9,27 @@
   /* 上の余白は貼り付く頭が持つ。転がす器に上の余白があると、貼り付きはその内側で止まり、
      器の端と頭の間を中身が通って見える。 */
   padding: var(--inset-control);
-  padding-block: 0 var(--stack-block);
+  padding-block: 0;
   overflow-y: auto;
   color: var(--ink-soft);
   font-size: var(--font-secondary);
   font-weight: 400;
   line-height: 1.5;
+}
+/* 根はキーを受けるだけで押せる部品ではないので、輪を出さない。 */
+.work-strip-steps:focus {
+  outline: none;
+}
+/* 下端の案内の行。下の余白は器でなくこの行が持つ（器に下の余白があると、貼り付きがその内側で止まる）。 */
+.work-strip-steps-keys {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--stack-tight) var(--inline-control) var(--stack-block);
+  background: var(--surface);
+  color: var(--ink-quiet);
+  font-size: var(--font-label);
 }
 .work-strip-toggle-mark {
   display: inline-grid;

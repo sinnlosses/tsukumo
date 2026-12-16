@@ -218,7 +218,7 @@ test.describe("進み具合のプログレスバー", () => {
     )
   })
 
-  test("レーンが2つの依頼は、手順の新しいレーンを追い、止まったレーンをトリガーの四角の印と「手順」の畳みで知らせ、一覧で選んだレーンに替わる", async ({
+  test("レーンが2つの依頼は、手順の新しいレーンを追い、止まったレーンをトリガーの四角の印と「手順」の畳みで知らせ、一覧と ↑↓ で選んだレーンに替わる", async ({
     run,
   }) => {
     const room = await run.open({
@@ -255,6 +255,11 @@ test.describe("進み具合のプログレスバー", () => {
     await expect(openLane).toBeVisible()
     await expect(foldedLane).toBeVisible()
     expect((await boxOf(openLane)).bottom).toBeLessThanOrEqual((await boxOf(foldedLane)).top)
+    await room.page.keyboard.press("ArrowDown")
+    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-b、/u)
+    await expect(list.getByRole("region", { name: "T-b の図" })).toBeVisible()
+    await room.page.keyboard.press("ArrowUp")
+    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-a、/u)
     await toggle.click()
 
     await trigger.click()

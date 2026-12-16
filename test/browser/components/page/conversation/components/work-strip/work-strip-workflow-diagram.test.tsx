@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it } from "vitest"
 
 import { WorkStrip } from "../../../../../../../src/browser/components/page/conversation/components/work-strip/work-strip.tsx"
@@ -85,6 +85,14 @@ describe("WorkStrip のワークフローの1段の図", () => {
     expect(stages).toHaveLength(document.querySelectorAll("[data-segment-key]").length)
     expect(screen.getByRole("button", { name: "架空の実装役、4秒" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "架空のレビュー 1、作業中" })).toBeTruthy()
+  })
+
+  it("レーンの無い依頼の面の下端の行は「エージェント」「閉じる」を持ち、「開くレーン」を持たない", () => {
+    const list = openSteps([tasksChanged, progressOf([IMPLEMENTER, reviewer(1)])])
+
+    const keys = within(list).getByText(/閉じる/).parentElement
+    expect(keys?.textContent).toContain("エージェント")
+    expect(keys?.textContent).not.toContain("開くレーン")
   })
 
   it("矢印・始まりの点・目盛り・着手の箱・「これから」の箱・状態ごとの件数の札を持たない", () => {
