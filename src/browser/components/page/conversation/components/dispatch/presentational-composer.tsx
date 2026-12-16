@@ -243,6 +243,8 @@ export function PresentationalComposer({
             surfaceRef={surfaceRef}
             onPickFiles={onPickFiles}
             onInsertTrigger={onInsertTrigger}
+            attachmentsFull={attachmentsFull}
+            attachFullLabel={ATTACHMENTS_FULL_LABEL}
           >
             {input}
           </PhoneComposerBox>

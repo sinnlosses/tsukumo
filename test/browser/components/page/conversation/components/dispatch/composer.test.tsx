@@ -1,5 +1,5 @@
 import { EditorView } from "@codemirror/view"
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { saveSessionDraft } from "../../../../../../../src/browser/components/page/conversation/domain/composer-draft-storage.ts"
@@ -197,6 +197,29 @@ describe("Composer", () => {
 
     expect(screen.queryByRole("button", { name: "@ ファイル" })).toBeNull()
     expect(textArea().value).toBe("")
+  })
+
+  it("狭い画面で添付が上限まで埋まると、＋ の面の「ファイルを添える」は押せず、字が上限の字になり、フォーカスは「/ コマンド」に行く", async () => {
+    stubPhoneWidth()
+    renderComposer()
+    const fileInput = typedElement(
+      document.querySelector('input[type="file"]'),
+      HTMLInputElement,
+      "画像を選ぶ入力",
+    )
+    fireEvent.change(fileInput, {
+      target: {
+        files: [new File(["架空のメモ"], "a.md"), new File(["架空のメモ"], "b.md")],
+      },
+    })
+    await screen.findByText("b.md")
+
+    fireEvent.click(screen.getByRole("button", { name: "添える" }))
+
+    const sheet = screen.getByRole("group", { name: "添える" })
+    const attach = within(sheet).getByRole("button", { name: "添付は2件まで（外すと添えられる）" })
+    expect(attach.hasAttribute("disabled")).toBe(true)
+    expect(screen.getByRole("button", { name: "/ コマンド" })).toBe(document.activeElement)
   })
 
   it("「ファイルを補完する」は語の途中なら空白を挟んで `@` を打ち、ファイルの候補が開く", async () => {

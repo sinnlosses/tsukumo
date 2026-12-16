@@ -242,8 +242,6 @@ function RestoredThumbnailItem(
   return <ThumbnailItem src={thumbnail.src} onZoom={props.onZoom} />
 }
 
-const REMOVE_DOCUMENT_LABEL = "この文書を外す"
-
 type PendingDocumentItemsProps = {
   readonly documents: readonly PromptDocument[]
   readonly onRemove: (index: number) => void
@@ -262,7 +260,7 @@ function PendingDocumentItems(props: PendingDocumentItemsProps): ReactElement {
               size="secondary"
               pressed="none"
               disabled={false}
-              ariaLabel={REMOVE_DOCUMENT_LABEL}
+              ariaLabel={`${document.name} を外す`}
               disclosure={{ kind: "none" }}
               className={styles["prompt-image-remove"]}
               onClick={() => {
@@ -284,7 +282,7 @@ function documentKeyText(document: { readonly format: string; readonly name: str
 
 function PromptDocumentCard(props: { readonly document: RecordedPromptDocument }): ReactElement {
   return (
-    <div className={styles["prompt-document-card"]}>
+    <div className={styles["prompt-document-card"]} title={props.document.name}>
       <FileText
         size={20}
         strokeWidth={1.8}

@@ -97,9 +97,16 @@ describe("PromptAttachmentChips", () => {
       (index) => removed.push(index),
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "この文書を外す" }))
+    fireEvent.click(screen.getByRole("button", { name: "架空のメモ.md を外す" }))
 
     expect(removed).toEqual([0])
+  })
+
+  it("文書の札はファイル名の全体を title に持ち、名前が省略されても全体を見られる", () => {
+    renderChips([], () => {}, [DOCUMENT_A])
+
+    const card = document.querySelector('[class*="prompt-document-card"]')
+    expect(card?.getAttribute("title")).toBe("架空のメモ.md")
   })
 
   it("送ったあとの文書の札は押せる要素を持たない", () => {

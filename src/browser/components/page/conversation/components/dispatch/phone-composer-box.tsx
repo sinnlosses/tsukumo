@@ -15,6 +15,8 @@ type PhoneAttachProps = {
   readonly surfaceRef: RefObject<ComposerSurface | null>
   readonly onPickFiles: () => void
   readonly onInsertTrigger: (trigger: CompletionTrigger) => void
+  readonly attachmentsFull: boolean
+  readonly attachFullLabel: string
 }
 
 /** 欄を箱にし、下の1行の左に ＋ とモデル・effort・許可モードの札、右端に送る（止める）を置く。 */
@@ -22,6 +24,8 @@ export function PhoneComposerBox({
   surfaceRef,
   onPickFiles,
   onInsertTrigger,
+  attachmentsFull,
+  attachFullLabel,
   children,
 }: PhoneAttachProps & { readonly children: ReactNode }): ReactElement {
   return (
@@ -32,6 +36,8 @@ export function PhoneComposerBox({
           surfaceRef={surfaceRef}
           onPickFiles={onPickFiles}
           onInsertTrigger={onInsertTrigger}
+          attachmentsFull={attachmentsFull}
+          attachFullLabel={attachFullLabel}
         />
         <RunSettingGroup />
         <PhoneTurnAction />
@@ -40,8 +46,14 @@ export function PhoneComposerBox({
   )
 }
 
-/** 入力欄の左の ＋ と、押すと欄の上に開く3行の面。 */
-function PhoneAttach({ surfaceRef, onPickFiles, onInsertTrigger }: PhoneAttachProps): ReactElement {
+/** 入力欄の左の ＋ と、押すと欄の上に開く3行の面。上限のときは「ファイルを添える」を押せなくし、フォーカスは押せる最初の行へ置く。 */
+function PhoneAttach({
+  surfaceRef,
+  onPickFiles,
+  onInsertTrigger,
+  attachmentsFull,
+  attachFullLabel,
+}: PhoneAttachProps): ReactElement {
   const [open, setOpen] = useState(false)
   const attachRef = useRef<HTMLButtonElement>(null)
   const dismiss = () => {
@@ -94,10 +106,19 @@ function PhoneAttach({ surfaceRef, onPickFiles, onInsertTrigger }: PhoneAttachPr
               shadow="none"
               className={styles["phone-attach-sheet-face"]}
             >
-              <button type="button" autoFocus onClick={choose(onPickFiles)}>
-                ファイルを添える
+              <button
+                type="button"
+                disabled={attachmentsFull}
+                autoFocus={!attachmentsFull}
+                onClick={choose(onPickFiles)}
+              >
+                {attachmentsFull ? attachFullLabel : "ファイルを添える"}
               </button>
-              <button type="button" onClick={choose(() => onInsertTrigger("/"))}>
+              <button
+                type="button"
+                autoFocus={attachmentsFull}
+                onClick={choose(() => onInsertTrigger("/"))}
+              >
                 / コマンド
               </button>
               <button type="button" onClick={choose(() => onInsertTrigger("@"))}>

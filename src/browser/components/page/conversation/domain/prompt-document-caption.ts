@@ -15,8 +15,9 @@ function formatBytes(bytes: number): string {
   if (bytes < KIB) {
     return `${String(bytes)} B`
   }
-  if (bytes < MIB) {
-    return `${String(Math.max(1, Math.round(bytes / KIB)))} KB`
+  const kib = Math.round(bytes / KIB)
+  if (kib < KIB) {
+    return `${String(kib)} KB`
   }
   return `${(bytes / MIB).toFixed(1)} MB`
 }
