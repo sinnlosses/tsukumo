@@ -510,4 +510,10 @@
   & .table-scroll th {
     overflow-wrap: normal;
   }
+  /* セルの中のリンクと inline code だけ `anywhere`（長い URL・パスが列の最小幅を決めて1列目を潰すのを防ぐ）。
+   普通の英単語を含むセル全体は Astryx の `break-word` のままにして、語の途中で割らない。 */
+  & .table-scroll td a,
+  & .table-scroll td code {
+    overflow-wrap: anywhere;
+  }
 }
