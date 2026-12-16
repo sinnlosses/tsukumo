@@ -43,12 +43,12 @@ const ITEMS = [
   },
 ] as const satisfies readonly DecisionItem[]
 
-function drawn(captionOrdinal?: number) {
+function drawn(captionOrdinal?: number, items: readonly DecisionItem[] = ITEMS) {
   const part: DecisionsPart = {
     id: "dc",
     component: "Decisions",
     title: "架空の3つの論点",
-    items: ITEMS.map((item) => ({ ...item, rejected: [...item.rejected] })),
+    items: items.map((item) => ({ ...item, rejected: [...item.rejected] })),
     fold: "",
     aside: "",
   }
@@ -103,6 +103,18 @@ describe("Decisions の部品", () => {
       undefined,
       undefined,
     ])
+  })
+
+  it("理由を省いた行だけに、決定の後ろへ「理由の記録なし」が出る", () => {
+    const { rows } = drawn(undefined, [{ ...ITEMS[0], reason: "" }, ITEMS[1]])
+
+    const unrecorded = rows.map((row) => within(row).queryByText("理由の記録なし"))
+    expect(unrecorded.map((label) => label !== null)).toEqual([true, false])
+    const decision = within(rows[0] ?? document.body).getByText("架空の決定1")
+    expect(
+      decision.compareDocumentPosition(unrecorded[0] ?? decision) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
   it("題と図の番号が一覧の下に付く", () => {

@@ -379,7 +379,10 @@ export const decisionsBlockSchema = z
         z.object({
           topic: nonEmpty(z.string().trim()),
           decision: nonEmpty(z.string().trim()),
-          reason: nonEmpty(z.string().trim()),
+          reason: partCardNote(
+            omittable(z.string().trim(), ""),
+            "決定の理由。材料に無ければ省く（理由の位置に「理由の記録なし」と描く）。不採用の案の理由を言い換えて入れない",
+          ),
           by: partCardNote(
             z.enum(DECISION_DECIDERS),
             "user は利用者が決めた・delegated は利用者に任されて書き手が決めた・writer は書き手が聞かずに決めた",

@@ -298,6 +298,19 @@ describe("reportUsageEntryOf", () => {
       fold: "",
       aside: "",
     })
+    const decisions = (reasons: readonly string[]): LeafComponent => ({
+      kind: "decisions",
+      title: "架空の決定の一覧",
+      items: reasons.map((reason, index) => ({
+        topic: `架空の論点${String(index + 1)}`,
+        decision: "架空の決定",
+        reason,
+        by: "user",
+        rejected: [],
+      })),
+      fold: "",
+      aside: "",
+    })
 
     it.each([
       ["compareRegion（前の側）", compareFigure(framed, plain), ["compareRegion"]],
@@ -335,6 +348,8 @@ describe("reportUsageEntryOf", () => {
         ["haltPointSteps"],
       ],
       ["haltPoint（steps なし）", haltPoint([]), []],
+      ["decisionsReasonOmitted", decisions(["架空の理由", ""]), ["decisionsReasonOmitted"]],
+      ["decisions（全部の項目に理由）", decisions(["架空の理由", "架空の理由"]), []],
       ["timelineTone", timeline("ng"), ["timelineTone"]],
       ["timeline（tone なし）", timeline("none"), []],
     ] as const)("%s の欄", (_, block, expected) => {

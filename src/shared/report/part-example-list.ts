@@ -160,7 +160,7 @@ const LEAF_BLOCK_EXAMPLES = {
   },
   decisions: {
     kind: "decisions",
-    title: "架空の取り込みの2つの論点",
+    title: "架空の取り込みの3つの論点",
     items: [
       {
         topic: "上限の値",
@@ -174,6 +174,12 @@ const LEAF_BLOCK_EXAMPLES = {
         decision: "一覧の頭に1行で出す",
         reason: "作業を止めずに件数だけを伝えられる",
         by: "delegated",
+      },
+      {
+        topic: "取り込みの時刻",
+        decision: "夜間のまま",
+        by: "user",
+        rejected: [{ name: "昼の毎時", reason: "架空の共有の枠を圧迫する" }],
       },
     ],
   },

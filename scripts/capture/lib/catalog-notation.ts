@@ -192,7 +192,7 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
   {
     name: "a2ui-decisions",
     scene: "a2ui-decisions",
-    label: "決定の一覧を主役の欄に置いた決定の記録（4 つの論点・決定者の 3 値）",
+    label: "決定の一覧を主役の欄に置いた決定の記録（5 つの論点・決定者の 3 値・理由を省いた 1 件）",
     homeSetup: { kind: "default" },
     workspaceSetup: { kind: "repository" },
     prepare: [],

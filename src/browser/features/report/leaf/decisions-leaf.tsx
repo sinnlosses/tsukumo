@@ -25,6 +25,8 @@ const DECIDER_BADGES = {
   { label: string; tone: "accent" | "neutral" | "warn" }
 >
 
+const UNRECORDED_REASON = "理由の記録なし"
+
 export function DecisionsLeaf(props: {
   readonly part: A2uiReportPart<"Decisions">
   readonly value: LeafValue
@@ -64,9 +66,16 @@ function DecisionRow(props: {
           <Text element="p" size="inherit" tone="ink" weight="bold" className="">
             <InlineCodeText text={item.decision} />
           </Text>
-          <Text element="p" size="inherit" tone="inherit" weight="inherit" className="">
-            <InlineCodeText text={item.reason} />
-          </Text>
+          {item.reason !== "" && (
+            <Text element="p" size="inherit" tone="inherit" weight="inherit" className="">
+              <InlineCodeText text={item.reason} />
+            </Text>
+          )}
+          {item.reason === "" && (
+            <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
+              {UNRECORDED_REASON}
+            </Text>
+          )}
           {item.rejected.length > 0 && (
             <div className={styles["decisions-rejected"]}>
               <Text element="span" size="label" tone="ink-quiet" weight="semibold" className="">

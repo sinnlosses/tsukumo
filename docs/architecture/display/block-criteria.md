@@ -66,6 +66,7 @@
 - 版35: 部品の欄に `timelineTone`（`Timeline` の行に `tone` を書いた）を足す
 - 版36: 部品の欄に `samplesBetter`（`Samples` に `better` を書いた）を足す
 - 版37: 部品の欄に `haltPointSteps`（`HaltPoint` に `steps` を書いた）を足す
+- 版38: 部品の欄に `decisionsReasonOmitted`（`Decisions` の項目に `reason` を省いたものがある）を足す
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
   `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
@@ -125,9 +126,11 @@
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-option-compare`（主役の欄・画像つきの 3 案・推奨）と `a2ui-option-compare-decided`（セクション・画像なしの 4 案・採否）で撮る
 - `Decisions`: 論点ごとの決定・理由・不採用の案・決定者を 1 件 1 行に積む。論点が複数あると `Options` が論点の数だけ要り、決定者の欄も無いため部品に上げた
-  （梯子の 4。ADR 0112 論点 6）。欄と必須の材料は `section-and-block.md` の `Decisions` の項。
+  （梯子の 4。ADR 0112 論点 6）。
+  理由 `reason` を省ける欄にしたのは、見比べで書き手が材料に無い採用の理由を不採用の案の理由から作ったため（梯子の 3。ADR 0133）。
+  欄と必須の材料は `section-and-block.md` の `Decisions` の項、描く側が決めることは `block-field.md` の `decisions` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
-  見え方は疑似セッションの場面 `a2ui-decisions`（主役の欄・4 つの論点・決定者の 3 値）で撮る
+  見え方は疑似セッションの場面 `a2ui-decisions`（主役の欄・5 つの論点・決定者の 3 値・理由を省いた 1 件）で撮る
 - `Shots`: 撮って確かめた場面を 2〜8 件、場面の名前・撮った幅・結果つきで並べる。`Picture` を `Grid` に並べる形では場面の名前・幅・結果が説明の文に埋もれ、
   確かめた場面の数と結果を一覧で読めないため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の材料・置く場所の決まりは `section-and-block.md` の `Shots` の項。
   `Section.children` と `Report.figure` の両方に置ける。画像の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。

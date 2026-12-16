@@ -169,6 +169,7 @@ const IMAGE_FILE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".gif
  * - samplesSecondTarget: `samples` の `target` が2本
  * - samplesBetter: `samples` に `better` を書いた
  * - haltPointSteps: `haltPoint` に `steps` を書いた
+ * - decisionsReasonOmitted: `decisions` の項目に `reason` を省いたものがある
  * - timelineTone: `timeline` の行に `tone` を書いた部品
  */
 export const LEAF_COMPONENT_FIELDS = [
@@ -190,6 +191,7 @@ export const LEAF_COMPONENT_FIELDS = [
   "samplesSecondTarget",
   "samplesBetter",
   "haltPointSteps",
+  "decisionsReasonOmitted",
   "timelineTone",
 ] as const satisfies readonly string[]
 
@@ -457,6 +459,8 @@ function hasField(leaf: ReportOutlineLeaf, field: LeafComponentField): boolean {
       return leaf.component === "Samples" && leaf.better !== ""
     case "haltPointSteps":
       return leaf.component === "HaltPoint" && leaf.steps.length > 0
+    case "decisionsReasonOmitted":
+      return leaf.component === "Decisions" && leaf.items.some((item) => item.reason === "")
     case "timelineTone":
       return leaf.component === "Timeline" && leaf.rows.some((row) => row.tone !== "none")
   }

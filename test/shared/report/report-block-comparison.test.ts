@@ -147,8 +147,33 @@ describe("Decisions の入力の検査", () => {
     ])
   })
 
-  it.each(["topic", "decision", "reason", "by"] as const)("%s が欠けた件は落ちる", (field) => {
+  it.each(["topic", "decision", "by"] as const)("%s が欠けた件は落ちる", (field) => {
     expect(parsedDecisions(decisions([omit(decisionItem, [field])])).success).toBe(false)
+  })
+
+  it.each(["user", "delegated", "writer"] as const)(
+    "決定者が %s でも理由を省いた件は通り、理由を空の文字列として読む",
+    (by) => {
+      const result = parsedDecisions(decisions([{ ...omit(decisionItem, ["reason"]), by }]))
+
+      expect(result.data?.items.map((item) => item.reason)).toEqual([""])
+    },
+  )
+
+  it.each(["", "   "])("理由が「%s」の件は通り、省いた件と同じ空の文字列として読む", (reason) => {
+    const result = parsedDecisions(decisions([{ ...decisionItem, reason }]))
+
+    expect(result.data?.items.map((item) => item.reason)).toEqual([""])
+  })
+
+  it("不採用の案の理由が欠けた件は、その欄を指して落ちる", () => {
+    const result = parsedDecisions(
+      decisions([{ ...decisionItem, rejected: [{ name: "架空の案" }] }]),
+    )
+
+    expect(result.error?.issues.map((issue) => issue.path)).toEqual([
+      ["items", 0, "rejected", 0, "reason"],
+    ])
   })
 
   it.each([
