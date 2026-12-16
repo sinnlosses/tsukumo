@@ -117,6 +117,16 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
+  /* 横に並べた部品（`Row`・`Grid` のセル）では、注記の並びを題の行の下へ回す。
+   注記の有無で画像の下端と題の行が段違いにならず、隣のセルの題とそろう。 */
+  & .report-block-row-cell .report-captioned > .report-image-notes {
+    display: contents;
+  }
+  & .report-block-row-cell .report-captioned > .report-image-notes > .report-image-note-list {
+    order: 1;
+    align-self: stretch;
+    padding-top: var(--stack-block);
+  }
   & .report-image-note-list {
     display: grid;
     row-gap: var(--space-sm);
@@ -181,7 +191,7 @@
     box-sizing: border-box;
     display: block;
     width: 100%;
-    height: 168px;
+    min-height: 168px;
     border: 1px solid var(--rule);
     border-radius: var(--radius-xl);
     background: repeating-linear-gradient(
@@ -195,7 +205,12 @@
     background: color-mix(in srgb, var(--ground), var(--ink) 4%);
   }
   & .report-image-missing-body {
-    height: 100%;
+    box-sizing: border-box;
+    min-height: 166px;
+    padding: var(--inset-card);
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     align-items: center;
