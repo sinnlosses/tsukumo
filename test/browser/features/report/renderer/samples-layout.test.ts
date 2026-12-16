@@ -1,6 +1,7 @@
 import { sortBy } from "remeda"
 import { describe, expect, it } from "vitest"
 
+import { textWidth } from "../../../../../src/browser/features/report/domain/graph-fold-text.ts"
 import {
   type SamplesLayout,
   type SamplesLineKind,
@@ -16,6 +17,10 @@ type Line = SamplesPart["target"][number]
 /** 幅 390 の画で図が取る幅（px）と、点の直径（px）。 */
 const NARROW_WIDTH = 346
 const DOT_DIAMETER = 10
+
+/** 札の字の大きさ（px）と、札の字を線から離す量（px）。 */
+const FONT_SIZE = 13
+const LABEL_OFFSET = 6
 
 /** 線の名前の字の高さ（px）。 */
 const LABEL_HEIGHT = 13
@@ -66,7 +71,7 @@ function orderLayout(
 }
 
 function tickValues(layout: ReturnType<typeof valueLayout>): readonly number[] {
-  return layout.ticks.map((tick) => Number(tick.text))
+  return layout.ticks.map((tick) => Number(tick.text.replaceAll(",", "")))
 }
 
 function lineOf<L extends { readonly kind: SamplesLineKind }>(
@@ -211,9 +216,9 @@ describe("samplesLayoutOf の値の軸", () => {
     expect(lower.at).toBeGreaterThan(upper.at)
   })
 
-  it("右の線が右端の帯にあれば、右の線を上の段に置き、どちらも左へ字を伸ばす", () => {
+  it("右の線が右端の帯にあれば、右の線を上の段に置いて左へ字を伸ばし、下の段も左へ収まれば左へ伸ばす", () => {
     const { upper, lower } = expectSeparatedRows(
-      valueLayout([2, 2.2, 2.4], [{ value: 3, label: "上限" }]).lines,
+      valueLayout([2, 2.8, 2.9], [{ value: 3, label: "上限" }]).lines,
     )
 
     expect([upper.kind, upper.anchor]).toEqual(["target", "end"])
@@ -246,10 +251,10 @@ describe("samplesLayoutOf の値の軸", () => {
     }
   })
 
-  it("右端の帯に線があれば、3 本でも下の段は左端の線を左へ伸ばす", () => {
+  it("右端の帯に線があれば、3 本でも下の段は左端の線を左へ収まるかぎり左へ伸ばす", () => {
     const lines = sortBy(
       valueLayout(
-        [2, 2.2, 2.4],
+        [2, 2.8, 2.9],
         [
           { value: 3, label: "上限" },
           { value: 2.6, label: "前回" },
@@ -260,9 +265,35 @@ describe("samplesLayoutOf の値の軸", () => {
 
     expect(lines.map((line) => [line.kind, line.anchor])).toEqual([
       ["target", "end"],
-      ["secondTarget", "end"],
       ["median", "end"],
+      ["secondTarget", "end"],
     ])
+  })
+
+  it("値 3〜9・目標 8.5 の目標の札は、NARROW_FRAME で右端を越えない向きになる", () => {
+    const layout = valueLayout([3, 4, 5, 6, 7, 8, 9], [{ value: 8.5, label: "架空の目標" }], "down")
+
+    for (const line of layout.lines) {
+      const width = textWidth(
+        line.offText === "" ? line.text : `${line.text}・${line.offText}`,
+        FONT_SIZE,
+      )
+      const right = line.at * NARROW_WIDTH + (line.anchor === "start" ? LABEL_OFFSET + width : 0)
+      const left = line.at * NARROW_WIDTH - (line.anchor === "end" ? LABEL_OFFSET + width : 0)
+      expect(right).toBeLessThanOrEqual(NARROW_WIDTH)
+      expect(left).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it("-1000 を含む目盛りの端の字は器の内側に揃える", () => {
+    const layout = valueLayout([-1000, -400, 600, 1000])
+    const first = layout.ticks.at(0)
+    const last = layout.ticks.at(-1)
+
+    expect(first?.text).toBe("-1,000")
+    expect(first?.anchor).toBe("start")
+    expect(last?.anchor).toBe("end")
+    expect(layout.ticks.slice(1, -1).every((tick) => tick.anchor === "middle")).toBe(true)
   })
 
   it("読み上げの文は点の数・中央値・目標を言う", () => {
@@ -405,6 +436,69 @@ describe("samplesLayoutOf の外れた点", () => {
 
     expect(first?.y).toBeLessThan(pointOf(layout, 20).cy)
     expect(second?.y).toBeGreaterThan(pointOf(layout, 21).cy)
+  })
+})
+
+describe("samplesLayoutOf の外れた点の値の字の重なり", () => {
+  it("60 件の測った順の軸で、外れた点の値の字どうしが横に重ならない", () => {
+    const values = Array.from({ length: 60 }, (_, index) => {
+      const crowded = [127, 125, 117, 116, 126, 118]
+      const edge = [120, 130, 112]
+      return index >= 30 && index < 36
+        ? (crowded[index - 30] ?? 100)
+        : index >= 51 && index < 54
+          ? (edge[index - 51] ?? 100)
+          : index === 5
+            ? 60
+            : 100
+    })
+    const layout = orderLayout(values, [{ value: 110, label: "目標" }], "down")
+    const plotWidth = NARROW_WIDTH - layout.tickColumnWidth - layout.labelColumnWidth
+    const boxes = layout.offLabels.map((label) => ({
+      y: label.y,
+      x: label.at * plotWidth,
+      width: textWidth(label.text, FONT_SIZE),
+    }))
+
+    expect(boxes.length).toBeGreaterThan(0)
+    for (const [index, a] of boxes.entries()) {
+      for (const b of boxes.slice(index + 1)) {
+        const separated =
+          Math.abs(a.x - b.x) >= (a.width + b.width) / 2 || Math.abs(a.y - b.y) >= LABEL_HEIGHT
+        expect(separated).toBe(true)
+      }
+    }
+  })
+
+  it("1500000000 を 1,500,000,000 と書く", () => {
+    const layout = valueLayout([1_500_000_000, 1_000_000_000, 2_000_000_000])
+
+    expect(layout.ticks.map((tick) => tick.text)).toContain("1,200,000,000")
+    expect(lineOf(layout, "median").text).toBe("中央値 1,500,000,000 秒")
+  })
+
+  it("10 桁の値の目盛りは、字が横に重なる目盛りの字を描かない", () => {
+    const layout = valueLayout([1_000_000_000, 2_000_000_000, 1_500_000_000])
+    const shown = layout.ticks.filter((tick) => tick.labeled)
+
+    expect(shown.length).toBeLessThan(layout.ticks.length)
+    expect(layout.ticks.at(0)?.labeled).toBe(true)
+    expect(layout.ticks.at(-1)?.labeled).toBe(true)
+    const boxes = shown.map((tick) => {
+      const width = textWidth(tick.text, FONT_SIZE)
+      const x = tick.at * NARROW_WIDTH
+      const left = tick.anchor === "start" ? x : tick.anchor === "end" ? x - width : x - width / 2
+      return [left, left + width] as const
+    })
+    for (const [index, [, right]] of boxes.entries()) {
+      expect(boxes[index + 1]?.[0] ?? Infinity).toBeGreaterThan(right)
+    }
+  })
+
+  it("区切り無しで数を書いた名前も、区切り付きの値の字として照らす", () => {
+    const layout = valueLayout([1000, 1500, 2000], [{ value: 1500, label: "目標 1500" }])
+
+    expect(lineOf(layout, "target").text).toBe("目標 1500")
   })
 })
 

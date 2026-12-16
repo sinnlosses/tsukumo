@@ -8,7 +8,7 @@ import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-
 import { quantileOf } from "../../../../shared/report/plot-quantile.ts"
 import { niceStep, roundedTick } from "../domain/chart-config.ts"
 import { textWidth } from "../domain/graph-fold-text.ts"
-import { anchorOf, type GaugeAxis, positionOf } from "./gauge-layout.ts"
+import { type GaugeAxis, positionOf } from "./gauge-layout.ts"
 
 type SamplesPart = Extract<A2uiReportComponent, { readonly component: "Samples" }>
 
@@ -46,6 +46,9 @@ const BOTTOM_GAP = 6
 /** 字の幅の見積もりに使う字の大きさ（px）。図の字は包みの Text の段を継ぐ。 */
 const FONT_SIZE = 13
 
+/** 札の字を線から離す量（px）。描く部品が `dx` に写す。 */
+export const LABEL_OFFSET = { start: 6, end: -6 } as const
+
 /** 測った順の軸の、一番上の目盛りの線の y。上に軸の名前の行を空ける。 */
 const PLOT_TOP = LABEL_TOP + LABEL_ROW + 8
 
@@ -81,7 +84,8 @@ type LineMark = {
 
 type LineAnchor = "start" | "end"
 
-type ValueAxisMark = LineMark & { readonly at: number }
+/** `width` は札の字（外れの字を含む）の見積もりの幅（px）。 */
+type ValueAxisMark = LineMark & { readonly at: number; readonly width: number }
 
 type PlacedMark = ValueAxisMark & {
   readonly row: number
@@ -121,6 +125,13 @@ type Tick = { readonly key: string; readonly at: number; readonly text: string }
 
 type RunTick = Tick & { readonly offTarget: boolean }
 
+/** 値の軸の目盛り。端の目盛りは字の半分が器の外へ出ないよう、端の側に揃える。 */
+type ValueAxisTick = Tick & {
+  readonly anchor: "start" | "middle" | "end"
+  /** 隣の目盛りの字と横に重なるときは false。目盛りの線は残し、字だけ描かない。 */
+  readonly labeled: boolean
+}
+
 /** 測った順の軸で、外れた点のそばに置く値の字。`at` は点の面の幅に対する割合、`y` は字の基準線。 */
 type OffLabel = {
   readonly key: string
@@ -143,7 +154,7 @@ type ValueAxisLayout = SamplesFrame & {
   readonly baseline: number
   readonly minAt: number
   readonly maxAt: number
-  readonly ticks: readonly Tick[]
+  readonly ticks: readonly ValueAxisTick[]
   /** 目盛りの短い線の下端の y。 */
   readonly tickBottom: number
   readonly tickTextY: number
@@ -188,7 +199,7 @@ export function samplesLayoutOf(part: SamplesPart): SamplesLayout {
   )
   const { axis, step, ticks } = axisOf([...part.values, ...part.target.map((line) => line.value)])
   const tickDigits = digitsOf(ticks, decimalsOf(step))
-  const numberText = (value: number) => value.toFixed(digitsOf([value], tickDigits))
+  const numberText = (value: number) => groupedOf(value, digitsOf([value], tickDigits))
   const marks: readonly LineMark[] = [
     { kind: "median", value: median, text: `中央値 ${numberText(median)} ${part.unit}` },
     ...zip(part.target, TARGET_LINE_KINDS).map(([line, kind]) => ({
@@ -202,7 +213,7 @@ export function samplesLayoutOf(part: SamplesPart): SamplesLayout {
   const offText = offCount > 0 ? `外れ ${String(offCount)} 点` : ""
   const scale = {
     axis,
-    ticks: ticks.map((tick) => ({ value: tick, text: tick.toFixed(tickDigits) })),
+    ticks: ticks.map((tick) => ({ value: tick, text: groupedOf(tick, tickDigits) })),
     marks,
     offs,
     offText,
@@ -248,12 +259,22 @@ function offTargetsOf(part: SamplesPart): readonly boolean[] {
   )
 }
 
-/** 線の名前に値の字が数として含まれていれば、値と単位は足さない。 */
+/** `digits` 桁の小数で、整数部を 3 桁ごとに区切った字。 */
+function groupedOf(value: number, digits: number): string {
+  return new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value === 0 ? 0 : value)
+}
+
+/** 線の名前に値の字が数として含まれていれば、値と単位は足さない。区切り無しで書いた数も同じ値として照らす。 */
 function targetTextOf(label: string, valueText: string, unit: string): string {
-  const escaped = valueText.replaceAll(/[.-]/g, String.raw`\$&`)
-  return new RegExp(`(?<![\\d.])${escaped}(?![\\d.])`).test(label)
-    ? label
-    : `${label} ${valueText} ${unit}`
+  const spellings = new Set([valueText, valueText.replaceAll(",", "")])
+  const found = [...spellings].some((spelling) => {
+    const escaped = spelling.replaceAll(/[.\-,]/g, String.raw`\$&`)
+    return new RegExp(`(?<![\\d.])${escaped}(?![\\d.]|,\\d)`).test(label)
+  })
+  return found ? label : `${label} ${valueText} ${unit}`
 }
 
 function valueAxisLayoutOf(values: readonly number[], scale: SamplesScale): ValueAxisLayout {
@@ -264,7 +285,16 @@ function valueAxisLayoutOf(values: readonly number[], scale: SamplesScale): Valu
   )
   const placed = placedRowsOf(
     sortBy(
-      marks.map((mark) => ({ ...mark, at: positionOf(axis, mark.value) })),
+      marks.map((mark) => ({
+        ...mark,
+        at: positionOf(axis, mark.value),
+        width: textWidth(
+          mark.kind === "target" && scale.offText !== ""
+            ? `${mark.text}・${scale.offText}`
+            : mark.text,
+          FONT_SIZE,
+        ),
+      })),
       (mark) => mark.at,
     ),
   )
@@ -286,11 +316,13 @@ function valueAxisLayoutOf(values: readonly number[], scale: SamplesScale): Valu
     baseline,
     minAt: positionOf(axis, axis.min),
     maxAt: positionOf(axis, axis.max),
-    ticks: ticks.map((tick, index) => ({
-      key: `tick-${String(index)}`,
-      at: positionOf(axis, tick.value),
-      text: tick.text,
-    })),
+    ticks: valueTicksOf(
+      ticks.map((tick, index) => ({
+        key: `tick-${String(index)}`,
+        at: positionOf(axis, tick.value),
+        text: tick.text,
+      })),
+    ),
     tickBottom: baseline + TICK_LENGTH,
     tickTextY: baseline + TICK_TEXT_GAP,
     axisNameY,
@@ -428,8 +460,8 @@ function stackLevelsOf(ats: readonly number[]): readonly number[] {
 
 /**
  * 位置の昇順の線に、ラベルの段と字の向きを下の段から1本ずつ決める。
- * 下の段の字は上の段の線と交わらない向きに伸ばす。右端の線を右へ、それが右端の帯なら左端の線を左へ、
- * どちらも端の帯なら左端の線を右へ伸ばす。一番上の段は線の位置だけで向きを決める。
+ * 下の段の字は上の段の線と交わらない向きに伸ばす。右端の線を右へ、それが `NARROW_FRAME` の器の右端を
+ * 越えるなら左端の線を左へ、それも左端を越えるなら左端の線を右へ伸ばす。一番上の段は右へ、越えるなら左へ伸ばす。
  */
 function placedRowsOf(marks: readonly ValueAxisMark[]): readonly PlacedMark[] {
   const left = marks[0]
@@ -439,15 +471,64 @@ function placedRowsOf(marks: readonly ValueAxisMark[]): readonly PlacedMark[] {
   }
   const row = marks.length - 1
   if (row === 0) {
-    return [{ ...left, row, anchor: anchorOf(left.at) === "end" ? "end" : "start" }]
+    return [{ ...left, row, anchor: fitsEnd(left) && !fitsStart(left) ? "end" : "start" }]
   }
-  const [mark, anchor]: readonly [ValueAxisMark, LineAnchor] =
-    anchorOf(right.at) !== "end"
-      ? [right, "start"]
-      : anchorOf(left.at) !== "start"
-        ? [left, "end"]
-        : [left, "start"]
+  const [mark, anchor]: readonly [ValueAxisMark, LineAnchor] = fitsStart(right)
+    ? [right, "start"]
+    : fitsEnd(left)
+      ? [left, "end"]
+      : [left, "start"]
   return [...placedRowsOf(marks.filter((other) => other !== mark)), { ...mark, row, anchor }]
+}
+
+/** 字を線の右へ伸ばして `NARROW_FRAME` の器の右端に収まるか。 */
+function fitsStart(mark: ValueAxisMark): boolean {
+  return mark.at * NARROW_FRAME + LABEL_OFFSET.start + mark.width <= NARROW_FRAME
+}
+
+/** 字を線の左へ伸ばして器の左端に収まるか。 */
+function fitsEnd(mark: ValueAxisMark): boolean {
+  return mark.at * NARROW_FRAME + LABEL_OFFSET.end - mark.width >= 0
+}
+
+/** 両端の目盛りを先に、次に左から順に、すでに字を残した目盛りと横に重ならないものだけ字を残す。 */
+function valueTicksOf(ticks: readonly Tick[]): readonly ValueAxisTick[] {
+  const placed = ticks.map((tick) => {
+    const anchor = tickAnchorOf(tick.at, tick.text)
+    const width = textWidth(tick.text, FONT_SIZE)
+    const x = tick.at * NARROW_FRAME
+    const left = anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2
+    return { tick, anchor, left, right: left + width }
+  })
+  const order = [...new Set([0, placed.length - 1, ...placed.keys()])]
+  const kept = order.reduce<readonly number[]>((accepted, index) => {
+    const self = placed[index]
+    const clear = accepted.every((other) => {
+      const box = placed[other]
+      return (
+        self === undefined ||
+        box === undefined ||
+        self.left >= box.right + TEXT_SPACE ||
+        box.left >= self.right + TEXT_SPACE
+      )
+    })
+    return clear ? [...accepted, index] : accepted
+  }, [])
+  return placed.map(({ tick, anchor }, index) => ({
+    ...tick,
+    anchor,
+    labeled: kept.includes(index),
+  }))
+}
+
+/** 目盛りの字の半分が器の端を越えるなら、端の側に揃える。 */
+function tickAnchorOf(at: number, text: string): ValueAxisTick["anchor"] {
+  const half = textWidth(text, FONT_SIZE) / 2
+  return at * NARROW_FRAME - half < 0
+    ? "start"
+    : at * NARROW_FRAME + half > NARROW_FRAME
+      ? "end"
+      : "middle"
 }
 
 /** 字の幅の見積もりの最大に空きを足した列の幅。 */
@@ -466,7 +547,6 @@ function spreadLabels(lines: readonly OrderAxisLine[]): readonly OrderAxisLine[]
 }
 
 type PlacedOffLabel = OffLabel & {
-  readonly side: OffSide
   /** 点の面の左端からの字の中心（px）。 */
   readonly x: number
   readonly width: number
@@ -474,7 +554,7 @@ type PlacedOffLabel = OffLabel & {
 
 /**
  * 外れた点の値の字。悪い側の点のそばに置き、面の上端か下端を越えるか、
- * その側の前の字と横に重なるときは反対側へ置く。
+ * その側の前の字と横に重なるときは反対側へ置く。どちら側も空きが無い点の字は描かない。
  */
 function offLabelsOf(
   values: readonly number[],
@@ -506,11 +586,15 @@ function offLabelsOf(
       const clear = (side: OffSide) =>
         !placed.some(
           (other) =>
-            other.side === side && Math.abs(other.x - x) < (other.width + width) / 2 + TEXT_SPACE,
+            Math.abs(other.y - baselineOf(cy, side)) < OFF_LABEL_HEIGHT &&
+            Math.abs(other.x - x) < (other.width + width) / 2 + TEXT_SPACE,
         )
-      const fitting = sides.filter((side) => fits(baselineOf(cy, side), side))
-      const side =
-        fitting.find((candidate) => clear(candidate)) ?? fitting[0] ?? sides[0] ?? "above"
+      const side = sides.find(
+        (candidate) => fits(baselineOf(cy, candidate), candidate) && clear(candidate),
+      )
+      if (side === undefined) {
+        return placed
+      }
       return [
         ...placed,
         {
@@ -518,7 +602,6 @@ function offLabelsOf(
           at: (index + 0.5) / values.length,
           y: baselineOf(cy, side),
           text,
-          side,
           x,
           width,
         },

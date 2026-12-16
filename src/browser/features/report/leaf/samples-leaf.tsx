@@ -8,10 +8,10 @@ import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Text } from "../../../components/ui/text/text.tsx"
 import { percent } from "../renderer/gauge-layout.ts"
 import {
+  LABEL_OFFSET,
   type SamplesLayout,
   type SamplesLineKind,
   samplesLayoutOf,
-  type ValueAxisLine,
 } from "../renderer/samples-layout.ts"
 import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
@@ -24,11 +24,6 @@ const LINE_CLASS_NAMES = {
     label: styles["samples-target-label"],
   },
 } satisfies Record<SamplesLineKind, { readonly line: string; readonly label: string }>
-
-const LABEL_OFFSET = { start: 6, end: -6 } as const satisfies Record<
-  ValueAxisLine["anchor"],
-  number
->
 
 type ValueAxisLayout = Extract<SamplesLayout, { readonly axis: "value" }>
 
@@ -81,14 +76,16 @@ function ValueAxisPlot(props: { readonly layout: ValueAxisLayout }): ReactElemen
             y1={layout.baseline}
             y2={layout.tickBottom}
           />
-          <text
-            className={styles["samples-quiet"]}
-            x={percent(tick.at)}
-            y={layout.tickTextY}
-            textAnchor="middle"
-          >
-            {tick.text}
-          </text>
+          {tick.labeled && (
+            <text
+              className={styles["samples-quiet"]}
+              x={percent(tick.at)}
+              y={layout.tickTextY}
+              textAnchor={tick.anchor}
+            >
+              {tick.text}
+            </text>
+          )}
         </g>
       ))}
       {layout.points.map((point) => (
