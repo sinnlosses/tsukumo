@@ -51,6 +51,7 @@ export function PresentationalComposer({
     onPickFiles,
     onFilesChosen,
   },
+  attachmentHeldNotice,
   band,
   answering,
   phone,
@@ -91,6 +92,17 @@ export function PresentationalComposer({
           className={styles["dispatch-drop-notice"]}
         >
           <span role="status">{dropNotice}</span>
+        </Text>
+      )}
+      {attachmentHeldNotice !== undefined && (
+        <Text
+          element="p"
+          size="secondary"
+          tone="state-warn"
+          weight="inherit"
+          className={styles["dispatch-drop-notice"]}
+        >
+          <span role="status">{attachmentHeldNotice}</span>
         </Text>
       )}
       {(mode === "plain" || phone) && (

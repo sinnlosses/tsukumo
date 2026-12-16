@@ -104,6 +104,8 @@ export type ComposerModel = {
   readonly mapBox: { readonly badge?: MapBoxBadgeValue; readonly onRemove: () => void }
   /** 添付まわりは `PromptAttachmentModel` のまま（`reset`・`restore`・`dismissDropNotice` は container の中だけで使うので外へは出さない）。 */
   readonly promptAttachment: Omit<PromptAttachmentModel, "reset" | "restore" | "dismissDropNotice">
+  /** 質問の答え待ちのあいだ札があるときの知らせ（字の答えには添付が載らず、次の依頼まで入力欄に残る）。 */
+  readonly attachmentHeldNotice?: string
   /** `<textarea>` の上の帯（質問に答えている間だけ出る）。 */
   readonly band: ComposerBand
   /** 質問に答えている間か（狭い画面だけ枠を `--state-warn` にする。送るボタンの字は広い画面でも変える）。 */
@@ -219,6 +221,7 @@ export function useComposer(): ComposerModel {
       dismissAwaySeam()
       void sendPrompt(text, routing)
       detachMapBadge()
+      resetPromptAttachment()
     }
     clearAfterSend()
   }
@@ -254,7 +257,6 @@ export function useComposer(): ComposerModel {
       saveDraftLater(sessionId, EMPTY_DRAFT)
       clearSessionDraft(sessionId)
     }
-    resetPromptAttachment()
     suggestion.reset()
     if (phone) {
       surfaceRef.current?.blur()
@@ -362,6 +364,11 @@ export function useComposer(): ComposerModel {
     },
     mapBox: { badge: mapBadge, onRemove: detachMapBadge },
     promptAttachment,
+    attachmentHeldNotice:
+      inquiry.kind === "question" &&
+      promptAttachment.images.length + promptAttachment.documents.length > 0
+        ? ATTACHMENT_HELD_NOTICE
+        : undefined,
     band: composerBand(bandState, {
       onRestart: () => {
         void dispatch.session.startNewSession()
@@ -401,6 +408,8 @@ type OverLimitPrompt = { readonly draft: Draft; readonly overBy: number }
 const DRAFT_SAVE_DELAY_MS = 1000
 
 export const NEW_SESSION_LABEL = "新しいセッションを始める"
+
+const ATTACHMENT_HELD_NOTICE = "添付は答えと一緒に渡せません（次の依頼に添えて送ります）"
 
 const ANSWER_PLACEHOLDER = "選択肢以外の答えを書く…"
 const PHONE_ANSWER_PLACEHOLDER = "答えを書くか、上で選ぶ"

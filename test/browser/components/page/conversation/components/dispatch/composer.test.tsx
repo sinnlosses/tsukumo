@@ -524,4 +524,62 @@ describe("Composer", () => {
       ).value,
     ).toBe("")
   })
+
+  describe("質問の答え待ちと添付", () => {
+    const HELD_NOTICE = "添付は答えと一緒に渡せません（次の依頼に添えて送ります）"
+    const QUESTION_STATE = {
+      pending: [QUESTION_PENDING],
+      turn: { kind: "running", startedAt: 0 },
+    } as const
+
+    function attachMemo(): Promise<HTMLElement> {
+      const area = document.querySelector("textarea")
+      fireEvent.drop(area ?? textArea(), {
+        dataTransfer: { types: ["Files"], files: [new File(["架空のメモ"], "memo.md")] },
+      })
+      return screen.findByText("memo.md")
+    }
+
+    it("字で答えると答えは字だけで渡り、添えた札は入力欄に残る", async () => {
+      const calls: unknown[] = []
+      renderComposer(QUESTION_STATE, (command) => calls.push(command))
+      await attachMemo()
+
+      const answerArea = screen.getByPlaceholderText("選択肢以外の答えを書く…")
+      fireEvent.change(answerArea, { target: { value: "架空の自由な答え" } })
+      fireEvent.keyDown(answerArea, { key: "Enter", metaKey: true })
+
+      expect(calls).toEqual([
+        {
+          procedure: "session.answer",
+          id: "ask-question",
+          answer: { kind: "answers", answers: [{ kind: "chosen", labels: ["架空の自由な答え"] }] },
+        },
+      ])
+      expect(screen.getByText("memo.md")).toBeDefined()
+    })
+
+    it("答え待ちの質問があり札があるあいだ、1行の知らせが出る", async () => {
+      renderComposer(QUESTION_STATE)
+      expect(screen.queryByText(HELD_NOTICE)).toBeNull()
+
+      await attachMemo()
+
+      expect(screen.getByText(HELD_NOTICE).getAttribute("role")).toBe("status")
+    })
+
+    it("答え待ちが無いと知らせは出ない", async () => {
+      renderComposer()
+      await attachMemo()
+
+      expect(screen.queryByText(HELD_NOTICE)).toBeNull()
+    })
+
+    it("許可の答え待ちでは知らせは出ない", async () => {
+      renderComposer({ pending: [PERMISSION_PENDING] })
+      await attachMemo()
+
+      expect(screen.queryByText(HELD_NOTICE)).toBeNull()
+    })
+  })
 })
