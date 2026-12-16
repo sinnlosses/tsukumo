@@ -387,6 +387,12 @@
   & .code-file-name > .report-export-drop > * {
     margin-left: auto;
   }
+  /* 方向の制御文字を印に替えた塊の警告。帯の幅に収め、長い文は折り返す。 */
+  & .report-bidi-warning {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
   /* git 管理下のパスを押せる部品にしたときの見た目（inline code・フェンスのファイル名・相対リンクの3か所）。
    `role="button"` の `<span>` を地の文のリンク（page-base.css の `a`）と同じ下線の文字に見せる（色を取り上げるかわりに下線で区別する）。
    文字は周り（`.code-file-name` の等幅・inline code の地）をそのまま親から継ぐ。 */

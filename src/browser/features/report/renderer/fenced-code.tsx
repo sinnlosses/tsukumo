@@ -5,8 +5,10 @@ import type { Element } from "hast"
 import { use, type JSX, type ReactElement } from "react"
 
 import { readMarkLines, type CodeMark } from "../../../../shared/report/code-mark.ts"
+import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { CodeBlock } from "../../../components/ui/code-block/code-block.tsx"
 import { List, ListItem } from "../../../components/ui/list/list.tsx"
+import { countBidiControls, markBidiControls } from "../../../utils/bidi-control.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import {
   breakPathText,
@@ -45,11 +47,12 @@ function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
   const { codeNode } = props
   const fileName = codeFileName(codeNode)
   const marks = codeMarks(codeNode)
-  const source = codeSourceText(codeNode)
+  const original = codeSourceText(codeNode)
+  const source = markBidiControls(original)
   const language = codeLanguage(codeNode)
   const kinds = language === undefined ? undefined : shellLineKinds(language, source)
   const isDiff = language === "diff"
-  const found = useCodeStartLine({ path: fileName, language: language ?? "", source })
+  const found = useCodeStartLine({ path: fileName, language: language ?? "", source: original })
   const startLine = isDiff || kinds !== undefined ? undefined : found
   const labels = markLabels(marks, startLine ?? 1)
   return (
@@ -64,6 +67,7 @@ function ReportCodeBlock(props: { readonly codeNode: Element }): ReactElement {
         hasCopyButton={kinds === undefined}
         endContent={
           <>
+            <BidiWarning count={countBidiControls(original)} />
             {fileName !== undefined && <FileOpenButton fileName={fileName} />}
             {kinds !== undefined && <CopyButton text={shellCommandText(source, kinds)} />}
           </>
@@ -140,12 +144,14 @@ function ComparedCode(props: {
   readonly preProps: JSX.IntrinsicElements["pre"]
   readonly lineDiff: SideLineDiff
 }): ReactElement {
-  const { codeNode, preProps: rest } = props
+  const { preProps: rest } = props
+  const codeNode = withMarkedBidi(props.codeNode)
   const fileName = codeFileName(codeNode)
   return (
     <div className={styles["code-file"]}>
       <div className={styles["code-file-name"]}>
         {fileName !== undefined && <FileNameLabel fileName={fileName} />}
+        <BidiWarning count={countBidiControls(codeSourceText(props.codeNode))} />
         <CopyButton text={codeSourceText(codeNode)} />
       </div>
       <pre {...rest}>
@@ -174,4 +180,31 @@ function FileNameLabel(props: { readonly fileName: string }): ReactElement {
       {breakPathText(props.fileName, styles["report-path-glue"])}
     </RepositoryFileLinkTarget>
   )
+}
+
+/** 方向の制御文字を含む塊にだけ出す警告。個数は元の字で数える（印に替えた字には制御文字が残らない）。 */
+function BidiWarning(props: { readonly count: number }): ReactElement {
+  if (props.count === 0) {
+    return <></>
+  }
+  return (
+    <span role="alert">
+      <Badge tone="warn" className={styles["report-bidi-warning"]}>
+        {`方向を変える見えない文字が ${String(props.count)} 個ある（印で表示）`}
+      </Badge>
+    </span>
+  )
+}
+
+/** text の値だけ方向の制御文字を印に替えた木。元の木は変えない。 */
+function withMarkedBidi(node: Element): Element {
+  return {
+    ...node,
+    children: node.children.map((child) => {
+      if (child.type === "text") {
+        return { ...child, value: markBidiControls(child.value) }
+      }
+      return child.type === "element" ? withMarkedBidi(child) : child
+    }),
+  }
 }

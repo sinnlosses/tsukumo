@@ -222,6 +222,82 @@ describe("Markdown（shell の塊）", () => {
   })
 })
 
+describe("Markdown（方向の制御文字を含む塊）", () => {
+  // 整形が制御文字の実体へ戻さないよう、コードポイントの番号から作る。
+  const RLO = String.fromCodePoint(0x202e)
+  const LRI = String.fromCodePoint(0x2066)
+  const PDI = String.fromCodePoint(0x2069)
+  const TROJAN = `if (accessLevel != "user${RLO} ${LRI}// Check if admin${PDI} ${LRI}") {`
+
+  it("制御文字を番号つきの印にして論理の順で描き、個数の警告を出す", () => {
+    const { container } = render(<Markdown text={`\`\`\`ts\n${TROJAN}\n\`\`\``} />)
+
+    expect(codeRows(container)[0]?.textContent).toBe(
+      'if (accessLevel != "user⟦U+202E⟧ ⟦U+2066⟧// Check if admin⟦U+2069⟧ ⟦U+2066⟧") {',
+    )
+    expect(container.querySelector("[role='alert']")?.textContent).toContain("4 個")
+  })
+
+  it("前後の見比べの片側（lineDiff あり）でも印で描き、警告の個数は元の字で数える", () => {
+    const { container } = render(
+      <CodeFence
+        language="ts"
+        path=""
+        marks={[]}
+        source={`a${RLO}b`}
+        lineDiff={{ side: "after", lines: [{ kind: "line", index: 0, change: "added" }] }}
+      />,
+    )
+
+    expect(container.querySelector("pre code")?.textContent).toContain("a⟦U+202E⟧b")
+    expect(container.querySelectorAll("[role='alert']")).toHaveLength(1)
+    expect(container.querySelector("[role='alert']")?.textContent).toContain("1 個")
+  })
+
+  it("制御文字の無い塊には警告を出さない", () => {
+    const { container } = render(<Markdown text={"```ts\nconst v = 1\n```"} />)
+
+    expect(container.querySelector("[role='alert']")).toBeNull()
+  })
+
+  it("写すボタンは印に替えた字を写す", async () => {
+    const { calls } = stubClipboardWriteText()
+    const { container } = render(<Markdown text={`\`\`\`ts\na${RLO}b\n\`\`\``} />)
+
+    await clickButton(container.querySelector("pre button"), "コピーのボタン")
+
+    expect(calls).toEqual(["a⟦U+202E⟧b"])
+  })
+
+  it("始まりの行の照合には元の字を渡す", async () => {
+    const stub = stubRepositoryFileLink(["src/fictional.ts"], UNREADABLE_FILE_EXCERPT, {
+      kind: "line",
+      startLine: 5,
+    })
+    try {
+      render(
+        stub.wrap(
+          <CodeFence
+            language="ts"
+            path="src/fictional.ts"
+            marks={[]}
+            source={`a${RLO}b`}
+            lineDiff={undefined}
+          />,
+        ),
+      )
+
+      await waitFor(() => {
+        expect(stub.codeBlockStartRequests).toEqual([
+          { path: "src/fictional.ts", language: "ts", source: `a${RLO}b` },
+        ])
+      })
+    } finally {
+      stub.restore()
+    }
+  })
+})
+
 describe("Markdown（図の言語のフェンス）", () => {
   it("mermaid / chart のフェンスは CodeBlock にもコピーのボタンにもしない（図・グラフの入れ物になるため）", () => {
     const { container } = render(<Markdown text={"```chart\n{}\n```"} />)
