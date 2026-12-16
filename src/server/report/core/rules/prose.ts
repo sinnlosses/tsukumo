@@ -220,7 +220,7 @@ function plainWordReplacements(spellings: readonly string[]): string {
 }
 
 function foreignKanjiAdvice(chars: readonly string[]): string {
-  return `日本語でない漢字（${chars.map((char) => `「${char}」`).join("・")}）がある。日本語の漢字で書き直す（コード・引用の中は対象外）`
+  return `日本語でない漢字（${chars.map((char) => `「${char}」`).join("・")}）がある。日本語の漢字（通用の字体）で書き直す。人名・引用の原文の字はバッククォートで囲む（コード・Markdown の引用の中は対象外。「」の中は対象）`
 }
 
 function fieldNameAdvice(names: readonly string[]): string {

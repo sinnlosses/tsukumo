@@ -28,6 +28,19 @@ describe("日本語でない漢字", () => {
     ).toEqual([])
   })
 
+  it("JIS X 0213 の漢字と人名の字の一覧の字は拾わない", () => {
+    expect(foreignKanjiInSpeech("森鷗外と𩸽と𡈽と𠮷野。")).toEqual([])
+    expect(foreignKanjiIn(draft([reportDraftText("森鷗外と𩸽と𡈽と𠮷野。")]))).toEqual([])
+  })
+
+  it("JIS X 0213 に無い簡体字は引き続き拾う", () => {
+    expect(foreignKanjiInSpeech("架空の见と这と简")).toEqual(["见", "这", "简"])
+  })
+
+  it("「」の中の簡体字も拾う", () => {
+    expect(foreignKanjiInSpeech("文言「简体中文测试」に揃えた")).toEqual(["简", "测", "试"])
+  })
+
   it("バッククォートのコードと引用の中は見ない", () => {
     expect(foreignKanjiIn(draft([reportDraftText("架空の `见` と\n\n> 引用の见\n\n")]))).toEqual([])
   })
@@ -81,6 +94,8 @@ describe("日本語でない漢字のレポートの差し戻し", () => {
     ])
     const text = reportRejectionText(reportViolations(report))
     expect(text).toContain("「见」")
+    expect(text).toContain("通用の字体")
+    expect(text).toContain("バッククォートで囲む")
     expect(text).not.toContain("架空の独自の文面")
   })
 

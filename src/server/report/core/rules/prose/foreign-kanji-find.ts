@@ -1,14 +1,16 @@
 // 地の文から、Shift_JIS に無い漢字（簡体字など日本語でない漢字）を見つける。
-// 日本の漢字かどうかは Unicode の属性に無いので、Shift_JIS の符号化の表を物差しにする。
+// 日本の漢字かどうかは Unicode の属性に無いので、windows-31j（Shift_JIS）の符号化の表・
+// JIS X 0213:2004 の漢字の表・人名の字の明示の一覧を物差しにする。
 
 import { unique } from "remeda"
 
 import type { ReportOutline } from "../../../../../shared/report/report-outline.ts"
 import type { ReportDraft } from "../draft.ts"
+import {
+  JIS_X_0213_KANJI_OUTSIDE_WINDOWS_31J,
+  PERSON_NAME_KANJI_OUTSIDE_JIS_X_0213,
+} from "./jis-x-0213-kanji.ts"
 import { proseSegmentsOf, reportProseSegmentsOf } from "./plain-word-find.ts"
-
-/** 常用漢字だが Shift_JIS の表に無い字。 */
-const JOYO_KANJI_OUTSIDE_SHIFT_JIS = ["𠮟", "塡", "剝", "頰"]
 
 const HAN = /^\p{Script=Han}$/u
 
@@ -39,7 +41,10 @@ function foreignKanjiOfProse(prose: readonly string[]): readonly string[] {
 
 function japaneseKanjiSet(): ReadonlySet<string> {
   const decoder = new TextDecoder("shift_jis")
-  const kanji = new Set<string>(JOYO_KANJI_OUTSIDE_SHIFT_JIS)
+  const kanji = new Set<string>([
+    ...JIS_X_0213_KANJI_OUTSIDE_WINDOWS_31J,
+    ...PERSON_NAME_KANJI_OUTSIDE_JIS_X_0213.map(({ char }) => char),
+  ])
   const leads = [...range(0x81, 0x9f), ...range(0xe0, 0xfc)]
   const trails = range(0x40, 0xfc).filter((trail) => trail !== 0x7f)
   for (const lead of leads) {
