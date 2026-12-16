@@ -158,4 +158,82 @@ describe("設定のダイアログの「ワークフロー」の未保存", () =
     expect(confirm()).toBeNull()
     expect(isOpen()).toBe(false)
   })
+
+  describe("保存の最中", () => {
+    function renderSaving(reply: WorkflowSettingChange): {
+      readonly sent: ReturnType<typeof renderWorkflowFace>
+      readonly finish: () => void
+    } {
+      let finish: () => void = () => undefined
+      const gate = new Promise<void>((resolve) => {
+        finish = resolve
+      })
+      const sent = renderWorkflowFace(
+        () => rpcOutput(stepsView(["架空:甲", "架空:乙"], 2)),
+        async (): Promise<WorkflowSettingChange> => {
+          await gate
+          return reply
+        },
+      )
+      return { sent, finish }
+    }
+
+    function workflowItem(): HTMLElement {
+      return within(dialog()).getByRole("button", { name: /ワークフロー/u })
+    }
+
+    it("別のページを押しても確認を出さず、書けたあとに移り、書き込みは1回だけ", async () => {
+      const { sent, finish } = renderSaving({ kind: "view", view: stepsView(AFTER, 2) })
+      await stepList()
+      fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+      fireEvent.click(bandButton("保存"))
+
+      fireEvent.click(within(dialog()).getByRole("button", { name: "見た目" }))
+
+      expect(confirm()).toBeNull()
+      expect(workflowItem().getAttribute("aria-current")).toBe("page")
+      finish()
+      await waitFor(() => {
+        expect(
+          within(dialog()).getByRole("button", { name: "見た目" }).getAttribute("aria-current"),
+        ).toBe("page")
+      })
+      expect(setCommands(sent)).toHaveLength(1)
+    })
+
+    it("× を押しても確認を出さず、書けたあとに閉じる", async () => {
+      const { sent, finish } = renderSaving({ kind: "view", view: stepsView(AFTER, 2) })
+      await stepList()
+      fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+      fireEvent.click(bandButton("保存"))
+
+      fireEvent.click(closeButton())
+
+      expect(confirm()).toBeNull()
+      expect(isOpen()).toBe(true)
+      finish()
+      await waitFor(() => {
+        expect(isOpen()).toBe(false)
+      })
+      expect(setCommands(sent)).toHaveLength(1)
+    })
+
+    it("断られたら移らず、面に残って欄の下に理由が出る", async () => {
+      const { finish } = renderSaving({
+        kind: "failed",
+        key: "steps",
+        message: "架空の断りの理由",
+      })
+      await stepList()
+      fireEvent.click(menuItem("架空の甲", "ひとつ下へ"))
+      fireEvent.click(bandButton("保存"))
+      fireEvent.click(within(dialog()).getByRole("button", { name: "見た目" }))
+
+      finish()
+
+      expect(await within(dialog()).findByText("架空の断りの理由")).toBeTruthy()
+      expect(confirm()).toBeNull()
+      expect(workflowItem().getAttribute("aria-current")).toBe("page")
+    })
+  })
 })

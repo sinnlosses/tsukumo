@@ -4,7 +4,7 @@
 // 下書きはこのフックの状態なので、面を切り替える・ダイアログを閉じると黙って消える。
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { rpc } from "../../../../stores/rpc.ts"
 import { useSession } from "../../../../stores/session.ts"
@@ -23,6 +23,7 @@ import {
   type ScreenNavWorkflowSettingSection,
   type SetFailure,
 } from "../domain/workflow-setting-row.ts"
+import type { WorkflowPendingSave } from "./workflow-draft-store.ts"
 
 export type {
   ScreenNavWorkflowSettingChoiceRow,
@@ -54,8 +55,10 @@ type ScreenNavWorkflowSetting =
       readonly sections: readonly ScreenNavWorkflowSettingSection[]
       readonly change: ScreenNavWorkflowSettingDraftChange
       readonly onSave: () => void
-      /** 書いて、書けたかを返す。 */
+      /** 書いて、書けたかを返す。書いている最中なら、その保存の約束を返し、2本目は起こさない。 */
       readonly saveAndWait: () => Promise<boolean>
+      /** 書いている最中の保存。 */
+      readonly pendingSave: () => WorkflowPendingSave
       /** 下書きのある欄の数。 */
       readonly draftCount: number
       readonly onCancel: () => void
@@ -80,6 +83,7 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
   const [drafts, setDrafts] = useState<ReadonlyMap<string, readonly string[]>>(new Map())
   const [textDrafts, setTextDrafts] = useState<ReadonlyMap<string, string>>(new Map())
   const [failure, setFailure] = useState<SetFailure>({ kind: "none" })
+  const inFlight = useRef<WorkflowPendingSave>({ kind: "idle" })
   const mutation = useMutation({
     mutationFn: async (writes: readonly FieldWrite[]): Promise<SaveOutcome> => {
       for (const write of writes) {
@@ -122,6 +126,23 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
   const fields = view.sections.flatMap((section) => section.fields)
   const dirtyFields = dirtyWorkflowFields(fields, drafts, textDrafts)
   const writes = workflowFieldWrites(dirtyFields, drafts, textDrafts)
+  const saveAndWait = (): Promise<boolean> => {
+    if (inFlight.current.kind === "saving") {
+      return inFlight.current.saved
+    }
+    if (writes.length === 0) {
+      return Promise.resolve(true)
+    }
+    const saving = mutation
+      .mutateAsync(writes)
+      .then((outcome) => outcome.kind === "saved")
+      .catch(() => false)
+      .finally(() => {
+        inFlight.current = { kind: "idle" }
+      })
+    inFlight.current = { kind: "saving", saved: saving }
+    return saving
+  }
   return {
     kind: "available",
     configPath: view.repository.configPath,
@@ -135,17 +156,10 @@ export function useWorkflowSetting(): ScreenNavWorkflowSetting {
     }),
     change: workflowDraftChange(dirtyFields, drafts),
     onSave: () => {
-      if (writes.length > 0) {
-        mutation.mutate(writes)
-      }
+      void saveAndWait()
     },
-    saveAndWait: async () => {
-      if (writes.length === 0) {
-        return true
-      }
-      const outcome = await mutation.mutateAsync(writes)
-      return outcome.kind === "saved"
-    },
+    saveAndWait,
+    pendingSave: () => inFlight.current,
     draftCount: dirtyFields.length,
     onCancel: () => {
       setDrafts(new Map())

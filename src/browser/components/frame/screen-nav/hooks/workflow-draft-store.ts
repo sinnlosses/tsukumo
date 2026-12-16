@@ -4,6 +4,11 @@
 
 import { create } from "zustand"
 
+/** 書いている最中の保存。書いていなければ idle、書いていれば書けたかの約束を持つ。 */
+export type WorkflowPendingSave =
+  | { readonly kind: "idle" }
+  | { readonly kind: "saving"; readonly saved: Promise<boolean> }
+
 export type WorkflowDraftEntry = {
   /** 下書きのある欄の数。 */
   readonly count: number
@@ -11,6 +16,8 @@ export type WorkflowDraftEntry = {
   readonly canSave: boolean
   /** 書いて、書けたかを返す。書けなかったときは下書きが残る。 */
   readonly save: () => Promise<boolean>
+  /** 書いている最中の保存。 */
+  readonly pendingSave: () => WorkflowPendingSave
 }
 
 type WorkflowDraftState = {

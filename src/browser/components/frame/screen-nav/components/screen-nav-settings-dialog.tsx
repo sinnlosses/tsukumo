@@ -24,7 +24,7 @@ import type { ScreenNavSettingsGearView } from "../hooks/use-screen-nav.ts"
 import { useSettings } from "../hooks/use-settings.ts"
 import { useStateFilePath } from "../hooks/use-state-file-path.ts"
 import { useWorkflowRepositoryName } from "../hooks/use-workflow-repository-name.ts"
-import { useWorkflowDraft } from "../hooks/workflow-draft-store.ts"
+import { useWorkflowDraft, type WorkflowPendingSave } from "../hooks/workflow-draft-store.ts"
 import shellStyles from "../screen-nav.module.css"
 import styles from "./screen-nav-settings-dialog.module.css"
 import { ScreenNavSettingsFaceFrame } from "./screen-nav-settings-face-frame.tsx"
@@ -100,6 +100,7 @@ function useDraftGuard(close: () => void): DraftGuard {
   const selectFace = useSettingsRequest((state) => state.selectFace)
   const selectedKey = useSettingsRequest((state) => state.faceKey)
   const [pending, setPending] = useState<DraftPending>({ kind: "none" })
+  const waitingTarget = useRef<DraftPending>({ kind: "none" })
   const draftCount = entry?.count ?? 0
 
   function proceed(target: DraftTarget): void {
@@ -110,7 +111,26 @@ function useDraftGuard(close: () => void): DraftGuard {
       selectFace(target.key)
     }
   }
+  async function proceedAfterSaving(saving: Promise<boolean>): Promise<void> {
+    const saved = await saving
+    const last = waitingTarget.current
+    waitingTarget.current = { kind: "none" }
+    if (saved && last.kind !== "none") {
+      proceed(last)
+    }
+  }
   function request(target: DraftTarget): void {
+    const running: WorkflowPendingSave =
+      entry === undefined ? { kind: "idle" } : entry.pendingSave()
+    if (running.kind === "saving") {
+      // 書いている最中は確認を出さず、書けたあとに最後の要求へ進む。断られたら面に残る。
+      const waiting = waitingTarget.current.kind !== "none"
+      waitingTarget.current = target
+      if (!waiting) {
+        void proceedAfterSaving(running.saved)
+      }
+      return
+    }
     if (draftCount === 0) {
       proceed(target)
     } else {

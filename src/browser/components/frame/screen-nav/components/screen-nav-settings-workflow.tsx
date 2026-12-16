@@ -15,7 +15,7 @@ import {
   useWorkflowSetting,
   type ScreenNavWorkflowSettingSection,
 } from "../hooks/use-workflow-setting.ts"
-import { useWorkflowDraft } from "../hooks/workflow-draft-store.ts"
+import { useWorkflowDraft, type WorkflowPendingSave } from "../hooks/workflow-draft-store.ts"
 import { ScreenNavSettingsFaceFrame } from "./screen-nav-settings-face-frame.tsx"
 import { ScreenNavSettingsGroup } from "./screen-nav-settings-group.tsx"
 import type { ScreenNavSettingsStoreProps } from "./screen-nav-settings-store.tsx"
@@ -31,21 +31,29 @@ export function ScreenNavSettingsWorkflowFace(props: {
   const setting = useWorkflowSetting()
   // 保存の口は描くたびに作り直されるので、預けるのは最新の口を呼ぶ1つの関数だけにして、件数が変わったときに預け直す。
   const latestSave = useRef<() => Promise<boolean>>(() => Promise.resolve(true))
+  const latestPending = useRef<() => WorkflowPendingSave>(() => ({ kind: "idle" }))
   const draftCount = setting.kind === "available" ? setting.draftCount : 0
   const canSave = setting.kind === "available" ? setting.canSave : true
+  const busy = setting.kind === "available" && setting.busy
   useExternalSync(() => {
     if (setting.kind === "available") {
       latestSave.current = setting.saveAndWait
+      latestPending.current = setting.pendingSave
     }
   }, [setting])
   useExternalSync(() => {
     const { register, clear } = useWorkflowDraft.getState()
-    if (draftCount > 0) {
-      register({ count: draftCount, canSave, save: () => latestSave.current() })
+    if (draftCount > 0 || busy) {
+      register({
+        count: draftCount,
+        canSave,
+        save: () => latestSave.current(),
+        pendingSave: () => latestPending.current(),
+      })
     } else {
       clear()
     }
-  }, [draftCount, canSave])
+  }, [draftCount, canSave, busy])
   useUnmountEffect(() => {
     useWorkflowDraft.getState().clear()
   })
