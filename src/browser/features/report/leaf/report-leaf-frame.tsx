@@ -154,9 +154,12 @@ function LeafCaption(props: {
     <>
       <span className={leafFrameClassNames.captionNumber}>{props.label}</span>
       {props.title !== "" && (
-        <span className={leafFrameClassNames.captionText}>
-          <InlineCodeText text={props.title} />
-        </span>
+        <>
+          {" "}
+          <span className={leafFrameClassNames.captionText}>
+            <InlineCodeText text={props.title} />
+          </span>
+        </>
       )}
     </>
   )

@@ -164,9 +164,10 @@
   & .report-caption:last-child {
     margin-top: var(--space-xs);
   }
-  /* 番号は題と同じ大きさ・本文書体で、太さだけで題と分ける。 */
+  /* 番号は題と同じ大きさ・本文書体で、太さだけで題と分ける。
+   番号と題の間の空白の字（コピーで区切りになる）が約 0.25em 空けるので、margin は残りの 0.25em だけ足して全体を 0.5em に保つ。 */
   & .report-caption-number {
-    margin-inline-end: 0.5em;
+    margin-inline-end: 0.25em;
     font-weight: 600;
     color: var(--ink-quiet);
   }

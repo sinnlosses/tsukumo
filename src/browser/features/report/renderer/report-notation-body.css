@@ -480,10 +480,12 @@
     gap: var(--space-xs);
   }
   /* 数だけの列のセル。棒を下地に敷き、数字を前面に重ねる。
-   `inline-block` にすると数字の桁数で幅が変わり、行どうしの棒の長さを比べられなくなる。 */
+   `display: block` だとコピーでセルの中身の前に改行が入り TSV が崩れるので `inline-block` にし、
+   `inline-size: 100%` で幅を固定して、数字の桁数で幅が変わらず行どうしの棒の長さを比べられるようにする。 */
   & .report-cell-numeric {
     position: relative;
-    display: block;
+    display: inline-block;
+    inline-size: 100%;
   }
   & .report-cell-bar {
     position: absolute;

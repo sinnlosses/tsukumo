@@ -4,7 +4,9 @@
   display: contents;
 }
 
-/* ボタンの字は操作の札なので、本文を選んで写した字に混ぜない。 */
+/* ボタンの字は操作の札なので、本文を選んで写した字に混ぜない。
+   WebKit は前置きなしの `user-select` を効かせない版があり、実測（Playwright の webkit）で `-webkit-user-select` が `text` のまま字が混ざった。 */
 :where(.button) {
+  -webkit-user-select: none;
   user-select: none;
 }

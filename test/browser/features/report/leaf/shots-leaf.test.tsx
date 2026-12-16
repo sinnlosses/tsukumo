@@ -99,7 +99,7 @@ describe("ShotsLeaf", () => {
 
     const number = within(container).getByText("図2")
     const caption = number.parentElement ?? number
-    expect(caption.textContent).toBe("図2架空の画面の3場面")
+    expect(caption.textContent).toBe("図2 架空の画面の3場面")
     expect(items.at(-1)?.compareDocumentPosition(caption)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 

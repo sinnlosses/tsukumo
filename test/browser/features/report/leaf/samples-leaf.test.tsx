@@ -160,7 +160,7 @@ describe("SamplesLeaf", () => {
 
     const number = within(container).getByText("図2")
     const caption = number.parentElement ?? number
-    expect(caption.textContent).toBe("図2架空の起動の 10 回")
+    expect(caption.textContent).toBe("図2 架空の起動の 10 回")
     expect(figure.compareDocumentPosition(caption)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 })

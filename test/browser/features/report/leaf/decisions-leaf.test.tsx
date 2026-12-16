@@ -123,7 +123,7 @@ describe("Decisions の部品", () => {
     const number = within(container).getByText("図3")
     const caption = number.parentElement ?? number
     const list = within(container).getByRole("list")
-    expect(caption.textContent).toBe("図3架空の3つの論点")
+    expect(caption.textContent).toBe("図3 架空の3つの論点")
     expect(list.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )

@@ -130,7 +130,7 @@ describe("TaskGraph の部品", () => {
       "columns",
     )
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
-    expect(container.textContent).toContain("図1架空の登録の依存")
+    expect(container.textContent).toContain("図1 架空の登録の依存")
   })
 
   it.each<readonly [string, string, TaskGraphPart]>([

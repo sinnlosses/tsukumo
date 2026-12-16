@@ -54,7 +54,7 @@ describe("FoldedLeafFrame", () => {
     const caption = wrapper?.querySelector(CAPTION_SELECTOR)
     expect(wrapper?.lastElementChild).toBe(caption)
     expect(caption?.firstElementChild?.firstChild?.nodeType).toBe(Node.TEXT_NODE)
-    expect(caption?.textContent).toBe("図3架空の題")
+    expect(caption?.textContent).toBe("図3 架空の題")
   })
 
   it("表の題は本体の上に出し、題の字が空なら番号だけを出す", () => {
@@ -92,7 +92,7 @@ describe("FoldedLeafFrame", () => {
 
     const caption = container.querySelector(CAPTION_SELECTOR)
     expect(caption?.lastElementChild?.tagName).toBe("BUTTON")
-    expect(caption?.textContent).toBe("表1架空の題架空のバッジ")
+    expect(caption?.textContent).toBe("表1 架空の題架空のバッジ")
     cleanup()
 
     const plain = frame(value, "架空の題")
