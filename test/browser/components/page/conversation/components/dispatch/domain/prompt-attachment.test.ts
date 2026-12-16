@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 
 import {
   admitPromptAttachments,
@@ -98,6 +98,13 @@ describe("readPromptAttachment", () => {
 
     expect((await readPromptAttachment(atLimit)).kind).toBe("document")
     expect(await readPromptAttachment(over)).toEqual({ kind: "unreadable" })
+  })
+
+  it("中身を読み出せない File（フォルダなど）は reject せず読めない", async () => {
+    const folder = new File([], "folder")
+    vi.spyOn(folder, "arrayBuffer").mockRejectedValue(new DOMException("", "NotFoundError"))
+
+    expect(await readPromptAttachment(folder)).toEqual({ kind: "unreadable" })
   })
 })
 

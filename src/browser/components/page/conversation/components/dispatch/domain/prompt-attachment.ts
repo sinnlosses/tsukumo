@@ -106,7 +106,13 @@ export async function readPromptAttachment(file: File): Promise<PromptAttachment
   if (isPromptImageMediaType(file.type)) {
     return readImage(file)
   }
-  const bytes = new Uint8Array(await file.arrayBuffer())
+  let bytes: Uint8Array
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer())
+  } catch {
+    // フォルダなど中身を読み出せない File は NotFoundError で reject する。想定した入力なので、その1件を読めない扱いにする
+    return UNREADABLE
+  }
   if (PDF_SIGNATURE.every((byte, at) => bytes[at] === byte)) {
     return readPdf(file)
   }

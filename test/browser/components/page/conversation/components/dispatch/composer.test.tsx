@@ -407,6 +407,24 @@ describe("Composer", () => {
     expect(screen.queryByText(/添えていません/)).toBeNull()
   })
 
+  it("中身を読み出せないファイル（フォルダ）が混じっても、読めるテキストは札になり、1件を知らせる", async () => {
+    renderComposer()
+    const fileInput = typedElement(
+      document.querySelector('input[type="file"]'),
+      HTMLInputElement,
+      "画像を選ぶ入力",
+    )
+    const folder = new File([], "folder")
+    vi.spyOn(folder, "arrayBuffer").mockRejectedValue(new DOMException("", "NotFoundError"))
+
+    fireEvent.change(fileInput, {
+      target: { files: [folder, new File(["架空のメモ"], "memo.md")] },
+    })
+
+    expect(await screen.findByText("memo.md")).toBeDefined()
+    expect(screen.getByText("1件は添えていません（読めない種類か大きすぎる）")).toBeDefined()
+  })
+
   describe("画像のドロップ", () => {
     const PNG = new File(["架空の画像"], "fictional.png", { type: "image/png" })
 
