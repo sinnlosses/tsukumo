@@ -59,6 +59,7 @@ beforeEach(() => {
   animationFrames = new Map()
   sentCalls = []
   pageHidden = false
+  window.history.replaceState(null, "", "/?t=architectural-token")
   vi.spyOn(document, "hidden", "get").mockImplementation(() => pageHidden)
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
     const id = nextAnimationFrameId++
@@ -150,6 +151,42 @@ const PERMISSION: StampedPendingAsk = {
   input: {},
   askedAt: 0,
 }
+
+describe("useSessionConnection（断られた URL）", () => {
+  it("URL にトークンが無いと、繋がずに断られた状態にする", () => {
+    window.history.replaceState(null, "", "/")
+
+    renderHook(() => {
+      useSessionConnection()
+    })
+
+    expect(handlers).toBeUndefined()
+    expect(useSession.getState().connection).toBe("refused")
+    expect(useSession.getState().linkLost).toBe(true)
+  })
+
+  it("空のトークンも、繋がずに断られた状態にする", () => {
+    window.history.replaceState(null, "", "/?t=")
+
+    renderHook(() => {
+      useSessionConnection()
+    })
+
+    expect(handlers).toBeUndefined()
+    expect(useSession.getState().connection).toBe("refused")
+  })
+
+  it("トークンがあれば繋ぎ、断られたと知らされたら断られた状態になる", () => {
+    const given = connect()
+
+    act(() => {
+      given.onStatusChange("closed")
+      given.onStatusChange("refused")
+    })
+
+    expect(useSession.getState().connection).toBe("refused")
+  })
+})
 
 describe("useSessionConnection（日記の書き上がり）", () => {
   it("diary-written を含むフレームで、成果の画面のクエリを取り直し対象にする", () => {

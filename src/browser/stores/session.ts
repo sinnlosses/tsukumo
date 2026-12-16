@@ -16,7 +16,7 @@ import { INITIAL_SESSION_STATE, type SessionState } from "../../shared/session/s
 import { SESSION_SOCKET_PATH } from "../../shared/view-server/session-socket.ts"
 import { invalidateAchievement } from "../domain/achievement-cache.ts"
 import { applyRefresh } from "../domain/refresh.ts"
-import { sessionTokenUrl } from "../domain/session-token-url.ts"
+import { hasSessionToken, sessionTokenUrl } from "../domain/session-token-url.ts"
 import { useMountEffect } from "../hooks/use-mount-effect.ts"
 import { type CommandLink, connectSessionSocket, type ConnectionStatus } from "../lib/socket.ts"
 import { nowEpochMilliseconds } from "../utils/clock.ts"
@@ -174,7 +174,8 @@ export const useSession = create<SessionStoreState>()((set, get) => {
     },
     setConnection: (status) => {
       const current = get()
-      const linkLost = status === "open" ? false : status === "closed" || current.linkLost
+      const linkLost =
+        status === "open" ? false : status === "closed" || status === "refused" || current.linkLost
       if (status !== current.connection || linkLost !== current.linkLost) {
         set({ connection: status, linkLost })
       }
@@ -199,6 +200,11 @@ export function useRestartRefused(): boolean {
 export function useSessionConnection(): void {
   useMountEffect(() => {
     const { receive, setConnection, attachSocket } = useSession.getState()
+    if (!hasSessionToken(window.location.href)) {
+      // トークンの無い URL はサーバが必ず断るので、繋がずに断られた扱いにする。
+      setConnection("refused")
+      return
+    }
     const frames = batchByAnimationFrame(receive)
     const socket = connectSessionSocket(
       sessionTokenUrl(SESSION_SOCKET_PATH, window.location.href),
@@ -236,6 +242,7 @@ export function useSessionConnection(): void {
           frames.push(frame)
         },
         onStatusChange: setConnection,
+        confirmRefused,
       },
     )
     attachSocket(socket)
@@ -245,6 +252,16 @@ export function useSessionConnection(): void {
       attachSocket(undefined)
     }
   })
+}
+
+/** 照合だけを確かめる（`/rpc` の読むだけの手続きが `FORBIDDEN` で返るか）。サーバが止まっているなど、確かめられなければ断られていない扱い。 */
+async function confirmRefused(): Promise<boolean> {
+  try {
+    await rpc.repository.projectName.call()
+    return false
+  } catch (error) {
+    return error instanceof ORPCError && error.code === "FORBIDDEN"
+  }
 }
 
 /**

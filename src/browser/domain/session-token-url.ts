@@ -8,6 +8,11 @@
 
 import { SESSION_TOKEN_QUERY_NAME } from "../../shared/view-server/session-socket.ts"
 
+/** ページの URL のクエリに、空でない起動トークンがあるか。無い URL はサーバが必ず断る。 */
+export function hasSessionToken(pageUrl: string): boolean {
+  return (new URL(pageUrl).searchParams.get(SESSION_TOKEN_QUERY_NAME) ?? "") !== ""
+}
+
 export function sessionTokenUrl(path: string, pageUrl: string): string {
   const token = new URL(pageUrl).searchParams.get(SESSION_TOKEN_QUERY_NAME) ?? ""
   const query = new URLSearchParams({ [SESSION_TOKEN_QUERY_NAME]: token })

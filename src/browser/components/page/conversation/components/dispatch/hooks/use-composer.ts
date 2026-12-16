@@ -139,6 +139,7 @@ export function useComposer(): ComposerModel {
   const restartRefused = useRestartRefused()
   const connected = useSession((session) => session.connection === "open")
   const linkLost = useSession((session) => session.linkLost)
+  const refused = useSession((session) => session.connection === "refused")
   const endedReason = useSession((session) => session.state.endedReason)
   const projectSettingsSkipped = useSession((session) => session.state.projectSettingsSkipped)
   // 答え待ちの質問があるあいだ、入力欄は「依頼を書く場所」ではなく選択肢以外の答えを書く場所になる。
@@ -279,6 +280,7 @@ export function useComposer(): ComposerModel {
 
   const bandState: ComposerBandState = {
     linkLost,
+    refused,
     pageHostname: window.location.hostname,
     endedReason,
     clearDropped: blockedClearText === draft.text,

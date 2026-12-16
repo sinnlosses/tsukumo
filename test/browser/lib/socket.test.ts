@@ -13,6 +13,8 @@ import { type ConnectionStatus, connectSessionSocket } from "../../../src/browse
 const SILENCE_TO_CLOSED_MS = 9000
 /** 切れた扱いにしてから最初の繋ぎ直しまで。 */
 const FIRST_RECONNECT_DELAY_MS = 500
+/** 繋ぎ直しの間隔が最大まで伸びたあとの幅より長い待ち。この間に繋ぎ直しが無ければ、繋ぎ直しをやめている。 */
+const RECONNECT_GIVE_UP_MS = 20000
 
 const pingRequestSchema = z.object({
   i: z.unknown(),
@@ -73,7 +75,9 @@ function stubWebSockets(server: { readonly answersPing: boolean }): readonly Fak
   return created
 }
 
-function connectRecordingStatuses(): {
+const NOT_REFUSED = (): Promise<boolean> => Promise.resolve(false)
+
+function connectRecordingStatuses(confirmRefused: () => Promise<boolean> = NOT_REFUSED): {
   readonly statuses: readonly ConnectionStatus[]
   readonly close: () => void
 } {
@@ -83,6 +87,7 @@ function connectRecordingStatuses(): {
     onStatusChange: (status) => {
       statuses.push(status)
     },
+    confirmRefused,
   })
   return { statuses, close: socket.close }
 }
@@ -99,7 +104,11 @@ afterEach(() => {
 describe("connectSessionSocket の commandLink", () => {
   it("接続が OPEN でない間は、手続きを送らず reject する", async () => {
     stubWebSockets({ answersPing: false })
-    const socket = connectSessionSocket("/ws", { onFrame: () => {}, onStatusChange: () => {} })
+    const socket = connectSessionSocket("/ws", {
+      onFrame: () => {},
+      onStatusChange: () => {},
+      confirmRefused: NOT_REFUSED,
+    })
 
     await expect(
       socket.commandLink.call(["characterPack", "create"], {}, { context: {} }),
@@ -130,7 +139,11 @@ describe("connectSessionSocket の生存確認", () => {
 
   it("打ち切った接続で応答を待っている手続きは、close イベントを待たずに打ち切りの時点で reject する", async () => {
     const sockets = stubWebSockets({ answersPing: false })
-    const socket = connectSessionSocket("/ws", { onFrame: () => {}, onStatusChange: () => {} })
+    const socket = connectSessionSocket("/ws", {
+      onFrame: () => {},
+      onStatusChange: () => {},
+      confirmRefused: NOT_REFUSED,
+    })
     sockets[0]?.open()
     let outcome = "pending"
     void socket.commandLink
@@ -178,6 +191,51 @@ describe("connectSessionSocket の生存確認", () => {
     await vi.advanceTimersByTimeAsync(FIRST_RECONNECT_DELAY_MS * 4)
 
     expect(connection.statuses).toEqual(["connecting", "open", "closed", "connecting", "open"])
+    expect(sockets).toHaveLength(2)
+
+    connection.close()
+  })
+})
+
+describe("connectSessionSocket の断られた接続", () => {
+  it("一度も開かずに閉じ、サーバが断ったと確かめたら、繋ぎ直さずに断られた状態へ移る", async () => {
+    const sockets = stubWebSockets({ answersPing: false })
+    const connection = connectRecordingStatuses(() => Promise.resolve(true))
+
+    sockets[0]?.finishClosing()
+    await vi.advanceTimersByTimeAsync(RECONNECT_GIVE_UP_MS)
+
+    expect(connection.statuses).toEqual(["connecting", "closed", "refused"])
+    expect(sockets).toHaveLength(1)
+
+    connection.close()
+  })
+
+  it("一度も開かずに閉じても、断られたと確かめられなければ繋ぎ直す", async () => {
+    const sockets = stubWebSockets({ answersPing: false })
+    const connection = connectRecordingStatuses()
+
+    sockets[0]?.finishClosing()
+    await vi.advanceTimersByTimeAsync(FIRST_RECONNECT_DELAY_MS)
+
+    expect(sockets).toHaveLength(2)
+
+    connection.close()
+  })
+
+  it("一度開いた接続が切れたら、照合を確かめずに繋ぎ直す", async () => {
+    const sockets = stubWebSockets({ answersPing: false })
+    let confirmed = 0
+    const connection = connectRecordingStatuses(() => {
+      confirmed += 1
+      return Promise.resolve(true)
+    })
+    sockets[0]?.open()
+
+    sockets[0]?.finishClosing()
+    await vi.advanceTimersByTimeAsync(FIRST_RECONNECT_DELAY_MS)
+
+    expect(confirmed).toBe(0)
     expect(sockets).toHaveLength(2)
 
     connection.close()

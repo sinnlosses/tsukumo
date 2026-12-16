@@ -25,7 +25,8 @@ const LIVENESS_CHECK_INTERVAL_MS = 3000
 /** 受信の無いまま過ぎた確認がこの回数に達していたら、次の確認で打ち切る。 */
 const LIVENESS_SILENT_CHECK_LIMIT = 2
 
-export type ConnectionStatus = "connecting" | "open" | "closed"
+/** `refused` は、一度も開かずに閉じた接続を、サーバが照合で断ったと確かめたあと（繋ぎ直さない）。 */
+export type ConnectionStatus = "connecting" | "open" | "closed" | "refused"
 
 /** コマンドの手続きを送る口（oRPC の link）。 */
 export type CommandLink = ClientLink<ClientContext>
@@ -42,6 +43,11 @@ export type SessionSocket = {
 type SessionSocketHandlers = {
   readonly onFrame: (frame: ServerFrame) => void
   readonly onStatusChange: (status: ConnectionStatus) => void
+  /**
+   * 一度も開かずに閉じた接続のあとに呼ぶ。サーバが照合で断ったか（true）。
+   * ブラウザの WebSocket は握手の HTTP の状態を渡さないので、HTTP で照合だけを確かめる。確かめられなかったら false。
+   */
+  readonly confirmRefused: () => Promise<boolean>
 }
 
 type FrameClient = ContractRouterClient<{ readonly frame: typeof frameContract }>
@@ -72,12 +78,31 @@ export function connectSessionSocket(
   let reconnectDelayMs = RECONNECT_INITIAL_DELAY_MS
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined = undefined
 
+  const scheduleReconnect = (): void => {
+    reconnectTimer = setTimeout(connect, reconnectDelayMs)
+    reconnectDelayMs = Math.min(reconnectDelayMs * 2, RECONNECT_MAX_DELAY_MS)
+  }
+
+  /** 一度も開かずに閉じた接続のあと。断られたと確かめたら繋ぎ直さず、そうでなければ繋ぎ直す。 */
+  const settleUnopened = async (): Promise<void> => {
+    const refused = await handlers.confirmRefused()
+    if (closed) {
+      return
+    }
+    if (refused) {
+      handlers.onStatusChange("refused")
+      return
+    }
+    scheduleReconnect()
+  }
+
   const connect = (): void => {
     handlers.onStatusChange("connecting")
     const socket = new WebSocket(socketUrl(socketPath))
     const link = new RPCLink({ websocket: socket })
     const client: FrameClient = createORPCClient(link)
     let silentChecks = 0
+    let opened = false
     let livenessTimer: ReturnType<typeof setInterval> | undefined = undefined
     const retirement = new AbortController()
 
@@ -92,12 +117,16 @@ export function connectSessionSocket(
       if (closed) {
         return
       }
-      reconnectTimer = setTimeout(connect, reconnectDelayMs)
-      reconnectDelayMs = Math.min(reconnectDelayMs * 2, RECONNECT_MAX_DELAY_MS)
+      if (!opened) {
+        void settleUnopened()
+        return
+      }
+      scheduleReconnect()
     }
     current = { socket, link, retire, retired: retirement.signal }
 
     socket.addEventListener("open", () => {
+      opened = true
       reconnectDelayMs = RECONNECT_INITIAL_DELAY_MS
       handlers.onStatusChange("open")
       livenessTimer = setInterval(() => {

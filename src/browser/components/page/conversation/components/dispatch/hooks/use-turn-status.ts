@@ -30,7 +30,7 @@ import {
   turnFailureDetail,
   turnFailureLabel,
 } from "../../../domain/api-error-label.ts"
-import { LINK_LOST_TITLE } from "../../../domain/link-lost-title.ts"
+import { LINK_LOST_TITLE, LINK_REFUSED_TITLE } from "../../../domain/link-lost-title.ts"
 import { rateLimitResetText, rateLimitSubject } from "../../../domain/rate-limit-label.ts"
 import { sendableText } from "../../../domain/sendable-text.ts"
 import { useComposerDraft } from "../../../stores/composer-draft.ts"
@@ -120,6 +120,9 @@ export function useTurnStatus(): TurnStatusModel {
   // 質問に答えている間は、ターンが進行中でも「中断」ではなく答えるボタンを出す（SDK は答えを待って止まっているので、押す先は中断ではなく送信）。
   const inquiry = useInquiryAnswer()
   const connected = useSession((session) => session.connection === "open")
+  const offlineTitle = useSession((session) =>
+    session.connection === "refused" ? LINK_REFUSED_TITLE : LINK_LOST_TITLE,
+  )
   const ended = useSession((session) => session.state.endedReason !== undefined)
   const drafted = useComposerDraft((state) => sendableText(state.draft.text) !== undefined)
   // 姿の `turn` は進み具合が変わったときだけ入れ替わるので、そのまま依存にしてよい。
@@ -145,7 +148,7 @@ export function useTurnStatus(): TurnStatusModel {
           kind: "interrupt",
           label: INTERRUPT_LABEL,
           disabled: !connected,
-          title: connected ? INTERRUPT_LABEL : LINK_LOST_TITLE,
+          title: connected ? INTERRUPT_LABEL : offlineTitle,
           holdingPress: hold.holding,
           onInterrupt: () => {
             if (!connected) {
@@ -160,7 +163,7 @@ export function useTurnStatus(): TurnStatusModel {
           label: inquiry.kind === "question" ? questionSendLabel(inquiry.last) : SEND_LABEL,
           emphasis: inquiry.kind === "question" && !drafted ? "quiet" : "solid",
           disabled: !connected || ended || (inquiry.kind !== "question" && !drafted),
-          title: connected ? sendTitle(inquiry.kind === "question", chatMode) : LINK_LOST_TITLE,
+          title: connected ? sendTitle(inquiry.kind === "question", chatMode) : offlineTitle,
           holdingPress: hold.holding,
         },
     notice: turnStatusNotice({ turn, apiTrouble, rateLimit, chatMode, now }),

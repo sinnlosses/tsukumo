@@ -95,6 +95,19 @@ describe("useComposer のお願いの帯", () => {
     expect(result.current.band).toMatchObject({ text: expect.stringContaining("起こし直した") })
   })
 
+  it("サーバに断られた URL の帯は、切断の文ではなく、この URL では開けないと言う", () => {
+    const { result } = renderUseComposer()
+    act(() => {
+      useSession.getState().setConnection("refused")
+    })
+
+    expect(result.current.band).toMatchObject({
+      kind: "disconnected",
+      text: expect.stringContaining("この URL では開けません"),
+    })
+    expect(result.current.band).not.toMatchObject({ text: expect.stringContaining("起こし直した") })
+  })
+
   it("localhost で開いたページの切断の帯は、127.0.0.1 の URL で開き直すよう案内する", () => {
     setPageUrl("http://localhost:7327/?t=fictional-token")
     const { result } = renderUseComposer()

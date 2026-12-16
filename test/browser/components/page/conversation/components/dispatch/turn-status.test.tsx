@@ -97,6 +97,17 @@ describe("TurnStatus", () => {
     expect(screen.getByRole("button", { name: "送信" }).title).toBe("サーバとつながっていません")
   })
 
+  it("サーバに断られた URL では「送信」の title が、開けないことを言う", () => {
+    renderTurnStatus({})
+    act(() => {
+      useSession.getState().setConnection("refused")
+    })
+
+    const button = screen.getByRole("button", { name: "送信" })
+    expect(button.title).toBe("この URL では開けません")
+    expect(button.getAttribute("aria-disabled")).toBe("true")
+  })
+
   it("仕事のときは、経過時間も再試行中の知らせも行に出さない", () => {
     renderTurnStatus({
       turn: { kind: "running", startedAt: 0 },

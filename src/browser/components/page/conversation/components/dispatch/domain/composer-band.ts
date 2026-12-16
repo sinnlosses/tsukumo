@@ -28,6 +28,8 @@ export type ComposerBand =
 /** 帯と ↑ の移る先を決める入力欄の状態。 */
 export type ComposerBandState = {
   readonly linkLost: boolean
+  /** サーバが照合で断ったと確かめたか（トークンが無い・古い URL）。繋ぎ直さないので、切れているだけの帯とは文を分ける。 */
+  readonly refused: boolean
   /** ページを開いたホスト名。{@link BIND_HOST} と違うと、サーバは Origin の不一致で接続を断る。 */
   readonly pageHostname: string
   readonly endedReason?: string
@@ -58,12 +60,12 @@ export type ComposerBandActions = {
 
 export function composerBand(state: ComposerBandState, actions: ComposerBandActions): ComposerBand {
   if (state.linkLost) {
+    if (state.pageHostname !== BIND_HOST) {
+      return { kind: "disconnected", text: foreignHostBandText(state.pageHostname) }
+    }
     return {
       kind: "disconnected",
-      text:
-        state.pageHostname === BIND_HOST
-          ? DISCONNECTED_BAND_TEXT
-          : foreignHostBandText(state.pageHostname),
+      text: state.refused ? REFUSED_BAND_TEXT : DISCONNECTED_BAND_TEXT,
     }
   }
   if (state.endedReason !== undefined) {
@@ -119,6 +121,9 @@ export function upwardTarget(
 
 const DISCONNECTED_BAND_TEXT =
   "サーバとつながっていません。送れず、下書きは残してあります。サーバを起こし直したなら、このページは読み込み直しても戻らないので、起動時に開いたタブを使うか、ターミナルに出た URL で開き直してください"
+
+const REFUSED_BAND_TEXT =
+  "この URL では開けません。起動したときに開いたタブか、ターミナルに出た URL で開き直してください"
 
 const CLEAR_DROPPED_BAND_TEXT =
   "/clear のあとの文は捨てられるので、送っていません。/clear だけを送り、続きを書き直してください"
