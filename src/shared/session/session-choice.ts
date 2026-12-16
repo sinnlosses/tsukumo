@@ -3,7 +3,7 @@
 // transcript を読まないと出せないもの（依頼の数・要約）は `SessionDigest` の側。
 // `heading` は SDK 自身が作った表示用の題で、`127.0.0.1` のページに出すだけ（ログ・ファイル・外部へは出さない）。
 
-import { clipText } from "../utils/clip-text.ts"
+import { countGraphemes } from "../utils/grapheme.ts"
 import type { SessionId } from "./session-id.ts"
 
 /**
@@ -93,14 +93,14 @@ export type UserSessionTitle =
 
 /**
  * 利用者が打った題を、前後の空白を落として検査する。
- * 空・改行入り・{@link MAX_SESSION_HEADING_LENGTH} を超えるもの（コードポイントで数える）は `invalid`。
+ * 空・改行入り・{@link MAX_SESSION_HEADING_LENGTH} を超えるもの（書記素＝見た目の1字で数える）は `invalid`。
  */
 export function userSessionTitle(raw: string): UserSessionTitle {
   const title = raw.trim()
   if (title === "" || /[\r\n]/u.test(title)) {
     return { kind: "invalid" }
   }
-  return clipText(title, MAX_SESSION_HEADING_LENGTH).omittedLength > 0
+  return countGraphemes(title) > MAX_SESSION_HEADING_LENGTH
     ? { kind: "invalid" }
     : { kind: "valid", title }
 }

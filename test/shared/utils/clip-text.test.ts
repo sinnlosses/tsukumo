@@ -30,4 +30,11 @@ describe("clipText", () => {
     expect(clipText("あ😀い", 2)).toEqual({ head: "あ😀", omittedLength: 1 })
     expect(clipText("あ😀い", 1)).toEqual({ head: "あ", omittedLength: 2 })
   })
+
+  it("境目に ZWJ 列・国旗・結合文字があっても字の途中で切らない", () => {
+    const family = ["👨", "👩", "👧", "👦"].join(String.fromCodePoint(0x200d))
+    expect(clipText(`ab${family}`, 5)).toEqual({ head: "ab", omittedLength: 7 })
+    expect(clipText(`ab🇯🇵`, 3)).toEqual({ head: "ab", omittedLength: 2 })
+    expect(clipText("abé", 3)).toEqual({ head: "ab", omittedLength: 2 })
+  })
 })

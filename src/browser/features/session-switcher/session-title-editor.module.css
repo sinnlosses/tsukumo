@@ -7,6 +7,19 @@
   gap: var(--inline-control);
   min-width: 0;
 }
+/* 入力欄の下に断りの一言を1行で置くため、折り返しを許す。 */
+.session-title-editor-editing {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+}
+.session-title-editor-notice {
+  flex: 1 0 100%;
+  margin: 0;
+}
 .session-title-editor-title {
   flex: 0 1 auto;
   min-width: 0;

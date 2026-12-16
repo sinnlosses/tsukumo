@@ -1,6 +1,7 @@
 // 札の詳細の題の行。読むときは題と鉛筆のボタンで、鉛筆を押すとその場で入力欄になる。
 // 入力欄の Esc・Enter・↑↓ は詳細の外（行を移す口・詳細を閉じる層）へ漏らさない。
-// 入力欄の字数の上限は `userSessionTitle` と同じくコードポイントで数える（`maxLength` は UTF-16 の単位で数えるので使わない）。
+// 入力欄の字数の上限は `userSessionTitle` と同じく書記素（見た目の1字）で数える（`maxLength` は UTF-16 の単位で数えるので使わない）。
+// 上限で断ったときは、入力欄の下に一言を出す。
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react"
 import { flushSync } from "react-dom"
@@ -9,6 +10,7 @@ import {
   MAX_SESSION_HEADING_LENGTH,
   userSessionTitle,
 } from "../../../shared/session/session-choice.ts"
+import { countGraphemes, splitGraphemes } from "../../../shared/utils/grapheme.ts"
 import { Button } from "../../components/ui/button/button.tsx"
 import { PencilIcon } from "../../components/ui/icon/icon.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
@@ -18,6 +20,7 @@ import styles from "./session-title-editor.module.css"
 
 const RENAME_LABEL = "題を付け直す"
 const INPUT_LABEL = "セッションの題"
+const LIMIT_NOTICE = `題は${MAX_SESSION_HEADING_LENGTH}字までです`
 const CONTAINED_KEYS = new Set(["Escape", "Enter", "ArrowUp", "ArrowDown"])
 
 type SessionTitleEditorProps = {
@@ -27,7 +30,10 @@ type SessionTitleEditorProps = {
   readonly refusalTitle?: string
 }
 
-type Editing = { readonly kind: "reading" } | { readonly kind: "editing"; readonly draft: string }
+type Editing =
+  | { readonly kind: "reading" }
+  /** `refused` は上限で断った直後だけ立ち、一言を出す。 */
+  | { readonly kind: "editing"; readonly draft: string; readonly refused?: boolean }
 
 /** 変換中は切らず、確定したときに `draftBefore` を変更前の値として切る。 */
 type Composition =
@@ -39,6 +45,7 @@ const IDLE: Composition = { kind: "idle" }
 export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement {
   const [editing, setEditing] = useState<Editing>({ kind: "reading" })
   const pencilId = useId()
+  const noticeId = useId()
   const composition = useRef<Composition>(IDLE)
 
   const close = (returnFocus: boolean): void => {
@@ -60,7 +67,7 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
     // 先に DOM へ削った値を書いてからキャレットを戻せば、React の書き戻しは同じ値なので何もしない。
     input.value = fitted.value
     input.setSelectionRange(fitted.caret, fitted.caret)
-    setEditing({ kind: "editing", draft: fitted.value })
+    setEditing({ kind: "editing", draft: fitted.value, refused: true })
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, draft: string): void => {
@@ -80,16 +87,21 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
       if (title.kind === "valid" && title.title !== props.heading) {
         props.onRename(title.title)
       }
+      if (title.kind === "invalid" && countGraphemes(draft.trim()) > MAX_SESSION_HEADING_LENGTH) {
+        setEditing({ kind: "editing", draft, refused: true })
+        return
+      }
       close(true)
     }
   }
 
   if (editing.kind === "editing") {
     return (
-      <div className={styles["session-title-editor"]}>
+      <div className={styles["session-title-editor-editing"]}>
         <input
           className={styles["session-title-editor-input"]}
           aria-label={INPUT_LABEL}
+          aria-describedby={editing.refused === true ? noticeId : undefined}
           value={editing.draft}
           autoFocus
           onFocus={(event) => {
@@ -120,6 +132,13 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
             setEditing({ kind: "reading" })
           }}
         />
+        {editing.refused === true && (
+          <p id={noticeId} className={styles["session-title-editor-notice"]}>
+            <Text element="span" size="label" tone="ink-soft" weight="normal" className="">
+              {LIMIT_NOTICE}
+            </Text>
+          </p>
+        )}
       </div>
     )
   }
@@ -161,16 +180,17 @@ export function SessionTitleEditor(props: SessionTitleEditorProps): ReactElement
 type Fitted = { readonly value: string; readonly caret: number }
 
 /**
- * 入力のあとの値 `next` を、`maxLength` と同じ規則でコードポイントの上限へ収める。
- * 超えた分はキャレット（いま入った字の末尾。UTF-16 の位置）の手前から削るので、元からあった字は残る。
+ * 入力のあとの値 `next` を、書記素（見た目の1字）の上限へ収める。
+ * 超えた分はキャレット（いま入った字の末尾。UTF-16 の位置）の手前から書記素ごと削るので、元からあった字は残る。
  * 変更前の値 `previous` が上限より長ければその長さまで通す（長い自動の題を縮める編集は断らない）。
  */
 function fitToLimit(next: string, previous: string, caret: number): Fitted {
-  const excess = [...next].length - Math.max(MAX_SESSION_HEADING_LENGTH, [...previous].length)
+  const excess =
+    countGraphemes(next) - Math.max(MAX_SESSION_HEADING_LENGTH, countGraphemes(previous))
   if (excess <= 0) {
     return { value: next, caret }
   }
-  const beforeCaret = Array.from(next.slice(0, caret))
+  const beforeCaret = splitGraphemes(next.slice(0, caret))
   const kept = beforeCaret.slice(0, Math.max(0, beforeCaret.length - excess)).join("")
   return { value: kept + next.slice(caret), caret: kept.length }
 }

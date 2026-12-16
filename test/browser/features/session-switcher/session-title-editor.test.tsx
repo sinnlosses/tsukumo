@@ -7,6 +7,8 @@ import { SessionTitleEditor } from "../../../../src/browser/features/session-swi
 const RENAME_LABEL = "題を付け直す"
 const INPUT_LABEL = "セッションの題"
 const HEADING = "架空の昨日の作業"
+const LIMIT_NOTICE = "題は24字までです"
+const FAMILY = ["👨", "👩", "👧", "👦"].join(String.fromCodePoint(0x200d))
 
 function renderEditor(props: { heading?: string; refusalTitle?: string } = {}) {
   const onRename = vi.fn<(title: string) => void>()
@@ -73,6 +75,45 @@ describe("SessionTitleEditor", () => {
     type(input, "🍣".repeat(25))
 
     expect(input.value).toBe("🍣".repeat(24))
+  })
+
+  it("家族の絵文字4つの題は Enter で渡る", () => {
+    const { onRename } = renderEditor()
+    const input = openInput()
+    const family = FAMILY.repeat(4)
+
+    type(input, family)
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    expect(onRename).toHaveBeenCalledExactlyOnceWith(family)
+  })
+
+  it("上限で削っても ZWJ 列の残りが入力欄に残らず、一言が出る", () => {
+    renderEditor()
+    const input = openInput()
+
+    type(input, `${"a".repeat(23)}${FAMILY}`)
+
+    expect(input.value).toBe(`${"a".repeat(23)}${FAMILY}`)
+    expect(screen.queryByText(LIMIT_NOTICE)).toBeNull()
+
+    type(input, `${"a".repeat(24)}${FAMILY}`)
+
+    expect(input.value).toBe("a".repeat(24))
+    expect(screen.queryByText(LIMIT_NOTICE)).not.toBeNull()
+  })
+
+  it("上限を超えた題の Enter は入力欄を開いたまま一言を出し、渡さない", () => {
+    const { onRename } = renderEditor({ heading: "a".repeat(30) })
+    const input = openInput()
+
+    fireEvent.keyDown(input, { key: "Enter" })
+
+    expect(onRename).not.toHaveBeenCalled()
+    expect(screen.queryByRole("textbox", { name: INPUT_LABEL })).not.toBeNull()
+    expect(input.getAttribute("aria-describedby")).toBe(
+      screen.getByText(LIMIT_NOTICE).parentElement?.id,
+    )
   })
 
   it("24字の題の途中に1字足しても足した字だけを断り、末尾の字を残す", () => {
