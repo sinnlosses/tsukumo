@@ -76,6 +76,30 @@ describe("SidebarFooter", () => {
     expect(plan.hasAttribute("aria-busy")).toBe(false)
   })
 
+  it("プラン使用量が休止中なら、5時間・7日の目盛りは「取れていない」でなく「休止中」と読む", async () => {
+    fetchStub = stubRpcFetch((call): RpcStubReply => {
+      if (call.procedure === "contextUsage/report") {
+        return rpcOutput(readyContextUsage())
+      }
+      if (call.procedure === "planUsage/report") {
+        return rpcOutput({ kind: "hibernating" })
+      }
+      return { kind: "pending" }
+    })
+    putSession(stateWith({ finishedTurnCount: 0 }))
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SidebarFooter />
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("5時間は休止中")).toBeDefined()
+      expect(screen.getByLabelText("7日は休止中")).toBeDefined()
+    })
+    expect(screen.queryByLabelText(/取れていない/u)).toBeNull()
+  })
+
   it("詳しい面を開いたまま別の目盛りを押すと、面は閉じずにその目盛りの札を示し、同じ目盛りを押すと閉じる", async () => {
     fetchStub = stubRpcFetch((call): RpcStubReply => {
       if (call.procedure === "contextUsage/report") {

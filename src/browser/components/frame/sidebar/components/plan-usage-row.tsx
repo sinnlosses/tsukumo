@@ -57,7 +57,7 @@ export function PlanUsageRow(props: {
           variant="ghost"
           size="action"
           pressed="none"
-          disabled={fetching}
+          disabled={fetching || state.kind === "hibernating"}
           ariaLabel="プラン使用量を取り直す"
           disclosure={{ kind: "none" }}
           title="取り直す"

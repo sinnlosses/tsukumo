@@ -46,6 +46,13 @@ describe("PlanUsageRow", () => {
     expect(screen.queryByText("プラン使用量を取れませんでした。↻ で取り直せます")).toBeNull()
   })
 
+  it("休止中は取り直すを押せない", () => {
+    renderRow({ kind: "hibernating" })
+
+    const refresh = screen.getByRole("button", { name: "プラン使用量を取り直す" })
+    expect(refresh.getAttribute("aria-disabled")).toBe("true")
+  })
+
   it("過ぎた戻る時刻は「に戻った」、別の日の戻る時刻は日付付きの「に戻る」", () => {
     vi.setSystemTime(epochOf("2026-12-05T19:00:00Z"))
     renderRow({

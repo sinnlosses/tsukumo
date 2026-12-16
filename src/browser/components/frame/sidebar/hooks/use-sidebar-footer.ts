@@ -164,7 +164,11 @@ function toPlanWindowMeter(
     id,
     word,
     label,
-    ariaLabel: readable ? `${word} ${percentageText}` : `${word}は取れていない`,
+    ariaLabel: readable
+      ? `${word} ${percentageText}`
+      : planUsage.state.kind === "hibernating"
+        ? `${word}は休止中`
+        : `${word}は取れていない`,
     percentageText,
     fillWidth: utilization === undefined ? 0 : Math.min(Math.max(utilization, 0), 100),
     compact: { kind: "none" },
