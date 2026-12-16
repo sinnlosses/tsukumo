@@ -6,6 +6,7 @@
 @import "./detail/work-strip-steps-pop.css";
 @import "./detail/workflow-diagram.css";
 @import "./detail/lane-row.css";
+@import "./detail/lane-diagram.css";
 
 .work-strip {
   position: relative;
@@ -596,36 +597,6 @@
   color: var(--ink-quiet);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-/* 「手順」の詳細のレーンの見出し。状態の印・タスク ID・題・エージェントの数・経過を1行に並べ、数か状態の語が残りの幅を取って経過を右端へ押す。 */
-.work-strip-lane-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--inline-control);
-  min-width: 0;
-}
-.work-strip-lane-head > .workflow-diagram-name {
-  flex: 0 1 auto;
-}
-.work-strip-lane-head > .workflow-diagram-counts,
-.work-strip-lane-state {
-  flex: 1 1 auto;
-}
-.work-strip-lane-id {
-  font-family: var(--font-mono);
-}
-.work-strip-lane-elapsed {
-  font-family: var(--font-mono);
-  white-space: nowrap;
-}
-/* 縦に重ねたレーンのあいだの細い線。 */
-.work-strip-steps > [data-lane] + [data-lane] {
-  padding-block-start: var(--stack-block);
-  border-top: 1px solid var(--rule-soft);
-}
-.work-strip-lane-hand {
-  padding: 0 var(--inline-control);
 }
 /* 板の頭の「依頼の手順」。残りの幅を取り、レーンの数の札を右端へ押す。 */
 .work-strip-sheet-title {

@@ -500,17 +500,17 @@ describe("WorkStrip（目安の残り）", () => {
     expect(strip().textContent).toContain("2/3あと4〜5分")
   })
 
-  it("全体の詳細の下端に、済んだフェーズの所要から出した目安だと分かる title つきで出す", () => {
+  it("全体の詳細には目安の残りを出さず、位置の右の目安は残る", () => {
     renderAt(START + 120_000 + 30_000)
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: /^手順/ }))
     })
 
-    const foot = screen
-      .getByRole("region", { name: "依頼の手順" })
-      .querySelector("[title='済んだフェーズの所要から出した目安']")
+    const steps = screen.getByRole("region", { name: "依頼の手順" })
 
-    expect(foot?.textContent).toBe("目安の残り 4〜5分")
+    expect(steps.querySelector("[title='済んだフェーズの所要から出した目安']")).toBeNull()
+    expect(steps.textContent).not.toContain("目安の残り")
+    expect(screen.getByText("あと4〜5分")).toBeTruthy()
   })
 })
 

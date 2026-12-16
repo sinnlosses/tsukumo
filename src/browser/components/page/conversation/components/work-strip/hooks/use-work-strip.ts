@@ -1,5 +1,5 @@
 // `<WorkStrip>` のロジック。いちばん新しい依頼のワークプラン・走っている手順・答え待ち・再試行を、帯に出す形へ畳む。
-// レーンのある依頼では、見出し・区間・目安の残りは出しているレーンのワークプランで、「手順」の詳細はレーンを縦に重ねる。
+// レーンのある依頼では、見出し・区間・目安の残りは出しているレーンのワークプランで、「手順」の詳細はレーンを並べて出しているレーンだけを開く。
 
 import type { PhaseTimesView } from "../../../../../../../shared/report/report-phase-time.ts"
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
@@ -183,9 +183,17 @@ export function useWorkStrip(): WorkStripModel {
         })
       : NO_ESTIMATE
   const { lane } = source
+  const pickModel = lanePickModelOf(lane, workflowRuns, countedUntil)
+  const onPick = (taskId: LaneTaskId): void => {
+    if (pickModel.kind === "none") {
+      return
+    }
+    const option = pickModel.options.find((candidate) => candidate.taskId === taskId)
+    pickLane(exchange, taskId, option?.settled ?? false)
+    closePhase()
+  }
   const steps = workStripStepsOf({
     ...(cwd === undefined ? {} : { cwd }),
-    estimate,
     list,
     steps: turnStepList.steps,
     segments: source.mainSegments,
@@ -223,6 +231,7 @@ export function useWorkStrip(): WorkStripModel {
     onOpenRun: (taskId) => {
       openWorkflowRun(exchange, taskId)
     },
+    onPickLane: onPick,
     onAgentPress: (taskId, index) => {
       selectWorkflowAgent(exchange, taskId, index)
     },
@@ -230,18 +239,8 @@ export function useWorkStrip(): WorkStripModel {
       selectWorkflowPrelude(exchange, taskId)
     },
   })
-  const pickModel = lanePickModelOf(lane, workflowRuns, countedUntil)
   const lanePick: WorkStripLanePick =
-    pickModel.kind === "none"
-      ? pickModel
-      : {
-          ...pickModel,
-          onPick: (taskId) => {
-            const option = pickModel.options.find((candidate) => candidate.taskId === taskId)
-            pickLane(exchange, taskId, option?.settled ?? false)
-            closePhase()
-          },
-        }
+    pickModel.kind === "none" ? pickModel : { ...pickModel, onPick }
 
   if (!working) {
     return {

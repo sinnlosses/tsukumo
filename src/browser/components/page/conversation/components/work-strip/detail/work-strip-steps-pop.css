@@ -1,15 +1,15 @@
 /* 「手順」を押すと出る依頼全体の詳細の中身。器は `ui/` の `Popover` で、位置と幅は帯を測って決める（`useWorkStripStepsPop`）。
-   高さはビューポートに収めて超えたら中身の中で転がし、頭と目安の残りはその中で貼り付く。 */
+   高さはビューポートに収めて超えたら中身の中で転がし、頭はその中で貼り付く。 */
 .work-strip-steps {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--stack-tight);
   max-block-size: min(70dvh, 35rem);
-  /* 上下の余白は貼り付く頭と足が持つ。転がす器に上下の余白があると、貼り付きはその内側で止まり、
-     器の端と頭・足の間を中身が通って見える。 */
+  /* 上の余白は貼り付く頭が持つ。転がす器に上の余白があると、貼り付きはその内側で止まり、
+     器の端と頭の間を中身が通って見える。 */
   padding: var(--inset-control);
-  padding-block: 0;
+  padding-block: 0 var(--stack-block);
   overflow-y: auto;
   color: var(--ink-soft);
   font-size: var(--font-secondary);
@@ -44,10 +44,7 @@
   gap: var(--stack-tight);
   color: var(--ink-quiet);
 }
-.work-strip-steps:not(:has(> .work-strip-steps-foot)) {
-  padding-block-end: var(--stack-block);
-}
-/* 頭と下端の目安の残りは、面の中で転がしても上下に貼り付く。地を塗って、下を通る中身を隠す。 */
+/* 頭は、面の中で転がしても上に貼り付く。地を塗って、下を通る中身を隠す。 */
 .work-strip-steps-head {
   position: sticky;
   inset-block-start: 0;
@@ -76,23 +73,4 @@
 }
 .work-strip-plan-more {
   align-self: flex-start;
-}
-.work-strip-steps-foot {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: var(--inline-tight);
-  margin: 0;
-  padding: var(--stack-tight) var(--inline-control) var(--stack-block);
-  border-top: 1px solid var(--rule-quiet);
-  background: var(--surface);
-  color: var(--ink-quiet);
-  font-family: var(--font-mono);
-  font-size: var(--font-label);
-}
-.work-strip-steps-foot-eta {
-  flex: none;
-  white-space: nowrap;
 }

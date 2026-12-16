@@ -97,21 +97,6 @@ export function WorkflowDiagrams(props: {
   )
 }
 
-/** 状態ごとのエージェントの数の札。 */
-export function CountBadges(props: {
-  readonly counts: readonly WorkflowAgentCount[]
-}): ReactElement {
-  return (
-    <span className={styles["workflow-diagram-counts"]}>
-      {props.counts.map((count) => (
-        <Badge key={count.state} tone={COUNT_TONE[count.state]} className="">
-          {count.label}
-        </Badge>
-      ))}
-    </span>
-  )
-}
-
 /** 図の器。列・箱・矢印を置く。`scope` は畳みの開閉を覚える図の単位。 */
 export function DiagramStage(props: {
   readonly taskId: TaskId
@@ -347,6 +332,19 @@ function WorkflowItem(props: {
         <WorkflowAgentHandBody key={handKeyOf(view.hand.owner)} hand={view.hand} />
       )}
     </section>
+  )
+}
+
+/** 状態ごとのエージェントの数の札。 */
+function CountBadges(props: { readonly counts: readonly WorkflowAgentCount[] }): ReactElement {
+  return (
+    <span className={styles["workflow-diagram-counts"]}>
+      {props.counts.map((count) => (
+        <Badge key={count.state} tone={COUNT_TONE[count.state]} className="">
+          {count.label}
+        </Badge>
+      ))}
+    </span>
   )
 }
 

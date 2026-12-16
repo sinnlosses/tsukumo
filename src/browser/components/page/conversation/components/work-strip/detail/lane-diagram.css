@@ -1,0 +1,35 @@
+/* 「手順」の面の開いたレーン。枠と地で囲み、見出し・図・直下の手元を1つのまとまりにする。
+   見出しは、印・タスク ID・題・「ピルに表示中」・止めた事情を左から並べ、位置を右端へ押す。 */
+.workflow-diagram[data-open-lane="true"] {
+  box-sizing: border-box;
+  padding-block: var(--stack-block);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.work-strip-lane-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+}
+.work-strip-lane-head > .workflow-diagram-name {
+  flex: 0 1 auto;
+}
+.work-strip-lane-id {
+  font-family: var(--font-mono);
+}
+.work-strip-lane-stop {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-strip-lane-position {
+  flex: 1 1 auto;
+  text-align: end;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

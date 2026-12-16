@@ -1,16 +1,10 @@
-// 「手順」の詳細のレーンの枝。レーンを開始の順に縦に重ね、レーンごとにそのレーンのワークプランで図を描き、最下部に手元を1つ置く。
+// 「手順」の詳細のレーンの枝。レーンを開始の順に縦に並べ、ピルに表示中の1本だけをそのレーンのワークプランで図に描き、手元をその図の直下に置く。ほかはレーンの1行に畳む。
 // メインの着手とマージの箱は描かない（依頼の手順はメインのワークプランのフェーズに結ばれ、レーンのフェーズを指さない）。
 
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
-import type { LaneStatus, LaneTaskId } from "../../../../../../../shared/session/lane.ts"
+import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import { formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
-import {
-  LANE_STATUS_LOOK,
-  laneCountedUntilOf,
-  type LaneView,
-} from "../../../../../../domain/lane-view.ts"
-import { workflowRunElapsedOf } from "../../../../../../domain/workflow-run-elapsed.ts"
+import { laneCountedUntilOf, type LaneView } from "../../../../../../domain/lane-view.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import { workSegmentsOf } from "../../../domain/work-segment.ts"
 import {
@@ -20,9 +14,9 @@ import {
   unfoldedColumnsOf,
   type UnfoldedWorkflowColumn,
 } from "../../../stores/work-strip-step-list.ts"
+import { type LaneRowModel, laneRowOf } from "./lane-row.ts"
 import { phaseRowSlotOf, stepsPhaseRowsOf } from "./steps-phase-row.ts"
 import { type WorkflowAgentHand, workflowHandOf } from "./workflow-agent-hand.ts"
-import { type WorkflowAgentCount, workflowAgentCountsOf } from "./workflow-diagram-view.ts"
 import { type WorkflowDiagram, workflowDiagramOf } from "./workflow-diagram.ts"
 
 type LaneScope = Extract<DiagramScope, { readonly kind: "lane" }>
@@ -34,10 +28,7 @@ type LaneScope = Extract<DiagramScope, { readonly kind: "lane" }>
 export type WorkStripLane = {
   readonly scope: LaneScope
   readonly taskId: LaneTaskId
-  readonly title: string
-  readonly status: LaneStatus
-  readonly counts: readonly WorkflowAgentCount[]
-  readonly elapsed: string
+  readonly row: LaneRowModel
   readonly view:
     | {
         readonly kind: "open"
@@ -45,21 +36,25 @@ export type WorkStripLane = {
         readonly columnDurations: ReadonlyMap<string, string>
         readonly finished: boolean
         readonly planCurrentKey?: string
+        /** ピルに表示中のレーンか。 */
+        readonly shown: boolean
+        readonly hand?: WorkflowAgentHand
       }
-    | { readonly kind: "folded" }
+    | {
+        readonly kind: "folded"
+        /** `pick` はピルの表示を替えて開く。`open` は全部のレーンが決着したあとに、そのレーンだけを開く。 */
+        readonly press: "pick" | "open"
+      }
 }
-
-/** 詳細の最下部に置く手元。`run` は持ち主のエージェントのいるレーンの実行。名札はタスク ID を頭に付ける。 */
-export type WorkStripLaneHand = { readonly run: TaskId; readonly hand: WorkflowAgentHand }
 
 export type WorkStripLaneDiagrams = {
   readonly lanes: readonly WorkStripLane[]
-  readonly hand?: WorkStripLaneHand
 }
 
 /**
- * レーンの図の並び。開くのは、決着していないレーン・プログレスバーに出ているレーン（`shownRun`）・利用者が開いたレーンで、ほかは見出し1行に畳む。
- * 手元は、選んだ箱がレーンの実行にあればその手元、無ければプログレスバーに出ているレーンの既定の手元（出ているレーンが無ければ置かない）。
+ * レーンの図の並び。開くのは、プログレスバーに出ているレーン（`shownRun`）だけで、ほかは見出し1行に畳む。
+ * 全部のレーンが決着して `shownRun` が無いときは、利用者が開いたレーンだけを開く（決着していないレーンがあるあいだは `openedWorkflowRuns` を読まない）。
+ * 手元は開いたレーンごとに持つ。選んだ箱がそのレーンの実行にあればその手元、無ければそのレーンの既定の手元。
  * `countedUntil` は列の所要を閉じる時刻。
  */
 export function laneDiagramsOf(input: {
@@ -77,46 +72,21 @@ export function laneDiagramsOf(input: {
     input.workflowRuns.find((run) => run.taskId === view.lane.run) ?? emptyRunOf(view.lane.run)
   const lanes = input.views.map((view): WorkStripLane => {
     const run = runOf(view)
-    const elapsed = workflowRunElapsedOf(run, input.now)
     const scope: LaneScope = { kind: "lane", run: view.lane.run }
     const open =
-      !LANE_STATUS_LOOK[view.status].settled ||
-      view.lane.run === input.shownRun ||
-      input.openedWorkflowRuns.includes(view.lane.run)
+      input.shownRun === undefined
+        ? input.openedWorkflowRuns.includes(view.lane.run)
+        : view.lane.run === input.shownRun
     return {
       scope,
       taskId: view.lane.taskId,
-      title: view.title,
-      status: view.status,
-      counts: workflowAgentCountsOf(run),
-      elapsed: elapsed.kind === "known" ? formatMeasured(elapsed) : "",
-      view: open ? openViewOf(view, run, scope, input) : { kind: "folded" },
+      row: laneRowOf(view, input.workflowRuns, input.countedUntil),
+      view: open
+        ? openViewOf(view, run, scope, input)
+        : { kind: "folded", press: input.shownRun === undefined ? "open" : "pick" },
     }
   })
-  const selected = input.selectedWorkflowAgent
-  const selectedView =
-    selected.kind === "agent"
-      ? input.views.find((view) => view.lane.run === selected.taskId)
-      : undefined
-  const handView = selectedView ?? input.views.find((view) => view.lane.run === input.shownRun)
-  if (handView === undefined) {
-    return { lanes }
-  }
-  const { hand } = workflowHandOf(
-    runOf(handView),
-    selectedView === undefined ? { kind: "none" } : selected,
-    input.now,
-    [],
-  )
-  return hand === undefined
-    ? { lanes }
-    : {
-        lanes,
-        hand: {
-          run: handView.lane.run,
-          hand: { ...hand, name: `${handView.lane.taskId} の ${hand.name}` },
-        },
-      }
+  return { lanes }
 }
 
 function emptyRunOf(taskId: TaskId): WorkflowRun {
@@ -130,6 +100,8 @@ function openViewOf(
   input: {
     readonly unfoldedPhaseScopes: readonly DiagramScope[]
     readonly unfoldedWorkflowColumns: readonly UnfoldedWorkflowColumn[]
+    readonly shownRun?: TaskId
+    readonly selectedWorkflowAgent: SelectedWorkflowAgent
     readonly now: number
     readonly countedUntil: number
   },
@@ -154,6 +126,7 @@ function openViewOf(
     .filter((row) => row.state === "current" || row.state === "asking")
     .flatMap((row) => keyOf(row.phaseIndex))[0]
   const unfolded = isPhasesUnfolded(input.unfoldedPhaseScopes, scope)
+  const { hand } = workflowHandOf(run, input.selectedWorkflowAgent, input.now, [])
   return {
     kind: "open",
     diagram: workflowDiagramOf(
@@ -172,5 +145,9 @@ function openViewOf(
     ),
     finished,
     ...(planCurrentKey === undefined ? {} : { planCurrentKey }),
+    shown: view.lane.run === input.shownRun,
+    ...(hand === undefined
+      ? {}
+      : { hand: { ...hand, name: `${view.lane.taskId} の ${hand.name}` } }),
   }
 }

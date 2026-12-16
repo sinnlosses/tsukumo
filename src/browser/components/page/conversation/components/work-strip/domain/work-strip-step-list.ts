@@ -5,6 +5,7 @@ import { omit } from "remeda"
 import type { PhaseTimesView } from "../../../../../../../shared/report/report-phase-time.ts"
 import type { BackgroundTask } from "../../../../../../../shared/session-driver/background-task.ts"
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
+import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
@@ -30,7 +31,6 @@ import {
   type UnfoldedWorkflowColumn,
 } from "../../../stores/work-strip-step-list.ts"
 import { laneDiagramsOf, type WorkStripLaneDiagrams } from "./lane-diagram.ts"
-import type { RemainingEstimate } from "./remaining-estimate.ts"
 import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "./steps-phase-row.ts"
 import { type StepsPlanItem, stepsPlanCardOf } from "./steps-plan-card.ts"
 import { type WorkflowAgentHand, workflowHandOf } from "./workflow-agent-hand.ts"
@@ -131,6 +131,7 @@ export type WorkStripSteps = {
   readonly onFoldPhases: (scope: DiagramScope) => void
   readonly onUnfoldColumn: (scope: DiagramScope, column: string) => void
   readonly onOpenRun: (taskId: TaskId) => void
+  readonly onPickLane: (taskId: LaneTaskId) => void
   readonly onAgentPress: (taskId: TaskId, index: number) => void
   readonly onPreludePress: (taskId: TaskId) => void
   /** 「4 フェーズ」（レーンのある依頼は「2 レーン」）。ワークプランが無ければ空。 */
@@ -147,8 +148,6 @@ export type WorkStripSteps = {
   readonly hasFailedAgent: boolean
   /** 1行目の右端に出す依頼全体の経過（作業中は「経過 …」、閉じたあとは「所要 …」）。 */
   readonly elapsedLabel: string
-  /** 下端に添える目安の残り。出さないときは `none`。 */
-  readonly estimate: RemainingEstimate
 }
 
 const WORKFLOW_FALLBACK_NAME = "ワークフロースクリプト"
@@ -159,7 +158,6 @@ const WORKFLOW_FALLBACK_NAME = "ワークフロースクリプト"
  */
 type StepsInput = {
   readonly cwd?: string
-  readonly estimate: RemainingEstimate
   readonly list: WorkStripStepsList
   readonly steps: readonly TurnStep[]
   readonly segments: readonly WorkStripSegment[]
@@ -180,6 +178,7 @@ type StepsInput = {
   readonly onFoldPhases: (scope: DiagramScope) => void
   readonly onUnfoldColumn: (scope: DiagramScope, column: string) => void
   readonly onOpenRun: (taskId: TaskId) => void
+  readonly onPickLane: (taskId: LaneTaskId) => void
   readonly onAgentPress: (taskId: TaskId, index: number) => void
   readonly onPreludePress: (taskId: TaskId) => void
 }
@@ -250,7 +249,7 @@ export function workStripStepsOf(input: StepsInput): WorkStripSteps {
   }
 }
 
-/** 図とメインの行の組み方に関わらず、口・畳みの操作・所要時間の帯・経過・目安の残りは同じ。 */
+/** 図とメインの行の組み方に関わらず、口・畳みの操作・所要時間の帯・経過は同じ。 */
 function sharedStepsOf(
   input: StepsInput,
 ): Omit<WorkStripSteps, "diagrams" | "phaseCountLabel" | "card" | "rest" | "backgroundList"> {
@@ -266,11 +265,11 @@ function sharedStepsOf(
     onFoldPhases: input.onFoldPhases,
     onUnfoldColumn: input.onUnfoldColumn,
     onOpenRun: input.onOpenRun,
+    onPickLane: input.onPickLane,
     onAgentPress: input.onAgentPress,
     onPreludePress: input.onPreludePress,
     phaseTimes: input.phaseTimes,
     elapsedLabel: input.elapsedLabel,
-    estimate: input.estimate,
   }
 }
 

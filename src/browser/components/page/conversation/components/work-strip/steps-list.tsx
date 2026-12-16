@@ -1,5 +1,5 @@
 // 進み具合のプログレスバーの「手順」で開く、依頼全体の詳細の中身。
-// 見出し・ワークフローの図・バックグラウンドタスクの区画・フェーズの行・どの行にも付かない手順・所要時間の帯・下端の経過を並べる。
+// 見出し・ワークフローの図・バックグラウンドタスクの区画・フェーズの行・どの行にも付かない手順・所要時間の帯を並べる。
 
 import clsx from "clsx"
 import type { ReactElement, ReactNode } from "react"
@@ -73,7 +73,7 @@ export function StepsList(props: {
     >
       <p className={styles["work-strip-steps-head"]}>
         <span>依頼の手順</span>
-        {steps.phaseCountLabel !== "" && (
+        {steps.diagrams.kind === "runs" && steps.phaseCountLabel !== "" && (
           <Badge tone="neutral" className="">
             {steps.phaseCountLabel}
           </Badge>
@@ -82,11 +82,7 @@ export function StepsList(props: {
       {steps.diagrams.kind === "runs" ? (
         <WorkflowDiagrams workflows={steps.diagrams.workflows} steps={steps} />
       ) : (
-        <LaneDiagrams
-          lanes={steps.diagrams.lanes}
-          {...(steps.diagrams.hand === undefined ? {} : { hand: steps.diagrams.hand })}
-          steps={steps}
-        />
+        <LaneDiagrams lanes={steps.diagrams.lanes} steps={steps} />
       )}
       <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
       <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />
@@ -96,18 +92,6 @@ export function StepsList(props: {
       {steps.rest.map((group) => (
         <CurrentWorkStepGroup key={group.key} group={group} runningMark="still" />
       ))}
-      {steps.estimate.kind === "shown" && (
-        <p className={styles["work-strip-steps-foot"]}>
-          <span
-            className={styles["work-strip-steps-foot-eta"]}
-            title="済んだフェーズの所要から出した目安"
-          >
-            <Badge tone="accent" className="">
-              目安の残り {steps.estimate.low}〜{steps.estimate.high}分
-            </Badge>
-          </span>
-        </p>
-      )}
     </div>
   )
 }
