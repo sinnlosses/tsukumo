@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>「手順」の面の1段の図 — 差し戻し・並列・畳み・レーンの無い依頼の描き方の見本（2026-12-16）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  ::selection { background: rgb(240 197 138 / 0.35); }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; max-width: 1780px; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  caption { margin-bottom: 4px; font-size: 12.5px; color: #9a95a0; text-align: left; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+  .over { color: #f2b544; }
+</style>
+</head>
+<body>
+<h1>「手順」の面の1段の図 — 差し戻し・並列・畳み・レーンの無い依頼の描き方</h1>
+<p>ADR 0131 論点 5 は、「手順」の面で開いたレーンの図を、上段にフェーズの段・下段にエージェントの帯を置く1段の図にすると決めた。見本（<a href="../lane-pill-polish-2026-12-16/compare.html">lane-pill-polish-2026-12-16</a> の案C・案F）は順に回る素直な流れしか描いていない。このページは、今の図が持つほかの形を1段の図でどう描くかを、論点ごとに2〜3案の見本で比べる。画は 1400×900 で撮った。タスク・数値・セリフはすべて架空。</p>
+
+<section>
+  <h2>今の図（疑似セッション）</h2>
+  <p>列＝フェーズ・箱＝エージェントの図。差し戻しは橙の矢印と「差し戻し」の字、並列は同じ列に箱を縦に積み、始まりの点から矢印を引く。並列の場面は面の高さが 558px で、上限 560px に当たる。</p>
+  <div class="row">
+    <figure><img src="now-seq.png" alt="今の図。受け入れ 1 から直し 1 へ橙の差し戻しの矢印、その下に待ちの受け入れ 2" /><figcaption>差し戻し1回（<code>workflow-diagram-seq</code>）。面 487px</figcaption></figure>
+    <figure><img src="now-par.png" alt="今の図。始まりの点から5つの箱へ矢印、5つ目はほか 3 件" /><figcaption>並列（<code>workflow-diagram-par</code>）。面 558px</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>論点1 差し戻し</h2>
+  <p>場面: T-412 は実装 1〜3 を実装役1本で済ませ、レビューで差し戻された。いまは直し 1 が作業中で、2回目のレビューが待ち。</p>
+  <div class="row">
+    <figure><img src="r1.png" alt="案1。レビューの列に、レビュー役 1・直し 1・レビュー役 2 の帯を縦に重ねる" /><figcaption>案1 縦に重ねる — レビューの列に回の順で帯を縦に積み、直しの帯の頭に戻りの印</figcaption></figure>
+    <figure><img src="r2.png" alt="案2。レビューの列の中に、レビュー役 1・戻りの印・直し 1・矢印・レビュー役 2 を1行に連ねる" /><figcaption>案2 横に連ねる — レビューの列の中で、名前だけの札を回の順に1行に連ねる。差し戻しは戻りの印の継ぎ目<span class="rec">推奨</span></figcaption></figure>
+    <figure><img src="r3.png" alt="案3。段の上にレビューから実装の範囲へ戻る弧、直し 1 の帯は実装の範囲の2行目" /><figcaption>案3 戻りの矢印 — 段の上にレビューから実装の範囲へ戻る弧を引き、直しの帯を実装の範囲の2行目に置く</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>案1</b>: 今の図の積み方に近く、帯ごとにモデルと状態の語が読める。開いたレーンが 64px 伸びる。並列（論点2の案A）と同じ「縦に積む」形になり、順に回ったのか並んで回ったのかが形で分からない</li>
+    <li><b>案2</b>: 時間が左から右へ流れる段の向きと揃い、高さが伸びない。縦は並列・横は順番と形で分けられる。代わりに今の列が広がり、済んだフェーズの名前が切れる（題は title に残る）。差し戻しが2回以上なら札が5つ以上になるので、前の回を「前の n 回」の札に畳む</li>
+    <li><b>案3</b>: 「実装に戻った」という意味が弧で読める。開いたレーンが 54px 伸びる。直しの帯が実装の範囲の下にあるため、段（いまはレビュー）と帯（実装の範囲が作業中）が食い違って見える。差し戻しの回ごとに行が1つ増える</li>
+  </ul>
+  <h3>差し戻しが上限まで続いたとき</h3>
+  <p>task-flow の差し戻しは上限2回（<code>REJECT_LIMIT</code>）なので、レビューの列に並ぶのは最大でレビュー役 1 → 直し 1 → レビュー役 2 → 直し 2 → レビュー役 3 の5つ。案2 で横に連ねると札5つと継ぎ目4つで今の列に収まらず、前の回を畳む仕組みが要る。案1 なら帯5本で開いたレーンは 403px（目安より 128px 高い）、面は縦に転がせる。</p>
+  <div class="row">
+    <figure><img src="r1max.png" alt="案1 を上限まで。レビューの列に帯5本" /><figcaption>案1 縦に重ねる（差し戻し2回・帯5本）。開いたレーン 403px・面 527px</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>論点2 同じフェーズに並んで回る複数のエージェント</h2>
+  <p>場面: T-415 のレビューで、観点ごとのレビューが並んで回る。上段は3つ（作業中1・失敗1・済み1）、下段は6つ（作業中2・失敗1・待ち1・済み2）。並びは ADR 0081 論点 5 の残す順（作業中・失敗・待ち・済み、同じ種の中は新しい順）。</p>
+  <div class="row">
+    <figure><img src="pa3.png" alt="案A 3つ。レビューの列に帯を3本縦に積む" /><figcaption>案A 縦に積む（3つ）</figcaption></figure>
+    <figure><img src="pb3.png" alt="案B 3つ。1本の帯の中にエージェントごとの印を3つ" /><figcaption>案B 1本の帯にまとめる（3つ）</figcaption></figure>
+    <figure><img src="pc3.png" alt="案C 3つ。名前だけの札を3つ横に並べる" /><figcaption>案C 札を折り返す（3つ）<span class="rec">推奨</span></figcaption></figure>
+  </div>
+  <div class="row">
+    <figure><img src="pa6.png" alt="案A 6つ。帯を4本とほか 2 件" /><figcaption>案A 縦に積む（6つ）— 帯は4本まで、5本目の場所を「ほか n 件」にする（今の図の上限5つを写す）</figcaption></figure>
+    <figure><img src="pb6.png" alt="案B 6つ。1本の帯に印6つと、作業中 2・失敗 1・待ち 1・済み 2 の数" /><figcaption>案B 1本の帯にまとめる（6つ）— 印を押すと手元がそのエージェントに替わる。名前は手元の頭と title</figcaption></figure>
+    <figure><img src="pc6.png" alt="案C 6つ。名前だけの札を6つ横に並べる" /><figcaption>案C 札を折り返す（6つ）— 8つまで並べ、9つ目から「ほか n 件」。列に入らなければ2行目へ折り返す</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>案A</b>: 帯ごとにモデル・状態の語・失敗の理由が読める。3つで 64px、6つで 128px 伸び、6つの場面は面全体が 527px で上限 560px に近い。レーンが3本以上だと面が転がる</li>
+    <li><b>案B</b>: 高さが伸びない。どれが失敗したかは印の色でしか分からず、名前は選ぶか触れるまで見えない</li>
+    <li><b>案C</b>: 名前と状態（点・赤い四角と理由・点線）が一目で読め、8つまで高さが伸びない（列の幅次第で2行目へ）。モデルは title に下げる。論点1の案2と同じ札の部品で組める</li>
+  </ul>
+  <h3>案B の末尾に失敗したエージェントの名前を出す形</h3>
+  <p>ADR 0081 論点 5 は、並んで回るエージェントが多いときに知りたいのは走っているものと落ちたものだとしている。案B の弱点（名前が見えない）のうち落ちたものだけを補うため、帯の末尾に失敗したエージェントの名前と決まった語を出し、残りは数で示す。帯の幅は件数に比例せず、印1つ 14px で 12件でも約 170px。</p>
+  <div class="row">
+    <figure><img src="pd3.png" alt="案B に失敗の名前を足した形。3つ" /><figcaption>案B＋失敗の名前（3つ）</figcaption></figure>
+    <figure><img src="pd6.png" alt="案B に失敗の名前を足した形。6つ" /><figcaption>案B＋失敗の名前（6つ）。今の列が広がり、実装役の帯のモデル名が縮む</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>論点3 済んだフェーズが多いときの段</h2>
+  <p>場面: T-430 は実装が7つあり、6つが済んで7つ目がいま。段は全部で10区間。今の図は列を4つまでにし、前を「済んだ n フェーズ」の細い列に畳んでいる。</p>
+  <div class="row">
+    <figure><img src="m1.png" alt="案1。済んだ6区間は線だけ、下に済んだ 6 フェーズ 38分" /><figcaption>案1 線だけに縮める — 済んだ区間は線だけを残し、名前は title へ。区間の下に「済んだ 6 フェーズ」と所要の合計を1つ置く<span class="rec">推奨</span></figcaption></figure>
+    <figure><img src="m2.png" alt="案2。済んだ 6 フェーズの1区画に畳み、山形で開ける" /><figcaption>案2 1区画に畳む — 済んだ区間を「済んだ 6 フェーズ」の1区画にまとめ、押すと開く。帯は区画からまたがる</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>案1</b>: 段の区間の数がピルの下線の区間と一致したまま（10 と 10）で、開く操作が要らない。済んだフェーズの名前は触れるまで見えない</li>
+    <li><b>案2</b>: 名前は押せば全部読める。段の区間の数がピルと食い違い（5 と 10）、開いた状態を覚える仕組みが要る（今の <code>unfold.phases</code> と同じ）</li>
+  </ul>
+</section>
+
+<section>
+  <h2>論点4 レーンの無い依頼の段</h2>
+  <p>場面: <code>/next-task T-412</code> をレーン無しで回す。メインのワークプランは「着手 → 実装 1・2 → レビュー → 振り返り → マージ」で、実装 1 から振り返りまでを task-flow に委譲した。</p>
+  <div class="row">
+    <figure><img src="n1.png" alt="案1。段は着手からマージまで6区間、着手とマージの下はメインと薄く" /><figcaption>案1 段はワークプラン全部 — メインのフェーズも段に並べ、帯の行に「メイン」と薄く書く。下のフェーズの一覧は出さない<span class="rec">推奨</span></figcaption></figure>
+    <figure><img src="n2.png" alt="案2。段は委譲の範囲の4区間、手元の下に着手とマージの一覧" /><figcaption>案2 段は委譲の範囲だけ — メインのフェーズは手元の下のフェーズの一覧に今の形で残す</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>案1</b>: 段がピルの下線と1対1になり（6 と 6）、レーンの図（レーンのワークプラン全部を段にする）と形が揃う。面が 66px 低い（363px と 429px）</li>
+    <li><b>案2</b>: ワークフローの範囲が段の端で分かる。段の区間（4）とピルの下線（6）が食い違い、フェーズの置き場が図と一覧の2か所に分かれる</li>
+  </ul>
+</section>
+
+<section>
+  <h2>開いたレーンの高さ</h2>
+  <table>
+    <caption>撮影の場で getBoundingClientRect で測った値（px）。目安は ADR 0131 論点 4 の「開いたレーンは手元込みで約 275px」、面の上限は 560px（ADR 0081 論点 7）。面はレーン2本（畳んだ1行＋開いた1本）の高さ</caption>
+    <thead><tr><th>論点</th><th>案</th><th class="num">開いたレーン（手元込み）</th><th class="num">目安との差</th><th class="num">面全体</th></tr></thead>
+    <tbody>
+      <tr><td>差し戻し</td><td>案1 縦に重ねる</td><td class="num">339</td><td class="num over">+64</td><td class="num">463</td></tr>
+      <tr><td></td><td>案2 横に連ねる</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td></td><td>案3 戻りの矢印</td><td class="num">329</td><td class="num over">+54</td><td class="num">453</td></tr>
+      <tr><td>差し戻し2回</td><td>案1 縦に重ねる</td><td class="num">403</td><td class="num over">+128</td><td class="num">527</td></tr>
+      <tr><td>並列（3つ）</td><td>案A 縦に積む</td><td class="num">339</td><td class="num over">+64</td><td class="num">463</td></tr>
+      <tr><td></td><td>案B 1本の帯</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td></td><td>案C 札を折り返す</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td></td><td>案B＋失敗の名前</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td>並列（6つ）</td><td>案A 縦に積む</td><td class="num">403</td><td class="num over">+128</td><td class="num">527</td></tr>
+      <tr><td></td><td>案B 1本の帯</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td></td><td>案C 札を折り返す</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td></td><td>案B＋失敗の名前</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td>済んだフェーズ6つ</td><td>案1 線だけ</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td></td><td>案2 1区画</td><td class="num">275</td><td class="num">0</td><td class="num">399</td></tr>
+      <tr><td>レーンの無い依頼</td><td>案1 ワークプラン全部</td><td class="num">275</td><td class="num">0</td><td class="num">363</td></tr>
+      <tr><td></td><td>案2 委譲の範囲だけ</td><td class="num">275</td><td class="num">0</td><td class="num">429</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>見本で聞かずに決めること</h2>
+  <ul>
+    <li><b>段の名前の出どころ</b>: ワークプランの名前を id で引く（レーンはレーンのワークプラン、レーンの無い依頼はメインのワークプラン）。引けなければ <code>phaseTitle</code>、それも無ければ「フェーズ n」（今の <code>columnNameOf</code> の順を後ろに残す）</li>
+    <li><b>目盛り（<code>workflowSpanScaleOf</code>）</b>: 外す。ADR 0131 論点 5 が「いま」の強調を段の線の伸び・名前の太字・帯の枠の3つに絞っており、帯は段の真下で範囲にまたがるので、どのフェーズがいまかは段が示す</li>
+    <li><b>状態の描き分け</b>: ADR 0081 の利用者の決定を帯と札に写す（作業中＝差し色の縁と点・済み＝チェックと所要・待ち＝点線の縁と輪・失敗＝赤い縁と四角と決まった語）。見本の全場面がこの形</li>
+  </ul>
+</section>
+</body>
+</html>

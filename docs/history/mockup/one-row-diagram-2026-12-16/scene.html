@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>「手順」の面の1段の図 — 差し戻し・並列・畳みの見本の場面</title>
+<!--
+  背景は今の画面の撮影（../goal-parallel-2026-12-12/base-run.png、1400×900）。
+  共通の部品（ピル・帯・手元・畳んだレーンの行）の様式は ../lane-pill-polish-2026-12-16/scene.css を読み、
+  この見本で足す形だけを scene.css に置く。
+  ?scene=<場面>
+    r1・r2・r3          差し戻し1回（案1 縦に重ねる・案2 横に連ねる・案3 戻りの矢印）
+    r1max               案1 を差し戻しの上限（2回）まで回した形
+    pa3・pa6            並列（案A 縦に積む。3つ・6つ）
+    pb3・pb6            並列（案B 1本の帯にまとめる）
+    pd3・pd6            並列（案B の末尾に失敗したエージェントの名前を出す形）
+    pc3・pc6            並列（案C 札を折り返す）
+    m1・m2              済んだフェーズ6つ（案1 線だけに縮める・案2 1区画に畳む）
+    n1・n2              レーンの無い依頼（案1 段はワークプラン全部・案2 段は委譲の範囲だけ）
+  タスク・数値・セリフはすべて架空。
+-->
+<link rel="stylesheet" href="../lane-pill-polish-2026-12-16/scene.css" />
+<link rel="stylesheet" href="scene.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 0 0 8c3 0 5-8 8-8a4 4 0 1 1 0 8c-3 0-5-8-8-8z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-read" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 17h7"/></symbol>
+  </defs>
+</svg>
+<div class="stage" id="stage"></div>
+<script src="scene.js"></script>
+</body>
+</html>

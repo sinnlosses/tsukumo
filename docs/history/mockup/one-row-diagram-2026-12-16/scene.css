@@ -1,0 +1,68 @@
+/* 「手順」の面の1段の図 — この見本で足す形だけ。共通の部品は ../lane-pill-polish-2026-12-16/scene.css。 */
+
+/* 帯の格子: 行を足して縦に積めるようにする（札の折り返しは行の高さを広げる） */
+.agents { grid-auto-rows: minmax(28px, auto); row-gap: 4px; }
+
+/* 帯の状態（ADR 0081 の利用者の決定: 走る＝差し色の縁・済んだ＝一言・待ち＝点線・失敗＝赤い縁と理由） */
+.dot.wait { box-sizing: border-box; background: none; border: 1.5px solid var(--ink-quiet); }
+.agent.wait { border-style: dashed; border-color: var(--rule); }
+.agent.wait b { font-weight: 500; color: var(--ink-soft); }
+.agent.fail { border-color: color-mix(in srgb, var(--ng) 60%, transparent); }
+.agent.back b { font-weight: 500; color: var(--ink-soft); }
+.agent .tm.back { color: var(--warn); }
+.agent .tm.fail { color: color-mix(in srgb, var(--ng) 72%, var(--ink)); }
+.agent .redo { flex: none; display: inline-grid; place-items: center; margin: 0 -2px 0 -1px; color: var(--warn); }
+.agent.more { color: var(--ink-soft); }
+.agent.more .tm { color: var(--ink-quiet); }
+
+/* 案2 横に連ねる: 名前だけの札を継ぎ目でつなぐ */
+.chain { display: flex; align-items: center; gap: 3px; min-width: 0; }
+.agent.chip { flex: none; gap: 5px; padding: 0 8px; }
+.agent.chip .tm { margin-left: 2px; }
+.link { flex: none; display: inline-grid; place-items: center; color: var(--ink-quiet); }
+.link.back { color: var(--warn); }
+
+/* 案3 戻りの矢印: 段の上の弧と字 */
+.phases.with-arc { position: relative; padding-top: 22px; }
+.arc { position: absolute; left: 0; top: 0; width: 100%; height: 20px; overflow: visible; fill: none; stroke: var(--warn); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.arc-label { position: absolute; top: -1px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; background: color-mix(in srgb, var(--ink) 3%, var(--surface)); font-size: 12px; line-height: 16px; color: var(--warn); white-space: nowrap; }
+
+/* 案B 1本の帯にまとめる: エージェントごとの印（作業中＝差し色の点・済み＝緑の点・待ち＝点線の輪・失敗＝赤い四角） */
+.agent.bundle { gap: 8px; }
+.pips { display: inline-flex; align-items: center; gap: 5px; padding-right: 2px; }
+.pip { flex: none; box-sizing: border-box; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.pip.done { background: color-mix(in srgb, var(--ok) 75%, transparent); }
+.pip.wait { background: none; border: 1.5px dashed var(--ink-quiet); }
+.pip.fail { border-radius: 2px; background: var(--ng); }
+.pip.sel { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
+.hand .hh .sub { color: var(--ink-quiet); }
+.agent .tm .fail-name { margin-right: 8px; color: color-mix(in srgb, var(--ng) 72%, var(--ink)); }
+.agent .tm .fail-name::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 1.5px; background: var(--ng); vertical-align: 1px; }
+
+/* 案C 札を折り返す */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+
+/* 済んだフェーズ 案1 線だけに縮める: 区間は線だけ、下に合計を1つ */
+.phases.one-row > * { grid-row: 1; }
+.ph.bare { align-self: start; }
+.ph-sum { align-self: start; display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; min-width: 0; overflow: hidden; color: var(--ink-soft); white-space: nowrap; }
+.ph-sum .ok { flex: none; display: inline-grid; color: var(--ok); }
+.ph-sum .num { margin-left: 3px; color: var(--ink-quiet); }
+
+/* 済んだフェーズ 案2 1区画に畳む（押すと開く） */
+.ph.fold { padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
+.ph.fold .nm svg.i.s:last-child { flex: none; color: var(--ink-quiet); }
+.ph.fold:hover .nm { color: var(--ink); }
+
+/* レーンの無い依頼 */
+.flow-open { margin: 2px -10px; padding: 0 10px 2px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 3%, transparent); box-shadow: inset 0 0 0 1px var(--rule-quiet); }
+.flow-open .lane { padding-top: 8px; }
+.flow-head .wf { color: var(--ink-quiet); }
+.flow-head .lid { font-weight: 600; }
+.ph.main .nm { color: var(--ink-quiet); }
+.main-note { align-self: center; padding-left: 2px; font-size: 12px; color: var(--ink-quiet); }
+.main-list { margin-top: 8px; }
+.main-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; height: 28px; color: var(--ink-soft); }
+.main-list .ok { display: inline-grid; place-items: center; color: var(--ok); }
+.main-list .n { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1px solid var(--rule); border-radius: 50%; font: 12px/1 var(--font-mono); color: var(--ink-quiet); }
+.main-list .tm { font-family: var(--font-mono); color: var(--ink-quiet); }
