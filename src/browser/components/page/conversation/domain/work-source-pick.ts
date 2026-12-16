@@ -13,9 +13,9 @@ import {
   type WorkflowProgress,
   type WorkflowStep,
 } from "../../../../../shared/session/workflow-step.ts"
+import { workflowBoxStateOf } from "../../../../domain/workflow-box-state.ts"
 import { backgroundSummaryLabel } from "../../../../features/current-work/current-work-step.ts"
 import { isSlashClear } from "./slash-clear.ts"
-import { workflowBoxStateOf } from "./workflow-box-state.ts"
 
 export type WorkActivitySource = {
   readonly turnStepList: Extract<TurnStepList, { readonly kind: "turn" }>

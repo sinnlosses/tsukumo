@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 
-import { laneCountedUntilOf, laneViewsOf } from "../../../src/browser/domain/lane-view.ts"
+import {
+  laneCountedUntilOf,
+  laneMeasuredOf,
+  laneViewsOf,
+} from "../../../src/browser/domain/lane-view.ts"
 import type { BackgroundTask } from "../../../src/shared/session-driver/background-task.ts"
 import type { TurnLane } from "../../../src/shared/session/turn-step.ts"
 import { EMPTY_WORK_PLAN_TRAIL } from "../../../src/shared/session/work-plan-trail.ts"
@@ -99,5 +103,23 @@ describe("laneCountedUntilOf", () => {
       ["stopped", 3_000],
       ["running", 60_000],
     ])
+  })
+})
+
+describe("laneMeasuredOf", () => {
+  const zero = { kind: "known", milliseconds: 0 } as const
+  const [merged, running] = laneViewsOf(
+    [turnLane("T-a", 3), turnLane("T-d", 1)],
+    { ...MAIN, phaseIds: ["prep", "T-a", "T-d", "merge"] },
+    [runningWorkflow("T-d")],
+  )
+
+  it("決着したレーンの 0 ミリ秒は測れた所要ではないので不明にし、測れた所要と動いているレーンはそのまま", () => {
+    expect(merged && laneMeasuredOf(merged, zero)).toEqual({ kind: "unknown" })
+    expect(merged && laneMeasuredOf(merged, { kind: "known", milliseconds: 2_000 })).toEqual({
+      kind: "known",
+      milliseconds: 2_000,
+    })
+    expect(running && laneMeasuredOf(running, zero)).toEqual(zero)
   })
 })

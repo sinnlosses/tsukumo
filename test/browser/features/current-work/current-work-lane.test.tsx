@@ -214,7 +214,8 @@ describe("いまの作業の一覧（レーンのある依頼）", () => {
         .map((row) => row.dataset["state"]),
     ).toEqual(["done", "done", "done", "done"])
     expect(within(laneB).getByRole("img", { name: "止めた" })).toBeTruthy()
-    expect(phaseLines(laneB)[1]).toBe("架空の実装 | 架空の実装役 | 29秒〜")
+    expect(phaseLines(laneB)[1]).toBe("架空の実装 | 29秒")
+    expect(within(laneB).getAllByRole("listitem")[1]?.dataset["state"]).toBe("stopped")
   })
 
   it("レーンの実行はバックグラウンドタスクの一覧に重ねて出さない", () => {

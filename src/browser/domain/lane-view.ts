@@ -8,6 +8,7 @@ import { recordTimeAt } from "../../shared/session/session-record.ts"
 import type { TurnLane } from "../../shared/session/turn-step.ts"
 import { type LatestWorkPlan, plannedPhasesOf } from "../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../shared/session/workflow-run.ts"
+import type { MeasuredTime } from "../../shared/utils/elapsed-time.ts"
 import type { WorkStripMark } from "./work-strip-mark.ts"
 import { workflowRunEndOf } from "./workflow-run-elapsed.ts"
 
@@ -58,6 +59,18 @@ export function laneCountedUntilOf(view: LaneView, run: WorkflowRun, countedUnti
     return at === undefined ? [] : [at]
   })
   return Math.max(workflowRunEndOf(run, countedUntil), ...recorded)
+}
+
+/**
+ * 決着したレーンのフェーズの所要。段に入った記録の時刻と決着の時刻が同じだと 0 ミリ秒に閉じるが、それは測れた所要ではないので不明にする。
+ * 動いているレーンの 0 は経過なのでそのまま。
+ */
+export function laneMeasuredOf(view: LaneView, duration: MeasuredTime): MeasuredTime {
+  return LANE_STATUS_LOOK[view.status].settled &&
+    duration.kind === "known" &&
+    duration.milliseconds === 0
+    ? { kind: "unknown" }
+    : duration
 }
 
 function titleOf(lane: TurnLane, main: LatestWorkPlan): string {

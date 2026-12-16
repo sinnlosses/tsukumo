@@ -1,6 +1,6 @@
 // ワークフロースクリプトのエージェント1つの箱の状態。
 
-import type { WorkflowAgent } from "../../../../../shared/session/workflow-step.ts"
+import type { WorkflowAgent } from "../../shared/session/workflow-step.ts"
 
 /** 箱の状態。`stopped` は終わったワークフロースクリプトに走っている・待ちのまま残ったエージェント。 */
 export type WorkflowDiagramBoxState = "running" | "waiting" | "done" | "failed" | "stopped"

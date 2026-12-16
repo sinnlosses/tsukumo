@@ -1,8 +1,9 @@
 // タブの題の頭に付ける状態の印。最新のやり取りの結果と、ページが隠れているあいだに終わったかから決める。
 // 作業中だけは印の後ろに、位置と今のフェーズの名前（「2/4 名前」）を足す。
 
-import type { LaneTaskId } from "../../../../../shared/session/lane.ts"
+import type { LaneStatus, LaneTaskId } from "../../../../../shared/session/lane.ts"
 import { currentPhaseOf, type LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
+import { MERGED_HEADING, stoppedHeadingOf } from "../../../../domain/lane-phase.ts"
 import { ROOM_STATUS_MARKS, roomStatusOf } from "./room-status.ts"
 import type { TurnResult } from "./turn-result.ts"
 import { workSegmentsOf } from "./work-segment.ts"
@@ -58,6 +59,12 @@ export function tabTitleProgressOf(input: {
   const { lane } = input
   const plan = lane === undefined ? input.plan : lane.plan
   const phase = currentPhaseOf(plan)
+  if (lane?.status === "merged") {
+    return `${lane.taskId} ${MERGED_HEADING}`
+  }
+  if (lane?.status === "stopped") {
+    return `${lane.taskId} ${stoppedHeadingOf(phase.kind === "phase" ? phase.name : "")}`
+  }
   const { position } = workSegmentsOf(plan, { asking: false, finished: false })
   if (phase.kind !== "phase" || position.kind !== "shown") {
     return ""
@@ -67,7 +74,11 @@ export function tabTitleProgressOf(input: {
 }
 
 /** 題に出すレーン。プログレスバーに出ているレーンのタスク ID とそのワークプラン。 */
-export type TabTitleLane = { readonly taskId: LaneTaskId; readonly plan: LatestWorkPlan }
+export type TabTitleLane = {
+  readonly taskId: LaneTaskId
+  readonly plan: LatestWorkPlan
+  readonly status: LaneStatus
+}
 
 /** 題を組む。印が空なら元の題のまま。足す文があれば印と元の題のあいだに「 · 」で挟む。 */
 export function tabTitleOf(originalTitle: string, mark: string, progress = ""): string {

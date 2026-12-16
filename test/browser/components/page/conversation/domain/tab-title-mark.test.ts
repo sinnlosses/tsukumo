@@ -75,9 +75,24 @@ describe("tabTitleProgressOf", () => {
       tabTitleProgressOf({
         ...working,
         plan: planned(PHASES, 0),
-        lane: { taskId: checkedLaneTaskId("T-a"), plan: planned(PHASES, 1) },
+        lane: { taskId: checkedLaneTaskId("T-a"), plan: planned(PHASES, 1), status: "running" },
       }),
     ).toBe("T-a 2/3 架空のフェーズB")
+  })
+
+  it("済んだレーン・止めたレーンを表示中は、位置と名前の代わりにピルの見出しと同じ字を足す", () => {
+    const lane = (status: "merged" | "stopped") => ({
+      taskId: checkedLaneTaskId("T-a"),
+      plan: planned(PHASES, 1),
+      status,
+    })
+
+    expect(tabTitleProgressOf({ ...working, plan: planned(PHASES, 0), lane: lane("merged") })).toBe(
+      "T-a マージ済み",
+    )
+    expect(
+      tabTitleProgressOf({ ...working, plan: planned(PHASES, 0), lane: lane("stopped") }),
+    ).toBe("T-a 架空のフェーズBで止めた")
   })
 
   it("ワークプランが無い作業中は空", () => {

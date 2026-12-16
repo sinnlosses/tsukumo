@@ -3,19 +3,24 @@
 import type { LaneTaskId } from "../../../shared/session/lane.ts"
 import { phaseDurationOf } from "../../../shared/session/phase-duration.ts"
 import { plannedPhasesOf } from "../../../shared/session/work-plan.ts"
-import type { WorkflowRun, WorkflowRunAgent } from "../../../shared/session/workflow-run.ts"
+import type { WorkflowRun } from "../../../shared/session/workflow-run.ts"
 import { formatMeasured } from "../../../shared/utils/elapsed-time.ts"
-import { LANE_STATUS_LOOK, laneCountedUntilOf, type LaneView } from "../../domain/lane-view.ts"
+import { handNameOf, type LanePhaseState, lanePhaseStateOf } from "../../domain/lane-phase.ts"
+import {
+  LANE_STATUS_LOOK,
+  laneCountedUntilOf,
+  laneMeasuredOf,
+  type LaneView,
+} from "../../domain/lane-view.ts"
 import { phaseDurationTextOf } from "../../domain/phase-duration-text.ts"
 import type { WorkStripMark } from "../../domain/work-strip-mark.ts"
-import { workflowAgentNameOf } from "../../domain/workflow-agent-name.ts"
 import { workflowRunElapsedOf } from "../../domain/workflow-run-elapsed.ts"
 
 /** レーンのフェーズ1つ。`duration` は済んだフェーズの所要と今のフェーズの経過、`role` は今のフェーズで走るエージェントの名札（ほかは空）。 */
 export type CurrentWorkLanePhase = {
   readonly key: string
   readonly name: string
-  readonly state: "done" | "current" | "upcoming"
+  readonly state: LanePhaseState
   readonly skipped: boolean
   readonly duration: string
   readonly role: string
@@ -46,7 +51,6 @@ export function toLanePlanView(
   const { workflowRuns, countedUntil } = options
   return views.map((view): CurrentWorkLane => {
     const run = workflowRuns.find((candidate) => candidate.taskId === view.lane.run)
-    const agents = run?.agents ?? []
     const elapsed =
       run === undefined ? { kind: "unknown" as const } : workflowRunElapsedOf(run, countedUntil)
     const durationOf = phaseDurationOf(view.trail, {
@@ -62,38 +66,20 @@ export function toLanePlanView(
       statusLabel: look.label,
       elapsed: elapsed.kind === "known" ? formatMeasured(elapsed) : "",
       phases: plannedPhasesOf(view.plan).map((phase) => {
-        const state = view.status === "merged" ? "done" : phase.state
+        const state = lanePhaseStateOf(view.status, phase.state)
         return {
           key: phase.key,
           name: phase.name,
           state,
           skipped: phase.skipped,
-          duration: phaseDurationTextOf({ ...phase, state, duration: durationOf(phase.key) }),
-          role: state === "current" ? roleOf(agents, view.plan.phaseIds, phase.index) : "",
+          duration: phaseDurationTextOf({
+            ...phase,
+            state: state === "stopped" ? "done" : state,
+            duration: laneMeasuredOf(view, durationOf(phase.key)),
+          }),
+          role: state === "current" && run !== undefined ? handNameOf(run) : "",
         }
       }),
     }
   })
-}
-
-/**
- * そのフェーズを受け持つエージェントの名札。エージェントは自分のフェーズから、次にエージェントが載るフェーズの手前までを受け持つので、
- * そのフェーズかそれより前で最も近いフェーズに載ったエージェントのうち、走っているものを優先し、無ければ最後のもの。
- */
-function roleOf(
-  agents: readonly WorkflowRunAgent[],
-  phaseIds: readonly string[],
-  phaseIndex: number,
-): string {
-  const reaching = agents.filter((agent) => {
-    const position = phaseIds.indexOf(agent.phaseTitle)
-    return position >= 0 && position <= phaseIndex
-  })
-  const nearest = Math.max(...reaching.map((agent) => phaseIds.indexOf(agent.phaseTitle)))
-  const assigned = reaching.filter((agent) => phaseIds.indexOf(agent.phaseTitle) === nearest)
-  const agent =
-    assigned.findLast(
-      (candidate) => candidate.state === "start" || candidate.state === "progress",
-    ) ?? assigned.at(-1)
-  return agent === undefined ? "" : workflowAgentNameOf(agent)
 }

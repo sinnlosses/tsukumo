@@ -6,16 +6,16 @@ import { type TurnStep, toolDuration } from "../../../../../../../shared/session
 import type {
   WorkflowAgentStep,
   WorkflowRun,
-  WorkflowRunAgent,
 } from "../../../../../../../shared/session/workflow-run.ts"
 import { formatElapsed, formatMeasured } from "../../../../../../../shared/utils/elapsed-time.ts"
+import { handAgentOf } from "../../../../../../domain/lane-phase.ts"
 import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
 import { workflowAgentNameOf } from "../../../../../../domain/workflow-agent-name.ts"
-import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
 import {
   type WorkflowDiagramBoxState,
   workflowBoxStateOf,
-} from "../../../domain/workflow-box-state.ts"
+} from "../../../../../../domain/workflow-box-state.ts"
+import { modelDisplayNameOf } from "../../../../../../features/run-setting/model-label.ts"
 import type { SelectedWorkflowAgent } from "../../../stores/work-strip-step-list.ts"
 import type { MainBandGroup, OneRowDiagram } from "./one-row-diagram.ts"
 
@@ -94,17 +94,12 @@ export function workflowHandOf(
   if (diagram !== undefined && main !== undefined && main.steps.length > 0) {
     return { hand: mainHandOf(diagram, main, now, context.cwd) }
   }
-  const running = run.agents
-    .filter((agent) => workflowBoxStateOf(agent, run.ended) === "running")
-    .toSorted((left, right) => lastStartedAtOf(left) - lastStartedAtOf(right))
   const chosenAgent =
     selected.kind === "agent" && selected.taskId === run.taskId
       ? run.agents.find((candidate) => candidate.index === selected.index)
       : undefined
-  const agent =
-    chosenAgent ??
-    running.at(-1) ??
-    run.agents.toSorted((left, right) => finishedAtOf(left) - finishedAtOf(right)).at(-1)
+  const fallback = handAgentOf(run)
+  const agent = chosenAgent ?? (fallback.kind === "agent" ? fallback.agent : undefined)
   if (agent === undefined) {
     return {}
   }
@@ -167,16 +162,6 @@ function mainHandStepOf(step: TurnStep, now: number, cwd?: string): WorkflowHand
     target: summarizeToolInput(step.name, step.input, cwd),
     elapsed,
   }
-}
-
-function lastStartedAtOf(agent: WorkflowRunAgent): number {
-  return agent.steps.at(-1)?.startedAt ?? agent.startedAt ?? 0
-}
-
-function finishedAtOf(agent: WorkflowRunAgent): number {
-  return agent.startedAt === undefined || agent.durationMs === undefined
-    ? 0
-    : agent.startedAt + agent.durationMs
 }
 
 function handStepOf(step: WorkflowAgentStep, now: number): WorkflowHandStep {

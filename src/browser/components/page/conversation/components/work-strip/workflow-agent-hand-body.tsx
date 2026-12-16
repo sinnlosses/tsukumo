@@ -3,13 +3,13 @@
 
 import { type ReactElement, useState } from "react"
 
+import type { WorkflowDiagramBoxState } from "../../../../../domain/workflow-box-state.ts"
 import { Badge } from "../../../../ui/badge/badge.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { List, ListItem } from "../../../../ui/list/list.tsx"
 import { StatusDot } from "../../../../ui/status-dot/status-dot.tsx"
 import { Surface } from "../../../../ui/surface/surface.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
-import type { WorkflowDiagramBoxState } from "../../domain/workflow-box-state.ts"
 import {
   WORKFLOW_HAND_RECENT,
   type WorkflowAgentHand,

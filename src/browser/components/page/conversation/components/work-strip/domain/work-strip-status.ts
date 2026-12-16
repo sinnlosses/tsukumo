@@ -1,6 +1,7 @@
 // 進み具合のプログレスバーの左側。状態の印の種類と、見出しと、作業中でない状態の一文を決める。
 
 import type { StampedPendingAsk } from "../../../../../../../shared/session-driver/pending-ask.ts"
+import { MERGED_HEADING, stoppedHeadingOf } from "../../../../../../domain/lane-phase.ts"
 import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
 import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
 
@@ -30,8 +31,6 @@ export type WorkStripStatusSource = {
   readonly pending: readonly StampedPendingAsk[]
   readonly laneSettle: LaneSettle
 }
-
-export const MERGED_HEADING = "マージ済み"
 
 const WORKING_HEADING = "作業中"
 
@@ -64,7 +63,7 @@ export function workStripStatusOf(source: WorkStripStatusSource): WorkStripStatu
     }
     const phase = source.planned && source.phaseName !== "" ? source.phaseName : WORKING_HEADING
     if (laneSettle.kind === "stopped") {
-      const heading = `${phase}で止めた`
+      const heading = stoppedHeadingOf(phase)
       return {
         mark: "dot",
         heading,

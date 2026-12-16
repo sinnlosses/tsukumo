@@ -9,6 +9,7 @@ import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import type { LaneView } from "../../../../../../domain/lane-view.ts"
+import { workflowBoxStateOf } from "../../../../../../domain/workflow-box-state.ts"
 import {
   currentWorkStepGroups,
   toBackgroundListView,
@@ -17,7 +18,6 @@ import {
 } from "../../../../../../features/current-work/current-work-step.ts"
 import type { PhaseRecap } from "../../../domain/phase-recap.ts"
 import type { WorkStripSegment } from "../../../domain/work-segment.ts"
-import { workflowBoxStateOf } from "../../../domain/workflow-box-state.ts"
 import type {
   DiagramScope,
   SelectedWorkflowAgent,

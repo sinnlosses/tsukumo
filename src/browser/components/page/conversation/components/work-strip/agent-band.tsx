@@ -3,10 +3,10 @@
 
 import type { ReactElement } from "react"
 
+import type { WorkflowDiagramBoxState } from "../../../../../domain/workflow-box-state.ts"
 import { ClickableCard } from "../../../../ui/clickable-card/clickable-card.tsx"
 import { CheckIcon, ReturnIcon } from "../../../../ui/icon/icon.tsx"
 import { Text, type TextTone, type TextWeight } from "../../../../ui/text/text.tsx"
-import type { WorkflowDiagramBoxState } from "../../domain/workflow-box-state.ts"
 import type { AgentBand, BandTail } from "./domain/band-group.ts"
 import { agentBandLabelOf, bandTailWordOf } from "./domain/workflow-diagram-view.ts"
 import styles from "./work-strip.module.css"

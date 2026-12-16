@@ -83,7 +83,13 @@ export function Dispatch(): ReactElement {
     newestResult,
     plan: turnStepList.kind === "turn" ? turnStepList.plan : NO_PLAN,
     ...(shownLane.kind === "lane"
-      ? { lane: { taskId: shownLane.view.lane.taskId, plan: shownLane.view.plan } }
+      ? {
+          lane: {
+            taskId: shownLane.view.lane.taskId,
+            plan: shownLane.view.plan,
+            status: shownLane.view.status,
+          },
+        }
       : {}),
   })
 

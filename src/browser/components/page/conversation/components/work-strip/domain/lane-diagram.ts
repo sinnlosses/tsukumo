@@ -5,7 +5,11 @@ import type { TaskId } from "../../../../../../../shared/session-driver/task-id.
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import { laneCountedUntilOf, type LaneView } from "../../../../../../domain/lane-view.ts"
+import {
+  laneCountedUntilOf,
+  laneMeasuredOf,
+  type LaneView,
+} from "../../../../../../domain/lane-view.ts"
 import { phaseRecapsOf } from "../../../domain/phase-recap.ts"
 import { workSegmentsOf } from "../../../domain/work-segment.ts"
 import {
@@ -106,10 +110,14 @@ function openViewOf(
   const diagram = oneRowDiagramOf({
     run,
     segments: workSegmentsOf(view.plan, { asking: false, finished }).segments,
-    recaps: phaseRecapsOf(view.trail, {
-      kind: "stamped",
-      at: laneCountedUntilOf(view, run, input.countedUntil),
-    }),
+    recaps: new Map(
+      [
+        ...phaseRecapsOf(view.trail, {
+          kind: "stamped",
+          at: laneCountedUntilOf(view, run, input.countedUntil),
+        }),
+      ].map(([key, recap]) => [key, { ...recap, duration: laneMeasuredOf(view, recap.duration) }]),
+    ),
     phaseIds: view.plan.phaseIds,
     finished,
     unfolded: unfoldedColumnsOf(input.unfoldedWorkflowColumns, scope),
