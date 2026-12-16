@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>依頼の文の途中のタスクID — 案の見本（2026-12-16）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 820px 390px; gap: 18px; align-items: start; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  a { color: #f0c58a; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>依頼の文の途中のタスクID — 案の見本</h1>
+<p>比べる問い: 依頼の塊は依頼の文の中のタスクID を見出しの下の札に起こし、地の文からその ID を抜いている。ID が文の一部のとき、抜いたあとの地の文が日本語として壊れる（「逆に T-412 とかぶるかも」が「逆に とかぶるかも」になる）。どの形なら、文が壊れず、題も読め、ID だけの依頼の読みやすさも保てるか。</p>
+<p>前提: タスクID・題・依頼の文はすべて架空。場面は <a href="scene.html?plan=now&amp;w=wide">scene.html?plan=&lt;now|a|b|c&gt;&amp;w=&lt;wide|narrow&gt;</a> で、値は <code>request-block.css</code> とテーマの既定のトークンから写した（キャラクターのパックの差し色は掛けていない）。広い画面は 1400 幅のメインビューの列だけを切り出し、狭い画面は 390 幅の全体。どの案も「全文」で開く表示は今のまま元の文面を出す（決まっていること）。</p>
+
+<section><h2>共通の依頼（3つ）</h2>
+  <ul>
+    <li><b>①</b> 文の途中に ID: 「レポートの画像の並べ、もう少し画像は大きくてもいいと思う。逆に T-412 とかぶるかもしれないけど「拡大」の文字が大きすぎるね。小さくしてもいいかも。」</li>
+    <li><b>②</b> ID が3件と URL の中の ID: 「T-398 の続き。T-401 と T-405 の見本を見比べて、https://example.com/issues/T-405 の画面と同じ並びにしてほしい。」</li>
+    <li><b>③</b> slash コマンドと ID だけ: 「/next-task T-415」</li>
+  </ul>
+</section>
+
+<section><h2>今の形<small>札に起こした ID を地の文から抜く</small></h2>
+  <div class="row">
+    <figure><img src="now-wide.png" alt="今の形の広い画面。①は「逆に とかぶるかも」、②は「の続き。 と の見本を見比べて」と地の文が欠ける" /><figcaption>広い画面（1400 幅の列）</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今の形の狭い画面。②は札が3段に積まれ、吹き出しの文が欠ける" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <p>①②で地の文の主語や目的語が抜け、札と見比べないと意味が取れない。②の狭い画面では札が3段に積まれて吹き出しを押し下げる。URL の中の ID は今も抜かない。</p>
+</section>
+
+<section><h2>案A 地の文の中で札にする<span class="rec">推奨</span><small>見出しの下のタスクの札をやめ、ID をその場で札の見た目にする</small></h2>
+  <div class="row">
+    <figure><img src="a-wide.png" alt="案A の広い画面。①は文中の T-412 が差し色の札になり、マウスを乗せると題のツールチップが出る。③は今と同じ札の列" /><figcaption>広い画面。①は T-412 にマウスを乗せた状態</figcaption></figure>
+    <figure><img src="a-narrow.png" alt="案A の狭い画面。札の列が無く、吹き出しの文の中に ID の札が並ぶ" /><figcaption>狭い画面</figcaption></figure>
+  </div>
+  <ul>
+    <li>地の文は元の文のまま。ID は文の中で1回だけ出る（同じ情報を2か所に出さない）</li>
+    <li>題はマウスを乗せると出るツールチップ。押すとタスクの詳細を開く（今の札は押せないので、押す口は新しく足す）</li>
+    <li>地の文が ID と空白だけになる依頼（③）は、今と同じ札の列（ID＋題）を出す</li>
+    <li>弱み: ①②では題が開くまで見えない。狭い画面はマウスが無く、題は押して開くまで読めない（狭い画面の見本は乗せた状態を描かない）</li>
+  </ul>
+</section>
+
+<section><h2>案B 札の列を残し、地の文からも抜かない<small>ID は地の文で等幅・差し色の字にする</small></h2>
+  <div class="row">
+    <figure><img src="b-wide.png" alt="案B の広い画面。札の列は今のまま、地の文にも ID が差し色の等幅の字で残る" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案B の狭い画面。②は札が3段に積まれ、吹き出しの文にも ID が残る" /><figcaption>狭い画面</figcaption></figure>
+  </div>
+  <ul>
+    <li>題は今どおり開かずに読める。今の作りからの変更がいちばん小さい（抜く処理を外すだけ）</li>
+    <li>ID だけの行（③）は今どおり抜き、地の文を出さない</li>
+    <li>弱み: 同じ ID が札と地の文の2か所に出る。②の狭い画面は札の3段が残る</li>
+  </ul>
+</section>
+
+<section><h2>案C 題を地の文の下の注にする<small>見出しの下のタスクの札をやめ、地の文のあとに「ID 題」の行を並べる</small></h2>
+  <div class="row">
+    <figure><img src="c-wide.png" alt="案C の広い画面。地の文に ID が差し色の字で残り、その下の細い罫のあとに ID と題の行が並ぶ" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="c-narrow.png" alt="案C の狭い画面。吹き出しの中で、文の下に ID と題の注が並ぶ" /><figcaption>狭い画面</figcaption></figure>
+  </div>
+  <ul>
+    <li>地の文は元の文のまま。題は開かずに読めて、文を読み終えた位置で補足として読める</li>
+    <li>ID だけの依頼（③）は、今と同じ札の列を出す</li>
+    <li>弱み: ID は文と注の2か所に出る（注は題の見出しとしての重複）。ID が多いと注が伸び、吹き出しが縦に長くなる</li>
+  </ul>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案A</th><th scope="col">案B</th><th scope="col">案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">地の文が元の文のまま</th><td class="ng">壊れる</td><td class="ok">そのまま</td><td class="ok">そのまま</td><td class="ok">そのまま</td></tr>
+      <tr><th scope="row">題を開かずに読める</th><td class="ok">読める</td><td class="warn">乗せる・押すと出る</td><td class="ok">読める</td><td class="ok">読める（文の下）</td></tr>
+      <tr><th scope="row">ID の表示が1か所</th><td class="ok">1か所</td><td class="ok">1か所</td><td class="ng">2か所</td><td class="warn">2か所（注は題つき）</td></tr>
+      <tr><th scope="row">ID 3件以上・390 幅</th><td class="warn">札が3段</td><td class="ok">文の中に収まる</td><td class="warn">札が3段</td><td class="warn">注が3行</td></tr>
+      <tr><th scope="row">ID だけの依頼（③）</th><td class="ok">札の列</td><td class="ok">札の列（今どおり）</td><td class="ok">札の列（今どおり）</td><td class="ok">札の列（今どおり）</td></tr>
+      <tr><th scope="row">URL の中の ID</th><td>字のまま</td><td>字のまま</td><td>字のまま</td><td>字のまま</td></tr>
+      <tr><th scope="row">作りの変更</th><td>—</td><td>地の文を札と字の並びで描く・ツールチップと押す口を足す</td><td>抜く処理を外し、字に印を付ける</td><td>地の文に印を付け、注の行を足す</td></tr>
+    </tbody>
+  </table>
+  <p>推奨は案A。依頼の文を書いた本人が読む塊なので、文を元のまま1回で読めることを優先し、ID は文の中の1か所にまとめる。題は ID だけの依頼で今どおり見え、文の途中の ID では乗せる・押すで引ける。題を常に見せたいなら案C。</p>
+</section>
+</body>
+</html>

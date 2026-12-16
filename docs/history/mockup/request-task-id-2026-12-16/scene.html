@@ -1,0 +1,160 @@
+<!doctype html>
+<!-- 依頼の塊の見本。scene.html?plan=<now|a|b|c>&w=<wide|narrow> で、同じ3つの依頼を1枚に縦に並べる。
+     タスクID・題・依頼の文はすべて架空。値は request-block.css とテーマのトークン（既定の色）から写した。 -->
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>依頼の文の途中のタスクID — 場面</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #191720;
+    --surface: #221f2b;
+    --ink: #e8e3ea;
+    --accent: #f2b0a0;
+    --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --surface-raised: color-mix(in srgb, var(--ink) 10%, transparent);
+    --surface-accent: color-mix(in srgb, var(--surface), var(--accent) 12%);
+    --panel-edge: color-mix(in srgb, var(--surface), var(--ink) 12%);
+    --font-mono: ui-monospace, SFMono-Regular, monospace;
+    --font-body: 14px;
+    --font-label: 12px;
+    --line-height-body: 20px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/20px system-ui, "Hiragino Sans", sans-serif; }
+  /* 広い画面: 1400 幅のメインビューの列（x 296〜1066）だけを描く */
+  .stage.wide { width: 1400px; padding: 28px 334px 28px 296px; }
+  .stage.narrow { width: 390px; padding: 20px 16px; }
+  .case { margin-bottom: 34px; }
+  .case-name { font-size: 11px; color: #8d8794; margin: 0 0 8px; letter-spacing: .02em; }
+  .stage.narrow .case-name { text-align: left; }
+
+  .request-label { font-size: 13px; color: var(--ink-quiet); font-weight: 400; margin: 0 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .chip-group { display: inline-flex; gap: 8px; min-width: 0; }
+  .chip { flex: none; padding: 0 8px; border-radius: 8px; background: var(--surface-raised); color: var(--ink-soft); font-size: var(--font-label); line-height: 22px; white-space: nowrap; }
+  .chip.summary, .chip.command { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .chip.command { font-family: var(--font-mono); }
+  .chip.task { background: var(--surface-accent); color: var(--accent); font-family: var(--font-mono); }
+  .lines { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-body); line-height: var(--line-height-body); color: var(--ink); }
+
+  /* 案A: 地の文の中の札。行の高さを崩さないよう、上下の余白を持たず字の背だけを塗る */
+  .inline-chip { position: relative; display: inline; padding: 1px 5px; margin: 0 1px; border-radius: 5px; background: var(--surface-accent); color: var(--accent); font-family: var(--font-mono); font-size: 12.5px; cursor: pointer; box-decoration-break: clone; }
+  .inline-chip.is-hover { outline: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+  .tip { position: absolute; left: 0; top: calc(100% + 6px); z-index: 2; width: max-content; max-width: 300px; padding: 6px 10px; border-radius: 8px; background: #2d2a37; border: 1px solid var(--panel-edge); box-shadow: 0 6px 18px rgb(0 0 0 / .35); font-family: system-ui, "Hiragino Sans", sans-serif; font-size: 12px; line-height: 18px; color: var(--ink); white-space: normal; }
+  .tip b { font-family: var(--font-mono); color: var(--accent); font-weight: 400; margin-right: 6px; }
+  .tip small { display: block; color: var(--ink-quiet); font-size: 11px; }
+
+  /* 案B・案C: 地の文に残した ID。等幅と差し色の字だけで、地を塗らない */
+  .id-mark { font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); }
+
+  /* 案C: 地の文の下の題の注 */
+  .notes { margin: 8px 0 0; padding: 6px 0 0; border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); display: grid; grid-template-columns: max-content 1fr; column-gap: 10px; row-gap: 2px; font-size: var(--font-label); line-height: 18px; color: var(--ink-quiet); }
+  .notes .k { font-family: var(--font-mono); color: var(--accent); }
+
+  /* 狭い画面は右寄せの吹き出し（最大幅 86%）。札は吹き出しの上 */
+  .stage.narrow .block { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .stage.narrow .request-label { align-self: flex-start; }
+  .stage.narrow .chips { justify-content: flex-end; margin-bottom: 0; }
+  .stage.narrow .bubble { max-width: 86%; padding: 12px 16px; border: 1px solid var(--panel-edge); border-radius: 16px 16px 4px 16px; background: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
+  .stage.narrow .notes { border-top-color: color-mix(in srgb, var(--ink) 14%, transparent); }
+</style>
+</head>
+<body>
+<div id="stage" class="stage"></div>
+<script>
+  const TASKS = {
+    "T-412": "縮んだ図の「拡大」の札を小さくする",
+    "T-398": "依頼の札の並びを整える",
+    "T-401": "見出しの字の段を決める",
+    "T-405": "札の色を差し色にそろえる",
+    "T-415": "結果の並び順を調整する",
+  }
+  const CASES = [
+    {
+      name: "① 文の途中に ID（利用者の例を架空の番号に置き換えた文）",
+      text: "レポートの画像の並べ、もう少し画像は大きくてもいいと思う。逆に T-412 とかぶるかもしれないけど「拡大」の文字が大きすぎるね。小さくしてもいいかも。",
+      hover: "T-412",
+    },
+    {
+      name: "② ID が3件以上と、URL の中の ID",
+      text: "T-398 の続き。T-401 と T-405 の見本を見比べて、https://example.com/issues/T-405 の画面と同じ並びにしてほしい。",
+    },
+    {
+      name: "③ slash コマンドと ID だけ",
+      text: "/next-task T-415",
+    },
+  ]
+  const ID = /(^|[^/:#?=\w])(T-\d+)(?![\w/:#?=])/g
+
+  const params = new URLSearchParams(location.search)
+  const plan = params.get("plan") ?? "now"
+  const width = params.get("w") ?? "wide"
+  const stage = document.getElementById("stage")
+  stage.classList.add(width)
+
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+
+  function split(text) {
+    let command
+    let body = text
+    const m = /^\s*\/(\S+)/.exec(body)
+    if (m) { command = "/" + m[1]; body = body.slice(m[0].length).trim() }
+    const ids = []
+    body.replace(ID, (_, pre, id) => { if (!ids.includes(id)) ids.push(id); return "" })
+    const idOnly = body.replace(ID, "$1").trim() === ""
+    return { command, body, ids, idOnly }
+  }
+
+  function chipRow(command, ids) {
+    const parts = []
+    if (command) parts.push(`<span class="chip command">${esc(command)}</span>`)
+    for (const id of ids) parts.push(`<span class="chip-group"><span class="chip task">${id}</span><span class="chip summary">${esc(TASKS[id])}</span></span>`)
+    return parts.length ? `<div class="chips">${parts.join("")}</div>` : ""
+  }
+
+  function render(c) {
+    const { command, body, ids, idOnly } = split(c.text)
+    let chips = ""
+    let prose = ""
+    let notes = ""
+    if (plan === "now") {
+      chips = chipRow(command, ids)
+      prose = esc(body.replace(ID, "$1").replace(/[ \t]{2,}/g, " ").trim())
+    } else if (plan === "a") {
+      if (idOnly) {
+        chips = chipRow(command, ids)
+      } else {
+        chips = chipRow(command, [])
+        prose = esc(body).replace(ID, (_, pre, id) => {
+          // 狭い画面はタップでツールチップを出さず、押すとタスクの詳細を開くので、乗せた状態は広い画面だけ描く
+          const hover = width === "wide" && c.hover === id
+          const tip = hover ? `<span class="tip"><b>${id}</b>${esc(TASKS[id])}<small>押すとタスクの詳細を開く</small></span>` : ""
+          return `${pre}<span class="inline-chip${hover ? " is-hover" : ""}" title="${esc(TASKS[id])}">${id}${tip}</span>`
+        })
+      }
+    } else if (plan === "b") {
+      chips = chipRow(command, ids)
+      if (!idOnly) prose = esc(body).replace(ID, (_, pre, id) => `${pre}<span class="id-mark">${id}</span>`)
+    } else if (plan === "c") {
+      if (idOnly) {
+        chips = chipRow(command, ids)
+      } else {
+        chips = chipRow(command, [])
+        prose = esc(body).replace(ID, (_, pre, id) => `${pre}<span class="id-mark">${id}</span>`)
+        notes = `<div class="notes">${ids.map((id) => `<span class="k">${id}</span><span>${esc(TASKS[id])}</span>`).join("")}</div>`
+      }
+    }
+    const lines = prose ? `<p class="lines">${prose}</p>` : ""
+    const content = width === "narrow"
+      ? (lines || notes ? `<div class="bubble">${lines}${notes}</div>` : "")
+      : `${lines}${notes}`
+    return `<div class="case"><p class="case-name">${esc(c.name)}</p><section class="block"><h2 class="request-label">依頼</h2>${chips}${content}</section></div>`
+  }
+
+  stage.innerHTML = CASES.map(render).join("")
+</script>
+</body>
+</html>
