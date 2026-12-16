@@ -6,6 +6,8 @@
 // タスクの札は、依頼の中の語のうち、読めているタスクの一覧にある ID と大文字小文字を無視して一致したものだけ。
 // 一覧が読めていないときと、一覧に無い ID らしい語は札にしない。
 // URL・パスの一部（前後が `/`・`:`・`#`・`?`・`=` に接する語）も札にせず、地の文に残す。
+// ただし直後の `:` は、その次が空白か行末なら URL の目印に数えない（「T-1: 直す」の書き方は札にする）。
+// バッククォートに接する語はコードとして囲まれた字なので、札にせず字のまま残す。
 
 import type {
   TaskSummaryItem,
@@ -87,10 +89,15 @@ export function requestChips(text: string, tasks?: TaskSummaryResult): RequestCh
       const word = match[0]
       const offset = match.index
       const item = known.get(word.toLowerCase())
-      const partOfUrl =
-        URL_PART_NEIGHBOR.test(line.charAt(offset - 1)) ||
-        URL_PART_NEIGHBOR.test(line.charAt(offset + word.length))
-      if (item === undefined || partOfUrl) {
+      const before = line.charAt(offset - 1)
+      const after = line.charAt(offset + word.length)
+      const afterIsUrlMark =
+        after === ":"
+          ? !/^\s?$/.test(line.charAt(offset + word.length + 1))
+          : URL_PART_NEIGHBOR.test(after)
+      const partOfUrl = URL_PART_NEIGHBOR.test(before) || afterIsUrlMark
+      const inCode = before === "`" || after === "`"
+      if (item === undefined || partOfUrl || inCode) {
         continue
       }
       pushText(line.slice(cursor, offset))

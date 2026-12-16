@@ -146,6 +146,51 @@ describe("requestChips", () => {
     expect(proseText(chips)).toBe("TK-7 と docs/TK-2100/readme を見て")
   })
 
+  it.each([
+    ["コロンの次が空白", "TK-7: 直す"],
+    ["コロンの次が行末", "直すのは TK-2100:"],
+    ["行頭のコロンつき", "手順\nTK-7: 直す\nTK-2100: 見る"],
+  ])("末尾のコロン（%s）の ID は task になり、text を連ねると元の文に戻る", (_name, text) => {
+    const chips = requestChips(text, KNOWN)
+    expect(taskIds(chips).length).toBeGreaterThan(0)
+    expect(proseText(chips)).toBe(text)
+  })
+
+  it("末尾のコロンの ID は、コロンを text に残して task にする", () => {
+    expect(requestChips("TK-7: 直す", KNOWN)).toMatchObject({
+      kind: "prose",
+      segments: [
+        { kind: "task", text: "TK-7", task: { id: "TK-7" } },
+        { kind: "text", text: ": 直す" },
+      ],
+    })
+  })
+
+  it.each([
+    ["コロンの次が字", "TK-7:34 を見て"],
+    ["前がコロン", "host:TK-7 を見て"],
+    ["スラッシュに接する", "TK-7/TK-2100 を見て"],
+    ["コロンとスラッシュ", "TK-7://example.com を見て"],
+  ])("%sの ID は text のまま残す", (_name, text) => {
+    const chips = requestChips(text, KNOWN)
+    expect(taskIds(chips)).toEqual([])
+    expect(proseText(chips)).toBe(text)
+  })
+
+  it.each([
+    ["地の文の中", "`TK-7` を見て"],
+    ["前だけ", "`TK-7 を見て"],
+    ["後ろだけ", "TK-7` を見て"],
+    ["コマンドの後ろ", "/next-task `TK-2100` を急ぎで"],
+  ])(
+    "バッククォートに接する ID（%s）は task にせず、text を連ねると元の文に戻る",
+    (_name, text) => {
+      const chips = requestChips(text, KNOWN)
+      expect(taskIds(chips)).toEqual([])
+      expect(proseText(chips)).toBe(text.replace(/^\/next-task /, ""))
+    },
+  )
+
   it("一覧が known でないときは ID がどれも text になる", () => {
     for (const tasks of [{ kind: "loading" }, { kind: "unknown" }, { kind: "no-beads" }] as const) {
       const chips = requestChips("TK-2100 を進めて", tasks)
