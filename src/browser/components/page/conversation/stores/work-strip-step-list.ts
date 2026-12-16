@@ -26,11 +26,13 @@ export function unfoldedColumnsOf(
 
 /**
  * 開いた一覧をどこへ連れていくか。`top` は「手順」の口で開いたときで、どこへも転がさない。
- * `failure` は最初の失敗の行。`signal` は連れていく合図で、同じ行を続けて指しても変わる。
+ * `failure` は最初の失敗の行。`lane` は開いたレーンの区画で、開くレーンを替えたとき。
+ * `signal` は連れていく合図で、同じ行を続けて指しても変わる。
  */
 export type StepsLanding =
   | { readonly kind: "top" }
   | { readonly kind: "failure"; readonly signal: number }
+  | { readonly kind: "lane"; readonly signal: number }
 
 /** ワークフローの図で押した帯。`index` はエージェントの鍵、`main` の `first` は「メイン」の群の段の位置。 */
 export type SelectedWorkflowAgent =
@@ -71,6 +73,8 @@ type WorkStripStepsState = {
   readonly openAtTop: (exchange: number) => void
   /** 失敗した手順を指して開く。 */
   readonly openAtFailure: (exchange: number) => void
+  /** 開くレーンを替えたとき、開いたレーンの区画へ連れていく。畳み・開きは残し、手順の一覧が開いていなければ何もしない。 */
+  readonly landOnLane: (exchange: number) => void
   /** 下線の区間を押したとき。同じ区間の詳細が開いていれば閉じ、そうでなければ開く（手順の一覧は閉じる）。 */
   readonly togglePhase: (exchange: number, segmentKey: string) => void
   /** フェーズの詳細を閉じる。手順の一覧は触らない。 */
@@ -121,6 +125,18 @@ export const useWorkStripSteps = create<WorkStripStepsState>()((set) => ({
   },
   openAtFailure: (exchange) => {
     set((state) => landedState(state, exchange, (signal) => ({ kind: "failure", signal })))
+  },
+  landOnLane: (exchange) => {
+    set((state) => {
+      if (state.opened.kind !== "steps" || state.opened.exchange !== exchange) {
+        return state
+      }
+      const landingCount = state.landingCount + 1
+      return {
+        landingCount,
+        opened: { ...state.opened, landing: { kind: "lane", signal: landingCount } },
+      }
+    })
   },
   togglePhase: (exchange, segmentKey) => {
     set((state) => ({

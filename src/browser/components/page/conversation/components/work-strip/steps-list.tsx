@@ -66,7 +66,7 @@ export function StepsList(props: {
   readonly landing: StepsLanding
 }): ReactElement {
   const { steps } = props
-  const listRef = useStepsLanding(props.landing)
+  const { listRef, rememberRow } = useStepsLanding(props.landing)
   // 畳んだ行は押すと開いた図に替わって外れる。押した行にあったフォーカスが body へ落ちないよう、面の根へ移す。
   const landOnList = (open: () => void): void => {
     open()
@@ -75,6 +75,7 @@ export function StepsList(props: {
   const foldedSteps: WorkStripSteps = {
     ...steps,
     onPickLane: (taskId) => {
+      rememberRow(taskId)
       landOnList(() => {
         steps.onPickLane(taskId)
       })

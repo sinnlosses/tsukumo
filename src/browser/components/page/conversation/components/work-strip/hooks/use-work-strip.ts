@@ -110,6 +110,7 @@ export function useWorkStrip(): WorkStripModel {
   const selectWorkflowAgent = useWorkStripSteps((state) => state.selectWorkflowAgent)
   const selectWorkflowMain = useWorkStripSteps((state) => state.selectWorkflowMain)
   const closePhase = useWorkStripSteps((state) => state.closePhase)
+  const landOnLane = useWorkStripSteps((state) => state.landOnLane)
   const pickLane = useLanePick((state) => state.pickLane)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
   const models = useSession((session) => session.state.modelEffortSupport)
@@ -191,6 +192,7 @@ export function useWorkStrip(): WorkStripModel {
     const option = pickModel.options.find((candidate) => candidate.taskId === taskId)
     pickLane(exchange, taskId, run, option?.settled ?? false)
     closePhase()
+    landOnLane(exchange)
   }
   const steps = workStripStepsOf({
     ...(cwd === undefined ? {} : { cwd }),

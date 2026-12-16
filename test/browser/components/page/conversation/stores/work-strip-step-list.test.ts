@@ -122,6 +122,33 @@ describe("useWorkStripSteps のフェーズの詳細", () => {
     ])
   })
 
+  it("landOnLane は着地の先を開いたレーンにし、同じレーンを続けて選んでも合図を替え、畳み・開きは残す", () => {
+    const state = useWorkStripSteps.getState()
+
+    state.toggle(2)
+    state.expandDone(2)
+    state.landOnLane(2)
+    const first = useWorkStripSteps.getState().opened
+    state.landOnLane(2)
+    const second = useWorkStripSteps.getState().opened
+
+    expect(first).toMatchObject({ landing: { kind: "lane" }, doneExpanded: true })
+    expect(second).toMatchObject({ landing: { kind: "lane" }, doneExpanded: true })
+    expect(first).not.toEqual(second)
+  })
+
+  it("landOnLane は手順の一覧が開いていないやり取りには書かない", () => {
+    const state = useWorkStripSteps.getState()
+
+    state.landOnLane(2)
+    const closed = useWorkStripSteps.getState().opened
+    state.toggle(3)
+    state.landOnLane(2)
+
+    expect(closed).toEqual({ kind: "closed" })
+    expect(useWorkStripSteps.getState().opened).toMatchObject({ landing: { kind: "top" } })
+  })
+
   it("closeSteps は全体の詳細だけを閉じ、フェーズの詳細は触らない", () => {
     const state = useWorkStripSteps.getState()
 
