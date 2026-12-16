@@ -129,7 +129,7 @@ export function PresentationalWorkStrip(props: {
           <Text
             element="span"
             size="secondary"
-            tone="ink-quiet"
+            tone={strip.statementTone === "ng" ? "state-ng" : "ink-quiet"}
             weight="inherit"
             className={styles["work-strip-statement"]}
           >

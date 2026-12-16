@@ -76,9 +76,11 @@
   `OtherLaneMark`（ほかのレーン1本の印。動いているレーンは済んだ区間の割合を持つ横棒 `bar`、済んだレーンは `check`、止めたレーンは `square`。`lanePickModelOf` が開始の順に導き、ピルのトリガーがタスク ID の右に並べる）、
   `LanePick`（利用者がプルダウンで選んだレーン。`follow`〔追随〕と `picked`。`src/browser/components/page/conversation/stores/lane-pick.ts`）、
   `DiagramScope`（「手順」の詳細の図の開閉を分ける単位。メインのワークプランで描く図は全部で `main` の1つ、レーンの図は実行ごと）、
+  `laneStopReasonOf`（止めたレーンの止めた事情。失敗の語の表 `stopReasonWordOf` を読む。`work-strip/domain/lane-stop-reason.ts`）、
   `laneDiagramsOf`（「手順」の詳細のレーンの図の並び）、`laneActivitySourceOf`（いまの手順の一文といまの行の源を、表示するレーンの実行に絞る。`shownActivitySourceOf` が、表示するレーンの実行が動いているときだけ通す）、`newestSteppedRunOf`（最も新しく手順が始まった実行）
 - **定義**: 1つの依頼に**レーン**が2つ以上あるとき、進み具合のプログレスバーが今の形で描く1本。選ぶ前は最も新しく手順が始まったレーンに追随し、
   利用者がプルダウンで選んだら、そのレーンが決着（済んだ・止めた）するまで選択を保つ。決着したレーンは止めた・済んだの区間で描き、目安の残りといまの手順の一文を出さない。
+  見出しは止めたレーンが「<フェーズの名前>で止めた」、済んだレーンが「マージ済み」で、止めたレーンは一文の代わりに止めた事情（`error` のエージェントのうち最後に始まったものの失敗の語。無ければ一文なし）を失敗の色で出す。
   全部のレーンが決着したら、プログレスバーはメインのワークプランを出し、プルダウンを出さない。「手順」の詳細はレーンを開始の順に縦に重ねる
 - **注記**: 選択は記録に持たず、画面の状態として持つ。レーンの状態は `laneStatusOf` から読み、部品で導き直さない。レーンの無い依頼の表示は変えない
   （`docs/architecture/adr/0130-lane-progress-contract-and-pill-dropdown.md` 論点 4）

@@ -9,6 +9,7 @@ import {
   NO_DELEGATED_RANGE,
   plannedPhasesOf,
 } from "../../../../../../../shared/session/work-plan.ts"
+import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import { finalPhaseTimesOf } from "../../../../../../domain/main-view/main-view-report-body.ts"
 import {
   FINISHED_LABEL,
@@ -30,14 +31,15 @@ import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
 import { useLanePick } from "../../../stores/lane-pick.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
 import { type LanePickModel, lanePickModelOf } from "../domain/lane-pick-option.ts"
+import { laneStopReasonOf } from "../domain/lane-stop-reason.ts"
 import { type RemainingEstimate, remainingEstimateOf } from "../domain/remaining-estimate.ts"
-import { workStripStatusOf } from "../domain/work-strip-status.ts"
+import { type LaneSettle, workStripStatusOf } from "../domain/work-strip-status.ts"
 import {
   type WorkStripSteps,
   type WorkStripStepsLanes,
   workStripStepsOf,
 } from "../domain/work-strip-step-list.ts"
-import { useWorkStripSource } from "./use-work-strip-source.ts"
+import { type ShownPlan, useWorkStripSource } from "./use-work-strip-source.ts"
 
 /**
  * 帯の頭のプルダウン。レーンを出していない依頼（レーンが無い・全部のレーンが決着した）は `none`。`onPick` はレーンを選んだとき（フェーズの詳細を閉じる）。
@@ -49,7 +51,7 @@ export type WorkStripLanePick =
     })
 
 /**
- * 帯に出す形。`mark` は状態の印の形、`headLabel` はその右の見出し、`statement` は見出しの右の一文（作業中・バックグラウンドで作業中は空）。
+ * 帯に出す形。`mark` は状態の印の形、`headLabel` はその右の見出し、`statement` は見出しの右の一文（作業中・バックグラウンドで作業中は空。止めたレーンを出しているあいだは止めた事情）。
  *
  * - `none`: 帯ごと出さない（本文が1つも無いまま閉じた依頼と、ワークプランも働きも無いとき）
  * - `working`: 中身が働くあいだ。送った直後から出す。見出しは今のフェーズの名前（ワークプランが届く前は「作業中」）
@@ -69,6 +71,7 @@ export type WorkStripModel =
       /** 狭い頭で `headLabel` が収まらないときに替える短い語。縮めないときは `headLabel` と同じ。 */
       readonly shortHeadLabel: string
       readonly statement: string
+      readonly statementTone: "quiet" | "ng"
       /** 位置の右に出す目安の残り。出さないときは `none`。 */
       readonly estimate: RemainingEstimate
       readonly steps: WorkStripSteps
@@ -82,6 +85,7 @@ export type WorkStripModel =
       readonly headLabel: string
       readonly shortHeadLabel: string
       readonly statement: string
+      readonly statementTone: "quiet" | "ng"
       readonly estimate: RemainingEstimate
       readonly steps: WorkStripSteps
       readonly lanePick: WorkStripLanePick
@@ -134,6 +138,7 @@ export function useWorkStrip(): WorkStripModel {
     phaseName: nowPhase.kind === "phase" ? nowPhase.name : "",
     planned: planned.length > 0,
     pending,
+    laneSettle: laneSettleOf(source.lane, source.shownPlan.settle, workflowRuns),
   })
   const list: WorkStripSteps["list"] =
     opened.kind === "steps" && opened.exchange === exchange
@@ -247,6 +252,7 @@ export function useWorkStrip(): WorkStripModel {
       headLabel: status.heading,
       shortHeadLabel: status.shortHeading,
       statement: status.statement,
+      statementTone: status.statementTone,
       estimate: NO_ESTIMATE,
       steps,
       lanePick,
@@ -261,9 +267,28 @@ export function useWorkStrip(): WorkStripModel {
     headLabel: status.heading,
     shortHeadLabel: status.shortHeading,
     statement: status.statement,
+    statementTone: status.statementTone,
     estimate,
     steps,
     lanePick,
+  }
+}
+
+function laneSettleOf(
+  lane: ShownLane,
+  settle: ShownPlan["settle"],
+  runs: readonly WorkflowRun[],
+): LaneSettle {
+  if (lane.kind !== "lane") {
+    return { kind: "open" }
+  }
+  switch (settle) {
+    case "stopped":
+      return { kind: "stopped", reason: laneStopReasonOf(lane.view, runs) }
+    case "merged":
+      return { kind: "merged" }
+    case "open":
+      return { kind: "open" }
   }
 }
 

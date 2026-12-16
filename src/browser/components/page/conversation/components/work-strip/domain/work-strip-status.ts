@@ -11,7 +11,15 @@ export type WorkStripStatus = {
   readonly shortHeading: string
   /** 見出しの右に添える一文。作業中・バックグラウンドで作業中は、いまの手順の一文が別に置くので空。 */
   readonly statement: string
+  /** 一文の色。止めたレーンの止めた事情だけ `ng`。 */
+  readonly statementTone: "quiet" | "ng"
 }
+
+/** ピルに出しているレーンの決着。`open` はレーンを出していない・決着していない。 */
+export type LaneSettle =
+  | { readonly kind: "open" }
+  | { readonly kind: "stopped"; readonly reason: string }
+  | { readonly kind: "merged" }
 
 export type WorkStripStatusSource = {
   readonly result: WorkStripResult
@@ -20,7 +28,10 @@ export type WorkStripStatusSource = {
   /** ワークプランが届いているか。 */
   readonly planned: boolean
   readonly pending: readonly StampedPendingAsk[]
+  readonly laneSettle: LaneSettle
 }
+
+const MERGED_HEADING = "マージ済み"
 
 const WORKING_HEADING = "作業中"
 
@@ -41,10 +52,36 @@ const FIXED_STATUS = {
 export function workStripStatusOf(source: WorkStripStatusSource): WorkStripStatus {
   const { result } = source
   if (result === "working" || result === "background") {
-    const heading = source.planned && source.phaseName !== "" ? source.phaseName : WORKING_HEADING
-    return { mark: "dot", heading, shortHeading: heading, statement: "" }
+    const { laneSettle } = source
+    if (laneSettle.kind === "merged") {
+      return {
+        mark: "dot",
+        heading: MERGED_HEADING,
+        shortHeading: MERGED_HEADING,
+        statement: "",
+        statementTone: "quiet",
+      }
+    }
+    const phase = source.planned && source.phaseName !== "" ? source.phaseName : WORKING_HEADING
+    if (laneSettle.kind === "stopped") {
+      const heading = `${phase}で止めた`
+      return {
+        mark: "dot",
+        heading,
+        shortHeading: heading,
+        statement: laneSettle.reason,
+        statementTone: laneSettle.reason === "" ? "quiet" : "ng",
+      }
+    }
+    return {
+      mark: "dot",
+      heading: phase,
+      shortHeading: phase,
+      statement: "",
+      statementTone: "quiet",
+    }
   }
-  return { ...FIXED_STATUS[result], statement: statementOf(source) }
+  return { ...FIXED_STATUS[result], statement: statementOf(source), statementTone: "quiet" }
 }
 
 function statementOf(source: WorkStripStatusSource): string {

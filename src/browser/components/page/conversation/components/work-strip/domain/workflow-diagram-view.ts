@@ -1,11 +1,11 @@
 // ワークフローの図を描くための字と座標。頭の件数・箱の読み上げの名前と一言・矢印の端の鍵・測った矩形から組む矢印の線。
 
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import type { WorkflowAgentStopReason } from "../../../../../../../shared/session/workflow-step.ts"
 import {
   type WorkflowDiagramBoxState,
   workflowBoxStateOf,
 } from "../../../domain/workflow-box-state.ts"
+import { stopReasonWordOf } from "./lane-stop-reason.ts"
 import type {
   WorkflowDiagramArrow,
   WorkflowDiagramArrowKind,
@@ -52,13 +52,6 @@ const STATE_WORD = {
   failed: "失敗",
   stopped: "止まった",
 } satisfies Record<WorkflowDiagramBoxState, string>
-
-const STOP_REASON_WORD = {
-  skipped: "飛ばした",
-  blocked: "安全の判定で止まった",
-  stalled: "応答が止まった",
-  failed: "失敗した",
-} satisfies Record<WorkflowAgentStopReason, string>
 
 /** 左右の端の差がこれより小さい2つの矩形は、同じ列に並ぶとみなす。 */
 const SAME_COLUMN_TOLERANCE = 4
@@ -220,7 +213,7 @@ export function workflowBoxNoteOf(box: WorkflowDiagramBox): string {
     case "done":
       return `済み · 手順 ${String(box.stepCount ?? 0)}`
     case "failed":
-      return STOP_REASON_WORD[box.stopReason ?? "failed"]
+      return stopReasonWordOf(box.stopReason)
     case "stopped":
       return "止まった"
     case "running":

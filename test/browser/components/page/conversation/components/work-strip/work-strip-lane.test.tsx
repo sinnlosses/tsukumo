@@ -5,7 +5,10 @@ import { WorkStrip } from "../../../../../../../src/browser/components/page/conv
 import type { BackgroundTask } from "../../../../../../../src/shared/session-driver/background-task.ts"
 import type { Lane } from "../../../../../../../src/shared/session/lane.ts"
 import type { SessionEvent } from "../../../../../../../src/shared/session/session-event.ts"
-import type { WorkflowAgentState } from "../../../../../../../src/shared/session/workflow-step.ts"
+import type {
+  WorkflowAgentState,
+  WorkflowAgentStopReason,
+} from "../../../../../../../src/shared/session/workflow-step.ts"
 import { LANE_PLAN, laneOf } from "../../../../../../fixture/lane.ts"
 import { requestEvent } from "../../../../../../fixture/session-event.ts"
 import { checkedToolUseId } from "../../../../../../fixture/tool-use-id.ts"
@@ -37,6 +40,7 @@ const progressOf = (
   lane: Lane,
   phaseTitle: string,
   state: WorkflowAgentState = "progress",
+  stopReason?: WorkflowAgentStopReason,
 ): SessionEvent => ({
   kind: "workflow-progress",
   progress: {
@@ -50,6 +54,7 @@ const progressOf = (
         phaseTitle,
         state,
         startedAt: 0,
+        ...(stopReason === undefined ? {} : { stopReason }),
       },
     ],
   },
@@ -95,6 +100,15 @@ const B_STOPPED_IN_ACCEPT: readonly SessionEvent[] = [
   ...BOTH_RUNNING,
   laneReturned(LANE_A, "impl-1"),
   laneReturned(LANE_B, "impl-1"),
+  { kind: "background-tasks-changed", tasks: [workflowOf(LANE_A)] },
+]
+
+/** B_STOPPED_IN_ACCEPT で、T-b のエージェントが応答の止まりで error になった依頼。 */
+const B_STOPPED_IN_ACCEPT_STALLED: readonly SessionEvent[] = [
+  ...BOTH_RUNNING,
+  laneReturned(LANE_A, "impl-1"),
+  laneReturned(LANE_B, "impl-1"),
+  progressOf(LANE_B, "accept", "error", "stalled"),
   { kind: "background-tasks-changed", tasks: [workflowOf(LANE_A)] },
 ]
 
@@ -267,6 +281,34 @@ describe("WorkStrip のレーン", () => {
     expect(strip.querySelector("[class*='work-strip-position']")).toBeNull()
     expect(strip.textContent).not.toMatch(/あと\d+〜\d+分/u)
     expect(strip.querySelector("[data-work-strip-now]")).toBeNull()
+    expect(strip.querySelector("[class*='work-strip-head']")?.textContent).toBe("マージ済み")
+    expect(strip.querySelector("[class*='work-strip-statement']")?.textContent ?? "").toBe("")
+    expect(strip.querySelector("[class*='work-strip-rule']")).toBeNull()
+  })
+
+  it("止めたレーンを選ぶと、見出しは「<フェーズの名前>で止めた」で、一文は止めた事情", () => {
+    const strip = renderStrip(B_STOPPED_IN_ACCEPT_STALLED)
+
+    pickLane("T-b")
+
+    expect(strip.querySelector("[class*='work-strip-head']")?.textContent).toBe(
+      "架空の受け入れで止めた",
+    )
+    expect(strip.querySelector("[class*='work-strip-statement']")?.textContent).toBe(
+      "応答が止まった",
+    )
+  })
+
+  it("止めた事情が無い止めたレーンは、見出しだけで一文も縦線も出ない", () => {
+    const strip = renderStrip(B_STOPPED)
+
+    pickLane("T-b")
+
+    expect(strip.querySelector("[class*='work-strip-head']")?.textContent).toBe(
+      "架空の実装で止めた",
+    )
+    expect(strip.querySelector("[class*='work-strip-statement']")?.textContent ?? "").toBe("")
+    expect(strip.querySelector("[class*='work-strip-rule']")).toBeNull()
   })
 
   it("全部のレーンが決着したら、レーンを選ぶ口を出さず、メインのフェーズといまの手順を出し、「手順」はレーンを畳んで重ねる", () => {
