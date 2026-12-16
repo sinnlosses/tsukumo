@@ -13,8 +13,11 @@ import {
   barValueText,
   LABEL_OFFSET,
   NAME_COLUMN_GAP,
+  NAME_ROW_STEP,
+  lineEndPadding,
   NAME_ROW_PADDING,
   type Padding,
+  SERIES_SIDE_PADDING,
   SHARE_MARK_SIZE,
   SHARE_MARK_WIDTH,
   type ShareLabelPlace,
@@ -34,7 +37,9 @@ import {
   annotationHeadroom,
   chartMarksOf,
   drawAnnotations,
+  barReferenceRowCount,
   drawBarReferences,
+  referenceLinesOf,
   widenToReferences,
 } from "./chart-reference-mark.ts"
 import { resolveColor } from "./theme-color.ts"
@@ -146,7 +151,7 @@ function paddingFor(chart: ChartInstance): Padding {
         return base
       }
       return horizontal
-        ? { ...base, top: Math.max(base.top, NAME_ROW_PADDING) }
+        ? { ...base, top: Math.max(base.top, barReferenceTopPadding(chart)) }
         : { ...base, right: Math.max(base.right, referenceRightPadding(chart)) }
     }
     default:
@@ -154,15 +159,27 @@ function paddingFor(chart: ChartInstance): Padding {
   }
 }
 
+function barReferenceTopPadding(chart: ChartInstance): number {
+  chart.ctx.save()
+  chart.ctx.font = labelFont()
+  const rows = barReferenceRowCount(chart)
+  chart.ctx.restore()
+  return NAME_ROW_PADDING + (rows - 1) * NAME_ROW_STEP
+}
+
 function referenceRightPadding(chart: ChartInstance): number {
   const { references } = chartMarksOf(chart)
-  return references.length === 0
-    ? 0
-    : LABEL_OFFSET +
-        measuredWidth(
-          chart.ctx,
-          references.map(({ label }) => label),
-        )
+  if (references.length === 0) {
+    return 0
+  }
+  const { ctx } = chart
+  ctx.save()
+  ctx.font = labelFont()
+  const widths = references.flatMap(({ label }) =>
+    referenceLinesOf(ctx, label).map((line) => ctx.measureText(line).width),
+  )
+  ctx.restore()
+  return lineEndPadding(widths, SERIES_SIDE_PADDING)
 }
 
 function barValueFont(): string {

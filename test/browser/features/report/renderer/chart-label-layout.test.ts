@@ -6,7 +6,10 @@ import {
   barEndText,
   barValueText,
   lineEndLabelLines,
+  LABEL_OFFSET,
   lineEndPadding,
+  placeNamesInRows,
+  referenceLabelLines,
   SERIES_SIDE_PADDING,
   shareLabelRows,
   spreadLabels,
@@ -48,6 +51,69 @@ describe("線端の系列名の札", () => {
   it("2行の札と隣の札は縦に重ならない", () => {
     const [first, second] = spreadLabels([100, 102], 14, [28, 14])
     expect((second ?? 0) - (first ?? 0)).toBe(21)
+  })
+})
+
+describe("基準線の名前の幅の上限", () => {
+  const names = [
+    "SLO",
+    "架空の SLO 目標 99.9%（前四半期の合意値）",
+    "架空の SLO 目標 99.9%（前四半期の合意値と、それに続くとても長い補足の説明）",
+    "括弧の無いとても長い基準線の名前です",
+  ]
+
+  it.each(names)(
+    "上限を超える名前は折るか省略記号で切られ、右の余白は上限を超えない: %s",
+    (name) => {
+      const lines = referenceLabelLines(name, measure, SERIES_SIDE_PADDING)
+      expect(lines.length).toBeLessThanOrEqual(2)
+      expect(lineEndPadding(lines.map(measure), SERIES_SIDE_PADDING)).toBeLessThanOrEqual(
+        SERIES_SIDE_PADDING,
+      )
+      for (const line of lines) {
+        expect(measure(line) + LABEL_OFFSET).toBeLessThanOrEqual(SERIES_SIDE_PADDING)
+      }
+    },
+  )
+
+  it("収まる名前はそのまま、収まらない行は末尾が省略記号になる", () => {
+    expect(referenceLabelLines("SLO", measure, SERIES_SIDE_PADDING)).toEqual(["SLO"])
+    expect(
+      referenceLabelLines("括弧の無いとても長い基準線の名前です", measure, SERIES_SIDE_PADDING),
+    ).toHaveLength(1)
+    expect(
+      referenceLabelLines("括弧の無いとても長い基準線の名前です", measure, SERIES_SIDE_PADDING)[0],
+    ).toMatch(/…$/)
+  })
+})
+
+describe("横棒の基準線の名前の置き方", () => {
+  const labels = ["60 目標", "61 警告", "62 注意", "100 上限"]
+  const widths = labels.map(measure)
+
+  it.each([390, 1400])(
+    "60・61・62・100 の4本を図の幅 %i で置くと、名前が重ならず両端の外へ出ない",
+    (total) => {
+      const ats = [0.6, 0.61, 0.62, 1].map((ratio) => ratio * (total - 40) + 20)
+      const places = placeNamesInRows(ats, widths, total, 14)
+      places.forEach(({ x, row }, index) => {
+        const half = (widths[index] ?? 0) / 2
+        expect(x - half).toBeGreaterThanOrEqual(0)
+        expect(x + half).toBeLessThanOrEqual(total)
+        places.slice(index + 1).forEach((other, offset) => {
+          if (other.row !== row) {
+            return
+          }
+          const otherHalf = (widths[index + 1 + offset] ?? 0) / 2
+          expect(Math.abs(other.x - x)).toBeGreaterThanOrEqual(half + otherHalf)
+        })
+      })
+    },
+  )
+
+  it("1段に収まらないときは次の段へ出す", () => {
+    const places = placeNamesInRows([100, 101, 102, 103], widths, 250, 14)
+    expect(Math.max(...places.map(({ row }) => row))).toBeGreaterThan(0)
   })
 })
 

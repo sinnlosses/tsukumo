@@ -10,7 +10,12 @@ import {
   SERIES_SIDE_PADDING,
   spreadLabels,
 } from "./chart-label-layout.ts"
-import { chartMarksOf, drawReferences, referenceLabelsOf } from "./chart-reference-mark.ts"
+import {
+  chartMarksOf,
+  drawReferences,
+  referenceLabelsOf,
+  referenceLinesOf,
+} from "./chart-reference-mark.ts"
 
 export const LABEL_GAP = 14
 const FONT_SIZE = 12
@@ -58,7 +63,10 @@ export function drawLineEnds(chart: ChartInstance, withValues: boolean): void {
   const ys = spreadLabels(
     [...ends.map(({ point }) => point.y), ...references.map(({ y }) => y)],
     LABEL_GAP,
-    [...ends.map(({ lines }) => lines.length * LABEL_GAP), ...references.map(() => LABEL_GAP)],
+    [
+      ...ends.map(({ lines }) => lines.length * LABEL_GAP),
+      ...references.map(({ text }) => referenceLinesOf(ctx, text).length * LABEL_GAP),
+    ],
   )
   ends.forEach(({ point, lines }, index) => {
     const top = (ys[index] ?? point.y) - ((lines.length - 1) * LABEL_GAP) / 2

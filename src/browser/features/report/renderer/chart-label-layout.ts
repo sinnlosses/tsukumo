@@ -6,6 +6,8 @@ export const ARROW_HEAD = 7
 export const SERIES_SIDE_PADDING = 90
 export const NAME_COLUMN_GAP = 12
 export const NAME_ROW_PADDING = 22
+export const NAME_ROW_STEP = 14
+export const REFERENCE_NAME_GAP = 14
 export const SHARE_MARK_SIZE = 8
 const SHARE_MARK_GAP = 5
 export const SHARE_MARK_WIDTH = SHARE_MARK_SIZE + SHARE_MARK_GAP
@@ -65,6 +67,84 @@ export function lineEndLabelLines(
   }
   const open = Math.max(text.lastIndexOf("（"), text.lastIndexOf("("))
   return open > 0 ? [text.slice(0, open), text.slice(open)] : [text]
+}
+
+export type NamePlace = {
+  /** 名前の中心の横の位置（px）。 */
+  readonly x: number
+  /** 0 は線の上端のすぐ上、1 以上はその上の段。 */
+  readonly row: number
+}
+
+/**
+ * 横棒の基準線の名前の置き方。`ats` は線の横の位置、`widths` は名前の幅で、返す並びは入力と同じ順。
+ * 左の名前から順に1段へ詰め、幅の合計が `total` に収まらなくなったら次の段へ出す。
+ * 各段は両端（0 と `total`）の内側に収め、隣の名前とは `gap` を空ける。
+ */
+export function placeNamesInRows(
+  ats: readonly number[],
+  widths: readonly number[],
+  total: number,
+  gap: number,
+): NamePlace[] {
+  const order = ats.map((_, index) => index).toSorted((a, b) => (ats[a] ?? 0) - (ats[b] ?? 0))
+  const rows: number[][] = [[]]
+  let used = 0
+  for (const index of order) {
+    const width = widths[index] ?? 0
+    const current = rows[rows.length - 1] ?? []
+    const needed = used + width + (current.length === 0 ? 0 : gap)
+    if (current.length > 0 && needed > total) {
+      rows.push([index])
+      used = width
+    } else {
+      current.push(index)
+      used = needed
+    }
+  }
+  const places: NamePlace[] = ats.map(() => ({ x: 0, row: 0 }))
+  rows.forEach((members, row) => {
+    const centers = members.map((index) => ats[index] ?? 0)
+    const halves = members.map((index) => (widths[index] ?? 0) / 2)
+    const apart = (a: number, b: number): number => (halves[a] ?? 0) + (halves[b] ?? 0) + gap
+    centers.forEach((_, at) => {
+      const left = Math.max(centers[at] ?? 0, halves[at] ?? 0)
+      centers[at] = at === 0 ? left : Math.max(left, (centers[at - 1] ?? 0) + apart(at - 1, at))
+    })
+    for (let at = centers.length - 1; at >= 0; at -= 1) {
+      const right = Math.min(centers[at] ?? 0, total - (halves[at] ?? 0))
+      centers[at] =
+        at === centers.length - 1
+          ? right
+          : Math.min(right, (centers[at + 1] ?? 0) - apart(at, at + 1))
+    }
+    members.forEach((index, at) => {
+      places[index] = { x: centers[at] ?? 0, row }
+    })
+  })
+  return places
+}
+
+/**
+ * 基準線の名前を行に分ける。折り方は線端の札と同じで、`limit`（右の余白の上限）に収まらない行は末尾を省略記号で切る。
+ */
+export function referenceLabelLines(
+  text: string,
+  measure: (text: string) => number,
+  limit: number,
+): string[] {
+  const room = limit - LABEL_OFFSET
+  return lineEndLabelLines(text, measure, limit).map((line) => {
+    if (measure(line) <= room) {
+      return line
+    }
+    const chars = [...line]
+    let length = chars.length
+    while (length > 0 && measure(`${chars.slice(0, length).join("")}…`) > room) {
+      length -= 1
+    }
+    return `${chars.slice(0, length).join("")}…`
+  })
 }
 
 /** 線端の札の右の余白。折ったあとの行の幅の最大に字の間隔を足し、`limit` を上限にする。札が無ければ 0。 */

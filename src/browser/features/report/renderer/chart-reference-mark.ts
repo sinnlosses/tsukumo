@@ -5,7 +5,15 @@ import { z } from "zod"
 
 import type { ChartMarks } from "../domain/chart-config.ts"
 import { directLabelOptionOf } from "./chart-direct-label-option.ts"
-import { LABEL_OFFSET, spreadLabels } from "./chart-label-layout.ts"
+import {
+  LABEL_OFFSET,
+  NAME_ROW_STEP,
+  placeNamesInRows,
+  REFERENCE_NAME_GAP,
+  referenceLabelLines,
+  SERIES_SIDE_PADDING,
+  spreadLabels,
+} from "./chart-label-layout.ts"
 import { resolveColor } from "./theme-color.ts"
 
 const MARKS_PLUGIN_ID = "tsukumo-chart-marks"
@@ -50,6 +58,11 @@ export function widenToReferences(
   scale.max = Math.max(scale.max, ...values)
 }
 
+/** 縦棒・折れ線の基準線の名前を、右の余白の上限に収まる行に分ける。`ctx` の字体で測る。 */
+export function referenceLinesOf(ctx: CanvasRenderingContext2D, text: string): string[] {
+  return referenceLabelLines(text, (line) => ctx.measureText(line).width, SERIES_SIDE_PADDING)
+}
+
 /** 基準線の右端の名前と、その線の縦の位置。描く領域が決まってから呼ぶ。 */
 export function referenceLabelsOf(chart: ChartInstance): ReferenceLabel[] {
   const scale = chart.scales["y"]
@@ -82,7 +95,11 @@ export function drawReferences(
     ctx.stroke()
     ctx.textAlign = "left"
     ctx.textBaseline = "middle"
-    ctx.fillText(text, chartArea.right + LABEL_OFFSET, labelYs[index] ?? y)
+    const lines = referenceLinesOf(ctx, text)
+    const top = (labelYs[index] ?? y) - ((lines.length - 1) * REFERENCE_LABEL_GAP) / 2
+    lines.forEach((line, row) => {
+      ctx.fillText(line, chartArea.right + LABEL_OFFSET, top + row * REFERENCE_LABEL_GAP)
+    })
   })
   ctx.restore()
 }
@@ -97,6 +114,7 @@ export function drawBarReferences(chart: ChartInstance): void {
       spreadLabels(
         labels.map(({ y }) => y),
         REFERENCE_LABEL_GAP,
+        labels.map(({ text }) => referenceLinesOf(chart.ctx, text).length * REFERENCE_LABEL_GAP),
       ),
     )
     return
@@ -109,11 +127,11 @@ export function drawBarReferences(chart: ChartInstance): void {
   const { ctx, chartArea } = chart
   const color = resolveColor(chart.canvas, "--report-chart-reference")
   const positions = references.map(({ value }) => scale.getPixelForValue(value))
-  const widths = references.map(({ label }) => ctx.measureText(label).width)
-  const labelPositions = spreadLabels(
+  const places = placeNamesInRows(
     positions,
-    REFERENCE_LABEL_GAP,
-    widths.map((width) => width + REFERENCE_LABEL_GAP),
+    references.map(({ label }) => ctx.measureText(label).width),
+    chart.width,
+    REFERENCE_NAME_GAP,
   )
   ctx.save()
   ctx.strokeStyle = color
@@ -124,18 +142,31 @@ export function drawBarReferences(chart: ChartInstance): void {
   ctx.textBaseline = "bottom"
   references.forEach(({ label }, index) => {
     const at = positions[index] ?? 0
-    const half = (widths[index] ?? 0) / 2
+    const place = places[index]
     ctx.beginPath()
     ctx.moveTo(at, chartArea.top)
     ctx.lineTo(at, chartArea.bottom)
     ctx.stroke()
     ctx.fillText(
       label,
-      Math.min(Math.max(labelPositions[index] ?? at, half), chart.width - half),
-      chartArea.top - LABEL_OFFSET,
+      place?.x ?? at,
+      chartArea.top - LABEL_OFFSET - (place?.row ?? 0) * NAME_ROW_STEP,
     )
   })
   ctx.restore()
+}
+
+/** 横棒の基準線の名前が並ぶ段の数。描く領域が決まる前に呼べるよう、値の順と名前の幅と図の幅だけで決める。 */
+export function barReferenceRowCount(chart: ChartInstance): number {
+  const { references } = chartMarksOf(chart)
+  const { ctx } = chart
+  const places = placeNamesInRows(
+    references.map(({ value }) => value),
+    references.map(({ label }) => ctx.measureText(label).width),
+    chart.width,
+    REFERENCE_NAME_GAP,
+  )
+  return places.reduce((most, { row }) => Math.max(most, row + 1), 1)
 }
 
 /** share に注記があるとき、描く領域の上に空けておく高さ（輪の半径＋字の1行）。 */
