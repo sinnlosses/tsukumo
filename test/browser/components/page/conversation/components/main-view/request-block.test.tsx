@@ -42,6 +42,7 @@ function renderBlock(
   options: {
     tasks?: TaskSummaryResult
     images?: MainViewRequest["images"]
+    documents?: MainViewRequest["documents"]
     at?: number
     withTime?: boolean
   } = {},
@@ -51,7 +52,7 @@ function renderBlock(
       request={{
         text,
         images: options.images ?? [],
-        documents: [],
+        documents: options.documents ?? [],
         ...(options.at === undefined ? {} : { at: options.at }),
       }}
       tasks={options.tasks ?? LOADING}
@@ -113,6 +114,16 @@ describe("RequestBlock", () => {
     )
     fireEvent.click(screen.getByRole("button", { name: "畳む" }))
     expect(screen.getByRole("button", { name: "全文" })).toBeDefined()
+  })
+
+  it("添えた文書は札として並び、押せる要素を持たない", () => {
+    renderBlock("架空の依頼", {
+      documents: [{ format: "text", name: "架空のメモ.md", bytes: 3072 }],
+    })
+
+    expect(screen.getByText("架空のメモ.md")).toBeDefined()
+    expect(screen.getByText("テキスト・3 KB")).toBeDefined()
+    expect(screen.queryByRole("button", { name: "全文" })).toBeNull()
   })
 
   it("画像は畳んだままでコピーが見え、「全文」の理由にならない", () => {

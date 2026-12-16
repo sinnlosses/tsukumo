@@ -4,7 +4,7 @@ import type { ReactElement, RefCallback } from "react"
 
 import { Divider } from "../../../../ui/divider/divider.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
-import { PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
+import { PromptDocumentCards, PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
 import { StreamPostRow, StreamSpeechRow, StreamTyping } from "../stream-row/stream-row.tsx"
 import { ChatDay } from "./chat-day.tsx"
 import styles from "./chat-view.module.css"
@@ -76,7 +76,7 @@ export function ChatLog({
                 )
               case "user":
                 // 利用者の発言は押せない（遡る先の表情を持たないので、押しても何も起きない）。
-                // 添えた画像のコピーは吹き出しの中に並ぶ（コピーだけは押すと拡大する）。
+                // 添えた画像のコピーと文書の札は吹き出しの中に並ぶ（押すと拡大するのはコピーだけ）。
                 return (
                   <StreamPostRow
                     key={row.key}
@@ -87,6 +87,7 @@ export function ChatLog({
                   >
                     {row.text}
                     <PromptImageThumbnails images={row.images} />
+                    <PromptDocumentCards documents={row.documents} />
                   </StreamPostRow>
                 )
             }

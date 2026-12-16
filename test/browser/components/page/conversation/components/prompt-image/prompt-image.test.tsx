@@ -2,9 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import {
-  PromptImageChips,
+  PromptAttachmentChips,
+  PromptDocumentCards,
   PromptImageThumbnails,
 } from "../../../../../../../src/browser/components/page/conversation/components/prompt-image/prompt-image.tsx"
+import type { PromptDocument } from "../../../../../../../src/shared/session-driver/prompt-document.ts"
 import {
   type PromptImage,
   promptImagePath,
@@ -40,11 +42,22 @@ class UnreadableImage extends EventTarget {
   }
 }
 
+const DOCUMENT_A: PromptDocument = { format: "text", name: "架空のメモ.md", text: "架空の本文" }
+
 function renderChips(
   images: readonly PromptImage[],
   onRemove: (index: number) => void = () => {},
+  documents: readonly PromptDocument[] = [],
+  onRemoveDocument: (index: number) => void = () => {},
 ): void {
-  render(<PromptImageChips images={images} onRemove={onRemove} />)
+  render(
+    <PromptAttachmentChips
+      images={images}
+      documents={documents}
+      onRemoveImage={onRemove}
+      onRemoveDocument={onRemoveDocument}
+    />,
+  )
 }
 
 /** `ThemeRoot` の外で描くので、閉じるボタンの名前は Astryx の英語の文言のまま。 */
@@ -56,7 +69,8 @@ function zoomDialog(): Element | null {
 }
 
 it.each([
-  ["PromptImageChips", () => renderChips([])],
+  ["PromptAttachmentChips", () => renderChips([])],
+  ["PromptDocumentCards", () => render(<PromptDocumentCards documents={[]} />)],
   ["PromptImageThumbnails", () => render(<PromptImageThumbnails images={[]} />)],
 ])("%s は1枚も無ければ何も描かない", (_name, renderEmpty) => {
   renderEmpty()
@@ -64,11 +78,39 @@ it.each([
   expect(document.querySelector(".prompt-images")).toBeNull()
 })
 
-describe("PromptImageChips", () => {
-  it("札の末尾に、添えた枚数と上限を出す", () => {
-    renderChips([IMAGE_A])
+describe("PromptAttachmentChips", () => {
+  it("札の末尾に、画像と文書を合わせた件数と上限を出し、画像 → 文書の順に並べる", () => {
+    renderChips([IMAGE_A], () => {}, [DOCUMENT_A])
 
-    expect(screen.getByText("1 / 2 枚")).toBeDefined()
+    expect(screen.getByText("2 / 2 件")).toBeDefined()
+    const items = [...document.querySelectorAll("li")]
+    expect(items[0]?.querySelector("img")).not.toBeNull()
+    expect(items[1]?.textContent).toContain("架空のメモ.md")
+  })
+
+  it("文書の `×` を押すと、その文書を外す通知が飛ぶ", () => {
+    const removed: number[] = []
+    renderChips(
+      [],
+      () => {},
+      [DOCUMENT_A],
+      (index) => removed.push(index),
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "この文書を外す" }))
+
+    expect(removed).toEqual([0])
+  })
+
+  it("送ったあとの文書の札は押せる要素を持たない", () => {
+    render(
+      <PromptDocumentCards
+        documents={[{ format: "pdf", name: "架空の仕様書.pdf", bytes: 1_258_291 }]}
+      />,
+    )
+
+    expect(screen.getByText("PDF・1.2 MB")).toBeDefined()
+    expect(screen.queryAllByRole("button")).toEqual([])
   })
 
   it("絵を押すと、その原寸で拡大の面が開く", () => {

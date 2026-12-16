@@ -18,12 +18,7 @@ import { maxImageDataUrlLength, parseImageDataUrl } from "../utils/image-data-ur
  * 受け付ける形式（メディアタイプ）。API の天井そのもので、`Base64ImageSource.media_type` がこの4つしか取らない。
  * SDK の型と同じ値であることは、駆動が内容ブロックを組み立てるところで tsc が確かめる。
  */
-export const PROMPT_IMAGE_MEDIA_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-] as const
+const PROMPT_IMAGE_MEDIA_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const
 
 export type PromptImageMediaType = (typeof PROMPT_IMAGE_MEDIA_TYPES)[number]
 

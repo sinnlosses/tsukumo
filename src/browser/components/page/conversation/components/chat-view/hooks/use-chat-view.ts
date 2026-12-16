@@ -4,6 +4,7 @@
 import type { RefCallback } from "react"
 
 import type { Expression } from "../../../../../../../shared/character-pack/expression.ts"
+import type { RecordedPromptDocument } from "../../../../../../../shared/session-driver/prompt-document.ts"
 import type { RecordedPromptImage } from "../../../../../../../shared/session-driver/prompt-image.ts"
 import {
   characterFaceInfo,
@@ -55,6 +56,7 @@ export type ChatRow =
       readonly key: string
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly documents: readonly RecordedPromptDocument[]
       readonly time: ClockStamp
     }
 
@@ -216,6 +218,7 @@ function chatRows(
           key,
           text: entry.text,
           images: entry.images,
+          documents: entry.documents,
           time: recordClockStamp(entry.time, timeZone),
         }
     }

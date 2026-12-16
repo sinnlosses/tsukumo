@@ -40,10 +40,10 @@ describe("useComposer の届かなかった依頼", () => {
       value: [new File(["架空の画像"], "fictional.png", { type: "image/png" })],
     })
     act(() => {
-      result.current.promptImage.onImagesChosen({ target: input })
+      result.current.promptAttachment.onFilesChosen({ target: input })
     })
     await waitFor(() => {
-      expect(result.current.promptImage.images).toHaveLength(1)
+      expect(result.current.promptAttachment.images).toHaveLength(1)
     })
   }
 
@@ -71,7 +71,7 @@ describe("useComposer の届かなかった依頼", () => {
     await waitFor(() => {
       expect(result.current.input.draft.text).toBe("架空の依頼")
     })
-    expect(result.current.promptImage.images).toEqual([
+    expect(result.current.promptAttachment.images).toEqual([
       { full: expect.stringMatching(/^data:image\/png;base64,/), thumbnail: THUMBNAIL },
     ])
     expect(result.current.mapBox.badge?.id).toBe("架空の箱")

@@ -47,6 +47,7 @@
     "input": {
       "text": "入力欄から送る場面を見たい（架空の依頼）",
       "images": [],
+      "documents": [],
       "routing": "aside-when-background"
     }
   },

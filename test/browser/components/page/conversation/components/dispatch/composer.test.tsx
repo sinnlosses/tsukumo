@@ -180,7 +180,7 @@ describe("Composer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "添える" }))
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(
-      expect.arrayContaining(["画像を添える", "/ コマンド", "@ ファイル"]),
+      expect.arrayContaining(["ファイルを添える", "/ コマンド", "@ ファイル"]),
     )
     fireEvent.click(screen.getByRole("button", { name: "/ コマンド" }))
 
@@ -355,7 +355,13 @@ describe("Composer", () => {
     fireEvent.keyDown(textArea(), { key: "Enter", metaKey: true })
 
     expect(calls).toEqual([
-      { procedure: "session.prompt", text: "/clear", images: [], routing: "aside-when-background" },
+      {
+        procedure: "session.prompt",
+        text: "/clear",
+        images: [],
+        documents: [],
+        routing: "aside-when-background",
+      },
     ])
   })
 
@@ -391,9 +397,9 @@ describe("Composer", () => {
     )
 
     fireEvent.change(fileInput, {
-      target: { files: [new File(["架空のメモ"], "memo.txt", { type: "text/plain" })] },
+      target: { files: [new File([new Uint8Array([0xff, 0xfe, 0x00])], "memo.bin")] },
     })
-    const notice = await screen.findByText("1件は添えていません（読めない種類か 5 MiB 超）")
+    const notice = await screen.findByText("1件は添えていません（読めない種類か大きすぎる）")
     expect(notice.getAttribute("role")).toBe("status")
 
     fireEvent.change(textArea(), { target: { value: "架" } })
@@ -429,6 +435,16 @@ describe("Composer", () => {
 
       expect(await screen.findAllByAltText("添えた画像")).toHaveLength(1)
       expect(EditorView.findFromDOM(editor)?.state.doc.toString()).toBe("")
+    })
+
+    it("File.type が空のテキストを落とすと、文書の札が出る", async () => {
+      renderComposer()
+      const memo = new File(["架空のメモ"], "memo.md")
+
+      fireEvent.drop(textArea(), { dataTransfer: { types: ["Files"], files: [memo] } })
+
+      expect(await screen.findByText("memo.md")).toBeDefined()
+      expect(screen.getByText("1 / 2 件")).toBeDefined()
     })
   })
 

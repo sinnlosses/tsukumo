@@ -63,7 +63,7 @@ test.describe("狭い画面の入力欄", () => {
     const attach = page.getByRole("button", { name: "添える", exact: true })
     await attach.click()
     const sheet = page.getByRole("group", { name: "添える" })
-    for (const name of ["画像を添える", "/ コマンド", "@ ファイル"]) {
+    for (const name of ["ファイルを添える", "/ コマンド", "@ ファイル"]) {
       await expectTouchSize(sheet.getByRole("button", { name }))
     }
     await page.keyboard.press("Escape")
@@ -77,7 +77,7 @@ test.describe("狭い画面の入力欄", () => {
 
     await attach.click()
     const chooser = page.waitForEvent("filechooser")
-    await sheet.getByRole("button", { name: "画像を添える" }).click()
+    await sheet.getByRole("button", { name: "ファイルを添える" }).click()
     await chooser
     await expect(page.getByRole("textbox")).toBeFocused()
 

@@ -1,0 +1,37 @@
+{
+  "name": "request-attachments",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "添付の見え方を確かめたい（架空の依頼）",
+        "images": [
+          {
+            "kind": "sent",
+            "id": "5b2f6a1e-8c3d-4e7a-9b10-2d4c6e8f0a13",
+            "thumbnail": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAhklEQVR4Ae3BAQGAMADDsH66kHhhyEIBVdDkPPcl/0bUiBpRI2pEjagRNaJG1IgaUSNqRI2oETWiRtSIGlEjakSNqBE1okbUiBpRI2pEjagRNaJG1IgaUSNqRI2oETWiRtSIGlEjakSNqBE1okbUiBpRI2pEjagRNaJG1IgaUSNqRI2oEfUBQEECENsqdcsAAAAASUVORK5CYII="
+          }
+        ],
+        "documents": [{ "format": "pdf", "name": "架空の仕様書.pdf", "bytes": 1258291 }]
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "speech",
+        "text": "画像と文書が付いた依頼だね。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 500,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

@@ -47,6 +47,7 @@
     "input": {
       "text": "## 架空の依頼\nエディタから送る場面を見たい",
       "images": [],
+      "documents": [],
       "routing": "aside-when-background"
     }
   },

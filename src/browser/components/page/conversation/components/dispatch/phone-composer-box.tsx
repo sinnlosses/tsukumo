@@ -13,14 +13,14 @@ import { PhoneTurnAction } from "./turn-status.tsx"
 
 type PhoneAttachProps = {
   readonly surfaceRef: RefObject<ComposerSurface | null>
-  readonly onPickImages: () => void
+  readonly onPickFiles: () => void
   readonly onInsertTrigger: (trigger: CompletionTrigger) => void
 }
 
 /** 欄を箱にし、下の1行の左に ＋ とモデル・effort・許可モードの札、右端に送る（止める）を置く。 */
 export function PhoneComposerBox({
   surfaceRef,
-  onPickImages,
+  onPickFiles,
   onInsertTrigger,
   children,
 }: PhoneAttachProps & { readonly children: ReactNode }): ReactElement {
@@ -30,7 +30,7 @@ export function PhoneComposerBox({
       <div className={styles["dispatch-phone-row"]}>
         <PhoneAttach
           surfaceRef={surfaceRef}
-          onPickImages={onPickImages}
+          onPickFiles={onPickFiles}
           onInsertTrigger={onInsertTrigger}
         />
         <RunSettingGroup />
@@ -41,11 +41,7 @@ export function PhoneComposerBox({
 }
 
 /** 入力欄の左の ＋ と、押すと欄の上に開く3行の面。 */
-function PhoneAttach({
-  surfaceRef,
-  onPickImages,
-  onInsertTrigger,
-}: PhoneAttachProps): ReactElement {
+function PhoneAttach({ surfaceRef, onPickFiles, onInsertTrigger }: PhoneAttachProps): ReactElement {
   const [open, setOpen] = useState(false)
   const attachRef = useRef<HTMLButtonElement>(null)
   const dismiss = () => {
@@ -98,8 +94,8 @@ function PhoneAttach({
               shadow="none"
               className={styles["phone-attach-sheet-face"]}
             >
-              <button type="button" autoFocus onClick={choose(onPickImages)}>
-                画像を添える
+              <button type="button" autoFocus onClick={choose(onPickFiles)}>
+                ファイルを添える
               </button>
               <button type="button" onClick={choose(() => onInsertTrigger("/"))}>
                 / コマンド

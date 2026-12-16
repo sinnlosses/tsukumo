@@ -55,6 +55,7 @@ describe("chatLogRows", () => {
       speaker: "user",
       text: `架空の発言（${isoLocal}）`,
       images: [],
+      documents: [],
       time: {
         kind: "stamped",
         at: Temporal.ZonedDateTime.from(`${isoLocal}+09:00[${TIME_ZONE}]`).epochMilliseconds,
@@ -78,6 +79,7 @@ describe("chatLogRows", () => {
     speaker: "user",
     text: "組み直した架空の発言",
     images: [],
+    documents: [],
     time: { kind: "restored" },
   }
 

@@ -9,10 +9,11 @@
 ## 手で確かめること
 
 **入力欄に打つ・押すなど、手を動かさないと出ない状態を撮るときは、`capture-view.ts` に
-`--type <selector> <文字>`・`--attach <selector> <枚数>`・`--scroll-element <selector> <px>`・`--click <selector>`・`--hover <selector>`・`--hash <hash>`・`--press <キー名>`・`--wait-after <selector>` を並べる。**
+`--type <selector> <文字>`・`--attach <selector> <枚数>`・`--attach-documents <selector> <件数>`・`--scroll-element <selector> <px>`・`--click <selector>`・`--hover <selector>`・`--hash <hash>`・`--press <キー名>`・`--wait-after <selector>` を並べる。**
 書いた順に、`--wait-for` の待ちのあと・`--scroll-to` の前に当てる（`--scroll-to` は書く位置を問わず最後）。1つでも当たらなければ
 撮らずに失敗で終わる（撮影のカタログの `prepare` は当たらない手を飛ばして撮る）。
 `--attach` は file 入力（`input[type="file"]`）へ、道具の中で作った架空の単色の PNG を枚数だけ添える（ディスクには置かない）。入力欄の添付の札を撮るときに使う。
+`--attach-documents <selector> <件数>` は同じ入力へ架空の PDF とテキストを交互に件数だけ添える（文書の札。画像と並べるときは `--attach` のあとに足す）。
 `--scroll-element` は指した要素自身を上端から px だけスクロールする（0 で先頭へ戻す）。区画の内側の一覧が溢れたときの見出しの影（`data-scrolled`）を撮るときに使う。
 **`--press` のキーはフォーカスの位置へ届く。** 開いた直後のフォーカスは依頼の入力欄にあり、PageDown などメインビューで効くキーは届かない
 （黙って空振りして、撮った画は変わらない）。位置がメインビューの中でもモーダルの中でもないときは、
@@ -86,6 +87,7 @@ tsukumo を空きポートで自分で起こし、配信 URL を待って撮り�
 **セリフが届いた瞬間の出方（9つの表情を2秒おきに言わせ、立ち絵の `data-motion` と吹き出しの `data-arrival` が替わる）は、場面 `speech-arrival`。** 1回の動きの最中は終わりのある動きを待つ `capture-view.ts` では撮れず、動きを減らす設定で撮る口も無いので、属性の移り変わりは実ブラウザのページに `MutationObserver` を差して時刻つきで測り、動きの形は CSS の値と見本の値を並べて照らす。止まった画（`data-arrival` が無い）は `--advance 25000` で撮る。祝う動きと祝光（場面 `report-task-finished`・`report-task-verdict`）も同じ手で、`data-motion` と `[data-manpu="stars"]` の出入りを測り、出ているあいだに画を撮って確かめる。
 **本文とセリフの `{{map: <ID>}}` の箱のバッジと、触れたときの地図の箱の光り方は、場面 `map-mark`。** 作業ディレクトリの `.architecture-map.json` の箱 ID を書いてあるので、この作業ツリーの地図（生成物）が要る。バッジに触れた画は `--hover '[data-testid="map-box-badge"] >> nth=4'`（先頭は狭い画面用で描かれない）、タスクのタブを開いたまま届いて「地図」のタブに点と件数が付いた画は、`.tsukumo/fake-beads-issues.json` と地図のファイルを置いた `--cwd` を渡して `--advance 3000`。
 **レポートの変えたファイルの節のミニマップ（変えた箱の件数つきの色と、箱を押す絞り込み）は場面 `report-map-changed`、地図とのずれ（確かめたことの行と、ミニマップの赤）は場面 `report-map-drift`。** どちらも `--wait-for '[data-testid="architecture-map-diagram"]'` で撮り、絞った画は `--click '[data-box="vault"]'` を足す。地図の箱は場面の JSON が運ぶので、作業ツリーの地図のファイルは要らない。
+**添付の札（画像と文書）は、入力欄が `--attach 'input[type="file"]' 1 --attach-documents 'input[type="file"]' 1`、送ったあとの仕事のやり取りが場面 `request-attachments`、雑談が場面 `chat-attachments`。** 文書の札でファイル名・種類・大きさが読めるか、狭い画面（390）で横にはみ出さないかを見る。
 **幅で画面が切り替わる境目は 1100px と 760px。** 1100px 以下でサイドバーが柱に畳まれ、760px 以下で
 頭・本文・顔と吹き出し・入力欄の縦の1列と引き出しになる。境目は `--size 1100x900` と `--size 1101x900`、`--size 760x900` と `--size 761x900` の両側を撮る
 （`docs/architecture/screen-design.md`「13.4 Layout」「狭い画面（760px 以下）」）。

@@ -15,7 +15,7 @@ import { Heading } from "../../../../ui/heading/heading.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { recordClockStamp, type ClockStamp } from "../../domain/clock-stamp.ts"
 import { turnRequestLines } from "../../domain/turn-title.ts"
-import { PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
+import { PromptDocumentCards, PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
 import { requestChips } from "./domain/request-chip-split.ts"
 import { useClamped } from "./hooks/use-clamped.ts"
 import styles from "./main-view.module.css"
@@ -66,6 +66,7 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
         </div>
       )}
       <PromptImageThumbnails images={images} />
+      <PromptDocumentCards documents={props.request.documents} />
       {(hasProse || expanded) && (
         <div className={styles["request-row"]}>
           <p className={clsx(styles["request-lines"], expanded && styles["is-expanded"])} ref={ref}>

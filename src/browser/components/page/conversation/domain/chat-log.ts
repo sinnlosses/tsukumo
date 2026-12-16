@@ -2,6 +2,7 @@
 // 素直な時系列で、利用者の発言とキャラクターのセリフが交互に並ぶ。
 
 import type { Expression } from "../../../../../shared/character-pack/expression.ts"
+import type { RecordedPromptDocument } from "../../../../../shared/session-driver/prompt-document.ts"
 import type { RecordedPromptImage } from "../../../../../shared/session-driver/prompt-image.ts"
 import {
   type RecordTime,
@@ -12,13 +13,14 @@ import {
 /**
  * 会話のログ1件。話したのがどちらかと文面、話した時刻を持つ。
  * `expression` はキャラクターの側にだけ付く（話者の印に使う）。
- * 利用者の側は代わりに、添えた画像のコピー（`images`。添えていなければ空）を持つ。
+ * 利用者の側は代わりに、添えた画像のコピーと文書（`images`・`documents`。添えていなければ空）を持つ。
  */
 export type ChatLogEntry =
   | {
       readonly speaker: "user"
       readonly text: string
       readonly images: readonly RecordedPromptImage[]
+      readonly documents: readonly RecordedPromptDocument[]
       readonly time: RecordTime
     }
   | {
@@ -40,7 +42,15 @@ export type ChatLogEntry =
 export function chatLogEntries(records: readonly SessionRecord[]): readonly ChatLogEntry[] {
   return records.flatMap((record): readonly ChatLogEntry[] => {
     if (record.kind === "request") {
-      return [{ speaker: "user", text: record.text, images: record.images, time: record.time }]
+      return [
+        {
+          speaker: "user",
+          text: record.text,
+          images: record.images,
+          documents: record.documents,
+          time: record.time,
+        },
+      ]
     }
     if (record.kind === "speech") {
       return [

@@ -1,0 +1,41 @@
+{
+  "name": "chat-attachments",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "chat-mode-changed",
+        "chat": true
+      }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "request",
+        "text": "これを見てほしい（架空の発言）",
+        "images": [
+          {
+            "kind": "sent",
+            "id": "9c4e1b7a-2d5f-4a86-b3c0-7e1f9a2d4b65",
+            "thumbnail": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABACAIAAABqVuVZAAAAhklEQVR4Ae3BAQGAMADDsH66kHhhyEIBVdDkPPcl/0bUiBpRI2pEjagRNaJG1IgaUSNqRI2oETWiRtSIGlEjakSNqBE1okbUiBpRI2pEjagRNaJG1IgaUSNqRI2oETWiRtSIGlEjakSNqBE1okbUiBpRI2pEjagRNaJG1IgaUSNqRI2oEfUBQEECENsqdcsAAAAASUVORK5CYII="
+          }
+        ],
+        "documents": [
+          {
+            "format": "text",
+            "name": "架空の長いファイル名の議事メモ_2026年12月の振り返りと次の計画.md",
+            "bytes": 3072
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 500,
+      "event": {
+        "kind": "speech",
+        "text": "架空のセリフだよ。",
+        "expression": "default"
+      }
+    }
+  ]
+}

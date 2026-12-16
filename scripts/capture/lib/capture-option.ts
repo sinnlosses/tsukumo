@@ -43,6 +43,7 @@ export const USAGE = `使い方:
   --scroll-to <selector> 要素をメインビューの上端へ送ってから撮る（無ければ失敗して終わる。本文の末尾に近い部品も上端へ届くよう、撮影のページだけ末尾にビューポートの高さ分の余白を足すので、--measure の scrollHeight は余白を含む。2つ以上に当たるとコンマ区切りでも先頭へスクロールし、「一致 n 個、先頭へスクロールした」の行を出す。準備の手のあとに当たり〔書く位置は問わない〕、スクロールしたあと偽の時計があれば進めて落ち着くまで待つので、--advance を後ろに足さなくてよい。--reveal-at のときは時計を止めているので待たない）
   --type <selector> <文字>  入力欄に打ってから撮る
   --attach <selector> <枚数>  file 入力へ架空の単色の画像を枚数だけ添えてから撮る（入力欄の添付の札。selector は input[type="file"]）
+  --attach-documents <selector> <件数>  file 入力へ架空の PDF とテキストを交互に件数だけ添えてから撮る（入力欄の文書の札）
   --scroll-element <selector> <px>  要素自身を上端から px だけスクロールしてから撮る（区画の内側の一覧など。0 で先頭へ戻す。--scroll-to はメインビューの上端へ送る別の手）
   --click <selector>    押してから撮る
   --hover <selector>    触れてから撮る
@@ -86,7 +87,7 @@ export type CaptureOptions = {
 
 /**
  * 引数を読む。URL と `--scene` のどちらも無い・両方ある・`--size` が読めないときは undefined
- * （呼び出し側が使い方を出す）。`--type`・`--scroll-element`・`--attach` の2つ目の値でない位置引数は1つだけ URL として読む。
+ * （呼び出し側が使い方を出す）。`--type`・`--scroll-element`・`--attach`・`--attach-documents` の2つ目の値でない位置引数は1つだけ URL として読む。
  */
 export function parseOptions(argv: readonly string[]): Options | undefined {
   try {

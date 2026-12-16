@@ -121,3 +121,41 @@
   position: absolute;
   inset: -4px;
 }
+/* 文書の札。高さは画像の札の絵（`.prompt-image`）と同じ 4rem。
+   `×` を右上に重ねる基準は `.prompt-document-chip`（送る前だけ）。
+   幅は器を超えず、長いファイル名は1行で省く。 */
+.prompt-document-chip,
+.prompt-document-posted {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.prompt-document-card {
+  display: flex;
+  align-items: center;
+  gap: var(--inline-group);
+  box-sizing: border-box;
+  height: 4rem;
+  min-width: 0;
+  max-width: 100%;
+  width: 14rem;
+  padding-inline: var(--inset-control);
+  border: 1px solid var(--rule-quiet);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.prompt-document-icon {
+  flex: none;
+  color: var(--ink-quiet);
+}
+.prompt-document-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.prompt-document-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

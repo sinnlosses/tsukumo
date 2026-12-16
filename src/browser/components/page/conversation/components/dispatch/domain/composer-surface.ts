@@ -16,7 +16,7 @@ export type ComposerKey = {
   readonly preventDefault: () => void
 }
 
-/** 面が受けて入力欄のロジックへ渡す呼び先。貼り付けは画像のときだけ `preventDefault` する。 */
+/** 面が受けて入力欄のロジックへ渡す呼び先。貼り付けはファイルのときだけ `preventDefault` する。 */
 export type ComposerSurfaceHandlers = {
   readonly onChange: (draft: Draft) => void
   /** 処理した（面の既定の振る舞いへ流さない）なら true。 */

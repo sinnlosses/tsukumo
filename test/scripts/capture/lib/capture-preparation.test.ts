@@ -134,6 +134,23 @@ describe("readPreparations", () => {
     }
   })
 
+  test("--attach-documents は直後の位置引数を件数にし、その token を使ったと返す", () => {
+    const result = readArguments(["--click", "a", "--attach-documents", 'input[type="file"]', "2"])
+    expect(result?.preparations).toEqual([
+      { kind: "click", selector: "a" },
+      { kind: "attach-documents", selector: 'input[type="file"]', count: 2 },
+    ])
+    expect([...(result?.textTokenIndexes ?? [])]).toEqual([2])
+  })
+
+  test("--attach-documents の件数が無い・0・数でないときは崩れた引数", () => {
+    expect(readArguments(["--attach-documents", "input"])).toBeUndefined()
+    expect(readArguments(["--attach-documents", "input", "--click", "b"])).toBeUndefined()
+    for (const bad of ["0", "abc", "1.5", ""]) {
+      expect(readArguments(["--attach-documents", "input", bad])).toBeUndefined()
+    }
+  })
+
   test("--scroll-element は直後の位置引数を px にし、その token を使ったと返す", () => {
     const result = readArguments(["--click", "a", "--scroll-element", "ul", "40", "--hover", "b"])
     expect(result?.preparations).toEqual([

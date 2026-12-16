@@ -1,20 +1,19 @@
 // 入力欄本体の器。
-// 広い画面は殻（`<ComposerShell>`）の中に、添付の札・添えなかった分の知らせ・入力欄のサーフェス（`<textarea>` かマークダウンエディタ）と補完の候補一覧・道具（画像・`/`・`@`・面の切り替えのボタン）と、仕切りを挟んでモデル・effort・許可モードの札・「新規」と送信⇄中断の <TurnStatus> を並べる。
+// 広い画面は殻（`<ComposerShell>`）の中に、添付の札・添えなかった分の知らせ・入力欄のサーフェス（`<textarea>` かマークダウンエディタ）と補完の候補一覧・道具（ファイル・`/`・`@`・面の切り替えのボタン）と、仕切りを挟んでモデル・effort・許可モードの札・「新規」と送信⇄中断の <TurnStatus> を並べる。
 // 狭い画面（760px 以下）は殻を使わず、欄の下の1行に ＋・同じ札・送る（止める）を置く。
 
 import clsx from "clsx"
-import { AtSign, Heading, ImageIcon, Plus, Slash } from "lucide-react"
+import { AtSign, Heading, Paperclip, Plus, Slash } from "lucide-react"
 import type { ReactElement } from "react"
 
 import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../shared/session-driver/prompt-attachment.ts"
-import { PROMPT_IMAGE_MEDIA_TYPES } from "../../../../../../shared/session-driver/prompt-image.ts"
 import { MapBoxBadge } from "../../../../../features/architecture-map/map-box-badge.tsx"
 import { RunSettingGroup } from "../../../../../features/run-setting/run-setting-group.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { ComposerShell } from "../../../../ui/composer-shell/composer-shell.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { VStack } from "../../../../ui/v-stack/v-stack.tsx"
-import { PromptImageChips } from "../prompt-image/prompt-image.tsx"
+import { PromptAttachmentChips } from "../prompt-image/prompt-image.tsx"
 import { CommandSuggestions } from "./command-suggestion-list.tsx"
 import { ComposerBandRow } from "./composer-band-row.tsx"
 import { MarkdownSurface } from "./deferred-markdown-surface.tsx"
@@ -36,19 +35,21 @@ export function PresentationalComposer({
   modeSwitch: { mode, onToggle: onToggleMode },
   suggestion: { suggestions, selectedIndex, onSelect: onSelectSuggestion },
   mapBox,
-  promptImage: {
-    imageInputRef,
+  promptAttachment: {
+    fileInputRef,
     images,
+    documents,
     dropNotice,
     filesOver,
     onRemoveImage,
+    onRemoveDocument,
     onPaste,
     onDragEnter,
     onDragOver,
     onDragLeave,
     onDrop,
-    onPickImages,
-    onImagesChosen,
+    onPickFiles,
+    onFilesChosen,
   },
   band,
   answering,
@@ -57,9 +58,16 @@ export function PresentationalComposer({
   onInsertTrigger,
   newSession,
 }: PresentationalComposerProps): ReactElement {
-  const chips = <PromptImageChips images={images} onRemove={onRemoveImage} />
-  const imagesFull = images.length >= MAX_PROMPT_ATTACHMENTS
-  const imageLabel = imagesFull ? IMAGES_FULL_LABEL : IMAGE_LABEL
+  const chips = (
+    <PromptAttachmentChips
+      images={images}
+      documents={documents}
+      onRemoveImage={onRemoveImage}
+      onRemoveDocument={onRemoveDocument}
+    />
+  )
+  const attachmentsFull = images.length + documents.length >= MAX_PROMPT_ATTACHMENTS
+  const attachLabel = attachmentsFull ? ATTACHMENTS_FULL_LABEL : ATTACH_LABEL
   const input = (
     <VStack
       element="div"
@@ -130,14 +138,14 @@ export function PresentationalComposer({
         variant="ghost"
         size="action"
         pressed="none"
-        disabled={imagesFull}
-        ariaLabel={imageLabel}
+        disabled={attachmentsFull}
+        ariaLabel={attachLabel}
         disclosure={{ kind: "none" }}
-        title={imageLabel}
+        title={attachmentsFull ? attachLabel : ATTACH_TITLE}
         className={styles["dispatch-tool"]}
-        onClick={onPickImages}
+        onClick={onPickFiles}
       >
-        <ImageIcon size={TOOL_ICON_SIZE} strokeWidth={1.8} />
+        <Paperclip size={TOOL_ICON_SIZE} strokeWidth={1.8} />
       </Button>
       <Button
         variant="ghost"
@@ -178,14 +186,7 @@ export function PresentationalComposer({
       >
         <Heading size={TOOL_ICON_SIZE} strokeWidth={1.8} />
       </Button>
-      <input
-        ref={imageInputRef}
-        type="file"
-        accept={PROMPT_IMAGE_MEDIA_TYPES.join(",")}
-        multiple
-        hidden
-        onChange={onImagesChosen}
-      />
+      <input ref={fileInputRef} type="file" multiple hidden onChange={onFilesChosen} />
     </>
   )
   const turnStatus = (
@@ -228,7 +229,7 @@ export function PresentationalComposer({
         <>
           <PhoneComposerBox
             surfaceRef={surfaceRef}
-            onPickImages={onPickImages}
+            onPickFiles={onPickFiles}
             onInsertTrigger={onInsertTrigger}
           >
             {input}
@@ -256,7 +257,8 @@ export function PresentationalComposer({
   )
 }
 
-const IMAGE_LABEL = "画像を添える"
-const IMAGES_FULL_LABEL = `画像は${MAX_PROMPT_ATTACHMENTS}枚まで（外すと添えられる）`
+const ATTACH_LABEL = "ファイルを添える"
+const ATTACH_TITLE = `${ATTACH_LABEL}（ファイルは貼り付けかドロップでも）`
+const ATTACHMENTS_FULL_LABEL = `添付は${String(MAX_PROMPT_ATTACHMENTS)}件まで（外すと添えられる）`
 /** 道具の口の絵の一辺（px）。口どうしで揃える。 */
 const TOOL_ICON_SIZE = 18

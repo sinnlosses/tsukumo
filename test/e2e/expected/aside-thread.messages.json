@@ -178,6 +178,7 @@
     "input": {
       "text": "いまどこ？（架空の補足メッセージ）",
       "images": [],
+      "documents": [],
       "routing": "aside-when-background"
     }
   },

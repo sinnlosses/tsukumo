@@ -1806,7 +1806,7 @@
                                 "data-size": "sm",
                                 "data-elevation": "none",
                                 "data-astryx-pressable": "",
-                                "aria-label": "画像を添える",
+                                "aria-label": "ファイルを添える",
                                 "data-astryx-edge-comp": "",
                                 "type": "button"
                               },

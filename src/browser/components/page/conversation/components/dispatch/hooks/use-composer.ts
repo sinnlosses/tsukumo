@@ -65,7 +65,7 @@ import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
 import { focusMainViewOnEscape, useComposerFocusTiming } from "./use-composer-focus.ts"
 import { useFavorJump } from "./use-favor-jump.ts"
-import { usePromptImage, type PromptImageModel } from "./use-prompt-image.ts"
+import { usePromptAttachment, type PromptAttachmentModel } from "./use-prompt-attachment.ts"
 import {
   insertedTrigger,
   useSuggestion,
@@ -102,8 +102,8 @@ export type ComposerModel = {
   }
   /** 入力欄の頭の箱のバッジ。 */
   readonly mapBox: { readonly badge?: MapBoxBadgeValue; readonly onRemove: () => void }
-  /** 画像まわりは `PromptImageModel` のまま（`reset`・`restore`・`dismissDropNotice` は container の中だけで使うので外へは出さない）。 */
-  readonly promptImage: Omit<PromptImageModel, "reset" | "restore" | "dismissDropNotice">
+  /** 添付まわりは `PromptAttachmentModel` のまま（`reset`・`restore`・`dismissDropNotice` は container の中だけで使うので外へは出さない）。 */
+  readonly promptAttachment: Omit<PromptAttachmentModel, "reset" | "restore" | "dismissDropNotice">
   /** `<textarea>` の上の帯（質問に答えている間だけ出る）。 */
   readonly band: ComposerBand
   /** 質問に答えている間か（狭い画面だけ枠を `--state-warn` にする。送るボタンの字は広い画面でも変える）。 */
@@ -184,11 +184,11 @@ export function useComposer(): ComposerModel {
     },
   })
   const {
-    reset: resetPromptImage,
-    restore: restorePromptImage,
+    reset: resetPromptAttachment,
+    restore: restorePromptAttachment,
     dismissDropNotice,
-    ...promptImage
-  } = usePromptImage({
+    ...promptAttachment
+  } = usePromptAttachment({
     focusSurface: () => {
       surfaceRef.current?.focus()
     },
@@ -225,9 +225,14 @@ export function useComposer(): ComposerModel {
 
   /** 依頼を送り、届かなかったら送った分を入力欄に戻す。 */
   const sendPrompt = async (text: string, routing: PromptRouting): Promise<void> => {
-    const unsent = { draft, images: promptImage.images, badge: mapBadge }
+    const unsent = {
+      draft,
+      images: promptAttachment.images,
+      documents: promptAttachment.documents,
+      badge: mapBadge,
+    }
     const result = await dispatchAwaited((client) =>
-      client.session.prompt({ text, images: unsent.images, routing }),
+      client.session.prompt({ text, images: unsent.images, documents: unsent.documents, routing }),
     )
     if (result.kind === "ok") {
       return
@@ -236,7 +241,7 @@ export function useComposer(): ComposerModel {
     if (sessionId !== undefined) {
       saveDraftLater(sessionId, useComposerDraft.getState().draft)
     }
-    restorePromptImage(unsent.images)
+    restorePromptAttachment(unsent.images, unsent.documents)
     if (unsent.badge !== undefined) {
       restoreMapBadge(unsent.badge)
     }
@@ -249,7 +254,7 @@ export function useComposer(): ComposerModel {
       saveDraftLater(sessionId, EMPTY_DRAFT)
       clearSessionDraft(sessionId)
     }
-    resetPromptImage()
+    resetPromptAttachment()
     suggestion.reset()
     if (phone) {
       surfaceRef.current?.blur()
@@ -356,7 +361,7 @@ export function useComposer(): ComposerModel {
       onSelect: suggestion.onSelect,
     },
     mapBox: { badge: mapBadge, onRemove: detachMapBadge },
-    promptImage,
+    promptAttachment,
     band: composerBand(bandState, {
       onRestart: () => {
         void dispatch.session.startNewSession()

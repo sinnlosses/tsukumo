@@ -14,7 +14,7 @@ import { Text } from "../../../../ui/text/text.tsx"
 import { recordClockStamp, type ClockStamp } from "../../domain/clock-stamp.ts"
 import { useViewedSpeech } from "../../stores/viewed-speech.ts"
 import type { VoiceSeat } from "../../stores/voice-band.ts"
-import { PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
+import { PromptDocumentCards, PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
 import { StreamPostRow, StreamSpeechRow, StreamTyping } from "../stream-row/stream-row.tsx"
 import type { ProgressItem, StreamItem } from "./domain/stream-item-list.ts"
 import { USER_SPEAKER_NAME, type RowPresentation } from "./domain/stream-presentation.ts"
@@ -55,6 +55,7 @@ export function PostRow(props: PostRowProps): ReactElement {
           {asideBadge !== undefined && <MapBoxBadge badge={asideBadge} />}
           {asideText}
           <PromptImageThumbnails images={row.record.images} />
+          <PromptDocumentCards documents={row.record.documents} />
         </>
       ) : (
         turn.request !== undefined && (

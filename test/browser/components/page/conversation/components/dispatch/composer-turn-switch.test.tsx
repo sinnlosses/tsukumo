@@ -62,7 +62,13 @@ describe("Composer", () => {
 
       expect(calls).toEqual([
         { procedure: "session.interrupt" },
-        { procedure: "session.prompt", text: DRAFT, images: [], routing: "aside-when-background" },
+        {
+          procedure: "session.prompt",
+          text: DRAFT,
+          images: [],
+          documents: [],
+          routing: "aside-when-background",
+        },
       ])
     })
 
@@ -74,7 +80,13 @@ describe("Composer", () => {
 
       expect(calls).toEqual([
         { procedure: "session.interrupt" },
-        { procedure: "session.prompt", text: DRAFT, images: [], routing: "aside-when-background" },
+        {
+          procedure: "session.prompt",
+          text: DRAFT,
+          images: [],
+          documents: [],
+          routing: "aside-when-background",
+        },
       ])
     })
   })
@@ -134,7 +146,13 @@ describe("Composer", () => {
       fireEvent.click(screen.getByRole("button", { name: "中断" }))
 
       expect(calls).toEqual([
-        { procedure: "session.prompt", text: DRAFT, images: [], routing: "aside-when-background" },
+        {
+          procedure: "session.prompt",
+          text: DRAFT,
+          images: [],
+          documents: [],
+          routing: "aside-when-background",
+        },
       ])
     })
 
@@ -148,7 +166,13 @@ describe("Composer", () => {
       fireEvent.click(screen.getByRole("button", { name: "中断" }))
 
       expect(calls).toEqual([
-        { procedure: "session.prompt", text: DRAFT, images: [], routing: "aside-when-background" },
+        {
+          procedure: "session.prompt",
+          text: DRAFT,
+          images: [],
+          documents: [],
+          routing: "aside-when-background",
+        },
         { procedure: "session.interrupt" },
       ])
     })

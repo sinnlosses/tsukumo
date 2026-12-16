@@ -16,6 +16,7 @@ import { nonNegativeIntegerArgument } from "./non-negative-integer-argument.ts"
  * - `hover`: 触れる（押すと状態が進んでしまう場所）
  * - `type`: 入力欄に打つ（`/` と `@` の補完）
  * - `attach`: file 入力へ架空の単色の画像を枚数だけ添える（入力欄の添付の札）
+ * - `attach-documents`: file 入力へ架空の PDF とテキストを交互に件数だけ添える（入力欄の文書の札）
  * - `hash`: `location.hash` を書いて画面を移す（キャラクター画面・作る画面）
  * - `press`: キーを押す（モーダルの Esc での閉じ）
  * - `advance`: 偽の時計をミリ秒だけ進める（時間が経つと出る画）
@@ -30,6 +31,7 @@ export type Preparation =
   | { readonly kind: "hover"; readonly selector: string }
   | { readonly kind: "type"; readonly selector: string; readonly text: string }
   | { readonly kind: "attach"; readonly selector: string; readonly count: number }
+  | { readonly kind: "attach-documents"; readonly selector: string; readonly count: number }
   | { readonly kind: "hash"; readonly hash: string }
   | { readonly kind: "press"; readonly key: string }
   | { readonly kind: "advance"; readonly ms: number }
@@ -103,6 +105,12 @@ export async function applyPreparation(
           .first()
           .setInputFiles(attachments(step.count), { timeout: timeoutMs })
         break
+      case "attach-documents":
+        await page
+          .locator(step.selector)
+          .first()
+          .setInputFiles(documentAttachments(step.count), { timeout: timeoutMs })
+        break
       case "press":
         await page.keyboard.press(step.key)
         break
@@ -150,6 +158,8 @@ export function describePreparation(step: Preparation): string {
       return `${step.selector} に ${step.text} と打つ`
     case "attach":
       return `${step.selector} に画像を ${String(step.count)} 枚添える`
+    case "attach-documents":
+      return `${step.selector} に文書を ${String(step.count)} 件添える`
     case "hash":
       return `location.hash に ${step.hash} を書く`
     case "press":
@@ -181,6 +191,7 @@ export const PREPARATION_OPTIONS = {
   advance: { type: "string" },
   type: { type: "string" },
   attach: { type: "string" },
+  "attach-documents": { type: "string" },
   "scroll-element": { type: "string" },
 } as const
 
@@ -191,7 +202,7 @@ export type ArgumentToken =
   | { readonly kind: "option-terminator" }
 
 /**
- * 準備の旗を、現れた順に操作へ読む。`--type <selector> <text>`・`--scroll-element <selector> <px>`・`--attach <selector> <枚数>` は、
+ * 準備の旗を、現れた順に操作へ読む。`--type <selector> <text>`・`--scroll-element <selector> <px>`・`--attach <selector> <枚数>`・`--attach-documents <selector> <件数>` は、
  * 旗の直後の位置引数を2つ目の値として使い、その token の位置を `textTokenIndexes` に返す。
  * 2つ目の値が無い・`--advance` が正の整数でない・`--scroll-element` の px が 0 以上の整数でないときは undefined。
  */
@@ -254,6 +265,17 @@ export function readPreparations(tokens: readonly ArgumentToken[]):
         preparations.push({ kind: "attach", selector: value, count: count.data })
         break
       }
+      case "attach-documents": {
+        const next = tokens[index + 1]
+        const count =
+          next?.kind === "positional" ? positiveIntegerArgument.safeParse(next.value) : undefined
+        if (count?.success !== true) {
+          return undefined
+        }
+        textTokenIndexes.add(index + 1)
+        preparations.push({ kind: "attach-documents", selector: value, count: count.data })
+        break
+      }
       case "type": {
         const text = tokens[index + 1]
         if (text?.kind !== "positional") {
@@ -266,6 +288,23 @@ export function readPreparations(tokens: readonly ArgumentToken[]):
     }
   }
   return { preparations, textTokenIndexes }
+}
+
+/** 件数ぶんの架空の文書。奇数番目が PDF（先頭 `%PDF-`）、偶数番目が長いファイル名のテキスト。 */
+function documentAttachments(count: number): { name: string; mimeType: string; buffer: Buffer }[] {
+  return Array.from({ length: count }, (_, index) =>
+    index % 2 === 0
+      ? {
+          name: "架空の仕様書.pdf",
+          mimeType: "application/pdf",
+          buffer: Buffer.from(`%PDF-1.4\n${"架空の本文\n".repeat(2000)}`),
+        }
+      : {
+          name: "架空の長いファイル名の議事メモ_2026年12月の振り返りと次の計画.md",
+          mimeType: "",
+          buffer: Buffer.from("# 架空のメモ\n\n架空の本文。\n"),
+        },
+  )
 }
 
 const ATTACHMENT_SIZE = 64

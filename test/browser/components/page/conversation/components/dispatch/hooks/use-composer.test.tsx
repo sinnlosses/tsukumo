@@ -163,6 +163,7 @@ describe("useComposer の送信", () => {
         procedure: "session.prompt",
         text: "  架空の依頼",
         images: [],
+        documents: [],
         routing: "aside-when-background",
       },
     ])
@@ -184,12 +185,14 @@ describe("useComposer の送信", () => {
         procedure: "session.prompt",
         text: "架空の新しい依頼",
         images: [],
+        documents: [],
         routing: "new-request",
       },
       {
         procedure: "session.prompt",
         text: "架空のボタンの依頼",
         images: [],
+        documents: [],
         routing: "aside-when-background",
       },
     ])
@@ -409,6 +412,7 @@ describe("useComposer の箱のバッジ", () => {
         procedure: "session.prompt",
         text: "{{map: 架空の箱}} 架空の表示名（中の箱）: 架空の役割\n架空の依頼",
         images: [],
+        documents: [],
         routing: "aside-when-background",
       },
     ])
