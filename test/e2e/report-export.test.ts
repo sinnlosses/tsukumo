@@ -78,6 +78,15 @@ test.describe("最終レポートの HTML での書き出し", () => {
     }
   })
 
+  test("画面外の mermaid の図も SVG で書き出される", async ({ run }) => {
+    const { file } = await saveReport(run)
+
+    const html = await readFile(file, "utf8")
+    const diagram = /<pre[^>]*class="mermaid[ "][^>]*>[\s\S]*?<\/pre>/u.exec(html)?.[0] ?? ""
+    expect(diagram).toContain("<svg")
+    expect(html).not.toMatch(EXTERNAL_REFERENCE)
+  })
+
   test("書き出した採否の札「採る」は明るい環境・印刷でも地に対して読め、暗い環境では画面と同じ色になる", async ({
     run,
     browser,

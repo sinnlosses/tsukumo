@@ -4,6 +4,7 @@
 import { useState, type RefCallback } from "react"
 
 import { useIntersectionObservedRef } from "../../../hooks/use-observed-ref.ts"
+import { registerRevealer } from "../seen-reveal.ts"
 
 const SEEN_MARGIN = "200px"
 
@@ -12,7 +13,7 @@ export function useSeenOnce<Element extends HTMLElement>(): {
   readonly seen: boolean
 } {
   const [seen, setSeen] = useState(false)
-  const ref = useIntersectionObservedRef<Element>({
+  const observe = useIntersectionObservedRef<Element>({
     enabled: !seen,
     onIntersect: (entries, stop) => {
       if (entries.some((entry) => entry.isIntersecting)) {
@@ -23,6 +24,15 @@ export function useSeenOnce<Element extends HTMLElement>(): {
     init: (element) => ({ root: scrollBoxOf(element), rootMargin: SEEN_MARGIN }),
     onDetach: () => {},
   })
+  const ref: RefCallback<Element> = (element) => {
+    const stopObserving = observe(element)
+    const unregister =
+      seen || element === null ? undefined : registerRevealer(element, () => setSeen(true))
+    return () => {
+      stopObserving?.()
+      unregister?.()
+    }
+  }
   return { ref, seen }
 }
 

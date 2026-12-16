@@ -82,6 +82,18 @@
                 "aside": ""
               }
             ]
+          },
+          {
+            "heading": "架空の呼び出しの流れ",
+            "blocks": [
+              {
+                "kind": "mermaid",
+                "title": "",
+                "source": "sequenceDiagram\n  A->>B: 架空の呼び出し",
+                "fold": "",
+                "aside": ""
+              }
+            ]
           }
         ],
         "favor": "",

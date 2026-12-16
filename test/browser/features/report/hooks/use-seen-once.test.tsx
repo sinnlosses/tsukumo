@@ -3,11 +3,18 @@ import type { ReactElement } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { useSeenOnce } from "../../../../../src/browser/features/report/hooks/use-seen-once.ts"
+import { revealUnseen } from "../../../../../src/browser/features/report/seen-reveal.ts"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 
-function Probe(): ReactElement {
+function Probe({ pending = false }: { readonly pending?: boolean }): ReactElement {
   const { ref, seen } = useSeenOnce<HTMLDivElement>()
-  return <div ref={ref} data-seen={String(seen)} />
+  return (
+    <div
+      ref={ref}
+      data-seen={String(seen)}
+      data-pending={pending && !seen ? "unseen" : undefined}
+    />
+  )
 }
 
 afterEach(() => {
@@ -44,6 +51,30 @@ describe("useSeenOnce", () => {
 
     render(<Probe />)
     expect(intersection.instances[1]?.options.root).toBeUndefined()
+  })
+
+  it("revealUnseen は、交差しなくても描画待ちの要素を見えたことにする", () => {
+    stubIntersectionObserver(false)
+    const view = render(<Probe pending />)
+
+    act(() => {
+      revealUnseen(view.container)
+    })
+
+    expect(view.container.firstElementChild?.getAttribute("data-seen")).toBe("true")
+  })
+
+  it("revealUnseen は、描画待ちの印が無い要素と、根の外の要素には効かない", () => {
+    stubIntersectionObserver(false)
+    const plain = render(<Probe />)
+    const outside = render(<Probe pending />)
+
+    act(() => {
+      revealUnseen(plain.container)
+    })
+
+    expect(plain.container.firstElementChild?.getAttribute("data-seen")).toBe("false")
+    expect(outside.container.firstElementChild?.getAttribute("data-seen")).toBe("false")
   })
 
   it("アンマウントで観測をやめる", () => {
