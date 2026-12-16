@@ -82,6 +82,22 @@ describe("parseQuestions", () => {
     ])
   })
 
+  it("ラベルが見えない字と空白だけの選択肢は捨てる", () => {
+    const questions = parseQuestions({
+      questions: [
+        {
+          header: "h",
+          question: "q",
+          options: [{ label: "\u{200B}" }, { label: " \u{3000}\u{202E}" }, { label: "残る" }],
+        },
+      ],
+    })
+
+    expect(questions?.[0]?.options).toEqual([
+      { label: "残る", description: "", preview: undefined },
+    ])
+  })
+
   it("入力の形が違う・質問が1つも無いときは undefined", () => {
     expect(parseQuestions(undefined)).toBeUndefined()
     expect(parseQuestions({})).toBeUndefined()

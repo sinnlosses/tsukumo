@@ -35,6 +35,28 @@ describe("createSessionCatalog", () => {
     expect(reads.count()).toBe(1)
   })
 
+  it("SDK の題が見えない字と空白だけのセッションは、見出しを持たない", async () => {
+    const reads = scriptedRead([
+      () =>
+        Promise.resolve([
+          sessionRecord({
+            sessionId: "s-blank",
+            lastModified: 200,
+            summary: "\u{200B}\u{200B}\u{3000}",
+            tag: TAG,
+          }),
+        ]),
+    ])
+    const catalog = createSessionCatalog({
+      read: reads.read,
+      now: () => 1_000,
+      cwd: CWD,
+      ...pinlessCatalogPorts(),
+    })
+
+    expect((await catalog.listChoices(TAG))[0]?.heading).toBeUndefined()
+  })
+
   it("印を付けたセッションは、読み直す前から切り替え先の一覧に並ぶ", async () => {
     const reads = scriptedRead([() => Promise.resolve([sessionInfo("s-old", 200, TAG)])])
     const catalog = createSessionCatalog({

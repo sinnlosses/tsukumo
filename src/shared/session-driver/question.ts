@@ -5,6 +5,8 @@
 import { isPlainObject } from "remeda"
 import { z } from "zod"
 
+import { isBlankText } from "../utils/blank-text.ts"
+
 /**
  * 1つの選択肢。
  * `preview` はその選択肢を選ぶと何が起きるかを比べるための本文（Markdown。表・mermaid・レポートの記法がそのまま書ける）で、数十行になりうるが、運ぶ先は画面だけ。
@@ -81,7 +83,7 @@ const RECOMMENDED_SUFFIX = /\s*[(（]\s*(?:Recommended|推奨)\s*[)）]\s*$/i
  * 形が違う・`questions` が空のときは undefined を返す（画面には何も出さない）。
  *
  * - `question` / `header` が文字列でない要素はその要素だけ捨てる
- * - `options` は `label` が文字列のものだけを採る。`description` は無ければ空文字にする
+ * - `options` は `label` が文字列で、空白・見えない字だけでないものだけを採る。`description` は無ければ空文字にする
  * - `preview` は文字列のときだけ採る（空文字は「無い」と同じ扱いにして undefined に畳む）
  */
 export function parseQuestions(input: unknown): readonly Question[] | undefined {
@@ -115,7 +117,7 @@ function toQuestion(value: unknown): readonly Question[] {
 }
 
 function toOption(value: unknown): readonly QuestionOption[] {
-  if (!isPlainObject(value) || typeof value.label !== "string") {
+  if (!isPlainObject(value) || typeof value.label !== "string" || isBlankText(value.label)) {
     return []
   }
 

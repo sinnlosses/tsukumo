@@ -12,6 +12,7 @@ import {
   type SessionPinRefusal,
 } from "../../../../shared/session/session-choice.ts"
 import { parseSessionId, type SessionId } from "../../../../shared/session/session-id.ts"
+import { isBlankText } from "../../../../shared/utils/blank-text.ts"
 import { readSessionMark } from "./session-mark.ts"
 
 /** Claude Code が transcript を消すまでの日数の既定（SDK の `cleanupPeriodDays` の既定）。 */
@@ -417,5 +418,5 @@ function taggedSession(value: unknown, cwd: string): readonly TaggedSession[] {
 
 /** SDK の `summary`（外来の値）を行の見出しへ畳む。文字列でない・空・空白だけなら無いものとして畳む（`SessionChoice.heading`）。 */
 function headingFrom(summary: unknown): string | undefined {
-  return typeof summary === "string" && summary.trim() !== "" ? summary : undefined
+  return typeof summary === "string" && !isBlankText(summary) ? summary : undefined
 }
