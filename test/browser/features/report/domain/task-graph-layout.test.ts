@@ -6,8 +6,17 @@ import {
 } from "../../../../../src/browser/features/report/domain/task-graph-layout.ts"
 import type { TaskGraphEdge } from "../../../../../src/shared/report/task-graph-order.ts"
 
-const { cardHeight, rowGap, stackCardHeight, depthGap, trackGap, trackInset, maxTrackWidth } =
-  TASK_GRAPH_METRICS
+const {
+  cardHeight,
+  rowGap,
+  stackCardHeight,
+  bareCardHeight,
+  afterRowHeight,
+  depthGap,
+  trackGap,
+  trackInset,
+  maxTrackWidth,
+} = TASK_GRAPH_METRICS
 
 type Graph = { readonly tasks: readonly string[]; readonly edges: readonly TaskGraphEdge[] }
 
@@ -150,8 +159,8 @@ describe("taskGraphLayoutOf の列の形", () => {
       columns: [
         {
           cards: [
-            { id: "A-1", after: [], top: 0 },
-            { id: "A-2", after: [], top: second },
+            { id: "A-1", after: [], merging: false, top: 0, height: cardHeight },
+            { id: "A-2", after: [], merging: false, top: second, height: cardHeight },
           ],
           exits: [
             { from: half, to: half },
@@ -161,14 +170,38 @@ describe("taskGraphLayoutOf の列の形", () => {
         },
         {
           cards: [
-            { id: "A-3", after: ["A-1", "A-2"], top: 0 },
-            { id: "A-4", after: ["A-2"], top: second },
+            { id: "A-3", after: ["A-1", "A-2"], merging: false, top: 0, height: cardHeight },
+            { id: "A-4", after: ["A-2"], merging: false, top: second, height: cardHeight },
           ],
           exits: [{ from: half, to: middle + half }],
         },
-        { cards: [{ id: "A-5", after: ["A-3"], top: middle }], exits: [] },
+        {
+          cards: [{ id: "A-5", after: ["A-3"], merging: false, top: middle, height: cardHeight }],
+          exits: [],
+        },
       ],
     })
+  })
+})
+
+describe("taskGraphLayoutOf の列の形の置き場に無いカード", () => {
+  it("ID の 1 行の高さで、列の中で中央に寄り、矢印は縮んだカードの縦の中央をつなぐ", () => {
+    const layout = taskGraphLayoutOf(chainOf(2), (id) => id !== "A-2")
+    if (layout.kind !== "columns") {
+      throw new Error(`配置が ${layout.kind}`)
+    }
+
+    expect(layout.height).toBe(cardHeight)
+    expect(layout.columns[1]?.cards).toEqual([
+      {
+        id: "A-2",
+        after: ["A-1"],
+        merging: false,
+        top: (cardHeight - bareCardHeight) / 2,
+        height: bareCardHeight,
+      },
+    ])
+    expect(layout.columns[0]?.exits).toEqual([{ from: cardHeight / 2, to: cardHeight / 2 }])
   })
 })
 
@@ -179,21 +212,24 @@ describe("taskGraphLayoutOf の積む形", () => {
     const inner = 2 * trackGap
     const outer = trackGap
 
+    const merged = stackCardHeight + afterRowHeight
+    const mergedHalf = merged / 2
+
     expect(taskGraphLayoutOf(P_TASKS)).toEqual({
       kind: "tracks",
-      height: 3 * step + stackCardHeight,
+      height: 3 * step + merged,
       trackWidth: trackInset + 2 * trackGap,
       columns: [
-        [{ id: "A-1", after: [], top: 0 }],
-        [{ id: "A-2", after: ["A-1"], top: step }],
-        [{ id: "A-3", after: ["A-2"], top: 2 * step }],
-        [{ id: "A-4", after: ["A-2", "A-3"], top: 3 * step }],
+        [{ id: "A-1", after: [], merging: false, top: 0, height: stackCardHeight }],
+        [{ id: "A-2", after: ["A-1"], merging: false, top: step, height: stackCardHeight }],
+        [{ id: "A-3", after: ["A-2"], merging: false, top: 2 * step, height: stackCardHeight }],
+        [{ id: "A-4", after: ["A-2", "A-3"], merging: true, top: 3 * step, height: merged }],
       ],
       routes: [
         { x: inner, from: half + half / 2, to: step + half / 2 },
         { x: inner, from: step + half + (half * 2) / 3, to: 2 * step + half / 2 },
-        { x: outer, from: step + half + half / 3, to: 3 * step + (half * 2) / 3 },
-        { x: inner, from: 2 * step + half + half / 2, to: 3 * step + half / 3 },
+        { x: outer, from: step + half + half / 3, to: 3 * step + (mergedHalf * 2) / 3 },
+        { x: inner, from: 2 * step + half + half / 2, to: 3 * step + mergedHalf / 3 },
       ],
     })
   })
@@ -209,14 +245,54 @@ describe("taskGraphLayoutOf の積む形", () => {
       ],
     })
 
+    const merged = stackCardHeight + afterRowHeight
+
     expect(layout.columns.flat().map((card) => card.top)).toEqual([
       0,
       stackCardHeight + rowGap,
       2 * stackCardHeight + rowGap + depthGap,
-      3 * stackCardHeight + rowGap + 2 * depthGap,
-      4 * stackCardHeight + rowGap + 3 * depthGap,
+      2 * stackCardHeight + merged + rowGap + 2 * depthGap,
+      3 * stackCardHeight + merged + rowGap + 3 * depthGap,
     ])
-    expect(layout.height).toBe(5 * stackCardHeight + rowGap + 3 * depthGap)
+    expect(layout.height).toBe(4 * stackCardHeight + merged + rowGap + 3 * depthGap)
+  })
+
+  it("置き場に無い ID のカードは ID の 1 行の高さで、下のカードの位置と矢印の端がその高さに合う", () => {
+    const layout = tracksLayoutOf(chainOf(4))
+    const unlisted = taskGraphLayoutOf(chainOf(4), (id) => id !== "A-2")
+    if (unlisted.kind !== "tracks") {
+      throw new Error(`配置が ${unlisted.kind}`)
+    }
+    const [first, second, third] = unlisted.columns.flat()
+
+    expect(layout.columns.flat().map((card) => card.height)).toEqual(Array(4).fill(stackCardHeight))
+    expect(second?.height).toBe(bareCardHeight)
+    expect(third?.top).toBe((second?.top ?? 0) + bareCardHeight + depthGap)
+    expect(unlisted.routes[1]).toMatchObject({
+      from: (second?.top ?? 0) + bareCardHeight / 2 + bareCardHeight / 4,
+      to: (third?.top ?? 0) + stackCardHeight / 4,
+    })
+    expect(first?.height).toBe(stackCardHeight)
+  })
+
+  it("入ってくる対が 1 つのカードは高くならず、2 つ以上の合流だけ「先に済ませる」の行の分だけ高い", () => {
+    const layout = tracksLayoutOf(P_TASKS)
+
+    expect(layout.columns.flat().map((card) => card.height)).toEqual([
+      stackCardHeight,
+      stackCardHeight,
+      stackCardHeight,
+      stackCardHeight + afterRowHeight,
+    ])
+  })
+
+  it("置き場に無い合流のカードは、ID の 1 行に「先に済ませる」の行を足した高さにする", () => {
+    const layout = taskGraphLayoutOf(P_TASKS, (id) => id !== "A-4")
+    if (layout.kind !== "tracks") {
+      throw new Error(`配置が ${layout.kind}`)
+    }
+
+    expect(layout.columns.flat().at(-1)?.height).toBe(bareCardHeight + afterRowHeight)
   })
 
   it("12 件の一本道は 12 段に積み、11 本の矢印を 1 本の通り道に通す", () => {
@@ -258,10 +334,10 @@ describe("taskGraphLayoutOf の積む形", () => {
     (_, graph) => {
       const layout = tracksLayoutOf(graph)
       const cards = layout.columns.flat()
-      const half = stackCardHeight / 2
       const sourceAt = (y: number) =>
-        cards.find((card) => card.top + half < y && y < card.top + stackCardHeight)?.id
-      const targetAt = (y: number) => cards.find((card) => card.top < y && y < card.top + half)?.id
+        cards.find((card) => card.top + card.height / 2 < y && y < card.top + card.height)?.id
+      const targetAt = (y: number) =>
+        cards.find((card) => card.top < y && y < card.top + card.height / 2)?.id
       const pairsOf = (pairs: readonly (readonly (string | undefined)[])[]) =>
         pairs.map((pair) => pair.join(" → ")).toSorted()
 

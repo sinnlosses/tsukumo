@@ -13,6 +13,7 @@ import { useSession } from "../../../stores/session.ts"
 import { useTaskBoardRequest } from "../../../stores/task-board-request.ts"
 import {
   TASK_GRAPH_METRICS,
+  type PlacedCard,
   type TaskGraphCard,
   type TaskGraphLayout,
   taskGraphLayoutOf,
@@ -22,8 +23,10 @@ import { reportExportMark } from "../report-export-copy.ts"
 import styles from "./leaf.module.css"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
 
+type PlacedGraphCard = TaskGraphCard | PlacedCard
+
 type TaskGraphColumn = {
-  readonly cards: readonly (TaskGraphCard & { readonly top?: number })[]
+  readonly cards: readonly PlacedGraphCard[]
   readonly exits: readonly { readonly from: number; readonly to: number }[]
 }
 
@@ -47,7 +50,7 @@ export function TaskGraphLeaf(props: {
   const { part, value } = props
   const tasks = useSession((session) => session.state.tasks)
   const openTask = useTaskBoardRequest((state) => state.openTask)
-  const layout = taskGraphLayoutOf(part)
+  const layout = taskGraphLayoutOf(part, (id) => taskViewOf(tasks, id).kind === "listed")
   return (
     <FoldedLeafFrame value={value} title={part.title} fit={false} fold={part.fold} swap={false}>
       <div className={styles["task-graph"]}>
@@ -85,7 +88,7 @@ export function TaskGraphLeaf(props: {
 }
 
 function TaskSlot(props: {
-  readonly card: TaskGraphCard & { readonly top?: number }
+  readonly card: PlacedGraphCard
   readonly view: TaskView
   readonly onOpen: (id: string) => void
 }): ReactElement {
@@ -95,7 +98,9 @@ function TaskSlot(props: {
     <div
       role="listitem"
       className={styles["task-graph-slot"]}
-      style={card.top === undefined ? undefined : { "--task-graph-top": `${String(card.top)}rem` }}
+      data-task-graph-merge={"merging" in card && card.merging ? "" : undefined}
+      data-task-graph-bare={view.kind === "listed" ? undefined : ""}
+      style={slotStyleOf(card)}
       {...reportExportMark.controls}
     >
       {view.kind === "listed" ? (
@@ -122,6 +127,15 @@ function TaskSlot(props: {
       )}
     </div>
   )
+}
+
+function slotStyleOf(card: PlacedGraphCard): CSSProperties | undefined {
+  return "top" in card
+    ? {
+        "--task-graph-top": `${String(card.top)}rem`,
+        "--task-graph-slot-height": `${String(card.height)}rem`,
+      }
+    : undefined
 }
 
 function TaskCardBody(props: {
@@ -260,13 +274,11 @@ function boardStyleOf(layout: TaskGraphLayout): CSSProperties {
         "--task-graph-columns": String(layout.columns.length),
         "--task-graph-height": `${String(layout.height)}rem`,
         "--task-graph-gap": `${String(TASK_GRAPH_METRICS.columnGap)}rem`,
-        "--task-graph-card-height": `${String(TASK_GRAPH_METRICS.cardHeight)}rem`,
       }
     case "tracks":
       return {
         "--task-graph-height": `${String(layout.height)}rem`,
         "--task-graph-track-width": `${String(layout.trackWidth)}rem`,
-        "--task-graph-card-height": `${String(TASK_GRAPH_METRICS.stackCardHeight)}rem`,
       }
   }
 }

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import { TASK_GRAPH_METRICS } from "../../../../../src/browser/features/report/domain/task-graph-layout.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import { useTaskBoardRequest } from "../../../../../src/browser/stores/task-board-request.ts"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
@@ -141,6 +142,38 @@ describe("TaskGraph の部品", () => {
 
     expect(container.querySelector("[data-task-graph]")?.getAttribute("data-task-graph")).toBe(kind)
     expect(container.querySelectorAll("svg path")).toHaveLength(part.edges.length)
+  })
+
+  it("積む形で入ってくる対が 2 つ以上のカードだけ、先に済ませる行を画面に出す印を持つ", () => {
+    putSession(stateWith({ tasks: LISTED }))
+    const { container } = renderDirectLeaf(DEEP_PART)
+
+    expect(
+      [...container.querySelectorAll("[role=listitem]")].map((item) =>
+        item.hasAttribute("data-task-graph-merge"),
+      ),
+    ).toEqual([false, false, false, true])
+  })
+
+  it("列の形では、入ってくる対が 2 つ以上のカードにも行を画面に出す印を付けない", () => {
+    putSession(stateWith({ tasks: LISTED }))
+    const { container } = renderDirectLeaf(PART)
+
+    expect(container.querySelectorAll("[data-task-graph-merge]")).toHaveLength(0)
+  })
+
+  it("一覧に無い ID のカードは、配置が決めた縮んだ高さを受ける", () => {
+    putSession(stateWith({ tasks: knownTaskSummary([fakeTaskItem("a-1")]) }))
+    const { container } = renderDirectLeaf(PART)
+    const heights = [...container.querySelectorAll<HTMLElement>("[role=listitem]")].map((item) =>
+      item.style.getPropertyValue("--task-graph-slot-height"),
+    )
+
+    expect(heights).toEqual([
+      `${String(TASK_GRAPH_METRICS.cardHeight)}rem`,
+      `${String(TASK_GRAPH_METRICS.bareCardHeight)}rem`,
+      `${String(TASK_GRAPH_METRICS.bareCardHeight)}rem`,
+    ])
   })
 
   it("積む形でも、カードは読む順に並び、先に済ませる ID の行を持つ", () => {
