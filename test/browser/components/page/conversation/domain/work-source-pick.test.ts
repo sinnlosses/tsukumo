@@ -30,6 +30,7 @@ function sourceOf(overrides: Partial<WorkActivitySource>, steps: readonly TurnSt
     turn: { kind: "running", startedAt: START },
     apiTrouble: { kind: "none" },
     records: [],
+    phaseNames: {},
     now: START + 5_000,
     ...overrides,
   } satisfies WorkActivitySource

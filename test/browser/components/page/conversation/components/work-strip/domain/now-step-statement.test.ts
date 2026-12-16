@@ -44,6 +44,7 @@ function sourceOf(overrides: Partial<WorkActivitySource> = {}, steps: readonly T
     turn: { kind: "running", startedAt: START },
     apiTrouble: { kind: "none" },
     records: [],
+    phaseNames: {},
     now: START + 5_000,
     ...overrides,
   } satisfies WorkActivitySource
@@ -164,6 +165,7 @@ describe("nowStepStatementOf", () => {
       nowStepStatementOf(
         sourceOf({
           backgroundTasks: [WORKFLOW],
+          phaseNames: { 架空のフェーズ: "架空のフェーズの名前" },
           workflowSteps: [
             {
               taskId: WORKFLOW.taskId,
@@ -190,10 +192,42 @@ describe("nowStepStatementOf", () => {
       ),
     )
     expect(statement).toMatchObject({
-      target: "架空のフェーズ",
+      target: "架空のフェーズの名前",
       particle: "を",
       verb: "進めています",
     })
+  })
+
+  it("agent のフェーズの id がワークプランの名前に引けなければ、id を出さずワークフロースクリプトの説明を言う", () => {
+    const statement = doing(
+      nowStepStatementOf(
+        sourceOf({
+          backgroundTasks: [WORKFLOW],
+          phaseNames: {},
+          workflowSteps: [
+            {
+              taskId: WORKFLOW.taskId,
+              agentId: "agent-1",
+              toolUseId: checkedToolUseId("tu-1"),
+              name: "Read",
+              input: {},
+              cwd: "/架空/作業",
+              startedAt: START,
+              running: false,
+            },
+          ],
+          workflowProgress: [
+            {
+              taskId: WORKFLOW.taskId,
+              phases: [],
+              agents: [{ index: 0, agentId: "agent-1", state: "progress", phaseTitle: "impl-2" }],
+            },
+          ],
+        }),
+      ),
+    )
+    expect(statement.target).not.toContain("impl-2")
+    expect(statement.target).toContain("架空の流れ")
   })
 
   it("背景の手順が走っていれば、その対象と経過を言う", () => {

@@ -2,13 +2,16 @@
 
 import { hasAtLeast, map } from "remeda"
 
+import type { LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
 import type { WorkflowStep } from "../../../../../shared/session/workflow-step.ts"
 import { LANE_STATUS_LOOK, type LaneView } from "../../../../domain/lane-view.ts"
 import type { LanePick } from "../stores/lane-pick.ts"
 import {
   laneActivitySourceOf,
   newestSteppedRunOf,
+  phaseNamesOf,
   type WorkActivitySource,
+  withoutRunsOf,
 } from "./work-source-pick.ts"
 
 /**
@@ -58,15 +61,29 @@ export function shownLaneOf(
 
 /**
  * いまの手順の一文といまの行の源。実行が動いているレーンを出していれば、そのレーンの実行に絞る。
- * 実行が終わったレーン（マージ待ち・済んだ・止めた）は手順を持たないので絞らず、会話の作業（マージ待ちならメインが進めるマージ）を言う。
+ * 実行が終わったレーン（マージ待ち・済んだ・止めた）は手順を持たないので、ほかのレーンの実行も外し、会話の作業（マージ待ちならメインが進めるマージ）を言う。
  */
 export function shownActivitySourceOf(
   lane: ShownLane,
   source: WorkActivitySource,
 ): WorkActivitySource {
-  return lane.kind === "lane" && lane.view.status === "running"
+  if (lane.kind !== "lane") {
+    return source
+  }
+  return lane.view.status === "running"
     ? laneActivitySourceOf(source, lane.view.lane.run)
-    : source
+    : withoutRunsOf(
+        source,
+        lane.views.map((view) => view.lane.run),
+      )
+}
+
+/** 表示するレーンのワークプラン（レーンが無ければメインのワークプラン）のフェーズの id から名前への引き。 */
+export function shownPhaseNamesOf(
+  lane: ShownLane,
+  main: LatestWorkPlan,
+): Readonly<Record<string, string>> {
+  return phaseNamesOf(lane.kind === "lane" ? lane.view.plan : main)
 }
 
 function followedViewOf(

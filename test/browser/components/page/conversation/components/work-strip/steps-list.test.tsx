@@ -157,6 +157,13 @@ describe("「手順」の面のキー操作", () => {
     input.remove()
   })
 
+  it("下の一覧の空けた番号の位置に、レーンの群の1行（本数と決着の数）が出る", () => {
+    const list = openSteps(THREE_LANES)
+
+    expect(within(list).getByText("レーン 3 本 · 決着 0")).toBeTruthy()
+    expect(within(list).getByText("架空のマージ")).toBeTruthy()
+  })
+
   it("下端の案内の行は、レーンのある依頼で「開くレーン」「エージェント」「閉じる」を持つ", () => {
     const list = openSteps(THREE_LANES)
 

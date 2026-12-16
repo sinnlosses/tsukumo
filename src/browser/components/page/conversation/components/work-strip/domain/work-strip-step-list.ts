@@ -8,7 +8,7 @@ import type { ModelEffortSupport } from "../../../../../../../shared/session/ses
 import type { TurnStep } from "../../../../../../../shared/session/turn-step.ts"
 import type { DelegatedRange } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
-import type { LaneView } from "../../../../../../domain/lane-view.ts"
+import { LANE_STATUS_LOOK, type LaneView } from "../../../../../../domain/lane-view.ts"
 import { workflowBoxStateOf } from "../../../../../../domain/workflow-box-state.ts"
 import {
   currentWorkStepGroups,
@@ -189,6 +189,11 @@ function cardOf(input: StepsInput, rows: readonly StepsPhaseRow[]): readonly Ste
     : []
 }
 
+function laneGroupLabelOf(views: readonly LaneView[]): string {
+  const settled = views.filter((view) => LANE_STATUS_LOOK[view.status].settled).length
+  return `レーン ${String(views.length)} 本 · 決着 ${String(settled)}`
+}
+
 /**
  * レーンのある依頼の詳細。図はレーンの枝（{@link laneDiagramsOf}）で描き、メインの行からは id がレーンのタスク ID の行（図で描いた）を外して、その位置に `lanes` の項目を置く。
  * レーンでない実行は図にせず、バックグラウンドタスクの区画に残す。
@@ -211,7 +216,7 @@ function laneStepsOf(
       ? cardOf(input, planRows.rows)
       : [
           ...cardOf(input, planRows.rows.slice(0, firstLaneRow)),
-          { kind: "lanes" },
+          { kind: "lanes", label: laneGroupLabelOf(lanes.views) },
           ...cardOf(
             input,
             planRows.rows.slice(firstLaneRow).filter((row) => !isLaneRow(row)),

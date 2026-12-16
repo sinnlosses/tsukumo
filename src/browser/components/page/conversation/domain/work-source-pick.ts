@@ -7,6 +7,7 @@ import type { TaskId } from "../../../../../shared/session-driver/task-id.ts"
 import { recordTimeAt, type SessionRecord } from "../../../../../shared/session/session-record.ts"
 import type { ReportDrafting, TurnProgress } from "../../../../../shared/session/turn-progress.ts"
 import type { TurnStep, TurnStepList } from "../../../../../shared/session/turn-step.ts"
+import { type LatestWorkPlan, plannedPhasesOf } from "../../../../../shared/session/work-plan.ts"
 import {
   hookedAgents,
   type WorkflowAgent,
@@ -27,6 +28,8 @@ export type WorkActivitySource = {
   readonly turn: TurnProgress
   readonly apiTrouble: ApiTrouble
   readonly records: readonly SessionRecord[]
+  /** 表示中のワークプランのフェーズの id から名前への引き。手順の合間に走る agent の `phaseTitle`（id）を名前で言うのに使う。 */
+  readonly phaseNames: Readonly<Record<string, string>>
   readonly now: number
   /** 会話の作業ディレクトリ。メインの手順の対象のパスはここを基準に外す。 */
   readonly cwd?: string
@@ -44,7 +47,12 @@ type StepSource =
       readonly delegation?: TurnStep
     }
   | { readonly kind: "background-step"; readonly step: WorkflowStep }
-  | { readonly kind: "background-thinking"; readonly agent: WorkflowAgent }
+  | {
+      readonly kind: "background-thinking"
+      readonly agent: WorkflowAgent
+      /** `agent.phaseTitle`（id）から引いたワークプランのフェーズの名前。引けなければ空。 */
+      readonly phaseName: string
+    }
   | { readonly kind: "background-summary"; readonly label: string }
   | { readonly kind: "thinking"; readonly cleared: boolean }
 
@@ -97,6 +105,31 @@ export function laneActivitySourceOf(source: WorkActivitySource, run: TaskId): W
   }
 }
 
+/** 源から、ワークフロースクリプトの実行 `runs` の手順・写し・バックグラウンドタスクを外す。メインの手順は残す。 */
+export function withoutRunsOf(
+  source: WorkActivitySource,
+  runs: readonly TaskId[],
+): WorkActivitySource {
+  return {
+    ...source,
+    workflowSteps: source.workflowSteps.filter((step) => !runs.includes(step.taskId)),
+    workflowProgress: source.workflowProgress.filter((progress) => !runs.includes(progress.taskId)),
+    backgroundTasks: source.backgroundTasks.filter((task) => !runs.includes(task.taskId)),
+  }
+}
+
+/** ワークプランのフェーズの id から名前への引き。id を持たないワークプランと `none` は空。 */
+export function phaseNamesOf(plan: LatestWorkPlan): Readonly<Record<string, string>> {
+  return plan.kind === "none"
+    ? {}
+    : Object.fromEntries(
+        plannedPhasesOf(plan).flatMap((phase) => {
+          const id = plan.phaseIds[phase.index]
+          return id === undefined ? [] : [[id, phase.name] as const]
+        }),
+      )
+}
+
 /** 実行のうち、ワークフローの手順が最も新しく始まったもの。同時刻と、どれにも手順が無いときは `runs` の後ろの方。 */
 export function newestSteppedRunOf(
   runs: readonly [TaskId, ...TaskId[]],
@@ -147,7 +180,11 @@ function stepSourceOf(source: WorkActivitySource): StepSource {
             (candidate) => candidate.state === "start" || candidate.state === "progress",
           )
     if (agent !== undefined) {
-      return { kind: "background-thinking", agent }
+      return {
+        kind: "background-thinking",
+        agent,
+        phaseName: source.phaseNames[agent.phaseTitle] ?? "",
+      }
     }
   }
   const label = backgroundSummaryLabel(source.backgroundTasks)

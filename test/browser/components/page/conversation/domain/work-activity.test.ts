@@ -57,6 +57,7 @@ function parallelWithRunningBash(apiTrouble: ApiTrouble) {
     turn: { kind: "running", startedAt: START },
     apiTrouble,
     records: [],
+    phaseNames: {},
     now: START + 5_000,
   } satisfies WorkActivitySource
 }

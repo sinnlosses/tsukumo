@@ -5,7 +5,7 @@ import { isTurnCounting } from "../../../../../../domain/turn-elapsed.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useCurrentTurnSteps } from "../../../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import { shownActivitySourceOf } from "../../../domain/shown-lane.ts"
+import { shownActivitySourceOf, shownPhaseNamesOf } from "../../../domain/shown-lane.ts"
 import { workActivityOf } from "../../../domain/work-activity.ts"
 import { useShownLane } from "../../../hooks/use-shown-lane.ts"
 import { nowLineOf, type NowLine } from "../domain/now-line.ts"
@@ -40,6 +40,7 @@ export function useNowLine(): NowLine {
         turn,
         apiTrouble,
         records,
+        phaseNames: shownPhaseNamesOf(lane, turnStepList.plan),
         now,
         ...(cwd === undefined ? {} : { cwd }),
       }),

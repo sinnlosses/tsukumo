@@ -141,6 +141,7 @@ describe("shownActivitySourceOf", () => {
     turn: { kind: "running", startedAt: 0 },
     apiTrouble: { kind: "none" },
     records: [],
+    phaseNames: {},
     now: 30,
   } satisfies WorkActivitySource
 
@@ -159,7 +160,7 @@ describe("shownActivitySourceOf", () => {
   })
 
   it.each(["awaiting-merge", "merged", "stopped"] as const)(
-    "実行が終わったレーン（%s）を出しているときは、源をそのまま使う",
+    "実行が終わったレーン（%s）を出しているときは、どのレーンの実行も源から外す",
     (status) => {
       const ended = shownLaneOf(
         [viewOf("T-a", status), viewOf("T-b", "running")],
@@ -169,7 +170,11 @@ describe("shownActivitySourceOf", () => {
       )
 
       expect(shownTaskId(ended)).toBe("T-a")
-      expect(shownActivitySourceOf(ended, source)).toBe(source)
+      expect(shownActivitySourceOf(ended, source)).toMatchObject({
+        workflowSteps: [],
+        workflowProgress: [],
+        backgroundTasks: [],
+      })
     },
   )
 

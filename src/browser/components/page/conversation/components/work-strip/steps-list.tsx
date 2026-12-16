@@ -40,6 +40,8 @@ type PlanRun =
       readonly items: readonly PhaseItem[]
       readonly firstStep: number
       readonly afterLanes: boolean
+      /** レーンの群の1行の題（`firstStep - 1` の番号の位置に置く）。レーンのあとの並びだけが持ち、ほかは空。 */
+      readonly laneLabel: string
     }
   | { readonly kind: "fold"; readonly key: string; readonly item: FoldItem }
 
@@ -170,6 +172,7 @@ function runsOf(card: readonly StepsPlanItem[]): readonly PlanRun[] {
         items: [],
         firstStep: before + 1,
         afterLanes: true,
+        laneLabel: item.label,
       })
       continue
     }
@@ -186,10 +189,11 @@ function runsOf(card: readonly StepsPlanItem[]): readonly PlanRun[] {
         items: [item],
         firstStep: 0,
         afterLanes: false,
+        laneLabel: "",
       })
     }
   }
-  return runs.filter((run) => run.kind === "fold" || run.items.length > 0)
+  return runs.filter((run) => run.kind === "fold" || run.items.length > 0 || run.laneLabel !== "")
 }
 
 /**
@@ -201,6 +205,7 @@ function activeStepOf(run: Extract<PlanRun, { readonly kind: "phases" }>): numbe
   const current = items.findIndex(({ row }) => row.state === "current" || row.state === "asking")
   if (current >= 0) return firstStep + current
   const firstOpen = items.findIndex(({ row }) => row.state !== "done")
+  if (items.length === 0) return firstStep - 1
   if (firstOpen < 0) return firstStep + items.length
   return run.afterLanes && firstOpen === 0 ? firstStep - 1 : firstStep + firstOpen
 }
@@ -219,6 +224,7 @@ function PlanRun(props: { readonly run: PlanRun; readonly steps: WorkStripSteps 
         density="compact"
         textSize="secondary"
       >
+        {run.laneLabel !== "" && <Step step={run.firstStep - 1} label={run.laneLabel} />}
         {run.items.map((item, position) => (
           <PhaseRow
             key={item.row.key}

@@ -6,7 +6,7 @@ import { useState } from "react"
 import { reportDraftingOf } from "../../../../../../../shared/session/turn-progress.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
 import { useSession } from "../../../../../../stores/session.ts"
-import { shownActivitySourceOf } from "../../../domain/shown-lane.ts"
+import { shownActivitySourceOf, shownPhaseNamesOf } from "../../../domain/shown-lane.ts"
 import { nowStepKeyOf, nowStepStatementOf, type Doing } from "../domain/now-step-statement.ts"
 import { useWorkStripSource } from "./use-work-strip-source.ts"
 
@@ -58,6 +58,7 @@ export function useWorkStripNow(): WorkStripNow {
             turn: source.turn,
             apiTrouble,
             records,
+            phaseNames: shownPhaseNamesOf(source.lane, source.turnStepList.plan),
             now,
             ...(cwd === undefined ? {} : { cwd }),
           }),

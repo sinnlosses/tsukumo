@@ -21,11 +21,11 @@ const RECENT_STEP_COUNT = 2
  * `done-fold` は畳んだ済みのフェーズの1行（`total` は全部測れたときの計の所要、無ければ空）、
  * `phase` はフェーズの行（`groups` は出す手順、`hiddenStepCount` は隠した手順の数、`open` は「手順 n」を開いて出すか。開くのは失敗した手順へ着地するときの、失敗した手順を持つフェーズだけ）、
  * `upcoming-rest` は見せなかったまだのフェーズの数。
- * `lanes` はレーンの図で描いたフェーズの位置（レーンのある依頼だけ）。行は描かず、前後の行を別の並びに分けて番号を1つ空ける。
+ * `lanes` はレーンの図で描いたフェーズの位置（レーンのある依頼だけ）。前後の行を別の並びに分け、空けた番号の位置に `label`（レーンの本数と決着の数）の1行を置く。
  */
 export type StepsPlanItem =
   | { readonly kind: "done-fold"; readonly count: number; readonly total: string }
-  | { readonly kind: "lanes" }
+  | { readonly kind: "lanes"; readonly label: string }
   | {
       readonly kind: "phase"
       readonly row: StepsPhaseRow

@@ -6,6 +6,7 @@ import { isPlainObject } from "remeda"
 import { recordTimeAt } from "../../../../../../../shared/session/session-record.ts"
 import { formatElapsed } from "../../../../../../../shared/utils/elapsed-time.ts"
 import { summarizeToolInput } from "../../../../../../domain/tool-summary.ts"
+import { backgroundSummaryLabel } from "../../../../../../features/current-work/current-work-step.ts"
 import { apiRetryNotice } from "../../../domain/api-error-label.ts"
 import { pickWorkSource, type WorkActivitySource } from "../../../domain/work-source-pick.ts"
 
@@ -124,13 +125,20 @@ export function nowStepStatementOf(source: WorkActivitySource): NowStepStatement
         now,
       })
     case "background-thinking":
-      return {
-        kind: "doing",
-        ...PLAIN,
-        target: picked.agent.phaseTitle,
-        particle: "を",
-        verb: "進めています",
-      }
+      return picked.phaseName === ""
+        ? {
+            kind: "doing",
+            ...PLAIN,
+            target: backgroundSummaryLabel(source.backgroundTasks) ?? "",
+            verb: "",
+          }
+        : {
+            kind: "doing",
+            ...PLAIN,
+            target: picked.phaseName,
+            particle: "を",
+            verb: "進めています",
+          }
     case "background-summary":
       return { kind: "doing", ...PLAIN, target: picked.label, verb: "" }
     case "thinking":
