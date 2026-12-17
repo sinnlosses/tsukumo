@@ -9,6 +9,8 @@ import {
 const PALETTE = {
   series: ["#aa0001", "#aa0002"],
   other: "#000000",
+  dimmedSeries: ["#550001", "#550002"],
+  dimmedOther: "#111111",
   muted: "#777777",
   states: { ok: "#00aa01", warn: "#00aa02", ng: "#00aa03", info: "#00aa04" },
 }
@@ -68,20 +70,52 @@ describe("tonedColorsForDataset", () => {
 })
 
 describe("emphasisColorsForDataset", () => {
-  it("bar・pie は強調するデータ点だけ先頭の系列色で、ほかは muted", () => {
+  it("系列が1つの bar・pie は強調するデータ点だけ先頭の系列色で、ほかは muted", () => {
     expect(
-      emphasisColorsForDataset({ data: [1, 2, 3] }, 0, PALETTE, { positions: [1], axis: "point" }),
+      emphasisColorsForDataset({ data: [1, 2, 3] }, 0, PALETTE, {
+        positions: [1],
+        axis: "point",
+        seriesCount: 1,
+      }),
     ).toEqual({
       backgroundColor: ["#777777", "#aa0001", "#777777"],
       borderColor: ["#777777", "#aa0001", "#777777"],
     })
   })
 
-  it("share は強調する系列だけ先頭の系列色で、ほかの系列は muted", () => {
+  it("系列が2つの bar は、強調するデータ点を系列の色、ほかを同じ系列の暗い色にする", () => {
+    const colorsOf = (index: number): unknown =>
+      emphasisColorsForDataset({ data: [1, 2, 3] }, index, PALETTE, {
+        positions: [1],
+        axis: "point",
+        seriesCount: 2,
+      })?.backgroundColor
+
+    expect([colorsOf(0), colorsOf(1)]).toEqual([
+      ["#550001", "#aa0001", "#550001"],
+      ["#550002", "#aa0002", "#550002"],
+    ])
+  })
+
+  it("パレットを使い切った系列の bar は、強調するデータ点を other、ほかを dimmedOther にする", () => {
+    expect(
+      emphasisColorsForDataset({ data: [1, 2] }, 2, PALETTE, {
+        positions: [0],
+        axis: "point",
+        seriesCount: 3,
+      }),
+    ).toEqual({
+      backgroundColor: ["#000000", "#111111"],
+      borderColor: ["#000000", "#111111"],
+    })
+  })
+
+  it("share は部分が2つ以上でも、強調する系列だけ先頭の系列色で、ほかの系列は muted", () => {
     const colorOf = (index: number): unknown =>
       emphasisColorsForDataset({ data: [50] }, index, PALETTE, {
         positions: [1],
         axis: "series",
+        seriesCount: 2,
       })?.backgroundColor
 
     expect([colorOf(0), colorOf(1)]).toEqual(["#777777", "#aa0001"])
@@ -92,6 +126,7 @@ describe("emphasisColorsForDataset", () => {
       emphasisColorsForDataset({ backgroundColor: "red" }, 0, PALETTE, {
         positions: [0],
         axis: "series",
+        seriesCount: 1,
       }),
     ).toBeUndefined()
   })

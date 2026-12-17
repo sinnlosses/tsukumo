@@ -25,6 +25,7 @@ vi.mock("../../../../../src/browser/features/report/renderer/theme-color.ts", ()
   resolveColorMix: () => "rgb(0, 0, 0)",
   resolveHex: () => "#000000",
   resolveHexOver: () => "#000000",
+  resolveHexDimmed: () => "#000000",
 }))
 
 beforeAll(async () => {

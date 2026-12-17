@@ -5,6 +5,9 @@ import type { ReportChartTone } from "../../../../shared/report/report-block-dia
 export type ChartPalette = {
   readonly series: readonly string[]
   readonly other: string
+  /** `series` と同じ並びで、各系列色の明るさだけを落とした色。 */
+  readonly dimmedSeries: readonly string[]
+  readonly dimmedOther: string
   readonly muted: string
   readonly states: Readonly<Record<Exclude<ReportChartTone, "none">, string>>
 }
@@ -48,16 +51,26 @@ export type EmphasisAxis = "point" | "series"
 
 /**
  * 強調する項目だけ先頭の系列色、ほかは `muted` にする。色を持つ系列は `undefined`。
+ * 系列が2つ以上の bar（`point` で `seriesCount` が2以上）は系列を色相で分けたまま、強調する項目を系列 `index` の色、ほかを同じ系列の暗い色にする。
  * 強調が無いときは {@link colorsForDataset} を使う。
  */
 export function emphasisColorsForDataset(
   dataset: DatasetShape,
   index: number,
   palette: ChartPalette,
-  emphasis: { readonly positions: readonly number[]; readonly axis: EmphasisAxis },
+  emphasis: {
+    readonly positions: readonly number[]
+    readonly axis: EmphasisAxis
+    readonly seriesCount: number
+  },
 ): DatasetColors | undefined {
+  const perSeries = emphasis.axis === "point" && emphasis.seriesCount >= 2
+  const emphasized = perSeries
+    ? (palette.series[index] ?? palette.other)
+    : (palette.series[0] ?? palette.other)
+  const rest = perSeries ? (palette.dimmedSeries[index] ?? palette.dimmedOther) : palette.muted
   return colorsByAxis(dataset, index, emphasis.axis, (position) =>
-    emphasis.positions.includes(position) ? (palette.series[0] ?? palette.other) : palette.muted,
+    emphasis.positions.includes(position) ? emphasized : rest,
   )
 }
 

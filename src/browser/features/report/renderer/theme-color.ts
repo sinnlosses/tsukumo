@@ -28,6 +28,17 @@ export function resolveHex(element: HTMLElement, property: string): string {
   return toHex((get) => get(front))
 }
 
+/**
+ * トークンの OKLCH の明るさ（L）だけを `factor` 倍した不透明な `#rrggbb`。C と h は保つ。
+ * Chart.js の hover の色の計算は hex・rgb・hsl しか読めないので、`oklch(...)` の字のまま渡さない。
+ */
+export function resolveHexDimmed(element: HTMLElement, property: string, factor: number): string {
+  const front = readPixel(
+    resolveColorExpression(element, `oklch(from var(${property}) calc(l * ${String(factor)}) c h)`),
+  )
+  return toHex((get) => get(front))
+}
+
 /** 透ける色（`ink-soft` など）を `backdrop` のトークンの上に重ねた不透明な `#rrggbb` にする。 */
 export function resolveHexOver(element: HTMLElement, property: string, backdrop: string): string {
   const front = readPixel(resolveColor(element, property))

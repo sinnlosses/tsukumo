@@ -17,7 +17,7 @@ import {
   type ChartPalette,
   type EmphasisAxis,
 } from "./chart-palette.ts"
-import { resolveColor, resolveColorMix } from "./theme-color.ts"
+import { resolveColor, resolveColorMix, resolveHexDimmed } from "./theme-color.ts"
 import { loadVendorScript } from "./vendor-script.ts"
 
 const CHART_SRC = vendorAssetPath("chart.umd.min.js")
@@ -25,6 +25,7 @@ const CHART_SRC = vendorAssetPath("chart.umd.min.js")
 const MAX_BAR_THICKNESS = 56
 const BAR_RADIUS = 3
 const MUTED_BAR_PERCENT = 26
+const DIMMED_SERIES_LIGHTNESS = 0.7
 
 const seriesOptionsSchema = z.object({
   plugins: z.object({
@@ -93,6 +94,10 @@ export function loadChart(element: HTMLElement): Promise<void> {
     const palette = {
       series: SERIES_PROPERTIES.map((property) => resolveColor(element, property)),
       other: resolveColor(element, "--chart-series-other"),
+      dimmedSeries: SERIES_PROPERTIES.map((property) =>
+        resolveHexDimmed(element, property, DIMMED_SERIES_LIGHTNESS),
+      ),
+      dimmedOther: resolveHexDimmed(element, "--chart-series-other", DIMMED_SERIES_LIGHTNESS),
       muted: resolveColorMix(element, "--ink", MUTED_BAR_PERCENT),
       states: {
         ok: resolveColor(element, "--state-ok"),
@@ -122,13 +127,17 @@ function registerSeriesPlugin(palette: ChartPalette): void {
       }
       const current = latestPalette
       const coloring = seriesColoringOf(chart.config.options)
-      chart.config.data?.datasets?.forEach((dataset, index) => {
+      const datasets = chart.config.data?.datasets ?? []
+      datasets.forEach((dataset, index) => {
         const colors =
           coloring === undefined
             ? colorsForDataset(dataset, chart.config.type ?? "", index, current)
             : coloring.kind === "tones"
               ? tonedColorsForDataset(dataset, index, current, coloring)
-              : emphasisColorsForDataset(dataset, index, current, coloring)
+              : emphasisColorsForDataset(dataset, index, current, {
+                  ...coloring,
+                  seriesCount: datasets.length,
+                })
         if (colors !== undefined) {
           dataset.backgroundColor = colors.backgroundColor
           dataset.borderColor = colors.borderColor

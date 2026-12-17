@@ -155,7 +155,7 @@
 （地が全幅の帯で記号が赤と緑なので見分けられ、溝は行の器と E2E の DOM を変えるため）。
 ただし **Chart.js と mermaid の色は `theme.css` のトークンの実効値を
 読んで渡す**（`markdown/renderer/chart.ts`・`mermaid-block.tsx`）。Chart.js は目盛りの字に `--ink-quiet`・値の字に `--ink-soft`（強調の棒の値は `--ink-bright`、12px・600）・軸の線に `--rule`・値の軸の補助線に `--rule-quiet`（項目の軸には引かず、凡例も出さない）。
-棒は幅の上限 56px・角 3px、強調以外の棒は `--ink` の 26%、
+棒は幅の上限 56px・角 3px、強調以外の棒は `--ink` の 26%（系列が2つ以上の棒は、同じ系列色の OKLCH の L だけを 0.7 倍して canvas で読んだ `#rrggbb`）、
 系列に `--chart-series-*`（内蔵の配色は止め、7本目以降は `--chart-series-other`）。mermaid は
 `theme: "base"` + `darkMode: true` に、トークンを hex に解いた `themeVariables`（地は `surface`・
 ノードは `surface-raised` を `surface` に重ねた色・字は `ink`・線は `ink-quiet` を `surface` に重ねた色・
@@ -247,6 +247,7 @@
 `hr`・`details` の枠・`panel` など `cards` 以外のカードの枠・引用の縦罫は `rule` のまま。`report-stat` の枠は `rule-quiet`。
 
 **数の系統（`Chart`・`Plot`・`Stats`・`Timeline`）の色。** 見る項目・区間だけ `chart-series-1`、ほかは `ink` の 26%（`Chart`・`Plot`）か 30%（`Timeline`）で、`accent` は使わない。
+系列が2つ以上の `Chart` の棒だけは、系列の色を保ったまま見る項目を明るく、ほかを同じ系列色の暗い色にする。
 `Stats` の前の数の字は `ink-quiet` のまま据え置く。差の印（`change`）だけが、良い向きなら `state-ok`・悪い向きなら `state-ng` の地と字を持ち、記号（▲・▼と符号）が意味を運ぶので色だけに頼らない。向きが判定できないときは字だけを描く。
 延びた分の斜線は `state-warn`、割合の帯の埋めは `chart-series-1`、溝は `surface-raised`。`Chart` には単位を渡す欄が無いので、単位は軸の端に出ない（`Chart` の部品が単位を持つ変更は別の件）。
 
