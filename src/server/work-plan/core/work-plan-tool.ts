@@ -85,7 +85,7 @@ const WORK_PLAN_REJECTIONS = {
     "前の呼び出しで skippedPhases に入れたフェーズが、まだ済んでいるのに skippedPhases から外れている。" +
     "skippedPhases には、自分が飛ばしたフェーズを毎回すべて入れて呼び直すこと。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
-} as const satisfies Record<Exclude<WorkPlanVerdict["kind"], "accepted">, string>
+} as const satisfies Record<Exclude<WorkPlanVerdict["kind"], "accepted" | "carried-lane">, string>
 
 /** `work_plan` の handler が返す文と、差し戻したか。 */
 export type WorkPlanAnswer = { readonly text: string; readonly isError: boolean }
@@ -96,6 +96,9 @@ export function answerWorkPlanCall(
   input: unknown,
 ): WorkPlanAnswer {
   const verdict = review.judgeWorkPlan(input)
+  if (verdict.kind === "carried-lane") {
+    return { text: workPlanCarriedLaneRejectionText(verdict.taskIds), isError: true }
+  }
   if (verdict.kind !== "accepted") {
     return { text: WORK_PLAN_REJECTIONS[verdict.kind], isError: true }
   }
@@ -141,3 +144,12 @@ export const WORK_PLAN_PROMPT = `## ワークプラン（tsukumo）
     停止するなら \`stopped\` の \`report\` を提出する
   - 補足メッセージのあいだに委譲先の返却が届いても、扱いはいつもどおり
 `
+
+/** 前の依頼から持ち越した決着していないレーンのタスクの ID を含む `work_plan` を差し戻すときの戻り値。 */
+function workPlanCarriedLaneRejectionText(taskIds: readonly string[]): string {
+  return (
+    `レーン ${taskIds.join("・")} は前の依頼から持ち越したレーンで、まだ決着していない。` +
+    "持ち越したレーンのタスクの ID は phases の id に入れず、今の依頼の並びで `work_plan` を呼び直すこと。" +
+    "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
+  )
+}

@@ -237,14 +237,80 @@ describe("WorkPlanReview のレーン", () => {
     )
   })
 
-  it("依頼でレーンを忘れ、前の依頼のレーンの agent の呼び出しはメインの経路にする", () => {
+  it("依頼で、決着済みのレーンを忘れ、前の依頼のレーンの agent の呼び出しはメインの経路にする", () => {
     const review = reviewWith(LANE_GROUP_MAIN)
     launch(review, "T-a", "wf-a")
     copy(review, "wf-a", "agent-a", "impl-1")
+    review.pass({ kind: "task-notified", taskId: checkedTaskId("wf-a") })
+    review.pass(REQUEST)
     review.pass(REQUEST)
 
     expect(
       review.routePhaseResult({ agentId: "agent-a", toolUseId: checkedToolUseId("toolu_r") }),
     ).toEqual({ kind: "main", phaseIds: [] })
+  })
+})
+
+describe("WorkPlanReview の持ち越したレーン", () => {
+  const carriedReview = () => {
+    const review = reviewWith(LANE_GROUP_MAIN)
+    launch(review, "T-a", "wf-a")
+    copy(review, "wf-a", "agent-a", "impl-1")
+    review.pass(REQUEST)
+    return review
+  }
+
+  it("依頼のあとも、持ち越したレーンの写しと phase_result はそのレーンへ行き、メインのワークプランを動かさない", () => {
+    const review = carriedReview()
+    const call = checkedToolUseId("toolu_carried")
+    review.judge(SAME_IDS_MAIN)
+    const before = mainCurrentOf(review)
+
+    expect(review.routePhaseResult({ agentId: "agent-a", toolUseId: call })).toEqual({
+      kind: "lane",
+      lane: LANE_A,
+      phaseIds: LANE_PLAN.phaseIds,
+    })
+    expect(review.judgeResult(finished("impl-1"), call)).toMatchObject({
+      kind: "accepted",
+      moved: true,
+      destination: { kind: "lane", lane: LANE_A },
+    })
+    expect(mainCurrentOf(review)).toBe(before)
+  })
+
+  it("持ち越したレーンの完了で委譲ゲートが立たず、ワークプランが無くても注記の行が出る", () => {
+    const review = carriedReview()
+
+    review.pass({ kind: "task-notified", taskId: checkedTaskId("wf-a") })
+
+    expect(review.gateRaised()).toBe(false)
+    expect(review.gateLaneTaskIds()).toEqual([])
+    expect(review.takeHandbackNote()).toContain("前の依頼のレーン T-a が完了した")
+  })
+
+  it("持ち越したレーンが走っていても、今の依頼のレーンの立ち位置には数えない", () => {
+    const review = carriedReview()
+    review.judge(SAME_IDS_MAIN)
+
+    expect(review.runningLaneTaskIds()).toEqual(["T-a"])
+    expect(review.standing()).not.toHaveProperty("lanes")
+  })
+
+  it("決着していない持ち越したレーンのタスクの ID を含む work_plan は差し戻し、止めたレーンは通す", () => {
+    const review = carriedReview()
+
+    expect(review.judge(LANE_GROUP_MAIN)).toEqual({ kind: "carried-lane", taskIds: ["T-a"] })
+
+    review.pass({ kind: "task-notified", taskId: checkedTaskId("wf-a") })
+    expect(review.judge(LANE_GROUP_MAIN).kind).toBe("accepted")
+  })
+
+  it("次の依頼では、実行の終わった持ち越したレーンを忘れる", () => {
+    const review = carriedReview()
+    review.pass({ kind: "task-notified", taskId: checkedTaskId("wf-a") })
+    review.pass(REQUEST)
+
+    expect(review.judge(LANE_GROUP_MAIN).kind).toBe("accepted")
   })
 })

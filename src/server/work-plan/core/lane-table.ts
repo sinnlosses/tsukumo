@@ -60,10 +60,11 @@ type RunOwner =
   | { readonly kind: "main" }
   | { readonly kind: "lane"; readonly lane: Lane; readonly plan: LaneWorkPlan["plan"] }
 
+type CarriedRun = { readonly kind: "carried"; readonly taskId: string } | { readonly kind: "none" }
+
 type LaneStarted = Extract<SessionEvent, { readonly kind: "lane-started" }>
 type WorkflowStarted = Extract<SessionEvent, { readonly kind: "workflow-started" }>
 type WorkflowProgress = Extract<SessionEvent, { readonly kind: "workflow-progress" }>
-type RequestEvent = Extract<SessionEvent, { readonly kind: "request" }>
 
 export type LaneTable = {
   /** `PreToolUse` が通した isolated の起動を、同じ `toolUseId` の `workflow-started` まで預かる。 */
@@ -104,8 +105,15 @@ export type LaneTable = {
   readonly progress: (event: WorkflowProgress) => void
   /** 預かった起動と同じ `toolUseId` の走り出しなら `lane-started` に変えて返す。預かりが無ければ空。 */
   readonly start: (event: WorkflowStarted) => readonly SessionEvent[]
-  /** 新しい依頼で全部忘れる。 */
-  readonly reset: (event: RequestEvent) => void
+  /**
+   * 新しい依頼で、決着していないレーン（実行が走っているか、マージ待ち）だけ持ち越した印を付けて残し、ほかは忘れる。
+   * 持ち越し済みのレーンは、実行が走っているあいだだけ残す。`runningRuns` は走っている実行、`main` は依頼の前のメインのワークプラン。
+   */
+  readonly reset: (runningRuns: ReadonlySet<TaskId>, main: LatestWorkPlan) => void
+  /** その実行が、前の依頼から持ち越したレーンのものなら、そのレーンのタスクの ID。 */
+  readonly carriedTaskIdOfRun: (run: TaskId) => CarriedRun
+  /** 持ち越したレーンのうち、停止していない（走っているか、マージ待ちの）レーンのタスクの ID。 */
+  readonly carriedUnsettledTaskIds: (runningRuns: ReadonlySet<TaskId>) => readonly string[]
 }
 
 /** {@link LaneTable} を1つ作る。 */
@@ -115,6 +123,7 @@ export function createLaneTable(): LaneTable {
   let lanes: readonly LaneWorkPlan[] = []
   let laneCalls: ReadonlyMap<ToolUseId, Lane> = new Map()
   let retriedAgents: ReadonlySet<string> = new Set()
+  let carriedTaskIds: ReadonlySet<string> = new Set()
 
   /** レーンへ預けた `phase_result` を、そのレーンのワークプランで判定する。 */
   const judgeLane = ({ lane, plan }: LaneWorkPlan, result: PhaseResult): PhaseResultVerdict => {
@@ -170,14 +179,16 @@ export function createLaneTable(): LaneTable {
     runningTaskIds: (runningRuns) =>
       lanes.filter(({ lane }) => runningRuns.has(lane.run)).map(({ lane }) => lane.taskId),
     standings: (runningRuns, main) =>
-      lanes.map((entry) => ({
-        taskId: entry.lane.taskId,
-        status: laneStatusOf(
-          entry,
-          !runningRuns.has(entry.lane.run),
-          laneMergedInMain(main, entry.lane.taskId),
-        ),
-      })),
+      lanes
+        .filter(({ lane }) => !carriedTaskIds.has(lane.taskId))
+        .map((entry) => ({
+          taskId: entry.lane.taskId,
+          status: laneStatusOf(
+            entry,
+            !runningRuns.has(entry.lane.run),
+            laneMergedInMain(main, entry.lane.taskId),
+          ),
+        })),
     ownsRun: (run) => laneOfRun(lanes, run) !== undefined,
     ofRun: (run) => {
       const entry = laneOfRun(lanes, run)
@@ -200,11 +211,32 @@ export function createLaneTable(): LaneTable {
       lanes = nextLaneWorkPlans(lanes, started)
       return [started]
     },
-    reset: (event) => {
-      lanes = nextLaneWorkPlans(lanes, event)
+    reset: (runningRuns, main) => {
+      lanes = lanes.filter((entry) => {
+        const running = runningRuns.has(entry.lane.run)
+        if (carriedTaskIds.has(entry.lane.taskId)) {
+          return running
+        }
+        const status = laneStatusOf(entry, !running, laneMergedInMain(main, entry.lane.taskId))
+        return status === "running" || status === "awaiting-merge"
+      })
+      carriedTaskIds = new Set(lanes.map(({ lane }) => lane.taskId))
       launches = new Map()
       laneCalls = new Map()
       retriedAgents = new Set()
     },
+    carriedTaskIdOfRun: (run) => {
+      const taskId = laneOfRun(lanes, run)?.lane.taskId
+      return taskId !== undefined && carriedTaskIds.has(taskId)
+        ? { kind: "carried", taskId }
+        : { kind: "none" }
+    },
+    carriedUnsettledTaskIds: (runningRuns) =>
+      lanes
+        .filter(({ lane }) => carriedTaskIds.has(lane.taskId))
+        .filter(
+          (entry) => laneStatusOf(entry, !runningRuns.has(entry.lane.run), false) !== "stopped",
+        )
+        .map(({ lane }) => lane.taskId),
   }
 }

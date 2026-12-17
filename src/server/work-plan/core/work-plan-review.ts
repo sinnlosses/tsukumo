@@ -40,6 +40,7 @@ import {
 import { hookedAgents } from "../../../shared/session/workflow-step.ts"
 import {
   bandPositionText,
+  carriedLaneFinishedHandbackLine,
   delegatedRangeFromAnswer,
   handbackNoteText,
   laneFinishedHandbackLine,
@@ -60,6 +61,7 @@ export type WorkPlanVerdict =
   | { readonly kind: "closed-by-plan" }
   | { readonly kind: "skip-mark-late" }
   | { readonly kind: "skip-mark-dropped" }
+  | { readonly kind: "carried-lane"; readonly taskIds: readonly string[] }
 
 export type WorkPlanReview = {
   /** `work_plan` の handler から、届いた引数のままで呼ぶ。 */
@@ -209,6 +211,12 @@ export function createWorkPlanReview(): WorkPlanReview {
     const skipMarkVerdict = judgeSkipMarks(plan)
     if (skipMarkVerdict !== undefined) {
       return skipMarkVerdict
+    }
+    const carried = laneTable
+      .carriedUnsettledTaskIds(workflowTasks)
+      .filter((taskId) => call.plan.phaseIds.includes(taskId))
+    if (carried.length > 0) {
+      return { kind: "carried-lane", taskIds: carried }
     }
     const finishedNow = finishedPhaseNames(plan)
     resultMarks = resultMarks.filter((name) => finishedNow.has(name))
@@ -378,6 +386,11 @@ export function createWorkPlanReview(): WorkPlanReview {
             return []
           }
           workflowTasks = new Set([...workflowTasks].filter((taskId) => taskId !== event.taskId))
+          const carried = laneTable.carriedTaskIdOfRun(event.taskId)
+          if (carried.kind === "carried") {
+            handbackLines = [...handbackLines, carriedLaneFinishedHandbackLine(carried.taskId)]
+            return []
+          }
           if (accepted.kind === "planned") {
             const owner = laneTable.ofRun(event.taskId)
             gateRaised = true
@@ -394,9 +407,9 @@ export function createWorkPlanReview(): WorkPlanReview {
           return []
         }
         case "request":
+          laneTable.reset(workflowTasks, accepted)
           accepted = nextWorkPlan(accepted, event)
-          laneTable.reset(event)
-          workflowTasks = new Set()
+          workflowTasks = new Set([...workflowTasks].filter((run) => laneTable.ownsRun(run)))
           returnedCount = undefined
           gateRaised = false
           gateLaneTaskIds = []

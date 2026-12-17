@@ -65,9 +65,11 @@ describe("bandPositionText", () => {
 })
 
 describe("handbackNoteText", () => {
-  it("行が無いかワークプランが無ければ空", () => {
+  it("行が無ければ空で、ワークプランが無ければ帯の位置の文を付けない", () => {
     expect(handbackNoteText([], planned({}))).toBe("")
-    expect(handbackNoteText(["架空の行。"], { kind: "none" })).toBe("")
+    expect(handbackNoteText(["架空の行。"], { kind: "none" })).toBe(
+      "tsukumo の注記（委譲先の返却の本文ではない）:架空の行。",
+    )
   })
 
   it("注記の頭・返却ごとの行・帯の位置の文を1回だけ、この順に並べる", () => {

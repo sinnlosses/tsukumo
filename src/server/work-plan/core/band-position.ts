@@ -54,13 +54,18 @@ export function delegatedRangeFromAnswer(answer: string): DelegatedRange | undef
 /**
  * 返却を運ぶメインの入力に添える注記。
  * `lines` は返却ごとの1文（{@link RESULT_CALLED_HANDBACK_LINE}・{@link PHASE_RESULT_MISSING_HANDBACK_LINE}）、`current` は返却を受けたあとのワークプラン。
- * 行が無いかワークプランが無ければ空文字列。
+ * 行が無ければ空文字列。ワークプランが無ければ帯の位置の文は付かない。
  */
 export function handbackNoteText(lines: readonly string[], current: LatestWorkPlan): string {
-  if (lines.length === 0 || current.kind === "none") {
+  if (lines.length === 0) {
     return ""
   }
   return `${HANDBACK_NOTE_HEAD}${lines.join("")}${bandPositionText(current)}`
+}
+
+/** 前の依頼から持ち越したレーンの完了の知らせに添える1文。委譲ゲートは立てず、マージの手順と `work_plan` の渡し方だけを言う。 */
+export function carriedLaneFinishedHandbackLine(taskId: string): string {
+  return `前の依頼のレーン ${taskId} が完了した。マージは今までの手順で行い、\`work_plan\` は今の依頼の並びのまま呼ぶ。`
 }
 
 /** `phase_result` を呼んだ委譲先の返却に添える1文。帯はその `phase_result` で動いている。 */
