@@ -164,3 +164,4 @@
 | `docs/architecture/adr/0136-review-findings-lead-part.md`                            | コードレビューの結果を主役の部品「レビューの指摘」で受け、報告のパターンにレビューを足す                              | 採用                                                                   |
 | `docs/architecture/adr/0137-redo-band-differs-from-stage-head.md`                    | 1段の図でやり直しとみなす帯を、段の頭と違う種類で前の段に同じ種類がいる帯に限る                                       | 採用                                                                   |
 | `docs/architecture/adr/0138-attachment-drop-reasons.md`                              | 添えなかった添付の理由を6つに言い分け、縮小版の作れない画像は長辺を縮めて試し直す                                     | 採用                                                                   |
+| `docs/architecture/adr/0139-fake-driver-hibernates-through-wrapper.md`               | fake driver も休止のラッパーで包み、休止の時間を試験向けの ms で縮め、固定の時計のあいだは休止しない                  | 提案                                                                   |
