@@ -9,6 +9,8 @@
 //
 // 整形は塊ごとに掛ける。逃げ道（`markdown` の塊）は Markdown として構文解析せず、行で見る（フェンスの中は触らない）。
 
+import type { KeyFigures } from "./report-block-comparison.ts"
+import type { ReportCheck } from "./report-check.ts"
 import { fencedLineFlags } from "./report-fence.ts"
 import type { ReportOutline, ReportOutlineLeaf } from "./report-outline.ts"
 
@@ -56,6 +58,22 @@ export function tidyReportOutline(report: ReportOutlineTidyInput): TidiedReportO
       ),
     ),
   }
+}
+
+/**
+ * 数のカードから、`checks` の `figure` と同じ数だけを持つカードを落とす（その数は合図の行に描かれる）。
+ * `before`・`change`・`target`・`series` のどれかを持つカードは `checks` に無い比較を持つので、重なっても残す。
+ * 比べるのは数と単位で、空白と桁区切りの揺れは同じに見る。数字を含まない値は何とも重ならない。
+ * 残りの順は引数のまま。残りが3枚未満でも足さない。
+ */
+export function tidyKeyFigures(
+  keyFigures: KeyFigures,
+  checks: readonly Pick<ReportCheck, "figure">[],
+): KeyFigures {
+  const repeated = new Set(
+    checks.map((check) => figureKey(check.figure)).filter((key) => key !== ""),
+  )
+  return keyFigures.filter((card) => !(isBareFigure(card) && repeated.has(figureKey(card.value))))
 }
 
 /** 内容部品1つを整形する。落とすなら undefined。整形が掛かるのは `Paragraph` と `Markdown` だけ。 */
@@ -211,4 +229,14 @@ function withoutLines(
   const first = kept.findIndex((line) => line.trim() !== "")
   const last = kept.findLastIndex((line) => line.trim() !== "")
   return first === -1 ? "" : kept.slice(first, last + 1).join("\n")
+}
+
+function isBareFigure(card: KeyFigures[number]): boolean {
+  return card.before === "" && card.change === "" && card.target === "" && card.series.length === 0
+}
+
+/** 数と単位を比べる鍵。空白を全部除き、数字に挟まれた `,` を除く。数字を含まなければ空文字。 */
+function figureKey(text: string): string {
+  const key = text.replace(/\s/g, "").replace(/(?<=\d),(?=\d)/g, "")
+  return /\d/.test(key) ? key : ""
 }

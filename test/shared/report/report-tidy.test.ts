@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 
 import type { A2uiReportComponent } from "../../../src/shared/report/a2ui-report-catalog.ts"
+import type { KeyFigures } from "../../../src/shared/report/report-block-comparison.ts"
 import type { LeafComponent, ReportSection } from "../../../src/shared/report/report-block.ts"
 import { outlineLeafBlock, reportOutline } from "../../../src/shared/report/report-outline.ts"
-import { tidyReportOutline } from "../../../src/shared/report/report-tidy.ts"
+import { tidyKeyFigures, tidyReportOutline } from "../../../src/shared/report/report-tidy.ts"
 
 const CONCLUSION = "架空の結論。"
 
@@ -297,6 +298,64 @@ describe("tidyReportOutline（落とした内容部品の ID）", () => {
     expect([...tidied.droppedLeafIds].toSorted()).toEqual(["leaf-0-0", "leaf-1-0"])
     expect(tidied.outline.sections.map((section) => section.leaves.map((leaf) => leaf.id))).toEqual(
       [["leaf-0-1", "leaf-0-2"]],
+    )
+  })
+})
+
+describe("tidyKeyFigures", () => {
+  const card = (value: string, more: Partial<KeyFigures[number]> = {}): KeyFigures[number] => ({
+    before: "",
+    value,
+    total: "",
+    label: "架空の数",
+    series: [],
+    better: "",
+    target: "",
+    targetGap: "",
+    change: "",
+    ...more,
+  })
+  const checks = (...figures: readonly string[]) => figures.map((figure) => ({ figure }))
+
+  it("checks の figure と同じ数のカードを落とし、残りは順を保つ", () => {
+    const files = card("12 本")
+    const options = card("3 案")
+
+    expect(
+      tidyKeyFigures(
+        [card("8,224 件"), files, card("9分12秒"), options],
+        checks("8224 件", "9 分 12 秒"),
+      ),
+    ).toEqual([files, options])
+  })
+
+  it("字の揺れ（桁区切りと空白）が違うだけなら重なりとして落とす", () => {
+    expect(tidyKeyFigures([card("8,240 件")], checks("8240件"))).toEqual([])
+    expect(tidyKeyFigures([card("8240 件")], checks("8,240 件"))).toEqual([])
+  })
+
+  it("figure が空か数字を含まないなら、同じ字のカードも落とさない", () => {
+    const figures = [card(""), card("なし"), card("3 案")]
+
+    expect(tidyKeyFigures(figures, checks("", "なし"))).toEqual(figures)
+  })
+
+  it("数か単位が違えば落とさない（2 件と 2 場面・2 件と 3 件）", () => {
+    const figures = [card("2 件"), card("3 件"), card("12 件")]
+
+    expect(tidyKeyFigures(figures, checks("2 場面", "4 件", "120 件"))).toEqual(figures)
+  })
+
+  it("前後・差・目標・推移を持つカードは重なっても落とさず、全体の数だけなら落とす", () => {
+    const compared = [
+      card("0 件", { before: "17 件" }),
+      card("0 件", { change: "−17 件" }),
+      card("0 件", { target: "0 件" }),
+      card("0 件", { series: [3, 1, 0] }),
+    ]
+
+    expect(tidyKeyFigures([...compared, card("0 件", { total: "40 図" })], checks("0 件"))).toEqual(
+      compared,
     )
   })
 })

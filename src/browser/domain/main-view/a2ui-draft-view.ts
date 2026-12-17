@@ -19,6 +19,7 @@ import type { ReportImageSource } from "../../../shared/report/report-image-mark
 import { reportLeafLayoutOf } from "../../../shared/report/report-leaf-value.ts"
 import { writtenReportView } from "../../../shared/report/report-static-component-list.ts"
 import { parseReportTask, type ReportTask } from "../../../shared/report/report-task.ts"
+import { tidyKeyFigures } from "../../../shared/report/report-tidy.ts"
 import { a2uiReportView } from "../../../shared/session/a2ui-report-view.ts"
 import type {
   MainViewDraft,
@@ -114,7 +115,7 @@ function draftRegions(
         lead: isBlankText(conclusion)
           ? { kind: "none" }
           : { kind: task.kind === "task" ? "conclusion" : "conclusion-lead", text: conclusion },
-        keyFigures: root.keyFigures ?? [],
+        keyFigures: tidyKeyFigures(root.keyFigures ?? [], root.checks ?? []),
         checks: { kind: "none" },
         status: NO_SURFACE_STATUS,
         finalStatus: NO_SURFACE_STATUS,

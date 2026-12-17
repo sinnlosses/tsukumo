@@ -231,7 +231,7 @@ export const statItemsSchema = z
   .min(3)
   .max(4)
 
-/** `report` の `keyFigures`（結論の直下に並べる、結論に効く数）。項目の形は `stats` の `items` と同じ。 */
+/** `report` の `keyFigures`（結論の直下に並べる、結論の判断に効く数）。項目の形は `stats` の `items` と同じ。 */
 export const keyFiguresSchema = statItemsSchema
 
 export type KeyFigures = DeepReadonly<z.infer<typeof keyFiguresSchema>>

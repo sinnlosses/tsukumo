@@ -9,6 +9,7 @@ import {
   staticReportComponents,
   writtenReportView,
 } from "../report/report-static-component-list.ts"
+import { tidyKeyFigures } from "../report/report-tidy.ts"
 import { NO_REPORT_VERIFICATION } from "../report/report-verification.ts"
 import { isBlankText } from "../utils/blank-text.ts"
 import { a2uiReportView } from "./a2ui-report-view.ts"
@@ -264,7 +265,7 @@ function reportRegionsOf(
         lead: isBlankText(report.conclusion)
           ? { kind: "none" }
           : { kind: leadKind, text: report.conclusion },
-        keyFigures: report.keyFigures,
+        keyFigures: tidyKeyFigures(report.keyFigures, report.checks),
         checks,
         status: {
           phaseTimes: { kind: "none" },
