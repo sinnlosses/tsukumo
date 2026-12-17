@@ -191,6 +191,28 @@ describe("Markdown（image の塊の画像）", () => {
       expect(names).not.toContain("並べて見る")
     })
 
+    it("止まれる要素は見た目の順に、見せ方の道具、画像の拡大の順で並ぶ", () => {
+      const { container } = renderPair()
+      const order = [...swapRoot(container).querySelectorAll("button")]
+
+      expect(order[0]?.closest('[role="group"][aria-label="見せ方"]')).not.toBeNull()
+      const zoomIndex = order.findIndex((candidate) => candidate === zoomButton(container))
+      expect(zoomIndex).toBeGreaterThan(0)
+    })
+
+    it("切り替えでも止まれる要素は、見せ方の道具、大きな1枚、見本の順で並ぶ", () => {
+      const { container } = renderPair()
+      fireEvent.click(button(container, "切り替え"))
+      const order = [...swapRoot(container).querySelectorAll("button")]
+
+      const zoomIndex = order.findIndex((candidate) => candidate === zoomButton(container))
+      const beforeIndex = order.findIndex((candidate) => candidate === button(container, "前"))
+      const afterIndex = order.findIndex((candidate) => candidate === button(container, "後"))
+      expect(zoomIndex).toBeGreaterThan(0)
+      expect(beforeIndex).toBeGreaterThan(zoomIndex)
+      expect(afterIndex).toBeGreaterThan(zoomIndex)
+    })
+
     it("切り替えを選ぶと見本が前・後の2つ出て、見本を押すと見える側が即時に替わり aria-pressed が追従する", () => {
       const { container } = renderPair()
       const root = swapRoot(container)
@@ -262,7 +284,9 @@ describe("Markdown（image の塊の画像）", () => {
       const { container } = renderPair()
       expect(container.querySelectorAll("button").length).toBeGreaterThan(0)
 
-      fireEvent.error(typedElement(container.querySelector("img"), HTMLImageElement, "画像"))
+      fireEvent.error(
+        typedElement(zoomButton(container).querySelector("img"), HTMLImageElement, "画像"),
+      )
 
       expect(container.querySelector(MISSING_SELECTOR)).not.toBeNull()
       expect(container.querySelector('[role="group"][aria-label="見せ方"]')).toBeNull()

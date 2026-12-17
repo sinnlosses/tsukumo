@@ -68,7 +68,7 @@ export function ExpandableHead(props: ExpandableHeadProps): ReactElement {
           onClose={close}
           className={styles["report-board"]}
         >
-          <div className={styles["report-board-body"]}>
+          <div className={styles["report-board-body"]} tabIndex={-1} data-autofocus>
             <div className={styles["report-board-column"]} ref={columnRef}>
               {props.head}
               <Report

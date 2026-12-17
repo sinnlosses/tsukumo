@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createElement } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -95,6 +95,23 @@ describe("Turn（最終レポートの「広げる」）", () => {
     fireEvent.click(screen.getByRole("button", { name: "広げる" }))
 
     expect(screen.getAllByRole("button", { name: "HTML で保存", hidden: true })).toHaveLength(2)
+  })
+
+  it("板を開いた直後のフォーカスは本文の頭にあり、Enter を押しても書き出しは走らない", async () => {
+    const sent: string[] = []
+    putSession(INITIAL_SESSION_STATE, (command) => {
+      sent.push(command.procedure)
+      return undefined
+    })
+    render(<Turn turn={turn([step({ id: 0, body, mark: "final" })])} newest freshReport={false} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "広げる" }))
+
+    const boardBody = document.querySelector("[data-autofocus]")
+    expect(boardBody?.querySelector("[data-report-stub]")).not.toBeNull()
+    await waitFor(() => expect(document.activeElement).toBe(boardBody))
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Enter" })
+    expect(sent).toEqual([])
   })
 
   it.each(["HTML で保存", "広げる"])("中間レポートには「%s」が出ない", (name) => {

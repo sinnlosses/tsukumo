@@ -257,7 +257,6 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
         style={{ "--overlay-position": `${String(position)}%` }}
         onKeyDown={toggleShown}
       >
-        <FigureCaptionScope caption={caption}>{props.children}</FigureCaptionScope>
         <div className={styles["report-compare-swap-tools"]} {...reportExportMark.drop}>
           {props.lead}
           {!missing && !pairOnly && (
@@ -283,6 +282,7 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
             </div>
           )}
         </div>
+        <FigureCaptionScope caption={caption}>{props.children}</FigureCaptionScope>
         {view === "overlay" && (
           <div className={styles["report-compare-swap-slider"]} {...reportExportMark.drop}>
             <Slider

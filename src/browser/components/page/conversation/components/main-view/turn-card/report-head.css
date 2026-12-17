@@ -164,6 +164,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   overflow-wrap: anywhere;
+  outline: none;
 }
 
 .report-outcome {
