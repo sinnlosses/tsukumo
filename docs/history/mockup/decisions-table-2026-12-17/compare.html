@@ -47,6 +47,18 @@
   .a ul.rej li { display: grid; grid-template-columns: 3.2em 1fr; gap: 8px; }
   .a ul.rej .id { color: var(--ink-3); text-decoration: line-through; text-decoration-color: #5b5766; }
 
+  /* A の狭い器（390px の紙。器が 560px 未満） */
+  .paper.narrow { width: 390px; padding: 20px 16px 14px; }
+  .an table, .an tbody { display: block; }
+  .an thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .an tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "topic by" "pick pick" "why why"; column-gap: 12px; row-gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .an tbody tr:last-child { border-bottom: 0; }
+  .an td { display: block; padding: 0; border: 0; }
+  .an td.topic { grid-area: topic; white-space: normal; word-break: auto-phrase; }
+  .an td.pick { grid-area: pick; white-space: normal; word-break: auto-phrase; }
+  .an td.rw { grid-area: why; }
+  .an td.by { grid-area: by; justify-self: end; }
+
   /* B 案の並び */
   .b .row { display: grid; grid-template-columns: 9em 1fr; gap: 0 20px; padding: 14px 0; border-top: 1px solid var(--rule); }
   .b .row:first-child { border-top: 0; }
@@ -72,7 +84,7 @@
 <body>
 <main>
   <h1>決定の一覧（Decisions）の見せ方の案</h1>
-  <p class="lead">題材は GH-3188 のレポートの4論点（同じ材料）。幅 920px の紙で描いた。共通の直し: 番号を「図」から「表」へ、論点は折り返さない、決定者の印は短く、利用者の決定には「理由の記録なし」を出さない。</p>
+  <p class="lead">題材は GH-3188 のレポートの4論点（同じ材料）。幅 920px の紙で描いた（案A の狭い器だけ 390px の紙）。共通の直し: 番号を「図」から「表」へ、論点は折り返さない、決定者の印は短く、利用者の決定には「理由の記録なし」を出さない。</p>
 
   <section class="option" id="now">
     <h2>今の形</h2>
@@ -98,6 +110,23 @@
           <tr><td class="topic">シートへの近道</td><td class="pick"><span class="id">2a</span> <span class="what">行の Tab で詳細へ</span></td><td><div class="why">左の札の近道と同じ形で、覚える操作が増えない</div><ul class="rej"><li><span class="id">2b</span><span>F6 で巡る — 新しいキーが要り、Orca の横取りが未確認</span></li><li><span class="id">2c</span><span>DOM で行の直後へ — 重なりとの対応が崩れる</span></li></ul></td><td><span class="badge">委任</span></td></tr>
           <tr><td class="topic">「＋ 新規」</td><td class="pick"><span class="id">3c</span> <span class="what">直後に「前へ戻る」</span></td><td><div class="why">確認なしの決まりを変えずに1手で戻れる</div><ul class="rej"><li><span class="id">3b</span><span>Tab の順から外す — キーでは ⌘K に頼るしかない</span></li></ul></td><td><span class="badge">委任</span></td></tr>
           <tr><td class="topic">根の印</td><td class="pick"><span class="id">4c</span> <span class="what">上端に 3px の帯</span></td><td><div class="why">どの中身でも同じ1か所に出て、全体の輪にならない</div><ul class="rej"><li><span class="id">4b</span><span>最初の見出しへ移して輪 — 見出しの無い中身で成り立たない</span></li></ul></td><td><span class="badge">委任</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="option" id="a-narrow">
+    <h2>案A の狭い器（390px の紙。器が 560px 未満）</h2>
+    <p class="note">横にスクロールさせず、論点ごとに積む。1行目に論点（左）と決定の印（右）、2行目に採った案、続けて理由と退けた案。列の見出しの行は目に見えなくし、支援技術には4列の表として残す。退けた案は見出しが見えないので、記号の打ち消し線で見分ける。</p>
+    <div class="paper a an narrow">
+      <div class="cap top"><b>表1</b>Tab の止まり場所の4つの論点</div>
+      <table>
+        <thead><tr><th>論点</th><th>採った案</th><th>理由・退けた案</th><th>決定</th></tr></thead>
+        <tbody>
+          <tr><td class="topic">寄せる範囲</td><td class="pick"><span class="id">1b</span> <span class="what">右の列と見せ方だけ</span></td><td class="rw"><div class="why">見本で選んだ（1周 54→43 回。最初は開いている行、無ければ先頭）</div><ul class="rej" aria-label="退けた案"><li><span class="id">1a</span><span>今のまま — 件数に比例して増える</span></li><li><span class="id">1c</span><span>左の列と流れの行も — main-view.md の決まりを改めることになる</span></li></ul></td><td class="by"><span class="badge user">利用者</span></td></tr>
+          <tr><td class="topic">シートへの近道</td><td class="pick"><span class="id">2a</span> <span class="what">行の Tab で詳細へ</span></td><td class="rw"><div class="why">左の札の近道と同じ形で、覚える操作が増えない</div><ul class="rej" aria-label="退けた案"><li><span class="id">2b</span><span>F6 で巡る — 新しいキーが要り、Orca の横取りが未確認</span></li><li><span class="id">2c</span><span>DOM で行の直後へ — 重なりとの対応が崩れる</span></li></ul></td><td class="by"><span class="badge">委任</span></td></tr>
+          <tr><td class="topic">「＋ 新規」</td><td class="pick"><span class="id">3c</span> <span class="what">直後に「前へ戻る」</span></td><td class="rw"><div class="why">確認なしの決まりを変えずに1手で戻れる</div><ul class="rej" aria-label="退けた案"><li><span class="id">3b</span><span>Tab の順から外す — キーでは ⌘K に頼るしかない</span></li></ul></td><td class="by"><span class="badge">委任</span></td></tr>
+          <tr><td class="topic">根の印</td><td class="pick"><span class="id">4c</span> <span class="what">上端に 3px の帯</span></td><td class="rw"><div class="why">どの中身でも同じ1か所に出て、全体の輪にならない</div><ul class="rej" aria-label="退けた案"><li><span class="id">4b</span><span>最初の見出しへ移して輪 — 見出しの無い中身で成り立たない</span></li></ul></td><td class="by"><span class="badge">委任</span></td></tr>
         </tbody>
       </table>
     </div>

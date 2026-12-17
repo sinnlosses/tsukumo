@@ -126,9 +126,10 @@
   案ごとに読み合わせが要るため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の条件は `section-and-block.md` の `OptionCompare` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-option-compare`（主役の欄・画像つきの 3 案・推奨）と `a2ui-option-compare-decided`（セクション・画像なしの 4 案・採否）で撮る
-- `Decisions`: 論点ごとの決定・理由・不採用の案・決定者を 1 件 1 行に積む。論点が複数あると `Options` が論点の数だけ要り、決定者の欄も無いため部品に上げた
+- `Decisions`: 論点ごとの採った案・理由・退けた案・決定者を、1 論点 1 行の 4 列の表に並べる。論点が複数あると `Options` が論点の数だけ要り、決定者の欄も無いため部品に上げた
   （梯子の 4。ADR 0112 論点 6）。
   理由 `reason` を省ける欄にしたのは、見比べで書き手が材料に無い採用の理由を不採用の案の理由から作ったため（梯子の 3。ADR 0133）。
+  採った案を案の記号と短い名前の対（`adopted`）にし、退けた案にも記号を足したのは、決定の文に記号・名前・詳細が詰まって表の列で読めなかったため（梯子の 3。ADR 0143）。
   欄と必須の材料は `section-and-block.md` の `Decisions` の項、描く側が決めることは `block-field.md` の `decisions` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-decisions`（主役の欄・5 つの論点・決定者の 3 値・理由を省いた 1 件）と `a2ui-decisions-writer`（セクション・書き手だけの 3 行・不採用の案の無い理由の省略 2 件）で撮る
