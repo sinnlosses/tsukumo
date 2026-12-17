@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession } from "../../../session-store.ts"
 import { dialog, openSettingsFace } from "./workflow-face.tsx"
@@ -14,7 +13,6 @@ import { dialog, openSettingsFace } from "./workflow-face.tsx"
 let themeStyleElement: HTMLStyleElement | undefined
 
 beforeEach(() => {
-  stubPhoneWidth(true)
   // 見た目の面が `:root` の色を読むので、読む先を疑似的に用意する。
   themeStyleElement = document.createElement("style")
   themeStyleElement.textContent = ":root { --ground: #191720; --surface: #221f2b; --ink: #e8e3ea; }"

@@ -19,7 +19,6 @@ import {
 import { typedElement } from "../../../../typed-element.ts"
 import { goToHash } from "../../../location-hash.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession, sentTo, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 
@@ -48,7 +47,6 @@ function refreshes(sent: readonly SentCommand[]): readonly SentCommand[] {
 }
 
 beforeEach(() => {
-  stubPhoneWidth(true)
   for (const token of COLOR_TOKENS) {
     document.documentElement.style.removeProperty(token)
   }

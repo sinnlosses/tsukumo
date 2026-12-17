@@ -21,7 +21,7 @@ export function ScreenNavSettingsFaceFrame(props: {
 }): ReactElement {
   return (
     <>
-      <div className={styles["face-scroll"]}>
+      <div data-face-scroll="" className={styles["face-scroll"]}>
         <Text element="h2" size="heading" tone="ink" weight="bold" className={styles["face-title"]}>
           {props.title}
         </Text>

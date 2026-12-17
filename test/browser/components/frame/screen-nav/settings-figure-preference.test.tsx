@@ -1,21 +1,16 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import { useNavDrawer } from "../../../../../src/browser/stores/nav-drawer.ts"
 import type { FigurePreference } from "../../../../../src/shared/session/session-default.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession, sentTo, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「新しいセッション」の面の、図の既定（`figurePreference`）の行。
-
-beforeEach(() => {
-  stubPhoneWidth(true)
-})
 
 afterEach(() => {
   cleanup()

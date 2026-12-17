@@ -9,7 +9,6 @@ import {
 } from "../../../../../src/shared/session/session-state.ts"
 import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 import { dialog, openSettingsFace, showSettingsFace } from "./workflow-face.tsx"
@@ -21,7 +20,6 @@ const COLOR_TOKENS = ["--ground", "--surface", "--ink"] as const
 let themeStyleElement: HTMLStyleElement | undefined
 
 beforeEach(() => {
-  stubPhoneWidth(true)
   themeStyleElement = document.createElement("style")
   themeStyleElement.textContent =
     ":root { --ground: #191720; --surface: #221f2b; --ink: #e8e3ea; --ink-bright: #f7f6f8; --accent: #f2b0a0; }"

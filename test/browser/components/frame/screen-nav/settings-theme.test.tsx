@@ -5,7 +5,6 @@ import { ScreenNav } from "../../../../../src/browser/components/frame/screen-na
 import { useNavDrawer } from "../../../../../src/browser/stores/nav-drawer.ts"
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
@@ -17,7 +16,6 @@ const COLOR_TOKENS = ["--ground", "--surface", "--ink"] as const
 let themeStyleElement: HTMLStyleElement | undefined
 
 beforeEach(() => {
-  stubPhoneWidth(true)
   // `:root` の既定（readCurrentColor が jsdom の :root のスタイルを読むので、読む先を疑似的に用意する）。
   themeStyleElement = document.createElement("style")
   themeStyleElement.textContent =

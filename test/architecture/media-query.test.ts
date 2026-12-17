@@ -68,6 +68,10 @@ const LOCAL_CONDITIONS = {
     "browser/components/page/conversation/components/conversation-layout/breakpoint/narrow-short.css":
       "狭い画面で背が低いとき、答え待ちのカードがあるあいだ立ち絵の段を畳む（narrow-screen.md「背が低いときの配分」）",
   },
+  "(min-width: 561px)": {
+    "browser/components/frame/screen-nav/components/settings-nav-chip.module.css":
+      "狭い幅の設定の札の帯で、札が左・探す欄が右の1行に並べられる幅。これより狭いと探す欄が上・札が下の2段にする",
+  },
   "(max-width: 760px) and (max-height: 760px)": {
     "browser/components/page/conversation/components/main-view/welcome/welcome.css":
       "高さの低いスマホの迎える場面で、案内の文を畳み開始ボタンを題の右に置く",

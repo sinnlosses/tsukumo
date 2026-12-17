@@ -3,7 +3,7 @@
 
 import clsx from "clsx"
 import { Settings, X } from "lucide-react"
-import { Fragment, useRef, useState, type ReactElement } from "react"
+import { useRef, useState, type ReactElement } from "react"
 
 import {
   SETTING_ENTRIES,
@@ -11,16 +11,16 @@ import {
   SETTING_GROUP_HEADING,
   type SettingEntry,
 } from "../../../../domain/setting-entry.ts"
-import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
 import { focusPressedOpener } from "../../../../utils/focus-return.ts"
 import { Button } from "../../../ui/button/button.tsx"
 import { Dialog } from "../../../ui/dialog/dialog.tsx"
-import { TextField } from "../../../ui/text-field/text-field.tsx"
 import { Text } from "../../../ui/text/text.tsx"
 import { SETTINGS_GEAR_DOM_ID } from "../domain/settings-gear-dom-id.ts"
+import { navMarkOf } from "../domain/settings-nav-mark.ts"
 import { useCloseOnScreenChange } from "../hooks/use-close-on-screen-change.ts"
 import type { ScreenNavSettingsGearView } from "../hooks/use-screen-nav.ts"
+import { useSettingsNavLayout } from "../hooks/use-settings-nav-layout.ts"
 import { useSettings } from "../hooks/use-settings.ts"
 import { useStateFilePath } from "../hooks/use-state-file-path.ts"
 import { useWorkflowRepositoryName } from "../hooks/use-workflow-repository-name.ts"
@@ -28,15 +28,17 @@ import { useWorkflowDraft, type WorkflowPendingSave } from "../hooks/workflow-dr
 import shellStyles from "../screen-nav.module.css"
 import styles from "./screen-nav-settings-dialog.module.css"
 import { ScreenNavSettingsFaceFrame } from "./screen-nav-settings-face-frame.tsx"
-import { FACES, FACE_GROUPS, STATE_FILE, type Face } from "./screen-nav-settings-face.tsx"
+import { FACES, STATE_FILE, type Face } from "./screen-nav-settings-face.tsx"
 import gearStyles from "./screen-nav-settings.module.css"
 import type { ScreenNavSettingsProps } from "./screen-nav-settings.tsx"
+import { SettingsFaceList } from "./settings-face-list.tsx"
+import { SettingsHeadSearch } from "./settings-head-search.tsx"
+import chipStyles from "./settings-nav-chip.module.css"
+import { SettingsNavChip } from "./settings-nav-chip.tsx"
+import { SettingsSearchField } from "./settings-search-field.tsx"
 
 /** 読み上げに渡す名前（歯車は絵だけなので、名前は `aria-label` と `title` で渡す）。 */
 const SETTINGS_LABEL = "設定"
-
-/** 保存するまで書かない面。未保存の印はこの面のナビにだけ出す。 */
-const WORKFLOW_FACE_KEY = "workflow"
 
 /** 帯の右端の歯車とダイアログ。狭い画面でも頭の1段目の右端に同じ歯車が出て、同じダイアログを開く。 */
 export function ScreenNavSettingsGear(props: {
@@ -184,27 +186,12 @@ function ScreenNavSettingsDialogBody(props: { readonly guard: DraftGuard }): Rea
   const selected: Face = FACES.find((face) => face.key === selectedKey) ?? FACES[0]
   const openSettings = useSettingsRequest((state) => state.openSettings)
   const repositoryName = useWorkflowRepositoryName()
+  const marks = new Map(
+    FACES.map((face) => [face.key, navMarkOf(face, guard.draftCount, settings.pageReset)]),
+  )
   const [query, setQuery] = useState("")
   const word = query.trim()
-  const searching = word !== ""
-  const mainRef = useRef<HTMLDivElement>(null)
-  const faceRef = useRef<HTMLElement>(null)
-  const shownFaceKeyRef = useRef(selected.key)
-
-  // 背の低い窓ではナビと面が1つの窓で転がり、ページを替えても面が窓の外に残る。窓の中に面が収まっていれば何も動かない。
-  useExternalSync(() => {
-    if (shownFaceKeyRef.current !== selected.key) {
-      shownFaceKeyRef.current = selected.key
-      faceRef.current?.scrollIntoView({ block: "nearest" })
-    }
-  }, [selected.key])
-
-  // 背の低い窓では探す欄が窓と一緒に転がって頭の下に隠れることがあるので、探し始めたら窓を先頭へ戻す。
-  useExternalSync(() => {
-    if (searching) {
-      mainRef.current?.scrollTo({ top: 0 })
-    }
-  }, [searching])
+  const layout = useSettingsNavLayout()
 
   return (
     <>
@@ -219,6 +206,7 @@ function ScreenNavSettingsDialogBody(props: { readonly guard: DraftGuard }): Rea
         >
           設定
         </Text>
+        {layout === "chip-low" && <SettingsHeadSearch value={query} onChange={setQuery} />}
         <button
           type="button"
           className={styles["close"]}
@@ -228,96 +216,43 @@ function ScreenNavSettingsDialogBody(props: { readonly guard: DraftGuard }): Rea
           <X size={18} strokeWidth={1.8} />
         </button>
       </header>
-      <div ref={mainRef} className={styles["main"]}>
-        <nav className={styles["nav"]} aria-label="設定の項目" data-searching={searching}>
-          <div>
-            <TextField
-              element="input"
-              id="settings-search"
-              className={styles["search-input"]}
-              value={query}
-              label="設定を探す"
-              placeholder="設定を探す"
-              onChange={setQuery}
-              onInputKeyDown={(event) => {
-                // preventDefault した押下には Astryx のダイアログの層が退き、閉じない。
-                if (event.key === "Escape" && word !== "" && !event.nativeEvent.isComposing) {
-                  event.preventDefault()
-                  setQuery("")
-                }
-              }}
+      <div className={styles["main"]}>
+        {layout === "side" ? (
+          <nav className={styles["nav"]} aria-label="設定の項目">
+            <div>
+              <SettingsSearchField value={query} onChange={setQuery} />
+            </div>
+            <SettingsFaceList
+              selectedKey={selected.key}
+              marks={marks}
+              repositoryName={repositoryName}
+              onPickFace={guard.requestFace}
+              onReplayFirstNotes={settings.onReplayFirstNotes}
+            />
+          </nav>
+        ) : (
+          <div className={chipStyles["band"]}>
+            {layout === "chip" && (
+              <div className={chipStyles["band-search"]}>
+                <SettingsSearchField value={query} onChange={setQuery} />
+              </div>
+            )}
+            <SettingsNavChip
+              selected={selected}
+              marks={marks}
+              repositoryName={repositoryName}
+              showGroup={layout === "chip"}
+              onPickFace={guard.requestFace}
+              onReplayFirstNotes={settings.onReplayFirstNotes}
             />
           </div>
-          {FACE_GROUPS.map((faceGroup) => {
-            const aside = faceGroup.group === "repository" ? repositoryName : faceGroup.aside
-            return (
-              <Fragment key={faceGroup.group}>
-                <Text
-                  element="p"
-                  size="label"
-                  tone="ink-quiet"
-                  weight="inherit"
-                  className={styles["nav-group"]}
-                >
-                  <span>{faceGroup.label}</span>
-                  {aside !== "" && <span>{aside}</span>}
-                </Text>
-                {FACES.filter((face) => face.group === faceGroup.group).map((face) => {
-                  const Icon = face.icon
-                  const isSelected = face.key === selected.key
-                  const changedCount =
-                    face.foot === "reset" ? settings.pageReset[face.key].count : 0
-                  return (
-                    <button
-                      type="button"
-                      key={face.key}
-                      title={
-                        face.key === WORKFLOW_FACE_KEY && guard.draftCount > 0
-                          ? "未保存の変更がある"
-                          : changedCount > 0
-                            ? `既定と違う項目が ${String(changedCount)} 件ある`
-                            : undefined
-                      }
-                      className={clsx(
-                        styles["nav-item"],
-                        isSelected && styles["nav-item-selected"],
-                      )}
-                      aria-current={isSelected ? "page" : undefined}
-                      onClick={() => {
-                        guard.requestFace(face.key)
-                      }}
-                    >
-                      <Icon size={16} strokeWidth={1.8} />
-                      {face.label}
-                      {face.key === WORKFLOW_FACE_KEY && guard.draftCount > 0 && (
-                        <span className={styles["nav-dirty"]} aria-hidden="true" />
-                      )}
-                      {changedCount > 0 && (
-                        <span className={styles["nav-count"]} aria-hidden="true">
-                          {changedCount}
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </Fragment>
-            )
-          })}
-          <span className={styles["nav-spacer"]} />
-          <button
-            type="button"
-            className={clsx(styles["nav-item"], styles["nav-foot"])}
-            onClick={settings.onReplayFirstNotes}
-          >
-            初回の説明をもう一度出す
-          </button>
-        </nav>
+        )}
         {word === "" ? (
-          <section ref={faceRef} className={styles["face"]} aria-label={selected.label}>
+          <section key={selected.key} className={styles["face"]} aria-label={selected.label}>
             <SelectedFace face={selected} settings={settings} />
           </section>
         ) : (
-          <section className={styles["face"]} aria-label="探した結果">
+          <section key="search" className={styles["face"]} aria-label="探した結果">
             <SearchResults
               word={word}
               onPick={(target) => {

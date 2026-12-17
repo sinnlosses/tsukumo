@@ -11,10 +11,10 @@ import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の「演出」の面の「動き」。OS の設定とは別に、tsukumo だけ動きを減らせる。
 
-/** OS は動きを減らさない（`prefers-reduced-motion` だけ偽）。 */
+/** OS は動きを減らさない（`prefers-reduced-motion` だけ偽）。ナビを左の列で描くため、幅の問いも偽にする。 */
 function stubOsNotReducing(): void {
   vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
-    matches: !query.includes("prefers-reduced-motion"),
+    matches: !query.includes("prefers-reduced-motion") && !query.includes("max-width"),
     media: query,
     onchange: null,
     addListener: () => {},

@@ -16,7 +16,8 @@
   }
 }
 /* `--face-sticky-top` は面の中で上端に留める見出しの `top`。器の上の余白を打ち消し、見出しを器の上端に付ける。
-   前へ送ったフォーカスが留まった見出しの下に隠れないよう、見出しの高さ（注が折り返した2行まで）ぶんを `scroll-padding` で空ける。 */
+   前へ送ったフォーカスが留まった見出しの下に隠れないよう、見出しの高さ（`--face-heading-height`。群の見出しが測って書く）ぶんを `scroll-padding` で空ける。
+   見出しが無い面は 3 行ぶん空ける。 */
 .face-scroll {
   --face-inset-block: var(--space-2xl);
   --face-inset-inline: var(--space-3xl);
@@ -26,7 +27,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--face-inset-block) var(--face-inset-inline);
-  scroll-padding-block-start: 3lh;
+  scroll-padding-block-start: calc(var(--face-heading-height, 3lh) + var(--stack-group));
   mask-image: linear-gradient(to bottom, black calc(100% - var(--face-fade)), transparent);
   animation: face-fade-out linear both;
   animation-timeline: scroll(self);
@@ -42,8 +43,8 @@
     padding: var(--inset-card);
   }
 }
-/* 背の低い窓ではダイアログの `.main` が面ごと転がるので、面の中では転がさず、下の帯は面の末尾に流す。
-   転がる `.main` は上の余白を持たないので、群の見出しはその上端にそのまま留める。 */
+/* 背の低い窓ではダイアログの面の区画（`.face`）が転がるので、面の中では転がさず、下の帯は面の末尾に流す。
+   転がる区画は上の余白を持たないので、群の見出しはその上端にそのまま留める。 */
 @media (max-width: 760px) and (height < 386px) {
   .face-scroll {
     --face-sticky-top: 0px;

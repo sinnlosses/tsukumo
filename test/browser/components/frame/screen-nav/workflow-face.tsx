@@ -76,8 +76,21 @@ export function openSettingsFace(face?: string): HTMLElement {
   return dialog()
 }
 
+/** 狭い幅では札を押して一覧を開いてから、ページを選ぶ。 */
 export function showSettingsFace(face: string): void {
-  fireEvent.click(within(dialog()).getByRole("button", { name: face }))
+  if (screen.queryByRole("navigation", { name: "設定の項目" }) === null) {
+    fireEvent.click(navChip())
+  }
+  fireEvent.click(
+    within(screen.getByRole("navigation", { name: "設定の項目" })).getByRole("button", {
+      name: face,
+    }),
+  )
+}
+
+/** 狭い幅の札（一覧を開くボタン）。 */
+export function navChip(): HTMLElement {
+  return typedElement(dialog().querySelector("button[aria-haspopup]"), HTMLElement, "設定の札")
 }
 
 export function stepsView(current: readonly string[], candidates = 3): WorkflowSettingView {

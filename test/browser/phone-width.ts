@@ -1,22 +1,30 @@
 import { vi } from "vitest"
 
-/** ビューポートが狭い画面（760px 以下）に当たるか、という `matchMedia` の答えを差し替える。戻すのは `vi.restoreAllMocks()`。 */
-export function stubPhoneWidth(matches: boolean): void {
-  stubMediaQuery(matches)
+import { PHONE_SHORT_QUERY } from "../../src/browser/hooks/use-phone-width.ts"
+
+/**
+ * ビューポートが狭い画面（760px 以下）に当たるか、という `matchMedia` の答えを差し替える。
+ * 背の低い窓（`PHONE_SHORT_QUERY`）は `short` を渡したときだけ当たる。戻すのは `vi.restoreAllMocks()`。
+ */
+export function stubPhoneWidth(matches: boolean, short = false): void {
+  stubMediaQuery(matches, { [PHONE_SHORT_QUERY]: matches && short })
 }
 
 /**
  * `matchMedia` の答えを差し替え、あとから `change` で答えを替えて `change` を発火できるようにする。
- * 答えはどのクエリにも同じものを返す。戻すのは `vi.restoreAllMocks()`。
+ * 答えは `fixed` に書いたクエリのほかは同じものを返す。戻すのは `vi.restoreAllMocks()`。
  */
-export function stubMediaQuery(initial: boolean): {
+export function stubMediaQuery(
+  initial: boolean,
+  fixed: Readonly<Record<string, boolean>> = {},
+): {
   readonly change: (next: boolean) => void
   readonly listening: () => number
 } {
   const lists: FakeMediaQueryList[] = []
   let matches = initial
   vi.spyOn(window, "matchMedia").mockImplementation((query) => {
-    const list = new FakeMediaQueryList(query, () => matches)
+    const list = new FakeMediaQueryList(query, () => fixed[query] ?? matches)
     lists.push(list)
     return list
   })

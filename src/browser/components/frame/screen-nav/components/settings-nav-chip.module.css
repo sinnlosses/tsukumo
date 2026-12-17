@@ -1,0 +1,98 @@
+/* 狭い幅の設定の札と、札に結んだページの一覧。 */
+
+.chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--inline-control);
+  min-width: 0;
+  height: 36px;
+  padding: 0 var(--gutter-region);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--font-label);
+  text-align: left;
+  cursor: pointer;
+}
+.chip[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+.chip svg {
+  flex: none;
+  color: var(--accent);
+}
+.chip-group {
+  flex: none;
+  color: var(--ink-quiet);
+}
+.chip-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip-others {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--inline-tight);
+  padding: var(--inline-tight) var(--inline-control);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink-quiet);
+}
+.chip-spacer {
+  flex: 1;
+}
+.chip-caret {
+  color: var(--ink-quiet);
+}
+.list {
+  box-sizing: border-box;
+  max-height: min(60dvh, 420px);
+  padding: var(--inline-control);
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.list-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-tight);
+}
+/* 狭い幅の札と探す欄を並べる帯。幅があれば札が左・探す欄が右の1行、無ければ探す欄が上・札が下の2段。 */
+.band {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--stack-block);
+  padding: var(--gutter-region);
+  border-bottom: 1px solid var(--rule-quiet);
+}
+.band-search {
+  width: 100%;
+}
+/* 背の低い窓では面の窓を残すため、帯の上下の余白を詰める。 */
+@media (max-width: 760px) and (height < 386px) {
+  .band {
+    padding-block: var(--inline-control);
+  }
+}
+@media (min-width: 561px) {
+  .band {
+    flex-direction: row;
+    align-items: center;
+  }
+  .band-search {
+    flex: 1;
+  }
+  .chip {
+    order: -1;
+    max-width: 60%;
+  }
+}

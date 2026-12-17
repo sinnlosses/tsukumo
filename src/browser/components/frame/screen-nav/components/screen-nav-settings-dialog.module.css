@@ -197,6 +197,39 @@
   border-radius: var(--radius-pill);
   background: var(--state-warn);
 }
+/* 札の中では、点と丸い数を行の右端に絶対配置せず文字の並びに置く。 */
+.mark-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-tight);
+}
+.mark-inline .nav-count,
+.mark-inline .nav-dirty {
+  position: static;
+  translate: none;
+}
+/* 背の低い窓で頭に寄せる、探す欄の虫眼鏡。 */
+.head-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-quiet);
+  cursor: pointer;
+}
+.head-title:not(:has(+ .head-field)) {
+  flex: 1;
+}
+.head-field {
+  flex: 1;
+  min-width: 0;
+}
 /* 未保存の確認。設定の箱の全面を覆い、箱を真ん中に置く。 */
 .confirm {
   position: absolute;
@@ -239,7 +272,7 @@
   border-radius: var(--radius-md);
 }
 
-/* 狭い画面では左右に並べる幅が無いので、ナビを上に縦に積み、面に全幅を渡す。ナビは高さの上限の中で自分で転がる。 */
+/* 狭い画面では左右に並べる幅が無いので、頭の下に札の帯を置き、面に全幅を渡す。 */
 @media (max-width: 760px) {
   .dialog[open] {
     height: min(720px, 92dvh);
@@ -247,43 +280,18 @@
   .main {
     flex-direction: column;
   }
-  .nav {
-    width: auto;
-    max-height: 38%;
-    padding: var(--gutter-region);
-    overflow-y: auto;
-    border-right: none;
-    border-bottom: 1px solid var(--rule-quiet);
-  }
-  .nav > * {
-    flex: none;
-  }
-  .nav-spacer {
-    display: none;
-  }
   .face {
     min-height: 0;
   }
 }
-/* 背の低い窓（境目は narrow-screen.md の「背が低いときの配分」）では、入れ子の窓がどちらも読めない高さになるので、
-   ナビと面を中身なりの高さで積んだまま、頭の下の1つの窓（`.main`）だけを転がす。
-   ナビが窓より高くなるので、探す語があるあいだはナビの項目を隠して、結果を探す欄のすぐ下に出す。 */
+/* 背の低い窓（境目は narrow-screen.md の「背が低いときの配分」）では、札の帯を窓の外に留め、面の区画だけを1つの窓にして転がす。
+   面の中の器と結果の一覧は転がさず、区画の中に流す。 */
 @media (max-width: 760px) and (height < 386px) {
-  .main {
+  .face {
     overflow-y: auto;
   }
-  .nav {
-    max-height: none;
-    overflow-y: visible;
-  }
-  .nav[data-searching="true"] > :not(:first-child) {
-    display: none;
-  }
-  .face,
   .results {
     flex: none;
-  }
-  .results {
     overflow-y: visible;
   }
 }

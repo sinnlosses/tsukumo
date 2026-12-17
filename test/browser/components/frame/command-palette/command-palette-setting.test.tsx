@@ -7,7 +7,6 @@ import { useSettingsRequest } from "../../../../../src/browser/stores/settings-r
 import { INITIAL_SESSION_STATE } from "../../../../../src/shared/session/session-state.ts"
 import { typedElement } from "../../../../typed-element.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession } from "../../../session-store.ts"
 
@@ -16,7 +15,6 @@ import { putSession } from "../../../session-store.ts"
 const scrolled = vi.fn<(options: ScrollIntoViewOptions) => void>()
 
 beforeEach(() => {
-  stubPhoneWidth(true)
   HTMLElement.prototype.scrollIntoView = scrolled
   putSession({ ...INITIAL_SESSION_STATE })
   render(

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { ScreenNav } from "../../../../../src/browser/components/frame/screen-nav/screen-nav.tsx"
 import {
@@ -7,16 +7,11 @@ import {
   type SessionState,
 } from "../../../../../src/shared/session/session-state.ts"
 import { EMPTY_NAV_DRAWER_SLOTS } from "../../../nav-drawer-slot.tsx"
-import { stubPhoneWidth } from "../../../phone-width.ts"
 import { queryClientWrapper } from "../../../query-client.tsx"
 import { putSession, sentTo, type CommandSpy, type SentCommand } from "../../../session-store.ts"
 import { openSettingsFace } from "./workflow-face.tsx"
 
 // 設定の既定と違う行の印（左の線と ↺）と、ナビのページ名の件数。
-
-beforeEach(() => {
-  stubPhoneWidth(true)
-})
 
 afterEach(() => {
   cleanup()
