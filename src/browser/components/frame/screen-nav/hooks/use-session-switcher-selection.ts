@@ -11,6 +11,7 @@ import type { SessionId } from "../../../../../shared/session/session-id.ts"
 import type { SessionSwitcherRow } from "../../../../features/session-switcher/session-switcher-row.ts"
 import type { SessionDigestView } from "../../../../features/session-switcher/use-session-digest.ts"
 import { useSessionSelection } from "../../../../features/session-switcher/use-session-selection.ts"
+import { foldForSearch } from "../../../../utils/search-fold.ts"
 
 type SessionSwitcherSelection = {
   readonly query: string
@@ -66,10 +67,10 @@ export function useSessionSwitcherSelection(
 }
 
 function matches(row: SessionSwitcherRow, query: string): boolean {
-  const needle = query.trim().toLowerCase()
+  const needle = foldForSearch(query.trim())
   return (
     needle === "" ||
-    row.shortId.toLowerCase().includes(needle) ||
-    row.heading.toLowerCase().includes(needle)
+    foldForSearch(row.shortId).includes(needle) ||
+    foldForSearch(row.heading).includes(needle)
   )
 }

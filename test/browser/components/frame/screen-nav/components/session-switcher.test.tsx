@@ -273,6 +273,30 @@ describe("セッションのラベルと切り替え画面", () => {
     ).toEqual([expect.stringContaining("架空の昨日の作業")])
   })
 
+  it("探す欄は字の分解の違いと全角・半角の違いを畳んで当てる", () => {
+    renderNav({
+      sessions: [
+        session("fa000000-0000", "架空のいまの作業", 0),
+        session("7b000000-0000", "café の題", DAY_MS),
+      ],
+    })
+    openByTag()
+
+    fireEvent.change(searchBox(), { target: { value: "café" } })
+    expect(
+      within(sessionList())
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([expect.stringContaining("の題")])
+
+    fireEvent.change(searchBox(), { target: { value: "７ｂ" } })
+    expect(
+      within(sessionList())
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual([expect.stringContaining("の題")])
+  })
+
   it("「＋ 新しいセッション」で startNewSession を送る。ターン中は押せない", () => {
     const sent: SentCommand[] = []
     renderNav({}, (command) => sent.push(command))

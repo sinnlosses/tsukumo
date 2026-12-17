@@ -102,4 +102,22 @@ describe("autoMemoryOverviewOf", () => {
       "release.md",
     ])
   })
+
+  it("探す語は字の分解の違いを畳んで、名前・題・説明に当てる", () => {
+    const overview = autoMemoryOverviewOf(
+      ready([
+        entry("café.md", 0, { title: "架空" }),
+        entry("t.md", 0, { title: "café の窓" }),
+        entry("d.md", 0, { title: "架空", description: "café の手順" }),
+        entry("z.md", 0, { title: "架空" }),
+      ]),
+      "café",
+    )
+
+    expect(overview.kind === "search" && overview.matches.map((e) => e.fileName)).toEqual([
+      "café.md",
+      "t.md",
+      "d.md",
+    ])
+  })
 })

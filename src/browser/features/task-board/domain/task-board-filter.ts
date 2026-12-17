@@ -1,6 +1,7 @@
 // 一覧の絞り込み（札と検索）。
 
 import type { TaskSummaryItem } from "../../../../shared/repository/task-summary.ts"
+import { foldForSearch } from "../../../utils/search-fold.ts"
 import type { TaskBoardFilter, TaskStateView } from "./task-board-view.ts"
 
 export const FILTER_CHIPS = [
@@ -29,10 +30,3 @@ export function matchesQuery(task: TaskSummaryItem, query: string): boolean {
     (task.workRepo !== undefined && foldForSearch(task.workRepo).includes(needle))
   )
 }
-
-/** 探す語と欄の畳み方。NFKC・小文字にし、ハイフン・ダッシュ・マイナス・長音記号を - に寄せる（範囲の 〜 ～ は寄せない）。 */
-export function foldForSearch(text: string): string {
-  return text.normalize("NFKC").toLowerCase().replaceAll(DASH_LIKE, "-")
-}
-
-const DASH_LIKE = /[‐-―−ー]/gu

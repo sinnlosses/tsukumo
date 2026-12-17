@@ -1,8 +1,9 @@
 // サイドバーの探す欄。段ごとの絞り込み・題の当たり範囲・↑↓ の位置。
 
 import type { CodeSpanPart } from "../../../domain/code-span.ts"
+import { foldForSearch } from "../../../utils/search-fold.ts"
 import type { BoardEntry } from "./task-board-content.ts"
-import { foldForSearch, matchesQuery } from "./task-board-filter.ts"
+import { matchesQuery } from "./task-board-filter.ts"
 import { stageTasks, type TaskStageGroup } from "./task-stage.ts"
 
 export type MatchedPart = {

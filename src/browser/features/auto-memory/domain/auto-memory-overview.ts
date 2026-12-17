@@ -9,6 +9,7 @@ import {
   type AutoMemoryType,
 } from "../../../../shared/auto-memory/auto-memory.ts"
 import { zonedDateTime } from "../../../utils/clock.ts"
+import { foldForSearch } from "../../../utils/search-fold.ts"
 
 /** 写しがまだ届いていない。 */
 export type AutoMemoryPending = { readonly kind: "pending" }
@@ -91,11 +92,11 @@ export function autoMemoryUpdatedOn(entry: AutoMemoryEntry, timeZone: string): s
   return zonedDateTime(entry.updatedAtEpochMilliseconds, timeZone).toPlainDate().toString()
 }
 
-/** 題・説明・fileName の部分一致（大小を区別しない）。前後の空白を落として空なら、どれにも当たる。 */
+/** 題・説明・fileName の部分一致で、語と欄の両方を foldForSearch で畳んで比べる。前後の空白を落として空なら、どれにも当たる。 */
 export function matchesAutoMemoryQuery(entry: AutoMemoryEntry, query: string): boolean {
-  const needle = query.trim().toLowerCase()
+  const needle = foldForSearch(query.trim())
   return [entry.title, entry.description ?? "", entry.fileName].some((text) =>
-    text.toLowerCase().includes(needle),
+    foldForSearch(text).includes(needle),
   )
 }
 
