@@ -2,11 +2,11 @@
 // 進み具合のプログレスバー・「手順」の詳細・狭い画面の手順の一覧が同じ導出を読む。
 
 import type { BackgroundTask } from "../../shared/session-driver/background-task.ts"
-import { laneStatusOf } from "../../shared/session/lane-work-plan.ts"
+import { laneMergedInMain, laneStatusOf, laneTitleOf } from "../../shared/session/lane-work-plan.ts"
 import type { LaneStatus } from "../../shared/session/lane.ts"
 import { recordTimeAt } from "../../shared/session/session-record.ts"
 import type { TurnLane } from "../../shared/session/turn-step.ts"
-import { type LatestWorkPlan, plannedPhasesOf } from "../../shared/session/work-plan.ts"
+import type { LatestWorkPlan } from "../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../shared/session/workflow-run.ts"
 import type { MeasuredTime } from "../../shared/utils/elapsed-time.ts"
 import type { WorkStripMark } from "./work-strip-mark.ts"
@@ -37,11 +37,11 @@ export function laneViewsOf(
 ): readonly LaneView[] {
   return lanes.map((lane) => ({
     ...lane,
-    title: titleOf(lane, main),
+    title: laneTitleOf(main, lane.lane.taskId),
     status: laneStatusOf(
       lane,
       !backgroundTasks.some((task) => task.kind === "workflow" && task.taskId === lane.lane.run),
-      main,
+      laneMergedInMain(main, lane.lane.taskId),
     ),
   }))
 }
@@ -71,14 +71,4 @@ export function laneMeasuredOf(view: LaneView, duration: MeasuredTime): Measured
     duration.milliseconds === 0
     ? { kind: "unknown" }
     : duration
-}
-
-function titleOf(lane: TurnLane, main: LatestWorkPlan): string {
-  if (main.kind !== "planned") {
-    return lane.lane.taskId
-  }
-  return (
-    plannedPhasesOf(main).find((phase) => main.phaseIds[phase.index] === lane.lane.taskId)?.name ??
-    lane.lane.taskId
-  )
 }

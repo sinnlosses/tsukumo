@@ -54,6 +54,7 @@ describe("currentTurnSteps（依頼の手順を最後の依頼から導く）", 
       plan: { kind: "none" },
       trail: EMPTY_WORK_PLAN_TRAIL,
       lanes: [],
+      carriedLanes: [],
     })
   })
 
@@ -231,6 +232,7 @@ describe("currentTurnSteps（report ツール）", () => {
       plan: { kind: "none" },
       trail: { ...EMPTY_WORK_PLAN_TRAIL, closedAt: { kind: "stamped", at: 0 } },
       lanes: [],
+      carriedLanes: [],
     })
   })
 })

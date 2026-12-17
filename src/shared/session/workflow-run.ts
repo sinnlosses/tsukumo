@@ -133,9 +133,13 @@ export function markEndedWorkflowRuns(
   )
 }
 
-/** 終わった印のあるワークフロースクリプトを捨てる（走っているものは残す）。 */
-export function withoutEndedWorkflowRuns(runs: readonly WorkflowRun[]): readonly WorkflowRun[] {
-  return runs.some((run) => run.ended) ? runs.filter((run) => !run.ended) : runs
+/** 終わった印のあるワークフロースクリプトを捨てる（走っているものと、`kept` の実行は残す）。 */
+export function withoutEndedWorkflowRuns(
+  runs: readonly WorkflowRun[],
+  kept: ReadonlySet<TaskId>,
+): readonly WorkflowRun[] {
+  const dropped = (run: WorkflowRun): boolean => run.ended && !kept.has(run.taskId)
+  return runs.some(dropped) ? runs.filter((run) => !dropped(run)) : runs
 }
 
 function mergedAgents(

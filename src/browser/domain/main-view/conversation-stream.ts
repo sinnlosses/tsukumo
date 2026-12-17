@@ -87,6 +87,7 @@ function rowOf(record: SessionRecord, speechIndex: number): readonly Conversatio
     case "turn-interrupted":
       return [{ kind: "failure", record }]
     case "tool":
+    case "lanes-carried":
     case "compact-boundary":
       return []
   }

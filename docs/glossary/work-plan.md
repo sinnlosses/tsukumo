@@ -92,6 +92,16 @@
   （`docs/architecture/adr/0130-lane-progress-contract-and-pill-dropdown.md` 論点 1・7）
 - **避ける言い方**: 子のワークプラン（入れ子の委譲と紛れる）、サブプラン（単独の「プラン」と同じ理由）
 
+### 持ち越したレーン
+
+- **英語識別子**: `CarriedLane`（`LaneWorkPlan` に題 `title` と起点 `origin` を足した形）、`LaneOrigin`（起点の依頼の `turnId` と時刻）、`lanes-carried`（記録の種類。`request` の直後に、持ち越すレーンが1本以上あるときだけ1件登録する）、
+  `currentLaneWorkPlans` の戻り値の `own`（今の依頼のレーン）と `carried`（持ち越したレーン）、`carriedLanesOf`（依頼の時点で持ち越すレーンを決める判定）、
+  `CarriedTurnLane`（依頼の手順の一覧が持つ持ち越したレーン。`TurnStepList` の `carriedLanes`）
+- **定義**: 新しい依頼が届いた時点で決着していない（動いている・マージ待ち）、前の依頼から引き継いだ**レーン**。新しい依頼のメインのワークプランには入れず、今の依頼のレーンとは分けて持つ
+- **注記**: マージしたかはタスク一覧の `done` で読む（読めた一覧に無ければ閉じた。読めないあいだはマージ待ち）。今の依頼のレーンはメインのワークプランの群で読む
+  （`docs/architecture/adr/0140-unsettled-lanes-carry-across-requests.md` 論点 3・4・5）
+- **避ける言い方**: 前のレーン（前の依頼のレーンという画面の見出しと紛れる）、残りのレーン
+
 ### ワークフローの設定
 
 - **英語識別子**: `workflowSetting`（読み取りと書き込みの手続きの名前。`WorkflowSettingView` が画面へ運ぶ形）

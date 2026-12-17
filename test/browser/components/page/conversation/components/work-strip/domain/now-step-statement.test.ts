@@ -36,6 +36,7 @@ function sourceOf(overrides: Partial<WorkActivitySource> = {}, steps: readonly T
       plan: { kind: "none" },
       trail: EMPTY_WORK_PLAN_TRAIL,
       lanes: [],
+      carriedLanes: [],
     },
     reportDrafting: { kind: "idle" },
     backgroundTasks: [],

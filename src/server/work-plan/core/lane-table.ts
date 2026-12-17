@@ -6,6 +6,7 @@
 import type { TaskId } from "../../../shared/session-driver/task-id.ts"
 import type { DelegateReturn } from "../../../shared/session/delegate-return.ts"
 import {
+  laneMergedInMain,
   laneOfRun,
   laneStatusOf,
   type LaneWorkPlan,
@@ -171,7 +172,11 @@ export function createLaneTable(): LaneTable {
     standings: (runningRuns, main) =>
       lanes.map((entry) => ({
         taskId: entry.lane.taskId,
-        status: laneStatusOf(entry, !runningRuns.has(entry.lane.run), main),
+        status: laneStatusOf(
+          entry,
+          !runningRuns.has(entry.lane.run),
+          laneMergedInMain(main, entry.lane.taskId),
+        ),
       })),
     ownsRun: (run) => laneOfRun(lanes, run) !== undefined,
     ofRun: (run) => {

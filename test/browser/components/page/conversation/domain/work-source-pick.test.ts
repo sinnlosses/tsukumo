@@ -22,6 +22,7 @@ function sourceOf(overrides: Partial<WorkActivitySource>, steps: readonly TurnSt
       plan: { kind: "none" },
       trail: EMPTY_WORK_PLAN_TRAIL,
       lanes: [],
+      carriedLanes: [],
     },
     reportDrafting: { kind: "idle" },
     backgroundTasks: [],

@@ -9,6 +9,7 @@ import { applyUsageReviewEvent, type UsageReviewEvent } from "../usage/usage-rev
 import { isBlankText } from "../utils/blank-text.ts"
 import { clipText } from "../utils/clip-text.ts"
 import { commandCandidates } from "./command-suggestion.ts"
+import { carriedLanesOf } from "./lane-work-plan.ts"
 import { isModelAlias } from "./run-setting-value.ts"
 import {
   advanceByQuestionAnswered,
@@ -177,6 +178,11 @@ const SESSION_EVENT_FOLDS = {
   "setting-confirmed": (state, event, at) =>
     withConfirmedMark(withConfirmedValue(state, event), event, at),
   request: (state, event, at) => {
+    const runningRuns = new Set(
+      state.backgroundTasks.filter((task) => task.kind === "workflow").map((task) => task.taskId),
+    )
+    const carried = carriedLanesOf(state.records, runningRuns, state.tasks)
+    const time = { kind: "stamped", at } as const
     const trimmed = trimToRecentTurns(
       [
         ...state.records,
@@ -186,14 +192,18 @@ const SESSION_EVENT_FOLDS = {
           text: event.text,
           images: event.images,
           documents: event.documents,
-          time: { kind: "stamped", at },
+          time,
         },
+        ...(carried.length === 0 ? [] : [{ kind: "lanes-carried", lanes: carried, time } as const]),
       ],
       state.chatMode,
     )
     return {
       ...beginTurn(state, at),
-      workflowRuns: withoutEndedWorkflowRuns(state.workflowRuns),
+      workflowRuns: withoutEndedWorkflowRuns(
+        state.workflowRuns,
+        new Set(carried.map((entry) => entry.lane.run)),
+      ),
       records: trimmed.records,
       droppedTurnCount: state.droppedTurnCount + trimmed.dropped,
     }

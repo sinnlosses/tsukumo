@@ -98,6 +98,7 @@ function recordTimes(record: SessionRecord): readonly RecordTime[] {
       ]
     case "detail":
     case "question":
+    case "lanes-carried":
     case "compact-boundary":
     case "turn-failure":
     case "turn-interrupted":

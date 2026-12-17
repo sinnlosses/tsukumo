@@ -162,6 +162,7 @@ describe("shownActivitySourceOf", () => {
       plan: { kind: "none" },
       trail: EMPTY_WORK_PLAN_TRAIL,
       lanes: [],
+      carriedLanes: [],
     },
     reportDrafting: { kind: "idle" },
     backgroundTasks: [WORKFLOW_A, WORKFLOW_B],

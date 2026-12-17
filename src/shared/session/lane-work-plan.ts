@@ -3,12 +3,13 @@
 
 import { isDeepEqual, omit } from "remeda"
 
+import { hasTaskStatus, type TaskSummaryResult } from "../repository/task-summary.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
 import type { Lane, LaneStatus, LaneTaskId } from "./lane.ts"
 import type { SessionEvent } from "./session-event.ts"
 import { workPlanRecords } from "./session-record-edit.ts"
-import type { SessionRecord } from "./session-record.ts"
-import { nextWorkPlan, type WorkPlanEvent, workPlanOf } from "./work-plan-fold.ts"
+import type { CarriedLane, SessionRecord } from "./session-record.ts"
+import { currentWorkPlan, nextWorkPlan, type WorkPlanEvent, workPlanOf } from "./work-plan-fold.ts"
 import {
   advanceWorkPlanTrail,
   EMPTY_WORK_PLAN_TRAIL,
@@ -24,6 +25,14 @@ import {
 
 /** レーンとそのワークプラン。 */
 export type LaneWorkPlan = { readonly lane: Lane; readonly plan: PlannedWorkPlan }
+
+/** 記録から畳んだレーンのワークプラン。`own` は今の依頼のレーン、`carried` は前の依頼から持ち越したレーン。 */
+export type LaneWorkPlans = {
+  readonly own: readonly LaneWorkPlan[]
+  readonly carried: readonly CarriedLane[]
+}
+
+const NO_LANE_WORK_PLANS = { own: [], carried: [] } as const satisfies LaneWorkPlans
 
 type LaneEvent = Extract<
   SessionEvent,
@@ -62,28 +71,89 @@ export function laneOfRun(lanes: readonly LaneWorkPlan[], run: TaskId): LaneWork
 }
 
 /**
- * レーンの状態。`ended` は実行の終わりの通知が届いたか。
+ * レーンの状態。`ended` は実行の終わりの通知が届いたか、`merged` はそのレーンのタスクをマージしたか。
  * 終わっていて、レーンのワークプランの済んでいないフェーズが1つ以下（最後の送り出しにいる）なら、
- * メインのワークプランで id がレーンのタスクの ID のフェーズが済んでいれば `merged`、そうでなければ `awaiting-merge`。
+ * マージしていれば `merged`、そうでなければ `awaiting-merge`。
  * 送り出しの手前で終わっていれば `stopped`。
  */
-export function laneStatusOf(
-  { lane, plan }: LaneWorkPlan,
-  ended: boolean,
-  main: LatestWorkPlan,
-): LaneStatus {
+export function laneStatusOf({ plan }: LaneWorkPlan, ended: boolean, merged: boolean): LaneStatus {
   if (!ended) {
     return "running"
   }
   if (phaseCount(plan.phases) - finishedPhaseCount(plan) > 1) {
     return "stopped"
   }
-  const mainFinished =
+  return merged ? "merged" : "awaiting-merge"
+}
+
+/** 今の依頼のレーンのマージ。メインのワークプランで id がレーンのタスクの ID のフェーズが済んでいるか。 */
+export function laneMergedInMain(main: LatestWorkPlan, taskId: LaneTaskId): boolean {
+  return (
     main.kind === "planned" &&
     plannedPhasesOf(main).some(
-      (phase) => main.phaseIds[phase.index] === lane.taskId && phase.state === "done",
+      (phase) => main.phaseIds[phase.index] === taskId && phase.state === "done",
     )
-  return mainFinished ? "merged" : "awaiting-merge"
+  )
+}
+
+/**
+ * 持ち越したレーンのマージ。タスク一覧でタスクが `done` か、読めた一覧に無い（閉じた課題だけが件数の上限で一覧から落ちる）とき。
+ * 一覧が読めないあいだはマージしていないと読む。
+ */
+export function taskMergedIn(tasks: TaskSummaryResult, taskId: LaneTaskId): boolean {
+  if (tasks.kind !== "known") {
+    return false
+  }
+  const task = tasks.items.find((item) => item.id === taskId)
+  return task === undefined || hasTaskStatus(task, "done")
+}
+
+/** レーンの題。メインの並列の群の要素の名前で、群に引けなければタスク ID。 */
+export function laneTitleOf(main: LatestWorkPlan, taskId: LaneTaskId): string {
+  if (main.kind !== "planned") {
+    return taskId
+  }
+  return (
+    plannedPhasesOf(main).find((phase) => main.phaseIds[phase.index] === taskId)?.name ?? taskId
+  )
+}
+
+/**
+ * 新しい依頼の直前の記録から、依頼をまたいで持ち越すレーン。持ち越し済みのレーンが先で、今の依頼のレーンが続く。
+ * 動いている（実行が `runningRuns` にある）か、マージ待ちで、タスクがまだ閉じていないレーンだけ。
+ * 持ち越し済みのレーンは題と起点を引き継ぎ、今の依頼のレーンは直前の依頼の `request` の記録を起点にする。
+ */
+export function carriedLanesOf(
+  records: readonly SessionRecord[],
+  runningRuns: ReadonlySet<TaskId>,
+  tasks: TaskSummaryResult,
+): readonly CarriedLane[] {
+  const { own, carried } = currentLaneWorkPlans(records)
+  const main = currentWorkPlan(records)
+  const previousRequest = records.findLast((record) => record.kind === "request")
+  const unsettled = (entry: LaneWorkPlan, merged: boolean): boolean => {
+    const status = laneStatusOf(entry, !runningRuns.has(entry.lane.run), merged)
+    return status === "running" || status === "awaiting-merge"
+  }
+  const keptCarried = carried.filter((entry) =>
+    unsettled(entry, taskMergedIn(tasks, entry.lane.taskId)),
+  )
+  if (previousRequest === undefined) {
+    return keptCarried
+  }
+  const origin = { turnId: previousRequest.turnId, at: previousRequest.time }
+  const newlyCarried = own
+    .filter(
+      (entry) =>
+        unsettled(entry, laneMergedInMain(main, entry.lane.taskId)) &&
+        !taskMergedIn(tasks, entry.lane.taskId),
+    )
+    .map((entry): CarriedLane => ({
+      ...entry,
+      title: laneTitleOf(main, entry.lane.taskId),
+      origin,
+    }))
+  return [...keptCarried, ...newlyCarried]
 }
 
 /**
@@ -99,12 +169,17 @@ export function laneWorkPlanRecords(
   >,
   at: number,
 ): readonly SessionRecord[] {
-  const lanes = currentLaneWorkPlans(records)
-  if (event.kind === "workflow-progress" && laneOfRun(lanes, event.progress.taskId) === undefined) {
+  const current = currentLaneWorkPlans(records)
+  const previous: readonly LaneWorkPlan[] = [...current.own, ...current.carried]
+  if (
+    event.kind === "workflow-progress" &&
+    laneOfRun(previous, event.progress.taskId) === undefined
+  ) {
     return workPlanRecords(records, event, at)
   }
-  return nextLaneWorkPlans(lanes, event)
-    .filter((next) => !lanes.some((previous) => isDeepEqual(previous, next)))
+  const next = nextLaneWorkPlanSet(current, event)
+  return [...next.own, ...next.carried]
+    .filter((entry) => !previous.some((before) => isDeepEqual(before, entry)))
     .map(({ lane, plan }): SessionRecord => ({
       ...plan,
       kind: "lane-work-plan",
@@ -113,32 +188,49 @@ export function laneWorkPlanRecords(
     }))
 }
 
-/** 記録の並びから畳んだレーンのワークプランの並び。`request` で空にし、`lane-work-plan` の記録をレーンごとの最新にする。 */
-export function currentLaneWorkPlans(records: readonly SessionRecord[]): readonly LaneWorkPlan[] {
-  return records.reduce<readonly LaneWorkPlan[]>((lanes, record) => {
+/**
+ * 記録の並びから畳んだレーンのワークプランの並び。`request` で両方を空にし、`lanes-carried` で持ち越したレーンを置く。
+ * `lane-work-plan` の記録は、タスクが持ち越したレーンにあればその並びを、無ければ今の依頼のレーンの並びを、レーンごとの最新にする。
+ */
+export function currentLaneWorkPlans(records: readonly SessionRecord[]): LaneWorkPlans {
+  return records.reduce<LaneWorkPlans>((lanes, record) => {
     switch (record.kind) {
       case "request":
-        return []
-      case "lane-work-plan":
-        return withLane(lanes, { lane: record.lane, plan: workPlanOf(record) })
+        return NO_LANE_WORK_PLANS
+      case "lanes-carried":
+        return { ...lanes, carried: record.lanes }
+      case "lane-work-plan": {
+        const next = { lane: record.lane, plan: workPlanOf(record) }
+        return lanes.carried.some((entry) => entry.lane.taskId === record.lane.taskId)
+          ? { ...lanes, carried: lanes.carried.map((entry) => replacedPlan(entry, next)) }
+          : { ...lanes, own: withLane(lanes.own, next) }
+      }
       default:
         return lanes
     }
-  }, [])
+  }, NO_LANE_WORK_PLANS)
 }
 
 /**
  * レーン1本の所要を計る記録の並び。そのタスクの `lane-work-plan` の記録を `work-plan` の形に写して `advanceWorkPlanTrail` で畳む。
- * メインの `work-plan` の記録は読まず、`request` と `report` はメインと同じく区間を閉じる。
+ * メインの `work-plan` の記録は読まず、`report` はメインと同じく区間を閉じる。
+ * `request` は、`across` が `closes`（既定）なら区間を閉じ、`continues`（持ち越したレーン）なら読まない。
  * レーンの最初の記録は範囲の頭のフェーズが始まった時刻なので、そのフェーズも最初の記録から測る。
  */
-export function laneTrailOf(records: readonly SessionRecord[], taskId: LaneTaskId): WorkPlanTrail {
+export function laneTrailOf(
+  records: readonly SessionRecord[],
+  taskId: LaneTaskId,
+  across: RequestAcross = "closes",
+): WorkPlanTrail {
   const trail = records.reduce<WorkPlanTrail>(
-    (advanced, record) => advanceLaneTrail(advanced, record, taskId),
+    (advanced, record) => advanceLaneTrail(advanced, record, taskId, across),
     EMPTY_WORK_PLAN_TRAIL,
   )
   return { ...trail, startsAtFirstRecord: true }
 }
+
+/** レーンの所要の並びが `request` をどう扱うか。持ち越したレーンは依頼をまたいで測り続ける。 */
+type RequestAcross = "closes" | "continues"
 
 /**
  * {@link laneTrailOf} の1件ぶん。`record` を1件なぞったあとのレーン `taskId` の並び。
@@ -148,11 +240,17 @@ export function advanceLaneTrail(
   trail: WorkPlanTrail,
   record: SessionRecord,
   taskId: LaneTaskId,
+  across: RequestAcross = "closes",
 ): WorkPlanTrail {
-  return { ...laneStep(trail, record, taskId), startsAtFirstRecord: true }
+  return { ...laneStep(trail, record, taskId, across), startsAtFirstRecord: true }
 }
 
-function laneStep(trail: WorkPlanTrail, record: SessionRecord, taskId: LaneTaskId): WorkPlanTrail {
+function laneStep(
+  trail: WorkPlanTrail,
+  record: SessionRecord,
+  taskId: LaneTaskId,
+  across: RequestAcross,
+): WorkPlanTrail {
   switch (record.kind) {
     case "lane-work-plan":
       return record.lane.taskId === taskId
@@ -160,6 +258,8 @@ function laneStep(trail: WorkPlanTrail, record: SessionRecord, taskId: LaneTaskI
         : trail
     case "work-plan":
       return trail
+    case "request":
+      return across === "continues" ? trail : advanceWorkPlanTrail(trail, record)
     default:
       return advanceWorkPlanTrail(trail, record)
   }
@@ -172,16 +272,55 @@ function withLane(lanes: readonly LaneWorkPlan[], next: LaneWorkPlan): readonly 
     : [...lanes, next]
 }
 
-function advancedLanes(
-  lanes: readonly LaneWorkPlan[],
+function advancedLanes<Entry extends LaneWorkPlan>(
+  lanes: readonly Entry[],
   run: TaskId,
   event: Extract<WorkPlanEvent, { readonly kind: "delegate-returned" | "workflow-progress" }>,
-): readonly LaneWorkPlan[] {
+): readonly Entry[] {
   return lanes.map((entry) => {
     if (entry.lane.run !== run) {
       return entry
     }
     const plan = nextWorkPlan(entry.plan, event)
-    return plan.kind === "planned" ? { lane: entry.lane, plan } : entry
+    return plan.kind === "planned" ? { ...entry, plan } : entry
   })
+}
+
+/** `request` 以外のレーンのイベント1件を、持ち越したレーンも含めて畳む。 */
+function nextLaneWorkPlanSet(
+  lanes: LaneWorkPlans,
+  event: Exclude<LaneEvent, { readonly kind: "request" }>,
+): LaneWorkPlans {
+  switch (event.kind) {
+    case "lane-started": {
+      if (!lanes.carried.some((entry) => entry.lane.taskId === event.lane.taskId)) {
+        return { ...lanes, own: nextLaneWorkPlans(lanes.own, event) }
+      }
+      const plan = nextWorkPlan({ kind: "none" }, { kind: "work-plan", ...event.plan })
+      return plan.kind === "planned"
+        ? {
+            ...lanes,
+            carried: lanes.carried.map((entry) => replacedPlan(entry, { lane: event.lane, plan })),
+          }
+        : lanes
+    }
+    case "lane-returned":
+      return {
+        own: nextLaneWorkPlans(lanes.own, event),
+        carried: advancedLanes(lanes.carried, event.lane.run, {
+          kind: "delegate-returned",
+          handback: event.handback,
+        }),
+      }
+    case "workflow-progress":
+      return {
+        own: nextLaneWorkPlans(lanes.own, event),
+        carried: advancedLanes(lanes.carried, event.progress.taskId, event),
+      }
+  }
+}
+
+/** 持ち越したレーンのうち、`next` と同じタスクのものだけ、題と起点を残してレーンとワークプランを置き換える。 */
+function replacedPlan(entry: CarriedLane, next: LaneWorkPlan): CarriedLane {
+  return entry.lane.taskId === next.lane.taskId ? { ...entry, ...next } : entry
 }

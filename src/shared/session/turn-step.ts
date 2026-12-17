@@ -7,6 +7,7 @@ import type { MeasuredTime } from "../utils/elapsed-time.ts"
 import { currentLaneWorkPlans, laneTrailOf, type LaneWorkPlan } from "./lane-work-plan.ts"
 import {
   type BackgroundEnd,
+  type CarriedLane,
   type RecordTime,
   recordTimeAt,
   type SessionRecord,
@@ -76,11 +77,15 @@ export function toolRecordDuration(
 /** 依頼の中のレーン1本。レーン・ワークプランと、そのレーンの所要を計る記録の並び（{@link laneTrailOf}）。 */
 export type TurnLane = LaneWorkPlan & { readonly trail: WorkPlanTrail }
 
+/** 前の依頼から持ち越したレーン1本。所要は最初の記録から、依頼で区間を閉じずに測る。 */
+export type CarriedTurnLane = CarriedLane & { readonly trail: WorkPlanTrail }
+
 /**
  * {@link currentTurnSteps} の戻り値。「依頼が一度も無い」と「依頼はあるが手順が0件」を
  * 分ける（帯の一覧では出す文面が違う）。`plan` はその依頼で最後に渡されたワークプラン、
  * `trail` はフェーズの所要を計る記録の並び（{@link advanceWorkPlanTrail}。止めて再開した依頼の記録も引き継ぐ）。
  * `lanes` はその依頼のレーンで、レーンの開始の順。レーンが無ければ空。
+ * `carriedLanes` は前の依頼から持ち越したレーンで、`lanes` には入れない。
  */
 export type TurnStepList =
   | { readonly kind: "no-request" }
@@ -90,6 +95,7 @@ export type TurnStepList =
       readonly plan: LatestWorkPlan
       readonly trail: WorkPlanTrail
       readonly lanes: readonly TurnLane[]
+      readonly carriedLanes: readonly CarriedTurnLane[]
     }
 
 /**
@@ -127,11 +133,16 @@ export function currentTurnSteps(
       steps.push(toTurnStep(record, currentPhaseOf(plan)))
     }
   }
-  const lanes = currentLaneWorkPlans(turnRecords).map((lane): TurnLane => ({
+  const laneSet = currentLaneWorkPlans(turnRecords)
+  const lanes = laneSet.own.map((lane): TurnLane => ({
     ...lane,
     trail: laneTrailOf(turnRecords, lane.lane.taskId),
   }))
-  return { kind: "turn", steps, plan, trail, lanes }
+  const carriedLanes = laneSet.carried.map((lane): CarriedTurnLane => ({
+    ...lane,
+    trail: laneTrailOf(records, lane.lane.taskId, "continues"),
+  }))
+  return { kind: "turn", steps, plan, trail, lanes, carriedLanes }
 }
 
 /** Bash の入力（外来の値）から、打ったコマンドの文字列を取り出す。読めなければ空文字。 */

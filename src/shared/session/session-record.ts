@@ -20,7 +20,7 @@ import type { Lane } from "./lane.ts"
 import type { ReplyTarget } from "./reply-target.ts"
 import type { SessionRemaining } from "./session-digest.ts"
 import type { ReportWaitingLine } from "./session-event-report.ts"
-import type { WorkPlan, WorkPlanClosing } from "./work-plan.ts"
+import type { PlannedWorkPlan, WorkPlan, WorkPlanClosing } from "./work-plan.ts"
 
 /**
  * メインビューに残す記録の集計期間（直近何ターンぶんを持ち続けるか）。常駐プロセスが動き続ける以上、記録自体も無限に増やさない。
@@ -77,6 +77,17 @@ export type RecordTime =
   | { readonly kind: "stamped"; readonly at: number }
   | { readonly kind: "recovered"; readonly at: number }
   | { readonly kind: "restored" }
+
+/** 起点の依頼。その依頼の `request` の記録の `turnId` と時刻。 */
+export type LaneOrigin = { readonly turnId: number; readonly at: RecordTime }
+
+/** 前の依頼から持ち越したレーン。`title` は起点の依頼のメインの並列の群の要素の名前（無ければタスク ID）。 */
+export type CarriedLane = {
+  readonly lane: Lane
+  readonly plan: PlannedWorkPlan
+  readonly title: string
+  readonly origin: LaneOrigin
+}
 
 export function recordTimeAt(time: RecordTime): number | undefined {
   return time.kind === "restored" ? undefined : time.at
@@ -169,6 +180,15 @@ export type SessionRecord =
       readonly lane: Lane
       readonly time: RecordTime
     } & WorkPlan)
+  /**
+   * 前の依頼から持ち越したレーン。`request` の記録の直後に、決着していないレーンが1本以上あるときだけ1件登録する。
+   * 今のレーンのワークプランの並びは `currentLaneWorkPlans` が記録から畳む。
+   */
+  | {
+      readonly kind: "lanes-carried"
+      readonly lanes: readonly CarriedLane[]
+      readonly time: RecordTime
+    }
   /**
    * 答え終わった質問（`question-answered`）。登録するのは答えが確定した1回だけで、あとから書き換えない。
    * 形は `MainViewEntry` の `question` と同じに揃える（メインビューはそのまま通す）。

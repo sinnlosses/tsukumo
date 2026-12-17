@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest"
 
+import type { TaskSummaryResult } from "../../../src/shared/repository/task-summary.ts"
 import {
+  currentLaneWorkPlans,
+  laneMergedInMain,
   laneOfRun,
   laneStatusOf,
   laneTrailOf,
   type LaneWorkPlan,
   nextLaneWorkPlans,
+  taskMergedIn,
 } from "../../../src/shared/session/lane-work-plan.ts"
 import type { Lane } from "../../../src/shared/session/lane.ts"
 import { phaseDurationOf } from "../../../src/shared/session/phase-duration.ts"
@@ -23,7 +27,7 @@ import {
 } from "../../../src/shared/session/work-plan.ts"
 import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
-import { apply } from "../../fixture/session-state.ts"
+import { apply, fakeTaskItem, knownTaskSummary } from "../../fixture/session-state.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
 
 const LANE_A = laneOf("T-a", "wf-a")
@@ -101,7 +105,7 @@ describe("レーンのワークプラン（記録）", () => {
     ])
   })
 
-  it("依頼でレーンを忘れ、前の依頼のレーンの返却では記録を足さない", () => {
+  it("止めたレーンは依頼で忘れ、前の依頼のレーンの返却では記録を足さない", () => {
     const state = apply(
       requestEvent(),
       laneStarted(LANE_A),
@@ -110,6 +114,120 @@ describe("レーンのワークプラン（記録）", () => {
     )
 
     expect(laneRecordsOf(state)).toEqual(["T-a:1"])
+    expect(state.records.some((record) => record.kind === "lanes-carried")).toBe(false)
+  })
+})
+
+describe("決着していないレーンの持ち越し", () => {
+  const LANE_C = laneOf("T-c", "wf-c")
+  const workflowTask = (run: string) =>
+    ({ taskId: checkedTaskId(run), kind: "workflow", description: "架空のワークフロー" }) as const
+  const tasksKnown = (...items: readonly [string, string][]): SessionEvent => ({
+    kind: "tasks-changed",
+    tasks: {
+      kind: "known",
+      upserted: items.map(([id, status]) => fakeTaskItem(id, { status })),
+      removed: [],
+      order: items.map(([id]) => id),
+      omittedClosedCount: 0,
+    },
+  })
+  /** A・B が動き、C が送り出しの手前で実行を終えてマージ待ちのところへ、次の依頼が届く。 */
+  const beforeNextRequest = [
+    requestEvent("前の依頼"),
+    laneStarted(LANE_A),
+    laneStarted(LANE_B),
+    laneStarted(LANE_C),
+    laneReturned(LANE_C, "plan"),
+    laneReturned(LANE_C, "impl-1"),
+    laneReturned(LANE_C, "accept"),
+    {
+      kind: "background-tasks-changed",
+      tasks: [workflowTask("wf-a"), workflowTask("wf-b")],
+    },
+  ] satisfies readonly SessionEvent[]
+
+  it("動いている2本とマージ待ちの1本は、依頼の直後に lanes-carried の1件で持ち越し、今の依頼のレーンとは分けて返す", () => {
+    const state = apply(...beforeNextRequest, requestEvent("次の依頼"))
+    const kinds = state.records.map((record) => record.kind)
+    const carriedRecords = state.records.filter((record) => record.kind === "lanes-carried")
+    const current = currentLaneWorkPlans(state.records)
+
+    expect(kinds.slice(-2)).toEqual(["request", "lanes-carried"])
+    expect(carriedRecords).toHaveLength(1)
+    expect(current.own).toEqual([])
+    expect(current.carried.map((lane) => lane.lane.taskId)).toEqual(["T-a", "T-b", "T-c"])
+    const firstRequest = state.records.find((record) => record.kind === "request")
+    expect(firstRequest?.turnId).toBeDefined()
+    expect(current.carried.map((lane) => lane.origin.turnId)).toEqual([
+      firstRequest?.turnId,
+      firstRequest?.turnId,
+      firstRequest?.turnId,
+    ])
+  })
+
+  it("持ち越したレーンの返却は、今の依頼のレーンを増やさず持ち越した側のレーンを進める", () => {
+    const state = apply(
+      ...beforeNextRequest,
+      requestEvent("次の依頼"),
+      laneReturned(LANE_A, "impl-1"),
+    )
+    const current = currentLaneWorkPlans(state.records)
+    const carriedA = current.carried.find((lane) => lane.lane.taskId === "T-a")
+
+    expect(current.own).toEqual([])
+    expect(carriedA?.plan.current).toBe(2)
+    expect(carriedA?.title).toBe("T-a")
+  })
+
+  it("依頼の時点でタスクが done のレーンは持ち越さない", () => {
+    const state = apply(
+      ...beforeNextRequest,
+      tasksKnown(["T-a", "doing"], ["T-b", "doing"], ["T-c", "done"]),
+      requestEvent("次の依頼"),
+    )
+
+    expect(currentLaneWorkPlans(state.records).carried.map((lane) => lane.lane.taskId)).toEqual([
+      "T-a",
+      "T-b",
+    ])
+  })
+})
+
+describe("持ち越したレーンのマージの読み方（taskMergedIn）", () => {
+  const awaiting = (() => {
+    const state = apply(
+      laneStarted(LANE_A),
+      laneReturned(LANE_A, "plan"),
+      laneReturned(LANE_A, "impl-1"),
+      laneReturned(LANE_A, "accept"),
+    )
+    const [entry] = currentLaneWorkPlans(state.records).own
+    if (entry === undefined) {
+      throw new Error("レーンが無い")
+    }
+    return entry
+  })()
+  const statusFor = (tasks: TaskSummaryResult) =>
+    laneStatusOf(awaiting, true, taskMergedIn(tasks, LANE_A.taskId))
+
+  it("一覧のタスクが done なら merged", () => {
+    expect(statusFor(knownTaskSummary([fakeTaskItem("T-a", { status: "done" })]))).toBe("merged")
+  })
+
+  it("一覧のタスクが done でなければ awaiting-merge", () => {
+    expect(statusFor(knownTaskSummary([fakeTaskItem("T-a", { status: "doing" })]))).toBe(
+      "awaiting-merge",
+    )
+  })
+
+  it("読めた一覧に無ければ閉じたとして merged", () => {
+    expect(statusFor(knownTaskSummary([]))).toBe("merged")
+  })
+
+  it("一覧が読めないあいだ（loading・unknown）は awaiting-merge", () => {
+    expect(statusFor({ kind: "loading" })).toBe("awaiting-merge")
+    expect(statusFor({ kind: "unknown" })).toBe("awaiting-merge")
   })
 })
 
@@ -184,18 +302,28 @@ describe("laneStatusOf", () => {
   }
 
   it("実行の終わりの通知が未着なら running", () => {
-    expect(laneStatusOf(lanePlanAt([]), false, groupMain([]))).toBe("running")
+    expect(
+      laneStatusOf(lanePlanAt([]), false, laneMergedInMain(groupMain([]), LANE_A.taskId)),
+    ).toBe("running")
   })
 
   it("終わっていて送り出しにいて、メインの並列のフェーズが未完なら awaiting-merge", () => {
-    expect(laneStatusOf(lanePlanAt(["plan", "impl-1", "accept"]), true, groupMain([]))).toBe(
-      "awaiting-merge",
-    )
+    expect(
+      laneStatusOf(
+        lanePlanAt(["plan", "impl-1", "accept"]),
+        true,
+        laneMergedInMain(groupMain([]), LANE_A.taskId),
+      ),
+    ).toBe("awaiting-merge")
   })
 
   it("同じ位置でメインの並列のフェーズが finishedInGroup に入っていれば merged", () => {
     expect(
-      laneStatusOf(lanePlanAt(["plan", "impl-1", "accept"]), true, groupMain(["架空のタスクA"])),
+      laneStatusOf(
+        lanePlanAt(["plan", "impl-1", "accept"]),
+        true,
+        laneMergedInMain(groupMain(["架空のタスクA"]), LANE_A.taskId),
+      ),
     ).toBe("merged")
   })
 
@@ -214,13 +342,18 @@ describe("laneStatusOf", () => {
       laneStatusOf(
         lanePlanAt(["plan", "impl-1", "accept"]),
         true,
-        closed === undefined ? { kind: "none" } : { kind: "planned", ...closed },
+        laneMergedInMain(
+          closed === undefined ? { kind: "none" } : { kind: "planned", ...closed },
+          LANE_A.taskId,
+        ),
       ),
     ).toBe("merged")
   })
 
   it("終わっていて送り出しの手前なら stopped", () => {
-    expect(laneStatusOf(lanePlanAt(["plan"]), true, groupMain([]))).toBe("stopped")
+    expect(
+      laneStatusOf(lanePlanAt(["plan"]), true, laneMergedInMain(groupMain([]), LANE_A.taskId)),
+    ).toBe("stopped")
   })
 })
 

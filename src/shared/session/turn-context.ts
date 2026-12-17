@@ -2,9 +2,9 @@
 // フェーズの所要を計る記録の並びだけは、止めて再開した依頼をまたいで持ち回す。
 // 記録を前から1回なぞるあいだに順に登録し、記録ごとに頭から探し直さないために置く。
 
-import { advanceLaneTrail } from "./lane-work-plan.ts"
+import { advanceLaneTrail, type LaneWorkPlan } from "./lane-work-plan.ts"
 import type { LaneTaskId } from "./lane.ts"
-import type { SessionRecord } from "./session-record.ts"
+import type { RecordTime, SessionRecord } from "./session-record.ts"
 import { bashCommandOf, isToolRecord, toolRecordDuration, type ToolDuration } from "./turn-step.ts"
 import { isWorkPlanRecord, workPlanOf } from "./work-plan-fold.ts"
 import {
@@ -35,6 +35,8 @@ export type TurnContext = {
   readonly bashByCommand: ReadonlyMap<string, ToolRecord>
   readonly bashCountByCommand: ReadonlyMap<string, number>
   readonly lanes: ReadonlyMap<LaneTaskId, LaneContext>
+  /** 直前の `request` の前にあったレーン。続く `lanes-carried` が持ち越すレーンの文脈を引き継ぐために持つ。 */
+  readonly retiredLanes: ReadonlyMap<LaneTaskId, LaneContext>
 }
 
 export const EMPTY_TURN_CONTEXT = {
@@ -43,13 +45,29 @@ export const EMPTY_TURN_CONTEXT = {
   bashByCommand: new Map<string, ToolRecord>(),
   bashCountByCommand: new Map<string, number>(),
   lanes: new Map<LaneTaskId, LaneContext>(),
+  retiredLanes: new Map<LaneTaskId, LaneContext>(),
 } as const satisfies TurnContext
 
-/** `record` を1件なぞったあとの文脈。`request` で `trail` のほかは空に戻る（`trail` は {@link advanceWorkPlanTrail}）。 */
+/**
+ * `record` を1件なぞったあとの文脈。`request` で `trail` のほかは空に戻る（`trail` は {@link advanceWorkPlanTrail}）。
+ * レーンの文脈だけは `retiredLanes` に預け、続く `lanes-carried` の記録が持ち越すレーンの分を `lanes` へ戻す。
+ */
 export function advanceTurnContext(context: TurnContext, record: SessionRecord): TurnContext {
   const trail = advanceWorkPlanTrail(context.trail, record)
   if (record.kind === "request") {
-    return { ...EMPTY_TURN_CONTEXT, trail }
+    return { ...EMPTY_TURN_CONTEXT, trail, retiredLanes: context.lanes }
+  }
+  if (record.kind === "lanes-carried") {
+    return {
+      ...context,
+      lanes: new Map(
+        record.lanes.map(({ lane, plan }) => [
+          lane.taskId,
+          context.retiredLanes.get(lane.taskId) ?? carriedLaneContext({ lane, plan }, record.time),
+        ]),
+      ),
+      retiredLanes: new Map(),
+    }
   }
   if (isWorkPlanRecord(record)) {
     return { ...context, plan: record, trail }
@@ -116,4 +134,13 @@ export function bashCommandRuns(context: TurnContext, command: string): number {
 export function bashCommandDuration(context: TurnContext, command: string): ToolDuration {
   const matched = lastBashOf(context, command)
   return matched === "none" ? { kind: "unknown" } : toolRecordDuration(matched)
+}
+
+/** 前の依頼のレーンの記録が残っていない持ち越したレーン（古い依頼の記録を落としたあと）の文脈。持ち越した時点のワークプランを最初の記録とみなす。 */
+function carriedLaneContext({ lane, plan }: LaneWorkPlan, time: RecordTime): LaneContext {
+  const record: LaneWorkPlanRecord = { ...plan, kind: "lane-work-plan", lane, time }
+  return {
+    record,
+    trail: advanceLaneTrail(EMPTY_WORK_PLAN_TRAIL, record, lane.taskId, "continues"),
+  }
 }
