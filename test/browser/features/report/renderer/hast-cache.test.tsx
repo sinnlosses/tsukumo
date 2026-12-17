@@ -71,4 +71,17 @@ describe("REPORT_HAST_CACHE", () => {
     expect(REPORT_HAST_CACHE.get("a")).toBeDefined()
     expect(REPORT_HAST_CACHE.get("c")).toBeDefined()
   })
+
+  it("鍵の字数の合計が上限を超えると、件数が少なくても古いものから落ちる", () => {
+    // 上限（100万字）に対し、40万字の鍵を3つ入れると合計 120万字になる。
+    const long = (label: string): string => label.repeat(400_000)
+    REPORT_HAST_CACHE.set(long("a"), rootOf("a"))
+    REPORT_HAST_CACHE.set(long("b"), rootOf("b"))
+    REPORT_HAST_CACHE.get(long("a"))
+    REPORT_HAST_CACHE.set(long("c"), rootOf("c"))
+
+    expect(REPORT_HAST_CACHE.get(long("b"))).toBeUndefined()
+    expect(REPORT_HAST_CACHE.get(long("a"))).toBeDefined()
+    expect(REPORT_HAST_CACHE.get(long("c"))).toBeDefined()
+  })
 })

@@ -9,7 +9,7 @@
 // - `rehype-sanitize`（`REPORT_SANITIZE_SCHEMA`）で許可リストに無い要素・属性を落とす。サニタイズはここ1箇所に集約
 // - `rehypeInlineMark` で、文中の行内の印（`{{12 → 8}}` など）を `span` に替える（サニタイズのあと。`code`・`pre` の中は触らない）
 // - `rehype-highlight` でコードの色付け（`pre > code` に `hljs` の class と `<span>` を足す。テーマ CSS は `/vendor/highlight-theme.min.css` としてサーバが配る）。
-//   この色を使うのは前後の見比べの片側（`ComparedCode`）だけで、ほかのフェンスは `CodeBlock` が自分で色を付ける
+//   この色を使うのは前後の見比べの片側（`ComparedCode`）だけなので `CodeFence` だけが掛け、共通の列には入れない。ほかのフェンスは `CodeBlock` が自分で色を付ける
 //
 // ```mermaid / ```chart のフェンスは「コード」ではなく図・グラフの入れ物にする（`FenceFigure`）。
 // `pre` を上書きし、中の `code` 要素の `className`（`language-mermaid` / `language-chart`）を見て振り分ける。
@@ -119,7 +119,6 @@ const REPORT_REHYPE_PLUGINS = [
   rehypeStyleAllowlist,
   [rehypeSanitize, REPORT_SANITIZE_SCHEMA],
   rehypeInlineMark,
-  rehypeHighlightShared,
 ] satisfies RehypePlugins
 
 /**
