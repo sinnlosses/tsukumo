@@ -4,11 +4,15 @@
 
 import { describe, expect, it } from "vitest"
 
-import { mainViewTurnsOf } from "../../../src/browser/stores/main-view-turn.ts"
+import {
+  conversationStreamRowCountOf,
+  mainViewTurnsOf,
+} from "../../../src/browser/stores/main-view-turn.ts"
 import { createCallReview } from "../../../src/server/session-driver/core/call-review.ts"
 import { reportEvents } from "../../../src/server/session-driver/core/message/sdk-report-message.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
+import type { SessionRecord } from "../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
@@ -18,6 +22,13 @@ import { splitIntoTurns, turnIdOf } from "../../../src/shared/session/turn.ts"
 import { STAGED_PARTS } from "../../fixture/a2ui-component.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
+import {
+  detailRecord,
+  reportRecord,
+  requestRecord,
+  speechRecord,
+  toolRecord,
+} from "../../fixture/session-record.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
 import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
 
@@ -500,5 +511,68 @@ describe("mainViewTurnsOf（ステップの出どころの記録）", () => {
 
     expect(mainViewTurnsOf(next)).toHaveLength(20)
     expect(originsOf(next)).toEqual(Array.from({ length: 40 }, () => true))
+  })
+})
+
+// 閉じたやり取りは、記録の参照が全部前と同じなら畳み直さない。結果は同じ記録から一度に畳んだものと等しくなければならない。
+describe("mainViewTurnsOf（閉じたやり取りを使い回す）", () => {
+  const ROUNDS = 4
+  const roundOf = (turnId: number): SessionRecord[] => [
+    requestRecord({ turnId, text: `架空の依頼${String(turnId)}` }),
+    speechRecord({ text: `架空のセリフ${String(turnId)}` }),
+    toolRecord({ toolUseId: `toolu_${String(turnId)}`, name: "Read", input: {} }),
+    detailRecord(`架空の本文${String(turnId)}`),
+    reportRecord(`架空の結論${String(turnId)}`),
+  ]
+  const stateOf = (records: readonly SessionRecord[]): SessionState => ({
+    ...INITIAL_SESSION_STATE,
+    records,
+  })
+  /** 記録を作り直し（参照を全部変え）て一度に畳んだ結果。 */
+  const freshTurnsOf = (records: readonly SessionRecord[]) =>
+    mainViewTurnsOf(stateOf(structuredClone(records)))
+  const rowCountsOf = (records: readonly SessionRecord[]) =>
+    Array.from({ length: ROUNDS }, (_, id) => conversationStreamRowCountOf(stateOf(records), id))
+
+  it("記録を1件ずつ足しながら畳んだ結果が、一度に畳んだ結果と等しい", () => {
+    const all = Array.from({ length: ROUNDS }, (_, id) => roundOf(id)).flat()
+    for (let length = 1; length <= all.length; length += 1) {
+      const records = all.slice(0, length)
+      expect(mainViewTurnsOf(stateOf(records))).toEqual(freshTurnsOf(records))
+    }
+  })
+
+  it("閉じたやり取りの記録が差し替わったら、そのやり取りだけ畳み直す", () => {
+    const records = Array.from({ length: ROUNDS }, (_, id) => roundOf(id)).flat()
+    const before = mainViewTurnsOf(stateOf(records))
+    const swapped = records.map((record) =>
+      record.kind === "report" && record.conclusion === "架空の結論1"
+        ? { ...record, conclusion: "架空の差し替えた結論" }
+        : record,
+    )
+
+    const after = mainViewTurnsOf(stateOf(swapped))
+
+    expect(after).toEqual(freshTurnsOf(swapped))
+    expect(after[0]).toBe(before[0])
+    expect(after[1]).not.toEqual(before[1])
+    expect(after[2]).toBe(before[2])
+  })
+
+  it("背景の完了の知らせで閉じたやり取りのツールの記録が差し替わっても、畳みも流れの行の数も等しい", () => {
+    const records = Array.from({ length: ROUNDS }, (_, id) => roundOf(id)).flat()
+    mainViewTurnsOf(stateOf(records))
+    rowCountsOf(records)
+    const swapped = records.map((record) =>
+      record.kind === "tool" && record.toolUseId === "toolu_1"
+        ? {
+            ...record,
+            backgroundEnd: { kind: "notified", at: { kind: "stamped", at: 5 } } as const,
+          }
+        : record,
+    )
+
+    expect(mainViewTurnsOf(stateOf(swapped))).toEqual(freshTurnsOf(swapped))
+    expect(rowCountsOf(swapped)).toEqual(rowCountsOf(structuredClone(swapped)))
   })
 })

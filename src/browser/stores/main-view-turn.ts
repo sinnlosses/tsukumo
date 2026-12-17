@@ -9,15 +9,20 @@ import { replaceEqualDeep } from "@tanstack/react-query"
 
 import { isExchangeClosed } from "../../shared/session/conversation-moment.ts"
 import { mainViewEntries } from "../../shared/session/main-view-entry.ts"
-import type { MainViewTurn } from "../../shared/session/main-view-shape.ts"
+import type { MainViewEntry, MainViewTurn } from "../../shared/session/main-view-shape.ts"
+import type { SessionRecord } from "../../shared/session/session-record.ts"
 import type { SessionState } from "../../shared/session/session-state.ts"
 import { bodiesOf, reportDraftingOf, type TurnBodies } from "../../shared/session/turn-progress.ts"
-import { splitIntoTurns, turnIdOf } from "../../shared/session/turn.ts"
+import { splitIntoTurns, turnIdOf, type Turn } from "../../shared/session/turn.ts"
 import {
   conversationStreamRows,
   type ConversationStreamRow,
 } from "../domain/main-view/conversation-stream.ts"
-import { mainViewTurns, withReportDrafting } from "../domain/main-view/main-view.ts"
+import {
+  MAX_MAIN_VIEW_TURNS,
+  mainViewTurns,
+  withReportDrafting,
+} from "../domain/main-view/main-view.ts"
 import { useSession } from "./session.ts"
 
 const TURNS_BY_STATE = new WeakMap<SessionState, readonly MainViewTurn[]>()
@@ -42,8 +47,14 @@ export function mainViewTurnsOf(state: SessionState): readonly MainViewTurn[] {
     return remembered
   }
   const previous = new Map(latestTurns.map((turn) => [turn.id, turn]))
+  const segments = splitIntoTurns(mainViewEntries(state)).slice(-MAX_MAIN_VIEW_TURNS)
   const derived = withReportDrafting(
-    mainViewTurns(mainViewEntries(state), unsettledBodies(state), isExchangeClosed(state)),
+    segments.flatMap((segment, index) => {
+      const entries = entriesOfSegment(segment)
+      return index === segments.length - 1
+        ? mainViewTurns(entries, unsettledBodies(state), isExchangeClosed(state))
+        : closedTurnOf(entries)
+    }),
     reportDraftingOf(state.sdkTurn),
   ).map((turn) => replaceEqualDeep(previous.get(turn.id), turn))
   const turns =
@@ -56,45 +67,100 @@ export function mainViewTurnsOf(state: SessionState): readonly MainViewTurn[] {
   return turns
 }
 
-const STREAM_ROWS_BY_STATE = new WeakMap<
-  SessionState,
-  ReadonlyMap<number, readonly ConversationStreamRow[]>
+type SegmentTurns = readonly MainViewTurn[]
+
+/** 次のやり取りが始まって閉じたやり取りの畳み。数えるのは、そのやり取りの記録を畳んだ表示の記録（`MainViewEntry`）が全部前と同じかどうか。 */
+const CLOSED_TURN_BY_FIRST_ENTRY = new WeakMap<
+  MainViewEntry,
+  { readonly entries: readonly MainViewEntry[]; readonly turns: SegmentTurns }
 >()
 
-/** 直前に区切った結果。中身の等しいやり取りの行の参照を保つために持つ。 */
-let latestStreamRows: ReadonlyMap<number, readonly ConversationStreamRow[]> = new Map()
+/** 閉じたやり取りの本文は、もう伸びない・最終レポートの札を立ててよいものとして畳む。 */
+const CLOSED_BODIES: TurnBodies = { report: false, utterance: false }
+
+const STREAM_ROWS_BY_STATE = new WeakMap<
+  SessionState,
+  Map<number, readonly ConversationStreamRow[]>
+>()
+
+/** やり取りの記録（先頭の記録を鍵にする）と、そこから区切った行。記録が全部前と同じなら区切り直さない。 */
+const STREAM_ROWS_BY_FIRST_RECORD = new WeakMap<
+  SessionRecord,
+  { readonly records: readonly SessionRecord[]; readonly rows: readonly ConversationStreamRow[] }
+>()
 
 /**
- * 選んだやり取りの、会話の流れの行（記録の区切りは姿1つにつき1回だけ行う）。
+ * 選んだやり取りの、会話の流れの行（選んだ1件だけを姿1つにつき1回だけ区切る）。
  * ツールの記録が届くだけの更新では中身が変わらず、参照も保たれるので、出ているやり取りは描き直されない。
  */
 export function useConversationStreamRows(turnId: number): readonly ConversationStreamRow[] {
-  return useSession((session) => streamRowsOf(session.state).get(turnId) ?? NO_ROWS)
+  return useSession((session) => streamRowsOf(session.state, turnId))
 }
 
 /** 姿1つから区切った、やり取りの流れの行の数（読む口は {@link useConversationStreamRows} と同じ）。やり取りが無ければ 0。 */
 export function conversationStreamRowCountOf(state: SessionState, turnId: number): number {
-  return (streamRowsOf(state).get(turnId) ?? NO_ROWS).length
+  return streamRowsOf(state, turnId).length
+}
+
+function entriesOfSegment(segment: Turn<MainViewEntry>): readonly MainViewEntry[] {
+  return segment.kind === "request" ? [segment.request, ...segment.records] : segment.records
+}
+
+/**
+ * 閉じたやり取り1つぶんの表示の記録から畳んだやり取り。
+ * 表示の記録は記録1件ごとに覚えられていて（`mainViewEntries`）、記録も頼る値も変わらなければ同じ参照で返る。
+ * そのため、全部の参照が前と同じなら畳み直さず前の結果を返し、1件でも違えば（背景の完了の知らせや `report` の要約で差し替わったとき）そのやり取りだけ畳み直す。
+ */
+function closedTurnOf(entries: readonly MainViewEntry[]): SegmentTurns {
+  const first = entries[0]
+  if (first === undefined) {
+    return []
+  }
+  const remembered = CLOSED_TURN_BY_FIRST_ENTRY.get(first)
+  if (
+    remembered !== undefined &&
+    remembered.entries.length === entries.length &&
+    remembered.entries.every((entry, index) => entry === entries[index])
+  ) {
+    return remembered.turns
+  }
+  const turns = mainViewTurns(entries, CLOSED_BODIES, true)
+  CLOSED_TURN_BY_FIRST_ENTRY.set(first, { entries, turns })
+  return turns
 }
 
 const NO_ROWS: readonly ConversationStreamRow[] = []
 
-function streamRowsOf(state: SessionState): ReadonlyMap<number, readonly ConversationStreamRow[]> {
-  const remembered = STREAM_ROWS_BY_STATE.get(state)
+function streamRowsOf(state: SessionState, turnId: number): readonly ConversationStreamRow[] {
+  const byTurn =
+    STREAM_ROWS_BY_STATE.get(state) ?? new Map<number, readonly ConversationStreamRow[]>()
+  STREAM_ROWS_BY_STATE.set(state, byTurn)
+  const remembered = byTurn.get(turnId)
   if (remembered !== undefined) {
     return remembered
   }
-  const rows = new Map(
-    splitIntoTurns(state.records).map((turn) => {
-      const id = turnIdOf(turn)
-      return [
-        id,
-        replaceEqualDeep(latestStreamRows.get(id) ?? NO_ROWS, conversationStreamRows(turn)),
-      ]
-    }),
-  )
-  STREAM_ROWS_BY_STATE.set(state, rows)
-  latestStreamRows = rows
+  const turn = splitIntoTurns(state.records).find((candidate) => turnIdOf(candidate) === turnId)
+  const rows = turn === undefined ? NO_ROWS : rowsOfTurn(turn)
+  byTurn.set(turnId, rows)
+  return rows
+}
+
+function rowsOfTurn(turn: Turn<SessionRecord>): readonly ConversationStreamRow[] {
+  const records = turn.kind === "request" ? [turn.request, ...turn.records] : turn.records
+  const first = records[0]
+  if (first === undefined) {
+    return NO_ROWS
+  }
+  const remembered = STREAM_ROWS_BY_FIRST_RECORD.get(first)
+  if (
+    remembered !== undefined &&
+    remembered.records.length === records.length &&
+    remembered.records.every((record, index) => record === records[index])
+  ) {
+    return remembered.rows
+  }
+  const rows = replaceEqualDeep(remembered?.rows ?? NO_ROWS, conversationStreamRows(turn))
+  STREAM_ROWS_BY_FIRST_RECORD.set(first, { records, rows })
   return rows
 }
 

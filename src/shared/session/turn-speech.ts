@@ -35,8 +35,22 @@ export type TurnSpeech = {
  * 記録をターンへ分け（{@link splitIntoTurns}）、ターンごとのセリフを返す。
  * 昇順（古い→新しい）で返し、セリフが1件も無いターンも空のまま並べる（タブの番号から引けるようにするため）。
  * 通し番号は記録が持っているものをそのまま使う（`request` の `turnId`。数え方を書き写さない）。
+ *
+ * 記録の配列ごとに1回だけ畳む。
  */
 export function turnSpeeches(records: readonly SessionRecord[]): readonly TurnSpeech[] {
+  const remembered = TURN_SPEECHES_BY_RECORDS.get(records)
+  if (remembered !== undefined) {
+    return remembered
+  }
+  const speeches = speechesOfTurns(records)
+  TURN_SPEECHES_BY_RECORDS.set(records, speeches)
+  return speeches
+}
+
+const TURN_SPEECHES_BY_RECORDS = new WeakMap<readonly SessionRecord[], readonly TurnSpeech[]>()
+
+function speechesOfTurns(records: readonly SessionRecord[]): readonly TurnSpeech[] {
   return (
     splitIntoTurns(records)
       // 依頼より前に届いた記録のまとまりは、セリフが1件も無ければ落とすので、引く先の無い空のまとまりは残らない。

@@ -56,6 +56,13 @@ describe("turnSpeeches（依頼を境目にセリフを分ける）", () => {
     expect(turns[1]?.expression).toBeUndefined()
   })
 
+  it("同じ記録の配列で2回呼ぶと、同じ参照を返す（呼び手ごとに畳み直さない）", () => {
+    const records = [requestRecord({ turnId: 0 }), speechRecord({ text: "架空のセリフ" })]
+
+    expect(turnSpeeches(records)).toBe(turnSpeeches(records))
+    expect(turnSpeeches([...records])).not.toBe(turnSpeeches(records))
+  })
+
   it("セリフごとの時刻をそのまま運ぶ（組み直した分の restored も変えない）", () => {
     const turns = turnSpeeches([
       requestRecord({ text: "1つ目の依頼", turnId: 0 }),
