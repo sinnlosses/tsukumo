@@ -34,6 +34,8 @@ const VERDICT_BADGES = {
   { label: string; tone: "outline-accent" | "neutral" }
 >
 
+const UNRECORDED_VALUE = "評価の記録なし"
+
 export function OptionCompareLeaf(props: {
   readonly part: A2uiReportPart<"OptionCompare">
   readonly value: LeafValue
@@ -164,6 +166,15 @@ function OptionValue(props: {
   readonly tone: "ink-quiet" | "inherit"
 }): ReactElement {
   const { value } = props
+  if (value === "") {
+    return (
+      <div className={styles["option-compare-value"]}>
+        <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
+          {UNRECORDED_VALUE}
+        </Text>
+      </div>
+    )
+  }
   const text = typeof value === "string" ? value : value.text
   return (
     <div className={styles["option-compare-value"]}>

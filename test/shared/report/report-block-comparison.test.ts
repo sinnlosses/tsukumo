@@ -39,6 +39,17 @@ describe("OptionCompare の入力の検査", () => {
     expect(accepted.map((value) => parsed(value).success)).toEqual(accepted.map(() => true))
   })
 
+  it.each(["", "   "])("観点の値が「%s」の行は通り、空の文字列として読む", (value) => {
+    const result = parsed(
+      optionCompare(
+        [option("案A"), option("案B")],
+        [{ name: "架空の観点", values: [value, { status: "ok", text: "架空の可" }] }],
+      ),
+    )
+
+    expect(result.data?.criteria.map((criterion) => criterion.values[0])).toEqual([""])
+  })
+
   it("観点の値の数が案の数と違えば、その観点の values を指して落ちる", () => {
     const options = [option("案A"), option("案B"), option("案C")]
 

@@ -316,10 +316,13 @@ export const optionCompareBlockSchema = z
     criteria: partCardNote(
       z
         .array(
-          z.object({ name: inlineText, values: z.array(z.union([inlineText, statusCellSchema])) }),
+          z.object({
+            name: inlineText,
+            values: z.array(z.union([inlineText.trim(), statusCellSchema])),
+          }),
         )
         .min(1),
-      "観点の行。values は options と同じ数・同じ順で、値は文か状態のセル",
+      "観点の行。values は options と同じ数・同じ順で、値は文か状態のセル。材料に無い評価は推して埋めず空の文字列にする（「評価の記録なし」と描く）",
     ),
     fold,
     aside,

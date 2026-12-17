@@ -48,17 +48,23 @@ const THREE_OPTIONS = [option("架空の案A"), option("架空の案B"), option(
 
 function drawn(
   options: readonly CompareOption[],
-  extra: { readonly imageSource?: ReportImageSource; readonly value?: LeafValue } = {},
+  extra: {
+    readonly imageSource?: ReportImageSource
+    readonly value?: LeafValue
+    readonly criteria?: OptionComparePart["criteria"]
+  } = {},
 ) {
   const part: OptionComparePart = {
     id: "oc",
     component: "OptionCompare",
     title: "架空の配置先の3案",
     options: [...options],
-    criteria: CRITERIA.map((criterion) => ({
-      name: criterion.name,
-      values: criterion.values.slice(0, options.length),
-    })),
+    criteria:
+      extra.criteria ??
+      CRITERIA.map((criterion) => ({
+        name: criterion.name,
+        values: criterion.values.slice(0, options.length),
+      })),
     fold: "",
     aside: "",
   }
@@ -134,6 +140,27 @@ describe("OptionCompare の部品", () => {
       [[], [["要注意", "△"]]],
       [[], [["NG", "✕"]]],
     ])
+  })
+
+  it.each([
+    ["印の無い案", [option("架空の案A"), option("架空の案B")]],
+    [
+      "不採用の案",
+      [option("架空の案A", { verdict: "reject" }), option("架空の案B", { verdict: "adopt" })],
+    ],
+  ] as const)("%sの値が空の文字列なら、記号を持たず「評価の記録なし」と描く", (_, options) => {
+    const { groups } = drawn(options, {
+      criteria: [{ name: "架空の速さ", values: ["", { status: "ok", text: "架空の可" }] }],
+    })
+
+    expect(
+      groups.map((group) =>
+        [...group.querySelectorAll<HTMLElement>("[data-option-row]")].map((cell) => [
+          cell.textContent,
+          within(cell).queryAllByRole("img").length,
+        ]),
+      ),
+    ).toEqual([[["架空の速さ評価の記録なし", 0]], [["架空の速さ✓架空の可", 1]]])
   })
 
   it("画像を持つ案が1つでもあれば全部の案に画像の行を取り、見出しの列の頭は空ける", () => {
