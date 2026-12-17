@@ -60,7 +60,7 @@ export function HeadRegion(props: {
               : textLeafClassNames.conclusionLead
           }
         >
-          <ConclusionText text={lead.text} split={lead.kind === "conclusion"} />
+          <ConclusionText text={lead.text} />
         </div>
       )}
       {keyFigures.length > 0 && (
@@ -237,20 +237,14 @@ function KeyFigureConditionsLine(props: {
   )
 }
 
-/** 結論の文。`split` なら1文目を大きく、2文目以降を控えめに描く（本文の文字列は割る前と同じ）。 */
-function ConclusionText(props: { readonly text: string; readonly split: boolean }): ReactElement {
-  const { first, rest } = props.split
-    ? splitConclusion(props.text)
-    : { first: props.text, rest: "" }
+/** 結論の文。`task` の有無によらず、1文目を大きく、2文目以降を控えめに描く（本文の文字列は割る前と同じ）。 */
+function ConclusionText(props: { readonly text: string }): ReactElement {
+  const { first, rest } = splitConclusion(props.text)
   return (
     <p>
-      {props.split ? (
-        <span className={textLeafClassNames.conclusionFirst}>
-          <InlineMarkdown text={first} />
-        </span>
-      ) : (
+      <span className={textLeafClassNames.conclusionFirst}>
         <InlineMarkdown text={first} />
-      )}
+      </span>
       {rest !== "" && (
         <span className={textLeafClassNames.conclusionRest}>
           <InlineMarkdown text={rest} />
