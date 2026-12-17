@@ -83,7 +83,7 @@ export function writeBundledAsset(
   response: ServerResponse,
   ui: ViewUi,
   contentType: string,
-  pick: (bundle: UiBundle) => string | undefined,
+  pick: (bundle: UiBundle) => Buffer | undefined,
 ): void {
   const content = ui.kind === "bundle" ? pick(ui.bundle) : undefined
   if (ui.kind !== "bundle" || content === undefined) {

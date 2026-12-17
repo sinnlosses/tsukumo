@@ -1,4 +1,5 @@
-import { mkdtemp } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import { mkdtemp, readFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -38,7 +39,11 @@ describe("buildUiBundle", () => {
   it("入口から import() で分けたチャンクを、入口かほかのチャンクが import する名前のまま持つ", () => {
     const result = built
     const scripts =
-      result.kind === "ok" ? [result.bundle.uiScript, ...result.bundle.chunks.values()] : []
+      result.kind === "ok"
+        ? [result.bundle.uiScript, ...result.bundle.chunks.values()].map((script) =>
+            script.toString("utf8"),
+          )
+        : []
     const chunkNames = result.kind === "ok" ? [...result.bundle.chunks.keys()] : []
 
     expect(chunkNames.length).toBeGreaterThan(0)
@@ -54,17 +59,17 @@ describe("buildUiBundle", () => {
     // `components/page/conversation/components/conversation-layout/conversation-layout.module.css`
     // の class。組み立てるとハッシュ付きの名前になる。
     const selector = /\.(_?layout-grid_[\w-]+)/.exec(
-      result.kind === "ok" ? result.bundle.styleSheet : "",
+      result.kind === "ok" ? result.bundle.styleSheet.toString("utf8") : "",
     )
     const hashedName = selector?.[1] ?? "（CSS に layout-grid の選択子が無い）"
     // minify した JS は文字列をバッククォートで書くことがある（`"` 固定では見つからない）。
-    expect(result.kind === "ok" ? result.bundle.uiScript : "").toMatch(
+    expect(result.kind === "ok" ? result.bundle.uiScript.toString("utf8") : "").toMatch(
       new RegExp(`["'\`]${hashedName}["'\`]`),
     )
   })
 
   it("styleSheet の最初の @layer が、Astryx と tsukumo の層の順の宣言になる", () => {
-    const sheet = built.kind === "ok" ? built.bundle.styleSheet : ""
+    const sheet = built.kind === "ok" ? built.bundle.styleSheet.toString("utf8") : ""
     const first = /@layer[^;{]*[;{]/.exec(sheet)?.[0] ?? "（CSS に @layer が無い）"
 
     expect(first.replaceAll(/\s*,\s*/g, ",")).toBe(
@@ -73,7 +78,7 @@ describe("buildUiBundle", () => {
   })
 
   it("styleSheet に reset の層の塊があり、その中に reset.css の box-sizing: border-box が入っている", () => {
-    const sheet = built.kind === "ok" ? built.bundle.styleSheet : ""
+    const sheet = built.kind === "ok" ? built.bundle.styleSheet.toString("utf8") : ""
 
     expect(sheet).toMatch(/@layer\s+reset\s*\{[^}]*box-sizing:\s*border-box/)
   })
@@ -84,15 +89,33 @@ describe("readUiBundle", () => {
     const read = await readUiBundle(builtDir)
 
     expect(read.kind).toBe("ok")
-    expect(read.kind === "ok" ? read.bundle.uiScript : "").toBe(
+    expect(read.kind === "ok" ? read.bundle.uiScript : "").toEqual(
       built.kind === "ok" ? built.bundle.uiScript : "",
     )
-    expect(read.kind === "ok" ? read.bundle.styleSheet : "").toBe(
+    expect(read.kind === "ok" ? read.bundle.styleSheet : "").toEqual(
       built.kind === "ok" ? built.bundle.styleSheet : "",
     )
     expect(read.kind === "ok" ? read.bundle.chunks : new Map()).toEqual(
       built.kind === "ok" ? built.bundle.chunks : new Map([["（組み立てに失敗した）", ""]]),
     )
+  })
+
+  it("本文はディスクのバイト列のまま、etag は文字列で数えた値と同じ", async () => {
+    const read = await readUiBundle(builtDir)
+    const bundle = read.kind === "ok" ? read.bundle : undefined
+    const onDisk = await readFile(join(builtDir, "ui.js"))
+
+    expect(bundle?.uiScript.equals(onDisk)).toBe(true)
+
+    const hash = createHash("sha1")
+    for (const part of [
+      onDisk.toString("utf8"),
+      (await readFile(join(builtDir, "main.css"))).toString("utf8"),
+      ...[...(bundle?.chunks ?? [])].flat().map((content) => content.toString("utf8")),
+    ]) {
+      hash.update(part).update("\0")
+    }
+    expect(bundle?.etag).toBe(`"${hash.digest("hex")}"`)
   })
 
   it("組み立てた直後は古くないと言う", async () => {

@@ -54,10 +54,11 @@ const BUILT_DIR_RELATIVE_PATH: readonly string[] = ["dist", "browser"]
 
 /** 組み立てた1組。片方だけ配らない（class 名が食い違う）。 */
 export type UiBundle = {
-  readonly uiScript: string
-  readonly styleSheet: string
+  /** 本文は UTF-8 のバイト列のまま持つ（文字列にすると V8 の中で2バイトの文字列になり、約2倍になる）。 */
+  readonly uiScript: Buffer
+  readonly styleSheet: Buffer
   /** 入口から `import()` で分けたチャンク（出し先のファイル名 → 中身）。配ってよい名前はこの鍵だけ。 */
-  readonly chunks: ReadonlyMap<string, string>
+  readonly chunks: ReadonlyMap<string, Buffer>
   /** 対の中身から決めた ETag（引用符つき）。どれか1本でも変われば変わる。 */
   readonly etag: string
 }
@@ -180,8 +181,8 @@ async function attemptRead<T>(read: () => Promise<T>): Promise<Reading<T>> {
  */
 async function readPair(dir: string): Promise<Reading<UiBundle>> {
   const [uiScript, styleSheet, chunks] = await Promise.all([
-    attemptRead(() => readFile(join(dir, UI_SCRIPT_FILE_NAME), "utf8")),
-    attemptRead(() => readFile(join(dir, STYLE_SHEET_FILE_NAME), "utf8")),
+    attemptRead(() => readFile(join(dir, UI_SCRIPT_FILE_NAME))),
+    attemptRead(() => readFile(join(dir, STYLE_SHEET_FILE_NAME))),
     readChunks(dir),
   ])
   if (uiScript.kind !== "read") {
@@ -206,9 +207,9 @@ async function readPair(dir: string): Promise<Reading<UiBundle>> {
 }
 
 function bundleEtag(
-  uiScript: string,
-  styleSheet: string,
-  chunks: ReadonlyMap<string, string>,
+  uiScript: Buffer,
+  styleSheet: Buffer,
+  chunks: ReadonlyMap<string, Buffer>,
 ): string {
   const hash = createHash("sha1")
   for (const part of [uiScript, styleSheet, ...[...chunks].flat()]) {
@@ -218,7 +219,7 @@ function bundleEtag(
 }
 
 /** 保存先の直下にある、入口以外の `.js`（名前 → 中身）。1つでも読めなければ読めた扱いにしない。 */
-async function readChunks(dir: string): Promise<Reading<ReadonlyMap<string, string>>> {
+async function readChunks(dir: string): Promise<Reading<ReadonlyMap<string, Buffer>>> {
   const names = await attemptRead(() => readdir(dir))
   if (names.kind !== "read") {
     return names
@@ -228,7 +229,7 @@ async function readChunks(dir: string): Promise<Reading<ReadonlyMap<string, stri
     (name) => name.endsWith(CHUNK_FILE_EXTENSION) && name !== UI_SCRIPT_FILE_NAME,
   )
   const contents = await Promise.all(
-    chunkNames.map((name) => attemptRead(() => readFile(join(dir, name), "utf8"))),
+    chunkNames.map((name) => attemptRead(() => readFile(join(dir, name)))),
   )
   const unread = contents.find(isUnread)
   if (unread !== undefined) {

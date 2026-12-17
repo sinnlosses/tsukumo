@@ -161,6 +161,7 @@ export function wireSessionLaunch(options: {
               observeClaim(event)
             }
           }
+          const presentSceneSource = options.presentSceneSourceOf(restored)
           return startDriver({
             seed,
             context,
@@ -172,7 +173,7 @@ export function wireSessionLaunch(options: {
             viewPort,
             onSessionMarked,
             onEvent: watched,
-            presentSceneSource: () => options.presentSceneSourceOf(restored),
+            presentSceneSource: () => presentSceneSource,
             reportFailure,
             appendDiagnostic: (entry) => options.diagnosticLog.append([entry]),
           })

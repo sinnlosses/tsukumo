@@ -107,9 +107,9 @@ export async function startView(
     ui: () => ({
       kind: "bundle",
       bundle: {
-        uiScript: TEST_UI_SCRIPT,
-        styleSheet: TEST_STYLE_SHEET,
-        chunks: new Map([[TEST_CHUNK_NAME, TEST_CHUNK]]),
+        uiScript: Buffer.from(TEST_UI_SCRIPT),
+        styleSheet: Buffer.from(TEST_STYLE_SHEET),
+        chunks: new Map([[TEST_CHUNK_NAME, Buffer.from(TEST_CHUNK)]]),
         etag: TEST_ETAG,
       },
     }),

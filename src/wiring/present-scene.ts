@@ -41,20 +41,23 @@ export function wirePresentScene(ports: {
       ports.wait(DONE_TODAY_READ_LIMIT_MS).then((): DoneTodayRead => ({ kind: "unknown" })),
     ])
   return {
-    sourceOf: (restored) => ({
-      localHourAt: (at) => localCalendarAt(at).hour,
-      earlierRequestTimes: async () => restoredRequestTimes(await restored),
-      doneToday: readDoneToday,
-      nextTask: ports.nextTask,
-      estimateFit: (at) =>
-        estimateFitOf(
-          ports.experienceMetric.readRange({
-            startDate: localDateKey(at - ESTIMATE_FIT_WINDOW_DAYS * DAY_MS),
-            endDate: localDateKey(at),
-          }),
-          at,
-        ),
-    }),
+    sourceOf: (restored) => {
+      const requestTimes = restored.then(restoredRequestTimes)
+      return {
+        localHourAt: (at) => localCalendarAt(at).hour,
+        earlierRequestTimes: () => requestTimes,
+        doneToday: readDoneToday,
+        nextTask: ports.nextTask,
+        estimateFit: (at) =>
+          estimateFitOf(
+            ports.experienceMetric.readRange({
+              startDate: localDateKey(at - ESTIMATE_FIT_WINDOW_DAYS * DAY_MS),
+              endDate: localDateKey(at),
+            }),
+            at,
+          ),
+      }
+    },
     observe: (event) => {
       if (event.kind === "turn-finished") {
         void ports.doneToday()
