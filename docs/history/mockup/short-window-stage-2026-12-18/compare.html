@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>高さの低い窓の立ち絵の段と本文の配分 — 候補の見本（2026-12-18）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; text-wrap: balance; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; text-wrap: pretty; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  h3 { font-size: 15px; margin: 20px 0 6px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 640px 700px 760px; gap: 14px; margin-bottom: 14px; align-items: start; overflow-x: auto; }
+  .pair { display: grid; grid-template-columns: repeat(2, 700px); gap: 14px; margin-bottom: 14px; overflow-x: auto; }
+  .pair.w760 { grid-template-columns: repeat(2, 760px); }
+  .wides { display: grid; grid-template-columns: 800px 1280px; gap: 14px; margin-bottom: 14px; overflow-x: auto; }
+  .phone { width: 390px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; height: auto; border-radius: 10px; }
+  a { color: #f9c3cd; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  tbody th, thead th { white-space: nowrap; }
+  td.n { font-variant-numeric: tabular-nums; text-align: right; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(249 195 205 / 0.18); color: #f9c3cd; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+  .yes { color: #ece9ef; }
+  .no { color: #ef9a9a; }
+</style>
+</head>
+<body>
+<h1>高さの低い窓の立ち絵の段と本文の配分 — 候補の見本</h1>
+<p>問い: 狭い配置（幅 760px 以下）で答え待ちのカードが無いとき、高さ 386〜560px の窓で立ち絵の段（高さ 174）と本文をどう配分すれば、本文が読め、キャラクターも居続けるか。</p>
+<p>前提: カードがあるときの境目 560px と、低い窓の境目 386px の配分は変えない。今の画（<code>now-*</code>）は疑似セッション（fake driver）の場面 <code>report-blocks</code> の実物の撮影。案の画は <a href="scene.html?plan=b&amp;w=700&amp;h=450">scene.html</a>（<code>?plan=&lt;now|a|b|c&gt;&amp;w=&lt;640|700|760&gt;&amp;h=&lt;400|450|560|520&gt;&amp;floor=&lt;96|163|188&gt;</code>）で、頭と入力欄は今の画の上端 109px・下端 114px をそのまま敷き、本文と立ち絵の段だけを HTML で描いた。段の寸法（余白 12・立ち絵 124×150）・暗がり（段の上 48px から下へ濃く）・色は今のアプリの computed の値から写し、吹き出しの字は見本の下限 12px で描いた（今のアプリは 11px）。本文・セリフはすべて架空。</p>
+<p>「読める高さ」は本文の上端（頭の下端）から、立ち絵の段の上端（段が無ければ入力欄の上端）までの px。暗がりは段の上端より 48px 上から始まるが、その 48px は薄く字が読めるので含める。値は撮影の場の実ブラウザ（Chromium）の <code>getBoundingClientRect</code>。</p>
+
+<section><h2>1. 今の形<small>段1 で測った値（場面 report-blocks。phone-layout も同じ寸法）</small></h2>
+  <table>
+    <thead><tr><th scope="col">窓（CSS px）</th><th scope="col">DPR</th><th scope="col">配置</th><th scope="col">頭</th><th scope="col">段（上端–下端）</th><th scope="col">暗がりの上端</th><th scope="col">入力欄</th><th scope="col">読める高さ（段の上端まで）</th><th scope="col">暗がりの外</th><th scope="col">結論の見出し（272–297）</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">640×400</th><td class="n">2</td><td>狭い</td><td class="n">0–109</td><td class="n">112–286</td><td class="n">64</td><td class="n">286–400</td><td class="n no">3</td><td class="n no">0</td><td class="no">隠れる（段と入力欄の下）</td></tr>
+      <tr><th scope="row">700×450</th><td class="n">2</td><td>狭い</td><td class="n">0–109</td><td class="n">162–336</td><td class="n">114</td><td class="n">336–450</td><td class="n no">53</td><td class="n no">5</td><td class="no">隠れる（段の下）</td></tr>
+      <tr><th scope="row">700×406（実際の拡大）</th><td class="n">2</td><td>狭い</td><td class="n">0–109</td><td class="n">118–292</td><td class="n">70</td><td class="n">292–406</td><td class="n no">9</td><td class="n no">0</td><td class="no">隠れる（段の下）</td></tr>
+      <tr><th scope="row">700×520</th><td class="n">2</td><td>狭い</td><td class="n">0–109</td><td class="n">232–406</td><td class="n">184</td><td class="n">406–520</td><td class="n">123</td><td class="n">75</td><td class="no">隠れる（段の下）</td></tr>
+      <tr><th scope="row">760×560</th><td class="n">1.75</td><td>狭い</td><td class="n">0–109</td><td class="n">272–446</td><td class="n">224</td><td class="n">446–560</td><td class="n">163</td><td class="n">115</td><td class="no">暗がりの中（沈んで読める。立ち絵の頭が掛かる）</td></tr>
+      <tr><th scope="row">390×844</th><td class="n">3</td><td>狭い</td><td class="n">0–109</td><td class="n">556–730</td><td class="n">508</td><td class="n">730–844</td><td class="n yes">447</td><td class="n yes">399</td><td class="yes">見える（294–345）</td></tr>
+      <tr><th scope="row">800×450</th><td class="n">2</td><td>広い</td><td class="n">0–40</td><td class="n">左の列 56–433</td><td class="n">—</td><td class="n">277–433</td><td class="n">156（本文の領域 56–212。うち頭の帯 約 40）</td><td class="n">—</td><td class="no">本文の領域の外（転がせば見える）</td></tr>
+      <tr><th scope="row">1280×560</th><td class="n">1</td><td>広い</td><td class="n">0–40</td><td class="n">左の列 56–543</td><td class="n">—</td><td class="n">387–543</td><td class="n">266（本文の領域 56–322）</td><td class="n">—</td><td class="yes">見える（276–303）</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>読める高さ = 窓の高さ − 397</b>（頭 109・段 174・入力欄 114）。測った4つの狭い窓すべてでこの式に一致する</li>
+    <li><b>実際のブラウザの拡大</b>: 1400×900 の窓を Chromium の拡大（<code>chrome.tabs.setZoom(200%)</code>。⌘+ と同じ拡大率の仕組み）にすると、ビューポートは 700×406・DPR 2 で、狭い配置になった。頭・段・入力欄の高さは viewport と DPR で模した 700×450 と同じで、違いはブラウザの枠のぶん高さが 44 減ること（読める高さ 53 → 9）</li>
+    <li><b>広い配置</b>（800×450・1280×560）では立ち絵の段は左の列にあり、本文に重ならない（暗がりも無い）。本文の領域を縮めるのは声の帯（吹き出し）と入力欄の行で、覆いとは別の問題</li>
+  </ul>
+  <div class="row">
+    <figure><img src="now-640x400.png" alt="今の形、640×400。本文は頭の下の 3px しか見えず、立ち絵の段がほぼ全面を覆う" /><figcaption>now-640x400: 読める高さ 3</figcaption></figure>
+    <figure><img src="now-700x450.png" alt="今の形、700×450。依頼の吹き出しの下に立ち絵の段が重なり、結論は段の下" /><figcaption>now-700x450: 読める高さ 53</figcaption></figure>
+    <figure><img src="now-760x560.png" alt="今の形、760×560。結論は暗がりの中に沈み、立ち絵の頭が掛かる" /><figcaption>now-760x560: 読める高さ 163</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="now-zoom-1400x900-200.png" alt="1400×900 の窓をブラウザで 200% に拡大した形。700×406 の狭い配置で、結論は段の下" /><figcaption>now-zoom-1400x900-200: 実際の拡大（700×406・DPR 2）、読める高さ 9</figcaption></figure>
+    <figure><img src="now-700x520.png" alt="今の形、700×520。結論は段の下" /><figcaption>now-700x520: 読める高さ 123</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="now-800x450.png" alt="広い配置、800×450。立ち絵は左の列で本文に重ならない" /><figcaption>now-800x450: 広い配置。段は本文に重ならない</figcaption></figure>
+    <figure><img src="now-1280x560.png" alt="広い配置、1280×560" /><figcaption>now-1280x560: 広い配置</figcaption></figure>
+  </div>
+  <figure class="phone"><img src="now-390x844.png" alt="今の形、390×844。本文は 447px 読める" /><figcaption>now-390x844: 読める高さ 447（基準）</figcaption></figure>
+</section>
+
+<section><h2>2. 論点1 — カードの無い局面の段と本文の配分<small>境目は下限 163（560px）で撮った</small></h2>
+  <p>3案とも境目より上（760×560 など）は今の形のまま。境目より低い窓だけが変わる。見本の「今」（mock-now-*）は見本の作りで今の形を描き直したもので、実物の now-* と並べて見本の作りの差を確かめる用。</p>
+  <table>
+    <thead><tr><th scope="col">案</th><th scope="col">境目より低い窓の形</th><th scope="col">段の高さ</th><th scope="col">640×400</th><th scope="col">700×450</th><th scope="col">760×560</th><th scope="col">キャラクター</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">今</th><td>段 174 を本文の下端に重ね、下から暗がり</td><td class="n">174</td><td class="n no">2</td><td class="n no">52</td><td class="n">162</td><td>立ち絵と吹き出し</td></tr>
+      <tr><th scope="row">A 畳む</th><td>段と声の1件を出さない（今の 386 未満の形を 560 未満まで広げる）。顔は頭の輪だけ</td><td class="n">0</td><td class="n">176</td><td class="n yes">226</td><td class="n">162</td><td class="no">本文の側からは消える（頭の顔の輪だけ）</td></tr>
+      <tr><th scope="row">B 縮める<span class="rec">推奨</span></th><td>段を「顔の輪 52px と2行で切る吹き出し」に縮めて、本文の下端に重ねる。暗がりは段の上 24px から。吹き出しを押すと全文（見本では描かない）</td><td class="n">72</td><td class="n">104</td><td class="n">154</td><td class="n">162</td><td class="yes">顔と声が残る</td></tr>
+      <tr><th scope="row">C 止める</th><td>段を本文に重ねず、本文の下端を段の上端で止める（高さによらず。暗がりは要らない）</td><td class="n">174</td><td class="n no">2</td><td class="n no">52</td><td class="n">162</td><td class="yes">立ち絵と吹き出し</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>読める高さは見本の撮影の値（本文の上の罫線 1px のぶん実物の式より 1 小さい）。式では A = 窓 − 223、B = 窓 − 295、今と C = 窓 − 397</li>
+    <li>結論の見出しは、ターンの頭（依頼の吹き出し・経過の行・紙の道具の行の下）から測って下端まで 188px（実物 272−109+26）。見本では 197px。A の 700×450 だけが見出しまで出る</li>
+    <li>C は暗がりと重なりが無くなるだけで、低い窓の読める高さは今と同じ。本文の末尾が段に隠れない利点は 390×844 などの高い窓にも及ぶ</li>
+  </ul>
+  <h3>今（見本の作りで描き直したもの）</h3>
+  <div class="row">
+    <figure><img src="mock-now-640x400.png" alt="見本で描いた今の形、640×400" /><figcaption>mock-now-640x400: 2</figcaption></figure>
+    <figure><img src="mock-now-700x450.png" alt="見本で描いた今の形、700×450" /><figcaption>mock-now-700x450: 52</figcaption></figure>
+    <figure><img src="mock-now-760x560.png" alt="見本で描いた今の形、760×560" /><figcaption>mock-now-760x560: 162</figcaption></figure>
+  </div>
+  <h3>案A 境目から下では段を畳む</h3>
+  <div class="row">
+    <figure><img src="a-640x400.png" alt="案A、640×400。段が無く、本文が入力欄の上まで見える" /><figcaption>a-640x400: 176（結論は下端で切れる）</figcaption></figure>
+    <figure><img src="a-700x450.png" alt="案A、700×450。段が無く、結論が見える" /><figcaption>a-700x450: 226（結論まで見える）</figcaption></figure>
+    <figure><img src="a-760x560.png" alt="案A、760×560。境目の上なので今の形" /><figcaption>a-760x560: 162（境目の上、今のまま）</figcaption></figure>
+  </div>
+  <h3>案B 境目から下では段を顔と2行の吹き出しに縮める</h3>
+  <div class="row">
+    <figure><img src="b-640x400.png" alt="案B、640×400。顔の輪と2行の吹き出しが本文の下端に重なる" /><figcaption>b-640x400: 104</figcaption></figure>
+    <figure><img src="b-700x450.png" alt="案B、700×450。顔の輪と2行の吹き出しの上に、紙の道具の行まで見える" /><figcaption>b-700x450: 154</figcaption></figure>
+    <figure><img src="b-760x560.png" alt="案B、760×560。境目の上なので今の形" /><figcaption>b-760x560: 162（境目の上、今のまま）</figcaption></figure>
+  </div>
+  <h3>案C 本文の下端を段の上端で止める</h3>
+  <div class="row">
+    <figure><img src="c-640x400.png" alt="案C、640×400。本文は頭の下の数 px だけで、段は本文に重ならない" /><figcaption>c-640x400: 2</figcaption></figure>
+    <figure><img src="c-700x450.png" alt="案C、700×450。依頼の吹き出しの途中で本文が切れ、その下に段が並ぶ" /><figcaption>c-700x450: 52</figcaption></figure>
+    <figure><img src="c-760x560.png" alt="案C、760×560。本文と段が上下に分かれる" /><figcaption>c-760x560: 162</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>3. 論点2 — 読める高さの下限<small>境目 = 397 + 下限</small></h2>
+  <table>
+    <thead><tr><th scope="col">下限</th><th scope="col">境目</th><th scope="col">根拠の寸法</th><th scope="col">700×520 の形</th><th scope="col">760×560 の形</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">96</th><td class="n">493</td><td>見出し 1行（28）＋本文 3行（22.1×3 = 66.3）≈ 94。転がして見出しを上端に置いたときに要る高さ</td><td>今のまま（読める高さ 123）</td><td>今のまま（163）</td></tr>
+      <tr><th scope="row">163<span class="rec">推奨</span></th><td class="n">560</td><td>カードのあるときの境目 560 と同じ値にそろう（560 − 397）。見出し＋本文 6行（28＋132.6）≈ 161 にも当たる</td><td>A 296・B 224</td><td>今のまま（163）</td></tr>
+      <tr><th scope="row">188</th><td class="n">585</td><td>ターンの頭から結論の見出しの下端まで（実物 272−109+26）。開いた直後に結論が段の外に出る高さ</td><td>A 296・B 224</td><td>A 336・B 264（760×560 も変わる）</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>下限で変わるのは境目の位置だけで、400・450 の窓はどの値でも境目より低い（同じ画）。差が出るのは 493〜585 の窓</li>
+    <li>B は縮めた段が 72 あるので、下限 188 を 700×450 で満たせない（154）。結論を開いた直後に必ず出したいなら A と 188 の組</li>
+  </ul>
+  <div class="pair">
+    <figure><img src="b-700x520-f96.png" alt="案B・下限 96、700×520。境目 493 より高いので今の形" /><figcaption>b-700x520-f96: 今のまま 122</figcaption></figure>
+    <figure><img src="b-700x520-f163.png" alt="案B・下限 163、700×520。顔の輪と2行の吹き出しに縮み、結論まで見える" /><figcaption>b-700x520-f163: 224（結論まで見える）</figcaption></figure>
+  </div>
+  <div class="pair">
+    <figure><img src="a-700x520-f96.png" alt="案A・下限 96、700×520。境目 493 より高いので今の形" /><figcaption>a-700x520-f96: 今のまま 122</figcaption></figure>
+    <figure><img src="a-700x520-f163.png" alt="案A・下限 163、700×520。段が無く本文が広い" /><figcaption>a-700x520-f163: 296</figcaption></figure>
+  </div>
+  <div class="pair w760">
+    <figure><img src="b-760x560-f188.png" alt="案B・下限 188、760×560。顔の輪と2行の吹き出しに縮み、結論と最初の節が見える" /><figcaption>b-760x560-f188: 264</figcaption></figure>
+    <figure><img src="a-760x560-f188.png" alt="案A・下限 188、760×560。段が無い" /><figcaption>a-760x560-f188: 336</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>4. 論点3 — 広い画面の低い窓<small>範囲の外</small></h2>
+  <p>800×450（1600×900 の 200%）と 1280×560 では、立ち絵の段は左の列にあり本文に重ならず、暗がりも出ない（1. の表と now-800x450・now-1280x560）。この課題の覆いは出ないので範囲の外とする。ただし 800×450 では声の帯と入力欄の行が本文の領域を 156px（頭の帯を除くと約 116px）に縮め、結論は転がさないと見えない。これは覆いではなく行の配分の問題で、<code>wide.css</code> の <code>height &lt; 560px</code> が畳むのは札があるときの声の帯だけ。扱うなら別の課題にする。</p>
+</section>
+
+<section><h2>5. 推奨<small>案B ＋ 下限 163（境目 560）</small></h2>
+  <ul>
+    <li><b>キャラクターが居続ける</b>: ブラウザの 200% 拡大（1400×900 → 700×406）のような窓は日常の使い方で起こる。A は 386〜560 の広い範囲で本文の側から立ち絵を消し、「キャラクターと一緒に仕事をする」画面の主役が頭の小さな輪だけになる。B は顔と声を残したまま、700×450 の読める高さを 53 → 154 に上げる（今の 760×560 の 163 とほぼ同じ）</li>
+    <li><b>境目が1つにそろう</b>: 下限 163 は境目 560 で、カードがあるときの境目と同じ値。狭い配置の高さの切り替えは 560 と 386 の2つのままで、正典に足す値が無い</li>
+    <li><b>C は解かない</b>: 重なりを外しても低い窓の読める高さは今と同じ（640×400 で 2）。高い窓で本文の末尾が隠れない利点は別に取れる</li>
+    <li><b>残る弱み</b>: B の 640×400 は 104 で、結論はターンの頭から 188 下にあるので開いた直後は見えない（A でも 176 で下端が切れる）。2行で切った吹き出しの全文は押して読む</li>
+  </ul>
+</section>
+</body>
+</html>

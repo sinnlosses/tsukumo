@@ -1,0 +1,78 @@
+/* 高さの低い窓の立ち絵の段と本文の配分 — 見本の場面の様式。
+   色・角の丸み・頭 109・入力欄 114・段 174（余白 12・立ち絵 124×150）・暗がり（段の上 48px から下へ濃く）は
+   今のアプリの computed の値（2026-12-18 に場面 report-blocks で測った）から写した。
+   字は見本の下限（12px）に合わせ、今のアプリの 11px の吹き出しは 12px で描く。 */
+:root {
+  color-scheme: dark;
+  --ground: #191720;
+  --surface: #221f2b;
+  --ink: #e8e3ea;
+  --accent: #ff9e9e;
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+  --balloon: rgb(60 46 57);
+  --balloon-rule: rgb(109 74 82);
+  --bubble: rgb(58 55 66);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #000; }
+body { color: var(--ink); font: 13px/1.7 Figtree, -apple-system, "Hiragino Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+p, h2 { margin: 0; }
+svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+code { font-family: var(--font-mono); font-size: 12px; }
+
+/* ---------- 1画面（頭・本文と段・入力欄） ---------- */
+.frame {
+  position: relative;
+  display: grid;
+  grid-template-rows: 109px minmax(0, 1fr) 114px;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  background:
+    linear-gradient(color-mix(in srgb, var(--ground) 70%, transparent), color-mix(in srgb, var(--ground) 70%, transparent)),
+    url(../../../../characters/karakasa/background.png) center / cover;
+}
+.head { background: var(--shot) 0 0 / var(--w) var(--h) no-repeat; }
+.dispatch { background: var(--shot) 0 100% / var(--w) var(--h) no-repeat; }
+
+/* 本文と段の行。layered は段を本文の下端に重ね、そうでなければ本文・段の2行にする（案C）。 */
+.middle { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+.middle.layered { grid-template-rows: minmax(0, 1fr); }
+.middle.layered > * { grid-area: 1 / 1; }
+
+/* ---------- 本文 ---------- */
+.body { min-height: 0; overflow: hidden; padding: 13px 16px 0; }
+.content { display: flex; flex-direction: column; gap: 12px; }
+.turn { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.request { max-width: 78%; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); border-radius: 16px 16px 6px 16px; background: var(--bubble); color: var(--ink-soft); text-wrap: pretty; }
+.stamp { font: 12px/1.4 var(--font-mono); color: var(--ink-quiet); }
+.trail { display: flex; align-items: center; gap: 6px; color: var(--ink-quiet); }
+.report { display: flex; flex-direction: column; gap: 10px; padding: 0 6px; }
+.tools { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.tools button { display: grid; place-items: center; width: 40px; height: 32px; padding: 0; border: none; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink-quiet); }
+.tools .sep { width: 1px; height: 18px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.conclusion { font-size: 19px; font-weight: 700; line-height: 1.4; color: var(--ink-soft); text-wrap: balance; }
+.report h2 { margin-top: 6px; font-size: 17px; font-weight: 700; line-height: 1.5; text-wrap: balance; }
+.report p:not(.conclusion) { text-wrap: pretty; }
+
+/* ---------- 立ち絵の段 ---------- */
+.stage { position: relative; z-index: 2; align-self: end; display: flex; align-items: flex-end; gap: 8px; padding: 12px; pointer-events: none; }
+/* 重ねた段の背に、下から濃くなる暗がりを敷く（今のアプリと同じ 48px 上から）。 */
+.stage.over::before { content: ""; position: absolute; inset: -48px 0 0; z-index: -1; background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--ground) 70%, transparent) 45%, color-mix(in srgb, var(--ground) 82%, transparent)); }
+.stage.full { height: 174px; }
+.portrait { flex: none; width: 124px; height: 150px; overflow: hidden; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; }
+.voice { display: flex; flex-direction: column; gap: 4px; min-width: 0; max-width: 420px; padding-bottom: 0; }
+.balloon { position: relative; padding: 8px 12px; border: 1px solid var(--balloon-rule); border-radius: 16px; background: var(--balloon); font-size: 12px; line-height: 1.6; text-wrap: pretty; pointer-events: auto; }
+.balloon::before { content: ""; position: absolute; left: -7px; bottom: 12px; width: 12px; height: 12px; border-left: 1px solid var(--balloon-rule); border-bottom: 1px solid var(--balloon-rule); background: var(--balloon); transform: rotate(45deg); }
+
+/* 案B の縮めた段: 顔の輪（頭の顔と同じ輪）と2行で切る吹き出し。押すと全文（見本では描かない）。 */
+.stage.compact { align-items: center; gap: 12px; padding: 8px 12px; }
+.stage.compact::before { inset: -24px 0 0; }
+.face { flex: none; width: 52px; height: 52px; border-radius: 999px; border: 2px solid var(--accent); background: var(--surface); object-fit: cover; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.stage.compact .balloon { max-width: 460px; text-align: start; cursor: pointer; }
+.stage.compact .balloon::before { bottom: auto; top: calc(50% - 6px); }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

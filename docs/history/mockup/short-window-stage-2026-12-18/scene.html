@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>高さの低い窓の立ち絵の段と本文の配分 — 見本の場面</title>
+<!--
+  狭い配置（幅 760px 以下）で、答え待ちのカードが無い局面の1画面を描く。
+  頭と入力欄は今の画面の撮影（now-<幅>x<高さ>.png）の上端 109px と下端 114px をそのまま敷き、本文と立ち絵の段だけを HTML で描く。
+  ?plan=<now|a|b|c>&w=<640|700|760>&h=<400|450|560>&floor=<96|140|163>
+    plan  now 今の形（段 174 を本文の下端に重ね、下から暗がり）
+          a   境目より低い窓では段を畳む（今の 386 未満の形を境目まで広げる）
+          b   境目より低い窓では段を「顔と2行の吹き出し」に縮めて重ねる
+          c   段を本文に重ねず、本文の下端を段の上端で止める（高さによらず）
+    floor 読める高さの下限（px）。境目は 397 + floor（頭 109・段 174・入力欄 114）。既定 163（境目 560）
+  リポジトリ名・パス・セリフ・本文はすべて架空。
+-->
+<link rel="stylesheet" href="scene.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></symbol>
+  </defs>
+</svg>
+<div class="frame" id="frame"></div>
+<script src="scene.js"></script>
+</body>
+</html>
