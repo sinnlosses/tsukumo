@@ -280,17 +280,25 @@ const SESSION_EVENT_FOLDS = {
   // 駆動が送り出す手前で捨てる。
   "delegate-progress": keepState,
   "progress-nudged": keepState,
-  "tool-finished": (state, event, at) =>
-    finishTool(
+  "tool-finished": (state, event, at) => {
+    const clipped = clipText(event.content, MAX_TOOL_TEXT_LENGTH)
+    return finishTool(
       event.isError
         ? holdReportDrafting(state, event.toolUseId)
         : settleReportDrafting(state, event.toolUseId),
       event.toolUseId,
       event.isError
-        ? { kind: "failed", output: clipText(event.content, MAX_TOOL_TEXT_LENGTH) }
+        ? {
+            kind: "failed",
+            output: {
+              head: clipped.head,
+              omittedLength: clipped.omittedLength + (event.omittedLength ?? 0),
+            },
+          }
         : { kind: "succeeded" },
       at,
-    ),
+    )
+  },
   "pending-changed": (state, event, at) => ({
     ...state,
     pending: stampPending(state.pending, event.pending, at),

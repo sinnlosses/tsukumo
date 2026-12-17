@@ -14,6 +14,7 @@ import type { ExperienceMetricRecorder } from "../../usage/core/experience/exper
 import { createTokenUsageBaselines } from "../../usage/core/token-usage-baseline.ts"
 import { createTokenUsageRecorder } from "../../usage/core/token-usage.ts"
 import type { SessionLaunchRequest } from "./command-session-port.ts"
+import { deliveredEvent } from "./event/delivered-tool-finished.ts"
 import { createEventBatch } from "./event/event-batch.ts"
 import { shelveEventImages } from "./event/event-image-shelf.ts"
 import { consolidationPackToStart, isBatched } from "./event/event-judgement.ts"
@@ -82,7 +83,7 @@ export function createGenerationStart(deps: GenerationStartDeps): StartGeneratio
     stateBox.replace(applySessionEvent(stateBox.current(), event, at))
     tally.waitingLineAlarm.set(waitingLineDueAt(stateBox.current()))
     if (isBatched(event)) {
-      tally.batch.add({ at, event })
+      tally.batch.add({ at, event: deliveredEvent(event) })
     }
     diagnostic.add({
       flow: "session-event",

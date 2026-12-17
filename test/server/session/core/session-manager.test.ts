@@ -23,6 +23,7 @@ import {
   startManagerWithStub,
   waitForBatch,
 } from "../../../fixture/session-manager.ts"
+import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
 
 describe("createSessionManager", () => {
   it("subscribe した直後に hello（snapshot）が届き、以降は events が続く", async () => {
@@ -421,6 +422,45 @@ describe("createSessionManager", () => {
       expect(launches[3]?.request.resume).toEqual({
         by: "id",
         sessionId: "other-pack-work-session",
+      })
+    })
+  })
+
+  describe("ツールの終わりの配り方", () => {
+    it("配る写しは切れていて、サーバの記録は全文から畳まれる", async () => {
+      const stub = createStubDriver()
+      const manager = createSessionManager({
+        launchSession: (onEvent) => {
+          stub.attach(onEvent)
+          return Promise.resolve(stub.driver)
+        },
+      })
+      const frames: ServerFrame[] = []
+      manager.subscribe((frame) => frames.push(frame))
+      const toolUseId = checkedToolUseId("toolu_1")
+
+      stub.emit(requestEvent())
+      stub.emit({
+        kind: "tool-started",
+        toolUseId,
+        name: "Bash",
+        input: {},
+        parentToolUseId: undefined,
+      })
+      stub.emit({ kind: "tool-finished", toolUseId, content: "架".repeat(20_000), isError: true })
+      await waitForBatch()
+
+      const finished = frames.flatMap((frame) =>
+        frame.type === "events"
+          ? frame.events.flatMap(({ event }) => (event.kind === "tool-finished" ? [event] : []))
+          : [],
+      )
+      expect(finished).toHaveLength(1)
+      expect(finished[0]?.content).toHaveLength(8000)
+      expect(finished[0]?.omittedLength).toBe(12_000)
+      expect(manager.commandSession.state().records.at(-1)).toMatchObject({
+        kind: "tool",
+        status: { result: { kind: "failed", output: { omittedLength: 12_000 } } },
       })
     })
   })

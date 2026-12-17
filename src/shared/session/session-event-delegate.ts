@@ -105,6 +105,11 @@ export type DelegateEvent =
       readonly toolUseId: ToolUseId
       readonly content: string
       readonly isError: boolean
+      /**
+       * 配る前に落とした字数（省略は 0）。
+       * ブラウザへ配る写しだけが持つ。サーバの姿・駆動の審査に渡る全文のイベントには無い。
+       */
+      readonly omittedLength?: number
     }
   /**
    * 背景で走らせたツールが走り終えた（SDK の `system` / `task_notification` の `tool_use_id`）。

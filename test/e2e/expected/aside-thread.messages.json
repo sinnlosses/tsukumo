@@ -126,7 +126,7 @@
     "event": {
       "kind": "tool-finished",
       "toolUseId": "fake-aside-agent-1",
-      "content": "架空の委譲の受付（ID: fake-aside-task-1）",
+      "content": "",
       "isError": false
     }
   },

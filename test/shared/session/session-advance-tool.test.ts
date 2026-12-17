@@ -81,6 +81,15 @@ describe("applySessionEvent", () => {
     })
   })
 
+  it("配る前に切った写しから畳んだ失敗の記録は、全文から畳んだ記録と等しい", () => {
+    const full = toolFinished("架".repeat(20_000), true)
+    const delivered = { ...full, content: "架".repeat(MAX_TOOL_TEXT_LENGTH), omittedLength: 12_000 }
+
+    expect(apply(toolStarted("Bash"), delivered).records).toEqual(
+      apply(toolStarted("Bash"), full).records,
+    )
+  })
+
   it("成功した結果は本文を記録に入れず、lastToolFailureAt も変えない", () => {
     const view = apply(
       toolStarted("Read"),
