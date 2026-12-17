@@ -105,11 +105,29 @@ describe("Decisions の部品", () => {
     ])
   })
 
-  it("理由を省いた行だけに、決定の後ろへ「理由の記録なし」が出る", () => {
-    const { rows } = drawn(undefined, [{ ...ITEMS[0], reason: "" }, ITEMS[1]])
+  it("書き手が選んだ行の印は灰で、書き手だけの一覧に注意の色の印が無い", () => {
+    const { container, rows } = drawn(
+      undefined,
+      ITEMS.map((item) => ({ ...item, by: "writer" as const })),
+    )
+
+    expect(
+      rows.map(
+        (row) => within(row).getByText("書き手が選択・未確認").parentElement?.dataset["tone"],
+      ),
+    ).toEqual(["neutral", "neutral", "neutral"])
+    expect(container.querySelectorAll("[data-tone='warn']")).toHaveLength(0)
+  })
+
+  it("理由を省いた行のうち、不採用の案がある行だけに決定の後ろへ「理由の記録なし」が出る", () => {
+    const { rows } = drawn(undefined, [
+      { ...ITEMS[0], reason: "" },
+      { ...ITEMS[1], reason: "" },
+      ITEMS[2],
+    ])
 
     const unrecorded = rows.map((row) => within(row).queryByText("理由の記録なし"))
-    expect(unrecorded.map((label) => label !== null)).toEqual([true, false])
+    expect(unrecorded.map((label) => label !== null)).toEqual([true, false, false])
     const decision = within(rows[0] ?? document.body).getByText("架空の決定1")
     expect(
       decision.compareDocumentPosition(unrecorded[0] ?? decision) &

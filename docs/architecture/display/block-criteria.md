@@ -131,7 +131,7 @@
   理由 `reason` を省ける欄にしたのは、見比べで書き手が材料に無い採用の理由を不採用の案の理由から作ったため（梯子の 3。ADR 0133）。
   欄と必須の材料は `section-and-block.md` の `Decisions` の項、描く側が決めることは `block-field.md` の `decisions` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
-  見え方は疑似セッションの場面 `a2ui-decisions`（主役の欄・5 つの論点・決定者の 3 値・理由を省いた 1 件）で撮る
+  見え方は疑似セッションの場面 `a2ui-decisions`（主役の欄・5 つの論点・決定者の 3 値・理由を省いた 1 件）と `a2ui-decisions-writer`（セクション・書き手だけの 3 行・不採用の案の無い理由の省略 2 件）で撮る
 - `Shots`: 撮って確かめた場面を 2〜8 件、場面の名前・撮った幅・結果つきで並べる。`Picture` を `Grid` に並べる形では場面の名前・幅・結果が説明の文に埋もれ、
   確かめた場面の数と結果を一覧で読めないため部品に上げた（梯子の 4。ADR 0112 論点 6）。欄と必須の材料・置く場所の決まりは `section-and-block.md` の `Shots` の項。
   `Section.children` と `Report.figure` の両方に置ける。画像の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。

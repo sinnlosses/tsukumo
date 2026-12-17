@@ -1,0 +1,84 @@
+{
+  "name": "a2ui-decisions-writer",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "検索の欄の絞り込みを直して、レビュー役の指摘も片付けて（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-decisions-writer",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結果: 検索の欄の絞り込みを直し、レビュー役の指摘 3 件のうち 2 件を直した。",
+              "残りの 1 件は今の仕様のとおりなので見送った。"
+            ],
+            "figureNone": "no-shape",
+            "children": ["s1"],
+            "closing": {
+              "text": "指摘の採否も残したよ！",
+              "expression": "proud"
+            }
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "レビュー役の指摘は 2 件を直し 1 件を見送った",
+            "children": ["dc"]
+          },
+          {
+            "id": "dc",
+            "component": "Decisions",
+            "title": "レビュー役の指摘 3 件の採否",
+            "items": [
+              {
+                "topic": "空の入力で全件を返す",
+                "decision": "採用して修正",
+                "by": "writer"
+              },
+              {
+                "topic": "絞り込みの関数が長い",
+                "decision": "採用して 2 つの関数に分けた",
+                "by": "writer"
+              },
+              {
+                "topic": "大文字と小文字を区別しない",
+                "decision": "見送り",
+                "reason": "区別して探すのが今の仕様で、変えると保存した条件の結果が変わる",
+                "by": "writer"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-decisions-writer",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

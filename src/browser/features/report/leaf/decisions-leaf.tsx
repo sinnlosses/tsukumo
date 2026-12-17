@@ -19,11 +19,8 @@ type DecisionItem = DecisionsPart["items"][number]
 const DECIDER_BADGES = {
   user: { label: "利用者が決定", tone: "accent" },
   delegated: { label: "委任を受けて書き手が選択", tone: "neutral" },
-  writer: { label: "書き手が選択・未確認", tone: "warn" },
-} as const satisfies Record<
-  DecisionItem["by"],
-  { label: string; tone: "accent" | "neutral" | "warn" }
->
+  writer: { label: "書き手が選択・未確認", tone: "neutral" },
+} as const satisfies Record<DecisionItem["by"], { label: string; tone: "accent" | "neutral" }>
 
 const UNRECORDED_REASON = "理由の記録なし"
 
@@ -51,6 +48,7 @@ function DecisionRow(props: {
 }): ReactElement {
   const { item } = props
   const badge = DECIDER_BADGES[item.by]
+  const unrecorded = item.reason === "" && item.rejected.length > 0
   return (
     <div role="listitem" className={styles["decisions-row"]}>
       {props.ruled && (
@@ -71,7 +69,7 @@ function DecisionRow(props: {
               <InlineCodeText text={item.reason} />
             </Text>
           )}
-          {item.reason === "" && (
+          {unrecorded && (
             <Text element="p" size="label" tone="ink-quiet" weight="inherit" className="">
               {UNRECORDED_REASON}
             </Text>

@@ -200,6 +200,17 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-decisions-writer",
+    scene: "a2ui-decisions-writer",
+    label:
+      "決定の一覧をセクションに置いた指摘の採否（書き手だけの 3 行・不採用の案の無い理由の省略 2 件）",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-shots-change",
     scene: "a2ui-shots-change",
     label: "前後の対を主役の欄に、確認済みの 6 場面を最初のセクションに置いた変更",
