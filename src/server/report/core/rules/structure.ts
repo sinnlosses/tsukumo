@@ -17,6 +17,7 @@ import {
   keyFigureConditionsFaults,
   type KeyFigureConditionsFaultKind,
 } from "./key-figure-condition-fault.ts"
+import { keyFigureTargetFaults, type KeyFigureTargetFaultKind } from "./key-figure-target-fault.ts"
 
 export type A2uiStructureFaultKind =
   | "unknown-component"
@@ -27,6 +28,7 @@ export type A2uiStructureFaultKind =
   | "supports-undefined"
   | FavorOptionsFaultKind
   | KeyFigureConditionsFaultKind
+  | KeyFigureTargetFaultKind
   | "report-child-not-section"
   | "nested-section"
   | "misplaced-component"
@@ -96,6 +98,7 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
     if (part.component === undefined || !Object.hasOwn(REPORT_COMPONENT_SCHEMAS, part.component)) {
       faults.push({ kind: "unknown-component", pointer: `/components/${String(index)}/component` })
     }
+    faults.push(...keyFigureTargetFaults(part.props, index))
     if (part.id === undefined) {
       return
     }
@@ -219,6 +222,8 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
   "favor-options-without-favor": "favorOptions は favor（お願いの本文）があるときだけ指定する",
   "key-figure-conditions-without-key-figures":
     "keyFigureConditions は keyFigures（数のカード）があるときだけ指定する",
+  "key-figure-target-with-words":
+    "target には value と同じ単位の数だけを書く（例: 1,000MB）。以上・以下などの語は better（up は以上、down は以下）に移す",
   "report-child-not-section": "Report.children には Section の id だけを置く",
   "nested-section": "Section の子に Section は置けない",
   "misplaced-component": "ここに置けない種類の部品",

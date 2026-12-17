@@ -140,10 +140,20 @@ function TargetLine(props: {
   const { verdict } = target
   return (
     <div className={statsLeafClassNames.statTarget}>
-      <AffixedCodeText lead="目標 " text={item.target} tail={TARGET_DIRECTION_WORDS[item.better]} />
+      <AffixedCodeText
+        lead="目標 "
+        text={item.target}
+        tail={directionTailOf(item.target, item.better)}
+      />
       {verdict !== "unknown" && <Verdict verdict={verdict} gap={item.targetGap} />}
     </div>
   )
+}
+
+/** better が言う「以上」「以下」。target が既にその語で終わっているときは重ねない。 */
+function directionTailOf(target: string, better: StatItem["better"]): string {
+  const tail = TARGET_DIRECTION_WORDS[better]
+  return tail !== "" && target.trimEnd().endsWith(tail.trim()) ? "" : tail
 }
 
 function Verdict(props: {

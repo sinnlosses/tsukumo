@@ -472,6 +472,49 @@ describe("a2uiStructureFaults の keyFigureConditions", () => {
   })
 })
 
+describe("a2uiStructureFaults の target", () => {
+  const item = (target: string) => ({ label: "架空の数", value: "860MB", better: "down", target })
+  const withTargets = (reportTarget?: string, statsTarget?: string) => [
+    report(["s"], reportTarget === undefined ? {} : { keyFigures: [item(reportTarget)] }),
+    section("s", ["p", "st"]),
+    paragraph("p"),
+    {
+      id: "st",
+      component: "Stats",
+      items: statsTarget === undefined ? [] : [item(statsTarget)],
+    },
+  ]
+
+  it.each(["1,000MB", "99.9%", "312 件", ""])("%s は通る", (target) => {
+    expect(a2uiStructureFaults(withTargets(target, target))).toEqual([])
+  })
+
+  it.each(["1,000MB以下", "99.9% 以上", "未定", "500ms未満"])(
+    "%s は key-figure-target-with-words で、欄ごとの pointer",
+    (target) => {
+      expect(a2uiStructureFaults(withTargets(target))).toEqual([
+        { kind: "key-figure-target-with-words", pointer: "/components/0/keyFigures/0/target" },
+      ])
+      expect(a2uiStructureFaults(withTargets(undefined, target))).toEqual([
+        { kind: "key-figure-target-with-words", pointer: "/components/3/items/0/target" },
+      ])
+    },
+  )
+
+  it("keyFigures と Stats.items の両方に語つきなら両方の pointer が出て、文が直し方を言う", () => {
+    const faults = a2uiStructureFaults(withTargets("1,000MB以下", "1,000MB以下"))
+
+    expect(faults.map((fault) => fault.pointer)).toEqual([
+      "/components/0/keyFigures/0/target",
+      "/components/3/items/0/target",
+    ])
+    expect(faults.map((fault) => JSON.parse(a2uiStructureFaultMessage(fault)))).toMatchObject([
+      { error: { message: expect.stringContaining("better") } },
+      { error: { message: expect.stringContaining("better") } },
+    ])
+  })
+})
+
 describe("a2uiStructureFaults の検証の行の supports", () => {
   const withSupports = (supports?: readonly string[]) => [
     report(["s"], { checks: [{ status: "ok", label: "架空", supports }] }),

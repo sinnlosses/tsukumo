@@ -2,6 +2,7 @@
 // Markdown に組む側と React の部品が、同じ決まりを読む。
 
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
+import { UNIT_NUMBER_PATTERN } from "../../../../shared/report/report-unit-number.ts"
 import {
   NUMERIC_CELL_PATTERN,
   numericCellMagnitude,
@@ -136,8 +137,6 @@ function targetOf({ value, target, better }: StatItem): StatLayout["target"] {
   const met = better === "up" ? actual.number >= goal.number : actual.number <= goal.number
   return { kind: "target", verdict: met ? "met" : "missed" }
 }
-
-const UNIT_NUMBER_PATTERN = /^(?<number>-?\d[\d,]*(?:\.\d+)?)\s*(?<unit>\S*)$/
 
 /** `99.9%`・`500ms`・`312 件` を数と末尾の単位の字に割る。 */
 function unitNumberOf(

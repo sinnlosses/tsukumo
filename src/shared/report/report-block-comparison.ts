@@ -216,7 +216,7 @@ export const statItemsSchema = z
       ),
       target: partCardNote(
         omittable(z.string(), ""),
-        "目標の値（value と同じ単位の数だけ。例: 99.9%）。以上か以下かは better が言う（up は以上、down は以下）。達否は tsukumo が value と比べて印にする",
+        "目標の値（value と同じ単位の数だけ。例: 99.9%。以上・以下などの語を付けない）。以上か以下かは better が言う（up は以上、down は以下）。達否は tsukumo が value と比べて印にする",
       ),
       targetGap: partCardNote(
         omittable(z.string(), ""),

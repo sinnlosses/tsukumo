@@ -111,6 +111,27 @@ describe("Stats の部品", () => {
     ])
   })
 
+  it("target が既に「以下」で終わっていても、語を重ねない", () => {
+    const texts = cardTextsOf([
+      item({ value: "860MB", label: "架空の容量", better: "down", target: "1,000MB以下" }),
+      item({ value: "1", label: "架空の一" }),
+      item({ value: "2", label: "架空の二" }),
+    ])
+
+    expect(texts[0]).toBe("架空の容量860MB目標 1,000MB以下")
+    expect(texts[0]?.match(/以下/g)).toHaveLength(1)
+  })
+
+  it("語の無い target は単位を読んで達否の印を出す", () => {
+    const texts = cardTextsOf([
+      item({ value: "860MB", label: "架空の容量", better: "down", target: "1,000MB" }),
+      item({ value: "1", label: "架空の一" }),
+      item({ value: "2", label: "架空の二" }),
+    ])
+
+    expect(texts[0]).toBe("架空の容量860MB目標 1,000MB 以下✓ 達成")
+  })
+
   it("比べられない目標は目標の行だけを出し、達否の印を出さない", () => {
     const texts = cardTextsOf([
       item({ value: "99.82%", label: "架空の率", target: "99.9%", targetGap: "−0.08pt" }),
