@@ -24,7 +24,7 @@ export function wrapped(text: string, fontSize: number, maxWidth: number): reado
   )
   for (const piece of pieces) {
     const next = current + piece
-    if (current !== "" && textWidth(next.trimEnd(), fontSize) > maxWidth) {
+    if (current !== "" && !CLINGING.test(piece) && textWidth(next.trimEnd(), fontSize) > maxWidth) {
       lines.push(current.trimEnd())
       current = piece.trimStart()
     } else {
@@ -45,26 +45,39 @@ function splitWord(word: string, fontSize: number, maxWidth: number): readonly s
     .flatMap((part) => (textWidth(part.trimEnd(), fontSize) > maxWidth ? [...part] : [part]))
 }
 
-/** 折ってよい切れ目で分けた字の並び。全角は1字ずつ、半角は空白の後ろで切る。 */
+const WORD_SEGMENTER = new Intl.Segmenter("ja", { granularity: "word" })
+
+/** 行頭に来させない1字（助詞・区切りの記号）。前の語と同じ行に残し、1字ぶんは幅を越えてもよい。 */
+const CLINGING = /^[のをはがにでともへやか、。，．・）」』】]$/u
+
+/**
+ * 折ってよい切れ目で分けた字の並び。全角の語は語の単位、半角は空白の後ろで切る。
+ * 語が最大幅を越えるときは呼ぶ側が字の単位まで割る。
+ */
 function piecesOf(text: string): readonly string[] {
   const pieces: string[] = []
   let half = ""
-  for (const char of text) {
-    if (isFullWidth(char)) {
-      if (half !== "") {
-        pieces.push(half)
-        half = ""
-      }
-      pieces.push(char)
-      continue
-    }
-    half += char
-    if (/\s/u.test(char)) {
+  const flush = (): void => {
+    if (half !== "") {
       pieces.push(half)
       half = ""
     }
   }
-  return half === "" ? pieces : [...pieces, half]
+  for (const { segment } of WORD_SEGMENTER.segment(text)) {
+    if (![...segment].some(isFullWidth)) {
+      for (const char of segment) {
+        half += char
+        if (/\s/u.test(char)) {
+          flush()
+        }
+      }
+      continue
+    }
+    flush()
+    pieces.push(segment)
+  }
+  flush()
+  return pieces
 }
 
 function charWidth(char: string, fontSize: number): number {

@@ -193,3 +193,53 @@ describe("graphFoldDrawingOf", () => {
     ).toBe(true)
   })
 })
+
+const CONFLICT = [
+  "並び替えの枝",
+  "list-view.tsx の衝突",
+  "並び替えのあとに絞り込み",
+  "単体テスト・E2E・tw verify",
+  "レビュー役の読み直し",
+  "main へマージ d4e5f6a",
+  "main の 3 コミット",
+  "並び替えの枝 -> list-view.tsx の衝突: キー操作の並び替え",
+  "list-view.tsx の衝突 -> 並び替えのあとに絞り込み: 両方を残す",
+  "並び替えのあとに絞り込み -> 単体テスト・E2E・tw verify: 全件成功",
+  "単体テスト・E2E・tw verify -> レビュー役の読み直し: 指摘なし",
+  "レビュー役の読み直し -> main へマージ d4e5f6a",
+  "main の 3 コミット -> list-view.tsx の衝突: 別の枝の絞り込み",
+].join("\n")
+
+describe("graphFoldFigure の字と辺のラベル", () => {
+  it("節点の名前は語の途中で折れず、折れた行は語の境目で終わる", () => {
+    const figure = graphFoldFigure(CONFLICT)
+
+    expect(figure).toBeDefined()
+    for (const box of figure?.boxes ?? []) {
+      const joined = box.lines.join("|")
+      for (const word of ["コミット", "読み直し", "単体テスト", "E2E", "verify", "絞り込み"]) {
+        expect(joined).not.toMatch(new RegExp(`${word.slice(0, 1)}\\|${word.slice(1)}`, "u"))
+      }
+      for (const line of box.lines.slice(1)) {
+        expect(line).not.toMatch(/^[のをはがにでとも・]/u)
+      }
+    }
+  })
+
+  it("縦の線の横のラベルは折らず、線の右に1行で置く", () => {
+    const figure = graphFoldFigure(CONFLICT)
+
+    const vertical = (figure?.paths ?? []).find(
+      (path) => path.points.length === 2 && path.points[0]?.[0] === path.points[1]?.[0],
+    )
+    expect(vertical).toBeDefined()
+    for (const path of figure?.paths ?? []) {
+      const [from, to] = path.points
+      if (path.points.length === 2 && from?.[0] === to?.[0]) {
+        expect(path.label.length).toBeLessThanOrEqual(1)
+        expect(path.labelAnchor).toBe("start")
+        expect(path.labelX).toBeGreaterThan(from?.[0] ?? 0)
+      }
+    }
+  })
+})

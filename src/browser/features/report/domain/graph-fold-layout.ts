@@ -23,6 +23,8 @@ const SIDE_GAP = 30
 /** 行のあいだの帯の、最初の通り道までの高さ（折り返しのエッジのラベルが入る）。 */
 const BAND_TOP = 26
 const TRACK_GAP = 20
+/** 縦の線の横に置くラベルの幅の上限。 */
+const SIDE_LABEL_MAX = 200
 const BAND_MIN = 32
 
 type Attach = {
@@ -260,8 +262,8 @@ function consecutivePath(
   slots: ReadonlyMap<number, FoldSlot>,
   gap: number,
 ): FoldPath {
-  const label = wrapped(edge.label, EDGE_FONT_SIZE, gap - 8)
   const sameRow = slots.get(edge.from)?.row === slots.get(edge.to)?.row
+  const label = wrapped(edge.label, EDGE_FONT_SIZE, sameRow ? gap - 8 : SIDE_LABEL_MAX)
   if (sameRow) {
     const rightward = target.x > source.x
     const sx = rightward ? source.x + source.width : source.x
@@ -310,7 +312,8 @@ function sidePath(
   const downward = target.y > source.y
   const sy = downward ? source.y + source.height : source.y
   const ty = downward ? target.y : target.y + target.height
-  const label = wrapped(edge.label, EDGE_FONT_SIZE, source.width / 2 + 24)
+  // 線の横は空いているので折らない。上の段と主経路のあいだは1行ぶんの高さしかなく、折ると矢じりに掛かる。
+  const label = wrapped(edge.label, EDGE_FONT_SIZE, SIDE_LABEL_MAX)
   const leftSide = count > 1 && index < count / 2
   // ラベルは上の段の箱と、主経路の箱の群の題のあいだに置く。
   const upper = Math.min(sy, ty)

@@ -238,6 +238,16 @@
       )
     );
   }
+  /* `Graph` の svg は viewBox の 1 が 1px で、節点の字は本文と同じ 14px。拡大すると字が本文より大きくなるので、等倍までにする。 */
+  & .report-svg-figure svg[data-graph] {
+    width: auto;
+    width: min(
+      attr(width px, 9999px),
+      calc(
+        var(--report-figure-max) * attr(width type(<number>), 1) / attr(height type(<number>), 1)
+      )
+    );
+  }
   & .report-image-zoom img {
     max-height: var(--report-figure-max);
   }

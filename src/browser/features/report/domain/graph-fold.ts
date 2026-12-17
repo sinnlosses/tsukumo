@@ -30,7 +30,10 @@ const FOLD_MAX_WIDTH = 1000
 const BOX_PADDING_X = 12
 const BOX_PADDING_Y = 10
 const BOX_MIN_WIDTH = 96
-const BOX_MAX_TEXT_WIDTH = 120
+/** 最良の縮尺からこの割合までの縮みなら、節点の名前を折らずに済む広い箱を選ぶ。 */
+const SCALE_TOLERANCE = 0.85
+/** 箱の字の幅の候補（広い順）。 */
+const BOX_TEXT_WIDTHS = [240, 180, 120]
 const COLUMN_GAP_MIN = 64
 const COLUMN_GAP_MAX = 132
 const MIN_PER_ROW = 3
@@ -51,25 +54,24 @@ export function graphFoldFigure(source: string): GraphFoldFigure | undefined {
   if (anchors === undefined) {
     return undefined
   }
-  const metrics = metricsOf(reading, main)
-  const candidates = Array.from({ length: Math.ceil(main.length / MIN_PER_ROW) }, (_, index) =>
+  const perRows = Array.from({ length: Math.ceil(main.length / MIN_PER_ROW) }, (_, index) =>
     Math.ceil(main.length / (index + 2)),
-  )
-    .filter((perRow) => perRow >= MIN_PER_ROW && perRow <= MAX_PER_ROW)
-    .flatMap((perRow) => {
+  ).filter((perRow) => perRow >= MIN_PER_ROW && perRow <= MAX_PER_ROW)
+  // 箱の字の幅は広い順に試す。縮尺が同じなら、字を折らずに済む広い箱を先に採る。
+  const candidates = BOX_TEXT_WIDTHS.flatMap((textMax) => {
+    const metrics = metricsOf(reading, main, textMax)
+    return perRows.flatMap((perRow) => {
       const figure = laidOut(reading, main, anchors, metrics, perRow)
       return figure === undefined || figure.width > FOLD_MAX_WIDTH ? [] : [figure]
     })
-  // 器に縦横比を保って収めたときに、字がいちばん大きく見える行の数を採る。
-  return candidates.reduce<GraphFoldFigure | undefined>(
-    (best, figure) => (best === undefined || fitScale(figure) > fitScale(best) ? figure : best),
-    undefined,
-  )
+  })
+  const bestScale = Math.max(0, ...candidates.map(fitScale))
+  return candidates.find((figure) => fitScale(figure) >= bestScale * SCALE_TOLERANCE)
 }
 
-/** 図を器に縦横比を保って収めたときの縮尺。 */
+/** 図を器に縦横比を保って収めたときの縮尺。図は等倍より拡大しないので、1 を上限にする。 */
 function fitScale({ width, height }: GraphFoldFigure): number {
-  return Math.min(FIT_WIDTH / width, FIT_HEIGHT / height)
+  return Math.min(1, FIT_WIDTH / width, FIT_HEIGHT / height)
 }
 
 /**
@@ -153,13 +155,17 @@ function sideAnchorsOf(
   return anchors
 }
 
-function metricsOf({ nodes, edges }: GraphSourceReading, main: readonly number[]): FoldMetrics {
+function metricsOf(
+  { nodes, edges }: GraphSourceReading,
+  main: readonly number[],
+  textLimit: number,
+): FoldMetrics {
   const widest = Math.max(
     ...nodes.map((node) =>
       Math.max(textWidth(node.name, LABEL_FONT_SIZE), textWidth(node.note, NOTE_FONT_SIZE)),
     ),
   )
-  const textMax = Math.min(widest, BOX_MAX_TEXT_WIDTH)
+  const textMax = Math.min(widest, textLimit)
   const lines = nodes.map((node) => wrapped(node.name, LABEL_FONT_SIZE, textMax))
   const notes = nodes.map((node) =>
     node.note === "" ? [] : wrapped(node.note, NOTE_FONT_SIZE, textMax),
