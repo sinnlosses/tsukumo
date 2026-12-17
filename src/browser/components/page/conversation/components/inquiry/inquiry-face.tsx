@@ -256,6 +256,17 @@ export function InquiryFoot(props: InquiryShown & InquiryActions): ReactElement 
           {CONFIRM_NOTE}
         </Text>
       )}
+      {face.choiceNote !== undefined && (
+        <Text
+          element="span"
+          size="secondary"
+          tone="state-warn"
+          weight="bold"
+          className={styles["inquiry-confirm-note"]}
+        >
+          {face.choiceNote}
+        </Text>
+      )}
       {inquiry.kind === "question" && inquiry.entrust.kind === "offered" && (
         <Button
           variant="secondary"

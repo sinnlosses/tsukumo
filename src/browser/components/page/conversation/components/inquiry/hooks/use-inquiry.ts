@@ -22,6 +22,8 @@ import { useInquiryVisibility } from "./use-inquiry-visibility.ts"
 /** 数字キーで選べる選択肢の数字。 */
 const CHOICE_KEY = /^[1-9]$/
 
+const CHOICE_NOTE = "選択肢を選んでから ⏎"
+
 export type InquiryProps = {
   /** `none` は狭い画面の板の中に置く形（頭・操作の行・「広げる」を持たない）。 */
   readonly actions: "inline" | "none"
@@ -75,6 +77,8 @@ export type InquiryFace = {
   readonly answerStep: "confirm" | "answer" | "next"
   /** 答える口が押せない理由。 */
   readonly offlineTitle?: string
+  /** 選ばずに ⏎ を押したときの理由。選ぶと消える。 */
+  readonly choiceNote?: string
   readonly firstNotes: ReturnType<typeof useFirstNoteList>
 }
 
@@ -83,6 +87,7 @@ export function useInquiry(props: InquiryProps): InquiryView {
   const inquiry = useInquiryAnswer()
   const jump = useInquiryJump((state) => state.jump)
   const [expanded, setExpanded] = useState(false)
+  const [needChoice, setNeedChoice] = useState("")
   const askId = inquiry.kind === "none" ? undefined : inquiry.id
   const cardRef = useInquiryScroll(inquiry, jump)
   const boardRef = useRef<HTMLElement>(null)
@@ -94,7 +99,12 @@ export function useInquiry(props: InquiryProps): InquiryView {
     return { kind: "none" }
   }
 
-  const face = faceOf(inquiry, now, firstNotes)
+  const choiceKey = `${inquiry.id}/${inquiry.progressLabel}`
+  if (needChoice !== "" && inquiry.canAnswer) {
+    setNeedChoice("")
+  }
+  const face = faceOf(inquiry, now, firstNotes, needChoice === choiceKey)
+  const askNeedChoice = (): void => setNeedChoice(choiceKey)
   const section: InquirySection = {
     // 描画中に ref を関数へ渡すと `react(refs)` が落ちるので、付け外しのときに合わせる。
     ref: (element: HTMLElement | null) => mergeRefs(cardRef, visibilityRef)(element),
@@ -102,7 +112,13 @@ export function useInquiry(props: InquiryProps): InquiryView {
       if (returnFocusToComposerOnEscape(event)) {
         return
       }
-      answerKey(event, inquiry, inquiry.onAnswer, () => holdOrLeave(inquiry, cardRef.current))
+      answerKey(
+        event,
+        inquiry,
+        inquiry.onAnswer,
+        () => holdOrLeave(inquiry, cardRef.current),
+        askNeedChoice,
+      )
     },
   }
   if (props.actions === "none") {
@@ -145,7 +161,13 @@ export function useInquiry(props: InquiryProps): InquiryView {
           kind: "open",
           ref: boardRef,
           onKeyDown: (event) =>
-            answerKey(event, inquiry, answerOnBoard, () => holdOrLeave(inquiry, boardRef.current)),
+            answerKey(
+              event,
+              inquiry,
+              answerOnBoard,
+              () => holdOrLeave(inquiry, boardRef.current),
+              askNeedChoice,
+            ),
           onAnswer: answerOnBoard,
           onEntrust: entrustOnBoard,
           onClose: closeBoard,
@@ -160,6 +182,7 @@ function answerKey(
   inquiry: OpenInquiry,
   onAnswer: () => void,
   holdFocus: () => void,
+  onNeedChoice: () => void,
 ): void {
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) {
     return
@@ -175,6 +198,13 @@ function answerKey(
   if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
     event.preventDefault()
     if (inquiry.confirm === "twice" && !event.shiftKey) {
+      return
+    }
+    if (!inquiry.canAnswer) {
+      // 切断中の理由は答える口の `title` が持つ。
+      if (inquiry.link.kind === "online") {
+        onNeedChoice()
+      }
       return
     }
     // 次の問へ進むと、フォーカスしていた選択肢は作り直されて外れる。札そのものへ預けて、続けてキーを受ける。
@@ -232,6 +262,7 @@ function faceOf(
   inquiry: OpenInquiry,
   now: number,
   firstNotes: InquiryFace["firstNotes"],
+  choiceAsked: boolean,
 ): InquiryFace {
   const detailed = inquiry.options.some(hasDetail)
   return {
@@ -245,6 +276,7 @@ function faceOf(
     detail: detailOf(inquiry, detailed),
     answerStep: inquiry.confirm === "twice" ? "confirm" : inquiry.last ? "answer" : "next",
     offlineTitle: inquiry.link.kind === "offline" ? inquiry.link.title : undefined,
+    choiceNote: choiceAsked && !inquiry.canAnswer ? CHOICE_NOTE : undefined,
     firstNotes,
   }
 }

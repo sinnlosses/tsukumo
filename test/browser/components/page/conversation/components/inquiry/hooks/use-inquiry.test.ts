@@ -126,6 +126,61 @@ describe("useInquiry のキー", () => {
     expect(calls).toEqual([])
   })
 
+  it("選ぶ前の ⏎ は答えず理由を示し、選ぶと消える", () => {
+    const { result, calls } = renderCard([PERMISSION_PENDING])
+    expect(shown(result.current).face.choiceNote).toBeUndefined()
+
+    pressOnCard(result, { key: "Enter" })
+
+    expect(calls).toEqual([])
+    expect(shown(result.current).face.choiceNote).toBeDefined()
+
+    pressOnCard(result, { key: "2" })
+
+    expect(shown(result.current).face.choiceNote).toBeUndefined()
+  })
+
+  it("1問目で選ばずに ⏎ を押しても、選んで進んだ2問目には理由を出さない", () => {
+    const { result } = renderCard([twoQuestions()])
+
+    pressOnCard(result, { key: "Enter" })
+    expect(shown(result.current).face.choiceNote).toBeDefined()
+
+    pressOnCard(result, { key: "1" })
+    pressOnCard(result, { key: "Enter" })
+
+    expect(shown(result.current).face.progress).toBe("2 / 2")
+    expect(shown(result.current).face.choiceNote).toBeUndefined()
+  })
+
+  it("選ぶ前の ⏎ はフォーカスを札へ預けない", () => {
+    const { result } = renderCard([PERMISSION_PENDING])
+    const card = document.createElement("section")
+    card.tabIndex = -1
+    document.body.append(card)
+    const focus = vi.spyOn(card, "focus")
+    const { ref } = shown(result.current).card
+    if (typeof ref === "function") {
+      act(() => {
+        void ref(card)
+      })
+    }
+
+    pressOnCard(result, { key: "Enter" })
+
+    expect(focus).not.toHaveBeenCalled()
+    card.remove()
+  })
+
+  it("切断中の選ぶ前の ⏎ は理由を出さない", () => {
+    const { result } = renderCard([PERMISSION_PENDING])
+    setConnection("closed")
+
+    pressOnCard(result, { key: "Enter" })
+
+    expect(shown(result.current).face.choiceNote).toBeUndefined()
+  })
+
   it("複数選択の質問は、数字キーで入り切りする", () => {
     const { result } = renderCard([questionPending([question({ multiSelect: true })])])
 

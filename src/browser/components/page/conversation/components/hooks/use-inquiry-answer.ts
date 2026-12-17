@@ -15,8 +15,11 @@ import type { QuestionAnswer } from "../../../../../../shared/session-driver/que
 import { toolInputText } from "../../../../../domain/tool-summary.ts"
 import { useSession, type SessionDispatch } from "../../../../../stores/session.ts"
 import {
+  DENIAL_LABELS,
+  PERMISSION_LABELS,
   inquiryBriefOf,
   optionRows,
+  type AllowOrDenyLabels,
   type InquiryCommon,
   type InquiryEntrust,
   type InquiryFocusedLabel,
@@ -26,6 +29,7 @@ import {
 } from "../../domain/inquiry-answer.ts"
 import { LINK_LOST_TITLE } from "../../domain/link-lost-title.ts"
 import { useComposerDraft } from "../../stores/composer-draft.ts"
+import "../../stores/inquiry-draft-session.ts"
 import {
   holdChoices,
   isChoiceHeld,
@@ -73,12 +77,6 @@ export function useInquiryAnswer(): InquiryModel {
     ? permissionModel(pending, { answer, setAnswer }, sender)
     : questionModel(pending, { answer, setAnswer }, touched, composerWriting, sender)
 }
-
-/** 許可する側と拒む側の選択肢のラベル。並びがそのまま番号になる。 */
-type AllowOrDenyLabels = readonly [allow: string, deny: string]
-
-const PERMISSION_LABELS = ["許可", "拒否"] as const satisfies AllowOrDenyLabels
-const DENIAL_LABELS = ["一度だけ許可", "断る"] as const satisfies AllowOrDenyLabels
 
 const EMPTY_DRAFT_ANSWER: DraftAnswer = {
   index: 0,

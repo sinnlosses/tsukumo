@@ -123,6 +123,12 @@ export type InquiryLink =
   | { readonly kind: "online" }
   | { readonly kind: "offline"; readonly title: string }
 
+/** 許可する側と拒む側の選択肢のラベル。並びがそのまま番号になる。 */
+export type AllowOrDenyLabels = readonly [allow: string, deny: string]
+
+export const PERMISSION_LABELS = ["許可", "拒否"] as const satisfies AllowOrDenyLabels
+export const DENIAL_LABELS = ["一度だけ許可", "断る"] as const satisfies AllowOrDenyLabels
+
 /** 答え待ちか自動判定の拒否があり、`useInquiryAnswer` が畳む相手がいるか。 */
 export function hasInquiry(state: Pick<SessionState, "pending" | "permissionDenials">): boolean {
   return state.pending[0] !== undefined || state.permissionDenials[0] !== undefined
