@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>レーンが決着する前に新しい依頼を出したときのピルと「手順」の面 — 候補の見本（2026-12-17）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; max-width: 1780px; margin-bottom: 14px; }
+  .phones { display: grid; grid-template-columns: repeat(auto-fill, 300px); gap: 14px; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1400px; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  tbody th { white-space: nowrap; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+  .yes { color: #ece9ef; }
+  .no { color: #ef9a9a; }
+</style>
+</head>
+<body>
+<h1>レーンが決着する前に新しい依頼を出したときのピルと「手順」の面 — 候補の見本</h1>
+<p>問い: 1つの会話で3本のレーン（タスク1件＝作業ツリー1つ＝ワークフロースクリプトの実行1つ。ADR 0129・0130・0131）が走っている、またはマージ待ちのあいだに、利用者が新しい依頼を出した直後、上端の進み具合のピル・ピルのレーンのプルダウン・「手順」を押すと開く面がどう見えるべきか。</p>
+<p>前提: タスク・数値・パス・セリフはすべて架空。背景は今の画面の撮影（広い画面は <a href="../goal-parallel-2026-12-12/base-run.png">base-run.png</a>、狭い画面は <a href="../lane-progress-2026-12-13/base-390.png">base-390.png</a>）で、ピル・プルダウン・流れ・吹き出し・「手順」の面などだけを HTML で重ねた。場面は <a href="scene.html?scene=a2&amp;view=board">scene.html?scene=&lt;場面&gt;&amp;view=&lt;menu|board&gt;&amp;w=&lt;wide|narrow&gt;</a>（場面は now・a1・a2・b・c）。土台は ADR 0131 の案E（ほかのレーンの印）と案F（選んだ1本だけ1段の図で開く）で、見本は <a href="../lane-pill-polish-2026-12-16/compare.html">lane-pill-polish-2026-12-16</a> の e2-run・f2-board の組み方を写した。守る決まりは ADR 0130 の「レーンはプルダウンで選ぶ」「『手順』の面ではレーンを縦に重ねる」「狭い画面の板は図を出さずフェーズの一覧」と、ADR 0070 の「下線は差し色・完了の緑はチェックだけ・外を押すと閉じる」。</p>
+
+<section><h2>共通の題材</h2>
+  <ul>
+    <li>前の依頼は <code>/next-task（並行 3 件）</code>（13:00）。新しい依頼は「ログの出力先を調べて」（13:31）。いまは 13:32</li>
+    <li><code>T-412</code>「検索の索引を作り直す」: 動いている。レビュー（レビュー役 4分〜）、位置 4/6</li>
+    <li><code>T-415</code>「結果の並び順を調整する」: マージ待ち（実行は済み、メインのマージを待つ）、位置 5/5</li>
+    <li><code>T-418</code>「絞り込みのチップを追加する」: 動いている。絞り込みに配線する（実装役 15分〜）、位置 2/5</li>
+    <li>新しい依頼のメインのワークプラン: 出力先の設定を探す（いま）・まとめて答える の2フェーズ</li>
+    <li>マージ待ちの印は ADR 0131 で未決のため、見本では差し色の輪（中が空いた点）と「マージ待ち」の字を仮に置いた。緑はチェックだけに使い、ここでは使っていない</li>
+  </ul>
+</section>
+
+<section><h2>どのタスクの実行かが読めるか<small>撮った画を見て確かめた結果</small></h2>
+  <table>
+    <thead><tr><th scope="col">候補</th><th scope="col">ピル（閉じた形）</th><th scope="col">プルダウン</th><th scope="col">「手順」の面</th><th scope="col">マージ待ち</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">now 今の形</th><td class="no">読めない（「作業中」と「エージェント 3 件 が 並んで動いています」だけ）</td><td class="no">無い（引き金が消える）</td><td class="no">読めない（3本とも「task-flow」。2本は「エージェント 1 件」と所要だけ。フェーズは impl-2 などの id）</td><td class="no">失う</td></tr>
+      <tr><th scope="row">a1 同じ群</th><td class="yes">読める（引き金の印 4つ。選べば ID と今のフェーズ）</td><td class="yes">読める（4行に ID と題。並びの 1/2 の群として出る）</td><td class="yes">読める（選んだ T-412 を開き、ほかは ID と題の1行）</td><td class="yes">残る（輪と「マージ待ち」）</td></tr>
+      <tr><th scope="row">a2 別の見出し</th><td class="yes">読める（a1 と同じ。メインとレーンの印の間に区切り）</td><td class="yes">読める（「この依頼」と「前の依頼のレーン」の見出しで分かれる）</td><td class="yes">読める（見出しの下に、どの依頼から来たレーンかが出る）</td><td class="yes">残る</td></tr>
+      <tr><th scope="row">b 依頼を止める</th><td class="yes">読める（ADR 0131 の形のまま）</td><td class="yes">読める（3行）</td><td class="yes">読める（崩れない）</td><td class="yes">残る</td></tr>
+      <tr><th scope="row">c 名前だけ残す</th><td class="no">読めない（ピルはメインの2フェーズだけ。レーンの話は「エージェント 3 件」）</td><td class="no">無い</td><td class="yes">読める（素のワークフローの行に ID と題）。フェーズは id のまま</td><td class="no">失う（T-415 は「エージェント 1 件 28分40秒」の行になる）</td></tr>
+    </tbody>
+  </table>
+  <p>撮影の検査: 20枚（と案B の狭い画面の閉じた形1枚）すべてで、文書の幅は撮影の幅と同じ（1400・390）で横スクロールなし、舞台の外へはみ出す要素なし。切り詰め（…）は、済んだフェーズの名前（広い画面の1段の図。採用済みの見本 f5-board と同じ）と、狭い画面で引き金に印が4つ並ぶ案A のピルの見出し（「出…」「レ…」）。後者は下の「残る穴」に挙げた。</p>
+</section>
+
+<section><h2>now　今の形<small>依頼でレーンの並びとメインのワークプランが空になる</small></h2>
+  <div class="row">
+    <figure><img src="now-menu-1400.png" alt="今の形の閉じたピル。見出しは「作業中」、一文は「エージェント 3 件 が 並んで動いています」で、タスク ID も位置も無い" /><figcaption>now-menu-1400: ピル。引き金が消え、プルダウンは開けない</figcaption></figure>
+    <figure><img src="now-board-1400.png" alt="今の形の「手順」の面。task-flow の図が1つ開き、フェーズは impl-1・impl-2 などの id。下に「task-flow エージェント 1 件 28分40秒」と「task-flow エージェント 1 件 30分17秒」の行が2本" /><figcaption>now-board-1400: 素のワークフロー3本。どれがどのタスクかは読めない</figcaption></figure>
+  </div>
+  <div class="phones">
+    <figure><img src="now-menu-390.png" alt="狭い画面の今の形。ピルは「作業中」だけ" /><figcaption>now-menu-390</figcaption></figure>
+    <figure><img src="now-board-390.png" alt="狭い画面の今の形の板。task-flow が3本並ぶ" /><figcaption>now-board-390</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>残る穴</b>: どのタスクの実行かが、ピル・プルダウン・面のどこからも読めない。マージ待ちの T-415 は「エージェント 1 件」の行になり、メインがまだマージしていないことが分からない。フェーズの名前は id に戻る</li>
+  </ul>
+</section>
+
+<section><h2>a1　案A レーンを残す・同じ群に入れる</h2>
+  <div class="row">
+    <figure><img src="a1-menu-1400.png" alt="案A1 のプルダウン。頭に「1/2 並行の群 前の依頼のレーン 3 本とこの依頼の調べ」、T-412・T-415（マージ待ち）・T-418・メインの4行、末尾に「2/2 まとめて答える 群が全部決着してから」" /><figcaption>a1-menu-1400: ピルはメインを表示中。プルダウンは新しい依頼の並びの 1/2 の群に4行</figcaption></figure>
+    <figure><img src="a1-board-1400.png" alt="案A1 の「手順」の面。依頼の手順「ログの出力先を調べて」の頭に「1/2 並行の群」、T-412 を1段の図で開き、ほかは1行、末尾に 2/2 まとめて答える" /><figcaption>a1-board-1400: T-412 を選んで開いた形</figcaption></figure>
+  </div>
+  <div class="phones">
+    <figure><img src="a1-menu-390.png" alt="狭い画面の案A1 のプルダウン。群の見出しの下に4行、末尾に 2/2" /><figcaption>a1-menu-390</figcaption></figure>
+    <figure><img src="a1-board-390.png" alt="狭い画面の案A1 の板。T-412 のフェーズの一覧を開き、ほかは2行の行" /><figcaption>a1-board-390</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>長所</b>: レーンの形・マージ待ち・ID がそのまま残る。ワークプランの仕組み（群・<code>finishedInGroup</code>）を新しく足さずに表せる</li>
+    <li><b>残る穴</b>: 「まとめて答える」が群の後ろに並ぶので、ログの出力先の答えが前の依頼のレーンの決着まで待たされる（並びの意味として）。群を後ろに置けば今度はメインの位置が群を越えて進めない</li>
+    <li><b>残る穴</b>: 新しい依頼の手順なのに、前の依頼のタスクが同列に並ぶ。中間レポートや最終レポートがどちらの依頼の話かが混ざる</li>
+    <li><b>残る穴</b>: 狭い画面では引き金の印が4つになり、見出しが「出…」「レ…」まで縮む（ADR 0131 の未決「狭い画面で3本以上のときのトリガーの幅」）</li>
+  </ul>
+</section>
+
+<section><h2>a2　案A レーンを残す・別の見出しの下に出す<span class="rec">推奨</span></h2>
+  <div class="row">
+    <figure><img src="a2-menu-1400.png" alt="案A2 のプルダウン。見出し「この依頼」の下にメインの1行、見出し「前の依頼のレーン /next-task · 13:00」の下に T-412・T-415（マージ待ち）・T-418" /><figcaption>a2-menu-1400: ピルはメインを表示中。引き金の印はメインとレーンの間に区切り</figcaption></figure>
+    <figure><img src="a2-board-1400.png" alt="案A2 の「手順」の面。「この依頼」の見出しにメインの1行、「前の依頼のレーン」の見出しの下に T-412 を開いた1段の図と手元、T-415・T-418 の1行" /><figcaption>a2-board-1400: T-412 を選んで開いた形</figcaption></figure>
+  </div>
+  <div class="phones">
+    <figure><img src="a2-menu-390.png" alt="狭い画面の案A2 のプルダウン。2つの見出しで分かれる" /><figcaption>a2-menu-390</figcaption></figure>
+    <figure><img src="a2-board-390.png" alt="狭い画面の案A2 の板。この依頼と前の依頼のレーンの見出しで分かれ、T-412 を開く" /><figcaption>a2-board-390</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>長所</b>: どのタスクの実行かに加えて、どの依頼から来たレーンかが見出しで読める。新しい依頼のワークプランは2フェーズのまま進み、答えがレーンの決着を待たない</li>
+    <li><b>長所</b>: ADR 0131 の形（印・選んだ1本だけ開く・1行の並び）を、見出しを1つ足すだけで使い回せる</li>
+    <li><b>残る穴</b>: 「前の依頼のレーン」をいつまで残すかの決まりが要る（全部が決着したら見出しごと畳む、など）。依頼をさらに重ねたときに見出しが依頼ごとに増えるのか、1つにまとめるのかも未決</li>
+    <li><b>残る穴</b>: 持ち越したレーンのマージ（マージ待ちの T-415）を誰がいつ行うかが、新しい依頼のワークプランの外になる。メインが新しい依頼の途中で <code>tw finish</code> を挟む流れを決める必要がある</li>
+    <li><b>残る穴</b>: 狭い画面の引き金の幅は a1 と同じ（印が4つで見出しが縮む）</li>
+  </ul>
+</section>
+
+<section><h2>b　案B 依頼を止める（割り込みとして送る）</h2>
+  <div class="row">
+    <figure><img src="b-menu-1400.png" alt="案B のプルダウン。T-412・T-415（マージ待ち）・T-418 の3行。流れの新しい投稿に「割り込み」の札、入力欄の上に「レーン 2 本が決着するまで、送った依頼は割り込みとして今の依頼に届きます」の知らせ" /><figcaption>b-menu-1400: 形は ADR 0131 のまま。入力欄の上に知らせが出る</figcaption></figure>
+    <figure><img src="b-board-1400.png" alt="案B の「手順」の面。依頼の手順「/next-task（並行 3 件）」で、T-412 を開き、T-415・T-418 は1行" /><figcaption>b-board-1400: 前の依頼の面がそのまま続く</figcaption></figure>
+  </div>
+  <div class="phones">
+    <figure><img src="b-run-390.png" alt="狭い画面の案B の閉じた形。入力欄の上に知らせが2行で出る" /><figcaption>b-run-390: 閉じた形と知らせ</figcaption></figure>
+    <figure><img src="b-menu-390.png" alt="狭い画面の案B のプルダウン。3行" /><figcaption>b-menu-390</figcaption></figure>
+    <figure><img src="b-board-390.png" alt="狭い画面の案B の板。T-412 を開き、ほかは2行の行" /><figcaption>b-board-390</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>長所</b>: 崩れる状態そのものが起きない。ピル・プルダウン・面は今の決まりのまま、狭い画面の引き金も3本の範囲に収まる（見出し「レビュー」が切れずに出る）</li>
+    <li><b>残る穴</b>: 利用者は新しい依頼を始められない。割り込みは今の依頼のターンの中で答えるので、調べの結果が前の依頼のレポートに混ざり、新しい依頼の進み具合（2フェーズ）はどこにも出ない</li>
+    <li><b>残る穴</b>: マージ待ちの1本（T-415）だけが残っているときも止まる。止める条件を「動いているレーンがある」に絞るか、マージ待ちも含めるかを決める必要がある（知らせは「2 本」と数え、マージ待ちを除いた形にした）</li>
+    <li><b>残る穴</b>: Shift+Enter の意味が状況で変わる。知らせを読まない利用者には、新しい依頼のつもりが割り込みになる</li>
+  </ul>
+</section>
+
+<section><h2>c　案C 名前だけ残す</h2>
+  <div class="row">
+    <figure><img src="c-menu-1400.png" alt="案C の閉じたピル。見出し「出力先の設定を探す」、一文「エージェント 3 件 が 並んで動いています」、1/2。引き金は無い" /><figcaption>c-menu-1400: ピルはメインの2フェーズだけ。プルダウンは無い</figcaption></figure>
+    <figure><img src="c-board-1400.png" alt="案C の「手順」の面。頭にメインの2フェーズ、下に T-418 絞り込みのチップを追加する task-flow の図、T-415 と T-412 の task-flow の1行" /><figcaption>c-board-1400: 素のワークフローの行にタスク ID と題が出る</figcaption></figure>
+  </div>
+  <div class="phones">
+    <figure><img src="c-menu-390.png" alt="狭い画面の案C のピル。出力先の設定を探す 1/2" /><figcaption>c-menu-390</figcaption></figure>
+    <figure><img src="c-board-390.png" alt="狭い画面の案C の板。メインの2フェーズ、T-418 の一覧（impl-1 などの id）、T-415・T-412 の行" /><figcaption>c-board-390</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>長所</b>: 変更が小さい（ワークフローの実行にタスク ID と題を持たせるだけ）。新しい依頼の手順は2フェーズのまま素直に出る</li>
+    <li><b>残る穴</b>: マージ待ちの印を失う。T-415 は「エージェント 1 件 28分40秒」の行になり、メインのマージを待っていることが読めない</li>
+    <li><b>残る穴</b>: ピルとプルダウンからはレーンが消える。開かないと、ほかに3本走っていることが「エージェント 3 件」でしか分からない</li>
+    <li><b>残る穴</b>: フェーズの名前がレーンのワークプランから来ないので、図も一覧も <code>impl-2</code> などの id に戻る（ADR 0131 が直した「ピルと面で名前が食い違う」が、この場面で戻る）</li>
+  </ul>
+</section>
+
+<section><h2>まとめ</h2>
+  <table>
+    <thead><tr><th scope="col">候補</th><th scope="col">どのタスクか</th><th scope="col">マージ待ち</th><th scope="col">新しい依頼の手順</th><th scope="col">要る決まり</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">now</th><td>読めない</td><td>失う</td><td>出ない（作業中）</td><td>—</td></tr>
+      <tr><th scope="row">a1</th><td>読める</td><td>残る</td><td>群の後ろで待たされる</td><td>群に持ち越す規則</td></tr>
+      <tr><th scope="row">a2</th><td>読める（依頼の出どころも）</td><td>残る</td><td>2フェーズのまま進む</td><td>見出しを畳む時機・持ち越したレーンのマージの流れ</td></tr>
+      <tr><th scope="row">b</th><td>読める</td><td>残る</td><td>始まらない（割り込み）</td><td>止める条件・知らせの文</td></tr>
+      <tr><th scope="row">c</th><td>面だけで読める</td><td>失う</td><td>2フェーズのまま進む</td><td>実行にタスク ID と題を持たせる</td></tr>
+    </tbody>
+  </table>
+  <p>推奨は a2。読めること（ID・題・マージ待ち・依頼の出どころ）が5つの中でいちばん多く、新しい依頼の答えを前の依頼に待たせない。b は崩れを起こさない最も安全な手で、a2 を入れるまでの間の止めにも使える。</p>
+</section>
+</body>
+</html>

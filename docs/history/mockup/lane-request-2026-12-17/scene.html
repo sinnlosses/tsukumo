@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>レーンが決着する前に新しい依頼を出した直後のピルと「手順」の面 — 見本の場面</title>
+<!--
+  背景は今の画面の撮影（広い画面は ../goal-parallel-2026-12-12/base-run.png の 1400×900、狭い画面は ../lane-progress-2026-12-13/base-390.png の 390×844）。
+  ピル・プルダウン・流れ・吹き出し・「手順」の面・やり取りの一覧・サイドバーの中身だけを上から描く。
+  ?scene=<場面>&view=<menu|board>&w=<wide|narrow>
+    now   今の形（レーンの並びとメインのワークプランが空になる）
+    a1    案A レーンを残す・同じ群に入れる
+    a2    案A レーンを残す・別の見出しの下に出す
+    b     案B 依頼を止める（割り込みとして送る）
+    c     案C 名前だけ残す
+  view=menu はピルとプルダウンを開いた形（プルダウンの無い場面は閉じたピル）、view=board は「手順」を開いた形。
+  タスク・数値・パス・セリフはすべて架空。
+-->
+<link rel="stylesheet" href="scene.css" />
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 0 0 8c3 0 5-8 8-8a4 4 0 1 1 0 8c-3 0-5-8-8-8z"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+    <symbol id="i-read" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  </defs>
+</svg>
+<div class="stage" id="stage"></div>
+<script src="scene.js"></script>
+</body>
+</html>
