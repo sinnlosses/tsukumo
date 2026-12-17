@@ -16,6 +16,8 @@ const GLOBAL_CONDITIONS = {
   "(min-width: 761px)": "広い画面",
   "(max-width: 760px) and (height < 386px)":
     "低い窓。頭を画面の外へ送り出せるようにする（narrow-screen.md「背が低いときの配分」）",
+  "(max-width: 760px) and (height < 560px)":
+    "狭い画面で背が低い。カードがあれば立ち絵の段を畳み、無ければ顔の輪と2行の吹き出しに縮める（narrow-screen.md「背が低いときの配分」）",
   "(min-width: 761px) and (max-width: 1100px)":
     "中くらいの幅。サイドバーを右端の柱に畳み、柱の口で重ねて開く",
 } as const satisfies Record<string, string>
@@ -63,10 +65,6 @@ const LOCAL_CONDITIONS = {
   "(min-width: 761px) and (height < 560px)": {
     "browser/components/page/conversation/components/conversation-layout/breakpoint/wide.css":
       "背の低い広い窓で、答え待ちの札があるあいだ声の帯の席を畳む（inquiry.md「背の低い広い窓の配分」）",
-  },
-  "(max-width: 760px) and (height < 560px)": {
-    "browser/components/page/conversation/components/conversation-layout/breakpoint/narrow-short.css":
-      "狭い画面で背が低いとき、答え待ちのカードがあるあいだ立ち絵の段を畳む（narrow-screen.md「背が低いときの配分」）",
   },
   "(min-width: 561px)": {
     "browser/components/frame/screen-nav/components/settings-nav-chip.module.css":

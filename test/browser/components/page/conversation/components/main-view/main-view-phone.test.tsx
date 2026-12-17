@@ -286,6 +286,35 @@ describe("MainView（狭い画面の声の1件）", () => {
     expect(bubble()?.getAttribute("aria-pressed")).toBe("false")
     expect(streamRow("架空の一言目")?.getAttribute("aria-pressed")).toBe("false")
   })
+
+  it("吹き出しを押すと開いた印が付き、もう一度で外れ、次の声の1件では外れている", () => {
+    renderMainView(THREE_SPEECHES, RUNNING_TURN)
+    expect(bubble()?.hasAttribute("data-phone-open")).toBe(false)
+
+    act(() => {
+      fireEvent.click(typedElement(bubble(), HTMLButtonElement, "吹き出し"))
+    })
+    expect(bubble()?.hasAttribute("data-phone-open")).toBe(true)
+
+    act(() => {
+      fireEvent.click(typedElement(bubble(), HTMLButtonElement, "吹き出し"))
+    })
+    expect(bubble()?.hasAttribute("data-phone-open")).toBe(false)
+
+    act(() => {
+      fireEvent.click(typedElement(bubble(), HTMLButtonElement, "吹き出し"))
+    })
+    expect(bubble()?.hasAttribute("data-phone-open")).toBe(true)
+
+    act(() => {
+      putState({
+        ...useSession.getState().state,
+        records: [...THREE_SPEECHES, speechRecord({ text: "架空の四言目" })],
+      })
+    })
+    expect(bubble()?.textContent).toBe("架空の四言目")
+    expect(bubble()?.hasAttribute("data-phone-open")).toBe(false)
+  })
 })
 
 describe("MainView（狭い画面の境をまたいだときの手順）", () => {

@@ -63,6 +63,10 @@
     width: 44px;
     height: 40px;
   }
+  /* 立ち絵の素材があるパックの顔の口は、背の低い窓の縮めた段（下の `@media`）でだけ出す。 */
+  .phone-balloon[data-phone-with-figure] .phone-balloon-face-button {
+    display: none;
+  }
   /* 素材が無いパックのときの顔を押す口。見た目の丸（34px）は保ち、押す範囲だけ 40px 以上にする。 */
   .phone-balloon-face-button {
     display: flex;
@@ -90,6 +94,38 @@
     align-items: flex-start;
     gap: var(--space-xs);
     min-width: 0;
+  }
+}
+/* 背の低い狭い窓の縮めた段。立ち絵の箱を出さず、顔の輪（52px）と2行の吹き出しを縦の中央で揃える。
+   吹き出しの切りと尾は `phone/voice-bubble.css`、暗がりの上端は `conversation-layout/breakpoint/narrow-short.css`。
+   答え待ちのカードがあれば段ごと畳まれるので、ここにカードの有無は書かない。 */
+@media (max-width: 760px) and (height < 560px) {
+  .phone-balloon {
+    align-items: center;
+    gap: var(--gutter-region);
+    padding: var(--inset-control);
+  }
+  .phone-balloon-figure {
+    display: none;
+  }
+  .phone-balloon[data-phone-with-figure] .phone-balloon-face-button {
+    display: flex;
+  }
+  .phone-balloon-face-button {
+    box-sizing: border-box;
+    width: 52px;
+    height: 52px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .phone-balloon-face {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .phone-balloon-body {
+    justify-content: center;
   }
 }
 /* 触る狭い画面で入力欄の欄にフォーカスがあるあいだ（仮想キーボードが出ている）は立ち絵だけにする。 */

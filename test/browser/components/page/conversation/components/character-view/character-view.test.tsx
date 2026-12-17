@@ -156,10 +156,11 @@ describe("CharacterView", () => {
 // 狭い画面の段（広い画面では CSS が消す。ここでは DOM の出し分けだけを見る）。
 // 吹き出しの中身（声の1件）はメインビューが席へ描くので、メインビューのテストが持つ。
 describe("CharacterView（狭い画面の立ち絵と顔）", () => {
-  it("立ち絵の素材があれば立ち絵を出し、無いときだけパックの顔の1枚を出す", () => {
+  it("立ち絵の素材があれば立ち絵の箱と顔の口を両方描き（出し分けは CSS）、無いときは顔の1枚だけを描く", () => {
     renderCharacterView({ speeches: [speech("架空のセリフ")], character: CHARACTER_WITH_THINKING })
     expect(document.querySelector(".phone-balloon [data-expression]")).not.toBeNull()
-    expect(document.querySelector(".phone-balloon-face")).toBeNull()
+    expect(document.querySelector("[data-phone-figure]")).not.toBeNull()
+    expect(document.querySelector("[data-phone-face]")).not.toBeNull()
 
     cleanup()
     renderCharacterView({
@@ -167,6 +168,7 @@ describe("CharacterView（狭い画面の立ち絵と顔）", () => {
       character: characterInfo({ face: "/character/face.png" }),
     })
     expect(document.querySelector(".phone-balloon [data-expression]")).toBeNull()
+    expect(document.querySelector("[data-phone-figure]")).toBeNull()
     expect(document.querySelector(".phone-balloon-face")?.getAttribute("src")).toBe(
       "/character/face.png",
     )

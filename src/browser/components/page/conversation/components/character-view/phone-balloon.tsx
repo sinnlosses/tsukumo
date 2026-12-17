@@ -3,7 +3,8 @@
 //
 // 立ち絵は広い画面と同じ `<Portrait>` で今の表情を描き、押すと広い画面と同じ `press`（いまの一言へ戻る・到着の演出の掛け直し）になる。
 // 席の向け先 `faceAt` は使うが、尾には使わない。
-// 立ち絵の素材が無いパックのときだけ、パックの顔（`face`）の丸い1枚を出し、顔のボタン（`data-phone-face`）で同じ `press` を受ける。
+// パックの顔（`face`）の丸い1枚は、顔のボタン（`data-phone-face`）で同じ `press` を受ける。
+// 素材が無いパックでは常に出し、素材があるパックでは背の低い窓の縮めた段（CSS の条件）でだけ出して立ち絵の箱と入れ替える。
 // 吹き出しの中身（声の1件）はメインビューが `PhoneVoiceSeat` の席へ描く。声の1件が無ければ立ち絵（か顔）だけになる。
 
 import type { ReactElement } from "react"
@@ -36,22 +37,11 @@ type PhoneBalloonProps = {
 
 export function PhoneBalloon(props: PhoneBalloonProps): ReactElement {
   return (
-    <div className={styles["phone-balloon"]}>
-      {props.portraitImage === undefined ? (
-        <button
-          type="button"
-          data-phone-face=""
-          className={styles["phone-balloon-face-button"]}
-          aria-label={props.press.label}
-          onClick={props.press.onPress}
-        >
-          <CharacterFace
-            url={props.face.url}
-            alt={props.face.alt}
-            className={styles["phone-balloon-face"]}
-          />
-        </button>
-      ) : (
+    <div
+      className={styles["phone-balloon"]}
+      data-phone-with-figure={props.portraitImage === undefined ? undefined : ""}
+    >
+      {props.portraitImage !== undefined && (
         <div className={styles["phone-balloon-figure"]} data-phone-figure="">
           <Portrait
             url={props.portraitImage.url}
@@ -66,6 +56,19 @@ export function PhoneBalloon(props: PhoneBalloonProps): ReactElement {
           <PhoneItemSeats seats={props.seats} faceAt={props.faceAt} />
         </div>
       )}
+      <button
+        type="button"
+        data-phone-face=""
+        className={styles["phone-balloon-face-button"]}
+        aria-label={props.press.label}
+        onClick={props.press.onPress}
+      >
+        <CharacterFace
+          url={props.face.url}
+          alt={props.face.alt}
+          className={styles["phone-balloon-face"]}
+        />
+      </button>
       <PhoneVoiceSeat />
     </div>
   )

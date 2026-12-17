@@ -4,6 +4,10 @@
   .layout-grid[data-inquiry-shown="true"] .layout-region.layout-left {
     display: none;
   }
+  /* カードが無いあいだは段を顔の輪と2行の吹き出しに縮める（中身は phone-balloon.css）。縮めたぶん、背の暗がりも上端を短くする。 */
+  .layout-grid:not([data-inquiry-shown="true"]) .layout-region.layout-left::before {
+    inset: -24px 0 0;
+  }
 }
 /* さらに背の低い窓では `#app` が転がり（page-base.css）、頭は器の上で流れて画面の外へ出る。
    器は残りの高さを取らず、下限 1画面の中身なりにする。本文は `container-type: size` で中身が高さに寄与しないので、

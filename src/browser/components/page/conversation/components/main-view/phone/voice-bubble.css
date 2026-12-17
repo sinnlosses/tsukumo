@@ -1,7 +1,7 @@
 /* 狭い画面の立ち絵の横の吹き出し（`PhoneVoiceBubble`）。部品は狭い画面の席にしか描かれないので幅で包まない。
    席の並べ方と、入力欄にフォーカスがあるあいだ畳む規則はキャラビューの `stage/phone-balloon.css` が持つ。 */
 
-/* 角は全部丸め、尻尾は左辺から真横（立ち絵の側）へ出す。セリフは切らずに全文を出す。
+/* 角は全部丸め、尻尾は左辺から真横（立ち絵の側）へ出す。セリフは切らずに全文を出す（背の低い窓の縮めた段は下の例外）。
    段は本文の下端に重なる層で押す操作を下の本文へ通すので、吹き出しだけ押せるようにする。 */
 .phone-balloon-bubble {
   --phone-tail-bottom: 10px;
@@ -46,7 +46,29 @@
   font-size: var(--font-label);
   line-height: 1;
 }
-/* 切らずに出すので、長いパスや URL も吹き出しの幅で折り返す。 */
+/* 長いパスや URL も吹き出しの幅で折り返す。 */
 .phone-balloon-text {
   overflow-wrap: anywhere;
+}
+/* 背の低い狭い窓の縮めた段（`character-view/stage/phone-balloon.css`）。
+   字は2行で切り、押して開いた印（data-phone-open）のあいだだけ全文を出す。尾は左辺の縦の中央から顔の輪へ向け、時刻は出さない。 */
+@media (max-width: 760px) and (height < 560px) {
+  .phone-balloon-bubble:not([data-phone-open]) .phone-balloon-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .phone-balloon-bubble::before {
+    top: calc(50% - 8px);
+    bottom: auto;
+  }
+  .phone-balloon-bubble::after {
+    top: calc(50% - 6px);
+    bottom: auto;
+  }
+  .phone-balloon-time {
+    display: none;
+  }
 }

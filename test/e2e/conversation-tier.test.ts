@@ -215,6 +215,42 @@ test.describe("会話の画面の段", () => {
     await expectDrawerSurvivesWiden(room)
   })
 
+  test("700x450 の背の低い画面でカードが無いときは、立ち絵の段が顔の輪と2行の吹き出しに縮んで本文が 154px 以上読め、吹き出しを押すと全文が出てもう一度で2行に戻る", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "conversation-tier-phone-short",
+      scene: "phone-layout",
+      viewport: "narrow-short",
+      domRoots: [],
+    })
+    const { page } = room
+    const character = page.locator('[data-region="character"]')
+    const balloon = character.getByRole("button", { name: /^その前に/u })
+    const face = character.locator("[data-phone-face]")
+
+    await balloon.waitFor()
+    await expect(face).toBeVisible()
+    await expect(character.locator("[data-phone-figure]")).toBeHidden()
+
+    const readable =
+      (await box(character)).top - (await box(page.locator('[data-region="main"]'))).top
+    expect(readable).toBeGreaterThanOrEqual(154)
+
+    const text = balloon.locator("span").first()
+    const clamped = (): Promise<string> =>
+      text.evaluate((e) => getComputedStyle(e).getPropertyValue("-webkit-line-clamp"))
+    expect(await clamped()).toBe("2")
+
+    await balloon.click()
+    await expect(balloon).toHaveAttribute("data-phone-open", "")
+    expect(await clamped()).toBe("none")
+
+    await balloon.click()
+    await expect(balloon).not.toHaveAttribute("data-phone-open")
+    expect(await clamped()).toBe("2")
+  })
+
   async function expectDrawerFlow(room: ScenarioRoom): Promise<void> {
     const { page } = room
     const toggle = menuToggle(page)

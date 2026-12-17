@@ -780,3 +780,10 @@
     scale: 1.8;
   }
 }
+
+/* 背の低い狭い窓の縮めた段（phone-balloon.css）は顔の輪だけで、漫符を出さない。 */
+@media (max-width: 760px) and (height < 560px) {
+  .manpu {
+    display: none;
+  }
+}
