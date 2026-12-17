@@ -131,6 +131,16 @@ describe("parseWelcomeGreeting", () => {
     ["改行入り", { withoutCard: "架空の\n挨拶" }, "newline"],
     ["JSON の配列に包まれている", { withCard: '["架空の挨拶、{札} だ"]' }, "json-encoded"],
     ["JSON の文字列に包まれている", { withoutCard: '"架空の挨拶"' }, "json-encoded"],
+    [
+      "道具の引数の開きの印が漏れている",
+      { withCard: '<parameter name="withCard">架空の挨拶、{札} だ' },
+      "markup-leaked",
+    ],
+    [
+      "道具の引数の閉じの印が漏れている",
+      { withoutCard: "架空の挨拶</parameter>" },
+      "markup-leaked",
+    ],
     ["上限を超える", { withoutCard: "あ".repeat(LINE_LIMIT_CHARS + 1) }, "too-long"],
     ["知らない表情", { expression: "架空の表情" }, "unknown-expression"],
     ["表情が無い", { expression: undefined }, "missing"],

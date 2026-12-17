@@ -22,6 +22,7 @@ import {
   type WelcomeGreetingMaterial,
   type WelcomeGreetingText,
 } from "./welcome-greeting.ts"
+import { hasLeakedToolMarkup } from "./welcome-line.ts"
 
 export type WelcomeGreetingWriterPorts = RetriedQueryPorts & {
   /** 迎えの一言と反応の問い合わせを起こすモデル。問い合わせを書き始めるたびに読む。 */
@@ -62,7 +63,10 @@ export async function greetWelcome(
   timeoutMs: number,
 ): Promise<void> {
   ports.emit({ kind: "writing" })
-  const recent = ports.readRecent()
+  // 保存済みの直近に印の漏れた挨拶が残っていることがあり、予備の挨拶として配ると吹き出しにそのまま出る
+  const recent = ports
+    .readRecent()
+    .filter((text) => !hasLeakedToolMarkup(text.withCard) && !hasLeakedToolMarkup(text.withoutCard))
   const full = { ...material, recent }
 
   const outcome = await runRetriedQuery(

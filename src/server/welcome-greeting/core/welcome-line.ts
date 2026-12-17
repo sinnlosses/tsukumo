@@ -20,6 +20,7 @@ const CHECK_REJECTIONS = [
   "empty",
   "newline",
   "json-encoded",
+  "markup-leaked",
   "too-long",
   "mark-count",
   "unknown-expression",
@@ -27,7 +28,7 @@ const CHECK_REJECTIONS = [
 ] as const satisfies readonly WelcomeRejection[]
 
 /**
- * 空でない・改行を含まない・JSON に包まれていない・{@link WELCOME_LINE_CHARS} 字以下で、`marks` に挙げた差し込み口をそれぞれちょうどその数だけ持つ1行
+ * 空でない・改行を含まない・JSON に包まれていない・道具の呼び出しの印が漏れていない・{@link WELCOME_LINE_CHARS} 字以下で、`marks` に挙げた差し込み口をそれぞれちょうどその数だけ持つ1行
  * （前後の空白は落とす）。検査はこの順に当たり、最初に落ちたものが理由になる。
  */
 export function welcomeLineSchema(marks: Readonly<Record<string, number>>) {
@@ -37,6 +38,7 @@ export function welcomeLineSchema(marks: Readonly<Record<string, number>>) {
     .min(1, "empty")
     .refine((line) => !line.includes("\n"), "newline")
     .refine((line) => !isJsonEncoded(line), "json-encoded")
+    .refine((line) => !hasLeakedToolMarkup(line), "markup-leaked")
     .max(WELCOME_LINE_CHARS, "too-long")
     .refine(
       (line) =>
@@ -74,6 +76,16 @@ export function rejected(reason: WelcomeRejection): {
 } {
   return { kind: "rejected", reason }
 }
+
+/**
+ * 文に道具の呼び出しの印（`<parameter name="…">`・`</parameter>`・`<invoke …>` など）が混ざっているか。
+ * モデルが構造化出力の欄の値に引数の印を書き込むことがあり、そのまま吹き出しに出る。
+ */
+export function hasLeakedToolMarkup(line: string): boolean {
+  return TOOL_MARKUP.test(line)
+}
+
+const TOOL_MARKUP = /<\/?(?:[a-z]+:)?(?:parameter|invoke|function_calls)\b/i
 
 /**
  * 文が JSON の文字列か配列として読めるか。

@@ -39,6 +39,24 @@ describe("greetWelcome", () => {
     expect(written[0]).toHaveLength(WELCOME_GREETING_RECENT_LIMIT)
   })
 
+  it("直近のうち道具の引数の印が漏れた挨拶は、問い合わせにも書き戻しにも使わない", async () => {
+    const clean = { withCard: "架空の前回 {札}", withoutCard: "架空の前回" }
+    const { ports, written, queries } = harness([
+      { withCard: '<parameter name="withCard">架空の汚れ {札}', withoutCard: "架空の汚れ" },
+      clean,
+    ])
+
+    const promise = greetWelcome(ports, MATERIAL, new AbortController().signal, NO_TIMEOUT)
+    queries[0]?.settle(OUTPUT)
+    await promise
+
+    expect(queries[0]?.prompt).not.toContain("架空の汚れ")
+    expect(written[0]).toEqual([
+      { withCard: OUTPUT.withCard, withoutCard: OUTPUT.withoutCard },
+      clean,
+    ])
+  })
+
   it("直近の挨拶を問い合わせに渡す", async () => {
     const { ports, queries } = harness([{ withCard: "架空の前回 {札}", withoutCard: "架空の前回" }])
 
