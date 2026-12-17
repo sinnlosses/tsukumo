@@ -36,9 +36,9 @@
 （配置先は `docs/architecture/browser-box.md` の基準で決め、複数の領域が読むなら `browser/stores/`、1つの画面だけが読むならその画面の `stores/`。書き方と `useShallow` の使いどころは `docs/coding-standards.md`「zustand の store」）。**姿そのものを
 購読しない**（読む値が変わっていない部品まで毎フレーム描き直しになる）ので、部品はセレクタで読む値だけを取る。
 届いた `events` は `useSessionConnection` が**次の描画の手前（`requestAnimationFrame`）まで溜め、到着順につないで1回の差し替え**にする
-（答え待ちが動くフレームも区別しない）。**ページが隠れている間（`document.hidden`）は渡さずに溜め続け、表に戻った `visibilitychange` で1回にまとめて渡す**
-（答え待ちの変化とターンの境目〔`request`・`turn-started`・`pending-changed`・`turn-finished`・`turn-resumed`・`session-ended`〕を含むときは隠れていても溜めた分と合わせてすぐ渡す。タブの題の印のため）。
-**`hello` は隠れていても溜めずにその場で置き換え、溜めていた `events` は捨てる**。
+（答え待ちが動くフレームも区別しない）。**ページが隠れている間（`document.hidden`）は、届くたびに store の手元の姿へ畳み（`set` はしない。イベントの列は持たず、保持するのは姿1つ分）、表に戻った `visibilitychange` で1回で差し替える**
+（答え待ちの変化とターンの境目〔`request`・`turn-started`・`pending-changed`・`turn-finished`・`turn-resumed`・`session-ended`〕を含むときは隠れていても畳んだ分と合わせてすぐ差し替える。タブの題の印のため）。
+**`hello` は隠れていても溜めずにその場で置き換え、手元に畳んでいた分は捨てる**。
 `startTransition` は使わない（zustand は `useSyncExternalStore` で購読するので、外部の store の描き直しは同期レーンで走る）。
 **`location.hash` を正典にする状態は zustand に写さない**（`useHashRoute` が `useSyncExternalStore` で直接
 購読する。写すと hash と store の2か所に持つことになる）。

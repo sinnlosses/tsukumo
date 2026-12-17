@@ -409,6 +409,66 @@ describe("useSessionConnection（ページが隠れている間）", () => {
     },
   )
 
+  it("隠れている間に届いた多数の events は、表に戻ると今の形（まとめて1回）で畳んだ姿と等しい", () => {
+    putSession(INITIAL_SESSION_STATE)
+    const connected = connect()
+    const sets = countSets()
+    const speeches: SessionEvent[] = Array.from({ length: 50 }, (_, index) => ({
+      kind: "speech",
+      text: `架空のセリフ${String(index)}`,
+      expression: "default",
+    }))
+    const expected = [REQUEST, ...speeches].reduce(
+      (next, event) => applySessionEvent(next, event, 0),
+      INITIAL_SESSION_STATE,
+    )
+
+    connected.onFrame(eventsFrame(REQUEST))
+    setPageHidden(true)
+    for (const speech of speeches) {
+      connected.onFrame(eventsFrame(speech))
+    }
+    expect(sets()).toBe(0)
+
+    setPageHidden(false)
+
+    expect(useSession.getState().state).toEqual(expected)
+    expect(sets()).toBe(1)
+  })
+
+  it("隠れている間のすぐ渡す種類を含むフレームは、畳んだ分と合わせてその場で1回 set する", () => {
+    putSession(INITIAL_SESSION_STATE)
+    const connected = connect()
+    const sets = countSets()
+
+    setPageHidden(true)
+    connected.onFrame(eventsFrame(SPEECH))
+    connected.onFrame(eventsFrame(SPEECH))
+    expect(sets()).toBe(0)
+    connected.onFrame(eventsFrame(REQUEST))
+
+    expect(sets()).toBe(1)
+    expect(recordKinds()).toEqual(["speech", "speech", "request"])
+  })
+
+  it("隠れている間に版の食い違いの hello が来たら、あとの events を畳まず表に戻っても食い違いのまま", () => {
+    putSession(INITIAL_SESSION_STATE)
+    const connected = connect()
+
+    setPageHidden(true)
+    connected.onFrame(eventsFrame(SPEECH))
+    connected.onFrame({
+      type: "hello",
+      protocolVersion: PROTOCOL_VERSION + 1,
+      state: stateWith({ nextTurnId: 7 }),
+    })
+    connected.onFrame(eventsFrame(SPEECH))
+    setPageHidden(false)
+
+    expect(useSession.getState().protocol).toBe("mismatched")
+    expect(useSession.getState().state).toEqual(INITIAL_SESSION_STATE)
+  })
+
   it("隠れていても hello はその場で置き換え、表に戻ったときに溜めた events を渡さない", () => {
     putSession(INITIAL_SESSION_STATE)
     const connected = connect()

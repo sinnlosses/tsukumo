@@ -82,6 +82,9 @@ type SessionStoreState = {
   readonly dispatchAwaited: AwaitedDispatch
   /** 届いたフレームを畳む。`refresh` は姿を動かさないので呼び出し側が手前で捌く。 */
   readonly receive: (frame: ServerFrame) => void
+  /** フレームを手元の姿へ畳むだけで `set` しない。`commit` で1回に差し替える（隠れている間用）。 */
+  readonly hold: (frame: ServerFrame) => void
+  readonly commit: () => void
   readonly setConnection: (status: ConnectionStatus) => void
   /** いま繋がっている接続を持たせる（切れたら undefined）。`dispatch` の送り先。 */
   readonly attachSocket: (socket?: CommandSocket) => void
@@ -113,6 +116,41 @@ export const useSession = create<SessionStoreState>()((set, get) => {
         : socket.commandLink.call(path, input, options)
     },
   })
+  // 隠れている間に畳んだ姿。`set` するまでの手元の写しで、イベントの列は持たない。
+  let held: HeldFold = { state: INITIAL_SESSION_STATE, protocol: "compatible", generation: 0 }
+  let holding = false
+  const holdFrame = (frame: ServerFrame): void => {
+    const current = get()
+    // `hello` は姿を丸ごと置き換えるので、それまでに畳んだ分は捨てて今の姿から数える。
+    const base: HeldFold =
+      frame.type === "hello" || !holding
+        ? { state: current.state, protocol: current.protocol, generation: current.generation }
+        : held
+    held = foldFrame(base, frame)
+    holding = true
+  }
+  const commitHeld = (): void => {
+    const next = held
+    const wasHolding = holding
+    holding = false
+    const current = get()
+    if (
+      !wasHolding ||
+      (next.state === current.state &&
+        next.generation === current.generation &&
+        next.protocol === current.protocol)
+    ) {
+      return
+    }
+    set({ state: next.state, generation: next.generation, protocol: next.protocol })
+    // 別のページで覚え直した値も、ここで `:root` に効かせる（歯車の部品が開いていなくても）。
+    if (
+      next.state.gearPreferences !== undefined &&
+      next.state.gearPreferences !== current.state.gearPreferences
+    ) {
+      applyGearPreferences(withMigratingGearPreferences(next.state.gearPreferences))
+    }
+  }
   return {
     state: INITIAL_SESSION_STATE,
     connection: "connecting",
@@ -137,41 +175,11 @@ export const useSession = create<SessionStoreState>()((set, get) => {
       }
     },
     receive: (frame) => {
-      const current = get()
-      if (frame.type === "hello" && frame.protocolVersion !== PROTOCOL_VERSION) {
-        set({
-          state: INITIAL_SESSION_STATE,
-          protocol: "mismatched",
-          generation: current.generation + 1,
-        })
-        return
-      }
-      if (frame.type === "hello" && current.protocol === "mismatched") {
-        set({
-          state: keepPageGearPreferences(frame.state, current.state),
-          protocol: "compatible",
-          generation: current.generation + 1,
-        })
-        return
-      }
-      if (current.protocol === "mismatched") {
-        return
-      }
-      const folded = applyFrame(current.state, frame)
-      const state = frame.type === "hello" ? keepPageGearPreferences(folded, current.state) : folded
-      const generation = frame.type === "hello" ? current.generation + 1 : current.generation
-      if (state === current.state && generation === current.generation) {
-        return
-      }
-      set({ state, generation })
-      // 別のページで覚え直した値も、ここで `:root` に効かせる（歯車の部品が開いていなくても）。
-      if (
-        state.gearPreferences !== undefined &&
-        state.gearPreferences !== current.state.gearPreferences
-      ) {
-        applyGearPreferences(withMigratingGearPreferences(state.gearPreferences))
-      }
+      holdFrame(frame)
+      commitHeld()
     },
+    hold: holdFrame,
+    commit: commitHeld,
     setConnection: (status) => {
       const current = get()
       const linkLost =
@@ -199,13 +207,13 @@ export function useRestartRefused(): boolean {
 /** サーバと繋ぎ、届いたフレームを store へ流す。画面の根で1回だけ呼ぶ。 */
 export function useSessionConnection(): void {
   useMountEffect(() => {
-    const { receive, setConnection, attachSocket } = useSession.getState()
+    const { hold, commit, receive, setConnection, attachSocket } = useSession.getState()
     if (!hasSessionToken(window.location.href)) {
       // トークンの無い URL はサーバが必ず断るので、繋がずに断られた扱いにする。
       setConnection("refused")
       return
     }
-    const frames = batchByAnimationFrame(receive)
+    const frames = batchByAnimationFrame({ hold, commit, receive })
     const socket = connectSessionSocket(
       sessionTokenUrl(SESSION_SOCKET_PATH, window.location.href),
       {
@@ -308,15 +316,24 @@ type FrameBatch = {
 }
 
 /**
- * 届いた `events` を次の描画の手前（`requestAnimationFrame`）まで溜め、到着順につないだ1つの `events` にして `receive` へ渡す。
- * ページが隠れている間（`document.hidden`）は渡さずに溜め続け、表に戻った `visibilitychange` で1回にまとめて渡す
- * （隠れたタブでも `requestAnimationFrame` が呼ばれるホストがあるので、描画の手前でも隠れていれば渡さない）。
- * ただし {@link DELIVERED_WHILE_HIDDEN_EVENT_KINDS} を含むフレームは、隠れていても溜めた分と合わせてすぐ渡す。
- * `hello` は隠れていても溜めずにすぐ渡し、溜めていた `events` は捨てる（`hello` の姿がそれより新しい）。
+ * 見えている間は、届いた `events` を次の描画の手前（`requestAnimationFrame`）まで溜め、到着順につないだ1つの `events` にして store へ畳む。
+ * ページが隠れている間（`document.hidden`）は、届くたびに store の手元の姿へ畳み（`hold`）、イベントの列は持たない。
+ * `set` は表に戻った `visibilitychange` で1回にまとめる（隠れたタブでも `requestAnimationFrame` が呼ばれるホストがあるので、描画の手前でも隠れていれば `set` しない）。
+ * ただし {@link DELIVERED_WHILE_HIDDEN_EVENT_KINDS} を含むフレームは、隠れていても畳んだ分と合わせてすぐ `set` する。
+ * `hello` は隠れていても溜めずにすぐ置き換え、それまでに畳んだ分は捨てる（`hello` の姿がそれより新しい）。
  */
-function batchByAnimationFrame(receive: (frame: ServerFrame) => void): FrameBatch {
-  // 隠れている間は長く溜まるので、届くたびに写し直さず足していく。
+function batchByAnimationFrame(store: {
+  readonly hold: (frame: ServerFrame) => void
+  readonly commit: () => void
+  readonly receive: (frame: ServerFrame) => void
+}): FrameBatch {
+  // 見えている間に描画の手前まで溜める分。隠れたら手元の姿へ畳んで空にする。
   const queued: StampedEvent[] = []
+  const foldQueued = (): void => {
+    if (queued.length > 0) {
+      store.hold({ type: "events", events: queued.splice(0) })
+    }
+  }
   let scheduled: number | undefined = undefined
   const unschedule = (): void => {
     if (scheduled !== undefined) {
@@ -326,9 +343,8 @@ function batchByAnimationFrame(receive: (frame: ServerFrame) => void): FrameBatc
   }
   const deliver = (): void => {
     unschedule()
-    if (queued.length > 0) {
-      receive({ type: "events", events: queued.splice(0) })
-    }
+    foldQueued()
+    store.commit()
   }
   const flush = (): void => {
     if (document.hidden) {
@@ -343,15 +359,17 @@ function batchByAnimationFrame(receive: (frame: ServerFrame) => void): FrameBatc
       if (frame.type !== "events") {
         unschedule()
         queued.splice(0)
-        receive(frame)
+        store.receive(frame)
         return
       }
-      queued.push(...frame.events)
       if (!document.hidden) {
+        queued.push(...frame.events)
         scheduled ??= requestAnimationFrame(flush)
-      } else if (
-        frame.events.some(({ event }) => DELIVERED_WHILE_HIDDEN_EVENT_KINDS.has(event.kind))
-      ) {
+        return
+      }
+      foldQueued()
+      store.hold(frame)
+      if (frame.events.some(({ event }) => DELIVERED_WHILE_HIDDEN_EVENT_KINDS.has(event.kind))) {
         deliver()
       }
     },
@@ -360,6 +378,36 @@ function batchByAnimationFrame(receive: (frame: ServerFrame) => void): FrameBatc
       queued.splice(0)
       document.removeEventListener("visibilitychange", flush)
     },
+  }
+}
+
+/** `receive` が畳む対象の組。`set` する前の手元の写し。 */
+type HeldFold = Pick<SessionStoreState, "state" | "protocol" | "generation">
+
+/** 版の食い違い・`hello` の置き換え・`generation` の数え方をここに集め、`receive` と隠れている間の畳み込みで同じ結果にする。 */
+function foldFrame(base: HeldFold, frame: ServerFrame): HeldFold {
+  if (frame.type === "hello" && frame.protocolVersion !== PROTOCOL_VERSION) {
+    return {
+      state: INITIAL_SESSION_STATE,
+      protocol: "mismatched",
+      generation: base.generation + 1,
+    }
+  }
+  if (frame.type === "hello" && base.protocol === "mismatched") {
+    return {
+      state: keepPageGearPreferences(frame.state, base.state),
+      protocol: "compatible",
+      generation: base.generation + 1,
+    }
+  }
+  if (base.protocol === "mismatched") {
+    return base
+  }
+  const folded = applyFrame(base.state, frame)
+  return {
+    state: frame.type === "hello" ? keepPageGearPreferences(folded, base.state) : folded,
+    protocol: base.protocol,
+    generation: frame.type === "hello" ? base.generation + 1 : base.generation,
   }
 }
 
