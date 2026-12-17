@@ -1,7 +1,7 @@
 // `HaltPoint`（停止の状況）を Markdown に戻さず直接描く。
 // 残したものと戻したものを狭い器で縦に積む切り替えは halt-point-leaf.css が決める。
 
-import type { ReactElement } from "react"
+import { use, type ReactElement } from "react"
 
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
@@ -14,6 +14,7 @@ import { Text } from "../../../components/ui/text/text.tsx"
 import { InlineMarkdown } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
+import { ReportOutcomeContext } from "./report-outcome-context.ts"
 
 export function HaltPointLeaf(props: {
   readonly part: A2uiReportPart<"HaltPoint">
@@ -65,7 +66,11 @@ const STEP_STATE_TEXT = {
   todo: "未着手",
 } satisfies Record<HaltPointStep["state"], string>
 
+/** 答え待ちで止めた段は、プログレスバーの「答え待ち」と同じ語にする。 */
+const AWAITING_ANSWER_TEXT = "答え待ち"
+
 function StepBand(props: { readonly steps: readonly HaltPointStep[] }): ReactElement {
+  const waiting = use(ReportOutcomeContext) === "awaiting-answer"
   return (
     <Stepper
       progress={{
@@ -83,8 +88,11 @@ function StepBand(props: { readonly steps: readonly HaltPointStep[] }): ReactEle
           key={`${String(index)}:${step.name}`}
           step={index}
           label={step.name}
-          description={STEP_STATE_TEXT[step.state]}
+          description={
+            waiting && step.state === "stopped" ? AWAITING_ANSWER_TEXT : STEP_STATE_TEXT[step.state]
+          }
           stopped={step.state === "stopped"}
+          stoppedTone={waiting ? "waiting" : "error"}
         />
       ))}
     </Stepper>

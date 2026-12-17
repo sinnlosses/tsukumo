@@ -3,6 +3,7 @@
 
 import type { ReactElement, RefCallback } from "react"
 
+import type { ReportTaskOutcome } from "../../../shared/report/report-task.ts"
 import type { MainViewReportBody } from "../../../shared/session/main-view-shape.ts"
 import type { ReportPending } from "./a2ui-surface-model.ts"
 import { A2uiReport } from "./a2ui-surface.tsx"
@@ -10,6 +11,7 @@ import { MarkdownReport, ReportFrame } from "./leaf/body-region.tsx"
 import { FavorMarkContext, type FavorMark } from "./leaf/checks-verdict.tsx"
 import { FavorFollowUp } from "./leaf/favor-follow-up.tsx"
 import { HeadRegion } from "./leaf/report-head-region.tsx"
+import { ReportOutcomeContext } from "./leaf/report-outcome-context.ts"
 
 export { PendingPaper } from "./leaf/pending-part.tsx"
 export { PhaseTimeSummary } from "./leaf/phase-time-section.tsx"
@@ -34,12 +36,16 @@ type ReportProps = {
   readonly favorRef?: RefCallback<HTMLElement>
   /** 書いている途中の草稿が渡す、まだ届いていない部品。渡すとその場所に骨組みを置く。 */
   readonly pending?: ReportPending
+  /** タスクの作業の終わり方。無指定はタスクに紐付かないレポート。 */
+  readonly outcome?: ReportTaskOutcome
 }
 
 export function Report(props: ReportProps): ReactElement {
   return (
     <FavorMarkContext value={props.favorMark ?? "inline"}>
-      <ReportBody {...props} />
+      <ReportOutcomeContext value={props.outcome ?? "none"}>
+        <ReportBody {...props} />
+      </ReportOutcomeContext>
     </FavorMarkContext>
   )
 }

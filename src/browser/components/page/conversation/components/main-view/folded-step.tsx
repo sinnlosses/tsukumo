@@ -111,6 +111,7 @@ export function StepReport(props: StepReportProps): ReactElement | undefined {
         reveal={props.reveal}
         turnId={props.turnId}
         className=""
+        outcome={body.task.kind === "task" ? body.task.outcome : undefined}
         favorPressable={replyable}
         favorMark={phoneWidth ? "inline" : "none"}
         favorRef={replyable && !phoneWidth ? favorRef : undefined}

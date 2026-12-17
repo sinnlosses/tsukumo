@@ -21,6 +21,17 @@
 [data-report-region] .halt-point .halt-point-items > li {
   margin: 0;
 }
+/* 段の名前は Astryx が 1 行で省略するので、余白に収まる限り 2 行まで折り返して全文を出す。 */
+[data-report-region] .halt-point span[data-progress] {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
 @container halt-point (min-width: 480px) {
   [data-report-region] .halt-point-state {
     grid-template-columns: repeat(2, minmax(0, 1fr));

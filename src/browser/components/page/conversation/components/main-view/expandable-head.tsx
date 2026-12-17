@@ -73,6 +73,7 @@ export function ExpandableHead(props: ExpandableHeadProps): ReactElement {
               {props.head}
               <Report
                 body={body.report}
+                outcome={body.task.kind === "task" ? body.task.outcome : undefined}
                 reveal={false}
                 turnId={props.turnId}
                 className=""

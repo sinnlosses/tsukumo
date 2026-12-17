@@ -55,6 +55,7 @@ export function DraftReport(props: DraftReportProps): ReactElement {
             />
             <Report
               body={draft.regions}
+              outcome={draft.task.kind === "task" ? draft.task.outcome : undefined}
               reveal={false}
               turnId={props.turnId}
               className=""

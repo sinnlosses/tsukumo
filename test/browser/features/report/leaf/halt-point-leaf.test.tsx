@@ -1,9 +1,11 @@
-import { cleanup } from "@testing-library/react"
+import { cleanup, render } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 
+import { directLeafElement } from "../../../../../src/browser/features/report/leaf/direct-leaf-view.tsx"
+import { ReportOutcomeContext } from "../../../../../src/browser/features/report/leaf/report-outcome-context.ts"
 import { loadMarkdown } from "../../../../../src/browser/features/report/markdown.tsx"
 import type { A2uiReportComponent } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
-import { renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
+import { PLAIN_LEAF_VALUE, renderDirectLeaf } from "../../../../fixture/direct-leaf-compare.tsx"
 
 beforeAll(async () => {
   await loadMarkdown()
@@ -115,6 +117,35 @@ describe("HaltPoint の部品", () => {
       ["in-progress", "error"],
       ["not-started", null],
     ])
+  })
+
+  it("答え待ちのレポートは止めた段階を失敗の赤でなく「答え待ち」の警告で描く", () => {
+    const part: HaltPointPart = {
+      id: "hp",
+      component: "HaltPoint",
+      stoppedAt: "架空の移行",
+      cause: "架空の問い",
+      evidence: "架空の記録",
+      kept: [],
+      reverted: [],
+      needs: "架空の答え",
+      steps: fourSteps,
+      fold: "",
+      aside: "",
+    }
+    const { container } = render(
+      <ReportOutcomeContext value="awaiting-answer">
+        <div data-report-region="section">
+          {directLeafElement({ part, value: PLAIN_LEAF_VALUE, imageSource: { kind: "none" } })}
+        </div>
+      </ReportOutcomeContext>,
+    )
+    const stopped = container.querySelectorAll("ol li")[2]
+
+    const label = stopped?.querySelector("span[data-progress]")
+
+    expect(label?.getAttribute("data-status")).toBe("warning")
+    expect(stopped?.textContent).toContain("答え待ち")
   })
 
   it("段階の並びが空なら帯を描かない", () => {

@@ -69,6 +69,8 @@ export type StepProps = {
   readonly description?: string
   /** 止めた段階か。`alwaysNumbered` より先に効く。 */
   readonly stopped?: boolean
+  /** 止めた段階の印の色。省くと失敗の赤、`waiting` は答えを待って止めた橙。 */
+  readonly stoppedTone?: "error" | "waiting"
 }
 
 export function Step(props: StepProps): ReactElement {
@@ -78,13 +80,15 @@ export function Step(props: StepProps): ReactElement {
       label={props.label}
       description={props.description}
       endContent={props.end}
-      status={props.stopped === true ? "error" : undefined}
+      status={props.stopped === true ? STOPPED_STATUS[props.stoppedTone ?? "error"] : undefined}
       indicator={indicatorOf(props)}
     >
       {props.children}
     </AstryxStep>
   )
 }
+
+const STOPPED_STATUS = { error: "error", waiting: "warning" } as const
 
 // Astryx は今の段階の印に status の色も絵も付けず、印を渡したときだけ status の色で塗る。
 function indicatorOf(props: StepProps): ReactNode {
