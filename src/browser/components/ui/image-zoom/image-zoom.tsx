@@ -143,6 +143,28 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
     }
   }, [dialog, fit])
 
+  // 写真の箱にフォーカスがあるまま送ると、`Lightbox` が新しい今の場面の写真の箱へフォーカスを移すときに
+  // 並びの器（overflow: hidden）が転がり、今の場面が画面外へずれる。器は転がして送る作りではない（送りは場面の位置）ので、
+  // 転がった時点（scroll は泡立たないので capture で受ける）で 0 に戻す。
+  useExternalSync(() => {
+    if (dialog === undefined) {
+      return
+    }
+    const rewind = (event: Event): void => {
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        target.querySelector(":scope > * > [data-lightbox-page]") !== null
+      ) {
+        target.scrollLeft = 0
+      }
+    }
+    dialog.addEventListener("scroll", rewind, { capture: true })
+    return () => {
+      dialog.removeEventListener("scroll", rewind, { capture: true })
+    }
+  }, [dialog])
+
   const [veiled, setVeiled] = useState(false)
   const readFit = useEffectEvent((): number => fit)
 
