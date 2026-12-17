@@ -17,7 +17,7 @@
     min-inline-size: min(100%, var(--report-measure));
   }
   & .report-captioned-fit:has(> :is(.report-image-zoom, .report-image-missing)) {
-    min-inline-size: 0;
+    min-inline-size: min(100%, var(--report-caption-min));
   }
   & .report-captioned:has(> :is(.report-compare, .report-compare-figure)) {
     align-items: stretch;

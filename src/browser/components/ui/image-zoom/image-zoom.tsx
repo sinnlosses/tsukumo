@@ -23,6 +23,9 @@ import styles from "./image-zoom.module.css"
 
 const HEADING = "画像の拡大"
 
+/** 器の高さに収めた幅が原寸の幅のこの倍を下回る縦長の絵は、高さに収めず縦に転がして読ませる。 */
+const TALL_MIN_SCALE = 0.75
+
 /** 収めた大きさに対する割合の下限。 */
 const MIN_FIT = 0.3
 
@@ -108,8 +111,12 @@ export function ImageZoom(props: ImageZoomProps): ReactElement {
     const read = (): void => markNaturalSizes(dialog)
     read()
     dialog.addEventListener("load", read, { capture: true })
+    // 器の高さが変わると、縦長かどうかの境も動く。
+    const observer = new ResizeObserver(read)
+    observer.observe(dialog)
     return () => {
       dialog.removeEventListener("load", read, { capture: true })
+      observer.disconnect()
     }
   }, [dialog])
 
@@ -291,6 +298,13 @@ function markNaturalSizes(dialog: HTMLDialogElement): void {
     image.style.setProperty("--image-zoom-natural-height", `${String(image.naturalHeight)}px`)
     image.style.setProperty("--image-zoom-ratio", String(image.naturalWidth / image.naturalHeight))
     image.dataset["imageZoomMeasured"] = ""
+    const stageHeight = image.closest("[data-lightbox-page-media]")?.clientHeight ?? 0
+    const fittedWidth = (stageHeight * image.naturalWidth) / image.naturalHeight
+    if (stageHeight > 0 && fittedWidth < image.naturalWidth * TALL_MIN_SCALE) {
+      image.dataset["imageZoomTall"] = ""
+    } else {
+      delete image.dataset["imageZoomTall"]
+    }
   }
 }
 

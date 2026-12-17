@@ -28,6 +28,18 @@
   max-height: none;
 }
 
+/* 器の高さに収めると幅が細りすぎる縦長の絵（`data-image-zoom-tall`）は、高さに収めず幅を器の幅と原寸の小さいほうに合わせ、縦に転がして読ませる。 */
+.fill [data-lightbox-page-media]:has(img[data-image-zoom-tall]) {
+  overflow-y: auto;
+  align-items: safe center;
+  touch-action: pan-y;
+}
+
+.fill [data-lightbox-page-media] img[data-image-zoom-tall] {
+  width: calc(var(--image-zoom-fit, 1) * min(100cqw, var(--image-zoom-natural-width)));
+  flex: none;
+}
+
 /* `Lightbox` は拡大・移動を img の inline の style とアニメーションで書くので、`!important` でしか隠せない。 */
 .veiled [data-lightbox-page-media] img {
   scale: none !important;

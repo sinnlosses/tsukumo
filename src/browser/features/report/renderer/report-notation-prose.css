@@ -278,6 +278,10 @@
     position: relative;
     --figure-badge-size: 1.5rem;
     padding-block-start: calc(var(--figure-badge-size) + var(--inline-control) * 2);
+    /* 細い画像でも「拡大」の印が切れないよう、印と左右の余白が入る幅を下限にして、画像は中央に置く。 */
+    min-inline-size: calc(3.25rem + var(--inline-control) * 2);
+    display: flex;
+    justify-content: center;
     /* 印の z-index を包みの中に閉じ、転がっても上に残る札の頭（進行の帯）より下に描く。 */
     isolation: isolate;
   }
