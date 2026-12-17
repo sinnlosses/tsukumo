@@ -79,6 +79,13 @@ describe("taskGraphLayoutOf の列", () => {
     ).toEqual([["A-1"], ["A-2"], ["A-3"], ["A-4"]])
   })
 
+  it("対の無いタスクは、列の形では最初の列の末尾に置く", () => {
+    expect(columnIdsOf(["B-1", "A-1", "B-2", "A-2"], [["A-1", "A-2"]])).toEqual([
+      ["A-1", "B-1", "B-2"],
+      ["A-2"],
+    ])
+  })
+
   it("対の向きを逆にすると列が入れ替わる", () => {
     expect(columnIdsOf(["A-1", "A-2"], [["A-1", "A-2"]])).toEqual([["A-1"], ["A-2"]])
     expect(columnIdsOf(["A-1", "A-2"], [["A-2", "A-1"]])).toEqual([["A-2"], ["A-1"]])
@@ -232,6 +239,24 @@ describe("taskGraphLayoutOf の積む形", () => {
         { x: inner, from: 2 * step + half + half / 2, to: 3 * step + mergedHalf / 3 },
       ],
     })
+  })
+
+  it("孤立したタスクは対のあるタスクより後ろに積まれ、先頭のタスクからの通り道の区間に入らない", () => {
+    const layout = tracksLayoutOf({
+      tasks: ["T-1", "T-7", "T-8", "T-9", "T-2", "T-3", "T-4"],
+      edges: [
+        ["T-1", "T-2"],
+        ["T-2", "T-3"],
+        ["T-1", "T-3"],
+        ["T-3", "T-4"],
+      ],
+    })
+    const order = layout.columns.flat().map((card) => card.id)
+    const top = (id: string) => layout.columns.flat().find((card) => card.id === id)?.top ?? 0
+
+    expect(order).toEqual(["T-1", "T-2", "T-3", "T-4", "T-7", "T-8", "T-9"])
+    expect(top("T-7")).toBeGreaterThan(top("T-4"))
+    expect(Math.max(...layout.routes.map((route) => route.to))).toBeLessThan(top("T-7"))
   })
 
   it("同じ深さのカードは行の間隔で、深さが変わる所は深さの間隔で積む", () => {

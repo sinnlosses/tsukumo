@@ -97,18 +97,42 @@ export function taskGraphLayoutOf(
   const depthOf = (id: string): number =>
     order.kind === "ordered" ? (order.depthOf.get(id) ?? 0) : 0
   const columnCount = Math.max(...part.tasks.map(depthOf)) + 1
+  const cardsAt = (ids: readonly string[]): readonly TaskGraphCard[] =>
+    ids.map((id) => ({ id, after: afterOf(id, part.tasks, edges) }))
   const columns = Array.from({ length: columnCount }, (_, depth) =>
-    part.tasks
-      .filter((id) => depthOf(id) === depth)
-      .map((id) => ({ id, after: afterOf(id, part.tasks, edges) })),
+    cardsAt(part.tasks.filter((id) => depthOf(id) === depth)),
   )
   if (edges.length === 0) {
     return { kind: "cards", columns }
   }
+  // 対の無いタスクは、対のあるタスクの後ろに置く（深さ 0 の列に混ぜると、先頭のタスクからの矢印が跨ぐ）。
+  const paired = new Set(edges.flat())
+  const isolated = part.tasks.filter((id) => !paired.has(id))
   const adjacentOnly = edges.every(([before, after]) => depthOf(after) - depthOf(before) === 1)
-  return adjacentOnly && columnCount <= MAX_COLUMNS
-    ? columnLayoutOf(sizedOf(columns, "columns", isListed), edges)
-    : trackLayoutOf(sizedOf(columns, "tracks", isListed), edges)
+  if (adjacentOnly && columnCount <= MAX_COLUMNS) {
+    return columnLayoutOf(
+      sizedOf(
+        columns.map((cards, depth) => [
+          ...cards.filter((card) => paired.has(card.id)),
+          ...(depth === 0 ? cardsAt(isolated) : []),
+        ]),
+        "columns",
+        isListed,
+      ),
+      edges,
+    )
+  }
+  return trackLayoutOf(
+    sizedOf(
+      [
+        ...columns.map((cards) => cards.filter((card) => paired.has(card.id))),
+        ...(isolated.length === 0 ? [] : [cardsAt(isolated)]),
+      ],
+      "tracks",
+      isListed,
+    ),
+    edges,
+  )
 }
 
 /** 高さに合流の行の分を足す。 */
