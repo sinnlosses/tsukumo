@@ -32,6 +32,7 @@ export function tsukumoHomeDir(): string {
 export const TSUKUMO_HOME_PLACES = {
   rememberedDefault: "state.json",
   recommendationCache: "recommendation.json",
+  recommendationRunning: "recommendation-running.json",
   welcomeGreeting: "welcome-greeting",
   sessionClaim: "session-claim",
   sessionPin: "session-pin",

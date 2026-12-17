@@ -4,7 +4,11 @@ import { queryStructured } from "../server/adapter/sdk-structured-query.ts"
 import { homeShortenedPath, tsukumoHomePath } from "../server/adapter/tsukumo-home.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
 import {
+  clearRecommendationRunning,
+  isProcessAlive,
+  markRecommendationRunning,
   readRecommendationCache,
+  readRecommendationRunning,
   writeRecommendationCache,
 } from "../server/recommendation/adapter/recommendation-cache.ts"
 import { createRecommender, type Recommender } from "../server/recommendation/core/recommender.ts"
@@ -233,6 +237,15 @@ function startRealRecommender(
     writeCache: (entries) => {
       writeRecommendationCache(entries)
     },
+    readRunning: () => readRecommendationRunning(),
+    markRunning: (key, startedAt) => {
+      markRecommendationRunning(key, startedAt)
+    },
+    clearRunning: (key) => {
+      clearRecommendationRunning(key)
+    },
+    isAlive: isProcessAlive,
+    now,
     query: (request, signal) =>
       queryStructured(request, { cwd, env: inheritedEnv, record: throwawayQuery, now }, signal),
     emit: (cards) => {

@@ -25,7 +25,27 @@ export type RecommendationCacheEntry = {
   readonly cards: readonly RecommendationCard[]
 }
 
+/** 問い合わせが走っている印。持ち主のプロセスと始めた時刻だけを持つ。 */
+export type RecommendationRunningMark = {
+  readonly key: string
+  readonly pid: number
+  readonly startedAt: number
+}
+
+/** 同じ鍵の問い合わせが別の部屋で走っているあいだ、キャッシュを見に行く間隔（ミリ秒）。 */
+const RUNNING_POLL_MS = 500
+
 export type RecommenderPorts = {
+  /** 走っている印を読む（無い・読めないときは空）。 */
+  readonly readRunning: () => readonly RecommendationRunningMark[]
+  /** この鍵の印を自分の持ち物として置く。 */
+  readonly markRunning: (key: string, startedAt: number) => void
+  /** この鍵の自分の印を外す。 */
+  readonly clearRunning: (key: string) => void
+  /** プロセスが生きているか。 */
+  readonly isAlive: (pid: number) => boolean
+  /** 現在時刻（ミリ秒）。 */
+  readonly now: () => number
   /** キャッシュの組を新しい順に読む（無い・読めないときは空）。 */
   readonly readCache: () => readonly RecommendationCacheEntry[]
   /** キャッシュを丸ごと書く。失敗しても例外を投げない。 */
@@ -88,13 +108,48 @@ export function createRecommender(ports: RecommenderPorts): Recommender {
       ports.emit([])
       const controller = new AbortController()
       running = controller
-      void recommend(ports, candidates, key, controller.signal)
+      void start(ports, candidates, key, controller.signal)
     },
     close: () => {
       closed = true
       running?.abort()
     },
   }
+}
+
+function hasLiveMark(ports: RecommenderPorts, key: string): boolean {
+  const now = ports.now()
+  return ports
+    .readRunning()
+    .some(
+      (mark) =>
+        mark.key === key &&
+        now - mark.startedAt < RECOMMENDATION_TIMEOUT_MS &&
+        ports.isAlive(mark.pid),
+    )
+}
+
+/** 別の部屋が同じ鍵を問い合わせているあいだは待ち、キャッシュに入ればそれを配る。印が消えて鍵が無ければ自分で起こす。 */
+async function start(
+  ports: RecommenderPorts,
+  candidates: readonly RecommendationCandidate[],
+  key: string,
+  signal: AbortSignal,
+): Promise<void> {
+  while (hasLiveMark(ports, key)) {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, RUNNING_POLL_MS)
+    })
+    if (signal.aborted) {
+      return
+    }
+    const cached = ports.readCache().find((entry) => entry.key === key)
+    if (cached !== undefined) {
+      ports.emit(cached.cards)
+      return
+    }
+  }
+  await recommend(ports, candidates, key, signal)
 }
 
 async function recommend(
@@ -104,6 +159,7 @@ async function recommend(
   signal: AbortSignal,
 ): Promise<void> {
   const bounded = AbortSignal.any([signal, AbortSignal.timeout(RECOMMENDATION_TIMEOUT_MS)])
+  ports.markRunning(key, ports.now())
   try {
     const cards = parseRecommendationResult(
       await ports.query(recommendationQuery(candidates, ports.readModel()), bounded),
@@ -117,5 +173,7 @@ async function recommend(
     ports.emit(cards)
   } catch (error) {
     ports.onFailure(bounded.aborted ? "recommend-aborted" : "recommend-failed", error)
+  } finally {
+    ports.clearRunning(key)
   }
 }

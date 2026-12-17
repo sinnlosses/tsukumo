@@ -1,13 +1,15 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import type { StructuredQuery } from "../../../../src/server/core/query/structured-query.ts"
 import {
   recommendationCandidates,
   recommendationKey,
 } from "../../../../src/server/recommendation/core/recommendation-candidate.ts"
+import { RECOMMENDATION_TIMEOUT_MS } from "../../../../src/server/recommendation/core/recommendation.ts"
 import {
   createRecommender,
   type RecommendationCacheEntry,
+  type RecommendationRunningMark,
 } from "../../../../src/server/recommendation/core/recommender.ts"
 import type { RecommendationCard } from "../../../../src/shared/recommendation/recommendation-card.ts"
 import type {
@@ -44,9 +46,22 @@ const CARDS: readonly RecommendationCard[] = [
   { kind: "task", taskId: "X-001", reason: "架空の理由" },
 ]
 
+/** 部屋のあいだで共有するファイル（キャッシュと走っている印）と、プロセスの生死・時計。 */
+function createWorld(initialCache: readonly RecommendationCacheEntry[] = []) {
+  const marks: readonly RecommendationRunningMark[] = []
+  return {
+    cache: initialCache,
+    marks,
+    alive: new Set<number>([1]),
+    nowMs: 1_000_000,
+  }
+}
+
 /** 呼ばれた問い合わせ・配った札・書いたキャッシュを覚える口。問い合わせの結果は外から解く。 */
-function createHarness(initialCache: readonly RecommendationCacheEntry[] = []) {
-  let cache = initialCache
+function createHarness(
+  initialCache: readonly RecommendationCacheEntry[] = [],
+  world = createWorld(initialCache),
+) {
   const emitted: (readonly RecommendationCard[])[] = []
   const failures: string[] = []
   const queries: {
@@ -57,10 +72,19 @@ function createHarness(initialCache: readonly RecommendationCacheEntry[] = []) {
   }[] = []
   const recommender = createRecommender({
     readModel: () => "sonnet",
-    readCache: () => cache,
+    readCache: () => world.cache,
     writeCache: (entries) => {
-      cache = entries
+      world.cache = entries
     },
+    readRunning: () => world.marks,
+    markRunning: (key, startedAt) => {
+      world.marks = [...world.marks.filter((mark) => mark.key !== key), { key, pid: 1, startedAt }]
+    },
+    clearRunning: (key) => {
+      world.marks = world.marks.filter((mark) => mark.key !== key)
+    },
+    isAlive: (pid) => world.alive.has(pid),
+    now: () => world.nowMs,
     query: (request, signal) =>
       new Promise((resolve, reject) => {
         queries.push({ request, signal, settle: resolve, fail: () => reject(new Error("架空")) })
@@ -72,7 +96,7 @@ function createHarness(initialCache: readonly RecommendationCacheEntry[] = []) {
       failures.push(place)
     },
   })
-  return { recommender, emitted, queries, failures, cache: () => cache }
+  return { recommender, emitted, queries, failures, cache: () => world.cache }
 }
 
 /** 解いた問い合わせの続き（検査・書き込み・配る）が走り終わるのを待つ。 */
@@ -158,4 +182,67 @@ describe("createRecommender", () => {
       expect(harness.emitted).toEqual([])
     },
   )
+
+  describe("同じ鍵を別の部屋が問い合わせているとき", () => {
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it("問い合わせは1回だけで、待った側も同じ札を配る", async () => {
+      vi.useFakeTimers()
+      const world = createWorld()
+      const first = createHarness([], world)
+      const second = createHarness([], world)
+
+      first.recommender.observe(tasksOf("X-001"))
+      second.recommender.observe(tasksOf("X-001"))
+      first.queries[0]?.settle(OUTPUT)
+      await vi.advanceTimersByTimeAsync(1000)
+
+      expect(first.queries).toHaveLength(1)
+      expect(second.queries).toHaveLength(0)
+      expect(first.emitted).toEqual([[], CARDS])
+      expect(second.emitted).toEqual([[], CARDS])
+    })
+
+    it("先に起こした側が失敗してキャッシュに鍵が無ければ、待った側が自分で1本起こす", async () => {
+      vi.useFakeTimers()
+      const world = createWorld()
+      const first = createHarness([], world)
+      const second = createHarness([], world)
+
+      first.recommender.observe(tasksOf("X-001"))
+      second.recommender.observe(tasksOf("X-001"))
+      first.queries[0]?.fail()
+      await vi.advanceTimersByTimeAsync(1000)
+      second.queries[0]?.settle(OUTPUT)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(second.queries).toHaveLength(1)
+      expect(second.emitted).toEqual([[], CARDS])
+    })
+
+    it.each([
+      [
+        "持ち主のプロセスがいない印",
+        (world: ReturnType<typeof createWorld>) => world.alive.clear(),
+      ],
+      [
+        "時間切れを過ぎた印",
+        (world: ReturnType<typeof createWorld>) => {
+          world.nowMs += RECOMMENDATION_TIMEOUT_MS
+        },
+      ],
+    ])("%sは待たずに起こす", (_name, expire) => {
+      const world = createWorld()
+      const key = recommendationKey(recommendationCandidates(tasksOf("X-001")))
+      world.marks = [{ key, pid: 1, startedAt: world.nowMs }]
+      expire(world)
+      const harness = createHarness([], world)
+
+      harness.recommender.observe(tasksOf("X-001"))
+
+      expect(harness.queries).toHaveLength(1)
+    })
+  })
 })
