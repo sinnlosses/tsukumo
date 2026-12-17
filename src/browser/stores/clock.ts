@@ -32,18 +32,34 @@ export function useNowWhile(active: boolean): number {
 /** 刻みを受け取る。戻り値で購読をやめ、最後の購読者がやめると時計も止まる。 */
 function subscribeClock(listener: ClockListener): () => void {
   listeners.add(listener)
-  if (alignTimer === undefined && tickTimer === undefined) {
+  if (listeners.size === 1) {
+    document.addEventListener("visibilitychange", onVisibilityChange)
     start()
   }
   return () => {
     listeners.delete(listener)
     if (listeners.size === 0) {
+      document.removeEventListener("visibilitychange", onVisibilityChange)
       stop()
     }
   }
 }
 
+// 隠れたタブの描き直しを避けるため、隠れているあいだは刻まず、表に戻った直後に1回刻み直す。
+function onVisibilityChange(): void {
+  if (document.hidden) {
+    stop()
+    return
+  }
+  stop()
+  tick()
+  start()
+}
+
 function start(): void {
+  if (document.hidden) {
+    return
+  }
   // oxlint-disable-next-line tsukumo/render-clock-read -- React の外で、購読の effect とタイマーの手から呼ばれる
   const untilNextSecond = TICK_INTERVAL_MS - (nowEpochMilliseconds() % TICK_INTERVAL_MS)
   alignTimer = setTimeout(() => {

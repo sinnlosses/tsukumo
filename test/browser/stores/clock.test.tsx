@@ -43,6 +43,81 @@ describe("useNowWhile", () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  describe("ページが隠れているとき", () => {
+    function setHidden(hidden: boolean): void {
+      Object.defineProperty(document, "hidden", { configurable: true, value: hidden })
+      document.dispatchEvent(new Event("visibilitychange"))
+    }
+
+    afterEach(() => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: false })
+    })
+
+    it("隠れた状態で購読しても刻まない", () => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true })
+      const { result } = renderHook(() => useNowWhile(true))
+      const before = result.current
+
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+
+      expect(vi.getTimerCount()).toBe(0)
+      expect(result.current).toBe(before)
+    })
+
+    it("表に戻ると直ちに1回刻み、以後は秒の境目ごとに刻む", () => {
+      Object.defineProperty(document, "hidden", { configurable: true, value: true })
+      const { result } = renderHook(() => useNowWhile(true))
+      const before = result.current
+      act(() => {
+        vi.advanceTimersByTime(5000)
+      })
+
+      act(() => {
+        setHidden(false)
+      })
+      const returned = result.current
+      expect(returned).toBeGreaterThan(before)
+
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(result.current).toBeGreaterThan(returned)
+      const afterFirst = result.current
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(result.current).toBeGreaterThan(afterFirst)
+    })
+
+    it("購読者が0なら表に戻っても刻まない", () => {
+      const { unmount } = renderHook(() => useNowWhile(true))
+      unmount()
+
+      act(() => {
+        setHidden(true)
+        setHidden(false)
+      })
+
+      expect(vi.getTimerCount()).toBe(0)
+    })
+
+    it("見えている間に隠れると進行中のタイマーが止まる", () => {
+      renderHook(() => useNowWhile(true))
+      act(() => {
+        vi.advanceTimersByTime(1000)
+      })
+      expect(vi.getTimerCount()).toBe(1)
+
+      act(() => {
+        setHidden(true)
+      })
+
+      expect(vi.getTimerCount()).toBe(0)
+    })
+  })
+
   it("刻むたびに値が進む", () => {
     const { result } = renderHook(() => useNowWhile(true))
     const before = result.current
