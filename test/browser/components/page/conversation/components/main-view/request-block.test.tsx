@@ -97,6 +97,29 @@ describe("RequestBlock", () => {
     expect(screen.queryByText("架空のタスクの題")).toBeNull()
   })
 
+  it("切り詰めの外に隠れた地の文の札は Tab で止まらず、見えている札は止まる", () => {
+    pretendClamped()
+    const rectTop = new Map<string, number>([
+      ["TK-2100", 10],
+      ["TK-2101", 90],
+    ])
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const top = rectTop.get(this.textContent ?? "") ?? 0
+      const isLines = this.className.includes("request-lines")
+      const bottom = isLines ? 40 : top + 20
+      return new DOMRect(0, top, 0, bottom - top)
+    })
+    const second: TaskSummaryItem = { ...TASK, id: "TK-2101" }
+    renderBlock("TK-2100 と\n\n\n\n\nTK-2101 を見て", {
+      tasks: { kind: "known", items: [TASK, second], omittedClosedCount: 0 },
+    })
+
+    expect(screen.getByRole("button", { name: "TK-2100" }).getAttribute("tabindex")).toBe("0")
+    expect(screen.getByRole("button", { name: "TK-2101" }).getAttribute("tabindex")).toBe("-1")
+  })
+
   describe.each([
     ["地の文の中の札", "逆に TK-2100 とかぶる", "TK-2100"],
     ["札の列のIDの札", "/next-task TK-2100", "TK-2100"],

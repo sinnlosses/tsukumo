@@ -39,11 +39,12 @@ type RequestBlockProps = {
 
 export function RequestBlock(props: RequestBlockProps): ReactElement {
   const [expanded, setExpanded] = useState(false)
-  const { ref, clamped } = useClamped<HTMLDivElement>()
   const chips = requestChips(props.request.text, props.tasks)
   const images = props.request.images
   const tasks = chips.kind === "task-chips" ? chips.tasks : []
   const segments = chips.kind === "prose" ? chips.segments : []
+  const inlineChipCount = segments.filter((segment) => segment.kind === "task").length
+  const { ref, clamped, visibleChips } = useClamped<HTMLDivElement>(inlineChipCount)
   const hasChips = chips.command !== undefined || chips.mapBox !== undefined || tasks.length > 0
   const full = turnRequestLines(props.request).join("\n")
   const hasProse = segments.length > 0
@@ -84,9 +85,18 @@ export function RequestBlock(props: RequestBlockProps): ReactElement {
               {expanded
                 ? full
                 : withOccurrenceKeys(segments, (segment) => segment.text).map(
-                    ({ key, item: segment }) =>
+                    ({ key, item: segment }, index) =>
                       segment.kind === "task" ? (
-                        <TaskChip key={key} task={segment.task} text={segment.text} inline />
+                        <TaskChip
+                          key={key}
+                          task={segment.task}
+                          text={segment.text}
+                          inline
+                          focusable={
+                            segments.slice(0, index).filter((s) => s.kind === "task").length <
+                            visibleChips
+                          }
+                        />
                       ) : (
                         <Fragment key={key}>{segment.text}</Fragment>
                       ),
@@ -129,6 +139,8 @@ type TaskChipProps = {
   readonly text: string
   /** 地の文の中の札か（false は札の列の ID の札）。 */
   readonly inline: boolean
+  /** Tab の止まり場所にするか。切り詰めの外に隠れた札は false。 */
+  readonly focusable?: boolean
 }
 
 /** 押すとそのタスクをモーダルで開く札。`<button>` にせず `role="button"` の `span` にして、地の文の中でも行を崩さない。 */
@@ -145,7 +157,7 @@ function TaskChip(props: TaskChipProps): ReactElement {
     >
       <span
         role="button"
-        tabIndex={0}
+        tabIndex={props.focusable === false ? -1 : 0}
         aria-haspopup="dialog"
         className={
           props.inline
