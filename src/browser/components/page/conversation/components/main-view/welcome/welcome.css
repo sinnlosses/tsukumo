@@ -112,6 +112,20 @@
   font-size: var(--font-body);
 }
 
+/* 添え書きは下書きの行の並び（番号つきの項目・字下げした確かめ方）を保って描く。 */
+.card-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  color: var(--ink-quiet);
+  font-size: var(--font-secondary);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .card-reason {
   display: flex;
   align-items: flex-start;
@@ -218,7 +232,7 @@
 }
 
 /* 狭い画面では、札3枚とほかの始め方が入力欄の上の高さ（390x844 で約 600px）にスクロールなしで収まるよう詰める。
-   札はキーの印を畳み、題を2行・理由を1行で切る。
+   札はキーの印を畳み、題と添え書きを2行・理由を1行で切る。
    ほかの始め方はボタンを同じ幅で横1列に並べる（2つでも3つでも1行）。 */
 @media (max-width: 760px) {
   .welcome {
@@ -246,7 +260,8 @@
     border-radius: var(--radius-lg);
   }
   .card-head,
-  .card-title {
+  .card-title,
+  .card-note {
     grid-column: 1 / -1;
   }
   .card-title {
@@ -254,8 +269,13 @@
     line-clamp: 2;
     line-height: 1.55;
   }
-  /* 理由の無い札は足を題の右に置き、足だけの行を作らない。 */
-  .card:not(:has(.card-reason)) .card-title {
+  .card-note {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  /* 理由の無い札は足を題（添え書きがあれば添え書き）の右に置き、足だけの行を作らない。 */
+  .card:not(:has(.card-reason, .card-note)) .card-title,
+  .card:not(:has(.card-reason)) .card-note {
     grid-column: 1;
   }
   .card-key {
@@ -324,7 +344,7 @@
 }
 
 /* 高さの低いスマホ（375x667 で入力欄の上に約 400px）では、案内の文を畳み、札の理由の行を隠して、
-   開始ボタンを頭と題の右に置く（札は頭と題の2行ぶんの高さで済む）。 */
+   開始ボタンを頭と題の右に置く（札は頭と題の2行ぶんの高さで済む。添え書きのある札はその下に1行だけ足す）。 */
 @media (max-width: 760px) and (max-height: 760px) {
   .lead {
     display: none;
@@ -351,6 +371,13 @@
   }
   .card-reason {
     display: none;
+  }
+  /* 足は頭と題の右に収まるので、添え書きは理由の有無に関わらず幅いっぱいに置く。 */
+  .card-note,
+  .card:not(:has(.card-reason)) .card-note {
+    grid-column: 1 / -1;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
   }
   .card-foot {
     grid-row: 1 / span 2;

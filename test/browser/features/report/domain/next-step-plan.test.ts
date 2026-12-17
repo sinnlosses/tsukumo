@@ -164,7 +164,6 @@ describe("buildNextSteps", () => {
         "   確かめ方: 架空の手順",
         "2. 架空の主張 unverified",
       ].join("\n"),
-      points: 2,
     })
   })
 
@@ -211,7 +210,6 @@ describe("buildNextSteps の次のタスク", () => {
         label: "タスク T-1 を進めて。",
         note: "架空のタスク1",
         draft: "タスク T-1 を進めて。\n架空のタスク1",
-        points: 0,
       },
       expect.objectContaining({ kind: "next-task", taskId: "T-2" }),
     ])
@@ -278,8 +276,49 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
       label: "架空の隣の不具合も直して。",
       note: "",
       draft: "架空の隣の不具合も直して。",
-      points: 0,
     })
+  })
+
+  it("「続ける」と同じ下書きの勧めは、「続ける」の代わりに1枚だけ「続ける」の位置に出る", () => {
+    const steps = buildNextSteps({
+      components: [
+        root([
+          { name: "架空の撮影", draft: "架空の狭い幅でも撮って。" },
+          { name: "架空の着手", draft: " 架空の手順を書いて。 ", reason: "架空の理由。" },
+        ]),
+      ],
+      sessionRemaining: { kind: "remaining", text: "架空の残り", request: "架空の手順を書いて。" },
+      outcome: "stopped",
+    })
+
+    expect(steps.map((step) => [step.kind, step.kindLabel])).toEqual([
+      ["resume", "再開する"],
+      ["suggestion", "架空の着手"],
+      ["suggestion", "架空の撮影"],
+    ])
+    expect(steps[1]).toMatchObject({ draft: "架空の手順を書いて。", reason: "架空の理由。" })
+  })
+
+  it("下書きが「続ける」と違う勧めだけなら、「続ける」も勧めもそのまま出る", () => {
+    const steps = buildNextSteps({
+      components: [root([{ name: "架空の着手", draft: "架空の手順を書いてから撮って。" }])],
+      sessionRemaining: { kind: "remaining", text: "架空の残り", request: "架空の手順を書いて。" },
+    })
+
+    expect(steps.map((step) => step.kind)).toEqual(["continue", "suggestion"])
+  })
+
+  it("未確認の項目と同じ対象を指す勧めがあっても、勧めと「確かめる」の両方が出る", () => {
+    const steps = buildNextSteps({
+      components: [
+        root([{ name: "架空の調査", draft: "架空の主張 unverified の理由を調べて。" }]),
+        claims([claim("unverified", "架空の手順")]),
+      ],
+      sessionRemaining: none,
+    })
+
+    expect(steps.map((step) => step.kind)).toEqual(["suggestion", "verify"])
+    expect(steps[1]).toMatchObject({ note: "1. 架空の主張 unverified\n   確かめ方: 架空の手順" })
   })
 
   it("種類の語か依頼の文が空の勧めは出さない", () => {

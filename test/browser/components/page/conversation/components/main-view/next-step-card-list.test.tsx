@@ -97,12 +97,42 @@ describe("NextStepCards（並び）", () => {
     expect(screen.queryByRole("button", { name: /^ほか/u })).toBeNull()
   })
 
-  it("カードの本文は押すと入る文の全文", () => {
+  it("カードの主の字は押すと入る文の1行目で、残りの行は改行と字下げを保って添え書きに出て、押すと全文が入る", () => {
     renderCards()
+    const items = within(section()).getAllByRole("listitem")
+    const titles = items.map((item) => item.querySelector(".card-title")?.textContent)
+    const notes = items.map((item) => item.querySelector(".card-note")?.textContent)
 
-    expect(within(section()).getAllByRole("listitem")[2]?.textContent).toContain(
+    expect(titles).toEqual([
+      "止めたところから再開して。",
+      "「架空の案A」で進めて。",
+      "次の点を確かめて。",
+    ])
+    expect(notes).toEqual([undefined, undefined, "1. 架空の主張\n   確かめ方: 架空の手順"])
+
+    fireEvent.click(screen.getByRole("button", { name: "確かめる: 推測 1 件 を入力欄へ" }))
+
+    expect(useComposerDraft.getState().draft.text).toBe(
       "次の点を確かめて。\n1. 架空の主張\n   確かめ方: 架空の手順",
     )
+  })
+
+  it("続きの依頼の文の無い「続ける」は残りの作業を、次のタスクは題を添え書きに出す", () => {
+    putSession(INITIAL_SESSION_STATE)
+    const steps = buildNextSteps({
+      components: [],
+      sessionRemaining: { kind: "remaining", text: "架空の残り" },
+      outcome: "finished",
+      nextTasks: [{ id: "T-1", summary: "架空のタスク1", followUp: false }],
+    })
+    render(<NextStepCards steps={steps} />)
+    const items = within(section()).getAllByRole("listitem")
+    const titles = items.map((item) => item.querySelector(".card-title")?.textContent)
+    const notes = items.map((item) => item.querySelector(".card-note")?.textContent)
+
+    expect(shownHeads()).toEqual(["続ける", "次のタスク"])
+    expect(titles).toEqual(["続きを進めて。", "タスク T-1 を進めて。"])
+    expect(notes).toEqual(["架空の残り", "架空のタスク1"])
   })
 
   it("書き手が理由を書いた勧めのカードにだけ一言を出し、理由の無い勧めと派生のカードには出さない", () => {

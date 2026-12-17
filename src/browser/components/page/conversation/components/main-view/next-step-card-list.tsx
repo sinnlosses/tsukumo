@@ -138,7 +138,10 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
               headFace="kind"
               top={index === 0}
               held={card.kind === "draft" && draftHolds(draftText, card.draft)}
-              body={codeSpanParts(card.kind === "draft" ? card.draft : optionNamesOf(card))}
+              body={codeSpanParts(card.kind === "draft" ? card.label : optionNamesOf(card))}
+              note={
+                card.kind === "draft" && card.note !== "" ? codeSpanParts(card.note) : undefined
+              }
               reason={
                 card.kind === "draft" && card.reason !== undefined
                   ? { text: card.reason, faceUrl: face.url }

@@ -4,13 +4,15 @@ import type { NextStep } from "../../../../../../features/report/next-step.ts"
 
 /**
  * `draft` は押すと入力欄に足す文を持つカード。`alternative` は押すと案のカードを開くカードで、文を持たない。
- * `head` はカードの頭の種類の語。
+ * `head` はカードの頭の種類の語。`label`・`note` はカードの主の字と添え書き（添え書きが無ければ空）。
  */
 export type NextStepCard =
   | {
       readonly kind: "draft"
       readonly key: string
       readonly head: string
+      readonly label: string
+      readonly note: string
       readonly draft: string
       /** カードの顔の横に出す理由の1文。書き手の勧めだけが持つ。 */
       readonly reason?: string
@@ -36,6 +38,8 @@ export function nextStepCardsOf(steps: readonly NextStep[]): readonly NextStepCa
           kind: "draft",
           key: `option:${option.name}`,
           head: option.name,
+          label: option.draft,
+          note: "",
           draft: option.draft,
         })),
       }
@@ -44,6 +48,8 @@ export function nextStepCardsOf(steps: readonly NextStep[]): readonly NextStepCa
       kind: "draft",
       key: cardKeyOf(step),
       head: step.kindLabel,
+      label: step.label,
+      note: step.note,
       draft: step.draft,
       ...(step.kind === "suggestion" && step.reason !== undefined ? { reason: step.reason } : {}),
     }

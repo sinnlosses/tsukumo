@@ -8,7 +8,7 @@
 
 ## 何が困っていたか
 
-「続ける」の下書きは定型の「続きを進めて。」で、何を進めるかは札の字（`sessionRemaining`）にしか出ない（`src/browser/features/report/domain/next-step-plan.ts` の `continueStepsOf`）。お願いの選択肢の `draft` を書かないレポートでは、書き手が依頼の文を渡す欄が無く、利用者は入力欄で続きの中身を自分で足すことになる。
+「続ける」の下書きは定型の「続きを進めて。」で、何を進めるかは札の字（`sessionRemaining`）にしか出ない（`src/browser/features/report/domain/next-step-plan.ts` の `continueStepOf`）。お願いの選択肢の `draft` を書かないレポートでは、書き手が依頼の文を渡す欄が無く、利用者は入力欄で続きの中身を自分で足すことになる。
 
 ## 決めたこと
 

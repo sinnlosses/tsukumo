@@ -39,8 +39,7 @@ export type NextStepAlternative = {
 /**
  * `alternative` は押すと案を選ぶ欄を開き、選んだ案の下書きを入れる。ほかは押すとそのまま `draft` を入れる。
  * `suggestion` は書き手が根の `nextSteps` で勧めた依頼で、種類の語は書き手が付けた `name`。
- * 札の字は `kindLabel`（種類の語）・`label`（主の字。`draft` の1行目）・`note`（添え書き。下書きの2行目以降、または続ける対象）。
- * `points` は下書きが並べる点の数（点を並べない下書きは 0）。
+ * 札の字は `kindLabel`（種類の語）・`label`（主の字。`draft` の1行目）・`note`（添え書き。下書きの2行目以降、または続ける対象。無ければ空）。
  */
 export type NextStep =
   | {
@@ -49,7 +48,6 @@ export type NextStep =
       readonly label: string
       readonly note: string
       readonly draft: string
-      readonly points: number
     }
   | {
       readonly kind: "suggestion"
@@ -57,7 +55,6 @@ export type NextStep =
       readonly label: string
       readonly note: string
       readonly draft: string
-      readonly points: number
       /** 書き手が書いた、その依頼を推奨する理由の1文。空白だけの値は来ない。 */
       readonly reason?: string
     }
@@ -68,13 +65,14 @@ export type NextStep =
       readonly label: string
       readonly note: string
       readonly draft: string
-      readonly points: number
     }
   | {
       readonly kind: "alternative"
       readonly kindLabel: string
       readonly alternatives: readonly NextStepAlternative[]
     }
+
+type DraftStep = Exclude<NextStep, { readonly kind: "alternative" }>
 
 type NextStepSource = NextStepsOrigin & {
   readonly components: readonly A2uiReportComponent[]
@@ -87,6 +85,7 @@ type Suggestion = NonNullable<
 /**
  * `suggestion` と `next-task` 以外は種類ごとに最大1つ。並びは 再開する → 続ける → 書き手の勧め（書いた順） → 確かめる → 別の案で進める → 後続のタスク・次のタスク（タスクを終えたときだけ。件数は {@link nextTasksOf}）。元の欄が無い種類は出さない。
  * お願いの選択肢（`favorOptions`）があるレポートは、書き手が次の依頼を札で並べているので「続ける」を足さない。
+ * 書き手の勧めのうち下書きが「続ける」と同じものは、「続ける」の代わりにその位置へ置く。
  * 確かめていない検証の行は札にしない（確かめた結果を知らせるだけの依頼は、作業を進めない）。
  */
 export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
@@ -102,13 +101,14 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
     steps.push(draftStep("resume", "再開する", "止めたところから再開して。", ""))
   }
 
-  if (favorOptionsOf(source.components).length === 0) {
-    steps.push(
-      ...continueStepsOf(source.sessionRemaining, source.remainingVoiced ?? false, options),
-    )
-  }
-
-  steps.push(...suggestionsOf(source.components).map(suggestionStep))
+  const continued =
+    favorOptionsOf(source.components).length === 0
+      ? continueStepOf(source.sessionRemaining, source.remainingVoiced ?? false, options)
+      : undefined
+  const suggestions = suggestionsOf(source.components).map(suggestionStep)
+  const echo = suggestions.find((step) => continued !== undefined && step.draft === continued.draft)
+  const lead = echo ?? continued
+  steps.push(...(lead === undefined ? [] : [lead]), ...suggestions.filter((step) => step !== echo))
 
   const uncertain = claims.filter((claim) => claim.certainty !== "confirmed")
   if (uncertain.length > 0) {
@@ -129,13 +129,7 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
         return how === "" ? [head] : [head, `   確かめ方: ${how}`]
       })
     steps.push(
-      draftStep(
-        "verify",
-        `確かめる: ${count}`,
-        ["次の点を確かめて。", ...lines].join("\n"),
-        "",
-        total,
-      ),
+      draftStep("verify", `確かめる: ${count}`, ["次の点を確かめて。", ...lines].join("\n"), ""),
     )
   }
 
@@ -173,7 +167,7 @@ function suggestionsOf(components: readonly A2uiReportComponent[]): readonly Sug
   return items.filter((item) => item.name.trim() !== "" && item.draft.trim() !== "")
 }
 
-function suggestionStep(item: Suggestion): NextStep {
+function suggestionStep(item: Suggestion): DraftStep {
   const draft = item.draft.trim()
   const reason = item.reason?.trim()
   return {
@@ -181,7 +175,6 @@ function suggestionStep(item: Suggestion): NextStep {
     kindLabel: item.name.trim(),
     ...labelAndNoteOf(draft, ""),
     draft,
-    points: 0,
     ...(reason === undefined || reason === "" ? {} : { reason }),
   }
 }
@@ -196,35 +189,34 @@ function nextTaskStep(task: NextTaskCandidate): NextStep {
     label: request,
     note: task.summary,
     draft: `${request}\n${task.summary}`,
-    points: 0,
   }
 }
 
 /**
- * 「続ける」の一手。あれば1つ、無ければ空。
+ * 「続ける」の一手。
  * 残りの作業があればそれを札の字にする（吹き出しが残りを声に出している間は、同じ残りを重ねない）。
  * 下書きは残りの文を写さず、書き手が渡した続きの依頼の文があればそれ、無ければ「続きを進めて。」にする。
  * 残りの作業が無く `Options` に採った案があれば、その案で進める依頼にする。
  */
-function continueStepsOf(
+function continueStepOf(
   remaining: SessionRemaining,
   remainingVoiced: boolean,
   options: readonly { readonly name: string; readonly verdict: string }[],
-): readonly NextStep[] {
+): DraftStep | undefined {
   const remainingText = remaining.kind === "remaining" ? remaining.text.trim() : ""
   if (remainingText !== "") {
     const request = remaining.kind === "remaining" ? (remaining.request?.trim() ?? "") : ""
-    return [
-      draftStep(
-        "continue",
-        "続ける",
-        request === "" ? "続きを進めて。" : request,
-        request === "" && !remainingVoiced ? remainingText : "",
-      ),
-    ]
+    return draftStep(
+      "continue",
+      "続ける",
+      request === "" ? "続きを進めて。" : request,
+      request === "" && !remainingVoiced ? remainingText : "",
+    )
   }
   const adopted = options.find((item) => item.verdict === "adopt")?.name.trim() ?? ""
-  return adopted === "" ? [] : [draftStep("continue", "続ける", `${quoted(adopted)}で進めて。`, "")]
+  return adopted === ""
+    ? undefined
+    : draftStep("continue", "続ける", `${quoted(adopted)}で進めて。`, "")
 }
 
 function draftStep(
@@ -232,9 +224,8 @@ function draftStep(
   kindLabel: string,
   draft: string,
   extra: string,
-  points = 0,
-): NextStep {
-  return { kind, kindLabel, ...labelAndNoteOf(draft, extra), draft, points }
+): DraftStep {
+  return { kind, kindLabel, ...labelAndNoteOf(draft, extra), draft }
 }
 
 /** 主の字は下書きの1行目、2行目以降は添え書きの頭に回す。`extra` は続ける対象など、下書きの外から足す添え書き。 */

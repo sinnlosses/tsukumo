@@ -23,6 +23,8 @@ type CandidateCardProps = {
   /** ✓ と差し色の枠を付ける（押すと入る文が下書きに入っているとき）。 */
   readonly held: boolean
   readonly body: readonly CodeSpanPart[]
+  /** 本文の下の添え書き。改行をそのまま描く。 */
+  readonly note?: readonly CodeSpanPart[]
   readonly reason?: { readonly text: string; readonly faceUrl?: string }
   /** 1 始まり。 */
   readonly numberKey: number
@@ -39,7 +41,7 @@ export type CandidateCardAction = {
 }
 
 export function CandidateCard(props: CandidateCardProps): ReactElement {
-  const { head, top, body, reason, numberKey, action } = props
+  const { head, top, body, note, reason, numberKey, action } = props
 
   return (
     <div
@@ -59,6 +61,11 @@ export function CandidateCard(props: CandidateCardProps): ReactElement {
       <span className={styles["card-title"]}>
         <TaskSummaryText parts={body} />
       </span>
+      {note !== undefined && (
+        <span className={styles["card-note"]}>
+          <TaskSummaryText parts={note} />
+        </span>
+      )}
       {reason !== undefined && (
         <span className={styles["card-reason"]}>
           <CharacterFace url={reason.faceUrl} alt="" className={styles["card-face"]} />
