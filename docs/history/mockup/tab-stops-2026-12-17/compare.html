@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>キーボードの Tab の止まり場所と順の整理 — 案の見本（2026-12-17・GH-3188）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 52px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h3 { font-size: 15px; margin: 22px 0 6px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; max-width: 1500px; margin-bottom: 14px; align-items: start; }
+  .row.solo { grid-template-columns: minmax(0, 1fr); max-width: 1180px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+  .keep { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(255 255 255 / 0.08); color: #b9b4bf; font-size: 12.5px; line-height: 22px; vertical-align: 2px; }
+  .legend span { display: inline-block; margin-right: 16px; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<h1>キーボードの Tab の止まり場所と順の整理 — 案の見本</h1>
+<p>土台は疑似セッション（架空のタスク 12 件）を 1400×900 と 390×844 で撮った今の画面で、番号は Tab で辿った実測の止まり場所に、案を選んだあとの順を振ったもの。右下の「止まる数」はその画の範囲の数。タスク・会話はすべて架空。</p>
+<p class="legend"><span><i class="sw" style="background:#8cc8ff"></i>変わらない止まり場所</span><span><i class="sw" style="background:#f0c58a"></i>案で変わる止まり場所・群（↑↓・←→ で中を移る）</span><span><i class="sw" style="background:#b9f0a0"></i>数え始め（開いている行）</span></p>
+
+<h2>今の数（2026-12-17 の実測）</h2>
+<table>
+  <thead><tr><th>場面（1400×900）</th><th class="num">1周の止まる数</th><th>気になる所</th></tr></thead>
+  <tbody>
+    <tr><td>迎える</td><td class="num">46</td><td>タスクの行が 9 行＋「済み」で 10 回</td></tr>
+    <tr><td>迎える＋サイドシート</td><td class="num">52</td><td>開いた行からシートの最初の口まで 31 回（記憶は 25 回）</td></tr>
+    <tr><td>働く</td><td class="num">48</td><td>「＋ 新規」は中断の1つ手前</td></tr>
+    <tr><td>最終レポート（前後の画像）</td><td class="num">55</td><td>見せ方の3つが1つずつ止まる</td></tr>
+    <tr><td>「手順」の面</td><td class="num">2（閉じ込め）</td><td>開くと根（輪なし）へ移る</td></tr>
+  </tbody>
+</table>
+
+<section>
+  <h2>論点1 — 止まり場所を「1群1つ＋矢印」に寄せる範囲</h2>
+  <p>寄せた群は、Tab で入ると最初に<b>開いている行（無ければ先頭）</b>に止まり、中は ↑↓（見せ方は ←→）で移る（WAI-ARIA の roving tabindex。⌘J の一覧と同じ形）。</p>
+  <h3>1a 今のまま <span class="keep">今のまま</span></h3>
+  <div class="row"><figure><img src="opt-1a-1400.png" alt="案1a 1400 幅" /><figcaption>1400: 54 回で1周。右の列の行が10回</figcaption></figure><figure><img src="opt-1a-390.png" alt="案1a 390 幅" /><figcaption>390: 引き出しで 15</figcaption></figure></div>
+  <h3>1b 右の列の行と、見せ方の切り替えだけ寄せる <span class="rec">推奨</span></h3>
+  <div class="row"><figure><img src="opt-1b-1400.png" alt="案1b 1400 幅" /><figcaption>1400: 43 回。タスク・記憶の行が1つ、見せ方が1つ</figcaption></figure><figure><img src="opt-1b-390.png" alt="案1b 390 幅" /><figcaption>390: 引き出しで 6</figcaption></figure></div>
+  <h3>1c 左のやり取りの列の行と会話の流れの行も寄せる</h3>
+  <div class="row solo"><figure><img src="opt-1c-1400.png" alt="案1c 1400 幅" /><figcaption>1400: 40 回。main-view.md の「行は Tab で1つずつ止まり」を改める。390 は 1b と同じ</figcaption></figure></div>
+  <ul>
+    <li><b>推奨 1b の理由</b>: 回数が多いのは右の列の行（件数に比例して増える）と見せ方の切り替え（同じ選択の群）で、どちらも ⌘J の一覧・選択肢と同じ「1つの選択」なので寄せても意味が変わらない。会話の流れと左の列の行は、読んで1つずつ辿る並びとして main-view.md が決めており、寄せると読み上げで行の数が分からなくなる。</li>
+    <li>1c は回数が最少だが、決まりを1つ改める。1a は件数が増えるほど右の列を抜けにくい。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>論点2 — 右の列のサイドシート（タスク・記憶）への近道</h2>
+  <p>サイドシートは DOM でメインビューの中身の後ろにあり、開いた行から最初の口まで 31 回（記憶 25 回）。</p>
+  <h3>2a 開いている行で Tab → 詳細の口へ直に <span class="rec">推奨</span></h3>
+  <div class="row"><figure><img src="opt-2a-1400.png" alt="案2a 1400 幅" /><figcaption>1400: 行の次がシートの口 6 つ。最後の口の次は行の群の次（使用量）へ戻る</figcaption></figure><figure><img src="opt-2a-390.png" alt="狭い幅" /><figcaption>390: サイドシートが無く、行はタスクのモーダルを開く（3案とも同じ）</figcaption></figure></div>
+  <h3>2b 領域を巡るキー（F6）を足す</h3>
+  <div class="row solo"><figure><img src="opt-2b-1400.png" alt="案2b 1400 幅" /><figcaption>Tab の順は今のまま。F6 で画面ナビ → やり取りの列 → サイドシート → 入力欄 → 右の列の頭を巡る</figcaption></figure></div>
+  <h3>2c サイドシートを DOM で右の列の行の直後へ移す</h3>
+  <div class="row solo"><figure><img src="opt-2c-1400.png" alt="案2c 1400 幅" /><figcaption>キーの横取りなし。行が1つずつ止まるままだと残りの行を抜けてから届く（1b と組むと 2a と同じ順）</figcaption></figure></div>
+  <ul>
+    <li><b>推奨 2a の理由</b>: 左の札のセッションの詳細が既に「開いている行から Tab で詳細へ直に」で（main-view.md）、同じ画面の同じ形の口がそろう。サイドシートは非モーダルで、閉じずに行と詳細を行き来する使い方なので、行のすぐ次に置く形が合う。</li>
+    <li>2b はほかの領域にも効くが、F6 は知られておらず Orca のホストで横取りされうる（未確認）。2c は描画の層（シートは中央の上に重なる）と DOM の置き場がずれ、CSS の配置を組み替える量が大きい。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>論点3 — 「＋ 新規」（送信の1つ手前で、Enter 1回で確認なしに新しいセッションへ）</h2>
+  <h3>3a 今のまま <span class="keep">今のまま</span></h3>
+  <div class="row"><figure><img src="opt-3a-1400.png" alt="案3a 1400 幅" /><figcaption>入力欄から 9 番目が ＋ 新規、10 番目が送信</figcaption></figure><figure><img src="opt-3a-390.png" alt="案3a 390 幅" /><figcaption>390: 入力欄の下に無く、引き出しの「＋ 新しいやり取り」（3案とも同じ置き場）</figcaption></figure></div>
+  <h3>3b ＋ 新規を Tab の止まり場所から外す</h3>
+  <div class="row solo"><figure><img src="opt-3b-1400.png" alt="案3b 1400 幅" /><figcaption>押す・⌘K の「新しいセッションを始める」では届く。キーだけで使う人は ⌘K へ回る</figcaption></figure></div>
+  <h3>3c 確認なしは保ち、始めた直後に「前のセッションへ戻る」を出す <span class="rec">推奨</span></h3>
+  <div class="row"><figure><img src="opt-3c-1400.png" alt="案3c 1400 幅" /><figcaption>知らせの「前のセッションへ戻る」にフォーカスを置く。前のやり取りはセッションに残っていて、戻ると元の画面に戻る</figcaption></figure><figure><img src="opt-3c-390.png" alt="案3c 390 幅" /><figcaption>390: 引き出しから始めたときも同じ知らせ</figcaption></figure></div>
+  <ul>
+    <li><b>推奨 3c の理由</b>: layout.md の「確認なしで新しいセッションを始める」を保ったまま、誤って押したときに1手で戻れる。前のセッションは消えておらず切り替えるだけなので、確認より取り消しが合う。マウスで誤って押したときにも効く。</li>
+    <li>3b は誤操作を減らすが、キーだけで使う人が入力欄の下の口に届かなくなる（WCAG 2.1.1 は ⌘K で満たすが、見えている口に届かない）。3a は今の不具合が残る。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>論点4 — メインビュー（と「手順」の面）の根にフォーカスがあるときの印</h2>
+  <p>中身を入れ替えたとき（GH-3184 で body へ落とさず根へ移すようになった）、根は今は輪を出さない。メインビュー全体の大きな輪は光らせない。</p>
+  <h3>4a 今のまま（印なし） <span class="keep">今のまま</span></h3>
+  <div class="row"><figure><img src="opt-4a-1400.png" alt="案4a 1400 幅" /><figcaption>フォーカスは根にあるが、どこにあるか見えない</figcaption></figure><figure><img src="opt-4a-390.png" alt="案4a 390 幅" /><figcaption>390</figcaption></figure></div>
+  <h3>4b 根でなく、中身の最初の見出しへ移して見出しにだけ輪を出す</h3>
+  <div class="row solo"><figure><img src="opt-4b-1400.png" alt="案4b 1400 幅" /><figcaption>「手順」の面は見出し「依頼の手順」がある。メインビューは働くあいだのカードに見出しが無い場面があり、移し先を場面ごとに決める要がある</figcaption></figure></div>
+  <h3>4c 根にフォーカスがあるあいだ、器の上端に 3px の帯だけを出す <span class="rec">推奨</span></h3>
+  <div class="row"><figure><img src="opt-4c-1400.png" alt="案4c 1400 幅" /><figcaption>メインビュー: :focus-visible のときだけ上端に帯。全体の輪は出さない</figcaption></figure><figure><img src="opt-4c-390.png" alt="案4c 390 幅" /><figcaption>390</figcaption></figure></div>
+  <div class="row solo"><figure><img src="opt-4c-steps-1400.png" alt="案4c 「手順」の面" /><figcaption>「手順」の面も同じ帯を面の上端に</figcaption></figure></div>
+  <ul>
+    <li><b>推奨 4c の理由</b>: どの中身でも同じ1か所に出て、移し先を場面ごとに決めなくてよい。大きな輪にならず、マウスで操作する人には :focus-visible で出ない。</li>
+    <li>4b は読み上げで見出しが読まれる利点があるが、見出しの無い場面の扱いが残る。4a はキーで操作する人が位置を見失う。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>扱わないこと</h2>
+  <ul>
+    <li>最終レポートを広げた板の最初のフォーカス・前後の画像の Tab の順・依頼の文の切り詰めの外の札は別のタスク（本文「決まっていること」）。</li>
+    <li>「手順」の面の図で、見えない 1×1 の口（「エージェント 0、待ち」）が止まり場所に入る件は、実測で見つけた別件。</li>
+  </ul>
+</section>
+</body>
+</html>
