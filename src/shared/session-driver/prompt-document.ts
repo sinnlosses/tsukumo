@@ -17,7 +17,7 @@ import {
 const MAX_PROMPT_PDF_BYTES = 5 * 1024 * 1024
 
 /** テキスト1件（UTF-8 のバイト数）の上限。添付は transcript に残り、以後の毎ターンでコンテキストを占める。 */
-const MAX_PROMPT_TEXT_BYTES = 128 * 1024
+export const MAX_PROMPT_TEXT_BYTES = 128 * 1024
 
 /** ファイル名の上限。主要な OS のファイル名の上限に合わせる。 */
 const MAX_PROMPT_DOCUMENT_NAME_LENGTH = 255

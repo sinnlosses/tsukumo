@@ -10,6 +10,7 @@ import { carriesFiles } from "../../../domain/file-drag.ts"
 import {
   admitPromptAttachments,
   promptAttachmentDropText,
+  promptAttachmentKey,
   readPromptAttachment,
   sortPromptAttachmentFiles,
   type PromptAttachmentReading,
@@ -66,8 +67,8 @@ export function usePromptAttachment(args: UsePromptAttachmentArgs): PromptAttach
       const read = await readUpToLimit(sorted.candidates)
       setTray((current) =>
         admitPromptAttachments(current, read.readings, {
+          ...sorted.drop,
           overLimit: sorted.drop.overLimit + read.skipped,
-          unreadable: sorted.drop.unreadable,
         }),
       )
     })()
@@ -159,21 +160,22 @@ export function usePromptAttachment(args: UsePromptAttachmentArgs): PromptAttach
   }
 }
 
-/** 届いた順に1件ずつ読み、読めた件数が上限に達したら残りは読まずに数だけ返す。 */
+/** 届いた順に1件ずつ読み、読めた（同じファイルは1件と数える）件数が上限に達したら残りは読まずに数だけ返す。 */
 async function readUpToLimit(files: readonly File[]): Promise<{
   readonly readings: readonly PromptAttachmentReading[]
   readonly skipped: number
 }> {
   const readings: PromptAttachmentReading[] = []
-  let readable = 0
+  const keys = new Set<string>()
   for (const file of files) {
-    if (readable >= MAX_PROMPT_ATTACHMENTS) {
+    if (keys.size >= MAX_PROMPT_ATTACHMENTS) {
       break
     }
     const reading = await readPromptAttachment(file)
     readings.push(reading)
     if (reading.kind !== "unreadable") {
-      readable += 1
+      // 同じ取り込みの中で同じファイルを2つ読んでも、3つ目を押し出さない
+      keys.add(promptAttachmentKey(reading))
     }
   }
   return { readings, skipped: files.length - readings.length }

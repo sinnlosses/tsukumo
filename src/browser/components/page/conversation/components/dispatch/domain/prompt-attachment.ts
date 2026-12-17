@@ -8,6 +8,7 @@
 import { MAX_PROMPT_ATTACHMENTS } from "../../../../../../../shared/session-driver/prompt-attachment.ts"
 import {
   isPromptDocumentName,
+  MAX_PROMPT_TEXT_BYTES,
   PROMPT_DOCUMENT_FORMAT_LABEL,
   promptDocumentSchema,
   type PromptDocument,
@@ -18,6 +19,7 @@ import {
   parsePromptImage,
   type PromptImage,
 } from "../../../../../../../shared/session-driver/prompt-image.ts"
+import { byteLength } from "../../../../../../../shared/utils/byte-length.ts"
 import { readDataUrl } from "../../../../../../utils/data-url.ts"
 import { shrinkToThumbnail } from "../../../domain/prompt-image-thumbnail.ts"
 
@@ -30,9 +32,29 @@ const PDF_SIGNATURE = [0x25, 0x50, 0x44, 0x46, 0x2d] as const
 export type PromptAttachmentDrop = {
   /** 札が {@link MAX_PROMPT_ATTACHMENTS} まで埋まって添えなかった件数。 */
   readonly overLimit: number
-  /** 受け付けない種類・大きすぎる・壊れていて読めなかった件数。 */
-  readonly unreadable: number
+  /** 大きすぎた件数。 */
+  readonly tooLarge: number
+  /** 中身が空だった件数。 */
+  readonly empty: number
+  /** 画像・PDF・UTF-8 のテキストのどれでもなかった件数。 */
+  readonly unsupported: number
+  /** 壊れていて読めなかった件数。 */
+  readonly broken: number
+  /** 同じファイルを添えていた件数。 */
+  readonly duplicate: number
 }
+
+const NO_DROP = {
+  overLimit: 0,
+  tooLarge: 0,
+  empty: 0,
+  unsupported: 0,
+  broken: 0,
+  duplicate: 0,
+} as const satisfies PromptAttachmentDrop
+
+/** 読めなかった理由（件数の上限と同じファイルは読んだあとに決まるので含まない）。 */
+type UnreadableReason = "tooLarge" | "empty" | "unsupported" | "broken"
 
 /** 札の並び（画像 → 文書）と、直前の取り込みで落とした分（落とした分があるときだけ持つ）。 */
 export type PromptAttachmentTray = {
@@ -45,19 +67,29 @@ export type PromptAttachmentTray = {
 export type PromptAttachmentReading =
   | { readonly kind: "image"; readonly image: PromptImage }
   | { readonly kind: "document"; readonly document: PromptDocument }
-  | { readonly kind: "unreadable" }
+  | { readonly kind: "unreadable"; readonly reason: UnreadableReason }
 
-/** 届いたファイルを読む前に、読む候補と読めない分へ分ける。件数では切らない（読めない1件が枠を使って収まる1件を押し出さないため）。 */
+/** 届いたファイルを読む前に、読む候補と読めない分へ分ける（空 → 大きさの順）。件数では切らない（読めない1件が枠を使って収まる1件を押し出さないため）。 */
 export function sortPromptAttachmentFiles(files: readonly File[]): {
   readonly candidates: readonly File[]
   readonly drop: PromptAttachmentDrop
 } {
-  const candidates = files.filter((file) =>
-    isPromptImageMediaType(file.type)
-      ? file.size <= MAX_PROMPT_IMAGE_BYTES
-      : file.size <= MAX_DOCUMENT_CANDIDATE_BYTES,
-  )
-  return { candidates, drop: { overLimit: 0, unreadable: files.length - candidates.length } }
+  const candidates: File[] = []
+  let empty = 0
+  let tooLarge = 0
+  for (const file of files) {
+    const limit = isPromptImageMediaType(file.type)
+      ? MAX_PROMPT_IMAGE_BYTES
+      : MAX_DOCUMENT_CANDIDATE_BYTES
+    if (file.size === 0) {
+      empty += 1
+    } else if (file.size > limit) {
+      tooLarge += 1
+    } else {
+      candidates.push(file)
+    }
+  }
+  return { candidates, drop: { ...NO_DROP, empty, tooLarge } }
 }
 
 /**
@@ -71,34 +103,83 @@ export function admitPromptAttachments(
 ): PromptAttachmentTray {
   const images = [...tray.images]
   const documents = [...tray.documents]
-  let overLimit = drop.overLimit
-  let unreadable = drop.unreadable
+  const counts: { -readonly [K in keyof PromptAttachmentDrop]: number } = { ...drop }
+  const held = new Set([
+    ...images.map((image) => promptAttachmentKey({ kind: "image", image })),
+    ...documents.map((document) => promptAttachmentKey({ kind: "document", document })),
+  ])
   for (const reading of read) {
     if (reading.kind === "unreadable") {
-      unreadable += 1
+      counts[reading.reason] += 1
+      continue
+    }
+    const key = promptAttachmentKey(reading)
+    if (held.has(key)) {
+      counts.duplicate += 1
     } else if (images.length + documents.length >= MAX_PROMPT_ATTACHMENTS) {
-      overLimit += 1
-    } else if (reading.kind === "image") {
-      images.push(reading.image)
+      counts.overLimit += 1
     } else {
-      documents.push(reading.document)
+      held.add(key)
+      if (reading.kind === "image") {
+        images.push(reading.image)
+      } else {
+        documents.push(reading.document)
+      }
     }
   }
-  return overLimit + unreadable === 0
+  return Object.values(counts).every((count) => count === 0)
     ? { images, documents }
-    : { images, documents, drop: { overLimit, unreadable } }
+    : { images, documents, drop: counts }
 }
 
-/** 落とした分を知らせる1行。 */
+/**
+ * 同じファイルかを決める鍵。画像は原寸の data URL、PDF は data と名前、テキストは名前と本文。
+ * 読めなかった結果には鍵が無い。
+ */
+export function promptAttachmentKey(
+  reading: Exclude<PromptAttachmentReading, { readonly kind: "unreadable" }>,
+): string {
+  if (reading.kind === "image") {
+    return `image\0${reading.image.full}`
+  }
+  const { document } = reading
+  return document.format === "pdf"
+    ? `pdf\0${document.name}\0${document.data}`
+    : `text\0${document.name}\0${document.text}`
+}
+
+/** 落とした理由の表。並びが知らせの並びで、`single` は理由が1つのときの文、`listed` は並べるときの語。 */
+const DROP_REASON_WORDS: readonly {
+  readonly key: keyof PromptAttachmentDrop
+  readonly single: string
+  readonly listed: string
+}[] = [
+  {
+    key: "overLimit",
+    single: `添付は${String(MAX_PROMPT_ATTACHMENTS)}件まで`,
+    listed: `${String(MAX_PROMPT_ATTACHMENTS)}件を超えた`,
+  },
+  { key: "tooLarge", single: "大きすぎる", listed: "大きすぎる" },
+  { key: "empty", single: "中身が空", listed: "中身が空" },
+  {
+    key: "unsupported",
+    single: "画像・PDF・UTF-8 のテキストのどれでもない",
+    listed: "受け付けない種類",
+  },
+  { key: "broken", single: "壊れていて読めない", listed: "壊れていて読めない" },
+  { key: "duplicate", single: "同じファイルを添えている", listed: "同じファイル" },
+]
+
+/** 落とした分を知らせる1行。理由が1つなら単独の文、2つ以上なら「語 a件」を並べる。 */
 export function promptAttachmentDropText(drop: PromptAttachmentDrop): string {
-  const total = drop.overLimit + drop.unreadable
-  const reason =
-    drop.unreadable === 0
-      ? `添付は${String(MAX_PROMPT_ATTACHMENTS)}件まで`
-      : drop.overLimit === 0
-        ? "読めない種類か大きすぎる"
-        : `${String(MAX_PROMPT_ATTACHMENTS)}件を超えた${String(drop.overLimit)}件・読めない${String(drop.unreadable)}件`
-  return `${String(total)}件は添えていません（${reason}）`
+  const reasons = DROP_REASON_WORDS.filter(({ key }) => drop[key] > 0)
+  const total = reasons.reduce((sum, { key }) => sum + drop[key], 0)
+  const [only] = reasons
+  const detail =
+    reasons.length === 1 && only !== undefined
+      ? only.single
+      : reasons.map(({ key, listed }) => `${listed} ${String(drop[key])}件`).join("・")
+  return `${String(total)}件は添えていません（${detail}）`
 }
 
 /** ファイル1つを画像・PDF・テキストのどれかにする。どれでもない・大きすぎる・読めないときは unreadable（その1件だけを諦める）。 */
@@ -111,7 +192,7 @@ export async function readPromptAttachment(file: File): Promise<PromptAttachment
     bytes = new Uint8Array(await file.arrayBuffer())
   } catch {
     // フォルダなど中身を読み出せない File は NotFoundError で reject する。想定した入力なので、その1件を読めない扱いにする
-    return UNREADABLE
+    return unreadable("broken")
   }
   if (PDF_SIGNATURE.every((byte, at) => bytes[at] === byte)) {
     return readPdf(file)
@@ -122,17 +203,19 @@ export async function readPromptAttachment(file: File): Promise<PromptAttachment
 async function readImage(file: File): Promise<PromptAttachmentReading> {
   const full = await readDataUrl(file)
   if (full === undefined || parsePromptImage(full) === undefined) {
-    return UNREADABLE
+    return unreadable("broken")
   }
 
   const thumbnail = await shrinkToThumbnail(full)
-  return thumbnail === undefined ? UNREADABLE : { kind: "image", image: { full, thumbnail } }
+  return thumbnail === undefined
+    ? unreadable("broken")
+    : { kind: "image", image: { full, thumbnail } }
 }
 
 async function readPdf(file: File): Promise<PromptAttachmentReading> {
   const url = await readDataUrl(file)
   if (url === undefined) {
-    return UNREADABLE
+    return unreadable("broken")
   }
   const data = `data:application/pdf;base64,${url.slice(url.indexOf(",") + 1)}`
   return acceptDocument({ format: "pdf", name: documentName(file, "pdf"), data })
@@ -144,18 +227,26 @@ function readText(file: File, bytes: Uint8Array): PromptAttachmentReading {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes)
   } catch {
     // UTF-8 として読めないのは想定した入力で、その1件を読めない扱いにして知らせの数に入れる
-    return UNREADABLE
+    return unreadable("unsupported")
+  }
+  if (text.includes("\0")) {
+    return unreadable("unsupported")
+  }
+  if (byteLength(text) > MAX_PROMPT_TEXT_BYTES) {
+    return unreadable("tooLarge")
   }
   return acceptDocument({ format: "text", name: documentName(file, "text"), text })
 }
 
 function acceptDocument(candidate: unknown): PromptAttachmentReading {
   const parsed = promptDocumentSchema.safeParse(candidate)
-  return parsed.success ? { kind: "document", document: parsed.data } : UNREADABLE
+  return parsed.success ? { kind: "document", document: parsed.data } : unreadable("broken")
 }
 
 function documentName(file: File, format: PromptDocument["format"]): string {
   return isPromptDocumentName(file.name) ? file.name : PROMPT_DOCUMENT_FORMAT_LABEL[format]
 }
 
-const UNREADABLE = { kind: "unreadable" } as const satisfies PromptAttachmentReading
+function unreadable(reason: UnreadableReason): PromptAttachmentReading {
+  return { kind: "unreadable", reason }
+}

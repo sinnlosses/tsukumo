@@ -3,12 +3,7 @@
 // 縮めるのはここ（ブラウザ側）だけで、サーバは画像を加工しない。
 
 import { parsePromptImageThumbnail } from "../../../../../shared/session-driver/prompt-image.ts"
-
-/**
- * コピーの長いほうの辺（px）。送ったあとのコピーは吹き出しの幅いっぱいに描くので、広い画面の吹き出し（約 600px）を2倍の画面で引き伸ばさない大きさにする。
- * 札にもコピーにも、この1枚をそのまま出す。
- */
-const THUMBNAIL_MAX_EDGE_PX = 1280
+import { thumbnailEdgeSteps } from "./thumbnail-edge-step-list.ts"
 
 /** コピーの形式。受け付ける4つのうち、同じ絵をいちばん小さく持てるもの。 */
 const THUMBNAIL_MEDIA_TYPE = "image/webp"
@@ -27,7 +22,7 @@ const THUMBNAIL_QUALITIES = [0.9, 0.8, 0.6, 0.4] as const
 
 /**
  * 原寸（data URL か、格納先の原寸を配る経路の URL）からコピーを作る。
- * 長いほうの辺を {@link THUMBNAIL_MAX_EDGE_PX} に収め、上限に収まったものだけを返す（読めない・どの品質でも収まらなければ undefined）。
+ * 長いほうの辺を 1280px から、上限（`MAX_PROMPT_IMAGE_THUMBNAIL_BYTES`）に収まるまで {@link thumbnailEdgeSteps} の順に縮め、収まった最初の1枚を返す（読めない・どの段でも収まらなければ undefined）。
  */
 export async function shrinkToThumbnail(full: string): Promise<string | undefined> {
   const decoded = await decodeImage(full)
@@ -40,7 +35,25 @@ export async function shrinkToThumbnail(full: string): Promise<string | undefine
     return undefined
   }
 
-  const scale = Math.min(1, THUMBNAIL_MAX_EDGE_PX / longestEdge)
+  for (const edge of thumbnailEdgeSteps(longestEdge)) {
+    const encoded = encodeAtEdge(decoded, longestEdge, edge)
+    if (encoded.kind === "encoded") {
+      return encoded.dataUrl
+    }
+    if (encoded.kind === "failed") {
+      return undefined
+    }
+  }
+  return undefined
+}
+
+/** 1つの長辺で書き出す。`failed` は canvas を使えず、段を替えても収まらないとき。 */
+function encodeAtEdge(
+  decoded: HTMLImageElement,
+  longestEdge: number,
+  edge: number,
+): Encoded | { readonly kind: "failed" } {
+  const scale = Math.min(1, edge / longestEdge)
   // oxlint-disable-next-line tsukumo/browser-domain-global -- 画像を canvas で縮める。DOM の描画が仕事の本体
   const canvas = document.createElement("canvas")
   canvas.width = Math.max(1, Math.round(decoded.naturalWidth * scale))
@@ -48,14 +61,14 @@ export async function shrinkToThumbnail(full: string): Promise<string | undefine
 
   const context = canvas.getContext("2d")
   if (context === null) {
-    return undefined
+    return { kind: "failed" }
   }
   context.imageSmoothingQuality = "high"
   context.drawImage(decoded, 0, 0, canvas.width, canvas.height)
 
   const preferred = encodeWithinLimit(canvas, THUMBNAIL_MEDIA_TYPE)
   if (preferred.kind !== "unsupported") {
-    return preferred.kind === "encoded" ? preferred.dataUrl : undefined
+    return preferred
   }
 
   // 描いた絵の後ろへ下地を敷く（描き直さない）。
@@ -63,7 +76,7 @@ export async function shrinkToThumbnail(full: string): Promise<string | undefine
   context.fillStyle = FALLBACK_BACKGROUND
   context.fillRect(0, 0, canvas.width, canvas.height)
   const fallback = encodeWithinLimit(canvas, FALLBACK_THUMBNAIL_MEDIA_TYPE)
-  return fallback.kind === "encoded" ? fallback.dataUrl : undefined
+  return fallback.kind === "encoded" ? fallback : { kind: "too-large" }
 }
 
 type Encoded =

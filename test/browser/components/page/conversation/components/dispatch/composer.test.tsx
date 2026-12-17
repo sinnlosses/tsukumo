@@ -399,7 +399,9 @@ describe("Composer", () => {
     fireEvent.change(fileInput, {
       target: { files: [new File([new Uint8Array([0xff, 0xfe, 0x00])], "memo.bin")] },
     })
-    const notice = await screen.findByText("1件は添えていません（読めない種類か大きすぎる）")
+    const notice = await screen.findByText(
+      "1件は添えていません（画像・PDF・UTF-8 のテキストのどれでもない）",
+    )
     expect(notice.getAttribute("role")).toBe("status")
 
     fireEvent.change(textArea(), { target: { value: "架" } })
@@ -414,7 +416,7 @@ describe("Composer", () => {
       HTMLInputElement,
       "画像を選ぶ入力",
     )
-    const folder = new File([], "folder")
+    const folder = new File(["x"], "folder")
     vi.spyOn(folder, "arrayBuffer").mockRejectedValue(new DOMException("", "NotFoundError"))
 
     fireEvent.change(fileInput, {
@@ -422,7 +424,7 @@ describe("Composer", () => {
     })
 
     expect(await screen.findByText("memo.md")).toBeDefined()
-    expect(screen.getByText("1件は添えていません（読めない種類か大きすぎる）")).toBeDefined()
+    expect(screen.getByText("1件は添えていません（壊れていて読めない）")).toBeDefined()
   })
 
   describe("画像のドロップ", () => {
