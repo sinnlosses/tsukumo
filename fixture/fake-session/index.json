@@ -199,6 +199,7 @@
     "a2ui-same-update",
     "workflow-steps",
     "workflow-diagram-seq",
+    "workflow-diagram-pstack",
     "workflow-diagram-par",
     "work-strip-lanes",
     "work-strip-lanes-five",

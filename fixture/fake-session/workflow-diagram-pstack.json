@@ -1,0 +1,159 @@
+{
+  "name": "workflow-diagram-pstack",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "架空のタスクを設計から検証まで進めたい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 100,
+      "event": {
+        "kind": "speech",
+        "text": "設計から検証まで、流れに任せるね。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "work-plan",
+        "phaseIds": ["設計", "実装", "検証"],
+        "delegatedRange": {
+          "kind": "none"
+        },
+        "skippedPhases": [],
+        "awaitingSummary": {
+          "kind": "none"
+        },
+        "phases": ["設計", "実装", "検証"],
+        "current": 2,
+        "finishedInGroup": [],
+        "phaseSummary": "架空の実装を終え、検証に入った。"
+      }
+    },
+    {
+      "afterMs": 250,
+      "event": {
+        "kind": "tool-started",
+        "toolUseId": "fake-main-3",
+        "name": "Workflow",
+        "input": { "name": "架空の pstack 流" }
+      }
+    },
+    {
+      "afterMs": 260,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-main-3",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "background-tasks-changed",
+        "tasks": [
+          {
+            "taskId": "fake-workflow-pstack",
+            "kind": "workflow",
+            "description": "架空の pstack 流"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 400,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-workflow-pstack",
+          "phases": [
+            { "index": 0, "title": "設計" },
+            { "index": 1, "title": "実装" },
+            { "index": 2, "title": "検証" }
+          ],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-pstack-agent-0",
+              "label": "設計",
+              "agentType": "pstack:poteto-agent",
+              "model": "opus",
+              "phaseIndex": 0,
+              "phaseTitle": "設計",
+              "state": "done",
+              "queuedAt": 1768437930000,
+              "startedAt": 1768437930000,
+              "durationMs": 240000
+            },
+            {
+              "index": 1,
+              "agentId": "fake-pstack-agent-1",
+              "label": "実装",
+              "agentType": "pstack:poteto-agent",
+              "model": "opus",
+              "phaseIndex": 1,
+              "phaseTitle": "実装",
+              "state": "done",
+              "queuedAt": 1768438170000,
+              "startedAt": 1768438170000,
+              "durationMs": 588000
+            },
+            {
+              "index": 2,
+              "agentId": "fake-pstack-agent-2",
+              "label": "検証 1",
+              "agentType": "pstack:poteto-agent",
+              "model": "opus",
+              "phaseIndex": 2,
+              "phaseTitle": "検証",
+              "state": "done",
+              "queuedAt": 1768438758000,
+              "startedAt": 1768438758000,
+              "durationMs": 130000
+            },
+            {
+              "index": 3,
+              "agentId": "fake-pstack-agent-3",
+              "label": "直し 1",
+              "agentType": "pstack:poteto-agent",
+              "model": "opus",
+              "phaseIndex": 2,
+              "phaseTitle": "検証",
+              "state": "done",
+              "queuedAt": 1768438888000,
+              "startedAt": 1768438888000,
+              "durationMs": 95000
+            },
+            {
+              "index": 4,
+              "agentId": "fake-pstack-agent-4",
+              "label": "検証 2",
+              "agentType": "pstack:poteto-agent",
+              "model": "opus",
+              "phaseIndex": 2,
+              "phaseTitle": "検証",
+              "state": "progress",
+              "queuedAt": 1768438983000,
+              "startedAt": 1768438983000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 500,
+      "event": {
+        "kind": "speech",
+        "text": "直しのあと、もう一度検証しているよ。",
+        "expression": "default"
+      }
+    }
+  ]
+}

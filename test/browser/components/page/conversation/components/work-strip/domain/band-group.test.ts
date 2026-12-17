@@ -139,6 +139,36 @@ describe("bandGroupsOf（差し戻し）", () => {
     expect(rowsOf(groups, 1)).toEqual([[1, "受け入れ 1", false, "done"]])
   })
 
+  it("pstack 流（全員が同じ種類）は、直しも検証 2 も段の頭と同じ種類なので、戻りの印も「差し戻し」も付かない", () => {
+    const POTETO = "pstack:poteto-agent"
+    const run = runOf([
+      finished(0, 0, 10, { phaseTitle: "design", label: "設計", agentType: POTETO }),
+      finished(1, 10, 10, { phaseTitle: "implement", label: "実装", agentType: POTETO }),
+      finished(2, 20, 10, { phaseTitle: "verify", label: "検証 1", agentType: POTETO }),
+      finished(3, 30, 10, { phaseTitle: "verify", label: "直し 1", agentType: POTETO }),
+      running(4, 40, { phaseTitle: "verify", label: "検証 2", agentType: POTETO }),
+    ])
+
+    const { groups } = groupsOf(run, ["design", "implement", "verify"], 2)
+    const bands = groups.flatMap((group) => group.bands)
+
+    expect(bands).toHaveLength(5)
+    expect(bands.filter((band) => band.redo || band.tail.kind === "sentBack")).toEqual([])
+  })
+
+  it("独自のフェーズ2つが同じ種類で順に回っても、2つ目は段の頭なので戻りにしない", () => {
+    const STEP_RUNNER = "tsukumo-workflow:step-runner"
+    const run = runOf([
+      finished(0, 0, 10, { phaseTitle: "first", agentType: STEP_RUNNER }),
+      running(1, 10, { phaseTitle: "second", agentType: STEP_RUNNER }),
+    ])
+
+    const { groups } = groupsOf(run, ["first", "second"], 1)
+    const bands = groups.flatMap((group) => group.bands)
+
+    expect(bands.filter((band) => band.redo || band.tail.kind === "sentBack")).toEqual([])
+  })
+
   it("general-purpose と種類の無いエージェントは戻りにせず、同じ群の同じ種類も戻りにしない", () => {
     const run = runOf([
       finished(0, 0, 10, { phaseTitle: "a", agentType: "general-purpose" }),
