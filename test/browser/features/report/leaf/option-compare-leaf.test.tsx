@@ -106,9 +106,9 @@ describe("OptionCompare の部品", () => {
     expect(heads.map((head) => head.textContent)).toEqual(["案", "架空の速さ", "架空の手間"])
   })
 
-  it("推奨・採用・不採用の印を出し、印の無い案には出さない", () => {
+  it("おすすめ・採用・不採用の印を出し、印の無い案には出さない", () => {
     const recommended = drawn([option("架空の案A", { verdict: "recommend" }), option("架空の案B")])
-    expect(recommended.groups.map((group) => verdictLabelsOf(group))).toEqual([["推奨"], []])
+    expect(recommended.groups.map((group) => verdictLabelsOf(group))).toEqual([["おすすめ"], []])
     cleanup()
 
     const decided = drawn([
@@ -178,7 +178,7 @@ describe("OptionCompare の部品", () => {
   })
 })
 
-const VERDICT_LABELS = ["推奨", "採用", "不採用"] as const
+const VERDICT_LABELS = ["おすすめ", "採用", "不採用"] as const
 
 function verdictLabelsOf(group: HTMLElement): readonly string[] {
   return VERDICT_LABELS.filter((label) => within(group).queryByText(label) !== null)

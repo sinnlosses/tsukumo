@@ -26,7 +26,7 @@ type CriterionValue = OptionComparePart["criteria"][number]["values"][number]
 type OptionCell = { readonly criterion: string; readonly value: CriterionValue }
 
 const VERDICT_BADGES = {
-  recommend: { label: "推奨", tone: "outline-accent" },
+  recommend: { label: "おすすめ", tone: "outline-accent" },
   adopt: { label: "採用", tone: "outline-accent" },
   reject: { label: "不採用", tone: "neutral" },
 } as const satisfies Record<

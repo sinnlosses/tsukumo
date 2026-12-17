@@ -24,7 +24,7 @@ const BADGE_TONES = {
   na: "neutral",
 } as const satisfies Record<MatrixStatus, "ok" | "warn" | "ng" | "neutral">
 
-const EMPHASIS_BADGE = "推奨"
+const EMPHASIS_BADGE = "おすすめ"
 
 export function MatrixLeaf(props: {
   readonly part: A2uiReportPart<"Matrix">
