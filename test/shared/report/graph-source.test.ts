@@ -297,6 +297,65 @@ describe("readGraphSource", () => {
     expect(readGraphSource("A:1").brokenLines).toEqual([1])
   })
 
+  describe("名前の中のファイルの行の場所", () => {
+    it("行き先のパスの直後の :数字 で名前を切らず、ラベルは無いまま", () => {
+      const { nodes, edges, brokenLines } = readGraphSource(
+        "A -> src/export/write.ts:77 のパスの逸脱",
+      )
+
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual(["A", "src/export/write.ts:77 のパスの逸脱"])
+      expect(edges[0]?.label).toBe("")
+    })
+
+    it("パスの後ろの : がラベルの区切りになる", () => {
+      const { nodes, edges } = readGraphSource("A -> src/export/write.ts:77 のパスの逸脱: 範囲の外")
+
+      expect(nodes.map((node) => node.name)).toEqual(["A", "src/export/write.ts:77 のパスの逸脱"])
+      expect(edges[0]?.label).toBe("範囲の外")
+    })
+
+    it.each([
+      ["エッジの始点", "src/x.ts:77 -> B", ["src/x.ts:77", "B"]],
+      ["ノードだけの行", "src/x.ts:77", ["src/x.ts:77"]],
+      ["説明つきのノードだけの行", "src/x.ts:77 | 説明", ["src/x.ts:77"]],
+      ["括弧の名前", "(src/x.ts:77)", ["src/x.ts:77"]],
+      ["行の範囲", "A -> src/x.ts:77-80 の逸脱", ["A", "src/x.ts:77-80 の逸脱"]],
+      ["行と桁", "A -> src/x.ts:77:3 の逸脱", ["A", "src/x.ts:77:3 の逸脱"]],
+    ])("%s でもパスの直後の :数字 を名前に入れる", (_, source, names) => {
+      const { nodes, edges, brokenLines } = readGraphSource(source)
+
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual(names)
+      expect(edges.map((edge) => edge.label)).toEqual(edges.map(() => ""))
+    })
+
+    it.each([
+      ["パスでない名前の後ろの :数字", "A -> B:12 語", "B", "12 語"],
+      ["パスでない名前の後ろの :語", "A -> B:ラベル", "B", "ラベル"],
+      ["パスの後ろが数字の並びでない", "A -> src/x.ts:7a の説明", "src/x.ts", "7a の説明"],
+    ])("%s は今までどおりラベルの区切りにする", (_, source, target, label) => {
+      const { nodes, edges, brokenLines } = readGraphSource(source)
+
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual(["A", target])
+      expect(edges[0]?.label).toBe(label)
+    })
+  })
+
+  describe("Mermaid 風の記法は読み替えない", () => {
+    it.each([["A --> B"], ["A -->|語| B"]])("%s は読めない行にする", (source) => {
+      expect(readGraphSource(source).brokenLines).toEqual([1])
+    })
+
+    it("id[名前] は [ と ] を含む字のまま名前に読む", () => {
+      const { nodes, brokenLines } = readGraphSource("api[API] -> B")
+
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual(["api[API]", "B"])
+    })
+  })
+
   describe("ノードの説明", () => {
     it("ノードだけの行の `名前 | 説明` を読み、前後の空白を落とす。印と目印も同じ行に付く", () => {
       const { nodes, brokenLines } = readGraphSource("+ 甲 | 甲の説明 @a\n乙\n甲 -> 乙")

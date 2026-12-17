@@ -72,6 +72,9 @@ const RETURN_ARROW = "<-"
 /** `-` や `=>` だけの語。矢印を書き損じた行をノードの宣言と読まないために弾く。 */
 const STRAY_ARROW = /(?:^|\s)(?:-+>?|=+>|→)(?:\s|$)/
 
+/** ファイルのパス（直前の語が `.` か `/` を含む）の直後の `:77`・`:77-80`・`:77:3`。この `:` はラベルの区切りにしない。 */
+const PATH_LINE = /(?<=[./][^\s:]*):\d+(?:[-:]\d+)?(?!\w)/g
+
 type ParsedName = {
   readonly name: string
   readonly shape: GraphNodeShape
@@ -333,7 +336,7 @@ function parseLine(text: string): ParsedLine {
   if (parts.length !== 3 || left === undefined || right === undefined) {
     return { kind: "broken" }
   }
-  const colon = right.indexOf(":")
+  const colon = labelColonAt(right)
   const target = colon < 0 ? right : right.slice(0, colon)
   const label = colon < 0 ? "" : right.slice(colon + 1).trim()
   // 説明の `|` はノードだけの行のもの。エッジの端の名前には書けない（ラベルの `|` は文字として通す）。
@@ -370,11 +373,15 @@ function toneToken(letter: string): GraphTone {
 
 function parseName(text: string): ParsedName | undefined {
   const trimmed = text.trim()
-  if (trimmed.includes(":") || STRAY_ARROW.test(trimmed)) {
+  if (labelColonAt(trimmed) >= 0 || STRAY_ARROW.test(trimmed)) {
     return undefined
   }
   const name = unwrap(trimmed)
   return name.name === "" ? undefined : name
+}
+
+function labelColonAt(text: string): number {
+  return text.replace(PATH_LINE, (pathLine) => pathLine.replaceAll(":", " ")).indexOf(":")
 }
 
 function unwrap(text: string): ParsedName {
