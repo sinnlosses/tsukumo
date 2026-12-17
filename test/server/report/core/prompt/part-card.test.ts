@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { z } from "zod"
 
+import { REPORT_FIELD_CARD_NOTES } from "../../../../../src/server/report/core/prompt/field-card-note.ts"
 import { partCardOf } from "../../../../../src/server/report/core/prompt/part-card.ts"
 import { a2uiStructureFaults } from "../../../../../src/server/report/core/rules/structure.ts"
 import { REPORT_COMPONENT_SCHEMAS } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
@@ -37,6 +38,13 @@ describe("partCardOf", () => {
     expect(removed).not.toBe("")
     expect(missing(descriptions, text)).toContain(removed)
   })
+
+  it.each(Object.entries(REPORT_FIELD_CARD_NOTES))(
+    "Report のカードに、欄 %s の細かい書き方が載る",
+    (_field, note) => {
+      expect(missing([note], cardText("Report"))).toEqual([])
+    },
+  )
 
   it.each([
     { name: "Graph", note: "1行1矢印。" },

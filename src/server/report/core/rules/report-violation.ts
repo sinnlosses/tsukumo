@@ -111,6 +111,7 @@ const VIOLATION_THRESHOLDS = {
   "bad-heading": 0,
   "unobserved-without-how": 0,
   "omitted-not-done": 0,
+  "not-done-repeats-halt-step": 0,
   "arrow-in-prose": 0,
   "label-in-item": 0,
   "labeled-ordered": 0,

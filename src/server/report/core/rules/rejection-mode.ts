@@ -63,6 +63,7 @@ export const REPORT_REJECTION_MODES = {
   "bad-heading": "reject",
   "unobserved-without-how": "reject",
   "omitted-not-done": "count",
+  "not-done-repeats-halt-step": "count",
   "arrow-in-prose": "reject",
   "label-in-item": "reject",
   "labeled-ordered": "reject",

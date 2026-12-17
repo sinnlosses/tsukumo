@@ -92,6 +92,7 @@ function reportCardSchemas() {
       ),
       task: noted(shape.task, "task"),
       retrospective: noted(shape.retrospective, "retrospective"),
+      notDone: noted(shape.notDone, "notDone"),
       favor: noted(shape.favor, "favor"),
       favorOptions: noted(shape.favorOptions, "favorOptions"),
       checks: noted(shape.checks, "checks"),
