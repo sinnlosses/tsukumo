@@ -3,7 +3,7 @@
 import { laneViewsOf } from "../../../../domain/lane-view.ts"
 import { useCurrentTurnSteps } from "../../../../stores/current-turn-step-list.ts"
 import { useSession } from "../../../../stores/session.ts"
-import { type ShownLane, shownLaneOf } from "../domain/shown-lane.ts"
+import { mainRowShownOf, type ShownLane, shownLaneOf } from "../domain/shown-lane.ts"
 import { useLanePick } from "../stores/lane-pick.ts"
 import { useMainViewContent } from "../stores/main-view-content.ts"
 
@@ -14,15 +14,21 @@ export function useShownLane(): ShownLane {
   const content = useMainViewContent((state) => state.content)
   const backgroundTasks = useSession((session) => session.state.backgroundTasks)
   const workflowSteps = useSession((session) => session.state.workflowSteps)
+  const tasks = useSession((session) => session.state.tasks)
   const pick = useLanePick((state) => state.pick)
 
   if (content.kind === "welcome" || turnStepList.kind !== "turn") {
     return NONE
   }
+  const views = laneViewsOf(turnStepList.lanes, turnStepList.plan, backgroundTasks, {
+    lanes: turnStepList.carriedLanes,
+    tasks,
+  })
   return shownLaneOf(
-    laneViewsOf(turnStepList.lanes, turnStepList.plan, backgroundTasks),
+    views,
     pick,
     content.exchange,
     workflowSteps,
+    mainRowShownOf(views, turnStepList.plan),
   )
 }

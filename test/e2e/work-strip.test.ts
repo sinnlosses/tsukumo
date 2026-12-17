@@ -9,10 +9,12 @@ export const WATCHED_REGIONS = ["main", "dispatch"] as const satisfies readonly 
 
 // 流れ: 進み具合のプログレスバー（作業中の書き換わり・スクロールしても動かない・「手順」で全体の詳細が重なって出て外を押すと閉じる・
 //   1000x800 でもいまの手順の一文が切れない・バックグラウンドに替わっても区間の並びが動かない・
-//   1024 でお伺いと長いレポートの末尾を覆わない・作業内容が長くても帯からはみ出さない・レーンが2つの進行を追う）
+//   1024 でお伺いと長いレポートの末尾を覆わない・作業内容が長くても帯からはみ出さない・レーンが2つの進行を追う・
+//   新しい依頼のあとも前の依頼のレーンを区分の見出しの下に残す）
 // 場面: `work-strip-running`（1つ目の手順のあとと、4つ目の長い Bash が走り出した直後）・`work-strip-long-target`（件名の長いコミット）・
 //   `work-strip-background`（作業中からバックグラウンドで作業中に替わる）・`work-strip-ask`・`work-strip-question`（どちらも 1024x768）・
-//   `work-strip-long-report-quick`（末尾までスクロールする）・`work-strip-lanes`（レーン2つ。あとに始めたレーンの手順の6秒後に先のレーンの手順が始まり、続けてあとのレーンが止まる）。
+//   `work-strip-long-report-quick`（末尾までスクロールする）・`work-strip-lanes`（レーン2つ。あとに始めたレーンの手順の6秒後に先のレーンの手順が始まり、続けてあとのレーンが止まる）・
+//   `work-strip-lanes-carried`（動いている2本とマージ待ち1本のレーンのあいだに新しい依頼が届く）。
 //   覆わないことは `document.elementFromPoint` で確かめる
 // 残す理由: 流れ（4.1）。実寸（当たり判定）
 //
@@ -268,6 +270,41 @@ test.describe("進み具合のプログレスバー", () => {
       "aria-label",
       "レーンを選ぶ（いま T-b、止めた。ほかに 1 レーン。動いている 1）",
     )
+  })
+
+  test("新しい依頼が届いても、前の依頼のレーンは区分の見出しの下に残り、段の名前はレーンのワークプランの名前で出て、マージ待ちのレーンを開くと図が出る", async ({
+    run,
+  }) => {
+    const room = await run.open({
+      scenario: "work-strip-lanes-carried",
+      scene: "work-strip-lanes-carried",
+      viewport: "large",
+      domRoots: [],
+    })
+    const strip = stripOf(room.page)
+    const trigger = strip.getByRole("button", { name: /^レーンを選ぶ/ })
+
+    await room.waitForEvent("work-plan", 2)
+    await expect(trigger).toHaveAttribute(
+      "aria-label",
+      "レーンを選ぶ（いま メイン、動いている。ほかに 3 レーン。動いている 2・マージ待ち 1）",
+    )
+
+    await trigger.click()
+    const menu = room.page.getByRole("menu")
+    await expect(menu.getByRole("group", { name: "この依頼" })).toBeVisible()
+    await expect(menu.getByRole("group", { name: /^前の依頼のレーン/u })).toBeVisible()
+    await expect(menu.getByRole("menuitemradio", { name: /T-c.*架空の送り出し/u })).toBeVisible()
+    await room.page.keyboard.press("Escape")
+
+    await strip.getByRole("button", { name: "手順", exact: true }).click()
+    const list = room.page.getByRole("region", { name: "依頼の手順" })
+    await expect(list.getByRole("region", { name: "前の依頼のレーン" })).toBeVisible()
+    await list.locator('[data-lane="T-c"] > div').click()
+    await expect(trigger).toHaveAttribute("aria-label", /^レーンを選ぶ（いま T-c、/u)
+    const openLane = list.getByRole("region", { name: "T-c の図" })
+    await expect(openLane).toContainText("架空の送り出し")
+    await expect(openLane).not.toContainText("ship")
   })
 })
 

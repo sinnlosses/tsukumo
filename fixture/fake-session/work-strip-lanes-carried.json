@@ -1,0 +1,292 @@
+{
+  "name": "work-strip-lanes-carried",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "/next-task（並行 3 件・架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 100,
+      "event": { "kind": "speech", "text": "3つを並べて進めるね。", "expression": "default" }
+    },
+    {
+      "afterMs": 200,
+      "event": {
+        "kind": "work-plan",
+        "phases": [
+          "着手",
+          ["架空の索引を作り直す", "架空の並び順を調整する", "架空の絞り込みを足す"],
+          "マージ"
+        ],
+        "phaseIds": ["prep", "T-a", "T-b", "T-c", "merge"],
+        "current": 1,
+        "finishedInGroup": [],
+        "phaseSummary": "架空の着手を終え、3つのレーンを起こした。",
+        "delegatedRange": { "kind": "none" },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" }
+      }
+    },
+    {
+      "afterMs": 300,
+      "event": {
+        "kind": "background-tasks-changed",
+        "tasks": [
+          { "taskId": "fake-lane-a", "kind": "workflow", "description": "架空の task-flow T-a" },
+          { "taskId": "fake-lane-b", "kind": "workflow", "description": "架空の task-flow T-b" },
+          { "taskId": "fake-lane-c", "kind": "workflow", "description": "架空の task-flow T-c" }
+        ]
+      }
+    },
+    {
+      "afterMs": 400,
+      "event": {
+        "kind": "lane-started",
+        "lane": { "taskId": "T-a", "run": "fake-lane-a" },
+        "plan": {
+          "phases": [
+            "架空の形を決める",
+            "架空の読み出しを差し替える",
+            "架空の検査",
+            "架空の振り返り",
+            "架空の送り出し"
+          ],
+          "phaseIds": ["impl-1", "impl-2", "review", "retro", "ship"],
+          "current": 2,
+          "finishedInGroup": [],
+          "phaseSummary": "",
+          "delegatedRange": { "kind": "range", "first": 0, "count": 4 },
+          "skippedPhases": [],
+          "awaitingSummary": { "kind": "none" }
+        }
+      }
+    },
+    {
+      "afterMs": 500,
+      "event": {
+        "kind": "lane-started",
+        "lane": { "taskId": "T-b", "run": "fake-lane-b" },
+        "plan": {
+          "phases": ["架空の規則を足す", "架空の並びを切り替える", "架空の検査", "架空の送り出し"],
+          "phaseIds": ["impl-1", "impl-2", "review", "ship"],
+          "current": 1,
+          "finishedInGroup": [],
+          "phaseSummary": "",
+          "delegatedRange": { "kind": "range", "first": 0, "count": 3 },
+          "skippedPhases": [],
+          "awaitingSummary": { "kind": "none" }
+        }
+      }
+    },
+    {
+      "afterMs": 600,
+      "event": {
+        "kind": "lane-started",
+        "lane": { "taskId": "T-c", "run": "fake-lane-c" },
+        "plan": {
+          "phases": ["架空の欄を足す", "架空の検査", "架空の送り出し"],
+          "phaseIds": ["impl-1", "review", "ship"],
+          "current": 2,
+          "finishedInGroup": [],
+          "phaseSummary": "",
+          "delegatedRange": { "kind": "range", "first": 0, "count": 2 },
+          "skippedPhases": [],
+          "awaitingSummary": { "kind": "none" }
+        }
+      }
+    },
+    {
+      "afterMs": 700,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-lane-a",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-lane-a-agent-0",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "sonnet",
+              "phaseIndex": 0,
+              "phaseTitle": "impl-1",
+              "state": "done",
+              "queuedAt": 1768437900000,
+              "startedAt": 1768437900000,
+              "durationMs": 300000
+            },
+            {
+              "index": 1,
+              "agentId": "fake-lane-a-agent-1",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "sonnet",
+              "phaseIndex": 1,
+              "phaseTitle": "impl-2",
+              "state": "done",
+              "queuedAt": 1768438200000,
+              "startedAt": 1768438200000,
+              "durationMs": 300000
+            },
+            {
+              "index": 2,
+              "agentId": "fake-lane-a-agent-2",
+              "label": "レビュー役",
+              "agentType": "fake-plugin:reviewer",
+              "model": "sonnet",
+              "phaseIndex": 2,
+              "phaseTitle": "review",
+              "state": "progress",
+              "queuedAt": 1768438500000,
+              "startedAt": 1768438500000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 800,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-lane-b",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-lane-b-agent-0",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "sonnet",
+              "phaseIndex": 0,
+              "phaseTitle": "impl-1",
+              "state": "done",
+              "queuedAt": 1768437990000,
+              "startedAt": 1768437990000,
+              "durationMs": 300000
+            },
+            {
+              "index": 1,
+              "agentId": "fake-lane-b-agent-1",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "sonnet",
+              "phaseIndex": 1,
+              "phaseTitle": "impl-2",
+              "state": "progress",
+              "queuedAt": 1768438290000,
+              "startedAt": 1768438290000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 900,
+      "event": {
+        "kind": "workflow-progress",
+        "progress": {
+          "taskId": "fake-lane-c",
+          "phases": [],
+          "agents": [
+            {
+              "index": 0,
+              "agentId": "fake-lane-c-agent-0",
+              "label": "実装役",
+              "agentType": "fake-plugin:implementer",
+              "model": "sonnet",
+              "phaseIndex": 0,
+              "phaseTitle": "impl-1",
+              "state": "done",
+              "queuedAt": 1768437990000,
+              "startedAt": 1768437990000,
+              "durationMs": 300000
+            },
+            {
+              "index": 1,
+              "agentId": "fake-lane-c-agent-1",
+              "label": "レビュー役",
+              "agentType": "fake-plugin:reviewer",
+              "model": "sonnet",
+              "phaseIndex": 1,
+              "phaseTitle": "review",
+              "state": "done",
+              "queuedAt": 1768438290000,
+              "startedAt": 1768438290000,
+              "durationMs": 300000
+            }
+          ]
+        }
+      }
+    },
+    {
+      "afterMs": 1000,
+      "event": {
+        "kind": "workflow-step-started",
+        "agentId": "fake-lane-a-agent-2",
+        "toolUseId": "fake-lane-a-read",
+        "name": "Read",
+        "input": { "file_path": "/架空/tsukumo-lanes/T-a/src/search/query-plan.ts" },
+        "cwd": "/架空/tsukumo-lanes/T-a"
+      }
+    },
+    {
+      "afterMs": 1100,
+      "event": {
+        "kind": "background-tasks-changed",
+        "tasks": [
+          { "taskId": "fake-lane-a", "kind": "workflow", "description": "架空の task-flow T-a" },
+          { "taskId": "fake-lane-b", "kind": "workflow", "description": "架空の task-flow T-b" }
+        ]
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "request",
+        "text": "ログの出力先を調べて（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1600,
+      "event": {
+        "kind": "speech",
+        "text": "3本のレーンはそのまま進めているよ。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 1700,
+      "event": {
+        "kind": "work-plan",
+        "phases": ["架空の出力先の設定を探す", "架空のまとめ"],
+        "phaseIds": ["explore", "summary"],
+        "current": 0,
+        "finishedInGroup": [],
+        "phaseSummary": "",
+        "delegatedRange": { "kind": "none" },
+        "skippedPhases": [],
+        "awaitingSummary": { "kind": "none" }
+      }
+    },
+    {
+      "afterMs": 1800,
+      "event": {
+        "kind": "workflow-step-started",
+        "agentId": "fake-lane-b-agent-1",
+        "toolUseId": "fake-lane-b-edit",
+        "name": "Edit",
+        "input": { "file_path": "/架空/tsukumo-lanes/T-b/src/search/sort.ts" },
+        "cwd": "/架空/tsukumo-lanes/T-b"
+      }
+    }
+  ]
+}

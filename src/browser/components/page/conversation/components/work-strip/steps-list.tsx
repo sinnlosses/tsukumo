@@ -109,7 +109,7 @@ export function StepsList(props: {
       {steps.diagrams.kind === "runs" ? (
         <WorkflowDiagrams workflows={steps.diagrams.workflows} steps={foldedSteps} />
       ) : (
-        <LaneDiagrams lanes={steps.diagrams.lanes} steps={foldedSteps} />
+        <LaneDiagrams sections={steps.diagrams.sections} steps={foldedSteps} />
       )}
       <WorkStripPhaseTimes phaseTimes={steps.phaseTimes} />
       <CurrentWorkBackground list={steps.backgroundList} runningMark="still" />

@@ -3,7 +3,7 @@
 // どこに重ねるか（位置・幅・高さの上限）は置く側が `className` で決め、ここは一覧の箱と中身だけを持つ。
 
 import clsx from "clsx"
-import type { ReactElement } from "react"
+import { Fragment, type ReactElement } from "react"
 
 import { Button } from "../../components/ui/button/button.tsx"
 import { CheckIcon } from "../../components/ui/icon/icon.tsx"
@@ -98,6 +98,29 @@ export function CurrentWorkList(props: CurrentWorkListProps): ReactElement {
               ))}
             </div>
           </>
+        )}
+        {work.carriedLanes.length > 0 && (
+          <div className={styles["current-work-plan-spans"]}>
+            {work.carriedLanes.map((lane, index) => (
+              <Fragment key={lane.key}>
+                {lane.origin !== undefined &&
+                  work.carriedLanes[index - 1]?.origin?.turnId !== lane.origin.turnId && (
+                    <Text
+                      element="p"
+                      size="inherit"
+                      tone="ink-quiet"
+                      weight="inherit"
+                      className={styles["current-work-plan-heading"]}
+                    >
+                      {["持ち越したレーン", lane.origin.title]
+                        .filter((part) => part !== "")
+                        .join(" · ")}
+                    </Text>
+                  )}
+                <CurrentWorkLaneSection lane={lane} />
+              </Fragment>
+            ))}
+          </div>
         )}
         {work.runningStep.kind !== "none" && (
           <div className={styles["current-work-full"]}>

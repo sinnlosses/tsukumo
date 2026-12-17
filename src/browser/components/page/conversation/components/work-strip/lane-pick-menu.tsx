@@ -1,11 +1,12 @@
 // 進み具合のプログレスバーの頭の、レーンを選ぶプルダウン。口は選んだレーンのタスク ID・ほかのレーンの印の並び・山形。
 // 広い画面は口の下に重なる一覧（行はレーンの1行の部品）、狭い画面は下から上がる板（行は題とフェーズの2行）で出す。
 
-import type { ReactElement } from "react"
+import { Fragment, type ReactElement } from "react"
 
 import { ChevronRightIcon } from "../../../../ui/icon/icon.tsx"
 import { OptionMenu } from "../../../../ui/option-menu/option-menu.tsx"
 import type { LanePickOption, OtherLaneMark } from "./domain/lane-pick-option.ts"
+import { laneSectionOriginOf, MAIN_ROW_ID } from "./domain/lane-section.ts"
 import type { WorkStripLanePick } from "./hooks/use-work-strip.ts"
 import { LaneMark } from "./lane-mark.tsx"
 import { LaneRow, laneIdCharsOf } from "./lane-row.tsx"
@@ -20,6 +21,7 @@ export function LanePickMenu(props: {
   const { pick, presentation } = props
   const { selected, others } = pick
   const idChars = laneIdCharsOf(pick.options)
+  const hasCarried = pick.sections.some((section) => section.head.kind === "carried")
   return (
     <OptionMenu
       label={MENU_LABEL}
@@ -30,7 +32,12 @@ export function LanePickMenu(props: {
           {others !== undefined && (
             <span aria-hidden="true" className={styles["work-strip-lane-others"]}>
               {others.marks.map((mark) => (
-                <OtherMark key={mark.taskId} mark={mark} />
+                <Fragment key={mark.taskId}>
+                  <OtherMark mark={mark} />
+                  {mark.taskId === MAIN_ROW_ID && (
+                    <span className={styles["work-strip-lane-others-divider"]} />
+                  )}
+                </Fragment>
               ))}
             </span>
           )}
@@ -40,21 +47,26 @@ export function LanePickMenu(props: {
         </>
       }
       presentation={presentation}
-      items={pick.options.map((option) => ({
-        key: option.taskId,
-        mark: presentation === "popover" ? "" : <LaneMark mark={option.mark} />,
-        label:
-          presentation === "popover" ? (
-            <LaneRow row={option} idChars={idChars} reserveCheck={!option.selected} />
-          ) : (
-            <OptionHead option={option} />
-          ),
-        description: presentation === "popover" ? "" : <OptionPhase option={option} />,
-        selected: option.selected,
-        onSelect: () => {
-          pick.onPick(option.taskId)
-        },
-      }))}
+      items={pick.sections.flatMap((section) => {
+        const origin = laneSectionOriginOf(section.head)
+        const group = origin === "" ? section.head.heading : `${section.head.heading}  ${origin}`
+        return section.options.map((option) => ({
+          key: option.taskId,
+          mark: presentation === "popover" ? "" : <LaneMark mark={option.mark} />,
+          label:
+            presentation === "popover" ? (
+              <LaneRow row={option} idChars={idChars} reserveCheck={!option.selected} />
+            ) : (
+              <OptionHead option={option} />
+            ),
+          description: presentation === "popover" ? "" : <OptionPhase option={option} />,
+          selected: option.selected,
+          onSelect: () => {
+            pick.onPick(option.taskId)
+          },
+          ...(hasCarried ? { group } : {}),
+        }))
+      })}
       className={styles["work-strip-lane-pick"]}
     />
   )

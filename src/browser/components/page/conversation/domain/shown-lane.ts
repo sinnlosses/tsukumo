@@ -16,11 +16,13 @@ import {
 
 /**
  * プログレスバーに出すレーン。`none` はレーンの無い依頼。`all-settled` は全部のレーンが決着した依頼で、プログレスバーはメインのワークプランを出す。
- * `views` は全部のレーン、`others` は出していないレーン（どちらも開始の順）。
+ * `main` は決着していないレーンがあり、「メイン」の行を出している依頼（選んだか、今の依頼にレーンが無いときの既定）で、プログレスバーはメインのワークプランを出す。
+ * `views` は全部のレーン（今の依頼のレーン、持ち越したレーンの順。それぞれ開始の順）、`others` は出していないレーン。
  */
 export type ShownLane =
   | { readonly kind: "none" }
   | { readonly kind: "all-settled"; readonly views: readonly LaneView[] }
+  | { readonly kind: "main"; readonly views: readonly LaneView[] }
   | {
       readonly kind: "lane"
       readonly view: LaneView
@@ -32,12 +34,14 @@ export type ShownLane =
  * 選んだレーンは、同じやり取りの中で、決着していない（済んだ・止めたでない）か選んだ時点で既に決着していたあいだ保つ。
  * 保たないときは、決着していないレーンのうち最も新しく手順が始まったもの（手順が無ければ最後に開始したもの）に追随する。
  * 全部のレーンが決着したら、選択にかかわらずレーンを出さない（追うレーンが無く、いまの作業はメインにある）。
+ * `mainRow` は「メイン」の行を出す依頼（メインのワークプランがあり、今の依頼にレーンが無い）で、メインを選んだときと、追うレーンが今の依頼に無いときはメインを出す。
  */
 export function shownLaneOf(
   views: readonly LaneView[],
   pick: LanePick,
   exchange: number,
   workflowSteps: readonly WorkflowStep[],
+  mainRow = false,
 ): ShownLane {
   if (!hasAtLeast(views, 1)) {
     return { kind: "none" }
@@ -55,9 +59,17 @@ export function shownLaneOf(
             (!LANE_STATUS_LOOK[candidate.status].settled || pick.settledWhenPicked),
         )
       : undefined
+  if (mainRow && picked === undefined) {
+    return { kind: "main", views }
+  }
   const view = picked ?? followedViewOf(unsettled, workflowSteps)
   const others = views.filter((other) => other !== view)
   return { kind: "lane", view, views, others }
+}
+
+/** 「メイン」の行を出すか。メインのワークプランがあり、今の依頼にレーンが無い（メインが群を持たない）とき。 */
+export function mainRowShownOf(views: readonly LaneView[], main: LatestWorkPlan): boolean {
+  return main.kind === "planned" && views.every((view) => view.origin !== undefined)
 }
 
 /**
@@ -68,8 +80,14 @@ export function shownActivitySourceOf(
   lane: ShownLane,
   source: WorkActivitySource,
 ): WorkActivitySource {
-  if (lane.kind !== "lane") {
+  if (lane.kind === "none" || lane.kind === "all-settled") {
     return source
+  }
+  if (lane.kind === "main") {
+    return withoutRunsOf(
+      source,
+      lane.views.map((view) => view.lane.run),
+    )
   }
   return lane.view.status === "running"
     ? laneActivitySourceOf(source, lane.view.lane.run)

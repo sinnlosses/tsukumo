@@ -24,7 +24,11 @@ import type {
   StepsLanding,
   UnfoldedWorkflowColumn,
 } from "../../../stores/work-strip-step-list.ts"
-import { laneDiagramsOf, type WorkStripLaneDiagrams } from "./lane-diagram.ts"
+import {
+  laneDiagramsOf,
+  type WorkStripLaneDiagrams,
+  type WorkStripSectioning,
+} from "./lane-diagram.ts"
 import { phaseRowSlotOf, type StepsPhaseRow, stepsPhaseRowsOf } from "./steps-phase-row.ts"
 import { type StepsPlanItem, stepsPlanCardOf } from "./steps-plan-card.ts"
 import { drawnWorkflowsOf, type WorkStripWorkflow } from "./workflow-run-diagram.ts"
@@ -61,6 +65,7 @@ export type WorkStripStepsLanes =
       readonly views: readonly LaneView[]
       readonly shownRun?: TaskId
       readonly countedUntil: number
+      readonly sectioning: WorkStripSectioning
     }
 
 /** 「手順」の口と、押すと重なって開く依頼の全体の詳細。 */
@@ -239,9 +244,10 @@ function laneStepsOf(
               models: input.models,
               now: input.now,
               countedUntil: lanes.countedUntil,
+              sectioning: lanes.sectioning,
             }),
           }
-        : { kind: "lanes", lanes: [] },
+        : { kind: "lanes", lanes: [], sections: [] },
     phaseCountLabel: `${String(lanes.views.length)} レーン`,
     card,
     rest: planRows.rest,

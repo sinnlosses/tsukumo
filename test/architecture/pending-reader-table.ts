@@ -35,15 +35,6 @@ export const PENDING_READERS: readonly PendingReader[] = [
       "読むのは `astryx theme build`（`theme:build` と lint の `--check`）で、`src/`・`scripts/` の import には現れない",
     removeWhen: "外部の道具が読む export を、この検査が読み手として数える",
   },
-  {
-    file: "src/shared/session/lane-work-plan.ts",
-    missingReader: "production",
-    exportName: "taskMergedIn",
-    reason:
-      "持ち越したレーンの状態は依頼の畳みの中だけが読み、ピル・プルダウン・「手順」の面が読む後段の画面の課題がまだ無い",
-    removeWhen:
-      "ピルと「手順」の面が持ち越したレーンの状態を `laneStatusOf` で描く（ADR 0140 論点 7）",
-  },
 ]
 
 /** `"production"` の行から、`<パス>#<名前>` と理由の対応を作る。 */

@@ -31,6 +31,7 @@ import { usePopover } from "../../hooks/use-popover.ts"
 import { useNowWhile } from "../../stores/clock.ts"
 import { useCurrentTurnSteps } from "../../stores/current-turn-step-list.ts"
 import { useInquiryJump } from "../../stores/inquiry-jump.ts"
+import { useMainViewTurns } from "../../stores/main-view-turn.ts"
 import { navigateTo, useScreen } from "../../stores/screen.tsx"
 import { useSession, useTurnRunning } from "../../stores/session.ts"
 import { useTurnSelection } from "../../stores/turn-selection.ts"
@@ -183,6 +184,8 @@ export type CurrentWork = {
   readonly runningStep: CurrentWorkRunningStep
   readonly backgroundList: CurrentWorkBackgroundList
   readonly plan: CurrentWorkPlan
+  /** 前の依頼から持ち越したレーン。今の依頼のワークプランに足して出す（置き換えない）。 */
+  readonly carriedLanes: readonly CurrentWorkLane[]
   readonly stepList: CurrentWorkStepList
   readonly open: boolean
   readonly onToggle: () => void
@@ -208,6 +211,8 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
   const characterName = useSession((session) => session.state.character?.name)
   const turn = useSession((session) => session.state.turn)
   const workflowRuns = useSession((session) => session.state.workflowRuns)
+  const tasks = useSession((session) => session.state.tasks)
+  const turns = useMainViewTurns()
   const cwd = useSession((session) => session.state.cwd)
   const screen = useScreen()
   const { activeTurnId, newestTurnId, selectTurn } = useTurnSelection()
@@ -220,7 +225,10 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
   })
   const laneViews =
     turnStepList.kind === "turn"
-      ? laneViewsOf(turnStepList.lanes, turnStepList.plan, backgroundTasks)
+      ? laneViewsOf(turnStepList.lanes, turnStepList.plan, backgroundTasks, {
+          lanes: turnStepList.carriedLanes,
+          tasks,
+        })
       : []
   const now = useNowWhile(
     open && laneViews.length > 0 && isTurnCounting(turn, backgroundTasks.length),
@@ -240,6 +248,15 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
       selectTurn(newestTurnId)
     }
     requestInquiryJump({ focus: false })
+  }
+
+  const ownLaneViews = laneViews.filter((view) => view.origin === undefined)
+  const carriedLaneViews = laneViews.filter((view) => view.origin !== undefined)
+  const laneOptions = {
+    workflowRuns,
+    countedUntil: turnCountedUntil(turn, backgroundTasks.length, now),
+    originTitleOf: (turnId: number) =>
+      turns.find((candidate) => candidate.id === turnId)?.request?.text ?? "",
   }
 
   const sessionEnded = endedReason !== undefined
@@ -284,16 +301,14 @@ export function useCurrentWork(boundaryRef: RefObject<HTMLElement | null>): Curr
       backgroundTasks.filter((task) => !laneViews.some((view) => view.lane.run === task.taskId)),
     ),
     plan:
-      laneViews.length > 0
+      ownLaneViews.length > 0
         ? {
             kind: "lanes",
             headingLabel: turnInProgress ? "この依頼のレーン" : "前の依頼のレーン",
-            lanes: toLanePlanView(laneViews, {
-              workflowRuns,
-              countedUntil: turnCountedUntil(turn, backgroundTasks.length, now),
-            }),
+            lanes: toLanePlanView(ownLaneViews, laneOptions),
           }
         : toPlanView(turnStepList, turnInProgress),
+    carriedLanes: toLanePlanView(carriedLaneViews, laneOptions),
     stepList: toStepListView(turnStepList, {
       turnInProgress,
       expanded,

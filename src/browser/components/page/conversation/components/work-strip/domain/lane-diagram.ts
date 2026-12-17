@@ -4,6 +4,7 @@
 import type { TaskId } from "../../../../../../../shared/session-driver/task-id.ts"
 import type { LaneTaskId } from "../../../../../../../shared/session/lane.ts"
 import type { ModelEffortSupport } from "../../../../../../../shared/session/session-event-setting.ts"
+import type { LatestWorkPlan } from "../../../../../../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../../../../../../shared/session/workflow-run.ts"
 import {
   laneCountedUntilOf,
@@ -18,7 +19,8 @@ import {
   unfoldedColumnsOf,
   type UnfoldedWorkflowColumn,
 } from "../../../stores/work-strip-step-list.ts"
-import { type LaneRowModel, laneRowOf } from "./lane-row.ts"
+import { type LaneRowModel, laneRowOf, mainRowOf } from "./lane-row.ts"
+import { type LaneSectionHead, laneSectionsOf } from "./lane-section.ts"
 import { type OneRowDiagram, oneRowDiagramOf } from "./one-row-diagram.ts"
 import { type WorkflowAgentHand, workflowHandOf } from "./workflow-agent-hand.ts"
 
@@ -39,13 +41,35 @@ export type WorkStripLane = {
       }
     | {
         readonly kind: "folded"
-        /** `pick` はピルの表示を替えて開く。`open` は全部のレーンが決着したあとに、そのレーンだけを開く。 */
+        /** `pick` はピルの表示を替えて開く（ピルが「メイン」を表示中のときも）。`open` は全部のレーンが決着したあとに、そのレーンだけを開く。 */
         readonly press: "pick" | "open"
       }
 }
 
+/**
+ * 区分の材料。`mainRow` は「メイン」の行を出すときの今の依頼のメインのワークプランと題、`mainShown` はピルが「メイン」を表示中か、
+ * `originTitleOf` は起点の依頼の文を引く。
+ */
+export type WorkStripSectioning = {
+  readonly mainRow?: { readonly main: LatestWorkPlan; readonly title: string }
+  readonly mainShown: boolean
+  readonly originTitleOf: (turnId: number) => string
+}
+
+/** 区分の1行。「メイン」の行は図を持たず、押すとピルの表示を「メイン」へ替える。 */
+export type WorkStripSectionEntry =
+  | { readonly kind: "main"; readonly row: LaneRowModel; readonly shown: boolean }
+  | { readonly kind: "lane"; readonly lane: WorkStripLane }
+
+export type WorkStripLaneSection = {
+  readonly head: LaneSectionHead
+  readonly entries: readonly WorkStripSectionEntry[]
+}
+
+/** `lanes` は全部のレーンの並び（今の依頼、持ち越しの順）、`sections` はそれを区分に分けた並び。 */
 export type WorkStripLaneDiagrams = {
   readonly lanes: readonly WorkStripLane[]
+  readonly sections: readonly WorkStripLaneSection[]
 }
 
 /**
@@ -65,6 +89,7 @@ export function laneDiagramsOf(input: {
   readonly models: readonly ModelEffortSupport[]
   readonly now: number
   readonly countedUntil: number
+  readonly sectioning?: WorkStripSectioning
 }): WorkStripLaneDiagrams {
   const runOf = (view: LaneView): WorkflowRun =>
     input.workflowRuns.find((run) => run.taskId === view.lane.run) ?? emptyRunOf(view.lane.run)
@@ -81,10 +106,41 @@ export function laneDiagramsOf(input: {
       row: laneRowOf(view, input.workflowRuns, input.countedUntil),
       view: open
         ? openViewOf(view, run, scope, input)
-        : { kind: "folded", press: input.shownRun === undefined ? "open" : "pick" },
+        : {
+            kind: "folded",
+            press:
+              input.shownRun === undefined && input.sectioning?.mainShown !== true
+                ? "open"
+                : "pick",
+          },
     }
   })
-  return { lanes }
+  const { sectioning } = input
+  const sections = laneSectionsOf(
+    input.views.map((view, index) => ({ view, index, origin: view.origin })),
+    {
+      mainRow: sectioning?.mainRow !== undefined,
+      originTitleOf: sectioning?.originTitleOf ?? (() => ""),
+    },
+  ).map((section): WorkStripLaneSection => ({
+    head: section.head,
+    entries: section.entries.flatMap((entry): readonly WorkStripSectionEntry[] => {
+      if (entry.kind === "lane") {
+        const lane = lanes[entry.view.index]
+        return lane === undefined ? [] : [{ kind: "lane", lane }]
+      }
+      return sectioning?.mainRow === undefined
+        ? []
+        : [
+            {
+              kind: "main",
+              row: mainRowOf(sectioning.mainRow.main, sectioning.mainRow.title),
+              shown: sectioning.mainShown,
+            },
+          ]
+    }),
+  }))
+  return { lanes, sections }
 }
 
 function emptyRunOf(taskId: TaskId): WorkflowRun {

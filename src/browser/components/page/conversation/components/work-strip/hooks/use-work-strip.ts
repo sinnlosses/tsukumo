@@ -19,6 +19,7 @@ import {
 } from "../../../../../../domain/turn-elapsed.ts"
 import type { WorkStripMark } from "../../../../../../domain/work-strip-mark.ts"
 import { useNowWhile } from "../../../../../../stores/clock.ts"
+import { useMainViewTurns } from "../../../../../../stores/main-view-turn.ts"
 import {
   readingLabelOf,
   readingSectionOf,
@@ -26,11 +27,13 @@ import {
 } from "../../../../../../stores/reading-section.ts"
 import { useSession } from "../../../../../../stores/session.ts"
 import { type PhaseRecap, phaseRecapsOf } from "../../../domain/phase-recap.ts"
-import type { ShownLane } from "../../../domain/shown-lane.ts"
+import { mainRowShownOf, type ShownLane } from "../../../domain/shown-lane.ts"
 import type { WorkStripResult } from "../../../domain/turn-result-mark.ts"
 import { useLanePick } from "../../../stores/lane-pick.ts"
 import { useWorkStripSteps } from "../../../stores/work-strip-step-list.ts"
+import type { WorkStripSectioning } from "../domain/lane-diagram.ts"
 import { type LanePickModel, lanePickModelOf } from "../domain/lane-pick-option.ts"
+import { MAIN_ROW_ID } from "../domain/lane-section.ts"
 import { laneStopReasonOf } from "../domain/lane-stop-reason.ts"
 import { type RemainingEstimate, remainingEstimateOf } from "../domain/remaining-estimate.ts"
 import { type LaneSettle, workStripStatusOf } from "../domain/work-strip-status.ts"
@@ -112,6 +115,8 @@ export function useWorkStrip(): WorkStripModel {
   const closePhase = useWorkStripSteps((state) => state.closePhase)
   const landOnLane = useWorkStripSteps((state) => state.landOnLane)
   const pickLane = useLanePick((state) => state.pickLane)
+  const pickMain = useLanePick((state) => state.pickMain)
+  const turns = useMainViewTurns()
   const workflowRuns = useSession((session) => session.state.workflowRuns)
   const models = useSession((session) => session.state.modelEffortSupport)
   const cwd = useSession((session) => session.state.cwd)
@@ -182,10 +187,27 @@ export function useWorkStrip(): WorkStripModel {
         })
       : NO_ESTIMATE
   const { lane } = source
-  const pickModel = lanePickModelOf(lane, workflowRuns, countedUntil)
+  const mainRow = mainRowShownOf(lane.kind === "none" ? [] : lane.views, plan)
+  const originTitleOf = (turnId: number): string =>
+    turns.find((candidate) => candidate.id === turnId)?.request?.text ?? ""
+  const mainRowMaterial = mainRow
+    ? { mainRow: { main: plan, title: source.newestTurn?.request?.text ?? "" } }
+    : {}
+  const pickModel = lanePickModelOf(lane, workflowRuns, countedUntil, {
+    ...mainRowMaterial,
+    originTitleOf,
+  })
   const onPick = (taskId: LaneTaskId): void => {
+    if (taskId === MAIN_ROW_ID) {
+      pickMain(exchange)
+      closePhase()
+      landOnLane(exchange)
+      return
+    }
     const run =
-      lane.kind === "lane" ? lane.views.find((v) => v.lane.taskId === taskId)?.lane.run : undefined
+      lane.kind === "lane" || lane.kind === "main"
+        ? lane.views.find((v) => v.lane.taskId === taskId)?.lane.run
+        : undefined
     if (pickModel.kind === "none" || run === undefined) {
       return
     }
@@ -209,7 +231,11 @@ export function useWorkStrip(): WorkStripModel {
     workflowRuns,
     phaseIds: plan.kind === "planned" ? plan.phaseIds : [],
     delegatedRange: plan.kind === "planned" ? plan.delegatedRange : NO_DELEGATED_RANGE,
-    lanes: stepsLanesOf(lane, countedUntil),
+    lanes: stepsLanesOf(lane, countedUntil, {
+      ...mainRowMaterial,
+      mainShown: lane.kind === "main",
+      originTitleOf,
+    }),
     models,
     now,
     elapsedLabel: elapsedLabel,
@@ -288,13 +314,24 @@ function laneSettleOf(
   }
 }
 
-function stepsLanesOf(lane: ShownLane, countedUntil: number): WorkStripStepsLanes {
+function stepsLanesOf(
+  lane: ShownLane,
+  countedUntil: number,
+  sectioning: WorkStripSectioning,
+): WorkStripStepsLanes {
   switch (lane.kind) {
     case "none":
       return NO_LANES
     case "all-settled":
-      return { kind: "lanes", views: lane.views, countedUntil }
+    case "main":
+      return { kind: "lanes", views: lane.views, countedUntil, sectioning }
     case "lane":
-      return { kind: "lanes", views: lane.views, shownRun: lane.view.lane.run, countedUntil }
+      return {
+        kind: "lanes",
+        views: lane.views,
+        shownRun: lane.view.lane.run,
+        countedUntil,
+        sectioning,
+      }
   }
 }

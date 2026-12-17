@@ -1,19 +1,32 @@
 // 画面が描くレーン（題と状態を足したレーンのワークプラン）と、レーンの状態ごとの印・語。
 // 進み具合のプログレスバー・「手順」の詳細・狭い画面の手順の一覧が同じ導出を読む。
 
+import type { TaskSummaryResult } from "../../shared/repository/task-summary.ts"
 import type { BackgroundTask } from "../../shared/session-driver/background-task.ts"
-import { laneMergedInMain, laneStatusOf, laneTitleOf } from "../../shared/session/lane-work-plan.ts"
+import {
+  laneMergedInMain,
+  laneStatusOf,
+  laneTitleOf,
+  taskMergedIn,
+} from "../../shared/session/lane-work-plan.ts"
 import type { LaneStatus } from "../../shared/session/lane.ts"
-import { recordTimeAt } from "../../shared/session/session-record.ts"
-import type { TurnLane } from "../../shared/session/turn-step.ts"
+import { type LaneOrigin, recordTimeAt } from "../../shared/session/session-record.ts"
+import type { CarriedTurnLane, TurnLane } from "../../shared/session/turn-step.ts"
 import type { LatestWorkPlan } from "../../shared/session/work-plan.ts"
 import type { WorkflowRun } from "../../shared/session/workflow-run.ts"
 import type { MeasuredTime } from "../../shared/utils/elapsed-time.ts"
 import type { WorkStripMark } from "./work-strip-mark.ts"
 import { workflowRunEndOf } from "./workflow-run-elapsed.ts"
 
-/** 画面が描くレーン1本。`title` はメインの並列のフェーズの要素の名前（無ければタスク ID）。 */
-export type LaneView = TurnLane & { readonly title: string; readonly status: LaneStatus }
+/**
+ * 画面が描くレーン1本。`title` はメインの並列のフェーズの要素の名前（無ければタスク ID）。
+ * `origin` は前の依頼から持ち越したレーンの起点の依頼で、今の依頼のレーンには無い。
+ */
+export type LaneView = TurnLane & {
+  readonly title: string
+  readonly status: LaneStatus
+  readonly origin?: LaneOrigin
+}
 
 /** レーンの状態の見え方。`settled` は決着したか。 */
 type LaneStatusLook = {
@@ -29,21 +42,35 @@ export const LANE_STATUS_LOOK = {
   stopped: { mark: "square", label: "止めた", settled: true },
 } as const satisfies Record<LaneStatus, LaneStatusLook>
 
-/** 依頼のレーンを開始の順のまま画面の形にする。実行の終わりは、バックグラウンドタスクからその実行が外れたことで読む。 */
+/**
+ * 依頼のレーンを開始の順のまま画面の形にし、持ち越したレーンを続ける。実行の終わりは、バックグラウンドタスクからその実行が外れたことで読む。
+ * 持ち越したレーンのマージは、今の依頼のメインでなくタスク一覧で読む。
+ */
 export function laneViewsOf(
   lanes: readonly TurnLane[],
   main: LatestWorkPlan,
   backgroundTasks: readonly BackgroundTask[],
+  carried?: { readonly lanes: readonly CarriedTurnLane[]; readonly tasks: TaskSummaryResult },
 ): readonly LaneView[] {
-  return lanes.map((lane) => ({
+  const ended = (lane: TurnLane | CarriedTurnLane): boolean =>
+    !backgroundTasks.some((task) => task.kind === "workflow" && task.taskId === lane.lane.run)
+  const own = lanes.map((lane): LaneView => ({
     ...lane,
     title: laneTitleOf(main, lane.lane.taskId),
-    status: laneStatusOf(
-      lane,
-      !backgroundTasks.some((task) => task.kind === "workflow" && task.taskId === lane.lane.run),
-      laneMergedInMain(main, lane.lane.taskId),
-    ),
+    status: laneStatusOf(lane, ended(lane), laneMergedInMain(main, lane.lane.taskId)),
   }))
+  if (carried === undefined) {
+    return own
+  }
+  const carriedViews = carried.lanes.map((lane): LaneView => ({
+    lane: lane.lane,
+    plan: lane.plan,
+    trail: lane.trail,
+    title: lane.title,
+    origin: lane.origin,
+    status: laneStatusOf(lane, ended(lane), taskMergedIn(carried.tasks, lane.lane.taskId)),
+  }))
+  return [...own, ...carriedViews]
 }
 
 /**

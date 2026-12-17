@@ -10,6 +10,26 @@
 .work-strip-lane-head > .workflow-diagram-name {
   flex: 0 1 auto;
 }
+/* 区分（この依頼・前の依頼のレーン）。見出しは語と起点の依頼の題・時刻を1行に並べ、題は長ければ省く。 */
+.work-strip-lane-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--inline-tight);
+  min-width: 0;
+}
+.work-strip-lane-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--inline-control);
+  min-width: 0;
+  padding: 0 var(--inline-control);
+}
+.work-strip-lane-section-origin {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .work-strip-lane-id {
   font-family: var(--font-mono);
 }

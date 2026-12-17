@@ -8,11 +8,13 @@ import type { LaneTaskId } from "../../../../../shared/session/lane.ts"
 
 /**
  * `follow` は選んでいない（最も新しく手順が始まったレーンに追随する）。
+ * `main` は選んだやり取りの「メイン」（今の依頼のメインのワークプラン）を選んだ形。
  * `picked` は選んだやり取り（`MainViewContent` の `exchange`）とレーンのタスク ID・実行と、選んだ時点でそのレーンが決着していたか。
  * 止めたレーンの再開は新しい実行になるので、実行が替わった選択は使わない。
  */
 export type LanePick =
   | { readonly kind: "follow" }
+  | { readonly kind: "main"; readonly exchange: number }
   | {
       readonly kind: "picked"
       readonly exchange: number
@@ -24,10 +26,14 @@ export type LanePick =
 type LanePickState = {
   readonly pick: LanePick
   readonly pickLane: (exchange: number, taskId: LaneTaskId, run: TaskId, settled: boolean) => void
+  readonly pickMain: (exchange: number) => void
 }
 
 export const useLanePick = create<LanePickState>()((set) => ({
   pick: { kind: "follow" },
+  pickMain: (exchange) => {
+    set({ pick: { kind: "main", exchange } })
+  },
   pickLane: (exchange, taskId, run, settled) => {
     set({ pick: { kind: "picked", exchange, taskId, run, settledWhenPicked: settled } })
   },

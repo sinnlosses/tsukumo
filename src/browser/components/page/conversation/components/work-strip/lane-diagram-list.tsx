@@ -9,7 +9,12 @@ import { LANE_STATUS_LOOK } from "../../../../../domain/lane-view.ts"
 import { Badge } from "../../../../ui/badge/badge.tsx"
 import { ClickableCard } from "../../../../ui/clickable-card/clickable-card.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
-import type { WorkStripLane } from "./domain/lane-diagram.ts"
+import type {
+  WorkStripLane,
+  WorkStripLaneSection,
+  WorkStripSectionEntry,
+} from "./domain/lane-diagram.ts"
+import { laneSectionOriginOf, MAIN_ROW_ID } from "./domain/lane-section.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import { handKeyOf } from "./domain/workflow-agent-hand.ts"
 import { LaneMark } from "./lane-mark.tsx"
@@ -19,16 +24,101 @@ import styles from "./work-strip.module.css"
 import { WorkflowAgentHandBody } from "./workflow-agent-hand-body.tsx"
 
 export function LaneDiagrams(props: {
-  readonly lanes: readonly WorkStripLane[]
+  readonly sections: readonly WorkStripLaneSection[]
   readonly steps: WorkStripSteps
 }): ReactElement {
-  const idChars = laneIdCharsOf(props.lanes.map((lane) => lane.row))
+  const rows = props.sections.flatMap((section) =>
+    section.entries.map((entry) => (entry.kind === "main" ? entry.row : entry.lane.row)),
+  )
+  const idChars = laneIdCharsOf(rows)
+  if (!props.sections.some((section) => section.head.kind === "carried")) {
+    return (
+      <>
+        {props.sections
+          .flatMap((section) => section.entries)
+          .map((entry) => (
+            <SectionEntry
+              key={entryKeyOf(entry)}
+              entry={entry}
+              steps={props.steps}
+              idChars={idChars}
+            />
+          ))}
+      </>
+    )
+  }
   return (
     <>
-      {props.lanes.map((lane) => (
-        <LaneItem key={lane.taskId} lane={lane} steps={props.steps} idChars={idChars} />
-      ))}
+      {props.sections.map((section) => {
+        const origin = laneSectionOriginOf(section.head)
+        return (
+          <section
+            key={
+              section.head.kind === "carried"
+                ? `carried-${String(section.head.originTurnId)}`
+                : "own"
+            }
+            aria-label={section.head.heading}
+            className={styles["work-strip-lane-section"]}
+            data-section={section.head.kind}
+          >
+            <span className={styles["work-strip-lane-section-head"]}>
+              <Text element="span" size="label" tone="ink" weight="semibold" className="">
+                {section.head.heading}
+              </Text>
+              {origin !== "" && (
+                <Text
+                  element="span"
+                  size="label"
+                  tone="ink-quiet"
+                  weight="normal"
+                  className={styles["work-strip-lane-section-origin"]}
+                >
+                  {origin}
+                </Text>
+              )}
+            </span>
+            {section.entries.map((entry) => (
+              <SectionEntry
+                key={entryKeyOf(entry)}
+                entry={entry}
+                steps={props.steps}
+                idChars={idChars}
+              />
+            ))}
+          </section>
+        )
+      })}
     </>
+  )
+}
+
+function entryKeyOf(entry: WorkStripSectionEntry): string {
+  return entry.kind === "main" ? MAIN_ROW_ID : entry.lane.taskId
+}
+
+function SectionEntry(props: {
+  readonly entry: WorkStripSectionEntry
+  readonly steps: WorkStripSteps
+  readonly idChars: number
+}): ReactElement {
+  const { entry, steps, idChars } = props
+  if (entry.kind === "lane") {
+    return <LaneItem lane={entry.lane} steps={steps} idChars={idChars} />
+  }
+  return (
+    <div className={styles["workflow-diagram-folded"]} data-lane={MAIN_ROW_ID} data-main-row="true">
+      <ClickableCard
+        label={`${MAIN_ROW_ID} ${entry.row.title}${entry.shown ? "（ピルに表示中）" : ""}`}
+        tone="plain"
+        onClick={() => {
+          steps.onPickLane(MAIN_ROW_ID)
+        }}
+        className=""
+      >
+        <LaneRow row={entry.row} idChars={idChars} />
+      </ClickableCard>
+    </div>
   )
 }
 

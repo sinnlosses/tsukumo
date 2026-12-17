@@ -519,6 +519,13 @@
   align-items: center;
   gap: var(--inline-tight);
 }
+/* 「メイン」の印とレーンの印の間の区切り。 */
+.work-strip-lane-others-divider {
+  flex: none;
+  width: 1px;
+  height: 0.625rem;
+  background: var(--rule);
+}
 .work-strip-lane-bar {
   display: inline-block;
   flex: none;

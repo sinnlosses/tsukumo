@@ -34,6 +34,8 @@ export type CurrentWorkLane = {
   readonly mark: WorkStripMark
   readonly statusLabel: string
   readonly elapsed: string
+  /** 前の依頼から持ち越したレーンの起点の依頼（今の依頼のレーンには無い）。`title` は起点の依頼の文（引けなければ空）。 */
+  readonly origin?: { readonly turnId: number; readonly title: string }
   readonly phases: readonly CurrentWorkLanePhase[]
 }
 
@@ -46,9 +48,10 @@ export function toLanePlanView(
   options: {
     readonly workflowRuns: readonly WorkflowRun[]
     readonly countedUntil: number
+    readonly originTitleOf: (turnId: number) => string
   },
 ): readonly CurrentWorkLane[] {
-  const { workflowRuns, countedUntil } = options
+  const { workflowRuns, countedUntil, originTitleOf } = options
   return views.map((view): CurrentWorkLane => {
     const run = workflowRuns.find((candidate) => candidate.taskId === view.lane.run)
     const elapsed =
@@ -65,6 +68,9 @@ export function toLanePlanView(
       mark: look.mark,
       statusLabel: look.label,
       elapsed: elapsed.kind === "known" ? formatMeasured(elapsed) : "",
+      ...(view.origin === undefined
+        ? {}
+        : { origin: { turnId: view.origin.turnId, title: originTitleOf(view.origin.turnId) } }),
       phases: plannedPhasesOf(view.plan).map((phase) => {
         const state = lanePhaseStateOf(view.status, phase.state)
         return {
