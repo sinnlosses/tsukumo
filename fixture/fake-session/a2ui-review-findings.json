@@ -1,0 +1,122 @@
+{
+  "name": "a2ui-review-findings",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "feature/export のブランチをレビューして（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-review-findings",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "feature/export は、重大な指摘 2 件を直すまでマージを勧めない。",
+              "重大の 2 件は、作業ディレクトリの外への書き込みと API キーの書き出し。"
+            ],
+            "figure": "rv",
+            "children": ["s1"],
+            "closing": {
+              "text": "重大の 2 件から直してね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "rv",
+            "component": "ReviewFindings",
+            "title": "feature/export の指摘",
+            "items": [
+              {
+                "severity": "major",
+                "title": "書き出し先が作業ディレクトリの外へ出られる",
+                "location": "`src/export/write.ts:77`",
+                "detail": "書き出し先のパスを利用者の入力から組み立てていて、`../` を含む名前で作業ディレクトリの外へ書ける。",
+                "reproduction": "名前: ../../etc/x\n書き込み先: /etc/x（権限で失敗。ホーム配下なら書ける）",
+                "state": "open"
+              },
+              {
+                "severity": "major",
+                "title": "API キーの欄を伏せずに書き出す",
+                "location": "src/export/serialize.ts:30",
+                "detail": "書き出したファイルを共有すると、キーがそのまま渡る。",
+                "state": "open"
+              },
+              {
+                "severity": "minor",
+                "title": "テスト 3 件が実際のファイルシステムへ書く",
+                "location": "test/export/write.test.ts",
+                "detail": "規約は一時ディレクトリ。",
+                "state": "open"
+              },
+              {
+                "severity": "minor",
+                "title": "関数名 `doIt` が中身を表していない",
+                "location": "src/export/write.ts",
+                "state": "open"
+              }
+            ],
+            "dismissed": [
+              {
+                "title": "書き出しが同期で遅いという疑い",
+                "reason": "1MB の設定で 12ms で、問題にならない"
+              }
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "前回のレビューの指摘のその後",
+            "children": ["rv2"]
+          },
+          {
+            "id": "rv2",
+            "component": "ReviewFindings",
+            "title": "前回の 2 件",
+            "items": [
+              {
+                "severity": "major",
+                "title": "空の入力で例外が漏れる",
+                "location": "src/export/index.ts:12",
+                "detail": "空の入力を検査してから渡す形に直した。",
+                "state": "fixed"
+              },
+              {
+                "severity": "minor",
+                "title": "失敗の文言に件数が無い",
+                "location": "src/export/notice.ts:5",
+                "state": "open"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-review-findings",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

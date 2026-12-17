@@ -1,0 +1,72 @@
+/* レビューの指摘。頭（件数のバッジと割合の帯）・群・指摘のカード・見送りの 1 行を縦に積む。
+   色・枠・角丸は ui/ の Badge・Surface・Divider・ShareBar が持つので、ここは並びと折り返しだけを決める。 */
+[data-report-region] .review-findings {
+  display: grid;
+  row-gap: var(--stack-block);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+[data-report-region] .review-findings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--inline-control);
+}
+[data-report-region] .review-findings-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--inline-tight);
+}
+[data-report-region] .review-findings-group {
+  display: grid;
+  row-gap: var(--stack-tight);
+}
+[data-report-region] .review-findings-list {
+  display: grid;
+  row-gap: var(--stack-tight);
+}
+[data-report-region] .review-findings-card {
+  min-inline-size: 0;
+}
+[data-report-region] .review-findings-card-row {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+}
+[data-report-region] .review-findings-body {
+  display: grid;
+  flex: 1 1 0;
+  row-gap: var(--stack-tight);
+  min-inline-size: 0;
+  padding: var(--stack-block) var(--inline-group);
+}
+[data-report-region] .review-findings-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--inline-control);
+}
+[data-report-region] .review-findings-title {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+[data-report-region] .review-findings-location {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+[data-report-region] .review-findings-repro {
+  display: grid;
+  row-gap: var(--stack-tight);
+  min-inline-size: 0;
+}
+[data-report-region] .review-findings-repro > * {
+  margin: 0;
+}
+[data-report-region] .review-findings-dismissed {
+  display: flex;
+  align-items: baseline;
+  gap: var(--inline-control);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

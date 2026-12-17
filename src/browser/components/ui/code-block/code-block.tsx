@@ -1,5 +1,5 @@
 // コードの段（行番号・言語名・コピーのボタン付き）を描く部品。中身は Astryx の `CodeBlock`。
-// 折り返さず、長い行は横にスクロールする。
+// 既定は折り返さず、長い行は横にスクロールする（`isWrapped` で折り返す）。
 // diff の塊の中を選んで写すと、Astryx が選べなくした +・- の印を元の行から戻して写す。
 
 import { CodeBlock as AstryxCodeBlock } from "@astryxdesign/core/CodeBlock"
@@ -22,6 +22,10 @@ export type CodeBlockProps = {
   readonly hasCopyButton?: boolean
   /** 頭の帯のコピーのボタンの手前に置く操作。 */
   readonly endContent?: ReactNode
+  /** 長い行を折り返して、横にスクロールさせない。既定は折り返さない。 */
+  readonly isWrapped?: boolean
+  /** 行番号を出すか。既定は出す。 */
+  readonly hasLineNumbers?: boolean
 }
 
 export function CodeBlock(props: CodeBlockProps): ReactElement {
@@ -35,7 +39,8 @@ export function CodeBlock(props: CodeBlockProps): ReactElement {
       isDiff={props.isDiff}
       endContent={props.endContent}
       width="100%"
-      hasLineNumbers
+      isWrapped={props.isWrapped ?? false}
+      hasLineNumbers={props.hasLineNumbers ?? true}
       hasLanguageLabel
       hasCopyButton={props.hasCopyButton ?? true}
       className={styles["code-block"]}

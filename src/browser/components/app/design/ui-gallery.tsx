@@ -20,6 +20,7 @@ import { List, ListItem } from "../../ui/list/list.tsx"
 import { MetadataList, MetadataListItem } from "../../ui/metadata-list/metadata-list.tsx"
 import { Note } from "../../ui/note/note.tsx"
 import { Quote } from "../../ui/quote/quote.tsx"
+import { ShareBar } from "../../ui/share-bar/share-bar.tsx"
 import { SmallIconButton } from "../../ui/small-icon-button/small-icon-button.tsx"
 import { StatusDot } from "../../ui/status-dot/status-dot.tsx"
 import { Step, Stepper } from "../../ui/stepper/stepper.tsx"
@@ -44,7 +45,7 @@ import { OverlayGroups } from "./ui-gallery-overlay.tsx"
 const BADGE_TONES = ["neutral", "ok", "warn", "ng", "accent", "outline-accent"] as const
 const CLICKABLE_CARD_TONES = ["plain", "accent", "danger", "dashed"] as const
 const STATUS_DOT_TONES = ["accent", "ok", "ng", "neutral"] as const
-const DIVIDER_TONES = ["strong", "soft"] as const
+const DIVIDER_TONES = ["strong", "soft", "ng", "warn"] as const
 const SURFACE_TONES = ["surface", "raised", "accent", "ground"] as const
 const SURFACE_RADII = ["sm", "md", "lg", "xl"] as const
 const SURFACE_SHADOWS = ["none", "raised", "overlay"] as const
@@ -119,6 +120,17 @@ export function UiGallery(): ReactElement {
             </Text>
           </span>
         ))}
+      </Group>
+      <Group title="ShareBar（区間の割合）" parts={["share-bar"]}>
+        <ShareBar
+          segments={[
+            { tone: "ng", count: 2 },
+            { tone: "warn", count: 2 },
+            { tone: "neutral", count: 1 },
+          ]}
+          label="2・2・1 の割合"
+          className=""
+        />
       </Group>
       <Group title="Divider（濃さ × 向き）" parts={["divider"]}>
         {DIVIDER_TONES.map((tone) => (

@@ -624,6 +624,32 @@ describe("reportUsageEntryOf", () => {
       expect(entry.pattern).toBe("halt")
     })
 
+    it("主役の欄のレビューの指摘は種類を reviewFindings で持ち、パターンは review", () => {
+      const entry = usageEntryOf(
+        reportEvent({
+          components: z.array(a2uiReportComponentSchema).parse(
+            reportInput({
+              figure: {
+                kind: "reviewFindings",
+                title: "架空のレビュー",
+                items: [
+                  {
+                    severity: "major",
+                    title: "架空の指摘",
+                    location: "架空.ts:1",
+                    state: "open",
+                  },
+                ],
+              },
+            }).components,
+          ),
+        }),
+      )
+
+      expect(entry.figure).toEqual({ figureKind: "reviewFindings" })
+      expect(entry.pattern).toBe("review")
+    })
+
     it("主役の欄のタスクの依存図は種類を taskGraph で持ち、パターンは tasks", () => {
       const entry = usageEntryOf(
         reportEvent({

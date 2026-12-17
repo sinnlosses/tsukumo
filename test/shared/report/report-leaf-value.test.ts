@@ -307,6 +307,33 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
+  it("レビューの指摘は題を持ち、図の通し番号を取る", () => {
+    const review: LeafComponent = {
+      kind: "reviewFindings",
+      title: "架空のレビュー",
+      items: [
+        {
+          severity: "major",
+          title: "架空の指摘",
+          location: "架空.ts:1",
+          detail: "",
+          reproduction: "",
+          state: "open",
+        },
+      ],
+      dismissed: [],
+      fold: "",
+      aside: "",
+    }
+
+    const [blocks] = reportLeafValues([section([review, barPlot()])])
+
+    expect(blocks?.map((value) => value.captionNumber)).toEqual([
+      { kind: "figure", ordinal: 1 },
+      { kind: "figure", ordinal: 2 },
+    ])
+  })
+
   it("タスクの依存図は題を持ち、図の通し番号を取る", () => {
     const taskGraph: LeafComponent = {
       kind: "taskGraph",

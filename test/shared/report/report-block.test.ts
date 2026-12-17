@@ -533,6 +533,67 @@ describe("parseLeafComponents", () => {
     })
   })
 
+  describe("reviewFindings の塊", () => {
+    const item = {
+      severity: "major",
+      title: "架空の指摘",
+      location: "架空.ts:12",
+      state: "open",
+    }
+    const reviewWith = (items: readonly unknown[], extra: object = {}) => ({
+      kind: "reviewFindings",
+      title: "架空のレビュー",
+      items,
+      ...extra,
+    })
+    const blocksOf = (block: unknown) => parseLeafComponents([block])
+
+    it("詳細・再現・見送りを省いた形を受け、空で補う", () => {
+      expect(blocksOf(reviewWith([item]))).toEqual([
+        {
+          kind: "reviewFindings",
+          title: "架空のレビュー",
+          items: [{ ...item, detail: "", reproduction: "" }],
+          dismissed: [],
+          fold: "",
+          aside: "",
+        },
+      ])
+    })
+
+    it("12 件と複数行の再現と見送りを受ける", () => {
+      const dismissed = [{ title: "架空の疑い", reason: "架空の理由" }]
+      const reproduction = "$ 架空のコマンド\n架空の出力"
+
+      expect(
+        blocksOf(
+          reviewWith(
+            Array.from({ length: 12 }, () => ({ ...item, reproduction, state: "fixed" })),
+            { dismissed },
+          ),
+        ),
+      ).toMatchObject([{ dismissed }])
+    })
+
+    it("場所の囲みのバッククォートを外す", () => {
+      expect(blocksOf(reviewWith([{ ...item, location: "`架空.ts:12`" }]))).toMatchObject([
+        { items: [{ location: "架空.ts:12" }] },
+      ])
+    })
+
+    it.each([
+      ["0 件", reviewWith([])],
+      ["13 件", reviewWith(Array.from({ length: 13 }, () => item))],
+      ["重さが 2 値の外", reviewWith([{ ...item, severity: "critical" }])],
+      ["扱いが 2 値の外", reviewWith([{ ...item, state: "dismissed" }])],
+      ["空白だけの題", reviewWith([{ ...item, title: "  " }])],
+      ["改行入りの場所", reviewWith([{ ...item, location: "架空.ts\n12" }])],
+      ["見送りの理由の欠け", reviewWith([item], { dismissed: [{ title: "架空の疑い" }] })],
+    ])("%s は落とす", (_, block) => {
+      expect(blocksOf(block)).toEqual([])
+    })
+  })
+
   it("外した種類の figure の旧い記録は unrecorded に畳む", () => {
     expect(parseReportFigure({ kind: "dimension", title: "", parts: [] })).toEqual({
       kind: "none",

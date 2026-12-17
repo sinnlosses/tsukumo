@@ -37,6 +37,7 @@ import {
   markdownBlockSchema,
   noteBlockSchema,
   quoteBlockSchema,
+  reviewFindingsBlockSchema,
   textBlockSchema,
 } from "./report-block-prose.ts"
 import { timelineBlockSchema } from "./timeline-block.ts"
@@ -113,6 +114,7 @@ export const LEAF_COMPONENTS = {
   Decisions: leafComponent("Decisions", decisionsBlockSchema, NUMBERED_FIGURE),
   CauseChain: leafComponent("CauseChain", causeChainBlockSchema, NUMBERED_FIGURE),
   HaltPoint: leafComponent("HaltPoint", haltPointBlockSchema, PROSE),
+  ReviewFindings: leafComponent("ReviewFindings", reviewFindingsBlockSchema, NUMBERED_FIGURE),
   TaskGraph: refinedLeafComponent("TaskGraph", taskGraphBlockSchema, DIAGRAM, (schema) =>
     schema.superRefine(addTaskGraphIssues),
   ),

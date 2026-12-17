@@ -25,6 +25,7 @@ const PLACED_FIGURE_CASES = {
   claims: "research",
   haltPoint: "halt",
   taskGraph: "tasks",
+  reviewFindings: "review",
 } as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>
 
 const OPTION_COMPARE_CASES = [

@@ -31,6 +31,7 @@ import {
   causeChainBlockSchema,
   claimsBlockSchema,
   haltPointBlockSchema,
+  reviewFindingsBlockSchema,
 } from "./report-block-prose.ts"
 import { reportCheckSchema } from "./report-check.ts"
 import {
@@ -115,6 +116,7 @@ export const NON_DIAGRAM_PLACED_KINDS = [
   claimsBlockSchema.shape.kind.value,
   haltPointBlockSchema.shape.kind.value,
   taskGraphBlockSchema.shape.kind.value,
+  reviewFindingsBlockSchema.shape.kind.value,
 ] as const
 
 /** 主役の欄（`Report.figure`）に置ける内容部品の `kind`。旧い引数の図の部品のあとに、部品名で指す主役の部品が続く。 */
@@ -276,7 +278,7 @@ const OWN_COMPONENT_SCHEMAS = {
  */
 const WRITTEN_BASIC_PART_SCHEMAS = { Tabs: BASIC_PART_SCHEMAS.Tabs } as const
 
-/** 部品名と書き手が書く形。根・節・格子・内容部品 29 種・つまみ 2 種・`Tabs` の 35。 */
+/** 部品名と書き手が書く形。根・節・格子・内容部品 30 種・つまみ 2 種・`Tabs` の 36。 */
 export const REPORT_COMPONENT_SCHEMAS = {
   ...OWN_COMPONENT_SCHEMAS,
   ...WRITTEN_BASIC_PART_SCHEMAS,
@@ -284,7 +286,7 @@ export const REPORT_COMPONENT_SCHEMAS = {
 
 /**
  * 静的な一覧（式を初期値で評価した後）の部品 1 つの受理の形。
- * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 38 部品のどれか）。
+ * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 39 部品のどれか）。
  * 受け口で静的にする前の、書き手が書いた形は {@link REPORT_COMPONENT_SCHEMAS}。
  */
 export const a2uiReportComponentSchema = z.discriminatedUnion("component", [

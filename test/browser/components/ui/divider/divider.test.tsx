@@ -29,6 +29,8 @@ describe("Divider", () => {
   it.each([
     ["strong", "strong"],
     ["soft", "subtle"],
+    ["ng", "strong"],
+    ["warn", "strong"],
   ] as const)("tone: %s は Astryx の variant: %s へ写る", (tone, variant) => {
     expect(renderedDivider({ ...BASE_PROPS, tone }).dataset["variant"]).toBe(variant)
   })

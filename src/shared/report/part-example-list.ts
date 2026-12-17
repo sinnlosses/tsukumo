@@ -223,6 +223,27 @@ const LEAF_BLOCK_EXAMPLES = {
       { name: "索引", state: "todo" },
     ],
   },
+  reviewFindings: {
+    kind: "reviewFindings",
+    title: "架空の取り込みのレビュー",
+    items: [
+      {
+        severity: "major",
+        title: "上限を超えた入力で最後の行が落ちる",
+        location: "intake/write.ts:77",
+        detail: "61 件目以降が黙って捨てられ、利用者に知らせが出ない",
+        reproduction: "$ intake --limit 60 sample-120.json\n保存 60 件・捨てた 60 件（知らせなし）",
+        state: "open",
+      },
+      {
+        severity: "minor",
+        title: "失敗の文言に件数が無い",
+        location: "intake/notice.ts:12",
+        state: "fixed",
+      },
+    ],
+    dismissed: [{ title: "文字コードの崩れ", reason: "落ちた行も UTF-8 で読めた" }],
+  },
   taskGraph: {
     kind: "taskGraph",
     title: "登録した架空の 4 件の依存",

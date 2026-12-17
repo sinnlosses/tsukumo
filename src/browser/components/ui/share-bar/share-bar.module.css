@@ -1,0 +1,20 @@
+.share-bar {
+  display: flex;
+  gap: var(--inline-tight);
+  inline-size: min(100%, 16rem);
+  block-size: 0.25rem;
+}
+.share-bar > span {
+  flex: var(--share-count) 1 0;
+  min-inline-size: 0;
+  border-radius: var(--radius-sm);
+}
+.share-bar-segment-ng {
+  background-color: var(--state-ng);
+}
+.share-bar-segment-warn {
+  background-color: var(--state-warn);
+}
+.share-bar-segment-neutral {
+  background-color: var(--rule);
+}

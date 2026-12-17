@@ -263,6 +263,17 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-review-findings",
+    scene: "a2ui-review-findings",
+    label:
+      "レビューの指摘（重大 2・軽微 2・見送り 1）を主役の欄に、直した指摘を含む 2 件をセクションに置いたレビューの報告",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-task-graph",
     scene: "a2ui-task-graph",
     label: "依存のある 5 件のタスクの依存図を主役の欄に置き、題と状態を保存先から引いた登録の報告",

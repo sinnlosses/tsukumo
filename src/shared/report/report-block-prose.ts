@@ -244,6 +244,69 @@ export const causeChainBlockSchema = z
     "症状から根本の原因までの連鎖をステップごとの根拠と確度で並べる。試行した手の順と成否は Trace、名前のつながりは Graph、連鎖に入らない未確認の点は Claims",
   )
 
+const MAX_REVIEW_FINDINGS = 12
+
+// 書き手が付けた囲みのバッククォートは入力の境界で外す（描く側がコードの字で描くので、残すと二重になる）。
+const reviewLocationSchema = z
+  .string()
+  .transform((text) =>
+    text
+      .trim()
+      .replace(/^`+|`+$/g, "")
+      .trim(),
+  )
+  .refine((text) => text.length > 0 && !/[\r\n]/.test(text), {
+    message: "location は改行を含まない素の1行（path:line か path）にする",
+  })
+
+export const reviewFindingsBlockSchema = z
+  .object({
+    kind: z.literal("reviewFindings"),
+    title: inlineText,
+    items: partCardNote(
+      z
+        .array(
+          z.object({
+            severity: z.enum(["major", "minor"]),
+            title: nonEmpty(z.string().trim()),
+            location: partCardNote(
+              reviewLocationSchema,
+              "path:line か path の素の1行。バッククォートで囲まない。欠けた要件の指摘は要件の出どころ",
+            ),
+            detail: partCardNote(omittable(inlineText, ""), "なぜ問題か・影響。無ければ省く"),
+            reproduction: partCardNote(
+              omittable(z.string(), ""),
+              "再現の入力と観察した結果の複数行。checks に入れずここに書く。無ければ省く",
+            ),
+            state: z.enum(["open", "fixed"]),
+          }),
+        )
+        .min(1)
+        .max(
+          MAX_REVIEW_FINDINGS,
+          `items は ${String(MAX_REVIEW_FINDINGS)} 件まで（軽微をまとめるか、セクションの Table に回す）`,
+        ),
+      "major は直すまでマージを勧めない・minor はマージを止めない。state は open 未対応・fixed 直した。重さごとの件数は描く側が数えるので keyFigures に書かない。マージの可否は結論の1文に書く",
+    ),
+    dismissed: partCardNote(
+      omittable(
+        z.array(
+          z.object({
+            title: nonEmpty(z.string().trim()),
+            reason: nonEmpty(z.string().trim()),
+          }),
+        ),
+        [],
+      ),
+      "直さないと決めたもの（調べて問題でないと判断した疑い・採らないと決めた指摘）と理由。採否は fixed と dismissed で書き、Decisions を使わない。無ければ省く",
+    ),
+    fold,
+    aside,
+  })
+  .describe(
+    "コードレビューの指摘を重さ・場所・内容・再現・扱いで並べる。件数は描く側が数える。論点ごとの決定は Decisions、確度つきの所見は Claims",
+  )
+
 const HALT_POINT_STEP_COUNT_MESSAGE = "steps は 2〜8 段階にする（1 段階なら省く）"
 
 export const haltPointBlockSchema = z

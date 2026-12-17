@@ -48,7 +48,7 @@
   次の呼び出しで同じ理由が出なかった割合と直した呼び出しの字数の中央値を出し、`nextCall` の無い行は分母から外す
 - 版23: 受け付けの行に、`body` の型つきフェンスのうち読めずに素のコードブロックへ落としたものの数 `brokenFenceCount` を持たせる。
   差し戻しにはしない。`body` の無い回は 0（いまの `report` は `body` を受けないので、旧い記録の行だけが 0 でない値を持ちうる）
-- 版29: 受け付けの行に、報告のパターン `pattern`（`REPORT_PATTERNS` の12値）を持たせる。`src/server/report/core/usage/report-pattern.ts` の
+- 版29: 受け付けの行に、報告のパターン `pattern`（`REPORT_PATTERNS` の13値）を持たせる。`src/server/report/core/usage/report-pattern.ts` の
   `reportPatternOf` が、主役の欄の種類・図を置かない理由・`task` の終わり方だけから導き、本文は読まない。描画と差し戻しはこの値で
   分岐しない（ADR 0112 論点 4）。集計は「報告のパターン × レポート数」と「報告のパターン × 報告の種類」の2つの表を出し、分母は
   `pattern` を記録した行（版28以前の行は外す）。`task` の無いレポートは種類を `none` として数える。
@@ -59,7 +59,8 @@
   計測値の分布（`Samples`）を足して `figureKind` の値に `samples` が加わり、導出は `measurement` にする。版は同じ。
   原因の連鎖（`CauseChain`）を足して `figureKind` の値に `causeChain` が加わり、導出は `diagnosis` にする。版は同じ。
   停止の状況（`HaltPoint`）を足して `figureKind` の値に `haltPoint` が加わり、導出は終わり方によらず `halt` にする。版は同じ。
-  タスクの依存図（`TaskGraph`）を足して `figureKind` の値に `taskGraph` が加わり、導出は `tasks` にする。版は同じ
+  タスクの依存図（`TaskGraph`）を足して `figureKind` の値に `taskGraph` が加わり、導出は `tasks` にする。版は同じ。
+  レビューの指摘（`ReviewFindings`）を足して `figureKind` の値に `reviewFindings` が加わり、導出は `review` にする（ADR 0136）。版は同じ
 - 版33: 部品の欄に `claimsQuestion`・`claimsSource` を足し、出典の有無に `Claims` の `source` と本文を含める（節に加えて主役の欄の部品も見る）。
   主役の欄の種類 `figureKind` の値に `claims` が加わり、導出は `research` にする
 - 版34: 部品の欄に `samplesOrderAxis`（`Samples` の `axis` が `order`）・`samplesSecondTarget`（`Samples` の `target` が2本）を足す
@@ -151,6 +152,11 @@
   欄と必須の材料は `section-and-block.md` の `HaltPoint` の項、描く側が決めることは `block-field.md` の `haltPoint` の項。
   `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
   見え方は疑似セッションの場面 `a2ui-halt-point`（終わり方が `stopped` で、4 段階のうち 3 段階目で停止した帯つきの停止の状況を主役の欄・お願いの選択肢を最下部）で撮る
+- `ReviewFindings`: コードレビューの指摘を、重さ・題・場所・内容・再現・扱いの 1 件 1 枚のカードで重さの順の群に並べ、頭に重さごとの件数と割合、末尾に見送りを添える。
+  レビューの結果が `Graph` で代用され、場所・重さ・再現が図の下に散ったため部品に上げた（梯子の 4。ADR 0136）。
+  欄と入力の検査は `section-and-block.md` の `ReviewFindings` の項、描く側が決めることは `block-field.md` の `reviewFindings` の項。
+  `Section.children` と `Report.figure` の両方に置ける。図でない部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）には数えない。
+  見え方は疑似セッションの場面 `a2ui-review-findings`（重大 2・軽微 2・見送り 1 を主役の欄・直した指摘を含む 2 件をセクション）で撮る
 - `TaskGraph`: 登録したタスクの ID と依存の対を受け、依存の深さの列にカードを並べ、題・難しさ・ループ可・状態の印はタスクの保存先から描く。`Graph` と `Table` では題と状態を書き手が写し、
   保存先の状態とずれるため部品に上げた（梯子の 4。ADR 0112 論点 6・10）。欄と入力の検査は `section-and-block.md` の `TaskGraph` の項、描き方は `block-field.md` の `taskGraph` の項。
   `Section.children` と `Report.figure` の両方に置ける。図の部品なので、読みやすさの指標の図の部品（内容部品の表 `LEAF_COMPONENTS` の `diagram`）に数える。
@@ -297,7 +303,7 @@ HTML の字として埋める部品（`htmlInline`）と、結論を 1 行の平
 `research`・`status` の第一候補には計測値の分布（`samples`）も入れ、計測の報告で計測値の分布を主役に置いても外れと数えない。
 同じ 2 つの第一候補の先頭には問いごとの所見（全部の項目が問いを持つ `claims`）を置き、調べものの報告で所見の一覧を主役に置いても外れと数えない。
 `diagnosis` の第一候補には原因の連鎖（`causeChain`）も入れ、不具合の診断で原因の連鎖を主役に置いても外れと数えない。
-停止の状況（`haltPoint`）は対応する種類を持たないので第一候補には足さず、主役に置いたレポートは種類によらず外れと数えない。
+停止の状況（`haltPoint`）とレビューの指摘（`reviewFindings`）は対応する種類を持たないので第一候補には足さず、主役に置いたレポートは種類によらず外れと数えない。
 `work`・`status`・`decision` の第一候補の末尾にはタスクの依存図（`taskGraph`）も入れ、タスクを登録した報告でタスクの依存図を主役に置いても外れと数えない。
 対にならない題材（調べもの・時間の順・短い答え）は、無理に対へ寄せない。
 

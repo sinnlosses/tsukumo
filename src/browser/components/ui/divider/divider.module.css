@@ -4,3 +4,19 @@
 .divider-orientation-vertical {
   align-self: stretch;
 }
+/* 重さの線。Astryx の線は子の div なので、その色と太さを替える。 */
+/* 縦線の高さは Astryx が 100% に決めるので、flex の行で伸びるよう auto に戻す（呼び出し側が高さを決める形とは競わない）。 */
+:where(.divider-tone-ng, .divider-tone-warn) {
+  block-size: auto;
+}
+.divider-tone-ng > div,
+.divider-tone-warn > div {
+  inline-size: 0.1875rem;
+  border-radius: var(--radius-sm);
+}
+.divider-tone-ng > div {
+  background-color: var(--state-ng);
+}
+.divider-tone-warn > div {
+  background-color: var(--state-warn);
+}

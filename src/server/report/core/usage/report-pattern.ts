@@ -12,6 +12,7 @@ export const REPORT_PATTERNS = [
   "research",
   "measurement",
   "tasks",
+  "review",
   "change",
   "structure",
   "timeline",
@@ -55,4 +56,5 @@ const PATTERN_OF_FIGURE_KIND = {
   claims: "research",
   haltPoint: "halt",
   taskGraph: "tasks",
+  reviewFindings: "review",
 } as const satisfies Record<Exclude<PlacedFigureKind, "optionCompare">, ReportPattern>

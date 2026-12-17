@@ -494,6 +494,30 @@ describe("a2ui の report の受理と差し戻し", () => {
     })
   })
 
+  it("主役の欄にレビューの指摘を置いた一覧は通り、重さが 2 値の外なら入力の検査で差し戻す", async () => {
+    const withReview = (severity: string) => [
+      { ...omit(ROOT, ["figureNone"]), figure: "rv" },
+      ...VALID.slice(1),
+      {
+        id: "rv",
+        component: "ReviewFindings",
+        title: "架空のレビュー",
+        items: [{ severity, title: "架空の指摘", location: "`架空.ts:1`", state: "open" }],
+      },
+    ]
+
+    const accepted = await session().call(withReview("major"))
+    const rejected = await session().call(withReview("critical"))
+
+    expect(accepted.reply.isError).toBe(false)
+    expect(reportOutline(staticOf(accepted.drawn?.components ?? [])).figure).toMatchObject([
+      { component: "ReviewFindings", title: "架空のレビュー" },
+    ])
+    expect(rejected.reply.isError).toBe(true)
+    expect(rejected.reply.text).toContain("Input validation error")
+    expect(rejected.drawn).toBeUndefined()
+  })
+
   it("同じターンの 2 回目の構造の違反は差し戻さず、判定へ進む", async () => {
     const live = session()
 

@@ -12,6 +12,7 @@ const LEAD_PART_ROOT_CLASSES = {
   claims: "report-claims",
   haltPoint: "halt-point",
   taskGraph: "task-graph",
+  reviewFindings: "review-findings",
 } as const satisfies Record<(typeof NON_DIAGRAM_PLACED_KINDS)[number], string>
 
 export const FIGURE_SELECTOR = [
