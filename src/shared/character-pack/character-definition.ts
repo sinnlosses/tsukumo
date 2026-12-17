@@ -8,6 +8,7 @@
 
 import { fromKeys, isPlainObject } from "remeda"
 
+import { countGraphemes } from "../utils/grapheme.ts"
 import { nonBlankString } from "../utils/non-blank-string.ts"
 import { optionalString } from "../utils/optional-string.ts"
 import { parseJson } from "../utils/parse-json.ts"
@@ -178,9 +179,18 @@ export function definitionWithoutChatAccent(fields: DefinitionFields): Definitio
 
 /**
  * 表示名として受け付ける長さの上限。作るときと `characterPack.setProfile` で変えるときの両方の境界がこれを見る。
+ * 数え方は書記素（見た目の1字。絵文字の ZWJ 列は1字）で、UTF-16 の単位ではない。
  * 文字種は縛らない（表示名は日本語も使える。長さだけがネットワーク越しに届く値としての素朴な歯止め）。
  */
 export const MAX_CHARACTER_NAME_LENGTH = 100
+
+/** 表示名が上限（書記素で {@link MAX_CHARACTER_NAME_LENGTH}）に収まるか。 */
+export function isWithinCharacterNameLength(name: string): boolean {
+  // 書記素は UTF-16 の単位より必ず少ないので、長さが上限以下なら数えずに通せる。
+  return (
+    name.length <= MAX_CHARACTER_NAME_LENGTH || countGraphemes(name) <= MAX_CHARACTER_NAME_LENGTH
+  )
+}
 
 /** 自己紹介文として受け付ける長さの上限。「1行」の性質は覚えたこと1行の上限（`MAX_REMEMBERED_LINE_LENGTH`）と同じ値に揃える。 */
 export const MAX_CHARACTER_TAGLINE_LENGTH = 120

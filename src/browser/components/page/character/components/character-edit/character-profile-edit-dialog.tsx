@@ -7,9 +7,11 @@
 import { useState, type ReactElement } from "react"
 
 import {
+  isWithinCharacterNameLength,
   MAX_CHARACTER_NAME_LENGTH,
   MAX_CHARACTER_TAGLINE_LENGTH,
 } from "../../../../../../shared/character-pack/character-definition.ts"
+import { countGraphemes } from "../../../../../../shared/utils/grapheme.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Dialog } from "../../../../ui/dialog/dialog.tsx"
 import { Field } from "../../../../ui/field/field.tsx"
@@ -36,6 +38,8 @@ type CharacterProfileEditDialogProps = {
 export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProps): ReactElement {
   const [name, setName] = useState(props.name)
   const [tagline, setTagline] = useState(props.tagline)
+
+  const withinLimit = isWithinCharacterNameLength(name)
 
   function submit(): void {
     props.onSubmit(name, tagline)
@@ -70,16 +74,27 @@ export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProp
           id="character-profile-edit-name"
           label="名前"
           hint={
-            <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
-              {NAME_HINT}
-            </Text>
+            withinLimit ? (
+              <Text element="span" size="label" tone="ink-quiet" weight="inherit" className="">
+                {NAME_HINT}
+              </Text>
+            ) : (
+              <Text
+                element="p"
+                size="label"
+                tone="ink-quiet"
+                weight="inherit"
+                className={styles["character-screen-note"]}
+              >
+                {`${MAX_CHARACTER_NAME_LENGTH}字まで（いま ${countGraphemes(name)} 字）`}
+              </Text>
+            )
           }
         >
           <TextField
             element="input"
             id="character-profile-edit-name"
             className={styles["character-create-input"]}
-            maxLength={MAX_CHARACTER_NAME_LENGTH}
             value={name}
             onChange={setName}
           />
@@ -119,7 +134,7 @@ export function CharacterProfileEditDialog(props: CharacterProfileEditDialogProp
             variant="primary"
             size="secondary"
             pressed="none"
-            disabled={false}
+            disabled={!withinLimit}
             disclosure={{ kind: "none" }}
             className={styles["character-create-submit"]}
             onClick={submit}

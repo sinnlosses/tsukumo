@@ -5,7 +5,7 @@ import { z } from "zod"
 
 import {
   isAccentColor,
-  MAX_CHARACTER_NAME_LENGTH,
+  isWithinCharacterNameLength,
   MAX_CHARACTER_TAGLINE_LENGTH,
 } from "./character-definition.ts"
 import { parseCharacterPackName } from "./character.ts"
@@ -20,7 +20,7 @@ export const generatedCharacterSchema = z.object({
   id: z.string().refine((value) => value === "" || parseCharacterPackName(value) !== undefined),
   name: z
     .string()
-    .max(MAX_CHARACTER_NAME_LENGTH)
+    .refine(isWithinCharacterNameLength)
     .refine((value) => value.trim() !== ""),
   tagline: z.string().max(MAX_CHARACTER_TAGLINE_LENGTH),
   accent: z.string().refine(isAccentColor),

@@ -11,6 +11,11 @@ import {
   setUpCharacterEditScreen,
 } from "./character-edit-screen.tsx"
 
+// 家族の絵文字（ZWJ 列。UTF-16 で 11 単位・書記素で 1 字）。
+const FAMILY = [0x1f468, 0x1f469, 0x1f467, 0x1f466]
+  .map((codePoint) => String.fromCodePoint(codePoint))
+  .join(String.fromCodePoint(0x200d))
+
 describe("CharacterEdit の名前と人格", () => {
   setUpCharacterEditScreen()
 
@@ -54,6 +59,37 @@ describe("CharacterEdit の名前と人格", () => {
         },
       ])
       expect(profileEditDialog()).toBeNull()
+    })
+
+    it("a を 96 字打ったあとの家族の絵文字は割れず、そのまま characterPack.setProfile へ渡る", () => {
+      const calls: unknown[] = []
+      renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command))
+      const name = `${"a".repeat(96)}${FAMILY.repeat(4)}`
+
+      fireEvent.click(screen.getByRole("button", { name: "名前と自己紹介文を設定する" }))
+      fireEvent.change(screen.getByLabelText("名前"), { target: { value: name } })
+      fireEvent.click(screen.getByRole("button", { name: "保存する" }))
+
+      expect(calls).toEqual([
+        expect.objectContaining({ procedure: "characterPack.setProfile", name }),
+      ])
+    })
+
+    it("100 書記素を超えた名前は、いまの字数を出して「保存する」を塞ぎ、何も送らない", () => {
+      const calls: unknown[] = []
+      renderCharacterEdit(FIXTURE_CHARACTER, (command) => calls.push(command))
+
+      fireEvent.click(screen.getByRole("button", { name: "名前と自己紹介文を設定する" }))
+      fireEvent.change(screen.getByLabelText("名前"), {
+        target: { value: `${"a".repeat(96)}${FAMILY.repeat(5)}` },
+      })
+      const save = screen.getByRole("button", { name: "保存する" })
+      fireEvent.click(save)
+
+      expect(screen.getByText("100字まで（いま 101 字）")).toBeDefined()
+      expect(save.getAttribute("aria-disabled")).toBe("true")
+      expect(calls).toEqual([])
+      expect(profileEditDialog()).not.toBeNull()
     })
 
     it("「やめる」で閉じ、何も送らない", () => {

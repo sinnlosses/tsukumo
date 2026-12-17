@@ -11,7 +11,7 @@ import {
   type AccentTarget,
   isAccentColor,
   isAccentTarget,
-  MAX_CHARACTER_NAME_LENGTH,
+  isWithinCharacterNameLength,
   MAX_CHARACTER_TAGLINE_LENGTH,
   MAX_EXPRESSION_LABEL_LENGTH,
 } from "../character-pack/character-definition.ts"
@@ -101,7 +101,7 @@ const editedCharacterPackNameSchema = newCharacterPackNameSchema
  * 表示名（`character.json` の `name`）。
  * 空文字も通し（空なら読む側が id へ落とす）、長さの素朴な上限だけを見る。文字種は縛らない（日本語も使える）。
  */
-const characterNameSchema = z.string().max(MAX_CHARACTER_NAME_LENGTH)
+const characterNameSchema = z.string().refine(isWithinCharacterNameLength)
 
 /** 自己紹介文（`character.json` の `tagline`）。空文字も通す（空なら消したのと同じに畳む）。 */
 const characterTaglineSchema = z.string().max(MAX_CHARACTER_TAGLINE_LENGTH)

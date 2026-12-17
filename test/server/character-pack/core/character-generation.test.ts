@@ -51,6 +51,16 @@ describe("generateCharacter（出力の検査）", () => {
     }
   })
 
+  it("name は書記素で数え、家族の絵文字 100 個を通し 101 個を拒む", async () => {
+    const family = ["👨", "👩", "👧", "👦"].join(String.fromCodePoint(0x200d))
+
+    expect(await generatedFrom({ ...GENERATED, name: family.repeat(100) })).toEqual({
+      ...GENERATED,
+      name: family.repeat(100),
+    })
+    expect(await generatedFrom({ ...GENERATED, name: family.repeat(101) })).toBeUndefined()
+  })
+
   it("object でない値は undefined", async () => {
     for (const value of [undefined, "文字列", [GENERATED]]) {
       expect(await generatedFrom(value)).toBeUndefined()

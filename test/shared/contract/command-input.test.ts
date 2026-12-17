@@ -147,6 +147,25 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
     })
   })
 
+  it("名前の上限は書記素で数える（家族の絵文字 100 個は通り、101 個は落とす）", () => {
+    const joiner = String.fromCodePoint(0x200d)
+    const family = [0x1f468, 0x1f469, 0x1f467, 0x1f466]
+      .map((codePoint) => String.fromCodePoint(codePoint))
+      .join(joiner)
+    for (const [procedure, build] of [
+      ["characterPack.create", (name: string) => createCharacter({ name })],
+      [
+        "characterPack.setProfile",
+        (name: string) => ({ pack: "fictional", name, tagline: "ひとこと" }),
+      ],
+    ] as const) {
+      expect(parseInput(procedure, build(family.repeat(MAX_CHARACTER_NAME_LENGTH)))).toBeDefined()
+      expect(
+        parseInput(procedure, build(family.repeat(MAX_CHARACTER_NAME_LENGTH + 1))),
+      ).toBeUndefined()
+    }
+  })
+
   it("session.answer は選んだ答えと任せた答えの混在を受け付ける", () => {
     const answer = {
       kind: "answers",
