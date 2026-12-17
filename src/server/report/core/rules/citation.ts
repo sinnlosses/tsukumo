@@ -24,7 +24,7 @@ export type CitationViolation =
       readonly count: number
       readonly ids: readonly string[]
     }
-  /** `sources` に同じ URL（末尾の `/` と `#` 以降を除いて比べる）が2回以上ある。`ids` は2回目以降の出典の id。 */
+  /** `sources` に同じ URL（末尾の `/` を除き、`#` 以降は残して比べる）が2回以上ある。`ids` は2回目以降の出典の id。 */
   | {
       readonly kind: "duplicate-source-url"
       readonly count: number
@@ -97,7 +97,11 @@ export function citationViolationMessage(violation: CitationViolation): string {
 }
 
 function comparableUrl(url: string): string {
-  return url.replace(/#.*$/, "").replace(/\/+$/, "")
+  const hashAt = url.indexOf("#")
+  if (hashAt < 0) return url.replace(/\/+$/, "")
+  const fragment = url.slice(hashAt + 1)
+  const page = url.slice(0, hashAt).replace(/\/+$/, "")
+  return fragment === "" ? page : `${page}#${fragment}`
 }
 
 /**
