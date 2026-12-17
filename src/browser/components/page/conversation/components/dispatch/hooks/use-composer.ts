@@ -35,6 +35,7 @@ import { useDebouncedCallback } from "../../../../../../hooks/use-debounced-call
 import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
 import { useRestartRefused, useSession, useTurnRunning } from "../../../../../../stores/session.ts"
+import { markBidiControls } from "../../../../../../utils/bidi-control.ts"
 import { isComposingKey } from "../../../../../../utils/composing-key.ts"
 import { clearSessionDraft, saveSessionDraft } from "../../../domain/composer-draft-storage.ts"
 import { sendableText } from "../../../domain/sendable-text.ts"
@@ -131,8 +132,9 @@ export function useComposer(): ComposerModel {
   const dispatch = useSession((session) => session.dispatch)
   const dispatchAwaited = useSession((session) => session.dispatchAwaited)
   const characterName = useSession((session) => session.state.character?.name)
-  const askerSubject = characterName === undefined ? "" : `${characterName} が`
-  const requestSubject = characterName === undefined ? "" : `${characterName} への`
+  const markedName = characterName === undefined ? undefined : markBidiControls(characterName)
+  const askerSubject = markedName === undefined ? "" : `${markedName} が`
+  const requestSubject = markedName === undefined ? "" : `${markedName} への`
   const pendingActive = useSession((session) => session.state.pending.length > 0)
   const turnInProgress = useTurnRunning()
   const finishedTurnCount = useSession((session) => session.state.finishedTurnCount)

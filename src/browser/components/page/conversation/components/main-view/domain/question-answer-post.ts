@@ -3,6 +3,7 @@
 
 import type { QuestionAnswer } from "../../../../../../../shared/session-driver/question.ts"
 import type { MainViewQuestion } from "../../../../../../../shared/session/main-view-shape.ts"
+import { markBidiControls } from "../../../../../../utils/bidi-control.ts"
 
 const ANSWER_STAMP = "答え"
 const ENTRUSTED_STAMP = "任せた"
@@ -20,7 +21,7 @@ export function answerPostOf(entry: MainViewQuestion): AnswerPost {
   const single = entry.questions.length === 1
   const lines = entry.questions.map((question, index) => {
     const answer = answerText(entry.answers[index] ?? NO_ANSWER)
-    return single ? answer : `${question.header}: ${answer}`
+    return single ? answer : `${markBidiControls(question.header)}: ${answer}`
   })
   return {
     stamp: entry.answers.some((answer) => answer.kind === "entrusted")
@@ -32,9 +33,13 @@ export function answerPostOf(entry: MainViewQuestion): AnswerPost {
 
 /** 訂正の補足の下書き。問ごとに1行。 */
 export function redoDraftOf(entry: MainViewQuestion): string {
-  return entry.questions.map((question) => `${REDO_PREFIX}${question.header}: `).join("\n")
+  return entry.questions
+    .map((question) => `${REDO_PREFIX}${markBidiControls(question.header)}: `)
+    .join("\n")
 }
 
 function answerText(answer: QuestionAnswer): string {
-  return answer.kind === "entrusted" ? ENTRUSTED_STAMP : answer.labels.join(LABEL_SEPARATOR)
+  return answer.kind === "entrusted"
+    ? ENTRUSTED_STAMP
+    : answer.labels.map(markBidiControls).join(LABEL_SEPARATOR)
 }

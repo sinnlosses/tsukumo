@@ -28,6 +28,7 @@ import {
 } from "../../../../../../shared/session-driver/prompt-image.ts"
 import { withOccurrenceKeys } from "../../../../../domain/occurrence-key.ts"
 import { sessionTokenUrl } from "../../../../../domain/session-token-url.ts"
+import { markBidiControls } from "../../../../../utils/bidi-control.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { ImageZoom, type ImageZoomFallback } from "../../../../ui/image-zoom/image-zoom.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
@@ -260,7 +261,7 @@ function PendingDocumentItems(props: PendingDocumentItemsProps): ReactElement {
               size="secondary"
               pressed="none"
               disabled={false}
-              ariaLabel={`${document.name} を外す`}
+              ariaLabel={`${markBidiControls(document.name)} を外す`}
               disclosure={{ kind: "none" }}
               className={styles["prompt-image-remove"]}
               onClick={() => {
@@ -281,8 +282,9 @@ function documentKeyText(document: { readonly format: string; readonly name: str
 }
 
 function PromptDocumentCard(props: { readonly document: RecordedPromptDocument }): ReactElement {
+  const name = markBidiControls(props.document.name)
   return (
-    <div className={styles["prompt-document-card"]} title={props.document.name}>
+    <div className={styles["prompt-document-card"]} title={name}>
       <FileText
         size={20}
         strokeWidth={1.8}
@@ -297,7 +299,7 @@ function PromptDocumentCard(props: { readonly document: RecordedPromptDocument }
           weight="normal"
           className={styles["prompt-document-name"]}
         >
-          {props.document.name}
+          {name}
         </Text>
         <Text element="span" size="secondary" tone="ink-quiet" weight="normal" className="">
           {promptDocumentCaption(props.document)}

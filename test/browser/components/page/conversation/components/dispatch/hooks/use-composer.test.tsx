@@ -50,6 +50,20 @@ describe("useComposer のプレースホルダ", () => {
     const unnamed = renderUseComposer()
     expect(unnamed.result.current.input.placeholder.startsWith("依頼を書く")).toBe(true)
   })
+
+  it("名前の方向の制御文字は印に替え、「への依頼を書く」を論理の順のまま残す", () => {
+    const named = renderUseComposer({
+      character: characterInfo({
+        pack: characterPackName("fictional-pack"),
+        name: "Bot‮abc",
+        expressions: [],
+        editable: false,
+      }),
+    })
+    expect(named.result.current.input.placeholder.startsWith("Bot⟦U+202E⟧abc への依頼を書く")).toBe(
+      true,
+    )
+  })
 })
 
 describe("useComposer の `/` 補完", () => {

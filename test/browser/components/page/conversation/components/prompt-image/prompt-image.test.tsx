@@ -109,6 +109,16 @@ describe("PromptAttachmentChips", () => {
     expect(card?.getAttribute("title")).toBe("架空のメモ.md")
   })
 
+  it("ファイル名の方向の制御文字は印に替え、拡張子を論理の順のまま見せる", () => {
+    const name = "invoice‮txt.exe"
+    renderChips([], () => {}, [{ format: "text", name, text: "架空の本文" }])
+
+    const card = document.querySelector('[class*="prompt-document-card"]')
+    expect(card?.getAttribute("title")).toBe("invoice⟦U+202E⟧txt.exe")
+    expect(screen.getByText("invoice⟦U+202E⟧txt.exe")).toBeDefined()
+    expect(screen.getByRole("button", { name: "invoice⟦U+202E⟧txt.exe を外す" })).toBeDefined()
+  })
+
   it("送ったあとの文書の札は押せる要素を持たない", () => {
     render(
       <PromptDocumentCards
