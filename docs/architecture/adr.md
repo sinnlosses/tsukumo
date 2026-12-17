@@ -167,3 +167,4 @@
 | `docs/architecture/adr/0139-fake-driver-hibernates-through-wrapper.md`               | fake driver も休止のラッパーで包み、休止の時間を試験向けの ms で縮め、固定の時計のあいだは休止しない                  | 提案                                                                   |
 | `docs/architecture/adr/0140-unsettled-lanes-carry-across-requests.md`                | 決着していないレーンは依頼をまたいで残し、「手順」の面では前の依頼のレーンの見出しの下に出す                          | 採用                                                                   |
 | `docs/architecture/adr/0141-tab-stop-groups-and-keyboard-shortcuts.md`               | 右の列の行と見せ方を Tab の止まり場所の群にし、サイドシートへの近道・新しいセッションから戻る帯・根の上端の帯を足す   | 採用                                                                   |
+| `docs/architecture/adr/0142-settings-narrow-nav-chip.md`                             | 狭い幅の設定のダイアログのナビを1行の札にし、探す欄を面の上に置き、背の低い窓では探す欄を頭の虫眼鏡へ寄せる           | 採用                                                                   |

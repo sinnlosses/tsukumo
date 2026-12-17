@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>狭い幅の設定のダイアログのナビの形 — 候補の見本（2026-12-17）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  h3 { font-size: 15px; margin: 20px 0 6px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .phones { display: grid; grid-template-columns: repeat(auto-fill, 240px); gap: 14px; margin-bottom: 14px; }
+  .wides { display: grid; grid-template-columns: repeat(auto-fill, 380px); gap: 14px; margin-bottom: 14px; }
+  .lows { display: grid; grid-template-columns: repeat(auto-fill, 320px); gap: 14px; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f9c3cd; text-underline-offset: 3px; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  tbody th { white-space: nowrap; }
+  td.n { font-variant-numeric: tabular-nums; text-align: right; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(249 195 205 / 0.18); color: #f9c3cd; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+  .yes { color: #ece9ef; }
+  .no { color: #ef9a9a; }
+</style>
+</head>
+<body>
+<h1>狭い幅の設定のダイアログのナビの形 — 候補の見本</h1>
+<p>問い: 幅 760px 以下の設定のダイアログで、ナビ（探す欄・ページの一覧・印・「初回の説明をもう一度出す」）をどんな形にすれば、選んだ項目と探す欄がいつも見え、面の窓がダイアログの半分未満にならないか。</p>
+<p>前提: 広い幅（760px より広い）の形（左ナビ 232・右の面）は変えない。狭い幅でも歯車は頭の1段目の右端にあり、同じダイアログを開く。今の画（now-*）は疑似セッション（fake driver）の実物の撮影で、ワークフローの面は架空の作業場所 <code>task-board</code> の <code>.tw/config.toml</code> を読ませた。案の画は <a href="scene.html?nav=a&amp;scene=picked&amp;w=390">scene.html</a>（<code>?nav=&lt;a|b|c|d&gt;&amp;scene=&lt;picked|open|search|draft|confirm|low&gt;&amp;w=&lt;390|760|320&gt;&amp;search=&lt;s1|s2|s3&gt;&amp;mark=&lt;m1|m2&gt;&amp;low=&lt;l1|l2&gt;</code>）で、背景は今の画面の撮影（<a href="base-390.png">base-390.png</a>・<a href="base-760.png">base-760.png</a>・<a href="base-320.png">base-320.png</a>）、ダイアログだけを HTML で描いた。色・角・頭の高さ（54px）・ダイアログの寸法（<code>min(720px, 92dvh)</code>、幅 <code>100vw - 2rem</code>）は今のアプリの computed の値から写し、字は見本の下限 12px で描いた（今のアプリの狭い幅の字は 11px）。値・パス・セリフはすべて架空。</p>
+<p>高さはすべて撮影の場の実ブラウザ（Chromium）で <code>getBoundingClientRect</code> を測った値（px）。「面の窓」は面の転がる器のうち窓の中に見えている高さで、留めた札の下に隠れる分と面の足（「このページを既定に戻す」・保存の帯の 60px）は含めない。「見える」は要素の中心で <code>elementFromPoint</code> がその要素に当たること。</p>
+
+<section><h2>1. 今の狭い幅の形<small>段1 で測った値</small></h2>
+  <table>
+    <thead><tr><th scope="col">窓</th><th scope="col">選んだページ</th><th scope="col">ダイアログ</th><th scope="col">ナビの窓 / 中身</th><th scope="col">ナビの scrollTop</th><th scope="col">面の窓</th><th scope="col">選んだ項目</th><th scope="col">探す欄</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">390×844</th><td>ワークフロー</td><td class="n">720</td><td class="n">252.3 / 368</td><td class="n">67</td><td class="n no">351.7</td><td class="yes">見える（332–368）</td><td class="no">隠れる（67–89。ナビの上端 117 より上）</td></tr>
+      <tr><th scope="row">390×844</th><td>演出</td><td class="n">720</td><td class="n">252.3 / 368</td><td class="n">0</td><td class="n no">351.7</td><td class="yes">見える（281–317）</td><td class="yes">見える（134–156）。「このリポジトリ／ワークフロー」はナビの下端 369 の下に隠れる</td></tr>
+      <tr><th scope="row">390×844</th><td>見た目</td><td class="n">720</td><td class="n">252.3 / 368</td><td class="n">0</td><td class="n no">351.7</td><td class="yes">見える（205–241）</td><td class="yes">見える（134–156）</td></tr>
+      <tr><th scope="row">760×900</th><td>ワークフロー</td><td class="n">720</td><td class="n">252.3 / 368</td><td class="n">67</td><td class="n no">351.7</td><td class="yes">見える（360–396）</td><td class="no">隠れる（95–117。ナビの上端 145 より上）</td></tr>
+      <tr><th scope="row">760×900</th><td>演出</td><td class="n">720</td><td class="n">252.3 / 368</td><td class="n">0</td><td class="n no">351.7</td><td class="yes">見える（309–345）</td><td class="yes">見える（162–184）</td></tr>
+      <tr><th scope="row">760×900</th><td>見た目</td><td class="n">720</td><td class="n">252.3 / 368</td><td class="n">0</td><td class="n no">351.7</td><td class="yes">見える（233–269）</td><td class="yes">見える（162–184）</td></tr>
+      <tr><th scope="row">320×256</th><td>ワークフロー</td><td class="n">235.5</td><td class="n">（頭の下の1つの窓 179.5 / 中身 3441）</td><td class="n">—</td><td class="n">179.5</td><td class="no">隠れる（−22–14）</td><td class="no">隠れる（−287–−265）</td></tr>
+      <tr><th scope="row">320×256</th><td>演出</td><td class="n">235.5</td><td class="n">（窓 179.5 / 中身 1192）</td><td class="n">—</td><td class="n">179.5</td><td class="no">隠れる（−140–−104）</td><td class="no">隠れる</td></tr>
+      <tr><th scope="row">320×256</th><td>見た目（開いた直後）</td><td class="n">235.5</td><td class="n">（窓 179.5 / 中身 1706）</td><td class="n">—</td><td class="n no">0（面の上端 434 が窓の下端 245 より下）</td><td class="yes">見える（153–189）</td><td class="yes">見える（82–104）</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>窓の高さ</b>: 390・760 幅では、ナビの窓（252.3、高さの上限 38%）と面の窓（351.7）の配分はページによらず同じ。面の窓はダイアログ 720 の半分（360）に届かない。760×900 でも数は 390×844 と同じ（ダイアログが 720 で頭打ちのため）</li>
+    <li><b>探す最中</b>（「演出」を入力）: 390×844 ではナビが 19 転がり、探す欄（115–137）の上 2px がナビの上端 117 に切れる。結果は面の側（411.7）に出る。320×256 ではナビの項目が隠れ、探す欄（82–104）の下に結果が 122.5px 見える</li>
+    <li><b>未保存の確認</b>（390×844）: ワークフローに下書きがあるままナビの「演出」を押すと、確認の箱（364–480、116px）がダイアログの真ん中に重なる</li>
+    <li><b>Shift+Tab の掛かり</b>（390×844、ワークフロー、直さない）: 「プロジェクトの集計」の入力欄から Shift+Tab で「hook の集計」の入力欄へ戻ると、面の器が scrollTop 1829 で止まり、上端に貼り付いた見出し「計画と振り返りの材料」（369.3–443.2、73.9px。説明が2行に折れる）に入力欄の字の箱（438.4–460.5）の上 4.8px、入力欄の枠（433.5–465.5）の上 9.7px が掛かる。欄の名前「hook の集計」は見出しの下に丸ごと隠れる</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="now-workflow-390.png" alt="今の形、390×844 でワークフローを選んだ直後。ナビが 67 転がり、探す欄が頭の下に隠れている" /><figcaption>now-workflow-390: 探す欄が隠れる</figcaption></figure>
+    <figure><img src="now-reveal-390.png" alt="今の形、390×844 で演出を選んだ形。ナビの下に「このリポジトリ」が隠れている" /><figcaption>now-reveal-390: 「このリポジトリ」が下に隠れる</figcaption></figure>
+    <figure><img src="now-look-390.png" alt="今の形、390×844 で見た目を選んだ形" /><figcaption>now-look-390</figcaption></figure>
+    <figure><img src="now-search-390.png" alt="今の形、390×844 で「演出」を探している最中。探す欄の上がナビの上端に切れる" /><figcaption>now-search-390: 探す最中</figcaption></figure>
+    <figure><img src="now-confirm-390.png" alt="今の形、390×844 で未保存の確認が出た形" /><figcaption>now-confirm-390: ページを移るときの確認</figcaption></figure>
+    <figure><img src="now-shifttab-390.png" alt="今の形、Shift+Tab で hook の集計の入力欄へ戻った形。入力欄の上端が上に貼り付いた見出しに掛かる" /><figcaption>now-shifttab-390: 見出しに入力欄が掛かる</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="now-workflow-760.png" alt="今の形、760×900 でワークフローを選んだ形" /><figcaption>now-workflow-760</figcaption></figure>
+    <figure><img src="now-reveal-760.png" alt="今の形、760×900 で演出を選んだ形" /><figcaption>now-reveal-760</figcaption></figure>
+    <figure><img src="now-look-760.png" alt="今の形、760×900 で見た目を選んだ形" /><figcaption>now-look-760</figcaption></figure>
+  </div>
+  <div class="lows">
+    <figure><img src="now-look-320.png" alt="今の形、320×256 で開いた直後。ナビだけが見え、面は窓の外" /><figcaption>now-look-320: 開いた直後は面が見えない</figcaption></figure>
+    <figure><img src="now-reveal-320.png" alt="今の形、320×256 で演出を選んだ形。面が窓の上端に来て、ナビと探す欄は上に隠れる" /><figcaption>now-reveal-320: ナビと探す欄が上に隠れる</figcaption></figure>
+    <figure><img src="now-workflow-320.png" alt="今の形、320×256 でワークフローを選んだ形" /><figcaption>now-workflow-320</figcaption></figure>
+    <figure><img src="now-search-320.png" alt="今の形、320×256 で探している最中。ナビの項目が隠れ、結果が探す欄の下に出る" /><figcaption>now-search-320</figcaption></figure>
+  </div>
+  <h3>見本で描く場面</h3>
+  <ul>
+    <li><b>picked</b> ページを選んだ直後（演出。既定と違う件数 1、ほかに「タスクの実行」も 1）</li>
+    <li><b>open</b> ナビを開いた形（案A の一覧・案B の開いた一覧・案D の1段目）</li>
+    <li><b>search</b> 「演出」を探している最中</li>
+    <li><b>draft</b> ワークフローに未保存の下書きがある（「プロジェクトの集計」を書き換えた）</li>
+    <li><b>confirm</b> 下書きのまま演出へ移るときの未保存の確認</li>
+    <li><b>low</b> 背の低い窓（320×256。境目は高さ 386px 未満）</li>
+  </ul>
+</section>
+
+<section><h2>2. 論点1　狭い幅のナビの形</h2>
+  <p>4案とも、探す欄は面の上にいつも見せる（論点2 の s1）、印は論点3 の m1、背の低い窓は論点4 の l2 で描いた。</p>
+  <table>
+    <thead><tr><th scope="col">案</th><th scope="col">390 選んだ直後</th><th scope="col">760 選んだ直後</th><th scope="col">390 開いた形</th><th scope="col">390 探す最中</th><th scope="col">390 下書き</th><th scope="col">320×256</th><th scope="col">選んだ項目</th><th scope="col">探す欄</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">now 今の形</th><td class="n no">351.7</td><td class="n no">351.7</td><td>—</td><td class="n">411.7（結果）</td><td class="n no">351.7</td><td class="n">179.5（0 の場面あり）</td><td>390・760 は見える、320 は隠れる</td><td class="no">ワークフローで隠れる</td></tr>
+      <tr><th scope="row">A 1行の選択<span class="rec">推奨</span></th><td class="n yes">503</td><td class="n yes">547</td><td class="n yes">503（一覧は面に重なる）</td><td class="n yes">563</td><td class="n yes">503</td><td class="n yes">122.5</td><td class="yes">全場面で見える</td><td class="yes">全場面で見える（320 は頭の虫眼鏡）</td></tr>
+      <tr><th scope="row">B 畳める一覧</th><td class="n yes">513</td><td class="n yes">513</td><td class="n no">210.6（一覧が面を押し下げる）</td><td class="n yes">573</td><td class="n yes">513</td><td class="n yes">134.5</td><td class="yes">見える</td><td class="yes">見える</td></tr>
+      <tr><th scope="row">C 横に転がるタブの列</th><td class="n yes">511</td><td class="n yes">511</td><td>—（開く形が無い）</td><td class="n yes">571</td><td class="n yes">511</td><td class="n yes">132.5</td><td class="yes">見える（選んだタブへ転がす）</td><td class="yes">見える</td></tr>
+      <tr><th scope="row">D 一覧と面の2段</th><td class="n yes">604</td><td class="n yes">604</td><td class="n">607（一覧そのもの）</td><td class="n">607（一覧の段）</td><td class="n yes">604</td><td class="n yes">179.5</td><td class="yes">面の段は頭の題として見える</td><td class="no">面の段には無い</td></tr>
+    </tbody>
+  </table>
+
+  <h3>A　1行の選択（プルダウン）<span class="rec">推奨</span></h3>
+  <ul>
+    <li>探す欄の下に「あなた › 演出 ①　ほか ①　⌄」の札を1行置き、押すと今のナビと同じ一覧（群の見出し・リポジトリの名前・印・末尾に「初回の説明をもう一度出す」）が札の真下に重なって開く。選ぶと閉じる</li>
+    <li>760 幅は1行に札と探す欄を並べる。札の幅は今の左ナビと同じ 248 前後</li>
+    <li>開いても面を押し下げないので面の窓は 503 のまま。ほかのページの印は札の「ほか」に要約される</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="a-picked-390.png" alt="案A、390 で演出を選んだ直後。探す欄の下に「あなた › 演出 1 ほか 1」の札" /><figcaption>a-picked-390（面の窓 503）</figcaption></figure>
+    <figure><img src="a-open-390.png" alt="案A、札を押して一覧を開いた形。今のナビと同じ行が札の真下に重なる" /><figcaption>a-open-390</figcaption></figure>
+    <figure><img src="a-search-390.png" alt="案A、「演出」を探している最中。結果が面の側に出る" /><figcaption>a-search-390（563）</figcaption></figure>
+    <figure><img src="a-draft-390.png" alt="案A、ワークフローに未保存の下書き。札に黄色の点と「ほか 2」" /><figcaption>a-draft-390（503）</figcaption></figure>
+    <figure><img src="a-confirm-390.png" alt="案A、下書きのまま演出へ移るときの確認" /><figcaption>a-confirm-390</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="a-picked-760.png" alt="案A、760 幅で札と探す欄を1行に並べた形" /><figcaption>a-picked-760（547）</figcaption></figure>
+    <figure><img src="a-open-760.png" alt="案A、760 幅で一覧を開いた形" /><figcaption>a-open-760</figcaption></figure>
+    <figure><img src="a-search-760.png" alt="案A、760 幅で探している最中" /><figcaption>a-search-760（607）</figcaption></figure>
+    <figure><img src="a-draft-760.png" alt="案A、760 幅で下書きがある形" /><figcaption>a-draft-760（547）</figcaption></figure>
+  </div>
+
+  <h3>B　畳める一覧</h3>
+  <ul>
+    <li>探す欄の下に、今のページの見出しの行（押すと開く）。開くと今のナビの一覧がその場で伸び、面を押し下げる</li>
+    <li>畳んだ形は A とほぼ同じ高さ（513）だが、開いているあいだ面の窓が 210.6 まで縮む（ダイアログの半分未満）ので推奨にしない</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="b-picked-390.png" alt="案B、畳んだ形" /><figcaption>b-picked-390（513）</figcaption></figure>
+    <figure><img src="b-open-390.png" alt="案B、一覧を開いた形。面が押し下げられる" /><figcaption>b-open-390（210.6）</figcaption></figure>
+    <figure><img src="b-search-390.png" alt="案B、探している最中" /><figcaption>b-search-390（573）</figcaption></figure>
+    <figure><img src="b-draft-390.png" alt="案B、下書きがある形" /><figcaption>b-draft-390（513）</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="b-picked-760.png" alt="案B、760 幅で畳んだ形" /><figcaption>b-picked-760（513）</figcaption></figure>
+    <figure><img src="b-open-760.png" alt="案B、760 幅で開いた形" /><figcaption>b-open-760（210.6）</figcaption></figure>
+  </div>
+
+  <h3>C　横に転がるタブの列</h3>
+  <ul>
+    <li>探す欄の下にページのタブを1列に並べ、はみ出す分は横に転がす（端は薄く消す）。群は区切りの線とリポジトリの名前で表す。選んだタブは下線と差し色</li>
+    <li>面の窓は 511 で足りるが、390 幅では5ページが収まらず、窓の外のタブの印（例: 演出を選ぶと「ワークフロー」の点）が見えない。群の見出し「あなた」「このリポジトリ」も出せない</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="c-picked-390.png" alt="案C、390 で演出のタブを選んだ形。右のタブは端で薄く消える" /><figcaption>c-picked-390（511）</figcaption></figure>
+    <figure><img src="c-search-390.png" alt="案C、探している最中" /><figcaption>c-search-390（571）</figcaption></figure>
+    <figure><img src="c-draft-390.png" alt="案C、ワークフローのタブへ転がした形" /><figcaption>c-draft-390（511）</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="c-picked-760.png" alt="案C、760 幅では全部のタブが1列に収まる" /><figcaption>c-picked-760（511）</figcaption></figure>
+    <figure><img src="c-draft-760.png" alt="案C、760 幅で下書きがある形" /><figcaption>c-draft-760（511）</figcaption></figure>
+  </div>
+
+  <h3>D　一覧と面の2段（押して入る）</h3>
+  <ul>
+    <li>開くと一覧の段（探す欄・群・印・初回の説明）が全面に出て、ページを押すと面の段へ入る。面の段の頭は「‹ 設定　演出 ①」で、戻ると一覧</li>
+    <li>面の窓は最大（604）だが、面の段には探す欄が無く、ほかのページの印も見えない。ページを替えるたびに1段戻る</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="d-open-390.png" alt="案D、一覧の段" /><figcaption>d-open-390（一覧の段）</figcaption></figure>
+    <figure><img src="d-picked-390.png" alt="案D、面の段。頭に戻るボタンと演出" /><figcaption>d-picked-390（604）</figcaption></figure>
+    <figure><img src="d-search-390.png" alt="案D、一覧の段で探している最中" /><figcaption>d-search-390</figcaption></figure>
+    <figure><img src="d-draft-390.png" alt="案D、ワークフローの面の段に下書き" /><figcaption>d-draft-390（604）</figcaption></figure>
+    <figure><img src="d-confirm-390.png" alt="案D、一覧の段で演出を押したときの確認" /><figcaption>d-confirm-390</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="d-open-760.png" alt="案D、760 幅の一覧の段" /><figcaption>d-open-760</figcaption></figure>
+    <figure><img src="d-picked-760.png" alt="案D、760 幅の面の段" /><figcaption>d-picked-760（604）</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>3. 論点2　探す欄の置き場と結果の出し方</h2>
+  <p>ナビの形は案A で描いた。</p>
+  <table>
+    <thead><tr><th scope="col">案</th><th scope="col">390 選んだ直後</th><th scope="col">390 探す最中</th><th scope="col">760 探す最中</th><th scope="col">結果の出し先</th><th scope="col">探す欄がいつも見えるか</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">s1 面の上にいつも見せる<span class="rec">推奨</span></th><td class="n">503</td><td class="n">563</td><td class="n">607</td><td>面の側（今と同じ）</td><td class="yes">見える</td></tr>
+      <tr><th scope="row">s2 頭の虫眼鏡で開く</th><td class="n">547</td><td class="n">607</td><td class="n">607</td><td>面の側。探すあいだ頭が探す欄に替わる</td><td class="no">虫眼鏡だけ（欄は押すまで無い）</td></tr>
+      <tr><th scope="row">s3 ナビと一緒に畳む</th><td class="n">547</td><td class="n">547（結果は一覧の中）</td><td class="n">547</td><td>札の真下の一覧の中。面は元のページのまま</td><td class="no">一覧を開くまで無い</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>s1</b> の代わりに失うのは 44px（547 → 503）。760 幅は札と同じ1行に収まるので失わない</li>
+    <li><b>s2</b> は高さを稼げるが、探す欄が「いつも見える」を満たさない。<b>s3</b> は結果が面に重なり、面とのあいだを目で往復する</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="a-search-390.png" alt="s1、探す欄を面の上にいつも出し、結果を面の側に出す" /><figcaption>s1: a-search-390</figcaption></figure>
+    <figure><img src="s2-picked-390.png" alt="s2、頭の右に虫眼鏡" /><figcaption>s2: s2-picked-390（547）</figcaption></figure>
+    <figure><img src="s2-search-390.png" alt="s2、探すあいだ頭が探す欄に替わる" /><figcaption>s2: s2-search-390（607）</figcaption></figure>
+    <figure><img src="s3-open-390.png" alt="s3、一覧を開くと先頭に探す欄" /><figcaption>s3: s3-open-390</figcaption></figure>
+    <figure><img src="s3-search-390.png" alt="s3、結果が一覧の中に出る" /><figcaption>s3: s3-search-390（547）</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="a-search-760.png" alt="s1、760 幅で探している最中" /><figcaption>s1: a-search-760（607）</figcaption></figure>
+    <figure><img src="s2-search-760.png" alt="s2、760 幅で探している最中" /><figcaption>s2: s2-search-760（607）</figcaption></figure>
+    <figure><img src="s3-search-760.png" alt="s3、760 幅で探している最中" /><figcaption>s3: s3-search-760（547）</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>4. 論点3　ナビの項目の印と「初回の説明をもう一度出す」の置き場</h2>
+  <p>ナビの形は案A で描いた。一覧の中の印（未保存の黄色の点・既定と違う件数の丸い数・群の見出しとリポジトリの名前）は両案とも今のナビと同じ。</p>
+  <table>
+    <thead><tr><th scope="col">案</th><th scope="col">札（閉じた形）の印</th><th scope="col">初回の説明</th><th scope="col">390 下書き</th><th scope="col">760 下書き</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">m1 札に要約を出す<span class="rec">推奨</span></th><td>今のページの印＋「ほか」に、ほかのページの未保存の点と件数の合計</td><td>一覧の末尾（今と同じ並び）</td><td class="n">503</td><td class="n">547</td></tr>
+      <tr><th scope="row">m2 札は名前だけ</th><td>無し（一覧を開くと見える）。未保存は面の足の「未保存 1件」だけ</td><td>「見た目」の面の末尾</td><td class="n">503</td><td class="n">547</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>m2</b> は、ほかのページで既定と違う件数や、ワークフローの下書きが残っていることが、一覧を開くまで分からない</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="a-draft-390.png" alt="m1、札にワークフローの未保存の点と「ほか 2」" /><figcaption>m1: a-draft-390</figcaption></figure>
+    <figure><img src="a-open-390.png" alt="m1、一覧の末尾に初回の説明" /><figcaption>m1: a-open-390</figcaption></figure>
+    <figure><img src="m2-draft-390.png" alt="m2、札は名前だけ" /><figcaption>m2: m2-draft-390</figcaption></figure>
+    <figure><img src="m2-open-390.png" alt="m2、一覧には印があり、末尾に初回の説明が無い" /><figcaption>m2: m2-open-390</figcaption></figure>
+    <figure><img src="m2-look-390.png" alt="m2、見た目の面の末尾に初回の説明" /><figcaption>m2: m2-look-390</figcaption></figure>
+  </div>
+  <div class="wides">
+    <figure><img src="a-draft-760.png" alt="m1、760 幅" /><figcaption>m1: a-draft-760</figcaption></figure>
+    <figure><img src="m2-draft-760.png" alt="m2、760 幅" /><figcaption>m2: m2-draft-760</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>5. 論点4　背の低い窓（高さ 386px 未満）の形</h2>
+  <p>320×256（ダイアログ 235.5、頭の下の窓 179.5、半分は 117.8）。どちらの案も面の足は窓と一緒に転がす。</p>
+  <table>
+    <thead><tr><th scope="col">案</th><th scope="col">面の窓</th><th scope="col">選んだ項目</th><th scope="col">探す欄</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">l1 頭の下を1つの窓で転がす今の形（案A）</th><td class="n">179.5</td><td class="no">隠れる（上へ転がる）</td><td class="no">隠れる</td></tr>
+      <tr><th scope="row">l2 札を窓の上端に留め、探す欄は頭の虫眼鏡（案A）<span class="rec">推奨</span></th><td class="n yes">122.5</td><td class="yes">見える</td><td class="yes">虫眼鏡が見える</td></tr>
+      <tr><th scope="row">l2 を案B に当てた形</th><td class="n">134.5</td><td class="yes">見える</td><td class="yes">虫眼鏡が見える</td></tr>
+      <tr><th scope="row">l2 を案C に当てた形</th><td class="n">132.5</td><td class="yes">見える</td><td class="yes">虫眼鏡が見える</td></tr>
+      <tr><th scope="row">案D（面の段）</th><td class="n">179.5</td><td class="yes">頭の題</td><td class="no">無い</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>l2 の面の窓 122.5 は半分（117.8）をわずかに上回る。札を探す欄と2段にすると半分を割るので、背の低い窓では探す欄を頭へ寄せる</li>
+  </ul>
+  <div class="lows">
+    <figure><img src="l1-low-320.png" alt="l1、背の低い窓で面が上端に来て、札と探す欄は上に隠れる" /><figcaption>l1: l1-low-320（179.5）</figcaption></figure>
+    <figure><img src="a-low-320.png" alt="l2、札が窓の上端に留まり、頭に虫眼鏡" /><figcaption>l2: a-low-320（122.5）</figcaption></figure>
+    <figure><img src="b-low-320.png" alt="案B に l2 を当てた形" /><figcaption>b-low-320（134.5）</figcaption></figure>
+    <figure><img src="c-low-320.png" alt="案C に l2 を当てた形" /><figcaption>c-low-320（132.5）</figcaption></figure>
+    <figure><img src="d-low-320.png" alt="案D の面の段" /><figcaption>d-low-320（179.5）</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>6. 論点5　決定したことを記録する先</h2>
+  <table>
+    <thead><tr><th scope="col">案</th><th scope="col">中身</th><th scope="col">向く場合</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">r1 新しい番号の ADR＋正典の狭い画面の段落<span class="rec">推奨</span></th><td>狭い幅のナビの形・探す欄・印・背の低い窓の決定と、退けた案と理由を ADR に置き、<code>docs/architecture/screen-design/nav-gear-and-face.md</code> の閉じ方の項の狭い画面の段落（「高さの 38% までで自分で転がる」など）を書き換える</td><td>ナビの形を変える（A・B・C・D のどれか）。ADR 0124（面の行と群の形）とは別の論点</td></tr>
+      <tr><th scope="row">r2 正典の段落だけ</th><td>正典の狭い画面の段落だけを直す</td><td>今の形を保つ選択になったとき</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section><h2>推奨のまとめ</h2>
+  <ul>
+    <li><b>論点1</b>: 案A（1行の選択）。面の窓 503（390）・547（760）でダイアログの半分を超え、開いても面を押し下げない。選んだ項目と探す欄が全場面で見える。B は開いたあいだ 210.6 で半分を割る、C は窓の外のタブの印と群の見出しを失う、D は面の段に探す欄が無い</li>
+    <li><b>論点2</b>: s1（面の上にいつも見せ、結果は今と同じ面の側）。760 幅は札と1行</li>
+    <li><b>論点3</b>: m1（札に今のページの印とほかの要約、初回の説明は一覧の末尾）</li>
+    <li><b>論点4</b>: l2（背の低い窓では札を上端に留め、探す欄は頭の虫眼鏡）</li>
+    <li><b>論点5</b>: r1（新しい番号の ADR と正典の段落）</li>
+    <li>Shift+Tab の掛かり（4.8px）は形によらず後段で直す（貼り付く見出しの高さぶんの <code>scroll-padding-top</code> を面の器に足すなど）</li>
+  </ul>
+</section>
+</body>
+</html>
