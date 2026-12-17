@@ -22,10 +22,11 @@ export function advanceByWorkflowProgress(
   event: Extract<SessionEvent, { readonly kind: "workflow-progress" }>,
   at: number,
 ): SessionState {
+  const added = laneWorkPlanRecords(state.records, event, at)
   return {
     ...state,
     ...foldWorkflowEvent(state, event, at),
-    records: [...state.records, ...laneWorkPlanRecords(state.records, event, at)],
+    records: added.length === 0 ? state.records : [...state.records, ...added],
   }
 }
 
@@ -35,8 +36,6 @@ export function advanceByLaneEvent(
   event: Extract<SessionEvent, { readonly kind: "lane-started" | "lane-returned" }>,
   at: number,
 ): SessionState {
-  return {
-    ...state,
-    records: [...state.records, ...laneWorkPlanRecords(state.records, event, at)],
-  }
+  const added = laneWorkPlanRecords(state.records, event, at)
+  return { ...state, records: added.length === 0 ? state.records : [...state.records, ...added] }
 }

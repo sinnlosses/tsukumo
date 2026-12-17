@@ -121,9 +121,9 @@ function finishStepsOfEndedAgents(
     progress.agents.some(
       (agent) => agent.agentId === agentId && (agent.state === "done" || agent.state === "error"),
     )
-  return steps.map((step) =>
+  const finishing = (step: WorkflowStep): boolean =>
     step.taskId === progress.taskId && step.running && ended(step.agentId)
-      ? { ...step, running: false }
-      : step,
-  )
+  return steps.some(finishing)
+    ? steps.map((step) => (finishing(step) ? { ...step, running: false } : step))
+    : steps
 }

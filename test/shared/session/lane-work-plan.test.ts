@@ -105,6 +105,24 @@ describe("レーンのワークプラン（記録）", () => {
     ])
   })
 
+  it("記録を足さない事象では、records が元の参照のまま", () => {
+    const before = apply(requestEvent())
+    const handback = {
+      kind: "phase-done",
+      position: { kind: "step", step: "accept" },
+      summary: "架空のまとめ。",
+    } as const
+    const events: readonly SessionEvent[] = [
+      progress("wf-a", "accept"),
+      laneReturned(LANE_A, "impl-1"),
+      { kind: "delegate-returned", handback },
+    ]
+
+    for (const event of events) {
+      expect(applySessionEvent(before, event, 0).records).toBe(before.records)
+    }
+  })
+
   it("止めたレーンは依頼で忘れ、前の依頼のレーンの返却では記録を足さない", () => {
     const state = apply(
       requestEvent(),

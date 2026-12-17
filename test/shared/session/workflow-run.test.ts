@@ -161,6 +161,44 @@ describe("applySessionEvent（ワークフロースクリプトの図の材料�
     expect(applySessionEvent(afterAside, request, 11).workflowRuns).toEqual([])
   })
 
+  it("中身が前と同じ写しでは、workflowRuns も workflowSteps も元の参照のまま", () => {
+    const before = applyTimed(
+      tasksChanged(WORKFLOW),
+      progressOf(agent()),
+      stepStarted("tu-1"),
+      tasksChanged(WORKFLOW),
+    )
+    const after = applySessionEvent(before, progressOf(agent()), 9)
+
+    expect(after.workflowRuns).toBe(before.workflowRuns)
+    expect(after.workflowSteps).toBe(before.workflowSteps)
+  })
+
+  it("状態が変わった写しでは、変わったエージェントだけ新しい参照になる", () => {
+    const before = applyTimed(
+      tasksChanged(WORKFLOW),
+      progressOf(agent(), agent({ index: 1, agentId: "agent-2" })),
+    )
+    const after = applySessionEvent(
+      before,
+      progressOf(agent(), agent({ index: 1, agentId: "agent-2", state: "done" })),
+      9,
+    )
+
+    const [beforeAgents, afterAgents] = [agentsOf(before), agentsOf(after)]
+    expect(afterAgents[0]).toBe(beforeAgents[0])
+    expect(afterAgents[1]).not.toBe(beforeAgents[1])
+    expect(afterAgents[1]?.state).toBe("done")
+  })
+
+  it("終わるエージェントの写しでは、走っている手順を終わりにする", () => {
+    const before = applyTimed(tasksChanged(WORKFLOW), progressOf(agent()), stepStarted("tu-1"))
+    const after = applySessionEvent(before, progressOf(agent({ state: "done" })), 9)
+
+    expect(after.workflowSteps.map((step) => step.running)).toEqual([false])
+    expect(agentsOf(after)[0]?.steps[0]?.finishedAt).toBe(9)
+  })
+
   it("走っているワークフロースクリプトは request で残る", () => {
     const state = applyTimed(tasksChanged(WORKFLOW), progressOf(agent()), request)
 

@@ -54,12 +54,20 @@ export function withWorkflowRunProgress(
     return runs
   }
   const previous = runs.find((run) => run.taskId === progress.taskId)
-  const run: WorkflowRun = {
-    taskId: progress.taskId,
-    ended: false,
-    phases: progress.phases,
-    agents: mergedAgents(previous?.agents ?? [], progress.agents, at),
+  const agents = mergedAgents(previous?.agents ?? [], progress.agents, at)
+  const phases =
+    previous !== undefined && samePhases(previous.phases, progress.phases)
+      ? previous.phases
+      : progress.phases
+  if (
+    previous !== undefined &&
+    !previous.ended &&
+    agents === previous.agents &&
+    phases === previous.phases
+  ) {
+    return runs
   }
+  const run: WorkflowRun = { taskId: progress.taskId, ended: false, phases, agents }
   return previous === undefined
     ? [...runs, run]
     : runs.map((existing) => (existing === previous ? run : existing))
@@ -128,9 +136,9 @@ export function markEndedWorkflowRuns(
   runs: readonly WorkflowRun[],
   tasks: readonly BackgroundTask[],
 ): readonly WorkflowRun[] {
-  return runs.map((run) =>
-    run.ended || tasks.some((task) => task.taskId === run.taskId) ? run : { ...run, ended: true },
-  )
+  const alive = (run: WorkflowRun): boolean =>
+    run.ended || tasks.some((task) => task.taskId === run.taskId)
+  return runs.every(alive) ? runs : runs.map((run) => (alive(run) ? run : { ...run, ended: true }))
 }
 
 /** 終わった印のあるワークフロースクリプトを捨てる（走っているものと、`kept` の実行は残す）。 */
@@ -157,7 +165,10 @@ function mergedAgents(
   const kept = previous.filter(
     (candidate) => !agents.some((agent) => agent.index === candidate.index),
   )
-  return [...merged, ...kept].toSorted((left, right) => left.index - right.index)
+  const next = [...merged, ...kept].toSorted((left, right) => left.index - right.index)
+  return next.length === previous.length && next.every((agent, i) => agent === previous[i])
+    ? previous
+    : next
 }
 
 // 使用量の上限で待ちに戻ったエージェントは queuedAt が待ち始めに替わるので、最初に見た値を残す。
@@ -169,14 +180,35 @@ function mergedAgent(
   const steps = previous?.steps ?? []
   const ended = agent.state === "done" || agent.state === "error"
   const queued = [previous?.queuedAt, agent.queuedAt].filter((value) => value !== undefined)
-  return {
+  const merged: WorkflowRunAgent = {
     ...agent,
     label: agent.label ?? previous?.label,
     agentType: agent.agentType ?? previous?.agentType,
     queuedAt: queued.length === 0 ? undefined : Math.min(...queued),
-    steps: ended
-      ? steps.map((step) => (step.finishedAt === undefined ? { ...step, finishedAt: at } : step))
-      : steps,
+    steps:
+      ended && steps.some((step) => step.finishedAt === undefined)
+        ? steps.map((step) => (step.finishedAt === undefined ? { ...step, finishedAt: at } : step))
+        : steps,
     stepCount: previous?.stepCount ?? 0,
   }
+  return previous !== undefined && sameFields(previous, merged) ? previous : merged
+}
+
+// 欄を1つずつ `===` で比べる（`steps` は変わらなければ同じ参照のまま来る）。
+function sameFields(left: WorkflowRunAgent, right: WorkflowRunAgent): boolean {
+  const leftFields = new Map(Object.entries(left))
+  const rightFields = new Map(Object.entries(right))
+  return [...new Set([...leftFields.keys(), ...rightFields.keys()])].every(
+    (key) => leftFields.get(key) === rightFields.get(key),
+  )
+}
+
+function samePhases(left: WorkflowProgress["phases"], right: WorkflowProgress["phases"]): boolean {
+  return (
+    left.length === right.length &&
+    left.every(
+      (phase, position) =>
+        phase.index === right[position]?.index && phase.title === right[position]?.title,
+    )
+  )
 }

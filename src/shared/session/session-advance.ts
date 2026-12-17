@@ -257,10 +257,10 @@ const SESSION_EVENT_FOLDS = {
   "workflow-progress": advanceByWorkflowProgress,
   "lane-started": advanceByLaneEvent,
   "lane-returned": advanceByLaneEvent,
-  "delegate-returned": (state, event, at) => ({
-    ...state,
-    records: [...state.records, ...workPlanRecords(state.records, event, at)],
-  }),
+  "delegate-returned": (state, event, at) => {
+    const added = workPlanRecords(state.records, event, at)
+    return { ...state, records: added.length === 0 ? state.records : [...state.records, ...added] }
+  },
   "report-malformed": keepState,
   "report-rejected": keepState,
   "report-counted": keepState,
