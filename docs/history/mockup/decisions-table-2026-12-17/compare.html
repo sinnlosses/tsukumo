@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>決定の一覧（Decisions）の見せ方の案</title>
+<style>
+  :root {
+    --bg: #1f1d24; --paper: #26242c; --ink: #ecebef; --ink-2: #b9b6c2; --ink-3: #8b8796;
+    --rule: #3a3742; --accent: #f0b46a; --accent-bg: #3b2f22; --ok: #8fc79a; --chip: #34313c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .lead { color: var(--ink-2); margin: 0 0 32px; }
+  section.option { margin: 0 0 48px; }
+  section.option > h2 { font-size: 16px; margin: 0 0 4px; }
+  section.option > p.note { color: var(--ink-2); margin: 0 0 12px; font-size: 14px; }
+  .paper { background: var(--paper); border-radius: 12px; padding: 24px 28px 18px; width: 920px; }
+  .cap { text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 14px; }
+  .cap b { color: var(--ink-2); font-weight: 600; margin-right: .5em; }
+  code, .id { font-family: "SF Mono", ui-monospace, monospace; font-size: 13px; }
+  .badge { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 12px; white-space: nowrap; background: var(--chip); color: var(--ink-2); }
+  .badge.user { background: var(--accent-bg); color: var(--accent); }
+
+  /* 今 */
+  .now .row { display: grid; grid-template-columns: 9.5em 1fr auto; gap: 0 28px; padding: 16px 0; border-top: 1px solid var(--rule); }
+  .now .row:first-child { border-top: 0; }
+  .now .topic { color: var(--ink-3); font-size: 14px; }
+  .now .dec { font-weight: 700; margin: 0 0 6px; }
+  .now .rsn { margin: 0 0 6px; }
+  .now .quiet { color: var(--ink-3); font-size: 13px; }
+  .now .rej { display: grid; grid-template-columns: auto 1fr; gap: 12px; color: var(--ink-3); font-size: 13px; }
+
+  /* A 表 */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--ink-3); font-weight: 600; padding: 0 12px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  td { vertical-align: top; padding: 12px; border-bottom: 1px solid var(--rule); }
+  tr:last-child td { border-bottom: 0; }
+  .a td.topic { white-space: nowrap; color: var(--ink-2); font-size: 14px; }
+  .a td.pick { white-space: nowrap; }
+  .a .pick .id { color: var(--accent); font-weight: 700; }
+  .a .what { font-weight: 600; }
+  .a .why { color: var(--ink-2); font-size: 14px; }
+  .a ul.rej { margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-3); }
+  .a ul.rej li { display: grid; grid-template-columns: 3.2em 1fr; gap: 8px; }
+  .a ul.rej .id { color: var(--ink-3); text-decoration: line-through; text-decoration-color: #5b5766; }
+
+  /* B 案の並び */
+  .b .row { display: grid; grid-template-columns: 9em 1fr; gap: 0 20px; padding: 14px 0; border-top: 1px solid var(--rule); }
+  .b .row:first-child { border-top: 0; }
+  .b .topic { color: var(--ink-2); font-size: 14px; white-space: nowrap; padding-top: 4px; }
+  .b .topic .badge { display: block; width: fit-content; margin-top: 6px; }
+  .b .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .b .chip { border: 1px solid var(--rule); border-radius: 8px; padding: 4px 10px; font-size: 13px; color: var(--ink-3); }
+  .b .chip.on { border-color: var(--accent); color: var(--ink); background: var(--accent-bg); font-weight: 600; }
+  .b .chip.on::before { content: "✓ "; color: var(--accent); }
+  .b .why { font-size: 14px; color: var(--ink-2); }
+  .b details { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
+  .b summary { cursor: pointer; }
+
+  /* C 2段 */
+  .c td.topic { white-space: nowrap; color: var(--ink-2); font-size: 14px; }
+  .c .id { color: var(--accent); font-weight: 700; margin-right: 6px; }
+  .c td.why { color: var(--ink-2); font-size: 14px; }
+  .c details { margin-top: 14px; font-size: 13px; color: var(--ink-3); }
+  .c details table td { padding: 6px 12px; font-size: 13px; color: var(--ink-3); }
+  .c summary { cursor: pointer; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<main>
+  <h1>決定の一覧（Decisions）の見せ方の案</h1>
+  <p class="lead">題材は GH-3188 のレポートの4論点（同じ材料）。幅 920px の紙で描いた。共通の直し: 番号を「図」から「表」へ、論点は折り返さない、決定者の印は短く、利用者の決定には「理由の記録なし」を出さない。</p>
+
+  <section class="option" id="now">
+    <h2>今の形</h2>
+    <p class="note">論点・本文・印の3列。決定が太字で2行に伸び、印が右端に離れ、不採用が「／」つなぎで流れる。</p>
+    <div class="paper now">
+      <div class="row"><div class="topic">1群1つ＋矢印に寄せる範囲</div><div><p class="dec">1b: 右の列のタスク・記憶の行と、前後の画像の見せ方だけを寄せる。最初に止まるのは開いている行、無ければ先頭（1周 54→43 回）</p><p class="quiet">理由の記録なし</p><div class="rej"><span>不採用</span><span>1a 今のまま（件数に比例して止まる回数が増える）／1c 左の列と流れの行も寄せる（main-view.md の「行は1つずつ止まる」を改めることになる）</span></div></div><div><span class="badge user">利用者が決定</span></div></div>
+      <div class="row"><div class="topic">サイドシートへの近道</div><div><p class="dec">2a: 開いている行で Tab を押すと、シートの最初の口へ直に移る</p><p class="rsn">左の札の既存の近道と同じ形で、覚える操作が増えない</p><div class="rej"><span>不採用</span><span>2b F6 で領域を巡る（新しいキーが要り、Orca が横取りしないか未確認）／2c シートを DOM で行の直後へ（見た目の重なりとの対応が崩れ、波及が大きい）</span></div></div><div><span class="badge">委任を受けて書き手が選択</span></div></div>
+      <div class="row"><div class="topic">「＋ 新規」</div><div><p class="dec">3c: 確認なしのまま、始めた直後に入力欄の上の帯に「前のセッションへ戻る」を出す</p><p class="rsn">layout.md の「確認なしで新しいセッション」を変えずに、1手で戻れる</p><div class="rej"><span>不採用</span><span>3b Tab の順から外す（キーボードの利用者が ⌘K に頼るしかなくなる）</span></div></div><div><span class="badge">委任を受けて書き手が選択</span></div></div>
+      <div class="row"><div class="topic">根の印</div><div><p class="dec">4c: メインビューと「手順」の面の根にフォーカスがあるあいだだけ、上端に 3px の帯（:focus-visible のとき）</p><p class="rsn">どの中身でも同じ1か所に出て、全体の輪にならない</p><div class="rej"><span>不採用</span><span>4b 最初の見出しへ移して輪（見出しの無い中身で成り立たない）</span></div></div><div><span class="badge">委任を受けて書き手が選択</span></div></div>
+      <div class="cap"><b>図1</b>Tab の止まり場所の4つの論点</div>
+    </div>
+  </section>
+
+  <section class="option" id="a">
+    <h2>案A 罫線の表（推奨）</h2>
+    <p class="note">論点・採った案・理由・決定の4列の表。案の記号は列の頭に色で立て、太字は案の名前の短い句だけ。不採用は理由の下に1案1行で、記号に打ち消し線。印は「利用者」「委任」「書き手」の短い語。</p>
+    <div class="paper a">
+      <table>
+        <thead><tr><th>論点</th><th>採った案</th><th>理由・退けた案</th><th>決定</th></tr></thead>
+        <tbody>
+          <tr><td class="topic">寄せる範囲</td><td class="pick"><span class="id">1b</span> <span class="what">右の列と見せ方だけ</span></td><td><div class="why">見本で選んだ（1周 54→43 回。最初は開いている行、無ければ先頭）</div><ul class="rej"><li><span class="id">1a</span><span>今のまま — 件数に比例して増える</span></li><li><span class="id">1c</span><span>左の列と流れの行も — main-view.md の決まりを改めることになる</span></li></ul></td><td><span class="badge user">利用者</span></td></tr>
+          <tr><td class="topic">シートへの近道</td><td class="pick"><span class="id">2a</span> <span class="what">行の Tab で詳細へ</span></td><td><div class="why">左の札の近道と同じ形で、覚える操作が増えない</div><ul class="rej"><li><span class="id">2b</span><span>F6 で巡る — 新しいキーが要り、Orca の横取りが未確認</span></li><li><span class="id">2c</span><span>DOM で行の直後へ — 重なりとの対応が崩れる</span></li></ul></td><td><span class="badge">委任</span></td></tr>
+          <tr><td class="topic">「＋ 新規」</td><td class="pick"><span class="id">3c</span> <span class="what">直後に「前へ戻る」</span></td><td><div class="why">確認なしの決まりを変えずに1手で戻れる</div><ul class="rej"><li><span class="id">3b</span><span>Tab の順から外す — キーでは ⌘K に頼るしかない</span></li></ul></td><td><span class="badge">委任</span></td></tr>
+          <tr><td class="topic">根の印</td><td class="pick"><span class="id">4c</span> <span class="what">上端に 3px の帯</span></td><td><div class="why">どの中身でも同じ1か所に出て、全体の輪にならない</div><ul class="rej"><li><span class="id">4b</span><span>最初の見出しへ移して輪 — 見出しの無い中身で成り立たない</span></li></ul></td><td><span class="badge">委任</span></td></tr>
+        </tbody>
+      </table>
+      <div class="cap"><b>表1</b>Tab の止まり場所の4つの論点</div>
+    </div>
+  </section>
+
+  <section class="option" id="b">
+    <h2>案B 案の並びで見せる</h2>
+    <p class="note">論点ごとに候補を札で並べ、採った札だけを差し色で塗る。理由は1行、退けた理由は畳む。どれから選んだかが一目で分かるが、候補の名前が長いと札が折り返す。</p>
+    <div class="paper b">
+      <div class="row"><div class="topic">寄せる範囲<span class="badge user">利用者</span></div><div><div class="chips"><span class="chip">1a 今のまま</span><span class="chip on">1b 右の列と見せ方だけ</span><span class="chip">1c 左の列と流れも</span></div><div class="why">見本で選んだ（1周 54→43 回）</div><details><summary>退けた理由 2件</summary>1a 件数に比例して増える／1c main-view.md の決まりを改める</details></div></div>
+      <div class="row"><div class="topic">シートへの近道<span class="badge">委任</span></div><div><div class="chips"><span class="chip on">2a 行の Tab で詳細へ</span><span class="chip">2b F6 で巡る</span><span class="chip">2c DOM で行の直後へ</span></div><div class="why">左の札の近道と同じ形で、覚える操作が増えない</div><details><summary>退けた理由 2件</summary></details></div></div>
+      <div class="row"><div class="topic">「＋ 新規」<span class="badge">委任</span></div><div><div class="chips"><span class="chip">3b Tab の順から外す</span><span class="chip on">3c 直後に「前へ戻る」</span></div><div class="why">確認なしの決まりを変えずに1手で戻れる</div><details><summary>退けた理由 1件</summary></details></div></div>
+      <div class="row"><div class="topic">根の印<span class="badge">委任</span></div><div><div class="chips"><span class="chip">4b 見出しへ移して輪</span><span class="chip on">4c 上端に 3px の帯</span></div><div class="why">どの中身でも同じ1か所に出て、全体の輪にならない</div><details><summary>退けた理由 1件</summary></details></div></div>
+      <div class="cap"><b>表1</b>Tab の止まり場所の4つの論点</div>
+    </div>
+  </section>
+
+  <section class="option" id="c">
+    <h2>案C 決定の表＋退けた案の畳み</h2>
+    <p class="note">上は1論点1行の4列（論点・決定・理由・決定者）で、行の高さがそろう。退けた案は表の下に1つの畳みへまとめる。決定だけ読む人には最短だが、退けた理由は開くまで見えない。</p>
+    <div class="paper c">
+      <table>
+        <thead><tr><th>論点</th><th>決定</th><th>理由</th><th>決定者</th></tr></thead>
+        <tbody>
+          <tr><td class="topic">寄せる範囲</td><td><span class="id">1b</span>右の列と見せ方だけ</td><td class="why">見本で選んだ（1周 54→43 回）</td><td><span class="badge user">利用者</span></td></tr>
+          <tr><td class="topic">シートへの近道</td><td><span class="id">2a</span>行の Tab で詳細へ</td><td class="why">左の札の近道と同じ形</td><td><span class="badge">委任</span></td></tr>
+          <tr><td class="topic">「＋ 新規」</td><td><span class="id">3c</span>直後に「前へ戻る」</td><td class="why">確認なしのまま1手で戻れる</td><td><span class="badge">委任</span></td></tr>
+          <tr><td class="topic">根の印</td><td><span class="id">4c</span>上端に 3px の帯</td><td class="why">全体の輪にならない</td><td><span class="badge">委任</span></td></tr>
+        </tbody>
+      </table>
+      <details open><summary>退けた案 6件</summary>
+        <table><tbody>
+          <tr><td>1a 今のまま</td><td>件数に比例して増える</td></tr>
+          <tr><td>1c 左の列と流れも</td><td>main-view.md の決まりを改めることになる</td></tr>
+          <tr><td>2b F6 で巡る</td><td>新しいキーが要り、Orca の横取りが未確認</td></tr>
+          <tr><td>2c DOM で行の直後へ</td><td>重なりとの対応が崩れる</td></tr>
+          <tr><td>3b Tab の順から外す</td><td>キーでは ⌘K に頼るしかない</td></tr>
+          <tr><td>4b 見出しへ移して輪</td><td>見出しの無い中身で成り立たない</td></tr>
+        </tbody></table>
+      </details>
+      <div class="cap"><b>表1</b>Tab の止まり場所の4つの論点</div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
