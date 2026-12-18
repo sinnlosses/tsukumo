@@ -35,6 +35,33 @@ export const PENDING_READERS: readonly PendingReader[] = [
       "読むのは `astryx theme build`（`theme:build` と lint の `--check`）で、`src/`・`scripts/` の import には現れない",
     removeWhen: "外部の道具が読む export を、この検査が読み手として数える",
   },
+  {
+    file: "scripts/document/glossary-status.ts",
+    missingReader: "production",
+    exportName: "appearsIn",
+    reason:
+      "確定の識別子の検査（test/architecture/glossary.test.ts）が、生成と同じ数え方を使うために読む",
+    removeWhen:
+      "生成が確定の識別子も検査する、またはこの検査が glossary-status の1つの口だけを読む",
+  },
+  {
+    file: "scripts/document/glossary-status.ts",
+    missingReader: "production",
+    exportName: "wordsOfIdentifierText",
+    reason:
+      "確定の識別子の検査（test/architecture/glossary.test.ts）が、生成と同じ数え方を使うために読む",
+    removeWhen:
+      "生成が確定の識別子も検査する、またはこの検査が glossary-status の1つの口だけを読む",
+  },
+  {
+    file: "scripts/document/glossary-status.ts",
+    missingReader: "production",
+    exportName: "continuationOf",
+    reason:
+      "確定の識別子の検査（test/architecture/glossary.test.ts）が、生成と同じ数え方を使うために読む",
+    removeWhen:
+      "生成が確定の識別子も検査する、またはこの検査が glossary-status の1つの口だけを読む",
+  },
 ]
 
 /** `"production"` の行から、`<パス>#<名前>` と理由の対応を作る。 */

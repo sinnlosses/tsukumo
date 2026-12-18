@@ -1,5 +1,8 @@
 // `pnpm run format` が書き直す生成物の登録簿と、書き直しが要るかの判定。
 
+import { readdirSync } from "node:fs"
+import { join } from "node:path"
+
 import { entries } from "remeda"
 
 import { PLAIN_WORDS } from "../../src/server/report/core/rules/plain-word.ts"
@@ -22,7 +25,9 @@ import {
 } from "./feature-edge-table.ts"
 import { rewriteFigureDecisionTables } from "./figure-decision-table.ts"
 import { lowerFrozenCounts } from "./frozen-count.ts"
+import { promotePlannedIdentifiers, sourceCorpusOf } from "./glossary-status.ts"
 import { countBySource } from "./hub-reference.ts"
+import { escapeInvisibleInStrings, INVISIBLE_ALLOWED_FILES } from "./invisible-character.ts"
 import { collectDateMentions } from "./lib/date-mention-repository.ts"
 import { collectDisplayValueCounts } from "./lib/display-value-repository.ts"
 import { listIndexTargets } from "./lib/document-index-repository.ts"
@@ -131,6 +136,30 @@ export const GENERATED_DOCUMENTS = [
         rewrite: (text: string) =>
           renderFloor(nextFloor(parseFloor(text), ledger.measure(table), raisedTotal(ledger))),
       }))
+    },
+  },
+  {
+    name: "invisible-character",
+    targets: (root) =>
+      listSourcePaths(root)
+        .filter(
+          (path) =>
+            /\.tsx?$/u.test(path) &&
+            /^(?:src|test|scripts)\//u.test(path) &&
+            !(path in INVISIBLE_ALLOWED_FILES),
+        )
+        .map((path) => ({ path, rewrite: (text: string) => escapeInvisibleInStrings(path, text) })),
+  },
+  {
+    name: "glossary-status",
+    targets: (root) => {
+      const corpus = sourceCorpusOf(readSourceTable())
+      return readdirSync(join(root, "docs/glossary"))
+        .filter((name) => name.endsWith(".md"))
+        .map((name) => ({
+          path: `docs/glossary/${name}`,
+          rewrite: (text: string) => promotePlannedIdentifiers(text, corpus),
+        }))
     },
   },
 ] as const satisfies readonly GeneratedDocument[]

@@ -35,6 +35,8 @@ describe("生成物の登録簿", () => {
       "closing-bold",
       "frozen-count",
       "count-ledger",
+      "invisible-character",
+      "glossary-status",
     ])
     expect(registeredTargets().map(({ path }) => path)).toEqual(
       expect.arrayContaining([

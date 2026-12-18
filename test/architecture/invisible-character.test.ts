@@ -1,24 +1,22 @@
 // 見えない文字（ゼロ幅スペースなど）が、意図せずファイルに実体で入っていないことの検査。
+// ts・tsx の文字列の中の実体は `pnpm run format` がエスケープに替えるので、ここでは落とさない（落とすのは md と、整形で直せない形）。
 
 import { readFileSync, statSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
+import {
+  escapeInvisibleInStrings,
+  INVISIBLE_ALLOWED_FILES as ALLOWED_FILES,
+} from "../../scripts/document/invisible-character.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import { runSubprocessOrThrow } from "../fixture/subprocess.ts"
 import { readFileIfPresent } from "./source-file.ts"
 const SCANNED_DIRECTORIES = ["src", "test", "scripts", "docs", ".claude"]
 const INVISIBLE_CODE_POINTS: ReadonlySet<number> = new Set([0x200b, 0x200c, 0x200d, 0xfeff])
 
-/** 見えない文字そのものを入力や期待値にしているファイル → 理由。 */
-const ALLOWED_FILES: Readonly<Record<string, string>> = {
-  "test/server/session-driver/core/message/sdk-message.test.ts":
-    "ゼロ幅スペースと BOM を含む入力を正規化する検証",
-  "test/shared/session/session-advance-speech.test.ts":
-    "ゼロ幅スペースだけのセリフを空として扱う検証",
-}
-
-const FIX_HINT = "エスケープで書いたつもりなら、実体になっている。Edit・Write で書き直す"
+const FIX_HINT =
+  "md の実体は消す。ts・tsx で文字列の外にあるものは Edit・Write で直す（文字列の中は pnpm run format が替える）"
 
 type Occurrence = { readonly line: number; readonly codePoint: number }
 
@@ -75,8 +73,9 @@ describe("見えない文字", () => {
 function describeOccurrences(path: string): readonly string[] {
   const absolute = `${REPOSITORY_ROOT}/${path}`
   if (!statSync(absolute, { throwIfNoEntry: false })?.isFile()) return []
-  const text = readFileIfPresent(absolute)
-  if (text === undefined || text.includes("\u0000")) return []
+  const raw = readFileIfPresent(absolute)
+  if (raw === undefined || raw.includes("\u0000")) return []
+  const text = /\.tsx?$/u.test(path) ? escapeInvisibleInStrings(path, raw) : raw
   return findInvisibleCharacters(text).map(
     ({ line, codePoint }) =>
       `${path}:${line} U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`,

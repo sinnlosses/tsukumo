@@ -2,8 +2,16 @@ import { readdirSync, readFileSync, statSync } from "node:fs"
 
 import { describe, expect, it } from "vitest"
 
+import {
+  appearsIn,
+  continuationOf,
+  partiallyAppearingPlanned,
+  promotePlannedIdentifiers,
+  sourceCorpusOf,
+  wordsOfIdentifierText,
+} from "../../scripts/document/glossary-status.ts"
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
-import { listSourceFiles, SRC_ROOT } from "./source-file.ts"
+import { readSourceTable } from "../../scripts/shared/source-table.ts"
 
 const GLOSSARY_DIR = `${REPOSITORY_ROOT}/docs/glossary`
 
@@ -25,12 +33,29 @@ describe("用語集", () => {
     expect(words.filter((word) => !appearsIn(corpus, word))).toEqual([])
   })
 
-  it("（予定）の英語識別子（小文字だけの1語を除く）は、どれも src/ に当たらない。当たったら確定へ上げる", () => {
-    const words = identifierWords("planned").filter((word) => !/^[a-z]+$/.test(word))
+  it("（予定）の英語識別子が src/ に入った項目は、生成で確定へ上がっている（直すのは pnpm run format）", () => {
     const corpus = sourceCorpus()
+    const stale = readdirSync(GLOSSARY_DIR)
+      .filter((name) => name.endsWith(".md"))
+      .filter((name) => {
+        const text = readFileSync(`${GLOSSARY_DIR}/${name}`, "utf8")
+        return promotePlannedIdentifiers(text, corpus) !== text
+      })
 
-    expect(words.length).toBeGreaterThan(0)
-    expect(words.filter((word) => appearsIn(corpus, word))).toEqual([])
+    expect(stale).toEqual([])
+  })
+
+  it("（予定）の英語識別子は、一部だけが src/ に入った状態で残っていない（全部入れるか、項目を直す）", () => {
+    const corpus = sourceCorpus()
+    const partial = readdirSync(GLOSSARY_DIR)
+      .filter((name) => name.endsWith(".md"))
+      .flatMap((name) =>
+        partiallyAppearingPlanned(readFileSync(`${GLOSSARY_DIR}/${name}`, "utf8"), corpus).map(
+          (line) => `${name}: ${line}`,
+        ),
+      )
+
+    expect(partial).toEqual([])
   })
 
   it("（旧称）の語は、用語集の避ける言い方の項の外に出ない", () => {
@@ -65,7 +90,7 @@ type TargetFile = {
   readonly fullPath: string
 }
 
-function identifierWords(kind: "confirmed" | "planned"): readonly string[] {
+function identifierWords(kind: "confirmed"): readonly string[] {
   return [
     ...new Set(
       glossaryEntryLines()
@@ -102,7 +127,7 @@ function glossaryEntryLines(): readonly GlossaryEntryLine[] {
         }
         const kind =
           head[1] === "避ける言い方" ? "avoid" : head[1] === "英語識別子" ? "confirmed" : "planned"
-        const continuation = continuationLines(lines, index)
+        const continuation = continuationOf(lines, index)
         return [
           {
             kind,
@@ -116,42 +141,8 @@ function glossaryEntryLines(): readonly GlossaryEntryLine[] {
     })
 }
 
-function continuationLines(lines: readonly string[], headIndex: number): readonly string[] {
-  const rest = lines.slice(headIndex + 1)
-  const end = rest.findIndex((next) => !/^ {2}\S/.test(next))
-  return end === -1 ? rest : rest.slice(0, end)
-}
-
-// `=` の後ろの値と「移行前は」の直後の旧い名は、識別子に数えない。
-function wordsOfIdentifierText(text: string): readonly string[] {
-  if (/^(なし|使わない)/.test(text)) {
-    return []
-  }
-  const beforeEqual = (text.split("=")[0] ?? "").replace(/移行前は\s*`[^`]+`/g, "")
-  return [...beforeEqual.matchAll(/`([^`]+)`/g)].flatMap((match) =>
-    (match[1] ?? "").split(/[.()<>…\s]+/).filter((word) => /^[A-Za-z_][\w-]*$/.test(word)),
-  )
-}
-
 function sourceCorpus(): string {
-  const relPaths = listSourceFiles(SRC_ROOT, SRC_ROOT, [".ts", ".tsx", ".css"])
-  return [
-    ...relPaths,
-    ...relPaths.map((relPath) => readFileSync(`${SRC_ROOT}/${relPath}`, "utf8")),
-  ].join("\n")
-}
-
-// camelCase・PascalCase・kebab-case の綴りの揺れは同じ語として当てる。
-function appearsIn(corpus: string, word: string): boolean {
-  const kebab = word.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()
-  const pascal = `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`
-  return [...new Set([word, pascal, kebab])].some((spelling) =>
-    new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(spelling)}(?![A-Za-z0-9_])`).test(corpus),
-  )
-}
-
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  return sourceCorpusOf(readSourceTable())
 }
 
 function oldNameTargetFiles(): readonly TargetFile[] {
