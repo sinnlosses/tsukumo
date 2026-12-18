@@ -22,7 +22,7 @@ export const REPORT_REJECTION_MODES = {
   "nothing-new": "reject",
   "unanswered-work-plan": "reject",
   "missing-work-plan-closing": "reject",
-  "unfinished-phases": "reject",
+  "unfinished-phases": "count",
   "finished-but-stopped": "reject",
   "lane-running": "reject",
   "finished-with-stopped-lane": "reject",

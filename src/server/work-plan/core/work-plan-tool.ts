@@ -23,7 +23,7 @@ export const WORK_PLAN_PHASES_DESCRIPTION =
 
 export const WORK_PLAN_CURRENT_DESCRIPTION =
   "今の要素の位置（0起点。並列のフェーズの配列は1つの要素として数える）。" +
-  "最後のフェーズを閉じるのは report の workPlanClosing で、ここでは閉じない"
+  "最後のフェーズにいるあいだはその位置のままにする（全部済みの位置は指定できない）"
 
 export const WORK_PLAN_FINISHED_IN_GROUP_DESCRIPTION =
   "current が並列のフェーズの配列を指すとき、その中で完了した名前。" +
@@ -43,7 +43,7 @@ export const WORK_PLAN_DELEGATED_RANGE_DESCRIPTION =
 
 export const WORK_PLAN_SKIPPED_PHASES_DESCRIPTION =
   "自分で走らせるフェーズのうち、要らなくて飛ばしたものの名前（完了に数え、プログレスバーで飛ばした印が付く）。" +
-  "phases にあり、この呼び出しで完了している名前だけ。毎回の呼び出しで、自分が飛ばしたフェーズをすべて入れる。" +
+  "phases にあり、この呼び出しで完了している名前だけ。この呼び出しで新しく飛ばしたフェーズの名前を入れる（前の呼び出しの分は tsukumo が覚えている）。" +
   "飛ばした呼び出しの phaseSummary には飛ばしたわけを書く。" +
   "委譲先が phase_result で飛ばしたフェーズは入れなくてよい。飛ばさなかったら省略する"
 
@@ -69,8 +69,8 @@ const WORK_PLAN_REJECTIONS = {
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
   "closed-by-plan":
     "current が phases の要素の数に等しい（全部済みの位置）。" +
-    "最後のフェーズにいるあいだはその位置のままにし、全部終えたら work_plan ではなく " +
-    "report の workPlanClosing に finished を渡して閉じる。並列のフェーズの配列は1つの要素として数える。" +
+    "最後のフェーズにいるあいだはその位置のままにし、全部終えたら work_plan ではなく report で閉じる。" +
+    "並列のフェーズの配列は1つの要素として数える。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
   "skipped-phase":
     "同じ並びのまま、1回の呼び出しで2つ以上のフェーズを済ませている。" +
@@ -80,10 +80,6 @@ const WORK_PLAN_REJECTIONS = {
   "skip-mark-late":
     "skippedPhases に、前の呼び出しで飛ばした印なしに済ませたフェーズの名前が入っている。" +
     "済ませたフェーズをあとから飛ばしたことにしない。その名前を skippedPhases から外して呼び直すこと。" +
-    "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
-  "skip-mark-dropped":
-    "前の呼び出しで skippedPhases に入れたフェーズが、まだ済んでいるのに skippedPhases から外れている。" +
-    "skippedPhases には、自分が飛ばしたフェーズを毎回すべて入れて呼び直すこと。" +
     "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。",
 } as const satisfies Record<Exclude<WorkPlanVerdict["kind"], "accepted" | "carried-lane">, string>
 
@@ -125,7 +121,7 @@ export const WORK_PLAN_PROMPT = `## ワークプラン（tsukumo）
 最初の \`work_plan\` は着手の時点で \`current: 0\` で呼び出す。
 
 - **フェーズを進める呼び出しと、その契機の \`speak\` は同じ応答に並べて呼び出す**。\`phaseSummary\` と同じ中身をセリフで反復しない
-- **ワークプランを指定した依頼の \`report\` には、フェーズの閉じ方を \`workPlanClosing\` で必ず入れる**（全部完了したら最後のフェーズにいる状態で \`finished\`、途中で停止したら \`stopped\`）。違反すると tsukumo が差し戻す
+- **ワークプランを指定した依頼は、\`report\` で閉じる**
 - **委譲した作業のフェーズは、委譲先の \`phase_result\` で進む**（\`finished\`・\`skipped\` が \`phase\` に該当するフェーズを完了にする）。
   自分の \`work_plan\` では、並びと委譲先の範囲を指定する
   - 計画やレビューをフェーズにするかは自分で決定する

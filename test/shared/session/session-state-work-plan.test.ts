@@ -213,6 +213,21 @@ describe("applySessionEvent（report のフェーズの閉じ方とワークプ�
     expect(state.records.at(-1)?.kind).toBe("report")
   })
 
+  it("残りが2つ以上で finished の report を受けると、帯が全部済みになり、残りが飛ばしたフェーズに入る", () => {
+    const state = apply(request, mainPlan(0), reportOf("finished"))
+
+    expect(currentPlan(state)).toMatchObject({
+      current: PHASES.length,
+      skippedPhases: PHASES,
+    })
+  })
+
+  it("残りが1つの finished の report は飛ばした印を付けない", () => {
+    const state = apply(request, mainPlan(2), reportOf("finished"))
+
+    expect(currentPlan(state)).toMatchObject({ skippedPhases: [] })
+  })
+
   it("stopped の report では、帯は今のフェーズのまま残る", () => {
     const state = apply(request, mainPlan(2), reportOf("stopped"))
 

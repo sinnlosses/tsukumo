@@ -307,6 +307,19 @@ describe("CallReview の預かり（work_plan）", () => {
   })
 })
 
+describe("CallReview の組み直し（judge を通らない work_plan と report）", () => {
+  it("受け付けた plan が残っていれば、欄の無い report から閉じ方を導く", () => {
+    const review = createCallReview()
+
+    review.pass(planCalled("toolu_p1", 0))
+    review.pass(finished("toolu_p1", false))
+    review.pass(reportOfDraft("toolu_r1", VALID))
+    const passed = review.pass(finished("toolu_r1", false))
+
+    expect(passed[0]).toMatchObject({ kind: "report", workPlanClosing: "stopped" })
+  })
+})
+
 describe("CallReview の順番", () => {
   it("結果の届かないままターンが終わると、セリフ → レポート → ワークプランの順に turn-finished の直前に出る", () => {
     const review = createCallReview()
@@ -334,7 +347,7 @@ describe("CallReview の順番", () => {
       reasons: ["unanswered-work-plan"],
     })
 
-    expect(review.judgeWorkPlan(planInput(0)).kind).toBe("accepted")
+    expect(review.judgeWorkPlan(planInput(2)).kind).toBe("accepted")
     expect(review.judgeReport(VALID)).toMatchObject({
       kind: "rejected",
       reasons: ["missing-work-plan-closing"],

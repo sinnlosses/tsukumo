@@ -45,16 +45,8 @@ export const REPORT_UNANSWERED_WORK_PLAN_REJECTION_TEXT =
 
 /** 同じ依頼にワークプランがあるのに `workPlanClosing` の無い `report` を差し戻すときの戻り値。 */
 export const REPORT_MISSING_WORK_PLAN_CLOSING_REJECTION_TEXT =
-  "この依頼では `work_plan` でワークプランを提出しているので、`report` の workPlanClosing にフェーズの閉じ方を入れる。" +
-  "全部終えたなら `finished`、途中で停止したなら `stopped` を入れて呼び直すこと。" +
-  REPORT_CHANGED_FIELDS_ONLY_TEXT +
-  "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
-
-/** `workPlanClosing` が `finished` なのにフェーズが2つ以上残っている `report` を差し戻すときの戻り値。 */
-export const REPORT_UNFINISHED_PHASES_REJECTION_TEXT =
-  "workPlanClosing が `finished` なのに、ワークプランに未完了のフェーズが2つ以上残っている。" +
-  "`finished` で tsukumo が閉じるのは最後のフェーズだけなので、同じ応答の中で `report` より先に `work_plan` で1つずつ進め、" +
-  "最後のフェーズに来てから `finished` で呼び直す。途中で停止したなら `stopped` にする。" +
+  "この依頼では `work_plan` でワークプランを提出していて、`task` も無く最後のフェーズにいるので、閉じ方を導けない。" +
+  "`report` の workPlanClosing に値を入れて呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 

@@ -226,22 +226,32 @@ function advancedByWorkflowProgress(
 
 /**
  * `finished` の `report` 1回で閉じたワークプラン。
- * 残りが1フェーズのときだけ、フェーズの並びはそのままで全部のフェーズを終えた位置にする（最後のフェーズのまとめは最終レポートが担うので持たない）。
- * フェーズが2つ以上残っている・全部のフェーズを終えた位置では `plan` をそのまま返す。
+ * 残りが1つ以上あるとき、フェーズの並びはそのままで全部のフェーズを終えた位置にする（最後のフェーズのまとめは最終レポートが担うので持たない）。
+ * 残りが2つ以上なら、済んでいないフェーズを飛ばしたフェーズとして残す。残りが1つなら飛ばした印は付けない。
+ * 全部のフェーズを終えた位置では `plan` をそのまま返す。
  */
 function closedByReport(plan: PlannedWorkPlan): PlannedWorkPlan {
-  return phaseCount(plan.phases) - finishedPhaseCount(plan) === 1
-    ? {
-        kind: "planned",
-        estimate: plan.estimate,
-        phases: plan.phases,
-        phaseIds: plan.phaseIds,
-        current: plan.phases.length,
-        finishedInGroup: [],
-        phaseSummary: "",
-        delegatedRange: plan.delegatedRange,
-        skippedPhases: plan.skippedPhases,
-        awaitingSummary: NO_AWAITING_SUMMARY,
-      }
-    : plan
+  const remaining = phaseCount(plan.phases) - finishedPhaseCount(plan)
+  if (remaining === 0) {
+    return plan
+  }
+  const unfinished =
+    remaining === 1
+      ? []
+      : plannedPhasesOf(plan)
+          .filter((phase) => phase.state !== "done")
+          .map((phase) => phase.name)
+          .filter((name) => !plan.skippedPhases.includes(name))
+  return {
+    kind: "planned",
+    estimate: plan.estimate,
+    phases: plan.phases,
+    phaseIds: plan.phaseIds,
+    current: plan.phases.length,
+    finishedInGroup: [],
+    phaseSummary: "",
+    delegatedRange: plan.delegatedRange,
+    skippedPhases: [...plan.skippedPhases, ...unfinished],
+    awaitingSummary: NO_AWAITING_SUMMARY,
+  }
 }

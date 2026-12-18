@@ -224,7 +224,7 @@ describe("mainViewEntries（記録ごとの結果の持ち回し）", () => {
 
     expect(times?.rows.slice(0, 2).map(([label, value]) => [label, value])).toEqual([
       ["1/3 架空のフェーズA", "不明"],
-      ["2/3 架空のフェーズB", "不明"],
+      ["2/3 架空のフェーズB", "飛ばした"],
     ])
   })
 

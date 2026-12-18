@@ -2,7 +2,8 @@
 // `phase_result` の `count` を受けたあとの `work_plan` は、委譲先のフェーズの範囲のフェーズの数をその `count` で確定する。
 // 一足飛びは、同じ依頼の中で同じフェーズの並びのまま、済んだフェーズ（並びを平らにして数える）を1回で2つ以上増やした呼び出し。
 // 一足飛びで越えたフェーズにはフェーズのまとめが無く、メインビューの中間レポートがそのフェーズだけ抜けるため。
-// 飛ばしたフェーズ（`skippedPhases`）は、前に印なしに済んでいたフェーズを新しく入れる呼び出しと、メインが入れた印をまだ済んでいるフェーズから外す呼び出しも差し戻す。
+// 飛ばしたフェーズ（`skippedPhases`）は、前に印なしに済んでいたフェーズを新しく入れる呼び出しを差し戻す。
+// 前に受け付けた印は、まだ済んでいるフェーズのぶんだけ今回の指定に合算する。
 //
 // 判定の窓口は handler だけ（`WorkPlanReview.judge`・`WorkPlanReview.judgeResult`）。
 // 委譲先の返却（`delegate-handed-back`）は本文を読まず、委譲ゲートと注記（`phase-result-called` を受けた委譲先かどうかで文が変わる）だけを立て、イベントは捨てる。
@@ -60,7 +61,6 @@ export type WorkPlanVerdict =
   | { readonly kind: "skipped-phase" }
   | { readonly kind: "closed-by-plan" }
   | { readonly kind: "skip-mark-late" }
-  | { readonly kind: "skip-mark-dropped" }
   | { readonly kind: "carried-lane"; readonly taskIds: readonly string[] }
 
 export type WorkPlanReview = {
@@ -156,6 +156,18 @@ export function createWorkPlanReview(): WorkPlanReview {
     return kept.length === 0 ? plan : { ...plan, skippedPhases: [...plan.skippedPhases, ...kept] }
   }
 
+  /** `plan` の飛ばしたフェーズに、前に受け付けた飛ばしたフェーズのうち `plan` で済んでいるものを足す。 */
+  const withPreviousMarks = (plan: WorkPlan): WorkPlan => {
+    if (accepted.kind !== "planned") {
+      return plan
+    }
+    const finished = finishedPhaseNames(plan)
+    const kept = accepted.skippedPhases.filter(
+      (name) => finished.has(name) && !plan.skippedPhases.includes(name),
+    )
+    return kept.length === 0 ? plan : { ...plan, skippedPhases: [...plan.skippedPhases, ...kept] }
+  }
+
   /**
    * 呼び出しの範囲を、受け付けたときに確定した範囲に置き換える。
    * `judge` を通らない組み直しでは、返した文（{@link delegatedRangeFromAnswer}）から読む。どちらも無ければそのまま。
@@ -171,17 +183,12 @@ export function createWorkPlanReview(): WorkPlanReview {
     }
     const previous = accepted
     const finishedBefore = finishedPhaseNames(previous)
-    const finishedNow = finishedPhaseNames(plan)
     if (
       plan.skippedPhases.some(
         (name) => finishedBefore.has(name) && !previous.skippedPhases.includes(name),
       )
     ) {
       return { kind: "skip-mark-late" }
-    }
-    const mainMarks = previous.skippedPhases.filter((name) => !resultMarks.includes(name))
-    if (mainMarks.some((name) => finishedNow.has(name) && !plan.skippedPhases.includes(name))) {
-      return { kind: "skip-mark-dropped" }
     }
     return undefined
   }
@@ -218,15 +225,16 @@ export function createWorkPlanReview(): WorkPlanReview {
     if (carried.length > 0) {
       return { kind: "carried-lane", taskIds: carried }
     }
-    const finishedNow = finishedPhaseNames(plan)
+    const merged = withPreviousMarks(plan)
+    const finishedNow = finishedPhaseNames(merged)
     resultMarks = resultMarks.filter((name) => finishedNow.has(name))
-    confirmedRange = plan.delegatedRange
-    accepted = nextWorkPlan(accepted, { kind: "work-plan", ...withResultMarks(plan) })
+    confirmedRange = merged.delegatedRange
+    accepted = nextWorkPlan(accepted, { kind: "work-plan", ...withResultMarks(merged) })
     gateRaised = false
     gateLaneTaskIds = []
     summaryReturned = false
     handbackLines = []
-    return { kind: "accepted", plan }
+    return { kind: "accepted", plan: merged }
   }
 
   const settle = (verdict: WorkPlanVerdict): WorkPlanVerdict => {
@@ -337,15 +345,16 @@ export function createWorkPlanReview(): WorkPlanReview {
             return [event]
           }
           held = held.filter((candidate) => candidate !== called)
-          return event.isError
-            ? [event]
-            : [
-                {
-                  kind: "work-plan",
-                  ...withConfirmedRange(withResultMarks(called.plan), event.content),
-                },
-                event,
-              ]
+          if (event.isError) {
+            return [event]
+          }
+          // `judge` を通らない組み直しでも、受け付けた plan を覚えて standing を同じにする。
+          const planEvent = {
+            kind: "work-plan",
+            ...withConfirmedRange(withResultMarks(withPreviousMarks(called.plan)), event.content),
+          } as const
+          accepted = nextWorkPlan(accepted, planEvent)
+          return [planEvent, event]
         }
         case "workflow-progress": {
           const run = event.progress.taskId

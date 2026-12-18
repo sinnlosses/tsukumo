@@ -44,7 +44,7 @@ import type {
   SessionEventOfKind,
 } from "../../../../shared/session/session-event.ts"
 import { bashCommandOf } from "../../../../shared/session/turn-step.ts"
-import type { WorkPlanStanding } from "../../../../shared/session/work-plan.ts"
+import type { WorkPlanClosing, WorkPlanStanding } from "../../../../shared/session/work-plan.ts"
 import { INITIAL_ASIDE_TURN, nextAsideTurn } from "../aside/aside-turn.ts"
 import type { ReportDraft } from "../rules/draft.ts"
 import {
@@ -103,6 +103,7 @@ type HandlerJudgement =
       readonly kind: "accepted"
       readonly counted: readonly ReportRejectionReason[]
       readonly plainWordSpellings: readonly string[]
+      readonly derivedClosing: WorkPlanClosing
     }
 
 const NO_JUDGEMENT: HandlerJudgement = { kind: "none" }
@@ -156,7 +157,9 @@ export function createReportReview(
     readonly verdict: ReportVerdict
     readonly counted: readonly ReportRejectionReason[]
     readonly plainWordSpellings: readonly string[]
+    readonly derivedClosing: WorkPlanClosing
   } => {
+    let derivedClosing: WorkPlanClosing = "none"
     let counted: readonly ReportRejectionReason[] = []
     let foundPlainWordSpellings: readonly string[] = []
     const accepted: ReportVerdict = { kind: "accepted" }
@@ -219,7 +222,14 @@ export function createReportReview(
       const closing: ClosingFit =
         standing.kind === "planned" && !asideTurn.aside
           ? judgeWorkPlanClosing(report, standing.remaining, standing.lanes)
-          : { kind: "fit" }
+          : { kind: "fit", derived: "none" }
+      if (closing.kind === "closed-over-remaining") {
+        counted = [...counted, closing.reason]
+      }
+      if (closing.kind !== "unfit" && closing.derived !== "none") {
+        derivedClosing = closing.derived
+        counted = [...counted, "missing-work-plan-closing"]
+      }
       const closingVerdict =
         closing.kind === "unfit" ? settle("closing", closing.reason, closing.text) : accepted
       if (closingVerdict.kind === "rejected") {
@@ -284,16 +294,28 @@ export function createReportReview(
       verdict,
       counted,
       plainWordSpellings: recordedReasons.includes("plain-word") ? foundPlainWordSpellings : [],
+      derivedClosing: verdict.kind === "rejected" ? "none" : derivedClosing,
     }
+  }
+
+  const derivedClosingWithoutJudge = (
+    report: Pick<ReportDraft, "task" | "workPlanClosing">,
+  ): WorkPlanClosing => {
+    const standing = workPlanStanding()
+    if (standing.kind !== "planned" || asideTurn.aside) {
+      return "none"
+    }
+    const closing = judgeWorkPlanClosing(report, standing.remaining, standing.lanes)
+    return closing.kind === "unfit" ? "none" : closing.derived
   }
 
   const review: ReportReview = {
     judge: (report) => {
-      const { verdict, counted, plainWordSpellings } = decide(report)
+      const { verdict, counted, plainWordSpellings, derivedClosing } = decide(report)
       handlerJudgement =
         verdict.kind === "rejected"
           ? { kind: "rejected", reasons: verdict.reasons, toolErrorFields: [], plainWordSpellings }
-          : { kind: "accepted", counted, plainWordSpellings }
+          : { kind: "accepted", counted, plainWordSpellings, derivedClosing }
       return verdict
     },
     judgeStructure: (faults) => {
@@ -341,13 +363,24 @@ export function createReportReview(
               rejectionOf(judgement, report.argumentChars, report.inheritedFields, event.content),
             ]
           }
+          // `judge` を通らない組み直しでも同じ閉じ方になるよう、判定が無いときは同じ入力から導く。
           const accepted =
-            judgement.kind === "accepted" ? judgement : { counted: [], plainWordSpellings: [] }
+            judgement.kind === "accepted"
+              ? judgement
+              : {
+                  counted: [],
+                  plainWordSpellings: [],
+                  derivedClosing: derivedClosingWithoutJudge(report),
+                }
           const counted: readonly string[] = [
             ...accepted.counted,
             ...(dropped.length === 0 ? [] : [UNREFERENCED_DROPPED_REASON]),
           ]
-          const kept = repairedReport(withoutDroppedParts(report, dropped), accepted.counted)
+          const repaired = repairedReport(withoutDroppedParts(report, dropped), accepted.counted)
+          const kept =
+            accepted.derivedClosing === "none"
+              ? repaired
+              : { ...repaired, workPlanClosing: accepted.derivedClosing }
           drawn = [...drawn, kept]
           news.markDrawn()
           return [

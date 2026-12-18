@@ -23,9 +23,11 @@ export const REPORT_FIELD_CARD_NOTES = {
     "stopped は種類によらず主役を HaltPoint にし、利用者に頼むことは favor にも書く。" +
     "genre を省くと並びは縛らない。タスクに紐付かないターンでは task を省く。",
   workPlanClosing:
-    "フェーズの閉じ方。同じ依頼で work_plan を渡したときは必ず入れる。" +
-    "finished（全部終えた。最後のフェーズにいるときに渡すと tsukumo がプログレスバーを全部済みにする）/ " +
-    "stopped（途中で止めた。プログレスバーは今のフェーズのまま残る）。ワークプランの無い依頼では省く。",
+    "フェーズの閉じ方。同じ依頼で work_plan を渡したとき、task.outcome か残りのフェーズから tsukumo が決めるので、迷うときだけ入れる。" +
+    "finished（全部終えた。残りのフェーズは飛ばした印でプログレスバーを全部済みにする）/ " +
+    "stopped（途中で止めた。プログレスバーは今のフェーズのまま残る）。" +
+    "task.outcome が finished なら finished、stopped・awaiting-answer なら stopped、task が無く2つ以上残っていれば stopped。" +
+    "最後のフェーズにいて task も無いときは決められないので入れる。ワークプランの無い依頼では省く。",
   keyFigures:
     "結論の判断に効く数だけを3〜4個、結論の直下にカードで並べる。3つに満たなければ省いて結論の文に入れる。" +
     "checks の figure・figure（図1）に出る数と、作業の規模の数（ファイル数・コミット数・撮った幅）は載せない（checks と同じ数だけのカードは描かれない）。" +

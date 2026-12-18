@@ -236,7 +236,7 @@ describe("WorkPlanReview の立ち位置", () => {
     expect(review.planMissing()).toBe(false)
   })
 
-  it("stopped の report と、フェーズが2つ以上残った finished の report では位置が動かない", () => {
+  it("stopped の report では位置が動かず、フェーズが2つ以上残った finished の report は残りを飛ばして閉じる", () => {
     const stopped = createWorkPlanReview()
     stopped.judge(inputOf(0))
     stopped.judge(inputOf(1))
@@ -248,7 +248,7 @@ describe("WorkPlanReview の立ち位置", () => {
     early.pass(reportOf("finished"))
 
     expect(stopped.standing()).toEqual({ kind: "planned", remaining: 1 })
-    expect(early.standing()).toEqual({ kind: "planned", remaining: 2 })
+    expect(early.standing()).toEqual({ kind: "planned", remaining: 0 })
   })
 })
 

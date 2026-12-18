@@ -7,7 +7,7 @@ import {
 } from "../../../../src/server/work-plan/core/band-position.ts"
 import { createWorkPlanReview } from "../../../../src/server/work-plan/core/work-plan-review.ts"
 import type { SessionEvent } from "../../../../src/shared/session/session-event.ts"
-import type { LatestWorkPlan } from "../../../../src/shared/session/work-plan.ts"
+import { type LatestWorkPlan, parseWorkPlan } from "../../../../src/shared/session/work-plan.ts"
 import { checkedTaskId } from "../../../fixture/task-id.ts"
 import { checkedToolUseId } from "../../../fixture/tool-use-id.ts"
 import { handedBack, REQUEST, SUMMARY } from "../../../fixture/work-plan-review.ts"
@@ -252,7 +252,11 @@ describe("WorkPlanReview の phase_result", () => {
       return verdict.kind
     }
     const toolUseId = checkedToolUseId("toolu_w")
-    review.pass({ kind: "work-plan-called", toolUseId, plan: verdict.plan })
+    const plan = parseWorkPlan(input)
+    if (plan === undefined) {
+      throw new Error("読める引数を渡す")
+    }
+    review.pass({ kind: "work-plan-called", toolUseId, plan })
     const [event] = review.pass({
       kind: "tool-finished",
       toolUseId,
@@ -359,12 +363,11 @@ describe("WorkPlanReview の phase_result", () => {
     expect(review.judge(skipped(2, ["架空の実装A"])).kind).toBe("accepted")
   })
 
-  it("メインが入れた印をまだ済んでいるフェーズから外す呼び出しは skip-mark-dropped で、済んでいなくなれば印が消える", () => {
+  it("前に入れた印を省いた呼び出しでも印が残り、済んでいなくなれば印が消える", () => {
     const review = started()
     review.judge(skipped(2, ["架空の実装A"]))
 
-    expect(review.judge(ranged(3, SUMMARY)).kind).toBe("skip-mark-dropped")
-    expect(emitted(review, skipped(3, ["架空の実装A"]))).toEqual(["架空の実装A"])
+    expect(emitted(review, ranged(3, SUMMARY))).toEqual(["架空の実装A"])
     expect(emitted(review, ranged(1, SUMMARY))).toEqual([])
   })
 

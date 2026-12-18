@@ -88,9 +88,13 @@ export const WORK_PLAN_SCENES: readonly WorkPlanScene[] = [
     plan: plannedAt(3),
   },
   {
-    name: "フェーズが2つ以上残っていれば finished の report でも閉じない",
+    name: "フェーズが2つ以上残っていても finished の report で閉じ、残りは飛ばした印になる",
     events: [REQUEST, called(planAt(2)), reported("finished")],
-    plan: plannedAt(2),
+    plan: {
+      kind: "planned",
+      ...planAt(4),
+      skippedPhases: ["架空の実装B", "架空のレビュー"],
+    },
   },
   {
     name: "依頼で前のワークプランを忘れる",

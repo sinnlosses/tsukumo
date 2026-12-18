@@ -31,20 +31,25 @@ describe("nextWorkPlan（finished の report で閉じる）", () => {
     })
   })
 
-  it("フェーズが2つ以上残っている・全部済みの位置からは動かさない", () => {
+  it("フェーズが2つ以上残っていれば、全部済みの位置にして残りを飛ばした印にする", () => {
     expect(closed(next(PHASES, 1, "架空のまとめ。"))).toEqual({
       kind: "planned",
-      ...next(PHASES, 1, "架空のまとめ。"),
+      ...next(PHASES, 3),
+      skippedPhases: ["架空のフェーズB", "架空のフェーズC"],
     })
+  })
+
+  it("全部済みの位置からは動かさない", () => {
     expect(closed(next(PHASES, 3))).toEqual({ kind: "planned", ...next(PHASES, 3) })
   })
 
-  it("最後の並列のフェーズは、残りが1フェーズになってから閉じる", () => {
+  it("並列のフェーズの中の残りも飛ばした印にし、残りが1フェーズなら印を付けない", () => {
     const group = ["架空のフェーズA", ["架空のフェーズB", "架空のフェーズC"]] as const
 
     expect(closed(next(group, 1, "架空のまとめ。"))).toEqual({
       kind: "planned",
-      ...next(group, 1, "架空のまとめ。"),
+      ...next(group, 2),
+      skippedPhases: ["架空のフェーズB", "架空のフェーズC"],
     })
     expect(closed(next(group, 1, "架空のまとめ。", ["架空のフェーズB"]))).toEqual({
       kind: "planned",
