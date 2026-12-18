@@ -170,3 +170,4 @@
 | `docs/architecture/adr/0142-settings-narrow-nav-chip.md`                             | 狭い幅の設定のダイアログのナビを1行の札にし、探す欄を面の上に置き、背の低い窓では探す欄を頭の虫眼鏡へ寄せる           | 採用                                                                   |
 | `docs/architecture/adr/0143-decisions-ruled-table.md`                                | 決定の一覧を4列の罫線の表にし、採った案と退けた案を記号と短い名前の対で受ける                                         | 採用                                                                   |
 | `docs/architecture/adr/0144-short-window-compact-stage.md`                           | 狭い配置の背の低い窓では、答え待ちのカードが無いあいだ立ち絵の段を顔の輪と2行の吹き出しに縮める                       | 採用                                                                   |
+| `docs/architecture/adr/0145-conversation-print-final-report-only.md`                 | 会話の画面の印刷は、依頼と日時の1行と、選んでいるやり取りの最終レポートだけを明るい紙に流す                           | 採用                                                                   |

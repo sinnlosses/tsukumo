@@ -1,0 +1,74 @@
+/*
+  案B の試作: 本文の列を全部（proto-print-common.css の後ろに足す）。
+  印: 進み具合の行（turn-card-head）に data-print-keep="status"、各 [data-stream-group] に "stream"、声の帯（[data-voice-slot]）に "voice"。
+  最後のセリフは、顔の丸・名前・セリフの文を持つ印刷用の要素（[data-print-face]）を足して出し、画面の吹き出しは落とす。
+  作業の経過（details）は開いた形にする。
+*/
+[data-print-face] { display: none; }
+@media print {
+  [data-print-keep="status"] { margin: 0 0 5mm !important; }
+  [data-print-keep="status"] section,
+  [data-print-keep="status"] section * {
+    background: none !important;
+    box-shadow: none !important;
+  }
+  [data-print-keep="status"] section {
+    border: 1px solid color-mix(in srgb, #fffdfa, #2a2530 20%) !important;
+    border-radius: 999px !important;
+  }
+  [data-print-keep="status"] button[aria-label="手順"] { display: none !important; }
+  [data-print-keep="status"] [class*="_work-strip-segment-list_"] { display: none !important; }
+
+  [data-print-keep="stream"] { margin: 0 0 5mm !important; }
+  [data-print-keep="stream"] [data-speaker="user"] {
+    background: color-mix(in srgb, #2a2530 6%, #fffdfa) !important;
+    border: 1px solid color-mix(in srgb, #fffdfa, #2a2530 14%) !important;
+    box-shadow: none !important;
+    color: #2a2530 !important;
+  }
+  [data-print-keep="stream"] [data-speaker="user"] * { background: none !important; border: 0 !important; box-shadow: none !important; color: inherit !important; }
+  [data-print-keep="stream"] details[class*="progress-fold"] summary { color: color-mix(in srgb, #2a2530 66%, transparent) !important; }
+
+  /* 最終レポートは列の中の紙として枠を残す */
+  [data-print-keep="stream"] [data-report-step="final"] > [class*="astryx-card"] {
+    border: 1px solid color-mix(in srgb, #fffdfa, #2a2530 20%) !important;
+    border-radius: 10px !important;
+    padding: 18px 22px !important;
+  }
+
+  /* 最後のセリフ: 顔の丸と名前を添えた1行 */
+  [data-print-keep="voice"] { display: block !important; margin: 2mm 0 0 !important; padding: 0 !important; break-inside: avoid; }
+  [data-print-keep="voice"] > * { margin: 0 !important; width: auto !important; max-width: none !important; }
+  [data-print-keep="voice"] [class*="_stream-row_"] {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  [data-print-face] {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: color-mix(in srgb, #2a2530 66%, transparent);
+  }
+  [data-print-face] img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+  [data-print-face] .print-voice-line {
+    margin-inline-start: 6px;
+    padding: 6px 14px;
+    border: 1px solid color-mix(in srgb, #b8503a 40%, #fffdfa);
+    border-radius: 12px;
+    background: color-mix(in srgb, #b8503a 5%, #fffdfa);
+    font-size: 13px;
+    color: #2a2530;
+  }
+  [data-print-keep="voice"] [data-speaker="character"] { display: none !important; }
+  [data-print-keep="voice"] time { color: color-mix(in srgb, #2a2530 66%, transparent) !important; }
+}

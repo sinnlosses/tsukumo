@@ -1,0 +1,48 @@
+/*
+  案A の試作: 選んでいるやり取りの最終レポートだけ（proto-print-common.css の後ろに足す）。
+  印: 最終レポート（[data-report-step="final"]）に data-print-keep="report"、依頼（[data-stream-group="user"]）に data-print-keep="request"。
+  依頼の文と日時は、書き出しの表紙の帯（依頼・日時の行）と同じ位置に1行で出す。
+*/
+@media print {
+  [data-print-keep="request"] {
+    display: block !important;
+    margin: 0 0 7mm !important;
+    padding: 0 0 4mm !important;
+    border-bottom: 1px solid color-mix(in srgb, #fffdfa, #2a2530 20%) !important;
+  }
+  [data-print-keep="request"] > * {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    align-items: baseline !important;
+    flex-wrap: wrap !important;
+    gap: 4px 16px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  [data-print-keep="request"] [data-speaker="user"],
+  [data-print-keep="request"] [data-speaker="user"] * {
+    display: inline !important;
+    max-width: none !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 12.5px !important;
+    font-weight: 400 !important;
+    color: color-mix(in srgb, #2a2530 78%, transparent) !important;
+  }
+  [data-print-keep="request"] [data-speaker="user"]::before {
+    content: "依頼 ";
+    color: color-mix(in srgb, #2a2530 66%, transparent);
+  }
+  [data-print-keep="request"] time {
+    font: 400 12.5px/1.6 system-ui, "Hiragino Sans", sans-serif !important;
+    color: color-mix(in srgb, #2a2530 78%, transparent) !important;
+  }
+  [data-print-keep="request"] time::before {
+    content: "日時 ";
+    color: color-mix(in srgb, #2a2530 66%, transparent);
+  }
+}

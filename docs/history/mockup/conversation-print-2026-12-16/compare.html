@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>会話の画面を ⌘P で印刷したときの形 — 案の見本（2026-12-18・GH-3201）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 56px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h3 { font-size: 15px; margin: 22px 0 6px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b, td b { color: #ece9ef; font-weight: 600; }
+  .pages { display: grid; grid-template-columns: repeat(3, minmax(0, 360px)); gap: 16px; margin-bottom: 14px; align-items: start; }
+  .pages.two { grid-template-columns: repeat(2, minmax(0, 360px)); }
+  .wide { max-width: 1120px; margin-bottom: 14px; }
+  .split { display: grid; grid-template-columns: minmax(0, 760px) minmax(0, 360px); gap: 16px; align-items: start; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 6px; }
+  .sheet img { background: #fff; box-shadow: 0 0 0 1px #2c2a33; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1120px; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+  .keep { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(255 255 255 / 0.08); color: #b9b4bf; font-size: 12.5px; line-height: 22px; vertical-align: 2px; }
+  .one { color: #ece9ef; font-weight: 600; }
+  .verdict { max-width: 1120px; padding: 16px 20px; border-radius: 12px; background: #1d1b22; border: 1px solid #2c2a33; }
+  .verdict p:last-child, .verdict ul:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<h1>会話の画面を ⌘P で印刷したときの形 — 案の見本</h1>
+<p>土台は疑似セッションの場面 <code>report-caption</code>（表・畳み・図・Chart・前後・画像・候補を持つ最終レポート）と <code>report-tall-figure</code>（縦に長い図）。会話はすべて架空。案の画は、案ごとの <code>@media print</code> の試作（このディレクトリの <code>proto-print-*.css</code>）をページに注入し、Chromium の <code>page.pdf</code>（A4・背景あり）を PDFKit でページごとの PNG にしたもの。白い紙の外枠は見本の付け足し。</p>
+
+<section>
+  <h2>今の印刷（2026-12-18 の実測） <span class="keep">今</span></h2>
+  <table>
+    <thead><tr><th>場面</th><th>本文の箱の高さ / 見えている高さ</th><th>PDF（A4）</th><th>紙に載るもの</th></tr></thead>
+    <tbody>
+      <tr><td>report-caption</td><td class="num">2762px / 642px</td><td class="num">1 ページ</td><td>頭・やり取りの列・立ち絵・セリフ・入力欄・背景。本文は「架空の畳んだ表」の見出しで切れ、図の節と候補の節は載らない</td></tr>
+      <tr><td>report-tall-figure</td><td class="num">1940px / 642px</td><td class="num">1 ページ</td><td>縦長の図が九段目で切れる</td></tr>
+    </tbody>
+  </table>
+  <p>文書は画面の高さの格子のままで、本文だけが転がる箱の中にあるので、見えている分で切れる。画面の CSS に <code>@media print</code> は 0 件。WebKit は Playwright に PDF の出力が無く、print メディアの全体スクリーンショットで代用した（高さ 900 のまま、同じく切れる）。</p>
+  <div class="pages">
+    <figure class="sheet"><img src="now-caption-bg.png" alt="今の印刷 report-caption 背景あり" /><figcaption>Chromium・背景あり（1 ページで終わり）</figcaption></figure>
+    <figure class="sheet"><img src="now-caption-nobg.png" alt="今の印刷 report-caption 背景なし" /><figcaption>Chromium・背景なし（列のカードと立ち絵の下に灰色の矩形が残る）</figcaption></figure>
+    <figure class="sheet"><img src="now-tall-bg.png" alt="今の印刷 report-tall-figure 背景あり" /><figcaption>report-tall-figure（図の途中で終わる）</figcaption></figure>
+  </div>
+  <div class="wide"><figure><img src="now-caption-webkit.png" alt="今の印刷 WebKit の print メディア" /><figcaption>WebKit・print メディアの全体スクリーンショット（画面の形のまま）</figcaption></figure></div>
+</section>
+
+<section>
+  <h2>⌘P を画面が受けられるか</h2>
+  <table>
+    <thead><tr><th>環境</th><th>⌘P の keydown</th><th>beforeprint</th></tr></thead>
+    <tbody>
+      <tr><td>Playwright の Chromium</td><td>届く（本文の領域と入力欄の両方）</td><td><code>page.pdf</code> で発火する</td></tr>
+      <tr><td>Playwright の WebKit</td><td>届く</td><td>確かめられない（印刷の API が無い）</td></tr>
+      <tr><td>実 Chrome・Safari</td><td>未確認</td><td>未確認</td></tr>
+      <tr><td>Orca・cmux のタブ</td><td>未確認</td><td>未確認</td></tr>
+    </tbody>
+  </table>
+  <p>Playwright のキー入力はページへ直接入るので、実ブラウザでメニューの割り当てより先にページへ届くかは分からない。メニューの「プリント」から印刷すると keydown は来ない。<b>どの環境でも必ず効くのは <code>@media print</code> だけ</b>。画面は ⌘P を使っていない（Ctrl+P の候補の上移動は <code>metaKey</code> のとき素通し）。</p>
+</section>
+
+<section>
+  <h2>案A — 選んでいるやり取りの最終レポートだけを流し込む <span class="rec">採用 2026-12-18</span></h2>
+  <p class="one">結果: 依頼と日時の1行の下に、最終レポートが明るい紙で A4 3 ページに流れる。縦長の図は1ページの 70% に収まる。</p>
+  <div class="pages">
+    <figure class="sheet"><img src="a-p1.png" alt="案A 1 ページ目" /><figcaption>1 ページ目: 依頼・日時の行、結論、表、開いた畳み</figcaption></figure>
+    <figure class="sheet"><img src="a-p2.png" alt="案A 2 ページ目" /><figcaption>2 ページ目: 図（mermaid・Chart）と前後</figcaption></figure>
+    <figure class="sheet"><img src="a-p3.png" alt="案A 3 ページ目" /><figcaption>3 ページ目: 画像と候補</figcaption></figure>
+  </div>
+  <div class="pages two">
+    <figure class="sheet"><img src="a-tall-p1.png" alt="案A report-tall-figure 1 ページ目" /><figcaption>report-tall-figure の 1 ページ目（十段の図が切れずに収まる）</figcaption></figure>
+    <figure class="sheet"><img src="a-tall-p2.png" alt="案A report-tall-figure 2 ページ目" /><figcaption>2 ページ目（縦長の座標の図は途中で割らずに次のページへ）</figcaption></figure>
+  </div>
+  <table>
+    <tbody>
+      <tr><th>紙に残す</th><td>最終レポートの本文と、依頼の文・日時の1行（書き出した文書の表紙の帯の「依頼・日時」に当たる）</td></tr>
+      <tr><th>落とす</th><td>立ち絵・セリフ・入力欄・左右の列・頭・背景・進み具合の帯・作業の経過・次の一手の札・紙の頭の「HTML で保存｜広げる」・図の「拡大」の札</td></tr>
+      <tr><th>書き出しの印刷との揃え方</th><td><code>REPORT_EXPORT_STYLE</code> の <code>@media print</code> と同じ規則（影を落とす・畳みを開く・拡大の札を落とす・見出しの直後と図・表・コードの途中で改ページしない）と、<code>REPORT_EXPORT_LIGHT_TOKEN_VALUES</code> の明るい色を当てる。規則を共有の定数にすれば、書き出した文書と ⌘P の紙が同じ形になる</td></tr>
+      <tr><th>⌘P を受けられない環境</th><td>成り立つ。形は <code>@media print</code> と、レポートと依頼に付ける静的な印（属性）だけで決まる</td></tr>
+      <tr><th>キャラクター</th><td>紙には出さない。書き出した文書にもキャラクターは載らないので、どちらから印刷しても同じ紙になる</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>案B — 本文の列（選んでいるやり取りのカード）を全部流し込む</h2>
+  <p class="one">結果: 進み具合の行・依頼の吹き出し・作業の経過（開いた形）・枠つきのレポート・最後のセリフが、画面と同じ順で A4 3 ページに流れる。</p>
+  <div class="pages">
+    <figure class="sheet"><img src="b-p1.png" alt="案B 1 ページ目" /><figcaption>1 ページ目: 進み具合の行・依頼・作業の経過のセリフ・レポートの頭</figcaption></figure>
+    <figure class="sheet"><img src="b-p2.png" alt="案B 2 ページ目" /><figcaption>2 ページ目: レポートの図</figcaption></figure>
+    <figure class="sheet"><img src="b-p3.png" alt="案B 3 ページ目" /><figcaption>3 ページ目: レポートの末尾と、顔の丸つきの最後のセリフ</figcaption></figure>
+  </div>
+  <table>
+    <tbody>
+      <tr><th>紙に残す</th><td>進み具合の行（「手順」と区間の線は落とす）・依頼・作業の経過・最終レポート・最後のセリフ（顔の丸と名前を添える）</td></tr>
+      <tr><th>落とす</th><td>立ち絵（顔の丸に縮める）・入力欄・左右の列・頭・背景・次の一手の札・操作のボタン</td></tr>
+      <tr><th>書き出しの印刷との揃え方</th><td>レポートの部分は案A と同じ規則を共有できる。依頼の吹き出し・作業の経過・進み具合の行・セリフは書き出しに無い部品なので、印刷の規則を部品ごとに足す</td></tr>
+      <tr><th>⌘P を受けられない環境</th><td>成り立つ（<code>@media print</code> と静的な印）。ただし顔の丸は印刷のときだけ出す要素を足す</td></tr>
+      <tr><th>キャラクター</th><td>立ち絵を顔の丸に縮め、作業中と最後のセリフを紙に残す</td></tr>
+      <tr><th>届かないこと</th><td>画面が描くのは選んでいるやり取り1件だけなので、会話の流れの過去のやり取りは載らない。全部を載せるには印刷の前に描き足す仕組みが要る</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>案C — ⌘P を受けて「HTML で保存」へ案内する</h2>
+  <p class="one">結果: ⌘P で書き出しへの案内が出て、書き出した文書をブラウザで開いてから印刷する。メニューから印刷すると、紙には手順の1ページだけが出る。</p>
+  <div class="split">
+    <figure><img src="c-dialog.png" alt="案C ⌘P の案内" /><figcaption>⌘P を受けたとき（画面）: 書き出すレポートの結論を見せ、「HTML で保存してブラウザで開く」を主の操作にする</figcaption></figure>
+    <figure class="sheet"><img src="c-paper.png" alt="案C メニューから印刷したときの紙" /><figcaption>⌘P を受けられないとき（メニューの「プリント」）の紙</figcaption></figure>
+  </div>
+  <table>
+    <tbody>
+      <tr><th>紙に残す</th><td>画面からは手順の1ページだけ。本文は書き出した文書の印刷（<code>REPORT_EXPORT_STYLE</code>）で出す</td></tr>
+      <tr><th>落とす</th><td>画面のすべて</td></tr>
+      <tr><th>書き出しの印刷との揃え方</th><td>印刷の形は書き出した文書の1つだけになり、画面側に紙の形を持たない</td></tr>
+      <tr><th>⌘P を受けられない環境</th><td>案内の画面は出ず、手順の紙だけになる。⌘P の keydown が実 Chrome・Safari・Orca・cmux で届くかは未確認</td></tr>
+      <tr><th>キャラクター</th><td>案内は画面の部品の文で出す（キャラクターのセリフにしない。コードにキャラクターの言葉を書かない）</td></tr>
+      <tr><th>手数</th><td>⌘P → 保存して開く → 開いた文書で ⌘P の3手</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>推奨と理由</h2>
+  <div class="verdict">
+    <p><b>推奨は案A。</b></p>
+    <ul>
+      <li><b>⌘P を受けられるかに左右されない</b>: 形は <code>@media print</code> と静的な印だけで決まるので、メニューの「プリント」でも、未確認の Orca・cmux・Safari でも同じ紙になる。</li>
+      <li><b>書き出した文書の印刷と同じ紙になる</b>: 紙の中身がレポートだけなので、<code>REPORT_EXPORT_STYLE</code> の印刷の規則と明るいトークンをそのまま共有でき、規則を二重に持たない。</li>
+      <li><b>紙の読み手に要るのは結論と根拠</b>: 依頼と日時は1行で足り、立ち絵・セリフ・操作は画面の上の役割。</li>
+    </ul>
+    <p><b>案B を退ける理由</b>: 進み具合の行・吹き出し・作業の経過・セリフは書き出しに無い部品で、部品ごとに印刷の規則が要る。「全部」と言っても選んでいるやり取り1件しか載らない。</p>
+    <p><b>案C を退ける理由</b>: 画面の印刷では本文が紙に出ない。⌘P の keydown が実環境で届くか未確認のまま、届かない環境では手順の紙しか出ない。手数も3手に増える。</p>
+  </div>
+</section>
+
+<section>
+  <h2>案A・案B を実装するときに要ること（試作で分かったこと）</h2>
+  <ul>
+    <li><b>画面に入るまで描かない図</b>: mermaid（<code>data-pending="unseen"</code>）と Chart は、一度も画面に入っていないと空のまま印刷される。⌘P を受けたら <code>revealFiguresForExport</code> と同じ手で描かせてから <code>window.print()</code> を呼べる。メニューの印刷は beforeprint で非同期の描画を待てないので、描いていない図をどう出すか（確定したレポートでは先に描く・空の図に印を出す）は ADR で決める。</li>
+    <li><b>図の色</b>: トークンで塗る部品は明るいトークンを当てれば明るくなる。mermaid の svg は書き出しと同じ対応（<code>data-report-export-value</code>）で色をトークンの参照へ写す。Chart の canvas は明るい側で描き直す（見本は canvas の反転で近似した）。</li>
+    <li><b>Chart の幅</b>: canvas は画面の幅で描いたまま印刷されるので、紙の幅（A4 で約 690px）より広いと右が切れる（試作では3本目の棒が落ちた）。見本は絵のまま紙の幅へ縮めた。描き直すなら紙の幅で描く。</li>
+    <li><b>格子と転がる箱をほどく</b>: 紙に残すものの祖先だけ、位置・高さ・overflow をほどく。<code>container-type</code> を外さないと縦長の図の上限が 0 になり図が消える。声の帯の <code>justify-self: center</code> も外す。</li>
+    <li><b>畳み</b>: Collapsible の中身は <code>hidden="until-found"</code> で DOM にあるので、CSS だけで開いて載せられる。</li>
+    <li><b>選んでいないタブ・隠した前後の片側</b>: 画面が DOM に描かないので載らない。ADR 0073 の書き出しと同じ扱い。</li>
+  </ul>
+</section>
+</body>
+</html>

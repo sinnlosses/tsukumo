@@ -1,0 +1,126 @@
+/*
+  会話の画面の印刷の試作（案A・案B の共通部分）。見本の画を撮るためにページへ注入したもの。
+  紙に残す要素には data-print-keep を付ける（試作は JS で付けた。実装では JSX に静的な属性として持つ）。
+  撮る前に、画面に入るまで描かない図（mermaid・Chart）を描かせ、mermaid の svg の色は
+  書き出しと同じ対応（data-report-export-value）でトークンの参照へ写した。
+*/
+@media print {
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  /* REPORT_EXPORT_LIGHT_TOKEN_VALUES と同じ明るい色 */
+  :root, [data-theme], [data-astryx-theme] {
+    color-scheme: light !important;
+    --page: #f6f3ef !important;
+    --paper: #fffdfa !important;
+    --ink: #2a2530 !important;
+    --accent: #b8503a !important;
+    --ok: #2f7d4f !important;
+    --ground: #fffdfa !important;
+    --surface: #fffdfa !important;
+    --ink-bright: #17131c !important;
+    --ink-soft: color-mix(in srgb, #2a2530 78%, transparent) !important;
+    --ink-quiet: color-mix(in srgb, #2a2530 66%, transparent) !important;
+    --rule: color-mix(in srgb, #fffdfa, #2a2530 20%) !important;
+    --rule-control: color-mix(in srgb, #fffdfa, #2a2530 44%) !important;
+    --rule-quiet: color-mix(in srgb, #fffdfa, #2a2530 6%) !important;
+    --rule-soft: color-mix(in srgb, #fffdfa, #2a2530 10%) !important;
+    --surface-accent: color-mix(in srgb, #fffdfa, #b8503a 10%) !important;
+    --surface-raised: color-mix(in srgb, #2a2530 6%, transparent) !important;
+    --accent-soft: color-mix(in srgb, #b8503a 10%, transparent) !important;
+    --ok-soft: color-mix(in srgb, #2f7d4f 12%, transparent) !important;
+    --code-bg: color-mix(in srgb, #2a2530 5%, #fffdfa) !important;
+    --state-ok: #2f7d4f !important;
+    --state-warn: #8a5a00 !important;
+    --state-ng: #b3261e !important;
+    --state-info: #1f5f9e !important;
+    --state-ask: #6b45b0 !important;
+    --state-memo: #2a2530 !important;
+    --report-code-surface: color-mix(in srgb, #2a2530 5%, #fffdfa) !important;
+    --color-text-primary: #2a2530 !important;
+    --color-text-secondary: color-mix(in srgb, #2a2530 78%, transparent) !important;
+    --color-border: color-mix(in srgb, #fffdfa, #2a2530 6%) !important;
+    --color-border-emphasized: color-mix(in srgb, #fffdfa, #2a2530 20%) !important;
+    --color-accent: #b8503a !important;
+    --color-error: #b3261e !important;
+    --color-success: #2f7d4f !important;
+    --color-warning: #8a5a00 !important;
+    --color-error-muted: color-mix(in srgb, #fffdfa, #b3261e 13%) !important;
+    --color-success-muted: color-mix(in srgb, #fffdfa, #2f7d4f 13%) !important;
+    --color-text-info: #1f5f9e !important;
+    --color-text-success: #2f7d4f !important;
+    --color-text-warning: #8a5a00 !important;
+    --color-text-error: #b3261e !important;
+    --color-background-gray: #e2e2e2 !important;
+    --color-text-gray: #1b1b1b !important;
+    --shadow-raised: none !important;
+  }
+  html, body {
+    background: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    color: #2a2530 !important;
+  }
+  /* 紙に残すものの祖先: 画面の格子・転がる箱をほどいて、本文の高さで流す。
+     container-type を外さないと縦長の図の上限が 0 に解け、justify-self を外さないと声の帯が中央に縮む */
+  body *:has([data-print-keep]) {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    transform: none !important;
+    translate: none !important;
+    justify-self: auto !important;
+    contain: none !important;
+    container-type: normal !important;
+    content-visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body *:has([data-print-keep])::before,
+  body *:has([data-print-keep])::after { display: none !important; }
+  /* 紙に残すもの以外は落とす */
+  body *:not(:has([data-print-keep])):not([data-print-keep], [data-print-keep] *) { display: none !important; }
+
+  /* レポートの紙: 枠・影・地を外し、操作の札を落とす */
+  [data-report-step="final"] > [class*="astryx-card"] {
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  [class*="_report-head-frame_"] { display: none !important; }
+  /* 畳み（Collapsible の hidden="until-found"）は開いた形で載せる。書き出しの印刷が details を開くのと同じ */
+  [data-report-export="fold"] [hidden="until-found"] {
+    content-visibility: visible !important;
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  [data-report-export="fold"] [aria-expanded] svg { display: none !important; }
+  /* 試作だけの近似: 画面の暗い配色で描いた Chart の canvas を反転する。実装は書き出しと同じく明るい側で描き直す */
+  [data-report-export="chart"] canvas { filter: invert(1) hue-rotate(180deg) !important; }
+  /* 画面の幅で描いた canvas は紙の幅より広いと右が切れるので、絵のまま紙の幅へ縮める */
+  [data-report-export="chart"] { break-inside: avoid !important; height: auto !important; min-height: 0 !important; }
+  [data-report-export="chart"] canvas { max-width: 100% !important; height: auto !important; }
+  /* ここから REPORT_EXPORT_STYLE の @media print と同じ規則 */
+  [class*="report-gutter-note"]::after { box-shadow: none !important; }
+  details { border: none; padding: 0; }
+  details::details-content { content-visibility: visible; display: block; height: auto; }
+  [data-figure-shrunk]::before,
+  [data-figure-shrunk]::after { content: none !important; display: none !important; }
+  [data-figure-shrunk] { padding-block-start: 0 !important; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, [role="figure"], [class*="report-image-missing"] { break-inside: avoid; }
+}
