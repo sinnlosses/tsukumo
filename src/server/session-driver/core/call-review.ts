@@ -33,6 +33,8 @@ export type CallReview = {
   readonly judgeReportStructure: (faults: readonly A2uiStructureFault[]) => A2uiStructureVerdict
   /** `report` の `a2ui` の版の handler から、辿れない部品だけが違反で、その部品を捨てて通すときに呼ぶ（`ReportReview.noteDroppedParts`）。 */
   readonly noteDroppedParts: (ids: readonly string[]) => void
+  /** `report` の handler から、欠けた `sessionRemaining`・`waitingLine` を補って通すときに呼ぶ（`ReportReview.noteFilledFields`）。 */
+  readonly noteFilledFields: (fields: readonly ("sessionRemaining" | "waitingLine")[]) => void
   /**
    * `report` の handler から、届いた引数を `report` のイベントの形にしたもので呼ぶ。
    * `pass` が描く値を組むのと同じ土台で埋める（`ReportInheritance.fill`）。
@@ -123,6 +125,7 @@ export function createCallReview(
     judgeReport: reportReview.judge,
     judgeReportStructure: reportReview.judgeStructure,
     noteDroppedParts: reportReview.noteDroppedParts,
+    noteFilledFields: reportReview.noteFilledFields,
     fillReport: reportInheritance.fill,
     judgeWorkPlan: workPlanReview.judge,
     judgePhaseResult: workPlanReview.judgeResult,

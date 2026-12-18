@@ -19,6 +19,8 @@ export const REPORT_PROCEDURE_REJECTIONS = [
   "finished-with-ng",
   "background-running",
   "unrun-check-command",
+  "missing-session-remaining",
+  "missing-waiting-line",
 ] as const satisfies readonly string[]
 
 export type ProcedureRejection = (typeof REPORT_PROCEDURE_REJECTIONS)[number]

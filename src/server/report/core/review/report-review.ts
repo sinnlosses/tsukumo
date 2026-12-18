@@ -127,6 +127,8 @@ export function createReportReview(
   let handlerJudgement: HandlerJudgement = NO_JUDGEMENT
   // handler が直前に捨てて通した、辿れない部品の ID。同じ呼び出しの `tool-finished` で使い切る。
   let handlerDroppedIds: readonly string[] = []
+  // handler が直前に補って通した欠けた欄の理由名。同じ呼び出しの `tool-finished` で使い切る。
+  let handlerFilledReasons: readonly ReportRejectionReason[] = []
   // このターンで出した（描いた）`report`。送り直しの判定にだけ使う。
   let drawn: readonly ReportCalledEvent[] = []
   // 補足メッセージ（`aside`）で始まったターンか（走っているターンに届いた `aside` は保留。決まりは `nextAsideTurn`）。
@@ -334,6 +336,11 @@ export function createReportReview(
     noteDroppedParts: (ids) => {
       handlerDroppedIds = ids
     },
+    noteFilledFields: (fields) => {
+      handlerFilledReasons = fields.map((field) =>
+        field === "sessionRemaining" ? "missing-session-remaining" : "missing-waiting-line",
+      )
+    },
     nothingNewRejected: () => rejectedInTurn.has("nothing-new"),
     pass: (event) => {
       switch (event.kind) {
@@ -357,6 +364,8 @@ export function createReportReview(
           const judgement = takeJudgement()
           const dropped = handlerDroppedIds
           handlerDroppedIds = []
+          const filled = handlerFilledReasons
+          handlerFilledReasons = []
           if (event.isError) {
             return [
               event,
@@ -374,6 +383,7 @@ export function createReportReview(
                 }
           const counted: readonly string[] = [
             ...accepted.counted,
+            ...filled,
             ...(dropped.length === 0 ? [] : [UNREFERENCED_DROPPED_REASON]),
           ]
           const repaired = repairedReport(withoutDroppedParts(report, dropped), accepted.counted)

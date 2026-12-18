@@ -39,7 +39,8 @@ import { speechShape } from "./sdk-speech-tool.ts"
  * モデルに渡す schema の欄はどれも任意で、省いた欄は同じターンで直前に差し戻した呼び出しから引き継ぐ。
  * 判定と題には、届いた引数を `assistant` メッセージの変換と同じ `reportEvents` でイベントの形にし、
  * 描く値と同じ土台で埋めた値（`CallReview.fillReport`）を使う。
- * 組んだ値が省けない欄（{@link ALL_REQUIRED_REPORT_FIELDS}。`sessionRemaining` は作業を終えたときだけ省ける）を欠いたら、判定せずに `isError` で返す（記録の理由は `tool-error`）。
+ * 組んだ値が省けない欄（{@link ALL_REQUIRED_REPORT_FIELDS}）を欠いたら、判定せずに `isError` で返す（記録の理由は `tool-error`）。
+ * ただし `sessionRemaining`・`waitingLine` だけが欠けたときは差し戻さず、補って通し、記録に理由名を残す（`CallReview.noteFilledFields`）。
  * 土台を動かすのは `CallReview.pass` に流れる結果だけで、ここは読むだけ。
  *
  * 通したときだけ結果に `_meta["claude/endTurn"]` を付け、そこでターンを閉じる。
@@ -66,12 +67,14 @@ export function reportTool(
   const expressionNames = expressions.map((choice) => choice.name)
   const answer = async (report?: ReportCalledEvent) => {
     const missing = missingReportFields(report)
-    if (report === undefined || missing.length > 0) {
+    const unfillable = missing.filter((field) => !isFillableField(field))
+    if (report === undefined || unfillable.length > 0) {
       return {
-        content: [{ type: "text" as const, text: missingFieldsText(missing) }],
+        content: [{ type: "text" as const, text: missingFieldsText(unfillable) }],
         isError: true,
       }
     }
+    review.noteFilledFields(missing.filter(isFillableField))
     const { components } = staticReportComponents(report.components)
     const fileContents = await readLeafComponentFiles(cwd, sectionLeaves(reportOutline(components)))
     const verdict = review.judgeReport(
@@ -205,9 +208,9 @@ export function a2uiInputShape(
 
 /**
  * 組んだ値で省けない欄。モデルに渡す schema ではどれも任意で、省いた欄は差し戻した呼び出しから引き継ぐ。
- * `sessionRemaining` は作業を終えた（`task.outcome` が `finished`）ときだけ省ける。
+ * `sessionRemaining` は作業を終えた（`task.outcome` が `finished`）ときは省いても記録に残さない。
  * `figure` は省ける（省くと図なしとして描かれる）。
- * `waitingLine` を省けないのは、省くと待ちの吹き出しがレポートの中身を知らない控えの行になるため。
+ * `sessionRemaining`・`waitingLine` は欠けても差し戻さず補って通す（{@link isFillableField}）。
  */
 const ALL_REQUIRED_REPORT_FIELDS = [
   "conclusion",
@@ -215,6 +218,11 @@ const ALL_REQUIRED_REPORT_FIELDS = [
   "closing",
   "waitingLine",
 ] as const satisfies readonly ReportArgumentField[]
+
+/** 欠けても差し戻さず補う欄。`sessionRemaining` は `unrecorded`、`waitingLine` は控えの行になり、通した呼び出しの記録に残す。 */
+function isFillableField(field: ReportArgumentField): field is "sessionRemaining" | "waitingLine" {
+  return field === "sessionRemaining" || field === "waitingLine"
+}
 
 function requiredFieldsOf(report: { readonly task: ReportTask }): readonly ReportArgumentField[] {
   const finished = report.task.kind === "task" && report.task.outcome === "finished"

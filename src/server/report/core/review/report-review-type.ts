@@ -37,6 +37,11 @@ export type ReportReview = {
    * 同じ呼び出しの `pass` が、描く `report` の `components` からその部品を除き、記録（`report-counted`）に `a2ui-unreferenced-dropped` を残す。
    */
   readonly noteDroppedParts: (ids: readonly string[]) => void
+  /**
+   * handler から、欠けた `sessionRemaining`・`waitingLine` を補って通すときに、欠けた欄で呼ぶ（枠は使わない）。
+   * 同じ呼び出しの `pass` が、通した呼び出しの記録（`report-counted`）に欄ごとの理由名（`missing-session-remaining`・`missing-waiting-line`）を残す。
+   */
+  readonly noteFilledFields: (fields: readonly ("sessionRemaining" | "waitingLine")[]) => void
   /** このターンで「新しい事実が無い」差し戻しをしたか。ターンの頭（`session-info`）で戻る。 */
   readonly nothingNewRejected: () => boolean
   /**

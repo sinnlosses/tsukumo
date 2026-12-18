@@ -29,6 +29,8 @@ export const REPORT_REJECTION_MODES = {
   "finished-with-ng": "reject",
   "background-running": "reject",
   "unrun-check-command": "count",
+  "missing-session-remaining": "count",
+  "missing-waiting-line": "count",
   "long-conclusion": "reject",
   "unknown-mermaid": "reject",
   "too-many-notes": "reject",

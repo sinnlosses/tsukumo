@@ -100,6 +100,32 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(JSON.stringify(counted)).not.toContain("orphan")
   })
 
+  it("sessionRemaining と waitingLine を欠いても差し戻さず通し、補った欄を理由名で記録に残す", async () => {
+    const live = session()
+    const { sessionRemaining: _remaining, waitingLine: _waiting, ...bare } = ROOT
+
+    const { reply, drawn, rejected, counted } = await live.call([bare, ...VALID.slice(1)])
+
+    expect(reply.isError).toBe(false)
+    expect(rejected).toBeUndefined()
+    expect(drawn?.sessionRemaining).toEqual({ kind: "unrecorded" })
+    expect(drawn?.waitingLine).toEqual({ kind: "none" })
+    expect(counted).toMatchObject({
+      reasons: ["missing-session-remaining", "missing-waiting-line"],
+    })
+  })
+
+  it("closing を欠いた report は今までどおり差し戻す", async () => {
+    const live = session()
+    const { closing: _closing, ...bare } = ROOT
+
+    const { reply, rejected } = await live.call([bare, ...VALID.slice(1)])
+
+    expect(reply.isError).toBe(true)
+    expect(reply.text).toContain("closing")
+    expect(rejected).toMatchObject({ reasons: ["tool-error"] })
+  })
+
   it("辿れない部品に画像があれば捨てずに差し戻し、その部品を path で指して Report.figure か節に書くよう言う", async () => {
     const live = session()
 
