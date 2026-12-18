@@ -1,5 +1,5 @@
 // WebFetch の入口が、サブエージェントの許可リストの外のホストを log-only で記録することを、スクリプトを起こして確かめる。
-// 記録は一時の git リポジトリの共有の git dir に置かれる。
+// 記録にはホスト名だけが残り、URL のパス・クエリ・フラグメントは残らない。記録は一時の git リポジトリの共有の git dir に置かれる。
 
 import { readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
@@ -11,7 +11,7 @@ import { runSubprocess } from "../../fixture/subprocess.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
 const HOOK_PATH = resolve("scripts/hook/deny-web-fetch-host.ts")
-const OUTSIDE_URL = "https://example.test/fictional-path"
+const OUTSIDE_URL = "https://Example.test/fictional-path?secret=1#frag"
 
 const tempDir = useTempDir("deny-web-fetch-host")
 let repoDir = ""
@@ -22,7 +22,7 @@ beforeEach(async () => {
 })
 
 describe("WebFetch の入口", () => {
-  test("サブエージェントの許可リストの外のホストは、止めずに URL もホスト名も無い1行を記録する", async () => {
+  test("サブエージェントの許可リストの外のホストは、止めずにホスト名だけを添えた1行を記録する", async () => {
     const result = await runHook(webFetchInput(OUTSIDE_URL, { subagent: true }))
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toBe("")
@@ -30,12 +30,14 @@ describe("WebFetch の入口", () => {
 
     const [line, ...rest] = readDenialLines()
     expect(rest).toEqual([])
-    expect(line).not.toContain("example.test")
     expect(line).not.toContain("fictional-path")
+    expect(line).not.toContain("secret=1")
+    expect(line).not.toContain("frag")
     expect(Object.keys(JSON.parse(line ?? "")).toSorted()).toEqual([
       "actor",
       "at",
       "hook",
+      "host",
       "mode",
       "rule",
     ])
@@ -44,6 +46,7 @@ describe("WebFetch の入口", () => {
       rule: "host-outside-allowlist",
       actor: "subagent",
       mode: "log-only",
+      host: "example.test",
     })
   })
 

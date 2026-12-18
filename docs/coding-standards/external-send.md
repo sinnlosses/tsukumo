@@ -36,4 +36,4 @@ Web を読む WebFetch も、同じくサブエージェントの呼び出しだ
 - 判定は `scripts/hook/lib/web-fetch-host.ts` の `findWebFetchHostDenial` で、単独の入口 `scripts/hook/deny-web-fetch-host.ts`（`.claude/settings.json` の `PreToolUse` の `WebFetch` の matcher）が hook `deny-web-fetch-host` として動く
 - 許可リストは同じファイルの定数 `ALLOWED_FETCH_HOSTS` で、`docs/` が引く URL のうち引用が 5 回以上あるホストから作る。ホストが項目と一致するか、項目のサブドメインなら通す
 - `http`・`https` 以外の URL と読めない URL は記録せず通す
-- いまは log-only で、許可リストの外のホストを規則 `host-outside-allowlist` として記録だけ残す。URL とホスト名は記録に入れないので、誤検知はその時刻の前後の作業を人が見て当てる
+- いまは log-only で、許可リストの外のホストを規則 `host-outside-allowlist` として記録だけ残す。記録にはホスト名だけを添え（URL のパス・クエリ・フラグメントは入れない）、`node scripts/hook/hook-denial-tally.ts` がホストごとの件数を出す。拒否の文にはホスト名を入れない

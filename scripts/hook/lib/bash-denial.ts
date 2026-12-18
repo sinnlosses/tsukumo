@@ -13,4 +13,6 @@ export type BashDenial = {
   readonly hook: string
   readonly rule: string
   readonly refusal: string
+  /** 記録に添えるホスト名（WebFetch の判定だけ）。拒否の文には入れない。 */
+  readonly host?: string
 }

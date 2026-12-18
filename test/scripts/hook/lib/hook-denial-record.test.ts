@@ -190,6 +190,27 @@ describe("集計", () => {
     expect(tallyLines(result.stdout)).toEqual(expectedTally({}))
   })
 
+  test("deny-web-fetch-host は log-only の行も、ホストごとに件数の多い順で出す", async () => {
+    writeRegistration()
+    const at = Temporal.Now.instant().toString()
+    const row = (host: string) => ({
+      at,
+      hook: "deny-web-fetch-host",
+      rule: "host-outside-allowlist",
+      actor: "subagent",
+      mode: "log-only",
+      host,
+    })
+    writeDenialLines(at.slice(0, 7), [row("b.test"), row("a.test"), row("a.test")])
+    const result = await runHook(["scripts/hook/hook-denial-tally.ts"], "")
+    expect(result.stdout.split("\n").slice(-4)).toEqual([
+      "deny-web-fetch-host のホストごとの件数（log-only を含む）",
+      "  a.test: 2",
+      "  b.test: 1",
+      "",
+    ])
+  })
+
   test("期間の外の記録は数えない", async () => {
     writeRegistration()
     writeDenialLines("2020-01", [
@@ -201,7 +222,9 @@ describe("集計", () => {
 })
 
 function tallyLines(stdout: string): readonly string[] {
-  return stdout.split("\n").slice(1, -1)
+  const lines = stdout.split("\n").slice(1, -1)
+  const hostSection = lines.findIndex((line) => line.startsWith("deny-web-fetch-host のホスト"))
+  return hostSection === -1 ? lines : lines.slice(0, hostSection)
 }
 
 function expectedTally(own: Readonly<Record<string, readonly string[]>>): readonly string[] {

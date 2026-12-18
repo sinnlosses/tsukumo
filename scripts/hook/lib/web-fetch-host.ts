@@ -1,5 +1,5 @@
 // サブエージェントの WebFetch が、許可リストの外のホストを読む形を見つける。
-// 記録に URL・ホスト名を入れないため、拒否の文にも入れない。
+// 記録にはホスト名だけを添える（URL のパス・クエリは入れない）。拒否の文にはホスト名を入れない。
 
 import type { BashDenial } from "./bash-denial.ts"
 import type { WebFetchHookCall } from "./web-fetch-hook-call.ts"
@@ -78,7 +78,7 @@ export function findWebFetchHostDenial(call: WebFetchHookCall): BashDenial | und
   if (host === undefined || isAllowed(host)) {
     return undefined
   }
-  return { hook: "deny-web-fetch-host", rule: "host-outside-allowlist", refusal: REFUSAL }
+  return { hook: "deny-web-fetch-host", rule: "host-outside-allowlist", refusal: REFUSAL, host }
 }
 
 /** http(s) の URL のホスト（小文字・末尾の `.` を落とす）。読めない URL と http(s) 以外は `undefined`。 */

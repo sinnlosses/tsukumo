@@ -27,7 +27,7 @@
 - サブエージェントの外へ送る操作（GitHub への書き込み・`git push`）は、
   hook `deny-external-send`（`scripts/hook/lib/external-send.ts`）が log-only で記録する（拒まない。一覧は `docs/coding-standards/external-send.md`）
 - サブエージェントの WebFetch が許可リストの外のホストを読む形は、
-  hook `deny-web-fetch-host`（`scripts/hook/lib/web-fetch-host.ts`）が log-only で記録する（拒まない。許可リストと照らし方は `docs/coding-standards/external-send.md`「調べものの委譲先」）
+  hook `deny-web-fetch-host`（`scripts/hook/lib/web-fetch-host.ts`）が log-only で記録する（拒まない。記録にはホスト名だけを添える。許可リストと照らし方は `docs/coding-standards/external-send.md`「調べものの委譲先」）
 
 ## 1つの会話の中で並行させるとき（レーン）
 

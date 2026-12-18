@@ -21,13 +21,19 @@ export async function readWebFetchHookCall(): Promise<WebFetchHookCall | undefin
  */
 export function denyHookCall(
   call: { readonly fromSubagent: boolean },
-  denial: { readonly hook: string; readonly rule: string; readonly refusal: string },
+  denial: {
+    readonly hook: string
+    readonly rule: string
+    readonly refusal: string
+    readonly host?: string
+  },
 ): void {
   const mode = readHookMode(denial.hook, process.env, denial.rule)
   recordHookDenial({
     hook: denial.hook,
     rule: denial.rule,
     actor: call.fromSubagent ? "subagent" : "main",
+    ...(denial.host === undefined ? {} : { host: denial.host }),
     ...(mode === "log-only" ? { mode } : {}),
   })
   if (mode === "log-only") {

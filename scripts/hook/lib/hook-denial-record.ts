@@ -1,4 +1,5 @@
-// hook が拒んだ回数の記録。時刻・hook の名前・規則のキー・誰の呼び出しかだけを残す。
+// hook が拒んだ回数の記録。時刻・hook の名前・規則のキー・誰の呼び出しかを残す。
+// deny-web-fetch-host の行だけ、読もうとしたホスト名を添える（URL のパス・クエリは入れない）。
 // コマンドの全文・パス・会話の中身は入れない。
 //
 // 保存先は共有の git dir の `hook-denials/<年-月>.jsonl`（作業ツリーをまたいで1つ。コミットしない）。
@@ -21,6 +22,8 @@ export type HookDenial = {
   readonly actor: DenialActor
   /** log-only で拒まなかった行だけに付く。欄が無い行は block で拒んだもの。 */
   readonly mode?: "log-only"
+  /** deny-web-fetch-host の行だけに付く、読もうとしたホスト名。 */
+  readonly host?: string
 }
 
 /** 呼び手の欄が無い旧い行の呼び手。 */
@@ -85,7 +88,10 @@ function parseDenial(line: string): readonly RecordedHookDenial[] {
       const logOnly = "mode" in value && value.mode === "log-only"
       const cutLines =
         "cutLines" in value && typeof value.cutLines === "number" ? value.cutLines : 0
-      return [{ at: value.at, hook: value.hook, rule: value.rule, actor, logOnly, cutLines }]
+      const host = "host" in value && typeof value.host === "string" ? { host: value.host } : {}
+      return [
+        { at: value.at, hook: value.hook, rule: value.rule, actor, logOnly, cutLines, ...host },
+      ]
     }
   } catch {
     // 壊れた行は数えない
