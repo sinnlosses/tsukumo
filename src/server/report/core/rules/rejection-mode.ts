@@ -5,7 +5,10 @@ import type { ReportViolation } from "./report-violation.ts"
 
 export type ReportRejectionReason = ProcedureRejection | ReportViolation["kind"]
 
-/** 条の段。`count` は当てはまっても差し戻さず、通した呼び出しの記録に名前を残すだけ。`reject` は差し戻す。 */
+/**
+ * 条の段。`count` は当てはまっても差し戻さず、通した呼び出しの記録に名前を残す。
+ * 描く側で直せる条は、通すときに補正してから描く（`repairedReport`）。`reject` は差し戻す。
+ */
 export type ReportRejectionMode = "count" | "reject"
 
 export type ReportRejectionModes = Readonly<Record<ReportRejectionReason, ReportRejectionMode>>
@@ -31,7 +34,7 @@ export const REPORT_REJECTION_MODES = {
   "too-many-notes": "reject",
   "crowded-notes": "count",
   "nested-fold": "reject",
-  "unordered-options": "reject",
+  "unordered-options": "count",
   "ragged-table": "reject",
   "long-table": "count",
   "many-emphasis-rows": "count",
@@ -46,8 +49,8 @@ export const REPORT_REJECTION_MODES = {
   "ragged-chart": "reject",
   "chart-grid-shape": "reject",
   "unknown-emphasis": "reject",
-  "chart-annotation-range": "reject",
-  "chart-tone-range": "reject",
+  "chart-annotation-range": "count",
+  "chart-tone-range": "count",
   "short-series": "reject",
   "untitled-section": "count",
   "markdown-notation": "reject",
@@ -58,7 +61,7 @@ export const REPORT_REJECTION_MODES = {
   "broken-timeline": "reject",
   "code-mismatch": "reject",
   "code-marks-range": "reject",
-  "region-range": "reject",
+  "region-range": "count",
   "long-first-sentence": "count",
   "bad-heading": "count",
   "unobserved-without-how": "reject",
@@ -80,10 +83,10 @@ export const REPORT_REJECTION_MODES = {
   "plot-title-without-number": "count",
   "template-miss": "count",
   "unknown-cite": "reject",
-  "uncited-source": "reject",
+  "uncited-source": "count",
   "duplicate-source-id": "reject",
   "duplicate-source-url": "reject",
-  "misplaced-cite": "reject",
-  "absent-term": "reject",
+  "misplaced-cite": "count",
+  "absent-term": "count",
   "duplicate-term": "reject",
 } as const satisfies Record<ReportRejectionReason, ReportRejectionMode>

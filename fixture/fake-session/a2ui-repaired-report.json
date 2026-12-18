@@ -1,0 +1,131 @@
+{
+  "name": "a2ui-repaired-report",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "補正して通した report の描画を確かめたい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-repaired-report",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: 範囲外の指定を補正しても、前後の画像と折れ線と案の並びは崩れない。",
+              "補正で消えた注記や出典の印は、本文に残らない。"
+            ],
+            "figure": "ba",
+            "children": ["s1", "s2"],
+            "sources": [
+              {
+                "id": "s1",
+                "title": "架空の出典",
+                "url": "https://example.com/source"
+              }
+            ],
+            "terms": [{ "term": "補正", "note": "範囲外の指定を、描ける範囲へ直すこと。" }],
+            "closing": {
+              "text": "補正しても崩れないよ。",
+              "expression": "proud"
+            }
+          },
+          {
+            "id": "ba",
+            "component": "Compare",
+            "title": "画像の枠を、画像の中へ切り詰めた前後",
+            "relation": "before-after",
+            "sides": [
+              {
+                "kind": "image",
+                "heading": "前",
+                "path": "report-image-fixture/before.png",
+                "region": { "left": 0, "top": 20, "width": 100, "height": 80 }
+              },
+              {
+                "kind": "image",
+                "heading": "後",
+                "path": "report-image-fixture/after.png"
+              }
+            ]
+          },
+          {
+            "id": "s1",
+            "component": "Section",
+            "heading": "折れ線と案の並び",
+            "children": ["p1", "c1", "o1"]
+          },
+          {
+            "id": "p1",
+            "component": "Paragraph",
+            "text": "補正は範囲外の指定だけを直す。残した注記は折れ線の 2 月に付く{{cite: s1}}。"
+          },
+          {
+            "id": "c1",
+            "component": "Chart",
+            "title": "架空の件数は 2 月に底を打った",
+            "chartKind": "line",
+            "labels": ["架空1月", "架空2月", "架空3月"],
+            "series": [{ "name": "架空系列A", "values": [12, 6, 9] }],
+            "annotations": [{ "label": "架空系列A", "index": 1, "text": "底" }]
+          },
+          {
+            "id": "o1",
+            "component": "Options",
+            "title": "補正の置き場の案",
+            "items": [
+              { "name": "描く側で補正する", "verdict": "adopt", "reason": "往復が減る。" },
+              {
+                "name": "規約の文面で縛る",
+                "verdict": "consider",
+                "reason": "書き手の手間が残る。"
+              },
+              {
+                "name": "差し戻す",
+                "verdict": "reject",
+                "reason": "本文を再生成する往復が増える。"
+              }
+            ]
+          },
+          {
+            "id": "s2",
+            "component": "Section",
+            "heading": "補足",
+            "children": ["p2"]
+          },
+          {
+            "id": "p2",
+            "component": "Paragraph",
+            "text": "結論と見出しには出典の印を置かない。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-repaired-report",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

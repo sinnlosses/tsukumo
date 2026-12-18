@@ -174,6 +174,9 @@
 2026-12-18 に、体裁だけを見る次の4条 `bad-heading`・`arrow-in-prose`・`label-in-item`・`labeled-ordered` を `reject` から `count` へ下げた（体裁は描画側が調整する。週ごとの割合が 3.7→4.1→5.3→5.2% で減らず、差し戻しの往復だけが増えていた）。
 下げる前の直近28日（11-20〜12-18）の差し戻しの数は4条あわせて 48 回。記録を2週ほど見てから、描画側での吸収か削除を別に判断する。
 
+2026-12-19 に、補正すれば描ける次の7条 `region-range`・`absent-term`・`uncited-source`・`chart-annotation-range`・`chart-tone-range`・`misplaced-cite`・`unordered-options` を `reject` から `count` へ下げ、描く側で補正して通す形にした（本文の再生成の往復を減らす。範囲は切り詰め、範囲外の注記・色の指定・本文に無い用語の注・引かれない出典・置けない欄の出典の印は捨て、案は採否の順へ並べ替える。補正で注記・出典が黙って消えるのは承知の上で、通した呼び出しの記録の件数で追う）。
+下げる前の直近28日の差し戻しの数は `region-range` 31・`absent-term` 29・`uncited-source` 13・`chart-annotation-range` 11・`chart-tone-range` 8・`misplaced-cite` 8・`unordered-options` 7。重なりを除いて69回。
+
 - `resend`: 導入時は数えていない（T-505・2026-09-24。名前を付けたのは GH-466・2026-10-08）
 - `nothing-new`: 導入時は数えていない（T-721・2026-09-27。名前を付けたのは GH-466）
 - `unanswered-work-plan`: 導入時は数えていない（GH-385・2026-10-06。名前を付けたのは GH-466）

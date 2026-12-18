@@ -51,6 +51,34 @@ export function citeCount(text: string): number {
   ).length
 }
 
+/** 文字から `cite` の印だけを取り除く。ほかの印・壊れた印・inline code の中は残る。 */
+export function withoutCiteMarks(text: string): string {
+  return parseInlineMarks(text)
+    .map((segment) => {
+      if (segment.kind !== "mark") return segment.text
+      return segment.mark.kind === "cite" ? "" : segment.source
+    })
+    .join("")
+}
+
+/** 内容部品ごとの、`cite` を置ける欄の道（配列の添字は含めず `.` で継ぐ）。{@link citableTexts} と同じ欄を指す。 */
+export function citableFieldPaths(component: string): readonly string[] {
+  switch (component) {
+    case "Paragraph":
+      return ["text"]
+    case "ItemList":
+      return ["items.text"]
+    case "Table":
+      return ["rows"]
+    case "Claims":
+      return ["items"]
+    case "CauseChain":
+      return ["symptom", "links", "fix"]
+    default:
+      return []
+  }
+}
+
 /** 文字の中の `cite` の id を出た順に（重複も含めて）返す。 */
 function citeIdsOf(text: string): readonly string[] {
   return parseInlineMarks(text).flatMap((segment) =>

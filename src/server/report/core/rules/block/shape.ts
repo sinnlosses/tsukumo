@@ -57,7 +57,7 @@ export function badCardsIn(leaves: readonly ReportOutlineLeaf[]): readonly Cards
 }
 
 /** `options` の候補を書く順。 */
-const VERDICT_ORDER = {
+export const VERDICT_ORDER = {
   adopt: 0,
   consider: 1,
   reject: 2,
@@ -215,7 +215,7 @@ export function isBadChartGrid(leaf: ReportOutlineLeaf): boolean {
   )
 }
 
-const ANNOTATABLE_CHART_KINDS: readonly string[] = ["line", "bar", "share", "arrow"]
+export const ANNOTATABLE_CHART_KINDS: readonly string[] = ["line", "bar", "share", "arrow"]
 
 /**
  * 基準線を line・bar 以外に付けた、注記を line・bar・share・arrow 以外に付けた、

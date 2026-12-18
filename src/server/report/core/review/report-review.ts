@@ -64,6 +64,7 @@ import {
 } from "../rules/report-violation.ts"
 import { a2uiStructureFaultField } from "../rules/structure.ts"
 import { closingSpeech, countedRecord, withoutDroppedParts } from "./report-drawn-event.ts"
+import { repairedReport } from "./report-repair.ts"
 import type { ReportNews, ReportReview, ReportVerdict } from "./report-review-type.ts"
 import { isSameReport } from "./same-report.ts"
 import { toolErrorFieldsOf } from "./tool-error-field.ts"
@@ -346,7 +347,7 @@ export function createReportReview(
             ...accepted.counted,
             ...(dropped.length === 0 ? [] : [UNREFERENCED_DROPPED_REASON]),
           ]
-          const kept = withoutDroppedParts(report, dropped)
+          const kept = repairedReport(withoutDroppedParts(report, dropped), accepted.counted)
           drawn = [...drawn, kept]
           news.markDrawn()
           return [

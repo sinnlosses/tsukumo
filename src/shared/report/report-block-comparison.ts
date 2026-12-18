@@ -282,7 +282,7 @@ export const optionsBlockSchema = z
     aside,
   })
   .describe(
-    "候補を比較して採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると差し戻す）。書いた順に1起点の番号を振って描く。案を観点ごとに比較して採否を付けるなら OptionCompare、論点が複数で決定者を残すなら Decisions",
+    "候補を比較して採る・検討・採らないを言うとき。採る → 検討 → 採らないの順に書く（崩れると並べ替える）。書いた順に1起点の番号を振って描く。案を観点ごとに比較して採否を付けるなら OptionCompare、論点が複数で決定者を残すなら Decisions",
   )
 
 const OPTION_COMPARE_VERDICTS = ["recommend", "adopt", "reject"] as const

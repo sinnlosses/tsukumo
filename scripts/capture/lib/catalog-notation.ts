@@ -190,6 +190,16 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-repaired-report",
+    scene: "a2ui-repaired-report",
+    label: "補正して通した report（切り詰めた画像の枠・残った注記・並べ替えた案・出典の印）",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "report-image" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-decisions",
     scene: "a2ui-decisions",
     label: "決定の一覧を主役の欄に置いた決定の記録（5 つの論点・決定者の 3 値・理由を省いた 1 件）",

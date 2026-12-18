@@ -23,8 +23,59 @@ type CountedReason =
   | "arrow-in-prose"
   | "label-in-item"
   | "labeled-ordered"
+  | "region-range"
+  | "chart-annotation-range"
+  | "chart-tone-range"
+  | "unordered-options"
+  | "absent-term"
+  | "uncited-source"
+  | "misplaced-cite"
 
 describe("本番の表で数えるだけの条", () => {
+  it("補正して通す4条（範囲・注記・色・並び）は、補正した report を描き、後ろに条の名前を記録する", () => {
+    const review = createReportReview(noPlan)
+    const unordered = reportDraft({
+      conclusion: "架空の結論。",
+      sections: [
+        {
+          heading: "",
+          blocks: [
+            {
+              kind: "options",
+              title: "架空の比較",
+              items: [
+                { name: "架空A", verdict: "reject", reason: "架空の理由。" },
+                { name: "架空B", verdict: "adopt", reason: "架空の理由。" },
+              ],
+              fold: "",
+              aside: "",
+            },
+          ],
+        },
+      ],
+    })
+
+    expect(review.judge(unordered)).toEqual({ kind: "accepted" })
+    review.pass(
+      reportEvent({
+        toolUseId: "toolu_r1",
+        conclusion: unordered.conclusion,
+        components: unordered.components,
+      }),
+    )
+    const passed = review.pass({
+      kind: "tool-finished",
+      toolUseId: checkedToolUseId("toolu_r1"),
+      content: "ok",
+      isError: false,
+    })
+
+    const drawn = passed[0]
+    expect(drawn).toMatchObject({ kind: "report" })
+    expect(JSON.stringify(drawn)).toMatch(/架空B.*架空A/)
+    expect(passed.at(-1)).toMatchObject({ kind: "report-counted", reasons: ["unordered-options"] })
+  })
+
   it("字数や体裁の条（長い1文目・文の表・長い表と一覧・題の無い節・多い注・強調の行・図の理由の矛盾）は数えるだけの段にある", () => {
     expectTypeOf<(typeof REPORT_REJECTION_MODES)[CountedReason]>().toEqualTypeOf<"count">()
   })
@@ -63,6 +114,42 @@ describe("本番の表で数えるだけの条", () => {
     expect(passed.at(-1)).toMatchObject({
       kind: "report-counted",
       reasons: ["figure-contradiction"],
+    })
+  })
+
+  it("用語・出典・出典の印の3条は、補正した report を描き、後ろに条の名前を記録する", () => {
+    const review = createReportReview(noPlan)
+    const base = reportDraft({
+      conclusion: "架空の結論{{cite: s1}}。",
+      sections: [
+        { heading: "", blocks: [{ kind: "text", text: "架空の文。", fold: "", aside: "" }] },
+      ],
+    })
+    const components = base.components.map((part) =>
+      part.component === "Report"
+        ? {
+            ...part,
+            terms: [{ term: "無い語", note: "架空の注。" }],
+            sources: [{ id: "s1", title: "架空の出典", url: "https://example.com/a" }],
+          }
+        : part,
+    )
+
+    expect(review.judge({ ...base, components })).toEqual({ kind: "accepted" })
+    review.pass(reportEvent({ toolUseId: "toolu_r2", conclusion: base.conclusion, components }))
+    const passed = review.pass({
+      kind: "tool-finished",
+      toolUseId: checkedToolUseId("toolu_r2"),
+      content: "ok",
+      isError: false,
+    })
+
+    const drawn = passed[0]
+    expect(drawn).toMatchObject({ kind: "report", conclusion: "架空の結論。" })
+    expect(JSON.stringify(drawn)).not.toMatch(/無い語|架空の出典/)
+    expect(passed.at(-1)).toMatchObject({
+      kind: "report-counted",
+      reasons: expect.arrayContaining(["absent-term", "uncited-source", "misplaced-cite"]),
     })
   })
 
