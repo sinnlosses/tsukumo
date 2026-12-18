@@ -56,7 +56,7 @@ export const REPORT_FIELD_DESCRIPTIONS = {
   continueRequest: "続きの依頼の文（〜して の形）。sessionRemaining と一緒に、続きがあるときだけ",
   nextSteps:
     "このレポートを読んだ利用者が次に出すと助けになる依頼（3つまで）。レポートの後ろの区画「次の一手」の先頭にカードで出る。無ければ省略する",
-  closing: "締めのセリフ（1〜2文）。レポートのどこから読むとよいかを言い、中身は言い直さない",
+  closing: "締めのセリフ（1〜2文）",
   waitingLine:
     "必須。待ちの一言（1〜2文）。次の一手の候補を言う。お願い・答え待ちを残したら、それを次の一手にする",
 } as const
