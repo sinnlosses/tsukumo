@@ -20,6 +20,22 @@ import { textLengthOf } from "../draft.ts"
 import { hasNestedFold } from "../prose/notation.ts"
 import type { CardsFault } from "./cards-fault.ts"
 
+/** 確定でない `Claims` の項目・`CauseChain` の段のうち、`howToVerify` が空（空白だけを含む）の数。 */
+export function howToVerifyLackCount(leaf: ReportOutlineLeaf): number {
+  switch (leaf.component) {
+    case "Claims":
+      return leaf.items.filter(
+        (item) => item.certainty !== "confirmed" && item.howToVerify.trim() === "",
+      ).length
+    case "CauseChain":
+      return leaf.links.filter(
+        (link) => link.certainty !== "confirmed" && link.howToVerify.trim() === "",
+      ).length
+    default:
+      return 0
+  }
+}
+
 /** 流れ・つながり・構造を描く塊か（`no-shape` と合わない塊）。 */
 export function drawsShape(leaf: ReportOutlineLeaf): boolean {
   switch (leaf.component) {

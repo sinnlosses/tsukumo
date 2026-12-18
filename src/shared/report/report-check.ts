@@ -28,7 +28,7 @@ export const reportCheckSchema = z.object({
   ),
   howToVerify: partCardNote(
     z.string(),
-    "unobserved のとき必須。知らない人が繰り返せる確かめ方を1〜2文で（何を開いて・何をして・何が見えれば良いか）。ok・ng・blocked は空文字",
+    "unobserved のとき書く。知らない人が繰り返せる確かめ方を1〜2文で（何を開いて・何をして・何が見えれば良いか）。ok・ng・blocked は空文字",
   ),
   supports: partCardNote(
     z.array(z.string()).optional(),

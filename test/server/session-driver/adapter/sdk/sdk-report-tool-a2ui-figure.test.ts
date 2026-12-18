@@ -152,12 +152,11 @@ describe("a2ui の report の受理と差し戻し", () => {
       ])
     })
 
-    it("確定でないのに確かめ方の無い段は入力の検査で差し戻す", async () => {
+    it("確定でないのに確かめ方の無い段も差し戻さず、描く", async () => {
       const { reply, drawn } = await session().call(withCauseChain({ certainty: "inferred" }))
 
-      expect(reply.isError).toBe(true)
-      expect(reply.text).toContain("Input validation error")
-      expect(drawn).toBeUndefined()
+      expect(reply.isError).toBe(false)
+      expect(drawn).toBeDefined()
     })
   })
 

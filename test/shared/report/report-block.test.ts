@@ -446,13 +446,11 @@ describe("parseLeafComponents", () => {
     it.each([
       ["推測で確かめ方なし", { certainty: "inferred" }],
       ["未確認で確かめ方が空白だけ", { certainty: "unverified", howToVerify: "  " }],
-    ])("%s は受けず、howToVerify を名指して差し戻す", (_, extra) => {
+    ])("%s も受理する（欠けは検査の条で数える）", (_, extra) => {
       const block = claimsWith({ claim: "架空の主張", basis: "架空の根拠", ...extra })
 
-      expect(blocksOf(block)).toEqual([])
-      expect(
-        namedWriterBlockSchema.safeParse(block).error?.issues.map((issue) => issue.path),
-      ).toEqual([["items", 0, "howToVerify"]])
+      expect(blocksOf(block)).toHaveLength(1)
+      expect(namedWriterBlockSchema.safeParse(block).success).toBe(true)
     })
 
     it("確定でない項目も確かめ方があれば受け、列挙の外の確度は受けない", () => {
@@ -520,13 +518,11 @@ describe("parseLeafComponents", () => {
       expect(blocksOf(block)).toEqual([])
     })
 
-    it("確定でない段は確かめ方が無いと受けず、howToVerify を名指して差し戻す", () => {
+    it("確定でない段は確かめ方が無くても受理する（欠けは検査の条で数える）", () => {
       const block = chainWith([link, { ...link, certainty: "inferred" }])
 
-      expect(blocksOf(block)).toEqual([])
-      expect(
-        namedWriterBlockSchema.safeParse(block).error?.issues.map((issue) => issue.path),
-      ).toEqual([["links", 1, "howToVerify"]])
+      expect(blocksOf(block)).toHaveLength(1)
+      expect(namedWriterBlockSchema.safeParse(block).success).toBe(true)
       expect(
         blocksOf(chainWith([{ ...link, certainty: "unverified", howToVerify: "架空の手順" }])),
       ).toHaveLength(1)

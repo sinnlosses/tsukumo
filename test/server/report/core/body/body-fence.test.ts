@@ -62,6 +62,15 @@ describe("parseReportBody", () => {
     ])
   })
 
+  it("確かめ方の無い確定でない claims の行も読む", () => {
+    const { blocks, brokenFenceCount } = parseReportBody(fence("claims", "unverified | 主張"))
+
+    expect(brokenFenceCount).toBe(0)
+    expect(blocks).toMatchObject([
+      { kind: "claims", items: [{ certainty: "unverified", claim: "主張", howToVerify: "" }] },
+    ])
+  })
+
   it("壊れた型つきフェンスは素のコードブロックに落とし、差し戻さず数える", () => {
     const body = [
       fence("figure", "question: 題", "relation: 架空の関係", "data:", "  a: 1"),
@@ -70,13 +79,12 @@ describe("parseReportBody", () => {
       fence("table", "| a | b |", "| --- | --- |", "| 1 |"),
       fence("code", "x"),
       fence("callout 架空の種別", "文"),
-      fence("claims", "unverified | 主張"),
       fence("image"),
     ].join("\n")
 
     const { blocks, brokenFenceCount } = parseReportBody(body)
 
-    expect(brokenFenceCount).toBe(8)
+    expect(brokenFenceCount).toBe(7)
     expect(blocks.every((block) => block.kind === "code")).toBe(true)
   })
 

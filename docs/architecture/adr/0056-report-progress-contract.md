@@ -218,7 +218,7 @@
   - `guideNotes` が4つ以上ある、または `target` が無い部品を指す
   - `work_plan` の並びを変えたのに `replanReason` が無い（`work_plan` の条。下の項）
 - **描く側で丸めるもの**: 案内の付箋は先頭の3つだけを描く。台帳の並びと畳みは tsukumo が決めるので、書き手の並べ方を検査しない。出どころの番号が飛んでいても、描く側は書かれた番号のまま出す。
-- **今の reject の条で、意味を読み替えるもの**: `finished-with-ng` は、`verdict` が `done` で `checks` に `ng` がある呼び出しにも当てる（条の数は増えない）。`unobserved-without-how` はそのまま。
+- **今の reject の条で、意味を読み替えるもの**: `finished-with-ng` は、`verdict` が `done` で `checks` に `ng` がある呼び出しにも当てる（条の数は増えない）。`unobserved-without-how` はそのまま（段は `count`）。
 - **古い欄の受け方**: `task.outcome`・`favor` は、新しい器が既定になったあとも読み替えて受ける。transcript からの組み直しが古い呼び出しを読み続けるため。道具の定義とカードの説明からは、新しい器を既定にする段で古い欄の説明を外す。
 - 条を `reject` に上げるのは、今の決まり（`REPORT_REJECTION_MODES` の説明。記録の数と日付を `docs/history/decision.md` に書く）のとおり、記録を見てから。
 - `work_plan` の検査には、今は差し戻す条しか無い。`replanReason` の欠けのために、`report` と同じ「数えるだけ」の段を `work_plan` にも設け、差し戻さずに記録だけ残す。

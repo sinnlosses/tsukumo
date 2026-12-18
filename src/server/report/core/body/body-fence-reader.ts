@@ -19,7 +19,6 @@ import {
 import {
   type claimsBlockSchema,
   type codeBlockSchema,
-  hasRequiredHowToVerify,
   isReportClaimCertainty,
   isReportNoteTone,
   MIN_CLAIM_ITEMS,
@@ -159,8 +158,7 @@ function readClaim(line: string): readonly ClaimItem[] {
   if (certainty === undefined || claim === undefined || !isReportClaimCertainty(certainty)) {
     return []
   }
-  const item = { claim, certainty, ...claimNotes(notes), question: "", source: "" }
-  return hasRequiredHowToVerify(item) ? [item] : []
+  return [{ claim, certainty, ...claimNotes(notes), question: "", source: "" }]
 }
 
 function claimNotes(notes: readonly string[]): Pick<ClaimItem, "basis" | "howToVerify"> {

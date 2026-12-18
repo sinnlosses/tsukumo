@@ -25,6 +25,8 @@ type CountedReason =
   | "absent-term"
   | "uncited-source"
   | "misplaced-cite"
+  | "claim-without-how"
+  | "unobserved-without-how"
 
 describe("本番の表で数えるだけの条", () => {
   it("補正して通す4条（範囲・注記・色・並び）は、補正した report を描き、後ろに条の名前を記録する", () => {
@@ -145,6 +147,69 @@ describe("本番の表で数えるだけの条", () => {
     expect(passed.at(-1)).toMatchObject({
       kind: "report-counted",
       reasons: expect.arrayContaining(["absent-term", "uncited-source", "misplaced-cite"]),
+    })
+  })
+
+  it("確かめ方の欠け（Claims の項目・unobserved の行）は差し戻さず通し、後ろに条の名前を記録する", () => {
+    const review = createReportReview(noPlan)
+    const base = reportDraft({
+      conclusion: "架空の結論。",
+      sections: [
+        {
+          heading: "",
+          blocks: [
+            {
+              kind: "claims",
+              items: [
+                {
+                  claim: "架空の主張",
+                  certainty: "inferred",
+                  basis: "架空の根拠",
+                  howToVerify: "",
+                  question: "",
+                  source: "",
+                },
+              ],
+              fold: "",
+              aside: "",
+            },
+          ],
+        },
+      ],
+    })
+    const checks = [
+      {
+        status: "unobserved" as const,
+        label: "架空の確認",
+        figure: "",
+        command: "",
+        detail: "",
+        howToVerify: "",
+      },
+    ]
+    const draft = { ...base, checks }
+
+    expect(review.judge(draft)).toEqual({ kind: "accepted" })
+    review.pass(
+      reportEvent({
+        toolUseId: "toolu_c3",
+        conclusion: draft.conclusion,
+        components: draft.components,
+        favor: draft.favor,
+        checks,
+        workPlanClosing: draft.workPlanClosing,
+      }),
+    )
+    const passed = review.pass({
+      kind: "tool-finished",
+      toolUseId: checkedToolUseId("toolu_c3"),
+      content: "ok",
+      isError: false,
+    })
+
+    expect(passed.at(-1)).toMatchObject({
+      kind: "report-counted",
+      reasons: expect.arrayContaining(["claim-without-how", "unobserved-without-how"]),
     })
   })
 

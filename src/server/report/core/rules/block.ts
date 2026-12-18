@@ -1,6 +1,6 @@
 // 塊の検査の家族。違反の型・検出を持つ。
 
-import { unique } from "remeda"
+import { sumBy, unique } from "remeda"
 
 import { markFitsLines, sourceLineCount } from "../../../../shared/report/code-mark.ts"
 import { MAX_LIST_ITEMS, MAX_TABLE_ROWS } from "../../../../shared/report/report-limit.ts"
@@ -21,6 +21,7 @@ import {
   hasBadChartTones,
   hasBadRegion,
   hasShortSeries,
+  howToVerifyLackCount,
   isBadChartGrid,
   isRaggedChart,
   isRaggedTable,
@@ -70,6 +71,8 @@ export type BlockViolation =
   | { readonly kind: "code-marks-range"; readonly count: number }
   /** 見比べの画像の側の `region` が画像の外に出る、または幅か高さが 0 以下。`count` はその塊の数。 */
   | { readonly kind: "region-range"; readonly count: number }
+  /** 確定でない `Claims` の項目・`CauseChain` の段で `howToVerify` が空（空白だけを含む）。`count` は該当の項目・段の数。 */
+  | { readonly kind: "claim-without-how"; readonly count: number }
   /**
    * `figure` の `none` の理由が本文と合わない。
    * `no-shape` なのに `sections` に流れ・つながり・構造を描く塊（`list` の `flow`・前後の `compare`・`graph`・`mermaid`・`svg`）がある（`count` はその塊の数）か、
@@ -147,6 +150,7 @@ export function detectBlockViolations(
       ).length,
     },
     { kind: "region-range", count: drawn.filter((leaf) => hasBadRegion(leaf)).length },
+    { kind: "claim-without-how", count: sumBy(leaves, howToVerifyLackCount) },
     figureContradiction(report, outline),
   ]
 }
@@ -168,6 +172,7 @@ const BLOCK_KINDS: ReadonlySet<string> = new Set<BlockViolation["kind"]>([
   "code-mismatch",
   "code-marks-range",
   "region-range",
+  "claim-without-how",
   "figure-contradiction",
 ])
 

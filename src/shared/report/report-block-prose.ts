@@ -125,13 +125,6 @@ export function isReportClaimCertainty(value: string): value is ReportClaimCerta
 
 export const MIN_CLAIM_ITEMS = 1
 
-export function hasRequiredHowToVerify(item: {
-  readonly certainty: ReportClaimCertainty
-  readonly howToVerify: string
-}): boolean {
-  return item.certainty === "confirmed" || item.howToVerify.trim() !== ""
-}
-
 export function hasClaimQuestion(item: { readonly question: string }): boolean {
   return item.question.trim() !== ""
 }
@@ -149,17 +142,13 @@ export const claimsBlockSchema = z
               basis: omittable(inlineText, ""),
               howToVerify: partCardNote(
                 omittable(inlineText, ""),
-                "確定でなければ必須。繰り返せる手順を1文で",
+                "確定でなければ書く。繰り返せる手順を1文で",
               ),
               question: partCardNote(omittable(inlineText, ""), "この所見が答える問いの1文"),
               source: partCardNote(
                 omittable(inlineText, ""),
                 "出どころ（path:line・URL・{{cite: …}}）。Report.sources の出典は id を素で書かず {{cite: id}} で指す。問いを持つ確定の項目は必須",
               ),
-            })
-            .refine(hasRequiredHowToVerify, {
-              message: "確定でない項目は howToVerify に確かめ方を書く",
-              path: ["howToVerify"],
             })
             .refine(hasRequiredSource, {
               message: "question を持つ確定の項目は source に出どころを書く",
@@ -173,7 +162,7 @@ export const claimsBlockSchema = z
     aside,
   })
   .describe(
-    "確認していないこと・推測を、主張ごとに確度・根拠・確認方法で1行ずつ書く。確定でない項目は howToVerify 必須。テスト・型検査の結果は checks。" +
+    "確認していないこと・推測を、主張ごとに確度・根拠・確認方法で1行ずつ書く。確定でない項目は howToVerify を書く。テスト・型検査の結果は checks。" +
       "全部の項目に question を書くと問いごとの所見として Report.figure に置ける",
   )
 
@@ -196,20 +185,15 @@ export const causeChainBlockSchema = z
     links: partCardNote(
       z
         .array(
-          z
-            .object({
-              text: nonEmpty(z.string().trim()),
-              evidence: nonEmpty(z.string().trim()),
-              certainty: z.enum(REPORT_CLAIM_CERTAINTIES),
-              howToVerify: partCardNote(
-                omittable(inlineText, ""),
-                "確定でなければ必須。繰り返せる手順を1文で",
-              ),
-            })
-            .refine(hasRequiredHowToVerify, {
-              message: "確定でない段は howToVerify に確かめ方を書く",
-              path: ["howToVerify"],
-            }),
+          z.object({
+            text: nonEmpty(z.string().trim()),
+            evidence: nonEmpty(z.string().trim()),
+            certainty: z.enum(REPORT_CLAIM_CERTAINTIES),
+            howToVerify: partCardNote(
+              omittable(inlineText, ""),
+              "確定でなければ書く。繰り返せる手順を1文で",
+            ),
+          }),
         )
         .min(1)
         .max(6),
