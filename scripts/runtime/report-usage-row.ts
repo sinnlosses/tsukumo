@@ -137,6 +137,7 @@ export type CountedRecord = z.infer<typeof countedSchema>
 export const speechRejectionSchema = z.object({
   v: versionSchema,
   kind: z.literal("speech-rejected"),
+  at: z.iso.datetime({ offset: true }),
   reason: z.string(),
   /** 理由が `plain-word` の行で見つけた語彙表の差し戻しの段階の綴り。空なら持たない。 */
   plainWordSpellings: z.array(z.string()).optional(),

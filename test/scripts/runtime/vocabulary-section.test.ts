@@ -133,6 +133,7 @@ describe("セリフの語彙の差し戻しの集計", () => {
   const speechRow = (reason: string, plainWordSpellings?: readonly string[]) => ({
     v: 32,
     kind: "speech-rejected" as const,
+    at: "2026-12-07T09:00:00+09:00",
     reason,
     ...(plainWordSpellings === undefined ? {} : { plainWordSpellings: [...plainWordSpellings] }),
   })

@@ -95,7 +95,7 @@ describe("語彙の集計の材料", () => {
 
     const lines = material({
       rejected: [rejectedRow(["plain-word"], [word]), rejectedRow(["plain-word"], [word, word])],
-      speechRejected: [{ plainWordSpellings: [word] }, {}],
+      speechRejected: [{ at: AT, plainWordSpellings: [word] }, { at: AT }],
     })
 
     expect(linesOf(lines, "REJECTED")).toEqual([`REJECTED\t${word}\t3`])
@@ -109,7 +109,7 @@ describe("語彙の集計の材料", () => {
       accepted: [acceptedRow([rejectWord])],
       speechCounted: [{ measuredWordSpellings: [rejectWord] }],
       rejected: [rejectedRow(["plain-word"], [countWord])],
-      speechRejected: [{ plainWordSpellings: [countWord] }],
+      speechRejected: [{ at: AT, plainWordSpellings: [countWord] }],
     })
 
     expect(linesOf(lines, "MEASURED")).toEqual([])
@@ -139,6 +139,62 @@ describe("語彙の集計の材料", () => {
       `CANDIDATE\trejected\t${wordAt(rejectWords, 2)}\t12\t${REJECTED_PROPOSAL}`,
       `CANDIDATE\trejected\t${wordAt(rejectWords, 1)}\t11\t${REJECTED_PROPOSAL}`,
     ])
+  })
+
+  describe("差し戻しの段階の語の週ごとの推移", () => {
+    const WEEK_DATES = [
+      "2026-11-16T09:00:00+09:00",
+      "2026-11-23T09:00:00+09:00",
+      "2026-11-30T09:00:00+09:00",
+      "2026-12-07T09:00:00+09:00",
+    ]
+    const weeks = (word: string, counts: readonly number[]) =>
+      counts.flatMap((count, week) =>
+        Array.from({ length: count }, () =>
+          rejectedRow(["plain-word"], [word], WEEK_DATES[week] ?? AT),
+        ),
+      )
+    const weekly = (rejected: Input["rejected"], speechRejected: Input["speechRejected"] = []) =>
+      material({ startDate: "2026-11-16", endDate: "2026-12-07", rejected, speechRejected })
+
+    it("REJECTED_WEEK の行に、差し戻しの行とセリフの差し戻しの行の週ごとの回数を出す", () => {
+      const word = wordAt(REJECT_WORDS, 0)
+
+      const lines = weekly(weeks(word, [1, 0, 2, 0]), [
+        { at: WEEK_DATES[1] ?? AT, plainWordSpellings: [word] },
+      ])
+
+      expect(linesOf(lines, "REJECTED_WEEK")).toEqual([`REJECTED_WEEK\t${word}\t1\t1\t2\t0`])
+    })
+
+    it("4週続けて減っていない語だけを、unreduced の候補に出す", () => {
+      const flat = wordAt(REJECT_WORDS, 0)
+      const rising = wordAt(REJECT_WORDS, 1)
+      const falling = wordAt(REJECT_WORDS, 2)
+      const gap = wordAt(REJECT_WORDS, 3)
+
+      const lines = weekly([
+        ...weeks(flat, [1, 1, 1, 1]),
+        ...weeks(rising, [1, 1, 2, 3]),
+        ...weeks(falling, [2, 3, 2, 2]),
+        ...weeks(gap, [1, 0, 1, 1]),
+      ])
+
+      expect(linesOf(lines, "CANDIDATE").filter((row) => row.includes("unreduced"))).toEqual([
+        `CANDIDATE\tunreduced\t${rising}\t3\t段を下げる語の選定`,
+        `CANDIDATE\tunreduced\t${flat}\t1\t段を下げる語の選定`,
+      ])
+    })
+
+    it("期間が4週に満たなければ unreduced の候補は出ない", () => {
+      const lines = material({
+        startDate: "2026-11-30",
+        endDate: "2026-12-07",
+        rejected: weeks(wordAt(REJECT_WORDS, 0), [0, 0, 1, 1]),
+      })
+
+      expect(lines.some((row) => row.includes("unreduced"))).toBe(false)
+    })
   })
 
   it("週は期間の頭の週から末尾の週まで記録の無い週も出し、日曜と翌月曜は別の週に分ける", () => {
@@ -187,7 +243,7 @@ describe("語彙の集計の材料", () => {
         rejectedRow(["foreign-kanji"], [], "2026-12-03T09:00:00+09:00"),
         rejectedRow(["plain-word"], [], "2026-12-07T09:00:00+09:00"),
       ],
-      speechRejected: [{ plainWordSpellings: [] }],
+      speechRejected: [{ at: AT, plainWordSpellings: [] }],
     })
 
     expect(linesOf(lines, "WEEK")).toEqual([

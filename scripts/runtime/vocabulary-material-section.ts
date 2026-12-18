@@ -28,7 +28,18 @@ const PLAIN_WORD_REASON = "plain-word" satisfies ReportViolation["kind"]
 
 const USER_PROPOSAL = "語彙プロファイルへの反映の確認"
 
-type LineHead = "PERIOD" | "MEASURED" | "REJECTED" | "USER" | "WEEK" | "CANDIDATE" | "EMPTY"
+const UNREDUCED_WEEKS = 4
+const UNREDUCED_PROPOSAL = "段を下げる語の選定"
+
+type LineHead =
+  | "PERIOD"
+  | "MEASURED"
+  | "REJECTED"
+  | "REJECTED_WEEK"
+  | "USER"
+  | "WEEK"
+  | "CANDIDATE"
+  | "EMPTY"
 
 type VocabularyMaterialInput = {
   readonly days: number
@@ -39,7 +50,7 @@ type VocabularyMaterialInput = {
     "at" | "predicateCounts" | "measuredWordSpellings"
   >[]
   readonly rejected: readonly Pick<RejectionRecord, "at" | "reasons" | "plainWordSpellings">[]
-  readonly speechRejected: readonly Pick<SpeechRejectionRow, "plainWordSpellings">[]
+  readonly speechRejected: readonly Pick<SpeechRejectionRow, "at" | "plainWordSpellings">[]
   readonly speechCounted: readonly Pick<SpeechCountRow, "measuredWordSpellings">[]
   /** 利用者が登録した語のうち、語彙表に無い語の数。 */
   readonly unlistedUserWordCount: number
@@ -94,6 +105,11 @@ export function vocabularyMaterialLines(input: VocabularyMaterialInput): readonl
     output,
     ranked: rankedWords(stage, hitsByStage[stage]),
   }))
+  const wordWeeks = rejectedWordWeeks(input, rankedWords("reject", hitsByStage.reject))
+  const rejectedWeekLines = wordWeeks.map(({ spelling, weekCounts }) =>
+    line("REJECTED_WEEK", spelling, ...weekCounts.map(String)),
+  )
+  const unreduced = unreducedWords(wordWeeks)
   return [
     line("PERIOD", `${String(input.days)}d`, input.startDate, input.endDate),
     ...stages.flatMap(({ output, ranked }) =>
@@ -109,8 +125,49 @@ export function vocabularyMaterialLines(input: VocabularyMaterialInput): readonl
       String(sumBy(hitsByStage.count, (row) => row.unlistedCount)),
     ),
     ...weekLines(input),
-    ...candidateLines(stages, input.unlistedUserWordCount),
+    ...rejectedWeekLines,
+    ...candidateLines(stages, input.unlistedUserWordCount, unreduced),
   ]
+}
+
+type RejectedWordWeeks = {
+  readonly spelling: string
+  readonly weekCounts: readonly number[]
+}
+
+/** 差し戻しの段階の語ごとの、期間の週ごとの差し戻しの回数（`WEEK` の行と同じ週の並び）。 */
+function rejectedWordWeeks(
+  input: VocabularyMaterialInput,
+  ranked: readonly WordCount[],
+): readonly RejectedWordWeeks[] {
+  const weekStarts = weekStartsBetween(input.startDate, input.endDate)
+  const rows = [
+    ...input.rejected.map((row) => ({ at: row.at, spellings: row.plainWordSpellings ?? [] })),
+    ...input.speechRejected.map((row) => ({ at: row.at, spellings: row.plainWordSpellings ?? [] })),
+  ].map(({ at, spellings }) => ({ weekStart: weekStartOf(at), words: rowHitsOf(spellings).words }))
+  return take(ranked, LISTED_TOP).map(({ word }) => ({
+    spelling: word.spelling,
+    weekCounts: weekStarts.map(
+      (weekStart) =>
+        rows.filter(
+          (row) =>
+            row.weekStart === weekStart && row.words.some((hit) => hit.spelling === word.spelling),
+        ).length,
+    ),
+  }))
+}
+
+/** 直近 `UNREDUCED_WEEKS` 週のどの週も1回以上あり、前の週より減っていない語。 */
+function unreducedWords(wordWeeks: readonly RejectedWordWeeks[]): readonly RejectedWordWeeks[] {
+  return wordWeeks.filter(({ weekCounts }) => {
+    const recent = weekCounts.slice(-UNREDUCED_WEEKS)
+    return (
+      recent.length === UNREDUCED_WEEKS &&
+      recent.every(
+        (count, index) => count > 0 && (index === 0 || count >= (recent[index - 1] ?? 0)),
+      )
+    )
+  })
 }
 
 function rowHitsOf(spellings: readonly string[]): RowHits {
@@ -170,6 +227,7 @@ function predicateCells(counts: readonly PredicateCounts[]): readonly string[] {
 function candidateLines(
   stages: readonly { readonly output: StageOutput; readonly ranked: readonly WordCount[] }[],
   unlistedUserWordCount: number,
+  unreduced: readonly RejectedWordWeeks[],
 ): readonly string[] {
   const candidates = [
     ...stages.flatMap(({ output, ranked }) =>
@@ -179,6 +237,9 @@ function candidateLines(
       ).map(({ word, count }) =>
         line("CANDIDATE", output.candidateKind, word.spelling, String(count), output.proposal),
       ),
+    ),
+    ...unreduced.map(({ spelling, weekCounts }) =>
+      line("CANDIDATE", "unreduced", spelling, String(weekCounts.at(-1) ?? 0), UNREDUCED_PROPOSAL),
     ),
     ...(unlistedUserWordCount === 0
       ? []
