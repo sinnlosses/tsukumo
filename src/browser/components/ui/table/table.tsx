@@ -1,5 +1,5 @@
 // 子を直に書く表の部品。中身は Astryx の `Table`・`TableHeader`・`TableBody`・`TableFooter`・
-// `TableRow`・`TableHeaderCell`・`TableCell`。見た目に関わる props（密度・罫の形）は部品の中で決める。
+// `TableRow`・`TableHeaderCell`・`TableCell`。見た目に関わる props（密度・罫の形）と、開け閉めする行の見た目は部品の中で決める。
 // 置き方（margin・字下げなど）は呼び出し側が `className` で渡す。
 
 import {
@@ -11,7 +11,10 @@ import {
   TableHeaderCell as AstryxTableHeaderCell,
   TableRow as AstryxTableRow,
 } from "@astryxdesign/core/Table"
-import type { ReactElement, ReactNode } from "react"
+import clsx from "clsx"
+import type { MouseEvent, ReactElement, ReactNode } from "react"
+
+import styles from "./table.module.css"
 
 export type TableAlign = "left" | "right" | "center"
 export type TableSort = "ascending" | "descending" | "none" | "unspecified"
@@ -60,16 +63,64 @@ export type TableRowProps = {
   readonly className: string
   /** 先頭の行（見出しの行）か。 */
   readonly header: boolean
+  /**
+   * 押すと開け閉めする行の、開いているかと切り替え。行のどこを押しても切り替わる。
+   * キーボードと読み上げの口（`aria-expanded` の押しボタンと開閉の印）は、呼び出し側が行の中に置く。
+   */
+  readonly opener?: { readonly open: boolean; readonly onToggle: () => void }
   readonly children: ReactNode
 }
 
 export function TableRow(props: TableRowProps): ReactElement {
+  const { opener } = props
+  const className = clsx(
+    props.className,
+    opener !== undefined && styles["opener"],
+    opener?.open === true && styles["open"],
+  )
   return (
     <AstryxTableRow
       isHeaderRow={props.header}
-      className={props.className === "" ? undefined : props.className}
+      className={className === "" ? undefined : className}
+      onClick={
+        opener === undefined
+          ? undefined
+          : (event) => {
+              if (isRowOwnClick(event)) {
+                opener.onToggle()
+              }
+            }
+      }
     >
       {props.children}
+    </AstryxTableRow>
+  )
+}
+
+export type TableDetailRowProps = {
+  /** 行の印（数えるときに見分ける class など）。 */
+  readonly className: string
+  /** セルの字の組みと字下げ。 */
+  readonly cellClassName: string
+  /** 通す列の数。 */
+  readonly span: number
+  readonly children: ReactNode
+}
+
+/**
+ * 開け閉めする行（`TableRow` の `opener`）の直下に、全列を通して出す中身の行。
+ * 開いた行と同じ地の1つの塊に見せる。中身は列の幅の計算に加わらず、開いても列が動かない。
+ */
+export function TableDetailRow(props: TableDetailRowProps): ReactElement {
+  return (
+    <AstryxTableRow className={clsx(styles["detail-row"], props.className)}>
+      <AstryxTableCell
+        style={CELL_STYLE}
+        className={clsx(styles["detail-cell"], props.cellClassName)}
+        colSpan={props.span === 1 ? undefined : props.span}
+      >
+        <div className={styles["detail-panel"]}>{props.children}</div>
+      </AstryxTableCell>
     </AstryxTableRow>
   )
 }
@@ -124,3 +175,16 @@ export function TableCell(props: TableCellProps): ReactElement {
 function PassThrough(props: { readonly children: ReactNode }): ReactElement {
   return <>{props.children}</>
 }
+
+/**
+ * 行の中の押せるもの（開閉の押しボタン・リンク）は自分の操作を持つので、行の開け閉めにしない。
+ * 字を選び終えたときの click も、選んだ字を残すために開け閉めにしない。
+ */
+function isRowOwnClick(event: MouseEvent<HTMLTableRowElement>): boolean {
+  const { target } = event
+  const fromControl = target instanceof Element && target.closest(ROW_CONTROLS) !== null
+  const selecting = event.currentTarget.ownerDocument.getSelection()?.isCollapsed === false
+  return !fromControl && !selecting
+}
+
+const ROW_CONTROLS = "a, button, input, select, textarea, summary, [role='button']"

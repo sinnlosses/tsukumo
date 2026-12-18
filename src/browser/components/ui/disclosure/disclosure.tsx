@@ -1,4 +1,4 @@
-// 開いて閉じるものの共用部品。右向きの山形の印が閉、開くと下向きに回る。
+// 開いて閉じるものの共用部品と、その開閉の印。右向きの山形の印が閉、開くと下向きに回る。
 // 中身は `<details>`。開閉の動きは `prefers-reduced-motion` で無くなる。
 
 import clsx from "clsx"
@@ -57,8 +57,11 @@ export function Disclosure(props: DisclosureProps): ReactElement {
   )
 }
 
-/** 開閉の印。読み上げからは外す。`open` はボタンの開閉を写すときだけ渡す（`<details>` の中は CSS が回す）。 */
-function DisclosureMark(props: { readonly open?: boolean }): ReactElement {
+/**
+ * 開閉の印。読み上げからは外す。`open` はボタンの開閉を写すときだけ渡す（`<details>` の中は CSS が回す）。
+ * `<details>` を使わずに開いて閉じる口（表の行・ボタン）も、この印を置く。
+ */
+export function DisclosureMark(props: { readonly open?: boolean }): ReactElement {
   return (
     <span
       className={styles["mark"]}

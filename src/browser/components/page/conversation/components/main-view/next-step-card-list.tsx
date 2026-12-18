@@ -15,6 +15,7 @@ import {
 } from "../../../../../stores/composer-focus.ts"
 import { useSession } from "../../../../../stores/session.ts"
 import { Button } from "../../../../ui/button/button.tsx"
+import { DisclosureMark } from "../../../../ui/disclosure/disclosure.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
 import { useComposerDraft } from "../../stores/composer-draft.ts"
@@ -121,8 +122,8 @@ export function NextStepCards(props: { readonly steps: readonly NextStep[] }): R
               setMore(!more)
             }}
           >
+            <DisclosureMark open={more} />
             {`ほか ${String(hiddenCount)}件`}
-            <span aria-hidden="true">{more ? " ▴" : " ▾"}</span>
           </Button>
         )}
       </div>

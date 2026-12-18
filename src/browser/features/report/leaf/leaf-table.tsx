@@ -6,9 +6,11 @@ import { type ReactElement, type ReactNode, useState } from "react"
 
 import type { ColumnAlign } from "../../../../shared/report/table-layout.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
+import { DisclosureMark } from "../../../components/ui/disclosure/disclosure.tsx"
 import {
   Table,
   TableCell,
+  TableDetailRow,
   TableFoot,
   TableHead,
   TableHeaderCell,
@@ -22,11 +24,14 @@ export type LeafTableAlign = ColumnAlign | "center"
 export type LeafTableRow = {
   readonly key: string
   readonly cells: readonly ReactNode[]
-  /** 開け閉めの印を出す行の詳しい中身。`label` は押しボタンの名前に使う行の名前。 */
-  readonly detail?: { readonly label: string; readonly content: ReactNode }
+  /** 行を押して開く詳しい中身。 */
+  readonly detail?: LeafTableRowDetail
   /** 1列目の字下げの段（0 は寄せない）。 */
   readonly depth: number
 }
+
+/** `label` は開け閉めの押しボタンの名前に使う行の名前。 */
+type LeafTableRowDetail = { readonly label: string; readonly content: ReactNode }
 
 type LeafTableProps = {
   readonly head: readonly ReactNode[]
@@ -116,69 +121,99 @@ export function ColumnMarked(props: {
   )
 }
 
-/** 開け閉めの状態はこの部品が持つので、`row.key` は並べ替えで変わらない元の行の添字にする。 */
+/** 開け閉めの状態は行の部品が持つので、`row.key` は並べ替えで変わらない元の行の添字にする。 */
 function BodyRow(props: {
   readonly row: LeafTableRow
   readonly alignOf: (index: number) => LeafTableAlign
-  /** 表のどこかに詳しい中身のある行があるか。無い行の1列目を押しボタンの幅だけ寄せる。 */
+  /** 表のどこかに詳しい中身のある行があるか。無い行の1列目を開閉の印の幅だけ寄せる。 */
   readonly spaced: boolean
 }): ReactElement {
   const { row, alignOf, spaced } = props
+  if (row.detail !== undefined) {
+    return <DetailedRow row={row} detail={row.detail} alignOf={alignOf} />
+  }
+  return (
+    <TableRow header={false} className="">
+      <BodyCells
+        row={row}
+        alignOf={alignOf}
+        lead={spaced && <span className={styles["table-detail-spacer"]} aria-hidden="true" />}
+      />
+    </TableRow>
+  )
+}
+
+/** 1列目の先頭の押しボタンは、キーボードと読み上げのための開け閉めの口で、開閉の印もここに置く。 */
+function DetailedRow(props: {
+  readonly row: LeafTableRow
+  readonly detail: LeafTableRowDetail
+  readonly alignOf: (index: number) => LeafTableAlign
+}): ReactElement {
+  const { row, detail, alignOf } = props
   const [open, setOpen] = useState(false)
-  const { detail } = row
+  const toggle = (): void => {
+    setOpen(!open)
+  }
   return (
     <>
-      <TableRow header={false} className="">
-        {row.cells.map((cell, index) => (
-          <TableCell
-            key={`${row.key}-${String(index)}`}
-            align={alignOf(index)}
-            hidden={false}
-            span={1}
-            className={
-              index === 0 && row.depth > 0
-                ? (tableLeafClassNames.tableDepths[row.depth - 1] ?? "")
-                : ""
-            }
-          >
-            {index === 0 && detail !== undefined && (
-              <Button
-                variant="ghost"
-                size="label"
-                pressed="none"
-                disabled={false}
-                ariaLabel={`${detail.label}の詳しい中身`}
-                disclosure={{ kind: "expander", expanded: open }}
-                className={styles["table-detail-toggle"]}
-                onClick={() => {
-                  setOpen(!open)
-                }}
-              >
-                {open ? "▾" : "▸"}
-              </Button>
-            )}
-            {index === 0 && spaced && detail === undefined && (
-              <span className={styles["table-detail-spacer"]} aria-hidden="true" />
-            )}
-            {cell}
-          </TableCell>
-        ))}
+      <TableRow header={false} className="" opener={{ open, onToggle: toggle }}>
+        <BodyCells
+          row={row}
+          alignOf={alignOf}
+          lead={
+            <Button
+              variant="ghost"
+              size="label"
+              pressed="none"
+              disabled={false}
+              ariaLabel={`${detail.label}の詳しい中身`}
+              disclosure={{ kind: "expander", expanded: open }}
+              className={styles["table-detail-toggle"]}
+              onClick={toggle}
+            >
+              <DisclosureMark open={open} />
+            </Button>
+          }
+        />
       </TableRow>
-      {detail !== undefined && open && (
-        <TableRow
-          header={false}
+      {open && (
+        <TableDetailRow
           className={clsx(styles["table-detail-row"], tableLeafClassNames.tableDetailRow)}
+          cellClassName={styles["table-detail-cell"] ?? ""}
+          span={Math.max(1, row.cells.length)}
         >
-          <TableCell
-            align="left"
-            hidden={false}
-            span={Math.max(1, row.cells.length)}
-            className={styles["table-detail-cell"] ?? ""}
-          >
-            {detail.content}
-          </TableCell>
-        </TableRow>
+          {detail.content}
+        </TableDetailRow>
       )}
+    </>
+  )
+}
+
+/** `lead` は1列目の先頭に置くもの（開閉の押しボタンか、その幅の空き）。 */
+function BodyCells(props: {
+  readonly row: LeafTableRow
+  readonly alignOf: (index: number) => LeafTableAlign
+  readonly lead: ReactNode
+}): ReactElement {
+  const { row, alignOf } = props
+  return (
+    <>
+      {row.cells.map((cell, index) => (
+        <TableCell
+          key={`${row.key}-${String(index)}`}
+          align={alignOf(index)}
+          hidden={false}
+          span={1}
+          className={
+            index === 0 && row.depth > 0
+              ? (tableLeafClassNames.tableDepths[row.depth - 1] ?? "")
+              : ""
+          }
+        >
+          {index === 0 && props.lead}
+          {cell}
+        </TableCell>
+      ))}
     </>
   )
 }

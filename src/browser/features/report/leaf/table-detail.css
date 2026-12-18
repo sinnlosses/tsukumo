@@ -1,9 +1,11 @@
-/* 表の行の開け閉めの押しボタンと、開いたとき行の直下に全列を通して出す詳しい中身の置き方だけ。 */
+/* 表の行の開け閉めの押しボタンと、開いたとき行の直下に出す詳しい中身の字の組みだけ。
+   行の地・押せる範囲・中身の囲みは `TableRow` の `opener` と `TableDetailRow` が持つ。 */
 
 .table-detail-toggle {
   min-inline-size: var(--space-xl);
   margin-inline-end: var(--space-xs);
   padding: 0;
+  vertical-align: middle;
 }
 /* 見た目のまま、透明な擬似要素で押せる範囲を 24px 以上へ広げる。
    左は表の転がる箱の縁に近いので広げず、右の自分の余白の中へだけ伸ばす。行の高さは変えない。 */
@@ -16,16 +18,16 @@
   content: "";
 }
 
-/* 詳しい中身のある行を持つ表で、無い行の1列目を押しボタンの幅だけ右へ寄せて揃える。 */
+/* 詳しい中身のある行を持つ表で、無い行の1列目を開閉の印の幅だけ右へ寄せて揃える。 */
 .table-detail-spacer {
   display: inline-block;
   inline-size: var(--space-2xl);
 }
 
+/* 中身の囲みの左の線を、1列目の字の頭に揃える。 */
 .table-detail-row > .table-detail-cell {
-  padding: var(--space-xs) 0 var(--space-md) var(--space-2xl);
+  padding: 0 0 var(--space-md) var(--space-2xl);
   color: var(--ink-soft);
   font-size: var(--font-secondary);
   line-height: 1.7;
-  white-space: normal;
 }

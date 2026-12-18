@@ -281,6 +281,21 @@ describe("Table の行の詳しい中身", () => {
     expect(container.textContent).not.toContain("Bの詳しい中身")
   })
 
+  it("押しボタンの外の、行のほかのセルを押しても開け閉めする", () => {
+    const { container } = renderPart(pair(DETAILED).part)
+    const [first] = toggles(container)
+    const lastCell = first?.closest("tr")?.lastElementChild
+    if (first === undefined || !(lastCell instanceof HTMLElement)) {
+      throw new Error("押しボタンの行が無い")
+    }
+    fireEvent.click(lastCell)
+
+    expect(first.getAttribute("aria-expanded")).toBe("true")
+    expect(container.textContent).toContain("Bの詳しい中身")
+    fireEvent.click(lastCell)
+    expect(container.textContent).not.toContain("Bの詳しい中身")
+  })
+
   it("detail を書かない表には押しボタンを出さない", () => {
     expect(toggles(renderPart(pair(SIMPLE).part).container)).toEqual([])
   })
@@ -302,7 +317,7 @@ describe("Table の行の詳しい中身", () => {
 
     rerender(view([4, 3, 1, 0]))
     const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent)
-    expect(rows).toEqual(["架空のE5", "▾架空のD4", "Dの詳しい中身", "▸架空のB2", "架空のA1"])
+    expect(rows).toEqual(["架空のE5", "架空のD4", "Dの詳しい中身", "架空のB2", "架空のA1"])
     expect(toggles(container).map((button) => button.getAttribute("aria-expanded"))).toEqual([
       "true",
       "false",

@@ -1,0 +1,26 @@
+/* 開け閉めする行（`opener`）と、その直下に開く中身の行。
+   触れているあいだと開いているあいだは行の地を1段上げ、開いた行と中身の行を同じ地の1つの塊に見せる。 */
+.opener {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .opener:hover > td {
+    background-color: var(--surface-raised);
+  }
+}
+.open > td,
+.detail-row > .detail-cell {
+  background-color: var(--surface-raised);
+}
+.open > td {
+  border-bottom-color: transparent;
+}
+/* 中身は幅 0 から行の幅まで伸びるので、列の幅の計算に加わらない。行の幅で折り返す。 */
+.detail-panel {
+  box-sizing: border-box;
+  inline-size: 0;
+  min-inline-size: 100%;
+  padding: var(--stack-tight) var(--inline-control);
+  border-inline-start: 2px solid var(--rule-control);
+  white-space: normal;
+}

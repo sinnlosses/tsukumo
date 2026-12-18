@@ -173,3 +173,4 @@
 | `docs/architecture/adr/0145-conversation-print-final-report-only.md`                 | 会話の画面の印刷は、依頼と日時の1行と、選んでいるやり取りの最終レポートだけを明るい紙に流す                           | 採用                                                                   |
 | `docs/architecture/adr/0146-one-verification-at-a-time.md`                           | 検証の重い段は作業ツリーをまたいで1本ずつ走らせ、優先度を下げる                                                       | 採用                                                                   |
 | `docs/architecture/adr/0147-long-flow-bands-and-connectors.md`                       | 主経路の長い流れ図は、段の帯に左から右へ並べ、帯の切れ目を結合子でつなぐ                                              | 採用                                                                   |
+| `docs/architecture/adr/0148-table-row-detail-opens-by-row.md`                        | 表の行の詳しい中身は行ごと押して開き、開閉の印は共通の山形にそろえる                                                  | 採用                                                                   |
