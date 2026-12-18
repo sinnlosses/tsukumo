@@ -152,7 +152,7 @@
 .inquiry-fact-basis {
   justify-self: start;
 }
-/* 中立の印（写した・おすすめ・確度）。地を塗らず線だけ。状態の印は `Badge` の塗り。 */
+/* 中立の印（引用・おすすめ・確度）。地を塗らず線だけ。状態の印は `Badge` の塗り。 */
 .inquiry-mark {
   display: inline-block;
   padding: 0 var(--space-sm);
