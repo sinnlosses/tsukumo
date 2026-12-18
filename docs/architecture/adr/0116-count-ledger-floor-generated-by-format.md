@@ -123,7 +123,7 @@ A を採る理由は、状態の持ち主が1つずつで、上方修正の規�
 | 5   | `design-token.test.ts` の `EXCLUDED_DECLARATION_COUNTS` を範囲の合計の台帳へ移す（ADR 0041 の「ファイルごとの件数で除外の一覧」を置き換える）                                                    | 4    |
 | 6   | `report-visual-declaration.test.ts` を `leaf/`・`renderer/` の範囲の合計の台帳へ移す（ADR 0080 の論点 5 の「ファイルごとの上限の表」を置き換える）                                               | 4    |
 | 7   | `class-assertion.test.ts` を `test/browser/` の合計の台帳へ移し、合計 300 以内の表明を消す。入力の表が `src/` の外へ広がる                                                                       | 4    |
-| 8   | `type-shape.test.ts` の `UNDEFINED_UNION_CEILING` を台帳へ移す。5 の倍数の丸めをやめ、増加は理由行にする。入力は `src/` と `scripts/`                                                            | 4    |
+| 8   | 取りやめ。`UNDEFINED_UNION_CEILING` は台帳へ移さず、テストごと削除した。上限は 11-27 以降に 705 → 710 → 715 → 720 と機能のコミットが引き上げ続け、増加を止めていなかった                         | 4    |
 | 9   | `report-color.test.ts` の `toHaveLength(20)` は向きの無いファイル数の表明なので、台帳にせず、空でないことの確認に替える                                                                          | なし |
 
 - 段 3 をさらに分けないのは、分けると、定数を消したコミットと門を足したコミットのあいだで台帳が無い状態が main に出るため。
@@ -185,5 +185,4 @@ A を採る理由は、状態の持ち主が1つずつで、上方修正の規�
 | `test/architecture/design-token.test.ts`                         | 置き換え   | `EXCLUDED_DECLARATION_COUNTS` を範囲の合計の台帳へ        | 5        |
 | `test/architecture/report-visual-declaration.test.ts`            | 置き換え   | `VISUAL_DECLARATION_LIMITS` を範囲の合計の台帳へ          | 6        |
 | `test/architecture/class-assertion.test.ts`                      | 置き換え   | `ALLOWED_COUNTS` を `test/browser/` の合計の台帳へ        | 7        |
-| `test/architecture/type-shape.test.ts`                           | 置き換え   | `UNDEFINED_UNION_CEILING` を台帳へ                        | 8        |
 | `test/architecture/report-color.test.ts`                         | 置き換え   | ファイル数の表明を、空でないことの確認へ                  | 9        |
