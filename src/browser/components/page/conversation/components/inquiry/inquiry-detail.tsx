@@ -36,7 +36,7 @@ const FACTS_LABEL = "事実"
 const RECOMMENDED_LABEL = "おすすめの理由"
 const BASIS_LABEL = {
   checked: "確かめた",
-  copied: "写した",
+  copied: "引用",
 } satisfies Record<QuestionBriefFactBasis, string>
 const CERTAINTY_LABEL = {
   high: "確度 高",
@@ -303,7 +303,9 @@ function FactBasisMark(props: { readonly basis: QuestionBriefFactBasis }): React
       </Badge>
     </span>
   ) : (
-    <InquiryMark className={styles["inquiry-fact-basis"]}>{BASIS_LABEL.copied}</InquiryMark>
+    <InquiryMark className={styles["inquiry-fact-basis"]} explained>
+      {BASIS_LABEL.copied}
+    </InquiryMark>
   )
 }
 

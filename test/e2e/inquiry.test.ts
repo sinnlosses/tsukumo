@@ -207,7 +207,7 @@ test.describe("お伺い", () => {
         return tops.every((top, index) => top >= 0 && top >= (tops[index - 1] ?? 0))
       })
       .toBe(true)
-    for (const mark of ["確かめた", "写した", "確度 高"]) {
+    for (const mark of ["確かめた", "引用", "確度 高"]) {
       await expect(inquiry.getByText(mark, { exact: true })).toBeVisible()
     }
 

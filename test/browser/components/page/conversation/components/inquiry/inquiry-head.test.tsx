@@ -124,7 +124,7 @@ describe("お伺いの頭", () => {
 })
 
 describe("お伺いの印の2系統", () => {
-  it("確かめた・戻せないは塗り（data-tone あり）、写した・おすすめ・確度は線だけ（data-tone なし）", () => {
+  it("確かめた・戻せないは塗り（data-tone あり）、引用・おすすめ・確度は線だけ（data-tone なし）", () => {
     const card = renderInquiry([ask([question("保存先")])])
 
     expect(
@@ -133,7 +133,7 @@ describe("お伺いの印の2系統", () => {
     expect(
       within(card).getByText("⚠ 戻せない").closest("[data-tone]")?.getAttribute("data-tone"),
     ).toBe("ng")
-    expect(within(card).getByText("写した").closest("[data-tone]")).toBeNull()
+    expect(within(card).getByText("引用").closest("[data-tone]")).toBeNull()
     expect(within(card).getByText("確度 中").closest("[data-tone]")).toBeNull()
   })
 

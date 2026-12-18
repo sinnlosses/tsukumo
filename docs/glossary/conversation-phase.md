@@ -179,7 +179,7 @@
   `FigureBlock`（図に使える部品。`src/shared/report/report-block.ts` の `figureBlockSchema`）
 - **定義**: `question_brief` ツールで質問の前に渡す、1問ぶんの判断の材料。聞く理由 `whyAsk`（書き手だけで決められない理由。1〜2文）・
   事実 `facts`（利用者がまだ見ていない事実。1〜5件。1件は `text` と、出どころ `basis`〔`checked`＝このターンで打って確かめた・
-  `copied`＝文書やタスクの本文から写した〕）・おすすめの理由 `recommended`（`reason` と、確度 `certainty`〔`high`・`medium`・`low`〕。
+  `copied`＝文書やタスクの本文から引用した〕）・おすすめの理由 `recommended`（`reason` と、確度 `certainty`〔`high`・`medium`・`low`〕。
   おすすめが無ければ省く）・選択肢ごとの戻せない印 `irreversible`・図 `figures`（`list`・`table`・`compare`・`mermaid`・`code`・
   `image` の部品。2つまで）
 - **注記**: 選択肢は `label`（末尾のおすすめの印を外した字。「その他」は除く）で質問の選択肢と突き合わせ、

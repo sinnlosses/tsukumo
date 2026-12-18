@@ -20,7 +20,10 @@ class FakeResizeObserver {
 const brief = {
   header: "架空の選択",
   whyAsk: "架空の聞く理由の文",
-  facts: [{ text: "架空の数の話", basis: "checked" }],
+  facts: [
+    { text: "架空の数の話", basis: "checked" },
+    { text: "架空の資料の話", basis: "copied" },
+  ],
   recommended: { reason: "架空の根拠の文", certainty: "medium" },
   options: [
     { label: "A案", irreversible: false, figures: [] },
@@ -91,6 +94,9 @@ describe("お伺いの初回の説明", () => {
     expect(mark.getAttribute("title")).toContain("おすすめへの自信の程度")
     expect(mark.getAttribute("aria-description")).toContain("おすすめへの自信の程度")
     expect(screen.getByText("確かめた").closest("[aria-description]")).not.toBeNull()
+    expect(screen.getByText("引用").getAttribute("title")).toContain(
+      "「引用」は文書やタスクの本文から引用し今回は実行していない事実",
+    )
   })
 
   it("読み込み直したあとも、見た説明は出ない", () => {

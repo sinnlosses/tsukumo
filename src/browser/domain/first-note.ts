@@ -12,7 +12,7 @@ export type FirstNoteId = (typeof FIRST_NOTE_IDS)[number]
 
 export const FIRST_NOTE_TEXT = {
   "inquiry-terms":
-    "「確かめた」は今回の作業で実行して確認した事実、「確度」はおすすめへの自信の程度",
+    "「確かめた」は今回の作業で実行して確認した事実、「引用」は文書やタスクの本文から引用し今回は実行していない事実、「確度」はおすすめへの自信の程度",
   "report-terms": "「記録あり」は実行の記録と照合できた確認。照合できない行には印を付けない",
 } satisfies Record<FirstNoteId, string>
 

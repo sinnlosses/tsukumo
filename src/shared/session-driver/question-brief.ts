@@ -13,7 +13,7 @@ export type QuestionBriefOption = {
   readonly figures: readonly FigureBlock[]
 }
 
-/** 事実の出どころ。`checked` はこのターンで打って確かめた、`copied` は文書やタスクの本文から写した。 */
+/** 事実の出どころ。`checked` はこのターンで打って確かめた、`copied` は文書やタスクの本文から引用した。 */
 export type QuestionBriefFactBasis = "checked" | "copied"
 
 export type QuestionBriefFact = {
@@ -54,7 +54,7 @@ const questionBriefFactSchema = z.object({
   basis: z
     .enum(["checked", "copied"])
     .describe(
-      "出どころ。checked は今のターンで打って確かめた、copied は文書やタスクの本文から写した",
+      "出どころ。checked は今のターンで打って確かめた、copied は文書やタスクの本文から引用した",
     ),
 })
 

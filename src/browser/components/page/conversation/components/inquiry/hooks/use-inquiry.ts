@@ -253,8 +253,7 @@ function hasTermMark(inquiry: InquiryModel): boolean {
   return (
     inquiry.kind === "question" &&
     inquiry.brief !== undefined &&
-    (inquiry.brief.recommended !== undefined ||
-      inquiry.brief.facts.some((fact) => fact.basis === "checked"))
+    (inquiry.brief.recommended !== undefined || inquiry.brief.facts.length > 0)
   )
 }
 
