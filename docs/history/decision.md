@@ -171,6 +171,9 @@
 2026-10-27 に、次の8条を `reject` から `count` へ下げた（描く側で畳める、または本文の再生成を求める割に読み手へ届く品質を守らない）。
 下げる前の直近28日の差し戻しの数は `long-first-sentence` 73・`sentence-table` 34・`figure-contradiction` 9・`long-table` 5・`crowded-notes` 3・`untitled-section` 1・`long-list` 0・`many-emphasis-rows` 0。
 
+2026-12-18 に、体裁だけを見る次の4条 `bad-heading`・`arrow-in-prose`・`label-in-item`・`labeled-ordered` を `reject` から `count` へ下げた（体裁は描画側が調整する。週ごとの割合が 3.7→4.1→5.3→5.2% で減らず、差し戻しの往復だけが増えていた）。
+下げる前の直近28日（11-20〜12-18）の差し戻しの数は4条あわせて 48 回。記録を2週ほど見てから、描画側での吸収か削除を別に判断する。
+
 - `resend`: 導入時は数えていない（T-505・2026-09-24。名前を付けたのは GH-466・2026-10-08）
 - `nothing-new`: 導入時は数えていない（T-721・2026-09-27。名前を付けたのは GH-466）
 - `unanswered-work-plan`: 導入時は数えていない（GH-385・2026-10-06。名前を付けたのは GH-466）

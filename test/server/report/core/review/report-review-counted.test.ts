@@ -19,6 +19,10 @@ type CountedReason =
   | "untitled-section"
   | "crowded-notes"
   | "many-emphasis-rows"
+  | "bad-heading"
+  | "arrow-in-prose"
+  | "label-in-item"
+  | "labeled-ordered"
 
 describe("本番の表で数えるだけの条", () => {
   it("字数や体裁の条（長い1文目・文の表・長い表と一覧・題の無い節・多い注・強調の行・図の理由の矛盾）は数えるだけの段にある", () => {
@@ -59,6 +63,43 @@ describe("本番の表で数えるだけの条", () => {
     expect(passed.at(-1)).toMatchObject({
       kind: "report-counted",
       reasons: ["figure-contradiction"],
+    })
+  })
+
+  it("体裁だけの条（長い見出し）は差し戻さず通し、描いた report の後ろに条の名前を記録する", () => {
+    const review = createReportReview(noPlan)
+    const section = (heading: string) =>
+      ({
+        heading,
+        blocks: [{ kind: "text", text: "架空の根拠。", fold: "", aside: "" }],
+      }) as const
+    const draft = reportDraft({
+      conclusion: "架空の結論。",
+      figure: { kind: "none", reason: "short-answer" },
+      sections: [section("あ".repeat(31)), section("架空のセクション2")],
+    })
+
+    expect(review.judge(draft)).toEqual({ kind: "accepted" })
+    review.pass(
+      reportEvent({
+        toolUseId: "toolu_c2",
+        conclusion: draft.conclusion,
+        components: draft.components,
+        favor: draft.favor,
+        checks: draft.checks,
+        workPlanClosing: draft.workPlanClosing,
+      }),
+    )
+    const passed = review.pass({
+      kind: "tool-finished",
+      toolUseId: checkedToolUseId("toolu_c2"),
+      content: "ok",
+      isError: false,
+    })
+
+    expect(passed.at(-1)).toMatchObject({
+      kind: "report-counted",
+      reasons: expect.arrayContaining(["bad-heading"]),
     })
   })
 })
