@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>レビューの指摘の部品の枠組み — 控えめにする案の見本（2026-12-18）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 44px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  li b { color: #ece9ef; font-weight: 600; }
+  .row { display: grid; grid-template-columns: 760px 390px; gap: 18px; align-items: start; margin-bottom: 14px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+  code { font-size: 12.5px; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+  .ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+  .rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>レビューの指摘の部品の枠組み — 控えめにする案の見本</h1>
+<p>比べる問い: ADR 0136 の「レビューの指摘」（<code>ReviewFindings</code>）は、頭の件数バッジ・割合の帯・重さごとの見出し・枠のカード・左の縦線・重さのバッジ・扱いのバッジを重ねる。強い赤（Astryx の <code>error</code> の塗り）が1件に2回（縦線とバッジ）、図の頭にも2回（バッジと帯）出て、直した指摘も赤のまま。どの形なら、Astryx の標準の部品で、重さと扱いを読めたまま印象を落ち着かせられるか。</p>
+<p>前提: 題材は架空で、3つの図を同じ紙に並べた（図1 feature/export の指摘4件と見送り1件、図2 前回の指摘の直した1件と未対応1件、図3 直した指摘2件と見送り2件）。各案は描画の部品 <code>review-findings-leaf.tsx</code> を一時的に差し替え、疑似セッションの同じ場面を <code>capture-view</code> で撮った実物の描画（広い画面は 1400 幅の列から紙を切り出し、狭い画面は 390 幅）。見本の部品は Astryx を直接 import しており、実装では <code>ui/</code> のラッパー部品を通す。再現のコードの箱の上の「再現」の見出しは案の見本では抜けているが、どの案でも残す前提。</p>
+
+<section><h2>決定（2026-12-18）</h2>
+  <p>利用者は案C「カードを残し、バッジを淡い色へ」を選んだ（推奨は案A）。頭の件数バッジと枠のカードは残し、バッジは塗りから淡い色へ替え、左の縦線と割合の帯を外す。直した指摘の重さのバッジは灰、見送りの行は「題 — 理由」の字だけにする。再現のコードの箱の上の「再現」の見出しは残す。</p>
+</section>
+
+<section><h2>今の形<small>ADR 0136 のとおり</small></h2>
+  <div class="row">
+    <figure><img src="now-wide.png" alt="今の形の広い画面。頭に塗りの赤・黄・灰の件数バッジと割合の帯、重さごとの見出し、枠のカードに赤や黄の縦線と塗りの重さのバッジ。図3 の直した指摘も赤い縦線と赤いバッジ" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今の形の狭い画面。カードが1列に並び、赤い縦線とバッジが続く" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>強い赤の要素は 3 図で計 16（図1 6・図2 4・図3 6）。直した指摘だけの図3 にも 6 出る</li>
+    <li>件数が頭のバッジ（「重大 2」）と群の見出し（「重大 2 件」）の2か所に出る</li>
+    <li>扱いの「直した」も緑の塗りのバッジで、赤の隣で目を引く</li>
+    <li>390 幅では見送りの行の「見送り」バッジが「見…」に縮む</li>
+  </ul>
+</section>
+
+<section><h2>案A List の行と StatusDot<span class="rec">推奨</span><small>枠・縦線・帯・頭のバッジを外し、重さの色は行頭の点だけ</small></h2>
+  <div class="row">
+    <figure><img src="a-wide.png" alt="案A の広い画面。群の見出し「重大 2 件」の下に、赤い点・題・場所・内容の行が並び、右端に扱いの字。直した指摘と見送りの点は灰" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="a-narrow.png" alt="案A の狭い画面。行が1列に並び、題は折り返す" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li><code>ui/</code> の List の行に、Astryx の StatusDot（重さの色）・題・場所・内容・再現を置く。扱いは行の右端の字</li>
+    <li>赤は未対応の重大の点だけ（3 図で計 2）。直した指摘と見送りの点は <code>neutral</code> の灰で、図3 は赤が 0</li>
+    <li>件数は群の見出しの1か所だけ</li>
+    <li>Astryx の指針（繰り返す状態は StatusDot と字で静かに、塗りの Badge はまれな注意だけ）と ADR 0112 論点10（枠のカードを主体にしない）に沿う</li>
+    <li>弱み: 1件の境目が余白だけになる（List の <code>hasDividers</code> の罫は暗い紙ではほぼ見えない）。再現のコードの箱が長いと、次の指摘との区切りが読みにくい。<code>ui/status-dot</code> には黄（<code>warning</code>）の口が無く、ラッパー部品に足す必要がある</li>
+  </ul>
+</section>
+
+<section><h2>案B CollapsibleGroup で1件1行に畳む<small>未対応は開き、直した指摘と見送りは閉じる</small></h2>
+  <div class="row">
+    <figure><img src="b-wide.png" alt="案B の広い画面。先頭に開閉の印、重さの点、太字の題、右端に扱いの字。未対応の指摘は開いて場所と内容が見え、直した指摘と見送りは1行に閉じている" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案B の狭い画面。開閉の行が1列に並ぶ" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>Astryx の CollapsibleGroup と Collapsible（開閉の印は先頭）で1件を1行の見出しにする。重さの色は案A と同じ StatusDot</li>
+    <li>赤は案A と同じく 3 図で計 2。直した指摘だけの図3 は 3 行に縮む</li>
+    <li>弱み: 直した指摘の場所と直し方は開くまで見えない。HTML の書き出しと印刷で閉じた中身をどう出すかを決める必要がある。題が太字になり、行の見出しとしてはやや重い</li>
+  </ul>
+</section>
+
+<section><h2>案C カードを残し、バッジを淡い色へ<small>枠と頭の件数バッジは残し、縦線と割合の帯を外す</small></h2>
+  <div class="row">
+    <figure><img src="c-wide.png" alt="案C の広い画面。頭に淡い赤・淡い橙・灰の件数バッジ、枠のカードに淡い色の重さのバッジ。直した指摘の重さのバッジは灰、見送りは字だけの行" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="c-narrow.png" alt="案C の狭い画面。カードが1列に並ぶ" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>Badge を塗り（<code>error</code>・<code>warning</code>）から淡い色（<code>red</code>・<code>orange</code>）へ替え、直した指摘の重さと見送りは tsukumo の <code>gray</code> にする。左の縦線と割合の帯は外す</li>
+    <li>見送りの行の「見送り」バッジは見出しと重なるので外した（今の形と同じく、390 幅でバッジが「見…」に縮んでいた）</li>
+    <li>淡い赤は 3 図で計 5（頭のバッジ 3・カード 2）</li>
+    <li>弱み: 件数が頭のバッジと群の見出しの2か所に出るのは今と同じ。図3 は直した指摘だけでも頭の「重大 2」が淡い赤のまま。枠のカードは ADR 0112 論点10 の上書きのまま</li>
+  </ul>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案A</th><th scope="col">案B</th><th scope="col">案C</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">赤の要素（3 図の計）</th><td class="ng">塗りの赤 16</td><td class="ok">赤の点 2</td><td class="ok">赤の点 2</td><td class="warn">淡い赤 5</td></tr>
+      <tr><th scope="row">直した指摘の色</th><td class="ng">赤のまま</td><td class="ok">灰の点</td><td class="ok">灰の点（閉じる）</td><td class="ok">灰のバッジ</td></tr>
+      <tr><th scope="row">件数の出る場所</th><td class="ng">2 か所</td><td class="ok">見出し 1 か所</td><td class="ok">見出し 1 か所</td><td class="ng">2 か所</td></tr>
+      <tr><th scope="row">開かずに場所と内容を読める</th><td class="ok">すべて</td><td class="ok">すべて</td><td class="warn">未対応だけ</td><td class="ok">すべて</td></tr>
+      <tr><th scope="row">1件の境目</th><td class="ok">枠</td><td class="warn">余白だけ</td><td class="ok">行の見出し</td><td class="ok">枠</td></tr>
+      <tr><th scope="row">使う Astryx の部品</th><td>Surface・Divider・Badge・ShareBar</td><td>List・StatusDot</td><td>CollapsibleGroup・Collapsible・StatusDot</td><td>Surface・Badge</td></tr>
+      <tr><th scope="row">ADR 0112 論点10</th><td class="warn">上書き</td><td class="ok">沿う</td><td class="ok">沿う</td><td class="warn">上書きのまま</td></tr>
+    </tbody>
+  </table>
+  <p>推奨は案A。強い印象の主な原因は、同じ1件に赤が重なることと、直した指摘まで赤で描くことなので、赤を未対応の重大の点だけに絞る案A がいちばん効く。件数の重複も消え、Astryx の指針と ADR 0112 論点10 にも沿う。境目の読みにくさは、指摘のあいだの余白を広げるか、罫を見える色にする調整で補う。開閉で長さを詰めたいなら案B、カードの区切りを残したいなら案C。</p>
+</section>
+</body>
+</html>
