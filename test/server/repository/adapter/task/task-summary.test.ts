@@ -58,7 +58,10 @@ function fakeIntake(initial: readonly Readonly<Record<string, unknown>>[]): {
     ports: {
       readBeadsIssues: () => Promise.resolve(beadsOutcomeOf(JSON.stringify(issues))),
       createBeadsStampReader: () => () =>
-        Promise.resolve({ kind: "present", stamp: String(revision) }),
+        Promise.resolve({
+          kind: "present",
+          stamp: { workspace: "/repo-fake/.beads", commit: String(revision) },
+        }),
     },
     replaceIssues: (next) => {
       issues = next

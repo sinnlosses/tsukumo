@@ -146,6 +146,22 @@ describe("readBeadsIssues", { timeout: 60_000 }, () => {
 
     expect(listCallCount()).toBe(3)
   })
+
+  it("bd list の出力が前回と同じなら、読み替えずに前回と同じ参照を返し、課題を書き換えると新しい結果を返す", async () => {
+    const repository = await initBeadsIssues(root(), [openIssue("t-001", "架空", bodyOf("t-001"))])
+
+    const first = await readBeadsIssues(repository, undefined)
+    const second = await readBeadsIssues(repository, undefined)
+    await bd(repository, home(), "update", "t-001", "--claim")
+    const third = await readBeadsIssues(repository, undefined)
+
+    expect(first).toMatchObject({ kind: "issues", issues: [{ id: "t-001", status: "open" }] })
+    expect(second).toBe(first)
+    expect(third).toMatchObject({
+      kind: "issues",
+      issues: [{ id: "t-001", status: "in_progress" }],
+    })
+  })
 })
 
 describe("createBeadsStampReader", { timeout: 60_000 }, () => {
@@ -158,7 +174,7 @@ describe("createBeadsStampReader", { timeout: 60_000 }, () => {
     await bd(repository, home(), "update", "t-001", "--claim")
     const after = await readStamp()
 
-    expect(before).toMatchObject({ kind: "present", stamp: expect.any(String) })
+    expect(before).toMatchObject({ kind: "present", stamp: { commit: expect.any(String) } })
     expect(unchanged).toEqual(before)
     expect(after).not.toEqual(before)
   })
@@ -171,7 +187,7 @@ describe("createBeadsStampReader", { timeout: 60_000 }, () => {
     const before = await readStamp()
     await bd(worktree, home(), "update", "t-001", "--claim")
 
-    expect(before).toMatchObject({ kind: "present", stamp: expect.any(String) })
+    expect(before).toMatchObject({ kind: "present", stamp: { commit: expect.any(String) } })
     expect(await readStamp()).not.toEqual(before)
   })
 
@@ -181,7 +197,7 @@ describe("createBeadsStampReader", { timeout: 60_000 }, () => {
     expect(await createBeadsStampReader(repository)()).toEqual({ kind: "missing" })
   })
 
-  it("印は bd vc status の commit", async () => {
+  it("印は bd vc status の commit に、.beads の場所を添えたもの", async () => {
     const repository = await initBeadsIssues(root(), [openIssue("t-001", "架空")])
 
     const status = vcStatusSchema.parse(
@@ -190,7 +206,7 @@ describe("createBeadsStampReader", { timeout: 60_000 }, () => {
 
     expect(await createBeadsStampReader(repository)()).toEqual({
       kind: "present",
-      stamp: status.commit,
+      stamp: { workspace: expect.stringMatching(/\.beads$/), commit: status.commit },
     })
   })
 
@@ -204,7 +220,7 @@ describe("createBeadsStampReader", { timeout: 60_000 }, () => {
     const afterRead = await readStamp()
     await bd(repository, home(), "comment", "t-001", "架空のコメント")
 
-    expect(before).toMatchObject({ kind: "present", stamp: expect.any(String) })
+    expect(before).toMatchObject({ kind: "present", stamp: { commit: expect.any(String) } })
     expect(afterRead).toEqual(before)
     expect(await readStamp()).not.toEqual(before)
   })
@@ -242,7 +258,7 @@ describe("readAchievement", { timeout: 60_000 }, () => {
     const result = await readAchievement(
       dateKey("2026-09-23"),
       dateKey("2026-09-24"),
-      createAchievementCache(dir, () => 0, createBeadsStampReader(dir)),
+      createAchievementCache(dir, createBeadsStampReader(dir)),
     )
 
     expect(result).toMatchObject({

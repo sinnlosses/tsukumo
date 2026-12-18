@@ -1,12 +1,12 @@
-// 使い捨ての問い合わせを、鍵ごとにプロセスをまたいで1本にする錠。
+// 鍵ごとに、プロセスをまたいで1本だけが取れる錠。
 // 錠のファイルを排他で作れたときだけ取れる。中身は書いた時刻だけで、古さはファイルの更新時刻で測る。
 
 // oxlint-disable-next-line tsukumo/write-file-sync-import -- wx で排他的に作る錠
 import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
 
-import { isoWithOffset } from "../../adapter/local-time.ts"
 import type { QueryLock, QueryLockPort } from "../../core/query/throwaway-query.ts"
+import { isoWithOffset } from "../local-time.ts"
 
 /**
  * 錠を取る口を作る。`pathOf` は鍵から錠のファイルのパスを決める。

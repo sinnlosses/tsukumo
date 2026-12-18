@@ -90,7 +90,7 @@ export function assembleStartup(
   // 成果の画面が Beads の読みを覚える入れ物も1つ（温めはセッション側が起こす）。
   // 印の読み手も1つで、成果のキャッシュとタスク一覧の見張りが同じものを使う（同時の読みは束ねられる）。
   const readBeadsStamp = createBeadsStampReader(cwd)
-  const achievementCache = createAchievementCache(cwd, clock, readBeadsStamp)
+  const achievementCache = createAchievementCache(cwd, readBeadsStamp)
   const workflowSetting = wireWorkflowSetting(cwd, plugins.workflowTw)
   const context: WiringContext = {
     cwd,

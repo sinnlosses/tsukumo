@@ -38,6 +38,7 @@ export const TSUKUMO_HOME_PLACES = {
   sessionPin: "session-pin",
   inputLedger: "input-ledger",
   taskSummary: "task-summary.json",
+  beadsIssueShare: "beads-issue-share",
   architectureMapViewed: "architecture-map-viewed.json",
   previousUsageReview: "usage-review.json",
   dismissedUsageProposal: "usage-review-dismissed.json",

@@ -21,23 +21,18 @@ import {
   localDateKey,
   localPlainDateTimeAt,
 } from "../../adapter/local-time.ts"
-import type { BeadsOutcome } from "../../repository/adapter/beads/beads-port.ts"
+import type { BeadsOutcome, BeadsStampKey } from "../../repository/adapter/beads/beads-port.ts"
 import {
   beadsIdOfTaskId,
   doneTasksOfBeadsIssues,
   taskIdOfBeadsId,
 } from "../../repository/adapter/beads/beads-task.ts"
-import {
-  isWithinRereadInterval,
-  readBeadsIssues,
-  type BeadsStamp,
-} from "../../repository/adapter/beads/beads.ts"
+import { readBeadsIssues, type BeadsStamp } from "../../repository/adapter/beads/beads.ts"
 import type {
   ReadAchievementCalendarResult,
   ReadAchievementResult,
   ReadDiaryDayMaterialResult,
 } from "../core/achievement-read.ts"
-import { reuseOrReread } from "../core/beads-reread.ts"
 import { beforeState } from "../core/before-state.ts"
 import { dailyAchievementOf, dayDoneTasksOf } from "../core/daily-achievement.ts"
 
@@ -46,8 +41,7 @@ type AchievementBeadsRead = readonly DoneTask[] | "missing" | "unavailable"
 
 /**
  * 成果の読みが覚えるものの入れ物。配線が1つ作り、{@link readAchievement} と {@link readAchievementCalendar} の両方に渡す。
- * 課題の変化の印が前に読んだときと同じなら `bd list` を起こさず同じ結果を返す。
- * 印が同じでも、前回読み始めてから `BEADS_REREAD_INTERVAL_MS` 経っていれば読み直す。
+ * 読み直すかどうかは課題の読み（`readBeadsIssues`）が印と読み直しの間隔で決める。
  */
 export type AchievementCache = {
   readonly readBeads: () => Promise<AchievementBeadsRead>
@@ -55,29 +49,25 @@ export type AchievementCache = {
 
 /**
  * `cwd` の {@link AchievementCache} を1つ作る。
- * 印が変わっても、前に読めた結果があればそれを先に返し、課題の読みは裏で読み直す。
- * 裏の読みが終われば次の読みから新しい結果が出る。最初の1回だけは読み終わるまで待つ。
+ * 前に読めた結果があればそれを先に返し、課題の読みは裏で進める。裏の読みが終われば次の読みから新しい結果が出る。
+ * 最初の1回と、印が取れないときは読み終わるまで待つ。終えたタスクへの畳みは課題の読みの結果ごとに1回。
  */
 export function createAchievementCache(
   cwd: string,
-  now: () => number,
   readBeadsStamp: () => Promise<BeadsStamp>,
 ): AchievementCache {
-  let lastBeadsRead:
-    | {
-        readonly stamp: string
-        readonly at: number
-        readonly read: Promise<AchievementBeadsRead>
-      }
-    | undefined = undefined
-  let lastDone: readonly DoneTask[] | undefined = undefined
+  let folded: { readonly beads: BeadsOutcome; readonly done: readonly DoneTask[] } | undefined =
+    undefined
 
-  async function readAndRemember(stamp?: string): Promise<AchievementBeadsRead> {
-    const result = await readDoneTasks(cwd, stamp)
-    if (typeof result !== "string") {
-      lastDone = result
+  async function readDoneTasks(stamp?: BeadsStampKey): Promise<AchievementBeadsRead> {
+    const beads = await readBeadsIssues(cwd, stamp)
+    if (beads.kind !== "issues") {
+      return "unavailable"
     }
-    return result
+    if (folded?.beads !== beads) {
+      folded = { beads, done: doneTasksOfBeadsIssues(beads.issues) }
+    }
+    return folded.done
   }
 
   return {
@@ -87,27 +77,14 @@ export function createAchievementCache(
       if (beadsStamp.kind === "missing") {
         return "missing"
       }
-      const stamp = beadsStamp.stamp
-      const at = now()
-      const decision = reuseOrReread(lastBeadsRead, stamp, at, isWithinRereadInterval)
-      if (decision.kind === "reuse") {
-        return lastDone ?? decision.last.read
+      const previous = folded?.done
+      const read = readDoneTasks(beadsStamp.stamp)
+      if (beadsStamp.stamp === undefined || previous === undefined) {
+        return read
       }
-      const read = readAndRemember(decision.readStamp)
-      // 読み始めた時点で覚え、同時に来た読みにも同じ `bd list` を渡す。
-      const remembered = stamp === undefined ? undefined : { stamp, at, read }
-      lastBeadsRead = remembered
-      const forget = (): void => {
-        if (lastBeadsRead === remembered) {
-          lastBeadsRead = undefined
-        }
-      }
-      read.then((result) => {
-        if (typeof result === "string") {
-          forget()
-        }
-      }, forget)
-      return stamp === undefined ? read : (lastDone ?? read)
+      // 裏の読みが投げても常駐プロセスを落とさない（次の読みが読み直す）
+      void read.catch(() => "unavailable")
+      return previous
     },
   }
 }
@@ -215,12 +192,6 @@ export function readAchievementCalendar(
       }
     },
   )
-}
-
-/** `.beads` が見つかったあとに全件の読み（一覧と共有）から閉じた課題を取り出す。落ちても時間切れでも `unavailable`。 */
-async function readDoneTasks(cwd: string, stamp?: string): Promise<AchievementBeadsRead> {
-  const beads = await readBeadsIssues(cwd, stamp)
-  return beads.kind === "issues" ? doneTasksOfBeadsIssues(beads.issues) : "unavailable"
 }
 
 /** Beads を読み、終えたタスクを `toResult` で結果に組む。 */

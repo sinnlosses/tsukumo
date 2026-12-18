@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   createBeadsStampReader,
+  type BeadsStamp,
   type BeadsStampReaders,
   type BeadsWorkspace,
 } from "../../../../../src/server/repository/adapter/beads/beads.ts"
@@ -36,7 +37,14 @@ function countingReaders(workspace: BeadsWorkspace): Counting {
   }
 }
 
-const FOUND: BeadsWorkspace = { kind: "found", dir: "/fake/.beads" }
+const FOUND_DIR = "/fake/.beads"
+
+const FOUND: BeadsWorkspace = { kind: "found", dir: FOUND_DIR }
+
+/** `bd where` が見つけた場所を添えた印。 */
+function presentAt(commit: string): BeadsStamp {
+  return { kind: "present", stamp: { workspace: FOUND_DIR, commit } }
+}
 
 describe("createBeadsStampReader の束ね", () => {
   it("同時の2回の読みで bd where も bd vc status も1回", async () => {
@@ -47,8 +55,8 @@ describe("createBeadsStampReader の束ね", () => {
     const second = read()
     counting.release()
 
-    expect(await first).toEqual({ kind: "present", stamp: "stamp-1" })
-    expect(await second).toEqual({ kind: "present", stamp: "stamp-1" })
+    expect(await first).toEqual(presentAt("stamp-1"))
+    expect(await second).toEqual(presentAt("stamp-1"))
     expect(counting.calls).toEqual({ where: 1, stamp: 1 })
   })
 
@@ -68,8 +76,8 @@ describe("createBeadsStampReader の束ね", () => {
     counting.release()
     const read = createBeadsStampReader("/repo", counting.readers)
 
-    expect(await read()).toEqual({ kind: "present", stamp: "stamp-1" })
-    expect(await read()).toEqual({ kind: "present", stamp: "stamp-2" })
+    expect(await read()).toEqual(presentAt("stamp-1"))
+    expect(await read()).toEqual(presentAt("stamp-2"))
   })
 
   it(".beads が見つからないうちは読むたびに bd where を打つ", async () => {

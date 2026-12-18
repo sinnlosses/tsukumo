@@ -12,7 +12,11 @@ import type {
   ReadAchievementCalendarResult,
   ReadAchievementResult,
 } from "../../../../src/server/achievement/core/achievement-read.ts"
-import type { BeadsOutcome } from "../../../../src/server/repository/adapter/beads/beads-port.ts"
+import type {
+  BeadsIssuesReader,
+  BeadsOutcome,
+  BeadsStampKey,
+} from "../../../../src/server/repository/adapter/beads/beads-port.ts"
 import type * as BeadsAdapter from "../../../../src/server/repository/adapter/beads/beads.ts"
 import {
   beadsOutcomeOf,
@@ -22,12 +26,19 @@ import { readBeadsIssues } from "../../../../src/server/repository/adapter/beads
 import { createTaskBeadsSource } from "../../../../src/server/repository/adapter/task/task-beads-source.ts"
 import type { AchievementCalendar } from "../../../../src/shared/achievement/achievement-calendar.ts"
 import type { DailyAchievement } from "../../../../src/shared/achievement/achievement.ts"
+import {
+  createShareClock,
+  testBeadsIssueShare,
+  useShareDir,
+  type ShareClock,
+} from "../../../fixture/beads-issue-share.ts"
 import { dateKey } from "../../../fixture/date-key.ts"
 
 /** 印が動かなくても読み直す間隔（`BEADS_REREAD_INTERVAL_MS`）。 */
 const REREAD_INTERVAL_MS = 60_000
 
 // 取り込み口（`bd list`・`bd where`・印）のフェイク。課題は架空のものだけ。
+// 課題の読みは部屋の間で分ける本物の読みに、数える代役の `bd list` を渡したもの（テストごとに作り直す）。
 const fakeIntake = vi.hoisted(
   (): {
     workspace: "found" | "missing"
@@ -35,34 +46,42 @@ const fakeIntake = vi.hoisted(
     stamp?: string
     listCalls: number
     issues: readonly unknown[]
+    readIssues?: BeadsIssuesReader
   } => ({ workspace: "found", failed: false, stamp: undefined, listCalls: 0, issues: [] }),
 )
 
 vi.mock("../../../../src/server/repository/adapter/beads/beads.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof BeadsAdapter>()
-  const { memoizeByStamp } =
-    await import("../../../../src/server/repository/adapter/beads/beads-stamp-memo.ts")
-  const fakeRead = memoizeByStamp((): Promise<BeadsOutcome> => {
-    fakeIntake.listCalls += 1
-    return Promise.resolve(
-      fakeIntake.failed
-        ? { kind: "failed" }
-        : actual.beadsOutcomeOf(JSON.stringify(fakeIntake.issues)),
-    )
-  })
+  const fakeRead: BeadsIssuesReader = (cwd, stamp) =>
+    fakeIntake.readIssues?.(cwd, stamp) ?? Promise.resolve({ kind: "failed" })
   return { ...actual, readBeadsIssues: fakeRead }
 })
 
+const shareDir = useShareDir()
+let shareClock: ShareClock = createShareClock()
+
+function listFakeIssues(): Promise<BeadsOutcome> {
+  fakeIntake.listCalls += 1
+  return Promise.resolve(
+    fakeIntake.failed ? { kind: "failed" } : beadsOutcomeOf(JSON.stringify(fakeIntake.issues)),
+  )
+}
+
+function stampKeyOf(commit: string): BeadsStampKey {
+  return { workspace: "/repo-fake/.beads", commit }
+}
+
 function readFakeBeadsStamp(): Promise<BeadsStamp> {
+  const { stamp } = fakeIntake
   return Promise.resolve(
     fakeIntake.workspace === "found"
-      ? { kind: "present", stamp: fakeIntake.stamp }
+      ? { kind: "present", stamp: stamp === undefined ? undefined : stampKeyOf(stamp) }
       : { kind: "missing" },
   )
 }
 
-function createAchievementCache(cwd: string, now: () => number): AchievementCache {
-  return createCacheWith(cwd, now, readFakeBeadsStamp)
+function createAchievementCache(cwd: string): AchievementCache {
+  return createCacheWith(cwd, readFakeBeadsStamp)
 }
 
 beforeEach(() => {
@@ -71,14 +90,18 @@ beforeEach(() => {
   fakeIntake.stamp = undefined
   fakeIntake.listCalls = 0
   fakeIntake.issues = []
+  shareClock = createShareClock()
+  fakeIntake.readIssues = testBeadsIssueShare({
+    dir: shareDir,
+    clock: shareClock,
+    listIssues: listFakeIssues,
+  })
 })
 
 const REPOSITORY = "/repo-fake"
 
 // 木曜。今週の月曜からその4週前の月曜までが暦の範囲になる。
 const TODAY = dateKey("2026-09-24")
-
-const fixedClock = (): number => 0
 
 /**
  * `date`（`YYYY-MM-DD`）の `hhmm` を、`readAchievement` が読む `Temporal.Now.timeZoneId()` と同じゾーンのローカル時刻として、オフセット付き ISO に直す。
@@ -136,11 +159,7 @@ describe("readAchievement", () => {
     ]
 
     const achievement = known(
-      await readAchievement(
-        dateKey("2026-09-23"),
-        TODAY,
-        createAchievementCache(REPOSITORY, fixedClock),
-      ),
+      await readAchievement(dateKey("2026-09-23"), TODAY, createAchievementCache(REPOSITORY)),
     )
 
     expect(achievement).toMatchObject({
@@ -169,11 +188,7 @@ describe("readAchievement", () => {
     ]
 
     const achievement = known(
-      await readAchievement(
-        dateKey("2026-09-23"),
-        TODAY,
-        createAchievementCache(REPOSITORY, fixedClock),
-      ),
+      await readAchievement(dateKey("2026-09-23"), TODAY, createAchievementCache(REPOSITORY)),
     )
 
     expect(achievement.milestones).toEqual([{ count: 250, taskId: "T-250" }])
@@ -183,11 +198,7 @@ describe("readAchievement", () => {
     fakeIntake.workspace = "missing"
 
     expect(
-      await readAchievement(
-        dateKey("2026-09-23"),
-        TODAY,
-        createAchievementCache(REPOSITORY, fixedClock),
-      ),
+      await readAchievement(dateKey("2026-09-23"), TODAY, createAchievementCache(REPOSITORY)),
     ).toEqual({
       kind: "ok",
       achievement: { kind: "unknown" },
@@ -198,11 +209,7 @@ describe("readAchievement", () => {
     fakeIntake.failed = true
 
     expect(
-      await readAchievement(
-        dateKey("2026-09-23"),
-        TODAY,
-        createAchievementCache(REPOSITORY, fixedClock),
-      ),
+      await readAchievement(dateKey("2026-09-23"), TODAY, createAchievementCache(REPOSITORY)),
     ).toEqual({
       kind: "unavailable",
     })
@@ -243,7 +250,7 @@ describe("readDiaryDayMaterial", () => {
     const result = await readDiaryDayMaterial(
       DAY,
       TODAY,
-      createAchievementCache(REPOSITORY, fixedClock),
+      createAchievementCache(REPOSITORY),
       readIssueBodies,
     )
     if (result.kind !== "ok") {
@@ -328,7 +335,7 @@ describe("readAchievementCalendar", () => {
     ]
 
     const calendar = knownCalendar(
-      await readAchievementCalendar(TODAY, createAchievementCache(REPOSITORY, fixedClock)),
+      await readAchievementCalendar(TODAY, createAchievementCache(REPOSITORY)),
     )
 
     expect(calendar.days[0]).toEqual({ date: "2026-08-24", count: 1 })
@@ -354,10 +361,9 @@ describe("readAchievementCalendar", () => {
     it("同じ印で一覧と成果を続けて読んでも、bd list は1回", async () => {
       const source = createTaskBeadsSource("/repo-shared", {
         readBeadsIssues,
-        readBeadsStamp: () => Promise.resolve({ kind: "present", stamp: "s1" }),
-        now: () => 0,
+        readBeadsStamp: () => Promise.resolve({ kind: "present", stamp: stampKeyOf("s1") }),
       })
-      const cache = createAchievementCache("/repo-shared", fixedClock)
+      const cache = createAchievementCache("/repo-shared")
 
       await source.read()
       expect(await doneCount(cache)).toBe(1)
@@ -370,9 +376,8 @@ describe("readAchievementCalendar", () => {
       const source = createTaskBeadsSource("/repo-both", {
         readBeadsIssues,
         readBeadsStamp: readStamp,
-        now: () => 0,
       })
-      const cache = createCacheWith("/repo-both", fixedClock, readStamp)
+      const cache = createCacheWith("/repo-both", readStamp)
 
       await source.read()
       await doneCount(cache)
@@ -382,16 +387,28 @@ describe("readAchievementCalendar", () => {
     })
 
     it("印の読み手が missing を返せば bd list を打たず「不明」", async () => {
-      const cache = createCacheWith("/repo-none", fixedClock, () =>
-        Promise.resolve({ kind: "missing" }),
-      )
+      const cache = createCacheWith("/repo-none", () => Promise.resolve({ kind: "missing" }))
 
       expect(await cache.readBeads()).toBe("missing")
       expect(fakeIntake.listCalls).toBe(0)
     })
 
+    it("印が取れなければ毎回読み、読み終わるまで待つ", async () => {
+      fakeIntake.stamp = undefined
+      const cache = createAchievementCache("/repo-unstamped")
+      expect(await doneCount(cache)).toBe(1)
+
+      fakeIntake.issues = [
+        ...fakeIntake.issues,
+        issue("t-002", "あとで済んだ", ["2026-09-20", "10:00"], ["2026-09-23", "11:00"]),
+      ]
+
+      expect(await doneCount(cache)).toBe(2)
+      expect(fakeIntake.listCalls).toBe(2)
+    })
+
     it("印が変わると読み直し、前の結果を先に返して裏で新しい結果に替わる", async () => {
-      const cache = createAchievementCache("/repo-changed", fixedClock)
+      const cache = createAchievementCache("/repo-changed")
       expect(await doneCount(cache)).toBe(1)
 
       fakeIntake.stamp = "s2"
@@ -405,12 +422,6 @@ describe("readAchievementCalendar", () => {
     })
 
     describe("印が動かないとき", () => {
-      let nowMs = 0
-      const clock = (): number => nowMs
-      beforeEach(() => {
-        nowMs = 1_000
-      })
-
       const changeIssuesWithoutStamp = (): void => {
         fakeIntake.issues = [
           ...fakeIntake.issues,
@@ -419,33 +430,33 @@ describe("readAchievementCalendar", () => {
       }
 
       it("間隔の前は読み直さない", async () => {
-        const cache = createAchievementCache("/repo-before", clock)
+        const cache = createAchievementCache("/repo-before")
         expect(await doneCount(cache)).toBe(1)
         changeIssuesWithoutStamp()
 
-        nowMs += REREAD_INTERVAL_MS - 1
+        shareClock.advance(REREAD_INTERVAL_MS - 1)
 
         expect(await doneCount(cache)).toBe(1)
         expect(fakeIntake.listCalls).toBe(1)
       })
 
       it("間隔が過ぎたら読み直し、前の結果を先に返して裏で新しい結果に替わる", async () => {
-        const cache = createAchievementCache("/repo-due", clock)
+        const cache = createAchievementCache("/repo-due")
         expect(await doneCount(cache)).toBe(1)
         changeIssuesWithoutStamp()
 
-        nowMs += REREAD_INTERVAL_MS
+        shareClock.advance(REREAD_INTERVAL_MS)
 
         expect(await doneCount(cache)).toBe(1)
         await vi.waitFor(async () => expect(await doneCount(cache)).toBe(2))
       })
 
       it("時計が戻ったら読み直す", async () => {
-        const cache = createAchievementCache("/repo-back", clock)
+        const cache = createAchievementCache("/repo-back")
         expect(await doneCount(cache)).toBe(1)
         changeIssuesWithoutStamp()
 
-        nowMs -= 1
+        shareClock.advance(-10_000)
 
         expect(await doneCount(cache)).toBe(1)
         await vi.waitFor(async () => expect(await doneCount(cache)).toBe(2))
@@ -456,9 +467,7 @@ describe("readAchievementCalendar", () => {
   it(".beads が無ければ「不明」", async () => {
     fakeIntake.workspace = "missing"
 
-    expect(
-      await readAchievementCalendar(TODAY, createAchievementCache(REPOSITORY, fixedClock)),
-    ).toEqual({
+    expect(await readAchievementCalendar(TODAY, createAchievementCache(REPOSITORY))).toEqual({
       kind: "ok",
       calendar: { kind: "unknown" },
     })

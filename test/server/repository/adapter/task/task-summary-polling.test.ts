@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import type {
   BeadsIssue,
   BeadsOutcome,
+  BeadsStampKey,
 } from "../../../../../src/server/repository/adapter/beads/beads-port.ts"
 import { knownTaskSummaryOfBeadsIssues } from "../../../../../src/server/repository/adapter/beads/beads-task.ts"
 import {
@@ -68,28 +69,42 @@ function fakePorts(
 ): TaskSummaryPorts {
   let stampAsked = 0
   let listed = 0
+  // 課題の読みの約束（同じ印のあいだは読まずに同じ結果を返す。読めなかった回は覚えない）だけを真似る。
+  let lastRead: { readonly commit: string; readonly outcome: BeadsOutcome } | undefined = undefined
   return {
     readTaskSummaryMemory: () => options.remembered,
     writeTaskSummaryMemory: (_cwd, items) => {
       options.writes.push(items)
     },
-    readBeadsIssues: () => {
+    readBeadsIssues: (_cwd, stamp) => {
+      if (stamp !== undefined && stamp.commit === lastRead?.commit) {
+        return Promise.resolve(lastRead.outcome)
+      }
       calls.push("bd list")
       const sequence = options.outcomes
       const outcome =
-        sequence === undefined ? options.outcome : (sequence[listed] ?? sequence.at(-1))
+        (sequence === undefined ? options.outcome : (sequence[listed] ?? sequence.at(-1))) ??
+        options.outcome
       listed += 1
-      return Promise.resolve(outcome ?? options.outcome)
+      lastRead =
+        stamp !== undefined && outcome.kind === "issues"
+          ? { commit: stamp.commit, outcome }
+          : undefined
+      return Promise.resolve(outcome)
     },
     createBeadsStampReader: () => () => {
       stampAsked += 1
       if (options.stampThrowsFirst && stampAsked === 1) {
         return Promise.reject(new Error("架空の失敗"))
       }
-      return Promise.resolve({ kind: "present", stamp: options.stamp() })
+      return Promise.resolve({ kind: "present", stamp: stampKeyOf(options.stamp()) })
     },
     clock,
   }
+}
+
+function stampKeyOf(commit?: string): BeadsStampKey | undefined {
+  return commit === undefined ? undefined : { workspace: "/cwd/.beads", commit }
 }
 
 /** 見回りの途中の `await` が片付くまで待つ（時間ではなく、待っている処理の数に依る）。 */
@@ -333,7 +348,7 @@ describe("watchTaskSummary（偽の口と時計）", () => {
       }),
       createBeadsStampReader: () => () => {
         stampReads += 1
-        return Promise.resolve({ kind: "present", stamp: "stamp-1" })
+        return Promise.resolve({ kind: "present", stamp: stampKeyOf("stamp-1") })
       },
     }
     const fake = watchTaskSummary("/cwd", () => {}, { intervalMs: FAKE_INTERVAL_MS, ports })

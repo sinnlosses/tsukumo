@@ -53,5 +53,12 @@ export type BeadsOutcome =
 /** `cwd` の課題のうち、Beads の ID（`ids`）で指した課題を本文つきで読む。 */
 export type BeadsIssuesByIdReader = (cwd: string, ids: readonly string[]) => Promise<BeadsOutcome>
 
-/** `cwd` の課題を読む。`stamp` は呼ぶ側が先に読んだ課題の変化の印で、取れないときは `undefined`。 */
-export type BeadsIssuesReader = (cwd: string, stamp?: string) => Promise<BeadsOutcome>
+/** 課題の変化の印（`bd vc status` の `commit`）と、それを読んだ `.beads` の場所。部屋の間で分ける記録の鍵。 */
+export type BeadsStampKey = { readonly workspace: string; readonly commit: string }
+
+/**
+ * `cwd` の課題を読む。`stamp` は呼ぶ側が先に読んだ課題の変化の印で、取れないときは `undefined`。
+ * `stamp` の下で読み始めてから読み直しの間隔の内の読みがあれば（どの部屋の読みでも）それを返し、無ければ読む。
+ * 中身が変わらないあいだは同じ参照を返す。`stamp` が無ければ毎回読み、分けも覚えもしない。
+ */
+export type BeadsIssuesReader = (cwd: string, stamp?: BeadsStampKey) => Promise<BeadsOutcome>

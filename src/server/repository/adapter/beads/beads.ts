@@ -8,6 +8,8 @@
 // 例外を投げない。`.beads` が無い・`bd` が無いときも `failed`。
 
 import { execFile } from "node:child_process"
+import { createHash } from "node:crypto"
+import { setTimeout as delay } from "node:timers/promises"
 
 import { unique } from "remeda"
 import { z } from "zod"
@@ -19,32 +21,34 @@ import {
   TASK_URGENCIES,
 } from "../../../../shared/repository/task-summary.ts"
 import { nonBlankString } from "../../../../shared/utils/non-blank-string.ts"
+import { createQueryLock } from "../../../adapter/lib/query-lock.ts"
+import { createServerClock } from "../../../adapter/local-time.ts"
+import { tsukumoHomePath } from "../../../adapter/tsukumo-home.ts"
 import { GIT_TIMEOUT_MS, MAX_OUTPUT_BYTES } from "../git.ts"
+import { createBeadsIssueShare } from "./beads-issue-share.ts"
 import type {
   BeadsIssue,
   BeadsIssuesByIdReader,
   BeadsIssuesReader,
   BeadsOutcome,
+  BeadsStampKey,
 } from "./beads-port.ts"
-import { memoizeByStamp } from "./beads-stamp-memo.ts"
 
 /** タスク板に残す、閉じた課題の件数。 */
 export const CLOSED_TASK_DISPLAY_LIMIT = 10
 
-/** 印が動かなくても読み直す間隔。印が書き込みを取りこぼしたときに結果が古いまま残る長さの上限になる。 */
-const BEADS_REREAD_INTERVAL_MS = 60_000
-
-/** 時計が戻ったとき（負の経過）も間隔の外として読み直す。 */
-export function isWithinRereadInterval(elapsedMs: number): boolean {
-  return elapsedMs >= 0 && elapsedMs < BEADS_REREAD_INTERVAL_MS
-}
-
 /**
  * 閉じたものも含めて全件を読む。
- * 一覧と成果が同じ印で続けて読むときは、読みを1回で済ませる。
+ * 同じ `.beads` を見る部屋の間と、一覧と成果の間で、同じ印の読みを1回で済ませる（`createBeadsIssueShare`）。
  * `cwd` はどの作業ツリーでもよい（`bd` が本体の作業ツリーの `.beads` を見つける）。
  */
-export const readBeadsIssues: BeadsIssuesReader = memoizeByStamp(listAllBeadsIssues)
+export const readBeadsIssues: BeadsIssuesReader = createBeadsIssueShare({
+  listIssues: createAllBeadsIssuesLister(),
+  dir: () => tsukumoHomePath("beadsIssueShare"),
+  lock: createQueryLock((path) => path),
+  now: createServerClock(),
+  pause: (ms) => delay(ms),
+})
 
 /**
  * ID を指して本文つきで読む（`--brief` を付けない）。呼ぶのは日記の振り返りを受けたときだけで、覚えない。
@@ -55,14 +59,14 @@ export const readBeadsIssuesById: BeadsIssuesByIdReader = (cwd, ids) =>
     ? Promise.resolve({ kind: "issues", issues: [] })
     : listBeadsIssues(cwd, ["--all", "-n", "0", "--id", ids.join(",")])
 
-/** `.beads` が見つからなければ `missing`。あれば課題の変化の印（取れないときは `undefined`）。 */
+/** `.beads` が見つからなければ `missing`。あれば課題の変化の印と `.beads` の場所（印が取れないときは `undefined`）。 */
 export type BeadsStamp =
   | { readonly kind: "missing" }
-  | { readonly kind: "present"; readonly stamp?: string }
+  | { readonly kind: "present"; readonly stamp?: BeadsStampKey }
 
 /**
  * `.beads` の有無と課題の変化の印（{@link readBeadsStampOf}）を読む関数を作る。
- * `.beads` の場所は取れた1回だけ `bd where` で調べて覚え、見つからないうちは読むたびに調べ直す。
+ * `.beads` の場所は取れた1回だけ `bd where` で調べて覚え、印に添える。見つからないうちは読むたびに調べ直す。
  * `bd where` がタイムアウトしたときは `.beads` があるものとして印を `undefined` にする。
  * 読みの最中に呼ばれたら新しく起こさず、実行中の読みの結果を渡す（一覧と成果が1つの読み手を共有する）。
  */
@@ -70,21 +74,23 @@ export function createBeadsStampReader(
   cwd: string,
   readers: BeadsStampReaders = { readWorkspace: readBeadsWorkspace, readStamp: readBeadsStampOf },
 ): () => Promise<BeadsStamp> {
-  let beadsFound = false
+  // 最後の `bd where` の結果。`found` になるまでは読むたびに調べ直す。
+  let workspace: BeadsWorkspace = { kind: "missing" }
   let running: Promise<BeadsStamp> | undefined = undefined
 
   const readOnce = async (): Promise<BeadsStamp> => {
-    if (!beadsFound) {
-      const workspace = await readers.readWorkspace(cwd)
-      if (workspace.kind === "missing") {
-        return { kind: "missing" }
-      }
-      if (workspace.kind === "timed-out") {
-        return { kind: "present", stamp: undefined }
-      }
-      beadsFound = true
+    if (workspace.kind !== "found") {
+      workspace = await readers.readWorkspace(cwd)
     }
-    return { kind: "present", stamp: await readers.readStamp(cwd) }
+    if (workspace.kind === "missing") {
+      return { kind: "missing" }
+    }
+    if (workspace.kind === "timed-out") {
+      return { kind: "present", stamp: undefined }
+    }
+    const { dir } = workspace
+    const commit = await readers.readStamp(cwd)
+    return { kind: "present", stamp: commit === undefined ? undefined : { workspace: dir, commit } }
   }
 
   return () => {
@@ -212,48 +218,79 @@ const RECENT_CLOSED_ARGS = [
   String(CLOSED_TASK_DISPLAY_LIMIT),
 ] as const
 
+/** 指す先が無いときの、依存で指す古い閉じた課題の読み。前回と同じ参照で比べられるよう1つにしておく。 */
+const NO_POINTED_ISSUES: BeadsOutcome = { kind: "issues", issues: [] }
+
 /**
  * 全件を本文なしで読み、本文は閉じていない課題・閉じた新しい課題・閉じていない課題が依存で指す古い閉じた課題の
- * 3本から id で付ける（3本目は指す先があるときだけ起こす）。
+ * 3本から id で付ける（3本目は指す先があるときだけ起こす）関数を作る。
  * 本文つきの読みにしか無い課題（読みのあいだに足された課題）は出さない。
+ * `bd list` の1本ごとに出力が前回と同じなら読み替えを飛ばし、4本とも前回と同じ結果なら合わせた結果も前回の参照を返す。
  */
-async function listAllBeadsIssues(cwd: string): Promise<BeadsOutcome> {
-  const allPromise = listBeadsIssues(cwd, ALL_WITHOUT_BODY_ARGS)
-  const recentClosedPromise = listBeadsIssues(cwd, RECENT_CLOSED_ARGS)
-  const unfinished = await listBeadsIssues(cwd, UNFINISHED_ARGS)
-  const [all, recentClosed] = await Promise.all([allPromise, recentClosedPromise])
-  if (all.kind !== "issues" || unfinished.kind !== "issues" || recentClosed.kind !== "issues") {
-    return [all, unfinished, recentClosed].some((outcome) => outcome.kind === "failed")
-      ? { kind: "failed" }
-      : { kind: "timed-out" }
+function createAllBeadsIssuesLister(): (cwd: string) => Promise<BeadsOutcome> {
+  const outcomeOf = {
+    all: createReusingOutcomeOf(),
+    unfinished: createReusingOutcomeOf(),
+    recentClosed: createReusingOutcomeOf(),
+    pointed: createReusingOutcomeOf(),
   }
+  let lastMerge:
+    | { readonly parts: readonly BeadsOutcome[]; readonly merged: BeadsOutcome }
+    | undefined = undefined
 
-  const recentClosedIds = new Set(recentClosed.issues.map((issue) => issue.id))
-  const closedIds = new Set(
-    all.issues.filter((issue) => issue.status === "closed").map((issue) => issue.id),
-  )
-  const pointedIds = unique(
-    unfinished.issues
-      .flatMap((issue) => issue.blockedBy)
-      .filter((id) => closedIds.has(id) && !recentClosedIds.has(id)),
-  )
-  const pointed =
-    pointedIds.length === 0
-      ? ({ kind: "issues", issues: [] } as const)
-      : await listBeadsIssues(cwd, ["--all", "-n", "0", "--id", pointedIds.join(",")])
-  if (pointed.kind !== "issues") {
-    return pointed
+  return async (cwd) => {
+    const allPromise = listBeadsIssues(cwd, ALL_WITHOUT_BODY_ARGS, outcomeOf.all)
+    const recentClosedPromise = listBeadsIssues(cwd, RECENT_CLOSED_ARGS, outcomeOf.recentClosed)
+    const unfinished = await listBeadsIssues(cwd, UNFINISHED_ARGS, outcomeOf.unfinished)
+    const [all, recentClosed] = await Promise.all([allPromise, recentClosedPromise])
+    if (all.kind !== "issues" || unfinished.kind !== "issues" || recentClosed.kind !== "issues") {
+      return [all, unfinished, recentClosed].some((outcome) => outcome.kind === "failed")
+        ? { kind: "failed" }
+        : { kind: "timed-out" }
+    }
+
+    const recentClosedIds = new Set(recentClosed.issues.map((issue) => issue.id))
+    const closedIds = new Set(
+      all.issues.filter((issue) => issue.status === "closed").map((issue) => issue.id),
+    )
+    const pointedIds = unique(
+      unfinished.issues
+        .flatMap((issue) => issue.blockedBy)
+        .filter((id) => closedIds.has(id) && !recentClosedIds.has(id)),
+    )
+    const pointed =
+      pointedIds.length === 0
+        ? NO_POINTED_ISSUES
+        : await listBeadsIssues(
+            cwd,
+            ["--all", "-n", "0", "--id", pointedIds.join(",")],
+            outcomeOf.pointed,
+          )
+    if (pointed.kind !== "issues") {
+      return pointed
+    }
+
+    const parts = [all, unfinished, recentClosed, pointed]
+    const previous = lastMerge
+    if (previous !== undefined && parts.every((part, index) => part === previous.parts[index])) {
+      return previous.merged
+    }
+    const merged = withBodies(all.issues, [
+      ...unfinished.issues,
+      ...recentClosed.issues,
+      ...pointed.issues,
+    ])
+    lastMerge = { parts, merged }
+    return merged
   }
+}
 
-  const withBody = new Map(
-    [...unfinished.issues, ...recentClosed.issues, ...pointed.issues].map((issue) => [
-      issue.id,
-      issue,
-    ]),
-  )
+/** 本文を持つ課題の本文を、全件の同じ id の課題に付ける。 */
+function withBodies(all: readonly BeadsIssue[], bodies: readonly BeadsIssue[]): BeadsOutcome {
+  const withBody = new Map(bodies.map((issue) => [issue.id, issue]))
   return {
     kind: "issues",
-    issues: all.issues.map((issue) => {
+    issues: all.map((issue) => {
       const body = withBody.get(issue.id)
       return body === undefined
         ? issue
@@ -267,7 +304,28 @@ async function listAllBeadsIssues(cwd: string): Promise<BeadsOutcome> {
   }
 }
 
-function listBeadsIssues(cwd: string, args: readonly string[]): Promise<BeadsOutcome> {
+/**
+ * {@link beadsOutcomeOf} を、出力が前回とバイト単位で同じなら読み替えずに前回の結果を返す形にする。
+ * 出力そのものは覚えず、sha256 の要約で比べる（全件の出力は数 MB になる）。
+ */
+function createReusingOutcomeOf(): (stdout: string) => BeadsOutcome {
+  let previous: { readonly digest: string; readonly outcome: BeadsOutcome } | undefined = undefined
+  return (stdout) => {
+    const digest = createHash("sha256").update(stdout).digest("hex")
+    if (previous?.digest === digest) {
+      return previous.outcome
+    }
+    const outcome = beadsOutcomeOf(stdout)
+    previous = { digest, outcome }
+    return outcome
+  }
+}
+
+function listBeadsIssues(
+  cwd: string,
+  args: readonly string[],
+  outcomeOf: (stdout: string) => BeadsOutcome = beadsOutcomeOf,
+): Promise<BeadsOutcome> {
   return new Promise((resolve) => {
     execFile(
       "bd",
@@ -275,7 +333,7 @@ function listBeadsIssues(cwd: string, args: readonly string[]): Promise<BeadsOut
       { cwd, timeout: GIT_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES, encoding: "utf8" },
       (error, stdout) => {
         if (error === null) {
-          resolve(beadsOutcomeOf(stdout))
+          resolve(outcomeOf(stdout))
         } else {
           resolve({ kind: error.killed === true ? "timed-out" : "failed" })
         }

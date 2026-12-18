@@ -74,7 +74,7 @@ async function main(argv: readonly string[]): Promise<number> {
   }
 
   const clock = createServerClock()
-  const cache = createAchievementCache(cwd, clock, createBeadsStampReader(cwd))
+  const cache = createAchievementCache(cwd, createBeadsStampReader(cwd))
   const built = await buildDiaryWriteRequest(date, values.model, async (day) => {
     const today = parseDateKey(todayLocalDateKey(clock))
     if (today === undefined) {
