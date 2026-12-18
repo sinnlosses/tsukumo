@@ -19,6 +19,7 @@ import {
   SERIES_SIDE_PADDING,
   shareLabelRows,
   sharePercentText,
+  shiftIntoArea,
   spreadLabels,
   stackedTextHeight,
   stackPinned,
@@ -339,18 +340,50 @@ describe("truncateToWidth", () => {
 })
 
 describe("minForNegativeLabels", () => {
-  const range = { min: -20, max: 40 }
+  const range = { min: -50, max: 50 }
+  const roomAt = (min: number): number => ((-12 - min) / (50 - min)) * 197
 
-  it("負の値が無ければ広げない", () => {
-    expect(minForNegativeLabels({ min: 0, max: 40 }, 16, 200, false)).toBe(0)
+  it("丸めた範囲で足りないときは、字と間が残る最初の刻みまで下げる", () => {
+    const min = minForNegativeLabels(range, 50, -12, 85, 197)
+    expect(min).toBe(-100)
+    expect(roomAt(min)).toBeGreaterThanOrEqual(91)
+    expect(roomAt(min + 50)).toBeLessThan(91)
   })
 
-  it("縦棒は字の高さの分だけ最小値を下げる", () => {
-    expect(minForNegativeLabels(range, 16, 200, true)).toBeCloseTo(-20 - ((16 + 6) / 200) * 60)
+  it("すでに足りるときは丸めた最小値のまま", () => {
+    expect(minForNegativeLabels(range, 50, -12, 40, 197)).toBe(-50)
   })
 
-  it("横棒は字の幅の分だけ最小値を下げる", () => {
-    expect(minForNegativeLabels(range, 48, 300, true)).toBeCloseTo(-20 - ((48 + 6) / 300) * 60)
+  it("負の値が無ければそのまま", () => {
+    expect(minForNegativeLabels({ min: 0, max: 50 }, 10, 0, 85, 197)).toBe(0)
+  })
+
+  it("字と間が軸の実寸以上ならそのまま", () => {
+    expect(minForNegativeLabels(range, 50, -12, 191, 197)).toBe(-50)
+  })
+
+  it("小数の刻みでも誤差を残さない", () => {
+    expect(minForNegativeLabels({ min: -0.3, max: 0.3 }, 0.1, -0.1, 40, 100)).toBe(-0.5)
+  })
+})
+
+describe("shiftIntoArea", () => {
+  const box = (left: number, right: number): TextBox => ({ left, right, top: 0, bottom: 14 })
+
+  it("左へはみ出す箱は左端に合う", () => {
+    expect(shiftIntoArea(box(10, 60), 30, 300)).toBe(20)
+  })
+
+  it("右へはみ出す箱は右端に合う", () => {
+    expect(shiftIntoArea(box(280, 330), 30, 300)).toBe(-30)
+  })
+
+  it("収まる箱は動かさない", () => {
+    expect(shiftIntoArea(box(100, 150), 30, 300)).toBe(0)
+  })
+
+  it("領域より広い箱は左端に合う", () => {
+    expect(shiftIntoArea(box(100, 400), 30, 300)).toBe(-70)
   })
 })
 

@@ -360,19 +360,38 @@ export function barLabelRanks(
 }
 
 /**
- * 負の値の字（`labelExtent` px。縦棒は高さ、横棒は幅）が軸の最小値にある棒の外に収まるよう、値の軸の最小値を下げた値。
- * `plotExtent` は値の軸の方向に描く領域の長さの見込み（px）で、px を値の単位へ直すのに使う。負の値が無ければそのまま返す。
+ * 縦棒の字の箱を描く領域の左右の端（`areaLeft`・`areaRight`）の内側へ寄せる横のずれ（px）。
+ * はみ出さなければ 0。領域より広い箱は左端に合わせる。
+ */
+export function shiftIntoArea(box: TextBox, areaLeft: number, areaRight: number): number {
+  if (box.right - box.left >= areaRight - areaLeft || box.left < areaLeft) {
+    return areaLeft - box.left
+  }
+  return box.right > areaRight ? areaRight - box.right : 0
+}
+
+/**
+ * 目盛りを組んだあとの範囲（`range`。刻み `step`・軸の実寸 `axisExtent` px）で、最も負の値（`mostNegative`）の棒の端の外に
+ * 字（`labelExtent` px）と間が残る、刻みの倍数で下げた最初の最小値。すでに足りる・負の値が無い・字と間が軸に収まらないときは `range.min` のまま。
  */
 export function minForNegativeLabels(
   range: { readonly min: number; readonly max: number },
+  step: number,
+  mostNegative: number,
   labelExtent: number,
-  plotExtent: number,
-  hasNegative: boolean,
+  axisExtent: number,
 ): number {
-  if (!hasNegative || plotExtent <= 0) {
+  const needed = labelExtent + BAR_END_GAP
+  if (mostNegative >= 0 || step <= 0 || axisExtent <= 0 || needed >= axisExtent) {
     return range.min
   }
-  return range.min - ((labelExtent + BAR_END_GAP) / plotExtent) * (range.max - range.min)
+  const roomAt = (min: number): number => ((mostNegative - min) / (range.max - min)) * axisExtent
+  let min = range.min
+  for (let count = 0; roomAt(min) < needed && count < 1000; count += 1) {
+    // 刻みが小数でも、足した目盛りに浮動小数の誤差を残さない
+    min = Number((min - step).toPrecision(12))
+  }
+  return min
 }
 
 /**

@@ -26,6 +26,7 @@ import {
   SERIES_SIDE_PADDING,
   SHARE_MARK_SIZE,
   SHARE_MARK_WIDTH,
+  shiftIntoArea,
   type ShareLabelPlace,
   shareLabelRows,
   sharePercentText,
@@ -62,7 +63,6 @@ const PIE_SIDE_PADDING = 90
 const PIE_VERTICAL_PADDING = 24
 const SLOPE_SIDE_PADDING = 130
 const NAME_COLUMN_SHARE = 0.4
-const AXIS_TICK_ROW = 30
 const SHARE_ROW_HEIGHT = 18
 const SHARE_ROW_GAP = 8
 const SHARE_BAR_MARGIN = 12
@@ -82,6 +82,8 @@ export const directLabelPlugin = {
     { scale }: { readonly scale: { readonly id: string; min: number; max: number } },
   ): void => {
     widenToReferences(chart, scale)
+  },
+  afterBuildTicks: (chart: ChartInstance, { scale }: { readonly scale: ValueScale }): void => {
     widenForNegativeLabels(chart, scale)
   },
   afterDatasetsDraw: (chart: ChartInstance): void => {
@@ -293,9 +295,11 @@ function drawBarEnds(chart: ChartInstance): void {
       const text = barTextAt(chart, index, point, value)
       const named = hasSeriesName(chart, point)
       const place = barEndPlace(horizontal, value)
-      const x = bar.x + place.dx
       const y = bar.y + place.dy
-      return { text, value, point, named, place, x, y, box: textBox(chart.ctx, text, x, y, place) }
+      const raw = textBox(chart.ctx, text, bar.x + place.dx, y, place)
+      const by = horizontal ? 0 : shiftIntoArea(raw, chart.chartArea.left, chart.chartArea.right)
+      const box = { ...raw, left: raw.left + by, right: raw.right + by }
+      return { text, value, point, named, place, x: bar.x + place.dx + by, y, box }
     }),
   )
   // 系列名つきの字は間引かないので、重なるときは縦に離して読めるようにする
@@ -384,40 +388,58 @@ function truncateHorizontalNames(chart: ChartInstance): void {
   }
 }
 
-// 描く領域は `afterDataLimits` の時点で決まっていないので、軸の目盛りの行（縦棒）・項目名の列（横棒）の分を引いて見積もる。
+// 目盛りを組んだあとの範囲・刻み・軸の実寸で、負の値の字が収まるまで最小値を刻みの倍数で下げ、下げた分の目盛りを足す。
 // 範囲を設定が固定している図（`ChartGrid`）は、`negativeLabelRoom` が設定の側で広げる。
-function widenForNegativeLabels(
-  chart: ChartInstance,
-  scale: { readonly id: string; min: number; max: number },
-): void {
+function widenForNegativeLabels(chart: ChartInstance, scale: ValueScale): void {
   const horizontal = chart.options.indexAxis === "y"
   const axisId = horizontal ? "x" : "y"
+  const [first, second] = scale.ticks
   if (
     chart.config.type !== "bar" ||
     scale.id !== axisId ||
-    chart.options.scales?.[axisId]?.min !== undefined
+    chart.options.scales?.[axisId]?.min !== undefined ||
+    first === undefined ||
+    second === undefined
   ) {
     return
   }
-  const { padding } = chart.options.layout
-  const plotExtent = horizontal
-    ? chart.width * (1 - NAME_COLUMN_SHARE) - padding.left - padding.right
-    : chart.height - padding.top - padding.bottom - AXIS_TICK_ROW
   const labelExtent = horizontal
     ? barEndTextWidth(chart)
     : stackedTextHeight(namedStackRows(firstValuesOf(chart), false))
-  scale.min = minForNegativeLabels(scale, labelExtent, plotExtent, hasNegativeValue(chart))
+  const step = second.value - first.value
+  // 配置のたびに目盛りは元の範囲から組み直される一方 `scale.min` は前の回の値が残るので、起点は組み直した先頭の目盛りに取る。
+  const min = minForNegativeLabels(
+    { min: first.value, max: scale.max },
+    step,
+    Math.min(0, ...chart.data.datasets.flatMap(({ data }) => data.filter(isNumber))),
+    labelExtent,
+    horizontal ? scale.width : scale.height,
+  )
+  const added = Math.round((first.value - min) / step)
+  scale.ticks.unshift(
+    ...Array.from({ length: added }, (_, at) => ({
+      value: Number((min + at * step).toPrecision(12)),
+    })),
+  )
+  scale.min = min
+}
+
+function isNumber(value: unknown): value is number {
+  return typeof value === "number"
+}
+
+type ValueScale = {
+  readonly id: string
+  min: number
+  readonly max: number
+  readonly ticks: { value: number }[]
+  readonly width: number
+  readonly height: number
 }
 
 // 系列名つきの字が付く先頭の項目の値（系列の順）。
 function firstValuesOf(chart: ChartInstance): readonly unknown[] {
   return chart.data.datasets.map((dataset) => dataset.data[0])
-}
-
-function hasNegativeValue(chart: ChartInstance): boolean {
-  return chart.data.datasets.some((dataset) =>
-    dataset.data.some((value) => typeof value === "number" && value < 0),
-  )
 }
 
 function emphasizedAt(chart: ChartInstance, point: number): boolean {

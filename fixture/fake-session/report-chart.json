@@ -331,6 +331,73 @@
                 "aside": ""
               }
             ]
+          },
+          {
+            "heading": "架空の系列が複数の棒",
+            "shapeTag": "quantity",
+            "blocks": [
+              {
+                "kind": "chart",
+                "chartKind": "bar",
+                "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
+                "series": [
+                  { "name": "架空の売上", "values": [98, 40, 50, 30] },
+                  { "name": "架空の費用", "values": [97, 30, 20, 25] },
+                  { "name": "架空の利益", "values": [99, 35, 25, 45] }
+                ],
+                "horizontal": false,
+                "fold": "",
+                "aside": ""
+              },
+              {
+                "kind": "chart",
+                "chartKind": "bar",
+                "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
+                "series": [
+                  { "name": "架空の増減", "values": [-50, 10, 20, 5] },
+                  { "name": "架空の予測", "values": [-48, 15, 5, 12] }
+                ],
+                "horizontal": false,
+                "fold": "",
+                "aside": ""
+              },
+              {
+                "kind": "chart",
+                "chartKind": "bar",
+                "labels": ["架空1月", "架空2月", "架空3月", "架空4月"],
+                "series": [
+                  { "name": "架空の増減", "values": [-40, 10, 20, 5] },
+                  { "name": "架空の予測", "values": [-38, 15, 5, 12] },
+                  { "name": "架空の目標", "values": [-39, 25, 18, 30] },
+                  { "name": "架空の前年", "values": [30, 12, 8, 20] }
+                ],
+                "horizontal": false,
+                "fold": "",
+                "aside": ""
+              },
+              {
+                "kind": "chart",
+                "chartKind": "bar",
+                "labels": [
+                  "架空案A",
+                  "架空案B",
+                  "架空案C",
+                  "架空案D",
+                  "架空案E",
+                  "架空案F",
+                  "架空案G",
+                  "架空案H"
+                ],
+                "series": [
+                  { "name": "架空の増減", "values": [-12, 10, 20, 5, 8, 9, 3, 4] },
+                  { "name": "架空の予測", "values": [-11, 15, 5, 12, 6, 7, 2, 9] },
+                  { "name": "架空の目標", "values": [-10, 25, 18, 30, 11, 4, 6, 8] }
+                ],
+                "horizontal": true,
+                "fold": "",
+                "aside": ""
+              }
+            ]
           }
         ],
         "favor": "",

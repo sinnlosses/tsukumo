@@ -91,6 +91,20 @@ declare global {
         chart: ChartInstance,
         args: { readonly scale: { readonly id: string; min: number; max: number } },
       ) => void
+      /** 軸が目盛りを組んだ直後。丸めた `scale.min`・`scale.ticks` を書き換えると、目盛りの字と描く範囲に効く。 */
+      readonly afterBuildTicks?: (
+        chart: ChartInstance,
+        args: {
+          readonly scale: {
+            readonly id: string
+            min: number
+            readonly max: number
+            readonly ticks: { value: number }[]
+            readonly width: number
+            readonly height: number
+          }
+        },
+      ) => void
       readonly afterDatasetsDraw?: (chart: ChartInstance) => void
       readonly beforeUpdate?: (chart: {
         readonly config: {
