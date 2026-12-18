@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 
 import { TaskBoard } from "../../../../src/browser/features/task-board/task-board.tsx"
 import { useSideSheet } from "../../../../src/browser/stores/side-sheet.ts"
+import { tabbableIn } from "../../../../src/browser/utils/tab-order.ts"
 import { FRAME_ERROR_REASON } from "../../../../src/shared/frame-error-reason.ts"
 import type { TaskSummaryItem } from "../../../../src/shared/repository/task-summary.ts"
 import {
@@ -12,7 +13,7 @@ import {
 import { fakeTaskItem, knownTaskSummary } from "../../../fixture/session-state.ts"
 import { queryClientWrapper } from "../../query-client.tsx"
 import { type CommandSpy, putSession } from "../../session-store.ts"
-import { TaskList, sheet } from "./task-list-harness.tsx"
+import { TaskList, TaskListBesideSheet, sheet } from "./task-list-harness.tsx"
 
 // サイドシートのドラフトの分類の場面と、まとめて頼む流れ。
 // フィクスチャはすべて手で書いた架空のタスク。
@@ -167,6 +168,29 @@ describe("ドラフトの分類（サイドシート）", () => {
     expect(request.getAttribute("aria-disabled")).toBe("true")
     expect(request.getAttribute("title")).toBe(FRAME_ERROR_REASON.taskRequestDuringTurn)
     expect(confirmDialog()).toBeNull()
+  })
+
+  it("「仕分ける」の Tab は分類の場面の最初の口へ、最後の口の Tab は一覧の次の口へ、最初の口の Shift+Tab は「仕分ける」へ移る", () => {
+    putSession({ ...INITIAL_SESSION_STATE, tasks: knownTaskSummary(TASKS) })
+    render(<TaskListBesideSheet tasks={knownTaskSummary(TASKS)} />, {
+      wrapper: queryClientWrapper(),
+    })
+    const sortOpen = screen.getByRole("button", { name: /仕分ける/ })
+    fireEvent.click(sortOpen)
+
+    fireEvent.keyDown(sortOpen, { key: "Tab" })
+    const sheetElement = sheet()
+    if (sheetElement === null) {
+      throw new Error("分類の場面が開いているはず")
+    }
+    const stops = tabbableIn(sheetElement)
+    expect(document.activeElement).toBe(stops[0])
+
+    fireEvent.keyDown(stops.at(-1) ?? document, { key: "Tab" })
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "架空の使用量" }))
+
+    fireEvent.keyDown(stops[0] ?? document, { key: "Tab", shiftKey: true })
+    expect(document.activeElement).toBe(sortOpen)
   })
 })
 

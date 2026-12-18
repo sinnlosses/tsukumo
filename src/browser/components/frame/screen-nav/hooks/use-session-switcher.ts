@@ -11,8 +11,8 @@ import {
 import { useSessionRows } from "../../../../features/session-switcher/use-session-row-list.ts"
 import { useSessionSwitch } from "../../../../features/session-switcher/use-session-switch.ts"
 import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
+import { startNewSession } from "../../../../stores/new-session-return.ts"
 import { useSessionSwitcherRequest } from "../../../../stores/session-switcher-request.ts"
-import { useSession } from "../../../../stores/session.ts"
 import { nowEpochMilliseconds, zonedDateTime } from "../../../../utils/clock.ts"
 import { returnFocus } from "../../../../utils/focus-return.ts"
 import { SESSION_TAG_DOM_ID } from "../domain/session-tag-dom-id.ts"
@@ -59,7 +59,6 @@ type SessionSwitcherView = {
 }
 
 export function useSessionSwitcher(room: string, project: string): SessionSwitcherView {
-  const dispatch = useSession((session) => session.dispatch)
   const open = useSessionSwitcherRequest((state) => state.open)
   const openSwitcher = useSessionSwitcherRequest((state) => state.openSwitcher)
   const openedAt = useSessionSwitcherRequest((state) => state.openedAt)
@@ -115,7 +114,7 @@ export function useSessionSwitcher(room: string, project: string): SessionSwitch
           return
         }
         onClose()
-        void dispatch.session.startNewSession()
+        startNewSession({ focusBand: false })
       },
     },
   }

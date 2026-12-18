@@ -5,6 +5,7 @@ import { AutoMemorySection } from "../../../../src/browser/components/frame/side
 import { TaskSection } from "../../../../src/browser/components/frame/sidebar/components/task-section.tsx"
 import { RequestedSideSheet } from "../../../../src/browser/components/page/conversation/components/requested-task-board/requested-task-board.tsx"
 import { loadTaskBody } from "../../../../src/browser/features/task-board/deferred-task-body.tsx"
+import { tabbableIn } from "../../../../src/browser/utils/tab-order.ts"
 import type {
   AutoMemoryEntry,
   AutoMemoryReport,
@@ -139,3 +140,105 @@ describe("記憶の面", () => {
     expect(sheetTitle()).toBeUndefined()
   })
 })
+
+describe("記憶の行の止まり場所の群", () => {
+  const WITH_LOOSE = [...ENTRIES, entry("loose.md", { title: "架空の覚え書き", indexed: false })]
+
+  it("行と畳みの口は Tab で1つだけ止まり、閉じていれば先頭、開いていれば開いている行に止まる", async () => {
+    renderScreen(ready(WITH_LOOSE))
+    await screen.findByRole("button", { name: /架空のアルファ/ })
+
+    expect(memoryTabStopIds()).toEqual(["auto-memory-row-alpha.md"])
+
+    fireEvent.click(memoryRow("beta.md"))
+    leaveGroup()
+    expect(memoryTabStopIds()).toEqual(["auto-memory-row-beta.md"])
+  })
+
+  it("閉じていても ↑↓ で畳みの口まで移り、畳みを開けばその行へ進み、シートは開かない", async () => {
+    renderScreen(ready(WITH_LOOSE))
+    await screen.findByRole("button", { name: /架空のアルファ/ })
+    const fold = screen.getByRole("button", { name: /索引に無いファイル/ })
+
+    memoryRow("alpha.md").focus()
+    fireEvent.keyDown(memoryRow("alpha.md"), { key: "ArrowDown" })
+    fireEvent.keyDown(memoryRow("beta.md"), { key: "ArrowDown" })
+    expect(document.activeElement).toBe(fold)
+    fireEvent.keyDown(fold, { key: "ArrowDown" })
+    expect(document.activeElement).toBe(fold)
+
+    fireEvent.click(fold)
+    fireEvent.keyDown(fold, { key: "ArrowDown" })
+    expect(document.activeElement).toBe(memoryRow("loose.md"))
+    expect(memoryTabStopIds()).toEqual(["auto-memory-row-loose.md"])
+    expect(sheetTitle()).toBeUndefined()
+  })
+
+  it("開いているあいだの ↑↓ は移り先の行を開き、畳みの口ではシートを替えない", async () => {
+    renderScreen(ready(WITH_LOOSE))
+    fireEvent.click(await screen.findByRole("button", { name: /架空のアルファ/ }))
+
+    fireEvent.keyDown(memoryRow("alpha.md"), { key: "ArrowDown" })
+    expect(sheetTitle()).toBe("架空のベータ")
+
+    fireEvent.keyDown(memoryRow("beta.md"), { key: "ArrowDown" })
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /索引に無いファイル/ }))
+    expect(sheetTitle()).toBe("架空のベータ")
+  })
+})
+
+describe("記憶の面への近道", () => {
+  it("開いている行の Tab は面の最初の口へ、面の最後の口の Tab は概要の次の口へ、最初の口の Shift+Tab は開いている行へ移る", async () => {
+    fetchStub = stubRpcFetch((call) =>
+      call.procedure === "autoMemory/read" ? rpcOutput(ready(ENTRIES)) : rpcError(500),
+    )
+    putSession(INITIAL_SESSION_STATE)
+    render(
+      <>
+        <RequestedSideSheet listModeAvailable={false} />
+        <AutoMemorySection />
+        <button type="button">架空の使用量</button>
+      </>,
+      { wrapper: queryClientWrapper() },
+    )
+    fireEvent.click(await screen.findByRole("button", { name: /架空のアルファ/ }))
+
+    expect(fireEvent.keyDown(memoryRow("beta.md"), { key: "Tab" })).toBe(true)
+    fireEvent.keyDown(memoryRow("alpha.md"), { key: "Tab" })
+    const sheet = document.querySelector("aside[aria-labelledby]")
+    if (sheet === null) {
+      throw new Error("記憶の面が開いているはず")
+    }
+    const stops = tabbableIn(sheet)
+    expect(document.activeElement).toBe(stops[0])
+
+    fireEvent.keyDown(stops.at(-1) ?? document, { key: "Tab" })
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "架空の使用量" }))
+
+    fireEvent.keyDown(stops[0] ?? document, { key: "Tab", shiftKey: true })
+    expect(document.activeElement).toBe(memoryRow("alpha.md"))
+  })
+})
+
+/** 記憶の行と畳みの口のうち、Tab で止まる（tabIndex 0 の）口の id。 */
+function memoryTabStopIds(): readonly string[] {
+  return [...document.querySelectorAll<HTMLElement>("button[id]")]
+    .filter((button) => /^auto-memory-(?:row-|unindexed-head$)/.test(button.id))
+    .filter((button) => button.tabIndex === 0)
+    .map((button) => button.id)
+}
+
+function memoryRow(fileName: string): HTMLElement {
+  const element = document.getElementById(`auto-memory-row-${fileName}`)
+  if (element === null) {
+    throw new Error(`${fileName} の行が無い`)
+  }
+  return element
+}
+
+/** 群の外へフォーカスを出す。 */
+function leaveGroup(): void {
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur()
+  }
+}

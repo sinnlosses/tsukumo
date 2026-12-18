@@ -20,6 +20,7 @@ import { useExternalSync } from "../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../hooks/use-phone-width.ts"
 import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../stores/location-hash.ts"
 import { useNavDrawer, type NavDrawerTab } from "../../../../stores/nav-drawer.ts"
+import { startNewSession } from "../../../../stores/new-session-return.ts"
 import { enterScreen, useScreen, useScreenHref } from "../../../../stores/screen.tsx"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
 import { useSettingsRequest } from "../../../../stores/settings-request.ts"
@@ -280,7 +281,7 @@ export function useScreenNav(): ScreenNavView {
             return
           }
           closeDrawer()
-          void dispatch.session.startNewSession()
+          startNewSession({ focusBand: false })
         },
       },
     },

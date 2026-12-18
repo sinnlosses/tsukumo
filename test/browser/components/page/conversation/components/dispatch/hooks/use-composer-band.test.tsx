@@ -9,14 +9,19 @@ import {
   nextStepCardsShown,
   useNextStepCards,
 } from "../../../../../../../../src/browser/components/page/conversation/stores/next-step-card-list.ts"
+import { startNewSession } from "../../../../../../../../src/browser/stores/new-session-return.ts"
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
+import type { SessionRecord } from "../../../../../../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../../../../../../src/shared/session/session-state.ts"
 import { setPageUrl } from "../../../../../../../dom-setup.ts"
+import { checkedSessionId } from "../../../../../../../fixture/session-id.ts"
+import { requestRecord } from "../../../../../../../fixture/session-record.ts"
+import { stubPhoneWidth } from "../../../../../../phone-width.ts"
 import { queryClientWrapper } from "../../../../../../query-client.tsx"
-import { putSession } from "../../../../../../session-store.ts"
+import { advanceState, putSession, putState, stateWith } from "../../../../../../session-store.ts"
 
 /**
  * `<Composer>` を描かずに、入力欄の上の帯の出し分けだけを測る。
@@ -190,6 +195,112 @@ describe("useComposer のお願いの帯", () => {
     expect(scrolled).toEqual([{ block: "start" }])
   })
 })
+
+describe("useComposer の戻る帯", () => {
+  it("やり取りのあるセッションから始めると、新しいセッションの姿が届いてから件数を添えて出す", () => {
+    const { result } = renderPrevious([requestRecord({ turnId: 3 })], 1)
+    act(() => {
+      startNewSession({ focusBand: false })
+    })
+    expect(result.current.band.kind).toBe("none")
+
+    arriveNewSession()
+
+    expect(result.current.band).toMatchObject({
+      kind: "new-session-return",
+      text: "新しいセッションを始めた（前のやり取り 2 件はセッションに残る）",
+    })
+  })
+
+  it("前のセッションにやり取りが無ければ出さない", () => {
+    const { result } = renderPrevious([])
+    startAndArrive()
+
+    expect(result.current.band.kind).toBe("none")
+  })
+
+  it("入力欄から依頼を送ると消える", () => {
+    const { result } = renderPrevious([requestRecord()])
+    startAndArrive()
+    type(result, "架空の依頼")
+
+    pressSendKey(result)
+
+    expect(result.current.band.kind).toBe("none")
+  })
+
+  it("別の道で送った依頼が記録に入ると消える", () => {
+    const { result } = renderPrevious([requestRecord()])
+    startAndArrive()
+
+    act(() => {
+      advanceState(stateWith({ records: [requestRecord()] }))
+    })
+
+    expect(result.current.band.kind).toBe("none")
+  })
+
+  it("別のセッションへ切り替えると消え、前のセッションへ戻っても出し直さない", () => {
+    const { result } = renderPrevious([requestRecord()])
+    startAndArrive()
+
+    arriveNewSession()
+    expect(result.current.band.kind).toBe("none")
+
+    act(() => {
+      putState(stateWith({ session: { kind: "identified", sessionId: PREVIOUS_ID } }))
+    })
+    expect(result.current.band.kind).toBe("none")
+  })
+
+  it("終了の帯より後で、/clear の止めより先に出す", () => {
+    const { result } = renderPrevious([requestRecord()])
+    startAndArrive()
+    type(result, "/clear 架空の続き")
+    pressSendKey(result)
+
+    expect(result.current.band.kind).toBe("new-session-return")
+
+    act(() => {
+      advanceState(stateWith({ endedReason: "架空の理由" }))
+    })
+    expect(result.current.band.kind).toBe("ended")
+  })
+
+  it("狭い画面でも出す", () => {
+    stubPhoneWidth(true)
+    const { result } = renderPrevious([requestRecord()])
+    startAndArrive()
+
+    expect(result.current.band.kind).toBe("new-session-return")
+  })
+})
+
+const PREVIOUS_ID = checkedSessionId("previous")
+
+function renderPrevious(
+  records: readonly SessionRecord[],
+  droppedTurnCount = 0,
+): ReturnType<typeof renderUseComposer> {
+  return renderUseComposer({
+    session: { kind: "identified", sessionId: PREVIOUS_ID },
+    records,
+    droppedTurnCount,
+  })
+}
+
+function startAndArrive(): void {
+  act(() => {
+    startNewSession({ focusBand: false })
+  })
+  arriveNewSession()
+}
+
+function arriveNewSession(): void {
+  act(() => {
+    putState(stateWith({}))
+  })
+}
 
 function attachNextSteps(): void {
   act(() => {

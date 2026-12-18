@@ -16,7 +16,13 @@ import { ChevronRightIcon, ListChecksIcon } from "../../components/ui/icon/icon.
 import { Text } from "../../components/ui/text/text.tsx"
 import { TaskItem } from "./components/task-item.tsx"
 import { TaskSkeleton } from "./components/task-skeleton.tsx"
-import { SORT_OPEN_DOM_ID, TASK_SHEET_DOM_ID, taskRowDomId } from "./domain/task-row-dom-id.ts"
+import { foldsStage } from "./domain/task-list-tab-stop.ts"
+import {
+  SORT_OPEN_DOM_ID,
+  TASK_SHEET_DOM_ID,
+  taskRowDomId,
+  taskStageHeadDomId,
+} from "./domain/task-row-dom-id.ts"
 import { TASK_STAGE_LABEL, type TaskStageGroup } from "./domain/task-stage.ts"
 import styles from "./task-board.module.css"
 import listStyles from "./task-list.module.css"
@@ -62,7 +68,13 @@ export function TaskList(props: TaskListProps): ReactElement {
   }
 
   return (
-    <div ref={rootRef} id={model.listId} onKeyDown={model.onListKeyDown}>
+    <div
+      ref={rootRef}
+      id={model.listId}
+      onKeyDown={model.onListKeyDown}
+      onFocus={model.onListFocus}
+      onBlur={model.onListBlur}
+    >
       {model.searching && model.groups.length === 0 && (
         <Text
           element="p"
@@ -86,16 +98,17 @@ function TaskStageSection(props: {
   readonly model: TaskListModel
 }): ReactElement {
   const { group, model } = props
-  const foldable = group.stage === "done" && !model.searching
+  const foldable = foldsStage(group.stage, model.searching)
   const open = !foldable || model.doneOpen
   const label = TASK_STAGE_LABEL[group.stage]
-  const headId = `task-stage-${group.stage}`
+  const headId = taskStageHeadDomId(group.stage)
   return (
     <section className={listStyles["task-stage"]} aria-labelledby={headId}>
       {foldable ? (
         <button
           type="button"
           id={headId}
+          tabIndex={model.tabIndexOf(headId)}
           aria-expanded={open}
           className={clsx(listStyles["task-stage-head"], listStyles["task-stage-fold"])}
           onClick={model.onToggleDone}
@@ -114,6 +127,7 @@ function TaskStageSection(props: {
             <button
               type="button"
               id={SORT_OPEN_DOM_ID}
+              tabIndex={model.tabIndexOf(SORT_OPEN_DOM_ID)}
               aria-expanded={model.sort.open}
               aria-controls={model.sort.open ? TASK_SHEET_DOM_ID : undefined}
               className={listStyles["task-stage-action"]}
@@ -133,6 +147,7 @@ function TaskStageSection(props: {
               task={task}
               state={state}
               rowId={taskRowDomId(task.id)}
+              tabIndex={model.tabIndexOf(taskRowDomId(task.id))}
               query={model.query}
               active={model.activeId === task.id}
               open={model.sheet.openId === task.id}

@@ -3,6 +3,8 @@
 
 import { create } from "zustand"
 
+import { neighborKeyOf } from "../domain/tab-stop-group.ts"
+
 /**
  * 開いている面の種類。`task` はタスク1件の詳細、`sort` はドラフトの全件を分類する場面、`memory` は自動の記憶1件。
  * `previousId`・`previousFileName` は本文中のリンク・つながりで飛んだときだけ持つ、パンくずの「戻る」先（直前の1つだけ）。
@@ -77,7 +79,7 @@ export const useSideSheet = create<SideSheetState>()((set, get) => ({
     if (keyed.kind === "unkeyed") {
       return
     }
-    const next = neighborOf(order[keyed.of], keyed.key, delta)
+    const next = neighborKeyOf(order[keyed.of], keyed.key, delta)
     if (next !== undefined) {
       set({ sheet: keyed.subject(next) })
     }
@@ -105,16 +107,6 @@ export const useSideSheet = create<SideSheetState>()((set, get) => ({
     set((state) => ({ order: { ...state.order, [kind]: ids } }))
   },
 }))
-
-/** `order` の上で `id` の隣（`delta` の向き）。端と、`id` が `order` に無いときは無い。 */
-export function neighborOf(
-  order: readonly string[],
-  id: string,
-  delta: 1 | -1,
-): string | undefined {
-  const index = order.indexOf(id)
-  return index === -1 ? undefined : order[index + delta]
-}
 
 /** 前後・飛ぶ・戻るで動ける面（`keyed`）の、並びの種類・鍵・戻る先と、同じ種類の面を作る関数。 */
 type KeyedSheet =

@@ -68,7 +68,7 @@ describe("紙の見せ方の切り替え", () => {
     expect(container.textContent).toContain("左B")
   })
 
-  it("側の見出しが対ごとに違うと字は「後だけ」「前だけ」のままで、押しボタンは Tab で届く button", () => {
+  it("側の見出しが対ごとに違うと字は「後だけ」「前だけ」のままで、押しボタンは button の組で、Tab は押している口に止まる", () => {
     renderReport([
       ROOT,
       { id: "s1", component: "Section", heading: "架空の節", children: ["a", "b"] },
@@ -82,7 +82,8 @@ describe("紙の見せ方の切り替え", () => {
     const button = screen.getByRole("button", { name: "後だけ" })
     expect(screen.getByRole("button", { name: "前だけ" })).toBeTruthy()
     expect(button.tagName).toBe("BUTTON")
-    expect(button.tabIndex).toBeGreaterThanOrEqual(0)
+    expect(button.tabIndex).toBe(-1)
+    expect(screen.getByRole("button", { name: "並べる" }).tabIndex).toBe(0)
   })
 
   it("versus の対だけの紙には切り替えが出ない", () => {

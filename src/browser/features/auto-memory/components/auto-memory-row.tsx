@@ -14,6 +14,8 @@ import styles from "./auto-memory-row.module.css"
 export function AutoMemoryRow(props: {
   readonly entry: AutoMemoryEntry
   readonly timeZone: string
+  /** 止まり場所の群で、Tab で止まる行か。 */
+  readonly tabIndex: 0 | -1
   /** 探す欄の ↑↓ で選んでいる行。 */
   readonly active: boolean
   /** サイドシートで開いている行。 */
@@ -27,6 +29,7 @@ export function AutoMemoryRow(props: {
       <button
         type="button"
         id={autoMemoryRowDomId(entry.fileName)}
+        tabIndex={props.tabIndex}
         aria-expanded={open}
         aria-controls={open ? AUTO_MEMORY_SHEET_DOM_ID : undefined}
         aria-selected={props.active ? true : undefined}

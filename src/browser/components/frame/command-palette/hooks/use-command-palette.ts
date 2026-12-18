@@ -8,6 +8,7 @@ import { isOverlayOpen } from "../../../../lib/open-overlay.ts"
 import { useComposerFocus } from "../../../../stores/composer-focus.ts"
 import { useLayoutSplitReset } from "../../../../stores/layout-split-reset.ts"
 import { SCREEN_NAV_ITEMS, type NavScreen, type Screen } from "../../../../stores/location-hash.ts"
+import { startNewSession } from "../../../../stores/new-session-return.ts"
 import { navigateTo, useScreen } from "../../../../stores/screen.tsx"
 import { useSessionSwitcherRequest } from "../../../../stores/session-switcher-request.ts"
 import { useRestartRefused, useSession } from "../../../../stores/session.ts"
@@ -106,7 +107,7 @@ export function useCommandPaletteModel(): CommandPaletteModel {
       label: "新しいセッションを始める",
       group: "action",
       run: () => {
-        void dispatch.session.startNewSession()
+        startNewSession({ focusBand: false })
       },
     },
     actionCommand("task-board", "タスクの一覧モードを開く", actions["task-board"]),

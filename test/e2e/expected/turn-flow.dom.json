@@ -513,6 +513,12 @@
                   },
                   "children": [
                     {
+                      "tag": "span",
+                      "attributes": {
+                        "aria-hidden": "true"
+                      }
+                    },
+                    {
                       "tag": "div",
                       "attributes": {
                         "data-main-view-content": "report"

@@ -122,3 +122,61 @@ describe("紙の切り替えが付いた紙の画像の対", () => {
     expect(pressedOf()).toEqual([])
   })
 })
+
+describe("見せ方の組の止まり場所", () => {
+  it("組ごとに Tab で1つだけ止まり、紙の切り替えは押している口、何も押していない画像の組は先頭に止まる", () => {
+    render(<Harness ownerId="c1" />)
+
+    expect(tabStopNames(paperSwitchGroup())).toEqual(["並べる"])
+    expect(tabStopNames(imageViewGroup())).toEqual(["切り替え"])
+  })
+
+  it("紙の切り替えの ←→ はフォーカスだけを移して選ばず、端で止まり、移った口が止まり場所になる", () => {
+    render(<Harness ownerId="c1" />)
+    const side = screen.getByRole("button", { name: "並べる" })
+    side.focus()
+
+    fireEvent.keyDown(side, { key: "ArrowLeft" })
+    expect(document.activeElement).toBe(side)
+    fireEvent.keyDown(side, { key: "ArrowRight" })
+
+    const before = screen.getByRole("button", { name: "前だけ" })
+    expect(document.activeElement).toBe(before)
+    expect(pressedNames(paperSwitchGroup())).toEqual(["並べる"])
+    expect(tabStopNames(paperSwitchGroup())).toEqual(["前だけ"])
+  })
+
+  it("紙の切り替えの無い画像の組は押している口に止まり、←→ では選ばない", () => {
+    render(<Harness />)
+    expect(tabStopNames(imageViewGroup())).toEqual(["並べる"])
+    const side = screen.getByRole("button", { name: "並べる" })
+    side.focus()
+
+    fireEvent.keyDown(side, { key: "ArrowRight" })
+
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "切り替え" }))
+    expect(pressedNames(imageViewGroup())).toEqual(["並べる"])
+  })
+})
+
+function paperSwitchGroup(): HTMLElement | undefined {
+  return screen
+    .queryAllByRole("group", { name: "見せ方" })
+    .find((group) => group.className.includes("report-pair-switch"))
+}
+
+/** Button は見える字と読み上げ用の字の2つを持つので、textContent の前半が名前。 */
+function buttonName(button: Element): string {
+  const text = button.textContent
+  return text.slice(0, text.length / 2)
+}
+
+function tabStopNames(group?: HTMLElement): string[] {
+  return Array.from(group?.querySelectorAll("button") ?? [])
+    .filter((button) => button.tabIndex === 0)
+    .map(buttonName)
+}
+
+function pressedNames(group?: HTMLElement): string[] {
+  return Array.from(group?.querySelectorAll("button[aria-pressed='true']") ?? [], buttonName)
+}

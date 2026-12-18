@@ -8,15 +8,14 @@
   max-block-size: min(70dvh, 35rem);
   /* 上の余白は貼り付く頭が持つ。転がす器に上の余白があると、貼り付きはその内側で止まり、
      器の端と頭の間を中身が通って見える。 */
-  padding: var(--inset-control);
-  padding-block: 0;
+  padding-inline: var(--gutter-region);
   overflow-y: auto;
   color: var(--ink-soft);
   font-size: var(--font-secondary);
   font-weight: 400;
   line-height: 1.5;
 }
-/* 根はキーを受けるだけで押せる部品ではないので、輪を出さない。 */
+/* 根はキーを受けるだけで押せる部品ではないので輪は出さず、キーで操作しているあいだだけ見えている上端に帯を出す。 */
 .work-strip-steps:focus {
   outline: none;
 }
@@ -71,6 +70,16 @@
   background: var(--surface);
   color: var(--ink-quiet);
   font-size: var(--font-label);
+}
+/* 根の上端の帯。いつも面の上端に貼り付く頭に重ねて描く（器の影や地で描くと頭の地に隠れ、根の子にすると並びの隙間が増える）。
+   左右は器の横の余白と同じトークンで延ばし、面の端まで届かせる。2値のトークンを calc に渡すと宣言ごと無効になる。 */
+.work-strip-steps:focus-visible > .work-strip-steps-head::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: calc(-1 * var(--gutter-region));
+  block-size: 3px;
+  background: var(--accent);
 }
 .work-strip-plan-summary {
   margin: 0;

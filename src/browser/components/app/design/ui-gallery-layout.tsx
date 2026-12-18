@@ -147,6 +147,7 @@ function SideSheetFrameSample(): ReactElement {
         titleId="design-side-sheet-title"
         asideRef={asideRef}
         onKeyDown={() => undefined}
+        tabOut={{ afterId: "design-side-sheet", beforeId: "design-side-sheet" }}
         step={{
           previousLabel: "前へ",
           nextLabel: "次へ",

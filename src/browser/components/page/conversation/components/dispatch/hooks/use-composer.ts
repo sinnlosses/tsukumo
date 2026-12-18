@@ -31,9 +31,15 @@ import {
   withMapBoxMention,
   type MapBoxBadgeValue,
 } from "../../../../../../features/architecture-map/map-box-mention.ts"
+import { useSessionSwitch } from "../../../../../../features/session-switcher/use-session-switch.ts"
 import { useDebouncedCallback } from "../../../../../../hooks/use-debounced-callback.ts"
 import { usePhoneWidth } from "../../../../../../hooks/use-phone-width.ts"
 import { useInquiryJump } from "../../../../../../stores/inquiry-jump.ts"
+import {
+  startNewSession,
+  useNewSessionReturn,
+  useNewSessionReturnBand,
+} from "../../../../../../stores/new-session-return.ts"
 import { useRestartRefused, useSession, useTurnRunning } from "../../../../../../stores/session.ts"
 import { markBidiControls } from "../../../../../../utils/bidi-control.ts"
 import { isComposingKey } from "../../../../../../utils/composing-key.ts"
@@ -129,7 +135,6 @@ export type ComposerModel = {
 }
 
 export function useComposer(): ComposerModel {
-  const dispatch = useSession((session) => session.dispatch)
   const dispatchAwaited = useSession((session) => session.dispatchAwaited)
   const characterName = useSession((session) => session.state.character?.name)
   const markedName = characterName === undefined ? undefined : markBidiControls(characterName)
@@ -168,6 +173,10 @@ export function useComposer(): ComposerModel {
   const dismissNextSteps = useNextStepCards((state) => state.dismiss)
   const nextStepsShown = useNextStepCards(nextStepCardsShown)
   const dismissAwaySeam = useAwaySeam((state) => state.dismiss)
+  const returnBand = useNewSessionReturnBand()
+  const dismissReturnBand = useNewSessionReturn((state) => state.dismiss)
+  const takeReturnBandFocus = useNewSessionReturn((state) => state.focusTaken)
+  const sessionSwitch = useSessionSwitch([])
   const mapBadge = useArchitectureMapSelection((state) => state.badge)
   const detachMapBadge = useArchitectureMapSelection((state) => state.detachBadge)
   const restoreMapBadge = useArchitectureMapSelection((state) => state.restoreBadge)
@@ -226,6 +235,7 @@ export function useComposer(): ComposerModel {
       dismissFavor()
       dismissNextSteps()
       dismissAwaySeam()
+      dismissReturnBand()
       void sendPrompt(text, routing)
       detachMapBadge()
       resetPromptAttachment()
@@ -285,6 +295,10 @@ export function useComposer(): ComposerModel {
     refused,
     pageHostname: window.location.hostname,
     endedReason,
+    newSessionReturn:
+      returnBand.kind === "shown"
+        ? { exchangeCount: returnBand.exchangeCount, focus: returnBand.focus }
+        : undefined,
     clearDropped: blockedClearText === draft.text,
     promptOverBy: overLimitPrompt?.draft === draft ? overLimitPrompt.overBy : undefined,
     sendDuringTurn:
@@ -379,8 +393,14 @@ export function useComposer(): ComposerModel {
         : undefined,
     band: composerBand(bandState, {
       onRestart: () => {
-        void dispatch.session.startNewSession()
+        startNewSession({ focusBand: false })
       },
+      onNewSessionReturn: () => {
+        if (returnBand.kind === "shown") {
+          sessionSwitch.switchSession(returnBand.from, dismissReturnBand)
+        }
+      },
+      onNewSessionReturnFocused: takeReturnBandFocus,
       onInquiryJump: () => requestInquiryJump({ focus: true }),
       onFavorJump: jumpToFavor,
     }),
@@ -398,7 +418,7 @@ export function useComposer(): ComposerModel {
       disabled: restartRefused,
       title: restartRefused ? FRAME_ERROR_REASON.sessionSwitchDuringTurn : NEW_SESSION_LABEL,
       onStart: () => {
-        void dispatch.session.startNewSession()
+        startNewSession({ focusBand: true })
       },
     },
   }

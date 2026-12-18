@@ -38,6 +38,8 @@ type ButtonDisclosure =
 export type ButtonProps = {
   /** 閉じた面がフォーカスを戻す先として名指すときの DOM の id。 */
   readonly id?: string
+  /** 止まり場所の群の口として、Tab で止まるか。省略するとボタンの既定のまま止まる。 */
+  readonly tabIndex?: 0 | -1
   readonly variant: ButtonVariant
   readonly size: ButtonSize
   readonly pressed: ButtonPressed
@@ -78,6 +80,7 @@ export function Button(props: ButtonProps): ReactElement {
   const { disclosure } = props
   const common = {
     id: props.id,
+    tabIndex: props.tabIndex,
     ref: disclosure.kind === "popover" ? disclosure.ref : undefined,
     label: props.ariaLabel ?? visibleText(props.children),
     size: ASTRYX_SIZE[props.size],

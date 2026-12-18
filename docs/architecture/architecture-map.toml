@@ -62,6 +62,7 @@ edges = [
   { from = "browser/dispatch", to = "browser/current-work", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/dispatch", to = "browser/report", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/dispatch", to = "browser/run-setting", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
+  { from = "browser/dispatch", to = "browser/session-switcher", reason = "画面は置かれる機能を import してよく、置かれる機能は画面を知らない末端" },
   { from = "browser/dispatch", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/dispatch", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/entry", to = "browser/app", reason = "入口（main.tsx と app.tsx）はどの箱も import してよい" },

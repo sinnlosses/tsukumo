@@ -31,6 +31,22 @@ export function TaskList(props: { readonly tasks: TaskSummaryResult }): ReactEle
   )
 }
 
+/**
+ * 会話の画面と同じ DOM の順（サイドシート → サイドバーの一覧 → 下端の帯）に並べる。
+ * サイドシートへの近道は DOM の順と違う先へ移るので、順をそろえて確かめる。
+ */
+export function TaskListBesideSheet(props: { readonly tasks: TaskSummaryResult }): ReactElement {
+  const { model, rootRef } = useTaskListModel(props.tasks)
+  const subject = useSideSheet((state) => state.sheet)
+  return (
+    <>
+      <TaskSheet tasks={props.tasks} sheet={subject} listModeAvailable />
+      <TaskListBase tasks={props.tasks} model={model} rootRef={rootRef} />
+      <button type="button">架空の使用量</button>
+    </>
+  )
+}
+
 /** 開いているサイドシート（無ければ `null`）。 */
 export function sheet(): Element | null {
   return document.querySelector("aside[aria-labelledby]")

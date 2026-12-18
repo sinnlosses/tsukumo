@@ -178,6 +178,7 @@ export function MainView(): ReactElement {
         onKeyDown={onKeyDown}
         data-main-view=""
       >
+        <span className={styles["main-turns-focus-band"]} aria-hidden="true" />
         {/* 中身の種類が替わったときだけ作り直し、そのときだけ現れる動きが1回掛かる。
             働くあいだの中身からレポートへの入れ替えは同じ器のまま描き替える。作り直すと、描き終えた本文・図・表を閉じた瞬間に全部描き直す。 */}
         <ContentFrame

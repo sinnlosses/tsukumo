@@ -8,12 +8,18 @@
 
 import { useRef, type KeyboardEvent, type RefObject } from "react"
 
+import { neighborKeyOf } from "../../../domain/tab-stop-group.ts"
 import { useEventListener } from "../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
-import { neighborOf, useSideSheet, type SideSheetSubject } from "../../../stores/side-sheet.ts"
+import { useSideSheet, type SideSheetSubject } from "../../../stores/side-sheet.ts"
 import { localTimeZoneId } from "../../../utils/clock.ts"
+import type { EdgeTabTarget } from "../../../utils/tab-order.ts"
 import { autoMemoryArticleOf, type AutoMemoryArticleView } from "../domain/auto-memory-article.ts"
-import { AUTO_MEMORY_SHEET_DOM_ID, autoMemoryRowDomId } from "../domain/auto-memory-row-dom-id.ts"
+import {
+  AUTO_MEMORY_LIST_DOM_ID,
+  AUTO_MEMORY_SHEET_DOM_ID,
+  autoMemoryRowDomId,
+} from "../domain/auto-memory-row-dom-id.ts"
 import { useAutoMemory } from "../use-auto-memory.ts"
 
 /** 押してもサイドシートを閉じない場所。サイドシートそのもの、行を押して切り替えるサイドバー、開いたまま書いて送る入力欄。 */
@@ -25,6 +31,8 @@ export type AutoMemorySheetView =
       readonly kind: "open"
       readonly article: AutoMemoryArticleView
       readonly asideRef: RefObject<HTMLElement | null>
+      /** 最後の口の Tab は概要の群の次へ、最初の口の Shift+Tab は開いている行へ。 */
+      readonly tabOut: EdgeTabTarget
       readonly canStep: { readonly previous: boolean; readonly next: boolean }
       readonly onStep: (delta: 1 | -1) => void
       /** 「×」と Esc。開いていた行へフォーカスを戻す。 */
@@ -91,9 +99,10 @@ export function useAutoMemorySheetView(
       onJump: jump,
     }),
     asideRef,
+    tabOut: { afterId: AUTO_MEMORY_LIST_DOM_ID, beforeId: autoMemoryRowDomId(sheet.fileName) },
     canStep: {
-      previous: neighborOf(order, sheet.fileName, -1) !== undefined,
-      next: neighborOf(order, sheet.fileName, 1) !== undefined,
+      previous: neighborKeyOf(order, sheet.fileName, -1) !== undefined,
+      next: neighborKeyOf(order, sheet.fileName, 1) !== undefined,
     },
     onStep: step,
     onClose: closeToRow,

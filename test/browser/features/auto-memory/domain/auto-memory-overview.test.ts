@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   autoMemoryOverviewOf,
-  autoMemoryRowsOf,
+  autoMemoryTabStopsOf,
 } from "../../../../../src/browser/features/auto-memory/domain/auto-memory-overview.ts"
 import type {
   AutoMemoryEntry,
@@ -56,12 +56,12 @@ describe("autoMemoryOverviewOf", () => {
       "a.md",
       "b.md",
     ])
-    expect(autoMemoryRowsOf(overview, true).map((e) => e.fileName)).toEqual([
-      "new.md",
-      "a.md",
-      "b.md",
-      "loose.md",
-    ])
+    expect(autoMemoryTabStopsOf(overview, true).map((stop) => stop.fileName ?? stop.domId)).toEqual(
+      ["new.md", "a.md", "b.md", "auto-memory-unindexed-head", "loose.md"],
+    )
+    expect(
+      autoMemoryTabStopsOf(overview, false).map((stop) => stop.fileName ?? stop.domId),
+    ).toEqual(["new.md", "a.md", "b.md", "auto-memory-unindexed-head"])
   })
 
   it("種類は known の決まった順・other の初出の順・種類なしの順に並び、0件の種類は出さない", () => {

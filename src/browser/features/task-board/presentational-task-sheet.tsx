@@ -36,6 +36,7 @@ export function PresentationalTaskSheet(props: {
       titleId={TITLE_ID}
       asideRef={asideRef}
       onKeyDown={view.onKeyDown}
+      tabOut={view.tabOut}
       step={{
         previousLabel: "前のタスク",
         nextLabel: "次のタスク",

@@ -1,7 +1,8 @@
 // 入力欄の上の帯（`ComposerBand`）を描く。帯が無いときは何も描かない。
 
-import type { ReactElement } from "react"
+import { useId, type ReactElement } from "react"
 
+import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { HStack } from "../../../../ui/h-stack/h-stack.tsx"
 import { Kbd } from "../../../../ui/kbd/kbd.tsx"
@@ -69,6 +70,7 @@ export function ComposerBandRow({ band }: { readonly band: ComposerBand }): Reac
           </Button>
         </HStack>
       )}
+      {band.kind === "new-session-return" && <NewSessionReturnRow band={band} />}
       {/* 答え待ちのあいだだけ出る帯（誰が何を待っているか）と、お伺いのカードへフォーカスを移す口。 */}
       {band.kind === "inquiry" && (
         <HStack
@@ -149,6 +151,56 @@ const FAVOR_JUMP_LABEL = "お願いへ"
 const JUMP_KEY = "↑"
 const JUMP_CONDITION_NOTE = "入力欄が空のとき ↑ でも移れます"
 const RESTART_LABEL = "新しく始める"
+const RETURN_LABEL = "前のセッションへ戻る"
+
+/** 戻る帯。口へのフォーカスは、`focus` が真の帯を描いたときに1回だけ移す。 */
+function NewSessionReturnRow({
+  band,
+}: {
+  readonly band: Extract<ComposerBand, { readonly kind: "new-session-return" }>
+}): ReactElement {
+  const returnId = useId()
+  const { focus, onFocusTaken } = band
+  useExternalSync(() => {
+    if (focus) {
+      document.getElementById(returnId)?.focus()
+      onFocusTaken()
+    }
+  }, [focus, onFocusTaken, returnId])
+  return (
+    <HStack
+      element="div"
+      name={{ kind: "none" }}
+      gap="sm"
+      align="center"
+      justify="between"
+      wrap="wrap"
+      className={styles["dispatch-band"]}
+    >
+      <Text
+        element="p"
+        size="secondary"
+        tone="ink"
+        weight="inherit"
+        className={styles["dispatch-band-text"]}
+      >
+        <span role="status">{band.text}</span>
+      </Text>
+      <Button
+        id={returnId}
+        variant="secondary"
+        size="label"
+        pressed="none"
+        disabled={false}
+        disclosure={{ kind: "none" }}
+        className={styles["dispatch-band-jump"]}
+        onClick={band.onReturn}
+      >
+        {RETURN_LABEL}
+      </Button>
+    </HStack>
+  )
+}
 
 /** 口に添えるキーの印。見える字だけで、口の名前には入れない。 */
 function JumpKeyMark(): ReactElement {

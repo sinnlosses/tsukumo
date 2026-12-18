@@ -2,19 +2,27 @@
 // 探す欄（見出しの帯）と一覧（区画の中身）は別の場所に描かれるので、両方が読む状態をここに集める。
 // 語と位置は保存しない。
 //
-// サイドシートを開いてもフォーカスは押した行に残り、↑↓・Esc・Alt+← は一覧の器（`rootRef`）が受ける。
+// 行と段の見出しの口は止まり場所の群で、↑↓ はサイドシートの開閉によらず一覧の器（`rootRef`）が受ける。
+// サイドシートを開いてもフォーカスは押した行に残り、Esc・Alt+← と、開いている行からシートへ移る Tab も一覧の器が受ける。
 // 狭い画面（760px 以下）にはサイドシートの配置先が無いので、行を開くとタスクのモーダルをそのタスクを選んで開く。
 
-import { useId, useRef, useState, type KeyboardEvent, type RefObject } from "react"
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 
 import type { TaskSummaryResult } from "../../../shared/repository/task-summary.ts"
+import { useTabStopGroup } from "../../domain/use-tab-stop-group.ts"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
 import { useComposerFocus } from "../../stores/composer-focus.ts"
-import { useSideSheet } from "../../stores/side-sheet.ts"
+import { useSideSheet, type SideSheetSubject } from "../../stores/side-sheet.ts"
 import { useTaskBoardRequest } from "../../stores/task-board-request.ts"
 import { boardEntries } from "./domain/task-board-content.ts"
-import { taskRowDomId } from "./domain/task-row-dom-id.ts"
+import { taskListTabStopsOf } from "./domain/task-list-tab-stop.ts"
+import {
+  SORT_OPEN_DOM_ID,
+  TASK_LIST_DOM_ID,
+  TASK_SHEET_DOM_ID,
+  taskRowDomId,
+} from "./domain/task-row-dom-id.ts"
 import { isSearching, moveActiveIndex, searchStages } from "./domain/task-search.ts"
 import type { TaskStageGroup } from "./domain/task-stage.ts"
 import { useTaskSearchQuery } from "./stores/task-search-query.ts"
@@ -48,7 +56,11 @@ export type TaskListModel = {
   readonly onQueryChange: (query: string) => void
   readonly onToggleDone: () => void
   readonly onSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
+  /** 段の見出しの口と行の、止まり場所の群の tabIndex。鍵は口の DOM の id。 */
+  readonly tabIndexOf: (domId: string) => 0 | -1
   readonly onListKeyDown: (event: KeyboardEvent<HTMLElement>) => void
+  readonly onListFocus: (event: FocusEvent<HTMLElement>) => void
+  readonly onListBlur: (event: FocusEvent<HTMLElement>) => void
 }
 
 /** `rootRef` は一覧の器に付ける。モデルに入れると、モデルを読むたびに ref を描画中に読むことになる。 */
@@ -56,7 +68,6 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   readonly model: TaskListModel
   readonly rootRef: RefObject<HTMLDivElement | null>
 } {
-  const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const query = useTaskSearchQuery((state) => state.query)
   const setQuery = useTaskSearchQuery((state) => state.setQuery)
@@ -67,7 +78,6 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   const openSheet = useSideSheet((state) => state.open)
   const toggleSheet = useSideSheet((state) => state.toggle)
   const toggleSort = useSideSheet((state) => state.toggleSort)
-  const stepSheet = useSideSheet((state) => state.step)
   const backSheet = useSideSheet((state) => state.back)
   const closeSheet = useSideSheet((state) => state.close)
   const setOrder = useSideSheet((state) => state.setOrder)
@@ -76,16 +86,25 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
 
   const searching = isSearching(query)
   const groups = tasks.kind === "known" ? searchStages(boardEntries(tasks.items), query) : []
-  const shownIds = groups.flatMap((group) =>
-    group.stage === "done" && !searching && !doneOpen
-      ? []
-      : group.entries.map((entry) => entry.task.id),
-  )
+  const stops = taskListTabStopsOf(groups, { searching, doneOpen, sortShown: !phone })
+  const shownIds = stops.flatMap((stop) => (stop.taskId === undefined ? [] : [stop.taskId]))
   const activeId = shownIds[activeIndex]
   const openId = sheetState.kind === "task" ? sheetState.id : undefined
   const openStage = groups.find((group) =>
     group.entries.some((entry) => entry.task.id === openId),
   )?.stage
+  const group = useTabStopGroup({
+    keys: stops.map((stop) => stop.domId),
+    ...chosenStopOf(sheetState),
+    axis: "vertical",
+    chosenTabTarget: TASK_SHEET_DOM_ID,
+    onMove: (domId) => {
+      const taskId = stops.find((stop) => stop.domId === domId)?.taskId
+      if (taskId !== undefined && (sheetState.kind === "task" || sheetState.kind === "sort")) {
+        openSheet(taskId)
+      }
+    },
+  })
 
   // 並びの配列は描画のたびに作り直るので、字に畳んで変わったときだけ書く。
   const orderKey = shownIds.join("\n")
@@ -150,7 +169,14 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
   }
 
   const onListKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (openId === undefined || event.nativeEvent.isComposing || event.metaKey || event.ctrlKey) {
+    group.onKeyDown(event)
+    if (
+      event.defaultPrevented ||
+      openId === undefined ||
+      event.nativeEvent.isComposing ||
+      event.metaKey ||
+      event.ctrlKey
+    ) {
       return
     }
     if (event.altKey) {
@@ -164,24 +190,10 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
       }
       return
     }
-    switch (event.key) {
-      case "ArrowDown":
-      case "ArrowUp": {
-        event.preventDefault()
-        const next = shownIds[shownIds.indexOf(openId) + (event.key === "ArrowDown" ? 1 : -1)]
-        if (next !== undefined && shownIds.includes(openId)) {
-          focusRow(next)
-        }
-        stepSheet(event.key === "ArrowDown" ? 1 : -1)
-        return
-      }
-      case "Escape":
-        event.preventDefault()
-        focusRow(openId)
-        closeSheet()
-        return
-      default:
-        return
+    if (event.key === "Escape") {
+      event.preventDefault()
+      focusRow(openId)
+      closeSheet()
     }
   }
 
@@ -192,7 +204,7 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
     doneOpen,
     ...(activeId === undefined ? {} : { activeId, activeRowDomId: taskRowDomId(activeId) }),
     matchCount: shownIds.length,
-    listId,
+    listId: TASK_LIST_DOM_ID,
     sheet: { ...(openId === undefined ? {} : { openId }), onOpenRow },
     sort: phone
       ? { kind: "none" }
@@ -205,7 +217,23 @@ export function useTaskListModel(tasks: TaskSummaryResult): {
       setDoneOpen(!doneOpen)
     },
     onSearchKeyDown,
+    tabIndexOf: group.tabIndexOf,
     onListKeyDown,
+    onListFocus: group.onFocus,
+    onListBlur: group.onBlur,
   }
   return { model, rootRef }
+}
+
+/** 群で開いている口。ドラフトの分類を開いていれば「仕分ける」。 */
+function chosenStopOf(sheet: SideSheetSubject): { readonly chosen?: string } {
+  switch (sheet.kind) {
+    case "task":
+      return { chosen: taskRowDomId(sheet.id) }
+    case "sort":
+      return { chosen: SORT_OPEN_DOM_ID }
+    case "closed":
+    case "memory":
+      return {}
+  }
 }

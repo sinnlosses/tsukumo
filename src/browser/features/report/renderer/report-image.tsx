@@ -10,6 +10,7 @@ import {
   type ReactElement,
   type ReactNode,
   use,
+  useId,
   useRef,
   useState,
 } from "react"
@@ -29,6 +30,7 @@ import {
 } from "../../../components/ui/image-zoom/image-zoom.tsx"
 import { Slider } from "../../../components/ui/slider/slider.tsx"
 import { sessionTokenUrl } from "../../../domain/session-token-url.ts"
+import { useTabStopGroup } from "../../../domain/use-tab-stop-group.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import type { ChangedRegion } from "../domain/changed-region.ts"
 import { reportExportMark } from "../report-export-copy.ts"
@@ -167,6 +169,7 @@ type CompareSwapProps = {
 
 /**
  * 両側が画像の見比べの包み。題の行の右の組で「並べる」「切り替え」「重ねる」を選び、選び方を覚える。
+ * 組は止まり場所の群で、Tab では押している口（無ければ先頭）に止まり、←→ はフォーカスだけを移す。
  * 切り替えでは大きな1枚（左か右）と両側の見本が並び、見本か、大きな1枚にフォーカスがあるときの Space で入れかわる。
  * 重ねるでは左の上に右を重ね、つまみ（スライダー）の位置から右だけ右の側を見せる。`overlay` が真で、両側の縦横比が揃う（差が 1% 以内）ときだけ選べる。
  * 画像が一枚でも札になったら押しボタンも見本も出さず、並べる形に落とす。
@@ -189,6 +192,17 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
   const pairOnly = props.settings.pairView !== "side"
   const view = pairOnly || (chosen === "overlay" && !overlayable) ? "side" : chosen
   const switches = view === "switch" && !missing
+  const viewChoices = SWAP_VIEWS.filter(
+    (choice) =>
+      (choice !== "overlay" || overlayable) && (choice !== "side" || !props.settings.paperSwitch),
+  )
+  const viewIdPrefix = useId()
+  const viewDomIdOf = (choice: CompareView): string => `${viewIdPrefix}-${choice}`
+  const viewGroup = useTabStopGroup({
+    keys: viewChoices.map(viewDomIdOf),
+    chosen: viewDomIdOf(view),
+    axis: "horizontal",
+  })
 
   function openZoom(side: SwapSide, opener?: HTMLElement): void {
     openerRef.current = opener
@@ -260,14 +274,19 @@ export function CompareSwap(props: CompareSwapProps): ReactElement {
         <div className={styles["report-compare-swap-tools"]} {...reportExportMark.drop}>
           {props.lead}
           {!missing && !pairOnly && (
-            <div role="group" aria-label="見せ方" className={styles["report-compare-swap-views"]}>
-              {SWAP_VIEWS.filter(
-                (choice) =>
-                  (choice !== "overlay" || overlayable) &&
-                  (choice !== "side" || !props.settings.paperSwitch),
-              ).map((choice) => (
+            <div
+              role="group"
+              aria-label="見せ方"
+              className={styles["report-compare-swap-views"]}
+              onKeyDown={viewGroup.onKeyDown}
+              onFocus={viewGroup.onFocus}
+              onBlur={viewGroup.onBlur}
+            >
+              {viewChoices.map((choice) => (
                 <Button
                   key={choice}
+                  id={viewDomIdOf(choice)}
+                  tabIndex={viewGroup.tabIndexOf(viewDomIdOf(choice))}
                   variant="ghost"
                   size="label"
                   pressed={view === choice ? "on" : "off"}

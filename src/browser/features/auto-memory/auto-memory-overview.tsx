@@ -11,11 +11,13 @@ import { Skeleton } from "../../components/ui/skeleton/skeleton.tsx"
 import { Text } from "../../components/ui/text/text.tsx"
 import styles from "./auto-memory-overview.module.css"
 import { AutoMemoryRow } from "./components/auto-memory-row.tsx"
+import {
+  AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID,
+  autoMemoryRowDomId,
+} from "./domain/auto-memory-row-dom-id.ts"
 import type { AutoMemoryOverviewModel } from "./use-auto-memory-overview-model.ts"
 
 const SKELETON_WIDTHS = ["88%", "72%", "80%"] as const
-
-const UNINDEXED_HEAD_ID = "auto-memory-unindexed-head"
 
 export function AutoMemoryOverview(props: {
   readonly model: AutoMemoryOverviewModel
@@ -40,7 +42,13 @@ export function AutoMemoryOverview(props: {
       return <OverviewNote>まだ記憶は無い</OverviewNote>
     case "search":
       return (
-        <div ref={rootRef} id={model.listId} onKeyDown={model.onListKeyDown}>
+        <div
+          ref={rootRef}
+          id={model.listId}
+          onKeyDown={model.onListKeyDown}
+          onFocus={model.onListFocus}
+          onBlur={model.onListBlur}
+        >
           {overview.matches.length === 0 && (
             <OverviewNote>{`『${overview.query}』に当たる記憶は無い（名前・説明を探した）`}</OverviewNote>
           )}
@@ -54,6 +62,8 @@ export function AutoMemoryOverview(props: {
           id={model.listId}
           className={styles["auto-memory-overview"]}
           onKeyDown={model.onListKeyDown}
+          onFocus={model.onListFocus}
+          onBlur={model.onListBlur}
         >
           {overview.recent.length > 0 && (
             <OverviewGroup
@@ -76,10 +86,14 @@ export function AutoMemoryOverview(props: {
             </ul>
           </OverviewGroup>
           {overview.unindexed.length > 0 && (
-            <section className={styles["auto-memory-group"]} aria-labelledby={UNINDEXED_HEAD_ID}>
+            <section
+              className={styles["auto-memory-group"]}
+              aria-labelledby={AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID}
+            >
               <button
                 type="button"
-                id={UNINDEXED_HEAD_ID}
+                id={AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID}
+                tabIndex={model.tabIndexOf(AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID)}
                 aria-expanded={model.unindexedOpen}
                 className={styles["auto-memory-fold"]}
                 onClick={model.onToggleUnindexed}
@@ -143,6 +157,7 @@ function RowList(props: {
           key={entry.fileName}
           entry={entry}
           timeZone={model.timeZone}
+          tabIndex={model.tabIndexOf(autoMemoryRowDomId(entry.fileName))}
           active={model.activeFileName === entry.fileName}
           open={model.openFileName === entry.fileName}
           onOpen={model.onOpenRow}

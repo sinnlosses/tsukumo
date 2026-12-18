@@ -21,9 +21,26 @@
     padding-block-end: var(--phone-stage-overlap, 0);
   }
 }
-/* 中身を作り直したとき、外れた器から移したフォーカスを受ける。輪は出さない。 */
+/* 中身を作り直したとき、外れた器から移したフォーカスを受ける。面が大きいので輪は出さず、キーで操作しているあいだだけ見えている上端に帯を出す。 */
 .main-turns:focus {
   outline: none;
+}
+/* 根の上端の帯の入れ物。高さ 0 で根の先頭に貼り付き、帯はその上に重ねて描く（本文を押し下げない）。
+   器の影や地で描くと、札の貼り付く頭の地に隠れるので、頭より上の重なりに置く。
+   頭は領域の余白ぶん上に貼り付く（`.turn-card-head`）ので、頭の外寸から余白を引いた位置に貼り、頭の真下に出す。頭が無いときは根の上端。 */
+.main-turns-focus-band {
+  position: sticky;
+  top: max(0px, calc(var(--turn-card-head-height) - var(--region-padding, 0px)));
+  z-index: 2;
+  flex: none;
+  block-size: 0;
+}
+.main-turns:focus-visible > .main-turns-focus-band::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: 3px;
+  background: var(--accent);
 }
 /* いま出している中身（始め方の一覧・働くあいだのカード・レポート）の入れ物。
    始め方の一覧・やり取りの札のあいだで入れ替わったときに作り直され、不透明度だけで1回現れる。古い中身は消すだけで動きを付けない。

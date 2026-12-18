@@ -10,6 +10,7 @@ import {
 } from "../../../../shared/auto-memory/auto-memory.ts"
 import { zonedDateTime } from "../../../utils/clock.ts"
 import { foldForSearch } from "../../../utils/search-fold.ts"
+import { AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID, autoMemoryRowDomId } from "./auto-memory-row-dom-id.ts"
 
 /** 写しがまだ届いていない。 */
 export type AutoMemoryPending = { readonly kind: "pending" }
@@ -58,16 +59,26 @@ export function autoMemoryOverviewOf(
   }
 }
 
-/** 行の並び（前後の移り先と探す欄の ↑↓）。`recent` と `unindexed` は交わらない。 */
-export function autoMemoryRowsOf(
+/** 止まり場所の群の口。行なら `fileName` を持つ。 */
+export type AutoMemoryTabStop = { readonly domId: string; readonly fileName?: string }
+
+/**
+ * 止まり場所の群に入る口（行と索引に無いファイルの畳みの口）を画面の上からの順に。
+ * 行だけを抜いた並びが、前後の移り先と探す欄の ↑↓ の並び。`recent` と `unindexed` は交わらない。
+ */
+export function autoMemoryTabStopsOf(
   overview: AutoMemoryOverview,
   unindexedOpen: boolean,
-): readonly AutoMemoryEntry[] {
+): readonly AutoMemoryTabStop[] {
   switch (overview.kind) {
     case "browse":
-      return unindexedOpen ? [...overview.recent, ...overview.unindexed] : overview.recent
+      return [
+        ...overview.recent.map(rowStopOf),
+        ...(overview.unindexed.length === 0 ? [] : [{ domId: AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID }]),
+        ...(unindexedOpen ? overview.unindexed.map(rowStopOf) : []),
+      ]
     case "search":
-      return overview.matches
+      return overview.matches.map(rowStopOf)
     case "pending":
     case "not-loaded":
     case "empty":
@@ -110,6 +121,10 @@ export function typeCountsOf(entries: readonly AutoMemoryEntry[]): readonly Auto
     const count = counts[label]
     return count === undefined ? [] : [{ label, count }]
   })
+}
+
+function rowStopOf(entry: AutoMemoryEntry): AutoMemoryTabStop {
+  return { domId: autoMemoryRowDomId(entry.fileName), fileName: entry.fileName }
 }
 
 function readyOverviewOf(entries: readonly AutoMemoryEntry[], query: string): AutoMemoryOverview {

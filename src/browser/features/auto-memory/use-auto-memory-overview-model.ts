@@ -2,10 +2,12 @@
 // 探す欄（見出しの帯）と概要（区画の中身）は別の場所に描かれるので、両方が読む状態をここに集める。
 // 狭い画面にはサイドシートが無いので、行と Enter は記憶の一覧モードをその1件を選んで開く。
 //
-// サイドシートを開いてもフォーカスは押した行に残り、↑↓・Esc・Alt+← は概要の器（`rootRef`）が受ける。
+// 行と畳みの口は止まり場所の群で、↑↓ はサイドシートの開閉によらず概要の器（`rootRef`）が受ける。
+// サイドシートを開いてもフォーカスは押した行に残り、Esc・Alt+← と、開いている行から記憶の面へ移る Tab も概要の器が受ける。
 
-import { useId, useRef, useState, type KeyboardEvent, type RefObject } from "react"
+import { useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 
+import { useTabStopGroup } from "../../domain/use-tab-stop-group.ts"
 import { useExternalSync } from "../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../hooks/use-phone-width.ts"
 import { useAutoMemoryBoardRequest } from "../../stores/auto-memory-board-request.ts"
@@ -14,10 +16,14 @@ import { useSideSheet } from "../../stores/side-sheet.ts"
 import { localTimeZoneId } from "../../utils/clock.ts"
 import {
   autoMemoryOverviewOf,
-  autoMemoryRowsOf,
+  autoMemoryTabStopsOf,
   type AutoMemoryOverview,
 } from "./domain/auto-memory-overview.ts"
-import { autoMemoryRowDomId } from "./domain/auto-memory-row-dom-id.ts"
+import {
+  AUTO_MEMORY_LIST_DOM_ID,
+  AUTO_MEMORY_SHEET_DOM_ID,
+  autoMemoryRowDomId,
+} from "./domain/auto-memory-row-dom-id.ts"
 import { useAutoMemorySearchQuery } from "./stores/auto-memory-search-query.ts"
 import { useAutoMemory } from "./use-auto-memory.ts"
 
@@ -39,7 +45,11 @@ export type AutoMemoryOverviewModel = {
   readonly onToggleUnindexed: () => void
   readonly onQueryChange: (query: string) => void
   readonly onSearchKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
+  /** 行と畳みの口の、止まり場所の群の tabIndex。鍵は口の DOM の id。 */
+  readonly tabIndexOf: (domId: string) => 0 | -1
   readonly onListKeyDown: (event: KeyboardEvent<HTMLElement>) => void
+  readonly onListFocus: (event: FocusEvent<HTMLElement>) => void
+  readonly onListBlur: (event: FocusEvent<HTMLElement>) => void
 }
 
 /** `rootRef` は概要の器に付ける。モデルに入れると、モデルを読むたびに ref を描画中に読むことになる。 */
@@ -47,7 +57,6 @@ export function useAutoMemoryOverviewModel(): {
   readonly model: AutoMemoryOverviewModel
   readonly rootRef: RefObject<HTMLDivElement | null>
 } {
-  const listId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
   const report = useAutoMemory({ enabled: true })
   const query = useAutoMemorySearchQuery((state) => state.query)
@@ -58,7 +67,6 @@ export function useAutoMemoryOverviewModel(): {
   const sheet = useSideSheet((state) => state.sheet)
   const openMemory = useSideSheet((state) => state.openMemory)
   const toggleMemory = useSideSheet((state) => state.toggleMemory)
-  const stepSheet = useSideSheet((state) => state.step)
   const backSheet = useSideSheet((state) => state.back)
   const closeSheet = useSideSheet((state) => state.close)
   const setOrder = useSideSheet((state) => state.setOrder)
@@ -66,10 +74,23 @@ export function useAutoMemoryOverviewModel(): {
   const phone = usePhoneWidth()
 
   const overview = autoMemoryOverviewOf(report, query)
-  const shownNames = autoMemoryRowsOf(overview, unindexedOpen).map((entry) => entry.fileName)
+  const stops = autoMemoryTabStopsOf(overview, unindexedOpen)
+  const shownNames = stops.flatMap((stop) => (stop.fileName === undefined ? [] : [stop.fileName]))
   const activeFileName = shownNames[activeIndex]
   const openFileName = sheet.kind === "memory" ? sheet.fileName : undefined
   const searching = overview.kind === "search"
+  const group = useTabStopGroup({
+    keys: stops.map((stop) => stop.domId),
+    ...(openFileName === undefined ? {} : { chosen: autoMemoryRowDomId(openFileName) }),
+    axis: "vertical",
+    chosenTabTarget: AUTO_MEMORY_SHEET_DOM_ID,
+    onMove: (domId) => {
+      const fileName = stops.find((stop) => stop.domId === domId)?.fileName
+      if (fileName !== undefined && sheet.kind === "memory") {
+        openMemory(fileName)
+      }
+    },
+  })
 
   // 並びの配列は描画のたびに作り直るので、字に畳んで変わったときだけ書く。
   const orderKey = shownNames.join("\n")
@@ -134,7 +155,9 @@ export function useAutoMemoryOverviewModel(): {
   }
 
   const onListKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    group.onKeyDown(event)
     if (
+      event.defaultPrevented ||
       openFileName === undefined ||
       event.nativeEvent.isComposing ||
       event.metaKey ||
@@ -153,25 +176,10 @@ export function useAutoMemoryOverviewModel(): {
       }
       return
     }
-    switch (event.key) {
-      case "ArrowDown":
-      case "ArrowUp": {
-        event.preventDefault()
-        const next =
-          shownNames[shownNames.indexOf(openFileName) + (event.key === "ArrowDown" ? 1 : -1)]
-        if (next !== undefined && shownNames.includes(openFileName)) {
-          focusRow(next)
-        }
-        stepSheet(event.key === "ArrowDown" ? 1 : -1)
-        return
-      }
-      case "Escape":
-        event.preventDefault()
-        focusRow(openFileName)
-        closeSheet()
-        return
-      default:
-        return
+    if (event.key === "Escape") {
+      event.preventDefault()
+      focusRow(openFileName)
+      closeSheet()
     }
   }
 
@@ -185,7 +193,7 @@ export function useAutoMemoryOverviewModel(): {
       : { activeFileName, activeRowDomId: autoMemoryRowDomId(activeFileName) }),
     ...(openFileName === undefined ? {} : { openFileName }),
     matchCount: shownNames.length,
-    listId,
+    listId: AUTO_MEMORY_LIST_DOM_ID,
     onOpenRow,
     onToggleUnindexed: () => {
       const openUnindexed =
@@ -198,7 +206,10 @@ export function useAutoMemoryOverviewModel(): {
     },
     onQueryChange,
     onSearchKeyDown,
+    tabIndexOf: group.tabIndexOf,
     onListKeyDown,
+    onListFocus: group.onFocus,
+    onListBlur: group.onBlur,
   }
   return { model, rootRef }
 }

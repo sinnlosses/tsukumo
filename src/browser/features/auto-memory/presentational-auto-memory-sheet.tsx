@@ -34,6 +34,7 @@ function OpenAutoMemorySheet(props: {
       titleId={TITLE_ID}
       asideRef={asideRef}
       onKeyDown={view.onKeyDown}
+      tabOut={view.tabOut}
       step={{
         previousLabel: "前の記憶",
         nextLabel: "次の記憶",

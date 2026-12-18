@@ -6,6 +6,12 @@ export function autoMemoryRowDomId(fileName: string): string {
   return `auto-memory-row-${encodeURIComponent(fileName)}`
 }
 
+/** 記憶の概要（止まり場所の群の器）の DOM の id。記憶の面の最後の口の Tab は、この後ろの口へ移る。 */
+export const AUTO_MEMORY_LIST_DOM_ID = "auto-memory-list"
+
+/** 記憶の概要の「索引に無いファイル」の畳みの口の DOM の id。 */
+export const AUTO_MEMORY_UNINDEXED_HEAD_DOM_ID = "auto-memory-unindexed-head"
+
 /** 記憶の一覧モードの表の行（`role="option"`）の DOM の id（検索欄の `aria-activedescendant` も指す）。 */
 export function autoMemoryOptionDomId(fileName: string): string {
   return `auto-memory-option-${encodeURIComponent(fileName)}`

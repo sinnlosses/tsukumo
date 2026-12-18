@@ -12,14 +12,16 @@
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react"
 
 import type { TaskSummaryResult } from "../../../../shared/repository/task-summary.ts"
+import { neighborKeyOf } from "../../../domain/tab-stop-group.ts"
 import { useEventListener } from "../../../hooks/use-event-listener.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
 import { useTurnRunning } from "../../../stores/session.ts"
-import { neighborOf, useSideSheet, type SideSheetSubject } from "../../../stores/side-sheet.ts"
+import { useSideSheet, type SideSheetSubject } from "../../../stores/side-sheet.ts"
 import { useTaskBoardRequest } from "../../../stores/task-board-request.ts"
+import type { EdgeTabTarget } from "../../../utils/tab-order.ts"
 import { boardEntries, selectionOf } from "../domain/task-board-content.ts"
 import type { TaskBoardSelection } from "../domain/task-board-view.ts"
-import { TASK_SHEET_DOM_ID, taskRowDomId } from "../domain/task-row-dom-id.ts"
+import { TASK_LIST_DOM_ID, TASK_SHEET_DOM_ID, taskRowDomId } from "../domain/task-row-dom-id.ts"
 import type { TaskRunConfirmOutcome } from "../domain/task-run-confirm-outcome.ts"
 import type { TaskRunTarget } from "../domain/task-run-prompt.ts"
 import { useTaskSearchQuery } from "../stores/task-search-query.ts"
@@ -56,6 +58,8 @@ export type TaskSheetView =
         | { readonly kind: "some"; readonly onOpen: () => void }
       /** つながり・パンくずで詳細を切り替えるたびにフォーカスを戻す器。 */
       readonly asideRef: RefObject<HTMLElement | null>
+      /** 最後の口の Tab は一覧の群の次へ、最初の口の Shift+Tab は開いている行へ。 */
+      readonly tabOut: EdgeTabTarget
       readonly onStep: (delta: 1 | -1) => void
       /** 前・次の口が押せるか。偽ならその向きの `onStep` は動かない。 */
       readonly canStep: { readonly previous: boolean; readonly next: boolean }
@@ -164,10 +168,11 @@ export function useTaskSheetView(
         }
       : { kind: "none" },
     asideRef,
+    tabOut: { afterId: TASK_LIST_DOM_ID, beforeId: taskRowDomId(sheet.id) },
     onStep: step,
     canStep: {
-      previous: neighborOf(order, sheet.id, -1) !== undefined,
-      next: neighborOf(order, sheet.id, 1) !== undefined,
+      previous: neighborKeyOf(order, sheet.id, -1) !== undefined,
+      next: neighborKeyOf(order, sheet.id, 1) !== undefined,
     },
     onClose: closeToRow,
     onKeyDown: (event) => {

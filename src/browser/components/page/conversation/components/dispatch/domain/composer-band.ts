@@ -4,8 +4,8 @@ import { MAX_PROMPT_TEXT_LENGTH } from "../../../../../../../shared/contract/ses
 import { BIND_HOST } from "../../../../../../../shared/view-server/bind-host.ts"
 
 /**
- * `<textarea>` の上の帯。接続が切れているあいだ・会話が終わったあと・`/clear` に続く文を止めたあと・上限を超える依頼を止めたあと・進行中に送るキーで送らなかったあと・答え待ち（お伺い）があるあいだ・見えていないお願いがあるあいだ・プロジェクトの設定を読まずに起きた代のあいだだけ出す（この順に先）。
- * プロジェクトの設定を読まなかった知らせは、狭い画面でもほかの帯が無ければ出す。
+ * `<textarea>` の上の帯。接続が切れているあいだ・会話が終わったあと・新しいセッションでまだ依頼を送っていないあいだ・`/clear` に続く文を止めたあと・上限を超える依頼を止めたあと・進行中に送るキーで送らなかったあと・答え待ち（お伺い）があるあいだ・見えていないお願いがあるあいだ・プロジェクトの設定を読まずに起きた代のあいだだけ出す（この順に先）。
+ * 戻る帯は狭い画面でも出す。プロジェクトの設定を読まなかった知らせは、狭い画面でもほかの帯が無ければ出す。
  * 答えはメインビューのお伺いのカードで選ぶ（質問ならここに書いて送ってもよい）。
  * `onJump` は「選択肢へ」の口で、お伺いのカードの最初の選択肢へフォーカスを移す。
  */
@@ -23,6 +23,15 @@ export type ComposerBand =
   | { readonly kind: "prompt-too-long"; readonly text: string }
   | { readonly kind: "send-during-turn"; readonly text: string }
   | { readonly kind: "ended"; readonly text: string; readonly onRestart: () => void }
+  | {
+      readonly kind: "new-session-return"
+      readonly text: string
+      /** 前のセッションへ切り替える。 */
+      readonly onReturn: () => void
+      /** 描いたときに口へフォーカスを移すか。移したら `onFocusTaken` を呼ぶ。 */
+      readonly focus: boolean
+      readonly onFocusTaken: () => void
+    }
   | { readonly kind: "project-settings-skipped"; readonly text: string }
 
 /** 帯と ↑ の移る先を決める入力欄の状態。 */
@@ -33,6 +42,8 @@ export type ComposerBandState = {
   /** ページを開いたホスト名。{@link BIND_HOST} と違うと、サーバは Origin の不一致で接続を断る。 */
   readonly pageHostname: string
   readonly endedReason?: string
+  /** 新しいセッションを始めて依頼をまだ送っていないあいだの、前のセッションのやり取りの件数と、口へフォーカスを移すか。 */
+  readonly newSessionReturn?: { readonly exchangeCount: number; readonly focus: boolean }
   /** `/clear` の続きがあって送らなかった文が、いまの下書きのままか。 */
   readonly clearDropped: boolean
   /** 上限を超えて送らなかった依頼が、いまの下書きのままなら、上限を超えた字数。 */
@@ -54,6 +65,8 @@ export type ComposerBandState = {
 /** 帯の口が押されたときに呼ぶもの。 */
 export type ComposerBandActions = {
   readonly onRestart: () => void
+  readonly onNewSessionReturn: () => void
+  readonly onNewSessionReturnFocused: () => void
   readonly onInquiryJump: () => void
   readonly onFavorJump: () => void
 }
@@ -73,6 +86,15 @@ export function composerBand(state: ComposerBandState, actions: ComposerBandActi
       kind: "ended",
       text: `会話が終了しました（理由: ${state.endedReason}）。新しく始めると、また頼めます`,
       onRestart: actions.onRestart,
+    }
+  }
+  if (state.newSessionReturn !== undefined) {
+    return {
+      kind: "new-session-return",
+      text: `新しいセッションを始めた（前のやり取り ${state.newSessionReturn.exchangeCount} 件はセッションに残る）`,
+      onReturn: actions.onNewSessionReturn,
+      focus: state.newSessionReturn.focus,
+      onFocusTaken: actions.onNewSessionReturnFocused,
     }
   }
   if (state.inquiry !== "question" && state.clearDropped) {

@@ -24,6 +24,8 @@ export function TaskItem(props: {
   readonly task: TaskSummaryItem
   readonly state: TaskStateView
   readonly rowId: string
+  /** 止まり場所の群で、Tab で止まる行か。 */
+  readonly tabIndex: 0 | -1
   /** 探している語。空なら題はそのまま描く。 */
   readonly query: string
   /** 探す欄の ↑↓ で選んでいる行。 */
@@ -38,6 +40,7 @@ export function TaskItem(props: {
       <button
         type="button"
         id={props.rowId}
+        tabIndex={props.tabIndex}
         aria-expanded={open}
         aria-controls={open ? TASK_SHEET_DOM_ID : undefined}
         aria-selected={props.active ? true : undefined}

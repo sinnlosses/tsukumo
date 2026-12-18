@@ -106,7 +106,7 @@ export function useTaskBoard(
       frameRef.current?.focus()
     }
   }, [state.focusSignal])
-  const [confirming, setConfirming] = useState<TaskRunTarget | undefined>(undefined)
+  const [confirming, setConfirming] = useState<TaskRunTarget>()
   const [sorting, setSorting] = useState(false)
 
   const { query, filter, workRepo, chosen } = state

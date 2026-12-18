@@ -1,9 +1,19 @@
 // サイドバーのタスクの行とサイドシート、一覧モードの分類の場面の DOM の id。
 // 行は `aria-controls` でサイドシートを指し、サイドシートは閉じたときに行へフォーカスを戻す。
 
+import type { TaskStage } from "./task-board-view.ts"
+
 /** 行のボタンの DOM の id（探す欄の `aria-activedescendant` も指す）。 */
 export function taskRowDomId(taskId: string): string {
   return `task-row-${taskId}`
+}
+
+/** サイドバーのタスクの一覧（止まり場所の群の器）の DOM の id。サイドシートの最後の口の Tab は、この後ろの口へ移る。 */
+export const TASK_LIST_DOM_ID = "task-list"
+
+/** サイドバーの段の見出しの DOM の id。済みの段では畳みの口のボタンが持つ。 */
+export function taskStageHeadDomId(stage: TaskStage): string {
+  return `task-stage-${stage}`
 }
 
 /** サイドバーのドラフトの段の「仕分ける」の口。分類の場面を閉じたときにフォーカスを戻す。 */
