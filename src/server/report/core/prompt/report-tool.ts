@@ -40,7 +40,7 @@ export const REPORT_TOOL_DESCRIPTION =
 export const REPORT_FIELD_DESCRIPTIONS = {
   task: "タスクの作業のときだけ指定する。指定したら conclusion に作業の名前・タスクID・変更の量を書かない",
   retrospective: "振り返りの結果。sections に混ぜない",
-  notDone: "task のとき、手を付けなかったことを並べる。無ければ空の並び",
+  notDone: "task のとき、手を付けなかったことがあれば並べる",
   favor:
     "利用者が取る行動が残るときだけ1つ。実行するコマンドはコードブロックにそのまま書き、順番があれば番号つきの並びにする",
   favorOptions: "お願いの選択肢（3つまで）。favor があるときだけ",

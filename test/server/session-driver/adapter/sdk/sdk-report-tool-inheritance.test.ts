@@ -177,7 +177,7 @@ describe("report の差し戻しのあとの出し直し", () => {
     expectJudgedAsDrawn(live.drafts.at(-1), resent.drawn)
   })
 
-  it("task を持つ出し直しで notDone を省いても、notDone の省略として数えない", async () => {
+  it("task を持つ出し直しで notDone を省いても、前の下書きの notDone を引き継ぐ", async () => {
     const live = session()
     const task = { id: "T-1", name: "架空の作業", outcome: "stopped" }
 
@@ -191,7 +191,6 @@ describe("report の差し戻しのあとの出し直し", () => {
     const resent = await live.call({ task, closing: CLOSING })
 
     expect(resent.reply.isError).toBe(false)
-    expect(resent.countedReasons).not.toContain("omitted-not-done")
     expect(resent.drawn?.components.find((part) => part.id === "root")).toMatchObject({
       notDone: [],
     })

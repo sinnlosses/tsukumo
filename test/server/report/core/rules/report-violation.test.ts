@@ -67,12 +67,7 @@ describe("reportViolations の並び", () => {
       },
     }
 
-    expect(kinds(report)).toEqual([
-      "unknown-mermaid",
-      "unobserved-without-how",
-      "omitted-not-done",
-      "template-miss",
-    ])
-    expect(reportViolations(report).length).toBe(4)
+    expect(kinds(report)).toEqual(["unknown-mermaid", "unobserved-without-how", "template-miss"])
+    expect(reportViolations(report).length).toBe(3)
   })
 })

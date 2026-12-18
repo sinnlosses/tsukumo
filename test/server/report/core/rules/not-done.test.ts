@@ -11,21 +11,6 @@ const rootOf = (notDone?: readonly string[]): A2uiReportComponent => ({
   ...(notDone === undefined ? {} : { notDone: [...notDone] }),
 })
 
-const section: A2uiReportComponent = {
-  id: "sec",
-  component: "Section",
-  heading: "",
-  children: ["p"],
-}
-
-const paragraph: A2uiReportComponent = {
-  id: "p",
-  component: "Paragraph",
-  text: "架空の文。",
-  fold: "",
-  aside: "",
-}
-
 const task: ReportDraftInput["task"] = {
   kind: "task",
   id: "T-1",
@@ -63,29 +48,10 @@ const threeSteps: HaltPointPart["steps"] = [
   { name: "架空の索引", state: "todo" },
 ]
 
-const omittedOf = (input: ReportDraftInput) =>
-  reportViolations(reportDraft(input)).filter((violation) => violation.kind === "omitted-not-done")
-
 const repeatedHaltStepsOf = (notDone: readonly string[], haltPoint: A2uiReportComponent) =>
   reportViolations(
     reportDraft({ task, components: [rootOf(notDone), haltSection, haltPoint] }),
   ).filter((violation) => violation.kind === "not-done-repeats-halt-step")
-
-describe("やっていないこと（notDone）の省き", () => {
-  it("task があって notDone を省くと、1件として数える", () => {
-    expect(omittedOf({ task, components: [rootOf(), section, paragraph] })).toEqual([
-      { kind: "omitted-not-done", count: 1 },
-    ])
-  })
-
-  it("空の並びを渡せば数えない", () => {
-    expect(omittedOf({ task, components: [rootOf([]), section, paragraph] })).toEqual([])
-  })
-
-  it("task が無いレポートで省いても数えない", () => {
-    expect(omittedOf({ components: [rootOf(), section, paragraph] })).toEqual([])
-  })
-})
 
 describe("やっていないこと（notDone）と停止の状況（HaltPoint）の段階の重複", () => {
   it("未着手の段階の名前を含む項目を1件ずつ数える", () => {
