@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>設定のワークフローを図で見せる — 3案（2026-12-18）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 38px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 12px; max-width: 1780px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #6fe3cd; }
+  code { font-size: 12.5px; }
+  b.rec { color: #6fe3cd; font-weight: 600; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+  th, td { padding: 4px 16px 4px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>設定のワークフローを図で見せる — 3案</h1>
+<p><b class="rec">利用者は案C を採用した（2026-12-18）。</b>土台は今のダイアログ（1400×900）。値は 2026-12-18 時点の tsukumo の <code>.tw/config.toml</code>（流れは「難しさで分ける」）。場面は <a href="scene.html?form=c">scene.html?form=a|b|c&amp;flow=script|pstack|by-difficulty&amp;full=1</a>。3案とも、ダイアログの頭に「広げる」（全画面）を足す。</p>
+
+<section><h2>今<small>群5つの行の並び。中身 1999px を 484px のビューポートで読む（約4画面）</small></h2>
+  <ul>
+    <li>設定が流れのどの時点で効くか（着手・フェーズの合間・検証・送る）は説明の文を読まないと分からない</li>
+    <li>流れが「難しさで分ける」のとき、opus のタスクが pstack 流（設計 → 実装 → 検証）で進むことは選択肢の説明1行にしか出ない。並びのカードは script 流の分だけ</li>
+    <li>検査のコマンド4つは「上から打つ順」だが、フェーズの合間に打つ検査と送る直前の検証が同じ群に並ぶ</li>
+  </ul>
+  <div class="row"><figure><img src="now.png" alt="今のワークフローのページ" /><figcaption>今（1400×900）</figcaption></figure></div>
+</section>
+
+<section><h2>案A 頭に流れの帯<small>今の行はそのまま、上端に流れの図を1本足す</small></h2>
+  <ul>
+    <li>着手 → 流れ（2本の並び）→ 検証 → 送る の帯。箱の右上の数はその時点に掛かる設定の数で、押すと下の行へ移る</li>
+    <li>行の並び（群5つ）は今のまま。変更が最も小さい</li>
+    <li>通常の幅では箱の識別子を隠す。全画面では識別子まで出る。図と行が離れていて、行を見ているあいだ図はスクロールで隠れる</li>
+  </ul>
+  <div class="row"><figure><img src="a.png" alt="案A 通常の幅" /><figcaption>通常の幅</figcaption></figure><figure><img src="a-full.png" alt="案A 全画面" /><figcaption>全画面</figcaption></figure></div>
+</section>
+
+<section><h2>案B 図が編集面<small>流れの図を主役にし、選んだ箱の設定を右の詳細パネルで編集する</small></h2>
+  <ul>
+    <li>通常の幅は縦の図、全画面は横の図。箱を押すと右の詳細パネルがその時点の設定に替わる（画は「検証」を選んだ状態）</li>
+    <li>最も図らしいが、設定は1回に1つの箱の分しか見えない。全部の値を見渡すには箱を順に押す</li>
+    <li>計画と振り返りの材料・作業中の書き換えの判定・変えられない値は「流れの外」の札にまとめる</li>
+  </ul>
+  <div class="row"><figure><img src="b.png" alt="案B 通常の幅" /><figcaption>通常の幅（縦の図）</figcaption></figure><figure><img src="b-full.png" alt="案B 全画面" /><figcaption>全画面（横の図）</figcaption></figure></div>
+</section>
+
+<section><h2>案C 縦の背骨に行を掛ける <b class="rec">推奨</b><small>流れの時点を縦の線でつなぎ、各時点に効く設定の行をその場に置く</small></h2>
+  <ul>
+    <li>着手 → フェーズを進める → 検証 → 送る → main の5つの時点を縦の線でつなぐ。行は今と同じ「名前＋説明 ｜ 操作」で、効く時点の下に置く</li>
+    <li>フェーズを進める時点に並びのカードを置き、フェーズの合間に「フェーズごとの検査」のコマンドを挟んで見せる。pstack 流の並び（設計 → 実装 → 検証）も読み取り専用のカードで出す</li>
+    <li>「難しさで分ける」のとき、通常の幅では script 流と pstack 流を区切りボタンで切り替え、全画面では2本を並べる。全画面では流れの外の設定を右の列に移す</li>
+    <li>作業中ずっと効く「シェルの書き換えの判定」は、フェーズを進める時点の下に破線の帯で置く</li>
+    <li>操作はすべてその場に出たまま（隠れる詳細パネルが無い）。通常の幅でも読めるので、全画面は2本の並びを比べたいときの補助になる</li>
+  </ul>
+  <div class="row"><figure><img src="c.png" alt="案C 通常の幅の先頭" /><figcaption>通常の幅（先頭）</figcaption></figure><figure><img src="c-2.png" alt="案C 通常の幅の続き" /><figcaption>通常の幅（続き。並びのカードと検証）</figcaption></figure></div>
+  <div class="row" style="margin-top:12px"><figure><img src="c-full.png" alt="案C 全画面" /><figcaption>全画面（2本の並びと、右の列に流れの外の設定）</figcaption></figure><figure><img src="c-script.png" alt="案C 流れが script のとき" /><figcaption>流れが「ワークフロースクリプト」のとき（1本だけ）</figcaption></figure></div>
+</section>
+
+<section><h2>3案に共通の前提</h2>
+  <table>
+    <tr><th>項目</th><th>内容</th></tr>
+    <tr><td>どの時点で効くか</td><td>欄の名前は tsukumo が持たない契約（ADR 0124）なので、時点（着手・フェーズ・検証・送る・流れの外）は tw の <code>tw config --schema</code> に属性として足す必要がある</td></tr>
+    <tr><td>pstack 流の並び</td><td>今の schema に無い。pstack-flow の段の名前を schema か別の口で配る必要がある</td></tr>
+    <tr><td>全画面</td><td>ダイアログの頭に「広げる / 戻す」を置き、ビューポートの端から 24px までダイアログを広げる。ほかの設定のページでも同じボタンが効く</td></tr>
+  </table>
+</section>
+</body>
+</html>

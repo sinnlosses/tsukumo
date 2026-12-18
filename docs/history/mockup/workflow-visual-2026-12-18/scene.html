@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>設定のワークフローを図で見せる — 見本の場面</title>
+<!--
+  場面の切り替え: ?form=a|b|c（案）・&flow=script|pstack|by-difficulty（流れの選択）・&full=1（全画面）
+  背景は 2026-12-09 の見本の bg-wide.png を借りる。値は 2026-12-18 の tsukumo の .tw/config.toml を写した架空でない設定値（会話の内容は含まない）。
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #191720;
+    --surface: #221f2b;
+    --nav: #1e1b26;
+    --ink: #e8e3ea;
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+    --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+    --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 8%);
+    --raised: color-mix(in srgb, var(--ink) 6%, var(--surface));
+    --accent: #ff9e9e;
+    --warn: #f2b544;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 14px/1.6 Figtree, -apple-system, "Hiragino Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .stage { position: relative; width: 1400px; height: 900px; background: url(../workflow-setting-2026-12-09/bg-wide.png) no-repeat 0 0 / 1400px 900px; }
+  .dlg { position: absolute; left: 260px; top: 150px; width: 880px; height: 600px; display: flex; flex-direction: column;
+         background: var(--surface); border: 1px solid color-mix(in srgb, var(--surface), var(--ink) 22%); border-radius: 16px;
+         box-shadow: 0 18px 48px rgb(0 0 0 / 45%); overflow: hidden; }
+  body.full .dlg { left: 24px; top: 24px; width: 1352px; height: 852px; }
+  .dlg-head { flex: none; height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; border-bottom: 1px solid var(--rule-quiet); font-weight: 700; font-size: 15px; }
+  .dlg-head .tools { margin-left: auto; display: flex; gap: 4px; }
+  .icon-btn { height: 32px; min-width: 32px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); font: 500 12.5px/1 inherit; font-family: inherit; }
+  .icon-btn.lit { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--ink); }
+  .dlg-main { flex: 1; min-height: 0; display: flex; }
+
+  .nav { flex: none; width: 233px; display: flex; flex-direction: column; padding: 20px 12px 16px; background: var(--nav); border-right: 1px solid var(--rule-quiet); }
+  .search { height: 32px; border: 1px solid var(--rule); border-radius: 10px; padding: 0 10px; display: flex; align-items: center; color: var(--ink-soft); font-size: 13.5px; }
+  .nav-group { display: flex; justify-content: space-between; padding: 0 8px; margin: 18px 0 6px; color: var(--ink-quiet); font-size: 12.5px; }
+  .nav-item { position: relative; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 9px; color: color-mix(in srgb, var(--ink) 66%, transparent); font-size: 13px; margin-bottom: 2px; }
+  .nav-item.on { background: color-mix(in srgb, var(--accent) 14%, var(--nav)); color: var(--ink); font-weight: 700; }
+  .nav-item.on::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
+  .nav-item.on svg { color: var(--accent); }
+  .nav-item .count { margin-left: auto; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: #2a1416; font-size: 12px; font-weight: 700; }
+  .nav-foot { margin-top: auto; padding: 0 12px; color: var(--ink-soft); font-size: 13px; white-space: nowrap; }
+  body.full .nav { width: 200px; }
+
+  .face { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .face-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 32px; scrollbar-width: none; }
+  .foot { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 32px 14px; border-top: 1px solid var(--rule-quiet); }
+  .btn { height: 28px; padding: 0 12px; border-radius: 9px; border: 0; font-size: 13px; font-family: inherit; }
+  .btn.quiet { background: color-mix(in srgb, var(--ink) 12%, var(--surface)); color: var(--ink-quiet); }
+  .btn.primary { background: color-mix(in srgb, var(--accent) 45%, var(--surface)); color: color-mix(in srgb, var(--ink) 70%, transparent); }
+
+  .title { margin: 0; font-size: 18px; font-weight: 700; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 12px; color: var(--ink-quiet); }
+  .scope { border: 1px solid var(--warn); color: var(--warn); border-radius: 999px; padding: 0 8px; line-height: 20px; }
+  .path { font-family: var(--font-mono); color: var(--ink-soft); overflow-wrap: anywhere; }
+
+  /* 共通の部品 */
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, var(--surface)); }
+  .seg span { height: 26px; display: flex; align-items: center; padding: 0 10px; border-radius: 7px; color: var(--ink-soft); font-size: 12.5px; white-space: nowrap; }
+  .seg span.on { background: var(--ground); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
+  .cmd { height: 30px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: color-mix(in srgb, var(--ground) 70%, var(--surface));
+         font: 12px var(--font-mono); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cmd.off { color: var(--ink-quiet); }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 4px 16px; padding: 10px 4px; border-bottom: 1px solid var(--rule-quiet); align-items: center; }
+  .row:last-child { border-bottom: 0; }
+  .row-label { margin: 0; font-size: 13.5px; font-weight: 500; }
+  .row-desc { margin: 1px 0 0; font-size: 12px; color: var(--ink-quiet); line-height: 1.55; }
+  .ctl-note { margin: 4px 2px 0; font-size: 12px; color: var(--ink-quiet); }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font: 12px var(--font-mono); color: var(--ink-soft); background: color-mix(in srgb, var(--ink) 8%, var(--surface)); white-space: nowrap; }
+  .when { font-size: 12px; color: var(--ink-quiet); }
+  .section-title { margin: 22px 0 4px; display: flex; align-items: baseline; gap: 10px; font-size: 13.5px; font-weight: 700; }
+  .section-title small { font-weight: 400; font-size: 12px; color: var(--ink-quiet); }
+  .kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 2px 16px; padding: 6px 4px; font-size: 12.5px; }
+  .kv dt { color: var(--ink-quiet); }
+  .kv dd { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); overflow-wrap: anywhere; }
+
+  /* 流れの図の箱 */
+  .node { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--raised); }
+  .node b { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .node .sub { font: 12px var(--font-mono); color: var(--ink-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node.gate { border-style: dashed; }
+  .node.end { border-color: color-mix(in srgb, var(--accent) 60%, var(--surface)); }
+  .node.sel { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .node .dot { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 18%, var(--surface)); color: var(--ink); font-size: 12px; line-height: 18px; text-align: center; font-weight: 700; }
+  .arrow { flex: none; align-self: center; color: var(--ink-quiet); }
+  .lane-label { font-size: 12px; color: var(--ink-quiet); white-space: nowrap; }
+
+  /* 案A: 頭の流れの帯 */
+  .strip { margin-top: 18px; padding: 14px; border: 1px solid var(--rule-quiet); border-radius: 12px; background: color-mix(in srgb, var(--ground) 45%, var(--surface)); }
+  .strip-grid { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 8px; }
+  .strip-lanes { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px; border-radius: 10px; border: 1px dashed var(--rule); }
+  .strip-lane { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .strip-lane .node { flex: 1 1 0; }
+  .strip-caption { margin: 10px 0 0; font-size: 12px; color: var(--ink-quiet); }
+  .form-a .strip .node .sub { display: none; }
+  .form-a .strip .node { padding: 6px 8px; align-items: center; }
+  .form-a .strip-lane { gap: 4px; }
+  .form-a .strip-lane .arrow svg { width: 12px; height: 12px; }
+  .form-a .strip-grid { gap: 6px; }
+  body.full .form-a .strip .node { align-items: flex-start; }
+  .hflow .node, .hfork .node { flex: none; }
+  body .hflow > .node { width: 84px; }
+  body .hflow .hfork .node { width: 86px; }
+  .hflow, .hfork .lane { gap: 4px; }
+  body.full .canvas-wrap { grid-template-columns: minmax(0, 1fr) 244px; }
+  body.full .form-a .strip .node .sub { display: block; }
+
+  /* 案B: 図と詳細の2面 */
+  .canvas-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0; height: 100%; }
+  .canvas { overflow: auto; padding: 22px 24px; border-right: 1px solid var(--rule-quiet); background: radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px) 0 0 / 16px 16px; scrollbar-width: none; }
+  .inspector { overflow: auto; padding: 20px 20px; scrollbar-width: none; }
+  .inspector h4 { margin: 0; font-size: 15px; }
+  .inspector .cmdname { font: 12px var(--font-mono); color: var(--ink-quiet); }
+  .insp-field { margin-top: 14px; }
+  .insp-field label { display: block; font-size: 13px; font-weight: 500; }
+  .insp-field p { margin: 1px 0 6px; font-size: 12px; color: var(--ink-quiet); }
+  .vflow { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .vflow .node { width: 220px; }
+  .vfork { display: flex; gap: 14px; align-items: flex-start; }
+  .vfork .col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .vfork .node { width: 150px; }
+  .hflow { display: flex; align-items: center; gap: 8px; }
+  .hflow .node { width: 128px; }
+  .hfork { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px dashed var(--rule); border-radius: 12px; }
+  .hfork .lane { display: flex; align-items: center; gap: 8px; }
+  .outside { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 999px; font-size: 12.5px; color: var(--ink-soft); background: var(--surface); }
+
+  /* 案C: 縦の背骨 */
+  .spine { position: relative; margin-top: 18px; }
+  .stop { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 12px; padding-bottom: 6px; }
+  .stop::before { content: ""; position: absolute; left: 14px; top: 26px; bottom: -2px; width: 2px; background: var(--rule); }
+  .stop:last-child::before { display: none; }
+  .knob { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); border: 1px solid var(--rule); color: var(--ink-soft); z-index: 1; }
+  .knob.end { border-color: var(--accent); color: var(--accent); }
+  .stop-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-height: 30px; padding-top: 4px; }
+  .stop-head h3 { margin: 0; font-size: 14.5px; }
+  .stop-head .tag { transform: translateY(-1px); }
+  .stop-head p { margin: 0; font-size: 12px; color: var(--ink-quiet); }
+  .stop-body { grid-column: 2; padding: 2px 0 12px; }
+  .lanes { display: grid; gap: 12px; margin: 6px 0 4px; }
+  .lanes.two { grid-template-columns: 1fr 1fr; }
+  .lane-card { padding: 10px 12px 12px; border: 1px solid var(--rule-quiet); border-radius: 12px; background: color-mix(in srgb, var(--ground) 40%, var(--surface)); }
+  .lane-card.dim { opacity: 0.55; }
+  .lane-card header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+  .lane-card header small { font-weight: 400; font-size: 12px; color: var(--ink-quiet); }
+  .phase { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--rule-quiet); border-radius: 9px; background: var(--surface); }
+  .phase + .phase { margin-top: 0; }
+  .phase .no { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--rule); font-size: 12px; color: var(--ink-soft); }
+  .phase b { font-size: 13px; }
+  .phase .grip { color: var(--ink-quiet); letter-spacing: -2px; font-size: 12px; }
+  .between { display: flex; align-items: center; gap: 6px; margin: 3px 0 3px 30px; font-size: 12px; color: var(--ink-quiet); }
+  .between .tag { font-size: 12px; }
+  .lane-tabs { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; }
+  .span-note { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 8px 10px; border-radius: 9px; border: 1px dashed var(--rule); font-size: 12px; color: var(--ink-soft); }
+  .between > span:first-of-type { white-space: nowrap; }
+  .between .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .row.stack { grid-template-columns: minmax(0, 1fr); }
+  body.full .form-c .face-scroll { padding: 24px 40px; }
+  body.full .form-c .cols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; }
+  body.full .form-c .cols > :first-child .row { grid-template-columns: minmax(0, 1fr) 400px; }
+  body.full .form-c .cols > :first-child .row.stack { grid-template-columns: minmax(0, 1fr) auto; }
+  body.full .form-c .side .row { grid-template-columns: minmax(0, 1fr); }
+  body.full .form-c .side { padding-left: 24px; border-left: 1px solid var(--rule-quiet); }
+  body.full .form-c .side .section-title:first-child { margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="stage"><div class="dlg" id="dlg"></div></div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const form = q.get("form") ?? "c"
+  const flow = q.get("flow") ?? "by-difficulty"
+  const full = q.get("full") === "1"
+  const pick = q.get("pick") ?? "verify"
+  if (full) document.body.classList.add("full")
+
+  const I = {
+    gear: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    x: '<svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    max: '<svg class="i" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
+    min: '<svg class="i" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>',
+    flow: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/></svg>',
+    palette: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/></svg>',
+    sliders: '<svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+    spark: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+    play: '<svg class="i" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>',
+    right: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    down: '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+    branch: '<svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10a6 6 0 0 1-6 6H6"/></svg>',
+    cog: '<svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+    check: '<svg class="i" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>',
+    send: '<svg class="i" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>',
+    home: '<svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>',
+    shield: '<svg class="i" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/></svg>',
+  }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+
+  // 値（2026-12-18 の tsukumo の設定）
+  const FLOW = { script: "ワークフロースクリプト", pstack: "pstack 流", "by-difficulty": "難しさで分ける" }
+  const FLOW_NOTE = { script: "plugin の workflows/task-flow.js を Workflow で呼ぶ", pstack: "設計 → 実装 → 検証 → マージ。1件ごとの振り返りが無い", "by-difficulty": "difficulty が opus は pstack 流、ほかは script 流" }
+  const STEPS = [["実装", "implement"], ["レビュー", "accept"], ["振り返り", "retrospect"]]
+  const PSTACK = [["設計", "design"], ["実装", "implement"], ["検証", "verify"]]
+  const CMD = { format: "pnpm run format", step_check: "pnpm run step-check", verify: "pnpm run check", verify_before_ship: "pnpm run check --full", lane_setup: "pnpm install --offline --frozen-lockfile",
+    size_budget: "node scripts/dev/token-budget.ts", hook_tally: "node scripts/hook/hook-denial-tally.ts --days 30", weekly_material: "node scripts/runtime/vocabulary-material.ts --days 28" }
+  const FIXED = [["保存先", "beads"], ["トラッカー", "github"], ["GitHub Project", "sinnlosses/1"], ["バックアップ先", "/Users/sinnlos/.local/share/task-workflow/tsukumo"], ["主ブランチ", "main"], ["連続で送る上限", "200"], ["並行の上限", "2"]]
+  const useScript = flow !== "pstack"
+  const usePstack = flow !== "script"
+
+  const seg = (items, on) => `<div class="seg">${items.map((x) => `<span class="${x === on ? "on" : ""}">${esc(x)}</span>`).join("")}</div>`
+  const cmd = (v) => `<div class="cmd ${v === "なし" ? "off" : ""}">${esc(v)}</div>`
+  const row = (label, desc, ctl, note) => `<div class="row"><div><p class="row-label">${esc(label)}</p><p class="row-desc">${esc(desc)}</p></div><div>${ctl}${note ? `<p class="ctl-note">${esc(note)}</p>` : ""}</div></div>`
+  const flowRow = () => row("流れ", "どのワークフロースクリプトでフェーズを進めるか", seg(Object.values(FLOW), FLOW[flow]), FLOW_NOTE[flow]).replace('class="row"', 'class="row stack"')
+
+  function shell(inner, foot = true) {
+    const navs = [["見た目", I.palette], ["新しいセッション", I.sliders], ["演出", I.spark, 1], ["タスクの実行", I.play, 1]]
+    return `<div class="dlg-head">${I.gear}<span>設定</span><div class="tools">
+        <button class="icon-btn ${full ? "lit" : ""}" title="${full ? "元の大きさに戻す" : "全画面で開く"}">${full ? I.min : I.max}<span>${full ? "戻す" : "広げる"}</span></button>
+        <button class="icon-btn" title="閉じる（Esc）">${I.x}</button></div></div>
+      <div class="dlg-main"><nav class="nav"><div class="search">設定を探す</div>
+        <div class="nav-group"><span>あなた</span><span>全リポジトリ</span></div>
+        ${navs.map(([t, ic, c]) => `<div class="nav-item">${ic}<span>${t}</span>${c ? `<span class="count">${c}</span>` : ""}</div>`).join("")}
+        <div class="nav-group"><span>このリポジトリ</span><span>tsukumo-3</span></div>
+        <div class="nav-item on">${I.flow}<span>ワークフロー</span></div>
+        <div class="nav-foot">初回の説明をもう一度出す</div></nav>
+        <section class="face form-${form}">${inner}${foot ? `<div class="foot"><button class="btn quiet">やめる</button><button class="btn primary">保存</button></div>` : ""}</section></div>`
+  }
+  const header = () => `<h2 class="title">ワークフロー</h2><div class="meta"><span class="scope">このリポジトリ</span><span>保存先</span><span class="path">.tw/config.toml</span></div>`
+  const outsideSections = () => `
+    <h3 class="section-title">計画と振り返りの材料<small>流れの外で、計画の検査と振り返りが読む集計。無効にするときは「なし」</small></h3>
+    ${row("大きさの残り", "名指すファイルの上限までの残り", cmd(CMD.size_budget))}
+    ${row("hook の集計", "直近30日の hook ごとの拒否の回数", cmd(CMD.hook_tally))}
+    ${row("週次の材料", "週次の振り返りの材料", cmd(CMD.weekly_material))}
+    <h3 class="section-title">画面から変えられない値<small>.tw/config.toml を直接書き換える</small></h3>
+    <dl class="kv">${FIXED.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`
+
+  // ---------- 案A: 頭に流れの帯、下は今の群の行 ----------
+  function formA() {
+    const lane = (label, phases, extra = "") => `<div class="strip-lane"><span class="lane-label">${label}</span>${phases.map(([t, id], i) => `${i ? `<span class="arrow">${I.right}</span>` : ""}<div class="node"><b>${t}</b><span class="sub">${id}</span>${extra && i === 0 ? extra : ""}</div>`).join("")}</div>`
+    const lanes = [useScript ? lane(flow === "by-difficulty" ? "opus 以外" : "", STEPS) : "", usePstack ? lane(flow === "by-difficulty" ? "opus" : "", PSTACK) : ""].join("")
+    const strip = `<div class="strip"><div class="strip-grid">
+      <div class="node"><b>着手</b><span class="sub">tw claim</span><span class="dot">2</span></div><span class="arrow">${I.right}</span>
+      <div class="strip-lanes">${lanes}</div><span class="arrow">${I.right}</span>
+      <div class="node"><b>検証</b><span class="sub">tw verify</span><span class="dot">2</span></div><span class="arrow">${I.right}</span>
+      <div class="node end"><b>送る</b><span class="sub">tw ship → main</span><span class="dot">2</span></div></div>
+      <p class="strip-caption">箱を押すと、その時点で効く設定の行へ移る。右上の数は箱に掛かる設定の数。フェーズごとの検査（pnpm run step-check）はフェーズの合間に打つ</p></div>`
+    const body = `${header()}${strip}
+      <h3 class="section-title">進め方<small>タスクを着手から送るまで、どのフェーズで進めるか</small></h3>
+      ${flowRow()}
+      <h3 class="section-title">検査のコマンド<small>上から打つ順。無効にするときは「なし」と書く</small></h3>
+      ${row("整形", "検証の前に打つ整形", cmd(CMD.format))}${row("フェーズごとの検査", "フェーズを1つ終えるたびに安く打つ検査", cmd(CMD.step_check))}`
+    return shell(`<div class="face-scroll">${body}</div>`)
+  }
+
+  // ---------- 案B: 図が編集面、選んだ箱の設定を右に ----------
+  function formB() {
+    const n = (t, sub, k, cls = "", cnt = 0) => `<div class="node ${cls} ${k === pick ? "sel" : ""}"><b>${t}</b><span class="sub">${sub}</span>${cnt ? `<span class="dot">${cnt}</span>` : ""}</div>`
+    const lanesV = []
+    if (useScript) lanesV.push(`<div class="col">${flow === "by-difficulty" ? `<span class="lane-label">opus 以外 · script 流</span>` : ""}${STEPS.map(([t, id], i) => `${i ? `<span class="arrow">${I.down}</span>` : ""}${n(t, id, "steps")}`).join("")}</div>`)
+    if (usePstack) lanesV.push(`<div class="col">${flow === "by-difficulty" ? `<span class="lane-label">opus · pstack 流</span>` : ""}${PSTACK.map(([t, id], i) => `${i ? `<span class="arrow">${I.down}</span>` : ""}${n(t, id, "pstack")}`).join("")}</div>`)
+    const lanesH = []
+    if (useScript) lanesH.push(`<div class="lane">${flow === "by-difficulty" ? `<span class="lane-label">opus 以外</span>` : ""}${STEPS.map(([t, id], i) => `${i ? `<span class="arrow">${I.right}</span>` : ""}${n(t, id, "steps")}`).join("")}</div>`)
+    if (usePstack) lanesH.push(`<div class="lane">${flow === "by-difficulty" ? `<span class="lane-label">opus</span>` : ""}${PSTACK.map(([t, id], i) => `${i ? `<span class="arrow">${I.right}</span>` : ""}${n(t, id, "pstack")}`).join("")}</div>`)
+    const graph = full
+      ? `<div class="hflow">${n("着手", "tw claim", "claim", "", 2)}<span class="arrow">${I.right}</span>${n("流れ", FLOW[flow], "flow", "gate", 1)}<span class="arrow">${I.right}</span><div class="hfork">${lanesH.join("")}</div><span class="arrow">${I.right}</span>${n("検証", "tw verify", "verify", "", 2)}<span class="arrow">${I.right}</span>${n("送る", "tw ship", "ship", "end", 2)}</div>`
+      : `<div class="vflow">${n("着手", "tw claim", "claim", "", 2)}<span class="arrow">${I.down}</span>${n("流れ: " + FLOW[flow], "フェーズの分け方", "flow", "gate", 1)}<span class="arrow">${I.down}</span><div class="vfork">${lanesV.join("")}</div><span class="arrow">${I.down}</span>${n("検証", "tw verify", "verify", "", 2)}<span class="arrow">${I.down}</span>${n("送る", "tw ship → main", "ship", "end", 2)}</div>`
+    const outside = `<div class="outside"><span class="lane-label">流れの外</span><span class="chip">計画と振り返りの材料 3</span><span class="chip">${I.shield}作業中の書き換えの判定</span><span class="chip">画面から変えられない値 7</span></div>`
+    const insp = `<h4>検証</h4><span class="cmdname">tw verify · 実装を終えたあと</span>
+      <div class="insp-field"><label>整形</label><p>検証の前に打つ整形</p>${cmd(CMD.format)}</div>
+      <div class="insp-field"><label>検証</label><p>実装を終えたあとに打つ全体の検証</p>${cmd(CMD.verify)}</div>
+      <div class="insp-field"><label>フェーズごとの検査</label><p>フェーズを1つ終えるたびに安く打つ検査（各フェーズの箱にも出る）</p>${cmd(CMD.step_check)}</div>`
+    const inner = `<div style="flex:1;min-height:0"><div class="canvas-wrap"><div class="canvas">${header()}<div style="margin-top:18px">${graph}</div>${outside}</div><div class="inspector">${insp}</div></div></div>`
+    return shell(inner)
+  }
+
+  // ---------- 案C: 縦の背骨に、効く時点ごとの行を掛ける ----------
+  function formC() {
+    const stop = (icon, title, cmdName, note, body, end = false) => `<div class="stop"><div class="knob ${end ? "end" : ""}">${icon}</div><div class="stop-head"><h3>${title}</h3>${cmdName ? `<span class="tag">${cmdName}</span>` : ""}<p>${note}</p></div>${body ? `<div class="stop-body">${body}</div>` : ""}</div>`
+    const scriptCard = (dim) => `<div class="lane-card ${dim ? "dim" : ""}"><header>script 流<small>${flow === "by-difficulty" ? "difficulty が opus 以外" : "並びを上から進める"}</small></header>
+      ${STEPS.map(([t, id], i) => `${i ? `<div class="between">${I.down}<span>フェーズごとの検査</span><span class="tag">${CMD.step_check}</span></div>` : ""}<div class="phase"><span class="no">${i + 1}</span><span><b>${t}</b> <span class="tag">${id}</span></span><span class="grip">⋮⋮</span></div>`).join("")}</div>`
+    const pstackCard = (dim) => `<div class="lane-card ${dim ? "dim" : ""}"><header>pstack 流<small>${flow === "by-difficulty" ? "difficulty が opus" : "並びは読まない"}</small></header>
+      ${PSTACK.map(([t, id], i) => `${i ? `<div class="between">${I.down}<span>フェーズごとの検査</span></div>` : ""}<div class="phase"><span class="no">${i + 1}</span><span><b>${t}</b> <span class="tag">${id}</span></span><span></span></div>`).join("")}</div>`
+    let lanes
+    if (flow === "by-difficulty") {
+      lanes = full ? `<div class="lanes two">${scriptCard(false)}${pstackCard(false)}</div>`
+        : `<div class="lane-tabs">${seg(["opus 以外 · script 流", "opus · pstack 流"], "opus 以外 · script 流")}<span class="when">全画面で2本を並べて見る</span></div><div class="lanes">${scriptCard(false)}</div>`
+    } else lanes = `<div class="lanes">${flow === "script" ? scriptCard(false) : pstackCard(false)}</div>`
+    const guard = `<div class="span-note">${I.shield}<span>作業中ずっと: シェルの書き換えは</span>${seg(["tw が止める", "プロジェクトが止める"], "プロジェクトが止める")}</div>`
+    const spine = `<div class="spine">
+      ${stop(I.branch, "着手", "tw claim", "タスクを取り、作業の場所を用意する", row("ブランチの扱い", "着手のときにブランチをどう扱うか", seg(["既定", "作業ブランチを切る", "切らない"], "切らない")) + row("並行の用意", "並行の作業ツリーを作成した直後に打つ", cmd(CMD.lane_setup)))}
+      ${stop(I.flow, "フェーズを進める", "", "流れの選択で、どの並びで進めるかが変わる", flowRow() + lanes + guard)}
+      ${stop(I.check, "検証", "tw verify", "実装を終えたあと、上から打つ", row("整形", "検証の前に打つ整形", cmd(CMD.format)) + row("検証", "実装を終えたあとに打つ全体の検証", cmd(CMD.verify)))}
+      ${stop(I.send, "送る", "tw ship", "主ブランチへ入れる", row("送る前の検証", "主ブランチへ入れる直前に打つ検証", cmd(CMD.verify_before_ship)) + row("コミットのタスクID", "件名の先頭にタスクIDを付けるか", seg(["付ける", "付けない"], "付ける"), "件名を GH-123: 本文 の形にする"))}
+      ${stop(I.home, "main", "", "送り先の主ブランチ（画面から変えられない値）", "", true)}
+    </div>`
+    const body = full ? `${header()}<div class="cols"><div>${spine}</div><div class="side">${outsideSections()}</div></div>` : `${header()}${spine}${outsideSections()}`
+    return shell(`<div class="face-scroll">${body}</div>`)
+  }
+
+  document.getElementById("dlg").innerHTML = form === "a" ? formA() : form === "b" ? formB() : formC()
+</script>
+</body>
+</html>
