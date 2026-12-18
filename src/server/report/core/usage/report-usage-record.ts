@@ -210,6 +210,7 @@ export type ReportUsageRecord = z.infer<typeof reportUsageRecordSchema>
  * 書いてよいのは時刻・セッションID・差し戻しの種類の名前・引数の字数・引き継いだ欄の名前・型の渡し方・言い換え表の綴りだけ。
  * `kind` が `counted` の行は、通した `report` が当たった数えるだけの条の名前を同じ形で持つ（版21から）。差し戻しの集計に混ぜない。
  * 辿れない部品だけが違反で、その部品を捨てて通した `report` の `counted` の行は、`reasons` に `a2ui-unreferenced-dropped` を持つ（版26から。部品の中身・`id` は持たない）。
+ * 節の先頭の `memo` の `Note`・`favor` の無い `favorOptions` を補正して通した `report` の `counted` の行は、`reasons` に `memo-without-owner`・`favor-options-without-favor` を持つ。
  * `nextCall` は `rejected` の行だけが持ち、次の呼び出しの結果。次が来ないまま記録を閉じたときは持たない（版22から）。
  */
 export const reportRejectionRecordSchema = z

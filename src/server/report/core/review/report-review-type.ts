@@ -2,7 +2,7 @@
 // 判定の窓口 `ReportReview` と、その判定の結果、新しい事実の帳面のうち `report` が読む口。
 
 import type { BackgroundTask } from "../../../../shared/session-driver/background-task.ts"
-import type { SessionEvent } from "../../../../shared/session/session-event.ts"
+import type { ReportCalledEvent, SessionEvent } from "../../../../shared/session/session-event.ts"
 import type { ReportDraft } from "../rules/draft.ts"
 import type { ReportRejectionReason } from "../rules/rejection-mode.ts"
 import type { A2uiStructureFault, A2uiStructureVerdict } from "../rules/structure.ts"
@@ -42,6 +42,14 @@ export type ReportReview = {
    * 同じ呼び出しの `pass` が、通した呼び出しの記録（`report-counted`）に欄ごとの理由名（`missing-session-remaining`・`missing-waiting-line`）を残す。
    */
   readonly noteFilledFields: (fields: readonly ("sessionRemaining" | "waitingLine")[]) => void
+  /**
+   * handler から、節の先頭の `memo` の `Note`・`favor` の無い `favorOptions` を補正して通すときに、補正した理由名と補正の関数で呼ぶ（枠は使わない）。
+   * 同じ呼び出しの `pass` が、描く `report` の `components` に補正を当て、通した呼び出しの記録（`report-counted`）に理由名を残す。
+   */
+  readonly noteRepairedStructure: (
+    reasons: readonly ("memo-without-owner" | "favor-options-without-favor")[],
+    repair: (components: ReportCalledEvent["components"]) => ReportCalledEvent["components"],
+  ) => void
   /** このターンで「新しい事実が無い」差し戻しをしたか。ターンの頭（`session-info`）で戻る。 */
   readonly nothingNewRejected: () => boolean
   /**

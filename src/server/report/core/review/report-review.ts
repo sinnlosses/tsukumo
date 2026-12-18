@@ -129,6 +129,13 @@ export function createReportReview(
   let handlerDroppedIds: readonly string[] = []
   // handler が直前に補って通した欠けた欄の理由名。同じ呼び出しの `tool-finished` で使い切る。
   let handlerFilledReasons: readonly ReportRejectionReason[] = []
+  // handler が直前に補正して通した構造の違反の理由名と補正。同じ呼び出しの `tool-finished` で使い切る。
+  let handlerRepair:
+    | {
+        readonly reasons: readonly string[]
+        readonly repair: Parameters<ReportReview["noteRepairedStructure"]>[1]
+      }
+    | undefined
   // このターンで出した（描いた）`report`。送り直しの判定にだけ使う。
   let drawn: readonly ReportCalledEvent[] = []
   // 補足メッセージ（`aside`）で始まったターンか（走っているターンに届いた `aside` は保留。決まりは `nextAsideTurn`）。
@@ -341,6 +348,9 @@ export function createReportReview(
         field === "sessionRemaining" ? "missing-session-remaining" : "missing-waiting-line",
       )
     },
+    noteRepairedStructure: (reasons, repair) => {
+      handlerRepair = { reasons, repair }
+    },
     nothingNewRejected: () => rejectedInTurn.has("nothing-new"),
     pass: (event) => {
       switch (event.kind) {
@@ -366,6 +376,8 @@ export function createReportReview(
           handlerDroppedIds = []
           const filled = handlerFilledReasons
           handlerFilledReasons = []
+          const repairedStructure = handlerRepair
+          handlerRepair = undefined
           if (event.isError) {
             return [
               event,
@@ -384,9 +396,17 @@ export function createReportReview(
           const counted: readonly string[] = [
             ...accepted.counted,
             ...filled,
+            ...(repairedStructure?.reasons ?? []),
             ...(dropped.length === 0 ? [] : [UNREFERENCED_DROPPED_REASON]),
           ]
-          const repaired = repairedReport(withoutDroppedParts(report, dropped), accepted.counted)
+          const structured =
+            repairedStructure === undefined
+              ? report
+              : { ...report, components: repairedStructure.repair(report.components) }
+          const repaired = repairedReport(
+            withoutDroppedParts(structured, dropped),
+            accepted.counted,
+          )
           const kept =
             accepted.derivedClosing === "none"
               ? repaired

@@ -12,7 +12,7 @@ import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-wo
 import type { BackgroundTask } from "../../../shared/session-driver/background-task.ts"
 import type { ReportCalledEvent, SessionEvent } from "../../../shared/session/session-event.ts"
 import { createReportInheritance } from "../../report/core/review/report-inheritance.ts"
-import type { ReportVerdict } from "../../report/core/review/report-review-type.ts"
+import type { ReportReview, ReportVerdict } from "../../report/core/review/report-review-type.ts"
 import { createReportReview } from "../../report/core/review/report-review.ts"
 import type { ReportDraft } from "../../report/core/rules/draft.ts"
 import { REPORT_REJECTION_MODES } from "../../report/core/rules/rejection-mode.ts"
@@ -35,6 +35,8 @@ export type CallReview = {
   readonly noteDroppedParts: (ids: readonly string[]) => void
   /** `report` の handler から、欠けた `sessionRemaining`・`waitingLine` を補って通すときに呼ぶ（`ReportReview.noteFilledFields`）。 */
   readonly noteFilledFields: (fields: readonly ("sessionRemaining" | "waitingLine")[]) => void
+  /** `report` の `a2ui` の版の handler から、節の先頭の `memo` の `Note`・`favor` の無い `favorOptions` を補正して通すときに呼ぶ（`ReportReview.noteRepairedStructure`）。 */
+  readonly noteRepairedStructure: ReportReview["noteRepairedStructure"]
   /**
    * `report` の handler から、届いた引数を `report` のイベントの形にしたもので呼ぶ。
    * `pass` が描く値を組むのと同じ土台で埋める（`ReportInheritance.fill`）。
@@ -126,6 +128,7 @@ export function createCallReview(
     judgeReportStructure: reportReview.judgeStructure,
     noteDroppedParts: reportReview.noteDroppedParts,
     noteFilledFields: reportReview.noteFilledFields,
+    noteRepairedStructure: reportReview.noteRepairedStructure,
     fillReport: reportInheritance.fill,
     judgeWorkPlan: workPlanReview.judge,
     judgePhaseResult: workPlanReview.judgeResult,

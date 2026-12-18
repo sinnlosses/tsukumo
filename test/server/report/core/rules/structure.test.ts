@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   a2uiStructureFaultMessage,
   a2uiStructureFaults,
+  repairedStructure,
 } from "../../../../../src/server/report/core/rules/structure.ts"
 import { REPORT_COMPONENT_SCHEMAS } from "../../../../../src/shared/report/a2ui-report-catalog.ts"
 
@@ -405,6 +406,52 @@ describe("a2uiStructureFaults の寄せ先の無い memo", () => {
     },
   ])("$name は通る", ({ components }) => {
     expect(a2uiStructureFaults(components)).toEqual([])
+  })
+})
+
+describe("repairedStructure", () => {
+  const note = (id: string, tone: string) => ({ id, component: "Note", tone, text: "架空の注記。" })
+
+  it("節の先頭の memo の Note を info にし、理由名を返す", () => {
+    const components = [report(["s"]), section("s", ["n", "p"]), note("n", "memo"), paragraph("p")]
+
+    const repaired = repairedStructure(components, a2uiStructureFaults(components))
+
+    expect(repaired.reasons).toEqual(["memo-without-owner"])
+    expect(repaired.components[2]).toMatchObject({ id: "n", tone: "info" })
+  })
+
+  it("配置の部品の先頭にある memo の Note も info にする", () => {
+    const components = [
+      report(["s"]),
+      section("s", ["g"]),
+      { id: "g", component: "Grid", children: ["n", "p"] },
+      note("n", "memo"),
+      paragraph("p"),
+    ]
+
+    const repaired = repairedStructure(components, a2uiStructureFaults(components))
+
+    expect(repaired.components[3]).toMatchObject({ id: "n", tone: "info" })
+  })
+
+  it("favor の無い根の favorOptions を空にし、理由名を返す", () => {
+    const components = [
+      report(["s"], { favorOptions: [{ name: "甲", draft: "架空の下書き" }] }),
+      section("s", ["p"]),
+      paragraph("p"),
+    ]
+
+    const repaired = repairedStructure(components, a2uiStructureFaults(components))
+
+    expect(repaired.reasons).toEqual(["favor-options-without-favor"])
+    expect(repaired.components[0]).toMatchObject({ id: "root", favorOptions: undefined })
+  })
+
+  it("補正する違反が無ければそのまま返す", () => {
+    const components = [report(["s"]), section("s", ["p"]), paragraph("p")]
+
+    expect(repairedStructure(components, [])).toEqual({ components, reasons: [] })
   })
 })
 

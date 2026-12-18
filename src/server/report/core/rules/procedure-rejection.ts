@@ -21,6 +21,8 @@ export const REPORT_PROCEDURE_REJECTIONS = [
   "unrun-check-command",
   "missing-session-remaining",
   "missing-waiting-line",
+  "memo-without-owner",
+  "favor-options-without-favor",
 ] as const satisfies readonly string[]
 
 export type ProcedureRejection = (typeof REPORT_PROCEDURE_REJECTIONS)[number]

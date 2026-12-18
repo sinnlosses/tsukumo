@@ -186,6 +186,9 @@
 2026-12-19 に、`report` の `sessionRemaining`・`waitingLine` の書き漏れを差し戻さず補って通す形にした（`sessionRemaining` は `unrecorded`、`waitingLine` は控えの行で補い、欠けた回を理由名 `missing-session-remaining`・`missing-waiting-line` で `count` に残す）。
 直近28日（11-21〜12-18）の欄名の無い `tool-error` の差し戻しは 201 回で、12-03 以降の 61 回のうち `sessionRemaining` の欠落が 53（`waitingLine` も欠落が 31）。補った回の数と受理の数の割合で、残りの欄が空のセッションが増えないかを見る。
 
+2026-12-19 に、節の先頭に置いた `memo` の `Note`（付く先が無い）と `favor` の無い `favorOptions` を、差し戻さず補正して通す形にした（`memo` の `Note` は通常の `Note` として描き、`favor` の無い `favorOptions` は捨てる。利用者が押す選択肢は消える。補正した回を理由名 `memo-without-owner`・`favor-options-without-favor` で `count` に残す）。
+下げる前の直近28日の差し戻しの数は `memo-without-owner` が 11 回（直近7日は 4 回）、`favor-options-without-favor` が 11 回（直近7日は 1 回）。
+
 - `resend`: 導入時は数えていない（T-505・2026-09-24。名前を付けたのは GH-466・2026-10-08）
 - `nothing-new`: 導入時は数えていない（T-721・2026-09-27。名前を付けたのは GH-466）
 - `unanswered-work-plan`: 導入時は数えていない（GH-385・2026-10-06。名前を付けたのは GH-466）
@@ -250,6 +253,8 @@
 - `unrun-check-command`: 導入時は数えていない（GH-2226・2026-11-07。同じ変更で条を足したので、当たる記録は無い。委譲先の Bash はメインの流れに見えないので、合わない行が正しい報告のこともある）
 - `missing-session-remaining`: 導入時は数えていない（GH-3283・2026-12-19。同じ変更で名前を足したので、当たる記録は無い。それまでは `tool-error` で差し戻していた）
 - `missing-waiting-line`: 導入時は数えていない（GH-3283・2026-12-19。`missing-session-remaining` と同じ）
+- `memo-without-owner`: 導入時は数えていない（構造の規約の違反。GH-3285・2026-12-19 から、差し戻さず通常の `Note` に補正して通す）
+- `favor-options-without-favor`: 導入時は数えていない（構造の規約の違反。GH-3285・2026-12-19 から、差し戻さず選択肢を捨てて通す）
 
 - `omitted-not-done`: 導入時は数えていない（2026-11-16。欄 `notDone` を同じ変更で足したので、当たる記録は無い）
 - `not-done-repeats-halt-step`: 導入時は数えていない（2026-12-17。架空の題材 11 本の書き出しで `HaltPoint` を置いた1本が、未着手・停止の段階2つを `notDone` にも書いた。本番の記録は数えていない。段階の名前の部分一致は短い名前で別の項目に当たりうるので、数えるだけで入れる）

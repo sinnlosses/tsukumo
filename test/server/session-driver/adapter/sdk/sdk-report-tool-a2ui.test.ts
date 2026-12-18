@@ -323,6 +323,58 @@ async function listedReport() {
   }
 }
 
+describe("a2ui の report の補正して通す構造の違反", () => {
+  const option = (name: string, recommended?: boolean) => ({
+    name,
+    draft: "架空の下書き",
+    recommended,
+  })
+
+  it("節の先頭の memo の Note は差し戻さず、通常の Note（info）にして描き、理由名を記録に残す", async () => {
+    const live = session()
+
+    const { reply, drawn, rejected, counted } = await live.call([
+      ROOT,
+      { id: "sec", component: "Section", heading: "架空のセクション", children: ["n", "p"] },
+      { id: "n", component: "Note", tone: "memo", text: "架空の注記。" },
+      paragraph("p", "架空の本文。"),
+    ])
+
+    expect(reply.isError).toBe(false)
+    expect(rejected).toBeUndefined()
+    expect(drawn?.components.find((part) => part.id === "n")).toMatchObject({ tone: "info" })
+    expect(counted).toMatchObject({ reasons: expect.arrayContaining(["memo-without-owner"]) })
+  })
+
+  it("favor の無い favorOptions は差し戻さず、選択肢を除いて描き、理由名を記録に残す", async () => {
+    const live = session()
+
+    const { reply, drawn, rejected, counted } = await live.call([
+      { ...ROOT, favorOptions: [option("甲"), option("乙")] },
+      ...VALID.slice(1),
+    ])
+
+    expect(reply.isError).toBe(false)
+    expect(rejected).toBeUndefined()
+    const root = drawn?.components.find((part) => part.id === "root")
+    expect(root).toBeDefined()
+    expect(root).not.toMatchObject({ favorOptions: expect.anything() })
+    expect(counted).toMatchObject({ reasons: ["favor-options-without-favor"] })
+  })
+
+  it("favorOptions の勧める印が2つなら、favor が無くても従来どおり差し戻す", async () => {
+    const live = session()
+
+    const { reply, rejected } = await live.call([
+      { ...ROOT, favorOptions: [option("甲", true), option("乙", true)] },
+      ...VALID.slice(1),
+    ])
+
+    expect(reply.isError).toBe(true)
+    expect(rejected).toBeDefined()
+  })
+})
+
 function componentNames(report: Awaited<ReturnType<typeof listedReport>>): readonly string[] {
   return report.inputSchema.properties.components.items.oneOf.map(
     (part) => part.properties.component.const,

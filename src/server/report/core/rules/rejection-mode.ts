@@ -31,6 +31,8 @@ export const REPORT_REJECTION_MODES = {
   "unrun-check-command": "count",
   "missing-session-remaining": "count",
   "missing-waiting-line": "count",
+  "memo-without-owner": "count",
+  "favor-options-without-favor": "count",
   "long-conclusion": "reject",
   "unknown-mermaid": "reject",
   "too-many-notes": "reject",

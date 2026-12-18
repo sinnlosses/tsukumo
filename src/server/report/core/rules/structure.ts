@@ -191,13 +191,71 @@ export function unreferencedOnlyIds(
   components: readonly unknown[],
   faults: readonly A2uiStructureFault[],
 ): readonly string[] {
-  if (faults.length === 0 || faults.some((fault) => !UNREFERENCED_KINDS.has(fault.kind))) {
+  if (
+    faults.some((fault) => !REPAIRABLE_KINDS.has(fault.kind) && !UNREFERENCED_KINDS.has(fault.kind))
+  ) {
     return []
   }
-  return faults.flatMap((fault) => {
-    const id = partOf(components[Number(fault.pointer.split("/")[2])]).id
-    return id === undefined ? [] : [id]
-  })
+  return faults
+    .filter((fault) => UNREFERENCED_KINDS.has(fault.kind))
+    .flatMap((fault) => {
+      const id = partOf(components[Number(fault.pointer.split("/")[2])]).id
+      return id === undefined ? [] : [id]
+    })
+}
+
+/** 違反が、補正して通せる種類（{@link REPAIRABLE_KINDS}）だけで、1つ以上あるか。画像を持つ辿れない部品は含まない。 */
+export function isRepairableOnly(faults: readonly A2uiStructureFault[]): boolean {
+  return faults.length > 0 && faults.every((fault) => REPAIRABLE_KINDS.has(fault.kind))
+}
+
+export type RepairedStructure<T> = {
+  readonly components: readonly T[]
+  readonly reasons: readonly ("memo-without-owner" | "favor-options-without-favor")[]
+}
+
+/**
+ * 節の先頭の `memo` の `Note` の `tone` を `info` に替え、`favor` の無い根の `favorOptions` を空（`undefined`）にする。
+ * 辿れない部品の違反は見ず（捨てるのは呼ぶ側）、補正した理由名だけを返す。
+ */
+export function repairedStructure<T extends object>(
+  components: readonly T[],
+  faults: readonly A2uiStructureFault[],
+): RepairedStructure<T> {
+  const reasons: RepairedStructure<T>["reasons"][number][] = []
+  let repaired = components
+  if (faults.some((fault) => fault.kind === "memo-without-owner")) {
+    const parts = components.map(partOf)
+    const indexById = new Map<string, number>()
+    parts.forEach((part, index) => {
+      if (part.id !== undefined && !indexById.has(part.id)) {
+        indexById.set(part.id, index)
+      }
+    })
+    const targets = new Set(
+      parts.flatMap((part, index) => {
+        const first =
+          part.component === "Section"
+            ? firstLeafReference(part, index, parts, indexById)
+            : undefined
+        return first !== undefined && isMemoNote(parts[first.target]) ? [first.target] : []
+      }),
+    )
+    repaired = repaired.map((part, index) =>
+      targets.has(index) ? { ...part, tone: "info" } : part,
+    )
+    reasons.push("memo-without-owner")
+  }
+  const favorPointers = faults
+    .filter((fault) => fault.kind === "favor-options-without-favor")
+    .map((fault) => Number(fault.pointer.split("/")[2]))
+  if (favorPointers.length > 0) {
+    repaired = repaired.map((part, index) =>
+      favorPointers.includes(index) ? { ...part, favorOptions: undefined } : part,
+    )
+    reasons.push("favor-options-without-favor")
+  }
+  return { components: repaired, reasons }
 }
 
 function structureFaultReason(fault: {
@@ -246,6 +304,13 @@ const ROOT_ID = "root"
 const UNREFERENCED_KINDS: ReadonlySet<string> = new Set([
   "unreferenced-component",
   "unreferenced-image",
+] satisfies readonly A2uiStructureFaultKind[])
+
+/** 補正して通す違反の種類。辿れない部品は捨て、ほかの2つは {@link repairedStructure} で直す。 */
+const REPAIRABLE_KINDS: ReadonlySet<string> = new Set([
+  "unreferenced-component",
+  "memo-without-owner",
+  "favor-options-without-favor",
 ] satisfies readonly A2uiStructureFaultKind[])
 
 type LeafReference = { readonly pointer: string; readonly target: number }

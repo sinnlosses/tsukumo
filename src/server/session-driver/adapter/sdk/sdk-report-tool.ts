@@ -25,7 +25,12 @@ import {
 import { hasReportField, reportRootOf } from "../../../report/core/review/report-inheritance.ts"
 import type { ReportDraft } from "../../../report/core/rules/draft.ts"
 import { REPORT_CHANGED_FIELDS_ONLY_TEXT } from "../../../report/core/rules/procedure-rejection.ts"
-import { a2uiStructureFaults, unreferencedOnlyIds } from "../../../report/core/rules/structure.ts"
+import {
+  a2uiStructureFaults,
+  isRepairableOnly,
+  repairedStructure,
+  unreferencedOnlyIds,
+} from "../../../report/core/rules/structure.ts"
 import type { CallReview } from "../../core/call-review.ts"
 import { reportEvents } from "../../core/message/sdk-report-message.ts"
 import { speechShape } from "./sdk-speech-tool.ts"
@@ -53,7 +58,7 @@ import { speechShape } from "./sdk-speech-tool.ts"
  *
  * 入力は A2UI のカタログの部品の一覧 `components` だけで受ける。
  * 構造の規約に外れた一覧は、判定より先に `CallReview.judgeReportStructure` に渡し、差し戻すなら `VALIDATION_FAILED` の文を `isError` で返す。
- * 画像を持たない辿れない部品だけなら、渡さずに捨てて通す。
+ * 画像を持たない辿れない部品・節の先頭の `memo` の `Note`・`favor` の無い `favorOptions` だけなら、渡さずに、部品を捨てるか補正して通す（`CallReview.noteRepairedStructure`）。
  * 構造の検査は、届いた一覧の根を土台で埋めた根に替えて当てる（根で相方の欄を見る検査が、引き継いだ相方を見落とさないため）。
  * 埋めた値の一覧そのものには当てない。根を書かない一覧では、それが土台の本文を引き継いだ一覧になるため。
  */
@@ -108,25 +113,38 @@ export function reportTool(
           : part,
       )
       const faults = a2uiStructureFaults(components)
-      const structure = faults.every((fault) => fault.kind === "unreferenced-component")
-        ? { kind: "accepted" as const }
-        : review.judgeReportStructure(faults)
+      const structure =
+        faults.length === 0 || isRepairableOnly(faults)
+          ? { kind: "accepted" as const }
+          : review.judgeReportStructure(faults)
       if (structure.kind === "rejected") {
         return { content: [{ type: "text" as const, text: structure.text }], isError: true }
       }
+      const repaired =
+        report === undefined ? undefined : repairedStructure(report.components, faults)
+      if (repaired !== undefined && repaired.reasons.length > 0) {
+        review.noteRepairedStructure(
+          repaired.reasons,
+          (parts) => repairedStructure(parts, faults).components,
+        )
+      }
+      const mended =
+        report === undefined || repaired === undefined
+          ? report
+          : { ...report, components: repaired.components }
       const dropped = unreferencedOnlyIds(components, faults)
       if (dropped.length > 0) {
         review.noteDroppedParts(dropped)
         return answer(
-          report === undefined
+          mended === undefined
             ? undefined
             : {
-                ...report,
-                components: report.components.filter((part) => !dropped.includes(part.id)),
+                ...mended,
+                components: mended.components.filter((part) => !dropped.includes(part.id)),
               },
         )
       }
-      return answer(report)
+      return answer(mended)
     },
   )
 }
