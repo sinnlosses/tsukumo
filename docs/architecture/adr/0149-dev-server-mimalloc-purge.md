@@ -1,6 +1,8 @@
 # 開発サーバを起こすときに、mimalloc が解放した領域をすぐ返す設定を渡す（2026-12-19）
 
-ステータス: 採用
+ステータス: 見送り（決めた手を入れて測ったところ、下ろした状態の footprint が雑音の幅を超えて減らなかった。実装は入れていない）
+
+後段の実装で、この設定を `startUiDevServer` に入れて C5・C6 を2回ずつ測った（研究の文書の節「実装後の測り」）。C6 の GC 前の footprint は平均 222.2MB で、直しの前の 213.3MB より小さくならず、基準の 190.7MB を下回らなかった。IOAccelerator は平均 19.8MB 減り、設定は効いていたが、Malloc の札の揺れ（同じ条件の2回で 41.1MB の差）に埋もれた。「見直す条件」の1つ目に当たるので、設定は入れず、この ADR は決定の記録として残す。以下は見送る前の決定の本文。
 
 **`--dev` で Vite を起こすとき、`startUiDevServer`（`src/server/view-server/adapter/build/ui-dev-server.ts`）は `import("vite")` の前に `process.env.MIMALLOC_PURGE_DELAY` を `"0"` にする（環境にすでに値があれば触らない）。値は消さずに置く。rolldown と oxc-transform-react のネイティブのバインディングが持つ mimalloc は、読み込みの時にこの値を読み、解放した領域をすぐ OS へ返す。Vite を下ろしたあとに残る mimalloc の領域は約 21MB 減る。Vite を子プロセスで起こしてプロセスごと終える手と、下ろしたあとに GC を促す手は採らない。**
 
