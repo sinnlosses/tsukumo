@@ -366,20 +366,20 @@ describe("parseLeafComponents", () => {
       ).toBe(false)
     })
 
-    it("nodes・edges の旧い形と、ノードが1つも無い source は落ちる", () => {
-      const broken = [
-        {
-          kind: "graph",
-          direction: "TD",
-          nodes: [{ id: "a", label: "架空", shape: "box" }],
-          edges: [],
-        },
+    it("nodes・edges の旧い形は落ち、ノードが1つも無い source は形では通す（差し戻しは broken-graph）", () => {
+      const old = {
+        kind: "graph",
+        direction: "TD",
+        nodes: [{ id: "a", label: "架空", shape: "box" }],
+        edges: [],
+      }
+      expect(blocksOf(old)).toEqual([])
+      expect(figureBlockSchema.safeParse(old).success).toBe(false)
+      for (const block of [
         { ...graph, source: "" },
         { ...graph, source: "\n  \n" },
-      ]
-      for (const block of broken) {
-        expect(blocksOf(block)).toEqual([])
-        expect(figureBlockSchema.safeParse(block).success).toBe(false)
+      ]) {
+        expect(figureBlockSchema.safeParse(block).success).toBe(true)
       }
     })
   })

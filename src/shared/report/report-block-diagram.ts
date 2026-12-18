@@ -38,10 +38,7 @@ export function hasGraphNode(source: string): boolean {
 const graphFields = {
   direction: z.enum(["TD", "LR"]),
   source: partCardNote(
-    z.string().superRefine((source, ctx) => {
-      if (!hasGraphNode(source))
-        ctx.addIssue({ code: "custom", message: noGraphNodeMessage(source) })
-    }),
+    z.string(),
     "1行1矢印。`A -> B: 語`（`: 語` は矢印のラベル。省ける。点線は `A -.> B`。前の箱へ戻る矢印は `A <- B: 語` で、B から A へ戻る戻り道に描く）。`(始点)` は始点・終点、`{分岐?}` は分岐、括弧が無ければ処理。同じ名前は同じ箱（括弧は最初の1回だけでよい）。名前にファイルの行の場所を書くなら `src/x.ts:77`（パスの直後の `:数字` はラベルの区切りにならない）。`->` の無い行は箱だけの宣言（`名前 | 説明` で説明の1行を足せる。矢印の端の名前には書けない）。変更の前後は行頭に `+ `（足した）・`- `（消した）・`~ `（変えた）を付ける（矢印の行は矢印に、箱だけの行は箱に掛かる。同じ箱に違う印は付けない）。色は行末に ` @a`〜` @e`（箱・矢印・囲みの行。名前に ` @` は書かない）。囲みは `[群の名]` だけの行で始め `[]` だけの行で閉じる（間の行の箱がその群。1階層で入れ子は不可）",
   ),
   legend: omittable(toneLegendSchema, []),
@@ -394,9 +391,3 @@ export const svgBlockSchema = z
     aside,
   })
   .describe("位置・オーバーラップを座標で描く。つながりだけなら graph・mermaid")
-
-function noGraphNodeMessage(source: string): string {
-  const { brokenLines } = readGraphSource(source)
-  const where = brokenLines.length > 0 ? `読めなかった行は ${brokenLines.join("・")} 行目。` : ""
-  return `source に箱が1つも無い。${where}矢印は \`A -> B\`、ラベルは \`A -> B: 語\` と書く。mermaid の \`-->\`・\`-->|語|\`・\`id[名前]\` は読めない`
-}

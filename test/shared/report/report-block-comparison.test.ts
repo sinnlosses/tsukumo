@@ -118,12 +118,10 @@ describe("Compare の入力の検査", () => {
     expect(parsedCompare(compare([points, graphSide("架空A -> 架空B")])).success).toBe(true)
   })
 
-  it("graph の側の source に箱が1つも無ければ、その側の source を指して落ちる", () => {
+  it("graph の側の source に箱が1つも無くても形では落とさない（差し戻しは broken-graph）", () => {
     expect(
-      parsedCompare(compare([graphSide("架空A -> 架空B"), graphSide("")])).error?.issues.map(
-        (issue) => issue.path,
-      ),
-    ).toEqual([["sides", 1, "source"]])
+      parsedCompare(compare([graphSide("架空A -> 架空B"), graphSide("")])).error,
+    ).toBeUndefined()
   })
 })
 

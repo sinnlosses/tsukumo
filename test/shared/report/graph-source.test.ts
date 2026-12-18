@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { readGraphSource } from "../../../src/shared/report/graph-source.ts"
+import { mermaidNotationLines, readGraphSource } from "../../../src/shared/report/graph-source.ts"
 
 describe("readGraphSource", () => {
   it("包みでノードの形を決め、エッジとラベルを読む", () => {
@@ -343,12 +343,8 @@ describe("readGraphSource", () => {
     })
   })
 
-  describe("Mermaid 風の記法は読み替えない", () => {
-    it.each([["A --> B"], ["A -->|語| B"]])("%s は読めない行にする", (source) => {
-      expect(readGraphSource(source).brokenLines).toEqual([1])
-    })
-
-    it("id[名前] は [ と ] を含む字のまま名前に読む", () => {
+  describe("読み替えの対象外の Mermaid 風の記法", () => {
+    it("矢印の無い行の id[名前] は [ と ] を含む字のまま名前に読む", () => {
       const { nodes, brokenLines } = readGraphSource("api[API] -> B")
 
       expect(brokenLines).toEqual([])
@@ -386,6 +382,47 @@ describe("readGraphSource", () => {
       ["違う説明の重ね書き", "甲 | 一\n甲 | 二"],
     ])("%s は読めない行にする", (_, source) => {
       expect(readGraphSource(source).brokenLines.length).toBeGreaterThan(0)
+    })
+  })
+
+  describe("mermaid の記法の読み替え", () => {
+    const edgeOf = (source: string): readonly [string | undefined, string | undefined, string] => {
+      const { nodes, edges, brokenLines } = readGraphSource(source)
+      expect(brokenLines).toEqual([])
+      const [edge] = edges
+      return [nodes[edge?.from ?? -1]?.name, nodes[edge?.to ?? -1]?.name, edge?.label ?? ""]
+    }
+
+    it("`-->` は `->` と同じ向きで読む", () => {
+      expect(edgeOf("甲 --> 乙")).toEqual(["甲", "乙", ""])
+      expect(edgeOf("甲 --> 乙")).toEqual(edgeOf("甲 -> 乙"))
+    })
+
+    it("`-->|語|` は向きを保ち、語をラベルにする", () => {
+      expect(edgeOf("甲 -->|渡す| 乙")).toEqual(["甲", "乙", "渡す"])
+      expect(edgeOf("甲-->|渡す|乙")).toEqual(edgeOf("甲 -> 乙: 渡す"))
+    })
+
+    it("`id[名前]` は名前を箱の名にし、あとの id も同じ箱へ寄せる", () => {
+      const { nodes, edges, brokenLines } = readGraphSource(
+        "a[始点] --> b[終点]\nb --> a\nc[孤立]\n+ d[足した] @a",
+      )
+      expect(brokenLines).toEqual([])
+      expect(nodes.map((node) => node.name)).toEqual(["始点", "終点", "孤立", "足した"])
+      expect(edges.map(({ from, to }) => [from, to])).toEqual([
+        [0, 1],
+        [1, 0],
+      ])
+      expect(nodes[3]).toMatchObject({ change: "added", tone: "a" })
+    })
+
+    it("読み替えた行の番号を返し、普通の行は含めない", () => {
+      expect(mermaidNotationLines("A -> B\nC --> D\n\nE[名前]\n[群]\nF\n[]")).toEqual([2, 4])
+    })
+
+    it("連鎖と読めない形は読み替えず、読めない行のまま残す", () => {
+      expect(readGraphSource("A --> B --> C").brokenLines).toEqual([1])
+      expect(readGraphSource("A ==> B").brokenLines).toEqual([1])
     })
   })
 

@@ -3,7 +3,7 @@
 
 import { unique } from "remeda"
 
-import { readGraphSource } from "../../../../../shared/report/graph-source.ts"
+import { mermaidNotationLines, readGraphSource } from "../../../../../shared/report/graph-source.ts"
 import {
   REPORT_MERMAID_KINDS,
   type ReportGraph,
@@ -95,17 +95,35 @@ export function graphsOfLeaves(leaves: readonly ReportOutlineLeaf[]): readonly R
   )
 }
 
-/** `block` は `graph`（見比べの部品の側を含む）の出現順の1始まり、`line` は `source` の1始まりの行。 */
+/** `block` は `graph`（見比べの部品の側を含む）の出現順の1始まり、`line` は `source` の1始まりの行。箱が1つも無いときは `line` が 0。 */
 export type GraphFault = { readonly block: number; readonly line: number }
 
 export function graphFaultsInLeaves(leaves: readonly ReportOutlineLeaf[]): readonly GraphFault[] {
-  return graphsOfLeaves(leaves).flatMap((graph, graphIndex) =>
-    readGraphSource(graph.source).brokenLines.map((line) => ({ block: graphIndex + 1, line })),
-  )
+  return graphsOfLeaves(leaves).flatMap((graph, graphIndex) => {
+    const { nodes, brokenLines } = readGraphSource(graph.source)
+    const block = graphIndex + 1
+    return nodes.length === 0 && brokenLines.length === 0
+      ? [{ block, line: 0 }]
+      : brokenLines.map((line) => ({ block, line }))
+  })
 }
 
 export function graphFaultPositions(faults: readonly GraphFault[]): string {
-  return faults.map((fault) => `${String(fault.block)}個目の ${String(fault.line)} 行目`).join("、")
+  return faults
+    .map((fault) =>
+      fault.line === 0
+        ? `${String(fault.block)}個目は箱が1つも無い`
+        : `${String(fault.block)}個目の ${String(fault.line)} 行目`,
+    )
+    .join("、")
+}
+
+/** mermaid の記法を読み替えて読んだ `graph` の `source` の行数（読み替えた行の合計）。 */
+export function mermaidGraphNotationCount(leaves: readonly ReportOutlineLeaf[]): number {
+  return graphsOfLeaves(leaves).reduce(
+    (total, graph) => total + mermaidNotationLines(graph.source).length,
+    0,
+  )
 }
 
 export function graphToneFaultsInLeaves(

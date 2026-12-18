@@ -132,8 +132,25 @@ describe("reportViolations", () => {
       const text = reportRejectionText(violations)
       expect(text).toContain("2個目の 3 行目、3個目の 1 行目、4個目の 2 行目、5個目の 2 行目")
       expect(text).toContain("A -> B: 語")
-      expect(text).toContain("`-->`")
       expect(text).not.toContain("秘密")
+    })
+
+    it("箱が1つも無い graph は broken-graph の1か所で差し戻し、mermaid の記法は読み替えて数える", () => {
+      const graph = (source: string): LeafComponent => ({
+        kind: "graph",
+        title: "",
+        direction: "TD",
+        legend: [],
+        source,
+        fold: "",
+        aside: "",
+      })
+      expect(
+        reportViolations(draft([graph("\n"), graph("a[始点] -->|渡す| b[終点]\nb --> a")])),
+      ).toEqual([
+        { kind: "broken-graph", count: 1, faults: [{ block: 1, line: 0 }] },
+        { kind: "mermaid-graph-notation", count: 2 },
+      ])
     })
 
     it("前後の Compare の graph の側も、Graph の部品と出現順（左が先）に数えて broken-graph の位置を返す", () => {

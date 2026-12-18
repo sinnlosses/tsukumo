@@ -12,6 +12,7 @@ import {
   graphFaultPositions,
   graphFaultsInLeaves,
   graphToneFaultsInLeaves,
+  mermaidGraphNotationCount,
   svgFaultPositions,
   type SvgFault,
   svgFaultsInLeaves,
@@ -61,6 +62,8 @@ export type FigureViolation =
       readonly count: number
       readonly faults: readonly GraphFault[]
     }
+  /** `graph` の塊の `source` に mermaid の記法（`-->`・`-->|語|`・`id[名前]`）があり、読み替えて描いた。`count` は読み替えた行の数。 */
+  | { readonly kind: "mermaid-graph-notation"; readonly count: number }
   /** `timeline` の塊の時刻が読めない・尺度が混ざる・昇順でない・終了が開始より前・`emphasis` が行に無い。`faults` は位置と理由だけで、行の名前と時刻の字は持たない。 */
   | {
       readonly kind: "broken-timeline"
@@ -117,6 +120,7 @@ export function detectFigureViolations(
     { kind: "unlegended-svg-tone", count: svgToneFaults.length, faults: svgToneFaults },
     { kind: "unlegended-graph-tone", count: graphToneFaults.length, faults: graphToneFaults },
     { kind: "broken-graph", count: graphFaults.length, faults: graphFaults },
+    { kind: "mermaid-graph-notation", count: mermaidGraphNotationCount(drawn) },
     { kind: "broken-timeline", count: timelineFaultList.length, faults: timelineFaultList },
     {
       kind: "figure-number-mismatch",
@@ -136,6 +140,7 @@ const FIGURE_KINDS: ReadonlySet<string> = new Set<FigureViolation["kind"]>([
   "unlegended-svg-tone",
   "unlegended-graph-tone",
   "broken-graph",
+  "mermaid-graph-notation",
   "broken-timeline",
   "figure-number-mismatch",
   "plot-forbidden-form",
@@ -161,8 +166,10 @@ export function figureViolationMessage(violation: FigureViolation): string {
       return `\`Svg\` の \`rect\` の \`tone\` が \`legend\` に無い（${toneFaultPositions(violation.faults)}）。\`legend\` に \`tone\` と名前を追加する（色だけで意味を言わない）`
     case "unlegended-graph-tone":
       return `\`Graph\` の \` @a\`〜\` @e\` の色の目印が \`legend\` に無い（${toneFaultPositions(violation.faults)}）。\`legend\` に \`tone\` と名前を追加する（色だけで意味を言わない）`
+    case "mermaid-graph-notation":
+      return `\`Graph\` の \`source\` に mermaid の記法が${violation.count}行ある。\`-->\`・\`-->|語|\`・\`id[名前]\` は読み替えて描いた。矢印は \`A -> B: 語\` と書く`
     case "broken-graph":
-      return `\`Graph\` の \`source\` に読めない行がある（${graphFaultPositions(violation.faults)}）。1行を \`A -> B: 語\` の形に直す（\`: 語\` は省略できる）。mermaid の \`-->\`・\`-->|語|\`・\`id[名前]\` は読めない。囲みは \`[群の名]\` 〜 \`[]\` で、内側を先に \`[]\` で閉じる入れ子は2階層まで（3階層以上と閉じ忘れは読めない）。箱の説明は \`名前 | 一\\n二\` の \`\\n\` で区切って3行まで（空の行も不可）`
+      return `\`Graph\` の \`source\` に読めない行か、箱が1つも無い部品がある（${graphFaultPositions(violation.faults)}）。1行を \`A -> B: 語\` の形に直す（\`: 語\` は省略できる）。囲みは \`[群の名]\` 〜 \`[]\` で、内側を先に \`[]\` で閉じる入れ子は2階層まで（3階層以上と閉じ忘れは読めない）。箱の説明は \`名前 | 一\\n二\` の \`\\n\` で区切って3行まで（空の行も不可）`
     case "broken-timeline":
       return `\`Timeline\` の時刻に誤りがある（${timelineFaultPositions(violation.faults)}）。時刻は HH:MM・ISO の日時・分の数のどれか1つに統一し（日をまたぐなら ISO）、同じ lane の行は start の昇順、extra は昇順、end は start より後、出来事は at の昇順にし、\`emphasis\` と \`after\` は行の \`name\` と同じ字にする（\`after\` で待つ行は1つに特定できる名前にし、循環させない）。\`uncertain.until\` は終了（\`extra\` があればその最後）より後にし、一点の行には書かない`
     case "figure-number-mismatch":

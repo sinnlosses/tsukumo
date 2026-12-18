@@ -60,6 +60,7 @@ export const REPORT_REJECTION_MODES = {
   "unlegended-svg-tone": "reject",
   "unlegended-graph-tone": "reject",
   "broken-graph": "reject",
+  "mermaid-graph-notation": "count",
   "broken-timeline": "reject",
   "code-mismatch": "reject",
   "code-marks-range": "reject",

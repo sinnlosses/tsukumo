@@ -177,6 +177,9 @@
 2026-12-19 に、補正すれば描ける次の7条 `region-range`・`absent-term`・`uncited-source`・`chart-annotation-range`・`chart-tone-range`・`misplaced-cite`・`unordered-options` を `reject` から `count` へ下げ、描く側で補正して通す形にした（本文の再生成の往復を減らす。範囲は切り詰め、範囲外の注記・色の指定・本文に無い用語の注・引かれない出典・置けない欄の出典の印は捨て、案は採否の順へ並べ替える。補正で注記・出典が黙って消えるのは承知の上で、通した呼び出しの記録の件数で追う）。
 下げる前の直近28日の差し戻しの数は `region-range` 31・`absent-term` 29・`uncited-source` 13・`chart-annotation-range` 11・`chart-tone-range` 8・`misplaced-cite` 8・`unordered-options` 7。重なりを除いて69回。
 
+2026-12-19 に、`Graph` の `source` の mermaid の記法（`-->`・`-->|語|`・`id[名前]`）を、差し戻さず Graph の記法へ読み替えて描く形にし、読み替えた行を新しい理由 `mermaid-graph-notation`（`count`）で数える。読み替えても読めない行の `broken-graph` は `reject` のまま、箱が0個の検査（旧 zod の `source:custom`）も `broken-graph` へ1本化した。
+直近28日の差し戻しは `components.n.source:custom` 48・`broken-graph` 16・`unknown-mermaid` 11（合わせて75回）。flowchart 以外の mermaid は読み替えず、今までどおり差し戻す。
+
 2026-12-19 に、`unfinished-phases` を `reject` から `count` へ下げた（`finished` の `report` が残りのフェーズを飛ばした印で閉じる形にし、差し戻さず通す）。
 下げる前の直近28日の差し戻しの数は 12 回。
 
@@ -222,6 +225,7 @@
 - `unlegended-svg-tone`: 導入時は数えていない（GH-1305・2026-10-21）
 - `unlegended-graph-tone`: 導入時は数えていない（GH-1331・2026-10-22）
 - `broken-graph`: 導入時は数えていない（GH-694・2026-10-12）
+- `mermaid-graph-notation`: 導入時から `count`（GH-3284・2026-12-19。読み替えた回を数える）
 - `broken-timeline`: 導入時は数えていない（GH-1441・2026-10-24）
 - `code-mismatch`: 導入時は数えていない（GH-143・2026-09-30）
 - `code-marks-range`: 導入時は数えていない（GH-1073・2026-10-17）

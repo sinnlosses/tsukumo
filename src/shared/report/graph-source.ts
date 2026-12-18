@@ -99,7 +99,22 @@ type ParsedLine =
       readonly note: string
     }
 
-export function readGraphSource(source: string): GraphSourceReading {
+const MERMAID_DECLARATION = /^([A-Za-z0-9_]+)\[("?)([^\]"]+)\2\]$/
+
+const MERMAID_ARROW = /^(.*?)\s*-->(?:\|([^|]*)\|)?\s*(.*)$/
+
+type MermaidReading = {
+  readonly text: string
+  /** mermaid の記法を読み替えた行の、1始まりの行番号。 */
+  readonly lines: readonly number[]
+}
+
+export function mermaidNotationLines(source: string): readonly number[] {
+  return readMermaidNotation(source).lines
+}
+
+export function readGraphSource(rawSource: string): GraphSourceReading {
+  const source = readMermaidNotation(rawSource).text
   const nodes: GraphSourceNode[] = []
   const wrappedNames = new Set<string>()
   const edges: GraphSourceEdge[] = []
@@ -392,4 +407,69 @@ function unwrap(text: string): ParsedName {
     return { name: text.slice(1, -1).trim(), shape: "decision", wrapped: true }
   }
   return { name: text, shape: "box", wrapped: false }
+}
+
+/**
+ * mermaid の `-->`・`-->|語|`・`id[名前]` を Graph の記法へ読み替える（行数は変えない）。
+ * flowchart 以外の書き方・`A --> B --> C` のような連鎖は読み替えず、そのまま読めない行になる。
+ */
+function readMermaidNotation(source: string): MermaidReading {
+  const rows = source.split("\n").map((text) => splitDecoration(text.trim()))
+  const names = new Map<string, string>()
+  for (const { core } of rows) {
+    if (!isMermaidCore(core)) {
+      continue
+    }
+    for (const part of core.split(/\s*-->(?:\|[^|]*\|)?\s*/)) {
+      const declared = MERMAID_DECLARATION.exec(part.trim())
+      if (declared?.[1] !== undefined && declared[3] !== undefined) {
+        names.set(declared[1], declared[3].trim())
+      }
+    }
+  }
+  const nameOf = (part: string): string => {
+    const trimmed = part.trim()
+    const declared = MERMAID_DECLARATION.exec(trimmed)
+    return declared?.[3]?.trim() ?? names.get(trimmed) ?? trimmed
+  }
+  const lines: number[] = []
+  const text = rows
+    .map(({ prefix, core, suffix }, index) => {
+      if (!isMermaidCore(core)) {
+        return `${prefix}${core}${suffix}`
+      }
+      const arrow = MERMAID_ARROW.exec(core)
+      if (arrow === null) {
+        lines.push(index + 1)
+        return `${prefix}${nameOf(core)}${suffix}`
+      }
+      const [, left = "", label = "", right = ""] = arrow
+      if (right.includes("-->")) {
+        return `${prefix}${core}${suffix}`
+      }
+      lines.push(index + 1)
+      const written = label.trim() === "" ? "" : `: ${label.trim()}`
+      return `${prefix}${nameOf(left)} -> ${nameOf(right)}${written}${suffix}`
+    })
+    .join("\n")
+  return { text, lines }
+}
+
+function isMermaidCore(core: string): boolean {
+  return core.includes("-->") || MERMAID_DECLARATION.test(core)
+}
+
+/** 行頭の変更の印と行末の色の目印を分ける（読み替えの対象は間の `core`）。 */
+function splitDecoration(written: string): {
+  readonly prefix: string
+  readonly core: string
+  readonly suffix: string
+} {
+  const toneMatch = TONE_SUFFIX.exec(written)
+  const body = toneMatch === null ? written : written.slice(0, toneMatch.index).trim()
+  const suffix = toneMatch === null ? "" : ` @${toneMatch[1] ?? ""}`
+  const mark = CHANGE_MARKS.find(([markPrefix]) => body.startsWith(markPrefix))
+  return mark === undefined
+    ? { prefix: "", core: body, suffix }
+    : { prefix: mark[0], core: body.slice(mark[0].length).trim(), suffix }
 }

@@ -103,6 +103,7 @@ const VIOLATION_THRESHOLDS = {
   "unlegended-svg-tone": 0,
   "unlegended-graph-tone": 0,
   "broken-graph": 0,
+  "mermaid-graph-notation": 0,
   "broken-timeline": 0,
   "code-mismatch": 0,
   "code-marks-range": 0,
