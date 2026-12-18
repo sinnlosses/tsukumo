@@ -30,6 +30,12 @@ block で入れた hook は、誤って拒む形が後から見つかる（`deny
 その時刻の委譲先の返却を `tw metrics` 等で引き、`VERIFIED` の行を待たずに返した件（検査を走らせず `tw pause` で返した・`long-handback` が立つ長い返却で結果が空など）が1件でもあれば拒否へ戻す
 （`LOG_ONLY_HOOKS` から外す）。全件が結果を読んで返していれば、判定ごと削除する別のタスクを立てる。
 
+## 規則のキー単位で log-only にする hook
+
+`deny-sed-in-place` は hook 全体ではなく、書き先を確定できない `*-unresolved` の規則と、コードの中身を読んで当てる `python-write`・`node-write` だけを log-only にしてある
+（`hook-mode.ts` の `LOG_ONLY_RULES`）。作業ツリーの中と確定した書き込みは拒み続ける。
+マージから14日後に `node scripts/hook/hook-denial-replay.ts --days 14` で、log-only の行のうち作業ツリーへの書き込みだった件が1件でもあれば、その規則だけ拒否へ戻す。
+
 ## ツールの結果を切る hook
 
 Bash の結果を数える log-only の hook は外した。

@@ -23,7 +23,7 @@ export function denyHookCall(
   call: { readonly fromSubagent: boolean },
   denial: { readonly hook: string; readonly rule: string; readonly refusal: string },
 ): void {
-  const mode = readHookMode(denial.hook)
+  const mode = readHookMode(denial.hook, process.env, denial.rule)
   recordHookDenial({
     hook: denial.hook,
     rule: denial.rule,

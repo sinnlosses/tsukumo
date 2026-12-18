@@ -80,6 +80,29 @@ describe("log-only の hook", () => {
     expect(result.exitCode).toBe(2)
   })
 
+  test.each([
+    ["書き先が変数のリダイレクト", 'echo x > "$OUT"', "redirect-write-unresolved"],
+    ["Python のコードでの書き込み", `python3 -c "open(path,'w')"`, "python-write"],
+  ])(
+    "deny-sed-in-place の %s は、拒まずに規則のキーを log-only で記録する",
+    async (_name, command, rule) => {
+      const result = await runBashHook({ command })
+      expect(result.exitCode).toBe(0)
+      expect(result.stderr).toBe("")
+      expect(JSON.parse(readDenialLines()[0] ?? "")).toMatchObject({
+        hook: "deny-sed-in-place",
+        rule,
+        mode: "log-only",
+      })
+    },
+  )
+
+  test("deny-sed-in-place でも、作業ツリーの中と確定した書き込みは拒む", async () => {
+    const result = await runBashHook({ command: "sed -i s/a/b/ notes.txt" })
+    expect(result.exitCode).toBe(2)
+    expect(JSON.parse(readDenialLines()[0] ?? "")).not.toHaveProperty("mode")
+  })
+
   test("再生で拒むはずだった形が一覧に出て、集計の拒否の回数には数えない", async () => {
     writeRegistration()
     const env = { TSUKUMO_HOOK_LOG_ONLY: "deny-broad-kill" }

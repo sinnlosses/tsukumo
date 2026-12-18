@@ -222,7 +222,7 @@ describe("ファイルを書き換えるコマンドを拒否する hook", () =>
   })
 
   test("作業ツリーの根は入力の cwd でも読む", async () => {
-    const command = "python3 -c \"open('/tmp/x', 'w').write('x')\""
+    const command = "sed -i s/a/b/ /tmp/x"
     const outside = await runRaw(
       JSON.stringify({ tool_name: "Bash", tool_input: { command }, cwd: WORK_ROOT }),
       NO_PROJECT_DIR,
@@ -230,7 +230,7 @@ describe("ファイルを書き換えるコマンドを拒否する hook", () =>
     const inside = await runRaw(
       JSON.stringify({
         tool_name: "Bash",
-        tool_input: { command: "python3 -c \"open('/tmp/x/y', 'w').write('x')\"" },
+        tool_input: { command: "sed -i s/a/b/ /tmp/x/y" },
         cwd: "/tmp/x",
       }),
       NO_PROJECT_DIR,
