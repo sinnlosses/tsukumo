@@ -4,6 +4,7 @@
 
 import { effectiveAccent } from "../../../../shared/character-pack/character.ts"
 import { useExternalSync } from "../../../hooks/use-external-sync.ts"
+import { setPanelBackdropImage } from "../../../stores/panel-backdrop-root.ts"
 import { useScreen } from "../../../stores/screen.tsx"
 import { useSession } from "../../../stores/session.ts"
 
@@ -37,6 +38,7 @@ function useAccent(): void {
 
 /**
  * どこにどう敷くかは CSS の `.layout-ground` が持ち、ここは素材の URL と覆いの濃さを渡すだけ。
+ * 素材の URL は、透ける面に敷く事前にぼかした絵を作る側（`setPanelBackdropImage`）にも同じ区間で渡す。
  * 素材の名前は `character.json` 由来の外部の値だが、`url()` を抜け出せない形であることは境界の `isBackgroundFileName` で見てある。
  */
 function useCharacterBackground(): void {
@@ -47,10 +49,12 @@ function useCharacterBackground(): void {
     if (backgroundImage === undefined || backgroundVeil === undefined) {
       style.removeProperty("--character-background-image")
       style.removeProperty("--character-background-veil")
+      setPanelBackdropImage()
       return
     }
     style.setProperty("--character-background-image", `url("${backgroundImage}")`)
     style.setProperty("--character-background-veil", String(backgroundVeil))
+    setPanelBackdropImage(backgroundImage)
   }, [backgroundImage, backgroundVeil])
 }
 

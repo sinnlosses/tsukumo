@@ -3605,6 +3605,13 @@ outputStyle: "default" })` で中立に戻す、という決定は正典に残�
   判断が増える。**真っ白と真っ黒の2点で最悪値を押さえれば、同じ保証が2回の計算で済む**
 - **画像を別の経路（POST）で受け取る**。7.1 と同じ理由（照合と上限をもう一組書くことになる）
 - **枚数の上限を 8 から増やす**。表情6 + ミニ立ち絵1 + 背景1 = 8 でちょうど収まるので要らない
+- **透ける面に敷く事前にぼかした絵をパックの素材に置く**（`character.json` にぼかした絵を足す）。
+  ぼかした絵は利用者の設定（パネルのぼかし 0〜24px）と窓の大きさで決まる描画の派生物で、パックが持つキャラクターの中身ではない。
+  パックに置くと設定の変化に追従できず、画面から差し替えた背景（`characterPack.setBackground`）とホームの既存のパックにも作る手が要り、
+  素材を配る許可の一覧（定義に載ったファイル名だけ）も広がる。絵はブラウザで作る（`background.md`「どう敷くか」）
+- **事前にぼかした絵を canvas の `filter`（`blur()`・`saturate()`）で作る**。WebKit の canvas の 2D の文脈は `filter` を持たず
+  （Playwright の WebKit で `'filter' in CanvasRenderingContext2D.prototype` が false、`blur(4px)` を当てて描いても縁がぼけなかった）、
+  tsukumo を開く WebKit のタブで絵が作れない。ぼかしと saturate(1.15) は JS の画素の計算で当てる（`blurAndSaturate`）
 
 ## requirements.md 冒頭（最終更新の行）
 

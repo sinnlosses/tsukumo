@@ -36,6 +36,7 @@ import {
 import { applyGearPreferences } from "./stores/gear-preference-root.ts"
 import { currentGearPreferences, holdGearPreferenceSeed } from "./stores/gear-preference-seed.ts"
 import { followOsMotionPreference } from "./stores/motion-preference-root.ts"
+import { followViewportForPanelBackdrop } from "./stores/panel-backdrop-root.ts"
 // ページ全体の下地（トークン・body・要素への規則）。
 import "./styles/theme.css"
 import "./styles/page-base.css"
@@ -54,6 +55,7 @@ const migration = planGearPreferenceMigration(seed.stored, readLegacyGearPrefere
 holdGearPreferenceSeed(seed)
 holdMigratingGearPreferences(migration.toSend)
 removeLegacyGearPreferences(migration.removeNow)
+followViewportForPanelBackdrop()
 applyGearPreferences(currentGearPreferences())
 followOsMotionPreference(() => currentGearPreferences().motionPreference)
 

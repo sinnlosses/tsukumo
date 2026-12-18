@@ -32,6 +32,11 @@
     width: 20rem;
     box-shadow: var(--shadow-overlay);
   }
+  /* 開いたサイドバーはメインビューの中身の上に重なるので、事前にぼかした絵を敷かず、裏をぼかして描く。 */
+  :global(:root[data-panel-backdrop]) .layout-region.layout-sidebar {
+    background: var(--panel-tint);
+    backdrop-filter: var(--panel-filter);
+  }
   .layout-rail {
     border: 1px solid var(--rule-quiet);
     border-radius: var(--radius-lg);

@@ -99,19 +99,25 @@
     --_chat-composer-radius: 22px;
     container: composer / inline-size;
   }
-  /* 本体は打つ字の読みやすさを優先して、パネルより濃い透ける面にする。 */
+  /* 本体は打つ字の読みやすさを優先して、パネルより濃い透ける面にする。
+     本体の裏は器の背景だけ（メインビューは中央の列の1行目で中身を切る）なので、`data-panel-backdrop` が立つあいだは下地を敷いて `backdrop-filter` を外す。 */
   .dispatch-form .dispatch-shell > * {
+    --panel-tint: var(--panel-glass-dense);
     border: 1px solid var(--panel-edge);
-    background-color: var(--panel-glass-dense);
+    background-color: var(--panel-tint);
     box-shadow: var(--panel-lift);
     backdrop-filter: var(--panel-filter);
     --ink-quiet: var(--ink-soft);
   }
+  :global(:root[data-panel-backdrop]) .dispatch-form .dispatch-shell > * {
+    background: linear-gradient(var(--panel-tint), var(--panel-tint)), var(--panel-underlay);
+    backdrop-filter: none;
+  }
   /* ファイルを掴んだまま枠の上にあるあいだは、枠の色と地で落とせることを示す。
      フォーカスの輪も accent なので、枠の色だけではフォーカス中に見分けられない。 */
   .dispatch-form.is-files-over .dispatch-shell > * {
+    --panel-tint: color-mix(in srgb, var(--accent) 12%, var(--panel-glass-dense));
     border-color: var(--accent);
-    background-color: color-mix(in srgb, var(--accent) 12%, var(--panel-glass-dense));
   }
   /* 書く道具（この依頼に効く）と設定の札（この会話に効く）の境目の縦線。 */
   .dispatch-tool-divider {

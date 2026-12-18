@@ -122,6 +122,7 @@ export async function scanReadability(page: Page): Promise<ReadabilityReport> {
 
     // 透ける面（backdrop-filter を持つ祖先）の字は、器の背景（覆いの下の絵）の上に乗る。
     // 絵を1画素も読まず、覆いの下に真っ白と真っ黒を敷いた2通りで測り、悪いほうを採る。
+    // `data-panel-backdrop` が立つあいだ、静止した背景の上の面は backdrop-filter の代わりに覆いと絵の下地を敷き、面の色（`--panel-tint`）をその上に重ねる。
     const veil = parse(
       getComputedStyle(document.querySelector("[data-narrow-ground]") ?? document.body)
         .getPropertyValue("--character-veil")
@@ -129,6 +130,7 @@ export async function scanReadability(page: Page): Promise<ReadabilityReport> {
     )
     const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 1 }
     const BLACK: Rgba = { r: 0, g: 0, b: 0, a: 1 }
+    const underlaid = document.documentElement.hasAttribute("data-panel-backdrop")
     const backgroundsOf = (element: Element): readonly Rgba[] | undefined => {
       const chain: Element[] = []
       for (let node: Element | null = element; node !== null; node = node.parentElement) {
@@ -138,6 +140,12 @@ export async function scanReadability(page: Page): Promise<ReadabilityReport> {
       let seeded = false
       for (const node of chain.toReversed()) {
         const style = getComputedStyle(node)
+        const tint = parse(style.getPropertyValue("--panel-tint").trim() || "transparent")
+        if (!seeded && underlaid && style.backdropFilter === "none" && tint.a > 0) {
+          seeded = true
+          backgrounds = [over(veil, WHITE), over(veil, BLACK)].map((below) => over(tint, below))
+          continue
+        }
         if (!seeded && style.backdropFilter !== "none") {
           seeded = true
           backgrounds = [over(veil, WHITE), over(veil, BLACK)]

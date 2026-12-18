@@ -1,15 +1,21 @@
 /* やり取りの列。左の列の上に、集計期間の中のやり取りと見ているやり取りの見出しの一覧を置く。
    幅と高さの上限は配置先（`conversation-layout.module.css` の `.layout-outline`）が決め、ここは入れ物の高さに収まるよう、頭を残して一覧だけを転がす。 */
 
-/* 面は広い画面でだけ出る透ける面（値は `conversation-layout/panel/panel.css`）。 */
+/* 面は広い画面でだけ出る透ける面（値は `conversation-layout/panel/panel.css`）。
+   面の裏は器の背景だけ（配置先の高さの上限が立ち絵と頭上の席の上で止める）なので、`data-panel-backdrop` が立つあいだは下地を敷いて `backdrop-filter` を外す。 */
 @media (min-width: 761px) {
   .outline-nav {
+    --panel-tint: var(--panel-glass);
     border: 1px solid var(--panel-edge);
     border-radius: var(--radius-xl);
-    background-color: var(--panel-glass);
+    background-color: var(--panel-tint);
     box-shadow: var(--panel-lift);
     backdrop-filter: var(--panel-filter);
     --ink-quiet: var(--ink-soft);
+  }
+  :global(:root[data-panel-backdrop]) .outline-nav {
+    background: linear-gradient(var(--panel-tint), var(--panel-tint)), var(--panel-underlay);
+    backdrop-filter: none;
   }
 }
 .outline-nav {

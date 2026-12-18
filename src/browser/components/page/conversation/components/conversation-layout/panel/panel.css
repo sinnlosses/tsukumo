@@ -1,9 +1,32 @@
-/* 背景の透ける面（上部の帯・やり取りの列・サイドバー・進行の帯・フェーズの札・入力欄・入力欄の上の引き出し）の値と、器の側の面の規則。
+/* 背景の透ける面（上部の帯・やり取りの列・サイドバー・進行の帯・段の札・入力欄の本体）の値と、器の側の面の規則。
    値は Astryx のテーマにも `theme.css` にも足さない。帯は grid の外にあるので、定義は帯と grid の共通の祖先（body）に置く。
    濃さ・ぼかしは、使う人が歯車で動かした値（`--panel-fill-user`・`--panel-blur-user`。`:root` に差さる）があればそれ、無ければここの既定。
    body の `--panel-fill`・`--panel-blur` を直接書き換えない（`:root` の値は body の宣言に負けるので、利用者の値の入口は別名にしてある）。
-   760px 以下は頭の帯（`--panel-glass-strip`）だけ透ける面を使うので、それ以外の面の規則は `@media (min-width: 761px)` の中だけに書く。 */
+   760px 以下は頭の帯（`--panel-glass-strip`）だけ透ける面を使うので、それ以外の面の規則は `@media (min-width: 761px)` の中だけに書く。
+   裏が器の背景だけの面（広い画面の帯・やり取りの列・入力欄の本体と、1101px 以上のサイドバー）は、`:root` に `data-panel-backdrop` が立つあいだ `backdrop-filter` を外し、
+   面の色（`--panel-tint`）の下に `--panel-underlay` を敷く。印と絵を書くのは `panel-backdrop-root`。 */
 :global(body:has([data-screen="conversation"])) {
+  /* 器の背景の覆い。`ground` 一色を `--character-background-veil` の不透明度にしたもので、画像が見えるのは最大でも 30%。
+     濃さは、使う人が歯車で動かした値（`--character-background-veil-user`）があればそれ、無ければパックの値（`--character-background-veil`）。
+     下限は `MIN_BACKGROUND_VEIL` が定義の側で保証し、いまの地と字の色で足りないぶんは `--character-background-veil-floor` が押し上げる（両方の大きいほうを採る）。
+     背景が無いときは変数が差さっていないので、覆いは不透明な `ground` に落ちる。
+     器の背景（`.layout-ground::before`）・面の下地・メインビューのカードの頭（`turn-card-head.css`）が同じ覆いを描くので、帯と器の共通の祖先に置く。 */
+  --character-veil: color-mix(
+    in srgb,
+    var(--ground)
+      calc(
+        max(
+            var(--character-background-veil-user, var(--character-background-veil, 1)),
+            var(--character-background-veil-floor, 0.7)
+          ) *
+          100%
+      ),
+    transparent
+  );
+  /* 器の背景を面の裏に描き直す下地。事前にぼかした絵は窓と同じ範囲に焼いてあるので、窓に固定して窓いっぱいに敷く。 */
+  --panel-underlay:
+    linear-gradient(var(--character-veil), var(--character-veil)),
+    var(--panel-backdrop-image, none) 0 0 / 100% 100% no-repeat fixed, var(--ground);
   --panel-fill: var(--panel-fill-user, 45%);
   --panel-blur: var(--panel-blur-user, 12px);
   --panel-edge: color-mix(in srgb, var(--ink) 10%, transparent);
@@ -26,6 +49,13 @@
     0 14px 32px color-mix(in srgb, black 38%, transparent);
 }
 
+/* 面の色。下地を敷く面は色を一番上の層の単色の gradient で描く（`background-color` は絵の下に塗られる）。 */
+@property --panel-tint {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
 /* ぼかしの値が 0 のときは `backdrop-filter` ごと外す（0px のぼかしでも面ごと合成層になって描画の負荷が掛かるため）。 */
 @container style(--panel-blur: 0px) {
   :global(body:has([data-screen="conversation"]) *) {
@@ -46,14 +76,20 @@
     background-color: transparent;
   }
   .layout-region.layout-sidebar {
+    --panel-tint: var(--panel-glass);
     border-color: var(--panel-edge);
     border-radius: var(--radius-xl);
-    background-color: var(--panel-glass);
+    background-color: var(--panel-tint);
     box-shadow: var(--panel-lift);
     backdrop-filter: var(--panel-filter);
     /* 透ける面の上では弱い字を一段明るくして 4.5:1 を保つ。 */
     --ink-quiet: var(--ink-soft);
     /* ぼかしの面の中で無限に回す動きは段を刻む。 */
     --spinner-animation: spinner-turn 1s steps(8) infinite;
+  }
+  /* 761〜1100px の柱から開いたサイドバーは `pillar.css` が `backdrop-filter` へ戻す。 */
+  :global(:root[data-panel-backdrop]) .layout-region.layout-sidebar {
+    background: linear-gradient(var(--panel-tint), var(--panel-tint)), var(--panel-underlay);
+    backdrop-filter: none;
   }
 }

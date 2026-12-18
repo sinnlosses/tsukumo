@@ -27,14 +27,20 @@
   position: sticky;
   top: 0;
 }
-/* 会話の画面の広い幅では、帯は背景の透ける面。背景は帯の裏まで広がるので、grid より前に出す。値は `conversation-layout/panel/panel.css`。 */
+/* 会話の画面の広い幅では、帯は背景の透ける面。背景は帯の裏まで広がるので、grid より前に出す。値は `conversation-layout/panel/panel.css`。
+   帯の裏は器の背景だけなので、`data-panel-backdrop` が立つあいだは下地を敷いて `backdrop-filter` を外す。 */
 @media (min-width: 761px) {
   .screen-nav[data-screen="conversation"] {
+    --panel-tint: var(--panel-glass-strip);
     z-index: 1;
     border-bottom-color: var(--panel-edge-quiet);
-    background: var(--panel-glass-strip);
+    background: var(--panel-tint);
     backdrop-filter: var(--panel-filter);
     --ink-quiet: var(--ink-soft);
+  }
+  :global(:root[data-panel-backdrop]) .screen-nav[data-screen="conversation"] {
+    background: linear-gradient(var(--panel-tint), var(--panel-tint)), var(--panel-underlay);
+    backdrop-filter: none;
   }
 }
 /* 名乗り（顔と部屋の名前）。帯の要素どうしの間（20px）より詰めて1つの塊に見せる。 */

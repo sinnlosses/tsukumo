@@ -32,7 +32,7 @@ export const APPEARANCE_COLOR_KEYS = [
 ] as const satisfies readonly AppearanceColorKey[]
 /**
  * 背景の覆いの不透明度の下限を渡す先。
- * 読むのは `conversation-layout.module.css` の `.layout-ground` 1箇所で、パックが書いた `veil` とこの下限の大きいほうが効く。
+ * 読むのは `panel.css` の `--character-veil` の式1箇所で、パックが書いた `veil` とこの下限の大きいほうが効く。
  */
 const BACKGROUND_VEIL_FLOOR_TOKEN_NAME = "--character-background-veil-floor"
 
