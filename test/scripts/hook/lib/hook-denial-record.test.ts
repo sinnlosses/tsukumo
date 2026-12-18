@@ -23,11 +23,6 @@ describe("拒否の記録", () => {
   test.each([
     ["deny-broad-kill", "pkill-killall", { command: "pkill -f vitest" }],
     ["deny-sed-in-place", "sed-in-place", { command: "sed -i s/a/b/ notes.txt" }],
-    [
-      "deny-background-verify",
-      "background-verify",
-      { command: "tw verify", agent: true, background: true },
-    ],
   ])("%s が拒むと、時刻・hook・規則のキー・actor だけの1行が増える", async (hook, rule, call) => {
     const result = await runBashHook(call)
     expect(result.exitCode).toBe(2)

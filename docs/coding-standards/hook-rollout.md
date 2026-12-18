@@ -23,6 +23,13 @@ block で入れた hook は、誤って拒む形が後から見つかる（`deny
 
 `hook-denial-tally.ts` の拒否の回数には log-only の行を数えない（拒んでいないため）。
 
+## 背景の `tw verify` の記録の読み方
+
+`deny-background-verify`（規則のキー `background-verify`）は log-only に下げてある。マージから7日後に
+`node scripts/hook/hook-denial-replay.ts --days 7` で、`background-verify` の行（呼び手 `subagent`）の件数と最初・最後の時刻を出す。
+その時刻の委譲先の返却を `tw metrics` 等で引き、`VERIFIED` の行を待たずに返した件（検査を走らせず `tw pause` で返した・`long-handback` が立つ長い返却で結果が空など）が1件でもあれば拒否へ戻す
+（`LOG_ONLY_HOOKS` から外す）。全件が結果を読んで返していれば、判定ごと削除する別のタスクを立てる。
+
 ## ツールの結果を切る hook
 
 Bash の結果を数える log-only の hook は外した。

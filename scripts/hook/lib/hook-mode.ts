@@ -6,6 +6,7 @@ const LOG_ONLY_HOOKS: readonly string[] = [
   "deny-foreign-restore",
   "deny-external-send",
   "deny-web-fetch-host",
+  "deny-background-verify",
 ]
 
 /** `TSUKUMO_HOOK_LOG_ONLY` にカンマ区切りで hook の名前を渡すと、その hook も log-only になる。 */
