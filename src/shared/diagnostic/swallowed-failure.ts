@@ -27,6 +27,7 @@ const SWALLOWED_FAILURE_PLACES = {
     "lap-hook-timed-out",
     "lap-hook-not-started",
     "handback-head-mismatch",
+    "implementer-stop-unreported",
   ],
   "view-server": [
     "socket-message",

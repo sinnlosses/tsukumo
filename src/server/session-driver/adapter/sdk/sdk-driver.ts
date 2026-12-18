@@ -210,7 +210,9 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
                 diagnose,
               }),
               ...permissionDeniedHooks(denials.deny),
-              ...implementerStopHooks(callReview),
+              ...implementerStopHooks(callReview, () => {
+                failedWithoutError("implementer-stop-unreported")
+              }),
               ...handbackNoteHooks(
                 callReview,
                 () => {

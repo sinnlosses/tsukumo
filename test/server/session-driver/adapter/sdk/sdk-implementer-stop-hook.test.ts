@@ -16,24 +16,44 @@ const plan: LatestWorkPlan = {
   awaitingSummary: { kind: "none" },
 }
 
-async function run(phaseOf: (agentId: string) => string | undefined) {
-  const hook = implementerStopHooks({ latestPlan: () => plan, workflowAgentPhase: phaseOf })
-    .SubagentStop?.[0]?.hooks[0]
-  const input: HookInput = {
+function stopInput(agentId: string): HookInput {
+  return {
     hook_event_name: "SubagentStop",
     session_id: "s1",
     transcript_path: "/t.jsonl",
     cwd: "/repo",
-    agent_id: "a1",
+    agent_id: agentId,
     agent_transcript_path: "/a.jsonl",
     agent_type: "general-purpose",
     stop_hook_active: false,
   }
-  return hook?.(input, undefined, { signal: new AbortController().signal })
 }
 
-describe("implementerStopHooks（レーン）", () => {
-  it("レーンの実装役は、レーンのワークプランの範囲の最後まで申告せずに終わろうとすると止められる", async () => {
+async function run(
+  phaseOf: (agentId: string) => string | undefined,
+  latestPlan: (agentId?: string) => LatestWorkPlan = () => plan,
+  agentId = "a1",
+) {
+  let recorded = 0
+  const hook = implementerStopHooks({ latestPlan, workflowAgentPhase: phaseOf }, () => {
+    recorded += 1
+  }).SubagentStop?.[0]?.hooks[0]
+  const result = await hook?.(stopInput(agentId), undefined, {
+    signal: new AbortController().signal,
+  })
+  return { result, recorded }
+}
+
+describe("implementerStopHooks", () => {
+  it("写しに無い agent は記録しない", async () => {
+    expect(await run(() => undefined)).toEqual({ result: {}, recorded: 0 })
+  })
+
+  it("写しにあり、実装の範囲の最後のフェーズまで申告していない agent は、止めずに1件記録する", async () => {
+    expect(await run(() => "impl-1")).toEqual({ result: {}, recorded: 1 })
+  })
+
+  it("レーンの実装役は、そのレーンのワークプランで判定して記録する", async () => {
     const lanePlan: LatestWorkPlan = {
       ...plan,
       phases: ["架空の実装1", "架空の実装2", "架空の受け入れ"],
@@ -41,34 +61,17 @@ describe("implementerStopHooks（レーン）", () => {
       current: 0,
       delegatedRange: { kind: "range", first: 0, count: 2 },
     }
-    const hook = implementerStopHooks({
-      latestPlan: (agentId) => (agentId === "lane-agent" ? lanePlan : plan),
-      workflowAgentPhase: () => "impl-1",
-    }).SubagentStop?.[0]?.hooks[0]
-    const input: HookInput = {
-      hook_event_name: "SubagentStop",
-      session_id: "s1",
-      transcript_path: "/t.jsonl",
-      cwd: "/repo",
-      agent_id: "lane-agent",
-      agent_transcript_path: "/a.jsonl",
-      agent_type: "general-purpose",
-      stop_hook_active: false,
-    }
+    const done = await run(
+      () => "impl-1",
+      (agentId) => (agentId === "lane-agent" ? lanePlan : { ...plan, current: 3 }),
+      "other-agent",
+    )
+    const lane = await run(
+      () => "impl-1",
+      (agentId) => (agentId === "lane-agent" ? lanePlan : { ...plan, current: 3 }),
+      "lane-agent",
+    )
 
-    expect(await hook?.(input, undefined, { signal: new AbortController().signal })).toMatchObject({
-      decision: "block",
-      reason: expect.stringContaining('["impl-1","impl-2"]'),
-    })
-  })
-})
-
-describe("implementerStopHooks", () => {
-  it("写しに無い agent は止めない", async () => {
-    expect(await run(() => undefined)).toEqual({})
-  })
-
-  it("写しにあり、実装の範囲の最後のフェーズまで申告していない agent は止める", async () => {
-    expect(await run(() => "impl-1")).toMatchObject({ decision: "block" })
+    expect([done.recorded, lane.recorded]).toEqual([0, 1])
   })
 })

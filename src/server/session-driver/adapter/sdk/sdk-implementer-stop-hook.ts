@@ -1,4 +1,4 @@
-// ワークフロースクリプトの実装役の agent が、実装の範囲の最後のフェーズまで申告せずに終わろうとするのを止める `SubagentStop` フックの登録。
+// ワークフロースクリプトの実装役の agent が、実装の範囲の最後のフェーズまで申告せずに終わったことを記録する `SubagentStop` フックの登録。
 
 import type { HookCallbackMatcher, HookEvent } from "@anthropic-ai/claude-agent-sdk"
 
@@ -7,10 +7,11 @@ import type { CallReview } from "../../core/call-review.ts"
 
 /**
  * `SubagentStop` フックを1つ登録する。
- * ワークフロースクリプトの写しで見えた agent（`agent_id` が写しにある）だけを {@link judgeImplementerStop} にかけ、止めるときは `decision: "block"` で理由を返す。
+ * ワークフロースクリプトの写しで見えた agent（`agent_id` が写しにある）だけを {@link judgeImplementerStop} にかけ、止める判定のときは `reportUnreported` を呼ぶだけで、終了は止めない（block は効かない）。
  */
 export function implementerStopHooks(
   review: Pick<CallReview, "latestPlan" | "workflowAgentPhase">,
+  reportUnreported: () => void,
 ): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
   return {
     SubagentStop: [
@@ -29,7 +30,10 @@ export function implementerStopHooks(
               review.latestPlan(input.agent_id),
               input.stop_hook_active,
             )
-            return verdict.kind === "block" ? { decision: "block", reason: verdict.reason } : {}
+            if (verdict.kind === "block") {
+              reportUnreported()
+            }
+            return {}
           },
         ],
       },
