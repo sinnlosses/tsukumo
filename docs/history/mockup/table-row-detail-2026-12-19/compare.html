@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>表の行の詳しい中身の開け閉め — 案の見比べ</title>
+<!-- 画は scene.html を capture-view.ts で 760px 幅に撮ったもの。表の中身は架空。 -->
+<style>
+  :root { color-scheme: dark; --ground: #191720; --ink: #e8e3ea; --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent); --rule: #3c3946; }
+  body { margin: 0; padding: 32px; background: var(--ground); color: var(--ink); font: 14px/1.7 Figtree, -apple-system, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  .lead { color: var(--ink-soft); margin: 0 0 28px; }
+  section { margin-bottom: 40px; padding-bottom: 32px; border-bottom: 1px solid var(--rule); }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  p { margin: 0 0 14px; color: var(--ink-soft); max-width: 1100px; }
+  .pair { display: flex; gap: 16px; flex-wrap: wrap; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
+  img { display: block; width: 560px; border: 1px solid var(--rule); border-radius: 8px; }
+</style>
+</head>
+<body>
+<h1>表の行の詳しい中身（detail）の開け閉め</h1>
+<p class="lead">どの案も、開いた中身が表の幅を押し広げて列が横にずれる今の不具合を同時に直す前提（中身は表の幅の中で折り返す）。閉じた形の表の高さは 4 行・詳細 3 件の表で測った値。</p>
+
+<section>
+  <h2>今の形</h2>
+  <p>1列目の先頭に字形の「▸」（約 10px）。箇条書きの点と区別しにくく、押すと何が出るかも分からない。閉じた表の高さ 190px。</p>
+  <div class="pair">
+    <figure><figcaption>閉じた形</figcaption><img src="now.png" alt="今の形の閉じた表" /></figure>
+    <figure><figcaption>1行目を開いた形</figcaption><img src="now-open.png" alt="今の形の開いた表" /></figure>
+  </div>
+</section>
+
+<section>
+  <h2>案A　行ごと押せる行にする</h2>
+  <p>印をほかの開閉と同じ山形のアイコンにし、行のどこを押しても開く。触れると行の地が上がる（左の画は2行目に触れた形）。開いた中身は行と同じ地の中に、左の線つきで出す。押せることは伝わるが、何が出るかは開くまで分からない。閉じた表の高さ 190px。</p>
+  <div class="pair">
+    <figure><figcaption>閉じた形（2行目に触れている）</figcaption><img src="a.png" alt="案A の閉じた表" /></figure>
+    <figure><figcaption>1行目を開いた形</figcaption><img src="a-open.png" alt="案A の開いた表" /></figure>
+  </div>
+</section>
+
+<section>
+  <h2>案B　中身の書き出しを1行見せる</h2>
+  <p>行の下に中身の書き出しを1行（小さく薄い字）で常に出し、収まらない行だけ末尾に「続き」を出す。収まる行（3行目）は全文が出て押す所が無い。何が入っているかが閉じたまま分かる。閉じた表の高さ 260px（+70px）。</p>
+  <div class="pair">
+    <figure><figcaption>閉じた形</figcaption><img src="b.png" alt="案B の閉じた表" /></figure>
+    <figure><figcaption>1行目の「続き」を押した形</figcaption><img src="b-open.png" alt="案B の開いた表" /></figure>
+  </div>
+</section>
+
+<section>
+  <h2>案C　末尾に「詳細」の列を足す</h2>
+  <p>見出し「詳細」の列に、枠のある「開く」のボタンを置く。押せることと、開くと詳細が出ることが語で分かる。列が1つ増え、表の横幅が約 50px 広がる。閉じた表の高さ 190px。</p>
+  <div class="pair">
+    <figure><figcaption>閉じた形</figcaption><img src="c.png" alt="案C の閉じた表" /></figure>
+    <figure><figcaption>1行目を開いた形</figcaption><img src="c-open.png" alt="案C の開いた表" /></figure>
+  </div>
+</section>
+
+<section>
+  <h2>案D　畳まずに常に出す</h2>
+  <p>開け閉めをやめ、中身を行の下に常に全文で出す。押す操作が無くなり、読み落としも無くなる。行の多い表では縦に長くなる。閉じた表の高さ 298px（+108px）。</p>
+  <div class="pair">
+    <figure><figcaption>常に出した形</figcaption><img src="d.png" alt="案D の表" /></figure>
+  </div>
+</section>
+</body>
+</html>

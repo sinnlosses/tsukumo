@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>表の行の詳しい中身の開け閉め — 見本の場面</title>
+<!--
+  場面の切り替え: ?form=now|a|b|c|d（今の形と案）・&open=1（1行目を開いた形）
+  表の中身は架空。色と字の段は src/browser/styles/theme.css の値を写した。
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #191720;
+    --surface: #221f2b;
+    --ink: #e8e3ea;
+    --accent: #f2b0a0;
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+    --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+    --rule-control: color-mix(in srgb, var(--surface), var(--ink) 44%);
+    --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 6%);
+    --rule-soft: color-mix(in srgb, var(--surface), var(--ink) 12%);
+    --raised: color-mix(in srgb, var(--ink) 6%, transparent);
+    --font-secondary: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--ground); color: var(--ink); font: 14px/1.43 Figtree, -apple-system, "Hiragino Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+  svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 120ms; }
+
+  .paper { width: 760px; padding: 28px 36px 32px; background: var(--surface); }
+  h3 { margin: 0 0 22px; font-size: 15px; font-weight: 700; }
+  .caption { text-align: center; color: var(--ink-quiet); font-size: 13px; margin-bottom: 10px; }
+  .wrap { display: flex; justify-content: center; }
+  table { border-collapse: collapse; }
+  th { color: var(--ink-quiet); font-weight: 500; font-size: 13px; text-align: left; padding: 6px 14px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--rule-quiet); white-space: nowrap; vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 0; }
+  th:last-child, td:last-child { padding-right: 0; }
+  tr.sub td { border-bottom-color: transparent; }
+  /* 開いた詳しい中身は表の幅を押し広げない（全案に共通の直し） */
+  .detail-text { width: 0; min-width: 100%; white-space: normal; }
+
+  /* 今の形 */
+  .now-toggle { display: inline-block; width: 20px; color: var(--ink-soft); font-size: 10px; }
+  .now-spacer { display: inline-block; width: 24px; }
+  .now-detail td { padding: 4px 0 12px 24px; color: var(--ink-soft); font-size: var(--font-secondary); line-height: 1.7; }
+
+  /* 案A 行ごと押せる */
+  .a-row { cursor: pointer; }
+  .a-row:hover td, .a-row.hover td, .a-row.open td { background: var(--raised); }
+  .a-row td:first-child { padding-left: 6px; }
+  .a-chev { display: inline-flex; vertical-align: -2px; margin-right: 8px; color: var(--ink-soft); }
+  .a-row.open .a-chev svg { transform: rotate(90deg); }
+  .a-spacer { display: inline-block; width: 22px; }
+  tr.a-detail td { padding: 0 0 12px 6px; background: var(--raised); }
+  .a-panel { margin-left: 22px; padding: 8px 12px; border-left: 2px solid var(--rule-control); color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+
+  /* 案B 書き出しを見せる */
+  tr.b-main td { border-bottom: 0; padding-bottom: 2px; }
+  tr.b-sub td { padding: 0 0 10px; }
+  .b-line { display: flex; align-items: baseline; gap: 8px; color: var(--ink-quiet); font-size: var(--font-secondary); line-height: 1.7; }
+  .b-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-line.open { align-items: flex-end; }
+  .b-line.open .b-text { white-space: normal; color: var(--ink-soft); }
+  .b-more { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; height: 20px; border: 0; border-radius: 6px; background: var(--raised); color: var(--ink-soft); font: 500 12px/1 inherit; font-family: inherit; cursor: pointer; }
+  .b-more svg { width: 12px; height: 12px; transform: rotate(90deg); }
+  .b-line.open .b-more svg { transform: rotate(-90deg); }
+
+  /* 案C 末尾の詳細の列 */
+  .c-btn { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 10px; border: 1px solid var(--rule-control); border-radius: 7px; background: none; color: var(--ink-soft); font: 500 12px/1 inherit; font-family: inherit; cursor: pointer; }
+  .c-btn svg { width: 12px; height: 12px; transform: rotate(90deg); }
+  .c-btn.open { background: var(--raised); color: var(--ink); }
+  .c-btn.open svg { transform: rotate(-90deg); }
+  td.c-cell { padding-top: 5px; padding-bottom: 5px; vertical-align: middle; }
+  .c-none { color: var(--ink-quiet); }
+  tr.c-detail td { padding: 2px 0 12px; color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+
+  /* 案D 常に出す */
+  tr.d-main td { border-bottom: 0; padding-bottom: 1px; }
+  tr.d-sub td { padding: 0 0 10px; color: var(--ink-quiet); font-size: var(--font-secondary); line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="paper">
+  <h3>架空の依頼の項目を 3 件に分けた</h3>
+  <div class="caption">表1　架空の項目と登録したタスクの対応。どれも架空の値</div>
+  <div class="wrap"><table id="t"></table></div>
+</div>
+<script>
+  const params = new URLSearchParams(location.search)
+  const form = params.get("form") ?? "now"
+  const openFirst = params.get("open") === "1"
+  const hoverSecond = params.get("hover") === "1"
+  const head = ["項目", "タスク ID", "作業先", "依存"]
+  const rows = [
+    { cells: ["架空の設定の読み込みを1か所にまとめる", "T-101", "架空の本体", "なし"],
+      detail: "読み込みの関数を共通のモジュールへ移し、古い呼び出しを置き換える。説明の文書に残っていた古い一文も、事実に合わせて書き直す。" },
+    { cells: ["架空の画面の撮影の道具を追加する", "T-102", "架空の道具", "T-101"],
+      detail: "撮影・操作・エラーの検出までを1つのスクリプトにまとめ、終了コードの取り決めも決める。乱択の探索は範囲外。" },
+    { cells: ["架空の取り込みの版を更新する", "T-103", "架空の本体", "T-102"],
+      detail: "更新した版を別の場所から実行して確かめる。" },
+    { cells: ["架空の追加の検査", "未登録（範囲外）", "なし", "なし"] },
+  ]
+  const chev = '<svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+  const n = head.length
+  let html = ""
+  const th = (cols) => "<tr>" + cols.map((c) => `<th>${esc(c)}</th>`).join("") + "</tr>"
+  const tds = (cells, first = "") => cells.map((c, i) => `<td>${i === 0 ? first : ""}${esc(c)}</td>`).join("")
+
+  if (form === "now") {
+    html += th(head)
+    rows.forEach((r, i) => {
+      const open = openFirst && i === 0
+      const mark = r.detail ? `<span class="now-toggle">${open ? "▾" : "▸"}</span>` : '<span class="now-spacer"></span>'
+      html += `<tr>${tds(r.cells, mark)}</tr>`
+      if (r.detail && open) html += `<tr class="now-detail sub"><td colspan="${n}"><div class="detail-text">${esc(r.detail)}</div></td></tr>`
+    })
+  }
+  if (form === "a") {
+    html += th(head)
+    rows.forEach((r, i) => {
+      const open = openFirst && i === 0
+      const hover = hoverSecond && i === 1
+      if (!r.detail) { html += `<tr>${tds(r.cells, '<span class="a-spacer"></span>')}</tr>`; return }
+      html += `<tr class="a-row${open ? " open" : ""}${hover ? " hover" : ""}" aria-expanded="${open}">${tds(r.cells, `<span class="a-chev">${chev}</span>`)}</tr>`
+      if (open) html += `<tr class="a-detail sub"><td colspan="${n}"><div class="detail-text"><div class="a-panel">${esc(r.detail)}</div></div></td></tr>`
+    })
+  }
+  if (form === "b") {
+    html += th(head)
+    rows.forEach((r, i) => {
+      const open = openFirst && i === 0
+      if (!r.detail) { html += `<tr>${tds(r.cells)}</tr>`; return }
+      const fits = r.detail.length <= 24
+      html += `<tr class="b-main">${tds(r.cells)}</tr>`
+      const more = fits ? "" : `<button class="b-more">${open ? "畳む" : "続き"}${chev}</button>`
+      html += `<tr class="b-sub sub"><td colspan="${n}"><div class="detail-text"><div class="b-line${open ? " open" : ""}"><span class="b-text">${esc(r.detail)}</span>${more}</div></div></td></tr>`
+    })
+  }
+  if (form === "c") {
+    html += th([...head, "詳細"])
+    rows.forEach((r, i) => {
+      const open = openFirst && i === 0
+      const btn = r.detail
+        ? `<button class="c-btn${open ? " open" : ""}">${open ? "閉じる" : "開く"}${chev}</button>`
+        : '<span class="c-none">—</span>'
+      html += `<tr>${tds(r.cells)}<td class="c-cell">${btn}</td></tr>`
+      if (r.detail && open) html += `<tr class="c-detail sub"><td colspan="${n + 1}"><div class="detail-text">${esc(r.detail)}</div></td></tr>`
+    })
+  }
+  if (form === "d") {
+    html += th(head)
+    rows.forEach((r) => {
+      if (!r.detail) { html += `<tr>${tds(r.cells)}</tr>`; return }
+      html += `<tr class="d-main">${tds(r.cells)}</tr>`
+      html += `<tr class="d-sub sub"><td colspan="${n}"><div class="detail-text">${esc(r.detail)}</div></td></tr>`
+    })
+  }
+  document.getElementById("t").innerHTML = html
+</script>
+</body>
+</html>
