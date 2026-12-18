@@ -4,7 +4,7 @@
 
 責務: 760px 以下のビューポートの入力欄と、そのすぐ上に出る答え待ちのカードの形・寸法・振る舞いを持つ。
 読む時: 狭い画面の答え待ちのカードか入力欄に触るとき。
-直す時: 狭い画面の答え待ちのカード・入力欄の形・寸法・振る舞いを変えたとき。縦1列の配置・板・引き出し・押せる大きさは `docs/architecture/screen-design/narrow-screen.md`。
+直す時: 狭い画面の答え待ちのカード・入力欄の形・寸法・振る舞いを変えたとき。縦1列の配置・板・押せる大きさは `docs/architecture/screen-design/narrow-screen.md`、引き出しは `docs/architecture/screen-design/narrow-screen-stage-drawer-and-keyboard.md`。
 
 ## 13. 画面のデザイン
 

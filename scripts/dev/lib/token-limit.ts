@@ -14,6 +14,7 @@ const EXEMPT_PATH_PATTERNS = [
   "docs/history/",
   "docs/research/",
   "docs/architecture/architecture-map.toml",
+  "docs/architecture/adr.md",
   "vendor/",
   "src/browser/components/ui/theme-root/built/",
 ] as const satisfies readonly string[]

@@ -117,7 +117,7 @@
 ## 小さな図の並びの部品
 
 - `ChartGrid`: 同じ物差しで測った図（`bar` か `line`）を 2〜6 個、目盛りを揃えて格子に並べる。図ごとの大小を形で比べるのが中身で、
-  `Row` に `chart` を並べると目盛りが揃わないため部品に上げた（梯子の 4。理由は `section-and-block.md` の `ChartGrid` の項）。
+  `Row` に `chart` を並べると目盛りが揃わないため部品に上げた（梯子の 4。理由は `chart-block.md` の `ChartGrid` の項）。
   `Section.children` に置け、`Report.figure` には置けない。見え方は疑似セッションの場面 `a2ui-chart-grid` で撮る
 
 ## 選択肢の比較・決定の一覧・確認済みの場面・計測値の分布・原因の連鎖・停止の状況・タスクの依存図の部品

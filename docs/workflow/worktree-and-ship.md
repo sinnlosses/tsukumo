@@ -115,7 +115,7 @@ Claude Code の hook は `tw finish` や `tw ship` が子プロセスで打つ `
 
 - 超えたファイルは、`pnpm run check` の `token-limit` の段が作業ツリー全体を測って見直しのドラフトに登録する
   （`docs/coding-standards/format-and-always-on-text.md`「上限を超えたとき」）。縮める手順（拡張子ごと）はドラフトの本文に載る
-- 検査から外すのは、ロックファイル・生成物・取り込んだ履歴・submodule・疑似セッションのシナリオ・バイナリ。
+- 検査から外すのは、ロックファイル・生成物・取り込んだ履歴・submodule・疑似セッションのシナリオ・バイナリ・ADR の索引（`pnpm run format` が書き直す表）。
   外すパターンは `scripts/dev/lib/token-limit.ts` の `EXEMPT_PATH_PATTERNS` 1 か所にある。
   分けられない生成物は、ここへ足すことを人に相談する
 - git が失敗して判定できないときは、コミットを巻き込まずに通す

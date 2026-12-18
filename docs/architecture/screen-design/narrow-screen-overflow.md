@@ -4,7 +4,7 @@
 
 責務: 760px 以下のビューポートで画面の門が1段目に収まらなくなったときの決め方を持つ。
 読む時: 画面（門）を足すとき。
-直す時: 頭の1段目の門の幅・数を変えたとき。縦1列の配置・板・引き出し・押せる大きさは `docs/architecture/screen-design/narrow-screen.md`。
+直す時: 頭の1段目の門の幅・数を変えたとき。縦1列の配置・板・押せる大きさは `docs/architecture/screen-design/narrow-screen.md`、引き出しは `docs/architecture/screen-design/narrow-screen-stage-drawer-and-keyboard.md`。
 
 ## 13. 画面のデザイン
 
