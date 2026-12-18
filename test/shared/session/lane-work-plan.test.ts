@@ -8,6 +8,8 @@ import {
   laneStatusOf,
   laneTrailOf,
   type LaneWorkPlan,
+  type LaneWorkPlans,
+  laneWorkPlanRecords,
   nextLaneWorkPlans,
   taskMergedIn,
 } from "../../../src/shared/session/lane-work-plan.ts"
@@ -15,17 +17,19 @@ import type { Lane } from "../../../src/shared/session/lane.ts"
 import { phaseDurationOf } from "../../../src/shared/session/phase-duration.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
+import type { SessionRecord } from "../../../src/shared/session/session-record.ts"
 import {
   INITIAL_SESSION_STATE,
   type SessionState,
 } from "../../../src/shared/session/session-state.ts"
-import { currentWorkPlan } from "../../../src/shared/session/work-plan-fold.ts"
+import { currentWorkPlan, workPlanOf } from "../../../src/shared/session/work-plan-fold.ts"
 import {
   type LatestWorkPlan,
   parseWorkPlan,
   plannedPhasesOf,
 } from "../../../src/shared/session/work-plan.ts"
 import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
+import { longSessionSteps, suffixesOf } from "../../fixture/long-session.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply, fakeTaskItem, knownTaskSummary } from "../../fixture/session-state.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
@@ -209,6 +213,61 @@ describe("決着していないレーンの持ち越し", () => {
       "T-a",
       "T-b",
     ])
+  })
+})
+
+describe("レーンのワークプラン（伸び・落ち・差し替わる記録）", () => {
+  const NO_LANES: LaneWorkPlans = { own: [], carried: [] }
+  const lanesFoldedFromStart = (records: readonly SessionRecord[]): LaneWorkPlans =>
+    records.reduce<LaneWorkPlans>((lanes, record) => {
+      switch (record.kind) {
+        case "request":
+          return NO_LANES
+        case "lanes-carried":
+          return { ...lanes, carried: record.lanes }
+        case "lane-work-plan": {
+          const next = { lane: record.lane, plan: workPlanOf(record) }
+          const sameTask = (entry: LaneWorkPlan) => entry.lane.taskId === record.lane.taskId
+          if (lanes.carried.some(sameTask)) {
+            return {
+              ...lanes,
+              carried: lanes.carried.map((entry) =>
+                sameTask(entry) ? { ...entry, ...next } : entry,
+              ),
+            }
+          }
+          return {
+            ...lanes,
+            own: lanes.own.some(sameTask)
+              ? lanes.own.map((entry) => (sameTask(entry) ? next : entry))
+              : [...lanes.own, next],
+          }
+        }
+        default:
+          return lanes
+      }
+    }, NO_LANES)
+
+  it("記録を1件ずつ畳むたびに、先頭の違う並びでも、レーンのワークプランは記録を先頭から畳んだものと等しい", () => {
+    for (const { after } of longSessionSteps()) {
+      for (const records of suffixesOf(after)) {
+        expect(currentLaneWorkPlans(records)).toEqual(lanesFoldedFromStart(records))
+      }
+    }
+  })
+
+  it("レーンの開始・返却・写しで登録する記録は、同じ中身の写しの並びから登録するものと等しい", () => {
+    for (const { before, event, at } of longSessionSteps()) {
+      if (
+        event.kind === "lane-started" ||
+        event.kind === "lane-returned" ||
+        event.kind === "workflow-progress"
+      ) {
+        expect(laneWorkPlanRecords(before, event, at)).toEqual(
+          laneWorkPlanRecords(structuredClone(before), event, at),
+        )
+      }
+    }
   })
 })
 

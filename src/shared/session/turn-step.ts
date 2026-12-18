@@ -5,6 +5,7 @@ import { isPlainObject } from "remeda"
 import type { ClippedText } from "../utils/clip-text.ts"
 import type { MeasuredTime } from "../utils/elapsed-time.ts"
 import { currentLaneWorkPlans, laneTrailOf, type LaneWorkPlan } from "./lane-work-plan.ts"
+import { rememberedFold } from "./remembered-fold.ts"
 import {
   type BackgroundEnd,
   type CarriedLane,
@@ -117,12 +118,7 @@ export function currentTurnSteps(
   }
 
   const steps: TurnStep[] = []
-  let trail = records
-    .slice(0, requestIndex + 1)
-    .reduce<WorkPlanTrail>(
-      (folded, record) => advanceWorkPlanTrail(folded, record),
-      EMPTY_WORK_PLAN_TRAIL,
-    )
+  let trail = foldTrail(records, requestIndex + 1)
   let plan: LatestWorkPlan = { kind: "none" }
   const turnRecords = records.slice(requestIndex + 1)
   for (const record of turnRecords) {
@@ -144,6 +140,8 @@ export function currentTurnSteps(
   }))
   return { kind: "turn", steps, plan, trail, lanes, carriedLanes }
 }
+
+const foldTrail = rememberedFold<WorkPlanTrail>(EMPTY_WORK_PLAN_TRAIL, advanceWorkPlanTrail)
 
 /** Bash の入力（外来の値）から、打ったコマンドの文字列を取り出す。読めなければ空文字。 */
 export function bashCommandOf(input: unknown): string {

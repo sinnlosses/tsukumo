@@ -6,6 +6,7 @@ import { isDeepEqual, omit } from "remeda"
 import { hasTaskStatus, type TaskSummaryResult } from "../repository/task-summary.ts"
 import type { TaskId } from "../session-driver/task-id.ts"
 import type { Lane, LaneStatus, LaneTaskId } from "./lane.ts"
+import { rememberedFold } from "./remembered-fold.ts"
 import type { SessionEvent } from "./session-event.ts"
 import { workPlanRecords } from "./session-record-edit.ts"
 import type { CarriedLane, SessionRecord } from "./session-record.ts"
@@ -193,23 +194,25 @@ export function laneWorkPlanRecords(
  * `lane-work-plan` の記録は、タスクが持ち越したレーンにあればその並びを、無ければ今の依頼のレーンの並びを、レーンごとの最新にする。
  */
 export function currentLaneWorkPlans(records: readonly SessionRecord[]): LaneWorkPlans {
-  return records.reduce<LaneWorkPlans>((lanes, record) => {
-    switch (record.kind) {
-      case "request":
-        return NO_LANE_WORK_PLANS
-      case "lanes-carried":
-        return { ...lanes, carried: record.lanes }
-      case "lane-work-plan": {
-        const next = { lane: record.lane, plan: workPlanOf(record) }
-        return lanes.carried.some((entry) => entry.lane.taskId === record.lane.taskId)
-          ? { ...lanes, carried: lanes.carried.map((entry) => replacedPlan(entry, next)) }
-          : { ...lanes, own: withLane(lanes.own, next) }
-      }
-      default:
-        return lanes
-    }
-  }, NO_LANE_WORK_PLANS)
+  return foldLaneWorkPlans(records)
 }
+
+const foldLaneWorkPlans = rememberedFold<LaneWorkPlans>(NO_LANE_WORK_PLANS, (lanes, record) => {
+  switch (record.kind) {
+    case "request":
+      return NO_LANE_WORK_PLANS
+    case "lanes-carried":
+      return { ...lanes, carried: record.lanes }
+    case "lane-work-plan": {
+      const next = { lane: record.lane, plan: workPlanOf(record) }
+      return lanes.carried.some((entry) => entry.lane.taskId === record.lane.taskId)
+        ? { ...lanes, carried: lanes.carried.map((entry) => replacedPlan(entry, next)) }
+        : { ...lanes, own: withLane(lanes.own, next) }
+    }
+    default:
+      return lanes
+  }
+})
 
 /**
  * レーン1本の所要を計る記録の並び。そのタスクの `lane-work-plan` の記録を `work-plan` の形に写して `advanceWorkPlanTrail` で畳む。

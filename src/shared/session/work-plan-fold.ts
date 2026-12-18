@@ -2,6 +2,7 @@
 
 import { isBlankText } from "../utils/blank-text.ts"
 import type { DelegateReturn } from "./delegate-return.ts"
+import { rememberedFold } from "./remembered-fold.ts"
 import type { SessionEvent } from "./session-event.ts"
 import type { SessionRecord } from "./session-record.ts"
 import {
@@ -48,14 +49,14 @@ export function nextWorkPlan(plan: LatestWorkPlan, event: WorkPlanEvent): Latest
 
 /** 記録の並びから畳んだ今のワークプラン。記録に残る `request` と `work-plan` を {@link nextWorkPlan} に通す。 */
 export function currentWorkPlan(records: readonly SessionRecord[]): LatestWorkPlan {
-  return records.reduce<LatestWorkPlan>(
-    (plan, record) =>
-      record.kind === "request" || record.kind === "work-plan" ? nextWorkPlan(plan, record) : plan,
-    NO_WORK_PLAN,
-  )
+  return foldWorkPlan(records)
 }
 
 const NO_WORK_PLAN = { kind: "none" } as const satisfies LatestWorkPlan
+
+const foldWorkPlan = rememberedFold<LatestWorkPlan>(NO_WORK_PLAN, (plan, record) =>
+  record.kind === "request" || record.kind === "work-plan" ? nextWorkPlan(plan, record) : plan,
+)
 
 /** `work-plan` のイベントか記録1件が運ぶワークプラン（ワークプランの欄だけを拾う）。 */
 export function workPlanOf(plan: WorkPlan): PlannedWorkPlan {

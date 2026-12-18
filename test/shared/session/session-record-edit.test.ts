@@ -4,7 +4,14 @@ import { mainViewTurns } from "../../../src/browser/domain/main-view/main-view.t
 import { mainViewEntries } from "../../../src/shared/session/main-view-entry.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
-import { MAX_SESSION_STATE_TURNS } from "../../../src/shared/session/session-record.ts"
+import { workPlanRecords } from "../../../src/shared/session/session-record-edit.ts"
+import {
+  MAX_SESSION_STATE_TURNS,
+  type SessionRecord,
+} from "../../../src/shared/session/session-record.ts"
+import { currentWorkPlan, nextWorkPlan } from "../../../src/shared/session/work-plan-fold.ts"
+import type { LatestWorkPlan } from "../../../src/shared/session/work-plan.ts"
+import { longSessionSteps, suffixesOf } from "../../fixture/long-session.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"
@@ -163,5 +170,38 @@ describe("applySessionEvent（変更のラベル）", () => {
     const reported = apply(REQUEST, reportEvent({ toolUseId: "toolu_other" }))
 
     expect(applySessionEvent(reported, COUNTED, 0)).toBe(reported)
+  })
+})
+
+describe("今のワークプラン（伸び・落ち・差し替わる記録）", () => {
+  const workPlanFoldedFromStart = (records: readonly SessionRecord[]): LatestWorkPlan =>
+    records.reduce<LatestWorkPlan>(
+      (plan, record) =>
+        record.kind === "request" || record.kind === "work-plan"
+          ? nextWorkPlan(plan, record)
+          : plan,
+      { kind: "none" },
+    )
+
+  it("記録を1件ずつ畳むたびに、先頭の違う並びでも、今のワークプランは記録を先頭から畳んだものと等しい", () => {
+    for (const { after } of longSessionSteps()) {
+      for (const records of suffixesOf(after)) {
+        expect(currentWorkPlan(records)).toEqual(workPlanFoldedFromStart(records))
+      }
+    }
+  })
+
+  it("委譲の返却・写し・report で登録するワークプランの記録は、同じ中身の写しの並びから登録するものと等しい", () => {
+    for (const { before, event, at } of longSessionSteps()) {
+      if (
+        event.kind === "delegate-returned" ||
+        event.kind === "report" ||
+        event.kind === "workflow-progress"
+      ) {
+        expect(workPlanRecords(before, event, at)).toEqual(
+          workPlanRecords(structuredClone(before), event, at),
+        )
+      }
+    }
   })
 })

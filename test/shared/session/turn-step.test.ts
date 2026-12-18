@@ -9,8 +9,13 @@ import {
   toolDuration,
   type TurnStep,
 } from "../../../src/shared/session/turn-step.ts"
-import { EMPTY_WORK_PLAN_TRAIL } from "../../../src/shared/session/work-plan-trail.ts"
+import {
+  advanceWorkPlanTrail,
+  EMPTY_WORK_PLAN_TRAIL,
+  type WorkPlanTrail,
+} from "../../../src/shared/session/work-plan-trail.ts"
 import { LANE_PLAN, laneOf } from "../../fixture/lane.ts"
+import { longSessionSteps, suffixesOf } from "../../fixture/long-session.ts"
 import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import {
@@ -408,5 +413,23 @@ describe("currentTurnSteps（レーン）", () => {
       ],
     ])
     expect(lanes.map((lane) => lane.trail.carried)).toEqual([[], []])
+  })
+})
+
+describe("currentTurnSteps（伸び・落ち・差し替わる記録）", () => {
+  it("記録を1件ずつ畳むたびに、先頭の違う並びでも、trail は全部の記録を先頭から畳んだものと等しい", () => {
+    for (const { after } of longSessionSteps()) {
+      for (const records of suffixesOf(after)) {
+        const list = currentTurnSteps(records, false)
+        if (list.kind === "turn") {
+          expect(list.trail).toEqual(
+            records.reduce<WorkPlanTrail>(
+              (trail, record) => advanceWorkPlanTrail(trail, record),
+              EMPTY_WORK_PLAN_TRAIL,
+            ),
+          )
+        }
+      }
+    }
   })
 })
