@@ -12,10 +12,13 @@ import {
 } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { compareSideSchema } from "../../../../shared/report/report-block-diagram.ts"
 import { aside, fold, inlineText } from "../../../../shared/report/report-block-field.ts"
+import { decisionsOfLegacyComponent } from "./legacy-decision.ts"
 
-/** 書き手が書いた部品1つを、旧い `BeforeAfter` を書き換えてから読む。読めれば1件、形に合わなければ0件。 */
+/** 書き手が書いた部品1つを、旧い `BeforeAfter` と旧い `Decisions` を書き換えてから読む。読めれば1件、形に合わなければ0件。 */
 export function readWrittenComponent(raw: unknown): readonly A2uiWrittenComponent[] {
-  const parsed = a2uiWrittenComponentSchema.safeParse(compareOfLegacyComponent(raw))
+  const parsed = a2uiWrittenComponentSchema.safeParse(
+    compareOfLegacyComponent(decisionsOfLegacyComponent(raw)),
+  )
   return parsed.success ? [parsed.data] : []
 }
 

@@ -19,7 +19,7 @@ export type A2uiReportInput = {
 }
 
 /**
- * 部品の一覧を組み直す。部品の形に合わない要素は落として数える。旧い `BeforeAfter` は `Compare` の前後に書き換えてから読む（{@link readWrittenComponent}）。
+ * 部品の一覧を組み直す。部品の形に合わない要素は落として数える。旧い `BeforeAfter` と旧い `Decisions` は書き換えてから読む（{@link readWrittenComponent}）。
  * 欄への写し方は {@link a2uiReportFields}。構造の規約に外れた一覧も落ちずに写す。根が無ければ欄の無い引数になる。
  */
 export function a2uiReportInput(components: readonly unknown[]): A2uiReportInput {

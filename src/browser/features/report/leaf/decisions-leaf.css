@@ -1,68 +1,87 @@
-/* 決定の一覧。器（decisions）が狭いと、行ごとに論点と決定者の印を 1 行目に並べ、決定・理由・不採用の案をその下に置く。
-   器が 560px 以上なら、一覧を 論点・本文・印 の 3 列にし、行と行の中身が subgrid で列を共有して論点の列の幅を全行で揃える。 */
+/* 決定の一覧。器（decisions）が 560px 以上なら 論点・採った案・理由と退けた案・決定 の4列の表にし、行は subgrid で列を共有する。
+   560px 未満なら列の見出しの行を目に見えなくし、項目ごとに 1行目に論点と印、2行目に採った案、続けて理由と退けた案を積む。
+   表の役は DOM に付けてあるので、ここで display を替えても支援技術からは4列の表のまま。 */
 /* 器の宣言は中身の幅を測らせないので、中央寄せの題の包みの中では幅を決めないと 0 に縮む。 */
 [data-report-region] .decisions {
   container: decisions / inline-size;
   inline-size: 100%;
 }
-[data-report-region] .decisions-list {
+[data-report-region] .decisions-table {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 0;
   row-gap: var(--stack-block);
-}
-[data-report-region] .decisions-row,
-[data-report-region] .decisions-content {
-  display: grid;
-  grid-column: 1 / -1;
 }
 [data-report-region] .decisions-row {
-  grid-template-columns: minmax(0, 1fr);
-  column-gap: 0;
+  display: grid;
+  grid-column: 1 / -1;
   row-gap: var(--stack-block);
+  align-items: start;
 }
 [data-report-region] .decisions-rule {
   grid-column: 1 / -1;
 }
-[data-report-region] .decisions-content {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "topic by"
-    "body body";
-  column-gap: var(--inline-control);
-  row-gap: var(--stack-tight);
-  align-items: start;
+[data-report-region] :is(.decisions-topic, .decisions-adopted) {
+  word-break: auto-phrase;
 }
-[data-report-region] .decisions-topic {
-  grid-area: topic;
-}
-[data-report-region] .decisions-body {
+[data-report-region] .decisions-reason {
   display: grid;
-  grid-area: body;
   row-gap: var(--stack-tight);
 }
-[data-report-region] .decisions-by {
-  grid-area: by;
-  justify-self: end;
+[data-report-region] .decisions-mark {
+  font-family: var(--font-mono);
 }
 [data-report-region] .decisions-rejected {
   display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+[data-report-region] .decisions-rejected-marked {
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--inline-control);
-  align-items: baseline;
 }
-@container decisions (min-width: 560px) {
-  [data-report-region] .decisions-list {
-    grid-template-columns: fit-content(10em) minmax(0, 1fr) auto;
+[data-report-region] .decisions-rejected-marked > li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+@container decisions (width < 560px) {
+  [data-report-region] .decisions-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-report-region] .decisions-head {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* 印は DOM では最後のセル。dense で論点の行の空いた右へ上げ、罫のある項目でも空の行を作らない。 */
+  [data-report-region] .decisions-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-auto-flow: row dense;
+    column-gap: var(--inline-control);
+  }
+  [data-report-region] .decisions-topic {
+    grid-column: 1;
+  }
+  [data-report-region] :is(.decisions-adopted, .decisions-reason) {
+    grid-column: 1 / -1;
+  }
+  [data-report-region] .decisions-by {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+@container decisions (width >= 560px) {
+  /* 論点と採った案の上限に % を混ぜ、両方が長い過去の記録でも 560px で理由の列を残す。 */
+  [data-report-region] .decisions-table {
+    grid-template-columns:
+      fit-content(min(12em, 25%)) fit-content(min(16em, 30%)) minmax(0, 1fr)
+      auto;
     column-gap: var(--inline-group);
   }
   [data-report-region] .decisions-row {
     grid-template-columns: subgrid;
-    column-gap: var(--inline-group);
-  }
-  [data-report-region] .decisions-content {
-    grid-template-columns: subgrid;
-    grid-template-areas: "topic body by";
-    column-gap: var(--inline-group);
   }
 }

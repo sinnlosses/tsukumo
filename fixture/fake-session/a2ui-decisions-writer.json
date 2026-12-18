@@ -43,17 +43,23 @@
             "items": [
               {
                 "topic": "空の入力で全件を返す",
-                "decision": "採用して修正",
-                "by": "writer"
+                "adopted": { "name": "採用して修正" },
+                "by": "writer",
+                "rejected": [
+                  {
+                    "name": "見送り",
+                    "reason": "空の入力で全件が出ると、絞り込みが効いていないように見える"
+                  }
+                ]
               },
               {
                 "topic": "絞り込みの関数が長い",
-                "decision": "採用して 2 つの関数に分けた",
+                "adopted": { "name": "2 つの関数に分割" },
                 "by": "writer"
               },
               {
                 "topic": "大文字と小文字を区別しない",
-                "decision": "見送り",
+                "adopted": { "name": "見送り" },
                 "reason": "区別して探すのが今の仕様で、変えると保存した条件の結果が変わる",
                 "by": "writer"
               }

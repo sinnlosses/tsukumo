@@ -129,7 +129,7 @@ describe("Compare の入力の検査", () => {
 
 const decisionItem = {
   topic: "架空の論点",
-  decision: "架空の決定",
+  adopted: { name: "架空の決定" },
   reason: "架空の理由",
   by: "user",
 }
@@ -153,12 +153,38 @@ describe("Decisions の入力の検査", () => {
     )
 
     expect(result.data?.items.map((item) => item.rejected)).toEqual([
-      [{ name: "架空の案", reason: "架空の退けた理由" }],
+      [{ mark: "", name: "架空の案", reason: "架空の退けた理由" }],
       [],
     ])
   })
 
-  it.each(["topic", "decision", "by"] as const)("%s が欠けた件は落ちる", (field) => {
+  it("案の記号は採った案と退けた案で読め、省いた記号と空白だけの記号は空の文字列として読む", () => {
+    const result = parsedDecisions(
+      decisions([
+        {
+          ...decisionItem,
+          adopted: { mark: " 1b ", name: "架空の案B" },
+          rejected: [
+            { mark: "1a", name: "架空の案A", reason: "架空の退けた理由" },
+            { mark: "  ", name: "架空の案C", reason: "架空の退けた理由" },
+          ],
+        },
+        decisionItem,
+      ]),
+    )
+
+    expect(
+      result.data?.items.map((item) => [
+        item.adopted,
+        item.rejected.map((rejected) => rejected.mark),
+      ]),
+    ).toEqual([
+      [{ mark: "1b", name: "架空の案B" }, ["1a", ""]],
+      [{ mark: "", name: "架空の決定" }, []],
+    ])
+  })
+
+  it.each(["topic", "adopted", "by"] as const)("%s が欠けた件は落ちる", (field) => {
     expect(parsedDecisions(decisions([omit(decisionItem, [field])])).success).toBe(false)
   })
 
@@ -189,6 +215,7 @@ describe("Decisions の入力の検査", () => {
 
   it.each([
     ["論点が空白だけ", { ...decisionItem, topic: "  " }],
+    ["採った案の名前が空白だけ", { ...decisionItem, adopted: { mark: "1a", name: "  " } }],
     ["不採用の案の理由が空", { ...decisionItem, rejected: [{ name: "架空の案", reason: "" }] }],
     ["決定者が 3 値の外", { ...decisionItem, by: "team" }],
   ] as const)("%sの件は落ちる", (_, item) => {

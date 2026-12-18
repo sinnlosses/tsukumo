@@ -164,21 +164,21 @@ const LEAF_BLOCK_EXAMPLES = {
     items: [
       {
         topic: "上限の値",
-        decision: "60 件にする",
+        adopted: { mark: "1b", name: "60 件" },
         reason: "120 件の架空の入力で切れなかった",
         by: "user",
-        rejected: [{ name: "上限なし", reason: "1回の待ちが読めない" }],
+        rejected: [{ mark: "1a", name: "上限なし", reason: "1回の待ちが読めない" }],
       },
       {
         topic: "失敗の知らせ方",
-        decision: "一覧の頭に1行で出す",
+        adopted: { name: "一覧の頭に1行" },
         reason: "作業を止めずに件数だけを伝えられる",
         by: "delegated",
       },
       {
         topic: "取り込みの時刻",
-        decision: "夜間のまま",
-        by: "user",
+        adopted: { name: "夜間のまま" },
+        by: "writer",
         rejected: [{ name: "昼の毎時", reason: "架空の共有の枠を圧迫する" }],
       },
     ],

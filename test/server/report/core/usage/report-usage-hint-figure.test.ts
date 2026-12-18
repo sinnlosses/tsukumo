@@ -100,7 +100,12 @@ describe("reportUsageEntryOf", () => {
                 kind: "decisions",
                 title: "架空の決定",
                 items: [
-                  { topic: "架空の論点", decision: "架空の決定", reason: "架空の理由", by: "user" },
+                  {
+                    topic: "架空の論点",
+                    adopted: { name: "架空の決定" },
+                    reason: "架空の理由",
+                    by: "user",
+                  },
                 ],
               },
             }).components,

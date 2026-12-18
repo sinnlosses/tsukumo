@@ -19,27 +19,27 @@ type DecisionItem = DecisionsPart["items"][number]
 const ITEMS = [
   {
     topic: "架空の論点1",
-    decision: "架空の決定1",
+    adopted: { mark: "1b", name: "架空の決定1" },
     reason: "架空の理由1",
     by: "user",
     rejected: [
-      { name: "架空の案A", reason: "架空の退けた理由A" },
-      { name: "架空の案B", reason: "架空の退けた理由B" },
+      { mark: "1a", name: "架空の案A", reason: "架空の退けた理由A" },
+      { mark: "", name: "架空の案C", reason: "架空の退けた理由C" },
     ],
   },
   {
     topic: "架空の論点2",
-    decision: "架空の決定2",
+    adopted: { mark: "", name: "架空の決定2" },
     reason: "架空の理由2",
     by: "delegated",
     rejected: [],
   },
   {
     topic: "架空の論点3",
-    decision: "架空の決定3",
+    adopted: { mark: "", name: "架空の決定3" },
     reason: "架空の理由3",
     by: "writer",
-    rejected: [],
+    rejected: [{ mark: "", name: "架空の案B", reason: "架空の退けた理由B" }],
   },
 ] as const satisfies readonly DecisionItem[]
 
@@ -57,95 +57,109 @@ function drawn(captionOrdinal?: number, items: readonly DecisionItem[] = ITEMS) 
     undefined,
     captionOrdinal === undefined
       ? PLAIN_LEAF_VALUE
-      : { ...PLAIN_LEAF_VALUE, captionNumber: { kind: "figure", ordinal: captionOrdinal } },
+      : { ...PLAIN_LEAF_VALUE, captionNumber: { kind: "table", ordinal: captionOrdinal } },
   )
-  return { container, rows: within(container).getAllByRole("listitem") }
+  const table = within(container).getByRole("table")
+  const rows = within(table)
+    .getAllByRole("row")
+    .filter((row) => within(row).queryAllByRole("cell").length > 0)
+  return { container, table, rows, cells: rows.map((row) => within(row).getAllByRole("cell")) }
 }
 
-describe("Decisions の部品", () => {
-  it("論点ごとの行が書いた順に並び、行に論点・決定・理由が出る", () => {
-    const { rows } = drawn()
+const textsOf = (elements: readonly Element[]) => elements.map((element) => element.textContent)
 
-    expect(rows.map((row) => within(row).getByText(/^架空の論点/).textContent)).toEqual([
+describe("Decisions の部品", () => {
+  it("4つの列の見出しを持つ表で、論点ごとの行が書いた順に論点・採った案・理由・決定の4セルを持つ", () => {
+    const { container, table, cells } = drawn()
+
+    expect(within(container).getAllByRole("table")).toHaveLength(1)
+    expect(textsOf(within(table).getAllByRole("columnheader"))).toEqual([
+      "論点",
+      "採った案",
+      "理由・退けた案",
+      "決定",
+    ])
+    expect(cells.map((row) => row.length)).toEqual([4, 4, 4])
+    expect(cells.map((row) => row[0]?.textContent)).toEqual([
       "架空の論点1",
       "架空の論点2",
       "架空の論点3",
     ])
+    expect(cells.map((row) => row[2]?.querySelector("p")?.textContent)).toEqual([
+      "架空の理由1",
+      "架空の理由2",
+      "架空の理由3",
+    ])
+  })
+
+  it("採った案は記号があれば記号と名前、記号が無ければ名前だけを出す", () => {
+    const { cells } = drawn()
+
+    expect(cells.map((row) => row[1]?.textContent)).toEqual([
+      "1b 架空の決定1",
+      "架空の決定2",
+      "架空の決定3",
+    ])
+  })
+
+  it("決定者の印は短い語で、利用者だけが強調の色、委任と書き手は灰", () => {
+    const { cells } = drawn()
+
     expect(
-      rows.map((row) => [
-        within(row).queryByText(/^架空の決定/)?.textContent,
-        within(row).queryByText(/^架空の理由/)?.textContent,
-      ]),
+      cells.map((row) => {
+        const badge = row[3]?.querySelector<HTMLElement>("[data-tone]")
+        return [badge?.textContent, badge?.dataset["tone"]]
+      }),
     ).toEqual([
-      ["架空の決定1", "架空の理由1"],
-      ["架空の決定2", "架空の理由2"],
-      ["架空の決定3", "架空の理由3"],
+      ["利用者", "accent"],
+      ["委任", "neutral"],
+      ["書き手", "neutral"],
     ])
   })
 
-  it("決定者の印は 3 値ごとの文言で出る", () => {
-    const { rows } = drawn()
+  it("退けた案は「退けた案」の名前の一覧に1案1行で並び、打ち消し線は記号があれば記号に、無ければ名前に引く", () => {
+    const { cells } = drawn()
 
+    const lists = cells.map((row) =>
+      row[2] === undefined ? null : within(row[2]).queryByRole("list", { name: "退けた案" }),
+    )
+    expect(lists[1]).toBeNull()
     expect(
-      rows.map((row) => DECIDER_LABELS.filter((label) => within(row).queryByText(label) !== null)),
-    ).toEqual([["利用者が決定"], ["委任を受けて書き手が選択"], ["書き手が選択・未確認"]])
-  })
-
-  it("不採用の案がある行だけに「不採用」と 名前（理由） が出る", () => {
-    const { rows } = drawn()
-
-    const rejectedLines = rows.map((row) => {
-      const label = within(row).queryByText("不採用")
-      return label?.parentElement?.textContent
-    })
-    expect(rejectedLines).toEqual([
-      "不採用架空の案A（架空の退けた理由A）／架空の案B（架空の退けた理由B）",
-      undefined,
-      undefined,
+      [lists[0], lists[2]].map((list) =>
+        within(list ?? document.body)
+          .getAllByRole("listitem")
+          .map((item) => [item.textContent, textsOf([...item.querySelectorAll("s")])]),
+      ),
+    ).toEqual([
+      [
+        ["1a架空の案A — 架空の退けた理由A", ["1a"]],
+        ["架空の案C — 架空の退けた理由C", ["架空の案C"]],
+      ],
+      [["架空の案B — 架空の退けた理由B", ["架空の案B"]]],
     ])
   })
 
-  it("書き手が選んだ行の印は灰で、書き手だけの一覧に注意の色の印が無い", () => {
-    const { container, rows } = drawn(
+  it("理由を省いた行のうち、決定者が利用者でなく退けた案がある行だけに、理由の列の頭へ「理由の記録なし」が出る", () => {
+    const { cells } = drawn(
       undefined,
-      ITEMS.map((item) => ({ ...item, by: "writer" as const })),
+      ITEMS.map((item) => ({ ...item, reason: "" })),
     )
 
-    expect(
-      rows.map(
-        (row) => within(row).getByText("書き手が選択・未確認").parentElement?.dataset["tone"],
-      ),
-    ).toEqual(["neutral", "neutral", "neutral"])
-    expect(container.querySelectorAll("[data-tone='warn']")).toHaveLength(0)
+    const unrecorded = cells.map((row) =>
+      row[2] === undefined ? null : within(row[2]).queryByText("理由の記録なし"),
+    )
+    expect(unrecorded.map((label) => label !== null)).toEqual([false, false, true])
+    expect(cells[2]?.[2]?.firstElementChild).toBe(unrecorded[2])
   })
 
-  it("理由を省いた行のうち、不採用の案がある行だけに決定の後ろへ「理由の記録なし」が出る", () => {
-    const { rows } = drawn(undefined, [
-      { ...ITEMS[0], reason: "" },
-      { ...ITEMS[1], reason: "" },
-      ITEMS[2],
-    ])
+  it("題と表の番号が表の上に付く", () => {
+    const { container, table } = drawn(3)
 
-    const unrecorded = rows.map((row) => within(row).queryByText("理由の記録なし"))
-    expect(unrecorded.map((label) => label !== null)).toEqual([true, false, false])
-    const decision = within(rows[0] ?? document.body).getByText("架空の決定1")
-    expect(
-      decision.compareDocumentPosition(unrecorded[0] ?? decision) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  })
-
-  it("題と図の番号が一覧の下に付く", () => {
-    const { container } = drawn(3)
-
-    const number = within(container).getByText("図3")
+    const number = within(container).getByText("表3")
     const caption = number.parentElement ?? number
-    const list = within(container).getByRole("list")
-    expect(caption.textContent).toBe("図3 架空の3つの論点")
-    expect(list.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+    expect(caption.textContent).toBe("表3 架空の3つの論点")
+    expect(caption.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
   })
 })
-
-const DECIDER_LABELS = ["利用者が決定", "委任を受けて書き手が選択", "書き手が選択・未確認"] as const

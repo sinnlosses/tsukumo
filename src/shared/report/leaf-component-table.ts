@@ -111,7 +111,7 @@ export const LEAF_COMPONENTS = {
     NUMBERED_FIGURE,
     (schema) => schema.superRefine(addOptionCompareIssues),
   ),
-  Decisions: leafComponent("Decisions", decisionsBlockSchema, NUMBERED_FIGURE),
+  Decisions: leafComponent("Decisions", decisionsBlockSchema, TABLE),
   CauseChain: leafComponent("CauseChain", causeChainBlockSchema, NUMBERED_FIGURE),
   HaltPoint: leafComponent("HaltPoint", haltPointBlockSchema, PROSE),
   ReviewFindings: leafComponent("ReviewFindings", reviewFindingsBlockSchema, NUMBERED_FIGURE),

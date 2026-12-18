@@ -373,6 +373,14 @@ export function isDecidedOption(option: { readonly verdict?: OptionCompareVerdic
 
 const DECISION_DECIDERS = ["user", "delegated", "writer"] as const
 
+const decisionOptionSchema = z.object({
+  mark: partCardNote(
+    omittable(z.string().trim(), ""),
+    "案の記号（1b など）。案に記号を振っていなければ省く。name に含めない",
+  ),
+  name: partCardNote(nonEmpty(z.string().trim()), "案の短い名前（句）"),
+})
+
 export const decisionsBlockSchema = z
   .object({
     kind: z.literal("decisions"),
@@ -381,10 +389,10 @@ export const decisionsBlockSchema = z
       .array(
         z.object({
           topic: nonEmpty(z.string().trim()),
-          decision: nonEmpty(z.string().trim()),
+          adopted: decisionOptionSchema,
           reason: partCardNote(
             omittable(z.string().trim(), ""),
-            "決定の理由。材料に無ければ省く（不採用の案があれば理由の位置に「理由の記録なし」と描く）。不採用の案の理由を言い換えて入れない",
+            "決定の理由。材料に無ければ省く（決定者が利用者でなく退けた案があれば、理由の位置に「理由の記録なし」と描く）。退けた案の理由を言い換えて入れない",
           ),
           by: partCardNote(
             z.enum(DECISION_DECIDERS),
@@ -392,12 +400,7 @@ export const decisionsBlockSchema = z
           ),
           rejected: partCardNote(
             omittable(
-              z.array(
-                z.object({
-                  name: nonEmpty(z.string().trim()),
-                  reason: nonEmpty(z.string().trim()),
-                }),
-              ),
+              z.array(decisionOptionSchema.extend({ reason: nonEmpty(z.string().trim()) })),
               [],
             ),
             "採らなかった案と理由。無ければ省く",

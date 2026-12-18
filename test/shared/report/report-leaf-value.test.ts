@@ -168,14 +168,14 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
-  it("題を持つ決定の一覧は、図の通し番号を取る", () => {
+  it("題を持つ決定の一覧は、表の通し番号を取る", () => {
     const decisions: LeafComponent = {
       kind: "decisions",
       title: "架空の決定",
       items: [
         {
           topic: "架空の論点",
-          decision: "架空の決定",
+          adopted: { mark: "", name: "架空の決定" },
           reason: "架空の理由",
           by: "user",
           rejected: [],
@@ -189,8 +189,8 @@ describe("reportLeafLayoutOf", () => {
 
     expect(blocks?.map((value) => value.captionNumber)).toEqual([
       { kind: "table", ordinal: 1 },
+      { kind: "table", ordinal: 2 },
       { kind: "figure", ordinal: 1 },
-      { kind: "figure", ordinal: 2 },
     ])
   })
 

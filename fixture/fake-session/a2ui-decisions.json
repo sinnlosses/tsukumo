@@ -37,35 +37,37 @@
             "items": [
               {
                 "topic": "衝突の単位",
-                "decision": "段落ごとに比較する",
+                "adopted": { "mark": "1b", "name": "段落ごと" },
                 "reason": "ノート単位では、同時に編集した別の段落が失われる",
                 "by": "user",
                 "rejected": [
-                  { "name": "ノート単位", "reason": "片方の編集が全部消える" },
-                  { "name": "文字単位", "reason": "実装の規模が約 3 倍" }
+                  { "mark": "1a", "name": "ノート単位", "reason": "片方の編集が全部消える" },
+                  { "mark": "1c", "name": "文字単位", "reason": "実装の規模が約 3 倍" }
                 ]
               },
               {
                 "topic": "衝突の判定の時刻",
-                "decision": "端末の時計でなくサーバの受信時刻で比べる",
+                "adopted": { "mark": "2b", "name": "サーバの受信時刻" },
                 "by": "user",
-                "rejected": [{ "name": "端末の時計", "reason": "端末ごとに時計がずれる" }]
+                "rejected": [
+                  { "mark": "2a", "name": "端末の時計", "reason": "端末ごとに時計がずれる" }
+                ]
               },
               {
                 "topic": "勝敗の決定",
-                "decision": "新しい編集を採用し、古い編集は履歴に残す",
-                "reason": "どちらの編集も失われず、後から戻せる",
+                "adopted": { "name": "新しい編集を採る" },
+                "reason": "古い編集は履歴に残すので、どちらの編集も失われず後から戻せる",
                 "by": "user"
               },
               {
                 "topic": "通知の方法",
-                "decision": "ノートの上部の帯で 1 回だけ通知する",
+                "adopted": { "name": "上部の帯で 1 回" },
                 "reason": "作業を止めずに、衝突があった事実だけを伝えられる",
                 "by": "delegated"
               },
               {
                 "topic": "履歴の保存期間",
-                "decision": "30 日間",
+                "adopted": { "name": "30 日間" },
                 "reason": "今の履歴の保存期間と同じ値に揃えた",
                 "by": "writer",
                 "rejected": [{ "name": "無期限", "reason": "保存の容量を見積もれていない" }]

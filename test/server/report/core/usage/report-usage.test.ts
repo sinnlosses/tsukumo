@@ -303,7 +303,7 @@ describe("reportUsageEntryOf", () => {
       title: "架空の決定の一覧",
       items: reasons.map((reason, index) => ({
         topic: `架空の論点${String(index + 1)}`,
-        decision: "架空の決定",
+        adopted: { mark: "", name: "架空の決定" },
         reason,
         by: "user",
         rejected: [],

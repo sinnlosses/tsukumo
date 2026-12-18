@@ -95,7 +95,7 @@ describe("reportFigureOf", () => {
       items: [
         {
           topic: "架空の論点",
-          decision: "架空の決定",
+          adopted: { mark: "", name: "架空の決定" },
           reason: "架空の理由",
           by: "writer",
           rejected: [],

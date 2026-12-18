@@ -30,8 +30,13 @@ describe("a2ui の report の受理と差し戻し", () => {
         component: "Decisions",
         title: "架空の2つの論点",
         items: [
-          { topic: "架空の論点1", decision: "架空の決定1", reason: "架空の理由1", by: "user" },
-          { topic: "架空の論点2", decision: "架空の決定2", reason: "架空の理由2", by },
+          {
+            topic: "架空の論点1",
+            adopted: { mark: "1a", name: "架空の決定1" },
+            reason: "架空の理由1",
+            by: "user",
+          },
+          { topic: "架空の論点2", adopted: { name: "架空の決定2" }, reason: "架空の理由2", by },
         ],
       },
     ]
