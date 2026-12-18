@@ -6,6 +6,7 @@ import { ChartBlock } from "../../../../../src/browser/features/report/renderer/
 import type { ChartTooltipControl } from "../../../../../src/browser/features/report/renderer/chart-tooltip.ts"
 import { FenceFigure } from "../../../../../src/browser/features/report/renderer/fence-figure.tsx"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
+import { stubMediaQuery } from "../../../phone-width.ts"
 
 // jsdom には canvas が無く、色のトークンも解けない。
 vi.mock("../../../../../src/browser/features/report/renderer/theme-color.ts", () => ({
@@ -95,6 +96,25 @@ describe("ChartBlock の見えてから描く", () => {
 
     act(() => {
       intersection.intersect()
+    })
+    finishLoading()
+    await waitFor(() => {
+      expect(instances).toHaveLength(1)
+    })
+  })
+
+  it("印刷のあいだに描く番が来ても作らず、画面へ戻ってから描く", async () => {
+    const print = stubMediaQuery(true)
+    render(<ChartBlock spec={SPEC_A} />)
+    finishLoading()
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0)
+    })
+
+    expect(instances).toHaveLength(0)
+
+    act(() => {
+      print.change(false)
     })
     finishLoading()
     await waitFor(() => {

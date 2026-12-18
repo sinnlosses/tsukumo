@@ -4,6 +4,7 @@
 
 import type { ReactElement } from "react"
 
+import { reportExportMark } from "../../../../../features/report/report-export-copy.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { CloseIcon } from "../../../../ui/icon/icon.tsx"
 import type { ReportExportModel } from "./hooks/use-report-export.ts"
@@ -36,7 +37,7 @@ export function ReportExportNotice(props: ReportExportNoticeProps): ReactElement
   )
   if (notice.kind === "saved") {
     return (
-      <div className={styles["report-export-slot"]}>
+      <div className={styles["report-export-slot"]} {...reportExportMark.drop}>
         <div className={styles["report-export-notice"]} role="status">
           <span className={styles["report-export-mark"]}>✓ 保存した</span>
           <span className={styles["report-export-path"]}>
@@ -70,7 +71,7 @@ export function ReportExportNotice(props: ReportExportNoticeProps): ReactElement
     )
   }
   return (
-    <div className={styles["report-export-slot"]}>
+    <div className={styles["report-export-slot"]} {...reportExportMark.drop}>
       <div className={styles["report-export-notice"]} role="alert" data-failed="">
         <span className={styles["report-export-mark"]}>保存できなかった</span>
         <span className={styles["report-export-path"]}>{notice.reason}</span>

@@ -1,14 +1,18 @@
-// Chart.js（同梱のライブラリ）を読む口。
+// Chart.js（同梱のライブラリ）を読む口と、配色を入れる口。
 // tsukumo 自身のサーバから配り、グラフが実際に要るときだけ `<script>` で読み込む（束ねには入れない）。
 // 描く config は読み手が持つ。
+// 配色は Chart.js の大域の既定値と系列の色の並びに入る。`themeChart` と `new Chart` は同じ同期の区間で続け、区間の外に別の明暗の既定値を残さない。
 
+import { omit } from "remeda"
 import { z } from "zod"
 
 import {
   REPORT_CHART_TONES,
   type ReportChartTone,
 } from "../../../../shared/report/report-block-diagram.ts"
+import { REPORT_EXPORT_LIGHT_TOKEN_VALUES } from "../../../../shared/report/report-export-token.ts"
 import { vendorAssetPath } from "../../../../shared/view-server/vendor-asset.ts"
+import type { ExportChartImage } from "../report-export-copy.ts"
 import { directLabelPlugin } from "./chart-direct-label.ts"
 import {
   colorsForDataset,
@@ -60,55 +64,133 @@ const SERIES_PROPERTIES = [
 
 let latestPalette: ChartPalette | undefined
 
+const OFF_SCREEN = "-99999px"
+
 /**
- * Chart.js を読み込み、暗い配色へ寄せた既定値を入れる。
- * 解決したあとは `Chart` がグローバルに居るので、読み手はそのまま `new Chart(canvas, config)` を書ける。
- *
+ * Chart.js を読み込む。解決したあとは `Chart` がグローバルに居るので、読み手は `themeChart` のあとそのまま `new Chart(canvas, config)` を書ける。
+ */
+export function loadChart(): Promise<void> {
+  return loadVendorScript(CHART_SRC)
+}
+
+/**
+ * 既定値と系列の色を `element` の色のトークンで入れる。読み込み済みが前提。
  * `element` は色のトークンを解決するためだけに使う（描く先とは限らない）。
  */
-export function loadChart(element: HTMLElement): Promise<void> {
-  return loadVendorScript(CHART_SRC).then(() => {
-    // Chart.js の既定は明るい背景向けで、目盛りの文字も目盛り線もこの配色では読めない。
-    // 色は書かずにトークンの実効値を読んで渡す。
-    //
-    // 線は `defaults.borderColor` ではなく目盛りの側（`defaults.scale`）へ書く。
-    // chart.js 4.5.0 以降の colors プラグインは「`defaults.borderColor` か `defaults.backgroundColor` が既定から動いていたら色を配らない」。
-    // `borderColor` へ書くと系列の色が付かないまま（`undefined`）になり、棒も線も透明で描かれる（4.4.1 と 4.5.1 を並べて実測）。
-    // 補助線は値を読む軸（linear）だけに引く。項目の軸（category）は線を引かない。
-    Chart.defaults.color = resolveColor(element, "--ink-soft")
-    Chart.defaults.scale.grid.color = resolveColor(element, "--rule-quiet")
-    Chart.defaults.scale.border.color = resolveColor(element, "--rule")
-    Chart.defaults.scale.ticks.color = resolveColor(element, "--ink-quiet")
-    Chart.defaults.plugins.legend.display = false
-    Chart.defaults.scale.grid.display = false
-    Chart.defaults.set("scales.linear", { grid: { display: true } })
-    Chart.defaults.set("datasets.bar", {
-      maxBarThickness: MAX_BAR_THICKNESS,
-      borderRadius: BAR_RADIUS,
-    })
-    // アスペクト比を保つ既定だと、pie は入れ物の全幅を高さにも使おうとして縦に伸びすぎる。
-    // `.chart-block` の高さ（CSS）に合わせるだけにする。
-    Chart.defaults.maintainAspectRatio = false
-
-    // 系列の色は内蔵の colors プラグイン（明度がばらつく固定の並び）に任せず、自前のプラグインが配る。
-    const palette = {
-      series: SERIES_PROPERTIES.map((property) => resolveColor(element, property)),
-      other: resolveColor(element, "--chart-series-other"),
-      dimmedSeries: SERIES_PROPERTIES.map((property) =>
-        resolveHexDimmed(element, property, DIMMED_SERIES_LIGHTNESS),
-      ),
-      dimmedOther: resolveHexDimmed(element, "--chart-series-other", DIMMED_SERIES_LIGHTNESS),
-      muted: resolveColorMix(element, "--ink", MUTED_BAR_PERCENT),
-      states: {
-        ok: resolveColor(element, "--state-ok"),
-        warn: resolveColor(element, "--state-warn"),
-        ng: resolveColor(element, "--state-ng"),
-        info: resolveColor(element, "--state-info"),
-      },
-    } satisfies ChartPalette
-    Chart.defaults.plugins.colors.enabled = false
-    registerSeriesPlugin(palette)
+export function themeChart(element: HTMLElement): void {
+  // Chart.js の既定は明るい背景向けで、目盛りの文字も目盛り線もこの配色では読めない。
+  // 色は書かずにトークンの実効値を読んで渡す。
+  //
+  // 線は `defaults.borderColor` ではなく目盛りの側（`defaults.scale`）へ書く。
+  // chart.js 4.5.0 以降の colors プラグインは「`defaults.borderColor` か `defaults.backgroundColor` が既定から動いていたら色を配らない」。
+  // `borderColor` へ書くと系列の色が付かないまま（`undefined`）になり、棒も線も透明で描かれる（4.4.1 と 4.5.1 を並べて実測）。
+  // 補助線は値を読む軸（linear）だけに引く。項目の軸（category）は線を引かない。
+  Chart.defaults.color = resolveColor(element, "--ink-soft")
+  Chart.defaults.scale.grid.color = resolveColor(element, "--rule-quiet")
+  Chart.defaults.scale.border.color = resolveColor(element, "--rule")
+  Chart.defaults.scale.ticks.color = resolveColor(element, "--ink-quiet")
+  Chart.defaults.plugins.legend.display = false
+  Chart.defaults.scale.grid.display = false
+  Chart.defaults.set("scales.linear", { grid: { display: true } })
+  Chart.defaults.set("datasets.bar", {
+    maxBarThickness: MAX_BAR_THICKNESS,
+    borderRadius: BAR_RADIUS,
   })
+  // アスペクト比を保つ既定だと、pie は入れ物の全幅を高さにも使おうとして縦に伸びすぎる。
+  // `.chart-block` の高さ（CSS）に合わせるだけにする。
+  Chart.defaults.maintainAspectRatio = false
+
+  // 系列の色は内蔵の colors プラグイン（明度がばらつく固定の並び）に任せず、自前のプラグインが配る。
+  const palette = {
+    series: SERIES_PROPERTIES.map((property) => resolveColor(element, property)),
+    other: resolveColor(element, "--chart-series-other"),
+    dimmedSeries: SERIES_PROPERTIES.map((property) =>
+      resolveHexDimmed(element, property, DIMMED_SERIES_LIGHTNESS),
+    ),
+    dimmedOther: resolveHexDimmed(element, "--chart-series-other", DIMMED_SERIES_LIGHTNESS),
+    muted: resolveColorMix(element, "--ink", MUTED_BAR_PERCENT),
+    states: {
+      ok: resolveColor(element, "--state-ok"),
+      warn: resolveColor(element, "--state-warn"),
+      ng: resolveColor(element, "--state-ng"),
+      info: resolveColor(element, "--state-info"),
+    },
+  } satisfies ChartPalette
+  Chart.defaults.plugins.colors.enabled = false
+  registerSeriesPlugin(palette)
+}
+
+/**
+ * `element` の中に見えない入れ物を置き、そこで Chart を描いて画にする。読み込み済みが前提。
+ * 明るい側は入れ物にだけ明るい側のトークンを当てる。`devicePixelRatio` を渡すと、その密度で描く（無ければ画面の密度）。
+ * 描き終えたら `element` のトークンで配色を入れ直す（画面の Chart が次に描き直すときの既定値を戻す）。
+ */
+export function paintChartImage(
+  element: HTMLElement,
+  config: unknown,
+  size: {
+    readonly width: number
+    readonly height: number
+    readonly light: boolean
+    readonly devicePixelRatio?: number
+  },
+): ExportChartImage {
+  const host = element.ownerDocument.createElement("div")
+  host.setAttribute("aria-hidden", "true")
+  Object.assign(host.style, {
+    position: "absolute",
+    left: OFF_SCREEN,
+    top: "0",
+    width: `${String(size.width)}px`,
+    height: `${String(size.height)}px`,
+    visibility: "hidden",
+    pointerEvents: "none",
+  })
+  if (size.light) {
+    host.style.colorScheme = "light"
+    for (const [name, value] of REPORT_EXPORT_LIGHT_TOKEN_VALUES) {
+      host.style.setProperty(name, value)
+    }
+  }
+  const canvas = element.ownerDocument.createElement("canvas")
+  canvas.width = size.width
+  canvas.height = size.height
+  host.append(canvas)
+  element.append(host)
+  try {
+    themeChart(canvas)
+    const chart = new Chart(canvas, withoutMotion(config, size.devicePixelRatio))
+    try {
+      return { source: canvas.toDataURL("image/png"), width: size.width, height: size.height }
+    } finally {
+      chart.destroy()
+    }
+  } finally {
+    host.remove()
+    themeChart(element)
+  }
+}
+
+/**
+ * 固定の大きさで、動かさずに1回で描き切る（描いた直後の画が途中にならない）。`tsukumo` は入れ物の高さで Chart.js には渡さない。
+ */
+function withoutMotion(config: unknown, devicePixelRatio?: number): unknown {
+  const { options, ...rest }: Record<string, unknown> = isRecord(config)
+    ? omit(config, ["tsukumo"])
+    : {}
+  return {
+    ...rest,
+    options: {
+      ...(isRecord(options) ? options : {}),
+      animation: false,
+      responsive: false,
+      ...(devicePixelRatio === undefined ? {} : { devicePixelRatio }),
+    },
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 // プラグインは1度だけ登録し、色の並びはその都度読み直した最新の値で配る。

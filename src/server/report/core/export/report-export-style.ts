@@ -1,10 +1,8 @@
 // 書き出した文書の基礎の見た目。明暗（`prefers-color-scheme`）・印刷・640px 以下の色と余白を持つ。
 // 画面の CSS を集めたものはこの後ろに足されるので、ここは表紙の帯と紙の枠と色のトークンだけを決める。
 
-import { REPORT_EXPORT_LIGHT_TOKEN_VALUES } from "../../../../shared/report/report-export-token.ts"
+import { reportPrintLightTokens, reportPrintRules } from "../../../../shared/report/print-rule.ts"
 
-// 印刷で影を落とす規則は、後ろに足される集めた CSS に勝つよう `!important` を付ける。
-// 写しの部品の class は CSS Modules が焼いた名前（`_report-gutter-note_<hash>`）なので、`[class*=…]` で指す。
 // Chart の2枚の画（明るい側・暗い側）は、暗い環境の画面だけ暗い側を見せ、ほかは（印刷を含め）明るい側を見せる。
 export const REPORT_EXPORT_STYLE = `
 :root {
@@ -99,29 +97,16 @@ details > summary::-webkit-details-marker { display: none; }
   max-height: calc(100vh - 48px) !important;
 }
 @media print {
-  :root { --shadow-raised: none !important; }
   html { background: none; }
   main { margin: 0; padding: 0; box-shadow: none; max-width: none; }
-  [class*="report-gutter-note"]::after { box-shadow: none !important; }
   details { border: none; padding: 0; }
   details::details-content { content-visibility: visible; display: block; height: auto; }
   .report-export-zoom { display: none; }
-  [data-figure-shrunk]::before,
-  [data-figure-shrunk]::after,
-  .report-image-zoom:has(img[data-figure-shrunk])::before,
-  .report-image-zoom:has(img[data-figure-shrunk])::after { content: none !important; display: none !important; }
-  [data-figure-shrunk],
-  .report-image-zoom:has(img[data-figure-shrunk]) { padding-block-start: 0 !important; }
-  h2, h3, h4 { break-after: avoid; }
-  figure, table, pre, .report-image-missing { break-inside: avoid; }
+${reportPrintRules("main")}
 }
 @media (max-width: 640px) {
   main { margin: 0; border-radius: 0; padding: 24px 20px 32px; }}
 `
-
-const LIGHT_TOKEN_DECLARATIONS = REPORT_EXPORT_LIGHT_TOKEN_VALUES.map(
-  ([name, value]) => `    ${name}: ${value};`,
-).join("\n")
 
 // 明るい環境と印刷の色のトークン。画面の CSS を集めたもの（画面はいつも暗い見た目）の後ろに置き、集めた暗い側の値に勝たせる。
 // `color-scheme: light` は、暗い環境の印刷でも集めた値の `light-dark()` を明るい側に解かせる。
@@ -129,8 +114,7 @@ const LIGHT_TOKEN_DECLARATIONS = REPORT_EXPORT_LIGHT_TOKEN_VALUES.map(
 export const REPORT_EXPORT_LIGHT_TOKENS = `
 @media print, not (prefers-color-scheme: dark) {
   :root {
-    color-scheme: light;
-${LIGHT_TOKEN_DECLARATIONS}
+${reportPrintLightTokens("normal")}
   }
 }
 `

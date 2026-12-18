@@ -28,10 +28,11 @@ import { clippedLabelCount } from "./mermaid-label-overflow.ts"
 import {
   figureThemeCss,
   forgetTokens,
-  markThemed,
   resolveThemeVariables,
   resolveTokens,
+  writeTokenColors,
 } from "./mermaid-theme.ts"
+import { onScreenMedia } from "./screen-media.ts"
 import { withoutExternalReferences } from "./svg-external-reference.ts"
 import { loadVendorScript, preloadVendorScript } from "./vendor-script.ts"
 
@@ -76,69 +77,70 @@ export function MermaidBlock(props: MermaidBlockProps): ReactElement {
   })
 
   useExternalSync(() => {
-    let cancelled = false
-
     const themeNode = nodeRef.current
     if (!seen || themeNode === null) {
       return
     }
-    const themeVariables = resolveAndSyncTheme(themeNode)
-    const reportError = (reason: unknown): void => {
-      if (!cancelled) {
-        setError(mermaidErrorText(reason))
+    return onScreenMedia(() => {
+      let cancelled = false
+      const themeVariables = resolveAndSyncTheme(themeNode)
+      const reportError = (reason: unknown): void => {
+        if (!cancelled) {
+          setError(mermaidErrorText(reason))
+        }
       }
-    }
-    const redraw = {
-      source: code,
-      redrawn: new Set<string>(),
-      themeNode,
-      themeVariables,
-      isCancelled: () => cancelled,
-    }
-    const fit = (node: HTMLPreElement): Promise<void> => fitTopDown({ node, code, ...redraw })
-    const hit = drawn.get(code)
-    if (hit === undefined) {
-      drawInTurn(async () => {
-        await loadVendorScript(MERMAID_SRC)
-        if (cancelled) {
-          return
-        }
-        const again = drawn.get(code)
-        const node = nodeRef.current
-        if (again !== undefined) {
-          if (
-            node !== null &&
-            !(await redrawWhenClipped(node, insertDiagram(node, again), redraw))
-          ) {
-            await fit(node)
+      const redraw = {
+        source: code,
+        redrawn: new Set<string>(),
+        themeNode,
+        themeVariables,
+        isCancelled: () => cancelled,
+      }
+      const fit = (node: HTMLPreElement): Promise<void> => fitTopDown({ node, code, ...redraw })
+      const hit = drawn.get(code)
+      if (hit === undefined) {
+        drawInTurn(async () => {
+          await loadVendorScript(MERMAID_SRC)
+          if (cancelled) {
+            return
           }
-          return
-        }
-        const diagram = await renderAndRemember(code, themeNode, themeVariables)
-        if (cancelled || node === null) {
-          return
-        }
-        if (!(await redrawWhenClipped(node, showRendered(node, diagram), redraw))) {
-          await fit(node)
-        }
-      }).catch(reportError)
-    } else {
-      const node = nodeRef.current
-      if (node !== null) {
-        const placed = insertDiagram(node, hit)
-        if (!placed || clippedLabelCount(node) > 0) {
-          drawInTurn(async () => {
-            if (!(await redrawWhenClipped(node, placed, redraw))) {
+          const again = drawn.get(code)
+          const node = nodeRef.current
+          if (again !== undefined) {
+            if (
+              node !== null &&
+              !(await redrawWhenClipped(node, insertDiagram(node, again), redraw))
+            ) {
               await fit(node)
             }
-          }).catch(reportError)
+            return
+          }
+          const diagram = await renderAndRemember(code, themeNode, themeVariables)
+          if (cancelled || node === null) {
+            return
+          }
+          if (!(await redrawWhenClipped(node, showRendered(node, diagram), redraw))) {
+            await fit(node)
+          }
+        }).catch(reportError)
+      } else {
+        const node = nodeRef.current
+        if (node !== null) {
+          const placed = insertDiagram(node, hit)
+          if (!placed || clippedLabelCount(node) > 0) {
+            drawInTurn(async () => {
+              if (!(await redrawWhenClipped(node, placed, redraw))) {
+                await fit(node)
+              }
+            }).catch(reportError)
+          }
         }
       }
-    }
 
-    return () => {
-      cancelled = true
-    }
+      return () => {
+        cancelled = true
+      }
+    })
   }, [code, seen])
 
   if (error !== undefined) {
@@ -224,7 +226,7 @@ function initializeFor(
 function insertDiagram(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
   node.innerHTML = diagram.svg.replaceAll(diagram.id, newDiagramId())
   node.dataset["processed"] = "true"
-  markThemed(node)
+  writeTokenColors(node)
   alignClusterLabelsStart(node)
   return placeInMeasure(node)
 }
@@ -293,7 +295,7 @@ async function renderMeasuredIn(
 function showRendered(node: HTMLPreElement, diagram: DrawnDiagram): boolean {
   node.innerHTML = diagram.svg
   node.dataset["processed"] = "true"
-  markThemed(node)
+  writeTokenColors(node)
   alignClusterLabelsStart(node)
   return placeInMeasure(node)
 }

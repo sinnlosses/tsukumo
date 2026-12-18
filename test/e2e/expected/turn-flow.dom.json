@@ -790,7 +790,8 @@
                                 {
                                   "tag": "section",
                                   "attributes": {
-                                    "data-report-step": "final"
+                                    "data-report-step": "final",
+                                    "data-print": "paper"
                                   },
                                   "children": [
                                     {
@@ -812,65 +813,73 @@
                                           ]
                                         },
                                         {
-                                          "tag": "button",
+                                          "tag": "div",
                                           "attributes": {
-                                            "data-variant": "secondary",
-                                            "data-size": "sm",
-                                            "data-elevation": "none",
-                                            "data-astryx-pressable": "",
-                                            "aria-label": "HTML で保存",
-                                            "type": "button"
+                                            "data-report-export": "drop"
                                           },
                                           "children": [
                                             {
-                                              "tag": "svg",
+                                              "tag": "button",
                                               "attributes": {
+                                                "data-variant": "secondary",
                                                 "data-size": "sm",
-                                                "data-color": "inherit"
-                                              }
+                                                "data-elevation": "none",
+                                                "data-astryx-pressable": "",
+                                                "aria-label": "HTML で保存",
+                                                "type": "button"
+                                              },
+                                              "children": [
+                                                {
+                                                  "tag": "svg",
+                                                  "attributes": {
+                                                    "data-size": "sm",
+                                                    "data-color": "inherit"
+                                                  }
+                                                },
+                                                "HTML で保存",
+                                                {
+                                                  "tag": "span",
+                                                  "attributes": {
+                                                    "role": "status",
+                                                    "aria-live": "polite"
+                                                  }
+                                                }
+                                              ]
                                             },
-                                            "HTML で保存",
                                             {
                                               "tag": "span",
                                               "attributes": {
-                                                "role": "status",
-                                                "aria-live": "polite"
-                                              }
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "tag": "span",
-                                          "attributes": {
-                                            "aria-hidden": "true"
-                                          }
-                                        },
-                                        {
-                                          "tag": "button",
-                                          "attributes": {
-                                            "data-variant": "secondary",
-                                            "data-size": "sm",
-                                            "data-elevation": "none",
-                                            "data-astryx-pressable": "",
-                                            "aria-haspopup": "dialog",
-                                            "aria-label": "広げる",
-                                            "type": "button"
-                                          },
-                                          "children": [
-                                            {
-                                              "tag": "svg",
-                                              "attributes": {
-                                                "data-size": "sm",
-                                                "data-color": "inherit"
+                                                "aria-hidden": "true"
                                               }
                                             },
-                                            "広げる",
                                             {
-                                              "tag": "span",
+                                              "tag": "button",
                                               "attributes": {
-                                                "role": "status",
-                                                "aria-live": "polite"
-                                              }
+                                                "data-variant": "secondary",
+                                                "data-size": "sm",
+                                                "data-elevation": "none",
+                                                "data-astryx-pressable": "",
+                                                "aria-haspopup": "dialog",
+                                                "aria-label": "広げる",
+                                                "type": "button"
+                                              },
+                                              "children": [
+                                                {
+                                                  "tag": "svg",
+                                                  "attributes": {
+                                                    "data-size": "sm",
+                                                    "data-color": "inherit"
+                                                  }
+                                                },
+                                                "広げる",
+                                                {
+                                                  "tag": "span",
+                                                  "attributes": {
+                                                    "role": "status",
+                                                    "aria-live": "polite"
+                                                  }
+                                                }
+                                              ]
                                             }
                                           ]
                                         },

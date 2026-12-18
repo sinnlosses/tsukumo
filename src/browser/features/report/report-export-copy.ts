@@ -2,6 +2,7 @@
 // 根を複製してから書き換えるので、画面のレポートの DOM は変えない。
 // 落とす・止める・字にする・開く要素は、部品が描くときに付けた `reportExportMark` の印だけで見分け、ここは部品の形を知らない。
 
+import { PRINT_MARKED } from "./print-mark.ts"
 import { reportExportCss } from "./report-export-css.ts"
 
 const MARK = "data-report-export"
@@ -22,18 +23,26 @@ export const reportExportMark = {
   term: (note: string) => ({ [MARK]: "term", [MARK_VALUE]: note }),
   /** 末尾の用語の一覧の雛形。写しでは開いた語があれば表にして出し、無ければ外す。 */
   termList: { [MARK]: "term-list" },
-  /** 描くときに色のトークンから hex へ解いた SVG の入れ物。`map` は小文字の hex からトークン名への JSON。写しでは焼いた hex を `var(--トークン, #hex)` に戻す。 */
-  themedSvg: (map: string) => ({ [MARK]: "themed-svg", [MARK_VALUE]: map }),
   /** 中に Astryx の Collapsible（`aria-controls` を持つ見出しのボタンと開く側）を1つ持つ入れ物。写しでは JS なしで開閉できる `<details>` にする。 */
   fold: { [MARK]: "fold" },
   /**
    * 押すと拡大する図・画像。写しでは JS なしで開閉できる拡大（隠したチェックボックスと `<label>`）にする。
-   * mermaid の図は同じ要素に `themedSvg` の印も付くので、ほかの印と別の属性で持つ。
+   * ほかの印と同じ要素に付けられるよう、別の属性で持つ。
    */
   zoom: { [ZOOM_MARK]: "" },
   /** Chart の入れ物。`spec` は描いた Chart.js の設定（JSON）。写しでは画面の canvas を使わず、`spec` から明暗の2枚の画にする。 */
   chart: (spec: string) => ({ [MARK]: "chart", [MARK_VALUE]: spec }),
 } as const
+
+/** 印を CSS で読む選択子。会話の画面の印刷が、紙の中で写しと同じ扱いをするのに使う。 */
+export function reportExportMarkSelector(
+  kind: "drop" | "controls" | "value" | "fold" | "chart",
+): string {
+  return `[${MARK}="${kind}"]`
+}
+
+/** `value` の印が保存したときの値の1行を持つ属性。 */
+export const REPORT_EXPORT_VALUE_ATTRIBUTE = MARK_VALUE
 
 /** 書き出し用に描いた Chart の画。 */
 export type ExportChartImage = {
@@ -67,9 +76,6 @@ const ZOOM_TOGGLE_CLASS = "report-export-zoom-toggle"
 const ZOOM_CLASS = "report-export-zoom"
 const ZOOM_LABEL = "拡大して見る（もう一度押すと閉じる）"
 
-const COLOR = /#[0-9a-f]{6}\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/gi
-const COLOR_ATTRIBUTES = ["fill", "stroke", "style"] as const
-
 /**
  * 根の要素の写し（画面の操作を落とし動く部品を止めた形の HTML）と、写しに当たる CSS。
  * `charts` は Chart の入れ物（画面の要素）ごとに書き出し用に描いた画。無い Chart は画面の canvas の画を使う。
@@ -87,6 +93,10 @@ function reportExportCopy(root: Element, charts: ReadonlyMap<Element, ExportChar
   const copy = root.cloneNode(true)
   if (!(copy instanceof Element)) {
     throw new Error("レポートの根の複製が要素にならなかった")
+  }
+  // 紙だけの要素（Chart の明るい画など）は書き出した文書に入れない。`drop` の印は紙でも落ちるので別の印で見分ける
+  for (const printOnly of copy.querySelectorAll(PRINT_MARKED)) {
+    printOnly.remove()
   }
   freezeCharts(root, copy, charts)
   freezeCanvases(root, copy)
@@ -324,52 +334,9 @@ function applyMark(element: Element): void {
       element.removeAttribute(MARK)
       element.removeAttribute(MARK_VALUE)
       return
-    case "themed-svg":
-      restoreTokens(element)
-      return
     default:
       element.removeAttribute(MARK)
   }
-}
-
-/** 入れ物の中の `<style>` の文と色の属性にある、対応のある hex を `var(--トークン, #hex)` にして、印を外す。 */
-function restoreTokens(element: Element): void {
-  const tokens = parseTokenMap(element.getAttribute(MARK_VALUE) ?? "")
-  const restore = (text: string): string =>
-    text.replace(COLOR, (color) => {
-      const token = tokens.get(hexOf(color))
-      return token === undefined ? color : `var(${token}, ${color})`
-    })
-  for (const style of element.querySelectorAll("style")) {
-    style.textContent = restore(style.textContent)
-  }
-  for (const attribute of COLOR_ATTRIBUTES) {
-    for (const target of element.querySelectorAll(`[${attribute}]`)) {
-      target.setAttribute(attribute, restore(target.getAttribute(attribute) ?? ""))
-    }
-  }
-  element.removeAttribute(MARK)
-  element.removeAttribute(MARK_VALUE)
-}
-
-/** 色の表記を小文字の `#rrggbb` にする。`<style>` の文は mermaid の通ったあと `rgb(r, g, b)` で並ぶことがある。 */
-function hexOf(color: string): string {
-  if (color.startsWith("#")) {
-    return color.toLowerCase()
-  }
-  const channels = color.match(/\d+/g) ?? []
-  return `#${channels.map((value) => Number(value).toString(16).padStart(2, "0")).join("")}`
-}
-
-function parseTokenMap(json: string): ReadonlyMap<string, string> {
-  const parsed: unknown = JSON.parse(json)
-  return new Map(
-    typeof parsed === "object" && parsed !== null
-      ? Object.entries(parsed).filter(
-          (entry): entry is [string, string] => typeof entry[1] === "string",
-        )
-      : [],
-  )
 }
 
 /** 押せるパスの中身を押せない `code` にする。中身がすでに `code` 1つなら、それだけを残す。 */

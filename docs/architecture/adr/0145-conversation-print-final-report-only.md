@@ -57,7 +57,7 @@
 | 書き出しの紙の印刷の規則                  | `src/server/report/core/export/report-export-style.ts` の `REPORT_EXPORT_STYLE`                | `@media print` に影・欄外注の影・畳み・拡大の札・改ページの規則。明るい色は同じファイルの `REPORT_EXPORT_LIGHT_TOKENS`                                           |
 | 明るい色の値は shared の TS にある        | `src/shared/report/report-export-token.ts` の `REPORT_EXPORT_LIGHT_TOKEN_VALUES`               | 書き出しの CSS と、書き出し用に Chart を明るい側で描き直すときが同じ値を読む                                                                                     |
 | 画面の CSS は書き出しへ流れる             | `src/browser/features/report/report-export-css.ts` の `reportExportCss`                        | 文書の styleSheets の全部から、写し（文書から切り離した複製）に当たる規則を `@media` ごと写す                                                                    |
-| mermaid は見えてから描き、色を hex で焼く | `mermaid-block.tsx` と `src/browser/features/report/renderer/mermaid-theme.ts` の `markThemed` | 見えるまで `pre.mermaid[data-pending="unseen"]`。hex とトークンの対応は `themed-svg` の印が持ち、写しの `restoreTokens` が `var(--トークン, #hex)` に戻す        |
+| mermaid は見えてから描き、色を hex で焼く | `mermaid-block.tsx` と `src/browser/features/report/renderer/mermaid-theme.ts` の `tokenOfHex` | 見えるまで `pre.mermaid[data-pending="unseen"]`。hex とトークンの対応は `themed-svg` の印が持ち、写しの `restoreTokens` が `var(--トークン, #hex)` に戻す        |
 | Chart は見えてから暗い色で canvas に描く  | `chart-block.tsx`                                                                              | canvas は `data-pending` を持たない。書き出しは `src/browser/features/report/report-export-chart.ts` の `renderExportCharts` が設定から明暗2枚を非同期に描き直す |
 | 描いていない図を描かせる口                | `src/browser/features/report/seen-reveal.ts` の `revealUnseen`                                 | 根の中の `[data-pending="unseen"]` だけを「見えた」にする                                                                                                        |
 | 画像は遅延で読む                          | `report-image.tsx`                                                                             | `loading="lazy"`                                                                                                                                                 |
@@ -196,7 +196,12 @@ export const REPORT_PRINT_LIGHT_TOKENS: string
 
 - 紙の外が落ち、本文の高さで流れ、明るい色になることは、試作の CSS で Chromium の `page.pdf`（A4・背景あり）を撮って確かめた（report-caption は 3 ページ、report-tall-figure は 2 ページ）。実装の規則で、Chromium・WebKit の `emulateMedia` と Chromium の `page.pdf`（背景あり・なし）で測り直す
 - WebKit で、mermaid の SVG の色の属性（fill・stroke）に書いた `var()` が効くか。効かなければ属性を style の宣言へ移す
+  - 測った（2026-12-18）: 効く。属性のまま書く
 - mermaid の色を var で書いても画面の図の色が変わらないか。透過を含むトークン（`--surface-raised`・`--ink-quiet`・`--ink-soft`）は、今は地に重ねた hex で焼いているので、var に戻すと重なる所の見え方が変わりうる（推測）。画面の画を前後で撮って比べ、変わるなら実装を止めて設計へ戻す
+  - 測った（2026-12-18）: var のままだと変わる（flowchart の矢じりの根元と線の交点で最大 47/255）。`mermaid-theme.ts` が head に1つ持つ `<style>` で、画面だけ図の中のトークンを描いたときの hex に固定した（`@media screen { body pre.mermaid svg { … } }`）。固定は `pre` ではなく SVG に置く。`pre` に置くと、テーマの読み取り（`resolveThemeVariables` は `pre` でトークンを解く）が固定の値を拾い、色の変更を見落とす
+  - 固定したあとの画面の図は、report-caption の flowchart・sequence・Chart を Chromium・WebKit で前後に撮り、撮り直しの揺れ（地の差 7/255 以内）を超える差が無い。書き出した文書の SVG も、手描きの線の `d` を除いて前と同じ文字列
+  - 1つのトークンが2つの hex に解けたとき（不透明でないトークンを `themeVariables` とソースの `var()` の両方で使ったとき）は、固定する1つ目の hex だけを var で書く。2つ目を var で書くと画面の色が1つ目に替わる
+  - 書き出しの `<style>` に写る、画面の SVG の `<style>` 由来の規則は、色が rgb から `var(--トークン, #hex)` の字に替わる。写した SVG 自身の `<style>`（前と同じ文字列で、文書の後ろにある）が同じ選択子で上書きするので、書き出した文書の見え方は変わらない（明暗・印刷の4通りを Chromium・WebKit で撮り、差 5/255 以内）
 - 壁 8（`loading="lazy"` の画像が紙に載るか）
 - 実 Chrome・Safari・Orca・cmux のメニューの印刷で `beforeprint` が起きるか。起きなければ、描いていない図は画面で図まで送るまで注の1行のまま
 

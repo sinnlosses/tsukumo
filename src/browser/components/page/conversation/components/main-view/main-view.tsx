@@ -20,6 +20,11 @@ import { conversationMoment } from "../../../../../../shared/session/conversatio
 import type { MainViewTurn } from "../../../../../../shared/session/main-view-shape.ts"
 import { currentPhaseOf, type WorkPhase } from "../../../../../../shared/session/work-plan.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
+import {
+  CONVERSATION_PRINT_CSS,
+  CONVERSATION_PRINT_STYLE_HREF,
+} from "../../../../../features/report/conversation-print.ts"
+import { printMark } from "../../../../../features/report/print-mark.ts"
 import { RepositoryFileLinkProvider } from "../../../../../features/report/repository-link.tsx"
 import { UserWordPortContext } from "../../../../../features/report/user-word-port.ts"
 import { useBeforePaintSync } from "../../../../../hooks/use-before-paint-sync.ts"
@@ -45,6 +50,7 @@ import { headingStepOf, neighborTurnId, turnStepOf } from "./domain/turn-step-ke
 import { NO_VOICE_SLOT } from "./domain/voice-slot.ts"
 import { HeadNotice } from "./head-notice.tsx"
 import { type ShownTarget, useActiveTurnScroll } from "./hooks/use-active-turn-scroll.ts"
+import { usePaperBeforePrint } from "./hooks/use-paper-before-print.ts"
 import { useTailReturn } from "./hooks/use-tail-return.ts"
 import { useUserWordPort } from "./hooks/use-user-word-port.ts"
 import { useVoiceSlot } from "./hooks/use-voice-slot.ts"
@@ -66,6 +72,9 @@ type ShownCard =
   | { readonly kind: "none" }
   | { readonly kind: "turn"; readonly turn: MainViewTurn; readonly fresh: boolean }
 
+const PRINT_ABSENT_TEXT =
+  "印刷できる最終レポートがない。最終レポートのあるやり取りを選んでから印刷する"
+
 export function MainView(): ReactElement {
   const { activeTurnId, newestTurnId, selectTurn } = useTurnSelection()
   // 畳んだ結果は姿ごとに1回だけ作られる（昇順。追従を決める `useTurnSelection` と同じものを読む）。
@@ -86,6 +95,7 @@ export function MainView(): ReactElement {
   )
   const rootRef = useRef<HTMLDivElement>(null)
   const carriedFocusRef = useRef(false)
+  usePaperBeforePrint(rootRef)
 
   // 別のやり取りを選んだら線を外す（見ているやり取りが、線を出したやり取りと違うあいだ）。
   const awayTurnId = useAwaySeam((state) => state.away?.turnId)
@@ -179,6 +189,12 @@ export function MainView(): ReactElement {
         data-main-view=""
       >
         <span className={styles["main-turns-focus-band"]} aria-hidden="true" />
+        <style href={CONVERSATION_PRINT_STYLE_HREF} precedence={CONVERSATION_PRINT_STYLE_HREF}>
+          {CONVERSATION_PRINT_CSS}
+        </style>
+        <p hidden {...printMark.absent}>
+          {PRINT_ABSENT_TEXT}
+        </p>
         {/* 中身の種類が替わったときだけ作り直し、そのときだけ現れる動きが1回掛かる。
             働くあいだの中身からレポートへの入れ替えは同じ器のまま描き替える。作り直すと、描き終えた本文・図・表を閉じた瞬間に全部描き直す。 */}
         <ContentFrame

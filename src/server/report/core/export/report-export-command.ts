@@ -7,6 +7,7 @@ import type { CommandInputs, CommandRefusalReason } from "../../../../shared/com
 import type { reportExportContract } from "../../../../shared/contract/report-export.ts"
 import { FRAME_ERROR_REASON } from "../../../../shared/frame-error-reason.ts"
 import { foldInlineMarks } from "../../../../shared/report/inline-mark.ts"
+import { displayTime, firstLine } from "../../../../shared/report/masthead-text.ts"
 import { markdownInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 import { isExchangeClosed } from "../../../../shared/session/conversation-moment.ts"
@@ -238,19 +239,6 @@ function plainTextOfMarkdown(line: string): string {
     })
     .join("")
     .trim()
-}
-
-function firstLine(text: string): string {
-  return (
-    text
-      .split("\n")
-      .map((line) => line.trim())
-      .find((line) => line !== "") ?? ""
-  )
-}
-
-function displayTime(time: Temporal.PlainDateTime): string {
-  return time.toString({ smallestUnit: "minute" }).replace("T", " ")
 }
 
 /** base64 の字をバイト列にする。base64 でなければ空のバイト列。 */

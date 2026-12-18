@@ -1,0 +1,45 @@
+import { fictionalPng } from "../../scripts/capture/lib/fictional-png.ts"
+import type { E2eRegion } from "../../scripts/dev/lib/e2e-watch.ts"
+import { expect, test } from "./room-fixture.ts"
+
+export const WATCHED_REGIONS = ["main"] as const satisfies readonly E2eRegion[]
+
+// 流れ: 会話の画面の印刷（印刷では選んでいるやり取りの最終レポートの紙だけが残り、文書が紙の高さまで伸びる）
+// 場面: `report-tall-figure`。期待値は撮らず、`emulateMedia` の print で紙の外の見え方と文書の高さを測る
+// 残す理由: 実寸（`@media print` の当たりと流れる高さは実ブラウザでしか測れない）
+
+test("印刷では紙の外が落ち、文書が紙の高さまで伸びる", async ({ run }) => {
+  const room = await run.open({
+    scenario: "conversation-print",
+    scene: "report-tall-figure",
+    viewport: "wide",
+    domRoots: [],
+    cwdFiles: [{ path: "report-image-fixture/tall.png", content: fictionalPng(180, 900) }],
+  })
+  await room.waitForEvent("turn-finished")
+
+  await room.page.emulateMedia({ media: "print" })
+  const printed = await room.page.evaluate(() => {
+    const paper = document.querySelector('[data-print="paper"]')
+    if (paper === null) {
+      return undefined
+    }
+    const outside = [...document.body.querySelectorAll("*")].filter(
+      (element) =>
+        !paper.contains(element) &&
+        !element.contains(paper) &&
+        element.checkVisibility() &&
+        element.getBoundingClientRect().height > 0,
+    )
+    return {
+      outside: outside.map((element) => element.tagName),
+      paperHeight: paper.getBoundingClientRect().height,
+      documentHeight: document.documentElement.scrollHeight,
+      viewportHeight: window.innerHeight,
+    }
+  })
+
+  expect(printed?.outside).toEqual([])
+  expect(printed?.paperHeight).toBeGreaterThan(printed?.viewportHeight ?? Infinity)
+  expect(printed?.documentHeight).toBeGreaterThanOrEqual(printed?.paperHeight ?? Infinity)
+})

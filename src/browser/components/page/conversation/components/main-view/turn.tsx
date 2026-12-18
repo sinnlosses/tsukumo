@@ -16,13 +16,16 @@ import {
   type MainViewTurn,
 } from "../../../../../../shared/session/main-view-shape.ts"
 import { DEFAULT_CHARACTER_NAME } from "../../../../../domain/portrait-appearance.ts"
+import { printMark } from "../../../../../features/report/print-mark.ts"
 import { ReplyPortContext } from "../../../../../features/report/reply-port.ts"
 import { useExternalSync } from "../../../../../hooks/use-external-sync.ts"
 import { usePhoneWidth } from "../../../../../hooks/use-phone-width.ts"
 import { useConversationStreamRows } from "../../../../../stores/main-view-turn.ts"
 import { useSession } from "../../../../../stores/session.ts"
+import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { Text } from "../../../../ui/text/text.tsx"
 import { REPORT_STEP_ATTRIBUTE, REPORT_STEP_FINAL_VALUE } from "../../domain/outline-report-head.ts"
+import { printHeadOf, type PrintHead } from "../../domain/print-head.ts"
 import { useAwaySeam } from "../../stores/away-seam.ts"
 import { useDraftedReports } from "../../stores/drafted-report.ts"
 import { useViewedSpeech } from "../../stores/viewed-speech.ts"
@@ -325,6 +328,7 @@ function StreamItemView(props: StreamItemViewProps): ReactNode {
           reveal={props.isRevealed(item.step.id)}
           latest={props.isLatest(item.step.id)}
           hasInterimReport={turn.hasInterimReport}
+          printHead={printHeadOf(turn, localTimeZoneId())}
         />
       )
   }
@@ -339,6 +343,8 @@ type StepProps = {
   readonly latest: boolean
   /** このステップが載っているやり取りに中間レポートがあるか（`MainViewTurn.hasInterimReport`）。 */
   readonly hasInterimReport: boolean
+  /** 最終レポートを紙にしたときの頭の1行。 */
+  readonly printHead: PrintHead
 }
 
 /**
@@ -366,7 +372,11 @@ function Step(props: StepProps): ReactElement | undefined {
     <section
       className={stepClassName(step)}
       {...{ [REPORT_STEP_ATTRIBUTE]: step.mark === "final" ? REPORT_STEP_FINAL_VALUE : "" }}
+      {...(step.mark === "final" ? printMark.paper : {})}
     >
+      {step.mark === "final" && props.printHead.kind === "head" && (
+        <PrintHeadLine head={props.printHead} />
+      )}
       <StepFace>
         <StepReport
           step={step}
@@ -378,6 +388,18 @@ function Step(props: StepProps): ReactElement | undefined {
         />
       </StepFace>
     </section>
+  )
+}
+
+/** 紙の頭の1行。画面では隠し、印刷でだけ出す。 */
+function PrintHeadLine(props: {
+  readonly head: Extract<PrintHead, { readonly kind: "head" }>
+}): ReactElement {
+  return (
+    <p hidden {...printMark.head}>
+      <span>依頼 {props.head.request}</span>
+      {props.head.at !== undefined && <span>日時 {props.head.at}</span>}
+    </p>
   )
 }
 

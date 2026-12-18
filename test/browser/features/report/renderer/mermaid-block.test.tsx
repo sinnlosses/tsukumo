@@ -2,15 +2,17 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { MermaidBlock as MermaidBlockComponent } from "../../../../../src/browser/features/report/renderer/mermaid-block.tsx"
+import type * as MermaidTheme from "../../../../../src/browser/features/report/renderer/mermaid-theme.ts"
 import { stubIntersectionObserver } from "../../../../fixture/intersection.ts"
 import { typedElement } from "../../../../typed-element.ts"
 
 // jsdom には canvas が無く、色のトークンも解けない。
+// --ink は地に重ねると色の替わる透けたトークンとして、解き方ごとに別の hex を返す。
 vi.mock("../../../../../src/browser/features/report/renderer/theme-color.ts", () => ({
   resolveColor: () => "rgb(0, 0, 0)",
-  resolveHex: () => "#000000",
+  resolveHex: (_node: unknown, property: string) => (property === "--ink" ? "#112233" : "#000000"),
   resolveHexOver: (_node: unknown, property: string) =>
-    property === "--surface-raised" ? "#112233" : "#000000",
+    property === "--surface-raised" ? "#aabbcc" : property === "--ink" ? "#445566" : "#000000",
 }))
 
 const scripts: Node[] = []
@@ -99,18 +101,25 @@ describe("MermaidBlock の描いた SVG の使い回し", () => {
     }
   })
 
-  it("図が1枚だけでも、ノードの塗りのトークンを書き出し用の対応表に残す", async () => {
-    const view = render(<MermaidBlock code="graph T1" />)
+  it("描いた図も覚えた図も、ノードの塗りをトークンの参照で書いて差す", async () => {
+    renderDiagram.mockImplementation((id: string) =>
+      Promise.resolve({ svg: `<svg id="${id}"><rect fill="#aabbcc"></rect></svg>` }),
+    )
+    const first = render(<MermaidBlock code="graph T1" />)
     await finishLoading()
     await waitFor(() => {
-      expect(view.container.querySelector("svg")).not.toBeNull()
+      expect(first.container.querySelector("rect")).not.toBeNull()
+    })
+    first.unmount()
+    const again = render(<MermaidBlock code="graph T1" />)
+    await waitFor(() => {
+      expect(again.container.querySelector("rect")).not.toBeNull()
     })
 
-    const marked = [...view.container.querySelectorAll("pre")].find((pre) =>
-      pre.getAttributeNames().some((name) => name.startsWith("data-")),
+    expect(renderDiagram).toHaveBeenCalledTimes(1)
+    expect(again.container.querySelector("rect")?.getAttribute("fill")).toBe(
+      "var(--surface-raised, #aabbcc)",
     )
-    const raw = marked?.getAttributeNames().map((name) => marked.getAttribute(name) ?? "")
-    expect(raw?.join("")).toContain("--surface-raised")
   })
 
   it("違うソースは別々に描くが、初期化は1回のまま", async () => {
@@ -507,7 +516,82 @@ describe("MermaidBlock のソースの色のトークン", () => {
     })
 
     expect(renderDiagram.mock.calls[0]?.[1]).toBe(
-      "graph T1\n  classDef a stroke:#000000,fill:#000000",
+      "graph T1\n  classDef a stroke:#000000,fill:#445566",
     )
+  })
+})
+
+// 差し込む前の書き換えは図を描かずに確かめる（happy-dom は innerHTML で読んだ SVG の <style> の字を落とすので、要素を組んで作る）。
+describe("mermaid の図の色をトークンの参照で書く", () => {
+  const SVG_NS = "http://www.w3.org/2000/svg"
+  let theme: typeof MermaidTheme
+
+  beforeEach(async () => {
+    // 図を描かないので <script> を捕まえる差し替えは要らず、固定の <style> を head へ足させる
+    vi.mocked(document.head.appendChild).mockRestore()
+    for (const pin of document.head.querySelectorAll("style[data-mermaid-token-pin]")) {
+      pin.remove()
+    }
+    theme = await import("../../../../../src/browser/features/report/renderer/mermaid-theme.ts")
+  })
+
+  function drawnFigure(): HTMLPreElement {
+    const pre = document.createElement("pre")
+    const svg = document.createElementNS(SVG_NS, "svg")
+    const style = document.createElementNS(SVG_NS, "style")
+    style.textContent = ".a { fill: #AABBCC; stroke: #112233; color: rgb(17, 34, 51); }"
+    const rect = document.createElementNS(SVG_NS, "rect")
+    rect.setAttribute("fill", "#aabbcc")
+    rect.setAttribute("stroke", "#99aa00")
+    rect.setAttribute("style", "color:#112233")
+    svg.append(style, rect)
+    pre.append(svg)
+    document.body.append(pre)
+    theme.resolveThemeVariables(pre)
+    return pre
+  }
+
+  const pinText = (): string =>
+    document.head.querySelector("style[data-mermaid-token-pin]")?.textContent ?? ""
+
+  it("style の文と色の属性にある、解いたトークンの hex だけを var(--トークン, #hex) で書く", () => {
+    const pre = drawnFigure()
+
+    theme.writeTokenColors(pre)
+
+    expect(pre.querySelector("style")?.textContent).toBe(
+      ".a { fill: var(--surface-raised, #AABBCC); stroke: var(--ink, #112233); color: var(--ink, rgb(17, 34, 51)); }",
+    )
+    const rect = pre.querySelector("rect")
+    expect(rect?.getAttribute("fill")).toBe("var(--surface-raised, #aabbcc)")
+    expect(rect?.getAttribute("stroke")).toBe("#99aa00")
+    expect(rect?.getAttribute("style")).toBe("color:var(--ink, #112233)")
+  })
+
+  it("画面だけ、図の中のトークンを描いたときの hex に固定する", () => {
+    theme.writeTokenColors(drawnFigure())
+
+    expect(pinText()).toMatch(/^@media screen \{ body pre\.mermaid svg \{ .* \} \}$/u)
+    expect(pinText()).toContain("--ink: #112233;")
+    expect(pinText()).toContain("--surface-raised: #aabbcc;")
+  })
+
+  it("1つのトークンが2つ目に解けた hex は var で書かない（固定の hex と違う色になるため）", () => {
+    const pre = drawnFigure()
+    theme.resolveTokens("classDef a fill:var(--ink)", pre)
+    pre.querySelector("rect")?.setAttribute("stroke", "#445566")
+
+    theme.writeTokenColors(pre)
+
+    expect(pre.querySelector("rect")?.getAttribute("stroke")).toBe("#445566")
+    expect(pinText()).toContain("--ink: #112233;")
+  })
+
+  it("テーマが変わって対応を忘れたら、固定も空にする", () => {
+    theme.writeTokenColors(drawnFigure())
+
+    theme.forgetTokens()
+
+    expect(pinText()).toBe("")
   })
 })

@@ -62,7 +62,9 @@ import するので、食い違うと入口を別のモジュールとして読�
 だけ**を領域・機能・ページの1枚（`<領域>/<領域>.module.css`・`features/<機能>/<機能>.module.css`・
 `<ページ>.module.css`）に置く。部品が平たく並ぶ `components/`（`features/<機能>/components/` など）でも、
 部品の `.tsx` の隣に同じ名前で置く（container / presenter の対は対の名前）。自分の見た目を持つ共有部品も
-隣に置く（`components/frame/portrait.module.css`）。**tsukumo が書くグローバルな CSS は `styles/layer-order.css`（層の順の宣言だけ）・`styles/theme.css`（`fade-in`）・`styles/page-base.css`・`ui/spinner/spinner.css`（`spinner-turn`）の4つだけ**
+隣に置く（`components/frame/portrait.module.css`）。**tsukumo が書くグローバルな CSS は `styles/layer-order.css`（層の順の宣言だけ）・`styles/theme.css`（`fade-in`）・`styles/page-base.css`・`ui/spinner/spinner.css`（`spinner-turn`）の4つと、
+TS の文字列で持つ会話の画面の印刷の規則（`features/report/conversation-print.ts` の `CONVERSATION_PRINT_CSS`。`MainView` が `<style href precedence>` で1回差し、選択子はどれも `data-print` の印の下に限る）と、
+mermaid の図の色の画面での固定（`features/report/renderer/mermaid-theme.ts` が head に1つ持つ `<style>`。`@media screen` の `body pre.mermaid svg` だけに当て、図の中のトークンを描いたときの hex に留める）だけ**
 （Astryx の `astryx.css` と組み立て済みのテーマの CSS を除く）で、
 `theme.css` はトークン（`:root`）を持ち、`page-base.css` は `body`・狭い画面の `@media`・`@font-face` と、`@layer tsukumo-base` に入れた要素への規則
 （フォーム部品の書体・フォーカスの輪・リンク・見出しと段落の既定の打ち消し）を持つ。層の順は `reset`・`tsukumo-base`・`astryx-base`・`astryx-theme` で、

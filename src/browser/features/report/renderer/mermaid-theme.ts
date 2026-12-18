@@ -1,4 +1,3 @@
-import { reportExportMark } from "../report-export-copy.ts"
 import { resolveHex, resolveHexOver } from "./theme-color.ts"
 
 /**
@@ -35,16 +34,35 @@ export function resolveTokens(code: string, node: HTMLElement): string {
   return code.replace(/var\((--[\w-]+)\)/g, (_, property: string) => hexOverSurface(node, property))
 }
 
-/** テーマが変わったとき、解いた hex とトークンの対応を空にする。 */
+/** テーマが変わったとき、解いた hex とトークンの対応と、画面の色の固定を空にする。 */
 export function forgetTokens(): void {
   tokenOfHex.clear()
+  pinScreenTokens()
 }
 
-export function markThemed(node: HTMLPreElement): void {
-  const marks = reportExportMark.themedSvg(JSON.stringify(Object.fromEntries(tokenOfHex)))
-  for (const [name, value] of Object.entries(marks)) {
-    node.setAttribute(name, value)
+/**
+ * 差した SVG の `<style>` の文と色の属性にある、対応のある hex を `var(--トークン, #hex)` で書き、画面の色の固定を書き直す。
+ * 印刷では紙の明るいトークンが効く。画面は固定が描いたときの hex に戻すので、今と同じ色になる。
+ * 書き出しの写しはこの文字列をそのまま持ち、書き出した文書の明暗のトークンで解ける。
+ * 1つのトークンが2つの hex に解けたときは、固定する1つ目の hex だけを var で書く（2つ目を var で書くと画面の色が1つ目に替わる）。
+ */
+export function writeTokenColors(node: HTMLPreElement): void {
+  const pinned = pinnedHexOfToken()
+  const write = (text: string): string =>
+    text.replace(COLOR, (color) => {
+      const hex = hexOf(color)
+      const token = tokenOfHex.get(hex)
+      return token === undefined || pinned.get(token) !== hex ? color : `var(${token}, ${color})`
+    })
+  for (const style of node.querySelectorAll("style")) {
+    style.textContent = write(style.textContent)
   }
+  for (const attribute of COLOR_ATTRIBUTES) {
+    for (const target of node.querySelectorAll(`[${attribute}]`)) {
+      target.setAttribute(attribute, write(target.getAttribute(attribute) ?? ""))
+    }
+  }
+  pinScreenTokens()
 }
 
 /**
@@ -68,10 +86,57 @@ export function figureThemeCss(node: HTMLElement): string {
 }
 
 /**
- * 解いた hex と元のトークンの対応。書き出しの写しが、SVG に焼いた色をトークンに戻すのに使う。
+ * 解いた hex と元のトークンの対応。差した SVG の色をトークンの参照で書くのに使う。
  * 同じ hex に複数のトークンが当たれば先に解いたほうを採る。
  */
 const tokenOfHex = new Map<string, string>()
+
+const COLOR = /#[0-9a-f]{6}\b|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\)/gi
+const COLOR_ATTRIBUTES = ["fill", "stroke", "style"] as const
+const SCREEN_PIN_ATTRIBUTE = "data-mermaid-token-pin"
+
+/**
+ * 画面の図の中のトークンを、描いたときに解いた hex に固定する。
+ * 透けるトークン（`--surface-raised`・`--ink-quiet` など）は地に重ねた hex で描いているので、var のまま解くと重なる所（矢じりの根元・線の交点）の色が変わる。
+ * `pre` ではなく中の SVG に置くのは、`resolveThemeVariables` が `pre` で読むトークンを固定しないため（固定すると色の変更を見落とす）。
+ * 切り離した書き出しの写しには `body` が無く当たらないので、書き出しには入らない。
+ */
+function pinScreenTokens(): void {
+  const declarations = [...pinnedHexOfToken()].map(([token, hex]) => `${token}: ${hex};`).join(" ")
+  screenPinStyle().textContent =
+    declarations === "" ? "" : `@media screen { body pre.mermaid svg { ${declarations} } }`
+}
+
+/** 固定を書く head の `<style>`。文書に1つ。 */
+function screenPinStyle(): HTMLStyleElement {
+  const existing = document.head.querySelector(`style[${SCREEN_PIN_ATTRIBUTE}]`)
+  if (existing instanceof HTMLStyleElement) {
+    return existing
+  }
+  const created = document.createElement("style")
+  created.setAttribute(SCREEN_PIN_ATTRIBUTE, "")
+  document.head.append(created)
+  return created
+}
+
+function pinnedHexOfToken(): ReadonlyMap<string, string> {
+  const pinned = new Map<string, string>()
+  for (const [hex, token] of tokenOfHex) {
+    if (!pinned.has(token)) {
+      pinned.set(token, hex)
+    }
+  }
+  return pinned
+}
+
+/** 色の表記を小文字の `#rrggbb` にする。`<style>` の文は mermaid の通ったあと `rgb(r, g, b)` で並ぶことがある。 */
+function hexOf(color: string): string {
+  if (color.startsWith("#")) {
+    return color.toLowerCase()
+  }
+  const channels = color.match(/\d+/g) ?? []
+  return `#${channels.map((value) => Number(value).toString(16).padStart(2, "0")).join("")}`
+}
 
 function recordToken(property: string, hex: string): string {
   const key = hex.toLowerCase()

@@ -1,5 +1,5 @@
 // レポートの ```chart フェンスの中身（Chart.js の設定を JSON で書いたもの）をグラフとして描く。
-// Chart.js を読み込んで暗い配色へ寄せるのは `loadChart` で、ここが持つのはフェンスの中身を config として渡すところだけ。
+// Chart.js を読み込んで画面の配色へ寄せるのは `loadChart`・`themeChart` で、ここが持つのはフェンスの中身を config として渡すところと、紙に出す明るい側の画を持つところ。
 
 import clsx from "clsx"
 import {
@@ -19,12 +19,14 @@ import { parseJsonWith } from "../../../../shared/utils/parse-json.ts"
 import { VisuallyHidden } from "../../../components/ui/visually-hidden/visually-hidden.tsx"
 import { mergeRefs } from "../../../utils/merge-ref.ts"
 import { useSeenOnce } from "../hooks/use-seen-once.ts"
+import { printMark } from "../print-mark.ts"
 import { reportExportMark } from "../report-export-copy.ts"
 import { nextChartItem } from "./chart-item-key.ts"
 import { tooltipControlOf, type ChartTooltipControl } from "./chart-tooltip.ts"
-import { loadChart } from "./chart.ts"
+import { loadChart, paintChartImage, themeChart } from "./chart.ts"
 import { useFigureCaption } from "./figure-caption.tsx"
 import styles from "./report-notation.module.css"
+import { onScreenMedia } from "./screen-media.ts"
 
 type ChartBlockProps = {
   /** ```chart フェンスの中身（Chart.js の設定を JSON で書いたもの。最上位の `tsukumo` は入れ物の高さで、Chart.js へは渡さない）。 */
@@ -41,6 +43,9 @@ const CHART_LABEL = "図"
 
 const CHART_HINT = "左右の矢印キー・Home・End で項目の値を読み、Esc で閉じる"
 
+/** 紙に出す明るい側の画の密度。紙で字がにじまないよう、画面の密度に依らず2倍で描く。 */
+const PRINT_IMAGE_PIXEL_RATIO = 2
+
 /** 番号つきの題の包みの中では、外から内の題の行の字を名前にする。包みの外では「図」。 */
 export function ChartBlock(props: ChartBlockProps): ReactElement {
   const caption = useFigureCaption()
@@ -51,6 +56,9 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
   const activeIndexRef = useRef<number>(undefined)
   const announceRef = useRef<(text: string) => void>(null)
   const controlRef = useRef<ChartTooltipControl>(undefined)
+  // 紙の画は state に持たない（state を替えて再描画すると ref が呼び直されて図が作り直され、また画を描く）。描いた画は img に直に差す
+  const blockRef = useRef<HTMLDivElement>(null)
+  const printImageRef = useRef<HTMLImageElement>(null)
   const { ref: seenRef, seen } = useSeenOnce<HTMLCanvasElement>()
 
   const show = (index: number) => {
@@ -78,33 +86,43 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
     if (canvas === null || !seen) {
       return undefined
     }
-    let cancelled = false
-    let chart: { readonly destroy: () => void } | undefined
-    loadChart(canvas)
-      .then(() => {
-        if (cancelled) {
-          return
-        }
+    return onScreenMedia(() => {
+      let cancelled = false
+      let chart: { readonly destroy: () => void } | undefined
+      loadChart()
+        .then(() => {
+          if (cancelled) {
+            return
+          }
 
-        const created = new Chart(canvas, omit(JSON.parse(props.spec), ["tsukumo"]))
-        chart = created
-        controlRef.current = tooltipControlOf(created, (text) => announceRef.current?.(text))
-      })
-      .catch(() => {
-        // 読み込み・描画の失敗はグラフの代わりに失敗の表示にする
-        if (!cancelled) {
-          setFailed(true)
-        }
-      })
-    return () => {
-      cancelled = true
-      controlRef.current = undefined
-      chart?.destroy()
-    }
+          themeChart(canvas)
+          const created = new Chart(canvas, omit(JSON.parse(props.spec), ["tsukumo"]))
+          chart = created
+          controlRef.current = tooltipControlOf(created, (text) => announceRef.current?.(text))
+          const block = blockRef.current
+          const image = printImageRef.current
+          if (block !== null && image !== null) {
+            holdPrintImage(block, image, props.spec)
+          }
+        })
+        .catch(() => {
+          // 読み込み・描画の失敗はグラフの代わりに失敗の表示にする
+          if (!cancelled) {
+            setFailed(true)
+          }
+        })
+      // 紙の画は外さない（印刷のあいだに作り直しになっても、描き直すまで前の画を紙に出す）
+      return () => {
+        cancelled = true
+        controlRef.current = undefined
+        chart?.destroy()
+      }
+    })
   }
 
   return (
     <div
+      ref={blockRef}
       className={clsx("chart-block", styles["chart-block"])}
       style={{ height: heightOf(props.spec) }}
       data-chart-failed={failed ? "yes" : undefined}
@@ -117,7 +135,15 @@ export function ChartBlock(props: ChartBlockProps): ReactElement {
       onBlur={hide}
       {...reportExportMark.chart(props.spec)}
     >
-      <canvas ref={mergeRefs(seenRef, chartRef)} />
+      <canvas ref={mergeRefs(seenRef, chartRef)} data-pending={seen ? undefined : "unseen"} />
+      {/* 題つきの図の `img { display: block }` が hidden に勝つので、画面では style で消す。紙の規則は !important で出す */}
+      <img
+        ref={printImageRef}
+        hidden
+        alt=""
+        style={{ display: "none" }}
+        {...printMark.chartImage}
+      />
       <span id={hintId} hidden>
         {CHART_HINT}
       </span>
@@ -136,6 +162,28 @@ function ChartAnnouncer(props: {
       {text}
     </VisuallyHidden>
   )
+}
+
+/**
+ * 紙に出す明るい側の画を描いて img に差す。入れ物の大きさが 0（閉じた畳みの中で描いた）なら画を外し、紙は注の1行になる。
+ * 画面の Chart を作った同じ同期の区間で呼ぶ（描き終えると既定値は入れ物のトークンで入れ直される）。
+ */
+function holdPrintImage(block: HTMLDivElement, image: HTMLImageElement, spec: string): void {
+  const { width, height } = block.getBoundingClientRect()
+  if (width === 0 || height === 0) {
+    image.removeAttribute("src")
+    return
+  }
+  const config: unknown = JSON.parse(spec)
+  const painted = paintChartImage(block, config, {
+    width,
+    height,
+    light: true,
+    devicePixelRatio: PRINT_IMAGE_PIXEL_RATIO,
+  })
+  image.src = painted.source
+  image.width = painted.width
+  image.height = painted.height
 }
 
 function labelCountOf(spec: string): number {

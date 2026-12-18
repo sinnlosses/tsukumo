@@ -3,6 +3,7 @@
 import { type ReactElement, useRef, useState } from "react"
 
 import type { MainViewStepBody } from "../../../../../../shared/session/main-view-shape.ts"
+import { reportExportMark } from "../../../../../features/report/report-export-copy.ts"
 import { Report } from "../../../../../features/report/report.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Dialog } from "../../../../ui/dialog/dialog.tsx"
@@ -47,7 +48,7 @@ export function ExpandableHead(props: ExpandableHeadProps): ReactElement {
     <>
       <div className={styles["report-head-frame"]} ref={frameRef}>
         {props.head}
-        <div className={styles["report-head-actions"]}>
+        <div className={styles["report-head-actions"]} {...reportExportMark.drop}>
           <SaveButton
             placement="head"
             state={exporting.state}

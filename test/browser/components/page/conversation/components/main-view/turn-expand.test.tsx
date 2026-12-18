@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { createElement } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import type * as ReportExportCopy from "../../../../../../../src/browser/features/report/report-export-copy.ts"
 import type {
   MainViewReportBody,
   MainViewStepBody,
@@ -22,10 +23,14 @@ vi.mock("../../../../../../../src/browser/features/report/report.tsx", () => ({
     ),
 }))
 
-vi.mock("../../../../../../../src/browser/features/report/report-export-copy.ts", () => ({
-  reportExport: () => ({ html: "<div>写し</div>", css: "" }),
-  reportExportCharts: () => [],
-}))
+vi.mock(
+  "../../../../../../../src/browser/features/report/report-export-copy.ts",
+  async (importOriginal) => ({
+    ...(await importOriginal<typeof ReportExportCopy>()),
+    reportExport: () => ({ html: "<div>写し</div>", css: "" }),
+    reportExportCharts: () => [],
+  }),
+)
 
 const { Turn } =
   await import("../../../../../../../src/browser/components/page/conversation/components/main-view/turn.tsx")
