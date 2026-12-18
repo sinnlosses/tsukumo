@@ -12,12 +12,12 @@ import { REPOSITORY_ROOT } from "../../../scripts/shared/repository-root.ts"
 const SAMPLE_DATE = ["2026", "10", "27"].join("-")
 const OTHER_DATE = ["2026", "09", "01"].join("-")
 
-// 日付の行を直したら値を下げる（下げ忘れも落ちる）。増やす変更は通らない。
+// 日付の行が減ったら `pnpm run format` が値を下げる。増やす変更は通らない。
 const FROZEN_DATE_LINE_COUNTS = {
-  "architecture/display": 7,
-  "architecture/screen-design": 19,
+  "architecture/display": 2,
+  "architecture/screen-design": 7,
   "architecture/testing": 2,
-  requirements: 2,
+  requirements: 1,
 } as const satisfies Record<string, number>
 
 const MAX_FROZEN_RANGES = 100
@@ -31,6 +31,13 @@ describe("findDateMentions", () => {
 
   it("日付入りのファイル名は拾わない", () => {
     expect(findDateMentions("sample.md", `![図](mockup-${SAMPLE_DATE}.png)`)).toEqual([])
+  })
+
+  it("日付入りのディレクトリのパスは拾わない", () => {
+    expect(
+      findDateMentions("sample.md", `\`docs/history/mockup/name-${SAMPLE_DATE}/\` を見る`),
+    ).toEqual([])
+    expect(findDateMentions("sample.md", `docs/history/${SAMPLE_DATE}/index.md`)).toEqual([])
   })
 
   it("「…」で引いた節名の日付は拾わない", () => {
@@ -58,17 +65,11 @@ describe("rangeOf", () => {
 })
 
 describe("findFrozenMismatches", () => {
-  it("増えた・減った・一覧に無い範囲を知らせ、同じなら空", () => {
+  it("増えた・一覧に無い範囲を知らせ、同じ・減ったなら空", () => {
     expect(findFrozenMismatches({ a: 2 }, { a: 2 })).toEqual([])
     expect(findFrozenMismatches({ a: 2 }, { a: 3 })).toHaveLength(1)
-    expect(findFrozenMismatches({ a: 2 }, { a: 1 })).toHaveLength(1)
+    expect(findFrozenMismatches({ a: 2 }, { a: 1 })).toEqual([])
     expect(findFrozenMismatches({}, { b: 1 })).toHaveLength(1)
-  })
-
-  it("読む側が空の結果を返すと、凍結した範囲が全部「減った」で落ちる", () => {
-    expect(findFrozenMismatches(FROZEN_DATE_LINE_COUNTS, countByRange([]))).toHaveLength(
-      Object.keys(FROZEN_DATE_LINE_COUNTS).length,
-    )
   })
 })
 
@@ -77,7 +78,7 @@ describe("docs/ の日付", () => {
     expect(Object.keys(FROZEN_DATE_LINE_COUNTS).length).toBeLessThanOrEqual(MAX_FROZEN_RANGES)
   })
 
-  it("範囲ごとの日付の行数が、凍結した一覧と一致する", () => {
+  it("範囲ごとの日付の行数が、凍結した一覧を超えない", () => {
     expect(
       findFrozenMismatches(
         FROZEN_DATE_LINE_COUNTS,

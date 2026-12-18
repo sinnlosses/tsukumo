@@ -10,7 +10,7 @@ import { useTempDir } from "../../../fixture/temp-dir.ts"
 import { FROZEN_DISPLAY_VALUE_COUNTS } from "./frozen-display-value.ts"
 
 describe("表示の値の記述", () => {
-  it("オーナーの外の分野の文書ごとの件数は、凍結した台帳と合う", () => {
+  it("オーナーの外の分野の文書ごとの件数は、凍結した台帳を超えない", () => {
     expect(
       describeLedgerDrifts(
         collectDisplayValueCounts(REPOSITORY_ROOT),
@@ -18,7 +18,6 @@ describe("表示の値の記述", () => {
         {
           increased:
             "表示の値の記述が増えた。オーナーへ移すか、トークン名・定数名で参照する（ADR 0115）",
-          decreased: "表示の値の記述が減った。台帳の件数を減らす",
         },
       ),
     ).toEqual([])

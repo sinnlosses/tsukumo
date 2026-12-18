@@ -34,7 +34,7 @@ const TEARDOWN_KINDS = {
   },
 } satisfies Record<string, TeardownKindRule>
 
-// 手書きの後始末を書いている test/ のファイルの数。種類ごとに今の件数を上限に固定し、増やさない。減らしたら上限も下げる。
+// 手書きの後始末を書いている test/ のファイルの数。種類ごとに今の件数を上限にし、増やさない（減っても落ちない。上限は減らしたときに手で下げる）。
 const HAND_WRITTEN_TEARDOWN_FILES = {
   rtlCleanup: 301,
   storeReset: 77,
@@ -82,7 +82,7 @@ describe("単体テストの後始末", () => {
   it.each([
     ["上限どおり", { rtlCleanup: 2, storeReset: 1, restoreAllMocks: 1 }, []],
     ["増えた", { rtlCleanup: 3, storeReset: 1, restoreAllMocks: 1 }, ["rtlCleanup"]],
-    ["減ったのに上限が残る", { rtlCleanup: 2, storeReset: 0, restoreAllMocks: 1 }, ["storeReset"]],
+    ["減っても落とさない", { rtlCleanup: 2, storeReset: 0, restoreAllMocks: 1 }, []],
   ])("上限との照合: %s", (_name, counts, kinds) => {
     const limits = { rtlCleanup: 2, storeReset: 1, restoreAllMocks: 1 }
     expect(teardownProblems(counts, limits).map((line) => line.split(" ")[0])).toEqual(kinds)
@@ -109,11 +109,7 @@ function teardownProblems(counts: TeardownCounts, limits: TeardownCounts): reado
         `${kind} の手書きの後始末を書いた test/ のファイルが ${String(actual)} 件で、上限 ${String(limit)} を超える。${TEARDOWN_KINDS[kind].sharedBy}ので、テストファイルには書かない（docs/coding-standards/test.md「配置先とモック」）`,
       ]
     }
-    return actual < limit
-      ? [
-          `${kind} の手書きの後始末を書いた test/ のファイルが ${String(actual)} 件に減った。HAND_WRITTEN_TEARDOWN_FILES の ${kind} を ${String(limit)} から ${String(actual)} に下げる`,
-        ]
-      : []
+    return []
   })
 }
 

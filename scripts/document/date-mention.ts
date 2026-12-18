@@ -1,7 +1,7 @@
 // `docs/` の正典（`docs/architecture/adr/`・`docs/history/`・`docs/research/` を除く）に書かれた
 // `20\d\d-\d\d-\d\d` の日付を行ごとに拾い、範囲ごとに数える純粋関数。
 //
-// 拾わないのは2つ。日付入りのファイル名（拡張子で終わる語）と、「…」で引いた節名の中の日付。
+// 拾わないのは3つ。日付入りのファイル名（拡張子で終わる語）・日付入りのパス（ディレクトリ名を含む）と、「…」で引いた節名の中の日付。
 
 import { unique } from "remeda"
 
@@ -13,6 +13,8 @@ export type DateMention = {
 
 const DATE_PATTERN = /20\d\d-\d\d-\d\d/u
 const DATED_FILE_NAME_PATTERN = /[\w./-]*20\d\d-\d\d-\d\d[\w-]*\.(?:html|png|md|json|jpg|svg)/gu
+const DATED_PATH_PATTERN =
+  /(?:[\w.-]*\/)+[\w.-]*20\d\d-\d\d-\d\d[\w./-]*|[\w.-]*20\d\d-\d\d-\d\d[\w.-]*\/[\w./-]*/gu
 const QUOTED_SECTION_NAME_PATTERN = /「[^」]*20\d\d-\d\d-\d\d[^」]*」/gu
 
 /** ファイル1つの本文から、日付を含む行（ファイル名・節名の日付だけの行を除く）を拾う。 */
@@ -21,6 +23,7 @@ export function findDateMentions(sourcePath: string, text: string): DateMention[
     const remaining = lineText
       .replaceAll(QUOTED_SECTION_NAME_PATTERN, "")
       .replaceAll(DATED_FILE_NAME_PATTERN, "")
+      .replaceAll(DATED_PATH_PATTERN, "")
     return DATE_PATTERN.test(remaining) ? [{ sourcePath, line: index + 1 }] : []
   })
 }
@@ -51,7 +54,7 @@ export function countByRange(mentions: readonly DateMention[]): Record<string, n
   return counts
 }
 
-/** 凍結した一覧と実際の行数を照らし、食い違いを説明する行にする。 */
+/** 凍結した一覧と実際の行数を照らし、増えた分を説明する行にする（減った分は整形が一覧を下げる）。 */
 export function findFrozenMismatches(
   frozen: Readonly<Record<string, number>>,
   actual: Readonly<Record<string, number>>,
@@ -63,11 +66,6 @@ export function findFrozenMismatches(
     if (actualCount > frozenCount) {
       return [
         `${range}: 日付の行が ${actualCount} 行で、凍結した ${frozenCount} 行を超えた（日付は書かない）`,
-      ]
-    }
-    if (actualCount < frozenCount) {
-      return [
-        `${range}: 日付の行が ${actualCount} 行に減った。凍結の一覧の値を ${actualCount} へ下げる`,
       ]
     }
     return []

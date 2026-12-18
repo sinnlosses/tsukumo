@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 
 import { describeLedgerDrifts } from "../../../scripts/document/ledger-drift.ts"
 
-const HINTS = { increased: "増えた", decreased: "減った" }
+const HINTS = { increased: "増えた" }
 
 describe("describeLedgerDrifts", () => {
   test("凍結した件数と同じなら食い違いなし", () => {
@@ -16,10 +16,7 @@ describe("describeLedgerDrifts", () => {
     ])
   })
 
-  test("件数が減ったのに台帳がそのままのファイルを、減ったときの文で返す", () => {
-    expect(describeLedgerDrifts({ "a.md": 1 }, { "a.md": 2, "gone.md": 4 }, HINTS)).toEqual([
-      "a.md: 凍結 2 件 → 実際 1 件（減った）",
-      "gone.md: 凍結 4 件 → 実際 0 件（減った）",
-    ])
+  test("件数が減っても落とさない（整形が台帳を下げる）", () => {
+    expect(describeLedgerDrifts({ "a.md": 1 }, { "a.md": 2, "gone.md": 4 }, HINTS)).toEqual([])
   })
 })

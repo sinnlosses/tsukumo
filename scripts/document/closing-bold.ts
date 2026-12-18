@@ -26,25 +26,59 @@ const processor = unified().use(remarkParse).use(remarkGfm)
 
 /** 本文から、太字が閉じない行をすべて拾う。 */
 export function findUnclosedBold(text: string): UnclosedBold[] {
-  if (!text.includes("**") || isCleanlyPaired(text)) return []
   const lines = text.split("\n")
-  const badLines = new Set<number>()
-  visit(processor.parse(text), "text", (node) => {
-    const { start, end } = node.position ?? {}
-    if (start?.offset === undefined || end?.offset === undefined) return
-    const raw = text.slice(start.offset, end.offset)
-    for (const match of raw.matchAll(UNESCAPED_BOLD_MARK)) {
-      badLines.add(start.line + raw.slice(0, match.index).split("\n").length - 1)
-    }
-  })
+  const badLines = new Set(strayMarks(text).map(({ line }) => line))
   return [...badLines]
     .toSorted((a, b) => a - b)
     .map((line) => ({ line, text: lines[line - 1] ?? "" }))
 }
 
+/**
+ * 太字にならない印の隣に空白を足して、太字が働くようにする。
+ * 閉じ（左が約物・右が字）は右に、開き（右が約物・左が字）は左に足す。
+ * それ以外の形は触らず、直して不整合が減らないときは本文をそのまま返す。
+ */
+export function fixUnclosedBold(text: string): string {
+  const marks = strayMarks(text)
+  const insertions = marks.flatMap(({ offset }) => {
+    const before = text.charAt(offset - 1)
+    const after = text.charAt(offset + 2)
+    if (isWordLike(after) && PUNCTUATION.test(before)) return [offset + 2]
+    if (isWordLike(before) && PUNCTUATION.test(after)) return [offset]
+    return []
+  })
+  if (insertions.length === 0) return text
+  const fixed = [...new Set(insertions)]
+    .toSorted((a, b) => b - a)
+    .reduce((body, offset) => `${body.slice(0, offset)} ${body.slice(offset)}`, text)
+  return strayMarks(fixed).length < marks.length ? fixed : text
+}
+
 /** 太字が閉じない行1つを、一覧に出す1行にする。 */
 export function formatUnclosedBold(path: string, found: UnclosedBold): string {
   return `${path}:${found.line}: ${found.text.trim()}`
+}
+
+/** 太字にならずに文字のまま残った印の、本文の先頭からの位置と行。 */
+function strayMarks(text: string): { readonly offset: number; readonly line: number }[] {
+  if (!text.includes("**") || isCleanlyPaired(text)) return []
+  const found: { offset: number; line: number }[] = []
+  visit(processor.parse(text), "text", (node) => {
+    const { start, end } = node.position ?? {}
+    if (start?.offset === undefined || end?.offset === undefined) return
+    const raw = text.slice(start.offset, end.offset)
+    for (const match of raw.matchAll(UNESCAPED_BOLD_MARK)) {
+      found.push({
+        offset: start.offset + match.index,
+        line: start.line + raw.slice(0, match.index).split("\n").length - 1,
+      })
+    }
+  })
+  return found
+}
+
+function isWordLike(char: string): boolean {
+  return !BLANK_OR_EDGE.test(char) && !PUNCTUATION.test(char)
 }
 
 /**

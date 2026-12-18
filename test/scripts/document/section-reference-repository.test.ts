@@ -36,12 +36,11 @@ describe("節の参照", () => {
     )
   })
 
-  it("ハブを句付きで指す参照は、凍結した一覧の件数と合う", () => {
+  it("ハブを句付きで指す参照は、凍結した一覧の件数を超えない", () => {
     const actual = countBySource(collectHubReferences(REPOSITORY_ROOT))
     expect(
       describeLedgerDrifts(actual, FROZEN_HUB_REFERENCE_COUNTS, {
         increased: "ハブを句付きで指す参照が増えた。子のファイルを直接指す",
-        decreased: "参照が減った。凍結の一覧の件数を減らす",
       }),
     ).toEqual([])
   })

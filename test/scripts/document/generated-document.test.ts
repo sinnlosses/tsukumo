@@ -32,6 +32,8 @@ describe("生成物の登録簿", () => {
       "e2e-scenario-list",
       "document-index",
       "theme-token-name",
+      "closing-bold",
+      "frozen-count",
       "count-ledger",
     ])
     expect(registeredTargets().map(({ path }) => path)).toEqual(

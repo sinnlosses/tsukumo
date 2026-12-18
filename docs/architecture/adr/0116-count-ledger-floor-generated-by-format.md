@@ -130,7 +130,7 @@ A を採る理由は、状態の持ち主が1つずつで、上方修正の規�
 - 計測関数の移動を段 3 に置くのは、`scripts/shared/` へ移した時点で本番の読み手（台帳の登録簿）が要るため。段 2 で移すと、テストだけが読む export になり `test/architecture/test-only-export.test.ts` が落ちる。入力の表は globalSetup が本番の読み手に数えられるので、段 2 で移せる。
 - 段 5〜8 は計測関数と台帳ファイルが互いに素なので、段 4 のあとに別々のタスクとして並べられる。
 - 現行を維持する: `brand-schema`・`safe-parse-unknown`・`browser-depth`。すでに理由つきの許可の一覧で、28日の更新は 0〜2。
-- 範囲外: `scripts/document/ledger-drift.ts` の `describeLedgerDrifts` を使う文書の検査の凍結の一覧（`FROZEN_HUB_REFERENCE_COUNTS` など）と、ADR 0115 の論点 3 の値の記述の台帳。同じ形に載せるかは別に判断する。
+- 追加: 文書の検査の凍結の一覧（`FROZEN_HUB_REFERENCE_COUNTS`・`FROZEN_DISPLAY_VALUE_COUNTS`・日付の検査の `FROZEN_DATE_LINE_COUNTS`）も `pnpm run format` が実数まで下げる対象に加えた。生成器の登録簿の `frozen-count` の行が `scripts/document/frozen-count.ts` の `lowerFrozenCounts` で書き換え、門は増えたときだけ落ちる。下げる対象は CSS の2本・この3本。`own-module-mock`・`test-isolation`・`safe-parse-unknown` の件数は、門を増えたときだけ落ちる片側にしたが、計測関数が `test/` にあるので整形はまだ下げない（`scripts/` へ移す別の段が要る）。
 
 ## 試作の計測値
 

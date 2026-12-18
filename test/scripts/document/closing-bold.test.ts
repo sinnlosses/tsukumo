@@ -1,6 +1,26 @@
 import { describe, expect, it } from "vitest"
 
-import { findUnclosedBold } from "../../../scripts/document/closing-bold.ts"
+import { findUnclosedBold, fixUnclosedBold } from "../../../scripts/document/closing-bold.ts"
+
+describe("fixUnclosedBold", () => {
+  it.each([
+    ["**これは正典ではない。**正典は別にある", "**これは正典ではない。** 正典は別にある"],
+    ["前置き **「語」**を使う", "前置き **「語」** を使う"],
+    ["これに**「語」**を使う", "これに **「語」** を使う"],
+    ["**一つ目**と **二つ目。**続き", "**一つ目**と **二つ目。** 続き"],
+  ])("空白を足して太字が働く形にする: %s", (before, after) => {
+    const fixed = fixUnclosedBold(`先頭\n${before}\n`)
+    expect(fixed).toBe(`先頭\n${after}\n`)
+    expect(findUnclosedBold(fixed)).toEqual([])
+  })
+
+  it.each(["**語**は\n", "文中の \\*\\*語\\*\\* は記号\n", "`**ない。**正典`\n", "- **a\n- b**\n"])(
+    "直す形でない本文は変えない: %s",
+    (body) => {
+      expect(fixUnclosedBold(body)).toBe(body)
+    },
+  )
+})
 
 describe("findUnclosedBold", () => {
   it.each([

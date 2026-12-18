@@ -95,7 +95,7 @@ describe("core・shared の safeParse は unknown を受ける関数の中だけ
     expect(safeParseOutsideUnknownCount(source, "sample.ts")).toBe(count)
   })
 
-  it("一覧の超過・一覧に無い・下げ忘れを見分ける", () => {
+  it("一覧の超過と一覧に無いものだけを拾い、減った分は拾わない", () => {
     const allowed = {
       "shared/a.ts": { count: 1, reason: "架空" },
       "shared/b.ts": { count: 2, reason: "架空" },
@@ -106,9 +106,7 @@ describe("core・shared の safeParse は unknown を受ける関数の中だけ
       safeParseProblems({ "shared/a.ts": 2, "shared/b.ts": 1, "shared/d.ts": 1 }, allowed),
     ).toEqual([
       { path: "shared/a.ts", problem: "許可の件数を超えた", count: 2, allowed: 1 },
-      { path: "shared/b.ts", problem: "許可の件数の下げ忘れ", count: 1, allowed: 2 },
       { path: "shared/d.ts", problem: "許可の一覧に無い", count: 1, allowed: 0 },
-      { path: "shared/c.ts", problem: "許可の件数の下げ忘れ", count: 0, allowed: 1 },
     ])
     expect(
       safeParseProblems({ "shared/a.ts": 1, "shared/b.ts": 2, "shared/c.ts": 1 }, allowed),
@@ -118,7 +116,7 @@ describe("core・shared の safeParse は unknown を受ける関数の中だけ
 
 type SafeParseProblem = {
   readonly path: string
-  readonly problem: "許可の件数を超えた" | "許可の一覧に無い" | "許可の件数の下げ忘れ"
+  readonly problem: "許可の件数を超えた" | "許可の一覧に無い"
   readonly count: number
   readonly allowed: number
 }
@@ -131,15 +129,10 @@ function safeParseProblems(
   return paths.flatMap((path): readonly SafeParseProblem[] => {
     const count = counts[path] ?? 0
     const allowedCount = allowed[path]?.count ?? 0
-    if (count === allowedCount) {
+    if (count <= allowedCount) {
       return []
     }
-    const problem =
-      count < allowedCount
-        ? "許可の件数の下げ忘れ"
-        : allowedCount === 0
-          ? "許可の一覧に無い"
-          : "許可の件数を超えた"
+    const problem = allowedCount === 0 ? "許可の一覧に無い" : "許可の件数を超えた"
     return [{ path, problem, count, allowed: allowedCount }]
   })
 }

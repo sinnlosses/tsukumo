@@ -15,7 +15,7 @@ import {
 import { REPOSITORY_ROOT } from "../../scripts/shared/repository-root.ts"
 import { listSourceFiles, parseSourceProgram, SRC_ROOT } from "./source-file.ts"
 
-// 差し替えてよい src のモジュールと、差し替える呼び出しの数の上限。今の件数で固定し、増やさない。減らしたら上限も下げる。
+// 差し替えてよい src のモジュールと、差し替える呼び出しの数の上限。今の件数を上限にし、増やさない（減っても落ちない。上限は減らしたときに手で下げる）。
 const OWN_MODULE_MOCKS = {
   "browser/features/report/report.tsx": {
     sites: 8,
@@ -123,7 +123,7 @@ describe("自分たちのモジュールの差し替え", () => {
       [own("browser/a.ts"), own("browser/a.ts"), own("browser/a.ts")],
       ["browser/a.ts"],
     ],
-    ["減ったのに上限が残る", [own("browser/a.ts")], ["browser/a.ts"]],
+    ["減っても落とさない", [own("browser/a.ts")], []],
     [
       "解けない引数",
       [own("browser/a.ts"), own("browser/a.ts"), { kind: "unresolved", file: SAMPLE_TEST_FILE }],
@@ -193,11 +193,7 @@ function allowanceProblems(
       `${module} を差し替える vi.mock が ${String(actual)} か所で、上限 ${String(allowance.sites)} を超える。自分たちのモジュール同士はモックしない（docs/coding-standards/test.md「配置先とモック」）`,
     ]
   }
-  return actual < allowance.sites
-    ? [
-        `${module} を差し替える vi.mock が ${String(actual)} か所に減った。OWN_MODULE_MOCKS の上限を ${String(allowance.sites)} から ${String(actual)} に下げる（0 なら行を消す）`,
-      ]
-    : []
+  return []
 }
 
 function mockSitesIn(source: string, testFile: string): readonly MockSite[] {

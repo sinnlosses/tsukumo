@@ -12,6 +12,8 @@ import {
   renderFloor,
 } from "../shared/count-ledger.ts"
 import { readSourceTable } from "../shared/source-table.ts"
+import { fixUnclosedBold } from "./closing-bold.ts"
+import { countByRange } from "./date-mention.ts"
 import { rewriteE2eScenarioList } from "./e2e-scenario-list.ts"
 import {
   readFeatureEdgeGraph,
@@ -19,8 +21,14 @@ import {
   rewriteFeatureEdgeTable,
 } from "./feature-edge-table.ts"
 import { rewriteFigureDecisionTables } from "./figure-decision-table.ts"
+import { lowerFrozenCounts } from "./frozen-count.ts"
+import { countBySource } from "./hub-reference.ts"
+import { collectDateMentions } from "./lib/date-mention-repository.ts"
+import { collectDisplayValueCounts } from "./lib/display-value-repository.ts"
 import { listIndexTargets } from "./lib/document-index-repository.ts"
 import { readE2eScenarioFiles } from "./lib/e2e-scenario-list-repository.ts"
+import { collectHubReferences } from "./lib/repository-reference.ts"
+import { listSourcePaths } from "./lib/source-file-list.ts"
 import { PLAIN_WORD_TABLE_PATHS, rewritePlainWordTable } from "./plain-word-table.ts"
 import { themeTokenNameTargets } from "./theme-token-name.ts"
 
@@ -74,6 +82,46 @@ export const GENERATED_DOCUMENTS = [
   },
   { name: "document-index", targets: listIndexTargets },
   { name: "theme-token-name", targets: themeTokenNameTargets },
+  {
+    name: "closing-bold",
+    targets: (root) =>
+      [
+        ...listSourcePaths(root).filter(
+          (path) =>
+            path.startsWith("docs/") && path.endsWith(".md") && !path.startsWith("docs/history/"),
+        ),
+        "README.md",
+        "AGENTS.md",
+      ].map((path) => ({ path, rewrite: fixUnclosedBold })),
+  },
+  {
+    name: "frozen-count",
+    targets: (root) => [
+      {
+        path: "test/scripts/document/lib/frozen-hub-reference.ts",
+        rewrite: (text) =>
+          lowerFrozenCounts(
+            text,
+            "FROZEN_HUB_REFERENCE_COUNTS",
+            countBySource(collectHubReferences(root)),
+          ),
+      },
+      {
+        path: "test/scripts/document/lib/frozen-display-value.ts",
+        rewrite: (text) =>
+          lowerFrozenCounts(text, "FROZEN_DISPLAY_VALUE_COUNTS", collectDisplayValueCounts(root)),
+      },
+      {
+        path: "test/scripts/document/date-mention.test.ts",
+        rewrite: (text) =>
+          lowerFrozenCounts(
+            text,
+            "FROZEN_DATE_LINE_COUNTS",
+            countByRange(collectDateMentions(root)),
+          ),
+      },
+    ],
+  },
   {
     name: "count-ledger",
     targets: () => {
