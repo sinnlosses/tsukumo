@@ -6,6 +6,7 @@ import {
   describeFailedStages,
   parseFailedFiles,
   parseFailedTests,
+  parseLintRuleCounts,
   parsePassedTests,
   parseSelectedTestCount,
   pickStagesToStop,
@@ -20,6 +21,62 @@ function outcome(
 ): StageOutcome {
   return { name, status, failedTests, stopped }
 }
+
+describe("parseLintRuleCounts", () => {
+  test("規則ごとに数え、組み込みの warning も数え、件数の多い順・同数は規則名の順に並べる", () => {
+    const output = [
+      "a.ts:1:1: error tsukumo(function-order): x",
+      "b.ts:2:1: error tsukumo(comment-emphasis): y",
+      "c.ts:3:1: error tsukumo(function-order): z",
+      "d.ts:4:1: warning eslint(no-unused-vars): w",
+      "e.ts:5:1: error tsukumo(function-order): v",
+    ].join("\n")
+    expect(parseLintRuleCounts(output)).toEqual([
+      { rule: "tsukumo/function-order", count: 3 },
+      { rule: "eslint/no-unused-vars", count: 1 },
+      { rule: "tsukumo/comment-emphasis", count: 1 },
+    ])
+  })
+
+  test("当たる行が無ければ空", () => {
+    expect(parseLintRuleCounts("Finished in 3ms\n")).toEqual([])
+  })
+
+  test("本文に同じ形を含む行は1件と数える", () => {
+    expect(
+      parseLintRuleCounts("a.ts:1:1: error tsukumo(function-order): see error foo(bar): x"),
+    ).toEqual([{ rule: "tsukumo/function-order", count: 1 }])
+  })
+})
+
+describe("describeFailedStages の lint の規則", () => {
+  test("lintRules を持つ落ちた段に、規則ごとの test: 行を足す", () => {
+    expect(
+      describeFailedStages([
+        {
+          ...outcome("lint", 1),
+          lintRules: [
+            { rule: "tsukumo/function-order", count: 3 },
+            { rule: "tsukumo/comment-emphasis", count: 1 },
+          ],
+        },
+      ]),
+    ).toEqual([
+      "lint が終了コード 1 で落ちた",
+      "test: lint > tsukumo/function-order ×3",
+      "test: lint > tsukumo/comment-emphasis ×1",
+    ])
+  })
+
+  test("lintRules の無い落ちた段と通った段には出さない", () => {
+    expect(describeFailedStages([outcome("lint", 1)])).toEqual(["lint が終了コード 1 で落ちた"])
+    expect(
+      describeFailedStages([
+        { ...outcome("lint", 0), lintRules: [{ rule: "tsukumo/function-order", count: 1 }] },
+      ]),
+    ).toEqual([])
+  })
+})
 
 describe("describeFailedStages", () => {
   test("全フェーズが通ったときは空", () => {

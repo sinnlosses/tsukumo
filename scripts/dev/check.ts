@@ -41,6 +41,7 @@ import {
   type FailedFiles,
   parseFailedFiles,
   parseFailedTests,
+  parseLintRuleCounts,
   parsePassedTests,
   parseSelectedTestCount,
   pickStagesToStop,
@@ -443,13 +444,17 @@ function runBuffered(stage: Stage, control: StopControl): Promise<BufferedResult
     child.stderr.on("data", (chunk: Buffer) => chunks.push(chunk))
     child.on("close", (code) => {
       const status = code ?? 1
+      const output = Buffer.concat(chunks).toString("utf8")
       resolve({
         name: stage.name,
         status,
         stopped: status !== 0 && control.isStopRequested(),
         lockTimedOut: false,
         ...readReport(reportPath, isE2e ? "playwright" : "vitest"),
-        output: Buffer.concat(chunks).toString("utf8"),
+        ...(stage.name === "lint" && status !== 0
+          ? { lintRules: parseLintRuleCounts(output) }
+          : {}),
+        output,
       })
     })
   })

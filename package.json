@@ -19,7 +19,7 @@
     "theme:build": "astryx theme build src/browser/components/ui/theme-root/tsukumo-theme.ts --out src/browser/components/ui/theme-root/built/tsukumo.css",
     "lint": "oxlint --type-aware src test scripts vite.config.ts --ignore-pattern src/browser/components/ui/theme-root/built/ --deny-warnings --report-unused-disable-directives && depcruise src --config .dependency-cruiser.cjs && astryx theme build src/browser/components/ui/theme-root/tsukumo-theme.ts --out src/browser/components/ui/theme-root/built/tsukumo.css --check",
     "lint:fix": "oxlint --type-aware src test scripts vite.config.ts --ignore-pattern src/browser/components/ui/theme-root/built/ --fix --deny-warnings --report-unused-disable-directives",
-    "format": "node scripts/document/write-generated-document.ts && oxfmt .",
+    "format": "node scripts/document/write-generated-document.ts && (oxlint src test scripts vite.config.ts --ignore-pattern src/browser/components/ui/theme-root/built/ --fix || true) && oxfmt .",
     "format:check": "oxfmt . --check",
     "architecture-map": "node scripts/dev/architecture-map.ts",
     "token-limit": "node scripts/dev/token-limit.ts",

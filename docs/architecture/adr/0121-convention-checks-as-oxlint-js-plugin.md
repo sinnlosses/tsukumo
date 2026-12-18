@@ -79,6 +79,7 @@ oxlint 1.94 は組み込みに `no-restricted-syntax` を持たない。独自�
 
 - 規則名は元の規約テストのファイル名（1対1のとき）。1本の規約テストから複数の規則を移すときは、判定ごとに名を分ける
 - TS で書く。`scripts/dev/lib/ast-node.ts` の型の無い読みは使わず、oxlint の型つきのノードで判定する。`satisfies LintRule` で `context` と visitor の `node` に型が付くことを tsc で確かめた。`Rule` を直に import すると TS2459
+- fix を持つ規則は `meta.fixable: "code"` を宣言し、意味を変えない範囲だけを直す（直せない形は fix なしで落とす）。`pnpm run format` が oxlint の `--fix` を当てる
 - 規則が読む表は `src/` の TS の定数を import する。Node が型を剥がして読めるファイル（`erasableSyntaxOnly` の範囲で、CSS などを読まない）に限る
 
 ### 論点 3: 規則の見本のテスト

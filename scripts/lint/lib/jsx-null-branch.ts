@@ -1,5 +1,18 @@
 import type { LintExpression, LintRule } from "./lint-rule.ts"
 
+const COMPARISON_OPERATORS = new Set([
+  "===",
+  "!==",
+  "==",
+  "!=",
+  "<",
+  "<=",
+  ">",
+  ">=",
+  "in",
+  "instanceof",
+])
+
 export const jsxNullBranch = {
   meta: {
     type: "problem",
@@ -8,8 +21,10 @@ export const jsxNullBranch = {
         "JSX の子に片方の枝が null か undefined の三項を書かない。`{条件 && <部品 />}` で書く",
     },
     schema: [],
+    fixable: "code",
   },
   create(context) {
+    const { sourceCode } = context
     return {
       JSXExpressionContainer(node) {
         if (
@@ -19,7 +34,23 @@ export const jsxNullBranch = {
           return
         }
         for (const conditional of nullBranchConditionals(node.expression)) {
-          context.report({ node: conditional, messageId: "jsxNullBranch" })
+          const { test, consequent, alternate } = conditional
+          const fixable =
+            (consequent.type === "JSXElement" || consequent.type === "JSXFragment") &&
+            isEmptyBranch(alternate) &&
+            ((test.type === "BinaryExpression" && COMPARISON_OPERATORS.has(test.operator)) ||
+              (test.type === "UnaryExpression" && test.operator === "!"))
+          context.report({
+            node: conditional,
+            messageId: "jsxNullBranch",
+            fix: fixable
+              ? (fixer) =>
+                  fixer.replaceText(
+                    conditional,
+                    `${sourceCode.getText(test)} && ${sourceCode.getText(consequent)}`,
+                  )
+              : undefined,
+          })
         }
       },
     }

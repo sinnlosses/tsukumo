@@ -13,6 +13,31 @@ export type StageOutcome = {
   readonly failedTests: readonly string[]
   /** 別のフェーズが落ちたため、走っている途中で止めたフェーズ。 */
   readonly stopped: boolean
+  /** lint のフェーズが落ちたときの、規則ごとの違反の件数。 */
+  readonly lintRules?: readonly LintRuleCount[]
+}
+
+export type LintRuleCount = { readonly rule: string; readonly count: number }
+
+const LINT_DIAGNOSTIC_LINE = /\b(?:error|warning) ([\w@/-]+)\(([\w-]+)\):/u
+
+/**
+ * lint の出力から、違反の行を `<プラグイン>/<規則名>` ごとに数える。
+ * 1行は1件で、本文に同じ形が含まれても二重に数えない。
+ * 件数の多い順、同数なら規則名の辞書順。
+ */
+export function parseLintRuleCounts(output: string): readonly LintRuleCount[] {
+  const counts = new Map<string, number>()
+  for (const line of output.split("\n")) {
+    const matched = LINT_DIAGNOSTIC_LINE.exec(line)
+    if (matched !== null) {
+      const rule = `${matched[1]}/${matched[2]}`
+      counts.set(rule, (counts.get(rule) ?? 0) + 1)
+    }
+  }
+  return [...counts]
+    .map(([rule, count]) => ({ rule, count }))
+    .toSorted((a, b) => b.count - a.count || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0))
 }
 
 /** JSON レポートを書いたランナー。単体のフェーズは vitest、E2E のフェーズは Playwright。 */
@@ -47,6 +72,9 @@ export function describeFailedStages(outcomes: readonly StageOutcome[]): readonl
     .flatMap((outcome) => [
       `${outcome.name} が終了コード ${outcome.status} で落ちた`,
       ...outcome.failedTests.map((test) => `${outcome.name}: ${test}`),
+      ...(outcome.lintRules ?? []).map(
+        ({ rule, count }) => `test: ${outcome.name} > ${rule} ×${count}`,
+      ),
     ])
   const stopped = outcomes.filter((outcome) => outcome.stopped).map((outcome) => outcome.name)
   return stopped.length === 0 ? failed : [...failed, `止めたフェーズ: ${stopped.join(", ")}`]
