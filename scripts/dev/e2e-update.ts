@@ -1,7 +1,7 @@
 // `pnpm run test:e2e:update` の入口。E2E の期待値（`test/e2e/expected/`）を撮り直す。
 // 既定は `pnpm run check` と同じ選び方（`selectE2eFiles`）で選んだ E2E のファイルだけを撮り直す。
+// 撮り直しは検証の錠を占有してから打ち、自分の優先度を下げて子へ継承させる。
 
-import { spawnSync } from "node:child_process"
 import process from "node:process"
 
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
@@ -10,6 +10,9 @@ import { E2E_FULL_ENVIRONMENT } from "./lib/e2e-full-guard.ts"
 import { readE2eSelection } from "./lib/e2e-selection-repository.ts"
 import { describeE2eSelection } from "./lib/e2e-selection.ts"
 import { type E2eUpdateArgument, readE2eUpdateArgument } from "./lib/e2e-update-argument.ts"
+import { runCommandsInOrder, spawnPnpmRun } from "./lib/ordered-command.ts"
+import { DEFAULT_EXCLUSION_OPTIONS, verificationLockDirectory } from "./lib/verification-lock.ts"
+import { lowerVerificationPriority } from "./lib/verification-priority.ts"
 
 /** 撮り直す E2E のファイル。`all` は全件、`none` は撮り直すものが無い。 */
 type UpdateTarget =
@@ -35,16 +38,17 @@ if (argument.kind === "help") {
   const target = await chooseTarget(argument)
   if (target.kind !== "none") {
     const files = target.kind === "files" ? target.files : []
-    const result = spawnSync("pnpm", ["run", "test:e2e", ...files], {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        ...(namesTestFiles(argument) ? {} : E2E_FULL_ENVIRONMENT),
-        E2E_UPDATE: "1",
-      },
-      stdio: "inherit",
-    })
-    process.exitCode = result.status ?? 1
+    const env = {
+      ...process.env,
+      ...(namesTestFiles(argument) ? {} : E2E_FULL_ENVIRONMENT),
+      E2E_UPDATE: "1",
+    }
+    lowerVerificationPriority()
+    process.exitCode = await runCommandsInOrder(
+      [{ args: ["test:e2e", ...files], exclusive: true }],
+      (args) => spawnPnpmRun(ROOT, args, env),
+      { directory: verificationLockDirectory(ROOT), options: DEFAULT_EXCLUSION_OPTIONS },
+    )
   }
 }
 

@@ -1,6 +1,10 @@
 # E2E のランナーを `@playwright/test` に移し、撮影の道具は待ちの部品だけ借りる（2026-11-01）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0146）
+
+覆された決定:
+
+- 0146: `check --full` は `test:e2e` の段を起こす前に `e2e-full-lock` を占有する（3. 排他・並列数・ブラウザの起こし方）
 
 **E2E（`test/e2e/` の 37 本）のランナーを vitest から `@playwright/test` に移す。** 期待値の形と置き場、選び方、見張りの表、排他、`check` と `tw verify` の読み方は変えず、変わるのはランナーと、ブラウザの起こし方と、入口 `scripts/dev/e2e.ts` の中だけにする。
 移す間は、どのファイルを Playwright で流すかを1つの表で決め、入口が両方のランナーを続けて流す。移す単位は `docs/architecture/testing/e2e-scenario-*.md` の4分野。
@@ -32,7 +36,7 @@
 | Playwright の JSON レポートの出力先を環境変数で渡せる             | `PLAYWRIGHT_JSON_OUTPUT_FILE=<パス> pnpm exec playwright test --reporter=json --list` を1回打った   | 渡したパスに `config`・`suites`・`errors`・`stats` の JSON が書かれた。vitest の JSON（`testResults`・`numTotalTests`・`numFailedTests`）とは形が違う                                                                         |
 | `check` は E2E の段に vitest の引数を渡し、vitest の JSON を読む  | `scripts/dev/check.ts` の `runBuffered`・`scripts/dev/lib/check-stage.ts` の `e2eStage`             | `--bail=3`・`--maxWorkers=<n>`・`--reporter=default --reporter=json --outputFile.json=<パス>` を `pnpm run test:e2e` に渡し、落ちたテスト・通ったテスト・落ちたファイル・総数を `check-failure.ts`・`stage-verdict.ts` が読む |
 | 選び方と見張りの表はファイルのパスで決まり、ランナーに依らない    | `scripts/dev/lib/e2e-selection-repository.ts` の `readE2eSelection`・`scripts/dev/lib/e2e-watch.ts` | E2E ファイルは `test/e2e/<名前>.test.ts` の形のパスで数え、見張りの表の鍵も同じパス                                                                                                                                           |
-| 全件の排他は `check` が段の外で取る                               | `scripts/dev/check.ts`・`scripts/dev/lib/e2e-exclusion-directory.ts`                                | `--full` の `test:e2e` の段を起こす前に `e2e-full-lock` を占有する。段の中のランナーには依らない                                                                                                                              |
+| 全件の排他は `check` が段の外で取る                               | `scripts/dev/check.ts`・`scripts/dev/lib/` の `e2e-exclusion-directory.ts`                          | `--full` の `test:e2e` の段を起こす前に `e2e-full-lock` を占有する。段の中のランナーには依らない                                                                                                                              |
 | 片方のランナーの書き方をもう片方の下で読むと落ちる                | `describe`（vitest）と `test`（`@playwright/test`）を、それぞれのランナーの外で1回ずつ呼んだ        | どちらも例外で止まった（`Playwright Test did not expect test() to be called here` など）。ランナーの中で読んだときは確かめていない                                                                                            |
 
 移行の障害になる結果は無かった。確かめていない前提（複数の worker・`E2E_UPDATE=1`・完全一致の比べ）は、基盤の切り替えと最初の分野の移行で確かめる（下の「置き換えの順」）。

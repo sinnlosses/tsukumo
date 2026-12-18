@@ -1,7 +1,8 @@
 // `pnpm run check` の入口。`test:e2e` は変えたファイルから選んだ E2E のファイルだけを流し
 // （選び方は `selectE2eFiles`）、何を選んだかを1行で出す。
-// 型のプログラムを読む `typecheck`・`lint` はこの順に直列に、作業ツリーをまたいで同時に1組だけ走らせ、
-// ほかのフェーズとその組は同時に起こす。
+// 型のプログラムを読む `typecheck`・`lint` はこの順に直列に走らせ、ほかのフェーズとその組は同時に起こす。
+// その組と重いフェーズ（単体・E2E）は、検証の錠を1回占有してから起こし、作業ツリーをまたいで同時に1本だけにする。
+// 段を起こす前に自分の優先度を下げ、子へ継承させる。
 // フェーズが落ちたら止めるのは走っている重いフェーズだけで、軽いフェーズは最後まで走らせる。
 // 出力はフェーズごとに溜め、全フェーズが終わってからフェーズの順に出し、落ちたフェーズは最後の行で名指しする。
 // そのあとに、計画のフェーズごとの `STAGE<TAB><フェーズ名><TAB><値>` の行をフェーズの順に出す（`tw verify` が読む）。
@@ -32,7 +33,6 @@ import { parseArgs } from "node:util"
 
 import { sortBy, zip } from "remeda"
 
-import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
 import { sweepAbandonedWorktrees } from "./lib/abandoned-worktree.ts"
 import { collectChangedPaths, PRIMARY_BRANCH } from "./lib/changed-path-repository.ts"
@@ -62,23 +62,13 @@ import {
   planRerun,
   type StageRunResult,
 } from "./lib/check-record.ts"
-import { countRunning, registerRunning, runningDirectory } from "./lib/check-running.ts"
 import {
   e2eStage,
   FULL_STAGE_NAMES,
-  groupSerialStages,
+  groupStagesByLock,
   planStages,
   type Stage,
 } from "./lib/check-stage.ts"
-import {
-  DEFAULT_EXCLUSION_OPTIONS,
-  e2eExclusionDirectory,
-  exclusionDirectory,
-  occupyE2eExclusion,
-  runInSeries,
-  runSeriesExclusively,
-  TYPE_PROGRAM_LOCK_NAME,
-} from "./lib/e2e-exclusion-directory.ts"
 import { E2E_FULL_ENVIRONMENT } from "./lib/e2e-full-guard.ts"
 import { planE2eRun } from "./lib/e2e-selection-repository.ts"
 import { readExpectedDiffLines } from "./lib/expected-diff-repository.ts"
@@ -90,6 +80,13 @@ import {
   withDroppedStages,
 } from "./lib/stage-verdict.ts"
 import { alignSubmodules } from "./lib/submodule-drift.ts"
+import {
+  DEFAULT_EXCLUSION_OPTIONS,
+  runGroupsExclusively,
+  runInSeries,
+  verificationLockDirectory,
+} from "./lib/verification-lock.ts"
+import { lowerVerificationPriority } from "./lib/verification-priority.ts"
 import { workerBudget, workersPerStage } from "./lib/worker-budget.ts"
 
 const CHECK_USAGE = `使い方:
@@ -118,7 +115,8 @@ const activeStages = rerunPlan.stages.flatMap((entry) =>
   entry.kind === "skip" ? [] : [entry.kind === "narrowed" ? entry.run : entry.planned],
 )
 
-const stageWorkers = activeStages.some((stage) => stage.heavy) ? markRunningAndShareWorkers() : 0
+const stageWorkers = activeStages.some((stage) => stage.heavy) ? shareWorkers() : 0
+lowerVerificationPriority()
 preventSleepUntilExit()
 const stageResults = activeStages.length > 0 ? await runConcurrently(activeStages) : []
 saveRecord(stageResults)
@@ -158,23 +156,11 @@ function stageVerdicts(results: readonly BufferedResult[]): readonly NamedVerdic
   return withDroppedStages(FULL_STAGE_NAMES, planned)
 }
 
-/**
- * 走っている検証の印を置き（終了・`SIGTERM`・`SIGINT` で消す）、その時点の本数で
- * 単体と E2E のフェーズに配る worker の数を決めて1行出す。
- */
-function markRunningAndShareWorkers(): number {
-  const directory = runningDirectory(ROOT)
-  const unmark = registerRunning(directory, process.pid)
-  process.on("exit", unmark)
-  for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    process.on(signal, () => process.exit(128 + (signal === "SIGTERM" ? 15 : 2)))
-  }
-  const running = countRunning(directory, isProcessAlive)
+/** 単体と E2E のフェーズに配る worker の数を決めて1行出す。 */
+function shareWorkers(): number {
   const budget = workerBudget(availableParallelism(), process.env.TSUKUMO_CHECK_WORKER_BUDGET)
-  const workers = workersPerStage(budget, running)
-  process.stdout.write(
-    `走っている検証 ${running} 本・worker ${workers}+${workers}（予算 ${budget}）\n`,
-  )
+  const workers = workersPerStage(budget)
+  process.stdout.write(`worker ${workers}+${workers}（予算 ${budget}）\n`)
   return workers
 }
 
@@ -217,7 +203,8 @@ type RunningStage = {
 }
 
 async function runConcurrently(stages: readonly Stage[]): Promise<readonly BufferedResult[]> {
-  const running = groupSerialStages(stages).flatMap((group) => startInSeries(group))
+  const { locked, free } = groupStagesByLock(stages)
+  const running = [...free.flatMap((group) => startInSeries(group)), ...startExclusively(locked)]
   const finished: BufferedResult[] = []
   const settled = await Promise.all(
     running.map(async (run) => {
@@ -246,26 +233,43 @@ async function runConcurrently(stages: readonly Stage[]): Promise<readonly Buffe
 }
 
 function startInSeries(group: readonly Stage[]): readonly RunningStage[] {
-  const runs = group.map((stage) => {
-    const control = createStopControl()
-    return { stage, stop: control.stop, run: () => runLockedIfFullE2e(stage, control) }
-  })
-  const results =
-    group.at(0)?.loadsTypeProgram === true
-      ? runSeriesExclusively(
-          exclusionDirectory(ROOT, TYPE_PROGRAM_LOCK_NAME),
-          DEFAULT_EXCLUSION_OPTIONS,
-          "型のプログラムを読む段",
-          runs.map(({ stage, run }) => ({
-            run,
-            timedOut: (message: string) => lockTimedOutResult(stage, message),
-          })),
-        )
-      : runInSeries(runs.map(({ run }) => run))
-  return zip(runs, results).map(([{ stage, stop }, result]) => ({
+  const runs = group.map((stage) => ({ stage, control: createStopControl() }))
+  const results = runInSeries(
+    runs.map(
+      ({ stage, control }) =>
+        () =>
+          runBuffered(stage, control),
+    ),
+  )
+  return zip(runs, results).map(([{ stage, control }, result]) => ({
     heavy: stage.heavy,
     result,
-    stop,
+    stop: control.stop,
+  }))
+}
+
+/** 検証の錠を1回占有してから、組ごとに直列に、組どうしは同時に起こす。組が無ければ錠を取らない。 */
+function startExclusively(groups: readonly (readonly Stage[])[]): readonly RunningStage[] {
+  if (groups.length === 0) {
+    return []
+  }
+  const runs = groups.map((group) =>
+    group.map((stage) => ({ stage, control: createStopControl() })),
+  )
+  const results = runGroupsExclusively(
+    verificationLockDirectory(ROOT),
+    DEFAULT_EXCLUSION_OPTIONS,
+    runs.map((group) =>
+      group.map(({ stage, control }) => ({
+        run: () => runBuffered(stage, control),
+        timedOut: (message: string) => lockTimedOutResult(stage, message),
+      })),
+    ),
+  )
+  return zip(runs.flat(), results.flat()).map(([{ stage, control }, result]) => ({
+    heavy: stage.heavy,
+    result,
+    stop: control.stop,
   }))
 }
 
@@ -293,22 +297,6 @@ function createStopControl(): StopControl {
         child.kill("SIGTERM")
       }
     },
-  }
-}
-
-/** `--full` の E2E のフェーズだけ、ほかの作業ツリーの全件と重ならないよう排他制御を占有して走らせる。 */
-async function runLockedIfFullE2e(stage: Stage, control: StopControl): Promise<BufferedResult> {
-  if (!forceFull || stage.name !== "test:e2e") {
-    return runBuffered(stage, control)
-  }
-  const exclusion = await occupyE2eExclusion(e2eExclusionDirectory(ROOT), DEFAULT_EXCLUSION_OPTIONS)
-  if (exclusion.kind === "timed-out") {
-    return lockTimedOutResult(stage, exclusion.message)
-  }
-  try {
-    return await runBuffered(stage, control)
-  } finally {
-    exclusion.release()
   }
 }
 

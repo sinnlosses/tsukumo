@@ -12,7 +12,7 @@
 | ------------------------------------------ | -------------- |
 | `scripts/runtime/stop.ts`                  | 死んでいる     |
 | `scripts/shared/live-instance-location.ts` | 生きている     |
-| `scripts/dev/lib/check-running.ts`         | 生きている     |
+| `scripts/dev/lib/` の `check-running.ts`   | 生きている     |
 | `session-driver` の占有ファイルの読み      | 死んでいる     |
 
 `stop.ts` は SIGTERM を送ったあとに生死を見て「まだ生きている」を出す。`EPERM` を死んでいる扱いにすると、権限の無い相手が居ても「止まった」と言い切る。

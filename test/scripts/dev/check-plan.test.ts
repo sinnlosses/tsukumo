@@ -11,7 +11,7 @@ import { collectChangedPaths } from "../../../scripts/dev/lib/changed-path-repos
 import {
   DOCUMENT_CHECK_TEST_PATHS,
   e2eStage,
-  groupSerialStages,
+  groupStagesByLock,
   planStages,
 } from "../../../scripts/dev/lib/check-stage.ts"
 import { isDocumentOnlyChange, isDocumentPath } from "../../../scripts/dev/lib/document-change.ts"
@@ -148,25 +148,39 @@ describe("planStages", () => {
   })
 })
 
-describe("groupSerialStages", () => {
+describe("groupStagesByLock", () => {
   const fullStages = planStages([], () => [e2eStage([])], false).stages
 
-  function groupNames(groups: ReturnType<typeof groupSerialStages>) {
+  function groupNames(groups: readonly (readonly { readonly name: string }[])[]) {
     return groups.map((group) => group.map((stage) => stage.name))
   }
 
-  test("型のプログラムを読む typecheck・lint を1組にし、ほかは1フェーズずつの組にする", () => {
-    expect(groupNames(groupSerialStages(fullStages))).toEqual([
-      ["typecheck", "lint"],
-      ["architecture-map"],
-      ["format:check"],
-      ["token-limit"],
-      ["test"],
-      ["test:e2e"],
-    ])
+  test("型のプログラムを読む typecheck・lint の1組と重いフェーズは錠の側、ほかは1フェーズずつ錠を待たない側", () => {
+    const { locked, free } = groupStagesByLock(fullStages)
+    expect(groupNames(locked)).toEqual([["typecheck", "lint"], ["test"], ["test:e2e"]])
+    expect(groupNames(free)).toEqual([["architecture-map"], ["format:check"], ["token-limit"]])
   })
 
-  test("文書だけの変更のフェーズは全部1フェーズずつの組", () => {
+  test("型のプログラムを読むフェーズが lint だけなら、lint の組が錠の側の先頭", () => {
+    const { locked } = groupStagesByLock(fullStages.slice(1))
+    expect(groupNames(locked)).toEqual([["lint"], ["test"], ["test:e2e"]])
+  })
+
+  test("離れて並んだ型のフェーズは最初の位置に集まり、両側を平らに戻すと入力のフェーズが欠けず重ならない", () => {
+    const scattered = [
+      ...fullStages.filter((stage) => stage.name !== "lint"),
+      ...fullStages.filter((stage) => stage.name === "lint"),
+    ]
+    const { locked, free } = groupStagesByLock(scattered)
+    expect(groupNames(locked)[0]).toEqual(["typecheck", "lint"])
+    const flattened = [...locked.flat(), ...free.flat()]
+    expect(flattened).toHaveLength(scattered.length)
+    expect(flattened.map((stage) => stage.name).toSorted()).toEqual(
+      scattered.map((stage) => stage.name).toSorted(),
+    )
+  })
+
+  test("文書だけの変更は錠を取らない", () => {
     const documentStages = planStages(
       ["docs/workflow.md"],
       () => {
@@ -174,36 +188,9 @@ describe("groupSerialStages", () => {
       },
       false,
     ).stages
-    expect(groupNames(groupSerialStages(documentStages))).toEqual([
-      ["format:check"],
-      ["token-limit"],
-      ["test:document"],
-    ])
-  })
-
-  test("型のプログラムを読むフェーズが lint だけなら、lint の組が先頭", () => {
-    expect(groupNames(groupSerialStages(fullStages.slice(1)))).toEqual([
-      ["lint"],
-      ["architecture-map"],
-      ["format:check"],
-      ["token-limit"],
-      ["test"],
-      ["test:e2e"],
-    ])
-  })
-
-  test("離れて並んだ型のフェーズは最初の位置に集まり、平らに戻すと入力のフェーズが欠けず重ならない", () => {
-    const scattered = [
-      ...fullStages.filter((stage) => stage.name !== "lint"),
-      ...fullStages.filter((stage) => stage.name === "lint"),
-    ]
-    const groups = groupSerialStages(scattered)
-    expect(groupNames(groups)[0]).toEqual(["typecheck", "lint"])
-    const flattened = groups.flat()
-    expect(flattened).toHaveLength(scattered.length)
-    expect(flattened.map((stage) => stage.name).toSorted()).toEqual(
-      scattered.map((stage) => stage.name).toSorted(),
-    )
+    const { locked, free } = groupStagesByLock(documentStages)
+    expect(locked).toEqual([])
+    expect(groupNames(free)).toEqual([["format:check"], ["token-limit"], ["test:document"]])
   })
 })
 

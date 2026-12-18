@@ -26,7 +26,7 @@
 - **環境側の前提はその場で確認する。** ターミナルの画像プロトコル対応、外部コマンドの有無、
   常駐プロセスの生死は時間とともに変化する。docs やタスク本文に書かれた実測を鵜呑みにしない
 - **E2E 全件を何度も流す測定のタスクは、他の作業ツリーの全件と重複しないよう、計画に排他の掛け方を書く。**
-  `docs/architecture/testing/e2e-run.md` の `--full` の項のとおり、共有の git dir の `e2e-full-lock` を
+  `docs/architecture/testing/e2e-run.md` の検証の錠の項のとおり、共有の git dir の `verification-lock` を
   `mkdir` で占有してから `TSUKUMO_E2E_FULL=1 pnpm run test:e2e` を実行し、完了後に `rmdir` で解放する。
   手で作成した錠は更新されず 15 分で奪われうるので、測定が 15 分を超えるなら 10 分ごとなど 15 分より短い間隔で `touch` する。
   重複すると所要がぶれ、揺れる E2E が失敗する。

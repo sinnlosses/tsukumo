@@ -28,19 +28,18 @@
   1ファイル走らせるときに Chrome を要らないままにするため。`pnpm run check` は軽い段（typecheck・lint・architecture-map・format:check・token-limit）と
   重い段（単体と E2E）を同時に起こし（型のプログラムを読む typecheck と lint だけはこの順に直列）、1つが落ちると残りを止める。**`--full` でない `check` の単体の段は、変えた `src/`・`test/`・`scripts/` のファイルに関連するテスト
   （`vitest related`）と規約のテストだけ**（`vitest related` は引数を変えたファイルとして読みディレクトリを展開しないので、
-  規約のテストのうち `test/architecture/` は中のテストファイルを1本ずつ名指しして渡す。`vitest related` は import しか辿らないので、変えたファイルのパスを本文に文字列で含むテスト（`readFileSync` で読むものなど）も `scripts/dev/lib/path-literal-test.ts` で選んで足す。設定だけの変更と `--full` は全件。`vitest.config.ts` の `globalSetup`・`setupFiles` に挙がるファイルはどのテストからも import されず辿れないので、同じ一覧を `test.forceRerunTriggers` にも載せ、変えたときは `vitest related` が全件を返す）。**`--full` の E2E の段だけ、作業ツリーをまたぐ排他制御を占有してから走らせる**
-  （`scripts/dev/lib/e2e-exclusion-directory.ts`。`proper-lockfile` が共有の git dir の `e2e-full-lock` を占有し、終わったら解放する。
-  持っている間は更新時刻を `staleMs`（15 分）の半分おきに書き直すので、全件が 15 分を超えて走っても奪われない。
-  更新が 15 分止まった錠だけを、持ち主がいない残りとみなして奪い、占有し直す。待つ知らせは待ち始めに1行（最大の待ち分を添える）出し、15 分を超えたら理由とパスを出して落とす。単体や lint は待たせない）。
-  全件が2つ重なると、単独や単体と並べたときには通る `chat-restored-history` が 6 回中 6 回落ちたため
-  （測定。最大プロセスは 6〜8 から 12 に増え、1分の平均負荷は 11 から 13〜23 に上がった）。
+  規約のテストのうち `test/architecture/` は中のテストファイルを1本ずつ名指しして渡す。`vitest related` は import しか辿らないので、変えたファイルのパスを本文に文字列で含むテスト（`readFileSync` で読むものなど）も `scripts/dev/lib/path-literal-test.ts` で選んで足す。設定だけの変更と `--full` は全件。`vitest.config.ts` の `globalSetup`・`setupFiles` に挙がるファイルはどのテストからも import されず辿れないので、同じ一覧を `test.forceRerunTriggers` にも載せ、変えたときは `vitest related` が全件を返す）。**型のプログラムを読む段（typecheck と lint の直列の組）と重い段（単体と E2E）は、`--full` の有無と E2E の選び方によらず、共有の git dir の錠 `verification-lock` を1回占有してから起こし、作業ツリーをまたいで同時に1本だけ走らせる**
+  （`scripts/dev/lib/verification-lock.ts`。ADR 0146。`proper-lockfile` が占有し、錠の中の段の結果が全部確定したら解放する。
+  持っている間は更新時刻を `staleMs`（15 分）の半分おきに書き直すので、15 分を超えて走っても奪われない。
+  更新が 15 分止まった錠だけを、持ち主がいない残りとみなして奪い、占有し直す。待つ知らせは待ち始めに1行（最大の待ち分を添える）出し、30 分を超えたら錠の中の段ごとに理由とパスを出して落とす。
+  軽い段（architecture-map・format:check・token-limit・文書の検査）は待たせず、文書だけの変更は錠を取らない。
+  `tw step` の検査（`pnpm run step-check`）は token-limit のあとの typecheck・lint・関連の単体を、撮り直し（`pnpm run test:e2e:update`）は `test:e2e` を、同じ錠の中で打つ）。
+  理由は3つの測定。E2E の全件が2つ重なると、単独や単体と並べたときには通る `chat-restored-history` が 6 回中 6 回落ちた
+  （最大プロセスは 6〜8 から 12 に増え、1分の平均負荷は 11 から 13〜23 に上がった。
   落ちた原因は、切り替え先が流し直す場面を撮る時点が、負荷で場面の途中に前後したこと。
-  いまの `chat-restored-history` は、切り替え先の流し直しが終わる `turn-finished` まで待ってから撮る。
-  引数なしの `check` が選ぶ少数の E2E は排他制御を占有しない。
-  **型のプログラムを読む段（typecheck と lint の直列の組）は、`--full` の有無によらず、共有の git dir の `type-program-lock` を占有してから走る**
-  （`e2e-full-lock` とは別の錠で、占有・更新・奪い方と 15 分の待ちの上限は同じ。上の「単体や lint は待たせない」は E2E の錠の話で、
-  lint はこちらの錠では、別の作業ツリーの組が終わるまで待つ。待ちが上限を超えた組は、段ごとに理由とパスを出して落とす）。
-  1本の検証でこの組が約 2.7GB（`tsc`）と約 4.1GB（`oxlint --type-aware`）を使い、作業ツリーをまたいで重なると 16GB の機で足りなくなるため（測定）。
+  いまの `chat-restored-history` は、切り替え先の流し直しが終わる `turn-finished` まで待ってから撮る）。
+  型の組は1本で約 2.7GB（`tsc`）と約 4.1GB（`oxlint --type-aware`）を使う。
+  検証1本でも 16GB の機の空きメモリが 0.1GB まで減り、別の作業ツリーの検査が重なるとスワップが 4GB 増えた。
   **並べた段のどれかが落ちたら、まだ走っている段へ `SIGTERM` を送って止める**（自分が起こした子の pid だけ。
   落ちると分かっている段の待ちを延ばさないため。最後の行に「落ちた段」と「止めた段」を分けて出す）。
   **E2E の段には `--max-failures=3` を付ける**（揺れる E2E が整理されるまでの値）。撮り直し（`test:e2e:update`）には付けない。
@@ -56,13 +55,13 @@
   単体の `node` project は Vitest の既定（`isolate: true`、ファイルごとに隔離）で走らせる。`isolate: false` は約 13% 速いだけで、`vi.spyOn` やモジュールのトップレベル状態が同じ worker の別ファイルに残る順序依存の通過を許すため採らない（下の「実測の内訳」）。同じファイルの it 間にスパイが残らないよう、`restoreMocks: true` を設定に入れている。
   環境変数やグローバルを書き換えるテストは、自分で戻す。
   **macOS の `check` は段を起こす前に `caffeinate -i -s -w <自分の pid>` を1つ起こし、自分が終わるまでスリープを止める**（スリープで E2E の段が一斉に時間切れになるため。macOS 以外では起こさない。`-s` は AC 電源のときだけ効く）。
-  **`check` は重い段を起こす前に、共有の git dir の `check-running/` へ自分の pid の印を置き
-  （`scripts/dev/lib/check-running.ts`。終了・`SIGTERM`・`SIGINT` で消し、死んだ pid の印は数えるときに消す）、
-  走っている検証の本数で worker の予算を割って、単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を同じ数ずつ渡す**
-  （`scripts/dev/lib/worker-budget.ts`。予算は 1 本のときの合計 `2 × max(1, round(コア数 × 0.40))`（`maxWorkers: "40%"` が 1 本のときに配る数と同じ。10 コアで 8）、
-  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）で上書きして下げられる。1 本あたりは `floor(予算 / 本数 / 2)`、最小 1。
-  並列は止めない。途中から増えた検証は、その時点の本数で自分の分を決め、走っている検証の worker は変えない。
-  本数が多く最小 1 に当たるときは予算を超えうる）。単体は `dom`・`node` の2つの project に分け、DOM のグローバルを借りる
+  **`check` は単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を同じ数ずつ渡す**
+  （`scripts/dev/lib/worker-budget.ts`。予算は合計 `2 × max(1, round(コア数 × 0.40))`（`maxWorkers: "40%"` が配る数と同じ。10 コアで 8）、
+  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）で上書きして下げられる。
+  単体と E2E のそれぞれは `floor(予算 / 2)`、最小 1。重い段は錠で1本ずつ走るので、予算はほかの検証と分け合わない）。
+  **`check`・`step-check`・`test:e2e:update` の入口は、起動時に自分の nice 値を 10 にし、起動する子プロセスへ継承させる**
+  （`scripts/dev/lib/verification-priority.ts`。CPU の取り合いでは、前面のアプリを検証より先に走らせる。ADR 0146）。
+  単体は `dom`・`node` の2つの project に分け、DOM のグローバルを借りる
   happy-dom の環境（`environment: "happy-dom"`）と `test/dom-setup.ts` は `dom`（`test/browser/` と、DOM を描くほかの配置先のファイル）にだけ掛ける。
   `vitest.config.ts` の `DOM_TEST_FILES` に無いファイルが DOM を要するようになったら、そこへ足す
 - **変えたファイルがすべて文書なら、`--full` でも段は `format:check`・`token-limit` と文書の検査（`pnpm run test:document`）だけになり、E2E は流れない。**

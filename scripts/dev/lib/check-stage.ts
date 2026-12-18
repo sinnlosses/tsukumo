@@ -108,7 +108,23 @@ export function planStages(
   }
 }
 
-export function groupSerialStages(stages: readonly Stage[]): readonly (readonly Stage[])[] {
+/** 検証の錠の中で走らせる組（型のプログラムを読む組と重いフェーズ）と、錠を待たない組に分ける。 */
+export function groupStagesByLock(stages: readonly Stage[]): {
+  readonly locked: readonly (readonly Stage[])[]
+  readonly free: readonly (readonly Stage[])[]
+} {
+  const requiresLock = (stage: Stage) => stage.heavy || stage.loadsTypeProgram
+  return {
+    locked: groupSerialStages(stages.filter(requiresLock)),
+    free: groupSerialStages(stages.filter((stage) => !requiresLock(stage))),
+  }
+}
+
+export function isCodePath(path: string): boolean {
+  return CODE_DIRECTORIES.some((directory) => path.startsWith(directory))
+}
+
+function groupSerialStages(stages: readonly Stage[]): readonly (readonly Stage[])[] {
   const serial = stages.filter((stage) => stage.loadsTypeProgram)
   const firstSerialIndex = stages.findIndex((stage) => stage.loadsTypeProgram)
   return stages.flatMap((stage, index) => {
@@ -117,8 +133,4 @@ export function groupSerialStages(stages: readonly Stage[]): readonly (readonly 
     }
     return index === firstSerialIndex ? [serial] : []
   })
-}
-
-export function isCodePath(path: string): boolean {
-  return CODE_DIRECTORIES.some((directory) => path.startsWith(directory))
 }

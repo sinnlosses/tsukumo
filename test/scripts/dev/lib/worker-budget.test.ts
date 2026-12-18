@@ -4,17 +4,20 @@ import { workerBudget, workersPerStage } from "../../../../scripts/dev/lib/worke
 
 describe("workersPerStage", () => {
   test.each([
-    { cores: 1, stages: 1, perStage: 1 },
-    { cores: 4, stages: 1, perStage: 2 },
-    { cores: 8, stages: 1, perStage: 3 },
-    { cores: 10, stages: 1, perStage: 4 },
-    { cores: 12, stages: 1, perStage: 5 },
-    { cores: 16, stages: 1, perStage: 6 },
-    { cores: 20, stages: 1, perStage: 8 },
-    { cores: 10, stages: 2, perStage: 2 },
-    { cores: 10, stages: 4, perStage: 1 },
-  ])("$cores コア・$stages 本は $perStage ずつ配る", ({ cores, stages, perStage }) => {
-    expect(workersPerStage(workerBudget(cores, undefined), stages)).toBe(perStage)
+    { cores: 1, perStage: 1 },
+    { cores: 4, perStage: 2 },
+    { cores: 8, perStage: 3 },
+    { cores: 10, perStage: 4 },
+    { cores: 12, perStage: 5 },
+    { cores: 16, perStage: 6 },
+    { cores: 20, perStage: 8 },
+  ])("$cores コアは単体と E2E に $perStage ずつ配る", ({ cores, perStage }) => {
+    expect(workersPerStage(workerBudget(cores, undefined))).toBe(perStage)
+  })
+
+  test("上書きの予算が奇数なら切り捨て、1 なら最小の 1 を配る", () => {
+    expect(workersPerStage(workerBudget(10, "5"))).toBe(2)
+    expect(workersPerStage(workerBudget(10, "1"))).toBe(1)
   })
 })
 

@@ -1,5 +1,6 @@
-// 同時に走る検証の間で、vitest の worker の予算を分け合う。
-// 予算は、1本だけのときの単体と E2E の worker の合計（設定の `maxWorkers: "40%"` を2つ並べた数）。
+// 検証の単体と E2E のフェーズに配る worker の数を決める。
+// 予算は、単体と E2E の worker の合計（設定の `maxWorkers: "40%"` を2つ並べた数）。
+// 重いフェーズは作業ツリーをまたいで1本ずつ走るので（`verificationLockDirectory`）、予算はほかの検証と分け合わない。
 
 const STAGE_COUNT = 2
 const SHARE_OF_CORES = 0.4
@@ -13,7 +14,7 @@ export function workerBudget(cores: number, override?: string): number {
   return STAGE_COUNT * Math.max(1, Math.round(cores * SHARE_OF_CORES))
 }
 
-/** 走っている検証が `running` 本のとき、単体と E2E のフェーズそれぞれに配る worker の数（最小 1）。 */
-export function workersPerStage(budget: number, running: number): number {
-  return Math.max(1, Math.floor(budget / Math.max(1, running) / STAGE_COUNT))
+/** 単体と E2E のフェーズそれぞれに配る worker の数（最小 1）。 */
+export function workersPerStage(budget: number): number {
+  return Math.max(1, Math.floor(budget / STAGE_COUNT))
 }
