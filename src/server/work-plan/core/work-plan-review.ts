@@ -127,6 +127,8 @@ const MAIN_DESTINATION = { kind: "main" } as const
 export function createWorkPlanReview(): WorkPlanReview {
   let accepted: LatestWorkPlan = { kind: "none" }
   let unansweredRejection = false
+  // 直近の `judge` が差し戻した理由の名前。差し戻した呼び出しの `tool-finished` が取り出す。
+  let refusalReason: WorkPlanVerdict["kind"] | undefined = undefined
   let held: readonly WorkPlanCalled[] = []
   // 同じ依頼で最後に受けた `phase_result` のフェーズの数。
   let returnedCount: number | undefined = undefined
@@ -239,6 +241,7 @@ export function createWorkPlanReview(): WorkPlanReview {
 
   const settle = (verdict: WorkPlanVerdict): WorkPlanVerdict => {
     unansweredRejection = verdict.kind !== "accepted"
+    refusalReason = verdict.kind === "accepted" ? undefined : verdict.kind
     return verdict
   }
 
@@ -346,7 +349,20 @@ export function createWorkPlanReview(): WorkPlanReview {
           }
           held = held.filter((candidate) => candidate !== called)
           if (event.isError) {
-            return [event]
+            const reason = refusalReason
+            refusalReason = undefined
+            return reason === undefined
+              ? [event]
+              : [
+                  event,
+                  {
+                    kind: "gate-refused",
+                    source: "work-plan",
+                    reason,
+                    role: "main",
+                    mode: "reject",
+                  },
+                ]
           }
           // `judge` を通らない組み直しでも、受け付けた plan を覚えて standing を同じにする。
           const planEvent = {

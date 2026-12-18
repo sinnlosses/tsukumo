@@ -34,6 +34,45 @@ const inputOf = (current: number) => {
   return input
 }
 
+describe("差し戻しの記録（gate-refused）", () => {
+  const workPlanCalled = (toolUseId: string): SessionEvent => {
+    const { kind: _, ...plan } = planOf(1)
+    return { kind: "work-plan-called", toolUseId: checkedToolUseId(toolUseId), plan }
+  }
+  const finishedOf = (toolUseId: string, isError: boolean): SessionEvent => ({
+    kind: "tool-finished",
+    toolUseId: checkedToolUseId(toolUseId),
+    content: "架空の結果",
+    isError,
+  })
+
+  it("差し戻した work_plan は、判定の kind を理由の名前にして結果の直後に出す", () => {
+    const review = createWorkPlanReview()
+    review.pass(REQUEST)
+    expect(review.judge({ phases: "架空" }).kind).toBe("malformed")
+    review.pass(workPlanCalled("toolu_w1"))
+
+    expect(review.pass(finishedOf("toolu_w1", true))).toEqual([
+      finishedOf("toolu_w1", true),
+      {
+        kind: "gate-refused",
+        source: "work-plan",
+        reason: "malformed",
+        role: "main",
+        mode: "reject",
+      },
+    ])
+  })
+
+  it("受け付けた work_plan と、判定を経ずに isError で返った work_plan は出さない", () => {
+    const review = createWorkPlanReview()
+    review.pass(REQUEST)
+    review.pass(workPlanCalled("toolu_w1"))
+
+    expect(review.pass(finishedOf("toolu_w1", true))).toEqual([finishedOf("toolu_w1", true)])
+  })
+})
+
 const DELEGATED: SessionEvent = {
   kind: "tool-started",
   toolUseId: checkedToolUseId("toolu_agent"),

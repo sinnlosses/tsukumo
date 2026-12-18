@@ -84,6 +84,24 @@ describe("preToolUseHooks（Agent を背景に固定し、委譲ゲートで作�
     expect(await runPreToolUse("Agent", { prompt: "手順" }, undefined, raised)).toEqual(DENIED)
   })
 
+  it("委譲ゲートで拒んだ呼び出しは、理由の名前と呼び手だけの出来事を流し、通した呼び出しは流さない", async () => {
+    const events: SessionEvent[] = []
+    const onEvent = (event: SessionEvent) => events.push(event)
+
+    await runPreToolUse("Bash", { command: "架空のコマンド" }, undefined, { ...raised, onEvent })
+    await runPreToolUse("Read", {}, undefined, { ...raised, onEvent })
+
+    expect(events).toEqual([
+      {
+        kind: "gate-refused",
+        source: "pre-tool-use",
+        reason: "gate",
+        role: "main",
+        mode: "reject",
+      },
+    ])
+  })
+
   it("印が立っていても、読み取り・tsukumo のツール・サブエージェントの中の呼び出しは通す", async () => {
     expect(await runPreToolUse("Read", {}, undefined, raised)).toEqual({})
     expect(await runPreToolUse("mcp__tsukumo__report", {}, undefined, raised)).toEqual({})

@@ -2,6 +2,7 @@ import type { HookInput } from "@anthropic-ai/claude-agent-sdk"
 import { describe, expect, it } from "vitest"
 
 import { implementerStopHooks } from "../../../../../src/server/session-driver/adapter/sdk/sdk-implementer-stop-hook.ts"
+import type { SessionEvent } from "../../../../../src/shared/session/session-event.ts"
 import type { LatestWorkPlan } from "../../../../../src/shared/session/work-plan.ts"
 
 const plan: LatestWorkPlan = {
@@ -35,22 +36,39 @@ async function run(
   agentId = "a1",
 ) {
   let recorded = 0
-  const hook = implementerStopHooks({ latestPlan, workflowAgentPhase: phaseOf }, () => {
-    recorded += 1
-  }).SubagentStop?.[0]?.hooks[0]
+  const events: SessionEvent[] = []
+  const hook = implementerStopHooks(
+    { latestPlan, workflowAgentPhase: phaseOf },
+    () => {
+      recorded += 1
+    },
+    (event) => events.push(event),
+  ).SubagentStop?.[0]?.hooks[0]
   const result = await hook?.(stopInput(agentId), undefined, {
     signal: new AbortController().signal,
   })
-  return { result, recorded }
+  return { result, recorded, events }
 }
 
 describe("implementerStopHooks", () => {
   it("写しに無い agent は記録しない", async () => {
-    expect(await run(() => undefined)).toEqual({ result: {}, recorded: 0 })
+    expect(await run(() => undefined)).toEqual({ result: {}, recorded: 0, events: [] })
   })
 
-  it("写しにあり、実装の範囲の最後のフェーズまで申告していない agent は、止めずに1件記録する", async () => {
-    expect(await run(() => "impl-1")).toEqual({ result: {}, recorded: 1 })
+  it("写しにあり、実装の範囲の最後のフェーズまで申告していない agent は、止めずに1件記録し、理由の名前だけの出来事を流す", async () => {
+    expect(await run(() => "impl-1")).toEqual({
+      result: {},
+      recorded: 1,
+      events: [
+        {
+          kind: "gate-refused",
+          source: "stop",
+          reason: "implementer-stop-unreported",
+          role: "delegate",
+          mode: "reject",
+        },
+      ],
+    })
   })
 
   it("レーンの実装役は、そのレーンのワークプランで判定して記録する", async () => {

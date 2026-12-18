@@ -120,7 +120,10 @@ export function permissionRequestTool(request: () => boolean) {
 }
 
 /** 質問の添え書きを受け取るツール。形の外の検査と預け先への受け渡しは `answerQuestionBriefCall`。 */
-export function questionBriefTool(holdBrief: (briefs: readonly QuestionBrief[]) => void) {
+export function questionBriefTool(
+  holdBrief: (briefs: readonly QuestionBrief[]) => void,
+  onEvent: (event: SessionEvent) => void,
+) {
   return tool(
     QUESTION_BRIEF_TOOL_NAME,
     QUESTION_BRIEF_TOOL_DESCRIPTION,
@@ -131,6 +134,15 @@ export function questionBriefTool(holdBrief: (briefs: readonly QuestionBrief[]) 
     },
     async ({ questions }) => {
       const answer = answerQuestionBriefCall(questions, holdBrief)
+      if (answer.isError) {
+        onEvent({
+          kind: "gate-refused",
+          source: "question-brief",
+          reason: "question-brief-call-invalid",
+          role: "main",
+          mode: "reject",
+        })
+      }
       return {
         content: [{ type: "text" as const, text: answer.text }],
         isError: answer.isError,

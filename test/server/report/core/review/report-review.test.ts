@@ -83,6 +83,35 @@ describe("createReportReview の judge", () => {
     expect(review.judge(INVALID)).toEqual({ kind: "accepted" })
   })
 
+  it("上限で通した回は、通した理由の名前を結果の直後に pass-by-cap で出し、差し戻した回は出さない", () => {
+    const review = createReportReview(noPlan)
+    const passedEvents = (toolUseId: string, isError: boolean) => {
+      review.pass(reportOfDraft(toolUseId, INVALID))
+      return review.pass(finished(toolUseId, isError))
+    }
+
+    expect(review.judge(INVALID).kind).toBe("rejected")
+    expect(passedEvents("toolu_r1", true).map((event) => event.kind)).toEqual([
+      "tool-finished",
+      "report-rejected",
+    ])
+    expect(review.judge(INVALID)).toEqual({ kind: "accepted" })
+    const cap = passedEvents("toolu_r2", false).filter((event) => event.kind === "gate-refused")
+    expect(cap).toEqual(
+      reportViolations(INVALID)
+        .map((violation) => violation.kind)
+        .filter((kind, index, kinds) => kinds.indexOf(kind) === index)
+        .map((reason) => ({
+          kind: "gate-refused",
+          source: "report",
+          reason,
+          role: "main",
+          mode: "pass-by-cap",
+        })),
+    )
+    expect(cap.length).toBeGreaterThan(0)
+  })
+
   it("ターンの区切り（session-info / turn-finished）で回数が戻る", () => {
     const review = createReportReview(noPlan)
 

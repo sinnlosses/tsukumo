@@ -139,7 +139,16 @@ describe("CallReview の預かり（speak）", () => {
 
     expect(review.judgeSpeech(SPEECH_CALL)).toEqual(SPEECH_REJECTED)
     expect(review.pass(speakCalled("toolu_s2", "架空のセリフ2"))).toEqual([])
-    expect(review.pass(finished("toolu_s2", true))).toEqual([finished("toolu_s2", true)])
+    expect(review.pass(finished("toolu_s2", true))).toEqual([
+      finished("toolu_s2", true),
+      {
+        kind: "gate-refused",
+        source: "speak",
+        reason: "nothing-new",
+        role: "main",
+        mode: "reject",
+      },
+    ])
   })
 
   it("預かったまま結果の届かなかった speak は、turn-finished の直前に出る", () => {

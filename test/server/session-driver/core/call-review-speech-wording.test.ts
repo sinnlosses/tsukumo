@@ -112,12 +112,20 @@ describe("CallReview のセリフの語彙の差し戻しの記録", () => {
     ])
   })
 
-  it("語彙より先の理由（範囲の外のフェーズの番号・新しい事実なし）で差し戻した speak は、記録を出さない", () => {
+  it("語彙より先の理由（範囲の外のフェーズの番号・新しい事実なし）で差し戻した speak は、語彙の記録でなく関所の記録を出す", () => {
+    const refused = (reason: string) => ({
+      kind: "gate-refused",
+      source: "speak",
+      reason,
+      role: "main",
+      mode: "reject",
+    })
     const ranged = rangedReview()
     ranged.judgeSpeech({ text: "架空のサブエージェントの再演" })
 
     expect(speak(ranged, "toolu_s1", { text: "架空のセリフで再演する", phase: 3 })).toEqual([
       finished("toolu_s1", true),
+      refused("phase-mention"),
     ])
 
     const spoken = createCallReview()
@@ -125,6 +133,7 @@ describe("CallReview のセリフの語彙の差し戻しの記録", () => {
 
     expect(speak(spoken, "toolu_s2", { text: "架空のセリフで再演する" })).toEqual([
       finished("toolu_s2", true),
+      refused("nothing-new"),
     ])
   })
 

@@ -17,6 +17,7 @@ import type { UsageReviewEvent } from "../usage/usage-review.ts"
 import type { CommandDescription } from "./command-description.ts"
 import type { ReplyTarget } from "./reply-target.ts"
 import type { DelegateEvent } from "./session-event-delegate.ts"
+import type { GateRefusedEvent } from "./session-event-gate.ts"
 import type { ReportEvent } from "./session-event-report.ts"
 import type { SettingEvent } from "./session-event-setting.ts"
 import type {
@@ -125,6 +126,7 @@ export type SessionEvent =
   | SpeakDrawnEvent
   | SpeechRejectedEvent
   | SpeechCountedEvent
+  | GateRefusedEvent
   | ReportEvent
   | DelegateEvent
   /** 答え待ちの列が変わった（登録された・解決した）。 */

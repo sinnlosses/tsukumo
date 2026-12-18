@@ -210,7 +210,12 @@ function passThrough(
 ): readonly RestoredEvent[] {
   return events.flatMap(({ event, time, promptImages }) =>
     pass(event)
-      .filter((passed) => passed.kind !== "report-rejected" && passed.kind !== "speech-rejected")
+      .filter(
+        (passed) =>
+          passed.kind !== "report-rejected" &&
+          passed.kind !== "speech-rejected" &&
+          passed.kind !== "gate-refused",
+      )
       .map((passed) => ({
         event: passed,
         time,

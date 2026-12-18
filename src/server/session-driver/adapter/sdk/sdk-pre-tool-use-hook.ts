@@ -6,6 +6,7 @@ import { toolSummaryInput } from "../../../../shared/session-driver/tool-summary
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { parseToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import type { LatestWorkPlan } from "../../../../shared/session/work-plan.ts"
+import type { ToolVerdict } from "../../../core/tool-verdict.ts"
 import { PHASE_RESULT_TOOL_NAME, tsukumoToolFullName } from "../../../core/tsukumo-tool-name.ts"
 import { isolatedLaunchOf } from "../../../work-plan/core/lane-launch.ts"
 import {
@@ -97,6 +98,18 @@ export function preToolUseHooks({
   runningLaneTaskIds,
   reviewByGrant,
 }: PreToolUseHookPorts): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
+  const notedDeny = (verdict: ToolVerdict, reason: string, inSubagent: boolean): ToolVerdict => {
+    if (verdict.kind === "deny") {
+      onEvent({
+        kind: "gate-refused",
+        source: "pre-tool-use",
+        reason,
+        role: inSubagent ? "delegate" : "main",
+        mode: "reject",
+      })
+    }
+    return verdict
+  }
   return {
     PreToolUse: [
       {
@@ -142,7 +155,11 @@ export function preToolUseHooks({
               gateLaneTaskIds(),
             )
             return toPreToolUseOutput(
-              gated.kind === "deny" && gateRaised() ? gated : { kind: "allow" },
+              notedDeny(
+                gated.kind === "deny" && gateRaised() ? gated : { kind: "allow" },
+                "gate",
+                inSubagent,
+              ),
             )
           },
         ],
@@ -163,14 +180,18 @@ export function preToolUseHooks({
             })
             return toPreToolUseOutput(
               route.kind === "retry"
-                ? PHASE_RESULT_RETRY_VERDICT
-                : judgePhaseResultCaller({
-                    toolName: input.tool_name,
-                    ...agent,
-                    toolInput: input.tool_input,
-                    workflowAgentPhase,
-                    phaseIds: route.phaseIds,
-                  }),
+                ? notedDeny(PHASE_RESULT_RETRY_VERDICT, "phase-result-retry", isInSubagent(input))
+                : notedDeny(
+                    judgePhaseResultCaller({
+                      toolName: input.tool_name,
+                      ...agent,
+                      toolInput: input.tool_input,
+                      workflowAgentPhase,
+                      phaseIds: route.phaseIds,
+                    }),
+                    "phase-result-caller",
+                    isInSubagent(input),
+                  ),
             )
           },
         ],
@@ -183,12 +204,16 @@ export function preToolUseHooks({
               return {}
             }
             const inSubagent = isInSubagent(input)
-            const verdict = judgeWorkflowPhaseIds(
-              input.tool_name,
-              input.tool_input,
+            const verdict = notedDeny(
+              judgeWorkflowPhaseIds(
+                input.tool_name,
+                input.tool_input,
+                inSubagent,
+                latestPlan(),
+                runningLaneTaskIds(),
+              ),
+              "workflow-phase-ids",
               inSubagent,
-              latestPlan(),
-              runningLaneTaskIds(),
             )
             const toolUseId = parseToolUseId(input.tool_use_id)
             const launch = inSubagent ? undefined : isolatedLaunchOf(input.tool_input)
@@ -210,10 +235,14 @@ export function preToolUseHooks({
                     return {}
                   }
                   return toPreToolUseOutput(
-                    judgeEditAgainstMissingPlan(
-                      input.tool_name,
+                    notedDeny(
+                      judgeEditAgainstMissingPlan(
+                        input.tool_name,
+                        isInSubagent(input),
+                        filePathOf(input.tool_input),
+                      ),
+                      "edit-without-plan",
                       isInSubagent(input),
-                      filePathOf(input.tool_input),
                     ),
                   )
                 },

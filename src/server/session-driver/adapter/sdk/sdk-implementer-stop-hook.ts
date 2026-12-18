@@ -2,6 +2,7 @@
 
 import type { HookCallbackMatcher, HookEvent } from "@anthropic-ai/claude-agent-sdk"
 
+import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { judgeImplementerStop } from "../../../work-plan/core/work-plan-gate.ts"
 import type { CallReview } from "../../core/call-review.ts"
 
@@ -12,6 +13,7 @@ import type { CallReview } from "../../core/call-review.ts"
 export function implementerStopHooks(
   review: Pick<CallReview, "latestPlan" | "workflowAgentPhase">,
   reportUnreported: () => void,
+  onEvent: (event: SessionEvent) => void,
 ): Partial<Record<HookEvent, HookCallbackMatcher[]>> {
   return {
     SubagentStop: [
@@ -32,6 +34,13 @@ export function implementerStopHooks(
             )
             if (verdict.kind === "block") {
               reportUnreported()
+              onEvent({
+                kind: "gate-refused",
+                source: "stop",
+                reason: "implementer-stop-unreported",
+                role: "delegate",
+                mode: "reject",
+              })
             }
             return {}
           },

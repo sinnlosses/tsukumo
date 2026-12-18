@@ -216,6 +216,7 @@ function silentLogs(): DriverSwitchedLogs {
       appendFollowUp: () => undefined,
       appendSpeechRejection: () => undefined,
       appendSpeechCount: () => undefined,
+      appendGateRefusal: () => undefined,
       flush: done,
       close: done,
       pruneExpired: () => undefined,

@@ -77,6 +77,15 @@ export function answerPhaseResultCall(
   toolUseId?: ToolUseId,
 ): PhaseResultAnswer {
   const verdict = review.judgePhaseResult(input, toolUseId)
+  if (verdict.kind !== "accepted") {
+    onEvent({
+      kind: "gate-refused",
+      source: "phase-result",
+      reason: verdict.kind,
+      role: "delegate",
+      mode: "reject",
+    })
+  }
   if (verdict.kind === "out-of-order") {
     return { text: PHASE_RESULT_REJECTIONS.outOfOrder, isError: true }
   }

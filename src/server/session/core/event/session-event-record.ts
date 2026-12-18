@@ -121,6 +121,16 @@ export function recordSessionEvent(
       plainWordSpellings: event.plainWordSpellings,
     })
   }
+  if (event.kind === "gate-refused" && state.session.kind !== "starting") {
+    ports.reportUsageLog.appendGateRefusal({
+      at,
+      sessionId: state.session.sessionId,
+      source: event.source,
+      reason: event.reason,
+      role: event.role,
+      mode: event.mode,
+    })
+  }
   if (event.kind === "speech-counted" && state.session.kind !== "starting") {
     ports.reportUsageLog.appendSpeechCount({
       at,

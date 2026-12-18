@@ -56,6 +56,8 @@ export type PendingAnswerHandlers = {
     answers: readonly QuestionAnswer[],
     briefs: readonly QuestionBrief[],
   ) => void
+  /** 添え書きの不足・不一致で `AskUserQuestion` を断ったときに、理由の名前だけで知らせる。 */
+  readonly onRefused?: (reason: string) => void
 }
 
 export type PendingAnswerQueue = {
@@ -124,6 +126,7 @@ export function createPendingAnswerQueue(handlers: PendingAnswerHandlers): Pendi
         const briefing =
           questions === undefined ? undefined : reviewQuestionBriefing(questions, held)
         if (briefing?.kind === "rejected") {
+          handlers.onRefused?.(briefing.reason)
           resolve({ behavior: "deny", message: briefing.message })
           return
         }

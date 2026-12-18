@@ -14,6 +14,7 @@
 // 形の検査で落ちて handler に届かなかったメインの呼び出しと、同じ応答に並べた複数の `speak` では、別の呼び出しの預けを取り出しうる。
 
 import type { UserPlainWordSpelling } from "../../../shared/report/user-plain-word-spelling.ts"
+import type { GateRefusedEvent } from "../../../shared/session/session-event-gate.ts"
 import {
   SPEECH_WORDING_REJECTION_REASONS,
   type SpeechCountedEvent,
@@ -54,6 +55,7 @@ export type SpeechReview = {
    * 届いたイベントを流してよい並びに変える（メインのイベントだけを渡す）。
    * `speak-called` は同じ `toolUseId` の `tool-finished` まで預かり、`isError` でなければその直前に `speech` として出す。
    * `isError` で、直前の判定が語彙で差し戻していたら、`tool-finished` の直後に `speech-rejected` を出す。
+   * 新しい事実の無さ・フェーズの番号で差し戻していたら、同じ位置に `gate-refused` を出す。
    * `isError` でなく、直前の判定が計測の段階の語を見つけていたら、`tool-finished` の直後に `speech-counted` を出す。
    * 預かったままターンが終わった呼び出し（結果の届かなかった呼び出し）は、`turn-finished` の直前に出す。
    */
@@ -76,7 +78,11 @@ const ACCEPTED = { kind: "accepted" } as const satisfies SpeechVerdict
 type SpeakCalled = Extract<SessionEvent, { readonly kind: "speak-called" }>
 
 /** 判定が `tool-finished` まで預ける記録。`none` は語彙で差し戻さず、計測の段階の語も無かった判定。 */
-type HeldRecord = { readonly kind: "none" } | SpeechRejectedEvent | SpeechCountedEvent
+type HeldRecord =
+  | { readonly kind: "none" }
+  | SpeechRejectedEvent
+  | SpeechCountedEvent
+  | GateRefusedEvent
 
 const NO_RECORD = { kind: "none" } as const satisfies HeldRecord
 
@@ -114,12 +120,12 @@ export function createSpeechReview(
   const decide = ({ text, phase }: SpeechCall): Decision => {
     const mention = phase === undefined ? ACCEPTED : judgePhaseMention(delegatedRange(), phase)
     if (mention.kind === "rejected") {
-      return { verdict: mention, record: NO_RECORD }
+      return { verdict: mention, record: speakRefusal("phase-mention") }
     }
     if (!news.hasNews()) {
       return {
         verdict: { kind: "rejected", text: SPEECH_NOTHING_NEW_REJECTION_TEXT },
-        record: NO_RECORD,
+        record: speakRefusal("nothing-new"),
       }
     }
     return judgeSpeechWording(text, userWords())
@@ -145,7 +151,9 @@ export function createSpeechReview(
           const record = heldRecord
           heldRecord = NO_RECORD
           if (event.isError) {
-            return record.kind === "speech-rejected" ? [event, record] : [event]
+            return record.kind === "speech-rejected" || record.kind === "gate-refused"
+              ? [event, record]
+              : [event]
           }
           news.markDrawn(entry.position)
           return [
@@ -195,6 +203,10 @@ export function judgeSpeechWording(
         ? NO_RECORD
         : { kind: "speech-counted", measuredWordSpellings: measured },
   }
+}
+
+function speakRefusal(reason: string): GateRefusedEvent {
+  return { kind: "gate-refused", source: "speak", reason, role: "main", mode: "reject" }
 }
 
 /** 新しい事実の無い `speak` を差し戻すときの戻り値。固定の文面だけで、モデルが書いたセリフも画面の状態も写さない。 */

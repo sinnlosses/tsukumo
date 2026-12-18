@@ -68,9 +68,10 @@
 - 版36: 部品の欄に `samplesBetter`（`Samples` に `better` を書いた）を足す
 - 版37: 部品の欄に `haltPointSteps`（`HaltPoint` に `steps` を書いた）を足す
 - 版38: 部品の欄に `decisionsReasonOmitted`（`Decisions` の項目に `reason` を省いたものがある）を足す
+- 版39: `kind: "gate-refused"` の行を足す。差し戻し・拒否・1ターン1回の上限で通した回を、時刻・セッションID・関所（`source`）・理由の名前・呼び手（`role`）・種類（`mode`: `reject`・`pass-by-cap`）だけで1行にする。本文・コマンド・セリフの文面は持たない
 - 版は上げずに任意の欄 `toolErrorFields`: 理由が `tool-error` の差し戻しの行に、形の検査で落ちた欄を `{ field, code }` の並びで持たせる。
   `field` は zod の `issues[].path` を `.` でつなぎ配列の添字を `n` に畳んだもの、`code` は `issues[].code`。結果の本文から取れたときだけ持ち、`message` と値は残さない。
-  `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `tool-error` と `a2ui-structure` で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
+  `a2ui` の版の部品の一覧が構造の規約に外れた差し戻しは、理由が `a2ui-structure` だけ（版39から。以前は `tool-error` も付けて二重に数えていた）で、`field` は違反の JSON Pointer を同じ形に畳んだもの、`code` は違反の種類
 
 4版以降の真偽値と数は、部品の欄とは別で外す基準の対象にしない。
 

@@ -75,10 +75,7 @@ import { type ClosingFit, isFinished, judgeWorkPlanClosing } from "./work-plan-c
 const REPORT_TOOL_ERROR_REASON = "tool-error"
 
 /** `a2ui` の版の部品の一覧が構造の規約に外れて差し戻した呼び出しの、記録の理由の名前。 */
-export const A2UI_STRUCTURE_REJECTION_REASONS = [
-  REPORT_TOOL_ERROR_REASON,
-  "a2ui-structure",
-] as const
+export const A2UI_STRUCTURE_REJECTION_REASONS = ["a2ui-structure"] as const
 
 /** 辿れない部品だけが違反の呼び出しを、部品を捨てて通したときに、通した呼び出しの記録（`report-counted`）へ残す名前。 */
 const UNREFERENCED_DROPPED_REASON = "a2ui-unreferenced-dropped"
@@ -122,6 +119,8 @@ export function createReportReview(
   let malformed: readonly SessionEventOfKind<"report-malformed">[] = []
   // handler の直前の判定。同じ呼び出しの `tool-finished` で使い切る。
   let handlerJudgement: HandlerJudgement = NO_JUDGEMENT
+  // 1ターン1回の上限に当たって差し戻さずに通した理由の名前。同じ呼び出しの `tool-finished` で使い切る。
+  let handlerCapPassed: readonly string[] = []
   // handler が直前に捨てて通した、辿れない部品の ID。同じ呼び出しの `tool-finished` で使い切る。
   let handlerDroppedIds: readonly string[] = []
   // handler が直前に補って通した欠けた欄の理由名。同じ呼び出しの `tool-finished` で使い切る。
@@ -147,6 +146,22 @@ export function createReportReview(
   const startTurn = (): void => {
     rejectedInTurn = new Set()
     drawn = []
+  }
+
+  const notePassedByCap = (reasons: readonly string[]): void => {
+    handlerCapPassed = [...handlerCapPassed, ...reasons]
+  }
+
+  const takeCapPassed = (): readonly SessionEvent[] => {
+    const taken = handlerCapPassed
+    handlerCapPassed = []
+    return unique(taken).map((reason): SessionEvent => ({
+      kind: "gate-refused",
+      source: "report",
+      reason,
+      role: "main",
+      mode: "pass-by-cap",
+    }))
   }
 
   const markRejected = (rejection: TurnRejection): void => {
@@ -177,6 +192,7 @@ export function createReportReview(
         return accepted
       }
       if (rejectedInTurn.has(rejection)) {
+        notePassedByCap([reason])
         return accepted
       }
       markRejected(rejection)
@@ -270,14 +286,19 @@ export function createReportReview(
             .map((violation) => violation.kind),
         ),
       ]
-      if (rejecting.length === 0 || rejectedInTurn.has("violation")) {
+      if (rejecting.length === 0) {
+        return accepted
+      }
+      const rejectingReasons = unique(rejecting.map((violation) => violation.kind))
+      if (rejectedInTurn.has("violation")) {
+        notePassedByCap(rejectingReasons)
         return accepted
       }
       markRejected("violation")
       return {
         kind: "rejected",
         text: reportRejectionText(rejecting),
-        reasons: unique(rejecting.map((violation) => violation.kind)),
+        reasons: rejectingReasons,
       }
     }
     const verdict = firstRejection()
@@ -313,6 +334,7 @@ export function createReportReview(
     },
     judgeStructure: (faults) => {
       if (rejectedInTurn.has("a2ui-structure")) {
+        notePassedByCap(A2UI_STRUCTURE_REJECTION_REASONS)
         return { kind: "accepted" }
       }
       markRejected("a2ui-structure")
@@ -348,6 +370,7 @@ export function createReportReview(
           const failed = malformed.find((candidate) => candidate.toolUseId === event.toolUseId)
           if (failed !== undefined) {
             malformed = malformed.filter((candidate) => candidate !== failed)
+            takeCapPassed()
             return [event, rejectionOf(takeJudgement(), failed.argumentChars, [], event.content)]
           }
           const report = held.find((candidate) => candidate.toolUseId === event.toolUseId)
@@ -362,6 +385,7 @@ export function createReportReview(
           handlerFilledReasons = []
           const repairedStructure = handlerRepair
           handlerRepair = undefined
+          const capPassed = takeCapPassed()
           if (event.isError) {
             return [
               event,
@@ -400,6 +424,7 @@ export function createReportReview(
           return [
             kept,
             event,
+            ...capPassed,
             ...closingSpeech(kept),
             ...countedRecord(kept, counted, accepted.plainWordSpellings),
           ]

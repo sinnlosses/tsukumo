@@ -26,6 +26,11 @@ import { staticReportComponents } from "../../../../shared/report/report-static-
 import type { ReportGenre, ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
 import type { UserPlainWordSpelling } from "../../../../shared/report/user-plain-word-spelling.ts"
+import type {
+  GateRefusalMode,
+  GateRefusalRole,
+  GateRefusalSource,
+} from "../../../../shared/session/session-event-gate.ts"
 import type { SpeechWordingRejectionReason } from "../../../../shared/session/session-event-speech.ts"
 import type {
   ReportCalledEvent,
@@ -230,6 +235,16 @@ export type SpeechCountEntry = {
   readonly measuredWordSpellings: readonly string[]
 }
 
+/** 関所の差し戻し・拒否・上限で通した1回の記録。関所・理由の名前・呼び手・種類だけで、本文・コマンド・セリフの文面は持たない。 */
+export type GateRefusalEntry = {
+  readonly at: number
+  readonly sessionId: string
+  readonly source: GateRefusalSource
+  readonly reason: string
+  readonly role: GateRefusalRole
+  readonly mode: GateRefusalMode
+}
+
 /** 差し戻しのあとに同じセッションで届いた次の `report` の呼び出し。受け付けなら `reasons` は空。 */
 export type ReportNextCall = {
   readonly reasons: readonly string[]
@@ -274,6 +289,7 @@ export type ReportUsageLog = {
   readonly appendFollowUp: (entry: ReportFollowUpEntry) => void
   readonly appendSpeechRejection: (entry: SpeechRejectionEntry) => void
   readonly appendSpeechCount: (entry: SpeechCountEntry) => void
+  readonly appendGateRefusal: (entry: GateRefusalEntry) => void
 }
 
 /**

@@ -86,7 +86,7 @@ export function tsukumoServer({
             reportTool(expressions, callReview, onReportTitle, cwd, mode.figurePreference),
             workPlanTool(callReview),
             phaseResultTool(callReview, onEvent),
-            questionBriefTool(holdBrief),
+            questionBriefTool(holdBrief, onEvent),
             partCardTool(),
             mapBoxTool(cwd),
             permissionRequestTool(requestPermission),

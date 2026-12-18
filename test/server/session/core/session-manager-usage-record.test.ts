@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type {
+  GateRefusalEntry,
   ReportFollowUpEntry,
   ReportRejectionEntry,
   ReportUsageEntry,
@@ -47,6 +48,7 @@ describe("createSessionManager", () => {
       const followed = collector<ReportFollowUpEntry>()
       const speechRejected = collector<SpeechRejectionEntry>()
       const speechCounted = collector<SpeechCountEntry>()
+      const gateRefused = collector<GateRefusalEntry>()
       const manager = createSessionManager({
         reportUsageLog: {
           append,
@@ -54,6 +56,7 @@ describe("createSessionManager", () => {
           appendFollowUp: followed.append,
           appendSpeechRejection: speechRejected.append,
           appendSpeechCount: speechCounted.append,
+          appendGateRefusal: gateRefused.append,
         },
         userPlainWords,
         launchSession: launchWith(stub),
@@ -66,6 +69,7 @@ describe("createSessionManager", () => {
         followUps: followed.entries,
         speechRejections: speechRejected.entries,
         speechCounts: speechCounted.entries,
+        gateRefusals: gateRefused.entries,
       }
     }
 
@@ -274,6 +278,40 @@ describe("createSessionManager", () => {
         { at: 1_000, sessionId: "claude-session-1", measuredWordSpellings: ["確かめる", "札"] },
       ])
       expect(speechRejections).toEqual([])
+      expect(entries).toEqual([])
+    })
+
+    it("関所の差し戻しは、関所・理由の名前・呼び手・種類と時刻・セッションIDだけを書く", async () => {
+      const { stub, gateRefusals, entries } = startReportUsageManagerWithStub()
+      await waitForBatch()
+
+      stub.emit({
+        kind: "gate-refused",
+        source: "stop",
+        reason: "implementer-stop-unreported",
+        role: "delegate",
+        mode: "reject",
+      })
+      stub.emit(sessionInfo("claude-session-1"))
+      stub.emit({
+        kind: "gate-refused",
+        source: "report",
+        reason: "resend",
+        role: "main",
+        mode: "pass-by-cap",
+      })
+      await waitForBatch()
+
+      expect(gateRefusals).toEqual([
+        {
+          at: 1_000,
+          sessionId: "claude-session-1",
+          source: "report",
+          reason: "resend",
+          role: "main",
+          mode: "pass-by-cap",
+        },
+      ])
       expect(entries).toEqual([])
     })
 

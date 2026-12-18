@@ -10,6 +10,7 @@ import { tsukumoHomePath } from "../../adapter/tsukumo-home.ts"
 import {
   REPORT_SCHEMA,
   REPORT_USAGE_FORMAT_VERSION,
+  gateRefusalRecordSchema,
   reportFollowUpRecordSchema,
   type ReportRejectionRecord,
   reportRejectionRecordSchema,
@@ -49,7 +50,8 @@ export function createReportUsageLog(
         .or(reportRejectionRecordSchema)
         .or(reportFollowUpRecordSchema)
         .or(speechRejectionRecordSchema)
-        .or(speechCountRecordSchema),
+        .or(speechCountRecordSchema)
+        .or(gateRefusalRecordSchema),
       retentionDays: undefined,
     },
     root,
@@ -104,6 +106,21 @@ export function createReportUsageLog(
     },
     appendSpeechRejection: (entry) => {
       log.append(localDateKey(entry.at), [toSpeechRejectionRecord(entry)])
+    },
+    appendGateRefusal: (entry) => {
+      log.append(localDateKey(entry.at), [
+        {
+          v: REPORT_USAGE_FORMAT_VERSION,
+          kind: "gate-refused",
+          at: isoWithOffset(entry.at),
+          sessionId: entry.sessionId,
+          driver: RECORDED_DRIVER,
+          source: entry.source,
+          reason: entry.reason,
+          role: entry.role,
+          mode: entry.mode,
+        },
+      ])
     },
     appendSpeechCount: (entry) => {
       log.append(localDateKey(entry.at), [

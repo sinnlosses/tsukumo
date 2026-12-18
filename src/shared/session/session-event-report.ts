@@ -96,7 +96,7 @@ export type ReportEvent =
     }
   /**
    * 結果が `isError` で返った `report` の呼び出しごとに、`CallReview` が `tool-finished` の直後に作る（記録の口で、画面の状態は読まない）。
-   * `reasons` は差し戻しの種類の名前だけで、本文も文面も持たない。判定が差し戻したものはその理由、形の検査で落ちたもの（handler に届かなかったものと、組んだ値が落ちたもの）は `tool-error`。`a2ui` の版の部品の一覧が構造の規約に外れたものは `tool-error` と `a2ui-structure`。
+   * `reasons` は差し戻しの種類の名前だけで、本文も文面も持たない。判定が差し戻したものはその理由、形の検査で落ちたもの（handler に届かなかったものと、組んだ値が落ちたもの）は `tool-error`。`a2ui` の版の部品の一覧が構造の規約に外れたものは `a2ui-structure` だけ。
    * `argumentChars` は呼び出しの生の引数の字数で、`inheritedFields` は引き継いだ欄の名前（どちらも受理した `report` と同じ）。
    * 引数が読めなかった呼び出しの `inheritedFields` は空。
    * `toolErrorFields` は形の検査で落ちた欄（zod の `issues` の欄名と `code`）で、結果の本文から取れたときだけ入る。構造の規約に外れたものは、違反の JSON Pointer を畳んだ欄名と違反の種類。

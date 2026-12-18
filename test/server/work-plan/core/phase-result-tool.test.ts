@@ -56,7 +56,7 @@ describe("answerPhaseResultCall", () => {
     ])
   })
 
-  it("形の誤りは差し戻しの文を返し、何も流さない", () => {
+  it("形の誤りは差し戻しの文を返し、帯の出来事は流さず理由の名前だけを流す", () => {
     const events: SessionEvent[] = []
 
     expect(
@@ -67,7 +67,15 @@ describe("answerPhaseResultCall", () => {
       text: expect.stringContaining("phase と count は両方渡すか両方省き"),
       isError: true,
     })
-    expect(events).toEqual([])
+    expect(events).toEqual([
+      {
+        kind: "gate-refused",
+        source: "phase-result",
+        reason: "malformed",
+        role: "delegate",
+        mode: "reject",
+      },
+    ])
   })
 
   it("フェーズの id を持つワークプランでは、戻り・飛ばしの申告を差し戻して帯を動かさず、今のフェーズの申告は進める", () => {
@@ -91,11 +99,16 @@ describe("answerPhaseResultCall", () => {
       isError: true,
     }
 
+    const refusals = () => events.filter((event) => event.kind === "gate-refused")
+    const returns = () => events.filter((event) => event.kind === "delegate-returned")
+
     expect(answer(2)).toEqual(OUT_OF_ORDER)
-    expect(events).toEqual([])
+    expect(returns()).toEqual([])
+    expect(refusals()).toMatchObject([{ reason: "out-of-order" }])
     expect(answer(1).text.startsWith("ok\nプログレスバーの今のフェーズは 本 2/2")).toBe(true)
     expect(answer(1)).toEqual(OUT_OF_ORDER)
-    expect(events).toHaveLength(1)
+    expect(returns()).toHaveLength(1)
+    expect(refusals()).toHaveLength(2)
   })
 })
 

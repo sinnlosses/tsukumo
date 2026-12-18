@@ -79,7 +79,7 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(reply.text).not.toContain("架空の内側")
     expect(live.drafts).toEqual([])
     expect(rejected).toMatchObject({
-      reasons: ["tool-error", "a2ui-structure"],
+      reasons: ["a2ui-structure"],
       toolErrorFields: [{ field: "components.n.children.n", code: "nested-section" }],
     })
   })
@@ -136,7 +136,7 @@ describe("a2ui の report の受理と差し戻し", () => {
     expect(reply.text).toContain("Report.figure")
     expect(live.drafts).toEqual([])
     expect(rejected).toMatchObject({
-      reasons: ["tool-error", "a2ui-structure"],
+      reasons: ["a2ui-structure"],
       toolErrorFields: [{ field: "components.n", code: "unreferenced-image" }],
     })
   })

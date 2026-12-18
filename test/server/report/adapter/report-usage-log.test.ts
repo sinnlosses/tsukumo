@@ -9,6 +9,7 @@ import {
   REPORT_USAGE_FORMAT_VERSION,
   reportRejectionRecordSchema,
   reportUsageRecordSchema,
+  gateRefusalRecordSchema,
   speechCountRecordSchema,
   speechRejectionRecordSchema,
 } from "../../../../src/server/report/core/usage/report-usage-record.ts"
@@ -427,6 +428,44 @@ describe("createReportUsageLog", () => {
       sessionId: "claude-session-1",
       driver: "sdk",
       measuredWordSpellings: ["確かめる", "札"],
+    })
+  })
+
+  it("関所の差し戻しの行は、版・種類・日時・セッションID・駆動・関所・理由の名前・呼び手・種類だけを持つ", async () => {
+    const log = createReportUsageLog(root())
+
+    log.appendGateRefusal({
+      at: at(9, 5),
+      sessionId: "claude-session-1",
+      source: "work-plan",
+      reason: "malformed",
+      role: "main",
+      mode: "reject",
+    })
+    await log.flush()
+
+    const [record] = readLines("2026-09-22.jsonl")
+    expect(keysOf(record)).toEqual([
+      "v",
+      "kind",
+      "at",
+      "sessionId",
+      "driver",
+      "source",
+      "reason",
+      "role",
+      "mode",
+    ])
+    expect(gateRefusalRecordSchema.parse(record)).toEqual({
+      v: REPORT_USAGE_FORMAT_VERSION,
+      kind: "gate-refused",
+      at: expect.stringMatching(/^2026-09-22T09:05:00[+-]\d{2}:\d{2}$/),
+      sessionId: "claude-session-1",
+      driver: "sdk",
+      source: "work-plan",
+      reason: "malformed",
+      role: "main",
+      mode: "reject",
     })
   })
 

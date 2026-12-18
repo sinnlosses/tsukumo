@@ -150,6 +150,15 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
     onChange: (pending) => {
       options.onEvent({ kind: "pending-changed", pending })
     },
+    onRefused: (reason) => {
+      options.onEvent({
+        kind: "gate-refused",
+        source: "question-brief",
+        reason,
+        role: "main",
+        mode: "reject",
+      })
+    },
     onAnswered: (toolUseId, questions, answers, briefs) => {
       options.onEvent({
         kind: "question-answered",
@@ -210,9 +219,13 @@ export function startSdkDriver(given: SessionDriverOptions): AwakeDriver {
                 diagnose,
               }),
               ...permissionDeniedHooks(denials.deny),
-              ...implementerStopHooks(callReview, () => {
-                failedWithoutError("implementer-stop-unreported")
-              }),
+              ...implementerStopHooks(
+                callReview,
+                () => {
+                  failedWithoutError("implementer-stop-unreported")
+                },
+                options.onEvent,
+              ),
               ...handbackNoteHooks(
                 callReview,
                 () => {

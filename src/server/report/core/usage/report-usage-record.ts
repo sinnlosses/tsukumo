@@ -10,6 +10,11 @@ import {
 import { REPORT_ARGUMENT_FIELDS } from "../../../../shared/report/report-argument-size.ts"
 import { REPORT_GENRES, reportTaskSchema } from "../../../../shared/report/report-task.ts"
 import { toolErrorFieldSchema } from "../../../../shared/report/tool-error-field.ts"
+import {
+  GATE_REFUSAL_MODES,
+  GATE_REFUSAL_ROLES,
+  GATE_REFUSAL_SOURCES,
+} from "../../../../shared/session/session-event-gate.ts"
 import { SPEECH_WORDING_REJECTION_REASONS } from "../../../../shared/session/session-event-speech.ts"
 import { REPORT_PATTERNS } from "./report-pattern.ts"
 
@@ -18,7 +23,7 @@ import { REPORT_PATTERNS } from "./report-pattern.ts"
  * 欄を足したら版を上げ、集計は `MIN_FORMAT_VERSION` より古い行を読まない。
  * 集計は版で分母を切らず、欄を記録した行を分母にする。
  */
-export const REPORT_USAGE_FORMAT_VERSION = 38 satisfies number
+export const REPORT_USAGE_FORMAT_VERSION = 39 satisfies number
 
 /** どの駆動で起こしたプロセスの行か（版19から）。`fake` は疑似セッションで、集計は既定で除く。 */
 const reportUsageDriverSchema = z.enum(["sdk", "fake"])
@@ -296,5 +301,24 @@ export const speechCountRecordSchema = z
     sessionId: z.string(),
     driver: reportUsageDriverSchema,
     measuredWordSpellings: z.array(z.string()).readonly(),
+  })
+  .readonly()
+
+/**
+ * 関所の差し戻し・拒否・上限で通した1回の記録の行（版39から）。同じファイルに入り、`kind` が `gate-refused`。
+ * 書いてよいのは時刻・セッションID・関所・理由の名前・呼び手・種類だけで、本文・コマンド・セリフの文面は入れない。
+ */
+export const gateRefusalRecordSchema = z
+  .object({
+    v: z.literal(REPORT_USAGE_FORMAT_VERSION),
+    kind: z.literal("gate-refused"),
+    /** ISO 8601（オフセット付き）。 */
+    at: z.string(),
+    sessionId: z.string(),
+    driver: reportUsageDriverSchema,
+    source: z.enum(GATE_REFUSAL_SOURCES),
+    reason: z.string(),
+    role: z.enum(GATE_REFUSAL_ROLES),
+    mode: z.enum(GATE_REFUSAL_MODES),
   })
   .readonly()

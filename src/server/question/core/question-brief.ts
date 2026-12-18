@@ -41,7 +41,12 @@ export type QuestionBriefAnswer = { readonly text: string; readonly isError: boo
 /** `AskUserQuestion` を登録するかの判定。断るときの文はモデルへ返すだけで、ログにもファイルにも書かない。 */
 export type QuestionBriefing =
   | { readonly kind: "accepted"; readonly briefs: readonly QuestionBrief[] }
-  | { readonly kind: "rejected"; readonly message: string }
+  | {
+      readonly kind: "rejected"
+      readonly message: string
+      /** 預かった添え書きが質問と合わなければ `question-brief-invalid`、無ければ `question-brief-missing`。 */
+      readonly reason: "question-brief-invalid" | "question-brief-missing"
+    }
 
 /** `question_brief` の呼び出し1つを検査し、通れば `hold` に預けて "ok"、崩れていれば直し方を返す。 */
 export function answerQuestionBriefCall(
@@ -86,6 +91,7 @@ export function reviewQuestionBriefing(
   if (problems.length > 0) {
     return {
       kind: "rejected",
+      reason: pairing.kind === "mismatched" ? "question-brief-invalid" : "question-brief-missing",
       message: `選択肢が2つ以上の質問には添え書きが要る。${problems.join("。")}。question_brief を呼んでから AskUserQuestion を聞き直すこと。この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。`,
     }
   }

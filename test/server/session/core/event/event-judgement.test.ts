@@ -22,6 +22,13 @@ const SPEECH_REJECTED: SessionEvent = {
   plainWordSpellings: ["再演"],
 }
 const SPEECH_COUNTED: SessionEvent = { kind: "speech-counted", measuredWordSpellings: ["札"] }
+const GATE_REFUSED: SessionEvent = {
+  kind: "gate-refused",
+  source: "work-plan",
+  reason: "malformed",
+  role: "main",
+  mode: "reject",
+}
 const REPORT_REJECTED: SessionEvent = {
   kind: "report-rejected",
   reasons: ["plain-word"],
@@ -51,6 +58,7 @@ describe("isBatched", () => {
     expect(isBatched(TOKEN_USAGE)).toBe(false)
     expect(isBatched(SPEECH_REJECTED)).toBe(false)
     expect(isBatched(SPEECH_COUNTED)).toBe(false)
+    expect(isBatched(GATE_REFUSED)).toBe(false)
     expect(isBatched(REPORT_REJECTED)).toBe(false)
     expect(isBatched(REPORT_COUNTED)).toBe(false)
   })
