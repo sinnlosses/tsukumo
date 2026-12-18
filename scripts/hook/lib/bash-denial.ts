@@ -5,7 +5,6 @@ export const BASH_GUARD_HOOKS = [
   "deny-broad-kill",
   "deny-sed-in-place",
   "deny-background-verify",
-  "deny-stdin-wait-cat",
   "deny-foreign-restore",
   "deny-external-send",
 ] as const satisfies readonly string[]

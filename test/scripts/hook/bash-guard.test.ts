@@ -40,12 +40,5 @@ describe("Bash の入口", () => {
     const result = await runGuard("pkill -f x; cat")
     expect(result.exitCode).toBe(2)
     expect(result.stderr).toContain("複数の tsukumo が同時に動いている")
-    expect(result.stderr).not.toContain("標準入力を待って")
-  })
-
-  test("後ろの判定だけが当たる入力は、その判定の文面で止める", async () => {
-    const result = await runGuard("cat")
-    expect(result.exitCode).toBe(2)
-    expect(result.stderr).toContain("標準入力を待って")
   })
 })

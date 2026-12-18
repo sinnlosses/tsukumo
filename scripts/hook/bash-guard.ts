@@ -11,14 +11,12 @@ import { findBroadKillDenial } from "./lib/broad-kill.ts"
 import { findExternalSendDenial } from "./lib/external-send.ts"
 import { findForeignRestoreDenial } from "./lib/foreign-restore.ts"
 import { denyHookCall, readBashHookCall } from "./lib/hook-input.ts"
-import { findStdinWaitCatDenial } from "./lib/stdin-wait-denial.ts"
 import { findWorktreeShellWriteDenial, readWorkRoot } from "./lib/worktree-shell-write.ts"
 
 const DENIALS = [
   findBroadKillDenial,
   (call) => findWorktreeShellWriteDenial(call, readWorkRoot(call)),
   findBackgroundVerifyDenial,
-  findStdinWaitCatDenial,
   findForeignRestoreDenial,
   findExternalSendDenial,
 ] as const satisfies readonly ((call: BashHookCall) => BashDenial | undefined)[]

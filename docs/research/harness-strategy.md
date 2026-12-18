@@ -98,8 +98,7 @@
 ### 1.4 関門と検証
 
 hook の拒否（直近 30 日、`hook-denial-tally.ts`）: deny-sed-in-place 618（worktree-write 263・
-python-write 242・sed 106・perl 7）、deny-broad-kill 31、deny-background-verify 30、
-deny-stdin-wait-cat 10、E2E の回数の上限 6。tw の関門（commit-guard・handback-guard・ask-guard・
+python-write 242・sed 106・perl 7）、deny-broad-kill 31、deny-background-verify 30、E2E の回数の上限 6。tw の関門（commit-guard・handback-guard・ask-guard・
 ref-guard）の拒否は記録されない。
 
 検証: `pnpm run check` は変えたファイルから単体・E2E を選び、同じ木で打ち直すと前回通った段を1回
