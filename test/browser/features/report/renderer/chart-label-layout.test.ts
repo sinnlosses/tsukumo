@@ -24,9 +24,17 @@ import {
   stackPinned,
   type TextBox,
   truncateToWidth,
+  wrapToWidth,
 } from "../../../../../src/browser/features/report/renderer/chart-label-layout.ts"
 
 const measure = (text: string): number => text.length * 12
+
+describe("注記の折り返し", () => {
+  it("幅に収まる字は1行、収まらない字は字の単位で折る", () => {
+    expect(wrapToWidth("架空の注記", measure, 100)).toEqual(["架空の注記"])
+    expect(wrapToWidth("架空の注記", measure, 36)).toEqual(["架空の", "注記"])
+  })
+})
 
 describe("線端の系列名の札", () => {
   const widthsOf = (text: string) =>

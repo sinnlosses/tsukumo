@@ -46,6 +46,7 @@ import {
 } from "./chart-line-end.ts"
 import {
   annotationHeadroom,
+  annotationListHeight,
   chartMarksOf,
   drawAnnotations,
   barReferenceRowCount,
@@ -168,16 +169,25 @@ function paddingFor(chart: ChartInstance): Padding {
           ? horizontalNamedStackRows(firstValuesOf(chart))
           : namedStackRows(firstValuesOf(chart), true),
       )
+      const withNotes = horizontal ? base : { ...base, bottom: noteListPadding(chart) }
       if (chartMarksOf(chart).references.length === 0) {
-        return base
+        return withNotes
       }
       return horizontal
-        ? { ...base, top: Math.max(base.top, barReferenceTopPadding(chart)) }
-        : { ...base, right: Math.max(base.right, referenceRightPadding(chart)) }
+        ? { ...withNotes, top: Math.max(base.top, barReferenceTopPadding(chart)) }
+        : { ...withNotes, right: Math.max(base.right, referenceRightPadding(chart)) }
     }
     default:
       return none
   }
+}
+
+function noteListPadding(chart: ChartInstance): number {
+  chart.ctx.save()
+  chart.ctx.font = labelFont()
+  const height = annotationListHeight(chart)
+  chart.ctx.restore()
+  return height
 }
 
 function barReferenceTopPadding(chart: ChartInstance): number {

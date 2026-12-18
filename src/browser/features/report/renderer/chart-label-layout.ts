@@ -155,6 +155,25 @@ export function truncateToWidth(
   return `${chars.slice(0, length).join("")}…`
 }
 
+/** 字を幅 `limit` に収まる行へ字の単位で折る。空の字は 1 行（空）。 */
+export function wrapToWidth(
+  text: string,
+  measure: (text: string) => number,
+  limit: number,
+): string[] {
+  const lines: string[] = []
+  let line = ""
+  for (const char of text) {
+    if (line !== "" && measure(line + char) > limit) {
+      lines.push(line)
+      line = char
+    } else {
+      line += char
+    }
+  }
+  return [...lines, line]
+}
+
 /** 線端の札の右の余白。折ったあとの行の幅の最大に字の間隔を足し、`limit` を上限にする。札が無ければ 0。 */
 export function lineEndPadding(lineWidths: readonly number[], limit: number): number {
   return lineWidths.length === 0 ? 0 : Math.min(limit, Math.max(...lineWidths) + LABEL_OFFSET)

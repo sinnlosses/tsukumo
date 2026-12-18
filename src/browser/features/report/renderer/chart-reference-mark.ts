@@ -13,6 +13,7 @@ import {
   referenceLabelLines,
   SERIES_SIDE_PADDING,
   spreadLabels,
+  wrapToWidth,
 } from "./chart-label-layout.ts"
 import { resolveColor } from "./theme-color.ts"
 
@@ -24,6 +25,8 @@ const RING_RADIUS = 6
 const RING_WIDTH = 2
 const NOTE_GAP = 10
 const NOTE_LINE_HEIGHT = 16
+const NOTE_LIST_GAP = 12
+const BADGE_RADIUS = 8
 
 const marksSchema = z.object({
   references: z.array(z.object({ value: z.number(), label: z.string() })),
@@ -176,7 +179,13 @@ export function annotationHeadroom(chart: ChartInstance): number {
     : RING_RADIUS + NOTE_GAP + NOTE_LINE_HEIGHT
 }
 
-/** 名指した点・棒・部分に輪の印を付け、注記の字を `notePlacesOf` の位置に書く。 */
+/** 縦棒の注記の字を図の下に並べるために、描く領域の下に空けておく高さ。注記が無ければ 0。字体は呼ぶ側が決める。 */
+export function annotationListHeight(chart: ChartInstance): number {
+  const rows = noteListOf(chart).reduce((sum, lines) => sum + Math.max(1, lines.length), 0)
+  return rows === 0 ? 0 : NOTE_LIST_GAP + rows * NOTE_LINE_HEIGHT
+}
+
+/** 名指した点・棒・部分に輪の印を付け、注記の字を `notePlacesOf` の位置に書く。縦棒は番号の印と図の下の一覧にする。 */
 export function drawAnnotations(chart: ChartInstance): void {
   const { ctx } = chart
   const color = resolveColor(chart.canvas, "--state-ng")
@@ -184,6 +193,19 @@ export function drawAnnotations(chart: ChartInstance): void {
   ctx.strokeStyle = color
   ctx.fillStyle = color
   ctx.lineWidth = RING_WIDTH
+  if (hasNumberedNotes(chart)) {
+    chartMarksOf(chart).annotations.forEach(({ series, index }, at) => {
+      const bar = chart.isDatasetVisible(series)
+        ? chart.getDatasetMeta(series).data[index]
+        : undefined
+      if (bar !== undefined) {
+        drawBadge(chart, at + 1, bar.x, bar.y + BADGE_RADIUS + RING_WIDTH)
+      }
+    })
+    drawNoteList(chart)
+    ctx.restore()
+    return
+  }
   chartMarksOf(chart).annotations.forEach(({ series, index, text }) => {
     notePlacesOf(chart, series, index, ctx.measureText(text).width).forEach((place) => {
       ctx.beginPath()
@@ -195,6 +217,48 @@ export function drawAnnotations(chart: ChartInstance): void {
     })
   })
   ctx.restore()
+}
+
+function hasNumberedNotes(chart: ChartInstance): boolean {
+  return chart.config.type === "bar" && chart.options.indexAxis !== "y"
+}
+
+/** 縦棒の注記は、棒の頭に番号の印だけを付け、字は番号つきで図の下に並べる。`ctx` の字体で折る。 */
+function noteListOf(chart: ChartInstance): readonly (readonly string[])[] {
+  if (!hasNumberedNotes(chart)) {
+    return []
+  }
+  const limit = chart.width - BADGE_RADIUS * 2 - NOTE_GAP
+  return chartMarksOf(chart).annotations.map(({ text }) =>
+    wrapToWidth(text, (line) => chart.ctx.measureText(line).width, limit),
+  )
+}
+
+function drawBadge(chart: ChartInstance, number: number, x: number, y: number): void {
+  const { ctx } = chart
+  ctx.beginPath()
+  ctx.arc(x, y, BADGE_RADIUS, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.save()
+  ctx.fillStyle = resolveColor(chart.canvas, "--ground")
+  ctx.textAlign = "center"
+  ctx.textBaseline = "middle"
+  ctx.fillText(String(number), x, y + 0.5)
+  ctx.restore()
+}
+
+function drawNoteList(chart: ChartInstance): void {
+  const { ctx } = chart
+  let top = chart.height - annotationListHeight(chart) + NOTE_LIST_GAP
+  noteListOf(chart).forEach((lines, at) => {
+    drawBadge(chart, at + 1, BADGE_RADIUS, top + NOTE_LINE_HEIGHT / 2)
+    ctx.textAlign = "left"
+    ctx.textBaseline = "middle"
+    lines.forEach((line, row) => {
+      ctx.fillText(line, BADGE_RADIUS * 2 + NOTE_GAP, top + (row + 0.5) * NOTE_LINE_HEIGHT)
+    })
+    top += Math.max(1, lines.length) * NOTE_LINE_HEIGHT
+  })
 }
 
 type NotePlace = {
