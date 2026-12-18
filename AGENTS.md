@@ -8,8 +8,7 @@
 機能を足す前に `docs/requirements/purpose-and-scope.md`「1. 概要・目的」と「2.2 対象外とすること」を見る。
 Agent SDK で Claude Code を子プロセスとして動かし、表示はすべて HTML。セリフは MCP ツール `speak`、ターンの本文は `report` で受け取る。
 
-**IMPORTANT**: **TUI を使わず SDK で動かす**（TUI に描画を混ぜる方式は技術的に不可能）。
-設計を変える前に `docs/requirements/constraint-and-environment.md`「3. 技術制約」と `docs/architecture/adr/0008-sdk-instead-of-tui.md` を読む。
+TUI は使わず SDK で動かす。設計を変える前に `docs/requirements/constraint-and-environment.md`「3. 技術制約」と `docs/architecture/adr/0008-sdk-instead-of-tui.md` を読む。
 
 - **キャラクターの中身をコードに書かない**（素材と表情の対応は定義ファイル側）
 
@@ -27,7 +26,7 @@ pnpm run test:e2e:update  # DOM・手続き応答の型・セッションイベ�
 ## テスト方針
 
 配置・モックは `docs/coding-standards/test.md`「テスト」節。TDD 推奨（`/test-audit`）。E2E は利用者に見える流れを1本ずつと、実ブラウザでしか確かめられないものだけ。見た目（色・崩れ）は目視で確かめる（`docs/architecture/testing.md`）。
-テスト件数などの根拠を示してから完了を報告する。描画に関わる変更は、何をどう確かめたか（何が見えたか）を添える。
+描画に関わる変更は、何をどう確かめたか（何が見えたか）を添える。
 
 ## コーディング規約
 
@@ -39,7 +38,7 @@ pnpm run test:e2e:update  # DOM・手続き応答の型・セッションイベ�
 
 - 作業ツリーを分けるのは orca で、tsukumo は起こしたディレクトリでそのまま動く
 - 自分でブランチを切らない。レーン（`tw claim --lane`）の枝と作業ツリーだけは tw が作成し、マージか解放で削除する。コミットはいま居るブランチへ積む。`main` へ送る以外で、他の作業ツリーへ `reset` / `branch -d` を走らせない
-- 検証が済んだら、聞かずにコミットして `main` まで送る（未コミットのまま待つと別のセッションに消される）。タスクは `tw ship`、それ以外は `pnpm run ship`（`src/`・`scripts/`・`test/` を触る差分はレビュー役を通す）
+- 検証が済んだら、聞かずにコミットして `main` まで送る（未コミットのまま待つと別のセッションに消される）。タスクは `tw ship`、それ以外は `pnpm run ship`
 - push は頼まれたときだけ。新しい作業ツリーの立ち上げは人がやる（レーンは上の例外）
 
 ## 承認が要ること
