@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>流れ図の描き方の見本（2026-12-18）</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #15131b;
+    --paper: #26232f;
+    --box: #35313f;
+    --ink: #ece7ef;
+    --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+    --ink-quiet: color-mix(in srgb, var(--ink) 52%, transparent);
+    --edge: color-mix(in srgb, var(--ink) 50%, transparent);
+    --band: color-mix(in srgb, var(--ink) 4%, transparent);
+    --ok: #5fd38a;
+    --ret: #f0a35e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.6 system-ui, "Hiragino Sans", sans-serif; }
+  .paper { width: 716px; margin: 0 auto; background: var(--paper); padding: 20px 16px 24px; }
+  h2 { font-size: 15px; margin: 0 0 14px; }
+  section + section { margin-top: 36px; }
+  svg { display: block; width: 684px; height: auto; }
+  .legend, .cap { color: var(--ink-quiet); font-size: 12px; text-align: center; }
+  .legend { margin-top: 10px; }
+  .legend span { margin: 0 6px; }
+  .cap { margin-top: 2px; }
+  .size { color: var(--ink-quiet); font-size: 12px; text-align: right; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="paper" id="root"></div>
+<script>
+// 架空の2枚の流れ図を、案ごとの配置規則で描く。見本の近似で、tsukumo の描画のコードではない。
+// ?form=a|b|c|d で案を選ぶ。
+
+const WIDTH = 684
+const BOX_H = 40
+const NOTE_H = 16
+const STACK_GAP = 12
+const ADDED = "var(--ok)"
+
+const G1 = {
+  heading: "分岐と合流のある9段の流れ",
+  title: "図1 架空の書き出しは、GPU が無ければ CPU で描いてから縮める",
+  nodes: {
+    req: { label: "依頼を受ける", shape: "pill" },
+    conf: { label: "設定を読む" },
+    pick: { label: "描画の手順を選ぶ" },
+    prep: { label: "撮影の準備", note: "新しく足す段", added: true },
+    gpu: { label: "GPU が使える?", shape: "decision" },
+    g: { label: "GPU で描く" },
+    c: { label: "CPU で描く" },
+    shrink: { label: "画像を縮める" },
+    png: { label: "PNG を書く" },
+    out: { label: "レポートに載せる", shape: "pill" },
+  },
+  steps: [["req"], ["conf"], ["pick"], ["prep"], ["gpu"], ["g", "c"], ["shrink"], ["png"], ["out"]],
+  phases: [
+    { name: "受け付け", steps: 3 },
+    { name: "描画", steps: 3 },
+    { name: "仕上げ", steps: 3 },
+  ],
+  edges: [
+    ["req", "conf", "設定の場所を渡す"],
+    ["conf", "pick", "形式で決める"],
+    ["pick", "prep", "手順が呼ぶ"],
+    ["prep", "gpu", "確かめる"],
+    ["gpu", "g", "あり"],
+    ["gpu", "c", "なし", { added: true }],
+    ["g", "shrink", "描く"],
+    ["c", "shrink", "描く", { added: true }],
+    ["shrink", "png", "縮める"],
+    ["png", "out", "載せる"],
+  ],
+  perRow: 3,
+  legend: ["入口・出口", "処理", "分岐", "足した"],
+}
+
+const G2 = {
+  heading: "戻り道のある10段の流れ",
+  title: "図2 架空のタスクは、検査とレビューを通るまで実装へ戻る",
+  nodes: {
+    req: { label: "依頼を受ける", shape: "pill" },
+    plan: { label: "計画を立てる" },
+    impl: { label: "実装する" },
+    check: { label: "検査を回す" },
+    pass: { label: "通った?", shape: "decision" },
+    review: { label: "レビュー" },
+    issue: { label: "指摘がある?", shape: "decision" },
+    merge: { label: "マージ" },
+    retro: { label: "振り返り" },
+    done: { label: "完了", shape: "pill" },
+  },
+  steps: [["req"], ["plan"], ["impl"], ["check"], ["pass"], ["review"], ["issue"], ["merge"], ["retro"], ["done"]],
+  phases: [
+    { name: "準備", steps: 2 },
+    { name: "実装", steps: 3 },
+    { name: "確認", steps: 3 },
+    { name: "仕上げ", steps: 2 },
+  ],
+  edges: [
+    ["req", "plan", ""],
+    ["plan", "impl", "段に分ける"],
+    ["impl", "check", ""],
+    ["check", "pass", ""],
+    ["pass", "review", "はい"],
+    ["review", "issue", ""],
+    ["issue", "merge", "ない"],
+    ["merge", "retro", ""],
+    ["retro", "done", ""],
+    ["pass", "impl", "いいえ", { returns: true }],
+    ["issue", "impl", "ある", { returns: true }],
+  ],
+  perRow: 4,
+  legend: ["入口・出口", "処理", "分岐", "戻り道"],
+}
+
+const canvas = document.createElement("canvas").getContext("2d")
+function textWidth(text, size) {
+  canvas.font = `${size}px system-ui, "Hiragino Sans", sans-serif`
+  return canvas.measureText(text).width
+}
+
+/** 幅に収まらないラベルを、字数の真ん中で2行に分ける。 */
+function labelLines(text, max) {
+  if (text === "" || textWidth(text, 12) <= max) {
+    return text === "" ? [] : [text]
+  }
+  const chars = [...text]
+  const half = Math.ceil(chars.length / 2)
+  return [chars.slice(0, half).join(""), chars.slice(half).join("")]
+}
+
+function boxHeight(node) {
+  return BOX_H + (node.note ? NOTE_H : 0)
+}
+
+function stepOf(graph) {
+  const map = new Map()
+  graph.steps.forEach((ids, index) => ids.forEach((id) => map.set(id, index)))
+  return map
+}
+
+// ---- 描く部品 ----
+
+function boxSvg(node, b, badge) {
+  const { x, y, w, h } = b
+  const stroke = node.added ? `stroke="${ADDED}" stroke-width="2.5"` : `stroke="none"`
+  let shape
+  if (node.shape === "decision") {
+    const t = 14
+    shape = `<polygon points="${x},${y + h / 2} ${x + t},${y} ${x + w - t},${y} ${x + w},${y + h / 2} ${x + w - t},${y + h} ${x + t},${y + h}" fill="var(--box)" ${stroke}/>`
+  } else {
+    const r = node.shape === "pill" ? h / 2 : 8
+    shape = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(--box)" ${stroke}/>`
+  }
+  const cx = x + w / 2
+  const labelY = node.note ? y + 22 : y + h / 2 + 5
+  const note = node.note
+    ? `<text x="${cx}" y="${y + 40}" font-size="12" fill="var(--ink-quiet)" text-anchor="middle">${node.note}</text>`
+    : ""
+  const badgeSvg = badge
+    ? `<circle cx="${x + 2}" cy="${y + 2}" r="10" fill="var(--paper)" stroke="var(--ink-quiet)"/><text x="${x + 2}" y="${y + 6}" font-size="12" fill="var(--ink)" text-anchor="middle">${badge}</text>`
+    : ""
+  return `${shape}<text x="${cx}" y="${labelY}" font-size="14" fill="var(--ink)" text-anchor="middle">${node.label}</text>${note}${badgeSvg}`
+}
+
+function pathSvg(points, { added, returns } = {}) {
+  const d = points.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px},${py}`).join(" ")
+  const color = returns ? "var(--ret)" : added ? ADDED : "var(--edge)"
+  const marker = returns ? "url(#arrow-ret)" : added ? "url(#arrow-ok)" : "url(#arrow)"
+  const dash = returns ? `stroke-dasharray="5 4"` : ""
+  const width = added ? 2.5 : 1.4
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" ${dash} marker-end="${marker}"/>`
+}
+
+function labelSvg(lines, x, y, anchor = "middle") {
+  return lines
+    .map(
+      (line, i) =>
+        `<text x="${x}" y="${y + i * 14}" font-size="12" fill="var(--ink-soft)" text-anchor="${anchor}" paint-order="stroke" stroke="var(--paper)" stroke-width="4">${line}</text>`,
+    )
+    .join("")
+}
+
+function connectorSvg(x, y, letter) {
+  return `<circle cx="${x}" cy="${y}" r="11" fill="var(--paper)" stroke="var(--ink-soft)" stroke-width="1.4"/><text x="${x}" y="${y + 4}" font-size="12" fill="var(--ink)" text-anchor="middle">${letter}</text>`
+}
+
+function defs() {
+  const head = (id, color) =>
+    `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${color}"/></marker>`
+  return `<defs>${head("arrow", "var(--edge)")}${head("arrow-ok", ADDED)}${head("arrow-ret", "var(--ret)")}</defs>`
+}
+
+// ---- 案A 縦の背骨 ----
+
+function layoutA(graph) {
+  const boxW = 190
+  const gapY = 30
+  const cx = WIDTH / 2
+  const boxes = new Map()
+  let y = 12
+  for (const ids of graph.steps) {
+    const h = Math.max(...ids.map((id) => boxHeight(graph.nodes[id])))
+    ids.forEach((id, i) => {
+      const offset = ids.length === 1 ? 0 : (i === 0 ? -1 : 1) * (boxW / 2 + 18)
+      boxes.set(id, { x: cx + offset - boxW / 2, y, w: boxW, h })
+    })
+    y += h + gapY
+  }
+  const height = y - gapY + 12
+  const parts = []
+  let returnLane = 0
+  for (const [from, to, label, opts = {}] of graph.edges) {
+    const f = boxes.get(from)
+    const t = boxes.get(to)
+    const fx = f.x + f.w / 2
+    const tx = t.x + t.w / 2
+    if (opts.returns) {
+      const laneX = cx - boxW / 2 - 70 - returnLane * 22
+      returnLane += 1
+      const fy = f.y + f.h / 2
+      const ty = t.y + t.h / 2 + 6
+      parts.push(pathSvg([[f.x, fy], [laneX, fy], [laneX, ty], [t.x, ty]], opts))
+      parts.push(labelSvg([label], (f.x + laneX) / 2, fy - 6))
+      continue
+    }
+    const fBottom = f.y + f.h
+    const midY = fBottom + gapY / 2
+    if (Math.abs(fx - tx) < 1) {
+      parts.push(pathSvg([[fx, fBottom], [tx, t.y]], opts))
+      parts.push(labelSvg(labelLines(label, 160), fx + 10, midY + 4, "start"))
+    } else {
+      parts.push(pathSvg([[fx, fBottom], [fx, midY], [tx, midY], [tx, t.y]], opts))
+      const branching = graph.steps.find((s) => s.includes(from)).length === 1
+      if (branching) {
+        parts.push(labelSvg([label], (fx + tx) / 2, midY - 5))
+      } else {
+        parts.push(labelSvg([label], fx + (fx < tx ? -10 : 10), fBottom + 12, fx < tx ? "end" : "start"))
+      }
+    }
+  }
+  for (const [id, b] of boxes) {
+    parts.push(boxSvg(graph.nodes[id], b))
+  }
+  return { height, body: parts.join("") }
+}
+
+// ---- 行に並べる案（B・C・D）の共通の格子 ----
+
+function gridOf(graph, rows, { left, right, boxW, snake }) {
+  const columns = Math.max(...rows.map((row) => row.length))
+  const gapX = columns === 1 ? 0 : (right - left - columns * boxW) / (columns - 1)
+  const band = 52
+  const boxes = new Map()
+  const rowBoxes = []
+  let top = 14
+  rows.forEach((row, r) => {
+    const heights = row.map((ids) =>
+      ids.reduce((sum, id) => sum + boxHeight(graph.nodes[id]), 0) + (ids.length - 1) * STACK_GAP,
+    )
+    const rowH = Math.max(...heights)
+    row.forEach((ids, c) => {
+      const column = snake && r % 2 === 1 ? columns - 1 - c : c
+      const x = left + column * (boxW + gapX)
+      let y = top + (rowH - heights[c]) / 2
+      for (const id of ids) {
+        const h = boxHeight(graph.nodes[id])
+        boxes.set(id, { x, y, w: boxW, h, row: r, column })
+        y += h + STACK_GAP
+      }
+    })
+    rowBoxes.push({ top, bottom: top + rowH })
+    top += rowH + band
+  })
+  return { boxes, rowBoxes, gapX, height: top - band + 14, band }
+}
+
+function rowsBySize(graph, size) {
+  const rows = []
+  for (let i = 0; i < graph.steps.length; i += size) {
+    rows.push(graph.steps.slice(i, i + size))
+  }
+  return rows
+}
+
+function rowsByPhase(graph) {
+  const rows = []
+  let at = 0
+  for (const phase of graph.phases) {
+    rows.push(graph.steps.slice(at, at + phase.steps))
+    at += phase.steps
+  }
+  return rows
+}
+
+/** 同じ行の隣どうしのエッジ（左右どちら向きでも）。 */
+function sameRowEdge(f, t, label, opts, gapX) {
+  const dir = t.x > f.x ? 1 : -1
+  const fy = f.y + f.h / 2
+  const ty = t.y + t.h / 2
+  const fx = dir === 1 ? f.x + f.w : f.x
+  const tx = dir === 1 ? t.x : t.x + t.w
+  const lines = labelLines(label, gapX - 10)
+  if (Math.abs(fy - ty) < 1) {
+    return pathSvg([[fx, fy], [tx, ty]], opts) + labelSvg(lines, (fx + tx) / 2, fy - 7 - (lines.length - 1) * 14)
+  }
+  const midX = fx + (dir * gapX) / 2
+  const labelX = dir === 1 ? tx - 6 : tx + 6
+  const anchor = dir === 1 ? "end" : "start"
+  return pathSvg([[fx, fy], [midX, fy], [midX, ty], [tx, ty]], opts) + labelSvg(lines, labelX, ty - 7, anchor)
+}
+
+/** 戻り道は、戻り先の行の下の帯を通る。折り返しの線（帯の真ん中）と重ならない高さに置く。 */
+function returnEdges(graph, boxes, rowBoxes) {
+  const parts = []
+  let lane = 0
+  for (const [from, to, label, opts = {}] of graph.edges) {
+    if (!opts.returns) continue
+    const f = boxes.get(from)
+    const t = boxes.get(to)
+    const bandY = rowBoxes[t.row].bottom + (lane === 0 ? 12 : 40)
+    const sx = f.x + f.w / 2 + (lane === 0 ? 16 : -16)
+    const tx = t.x + t.w / 2 + (lane === 0 ? 24 : -24)
+    parts.push(pathSvg([[sx, f.y], [sx, bandY], [tx, bandY], [tx, t.y + t.h]], opts))
+    parts.push(labelSvg([label], (sx + tx) / 2, lane === 0 ? bandY + 14 : bandY - 5))
+    lane += 1
+  }
+  return parts.join("")
+}
+
+// ---- 案B 行はいつも左から右、行末から次の行頭へ戻る ----
+
+function layoutB(graph) {
+  const rows = rowsBySize(graph, graph.perRow)
+  const boxW = graph.perRow === 3 ? 150 : 124
+  const { boxes, rowBoxes, gapX, height } = gridOf(graph, rows, { left: 12, right: WIDTH - 36, boxW })
+  const parts = []
+  const step = stepOf(graph)
+  const rowOfStep = (s) => Math.floor(s / graph.perRow)
+  for (const [from, to, label, opts = {}] of graph.edges) {
+    if (opts.returns) continue
+    const f = boxes.get(from)
+    const t = boxes.get(to)
+    if (rowOfStep(step.get(from)) === rowOfStep(step.get(to))) {
+      parts.push(sameRowEdge(f, t, label, opts, gapX))
+      continue
+    }
+    const bandY = rowBoxes[f.row].bottom + 26
+    const tx = t.x + t.w / 2
+    const stacked = graph.steps[step.get(from)].length > 1
+    if (stacked) {
+      const exitX = f.x + f.w + 16
+      const fy = f.y + f.h / 2
+      parts.push(pathSvg([[f.x + f.w, fy], [exitX, fy], [exitX, bandY], [tx, bandY], [tx, t.y]], opts))
+      if (graph.steps[step.get(from)][0] === from) {
+        parts.push(labelSvg([label], exitX - 8, bandY - 6, "end"))
+      }
+    } else {
+      const fx = f.x + f.w / 2
+      parts.push(pathSvg([[fx, f.y + f.h], [fx, bandY], [tx, bandY], [tx, t.y]], opts))
+      parts.push(labelSvg(labelLines(label, 200), fx - 8, bandY - 6, "end"))
+    }
+  }
+  parts.push(returnEdges(graph, boxes, rowBoxes))
+  for (const [id, b] of boxes) parts.push(boxSvg(graph.nodes[id], b))
+  return { height, body: parts.join("") }
+}
+
+// ---- 案C 段の帯と結合子 ----
+
+function layoutC(graph) {
+  const rows = rowsByPhase(graph)
+  const header = 60
+  const columns = Math.max(...rows.map((row) => row.length))
+  const boxW = columns === 3 ? 140 : 110
+  const { boxes, rowBoxes, gapX, height } = gridOf(graph, rows, {
+    left: header + 36,
+    right: WIDTH - 46,
+    boxW,
+  })
+  const parts = []
+  rowBoxes.forEach((row, r) => {
+    parts.push(
+      `<rect x="2" y="${row.top - 10}" width="${WIDTH - 4}" height="${row.bottom - row.top + 20}" rx="10" fill="var(--band)"/>`,
+    )
+    parts.push(
+      `<text x="10" y="${(row.top + row.bottom) / 2 - 2}" font-size="12" fill="var(--ink-quiet)">${r + 1}</text><text x="10" y="${(row.top + row.bottom) / 2 + 14}" font-size="12" fill="var(--ink-soft)">${graph.phases[r].name}</text>`,
+    )
+  })
+  const step = stepOf(graph)
+  const rowOf = new Map()
+  rows.forEach((row, r) => row.forEach((ids) => ids.forEach((id) => rowOf.set(id, r))))
+  const letters = "ABCDEFG"
+  for (const [from, to, label, opts = {}] of graph.edges) {
+    if (opts.returns) continue
+    const f = boxes.get(from)
+    const t = boxes.get(to)
+    if (rowOf.get(from) === rowOf.get(to)) {
+      parts.push(sameRowEdge(f, t, label, opts, gapX))
+      continue
+    }
+    const letter = letters[rowOf.get(from)]
+    const fy = f.y + f.h / 2
+    const outX = f.x + f.w + 30
+    const stacked = graph.steps[step.get(from)].length > 1
+    const first = graph.steps[step.get(from)][0] === from
+    const rowBottom = rowBoxes[f.row].bottom
+    if (stacked) {
+      const rowMid = (rowBoxes[f.row].top + rowBottom) / 2
+      parts.push(pathSvg([[f.x + f.w, fy], [f.x + f.w + 10, fy], [f.x + f.w + 10, rowMid], [outX - 12, rowMid]], opts))
+    } else {
+      parts.push(pathSvg([[f.x + f.w, fy], [outX - 12, fy]], opts))
+    }
+    if (first) {
+      const cy = stacked ? (rowBoxes[f.row].top + rowBottom) / 2 : fy
+      parts.push(connectorSvg(outX, cy, letter))
+      parts.push(labelSvg([label], outX + 11, rowBottom + 30, "end"))
+      const ty = t.y + t.h / 2
+      const inX = header + 12
+      parts.push(connectorSvg(inX, ty, letter))
+      parts.push(pathSvg([[inX + 11, ty], [t.x, ty]], {}))
+    }
+  }
+  parts.push(returnEdges(graph, boxes, rowBoxes))
+  for (const [id, b] of boxes) parts.push(boxSvg(graph.nodes[id], b))
+  return { height, body: parts.join("") }
+}
+
+// ---- 案D 今の蛇行に、段の番号と分岐の並列を足す ----
+
+function layoutD(graph) {
+  const rows = rowsBySize(graph, graph.perRow)
+  const boxW = graph.perRow === 3 ? 150 : 124
+  const { boxes, rowBoxes, gapX, height } = gridOf(graph, rows, { left: 28, right: WIDTH - 28, boxW, snake: true })
+  const parts = []
+  const step = stepOf(graph)
+  const rowOfStep = (s) => Math.floor(s / graph.perRow)
+  for (const [from, to, label, opts = {}] of graph.edges) {
+    if (opts.returns) continue
+    const f = boxes.get(from)
+    const t = boxes.get(to)
+    if (rowOfStep(step.get(from)) === rowOfStep(step.get(to))) {
+      parts.push(sameRowEdge(f, t, label, opts, gapX))
+      continue
+    }
+    const tx = t.x + t.w / 2
+    const stacked = graph.steps[step.get(from)].length > 1
+    if (stacked) {
+      const sideX = f.column === 0 ? f.x - 14 : f.x + f.w + 14
+      const fy = f.y + f.h / 2
+      const joinY = rowBoxes[f.row].bottom + 22
+      const fromEdge = f.column === 0 ? f.x : f.x + f.w
+      parts.push(pathSvg([[fromEdge, fy], [sideX, fy], [sideX, joinY], [tx, joinY], [tx, t.y]], opts))
+      if (graph.steps[step.get(from)][0] === from) {
+        parts.push(labelSvg([label], tx + 8, joinY + 16, "start"))
+      }
+    } else {
+      const fx = f.x + f.w / 2
+      parts.push(pathSvg([[fx, f.y + f.h], [tx, t.y]], opts))
+      parts.push(labelSvg(labelLines(label, 200), fx + 8, (f.y + f.h + t.y) / 2 + 4, "start"))
+    }
+  }
+  parts.push(returnEdges(graph, boxes, rowBoxes))
+  for (const [id, b] of boxes) {
+    const number = step.get(id) + 1
+    parts.push(boxSvg(graph.nodes[id], b, String(number)))
+  }
+  return { height, body: parts.join("") }
+}
+
+const LAYOUTS = { a: layoutA, b: layoutB, c: layoutC, d: layoutD }
+
+function render(graph, form) {
+  const { height, body } = LAYOUTS[form](graph)
+  const legend = graph.legend.map((item) => `<span>${item}</span>`).join("")
+  return `<section><h2>${graph.heading}</h2><svg viewBox="0 0 ${WIDTH} ${height}" width="${WIDTH}" height="${height}" font-family="system-ui, 'Hiragino Sans', sans-serif">${defs()}${body}</svg><div class="legend">${legend}</div><div class="cap">${graph.title}</div><div class="size">図の高さ ${Math.round(height)}px（幅 ${WIDTH}px）</div></section>`
+}
+
+const params = new URLSearchParams(location.search)
+const form = params.get("form") ?? "a"
+document.getElementById("root").innerHTML = render(G1, form) + render(G2, form)
+</script>
+</body>
+</html>

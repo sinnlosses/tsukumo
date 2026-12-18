@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>主経路の長い流れ図の描き方 — 今と4案（2026-12-18）</title>
+<style>
+  :root { color-scheme: dark; --bg: #15131b; --ink: #ece7ef; --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent); --ink-quiet: color-mix(in srgb, var(--ink) 52%, transparent); --line: color-mix(in srgb, var(--ink) 12%, transparent); --accent: #f4b6c6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  main { max-width: 1240px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 36px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+  p, li, td { color: var(--ink-soft); }
+  code { font: 12.5px/1.5 ui-monospace, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--ink-quiet); font-weight: 600; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 900px) { .pair { grid-template-columns: 1fr; } }
+  figure { margin: 8px 0; }
+  figure img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  figcaption { color: var(--ink-quiet); font-size: 12px; margin-top: 4px; text-align: center; }
+  .rec { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>主経路の長い流れ図の描き方 — 今と4案</h1>
+  <p>主経路が6段以上の <code>graph</code> は、今は行ごとに向きが反転する蛇行（偶数行は左→右、奇数行は右→左）に並べ、主経路に無い箱をつながる箱の上の段へ置いて、そこから出る線を図の左の外側へ回す（ADR 0034）。同じ形の架空の図2枚（図1 9段の分岐と合流、図2 10段と戻り道2本）を、今の描画と4つの案で描いた。案の画は <code>scene.html?form=a|b|c|d</code> の近似で、紙の図の幅（1440x900 で 684px）にそろえてある。</p>
+
+  <h2>今（蛇行）</h2>
+  <div class="pair">
+    <figure><img src="now.png" alt="" /><figcaption>今の tsukumo の描画（疑似セッションで撮影）</figcaption></figure>
+    <div>
+      <ul>
+        <li>2行目は右から左へ読む。図1の「撮影の準備 → GPU が使える? → GPU で描く」は逆向きの矢印を追うことになる</li>
+        <li>分岐の片側（CPU で描く）が上の段へ押し出され、合流先へ向かう線が図の左の外側を一周する</li>
+        <li>図2の戻り道2本は、逆向きの行と交差して、どちらへ戻るかを追いにくい</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>案A 縦の背骨（上から下へ一本）</h2>
+  <div class="pair">
+    <figure><img src="a.png" alt="" /><figcaption>図1 640px・図2 694px（幅 684px）</figcaption></figure>
+    <div>
+      <ul>
+        <li>主経路を中央の1列に上から下へ並べる。読む向きは下だけで、一般的なフローチャートと同じ形</li>
+        <li>分岐の行き先は左右に並べ、次の段で合流させる。戻り道は左の外側を破線で上へ戻る</li>
+        <li>高さが案B・C の約2倍になる。1440x900 ではメインビューの見える高さが 642px、図の高さの上限（<code>70cqh</code>）が約 630px で、図1（640px）は画面いっぱいを占める。1段あたり約 70px なので、11段を超えると上限で縮んで字が 12px を割る</li>
+        <li>横幅の 2/3 は空く</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>案B 行はいつも左から右（行末から次の行頭へ戻る）</h2>
+  <div class="pair">
+    <figure><img src="b.png" alt="" /><figcaption>図1 304px・図2 252px（幅 684px）</figcaption></figure>
+    <div>
+      <ul>
+        <li>どの行も左から右へ読む。文章と同じ改行の読み方</li>
+        <li>行の終わりから次の行の頭へ、行のあいだを右から左へ横切る線が入る。戻り道と色と線種で見分ける</li>
+        <li>分岐の行き先は同じ列に上下に並べ、合流先へ入る</li>
+        <li>高さは今と同じ</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>案C 段の帯と結合子 <span class="rec">（推奨）</span></h2>
+  <div class="pair">
+    <figure><img src="c.png" alt="" /><figcaption>図1 304px・図2 344px（幅 684px）</figcaption></figure>
+    <div>
+      <ul>
+        <li>行を「段の帯」にし、帯の左に番号と段の名前を出す。帯の中は左から右へ読む</li>
+        <li>帯の終わりは結合子（Ⓐ）で切り、次の帯の頭の同じ結合子から続ける。行のあいだを横切る長い線が無い（フローチャートの結合子の慣習）</li>
+        <li>帯の名前は書き手の群（<code>[群の名]</code>）から取る。群が無ければ段の数で区切り、番号だけを出す</li>
+        <li>高さは今と同じか少し増える。戻り道だけが帯をまたいで上へ戻る</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>案D 今の蛇行に、段の番号と分岐の並列を足す</h2>
+  <div class="pair">
+    <figure><img src="d.png" alt="" /><figcaption>図1 304px・図2 252px（幅 684px）</figcaption></figure>
+    <div>
+      <ul>
+        <li>配置は今のまま。主経路の箱に段の番号を付け、読む順を番号で追えるようにする</li>
+        <li>分岐の行き先は同じ列に並べ、左の外側を一周する線をなくす</li>
+        <li>2行目は右から左へ読むまま。番号を見ないと向きを取り違える</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>見比べ</h2>
+  <table>
+    <tr><th>観点</th><th>今</th><th>案A 縦の背骨</th><th>案B 左→右の改行</th><th>案C 段の帯と結合子</th><th>案D 蛇行＋番号</th></tr>
+    <tr><td>読む向き</td><td>行ごとに反転</td><td>上→下だけ</td><td>左→右だけ</td><td>左→右だけ</td><td>行ごとに反転（番号で補う）</td></tr>
+    <tr><td>行の切れ目</td><td>端で下へ折れる</td><td>無し</td><td>行のあいだを横切る線</td><td>結合子 Ⓐ で切って続ける</td><td>端で下へ折れる</td></tr>
+    <tr><td>図1の高さ</td><td>382px</td><td>640px</td><td>304px</td><td>304px</td><td>304px</td></tr>
+    <tr><td>分岐と合流</td><td>片側が上の段へ、左外側を一周</td><td>左右に並べて合流</td><td>同じ列に上下に並べる</td><td>同じ列に上下に並べる</td><td>同じ列に上下に並べる</td></tr>
+    <tr><td>書き手の負担</td><td>無し</td><td>無し</td><td>無し</td><td>段の名前を出すなら群で区切る（無くても描ける）</td><td>無し</td></tr>
+  </table>
+
+  <h2>どの案でも共通にする規則</h2>
+  <ul>
+    <li>分岐の行き先は同じ段に並べ、合流先へは流れと同じ向きで入る（片側だけを別の段へ逃がさない）</li>
+    <li>流れに逆らう向きの線は戻り道だけにする（橙の破線。凡例に「戻り道」）</li>
+    <li>線のラベルは線の上か横に置き、箱と線に重ねない</li>
+  </ul>
+</main>
+</body>
+</html>
