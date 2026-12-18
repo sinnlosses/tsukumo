@@ -9,10 +9,9 @@ import {
   plotFormOf,
 } from "../../../src/shared/report/figure-decision.ts"
 import type { FigureForm } from "../../../src/shared/report/figure-grammar.ts"
-import {
-  FIGURE_PREFERENCES,
-  type FigurePreference,
-} from "../../../src/shared/session/session-default.ts"
+import type { FigurePreference } from "../../../src/shared/session/session-default.ts"
+
+const FIGURE_PREFERENCES: readonly FigurePreference[] = ["chart", "text"]
 
 /** 書き手が形を書かなかったときの決定表の答え。 */
 const figureDecision = (sample: FigureDeclaration, preference: FigurePreference) =>

@@ -175,22 +175,6 @@
 
 `Grid` の決定は ADR 0065（`docs/architecture/adr/0065-report-grid-layout-part.md`）。
 
-## 図の値と本文の数の照合
-
-`plot` の `Q` 列の値と、同じレポートの本文の数（`conclusion`・`keyFigures` の `before`・`value`・`total`・セクションの `text` の部品）のずれを、
-差し戻しの条 `figure-number-mismatch` で見る。**`count`（ADR 0028）で、差し戻さず `kind: "counted"` の行に名前だけ残す。**
-除外の上限は 0 で、根拠の行は `docs/history/decision.md`「adr/0028 追記 差し戻しの条ごとの根拠」にある。
-`plot` は `Report.figure` にも `Section` の子にも置ける。`plot` か本文の数が無ければ何も見ない。
-
-本文の数 b ごとに、次の順で読む（`src/server/report/core/rules/figure/number.ts`）。
-
-1. どれかの `plot` のどれかの `Q` 列の値と一致すれば何もしない。一致は小数 2 桁までの丸めの差を許し、`%` つきは b か b/100 で比べる。桁区切りは外して読み、インラインコードの中の数は読まない。
-2. 一致が無いとき、ある `Q` 列の値と相対差 10% 以内（近い値の取り違え）か、b に 10 の ±1〜±3 乗を掛けると一致する（桁の単位違い）なら、(`plot` の位置, 列の位置, 本文の数の位置) 1 組を数える。0 は数えない。
-3. どの列とも当たらない数（「3 ファイル」のような無関係な数）は数えない。
-
-登録時の「それ以外の差は不一致」を文字どおりに読むと無関係な数まで全部数えるので、数える形を 2 に絞った。
-差し戻しの文面と条の持つ値は位置だけで、本文の字も列の名前も写さない。
-
 ## 行内の印
 
 文中に付ける印を 4 種だけ持つ。書き手は色も座標も書かない（読み方と畳みは `src/shared/report/inline-mark.ts`）。
@@ -227,8 +211,8 @@ HTML の字として埋める部品（`htmlInline`）と、結論を 1 行の平
 `plot` の申告（列の型・行の数・`relation`）と利用者の図の既定から形と必須の注記を決める行の並びは、
 `src/shared/report/figure-decision.ts` の `FIGURE_DECISION_ROWS` が正典で、上から当てて最初に当たった行を採り、どれにも当たらなければ `table`（注記は `unitInHeader`）にする。
 図派は「図派」の列、文派は「文派」の列の形を採る。必須の注記は種類だけで、差や割合の値は組まない。
-書き手の `form` が下の「置かない形」に当たれば採らずに決定表の形で描き、`plot-forbidden-form` と数える。図派・文派のどちらの既定で決めた形とも違う形は通して `plot-form-override` と数える（どちらも `count`）。
-基数の境は `CARDINALITY_BOUNDS` の 1 か所に集めた目安で、実証された閾値ではない。上書きの数を見て動かす。
+書き手の `form` が下の「置かない形」に当たれば採らずに決定表の形で描く。図派・文派のどちらの既定で決めた形とも違う形は通す（どちらも差し戻さず、数えもしない）。
+基数の境は `CARDINALITY_BOUNDS` の 1 か所に集めた目安で、実証された閾値ではない。
 決定表が `bar`・`line`・`pie` を返した `plot` は、`plotChartOf`（`src/shared/report/plot-chart.ts`）が既存の `chart` の部品へ写して描く（始まりと終わりの量の `range` は `span`、前と後の量の `change` の `line` は `slope`、写せない申告は表）。
 `numberLine`・`bullet` を返した `plot` は、`plotGaugeOf`（`src/shared/report/plot-gauge.ts`）が `number-line`・`bullet` のフェンスへ写す（bullet の区間は申告に無いので 0 から目標までの 1 つ。写せない申告は表）。座標と色は書き手に開かず、描画側が決める。値の列の名前は軸の端の単位として出る。目標・上限に対する値は、場面 `report-plot-target` で 1 対ずつの形が読めると確かめた（2 つの値の合計と上限は 1 枚の bullet に積めないので、書き手が合計を値の 1 行にする）。
 ブラウザは `GaugeBlock`（`gauge-block.tsx`）が自前の SVG で描く。位置は `gauge-layout.ts` が軸の範囲から割合で決め、色は値・点が `--chart-series-1`、区間の帯が `--ink` の 26% の濃淡だけ（定性区間は 1〜5 個で、濃いほうから薄いほうへ）。
@@ -238,7 +222,7 @@ HTML の字として埋める部品（`htmlInline`）と、結論を 1 行の平
 ブラウザは `ScatterBlock`（`scatter-block.tsx`）・`HistogramBlock`（`histogram-block.tsx`）が自前の SVG で描く。横の位置は `scatter-layout.ts`・`histogram-layout.ts` が軸の範囲から割合で決め、色は点・中央値が `--chart-series-1`、ヒストグラムの棒が `--ink` の 26% の濃淡だけ。
 散布は外れ値の点だけ濃くして名前を 18 字で切って出し（4 点以上は 3 点までで残りは「ほか N 点」）、ヒストグラムは中央値の縦線と範囲を必ず出す。
 この 2 形は描かれた部品が値・外れ値の名前・中央値と範囲を必ず出すので、題の数は数えない。
-値の注記は描く側が必ず出す（棒は端の値、折れ線は線端の系列名と終点の値、円は項目名と値）。題（`question`）に数が無い部品は `plot-title-without-number` と数える（`count`）。
+値の注記は描く側が必ず出す（棒は端の値、折れ線は線端の系列名と終点の値、円は項目名と値）。題（`question`）の数は検査しない。
 下の 3 つの表は `pnpm run format`（`scripts/document/write-generated-document.ts`）が書き直す。手で直さない。
 
 <!-- figure-decision-table:start -->

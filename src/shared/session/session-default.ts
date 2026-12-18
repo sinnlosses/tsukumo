@@ -27,7 +27,7 @@ const SESSION_DEFAULT_PERMISSION_MODE_SET = {
 export const SESSION_DEFAULT_PERMISSION_MODES = keys(SESSION_DEFAULT_PERMISSION_MODE_SET)
 
 /** `report` の図を置くかの既定。`chart` は図を置く側、`text` は文を主にして図は構造・前後・数がある節に限る側。 */
-export const FIGURE_PREFERENCES = ["chart", "text"] as const
+const FIGURE_PREFERENCES = ["chart", "text"] as const
 
 export type FigurePreference = (typeof FIGURE_PREFERENCES)[number]
 

@@ -3,12 +3,7 @@
 import { unique } from "remeda"
 
 import { markFitsLines, sourceLineCount } from "../../../../shared/report/code-mark.ts"
-import { isEmphasisRow } from "../../../../shared/report/report-block-comparison.ts"
-import {
-  MAX_EMPHASIS_ROWS,
-  MAX_LIST_ITEMS,
-  MAX_TABLE_ROWS,
-} from "../../../../shared/report/report-limit.ts"
+import { MAX_LIST_ITEMS, MAX_TABLE_ROWS } from "../../../../shared/report/report-limit.ts"
 import {
   drawnLeaves,
   type ReportOutline,
@@ -49,8 +44,6 @@ export type BlockViolation =
   | { readonly kind: "ragged-table"; readonly count: number }
   /** 行が上限を超えるのに `rest` が空の `table` がある。`count` は表の数。 */
   | { readonly kind: "long-table"; readonly count: number }
-  /** 強調の行（`emphasis`）が上限を超える `table` がある。`count` は表の数。 */
-  | { readonly kind: "many-emphasis-rows"; readonly count: number }
   /** 行が2つ以上で、ある列のセルの平均が全角 `SENTENCE_CELL_LENGTH` 字以上の `table` がある（インラインコードとリンクの URL は数えない）。`count` は表の数。 */
   | { readonly kind: "sentence-table"; readonly count: number }
   /** 項目が上限を超える `list` がある。`count` は塊の数。 */
@@ -124,13 +117,6 @@ export function detectBlockViolations(
           leaf.rest.trim() === "",
       ).length,
     },
-    {
-      kind: "many-emphasis-rows",
-      count: leaves.filter(
-        (leaf) =>
-          leaf.component === "Table" && leaf.rows.filter(isEmphasisRow).length > MAX_EMPHASIS_ROWS,
-      ).length,
-    },
     { kind: "sentence-table", count: leaves.filter((leaf) => isSentenceTable(leaf)).length },
     {
       kind: "long-list",
@@ -171,7 +157,6 @@ const BLOCK_KINDS: ReadonlySet<string> = new Set<BlockViolation["kind"]>([
   "unordered-options",
   "ragged-table",
   "long-table",
-  "many-emphasis-rows",
   "sentence-table",
   "long-list",
   "bad-cards",

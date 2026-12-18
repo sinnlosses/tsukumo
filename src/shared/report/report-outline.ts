@@ -17,7 +17,6 @@ import {
   a2uiOutlineSections,
   a2uiPartsById,
 } from "./a2ui-report-outline.ts"
-import type { ReportPlot } from "./figure-grammar.ts"
 import { LEAF_COMPONENTS } from "./leaf-component-table.ts"
 import { isDecidedOption } from "./report-block-comparison.ts"
 import { parseLeafComponents, type LeafComponent } from "./report-block.ts"
@@ -120,13 +119,6 @@ export function sectionLeaves(outline: ReportOutline): readonly ReportOutlineLea
 /** 画面に描く内容部品の並び（図 → 本文の節 → 振り返り）。 */
 export function drawnLeaves(outline: ReportOutline): readonly ReportOutlineLeaf[] {
   return [...outline.figure, ...sectionLeaves(outline), ...outline.retrospective]
-}
-
-/** 内容部品のうち `Plot` を、`ReportPlot` の形（`kind` つき）にして並び順に返す。 */
-export function plotsOfLeaves(leaves: readonly ReportOutlineLeaf[]): readonly ReportPlot[] {
-  return leaves.flatMap((leaf): readonly ReportPlot[] =>
-    leaf.component === "Plot" ? [{ kind: "plot", ...leaf }] : [],
-  )
 }
 
 /** `Report.retrospective` の要約と登録したドラフト（内容部品の `blocks` は含めない）。欄が無ければ空。 */

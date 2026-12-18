@@ -36,14 +36,12 @@ import type {
   ReportArgumentChars,
   ReportArgumentField,
 } from "../../../../shared/report/report-argument-size.ts"
-import type { ReportCheck } from "../../../../shared/report/report-check.ts"
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
 import type {
   ReportCalledEvent,
   SessionEvent,
   SessionEventOfKind,
 } from "../../../../shared/session/session-event.ts"
-import { bashCommandOf } from "../../../../shared/session/turn-step.ts"
 import type { WorkPlanClosing, WorkPlanStanding } from "../../../../shared/session/work-plan.ts"
 import { INITIAL_ASIDE_TURN, nextAsideTurn } from "../aside/aside-turn.ts"
 import type { ReportDraft } from "../rules/draft.ts"
@@ -51,7 +49,6 @@ import {
   REPORT_FINISHED_WITH_NG_REJECTION_TEXT,
   REPORT_NOTHING_NEW_REJECTION_TEXT,
   REPORT_RESEND_REJECTION_TEXT,
-  REPORT_UNRUN_CHECK_COMMAND_REJECTION_TEXT,
   REPORT_UNANSWERED_WORK_PLAN_REJECTION_TEXT,
   reportBackgroundRunningRejectionText,
   reportLaneRunningRejectionText,
@@ -140,8 +137,6 @@ export function createReportReview(
   let drawn: readonly ReportCalledEvent[] = []
   // 補足メッセージ（`aside`）で始まったターンか（走っているターンに届いた `aside` は保留。決まりは `nextAsideTurn`）。
   let asideTurn = INITIAL_ASIDE_TURN
-  // このターンにメインが打った Bash のコマンド（`checks` の `command` との突き合わせにだけ使う）。
-  let bashCommandsInTurn: readonly string[] = []
 
   const takeJudgement = (): HandlerJudgement => {
     const taken = handlerJudgement
@@ -152,7 +147,6 @@ export function createReportReview(
   const startTurn = (): void => {
     rejectedInTurn = new Set()
     drawn = []
-    bashCommandsInTurn = []
   }
 
   const markRejected = (rejection: TurnRejection): void => {
@@ -262,16 +256,6 @@ export function createReportReview(
           : accepted
       if (backgroundRunning.kind === "rejected") {
         return backgroundRunning
-      }
-      const unrunCheck = report.checks.some((check) => isUnrunOkCheck(check, bashCommandsInTurn))
-        ? settle(
-            "unrun-check-command",
-            "unrun-check-command",
-            REPORT_UNRUN_CHECK_COMMAND_REJECTION_TEXT,
-          )
-        : accepted
-      if (unrunCheck.kind === "rejected") {
-        return unrunCheck
       }
       const violations = reportViolations(report)
       foundPlainWordSpellings = violations.flatMap((violation) =>
@@ -420,11 +404,6 @@ export function createReportReview(
             ...countedRecord(kept, counted, accepted.plainWordSpellings),
           ]
         }
-        case "tool-started":
-          if (event.name === "Bash") {
-            bashCommandsInTurn = [...bashCommandsInTurn, bashCommandOf(event.input)]
-          }
-          return [event]
         case "request":
         case "turn-started":
         case "aside":
@@ -476,12 +455,6 @@ function rejectionOf(
         toolErrorFields: toolErrorFieldsOf(resultContent),
         plainWordSpellings: [],
       }
-}
-
-function isUnrunOkCheck(check: ReportCheck, bashCommands: readonly string[]): boolean {
-  return (
-    check.status === "ok" && check.command.trim() !== "" && !bashCommands.includes(check.command)
-  )
 }
 
 function hasNgCheck(report: ReportDraft): boolean {

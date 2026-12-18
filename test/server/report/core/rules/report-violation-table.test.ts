@@ -53,24 +53,6 @@ describe("reportViolations", () => {
       }
       expect(reportViolations(draft([table]))).toEqual([])
     })
-
-    it("強調の行は3行までで、4行以上は many-emphasis-rows の差し戻しになり文面に上限を載せる", () => {
-      const tableOf = (emphasized: number): LeafComponent => ({
-        kind: "table",
-        title: "架空の表",
-        columns: ["列", "値"],
-        rows: Array.from({ length: 5 }, (_, index) =>
-          index < emphasized ? { cells: ["a", "1"], emphasis: true as const } : ["b", "2"],
-        ),
-        rest: "",
-        fold: "",
-        aside: "",
-      })
-      expect(reportViolations(draft([tableOf(3)]))).toEqual([])
-      const violations = reportViolations(draft([tableOf(4)]))
-      expect(violations).toEqual([{ kind: "many-emphasis-rows", count: 1 }])
-      expect(reportRejectionText(violations)).toContain("強調は3行までに限定する")
-    })
   })
 
   describe("セルが文の列になっている表", () => {

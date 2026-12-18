@@ -18,7 +18,6 @@ export const REPORT_PROCEDURE_REJECTIONS = [
   "finished-with-stopped-lane",
   "finished-with-ng",
   "background-running",
-  "unrun-check-command",
   "missing-session-remaining",
   "missing-waiting-line",
   "memo-without-owner",
@@ -85,13 +84,6 @@ export const REPORT_FINISHED_WITH_NG_REJECTION_TEXT =
   "`task.outcome` が `finished` なのに、`checks` に `ng` の行がある。" +
   "計測値の目標未達が作業の完了条件でないなら、`ng` にせず `keyFigures` の `target` で示して `finished` で呼び直すこと。" +
   "失敗した確認を修正して `ok` にしてから `finished` で呼び直すか、修正できないなら outcome を `stopped` か `awaiting-answer` にして呼び直すこと。" +
-  REPORT_CHANGED_FIELDS_ONLY_TEXT +
-  "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
-
-/** `checks` の `ok` の行の `command` が、このターンに打った Bash に無い `report` を差し戻すときの戻り値。 */
-export const REPORT_UNRUN_CHECK_COMMAND_REJECTION_TEXT =
-  "`checks` の `ok` の行の `command` に、このターンに実行していないコマンドがある。" +
-  "実行したコマンドを入力した文字列のまま書くか、コマンドでない確認なら `command` を空文字にして呼び直すこと。" +
   REPORT_CHANGED_FIELDS_ONLY_TEXT +
   "この差し戻しは利用者には見えないので、セリフでもレポートでも触れない。"
 
