@@ -120,10 +120,10 @@ describe("report の keyFigures のイベントへの変換と引き継ぎ", () 
       )
     }
 
-    // conclusion が3要素以上だと差し戻される
+    // conclusion に日本語でない漢字があると差し戻される
     await call("toolu_r1", {
       ...COMPLETE,
-      conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"],
+      conclusion: ["架空の见出し。"],
       keyFigures: figures(3),
     })
     const resent = await call("toolu_r2", { conclusion: ["架空の直した結論"] })

@@ -8,9 +8,9 @@ import {
   REPORT_MATRIX_STATUSES,
   type TableCell,
   tableRowCells,
-} from "./report-block-comparison.ts"
-import { REPORT_CELL_STATUSES } from "./report-block-field.ts"
-import type { LeafComponent } from "./report-block.ts"
+} from "../../../../shared/report/report-block-comparison.ts"
+import { REPORT_CELL_STATUSES } from "../../../../shared/report/report-block-field.ts"
+import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
 type MatrixBlock = Extract<LeafComponent, { readonly kind: "matrix" }>
@@ -125,11 +125,6 @@ export function isHeatColumn(heat: TableHeat, index: number): boolean {
   return heat.kind === "heat" && index >= heat.from && index <= heat.to
 }
 
-/** 濃淡を塗れるセル: 0 以上の素の数。 */
-export function isHeatCell(cell: TableCell): cell is string {
-  return typeof cell === "string" && NUMERIC_CELL_PATTERN.test(cell) && !cell.startsWith("-")
-}
-
 /** セルの濃淡の段（0 から `HEAT_LEVEL_COUNT - 1`）。最大値を `HEAT_LEVEL_COUNT` 等分した帯で決める。 */
 export function heatLevelOf(
   heat: Extract<TableHeat, { readonly kind: "heat" }>,
@@ -194,6 +189,11 @@ type HeatRange = NonNullable<TableBlock["heat"]>
 
 function heatRange(cells: readonly TableCell[], heat: HeatRange): readonly TableCell[] {
   return cells.slice(heat.from, heat.to + 1)
+}
+
+/** 濃淡を塗れるセル: 0 以上の素の数。 */
+function isHeatCell(cell: TableCell): cell is string {
+  return typeof cell === "string" && NUMERIC_CELL_PATTERN.test(cell) && !cell.startsWith("-")
 }
 
 function heatMagnitude(cell: TableCell): number {

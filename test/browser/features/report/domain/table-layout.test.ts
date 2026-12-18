@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 
-import type { LeafComponent } from "../../../src/shared/report/report-block.ts"
 import {
   heatLevelOf,
   isHeatPeak,
@@ -9,7 +8,8 @@ import {
   tableHeatOf,
   tableLayoutOf,
   tableTotalsOf,
-} from "../../../src/shared/report/table-layout.ts"
+} from "../../../../../src/browser/features/report/domain/table-layout.ts"
+import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
 type MatrixBlock = Extract<LeafComponent, { readonly kind: "matrix" }>

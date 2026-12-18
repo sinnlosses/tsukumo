@@ -13,7 +13,7 @@ import {
   numericCellMagnitude,
   type TableTotals,
   tableTotalsOf,
-} from "../../../../shared/report/table-layout.ts"
+} from "./table-layout.ts"
 import { tableCellTexts, tableIdOfFilterPath, tableRowFilterTexts } from "./table-view.ts"
 
 export type TableSort = { readonly column: number; readonly direction: "asc" | "desc" }

@@ -45,9 +45,6 @@ export const MAX_TERM = 20
 /** 用語の `note` の長さの上限（字数）。 */
 export const MAX_TERM_NOTE = 80
 
-/** `marks` の無い `code` の行数の上限。 */
-export const MAX_PLAIN_CODE_LINES = 45
-
 /** 図派で図の材料とみなす表の行の数。目安で、実証された閾値ではない。 */
 export const MIN_FIGURE_TABLE_ROWS = 3
 

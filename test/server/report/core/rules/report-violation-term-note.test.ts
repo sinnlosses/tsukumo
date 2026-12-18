@@ -64,13 +64,6 @@ describe("用語の注の照らし合わせ", () => {
     expect(reportViolations(report)).toEqual([])
   })
 
-  it("同じ語が2回あると duplicate-term", () => {
-    const report = withTerms(draft([reportDraftText("架空語の文。")]), [TERM, TERM])
-    expect(reportViolations(report)).toEqual([
-      { kind: "duplicate-term", count: 1, terms: ["架空語"] },
-    ])
-  })
-
   it("差し戻しの文に本文と注の字を写さない", () => {
     const report = withTerms(draft([reportDraftText("架空の秘密の文。")]), [
       { term: "無い語", note: "秘密の注。" },

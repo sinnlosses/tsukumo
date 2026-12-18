@@ -9,14 +9,7 @@ import {
 import { REPORT_MERMAID_KINDS } from "../../../../../src/shared/report/report-block-diagram.ts"
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 import type { ReportOutlineLeaf } from "../../../../../src/shared/report/report-outline.ts"
-import {
-  code,
-  draft,
-  kinds,
-  markdown,
-  mermaid,
-  note,
-} from "../../../../fixture/report-draft-block.ts"
+import { code, draft, kinds, mermaid } from "../../../../fixture/report-draft-block.ts"
 
 type Side = {
   readonly heading: string
@@ -233,86 +226,6 @@ describe("reportViolations", () => {
     })
   })
 
-  describe("逃げ道に塊の種類がある記法を書かない", () => {
-    const notationsOf = (body: string) =>
-      reportViolations(draft([markdown(body)])).flatMap((violation) =>
-        violation.kind === "markdown-notation" ? violation.notations : [],
-      )
-
-    it("画像（![]() と <img>）は image の塊へ差し戻す", () => {
-      expect(notationsOf("![架空の画面](https://example.invalid/a.png)")).toEqual(["image"])
-      expect(notationsOf('<img src="/tmp/a.png" alt="架空">')).toEqual(["image"])
-      expect(notationsOf("```markdown\n![架空](a.png)\n```")).toEqual(["code"])
-    })
-
-    it("見出し・表・箇条書き・note・stats・フェンス・mermaid・chart はそれぞれ違反", () => {
-      expect(notationsOf("# 架空")).toEqual(["heading"])
-      expect(notationsOf("## 架空")).toEqual(["heading"])
-      expect(notationsOf("| 列 | 値 |\n| --- | --- |\n| a | 1 |")).toEqual(["table"])
-      expect(notationsOf("- 架空の1\n- 架空の2")).toEqual(["list"])
-      expect(notationsOf("1. 架空の1")).toEqual(["list"])
-      expect(notationsOf('<div class="note note-warn">架空の注意。</div>')).toEqual(["note"])
-      expect(notationsOf('<div class="note note-favor">架空のお願い。</div>')).toEqual(["note"])
-      expect(notationsOf('<div class="stats"><div class="stat"><b>1</b>架空</div></div>')).toEqual([
-        "stats",
-      ])
-      expect(notationsOf("```diff src/a.ts\n-a\n+b\n```")).toEqual(["code"])
-      expect(notationsOf("```mermaid\nflowchart LR\n```")).toEqual(["mermaid"])
-      expect(notationsOf("```chart\n{}\n```")).toEqual(["chart"])
-    })
-
-    it("数は記法の種類の数で、種類はまとめて1つの違反にする", () => {
-      expect(reportViolations(draft([markdown("# 架空\n\n- 架空の1\n- 架空の2")]))).toEqual([
-        { kind: "markdown-notation", count: 2, notations: ["heading", "list"] },
-      ])
-    })
-
-    it("塊の種類が無い記法・### の見出しは違反にしない", () => {
-      const body = [
-        '<div class="cols"><div class="card">架空の案A</div><div class="card">架空の案B</div></div>',
-        "",
-        "> 架空の引用",
-        "",
-        "---",
-        "",
-        "### 架空の小見出し",
-      ].join("\n")
-      expect(kinds(draft([markdown(body)]))).toEqual([])
-    })
-
-    it("HTML の塊の中（複数の塊を畳む <details>・cols のカード）は見ない", () => {
-      const body = [
-        "<details><summary>架空の見出し</summary>",
-        "",
-        "- 架空の1",
-        "- 架空の2",
-        "",
-        "```diff src/a.ts",
-        "-a",
-        "```",
-        "",
-        "</details>",
-      ].join("\n")
-      expect(kinds(draft([markdown(body)]))).toEqual([])
-    })
-
-    it("フェンスの中の記法は見ない", () => {
-      expect(notationsOf("```text\n# 架空\n- 架空\n```")).toEqual(["code"])
-    })
-
-    it("インラインコードの <div> は容れ物にせず、そのあとの箇条書きを差し戻す", () => {
-      expect(notationsOf("架空の `<div>` を使う。\n\n- 架空の1\n- 架空の2")).toEqual(["list"])
-    })
-
-    it("インラインコードの中の画像の記法は画像にしない", () => {
-      expect(notationsOf("架空の `![架空](a.png)` の形。")).toEqual([])
-    })
-
-    it("1行に並べた cols の中の note は容れ物の中とみなす", () => {
-      expect(notationsOf('<div class="cols"><div class="note">架空</div></div>')).toEqual([])
-    })
-  })
-
   describe("path 付きの code の塊はファイルと照合する", () => {
     const withFile = (
       blocks: readonly LeafComponent[],
@@ -381,10 +294,10 @@ describe("reportViolations", () => {
 
     it("他の規約違反と同じ report にあれば、1回の差し戻しで両方返る", () => {
       const report = withFile(
-        [note(), note(), note(), code("src/fixture-e.ts", "架空の行")],
+        [mermaid('pie\n  "a" : 1'), code("src/fixture-e.ts", "架空の行")],
         new Map([["src/fixture-e.ts", "架空の別の行"]]),
       )
-      expect(kinds(report)).toEqual(["too-many-notes", "code-mismatch"])
+      expect(kinds(report)).toEqual(["code-mismatch", "unknown-mermaid"])
     })
   })
 })

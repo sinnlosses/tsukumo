@@ -43,7 +43,7 @@ describe("違反の種類の持ち主", () => {
 describe("reportViolations の並び", () => {
   it("文章・塊・図・checks・やっていないこと・雛形の順に違反が並ぶ", () => {
     const base = draft(
-      [reportDraftText("架空。"), note(), note(), note(), mermaid("flowchart TD\nA --> B")],
+      [reportDraftText("架空。"), note(), mermaid("flowchart TD\nA --> B")],
       ["架空の 3 件が 2 層で 5 分遅い。", "二つ目。", "三つ目。"],
     )
     const report: ReportDraft = {
@@ -68,13 +68,11 @@ describe("reportViolations の並び", () => {
     }
 
     expect(kinds(report)).toEqual([
-      "long-conclusion",
-      "too-many-notes",
       "unknown-mermaid",
       "unobserved-without-how",
       "omitted-not-done",
       "template-miss",
     ])
-    expect(reportViolations(report).length).toBe(6)
+    expect(reportViolations(report).length).toBe(4)
   })
 })

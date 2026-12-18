@@ -177,28 +177,4 @@ describe("components を入力にした字・印・番号の検査", () => {
     ])
     expect(kindsOf({ sections }, "arrow-in-prose")).toEqual([{ kind: "arrow-in-prose", count: 1 }])
   })
-
-  it("Row の中の Markdown の表の記法を数える", () => {
-    const components = parts(
-      { id: "root", component: "Report", children: ["s1"] },
-      {
-        id: "s1",
-        component: "Section",
-        heading: "架空のセクション",
-        children: ["row"],
-      },
-      { id: "row", component: "Row", children: ["m1"] },
-      {
-        id: "m1",
-        component: "Markdown",
-        markdown: "| a | b |\n| - | - |\n| 1 | 2 |",
-        fold: "",
-        aside: "",
-      },
-    )
-
-    expect(kindsOf({ components }, "markdown-notation")).toEqual([
-      { kind: "markdown-notation", count: 1, notations: ["table"] },
-    ])
-  })
 })

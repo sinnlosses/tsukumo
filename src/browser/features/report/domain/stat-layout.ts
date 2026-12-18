@@ -3,10 +3,7 @@
 
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 import { UNIT_NUMBER_PATTERN } from "../../../../shared/report/report-unit-number.ts"
-import {
-  NUMERIC_CELL_PATTERN,
-  numericCellMagnitude,
-} from "../../../../shared/report/table-layout.ts"
+import { NUMERIC_CELL_PATTERN, numericCellMagnitude } from "./table-layout.ts"
 
 type StatItem = Extract<LeafComponent, { readonly kind: "stats" }>["items"][number]
 

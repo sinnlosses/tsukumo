@@ -314,7 +314,7 @@ describe("createSessionManager", () => {
       stub.emit(sessionInfo("claude-session-1"))
       stub.emit({
         kind: "report-counted",
-        reasons: ["long-code", "plain-word"],
+        reasons: ["long-table", "plain-word"],
         argumentChars: ARGUMENT_CHARS,
         inheritedFields: [],
         plainWordSpellings: ["再演"],
@@ -326,7 +326,7 @@ describe("createSessionManager", () => {
           mode: "count",
           at: 1_000,
           sessionId: "claude-session-1",
-          reasons: ["long-code", "plain-word"],
+          reasons: ["long-table", "plain-word"],
           argumentChars: ARGUMENT_CHARS,
           inheritedFields: [],
           toolErrorFields: [],

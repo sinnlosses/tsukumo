@@ -194,6 +194,13 @@ describe("Table の部品", () => {
     expect(marks(leafHtml(SIMPLE))).toBe(0)
   })
 
+  it("列の数以上の強調の列は、印を出さず表を崩さない", () => {
+    const html = leafHtml(SIMPLE, { emphasisColumn: 5 })
+
+    expect(html.match(/column-emphasis-mark/g)?.length ?? 0).toBe(0)
+    expect(html).toContain("架空のA")
+  })
+
   it("10 行を超える表は 10 行で切り、「ほか n 件」を押すと全行が出る", () => {
     const { container } = renderPart(pair(MANY).part)
 
@@ -392,6 +399,13 @@ describe("Table の濃淡と合計", () => {
 
     expect(rows.at(-1)).toBe("計5502883")
     expect(rows.slice(1, -1)).toEqual(["水3412266", "月29617"])
+  })
+
+  it("濃淡の範囲が列の外・数でないセルを含んでも、表は崩れずに全行を出す", () => {
+    const { container } = renderPart({ ...WEEK, heat: { from: 0, to: 9 }, totals: true })
+
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(3)
+    expect(container.textContent).toContain("水")
   })
 
   it("濃淡も合計も書かない表には印も合計も出さない", () => {

@@ -35,10 +35,10 @@ const COMPLETE = {
   waitingLine: WAITING_LINE,
   title: "架空の題",
 }
-// conclusion が3要素以上（規約違反「冒頭の1〜2文で結論」）だと差し戻される。
+// conclusion に日本語でない漢字があると差し戻される。
 const VIOLATING = {
   ...COMPLETE,
-  conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"],
+  conclusion: ["架空の见出し。"],
 }
 
 /** 本物の駆動と同じ並びで、1つのセッションに `report` を呼んでいく口。 */
@@ -199,7 +199,7 @@ describe("report の差し戻しのあとの出し直し", () => {
   })
 
   it.each([
-    { conclusion: VIOLATING.conclusion, chars: [6, 6, 6] },
+    { conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"], chars: [6, 6, 6] },
     { conclusion: [`${"あ".repeat(40)}。`, `${"い".repeat(40)}。`], chars: [40, 40] },
   ])(
     "conclusion を省いた出し直しは、引き継いだ結論の要素ごとの字数で判定する: $chars",
@@ -209,7 +209,7 @@ describe("report の差し戻しのあとの出し直し", () => {
       await live.call({
         ...COMPLETE,
         conclusion,
-        sections: [{ blocks: [{ kind: "markdown", markdown: "- 架空の項目" }] }],
+        sections: [{ blocks: [{ kind: "mermaid", source: 'pie\n  "a" : 1' }] }],
       })
       await live.call({ favor: "架空の直したお願い" })
 
@@ -223,7 +223,7 @@ describe("report の差し戻しのあとの出し直し", () => {
     await live.call({
       ...COMPLETE,
       conclusion: ["架空の結論A", "架空の補足B"],
-      sections: [{ blocks: [{ kind: "markdown", markdown: "- 架空の項目" }] }],
+      sections: [{ blocks: [{ kind: "mermaid", source: 'pie\n  "a" : 1' }] }],
     })
     const resent = await live.call({
       sections: [{ blocks: [{ kind: "text", text: "架空の本文。" }] }],

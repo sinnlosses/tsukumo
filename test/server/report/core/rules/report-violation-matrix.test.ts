@@ -32,20 +32,4 @@ describe("reportViolations の matrix", () => {
     }
     expect(reportViolations(draft([matrix]))).toEqual(expected)
   })
-
-  it.each([
-    ["列の数と同じ位置", 2, [{ kind: "emphasis-column-range", count: 1 }]],
-    ["最後の列", 1, []],
-  ])("採った列が %s のとき", (_, emphasisColumn, expected) => {
-    const matrix: LeafComponent = {
-      kind: "matrix",
-      title: "架空の対応",
-      columns: ["列A", "列B"],
-      rows: [{ name: "行1", cells: ["ok", "na"] }],
-      emphasisColumn,
-      fold: "",
-      aside: "",
-    }
-    expect(reportViolations(draft([matrix]))).toEqual(expected)
-  })
 })

@@ -5,7 +5,7 @@ import {
   reportViolations,
 } from "../../../../../src/server/report/core/rules/report-violation.ts"
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
-import { code, draft, kinds } from "../../../../fixture/report-draft-block.ts"
+import { draft, kinds } from "../../../../fixture/report-draft-block.ts"
 
 describe("reportViolations", () => {
   describe("表の行の長さは columns と揃える", () => {
@@ -70,89 +70,6 @@ describe("reportViolations", () => {
       const violations = reportViolations(draft([tableOf(4)]))
       expect(violations).toEqual([{ kind: "many-emphasis-rows", count: 1 }])
       expect(reportRejectionText(violations)).toContain("強調は3行までに限定する")
-    })
-
-    it.each([
-      ["数の範囲に濃淡と合計", { from: 1, to: 2 }, true, [["a", "1", "2,000"]], true],
-      ["合計なしで % の範囲", { from: 1, to: 2 }, undefined, [["a", "1%", "2%"]], true],
-      ["範囲に字の列", { from: 0, to: 2 }, undefined, [["a", "1", "2"]], false],
-      ["範囲に負の数", { from: 1, to: 2 }, undefined, [["a", "-1", "2"]], false],
-      [
-        "範囲に変化のセル",
-        { from: 1, to: 2 },
-        undefined,
-        [["a", { from: "1", to: "2" }, "2"]],
-        false,
-      ],
-      ["範囲が列の外", { from: 1, to: 3 }, undefined, [["a", "1", "2"]], false],
-      ["範囲が逆順", { from: 2, to: 1 }, undefined, [["a", "1", "2"]], false],
-      ["濃淡なしの合計", undefined, true, [["a", "1", "2"]], false],
-      ["合計の範囲に %", { from: 1, to: 2 }, true, [["a", "1%", "2%"]], false],
-    ] as const)("濃淡と合計: %s", (_, heat, totals, rows, accepted) => {
-      const table: LeafComponent = {
-        kind: "table",
-        title: "架空の表",
-        columns: ["列", "甲", "乙"],
-        rows,
-        rest: "",
-        fold: "",
-        aside: "",
-        heat,
-        totals,
-      }
-      const violations = reportViolations(draft([table]))
-      expect(violations).toEqual(accepted ? [] : [{ kind: "heat-range", count: 1 }])
-      if (!accepted) {
-        expect(reportRejectionText(violations)).toContain("`heat`")
-      }
-    })
-
-    it.each([
-      ["0→1→2→1→0 の段", [0, 1, 2, 1, 0], undefined, true],
-      ["0→3 の段の飛び", [0, 3, 0, 0, 0], undefined, false],
-      ["最初の行が段 1", [1, 1, 0, 0, 0], undefined, false],
-      ["段のある表に合計", [0, 1, 0, 0, 0], true, false],
-    ] as const)("字下げの段: %s", (_, depths, totals, accepted) => {
-      const table: LeafComponent = {
-        kind: "table",
-        title: "架空の表",
-        columns: ["列", "値"],
-        rows: depths.map((depth) => (depth === 0 ? ["a", "1"] : { cells: ["a", "1"], depth })),
-        rest: "",
-        fold: "",
-        aside: "",
-        heat: { from: 1, to: 1 },
-        totals,
-      }
-      const violations = reportViolations(draft([table]))
-      expect(violations).toEqual(accepted ? [] : [{ kind: "row-depth", count: 1 }])
-      if (!accepted) {
-        expect(reportRejectionText(violations)).toContain("`depth`")
-      }
-    })
-
-    it.each([
-      ["列の数と同じ位置", 2, [{ kind: "emphasis-column-range", count: 1 }]],
-      ["列の数を超える位置", 5, [{ kind: "emphasis-column-range", count: 1 }]],
-      ["最後の列", 1, []],
-      ["先頭の列", 0, []],
-      ["欄なし", undefined, []],
-    ])("強調する列が %s のとき", (_, emphasisColumn, expected) => {
-      const table: LeafComponent = {
-        kind: "table",
-        title: "架空の表",
-        columns: ["列", "値"],
-        rows: [["a", "1"]],
-        rest: "",
-        fold: "",
-        aside: "",
-        emphasisColumn,
-      }
-      const violations = reportViolations(draft([table]))
-      expect(violations).toEqual(expected)
-      if (expected.length > 0) {
-        expect(reportRejectionText(violations)).toContain("列の数")
-      }
     })
   })
 
@@ -251,7 +168,7 @@ describe("reportViolations", () => {
           ["ファイル", "変更"],
           [
             ["`src/server/report/core/rules/report-violation.ts`", "架空"],
-            ["`src/server/report/core/report-markdown-notation.ts`", "架空"],
+            ["`src/server/report/core/report-outline-fault.ts`", "架空"],
           ],
         ),
         [],
@@ -339,7 +256,6 @@ describe("reportViolations", () => {
       fold: "",
       aside: "",
     })
-    const lines = (count: number) => Array.from({ length: count }, () => "x").join("\n")
 
     it.each([
       [10, "", []],
@@ -354,26 +270,6 @@ describe("reportViolations", () => {
       [11, ["long-list"]],
     ] as const)("list が%i件なら %j", (itemCount, expected) => {
       expect(kinds(draft([listOf(itemCount)]))).toEqual(expected)
-    })
-
-    it.each([
-      [45, []],
-      [46, ["long-code"]],
-    ] as const)("marks の無い code が%i行なら %j", (lineCount, expected) => {
-      expect(kinds(draft([code("", lines(lineCount))]))).toEqual(expected)
-    })
-
-    it("marks があれば code が長くても違反にしない", () => {
-      const marked: LeafComponent = {
-        kind: "code",
-        language: "text",
-        path: "",
-        source: lines(46),
-        marks: [{ lines: "1", label: "架空" }],
-        fold: "",
-        aside: "",
-      }
-      expect(kinds(draft([marked]))).toEqual([])
     })
   })
 
@@ -452,32 +348,6 @@ describe("reportViolations", () => {
       const violations = reportViolations(draft([gridOf(panels)]))
       expect(violations).toEqual([{ kind: "chart-grid-shape", count: 1 }])
       expect(reportRejectionText(violations)).toContain("図を2〜6個にし")
-    })
-  })
-
-  describe("chart の emphasis は labels の部分集合", () => {
-    const chartOf = (emphasis: readonly string[]): LeafComponent => ({
-      kind: "chart",
-      title: "",
-      chartKind: "bar",
-      labels: ["架空A", "架空B"],
-      series: [{ name: "架空系列", values: [1, 2] }],
-      horizontal: false,
-      emphasis,
-      fold: "",
-      aside: "",
-    })
-
-    it("labels に無い名前があれば違反", () => {
-      expect(reportViolations(draft([chartOf(["架空C"])]))).toEqual([
-        { kind: "unknown-emphasis", count: 1 },
-      ])
-      expect(kinds(draft([chartOf(["架空A", "架空C"])]))).toEqual(["unknown-emphasis"])
-    })
-
-    it("部分集合・省略なら違反にしない", () => {
-      expect(kinds(draft([chartOf(["架空B"])]))).toEqual([])
-      expect(kinds(draft([chartOf([])]))).toEqual([])
     })
   })
 

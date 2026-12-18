@@ -307,18 +307,6 @@ describe("reportViolations", () => {
     })
   })
 
-  describe("conclusion は2要素まで", () => {
-    it("3要素あれば違反", () => {
-      expect(reportViolations(draft([], ["架空の1文目。", "2文目。", "3文目。"]))).toEqual([
-        { kind: "long-conclusion", count: 3 },
-      ])
-    })
-
-    it("1要素の中の句点では文を数えない", () => {
-      expect(kinds(draft([], ["架空の1文目。2文目。3文目。"]))).toEqual([])
-    })
-  })
-
   describe("地の文の長さ", () => {
     it("4文以上の text の塊・markdown の段落は違反にしない", () => {
       expect(kinds(draft([reportDraftText("架空の1文目。2文目。3文目。4文目。")]))).toEqual([])

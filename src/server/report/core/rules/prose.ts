@@ -9,11 +9,6 @@ import { PLAIN_WORDS } from "./plain-word.ts"
 import { reportFieldNamesInSpeech } from "./prose/field-name-find.ts"
 import { foreignKanjiIn, foreignKanjiInSpeech } from "./prose/foreign-kanji-find.ts"
 import { brokenInlineMarks } from "./prose/inline-mark.ts"
-import {
-  MARKDOWN_NOTATION_NAMES,
-  type MarkdownNotation,
-  notationsInSections,
-} from "./prose/notation.ts"
 import { plainWordSpellingsIn } from "./prose/plain-word-find.ts"
 import {
   hasArrow,
@@ -25,19 +20,8 @@ import {
 } from "./prose/sentence.ts"
 
 export type ProseViolation =
-  /** `conclusion` が3要素以上ある（「結論は `conclusion` に1〜2文で書く」）。 */
-  | { readonly kind: "long-conclusion"; readonly count: number }
   /** セクションが2つ以上あるのに見出しの無いセクションがある。`count` は見出しの無いセクションの数。 */
   | { readonly kind: "untitled-section"; readonly count: number }
-  /**
-   * 逃げ道の外側（HTML の塊の中でないところ）に、塊の種類がある記法を書いた。
-   * `count` は記法の種類の数、`notations` はその種類。
-   */
-  | {
-      readonly kind: "markdown-notation"
-      readonly count: number
-      readonly notations: readonly MarkdownNotation[]
-    }
   /** `conclusion` の1要素目が全角50字を超える。`count` は1か0、`length` は1要素目の字数。 */
   | { readonly kind: "long-first-sentence"; readonly count: number; readonly length: number }
   /** 節の `heading` が30字を超える、または疑問文（末尾が `?`・`？`）。`count` は該当の節の数。 */
@@ -80,7 +64,6 @@ export function detectProseViolations(
   outline: ReportOutline,
 ): readonly ProseViolation[] {
   const leaves = sectionLeaves(outline)
-  const notations = notationsInSections(outline)
   const firstSentenceLength = report.conclusionSentenceChars[0] ?? 0
   const plainWords = plainWordSpellingsIn(report, outline)
   const fieldNames = unique((report.speechTexts ?? []).flatMap(reportFieldNamesInSpeech))
@@ -90,7 +73,6 @@ export function detectProseViolations(
   ])
 
   return [
-    { kind: "long-conclusion", count: report.conclusionSentenceChars.length },
     {
       kind: "untitled-section",
       count:
@@ -100,7 +82,6 @@ export function detectProseViolations(
               (section) => section.kind === "loose" || section.heading.trim() === "",
             ).length,
     },
-    { kind: "markdown-notation", count: notations.length, notations },
     {
       kind: "long-first-sentence",
       count: firstSentenceLength > MAX_FIRST_SENTENCE ? 1 : 0,
@@ -137,9 +118,7 @@ export function detectProseViolations(
 }
 
 const PROSE_KINDS: ReadonlySet<string> = new Set<ProseViolation["kind"]>([
-  "long-conclusion",
   "untitled-section",
-  "markdown-notation",
   "long-first-sentence",
   "bad-heading",
   "arrow-in-prose",
@@ -161,16 +140,8 @@ export function isProseViolation(violation: {
 /** 文章の違反を、差し戻すときの1行の文面にする。 */
 export function proseViolationMessage(violation: ProseViolation): string {
   switch (violation.kind) {
-    case "long-conclusion":
-      return `\`conclusion\` が${violation.count}要素ある。1要素1文で2要素以内にし、残りは \`Section\` へ移す`
     case "untitled-section":
       return `見出しの無いセクションが${violation.count}個ある。セクションが2つ以上なら全部に \`heading\` を付ける`
-    case "markdown-notation":
-      return `\`Markdown\` に部品で書ける記法（${violation.notations
-        .map((notation) => MARKDOWN_NOTATION_NAMES[notation].written)
-        .join("・")}）がある。代わりに${violation.notations
-        .map((notation) => MARKDOWN_NOTATION_NAMES[notation].replacement)
-        .join("・")}を使用する`
     case "long-first-sentence":
       return `\`conclusion\` の1要素目がいま${String(violation.length)}字で、全角${String(MAX_FIRST_SENTENCE)}字を超える。1要素目を短くし、補足は2要素目か \`Section\` へ移す`
     case "bad-heading":

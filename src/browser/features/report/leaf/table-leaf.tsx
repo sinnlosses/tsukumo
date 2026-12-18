@@ -15,6 +15,9 @@ import {
 } from "../../../../shared/report/report-block-comparison.ts"
 import { flatInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { Badge } from "../../../components/ui/badge/badge.tsx"
+import { Button } from "../../../components/ui/button/button.tsx"
+import { type TableSort, visibleTableTotals } from "../domain/a2ui-table-view.ts"
 import {
   CELL_STATUS_MARKS,
   type ColumnBar,
@@ -27,10 +30,7 @@ import {
   type TableTotals,
   tableHeatOf,
   tableLayoutOf,
-} from "../../../../shared/report/table-layout.ts"
-import { Badge } from "../../../components/ui/badge/badge.tsx"
-import { Button } from "../../../components/ui/button/button.tsx"
-import { type TableSort, visibleTableTotals } from "../domain/a2ui-table-view.ts"
+} from "../domain/table-layout.ts"
 import { tableCellTexts } from "../domain/table-view.ts"
 import {
   InlineCodeText,

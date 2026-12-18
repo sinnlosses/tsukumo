@@ -49,10 +49,10 @@ describe("report でターンを閉じる", () => {
   })
 
   it("差し戻した report（isError）には付けない（直して呼び直せる）", async () => {
-    // conclusion が3要素以上（規約違反「冒頭の1〜2文で結論」）だと差し戻される。
+    // conclusion に日本語でない漢字があると差し戻される。
     const reply = await callReport(workServer(), {
       ...COMPLETE,
-      conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"],
+      conclusion: ["架空の见出し。"],
     })
 
     expect(reply.isError).toBe(true)
@@ -302,7 +302,7 @@ describe("report の本文（components）", () => {
     expect(reply.text).toContain("Too small: expected number to be >0")
   })
 
-  it("塊で書いた report は通り、逃げ道に塊の種類がある記法を書いた report は差し戻す", async () => {
+  it("塊で書いた report は通り、規約の外の種類の mermaid を書いた report は差し戻す", async () => {
     const accepted = await callReport(workServer(), {
       ...COMPLETE,
       sections: [
@@ -318,15 +318,13 @@ describe("report の本文（components）", () => {
     const events: SessionEvent[] = []
     const rejected = await callReport(workServer(events), {
       ...COMPLETE,
-      sections: [{ blocks: [{ kind: "markdown", markdown: "- 架空の項目" }] }],
+      sections: [{ blocks: [{ kind: "mermaid", source: 'pie\n  "a" : 1' }] }],
     })
 
     expect(accepted).toEqual({ text: "架空の結論", isError: false, endsTurn: true })
     expect(events).toEqual([])
     expect(rejected.isError).toBe(true)
-    expect(rejected.text.split("\n")[1]).toBe(
-      "- `Markdown` に部品で書ける記法（箇条書き）がある。代わりに`ItemList`を使用する",
-    )
+    expect(rejected.text.split("\n")[1]).toContain("`Mermaid` の図に規約の2種")
   })
 })
 
@@ -336,7 +334,7 @@ describe("report の title", () => {
     ["title を渡さなくても report は通る", {}, false, []],
     [
       "規約違反で差し戻された report の title は渡さない",
-      { conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"], title: "架空の題" },
+      { conclusion: ["架空の见出し。"], title: "架空の題" },
       true,
       [],
     ],

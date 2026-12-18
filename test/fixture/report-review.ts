@@ -11,6 +11,7 @@ import type { ReportSection } from "../../src/shared/report/report-block.ts"
 import type { BackgroundTask } from "../../src/shared/session-driver/background-task.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
 import type { WorkPlanStanding } from "../../src/shared/session/work-plan.ts"
+import { mermaid } from "./report-draft-block.ts"
 import { reportDraft } from "./report-event.ts"
 import { checkedSessionId } from "./session-id.ts"
 
@@ -37,7 +38,7 @@ export const sectionsOf = (markdown: string): readonly ReportSection[] => [
 export const VALID: ReportDraft = reportDraft({ conclusion: "架空の結論。" })
 export const INVALID: ReportDraft = reportDraft({
   conclusion: "架空の結論。",
-  sections: sectionsOf("# 架空の見出し"),
+  sections: [{ heading: "", blocks: [mermaid('pie\n  "a" : 1')] }],
 })
 
 export const SESSION_INFO: SessionEvent = {

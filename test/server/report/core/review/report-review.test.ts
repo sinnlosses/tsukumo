@@ -17,6 +17,7 @@ import type {
   ReportCalledEvent,
   SessionEvent,
 } from "../../../../../src/shared/session/session-event.ts"
+import { mermaid, reportDraftText } from "../../../../fixture/report-draft-block.ts"
 import { reportDraft, reportEvent } from "../../../../fixture/report-event.ts"
 import {
   createReportReview,
@@ -278,7 +279,7 @@ describe("createReportReview の judge（差し戻しの種類）", () => {
   it("記法の違反は、当たった違反の種類を重複無しで持つ（文面も本文も入らない）", () => {
     const verdict = createReportReview(noPlan).judge(INVALID)
 
-    expect(verdict.kind === "rejected" ? verdict.reasons : []).toEqual(["markdown-notation"])
+    expect(verdict.kind === "rejected" ? verdict.reasons : []).toEqual(["unknown-mermaid"])
   })
 
   it("計画の手続きの差し戻しは、その種類の名前を1つ持つ", () => {
@@ -376,11 +377,19 @@ describe("createReportReview の judge（数えるだけの条）", () => {
     ...REPORT_REJECTION_MODES,
     ...Object.fromEntries(reasons.map((reason) => [reason, "count"])),
   })
-  /** 見出しの違反（`markdown-notation`）と、3要素の結論（`long-conclusion`）を両方持つ下書き。 */
-  const TWO_VIOLATIONS: ReportDraft = { ...INVALID, conclusionSentenceChars: [5, 5, 5] }
+  /** 読めない mermaid（`unknown-mermaid`）と、英語だけの地の文（`non-japanese`）を両方持つ下書き。 */
+  const TWO_VIOLATIONS: ReportDraft = reportDraft({
+    conclusion: "架空の結論。",
+    sections: [
+      {
+        heading: "",
+        blocks: [mermaid('pie\n  "a" : 1'), reportDraftText("Fixed the bug in the parser.")],
+      },
+    ],
+  })
 
   it("数えるだけの条に当たった report は通し、描いた report の後ろに条の名前の記録を出す", () => {
-    const review = createReportReview(noPlan, countingOnly("markdown-notation"))
+    const review = createReportReview(noPlan, countingOnly("unknown-mermaid"))
     const report = reportOfDraft("toolu_c1", INVALID)
 
     expect(review.judge(INVALID)).toEqual({ kind: "accepted" })
@@ -390,7 +399,7 @@ describe("createReportReview の judge（数えるだけの条）", () => {
       finished("toolu_c1", false),
       {
         kind: "report-counted",
-        reasons: ["markdown-notation"],
+        reasons: ["unknown-mermaid"],
         argumentChars: report.argumentChars,
         inheritedFields: report.inheritedFields,
         plainWordSpellings: [],
@@ -399,17 +408,17 @@ describe("createReportReview の judge（数えるだけの条）", () => {
   })
 
   it("数えるだけの条は枠を使わず、同じターンの差し戻す条はまだ差し戻す", () => {
-    const review = createReportReview(noPlan, countingOnly("markdown-notation"))
+    const review = createReportReview(noPlan, countingOnly("unknown-mermaid"))
 
     expect(review.judge(INVALID)).toEqual({ kind: "accepted" })
     expect(review.judge(TWO_VIOLATIONS)).toMatchObject({
       kind: "rejected",
-      reasons: ["long-conclusion"],
+      reasons: ["non-japanese"],
     })
   })
 
   it("差し戻す条と数えるだけの条が両方ある report は、差し戻す条だけで差し戻し、数えた記録を出さない", () => {
-    const review = createReportReview(noPlan, countingOnly("markdown-notation"))
+    const review = createReportReview(noPlan, countingOnly("unknown-mermaid"))
     const report = reportOfDraft("toolu_c1", TWO_VIOLATIONS)
 
     const verdict = review.judge(TWO_VIOLATIONS)
@@ -418,15 +427,13 @@ describe("createReportReview の judge（数えるだけの条）", () => {
 
     expect(verdict).toMatchObject({
       kind: "rejected",
-      reasons: ["long-conclusion"],
+      reasons: ["non-japanese"],
       text: reportRejectionText(
-        reportViolations(TWO_VIOLATIONS).filter(
-          (violation) => violation.kind === "long-conclusion",
-        ),
+        reportViolations(TWO_VIOLATIONS).filter((violation) => violation.kind === "non-japanese"),
       ),
     })
     expect(passed.map((event) => event.kind)).toEqual(["tool-finished", "report-rejected"])
-    expect(passed[1]).toMatchObject({ reasons: ["long-conclusion"] })
+    expect(passed[1]).toMatchObject({ reasons: ["non-japanese"] })
   })
 
   it("手続きの条も数えるだけにでき、送り直しを通して条の名前を記録する", () => {

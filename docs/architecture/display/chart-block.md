@@ -26,8 +26,7 @@
   （縦棒・`line`・`pie` ほかは 320px）。高さは tsukumo が組む設定の最上位 `tsukumo.height` で描く側へ運び、書き手は何も渡さない。
   `emphasis`（省ける。`labels` の部分集合）は題の主語の項目だけを差し色（`--chart-series-1`）にし、ほかを `--ink` の 26% にする。
   系列が2つ以上の `bar` は系列の色を保ち、強調する項目を各系列の色、ほかの項目を同じ系列色の明るさ（OKLCH の L）だけを 0.7 倍した色にする。
-  `bar`・`pie`・`share` に効き、`arrow`・`slope`・`span`・`line` では無視する。`labels` に無い名前があれば `unknown-emphasis` で差し戻す。
-  `share` と系列が1つの `bar` だけに、部分（`bar` は項目）ごとの状態の色 `tones`（`labels` と同じ長さの `ok`・`warn`・`ng`・`info`・`none` の並び。省ける）を書ける。
+  `bar`・`pie`・`share` に効き、`arrow`・`slope`・`span`・`line` では無視する。 `share` と系列が1つの `bar` だけに、部分（`bar` は項目）ごとの状態の色 `tones`（`labels` と同じ長さの `ok`・`warn`・`ng`・`info`・`none` の並び。省ける）を書ける。
   `ok`・`warn`・`ng`・`info` は `--state-ok`・`--state-warn`・`--state-ng`・`--state-info`、`none` は `--ink` の 26% で塗る。
   `ok` の緑と `warn` の黄は2型色覚で見分けにくいので、色だけで意味を渡さず、部分の名前は棒の中か棒の下の行に必ず書く。
   系列が2つ以上の `bar` は系列の色で区別するので、状態の色と併せない。

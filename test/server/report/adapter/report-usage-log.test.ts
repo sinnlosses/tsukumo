@@ -282,7 +282,7 @@ describe("createReportUsageLog", () => {
       mode: "count",
       at: at(9, 5),
       sessionId: "claude-session-1",
-      reasons: ["long-code"],
+      reasons: ["long-table"],
       argumentChars: { total: 800, fields: { conclusion: 50 } },
       inheritedFields: [],
       toolErrorFields: [],
@@ -291,7 +291,7 @@ describe("createReportUsageLog", () => {
     await log.flush()
 
     expect(readLines("2026-09-22.jsonl")).toMatchObject([
-      { v: REPORT_USAGE_FORMAT_VERSION, kind: "counted", reasons: ["long-code"] },
+      { v: REPORT_USAGE_FORMAT_VERSION, kind: "counted", reasons: ["long-table"] },
     ])
   })
 

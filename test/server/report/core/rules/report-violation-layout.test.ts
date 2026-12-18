@@ -14,18 +14,6 @@ import {
 } from "../../../../fixture/report-draft-block.ts"
 
 describe("reportViolations", () => {
-  describe("note の塊は1〜2個まで", () => {
-    it("3つあれば違反", () => {
-      expect(reportViolations(draft([note(), note(), note()]))).toEqual([
-        { kind: "too-many-notes", count: 3 },
-      ])
-    })
-
-    it("2つなら違反にしない", () => {
-      expect(kinds(draft([note(), note()]))).toEqual([])
-    })
-  })
-
   describe("note は隣接させず、見出しの直後に置かない", () => {
     const info = (): LeafComponent => ({
       kind: "note",

@@ -90,44 +90,6 @@ describe("出典の照らし合わせ", () => {
     expect(reportViolations(report)).toEqual([{ kind: "uncited-source", count: 1, ids: ["s2"] }])
   })
 
-  it("同じ id が2回あると duplicate-source-id", () => {
-    const report = withSources(draft([reportDraftText("架空{{cite: s1}}。")]), [
-      S1,
-      { ...S1, url: "https://example.com/other" },
-    ])
-    expect(reportViolations(report)).toEqual([
-      { kind: "duplicate-source-id", count: 1, ids: ["s1"] },
-    ])
-  })
-
-  it("末尾の / だけ違う URL は duplicate-source-url", () => {
-    const report = withSources(draft([reportDraftText("架空{{cite: s1 s2}}。")]), [
-      S1,
-      { ...S2, url: `${S1.url}/` },
-    ])
-    expect(reportViolations(report)).toEqual([
-      { kind: "duplicate-source-url", count: 1, ids: ["s2"] },
-    ])
-  })
-
-  it("# 以降まで同じ URL は duplicate-source-url", () => {
-    const report = withSources(draft([reportDraftText("架空{{cite: s1 s2}}。")]), [
-      { ...S1, url: `${S1.url}#touch` },
-      { ...S2, url: `${S1.url}/#touch` },
-    ])
-    expect(reportViolations(report)).toEqual([
-      { kind: "duplicate-source-url", count: 1, ids: ["s2"] },
-    ])
-  })
-
-  it("同じページで # 以降だけ違う URL は別の出典", () => {
-    const report = withSources(draft([reportDraftText("架空{{cite: s1 s2}}。")]), [
-      { ...S1, url: `${S1.url}#touch` },
-      { ...S2, url: `${S1.url}#content` },
-    ])
-    expect(reportViolations(report)).toEqual([])
-  })
-
   it("結論と見出しの印は misplaced-cite で、置ける欄の印は数えない", () => {
     const report = withSources(
       draft([reportDraftText("架空{{cite: s1}}。")], "架空の結論{{cite: s1}}。", [

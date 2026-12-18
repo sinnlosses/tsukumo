@@ -4,7 +4,6 @@
 import clsx from "clsx"
 import { type ReactElement, type ReactNode, useState } from "react"
 
-import type { ColumnAlign } from "../../../../shared/report/table-layout.ts"
 import { Button } from "../../../components/ui/button/button.tsx"
 import { DisclosureMark } from "../../../components/ui/disclosure/disclosure.tsx"
 import {
@@ -16,6 +15,7 @@ import {
   TableHeaderCell,
   TableRow,
 } from "../../../components/ui/table/table.tsx"
+import type { ColumnAlign } from "../domain/table-layout.ts"
 import { FoldedTableBody, tableLeafClassNames } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 

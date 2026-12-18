@@ -7,7 +7,6 @@ import { isEmphasisRow } from "../../../../shared/report/report-block-comparison
 import {
   MAX_EMPHASIS_ROWS,
   MAX_LIST_ITEMS,
-  MAX_PLAIN_CODE_LINES,
   MAX_TABLE_ROWS,
 } from "../../../../shared/report/report-limit.ts"
 import {
@@ -27,24 +26,16 @@ import {
   hasBadChartTones,
   hasBadRegion,
   hasShortSeries,
-  hasUnknownEmphasis,
-  isBadHeat,
-  isBadRowDepth,
   isBadChartGrid,
-  isBestColumnOutOfRange,
-  isEmphasisColumnOutOfRange,
   isRaggedChart,
   isRaggedTable,
   isSentenceTable,
   isVerdictOrdered,
   nestedFoldCount,
-  noteCount,
 } from "./block/shape.ts"
 import type { ReportDraft } from "./draft.ts"
 
 export type BlockViolation =
-  /** `note` の塊が3つ以上ある（「1つのレポートに1〜2個まで」）。 */
-  | { readonly kind: "too-many-notes"; readonly count: number }
   /**
    * `note` が隣り合う、または見出しのある節の先頭にある。`count` は該当の `note` の数。
    * `tone` が `warn` / `ng` のものは数えない。
@@ -60,14 +51,6 @@ export type BlockViolation =
   | { readonly kind: "long-table"; readonly count: number }
   /** 強調の行（`emphasis`）が上限を超える `table` がある。`count` は表の数。 */
   | { readonly kind: "many-emphasis-rows"; readonly count: number }
-  /** `emphasisColumn` が列の数以上の `table`・`matrix` がある。`count` は表の数。 */
-  | { readonly kind: "emphasis-column-range"; readonly count: number }
-  /** 行の `best` が列の数以上の `table` がある。`count` は表の数。 */
-  | { readonly kind: "best-column-range"; readonly count: number }
-  /** `heat` の範囲が列の外か範囲に 0 以上の数でないセルがある、または `totals` に `heat` が無いか範囲に `%` のセルがある `table` がある。`count` は表の数。 */
-  | { readonly kind: "heat-range"; readonly count: number }
-  /** 最初の行の `depth` が 0 でないか前の行より2段以上深い行がある、または `depth` のある行と `totals` を持つ `table` がある。`count` は表の数。 */
-  | { readonly kind: "row-depth"; readonly count: number }
   /** 行が2つ以上で、ある列のセルの平均が全角 `SENTENCE_CELL_LENGTH` 字以上の `table` がある（インラインコードとリンクの URL は数えない）。`count` は表の数。 */
   | { readonly kind: "sentence-table"; readonly count: number }
   /** 項目が上限を超える `list` がある。`count` は塊の数。 */
@@ -78,14 +61,10 @@ export type BlockViolation =
       readonly count: number
       readonly faults: readonly CardsFault[]
     }
-  /** `marks` が無く、行数が上限を超える `code` がある。`count` は塊の数。 */
-  | { readonly kind: "long-code"; readonly count: number }
   /** `series` の `values` の数が `labels` と揃わない、または `arrow`・`slope`・`span` の `series` が2つでない `chart` の塊がある。`count` は塊の数。 */
   | { readonly kind: "ragged-chart"; readonly count: number }
   /** `panels` が 2〜6 の外、`values` の数が `labels` と揃わない系列がある、または `panels` の間で系列の `name` の組が違う `chartGrid` の塊がある。`count` は塊の数。 */
   | { readonly kind: "chart-grid-shape"; readonly count: number }
-  /** `emphasis` に `labels` に無い名前がある `chart` の塊がある。`count` は塊の数。 */
-  | { readonly kind: "unknown-emphasis"; readonly count: number }
   /** `references` を `line` 以外に、`annotations` を `line`・`bar`・`share`・`arrow` 以外に付けた、または `annotations` の `label` が `series` に無いか `index` が `labels` の外の `chart` の塊がある。`count` は塊の数。 */
   | { readonly kind: "chart-annotation-range"; readonly count: number }
   /** `tones` を `share` と系列が1つの `bar` 以外に付けた、長さが `labels` と違う、または `emphasis` と併せた `chart` の塊がある。`count` は塊の数。 */
@@ -128,7 +107,6 @@ export function detectBlockViolations(
     })
 
   return [
-    { kind: "too-many-notes", count: noteCount(outline) },
     { kind: "crowded-notes", count: crowdedNoteCount(outline) },
     { kind: "nested-fold", count: nestedFoldCount(outline) },
     {
@@ -153,16 +131,6 @@ export function detectBlockViolations(
           leaf.component === "Table" && leaf.rows.filter(isEmphasisRow).length > MAX_EMPHASIS_ROWS,
       ).length,
     },
-    {
-      kind: "emphasis-column-range",
-      count: leaves.filter((leaf) => isEmphasisColumnOutOfRange(leaf)).length,
-    },
-    {
-      kind: "best-column-range",
-      count: leaves.filter((leaf) => isBestColumnOutOfRange(leaf)).length,
-    },
-    { kind: "heat-range", count: leaves.filter((leaf) => isBadHeat(leaf)).length },
-    { kind: "row-depth", count: leaves.filter((leaf) => isBadRowDepth(leaf)).length },
     { kind: "sentence-table", count: leaves.filter((leaf) => isSentenceTable(leaf)).length },
     {
       kind: "long-list",
@@ -171,21 +139,8 @@ export function detectBlockViolations(
       ).length,
     },
     { kind: "bad-cards", count: badCards.length, faults: badCards },
-    {
-      kind: "long-code",
-      count: leaves.filter(
-        (leaf) =>
-          leaf.component === "Code" &&
-          leaf.marks.length === 0 &&
-          sourceLineCount(leaf.source) > MAX_PLAIN_CODE_LINES,
-      ).length,
-    },
     { kind: "ragged-chart", count: drawn.filter((leaf) => isRaggedChart(leaf)).length },
     { kind: "chart-grid-shape", count: drawn.filter((leaf) => isBadChartGrid(leaf)).length },
-    {
-      kind: "unknown-emphasis",
-      count: drawn.filter((leaf) => hasUnknownEmphasis(leaf)).length,
-    },
     {
       kind: "chart-annotation-range",
       count: drawn.filter((leaf) => hasBadChartAnnotation(leaf)).length,
@@ -211,24 +166,17 @@ export function detectBlockViolations(
 }
 
 const BLOCK_KINDS: ReadonlySet<string> = new Set<BlockViolation["kind"]>([
-  "too-many-notes",
   "crowded-notes",
   "nested-fold",
   "unordered-options",
   "ragged-table",
   "long-table",
   "many-emphasis-rows",
-  "emphasis-column-range",
-  "best-column-range",
-  "heat-range",
-  "row-depth",
   "sentence-table",
   "long-list",
   "bad-cards",
-  "long-code",
   "ragged-chart",
   "chart-grid-shape",
-  "unknown-emphasis",
   "chart-annotation-range",
   "chart-tone-range",
   "short-series",

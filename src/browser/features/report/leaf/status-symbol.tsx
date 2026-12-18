@@ -2,8 +2,8 @@
 
 import type { ReactElement } from "react"
 
-import { CELL_STATUS_MARKS } from "../../../../shared/report/table-layout.ts"
 import { Text, type TextTone } from "../../../components/ui/text/text.tsx"
+import { CELL_STATUS_MARKS } from "../domain/table-layout.ts"
 
 type CellStatus = keyof typeof CELL_STATUS_MARKS
 

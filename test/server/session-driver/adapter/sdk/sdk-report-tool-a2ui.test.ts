@@ -221,10 +221,7 @@ describe("a2ui の report の受理と差し戻し", () => {
 
   it("判定の差し戻しのあと一覧を直して出し直すと、新しい一覧の節で判定し描く", async () => {
     const live = session()
-    const violating = [
-      { ...ROOT, conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"] },
-      ...VALID.slice(1),
-    ]
+    const violating = [{ ...ROOT, conclusion: ["架空の见出し。"] }, ...VALID.slice(1)]
     const fixed = [
       ROOT,
       { id: "sec", component: "Section", heading: "架空の直した節", children: ["p"] },

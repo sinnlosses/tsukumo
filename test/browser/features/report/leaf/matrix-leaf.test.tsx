@@ -85,6 +85,13 @@ describe("Matrix の部品", () => {
     ])
   })
 
+  it("列の数以上の採った列は、札も印も出さない", () => {
+    const { container } = renderPart({ ...partOf(ALL_STATUSES), emphasisColumn: 5 })
+
+    expect(container.querySelector("[class*='column-emphasis-mark']")).toBeNull()
+    expect(container.querySelector("thead [data-tone='accent']")).toBeNull()
+  })
+
   it("補足・採った列・末尾の行の無い格子は、札・補足・tfoot を出さない", () => {
     const { container } = renderPart(partOf(ALL_STATUSES))
 

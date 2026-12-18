@@ -11,14 +11,13 @@ import {
   code,
   draft,
   kinds,
-  markdown,
   mermaid,
   reportDraftText,
 } from "../../../../fixture/report-draft-block.ts"
 
 const REJECTION_HEADER = "レポートの記法の規約に次の違反がある。修正して `report` を呼び直すこと:"
-const MARKDOWN_NOTATION_LINE =
-  "- `Markdown` に部品で書ける記法（`#` / `##` の見出し）がある。代わりにセクションの `heading`を使用する"
+const UNKNOWN_MERMAID_LINE =
+  "- `Mermaid` の図に規約の2種（sequenceDiagram・stateDiagram-v2）の外の種類が1個ある。flowchart は `Graph` で書き（矢印は `->`。`-->` は読めない）、それ以外の図は `Table`・`ItemList`・`Svg` で書く"
 
 function violationLines(rejection: string): readonly string[] {
   return rejection.split("\n").slice(1, -1)
@@ -27,25 +26,20 @@ function violationLines(rejection: string): readonly string[] {
 describe("reportRejectionText", () => {
   it("違反した条と直し方を1行ずつ並べ、呼び直し方を末尾に添え、レポートの文面は写さない", () => {
     const report = draft(
-      [markdown("# 架空の見出しXYZ")],
-      ["架空の1文目XYZ。", "2文目。", "3文目。"],
+      [mermaid('pie\n  "架空XYZ" : 1'), reportDraftText("Fixed the bug XYZ in the parser.")],
+      ["架空の1文目XYZ。"],
     )
     const rejection = reportRejectionText(reportViolations(report))
 
-    expect(rejection).toBe(
-      [
-        REJECTION_HEADER,
-        "- `conclusion` が3要素ある。1要素1文で2要素以内にし、残りは `Section` へ移す",
-        MARKDOWN_NOTATION_LINE,
-        REPORT_CHANGED_FIELDS_ONLY_TEXT,
-      ].join("\n"),
-    )
+    expect(rejection).not.toContain("XYZ")
+    expect(violationLines(rejection)).toHaveLength(2)
+    expect(rejection).toContain(UNKNOWN_MERMAID_LINE)
   })
 
   it("画面の状態（描けたか・どこに出たか）を載せない", () => {
-    const rejection = reportRejectionText(reportViolations(draft([markdown("# 架空")])))
+    const rejection = reportRejectionText(reportViolations(draft([mermaid('pie\n  "a" : 1')])))
     expect(rejection).toBe(
-      [REJECTION_HEADER, MARKDOWN_NOTATION_LINE, REPORT_CHANGED_FIELDS_ONLY_TEXT].join("\n"),
+      [REJECTION_HEADER, UNKNOWN_MERMAID_LINE, REPORT_CHANGED_FIELDS_ONLY_TEXT].join("\n"),
     )
   })
 

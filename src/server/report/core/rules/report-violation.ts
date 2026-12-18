@@ -7,7 +7,6 @@
 
 import { keys } from "remeda"
 
-import { MAX_CONCLUSION_SENTENCES } from "../../../../shared/report/report-limit.ts"
 import { type ReportOutline, reportOutline } from "../../../../shared/report/report-outline.ts"
 import { type BlockViolation, detectBlockViolations, isBlockViolation } from "./block.ts"
 import { blockViolationMessage } from "./block/message.ts"
@@ -74,31 +73,22 @@ export type ReportViolation =
 
 /** 違反にしない上限（これを超えたら違反）。 */
 const VIOLATION_THRESHOLDS = {
-  "long-conclusion": MAX_CONCLUSION_SENTENCES,
   "unknown-mermaid": 0,
-  "too-many-notes": 2,
   "crowded-notes": 0,
   "nested-fold": 0,
   "unordered-options": 0,
   "ragged-table": 0,
   "long-table": 0,
   "many-emphasis-rows": 0,
-  "emphasis-column-range": 0,
-  "best-column-range": 0,
-  "heat-range": 0,
-  "row-depth": 0,
   "sentence-table": 0,
   "long-list": 0,
   "bad-cards": 0,
-  "long-code": 0,
   "ragged-chart": 0,
   "chart-grid-shape": 0,
-  "unknown-emphasis": 0,
   "chart-annotation-range": 0,
   "chart-tone-range": 0,
   "short-series": 0,
   "untitled-section": 0,
-  "markdown-notation": 0,
   "broken-svg": 0,
   "unlegended-svg-tone": 0,
   "unlegended-graph-tone": 0,
@@ -130,11 +120,8 @@ const VIOLATION_THRESHOLDS = {
   "template-miss": 0,
   "unknown-cite": 0,
   "uncited-source": 0,
-  "duplicate-source-id": 0,
-  "duplicate-source-url": 0,
   "misplaced-cite": 0,
   "absent-term": 0,
-  "duplicate-term": 0,
 } as const satisfies Record<ReportViolation["kind"], number>
 
 export const REPORT_VIOLATION_KINDS = keys(VIOLATION_THRESHOLDS)

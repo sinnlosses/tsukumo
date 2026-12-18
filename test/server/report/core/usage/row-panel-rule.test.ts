@@ -83,10 +83,6 @@ describe("row・panel の中と外で同じ並べ方の判定", () => {
 
       expect(violation?.count).toBe(expected)
     })
-
-    it("row の中の note も、1つのレポートの note の数には入る", () => {
-      expect(countOf(sectionsOf([row([info(), info()]), info()]), "too-many-notes")).toBe(3)
-    })
   })
 
   describe("畳みの入れ子", () => {

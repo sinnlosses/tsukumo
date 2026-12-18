@@ -84,10 +84,10 @@ describe("report の keyFigureConditions と keyFigures", () => {
   it("差し戻しのあと keyFigures を省いて条件だけ渡した出し直しは、引き継いだ keyFigures で通る", async () => {
     const review = createCallReview()
 
-    // conclusion が3要素以上だと差し戻される
+    // conclusion に日本語でない漢字があると差し戻される
     const first = await reportCall(review, "toolu_c1", {
       ...COMPLETE,
-      conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"],
+      conclusion: ["架空の见出し。"],
       keyFigures: KEY_FIGURES,
     })
     const resent = await reportCall(review, "toolu_c2", {
@@ -116,10 +116,10 @@ describe("report の keyFigureConditions のイベントと引き継ぎ", () => 
   it("差し戻しのあと省いて出し直すと、直前に差し戻した呼び出しの条件を引き継ぐ", async () => {
     const review = createCallReview()
 
-    // conclusion が3要素以上だと差し戻される
+    // conclusion に日本語でない漢字があると差し戻される
     await reportCall(review, "toolu_c1", {
       ...COMPLETE,
-      conclusion: ["架空の一文目。", "架空の二文目。", "架空の三文目。"],
+      conclusion: ["架空の见出し。"],
       keyFigures: KEY_FIGURES,
       keyFigureConditions: CONDITIONS,
     })

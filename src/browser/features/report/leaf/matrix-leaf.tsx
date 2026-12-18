@@ -5,13 +5,13 @@ import type { ReactElement, ReactNode } from "react"
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { Badge } from "../../../components/ui/badge/badge.tsx"
 import {
   MATRIX_MARKS,
   type MatrixStatus,
   matrixCellOf,
   matrixLegendStatuses,
-} from "../../../../shared/report/table-layout.ts"
-import { Badge } from "../../../components/ui/badge/badge.tsx"
+} from "../domain/table-layout.ts"
 import { InlineMarkdown, matrixLeafClassNames } from "../markdown.tsx"
 import { ColumnMarked, LeafTable, type LeafTableRow } from "./leaf-table.tsx"
 import styles from "./leaf.module.css"

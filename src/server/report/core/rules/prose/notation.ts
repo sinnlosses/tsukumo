@@ -11,25 +11,20 @@ import {
 } from "../../../../../shared/report/report-outline.ts"
 import { markdownTreeOf, nodesInOrder } from "../draft.ts"
 
-/** 逃げ道の中の記法 → 差し戻しの文面での呼び名と、代わりに使うもの。 */
-export const MARKDOWN_NOTATION_NAMES = {
-  heading: { written: "`#` / `##` の見出し", replacement: "セクションの `heading`" },
-  table: { written: "表", replacement: "`Table`" },
-  list: { written: "箇条書き", replacement: "`ItemList`" },
-  note: { written: "class が `note` の要素", replacement: "`Note`（種別は `tone`）" },
-  stats: { written: "class が `stats` の要素", replacement: "`Stats`" },
-  code: { written: "フェンス", replacement: "`Code`" },
-  mermaid: { written: "mermaid のフェンス", replacement: "`Mermaid`" },
-  chart: { written: "`chart` のフェンス", replacement: "`Chart`" },
-  image: { written: "画像（`![]()` / `<img>`）", replacement: "`Picture`" },
-} as const satisfies Record<string, { readonly written: string; readonly replacement: string }>
+/** 逃げ道の中に書かれる記法（塊の種類か節の見出しで書けるもの）。 */
+export const MARKDOWN_NOTATIONS = [
+  "heading",
+  "table",
+  "list",
+  "note",
+  "stats",
+  "code",
+  "mermaid",
+  "chart",
+  "image",
+] as const
 
-/** 逃げ道の中に書くと差し戻す記法（塊の種類か節の見出しで書けるもの）。 */
-export type MarkdownNotation = keyof typeof MARKDOWN_NOTATION_NAMES
-
-export const MARKDOWN_NOTATIONS = Object.keys(MARKDOWN_NOTATION_NAMES).filter(
-  (name): name is MarkdownNotation => name in MARKDOWN_NOTATION_NAMES,
-)
+export type MarkdownNotation = (typeof MARKDOWN_NOTATIONS)[number]
 
 /**
  * 塊の無い記法（塊に当てはまらない記法）。

@@ -4,9 +4,7 @@ import { sumBy } from "remeda"
 
 import {
   type TableCell,
-  tableRowBest,
   tableRowCells,
-  tableRowDepth,
 } from "../../../../../shared/report/report-block-comparison.ts"
 import {
   MAX_CHART_GRID_PANELS,
@@ -18,7 +16,6 @@ import {
   type ReportOutline,
   type ReportOutlineLeaf,
 } from "../../../../../shared/report/report-outline.ts"
-import { isHeatCell } from "../../../../../shared/report/table-layout.ts"
 import { textLengthOf } from "../draft.ts"
 import { hasNestedFold } from "../prose/notation.ts"
 import type { CardsFault } from "./cards-fault.ts"
@@ -72,13 +69,6 @@ export function crowdedNoteCount(outline: ReportOutline): number {
   )
 }
 
-export function noteCount(outline: ReportOutline): number {
-  return sumBy(
-    outline.sections,
-    (section) => section.leaves.filter((leaf) => leaf.component === "Note").length,
-  )
-}
-
 /** `fold` を持つ `Markdown` が `<details>` を含む、または `<details>` が入れ子になっている数。 */
 export function nestedFoldCount(outline: ReportOutline): number {
   return sumBy(
@@ -116,52 +106,6 @@ export function isRaggedTable(leaf: ReportOutlineLeaf): boolean {
     default:
       return false
   }
-}
-
-/** `emphasisColumn` が列の数以上の `Table`・`Matrix` か。 */
-export function isEmphasisColumnOutOfRange(leaf: ReportOutlineLeaf): boolean {
-  return (
-    (leaf.component === "Table" || leaf.component === "Matrix") &&
-    leaf.emphasisColumn !== undefined &&
-    leaf.emphasisColumn >= leaf.columns.length
-  )
-}
-
-/** どれかの行の `best` が列の数以上の `Table` か。 */
-export function isBestColumnOutOfRange(leaf: ReportOutlineLeaf): boolean {
-  if (leaf.component !== "Table") return false
-  const columns = leaf.columns.length
-  return leaf.rows.some((row) => {
-    const best = tableRowBest(row)
-    return best !== undefined && best >= columns
-  })
-}
-
-/**
- * `heat` の範囲が列の外か逆順、範囲に 0 以上の素の数でないセルがある、
- * または `totals` があるのに `heat` が無いか範囲に `%` のセルがある `Table` か。
- */
-export function isBadHeat(leaf: ReportOutlineLeaf): boolean {
-  if (leaf.component !== "Table") return false
-  const { heat } = leaf
-  if (heat === undefined) return leaf.totals === true
-  if (heat.from > heat.to || heat.to >= leaf.columns.length) return true
-  return leaf.rows.some((row) =>
-    tableRowCells(row)
-      .slice(heat.from, heat.to + 1)
-      .some((cell) => !isHeatCell(cell) || (leaf.totals === true && cell.endsWith("%"))),
-  )
-}
-
-/**
- * 最初の行の段が 0 でない、前の行より2段以上深い行がある、
- * または段のある行と `totals` を持つ `Table` か。
- */
-export function isBadRowDepth(leaf: ReportOutlineLeaf): boolean {
-  if (leaf.component !== "Table") return false
-  const depths = leaf.rows.map(tableRowDepth)
-  if (leaf.totals === true && depths.some((depth) => depth > 0)) return true
-  return depths.some((depth, index) => depth > (index === 0 ? 0 : (depths[index - 1] ?? 0) + 1))
 }
 
 /**
@@ -244,10 +188,6 @@ export function hasBadChartTones(leaf: ReportOutlineLeaf): boolean {
     leaf.tones.length !== leaf.labels.length ||
     leaf.emphasis.length > 0
   )
-}
-
-export function hasUnknownEmphasis(leaf: ReportOutlineLeaf): boolean {
-  return leaf.component === "Chart" && leaf.emphasis.some((name) => !leaf.labels.includes(name))
 }
 
 function cellLength(cell: TableCell): number {

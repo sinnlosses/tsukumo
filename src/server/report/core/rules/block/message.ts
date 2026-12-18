@@ -7,7 +7,6 @@ import {
 import {
   MAX_EMPHASIS_ROWS,
   MAX_LIST_ITEMS,
-  MAX_PLAIN_CODE_LINES,
   MAX_TABLE_ROWS,
   SENTENCE_CELL_LENGTH,
 } from "../../../../../shared/report/report-limit.ts"
@@ -16,8 +15,6 @@ import type { BlockViolation } from "../block.ts"
 /** 塊の違反を、差し戻すときの1行の文面にする。 */
 export function blockViolationMessage(violation: BlockViolation): string {
   switch (violation.kind) {
-    case "too-many-notes":
-      return `\`Note\` が${violation.count}個ある。2個まで削減する`
     case "crowded-notes":
       return `隣り合う、または見出しの直後にある \`Note\` が${violation.count}個ある。間に別の部品を挟むか、\`Paragraph\` に直す（\`warn\` / \`ng\` は例外）`
     case "nested-fold":
@@ -41,22 +38,10 @@ export function blockViolationMessage(violation: BlockViolation): string {
             `${String(position)}個目の部品は${String(itemCount)}項目${unlabeled ? "で `label` の空がある" : ""}`,
         )
         .join("・")}）。2〜4 項目に限定して全項目に題を付けるか、\`bullet\` / \`flow\` に直す`
-    case "long-code":
-      return `\`marks\` が無く${String(MAX_PLAIN_CODE_LINES + 1)}行以上の \`Code\` が${violation.count}個ある。要る範囲だけを引く（${String(MAX_PLAIN_CODE_LINES)}行まで）`
     case "ragged-chart":
       return `\`series\` の \`values\` の数が \`labels\` と揃わない、または \`arrow\`・\`slope\`・\`span\` の \`series\` が前と後（span は開始と終了）の2つでない \`Chart\` が${violation.count}個ある。数を一致させる`
     case "chart-grid-shape":
       return `\`panels\` が${String(MIN_CHART_GRID_PANELS)}〜${String(MAX_CHART_GRID_PANELS)}個の外、\`values\` の数が \`labels\` と揃わない系列がある、または \`panels\` の間で系列の \`name\` の組が違う \`ChartGrid\` が${violation.count}個ある。図を${String(MIN_CHART_GRID_PANELS)}〜${String(MAX_CHART_GRID_PANELS)}個にし、どの図も同じ名前の系列を \`labels\` と同じ数の値で書く`
-    case "emphasis-column-range":
-      return `\`emphasisColumn\` が列の数以上の表（\`Matrix\` を含む）が${violation.count}個ある。列の数より小さい位置（0 起点）にする`
-    case "best-column-range":
-      return `行の \`best\` が列の数以上（\`totals\` の計の列を含む）の表が${violation.count}個ある。\`columns\` の列の数より小さい位置（0 起点）にする`
-    case "heat-range":
-      return `\`heat\` の範囲が列の外か範囲に数でないセルがある、または \`totals\` に \`heat\` が無いか範囲に % のセルがある表が${violation.count}個ある。\`heat\` は 0 以上の数だけの列（0 起点・from ≦ to）に当て、\`totals\` は % でない数の範囲に付ける`
-    case "row-depth":
-      return `\`depth\` が最初の行で 0 でないか前の行より2段以上深い、または \`depth\` と \`totals\` を併せ持つ表が${violation.count}個ある。最初の行は \`depth\` を書かず、子は親の直下に1段深く置き、字下げのある表には \`totals\` を付けない`
-    case "unknown-emphasis":
-      return `\`emphasis\` に \`labels\` に無い名前がある \`Chart\` が${violation.count}個ある。\`labels\` にある名前だけにする`
     case "chart-annotation-range":
       return `\`references\` を \`line\`・\`bar\` 以外に付けた、\`annotations\` を \`line\`・\`bar\`・\`share\`・\`arrow\` 以外に付けた、または \`annotations\` の \`label\` が \`series\` の \`name\`（\`share\` は先頭の系列だけ）に無いか \`index\` が \`labels\` の外の \`Chart\` が${violation.count}個ある。\`references\` は \`line\`・\`bar\` に、\`annotations\` は \`line\`・\`bar\`・\`share\`・\`arrow\` に付け、\`label\` は \`series\` の \`name\`、\`index\` は \`labels\` の数より小さい位置（0 起点）にする`
     case "chart-tone-range":
