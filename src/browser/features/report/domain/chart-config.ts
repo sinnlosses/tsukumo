@@ -278,6 +278,7 @@ type ChartGridPanelConfig = {
 
 const CHART_GRID_TICK_COUNT = 5
 const CHART_LINE_PADDING_RATE = 0.08
+const CHART_GRID_NEGATIVE_LABEL_RATE = 0.12
 
 /** `chartGrid` の塊から、図ごとの Chart.js の設定を組む。値の軸の範囲は {@link sharedValueRange} で揃える。 */
 export function chartGridConfigsOf(block: ChartGridBlock): readonly ChartGridPanelConfig[] {
@@ -391,13 +392,18 @@ function sharedValueRange(
   const high = Math.max(...values)
   const [from, to] =
     chartKind === "bar"
-      ? [Math.min(0, low), Math.max(0, high)]
+      ? [Math.min(0, low) - negativeLabelRoom(low, high), Math.max(0, high)]
       : paddedRange(low, high, CHART_LINE_PADDING_RATE)
   const width = to - from === 0 ? Math.max(Math.abs(to), 1) : to - from
   const step = niceStep(width / CHART_GRID_TICK_COUNT)
   const min = roundedTick(Math.floor(from / step) * step)
   const max = roundedTick(Math.ceil(to / step) * step)
   return { min, max: max > min ? max : roundedTick(min + step) }
+}
+
+// 格子の棒は負の値の字を棒の端の下に書く。字の分（描く領域に対する割合の見込み）を最小値の外へ空ける。
+function negativeLabelRoom(low: number, high: number): number {
+  return low < 0 ? (Math.max(0, high) - low) * CHART_GRID_NEGATIVE_LABEL_RATE : 0
 }
 
 function paddedRange(low: number, high: number, rate: number): readonly [number, number] {

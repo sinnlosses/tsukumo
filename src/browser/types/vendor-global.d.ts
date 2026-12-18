@@ -121,6 +121,7 @@ declare global {
       readonly bottom: number
     }
     readonly width: number
+    readonly height: number
     readonly config: { readonly type: string }
     readonly data: {
       readonly labels: readonly string[]
@@ -133,6 +134,16 @@ declare global {
     readonly options: {
       readonly indexAxis: string
       readonly plugins: Readonly<Record<string, unknown>>
+      readonly scales?: Readonly<
+        Record<
+          string,
+          | {
+              readonly min?: number
+              readonly ticks?: { callback?: (value: unknown, index: number) => string }
+            }
+          | undefined
+        >
+      >
       readonly layout: {
         padding: {
           readonly left: number

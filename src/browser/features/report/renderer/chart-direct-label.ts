@@ -7,11 +7,17 @@ import { DIRECT_LABEL_PLUGIN_ID, directLabelOptionOf } from "./chart-direct-labe
 import {
   ARROW_HEAD,
   arrowPadding,
-  BAR_END_GAP,
   barEndPadding,
+  barEndPlace,
+  type BarEndPlace,
   barEndText,
+  barLabelRanks,
   barValueText,
+  keepSeparated,
   LABEL_OFFSET,
+  minForNegativeLabels,
+  horizontalNamedStackRows,
+  namedStackRows,
   NAME_COLUMN_GAP,
   NAME_ROW_STEP,
   lineEndPadding,
@@ -22,7 +28,12 @@ import {
   SHARE_MARK_WIDTH,
   type ShareLabelPlace,
   shareLabelRows,
+  sharePercentText,
   spreadLabels,
+  stackedTextHeight,
+  stackPinned,
+  type TextBox,
+  truncateToWidth,
 } from "./chart-label-layout.ts"
 import {
   drawLineEnds,
@@ -50,6 +61,7 @@ const PIE_SIDE_PADDING = 90
 const PIE_VERTICAL_PADDING = 24
 const SLOPE_SIDE_PADDING = 130
 const NAME_COLUMN_SHARE = 0.4
+const AXIS_TICK_ROW = 30
 const SHARE_ROW_HEIGHT = 18
 const SHARE_ROW_GAP = 8
 const SHARE_BAR_MARGIN = 12
@@ -59,6 +71,7 @@ export const directLabelPlugin = {
   beforeLayout: (chart: ChartInstance): void => {
     const padding = paddingFor(chart)
     chart.options.layout.padding = padding
+    truncateHorizontalNames(chart)
     if (directLabelOptionOf(chart)?.mode === "share") {
       fitShareHeight(chart, padding.top + padding.bottom)
     }
@@ -68,6 +81,7 @@ export const directLabelPlugin = {
     { scale }: { readonly scale: { readonly id: string; min: number; max: number } },
   ): void => {
     widenToReferences(chart, scale)
+    widenForNegativeLabels(chart, scale)
   },
   afterDatasetsDraw: (chart: ChartInstance): void => {
     const { ctx } = chart
@@ -146,7 +160,14 @@ function paddingFor(chart: ChartInstance): Padding {
     }
     case "bar": {
       const horizontal = chart.options.indexAxis === "y"
-      const base = barEndPadding(horizontal, seriesCount, barEndTextWidth(chart))
+      const base = barEndPadding(
+        horizontal,
+        seriesCount,
+        barEndTextWidth(chart),
+        horizontal
+          ? horizontalNamedStackRows(firstValuesOf(chart))
+          : namedStackRows(firstValuesOf(chart), true),
+      )
       if (chartMarksOf(chart).references.length === 0) {
         return base
       }
@@ -207,7 +228,7 @@ function shareRows(
   ctx.font = labelFont()
   const parts = chart.data.datasets.map((dataset) => {
     const percent = typeof dataset.data[0] === "number" ? dataset.data[0] : 0
-    const text = `${dataset.label} ${String(Math.round(percent))}%`
+    const text = `${dataset.label} ${sharePercentText(percent)}%`
     return { text, width: (chart.width * percent) / 100, textWidth: ctx.measureText(text).width }
   })
   ctx.restore()
@@ -256,26 +277,137 @@ function drawBarEnds(chart: ChartInstance): void {
   const groundColor = resolveColor(chart.canvas, "--ground")
   const withReferences = chartMarksOf(chart).references.length > 0
   chart.ctx.font = barValueFont()
-  chart.data.datasets.forEach((dataset, index) => {
-    chart.getDatasetMeta(index).data.forEach((bar, point) => {
-      const text = barTextAt(chart, index, point, dataset.data[point])
-      const x = horizontal ? bar.x + BAR_END_GAP : bar.x
-      const y = horizontal ? bar.y : bar.y - BAR_END_GAP
-      const align = horizontal ? "left" : "center"
-      const baseline = horizontal ? "middle" : "bottom"
-      if (withReferences) {
-        // 基準線が値の字を横切るとき、字の周りを地の色で抜いて読めるようにする
-        chart.ctx.strokeStyle = groundColor
-        chart.ctx.lineWidth = VALUE_HALO_WIDTH
-        chart.ctx.lineJoin = "round"
-        chart.ctx.textAlign = align
-        chart.ctx.textBaseline = baseline
-        chart.ctx.strokeText(text, x, y)
-      }
-      chart.ctx.fillStyle = emphasizedAt(chart, point) ? emphasisColor : quietColor
-      drawText(chart.ctx, text, x, y, align, baseline)
-    })
+  const placed = chart.data.datasets.flatMap((dataset, index) =>
+    chart.getDatasetMeta(index).data.map((bar, point) => {
+      const value = dataset.data[point]
+      const text = barTextAt(chart, index, point, value)
+      const named = hasSeriesName(chart, point)
+      const place = barEndPlace(horizontal, value)
+      const x = bar.x + place.dx
+      const y = bar.y + place.dy
+      return { text, value, point, named, place, x, y, box: textBox(chart.ctx, text, x, y, place) }
+    }),
+  )
+  // 系列名つきの字は間引かないので、重なるときは縦に離して読めるようにする
+  const shifts = stackPinned(
+    placed.map(({ box }) => box),
+    placed.map(({ named }) => named),
+    placed.map(({ place }) => (place.baseline === "top" ? 1 : -1)),
+  )
+  const labels = placed.map((label, at) => {
+    const shift = shifts[at] ?? 0
+    const { box } = label
+    return {
+      ...label,
+      y: label.y + shift,
+      box: { ...box, top: box.top + shift, bottom: box.bottom + shift },
+    }
   })
+  const ranks = barLabelRanks(
+    labels.map(({ value }) => value),
+    labels.map(({ point }) => emphasizedAt(chart, point)),
+  )
+  const keeps = keepSeparated(
+    labels.map(({ box }) => box),
+    ranks,
+    labels.map(({ named }) => named),
+  )
+  labels.forEach(({ text, point, place, x, y }, at) => {
+    if (keeps[at] !== true) {
+      return
+    }
+    if (withReferences) {
+      // 基準線が値の字を横切るとき、字の周りを地の色で抜いて読めるようにする
+      chart.ctx.strokeStyle = groundColor
+      chart.ctx.lineWidth = VALUE_HALO_WIDTH
+      chart.ctx.lineJoin = "round"
+      chart.ctx.textAlign = place.align
+      chart.ctx.textBaseline = place.baseline
+      chart.ctx.strokeText(text, x, y)
+    }
+    chart.ctx.fillStyle = emphasizedAt(chart, point) ? emphasisColor : quietColor
+    drawText(chart.ctx, text, x, y, place.align, place.baseline)
+  })
+}
+
+function textBox(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  { align, baseline }: BarEndPlace,
+): TextBox {
+  const width = ctx.measureText(text).width
+  const left = align === "left" ? x : align === "right" ? x - width : x - width / 2
+  const top =
+    baseline === "top" ? y : baseline === "bottom" ? y - NAME_ROW_STEP : y - NAME_ROW_STEP / 2
+  return { left, right: left + width, top, bottom: top + NAME_ROW_STEP }
+}
+
+// 項目名の目盛りは Chart.js の軸が描く。列の幅は図の幅から決まるので、幅を知る plugin 側で省略記号つきの字に替える。
+// arrow・span・share は項目名を自分で描く。
+function truncateHorizontalNames(chart: ChartInstance): void {
+  const mode = directLabelOptionOf(chart)?.mode
+  const ticks = chart.options.scales?.["y"]?.ticks
+  if (
+    chart.config.type !== "bar" ||
+    chart.options.indexAxis !== "y" ||
+    mode === "arrow" ||
+    mode === "span" ||
+    mode === "share" ||
+    ticks === undefined
+  ) {
+    return
+  }
+  const limit = chart.width * NAME_COLUMN_SHARE
+  const { ctx } = chart
+  ticks.callback = (_value, index) => {
+    ctx.save()
+    ctx.font = labelFont()
+    const name = truncateToWidth(
+      chart.data.labels[index] ?? "",
+      (text) => ctx.measureText(text).width,
+      limit,
+    )
+    ctx.restore()
+    return name
+  }
+}
+
+// 描く領域は `afterDataLimits` の時点で決まっていないので、軸の目盛りの行（縦棒）・項目名の列（横棒）の分を引いて見積もる。
+// 範囲を設定が固定している図（`ChartGrid`）は、`negativeLabelRoom` が設定の側で広げる。
+function widenForNegativeLabels(
+  chart: ChartInstance,
+  scale: { readonly id: string; min: number; max: number },
+): void {
+  const horizontal = chart.options.indexAxis === "y"
+  const axisId = horizontal ? "x" : "y"
+  if (
+    chart.config.type !== "bar" ||
+    scale.id !== axisId ||
+    chart.options.scales?.[axisId]?.min !== undefined
+  ) {
+    return
+  }
+  const { padding } = chart.options.layout
+  const plotExtent = horizontal
+    ? chart.width * (1 - NAME_COLUMN_SHARE) - padding.left - padding.right
+    : chart.height - padding.top - padding.bottom - AXIS_TICK_ROW
+  const labelExtent = horizontal
+    ? barEndTextWidth(chart)
+    : stackedTextHeight(namedStackRows(firstValuesOf(chart), false))
+  scale.min = minForNegativeLabels(scale, labelExtent, plotExtent, hasNegativeValue(chart))
+}
+
+// 系列名つきの字が付く先頭の項目の値（系列の順）。
+function firstValuesOf(chart: ChartInstance): readonly unknown[] {
+  return chart.data.datasets.map((dataset) => dataset.data[0])
+}
+
+function hasNegativeValue(chart: ChartInstance): boolean {
+  return chart.data.datasets.some((dataset) =>
+    dataset.data.some((value) => typeof value === "number" && value < 0),
+  )
 }
 
 function emphasizedAt(chart: ChartInstance, point: number): boolean {
@@ -289,9 +421,12 @@ function emphasizedAt(chart: ChartInstance, point: number): boolean {
   )
 }
 
+function hasSeriesName(chart: ChartInstance, point: number): boolean {
+  return chart.data.datasets.length >= 2 && point === 0
+}
+
 function barTextAt(chart: ChartInstance, series: number, point: number, value: unknown): string {
-  const seriesName =
-    chart.data.datasets.length >= 2 && point === 0 ? chart.data.datasets[series]?.label : undefined
+  const seriesName = hasSeriesName(chart, point) ? chart.data.datasets[series]?.label : undefined
   return seriesName === undefined ? barValueText(value) : barEndText(seriesName, value)
 }
 
