@@ -69,28 +69,25 @@ describe("ShotsLeaf", () => {
     ])
   })
 
-  it("結果の印は 3 値を記号と読み上げの語で出す", () => {
+  it("結果の印は 3 値を読み上げの語を名前にした図柄で出す", () => {
     const { items } = drawn()
 
     expect(
-      items.map((item) => {
-        const mark = within(item).getByRole("img", { name: /^(OK|要注意|NG)$/ })
-        return [mark.getAttribute("aria-label"), mark.textContent]
-      }),
-    ).toEqual([
-      ["OK", "✓"],
-      ["要注意", "△"],
-      ["NG", "✕"],
-    ])
+      items.map((item) =>
+        within(item)
+          .getByRole("img", { name: /^(OK|要注意|NG)$/ })
+          .getAttribute("aria-label"),
+      ),
+    ).toEqual(["OK", "要注意", "NG"])
   })
 
   it("場面ごとに名前と撮った幅を出す", () => {
     const { items } = drawn()
 
     expect(items.map((item) => item.textContent)).toEqual([
-      "✓架空の広い幅1400 幅",
-      "△架空の長い名前1400 幅",
-      "✕架空の狭い幅390 幅",
+      "架空の広い幅1400 幅",
+      "架空の長い名前1400 幅",
+      "架空の狭い幅390 幅",
     ])
   })
 

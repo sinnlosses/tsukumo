@@ -11,13 +11,14 @@ import { plainInline } from "../../../../shared/report/report-inline-markdown.ts
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Divider } from "../../../components/ui/divider/divider.tsx"
+import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
 import { Surface } from "../../../components/ui/surface/surface.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
+import { CELL_STATUS_MARKS } from "../domain/table-layout.ts"
 import { InlineCodeText } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { PictureImage } from "./picture-leaf.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
-import { StatusSymbol } from "./status-symbol.tsx"
 
 type OptionComparePart = Extract<A2uiReportComponent, { readonly component: "OptionCompare" }>
 type CompareOption = OptionComparePart["options"][number]
@@ -178,7 +179,11 @@ function OptionValue(props: {
   const text = typeof value === "string" ? value : value.text
   return (
     <div className={styles["option-compare-value"]}>
-      {typeof value !== "string" && <StatusSymbol status={value.status} />}
+      {typeof value !== "string" && (
+        <span className={styles["status-icon-slot"]}>
+          <StatusIcon status={value.status} label={CELL_STATUS_MARKS[value.status].label} />
+        </span>
+      )}
       <Text element="span" size="inherit" tone={props.tone} weight="inherit" className="">
         <InlineCodeText text={text} />
       </Text>

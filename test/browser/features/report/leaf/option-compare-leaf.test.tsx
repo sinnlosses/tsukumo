@@ -98,15 +98,15 @@ describe("OptionCompare の部品", () => {
     ).toEqual([
       [
         ["0", "架空の速さ架空の値A1"],
-        ["1", "架空の手間✓架空の値A2"],
+        ["1", "架空の手間架空の値A2"],
       ],
       [
         ["0", "架空の速さ架空の値B1"],
-        ["1", "架空の手間△架空の値B2"],
+        ["1", "架空の手間架空の値B2"],
       ],
       [
         ["0", "架空の速さ架空の値C1"],
-        ["1", "架空の手間✕架空の値C2"],
+        ["1", "架空の手間架空の値C2"],
       ],
     ])
     expect(heads.map((head) => head.textContent)).toEqual(["案", "架空の速さ", "架空の手間"])
@@ -124,7 +124,7 @@ describe("OptionCompare の部品", () => {
     expect(decided.groups.map((group) => verdictLabelsOf(group))).toEqual([["採用"], ["不採用"]])
   })
 
-  it("状態つきの値は記号が状態の語を名前に持ち、文だけの値には記号が無い", () => {
+  it("状態つきの値は図柄が状態の語を名前に持ち、文だけの値には図柄が無い", () => {
     const { groups } = drawn(THREE_OPTIONS)
 
     expect(
@@ -132,13 +132,13 @@ describe("OptionCompare の部品", () => {
         [...group.querySelectorAll<HTMLElement>("[data-option-row]")].map((cell) =>
           within(cell)
             .queryAllByRole("img")
-            .map((mark) => [mark.getAttribute("aria-label"), mark.textContent]),
+            .map((mark) => mark.getAttribute("aria-label")),
         ),
       ),
     ).toEqual([
-      [[], [["OK", "✓"]]],
-      [[], [["要注意", "△"]]],
-      [[], [["NG", "✕"]]],
+      [[], ["OK"]],
+      [[], ["要注意"]],
+      [[], ["NG"]],
     ])
   })
 
@@ -160,7 +160,7 @@ describe("OptionCompare の部品", () => {
           within(cell).queryAllByRole("img").length,
         ]),
       ),
-    ).toEqual([[["架空の速さ評価の記録なし", 0]], [["架空の速さ✓架空の可", 1]]])
+    ).toEqual([[["架空の速さ評価の記録なし", 0]], [["架空の速さ架空の可", 1]]])
   })
 
   it("画像を持つ案が1つでもあれば全部の案に画像の行を取り、見出しの列の頭は空ける", () => {

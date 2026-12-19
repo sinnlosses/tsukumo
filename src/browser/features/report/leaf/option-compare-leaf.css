@@ -53,6 +53,14 @@
   gap: var(--inline-tight);
   align-items: baseline;
 }
+/* 状態の図柄は値の1行目の高さにそろえる（`Shots` の1行目も同じ）。 */
+[data-report-region] .status-icon-slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: 1lh;
+  align-self: flex-start;
+}
 @container option-compare-columns (min-width: 0px) {
   [data-report-region] :is(.option-compare-heads, .option-compare-option) {
     display: grid;

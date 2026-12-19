@@ -12,12 +12,13 @@ import {
 import { plainInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import type { ImageZoomGallery } from "../../../components/ui/image-zoom/image-zoom.tsx"
+import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
 import { Text } from "../../../components/ui/text/text.tsx"
+import { CELL_STATUS_MARKS } from "../domain/table-layout.ts"
 import { ImageGalleryContext, InlineCodeText, zoomableImageSrc } from "../markdown.tsx"
 import styles from "./leaf.module.css"
 import { PictureImage } from "./picture-leaf.tsx"
 import { FoldedLeafFrame } from "./report-leaf-frame.tsx"
-import { StatusSymbol } from "./status-symbol.tsx"
 
 type ShotsPart = Extract<A2uiReportComponent, { readonly component: "Shots" }>
 type Shot = ShotsPart["items"][number]
@@ -80,7 +81,9 @@ function ShotItem(props: {
         )}
       </div>
       <div className={styles["shots-label"]}>
-        <StatusSymbol status={shot.status} />
+        <span className={styles["status-icon-slot"]}>
+          <StatusIcon status={shot.status} label={CELL_STATUS_MARKS[shot.status].label} />
+        </span>
         <Text element="span" size="label" tone="inherit" weight="inherit" className="">
           <InlineCodeText text={shot.label} />
         </Text>
