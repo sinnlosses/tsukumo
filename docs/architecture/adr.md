@@ -177,3 +177,4 @@
 | `docs/architecture/adr/0149-dev-server-mimalloc-purge.md`                            | 開発サーバを起こすときに、mimalloc が解放した領域をすぐ返す設定を渡す                                                 | 提案                                                                   |
 | `docs/architecture/adr/0150-status-glyph-with-plain-label.md`                        | レポートの部品は状態を図柄と地の字で言い、状態の色の地に文を載せない                                                  | 採用                                                                   |
 | `docs/architecture/adr/0151-path-peek-shows-whole-file.md`                           | レポートの押せるパスは、重ねるとどれもファイルの中身を浮かせ、500 行以下なら全文を出す                                | 採用                                                                   |
+| `docs/architecture/adr/0152-grid-list-view-in-same-tab.md`                           | 格子のページは同じタブで格子と一覧を切り替え、一覧のあいだはほかの部屋の iframe を残したまま隠す                      | 採用                                                                   |
