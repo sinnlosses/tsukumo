@@ -1,0 +1,171 @@
+{
+  "name": "report-table-status",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "状態つきの表の見え方を見たい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-table-status-1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": ["架空の結論: 果物屋の帳簿は移せるが、棚の札だけは先に作り直しが要る。"],
+            "figureNone": "no-shape",
+            "children": ["sec1", "sec2"],
+            "closing": {
+              "text": "表を見てね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "sec1",
+            "component": "Section",
+            "heading": "架空の引っかかりは5件",
+            "children": ["t1"]
+          },
+          {
+            "id": "t1",
+            "component": "Table",
+            "title": "表1 状態のセルに文を書いた表（架空）",
+            "columns": ["引っかかり", "根拠", "対処"],
+            "rows": [
+              {
+                "cells": [
+                  {
+                    "status": "ng",
+                    "text": "架空の棚の札が読めない"
+                  },
+                  "札の版が古く、品名の欄が空",
+                  "札を作り直す"
+                ],
+                "emphasis": true
+              },
+              {
+                "cells": [
+                  {
+                    "status": "warn",
+                    "text": "`fruit-sync` が遅い"
+                  },
+                  "`fruit-sync` は1件ずつ送る",
+                  "夜にまとめて送る"
+                ]
+              },
+              {
+                "cells": [
+                  {
+                    "status": "warn",
+                    "text": "`shelf.toml` の値が載らない"
+                  },
+                  "棚の設定は対象外",
+                  "`ledger/` の下へ置く"
+                ]
+              },
+              {
+                "cells": [
+                  {
+                    "status": "warn",
+                    "text": "`price-get`・`stock-get` が 429"
+                  },
+                  "架空の窓口が回数で拒む",
+                  "`batch-get` で代える"
+                ]
+              },
+              {
+                "cells": [
+                  {
+                    "status": "ok",
+                    "text": "値札は印刷できる"
+                  },
+                  "架空の印刷は窓口を通らない",
+                  "なし"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sec2",
+            "component": "Section",
+            "heading": "架空の項目ごとの状態",
+            "children": ["t2"]
+          },
+          {
+            "id": "t2",
+            "component": "Table",
+            "title": "表2 状態の列を短い語にした表（架空）",
+            "columns": ["項目", "状態", "理由"],
+            "rows": [
+              {
+                "cells": [
+                  "架空の入荷",
+                  {
+                    "status": "ng",
+                    "text": "未対応"
+                  },
+                  "棚の札が無い"
+                ]
+              },
+              {
+                "cells": [
+                  "架空の出荷",
+                  {
+                    "status": "warn",
+                    "text": "要確認"
+                  },
+                  "窓口が回数で拒む見込み"
+                ]
+              },
+              {
+                "cells": [
+                  "架空の値札",
+                  {
+                    "status": "ok",
+                    "text": "対応済み"
+                  },
+                  "窓口を通らない"
+                ]
+              },
+              {
+                "cells": [
+                  "架空の集計",
+                  {
+                    "status": "ok",
+                    "text": ""
+                  },
+                  "状態の語を省いた行"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-table-status-1",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

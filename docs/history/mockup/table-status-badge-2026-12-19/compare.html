@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>表の状態のセルの印 — 落ち着かせる案の見本（2026-12-19）</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+section { margin-bottom: 44px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+li b { color: #ece9ef; font-weight: 600; }
+a { color: #b9a6f0; }
+.row { display: grid; grid-template-columns: 760px 390px; gap: 18px; align-items: start; margin-bottom: 14px; }
+figure { margin: 0; }
+figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+code { font-size: 12.5px; }
+table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+th { color: #ece9ef; font-weight: 600; }
+.ok { color: #9fd5a8; } .warn { color: #f0c58a; } .ng { color: #f08a8a; }
+.rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>表の状態のセルの印 — 落ち着かせる案の見本</h1>
+<p>比べる問い: レポートの表（<code>Table</code>）の状態のセル（<code>{status, text}</code>）は、記号と文をまとめて Astryx の塗りの <code>Badge</code>（<code>success</code>・<code>warning</code>・<code>error</code>）に入れる。書き手が状態のセルに文を書くと、列の全行が塗りの札になり、札の中の inline code は自前の明るい字と暗い地のまま描かれて、琥珀の地の上で沈む。どの形なら、状態を一目で拾えたまま、文と inline code を地の字と同じ読みやすさで読めるか。</p>
+<p>前提: 題材は架空で、2つの表を同じ紙に並べた（表1 状態のセルに文と inline code を書いた5行で、1行目は強調の行、表2 状態の列を短い語にした4行で、4行目は語を省いて凡例を出す）。各案は描画の部品 <code>table-leaf.tsx</code> を一時的に差し替え、疑似セッションの同じ場面を <code>capture-view</code> で撮った実物の描画（広い画面は 1400 幅の列から紙を切り出し、狭い画面は 390 幅）。見本の部品は Astryx を直接 import しており、実装では <code>ui/</code> のラッパー部品を通す。案C・案D・案E の狭い画面で文が語の途中で折れるのは見本の差し替えで <code>word-break: keep-all</code> が外れたためで、実装では今の折り返しの規則を残す。</p>
+<p>経緯: 最初は案A〜案C の3案で尋ね、利用者は決め手が無いとして、定評ある設計システムの作法と行の背景色の案を含めた再提案を求めた。作法を読んで案D（行の背景色）と案E（作法に沿った図柄）を足し、案A は案E に吸収した。</p>
+
+<section><h2>決定（2026-12-19）</h2>
+  <p>利用者は案E「状態の図柄と地の字」を選んだ（推奨どおり）。正典は ADR 0150（<code>docs/architecture/adr/0150-status-glyph-with-plain-label.md</code>）。表の状態のセルと凡例に加え、<code>OptionCompare</code>・<code>Shots</code> の状態の印も同じ図柄にそろえ、<code>Badge</code> は1〜2語の短い札に限る。</p>
+</section>
+
+<section><h2>設計システムの作法</h2>
+  <ul>
+    <li><b>色だけに頼らない。</b>Carbon は状態を形・色・記号・ラベルで描き、色だけでは足りないとする。GOV.UK・Atlassian・Primer も状態の語を必ず添える</li>
+    <li><b>表の中は図柄と地の字のラベル。</b>Carbon は「アイコンの指標」（図柄・形・色・ラベル）を表に使うとし、大量の行を見渡すなら「形の指標」を勧める</li>
+    <li><b>札の語は短く。</b>Atlassian は lozenge に長い語を入れないとし、GOV.UK の tag も1〜2語の形容詞</li>
+    <li><b>注意の要る状態だけ目立たせる。</b>Carbon は操作の要らない状態に指標を使わないとし、GOV.UK の task list は「完了」を地の字に戻して、対応の要る行を目立たせた</li>
+    <li><b>行の背景色は裏づけが無い。</b>読めた範囲に行を塗る作法は無かった。Polaris React の <code>IndexTable.Row</code> に <code>tone</code>（<code>success</code>・<code>warning</code>・<code>critical</code>）の口があることは検索で見えたが、使い方の指針の本文は読めなかった</li>
+  </ul>
+  <p>読んだもの: <a href="https://carbondesignsystem.com/patterns/status-indicator-pattern">Carbon Status indicators</a>・<a href="https://atlassian.design/components/lozenge/usage">Atlassian Lozenge</a>・<a href="https://design-system.service.gov.uk/components/tag/">GOV.UK Tag</a>・<a href="https://design-system.service.gov.uk/components/task-list/">GOV.UK Task list</a>・<a href="https://design.alberta.ca/examples/show-status-in-a-table/">Alberta Show status in a table</a>・<a href="https://primer.style/product/components/label/">Primer Label</a>。</p>
+</section>
+
+<section><h2>今の形<small>塗りの Badge に記号と文を入れる</small></h2>
+  <div class="row">
+    <figure><img src="now-wide.png" alt="今の形の広い画面。表1 の1列目の5行がすべて赤・琥珀・緑の塗りの札で、琥珀の札の中の inline code は明るい字で沈む" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="now-narrow.png" alt="今の形の狭い画面。塗りの札が2行に折り返して縦に膨らむ" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>表1 は塗りの札が5つで、1列目の文が全部、色の地の上に乗る。Atlassian の「長い語を札に入れない」に反する</li>
+    <li>琥珀の札の中の inline code（<code>/sync</code>・<code>~/.config</code>・<code>api pr</code>）は明るい字と暗い地のまま描かれ、琥珀の上で読みにくい</li>
+    <li>OptionCompare・Shots は塗りの無い色の記号（<code>StatusSymbol</code>）、Matrix は記号だけの小さな札で、表だけが文を塗る</li>
+  </ul>
+</section>
+
+<section><h2>案E 状態の図柄と地の字<span class="rec">推奨</span><small>Carbon の「アイコンの指標」と同じ組み立て</small></h2>
+  <div class="row">
+    <figure><img src="e-wide.png" alt="案E の広い画面。1列目の行頭に赤の丸に ✕、琥珀の三角に ！、緑の丸に ✓ の線の図柄があり、文と inline code は他の列と同じ地の字" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="e-narrow.png" alt="案E の狭い画面。図柄の右で文が折り返す" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>Astryx の既定の状態の図柄（<code>success</code>・<code>warning</code>・<code>error</code>）を状態の色で描き、ラベルは地の字。形（丸・三角）・記号・色・語の4つがそろう</li>
+    <li>色の地は無く、文と inline code は他の列と同じ見え方</li>
+    <li>OptionCompare・Shots の色の記号と同じ「塗らない」系統で、のちに図柄をそろえられる</li>
+    <li>弱み: 図柄は線で、塗りの札ほど強くは目を引かない。見本では図柄が2行の文の縦の中央に寄り、実装では1行目にそろえる</li>
+  </ul>
+</section>
+
+<section><h2>案C 記号だけの札と地の字<small>塗りは記号1字の小さな札に限る</small></h2>
+  <div class="row">
+    <figure><img src="c-wide.png" alt="案C の広い画面。1列目は行頭に赤・琥珀・緑の丸い小さな札に ✕・！・✓、その右に地の字の文と inline code" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="c-narrow.png" alt="案C の狭い画面。小さな札の右で文が折り返す" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>状態は塗りの小さな札で一目で拾え、文と inline code は地の字で読める。Matrix の記号の札と同じ形</li>
+    <li>弱み: 札の形が3つとも同じ丸で、色以外の手がかりは記号だけ。行数が多い表では塗りの点が縦に並ぶ</li>
+  </ul>
+</section>
+
+<section><h2>案B 淡い色の札<small>塗りを淡い地と色の字へ替える</small></h2>
+  <div class="row">
+    <figure><img src="b-wide.png" alt="案B の広い画面。1列目の5行が淡い赤・橙・緑の地に色の字の札。inline code も札の字の色で描く" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="b-narrow.png" alt="案B の狭い画面。淡い札が2行に折り返す" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>Astryx の淡い色の <code>Badge</code>（<code>red</code>・<code>orange</code>・<code>green</code>）。GOV.UK の tag・Primer の label と同じ系統で、レビューの指摘の部品で 2026-12-18 に選ばれた形</li>
+    <li>札の中の inline code は地と字の色を札に合わせる上書きが要る（見本では上書きした）</li>
+    <li>弱み: 作法はどれも札の語を短くとするので、文を書いた状態のセルとは合わない。札の字は本文より小さい</li>
+  </ul>
+</section>
+
+<section><h2>案D 行の背景色<small>状態のある行を状態の色で淡く塗る</small></h2>
+  <div class="row">
+    <figure><img src="d-wide.png" alt="案D の広い画面。表1・表2 の全行が状態ごとに淡い赤・琥珀・緑の地になり、行頭に色の記号" /><figcaption>広い画面</figcaption></figure>
+    <figure><img src="d-narrow.png" alt="案D の狭い画面。行の色の帯が縦に続く" /><figcaption>狭い画面（390 幅）</figcaption></figure>
+  </div>
+  <ul>
+    <li>行頭は色の記号、行全体の地を状態の色で淡く塗る（赤 16%・琥珀 12%・緑 10%）</li>
+    <li>弱み: 全行に状態のある表は、表がまるごと色の帯になる。表1 の1行目の強調の行の灰の地が状態の色に上書きされて消える。1行に状態のセルが2つ以上あると行の色が決まらない。読めた作法に裏づけが無い</li>
+  </ul>
+</section>
+
+<section><h2>比較</h2>
+  <table>
+    <thead><tr><th scope="col">観点</th><th scope="col">今</th><th scope="col">案E</th><th scope="col">案C</th><th scope="col">案B</th><th scope="col">案D</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">表1 の色の地</th><td class="ng">塗りの札 5（文ごと）</td><td class="ok">なし</td><td class="ok">塗りの札 5（記号1字）</td><td class="warn">淡い札 5（文ごと）</td><td class="ng">行の帯 5</td></tr>
+      <tr><th scope="row">文の中の inline code</th><td class="ng">琥珀の上で沈む</td><td class="ok">地の字</td><td class="ok">地の字</td><td class="warn">上書きで札の色</td><td class="warn">淡い地の上</td></tr>
+      <tr><th scope="row">色以外の手がかり</th><td>記号・語</td><td class="ok">形・記号・語</td><td>記号・語</td><td>記号・語</td><td>記号・語</td></tr>
+      <tr><th scope="row">強調の行</th><td class="ok">残る</td><td class="ok">残る</td><td class="ok">残る</td><td class="ok">残る</td><td class="ng">色に上書き</td></tr>
+      <tr><th scope="row">作法の裏づけ</th><td class="ng">長い語を札に入れている</td><td class="ok">Carbon のアイコンの指標</td><td class="warn">Carbon の形の指標に近い（形は1種）</td><td class="warn">GOV.UK・Primer（語は短く）</td><td class="ng">読めた範囲に無い</td></tr>
+    </tbody>
+  </table>
+  <p>推奨は案E。作法の一致点（色だけに頼らない・表の中は図柄と地の字のラベル・注意の要る状態を札で塗りつぶさない）をすべて満たし、形・記号・色・語の4つで状態を拾える。案C は塗りの点で目を引く強さを残したいとき、案B は札の形を残したいときの案で、どちらも状態の語を短く書く前提になる。案D は作法の裏づけが無く、強調の行と衝突するので勧めない。</p>
+</section>
+</body>
+</html>
