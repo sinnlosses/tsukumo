@@ -1,22 +1,27 @@
-// 折り返し配置の図を、描く要素ごとの値にする。色は data 属性で運び、見た目は CSS が決める。
+// 帯の配置の図を、描く要素ごとの値にする。色は data 属性で運び、見た目は CSS が決める。
 
-import type { GraphChange, GraphTone } from "../../../../shared/report/graph-source.ts"
+import type { GraphChange } from "../../../../shared/report/graph-source.ts"
 import {
+  BAND_LINE_HEIGHT,
+  BAND_TEXT_INSET,
+  CONNECTOR_RADIUS,
   EDGE_FONT_SIZE,
   EDGE_LINE_HEIGHT,
   LABEL_FONT_SIZE,
   LABEL_LINE_HEIGHT,
   NOTE_FONT_SIZE,
   NOTE_LINE_HEIGHT,
+  type FoldBand,
+  type FoldBandLook,
   type FoldBox,
-  type FoldFrame,
+  type FoldConnector,
   type FoldPath,
   type GraphFoldFigure,
+  type MarkedTone,
 } from "./graph-fold-figure.ts"
 
 const MARKER_ID = "report-svg-arrow"
-
-type MarkedTone = Exclude<GraphTone, "none">
+const BAND_RADIUS = 10
 
 type MarkedChange = Exclude<GraphChange, "unchanged">
 
@@ -30,16 +35,22 @@ export type FoldText = {
   readonly text: string
 }
 
-export type FoldFrameDrawing = {
+export type FoldBandDrawing = {
   readonly x: number
   readonly y: number
   readonly width: number
   readonly height: number
-  /** 色の目印のある群は `tone`、無い群は地の色の番号 `ground`。 */
-  readonly look:
-    | { readonly kind: "tone"; readonly tone: MarkedTone }
-    | { readonly kind: "ground"; readonly ground: number }
-  readonly title?: FoldText
+  readonly rx: number
+  readonly look: FoldBandLook
+  /** 番号、続けて群の名前の行。 */
+  readonly texts: readonly FoldText[]
+}
+
+export type FoldConnectorDrawing = {
+  readonly cx: number
+  readonly cy: number
+  readonly r: number
+  readonly letter: FoldText
 }
 
 export type FoldBoxDrawing = {
@@ -72,44 +83,60 @@ export type GraphFoldDrawing = {
   readonly width: number
   readonly height: number
   readonly arrowMarkerId: string
-  readonly frames: readonly FoldFrameDrawing[]
+  readonly bands: readonly FoldBandDrawing[]
+  readonly connectors: readonly FoldConnectorDrawing[]
   readonly paths: readonly FoldPathDrawing[]
   readonly boxes: readonly FoldBoxDrawing[]
 }
 
-/** 折り返しの図を、描く要素ごとの値にする（座標は小数1桁に丸める）。 */
+/** 帯の図を、描く要素ごとの値にする（座標は小数1桁に丸める）。 */
 export function graphFoldDrawingOf(figure: GraphFoldFigure): GraphFoldDrawing {
   return {
     width: figure.width,
     height: figure.height,
     arrowMarkerId: MARKER_ID,
-    frames: figure.frames.map(frameDrawing),
+    bands: figure.bands.map(bandDrawing),
+    connectors: figure.connectors.map(connectorDrawing),
     paths: figure.paths.map(pathDrawing),
     boxes: figure.boxes.map(boxDrawing),
   }
 }
 
-function frameDrawing(frame: FoldFrame): FoldFrameDrawing {
+/** 番号と名前の行は、主経路の行の中央にそろえて縦に並べる。 */
+function bandDrawing(band: FoldBand): FoldBandDrawing {
+  const lines = [String(band.number), ...band.nameLines]
+  const top = band.rowY - (lines.length * BAND_LINE_HEIGHT) / 2
   return {
-    x: rounded(frame.x),
-    y: rounded(frame.y),
-    width: rounded(frame.width),
-    height: rounded(frame.height),
-    look:
-      frame.tone === "none"
-        ? { kind: "ground", ground: frame.ground }
-        : { kind: "tone", tone: frame.tone },
-    title:
-      frame.title === ""
-        ? undefined
-        : {
-            x: rounded(frame.x + 10),
-            y: rounded(frame.y + 16),
-            fontSize: NOTE_FONT_SIZE,
-            anchor: undefined,
-            sub: true,
-            text: frame.title,
-          },
+    x: rounded(band.x),
+    y: rounded(band.y),
+    width: rounded(band.width),
+    height: rounded(band.height),
+    rx: BAND_RADIUS,
+    look: band.look,
+    texts: lines.map((line, index): FoldText => ({
+      x: rounded(band.x + BAND_TEXT_INSET),
+      y: rounded(top + (index + 0.75) * BAND_LINE_HEIGHT),
+      fontSize: EDGE_FONT_SIZE,
+      anchor: "start",
+      sub: index === 0,
+      text: line,
+    })),
+  }
+}
+
+function connectorDrawing(connector: FoldConnector): FoldConnectorDrawing {
+  return {
+    cx: rounded(connector.x),
+    cy: rounded(connector.y),
+    r: CONNECTOR_RADIUS,
+    letter: {
+      x: rounded(connector.x),
+      y: rounded(connector.y + EDGE_FONT_SIZE / 3),
+      fontSize: EDGE_FONT_SIZE,
+      anchor: "middle",
+      sub: false,
+      text: connector.letter,
+    },
   }
 }
 

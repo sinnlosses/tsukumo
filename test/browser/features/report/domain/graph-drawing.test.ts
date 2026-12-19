@@ -60,7 +60,7 @@ describe("graphDrawingOf", () => {
 })
 
 describe("graphFoldDrawingOf", () => {
-  it("箱・線・囲みが図の値と同じ数だけ残る", () => {
+  it("箱・線・帯・結合子が図の値と同じ数だけ残る", () => {
     const figure = graphFoldFigure(LONG)
 
     expect(figure).toBeDefined()
@@ -69,7 +69,8 @@ describe("graphFoldDrawingOf", () => {
 
     expect(drawing.boxes).toHaveLength(figure.boxes.length)
     expect(drawing.paths).toHaveLength(figure.paths.length)
-    expect(drawing.frames).toHaveLength(figure.frames.length)
+    expect(drawing.bands).toHaveLength(figure.bands.length)
+    expect(drawing.connectors).toHaveLength(figure.connectors.length)
   })
 })
 

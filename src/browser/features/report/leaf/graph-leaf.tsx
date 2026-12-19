@@ -128,15 +128,16 @@ function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
-            markerWidth="8"
-            markerHeight="8"
+            markerUnits="userSpaceOnUse"
+            markerWidth="10"
+            markerHeight="10"
             orient="auto"
           >
             <path d="M0,0 L10,5 L0,10 z" />
           </marker>
         </defs>
-        {drawing.frames.map((frame, index) => (
-          <FrameView key={`${String(index)}:frame`} frame={frame} />
+        {drawing.bands.map((band, index) => (
+          <BandView key={`${String(index)}:band`} band={band} />
         ))}
         {drawing.paths.map((path, index) => (
           <polyline
@@ -169,6 +170,12 @@ function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
             ))}
           </Fragment>
         ))}
+        {drawing.connectors.map((connector, index) => (
+          <Fragment key={`${String(index)}:connector`}>
+            <circle cx={connector.cx} cy={connector.cy} r={connector.r} data-connector="" />
+            <FoldTextView text={connector.letter} />
+          </Fragment>
+        ))}
         {drawing.paths.flatMap((path, index) =>
           path.labels.map((label, at) => (
             <FoldTextView key={`${String(index)}:${String(at)}:label`} text={label} />
@@ -179,21 +186,23 @@ function FoldView(props: { readonly drawing: GraphFoldDrawing }): ReactElement {
   )
 }
 
-function FrameView(props: { readonly frame: GraphFoldDrawing["frames"][number] }): ReactElement {
-  const { frame } = props
+function BandView(props: { readonly band: GraphFoldDrawing["bands"][number] }): ReactElement {
+  const { band } = props
   return (
     <>
       <rect
-        x={frame.x}
-        y={frame.y}
-        width={frame.width}
-        height={frame.height}
-        rx="8"
-        data-frame=""
-        data-tone={frame.look.kind === "tone" ? frame.look.tone : undefined}
-        data-ground={frame.look.kind === "ground" ? String(frame.look.ground) : undefined}
+        x={band.x}
+        y={band.y}
+        width={band.width}
+        height={band.height}
+        rx={band.rx}
+        data-band=""
+        data-tone={band.look.kind === "tone" ? band.look.tone : undefined}
+        data-ground={band.look.kind === "ground" ? String(band.look.ground) : undefined}
       />
-      {frame.title !== undefined && <FoldTextView text={frame.title} />}
+      {band.texts.map((text, index) => (
+        <FoldTextView key={`${String(index)}:band-text`} text={text} />
+      ))}
     </>
   )
 }

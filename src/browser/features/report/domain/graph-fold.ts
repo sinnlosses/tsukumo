@@ -1,43 +1,64 @@
-// 主経路が長い `graph` を、行を折り返す配置に回すかを決め、1行の数を選ぶ。
+// 主経路が長い `graph` を、段の帯に並べる配置に回すかを決め、帯の切り方と箱の寸法を選ぶ。
 // 置けない図は `undefined` を返し、呼ぶ側が mermaid の flowchart に回す。
 
-import { readGraphSource, type GraphSourceReading } from "../../../../shared/report/graph-source.ts"
+import { range } from "remeda"
+
 import {
+  readGraphSource,
+  type GraphSourceEdge,
+  type GraphSourceReading,
+} from "../../../../shared/report/graph-source.ts"
+import {
+  EDGE_FONT_SIZE,
   LABEL_FONT_SIZE,
   LABEL_LINE_HEIGHT,
   NOTE_FONT_SIZE,
   NOTE_LINE_HEIGHT,
-  EDGE_FONT_SIZE,
   type FoldMetrics,
   type GraphFoldFigure,
 } from "./graph-fold-figure.ts"
-import { laidOut } from "./graph-fold-layout.ts"
+import {
+  BEND,
+  bandIndexOf,
+  GAP_LABEL_INSET,
+  laidOut,
+  slotsOf,
+  type FoldBandSpan,
+  type FoldColumn,
+  type FoldLink,
+  type FoldPlacement,
+  type FoldSlot,
+} from "./graph-fold-layout.ts"
 import { textWidth, wrapped } from "./graph-fold-text.ts"
 
-/** 主経路のノードがこの数以上の図だけを折り返す。少ない図は mermaid のままのほうが読める。 */
+/** 主経路のノードがこの数以上の図だけを帯に並べる。少ない図は mermaid のままのほうが読める。 */
 const FOLD_MIN_MAIN_NODES = 6
 
 /**
- * 行の数を選ぶときに見込む器の寸法（1440x900 のビューポートのレポートの幅と、図の高さの上限）。
- * 図は縦横比を保ってこの中に収まるよう縮むので、縮みがいちばん小さい行の数を採る。
+ * 1440x900 のビューポートで図に使える寸法（レポートの節の幅と、`--report-figure-max` の高さ）。
+ * 撮った画の実測から少し引いた値。
  */
-const FIT_WIDTH = 630
-const FIT_HEIGHT = 340
+const FIT_WIDTH = 740
+const FIT_HEIGHT = 430
 
-/** viewBox の幅の上限。これより広くなる行の数は採らない。 */
+/** viewBox の幅の上限。これより広くなる候補は採らない。 */
 const FOLD_MAX_WIDTH = 1000
 
-const BOX_PADDING_X = 12
-const BOX_PADDING_Y = 10
-const BOX_MIN_WIDTH = 96
-/** 最良の縮尺からこの割合までの縮みなら、節点の名前を折らずに済む広い箱を選ぶ。 */
-const SCALE_TOLERANCE = 0.85
-/** 箱の字の幅の候補（広い順）。 */
-const BOX_TEXT_WIDTHS = [240, 180, 120]
-const COLUMN_GAP_MIN = 64
+const BOX_PADDING_X = 8
+const BOX_PADDING_Y = 8
+const BOX_MIN_WIDTH = 80
+/** 箱の字の幅の候補（広い順）。112 は 14px の全角8字、104 は全角7字が折れない幅。 */
+const BOX_TEXT_WIDTHS = [240, 180, 120, 112, 104, 96, 84, 72]
+/** 列のあいだのラベルの行数の候補。 */
+const LABEL_ROWS = [1, 2]
+/** 1つの帯に並べる段の上限の候補。 */
+const BAND_CAPACITIES = [6, 5, 4, 3]
+/** 群の無い帯の段の数の下限。 */
+const BAND_MIN_STEPS = 3
+const COLUMN_GAP_MIN = 40
 const COLUMN_GAP_MAX = 132
-const MIN_PER_ROW = 3
-const MAX_PER_ROW = 6
+/** 結合子の文字（A〜Z）。切れ目がこれより多い候補は採らない。 */
+const CONNECTOR_LETTERS = 26
 
 /** 主経路が長く、置ける図の座標。当たらなければ `undefined`。 */
 export function graphFoldFigure(source: string): GraphFoldFigure | undefined {
@@ -50,23 +71,26 @@ export function graphFoldFigure(source: string): GraphFoldFigure | undefined {
   ) {
     return undefined
   }
-  const anchors = sideAnchorsOf(reading, main)
-  if (anchors === undefined) {
+  const placement = placementOf(reading, main)
+  if (placement === undefined) {
     return undefined
   }
-  const perRows = Array.from({ length: Math.ceil(main.length / MIN_PER_ROW) }, (_, index) =>
-    Math.ceil(main.length / (index + 2)),
-  ).filter((perRow) => perRow >= MIN_PER_ROW && perRow <= MAX_PER_ROW)
-  // 箱の字の幅は広い順に試す。縮尺が同じなら、字を折らずに済む広い箱を先に採る。
-  const candidates = BOX_TEXT_WIDTHS.flatMap((textMax) => {
-    const metrics = metricsOf(reading, main, textMax)
-    return perRows.flatMap((perRow) => {
-      const figure = laidOut(reading, main, anchors, metrics, perRow)
-      return figure === undefined || figure.width > FOLD_MAX_WIDTH ? [] : [figure]
-    })
-  })
+  // 候補は箱の字の幅・ラベルの行数・段の上限の順に優先する。縮尺が同じなら先の候補を採る。
+  const candidates = BOX_TEXT_WIDTHS.flatMap((textLimit) =>
+    LABEL_ROWS.flatMap((labelRows) =>
+      BAND_CAPACITIES.flatMap((capacity) => {
+        const spans = bandSpansOf(reading, main, capacity)
+        if (!acceptsBands(placement, spans)) {
+          return []
+        }
+        const metrics = metricsOf(reading, placement, spans, textLimit, labelRows)
+        const figure = laidOut(reading, placement, spans, metrics)
+        return figure.width > FOLD_MAX_WIDTH ? [] : [figure]
+      }),
+    ),
+  )
   const bestScale = Math.max(0, ...candidates.map(fitScale))
-  return candidates.find((figure) => fitScale(figure) >= bestScale * SCALE_TOLERANCE)
+  return candidates.find((figure) => fitScale(figure) === bestScale)
 }
 
 /** 図を器に縦横比を保って収めたときの縮尺。図は等倍より拡大しないので、1 を上限にする。 */
@@ -125,40 +149,162 @@ function mainPathOf({ nodes, edges }: GraphSourceReading): readonly number[] | u
 }
 
 /**
- * 主経路に無いノードごとの、上の段に置く先の主経路のノード（最初につながるエッジの相手）。
- * 主経路に無いノードどうしのエッジ・どこにもつながらないノード・同じノードの上の取り合いがあれば `undefined`。
+ * 主経路の段の列に主経路に無いノードを積み、エッジを線の種類に分ける。帯の切り方に依らず置けない図は `undefined`。
+ * 落とすのは、主経路に無いノードどうしのエッジ・どこにもつながらないノード・段を飛ばす前向きのエッジ・
+ * 同じ列のあいだの分岐と合流の重なり・同じ列で隣り合わない箱どうしの戻り道・戻り先の下に箱が積まれた戻り道・同じノードへ戻るエッジ。
  */
-function sideAnchorsOf(
+function placementOf(
   { nodes, edges }: GraphSourceReading,
   main: readonly number[],
-): ReadonlyMap<number, number> | undefined {
-  const onMain = new Set(main)
-  const anchors = new Map<number, number>()
-  for (const [at] of nodes.entries()) {
-    if (onMain.has(at)) {
-      continue
-    }
-    const touching = edges.filter((edge) => edge.from === at || edge.to === at)
-    const [first] = touching
-    if (
-      first === undefined ||
-      touching.some((edge) => !onMain.has(edge.from === at ? edge.to : edge.from))
-    ) {
-      return undefined
-    }
-    const anchor = first.from === at ? first.to : first.from
-    if ([...anchors.values()].includes(anchor)) {
-      return undefined
-    }
-    anchors.set(at, anchor)
+): FoldPlacement | undefined {
+  const positionOf = new Map(main.map((at, position) => [at, position]))
+  const sides = nodes.flatMap((_, at) =>
+    positionOf.has(at) ? [] : [[at, sideColumnOf(at, edges, positionOf)] as const],
+  )
+  if (sides.some(([, column]) => column === undefined || column < 0 || column >= main.length)) {
+    return undefined
   }
-  return anchors
+  const columns = main.map((at, position): FoldColumn => [
+    at,
+    ...sides.flatMap(([side, column]) => (column === position ? [side] : [])),
+  ])
+  const slots = slotsOf(columns)
+  const links = edges.map((edge) => linkOf(edge, slots, columns))
+  const placed = links.filter((link) => link !== undefined)
+  if (placed.length !== links.length) {
+    return undefined
+  }
+  const stacked = (at: number): boolean => (slots.get(at)?.depth ?? 0) > 0
+  const meets = range(0, main.length - 1).some((column) => {
+    const crossing = placed.flatMap((link) =>
+      link.kind === "forward" && link.column === column ? [link.edge] : [],
+    )
+    return crossing.some((edge) => stacked(edge.to)) && crossing.some((edge) => stacked(edge.from))
+  })
+  return meets ? undefined : { columns, links: placed }
+}
+
+/**
+ * 主経路に無いノードを積む列。前向きに入るなら入る元の最も右の段の次、入らず出るなら出る先の最も左の段の前、
+ * 戻り道だけなら最初に書いたエッジの相手の段。主経路に無いノードとつながるか、どこにもつながらなければ `undefined`。
+ */
+function sideColumnOf(
+  at: number,
+  edges: readonly GraphSourceEdge[],
+  positionOf: ReadonlyMap<number, number>,
+): number | undefined {
+  const touching = edges.filter((edge) => edge.from === at || edge.to === at)
+  const partners = touching.map((edge) => positionOf.get(edge.from === at ? edge.to : edge.from))
+  const [first] = partners
+  if (first === undefined || partners.some((partner) => partner === undefined)) {
+    return undefined
+  }
+  const into = touching.flatMap((edge) =>
+    !edge.returns && edge.to === at ? [positionOf.get(edge.from) ?? 0] : [],
+  )
+  const outOf = touching.flatMap((edge) =>
+    !edge.returns && edge.from === at ? [positionOf.get(edge.to) ?? 0] : [],
+  )
+  if (into.length > 0) {
+    return Math.max(...into) + 1
+  }
+  return outOf.length > 0 ? Math.min(...outOf) - 1 : first
+}
+
+function linkOf(
+  edge: GraphSourceEdge,
+  slots: ReadonlyMap<number, FoldSlot>,
+  columns: readonly FoldColumn[],
+): FoldLink | undefined {
+  const from = slots.get(edge.from)
+  const to = slots.get(edge.to)
+  if (from === undefined || to === undefined || edge.from === edge.to) {
+    return undefined
+  }
+  if (!edge.returns) {
+    return to.column === from.column + 1
+      ? { kind: "forward", edge, column: from.column }
+      : undefined
+  }
+  if (from.column === to.column) {
+    return Math.abs(from.depth - to.depth) === 1 ? { kind: "stacked-return", edge } : undefined
+  }
+  return to.depth === (columns[to.column]?.length ?? 0) - 1 ? { kind: "return", edge } : undefined
+}
+
+/**
+ * 主経路を、同じ群（または群なし）の続きの区間に分け、区間ごとに段の上限で均等に帯へ割る（前の帯ほど1段多い）。
+ * 群の無い区間は、帯が `BAND_MIN_STEPS` を割らないよう本数を抑える。
+ */
+function bandSpansOf(
+  { groups }: GraphSourceReading,
+  main: readonly number[],
+  capacity: number,
+): readonly FoldBandSpan[] {
+  const groupAt = main.map((at) => groups.findIndex((group) => group.nodes.includes(at)))
+  const runs: { start: number; end: number; group: number }[] = []
+  for (const [position, group] of groupAt.entries()) {
+    const last = runs.at(-1)
+    if (last !== undefined && last.group === group) {
+      last.end = position + 1
+    } else {
+      runs.push({ start: position, end: position + 1, group })
+    }
+  }
+  return runs.flatMap(({ start, end, group }) => {
+    const length = end - start
+    const wanted = Math.ceil(length / capacity)
+    const count =
+      group < 0 ? Math.min(wanted, Math.max(1, Math.floor(length / BAND_MIN_STEPS))) : wanted
+    const base = Math.floor(length / count)
+    const extra = length % count
+    return range(0, count).map((index): FoldBandSpan => {
+      const from = start + index * base + Math.min(index, extra)
+      const to = from + base + (index < extra ? 1 : 0)
+      return group < 0 ? { start: from, end: to } : { start: from, end: to, group }
+    })
+  })
+}
+
+/**
+ * 帯の切り方ごとに置けるか。切れ目を渡るエッジのラベルが2種類以上・切れ目が文字の数を超える・
+ * 2つ以上の帯をまたぐか前の帯から後の帯へ向かう戻り道・出口が積んだ箱で塞がれた戻り道のある切り方は採らない。
+ */
+function acceptsBands({ columns, links }: FoldPlacement, spans: readonly FoldBandSpan[]): boolean {
+  if (spans.length - 1 > CONNECTOR_LETTERS) {
+    return false
+  }
+  const slots = slotsOf(columns)
+  const cuts = spans.slice(1).map((span) => span.start - 1)
+  const labelsAgree = cuts.every(
+    (cut) =>
+      new Set(
+        links.flatMap((link) =>
+          link.kind === "forward" && link.column === cut ? [link.edge.label] : [],
+        ),
+      ).size <= 1,
+  )
+  return (
+    labelsAgree &&
+    links.every((link) => {
+      if (link.kind !== "return") {
+        return true
+      }
+      const source = slots.get(link.edge.from) ?? { column: 0, depth: 0 }
+      const target = slots.get(link.edge.to) ?? { column: 0, depth: 0 }
+      const climb = bandIndexOf(spans, source.column) - bandIndexOf(spans, target.column)
+      const bottom = (columns[source.column]?.length ?? 0) - 1
+      return (climb === 0 && source.depth === bottom) || (climb === 1 && source.depth === 0)
+    })
+  )
 }
 
 function metricsOf(
-  { nodes, edges }: GraphSourceReading,
-  main: readonly number[],
+  { nodes }: GraphSourceReading,
+  placement: FoldPlacement,
+  spans: readonly FoldBandSpan[],
   textLimit: number,
+  labelRows: number,
 ): FoldMetrics {
   const widest = Math.max(
     ...nodes.map((node) =>
@@ -170,26 +316,50 @@ function metricsOf(
   const notes = nodes.map((node) =>
     node.note === "" ? [] : wrapped(node.note, NOTE_FONT_SIZE, textMax),
   )
-  const boxHeight = Math.max(
-    ...nodes.map(
-      (_, at) =>
-        BOX_PADDING_Y * 2 +
-        (lines[at]?.length ?? 1) * LABEL_LINE_HEIGHT +
-        (notes[at]?.length ?? 0) * NOTE_LINE_HEIGHT,
-    ),
+  const heights = nodes.map(
+    (_, at) =>
+      BOX_PADDING_Y * 2 +
+      (lines[at]?.length ?? 1) * LABEL_LINE_HEIGHT +
+      (notes[at]?.length ?? 0) * NOTE_LINE_HEIGHT,
   )
-  // 列のあいだに入るのは主経路の隣どうしのエッジのラベルだけ。収まらなければ2行に折る。
+  // 列のあいだに入るのは帯の中の前向きのエッジのラベル。切れ目のエッジのラベルは結合子の下に置く。
+  const cuts = new Set(spans.slice(1).map((span) => span.start - 1))
+  const onMain = new Set(placement.columns.map(([head]) => head))
   const labelWidest = Math.max(
     0,
-    ...edges
-      .filter((edge) => main.indexOf(edge.to) - main.indexOf(edge.from) === 1 && !edge.returns)
-      .map((edge) => textWidth(edge.label, EDGE_FONT_SIZE)),
+    ...placement.links.flatMap((link) =>
+      link.kind === "forward" && !cuts.has(link.column)
+        ? [
+            widthInRows(link.edge.label, labelRows) +
+              (onMain.has(link.edge.from) && onMain.has(link.edge.to) ? 0 : BEND),
+          ]
+        : [],
+    ),
   )
   return {
     boxWidth: Math.max(BOX_MIN_WIDTH, Math.ceil(textMax) + BOX_PADDING_X * 2),
-    boxHeight,
-    gap: Math.min(COLUMN_GAP_MAX, Math.max(COLUMN_GAP_MIN, Math.ceil(labelWidest) + 16)),
+    gap: Math.min(
+      COLUMN_GAP_MAX,
+      Math.max(COLUMN_GAP_MIN, Math.ceil(labelWidest) + GAP_LABEL_INSET * 2),
+    ),
     lines,
     notes,
+    heights,
   }
+}
+
+/** ラベルを `rows` 行以内に折れる最も狭い幅。 */
+function widthInRows(label: string, rows: number): number {
+  const whole = Math.ceil(textWidth(label, EDGE_FONT_SIZE))
+  const narrowest =
+    range(Math.ceil(whole / rows), whole).find(
+      (width) => wrapped(label, EDGE_FONT_SIZE, width).length <= rows,
+    ) ?? whole
+  // 行頭に来させない字は前の行に残るので、折った行は試した幅を越えることがある。
+  return Math.ceil(
+    Math.max(
+      0,
+      ...wrapped(label, EDGE_FONT_SIZE, narrowest).map((line) => textWidth(line, EDGE_FONT_SIZE)),
+    ),
+  )
 }

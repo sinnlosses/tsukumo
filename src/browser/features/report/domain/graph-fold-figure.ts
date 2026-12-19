@@ -1,10 +1,12 @@
-// 折り返し配置の図の形（箱・線・囲み）と、配置と描画が共有する字の寸法。
+// 帯の配置の図の形（帯・結合子・箱・線）と、配置と描画が共有する字の寸法。
 
 import type {
   GraphChange,
   GraphNodeShape,
   GraphTone,
 } from "../../../../shared/report/graph-source.ts"
+
+export type MarkedTone = Exclude<GraphTone, "none">
 
 export type FoldBox = {
   readonly node: number
@@ -32,40 +34,50 @@ export type FoldPath = {
   readonly change: GraphChange
 }
 
-/** 群の囲み。群が行をまたぐと行ごとに分かれ、題は最初の囲みにだけ付く。 */
-export type FoldFrame = {
+/** 帯の面の色。群の無い帯は `plain`、色の目印の無い群は地の色の番号（1〜3）、目印のある群はその色。 */
+export type FoldBandLook =
+  | { readonly kind: "plain" }
+  | { readonly kind: "ground"; readonly ground: number }
+  | { readonly kind: "tone"; readonly tone: MarkedTone }
+
+export type FoldBand = {
   readonly x: number
   readonly y: number
   readonly width: number
   readonly height: number
-  readonly title: string
-  readonly tone: GraphTone
-  /** 色の目印の無い群に順に当てる地の色の番号（1〜3）。目印があれば 0。 */
-  readonly ground: number
+  /** 主経路の行の中央の高さ。番号と名前をこの高さにそろえる。 */
+  readonly rowY: number
+  /** 1 から。 */
+  readonly number: number
+  /** 群の名前を帯の左端の幅で折った行。群の無い帯は空。 */
+  readonly nameLines: readonly string[]
+  readonly look: FoldBandLook
+}
+
+/** 帯の切れ目の両端に置く丸の中の文字。`x`・`y` は丸の中心。 */
+export type FoldConnector = {
+  readonly letter: string
+  readonly x: number
+  readonly y: number
+  readonly end: "send" | "receive"
 }
 
 export type GraphFoldFigure = {
   readonly width: number
   readonly height: number
+  readonly bands: readonly FoldBand[]
+  readonly connectors: readonly FoldConnector[]
   readonly boxes: readonly FoldBox[]
   readonly paths: readonly FoldPath[]
-  readonly frames: readonly FoldFrame[]
 }
 
-/** ノードごとの折った字と、どのノードにも揃える箱の寸法・列のあいだ。 */
+/** ノードごとの折った字と箱の高さ、どのノードにも揃える箱の幅・列のあいだ。 */
 export type FoldMetrics = {
   readonly boxWidth: number
-  readonly boxHeight: number
   readonly gap: number
   readonly lines: readonly (readonly string[])[]
   readonly notes: readonly (readonly string[])[]
-}
-
-/** ノードの位置。`side` は主経路のノードの上の段。 */
-export type FoldSlot = {
-  readonly row: number
-  readonly column: number
-  readonly side: boolean
+  readonly heights: readonly number[]
 }
 
 export const LABEL_FONT_SIZE = 14
@@ -74,9 +86,11 @@ export const EDGE_FONT_SIZE = 12
 export const LABEL_LINE_HEIGHT = 18
 export const NOTE_LINE_HEIGHT = 16
 export const EDGE_LINE_HEIGHT = 15
-/** 群の題を置く高さ。 */
-export const FRAME_TITLE = 18
-export const FRAME_PAD = 8
+export const CONNECTOR_RADIUS = 10
+/** 帯の左端から番号と名前の字まで。 */
+export const BAND_TEXT_INSET = 6
+/** 帯の番号と名前の行の間隔。12px の字の矩形の高さ（15px）と同じだと、隣の行と接して重なりに数えられる。 */
+export const BAND_LINE_HEIGHT = 16
 
 export const emptyBox: FoldBox = {
   node: -1,
