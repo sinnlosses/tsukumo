@@ -31,9 +31,7 @@ function foldIntendedDifferences(html: string): string {
   for (const element of root.querySelectorAll(".astryx-badge")) {
     element.replaceChildren(...(element.firstElementChild?.childNodes ?? []))
   }
-  for (const element of root.querySelectorAll(
-    ".report-change-to, .report-table-status-legend .astryx-badge",
-  )) {
+  for (const element of root.querySelectorAll(".report-change-to")) {
     element.replaceWith(...element.childNodes)
   }
   for (const element of root.querySelectorAll(".report-table-status-legend-swatch")) {
@@ -46,16 +44,11 @@ function foldIntendedDifferences(html: string): string {
     element.removeAttribute("aria-hidden")
   }
   for (const element of root.querySelectorAll(".astryx-badge")) {
-    const isCellBadge = [...element.classList].some((name) => name.includes("table-cell-badge"))
     element.classList.remove(
       ...[...element.classList].filter(
-        (name) =>
-          name === "astryx-badge" || /^x[0-9a-z]+$/.test(name) || name.includes("table-cell-badge"),
+        (name) => name === "astryx-badge" || /^x[0-9a-z]+$/.test(name),
       ),
     )
-    if (isCellBadge) {
-      element.classList.add("report-cell-status")
-    }
     element.removeAttribute("data-tone")
     element.removeAttribute("data-variant")
   }

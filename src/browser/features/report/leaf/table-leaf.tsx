@@ -15,8 +15,8 @@ import {
 } from "../../../../shared/report/report-block-comparison.ts"
 import { flatInline } from "../../../../shared/report/report-inline-markdown.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
-import { Badge } from "../../../components/ui/badge/badge.tsx"
 import { Button } from "../../../components/ui/button/button.tsx"
+import { StatusIcon } from "../../../components/ui/status-icon/status-icon.tsx"
 import { type TableSort, visibleTableTotals } from "../domain/a2ui-table-view.ts"
 import {
   CELL_STATUS_MARKS,
@@ -89,17 +89,15 @@ export function TableFigure(props: {
       {layout.legendStatuses.length > 0 && (
         <div className={tableLeafClassNames.tableStatusLegend}>
           {layout.legendStatuses.map((status) => {
-            const { symbol, label } = CELL_STATUS_MARKS[status]
+            const { label } = CELL_STATUS_MARKS[status]
             return (
               <span
                 key={status}
                 className={tableLeafClassNames.tableStatusLegendItem}
                 aria-hidden="true"
               >
-                <Badge tone={status} className={styles["table-cell-badge"]}>
-                  <span className={tableLeafClassNames.cellStatusMark}>{symbol}</span>
-                  {` ${label}`}
-                </Badge>
+                <StatusIcon status={status} label={label} />
+                <span>{label}</span>
               </span>
             )
           })}
@@ -387,14 +385,14 @@ function CellContent(props: {
   const mark = CELL_STATUS_MARKS[cell.status]
   const text = cell.text.trim()
   return (
-    <Badge tone={cell.status} className={styles["table-cell-badge"]}>
-      <span className={tableLeafClassNames.cellStatusMark} role="img" aria-label={mark.label}>
-        {mark.symbol}
+    <span className={tableLeafClassNames.cellGlyph}>
+      <span className={tableLeafClassNames.cellGlyphIcon}>
+        <StatusIcon status={cell.status} label={mark.label} />
       </span>
       <span className={tableLeafClassNames.cellStatusText}>
         <InlineMarkdown text={text === "" ? mark.label : text} />
       </span>
-    </Badge>
+    </span>
   )
 }
 

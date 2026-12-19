@@ -2,7 +2,7 @@
 
 ステータス: **正典**。入口は `docs/architecture/screen-design.md`（画面のデザインの全体）。
 
-責務: 余白・角丸・影・動きのデザイントークンの段と値、使い分け、直書きの許す範囲、`ui/` の箱の部品（`Surface`・`Badge`・`Divider`）、見本帳（`#design`）の配置先、開閉の印を持つ。
+責務: 余白・角丸・影・動きのデザイントークンの段と値、使い分け、直書きの許す範囲、`ui/` の箱の部品（`Surface`・`Badge`・`StatusIcon`・`Divider`）、見本帳（`#design`）の配置先、開閉の印を持つ。
 読む時: 余白・角丸・影・動きの値を CSS に書くとき、`ui/` の部品を足すとき、見本帳に触るとき、開いて閉じる口を足すとき。
 直す時: トークンの段や値を変えたとき、直書きを許す範囲を変えたとき、`ui/` の箱の部品を足したとき、開閉の印や押せる範囲の決まりを変えたとき。
 
@@ -96,17 +96,18 @@ Astryx のトークンは `<html>` に置かれる（`Theme` が `data-astryx-th
 
 CSS の層の順は、`styles/layer-order.css` が `@layer reset, tsukumo-base, astryx-base, astryx-theme;` と宣言し、`main.tsx` が `./app.tsx` より前に読む。`theme.css` の要素への規則（フォーム部品の継承・フォーカスの輪・リンク）は `tsukumo-base` の層に置き、CSS Modules は層に入れない。テーマが見出しと段落に当てる既定は打ち消さず、素の見出しと段落も Astryx の段になる。層に入っていない `ui/` の部品の CSS は、Astryx のどの層にも勝つ。`ThemeRoot` が `reset.css` を `reset` の層で読むので、`box-sizing` は `border-box`、見出しと段落の `margin` は `0` になる。
 
-`ui/` の部品は、持つのは顔（地・枠・字の色・振る舞い）で、置き方（margin・flex・align-self）は呼び出し側が `className` で渡す。箱の語彙を持つ 3 つを足す。props は全部必須で、型で縛る（`ui/stack` と同じ）。
+`ui/` の部品は、持つのは顔（地・枠・字の色・振る舞い）で、置き方（margin・flex・align-self）は呼び出し側が `className` で渡す。箱の語彙を持つ `Surface`・`Badge`・`Divider` と、状態の図柄の `StatusIcon` の 4 つを足す。props は全部必須で、型で縛る（`ui/stack` と同じ）。
 
-| 部品      | 持つもの                                                                                                                                                                                                              |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Surface` | 地（`tone`: `--surface`・`--surface-raised`・`--surface-accent`）・枠（`--rule-soft` の 1px で固定）・角丸（`radius`: `--radius-*`）・内側の余白（`space`: `--space-*`）・影（`shadow`: `none`・`raised`・`overlay`） |
-| `Badge`   | 小さな印。`tone`（`neutral`・`ok`・`warn`・`ng`・`accent`）・字は `--font-label`。`data-tone` を出す                                                                                                                  |
-| `Divider` | 罫。Astryx の `Divider`（`role="separator"` の `div`）で描く。`tone` は `strong`→`strong`、`soft`→`subtle` に写し、`orientation`（`horizontal`・`vertical`）は `aria-orientation` に出る                              |
+| 部品         | 持つもの                                                                                                                                                                                                              |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Surface`    | 地（`tone`: `--surface`・`--surface-raised`・`--surface-accent`）・枠（`--rule-soft` の 1px で固定）・角丸（`radius`: `--radius-*`）・内側の余白（`space`: `--space-*`）・影（`shadow`: `none`・`raised`・`overlay`） |
+| `Badge`      | 小さな印。`tone`（`neutral`・`ok`・`warn`・`ng`・`accent`）・字は `--font-label`。`data-tone` を出す                                                                                                                  |
+| `StatusIcon` | 状態を文や語に添える図柄。`status`（`ok`・`warn`・`ng`）を丸の ✓・三角の ！・丸の ✕ に写し、色は `--state-*`、大きさは `sm`。`role="img"` と状態の語の読み上げを持つ                                                  |
+| `Divider`    | 罫。Astryx の `Divider`（`role="separator"` の `div`）で描く。`tone` は `strong`→`strong`、`soft`→`subtle` に写し、`orientation`（`horizontal`・`vertical`）は `aria-orientation` に出る                              |
 
 カタログの部品（`report` の a2ui の面）は、枠を `Surface`・見出しを `Heading`・並べる入れ物を `Stack` 系・印を `Badge` で組む。
 
-**状態のバッジは全部品で `Badge`（記号＋語）に揃える。** 地は状態の色を 13% 重ねた割合（`color-mix(in srgb, var(--surface), var(--state-*) 13%)`）で、`neutral` は `surface-raised`。種類は今の 5 つ（`neutral`・`ok`・`warn`・`ng`・`accent`）で足りるので足さない。`Note` のラベル（ⓘ・⚠・✕・?）は `Note` が持ち、`Badge` にしない。`flow-detailed` の分岐は Markdown の中なので `Badge` を置けず、CSS のバッジで代え、`Badge` と同じ地（状態の色の 13%、色の無い分岐は `surface-raised`）と角を使う。
+**状態を文や語に添える印は全部品で `StatusIcon`（状態の色の図柄）に揃え、文と語は地の字で添える（ADR 0150）。`Badge` は1〜2語の短い札（件数・重さ・扱いの語）に限る。** `Badge` の地は状態の色を 13% 重ねた割合（`color-mix(in srgb, var(--surface), var(--state-*) 13%)`）で、`neutral` は `surface-raised`。種類は今の 5 つ（`neutral`・`ok`・`warn`・`ng`・`accent`）で足りるので足さない。`Note` のラベル（ⓘ・⚠・✕・?）は `Note` が持ち、`Badge` にしない。`flow-detailed` の分岐は Markdown の中なので `Badge` を置けず、CSS のバッジで代え、`Badge` と同じ地（状態の色の 13%、色の無い分岐は `surface-raised`）と角を使う。
 
 ### 13.17 見本帳
 

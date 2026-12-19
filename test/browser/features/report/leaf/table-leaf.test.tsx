@@ -102,7 +102,7 @@ describe("Table の部品", () => {
     expect(leafHtml(rows)).not.toContain("report-cell-bar")
   })
 
-  it("状態のセルは記号と語を描き、字の無いセルの状態だけを凡例に並べる", () => {
+  it("状態のセルは図柄と文を描き、字の無いセルの状態だけを凡例に並べる", () => {
     const { container } = renderPart(
       pair(
         [
@@ -117,7 +117,7 @@ describe("Table の部品", () => {
 
     expect(
       [...container.querySelectorAll("tbody tr")].map((row) => row.lastElementChild?.textContent),
-    ).toEqual(["✓良好", "！要注意", "状態なし"])
+    ).toEqual(["良好", "要注意", "状態なし"])
     expect([legend.includes("OK"), legend.includes("要注意"), legend.includes("NG")]).toEqual([
       false,
       true,
@@ -136,7 +136,7 @@ describe("Table の部品", () => {
       ).part,
     )
 
-    expect(container.querySelector('[aria-hidden="true"]')).toBeNull()
+    expect(container.textContent).not.toContain("要注意")
   })
 
   it("札は 5 種まで色を分け、6 種目からは色を付けない", () => {
@@ -244,8 +244,8 @@ describe("Table の部品", () => {
     ])
     renderPart(part)
 
-    expect(screen.getByRole("img", { name: "要注意" }).textContent).toBe("！")
-    expect(screen.getByRole("img", { name: "NG" }).textContent).toBe("✕")
+    expect(screen.getByRole("img", { name: "要注意" })).toBeTruthy()
+    expect(screen.getByRole("img", { name: "NG" })).toBeTruthy()
   })
 })
 

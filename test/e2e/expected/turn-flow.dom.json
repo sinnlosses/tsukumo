@@ -1129,23 +1129,18 @@
                                                                         {
                                                                           "tag": "span",
                                                                           "attributes": {
-                                                                            "data-variant": "success",
-                                                                            "data-tone": "ok"
+                                                                            "role": "img",
+                                                                            "aria-label": "OK",
+                                                                            "data-size": "sm",
+                                                                            "data-color": "success"
                                                                           },
                                                                           "children": [
                                                                             {
-                                                                              "tag": "span",
-                                                                              "attributes": {
-                                                                                "role": "img",
-                                                                                "aria-label": "OK"
-                                                                              },
-                                                                              "children": [
-                                                                                "✓"
-                                                                              ]
-                                                                            },
-                                                                            "OK"
+                                                                              "tag": "svg"
+                                                                            }
                                                                           ]
-                                                                        }
+                                                                        },
+                                                                        "OK"
                                                                       ]
                                                                     }
                                                                   ]
@@ -1185,23 +1180,18 @@
                                                                         {
                                                                           "tag": "span",
                                                                           "attributes": {
-                                                                            "data-variant": "warning",
-                                                                            "data-tone": "warn"
+                                                                            "role": "img",
+                                                                            "aria-label": "要注意",
+                                                                            "data-size": "sm",
+                                                                            "data-color": "warning"
                                                                           },
                                                                           "children": [
                                                                             {
-                                                                              "tag": "span",
-                                                                              "attributes": {
-                                                                                "role": "img",
-                                                                                "aria-label": "要注意"
-                                                                              },
-                                                                              "children": [
-                                                                                "！"
-                                                                              ]
-                                                                            },
-                                                                            "キャッシュが古いまま"
+                                                                              "tag": "svg"
+                                                                            }
                                                                           ]
-                                                                        }
+                                                                        },
+                                                                        "キャッシュが古いまま"
                                                                       ]
                                                                     }
                                                                   ]
@@ -1241,23 +1231,18 @@
                                                                         {
                                                                           "tag": "span",
                                                                           "attributes": {
-                                                                            "data-variant": "error",
-                                                                            "data-tone": "ng"
+                                                                            "role": "img",
+                                                                            "aria-label": "NG",
+                                                                            "data-size": "sm",
+                                                                            "data-color": "error"
                                                                           },
                                                                           "children": [
                                                                             {
-                                                                              "tag": "span",
-                                                                              "attributes": {
-                                                                                "role": "img",
-                                                                                "aria-label": "NG"
-                                                                              },
-                                                                              "children": [
-                                                                                "✕"
-                                                                              ]
-                                                                            },
-                                                                            "NG"
+                                                                              "tag": "svg"
+                                                                            }
                                                                           ]
-                                                                        }
+                                                                        },
+                                                                        "NG"
                                                                       ]
                                                                     }
                                                                   ]

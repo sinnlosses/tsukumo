@@ -175,7 +175,22 @@
     display: block;
     color: var(--ink-soft);
   }
-  /* 表の状態のセル。`Badge` の中に記号と文を1行で置く（旧い Markdown の表は地を持たず字の色だけ）。状態語は記号の aria-label が読み上げる。 */
+  /* 内容部品の表の状態のセル。図柄は文の1行目の高さに留まり、文は折り返しても図柄の下へ回り込まない。 */
+  & .report-cell-glyph {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.35em;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  & .report-cell-glyph-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    block-size: 1lh;
+  }
+  /* 旧い Markdown の表の状態のセル。記号と文を1行に並べ、地は持たず字の色だけで状態を示す。状態語は記号の aria-label が読み上げる。 */
   & .report-cell-status {
     display: inline-flex;
     align-items: baseline;

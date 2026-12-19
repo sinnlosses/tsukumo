@@ -84,6 +84,7 @@
     "report-card-chain-labels",
     "report-graph-wide",
     "report-graph-fold",
+    "report-table-status",
     "report-compare-graph",
     "report-graph-scroll",
     "report-graph-nested",

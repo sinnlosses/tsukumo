@@ -23,6 +23,7 @@ import { Quote } from "../../ui/quote/quote.tsx"
 import { ShareBar } from "../../ui/share-bar/share-bar.tsx"
 import { SmallIconButton } from "../../ui/small-icon-button/small-icon-button.tsx"
 import { StatusDot } from "../../ui/status-dot/status-dot.tsx"
+import { StatusIcon } from "../../ui/status-icon/status-icon.tsx"
 import { Step, Stepper } from "../../ui/stepper/stepper.tsx"
 import { Surface } from "../../ui/surface/surface.tsx"
 import {
@@ -45,6 +46,7 @@ import { OverlayGroups } from "./ui-gallery-overlay.tsx"
 const BADGE_TONES = ["neutral", "ok", "warn", "ng", "accent", "outline-accent"] as const
 const CLICKABLE_CARD_TONES = ["plain", "accent", "danger", "dashed"] as const
 const STATUS_DOT_TONES = ["accent", "ok", "ng", "neutral"] as const
+const STATUS_ICON_STATUSES = ["ok", "warn", "ng"] as const
 const DIVIDER_TONES = ["strong", "soft", "ng", "warn"] as const
 const SURFACE_TONES = ["surface", "raised", "accent", "ground"] as const
 const SURFACE_RADII = ["sm", "md", "lg", "xl"] as const
@@ -117,6 +119,16 @@ export function UiGallery(): ReactElement {
             <StatusDot tone={tone} label={tone} />
             <Text element="span" size="secondary" tone="ink-quiet" weight="normal" className="">
               {tone}
+            </Text>
+          </span>
+        ))}
+      </Group>
+      <Group title="StatusIcon（状態の図柄）" parts={["status-icon"]}>
+        {STATUS_ICON_STATUSES.map((status) => (
+          <span key={status} className={styles["design-row"]}>
+            <StatusIcon status={status} label={status} />
+            <Text element="span" size="secondary" tone="ink-quiet" weight="normal" className="">
+              {status}
             </Text>
           </span>
         ))}

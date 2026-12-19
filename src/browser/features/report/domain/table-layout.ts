@@ -32,12 +32,12 @@ type StatusMark = {
   readonly label: string
 }
 
-/** 表のセルの状態 → 記号付きの印の class（記法の `cell-status-*`）・記号・書き手の文字に関わらず付ける語。 */
+/** 表のセルの状態 → 印の class（記法の `cell-status-*`）・書き手の文字に関わらず付ける語。 */
 export const CELL_STATUS_MARKS = {
-  ok: { className: "cell-status-ok", symbol: "✓", label: "OK" },
-  warn: { className: "cell-status-warn", symbol: "！", label: "要注意" },
-  ng: { className: "cell-status-ng", symbol: "✕", label: "NG" },
-} as const satisfies Record<CellStatus, StatusMark>
+  ok: { className: "cell-status-ok", label: "OK" },
+  warn: { className: "cell-status-warn", label: "要注意" },
+  ng: { className: "cell-status-ng", label: "NG" },
+} as const satisfies Record<CellStatus, Omit<StatusMark, "symbol">>
 
 /** 対応表の状態 → 印の class・記号・読み上げと凡例の語。 */
 export const MATRIX_MARKS = {

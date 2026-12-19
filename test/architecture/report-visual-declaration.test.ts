@@ -65,7 +65,6 @@ const VISUAL_DECLARATION_LIMITS: Readonly<Record<string, number>> = {
   "browser/features/report/leaf/pending-part.css": 4,
   "browser/features/report/leaf/proof-band.module.css": 7,
   "browser/features/report/leaf/selection-port.css": 3,
-  "browser/features/report/leaf/table-badge.css": 1,
   "browser/features/report/leaf/table-detail.css": 2,
   "browser/features/report/leaf/work-record-stages.css": 8,
   "browser/features/report/renderer/compare-zoom.module.css": 13,
