@@ -9,7 +9,7 @@ export const GRID_KEY_MESSAGE_KIND = "tsukumo-grid-key"
 
 /**
  * 部屋が読み込みのたびに格子へ送る、キーを渡せることの知らせの `kind`。
- * 中継を持たない古い tsukumo の部屋はこれを送らないので、格子は広げてもフォーカスを部屋へ移さない
+ * 中継を持たない古い tsukumo の部屋はこれを送らないので、格子は開いてもフォーカスを部屋へ移さない
  * （移すと、その先で打った ⌃⌥0 が格子に届かず戻れなくなる）。
  */
 export const GRID_ROOM_READY_MESSAGE_KIND = "tsukumo-grid-room-ready"
@@ -23,7 +23,7 @@ export const GRID_TOGGLE_MESSAGE_KIND = "tsukumo-grid-toggle"
  */
 export const GRID_ROOM_STATUS_MESSAGE_KIND = "tsukumo-grid-room-status"
 
-/** 格子が部屋を広げてフォーカスを移したことを、その部屋へ知らせるメッセージの `kind`。部屋は入力欄へフォーカスを渡す。 */
+/** 格子が部屋を開いてフォーカスを移したことを、その部屋へ知らせるメッセージの `kind`。部屋は入力欄へフォーカスを渡す。 */
 export const GRID_ROOM_EXPANDED_MESSAGE_KIND = "tsukumo-grid-room-expanded"
 
 /** 格子が部屋へ、一覧の行の様子を求める知らせの `kind`。部屋はこの知らせの送り主のオリジンへだけ様子を送る。 */
@@ -74,7 +74,7 @@ export const OPTION_DOUBLE_TAP_MS = 400
 /** 部屋の状態の語。判定は `roomStatusOf` で、`none` は印を出さない。 */
 export type RoomStatus = "awaiting-answer" | "working" | "failed" | "done" | "stopped" | "none"
 
-/** 部屋から格子へ渡すメッセージ。`digit` は 0〜9（0 は格子に戻す、1〜9 はその番号の部屋を広げる）。 */
+/** 部屋から格子へ渡すメッセージ。`digit` は 0〜9（0 は格子に戻す、1〜9 はその番号の部屋を開く）。 */
 export type GridRoomMessage =
   | { readonly kind: typeof GRID_KEY_MESSAGE_KIND; readonly digit: number }
   | { readonly kind: typeof GRID_TOGGLE_MESSAGE_KIND }

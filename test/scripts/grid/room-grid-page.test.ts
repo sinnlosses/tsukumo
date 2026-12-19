@@ -10,6 +10,7 @@ import {
   roomGridLeavePath,
   roomGridPath,
 } from "../../../scripts/grid/room-grid.ts"
+import { roomViewScript } from "../../../scripts/grid/room-view-script.ts"
 import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
@@ -46,7 +47,8 @@ describe("buildRoomGridHtml", () => {
 
   test("見出しは部屋の名前と作業ツリー名で、作業ツリー名と同じブランチとポートは title にだけ載る", () => {
     const html = buildRoomGridHtml([room()], PAGE)
-    const title = /<label class="room-title"[^>]*title="([^"]*)"[^>]*>(.*?)<\/label>/.exec(html)
+    const title =
+      /<button type="button" class="room-title" title="([^"]*)"[^>]*>(.*?)<\/button>/.exec(html)
 
     expect(title?.[1]).toBe("空色の間 ・ tsukumo-6 ・ tsukumo-6 ・ 7327")
     expect(title?.[2]).toBe(
@@ -94,23 +96,52 @@ describe("buildRoomGridHtml", () => {
     expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_EXPANDED_MESSAGE_KIND))
     expect(scripts[0]).toContain(roomDigestScript())
+    expect(scripts[0]).toContain(roomViewScript())
   })
 
-  test("部屋に並びの順の番号を振り、コントローラーに格子と番号の札を並べる", () => {
+  test("部屋に並びの順の番号を振り、コントローラーに格子と一覧の切り替えと番号の札を並べる", () => {
     const html = buildRoomGridHtml(
       [room(), room({ port: 7328, name: "若草の間", url: "http://127.0.0.1:7328/" })],
       PAGE,
     )
-    const pads = [...html.matchAll(/<label class="grid-pad" for="([^"]+)"[^>]*>([^<]+)<\/label>/g)]
+    const pads = [
+      ...html.matchAll(
+        /<button type="button" class="grid-pad" data-port="(\d+)"[^>]*>([^<]+)<\/button>/g,
+      ),
+    ]
+    const switches = [
+      ...html.matchAll(/<button type="button" data-view="(\w+)"[^>]*>([^<]+)<\/button>/g),
+    ]
 
     expect(pads.map((pad) => [pad[1], pad[2]])).toEqual([
-      ["room-focus-none", "格子"],
-      ["room-focus-7327", "1"],
-      ["room-focus-7328", "2"],
+      ["7327", "1"],
+      ["7328", "2"],
+    ])
+    expect(switches.map((entry) => [entry[1], entry[2]])).toEqual([
+      ["grid", "格子"],
+      ["list", "一覧"],
     ])
     expect(html).toContain(
-      `<span class="room-number">2</span><span class="room-status" hidden></span><label class="room-title" for="room-focus-7328" `,
+      `<span class="room-number">2</span><span class="room-status" hidden></span><button type="button" class="room-title" `,
     )
+  })
+
+  test("一覧の行が部屋ごとに port 付きで並び、様子の字は HTML に持たない", () => {
+    const html = buildRoomGridHtml(
+      [room(), room({ port: 7328, name: "若草の間", url: "http://127.0.0.1:7328/" })],
+      PAGE,
+    )
+    const rows = [...html.matchAll(/<button type="button" class="room-row" data-port="(\d+)"/g)]
+    const emptySlots = [
+      `<img class="row-face" alt="" hidden>`,
+      `<span class="row-track"></span>`,
+      `<span class="row-speaker"></span><span class="row-speech-text"></span>`,
+    ]
+
+    expect(rows.map((row) => row[1])).toEqual(["7327", "7328"])
+    emptySlots.forEach((slot) => {
+      expect(html.split(slot)).toHaveLength(3)
+    })
   })
 
   test("部屋から渡る状態の語の受け口と記号と字の表が入り、各マスの頭の番号の後ろに語の置き場（初めは隠す）が入る", () => {
@@ -129,15 +160,15 @@ describe("buildRoomGridHtml", () => {
     ])
   })
 
-  test("部屋から届いた ⌥⌥ は、直前に広げた部屋でなく送り主の部屋と格子を行き来する", () => {
+  test("部屋から届いた ⌥⌥ は、選んでいる部屋でなく送り主の部屋を開く入力にする", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
     const toggleBranch =
       /if \(event\.data\?\.kind === toggleMessageKind\) \{([\s\S]*?)\n {4}\}/.exec(script)?.[1] ??
       ""
 
-    expect(toggleBranch).toContain("showRoom(index + 1)")
-    expect(toggleBranch).not.toContain("toggleGrid()")
+    expect(toggleBranch).toContain(`input("open", ports[index])`)
+    expect(toggleBranch).not.toContain("page-toggle")
   })
 
   test("部屋ごとの状態の語と未読の印を sessionStorage の鍵1つに書き、読み込みのときに読み戻す", () => {
@@ -195,10 +226,16 @@ describe("buildRoomGridHtml", () => {
     expect(script).not.toContain(`method: "POST"`)
   })
 
-  test("拡大の選択は再読み込みのあとに持ち越さない（ブラウザにフォームの状態を戻させない）", () => {
+  test("拡大のラジオを置かない（表示は script が持ち、読み直しは sessionStorage から戻す）", () => {
     const html = buildRoomGridHtml([room()], PAGE)
-    const radios = html.match(/<input [^>]*type="radio"[^>]*>/g) ?? []
-    expect(radios.length).toBe(2)
-    expect(radios.every((radio) => radio.includes(`autocomplete="off"`))).toBe(true)
+    expect(html).not.toContain(`type="radio"`)
+    expect(html).not.toContain("room-focus")
+  })
+
+  test("部屋が0件なら切り替えも札も出さない", () => {
+    const html = buildRoomGridHtml([], PAGE)
+    expect(html).not.toContain(`<span class="grid-switch">`)
+    expect(html).not.toContain(`<button type="button" class="grid-pad"`)
+    expect(html).not.toContain(`<button type="button" class="room-row"`)
   })
 })

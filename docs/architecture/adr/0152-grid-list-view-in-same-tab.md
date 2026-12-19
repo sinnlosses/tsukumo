@@ -172,7 +172,7 @@ export type GridRoomSegment = "done" | "current" | "asking" | "upcoming"
 ## この ADR が改めるもの
 
 - `scripts/grid/room-grid-page.ts` の `buildRoomGridHtml` とその説明: ラジオの `<label>` による拡大、`<script>` の `showGrid`・`showRoom`・`enterRoom`・`toggleGrid`・修飾キーなしの数字の判定・`receiveRoomStatus` の「広げていないあいだ」の判定・`drawRoomStatus` の札の引き方・sessionStorage の鍵、`roomCellHtml` の頭の「拡大」「格子に戻る」（一覧の表示を足す実装で書き換える）
-- `scripts/grid/room-grid-style.ts` の `ROOM_FOCUS_NONE_ID`・`roomFocusId`・`controllerHighlightCss`・`.room:has(> .room-focus:checked)` の規則と、拡大中にほかのマスの iframe を隠す規則（同上）
+- `scripts/grid/room-grid-style.ts` の（消した）`ROOM_FOCUS_NONE_ID`・`roomFocusId`・`controllerHighlightCss`・`.room:has(> .room-focus:checked)` の規則と、拡大中にほかのマスの iframe を隠す規則（同上）
 - `src/browser/lib/grid-key.ts` の頭のコメントと `toGrid` の説明（一覧の行の様子を渡す実装で書き換える）
 - `docs/architecture/conversation-safety.md` の「ブラウザ側のメモリ」の行と、`docs/coding-standards/conversation-content-read-back-and-boundary.md` の「ブラウザ側で会話の状態を持つこと」の段落（同上。経路を作る変更と同じ変更で直す）
 - `docs/architecture/screen-design/notice-and-failure.md` の格子の項の「部屋は状態の語だけを格子へ送り」と「広げていないあいだ」（同上と、一覧の表示を足す実装）

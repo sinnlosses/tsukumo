@@ -34,6 +34,7 @@ type GridPage = {
   readonly stranger: object
   readonly posted: readonly { readonly message: unknown; readonly targetOrigin: string }[]
   readonly receive: (source: object, data: unknown) => void
+  readonly drawn: readonly number[]
   readonly digests: () => ReadonlyMap<number, unknown>
 }
 
@@ -44,11 +45,15 @@ function loadGridPage(): GridPage {
       posted.push({ message, targetOrigin })
     },
   }
+  const drawn: number[] = []
   const listeners: ((event: { readonly source: object; readonly data: unknown }) => void)[] = []
   const context = createContext({
     URL,
     frames: [{ src: `${ROOM_ORIGIN}/?t=fake0000aaaa1111bbbb2222cccc3333`, contentWindow: room }],
     roomReadyMessageKind: GRID_ROOM_READY_MESSAGE_KIND,
+    drawRoomDigest: (index: number) => {
+      drawn.push(index)
+    },
     addEventListener: (type: string, listener: (typeof listeners)[number]) => {
       if (type === "message") {
         listeners.push(listener)
@@ -60,6 +65,7 @@ function loadGridPage(): GridPage {
     room,
     stranger: { postMessage: () => {} },
     posted,
+    drawn,
     receive: (source, data) => {
       listeners.forEach((listener) => {
         listener({ source, data })
@@ -90,6 +96,7 @@ describe("roomDigestScript", () => {
     })
 
     expect(page.digests()).toEqual(new Map([[0, DIGEST]]))
+    expect(page.drawn).toEqual([0])
   })
 
   it("進行の無い様子と、顔とセリフを省いた様子も受ける", () => {
@@ -118,6 +125,7 @@ describe("roomDigestScript", () => {
     page.receive(page.room, { kind: GRID_ROOM_DIGEST_MESSAGE_KIND, digest })
 
     expect(page.digests()).toEqual(new Map())
+    expect(page.drawn).toEqual([])
   })
 
   it("自分の iframe でない送り主の様子は捨てる", () => {
