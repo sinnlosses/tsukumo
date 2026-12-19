@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>格子の畳んだマスを軽い表示にする見本（2026-12-19）</title>
+<!--
+  mock.html?option=card  案A: カードのマス（舞台の小窓＋依頼・進行・最新の結果）
+  mock.html?option=stage 案B: 舞台のマス（背景・立ち絵・セリフ＋進行の帯）
+  mock.html?option=list  案C: 一覧と1部屋（左に部屋の一覧、右に選んだ部屋を1つだけ実物で）
+  窓は利用者の画面と同じ 1680×960。値・依頼・セリフはすべて架空。
+-->
+<link rel="stylesheet" href="mock.css">
+<style>
+  /* 案A: カード */
+  .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .card-body { display: grid; grid-template-columns: 300px 1fr; height: 250px; }
+  .card .stage .portrait { left: 6px; height: 205px; max-width: 200px; }
+  .card .bubble { top: 10px; left: 10px; right: 10px; font-size: 13px; --tail: 70px; }
+  .card .paper { justify-content: flex-start; }
+
+  /* 案B: 舞台 */
+  .stage-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stage-cell .stage { height: 330px; }
+  .stage-cell .stage .portrait { left: 40px; height: 300px; max-width: 320px; }
+  .stage-cell .bubble { top: 28px; left: 300px; max-width: 440px; font-size: 14px; --tail: 22px; }
+  .stage-cell .bubble::after { left: -7px; bottom: auto; top: 22px; rotate: 135deg; }
+  .strip { display: flex; gap: 12px; align-items: center; height: 44px; padding: 0 14px; background: var(--surface); }
+  .strip .progress-track { flex: none; width: 160px; }
+  .strip .progress-line { flex: 1; min-width: 0; }
+  .strip-ask { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .strip-ask b { margin-right: 8px; color: var(--amber); font-weight: normal; font-size: 12px; }
+
+  /* 案C: 一覧と1部屋 */
+  body[data-option="list"] { padding-top: 56px; }
+  .list-layout { display: grid; grid-template-columns: 400px 1fr; gap: 12px; height: 892px; }
+  .room-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .list-row { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid #555; border-radius: 10px; background: var(--surface); }
+  .list-row.selected { border-color: var(--accent); background: color-mix(in srgb, var(--surface), var(--accent) 10%); }
+  .face { flex: none; width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: var(--ground); }
+  .list-main { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+  .list-head { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: bold; white-space: nowrap; }
+  .list-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .list-speech { margin: 0; padding: 6px 10px; border-left: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); color: var(--ink-soft); }
+  .list-pane { overflow: hidden; }
+  .pane-room { display: block; width: 100%; height: 858px; object-fit: cover; object-position: top left; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="mock.js"></script>
+</body>
+</html>

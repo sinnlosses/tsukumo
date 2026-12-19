@@ -1,0 +1,88 @@
+/* 格子の畳んだマスを軽い表示にする見本の共通の見た目。
+   格子の枠（コントローラー・マスの頭・状態の語）は今の tsukumo-grid の格子のページと同じ値、
+   マスの中の色は会話の画面の theme.css の値を写した。 */
+:root {
+  color-scheme: dark;
+  --amber: #e0a63a;
+  --ground: #191720;
+  --surface: #221f2b;
+  --ink: #e8e3ea;
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+  --accent: #f2b0a0;
+  --ok: #5fd38a;
+  --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  width: 1680px; height: 960px; overflow: hidden; padding: 56px 12px 12px;
+  background: #1c1c1c; color: #eee; font: 13px/1.5 -apple-system, "Hiragino Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.num { font-variant-numeric: tabular-nums; }
+
+/* コントローラー（今の格子と同じ） */
+.grid-controller {
+  position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 6px; align-items: center;
+  padding: 4px 6px 4px 8px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 92%);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 45%); font-size: 12px;
+}
+.grid-grip { color: #999; font-size: 14px; }
+.grid-pad { min-width: 24px; padding: 3px 8px; border: 1px solid #666; border-radius: 999px; text-align: center; }
+.grid-pad.on { background: #e8e8e8; border-color: #e8e8e8; color: #1c1c1c; }
+.grid-pad[data-status="awaiting-answer"] { border-color: var(--amber); }
+.grid-pad[data-mark]::after { content: attr(data-mark); margin-left: 4px; }
+.grid-pad[data-status="awaiting-answer"]::after { color: var(--amber); }
+.grid-hint { color: #aaa; white-space: nowrap; }
+.room-grid-reload { padding: 3px 12px; border: 1px solid #777; border-radius: 999px; }
+
+/* マスの頭（今の格子と同じ） */
+.room { display: flex; flex-direction: column; border: 1px solid #555; min-width: 0; background: var(--ground); }
+.room h2 { display: flex; gap: 8px; align-items: center; margin: 0; padding: 6px 8px; font-size: 14px; background: #333; white-space: nowrap; }
+.room-number { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #555; text-align: center; }
+.room-status { flex: none; padding: 0 8px; border: 1px solid #888; border-radius: 999px; font-size: 12px; font-weight: normal; }
+.room-status[data-status="awaiting-answer"] { border-color: var(--amber); background: var(--amber); color: #1c1c1c; font-weight: bold; }
+.room-status[data-status="done"] { border-color: var(--ok); color: var(--ok); }
+.room-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.room-place { margin-left: 10px; color: #aaa; font-weight: normal; }
+.room-action { flex: none; padding: 2px 10px; border: 1px solid #777; border-radius: 999px; font-size: 12px; font-weight: normal; }
+
+/* 舞台（キャラクターとセリフ） */
+.stage { position: relative; overflow: hidden; background: var(--ground) center / cover no-repeat; }
+.stage::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 18 26 / 35%), rgb(20 18 26 / 70%)); }
+.stage .portrait { position: absolute; bottom: 0; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 50%)); }
+.bubble {
+  position: absolute; z-index: 1; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 12px; background: color-mix(in srgb, var(--surface), var(--accent) 12%); color: var(--ink); line-height: 1.55;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+}
+.bubble::after {
+  content: ""; position: absolute; bottom: -7px; left: var(--tail, 28px); width: 12px; height: 12px; rotate: 45deg;
+  border-right: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--surface), var(--accent) 12%);
+}
+.speaker { display: block; color: var(--accent); font-size: 12px; }
+
+/* 紙（依頼・進行・最新の結果） */
+.paper { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 14px; background: var(--surface); }
+.request { display: flex; gap: 8px; color: var(--ink); }
+.request b { flex: none; color: var(--ink-quiet); font-weight: normal; font-size: 12px; padding-top: 1px; }
+.request span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.progress { display: flex; flex-direction: column; gap: 5px; }
+.progress-track { display: flex; gap: 3px; height: 4px; }
+.progress-track i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--surface), var(--ink) 20%); }
+.progress-track i.done { background: var(--accent); }
+.progress-track i.run { background: linear-gradient(90deg, var(--accent) 45%, color-mix(in srgb, var(--surface), var(--ink) 20%) 45%); }
+.progress-track i.ask { background: var(--amber); }
+.progress-line { display: flex; gap: 8px; align-items: baseline; }
+.progress-line .phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.progress-line .time { flex: none; color: var(--ink-quiet); font-size: 12px; }
+.latest { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.latest b { display: block; color: var(--ink-quiet); font-size: 12px; font-weight: normal; }
+.ask-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--amber); border-radius: 8px; background: color-mix(in srgb, var(--surface), var(--amber) 8%); }
+.ask-card b { color: var(--amber); font-size: 12px; font-weight: normal; }
+.ask-row { display: flex; gap: 8px; align-items: center; }
+.ask-row > span:first-child { flex: 1; min-width: 0; }
+.ask-btn { flex: none; padding: 3px 12px; border: 1px solid var(--amber); border-radius: 999px; color: var(--amber); font-size: 12px; }
+.done-mark { color: var(--ok); }

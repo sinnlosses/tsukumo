@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>格子の畳んだマスを軽い表示にする — 3案の見本（2026-12-19）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 14px; max-width: 1780px; }
+  .row.one { grid-template-columns: minmax(560px, 1180px); }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; }
+  code { font-size: 12.5px; }
+  b.rec { color: #f0c58a; font-weight: 600; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1400px; }
+  caption { margin-bottom: 4px; font-size: 12.5px; color: #9a95a0; text-align: left; }
+  th, td { padding: 5px 16px 5px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; color: #ece9ef; }
+</style>
+</head>
+<body>
+<h1>格子の畳んだマスを、部屋の全体でなく軽い表示にする — 3案の見本</h1>
+<p><b class="rec">採否は未決（2026-12-19 の提案）。</b>N なしの <code>tsukumo-grid</code> は、動いている部屋を iframe で 1600×900 に描画し、マスの大きさへ縮小して並べる。部屋は自分のタブでも描画されているので、同じ部屋が2回描画される。実環境の計測（同日）では、3部屋の格子を前面に出すと物理フットプリントが約 700MB 増加した。</p>
+<p>この見本は、畳んだマスから iframe を外し、部屋の要約だけを描画する3案を比較する。「拡大」を押したときだけ、その部屋1つを今と同じ全面の iframe で開く。部屋・依頼・セリフはすべて架空で、背景と立ち絵は同梱のキャラクターパック（白鈴・行灯・くれは・唐傘）。見本は <a href="mock.html?option=card">mock.html?option=card|stage|list</a>（1680×960 で撮影）。</p>
+
+<section><h2>今の格子<small>マスごとに部屋の画面全体を iframe で描画する</small></h2>
+  <div class="row one">
+    <figure><img src="now.jpg" alt="今の格子。4つのマスに、それぞれ部屋の画面全体が縮小して描画されている" /><figcaption>今: 疑似の部屋4つを並べた格子。マスの中は部屋の画面そのもので、文字はマスの大きさへ縮小される</figcaption></figure>
+  </div>
+  <ul>
+    <li>状態の語（作業中・答え待ち・完了）は、iframe の部屋が <code>postMessage</code> で格子へ渡している（<code>scripts/grid/room-grid-page.ts</code>）。iframe を外すと、この経路も別の経路に置き換える必要がある</li>
+    <li>「元のタブへ」は、ホストが cmux か orca のときだけマスの頭に表示され、部屋の実際のタブを前に出す。3案とも、この挙動はそのまま残す</li>
+  </ul></section>
+
+<section><h2>案A　カード<small>左に小さな舞台、右に依頼・進行・最新の結果</small></h2>
+  <div class="row one">
+    <figure><img src="a-card.jpg" alt="案A。マスの左に背景と立ち絵と吹き出し、右に依頼・進行のバー・最新の中間結果か質問" /><figcaption>案A: マスの高さ 250px。答え待ちの部屋は、質問の1行と「拡大して答える」を表示する</figcaption></figure>
+  </div>
+  <ul>
+    <li>舞台（背景・立ち絵・名前・セリフ）と紙（依頼・進行・中間結果）を、今の部屋と同じ責務で分ける。同じ情報は1か所だけに表示する</li>
+    <li>マスが低いので、1画面に6部屋まで並べられる（今の格子は4部屋）</li>
+    <li>最新の中間結果か質問が読めるので、拡大せずに次の判断ができる場面が多い</li>
+    <li>舞台が小さく、立ち絵は上半身の一部しか見えない</li>
+  </ul></section>
+
+<section><h2>案B　舞台<small>背景・立ち絵・吹き出しを大きく、進行は下端の1行</small></h2>
+  <div class="row one">
+    <figure><img src="b-stage.jpg" alt="案B。マスの大半が背景と立ち絵と吹き出しで、下端の1行に進行のバーと今のフェーズ" /><figcaption>案B: 舞台の高さ 330px。下端の1行は進行のバーと今のフェーズ、答え待ちなら質問の1行</figcaption></figure>
+  </div>
+  <ul>
+    <li>キャラクターが最も大きく表示され、部屋に「誰が居て何と言っているか」が一目で分かる</li>
+    <li>依頼の文と中間結果は表示しないので、内容を読むには拡大が必要になる</li>
+    <li>1画面に並ぶのは、今の格子と同じ4部屋</li>
+  </ul></section>
+
+<section><h2>案C　一覧と1部屋<small>左に部屋の一覧、右に選んだ部屋を1つだけ実物で描画</small></h2>
+  <div class="row one">
+    <figure><img src="c-list.jpg" alt="案C。左に4部屋の一覧（顔・名前・進行・セリフ）、右に選んだ部屋の画面" /><figcaption>案C: 一覧の行は顔のアイコン・進行・セリフ。右の部屋は撮影した画（list-room.jpg）で、実装では iframe になる</figcaption></figure>
+  </div>
+  <ul>
+    <li>選んだ部屋はその場で操作できる。拡大しなくても入力欄に書ける</li>
+    <li>選んだ1部屋だけは iframe なので、その部屋の二重描画は残る</li>
+    <li>一覧は縦に積むので、部屋が増えても1画面に収まりやすい</li>
+    <li>格子（同時に見比べる）というより、切り替えの画面に性格が変わる</li>
+  </ul></section>
+
+<section><h2>描画のメモリ<small>Playwright の WebKit で同じ4部屋を表示し、落ち着いたあとの物理フットプリント</small></h2>
+  <table>
+    <caption>疑似の部屋は実物より軽いので、絶対値ではなく案どうしの差で比較する。3回目の計測値（1回目は読み込み直後で 26〜41MB 高い）</caption>
+    <tr><th>表示</th><th>iframe の数</th><th>物理フットプリント</th></tr>
+    <tr><td>今の格子</td><td class="num">4</td><td class="num">495MB</td></tr>
+    <tr><td>案A カード</td><td class="num">0</td><td class="num">55MB</td></tr>
+    <tr><td>案B 舞台</td><td class="num">0</td><td class="num">58MB</td></tr>
+    <tr><td>案C 一覧と1部屋（右を画にした見本）</td><td class="num">0</td><td class="num">39MB</td></tr>
+    <tr><td>案C 一覧と1部屋（右を実物の iframe にした場合）</td><td class="num">1</td><td class="num">167MB</td></tr>
+  </table>
+  <ul>
+    <li>案A・案B で1部屋を拡大した状態は、案C の右を実物にした場合とほぼ同じ構成（要約のマスと iframe 1つ）になる</li>
+    <li>案A と案B の差は 3MB で、どちらも今の格子の 8〜9 分の 1</li>
+  </ul></section>
+
+<section><h2>3案に共通して必要になる実装</h2>
+  <ul>
+    <li><b>部屋の要約を格子へ渡す経路</b>: 部屋のサーバは会話の状態（<code>SessionState</code>）を畳んで保持しているので、要約（キャラクター・最新のセリフ・依頼・進行・質問の有無・最新の中間結果）はそこから導出できる。格子のサーバは全部の部屋の起動トークンをメモリに持つので、格子のサーバが各部屋から要約を取得して格子のページへ送る形が候補。取得の方式（WebSocket の購読かポーリングか）は設計のタスクで決める</li>
+    <li><b>状態の語の経路</b>: 今の <code>postMessage</code> は iframe が前提なので、要約の経路から状態の語と未読の印を導出する</li>
+    <li><b>拡大</b>: 拡大したときだけ iframe を作り、閉じたら外す。キーの中継（⌥ の2度押しなど）は拡大中の iframe から今と同じ経路で届く</li>
+    <li><b>会話の内容</b>: 要約にはセリフと依頼の文が入る。格子のサーバのメモリだけに置き、ディスクやログに書かない（<code>docs/coding-standards/conversation-content.md</code>）</li>
+    <li>既に登録した GH-3330（見えないマスを隠す）・GH-3331／GH-3332（マスの実寸で描画）は iframe のマスが前提。案を採用するなら、この3件は取り下げるか範囲を縮める</li>
+  </ul></section>
+
+<section><h2>推奨<small>案A</small></h2>
+  <ul>
+    <li>格子の目的（複数の部屋を同時に見比べ、手が要る部屋に気付く）に対して、拡大せずに読める情報が最も多い</li>
+    <li>舞台と紙の責務を今の部屋と同じに保ったまま、1画面の部屋の数を 4 から 6 へ増やせる</li>
+    <li>キャラクターを大きく見せたいなら案B、格子より切り替えの画面がよいなら案C</li>
+  </ul></section>
+</body>
+</html>
