@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>レポートの押せるパスのホバー — 見せる情報をそろえる案の見本（2026-12-19）</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+p { margin: 0 0 14px; color: #b9b4bf; max-width: 1100px; }
+section { margin-bottom: 44px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+h3 { font-size: 15px; margin: 18px 0 6px; }
+ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1100px; }
+li b { color: #ece9ef; font-weight: 600; }
+a { color: #b9a6f0; }
+.row { display: grid; grid-template-columns: repeat(2, minmax(0, 550px)); gap: 18px; align-items: start; margin-bottom: 14px; }
+.row.one { grid-template-columns: minmax(0, 1100px); }
+figure { margin: 0; }
+figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+code { font-size: 12.5px; }
+table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+th { color: #ece9ef; font-weight: 600; }
+.rec { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: rgb(240 197 138 / 0.18); color: #f0c58a; font-size: 12.5px; font-weight: 600; line-height: 22px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<h1>レポートの押せるパスのホバー — 見せる情報をそろえる案の見本</h1>
+<p>比べる問い: レポートの本文の inline code のうち、git 管理下のパスは下線つきの「押すとエディタで開く」部品になる（<code>repository-link.tsx</code> の <code>RepositoryFileLinkTarget</code>）。そのうち <code>path:line</code> の形のものだけ、重ねて 500ms 待つと行の前後のコード片が浮く（<code>FileExcerptPeek</code>）。行番号の無いパスは同じ下線なのに、重ねても何も出ない。ホバーで利用者に見せる情報はコード片か、ファイル全体か、その両方か。両方を見せて統一するか、コード片だけにして見分けが付く形に区分けするか。</p>
+<p>前提: 題材は架空の段落で、行番号の無いパス3つ（<code>bin/tsukumo</code>・<code>bin/select-node.sh</code>・<code>src/cli.ts</code>）と行番号つきのパス1つを並べた（場面の定義は <code>scene-path-peek.json</code>）。各案は描画とサーバの部品を一時的に差し替え、疑似セッションの同じ場面を <code>capture-view</code> で 1400 幅で撮り、レポートの列のまわりを切り出した実物の描画。中身は作業ツリーの実ファイルを読んでいる。</p>
+<p>経緯: 最初は案B（行番号が無ければ先頭 14 行）・案C（行数と動作だけの札）・案D（浮きのあるパスに末尾の印）の3案で尋ねた。利用者は「見せる情報の話で、統一するならコード片とファイル全体の両方を支え、区分けするなら見分けが付く方法になる」と問いを組み直した。案B の先頭 14 行はコード片でもファイル全体でもない中間なので、統一の案E（全文の浮き）と区分けの案F（行番号の札）を撮り足した。</p>
+
+<section><h2>決定（2026-12-19）</h2>
+  <p>利用者は統一の案E を選び、1,000 行のような大きいファイルは全文を浮きに載せずエディタへ飛ばす形でよいとした。上限は 500 行にした（作業ツリーの <code>src</code> の <code>.ts</code> は 1,244 件中 1,234 件、<code>.tsx</code> は 427 件中 424 件、<code>docs</code> の <code>.md</code> は 438 件中 433 件が収まる）。500 行を超えるファイルは、行番号つきなら今のコード片、行番号が無ければ行数と「押すとエディタで開く」の案内だけを出す。正典は ADR 0151（<code>docs/architecture/adr/0151-path-peek-shows-whole-file.md</code>）。</p>
+</section>
+
+<section><h2>ガイドラインと製品の作法</h2>
+  <ul>
+    <li><b>規格の違反ではない。</b>WCAG 2.2 の 3.2.4 は機能の違う部品を一貫性の対象から外し、1.4.13 は浮きが出たあとの振る舞い（消せる・上に乗れる・出続ける）だけを定める</li>
+    <li><b>出たり出なかったりするホバーは気づかれない。</b>NN/g は、ツールチップは手がかりが無いと見つけにくく、出方がまちまちだと利用者はそもそも発見しないとして、一貫して当てるよう勧める</li>
+    <li><b>重ねてすぐの反応は「待てば何か出る」の予告。</b>NN/g は 0.3〜0.5 秒待って出し、その前に 0.1 秒以内の反応で続きがあることを伝えるとする。今の tsukumo は4つのパスすべてで重ねた瞬間に下線が accent の色に変わるので、予告だけして行番号の無いパスでは何も出さない</li>
+    <li><b>浮きは補足に限る。</b>Chrome の hovercard の指針は補足の情報だけを載せるとし、既定の遅延は 0.5 秒</li>
+    <li><b>製品は対象を種類で区切り、種類は見た目と重なる。</b>Wikipedia は記事リンクと脚注記号、GitHub は Issue・PR・ユーザー、VS Code は画像・動画のパスにホバーのプレビューを出す。外部アイコン・脚注記号・確度の低いリンクに下線を出さないなど、区切りは見た目の違いと一緒に来る。プレビューの有無そのものに専用の印を付ける例は見つからなかった</li>
+    <li><b>コード片の扱いには行の指定が付く。</b>GitHub は行を選んだパーマリンクだけを本文にコード片として埋め込む。VS Code のエディタは修飾キーを押して重ねたときに宣言のコード片を出す</li>
+    <li><b>リンクのアイコンは「別の場所で開く」の予告。</b>Primer・Atlassian は付け、Carbon は文中のリンクには付けず、GOV.UK は禁止して文言で伝える。プレビューの有無を示すアイコンの作法は無い</li>
+  </ul>
+  <p>読んだもの: <a href="https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html">WCAG 2.2 Understanding 3.2.4</a>・<a href="https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html">WCAG 2.2 Understanding 1.4.13</a>・<a href="https://www.nngroup.com/articles/tooltip-guidelines/">NN/g Tooltip Guidelines</a>・<a href="https://www.nngroup.com/articles/timing-exposing-content/">NN/g Timing Guidelines for Exposing Hidden Content</a>・<a href="https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/hovercard">Chrome Build an interactive hovercard</a>・<a href="https://www.mediawiki.org/wiki/Extension:Popups">MediaWiki Extension:Popups</a>・<a href="https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-a-permanent-link-to-a-code-snippet">GitHub Creating a permanent link to a code snippet</a>・<a href="https://code.visualstudio.com/docs/editing/editingevolved">VS Code Code Navigation</a>・<a href="https://code.visualstudio.com/docs/terminal/basics">VS Code Terminal basics</a>・<a href="https://primer.style/product/components/link/accessibility">Primer Link accessibility</a>・<a href="https://carbondesignsystem.com/components/link/usage/">Carbon Link</a>・<a href="https://design-system.service.gov.uk/styles/links/">GOV.UK Links</a>。</p>
+</section>
+
+<section><h2>今の形<small>下線は全部同じで、浮きはコード片だけ・行番号つきだけ</small></h2>
+  <div class="row">
+    <figure><img src="now-line.png" alt="行番号つきのパスに重ねた画。パスの下に repository-link.tsx の 55〜61 行の抜き書きが浮き、58 行だけ地が濃い" /><figcaption>行番号つきのパスに重ねた（55〜61 行のコード片）</figcaption></figure>
+    <figure><img src="now-bare.png" alt="行番号の無い bin/tsukumo に重ねた画。何も浮かない" /><figcaption>行番号の無いパスに重ねた（何も出ない）</figcaption></figure>
+  </div>
+  <ul>
+    <li>4つのパスは同じ実線の下線で、重ねる前に違いは見えない</li>
+    <li>ファイル全体は、押して Orca のエディタで開いたときだけ読める</li>
+  </ul>
+</section>
+
+<section><h2>統一 — 案E 全文の浮き、行番号つきは指した行へ送る<span class="rec">推奨</span></h2>
+  <div class="row">
+    <figure><img src="e-line.png" alt="案E で行番号つきのパスに重ねた画。頭の帯に「58 行（全 227 行）」、左に行番号の列、58 行が地の濃い行として浮きの上から3分の1の位置に来ている" /><figcaption>行番号つきのパスに重ねた（全文を 58 行へ送った位置で開く）</figcaption></figure>
+    <figure><img src="e-bare.png" alt="案E で行番号の無い src/cli.ts に重ねた画。頭の帯に「全 139 行」、1 行目から行番号つきで並ぶ" /><figcaption>行番号の無いパスに重ねた（全文を先頭から開く）</figcaption></figure>
+  </div>
+  <ul>
+    <li>浮きの中身はどのパスでもファイル全体で、行番号つきなら指した行を地の濃い行にして浮きの上から3分の1へ送る。開いた直後に見える範囲は今のコード片と同じ役を果たし、浮きの中をスクロールすれば全体を読める。1つの形でコード片とファイル全体の両方を支える</li>
+    <li>見た目の印は増えず、下線の意味は「重ねると中身・押すとエディタ」の1通りになる</li>
+    <li>行番号の列を足した。全文を送るので、今の「← 58 行」だけでは今どこを読んでいるかが分からなくなる</li>
+    <li>実装で要ること: 浮きに乗ってスクロールできるようにする（今は <code>pointer-events: none</code> で、パスから外れると閉じる。WCAG 1.4.13 の「上に乗れる」も満たす）。浮きの中のスクロールでは閉じない。抜き書きの手続き（<code>repositoryContract.fileExcerpt</code>）を、15 行の上限から全文（1 MiB までの今の門番の範囲）へ広げる</li>
+    <li>弱み: 大きいファイルでは重ねるたびに数千行を運ぶ。浮きの高さは 18 行ほどに抑え、それ以上は中でスクロールさせる</li>
+  </ul>
+</section>
+
+<section><h2>区分け — 案F 行番号を札にして、浮きのあるパスを見分ける</h2>
+  <div class="row">
+    <figure><img src="f-rest.png" alt="案F の重ねる前の画。行番号つきのパスだけ、末尾の :58 が「58 行」の小さな札になり、ほかの3つは今と同じ" /><figcaption>重ねる前（行番号の部分が「58 行」の札）</figcaption></figure>
+    <figure><img src="f-line.png" alt="案F で行番号つきのパスに重ねた画。今と同じ 55〜61 行のコード片が浮く" /><figcaption>行番号つきのパスに重ねた（今と同じコード片）</figcaption></figure>
+  </div>
+  <ul>
+    <li>見せる情報はコード片だけで、行を指したパスに限る。札が「この行を指している＝その行が見える」の手がかりになる</li>
+    <li>行番号の無いパスは今と同じで、重ねても何も出ず、押せばエディタで開く</li>
+    <li>弱み: 札は表示の字（<code>:58</code>）を変える。重ねた瞬間の下線の色の変化は、行番号の無いパスでも予告だけする今の形のまま（区分けを通すなら、行番号の無いパスの重ねたときの反応も外す）</li>
+  </ul>
+  <h3>区分けの別の形 — 案D 末尾の印</h3>
+  <div class="row one">
+    <figure><img src="d-rest.png" alt="案D の重ねる前の画。行番号つきのパスの末尾にだけ小さな ≡ の印が付き、ほかの3つは今と同じ" /><figcaption>重ねる前（行番号つきのパスの末尾に <code>≡</code>）</figcaption></figure>
+  </div>
+  <ul>
+    <li>表示の字は変えないが、印は小さく、プレビューの有無を印で示す前例も見つからなかった</li>
+  </ul>
+</section>
+
+<section><h2>比べた観点</h2>
+  <table>
+    <tr><th>観点</th><th>今</th><th>案E 統一</th><th>案F 区分け</th><th>案D 区分け</th></tr>
+    <tr><td>行番号つきのパスで見せる情報</td><td>コード片</td><td>全文（指した行へ送る）</td><td>コード片</td><td>コード片</td></tr>
+    <tr><td>行番号の無いパスで見せる情報</td><td>なし</td><td>全文（先頭から）</td><td>なし</td><td>なし</td></tr>
+    <tr><td>重ねる前に結果を予想できる</td><td>できない</td><td>できる（全部同じ）</td><td>できる（札の有無）</td><td>できる（印の有無）</td></tr>
+    <tr><td>段落の見た目の変化</td><td>—</td><td>なし</td><td>行番号が札になる</td><td>印が増える</td></tr>
+    <tr><td>変える所</td><td>—</td><td>判定・浮きの操作・手続き・正典</td><td>inline code の描画・正典</td><td>CSS・正典</td></tr>
+  </table>
+</section>
+
+<section><h2>最初に出した案</h2>
+  <div class="row">
+    <figure><img src="b-bare-ts.png" alt="案B で src/cli.ts に重ねた画。頭の帯に「先頭 1〜14 行」" /><figcaption>案B 行番号が無ければ先頭 14 行</figcaption></figure>
+    <figure><img src="c-bare.png" alt="案C で bin/tsukumo に重ねた画。「全 24 行・押すとエディタで開く」の1行" /><figcaption>案C 行数と動作だけの札</figcaption></figure>
+  </div>
+  <ul>
+    <li>案B は先頭 14 行で切るので、コード片（指した行）でもファイル全体でもない。案E がこれを全文へ広げた形</li>
+    <li>案C は浮きの中身がほぼ下線の言い直しで、見せる情報が無い</li>
+  </ul>
+</section>
+
+<section><h2>ついでに見つけたこと</h2>
+  <ul>
+    <li>抜き書きの空行が高さ0に潰れる。<code>src/cli.ts</code> の3行目・5行目の空行が、案B の画では消えて import が詰まって見える（案E の画は見本で直してある）。<code>.peek-line</code> が <code>display: flex</code> で、空の <code>.peek-text</code> が行の高さを持たないため。今の行番号つきの浮きでも同じことが起きる</li>
+  </ul>
+</section>
+</body>
+</html>
