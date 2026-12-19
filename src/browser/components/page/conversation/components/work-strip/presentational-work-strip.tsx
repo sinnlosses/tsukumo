@@ -30,6 +30,7 @@ import {
   type Doing,
   type NowStepToolKind,
 } from "./domain/now-step-statement.ts"
+import { remainingEstimateTextOf } from "./domain/remaining-estimate.ts"
 import type { WorkStripSteps } from "./domain/work-strip-step-list.ts"
 import type { WorkStripNow } from "./hooks/use-work-strip-now.ts"
 import type { WorkStripPhaseDetail } from "./hooks/use-work-strip-phase-detail.ts"
@@ -158,7 +159,7 @@ export function PresentationalWorkStrip(props: {
             weight="inherit"
             className={styles["work-strip-eta"]}
           >
-            あと{strip.estimate.low}〜{strip.estimate.high}分
+            {remainingEstimateTextOf(strip.estimate)}
           </Text>
         )}
         <Text

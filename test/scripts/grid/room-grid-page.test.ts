@@ -2,6 +2,7 @@
 
 import { describe, expect, test } from "vitest"
 
+import { roomDigestScript } from "../../../scripts/grid/room-digest-script.ts"
 import { buildRoomGridHtml } from "../../../scripts/grid/room-grid-page.ts"
 import {
   type Room,
@@ -79,7 +80,7 @@ describe("buildRoomGridHtml", () => {
     expect(html).toContain("a&amp;b")
   })
 
-  test("<script> は1つで、鍵と読み込みの番号入りの別れの合図の URL と、部屋から渡るキーと知らせの受け口が入る", () => {
+  test("<script> は1つで、鍵と読み込みの番号入りの別れの合図の URL と、部屋から渡るキーと知らせと一覧の行の様子の受け口が入る", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])
 
@@ -92,6 +93,7 @@ describe("buildRoomGridHtml", () => {
     expect(scripts[0]).toContain(JSON.stringify(GRID_TOGGLE_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_EXPANDED_MESSAGE_KIND))
+    expect(scripts[0]).toContain(roomDigestScript())
   })
 
   test("部屋に並びの順の番号を振り、コントローラーに格子と番号の札を並べる", () => {

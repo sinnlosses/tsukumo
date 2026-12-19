@@ -22,6 +22,7 @@ import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
+  gridDigestRequestOriginOf,
   gridKeyDigit,
   type OptionTapState,
   readOptionDoubleTap,
@@ -35,6 +36,7 @@ import {
 } from "./stores/gear-preference-legacy.ts"
 import { applyGearPreferences } from "./stores/gear-preference-root.ts"
 import { currentGearPreferences, holdGearPreferenceSeed } from "./stores/gear-preference-seed.ts"
+import { useGridOrigin } from "./stores/grid-origin.ts"
 import { followOsMotionPreference } from "./stores/motion-preference-root.ts"
 import { followViewportForPanelBackdrop } from "./stores/panel-backdrop-root.ts"
 // ページ全体の下地（トークン・body・要素への規則）。
@@ -88,6 +90,13 @@ if (window.parent !== window) {
     },
     { capture: true },
   )
+  // 格子は READY を受けてすぐ様子を求めるので、READY より先に受け口を付ける。
+  window.addEventListener("message", (event) => {
+    const origin = gridDigestRequestOriginOf(event)
+    if (origin !== "none") {
+      useGridOrigin.getState().receiveRequest(origin)
+    }
+  })
   toGrid({ kind: GRID_ROOM_READY_MESSAGE_KIND })
 }
 

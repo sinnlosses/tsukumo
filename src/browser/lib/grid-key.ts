@@ -2,6 +2,7 @@
 // 部屋は格子と別オリジンの iframe なので、部屋で打ったキーは格子の document に届かない。
 // 部屋の側が読んで `postMessage` で格子へ渡し、格子は自分の document で打たれたものと同じに扱う。
 // ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
+// 一覧の行の様子（`GridRoomDigest`）は会話の中身を含むので、格子が要求で名乗ったオリジンへだけ `toNamedGrid` で送る。
 
 /** 部屋から格子へキーを渡すメッセージの `kind`。 */
 export const GRID_KEY_MESSAGE_KIND = "tsukumo-grid-key"
@@ -25,6 +26,48 @@ export const GRID_ROOM_STATUS_MESSAGE_KIND = "tsukumo-grid-room-status"
 /** 格子が部屋を広げてフォーカスを移したことを、その部屋へ知らせるメッセージの `kind`。部屋は入力欄へフォーカスを渡す。 */
 export const GRID_ROOM_EXPANDED_MESSAGE_KIND = "tsukumo-grid-room-expanded"
 
+/** 格子が部屋へ、一覧の行の様子を求める知らせの `kind`。部屋はこの知らせの送り主のオリジンへだけ様子を送る。 */
+export const GRID_DIGEST_REQUEST_MESSAGE_KIND = "tsukumo-grid-digest-request"
+
+/** 部屋が格子へ渡す一覧の行の様子の `kind`。会話の中身（今のフェーズの名前・最新のセリフ）を含むので宛先を名指す。 */
+export const GRID_ROOM_DIGEST_MESSAGE_KIND = "tsukumo-grid-room-digest"
+
+/** 帯の区間の4語。格子のページの受け口も同じ表で確かめる。 */
+export const GRID_ROOM_SEGMENTS = ["done", "current", "asking", "upcoming"] as const
+
+export type GridRoomSegment = (typeof GRID_ROOM_SEGMENTS)[number]
+
+/**
+ * 一覧の行の様子。字は部屋の帯と同じもので、格子のページは字を作らない。
+ * `faceUrl` は部屋のオリジンの `/character/…` の絶対 URL で、顔の無いパックは省く。`latestSpeech` はまだセリフが無ければ省く。
+ */
+export type GridRoomDigest = {
+  readonly speaker: string
+  readonly faceUrl?: string
+  readonly progress: GridRoomProgress
+  readonly latestSpeech?: string
+}
+
+/**
+ * 帯の進行。`none` は部屋が帯を出していないとき。
+ * `position` は「2/4」、`elapsed` は帯の時間の字（「経過 12秒」など）、`estimate` は「あと1〜2分」。
+ */
+export type GridRoomProgress =
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "shown"
+      readonly segments: readonly GridRoomSegment[]
+      readonly position?: string
+      readonly headLabel: string
+      readonly elapsed: string
+      readonly estimate?: string
+    }
+
+/** 格子が要求で名乗ったオリジン。作れるのは {@link gridDigestRequestOriginOf} だけ。 */
+export type GridOrigin = string & { readonly __brand: "GridOrigin" }
+
+const GRID_ORIGIN_PATTERN = /^http:\/\/127\.0\.0\.1:\d{1,5}$/u
+
 /** 2度押しとみなす、1回目と2回目の ⌥ の keydown の間隔の上限（ミリ秒）。 */
 export const OPTION_DOUBLE_TAP_MS = 400
 
@@ -40,13 +83,34 @@ export type GridRoomMessage =
 
 /**
  * tsukumo-grid の格子に iframe で埋め込まれているときだけ、格子へメッセージを渡す。
- * 格子は別オリジンなので宛先を名指せない。渡すのは数字と知らせと状態の語だけで、会話の中身は載らない。
+ * 宛先を名指さないので、渡すのは数字と知らせと状態の語だけで、会話の中身は載らない。一覧の行の様子は {@link toNamedGrid} で送る。
  */
 export function toGrid(message: GridRoomMessage): void {
   if (window.parent === window) {
     return
   }
   window.parent.postMessage(message, "*")
+}
+
+/** 一覧の行の様子を、格子が要求で名乗ったオリジンへだけ渡す。 */
+export function toNamedGrid(origin: GridOrigin, digest: GridRoomDigest): void {
+  window.parent.postMessage({ kind: GRID_ROOM_DIGEST_MESSAGE_KIND, digest }, origin)
+}
+
+/** 親の窓から来た `http://127.0.0.1:<port>` の様子の要求なら、送り主のオリジン。ほかは `none`。 */
+export function gridDigestRequestOriginOf(
+  event: Pick<MessageEvent, "source" | "origin" | "data">,
+): GridOrigin | "none" {
+  if (window.parent === window || event.source !== window.parent) {
+    return "none"
+  }
+  const data: unknown = event.data
+  const isRequest =
+    typeof data === "object" &&
+    data !== null &&
+    "kind" in data &&
+    data.kind === GRID_DIGEST_REQUEST_MESSAGE_KIND
+  return isRequest && isGridOrigin(event.origin) ? event.origin : "none"
 }
 
 /** 格子に埋め込まれた部屋が、親の窓（格子）から `GRID_ROOM_EXPANDED_MESSAGE_KIND` の知らせを受けたか。 */
@@ -112,4 +176,8 @@ export function readOptionDoubleTap(
     return { state: {}, doubleTap: true }
   }
   return { state: { lastTapAt: now }, doubleTap: false }
+}
+
+function isGridOrigin(origin: string): origin is GridOrigin {
+  return GRID_ORIGIN_PATTERN.test(origin)
 }

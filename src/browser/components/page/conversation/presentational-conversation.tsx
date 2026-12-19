@@ -29,6 +29,7 @@ import {
   RequestedTaskBoard,
 } from "./components/requested-task-board/requested-task-board.tsx"
 import { VoiceBand } from "./components/voice-band/voice-band.tsx"
+import { GridRoomDigestRelay } from "./components/work-strip/work-strip.tsx"
 
 type PresentationalConversationProps = {
   readonly chatMode: boolean
@@ -61,6 +62,7 @@ export function PresentationalConversation(props: PresentationalConversationProp
         <VisuallyHidden element="h1">会話</VisuallyHidden>
         <ChatViewProvider active={props.chatMode}>{layout}</ChatViewProvider>
         <LiveAnnouncer />
+        <GridRoomDigestRelay />
         {!props.chatMode && <RequestedTaskBoard />}
         {!props.chatMode && <RequestedAutoMemoryBoard />}
       </MinimapProvider>

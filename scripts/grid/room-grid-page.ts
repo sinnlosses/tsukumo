@@ -11,6 +11,7 @@ import {
   type RoomStatus,
 } from "../../src/browser/lib/grid-key.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
+import { roomDigestScript } from "./room-digest-script.ts"
 import { ROOM_FOCUS_NONE_ID, roomFocusId, roomGridCss } from "./room-grid-style.ts"
 import { HIDDEN_QUERY_NAME, PORT_QUERY_NAME, type Room } from "./room-grid.ts"
 
@@ -42,6 +43,7 @@ const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly Room
  * 完了・止めたは、その部屋を広げていないあいだに作業中か答え待ちから替わったときだけ出し、広げたら外す。
  * 同じ語が届き直しても何も変えない（部屋の読み直しで印を消さない）。
  * 語と未読の印はタブの sessionStorage に部屋ごとに写し、格子を読み直したあとに戻す。
+ * 一覧の行の様子は `roomDigestScript` が部屋に求めて受け、メモリにだけ持つ。
  * コントローラーは左端のつまみでドラッグして動かせ、置いた位置は localStorage に覚える。
  *
  * 「再読み込み」は同じ格子の URL（`reloadHref`。鍵込み）へのただのリンクで、読み込むたびにサーバが
@@ -294,6 +296,7 @@ ${cells}
     placeController(box.left, box.top);
   });
 ${bringToFrontScript(page.bringToFrontHref)}
+${roomDigestScript()}
   const leaveHref =${JSON.stringify(page.leaveHref).replaceAll("<", "\\u003c")};
   let hiddenSince = document.visibilityState === "hidden" ? performance.now() : undefined;
   function markPageHidden() {

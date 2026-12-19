@@ -1,15 +1,21 @@
-import { describe, expect, it, vi } from "vitest"
+import { describe, expect, expectTypeOf, it, vi } from "vitest"
 
 import {
+  GRID_DIGEST_REQUEST_MESSAGE_KIND,
+  GRID_ROOM_DIGEST_MESSAGE_KIND,
+  GRID_ROOM_EXPANDED_MESSAGE_KIND,
   GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
+  gridDigestRequestOriginOf,
   type GridKeyEvent,
   gridKeyDigit,
+  type GridRoomDigest,
   OPTION_DOUBLE_TAP_MS,
   type OptionTapEvent,
   type OptionTapState,
   readOptionDoubleTap,
   toGrid,
+  toNamedGrid,
 } from "../../../src/browser/lib/grid-key.ts"
 import { embedInGrid } from "../grid-parent.ts"
 
@@ -139,5 +145,54 @@ describe("toGrid", () => {
     toGrid({ kind: GRID_ROOM_STATUS_MESSAGE_KIND, status: "working" })
 
     expect(postMessage).not.toHaveBeenCalled()
+  })
+
+  it("宛先を名指さないので、一覧の行の様子の封筒は型で受けない", () => {
+    expectTypeOf<{
+      readonly kind: typeof GRID_ROOM_DIGEST_MESSAGE_KIND
+      readonly digest: GridRoomDigest
+    }>().not.toExtend<Parameters<typeof toGrid>[0]>()
+  })
+})
+
+describe("gridDigestRequestOriginOf と toNamedGrid", () => {
+  const GRID_ORIGIN = "http://127.0.0.1:7400"
+  const REQUEST = { kind: GRID_DIGEST_REQUEST_MESSAGE_KIND }
+
+  it("親の窓から来た 127.0.0.1 の要求のオリジンへだけ、様子を封筒に入れて送る", () => {
+    const grid = embedInGrid()
+    const origin = gridDigestRequestOriginOf({
+      source: grid.parent,
+      origin: GRID_ORIGIN,
+      data: REQUEST,
+    })
+    const digest: GridRoomDigest = { speaker: "架空の精霊", progress: { kind: "none" } }
+
+    if (origin === "none") {
+      throw new Error("要求を受けなかった")
+    }
+    toNamedGrid(origin, digest)
+
+    expect(grid.received()).toEqual([{ kind: GRID_ROOM_DIGEST_MESSAGE_KIND, digest }])
+    expect(grid.targetOrigins()).toEqual([GRID_ORIGIN])
+  })
+
+  it.each([
+    ["送り主が親の窓でない", { source: window, origin: GRID_ORIGIN, data: REQUEST }],
+    ["種類が違う", { origin: GRID_ORIGIN, data: { kind: GRID_ROOM_EXPANDED_MESSAGE_KIND } }],
+    ["オリジンが https の", { origin: "https://127.0.0.1:7400", data: REQUEST }],
+    ["オリジンが localhost の", { origin: "http://localhost:7400", data: REQUEST }],
+    ["オリジンにポートが無い", { origin: "http://127.0.0.1", data: REQUEST }],
+    ["オリジンが別のホストの", { origin: "http://127.0.0.10:7400", data: REQUEST }],
+  ] as const)("%s要求は受けない", (_, event) => {
+    const grid = embedInGrid()
+
+    expect(gridDigestRequestOriginOf({ source: grid.parent, ...event })).toBe("none")
+  })
+
+  it("格子に埋め込まれていない部屋は要求を受けない", () => {
+    expect(gridDigestRequestOriginOf({ source: window, origin: GRID_ORIGIN, data: REQUEST })).toBe(
+      "none",
+    )
   })
 })

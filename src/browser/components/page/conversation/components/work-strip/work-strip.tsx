@@ -5,6 +5,8 @@
 import { useRef, type ReactElement } from "react"
 
 import { useCurrentWork } from "../../../../../features/current-work/use-current-work.ts"
+import { useGridOrigin } from "../../../../../stores/grid-origin.ts"
+import { GridRoomDigestSender } from "./grid-room-digest-sender.tsx"
 import { useWorkStripNow } from "./hooks/use-work-strip-now.ts"
 import { useWorkStripPhaseDetail } from "./hooks/use-work-strip-phase-detail.ts"
 import { useWorkStripSegmentList } from "./hooks/use-work-strip-segment-list.ts"
@@ -14,6 +16,18 @@ import { PresentationalWorkStrip } from "./presentational-work-strip.tsx"
 
 export function WorkStrip(props: { readonly stepsOpener: "popover" | "sheet" }): ReactElement {
   return props.stepsOpener === "sheet" ? <SheetWorkStrip /> : <PopoverWorkStrip />
+}
+
+/**
+ * tsukumo-grid の格子が様子を求めてきた部屋でだけ、一覧の行の様子を作って送る。
+ * 帯が外れる場面（過去を見ているあいだ・雑談モード）でも送り続けるので、`<WorkStrip>` の外に常に載せる。
+ */
+export function GridRoomDigestRelay(): ReactElement | undefined {
+  const named = useGridOrigin((state) => state.named)
+  if (named.kind === "none") {
+    return undefined
+  }
+  return <GridRoomDigestSender named={named} />
 }
 
 function PopoverWorkStrip(): ReactElement {

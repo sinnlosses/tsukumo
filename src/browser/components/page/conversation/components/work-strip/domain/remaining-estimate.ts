@@ -35,6 +35,13 @@ export function remainingEstimateOf(input: RemainingEstimateInput): RemainingEst
   return { kind: "shown", low, high }
 }
 
+/** 目安の字「あと1〜2分」。 */
+export function remainingEstimateTextOf(
+  estimate: Extract<RemainingEstimate, { readonly kind: "shown" }>,
+): string {
+  return `あと${String(estimate.low)}〜${String(estimate.high)}分`
+}
+
 const NONE = { kind: "none" } as const satisfies RemainingEstimate
 const MS_PER_MINUTE = 60_000
 
