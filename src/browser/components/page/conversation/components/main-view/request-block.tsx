@@ -17,8 +17,8 @@ import { localTimeZoneId } from "../../../../../utils/clock.ts"
 import { focusPressedOpener } from "../../../../../utils/focus-return.ts"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Heading } from "../../../../ui/heading/heading.tsx"
+import { HoverCard } from "../../../../ui/hover-card/hover-card.tsx"
 import { Text } from "../../../../ui/text/text.tsx"
-import { Tooltip } from "../../../../ui/tooltip/tooltip.tsx"
 import { recordClockStamp, type ClockStamp } from "../../domain/clock-stamp.ts"
 import { turnRequestLines } from "../../domain/turn-title.ts"
 import { PromptDocumentCards, PromptImageThumbnails } from "../prompt-image/prompt-image.tsx"
@@ -29,6 +29,8 @@ import styles from "./main-view.module.css"
 const REQUEST_LABEL = "依頼"
 const OPEN_LABEL = "全文"
 const COLLAPSE_LABEL = "畳む"
+/** タスクの札に重ねたときの札の頭の行。本文はタスクの題。 */
+const TASK_CARD_KIND = "タスク · 押すと開く"
 
 type RequestBlockProps = {
   readonly request: MainViewRequest
@@ -151,10 +153,7 @@ function TaskChip(props: TaskChipProps): ReactElement {
     openTask(props.task.id, "")
   }
   return (
-    <Tooltip
-      placement="below"
-      content={`${props.task.id} ${props.task.summary} 押すとタスクを開く`}
-    >
+    <HoverCard kind={TASK_CARD_KIND} text={props.task.summary} placement="below">
       <span
         role="button"
         tabIndex={props.focusable === false ? -1 : 0}
@@ -183,7 +182,7 @@ function TaskChip(props: TaskChipProps): ReactElement {
           </Text>
         )}
       </span>
-    </Tooltip>
+    </HoverCard>
   )
 }
 

@@ -1,0 +1,22 @@
+/* 札の顔は、レポートの用語の注の札（`.report-term-note-card`）と出典の札（`.report-mark-cite-card`）にそろえる。
+   Astryx の層の箱（`className` が付く要素）が地・枠・影を持ち、余白はその直下の中身の箱が持つ。 */
+.hover-card {
+  max-inline-size: 300px;
+  border: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);
+  border-radius: var(--radius-md);
+  /* 浮く段の地を不透明な surface に敷いて、下の字を透かさない。 */
+  background: linear-gradient(var(--surface-raised), var(--surface-raised)) var(--surface);
+  box-shadow: var(--shadow-raised);
+  font-size: var(--font-label);
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.hover-card > div {
+  padding: var(--inset-control);
+}
+.hover-card-kind {
+  display: block;
+  color: var(--ink-quiet);
+}

@@ -12,6 +12,7 @@ import {
 } from "../../ui/command-palette/command-palette.tsx"
 import { ConfirmDialog, ConfirmDialogCode } from "../../ui/confirm-dialog/confirm-dialog.tsx"
 import { Dialog } from "../../ui/dialog/dialog.tsx"
+import { HoverCard } from "../../ui/hover-card/hover-card.tsx"
 import { ImageZoom } from "../../ui/image-zoom/image-zoom.tsx"
 import { KeyHint } from "../../ui/key-hint/key-hint.tsx"
 import { Menu, type MenuItem } from "../../ui/menu/menu.tsx"
@@ -178,6 +179,21 @@ export function OverlayGroups(): ReactElement {
             Tooltip の口
           </Button>
         </Tooltip>
+      </Group>
+      <Group title="HoverCard（ホバー・フォーカスで出る札）" parts={["hover-card"]}>
+        <HoverCard kind="札の頭の淡い1行" text="札の本文。長いと折り返す。" placement="below">
+          <Button
+            variant="secondary"
+            size="action"
+            pressed="none"
+            disabled={false}
+            disclosure={{ kind: "none" }}
+            className=""
+            onClick={() => {}}
+          >
+            HoverCard の口
+          </Button>
+        </HoverCard>
       </Group>
       <Group title="ImageZoom（開くと出る）" parts={["image-zoom"]}>
         <Opener label="ImageZoom を開く" onOpen={() => setZoomOpen(true)} />
