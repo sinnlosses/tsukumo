@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>格子のマスを描く大きさ — 4案の見本と描画のメモリ（2026-12-19）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 14px; max-width: 1780px; margin-bottom: 10px; }
+  .row.one { grid-template-columns: minmax(560px, 1180px); }
+  .row.tall { grid-template-columns: minmax(560px, 1fr) minmax(280px, 420px); align-items: start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  code { font-size: 12.5px; }
+  b.rec { color: #f0c58a; font-weight: 600; }
+  b.bad { color: #f09a8a; font-weight: 600; }
+  b.ok { color: #9ad7b5; font-weight: 600; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1500px; }
+  caption { margin-bottom: 4px; font-size: 12.5px; color: #9a95a0; text-align: left; }
+  th, td { padding: 5px 16px 5px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; color: #ece9ef; }
+</style>
+</head>
+<body>
+<h1>格子のマスを描く大きさ — 4案の見本と描画のメモリ</h1>
+<p><b class="rec">採否: 利用者は (A) いまの形を保つ案を選んだ（2026-12-19）。</b>いまの格子は、各マスの iframe を 1600×900 で描かせ、CSS の <code>scale</code> でマスの幅へ縮めて並べる（<code>scripts/grid/room-grid-style.ts</code> の <code>roomGridCss</code>）。部屋の画面は幅 760px 以下で狭い画面の並びに切り替わるので、それを避けるための大きさである。縮める前の大きな面を描くぶん、描画のメモリを多く使う。</p>
+<p>この見本は、マスの描き方を4案で比べる。測った場所は Playwright の WebKit（headless、窓 1680×960 と 1280×800、DPR 2）で、疑似の部屋4つ（場面 <code>report-blocks</code>）を <code>tsukumo-grid</code> で並べた。利用者の実タブは使っていない。案は格子のページへ <code>&lt;style&gt;</code> を足して当てた（(D) の <code>zoom</code> は部屋の frame ごとに当てた）。部屋・依頼・セリフは疑似のもの。</p>
+
+<section><h2>(A) いまの形<small>1600×900 で描いて、マスの幅へ縮める</small></h2>
+  <div class="row">
+    <figure><img src="a-1680.jpg" alt="案A・窓1680。2列2段のマスに、部屋の広い画面（左に立ち絵とやり取り、中央にレポート、右にサイドバー）が縮んで並ぶ" /><figcaption>窓 1680×960: マス 820×461、縮める率 0.513、本文の字は見た目 7.2px</figcaption></figure>
+    <figure><img src="a-1280.jpg" alt="案A・窓1280。同じ並びがさらに小さく縮んで並ぶ" /><figcaption>窓 1280×800: マス 620×349、縮める率 0.388、本文の字は見た目 5.4px</figcaption></figure>
+  </div>
+  <ul>
+    <li>どの窓でも部屋は 1600×900 の広い画面の並び（左の列・中央・サイドバーの3列）。マスに入る量はいちばん多いが、字はいちばん小さい</li>
+    <li>描画のメモリ（G）は 295.8MB。下の表の各組の基準になる</li>
+  </ul></section>
+
+<section><h2>(B) マスの実寸で描く<small>縮めない。部屋はマスの大きさの窓として並びを組む</small></h2>
+  <div class="row">
+    <figure><img src="b-1680.jpg" alt="案B・窓1680。字は大きいが、サイドバーは右端の柱に畳まれ、レポートの本文はマスに入らない" /><figcaption>窓 1680×960: 部屋の窓 820×461。761〜1100px の柱の並び（サイドバーを右端に畳み、左の列は 22vw）になる。本文の字は 14px のまま</figcaption></figure>
+    <figure><img src="b-1280.jpg" alt="案B・窓1280。狭い画面の並びで、立ち絵が消え、依頼とレポートの頭と入力欄だけが見える" /><figcaption>窓 1280×800: 部屋の窓 620×349。狭い画面の並び（760px 以下）と背の低い窓の規則（高さ 386px 未満）に当たり、立ち絵と頭の帯が隠れる。本文の字は 13px</figcaption></figure>
+  </div>
+  <ul>
+    <li>字は等倍で読みやすいが、マスに入る量は少ない。窓 1680 でもサイドバーは見えず、メインビューの高さは 167px しかないので、レポートの本文は転がさないと見えない</li>
+    <li>描画のメモリの減り方は4案でいちばん大きい（G −183.3MB）</li>
+  </ul></section>
+
+<section><h2>(C) 中間の大きさ（1200×675）で描いて縮める<small>広い画面の並びを保ったまま面を小さくする</small></h2>
+  <div class="row">
+    <figure><img src="c-1680.jpg" alt="案C・窓1680。いまの形と同じ3列の並びで、字は少し大きい" /><figcaption>窓 1680×960: 部屋の窓 1200×675、縮める率 0.683、本文の字は見た目 9.6px</figcaption></figure>
+    <figure><img src="c-1280.jpg" alt="案C・窓1280。3列の並びのまま縮んで並ぶ" /><figcaption>窓 1280×800: 縮める率 0.517、本文の字は見た目 7.2px（いまの形の窓 1680 と同じ大きさ）</figcaption></figure>
+  </div>
+  <ul>
+    <li>どの窓でも広い画面の並び（3列）を保つ。いまの形より字が 1.33 倍大きく、そのぶんマスに入る量は減る（サイドバーは 252px に縮む）</li>
+    <li>描画のメモリは G −90.9MB。部屋のメディアクエリに当たらないので、窓 1280 の扱いを決めなくてよい</li>
+  </ul></section>
+
+<section><h2>(D) マスの実寸で描き、部屋の根に <code>zoom</code> を当てる<small>1600 幅と同じ並びにするつもりの案</small></h2>
+  <div class="row">
+    <figure><img src="d-1680.jpg" alt="案D・窓1680。字の大きさはいまの形と同じだが、部屋の画面はマスの上半分にしか描かれず、下半分が空く" /><figcaption>窓 1680×960: <code>zoom</code> 0.5125。メディアクエリは実寸の 820px を見るので柱の並びになり、画面はマスの上 49% にしか描かれない</figcaption></figure>
+    <figure><img src="d-1280.jpg" alt="案D・窓1280。狭い画面の並びがマスの上の帯にだけ小さく描かれる" /><figcaption>窓 1280×800: <code>zoom</code> 0.3875。狭い画面の並びになり、画面はマスの上 39% にしか描かれない。本文の字は見た目 5.0px</figcaption></figure>
+  </div>
+  <div class="row">
+    <figure><img src="a-cell-1680.jpg" alt="窓1680のマス1つ（案A）。3列の並びがマスいっぱいに描かれる" /><figcaption>見比べ: 窓 1680 のマス 1 つ、(A) いまの形</figcaption></figure>
+    <figure><img src="d-cell-1680.jpg" alt="窓1680のマス1つ（案D）。柱の並びが上半分にだけ描かれ、サイドバーが無い" /><figcaption>見比べ: 同じマス、(D)。並びも高さも (A) と違う</figcaption></figure>
+  </div>
+  <table>
+    <caption>(D) で崩れるかどうか（部屋 1 の frame で、(A) に同じ手を打って比べた）</caption>
+    <tr><th>項目</th><th>結果</th><th>読んだ値</th></tr>
+    <tr><td>並び</td><td><b class="bad">崩れた</b></td><td>メディアクエリは <code>zoom</code> の前の窓（窓 1680 で 820px、窓 1280 で 620px）を見る。窓 1680 は柱の並び（サイドバーを畳み、左の列は 22vw＝180px）、窓 1280 は狭い画面の並び。1600 幅の並びにはならない</td></tr>
+    <tr><td><code>100vh</code>・<code>100dvh</code>・<code>100vw</code></td><td><b class="bad">崩れた</b></td><td>幅 100vw・高さ 100dvh の試しの要素が、frame の 51%（820×461 に対し 420×236）・窓 1280 で 39%（620×349 に対し 240×135）にしか描かれない。会話の画面の高さ（<code>100vh</code> から引く式）も同じく縮み、<code>#app</code> は 461px のうち 227.5px だけ</td></tr>
+    <tr><td>浮く部品</td><td><b class="bad">崩れた</b></td><td>「手順」で開く浮く部品（帯を測って幅と位置を決める）は、(A) では帯と同じ幅で帯の真下に出る。(D) では帯の約半分の幅（描かれた幅 250px、帯は 488px）になり、右端を「手順」のボタンに寄せた位置に出た。窓 1280 は狭い並びで「手順」が frame の外にあり、読めなかった</td></tr>
+    <tr><td>矩形の読み</td><td>比は <code>zoom</code> と合う</td><td><code>getBoundingClientRect</code> は <code>zoom</code> の後（描かれた大きさ。メインビューの幅 669.4px）、<code>offsetWidth</code> は <code>zoom</code> の前（1305px）で、比 0.513 は <code>zoom</code> 0.5125 と合う。2つを混ぜて使う箇所は上の浮く部品のように崩れる</td></tr>
+    <tr><td><code>position: fixed</code></td><td><b class="ok">崩れない</b></td><td>右下に留めた試しの要素は、どちらの窓でも frame の右下の角に一致した</td></tr>
+    <tr><td>ポインタの位置</td><td><b class="ok">崩れない</b></td><td>入力欄の見た目の中央を格子の座標で押すと、入力欄がフォーカスを受けた。<code>pointerdown</code> の <code>clientX</code>・<code>clientY</code> は <code>getBoundingClientRect</code> の矩形の中（どちらの窓でも）</td></tr>
+  </table>
+  <ul>
+    <li>描画のメモリは G −145.9MB で、(B) より 37MB 少なく減る</li>
+    <li>実装するには、格子から部屋へ倍率を知らせる口（いまの知らせは <code>src/browser/lib/grid-key.ts</code> の <code>GRID_ROOM_EXPANDED_MESSAGE_KIND</code> だけ）と、部屋の側でメディアクエリ・ビューポートの単位・帯を測る部品を倍率に合わせる直しが要る</li>
+  </ul></section>
+
+<section><h2>frame の窓の大きさとメディアクエリ<small>部屋 4 つ。どのマスも同じ値だった</small></h2>
+  <table>
+    <caption>T は当たる。字は本文（body の font-size）を描かれた倍率で掛けた見た目の大きさ。列の幅は zoom の前の CSS px（0 は隠れている）</caption>
+    <tr><th>案</th><th>窓</th><th>部屋の窓（innerWidth×innerHeight）</th><th>max-width: 760px</th><th>761〜1100px</th><th>height &lt; 560px</th><th>height &lt; 386px</th><th>左の列・メインビュー・サイドバー</th><th>字（見た目）</th></tr>
+    <tr><td>(A)</td><td>1680×960</td><td class="num">1600×900</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="num">258・952・339</td><td class="num">7.2px</td></tr>
+    <tr><td>(B)</td><td>1680×960</td><td class="num">820×461</td><td>—</td><td>T</td><td>T</td><td>—</td><td class="num">180・526・0</td><td class="num">14.0px</td></tr>
+    <tr><td>(C)</td><td>1680×960</td><td class="num">1200×675</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="num">258・639・252</td><td class="num">9.6px</td></tr>
+    <tr><td>(D)</td><td>1680×960</td><td class="num">820×461（zoom 0.5125）</td><td>—</td><td>T</td><td>T</td><td>—</td><td class="num">180・1305・0</td><td class="num">7.2px</td></tr>
+    <tr><td>(A)</td><td>1280×800</td><td class="num">1600×900</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="num">258・952・339</td><td class="num">5.4px</td></tr>
+    <tr><td>(B)</td><td>1280×800</td><td class="num">620×349</td><td>T</td><td>—</td><td>T</td><td>T</td><td class="num">0・620・0</td><td class="num">13.0px</td></tr>
+    <tr><td>(C)</td><td>1280×800</td><td class="num">1200×675</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="num">258・639・252</td><td class="num">7.2px</td></tr>
+    <tr><td>(D)</td><td>1280×800</td><td class="num">620×349（zoom 0.3875）</td><td>T</td><td>—</td><td>T</td><td>T</td><td class="num">0・1600・0</td><td class="num">5.0px</td></tr>
+    <tr><td>(B)＋下限 761px</td><td>1280×800</td><td class="num">1254×705</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="num">258・681・264</td><td class="num">14.0px</td></tr>
+  </table></section>
+
+<section><h2>描画のメモリ<small>格子を前面に出したまま、案ごとに同じ組の (A) と比べる</small></h2>
+  <table>
+    <caption>Playwright の WebKit・窓 1680×960・DPR 2・部屋 4 つ。1組は「WebKit を起こして (A) を読む → 閉じる → 起こし直して案を読む」。読み込みから 20 秒待ち、2 秒おきに 3 回読んだ。G は GPU のプロセスの <code>IOSurface</code> の行の dirty＋swapped、F は GPU と WebContent の Physical footprint の和。差は中央値どうし。単位は MB（MiB）。圧迫度はどの読みも 1</caption>
+    <tr><th>組</th><th>(A) の G</th><th>案の G</th><th>差 G</th><th>(A) の F</th><th>案の F</th><th>差 F</th><th>差 F（GPU / WebContent）</th></tr>
+    <tr><td>(A) 対照（案の側も何も当てない）</td><td class="num">295.8</td><td class="num">295.8</td><td class="num">±0.0</td><td class="num">892.7〜921.1</td><td class="num">936.8〜936.9</td><td class="num">+44.1</td><td class="num">−0.9 / +45.0</td></tr>
+    <tr><td>(B) マスの実寸</td><td class="num">295.8</td><td class="num">112.5</td><td class="num">−183.3</td><td class="num">891.7〜895.9</td><td class="num">701.0〜701.5</td><td class="num">−190.7</td><td class="num">−186.4 / −4.3</td></tr>
+    <tr><td>(C) 1200×675</td><td class="num">295.9</td><td class="num">205.0</td><td class="num">−90.9</td><td class="num">918.7〜919.2</td><td class="num">817.8〜818.4</td><td class="num">−100.9</td><td class="num">−95.8 / −5.1</td></tr>
+    <tr><td>(D) 実寸＋zoom</td><td class="num">295.8</td><td class="num">149.9</td><td class="num">−145.9</td><td class="num">932.5〜932.6</td><td class="num">788.3〜800.6</td><td class="num">−132.2</td><td class="num">−134.7 / +2.5</td></tr>
+    <tr><td>全隠し（マスの分を除いた下限）</td><td class="num">295.9</td><td class="num">29.2</td><td class="num">−266.7</td><td class="num">1057.3〜1057.7</td><td class="num">624.7〜625.3</td><td class="num">−432.9</td><td class="num">−276.2 / −156.7</td></tr>
+  </table>
+  <ul>
+    <li>ノイズの幅: 対照の組の差は G が ±0.0、F が +44.1（ほぼ WebContent の揺れ）。G と GPU の F は案の効果をそのまま映し、WebContent の差は ±45MB の揺れに収まる</li>
+    <li>全隠しの組の WebContent −156.7 は、その組の (A) の WebContent が 737MB と他の組（572〜613MB）より高かったぶんを含む</li>
+    <li>マスの分の G（(A) と全隠しの差 266.6MB）のうち、(C) は 66%（描く面は 1600×900 の 56%）、(B) は 31%（面は 26%）、(D) は 45%（面は (B) と同じ 26%）が残った</li>
+  </ul></section>
+
+<section><h2>マスが 760px 以下になる窓の扱い<small>(B)・(D) を選んだときだけ効く</small></h2>
+  <div class="row tall">
+    <figure><img src="b-1280.jpg" alt="案B・窓1280の2列の格子。マスは620pxで狭い画面の並び" /><figcaption>狭い画面の並びを許す: 窓 1280 でも 2 列のまま。マス 620×349 で、部屋は狭い並びと背の低い窓の規則になる</figcaption></figure>
+    <figure><img src="b-1280-wide.jpg" alt="案B・窓1280で、マスの下限を761pxにした1列の格子。マスは1254px幅で広い画面の並び" /><figcaption>マスの下限 520px を 761px に上げる: 窓 1280 では 1 列になり、マス 1254×705 で広い画面の並び。4 部屋は縦に転がして見る</figcaption></figure>
+  </div>
+  <ul>
+    <li>いまの下限 520px では、窓が約 1076〜1560px のあいだは 2 列でマスが 760px 以下になる（窓 1440・1280 が当たる）</li>
+    <li>下限を 761px にすると、2 列になるのは格子の幅が 1534px 以上（窓 約 1558px 以上）のとき。窓 1440・1280 では 1 列になる</li>
+    <li>下限は列の幅に効き、マスの枠線（左右 1px ずつ）のぶん iframe は 2px 狭い。窓 約 1558〜1561px では 761px の列の iframe が 759〜760px になり、狭い並びに当たる。iframe を 761px 以上に保つなら下限は 763px</li>
+  </ul></section>
+
+<section><h2>拡大との兼ね合い<small>部屋 1 を拡大し、隠れた部屋の窓の大きさを前・中・戻したあとで読んだ</small></h2>
+  <table>
+    <caption>拡大した部屋はどの案でも窓いっぱい（窓 1680 で 1678×874、窓 1280 で 1278×714）で、(A) と同じ見え方。部屋 4 つでは残りの列の数が変わらないので、隠れた部屋の窓はどの案でも変わらなかった</caption>
+    <tr><th>部屋 2 つの格子</th><th>窓</th><th>拡大の前</th><th>拡大の中（隠れた部屋 2）</th><th>戻したあと</th></tr>
+    <tr><td>(A)</td><td>1680×960</td><td class="num">1600×900</td><td class="num">1600×900</td><td class="num">1600×900</td></tr>
+    <tr><td>(B)</td><td>1680×960</td><td class="num">820×461</td><td class="num">1654×930</td><td class="num">820×461</td></tr>
+    <tr><td>(C)</td><td>1680×960</td><td class="num">1200×675</td><td class="num">1200×675</td><td class="num">1200×675</td></tr>
+    <tr><td>(D)</td><td>1680×960</td><td class="num">820×461</td><td class="num">1654×930</td><td class="num">820×461</td></tr>
+    <tr><td>(A)</td><td>1280×800</td><td class="num">1600×900</td><td class="num">1600×900</td><td class="num">1600×900</td></tr>
+    <tr><td>(B)</td><td>1280×800</td><td class="num">620×349</td><td class="num">1254×705</td><td class="num">620×349</td></tr>
+    <tr><td>(C)</td><td>1280×800</td><td class="num">1200×675</td><td class="num">1200×675</td><td class="num">1200×675</td></tr>
+    <tr><td>(D)</td><td>1280×800</td><td class="num">620×349</td><td class="num">1254×705</td><td class="num">620×349</td></tr>
+  </table>
+  <ul>
+    <li>(B)・(D) では、拡大のたびに隠れた部屋の窓が変わり、並びを組み直す。マスの iframe の大きさが列の組み直しに付いてくるため（(A)・(C) は描く大きさが決まっているので変わらない）</li>
+  </ul></section>
+</body>
+</html>
