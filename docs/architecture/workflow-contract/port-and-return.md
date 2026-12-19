@@ -9,7 +9,8 @@
 ## ツール
 
 契約のツールは MCP ツール `work_plan` と `report`、委譲先が呼ぶ `phase_result`（`docs/architecture/workflow-contract/skill-sequence.md`「スキルの契約」）。意味はツールの説明（`src/server/work-plan/core/work-plan-tool.ts`・
-`src/server/report/core/prompt/report-tool.ts`・`src/server/work-plan/core/phase-result-tool.ts`）とシステムプロンプトの「ワークプラン（tsukumo）」のセクションがモデルに教える。
+`src/server/report/core/prompt/report-tool.ts`・`src/server/work-plan/core/phase-result-tool.ts`）とシステムプロンプトの「ワークプラン（tsukumo）」のセクションがモデルに教え、
+委譲の返却のあとの手順は返却の注記と委譲ゲートの拒否文が教える（`docs/architecture/display/work-plan-host-rule.md`「委譲の返却の注記」）。
 
 `work_plan`（ワークプラン。毎回フェーズの並びごと渡す）:
 

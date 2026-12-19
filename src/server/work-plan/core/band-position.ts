@@ -69,7 +69,8 @@ export function carriedLaneFinishedHandbackLine(taskId: string): string {
 }
 
 /** `phase_result` を呼んだ委譲先の返却に添える1文。帯はその `phase_result` で動いている。 */
-export const RESULT_CALLED_HANDBACK_LINE = "委譲先は `phase_result` で結果を返した。"
+export const RESULT_CALLED_HANDBACK_LINE =
+  "委譲先は `phase_result` で結果を返した。進んだ位置のまま `work_plan` を呼ぶ（返却に summary が無ければ、`phaseSummary` に返却を読んだそのフェーズのまとめを記述する）。"
 
 /** ワークフロースクリプト（`Workflow`）の完了の知らせに添える1文。スクリプトの中の委譲先が呼んだ `phase_result` で、帯はスクリプトの走るあいだに進んでいる。 */
 export const WORKFLOW_FINISHED_HANDBACK_LINE =
@@ -85,6 +86,8 @@ export function gateLanesText(taskIds: readonly string[]): string {
   return taskIds.length === 0 ? "" : `（レーン ${taskIds.join("・")} の返却で立った印）`
 }
 
-/** `phase_result` を呼ばなかった委譲先の返却に添える1文。計画だけの回は呼ばない決まりなので、帯が動いていない事実だけを言う。 */
+/** `phase_result` を呼ばなかった委譲先の返却に添える1文。計画だけの回は呼ばない決まりなので、帯は動いていない。 */
 export const PHASE_RESULT_MISSING_HANDBACK_LINE =
-  "委譲先は `phase_result` を呼ばなかったので、返却ではプログレスバーは動いていない（計画だけの回なら正しい）。"
+  "委譲先は `phase_result` を呼ばなかったので、返却ではプログレスバーは動いていない（計画だけの回なら正しい）。" +
+  "その返却でフェーズが完了したなら、位置を進めた `work_plan` に `phaseSummary` を記述して呼ぶ。" +
+  "計画だけの回なら、計画で決定した範囲のフェーズの数を `delegatedRange` の `count` に記述して並びを再構成する（`current` は範囲の前のままでよい）。"

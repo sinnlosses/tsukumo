@@ -56,6 +56,6 @@ export const VOCABULARY_LIMITS = {
   "src/server/work-plan/core/phase-mention.ts": { rejected: 0, wagoVerb: 0 },
   "src/server/work-plan/core/phase-result-tool.ts": { rejected: 0, wagoVerb: 8 },
   "src/server/work-plan/core/work-plan-gate.ts": { rejected: 0, wagoVerb: 0 },
-  "src/server/work-plan/core/work-plan-tool.ts": { rejected: 0, wagoVerb: 22 },
+  "src/server/work-plan/core/work-plan-tool.ts": { rejected: 0, wagoVerb: 19 },
   "vendor/tsukumo-plugins/workflow-briefs/implementer-brief.md": { rejected: 0, wagoVerb: 5 },
 } as const satisfies Readonly<Record<string, Readonly<Record<VocabularyCategory, number>>>>
