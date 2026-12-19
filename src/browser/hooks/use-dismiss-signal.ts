@@ -1,5 +1,5 @@
 // 開いている面（ポップオーバー・落ちてくる面）を閉じる合図を、開いている間だけ `document` から取るフック。
-// 合図は `root` の外での `pointerdown` と Esc で、`focusOutside` を渡した呼び手には `root` の外へのフォーカスの移動も足す。
+// 合図はどの `root` にも入らない `pointerdown` と Esc で、`focusOutside` を渡した呼び手にはどの `root` にも入らない要素へのフォーカスの移動も足す。
 // 閉じている間はハンドラを1つも載せない。
 //
 // 何を閉じるか・閉じたあとどこへフォーカスを戻すかは持たない（呼び出し側が `onDismiss` で決める）。
@@ -18,15 +18,15 @@ export type DismissCause = "outside" | "escape"
 
 type DismissSignalOptions = {
   readonly open: boolean
-  /** 「外側」の基準になる要素。この中での `pointerdown` とフォーカスの移動では閉じない。 */
-  readonly rootRef: RefObject<HTMLElement | null>
-  /** 真のとき、`root` の外の要素がフォーカスを受けたら `"outside"` で閉じる合図を出す。 */
+  /** 「外側」の基準になる要素。どれかの中での `pointerdown` とフォーカスの移動では閉じない。どれもまだ無いうちは閉じない。 */
+  readonly rootRefs: readonly RefObject<HTMLElement | null>[]
+  /** 真のとき、どの `root` にも入らない要素がフォーカスを受けたら `"outside"` で閉じる合図を出す。 */
   readonly focusOutside?: boolean
   readonly onDismiss: (cause: DismissCause) => void
 }
 
 export function useDismissSignal(options: DismissSignalOptions): void {
-  const { open, rootRef, focusOutside, onDismiss } = options
+  const { open, rootRefs, focusOutside, onDismiss } = options
 
   useExternalSync(() => {
     if (!open) {
@@ -36,8 +36,13 @@ export function useDismissSignal(options: DismissSignalOptions): void {
   }, [open])
 
   function dismissIfOutside(event: Event): void {
-    const root = rootRef.current
-    if (root !== null && event.target instanceof Node && !root.contains(event.target)) {
+    const target = event.target
+    const roots = rootRefs.flatMap((ref) => (ref.current === null ? [] : [ref.current]))
+    if (
+      roots.length > 0 &&
+      target instanceof Node &&
+      !roots.some((root) => root.contains(target))
+    ) {
       onDismiss("outside")
     }
   }

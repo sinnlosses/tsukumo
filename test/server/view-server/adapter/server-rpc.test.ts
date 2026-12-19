@@ -91,18 +91,19 @@ describe("startViewServer", () => {
 
     it("repository.fileExcerpt は、行の範囲を口へ渡して抜き書きを返す", async () => {
       const requests: unknown[] = []
-      const lines = {
-        kind: "lines",
+      const excerpt = {
+        kind: "excerpt",
         lines: [{ number: 12, text: "架空の行", truncated: false }],
+        lineCount: 900,
       } as const
       const found = await startViewWithRpc({
         readFileExcerpt: (request) => {
           requests.push(request)
-          return Promise.resolve(lines)
+          return Promise.resolve(excerpt)
         },
       })
-      const request = { path: "src/cli.ts", startLine: 12, endLine: 12 }
-      expect(await rpcClientOf(found, TOKEN).repository.fileExcerpt(request)).toEqual(lines)
+      const request = { kind: "lines", path: "src/cli.ts", startLine: 12, endLine: 12 } as const
+      expect(await rpcClientOf(found, TOKEN).repository.fileExcerpt(request)).toEqual(excerpt)
       expect(requests).toEqual([request])
       // 終わりが頭より前の範囲は、口へ渡す前に契約が断る。
       await expect(

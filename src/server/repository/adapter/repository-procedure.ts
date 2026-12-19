@@ -15,7 +15,7 @@ import type { RepositoryFileList } from "../../../shared/repository/repository-f
 export type RepositoryProcedurePorts = {
   /** git 管理下のファイルのパス（作業ディレクトリからの相対）と、上限で落とした件数。git 管理下でない・`git` が無いときはパスが空。 */
   readonly listRepositoryFiles: () => Promise<RepositoryFileList>
-  /** git 管理下のファイルの、指した行の前後の抜き書き。管理下でない・読めないときは `unavailable`。 */
+  /** git 管理下のファイルの、全文か指した行の前後の抜き書きか全行数。管理下でない・読めないときは `unavailable`。 */
   readonly readFileExcerpt: (request: FileExcerptRequest) => Promise<FileExcerpt>
   /** `Code` の塊の頭の行が管理下のファイルの何行目か。決められないときは `unknown`。 */
   readonly readCodeBlockStart: (request: CodeBlockStartRequest) => Promise<CodeBlockStart>

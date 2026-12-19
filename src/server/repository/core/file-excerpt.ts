@@ -1,10 +1,12 @@
-// ファイルの字から、指した行の前後を切り出す（`FileExcerpt`）。ファイルは読まない。
+// ファイルの字から、押せるパスの浮きに出す中身（`FileExcerpt`）を切り出す。ファイルは読まない。
 
 import {
   type FileExcerpt,
-  type FileExcerptRequest,
+  type FileExcerptLine,
+  type FileExcerptScope,
   MAX_EXCERPT_LINE_LENGTH,
   MAX_EXCERPT_LINES,
+  MAX_WHOLE_FILE_LINES,
 } from "../../../shared/repository/file-excerpt.ts"
 import { clipText } from "../../../shared/utils/clip-text.ts"
 
@@ -15,28 +17,31 @@ const CONTEXT_LINES_AROUND_LINE = 3
 const CONTEXT_LINES_AROUND_RANGE = 1
 
 /**
- * 1行を指したら前後3行、範囲を指したら範囲の前後1行を切り出す（どちらも {@link MAX_EXCERPT_LINES} 行まで）。
- * ファイルの末尾を超えた分は切り詰め、指した行の頭が末尾を超えていたら `out-of-range`。
+ * {@link MAX_WHOLE_FILE_LINES} 行以下のファイルは、頼む範囲に関わらず全行を返す。
+ * 超えたら、行番号の無い頼みには全行数だけを返す。
+ * 行番号つきの頼みには、1行なら前後3行、範囲なら範囲の前後1行（どちらも {@link MAX_EXCERPT_LINES} 行まで）を全行数と返す。
+ * ファイルの末尾を超えた分は切り詰め、指した行の頭が末尾を超えていたら行数に関わらず `out-of-range`。
  * 事前条件は `1 <= startLine <= endLine`（境界の zod が確かめてから渡す）。
  */
-export function excerptLines(
-  text: string,
-  range: Pick<FileExcerptRequest, "startLine" | "endLine">,
-): FileExcerpt {
+export function excerptLines(text: string, scope: FileExcerptScope): FileExcerpt {
   const lines = splitLines(text)
-  if (range.startLine > lines.length) {
+  if (scope.kind === "lines" && scope.startLine > lines.length) {
     return { kind: "out-of-range", lineCount: lines.length }
   }
+  if (lines.length <= MAX_WHOLE_FILE_LINES) {
+    return { kind: "whole-file", lines: numberedFrom(1, lines) }
+  }
+  if (scope.kind === "file") {
+    return { kind: "too-many-lines", lineCount: lines.length }
+  }
   const context =
-    range.startLine === range.endLine ? CONTEXT_LINES_AROUND_LINE : CONTEXT_LINES_AROUND_RANGE
-  const first = Math.max(1, range.startLine - context)
-  const last = Math.min(lines.length, range.endLine + context, first + MAX_EXCERPT_LINES - 1)
+    scope.startLine === scope.endLine ? CONTEXT_LINES_AROUND_LINE : CONTEXT_LINES_AROUND_RANGE
+  const first = Math.max(1, scope.startLine - context)
+  const last = Math.min(lines.length, scope.endLine + context, first + MAX_EXCERPT_LINES - 1)
   return {
-    kind: "lines",
-    lines: lines.slice(first - 1, last).map((line, index) => ({
-      number: first + index,
-      ...truncateLine(line),
-    })),
+    kind: "excerpt",
+    lines: numberedFrom(first, lines.slice(first - 1, last)),
+    lineCount: lines.length,
   }
 }
 
@@ -47,6 +52,10 @@ function splitLines(text: string): readonly string[] {
   }
   const lines = text.split(/\r?\n/)
   return lines.at(-1) === "" ? lines.slice(0, -1) : lines
+}
+
+function numberedFrom(first: number, lines: readonly string[]): readonly FileExcerptLine[] {
+  return lines.map((line, index) => ({ number: first + index, ...truncateLine(line) }))
 }
 
 function truncateLine(line: string): { readonly text: string; readonly truncated: boolean } {

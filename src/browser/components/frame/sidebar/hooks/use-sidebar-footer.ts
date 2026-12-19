@@ -80,7 +80,7 @@ export function useSidebarFooter(): SidebarFooterView {
 
   useDismissSignal({
     open: panel.kind === "open",
-    rootRef: ref,
+    rootRefs: [ref],
     onDismiss: () => {
       setPanel({ kind: "closed" })
     },

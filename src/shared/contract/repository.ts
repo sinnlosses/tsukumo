@@ -1,5 +1,6 @@
 // 作業ディレクトリの git リポジトリを読む手続きの契約。
-// 運ぶのはリポジトリ相対のパスと作業ディレクトリの名前と、git 管理下のファイルの行の範囲の抜き書き（`FileExcerpt`）だけで、ファイルを丸ごとは運ばない。
+// 運ぶのはリポジトリ相対のパスと作業ディレクトリの名前と、git 管理下のファイルの中身（`FileExcerpt`）だけ。
+// ファイルを丸ごと運ぶのは、`MAX_WHOLE_FILE_LINES` 行以下のファイルだけ。
 
 import { oc } from "@orpc/contract"
 import { z } from "zod"
@@ -22,7 +23,7 @@ export const repositoryContract = {
     }),
   ),
   /**
-   * 指した行の前後の抜き書き。
+   * 押せるパスの浮きに出す、ファイルの全文か、指した行の前後の抜き書きか、全行数（`FileExcerpt`）。
    * 読むのは git 管理下の一覧にあるパスだけで、読めないときは `unavailable`（失敗のエラーにはしない）。
    */
   fileExcerpt: oc.input(fileExcerptRequestSchema).output(fileExcerptSchema),

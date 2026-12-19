@@ -179,12 +179,14 @@ function PassThrough(props: { readonly children: ReactNode }): ReactElement {
 /**
  * 行の中の押せるもの（開閉の押しボタン・リンク）は自分の操作を持つので、行の開け閉めにしない。
  * 字を選び終えたときの click も、選んだ字を残すために開け閉めにしない。
+ * セルの子が portal で行の DOM の外に描いたもの（パスの浮きなど）の click も、React の木を伝って届くが行の押下ではない。
  */
 function isRowOwnClick(event: MouseEvent<HTMLTableRowElement>): boolean {
-  const { target } = event
+  const { target, currentTarget } = event
+  const insideRow = target instanceof Node && currentTarget.contains(target)
   const fromControl = target instanceof Element && target.closest(ROW_CONTROLS) !== null
-  const selecting = event.currentTarget.ownerDocument.getSelection()?.isCollapsed === false
-  return !fromControl && !selecting
+  const selecting = currentTarget.ownerDocument.getSelection()?.isCollapsed === false
+  return insideRow && !fromControl && !selecting
 }
 
 const ROW_CONTROLS = "a, button, input, select, textarea, summary, [role='button']"

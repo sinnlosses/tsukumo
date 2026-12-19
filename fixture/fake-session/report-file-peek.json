@@ -31,14 +31,14 @@
           "expression": "proud"
         },
         "toolUseId": "fake-report-file-peek-1",
-        "conclusion": "架空の結論: 行を指したパスに重ねると、その行の前後が浮く。",
+        "conclusion": "架空の結論: 押せるパスに重ねると、ファイルの中身が浮く。",
         "sections": [
           {
             "heading": "架空の行を指したパス",
             "blocks": [
               {
                 "kind": "markdown",
-                "markdown": "管理下のファイルを並べるのは `src/server/repository/adapter/repository-file.ts:29` の1か所で、件数の上限もここで掛かる（架空）。\n\n範囲を指すときは `src/server/repository/adapter/repository-file.ts:30-34` のように書く。",
+                "markdown": "管理下のファイルを並べるのは `src/server/repository/adapter/repository-file.ts:29` の1か所で、件数の上限もここで掛かる（架空）。\n\n範囲を指すときは `src/server/repository/adapter/repository-file.ts:30-34` のように書く。\n\n行を書かずに `src/cli.ts` と書けば、ファイルの頭から浮く（架空）。\n\n500 行を超えるファイルは、`fixture/fake-session/index.json:174` なら前後だけが、`fixture/fake-session/index.json` なら全行数と開く案内だけが浮く（架空）。",
                 "fold": "",
                 "aside": ""
               }

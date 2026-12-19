@@ -23,23 +23,31 @@ function listing(paths: readonly string[]): () => Promise<readonly string[]> {
 const TEN_LINES = Array.from({ length: 10 }, (_, index) => `架空の行 ${index + 1}`).join("\n")
 
 describe("readFileExcerpt", () => {
-  it("一覧にあるファイルを読み、指した範囲の前後を返す", async () => {
+  it("一覧にあるファイルを読み、行番号つきの頼みにも行番号の無い頼みにも中身を返す", async () => {
     const cwd = fictionalWorkspace({ "src/fictional.ts": TEN_LINES })
-
-    const excerpt = await readFileExcerpt(
-      cwd,
-      { path: "src/fictional.ts", startLine: 4, endLine: 5 },
-      listing(["src/fictional.ts"]),
-    )
-
-    expect(excerpt).toEqual({
-      kind: "lines",
-      lines: [3, 4, 5, 6].map((number) => ({
-        number,
-        text: `架空の行 ${number}`,
+    const whole = {
+      kind: "whole-file",
+      lines: Array.from({ length: 10 }, (_, index) => ({
+        number: index + 1,
+        text: `架空の行 ${index + 1}`,
         truncated: false,
       })),
-    })
+    }
+
+    expect(
+      await readFileExcerpt(
+        cwd,
+        { kind: "lines", path: "src/fictional.ts", startLine: 4, endLine: 5 },
+        listing(["src/fictional.ts"]),
+      ),
+    ).toEqual(whole)
+    expect(
+      await readFileExcerpt(
+        cwd,
+        { kind: "file", path: "src/fictional.ts" },
+        listing(["src/fictional.ts"]),
+      ),
+    ).toEqual(whole)
   })
 
   it("一覧に無いパスは、ファイルがあっても読まずに untracked", async () => {
@@ -48,14 +56,14 @@ describe("readFileExcerpt", () => {
     expect(
       await readFileExcerpt(
         cwd,
-        { path: "untracked.txt", startLine: 1, endLine: 1 },
+        { kind: "file", path: "untracked.txt" },
         listing(["src/fictional.ts"]),
       ),
     ).toEqual({ kind: "unavailable", reason: "untracked" })
     expect(
       await readFileExcerpt(
         cwd,
-        { path: "../outside.txt", startLine: 1, endLine: 1 },
+        { kind: "lines", path: "../outside.txt", startLine: 1, endLine: 1 },
         listing(["src/fictional.ts"]),
       ),
     ).toEqual({ kind: "unavailable", reason: "untracked" })
@@ -67,7 +75,7 @@ describe("readFileExcerpt", () => {
     expect(
       await readFileExcerpt(
         cwd,
-        { path: "short.txt", startLine: 11, endLine: 11 },
+        { kind: "lines", path: "short.txt", startLine: 11, endLine: 11 },
         listing(["short.txt"]),
       ),
     ).toEqual({ kind: "out-of-range", lineCount: 10 })
@@ -77,11 +85,7 @@ describe("readFileExcerpt", () => {
     const cwd = fictionalWorkspace({ "large.txt": "a".repeat(1024 * 1024 + 1) })
 
     expect(
-      await readFileExcerpt(
-        cwd,
-        { path: "large.txt", startLine: 1, endLine: 1 },
-        listing(["large.txt"]),
-      ),
+      await readFileExcerpt(cwd, { kind: "file", path: "large.txt" }, listing(["large.txt"])),
     ).toEqual({ kind: "unavailable", reason: "too-large" })
   })
 
@@ -89,11 +93,7 @@ describe("readFileExcerpt", () => {
     const cwd = fictionalWorkspace({ "image.bin": Buffer.from([0x89, 0x50, 0x00, 0x0a]) })
 
     expect(
-      await readFileExcerpt(
-        cwd,
-        { path: "image.bin", startLine: 1, endLine: 1 },
-        listing(["image.bin"]),
-      ),
+      await readFileExcerpt(cwd, { kind: "file", path: "image.bin" }, listing(["image.bin"])),
     ).toEqual({ kind: "unavailable", reason: "binary" })
   })
 
@@ -103,7 +103,7 @@ describe("readFileExcerpt", () => {
     const tracked = listing(["link.txt", "directory", "deleted.txt"])
 
     for (const path of ["link.txt", "directory", "deleted.txt"]) {
-      expect(await readFileExcerpt(cwd, { path, startLine: 1, endLine: 1 }, tracked)).toEqual({
+      expect(await readFileExcerpt(cwd, { kind: "file", path }, tracked)).toEqual({
         kind: "unavailable",
         reason: "unreadable",
       })

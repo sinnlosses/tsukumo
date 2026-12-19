@@ -25,7 +25,7 @@ describe("useDismissSignal", () => {
     const onDismiss = vi.fn<(cause: string) => void>()
     const view = renderHook(
       ({ open }) => {
-        useDismissSignal({ open, rootRef, onDismiss })
+        useDismissSignal({ open, rootRefs: [rootRef], onDismiss })
       },
       { initialProps: { open: false } },
     )
@@ -50,6 +50,28 @@ describe("useDismissSignal", () => {
     root.remove()
   })
 
+  it("root を2つ渡したら、どちらの中の pointerdown でも出さず、どちらにも入らない pointerdown で出す", () => {
+    const first = mountRoot()
+    const second = mountRoot()
+    const firstRef = createRef<HTMLElement>()
+    const secondRef = createRef<HTMLElement>()
+    firstRef.current = first.root
+    secondRef.current = second.root
+    const onDismiss = vi.fn<(cause: string) => void>()
+    const view = renderHook(() => {
+      useDismissSignal({ open: true, rootRefs: [firstRef, secondRef], onDismiss })
+    })
+
+    first.inside.dispatchEvent(new Event("pointerdown", { bubbles: true }))
+    second.inside.dispatchEvent(new Event("pointerdown", { bubbles: true }))
+    expect(onDismiss).not.toHaveBeenCalled()
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }))
+    expect(onDismiss).toHaveBeenCalledWith("outside")
+    view.unmount()
+    first.root.remove()
+    second.root.remove()
+  })
+
   it("focusOutside が真なら、root の外の要素がフォーカスを受けると outside を出し、中の要素では出さない", () => {
     const { root, inside } = mountRoot()
     const outside = document.createElement("button")
@@ -58,7 +80,7 @@ describe("useDismissSignal", () => {
     rootRef.current = root
     const onDismiss = vi.fn<(cause: string) => void>()
     const view = renderHook(() => {
-      useDismissSignal({ open: true, rootRef, focusOutside: true, onDismiss })
+      useDismissSignal({ open: true, rootRefs: [rootRef], focusOutside: true, onDismiss })
     })
 
     inside.focus()
@@ -78,7 +100,7 @@ describe("useDismissSignal", () => {
     rootRef.current = root
     const onDismiss = vi.fn<(cause: string) => void>()
     const view = renderHook(() => {
-      useDismissSignal({ open: true, rootRef, onDismiss })
+      useDismissSignal({ open: true, rootRefs: [rootRef], onDismiss })
     })
 
     outside.focus()
@@ -96,7 +118,7 @@ describe("useDismissSignal", () => {
     const second = vi.fn<(cause: string) => void>()
     const view = renderHook(
       ({ onDismiss }) => {
-        useDismissSignal({ open: true, rootRef, onDismiss })
+        useDismissSignal({ open: true, rootRefs: [rootRef], onDismiss })
       },
       { initialProps: { onDismiss: first } },
     )

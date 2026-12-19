@@ -47,7 +47,9 @@
 - **インラインの `kbd`・`samp`・コードと、`/` の後で折れる長いパスの目視には、`report-inline-code` 場面を撮る。**
   既定の撮り方は書き上げの演出が終わる（約10秒）のを待ってから撮る。
   例: `node scripts/capture/capture-view.ts --scene report-inline-code --size 390x1500`
-- **行を指したパスに重ねて出る抜き書きの浮きの目視には、`report-file-peek` 場面を撮る。**
+- **押せるパスに重ねて出るファイルの中身の浮きの目視には、`report-file-peek` 場面を撮る。**
+  場面は行番号つきのパス・行番号の無いパス（`src/cli.ts`）・500 行を超えるファイル（`fixture/fake-session/index.json` の行番号つきと無し）を並べるので、
+  `--hover` の当て先を替えれば全文・先頭からの全文・抜き書きと開く旨の1行・開く案内だけの4つを撮れる。
   例: `node scripts/capture/capture-view.ts --scene report-file-peek --size 1440x900 --wait-for '[class*="is-final_"]' --hover '[role="button"]:has-text("repository-file.ts:29")' --advance 800`
 
 **利用者に見える流れを1本ずつと、実ブラウザでしか確かめられないもの（寸法・入力・サーバとの往復）は E2E で守り、

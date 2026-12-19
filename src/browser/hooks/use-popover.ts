@@ -59,7 +59,7 @@ export function usePopover(options: PopoverOptions): Popover {
     }
   }
 
-  useDismissSignal({ open, rootRef, focusOutside, onDismiss })
+  useDismissSignal({ open, rootRefs: [rootRef], focusOutside, onDismiss })
 
   return { open, onToggle, close, toggleRef }
 }

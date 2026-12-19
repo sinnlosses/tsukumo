@@ -2,7 +2,7 @@
 //
 // 押せるのは git 管理下の一覧にあるパスだけ（任意の文字列を外部コマンドへ渡さないのはサーバ側の `openTrackedFile` でも見る）。
 // 行番号へは飛ばない（Orca に口が無い）ので、`:12` / `:12:5` / `:10-14` の形は末尾を落として照合し、開くのは裸のパスだけ（表示の `:12` はそのまま残る）。
-// 行番号のあるパスは、重ねるかフォーカスして待つと、その行の前後の抜き書きを浮かせて出す（`FileExcerptPeek`）。
+// 押せるパスは、重ねるかフォーカスして待つと、ファイルの中身を浮かせて出す（`FileExcerptPeek`）。
 //
 // 一覧と `host.openFile` の送り先と抜き書きの読み口は React Context で配る。
 // `Markdown` の `components`（`REPORT_COMPONENTS`）は同じ参照を保つ必要があってモジュール定数なので、`Code` / `Pre` / `Anchor` へ props で渡せない。
@@ -34,14 +34,14 @@ import { rpc } from "../../stores/rpc.ts"
 import { useSession } from "../../stores/session.ts"
 import { isActivationKey } from "../../utils/activation-key.ts"
 import type { PointedLines } from "./domain/pointed-line-range.ts"
-import { FileExcerptPeek } from "./file-excerpt-peek.tsx"
+import { FileExcerptPeek, peekDescriptionIds } from "./file-excerpt-peek.tsx"
 import { useFileExcerptPeek } from "./hooks/use-file-excerpt-peek.ts"
 import { reportExportMark } from "./report-export-copy.ts"
 
 /** 末尾の `:行`・`:行:桁`・`:行-行`（数字だけ）。1つ目の組が頭の行、2つ目の組が範囲の終わりの行。 */
 const LINE_SUFFIX_PATTERN = /:(\d+)(?::\d+|-(\d+))?$/
 
-/** 押せるパス。開くのは `path`（裸のパス）で、抜き書きは `pointed` の行の前後。 */
+/** 押せるパス。開くのは `path`（裸のパス）で、浮きは `pointed` の行を指す。 */
 type RepositoryFileTarget = {
   readonly path: string
   readonly pointed: PointedLines
@@ -97,7 +97,7 @@ type RepositoryFileLink = {
   readonly files: ReadonlySet<string>
   /** このパスを Orca のエディタで開いてもらう（`host.openFile` を1回送る）。 */
   readonly open: (path: string) => void
-  /** 指した行の前後の抜き書きを読む（手続き `repository.fileExcerpt`）。 */
+  /** 浮きに出すファイルの中身を読む（手続き `repository.fileExcerpt`）。 */
   readonly readExcerpt: (request: FileExcerptRequest) => Promise<FileExcerpt>
   readonly codeBlockStart: (request: CodeBlockStartRequest) => Promise<CodeBlockStart>
 }
@@ -135,7 +135,7 @@ type RepositoryFileLinkTargetProps = {
  */
 export function RepositoryFileLinkTarget(props: RepositoryFileLinkTargetProps): ReactElement {
   const link = useRepositoryFileLink()
-  const { state, anchorRef, ...peek } = useFileExcerptPeek(
+  const { state, anchorRef, peekRef, ...peek } = useFileExcerptPeek(
     props.target.pointed,
     props.target.path,
     link.readExcerpt,
@@ -151,7 +151,11 @@ export function RepositoryFileLinkTarget(props: RepositoryFileLinkTargetProps): 
         tabIndex={0}
         title={props.title}
         className={props.className}
-        aria-describedby={state.kind === "shown" ? peekId : undefined}
+        aria-describedby={
+          state.kind === "shown"
+            ? peekDescriptionIds(peekId, state.excerpt, state.pointed)
+            : undefined
+        }
         {...reportExportMark.plain}
         onClick={(event) => {
           if (event.currentTarget.ownerDocument.getSelection()?.isCollapsed === false) {
@@ -170,11 +174,15 @@ export function RepositoryFileLinkTarget(props: RepositoryFileLinkTargetProps): 
         onPointerEnter={(event) => {
           peek.onPointerEnter(event.pointerType)
         }}
-        onPointerLeave={peek.dismiss}
+        onPointerLeave={(event) => {
+          peek.onLeave(event.relatedTarget)
+        }}
         onFocus={(event) => {
           peek.onFocus(event.currentTarget)
         }}
-        onBlur={peek.dismiss}
+        onBlur={(event) => {
+          peek.onLeave(event.relatedTarget)
+        }}
       >
         {props.children}
       </span>
@@ -185,6 +193,8 @@ export function RepositoryFileLinkTarget(props: RepositoryFileLinkTargetProps): 
           pointed={state.pointed}
           excerpt={state.excerpt}
           anchor={state.anchor}
+          peekRef={peekRef}
+          onLeave={peek.onLeave}
         />
       )}
     </>

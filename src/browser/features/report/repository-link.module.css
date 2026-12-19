@@ -1,40 +1,61 @@
-/* 押せるパスの近くに浮かせる抜き書き。ビューポートの座標で置くので fixed。 */
+/* 押せるパスの近くに浮かせるファイルの中身。ビューポートの座標で置くので fixed。
+   上下の透明な余白が、パスの箱と見える面のあき（パスと浮きのあいだを渡る橋）になる。
+   高さの上限は、置く側の空きに合わせて `placeNearAnchor` が付ける。
+   `placeNearAnchor` は上の空きをビューポートの端から測るので、狭い幅のナビの帯（`.screen-nav` の z-index 20）より上に描く。 */
 .file-excerpt-peek {
   position: fixed;
-  z-index: 3;
+  z-index: 30;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   width: min(36rem, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  pointer-events: none;
+  padding: var(--stack-tight) 0;
 }
+/* 縦にスクロールするのは行の箱だけで、頭の行と案内は動かない。 */
 .peek-face {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   min-width: auto;
-  overflow: auto;
+  overflow: hidden;
   padding: var(--space-sm) 0;
   box-shadow: var(--shadow-raised);
 }
 .peek-head {
+  flex: none;
   padding: 0 var(--space-lg) var(--space-sm);
   color: var(--ink-quiet);
   font-size: var(--font-label);
   overflow-wrap: anywhere;
 }
 .peek-code {
+  min-height: 0;
+  max-height: 18lh;
   margin: 0;
   font-family: var(--font-code);
   font-size: var(--font-secondary);
   line-height: 1.6;
   white-space: pre;
   overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-/* 長い行は字の側だけを省き、指した行の印は縮めずに行の右に残す。 */
+/* 行番号の列・字・印の3列。行番号の列に字があるので、空行も1行の高さを持つ。
+   長い行は字の側だけを省き、指した行の印は縮めずに字の右に残す。 */
 .peek-line {
-  display: flex;
+  display: grid;
+  grid-template-columns:
+    calc(var(--peek-number-digits) * 1ch + 1.25em)
+    minmax(0, max-content)
+    max-content;
   padding: 0 var(--space-lg);
+}
+.peek-number {
+  padding-right: 1.25em;
+  color: var(--ink-quiet);
+  text-align: right;
+  user-select: none;
 }
 .peek-text {
   min-width: 0;
@@ -46,13 +67,17 @@
   color: var(--ink-bright);
 }
 .peek-mark {
-  flex: none;
   margin-left: 1.5em;
   color: var(--ink-quiet);
+  user-select: none;
 }
 .peek-note {
+  flex: none;
   margin: 0;
   padding: 0 var(--space-lg);
   color: var(--ink-soft);
   font-size: var(--font-secondary);
+}
+.peek-code + .peek-note {
+  padding-top: var(--stack-block);
 }

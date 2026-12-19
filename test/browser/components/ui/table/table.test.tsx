@@ -1,9 +1,12 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { type ReactElement, useState } from "react"
+import { createPortal } from "react-dom"
 import { afterEach, describe, expect, it } from "vitest"
 
 import {
   Table,
   TableCell,
+  TableDetailRow,
   TableFoot,
   TableHead,
   TableHeaderCell,
@@ -13,6 +16,28 @@ import {
 } from "../../../../../src/browser/components/ui/table/table.tsx"
 
 afterEach(cleanup)
+
+/** 開け閉めする行1つ。セルの中から portal で body へ描く子（パスの浮きと同じ形）を持つ。 */
+function OpenerTable(): ReactElement {
+  const [open, setOpen] = useState(false)
+  return (
+    <Table>
+      <TableRows>
+        <TableRow className="" header={false} opener={{ open, onToggle: () => setOpen(!open) }}>
+          <TableCell align="left" className="" hidden={false} span={1}>
+            行の字
+            {createPortal(<p>浮きの字</p>, document.body)}
+          </TableCell>
+        </TableRow>
+        {open && (
+          <TableDetailRow className="" cellClassName="" span={1}>
+            詳しい中身
+          </TableDetailRow>
+        )}
+      </TableRows>
+    </Table>
+  )
+}
 
 function renderTable(sort: TableSort): void {
   render(
@@ -71,5 +96,13 @@ describe("Table", () => {
     cleanup()
     renderTable("unspecified")
     expect(screen.getByRole("columnheader", { name: "件数" }).hasAttribute("aria-sort")).toBe(false)
+  })
+
+  it("開け閉めする行は、portal で行の外に描いた子を押しても開かず、行の中を押すと開く", () => {
+    render(<OpenerTable />)
+    fireEvent.click(screen.getByText("浮きの字"))
+    expect(screen.queryByText("詳しい中身")).toBeNull()
+    fireEvent.click(screen.getByText("行の字"))
+    expect(screen.queryByText("詳しい中身")).not.toBeNull()
   })
 })

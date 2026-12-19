@@ -1,4 +1,4 @@
-// git 管理下のファイルを開き、指した行の前後の抜き書き（`FileExcerpt`）を返す。
+// git 管理下のファイルを開き、押せるパスの浮きに出す中身（`FileExcerpt`）を返す。
 //
 // 開くのは git 管理下の一覧にあるパスだけ（`isTrackedPath`）で、シンボリックリンクはたどらない（管理下のリンクは作業ディレクトリの外を指しうる）。
 // 例外を投げない。読めないときは `unavailable` を返す。
@@ -19,7 +19,7 @@ import { excerptLines } from "../core/file-excerpt.ts"
 const MAX_EXCERPT_FILE_BYTES = 1024 * 1024
 
 /**
- * `cwd` 相対の `request.path` が `listFiles` の一覧にあれば読み、指した行の前後を返す。
+ * `cwd` 相対の `request.path` が `listFiles` の一覧にあれば読み、頼んだ範囲の中身を返す（形は `excerptLines`）。
  * NUL を含むファイルはバイナリとみなして `binary`。
  */
 export async function readFileExcerpt(

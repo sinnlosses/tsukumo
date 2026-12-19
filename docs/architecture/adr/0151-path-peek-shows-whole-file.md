@@ -79,7 +79,7 @@
 
 ## この ADR が改めるもの
 
-- `docs/architecture/display/rich-rendering.md` の「行番号のある押せるパスに重ねるかフォーカスして 500ms 経つと…」の項（実装のタスクで書き換える）
+- `docs/architecture/display/rich-rendering.md` の「押せるパスに重ねるかフォーカスして 500ms 経つと…」の項（実装のタスクで書き換える）
 - `src/shared/repository/file-excerpt.ts` の手続き `repositoryContract.fileExcerpt` の形と、「指した行の前後の数行だけを運び、ファイルを丸ごとは運ばない」という前提（実装のタスクで書き換える）
 
 ## 見直す条件
