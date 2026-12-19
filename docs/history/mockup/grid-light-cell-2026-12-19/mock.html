@@ -7,6 +7,8 @@
   mock.html?option=card  案A: カードのマス（舞台の小窓＋依頼・進行・最新の結果）
   mock.html?option=stage 案B: 舞台のマス（背景・立ち絵・セリフ＋進行の帯）
   mock.html?option=list  案C: 一覧と1部屋（左に部屋の一覧、右に選んだ部屋を1つだけ実物で）
+  mock.html?option=hybrid&mode=grid|list&release=keep|blank|remove|reload&rooms=…
+                         併用案: 今の格子と案C を切り替える。部屋の画面は疑似の部屋の iframe（mock.js の hybrid の注を参照）
   窓は利用者の画面と同じ 1680×960。値・依頼・セリフはすべて架空。
 -->
 <link rel="stylesheet" href="mock.css">
@@ -43,6 +45,30 @@
   .list-speech { margin: 0; padding: 6px 10px; border-left: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); color: var(--ink-soft); }
   .list-pane { overflow: hidden; }
   .pane-room { display: block; width: 100%; height: 858px; object-fit: cover; object-position: top left; }
+
+  /* 併用案: 格子と一覧の切り替え。iframe は同じ要素のまま、配置だけを変える */
+  body[data-option="hybrid"] { padding-top: 56px; }
+  .mode-switch { display: flex; flex: none; padding: 2px; border: 1px solid #777; border-radius: 999px; }
+  .mode-switch button, .grid-controller button.grid-pad { font: inherit; color: inherit; cursor: pointer; }
+  .grid-controller button.grid-pad { background: none; }
+  .grid-controller button.grid-pad.on { background: #e8e8e8; color: #1c1c1c; }
+  .mode-switch button { padding: 2px 12px; border: 0; border-radius: 999px; background: none; }
+  .mode-switch button.on { background: #e8e3ea; color: #1c1c1c; font-weight: bold; }
+  .tab-switch { flex: none; padding: 3px 12px; border: 1px solid #777; border-radius: 999px; background: none; font: inherit; color: inherit; cursor: pointer; }
+  .hybrid { display: grid; gap: 12px; }
+  body[data-mode="grid"] .room-list { display: none; }
+  body[data-mode="list"] .hybrid { grid-template-columns: 400px 1fr; height: 892px; }
+  .hybrid .list-row { cursor: pointer; }
+  body[data-mode="grid"] .room-action.full, body[data-mode="list"] .room-action.open { display: none; }
+  .hybrid-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .hybrid-room .room-frame { container-type: inline-size; aspect-ratio: 1600 / 900; overflow: hidden; }
+  .hybrid-room iframe { display: block; width: 1600px; height: 900px; border: 0; transform-origin: 0 0; scale: calc(100cqi / 1600px); }
+  .frame-placeholder { display: grid; place-items: center; height: 100%; color: var(--ink-soft); }
+  body[data-mode="list"] .hybrid-grid { display: flex; }
+  body[data-mode="list"] .hybrid-room:not(.selected) { display: none; }
+  body[data-mode="list"] .hybrid-room.selected { flex: 1; min-width: 0; }
+  body[data-mode="list"] .hybrid-room .room-frame { flex: 1; aspect-ratio: auto; }
+  body[data-mode="list"] .hybrid-room iframe { width: 100%; height: 100%; scale: none; }
 </style>
 </head>
 <body>

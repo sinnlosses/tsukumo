@@ -6,7 +6,7 @@
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
-  h1 { font-size: 18px; margin: 0 0 6px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
   p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
   section { margin-bottom: 36px; }
   h2 { font-size: 15px; margin: 0 0 6px; }
@@ -97,11 +97,39 @@
     <li>既に登録した GH-3330（見えないマスを隠す）・GH-3331／GH-3332（マスの実寸で描画）は iframe のマスが前提。案を採用するなら、この3件は取り下げるか範囲を縮める</li>
   </ul></section>
 
-<section><h2>推奨<small>案A</small></h2>
+<section><h2>3案の中での推奨<small>案A</small></h2>
   <ul>
     <li>格子の目的（複数の部屋を同時に見比べ、手が要る部屋に気付く）に対して、拡大せずに読める情報が最も多い</li>
     <li>舞台と紙の責務を今の部屋と同じに保ったまま、1画面の部屋の数を 4 から 6 へ増やせる</li>
     <li>キャラクターを大きく見せたいなら案B、格子より切り替えの画面がよいなら案C</li>
+    <li>この比較を見た利用者から、案C と今の格子を両方使える併用の形を検討するよう依頼された（次の節）</li>
   </ul></section>
+
+<section><h2>併用案　今の格子と案C を切り替える<small>格子は今のまま、一覧は案C の配置</small></h2>
+  <div class="row">
+    <figure><img src="d-hybrid-grid.jpg" alt="併用案の格子。コントローラーに「格子｜一覧」の切り替えがあり、マスは今と同じ部屋の画面全体" /><figcaption>格子: 今の格子と同じ。マスの「開く」か番号で、その部屋を選んだ一覧へ移る</figcaption></figure>
+    <figure><img src="d-hybrid-list.jpg" alt="併用案の一覧。左に4部屋の一覧、右に選んだ部屋の画面" /><figcaption>一覧: 案C と同じ。右の部屋は実物の iframe（疑似の部屋）</figcaption></figure>
+  </div>
+  <ul>
+    <li>見た目と操作は2通りとも同じで、違うのは一覧のあいだに、選んでいない部屋の描画をどう扱うか。同じタブの中で切り替える形と、格子を別のタブで開く形を、WebKit で計測した</li>
+    <li>一覧の行（顔・進行・セリフ）には、案A〜C と同じく、部屋の要約を格子へ渡す経路が必要になる</li>
+  </ul>
+  <table>
+    <caption>Playwright の WebKit・疑似の部屋4つ・落ち着いたあとの物理フットプリント。「一覧→格子」は、4部屋が依頼の文を描画し終えるまでの時間（3回）</caption>
+    <tr><th>一覧のあいだのほかの部屋</th><th>格子</th><th>一覧</th><th>一覧→格子</th><th>3往復のあとの格子</th><th>3往復のあとの一覧</th></tr>
+    <tr><td>同じタブで非表示にする</td><td class="num">494MB</td><td class="num">521MB</td><td class="num">0.1〜0.2秒</td><td class="num">555MB</td><td class="num">557MB</td></tr>
+    <tr><td>同じタブで about:blank へ移す</td><td class="num">470MB</td><td class="num">432MB</td><td class="num">0.9〜1.1秒</td><td class="num">1.1GB</td><td class="num">1.0GB</td></tr>
+    <tr><td>同じタブで iframe を外す</td><td class="num">471MB</td><td class="num">426MB</td><td class="num">1.0〜1.1秒</td><td class="num">1.0GB</td><td class="num">1.0GB</td></tr>
+    <tr><td>同じタブでページを読み直す</td><td class="num">470MB</td><td class="num">443MB</td><td class="num">1.4〜1.8秒</td><td class="num">426MB</td><td class="num">368MB</td></tr>
+    <tr><td>格子を別のタブで開く</td><td class="num">441MB（格子のタブ）</td><td class="num">163MB（一覧のタブ）</td><td class="num">—</td><td colspan="2">格子のタブを閉じると、そのタブの描画プロセスごと終了し、一覧のタブの 163MB だけが残る</td></tr>
+  </table>
+  <ul>
+    <li>同じタブの中では、外した部屋のメモリが30秒待っても OS へ返らない。about:blank へ移す・外す形は、往復のたびに増えて 1GB を超えた</li>
+    <li>同じタブで非表示にする形は、切り替えが即時（0.1〜0.2秒）。この計測（WebKit）では減らないが、実環境の cmux では、隠したマスの画像のメモリが3部屋で約 200MB 減ることを同日に計測している（GH-3330 の根拠）</li>
+    <li>格子を別のタブで開く形だけが、一覧のあいだを案C と同じ軽さ（163MB）にできる。格子を開くたびに部屋を読み込む（疑似の部屋で約1秒）。タブを閉じたあとにメモリが返ることは Playwright の WebKit で確認し、cmux では未確認</li>
+  </ul>
+  <div class="row one">
+    <figure><img src="e-tabs-list.jpg" alt="格子を別のタブで開く形の一覧のタブ。コントローラーに「格子を別のタブで開く」のボタン" /><figcaption>格子を別のタブで開く形の一覧のタブ。切り替えの代わりに「格子を別のタブで開く ↗」を出し、格子のタブには「一覧へ戻る（このタブを閉じる）」を出す</figcaption></figure>
+  </div></section>
 </body>
 </html>

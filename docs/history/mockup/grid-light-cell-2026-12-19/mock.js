@@ -121,8 +121,85 @@ function listRow(room, index, selected) {
 </li>`
 }
 
+// 併用案: 格子（今の iframe のマス）と一覧（案C）を切り替える。部屋の画面は実物の iframe なので、
+// `&rooms=<URL>,<URL>,…`（各 URL は encodeURIComponent 済み）で疑似の部屋を渡す。
+// 一覧のあいだ、選んでいない部屋の iframe をどう扱うかを `&release=` で選ぶ（計測用）:
+//   keep   残したまま非表示にする
+//   blank  about:blank へ移す
+//   remove 要素ごと外し、格子に戻すときに作り直す
+//   reload 切り替えのたびにページを読み直し、その表示に要る iframe だけを作る
+// iframe は付け替えると読み直されるので、残す iframe は同じ要素のまま CSS で配置だけを変える（今の格子の「拡大」と同じ）。
+function hybrid(root) {
+  const params = new URLSearchParams(location.search)
+  const urls = (params.get("rooms") ?? "").split(",").filter((url) => url !== "").map(decodeURIComponent)
+  const release = params.get("release") ?? "remove"
+  const state = { mode: params.get("mode") ?? "grid", selected: Number(params.get("selected") ?? "4") - 1 }
+
+  // `&tabs=1` は「一覧のタブを既定にし、格子は別のタブで開く」形。切り替えの代わりに、タブを開く・閉じるボタンを出す。
+  const tabs = params.get("tabs") === "1"
+  const switcher = !tabs
+    ? `<span class="mode-switch"><button data-mode="grid">格子</button><button data-mode="list">一覧</button></span>`
+    : state.mode === "list"
+      ? `<button class="tab-switch" data-mode="grid">格子を別のタブで開く ↗</button>`
+      : `<button class="tab-switch" data-mode="list">一覧へ戻る（このタブを閉じる）</button>`
+  const hint = tabs ? "番号で部屋を開く・⌥⌥で一覧と格子のタブを往復" : "番号で部屋を開く・⌥⌥で格子と一覧を往復"
+  const pads = ROOMS.map((room, i) => `<button class="grid-pad num" data-index="${i}" data-status="${room.status}" data-mark="${room.mark}">${i + 1}</button>`).join("")
+  root.innerHTML = `<nav class="grid-controller"><span class="grid-grip">⠿</span>${switcher}${pads}<span class="grid-hint">${hint}</span><span class="room-grid-reload">再読み込み</span></nav>
+<div class="hybrid">
+  <ol class="room-list"></ol>
+  <div class="room-grid hybrid-grid">${ROOMS.map((room, i) => `<section class="room hybrid-room" data-index="${i}">${head(room, i, { action: "開く" }).replace(`<span class="room-action">開く</span>`, `<span class="room-action open">開く</span><span class="room-action full">全面に広げる</span>`)}<div class="room-frame">${urls[i] === undefined ? `<div class="frame-placeholder">部屋の画面（iframe）</div>` : ""}</div></section>`).join("")}</div>
+</div>`
+
+  function syncFrames() {
+    root.querySelectorAll(".hybrid-room").forEach((section, i) => {
+      if (urls[i] === undefined) return
+      const holder = section.querySelector(".room-frame")
+      const frame = holder.querySelector("iframe")
+      const wanted = release === "keep" || state.mode === "grid" || i === state.selected
+      if (release === "blank") {
+        if (frame === null) holder.innerHTML = `<iframe src="${urls[i]}"></iframe>`
+        const src = wanted ? urls[i] : "about:blank"
+        const current = holder.querySelector("iframe")
+        if (current.getAttribute("src") !== src) current.setAttribute("src", src)
+        return
+      }
+      if (wanted && frame === null) holder.innerHTML = `<iframe src="${urls[i]}"></iframe>`
+      if (!wanted && frame !== null) frame.remove()
+    })
+  }
+
+  function apply() {
+    document.body.dataset.mode = state.mode
+    for (const button of root.querySelectorAll(".mode-switch button")) button.classList.toggle("on", button.dataset.mode === state.mode)
+    for (const pad of root.querySelectorAll(".grid-pad")) pad.classList.toggle("on", state.mode === "list" && Number(pad.dataset.index) === state.selected)
+    for (const section of root.querySelectorAll(".hybrid-room")) section.classList.toggle("selected", Number(section.dataset.index) === state.selected)
+    root.querySelector(".room-list").innerHTML = ROOMS.map((room, i) => listRow(room, i, i === state.selected).replace(`<li class="list-row`, `<li data-index="${i}" class="list-row`)).join("")
+    syncFrames()
+  }
+  root.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-mode], .grid-pad, .list-row, .room-action.open")
+    if (target === null) return
+    if (target.dataset.mode !== undefined) state.mode = target.dataset.mode
+    else {
+      state.selected = Number((target.dataset.index ?? target.closest(".hybrid-room").dataset.index))
+      state.mode = "list"
+    }
+    if (release === "reload") {
+      const next = new URLSearchParams(location.search)
+      next.set("mode", state.mode)
+      next.set("selected", String(state.selected + 1))
+      location.replace(`?${next}`)
+      return
+    }
+    apply()
+  })
+  apply()
+}
+
 const root = document.getElementById("root")
-if (option === "card") {
+if (option === "hybrid") {
+  hybrid(root)
+} else if (option === "card") {
   root.innerHTML = `${controller(`<span class="grid-pad on">格子</span>${numberPads()}`)}<div class="room-grid card-grid">${ROOMS.map(card).join("")}</div>`
 } else if (option === "stage") {
   root.innerHTML = `${controller(`<span class="grid-pad on">格子</span>${numberPads()}`)}<div class="room-grid stage-grid">${ROOMS.map(stageCell).join("")}</div>`
