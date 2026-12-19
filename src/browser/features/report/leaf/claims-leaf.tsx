@@ -4,7 +4,10 @@ import type { ReactElement } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiReportPart } from "../../../../shared/report/a2ui-report-outline.ts"
-import { hasClaimQuestion } from "../../../../shared/report/report-block-prose.ts"
+import {
+  claimsInCertaintyOrder,
+  hasClaimQuestion,
+} from "../../../../shared/report/report-block-prose.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
 import { InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
 import { CertaintyBadge } from "./certainty-badge.tsx"
@@ -21,7 +24,7 @@ export function ClaimsLeaf(props: {
     <ReportLeafFrame value={value} title="" fit={false}>
       <LeafFold fold={part.fold} empty={false}>
         <div className={textLeafClassNames.claims}>
-          {part.items.map((item, index) => (
+          {claimsInCertaintyOrder(part.items).map((item, index) => (
             <ClaimRow key={`${String(index)}:${item.claim}`} item={item} />
           ))}
         </div>

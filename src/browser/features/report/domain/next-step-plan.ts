@@ -3,6 +3,7 @@
 
 import { taskStartRequest } from "../../../../shared/recommendation/recommendation-order.ts"
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import { claimsInCertaintyOrder } from "../../../../shared/report/report-block-prose.ts"
 import type { ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 import type { SessionRemaining } from "../../../../shared/session/session-digest.ts"
 import { favorOptionsOf } from "./favor-option-list.ts"
@@ -92,8 +93,10 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
   const options = source.components.flatMap((component) =>
     component.component === "Options" ? component.items : [],
   )
-  const claims = source.components.flatMap((component) =>
-    component.component === "Claims" ? component.items : [],
+  const claims = claimsInCertaintyOrder(
+    source.components.flatMap((component) =>
+      component.component === "Claims" ? component.items : [],
+    ),
   )
   const steps: NextStep[] = []
 

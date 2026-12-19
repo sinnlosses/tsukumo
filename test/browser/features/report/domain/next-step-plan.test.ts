@@ -145,9 +145,9 @@ describe("buildNextSteps", () => {
     expect(steps.map((step) => step.kind)).toEqual(["alternative"])
   })
 
-  it("推測と未確認が混じれば件数だけ、howToVerify の無い主張は確かめ方の行を持たない", () => {
+  it("推測と未確認が混じれば件数だけ、レポートと同じく推測を先に並べ、howToVerify の無い主張は確かめ方の行を持たない", () => {
     const [step] = buildNextSteps({
-      components: [claims([claim("inferred", "架空の手順"), claim("unverified", "")])],
+      components: [claims([claim("unverified", ""), claim("inferred", "架空の手順")])],
       sessionRemaining: none,
     })
 

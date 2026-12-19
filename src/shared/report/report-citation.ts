@@ -5,6 +5,7 @@ import { unique } from "remeda"
 import type { A2uiReportComponent } from "./a2ui-report-catalog.ts"
 import { parseInlineMarks } from "./inline-mark.ts"
 import { tableRowTexts } from "./report-block-comparison.ts"
+import { claimsInCertaintyOrder } from "./report-block-prose.ts"
 import type { ReportOutlineLeaf } from "./report-outline.ts"
 import type { ReportSource } from "./report-source.ts"
 
@@ -29,7 +30,11 @@ export function citableTexts(leaf: ReportOutlineLeaf): readonly string[] {
     case "ItemList":
       return leaf.items.map((item) => item.text)
     case "Claims":
-      return leaf.items.flatMap((item) => [item.claim, item.basis, item.source])
+      return claimsInCertaintyOrder(leaf.items).flatMap((item) => [
+        item.claim,
+        item.basis,
+        item.source,
+      ])
     case "CauseChain":
       return [leaf.symptom, ...leaf.links, ...(leaf.fix === undefined ? [] : [leaf.fix])].flatMap(
         (row) => [row.text, row.evidence],

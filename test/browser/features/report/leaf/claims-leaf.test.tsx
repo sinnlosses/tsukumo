@@ -127,4 +127,23 @@ describe("Claims の部品", () => {
     expect(rowTextOf("架空の所見")).toContain("架空の問い?")
     expect(rowTextOf("架空の主張")).toContain("根拠 架空の根拠出どころ 架空の出典B")
   })
+
+  it("確定 → 推測 → 未確認の順に描き、同じ確度の中は書いた順に並べる", () => {
+    const items = [
+      item({ claim: "架空の未確認A", certainty: "unverified" }),
+      item({ claim: "架空の推測B", certainty: "inferred" }),
+      item({ claim: "架空の確定C", certainty: "confirmed" }),
+      item({ claim: "架空の推測D", certainty: "inferred" }),
+      item({ claim: "架空の確定E", certainty: "confirmed" }),
+    ]
+    renderDirectLeaf({ id: "c1", component: "Claims", items, fold: "", aside: "" })
+
+    expect(screen.getAllByText(/^架空の/u).map((element) => element.textContent)).toEqual([
+      "架空の確定C",
+      "架空の確定E",
+      "架空の推測B",
+      "架空の推測D",
+      "架空の未確認A",
+    ])
+  })
 })

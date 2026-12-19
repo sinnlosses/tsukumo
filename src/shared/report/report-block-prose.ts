@@ -1,5 +1,6 @@
 // 文・並び・注記・ファイル・コード・フェーズ・確度つきの主張・原因の連鎖・停止の状況・逃げ道の部品の形。
 
+import { sortBy } from "remeda"
 import { z } from "zod"
 
 import { partCardNote } from "./part-card-note.ts"
@@ -127,6 +128,13 @@ export const MIN_CLAIM_ITEMS = 1
 
 export function hasClaimQuestion(item: { readonly question: string }): boolean {
   return item.question.trim() !== ""
+}
+
+/** `Claims` の項目を描く順（確定 → 推測 → 未確認。同じ確度の中は書いた順）に並べる。 */
+export function claimsInCertaintyOrder<T extends { readonly certainty: ReportClaimCertainty }>(
+  items: readonly T[],
+): readonly T[] {
+  return sortBy(items, (item) => REPORT_CLAIM_CERTAINTIES.indexOf(item.certainty))
 }
 
 export const claimsBlockSchema = z

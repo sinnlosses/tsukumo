@@ -64,6 +64,45 @@ describe("本文の末尾の出典の一覧", () => {
     expect(link?.getAttribute("rel")).toBe("noopener noreferrer")
   })
 
+  it("Claims の出典は、確度の順に並べて描いた順で番号を振る", () => {
+    const claim = (text: string, certainty: "confirmed" | "inferred") => ({
+      claim: text,
+      certainty,
+      basis: "",
+      howToVerify: "",
+      question: "",
+      source: "",
+    })
+    const body = regionsOfInput({
+      components: [
+        {
+          id: "root",
+          component: "Report",
+          conclusion: ["架空の結論。"],
+          children: ["s1"],
+          sources: SOURCES,
+        },
+        { id: "s1", component: "Section", heading: "架空の節", children: ["c1"] },
+        {
+          id: "c1",
+          component: "Claims",
+          items: [
+            claim("架空の推測{{cite: a}}", "inferred"),
+            claim("架空の確定{{cite: b}}", "confirmed"),
+          ],
+          fold: "",
+          aside: "",
+        },
+      ],
+    })
+    const { container } = render(
+      <Report reveal={false} turnId={7} {...NO_CLASS_NAMES} body={body} />,
+    )
+    const rows = [...container.querySelectorAll('section[aria-label="出典"] li')]
+
+    expect(rows.map((row) => row.id)).toEqual(["report-source-7-b", "report-source-7-a"])
+  })
+
   it("sources の無いレポートでは一覧を出さない", () => {
     const body = regionsOfInput({
       components: [
