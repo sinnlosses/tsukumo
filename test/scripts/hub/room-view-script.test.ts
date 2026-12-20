@@ -4,10 +4,10 @@ import { createContext, runInContext } from "node:vm"
 
 import { describe, expect, it } from "vitest"
 
-import { roomViewScript } from "../../../scripts/grid/room-view-script.ts"
+import { roomViewScript } from "../../../scripts/hub/room-view-script.ts"
 
 const PORTS = [7001, 7002, 7003]
-const VIEW_KEY = "tsukumo-grid-view"
+const VIEW_KEY = "tsukumo-hub-view"
 
 type View = "grid" | "list" | "full"
 type State = { readonly view: View; readonly room: number }

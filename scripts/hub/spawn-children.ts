@@ -51,7 +51,7 @@ type LaunchedChild = {
 
 /** 名前の日時から期限を過ぎた格子のログを消し、今回のディレクトリを作ってパスを返す。 */
 export function prepareGridLogDir(): string {
-  const root = tsukumoHomePath("gridLog")
+  const root = tsukumoHomePath("hubLog")
   const now = Temporal.Now.plainDateTimeISO()
   mkdirSync(root, { recursive: true, mode: GRID_LOG_DIR_MODE })
   for (const name of expiredGridLogDirs(readdirSync(root), now)) {

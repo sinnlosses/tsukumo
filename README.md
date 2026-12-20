@@ -250,9 +250,9 @@ pnpm run dev                   # pnpm run build のあと、start と同じ経�
                               #   Vite の開発サーバを起こして以後は HMR（src/server/・src/shared/ を直したら上げ直す。docs/architecture/build.md）
 node scripts/capture/open-view.ts <URL>  # プロセスは動いたままタブだけ閉じたときに開き直す
 node scripts/capture/capture-view.ts --scene <場面> --paper-metric  # 紙面の物差し（色相の族・判決の頭の高さ・図の文字の最小 px など）を 1440x900 と 1920x1080 で数える
-tsukumo-grid [N]               # 部屋を iframe の格子に並べていまのホストのタブで開く。N を省くと動いている部屋を並べるだけ（疑似セッションは除く）。
+tsukumo-hub [N]                # 部屋を iframe の格子に並べていまのホストのタブで開く。N を省くと動いている部屋を並べるだけ（疑似セッションは除く）。
                               #   N（1〜20）を渡すと打った場所で tsukumo を N 個起こして並べ、格子を閉じるか Ctrl-C で子ごと止める
-                              #   （子の出力は ~/.tsukumo/grid-log/ の下へ起動トークンを伏せて書き、7日で消す）
+                              #   （子の出力は ~/.tsukumo/hub-log/ の下へ起動トークンを伏せて書き、7日で消す）
                               #   部屋にはポートの順に番号が付き（N を渡したときに端末へ出す一覧も同じ番号）、格子では 1〜9 だけで一覧にその部屋を開く。⌥ の2度押しで格子と一覧を往復する。「格子｜一覧」の切り替えと「全面に広げる」もある
                               #   ⌃⌥1〜9・⌃⌥0 も使える。番号の札はつまみでドラッグして動かせる
                               #   枠が破線の部屋は古い tsukumo で、中で打ったキーは格子に届かない（起こし直すと効く）

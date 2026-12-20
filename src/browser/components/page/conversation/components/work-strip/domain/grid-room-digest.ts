@@ -1,4 +1,4 @@
-// tsukumo-grid の一覧の行の様子を、帯の model・キャラクター・最新のセリフから畳む。
+// ハブの一覧の行の様子を、帯の model・キャラクター・最新のセリフから畳む。
 
 import type { CharacterInfo } from "../../../../../../../shared/character-pack/character.ts"
 import type { GridRoomDigest, GridRoomProgress } from "../../../../../../lib/grid-key.ts"

@@ -2,7 +2,7 @@
 // DOM に触れない。入力は `{ kind, port? }` で、`port` は並び（`ports`）にある部屋の port。
 
 /** sessionStorage に表示と選んだ部屋を写す鍵。 */
-const VIEW_STORAGE_KEY = "tsukumo-grid-view"
+const VIEW_STORAGE_KEY = "tsukumo-hub-view"
 
 /**
  * `nextView(state, input, ports)` は遷移の表を引いて次の状態を返す（変わらなければ同じ値）。

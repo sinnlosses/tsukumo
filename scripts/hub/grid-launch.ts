@@ -29,7 +29,7 @@ const FAILED_REASON_LABELS = {
   timeout: "待っても所在が出なかったので止めた",
 } satisfies Record<FailedStart["reason"], string>
 
-const USAGE = `使い方: tsukumo-grid [N]
+const USAGE = `使い方: tsukumo-hub [N]
   N を省くと、動いている tsukumo の部屋を並べるだけ（疑似セッションは並べない。何も起こさず、何も止めない）
   N（1〜${String(VIEW_PORT_FALLBACK_ATTEMPTS)} の整数）を渡すと、ここで tsukumo を N 個起こして並べ、格子を閉じるか Ctrl-C で止める
 `

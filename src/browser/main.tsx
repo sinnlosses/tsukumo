@@ -68,7 +68,7 @@ window.addEventListener("unhandledrejection", (event) => {
   reportBrowserError("unhandledrejection", event.reason)
 })
 
-// tsukumo-grid の格子に iframe で埋め込まれたときだけ、⌃⌥ と数字・⌥ の2度押しを格子へ渡す。
+// ハブの格子に iframe で埋め込まれたときだけ、⌃⌥ と数字・⌥ の2度押しを格子へ渡す。
 if (window.parent !== window) {
   let optionTap: OptionTapState = {}
   window.addEventListener(

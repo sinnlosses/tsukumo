@@ -1,5 +1,5 @@
 // 入力欄一式（<Composer>）。
-// 状態の印（タブのタイトルの先頭の印・答え待ちの枠の色・tsukumo-grid の格子へ渡す状態の語）とタブの知らせはここが出す。
+// 状態の印（タブのタイトルの先頭の印・答え待ちの枠の色・ハブの格子へ渡す状態の語）とタブの知らせはここが出す。
 
 import { useRef, useState, type ReactElement } from "react"
 

@@ -1,4 +1,4 @@
-// 部屋が tsukumo-grid の格子に iframe で埋め込まれた姿を、テストの中で作る口。
+// 部屋が ハブの格子に iframe で埋め込まれた姿を、テストの中で作る口。
 
 import { vi } from "vitest"
 

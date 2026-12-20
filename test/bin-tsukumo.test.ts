@@ -7,7 +7,7 @@ import { runSubprocess } from "./fixture/subprocess.ts"
 import { useTempDir } from "./fixture/temp-dir.ts"
 
 const BIN_DIR = new URL("../bin/", import.meta.url).pathname
-const BIN_FILES = ["tsukumo", "tsukumo-grid", "select-node.sh"] as const
+const BIN_FILES = ["tsukumo", "tsukumo-hub", "select-node.sh"] as const
 const PACKAGE_JSON = new URL("../package.json", import.meta.url).pathname
 
 const dir = useTempDir("bin-tsukumo")
@@ -41,7 +41,7 @@ describe("package.json の engines", () => {
   })
 })
 
-describe.each(["tsukumo", "tsukumo-grid"])("bin/%s の node の版の確認", (name) => {
+describe.each(["tsukumo", "tsukumo-hub"])("bin/%s の node の版の確認", (name) => {
   it("下限より古い node なら案内を出して 1 で止まる", async () => {
     const { bin, path } = writeCheckout("24.1.0")
 

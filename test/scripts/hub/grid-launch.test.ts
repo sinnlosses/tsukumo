@@ -9,8 +9,8 @@ import {
   gridLogDirName,
   parseGridArguments,
   settleStarts,
-} from "../../../scripts/grid/grid-launch.ts"
-import type { GridChild } from "../../../scripts/grid/room-grid.ts"
+} from "../../../scripts/hub/grid-launch.ts"
+import type { GridChild } from "../../../scripts/hub/room-grid.ts"
 import { roomName } from "../../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
@@ -18,7 +18,7 @@ const FAKE_TOKEN = "0123456789abcdef".repeat(3)
 const TOKEN_AFTER_T = /t=[0-9a-f]{48}(?![0-9a-f])/gu
 
 function child(index: number, pid: number): GridChild {
-  return { index, pid, logPath: `/架空/grid-log/${String(index)}.log` }
+  return { index, pid, logPath: `/架空/hub-log/${String(index)}.log` }
 }
 
 function location(port: number, pid: number): InstanceLocation {
@@ -40,7 +40,7 @@ function located(index: number, pid: number, port: number): ChildStart {
 function failed(index: number, reason: "spawn-error" | "exited" | "timeout"): ChildStart {
   return {
     kind: "failed",
-    child: { index, logPath: `/架空/grid-log/${String(index)}.log` },
+    child: { index, logPath: `/架空/hub-log/${String(index)}.log` },
     reason,
   }
 }
@@ -131,7 +131,7 @@ describe("settleStarts", () => {
     expect(outcome).toMatchObject({
       kind: "open",
       located: [{ child: { index: 1 } }],
-      failed: [{ reason: "timeout", child: { index: 2, logPath: "/架空/grid-log/2.log" } }],
+      failed: [{ reason: "timeout", child: { index: 2, logPath: "/架空/hub-log/2.log" } }],
     })
   })
 
@@ -148,8 +148,8 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome)).toBe(
       [
-        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/grid-log/2.log\n`,
-        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/grid-log/1.log\n`,
+        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/2.log\n`,
+        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
       ].join(""),
     )
   })
@@ -163,9 +163,9 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome)).toBe(
       [
-        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/grid-log/3.log\n`,
-        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/grid-log/1.log\n`,
-        "- 待っても所在が出なかったので止めた  ログ: /架空/grid-log/2.log\n",
+        `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/3.log\n`,
+        `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
+        "- 待っても所在が出なかったので止めた  ログ: /架空/hub-log/2.log\n",
       ].join(""),
     )
   })
@@ -175,8 +175,8 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome)).toBe(
       [
-        "- 起こせなかった  ログ: /架空/grid-log/1.log\n",
-        "- 所在を書く前に終わった  ログ: /架空/grid-log/2.log\n",
+        "- 起こせなかった  ログ: /架空/hub-log/1.log\n",
+        "- 所在を書く前に終わった  ログ: /架空/hub-log/2.log\n",
       ].join(""),
     )
   })

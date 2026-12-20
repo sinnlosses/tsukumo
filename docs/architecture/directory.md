@@ -135,7 +135,7 @@ components/page/<ページ>/
 
 ```
 scripts/
-  <用途>/        dev・capture・document・runtime・grid・hook・lint。直下は入口（package.json・bin/・.tw/config.toml・hook の設定・.oxlintrc.json から起こすか、人が node で打つファイル）
+  <用途>/        dev・capture・document・runtime・hub・hook・lint。直下は入口（package.json・bin/・.tw/config.toml・hook の設定・.oxlintrc.json から起こすか、人が node で打つファイル）
     lib/         その <用途>/ だけが読む部品
   shared/        2つ以上の <用途>/ が読む部品
 ```
@@ -146,4 +146,4 @@ scripts/
 - 検査は `test/architecture/script-placement.test.ts` で、見るのは `shared/` の向きだけ（`lib/` の部品を別の `<用途>/` が読む向きは見ない）。
   読み手が1つでも `shared/` に残すファイルは、同じファイルの許可表 `SINGLE_READER_SHARED_FILES` に理由つきで載せ、読み手が2つ以上になったら行を外す
 - 今の例外: `document/`・`runtime/` は、直下に入口と部品が並ぶ（`lib/` へ分けきっていない）。
-  `grid/` は `docs/architecture/adr/0110-tsukumo-grid-spawns-rooms.md` の構成
+  `hub/` は `docs/architecture/adr/0110-tsukumo-grid-spawns-rooms.md` の構成

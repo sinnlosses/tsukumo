@@ -2,7 +2,7 @@
 
 ステータス: 採用
 
-**tsukumo-grid の格子の表示は、各マスの iframe を 1600×900（`scripts/grid/room-grid-style.ts` の `ROOM_FRAME_WIDTH_PX`・`ROOM_FRAME_HEIGHT_PX`）で描かせ、`roomGridCss` の `.room iframe` の `scale` でマスの幅へ縮める今の形を保つ。`.room-grid` のマスの下限の幅 520px も変えない。ADR 0152 が「別に決める」とした、マスの iframe を描く大きさはこの ADR が決める。**
+**tsukumo-grid の格子の表示は、各マスの iframe を 1600×900（`scripts/hub/room-grid-style.ts` の `ROOM_FRAME_WIDTH_PX`・`ROOM_FRAME_HEIGHT_PX`）で描かせ、`roomGridCss` の `.room iframe` の `scale` でマスの幅へ縮める今の形を保つ。`.room-grid` のマスの下限の幅 520px も変えない。ADR 0152 が「別に決める」とした、マスの iframe を描く大きさはこの ADR が決める。**
 
 変えないもの: 拡大した部屋を縮めずに窓いっぱいに描くこと。
 
@@ -154,7 +154,7 @@ ADR 0152 の論点 3 は、一覧に選んだ部屋を持ち上げて格子の�
 
 ## この ADR が改めるもの
 
-なし。保つ規則は `scripts/grid/room-grid-style.ts` の `ROOM_FRAME_WIDTH_PX`・`ROOM_FRAME_HEIGHT_PX`・`roomGridCss` にある。
+なし。保つ規則は `scripts/hub/room-grid-style.ts` の `ROOM_FRAME_WIDTH_PX`・`ROOM_FRAME_HEIGHT_PX`・`roomGridCss` にある。
 
 ## 見直す条件
 

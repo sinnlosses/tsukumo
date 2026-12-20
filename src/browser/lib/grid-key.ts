@@ -1,4 +1,4 @@
-// tsukumo-grid の格子が受けるキー（⌃⌥ と数字、⌥ の2度押し）の読み取りと、部屋から格子へ渡すメッセージの形と送り口、格子から部屋への知らせの読み口。
+// ハブの格子が受けるキー（⌃⌥ と数字、⌥ の2度押し）の読み取りと、部屋から格子へ渡すメッセージの形と送り口、格子から部屋への知らせの読み口。
 // 部屋は格子と別オリジンの iframe なので、部屋で打ったキーは格子の document に届かない。
 // 部屋の側が読んで `postMessage` で格子へ渡し、格子は自分の document で打たれたものと同じに扱う。
 // ⌃ だけと数字は cmux がペインの中のタブの切り替えに使うので、⌥ を足した押し方にする。
@@ -82,7 +82,7 @@ export type GridRoomMessage =
   | { readonly kind: typeof GRID_ROOM_STATUS_MESSAGE_KIND; readonly status: RoomStatus }
 
 /**
- * tsukumo-grid の格子に iframe で埋め込まれているときだけ、格子へメッセージを渡す。
+ * ハブの格子に iframe で埋め込まれているときだけ、格子へメッセージを渡す。
  * 宛先を名指さないので、渡すのは数字と知らせと状態の語だけで、会話の中身は載らない。一覧の行の様子は {@link toNamedGrid} で送る。
  */
 export function toGrid(message: GridRoomMessage): void {

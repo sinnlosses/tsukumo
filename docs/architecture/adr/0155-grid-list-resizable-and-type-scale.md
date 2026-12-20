@@ -45,7 +45,7 @@
 - 幅は localStorage の `tsukumo-grid-list-width` に px の数で写し、格子を開き直しても同じ幅にする（コントローラーの位置と同じ扱い）。ビューポートの幅が変わったら、覚えた幅はそのままに、今の可動域へ収め直して描く
 - 一覧が 300px 以下のときは、行の時間を2行目へ送る（コンテナクエリ）。今のフェーズの名前が時間に押されて消えないようにする
 
-可動域と保存は `scripts/grid/list-width-script.ts` の `listWidthScript`、つまみの操作は同じファイルの `listResizerScript` が持つ。
+可動域と保存は `scripts/hub/list-width-script.ts` の `listWidthScript`、つまみの操作は同じファイルの `listResizerScript` が持つ。
 
 ## 設計システムの作法
 

@@ -4,9 +4,9 @@ import { createContext, runInContext } from "node:vm"
 
 import { describe, expect, it } from "vitest"
 
-import { listWidthScript } from "../../../scripts/grid/list-width-script.ts"
+import { listWidthScript } from "../../../scripts/hub/list-width-script.ts"
 
-const WIDTH_KEY = "tsukumo-grid-list-width"
+const WIDTH_KEY = "tsukumo-hub-list-width"
 
 function load(storage: Record<string, string> = {}, throwing = false) {
   const context = createContext({

@@ -79,6 +79,14 @@
   `docs/architecture/screen-design.md`「切り替え画面」）
 - **避ける言い方**: ルーム、ワークスペース、インスタンス
 
+### ハブ
+
+- **英語識別子**: `hub`（bin は `bin/tsukumo-hub`、置き場は `scripts/hub/`）
+- **定義**: `tsukumo-hub` の画面と、そのプロセス。部屋を iframe で並べ、部屋と作業ツリーを増減する、tsukumo の外の道具
+- **注記**: 表示の名前の「格子」「一覧」「全面」は、ハブの中の表示として残る。
+  旧称は `tsukumo-grid`（`docs/architecture/adr/0157-tsukumo-hub-sidebar-rooms-and-worktrees.md`「論点 1」）
+- **避ける言い方**: ダッシュボード、グリッド
+
 ### チェックアウト
 
 - **英語識別子**: `checkout`（`src/server/checkout/`）

@@ -13,7 +13,7 @@ import {
   roomGridPath,
   roomLocations,
   routeRoomGridRequest,
-} from "../../../scripts/grid/room-grid.ts"
+} from "../../../scripts/hub/room-grid.ts"
 import type { BringViewToFrontResult } from "../../../src/server/host/core/host.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
@@ -41,7 +41,7 @@ function location(
 }
 
 function child(index: number, pid: number): GridChild {
-  return { index, pid, logPath: `/架空/grid-log/${String(index)}.log` }
+  return { index, pid, logPath: `/架空/hub-log/${String(index)}.log` }
 }
 
 describe("roomLocations", () => {

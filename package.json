@@ -5,7 +5,7 @@
   "description": "キャラクターと一緒に楽しく仕事をするためのターミナル環境",
   "bin": {
     "tsukumo": "bin/tsukumo",
-    "tsukumo-grid": "bin/tsukumo-grid"
+    "tsukumo-hub": "bin/tsukumo-hub"
   },
   "type": "module",
   "scripts": {

@@ -102,7 +102,7 @@ const DYNAMIC_COMMAND_SITES = [
       "別のチェックアウトの `bin/tsukumo`（sh の薄い包みで、最後に node の `src/cli.ts` を起こす）",
   },
   {
-    file: "scripts/grid/spawn-children.ts",
+    file: "scripts/hub/spawn-children.ts",
     commands: ["node"],
     reason:
       "格子と同じチェックアウトの `bin/tsukumo` の絶対パス（sh の薄い包みで、最後に node の `src/cli.ts` を起こす）",

@@ -18,7 +18,7 @@ resolve_target() {
 
 self=$(resolve_target "$0")
 root=$(CDPATH= cd -P -- "$(dirname "$self")/.." && pwd)
-caller=tsukumo-grid
+caller=tsukumo-hub
 . "$(dirname "$self")/select-node.sh"
 
-exec "$node" "$root/scripts/grid/open-room-grid.ts" "$@"
+exec "$node" "$root/scripts/hub/open-room-grid.ts" "$@"

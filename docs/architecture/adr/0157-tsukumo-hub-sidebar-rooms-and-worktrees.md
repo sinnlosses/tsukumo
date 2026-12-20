@@ -156,7 +156,7 @@ type RoomSlot =
 
 ### 論点 9: 変えるもの・消すもの
 
-- `scripts/grid/` の別れの合図とタブの有無の問い合わせ（`grid-presence.ts` とその呼び出し・`/room-grid/leave` の口・ページの `pagehide` の送り）を消す
+- `scripts/hub/` の別れの合図とタブの有無の問い合わせ（`grid-presence.ts` とその呼び出し・`/room-grid/leave` の口・ページの `pagehide` の送り）を消す
 - 浮いたコントローラー（`.grid-controller`・番号の札・ドラッグ）と一覧の `position: fixed` の配置を消し、サイドバーに置き換える
 - `package.json` の `bin` の `tsukumo-grid` を `tsukumo-hub` に替える
 

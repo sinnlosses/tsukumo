@@ -136,7 +136,7 @@ type GridPageEvent =
 **採る: 格子のコードは `scripts/capture/` から `scripts/grid/` へ移し、テストも `test/scripts/grid/` へ移す。入口は `bin/tsukumo-grid` で、`bin/tsukumo` と同じ形の sh（symlink を解いて根を出し、mise の node で `scripts/grid/` の入口を exec）にし、`package.json` の `bin` に並べる。**
 
 - 格子は tsukumo の外の道具（下の「対象外の線」）なので `src/` に入れない。`scripts/capture/` は撮影の道具の置き場なので、格子の置き場を分ける
-- `scripts/grid/` の中は、純粋な部分（RoomSource の絞り込み・GridPresence・要求の振り分け・HTML・N の解釈・起動トークンを伏せる置き換え）と、外に触る入口（HTTP・ホスト・子・ログ）を分ける
+- `scripts/hub/` の中は、純粋な部分（RoomSource の絞り込み・GridPresence・要求の振り分け・HTML・N の解釈・起動トークンを伏せる置き換え）と、外に触る入口（HTTP・ホスト・子・ログ）を分ける
 - node を選ぶ部分（mise → PATH → `engines.node` の下限）は、`bin/` の下の共有の sh に1つだけ持ち、`bin/tsukumo` と `bin/tsukumo-grid` の両方が読む
 - 子は格子と同じチェックアウトの `bin/tsukumo` を起こす（利用者が `tsukumo` と打ったときと同じ道）。exec なので子の pid がそのまま tsukumo の pid になる
 - 格子のホストは tsukumo と同じ選び方（設定の host から `src/wiring/host.ts` の `createHost`）で選び、`showView` で開く。Ctrl-C のときは開いたタブを `showView` が返した閉じる手段で閉じる（ブラウザは閉じられない）
@@ -167,7 +167,7 @@ type GridPageEvent =
 
 ### 対象外の線
 
-`docs/requirements/purpose-and-scope.md` の対象外「複数セッション・常駐」の線は保ち、格子の書き方を今の形に合わせる。格子は tsukumo の外の道具（`bin/tsukumo-grid`、中身は `scripts/grid/`）で、打った cwd で tsukumo を N 個子として起こす（N を省くと動いている部屋を並べるだけ）。各マスは1画面＝1セッションの部屋を iframe で覗くだけで、格子のページがあるあいだだけ動き、閉じるか Ctrl-C で起こした子ごと終わる。tsukumo 自身は複数セッションの切り替えも常駐のダッシュボードも持たない。
+`docs/requirements/purpose-and-scope.md` の対象外「複数セッション・常駐」の線は保ち、格子の書き方を今の形に合わせる。格子は tsukumo の外の道具（`bin/tsukumo-grid`、中身は `scripts/hub/`）で、打った cwd で tsukumo を N 個子として起こす（N を省くと動いている部屋を並べるだけ）。各マスは1画面＝1セッションの部屋を iframe で覗くだけで、格子のページがあるあいだだけ動き、閉じるか Ctrl-C で起こした子ごと終わる。tsukumo 自身は複数セッションの切り替えも常駐のダッシュボードも持たない。
 
 - 子を起こしても、各子は今までどおりの1画面＝1セッションの tsukumo で、`SessionManager` に手は入らない。束ねるのは外の道具で、tsukumo の中に常駐の親は無い
 

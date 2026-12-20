@@ -5,7 +5,7 @@ import { roomGridScript } from "./room-grid-script.ts"
 import { roomGridCss } from "./room-grid-style.ts"
 import type { Room } from "./room-grid.ts"
 
-const ROOM_GRID_TITLE = "tsukumoの格子"
+const ROOM_GRID_TITLE = "tsukumo-hub"
 
 /**
  * 格子1枚ぶんの HTML。表示（格子・一覧・全面）は `body[data-view]` と選んだ `.room[data-selected]` を

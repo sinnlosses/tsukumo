@@ -72,7 +72,7 @@ ${roomViewScript()}
   const switchButtons = [...document.querySelectorAll(".grid-switch button")];
   const frames = cells.map((cell) => cell.querySelector("iframe"));
   const readyFrames = new Set();
-  const roomStatusesKey = "tsukumo-grid-room-statuses";
+  const roomStatusesKey = "tsukumo-hub-room-statuses";
   const roomStatuses = readSavedRoomStatuses();
   roomStatuses.forEach((_, index) => drawRoomStatus(index));
   let state = readSavedView(ports);
@@ -261,7 +261,7 @@ ${roomViewScript()}
   }
   const controller = document.querySelector(".grid-controller");
   const grip = controller.querySelector(".grid-grip");
-  const controllerPlaceKey = "tsukumo-grid-controller-place";
+  const controllerPlaceKey = "tsukumo-hub-controller-place";
   function placeController(left, top) {
     const box = controller.getBoundingClientRect();
     const x = Math.min(Math.max(0, left), Math.max(0, innerWidth - box.width));

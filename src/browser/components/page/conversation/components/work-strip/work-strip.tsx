@@ -19,7 +19,7 @@ export function WorkStrip(props: { readonly stepsOpener: "popover" | "sheet" }):
 }
 
 /**
- * tsukumo-grid の格子が様子を求めてきた部屋でだけ、一覧の行の様子を作って送る。
+ * ハブの格子が様子を求めてきた部屋でだけ、一覧の行の様子を作って送る。
  * 帯が外れる場面（過去を見ているあいだ・雑談モード）でも送り続けるので、`<WorkStrip>` の外に常に載せる。
  */
 export function GridRoomDigestRelay(): ReactElement | undefined {

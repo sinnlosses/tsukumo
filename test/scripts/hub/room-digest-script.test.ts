@@ -5,7 +5,7 @@ import { createContext, runInContext } from "node:vm"
 
 import { describe, expect, it } from "vitest"
 
-import { roomDigestScript } from "../../../scripts/grid/room-digest-script.ts"
+import { roomDigestScript } from "../../../scripts/hub/room-digest-script.ts"
 import {
   GRID_DIGEST_REQUEST_MESSAGE_KIND,
   GRID_ROOM_DIGEST_MESSAGE_KIND,

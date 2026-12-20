@@ -8,7 +8,7 @@ import {
   INITIAL_GRID_PRESENCE,
   INITIAL_VIEW_WATCH,
   type ViewWatch,
-} from "../../../scripts/grid/grid-presence.ts"
+} from "../../../scripts/hub/grid-presence.ts"
 import type { ViewPresence } from "../../../src/server/host/core/host.ts"
 
 const LOADED = { kind: "loaded" } satisfies GridPageEvent

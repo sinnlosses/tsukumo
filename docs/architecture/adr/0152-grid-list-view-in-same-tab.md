@@ -46,7 +46,7 @@
 
 **採る: 格子は部屋の `GRID_ROOM_READY_MESSAGE_KIND` を受けたら、その iframe へ一覧の行の様子を求める知らせを、iframe のオリジン宛てで送る（今の `GRID_ROOM_EXPANDED_MESSAGE_KIND` と同じ送り方）。部屋は、送り主が親の窓（`event.source === window.parent`）で、`event.origin` が `http://127.0.0.1:<port>` の形の要求だけを受け、そのオリジンを覚える。以後、部屋は様子を `window.parent.postMessage(…, 覚えたオリジン)` で送る（宛先を `"*"` にしない）。要求を受けたらすぐ1回、あとは様子が変わったときだけ送る（帯の時間の字が動くあいだは毎秒1回）。最初の hello が届く前は送らない。**
 
-行に出すもののうち、番号・名前・作業場所は格子のサーバが既に持ち（`scripts/grid/room-grid.ts` の `Room`）、状態の語は今の `GRID_ROOM_STATUS_MESSAGE_KIND` が届ける。足りないのは顔・話し手の名前・進行（区間・位置・今のフェーズの名前・時間・目安）・最新のセリフで、これを部屋から送る。
+行に出すもののうち、番号・名前・作業場所は格子のサーバが既に持ち（`scripts/hub/room-grid.ts` の `Room`）、状態の語は今の `GRID_ROOM_STATUS_MESSAGE_KIND` が届ける。足りないのは顔・話し手の名前・進行（区間・位置・今のフェーズの名前・時間・目安）・最新のセリフで、これを部屋から送る。
 
 ```ts
 // src/browser/lib/grid-key.ts に置く。名前は実装で用語集に合わせてよい
@@ -178,8 +178,8 @@ export type GridRoomSegment = "done" | "current" | "asking" | "upcoming"
 
 ## この ADR が改めるもの
 
-- `scripts/grid/room-grid-page.ts` の `buildRoomGridHtml` とその説明: ラジオの `<label>` による拡大、`<script>` の `showGrid`・`showRoom`・`enterRoom`・`toggleGrid`・修飾キーなしの数字の判定・`receiveRoomStatus` の「広げていないあいだ」の判定・`drawRoomStatus` の札の引き方・sessionStorage の鍵、`roomCellHtml` の頭の「拡大」「格子に戻る」（一覧の表示を足す実装で書き換える）
-- `scripts/grid/room-grid-style.ts` の（消した）`ROOM_FOCUS_NONE_ID`・`roomFocusId`・`controllerHighlightCss`・`.room:has(> .room-focus:checked)` の規則と、拡大中にほかのマスの iframe を隠す規則（同上）
+- `scripts/hub/room-grid-page.ts` の `buildRoomGridHtml` とその説明: ラジオの `<label>` による拡大、`<script>` の `showGrid`・`showRoom`・`enterRoom`・`toggleGrid`・修飾キーなしの数字の判定・`receiveRoomStatus` の「広げていないあいだ」の判定・`drawRoomStatus` の札の引き方・sessionStorage の鍵、`roomCellHtml` の頭の「拡大」「格子に戻る」（一覧の表示を足す実装で書き換える）
+- `scripts/hub/room-grid-style.ts` の（消した）`ROOM_FOCUS_NONE_ID`・`roomFocusId`・`controllerHighlightCss`・`.room:has(> .room-focus:checked)` の規則と、拡大中にほかのマスの iframe を隠す規則（同上）
 - `src/browser/lib/grid-key.ts` の頭のコメントと `toGrid` の説明（一覧の行の様子を渡す実装で書き換える）
 - `docs/architecture/conversation-safety.md` の「ブラウザ側のメモリ」の行と、`docs/coding-standards/conversation-content-read-back-and-boundary.md` の「ブラウザ側で会話の状態を持つこと」の段落（同上。経路を作る変更と同じ変更で直す）
 - `docs/architecture/screen-design/notice-and-failure.md` の格子の項の「部屋は状態の語だけを格子へ送り」と「広げていないあいだ」（同上と、一覧の表示を足す実装）

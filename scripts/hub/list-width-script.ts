@@ -2,7 +2,7 @@
 // `listWidthScript` は可動域と localStorage への写しで DOM に触れず、`listResizerScript` がつまみの操作をつなぐ。
 
 /** localStorage に一覧の幅（px の数の文字列）を写す鍵。コントローラーの位置と同じく、格子を開き直しても残す。 */
-const LIST_WIDTH_STORAGE_KEY = "tsukumo-grid-list-width"
+const LIST_WIDTH_STORAGE_KEY = "tsukumo-hub-list-width"
 
 const LIST_MIN_WIDTH_PX = 240
 

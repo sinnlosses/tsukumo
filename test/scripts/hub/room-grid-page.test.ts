@@ -2,15 +2,15 @@
 
 import { describe, expect, test } from "vitest"
 
-import { roomDigestScript } from "../../../scripts/grid/room-digest-script.ts"
-import { buildRoomGridHtml } from "../../../scripts/grid/room-grid-page.ts"
+import { roomDigestScript } from "../../../scripts/hub/room-digest-script.ts"
+import { buildRoomGridHtml } from "../../../scripts/hub/room-grid-page.ts"
 import {
   type Room,
   roomGridBringToFrontPath,
   roomGridLeavePath,
   roomGridPath,
-} from "../../../scripts/grid/room-grid.ts"
-import { roomViewScript } from "../../../scripts/grid/room-view-script.ts"
+} from "../../../scripts/hub/room-grid.ts"
+import { roomViewScript } from "../../../scripts/hub/room-view-script.ts"
 import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
@@ -175,7 +175,7 @@ describe("buildRoomGridHtml", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
 
-    expect(script).toContain(JSON.stringify("tsukumo-grid-room-statuses"))
+    expect(script).toContain(JSON.stringify("tsukumo-hub-room-statuses"))
     expect(script).toContain("sessionStorage.getItem(")
     expect(script).toContain("sessionStorage.setItem(")
   })

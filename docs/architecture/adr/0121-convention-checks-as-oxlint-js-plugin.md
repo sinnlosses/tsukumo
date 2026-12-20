@@ -34,7 +34,7 @@ oxlint 1.94 は組み込みに `no-restricted-syntax` を持たない。独自�
 | (b) ファイルの先頭の `/* oxlint-disable <規則> -- <理由> */`                                | `oxlint --type-aware src --report-unused-disable-directives --deny-warnings`                                                                                          | 該当のあるファイルでは抑え、該当の無いファイルでは `Unused oxlint-disable directive` の警告で exit 1                                      |
 | (c) 今の木の未使用の disable                                                                | `oxlint --type-aware src test scripts vite.config.ts --ignore-pattern src/browser/components/ui/theme-root/built/ --deny-warnings --report-unused-disable-directives` | 2件で exit 1。`session-outline.tsx:53` の `eslint-disable`、`map-box-mark.test.tsx:94` の `oxlint-disable`。どちらも有効でない `jsx-a11y` |
 
-`voidThenLines` と同じ読みの規則を `src`・`test`・`scripts` に掛けた該当は、src 0・test 1（`test/scripts/runtime/lib/delay.test.ts:15`）・scripts 2（`scripts/grid/spawn-children.ts:87`・`scripts/dev/lib/` の `e2e-exclusion-directory.ts` の69行目）。今の規約テストの縄張りは src。
+`voidThenLines` と同じ読みの規則を `src`・`test`・`scripts` に掛けた該当は、src 0・test 1（`test/scripts/runtime/lib/delay.test.ts:15`）・scripts 2（`scripts/hub/spawn-children.ts:87`・`scripts/dev/lib/` の `e2e-exclusion-directory.ts` の69行目）。今の規約テストの縄張りは src。
 
 ## 決めたこと
 
