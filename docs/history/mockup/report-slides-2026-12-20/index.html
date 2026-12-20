@@ -57,8 +57,8 @@ code { font-family: var(--font-code); font-size: 0.9em; background: color-mix(in
 .deck-title small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-quiet); }
 .outcome { font-size: 12px; font-weight: 600; color: var(--state-ok); border: 1px solid color-mix(in srgb, var(--state-ok) 55%, transparent); border-radius: 999px; padding: 0 10px; line-height: 22px; }
 
-.arrangement { display: inline-flex; border: 1px solid var(--rule-control); border-radius: 999px; padding: 2px; }
-.arrangement button { appearance: none; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: 12.5px; padding: 3px 12px; border-radius: 999px; cursor: pointer; min-height: 26px; }
+.arrangement { display: inline-flex; border: 1px solid var(--rule-control); border-radius: 999px; padding: 3px; }
+.arrangement button { appearance: none; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: 12.5px; padding: 6px 14px; border-radius: 999px; cursor: pointer; min-height: 32px; }
 .arrangement button[aria-pressed="true"] { background: color-mix(in srgb, var(--surface), var(--accent) 16%); color: var(--ink-bright); font-weight: 600; }
 .arrangement button:focus-visible, .nav button:focus-visible, .track:focus-visible, .favor button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -185,7 +185,7 @@ svg .group { fill: var(--ink-bright); font-size: 12.5px; font-weight: 600; }
     <article class="paper">
       <section class="deck" id="deck" data-arrangement="horizontal" aria-roledescription="carousel" aria-label="最終レポートのスライド">
         <div class="deck-head">
-          <p class="deck-title">検証の型の組を重い段の前に回し、worker 数を空きメモリで決める<small>GH-3342</small></p>
+          <h2 class="deck-title">検証の型の組を重い段の前に回し、worker 数を空きメモリで決める<small>GH-3342</small></h2>
           <span class="outcome">完了</span>
           <div class="arrangement" role="group" aria-label="並べ方">
             <button type="button" data-arrangement="horizontal" aria-pressed="true">横にめくる</button>
