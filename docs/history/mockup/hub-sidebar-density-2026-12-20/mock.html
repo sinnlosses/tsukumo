@@ -174,6 +174,17 @@
   .c-l3 .seg { flex: none; width: 36px; height: 3px; }
   .c-l3 .c-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   body[data-view="grid"] .c-bubble, .c-row.is-selected .c-bubble { display: none; }
+
+  /* ---- 案C 改（2026-12-20 の利用者の直し: 顔の右下の図柄をやめる・セリフは2行で畳み、長いものは開ける） ---- */
+  .c2-row .c-face img { border-width: 2px; }
+  .c2-row .c-bubble { position: relative; align-self: stretch; }
+  .c2-row .c-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .c2-row.is-expanded .c-say { display: block; -webkit-line-clamp: unset; }
+  .say-toggle { display: none; position: absolute; right: 6px; bottom: 4px; padding: 0 2px 0 18px; border: 0; background: linear-gradient(90deg, rgb(52 52 52 / 0), #343434 14px); color: var(--accent); font-size: 9px; line-height: 14px; cursor: pointer; }
+  .c2-row.is-overflow .say-toggle { display: block; }
+  .c2-row.is-expanded .c-bubble { padding-bottom: 16px; }
+  .c2-row.is-expanded .say-toggle { bottom: 2px; background: none; }
+  body[data-view="grid"] .say-toggle, .c2-row.is-selected .say-toggle { display: none; }
 </style>
 </head>
 <body>
@@ -196,7 +207,7 @@ const GROUPS = [
     rows: [
       { kind: "free", wt: "tsukumo", note: "main", now: "↑35", local: "" },
       { kind: "room", n: 1, room: "空色の間", wt: "tsukumo-2", face: "andon", speaker: "行灯", owner: "external", status: "working", seg: ["current", "", "", "", ""], pos: "1/5", phase: "設計", task: "GH-3322", now: "↑35・GH-3322", local: "", time: { elapsed: "29分57秒", short: "経過 30分" }, speech: "架空の設計メモを読み終えて、いまは架空の関数の呼び出し元を順に追っているところですよ。（架空のセリフ）" },
-      { kind: "room", n: 2, room: "菜の花の間", wt: "tsukumo-3", face: "karakasa", speaker: "唐傘", owner: "external", status: "working", seg: ["done", "current", "", "", "", "", ""], pos: "2/7", phase: "架空の一覧の行を2段に分けて並べ直す", task: "GH-3353", now: "↑34・未コミット 2・GH-3353", local: "未コミット 2", time: { elapsed: "28分22秒", remaining: "41〜42分", short: "あと41分" }, speech: "架空の引き継ぎを読み終えたから、まずは見出しの段から手を付けるわね。（架空のセリフ）" },
+      { kind: "room", n: 2, room: "菜の花の間", wt: "tsukumo-3", face: "karakasa", speaker: "唐傘", owner: "external", status: "working", seg: ["done", "current", "", "", "", "", ""], pos: "2/7", phase: "架空の一覧の行を2段に分けて並べ直す", task: "GH-3353", now: "↑34・未コミット 2・GH-3353", local: "未コミット 2", time: { elapsed: "28分22秒", remaining: "41〜42分", short: "あと41分" }, speech: "架空の引き継ぎを読み終えたから、まずは見出しの段から手を付けるわね。そのあと一覧の行を2段に分けて、狭い幅でも名前が切れないかを撮って確かめるつもりよ。（架空のセリフ）" },
       { kind: "lane", task: "GH-3360", wt: "lane-gh-3360" },
       { kind: "room", n: 3, room: "若葉の間", wt: "tsukumo-4", face: "tsukumo", speaker: "つくも", owner: "external", status: "done", seg: ["done", "done", "done", "done"], pos: "4/4", phase: "できました", task: "", now: "↑35", local: "", time: { took: "24分48秒", short: "所要 25分" }, speech: "片付いたぞ！（架空のセリフ）", selected: true },
       { kind: "room", n: 4, room: "藤の間", wt: "tsukumo-6", face: "shirasuzu", speaker: "白鈴", owner: "spawned", status: "awaiting", seg: ["done", "done", "asking", "", ""], pos: "3/5", phase: "そろえる形を決める", task: "GH-3344", now: "↑35・GH-3344", local: "", time: { waiting: "0:05", short: "待って 0:05" }, speech: "質問は2つです。おすすめは1つ目の形です。（架空のセリフ）" },
@@ -297,6 +308,36 @@ function roomC(r) {
 </div><button class="more">⋯</button></li>`
 }
 
+function roomC2(r) {
+  const st = STATUS[r.status]
+  return `<li class="c-row c2-row ${cls(r)}" data-n="${r.n}"><span class="c-face"><img src="${FACE(r.face)}" alt=""></span>
+<div class="c-main">
+<div class="c-l1">${numHtml(r)}<span class="c-name">${r.room}</span><span class="c-wt">${r.wt}</span><span class="c-status">${st.label} <span>${r.time.short.replace(/^(経過|所要|待って) /, "")}</span></span></div>
+<div class="c-bubble"><span class="c-say">${r.speech}</span><button class="say-toggle" aria-expanded="false">続き ▾</button></div>
+<div class="c-l3">${segHtml(r)}<span>${r.pos}</span><span class="c-phase">${r.phase}</span>${tagOf(r) ? `<span class="c-tag">${tagOf(r)}</span>` : ""}</div>
+</div><button class="more">⋯</button></li>`
+}
+
+// 案C 改: 2行に収まらないセリフにだけ「続き ▾」を出し、押すと全文を開く（もう一度押すと畳む）。
+function setExpanded(row, expanded) {
+  row.classList.toggle("is-expanded", expanded)
+  const toggle = row.querySelector(".say-toggle")
+  toggle.setAttribute("aria-expanded", String(expanded))
+  toggle.textContent = expanded ? "たたむ ▴" : "続き ▾"
+}
+function wireSayToggles() {
+  const expand = Number(params.get("expand") ?? "0")
+  for (const row of document.querySelectorAll(".c2-row")) {
+    const say = row.querySelector(".c-say")
+    row.classList.toggle("is-overflow", say.scrollHeight > say.clientHeight + 1)
+    if (Number(row.dataset.n) === expand && row.classList.contains("is-overflow")) setExpanded(row, true)
+  }
+  document.addEventListener("click", (event) => {
+    const toggle = event.target.closest(".say-toggle")
+    if (toggle) setExpanded(toggle.closest(".c2-row"), toggle.getAttribute("aria-expanded") !== "true")
+  })
+}
+
 function renderNew(roomRow, opts = {}) {
   const row = (r) => (r.kind === "free" ? free(r, opts.freeClass) : r.kind === "lane" ? lane(r, opts.laneClass) : roomRow(r))
   return `<aside class="x-side">${head()}
@@ -309,7 +350,9 @@ root.innerHTML =
   design === "now" ? renderNow()
   : design === "b" ? renderNew(roomB, { freeClass: "b-free", laneClass: "b-lane" })
   : design === "c" ? renderNew(roomC)
+  : design === "c2" ? renderNew(roomC2)
   : renderNew(roomA)
+if (design === "c2") wireSayToggles()
 </script>
 </body>
 </html>
