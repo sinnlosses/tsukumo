@@ -51,22 +51,40 @@ describe("createSocketRouter（session）", () => {
     const prompt = (text: string, routing: PromptRouting) =>
       commands.session.prompt({ text, images: [], routing })
 
-    await prompt("架空の背景の無い問い", "aside-when-background")
+    await prompt("架空の背景の無い問い", "aside-while-working")
     observe({
       kind: "background-tasks-changed",
       tasks: [
         { taskId: checkedTaskId("fictional-task"), kind: "agent", description: "架空の委譲" },
       ],
     })
-    await prompt("架空の委譲中の問い", "aside-when-background")
+    await prompt("架空の委譲中の問い", "aside-while-working")
     await prompt("架空の新しい依頼", "new-request")
     observe({ kind: "chat-mode-changed", chat: true })
-    await prompt("架空の雑談の一言", "aside-when-background")
+    await prompt("架空の雑談の一言", "aside-while-working")
 
     expect(stub.calls).toEqual([
       "prompt:request:架空の背景の無い問い",
       "prompt:aside:架空の委譲中の問い",
       "prompt:request:架空の新しい依頼",
+      "prompt:request:架空の雑談の一言",
+    ])
+  })
+
+  it("メインのターンが走っているあいだは、仕事の言葉を補足メッセージにし、雑談では依頼にする", async () => {
+    const { commands, stub, observe } = startRouter()
+    const prompt = (text: string, routing: PromptRouting) =>
+      commands.session.prompt({ text, images: [], routing })
+
+    observe(REQUEST_EVENT)
+    await prompt("架空の作業中の問い", "aside-while-working")
+    await prompt("架空の作業中の新しい依頼", "new-request")
+    observe({ kind: "chat-mode-changed", chat: true })
+    await prompt("架空の雑談の一言", "aside-while-working")
+
+    expect(stub.calls).toEqual([
+      "prompt:aside:架空の作業中の問い",
+      "prompt:request:架空の作業中の新しい依頼",
       "prompt:request:架空の雑談の一言",
     ])
   })

@@ -410,6 +410,7 @@ type MessageRelayPorts = {
  *
  * `titleIntake` が覚えている題（`report` の `title` 引数）もターンの終わりに取り出し、`titleWriter` で書く。
  * 入力の記録（`ledgerIntake`）もメインのメッセージを見て、ターンの終わりに書く。
+ * 最後の補足メッセージを受け取ったターンの `turn-finished` には、差し戻しと関所へ渡す前に `asideConsumed` を立てる。
  * 書いている途中の `report` の部品（`draftIntake`）もメインの断片から切り出し、変換したイベントの後ろに並べる。
  * メインのターンが終わったら、そのターンが受け取った入力を `denials` に見せ、使われなかった一度だけの許可を捨てさせる。
  */
@@ -439,10 +440,9 @@ async function relayMessages({
       if (fromMain && isVisibleOutputNudge(message)) {
         process.stderr.write(VISIBLE_OUTPUT_NUDGE_NOTICE)
       }
-      const converted = toSessionEvents(
-        message,
-        toExpressionNames(options.expressions),
-        interruptMark.sent(),
+      const converted = withAsideConsumed(
+        toSessionEvents(message, toExpressionNames(options.expressions), interruptMark.sent()),
+        fromMain && ledgerIntake.lastAsideConsumed(message),
       )
       const drafted = fromMain ? draftIntake.observe(message) : []
       const events = passRelayedEvents(callReview, [...converted, ...drafted], fromMain)
@@ -467,6 +467,18 @@ async function relayMessages({
   } catch (error) {
     options.onEvent({ kind: "session-ended", reason: describeError(error) })
   }
+}
+
+/** ターンが最後の補足メッセージを受け取っていたなら、そのメッセージから出た `turn-finished` に印を立てる。 */
+function withAsideConsumed(
+  events: readonly SessionEvent[],
+  consumed: boolean,
+): readonly SessionEvent[] {
+  return consumed
+    ? events.map((event) =>
+        event.kind === "turn-finished" ? { ...event, asideConsumed: true } : event,
+      )
+    : events
 }
 
 /**

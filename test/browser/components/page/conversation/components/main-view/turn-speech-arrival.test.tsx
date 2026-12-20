@@ -36,7 +36,6 @@ function runningState(records: readonly SessionRecord[]): SessionState {
     sdkTurn: {
       kind: "open",
       bodies: { report: true, utterance: true },
-      answeringAside: false,
       reportDrafting: { kind: "idle" },
     },
     records,

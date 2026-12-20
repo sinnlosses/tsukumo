@@ -21,6 +21,11 @@ function reply(text: string, uuid: string): unknown {
   return Object.assign({}, assistantMessage([{ type: "text", text }]), { uuid })
 }
 
+/** 走っているターンが取り込んだ入力の行（`getSessionMessages` は transcript の `queued_command` の行を、送った uuid と `isQueuedCommand` を持つ `user` の行にして返す）。 */
+function queued(text: string, uuid: string): unknown {
+  return Object.assign({}, sent(text, uuid), { isQueuedCommand: true })
+}
+
 describe("toRestoredEvents（入力の記録のあるセッション）", () => {
   it("記録で依頼と分かる入力は、補足メッセージや差し込みの包みで始まっても依頼のまま残る", () => {
     const aside = asidePromptText("架空の依頼A")
@@ -172,7 +177,71 @@ describe("toRestoredEvents（入力の記録のあるセッション）", () => 
           reply("架空の答え", REPLY),
         ],
         ledger,
-      ).map((event) => event.kind),
-    ).toEqual(["request", "aside", "utterance", "turn-finished"])
+      ),
+    ).toEqual([
+      requestEvent("架空の依頼"),
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
+      { kind: "utterance", text: "架空の答え" },
+      { kind: "turn-finished", outcome: { kind: "completed" }, asideConsumed: true },
+    ])
+  })
+
+  describe("走っているターンが取り込んだ入力の行", () => {
+    const EXPECTED_TURN = [
+      requestEvent("架空の依頼"),
+      { kind: "aside", text: "架空の問い", images: [], documents: [] },
+      { kind: "utterance", text: "架空の答え" },
+      { kind: "turn-finished", outcome: { kind: "completed" }, asideConsumed: true },
+    ]
+
+    it("補足メッセージを起こし、記録にターンが無くても手前でターンを閉じず、ターンの終わりに取り込んだ印を立てる", () => {
+      const ledger = inputLedgerOf([
+        { kind: "input", uuid: FIRST, input: "request" },
+        { kind: "input", uuid: SECOND, input: "aside" },
+      ])
+
+      expect(
+        eventsOf(
+          [
+            sent("架空の依頼", FIRST),
+            queued(asidePromptText("架空の問い"), SECOND),
+            reply("架空の答え", REPLY),
+          ],
+          ledger,
+        ),
+      ).toEqual(EXPECTED_TURN)
+    })
+
+    it("記録が無くても、包みで補足メッセージと見分けて手前でターンを閉じない", () => {
+      expect(
+        eventsOf([
+          sent("架空の依頼", FIRST),
+          queued(asidePromptText("架空の問い"), SECOND),
+          reply("架空の答え", REPLY),
+        ]),
+      ).toEqual(EXPECTED_TURN)
+    })
+
+    it("進みの差し込みの行からは出来事を起こさない", () => {
+      const ledger = inputLedgerOf([
+        { kind: "input", uuid: FIRST, input: "request" },
+        { kind: "input", uuid: SECOND, input: "progress-nudge" },
+      ])
+
+      expect(
+        eventsOf(
+          [
+            sent("架空の依頼", FIRST),
+            queued(progressNudgeSendText({ kind: "nudge", summary: "架空の進み" }, ""), SECOND),
+            reply("架空の答え", REPLY),
+          ],
+          ledger,
+        ),
+      ).toEqual([
+        requestEvent("架空の依頼"),
+        { kind: "utterance", text: "架空の答え" },
+        { kind: "turn-finished", outcome: { kind: "completed" } },
+      ])
+    })
   })
 })

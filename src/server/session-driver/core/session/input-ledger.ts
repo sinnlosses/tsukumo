@@ -123,6 +123,11 @@ export type InputLedgerIntake = {
   readonly observe: (message: unknown) => void
   /** `result` と、それを畳んだ終わり方から記録の行を作る。ターンに結べる鍵が無ければ空。 */
   readonly finishTurn: (result: unknown, outcome: TurnOutcome) => readonly InputLedgerLine[]
+  /**
+   * 最後に `aside` として預けた入力を、`result` のターンが受け取ったか。
+   * SDK は積んだ順に取り込むので、最後の1通が入っていればそれより前の補足メッセージも入っている。
+   */
+  readonly lastAsideConsumed: (result: unknown) => boolean
 }
 
 /** {@link InputLedgerIntake} を1つ作る。 */
@@ -132,10 +137,14 @@ export function createInputLedgerIntake(): InputLedgerIntake {
     { readonly kind: LedgeredInputKind; readonly target?: ReplyTargetKey }
   > = new Map()
   let lastAssistant: string | undefined = undefined
+  let lastAside: string | undefined = undefined
 
   return {
     noteSent: (uuid, kind, target) => {
       pending = new Map([...pending, [uuid, target === undefined ? { kind } : { kind, target }]])
+      if (kind === "aside") {
+        lastAside = uuid
+      }
     },
     observe: (message) => {
       if (
@@ -167,6 +176,8 @@ export function createInputLedgerIntake(): InputLedgerIntake {
       pending = new Map([...pending].filter(([uuid]) => !consumed.includes(uuid)))
       return keys.length === 0 ? [] : [...inputs, { kind: "turn-end", uuids: [...keys], outcome }]
     },
+    lastAsideConsumed: (result) =>
+      lastAside !== undefined && consumedInputUuids(result).includes(lastAside),
   }
 }
 

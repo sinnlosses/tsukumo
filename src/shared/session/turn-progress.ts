@@ -63,7 +63,6 @@ export type ReportDrafting =
  *
  * - `bodies`: このターンで届いた本文の種類。
  *   メインビューが「まだ伸びうる本文」を伏せるときに、前の SDK のターンで確定した本文まで巻き込まないために要る
- * - `answeringAside`: 脇の話（`aside`）で開いたか
  * - `reportDrafting`: メインが `report` の引数を書いている途中か。
  *   `report-drafting` で書き始め、同じ `toolUseId` の `report` か `tool-finished`（差し戻されて `report` が届かないときもこちらは届く）で終わる
  */
@@ -72,7 +71,6 @@ export type SdkTurn = { readonly kind: "closed" } | OpenSdkTurn
 export type OpenSdkTurn = {
   readonly kind: "open"
   readonly bodies: TurnBodies
-  readonly answeringAside: boolean
   readonly reportDrafting: ReportDrafting
 }
 
@@ -87,7 +85,6 @@ export const NOT_DRAFTING = { kind: "idle" } as const satisfies ReportDrafting
 export const OPENED_SDK_TURN = {
   kind: "open",
   bodies: NO_TURN_BODIES,
-  answeringAside: false,
   reportDrafting: NOT_DRAFTING,
 } as const satisfies SdkTurn
 
@@ -145,11 +142,6 @@ export function clearedSdkTurn(sdkTurn: SdkTurn): SdkTurn {
 /** `report` の引数を書いている途中か。閉じていれば書いていない（毎回同じ値を返す）。 */
 export function reportDraftingOf(sdkTurn: SdkTurn): ReportDrafting {
   return sdkTurn.kind === "open" ? sdkTurn.reportDrafting : NOT_DRAFTING
-}
-
-/** 脇の話で開いた SDK のターンの中か。 */
-export function answeringAsideOf(sdkTurn: SdkTurn): boolean {
-  return sdkTurn.kind === "open" && sdkTurn.answeringAside
 }
 
 /** いまの SDK のターンで届いた本文の種類。閉じていれば何も届いていない（毎回同じ値を返す）。 */

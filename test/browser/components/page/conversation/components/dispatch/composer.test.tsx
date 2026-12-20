@@ -291,7 +291,7 @@ describe("Composer", () => {
         text: "/clear",
         images: [],
         documents: [],
-        routing: "aside-when-background",
+        routing: "aside-while-working",
       },
     ])
   })

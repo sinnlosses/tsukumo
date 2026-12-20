@@ -8,6 +8,7 @@ import type { PendingAsk, StampedPendingAsk } from "../session-driver/pending-as
 import { applyUsageReviewEvent, type UsageReviewEvent } from "../usage/usage-review.ts"
 import { isBlankText } from "../utils/blank-text.ts"
 import { clipText } from "../utils/clip-text.ts"
+import { nextAsideTurn } from "./aside-turn.ts"
 import { commandCandidates } from "./command-suggestion.ts"
 import { carriedLanesOf } from "./lane-work-plan.ts"
 import { isModelAlias } from "./run-setting-value.ts"
@@ -97,6 +98,7 @@ const MODEL_OUTPUT_EVENT_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set([
  * イベント1件を畳み込んで次の姿を返す。知らない状況でも必ず姿を返す（落ちない）。
  * `at` はイベントが起きた時刻（`StampedEvent.at`）。時計をここで読まない（サーバとブラウザで同じ結果になるようにするため）。
  * 反応の記録（`reaction`）は登録しない。登録するのは `applySessionEvent`。
+ * 種類ごとの畳み方は遷移の前の `asideTurn` を読み、`nextAsideTurn` は畳んだあとに1回だけ当てる。
  */
 export function advanceSessionState(
   state: SessionState,
@@ -106,12 +108,14 @@ export function advanceSessionState(
   if (!isSessionEventKind(event.kind)) return state
   const clearsApiTrouble =
     MODEL_OUTPUT_EVENT_KINDS.has(event.kind) && state.apiTrouble.kind !== "none"
-  return foldSessionEvent(
+  const folded = foldSessionEvent(
     clearsApiTrouble ? { ...state, apiTrouble: { kind: "none" } } : state,
     event.kind,
     event,
     at,
   )
+  const asideTurn = nextAsideTurn(state.asideTurn, event)
+  return asideTurn === state.asideTurn ? folded : { ...folded, asideTurn }
 }
 
 /** {@link advanceSessionState} の本体（API の不調を下ろしたあとの姿に、イベント1件を畳む）。 */
@@ -208,8 +212,9 @@ const SESSION_EVENT_FOLDS = {
       droppedTurnCount: state.droppedTurnCount + trimmed.dropped,
     }
   },
+  // 走っているターンに届いたものは記録を足すだけにする（SDK ターンの持ち物・吹き出し・書きかけの本文はそのターンのまま）。
   aside: (state, event, at) => ({
-    ...beginAside(state, at),
+    ...(state.asideTurn.running ? state : beginAside(state, at)),
     records: [
       ...state.records,
       {

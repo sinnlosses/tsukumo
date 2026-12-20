@@ -1,0 +1,39 @@
+{
+  "name": "aside-running-turn-answer",
+  "steps": [
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-aside-running-1",
+        "content": "架空の待ちの結果",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 1800,
+      "event": {
+        "kind": "speech",
+        "text": "いまは架空の調べものの途中で、長いコマンドが終わったところだよ。",
+        "expression": "default"
+      }
+    },
+    {
+      "afterMs": 3000,
+      "event": {
+        "kind": "utterance",
+        "text": "架空の調べものが終わった（架空の本文）。\n"
+      }
+    },
+    {
+      "afterMs": 3100,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        },
+        "asideConsumed": true
+      }
+    }
+  ]
+}

@@ -34,6 +34,12 @@ export type ComposerBand =
     }
   | { readonly kind: "project-settings-skipped"; readonly text: string }
 
+/**
+ * ターンの進行中に送るキーを保留した理由。
+ * `new-request` は仕事の ⌘⇧⏎（⌘⏎ なら補足メッセージとして届く）、`chat` は雑談の ⌘⏎・⌘⇧⏎。
+ */
+export type SendHoldReason = "new-request" | "chat"
+
 /** 帯と ↑ の移る先を決める入力欄の状態。 */
 export type ComposerBandState = {
   readonly linkLost: boolean
@@ -48,8 +54,8 @@ export type ComposerBandState = {
   readonly clearDropped: boolean
   /** 上限を超えて送らなかった依頼が、いまの下書きのままなら、上限を超えた字数。 */
   readonly promptOverBy?: number
-  /** ターンの進行中に送るキーで送らなかった下書きが、そのターンのまま残っているか。 */
-  readonly sendDuringTurn: boolean
+  /** ターンの進行中に送るキーで送らなかった下書きが、そのターンのまま残っているなら、保留した理由。 */
+  readonly sendDuringTurn?: SendHoldReason
   readonly phone: boolean
   readonly inquiry: "none" | "permission" | "denial" | "question"
   /** お伺いの帯の文言で、誰が聞いているかを言う主語（名前が無いパックでは空）。 */
@@ -103,8 +109,8 @@ export function composerBand(state: ComposerBandState, actions: ComposerBandActi
   if (state.inquiry !== "question" && state.promptOverBy !== undefined) {
     return { kind: "prompt-too-long", text: promptTooLongBandText(state.promptOverBy) }
   }
-  if (state.sendDuringTurn) {
-    return { kind: "send-during-turn", text: SEND_DURING_TURN_BAND_TEXT }
+  if (state.sendDuringTurn !== undefined) {
+    return { kind: "send-during-turn", text: SEND_DURING_TURN_BAND_TEXT[state.sendDuringTurn] }
   }
   if (state.phone) {
     return projectSettingsBand(state.projectSettingsSkipped)
@@ -150,7 +156,10 @@ const REFUSED_BAND_TEXT =
 const CLEAR_DROPPED_BAND_TEXT =
   "/clear のあとの文は捨てられるので、送っていません。/clear だけを送り、続きを書き直してください"
 
-const SEND_DURING_TURN_BAND_TEXT = "進行中は送れません（中断してから送ってください）"
+const SEND_DURING_TURN_BAND_TEXT = {
+  "new-request": "進行中は新しい依頼を送れません（⌘⏎ なら補足として届きます）",
+  chat: "進行中は送れません（中断してから送ってください）",
+} as const satisfies Record<SendHoldReason, string>
 
 const FAVOR_BAND_TEXT = "お願いが1件あります"
 

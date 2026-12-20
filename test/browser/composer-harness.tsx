@@ -29,11 +29,7 @@ export function renderComposer(
 }
 
 export function textArea(): HTMLTextAreaElement {
-  return typedElement(
-    screen.getByPlaceholderText(/依頼を書く/),
-    HTMLTextAreaElement,
-    "依頼の入力欄",
-  )
+  return typedElement(screen.getByLabelText("依頼を書く"), HTMLTextAreaElement, "依頼の入力欄")
 }
 
 /** `afterEach` から呼ぶ。 */

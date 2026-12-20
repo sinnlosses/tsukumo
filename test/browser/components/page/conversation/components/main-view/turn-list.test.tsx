@@ -89,7 +89,6 @@ describe("TurnList", () => {
         sdkTurn: {
           kind: "open",
           bodies: { report: true, utterance: true },
-          answeringAside: false,
           reportDrafting: { kind: "idle" },
         },
       })

@@ -67,7 +67,7 @@ describe("Composer", () => {
           text: DRAFT,
           images: [],
           documents: [],
-          routing: "aside-when-background",
+          routing: "aside-while-working",
         },
       ])
     })
@@ -85,7 +85,7 @@ describe("Composer", () => {
           text: DRAFT,
           images: [],
           documents: [],
-          routing: "aside-when-background",
+          routing: "aside-while-working",
         },
       ])
     })
@@ -151,7 +151,7 @@ describe("Composer", () => {
           text: DRAFT,
           images: [],
           documents: [],
-          routing: "aside-when-background",
+          routing: "aside-while-working",
         },
       ])
     })
@@ -171,7 +171,7 @@ describe("Composer", () => {
           text: DRAFT,
           images: [],
           documents: [],
-          routing: "aside-when-background",
+          routing: "aside-while-working",
         },
         { procedure: "session.interrupt" },
       ])

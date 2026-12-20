@@ -37,13 +37,13 @@ import type {
   ReportArgumentField,
 } from "../../../../shared/report/report-argument-size.ts"
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
+import { INITIAL_ASIDE_TURN, nextAsideTurn } from "../../../../shared/session/aside-turn.ts"
 import type {
   ReportCalledEvent,
   SessionEvent,
   SessionEventOfKind,
 } from "../../../../shared/session/session-event.ts"
 import type { WorkPlanClosing, WorkPlanStanding } from "../../../../shared/session/work-plan.ts"
-import { INITIAL_ASIDE_TURN, nextAsideTurn } from "../aside/aside-turn.ts"
 import type { ReportDraft } from "../rules/draft.ts"
 import {
   REPORT_FINISHED_WITH_NG_REJECTION_TEXT,

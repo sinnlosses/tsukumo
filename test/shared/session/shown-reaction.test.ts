@@ -140,8 +140,21 @@ describe("shownReaction", () => {
     ["やり取りの前にセリフがある", [SPEECH], "none"],
     ["送った直後", [REQUEST], "writing"],
     ["送ったあと speak が届いた", [REQUEST, SPEECH], "none"],
-    ["セリフのあとに補足メッセージを送った直後", [REQUEST, SPEECH, ASIDE], "writing"],
-    ["補足メッセージへの答えの speak が届いた", [REQUEST, SPEECH, ASIDE, SPEECH], "none"],
+    [
+      "終わったターンのあとに補足メッセージを送った直後",
+      [REQUEST, SPEECH, COMPLETED, ASIDE],
+      "writing",
+    ],
+    [
+      "補足メッセージへの答えの speak が届いた",
+      [REQUEST, SPEECH, COMPLETED, ASIDE, SPEECH],
+      "none",
+    ],
+    [
+      "走っているターンのセリフのあとに補足メッセージを送った直後",
+      [REQUEST, SPEECH, ASIDE],
+      "none",
+    ],
     ["claude が自分で始めた続きのターン", [REQUEST, SPEECH, COMPLETED, RESUMED], "none"],
     ["呼び直しを待っている", [REACTED, REQUEST, RETRY], "retrying:架空の1回目"],
     [

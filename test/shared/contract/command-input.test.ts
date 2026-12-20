@@ -101,8 +101,8 @@ describe("コマンドの契約の入力（受け付ける形）", () => {
       routing: "new-request",
     })
     expect(
-      parseInput("session.prompt", { text: "架空の依頼", routing: "aside-when-background" }),
-    ).toMatchObject({ routing: "aside-when-background" })
+      parseInput("session.prompt", { text: "架空の依頼", routing: "aside-while-working" }),
+    ).toMatchObject({ routing: "aside-while-working" })
   })
 
   it("送り方 ask は指した所を伴うときだけ受け付ける", () => {

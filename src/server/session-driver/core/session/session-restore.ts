@@ -42,6 +42,7 @@ const UNLEDGERED_TURN_OUTCOME: TurnOutcome = { kind: "completed" }
  *   添えてあった画像の原寸は `promptImages` に載せる（{@link restoredPromptImages}）。
  *   文書は中身を落とし、名前・種類・大きさだけをイベントの `documents` に載せる（{@link restoredPromptDocuments}）
  * - 続きのターンの始まり（`turn-resumed`）: バックグラウンドタスクの知らせの `user` メッセージと、進みの差し込みから起こす。差し込みは依頼にしない
+ * - 走っているターンが途中で取り込んだ入力（{@link isQueuedInput}）: 依頼・脇の話はそのまま起こし、進みの差し込み・拒否の知らせは出来事にしない
  * - ターンの境目（`turn-finished`）: `result` が残らないので、次の依頼・脇の話・続きのターンの手前と並びの末尾で区切る（{@link boundedTurns}）。時刻は直前の出来事のものを引き継ぐ
  *
  * 出来事ごとの時刻は、元のメッセージの `timestamp`（読めなければ `unknown`）。
@@ -64,10 +65,12 @@ export function toRestoredEvents(
     const time = messageTime(message)
     const uuid = messageUuid(message)
     const turn = uuid === undefined ? undefined : ledger.turnOf(uuid)
+    const queued = isQueuedInput(message)
     return restoredMessageEvents(message, expressions, ledger).map((event) => ({
       event,
       time,
       turn,
+      queued,
       promptImages: isTurnOpening(event) ? restoredPromptImages(message) : [],
     }))
   })
@@ -96,7 +99,7 @@ export function restoredMessageEvents(
   switch (ledgered?.kind ?? kindByWrapping(text)) {
     case "progress-nudge":
     case "denial-notice":
-      return [{ kind: "turn-resumed" }]
+      return isQueuedInput(message) ? [] : [{ kind: "turn-resumed" }]
     case "aside": {
       const reading = asideReadingOf(text)
       const key = ledgered?.target
@@ -134,47 +137,59 @@ function restoredTarget(parts: readonly string[], key: ReplyTargetKey): ReplyTar
   return { label: { component: first }, key }
 }
 
-/** 組み直しの途中の出来事1件。`turn` は元のメッセージの uuid で記録から引いたターン。 */
-type RestoringStep = RestoredEvent & { readonly turn?: LedgeredTurn }
+/**
+ * 組み直しの途中の出来事1件。`turn` は元のメッセージの uuid で記録から引いたターン。
+ * `queued` は元のメッセージが走っているターンの取り込んだ入力（{@link isQueuedInput}）か。
+ */
+type RestoringStep = RestoredEvent & { readonly turn?: LedgeredTurn; readonly queued: boolean }
 
 /**
  * ターンの境目に `turn-finished` を挟む。
  * 最初の依頼より前には閉じるターンも、続きを始めるターンも無い。
- * 記録で同じターンと分かる入力（ターンの途中で送った脇の話）の手前には挟まない。
+ * 走っているターンが取り込んだ入力と、記録で同じターンと分かる入力（ターンの途中で送った脇の話）の手前には挟まない。
  * 終わり方はそのターンで記録から引けたもので、引けなければ {@link UNLEDGERED_TURN_OUTCOME}。
+ * ターンの頭でない脇の話を起こしたターンの終わりには `asideConsumed` を立てる。
  */
 function boundedTurns(steps: readonly RestoringStep[]): readonly RestoredEvent[] {
   let started = false
   let current: LedgeredTurn | undefined = undefined
+  let asideConsumed = false
   let lastTime: RestoredEvent["time"] = UNKNOWN_TIME
   const finished = (time: RestoredEvent["time"]): RestoredEvent => ({
-    event: { kind: "turn-finished", outcome: current?.outcome ?? UNLEDGERED_TURN_OUTCOME },
+    event: {
+      kind: "turn-finished",
+      outcome: current?.outcome ?? UNLEDGERED_TURN_OUTCOME,
+      ...(asideConsumed && { asideConsumed }),
+    },
     time,
     promptImages: [],
   })
 
-  const bounded = steps.flatMap(({ event, time, turn, promptImages }): readonly RestoredEvent[] => {
-    const opening = isTurnOpening(event)
-    const resumed = event.kind === "turn-resumed"
-    if (!started) {
-      if (resumed) {
-        return []
+  const bounded = steps.flatMap(
+    ({ event, time, turn, queued, promptImages }): readonly RestoredEvent[] => {
+      const opening = isTurnOpening(event)
+      const resumed = event.kind === "turn-resumed"
+      if (!started) {
+        if (resumed) {
+          return []
+        }
+        lastTime = time
+        if (opening) {
+          started = true
+          current = turn
+        }
+        return [{ event, time, promptImages }]
       }
-      lastTime = time
-      if (opening) {
-        started = true
+      const boundary = !queued && (opening || resumed) && (turn === undefined || turn !== current)
+      const closing = boundary ? [finished(lastTime)] : []
+      asideConsumed = !boundary && (asideConsumed || event.kind === "aside")
+      if (boundary || current === undefined) {
         current = turn
       }
-      return [{ event, time, promptImages }]
-    }
-    const boundary = (opening || resumed) && (turn === undefined || turn !== current)
-    const closing = boundary ? [finished(lastTime)] : []
-    if (boundary || current === undefined) {
-      current = turn
-    }
-    lastTime = time
-    return [...closing, { event, time, promptImages }]
-  })
+      lastTime = time
+      return [...closing, { event, time, promptImages }]
+    },
+  )
   return started ? [...bounded, finished(lastTime)] : bounded
 }
 
@@ -240,6 +255,15 @@ function isTaskNotification(message: unknown): boolean {
     isPlainObject(message.origin) &&
     message.origin.kind === "task-notification"
   )
+}
+
+/**
+ * 走っているターンが途中で取り込んだ入力の行か。
+ * transcript では `queued_command` の `attachment` の行だが、`getSessionMessages` は送った uuid と `isQueuedCommand` を持つ `user` の行にして返す（実測）。
+ * 時刻は取り込んだ時点の行のもので、積んだ時刻は返らない。
+ */
+function isQueuedInput(message: unknown): boolean {
+  return isPlainObject(message) && message.type === "user" && message.isQueuedCommand === true
 }
 
 const UNKNOWN_TIME: RestoredEvent["time"] = { kind: "unknown" }

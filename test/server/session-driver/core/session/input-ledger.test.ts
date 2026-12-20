@@ -80,6 +80,38 @@ describe("createInputLedgerIntake", () => {
 
     expect(intake.finishTurn(result({}), { kind: "completed" })).toEqual([])
   })
+
+  describe("lastAsideConsumed", () => {
+    const LATER_ASIDE = "00000000-0000-4000-8000-000000000004"
+
+    it("最後に送った補足メッセージをターンが受け取ったときだけ真", () => {
+      const intake = createInputLedgerIntake()
+      intake.noteSent(REQUEST, "request")
+      intake.noteSent(ASIDE, "aside")
+      intake.noteSent(LATER_ASIDE, "aside")
+
+      expect(intake.lastAsideConsumed(result({ user_message_uuids: [REQUEST, ASIDE] }))).toBe(false)
+      expect(
+        intake.lastAsideConsumed(result({ user_message_uuids: [REQUEST, ASIDE, LATER_ASIDE] })),
+      ).toBe(true)
+    })
+
+    it("補足メッセージを送っていなければ偽", () => {
+      const intake = createInputLedgerIntake()
+      intake.noteSent(REQUEST, "request")
+
+      expect(intake.lastAsideConsumed(result({ user_message_uuids: [REQUEST] }))).toBe(false)
+    })
+
+    it("記録の行を作ったあとでも同じ答えを返す", () => {
+      const intake = createInputLedgerIntake()
+      intake.noteSent(ASIDE, "aside")
+      const consumed = result({ user_message_uuids: [ASIDE] })
+      intake.finishTurn(consumed, { kind: "completed" })
+
+      expect(intake.lastAsideConsumed(consumed)).toBe(true)
+    })
+  })
 })
 
 describe("inputLedgerOf", () => {

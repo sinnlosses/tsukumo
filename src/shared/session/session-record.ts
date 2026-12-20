@@ -207,7 +207,7 @@ export type SessionRecord =
       readonly text: string
       readonly expression: Expression
       readonly time: RecordTime
-      /** 補足メッセージのターン（`SessionState.sdkTurn` の `answeringAside`）で呼ばれた、脇の話への答えか。 */
+      /** 補足メッセージへの答えか（届く前の `SessionState.asideTurn` を `answersAsideOf` で読んだ値）。 */
       readonly answersAside: boolean
     }
   /**

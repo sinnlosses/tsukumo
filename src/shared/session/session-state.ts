@@ -17,6 +17,7 @@ import type { StampedPendingAsk } from "../session-driver/pending-ask.ts"
 import type { StampedPermissionDenial } from "../session-driver/permission-denial.ts"
 import type { RateLimit } from "../session-driver/rate-limit.ts"
 import type { PreviousUsageReview, UsageProposalRun, UsageReview } from "../usage/usage-review.ts"
+import { INITIAL_ASIDE_TURN, type AsideTurnState } from "./aside-turn.ts"
 import { BUILTIN_BACKGROUND_MODELS, type BackgroundModels } from "./background-model.ts"
 import type { ChatConsolidationHalt } from "./chat-consolidation-halt.ts"
 import type { CommandDescription } from "./command-description.ts"
@@ -64,6 +65,11 @@ export type SessionState = {
    * 型の上では作れるので、開く・閉じるのは `turn` を動かす同じ関数に限る。
    */
   readonly sdkTurn: SdkTurn
+  /**
+   * 補足メッセージを受けたターンの決まり（{@link AsideTurnState}。遷移は `nextAsideTurn`）。
+   * `turn` と別に持つのは、`report` の関所と差し戻しが `turn` を持たずに同じ遷移を回すため。
+   */
+  readonly asideTurn: AsideTurnState
   /** 確定した記録。書きかけの本文は含まない。 */
   readonly records: readonly SessionRecord[]
   /**
@@ -289,6 +295,7 @@ export const INITIAL_SESSION_STATE: SessionState = {
   speechExpression: INITIAL_SPEECH_EXPRESSION,
   speechCalledInTurn: false,
   sdkTurn: CLOSED_SDK_TURN,
+  asideTurn: INITIAL_ASIDE_TURN,
   records: [],
   partialUtterance: "",
   pending: [],

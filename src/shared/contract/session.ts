@@ -28,12 +28,9 @@ import { speakingPaceSchema } from "../session/speaking-pace.ts"
 
 /**
  * 送った言葉をどう扱うか。
- * `aside-when-background` はバックグラウンドタスクが残っていれば脇の話に、`new-request` はいつも新しい依頼にする。
+ * `aside-while-working` はメインのターンが走っているかバックグラウンドタスクが残っていれば補足メッセージに、`new-request` はいつも新しい依頼にする。
  */
-const PROMPT_ROUTINGS = [
-  "aside-when-background",
-  "new-request",
-] as const satisfies readonly string[]
+const PROMPT_ROUTINGS = ["aside-while-working", "new-request"] as const satisfies readonly string[]
 
 export type PromptRouting = (typeof PROMPT_ROUTINGS)[number]
 

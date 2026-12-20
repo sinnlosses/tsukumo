@@ -9,8 +9,13 @@ export type TurnHealthEvent =
   /**
    * ターンが終わった（`result`。サブエージェントの中の `result` は変換で捨てる）。`outcome` は終わり方（{@link TurnOutcome}）。中断は失敗にしない。
    * 駆動が自分で起こすのは fake driver の中断（`interrupted`）と、復元の再生の区切り（入力の記録にある終わり方。無ければ `completed`）。
+   * `asideConsumed` は、そのターンが最後に送った補足メッセージを受け取ったときだけある（送った入力を知る側だけが立てる）。
    */
-  | { readonly kind: "turn-finished"; readonly outcome: TurnOutcome }
+  | {
+      readonly kind: "turn-finished"
+      readonly outcome: TurnOutcome
+      readonly asideConsumed?: true
+    }
   /**
    * API の呼び出しが失敗し、待ってから呼び直す（SDK の `system` / `api_retry`）。呼び直すたびに1回ずつ届く。
    * 呼び直しが実った合図は来ないので、畳み込みはモデルが何かを出したところで「呼び直し中」を下ろす。

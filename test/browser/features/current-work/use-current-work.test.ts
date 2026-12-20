@@ -74,7 +74,6 @@ const WRITING_DIARY = {
 const NOT_DRAFTING = {
   kind: "open",
   bodies: { report: false, utterance: false },
-  answeringAside: false,
   reportDrafting: { kind: "idle" },
 } satisfies SessionState["sdkTurn"]
 const DRAFTING = {

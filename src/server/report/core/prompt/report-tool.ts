@@ -11,12 +11,12 @@ import {
   MIN_FIGURE_STEPS,
   MIN_FIGURE_TABLE_ROWS,
 } from "../../../../shared/report/report-limit.ts"
+import { INITIAL_ASIDE_TURN, nextAsideTurn } from "../../../../shared/session/aside-turn.ts"
 import { MAX_SESSION_HEADING_LENGTH } from "../../../../shared/session/session-choice.ts"
 import type { FigurePreference } from "../../../../shared/session/session-default.ts"
 import { MAX_SESSION_SUMMARY_LENGTH } from "../../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../../shared/session/session-event.ts"
 import { PART_CARD_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
-import { INITIAL_ASIDE_TURN, nextAsideTurn } from "../aside/aside-turn.ts"
 
 /**
  * モデルに見せる `report` ツールの説明。記法の条はここに書かず、規約のセクションを1行で指す。

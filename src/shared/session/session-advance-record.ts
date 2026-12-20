@@ -2,18 +2,19 @@
 
 import { NO_REPORT_CHANGE_SUMMARY } from "../report/report-change-summary.ts"
 import { NO_REPORT_VERIFICATION } from "../report/report-verification.ts"
+import { answersAsideOf } from "./aside-turn.ts"
 import type { SpeechEvent } from "./session-event-speech.ts"
 import type { ReportCalledEvent, SessionEventOfKind, ToolStartedEvent } from "./session-event.ts"
 import { workPlanRecords } from "./session-record-edit.ts"
 import type { SessionState } from "./session-state.ts"
 import { runsInBackground } from "./tool-record.ts"
 import { settleReportDrafting, withOpenSdkTurn } from "./turn-progress-fold.ts"
-import { answeringAsideOf } from "./turn-progress.ts"
 
 /** このセッションをあとで起こす予約を作る Claude Code の組み込みツールの名前。`shared` は SDK を読めないので文字列で持つ。 */
 const WAKEUP_SCHEDULING_TOOL_NAMES: ReadonlySet<string> = new Set(["CronCreate", "ScheduleWakeup"])
 
 export function advanceBySpeech(state: SessionState, event: SpeechEvent, at: number): SessionState {
+  const answersAside = answersAsideOf(state.asideTurn)
   return {
     ...state,
     // 記録は登録しっぱなし（`speeches` と違ってターンの境目で捨てない）。過去のターンの吹き出しと表情をここから引き直す。
@@ -24,12 +25,12 @@ export function advanceBySpeech(state: SessionState, event: SpeechEvent, at: num
         text: event.text,
         expression: event.expression,
         time: { kind: "stamped", at },
-        answersAside: answeringAsideOf(state.sdkTurn),
+        answersAside,
       },
     ],
     // 前のターンのセリフが残っているなら、ここで捨てて今のターンだけの並びにする。
     speeches: [
-      ...(state.speechCalledInTurn || answeringAsideOf(state.sdkTurn) ? state.speeches : []),
+      ...(state.speechCalledInTurn || answersAside ? state.speeches : []),
       { text: event.text, expression: event.expression, time: { kind: "stamped", at } },
     ],
     speechExpression: event.expression,

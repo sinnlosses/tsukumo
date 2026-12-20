@@ -1,12 +1,39 @@
 import { describe, expect, it } from "vitest"
 
+import { answersAsideOf } from "../../../src/shared/session/aside-turn.ts"
 import type { SessionEvent } from "../../../src/shared/session/session-event.ts"
 import { applySessionEvent } from "../../../src/shared/session/session-fold.ts"
-import { INITIAL_SESSION_STATE } from "../../../src/shared/session/session-state.ts"
-import { answeringAsideOf } from "../../../src/shared/session/turn-progress.ts"
+import {
+  INITIAL_SESSION_STATE,
+  type SessionState,
+} from "../../../src/shared/session/session-state.ts"
+import { reportEvent } from "../../fixture/report-event.ts"
 import { requestEvent } from "../../fixture/session-event.ts"
 import { apply } from "../../fixture/session-state.ts"
 import { checkedTaskId } from "../../fixture/task-id.ts"
+import { checkedToolUseId } from "../../fixture/tool-use-id.ts"
+
+const ASIDE = {
+  kind: "aside",
+  text: "架空の補足",
+  images: [],
+  documents: [],
+} as const satisfies SessionEvent
+
+const TURN_FINISHED = {
+  kind: "turn-finished",
+  outcome: { kind: "completed" },
+} as const satisfies SessionEvent
+
+function speechEvent(text: string) {
+  return { kind: "speech", text, expression: "default" } as const satisfies SessionEvent
+}
+
+function speechMarks(state: SessionState): readonly (readonly [string, boolean])[] {
+  return state.records.flatMap((record) =>
+    record.kind === "speech" ? [[record.text, record.answersAside] as const] : [],
+  )
+}
 
 describe("applySessionEvent", () => {
   it("turn-started はターンを始めるが、記録を1件も登録しない（話しかけてもらった一言を残さない）", () => {
@@ -129,7 +156,7 @@ describe("applySessionEvent", () => {
     expect(aside.speeches).toEqual(finished.speeches)
     expect(aside.speeches).toHaveLength(1)
     expect(aside.speechCalledInTurn).toBe(false)
-    expect(answeringAsideOf(aside.sdkTurn)).toBe(true)
+    expect(answersAsideOf(aside.asideTurn)).toBe(true)
     expect(aside.records.at(-1)).toEqual({
       kind: "aside",
       text: "架空の問い",
@@ -154,15 +181,91 @@ describe("applySessionEvent", () => {
     ] as const satisfies readonly SessionEvent[]
     const after = resumed.reduce((state, event) => applySessionEvent(state, event, 700), answered)
 
-    expect(
-      after.records.flatMap((record) =>
-        record.kind === "speech" ? [[record.text, record.answersAside]] : [],
-      ),
-    ).toEqual([
+    expect(speechMarks(after)).toEqual([
       ["架空の着手のセリフ", false],
       ["架空の答え", true],
       ["架空の続きのセリフ", false],
     ])
+  })
+
+  describe("走っているターンの最中に届いた aside", () => {
+    const REPORT_CALL = checkedToolUseId("toolu_report")
+
+    it("記録を足すだけで、SDK ターンの持ち物・書きかけの本文・吹き出しには触れない", () => {
+      const working = apply(
+        requestEvent("架空の依頼"),
+        speechEvent("架空の着手のセリフ"),
+        { kind: "utterance", text: "架空の本文" },
+        { kind: "report-drafting", toolUseId: REPORT_CALL },
+        { kind: "partial-utterance", text: "架空の書きかけ" },
+      )
+
+      const asided = applySessionEvent(working, ASIDE, 500)
+
+      expect(asided.sdkTurn).toEqual(working.sdkTurn)
+      expect(asided.partialUtterance).toBe("架空の書きかけ")
+      expect(asided.speeches).toEqual(working.speeches)
+      expect(asided.speechCalledInTurn).toBe(true)
+      expect(asided.turn).toEqual(working.turn)
+      expect(asided.nextTurnId).toBe(working.nextTurnId)
+      expect(asided.records).toEqual([
+        ...working.records,
+        { ...ASIDE, time: { kind: "stamped", at: 500 } },
+      ])
+    })
+
+    it("保留のあとの最初のセリフにだけ答えの印が付く", () => {
+      const state = apply(
+        requestEvent("架空の依頼"),
+        speechEvent("架空の着手のセリフ"),
+        ASIDE,
+        speechEvent("架空の答え"),
+        speechEvent("架空の続きのセリフ"),
+      )
+
+      expect(speechMarks(state)).toEqual([
+        ["架空の着手のセリフ", false],
+        ["架空の答え", true],
+        ["架空の続きのセリフ", false],
+      ])
+    })
+
+    it("report の締めのセリフには答えの印が付かない", () => {
+      const closing = speechEvent("架空の締めのセリフ")
+      const state = apply(
+        requestEvent("架空の依頼"),
+        ASIDE,
+        reportEvent({ toolUseId: REPORT_CALL, closing }),
+        closing,
+      )
+
+      expect(speechMarks(state)).toEqual([["架空の締めのセリフ", false]])
+    })
+
+    it("保留のままターンが終わると、turn-resumed で始まったターンのセリフに答えの印が付く", () => {
+      const state = apply(
+        requestEvent("架空の依頼"),
+        ASIDE,
+        TURN_FINISHED,
+        { kind: "turn-resumed" },
+        speechEvent("架空の答え"),
+      )
+
+      expect(speechMarks(state)).toEqual([["架空の答え", true]])
+    })
+
+    it("保留を取り込んだ印のある turn-finished で保留が外れ、続く turn-resumed のターンは補足のターンにならない", () => {
+      const state = apply(
+        requestEvent("架空の依頼"),
+        ASIDE,
+        { ...TURN_FINISHED, asideConsumed: true },
+        { kind: "turn-resumed" },
+        speechEvent("架空の続きのセリフ"),
+      )
+
+      expect(state.asideTurn.aside).toBe(false)
+      expect(speechMarks(state)).toEqual([["架空の続きのセリフ", false]])
+    })
   })
 
   it("finishedTurnCount は turn が running に戻っても前の値のまま、次の turn-finished で進む（サイドバーの使用量の行・トークン消費の画面の取り直しの合図。レビューの確認で見つかった不具合の再現）", () => {

@@ -317,7 +317,8 @@ function promptOpening(routing: PromptRouting | "ask", state: SessionState): Pro
   if (routing === "ask") {
     return "aside"
   }
-  return routing === "aside-when-background" && state.backgroundTasks.length > 0
+  return routing === "aside-while-working" &&
+    (state.turn.kind === "running" || state.backgroundTasks.length > 0)
     ? "aside"
     : "request"
 }

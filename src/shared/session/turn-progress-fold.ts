@@ -46,7 +46,6 @@ export function beginAside(state: SessionState, at: number): SessionState {
     speechExpression: state.speechExpression,
     turn: { kind: "running", startedAt: runningStartedAt(state.turn, at) },
     nextTurnId: state.nextTurnId,
-    sdkTurn: { ...OPENED_SDK_TURN, answeringAside: true },
   }
 }
 

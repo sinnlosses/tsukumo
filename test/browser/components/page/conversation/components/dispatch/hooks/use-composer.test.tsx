@@ -6,6 +6,7 @@ import { useArchitectureMapSelection } from "../../../../../../../../src/browser
 import { useSession } from "../../../../../../../../src/browser/stores/session.ts"
 import type { SessionState } from "../../../../../../../../src/shared/session/session-state.ts"
 import { characterInfo, characterPackName } from "../../../../../../../fixture/character.ts"
+import { question, questionPending } from "../../../../../../../fixture/inquiry-pending.ts"
 import { putState, stateWith } from "../../../../../../session-store.ts"
 import {
   BOX,
@@ -23,6 +24,8 @@ import {
  */
 
 registerComposerCleanup()
+
+const RUNNING = { kind: "running", startedAt: 0 } as const satisfies SessionState["turn"]
 
 const FIXTURE_COMMANDS = {
   slashCommands: ["clear", "compact", "unclear"],
@@ -63,6 +66,20 @@ describe("useComposer のプレースホルダ", () => {
     expect(named.result.current.input.placeholder.startsWith("Bot⟦U+202E⟧abc への依頼を書く")).toBe(
       true,
     )
+  })
+
+  it("仕事のターンの進行中だけ、補足を書く欄として案内する", () => {
+    const working = renderUseComposer({ turn: RUNNING })
+    expect(working.result.current.input.placeholder).toBe("補足を書く（作業は止めずに届く）")
+
+    const chatting = renderUseComposer({ turn: RUNNING, chatMode: true })
+    expect(chatting.result.current.input.placeholder.startsWith("依頼を書く")).toBe(true)
+
+    const answering = renderUseComposer({
+      turn: RUNNING,
+      pending: [questionPending([question()])],
+    })
+    expect(answering.result.current.input.placeholder).not.toContain("補足")
   })
 })
 
@@ -178,7 +195,7 @@ describe("useComposer の送信", () => {
         text: "  架空の依頼",
         images: [],
         documents: [],
-        routing: "aside-when-background",
+        routing: "aside-while-working",
       },
     ])
     expect(result.current.input.draft.text).toBe("")
@@ -207,7 +224,7 @@ describe("useComposer の送信", () => {
         text: "架空のボタンの依頼",
         images: [],
         documents: [],
-        routing: "aside-when-background",
+        routing: "aside-while-working",
       },
     ])
   })
@@ -225,14 +242,42 @@ describe("useComposer の送信", () => {
     expect(calls).toEqual([])
   })
 
-  it("ターンの進行中は Command+Enter もフォームの送信も送らない（既定の動作は止める）", () => {
+  it.each([
+    ["待ち", []],
+    [
+      "許可の答え待ち",
+      [{ kind: "permission", id: "ask-1", toolName: "Bash", input: {}, askedAt: 0 }],
+    ],
+  ] as const)(
+    "仕事のターンの進行中（%s）の Command+Enter は補足メッセージの送り方で送り、下書きを空にする",
+    (_, pending) => {
+      const calls: unknown[] = []
+      const { result } = renderUseComposer({ turn: RUNNING, pending }, (command) =>
+        calls.push(command),
+      )
+      type(result, "架空の補足")
+
+      expect(press(result, key("Enter", { meta: true })).prevented()).toBe(true)
+
+      expect(calls).toEqual([
+        {
+          procedure: "session.prompt",
+          text: "架空の補足",
+          images: [],
+          documents: [],
+          routing: "aside-while-working",
+        },
+      ])
+      expect(result.current.input.draft.text).toBe("")
+      expect(result.current.band.kind).not.toBe("send-during-turn")
+    },
+  )
+
+  it("ターンの進行中はフォームの送信を送らない（既定の動作は止める）", () => {
     const calls: unknown[] = []
-    const { result } = renderUseComposer({ turn: { kind: "running", startedAt: 0 } }, (command) =>
-      calls.push(command),
-    )
+    const { result } = renderUseComposer({ turn: RUNNING }, (command) => calls.push(command))
     type(result, "架空の依頼")
 
-    expect(press(result, key("Enter", { meta: true })).prevented()).toBe(true)
     let submitPrevented = false
     act(() => {
       result.current.onSubmit({
@@ -248,29 +293,46 @@ describe("useComposer の送信", () => {
   })
 
   it.each([
-    ["Command+Enter", { meta: true }],
-    ["Command+Shift+Enter", { meta: true, shift: true }],
-  ])("ターンの進行中に %s を押すと、送れないことを帯で知らせ、下書きを残す", (_, modifiers) => {
-    const calls: unknown[] = []
-    const { result } = renderUseComposer({ turn: { kind: "running", startedAt: 0 } }, (command) =>
-      calls.push(command),
-    )
-    type(result, "架空の依頼")
-    expect(result.current.band.kind).toBe("none")
+    [
+      "仕事で Command+Shift+Enter",
+      false,
+      { meta: true, shift: true },
+      "進行中は新しい依頼を送れません（⌘⏎ なら補足として届きます）",
+    ],
+    [
+      "雑談で Command+Enter",
+      true,
+      { meta: true },
+      "進行中は送れません（中断してから送ってください）",
+    ],
+    [
+      "雑談で Command+Shift+Enter",
+      true,
+      { meta: true, shift: true },
+      "進行中は送れません（中断してから送ってください）",
+    ],
+  ])(
+    "ターンの進行中に%sを押すと、送らずに理由の帯を出し、下書きを残す",
+    (_, chatMode, modifiers, text) => {
+      const calls: unknown[] = []
+      const { result } = renderUseComposer({ turn: RUNNING, chatMode }, (command) =>
+        calls.push(command),
+      )
+      type(result, "架空の依頼")
+      expect(result.current.band.kind).toBe("none")
 
-    press(result, key("Enter", modifiers))
+      press(result, key("Enter", modifiers))
 
-    expect(calls).toEqual([])
-    expect(result.current.input.draft.text).toBe("架空の依頼")
-    const band = result.current.band
-    expect(band.kind).toBe("send-during-turn")
-    expect(band.kind === "send-during-turn" && band.text).toContain("中断")
-  })
+      expect(calls).toEqual([])
+      expect(result.current.input.draft.text).toBe("架空の依頼")
+      expect(result.current.band).toEqual({ kind: "send-during-turn", text })
+    },
+  )
 
   it("進行中の送れない知らせは、打つと消える", () => {
-    const { result } = renderUseComposer({ turn: { kind: "running", startedAt: 0 } })
+    const { result } = renderUseComposer({ turn: RUNNING })
     type(result, "架空の依頼")
-    press(result, key("Enter", { meta: true }))
+    press(result, key("Enter", { meta: true, shift: true }))
 
     type(result, "架空の依頼を直す")
 
@@ -278,9 +340,9 @@ describe("useComposer の送信", () => {
   })
 
   it("進行中の送れない知らせは、ターンが終わると消え、続きのターンが始まっても戻らない", () => {
-    const { result } = renderUseComposer({ turn: { kind: "running", startedAt: 0 } })
+    const { result } = renderUseComposer({ turn: RUNNING })
     type(result, "架空の依頼")
-    press(result, key("Enter", { meta: true }))
+    press(result, key("Enter", { meta: true, shift: true }))
 
     act(() => {
       putState(stateWith({ turn: { kind: "idle" }, finishedTurnCount: 1 }))
@@ -427,7 +489,7 @@ describe("useComposer の箱のバッジ", () => {
         text: "{{map: 架空の箱}} 架空の表示名（中の箱）: 架空の役割\n架空の依頼",
         images: [],
         documents: [],
-        routing: "aside-when-background",
+        routing: "aside-while-working",
       },
     ])
     expect(result.current.mapBox.badge).toBeUndefined()

@@ -3,8 +3,9 @@
 //
 // 入力欄の規則:
 // - Enter は改行、Command+Enter で送信。IME の変換確定の Command+Enter は送らない（`isComposingKey`）
-// - Command+Enter と送信ボタンはバックグラウンドタスクが残っていれば脇の話になる送り方で、Command+Shift+Enter はいつも新しい依頼として送る
-//   （脇の話にするかを決めるのはサーバ。`docs/architecture/display.md`「補足メッセージ」）
+// - Command+Enter と送信ボタンはメインのターンが走っているかバックグラウンドタスクが残っていれば補足メッセージになる送り方で、Command+Shift+Enter はいつも新しい依頼として送る
+//   （補足メッセージにするかを決めるのはサーバ。`docs/architecture/display.md`「補足メッセージ」）
+// - ターンの進行中（質問への答え待ちを除く）は、仕事の Command+Enter だけを送り、仕事の Command+Shift+Enter と雑談の送るキーは保留して理由を帯で知らせる
 // - 入力欄が空のときの ↑ は、待っているお伺い → 区画「次の一手」の先頭のカード → お願い の順に、最初にあるものの押せる所へフォーカスを移す（字があるときはカーソルの移動のまま。補完が開いているときは補完が先に受ける）
 // - 送信後は入力欄を空にし、触る狭い画面（仮想キーボードが出うる）ではフォーカスを外し、それ以外ではフォーカスを残す
 //   （`docs/architecture/screen-design/narrow-screen-stage-drawer-and-keyboard.md`「ソフトウェアキーボードが出たとき」）
@@ -67,6 +68,7 @@ import {
   upwardTarget,
   type ComposerBand,
   type ComposerBandState,
+  type SendHoldReason,
 } from "../domain/composer-band.ts"
 import { loadComposerMode, saveComposerMode, type ComposerMode } from "../domain/composer-mode.ts"
 import type { ComposerKey, ComposerSurface } from "../domain/composer-surface.ts"
@@ -149,10 +151,11 @@ export function useComposer(): ComposerModel {
   const refused = useSession((session) => session.connection === "refused")
   const endedReason = useSession((session) => session.state.endedReason)
   const projectSettingsSkipped = useSession((session) => session.state.projectSettingsSkipped)
+  const chatMode = useSession((session) => session.state.chatMode)
   // 答え待ちの質問があるあいだ、入力欄は「依頼を書く場所」ではなく選択肢以外の答えを書く場所になる。
   const inquiry = useInquiryAnswer()
-  // 質問に答えている間はターンが進行中でも送れる（答えを待っているのは SDK のほう）。
-  const sendHeld = turnInProgress && inquiry.kind !== "question"
+  // 質問に答えている間はターンが進行中でも答えとして送れる（答えを待っているのは SDK のほう）。
+  const runningOutsideAnswer = turnInProgress && inquiry.kind !== "question"
   const requestInquiryJump = useInquiryJump((state) => state.requestJump)
   const phone = usePhoneWidth()
   const slashCommands = useSession((session) => session.state.slashCommands)
@@ -302,9 +305,11 @@ export function useComposer(): ComposerModel {
     clearDropped: blockedClearText === draft.text,
     promptOverBy: overLimitPrompt?.draft === draft ? overLimitPrompt.overBy : undefined,
     sendDuringTurn:
-      sendHeld &&
+      runningOutsideAnswer &&
       sendDuringTurn?.draft === draft &&
-      sendDuringTurn.finishedTurnCount === finishedTurnCount,
+      sendDuringTurn.finishedTurnCount === finishedTurnCount
+        ? sendDuringTurn.reason
+        : undefined,
     phone,
     inquiry: inquiry.kind,
     askerSubject,
@@ -320,7 +325,7 @@ export function useComposer(): ComposerModel {
       placeholder:
         inquiry.kind === "question"
           ? answerPlaceholder(phone)
-          : composerPlaceholder(requestSubject),
+          : composerPlaceholder(requestSubject, runningOutsideAnswer && !chatMode),
       label: inquiry.kind === "question" ? ANSWER_LABEL : REQUEST_LABEL,
       draft,
       onChange: (changed) => {
@@ -361,10 +366,11 @@ export function useComposer(): ComposerModel {
           return false
         }
         event.preventDefault()
-        if (!sendHeld) {
-          submit(event.shiftKey ? "new-request" : "aside-when-background")
+        const holdReason = sendHoldReasonOf(runningOutsideAnswer, chatMode, event.shiftKey)
+        if (holdReason === undefined) {
+          submit(event.shiftKey ? "new-request" : "aside-while-working")
         } else if (sendableText(draft.text) !== undefined) {
-          setSendDuringTurn({ draft, finishedTurnCount })
+          setSendDuringTurn({ draft, finishedTurnCount, reason: holdReason })
         }
         return true
       },
@@ -408,10 +414,10 @@ export function useComposer(): ComposerModel {
     phone,
     onSubmit: (event) => {
       event.preventDefault()
-      if (sendHeld) {
+      if (runningOutsideAnswer) {
         return
       }
-      submit("aside-when-background")
+      submit("aside-while-working")
     },
     onInsertTrigger: insertTrigger,
     newSession: {
@@ -425,10 +431,32 @@ export function useComposer(): ComposerModel {
 }
 
 /**
- * 進行中に送るキーで送らなかったときの下書きと、そのときのターンの終わった数。
+ * 進行中に送るキーで送らなかったときの下書きと、そのときのターンの終わった数と、保留した理由。
  * 下書きは参照で比べる（打ち直して同じ字に戻しても帯を戻さない）。
  */
-type SendDuringTurn = { readonly draft: Draft; readonly finishedTurnCount: number }
+type SendDuringTurn = {
+  readonly draft: Draft
+  readonly finishedTurnCount: number
+  readonly reason: SendHoldReason
+}
+
+/**
+ * 送るキーを保留する理由。保留しないなら undefined。
+ * 保留するのはターンの進行中（質問への答え待ちを除く）の、雑談の送るキーと仕事の Command+Shift+Enter。
+ */
+function sendHoldReasonOf(
+  runningOutsideAnswer: boolean,
+  chatMode: boolean,
+  newRequest: boolean,
+): SendHoldReason | undefined {
+  if (!runningOutsideAnswer) {
+    return undefined
+  }
+  if (chatMode) {
+    return "chat"
+  }
+  return newRequest ? "new-request" : undefined
+}
 
 /** 上限を超えて送らなかったときの下書き（参照で比べる）と、上限を超えた字数。 */
 type OverLimitPrompt = { readonly draft: Draft; readonly overBy: number }
@@ -449,12 +477,15 @@ function answerPlaceholder(phone: boolean): string {
 const REQUEST_LABEL = "依頼を書く"
 const ANSWER_LABEL = "質問への答えを書く"
 
+const ASIDE_PLACEHOLDER = "補足を書く（作業は止めずに届く）"
+
 /**
- * 入力欄のプレースホルダ。依頼先はキャラクターなので、`character.name` から組み立てる。
+ * 入力欄のプレースホルダ。仕事のターンの進行中は補足メッセージを書く欄として案内する。
+ * 依頼先はキャラクターなので、`character.name` から組み立てる。
  * キャラクターがまだ届いていない・名前が無いときは、名前を使わずに依頼を書く操作だけを伝える（`"claude"` へ戻さない）。
  */
-function composerPlaceholder(subject: string): string {
-  return `${subject}依頼を書く`
+function composerPlaceholder(subject: string, working: boolean): string {
+  return working ? ASIDE_PLACEHOLDER : `${subject}依頼を書く`
 }
 
 function isPlainArrowUp(event: ComposerKey, composing: boolean): boolean {

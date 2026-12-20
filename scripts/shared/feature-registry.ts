@@ -44,11 +44,10 @@ export const FEATURE_REGISTRY = {
   serverChildImports: {
     "report/core": {
       rules: [],
-      aside: [],
-      review: ["rules", "aside"],
+      review: ["rules"],
       usage: ["rules", "image"],
       image: ["rules"],
-      prompt: ["aside"],
+      prompt: [],
       body: [],
       export: ["rules", "image"],
     },

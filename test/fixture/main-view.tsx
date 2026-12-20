@@ -27,7 +27,6 @@ export function renderMainView(
       ? {
           kind: "open",
           bodies: { report: true, utterance: true },
-          answeringAside: false,
           reportDrafting: { kind: "idle" },
         }
       : INITIAL_SESSION_STATE.sdkTurn

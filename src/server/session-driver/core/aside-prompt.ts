@@ -9,11 +9,13 @@ const ASIDE_OPEN = "<tsukumo-aside>"
 const ASIDE_CLOSE = "</tsukumo-aside>"
 
 const ASIDE_NOTE =
-  "tsukumo の差し込み。利用者が送った補足メッセージで、作業の依頼ではない。作業は始めず `speak` を 1 回で答え、`report` は呼ばない"
+  "tsukumo の差し込み。利用者が送った補足メッセージで、作業の依頼ではない。作業の途中に届いたら `speak` を 1 回で答えてから作業を続け、その作業の `report` はいつもどおり呼ぶ。ターンの頭に届いたら作業は始めず `speak` を 1 回で答え、`report` は呼ばない"
 
-/** 説明が「委譲中」に限っていた頃の1行。古い transcript の包みを読み戻すために残す。 */
-const LEGACY_ASIDE_NOTE =
-  "tsukumo の差し込み。委譲中に利用者が送った補足メッセージ。`speak` を 1 回で答え、`report` は呼ばない"
+/** 前に使っていた説明の行（新しい順）。古い transcript の包みを読み戻すために残す。 */
+const LEGACY_ASIDE_NOTES = [
+  "tsukumo の差し込み。利用者が送った補足メッセージで、作業の依頼ではない。作業は始めず `speak` を 1 回で答え、`report` は呼ばない",
+  "tsukumo の差し込み。委譲中に利用者が送った補足メッセージ。`speak` を 1 回で答え、`report` は呼ばない",
+]
 
 const TARGET_PREFIX = "指した所: "
 const TARGET_SEPARATOR = " › "
@@ -48,7 +50,7 @@ export function asideReadingOf(raw: string): AsideReading | undefined {
   if (inner === undefined) {
     return undefined
   }
-  const afterNote = [ASIDE_NOTE, LEGACY_ASIDE_NOTE]
+  const afterNote = [ASIDE_NOTE, ...LEGACY_ASIDE_NOTES]
     .map((note) => (inner.startsWith(`${note}\n`) ? inner.slice(note.length + 1) : undefined))
     .find((rest) => rest !== undefined)
   if (afterNote === undefined) {
