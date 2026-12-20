@@ -184,3 +184,4 @@
 | `docs/architecture/adr/0156-type-program-before-heavy-stages-and-memory-workers.md`  | 検証の型の組を単体・E2E の前に走らせ、単体・E2E の worker の数を重い段を起こす直前の空きメモリで決める                | 一部置き換え（→ 0158）                                                 |
 | `docs/architecture/adr/0157-tsukumo-hub-sidebar-rooms-and-worktrees.md`              | `tsukumo-grid` を `tsukumo-hub` に改め、左のサイドバーで部屋と作業ツリーを増減し、閉じても部屋を止めない              | 採用                                                                   |
 | `docs/architecture/adr/0158-node-project-one-worker-batch.md`                        | 検証の単体の `node` project を worker 1つの1回の実行にまとめ、単体の worker の数を空きメモリで決めるのをやめる        | 採用                                                                   |
+| `docs/architecture/adr/0159-report-body-form-slides.md`                              | レポートの本文を、起こすときの設定でセクションとスライドの縦の並びに切り替える                                        | 採用                                                                   |
