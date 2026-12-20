@@ -86,6 +86,8 @@
   .x-group + .x-group { margin-top: 10px; }
   .x-group-head { display: flex; gap: 6px; align-items: baseline; margin: 2px 4px 4px; color: var(--dim); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
   .x-group-count { color: var(--faint); font-size: 9px; font-weight: normal; }
+  .x-group-add { flex: none; align-self: center; margin-left: auto; display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--dim); font-size: 12px; line-height: 1; }
+  .x-group-add:hover { border-color: var(--line-2); background: #2e2e2e; color: var(--text); }
   .x-rows { display: flex; flex-direction: column; gap: 1px; }
   .x-free { display: flex; gap: 6px; align-items: center; height: 24px; padding: 0 6px 0 8px; border-radius: 6px; font-size: 10px; color: var(--dim); }
   .x-free-mark { flex: none; width: 7px; height: 7px; border: 1px dashed var(--faint); border-radius: 50%; }
@@ -177,6 +179,10 @@
 
   /* ---- 案C 改（2026-12-20 の利用者の直し: 顔の右下の図柄をやめる・セリフは2行で畳み、長いものは開ける） ---- */
   .c2-row .c-face img { border-width: 2px; }
+  .c2-row .c-l1 .c-tag { flex: 0 6 auto; margin-left: 0; }
+  .c2-row .c-status { color: var(--text); }
+  .c2-row .c-status i { margin-right: 2px; color: var(--c); font-style: normal; font-weight: 700; }
+  .c2-row .c-time { flex: none; margin-left: auto; color: var(--faint); }
   .c2-row .c-bubble { position: relative; align-self: stretch; }
   .c2-row .c-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .c2-row.is-expanded .c-say { display: block; -webkit-line-clamp: unset; }
@@ -308,13 +314,21 @@ function roomC(r) {
 </div><button class="more">⋯</button></li>`
 }
 
+// 案C 改の時間は部屋が送る字のまま（ハブは字を作らない）。見込みがあれば見込み、無ければ経過・所要・待ちの字。
+function roomTime(r) {
+  if (r.time.remaining) return `あと${r.time.remaining}`
+  if (r.time.took) return `所要 ${r.time.took}`
+  if (r.time.waiting) return `待って ${r.time.waiting}`
+  return `経過 ${r.time.elapsed}`
+}
+
 function roomC2(r) {
   const st = STATUS[r.status]
   return `<li class="c-row c2-row ${cls(r)}" data-n="${r.n}"><span class="c-face"><img src="${FACE(r.face)}" alt=""></span>
 <div class="c-main">
-<div class="c-l1">${numHtml(r)}<span class="c-name">${r.room}</span><span class="c-wt">${r.wt}</span><span class="c-status">${st.label} <span>${r.time.short.replace(/^(経過|所要|待って) /, "")}</span></span></div>
+<div class="c-l1">${numHtml(r)}<span class="c-name">${r.room}</span><span class="c-wt">${r.wt}</span>${r.now ? `<span class="c-tag">${r.now}</span>` : ""}<span class="c-status"><i>${st.mark}</i>${st.label}</span></div>
 <div class="c-bubble"><span class="c-say">${r.speech}</span><button class="say-toggle" aria-expanded="false">続き ▾</button></div>
-<div class="c-l3">${segHtml(r)}<span>${r.pos}</span><span class="c-phase">${r.phase}</span>${tagOf(r) ? `<span class="c-tag">${tagOf(r)}</span>` : ""}</div>
+<div class="c-l3">${segHtml(r)}<span>${r.pos}</span><span class="c-phase">${r.phase}</span><span class="c-time">${roomTime(r)}</span></div>
 </div><button class="more">⋯</button></li>`
 }
 
@@ -341,7 +355,7 @@ function wireSayToggles() {
 function renderNew(roomRow, opts = {}) {
   const row = (r) => (r.kind === "free" ? free(r, opts.freeClass) : r.kind === "lane" ? lane(r, opts.laneClass) : roomRow(r))
   return `<aside class="x-side">${head()}
-<div class="x-body">${GROUPS.map((g) => `<section class="x-group"><h2 class="x-group-head" title="${g.path ?? ""}">${g.name}<span class="x-group-count">${roomCount(g)}部屋</span></h2><ol class="x-rows">${g.rows.map(row).join("")}</ol></section>`).join("")}</div>
+<div class="x-body">${GROUPS.map((g) => `<section class="x-group"><h2 class="x-group-head" title="${g.path ?? ""}">${g.name}<span class="x-group-count">${roomCount(g)}部屋</span>${g.path ? `<button class="x-group-add" title="このリポジトリに作業ツリーを作る" aria-label="${g.name}に作業ツリーを作る">＋</button>` : ""}</h2><ol class="x-rows">${g.rows.map(row).join("")}</ol></section>`).join("")}</div>
 ${foot()}</aside>`
 }
 
