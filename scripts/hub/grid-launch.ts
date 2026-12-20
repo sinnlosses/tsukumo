@@ -1,5 +1,5 @@
 // 格子が tsukumo を起こして並べるときの、外の世界に触らない判断を置く。
-// 子の process・所在の保存先・ログのファイルを実際に扱うのは `launchGridChildren` と `prepareGridLogDir`。
+// 子の process・所在の保存先・ログのファイルを実際に扱うのは `createHubChildren`。
 
 import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
@@ -30,8 +30,10 @@ const FAILED_REASON_LABELS = {
 } satisfies Record<FailedStart["reason"], string>
 
 const USAGE = `使い方: tsukumo-hub [N]
-  N を省くと、動いている tsukumo の部屋を並べるだけ（疑似セッションは並べない。何も起こさず、何も止めない）
-  N（1〜${String(VIEW_PORT_FALLBACK_ATTEMPTS)} の整数）を渡すと、ここで tsukumo を N 個起こして並べ、格子を閉じるか Ctrl-C で止める
+  N を省くと、動いている tsukumo の部屋を並べるだけ（疑似セッションは並べない。自分からは何も起こさない）
+  N（1〜${String(VIEW_PORT_FALLBACK_ATTEMPTS)} の整数）を渡すと、ここで tsukumo を N 個起こして並べる
+  画面を閉じても止まらない。止めるのはページの「全部止めて終わる」か Ctrl-C（ハブが起こした部屋も止まる）
+  ハブが動いているあいだに打ち直すと、そのハブの画面を出す。N を渡すと、そのハブがここで N 個起こす
 `
 
 /** `usage` の `message` は使い方と範囲で、呼ぶ側が終了コード 2 で終わる。 */
@@ -116,16 +118,21 @@ export function settleStarts(starts: readonly ChildStart[]): GridLaunchOutcome {
 }
 
 /**
- * 端末に出す部屋の一覧。起きた部屋は `compareRoomOrder` の順に、格子の札と同じ番号を付けて並べる。
+ * 端末に出す部屋の一覧。起きた部屋は `compareRoomOrder` の順に、格子の札と同じ番号（`gridOrder` での位置）を付けて並べる。
+ * `gridOrder` は格子が今並べる部屋（`roomLocations` の結果）。そこに無い部屋（並べない疑似セッションなど）は番号を付けない。
  * 起きなかった子は格子に出ないので、番号を付けずに起こした順で後ろへ並べる。部屋の URL（起動トークン入り）は入れない。
  */
-export function formatRoomList(outcome: GridLaunchOutcome): string {
+export function formatRoomList(
+  outcome: GridLaunchOutcome,
+  gridOrder: readonly InstanceLocation[],
+): string {
   const rooms = (outcome.kind === "open" ? outcome.located : [])
     .toSorted((a, b) => compareRoomOrder(a.location, b.location))
-    .map(
-      (start, position) =>
-        `${String(position + 1)}. ${roomName(start.location.port)}（ポート ${String(start.location.port)}）  ログ: ${start.child.logPath}\n`,
-    )
+    .map((start) => {
+      const position = gridOrder.findIndex((location) => location.port === start.location.port)
+      const number = position === -1 ? "-" : `${String(position + 1)}.`
+      return `${number} ${roomName(start.location.port)}（ポート ${String(start.location.port)}）  ログ: ${start.child.logPath}\n`
+    })
   const failures = outcome.failed
     .toSorted((a, b) => a.child.index - b.child.index)
     .map((start) => `- ${FAILED_REASON_LABELS[start.reason]}  ログ: ${start.child.logPath}\n`)

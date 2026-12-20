@@ -56,6 +56,7 @@ export const TSUKUMO_HOME_PLACES = {
   tokenUsage: "token-usage",
   throwawayQuery: "throwaway-query",
   hubLog: "hub-log",
+  hubLocation: "hub-location.json",
   fakeReportExport: "fake-report-export",
   userPlainWords: "user-plain-words.jsonl",
   fakeUserPlainWords: "fake-user-plain-words.jsonl",

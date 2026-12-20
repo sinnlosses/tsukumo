@@ -4,6 +4,7 @@ import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
 import { roomGridScript } from "./room-grid-script.ts"
 import { roomGridCss } from "./room-grid-style.ts"
 import type { Room } from "./room-grid.ts"
+import type { HubStopAll } from "./stop-hub-script.ts"
 
 const ROOM_GRID_TITLE = "tsukumo-hub"
 
@@ -19,14 +20,15 @@ const ROOM_GRID_TITLE = "tsukumo-hub"
  * 「再読み込み」は同じ格子の URL（`reloadHref`。鍵込み）へのただのリンクで、読み込むたびにサーバが
  * 部屋を拾い直すので、ブラウザの再読み込みと同じ経路になる。全面のあいだは出さない。
  * `bringToFrontHref`（鍵入り）があるときだけ、各マスの頭に「元のタブへ」を出す。
+ * コントローラーの端（「再読み込み」の後ろ）に「全部止めて終わる」を置き、確認の `<dialog>` を開く。部屋が0件でも出す。
  * スクリプトの振る舞いは `roomGridScript`。
  */
 export function buildRoomGridHtml(
   rooms: readonly Room[],
   page: {
     readonly reloadHref: string
-    readonly leaveHref: string
     readonly bringToFrontHref?: string
+    readonly stopAll: HubStopAll
   },
 ): string {
   const canBringToFront = page.bringToFrontHref !== undefined
@@ -64,8 +66,17 @@ ${roomGridCss()}
 ${switchHtml}
 ${padsHtml}
 ${hintHtml}
+<span class="grid-end">
 <a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a>
+<span class="stop-hub-result" role="status" hidden></span>
+<button type="button" class="stop-hub">全部止めて終わる</button>
+</span>
 </nav>
+<dialog class="stop-hub-dialog" aria-labelledby="stop-hub-title">
+<h2 id="stop-hub-title">全部止めて終わる</h2>
+<p class="stop-hub-message"></p>
+<div class="stop-hub-actions"><button type="button" class="stop-hub-cancel" autofocus>キャンセル</button><button type="button" class="stop-hub-confirm">全部止めて終わる</button></div>
+</dialog>
 <ol class="room-list" id="room-list">
 ${rooms.map((room, index) => roomRowHtml(room, index + 1)).join("\n")}
 </ol>

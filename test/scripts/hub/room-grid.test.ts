@@ -1,4 +1,4 @@
-// 純粋関数（部屋の絞り込み・要求の振り分け・部屋のタブへの移動の可否と答え）を検証する。所在のファイル / ホスト / git は
+// 純粋関数（部屋の絞り込み・要求の振り分けと口の守り・部屋のタブへの移動の可否と答え）を検証する。所在のファイル / ホスト / git は
 // 一切読まない（それは別の入口の道具の役目）。
 
 import { describe, expect, test } from "vitest"
@@ -9,8 +9,9 @@ import {
   roomBringToFrontOf,
   roomBringToFrontReply,
   roomGridBringToFrontPath,
-  roomGridLeavePath,
   roomGridPath,
+  roomGridReopenPath,
+  roomGridStopAllPath,
   roomLocations,
   routeRoomGridRequest,
 } from "../../../scripts/hub/room-grid.ts"
@@ -19,9 +20,11 @@ import type { InstanceLocation } from "../../../src/server/view-server/adapter/i
 
 const FAKE_TOKEN_A = "fake0000aaaa1111bbbb2222cccc3333"
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
+const HUB_ORIGIN = "http://127.0.0.1:51234"
+const ROOM_ORIGIN = "http://127.0.0.1:7327"
 const ROOM_GRID_PATH = "/room-grid"
-const ROOM_GRID_LEAVE_PATH = "/room-grid/leave"
 const ROOM_GRID_BRING_TO_FRONT_PATH = "/room-grid/bring-to-front"
+const ROOM_GRID_REOPEN_PATH = "/room-grid/reopen"
 
 function location(
   port: number,
@@ -87,84 +90,156 @@ describe("roomLocations", () => {
 })
 
 describe("routeRoomGridRequest", () => {
+  function route(
+    method: string,
+    url: string,
+    origin?: string,
+  ): ReturnType<typeof routeRoomGridRequest> {
+    return routeRoomGridRequest(
+      { method, url, ...(origin === undefined ? {} : { origin }) },
+      { key: FAKE_GRID_KEY, origin: HUB_ORIGIN },
+    )
+  }
+
   test("格子のパスへの GET で、鍵が合えば格子を返す", () => {
-    expect(routeRoomGridRequest("GET", roomGridPath(FAKE_GRID_KEY), FAKE_GRID_KEY)).toEqual({
-      kind: "grid",
-    })
+    expect(route("GET", roomGridPath(FAKE_GRID_KEY))).toEqual({ kind: "grid" })
   })
 
-  test("別れの合図の POST で、鍵が合えば読み込みの番号と隠れていたミリ秒を読む", () => {
-    const path = `${roomGridLeavePath(FAKE_GRID_KEY, 2)}&hidden=40`
-
-    expect(routeRoomGridRequest("POST", path, FAKE_GRID_KEY)).toEqual({
-      kind: "leave",
-      load: 2,
-      hiddenForMs: 40,
-    })
-  })
-
-  test("部屋のタブへの移動の POST で、鍵が合えば部屋の port を読む", () => {
+  test("部屋のタブへの移動の POST で、鍵が合いハブのページから来れば部屋の port を読む", () => {
     const path = `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&${PORT_QUERY_NAME}=7328`
 
-    expect(routeRoomGridRequest("POST", path, FAKE_GRID_KEY)).toEqual({
-      kind: "bring-to-front",
-      port: 7328,
-    })
+    expect(route("POST", path, HUB_ORIGIN)).toEqual({ kind: "bring-to-front", port: 7328 })
+  })
+
+  test("打ち直しの POST で、鍵が合い Origin が無ければ打ち直しを返す", () => {
+    expect(route("POST", roomGridReopenPath(FAKE_GRID_KEY))).toEqual({ kind: "reopen" })
   })
 
   test.each([
-    ["鍵が無い", "GET", ROOM_GRID_PATH, "forbidden"],
-    ["鍵が違う", "GET", roomGridPath(FAKE_TOKEN_A), "forbidden"],
-    ["鍵が空", "GET", `${ROOM_GRID_PATH}?t=`, "forbidden"],
-    ["格子のパス以外（鍵は合っている）", "GET", `/?t=${FAKE_GRID_KEY}`, "not-found"],
-    ["格子のパスへの POST", "POST", roomGridPath(FAKE_GRID_KEY), "not-found"],
-    ["別れの合図の鍵が違う", "POST", `${roomGridLeavePath(FAKE_TOKEN_A, 1)}&hidden=0`, "forbidden"],
+    ["鍵が無い", "GET", ROOM_GRID_PATH, undefined, "forbidden"],
+    ["鍵が違う", "GET", roomGridPath(FAKE_TOKEN_A), undefined, "forbidden"],
+    ["鍵が空", "GET", `${ROOM_GRID_PATH}?t=`, undefined, "forbidden"],
+    ["格子のパス以外（鍵は合っている）", "GET", `/?t=${FAKE_GRID_KEY}`, undefined, "not-found"],
+    ["格子のパスへの POST", "POST", roomGridPath(FAKE_GRID_KEY), HUB_ORIGIN, "not-found"],
     [
-      "別れの合図の鍵が違い、番号も読めない",
+      "消した別れの合図のパスへの POST（鍵は合っている）",
       "POST",
-      `${ROOM_GRID_LEAVE_PATH}?t=${FAKE_TOKEN_A}&load=x&hidden=0`,
+      `/room-grid/leave?t=${FAKE_GRID_KEY}&load=1&hidden=0`,
+      HUB_ORIGIN,
+      "not-found",
+    ],
+    [
+      "移動の鍵が違う",
+      "POST",
+      `${roomGridBringToFrontPath(FAKE_TOKEN_A)}&port=7327`,
+      HUB_ORIGIN,
       "forbidden",
     ],
-    ["別れの合図への GET", "GET", `${roomGridLeavePath(FAKE_GRID_KEY, 1)}&hidden=0`, "not-found"],
-    ["番号が無い", "POST", `${ROOM_GRID_LEAVE_PATH}?t=${FAKE_GRID_KEY}&hidden=0`, "not-found"],
-    ["番号が 0", "POST", `${roomGridLeavePath(FAKE_GRID_KEY, 0)}&hidden=0`, "not-found"],
-    [
-      "番号が数でない",
-      "POST",
-      `${ROOM_GRID_LEAVE_PATH}?t=${FAKE_GRID_KEY}&load=x&hidden=0`,
-      "not-found",
-    ],
-    ["隠れていたミリ秒が無い", "POST", roomGridLeavePath(FAKE_GRID_KEY, 1), "not-found"],
-    [
-      "隠れていたミリ秒が負",
-      "POST",
-      `${roomGridLeavePath(FAKE_GRID_KEY, 1)}&hidden=-1`,
-      "not-found",
-    ],
-    [
-      "隠れていたミリ秒が小数",
-      "POST",
-      `${roomGridLeavePath(FAKE_GRID_KEY, 1)}&hidden=1.5`,
-      "not-found",
-    ],
-    ["移動の鍵が違う", "POST", `${roomGridBringToFrontPath(FAKE_TOKEN_A)}&port=7327`, "forbidden"],
     [
       "移動の鍵が違い、port も読めない",
       "POST",
       `${ROOM_GRID_BRING_TO_FRONT_PATH}?t=${FAKE_TOKEN_A}&port=x`,
+      HUB_ORIGIN,
       "forbidden",
     ],
-    ["移動の port が無い", "POST", roomGridBringToFrontPath(FAKE_GRID_KEY), "not-found"],
-    ["移動の port が 0", "POST", `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=0`, "not-found"],
+    [
+      "移動の Origin が無い",
+      "POST",
+      `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=7327`,
+      undefined,
+      "forbidden",
+    ],
+    [
+      "移動の Origin が部屋のオリジン",
+      "POST",
+      `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=7327`,
+      ROOM_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "移動の Origin が部屋のオリジンで、port も読めない",
+      "POST",
+      `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=x`,
+      ROOM_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "移動の port が無い",
+      "POST",
+      roomGridBringToFrontPath(FAKE_GRID_KEY),
+      HUB_ORIGIN,
+      "not-found",
+    ],
+    [
+      "移動の port が 0",
+      "POST",
+      `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=0`,
+      HUB_ORIGIN,
+      "not-found",
+    ],
     [
       "移動の port が数でない",
       "POST",
       `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=x`,
+      HUB_ORIGIN,
       "not-found",
     ],
-    ["移動への GET", "GET", `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=7327`, "not-found"],
-  ])("%s（%s %s）は %s の判定を返す", (_name, method, path, expected) => {
-    expect(routeRoomGridRequest(method, path, FAKE_GRID_KEY)).toEqual({ kind: expected })
+    [
+      "移動への GET",
+      "GET",
+      `${roomGridBringToFrontPath(FAKE_GRID_KEY)}&port=7327`,
+      undefined,
+      "not-found",
+    ],
+    ["打ち直しの鍵が無い", "POST", ROOM_GRID_REOPEN_PATH, undefined, "forbidden"],
+    ["打ち直しの鍵が違う", "POST", roomGridReopenPath(FAKE_TOKEN_A), undefined, "forbidden"],
+    [
+      "打ち直しの Origin がハブのオリジン",
+      "POST",
+      roomGridReopenPath(FAKE_GRID_KEY),
+      HUB_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "打ち直しの Origin が部屋のオリジン",
+      "POST",
+      roomGridReopenPath(FAKE_GRID_KEY),
+      ROOM_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "打ち直しの Origin が null の字",
+      "POST",
+      roomGridReopenPath(FAKE_GRID_KEY),
+      "null",
+      "forbidden",
+    ],
+    ["打ち直しへの GET", "GET", roomGridReopenPath(FAKE_GRID_KEY), undefined, "not-found"],
+    [
+      "全部止めての Origin がハブのオリジン",
+      "POST",
+      roomGridStopAllPath(FAKE_GRID_KEY),
+      HUB_ORIGIN,
+      "stop-all",
+    ],
+    [
+      "全部止めての Origin が部屋のオリジン",
+      "POST",
+      roomGridStopAllPath(FAKE_GRID_KEY),
+      ROOM_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "全部止めての Origin が無い",
+      "POST",
+      roomGridStopAllPath(FAKE_GRID_KEY),
+      undefined,
+      "forbidden",
+    ],
+    ["全部止めての鍵が無い", "POST", "/room-grid/stop-all", HUB_ORIGIN, "forbidden"],
+    ["全部止めてへの GET", "GET", roomGridStopAllPath(FAKE_GRID_KEY), undefined, "not-found"],
+  ])("%s（%s %s・Origin %s）は %s の判定を返す", (_name, method, path, origin, expected) => {
+    expect(route(method, path, origin)).toEqual({ kind: expected })
   })
 })
 

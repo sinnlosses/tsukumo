@@ -35,7 +35,8 @@ doc コメントが正典で、機能の数え方・契機・上限は `docs/req
   いる（1日で5種類増えたことがある）。**知らないものは無視して落ちないこと**
 - **ホストのポートにあるのは `showView` と `openFile` の2つと、任意の操作 `noticeView`**（ペインの分割・
   文字送信・キー送信は撤去し、`openFile` は後から足した。見せたビューを閉じる手段と、
-  まだ見えているかを問う手段は `showView` の結果に付く。`noticeView` を持つのは cmux だけ。
+  まだ見えているかを問う手段と、見せたタブを前に出す手段（`bringToFront`。ページの中からはホストのタブを前に出せず、
+  `showView` の呼び直しはフォーカスを移さない）は `showView` の結果に付く。`noticeView` を持つのは cmux だけ。
   `docs/architecture/adr/0123-cmux-view-notice.md`）。ここに操作を足す前に、ページ側で完結しない理由があるかを確かめる
 - **Orca はエージェント端末への合成入力を弾く**（実測）。`orca terminal send` も
   `orca keypress` も claude の端末には届かない。**この経路に戻ろうとしないこと**

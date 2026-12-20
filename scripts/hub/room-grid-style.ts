@@ -29,9 +29,23 @@ export function roomGridCss(): string {
   .grid-controller.is-dragging, .grid-controller.is-dragging .grid-grip { cursor: grabbing; }
   .grid-hint { flex: none; color: #aaa; white-space: nowrap; }
   .grid-hint kbd { font-family: inherit; }
-  .room-grid-reload { position: sticky; right: 0; flex: none; padding: 3px 12px; border: 1px solid #777; border-radius: 999px; background: rgb(40 40 40); color: inherit; text-decoration: none; }
+  .grid-end { position: sticky; right: 0; flex: none; display: flex; gap: 6px; align-items: center; background: rgb(40 40 40); }
+  .room-grid-reload { flex: none; padding: 3px 12px; border: 1px solid #777; border-radius: 999px; background: rgb(40 40 40); color: inherit; text-decoration: none; }
   .room-grid-reload:hover { background: #444; }
   body[data-view="full"] .room-grid-reload { display: none; }
+  .stop-hub { flex: none; padding: 3px 12px; border: 1px solid #b0574a; border-radius: 999px; background: none; color: #f2b0a0; font: inherit; cursor: pointer; }
+  .stop-hub:hover:not(:disabled) { background: #4a2a25; }
+  .stop-hub:disabled { opacity: 0.5; cursor: default; }
+  .stop-hub-result { flex: none; color: #f2b0a0; white-space: nowrap; }
+  .stop-hub-dialog { max-width: min(440px, calc(100vw - 48px)); padding: 16px 20px; border: 1px solid #666; border-radius: 10px; background: #2a2a2a; color: #eee; font-size: 14px; }
+  .stop-hub-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+  .stop-hub-dialog h2 { margin: 0 0 8px; font-size: 16px; }
+  .stop-hub-dialog p { margin: 0 0 16px; line-height: 1.6; }
+  .stop-hub-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .stop-hub-actions button { padding: 4px 14px; border: 1px solid #777; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .stop-hub-actions button:hover { background: #444; }
+  .stop-hub-actions .stop-hub-confirm { border-color: #b0574a; background: #8a3a30; color: #fff; }
+  .stop-hub-actions .stop-hub-confirm:hover { background: #a3463a; }
   .room-number { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #555; text-align: center; font-variant-numeric: tabular-nums; }
   .room-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(520px, calc((100% - var(--room-gap)) / 2))), 1fr)); gap: var(--room-gap); --room-gap: 12px; }
   .room { display: flex; flex-direction: column; border: 1px solid #555; min-width: 0; }

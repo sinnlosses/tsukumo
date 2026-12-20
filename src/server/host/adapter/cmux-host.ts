@@ -10,6 +10,8 @@
 //              cmux --json new-surface --type browser --pane <pane_ref> --url <url> --focus true
 //   close    → cmux close-surface --surface <ref>（ブラウザのタブなので --force は付けない）
 //   checkShown → cmux --json tree --workspace <id> にその ref のタブがあるか
+//   bringToFront → cmux select-workspace --workspace <id> → cmux focus-panel --panel <ref> --workspace <id>
+//              （見せたタブを ref で名指す。<id> が無ければ select-workspace を打たず、--workspace も付けない）
 //   openFile → cmux open <絶対パス> --focus true（cmux のファイルのプレビューのタブに開く）
 //   bringViewToFront → ワークスペースで絞らない cmux --json tree でオリジンとパスが同じブラウザのタブを探し、
 //              あれば cmux select-workspace --workspace <ws> → cmux focus-panel --panel <ref> --workspace <ws>、
@@ -67,6 +69,7 @@ async function showView(url: string, workspaceArgs: readonly string[]): Promise<
         kind: "ok",
         close: () => closeSurface(result.ref),
         checkShown: () => checkSurfaceShown(result.ref, workspaceArgs),
+        bringToFront: () => focusSurface(result.ref, workspaceArgs),
       }
     : { kind: "failed", reason: result.reason }
 }
@@ -126,6 +129,17 @@ async function openSurface(url: string): Promise<ViewResult> {
 async function closeSurface(ref: string): Promise<HostResult> {
   const result = await runCmux(["close-surface", "--surface", ref], "タブを閉じる")
   return result.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: result.reason }
+}
+
+async function focusSurface(ref: string, workspaceArgs: readonly string[]): Promise<HostResult> {
+  if (workspaceArgs.length > 0) {
+    const selected = await runCmux(["select-workspace", ...workspaceArgs], "ワークスペースを選ぶ")
+    if (selected.kind === "failed") {
+      return { kind: "failed", reason: selected.reason }
+    }
+  }
+  const focused = await runCmux(["focus-panel", "--panel", ref, ...workspaceArgs], "タブへ移る")
+  return focused.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: focused.reason }
 }
 
 async function checkSurfaceShown(

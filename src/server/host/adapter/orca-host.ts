@@ -9,6 +9,7 @@
 //              無ければ orca tab create --url <url> --json
 //   checkShown → orca tab list --json にそのページIDのタブがあるか
 //              （`--worktree` は付けず、`tab create` と同じ範囲を見る）
+//   bringToFront → orca tab switch --page <pageId> --focus --json（見せたタブをページIDで名指す）
 //   bringViewToFront → orca tab list --worktree path:<cwd> --json でオリジンとパスが同じタブを探し、
 //              あれば orca tab switch --page <pageId> --worktree path:<cwd> --focus --json、無ければ開かずに missing
 //   openFile → orca file open <path> --json（行番号を渡す引数は無い）。
@@ -56,6 +57,7 @@ async function showView(url: string): Promise<ShowViewResult> {
         kind: "ok",
         close: () => closeTab(result.pageId),
         checkShown: () => checkTabShown(result.pageId),
+        bringToFront: () => switchToTab(result.pageId),
       }
     : { kind: "failed", reason: result.reason }
 }
@@ -104,6 +106,14 @@ async function openTab(
 async function closeTab(pageId: string): Promise<HostResult> {
   const result = await runOrca(["tab", "close", "--page", pageId, "--json"], "タブを閉じる")
   return result.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: result.reason }
+}
+
+async function switchToTab(pageId: string): Promise<HostResult> {
+  const switched = await runOrca(
+    ["tab", "switch", "--page", pageId, "--focus", "--json"],
+    "タブへ移る",
+  )
+  return switched.kind === "ok" ? { kind: "ok" } : { kind: "failed", reason: switched.reason }
 }
 
 async function checkTabShown(pageId: string): Promise<ViewPresence> {

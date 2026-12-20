@@ -12,8 +12,9 @@ import {
 } from "../../src/browser/lib/grid-key.ts"
 import { listResizerScript, listWidthScript } from "./list-width-script.ts"
 import { roomDigestScript } from "./room-digest-script.ts"
-import { HIDDEN_QUERY_NAME, PORT_QUERY_NAME, type Room } from "./room-grid.ts"
+import { PORT_QUERY_NAME, type Room } from "./room-grid.ts"
 import { roomViewScript } from "./room-view-script.ts"
+import { type HubStopAll, stopHubScript } from "./stop-hub-script.ts"
 
 /** その部屋を開いていないあいだにこの語から `ENDED_ROOM_STATUSES` の語へ替わった部屋だけ、終わった語を出す。 */
 const OPEN_ROOM_STATUSES = ["awaiting-answer", "working"] as const satisfies readonly RoomStatus[]
@@ -41,18 +42,16 @@ const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly Room
  * コントローラーは左端のつまみでドラッグして動かせ、置いた位置は localStorage に覚える。
  * 一覧の幅は `listResizerScript` が一覧の右のつまみで変え、localStorage に覚える。
  *
- * 別れの合図は、bfcache に入らずにページが捨てられるとき、`leaveHref`（鍵と読み込みの
- * 番号入り）に隠れていたミリ秒（見えていれば 0）を付けて `sendBeacon` で送る。読み込んだ時点で隠れて
- * いれば、その時刻から数える（裏で開かれて止められたページが 0 を送らないように）。
- *
  * `bringToFrontHref`（鍵入り）があるときだけ、各マスの頭に出る「元のタブへ」を押すとその部屋の port を足して POST し、
  * 前に出せなかったときは応答の本文（タブが見つからない・失敗の理由）をそのマスの頭に出す。開いているあいだも押せる。
+ *
+ * 「全部止めて終わる」の確認と頼みは `stopHubScript`。
  */
 export function roomGridScript(
   rooms: readonly Room[],
   page: {
-    readonly leaveHref: string
     readonly bringToFrontHref?: string
+    readonly stopAll: HubStopAll
   },
 ): string {
   return `  const gridKeyMessageKind = ${JSON.stringify(GRID_KEY_MESSAGE_KIND)};
@@ -305,25 +304,15 @@ ${roomViewScript()}
     placeController(box.left, box.top);
   });
 ${bringToFrontScript(page.bringToFrontHref)}
+${stopHubScript(page.stopAll)}
 ${roomDigestScript()}
 ${listWidthScript()}
 ${listResizerScript()}
-  const leaveHref =${JSON.stringify(page.leaveHref).replaceAll("<", "\\u003c")};
-  let hiddenSince = document.visibilityState === "hidden" ? performance.now() : undefined;
   function markPageHidden() {
     document.body.classList.toggle("is-page-hidden", document.visibilityState === "hidden");
   }
   markPageHidden();
-  document.addEventListener("visibilitychange", () => {
-    hiddenSince = document.visibilityState === "hidden" ? performance.now() : undefined;
-    markPageHidden();
-  });
-  addEventListener("pagehide", (event) => {
-    if (event.persisted) return;
-    const leave = new URL(leaveHref, location.href);
-    leave.searchParams.set("${HIDDEN_QUERY_NAME}", String(hiddenSince === undefined ? 0 : Math.round(performance.now() - hiddenSince)));
-    navigator.sendBeacon(leave);
-  });`
+  document.addEventListener("visibilitychange", markPageHidden);`
 }
 
 function bringToFrontScript(href?: string): string {

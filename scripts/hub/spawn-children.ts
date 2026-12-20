@@ -1,6 +1,7 @@
-// 格子が打った cwd で tsukumo を子として起こし、所在が出るまで待ち、子の出力を起動トークンを伏せてログへ書き、まとめて止める。
-// 子の process・ログのファイル・待ちの時計はこのファイルの閉包だけが持ち、外へは `GridChildren` の手綱だけを返す。
+// ハブが頼まれた cwd で tsukumo を子として起こし、所在が出るまで待ち、子の出力を起動トークンを伏せてログへ書き、まとめて止める。
+// 子の process・ログのディレクトリとファイル・続きの番号・待ちの時計はこのファイルの閉包だけが持ち、外へは `HubChildren` の手綱だけを返す。
 // 子は detached にしない。Ctrl-C と端末を閉じたときの合図は、同じプロセスグループの子にもカーネルから直に届く。
+// 子の環境変数はハブのものを継ぐ（打ち直した側の環境は渡らない）。
 
 import { spawn } from "node:child_process"
 import { closeSync, mkdirSync, openSync, readdirSync, rmSync, writeSync } from "node:fs"
@@ -26,6 +27,7 @@ import {
   expiredGridLogDirs,
   gridLogDirName,
 } from "./grid-launch.ts"
+import type { GridChild } from "./room-grid.ts"
 
 /** SIGTERM から SIGKILL へ切り替えるまでの猶予。 */
 const CHILD_STOP_GRACE_MS = 10_000
@@ -34,10 +36,16 @@ const CHILD_STOP_GRACE_MS = 10_000
 const GRID_LOG_DIR_MODE = 0o700
 const GRID_LOG_FILE_MODE = 0o600
 
-export type GridChildren = {
-  /** 起こした順。全員が決着したら解ける。 */
-  readonly settled: Promise<readonly ChildStart[]>
-  /** 生きている子へ SIGTERM、猶予のうちに終わらない子へ SIGKILL。2回目以降は同じ Promise を返す。 */
+/** ハブ1つに1つ。 */
+export type HubChildren = {
+  /** `cwd` で `count` 個起こし、起こした順の決着で解ける。止めたあとは起こさずに空で解ける。 */
+  readonly launch: (request: {
+    readonly count: number
+    readonly cwd: string
+  }) => Promise<readonly ChildStart[]>
+  /** 所在が出た子。起こした順。 */
+  readonly located: () => readonly GridChild[]
+  /** 起こした全部の子へ SIGTERM、猶予のうちに終わらない子へ SIGKILL。2回目以降は同じ Promise を返す。 */
   readonly stop: () => Promise<void>
 }
 
@@ -49,8 +57,54 @@ type LaunchedChild = {
   readonly kill: (signal: NodeJS.Signals) => void
 }
 
+/**
+ * ハブと同じチェックアウトの bin/tsukumo を起こす持ち主を作る。番号は起こした全部の子で 1 から続け、
+ * 出力は `<ログのディレクトリ>/<番号>.log` へ書く。ログのディレクトリは最初の `launch` で作る（起こさないハブは作らない）。
+ */
+export function createHubChildren(): HubChildren {
+  const entry = join(REPOSITORY_ROOT, "bin", "tsukumo")
+  const env = {
+    ...omit(process.env, [ENV_NAMES.viewPort.name]),
+    [ENV_NAMES.openView.name]: "0",
+  }
+  let logDir: string | undefined
+  let children: readonly LaunchedChild[] = []
+  let located: readonly GridChild[] = []
+  let stopped: Promise<void> | undefined
+  return {
+    launch: async ({ count, cwd }) => {
+      if (stopped !== undefined) {
+        return []
+      }
+      logDir ??= prepareGridLogDir()
+      const dir = logDir
+      const firstIndex = children.length + 1
+      const batch = Array.from({ length: count }, (_, offset) =>
+        startChild(entry, env, cwd, {
+          index: firstIndex + offset,
+          logPath: join(dir, `${String(firstIndex + offset)}.log`),
+        }),
+      )
+      children = [...children, ...batch]
+      for (const child of batch) {
+        void child.settled.then((start) => {
+          if (start.kind === "located") {
+            located = [...located, start.child].toSorted((a, b) => a.index - b.index)
+          }
+        })
+      }
+      return settleBatch(batch)
+    },
+    located: () => located,
+    stop: () => {
+      stopped ??= stopChildren(children)
+      return stopped
+    },
+  }
+}
+
 /** 名前の日時から期限を過ぎた格子のログを消し、今回のディレクトリを作ってパスを返す。 */
-export function prepareGridLogDir(): string {
+function prepareGridLogDir(): string {
   const root = tsukumoHomePath("hubLog")
   const now = Temporal.Now.plainDateTimeISO()
   mkdirSync(root, { recursive: true, mode: GRID_LOG_DIR_MODE })
@@ -62,49 +116,31 @@ export function prepareGridLogDir(): string {
   return dir
 }
 
-/** 格子と同じチェックアウトの bin/tsukumo を `count` 個起こし、`logDir/<i>.log` へ出力を書く。 */
-export function launchGridChildren(count: number, logDir: string): GridChildren {
-  const entry = join(REPOSITORY_ROOT, "bin", "tsukumo")
-  const env = {
-    ...omit(process.env, [ENV_NAMES.viewPort.name]),
-    [ENV_NAMES.openView.name]: "0",
-  }
-  const children = Array.from({ length: count }, (_, offset) =>
-    startChild(entry, env, {
-      index: offset + 1,
-      logPath: join(logDir, `${String(offset + 1)}.log`),
-    }),
-  )
+/** 起こした組の所在を間を置いて読み直し、全員が決着したら起こした順の決着で解ける。 */
+function settleBatch(batch: readonly LaunchedChild[]): Promise<readonly ChildStart[]> {
   const startedAt = performance.now()
   const poll = setInterval(() => {
     const live = readLiveInstanceLocations(defaultInstanceLocationDir())
     const elapsedMs = performance.now() - startedAt
-    for (const child of children) {
+    for (const child of batch) {
       child.check(live, elapsedMs)
     }
   }, CHILD_POLL_INTERVAL_MS)
-  const settled = Promise.all(children.map((child) => child.settled))
+  const settled = Promise.all(batch.map((child) => child.settled))
   void settled.then(() => {
     clearInterval(poll)
   })
-
-  let stopRequested = false
-  let stopped = Promise.resolve()
-  return {
-    settled,
-    stop: () => {
-      if (!stopRequested) {
-        stopRequested = true
-        stopped = stopChildren(children)
-      }
-      return stopped
-    },
-  }
+  return settled
 }
 
-function startChild(entry: string, env: NodeJS.ProcessEnv, slot: ChildSlot): LaunchedChild {
+function startChild(
+  entry: string,
+  env: NodeJS.ProcessEnv,
+  cwd: string,
+  slot: ChildSlot,
+): LaunchedChild {
   const log = openSync(slot.logPath, "w", GRID_LOG_FILE_MODE)
-  const child = spawn(entry, [], { stdio: ["ignore", "pipe", "pipe"], env, cwd: process.cwd() })
+  const child = spawn(entry, [], { stdio: ["ignore", "pipe", "pipe"], env, cwd })
   const maskers = [child.stdout, child.stderr].map((stream) => {
     const masker = createLineMasker()
     stream.setEncoding("utf8")

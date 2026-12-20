@@ -7,8 +7,8 @@ import { buildRoomGridHtml } from "../../../scripts/hub/room-grid-page.ts"
 import {
   type Room,
   roomGridBringToFrontPath,
-  roomGridLeavePath,
   roomGridPath,
+  roomGridStopAllPath,
 } from "../../../scripts/hub/room-grid.ts"
 import { roomViewScript } from "../../../scripts/hub/room-view-script.ts"
 import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
@@ -24,9 +24,8 @@ const FAKE_TOKEN_A = "fake0000aaaa1111bbbb2222cccc3333"
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const PAGE = {
   reloadHref: roomGridPath(FAKE_GRID_KEY),
-  leaveHref: roomGridLeavePath(FAKE_GRID_KEY, 3),
+  stopAll: { href: roomGridStopAllPath(FAKE_GRID_KEY), roomPorts: [] },
 }
-const ROOM_GRID_LEAVE_PATH = "/room-grid/leave"
 
 describe("buildRoomGridHtml", () => {
   function room(overrides: Partial<Room> = {}): Room {
@@ -82,15 +81,13 @@ describe("buildRoomGridHtml", () => {
     expect(html).toContain("a&amp;b")
   })
 
-  test("<script> は1つで、鍵と読み込みの番号入りの別れの合図の URL と、部屋から渡るキーと知らせと一覧の行の様子の受け口が入る", () => {
+  test("<script> は1つで、部屋から渡るキーと知らせと一覧の行の様子の受け口が入り、ページを離れるときに何も送らない", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => match[1])
 
     expect(scripts).toHaveLength(1)
-    expect(scripts[0]).toContain(
-      JSON.stringify(`${ROOM_GRID_LEAVE_PATH}?t=${FAKE_GRID_KEY}&load=3`),
-    )
-    expect(scripts[0]).toContain("sendBeacon")
+    expect(scripts[0]).not.toContain("sendBeacon")
+    expect(scripts[0]).not.toContain("pagehide")
     expect(scripts[0]).toContain(JSON.stringify(GRID_KEY_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_TOGGLE_MESSAGE_KIND))
     expect(scripts[0]).toContain(JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND))
@@ -217,13 +214,48 @@ describe("buildRoomGridHtml", () => {
     expect(script).toContain(`method: "POST"`)
   })
 
-  test("移動の経路が無ければ「元のタブへ」も結果の置き場も出ず、script は POST を送らない", () => {
+  test("移動の経路が無ければ「元のタブへ」も結果の置き場も出ず、script は移動の POST を送らない", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
 
     expect(html).not.toContain("元のタブへ")
     expect(html).not.toContain(`<span class="room-bring-to-front-result"`)
-    expect(script).not.toContain(`method: "POST"`)
+    expect(script).not.toContain("/room-grid/bring-to-front")
+  })
+
+  test.each([
+    ["部屋があるとき", [room()]],
+    ["部屋が0件のとき", []],
+  ])(
+    "%s、コントローラーの「再読み込み」の後ろに「全部止めて終わる」を置き、キャンセルに初めのフォーカスがある確認のダイアログを置く",
+    (_name, rooms) => {
+      const html = buildRoomGridHtml(rooms, PAGE)
+      const controller = /<nav class="grid-controller"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? ""
+      const dialog = /<dialog class="stop-hub-dialog"[\s\S]*?<\/dialog>/.exec(html)?.[0] ?? ""
+
+      expect(controller).toMatch(
+        /class="room-grid-reload"[\s\S]*<button type="button" class="stop-hub">全部止めて終わる<\/button>/,
+      )
+      expect(dialog).toContain(
+        `<button type="button" class="stop-hub-cancel" autofocus>キャンセル</button>`,
+      )
+      expect(dialog).toContain(
+        `<button type="button" class="stop-hub-confirm">全部止めて終わる</button>`,
+      )
+    },
+  )
+
+  test("script は確認のダイアログをモーダルで開き、鍵入りの全部止めての URL へ POST し、止まる部屋のポートを持つ", () => {
+    const html = buildRoomGridHtml([room()], {
+      ...PAGE,
+      stopAll: { href: roomGridStopAllPath(FAKE_GRID_KEY), roomPorts: [7327] },
+    })
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
+
+    expect(script).toContain("stopDialog.showModal()")
+    expect(script).toContain(JSON.stringify(`/room-grid/stop-all?t=${FAKE_GRID_KEY}`))
+    expect(script).toContain("const stopRoomPorts = [7327];")
+    expect(script).toContain(`method: "POST"`)
   })
 
   test("拡大のラジオを置かない（表示は script が持ち、読み直しは sessionStorage から戻す）", () => {

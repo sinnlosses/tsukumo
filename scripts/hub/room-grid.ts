@@ -1,8 +1,10 @@
-// 動いている tsukumo が書いた所在から並べる部屋を選び、格子を配るサーバの要求を振り分ける（鍵の照合と別れの合図・部屋のタブへの移動の読み取り）。
+// 動いている tsukumo が書いた所在から並べる部屋を選び、ハブのサーバへの要求を振り分ける（口ごとの鍵と送り手の照合と、部屋のタブへの移動の読み取り）。
 // 外の世界に触らない純粋な関数だけをここに置く（所在のファイル / ホスト / git / HTTP を
 // 実際に扱うのは別の入口の道具）。
 //
 // 所在を書かない古いプロセスは並べない（起動トークンが取り戻せない）。
+
+import { entries } from "remeda"
 
 import type { BringViewToFrontResult, Host } from "../../src/server/host/core/host.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
@@ -10,27 +12,46 @@ import { SESSION_TOKEN_QUERY_NAME } from "../../src/shared/view-server/session-s
 
 const ROOM_GRID_PATH = "/room-grid"
 
-const ROOM_GRID_LEAVE_PATH = "/room-grid/leave"
-
 const ROOM_GRID_BRING_TO_FRONT_PATH = "/room-grid/bring-to-front"
 
-const LOAD_QUERY_NAME = "load"
+const ROOM_GRID_REOPEN_PATH = "/room-grid/reopen"
 
-export const HIDDEN_QUERY_NAME = "hidden"
+const ROOM_GRID_STOP_ALL_PATH = "/room-grid/stop-all"
 
 export const PORT_QUERY_NAME = "port"
 
 /**
- * 格子のサーバへの要求の行き先。`leave` の `load` は 1 以上（読み込みの番号）、`hiddenForMs` は 0 以上の整数。
+ * ハブのサーバへの要求の行き先。
  * `bring-to-front` の `port` は 1 以上の整数で、タブを前に出す部屋を指す。
- * `forbidden` は鍵が合わない要求で、格子のページ・別れの合図・部屋のタブへの移動のどれにも当たる。
+ * `reopen` は打ち直したハブからの頼み。`stop-all` はページからの「全部止めて終わる」。
+ * `forbidden` は鍵か送り手が口の守りに合わない要求。
  */
 export type RoomGridRoute =
   | { readonly kind: "grid" }
-  | { readonly kind: "leave"; readonly load: number; readonly hiddenForMs: number }
   | { readonly kind: "bring-to-front"; readonly port: number }
+  | { readonly kind: "reopen" }
+  | { readonly kind: "stop-all" }
   | { readonly kind: "forbidden" }
   | { readonly kind: "not-found" }
+
+/**
+ * 口1つの守り。鍵（`?t=`）はどの口でも照らす。
+ * `POST` の口は送り手も必ず照らす: `page` は `Origin` がハブ自身のオリジンの要求（ハブのページの `fetch`）、
+ * `remote` は `Origin` の無い要求（打ち直したハブ。ブラウザの `POST` は `Origin` を付けるので、ページからは届かない）。
+ */
+type HubRouteRule =
+  | { readonly method: "GET"; readonly path: string; readonly sender: "key" }
+  | { readonly method: "POST"; readonly path: string; readonly sender: "page" | "remote" }
+
+const HUB_ROUTES = {
+  grid: { method: "GET", path: ROOM_GRID_PATH, sender: "key" },
+  "bring-to-front": { method: "POST", path: ROOM_GRID_BRING_TO_FRONT_PATH, sender: "page" },
+  reopen: { method: "POST", path: ROOM_GRID_REOPEN_PATH, sender: "remote" },
+  "stop-all": { method: "POST", path: ROOM_GRID_STOP_ALL_PATH, sender: "page" },
+} as const satisfies Record<Exclude<RoomGridRoute["kind"], "forbidden" | "not-found">, HubRouteRule>
+
+/** `forbidden` は `Origin` があってハブ自身のオリジンでない（`null` の字を含む）。 */
+type HubSender = "page" | "remote" | "forbidden"
 
 /** 格子が起こした子1つ。 */
 export type GridChild = {
@@ -78,14 +99,19 @@ export function roomGridPath(key: string): string {
   return `${ROOM_GRID_PATH}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}`
 }
 
-/** 読み込みの番号 `load` のページが送る別れの合図の、オリジンを除いた URL（パス + 鍵 + 番号）。 */
-export function roomGridLeavePath(key: string, load: number): string {
-  return `${ROOM_GRID_LEAVE_PATH}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}&${LOAD_QUERY_NAME}=${String(load)}`
-}
-
 /** 部屋のタブへの移動の、オリジンを除いた URL（パス + 鍵）。部屋の port はページが足す。 */
 export function roomGridBringToFrontPath(key: string): string {
   return `${ROOM_GRID_BRING_TO_FRONT_PATH}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}`
+}
+
+/** 打ち直したハブが頼む口の、オリジンを除いた URL（パス + 鍵）。 */
+export function roomGridReopenPath(key: string): string {
+  return `${ROOM_GRID_REOPEN_PATH}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}`
+}
+
+/** 「全部止めて終わる」の、オリジンを除いた URL（パス + 鍵）。 */
+export function roomGridStopAllPath(key: string): string {
+  return `${ROOM_GRID_STOP_ALL_PATH}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}`
 }
 
 /**
@@ -127,43 +153,46 @@ export function roomBringToFrontReply(
 }
 
 /**
- * 格子のサーバへの要求を振り分ける。格子のページには全部の部屋の起動トークンが入るので、
+ * ハブのサーバへの要求を `HUB_ROUTES` で振り分ける。格子のページには全部の部屋の起動トークンが入るので、
  * `127.0.0.1` の他のページやプロセスから読まれないよう、鍵（`?t=`）が合わない要求は断る。
- * 別れの合図と部屋のタブへの移動も鍵を先に照らし、番号や port が読めなくても鍵が違えば `forbidden` にする。
+ * 鍵 → 送り手 → クエリの順に照らし、送り手やクエリが読めなくても鍵が違えば `forbidden` にする。
+ * `origin` は要求の `Origin` ヘッダ（無ければ省く）、`hub.origin` はハブ自身のオリジン。
  */
 export function routeRoomGridRequest(
-  method: string,
-  requestUrl: string,
-  key: string,
+  request: { readonly method: string; readonly url: string; readonly origin?: string },
+  hub: { readonly key: string; readonly origin: string },
 ): RoomGridRoute {
-  let parsed: URL
-  try {
-    parsed = new URL(requestUrl, "http://127.0.0.1")
-  } catch {
+  const parsed = URL.parse(request.url, "http://127.0.0.1")
+  const matched = entries(HUB_ROUTES).find(
+    ([, rule]) => rule.method === request.method && rule.path === parsed?.pathname,
+  )
+  if (parsed === null || matched === undefined) {
     return { kind: "not-found" }
   }
-  const keyMatches = parsed.searchParams.get(SESSION_TOKEN_QUERY_NAME) === key
-  if (method === "GET" && parsed.pathname === ROOM_GRID_PATH) {
-    return keyMatches ? { kind: "grid" } : { kind: "forbidden" }
+  const [kind, rule] = matched
+  if (
+    parsed.searchParams.get(SESSION_TOKEN_QUERY_NAME) !== hub.key ||
+    (rule.sender !== "key" && rule.sender !== hubRequestSender(hub.origin, request.origin))
+  ) {
+    return { kind: "forbidden" }
   }
-  if (method === "POST" && parsed.pathname === ROOM_GRID_LEAVE_PATH) {
-    if (!keyMatches) {
-      return { kind: "forbidden" }
+  switch (kind) {
+    case "grid":
+    case "reopen":
+    case "stop-all":
+      return { kind }
+    case "bring-to-front": {
+      const port = readInteger(parsed.searchParams, PORT_QUERY_NAME, 1)
+      return port === undefined ? { kind: "not-found" } : { kind, port }
     }
-    const load = readInteger(parsed.searchParams, LOAD_QUERY_NAME, 1)
-    const hiddenForMs = readInteger(parsed.searchParams, HIDDEN_QUERY_NAME, 0)
-    return load === undefined || hiddenForMs === undefined
-      ? { kind: "not-found" }
-      : { kind: "leave", load, hiddenForMs }
   }
-  if (method === "POST" && parsed.pathname === ROOM_GRID_BRING_TO_FRONT_PATH) {
-    if (!keyMatches) {
-      return { kind: "forbidden" }
-    }
-    const port = readInteger(parsed.searchParams, PORT_QUERY_NAME, 1)
-    return port === undefined ? { kind: "not-found" } : { kind: "bring-to-front", port }
+}
+
+function hubRequestSender(hubOrigin: string, origin?: string): HubSender {
+  if (origin === undefined) {
+    return "remote"
   }
-  return { kind: "not-found" }
+  return origin === hubOrigin ? "page" : "forbidden"
 }
 
 function pickLocations(

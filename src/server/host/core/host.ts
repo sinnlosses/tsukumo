@@ -5,7 +5,7 @@
 // 失敗を例外にしない。ホストのコマンドが無い環境ではその操作を諦めて動作を続けるので、成否を戻り値で返す。
 //
 // 操作は「ビューを見せる」と「ファイルを開く」の2つと、持つホストだけが付ける任意の操作「タブの知らせ」（`noticeView`）と「ビューを前に出す」（`bringViewToFront`）。
-// 見せたビューを閉じる手段と、まだ見えているかを問う手段は「見せる」の結果に付く。
+// 見せたビューを閉じる手段と、まだ見えているかを問う手段と、そのビューを前に出す手段は「見せる」の結果に付く。
 // 画面も入力もブラウザのページ側で完結するので、ホストに頼るのは「そのページをどこかに出す」「レポートに書かれたファイルをホストのエディタで開く」「隠れているタブに知らせる」「別の tsukumo が配るビューのタブへ移る」に絞ってある。
 
 /** ホストへの依頼の結果。失敗しても呼び出し側は続行できる。 */
@@ -20,14 +20,17 @@ export type ViewPresence =
   | { readonly kind: "failed"; readonly reason: string }
 
 /**
- * ビューを見せた結果。見せられたときは、そのビューを閉じる手段と、まだ見えているかを問う手段が付く。
- * 問えないホストは `checkShown` を持たない。
+ * ビューを見せた結果。見せられたときは、そのビューを閉じる手段と、まだ見えているかを問う手段と、
+ * 見せたタブそのものを前に出す手段が付く。
+ * 問えないホストは `checkShown` を、タブを名指せないホストは `bringToFront` を持たない。
+ * `showView` の呼び直しはフォーカスを移さないので、ページを読み直さずに前に出すときは `bringToFront` を使う。
  */
 export type ShowViewResult =
   | {
       readonly kind: "ok"
       readonly close: () => Promise<HostResult>
       readonly checkShown?: () => Promise<ViewPresence>
+      readonly bringToFront?: () => Promise<HostResult>
     }
   | { readonly kind: "failed"; readonly reason: string }
 

@@ -1,7 +1,8 @@
 // macOS の既定のブラウザ・アプリで開くホスト（`TSUKUMO_HOST=browser`）。
 //
 // `open` コマンドを呼ぶのはこのファイルだけ（この境界は検査が落とす）。
-//   showView → open <url>。呼ぶたびに OS の既定のブラウザが開く（起動時の1回だけ呼ばれる）。
+//   showView → open <url>。呼ぶたびに OS の既定のブラウザで新しいタブが開く。
+//              開いたタブを名指せないので、`checkShown`・`bringToFront` は持たない。
 //   openFile → open <path>。拡張子に結び付いた OS の既定のアプリが開く。
 //   openExportedFile → open <path> か open -R <path>。書き出した最終レポートを開く・Finder で表示する（ホストの種類に関わらず使う）。
 

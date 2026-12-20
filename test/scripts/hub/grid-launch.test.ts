@@ -145,8 +145,9 @@ describe("settleStarts", () => {
 describe("formatRoomList", () => {
   test("番号は起こした順でなく、格子の札と同じポートの昇順で 1 から振る", () => {
     const outcome = settleStarts([located(1, 101, 7333), located(2, 102, 7331)])
+    const gridOrder = [location(7331, 102), location(7333, 101)]
 
-    expect(formatRoomList(outcome)).toBe(
+    expect(formatRoomList(outcome, gridOrder)).toBe(
       [
         `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/2.log\n`,
         `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
@@ -160,8 +161,9 @@ describe("formatRoomList", () => {
       failed(2, "timeout"),
       located(3, 103, 7331),
     ])
+    const gridOrder = [location(7331, 103), location(7333, 101)]
 
-    expect(formatRoomList(outcome)).toBe(
+    expect(formatRoomList(outcome, gridOrder)).toBe(
       [
         `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/3.log\n`,
         `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
@@ -173,11 +175,36 @@ describe("formatRoomList", () => {
   test("1つも起きなければ、起きなかった子の行だけを起こした順に出す", () => {
     const outcome = settleStarts([failed(2, "exited"), failed(1, "spawn-error")])
 
-    expect(formatRoomList(outcome)).toBe(
+    expect(formatRoomList(outcome, [])).toBe(
       [
         "- 起こせなかった  ログ: /架空/hub-log/1.log\n",
         "- 所在を書く前に終わった  ログ: /架空/hub-log/2.log\n",
       ].join(""),
+    )
+  })
+
+  test("2回目の組の番号は、先に起きた部屋も並ぶ格子の札とそろう", () => {
+    const outcome = settleStarts([located(3, 103, 7330), located(4, 104, 7328)])
+    const gridOrder = [
+      location(7327, 101),
+      location(7328, 104),
+      location(7329, 102),
+      location(7330, 103),
+    ]
+
+    expect(formatRoomList(outcome, gridOrder)).toBe(
+      [
+        `2. ${roomName(7328)}（ポート 7328）  ログ: /架空/hub-log/4.log\n`,
+        `4. ${roomName(7330)}（ポート 7330）  ログ: /架空/hub-log/3.log\n`,
+      ].join(""),
+    )
+  })
+
+  test("格子が並べない部屋（疑似セッションなど）は番号を付けない", () => {
+    const outcome = settleStarts([located(1, 101, 7331)])
+
+    expect(formatRoomList(outcome, [location(7327, 100)])).toBe(
+      `- ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/1.log\n`,
     )
   })
 })
