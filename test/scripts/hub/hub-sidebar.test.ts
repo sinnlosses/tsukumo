@@ -21,6 +21,8 @@ const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const PAGE = {
   reloadHref: roomGridPath(FAKE_GRID_KEY),
   stopAll: { href: roomGridStopAllPath(FAKE_GRID_KEY), roomPorts: [] },
+  removableWorktrees: [],
+  addRoom: { home: "/架空" },
 }
 const ALPHA = { name: "架空のリポジトリA", path: "~/架空/alpha" } satisfies RoomRepository
 const BETA = { name: "架空のリポジトリB", path: "/架空/beta" } satisfies RoomRepository

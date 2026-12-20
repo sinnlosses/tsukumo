@@ -99,6 +99,8 @@ async function startHub(
         calls.created.push(creation)
         return Promise.resolve({ kind: "ready" })
       },
+      inspect: () => Promise.reject(new Error("検査の口は呼ばれない")),
+      remove: () => Promise.reject(new Error("削除の口は呼ばれない")),
     },
     children: {
       start: (cwd) => {
@@ -484,4 +486,40 @@ describe("作業ツリーの作成の口", () => {
     expect(response.status).toBe(503)
     expect(hub.calls.prepared).toEqual([])
   })
+})
+
+describe.each(["inspect-worktree", "remove-worktree"] as const)("作業ツリーの %s の口", (kind) => {
+  const path = hubRoutePath(kind, FAKE_GRID_KEY)
+  const body = () => ({
+    path: dir(),
+    discard: false,
+    seen: { uncommittedDigest: "", uncommittedCount: 0, roomChildren: [] },
+  })
+
+  test("部屋のオリジンからは 403", async () => {
+    const hub = await startHub()
+
+    const response = await postFromPage(hub.origin, path, { origin: ROOM_ORIGIN, body: body() })
+
+    expect(response.status).toBe(403)
+  })
+
+  test("並べていない作業ツリーのパスは 400", async () => {
+    const hub = await startHub()
+
+    const response = await postFromPage(hub.origin, path, { body: body() })
+
+    expect(response.status).toBe(400)
+    expect(await response.text()).toContain("並べている作業ツリーでない")
+  })
+})
+
+test("止めている最中の削除は 503", async () => {
+  const hub = await startHub({ stopping: true })
+
+  const response = await postFromPage(hub.origin, hubRoutePath("remove-worktree", FAKE_GRID_KEY), {
+    body: { path: dir() },
+  })
+
+  expect(response.status).toBe(503)
 })

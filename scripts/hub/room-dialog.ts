@@ -1,4 +1,4 @@
-// ハブのページの、部屋の追加と、部屋を止める・起こし直す確認の `<dialog>` の HTML と CSS を組む。
+// ハブのページの、部屋の追加と、部屋を止める・起こし直す確認と、作業ツリーの削除の `<dialog>` の HTML と CSS を組む。
 
 import { basename, join } from "node:path"
 
@@ -78,7 +78,24 @@ export function roomConfirmDialogHtml(): string {
 </dialog>`
 }
 
-/** 2つのダイアログの CSS。地と枠は「全部止めて終わる」の確認（`.stop-hub-dialog`）にそろえる。 */
+/**
+ * 作業ツリーを消す前の検査と、消したあとの知らせ。題・導入文・検査の表の行・赤い帯・知らせ・押すボタンの語はページのスクリプトが入れる。
+ * 表の行は `data-mark`（`CheckMark`）を持ち、図柄は CSS が描く。押すボタンは左、キャンセルは右で初めのフォーカスを持つ。
+ */
+export function worktreeRemoveDialogHtml(): string {
+  return `<dialog class="room-dialog worktree-remove-dialog" aria-labelledby="worktree-remove-title">
+<h2 id="worktree-remove-title"></h2>
+<p class="room-dialog-lead"></p>
+<div class="room-dialog-body">
+<ul class="worktree-checks"></ul>
+<p class="worktree-remove-alert" role="alert" hidden></p>
+<p class="worktree-remove-notice" role="status" hidden></p>
+</div>
+<div class="room-dialog-actions"><button type="button" class="worktree-remove-submit"></button><button type="button" class="worktree-remove-cancel" autofocus>キャンセル</button></div>
+</dialog>`
+}
+
+/** 3つのダイアログの CSS。地と枠は「全部止めて終わる」の確認（`.stop-hub-dialog`）にそろえ、検査の表の語と値は地の字にする。 */
 export function roomDialogCss(): string {
   return `  .room-dialog { width: min(560px, calc(100vw - 48px)); padding: 0; border: 1px solid #666; border-radius: 10px; background: #2a2a2a; color: #eee; font-size: 14px; }
   .room-dialog::backdrop { background: rgb(0 0 0 / 55%); }
@@ -92,7 +109,8 @@ export function roomDialogCss(): string {
   .room-dialog-actions button:disabled { cursor: progress; opacity: 0.6; }
   .room-dialog-actions .add-room-submit { border-color: #f2b0a0; background: #f2b0a0; color: #1c1c1c; }
   .room-dialog-actions .add-room-submit:hover { background: #f6c4b8; }
-  .room-dialog-actions .room-confirm-ok { border-color: #b0574a; color: #f2b0a0; }
+  .room-dialog-actions .room-confirm-ok, .room-dialog-actions .worktree-remove-submit { border-color: #b0574a; color: #f2b0a0; }
+  .room-dialog-actions button[hidden] { display: none; }
   .add-room-places { display: inline-flex; align-self: flex-start; padding: 2px; border: 1px solid #555; border-radius: 999px; }
   .add-room-place { padding: 3px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
   .add-room-place:has(input:checked) { background: #e8e8e8; color: #1c1c1c; }
@@ -125,8 +143,18 @@ export function roomDialogCss(): string {
   .add-room-install[hidden] { display: none; }
   .add-room-install input { margin: 0; accent-color: #f2b0a0; }
   .add-room-reason { margin: 0; color: #e5787a; font-size: 12px; overflow-wrap: anywhere; }
-  .room-confirm-alert { margin: 0; padding: 8px 12px; border-left: 3px solid #e5787a; background: #3a2e2e; font-weight: 600; }
-  .room-confirm-record { margin: 0; color: #ccc; font-size: 13px; line-height: 1.6; }`
+  .room-confirm-alert, .worktree-remove-alert { margin: 0; padding: 8px 12px; border-left: 3px solid #e5787a; background: #3a2e2e; font-weight: 600; }
+  .room-confirm-record { margin: 0; color: #ccc; font-size: 13px; line-height: 1.6; }
+  .worktree-checks { margin: 0; padding: 0; border: 1px solid #3c3c3c; border-radius: 8px; list-style: none; }
+  .worktree-checks[hidden] { display: none; }
+  .worktree-checks li { display: grid; grid-template-columns: 18px 160px minmax(0, 1fr); gap: 8px; padding: 8px 12px; font-size: 13px; overflow-wrap: anywhere; }
+  .worktree-checks li + li { border-top: 1px solid #3c3c3c; }
+  .worktree-checks li::before { content: ""; font-weight: 700; }
+  .worktree-checks li[data-mark="ok"]::before { content: "✓"; color: #7fbf8a; }
+  .worktree-checks li[data-mark="warn"]::before { content: "!"; color: #e0a63a; }
+  .worktree-checks li[data-mark="ng"]::before { content: "✕"; color: #e5787a; }
+  .worktree-checks li[data-mark="none"]::before { content: "–"; color: #7fbf8a; }
+  .worktree-remove-notice { margin: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }`
 }
 
 function placeHtml(value: AddRoomPlace, label: string, checked: AddRoomPlace): string {

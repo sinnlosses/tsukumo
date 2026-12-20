@@ -31,6 +31,7 @@ type ChildRouteKind = "stop-room" | "restart-room" | "open-room-log"
  * `reopen` は打ち直したハブからの頼み。`stop-all` はページからの「全部止めて終わる」。
  * `worktree-states` は並べている作業ツリーの様子を読んで返す（宛先はサーバが決め、要求からパスを受けない）。
  * `add-room` は部屋の追加、`create-worktree` は作業ツリーを作ってそこで部屋を起こす頼み、
+ * `inspect-worktree`・`remove-worktree` は作業ツリーを消す前の検査と削除（パスは git の作業ツリーの一覧と照らす）、
  * `ChildRouteKind` の `child` は 1 以上の子の番号、`revision` は子の今の版。
  * `forbidden` は鍵か送り手が口の守りに合わない要求。
  */
@@ -41,6 +42,8 @@ export type RoomGridRoute =
   | { readonly kind: "stop-all" }
   | { readonly kind: "add-room" }
   | { readonly kind: "create-worktree" }
+  | { readonly kind: "inspect-worktree" }
+  | { readonly kind: "remove-worktree" }
   | { readonly kind: ChildRouteKind; readonly child: number }
   | { readonly kind: "revision" }
   | { readonly kind: "worktree-states" }
@@ -63,6 +66,8 @@ const HUB_ROUTES = {
   "stop-all": { method: "POST", path: ROOM_GRID_STOP_ALL_PATH, sender: "page" },
   "add-room": { method: "POST", path: "/room-grid/add", sender: "page" },
   "create-worktree": { method: "POST", path: "/room-grid/worktree-create", sender: "page" },
+  "inspect-worktree": { method: "POST", path: "/room-grid/worktree-inspect", sender: "page" },
+  "remove-worktree": { method: "POST", path: "/room-grid/worktree-remove", sender: "page" },
   "stop-room": { method: "POST", path: "/room-grid/stop", sender: "page" },
   "restart-room": { method: "POST", path: "/room-grid/restart", sender: "page" },
   "open-room-log": { method: "POST", path: "/room-grid/log", sender: "page" },
@@ -174,6 +179,8 @@ export function routeRoomGridRequest(
     case "stop-all":
     case "add-room":
     case "create-worktree":
+    case "inspect-worktree":
+    case "remove-worktree":
     case "revision":
     case "worktree-states":
       return { kind }

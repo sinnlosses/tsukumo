@@ -3,9 +3,17 @@
 import { basename } from "node:path"
 
 import { ROOM_STATUS_MARKS } from "../../src/browser/components/page/conversation/domain/room-status.ts"
+import { homeShortenedPath } from "../../src/server/adapter/tsukumo-home.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
+import type { HubAddRoom } from "./room-dialog.ts"
 import type { Room } from "./room-grid.ts"
-import { type GroupRow, groupRows, type NumberedRoom, type RoomGroup } from "./room-group.ts"
+import {
+  type GroupRow,
+  groupRows,
+  type GroupWorktree,
+  type NumberedRoom,
+  type RoomGroup,
+} from "./room-group.ts"
 import { roomDetail, roomPlace } from "./room-label.ts"
 import { FAILED_REASONS, type RoomOwner, type RowOnlySlot, STARTING_STEPS } from "./room-slot.ts"
 import type { HubStopAll } from "./stop-hub-script.ts"
@@ -22,10 +30,17 @@ const WORKTREE_STATE_HTML = `<span class="worktree-state" hidden></span>`
 
 const EXTERNAL_ROOM_TITLE = "ハブが起こしていない部屋。止める操作は出さない"
 
+/** 行を組むのに要る、ページ全体で同じもの。`removeItems` は消せる作業ツリーのパスごとの削除の項目。 */
+type RowContext = {
+  readonly canBringToFront: boolean
+  readonly removeItems: ReadonlyMap<string, RoomMenuItem>
+}
+
 /**
  * サイドバー。行の字（顔・進行・セリフ・状態の語）は部屋から届いたものをスクリプトが入れるので、HTML には空の置き場だけを置く。
  * 部屋が0件のときは切り替えを出さず、「＋」と「↻」と下端とつまみは出す。
  * 下端の「起こした」「外」は部屋の持ち主で数える。
+ * 削除の項目は `removableWorktrees` にある作業ツリーの行にだけ出す。
  */
 export function hubSidebarHtml(
   groups: readonly RoomGroup[],
@@ -33,9 +48,14 @@ export function hubSidebarHtml(
     readonly reloadHref: string
     readonly bringToFrontHref?: string
     readonly stopAll: HubStopAll
+    readonly removableWorktrees: readonly string[]
+    readonly addRoom: Pick<HubAddRoom, "home">
   },
 ): string {
-  const canBringToFront = page.bringToFrontHref !== undefined
+  const context: RowContext = {
+    canBringToFront: page.bringToFrontHref !== undefined,
+    removeItems: worktreeRemoveItems(groups, page.removableWorktrees, page.addRoom.home),
+  }
   const rooms = groups.flatMap((group) => group.rooms)
   const spawnedCount = rooms.filter(({ owner }) => owner.kind === "spawned").length
   const switchHtml =
@@ -47,7 +67,7 @@ export function hubSidebarHtml(
 <span class="sidebar-mark" role="img" aria-label="${HUB_NAME}" title="${HUB_NAME}">◫</span><button type="button" class="jump-awaiting" title="${AWAITING.label}の部屋へ移る（⌃⌥A）" aria-label="${AWAITING.label}" hidden><span class="jump-mark" aria-hidden="true">${AWAITING.mark}</span><span class="jump-label">${AWAITING.label}</span> <span class="jump-count">0</span></button>${switchHtml}<button type="button" class="add-room" title="部屋を追加" aria-label="部屋を追加">＋</button><a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}" title="再読み込み" aria-label="再読み込み">↻</a>
 </div>
 <div class="sidebar-body">
-${groups.map((group) => roomGroupHtml(group, canBringToFront)).join("\n")}
+${groups.map((group, index) => roomGroupHtml(group, index, context)).join("\n")}
 </div>
 <div class="sidebar-foot">
 <span class="sidebar-count">起こした ${String(spawnedCount)}・外 ${String(rooms.length - spawnedCount)}</span>
@@ -58,8 +78,45 @@ ${groups.map((group) => roomGroupHtml(group, canBringToFront)).join("\n")}
 </aside>`
 }
 
-/** リポジトリの群1つ。見出しはリポジトリの名前と部屋の数とそのリポジトリに作業ツリーを作る「＋」で、パスは title に入れる。`other` は「ほかのディレクトリ」と部屋の数だけ。 */
-function roomGroupHtml(group: RoomGroup, canBringToFront: boolean): string {
+/**
+ * 消せる作業ツリーごとの削除の項目。語は作業ツリーごとに決め、ハブが起こした部屋か起動中の行があれば部屋を止める語にするので、同じ作業ツリーの行はどれも同じ語になる。
+ * 項目はダイアログの題と導入文に入れる名前と、`~` にしたパスを data 属性に持つ。
+ */
+function worktreeRemoveItems(
+  groups: readonly RoomGroup[],
+  removable: readonly string[],
+  home: string,
+): ReadonlyMap<string, RoomMenuItem> {
+  return new Map(
+    groups
+      .flatMap((group) => group.worktrees)
+      .filter(({ path }) => removable.includes(path))
+      .map((worktree): [string, RoomMenuItem] => [
+        worktree.path,
+        {
+          className: "worktree-remove",
+          label: stopsRooms(worktree) ? "部屋を止めて作業ツリーを削除…" : "作業ツリーを削除…",
+          data: {
+            "worktree-name": basename(worktree.path),
+            "worktree-place": homeShortenedPath(worktree.path, home),
+          },
+        },
+      ]),
+  )
+}
+
+function stopsRooms({ rooms, rowOnly }: GroupWorktree): boolean {
+  return (
+    rooms.some(({ owner }) => owner.kind === "spawned") ||
+    rowOnly.some(({ kind }) => kind === "starting")
+  )
+}
+
+/**
+ * リポジトリの群1つ。見出しはリポジトリの名前と部屋の数とそのリポジトリに作業ツリーを作る「＋」で、パスは title に入れる。`other` は「ほかのディレクトリ」と部屋の数だけ。
+ * 部屋の無い行のメニューの id は群と行の位置から作り、ページの中で重ならないようにする。
+ */
+function roomGroupHtml(group: RoomGroup, groupIndex: number, context: RowContext): string {
   const countHtml = `<span class="room-group-count">${String(group.rooms.length)}部屋</span>`
   const headHtml =
     group.kind === "repository"
@@ -68,7 +125,9 @@ function roomGroupHtml(group: RoomGroup, canBringToFront: boolean): string {
   const headTitle =
     group.kind === "repository" ? ` title="${escapeHtml(group.repository.path)}"` : ""
   const label = group.kind === "repository" ? group.repository.name : OTHER_GROUP_LABEL
-  const rows = groupRows(group).map((row) => groupRowHtml(row, canBringToFront))
+  const rows = groupRows(group).map((row, rowIndex) =>
+    groupRowHtml(row, `worktree-menu-${String(groupIndex)}-${String(rowIndex)}`, context),
+  )
   return `<section class="room-group" aria-label="${escapeHtml(label)}">
 <h2 class="room-group-head"${headTitle}>${headHtml}</h2>
 <ol class="sidebar-rows">
@@ -77,14 +136,23 @@ ${rows.join("\n")}
 </section>`
 }
 
-function groupRowHtml(row: GroupRow, canBringToFront: boolean): string {
+function groupRowHtml(row: GroupRow, menuId: string, context: RowContext): string {
+  const worktreeItems = (path?: string): readonly RoomMenuItem[] => {
+    const item = path === undefined ? undefined : context.removeItems.get(path)
+    return item === undefined ? [] : [item]
+  }
   switch (row.kind) {
     case "room":
-      return roomRowHtml(row.numbered, canBringToFront, row.worktreePath)
+      return roomRowHtml(
+        row.numbered,
+        context.canBringToFront,
+        worktreeItems(row.worktreePath),
+        row.worktreePath,
+      )
     case "row-only":
-      return rowOnlyRowHtml(row.slot)
+      return rowOnlyRowHtml(row.slot, worktreeItems(row.worktreePath), row.worktreePath)
     case "roomless":
-      return roomlessRowHtml(row.worktree)
+      return roomlessRowHtml(row.worktree, menuId, worktreeItems(row.worktree.path))
     case "lane":
       return laneRowHtml(row.worktree, row.lane)
   }
@@ -103,14 +171,25 @@ function laneRowHtml(worktree: RepositoryWorktree, lane: WorktreeLane): string {
  * 部屋の無い作業ツリーの行。番号と顔を持たず、押して開くボタンでもない。
  * 破線の丸の印・名前・「部屋なし」・様子の置き場・「起こす」を1行に並べ、全文は行の title（パス。様子は `worktreeStateScript` が足す）で読む。
  * 「起こす」は追加の口へこの作業ツリーのパス（`data-worktree-path`）を送る。
+ * 「⋯」とメニューは削除の項目（`worktreeItems`）があるときだけ持つ。
  */
-function roomlessRowHtml(worktree: RepositoryWorktree): string {
+function roomlessRowHtml(
+  worktree: RepositoryWorktree,
+  menuId: string,
+  worktreeItems: readonly RoomMenuItem[],
+): string {
   const name = basename(worktree.path)
   const branch =
     worktree.branch === undefined || worktree.branch === name ? "" : ` ・ ${worktree.branch}`
+  const menuHtml =
+    worktreeItems.length === 0
+      ? `<span class="row-result" role="status" hidden></span>`
+      : rowMenuHtml(menuId, escapeHtml(`${name}の操作`), [
+          { heading: `作業ツリー ${name}`, items: worktreeItems },
+        ])
   return `<li class="sidebar-row" data-kind="roomless" data-worktree-path="${escapeHtml(worktree.path)}" title="${escapeHtml(worktree.path)}"><div class="slot-row roomless-row">
 <span class="free-mark" aria-hidden="true"></span><span class="row-name">${escapeHtml(name)}</span><span class="room-place">部屋なし${escapeHtml(branch)}</span>${WORKTREE_STATE_HTML}<button type="button" class="worktree-start">起こす</button>
-</div><span class="row-result" role="status" hidden></span></li>`
+</div>${menuHtml}</li>`
 }
 
 /**
@@ -122,6 +201,7 @@ function roomlessRowHtml(worktree: RepositoryWorktree): string {
 function roomRowHtml(
   numbered: NumberedRoom,
   canBringToFront: boolean,
+  worktreeItems: readonly RoomMenuItem[],
   worktreePath?: string,
 ): string {
   const { number, room, owner } = numbered
@@ -145,7 +225,7 @@ ${worktreePath === undefined ? "" : WORKTREE_STATE_HTML}
 <span class="row-progress" hidden><span class="row-track"></span><span class="row-line"><span class="row-position"></span><span class="row-phase"></span><span class="row-time"></span></span></span>
 <span class="row-speech" hidden><span class="row-speaker"></span><span class="row-speech-text"></span></span>
 </span>
-</button>${rowMenuHtml(menuId, menuLabel, roomMenuGroups(numbered, canBringToFront))}</li>`
+</button>${rowMenuHtml(menuId, menuLabel, roomMenuGroups(numbered, canBringToFront, worktreeItems))}</li>`
 }
 
 /**
@@ -153,7 +233,11 @@ ${worktreePath === undefined ? "" : WORKTREE_STATE_HTML}
  * 起動中の行は段の字を、失敗の行は理由（準備の失敗は個別の理由を添える）の下に「ログを開く」を出す。
  * 起こし直せない失敗（準備の失敗）のメニューは「起こし直す」を出さない。
  */
-function rowOnlyRowHtml(slot: RowOnlySlot): string {
+function rowOnlyRowHtml(
+  slot: RowOnlySlot,
+  worktreeItems: readonly RoomMenuItem[],
+  worktreePath?: string,
+): string {
   const status =
     slot.kind === "starting"
       ? { label: "起動中", note: STARTING_STEPS[slot.step], mark: "", logHtml: "" }
@@ -173,12 +257,12 @@ function rowOnlyRowHtml(slot: RowOnlySlot): string {
       : FAILED_REASONS[slot.reason].restartable
         ? [RESTART_ITEM, ...dismissItems]
         : dismissItems
-  return `<li class="sidebar-row" data-kind="${slot.kind}" data-child="${String(slot.index)}"><div class="slot-row" title="${escapeHtml(slot.cwd)}">
+  return `<li class="sidebar-row" data-kind="${slot.kind}" data-child="${String(slot.index)}"${worktreePath === undefined ? "" : ` data-worktree-path="${escapeHtml(worktreePath)}"`}><div class="slot-row" title="${escapeHtml(slot.cwd)}">
 <span class="row-main">
 <span class="row-head"><span class="row-name">${escapeHtml(slot.worktree)}</span><span class="row-status" data-status="${slot.kind}" data-mark="${status.mark}">${status.label}</span></span>
 <span class="row-note">${escapeHtml(status.note)}</span>${status.logHtml}
 </span>
-</div>${rowMenuHtml(`room-menu-child-${String(slot.index)}`, escapeHtml(`${slot.worktree}の操作`), [{ heading: `作業ツリー ${slot.worktree}`, items: menuItems }])}</li>`
+</div>${rowMenuHtml(`room-menu-child-${String(slot.index)}`, escapeHtml(`${slot.worktree}の操作`), [{ heading: `作業ツリー ${slot.worktree}`, items: [...menuItems, ...worktreeItems] }])}</li>`
 }
 
 /** 行の「⋯」と結果の置き場とメニュー。`menuLabel` はエスケープ済みの字。 */
@@ -187,10 +271,12 @@ function rowMenuHtml(menuId: string, menuLabel: string, groups: readonly RoomMen
 <div class="room-menu" id="${menuId}" popover role="menu" aria-label="${menuLabel}">${roomMenuGroupsHtml(groups)}</div>`
 }
 
+/** `data` は項目に付ける data 属性（名前は `data-` を外した形）。 */
 type RoomMenuItem = {
   readonly className: string
   readonly label: string
   readonly shortcut?: string
+  readonly data?: Readonly<Record<string, string>>
 }
 
 /** メニューの見出しつきの組。項目の無い組は見出しごと出さない。 */
@@ -206,10 +292,12 @@ const LOG_ITEM = { className: "room-log", label: "ログを開く" } satisfies R
 /**
  * 持ち主で項目を分ける。止める・起こし直す・ログを開くの宛先は子の番号なので、ハブが起こした部屋だけに出す。
  * ハブの子は自分のタブを持たない（`TSUKUMO_OPEN_VIEW=0`）ので、「元のタブへ」は外の部屋だけ。
+ * 「作業ツリー」の組は削除の項目（`worktreeItems`）だけを持つ。
  */
 function roomMenuGroups(
   { number, room, owner }: NumberedRoom,
   canBringToFront: boolean,
+  worktreeItems: readonly RoomMenuItem[],
 ): readonly RoomMenuGroup[] {
   const open: RoomMenuItem = {
     className: "room-menu-open",
@@ -221,7 +309,7 @@ function roomMenuGroups(
       heading: `部屋 ${room.name}`,
       items: ownerMenuItems(owner, open, canBringToFront),
     },
-    { heading: `作業ツリー ${room.worktree ?? ""}`.trimEnd(), items: [] },
+    { heading: `作業ツリー ${room.worktree ?? ""}`.trimEnd(), items: worktreeItems },
   ]
 }
 
@@ -254,7 +342,10 @@ function roomMenuGroupsHtml(groups: readonly RoomMenuGroup[]): string {
 
 function roomMenuItemHtml(item: RoomMenuItem): string {
   const shortcutHtml = item.shortcut === undefined ? "" : `<kbd>${escapeHtml(item.shortcut)}</kbd>`
-  return `<button type="button" class="${item.className}" role="menuitem" tabindex="-1">${escapeHtml(item.label)}${shortcutHtml}</button>`
+  const dataHtml = Object.entries(item.data ?? {})
+    .map(([name, value]) => ` data-${name}="${escapeHtml(value)}"`)
+    .join("")
+  return `<button type="button" class="${item.className}" role="menuitem" tabindex="-1"${dataHtml}>${escapeHtml(item.label)}${shortcutHtml}</button>`
 }
 
 function roomPlaceHtml(room: Room): string {

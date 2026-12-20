@@ -2,7 +2,7 @@
 // 要求ごとに持ち主から子の今を読み、所在を拾い直すので、起動のあとで部屋が変わっても答えに映る。
 // 打ち直しと「全部止めて終わる」の口は先に答えを返してから受け手を呼ぶ（受け手は子を起こすのに長く待つことがある）。
 
-import { lstatSync, statSync } from "node:fs"
+import { lstatSync, realpathSync, statSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http"
 import { basename } from "node:path"
 import process from "node:process"
@@ -18,6 +18,7 @@ import {
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
 import { queryGit } from "../shared/git-query.ts"
 import { readServingInstanceLocations } from "../shared/live-instance-location.ts"
+import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
 import { readRepositoryWorktrees, roomlessWorktreesOf } from "./hub-worktree.ts"
 import { type ReopenRequest, reopenRequestSchema } from "./reopen-hub.ts"
 import { buildRoomGridHtml } from "./room-grid-page.ts"
@@ -55,6 +56,8 @@ import {
 import type { HubChildren } from "./spawn-children.ts"
 import { creationChoiceOf, type HubWorktrees } from "./worktree-create.ts"
 import { isBranchName, readCreationChoices } from "./worktree-git.ts"
+import { createWorktreeRemovalRoutes, type WorktreeRouteReply } from "./worktree-remove-route.ts"
+import { removableWorktreePaths } from "./worktree-remove.ts"
 import { readWorktreeStates } from "./worktree-state-read.ts"
 
 /** ハブのサーバを待ち受けさせるホスト。tsukumo のビューサーバと同じく外からは届かせない。 */
@@ -86,10 +89,29 @@ type ReopenBody =
   | { readonly kind: "ok"; readonly request: ReopenRequest }
   | { readonly kind: "invalid"; readonly reason: string }
 
+/** 作業ツリーの検査と削除の口と、ハブ自身を起こしたチェックアウトの根（realpath）。 */
+type WorktreeRemoval = {
+  readonly hubCheckout: string
+  readonly routes: ReturnType<typeof createWorktreeRemovalRoutes>
+}
+
 export function createHubServer(hub: HubServerOptions): Server {
+  const hubCheckout = realpathSync(REPOSITORY_ROOT)
+  const removal: WorktreeRemoval = {
+    hubCheckout,
+    routes: createWorktreeRemovalRoutes({
+      read: () => {
+        const slots = scanRooms(hub.children.states())
+        return { slots, repositories: readRepositoryWorktrees(slots, hub.cwd, userHomeDir(), true) }
+      },
+      hubCheckout,
+      worktrees: hub.worktrees,
+      stopChild: hub.children.stopChild,
+    }),
+  }
   return createServer((request, response) => {
     // 要求1件の失敗で常駐プロセスを落とさない。受け止めるのはここ1箇所。
-    respond(request, response, hub).catch((error: unknown) => {
+    respond(request, response, hub, removal).catch((error: unknown) => {
       process.stderr.write(`格子の要求に答えられなかった: ${errorMessage(error)}\n`)
       if (!response.headersSent) {
         writeText(response, 500, "格子の要求に答えられなかった\n")
@@ -142,6 +164,7 @@ async function respond(
   request: IncomingMessage,
   response: ServerResponse,
   hub: HubServerOptions,
+  removal: WorktreeRemoval,
 ): Promise<void> {
   const route = routeRoomGridRequest(
     {
@@ -246,6 +269,19 @@ async function respond(
       )
       return
     }
+    case "inspect-worktree":
+      writeRouteReply(response, await removal.routes.inspect(await readBody(request)))
+      return
+    case "remove-worktree": {
+      const body = await readBody(request)
+      writeRouteReply(
+        response,
+        hub.isStopping()
+          ? { status: 503, body: HUB_STOPPING, json: false }
+          : await removal.routes.remove(body),
+      )
+      return
+    }
     case "stop-room":
       writeReply(response, stopRoomReply(await hub.children.stopChild(route.child)))
       return
@@ -318,6 +354,11 @@ async function respond(
             home: userHomeDir(),
           },
           repositories,
+          removableWorktrees: removableWorktreePaths({
+            repositories,
+            slots,
+            hubCheckout: removal.hubCheckout,
+          }),
         }),
       )
       return
@@ -383,6 +424,18 @@ function runAfterReply(work: () => Promise<void>): void {
 
 function writeReply(response: ServerResponse, reply: RoomOperationReply): void {
   writeText(response, reply.status, reply.body)
+}
+
+function writeRouteReply(response: ServerResponse, reply: WorktreeRouteReply): void {
+  if (!reply.json) {
+    writeText(response, reply.status, reply.body)
+    return
+  }
+  response.writeHead(reply.status, {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-store",
+  })
+  response.end(reply.body)
 }
 
 function writeText(response: ServerResponse, status: number, body: string): void {

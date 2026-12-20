@@ -31,6 +31,7 @@ const PAGE = {
   actions: { key: FAKE_GRID_KEY, revision: 4 },
   addRoom: { worktrees: [], creations: [], home: HOME },
   repositories: [],
+  removableWorktrees: [],
 }
 
 const CREATION = {

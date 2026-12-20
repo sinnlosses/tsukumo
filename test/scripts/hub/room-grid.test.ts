@@ -286,6 +286,17 @@ describe("routeRoomGridRequest", () => {
       expect(route("POST", path, HUB_ORIGIN)).toEqual({ kind, child: 3 })
     },
   )
+
+  test.each(
+    (["inspect-worktree", "remove-worktree"] as const).flatMap((kind) => [
+      [kind, "Origin がハブのオリジン", kind, FAKE_GRID_KEY, HUB_ORIGIN],
+      [kind, "Origin が部屋のオリジン", "forbidden", FAKE_GRID_KEY, ROOM_ORIGIN],
+      [kind, "Origin が無い", "forbidden", FAKE_GRID_KEY, undefined],
+      [kind, "鍵が違う", "forbidden", FAKE_TOKEN_A, HUB_ORIGIN],
+    ]),
+  )("%s の口の%sなら %s", (kind, _name, expected, key, origin) => {
+    expect(route("POST", hubRoutePath(kind, key), origin)).toEqual({ kind: expected })
+  })
 })
 
 describe("roomBringToFrontReply", () => {

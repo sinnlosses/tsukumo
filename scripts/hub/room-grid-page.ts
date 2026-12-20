@@ -9,6 +9,7 @@ import {
   type HubAddRoom,
   roomConfirmDialogHtml,
   roomDialogCss,
+  worktreeRemoveDialogHtml,
 } from "./room-dialog.ts"
 import { roomGridScript } from "./room-grid-script.ts"
 import { roomGridCss } from "./room-grid-style.ts"
@@ -33,7 +34,8 @@ const ROOM_GRID_TITLE = "tsukumo-hub"
  * 「再読み込み」は同じ格子の URL（`reloadHref`。鍵込み）へのただのリンクで、読み込むたびにサーバが
  * 部屋を拾い直すので、ブラウザの再読み込みと同じ経路になる。
  * `bringToFrontHref`（鍵入り）があるときだけ、外の部屋のマスの頭に「元のタブへ」を出す。
- * 「全部止めて終わる」の確認と、部屋の追加・部屋の確認の `<dialog>` は `body` の直下に置く。
+ * 「全部止めて終わる」の確認と、部屋の追加・部屋の確認・作業ツリーの削除の `<dialog>` は `body` の直下に置く。
+ * `removableWorktrees` は削除の項目を出す作業ツリーのパスで、サイドバーへそのまま渡る。
  * スクリプトの振る舞いは `roomGridScript`。
  */
 export function buildRoomGridHtml(
@@ -45,6 +47,7 @@ export function buildRoomGridHtml(
     readonly actions: HubRoomActions
     readonly addRoom: HubAddRoom
     readonly repositories: readonly RepositoryWorktrees[]
+    readonly removableWorktrees: readonly string[]
   },
 ): string {
   const canBringToFront = page.bringToFrontHref !== undefined
@@ -79,6 +82,7 @@ ${stageHtml}
 </dialog>
 ${addRoomDialogHtml(page.addRoom)}
 ${roomConfirmDialogHtml()}
+${worktreeRemoveDialogHtml()}
 <script>
 ${roomGridScript(
   numbered.map(({ room }) => room),

@@ -84,6 +84,8 @@ export function hubSidebarCss(): string {
   .roomless-row .row-name { flex: 0 0 auto; max-width: 45%; color: #eee; }
   .roomless-row .room-place { flex: 0 10 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 0; color: #7a7a7a; font-size: 9px; }
   .roomless-row .worktree-state { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
+  .sidebar-row[data-kind="roomless"] .row-more { top: 0; width: 24px; height: 24px; font-size: 13px; }
+  .sidebar-row[data-kind="roomless"]:has(> .row-more) .roomless-row { padding-right: 36px; }
   .lane-row { display: flex; gap: 4px; align-items: baseline; padding: 1px 6px 3px 40px; color: #7a7a7a; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lane-note { color: #7a7a7a; overflow: hidden; text-overflow: ellipsis; }
   .worktree-state { color: #a8a8a8; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

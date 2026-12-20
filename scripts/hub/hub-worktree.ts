@@ -18,6 +18,7 @@ import { owningWorktree, parseWorktreeList, type RepositoryWorktree } from "./wo
  * 一覧はまだ無い置き場を cwd にした行（作っている作業ツリー）では読めないので、行の `repositoryCwd` があればそこで読む。
  * 起動中・失敗の行も数えるので、同じ作業ツリーへ二重に起こさない。
  * `withLanes` のときだけ `tw status --lanes` を読み、レーンの作業ツリーを起点の直後へ入れ子にする（入れ子を描く口だけが要る）。
+ * 読めなければレーンを当てずに並べ、`lanesUnreadable` を立てる。
  */
 export function readRepositoryWorktrees(
   slots: readonly RoomSlot[],
@@ -50,13 +51,10 @@ export function readRepositoryWorktrees(
         )
         .map((place) => place.cwd),
     }))
-    return {
-      repository,
-      worktrees:
-        withLanes && worktrees[0] !== undefined
-          ? attachLanes(placed, readLanes(listCwd).map(realpathLane))
-          : placed,
-    }
+    const lanes = withLanes && worktrees[0] !== undefined ? readLanes(listCwd) : []
+    return lanes === undefined
+      ? { repository, worktrees: placed, lanesUnreadable: true }
+      : { repository, worktrees: attachLanes(placed, lanes.map(realpathLane)) }
   })
 }
 

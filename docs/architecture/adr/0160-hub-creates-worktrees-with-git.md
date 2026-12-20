@@ -1,6 +1,10 @@
 # ハブが作業ツリーを作るときは Orca に任せず git で行う（2026-12-20）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0162）
+
+覆された決定:
+
+- 0162: 消す側の方式（Orca が動いていれば `orca worktree rm` に任せ、動いていなければ git で行う）と消すときの検査は ADR 0157 論点 4 のまま（変えないもの）
 
 **ハブが作業ツリーを作るときは、Orca が動いていても Orca に任せず git で行う。`orca` を起こさず、`orca status --json` で Orca か git かを選ぶこともしない。ダイアログに Orca か git かを出さない。作る手順は `git fetch origin`（`origin` があるときだけ）→ `git worktree add --no-track -b <ブランチ> <場所> <元>` → 依存の導入（`pnpm install --frozen-lockfile`）で、作り終えたらその作業ツリーで部屋を起こす。**
 

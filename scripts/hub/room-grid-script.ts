@@ -19,6 +19,7 @@ import { roomMenuScript } from "./room-menu-script.ts"
 import { roomStatusScript } from "./room-status-script.ts"
 import { roomViewScript } from "./room-view-script.ts"
 import { type HubStopAll, stopHubScript } from "./stop-hub-script.ts"
+import { worktreeRemoveScript } from "./worktree-remove-script.ts"
 import { worktreeStateScript } from "./worktree-state-script.ts"
 
 /**
@@ -39,7 +40,7 @@ import { worktreeStateScript } from "./worktree-state-script.ts"
  * 行の様子は `roomDigestScript` が部屋に求めて受け、メモリにだけ持って `drawRoomDigest` が `textContent` と `src` に入れる。
  * サイドバーの幅は `listResizerScript` がサイドバーの右の縁のつまみで変え、localStorage に覚える。
  * 「元のタブへ」は `bringToFrontScript`、「全部止めて終わる」の確認と頼みは `stopHubScript`、
- * 部屋の追加・停止・起こし直し・ログを開くは `roomActionScript`、作業ツリーの様子の読み直しは `worktreeStateScript`。
+ * 部屋の追加・停止・起こし直し・ログを開くは `roomActionScript`、作業ツリーの削除は `worktreeRemoveScript`、作業ツリーの様子の読み直しは `worktreeStateScript`。
  */
 export function roomGridScript(
   rooms: readonly Room[],
@@ -205,6 +206,7 @@ ${awaitingJumpScript()}
 ${bringToFrontScript(page.bringToFrontHref)}
 ${stopHubScript(page.stopAll)}
 ${roomActionScript(page.actions)}
+${worktreeRemoveScript(page.actions)}
 ${worktreeStateScript(page.actions.key)}
 ${roomMenuScript()}
 ${roomDigestScript()}

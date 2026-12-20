@@ -111,7 +111,7 @@ const DYNAMIC_COMMAND_SITES = [
     file: "scripts/hub/worktree-git.ts",
     commands: ["git", "pnpm"],
     reason:
-      "作業ツリーの口の git の実装が打つ git（fetch・worktree add）と pnpm（install）。コマンド名を受ける1つの起こし手から起こす",
+      "作業ツリーの口の git の実装が打つ git（fetch・worktree add・worktree remove・branch -d・merge-base）と pnpm（install）。コマンド名を受ける1つの起こし手から起こす",
   },
   {
     file: "scripts/shared/port-listener.ts",

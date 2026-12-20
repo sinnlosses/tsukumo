@@ -19,10 +19,14 @@ export type PlacedWorktree = RepositoryWorktree & {
   readonly cwds: readonly string[]
 }
 
-/** リポジトリ1つの作業ツリーを並べたもの。順は `git worktree list` で、レーンを当てるとレーンの作業ツリーが起点の直後へ移る。 */
+/**
+ * リポジトリ1つの作業ツリーを並べたもの。順は `git worktree list` で、レーンを当てるとレーンの作業ツリーが起点の直後へ移る。
+ * `lanesUnreadable` はレーンを読もうとして読めなかった印（どれがレーンの作業ツリーか分からない）。
+ */
 export type RepositoryWorktrees = {
   readonly repository: RoomRepository
   readonly worktrees: readonly PlacedWorktree[]
+  readonly lanesUnreadable?: true
 }
 
 /** 作業ツリー1つと、その作業ツリーに当たる部屋・起動中・失敗の行。どれも無ければ部屋の無い作業ツリー。 */

@@ -1,4 +1,4 @@
-// ハブが作業ツリーを作る口の型と、作る中身・置き場の決め方。外の世界に触らない。
+// 作業ツリーの口の型（作る・検査する・消す）と、作る中身・置き場の決め方。外の世界に触らない。
 
 import { basename, dirname, join } from "node:path"
 
@@ -7,7 +7,9 @@ import { entries, groupBy, sortBy, unique } from "remeda"
 import type { RoomRepository } from "./room-grid.ts"
 import type { RepositoryWorktrees } from "./room-group.ts"
 import type { PreparationOutcome, PreparationReport } from "./room-slot.ts"
+import type { WorktreeGitInspection, WorktreeTarget } from "./worktree-inspect.ts"
 import type { RepositoryWorktree } from "./worktree-list.ts"
+import type { WorktreeRemoval, WorktreeRemovalOutcome } from "./worktree-remove.ts"
 
 /** 作業ツリーの操作の口。サーバは実装を知らずにこの型だけを受ける。 */
 export type HubWorktrees = {
@@ -16,6 +18,10 @@ export type HubWorktrees = {
     creation: WorktreeCreation,
     report: PreparationReport,
   ) => Promise<PreparationOutcome>
+  /** 消す前の git の検査。読めなかった検査は `unreadable` にして、失敗で投げない。 */
+  readonly inspect: (target: WorktreeTarget) => Promise<WorktreeGitInspection>
+  /** 作業ツリーを消し、`branch` があれば `git branch -d` で枝を消す。 */
+  readonly remove: (removal: WorktreeRemoval) => Promise<WorktreeRemovalOutcome>
 }
 
 /**
