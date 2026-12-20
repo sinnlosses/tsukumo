@@ -1,7 +1,9 @@
 // `pnpm run check` の入口。`test:e2e` は変えたファイルから選んだ E2E のファイルだけを流し
 // （選び方は `selectE2eFiles`）、何を選んだかを1行で出す。
-// 型のプログラムを読む `typecheck`・`lint` はこの順に直列に走らせ、ほかのフェーズとその組は同時に起こす。
-// その組と重いフェーズ（単体・E2E）は、検証の錠を1回占有してから起こし、作業ツリーをまたいで同時に1本だけにする。
+// 型のプログラムを読む `typecheck`・`lint` の組と重いフェーズ（単体・E2E）は、検証の錠を1回占有してから起こし、
+// 作業ツリーをまたいで同時に1本だけにする。
+// 錠の中では組をこの順に直列に走らせ、組が全部決まってから重いフェーズを同時に起こす。ほかのフェーズは錠を待たずに同時に起こす。
+// 重いフェーズの worker の数は、最初の重いフェーズを起こす直前に macOS の空きメモリの割合を1回読んで決め、1行出す。
 // 段を起こす前に自分の優先度を下げ、子へ継承させる。
 // フェーズが落ちたら止めるのは走っている重いフェーズだけで、軽いフェーズは最後まで走らせる。
 // 出力はフェーズごとに溜め、全フェーズが終わってからフェーズの順に出し、落ちたフェーズは最後の行で名指しする。
@@ -24,14 +26,14 @@
 //   node scripts/dev/check.ts --full  # 文書だけの変更でなければ、7フェーズすべてを、E2E は全件で走らせる
 //                                 # （変えたファイルを集められないときも7フェーズすべて）
 
-import { type ChildProcess, spawn } from "node:child_process"
+import { type ChildProcess, execFileSync, spawn } from "node:child_process"
 import { readFileSync, rmSync } from "node:fs"
-import { availableParallelism, tmpdir } from "node:os"
+import { availableParallelism, tmpdir, totalmem } from "node:os"
 import { join } from "node:path"
 import process from "node:process"
 import { parseArgs } from "node:util"
 
-import { sortBy, zip } from "remeda"
+import { once, sortBy, zip } from "remeda"
 
 import { REPOSITORY_ROOT as ROOT } from "../shared/repository-root.ts"
 import { sweepAbandonedWorktrees } from "./lib/abandoned-worktree.ts"
@@ -67,6 +69,7 @@ import {
   e2eStage,
   FULL_STAGE_NAMES,
   groupStagesByLock,
+  type LockedStages,
   planStages,
   type Stage,
 } from "./lib/check-stage.ts"
@@ -83,12 +86,17 @@ import {
 import { alignSubmodules } from "./lib/submodule-drift.ts"
 import {
   DEFAULT_EXCLUSION_OPTIONS,
-  runGroupsExclusively,
   runInSeries,
+  runWavesExclusively,
   verificationLockDirectory,
 } from "./lib/verification-lock.ts"
 import { lowerVerificationPriority } from "./lib/verification-priority.ts"
-import { workerBudget, workersPerStage } from "./lib/worker-budget.ts"
+import {
+  decideHeavyWorkers,
+  type HeavyWorkers,
+  type MemoryReading,
+  parseMemoryReading,
+} from "./lib/worker-budget.ts"
 
 const CHECK_USAGE = `使い方:
   node scripts/dev/check.ts         # 変えたファイルから選んだ E2E だけ
@@ -116,7 +124,6 @@ const activeStages = rerunPlan.stages.flatMap((entry) =>
   entry.kind === "skip" ? [] : [entry.kind === "narrowed" ? entry.run : entry.planned],
 )
 
-const stageWorkers = activeStages.some((stage) => stage.heavy) ? shareWorkers() : 0
 lowerVerificationPriority()
 preventSleepUntilExit()
 const stageResults = activeStages.length > 0 ? await runConcurrently(activeStages) : []
@@ -157,12 +164,36 @@ function stageVerdicts(results: readonly BufferedResult[]): readonly NamedVerdic
   return withDroppedStages(FULL_STAGE_NAMES, planned)
 }
 
-/** 単体と E2E のフェーズに配る worker の数を決めて1行出す。 */
-function shareWorkers(): number {
-  const budget = workerBudget(availableParallelism(), process.env.TSUKUMO_CHECK_WORKER_BUDGET)
-  const workers = workersPerStage(budget)
-  process.stdout.write(`worker ${workers}+${workers}（予算 ${budget}）\n`)
+/** 走る重いフェーズに配る worker の数を、いまの空きメモリから決めて1行出す。 */
+function announceHeavyWorkers(heavy: readonly Stage[]): HeavyWorkers {
+  const { workers, line } = decideHeavyWorkers({
+    cores: availableParallelism(),
+    override: process.env.TSUKUMO_CHECK_WORKER_BUDGET,
+    memory: readMemoryLevel(),
+    heavy: heavy.map(heavyStageName),
+  })
+  process.stdout.write(`${line}\n`)
   return workers
+}
+
+/** macOS のカーネルが保つ空きの割合。macOS 以外と、読めなかったときは `unread`。 */
+function readMemoryLevel(): MemoryReading {
+  if (process.platform !== "darwin") {
+    return { kind: "unread" }
+  }
+  try {
+    const output = execFileSync("sysctl", ["-n", "kern.memorystatus_level"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+    return parseMemoryReading(output, totalmem())
+  } catch {
+    return { kind: "unread" }
+  }
+}
+
+function heavyStageName(stage: Stage): "test" | "test:e2e" {
+  return stage.name === "test:e2e" ? "test:e2e" : "test"
 }
 
 /** `caffeinate -w` は自分の終了を待つので、`unref` しないと自分も終われない。 */
@@ -249,25 +280,37 @@ function startInSeries(group: readonly Stage[]): readonly RunningStage[] {
   }))
 }
 
-/** 検証の錠を1回占有してから、組ごとに直列に、組どうしは同時に起こす。組が無ければ錠を取らない。 */
-function startExclusively(groups: readonly (readonly Stage[])[]): readonly RunningStage[] {
-  if (groups.length === 0) {
+/**
+ * 検証の錠を1回占有してから、型の組を直列に走らせ、組が全部決まってから重い段を同時に起こす。
+ * 重い段の worker の数は、最初に起きる重い段が空きメモリを1回読んで決め、残りの重い段も同じ数を使う。
+ * 段が無ければ錠を取らない。
+ */
+function startExclusively(locked: LockedStages): readonly RunningStage[] {
+  const decideWorkers = once(() => announceHeavyWorkers(locked.heavy))
+  const waves = [[locked.typeProgram], locked.heavy.map((stage) => [stage])]
+    .map((wave) =>
+      wave
+        .filter((group) => group.length > 0)
+        .map((group) => group.map((stage) => ({ stage, control: createStopControl() }))),
+    )
+    .filter((wave) => wave.length > 0)
+  if (waves.length === 0) {
     return []
   }
-  const runs = groups.map((group) =>
-    group.map((stage) => ({ stage, control: createStopControl() })),
-  )
-  const results = runGroupsExclusively(
+  const results = runWavesExclusively(
     verificationLockDirectory(ROOT),
     DEFAULT_EXCLUSION_OPTIONS,
-    runs.map((group) =>
-      group.map(({ stage, control }) => ({
-        run: () => runBuffered(stage, control),
-        timedOut: (message: string) => lockTimedOutResult(stage, message),
-      })),
+    waves.map((wave) =>
+      wave.map((group) =>
+        group.map(({ stage, control }) => ({
+          run: () =>
+            stage.heavy ? runBuffered(stage, control, decideWorkers) : runBuffered(stage, control),
+          timedOut: (message: string) => lockTimedOutResult(stage, message),
+        })),
+      ),
     ),
   )
-  return zip(runs.flat(), results.flat()).map(([{ stage, control }, result]) => ({
+  return zip(waves.flat(2), results.flat(2)).map(([{ stage, control }, result]) => ({
     heavy: stage.heavy,
     result,
     stop: control.stop,
@@ -397,7 +440,12 @@ type BufferedResult = StageOutcome &
     readonly selectedTestCount?: number
   }
 
-function runBuffered(stage: Stage, control: StopControl): Promise<BufferedResult> {
+/** `decideWorkers` は重いフェーズだけに渡し、止める依頼が無いときだけ引く。 */
+function runBuffered(
+  stage: Stage,
+  control: StopControl,
+  decideWorkers?: () => HeavyWorkers,
+): Promise<BufferedResult> {
   if (control.isStopRequested()) {
     return Promise.resolve({
       name: stage.name,
@@ -415,17 +463,12 @@ function runBuffered(stage: Stage, control: StopControl): Promise<BufferedResult
     tmpdir(),
     `tsukumo-check-${process.pid}-${stage.name.replace(":", "-")}.json`,
   )
-  const isE2e = stage.name === "test:e2e"
-  const heavyArgs = isE2e
-    ? [`--workers=${stageWorkers}`, "--reporter=list,json"]
-    : [
-        `--maxWorkers=${stageWorkers}`,
-        "--reporter=default",
-        "--reporter=json",
-        `--outputFile.json=${reportPath}`,
-      ]
+  const isE2e = heavyStageName(stage) === "test:e2e"
+  const stageArgs =
+    decideWorkers === undefined
+      ? stage.args
+      : [...stage.args, ...heavyArgs(isE2e, decideWorkers(), reportPath)]
   return new Promise((resolve) => {
-    const stageArgs = stage.heavy ? [...stage.args, ...heavyArgs] : stage.args
     const child = spawn("pnpm", ["run", stage.name, ...stageArgs], {
       cwd: ROOT,
       env: isE2e
@@ -458,4 +501,15 @@ function runBuffered(stage: Stage, control: StopControl): Promise<BufferedResult
       })
     })
   })
+}
+
+function heavyArgs(isE2e: boolean, workers: HeavyWorkers, reportPath: string): readonly string[] {
+  return isE2e
+    ? [`--workers=${workers.e2e}`, "--reporter=list,json"]
+    : [
+        `--maxWorkers=${workers.test}`,
+        "--reporter=default",
+        "--reporter=json",
+        `--outputFile.json=${reportPath}`,
+      ]
 }

@@ -45,28 +45,28 @@ export function verificationLockDirectory(root: string): string {
   return join(readGitCommonDirectory(root), DIRECTORY_NAME)
 }
 
+/** 波の中の組は同時に、組の中の段は1つずつ起こす。 */
+export type ExclusiveWave<T> = readonly (readonly ExclusiveStep<T>[])[]
+
 /**
- * 錠を1回占有し、組ごとに段を1つずつ起こす。組どうしは同時に走る。
- * 段ごとの Promise は、その段が終わった時点で決まる。全部の段が決まったら（reject でも）解放する。
+ * 錠を1回占有し、前の波の段が全部決まって（reject も含む）から次の波を起こす。
+ * 段ごとの Promise は、その段が終わった時点で決まる。全部の段が決まったら解放する。
+ * 次の波は返した段の Promise そのものの決着を待つので、呼んだ側がそれに付けた後続は次の波の段より先に走る。
  */
-export function runGroupsExclusively<T>(
+export function runWavesExclusively<T>(
   directory: string,
   options: ExclusionOptions,
-  groups: readonly (readonly ExclusiveStep<T>[])[],
-): readonly (readonly Promise<T>[])[] {
+  waves: readonly ExclusiveWave<T>[],
+): readonly (readonly (readonly Promise<T>[])[])[] {
   const occupied = occupyExclusion(directory, options)
-  const results = groups.map((steps) =>
-    runInSeries(
-      steps.map((step) => async () => {
-        const exclusion = await occupied
-        return exclusion.kind === "occupied" ? step.run() : step.timedOut(exclusion.message)
-      }),
-    ),
-  )
+  const results = waves.reduce<readonly (readonly (readonly Promise<T>[])[])[]>((started, wave) => {
+    const gate = Promise.allSettled(started.at(-1)?.flat() ?? []).then(() => occupied)
+    return [...started, startWave(wave, gate)]
+  }, [])
   void occupied.then(
     (exclusion) => {
       if (exclusion.kind === "occupied") {
-        void Promise.allSettled(results.flat()).then(() => exclusion.release())
+        void Promise.allSettled(results.flat(2)).then(() => exclusion.release())
       }
     },
     () => undefined,
@@ -126,6 +126,20 @@ export function runInSeries<T>(steps: readonly (() => Promise<T>)[]): readonly P
     const previous: Promise<unknown> = started.at(-1) ?? Promise.resolve()
     return [...started, previous.then(step)]
   }, [])
+}
+
+function startWave<T>(
+  wave: ExclusiveWave<T>,
+  exclusion: Promise<ExclusionResult>,
+): readonly (readonly Promise<T>[])[] {
+  return wave.map((steps) =>
+    runInSeries(
+      steps.map((step) => async () => {
+        const result = await exclusion
+        return result.kind === "occupied" ? step.run() : step.timedOut(result.message)
+      }),
+    ),
+  )
 }
 
 /** 2回目からは何もしない。解放のあとに別の1本が占有したディレクトリを消さないため。 */

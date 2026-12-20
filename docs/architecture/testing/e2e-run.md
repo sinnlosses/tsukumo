@@ -26,10 +26,10 @@
 - **`pnpm run check` の中の別の段にする**（`pnpm run test` は既定の設定が `test/e2e/` を外し、E2E は
   `pnpm run test:e2e` が `playwright.config.ts` で走らせる）。時間切れの既定を E2E の段だけ延ばし、単体テストを
   1ファイル走らせるときに Chrome を要らないままにするため。`pnpm run check` は軽い段（typecheck・lint・architecture-map・format:check・token-limit）と
-  重い段（単体と E2E）を同時に起こし（型のプログラムを読む typecheck と lint だけはこの順に直列）、1つが落ちると残りを止める。**`--full` でない `check` の単体の段は、変えた `src/`・`test/`・`scripts/` のファイルに関連するテスト
+  重い段（単体と E2E）を並べて走らせ、1つが落ちると残りを止める。型のプログラムを読む typecheck と lint はこの順に直列に走らせ、組の結果が確定してから重い段を同時に起こす（型の組が落ちたら、重い段は子を起こさずに止めた段になる）。**`--full` でない `check` の単体の段は、変えた `src/`・`test/`・`scripts/` のファイルに関連するテスト
   （`vitest related`）と規約のテストだけ**（`vitest related` は引数を変えたファイルとして読みディレクトリを展開しないので、
-  規約のテストのうち `test/architecture/` は中のテストファイルを1本ずつ名指しして渡す。`vitest related` は import しか辿らないので、変えたファイルのパスを本文に文字列で含むテスト（`readFileSync` で読むものなど）も `scripts/dev/lib/path-literal-test.ts` で選んで足す。設定だけの変更と `--full` は全件。`vitest.config.ts` の `globalSetup`・`setupFiles` に挙がるファイルはどのテストからも import されず辿れないので、同じ一覧を `test.forceRerunTriggers` にも載せ、変えたときは `vitest related` が全件を返す）。**型のプログラムを読む段（typecheck と lint の直列の組）と重い段（単体と E2E）は、`--full` の有無と E2E の選び方によらず、共有の git dir の錠 `verification-lock` を1回占有してから起こし、作業ツリーをまたいで同時に1本だけ走らせる**
-  （`scripts/dev/lib/verification-lock.ts`。ADR 0146。`proper-lockfile` が占有し、錠の中の段の結果が全部確定したら解放する。
+  規約のテストのうち `test/architecture/` は中のテストファイルを1本ずつ名指しして渡す。`vitest related` は import しか辿らないので、変えたファイルのパスを本文に文字列で含むテスト（`readFileSync` で読むものなど）も `scripts/dev/lib/path-literal-test.ts` で選んで足す。設定だけの変更と `--full` は全件。`vitest.config.ts` の `globalSetup`・`setupFiles` に挙がるファイルはどのテストからも import されず辿れないので、同じ一覧を `test.forceRerunTriggers` にも載せ、変えたときは `vitest related` が全件を返す）。**型のプログラムを読む段（typecheck と lint の直列の組）と重い段（単体と E2E）は、`--full` の有無と E2E の選び方によらず、共有の git dir の錠 `verification-lock` を1回占有し、同じ占有の中で型の組 → 重い段の順に起こし、作業ツリーをまたいで同時に1本だけ走らせる**
+  （`scripts/dev/lib/verification-lock.ts`。ADR 0146・0156。`proper-lockfile` が占有し、錠の中の段の結果が全部確定したら解放する。
   持っている間は更新時刻を `staleMs`（15 分）の半分おきに書き直すので、15 分を超えて走っても奪われない。
   更新が 15 分止まった錠だけを、持ち主がいない残りとみなして奪い、占有し直す。待つ知らせは待ち始めに1行（最大の待ち分を添える）出し、30 分を超えたら錠の中の段ごとに理由とパスを出して落とす。
   軽い段（architecture-map・format:check・token-limit・文書の検査）は待たせず、文書だけの変更は錠を取らない。
@@ -50,15 +50,16 @@
   worker の数（E2E は `workers`、単体は `maxWorkers`）で抑える。E2E の1本は Playwright のワーカーに加えて
   Chrome と `node src/cli.ts` を起こすので、実際に走るプロセスは worker の本数を大きく超える。
   E2E の設定は `workers: "40%"`、単体テスト（`vitest.config.ts`）も `"40%"` で、2つ合わせて
-  コア数の 80% までに収める（10 コアで各 4、単体 98 秒・E2E 65 秒前後。手元の操作が重く感じたら
-  下の `TSUKUMO_CHECK_WORKER_BUDGET` で予算を下げる）。
-  単体の `node` project は Vitest の既定（`isolate: true`、ファイルごとに隔離）で走らせる。`isolate: false` は約 13% 速いだけで、`vi.spyOn` やモジュールのトップレベル状態が同じ worker の別ファイルに残る順序依存の通過を許すため採らない（下の「実測の内訳」）。同じファイルの it 間にスパイが残らないよう、`restoreMocks: true` を設定に入れている。
+  コア数の 80% を上限にする（10 コアで各 4、単体 98 秒・E2E 65 秒前後）。`check` はこの上限から、空きメモリに合わせて減らす（下の worker の数）。
+  単体の `node` project のファイルごとの隔離と、隔離したまま走らせるファイルは `docs/coding-standards/test.md` の「単体の `node` project はファイルごとの隔離を外して走る」の項に従う。同じファイルの it 間にスパイが残らないよう、`restoreMocks: true` を設定に入れている。
   環境変数やグローバルを書き換えるテストは、自分で戻す。
   **macOS の `check` は段を起こす前に `caffeinate -i -s -w <自分の pid>` を1つ起こし、自分が終わるまでスリープを止める**（スリープで E2E の段が一斉に時間切れになるため。macOS 以外では起こさない。`-s` は AC 電源のときだけ効く）。
-  **`check` は単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を同じ数ずつ渡す**
-  （`scripts/dev/lib/worker-budget.ts`。予算は合計 `2 × max(1, round(コア数 × 0.40))`（`maxWorkers: "40%"` が配る数と同じ。10 コアで 8）、
-  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）で上書きして下げられる。
-  単体と E2E のそれぞれは `floor(予算 / 2)`、最小 1。重い段は錠で1本ずつ走るので、予算はほかの検証と分け合わない）。
+  **`check` は単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を同じ数ずつ渡し、数は最初の重い段を起こす直前（錠の中・型の組のあと）に空きメモリを1回読んで決める**
+  （`scripts/dev/lib/worker-budget.ts`。ADR 0156。`sysctl -n kern.memorystatus_level`（カーネルが保つ空きの割合）から総メモリの 33% を引いた量を、走る重い段の worker 1つあたりの量（単体 1.9GB・E2E 0.4GB）の和で割る。
+  数は 1 以上で、CPU からの上限 `max(1, round(コア数 × 0.40))`（`maxWorkers: "40%"` が配る数と同じ。10 コアで 4）を超えない。16GB の機で両方が走るときは、空き 61% 以下で 1、62〜76% で 2、77〜90% で 3、91% 以上で 4。
+  macOS 以外と、読めなかったとき（`sysctl` の失敗・0〜100 の整数でない出力）は上限の数にする。決めた数と決めた元を `worker 単体 2・E2E 2（空き 64%）` のような1行で出す。
+  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（単体と E2E の合計の予算。正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）を渡すと空きを使わず、単体と E2E のそれぞれに `floor(予算 / 2)`、最小 1 を配る。
+  重い段は錠で1本ずつ走るので、空きと CPU はほかの検証と分け合わない）。
   **`check`・`step-check`・`test:e2e:update` の入口は、起動時に自分の nice 値を 10 にし、起動する子プロセスへ継承させる**
   （`scripts/dev/lib/verification-priority.ts`。CPU の取り合いでは、前面のアプリを検証より先に走らせる。ADR 0146）。
   単体は `dom`・`node` の2つの project に分け、DOM のグローバルを借りる
@@ -157,9 +158,9 @@ Apple M4（10 コア）、ほかのセッションの負荷あり（1 分の平�
 | 中央値     | 66s・65.34s                                  | 57s・56.99s                        |
 | 中央値の差 | なしは壁時計で 13.6%、Duration で 12.8% 短い |                                    |
 
-差は 15% 未満なので `isolate` は既定（あり）に戻し、隔離の一覧（`ISOLATED_FILES`・`node-isolated` project）は要らなくなって外した。
+差は 15% 未満だった。今の `isolate` の設定は `docs/coding-standards/test.md` の「単体の `node` project はファイルごとの隔離を外して走る」の項が決める。
 `tests` の累積時間は出力に無く、Duration の内訳は あり が tests 52〜54%・import 25〜27%、なし が tests 59〜60%・import 16〜17%。
-あり に戻して落ちたテストは無かった（3 回とも 709 ファイル通過）。
+あり で落ちたテストは無かった（3 回とも 709 ファイル通過）。
 
 #### E2E 全件の所要
 

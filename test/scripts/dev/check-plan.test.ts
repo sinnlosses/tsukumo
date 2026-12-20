@@ -151,29 +151,35 @@ describe("planStages", () => {
 describe("groupStagesByLock", () => {
   const fullStages = planStages([], () => [e2eStage([])], false).stages
 
-  function groupNames(groups: readonly (readonly { readonly name: string }[])[]) {
-    return groups.map((group) => group.map((stage) => stage.name))
+  function names(stages: readonly { readonly name: string }[]) {
+    return stages.map((stage) => stage.name)
   }
 
-  test("型のプログラムを読む typecheck・lint の1組と重いフェーズは錠の側、ほかは1フェーズずつ錠を待たない側", () => {
+  function groupNames(groups: readonly (readonly { readonly name: string }[])[]) {
+    return groups.map(names)
+  }
+
+  test("錠の側は型のプログラムを読む typecheck・lint の組と重いフェーズに分かれ、ほかは1フェーズずつ錠を待たない側", () => {
     const { locked, free } = groupStagesByLock(fullStages)
-    expect(groupNames(locked)).toEqual([["typecheck", "lint"], ["test"], ["test:e2e"]])
+    expect(names(locked.typeProgram)).toEqual(["typecheck", "lint"])
+    expect(names(locked.heavy)).toEqual(["test", "test:e2e"])
     expect(groupNames(free)).toEqual([["architecture-map"], ["format:check"], ["token-limit"]])
   })
 
-  test("型のプログラムを読むフェーズが lint だけなら、lint の組が錠の側の先頭", () => {
+  test("型のプログラムを読むフェーズが lint だけなら、型の組は lint だけ", () => {
     const { locked } = groupStagesByLock(fullStages.slice(1))
-    expect(groupNames(locked)).toEqual([["lint"], ["test"], ["test:e2e"]])
+    expect(names(locked.typeProgram)).toEqual(["lint"])
+    expect(names(locked.heavy)).toEqual(["test", "test:e2e"])
   })
 
-  test("離れて並んだ型のフェーズは最初の位置に集まり、両側を平らに戻すと入力のフェーズが欠けず重ならない", () => {
+  test("離れて並んだ型のフェーズは型の組にこの順で集まり、全部を平らに戻すと入力のフェーズが欠けず重ならない", () => {
     const scattered = [
       ...fullStages.filter((stage) => stage.name !== "lint"),
       ...fullStages.filter((stage) => stage.name === "lint"),
     ]
     const { locked, free } = groupStagesByLock(scattered)
-    expect(groupNames(locked)[0]).toEqual(["typecheck", "lint"])
-    const flattened = [...locked.flat(), ...free.flat()]
+    expect(names(locked.typeProgram)).toEqual(["typecheck", "lint"])
+    const flattened = [...locked.typeProgram, ...locked.heavy, ...free.flat()]
     expect(flattened).toHaveLength(scattered.length)
     expect(flattened.map((stage) => stage.name).toSorted()).toEqual(
       scattered.map((stage) => stage.name).toSorted(),
@@ -189,7 +195,7 @@ describe("groupStagesByLock", () => {
       false,
     ).stages
     const { locked, free } = groupStagesByLock(documentStages)
-    expect(locked).toEqual([])
+    expect(locked).toEqual({ typeProgram: [], heavy: [] })
     expect(groupNames(free)).toEqual([["format:check"], ["token-limit"], ["test:document"]])
   })
 })

@@ -8,7 +8,7 @@ export type Stage = {
   readonly args: readonly string[]
   /** worker の数と JSON レポートを渡して走らせる重いフェーズか（軽いフェーズと同時に起こす）。 */
   readonly heavy: boolean
-  /** 型のプログラムを読むフェーズか。読むフェーズどうしは同じ検証の中で直列に走らせる。 */
+  /** 型のプログラムを読むフェーズか。読むフェーズどうしは同じ検証の中で直列に、重いフェーズより先に走らせる。 */
   readonly loadsTypeProgram: boolean
 }
 
@@ -108,29 +108,28 @@ export function planStages(
   }
 }
 
-/** 検証の錠の中で走らせる組（型のプログラムを読む組と重いフェーズ）と、錠を待たない組に分ける。 */
+/** 検証の錠の中で走らせるフェーズ。 */
+export type LockedStages = {
+  /** 型のプログラムを読む段。この順に1つずつ走らせる。 */
+  readonly typeProgram: readonly Stage[]
+  /** 重い段。型の組が全部決まってから同時に起こし、worker を分け合う。 */
+  readonly heavy: readonly Stage[]
+}
+
+/** 検証の錠の中で走らせるフェーズと、錠を待たずに1フェーズずつ起こす組に分ける。 */
 export function groupStagesByLock(stages: readonly Stage[]): {
-  readonly locked: readonly (readonly Stage[])[]
+  readonly locked: LockedStages
   readonly free: readonly (readonly Stage[])[]
 } {
-  const requiresLock = (stage: Stage) => stage.heavy || stage.loadsTypeProgram
   return {
-    locked: groupSerialStages(stages.filter(requiresLock)),
-    free: groupSerialStages(stages.filter((stage) => !requiresLock(stage))),
+    locked: {
+      typeProgram: stages.filter((stage) => stage.loadsTypeProgram),
+      heavy: stages.filter((stage) => stage.heavy),
+    },
+    free: stages.filter((stage) => !stage.heavy && !stage.loadsTypeProgram).map((stage) => [stage]),
   }
 }
 
 export function isCodePath(path: string): boolean {
   return CODE_DIRECTORIES.some((directory) => path.startsWith(directory))
-}
-
-function groupSerialStages(stages: readonly Stage[]): readonly (readonly Stage[])[] {
-  const serial = stages.filter((stage) => stage.loadsTypeProgram)
-  const firstSerialIndex = stages.findIndex((stage) => stage.loadsTypeProgram)
-  return stages.flatMap((stage, index) => {
-    if (!stage.loadsTypeProgram) {
-      return [[stage]]
-    }
-    return index === firstSerialIndex ? [serial] : []
-  })
 }

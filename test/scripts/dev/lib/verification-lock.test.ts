@@ -1,13 +1,14 @@
 import { existsSync, mkdirSync, utimesSync } from "node:fs"
 import { join } from "node:path"
 import process from "node:process"
+import { setImmediate } from "node:timers/promises"
 
 import { describe, expect, test, vi } from "vitest"
 
 import {
   type ExclusionOptions,
   occupyExclusion,
-  runGroupsExclusively,
+  runWavesExclusively,
   verificationLockDirectory,
 } from "../../../../scripts/dev/lib/verification-lock.ts"
 import { readGitCommonDirectory } from "../../../../scripts/shared/git-query.ts"
@@ -82,8 +83,8 @@ describe("occupyExclusion", () => {
   })
 })
 
-describe("runGroupsExclusively", () => {
-  const tempDir = useTempDir("run-groups-exclusively")
+describe("runWavesExclusively", () => {
+  const tempDir = useTempDir("run-waves-exclusively")
   const directory = () => join(tempDir(), "verification-lock")
 
   test("組の中は段を1つずつ起こし、段ごとに結果を返し、最後の段のあとで解放する", async () => {
@@ -92,26 +93,28 @@ describe("runGroupsExclusively", () => {
     const secondGate = Promise.withResolvers<void>()
     const secondStarted = Promise.withResolvers<void>()
 
-    const [results] = runGroupsExclusively(directory(), shortOptions([]), [
+    const [[results] = []] = runWavesExclusively(directory(), shortOptions([]), [
       [
-        {
-          run: async () => {
-            events.push(`1段目が始まった（錠 ${String(existsSync(directory()))}）`)
-            await firstGate.promise
-            events.push("1段目が終わった")
-            return "1段目"
+        [
+          {
+            run: async () => {
+              events.push(`1段目が始まった（錠 ${String(existsSync(directory()))}）`)
+              await firstGate.promise
+              events.push("1段目が終わった")
+              return "1段目"
+            },
+            timedOut: () => "諦めた",
           },
-          timedOut: () => "諦めた",
-        },
-        {
-          run: async () => {
-            events.push(`2段目が始まった（錠 ${String(existsSync(directory()))}）`)
-            secondStarted.resolve()
-            await secondGate.promise
-            return "2段目"
+          {
+            run: async () => {
+              events.push(`2段目が始まった（錠 ${String(existsSync(directory()))}）`)
+              secondStarted.resolve()
+              await secondGate.promise
+              return "2段目"
+            },
+            timedOut: () => "諦めた",
           },
-          timedOut: () => "諦めた",
-        },
+        ],
       ],
     ])
 
@@ -129,22 +132,24 @@ describe("runGroupsExclusively", () => {
     await vi.waitFor(() => expect(existsSync(directory())).toBe(false))
   })
 
-  test("組どうしは1回の占有の中で同時に走り、全部の組が決まってから解放する", async () => {
+  test("波の中の組どうしは同時に走り、全部の組が決まってから解放する", async () => {
     const slowGate = Promise.withResolvers<void>()
     const slowStarted = Promise.withResolvers<void>()
 
-    const [slow, fast] = runGroupsExclusively(directory(), shortOptions([]), [
+    const [[slow, fast] = []] = runWavesExclusively(directory(), shortOptions([]), [
       [
-        {
-          run: async () => {
-            slowStarted.resolve()
-            await slowGate.promise
-            return "遅い組"
+        [
+          {
+            run: async () => {
+              slowStarted.resolve()
+              await slowGate.promise
+              return "遅い組"
+            },
+            timedOut: () => "諦めた",
           },
-          timedOut: () => "諦めた",
-        },
+        ],
+        [{ run: async () => "速い組", timedOut: () => "諦めた" }],
       ],
-      [{ run: async () => "速い組", timedOut: () => "諦めた" }],
     ])
 
     await slowStarted.promise
@@ -155,7 +160,94 @@ describe("runGroupsExclusively", () => {
     await vi.waitFor(() => expect(existsSync(directory())).toBe(false))
   })
 
-  test("新しい錠があると段を1つも起こさず、全部の組の全段が諦めの値になり、錠を消さない", async () => {
+  test("2つ目の波は1つ目の波の段が全部決まるまで（reject を含む）起きず、同じ占有の中で走る", async () => {
+    const events: string[] = []
+    const failingGate = Promise.withResolvers<void>()
+    const slowGate = Promise.withResolvers<void>()
+    const notices: string[] = []
+
+    const [[failing, slow] = [], [heavy] = []] = runWavesExclusively(
+      directory(),
+      shortOptions(notices),
+      [
+        [
+          [
+            {
+              run: async () => {
+                await failingGate.promise
+                throw new Error("型の組が落ちた")
+              },
+              timedOut: () => "諦めた",
+            },
+          ],
+          [
+            {
+              run: async () => {
+                await slowGate.promise
+                return "遅い組"
+              },
+              timedOut: () => "諦めた",
+            },
+          ],
+        ],
+        [
+          [
+            {
+              run: async () => {
+                events.push(`2つ目の波が始まった（錠 ${String(existsSync(directory()))}）`)
+                return "重い段"
+              },
+              timedOut: () => "諦めた",
+            },
+          ],
+        ],
+      ],
+    )
+
+    failingGate.resolve()
+    await expect(failing?.[0]).rejects.toThrow("型の組が落ちた")
+    await setImmediate()
+    expect(events).toEqual([])
+    slowGate.resolve()
+    await expect(slow?.[0]).resolves.toBe("遅い組")
+    await expect(heavy?.[0]).resolves.toBe("重い段")
+    expect(events).toEqual(["2つ目の波が始まった（錠 true）"])
+    expect(notices).toEqual([])
+    await vi.waitFor(() => expect(existsSync(directory())).toBe(false))
+  })
+
+  test("呼んだ側が1つ目の波の結果に付けた後続は、2つ目の波の段が起きる前に走る", async () => {
+    const events: string[] = []
+
+    const [[[first] = []] = [], [[second] = []] = []] = runWavesExclusively(
+      directory(),
+      shortOptions([]),
+      [
+        [[{ run: async () => "1つ目の波", timedOut: () => "諦めた" }]],
+        [
+          [
+            {
+              run: async () => {
+                events.push("2つ目の波が始まった")
+                return "2つ目の波"
+              },
+              timedOut: () => "諦めた",
+            },
+          ],
+        ],
+      ],
+    )
+    const followed = (async () => {
+      await first
+      events.push("呼んだ側の後続")
+    })()
+
+    await followed
+    await second
+    expect(events).toEqual(["呼んだ側の後続", "2つ目の波が始まった"])
+  })
+
+  test("新しい錠があると段を1つも起こさず、全部の波の全段が諦めの値になり、錠を消さない", async () => {
     mkdirSync(directory())
     const notices: string[] = []
     const ran: string[] = []
@@ -167,12 +259,13 @@ describe("runGroupsExclusively", () => {
       timedOut: (message: string) => message,
     })
 
-    const groups = runGroupsExclusively(directory(), shortOptions(notices), [
-      [step("型の1段目"), step("型の2段目")],
-      [step("単体")],
+    const waves = runWavesExclusively(directory(), shortOptions(notices), [
+      [[step("型の1段目"), step("型の2段目")]],
+      [[step("単体")], [step("E2E")]],
     ])
 
-    expect(await Promise.all(groups.flat())).toEqual([
+    expect(await Promise.all(waves.flat(2))).toEqual([
+      expect.stringContaining(directory()),
       expect.stringContaining(directory()),
       expect.stringContaining(directory()),
       expect.stringContaining(directory()),
@@ -182,28 +275,26 @@ describe("runGroupsExclusively", () => {
     expect(existsSync(directory())).toBe(true)
   })
 
-  test("最後の段が reject しても解放する", async () => {
-    const [results] = runGroupsExclusively(directory(), shortOptions([]), [
-      [
-        { run: async () => "1段目", timedOut: () => "諦めた" },
-        { run: () => Promise.reject(new Error("2段目が落ちた")), timedOut: () => "諦めた" },
-      ],
+  test("最後の波の段が reject しても解放する", async () => {
+    const [, [results] = []] = runWavesExclusively(directory(), shortOptions([]), [
+      [[{ run: async () => "1つ目の波", timedOut: () => "諦めた" }]],
+      [[{ run: () => Promise.reject(new Error("2つ目の波が落ちた")), timedOut: () => "諦めた" }]],
     ])
 
-    await expect(results?.[1]).rejects.toThrow("2段目が落ちた")
+    await expect(results?.[0]).rejects.toThrow("2つ目の波が落ちた")
     await vi.waitFor(() => expect(existsSync(directory())).toBe(false))
   })
 
   test("段の途中で持ち主が process.exit すると錠が消える", async () => {
     const script = `
       import { existsSync } from "node:fs"
-      import { runGroupsExclusively } from ${JSON.stringify(LIBRARY_PATH)}
+      import { runWavesExclusively } from ${JSON.stringify(LIBRARY_PATH)}
       const directory = ${JSON.stringify(directory())}
       const options = { waitLimitMs: 50, staleMs: ${String(HOUR_MS)}, pollMs: 5, notify: () => {} }
-      runGroupsExclusively(directory, options, [[{
+      runWavesExclusively(directory, options, [[[{
         run: () => process.stdout.write(String(existsSync(directory)), () => process.exit(0)),
         timedOut: () => process.exit(1),
-      }]])
+      }]]])
     `
 
     const result = await runSubprocess(process.execPath, ["--input-type=module", "-e", script])

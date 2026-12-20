@@ -66,6 +66,7 @@ const ALLOWED_COMMANDS = [
   "tw",
   "claude",
   "caffeinate",
+  "sysctl",
 ] as const
 
 /**
