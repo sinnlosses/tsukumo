@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>右から左の文と日本語以外の字の表示 — 支える範囲の案の見本（2026-12-20）</title>
+<style>
+:root { color-scheme: dark; }
+body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; }
+p { margin: 0 0 14px; color: #b9b4bf; max-width: 1180px; }
+section { margin-bottom: 44px; }
+h2 { font-size: 18px; margin: 0 0 8px; }
+h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; font-size: 13px; }
+h3 { font-size: 15px; margin: 18px 0 6px; }
+ul, ol { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1180px; }
+li b { color: #ece9ef; font-weight: 600; }
+a { color: #b9a6f0; }
+.row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; max-width: 1500px; }
+.row.phone { grid-template-columns: repeat(3, minmax(0, 300px)); }
+.row.two { grid-template-columns: repeat(2, minmax(0, 520px)); }
+figure { margin: 0; }
+figcaption { font-size: 13px; color: #9a95a0; margin-top: 4px; }
+img { display: block; width: 100%; border-radius: 10px; border: 1px solid #2c2a33; }
+.crop img { border-radius: 6px; background: #1d1b22; }
+code { font-size: 12.5px; }
+table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; }
+th, td { padding: 6px 18px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+th { color: #ece9ef; font-weight: 600; }
+.width { font-size: 13px; color: #ece9ef; margin: 10px 0 4px; }
+</style>
+</head>
+<body>
+<h1>右から左の文と日本語以外の字の表示 — 支える範囲の案の見本</h1>
+<p>比べる問い: 応答と UI は日本語のまま（要件 2.2）で、外から来た文字列（依頼・セリフ・名前・題・選択肢・レポートの本文・フェーズ名）にアラビア語・ヘブライ語・簡体字が来たとき、表示をどこまで支えるか。いまはページが <code>&lt;html lang="ja"&gt;</code> で基底の向きが常に左から右なので、右から左の文を省略すると論理の先頭が切れて末尾だけが残り、右から左の文の中の英数字と括弧の並びが崩れる。簡体字は日本語の書体に無い字が別の書体で出る。</p>
+<p>前提: 題材は架空の文字列4つ（アラビア語で始まる文・ヘブライ語で始まる文・<code>تم إصلاح 3 ملفات في src/app.ts بنجاح (12%)</code>・<code>简体中文测试 と 日本語テスト</code>）を、疑似セッションの4場面に差し込んだもの（場面の定義は <code>scene-*.json</code>）。実物の会話は使っていない。各案はコードを変えず、ページを開いたあとに DOM へ <code>dir="auto"</code> を足して（行の中で UI の字と並ぶ値は <code>&lt;bdi dir="auto"&gt;</code> で包んで）撮った。足す器は規則の一覧（案B 46 規則・案C は 4 規則を追加）が持ち、同じページへ「いま → 案B → 案C」の順に累積で当てている。撮影は chromium、幅は 1400x900 と 390x844。</p>
+
+<section><h2>聞きたいこと</h2>
+  <ol>
+    <li><b>支える範囲</b>: 案A 右から左の文を対象外と要件 2.2 に書き、コードは変えない／案B 外から来た文字列の器にだけ <code>dir="auto"</code>（行の中は <code>&lt;bdi&gt;</code>）を付ける／案C 案B に加え、レポートの段落・表のセル・箇条書きの項目にも付けて右から左の段落を右に揃える</li>
+    <li><b>書体の代替</b>: (a) OS の代替に任せる（いま）／(b) 本文の書体の並びに <code>"Hiragino Sans", "PingFang SC", "PingFang TC", "Apple SD Gothic Neo"</code> を足す。(c) <code>font-size-adjust</code> だけを直す案は、測った結果、原因でなかったので載せていない（下の測定）</li>
+    <li><b>省略の向き</b>: 案B・C では <code>dir="auto"</code> を付けた器で省略記号が左に出て、右から左の文の論理の先頭が残る。撮った器のすべてで先頭が残ったので、先頭を残す JS の切り詰めは要らないと考えている</li>
+    <li><b>決定の置き場</b>: 案A なら要件の1行だけ。案B・C なら対象の器の一覧と省略・書体の扱いを ADR に書き、画面の正典と実装（GH-3251）は後段で直す</li>
+    <li><b>webkit の太字ラベルと本文の隙間</b>: モンキーテストで「隙間が消える」とされた件は、今回の測定では再現しなかった（下の隙間の段）。範囲に含めず、再現する場面が見つかったら別に起こす形でよいか</li>
+  </ol>
+</section>
+
+<section><h2>決定</h2>
+  <p>2026-12-20、利用者がこのページを見て案A を選んだ。正典は <code>docs/requirements/purpose-and-scope.md</code> 2.2 の「右から左の文（アラビア語・ヘブライ語）の表示」の項目。</p>
+  <ol>
+    <li><b>支える範囲</b>: 案A。右から左の文の表示を対象外と要件 2.2 に書き、コードは変えない。省略で論理の先頭が切れること、英数字と括弧の並びが崩れることは受け入れる</li>
+    <li><b>書体の代替</b>: (a)。OS の代替に任せ、書体の並びと画面の正典 13.3 は変えない。chromium で簡体字が 0.92 倍に縮むことは受け入れる</li>
+    <li><b>省略の向き</b>: 案A に従い扱わない</li>
+    <li><b>決定の置き場</b>: 要件の1行で足りるので ADR は書かない。実装の後段（GH-3251）は要らない</li>
+    <li><b>webkit の太字ラベルと本文の隙間</b>: 再現しなかったので扱わない</li>
+  </ol>
+</section>
+
+<section><h2>数えた値と測った値</h2>
+  <h3>省略する器（<code>text-overflow: ellipsis</code>）の分類</h3>
+  <p><code>grep -rn "text-overflow: ellipsis" src/browser</code> の 62 か所・43 ファイルを、その class を当てる部品が出す値で分けた。</p>
+  <table>
+    <tr><th>区分</th><th>か所</th><th>例</th></tr>
+    <tr><td>外（外から来た自然文）</td><td>37</td><td>やり取りの列の行・レーンの題とフェーズ名・Timeline の行名とレーン名・帯の見出し・依頼の札のタスクの題・記憶とセッションとタスクの題・キャラクターの名前・ワークフローの段の題</td></tr>
+    <tr><td>機（機械の字。左から右のまま）</td><td>14</td><td>タスク ID・パス・作業ツリーとプロジェクトの名前・ファイル名・コード片の行</td></tr>
+    <tr><td>固（UI の固定の字）</td><td>11</td><td>設定の名前・状態の語・コマンドの名前・知らせの定型文</td></tr>
+  </table>
+  <p>外の 37 か所は CSS 26 ファイルにまたがり、省略しない器（依頼の全文・セリフの吹き出し2つ・選択肢のラベル2つ・手順の図のレーン名）を足すと、案B で触る部品は 34 ファイルになる。案C はレポートの描き手（<code>markdown.tsx</code>・<code>item-list-leaf.tsx</code>・<code>ui/list/list.tsx</code>）と表の揃えの CSS が加わる。依頼の全文は <code>line-clamp</code> で畳むので grep に掛からず、<code>request-block.css</code> の省略の行は依頼の札（タスクの題とコマンド名）の方。</p>
+  <p>案B の 46 規則のうち、この4場面に出たのは 20 規則。記憶・キャラクター・タスクの板・設定・日記の器はこの見本では撮っていない。</p>
+
+  <h3>簡体字の字の大きさ</h3>
+  <p><code>report-timeline</code> の 1400 で、レポートの中の段落とセリフの <code>简体中文测试 と 日本語テスト</code> を、1字ずつの <code>Range</code> の幅（送り幅。漢字・かなは 1em）で測った。本文は 14px。</p>
+  <table>
+    <tr><th>ブラウザ</th><th>位置</th><th><code>font-size-adjust</code></th><th>简</th><th>中</th><th>日</th><th>使われた書体（chromium の CDP）</th></tr>
+    <tr><td>chromium</td><td>セリフ（レポートの外）</td><td>none</td><td>12.94</td><td>14.02</td><td>14.02</td><td>.Hiragino Sans GB Interface W3 ×3・Hiragino Kaku Gothic ProN ×12</td></tr>
+    <tr><td>chromium</td><td>レポートの段落</td><td>ex-height 0.545</td><td>13.39</td><td>14.02</td><td>14.02</td><td>同上</td></tr>
+    <tr><td>chromium</td><td>レポートの段落</td><td>none に変えた</td><td>12.94</td><td>14.02</td><td>14.02</td><td>同上</td></tr>
+    <tr><td>webkit</td><td>セリフ</td><td>none</td><td>14</td><td>14</td><td>14</td><td>—</td></tr>
+    <tr><td>webkit</td><td>レポートの段落</td><td>ex-height 0.545</td><td>16</td><td>15</td><td>15</td><td>—</td></tr>
+    <tr><td>webkit</td><td>レポートの段落</td><td>none に変えた</td><td>14</td><td>14</td><td>14</td><td>—</td></tr>
+  </table>
+  <p>chromium では簡体字だけが 0.92em に縮み、レポートの外でも、<code>font-size-adjust</code> を外しても揃わない。原因は chromium が代替に選ぶ <code>.Hiragino Sans GB Interface</code> の字面で、<code>font-size-adjust</code> ではない（むしろ 13.39px へ少し寄せている）。それで論点2 の (c) は見本に載せていない。webkit は外で揃い、レポートの中では <code>font-size-adjust</code> で日本語が 15px・簡体字が 16px に広がる。390 幅でも同じ傾向（chromium のセリフで 简 12.02・中 13.02、webkit は揃う）。</p>
+</section>
+
+<section><h2>ガイドラインと製品の作法</h2>
+  <ul>
+    <li><b>向きの分からない差し込みの字は markup で示す。</b>W3C の国際化の記事は、実行時に入る向きの分からない文字列について「その場所をぴったり包む要素があれば <code>dir="auto"</code> を足し、無ければ <code>bdi</code> で包む」と勧める。<code>dir="auto"</code> は最初の強い字で基底の向きを決め、<code>dir</code> の無い <code>bdi</code> は <code>dir="auto"</code> と同じに振る舞う</li>
+    <li><b>CSS で基底の向きを決めない。</b>同じく W3C は、向きは文書の意味に関わるので markup に置き、CSS（<code>direction</code>・<code>unicode-bidi</code>）で基底の向きを当てないよう勧める。<code>unicode-bidi: plaintext</code> は画では <code>dir="auto"</code> と同じになったが、HTML の作法に合わないので、器の class に掛ける CSS だけの形は採らない</li>
+    <li><b>自動の判定は先頭の字で決まる。</b>右から左の字で始まる英語の多い文は右から左と判定される、と W3C も注意している。<code>dir="auto"</code> は日本語・英数字で始まる値の画を変えないので、外の器に広めに付けても今の日本語の画は動かない</li>
+    <li><b>Astryx の部品は <code>dir</code> を受ける。</b><code>@astryxdesign/core</code> の <code>BaseProps</code> は残す属性に <code>dir</code> を挙げ、<code>Text</code> は残りの props を要素へ渡す（<code>pnpm exec astryx component Text --source</code>）。一方 tsukumo の <code>ui/</code> のラッパー部品（<code>Text</code> など）は props を閉じているので、実装ではラッパー部品に <code>dir</code> の欄を足すか、値を <code>&lt;bdi&gt;</code> で包む</li>
+  </ul>
+  <p>読んだもの: <a href="https://www.w3.org/International/articles/inline-bidi-markup/">W3C Inline markup and bidirectional text in HTML</a>・<a href="https://www.w3.org/International/questions/qa-html-dir">W3C Structural markup and right-to-left text in HTML</a>・<code>node_modules/@astryxdesign/core/src/BaseProps.ts</code>。</p>
+</section>
+
+<section><h2>手順を開いた帯<small>work-strip-lanes。やり取りの列・帯の見出し・レーンの題とフェーズ名・依頼とセリフの吹き出し</small></h2>
+  <p class="width">1400</p>
+  <div class="row">
+    <figure><a href="work-strip-lanes-1400-now.jpg"><img src="work-strip-lanes-1400-now.jpg" alt="いま。左のやり取りの行と依頼の吹き出しは src/app.ts と (12%) が書いた順と違う順に並び、帯の見出しはアラビア語の文の末尾だけが見える" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="work-strip-lanes-1400-b.jpg"><img src="work-strip-lanes-1400-b.jpg" alt="案B。やり取りの行と帯の見出しは省略記号が左に出て先頭が見える。依頼の吹き出しは右に寄り、src/app.ts と (12%) が正しい順に並ぶ" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="work-strip-lanes-1400-c.jpg"><img src="work-strip-lanes-1400-c.jpg" alt="案C。この場面にはレポートが無いので案B と同じ" /></a><figcaption>案C（レポートが無いので案B と同じ）</figcaption></figure>
+  </div>
+  <p class="width">390</p>
+  <div class="row phone">
+    <figure><a href="work-strip-lanes-390-now.jpg"><img src="work-strip-lanes-390-now.jpg" alt="いま。手順の板の T-a の題はヘブライ語の文の末尾だけが見える" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="work-strip-lanes-390-b.jpg"><img src="work-strip-lanes-390-b.jpg" alt="案B。T-a の題は先頭の שלום から見え、省略記号が左に出る" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="work-strip-lanes-390-c.jpg"><img src="work-strip-lanes-390-c.jpg" alt="案C。案B と同じ" /></a><figcaption>案C</figcaption></figure>
+  </div>
+  <ul>
+    <li>いまは、帯の見出し（今のフェーズ名）と狭い画面のレーンの題で右から左の文の論理の末尾が残り先頭が切れ、やり取りの列の行は英数字と括弧の並びが崩れる。案B はどれも先頭から書いた順に読め、省略記号が左に出る</li>
+    <li>依頼の吹き出しの <code>src/app.ts</code> と <code>(12%)</code> の並びは、案B で書いた順（右から <code>تم إصلاح</code>）に戻る</li>
+    <li>390 のレーンの経過「8145時間13分」は同梱の場面の時刻から数えた値で、この課題とは関係しない</li>
+  </ul>
+</section>
+
+<section><h2>Timeline の図<small>report-timeline の図1。行名にアラビア語とヘブライ語</small></h2>
+  <p class="width">1400</p>
+  <div class="row">
+    <figure><a href="report-timeline-figure-1400-now.jpg"><img src="report-timeline-figure-1400-now.jpg" alt="いま。1行目と2行目の行名は文の末尾側が見える" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="report-timeline-figure-1400-b.jpg"><img src="report-timeline-figure-1400-b.jpg" alt="案B。行名は先頭から見えて右に寄り、1行目の行名の右端が棒に接する" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="report-timeline-figure-1400-c.jpg"><img src="report-timeline-figure-1400-c.jpg" alt="案C。図は案B と同じ" /></a><figcaption>案C</figcaption></figure>
+  </div>
+  <p class="width">390</p>
+  <div class="row phone">
+    <figure><a href="report-timeline-figure-390-now.jpg"><img src="report-timeline-figure-390-now.jpg" alt="いま。狭い画面では行名が棒の上の行に出て、左に寄る" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="report-timeline-figure-390-b.jpg"><img src="report-timeline-figure-390-b.jpg" alt="案B。行名は右に寄り先頭から読める" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="report-timeline-figure-390-c.jpg"><img src="report-timeline-figure-390-c.jpg" alt="案C。図は案B と同じ" /></a><figcaption>案C</figcaption></figure>
+  </div>
+  <ul>
+    <li>案B では右から左の行名が名前の列の右端（棒の側）に寄るので、14:00 ちょうどに始まる棒と字が接する。実装では広い画面の名前の列の終わりに余白が要る</li>
+  </ul>
+</section>
+
+<section><h2>レポートの本文<small>report-timeline の節1。段落・箇条書き・表・ItemList</small></h2>
+  <p class="width">1400</p>
+  <div class="row">
+    <figure><a href="report-timeline-body-1400-now.jpg"><img src="report-timeline-body-1400-now.jpg" alt="いま。アラビア語の段落は左に寄り、src/app.ts と (12%) の段落は並びが崩れる" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="report-timeline-body-1400-b.jpg"><img src="report-timeline-body-1400-b.jpg" alt="案B。本文は今と同じ" /></a><figcaption>案B（本文は今と同じ）</figcaption></figure>
+    <figure><a href="report-timeline-body-1400-c.jpg"><img src="report-timeline-body-1400-c.jpg" alt="案C。アラビア語の2つの段落が右に揃い、英数字と括弧の並びが戻る。日本語のラベルで始まる項目と表のセルは左のまま" /></a><figcaption>案C</figcaption></figure>
+  </div>
+  <p class="width">390</p>
+  <div class="row phone">
+    <figure><a href="report-timeline-body-390-now.jpg"><img src="report-timeline-body-390-now.jpg" alt="いま。段落と表のセルは左に寄る" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="report-timeline-body-390-b.jpg"><img src="report-timeline-body-390-b.jpg" alt="案B。本文は今と同じ" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="report-timeline-body-390-c.jpg"><img src="report-timeline-body-390-c.jpg" alt="案C。段落は右に揃う。表のセルのヘブライ語は折り返した2行目が左に残る" /></a><figcaption>案C</figcaption></figure>
+  </div>
+  <ul>
+    <li>案C は右から左の段落を右に揃え、英数字と括弧の並びを戻す。日本語のラベルで始まる項目（<code>**架空のラベル** …</code>）は最初の強い字が日本語なので左から右のまま</li>
+    <li>表の <code>th</code>・<code>td</code> は <code>report-notation-table.css</code> が <code>text-align: left</code> を当てているので、<code>dir="auto"</code> だけでは右に揃わない（390 のセルは折り返した2行目が左に残る）。案C を採るなら、ここを <code>start</code> に変える</li>
+  </ul>
+</section>
+
+<section><h2>選択肢<small>question-multi。広い画面はお伺い、狭い画面は答え待ちのカード</small></h2>
+  <p class="width">1400</p>
+  <div class="row">
+    <figure><a href="question-multi-1400-now.jpg"><img src="question-multi-1400-now.jpg" alt="いま。選択肢のラベルの src/app.ts と (12%) の並びが崩れる" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="question-multi-1400-b.jpg"><img src="question-multi-1400-b.jpg" alt="案B。選択肢のラベルが書いた順に並ぶ" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="question-multi-1400-c.jpg"><img src="question-multi-1400-c.jpg" alt="案C。案B と同じ" /></a><figcaption>案C</figcaption></figure>
+  </div>
+  <p class="width">390</p>
+  <div class="row phone">
+    <figure><a href="question-multi-390-now.jpg"><img src="question-multi-390-now.jpg" alt="いま。答え待ちのカードの選択肢は折り返した2行目が左に寄り、src/app.ts と (12%) の並びが崩れる" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="question-multi-390-b.jpg"><img src="question-multi-390-b.jpg" alt="案B。選択肢は右に寄り、折り返しも右に揃う" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="question-multi-390-c.jpg"><img src="question-multi-390-c.jpg" alt="案C。案B と同じ" /></a><figcaption>案C</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>依頼のカード<small>phone-layout。アラビア語の長い依頼</small></h2>
+  <p class="width">1400</p>
+  <div class="row">
+    <figure><a href="phone-layout-1400-now.jpg"><img src="phone-layout-1400-now.jpg" alt="いま。依頼の全文は左に寄る" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="phone-layout-1400-b.jpg"><img src="phone-layout-1400-b.jpg" alt="案B。依頼の全文が右に揃う" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="phone-layout-1400-c.jpg"><img src="phone-layout-1400-c.jpg" alt="案C。案B と同じ" /></a><figcaption>案C</figcaption></figure>
+  </div>
+  <p class="width">390</p>
+  <div class="row phone">
+    <figure><a href="phone-layout-390-now.jpg"><img src="phone-layout-390-now.jpg" alt="いま。依頼のカードの2行目が左に寄る" /></a><figcaption>いま</figcaption></figure>
+    <figure><a href="phone-layout-390-b.jpg"><img src="phone-layout-390-b.jpg" alt="案B。2行とも右に揃い、畳んだ印が左に出る" /></a><figcaption>案B</figcaption></figure>
+    <figure><a href="phone-layout-390-c.jpg"><img src="phone-layout-390-c.jpg" alt="案C。案B と同じ" /></a><figcaption>案C</figcaption></figure>
+  </div>
+</section>
+
+<section><h2>書体の段<small>report-timeline の 1400。簡体字と日本語を1つの語に並べた</small></h2>
+  <div class="row two crop">
+    <figure><a href="font-chromium-speech-now.jpg"><img src="font-chromium-speech-now.jpg" alt="chromium のいま。セリフの 简 测 试 が 体 中 文 より小さく細い" /></a><figcaption>chromium・セリフ・(a) いま</figcaption></figure>
+    <figure><a href="font-chromium-speech-b.jpg"><img src="font-chromium-speech-b.jpg" alt="chromium の (b)。简 测 试 が 体 中 文 と同じ大きさになる" /></a><figcaption>chromium・セリフ・(b) 書体の並びに足す</figcaption></figure>
+    <figure><a href="font-chromium-report-now.jpg"><img src="font-chromium-report-now.jpg" alt="chromium のいま。レポートの段落でも簡体字が小さい" /></a><figcaption>chromium・レポートの段落・(a) いま</figcaption></figure>
+    <figure><a href="font-chromium-report-b.jpg"><img src="font-chromium-report-b.jpg" alt="chromium の (b)。レポートの段落で字の大きさが揃う" /></a><figcaption>chromium・レポートの段落・(b)</figcaption></figure>
+    <figure><a href="font-webkit-speech-now.jpg"><img src="font-webkit-speech-now.jpg" alt="webkit のいま。セリフの字は揃っている" /></a><figcaption>webkit・セリフ・(a) いま</figcaption></figure>
+    <figure><a href="font-webkit-speech-b.jpg"><img src="font-webkit-speech-b.jpg" alt="webkit の (b)。いまと同じ" /></a><figcaption>webkit・セリフ・(b)</figcaption></figure>
+    <figure><a href="font-webkit-report-now.jpg"><img src="font-webkit-report-now.jpg" alt="webkit のいま。レポートの段落" /></a><figcaption>webkit・レポートの段落・(a) いま</figcaption></figure>
+    <figure><a href="font-webkit-report-b.jpg"><img src="font-webkit-report-b.jpg" alt="webkit の (b)。いまと同じ" /></a><figcaption>webkit・レポートの段落・(b)</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>chromium</th><th>简</th><th>中</th><th>日</th><th>使われた書体</th></tr>
+    <tr><td>(a) セリフ</td><td>12.94</td><td>14.02</td><td>14.02</td><td>.Hiragino Sans GB Interface W3 ×3・Hiragino Kaku Gothic ProN ×12</td></tr>
+    <tr><td>(b) セリフ</td><td>14</td><td>14</td><td>14.02</td><td>PingFang SC ×3・Hiragino Sans ×12</td></tr>
+    <tr><td>(a) レポートの段落</td><td>13.39</td><td>14.02</td><td>14.02</td><td>.Hiragino Sans GB Interface W3 ×3・Hiragino Kaku Gothic ProN ×10</td></tr>
+    <tr><td>(b) レポートの段落</td><td>14.5</td><td>14.52</td><td>14.5</td><td>PingFang SC ×3・Hiragino Sans ×10</td></tr>
+  </table>
+  <ul>
+    <li>(b) は chromium で簡体字の大きさを日本語に揃える。同じ語の中で、簡体字だけの字（简・测・试）は PingFang SC、日本語と共通の字（体・中・文）は Hiragino Sans に分かれる</li>
+    <li>(b) は日本語の字の書体も、chromium の代替の Hiragino Kaku Gothic ProN から Hiragino Sans に変える（どちらもヒラギノ角ゴの系統）。webkit は今も (b) も同じ値</li>
+    <li>(b) は <code>principle-and-type.md</code> 13.3 の「書体は2本」の決まりを変える。書体はすべて macOS の内蔵で、ネットワークへは出ない</li>
+  </ul>
+</section>
+
+<section><h2>隙間の段<small>report-timeline の 1400。太字のラベルのあとにアラビア語の本文</small></h2>
+  <h3>ItemList（bullet）の項目（ラベルは <code>strong.item-name</code> の <code>padding-inline-end: 0.75em</code> で離す）</h3>
+  <div class="row crop">
+    <figure><a href="gap-webkit-itemlist-now.jpg"><img src="gap-webkit-itemlist-now.jpg" alt="webkit のいま。ラベルと本文のあいだに隙間がある" /></a><figcaption>webkit・いま</figcaption></figure>
+    <figure><a href="gap-webkit-itemlist-b.jpg"><img src="gap-webkit-itemlist-b.jpg" alt="webkit の案B。いまと同じ" /></a><figcaption>webkit・案B</figcaption></figure>
+    <figure><a href="gap-webkit-itemlist-c.jpg"><img src="gap-webkit-itemlist-c.jpg" alt="webkit の案C。項目は日本語のラベルで始まるので左から右のまま" /></a><figcaption>webkit・案C</figcaption></figure>
+    <figure><a href="gap-chromium-itemlist-now.jpg"><img src="gap-chromium-itemlist-now.jpg" alt="chromium のいま" /></a><figcaption>chromium・いま</figcaption></figure>
+    <figure><a href="gap-chromium-itemlist-b.jpg"><img src="gap-chromium-itemlist-b.jpg" alt="chromium の案B" /></a><figcaption>chromium・案B</figcaption></figure>
+    <figure><a href="gap-chromium-itemlist-c.jpg"><img src="gap-chromium-itemlist-c.jpg" alt="chromium の案C" /></a><figcaption>chromium・案C</figcaption></figure>
+  </div>
+  <h3>markdown の箇条書き（<code>- **架空のラベル** …</code>。ラベルのあとに本物の空白）</h3>
+  <div class="row crop">
+    <figure><a href="gap-webkit-markdown-now.jpg"><img src="gap-webkit-markdown-now.jpg" alt="webkit のいま。空白1つ分の隙間" /></a><figcaption>webkit・いま</figcaption></figure>
+    <figure><a href="gap-webkit-markdown-b.jpg"><img src="gap-webkit-markdown-b.jpg" alt="webkit の案B" /></a><figcaption>webkit・案B</figcaption></figure>
+    <figure><a href="gap-webkit-markdown-c.jpg"><img src="gap-webkit-markdown-c.jpg" alt="webkit の案C" /></a><figcaption>webkit・案C</figcaption></figure>
+    <figure><a href="gap-chromium-markdown-now.jpg"><img src="gap-chromium-markdown-now.jpg" alt="chromium のいま" /></a><figcaption>chromium・いま</figcaption></figure>
+    <figure><a href="gap-chromium-markdown-b.jpg"><img src="gap-chromium-markdown-b.jpg" alt="chromium の案B" /></a><figcaption>chromium・案B</figcaption></figure>
+    <figure><a href="gap-chromium-markdown-c.jpg"><img src="gap-chromium-markdown-c.jpg" alt="chromium の案C" /></a><figcaption>chromium・案C</figcaption></figure>
+  </div>
+  <table>
+    <tr><th>ラベルの字の右端から本文の字の左端まで（px）</th><th>chromium 1400</th><th>webkit 1400</th><th>chromium 390</th><th>webkit 390</th></tr>
+    <tr><td>ItemList（bullet）</td><td>10.5</td><td>11.77</td><td>9.75</td><td>11.07</td></tr>
+    <tr><td>markdown の箇条書き</td><td>3.92</td><td>3.9</td><td>3.72</td><td>3.7</td></tr>
+  </table>
+  <p>どちらの作りでも、どちらのブラウザでも隙間は消えなかった。案B・C で項目の向きは変わらない（日本語のラベルが先頭の強い字）。</p>
+</section>
+
+<section><h2>比べた観点</h2>
+  <table>
+    <tr><th>観点</th><th>案A 対象外</th><th>案B 外の器</th><th>案C 外の器＋レポート</th></tr>
+    <tr><td>省略で右から左の文の先頭が残る</td><td>残らない</td><td>残る</td><td>残る</td></tr>
+    <tr><td>英数字と括弧の並び（依頼・選択肢・吹き出し）</td><td>崩れる</td><td>戻る</td><td>戻る</td></tr>
+    <tr><td>レポートの段落の揃えと並び</td><td>崩れる</td><td>崩れる</td><td>右に揃い、並びが戻る</td></tr>
+    <tr><td>日本語・英数字の画</td><td>変わらない</td><td>変わらない</td><td>変わらない</td></tr>
+    <tr><td>直す器</td><td>0（要件の1行）</td><td>46 規則・部品 34 ファイル</td><td>案B ＋ 4 規則（描き手 3 ファイル・表の揃え）</td></tr>
+    <tr><td>あわせて要る直し</td><td>—</td><td>Timeline の名前の列の余白・<code>ui/</code> のラッパー部品の <code>dir</code></td><td>案B ＋ 表の <code>text-align</code> を <code>start</code> に</td></tr>
+  </table>
+</section>
+
+<section><h2>ついでに見つけたこと</h2>
+  <ul>
+    <li><code>question-multi</code> の場面は、主ブランチの <code>node scripts/capture/capture-view.ts --scene question-multi</code> でも「描き直しが終わらなかった（5000ms）」で落ちる。立ち絵の <code>portrait-beckon</code>（10.8 秒の有限の動き）が <code>settlePage</code> の上限を越えるため。この見本は、上限を越えたら走っている有限の動きを終わらせて待ち直して撮った</li>
+  </ul>
+</section>
+</body>
+</html>
