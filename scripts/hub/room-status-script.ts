@@ -1,5 +1,5 @@
 // 格子のページの script に差す、部屋から届く状態の語の受け取りと描き込みの断片。
-// 主の script の `ports`・`rows`・`state` を使い、`rows` の宣言より後ろに差す。
+// 主の script の `ports`・`rows`・`state` と、答え待ちの断片（`awaitingJumpScript`）の `drawAwaitingJump` を使い、`rows` の宣言より後ろに差す。
 
 import { ROOM_STATUS_MARKS } from "../../src/browser/components/page/conversation/domain/room-status.ts"
 import type { RoomStatus } from "../../src/browser/lib/grid-key.ts"
@@ -46,6 +46,7 @@ export function roomStatusScript(): string {
     try {
       sessionStorage.setItem(roomStatusesKey, JSON.stringify(Object.fromEntries(ports.map((port, i) => [String(port), roomStatuses[i]]))));
     } catch {}
+    drawAwaitingJump();
   }
   function drawRoomStatus(index) {
     const { status, endedWhileCollapsed } = roomStatuses[index];

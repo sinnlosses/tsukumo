@@ -10,10 +10,15 @@
 export function hubSidebarCss(): string {
   return `  .hub-sidebar { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid #3c3c3c; background: #222; }
   .sidebar-head { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px; border-bottom: 1px solid #3c3c3c; }
-  .sidebar-brand { display: flex; gap: 8px; align-items: center; min-width: 0; font-size: 15px; font-weight: 700; }
+  .sidebar-brand { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 15px; font-weight: 700; }
   .sidebar-mark { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #f2b0a0; color: #1c1c1c; font-size: 13px; }
   .sidebar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .room-grid-reload { flex: none; margin-left: auto; padding: 2px 10px; border: 1px solid #555; border-radius: 999px; color: inherit; font-size: 12px; font-weight: normal; text-decoration: none; }
+  .room-grid-reload { flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid #555; border-radius: 999px; color: inherit; font-size: 12px; font-weight: normal; text-decoration: none; }
+  .jump-awaiting { flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid #e0a63a; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: normal; white-space: nowrap; cursor: pointer; }
+  .jump-awaiting[hidden] { display: none; }
+  .jump-awaiting::before { content: "?"; margin-right: 4px; color: #e0a63a; font-weight: 700; }
+  .jump-awaiting:hover { background: #333; }
+  .jump-awaiting:not([hidden]) + .room-grid-reload { margin-left: 0; }
   .room-grid-reload:hover { background: #333; }
   .sidebar-tools { display: flex; gap: 8px; align-items: center; }
   .grid-switch { display: inline-flex; padding: 2px; border: 1px solid #555; border-radius: 999px; }

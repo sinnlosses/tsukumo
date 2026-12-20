@@ -240,6 +240,20 @@ describe("buildRoomGridHtml", () => {
     expect(script).toContain(JSON.stringify(ROOM_STATUS_MARKS))
   })
 
+  test("頭に隠したままの答え待ちのボタンを置き、⌃⌥A・部屋から届く command・ボタンの押下が同じ移り方をし、digit だけの知らせは数字として読む", () => {
+    const html = buildRoomGridHtml([room()], PAGE)
+    const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""
+
+    expect(html).toMatch(/<button type="button" class="jump-awaiting"[^>]* hidden>/)
+    expect(html).toContain("（⌃⌥A）")
+    expect(script).toContain(`event.code === "KeyA" && event.ctrlKey && event.altKey`)
+    expect(script).toContain("event.data.command === jumpAwaitingCommand")
+    expect(script).toContain(`button.classList.contains("jump-awaiting")) jumpToAwaiting()`)
+    expect(script).toContain(`input("jump", port)`)
+    expect(script).toContain("const digit = event.data?.digit;")
+    expect(script).toContain(JSON.stringify(GRID_KEY_MESSAGE_KIND))
+  })
+
   test("部屋から届いた ⌥⌥ は、選んでいる部屋でなく送り主の部屋を開く入力にする", () => {
     const html = buildRoomGridHtml([room()], PAGE)
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ""

@@ -2,13 +2,15 @@ import { describe, expect, expectTypeOf, it, vi } from "vitest"
 
 import {
   GRID_DIGEST_REQUEST_MESSAGE_KIND,
+  GRID_JUMP_AWAITING_COMMAND,
+  GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_DIGEST_MESSAGE_KIND,
   GRID_ROOM_EXPANDED_MESSAGE_KIND,
   GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
   gridDigestRequestOriginOf,
   type GridKeyEvent,
-  gridKeyDigit,
+  gridKeyMessage,
   type GridRoomDigest,
   OPTION_DOUBLE_TAP_MS,
   type OptionTapEvent,
@@ -31,24 +33,34 @@ function press(code: string, modifiers: Partial<GridKeyEvent> = {}): GridKeyEven
   }
 }
 
-describe("gridKeyDigit", () => {
-  it("⌃⌥ と数字は、上段でもテンキーでもその数字を返す", () => {
-    expect(gridKeyDigit(press("Digit1"))).toBe(1)
-    expect(gridKeyDigit(press("Digit0"))).toBe(0)
-    expect(gridKeyDigit(press("Numpad9"))).toBe(9)
+describe("gridKeyMessage", () => {
+  const digit = (n: number) => ({ kind: GRID_KEY_MESSAGE_KIND, digit: n })
+
+  it("⌃⌥ と数字は、上段でもテンキーでもその数字つきの知らせになる", () => {
+    expect(gridKeyMessage(press("Digit1"))).toEqual(digit(1))
+    expect(gridKeyMessage(press("Digit0"))).toEqual(digit(0))
+    expect(gridKeyMessage(press("Numpad9"))).toEqual(digit(9))
+  })
+
+  it("⌃⌥A は digit を持たず command だけを持つ知らせになる（digit だけを読む更新前の格子は数字として扱えない）", () => {
+    const jump = gridKeyMessage(press("KeyA"))
+    expect(jump).toEqual({ kind: GRID_KEY_MESSAGE_KIND, command: GRID_JUMP_AWAITING_COMMAND })
+    expect(jump).not.toHaveProperty("digit")
   })
 
   it("⌃ だけ・⌥ だけ・⌘ や ⇧ を足した押し方・変換中は読まない", () => {
-    expect(gridKeyDigit(press("Digit1", { altKey: false }))).toBe("none")
-    expect(gridKeyDigit(press("Digit1", { ctrlKey: false }))).toBe("none")
-    expect(gridKeyDigit(press("Digit1", { metaKey: true }))).toBe("none")
-    expect(gridKeyDigit(press("Digit1", { shiftKey: true }))).toBe("none")
-    expect(gridKeyDigit(press("Digit1", { isComposing: true }))).toBe("none")
+    for (const code of ["Digit1", "KeyA"]) {
+      expect(gridKeyMessage(press(code, { altKey: false }))).toBe("none")
+      expect(gridKeyMessage(press(code, { ctrlKey: false }))).toBe("none")
+      expect(gridKeyMessage(press(code, { metaKey: true }))).toBe("none")
+      expect(gridKeyMessage(press(code, { shiftKey: true }))).toBe("none")
+      expect(gridKeyMessage(press(code, { isComposing: true }))).toBe("none")
+    }
   })
 
-  it("数字でないキーは読まない", () => {
-    expect(gridKeyDigit(press("KeyA"))).toBe("none")
-    expect(gridKeyDigit(press("Escape"))).toBe("none")
+  it("数字でも ⌃⌥A でもないキーは読まない", () => {
+    expect(gridKeyMessage(press("KeyB"))).toBe("none")
+    expect(gridKeyMessage(press("Escape"))).toBe("none")
   })
 })
 

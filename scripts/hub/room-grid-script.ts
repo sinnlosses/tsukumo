@@ -1,6 +1,7 @@
 // 格子のページの `<script>` の中身を組む。
 
 import {
+  GRID_JUMP_AWAITING_COMMAND,
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_EXPANDED_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
@@ -8,6 +9,7 @@ import {
   GRID_TOGGLE_MESSAGE_KIND,
   OPTION_DOUBLE_TAP_MS,
 } from "../../src/browser/lib/grid-key.ts"
+import { awaitingJumpScript } from "./awaiting-jump-script.ts"
 import { bringToFrontScript } from "./bring-to-front-script.ts"
 import { listResizerScript, listWidthScript } from "./list-width-script.ts"
 import { type HubRoomActions, roomActionScript } from "./room-action-script.ts"
@@ -51,6 +53,7 @@ export function roomGridScript(
   const roomReadyMessageKind = ${JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND)};
   const roomStatusMessageKind = ${JSON.stringify(GRID_ROOM_STATUS_MESSAGE_KIND)};
   const roomExpandedMessageKind = ${JSON.stringify(GRID_ROOM_EXPANDED_MESSAGE_KIND)};
+  const jumpAwaitingCommand = ${JSON.stringify(GRID_JUMP_AWAITING_COMMAND)};
   const optionDoubleTapMs = ${String(OPTION_DOUBLE_TAP_MS)};
   const ports = ${JSON.stringify(rooms.map((room) => room.port))};
 ${roomViewScript()}
@@ -60,6 +63,7 @@ ${roomViewScript()}
   const frames = cells.map((cell) => cell.querySelector("iframe"));
   const readyFrames = new Set();
 ${roomStatusScript()}
+${awaitingJumpScript()}
   let state = readSavedView(ports);
   function keepFocusOnGrid() {
     if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
@@ -103,6 +107,10 @@ ${roomStatusScript()}
       input("open", ports[digit - 1]);
     }
   }
+  function jumpToAwaiting() {
+    const port = nextAwaitingPort(ports, state.room);
+    if (port !== "none") input("jump", port);
+  }
   if (state.view !== "grid") paint();
   document.addEventListener("click", (event) => {
     const target = event.target instanceof Element ? event.target : undefined;
@@ -110,6 +118,7 @@ ${roomStatusScript()}
     if (button === null || button === undefined) return;
     const port = Number(button.closest("[data-port]")?.dataset.port);
     if (button.classList.contains("room-row") || button.classList.contains("room-menu-open")) input("row", port);
+    else if (button.classList.contains("jump-awaiting")) jumpToAwaiting();
     else if (button.classList.contains("room-title") || button.classList.contains("room-open")) input("cell-open", port);
     else if (button.classList.contains("room-expand")) input("expand");
     else if (button.classList.contains("room-collapse")) input("collapse");
@@ -130,6 +139,11 @@ ${roomStatusScript()}
       return;
     }
     lastOptionTapAt = undefined;
+    if (event.code === "KeyA" && event.ctrlKey && event.altKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      jumpToAwaiting();
+      return;
+    }
     const match = /^(?:Digit|Numpad)(\\d)$/.exec(event.code);
     if (match === null || event.metaKey || event.shiftKey) return;
     const digit = Number(match[1]);
@@ -153,6 +167,10 @@ ${roomStatusScript()}
     }
     if (event.data?.kind === roomStatusMessageKind) {
       receiveRoomStatus(index, event.data.status);
+      return;
+    }
+    if (event.data?.kind === gridKeyMessageKind && event.data.command === jumpAwaitingCommand) {
+      jumpToAwaiting();
       return;
     }
     const digit = event.data?.digit;

@@ -22,6 +22,8 @@ export function roomViewScript(): string {
         if (view === "grid") return { view: "list", room: port };
         if (port === room) return { view: "grid", room };
         return { view, room: port };
+      case "jump":
+        return known ? { view: view === "grid" ? "list" : view, room: port } : state;
       case "close":
         return view === "grid" ? state : { view: "grid", room };
       case "page-toggle":

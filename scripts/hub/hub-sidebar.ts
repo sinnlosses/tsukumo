@@ -36,7 +36,7 @@ export function hubSidebarHtml(
       : ""
   return `<aside class="hub-sidebar" id="hub-sidebar" aria-label="部屋">
 <div class="sidebar-head">
-<div class="sidebar-brand"><span class="sidebar-mark" aria-hidden="true">◫</span><span class="sidebar-name">${escapeHtml(HUB_NAME)}</span><a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a></div>
+<div class="sidebar-brand"><span class="sidebar-mark" aria-hidden="true">◫</span><span class="sidebar-name">${escapeHtml(HUB_NAME)}</span><button type="button" class="jump-awaiting" title="答え待ちの部屋へ移る（⌃⌥A）" hidden>答え待ち <span class="jump-count">0</span></button><a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a></div>
 <div class="sidebar-tools">${switchHtml}<button type="button" class="add-room">＋ 部屋を追加</button></div>
 </div>
 <div class="sidebar-body">

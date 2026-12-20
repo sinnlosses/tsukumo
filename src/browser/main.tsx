@@ -19,11 +19,10 @@ import { parseGearPreferenceSeed } from "./domain/gear-preference-seed.ts"
 import { loadMarkdown } from "./features/report/markdown.tsx"
 import { loadTaskBody } from "./features/task-board/deferred-task-body.tsx"
 import {
-  GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_READY_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
   gridDigestRequestOriginOf,
-  gridKeyDigit,
+  gridKeyMessage,
   type OptionTapState,
   readOptionDoubleTap,
   toGrid,
@@ -68,7 +67,7 @@ window.addEventListener("unhandledrejection", (event) => {
   reportBrowserError("unhandledrejection", event.reason)
 })
 
-// ハブの格子に iframe で埋め込まれたときだけ、⌃⌥ と数字・⌥ の2度押しを格子へ渡す。
+// ハブの格子に iframe で埋め込まれたときだけ、⌃⌥ と数字・⌃⌥A・⌥ の2度押しを格子へ渡す。
 if (window.parent !== window) {
   let optionTap: OptionTapState = {}
   window.addEventListener(
@@ -80,13 +79,13 @@ if (window.parent !== window) {
         toGrid({ kind: GRID_TOGGLE_MESSAGE_KIND })
         return
       }
-      const digit = gridKeyDigit(event)
-      if (digit === "none") {
+      const message = gridKeyMessage(event)
+      if (message === "none") {
         return
       }
       event.preventDefault()
       event.stopPropagation()
-      toGrid({ kind: GRID_KEY_MESSAGE_KIND, digit })
+      toGrid(message)
     },
     { capture: true },
   )
