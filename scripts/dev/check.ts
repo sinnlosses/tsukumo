@@ -4,6 +4,7 @@
 // 作業ツリーをまたいで同時に1本だけにする。
 // 錠の中では組をこの順に直列に走らせ、組が全部決まってから重いフェーズを同時に起こす。ほかのフェーズは錠を待たずに同時に起こす。
 // 重いフェーズの worker の数は、最初の重いフェーズを起こす直前に macOS の空きメモリの割合を1回読んで決め、1行出す。
+// 空きで決めるのは E2E の数で、単体は CPU からの数。
 // 段を起こす前に自分の優先度を下げ、子へ継承させる。
 // フェーズが落ちたら止めるのは走っている重いフェーズだけで、軽いフェーズは最後まで走らせる。
 // 出力はフェーズごとに溜め、全フェーズが終わってからフェーズの順に出し、落ちたフェーズは最後の行で名指しする。
@@ -164,7 +165,7 @@ function stageVerdicts(results: readonly BufferedResult[]): readonly NamedVerdic
   return withDroppedStages(FULL_STAGE_NAMES, planned)
 }
 
-/** 走る重いフェーズに配る worker の数を、いまの空きメモリから決めて1行出す。 */
+/** 走る重いフェーズに配る worker の数を決めて1行出す。空きメモリで決めるのは E2E だけ。 */
 function announceHeavyWorkers(heavy: readonly Stage[]): HeavyWorkers {
   const { workers, line } = decideHeavyWorkers({
     cores: availableParallelism(),
@@ -282,7 +283,7 @@ function startInSeries(group: readonly Stage[]): readonly RunningStage[] {
 
 /**
  * 検証の錠を1回占有してから、型の組を直列に走らせ、組が全部決まってから重い段を同時に起こす。
- * 重い段の worker の数は、最初に起きる重い段が空きメモリを1回読んで決め、残りの重い段も同じ数を使う。
+ * 重い段の worker の数は、最初に起きる重い段が1回決め、残りの重い段も同じ決定を使う。
  * 段が無ければ錠を取らない。
  */
 function startExclusively(locked: LockedStages): readonly RunningStage[] {

@@ -79,11 +79,16 @@ export default defineConfig({
         },
       },
       // ファイルごとの環境の作り直しと import のやり直しを省く。
+      // worker 1つで1回の実行要求にまとめる（1ファイル1要求だと使い回す runner の保持が積み上がり、worker 1つが数 GB に育つ）。
+      // `maxWorkers: 1` でなく `fileParallelism: false` で書くのは、CLI の `--maxWorkers` が project の `maxWorkers` を上書きするため。
+      // `maxWorkers` の違う project は同じ組の順に置けないので、ほかの project のあとに流す `groupOrder: 1` を足す。
       {
         extends: true,
         test: {
           name: "node",
           isolate: false,
+          fileParallelism: false,
+          sequence: { groupOrder: 1 },
           exclude: [...NODE_TEST_EXCLUDE, ...NODE_REWRITING_TEST_FILES],
         },
       },

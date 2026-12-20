@@ -50,15 +50,17 @@
   worker の数（E2E は `workers`、単体は `maxWorkers`）で抑える。E2E の1本は Playwright のワーカーに加えて
   Chrome と `node src/cli.ts` を起こすので、実際に走るプロセスは worker の本数を大きく超える。
   E2E の設定は `workers: "40%"`、単体テスト（`vitest.config.ts`）も `"40%"` で、2つ合わせて
-  コア数の 80% を上限にする（10 コアで各 4、単体 98 秒・E2E 65 秒前後）。`check` はこの上限から、空きメモリに合わせて減らす（下の worker の数）。
+  コア数の 80% を上限にする（10 コアで各 4、単体 98 秒・E2E 65 秒前後）。`check` が空きメモリに合わせて減らすのは E2E だけで、単体の `node` project は worker 1つ（下の worker の数）。
   単体の `node` project のファイルごとの隔離と、隔離したまま走らせるファイルは `docs/coding-standards/test.md` の「単体の `node` project はファイルごとの隔離を外して走る」の項に従う。同じファイルの it 間にスパイが残らないよう、`restoreMocks: true` を設定に入れている。
   環境変数やグローバルを書き換えるテストは、自分で戻す。
   **macOS の `check` は段を起こす前に `caffeinate -i -s -w <自分の pid>` を1つ起こし、自分が終わるまでスリープを止める**（スリープで E2E の段が一斉に時間切れになるため。macOS 以外では起こさない。`-s` は AC 電源のときだけ効く）。
-  **`check` は単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を同じ数ずつ渡し、数は最初の重い段を起こす直前（錠の中・型の組のあと）に空きメモリを1回読んで決める**
-  （`scripts/dev/lib/worker-budget.ts`。ADR 0156。`sysctl -n kern.memorystatus_level`（カーネルが保つ空きの割合）から総メモリの 33% を引いた量を、走る重い段の worker 1つあたりの量（単体 1.9GB・E2E 0.4GB）の和で割る。
-  数は 1 以上で、CPU からの上限 `max(1, round(コア数 × 0.40))`（`maxWorkers: "40%"` が配る数と同じ。10 コアで 4）を超えない。16GB の機で両方が走るときは、空き 61% 以下で 1、62〜76% で 2、77〜90% で 3、91% 以上で 4。
-  macOS 以外と、読めなかったとき（`sysctl` の失敗・0〜100 の整数でない出力）は上限の数にする。決めた数と決めた元を `worker 単体 2・E2E 2（空き 64%）` のような1行で出す。
-  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（単体と E2E の合計の予算。正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）を渡すと空きを使わず、単体と E2E のそれぞれに `floor(予算 / 2)`、最小 1 を配る。
+  **`check` は単体に `--maxWorkers=<n>`、E2E に `--workers=<n>` を渡す。単体の数は空きによらず CPU からの数、E2E の数は最初の重い段を起こす直前（錠の中・型の組のあと）に空きメモリを1回読んで決める**
+  （`scripts/dev/lib/worker-budget.ts`。ADR 0156・0158。CPU からの数は `max(1, round(コア数 × 0.40))`（`maxWorkers: "40%"` が配る数と同じ。10 コアで 4）。
+  E2E は `sysctl -n kern.memorystatus_level`（カーネルが保つ空きの割合）から総メモリの 33% を引いた量から、単体が同時に走るなら単体の量 1.6GB を先に引き、E2E の worker 1つあたりの量 0.4GB で割る。
+  数は 1 以上で、CPU からの数を超えない。16GB・10 コアの機で単体と E2E が走るとき、E2E は空き 47% 以下で 1、48〜50% で 2、51〜52% で 3、53% 以上で 4。E2E だけなら 37% 以下で 1、38〜40% で 2、41〜42% で 3、43% 以上で 4。
+  単体の `node` project は `--maxWorkers` によらず worker 1つ（`fileParallelism: false`。`docs/coding-standards/test.md`）。
+  macOS 以外と、読めなかったとき（`sysctl` の失敗・0〜100 の整数でない出力）は CPU からの数にする。決めた数と決めた元を `worker 単体 4（CPU 10 コア）・E2E 3（空き 52%）` のような1行で出す。
+  環境変数 `TSUKUMO_CHECK_WORKER_BUDGET`（単体と E2E の合計の予算。正の整数。例: `TSUKUMO_CHECK_WORKER_BUDGET=4 pnpm run check`）を渡すと空きを使わず、単体と E2E のそれぞれに `floor(予算 / 2)`、最小 1 を配る。上書きでも `node` project は worker 1つ。
   重い段は錠で1本ずつ走るので、空きと CPU はほかの検証と分け合わない）。
   **`check`・`step-check`・`test:e2e:update` の入口は、起動時に自分の nice 値を 10 にし、起動する子プロセスへ継承させる**
   （`scripts/dev/lib/verification-priority.ts`。CPU の取り合いでは、前面のアプリを検証より先に走らせる。ADR 0146）。
