@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ハブの基準色の見本（2026-12-21）</title>
+<style>
+  /* 色はすべて --p-* の変数から読み、案ごとの値は下の PALETTES が :root に差す。 */
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-columns: var(--w) minmax(0, 1fr); overflow: hidden; background: var(--p-stage); color: var(--p-text); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  button { font: inherit; color: inherit; }
+  .s-working { --c: var(--p-accent); } .s-awaiting { --c: var(--p-amber); } .s-done { --c: var(--p-green); } .s-failed { --c: var(--p-red); }
+
+  /* ---- サイドバー（ADR 0161 の案C 改の形。docs/history/mockup/hub-sidebar-density-2026-12-20/mock.html?design=c2 の写し） ---- */
+  .x-side { display: flex; flex-direction: column; min-width: 0; height: 100%; box-sizing: border-box; border-right: 1px solid var(--p-line); background: var(--p-side); container-type: inline-size; }
+  .x-head { display: flex; gap: 6px; align-items: center; padding: 8px 8px 8px 10px; border-bottom: 1px solid var(--p-line); }
+  .x-mark { flex: none; margin-right: auto; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--p-accent); color: var(--p-on-accent); font-size: 11px; }
+  .x-jump { flex: none; display: inline-flex; gap: 3px; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--p-amber); border-radius: 999px; background: none; font-size: 10px; white-space: nowrap; }
+  .x-jump b { color: var(--p-amber); }
+  .x-switch { flex: none; display: inline-flex; padding: 1px; border: 1px solid var(--p-line2); border-radius: 999px; }
+  .x-switch button { padding: 1px 7px; border: 0; border-radius: 999px; background: none; font-size: 10px; }
+  .x-switch button[aria-pressed="true"] { background: var(--p-text); color: var(--p-side); }
+  .x-icon { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--p-line2); border-radius: 6px; background: none; font-size: 12px; }
+  .x-icon.is-add { border-color: var(--p-add-line); background: var(--p-add-bg); color: var(--p-accent); }
+  .x-body { flex: 1; min-height: 0; overflow: hidden; padding: 6px 6px 10px; }
+  .x-group + .x-group { margin-top: 10px; }
+  .x-group-head { display: flex; gap: 6px; align-items: baseline; margin: 2px 4px 4px; color: var(--p-dim); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
+  .x-group-count { color: var(--p-faint); font-size: 9px; font-weight: normal; }
+  .x-group-add { flex: none; align-self: center; margin-left: auto; display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: none; color: var(--p-dim); font-size: 12px; line-height: 1; }
+  .x-rows { display: flex; flex-direction: column; gap: 1px; }
+  .x-free { display: flex; gap: 6px; align-items: center; height: 24px; padding: 0 6px 0 8px; border-radius: 6px; font-size: 10px; color: var(--p-dim); }
+  .x-free-mark { flex: none; width: 7px; height: 7px; border: 1px dashed var(--p-faint); border-radius: 50%; }
+  .x-free-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-text); }
+  .x-free-note { flex: none; color: var(--p-faint); font-size: 9px; }
+  .x-start { flex: none; margin-left: auto; height: 18px; padding: 0 8px; border: 1px solid var(--p-line2); border-radius: 999px; background: none; font-size: 10px; }
+  .x-lane { display: flex; gap: 4px; align-items: baseline; padding: 1px 6px 3px 40px; color: var(--p-faint); font-size: 9px; white-space: nowrap; overflow: hidden; }
+  .x-lane b { color: var(--p-dim); font-weight: 600; }
+  .x-foot { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--p-line); color: var(--p-dim); font-size: 10px; }
+  .x-foot button { margin-left: auto; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; background: none; font-size: 10px; }
+  .num { flex: none; align-self: center; display: inline-grid; place-items: center; min-width: 13px; height: 13px; padding: 0 2px; box-sizing: border-box; border-radius: 4px; background: var(--p-num); color: var(--p-text); font-size: 9px; font-weight: 700; line-height: 1; }
+  .num.is-external { background: none; box-shadow: inset 0 0 0 1px var(--p-line2); color: var(--p-dim); }
+  .seg { display: flex; gap: 2px; }
+  .seg i { flex: 1; border-radius: 2px; background: var(--p-track); }
+  .seg i.done { background: var(--p-accent); } .seg i.current { background: linear-gradient(90deg, var(--p-accent) 45%, var(--p-track) 45%); } .seg i.asking { background: var(--p-amber); } .seg i.failed { background: var(--p-red); }
+  .s-done .seg i.done { background: var(--p-green); }
+  .more { position: absolute; top: 4px; right: 4px; display: none; place-items: center; width: 20px; height: 18px; padding: 0; border: 1px solid var(--p-line2); border-radius: 5px; background: var(--p-hover); font-size: 12px; line-height: 1; }
+  .is-hover .more { display: grid; }
+  .c-row { position: relative; display: flex; gap: 8px; padding: 6px 6px 7px 6px; border-radius: 8px; }
+  .c-row.is-hover { background: var(--p-hover); }
+  .c-row.is-selected { background: var(--p-selected); box-shadow: inset 0 0 0 1px var(--p-sel-line); }
+  .c-face { flex: none; width: 30px; height: 30px; }
+  .c-face img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; box-sizing: border-box; border: 2px solid var(--c); }
+  .c-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .c-l1 { display: flex; gap: 5px; align-items: baseline; min-width: 0; line-height: 16px; }
+  .c-name { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+  .c-wt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-dim); font-size: 10px; }
+  .c-tag { flex: 0 6 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-faint); font-size: 9px; }
+  .c-status { flex: none; margin-left: auto; padding-left: 4px; font-size: 10px; white-space: nowrap; }
+  .c-status i { margin-right: 2px; color: var(--c); font-style: normal; font-weight: 700; }
+  .is-hover .c-status { visibility: hidden; }
+  .c-bubble { position: relative; align-self: stretch; box-sizing: border-box; padding: 3px 8px 4px; border-radius: 2px 9px 9px 9px; background: var(--p-bubble); color: var(--p-bubble-ink); font-size: 10px; line-height: 14px; }
+  .c-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .say-toggle { position: absolute; right: 6px; bottom: 4px; padding: 0 2px 0 18px; border: 0; background: linear-gradient(90deg, transparent, var(--p-bubble) 14px); color: var(--p-accent); font-size: 9px; line-height: 14px; }
+  .c-l3 { display: flex; gap: 5px; align-items: center; min-width: 0; color: var(--p-dim); font-size: 9px; line-height: 12px; }
+  .c-l3 .seg { flex: none; width: 36px; height: 3px; }
+  .c-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-time { flex: none; margin-left: auto; color: var(--p-faint); }
+  body[data-view="grid"] .c-bubble, .c-row.is-selected .c-bubble { display: none; }
+
+  /* ---- 舞台（scripts/hub/room-grid-style.ts の形。部屋の中は画像） ---- */
+  .hub-stage { min-width: 0; min-height: 0; overflow: hidden; padding: 10px; }
+  .room-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .room { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--p-cell-line); }
+  .room h2 { display: flex; gap: 8px; align-items: center; margin: 0; padding: 5px 8px; background: var(--p-cell-head); font-size: 12px; }
+  .room h2 .num { font-size: 10px; min-width: 16px; height: 16px; }
+  .room-place { margin-left: 4px; color: var(--p-dim); font-weight: normal; }
+  .room-action { flex: none; margin-left: auto; padding: 1px 10px; border: 1px solid var(--p-line2); border-radius: 999px; background: none; font-size: 11px; font-weight: normal; }
+  .room-frame { aspect-ratio: 16 / 9; overflow: hidden; background: #191720; }
+  .room-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  body[data-view="list"] .room-grid { display: block; height: 100%; }
+  body[data-view="list"] .room:not(.is-open) { display: none; }
+  body[data-view="list"] .room.is-open { height: 100%; box-sizing: border-box; }
+  body[data-view="list"] .room.is-open .room-frame { flex: 1; aspect-ratio: auto; }
+  body[data-view="list"] .room.is-open .room-frame img { object-position: top left; }
+</style>
+</head>
+<body>
+<script>
+// 案ごとの値。now は scripts/hub/ の今の値。a〜d は stage（ground）・side（surface）・text（ink）・accent の4つだけを決め、
+// 残りは src/browser/styles/theme.css の導出の式（ink-soft 72%・ink-quiet 60%・rule 32%・rule-soft 12%・surface-raised 10%・
+// overlay-hover 5%・surface-accent 12%）で surface の上に混ぜて不透明にした値。d だけ状態の色を明るい地向けに差し替えている。
+const PALETTES = {
+  now: { stage: "#1c1c1c", side: "#222222", hover: "#2a2a2a", selected: "#303030", line: "#3c3c3c", line2: "#555555", bubble: "#343434", "bubble-ink": "#d6d6d6", text: "#e8e8e8", dim: "#a8a8a8", faint: "#7a7a7a", num: "#4a4a4a", track: "#4a4a4a", accent: "#f2b0a0", "on-accent": "#1c1c1c", "add-bg": "#4a2c28", "add-line": "#b0574a", amber: "#e0a63a", green: "#7fbf8a", red: "#e5787a", "cell-head": "#333333", "cell-line": "#555555", "sel-line": "#f2b0a0" },
+  a: { stage: "#191720", side: "#221f2b", hover: "#2c2935", selected: "#3b3039", line: "#3a3742", line2: "#615e68", bubble: "#36333e", "bubble-ink": "#e8e3ea", text: "#e8e3ea", dim: "#b1acb5", faint: "#99959e", num: "#4a4651", track: "#4a4651", accent: "#f2b0a0", "on-accent": "#191720", "add-bg": "#3b3039", "add-line": "#8a6866", amber: "#f2b544", green: "#5fd38a", red: "#ef6b6b", "cell-head": "#221f2b", "cell-line": "#3a3742", "sel-line": "#f2b0a0" },
+  b: { stage: "#0c0c0e", side: "#141416", hover: "#1f1f21", selected: "#2c2c2e", line: "#2e2e30", line2: "#59595b", bubble: "#2a2a2c", "bubble-ink": "#ececef", text: "#ececef", dim: "#b0b0b2", faint: "#969698", num: "#3f3f41", track: "#3f3f41", accent: "#d9d9df", "on-accent": "#0c0c0e", "add-bg": "#2c2c2e", "add-line": "#77777b", amber: "#f2b544", green: "#5fd38a", red: "#ef6b6b", "cell-head": "#141416", "cell-line": "#2e2e30", "sel-line": "#d9d9df" },
+  c: { stage: "#0f1320", side: "#161b2b", hover: "#202535", selected: "#2b2d43", line: "#2f3443", line2: "#585d6b", bubble: "#2b303f", "bubble-ink": "#e4e9f3", text: "#e4e9f3", dim: "#aaafbb", faint: "#9297a3", num: "#3f4453", track: "#3f4453", accent: "#c3b2f2", "on-accent": "#0f1320", "add-bg": "#2b2d43", "add-line": "#6d668f", amber: "#f2b544", green: "#5fd38a", red: "#ef6b6b", "cell-head": "#161b2b", "cell-line": "#2f3443", "sel-line": "#c3b2f2" },
+  d: { stage: "#e6e2da", side: "#f7f4ef", hover: "#edeae5", selected: "#e0e2e7", line: "#dedbd8", line2: "#b4b1b1", bubble: "#e2dfdc", "bubble-ink": "#27232d", text: "#27232d", dim: "#615e63", faint: "#7a777b", num: "#cdcac8", track: "#cdcac8", accent: "#3a5db0", "on-accent": "#ffffff", "add-bg": "#e0e2e7", "add-line": "#99a9d0", amber: "#9a6200", green: "#1f7a43", red: "#bf3434", "cell-head": "#f7f4ef", "cell-line": "#dedbd8", "sel-line": "#3a5db0" },
+}
+// 差し色だけを差し替える（`&accent=`）。案D は明るい地向けの差し色を持つので差し替えない。
+const ACCENTS = { pink: "#f2b0a0", fuji: "#c3b2f2", sumi: "#d9d9df" }
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const mix = (from, to, ratio) => `#${toRgb(from).map((v, i) => Math.round(v * (1 - ratio) + toRgb(to)[i] * ratio).toString(16).padStart(2, "0")).join("")}`
+function withAccent(base, accent) {
+  if (accent === undefined) return base
+  return { ...base, accent, "sel-line": accent, selected: mix(base.side, accent, 0.12), "add-bg": mix(base.side, accent, 0.12), "add-line": mix(base.side, accent, 0.5) }
+}
+const params = new URLSearchParams(location.search)
+const paletteKey = params.get("palette") ?? "now"
+const palette = withAccent(PALETTES[paletteKey] ?? PALETTES.now, paletteKey === "d" || paletteKey === "now" ? undefined : ACCENTS[params.get("accent") ?? ""])
+const view = params.get("view") ?? "list"
+const hover = Number(params.get("hover") ?? "0")
+document.body.dataset.view = view
+document.documentElement.style.setProperty("--w", `${Number(params.get("w") ?? "290")}px`)
+for (const [key, value] of Object.entries(palette)) document.documentElement.style.setProperty(`--p-${key}`, value)
+const FACE = (pack) => `../../../../characters/${pack}/face.png`
+
+// 架空のデータ。セリフも架空。
+const GROUPS = [
+  {
+    name: "tsukumo",
+    path: "~/ghq/github.com/sinnlosses/tsukumo",
+    rows: [
+      { kind: "free", wt: "tsukumo", note: "main" },
+      { kind: "room", n: 1, room: "空色の間", wt: "tsukumo-2", face: "andon", owner: "external", status: "working", seg: ["current", "", "", "", ""], pos: "1/5", phase: "設計", now: "↑35・GH-3322", time: "経過 29分57秒", speech: "架空の設計メモを読み終えて、いまは架空の関数の呼び出し元を順に追っているところですよ。（架空のセリフ）" },
+      { kind: "room", n: 2, room: "菜の花の間", wt: "tsukumo-3", face: "karakasa", owner: "external", status: "working", seg: ["done", "current", "", "", "", "", ""], pos: "2/7", phase: "架空の一覧の行を2段に分けて並べ直す", now: "未コミット 2・GH-3353", time: "あと41〜42分", speech: "架空の引き継ぎを読み終えたから、まずは見出しの段から手を付けるわね。そのあと一覧の行を2段に分けて、狭い幅でも名前が切れないかを撮って確かめるつもりよ。（架空のセリフ）", long: true, open: true },
+      { kind: "lane", task: "GH-3360", wt: "lane-gh-3360" },
+      { kind: "room", n: 3, room: "若葉の間", wt: "tsukumo-4", face: "tsukumo", owner: "external", status: "done", seg: ["done", "done", "done", "done"], pos: "4/4", phase: "できました", now: "", time: "所要 24分48秒", speech: "片付いたぞ！（架空のセリフ）", selected: true },
+      { kind: "room", n: 4, room: "藤の間", wt: "tsukumo-6", face: "shirasuzu", owner: "spawned", status: "awaiting", seg: ["done", "done", "asking", "", ""], pos: "3/5", phase: "そろえる形を決める", now: "GH-3344", time: "待って 0:05", speech: "質問は2つです。おすすめは1つ目の形です。（架空のセリフ）" },
+      { kind: "free", wt: "tsukumo-5", note: "部屋なし" },
+    ],
+  },
+  {
+    name: "ほかのディレクトリ",
+    rows: [
+      { kind: "room", n: 5, room: "夕焼けの間", wt: "~/notes", face: "kureha", owner: "spawned", status: "failed", seg: ["done", "failed", "", ""], pos: "2/4", phase: "一覧の題をそろえる", now: "", time: "経過 3分10秒", speech: "テストが2件落ちたので、ここで止めています。（架空のセリフ）" },
+    ],
+  },
+]
+const STATUS = { working: ["…", "作業中"], awaiting: ["●", "答え待ち"], done: ["✓", "完了"], failed: ["✕", "失敗"] }
+const rooms = GROUPS.flatMap((g) => g.rows.filter((r) => r.kind === "room"))
+const numHtml = (r) => `<span class="num${r.owner === "external" ? " is-external" : ""}">${r.n}</span>`
+const segHtml = (r) => `<span class="seg">${r.seg.map((s) => `<i class="${s}"></i>`).join("")}</span>`
+
+function roomRow(r) {
+  const [mark, label] = STATUS[r.status]
+  const cls = `s-${r.status}${r.selected ? " is-selected" : ""}${r.n === hover ? " is-hover" : ""}`
+  return `<li class="c-row ${cls}"><span class="c-face"><img src="${FACE(r.face)}" alt=""></span>
+<div class="c-main">
+<div class="c-l1">${numHtml(r)}<span class="c-name">${r.room}</span><span class="c-wt">${r.wt}</span>${r.now ? `<span class="c-tag">${r.now}</span>` : ""}<span class="c-status"><i>${mark}</i>${label}</span></div>
+<div class="c-bubble"><span class="c-say">${r.speech}</span>${r.long ? `<button class="say-toggle">続き ▾</button>` : ""}</div>
+<div class="c-l3">${segHtml(r)}<span>${r.pos}</span><span class="c-phase">${r.phase}</span><span class="c-time">${r.time}</span></div>
+</div><button class="more">⋯</button></li>`
+}
+function row(r) {
+  if (r.kind === "free") return `<li class="x-free"><span class="x-free-mark"></span><span class="x-free-name">${r.wt}</span><span class="x-free-note">${r.note === "main" ? "main・部屋なし" : "部屋なし"}</span><button class="x-start">起こす</button></li>`
+  if (r.kind === "lane") return `<li class="x-lane">↳ <b>${r.task}</b> ${r.wt}・tw が管理</li>`
+  return roomRow(r)
+}
+const awaiting = rooms.filter((r) => r.status === "awaiting").length
+const spawned = rooms.filter((r) => r.owner === "spawned").length
+const sidebar = `<aside class="x-side">
+<div class="x-head"><span class="x-mark">◫</span><button class="x-jump"><b>●</b>答え待ち ${awaiting}</button><span class="x-switch"><button aria-pressed="${view === "grid"}">格子</button><button aria-pressed="${view === "list"}">一覧</button></span><button class="x-icon is-add">＋</button><button class="x-icon">↻</button></div>
+<div class="x-body">${GROUPS.map((g) => `<section class="x-group"><h2 class="x-group-head">${g.name}<span class="x-group-count">${g.rows.filter((r) => r.kind === "room").length}部屋</span>${g.path ? `<button class="x-group-add">＋</button>` : ""}</h2><ol class="x-rows">${g.rows.map(row).join("")}</ol></section>`).join("")}</div>
+<div class="x-foot"><span>起こした ${spawned}・外 ${rooms.length - spawned}</span><button>全部止めて終わる</button></div>
+</aside>`
+const stage = `<main class="hub-stage"><div class="room-grid">${rooms.map((r) => `<section class="room${r.selected ? " is-open" : ""}"><h2>${numHtml(r)}<span>${r.room}</span><span class="room-place">${r.wt}</span><button class="room-action">${view === "grid" ? "開く" : "全面に広げる"}</button></h2><div class="room-frame"><img src="room.jpg" alt="部屋の画面（架空のセッション）"></div></section>`).join("")}</div></main>`
+document.body.insertAdjacentHTML("afterbegin", sidebar + stage)
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ハブの基準色を並べる（2026-12-21）</title>
+<style>
+  body { margin: 0; padding: 16px 20px 32px; background: #141414; color: #e8e8e8; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; font-size: 13px; }
+  h1 { margin: 0 0 4px; font-size: 16px; }
+  p { margin: 0 0 12px; color: #a8a8a8; }
+  .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+  .tools span { margin-left: 12px; }
+  .tools span:first-child { margin-left: 0; }
+  .tools button { padding: 3px 12px; border: 1px solid #555; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .tools button[aria-pressed="true"] { background: #e8e8e8; color: #1c1c1c; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fill, 648px); gap: 24px 20px; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-weight: 600; }
+  figcaption span { display: block; color: #a8a8a8; font-size: 12px; font-weight: normal; }
+  .frame { width: 648px; height: 387px; overflow: hidden; border: 1px solid #333; }
+  .frame iframe { width: 1440px; height: 860px; border: 0; transform: scale(0.45); transform-origin: 0 0; }
+  .pairs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pair { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pair small { opacity: 0.8; font-size: 11px; }
+  .open { color: #a8a8a8; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>ハブの基準色: いま・案A〜案D</h1>
+<p>データは架空。部屋の中は疑似セッションの画面の画像（どの案でも同じ）。各案は 地（舞台）・面（サイドバー）・字・差し色 の4つだけを決め、残りは tsukumo の導出の式で混ぜた値。札は 面の上の字と比（WCAG）、ΔE は差し色（作業中の色）と答え待ちの黄の色差（OKLab×100。15 以上で見分けやすい）。</p>
+<div class="tools">
+  <span>表示</span><button data-view="list" aria-pressed="true">一覧</button><button data-view="grid">格子</button>
+  <span>差し色</span><button data-accent="" aria-pressed="true">各案の既定</button><button data-accent="pink">ピンク</button><button data-accent="fuji">藤</button><button data-accent="sumi">灰</button>
+</div>
+<div class="cols" id="cols"></div>
+<script>
+const ACCENTS = { pink: "#f2b0a0", fuji: "#c3b2f2", sumi: "#d9d9df" }
+const AMBER = { dark: "#f2b544", now: "#e0a63a", light: "#9a6200" }
+const CASES = [
+  { key: "now", title: "いま", note: "中性の灰と tsukumo-spirit のピンク。弱い字が 4.5:1 を下回る", side: "#222222", stage: "#1c1c1c", text: "#e8e8e8", dim: "#a8a8a8", faint: "#7a7a7a", accent: "#f2b0a0", amber: AMBER.now, fixedAccent: true },
+  { key: "a", title: "案A 部屋と同じ地", note: "tsukumo の既定のトークンそのまま。部屋の地と字がそろい、歯車の色の上書きにも追随できる", side: "#221f2b", stage: "#191720", text: "#e8e3ea", dim: "#b1acb5", faint: "#99959e", accent: "#f2b0a0", amber: AMBER.dark },
+  { key: "b", title: "案B 墨の額縁", note: "地を部屋より一段沈め、ハブの面は色を持たない。部屋の画面が浮いて見える", side: "#141416", stage: "#0c0c0e", text: "#ececef", dim: "#b0b0b2", faint: "#969698", accent: "#d9d9df", amber: AMBER.dark },
+  { key: "c", title: "案C 藍と藤", note: "夜の藍の地。ハブだけの色になり、部屋（紫寄りの暖色の黒）とは色相が分かれる", side: "#161b2b", stage: "#0f1320", text: "#e4e9f3", dim: "#aaafbb", faint: "#9297a3", accent: "#c3b2f2", amber: AMBER.dark },
+  { key: "d", title: "案D 生成り（明るい地）", note: "明るい地に藍の差し色。状態の色も明るい地向けに替える必要がある（差し色は切り替えない）", side: "#f7f4ef", stage: "#e6e2da", text: "#27232d", dim: "#615e63", faint: "#7a777b", accent: "#3a5db0", amber: AMBER.light, fixedAccent: true },
+]
+const LABELS = ["字", "補助の字", "弱い字", "差し色"]
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+const linear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+const luminance = (hex) => { const [r, g, b] = toRgb(hex).map(linear); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const ratio = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return ((x + 0.05) / (y + 0.05)).toFixed(2) }
+const oklab = (hex) => {
+  const [r, g, b] = toRgb(hex).map(linear)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s]
+}
+const deltaE = (a, b) => { const p = oklab(a), q = oklab(b); return (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 100).toFixed(1) }
+let view = "list"
+let accentKey = ""
+function draw() {
+  document.getElementById("cols").innerHTML = CASES.map((c) => {
+    const accent = c.fixedAccent || accentKey === "" ? c.accent : ACCENTS[accentKey]
+    const fgs = [c.text, c.dim, c.faint, accent]
+    const pairs = fgs.map((fg, i) => `<span class="pair" style="background:${c.side};color:${fg};box-shadow:inset 0 0 0 1px ${c.stage}">${LABELS[i]} ${fg}<small>${ratio(fg, c.side)}:1</small></span>`).join("")
+    const query = `palette=${c.key}&view=${view}&hover=1${c.fixedAccent || accentKey === "" ? "" : `&accent=${accentKey}`}`
+    return `<figure><figcaption>${c.title}<span>${c.note}</span><span>地 ${c.stage}・面 ${c.side}・字 ${c.text}・差し色 ${accent}（答え待ちとの ΔE ${deltaE(accent, c.amber)}）</span></figcaption>
+<div class="frame"><iframe src="mock.html?${query}" title="${c.title}"></iframe></div>
+<div class="pairs">${pairs}<a class="open" href="mock.html?${query}" target="_blank">実寸で開く</a></div></figure>`
+  }).join("")
+  for (const button of document.querySelectorAll("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view))
+  for (const button of document.querySelectorAll("[data-accent]")) button.setAttribute("aria-pressed", String(button.dataset.accent === accentKey))
+}
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button")
+  if (button?.dataset.view !== undefined) view = button.dataset.view
+  if (button?.dataset.accent !== undefined) accentKey = button.dataset.accent
+  draw()
+})
+draw()
+</script>
+</body>
+</html>
