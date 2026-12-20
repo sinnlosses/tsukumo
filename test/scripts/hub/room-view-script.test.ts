@@ -86,15 +86,14 @@ const TABLE: readonly (readonly [
   ],
   ["⌃⌥0", { kind: "close" }, GRID, GRID, GRID],
   ["格子のページでの ⌥⌥", { kind: "page-toggle" }, LIST, GRID, GRID],
-  [
-    "札 n",
-    { kind: "pad", port: 7003 },
-    { view: "list", room: 7003 },
-    { view: "list", room: 7003 },
-    { view: "full", room: 7003 },
-  ],
   ["マスの開く", { kind: "cell-open", port: 7003 }, { view: "list", room: 7003 }, same, same],
-  ["一覧の行 n", { kind: "row", port: 7003 }, same, { view: "list", room: 7003 }, same],
+  [
+    "サイドバーの行 n",
+    { kind: "row", port: 7003 },
+    { view: "list", room: 7003 },
+    { view: "list", room: 7003 },
+    same,
+  ],
   ["切り替えの格子", { kind: "switch-grid" }, GRID, GRID, GRID],
   ["切り替えの一覧", { kind: "switch-list" }, LIST, LIST, LIST],
   ["全面に広げる", { kind: "expand" }, same, FULL, same],
@@ -118,7 +117,7 @@ describe("nextView", () => {
   })
 
   it("並びに無い port の入力は変えない", () => {
-    expect(load().nextView(LIST, { kind: "pad", port: 9999 })).toEqual(LIST)
+    expect(load().nextView(GRID, { kind: "row", port: 9999 })).toEqual(GRID)
   })
 })
 

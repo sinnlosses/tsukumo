@@ -56,12 +56,12 @@ describe("listWidthRange", () => {
     expect(listWidthRange(1280)).toMatchObject({ now: 307 })
   })
 
-  it("下限は 240px、上限は選んだ部屋の iframe が 760px を割らない幅（ビューポート 1680 で 881px）", () => {
+  it("下限は 240px、上限は選んだ部屋の iframe が 760px を割らない幅（ビューポート 1680 で、舞台の余白 10px ずつと部屋の枠を引いて 897px）", () => {
     const { listWidthRange } = load()
 
-    expect(listWidthRange(1680, 100)).toEqual({ now: 240, min: 240, max: 881 })
-    expect(listWidthRange(1680, 2000)).toEqual({ now: 881, min: 240, max: 881 })
-    expect(listWidthRange(1680, 512.4)).toEqual({ now: 512, min: 240, max: 881 })
+    expect(listWidthRange(1680, 100)).toEqual({ now: 240, min: 240, max: 897 })
+    expect(listWidthRange(1680, 2000)).toEqual({ now: 897, min: 240, max: 897 })
+    expect(listWidthRange(1680, 512.4)).toEqual({ now: 512, min: 240, max: 897 })
   })
 
   it("部屋に 761px を残せない狭いビューポートでは、既定の幅も覚えた幅も下限の 240px まで詰める", () => {

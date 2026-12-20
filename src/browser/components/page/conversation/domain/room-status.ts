@@ -1,5 +1,5 @@
 // 部屋の状態の語（`RoomStatus`）の判定と、語ごとの記号と字の表。
-// タブの題の印と ハブの格子のマスの頭・番号の札が同じ語と記号を使う。
+// タブの題の印と ハブのサイドバーの行が同じ語と記号を使う。
 
 import type { RoomStatus } from "../../../../lib/grid-key.ts"
 import { TURN_RESULT_MARKS } from "./turn-result-mark.ts"

@@ -1,4 +1,4 @@
-// 格子のページの script に差す、一覧の行の様子の要求と受け口の断片。
+// 格子のページの script に差す、サイドバーの行の様子の要求と受け口の断片。
 // 主の script の `frames`（マスの iframe の並び）・`roomReadyMessageKind`・描画の関数 `drawRoomDigest` を使う。
 // 様子は会話の中身を含むので、`roomDigests`（JS のメモリ）にだけ置き、ストレージ・サーバ・`console`・`innerHTML` へ出さない。
 

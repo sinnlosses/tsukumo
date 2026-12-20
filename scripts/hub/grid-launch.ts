@@ -118,20 +118,21 @@ export function settleStarts(starts: readonly ChildStart[]): GridLaunchOutcome {
 }
 
 /**
- * 端末に出す部屋の一覧。起きた部屋は `compareRoomOrder` の順に、格子の札と同じ番号（`gridOrder` での位置）を付けて並べる。
- * `gridOrder` は格子が今並べる部屋（`roomLocations` の結果）。そこに無い部屋（並べない疑似セッションなど）は番号を付けない。
+ * 端末に出す部屋の一覧。起きた部屋に格子と同じ番号（`gridPorts` での位置）を付けて番号の順に並べる。
+ * `gridPorts` は格子が今並べる部屋のポートの番号の順の並び。そこに無い部屋（並べない疑似セッションなど）は番号を付けず、
+ * 番号のある部屋のあとに `compareRoomOrder` の順で並べる。
  * 起きなかった子は格子に出ないので、番号を付けずに起こした順で後ろへ並べる。部屋の URL（起動トークン入り）は入れない。
  */
-export function formatRoomList(
-  outcome: GridLaunchOutcome,
-  gridOrder: readonly InstanceLocation[],
-): string {
+export function formatRoomList(outcome: GridLaunchOutcome, gridPorts: readonly number[]): string {
   const rooms = (outcome.kind === "open" ? outcome.located : [])
-    .toSorted((a, b) => compareRoomOrder(a.location, b.location))
     .map((start) => {
-      const position = gridOrder.findIndex((location) => location.port === start.location.port)
-      const number = position === -1 ? "-" : `${String(position + 1)}.`
-      return `${number} ${roomName(start.location.port)}（ポート ${String(start.location.port)}）  ログ: ${start.child.logPath}\n`
+      const position = gridPorts.indexOf(start.location.port)
+      return { start, ...(position === -1 ? {} : { number: position + 1 }) }
+    })
+    .toSorted(compareListedRooms)
+    .map(({ start, number }) => {
+      const label = number === undefined ? "-" : `${String(number)}.`
+      return `${label} ${roomName(start.location.port)}（ポート ${String(start.location.port)}）  ログ: ${start.child.logPath}\n`
     })
   const failures = outcome.failed
     .toSorted((a, b) => a.child.index - b.child.index)
@@ -167,6 +168,20 @@ export function expiredGridLogDirs(
 export function gridLogDirName(at: Temporal.PlainDateTime, pid: number): string {
   const date = `${String(at.year).padStart(4, "0")}-${two(at.month)}-${two(at.day)}`
   return `${date}-${two(at.hour)}${two(at.minute)}${two(at.second)}-${String(pid)}`
+}
+
+/** 番号のある部屋を番号の順に先へ、番号の無い部屋を `compareRoomOrder` の順に後ろへ。 */
+function compareListedRooms(
+  a: { readonly start: LocatedStart; readonly number?: number },
+  b: { readonly start: LocatedStart; readonly number?: number },
+): number {
+  if (a.number !== undefined && b.number !== undefined) {
+    return a.number - b.number
+  }
+  if (a.number === undefined && b.number === undefined) {
+    return compareRoomOrder(a.start.location, b.start.location)
+  }
+  return a.number === undefined ? 1 : -1
 }
 
 function maskStartupToken(text: string): string {

@@ -69,9 +69,8 @@ export function tsukumoHomePath(place: TsukumoHomePlace, home: string = tsukumoH
   return join(home, TSUKUMO_HOME_PLACES[place])
 }
 
-/** 保存先のパスを、利用者のホームの下なら `~` で縮めた表示にする。 */
-export function homeShortenedPath(path: string): string {
-  const userHome = userHomeDir()
+/** パスを、ホーム（省くと利用者のホーム）の下なら `~` で縮めた表示にする。 */
+export function homeShortenedPath(path: string, userHome: string = userHomeDir()): string {
   return path === userHome || path.startsWith(`${userHome}${sep}`)
     ? `~${path.slice(userHome.length)}`
     : path

@@ -33,7 +33,7 @@ import {
   resolveHubStart,
   writeHubLocation,
 } from "./hub-location.ts"
-import { createHubServer, hubGridUrl, listen, servingRooms } from "./hub-server.ts"
+import { createHubServer, gridRoomPorts, hubGridUrl, listen } from "./hub-server.ts"
 import { askHubToReopen, type ReopenRequest } from "./reopen-hub.ts"
 import type { RoomSource } from "./room-grid.ts"
 import { showHubView } from "./show-hub.ts"
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
       if (request.count !== undefined) {
         const starts = await children.launch({ count: request.count, cwd: request.cwd })
         process.stdout.write(
-          `打ち直しで ${request.cwd} に起こした（ページの再読み込みで並ぶ）:\n${formatRoomList(settleStarts(starts), servingRooms(source()))}`,
+          `打ち直しで ${request.cwd} に起こした（ページの再読み込みで並ぶ）:\n${formatRoomList(settleStarts(starts), gridRoomPorts(source()))}`,
         )
       }
     },
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
     if (stopping) {
       return
     }
-    roomList = formatRoomList(outcome, servingRooms(source()))
+    roomList = formatRoomList(outcome, gridRoomPorts(source()))
     if (outcome.kind === "abort") {
       process.stdout.write(roomList)
       process.stderr.write("どの tsukumo も起きなかったので、格子を開かずに終わる\n")

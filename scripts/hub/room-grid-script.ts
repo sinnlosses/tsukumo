@@ -1,6 +1,5 @@
 // 格子のページの `<script>` の中身を組む。
 
-import { ROOM_STATUS_MARKS } from "../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_EXPANDED_MESSAGE_KIND,
@@ -8,44 +7,34 @@ import {
   GRID_ROOM_STATUS_MESSAGE_KIND,
   GRID_TOGGLE_MESSAGE_KIND,
   OPTION_DOUBLE_TAP_MS,
-  type RoomStatus,
 } from "../../src/browser/lib/grid-key.ts"
+import { bringToFrontScript } from "./bring-to-front-script.ts"
 import { listResizerScript, listWidthScript } from "./list-width-script.ts"
 import { roomDigestScript } from "./room-digest-script.ts"
-import { PORT_QUERY_NAME, type Room } from "./room-grid.ts"
+import type { Room } from "./room-grid.ts"
+import { roomMenuScript } from "./room-menu-script.ts"
+import { roomStatusScript } from "./room-status-script.ts"
 import { roomViewScript } from "./room-view-script.ts"
 import { type HubStopAll, stopHubScript } from "./stop-hub-script.ts"
-
-/** その部屋を開いていないあいだにこの語から `ENDED_ROOM_STATUSES` の語へ替わった部屋だけ、終わった語を出す。 */
-const OPEN_ROOM_STATUSES = ["awaiting-answer", "working"] as const satisfies readonly RoomStatus[]
-
-/** その部屋を開いていないあいだに替わったときだけ出し、開いたら外す語。 */
-const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly RoomStatus[]
 
 /**
  * `<script>` の中身。
  *
- * 表示は `state`（`{ view, room }`）の1つで持つ。入力（番号の札・キー・マスと行とボタンのクリック・部屋から届くキー）は
+ * 表示は `state`（`{ view, room }`）の1つで持つ。入力（キー・マスと行とボタンのクリック・部屋から届くキー）は
  * すべて `nextView`（`roomViewScript`）に通し、変わったら描画の関数 `paint` が `body` の `data-view`・選んだ部屋の
- * `data-selected`・札と切り替えと行の `aria-pressed`・フォーカス・sessionStorage をまとめて塗る。
+ * `data-selected`・切り替えと行の `aria-pressed`・フォーカス・sessionStorage をまとめて塗り、開いている行のメニューを閉じる。
+ * 行のメニューの「開く」は行と同じ入力にする。メニューのキーとフォーカスは `roomMenuScript`。
  * ⌥ の2度押し（`readOptionDoubleTap`）は、格子のページで打てば格子と選んでいる部屋の一覧を、
  * 部屋の中で打てばその部屋を開く入力にする。格子を出しているあいだは修飾キーなしの 1〜9 でも開く。
  * 部屋の中で打ったキーは部屋の側が `GRID_KEY_MESSAGE_KIND`・`GRID_TOGGLE_MESSAGE_KIND` のメッセージで渡してくるので、
  * 送り主が自分の iframe のものだけを受ける。
  * 開いた部屋へは、`GRID_ROOM_READY_MESSAGE_KIND` を送ってきた部屋にだけフォーカスを移して `GRID_ROOM_EXPANDED_MESSAGE_KIND` を送る。
- * 送ってこない部屋（中継を持たない古い tsukumo）へは移さず、格子のページに残す。その札は枠を破線にする。
- * 部屋が `GRID_ROOM_STATUS_MESSAGE_KIND` で渡す状態の語は、マスの頭と一覧の行に語、番号の札に記号（`ROOM_STATUS_MARKS`）で出す。
- * 完了・止めたは、その部屋を開いていないあいだに作業中か答え待ちから替わったときだけ出し、開いたら外す。
- * 同じ語が届き直しても何も変えない（部屋の読み直しで印を消さない）。
- * 語と未読の印は部屋の port ごとにタブの sessionStorage に写し、格子を読み直したあとに戻す。
- * 一覧の行の様子は `roomDigestScript` が部屋に求めて受け、メモリにだけ持って `drawRoomDigest` が `textContent` と `src` に入れる。
- * コントローラーは左端のつまみでドラッグして動かせ、置いた位置は localStorage に覚える。
- * 一覧の幅は `listResizerScript` が一覧の右のつまみで変え、localStorage に覚える。
- *
- * `bringToFrontHref`（鍵入り）があるときだけ、各マスの頭に出る「元のタブへ」を押すとその部屋の port を足して POST し、
- * 前に出せなかったときは応答の本文（タブが見つからない・失敗の理由）をそのマスの頭に出す。開いているあいだも押せる。
- *
- * 「全部止めて終わる」の確認と頼みは `stopHubScript`。
+ * 送ってこない部屋（中継を持たない古い tsukumo）へは移さず、格子のページに残す。その行は番号の枠を破線にする。
+ * マス（`cells`）とサイドバーの行（`rows`）は `ports` の順に `data-port` で引き、ボタンの port は `[data-port]` の器から読む。
+ * 部屋が `GRID_ROOM_STATUS_MESSAGE_KIND` で渡す状態の語は `roomStatusScript` が受ける。
+ * 行の様子は `roomDigestScript` が部屋に求めて受け、メモリにだけ持って `drawRoomDigest` が `textContent` と `src` に入れる。
+ * サイドバーの幅は `listResizerScript` がサイドバーの右の縁のつまみで変え、localStorage に覚える。
+ * 「元のタブへ」は `bringToFrontScript`、「全部止めて終わる」の確認と頼みは `stopHubScript`。
  */
 export function roomGridScript(
   rooms: readonly Room[],
@@ -59,83 +48,16 @@ export function roomGridScript(
   const roomReadyMessageKind = ${JSON.stringify(GRID_ROOM_READY_MESSAGE_KIND)};
   const roomStatusMessageKind = ${JSON.stringify(GRID_ROOM_STATUS_MESSAGE_KIND)};
   const roomExpandedMessageKind = ${JSON.stringify(GRID_ROOM_EXPANDED_MESSAGE_KIND)};
-  const roomStatusMarks = ${JSON.stringify(ROOM_STATUS_MARKS)};
-  const openRoomStatuses = new Set(${JSON.stringify(OPEN_ROOM_STATUSES)});
-  const endedRoomStatuses = new Set(${JSON.stringify(ENDED_ROOM_STATUSES)});
   const optionDoubleTapMs = ${String(OPTION_DOUBLE_TAP_MS)};
   const ports = ${JSON.stringify(rooms.map((room) => room.port))};
 ${roomViewScript()}
-  const cells = [...document.querySelectorAll(".room")];
-  const pads = [...document.querySelectorAll(".grid-pad")];
-  const rows = [...document.querySelectorAll(".room-row")];
+  const cells = ports.map((port) => document.querySelector(".room[data-port='" + port + "']"));
+  const rows = ports.map((port) => document.querySelector(".sidebar-row[data-port='" + port + "'] > .room-row"));
   const switchButtons = [...document.querySelectorAll(".grid-switch button")];
   const frames = cells.map((cell) => cell.querySelector("iframe"));
   const readyFrames = new Set();
-  const roomStatusesKey = "tsukumo-hub-room-statuses";
-  const roomStatuses = readSavedRoomStatuses();
-  roomStatuses.forEach((_, index) => drawRoomStatus(index));
+${roomStatusScript()}
   let state = readSavedView(ports);
-  function isRoomStatus(status) {
-    return status === "none" || Object.hasOwn(roomStatusMarks, status);
-  }
-  function readSavedRoomStatuses() {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(roomStatusesKey) ?? "{}");
-      return ports.map((port) => {
-        const entry = Object.hasOwn(saved, String(port)) ? saved[String(port)] : undefined;
-        return isRoomStatus(entry?.status) && typeof entry.endedWhileCollapsed === "boolean"
-          ? { status: entry.status, endedWhileCollapsed: entry.endedWhileCollapsed }
-          : { status: "none", endedWhileCollapsed: false };
-      });
-    } catch {
-      return ports.map(() => ({ status: "none", endedWhileCollapsed: false }));
-    }
-  }
-  function setRoomStatus(index, next) {
-    roomStatuses[index] = next;
-    drawRoomStatus(index);
-    try {
-      sessionStorage.setItem(roomStatusesKey, JSON.stringify(Object.fromEntries(ports.map((port, i) => [String(port), roomStatuses[i]]))));
-    } catch {}
-  }
-  function drawRoomStatus(index) {
-    const { status, endedWhileCollapsed } = roomStatuses[index];
-    const shown = status !== "none" && (!endedRoomStatuses.has(status) || endedWhileCollapsed);
-    const pad = pads[index];
-    [cells[index].querySelector(".room-status"), rows[index].querySelector(".row-status")].forEach((label) => {
-      if (shown) {
-        label.textContent = roomStatusMarks[status].label;
-        label.dataset.status = status;
-      } else {
-        label.textContent = "";
-        delete label.dataset.status;
-      }
-      label.hidden = !shown;
-    });
-    if (shown) {
-      pad.dataset.mark = roomStatusMarks[status].mark;
-      pad.dataset.status = status;
-    } else {
-      delete pad.dataset.mark;
-      delete pad.dataset.status;
-    }
-  }
-  function isOpenRoom(index) {
-    return state.view !== "grid" && state.room === ports[index];
-  }
-  function receiveRoomStatus(index, status) {
-    if (!isRoomStatus(status)) return;
-    const previous = roomStatuses[index];
-    if (previous.status === status) return;
-    setRoomStatus(index, {
-      status,
-      endedWhileCollapsed: !isOpenRoom(index) && openRoomStatuses.has(previous.status) && endedRoomStatuses.has(status),
-    });
-  }
-  function acknowledgeRoom(index) {
-    if (!roomStatuses[index].endedWhileCollapsed) return;
-    setRoomStatus(index, { ...roomStatuses[index], endedWhileCollapsed: false });
-  }
   function keepFocusOnGrid() {
     if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
     window.focus();
@@ -151,11 +73,12 @@ ${roomViewScript()}
     }
   }
   function paint() {
+    document.querySelectorAll(".room-menu:popover-open").forEach((menu) => menu.hidePopover());
     const selected = ports.indexOf(state.room);
     const open = state.view !== "grid";
     document.body.dataset.view = state.view;
     cells.forEach((cell, index) => cell.toggleAttribute("data-selected", open && index === selected));
-    [...pads, ...rows].forEach((button) => button.setAttribute("aria-pressed", String(open && ports.indexOf(Number(button.dataset.port)) === selected)));
+    rows.forEach((row, index) => row.setAttribute("aria-pressed", String(open && index === selected)));
     switchButtons.forEach((button) => button.setAttribute("aria-pressed", String((button.dataset.view === "grid") === !open)));
     saveView(state);
     if (open) {
@@ -182,9 +105,8 @@ ${roomViewScript()}
     const target = event.target instanceof Element ? event.target : undefined;
     const button = target?.closest("button");
     if (button === null || button === undefined) return;
-    const port = Number(button.dataset.port ?? button.closest(".room")?.dataset.port);
-    if (button.classList.contains("grid-pad")) input("pad", port);
-    else if (button.classList.contains("room-row")) input("row", port);
+    const port = Number(button.closest("[data-port]")?.dataset.port);
+    if (button.classList.contains("room-row") || button.classList.contains("room-menu-open")) input("row", port);
     else if (button.classList.contains("room-title") || button.classList.contains("room-open")) input("cell-open", port);
     else if (button.classList.contains("room-expand")) input("expand");
     else if (button.classList.contains("room-collapse")) input("collapse");
@@ -219,7 +141,7 @@ ${roomViewScript()}
     if (index === -1) return;
     if (event.data?.kind === roomReadyMessageKind) {
       readyFrames.add(frames[index]);
-      pads[index].classList.add("is-key-ready");
+      rows[index].classList.add("is-key-ready");
       return;
     }
     if (event.data?.kind === toggleMessageKind) {
@@ -258,53 +180,9 @@ ${roomViewScript()}
     row.querySelector(".row-phase").textContent = progress.headLabel ?? "";
     row.querySelector(".row-time").textContent = [progress.elapsed, progress.estimate].filter((part) => part !== undefined).join("・");
   }
-  const controller = document.querySelector(".grid-controller");
-  const grip = controller.querySelector(".grid-grip");
-  const controllerPlaceKey = "tsukumo-hub-controller-place";
-  function placeController(left, top) {
-    const box = controller.getBoundingClientRect();
-    const x = Math.min(Math.max(0, left), Math.max(0, innerWidth - box.width));
-    const y = Math.min(Math.max(0, top), Math.max(0, innerHeight - box.height));
-    controller.style.left = x + "px";
-    controller.style.top = y + "px";
-    controller.style.translate = "none";
-    document.body.classList.add("is-controller-moved");
-    return { x, y };
-  }
-  try {
-    const saved = JSON.parse(localStorage.getItem(controllerPlaceKey) ?? "null");
-    if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) placeController(saved.x, saved.y);
-  } catch {}
-  let dragFrom;
-  grip.addEventListener("pointerdown", (event) => {
-    const box = controller.getBoundingClientRect();
-    dragFrom = { dx: event.clientX - box.left, dy: event.clientY - box.top };
-    grip.setPointerCapture(event.pointerId);
-    controller.classList.add("is-dragging");
-    event.preventDefault();
-  });
-  grip.addEventListener("pointermove", (event) => {
-    if (dragFrom === undefined) return;
-    placeController(event.clientX - dragFrom.dx, event.clientY - dragFrom.dy);
-  });
-  function endDrag() {
-    if (dragFrom === undefined) return;
-    dragFrom = undefined;
-    controller.classList.remove("is-dragging");
-    const box = controller.getBoundingClientRect();
-    try {
-      localStorage.setItem(controllerPlaceKey, JSON.stringify({ x: box.left, y: box.top }));
-    } catch {}
-  }
-  grip.addEventListener("pointerup", endDrag);
-  grip.addEventListener("pointercancel", endDrag);
-  addEventListener("resize", () => {
-    if (controller.style.translate !== "none") return;
-    const box = controller.getBoundingClientRect();
-    placeController(box.left, box.top);
-  });
 ${bringToFrontScript(page.bringToFrontHref)}
 ${stopHubScript(page.stopAll)}
+${roomMenuScript()}
 ${roomDigestScript()}
 ${listWidthScript()}
 ${listResizerScript()}
@@ -313,29 +191,4 @@ ${listResizerScript()}
   }
   markPageHidden();
   document.addEventListener("visibilitychange", markPageHidden);`
-}
-
-function bringToFrontScript(href?: string): string {
-  if (href === undefined) {
-    return ""
-  }
-  return `  const bringToFrontHref = ${JSON.stringify(href).replaceAll("<", "\\u003c")};
-  document.querySelectorAll(".room-bring-to-front").forEach((button) => {
-    const result = button.closest(".room").querySelector(".room-bring-to-front-result");
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      const target = new URL(bringToFrontHref, location.href);
-      target.searchParams.set(${JSON.stringify(PORT_QUERY_NAME)}, button.dataset.port);
-      let message;
-      try {
-        const response = await fetch(target, { method: "POST" });
-        message = response.ok ? "" : await response.text();
-      } catch {
-        message = "格子のサーバに届かなかった";
-      }
-      result.textContent = message;
-      result.hidden = message === "";
-      button.disabled = false;
-    });
-  });`
 }

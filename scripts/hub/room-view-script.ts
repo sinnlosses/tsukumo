@@ -26,13 +26,10 @@ export function roomViewScript(): string {
         return view === "grid" ? state : { view: "grid", room };
       case "page-toggle":
         return view === "grid" ? { view: "list", room } : { view: "grid", room };
-      case "pad":
-        if (!known) return state;
-        return { view: view === "full" ? "full" : "list", room: port };
       case "cell-open":
         return known && view === "grid" ? { view: "list", room: port } : state;
       case "row":
-        return known && view === "list" ? { view: "list", room: port } : state;
+        return known && view !== "full" ? { view: "list", room: port } : state;
       case "switch-grid":
         return view === "grid" ? state : { view: "grid", room };
       case "switch-list":

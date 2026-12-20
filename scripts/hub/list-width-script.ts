@@ -1,7 +1,7 @@
-// 格子のページの script に差す、一覧の幅の断片。
+// 格子のページの script に差す、サイドバーの幅（`--list-width`）の断片。
 // `listWidthScript` は可動域と localStorage への写しで DOM に触れず、`listResizerScript` がつまみの操作をつなぐ。
 
-/** localStorage に一覧の幅（px の数の文字列）を写す鍵。コントローラーの位置と同じく、格子を開き直しても残す。 */
+/** localStorage にサイドバーの幅（px の数の文字列）を写す鍵。格子を開き直しても残す。 */
 const LIST_WIDTH_STORAGE_KEY = "tsukumo-hub-list-width"
 
 const LIST_MIN_WIDTH_PX = 240
@@ -17,11 +17,17 @@ const LIST_DEFAULT_MAX_PX = 400
  */
 const ROOM_WIDE_MIN_WIDTH_PX = 761
 
+/** 舞台 `.hub-stage` の余白。一覧の表示の `.room[data-selected]` の `inset` も同じ幅にする（`roomGridCss`）。 */
+export const HUB_STAGE_PADDING_PX = 10
+
+/** 部屋の枠（`.room` の `border`）の太さ。 */
+const ROOM_BORDER_PX = 1
+
 /**
- * ビューポートの幅のうち、一覧と部屋の iframe のどちらにも入らない幅。一覧の左 12px・一覧と部屋のあいだ 12px・
- * 部屋の右 12px（`roomGridCss` の一覧の表示の `.room[data-selected]` の `inset`）と、部屋の枠の左右 1px ずつ。
+ * ビューポートの幅のうち、サイドバー（`--list-width`。右の線を含む）と部屋の iframe のどちらにも入らない幅。
+ * 舞台の左右の余白と、部屋の枠の左右。
  */
-const LIST_VIEW_GUTTER_PX = 38
+const LIST_VIEW_GUTTER_PX = 2 * HUB_STAGE_PADDING_PX + 2 * ROOM_BORDER_PX
 
 /** ←→ で動かす幅。タスクのモーダルの一覧の仕切りと同じ。 */
 const LIST_WIDTH_STEP_PX = 24
@@ -31,7 +37,8 @@ export const LIST_DEFAULT_WIDTH_CSS = `clamp(${String(LIST_DEFAULT_MIN_PX)}px, $
 
 /**
  * `listWidthRange(saved, viewportWidth)` は、覚えた幅（無ければ既定）を可動域に収めた今の幅と、可動域の下限・上限を返す。
- * 部屋に `ROOM_WIDE_MIN_WIDTH_PX` を残せないビューポートでは上限が下限と同じになり、一覧は下限まで詰まる。
+ * 部屋に `ROOM_WIDE_MIN_WIDTH_PX` を残せないビューポートでは上限が下限と同じになり、サイドバーは下限まで詰まる。
+ * 格子のあいだも同じ式で、舞台に `ROOM_WIDE_MIN_WIDTH_PX` 以上が残るのでマスの列の下限を割らない。
  * `readSavedListWidth()` は写した幅を読み、無い・読めない・正の数でなければ `undefined`。
  * `saveListWidth(width)` は幅を写し、`undefined` なら鍵を消す。ストレージが使えなくても投げない。
  */
@@ -63,7 +70,7 @@ export function listWidthScript(): string {
 }
 
 /**
- * つまみ（`.list-resizer`。部屋が0件なら無い）の操作。主の script の後ろに差し、`listWidthScript` の関数を使う。
+ * つまみ（サイドバーの右の縁の `.list-resizer`）の操作。主の script の後ろに差し、`listWidthScript` の関数を使う。
  * 今の幅は `body` の `--list-width` に書き、つまみの `aria-valuenow`・`aria-valuemin`・`aria-valuemax` と `data-width` に載せる。
  * ドラッグのあいだは `body` に `is-resizing-list` を付け、離したときに幅を写す。
  * ダブルクリックで覚えた幅を忘れて既定に戻し、フォーカスしたつまみの ←→・Home・End でも動かす。

@@ -143,11 +143,10 @@ describe("settleStarts", () => {
 })
 
 describe("formatRoomList", () => {
-  test("番号は起こした順でなく、格子の札と同じポートの昇順で 1 から振る", () => {
+  test("番号は起こした順でなく、格子と同じ並びの位置で 1 から振る", () => {
     const outcome = settleStarts([located(1, 101, 7333), located(2, 102, 7331)])
-    const gridOrder = [location(7331, 102), location(7333, 101)]
 
-    expect(formatRoomList(outcome, gridOrder)).toBe(
+    expect(formatRoomList(outcome, [7331, 7333])).toBe(
       [
         `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/2.log\n`,
         `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
@@ -161,9 +160,8 @@ describe("formatRoomList", () => {
       failed(2, "timeout"),
       located(3, 103, 7331),
     ])
-    const gridOrder = [location(7331, 103), location(7333, 101)]
 
-    expect(formatRoomList(outcome, gridOrder)).toBe(
+    expect(formatRoomList(outcome, [7331, 7333])).toBe(
       [
         `1. ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/3.log\n`,
         `2. ${roomName(7333)}（ポート 7333）  ログ: /架空/hub-log/1.log\n`,
@@ -183,16 +181,10 @@ describe("formatRoomList", () => {
     )
   })
 
-  test("2回目の組の番号は、先に起きた部屋も並ぶ格子の札とそろう", () => {
+  test("2回目の組の番号は、先に起きた部屋も並ぶ格子の番号とそろう", () => {
     const outcome = settleStarts([located(3, 103, 7330), located(4, 104, 7328)])
-    const gridOrder = [
-      location(7327, 101),
-      location(7328, 104),
-      location(7329, 102),
-      location(7330, 103),
-    ]
 
-    expect(formatRoomList(outcome, gridOrder)).toBe(
+    expect(formatRoomList(outcome, [7327, 7328, 7329, 7330])).toBe(
       [
         `2. ${roomName(7328)}（ポート 7328）  ログ: /架空/hub-log/4.log\n`,
         `4. ${roomName(7330)}（ポート 7330）  ログ: /架空/hub-log/3.log\n`,
@@ -200,11 +192,30 @@ describe("formatRoomList", () => {
     )
   })
 
-  test("格子が並べない部屋（疑似セッションなど）は番号を付けない", () => {
-    const outcome = settleStarts([located(1, 101, 7331)])
+  test("格子の並び（リポジトリの群の順）がポートの順と違えば、番号の順に並べる", () => {
+    const outcome = settleStarts([located(1, 101, 7327), located(2, 102, 7328)])
 
-    expect(formatRoomList(outcome, [location(7327, 100)])).toBe(
-      `- ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/1.log\n`,
+    expect(formatRoomList(outcome, [7328, 7327])).toBe(
+      [
+        `1. ${roomName(7328)}（ポート 7328）  ログ: /架空/hub-log/2.log\n`,
+        `2. ${roomName(7327)}（ポート 7327）  ログ: /架空/hub-log/1.log\n`,
+      ].join(""),
+    )
+  })
+
+  test("格子が並べない部屋（疑似セッションなど）は番号を付けず、番号のある部屋のあとにポートの順で並べる", () => {
+    const outcome = settleStarts([
+      located(1, 101, 7331),
+      located(2, 102, 7327),
+      located(3, 103, 7329),
+    ])
+
+    expect(formatRoomList(outcome, [7329])).toBe(
+      [
+        `1. ${roomName(7329)}（ポート 7329）  ログ: /架空/hub-log/3.log\n`,
+        `- ${roomName(7327)}（ポート 7327）  ログ: /架空/hub-log/2.log\n`,
+        `- ${roomName(7331)}（ポート 7331）  ログ: /架空/hub-log/1.log\n`,
+      ].join(""),
     )
   })
 })

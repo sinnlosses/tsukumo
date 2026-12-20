@@ -9,14 +9,15 @@ import process from "node:process"
 
 import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
 import { errorMessage } from "../../src/browser/utils/error-message.ts"
+import { userHomeDir } from "../../src/server/adapter/tsukumo-home.ts"
 import type { Host } from "../../src/server/host/core/host.ts"
 import {
   defaultInstanceLocationDir,
   type InstanceLocation,
 } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
+import { queryGit } from "../shared/git-query.ts"
 import { readServingInstanceLocations } from "../shared/live-instance-location.ts"
-import { run } from "../shared/port-listener.ts"
 import { type ReopenRequest, reopenRequestSchema } from "./reopen-hub.ts"
 import { buildRoomGridHtml } from "./room-grid-page.ts"
 import {
@@ -31,6 +32,8 @@ import {
   routeRoomGridRequest,
   type Room,
 } from "./room-grid.ts"
+import { groupRooms, roomsInNumberOrder } from "./room-group.ts"
+import { readRoomRepository, ROOM_GIT_TIMEOUT_MS } from "./room-repository.ts"
 
 /** ハブのサーバを待ち受けさせるホスト。tsukumo のビューサーバと同じく外からは届かせない。 */
 const BIND_HOST = "127.0.0.1"
@@ -75,9 +78,9 @@ export function hubGridUrl(port: number, key: string): string {
   return `http://${BIND_HOST}:${String(port)}${roomGridPath(key)}`
 }
 
-/** 生きている所在のうち、格子が `source` で今並べる部屋の所在（格子の札の順）。 */
-export function servingRooms(source: RoomSource): readonly InstanceLocation[] {
-  return roomLocations(source, readServingInstanceLocations(defaultInstanceLocationDir()))
+/** 格子が `source` で今並べる部屋のポートを、番号の順に。 */
+export function gridRoomPorts(source: RoomSource): readonly number[] {
+  return roomsInNumberOrder(groupRooms(scanRooms(source))).map(({ room }) => room.port)
 }
 
 /** OS に空きポートを選ばせて待ち受け、そのポート番号を返す。待ち受けられなければ即時終了。 */
@@ -96,6 +99,11 @@ export function listen(server: Server): Promise<number> {
       resolve(address.port)
     })
   })
+}
+
+/** 生きている所在のうち、格子が `source` で今並べる部屋の所在。 */
+function servingRooms(source: RoomSource): readonly InstanceLocation[] {
+  return roomLocations(source, readServingInstanceLocations(defaultInstanceLocationDir()))
 }
 
 /**
@@ -240,19 +248,23 @@ function scanRooms(source: RoomSource): readonly Room[] {
   return servingRooms(source).map((location) => buildRoom(location))
 }
 
-/** 部屋1件ぶんの表示用の情報を組み立てる。ブランチが取れないときは欄を空けるだけでマスは出す。 */
+/** 部屋1件ぶんの表示用の情報を組み立てる。ブランチ・リポジトリが取れないときは欄を空けるだけでマスは出す。 */
 function buildRoom(location: InstanceLocation): Room {
+  const repository = readRoomRepository(location.cwd, userHomeDir())
   return {
     port: location.port,
     name: roomName(location.port),
     url: location.url,
     worktree: basename(location.cwd),
     branch: gitBranch(location.cwd),
+    ...(repository === undefined ? {} : { repository }),
   }
 }
 
-/** その cwd で `git branch --show-current` を引く。取れない・detached HEAD なら undefined。 */
+/** その cwd で `git branch --show-current` を引く。取れない・時間切れ・detached HEAD なら undefined。 */
 function gitBranch(cwd: string): string | undefined {
-  const branch = run("git", ["-C", cwd, "branch", "--show-current"]).trim()
+  const branch = queryGit(cwd, ["branch", "--show-current"], {
+    timeoutMs: ROOM_GIT_TIMEOUT_MS,
+  })?.trim()
   return branch === "" ? undefined : branch
 }

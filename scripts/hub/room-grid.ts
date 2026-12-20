@@ -65,13 +65,20 @@ export type RoomSource =
   | { readonly kind: "running" }
   | { readonly kind: "spawned"; readonly children: readonly GridChild[] }
 
-/** 格子の1マスに並べる部屋。 */
+/** 部屋の cwd が属するリポジトリ。`name` は根のディレクトリ名、`path` は根の絶対パスのホームを `~` にした字。 */
+export type RoomRepository = {
+  readonly name: string
+  readonly path: string
+}
+
+/** 格子の1マスに並べる部屋。`repository` が無い部屋は git の外（読めなかった部屋を含む）。 */
 export type Room = {
   readonly port: number
   readonly name: string
   readonly url: string
   readonly worktree?: string
   readonly branch?: string
+  readonly repository?: RoomRepository
 }
 
 /**
@@ -86,7 +93,7 @@ export function roomLocations(
   return pickLocations(source, live).toSorted(compareRoomOrder)
 }
 
-/** 部屋の並び（ポートの昇順）。格子の札と端末の一覧は、この並びの 1 始まりの位置を番号にする。 */
+/** 所在の並び（ポートの昇順）。番号はこの並びの位置でなく `groupRooms` の並びで振る。 */
 export function compareRoomOrder(a: InstanceLocation, b: InstanceLocation): number {
   return a.port - b.port
 }
