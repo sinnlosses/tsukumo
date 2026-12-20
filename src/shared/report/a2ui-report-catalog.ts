@@ -205,6 +205,12 @@ const nextStepSuggestionSchema = z.object({
     .describe(
       "カードのキャラクターの顔の横に表示する、その依頼を推奨する理由（1文）。レポートの内容を根拠にし、draft の言い換えにしない。理由が無ければ省略",
     ),
+  taskId: z
+    .string()
+    .optional()
+    .describe(
+      "タスクの着手を勧めるときだけ、そのタスクの ID。同じタスクの後続のタスク・次のタスクのカードはこの勧めに畳まれる",
+    ),
 })
 
 /** 根。`children` は `Section` の ID、`figure` は主役の部品の ID。 */

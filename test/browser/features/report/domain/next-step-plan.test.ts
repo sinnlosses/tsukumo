@@ -308,10 +308,10 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
     expect(steps.map((step) => step.kind)).toEqual(["continue", "suggestion"])
   })
 
-  it("タスクの ID を指す勧めがあれば、同じタスクの札は出さず、ほかのタスクの札はそのまま出る", () => {
-    const stepsOf = (draft: string) =>
+  it("taskId で指したタスクは勧めに畳まれて札が出ず、taskId の無い勧めは文に ID があっても札を畳まない", () => {
+    const stepsOf = (suggestion: { name: string; draft: string; taskId?: string }) =>
       buildNextSteps({
-        components: [root([{ name: "架空の着手", draft }])],
+        components: [root([suggestion])],
         sessionRemaining: none,
         outcome: "finished",
         nextTasks: [
@@ -320,12 +320,12 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
         ],
       }).map((step) => [step.kind, step.kindLabel])
 
-    expect(stepsOf("F-1 を進めて")).toEqual([
+    expect(stepsOf({ name: "架空の着手", draft: "F-1 を進めて", taskId: " F-1 " })).toEqual([
       ["suggestion", "架空の着手"],
       ["next-task", "次のタスク"],
     ])
-    expect(stepsOf("F-10 を進めて")).toEqual([
-      ["suggestion", "架空の着手"],
+    expect(stepsOf({ name: "架空の調べ", draft: "F-1 の結果を踏まえて T-1 を直して" })).toEqual([
+      ["suggestion", "架空の調べ"],
       ["next-task", "後続のタスク"],
       ["next-task", "次のタスク"],
     ])
