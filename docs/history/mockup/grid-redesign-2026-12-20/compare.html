@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>tsukumo-grid の作り直し — 名前・束ねる機能・画面の形（2026-12-20）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1180px; }
+  section { margin-bottom: 40px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1180px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 14px; max-width: 1780px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; }
+  code { font-size: 12.5px; }
+  b.rec { color: #f0c58a; font-weight: 600; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1500px; }
+  th, td { padding: 6px 16px 6px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; white-space: nowrap; }
+  td.k { color: #ece9ef; white-space: nowrap; }
+  tr.group td { padding-top: 16px; color: #ece9ef; font-weight: 600; border-bottom: 0; }
+  .p { white-space: nowrap; }
+  .p::before { margin-right: 4px; font-weight: 700; }
+  .p.must::before { content: "●"; color: #f2b0a0; }
+  .p.nice::before { content: "○"; color: #b9b4bf; }
+  .p.skip::before { content: "–"; color: #77727c; }
+  .p.ask::before { content: "?"; color: #e0a63a; }
+  .q { padding: 12px 16px; border: 1px solid #3a3742; border-radius: 10px; max-width: 1180px; }
+  .q ol { margin: 0; padding-left: 20px; color: #b9b4bf; }
+</style>
+</head>
+<body>
+<h1>tsukumo-grid の作り直し — 名前・束ねる機能・画面の形</h1>
+<p><code>tsukumo-grid</code> は、部屋（1画面＝1セッションの tsukumo）を iframe で格子・一覧・全面に並べる外の道具（ADR 0110・0152・0155）。部屋を増やす口は端末の <code>tsukumo-grid N</code>（打った場所に N 個起こす）だけで、止める口は格子を閉じるか Ctrl-C だけ。作業ツリーには触らない。これを「部屋と作業ツリーを増やし・止め・消せる、束ねて操る道具」に作り直す。部屋・作業・セリフ・作業ツリーの状態はすべて架空で、部屋の中身は撮影済みの画像。動く見本は <a href="mock.html?layout=a">mock.html?layout=a</a>（<code>layout=a|b|c</code>・<code>view=grid|list|manage</code>・<code>dialog=add|add-existing|stop|remove|remove-clean</code>・<code>menu=1</code>）。</p>
+<div class="q"><b>決めること（4つ）</b><ol>
+  <li>道具の名前（4節）</li>
+  <li>画面の形（2節。3案）</li>
+  <li>道具の画面を閉じたとき、起こした部屋を止めるか（5節）</li>
+  <li>「あると良い」の機能のうち、最初の束に入れるもの（1節の ○）</li>
+</ol></div>
+
+<section><h2>1. 束ねて操るのに要る機能<small>● 必須・○ あると良い・– 見送り・? 決めること</small></h2>
+<table>
+  <tr><th>機能</th><th>中身</th><th>今</th><th>優先</th></tr>
+  <tr class="group"><td colspan="4">部屋（tsukumo）の追加・削除</td></tr>
+  <tr><td class="k">部屋を起こす</td><td>場所を選んで1つ起こす。場所は「部屋の無い作業ツリー」「新しい作業ツリー」「ほかのディレクトリ」</td><td>端末の <code>tsukumo-grid N</code>（打った場所に N 個）だけ</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">起動中と失敗を行に出す</td><td>所在が出るまで「起動中」の行。起きなければ理由とログを開くリンク</td><td>端末にだけ出る</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">部屋を止める</td><td>作業中・答え待ちなら確認する。会話の記録と作業ツリーは残し、起こし直した部屋の「セッション」の一覧から続きを開ける</td><td>格子を閉じるか Ctrl-C で全部</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">起こし直す</td><td>止めた・落ちた部屋を同じ作業ツリーで起こす</td><td>無い</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">外で起こした部屋も並べる</td><td>道具が起こしていない部屋に「外」の印を付けて並べ、止める操作は出さない（ADR 0110 の「N なしの格子は他人の部屋を止めない」を保つ）</td><td>N なしでだけ並ぶ</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">全部止めて終わる</td><td>起こした部屋を全部止め、道具も終わる</td><td>Ctrl-C・格子を閉じる</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">ログを開く</td><td>起動トークンを伏せた部屋ごとのログ（<code>$TSUKUMO_HOME/grid-log/</code>）を開く</td><td>端末にパスだけ出る</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">部屋ごとのメモリ</td><td>物理フットプリントを行に出す</td><td>無い</td><td><span class="p skip">見送り</span>（測るコマンドが <code>ALLOWED_COMMANDS</code> の外）</td></tr>
+  <tr class="group"><td colspan="4">作業ツリーの追加・削除</td></tr>
+  <tr><td class="k">作業ツリーを作って部屋を起こす</td><td>リポジトリ・名前（今ある並びの次の番号を提案）・元にするブランチ（既定 main を fetch したもの）・ブランチ名。Orca が動いていれば <code>orca worktree create</code>、無ければ <code>git worktree add</code></td><td>無い（Orca で人が作る）</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">依存を入れる</td><td>tsukumo のリポジトリは <code>bin/tsukumo</code> がそのチェックアウトへ委譲するので、<code>pnpm install</code> が無いと部屋が起きない。Orca ならセットアップの hook、git なら道具が打つ</td><td>無い</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">作業ツリーを削除</td><td>先に部屋を止め、未コミットの変更・main に無いコミットと push の有無・ブランチのマージ済みを出して確認する。未コミットがあるときは「変更を捨てて削除」を別のボタンにする。ブランチはマージ済みのときだけ消す（<code>orca worktree rm --delete-branch</code> と同じ規則）。本体のチェックアウトは消せない</td><td>無い</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">部屋の無い作業ツリーも並べる</td><td>打ったリポジトリの <code>git worktree list</code> から、部屋の無いものに「部屋なし・起こす」の行を出す</td><td>無い</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">レーンの作業ツリーを入れ子で出す</td><td><code>tw claim --lane</code> が作ったものを親の部屋の下に出す。持ち主は tw なので消す操作は出さない</td><td>無い</td><td><span class="p nice">あると良い</span></td></tr>
+  <tr><td class="k">作業ツリーの様子</td><td>main との差（↑↓）・未コミットの件数・着手中のタスク（tw の占有）</td><td>無い</td><td><span class="p nice">あると良い</span>（案C では主役）</td></tr>
+  <tr><td class="k">.env などのコピー</td><td>gitignore されたファイルを新しい作業ツリーへ写す</td><td>無い</td><td><span class="p skip">見送り</span>（tsukumo には要らない。要るリポジトリは Orca の hook で足りる）</td></tr>
+  <tr class="group"><td colspan="4">見渡し・切り替え</td></tr>
+  <tr><td class="k">格子・一覧・全面</td><td>今の3表示とキー（⌃⌥n・⌥⌥）を保つ</td><td>ある</td><td><span class="p must">維持</span></td></tr>
+  <tr><td class="k">答え待ちへ移る</td><td>頭に「? 答え待ち n」のボタンとキーを置き、次の答え待ちの部屋を開く。並び順は動かさない（番号キーと位置がずれないように）</td><td>番号の札の色だけ</td><td><span class="p must">必須</span></td></tr>
+  <tr><td class="k">タブの題に答え待ちの件数</td><td>例「? 1 · tsukumo-hub」。ほかのタブにいても気づける（Claude Code の agent view と同じ作法）</td><td>無い</td><td><span class="p nice">あると良い</span></td></tr>
+  <tr><td class="k">コマンドパレット</td><td>⌘K で「部屋を追加」「作業ツリーを作る」「部屋 n へ」</td><td>無い</td><td><span class="p nice">あると良い</span></td></tr>
+  <tr><td class="k">名前・作業ツリーで絞り込む</td><td>一覧の検索欄</td><td>無い</td><td><span class="p skip">見送り</span>（部屋は多くて20。並びで足りる）</td></tr>
+  <tr class="group"><td colspan="4">道具の寿命と範囲</td></tr>
+  <tr><td class="k">閉じたときの扱い</td><td>5節</td><td>閉じたら起こした部屋を全部止める</td><td><span class="p ask">決めること</span></td></tr>
+  <tr><td class="k">二重に起こさない</td><td>道具が動いているときに打ち直したら、その画面を前に出す</td><td>打つたびに別の格子</td><td><span class="p must">必須</span>（閉じても止めない形なら）</td></tr>
+  <tr><td class="k">同じ依頼を複数の部屋へ送る</td><td>—</td><td>無い</td><td><span class="p skip">見送り</span>（調べた7件のどれにも無い。誤送信の影響が大きく、入力欄は各部屋のもの）</td></tr>
+  <tr><td class="k">差分の確認・マージ・PR</td><td>—</td><td>無い</td><td><span class="p skip">見送り</span>（<code>tw ship</code> と Orca の領分）</td></tr>
+  <tr><td class="k">道具のサーバが会話を読む</td><td>—</td><td>読まない</td><td><span class="p skip">見送り</span>（ADR 0152 論点1 の会話の境界を保つ）</td></tr>
+</table>
+</section>
+
+<section><h2>2. 画面の形 — 3案<small>1680×960。決め方は 1節の機能をどこに置くか</small></h2>
+<h3>案A 左の常設サイドバー <b class="rec">（推奨）</b></h3>
+<div class="row">
+  <figure><img src="a-list.jpg" alt="案A の一覧。左にリポジトリごとの部屋の行、右に選んだ部屋" /><figcaption>一覧: 左のサイドバーにリポジトリ → 作業ツリー（部屋）の行。頭に名前・答え待ちへ移るボタン・「格子｜一覧」・「＋ 部屋を追加」</figcaption></figure>
+  <figure><img src="a-grid.jpg" alt="案A の格子。サイドバーを残したまま右にマスが並ぶ" /><figcaption>格子: サイドバーは残し、セリフは出さない（マスに部屋ごと写っている）。マスの頭は番号と名前だけ</figcaption></figure>
+</div>
+<div class="row" style="margin-top:14px"><figure><img src="a-menu.jpg" alt="案A の行の操作のメニュー。部屋の操作と作業ツリーの操作に分かれている" /><figcaption>行の「⋯」: 部屋の操作（開く・元のタブへ・起こし直す・ログ・止める）と作業ツリーの操作（Finder で開く・削除）を見出しで分ける</figcaption></figure></div>
+<ul>
+  <li>浮いたコントローラーを無くし、番号の札と一覧の行が同じ情報を2か所に出す今の重なりを消す。状態は左の行にだけ出し、格子のマスの頭は番号と名前に絞る</li>
+  <li>作業ツリーと部屋の入口がいつも同じ場所にある。調べた道具（Conductor・Vibe Kanban・cmux・Claude Code の agent view）も左の一覧で束ねる</li>
+  <li>失うもの: 格子のマスがサイドバーの幅だけ狭くなる。ADR 0152・0155 の器（浮いたコントローラー・<code>position: fixed</code> の一覧）を作り直す。一覧の幅のつまみ（240px〜）はサイドバーへ引き継ぐ</li>
+</ul>
+<h3>案B 今の形に足す</h3>
+<div class="row">
+  <figure><img src="b-list.jpg" alt="案B の一覧。今と同じ浮いたコントローラーに「＋ 追加」、一覧の下に部屋の無い作業ツリー" /><figcaption>一覧: コントローラーに「＋ 追加」、行に「⋯」。部屋の無い作業ツリーは一覧の下の区画</figcaption></figure>
+  <figure><img src="b-grid.jpg" alt="案B の格子。今と同じマスの頭に「⋯」が足されている" /><figcaption>格子: マスの頭に「⋯」。部屋の無い作業ツリーは格子のあいだ見えない</figcaption></figure>
+</div>
+<ul>
+  <li>変更がいちばん小さく、ADR 0152・0155 の器と慣れがそのまま残る</li>
+  <li>失うもの: 格子のあいだは部屋の無い作業ツリーと起動中の行が見えない。番号の札と行の重なりは残る。リポジトリが2つ以上あると一覧で見分けにくい</li>
+</ul>
+<h3>案C 管理の表示を分ける</h3>
+<div class="row"><figure><img src="c-manage.jpg" alt="案C の作業ツリーの表示。リポジトリごとに作業ツリーの表" /><figcaption>「格子｜一覧｜作業ツリー」の3つめ: 作業ツリーの表（部屋・ブランチ・main との差・未コミット・着手中のタスク・操作）。格子と一覧は案B と同じ</figcaption></figure></div>
+<ul>
+  <li>git の様子が主役で、どの作業ツリーを消してよいかを一目で比べられる</li>
+  <li>失うもの: 部屋を見ながら操作できない（表示を切り替える）。部屋の状態が表とマスの2か所に出る。「作業ツリーの様子」（1節の ○）が前提になり、最初の束が大きくなる</li>
+</ul>
+</section>
+
+<section><h2>3. 追加・停止・削除の流れ<small>3案に共通。どれも &lt;dialog&gt; の showModal で開く</small></h2>
+<div class="row">
+  <figure><img src="d-add.jpg" alt="部屋を追加のダイアログ。新しい作業ツリーの欄" /><figcaption>部屋を追加（新しい作業ツリー）: 名前は今の並びの次を提案。作る場所と、Orca か git のどちらで作るかを先に見せる</figcaption></figure>
+  <figure><img src="d-add-existing.jpg" alt="部屋を追加のダイアログ。部屋の無い作業ツリーを選ぶ欄" /><figcaption>部屋を追加（部屋の無い作業ツリー）: 選んで起こすだけ</figcaption></figure>
+</div>
+<div class="row" style="margin-top:14px">
+  <figure><img src="d-stop.jpg" alt="藤の間を止める確認。答え待ちの質問があると警告している" /><figcaption>部屋を止める: 作業中・答え待ちのときだけ確認する。初めのフォーカスは「キャンセル」</figcaption></figure>
+  <figure><img src="d-remove.jpg" alt="作業ツリーの削除の確認。未コミットの変更などの検査の結果が並ぶ" /><figcaption>作業ツリーを削除（変更が残っている）: 検査の結果を図柄と地の字で並べ（ADR 0150）、捨てるものがあるときはボタンの語に書く</figcaption></figure>
+</div>
+<div class="row" style="margin-top:14px"><figure><img src="d-remove-clean.jpg" alt="作業ツリーの削除の確認。検査はすべて問題なし" /><figcaption>作業ツリーを削除（何も残っていない）: マージ済みのブランチも一緒に消す</figcaption></figure></div>
+<ul>
+  <li>未 push のコミットは消える前提にしない。ブランチを残すので、push 済みでも未 push でもコミットはブランチに残る。消すのはマージを確かめられたブランチだけ（Orca と同じ）</li>
+  <li>捨てる確認の「部屋を止め、変更を捨てて削除」は、押してもボタンの位置が動かない左端に置く（Modern Web Guidance の dialog の作法）</li>
+</ul>
+</section>
+
+<section><h2>4. 名前の候補</h2>
+<table>
+  <tr><th>候補</th><th>画面の呼び名</th><th>語から読める意味</th><th>既存の語との衝突</th><th>評価</th></tr>
+  <tr><td class="k">tsukumo-hub <b class="rec">（推奨）</b></td><td>ハブ</td><td>部屋を束ねる中心</td><td>無い</td><td>見る・増やす・止める・消すのどれも含む。打つ字が短い</td></tr>
+  <tr><td class="k">tsukumo-rooms</td><td>部屋</td><td>部屋の一覧</td><td>無い（部屋は今の語）</td><td>中身は読めるが、作業ツリーを操ることが語に入らない</td></tr>
+  <tr><td class="k">tsukumo-console</td><td>コンソール</td><td>管理コンソール（クラウドの管理画面と同じ使い方）</td><td>ブラウザの console・ログの <code>console</code>（ADR 0152 の会話の行き先の表にある）</td><td>開発の文脈で紛れる</td></tr>
+  <tr><td class="k">tsukumo-workspaces</td><td>ワークスペース</td><td>調べた7件で最多の呼び名（Conductor・Vibe Kanban・cmux・Xum）</td><td>Orca（<code>~/orca/workspaces/</code>）と cmux がそれぞれ別の意味で使う</td><td>このリポジトリの利用者の環境で紛れる</td></tr>
+</table>
+<ul>
+  <li>外した語: dashboard（要件の対象外の文「常駐のダッシュボード」と紛れる）・fleet と board（一次情報に出てこない）・manager（<code>SessionManager</code> と紛れる）・grid のまま（一覧と管理が主になる）</li>
+  <li>変わる名前: bin（<code>bin/tsukumo-grid</code>）・<code>scripts/grid/</code>・ページの題（「tsukumoの格子」）・README と要件の文。中の表示「格子」は表示の名前としてそのまま残す。同じ役の口を2つ残さない（ADR 0110 論点2）ので、旧い bin は別名として残さない</li>
+</ul>
+</section>
+
+<section><h2>5. 道具の画面を閉じたとき</h2>
+<table>
+  <tr><th>案</th><th>振る舞い</th><th>得るもの</th><th>失うもの</th></tr>
+  <tr><td class="k">止めない <b class="rec">（推奨）</b></td><td>部屋は動き続け、道具のプロセスも端末に残る。もう一度打つと開いている画面を前に出す。止めるのは「全部止めて終わる」か端末の Ctrl-C</td><td>タブを誤って閉じても作業中の部屋が止まらない。部屋を足していく使い方に合う（Claude Code の agent view も画面と部屋の寿命を分ける）</td><td>止め忘れた部屋が端末のプロセスごと残る。要件 2.2 の「格子のページがあるあいだだけ動き」を「端末の道具が動くあいだ」へ書き直す（常駐ではない線は保つ）</td></tr>
+  <tr><td class="k">今のまま止める</td><td>閉じると起こした部屋を全部止める（ADR 0110）</td><td>取り残しが無い。今の線のまま</td><td>部屋を足すほど、タブを閉じる操作が重くなる。作業中の部屋も止まる</td></tr>
+</table>
+<ul><li>「閉じるときに聞く」は採れない。cmux はタブを閉じても <code>pagehide</code> を走らせず（ADR 0110 の実測）、<code>beforeunload</code> の確認も出せない</li></ul>
+</section>
+
+<section><h2>6. 作法の出典</h2>
+<p>調べの全文は <a href="research.md">research.md</a>。この見本に効いた一致点は次の4つ。</p>
+<ul>
+  <li>入力待ちを実行中と別の状態にし、目立たせて知らせる（Claude Code・Vibe Kanban・Claude Squad・Crystal・cmux・Conductor）→ 答え待ちへ移るボタン、タブの題の件数</li>
+  <li>止める・残して隠す・消すを分ける（Vibe Kanban・Xum・Claude Code Desktop）→ 部屋を止めると作業ツリーを削除を別の操作にする。残して隠す（archive）は、作業ツリーを使い回す今の運用（tsukumo-2〜5）では要らないので入れない</li>
+  <li>未コミット・未 push があれば削除を拒むか確かめる（Claude Code・Xum）→ 検査の結果を出し、捨てるときはボタンの語で言う</li>
+  <li>ベースは既定のブランチを fetch したもの（Conductor・Claude Code）→ 元にするブランチの既定は main</li>
+</ul>
+</section>
+</body>
+</html>

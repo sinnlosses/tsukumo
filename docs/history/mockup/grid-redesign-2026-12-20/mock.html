@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>tsukumo-grid の作り直し — 束ねて操る画面の見本（2026-12-20）</title>
+<!--
+  見本。部屋・作業・セリフ・作業ツリーの状態はすべて架空。部屋の中身は iframe の代わりに撮影済みの画像を置いている。
+  クエリ:
+    layout=a|b|c   画面の形（a 左の常設サイドバー・b 今の形に足す・c 管理の表示を分ける）
+    view=grid|list|manage   表示（manage は layout=c だけ）
+    dialog=add|add-existing|stop|remove|remove-clean   ダイアログを開いた姿で撮る
+    menu=1         行の「⋯」のメニューを開いた姿で撮る（layout=a|b）
+    name=<名前>    道具の名前（既定 tsukumo-hub）
+-->
+<style>
+  :root {
+    --bg: #1c1c1c; --panel: #222; --row: #262626; --row-hi: #303030; --line: #3c3c3c; --line-2: #555;
+    --text: #eee; --muted: #a8a8a8; --faint: #7a7a7a;
+    --accent: #f2b0a0; --ask: #e0a63a; --done: #7fbf8a; --danger: #e5787a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--text); font-family: -apple-system, "Hiragino Sans", sans-serif; font-size: 14px; line-height: 1.45; }
+  button { font: inherit; color: inherit; }
+  .muted { color: var(--muted); }
+  .faint { color: var(--faint); }
+
+  /* ── 共通の部品 ── */
+  .seg { display: inline-flex; padding: 2px; border: 1px solid var(--line-2); border-radius: 999px; }
+  .seg button { padding: 2px 12px; border: 0; border-radius: 999px; background: none; font-size: 12px; }
+  .seg button[aria-pressed="true"] { background: #e8e8e8; color: #1c1c1c; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: #2a2a2a; font-size: 12px; white-space: nowrap; cursor: default; }
+  .btn.primary { border-color: var(--accent); background: var(--accent); color: #1c1c1c; font-weight: 600; }
+  .btn.danger { border-color: var(--danger); background: none; color: var(--danger); font-weight: 600; }
+  .btn.ghost { border-color: transparent; background: none; }
+  .icon-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--muted); font-size: 15px; }
+  .icon-btn:hover, .icon-btn.is-open { border-color: var(--line-2); background: #2e2e2e; color: var(--text); }
+  .num { flex: none; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #4a4a4a; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+  .place { color: var(--muted); font-size: 12px; font-weight: normal; }
+  /* 状態は図柄を色で描き、語は地の字（ADR 0150） */
+  .st { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text); white-space: nowrap; }
+  .st::before { content: attr(data-glyph); display: inline-grid; place-items: center; width: 14px; height: 14px; font-size: 11px; font-weight: 700; }
+  .st[data-status="working"]::before { color: var(--accent); }
+  .st[data-status="asking"]::before { color: var(--ask); }
+  .st[data-status="done"]::before { color: var(--done); }
+  .st[data-status="idle"]::before, .st[data-status="stopped"]::before { color: var(--faint); }
+  .st[data-status="failed"]::before { color: var(--danger); }
+  .st[data-status="starting"]::before { content: ""; width: 10px; height: 10px; margin: 2px; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; }
+  .face { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #333; }
+  .face.empty { display: inline-grid; place-items: center; border: 1px dashed var(--line-2); background: none; color: var(--faint); font-size: 16px; }
+  .track { display: flex; gap: 3px; height: 4px; }
+  .track i { flex: 1; border-radius: 2px; background: #4a4a4a; }
+  .track i[data-s="done"] { background: var(--accent); }
+  .track i[data-s="current"] { background: linear-gradient(90deg, var(--accent) 45%, #4a4a4a 45%); }
+  .track i[data-s="asking"] { background: var(--ask); }
+  .ext { flex: none; padding: 0 6px; border: 1px dashed var(--line-2); border-radius: 4px; color: var(--muted); font-size: 11px; }
+
+  /* 行（サイドバー・一覧） */
+  .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .row { position: relative; display: flex; gap: 8px; padding: 8px; border: 1px solid transparent; border-radius: 8px; background: var(--row); }
+  .row[aria-current="true"] { border-color: var(--accent); background: var(--row-hi); }
+  .row.no-room { background: none; border: 1px dashed var(--line); }
+  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .row-head { display: flex; gap: 6px; align-items: center; min-height: 22px; }
+  .row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-line { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
+  .row-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-time { flex: none; color: var(--muted); }
+  .row-speech { padding-left: 8px; border-left: 2px solid var(--accent); font-size: 12px; }
+  .row-speech b { display: block; color: var(--accent); font-weight: normal; }
+  .row[aria-current="true"] .row-speech { display: none; }
+  .row .more { visibility: hidden; }
+  .row:hover .more, .row[aria-current="true"] .more, .row .more.is-open { visibility: visible; }
+  .row-note { font-size: 12px; color: var(--muted); }
+  .row-note a { color: var(--accent); }
+  .lane { display: flex; gap: 6px; align-items: center; margin: -2px 0 2px 52px; padding: 3px 8px; border-left: 1px solid var(--line-2); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* 部屋の中身（撮影済みの画像） */
+  .shot { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+  .room-head { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: #303030; font-size: 14px; font-weight: 600; }
+  .room-head .row-name { flex: 1; }
+
+  /* メニュー（popover） */
+  .menu { position: absolute; z-index: 20; min-width: 220px; padding: 4px; border: 1px solid var(--line-2); border-radius: 8px; background: #2a2a2a; box-shadow: 0 10px 30px rgb(0 0 0 / 55%); font-size: 13px; }
+  .menu h4 { margin: 6px 8px 2px; color: var(--faint); font-size: 11px; font-weight: normal; }
+  .menu button { display: flex; justify-content: space-between; width: 100%; padding: 5px 8px; border: 0; border-radius: 5px; background: none; text-align: left; }
+  .menu button:hover, .menu button.is-hover { background: #3a3a3a; }
+  .menu button.danger { color: var(--danger); }
+  .menu button kbd { color: var(--faint); font-family: inherit; font-size: 11px; }
+  .menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }
+
+  /* ── 案A: 左の常設サイドバー ── */
+  .a { display: grid; grid-template-columns: var(--side, 340px) 1fr; height: 100vh; }
+  .side { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--line); background: var(--panel); }
+  .side-head { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .brand .mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #1c1c1c; font-size: 13px; }
+  .brand .count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: normal; }
+  .jump { margin-left: auto; padding: 2px 10px; border: 1px solid var(--ask); border-radius: 999px; background: none; font-size: 12px; font-weight: normal; }
+  .jump::before { content: "?"; margin-right: 4px; color: var(--ask); font-weight: 700; }
+  .side-tools { display: flex; gap: 8px; align-items: center; }
+  .side-tools .btn.primary { margin-left: auto; }
+  .side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 12px; }
+  .repo + .repo { margin-top: 14px; }
+  .repo-head { display: flex; align-items: center; gap: 6px; margin: 4px 2px 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .repo-head .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-weight: normal; }
+  .side-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .side-foot .btn { margin-left: auto; }
+  .stage { position: relative; min-width: 0; display: flex; flex-direction: column; padding: 10px; gap: 10px; }
+  .stage-room { flex: 1; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--line-2); }
+  .stage-room .frame { flex: 1; min-height: 0; overflow: hidden; }
+  .cells { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 10px; }
+  .cell { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--line-2); }
+  .cell .room-head { font-size: 13px; padding: 4px 8px; }
+  .cell .frame { flex: 1; min-height: 0; overflow: hidden; }
+  .cell.no-room { display: grid; place-items: center; border-style: dashed; color: var(--muted); text-align: center; }
+
+  /* ── 案B: 今の形（浮いたコントローラー）に足す ── */
+  .b { height: 100vh; padding: 56px 12px 12px; }
+  .ctl { position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 5; display: flex; gap: 6px; align-items: center; padding: 4px 6px 4px 8px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 94%); box-shadow: 0 4px 16px rgb(0 0 0 / 45%); font-size: 12px; white-space: nowrap; }
+  .pad { min-width: 24px; padding: 3px 8px; border: 1px solid #666; border-radius: 999px; background: none; font-size: 12px; }
+  .pad[aria-pressed="true"] { background: #e8e8e8; border-color: #e8e8e8; color: #1c1c1c; }
+  .pad[data-status="asking"] { border-color: var(--ask); }
+  .ctl .hint { color: var(--muted); }
+  .ctl .btn.primary { padding: 3px 12px; }
+  .b-list { position: fixed; top: 56px; left: 12px; bottom: 12px; width: 360px; overflow-y: auto; }
+  .b-list .section { margin: 14px 2px 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .b-room { position: fixed; top: 56px; left: 384px; right: 12px; bottom: 12px; display: flex; flex-direction: column; border: 1px solid var(--line-2); }
+  .b-room .frame { flex: 1; min-height: 0; overflow: hidden; }
+  .b .cells { height: 100%; }
+  .b .cell .room-head .btn { font-weight: normal; }
+
+  /* ── 案C: 管理の表示を分ける ── */
+  .c { height: 100vh; padding: 56px 24px 16px; overflow-y: auto; }
+  .mng-head { display: flex; align-items: center; gap: 12px; margin: 8px 0 10px; }
+  .mng-head h2 { margin: 0; font-size: 16px; }
+  .mng-head .btn.primary { margin-left: auto; }
+  table.wt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.wt th { padding: 6px 10px; border-bottom: 1px solid var(--line-2); color: var(--muted); font-size: 12px; font-weight: normal; text-align: left; white-space: nowrap; }
+  table.wt td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+  table.wt tr.group td { padding-top: 18px; color: var(--muted); font-size: 12px; font-weight: 600; border-bottom: 0; }
+  table.wt .room { display: flex; align-items: center; gap: 8px; }
+  table.wt .face { width: 26px; height: 26px; }
+  table.wt .ops { display: flex; gap: 6px; justify-content: flex-end; }
+  table.wt tr.lane-row td { color: var(--muted); font-size: 12px; }
+  .delta { font-variant-numeric: tabular-nums; }
+
+  /* ── ダイアログ（<dialog> の showModal を想定。見本では開いた姿を描く） ── */
+  .backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgb(0 0 0 / 55%); }
+  .dlg { width: 560px; max-width: calc(100vw - 48px); border: 1px solid var(--line-2); border-radius: 12px; background: #262626; box-shadow: 0 20px 60px rgb(0 0 0 / 60%); }
+  .dlg h1 { margin: 0; padding: 16px 20px 4px; font-size: 16px; }
+  .dlg .lead { margin: 0; padding: 0 20px 12px; color: var(--muted); font-size: 13px; }
+  .dlg .body { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 16px; }
+  .dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
+  .dlg footer .note { margin-right: auto; align-self: center; color: var(--muted); font-size: 12px; }
+  .field { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+  .field > span:first-child { color: var(--muted); }
+  .input { padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 6px; background: #1e1e1e; font-size: 13px; }
+  .input.select::after { content: "⌄"; float: right; color: var(--muted); }
+  .input .hint { margin-left: 8px; color: var(--faint); font-size: 12px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .check i { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; background: var(--accent); color: #1c1c1c; font-size: 11px; font-style: normal; font-weight: 700; }
+  .where { padding: 8px 10px; border-radius: 6px; background: #1e1e1e; color: var(--muted); font-size: 12px; }
+  .where code { color: var(--text); }
+  .pick { display: flex; flex-direction: column; gap: 6px; }
+  .pick label { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  .pick label[data-on] { border-color: var(--accent); background: #2e2e2e; }
+  .pick label::before { content: ""; flex: none; width: 12px; height: 12px; border: 2px solid var(--line-2); border-radius: 50%; }
+  .pick label[data-on]::before { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
+  .checks { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+  .checks li { display: grid; grid-template-columns: 18px 160px 1fr; gap: 8px; padding: 8px 12px; font-size: 13px; list-style: none; }
+  .checks li + li { border-top: 1px solid var(--line); }
+  .checks li::before { content: attr(data-glyph); font-weight: 700; }
+  .checks li[data-k="ok"]::before { color: var(--done); }
+  .checks li[data-k="warn"]::before { color: var(--ask); }
+  .checks li[data-k="ng"]::before { color: var(--danger); }
+  .checks li > span:first-child { color: var(--muted); }
+  .checks ul { margin: 0; padding: 0; }
+  .alert { padding: 8px 12px; border-left: 3px solid var(--danger); background: rgb(229 120 122 / 10%); font-size: 13px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const Q = new URLSearchParams(location.search)
+const LAYOUT = Q.get("layout") ?? "a"
+const VIEW = Q.get("view") ?? "list"
+const DIALOG = Q.get("dialog") ?? ""
+const MENU = Q.get("menu") === "1"
+const NAME = Q.get("name") ?? "tsukumo-hub"
+const FACE = (pack) => `../../../../characters/${pack}/face.png`
+const SHOT = "../grid-light-cell-2026-12-19/list-room.jpg"
+const GLYPH = { working: "…", asking: "?", done: "✓", idle: "–", stopped: "■", failed: "✕", starting: "" }
+const LABEL = { working: "作業中", asking: "答え待ち", done: "完了", idle: "待機", stopped: "止めた", failed: "起こせなかった", starting: "起動中" }
+
+/* 架空の顔ぶれ。tsukumo の作業ツリー4本に部屋、1本は部屋なし（作ったばかりで起動中）、外のリポジトリに外で起こした部屋1つ */
+const REPOS = [
+  {
+    name: "tsukumo", path: "~/ghq/github.com/sinnlosses/tsukumo",
+    rows: [
+      { n: 1, room: "空色の間", wt: "tsukumo-2", face: "shirasuzu", status: "idle" },
+      { n: 2, room: "若葉の間", wt: "tsukumo-4", face: "tsukumo", status: "working", seg: ["done", "current", "", "", "", "", ""], pos: "2/7", phase: "集計の関数とスクリプトを分ける", time: "経過 2分46秒・あと5〜10分", speaker: "つくも", speech: "テストを先に書いたのだ。いまから実装に入るぞ。（架空のセリフ）", lane: { task: "GH-3342", wt: "lane-gh-3342" } },
+      { n: 3, room: "藤の間", wt: "tsukumo-3", face: "andon", status: "asking", seg: ["done", "done", "asking", "", ""], pos: "3/5", phase: "そろえる形を決める", time: "待って 0:05", speaker: "行灯", speech: "質問は2つです。おすすめは新しい形。（架空のセリフ）" },
+      { n: 4, room: "菜の花の間", wt: "tsukumo-5", face: "karakasa", status: "working", seg: ["done", "current", "", ""], pos: "2/4", phase: "見本を撮って案を選んでもらう", time: "経過 12秒・あと1〜2分", speaker: "唐傘", speech: "見本を撮るわね。（架空のセリフ）" },
+      { n: 5, wt: "tsukumo-6", status: "starting", note: "作業ツリーを作り、依存を入れている（pnpm install）…" },
+    ],
+  },
+  {
+    name: "Git-Bulk-Maestro", path: "~/ghq/github.com/sinnlosses/Git-Bulk-Maestro",
+    rows: [
+      { n: 6, room: "夕焼けの間", wt: "main", face: "kureha", status: "done", external: true, phase: "対象選択のピルを足す", pos: "4/4", seg: ["done", "done", "done", "done"], time: "所要 18分" },
+    ],
+  },
+]
+const ALL = REPOS.flatMap((r) => r.rows)
+const SELECTED = 4
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+const st = (s) => `<span class="st" data-status="${s}" data-glyph="${GLYPH[s]}">${LABEL[s]}</span>`
+const track = (seg) => `<span class="track">${seg.map((s) => `<i data-s="${s}"></i>`).join("")}</span>`
+
+function menuHtml(row, top, left) {
+  return `<div class="menu" role="menu" style="top:${top}px;left:${left}px">
+    <h4>部屋 ${esc(row.room)}</h4>
+    <button>開く<kbd>⌃⌥${row.n}</kbd></button>
+    <button>元のタブへ</button>
+    <button>起こし直す</button>
+    <button>ログを開く</button>
+    <button class="danger is-hover">部屋を止める…</button>
+    <hr>
+    <h4>作業ツリー ${esc(row.wt)}</h4>
+    <button>Finder で開く</button>
+    <button>部屋を止めて作業ツリーを削除…</button>
+  </div>`
+}
+
+function rowHtml(row, opts = {}) {
+  const current = row.n === SELECTED && opts.select !== false
+  if (!row.room) {
+    const action = row.status === "starting" ? "" : `<button class="btn">起こす</button>`
+    return `<li class="row no-room" >
+      <span class="face empty">＋</span>
+      <span class="row-main">
+        <span class="row-head"><span class="num">${row.n}</span><span class="row-name">${esc(row.wt)} <span class="place">部屋なし</span></span>${st(row.status)}${action}</span>
+        ${row.note ? `<span class="row-note">${esc(row.note)}</span>` : ""}
+      </span>
+    </li>`
+  }
+  const progress = row.seg
+    ? `${track(row.seg)}<span class="row-line"><span>${row.pos}</span><span class="row-phase">${esc(row.phase)}</span><span class="row-time">${esc(row.time)}</span></span>`
+    : ""
+  const speech = row.speech && opts.speech !== false ? `<span class="row-speech"><b>${esc(row.speaker)}</b>${esc(row.speech)}</span>` : ""
+  const ext = row.external ? `<span class="ext" title="この道具が起こしていない部屋。止める操作は出さない">外</span>` : ""
+  const lane = row.lane && opts.lanes !== false ? `<li class="lane">↳ レーン ${row.lane.task} <span class="faint">${row.lane.wt}・tw が管理</span></li>` : ""
+  return `<li class="row" aria-current="${current}">
+      <img class="face" alt="" src="${FACE(row.face)}">
+      <span class="row-main">
+        <span class="row-head"><span class="num">${row.n}</span><span class="row-name">${esc(row.room)} <span class="place">${esc(row.wt)}</span></span>${ext}${st(row.status)}<button class="icon-btn more${opts.menuOpen ? " is-open" : ""}" aria-label="操作">⋯</button></span>
+        ${progress}${speech}
+      </span>
+    </li>${lane}`
+}
+
+function cellHtml(row, slim) {
+  if (!row.room) {
+    return `<section class="cell no-room"><div><div class="st" data-status="starting" data-glyph="">起動中</div><div style="margin-top:6px">${esc(row.wt)}</div><div class="faint" style="font-size:12px">${esc(row.note)}</div></div></section>`
+  }
+  const status = slim ? "" : st(row.status)
+  const open = `<button class="btn">開く</button>`
+  return `<section class="cell"><div class="room-head"><span class="num">${row.n}</span>${status}<span class="row-name">${esc(row.room)} <span class="place">${esc(row.wt)}</span></span>${slim ? "" : `<button class="icon-btn">⋯</button>`}${open}</div><div class="frame"><img class="shot" alt="" src="${SHOT}"></div></section>`
+}
+
+function selectedRoomHtml(cls) {
+  const row = ALL.find((r) => r.n === SELECTED)
+  return `<section class="${cls}"><div class="room-head"><span class="num">${row.n}</span>${st(row.status)}<span class="row-name">${esc(row.room)} <span class="place">${esc(row.wt)}</span></span><button class="btn">元のタブへ</button><button class="btn">全面に広げる</button></div><div class="frame"><img class="shot" alt="" src="${SHOT}"></div></section>`
+}
+
+function layoutA() {
+  const rooms = ALL.filter((r) => r.room)
+  const body = REPOS.map((repo) => `<section class="repo">
+      <div class="repo-head"><span>${esc(repo.name)}</span><span class="path">${esc(repo.path)}</span><button class="icon-btn" title="このリポジトリに作業ツリーを作る">＋</button></div>
+      <ol class="rows">${repo.rows.map((r) => rowHtml(r, { menuOpen: MENU && r.n === 3, select: VIEW === "list", speech: VIEW === "list" })).join("")}</ol>
+    </section>`).join("")
+  const stage = VIEW === "grid"
+    ? `<div class="cells">${REPOS[0].rows.slice(0, 4).map((r) => cellHtml(r, true)).join("")}</div>`
+    : selectedRoomHtml("stage-room")
+  return `<div class="a">
+    <aside class="side">
+      <div class="side-head">
+        <div class="brand"><span class="mark">◫</span>${esc(NAME)}<button class="jump" title="答え待ちの部屋へ移る（⌃⌥A）">答え待ち 1</button></div>
+        <div class="side-tools"><span class="seg"><button aria-pressed="${VIEW === "grid"}">格子</button><button aria-pressed="${VIEW === "list"}">一覧</button></span><button class="btn primary">＋ 部屋を追加</button></div>
+      </div>
+      <div class="side-body">${body}</div>
+      <div class="side-foot"><span>起こした 4・外 1</span><button class="btn ghost">全部止めて終わる</button></div>
+    </aside>
+    <main class="stage">${stage}${MENU ? menuHtml(ALL.find((r) => r.n === 3), 384, -36) : ""}</main>
+  </div>`
+}
+
+function controller(views) {
+  const pads = ALL.filter((r) => r.room).map((r) => `<button class="pad" data-status="${r.status}" aria-pressed="${VIEW === "list" && r.n === SELECTED}">${r.n}${r.status === "working" ? " …" : r.status === "asking" ? " ?" : r.status === "done" ? " ✓" : ""}</button>`).join("")
+  const seg = views.map(([key, label]) => `<button aria-pressed="${VIEW === key}">${label}</button>`).join("")
+  return `<nav class="ctl"><span class="faint">⠿</span><span class="seg">${seg}</span>${pads}<span class="hint">番号で部屋を開く</span><button class="btn primary">＋ 追加</button><button class="btn">再読み込み</button></nav>`
+}
+
+function layoutB() {
+  if (VIEW === "grid") {
+    return `${controller([["grid", "格子"], ["list", "一覧"]])}<div class="b"><div class="cells">${REPOS[0].rows.slice(0, 4).map((r) => cellHtml(r, false)).join("")}</div></div>`
+  }
+  const withRoom = ALL.filter((r) => r.room)
+  const noRoom = ALL.filter((r) => !r.room)
+  return `${controller([["grid", "格子"], ["list", "一覧"]])}<div class="b">
+    <div class="b-list"><ol class="rows">${withRoom.map((r) => rowHtml(r, { menuOpen: MENU && r.n === 3, lanes: false })).join("")}</ol>
+    <div class="section">部屋の無い作業ツリー</div><ol class="rows">${noRoom.map((r) => rowHtml(r)).join("")}<li class="row no-room"><span class="face empty">＋</span><span class="row-main"><span class="row-head"><span class="row-name">tsukumo-7 <span class="place">部屋なし</span></span><button class="btn">起こす</button><button class="icon-btn" aria-label="操作">⋯</button></span></span></li></ol></div>
+    ${selectedRoomHtml("b-room")}
+    ${MENU ? menuHtml(ALL.find((r) => r.n === 3), 300, 250) : ""}
+  </div>`
+}
+
+function layoutC() {
+  const views = [["grid", "格子"], ["list", "一覧"], ["manage", "作業ツリー"]]
+  if (VIEW !== "manage") {
+    return layoutB().replace(/<nav class="ctl">[\s\S]*?<\/nav>/, controller(views))
+  }
+  const delta = { "tsukumo-2": ["↑0 ↓0", "なし", "—"], "tsukumo-4": ["↑3 ↓1", "5 ファイル", "GH-3341"], "tsukumo-3": ["↑1 ↓2", "3 ファイル", "GH-3340"], "tsukumo-5": ["↑0 ↓4", "なし", "—"], "tsukumo-6": ["↑0 ↓0", "なし", "—"], main: ["—", "なし", "—"] }
+  const rows = REPOS.map((repo) => {
+    const head = `<tr class="group"><td colspan="7">${esc(repo.name)} <span class="faint" style="font-weight:normal">${esc(repo.path)}</span></td></tr>`
+    const body = repo.rows.map((r) => {
+      const [d, dirty, task] = delta[r.wt]
+      const room = r.room ? `<img class="face" alt="" src="${FACE(r.face)}">${esc(r.room)} ${st(r.status)}${r.external ? ' <span class="ext">外</span>' : ""}` : `<span class="faint">部屋なし</span> ${st(r.status)}`
+      const ops = r.external ? `<button class="btn">元のタブへ</button>` : r.room ? `<button class="btn">開く</button><button class="btn">止める</button><button class="icon-btn">⋯</button>` : `<button class="btn" disabled>起こす</button><button class="icon-btn">⋯</button>`
+      const lane = r.lane ? `<tr class="lane-row"><td>　↳ ${r.lane.wt}</td><td>レーン ${r.lane.task}（若葉の間）</td><td>${r.lane.wt}</td><td class="delta">↑2 ↓0</td><td>なし</td><td>${r.lane.task}</td><td><div class="ops faint">tw が管理</div></td></tr>` : ""
+      return `<tr><td>${esc(r.wt)}</td><td><span class="room">${room}</span></td><td>${esc(r.wt)}</td><td class="delta">${d}</td><td>${dirty}</td><td>${task}</td><td><div class="ops">${ops}</div></td></tr>${lane}`
+    }).join("")
+    return head + body
+  }).join("")
+  return `${controller(views)}<div class="c">
+    <div class="mng-head"><h2>作業ツリー</h2><span class="muted">部屋の有無・main との差・未コミットの変更・着手中のタスク</span><button class="btn primary">＋ 作業ツリーを作る</button></div>
+    <table class="wt"><thead><tr><th>作業ツリー</th><th>部屋</th><th>ブランチ</th><th>main との差</th><th>未コミット</th><th>着手中のタスク</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+  </div>`
+}
+
+function dialogHtml(kind) {
+  if (kind === "add" || kind === "add-existing") {
+    const existing = kind === "add-existing"
+    const form = existing
+      ? `<div class="pick" style="margin-top:2px">
+          <label data-on>tsukumo-7 <span class="faint">~/orca/workspaces/tsukumo/tsukumo-7・ブランチ tsukumo-7</span></label>
+          <label>tsukumo <span class="faint">~/ghq/github.com/sinnlosses/tsukumo・main（本体のチェックアウト）</span></label>
+        </div>`
+      : `<label class="field"><span>リポジトリ</span><span class="input select">tsukumo <span class="hint">~/ghq/github.com/sinnlosses/tsukumo</span></span></label>
+        <label class="field"><span>名前</span><span class="input">tsukumo-6 <span class="hint">今ある tsukumo-2〜5 の次</span></span></label>
+        <label class="field"><span>元にするブランチ</span><span class="input select">main</span></label>
+        <label class="field"><span>ブランチ名</span><span class="input">tsukumo-6</span></label>
+        <div class="where">作る場所 <code>~/orca/workspaces/tsukumo/tsukumo-6</code>・Orca が動いているので <code>orca worktree create</code> で作る（Orca の一覧とセットアップの hook に載る）</div>
+        <span class="check"><i>✓</i>依存を入れる（<code>pnpm install</code>）</span>`
+    return `<div class="backdrop"><div class="dlg" aria-labelledby="t">
+      <h1 id="t">部屋を追加</h1>
+      <p class="lead">部屋を起こす場所を選ぶ。</p>
+      <div class="body">
+        <span class="seg" style="align-self:flex-start"><button aria-pressed="${!existing}">新しい作業ツリー</button><button aria-pressed="${existing}">部屋の無い作業ツリー（2）</button><button aria-pressed="false">ほかのディレクトリ</button></span>
+        ${form}
+      </div>
+      <footer><span class="note">Esc で閉じる</span><button class="btn">キャンセル</button><button class="btn primary">${existing ? "部屋を起こす" : "作業ツリーを作って部屋を起こす"}</button></footer>
+    </div></div>`
+  }
+  if (kind === "stop") {
+    return `<div class="backdrop"><div class="dlg" aria-labelledby="t">
+      <h1 id="t">藤の間を止める</h1>
+      <p class="lead">tsukumo-3 で動いている部屋。</p>
+      <div class="body">
+        <div class="alert">答え待ちの質問が1つある。止めると、答えるまで先へ進まない。</div>
+        <div class="muted" style="font-size:13px">会話の記録は残る。同じ作業ツリーで起こし直した部屋の「セッション」の一覧から続きを開ける。作業ツリーは消さない。</div>
+      </div>
+      <footer><button class="btn danger">止める</button><button class="btn" autofocus>キャンセル</button></footer>
+    </div></div>`
+  }
+  const clean = kind === "remove-clean"
+  const checks = clean
+    ? `<li data-k="ok" data-glyph="✓"><span>部屋</span><span>動いていない</span></li>
+       <li data-k="ok" data-glyph="✓"><span>未コミットの変更</span><span>なし</span></li>
+       <li data-k="ok" data-glyph="✓"><span>main に無いコミット</span><span>なし</span></li>
+       <li data-k="ok" data-glyph="✓"><span>ブランチ tsukumo-6</span><span>main にマージ済み → 一緒に消す</span></li>`
+    : `<li data-k="warn" data-glyph="!"><span>部屋</span><span>藤の間が答え待ち → 先に止める</span></li>
+       <li data-k="ng" data-glyph="✕"><span>未コミットの変更</span><span>3 ファイル（src 2・docs 1）→ 捨てる</span></li>
+       <li data-k="warn" data-glyph="!"><span>main に無いコミット</span><span>1 件・origin に push 済み → ブランチに残る</span></li>
+       <li data-k="ok" data-glyph="–"><span>ブランチ tsukumo-3</span><span>マージを確かめられない → 消さずに残す</span></li>`
+  const name = clean ? "tsukumo-6" : "tsukumo-3"
+  return `<div class="backdrop"><div class="dlg" aria-labelledby="t">
+    <h1 id="t">作業ツリー ${name} を削除</h1>
+    <p class="lead">~/orca/workspaces/tsukumo/${name}</p>
+    <div class="body"><ul class="checks">${checks}</ul>
+      ${clean ? "" : `<div class="alert">未コミットの変更 3 ファイルは戻せない。残すなら先にその部屋でコミットする。</div>`}
+    </div>
+    <footer>${clean ? `<button class="btn danger">削除</button>` : `<button class="btn danger">部屋を止め、変更を捨てて削除</button>`}<button class="btn" autofocus>キャンセル</button></footer>
+  </div></div>`
+}
+
+const html = LAYOUT === "b" ? layoutB() : LAYOUT === "c" ? layoutC() : layoutA()
+document.getElementById("app").innerHTML = html + (DIALOG ? dialogHtml(DIALOG) : "")
+</script>
+</body>
+</html>
