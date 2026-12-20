@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ハブのサイドバーの見本（2026-12-20）</title>
+<style>
+  :root { --bg: #1c1c1c; --side: #222; --row: #262626; --line: #3c3c3c; --line-2: #555; --text: #e8e8e8; --dim: #a8a8a8; --faint: #7a7a7a; --accent: #f2b0a0; --amber: #e0a63a; --green: #7fbf8a; --red: #e5787a; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  button { font: inherit; color: inherit; }
+  .s-working { --c: var(--accent); } .s-awaiting { --c: var(--amber); } .s-done { --c: var(--green); } .s-failed { --c: var(--red); }
+
+  /* ---- いま（scripts/hub/hub-sidebar-style.ts の写し。b72e52bd9） ---- */
+  .hub-sidebar { position: relative; display: flex; flex-direction: column; width: var(--w); height: 100%; box-sizing: border-box; border-right: 1px solid #3c3c3c; background: #222; }
+  .sidebar-head { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px; border-bottom: 1px solid #3c3c3c; }
+  .sidebar-brand { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 15px; font-weight: 700; }
+  .sidebar-mark { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #f2b0a0; color: #1c1c1c; font-size: 13px; }
+  .sidebar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room-grid-reload { flex: none; padding: 2px 8px; border: 1px solid #555; border-radius: 999px; color: inherit; font-size: 12px; font-weight: normal; text-decoration: none; }
+  .jump-awaiting { flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid #e0a63a; border-radius: 999px; background: none; font-size: 12px; font-weight: normal; white-space: nowrap; }
+  .jump-awaiting::before { content: "?"; margin-right: 4px; color: #e0a63a; font-weight: 700; }
+  .sidebar-tools { display: flex; gap: 8px; align-items: center; }
+  .grid-switch { display: inline-flex; padding: 2px; border: 1px solid #555; border-radius: 999px; }
+  .grid-switch button { padding: 2px 12px; border: 0; border-radius: 999px; background: none; font-size: 12px; }
+  .grid-switch button[aria-pressed="true"] { background: #e8e8e8; color: #1c1c1c; }
+  .add-room { flex: none; margin-left: auto; padding: 3px 12px; border: 1px solid #b0574a; border-radius: 999px; background: #4a2c28; color: #f2b0a0; font-size: 12px; }
+  .sidebar-body { flex: 1; min-height: 0; overflow: hidden; padding: 8px 10px 12px; container-type: inline-size; }
+  .room-group + .room-group { margin-top: 14px; }
+  .room-group-head { display: flex; gap: 6px; align-items: baseline; margin: 4px 2px 6px; color: #a8a8a8; font-size: 12px; font-weight: 600; }
+  .room-group-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room-group-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a7a7a; font-weight: normal; }
+  .sidebar-rows { display: flex; flex-direction: column; gap: 4px; }
+  .sidebar-foot { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid #3c3c3c; color: #a8a8a8; font-size: 12px; }
+  .stop-hub { flex: none; margin-left: auto; padding: 4px 12px; border: 1px solid transparent; border-radius: 999px; background: none; }
+  .sidebar-row { position: relative; }
+  .room-row { display: flex; gap: 8px; width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 8px; background: #262626; font-size: 14px; line-height: 1.45; text-align: left; }
+  .room-row[aria-pressed="true"] { border-color: #f2b0a0; background: #303030; }
+  .room-number { display: inline-grid; place-items: center; border-radius: 999px; background: #4a4a4a; }
+  .room-row .room-number { min-width: 18px; padding: 0 5px; font-size: 12px; }
+  .room-place { margin-left: 8px; font-size: 12px; color: #a8a8a8; }
+  .row-face { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .row-head { display: flex; gap: 6px; align-items: center; min-height: 22px; padding-right: 26px; }
+  .row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-status { flex: none; display: inline-flex; gap: 2px; align-items: center; font-size: 12px; white-space: nowrap; }
+  .row-status::before { content: attr(data-mark); display: inline-grid; place-items: center; width: 14px; height: 14px; font-size: 12px; font-weight: 700; color: var(--c); }
+  .row-external { flex: none; padding: 0 6px; border: 1px dashed #555; border-radius: 4px; color: #a8a8a8; font-size: 11px; }
+  .slot-row { display: flex; gap: 8px; padding: 8px; border: 1px dashed #3c3c3c; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+  .roomless-row { align-items: center; }
+  .lane-row { display: flex; gap: 6px; align-items: center; margin: -2px 0 2px 26px; padding: 3px 8px; border-left: 1px solid #3c3c3c; color: #a8a8a8; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lane-note { color: #7a7a7a; }
+  .worktree-state { color: #a8a8a8; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .worktree-start { flex: none; padding: 2px 12px; border: 1px solid #555; border-radius: 999px; background: #2a2a2a; font-size: 12px; white-space: nowrap; }
+  .row-progress { display: flex; flex-direction: column; gap: 4px; }
+  .row-speech { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; border-left: 2px solid #f2b0a0; font-size: 12px; }
+  .row-track { display: flex; gap: 3px; height: 4px; }
+  .row-track i { flex: 1; border-radius: 2px; background: #4a4a4a; }
+  .row-track i[data-segment="done"] { background: #f2b0a0; }
+  .row-track i[data-segment="current"] { background: linear-gradient(90deg, #f2b0a0 45%, #4a4a4a 45%); }
+  .row-track i[data-segment="asking"] { background: #e0a63a; }
+  .row-line { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
+  .row-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-time { flex: none; color: #a8a8a8; }
+  .row-speaker { color: #f2b0a0; }
+  body[data-view="grid"] .row-speech, .room-row[aria-pressed="true"] .row-speech { display: none; }
+  @container (max-width: 300px) {
+    .row-line { flex-wrap: wrap; row-gap: 0; }
+    .row-phase { flex-basis: calc(100% - 3em); }
+    .row-time { flex-basis: 100%; }
+  }
+
+  /* ---- 案A〜C に共通の頭・群・部屋の無い行・レーン・下端 ---- */
+  .x-side { display: flex; flex-direction: column; width: var(--w); height: 100%; box-sizing: border-box; border-right: 1px solid var(--line); background: var(--side); container-type: inline-size; }
+  .x-head { display: flex; gap: 6px; align-items: center; padding: 8px 8px 8px 10px; border-bottom: 1px solid var(--line); }
+  .x-mark { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--accent); color: #1c1c1c; font-size: 11px; }
+  .x-mark { margin-right: auto; }
+  .x-jump { flex: none; display: inline-flex; gap: 3px; align-items: center; height: 20px; padding: 0 7px; border: 1px solid var(--amber); border-radius: 999px; background: none; font-size: 10px; white-space: nowrap; }
+  .x-jump b { color: var(--amber); }
+  @container (max-width: 270px) { .x-jump-label, .a-tag, .c-tag { display: none; } }
+  .x-switch { flex: none; display: inline-flex; padding: 1px; border: 1px solid var(--line-2); border-radius: 999px; }
+  .x-switch button { padding: 1px 7px; border: 0; border-radius: 999px; background: none; font-size: 10px; }
+  .x-switch button[aria-pressed="true"] { background: var(--text); color: #1c1c1c; }
+  .x-icon { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--line-2); border-radius: 6px; background: none; font-size: 12px; }
+  .x-icon.is-add { border-color: #b0574a; background: #4a2c28; color: var(--accent); }
+  .x-body { flex: 1; min-height: 0; overflow: hidden; padding: 6px 6px 10px; }
+  .x-group + .x-group { margin-top: 10px; }
+  .x-group-head { display: flex; gap: 6px; align-items: baseline; margin: 2px 4px 4px; color: var(--dim); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
+  .x-group-count { color: var(--faint); font-size: 9px; font-weight: normal; }
+  .x-rows { display: flex; flex-direction: column; gap: 1px; }
+  .x-free { display: flex; gap: 6px; align-items: center; height: 24px; padding: 0 6px 0 8px; border-radius: 6px; font-size: 10px; color: var(--dim); }
+  .x-free-mark { flex: none; width: 7px; height: 7px; border: 1px dashed var(--faint); border-radius: 50%; }
+  .x-free-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .x-free-note { flex: none; color: var(--faint); font-size: 9px; }
+  .x-start { flex: none; margin-left: auto; height: 18px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 999px; background: none; font-size: 10px; }
+  .x-lane { display: flex; gap: 4px; align-items: baseline; padding: 1px 6px 3px 40px; color: var(--faint); font-size: 9px; white-space: nowrap; overflow: hidden; }
+  .x-lane b { color: var(--dim); font-weight: 600; }
+  .x-foot { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); color: var(--dim); font-size: 10px; }
+  .x-foot button { margin-left: auto; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; background: none; font-size: 10px; }
+  .num { flex: none; align-self: center; display: inline-grid; place-items: center; min-width: 13px; height: 13px; padding: 0 2px; box-sizing: border-box; border-radius: 4px; background: #4a4a4a; color: #eee; font-size: 9px; font-weight: 700; line-height: 1; }
+  .num.is-external { background: none; box-shadow: inset 0 0 0 1px #777; color: var(--dim); }
+  .seg { display: flex; gap: 2px; }
+  .seg i { flex: 1; border-radius: 2px; background: #4a4a4a; }
+  .seg i.done { background: var(--accent); } .seg i.current { background: linear-gradient(90deg, var(--accent) 45%, #4a4a4a 45%); } .seg i.asking { background: var(--amber); } .seg i.failed { background: var(--red); }
+  .s-done .seg i.done { background: var(--green); }
+  .more { position: absolute; top: 4px; right: 4px; display: none; place-items: center; width: 20px; height: 18px; padding: 0; border: 1px solid var(--line-2); border-radius: 5px; background: #333; color: #eee; font-size: 12px; line-height: 1; }
+  .is-hover .more { display: grid; }
+
+  /* ---- 案A 3行の行 ---- */
+  .a-row { position: relative; display: flex; gap: 7px; padding: 5px 6px 6px 5px; border-left: 2px solid transparent; border-radius: 6px; }
+  .a-row.is-hover { background: #2a2a2a; }
+  .a-row.s-awaiting { border-left-color: var(--amber); }
+  .a-row.is-selected { border-left-color: var(--accent); background: #303030; }
+  .a-face { flex: none; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; object-fit: cover; }
+  .a-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .a-l1 { display: flex; gap: 5px; align-items: baseline; min-width: 0; line-height: 17px; }
+  .a-name { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+  .a-wt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: 10px; }
+  .a-tag { flex: 0 6 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 9px; }
+  .a-status { flex: none; margin-left: auto; padding-left: 4px; font-size: 10px; white-space: nowrap; }
+  .a-status i { margin-right: 2px; color: var(--c); font-style: normal; font-weight: 700; }
+  .is-hover .a-status { visibility: hidden; }
+  .a-l2 { display: flex; gap: 5px; align-items: center; min-width: 0; color: var(--dim); font-size: 10px; line-height: 14px; }
+  .a-l2 .seg { flex: none; width: 40px; height: 3px; }
+  .a-pos { flex: none; color: var(--text); font-variant-numeric: tabular-nums; }
+  .a-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .a-time { flex: none; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .a-l3 { display: flex; gap: 4px; min-width: 0; font-size: 10px; line-height: 14px; }
+  .a-spk { flex: none; color: var(--accent); }
+  .a-say { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+  body[data-view="grid"] .a-l3, .a-row.is-selected .a-l3 { display: none; }
+
+  /* ---- 案B 1行の表 ---- */
+  .b-row { position: relative; display: flex; gap: 5px; align-items: center; height: 24px; padding: 0 6px 0 4px; border-radius: 5px; }
+  .b-row.is-hover { background: #2a2a2a; }
+  .b-row.is-selected { background: #303030; box-shadow: inset 2px 0 var(--accent); }
+  .b-mark { flex: none; width: 12px; color: var(--c); font-size: 10px; font-weight: 700; text-align: center; }
+  .b-name { flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; }
+  .b-wt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 9px; }
+  .b-right { flex: none; margin-left: auto; display: inline-flex; gap: 5px; color: var(--dim); font-size: 9px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .b-right .b-word { color: var(--c); }
+  .is-hover .b-right { visibility: hidden; }
+  .b-bar { position: absolute; left: 22px; right: 6px; bottom: 2px; height: 2px; border-radius: 1px; background: #383838; }
+  .b-bar i { display: block; height: 100%; width: var(--p); border-radius: 1px; background: var(--c); opacity: 0.8; }
+  .b-detail { display: flex; gap: 7px; margin: 0 0 4px; padding: 6px 7px; border-radius: 0 0 6px 6px; background: #2a2a2a; box-shadow: inset 2px 0 var(--accent); font-size: 10px; line-height: 14px; }
+  .b-detail img { flex: none; width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+  .b-detail-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: var(--dim); }
+  .b-detail .seg { height: 3px; }
+  .b-detail-phase { color: var(--text); }
+  .b-detail-tags { color: var(--faint); font-size: 9px; }
+  .b-detail-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .b-detail-say b { color: var(--accent); font-weight: normal; }
+  .b-free { height: 22px; }
+  .b-lane { padding-left: 34px; }
+
+  /* ---- 案C 顔と吹き出し ---- */
+  .c-row { position: relative; display: flex; gap: 8px; padding: 6px 6px 7px 6px; border-radius: 8px; }
+  .c-row.is-hover { background: #2a2a2a; }
+  .c-row.is-selected { background: #303030; box-shadow: inset 0 0 0 1px var(--accent); }
+  .c-face { position: relative; flex: none; width: 30px; height: 30px; }
+  .c-face img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; box-sizing: border-box; border: 2px solid var(--c); }
+  .c-badge { position: absolute; right: -3px; bottom: -3px; display: inline-grid; place-items: center; width: 13px; height: 13px; border: 2px solid var(--side); border-radius: 50%; background: var(--c); color: #1c1c1c; font-size: 8px; font-style: normal; font-weight: 800; line-height: 1; }
+  .c-row.is-selected .c-badge { border-color: #303030; }
+  .c-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .c-l1 { display: flex; gap: 5px; align-items: baseline; min-width: 0; line-height: 16px; }
+  .c-name { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+  .c-wt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: 10px; }
+  .c-tag { flex: 0 3 auto; min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 9px; }
+  .c-status { flex: none; margin-left: auto; padding-left: 4px; color: var(--c); font-size: 10px; white-space: nowrap; }
+  .c-status span { color: var(--faint); }
+  .is-hover .c-status { visibility: hidden; }
+  .c-bubble { align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 3px 8px 4px; border-radius: 2px 9px 9px 9px; background: #343434; color: #d6d6d6; font-size: 10px; line-height: 14px; }
+  .c-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .c-l3 { display: flex; gap: 5px; align-items: center; min-width: 0; color: var(--dim); font-size: 9px; line-height: 12px; }
+  .c-l3 .seg { flex: none; width: 36px; height: 3px; }
+  .c-l3 .c-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body[data-view="grid"] .c-bubble, .c-row.is-selected .c-bubble { display: none; }
+</style>
+</head>
+<body>
+<div id="root" style="height: 100%"></div>
+<script>
+const params = new URLSearchParams(location.search)
+const design = params.get("design") ?? "a"
+const width = Number(params.get("w") ?? "290")
+const view = params.get("view") ?? "list"
+const hover = Number(params.get("hover") ?? "0")
+document.body.dataset.view = view
+document.documentElement.style.setProperty("--w", `${width}px`)
+const FACE = (pack) => `../../../../characters/${pack}/face.png`
+
+// 架空のデータ。セリフも架空。様子の now は今の origin/main との差、local は ローカルの main との差。
+const GROUPS = [
+  {
+    name: "tsukumo",
+    path: "~/ghq/github.com/sinnlosses/tsukumo",
+    rows: [
+      { kind: "free", wt: "tsukumo", note: "main", now: "↑35", local: "" },
+      { kind: "room", n: 1, room: "空色の間", wt: "tsukumo-2", face: "andon", speaker: "行灯", owner: "external", status: "working", seg: ["current", "", "", "", ""], pos: "1/5", phase: "設計", task: "GH-3322", now: "↑35・GH-3322", local: "", time: { elapsed: "29分57秒", short: "経過 30分" }, speech: "架空の設計メモを読み終えて、いまは架空の関数の呼び出し元を順に追っているところですよ。（架空のセリフ）" },
+      { kind: "room", n: 2, room: "菜の花の間", wt: "tsukumo-3", face: "karakasa", speaker: "唐傘", owner: "external", status: "working", seg: ["done", "current", "", "", "", "", ""], pos: "2/7", phase: "架空の一覧の行を2段に分けて並べ直す", task: "GH-3353", now: "↑34・未コミット 2・GH-3353", local: "未コミット 2", time: { elapsed: "28分22秒", remaining: "41〜42分", short: "あと41分" }, speech: "架空の引き継ぎを読み終えたから、まずは見出しの段から手を付けるわね。（架空のセリフ）" },
+      { kind: "lane", task: "GH-3360", wt: "lane-gh-3360" },
+      { kind: "room", n: 3, room: "若葉の間", wt: "tsukumo-4", face: "tsukumo", speaker: "つくも", owner: "external", status: "done", seg: ["done", "done", "done", "done"], pos: "4/4", phase: "できました", task: "", now: "↑35", local: "", time: { took: "24分48秒", short: "所要 25分" }, speech: "片付いたぞ！（架空のセリフ）", selected: true },
+      { kind: "room", n: 4, room: "藤の間", wt: "tsukumo-6", face: "shirasuzu", speaker: "白鈴", owner: "spawned", status: "awaiting", seg: ["done", "done", "asking", "", ""], pos: "3/5", phase: "そろえる形を決める", task: "GH-3344", now: "↑35・GH-3344", local: "", time: { waiting: "0:05", short: "待って 0:05" }, speech: "質問は2つです。おすすめは1つ目の形です。（架空のセリフ）" },
+      { kind: "free", wt: "tsukumo-5", note: "部屋なし", now: "↑11", local: "↓24" },
+    ],
+  },
+  {
+    name: "ほかのディレクトリ",
+    rows: [
+      { kind: "room", n: 5, room: "夕焼けの間", wt: "~/notes", face: "kureha", speaker: "くれは", owner: "spawned", status: "failed", seg: ["done", "failed", "", ""], pos: "2/4", phase: "一覧の題をそろえる", task: "", now: "", local: "", time: { elapsed: "3分10秒", short: "経過 3分" }, speech: "テストが2件落ちたので、ここで止めています。（架空のセリフ）" },
+    ],
+  },
+]
+const STATUS = {
+  working: { mark: "…", label: "作業中" },
+  awaiting: { mark: "●", label: "答え待ち" },
+  done: { mark: "✓", label: "完了" },
+  failed: { mark: "✕", label: "失敗" },
+}
+const rooms = GROUPS.flatMap((g) => g.rows.filter((r) => r.kind === "room"))
+const awaiting = rooms.filter((r) => r.status === "awaiting").length
+const spawned = rooms.filter((r) => r.owner === "spawned").length
+const roomCount = (g) => g.rows.filter((r) => r.kind === "room").length
+const progressOf = (r) => r.seg.filter((s) => s === "done").length / r.seg.length
+
+function nowTime(r) {
+  if (r.time.took) return `所要 ${r.time.took}`
+  if (r.time.waiting) return `待って ${r.time.waiting}`
+  return r.time.remaining ? `経過 ${r.time.elapsed}・あと${r.time.remaining}` : `経過 ${r.time.elapsed}`
+}
+
+function renderNow() {
+  const row = (r) => {
+    if (r.kind === "free") return `<li class="sidebar-row"><div class="slot-row roomless-row"><span class="row-main"><span class="row-head"><span class="row-name">${r.wt}<span class="room-place">部屋なし${r.note === "main" ? " ・ main" : ""}</span></span><button class="worktree-start">起こす</button></span>${r.now ? `<span class="worktree-state">${r.now}</span>` : ""}</span></div></li>`
+    if (r.kind === "lane") return `<li class="sidebar-row lane-row">↳ レーン ${r.task} <span class="lane-note">${r.wt}・tw が管理</span></li>`
+    const st = STATUS[r.status]
+    return `<li class="sidebar-row"><button class="room-row s-${r.status}" aria-pressed="${r.selected ? "true" : "false"}">
+<img class="row-face" src="${FACE(r.face)}" alt="">
+<span class="row-main">
+<span class="row-head"><span class="room-number">${r.n}</span><span class="row-name">${r.room}<span class="room-place">${r.wt}</span></span>${r.owner === "external" ? `<span class="row-external">外</span>` : ""}<span class="row-status" data-mark="${st.mark}">${st.label}</span></span>
+${r.now ? `<span class="worktree-state">${r.now}</span>` : ""}
+<span class="row-progress"><span class="row-track">${r.seg.map((s) => `<i data-segment="${s === "failed" ? "current" : s}"></i>`).join("")}</span><span class="row-line"><span class="row-position">${r.pos}</span><span class="row-phase">${r.phase}</span><span class="row-time">${nowTime(r)}</span></span></span>
+<span class="row-speech"><span class="row-speaker">${r.speaker}</span><span class="row-speech-text">${r.speech}</span></span>
+</span></button></li>`
+  }
+  return `<aside class="hub-sidebar">
+<div class="sidebar-head">
+<div class="sidebar-brand"><span class="sidebar-mark">◫</span><span class="sidebar-name">tsukumo-hub</span><button class="jump-awaiting">答え待ち ${awaiting}</button><a class="room-grid-reload">再読み込み</a></div>
+<div class="sidebar-tools"><span class="grid-switch"><button aria-pressed="${view === "grid"}">格子</button><button aria-pressed="${view === "list"}">一覧</button></span><button class="add-room">＋ 部屋を追加</button></div>
+</div>
+<div class="sidebar-body">${GROUPS.map((g) => `<section class="room-group"><h2 class="room-group-head"><span class="room-group-name">${g.name}</span>${g.path ? `<span class="room-group-path">${g.path}</span>` : ""}</h2><ol class="sidebar-rows">${g.rows.map(row).join("")}</ol></section>`).join("")}</div>
+<div class="sidebar-foot"><span>起こした ${spawned}・外 ${rooms.length - spawned}</span><button class="stop-hub">全部止めて終わる</button></div>
+</aside>`
+}
+
+function head() {
+  return `<div class="x-head"><span class="x-mark" title="tsukumo-hub（名前はタブの題に出る）">◫</span>${awaiting > 0 ? `<button class="x-jump" title="答え待ちの部屋へ移る（⌃⌥A）"><b>●</b><span class="x-jump-label">答え待ち</span> ${awaiting}</button>` : ""}<span class="x-switch"><button aria-pressed="${view === "grid"}">格子</button><button aria-pressed="${view === "list"}">一覧</button></span><button class="x-icon is-add" title="部屋を追加">＋</button><button class="x-icon" title="再読み込み">↻</button></div>`
+}
+function foot() {
+  return `<div class="x-foot"><span>起こした ${spawned}・外 ${rooms.length - spawned}</span><button>全部止めて終わる</button></div>`
+}
+function free(r, extra = "") {
+  return `<li class="x-free ${extra}" title="${r.wt}"><span class="x-free-mark"></span><span class="x-free-name">${r.wt}</span><span class="x-free-note">${r.note === "main" ? "main・部屋なし" : "部屋なし"}${r.local ? `・${r.local}` : ""}</span><button class="x-start">起こす</button></li>`
+}
+function lane(r, extra = "") {
+  return `<li class="x-lane ${extra}">↳ <b>${r.task}</b> ${r.wt}・tw が管理</li>`
+}
+const tagOf = (r) => [r.task, r.local].filter(Boolean).join("・")
+const numHtml = (r) => `<span class="num${r.owner === "external" ? " is-external" : ""}" title="${r.owner === "external" ? "外の部屋（枠だけの札）" : "ハブが起こした部屋"}">${r.n}</span>`
+const segHtml = (r) => `<span class="seg">${r.seg.map((s) => `<i class="${s}"></i>`).join("")}</span>`
+const cls = (r) => `s-${r.status}${r.selected ? " is-selected" : ""}${r.n === hover ? " is-hover" : ""}`
+
+function roomA(r) {
+  const st = STATUS[r.status]
+  return `<li class="a-row ${cls(r)}"><img class="a-face" src="${FACE(r.face)}" alt="">
+<div class="a-main">
+<div class="a-l1">${numHtml(r)}<span class="a-name">${r.room}</span><span class="a-wt">${r.wt}</span>${tagOf(r) ? `<span class="a-tag">${tagOf(r)}</span>` : ""}<span class="a-status"><i>${st.mark}</i>${st.label}</span></div>
+<div class="a-l2">${segHtml(r)}<span class="a-pos">${r.pos}</span><span class="a-phase">${r.phase}</span><span class="a-time">${r.time.short}</span></div>
+<div class="a-l3"><span class="a-spk">${r.speaker}</span><span class="a-say">${r.speech}</span></div>
+</div><button class="more">⋯</button></li>`
+}
+
+function roomB(r) {
+  const st = STATUS[r.status]
+  const right = r.status === "working" ? `<span>${r.pos}</span><span>${r.time.short.replace("経過 ", "")}</span>` : `<span class="b-word">${st.label}</span><span>${r.time.short.replace(/^(所要|待って) /, "")}</span>`
+  const row = `<li class="b-row ${cls(r)}" title="${r.speaker}：${r.speech}"><span class="b-mark">${st.mark}</span>${numHtml(r)}<span class="b-name">${r.room}</span><span class="b-wt">${r.wt}</span><span class="b-right">${right}</span><span class="b-bar"><i style="--p:${Math.round(progressOf(r) * 100)}%"></i></span><button class="more">⋯</button></li>`
+  if (!r.selected) return row
+  return `${row}<li class="b-detail s-${r.status}"><img src="${FACE(r.face)}" alt=""><div class="b-detail-main">${segHtml(r)}<span><span class="b-detail-phase">${r.pos} ${r.phase}</span>・${r.time.short}</span>${tagOf(r) ? `<span class="b-detail-tags">${tagOf(r)}</span>` : ""}<span class="b-detail-say"><b>${r.speaker}</b> ${r.speech}</span></div></li>`
+}
+
+function roomC(r) {
+  const st = STATUS[r.status]
+  return `<li class="c-row ${cls(r)}"><span class="c-face"><img src="${FACE(r.face)}" alt=""><i class="c-badge">${st.mark}</i></span>
+<div class="c-main">
+<div class="c-l1">${numHtml(r)}<span class="c-name">${r.room}</span><span class="c-wt">${r.wt}</span><span class="c-status">${st.label} <span>${r.time.short.replace(/^(経過|所要|待って) /, "")}</span></span></div>
+<div class="c-bubble"><span class="c-say">${r.speech}</span></div>
+<div class="c-l3">${segHtml(r)}<span>${r.pos}</span><span class="c-phase">${r.phase}</span>${tagOf(r) ? `<span class="c-tag">${tagOf(r)}</span>` : ""}</div>
+</div><button class="more">⋯</button></li>`
+}
+
+function renderNew(roomRow, opts = {}) {
+  const row = (r) => (r.kind === "free" ? free(r, opts.freeClass) : r.kind === "lane" ? lane(r, opts.laneClass) : roomRow(r))
+  return `<aside class="x-side">${head()}
+<div class="x-body">${GROUPS.map((g) => `<section class="x-group"><h2 class="x-group-head" title="${g.path ?? ""}">${g.name}<span class="x-group-count">${roomCount(g)}部屋</span></h2><ol class="x-rows">${g.rows.map(row).join("")}</ol></section>`).join("")}</div>
+${foot()}</aside>`
+}
+
+const root = document.getElementById("root")
+root.innerHTML =
+  design === "now" ? renderNow()
+  : design === "b" ? renderNew(roomB, { freeClass: "b-free", laneClass: "b-lane" })
+  : design === "c" ? renderNew(roomC)
+  : renderNew(roomA)
+</script>
+</body>
+</html>
