@@ -89,7 +89,7 @@ export function reportFigureDescription(preference: FigurePreference): string {
 }
 
 /** 部品名で指す主役の部品ごとの使いどころの句。 */
-const LEAD_PART_USES = {
+export const LEAD_PART_USES = {
   optionCompare: "案の比較と採否は OptionCompare",
   decisions: "論点ごとの決定と決定者は Decisions",
   shots: "前後の無い新しい画面で確認した場面の並びは Shots",

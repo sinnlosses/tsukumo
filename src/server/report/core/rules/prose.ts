@@ -2,8 +2,14 @@
 
 import { sumBy, unique } from "remeda"
 
-import { MAX_FIRST_SENTENCE, MAX_HEADING } from "../../../../shared/report/report-limit.ts"
+import {
+  MAX_FIRST_SENTENCE,
+  MAX_HEADING,
+  MAX_SLIDE_HEADING,
+  MAX_SLIDE_TEXT,
+} from "../../../../shared/report/report-limit.ts"
 import { type ReportOutline, sectionLeaves } from "../../../../shared/report/report-outline.ts"
+import type { ReportBodyForm } from "../../../../shared/session/session-default.ts"
 import type { ReportDraft } from "./draft.ts"
 import { PLAIN_WORDS } from "./plain-word.ts"
 import { reportFieldNamesInSpeech } from "./prose/field-name-find.ts"
@@ -18,14 +24,27 @@ import {
   labelInItemCount,
   proseTexts,
 } from "./prose/sentence.ts"
+import { slideProseCounts } from "./prose/slide.ts"
 
 export type ProseViolation =
   /** セクションが2つ以上あるのに見出しの無いセクションがある。`count` は見出しの無いセクションの数。 */
   | { readonly kind: "untitled-section"; readonly count: number }
-  /** `conclusion` の1要素目が全角50字を超える。`count` は1か0、`length` は1要素目の字数。 */
-  | { readonly kind: "long-first-sentence"; readonly count: number; readonly length: number }
-  /** 節の `heading` が30字を超える、または疑問文（末尾が `?`・`？`）。`count` は該当の節の数。 */
+  /**
+   * `conclusion` の1要素目が全角50字を超える。`count` は1か0、`length` は1要素目の字数。
+   * `reportBodyForm` は差し戻し文の補足の移し先を選ぶ。
+   */
+  | {
+      readonly kind: "long-first-sentence"
+      readonly count: number
+      readonly length: number
+      readonly reportBodyForm: ReportBodyForm
+    }
+  /** 節の `heading` が30字を超える、または疑問文（末尾が `?`・`？`）。`count` は該当の節の数。スライドで組んだ本文では数えない。 */
   | { readonly kind: "bad-heading"; readonly count: number }
+  /** スライドの `heading` が空・40字を超える・疑問文。`count` は該当のスライドの数。 */
+  | { readonly kind: "bad-slide-heading"; readonly count: number }
+  /** スライドの `text` の `Paragraph` が見える字数で120字を超える。`count` は該当のスライドの数。 */
+  | { readonly kind: "long-slide-text"; readonly count: number }
   /** `text` の塊か表のセルに ` → ` がある（インラインコードの中は除く）。`count` は該当の塊の数。 */
   | { readonly kind: "arrow-in-prose"; readonly count: number }
   /** `flow` でない `list` で、`label` の無い項目の `text` が「名前: 説明」で始まる。`count` は該当の項目の数。 */
@@ -71,12 +90,16 @@ export function detectProseViolations(
     ...foreignKanjiIn(report, outline),
     ...(report.speechTexts ?? []).flatMap(foreignKanjiInSpeech),
   ])
+  const sections = report.reportBodyForm === "sections"
+  const slideCounts = sections
+    ? { badHeading: 0, longText: 0 }
+    : slideProseCounts(report.components)
 
   return [
     {
       kind: "untitled-section",
       count:
-        outline.sections.length < 2
+        !sections || outline.sections.length < 2
           ? 0
           : outline.sections.filter(
               (section) => section.kind === "loose" || section.heading.trim() === "",
@@ -86,13 +109,18 @@ export function detectProseViolations(
       kind: "long-first-sentence",
       count: firstSentenceLength > MAX_FIRST_SENTENCE ? 1 : 0,
       length: firstSentenceLength,
+      reportBodyForm: report.reportBodyForm,
     },
     {
       kind: "bad-heading",
-      count: outline.sections.filter(
-        (section) => section.kind === "section" && isBadHeading(section.heading),
-      ).length,
+      count: sections
+        ? outline.sections.filter(
+            (section) => section.kind === "section" && isBadHeading(section.heading),
+          ).length
+        : 0,
     },
+    { kind: "bad-slide-heading", count: slideCounts.badHeading },
+    { kind: "long-slide-text", count: slideCounts.longText },
     {
       kind: "arrow-in-prose",
       count: leaves.filter((leaf) => proseTexts(leaf).some(hasArrow)).length,
@@ -121,6 +149,8 @@ const PROSE_KINDS: ReadonlySet<string> = new Set<ProseViolation["kind"]>([
   "untitled-section",
   "long-first-sentence",
   "bad-heading",
+  "bad-slide-heading",
+  "long-slide-text",
   "arrow-in-prose",
   "label-in-item",
   "labeled-ordered",
@@ -143,9 +173,13 @@ export function proseViolationMessage(violation: ProseViolation): string {
     case "untitled-section":
       return `見出しの無いセクションが${violation.count}個ある。セクションが2つ以上なら全部に \`heading\` を付ける`
     case "long-first-sentence":
-      return `\`conclusion\` の1要素目がいま${String(violation.length)}字で、全角${String(MAX_FIRST_SENTENCE)}字を超える。1要素目を短くし、補足は2要素目か \`Section\` へ移す`
+      return `\`conclusion\` の1要素目がいま${String(violation.length)}字で、全角${String(MAX_FIRST_SENTENCE)}字を超える。1要素目を短くし、補足は${FIRST_SENTENCE_OVERFLOW_PLACES[violation.reportBodyForm]}へ移す`
     case "bad-heading":
       return `見出しが${violation.count}個、${String(MAX_HEADING)}字を超えるか疑問文になっている。そのセクションの結論を言う短い語にする`
+    case "bad-slide-heading":
+      return `見出しが空か、${String(MAX_SLIDE_HEADING)}字を超えるか、疑問文のスライドが${violation.count}枚ある。\`heading\` はそのスライドの結論を言う${String(MAX_SLIDE_HEADING)}字以内の1文にする`
+    case "long-slide-text":
+      return `\`text\` の \`Paragraph\` が${String(MAX_SLIDE_TEXT)}字（インラインコードの中身も数える）を超えるスライドが${violation.count}枚ある。本文は${String(MAX_SLIDE_TEXT)}字以内に縮め、収まらない根拠は \`details\` へ移す`
     case "arrow-in-prose":
       return `地の文・表のセルに \`A → B\` と書いた部品が${violation.count}個ある。セルは \`from\` / \`to\`、流れは \`ItemList\` の \`flow\` にする`
     case "label-in-item":
@@ -164,6 +198,12 @@ export function proseViolationMessage(violation: ProseViolation): string {
       return `地の文かセリフに${foreignKanjiAdvice(violation.chars)}`
   }
 }
+
+/** 結論の1要素目に収まらない補足の移し先。`slides` の合併には `Section` が無い。 */
+const FIRST_SENTENCE_OVERFLOW_PLACES = {
+  sections: "2要素目か `Section` ",
+  slides: "2要素目かスライドの本文",
+} as const satisfies Record<ReportBodyForm, string>
 
 /** `speak` のセリフに日本語でない漢字があるときの戻り値。当たった字だけで、セリフの文面は写さない。 */
 export function speechForeignKanjiRejectionText(chars: readonly string[]): string {

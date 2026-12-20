@@ -22,8 +22,10 @@ import {
 import {
   BUILTIN_SESSION_DEFAULT,
   isFigurePreference,
+  isReportBodyForm,
   isSessionDefaultPermissionMode,
   type FigurePreference,
+  type ReportBodyForm,
   type SessionDefault,
   type SessionDefaultPermissionMode,
 } from "../../../../../shared/session/session-default.ts"
@@ -91,6 +93,8 @@ type ScreenNavSettingsSessionDefault = {
   readonly onChangePermissionMode: (value: string) => void
   readonly figurePreference: FigurePreference
   readonly onChangeFigurePreference: (value: string) => void
+  readonly reportBodyForm: ReportBodyForm
+  readonly onChangeReportBodyForm: (value: string) => void
 }
 
 /** 裏方のモデルの操作子。表示はサーバから届いた値だけに従い、押した側へ先に倒さない。 */
@@ -256,6 +260,12 @@ export function useSettings(): ScreenNavSettings {
       onChangeFigurePreference: (value) => {
         if (isFigurePreference(value)) {
           sendSessionDefault({ figurePreference: value })
+        }
+      },
+      reportBodyForm: sessionDefault.reportBodyForm,
+      onChangeReportBodyForm: (value) => {
+        if (isReportBodyForm(value)) {
+          sendSessionDefault({ reportBodyForm: value })
         }
       },
     },

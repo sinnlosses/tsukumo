@@ -99,6 +99,8 @@ const VIOLATION_THRESHOLDS = {
   "region-range": 0,
   "long-first-sentence": 0,
   "bad-heading": 0,
+  "bad-slide-heading": 0,
+  "long-slide-text": 0,
   "claim-without-how": 0,
   "unobserved-without-how": 0,
   "not-done-repeats-halt-step": 0,

@@ -228,6 +228,8 @@
 - `region-range`: 導入時は数えていない（GH-1283・2026-10-19）
 - `long-first-sentence`: 導入時は数えていない（GH-406・2026-10-06。下の「speak-tool.md（speak と report のツール）」の「差し戻しの条を足した日」）
 - `bad-heading`: 導入時は数えていない（GH-406・2026-10-06。同上）
+- `bad-slide-heading`: 導入時は数えていない（GH-3358・2026-12-20。数えずに `reject` で入れた。本文をスライドで組むセッションの見出しの条で、同じ変更で組み方を足したので当たる記録は無い。ADR 0159 論点5）
+- `long-slide-text`: 導入時は数えていない（GH-3358・2026-12-20。数えずに `reject` で入れた。`bad-slide-heading` と同じ。ADR 0159 論点5）
 - `claim-without-how`: 導入時から `count`（GH-3288・2026-12-19。確定でない Claims の項目・CauseChain の段の確かめ方の欠けを、スキーマの refine から外して数える。外す前の直近28日の差し戻しは 49 回）
 - `unobserved-without-how`: 導入時は数えていない（GH-1059・2026-10-17）。2026-12-19 に `count` へ下げた（GH-3288）
 - `arrow-in-prose`: 導入時は数えていない（GH-406・2026-10-06。同上）

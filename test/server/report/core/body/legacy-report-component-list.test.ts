@@ -35,7 +35,7 @@ describe("legacyReportComponents", () => {
 
     expect(result).toBeDefined()
     const components = result?.components ?? []
-    expect(a2uiStructureFaults(components)).toEqual([])
+    expect(a2uiStructureFaults(components, "sections")).toEqual([])
     expect(components.every((part) => a2uiReportComponentSchema.safeParse(part).success)).toBe(true)
     expect(components[0]).toMatchObject({
       id: "root",
@@ -116,7 +116,7 @@ describe("legacyReportComponents", () => {
     expect(figure?.components.find((part) => part.id === "figure")).toMatchObject({
       component: "Graph",
     })
-    expect(a2uiStructureFaults(figure?.components ?? [])).toEqual([])
+    expect(a2uiStructureFaults(figure?.components ?? [], "sections")).toEqual([])
 
     const none = legacyReportComponents({
       figure: { kind: "none", reason: "short-answer" },
@@ -141,7 +141,7 @@ describe("legacyReportComponents", () => {
     expect(components.find((part) => part.id === "retrospective-1")).toMatchObject({
       component: "Code",
     })
-    expect(a2uiStructureFaults(components)).toEqual([])
+    expect(a2uiStructureFaults(components, "sections")).toEqual([])
   })
 
   it("body は今の読みで塊にして写り、散文は Markdown の部品になる", () => {
@@ -152,7 +152,7 @@ describe("legacyReportComponents", () => {
 
     expect(kindsOf(components).slice(1)).toEqual(["Section", "Markdown", "Table", "Code"])
     expect(result?.brokenFenceCount).toBe(1)
-    expect(a2uiStructureFaults(components)).toEqual([])
+    expect(a2uiStructureFaults(components, "sections")).toEqual([])
   })
 
   it("知らない種類の塊は失って数え、節が残らなければ undefined", () => {

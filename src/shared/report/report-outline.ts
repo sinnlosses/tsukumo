@@ -5,6 +5,7 @@ import { omit } from "remeda"
 
 import {
   type A2uiReportComponent,
+  FIGURE_COMPONENTS,
   LEAF_COMPONENT_KINDS,
   PLACED_FIGURE_KINDS,
   type PlacedFigureKind,
@@ -142,13 +143,25 @@ export function timelinesOfLeaves(leaves: readonly ReportOutlineLeaf[]): readonl
 /**
  * 主役の欄の申告。主役の部品があればその種類（選択肢の比較は採否の印の有無も）、無ければ `figureNone` の理由つきの `none`、
  * どちらも無ければ `unrecorded`。
+ * スライドで組んだ本文は1枚目の `visual` が主役で、図の部品でなければ（表・配置の部品・無し）`unrecorded`。
  */
 export function reportFigureOf(
   components: readonly A2uiReportComponent[],
 ): ReportFigureDeclaration {
-  const root = a2uiPartsById(components).get(A2UI_ROOT_ID)
+  const byId = a2uiPartsById(components)
+  const root = byId.get(A2UI_ROOT_ID)
   if (root?.component !== "Report") {
     return UNRECORDED_FIGURE
+  }
+  const [firstChildId] = root.children
+  const firstChild = firstChildId === undefined ? undefined : byId.get(firstChildId)
+  if (firstChild?.component === "Slide") {
+    const visual = firstChild.visual === undefined ? undefined : byId.get(firstChild.visual)
+    return visual !== undefined &&
+      FIGURE_COMPONENTS.includes(visual.component) &&
+      isLeafPart(visual)
+      ? figureOfLeaf(visual)
+      : UNRECORDED_FIGURE
   }
   const [leaf] = reportOutline(components).figure
   if (leaf !== undefined) {

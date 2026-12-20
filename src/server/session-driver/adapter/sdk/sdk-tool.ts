@@ -83,11 +83,18 @@ export function tsukumoServer({
       speakTool(expressions, mode, callReview),
       ...(mode.kind === "work"
         ? [
-            reportTool(expressions, callReview, onReportTitle, cwd, mode.figurePreference),
+            reportTool(
+              expressions,
+              callReview,
+              onReportTitle,
+              cwd,
+              mode.figurePreference,
+              mode.reportBodyForm,
+            ),
             workPlanTool(callReview),
             phaseResultTool(callReview, onEvent),
             questionBriefTool(holdBrief, onEvent),
-            partCardTool(),
+            partCardTool(mode.reportBodyForm),
             mapBoxTool(cwd),
             permissionRequestTool(requestPermission),
           ]

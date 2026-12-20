@@ -21,19 +21,21 @@ function parseSessionDefault(value: unknown): unknown {
 }
 
 describe("session.setSessionDefault コマンド", () => {
-  it("モデル・effort・許可モード・図の既定の組を受け付ける", () => {
+  it("モデル・effort・許可モード・図の既定・本文の組み方の組を受け付ける", () => {
     expect(
       parseSessionDefault({
         model: "sonnet",
         effort: "high",
         permissionMode: "plan",
         figurePreference: "text",
+        reportBodyForm: "slides",
       }),
     ).toEqual({
       model: "sonnet",
       effort: "high",
       permissionMode: "plan",
       figurePreference: "text",
+      reportBodyForm: "slides",
     })
   })
 
@@ -77,6 +79,7 @@ describe("session.setSessionDefault コマンド", () => {
       "知らない figurePreference",
       { model: "sonnet", effort: "medium", permissionMode: "auto", figurePreference: "no-such" },
     ],
+    ["知らない reportBodyForm", { reportBodyForm: "no-such" }],
   ])("%s は落とす", (_name, value) => {
     expect(parseSessionDefault(value)).toBeUndefined()
   })

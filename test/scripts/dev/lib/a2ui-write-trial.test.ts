@@ -268,16 +268,17 @@ describe("主役の欄の版", () => {
 
     expect(names).not.toContain("OptionCompare")
     expect(names).not.toContain("Decisions")
-    expect(names.length).toBe(Object.keys(buildReportCatalogDocument().components).length - 2)
+    expect(names.length).toBe(Object.keys(catalogOf("after").components).length - 2)
     expect(figureDescriptionOf("before").startsWith("図1つ（図の部品の ID。")).toBe(true)
     expect(figureDescriptionOf("before")).not.toContain("OptionCompare")
     expect(systemPromptFor("full", "before")).toMatch(/案の採否と理由は `Options`[^\n]*$/)
   })
 
-  test("導入後の目録は全部の部品を持ち、主役の欄の説明と部品の引き方の条が今の文面", () => {
+  test("導入後の目録は sections で書ける全部の部品を持ち、主役の欄の説明と部品の引き方の条が今の文面", () => {
     const names = Object.keys(catalogOf("after").components)
 
     expect(names).toEqual(expect.arrayContaining(["OptionCompare", "Decisions"]))
+    expect(names).not.toContain("Slide")
     expect(figureDescriptionOf("after")).toBe(
       reportFigureDescription(BUILTIN_SESSION_DEFAULT.figurePreference),
     )

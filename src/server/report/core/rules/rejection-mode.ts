@@ -58,6 +58,8 @@ export const REPORT_REJECTION_MODES = {
   "region-range": "count",
   "long-first-sentence": "count",
   "bad-heading": "count",
+  "bad-slide-heading": "reject",
+  "long-slide-text": "reject",
   "claim-without-how": "count",
   "unobserved-without-how": "count",
   "not-done-repeats-halt-step": "count",

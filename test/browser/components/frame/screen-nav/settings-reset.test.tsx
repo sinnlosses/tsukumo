@@ -103,6 +103,7 @@ describe("設定の「既定に戻す」（ページごと）", () => {
           effort: "medium",
           permissionMode: "auto",
           figurePreference: "chart",
+          reportBodyForm: "sections",
         },
       },
       (command) => sent.push(command),
@@ -120,6 +121,7 @@ describe("設定の「既定に戻す」（ページごと）", () => {
       effort: "medium",
       permissionMode: "auto",
       figurePreference: "chart",
+      reportBodyForm: "sections",
     })
     expect(readToken("--ground")).toBe("#101010")
   })

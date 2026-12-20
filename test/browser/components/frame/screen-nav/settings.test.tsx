@@ -372,6 +372,7 @@ describe("設定の歯車（新しいセッションの既定）", () => {
         effort: "high",
         permissionMode: "plan",
         figurePreference: "chart",
+        reportBodyForm: "sections",
       },
     })
     openFace("新しいセッション")
@@ -423,13 +424,25 @@ describe("設定の歯車（新しいセッションの既定）", () => {
   it.each([
     [
       "モデル",
-      { model: "opus", effort: "high", permissionMode: "plan", figurePreference: "chart" },
+      {
+        model: "opus",
+        effort: "high",
+        permissionMode: "plan",
+        figurePreference: "chart",
+        reportBodyForm: "sections",
+      },
       "sonnet",
       { model: "sonnet" },
     ],
     [
       "許可モード",
-      { model: "haiku", effort: "medium", permissionMode: "auto", figurePreference: "chart" },
+      {
+        model: "haiku",
+        effort: "medium",
+        permissionMode: "auto",
+        figurePreference: "chart",
+        reportBodyForm: "sections",
+      },
       "acceptEdits",
       { permissionMode: "acceptEdits" },
     ],
@@ -476,6 +489,7 @@ describe("設定の歯車（新しいセッションの既定の effort）", () 
         effort: "medium",
         permissionMode: "auto",
         figurePreference: "chart",
+        reportBodyForm: "sections",
       },
       modelEffortSupport: [OPUS_SUPPORT, HAIKU_SUPPORT],
     })
@@ -493,6 +507,7 @@ describe("設定の歯車（新しいセッションの既定の effort）", () 
           effort: "medium",
           permissionMode: "plan",
           figurePreference: "chart",
+          reportBodyForm: "sections",
         },
         modelEffortSupport: [OPUS_SUPPORT],
       },

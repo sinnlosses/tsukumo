@@ -75,12 +75,10 @@ describe("a2uiStructureFaults の外した基本の部品", () => {
       },
     },
   ])("書き手が $name を書くと知らない部品として差し戻る", ({ part }) => {
-    const faults = a2uiStructureFaults([
-      report(["s"]),
-      section("s", ["p", "x"]),
-      paragraph("p"),
-      part,
-    ])
+    const faults = a2uiStructureFaults(
+      [report(["s"]), section("s", ["p", "x"]), paragraph("p"), part],
+      "sections",
+    )
 
     expect(faults).toContainEqual({ kind: "unknown-component", pointer: "/components/3/component" })
   })
@@ -104,17 +102,15 @@ describe("a2uiStructureFaults の figure に置けない内容部品", () => {
   ]
 
   it.each(parts)("$name は Section の子なら通る", ({ part }) => {
-    expect(a2uiStructureFaults([report(["s"]), section("s", ["x"]), part])).toEqual([])
+    expect(a2uiStructureFaults([report(["s"]), section("s", ["x"]), part], "sections")).toEqual([])
   })
 
   it.each(parts)("$name を Report.figure に置くと違反", ({ part }) => {
     expect(
-      a2uiStructureFaults([
-        report(["s"], { figure: "x" }),
-        section("s", ["p"]),
-        paragraph("p"),
-        part,
-      ]),
+      a2uiStructureFaults(
+        [report(["s"], { figure: "x" }), section("s", ["p"]), paragraph("p"), part],
+        "sections",
+      ),
     ).toEqual([{ kind: "figure-not-figure-part", pointer: "/components/0/figure" }])
   })
 })
@@ -137,7 +133,10 @@ describe("a2uiStructureFaults の主役の欄の Claims", () => {
 
   it("全部の項目が問いを持つ Claims は Report.figure に置ける", () => {
     expect(
-      a2uiStructureFaults(asFigure([finding, { ...finding, question: "架空の別の問い?" }])),
+      a2uiStructureFaults(
+        asFigure([finding, { ...finding, question: "架空の別の問い?" }]),
+        "sections",
+      ),
     ).toEqual([])
   })
 
@@ -145,29 +144,34 @@ describe("a2uiStructureFaults の主役の欄の Claims", () => {
     ["問いの無い項目が混ざる", [finding, plain]],
     ["空白だけの問いの項目が混ざる", [finding, { ...plain, question: "  " }]],
   ])("%s Claims を Report.figure に置くと figure-claims-without-question", (_, items) => {
-    expect(a2uiStructureFaults(asFigure(items))).toEqual([
+    expect(a2uiStructureFaults(asFigure(items), "sections")).toEqual([
       { kind: "figure-claims-without-question", pointer: "/components/0/figure" },
     ])
   })
 
   it("問いの無い Claims は Section の子なら通る", () => {
-    expect(a2uiStructureFaults([report(["s"]), section("s", ["x"]), claims([plain])])).toEqual([])
+    expect(
+      a2uiStructureFaults([report(["s"]), section("s", ["x"]), claims([plain])], "sections"),
+    ).toEqual([])
   })
 })
 
 describe("a2uiStructureFaults", () => {
   it("正しい一覧は違反を返さない", () => {
-    expect(a2uiStructureFaults(VALID)).toEqual([])
+    expect(a2uiStructureFaults(VALID, "sections")).toEqual([])
   })
 
   it("図でない主役の部品の OptionCompare は Report.figure に置いても違反にならない", () => {
     expect(
-      a2uiStructureFaults([
-        report(["s"], { figure: "oc" }),
-        section("s", ["p"]),
-        paragraph("p"),
-        optionCompare("oc", ["shots/架空.png", ""]),
-      ]),
+      a2uiStructureFaults(
+        [
+          report(["s"], { figure: "oc" }),
+          section("s", ["p"]),
+          paragraph("p"),
+          optionCompare("oc", ["shots/架空.png", ""]),
+        ],
+        "sections",
+      ),
     ).toEqual([])
   })
 
@@ -351,7 +355,7 @@ describe("a2uiStructureFaults", () => {
       faults: [{ kind: "shared-reference", pointer: "/components/2/children/0" }],
     },
   ])("$name を拾う", ({ components, faults }) => {
-    expect(a2uiStructureFaults(components)).toEqual(faults)
+    expect(a2uiStructureFaults(components, "sections")).toEqual(faults)
   })
 })
 
@@ -381,7 +385,7 @@ describe("a2uiStructureFaults の寄せ先の無い memo", () => {
       faults: [{ kind: "memo-without-owner", pointer: "/components/2/children/0" }],
     },
   ])("$name を拾う", ({ components, faults }) => {
-    expect(a2uiStructureFaults(components)).toEqual(faults)
+    expect(a2uiStructureFaults(components, "sections")).toEqual(faults)
   })
 
   it.each([
@@ -405,7 +409,7 @@ describe("a2uiStructureFaults の寄せ先の無い memo", () => {
       ],
     },
   ])("$name は通る", ({ components }) => {
-    expect(a2uiStructureFaults(components)).toEqual([])
+    expect(a2uiStructureFaults(components, "sections")).toEqual([])
   })
 })
 
@@ -415,7 +419,7 @@ describe("repairedStructure", () => {
   it("節の先頭の memo の Note を info にし、理由名を返す", () => {
     const components = [report(["s"]), section("s", ["n", "p"]), note("n", "memo"), paragraph("p")]
 
-    const repaired = repairedStructure(components, a2uiStructureFaults(components))
+    const repaired = repairedStructure(components, a2uiStructureFaults(components, "sections"))
 
     expect(repaired.reasons).toEqual(["memo-without-owner"])
     expect(repaired.components[2]).toMatchObject({ id: "n", tone: "info" })
@@ -430,7 +434,7 @@ describe("repairedStructure", () => {
       paragraph("p"),
     ]
 
-    const repaired = repairedStructure(components, a2uiStructureFaults(components))
+    const repaired = repairedStructure(components, a2uiStructureFaults(components, "sections"))
 
     expect(repaired.components[3]).toMatchObject({ id: "n", tone: "info" })
   })
@@ -442,7 +446,7 @@ describe("repairedStructure", () => {
       paragraph("p"),
     ]
 
-    const repaired = repairedStructure(components, a2uiStructureFaults(components))
+    const repaired = repairedStructure(components, a2uiStructureFaults(components, "sections"))
 
     expect(repaired.reasons).toEqual(["favor-options-without-favor"])
     expect(repaired.components[0]).toMatchObject({ id: "root", favorOptions: undefined })
@@ -469,18 +473,21 @@ describe("a2uiStructureFaults の favorOptions", () => {
 
   it("3つ・勧める印1つは通る", () => {
     expect(
-      a2uiStructureFaults(withOptions([option("甲", true), option("乙"), option("丙")])),
+      a2uiStructureFaults(
+        withOptions([option("甲", true), option("乙"), option("丙")]),
+        "sections",
+      ),
     ).toEqual([])
   })
 
   it("勧める印が2つだと favor-options-recommended", () => {
-    expect(a2uiStructureFaults(withOptions([option("甲", true), option("乙", true)]))).toEqual([
-      { kind: "favor-options-recommended", pointer: "/components/0/favorOptions" },
-    ])
+    expect(
+      a2uiStructureFaults(withOptions([option("甲", true), option("乙", true)]), "sections"),
+    ).toEqual([{ kind: "favor-options-recommended", pointer: "/components/0/favorOptions" }])
   })
 
   it("favor が無いと favor-options-without-favor", () => {
-    expect(a2uiStructureFaults(withOptions([option("甲")], ""))).toEqual([
+    expect(a2uiStructureFaults(withOptions([option("甲")], ""), "sections")).toEqual([
       { kind: "favor-options-without-favor", pointer: "/components/0/favorOptions" },
     ])
   })
@@ -506,11 +513,11 @@ describe("a2uiStructureFaults の keyFigureConditions", () => {
   ]
 
   it("keyFigures があれば通る", () => {
-    expect(a2uiStructureFaults(withConditions({ keyFigures }))).toEqual([])
+    expect(a2uiStructureFaults(withConditions({ keyFigures }), "sections")).toEqual([])
   })
 
   it("keyFigures が無いと key-figure-conditions-without-key-figures", () => {
-    expect(a2uiStructureFaults(withConditions({}))).toEqual([
+    expect(a2uiStructureFaults(withConditions({}), "sections")).toEqual([
       {
         kind: "key-figure-conditions-without-key-figures",
         pointer: "/components/0/keyFigureConditions",
@@ -533,23 +540,23 @@ describe("a2uiStructureFaults の target", () => {
   ]
 
   it.each(["1,000MB", "99.9%", "312 件", ""])("%s は通る", (target) => {
-    expect(a2uiStructureFaults(withTargets(target, target))).toEqual([])
+    expect(a2uiStructureFaults(withTargets(target, target), "sections")).toEqual([])
   })
 
   it.each(["1,000MB以下", "99.9% 以上", "未定", "500ms未満"])(
     "%s は key-figure-target-with-words で、欄ごとの pointer",
     (target) => {
-      expect(a2uiStructureFaults(withTargets(target))).toEqual([
+      expect(a2uiStructureFaults(withTargets(target), "sections")).toEqual([
         { kind: "key-figure-target-with-words", pointer: "/components/0/keyFigures/0/target" },
       ])
-      expect(a2uiStructureFaults(withTargets(undefined, target))).toEqual([
+      expect(a2uiStructureFaults(withTargets(undefined, target), "sections")).toEqual([
         { kind: "key-figure-target-with-words", pointer: "/components/3/items/0/target" },
       ])
     },
   )
 
   it("keyFigures と Stats.items の両方に語つきなら両方の pointer が出て、文が直し方を言う", () => {
-    const faults = a2uiStructureFaults(withTargets("1,000MB以下", "1,000MB以下"))
+    const faults = a2uiStructureFaults(withTargets("1,000MB以下", "1,000MB以下"), "sections")
 
     expect(faults.map((fault) => fault.pointer)).toEqual([
       "/components/0/keyFigures/0/target",
@@ -570,18 +577,18 @@ describe("a2uiStructureFaults の検証の行の supports", () => {
   ]
 
   it("節を指す・省くときは通る", () => {
-    expect(a2uiStructureFaults(withSupports(["s"]))).toEqual([])
-    expect(a2uiStructureFaults(withSupports())).toEqual([])
+    expect(a2uiStructureFaults(withSupports(["s"]), "sections")).toEqual([])
+    expect(a2uiStructureFaults(withSupports(), "sections")).toEqual([])
   })
 
   it("節でない部品を指すと supports-not-section", () => {
-    expect(a2uiStructureFaults(withSupports(["p"]))).toEqual([
+    expect(a2uiStructureFaults(withSupports(["p"]), "sections")).toEqual([
       { kind: "supports-not-section", pointer: "/components/0/checks/0/supports/0" },
     ])
   })
 
   it("無い id を指すと supports-undefined で、文が直し方を言う", () => {
-    const faults = a2uiStructureFaults(withSupports(["nothing"]))
+    const faults = a2uiStructureFaults(withSupports(["nothing"]), "sections")
 
     expect(faults).toEqual([
       { kind: "supports-undefined", pointer: "/components/0/checks/0/supports/0" },

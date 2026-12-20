@@ -6,10 +6,10 @@ import { isPlainObject } from "remeda"
 import {
   FIGURE_COMPONENTS,
   LEAF_COMPONENT_KINDS,
-  REPORT_COMPONENT_SCHEMAS,
 } from "../../../../shared/report/a2ui-report-catalog.ts"
 import type { A2uiExpressionFault } from "../../../../shared/report/report-expression-slot.ts"
 import type { ToolErrorField } from "../../../../shared/report/tool-error-field.ts"
+import type { ReportBodyForm } from "../../../../shared/session/session-default.ts"
 import { expressionFaults } from "./expression-structure.ts"
 import { favorOptionsFaults, type FavorOptionsFaultKind } from "./favor-option-fault.ts"
 import { figureClaimsFault, type FigureClaimsFaultKind } from "./figure-claims-fault.ts"
@@ -18,8 +18,20 @@ import {
   type KeyFigureConditionsFaultKind,
 } from "./key-figure-condition-fault.ts"
 import { keyFigureTargetFaults, type KeyFigureTargetFaultKind } from "./key-figure-target-fault.ts"
+import {
+  bodyPartFault,
+  isWritableComponent,
+  SLIDE_STRUCTURE_FAULT_REASONS,
+  slideBodyFaults,
+  slideFieldFault,
+  slideReferences,
+  type SlideSlot,
+  type SlideStructureFaultKind,
+  withSlidesReason,
+} from "./slide-structure-fault.ts"
 
 export type A2uiStructureFaultKind =
+  | SlideStructureFaultKind
   | "unknown-component"
   | "duplicate-id"
   | "missing-root"
@@ -43,12 +55,17 @@ export type A2uiStructureFaultKind =
 
 /**
  * 違反 1 つ。`pointer` は引数の根からの JSON Pointer（`/components/2/children/0`）。
- * 式まわりの違反は理由の文を `reason` に持つ。
+ * 式まわりの違反と、`slides` で理由の文を替える違反は、理由の文を `reason` に持つ。
  */
 export type A2uiStructureFault =
   | {
       readonly kind: A2uiStructureFaultKind
       readonly pointer: string
+    }
+  | {
+      readonly kind: A2uiStructureFaultKind
+      readonly pointer: string
+      readonly reason: string
     }
   | A2uiExpressionFault
 
@@ -90,12 +107,15 @@ export function a2uiStructureFaultMessage(fault: A2uiStructureFault): string {
  * 部品の一覧を `root` から参照で辿り、構造の規約の違反を並べる。違反が無ければ空。
  * 違反のある参照の先も辿るので、1 つの誤りが辿れない部品の違反を連れて出ることはない。
  */
-export function a2uiStructureFaults(components: readonly unknown[]): readonly A2uiStructureFault[] {
+export function a2uiStructureFaults(
+  components: readonly unknown[],
+  reportBodyForm: ReportBodyForm,
+): readonly A2uiStructureFault[] {
   const parts = components.map(partOf)
   const faults: A2uiStructureFault[] = []
   const indexById = new Map<string, number>()
   parts.forEach((part, index) => {
-    if (part.component === undefined || !Object.hasOwn(REPORT_COMPONENT_SCHEMAS, part.component)) {
+    if (part.component === undefined || !isWritableComponent(part.component, reportBodyForm)) {
       faults.push({ kind: "unknown-component", pointer: `/components/${String(index)}/component` })
     }
     faults.push(...keyFigureTargetFaults(part.props, index))
@@ -119,15 +139,16 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
     reached.add(rootIndex)
     const visit = (index: number, depth: number): void => {
       const part = parts[index]
-      if (part === undefined) {
+      if (part?.component === undefined || !isWritableComponent(part.component, reportBodyForm)) {
         return
       }
-      if (part.component === "Section") {
+      if (isBodyPart(part.component)) {
         const first = firstLeafReference(part, index, parts, indexById)
         if (first !== undefined && isMemoNote(parts[first.target])) {
           faults.push({ kind: "memo-without-owner", pointer: first.pointer })
         }
       }
+      faults.push(...slideBodyFaults(part, index))
       for (const reference of referencesOf(part, index)) {
         const target = indexById.get(reference.id)
         if (target === undefined) {
@@ -142,7 +163,7 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
         const fault =
           referred === undefined || component === undefined
             ? undefined
-            : placementFault(reference.slot, component, referred.props, depth)
+            : placementFault(reference.slot, component, referred.props, depth, reportBodyForm)
         if (fault !== undefined) {
           faults.push({ kind: fault, pointer: reference.pointer })
         }
@@ -180,7 +201,7 @@ export function a2uiStructureFaults(components: readonly unknown[]): readonly A2
     faults.push(...keyFigureConditionsFaults(parts[rootIndex].props, rootIndex))
   }
   faults.push(...expressionFaults(components))
-  return faults
+  return reportBodyForm === "slides" ? faults.map(withSlidesReason) : faults
 }
 
 /**
@@ -234,10 +255,9 @@ export function repairedStructure<T extends object>(
     })
     const targets = new Set(
       parts.flatMap((part, index) => {
-        const first =
-          part.component === "Section"
-            ? firstLeafReference(part, index, parts, indexById)
-            : undefined
+        const first = isBodyPart(part.component)
+          ? firstLeafReference(part, index, parts, indexById)
+          : undefined
         return first !== undefined && isMemoNote(parts[first.target]) ? [first.target] : []
       }),
     )
@@ -297,6 +317,7 @@ const A2UI_STRUCTURE_FAULT_REASONS = {
     "どこからも参照されない画像の部品（このままでは描かれない）。その部品の id を Report.figure か Section の children に書く",
   "shared-reference":
     "同じ部品をほかの欄でも参照している（参照した場所ごとに描かれて二重に出る）。Report.figure に置いた図はセクションに置かず、1つの部品は1か所からだけ参照する",
+  ...SLIDE_STRUCTURE_FAULT_REASONS,
 } as const satisfies Record<A2uiStructureFaultKind, string>
 
 const ROOT_ID = "root"
@@ -351,6 +372,11 @@ function firstLeafReference(
   return search(section, sectionIndex)
 }
 
+/** 先頭の内容部品が `memo` の `Note` だと付与先が無くなる、本文の1段の部品。 */
+function isBodyPart(component?: string): boolean {
+  return component === "Section" || component === "Slide"
+}
+
 function isMemoNote(part?: ReturnType<typeof partOf>): boolean {
   return part?.component === "Note" && part.props.tone === "memo"
 }
@@ -378,7 +404,14 @@ const CONTAINERS: ReadonlySet<string> = new Set(["Grid", "Tabs"])
 const MAX_LAYOUT_DEPTH = 3
 
 /** 参照の欄の種類。`layout` は配置の部品の子。 */
-type Slot = "report-child" | "figure" | "retrospective" | "section-child" | "layout" | "supports"
+type Slot =
+  | "report-child"
+  | "figure"
+  | "retrospective"
+  | "section-child"
+  | "layout"
+  | "supports"
+  | SlideSlot
 
 type Part = { readonly id?: string; readonly component?: string }
 
@@ -413,6 +446,8 @@ function referencesOf(part: ReturnType<typeof partOf>, index: number): readonly 
       ]
     case "Section":
       return idList(props.children, `${base}/children`, "section-child")
+    case "Slide":
+      return slideReferences(props, base)
     case "Grid":
       return idList(props.children, `${base}/children`, "layout")
     case "Tabs":
@@ -460,20 +495,24 @@ function placementFault(
   component: string,
   props: Readonly<Record<string, unknown>>,
   depth: number,
+  reportBodyForm: ReportBodyForm,
 ): A2uiStructureFaultKind | undefined {
-  if (!Object.hasOwn(REPORT_COMPONENT_SCHEMAS, component)) {
+  if (!isWritableComponent(component, reportBodyForm)) {
     return undefined
   }
   switch (slot) {
     case "report-child":
-      return component === "Section" ? undefined : "report-child-not-section"
+    case "supports":
+      return bodyPartFault(slot, component, reportBodyForm)
     case "figure":
       if (!FIGURE_COMPONENTS.includes(component)) {
         return "figure-not-figure-part"
       }
       return component === "Claims" ? figureClaimsFault(props) : undefined
-    case "supports":
-      return component === "Section" ? undefined : "supports-not-section"
+    case "slide-visual":
+    case "slide-text":
+    case "slide-details":
+      return slideFieldFault(slot, component)
     case "retrospective":
       return isLeaf(component) ? undefined : "misplaced-component"
     case "section-child":
@@ -482,7 +521,7 @@ function placementFault(
       }
       return component === "Report" ? "misplaced-component" : undefined
     case "layout":
-      if (component === "Report" || component === "Section") {
+      if (component === "Report" || isBodyPart(component)) {
         return "misplaced-component"
       }
       return isContainer(component) && depth >= MAX_LAYOUT_DEPTH ? "deep-layout" : undefined

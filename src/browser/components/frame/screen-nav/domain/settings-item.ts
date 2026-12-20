@@ -27,6 +27,7 @@ import { MOTION_PREFERENCE_LABELS } from "./motion-preference.ts"
 import {
   FIGURE_PREFERENCE_LABELS,
   PROGRESS_NUDGE_LABELS,
+  REPORT_BODY_FORM_LABELS,
   WAITING_LINE_LABELS,
   labelOfValue,
 } from "./setting-label.ts"
@@ -144,6 +145,15 @@ export function settingItems(
       ),
       onReset: () => {
         input.sendSessionDefault({ figurePreference: BUILTIN_SESSION_DEFAULT.figurePreference })
+      },
+    },
+    reportBodyForm: {
+      changed: sessionDefault.reportBodyForm !== BUILTIN_SESSION_DEFAULT.reportBodyForm,
+      resetTitle: resetTitleOf(
+        labelOfValue(REPORT_BODY_FORM_LABELS, BUILTIN_SESSION_DEFAULT.reportBodyForm),
+      ),
+      onReset: () => {
+        input.sendSessionDefault({ reportBodyForm: BUILTIN_SESSION_DEFAULT.reportBodyForm })
       },
     },
     "background-recommendation": backgroundItem("recommendation"),

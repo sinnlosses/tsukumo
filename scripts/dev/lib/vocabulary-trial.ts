@@ -126,7 +126,7 @@ export function speechTrialSystem(condition: TrialCondition, persona: string): s
   const append = takeSystemPromptAppend({
     persona,
     appearance: "",
-    mode: { kind: "work", memory: EMPTY_WORK_MEMORY },
+    mode: { kind: "work", memory: EMPTY_WORK_MEMORY, reportBodyForm: "sections" },
   })
   const pieces = append.split(VOCABULARY_RULE_PROMPT)
   const [before, after] = pieces

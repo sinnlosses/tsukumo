@@ -4,13 +4,19 @@ import { tool } from "@anthropic-ai/claude-agent-sdk"
 import { z } from "zod"
 
 import type { ExpressionChoice } from "../../../../shared/character-pack/expression-choice.ts"
-import { REPORT_COMPONENT_SCHEMAS } from "../../../../shared/report/a2ui-report-catalog.ts"
+import {
+  REPORT_COMPONENT_SCHEMAS,
+  slideComponentSchema,
+} from "../../../../shared/report/a2ui-report-catalog.ts"
 import { A2UI_ROOT_ID } from "../../../../shared/report/a2ui-report-outline.ts"
 import type { ReportArgumentField } from "../../../../shared/report/report-argument-size.ts"
 import { reportOutline, sectionLeaves } from "../../../../shared/report/report-outline.ts"
 import { staticReportComponents } from "../../../../shared/report/report-static-component-list.ts"
 import type { ReportTask } from "../../../../shared/report/report-task.ts"
-import type { FigurePreference } from "../../../../shared/session/session-default.ts"
+import type {
+  FigurePreference,
+  ReportBodyForm,
+} from "../../../../shared/session/session-default.ts"
 import type { ReportCalledEvent } from "../../../../shared/session/session-event.ts"
 import { isToolUseId, type ToolUseId } from "../../../../shared/session/tool-use-id.ts"
 import { REPORT_TOOL_NAME } from "../../../core/tsukumo-tool-name.ts"
@@ -22,6 +28,12 @@ import {
   REPORT_SECTIONS_DESCRIPTION,
   REPORT_TOOL_DESCRIPTION,
 } from "../../../report/core/prompt/report-tool.ts"
+import {
+  REPORT_SLIDE_DESCRIPTION,
+  slideVisualDescription,
+  SLIDES_A2UI_COMPONENTS_DESCRIPTION,
+  SLIDES_REPORT_TOOL_DESCRIPTION,
+} from "../../../report/core/prompt/slide-prompt.ts"
 import { hasReportField, reportRootOf } from "../../../report/core/review/report-inheritance.ts"
 import type { ReportDraft } from "../../../report/core/rules/draft.ts"
 import { REPORT_CHANGED_FIELDS_ONLY_TEXT } from "../../../report/core/rules/procedure-rejection.ts"
@@ -68,6 +80,7 @@ export function reportTool(
   onReportTitle: (title: string) => void,
   cwd: string,
   figurePreference: FigurePreference,
+  reportBodyForm: ReportBodyForm,
 ) {
   const expressionNames = expressions.map((choice) => choice.name)
   const answer = async (report?: ReportCalledEvent) => {
@@ -83,7 +96,7 @@ export function reportTool(
     const { components } = staticReportComponents(report.components)
     const fileContents = await readLeafComponentFiles(cwd, sectionLeaves(reportOutline(components)))
     const verdict = review.judgeReport(
-      reportDraftOf(report, { components, fileContents, figurePreference }),
+      reportDraftOf(report, { components, fileContents, figurePreference, reportBodyForm }),
     )
     if (verdict.kind === "rejected") {
       return { content: [{ type: "text" as const, text: verdict.text }], isError: true }
@@ -99,8 +112,8 @@ export function reportTool(
 
   return tool(
     REPORT_TOOL_NAME,
-    REPORT_TOOL_DESCRIPTION,
-    a2uiInputShape(expressions, figurePreference),
+    REPORT_TOOL_DESCRIPTIONS[reportBodyForm],
+    a2uiInputShape(expressions, figurePreference, reportBodyForm),
     async (input) => {
       const called = reportEvents(handlerToolUseId(), input, expressionNames).find(
         (event) => event.kind === "report",
@@ -112,7 +125,7 @@ export function reportTool(
           ? { ...filledRoot, ...part }
           : part,
       )
-      const faults = a2uiStructureFaults(components)
+      const faults = a2uiStructureFaults(components, reportBodyForm)
       const structure =
         faults.length === 0 || isRepairableOnly(faults)
           ? { kind: "accepted" as const }
@@ -159,7 +172,7 @@ export function missingReportFields(report?: ReportCalledEvent): readonly Report
 /** 組んだ値を記法の条の入力にする。 */
 export function reportDraftOf(
   report: ReportCalledEvent,
-  judged: Pick<ReportDraft, "components" | "fileContents" | "figurePreference">,
+  judged: Pick<ReportDraft, "components" | "fileContents" | "figurePreference" | "reportBodyForm">,
 ): ReportDraft {
   return {
     conclusion: report.conclusion,
@@ -172,6 +185,7 @@ export function reportDraftOf(
     task: report.task,
     workPlanClosing: report.workPlanClosing,
     figurePreference: judged.figurePreference,
+    reportBodyForm: judged.reportBodyForm,
     speechTexts: [report.closing, report.waitingLine].flatMap((speech) =>
       speech.kind === "speech" ? [speech.text] : [],
     ),
@@ -185,6 +199,7 @@ export function reportDraftOf(
 export function a2uiInputShape(
   expressions: readonly ExpressionChoice[],
   figurePreference: FigurePreference,
+  reportBodyForm: ReportBodyForm,
 ) {
   const { Report, Section, ...others } = REPORT_COMPONENT_SCHEMAS
   const { shape } = Report
@@ -194,8 +209,7 @@ export function a2uiInputShape(
     .object({ ...speechShape(expressions), text: z.string() })
     .meta({ id: "Speech" })
     .optional()
-  const report = Report.extend({
-    figure: shape.figure.describe(reportFigureDescription(figurePreference)),
+  const fields = {
     task: shape.task.describe(described.task),
     retrospective: shape.retrospective.describe(described.retrospective),
     favor: shape.favor.describe(described.favor),
@@ -209,20 +223,40 @@ export function a2uiInputShape(
     nextSteps: shape.nextSteps.describe(described.nextSteps),
     closing: speech.describe(described.closing),
     waitingLine: speech.describe(described.waitingLine),
-  })
+  }
+  const body =
+    reportBodyForm === "sections"
+      ? {
+          root: Report.extend({
+            figure: shape.figure.describe(reportFigureDescription(figurePreference)),
+            ...fields,
+          }),
+          part: Section.describe(REPORT_SECTIONS_DESCRIPTION),
+          description: REPORT_A2UI_COMPONENTS_DESCRIPTION,
+        }
+      : {
+          root: Report.omit({ figure: true, figureNone: true }).extend(fields),
+          part: slideComponentSchema
+            .extend({
+              visual: slideComponentSchema.shape.visual.describe(
+                slideVisualDescription(figurePreference),
+              ),
+            })
+            .describe(REPORT_SLIDE_DESCRIPTION),
+          description: SLIDES_A2UI_COMPONENTS_DESCRIPTION,
+        }
   return {
     components: z
-      .array(
-        z.discriminatedUnion("component", [
-          report,
-          Section.describe(REPORT_SECTIONS_DESCRIPTION),
-          ...Object.values(others),
-        ]),
-      )
+      .array(z.discriminatedUnion("component", [body.root, body.part, ...Object.values(others)]))
       .min(1)
-      .describe(REPORT_A2UI_COMPONENTS_DESCRIPTION),
+      .describe(body.description),
   }
 }
+
+const REPORT_TOOL_DESCRIPTIONS = {
+  sections: REPORT_TOOL_DESCRIPTION,
+  slides: SLIDES_REPORT_TOOL_DESCRIPTION,
+} as const satisfies Record<ReportBodyForm, string>
 
 /**
  * 組んだ値で省けない欄。モデルに渡す schema ではどれも任意で、省いた欄は差し戻した呼び出しから引き継ぐ。

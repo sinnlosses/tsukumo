@@ -174,7 +174,7 @@ const sectionComponentSchema = z.object({
 })
 
 /** スライド。見出し・図か表・本文・畳んだ根拠を名前つきの欄に持つ、本文の1枚。 */
-const slideComponentSchema = z.object({
+export const slideComponentSchema = z.object({
   id: z.string(),
   component: z.literal("Slide"),
   heading: z

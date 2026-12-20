@@ -41,6 +41,7 @@ function renderWithChangedDefaults(): void {
         effort: "high",
         permissionMode: "auto",
         figurePreference: "chart",
+        reportBodyForm: "sections",
       },
     },
     () => undefined,

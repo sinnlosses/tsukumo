@@ -46,7 +46,7 @@ export type SessionCommandPorts = {
   /** 依頼に添えた画像の原寸の格納先（`prompt` を受けたときに置く。捨てるのはセッションの管理側）。 */
   readonly promptImageShelf: PromptImageShelf
   /**
-   * 新しいセッションの既定（モデル・effort・許可モード・図の既定）のうち変えた欄だけを覚え、書いたあと読み直した組を運ぶ `session-default-changed` イベントを返す。
+   * 新しいセッションの既定（モデル・effort・許可モード・図の既定・本文の組み方）のうち変えた欄だけを覚え、書いたあと読み直した組を運ぶ `session-default-changed` イベントを返す。
    * いま動いているセッションには効かない（効くのは次に起こすときから）。
    * 覚えられなかった（状態ファイルが読めない・書けない）ときは投げずに undefined を返す。
    */

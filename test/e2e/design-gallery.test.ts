@@ -29,7 +29,7 @@ test.describe("見本帳", () => {
 
     const parts = page.locator("[data-catalog-part]")
     await parts.first().waitFor()
-    const galleryCount = Object.keys(REPORT_COMPONENT_SCHEMAS).filter(
+    const galleryCount = [...Object.keys(REPORT_COMPONENT_SCHEMAS), "Slide"].filter(
       (name) => !PARAMETER_COMPONENT_NAMES.includes(name),
     ).length
     expect(await parts.count()).toBe(galleryCount)

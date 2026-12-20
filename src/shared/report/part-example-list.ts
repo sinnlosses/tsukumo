@@ -370,6 +370,56 @@ export const PART_EXAMPLES = {
       text: "架空の取り込みは 120 件すべてが通った。{{cite: s1}}",
     },
   ],
+  Slide: [
+    {
+      id: "root",
+      component: "Report",
+      conclusion: ["架空の取り込みは上限を 60 にすると切れなくなった。"],
+      children: ["s1", "s2"],
+    },
+    {
+      id: "s1",
+      component: "Slide",
+      heading: "架空の取り込みは上限を 60 にすると切れる件数が 0 件になる",
+      visual: "c1",
+      text: "p1",
+    },
+    {
+      id: "c1",
+      component: "Chart",
+      title: "架空の上限ごとに切れた件数",
+      chartKind: "bar",
+      labels: ["上限 30", "上限 60"],
+      series: [{ name: "切れた件数", values: [8, 0] }],
+    },
+    {
+      id: "p1",
+      component: "Paragraph",
+      text: "架空の取り込みは上限 30 では 120 件中 8 件が切れ、上限 60 では切れなかった。",
+    },
+    {
+      id: "s2",
+      component: "Slide",
+      heading: "架空の読み込みの時間は上限を上げても変わらない",
+      text: "p2",
+      details: ["t1"],
+    },
+    {
+      id: "p2",
+      component: "Paragraph",
+      text: "架空の読み込みは上限 30 でも 60 でも 2.1 秒だった。",
+    },
+    {
+      id: "t1",
+      component: "Table",
+      title: "架空の上限ごとの読み込みの時間",
+      columns: ["上限", "秒"],
+      rows: [
+        ["30", "2.1"],
+        ["60", "2.1"],
+      ],
+    },
+  ],
   Section: [
     { id: "s1", component: "Section", heading: "架空の結果", children: ["p1", "n1"] },
     { id: "p1", component: "Paragraph", text: "架空の取り込みは 120 件すべてが通った。" },
@@ -453,4 +503,4 @@ export const PART_EXAMPLES = {
       text: { call: "expr", args: { source: 'strict ? "厳しい検査を含める。" : "含めない。"' } },
     },
   ],
-} satisfies Record<keyof typeof REPORT_COMPONENT_SCHEMAS, readonly unknown[]>
+} satisfies Record<keyof typeof REPORT_COMPONENT_SCHEMAS | "Slide", readonly unknown[]>

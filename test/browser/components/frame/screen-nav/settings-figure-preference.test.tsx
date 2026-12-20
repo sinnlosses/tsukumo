@@ -22,7 +22,13 @@ function renderWith(figurePreference: FigurePreference, sent: SentCommand[]): vo
   putSession(
     {
       ...INITIAL_SESSION_STATE,
-      sessionDefault: { model: "opus", effort: "high", permissionMode: "plan", figurePreference },
+      sessionDefault: {
+        model: "opus",
+        effort: "high",
+        permissionMode: "plan",
+        figurePreference,
+        reportBodyForm: "sections",
+      },
     },
     (command) => sent.push(command),
   )

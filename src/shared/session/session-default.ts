@@ -1,4 +1,4 @@
-// 新しいセッションの既定（モデル・effort・許可モード・図の既定）。
+// 新しいセッションの既定（モデル・effort・許可モード・図の既定・本文の組み方）。
 // セッションを起こすたびに効く値で、帯で変えたその場の値とは別物（帯はセッション限り、ここは次に起こすときの初期値）。
 //
 // 許可モードの値の一覧そのものは `PERMISSION_MODES` が持ち、ここが持つのは「既定として選べるのはどれか」という別の問いへの答えだけ。
@@ -36,14 +36,25 @@ export function isFigurePreference(value: string): value is FigurePreference {
   return FIGURE_PREFERENCES.some((preference) => preference === value)
 }
 
+/** `report` の本文の組み方。`sections` はセクションで組む形、`slides` はスライドを縦に並べて組む形。 */
+const REPORT_BODY_FORMS = ["sections", "slides"] as const
+
+export type ReportBodyForm = (typeof REPORT_BODY_FORMS)[number]
+
+/** 外から届いた文字列が、本文の組み方として選べる値かどうか。 */
+export function isReportBodyForm(value: string): value is ReportBodyForm {
+  return REPORT_BODY_FORMS.some((form) => form === value)
+}
+
 export const sessionDefaultSchema = z.object({
   model: z.enum(MODEL_ALIASES),
   effort: z.enum(EFFORT_LEVELS),
   permissionMode: z.enum(SESSION_DEFAULT_PERMISSION_MODES),
   figurePreference: z.enum(FIGURE_PREFERENCES),
+  reportBodyForm: z.enum(REPORT_BODY_FORMS),
 })
 
-/** 新しいセッションを起こすときの既定。4つで1組（起こすときは4つとも値がある。覚え先に無い欄は同梱の既定に畳む）。 */
+/** 新しいセッションを起こすときの既定。5つで1組（起こすときは5つとも値がある。覚え先に無い欄は同梱の既定に畳む）。 */
 export type SessionDefault = Readonly<z.output<typeof sessionDefaultSchema>>
 
 /**
@@ -55,6 +66,7 @@ export const BUILTIN_SESSION_DEFAULT = {
   effort: "medium",
   permissionMode: "auto",
   figurePreference: "chart",
+  reportBodyForm: "sections",
 } satisfies SessionDefault
 /** 外から届いた文字列が、既定として選べる許可モードかどうか。 */
 export function isSessionDefaultPermissionMode(

@@ -9,7 +9,10 @@ import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-
 import type { KeyFigures } from "../../../../shared/report/report-block-comparison.ts"
 import type { ReportCheck } from "../../../../shared/report/report-check.ts"
 import type { ReportTask } from "../../../../shared/report/report-task.ts"
-import type { FigurePreference } from "../../../../shared/session/session-default.ts"
+import type {
+  FigurePreference,
+  ReportBodyForm,
+} from "../../../../shared/session/session-default.ts"
 import type { WorkPlanClosing } from "../../../../shared/session/work-plan.ts"
 
 /** 検査にかけるレポート。`checks` の「無い」は空の配列、`favor` の「無い」は空の文字列。 */
@@ -31,6 +34,8 @@ export type ReportDraft = {
   readonly workPlanClosing: WorkPlanClosing
   /** 利用者の図の既定。図派のときだけ、図を置かずに材料を表や文へ逃がした回を差し戻す。 */
   readonly figurePreference: FigurePreference
+  /** 起こすときの本文の組み方。文の検査の条と差し戻し文の直し方を選ぶ。 */
+  readonly reportBodyForm: ReportBodyForm
   /** 締めのセリフと待ちの一言の文。無ければセリフの検査をしない。 */
   readonly speechTexts?: readonly string[]
 }
@@ -55,6 +60,13 @@ export function nodesInOrder(node: Nodes): readonly Nodes[] {
 export function textLengthOf(markdown: string): number {
   return sumBy(nodesInOrder(markdownTreeOf(markdown)), (node) =>
     node.type === "text" ? [...node.value].length : 0,
+  )
+}
+
+/** 画面に見える字数。`text` ノードとインラインコードの中身を数え、リンクの URL・記法の記号は数えない。 */
+export function visibleTextLengthOf(markdown: string): number {
+  return sumBy(nodesInOrder(markdownTreeOf(markdown)), (node) =>
+    node.type === "text" || node.type === "inlineCode" ? [...node.value].length : 0,
   )
 }
 

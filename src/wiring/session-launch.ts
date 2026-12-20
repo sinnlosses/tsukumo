@@ -438,6 +438,7 @@ function sessionMode(
     return {
       kind: "work",
       figurePreference: seed.sessionDefault.figurePreference,
+      reportBodyForm: seed.sessionDefault.reportBodyForm,
       presentSceneSource: presentSceneSource(),
     }
   }

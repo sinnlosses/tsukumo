@@ -162,7 +162,7 @@ export const sessionContract = {
    */
   reflectAchievement: commandBase.input(z.object({ date: dateKeySchema })),
   /**
-   * 新しいセッションの既定（モデル・effort・許可モード・図の既定）のうち、利用者が変えた欄だけを覚える（帯の右端の歯車）。
+   * 新しいセッションの既定（モデル・effort・許可モード・図の既定・本文の組み方）のうち、利用者が変えた欄だけを覚える（帯の右端の歯車）。
    * いま動いているセッションには効かず、効くのは次に起こすときから。
    *
    * 運ぶのは変えた欄だけ。触っていない欄を画面の古い値で送ると、同じホームの別の tsukumo が書いた欄を戻す。

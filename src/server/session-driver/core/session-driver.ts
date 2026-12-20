@@ -17,7 +17,7 @@ import type {
   ModelAlias,
   PermissionMode,
 } from "../../../shared/session/run-setting-value.ts"
-import type { FigurePreference } from "../../../shared/session/session-default.ts"
+import type { FigurePreference, ReportBodyForm } from "../../../shared/session/session-default.ts"
 import type { SessionDigest } from "../../../shared/session/session-digest.ts"
 import type { SessionEvent } from "../../../shared/session/session-event.ts"
 import type { SessionId } from "../../../shared/session/session-id.ts"
@@ -36,6 +36,8 @@ export type SessionMode =
       readonly kind: "work"
       /** `report` の `figure` の説明に効く、図を置くかの既定（起こすときの `SessionDefault`）。 */
       readonly figurePreference: FigurePreference
+      /** `report` の合併・説明・記法の指示・検査を決める本文の組み方（起こすときの `SessionDefault`）。 */
+      readonly reportBodyForm: ReportBodyForm
       /** いまの様子のうち、駆動の外にある材料を読む口。 */
       readonly presentSceneSource: PresentSceneSource
     }

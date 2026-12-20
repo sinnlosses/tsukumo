@@ -34,6 +34,7 @@ describe("設定の既定と違う項目の印", () => {
           effort: "high",
           permissionMode: "auto",
           figurePreference: "chart",
+          reportBodyForm: "sections",
         },
       },
       (command) => {
@@ -59,6 +60,7 @@ describe("設定の既定と違う項目の印", () => {
         effort: "high",
         permissionMode: "plan",
         figurePreference: "chart",
+        reportBodyForm: "sections",
       },
     })
     const nav = within(openSettingsFace()).getByRole("navigation", { name: "設定の項目" })

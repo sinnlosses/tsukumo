@@ -69,7 +69,10 @@ const chart = (extra: object = {}) => ({
 })
 
 const faultsOf = (components: readonly unknown[]) =>
-  a2uiStructureFaults(components).map((fault) => ({ kind: fault.kind, pointer: fault.pointer }))
+  a2uiStructureFaults(components, "sections").map((fault) => ({
+    kind: fault.kind,
+    pointer: fault.pointer,
+  }))
 
 describe("a2uiStructureFaults の式の検査", () => {
   it("つまみを読む式と defs を持つ、正しい触れるレポートは通る", () => {
@@ -295,6 +298,7 @@ describe("a2uiStructureFaults の式の検査", () => {
   it("エラー文は落ちた欄の JSON Pointer と理由を持つ", () => {
     const [fault] = a2uiStructureFaults(
       touchable([textLeaf(expr("w + missing")), textLeaf(expr("on"), "u")]),
+      "sections",
     )
 
     expect(fault).toBeDefined()

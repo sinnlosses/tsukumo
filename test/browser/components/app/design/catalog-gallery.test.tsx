@@ -11,7 +11,7 @@ afterEach(cleanup)
 
 const FALLBACK = "この例は本文にならなかった"
 
-const GALLERY_COMPONENT_NAMES = Object.keys(REPORT_COMPONENT_SCHEMAS).filter(
+const GALLERY_COMPONENT_NAMES = [...Object.keys(REPORT_COMPONENT_SCHEMAS), "Slide"].filter(
   (name) => !PARAMETER_COMPONENT_NAMES.includes(name),
 )
 

@@ -5,6 +5,7 @@ import {
   type ReportOutline,
   timelinesOfLeaves,
 } from "../../../../shared/report/report-outline.ts"
+import type { ReportBodyForm } from "../../../../shared/session/session-default.ts"
 import type { ReportDraft } from "./draft.ts"
 import {
   type GraphFault,
@@ -62,11 +63,15 @@ export type FigureViolation =
       readonly count: number
       readonly faults: readonly TimelineBlockFault[]
     }
-  /** 図派の既定で `figure` が無いのに、セクションに図にできる材料（表・手順・長い文・流れの部品）がある。`faults` は位置と材料の種類だけ。 */
+  /**
+   * 図派の既定で主役の図が無いのに、本文に図にできる材料（表・手順・長い文・流れの部品）がある。`faults` は位置と材料の種類だけ。
+   * `reportBodyForm` は差し戻し文の位置と図の置き場の言い方を選ぶ。
+   */
   | {
       readonly kind: "figure-escape"
       readonly count: number
       readonly faults: readonly FigureEscapeFault[]
+      readonly reportBodyForm: ReportBodyForm
     }
 
 /** 図の違反を、当てはまらないもの（`count` が 0）も含めて並べる。 */
@@ -90,7 +95,12 @@ export function detectFigureViolations(
     { kind: "broken-graph", count: graphFaults.length, faults: graphFaults },
     { kind: "mermaid-graph-notation", count: mermaidGraphNotationCount(drawn) },
     { kind: "broken-timeline", count: timelineFaultList.length, faults: timelineFaultList },
-    { kind: "figure-escape", count: escapeFaults.length, faults: escapeFaults },
+    {
+      kind: "figure-escape",
+      count: escapeFaults.length,
+      faults: escapeFaults,
+      reportBodyForm: report.reportBodyForm,
+    },
   ]
 }
 
@@ -129,6 +139,6 @@ export function figureViolationMessage(violation: FigureViolation): string {
     case "broken-timeline":
       return `\`Timeline\` の時刻に誤りがある（${timelineFaultPositions(violation.faults)}）。時刻は HH:MM・ISO の日時・分の数のどれか1つに統一し（日をまたぐなら ISO）、同じ lane の行は start の昇順、extra は昇順、end は start より後、出来事は at の昇順にし、\`emphasis\` と \`after\` は行の \`name\` と同じ字にする（\`after\` で待つ行は1つに特定できる名前にし、循環させない）。\`uncertain.until\` は終了（\`extra\` があればその最後）より後にし、一点の行には書かない`
     case "figure-escape":
-      return figureEscapeMessage(violation.faults)
+      return figureEscapeMessage(violation.faults, violation.reportBodyForm)
   }
 }

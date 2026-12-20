@@ -127,6 +127,60 @@ describe("reportFigureOf", () => {
     expect(reportFigureOf([report({}, [])])).toEqual({ kind: "none", reason: "unrecorded" })
     expect(reportFigureOf([])).toEqual({ kind: "none", reason: "unrecorded" })
   })
+
+  describe("スライドで組んだ本文", () => {
+    const slides = (visual?: A2uiReportComponent): readonly A2uiReportComponent[] => [
+      report({}, ["s1", "s2"]),
+      {
+        id: "s1",
+        component: "Slide",
+        heading: "架空の見出し1",
+        text: "p1",
+        ...(visual === undefined ? {} : { visual: visual.id }),
+      },
+      { id: "s2", component: "Slide", heading: "架空の見出し2", visual: "m2" },
+      paragraph("p1"),
+      {
+        id: "m2",
+        component: "Mermaid",
+        title: "架空の図",
+        source: "sequenceDiagram\n  A->>B: hi",
+        fold: "",
+        aside: "",
+      },
+      ...(visual === undefined ? [] : [visual]),
+    ]
+
+    it("1枚目の visual が図の部品なら、その種類を返し、outline の主役の図には入れない", () => {
+      const figure: A2uiReportComponent = {
+        id: "v1",
+        component: "Mermaid",
+        title: "架空の図",
+        source: "sequenceDiagram\n  B->>C: hi",
+        fold: "",
+        aside: "",
+      }
+
+      expect(reportFigureOf(slides(figure))).toEqual({ kind: "mermaid" })
+      expect(reportOutline(slides(figure)).figure).toEqual([])
+    })
+
+    it("1枚目の visual が表か、visual が無ければ、2枚目に図があっても unrecorded の none を返す", () => {
+      const table: A2uiReportComponent = {
+        id: "v1",
+        component: "Table",
+        title: "架空の表",
+        columns: ["名前", "値"],
+        rows: [["甲", "1"]],
+        rest: "",
+        fold: "",
+        aside: "",
+      }
+
+      expect(reportFigureOf(slides(table))).toEqual({ kind: "none", reason: "unrecorded" })
+      expect(reportFigureOf(slides())).toEqual({ kind: "none", reason: "unrecorded" })
+    })
+  })
 })
 
 describe("reportOutline", () => {

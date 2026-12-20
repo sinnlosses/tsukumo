@@ -123,6 +123,7 @@ export function reportDraft(input: ReportDraftInput = {}): ReportDraft {
     task: { kind: "none" },
     workPlanClosing: "none",
     figurePreference: "text",
+    reportBodyForm: "sections",
     ...overrides,
     components,
   }

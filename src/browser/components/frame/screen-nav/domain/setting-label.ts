@@ -1,12 +1,21 @@
 // 設定の `<select>` に出す値とラベルの表のうち、複数の場所（行の選択肢・「既定に戻す」の title）が読むもの。
 
-import type { FigurePreference } from "../../../../../shared/session/session-default.ts"
+import type {
+  FigurePreference,
+  ReportBodyForm,
+} from "../../../../../shared/session/session-default.ts"
 
 /** 図の既定の `<select>` に出す順とラベル。 */
 export const FIGURE_PREFERENCE_LABELS = [
   ["chart", "図を置く"],
   ["text", "文を主にする"],
 ] as const satisfies readonly (readonly [FigurePreference, string])[]
+
+/** 本文の組み方の選択肢に出す順とラベル。 */
+export const REPORT_BODY_FORM_LABELS = [
+  ["sections", "セクション"],
+  ["slides", "スライド"],
+] as const satisfies readonly (readonly [ReportBodyForm, string])[]
 
 /** 待ちの一言の間の `<select>` に出す順とラベル。 */
 export const WAITING_LINE_LABELS = [

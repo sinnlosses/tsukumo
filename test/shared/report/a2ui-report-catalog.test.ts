@@ -258,7 +258,9 @@ describe("A2UI のカタログ文書", () => {
     expect(
       schema.safeParse({ ...base, annotations: [{ ...annotation, index: 0.5 }] }).success,
     ).toBe(false)
-    expect(partCardOf("Chart").text).toContain("目標を全部同じ値の2本目の series で書かず")
+    expect(partCardOf("Chart", "sections").text).toContain(
+      "目標を全部同じ値の2本目の series で書かず",
+    )
   })
 
   it("元の zod の説明が部品の props に運ばれる", () => {

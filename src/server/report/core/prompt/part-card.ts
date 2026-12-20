@@ -7,11 +7,20 @@ import { z } from "zod"
 import {
   LEAF_COMPONENT_USAGES,
   REPORT_COMPONENT_SCHEMAS,
+  slideComponentSchema,
 } from "../../../../shared/report/a2ui-report-catalog.ts"
 import { PART_CARD_NOTES, partCardNote } from "../../../../shared/report/part-card-note.ts"
 import { PART_EXAMPLES } from "../../../../shared/report/part-example-list.ts"
+import type { ReportBodyForm } from "../../../../shared/session/session-default.ts"
 import { REPORT_FIELD_CARD_NOTES, REPORT_SECTIONS_CARD_NOTE } from "./field-card-note.ts"
 import { REPORT_FIELD_DESCRIPTIONS, REPORT_SECTIONS_DESCRIPTION } from "./report-tool.ts"
+import { slideExpressionExample, slidePartExample } from "./slide-part-example.ts"
+import {
+  REPORT_SLIDE_DESCRIPTION,
+  SLIDE_CARD_NOTE,
+  SLIDE_VISUAL_CARD_NOTE,
+  SLIDES_REPORT_FIELD_CARD_NOTES,
+} from "./slide-prompt.ts"
 
 /** `report_part_card` ツールの説明文。 */
 export const PART_CARD_TOOL_DESCRIPTION =
@@ -27,11 +36,13 @@ type PartCard =
   | { readonly kind: "card"; readonly text: string }
   | { readonly kind: "unknown-component"; readonly text: string }
 
-export function partCardOf(component: string): PartCard {
-  if (!isComponentName(component)) {
+export function partCardOf(component: string, reportBodyForm: ReportBodyForm): PartCard {
+  const cards = CARDS[reportBodyForm]
+  const card = cards.get(component)
+  if (card === undefined) {
     return {
       kind: "unknown-component",
-      text: `知らない部品の名前: ${JSON.stringify(component)}。引ける名前: ${COMPONENT_NAMES.join(", ")}`,
+      text: `知らない部品の名前: ${JSON.stringify(component)}。引ける名前: ${[...cards.keys()].join(", ")}`,
     }
   }
   return {
@@ -40,10 +51,10 @@ export function partCardOf(component: string): PartCard {
       `部品 ${component} の文法（report の定義の部品と同じ形の JSON Schema に、欄の書き方の説明を足したもの）`,
       ...usageLines(component),
       "JSON Schema:",
-      JSON.stringify(omit(cardJsonSchema(CARD_SCHEMAS[component]), ["$schema"])),
+      JSON.stringify(omit(cardJsonSchema(card.schema), ["$schema"])),
       "例（components の要素。id は例の中で閉じている）:",
-      JSON.stringify(PART_EXAMPLES[component]),
-      ...expressionExampleLines(component),
+      JSON.stringify(card.example),
+      ...expressionExampleLines(card.expressionExample),
     ].join("\n"),
   }
 }
@@ -110,6 +121,29 @@ function reportCardSchemas() {
   }
 }
 
+/** `slides` の `Report` と `Slide` のカードの形。`Report` は `figure`・`figureNone` を外し、注をスライドの語で言い直す。 */
+function slidesCardSchemas() {
+  const { shape } = REPORT_COMPONENT_SCHEMAS.Report
+  const notes = SLIDES_REPORT_FIELD_CARD_NOTES
+  return {
+    Report: reportCardSchemas()
+      .Report.omit({ figure: true, figureNone: true })
+      .extend({
+        keyFigures: partCardNote(shape.keyFigures, notes.keyFigures),
+        task: partCardNote(shape.task.describe(REPORT_FIELD_DESCRIPTIONS.task), notes.task),
+        checks: partCardNote(shape.checks.describe(REPORT_FIELD_DESCRIPTIONS.checks), notes.checks),
+      }),
+    Slide: partCardNote(
+      slideComponentSchema
+        .extend({
+          visual: partCardNote(slideComponentSchema.shape.visual, SLIDE_VISUAL_CARD_NOTE),
+        })
+        .describe(REPORT_SLIDE_DESCRIPTION),
+      SLIDE_CARD_NOTE,
+    ),
+  }
+}
+
 /** `Report` の欄に、定義と同じ説明とカードにだけ載せる細かい書き方を付ける。 */
 function noted<Schema extends z.ZodType>(
   schema: Schema,
@@ -120,8 +154,6 @@ function noted<Schema extends z.ZodType>(
     REPORT_FIELD_CARD_NOTES[field],
   )
 }
-
-const CARD_SCHEMAS = { ...REPORT_COMPONENT_SCHEMAS, ...reportCardSchemas() }
 
 /** 触れるレポート（つまみと式）の書き方。式を結べる部品とつまみの部品のカードにだけ載せる。 */
 const EXPRESSION_GUIDE =
@@ -137,8 +169,7 @@ const EXPRESSION_GUIDE =
 const EXPRESSION_EXAMPLE_HEADING =
   "式を結ぶ例（つまみの name と defs の名前を式で読む。format の ${…} には名前か短い式だけを書き、文字のリテラルは書かない）:"
 
-function expressionExampleLines(component: string): readonly string[] {
-  const example = EXPRESSION_EXAMPLES.get(component)
+function expressionExampleLines(example?: readonly unknown[]): readonly string[] {
   return example === undefined
     ? []
     : [EXPRESSION_GUIDE, EXPRESSION_EXAMPLE_HEADING, JSON.stringify(example)]
@@ -257,8 +288,48 @@ const EXPRESSION_EXAMPLES: ReadonlyMap<string, readonly unknown[]> = new Map([
   ],
 ])
 
-const COMPONENT_NAMES = Object.keys(REPORT_COMPONENT_SCHEMAS)
-
-function isComponentName(name: string): name is keyof typeof REPORT_COMPONENT_SCHEMAS {
-  return Object.hasOwn(REPORT_COMPONENT_SCHEMAS, name)
+/** 部品1種類のカードの材料。式を結べる部品とつまみの部品だけが式の例を持つ。 */
+type CardSource = {
+  readonly schema: z.ZodType
+  readonly example: readonly unknown[]
+  readonly expressionExample?: readonly unknown[]
 }
+
+const PART_EXAMPLE_LIST: ReadonlyMap<string, readonly unknown[]> = new Map(
+  Object.entries(PART_EXAMPLES),
+)
+
+function cardSources(
+  schemas: Readonly<Record<string, z.ZodType>>,
+  exampleOf: (component: string) => readonly unknown[],
+  expressionExampleOf: (component: string, parts: readonly unknown[]) => readonly unknown[],
+): ReadonlyMap<string, CardSource> {
+  return new Map(
+    Object.entries(schemas).map(([component, schema]) => {
+      const expression = EXPRESSION_EXAMPLES.get(component)
+      const source: CardSource = { schema, example: exampleOf(component) }
+      return [
+        component,
+        expression === undefined
+          ? source
+          : { ...source, expressionExample: expressionExampleOf(component, expression) },
+      ]
+    }),
+  )
+}
+
+const CARDS = {
+  sections: cardSources(
+    { ...REPORT_COMPONENT_SCHEMAS, ...reportCardSchemas() },
+    (component) => PART_EXAMPLE_LIST.get(component) ?? [],
+    (_component, parts) => parts,
+  ),
+  slides: cardSources(
+    { ...omit(REPORT_COMPONENT_SCHEMAS, ["Section"]), ...slidesCardSchemas() },
+    (component) =>
+      component === "Report" || component === "Slide"
+        ? PART_EXAMPLES.Slide
+        : slidePartExample(component, PART_EXAMPLE_LIST.get(component) ?? []),
+    slideExpressionExample,
+  ),
+} as const satisfies Record<ReportBodyForm, ReadonlyMap<string, CardSource>>

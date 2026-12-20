@@ -145,6 +145,12 @@ const COMPONENT_PURPOSES = {
   ParameterCheckBox: "読み手が切り替える真偽のつまみ。式から name で読む",
 } as const satisfies Record<keyof typeof REPORT_COMPONENT_SCHEMAS, string>
 
+/** 試し書きは `sections` の規約で書かせて `sections` の検査に掛けるので、目録から `Slide` を除く。 */
+const SECTIONS_CATALOG_DOCUMENT = narrowedCatalogDocument(
+  buildReportCatalogDocument(),
+  (name) => name !== "Slide",
+)
+
 export function trialConditions(): readonly TrialCondition[] {
   const loadings: readonly Loading[] = ["full", "names", "mixed"]
   return loadings.flatMap((loading) => [
@@ -182,14 +188,12 @@ export function systemPromptFor(loading: Loading, era?: CatalogEra): string {
     loading === "full"
       ? [
           "使える部品は次のカタログに定義されたものだけ。",
-          JSON.stringify(
-            era === undefined ? buildReportCatalogDocument() : eraCatalogDocument(era),
-          ),
+          JSON.stringify(era === undefined ? SECTIONS_CATALOG_DOCUMENT : eraCatalogDocument(era)),
         ]
       : loading === "mixed"
         ? [
             "使える部品は、次のカタログに定義された部品と、そのあとに名前だけを挙げた部品。名前だけの部品を使うときは、先に `CARD <部品名>` だけを 1 行ずつ出力する（そのときは JSON の配列を出さない）。引いた型と例が届いたら、そのあと JSON の配列を出力する。",
-            JSON.stringify(narrowedCatalogDocument(buildReportCatalogDocument(), isMixedFull)),
+            JSON.stringify(narrowedCatalogDocument(SECTIONS_CATALOG_DOCUMENT, isMixedFull)),
             "名前だけの部品:",
             namesListText(restComponentNames()),
           ]
@@ -274,9 +278,8 @@ export function toolDefinitionChars(loading: Loading): {
   readonly cardAverage: number
   readonly cardMax: number
 } {
-  const document = buildReportCatalogDocument()
   const cards = Object.keys(REPORT_COMPONENT_SCHEMAS).map(
-    (name) => catalogCard(name, document, undefined).text.length,
+    (name) => catalogCard(name, SECTIONS_CATALOG_DOCUMENT, undefined).text.length,
   )
   const cardAverage = Math.round(cards.reduce((sum, size) => sum + size, 0) / cards.length)
   const cardMax = Math.max(...cards)
@@ -431,7 +434,7 @@ function judgeComponents(components: readonly unknown[]): Judgement {
       ...placed,
     }
   }
-  const structure = a2uiStructureFaults(components)
+  const structure = a2uiStructureFaults(components, "sections")
   return {
     faults: structure.map((fault) => ({ source: "structure", code: fault.kind })),
     retryText: structure.length === 0 ? "" : a2uiValidationFailedText(structure),
@@ -500,7 +503,7 @@ function restComponentNames(): readonly string[] {
 function eraCatalogDocument(era: CatalogEra): CatalogDocument {
   const omitted: readonly string[] = CATALOG_ERAS[era].omitted
   const narrowed = narrowedCatalogDocument(
-    buildReportCatalogDocument(),
+    SECTIONS_CATALOG_DOCUMENT,
     (name) => !omitted.includes(name),
   )
   const report = narrowed.components["Report"]

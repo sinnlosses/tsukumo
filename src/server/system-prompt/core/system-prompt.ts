@@ -6,6 +6,7 @@
 //
 // 人格（`persona.md` の全文）は文字列で受け取り、パックの型も fs も知らない。
 
+import type { ReportBodyForm } from "../../../shared/session/session-default.ts"
 import {
   type ChatMemorySources,
   type ReadRecent,
@@ -18,6 +19,7 @@ import { CHAT_MEMORY_BUDGET } from "../../chat/core/memory/chat-memory-budget.ts
 import type { ChatSummary } from "../../core/chat-memory.ts"
 import { QUESTION_NOTATION_PROMPT } from "../../question/core/question-notation.ts"
 import { REPORT_NOTATION_PROMPT } from "../../report/core/prompt/report-notation.ts"
+import { SLIDES_REPORT_NOTATION_PROMPT } from "../../report/core/prompt/slide-prompt.ts"
 import type { SessionMode, SessionStart } from "../../session-driver/core/session-driver.ts"
 import { WORK_PLAN_PROMPT } from "../../work-plan/core/work-plan-tool.ts"
 import { DENIAL_MANNER_PROMPT } from "./denial-manner.ts"
@@ -45,6 +47,7 @@ export type SystemPromptMode =
       readonly kind: "work"
       /** 記憶（あらすじと逐語）の読み戻し口。載せる条件は持たない。 */
       readonly memory: WorkMemorySources
+      readonly reportBodyForm: ReportBodyForm
     }
   | {
       readonly kind: "chat"
@@ -71,6 +74,7 @@ export function toSystemPromptMode(
         readRecent,
         readbackLimits: { recentBytes: CHAT_MEMORY_BUDGET.workRecentBytes },
       },
+      reportBodyForm: mode.reportBodyForm,
     }
   }
 
@@ -94,6 +98,14 @@ export const WORK_RULE_PROMPTS = [
   VOCABULARY_RULE_PROMPT,
   DENIAL_MANNER_PROMPT,
 ] as const satisfies readonly string[]
+
+/** 本文の組み方ごとの常設の規約。`slides` は記法だけをスライドの記法に替え、ほかは同じ並び。 */
+const WORK_RULE_PROMPTS_OF = {
+  sections: WORK_RULE_PROMPTS,
+  slides: WORK_RULE_PROMPTS.map((prompt) =>
+    prompt === REPORT_NOTATION_PROMPT ? SLIDES_REPORT_NOTATION_PROMPT : prompt,
+  ),
+} as const satisfies Record<ReportBodyForm, readonly string[]>
 
 /**
  * `systemPrompt` の append を組み立てる。人格 → 姿の絵のパス → tsukumo 側の規約 → 記憶の順で、空の節は落として `\n\n` でつなぐ。
@@ -123,7 +135,7 @@ export function takeSystemPromptAppend(seed: SystemPromptSeed): string {
  */
 function modeParts(mode: SystemPromptMode): readonly string[] {
   if (mode.kind === "work") {
-    return [...WORK_RULE_PROMPTS, ...workMemoryPromptParts(mode.memory)]
+    return [...WORK_RULE_PROMPTS_OF[mode.reportBodyForm], ...workMemoryPromptParts(mode.memory)]
   }
   return [CHAT_MANNER_PROMPT, ...takeChatMemoryPromptParts(mode.memory)]
 }

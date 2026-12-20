@@ -63,7 +63,9 @@ describe("reportViolations", () => {
       const violations = reportViolations(
         draft([reportDraftText("架空。")], `${"あ".repeat(length)}${end}`),
       )
-      expect(violations).toEqual([{ kind: "long-first-sentence", count: 1, length }])
+      expect(violations).toEqual([
+        { kind: "long-first-sentence", count: 1, length, reportBodyForm: "sections" },
+      ])
       expect(reportRejectionText(violations)).toContain(`いま${String(length)}字`)
     })
 

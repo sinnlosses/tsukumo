@@ -14,7 +14,10 @@ import {
   type ReportOutlineLeaf,
   reportFigureOf,
 } from "../../../../../shared/report/report-outline.ts"
-import type { FigurePreference } from "../../../../../shared/session/session-default.ts"
+import type {
+  FigurePreference,
+  ReportBodyForm,
+} from "../../../../../shared/session/session-default.ts"
 import { drawsShape } from "../block/shape.ts"
 import { type ReportDraft, textLengthOf } from "../draft.ts"
 
@@ -60,20 +63,24 @@ export function figureEscapeFaults(
 }
 
 /** 差し戻しの1行。どこに何の材料があるかと、材料ごとの直し方を並べる。 */
-export function figureEscapeMessage(faults: readonly FigureEscapeFault[]): string {
+export function figureEscapeMessage(
+  faults: readonly FigureEscapeFault[],
+  reportBodyForm: ReportBodyForm,
+): string {
+  const wording = ESCAPE_WORDINGS[reportBodyForm]
   const positions = faults
     .map(
       (fault) =>
-        `${String(fault.section)}個目のセクション${fault.part === undefined ? "" : `の${String(fault.part)}個目の部品`}が${MATERIAL_NAMES[fault.material]}`,
+        `${String(fault.section)}${wording.section}${fault.part === undefined ? "" : `の${String(fault.part)}個目の部品`}が${MATERIAL_NAMES[fault.material]}`,
     )
     .join("・")
   const fixes = unique(faults.map((fault) => fault.material))
-    .map((material) => MATERIAL_FIXES[material])
+    .map((material) => wording.fixes[material])
     .join("。")
   return (
-    `利用者は図を主に読む設定なのに \`figure\` が無く、図にできる材料が本文に${String(faults.length)}個ある（${positions}）。` +
-    `いちばん結論を支える材料を1つ選択して図にし、\`Report\` の \`figure\` にその部品の ID を書く。${fixes}。` +
-    "図にした中身は表や文に重複して書かない。`figureNone` を書いても、この材料が残るかぎり通過しない"
+    `利用者は図を主に読む設定なのに${wording.missing}、図にできる材料が本文に${String(faults.length)}個ある（${positions}）。` +
+    `いちばん結論を支える材料を1つ選択して図にし、${wording.place}。${fixes}。` +
+    wording.closing
   )
 }
 
@@ -96,6 +103,38 @@ const MATERIAL_FIXES = {
   prose:
     "長い文は、言っている中身の形（つながり・流れ・前後・比較・数）を決定してその図にし、文は図で言えない理由と注意だけに縮める",
 } as const satisfies Readonly<Record<FigureMaterial, string>>
+
+/** 組み方ごとの、本文の1段の呼び方と主役の図の置き場の文。 */
+const ESCAPE_WORDINGS = {
+  sections: {
+    section: "個目のセクション",
+    missing: " `figure` が無く",
+    place: "`Report` の `figure` にその部品の ID を書く",
+    fixes: MATERIAL_FIXES,
+    closing:
+      "図にした中身は表や文に重複して書かない。`figureNone` を書いても、この材料が残るかぎり通過しない",
+  },
+  slides: {
+    section: "枚目のスライド",
+    missing: "1枚目のスライドの `visual` に図が無く",
+    place: "1枚目のスライドの `visual` に図を置く（図を置いたスライドを1枚目へ移してもよい）",
+    fixes: {
+      ...MATERIAL_FIXES,
+      shape:
+        "流れ・前後を描く部品は、その部品をそのまま1枚目のスライドの `visual` へ移す（ほかのスライドには置かない）",
+    },
+    closing: "図にした中身は表や文に重複して書かない",
+  },
+} as const satisfies Record<
+  ReportBodyForm,
+  {
+    readonly section: string
+    readonly missing: string
+    readonly place: string
+    readonly fixes: Readonly<Record<FigureMaterial, string>>
+    readonly closing: string
+  }
+>
 
 const NUMBER_CELL = /^[+-]?\d[\d,]*(?:\.\d+)?\s*[^\d\s]{0,3}$/
 

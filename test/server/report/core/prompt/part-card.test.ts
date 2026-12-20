@@ -96,7 +96,7 @@ describe("partCardOf", () => {
   it.each(["table", "graph", "files", ""])(
     "知らない名前 %j には、引ける名前の一覧を返す",
     (name) => {
-      const card = partCardOf(name)
+      const card = partCardOf(name, "sections")
 
       expect(card.kind).toBe("unknown-component")
       for (const known of NAMES) {
@@ -108,7 +108,7 @@ describe("partCardOf", () => {
   it.each(["Row", "Column", "Card", "Divider", "ChoicePicker"])(
     "外した基本の部品 %s は知らない部品として返る",
     (name) => {
-      expect(partCardOf(name).kind).toBe("unknown-component")
+      expect(partCardOf(name, "sections").kind).toBe("unknown-component")
     },
   )
 
@@ -122,7 +122,7 @@ describe("partCardOf", () => {
       expect(text).toContain("触れるレポート:")
       expect(heading).toBeGreaterThan(0)
       expect(JSON.stringify(parts)).toMatch(/"call":"(expr|format)"/)
-      expect(a2uiStructureFaults(parts)).toEqual([])
+      expect(a2uiStructureFaults(parts, "sections")).toEqual([])
     },
   )
 
@@ -149,7 +149,7 @@ describe("partCardOf", () => {
 })
 
 function cardText(name: string): string {
-  const card = partCardOf(name)
+  const card = partCardOf(name, "sections")
   if (card.kind !== "card") {
     throw new Error(`${name} のカードが組めなかった`)
   }

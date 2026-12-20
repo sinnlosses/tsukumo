@@ -11,6 +11,7 @@ import { CHAT_MEMORY_BUDGET } from "../../../../src/server/chat/core/memory/chat
 import type { ChatSummary } from "../../../../src/server/core/chat-memory.ts"
 import { QUESTION_NOTATION_PROMPT } from "../../../../src/server/question/core/question-notation.ts"
 import { REPORT_NOTATION_PROMPT } from "../../../../src/server/report/core/prompt/report-notation.ts"
+import { SLIDES_REPORT_NOTATION_PROMPT } from "../../../../src/server/report/core/prompt/slide-prompt.ts"
 import type { SessionMode } from "../../../../src/server/session-driver/core/session-driver.ts"
 import { DENIAL_MANNER_PROMPT } from "../../../../src/server/system-prompt/core/denial-manner.ts"
 import { SPEECH_CADENCE_PROMPT } from "../../../../src/server/system-prompt/core/speech-cadence.ts"
@@ -21,6 +22,7 @@ import {
 } from "../../../../src/server/system-prompt/core/system-prompt.ts"
 import { VOCABULARY_RULE_PROMPT } from "../../../../src/server/system-prompt/core/vocabulary-rule.ts"
 import { WORK_PLAN_PROMPT } from "../../../../src/server/work-plan/core/work-plan-tool.ts"
+import type { ReportBodyForm } from "../../../../src/shared/session/session-default.ts"
 import { fixedChatSummary, inMemoryChatSummary } from "../../../fixture/chat.ts"
 import { FAKE_PRESENT_SCENE_SOURCE } from "../../../fixture/sdk-tool.ts"
 import { checkedSessionId } from "../../../fixture/session-id.ts"
@@ -53,6 +55,18 @@ describe("takeSystemPromptAppend", () => {
 
     expect(append).toBe(
       `${PERSONA}\n\n${SPEECH_CADENCE_PROMPT}\n\n${WORK_PLAN_PROMPT}\n\n${REPORT_NOTATION_PROMPT}\n\n${QUESTION_NOTATION_PROMPT}\n\n${VOCABULARY_RULE_PROMPT}\n\n${DENIAL_MANNER_PROMPT}`,
+    )
+  })
+
+  it("本文の組み方が slides なら、レポートの記法の位置にスライドの記法が載り、ほかの並びは同じ", () => {
+    const append = takeSystemPromptAppend({
+      persona: PERSONA,
+      appearance: "",
+      mode: workMode(undefined, undefined, "slides"),
+    })
+
+    expect(append).toBe(
+      `${PERSONA}\n\n${SPEECH_CADENCE_PROMPT}\n\n${WORK_PLAN_PROMPT}\n\n${SLIDES_REPORT_NOTATION_PROMPT}\n\n${QUESTION_NOTATION_PROMPT}\n\n${VOCABULARY_RULE_PROMPT}\n\n${DENIAL_MANNER_PROMPT}`,
     )
   })
 
@@ -167,6 +181,7 @@ describe("toSystemPromptMode", () => {
     const sessionMode: SessionMode = {
       kind: "work",
       figurePreference: "chart",
+      reportBodyForm: "sections",
       presentSceneSource: FAKE_PRESENT_SCENE_SOURCE,
     }
 
@@ -182,6 +197,7 @@ describe("toSystemPromptMode", () => {
         readRecent: READ_RECENT,
         readbackLimits: { recentBytes: CHAT_MEMORY_BUDGET.workRecentBytes },
       },
+      reportBodyForm: "sections",
     })
   })
 })
@@ -190,6 +206,7 @@ describe("toSystemPromptMode", () => {
 function workMode(
   chatSummary: Pick<ChatSummary, "read"> = fixedChatSummary(undefined),
   readRecent: ReadRecent = READ_NOTHING,
+  reportBodyForm: ReportBodyForm = "sections",
 ): SystemPromptMode {
   return {
     kind: "work",
@@ -198,6 +215,7 @@ function workMode(
       readRecent,
       readbackLimits: { recentBytes: CHAT_MEMORY_BUDGET.workRecentBytes },
     },
+    reportBodyForm,
   }
 }
 

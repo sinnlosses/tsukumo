@@ -90,6 +90,7 @@ describe("図への逃げ（figure-escape）", () => {
         { material: "shape", section: 2, part: 1 },
         { material: "prose", section: 2 },
       ],
+      reportBodyForm: "sections",
     })
   })
 
@@ -163,7 +164,69 @@ describe("図への逃げ（figure-escape）", () => {
     expect(text).toContain("`Chart`")
     expect(text).toContain("言っている中身の形")
     expect(text).toContain("`Report` の `figure`")
+    expect(text).toContain("`figureNone` を書いても、この材料が残るかぎり通過しない")
     expect(text).not.toContain("番号つきの手順は")
     expect(text).not.toContain("架空の説明の文")
+  })
+})
+
+describe("スライドで組んだ本文の図への逃げ", () => {
+  const slidesDraftOf = (firstVisual: Readonly<Record<string, unknown>>): ReportDraft =>
+    reportDraft({
+      figurePreference: "chart",
+      reportBodyForm: "slides",
+      components: z.array(a2uiReportComponentSchema).parse([
+        { id: "root", component: "Report", children: ["s1", "s2"] },
+        { id: "s1", component: "Slide", heading: "架空の見出し1", visual: "v1", text: "p1" },
+        { id: "s2", component: "Slide", heading: "架空の見出し2", visual: "m2" },
+        { id: "v1", ...firstVisual },
+        { id: "p1", component: "Paragraph", text: "架空の本文" },
+        {
+          id: "m2",
+          component: "Mermaid",
+          title: "架空の流れ",
+          source: "sequenceDiagram\n  A->>B: hi",
+        },
+      ]),
+    })
+  const NAME_TABLE_PART = {
+    component: "Table",
+    title: "架空の表",
+    columns: ["名前", "値"],
+    rows: [
+      ["甲", "乙へ"],
+      ["乙", "丙へ"],
+      ["丙", "終わり"],
+    ],
+  }
+
+  it("1枚目のスライドの visual が図の部品なら、ほかのスライドに材料があっても差し戻さない", () => {
+    const report = slidesDraftOf({
+      component: "Mermaid",
+      title: "架空の図",
+      source: "sequenceDiagram\n  B->>C: hi",
+    })
+
+    expect(escapeOf(report)).toBeUndefined()
+  })
+
+  it("1枚目のスライドの visual が表なら、その表も材料に数え、差し戻し文はスライドの位置と visual を名指して figureNone を言わない", () => {
+    const violation = escapeOf(slidesDraftOf(NAME_TABLE_PART))
+    const text = reportRejectionText(violation === undefined ? [] : [violation])
+
+    expect(violation?.faults).toEqual([
+      { material: "table", section: 1, part: 1 },
+      { material: "shape", section: 2, part: 1 },
+    ])
+    expect(text).toContain(
+      "1枚目のスライドの1個目の部品が3行以上の `Table`・2枚目のスライドの1個目の部品が流れ・前後を描く部品",
+    )
+    expect(text).toContain(
+      "1枚目のスライドの `visual` に図を置く（図を置いたスライドを1枚目へ移してもよい）",
+    )
+    expect(text).toContain("その部品をそのまま1枚目のスライドの `visual` へ移す")
+    expect(text).not.toContain("figureNone")
+    expect(text).not.toContain("`figure`")
+    expect(text).not.toContain("セクション")
   })
 })

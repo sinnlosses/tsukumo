@@ -25,6 +25,7 @@ import { MOTION_PREFERENCE_LABELS } from "../domain/motion-preference.ts"
 import {
   FIGURE_PREFERENCE_LABELS,
   PROGRESS_NUDGE_LABELS,
+  REPORT_BODY_FORM_LABELS,
   WAITING_LINE_LABELS,
 } from "../domain/setting-label.ts"
 import { useLaunchSkillOptions } from "../hooks/use-launch-skill-setting.ts"
@@ -109,6 +110,16 @@ export function ScreenNavSettingsSessionDefaultFace(props: ScreenNavSettingsProp
           labels={FIGURE_PREFERENCE_LABELS}
           value={settings.sessionDefault.figurePreference}
           onChange={settings.sessionDefault.onChangeFigurePreference}
+        />
+      </ScreenNavSettingsRow>
+      <ScreenNavSettingsRow itemKey="reportBodyForm" item={settings.items.reportBodyForm}>
+        <ScreenNavSettingsChoice
+          id={`${fieldId}-default-report-body-form`}
+          ariaLabel="新しいセッションの本文の組み方"
+          heading="本文の組み方"
+          labels={REPORT_BODY_FORM_LABELS}
+          value={settings.sessionDefault.reportBodyForm}
+          onChange={settings.sessionDefault.onChangeReportBodyForm}
         />
       </ScreenNavSettingsRow>
       <ScreenNavSettingsGroup {...SETTING_GROUP_HEADING["background-model"]}>

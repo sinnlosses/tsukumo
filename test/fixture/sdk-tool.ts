@@ -29,6 +29,7 @@ export const FAKE_PRESENT_SCENE_SOURCE: PresentSceneSource = {
 export const WORK_MODE: Extract<SessionMode, { readonly kind: "work" }> = {
   kind: "work",
   figurePreference: "chart",
+  reportBodyForm: "sections",
   presentSceneSource: FAKE_PRESENT_SCENE_SOURCE,
 }
 

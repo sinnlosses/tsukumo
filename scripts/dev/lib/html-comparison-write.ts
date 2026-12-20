@@ -95,9 +95,12 @@ export function htmlSystemPrompt(): string {
 
 /** レポート版の書き手に渡す system prompt。本番の `report` のツールの説明・引数の JSON Schema・記法の節をそのまま渡す。 */
 export function reportSystemPrompt(): string {
-  const inputSchema = z.toJSONSchema(z.object(a2uiInputShape(ALL_EXPRESSION_CHOICES, "chart")), {
-    io: "input",
-  })
+  const inputSchema = z.toJSONSchema(
+    z.object(a2uiInputShape(ALL_EXPRESSION_CHOICES, "chart", "sections")),
+    {
+      io: "input",
+    },
+  )
   return [
     "あなたは作業の報告を tsukumo の report ツールの components 引数として書く。出力は JSON の配列 1 つだけにする（説明文・コードフェンスは付けない）。",
     `report ツールの説明: ${REPORT_TOOL_DESCRIPTION}`,
@@ -167,6 +170,7 @@ export function judgeReport(text: string, spent: ReadonlySet<OnceRejectionStage>
       components: staticReportComponents(report.components).components,
       fileContents: new Map(),
       figurePreference: "chart",
+      reportBodyForm: "sections",
     }),
   ).filter((violation) => REPORT_REJECTION_MODES[violation.kind] === "reject")
   return rejecting.length === 0

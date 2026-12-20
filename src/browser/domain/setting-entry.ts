@@ -112,6 +112,12 @@ export const SETTING_ENTRIES = [
   },
   {
     faceKey: "session-default",
+    itemKey: "reportBodyForm",
+    label: "本文の組み方",
+    description: "レポートの本文をセクションで組むか、スライドを縦に並べるか",
+  },
+  {
+    faceKey: "session-default",
     itemKey: "background-recommendation",
     label: "おすすめ",
     description: "サイドバーの「次のタスク」の理由の文を作る",

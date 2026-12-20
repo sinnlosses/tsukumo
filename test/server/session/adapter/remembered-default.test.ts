@@ -48,21 +48,22 @@ describe("readRememberedCharacter", () => {
 // そちらが持ち主として検査する。
 // ここで確かめるのは `readRememberedCharacter` 自身の読み取りまで（このファイル冒頭の describe）。
 
-// 新しいセッションの既定（モデル・effort・許可モード・図の既定。docs/architecture/screen-design.md「設定の配置先」）。壊れた
-// state.json でも起動を止めないので、読めないときは同梱の既定へ畳む。
+// 新しいセッションの既定（モデル・effort・許可モード・図の既定・本文の組み方。docs/architecture/screen-design.md「設定の配置先」）。
+// 壊れた state.json でも起動を止めないので、読めないときは同梱の既定へ畳む。
 describe("readRememberedSessionDefault", () => {
   const VALID = {
     model: "sonnet",
     effort: "high",
     permissionMode: "plan",
     figurePreference: "text",
+    reportBodyForm: "slides",
   }
 
   it.each([
     ["ファイルが無い", undefined],
     ["JSON が壊れている", "{ 壊れた"],
     ["欄が無い", JSON.stringify({ character: "tsukumo-spirit" })],
-  ])("%sときは4つとも同梱の既定に落ちる", (_label, content) => {
+  ])("%sときは5つとも同梱の既定に落ちる", (_label, content) => {
     if (content !== undefined) writeFileSync(statePath(), content)
     expect(readRememberedSessionDefault(statePath())).toEqual(BUILTIN_SESSION_DEFAULT)
   })
@@ -101,10 +102,11 @@ describe("readRememberedSessionDefault", () => {
       effort: "medium",
       permissionMode: "plan",
       figurePreference: "chart",
+      reportBodyForm: "sections",
     })
   })
 
-  it("figurePreference の無い古い state.json でも、ほかの3つは読めて図の既定だけ同梱の既定に落ちる", () => {
+  it("figurePreference の無い古い state.json でも、ほかの3つは読めて図の既定と本文の組み方が同梱の既定に落ちる", () => {
     writeFileSync(
       statePath(),
       JSON.stringify({
@@ -117,6 +119,7 @@ describe("readRememberedSessionDefault", () => {
       effort: "high",
       permissionMode: "plan",
       figurePreference: "chart",
+      reportBodyForm: "sections",
     })
   })
 
@@ -138,6 +141,7 @@ describe("writeRememberedSessionDefault", () => {
       effort: "high",
       permissionMode: "plan",
       figurePreference: "text",
+      reportBodyForm: "slides",
     } as const
     writeRememberedCharacter("tsukumo", statePath())
     writeRememberedSessionDefault(wanted, statePath())
