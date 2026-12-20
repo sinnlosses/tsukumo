@@ -1,6 +1,11 @@
 # 検証の重い段は作業ツリーをまたいで1本ずつ走らせ、優先度を下げる（2026-12-18）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0156）
+
+覆された決定:
+
+- 0156: 錠の中の段は今と同じく同時に走る（2. `check`）
+- 0156: 単体と E2E にそれぞれ `floor(予算 / 2)`（最小 1）を渡す（4. worker の予算。予算の算出式は空きメモリで減らす前の上限になり、`TSUKUMO_CHECK_WORKER_BUDGET` の上書きは残る）
 
 **`pnpm run check`・`tw step` の検査（`pnpm run step-check`）・期待値の撮り直し（`pnpm run test:e2e:update`）は、型のプログラムを読む段（typecheck・lint）と重い段（単体・E2E）を、共有の git dir の錠 `verification-lock` を1回占有してから起動し、全部の結果が確定したら解放する。作業ツリーをまたいで同時に走る検証の重い部分は1本だけになる。軽い段（architecture-map・format:check・token-limit・文書の検査）は錠を待たない。錠の中では常に1本なので、worker の予算は本数で割らず、単体と E2E に半分ずつ（10 コアで 4＋4）配る。3つの入口は起動時に自分の nice 値を 10 に上げ、起動する子プロセスへ継承させる。`e2e-full-lock`・`type-program-lock`・`check-running/` はこの錠に吸収して廃止する。**
 
