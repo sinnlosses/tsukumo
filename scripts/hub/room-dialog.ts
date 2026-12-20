@@ -1,26 +1,42 @@
 // ハブのページの、部屋の追加と、部屋を止める・起こし直す確認の `<dialog>` の HTML と CSS を組む。
 
-import { basename } from "node:path"
+import { basename, join } from "node:path"
 
 import { homeShortenedPath } from "../../src/server/adapter/tsukumo-home.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
+import type { WorktreeCreationChoice, WorktreeSeries } from "./worktree-create.ts"
 import type { RepositoryWorktree } from "./worktree-list.ts"
 
-/** 追加のダイアログの選択肢。`worktrees` はページを組んだときの部屋の無い作業ツリーで、`home` は字のパスを `~` にするのに使う。 */
+/**
+ * 追加のダイアログの選択肢。`worktrees` はページを組んだときの部屋の無い作業ツリー、`creations` は作業ツリーを作れるリポジトリの既定で、
+ * `home` は字のパスを `~` にするのに使う。
+ */
 export type HubAddRoom = {
   readonly worktrees: readonly RepositoryWorktree[]
+  readonly creations: readonly WorktreeCreationChoice[]
   readonly home: string
 }
+
+type AddRoomPlace = "new" | "worktree" | "directory"
+
+/** 場所ごとの押すボタンの語。ページのスクリプトも場所を切り替えるたびにこの語へ差し替える。 */
+export const ADD_ROOM_SUBMIT_LABELS = {
+  new: "作業ツリーを作って部屋を起こす",
+  worktree: "部屋を起こす",
+  directory: "部屋を起こす",
+} as const satisfies Record<AddRoomPlace, string>
 
 const ROOM_RECORD_NOTE =
   "会話の記録は残る。同じ作業ツリーで起こし直した部屋の「セッション」の一覧から続きを開ける。作業ツリーは消さない。"
 
 /**
- * 部屋の追加。場所は「部屋の無い作業ツリー（n）」と「ほかのディレクトリ」の切り替えで、0件なら「ほかのディレクトリ」を選んだ形で開く。
+ * 部屋の追加。場所は「新しい作業ツリー」「部屋の無い作業ツリー（n）」「ほかのディレクトリ」の切り替えで、
+ * 部屋の無い作業ツリーがあればそれ、無くて作業ツリーを作れるリポジトリがあれば「新しい作業ツリー」、どちらも無ければ「ほかのディレクトリ」を選んだ形で開く。
  * 作業ツリーの選択肢の値は実際のパスで、字は名前と、ホームを `~` にしたパスとブランチ。理由の置き場は断られたときにだけ出す。
  */
-export function addRoomDialogHtml({ worktrees, home }: HubAddRoom): string {
+export function addRoomDialogHtml({ worktrees, creations, home }: HubAddRoom): string {
   const hasWorktrees = worktrees.length > 0
+  const place: AddRoomPlace = hasWorktrees ? "worktree" : creations.length > 0 ? "new" : "directory"
   const choices = worktrees
     .map((worktree, index) => {
       const detail = [
@@ -35,12 +51,13 @@ export function addRoomDialogHtml({ worktrees, home }: HubAddRoom): string {
 <h2 id="add-room-title">部屋を追加</h2>
 <p class="room-dialog-lead">部屋を起こす場所を選ぶ。</p>
 <div class="room-dialog-body">
-<div class="add-room-places" role="radiogroup" aria-label="場所">${placeHtml("worktree", `部屋の無い作業ツリー（${String(worktrees.length)}）`, hasWorktrees)}${placeHtml("directory", "ほかのディレクトリ", !hasWorktrees)}</div>
-<div class="add-room-panel" data-place="worktree"${hasWorktrees ? "" : " hidden"}>${hasWorktrees ? choices : `<p class="add-room-empty">並べているリポジトリに、部屋の無い作業ツリーは無い</p>`}</div>
-<label class="add-room-panel add-room-field" data-place="directory"${hasWorktrees ? " hidden" : ""}><span>パス（絶対パスか ~/ で始まるパス）</span><input type="text" name="directory" autocomplete="off" spellcheck="false"></label>
+<div class="add-room-places" role="radiogroup" aria-label="場所">${placeHtml("new", "新しい作業ツリー", place)}${placeHtml("worktree", `部屋の無い作業ツリー（${String(worktrees.length)}）`, place)}${placeHtml("directory", "ほかのディレクトリ", place)}</div>
+<div class="add-room-panel add-room-new" data-place="new"${hiddenUnless(place === "new")}>${newWorktreeHtml(creations, home)}</div>
+<div class="add-room-panel" data-place="worktree"${hiddenUnless(place === "worktree")}>${hasWorktrees ? choices : `<p class="add-room-empty">並べているリポジトリに、部屋の無い作業ツリーは無い</p>`}</div>
+<label class="add-room-panel add-room-field" data-place="directory"${hiddenUnless(place === "directory")}><span>パス（絶対パスか ~/ で始まるパス）</span><input type="text" name="directory" autocomplete="off" spellcheck="false"></label>
 <p class="add-room-reason" role="alert" hidden></p>
 </div>
-<div class="room-dialog-actions"><span class="room-dialog-note">Esc で閉じる</span><button type="button" class="add-room-cancel">キャンセル</button><button type="submit" class="add-room-submit">部屋を起こす</button></div>
+<div class="room-dialog-actions"><span class="room-dialog-note">Esc で閉じる</span><button type="button" class="add-room-cancel">キャンセル</button><button type="submit" class="add-room-submit">${ADD_ROOM_SUBMIT_LABELS[place]}</button></div>
 </form>
 </dialog>`
 }
@@ -91,11 +108,71 @@ export function roomDialogCss(): string {
   .add-room-field { color: #a8a8a8; font-size: 12px; }
   .add-room-field input { padding: 6px 10px; border: 1px solid #555; border-radius: 6px; background: #1c1c1c; color: #eee; font: inherit; font-size: 14px; }
   .add-room-empty { margin: 0; color: #a8a8a8; }
+  .add-room-new { gap: 10px; }
+  .add-room-row { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+  .add-room-label { color: #a8a8a8; }
+  .add-room-control { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 0 10px; border: 1px solid #555; border-radius: 6px; background: #1c1c1c; }
+  .add-room-control:focus-within { border-color: #f2b0a0; }
+  .add-room-control input, .add-room-control select { flex: 1 1 auto; min-width: 0; padding: 6px 0; border: 0; background: none; color: #eee; font: inherit; outline: none; }
+  .add-room-control select { appearance: none; cursor: pointer; }
+  .add-room-control:has(select)::after { content: "⌄"; flex: none; translate: 0 -3px; color: #a8a8a8; pointer-events: none; }
+  .add-room-control option { background: #2a2a2a; }
+  .add-room-hint { flex: 0 1 auto; min-width: 0; overflow: hidden; color: #8a8a8a; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+  .add-room-hint[hidden] { display: none; }
+  .add-room-where { margin: 0; padding: 8px 10px; border-radius: 6px; background: #1c1c1c; color: #a8a8a8; font-size: 12px; overflow-wrap: anywhere; }
+  .add-room-where code { color: #eee; }
+  .add-room-install { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+  .add-room-install[hidden] { display: none; }
+  .add-room-install input { margin: 0; accent-color: #f2b0a0; }
   .add-room-reason { margin: 0; color: #e5787a; font-size: 12px; overflow-wrap: anywhere; }
   .room-confirm-alert { margin: 0; padding: 8px 12px; border-left: 3px solid #e5787a; background: #3a2e2e; font-weight: 600; }
   .room-confirm-record { margin: 0; color: #ccc; font-size: 13px; line-height: 1.6; }`
 }
 
-function placeHtml(value: "worktree" | "directory", label: string, checked: boolean): string {
-  return `<label class="add-room-place"><input type="radio" name="place" value="${value}"${checked ? " checked" : ""}><span>${escapeHtml(label)}</span></label>`
+function placeHtml(value: AddRoomPlace, label: string, checked: AddRoomPlace): string {
+  return `<label class="add-room-place"><input type="radio" name="place" value="${value}"${value === checked ? " checked" : ""}><span>${escapeHtml(label)}</span></label>`
+}
+
+/**
+ * 「新しい作業ツリー」の欄。最初のリポジトリの既定を入れた形で組む。
+ * リポジトリの選択肢は、ページのスクリプトが選び直したときに欄を入れ直す既定（名前・名前の添え字・`~` にした置き場の親・元にできるブランチ・依存の印）を data 属性に持つ。
+ */
+function newWorktreeHtml(creations: readonly WorktreeCreationChoice[], home: string): string {
+  const [first] = creations
+  if (first === undefined) {
+    return `<p class="add-room-empty">並べているリポジトリに、作業ツリーを作れるリポジトリは無い</p>`
+  }
+  const repositories = creations
+    .map(
+      (creation, index) =>
+        `<option value="${escapeHtml(creation.repository.path)}"${index === 0 ? " selected" : ""} data-name="${escapeHtml(creation.name)}" data-hint="${escapeHtml(seriesHint(creation.series))}" data-parent="${escapeHtml(homeShortenedPath(creation.parent, home))}" data-branches="${escapeHtml(JSON.stringify(creation.branches))}" data-lockfile="${String(creation.hasLockfile)}">${escapeHtml(creation.repository.name)}</option>`,
+    )
+    .join("")
+  const bases = first.branches
+    .map(
+      (branch, index) =>
+        `<option value="${escapeHtml(branch)}"${index === 0 ? " selected" : ""}>${escapeHtml(branch)}</option>`,
+    )
+    .join("")
+  const hint = seriesHint(first.series)
+  return `<label class="add-room-row"><span class="add-room-label">リポジトリ</span><span class="add-room-control"><select name="repository">${repositories}</select><span class="add-room-hint" data-hint="repository">${escapeHtml(first.repository.path)}</span></span></label>
+<label class="add-room-row"><span class="add-room-label">名前</span><span class="add-room-control"><input type="text" name="name" value="${escapeHtml(first.name)}" autocomplete="off" spellcheck="false"><span class="add-room-hint" data-hint="name"${hiddenUnless(hint !== "")}>${escapeHtml(hint)}</span></span></label>
+<label class="add-room-row"><span class="add-room-label">元にするブランチ</span><span class="add-room-control"><select name="base">${bases}</select></span></label>
+<label class="add-room-row"><span class="add-room-label">ブランチ名</span><span class="add-room-control"><input type="text" name="branch" value="${escapeHtml(first.name)}" autocomplete="off" spellcheck="false"></span></label>
+<p class="add-room-where">作る場所 <code class="add-room-where-path">${escapeHtml(homeShortenedPath(join(first.parent, first.name), home))}</code></p>
+<label class="add-room-install"${hiddenUnless(first.hasLockfile)}><input type="checkbox" name="install" checked>依存を入れる（<code>pnpm install</code>）</label>`
+}
+
+/** 既定の名前を決めた並びの添え字。並びが無ければ空。 */
+function seriesHint(series?: WorktreeSeries): string {
+  if (series === undefined) {
+    return ""
+  }
+  const range =
+    series.min === series.max ? String(series.min) : `${String(series.min)}〜${String(series.max)}`
+  return `今ある ${series.base}-${range} の次`
+}
+
+function hiddenUnless(shown: boolean): string {
+  return shown ? "" : " hidden"
 }

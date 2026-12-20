@@ -108,6 +108,12 @@ const DYNAMIC_COMMAND_SITES = [
       "格子と同じチェックアウトの `bin/tsukumo` の絶対パス（sh の薄い包みで、最後に node の `src/cli.ts` を起こす）",
   },
   {
+    file: "scripts/hub/worktree-git.ts",
+    commands: ["git", "pnpm"],
+    reason:
+      "作業ツリーの口の git の実装が打つ git（fetch・worktree add）と pnpm（install）。コマンド名を受ける1つの起こし手から起こす",
+  },
+  {
     file: "scripts/shared/port-listener.ts",
     commands: ["lsof", "ps"],
     reason: "ラッパー関数 `run` の中。呼ぶ側のリテラルは `run` の呼び出しとして別に照らす",

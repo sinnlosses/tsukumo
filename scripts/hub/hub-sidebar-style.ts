@@ -31,6 +31,8 @@ export function hubSidebarCss(): string {
   .room-group-head { display: flex; gap: 6px; align-items: baseline; margin: 4px 2px 6px; color: #a8a8a8; font-size: 12px; font-weight: 600; }
   .room-group-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .room-group-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a7a7a; font-weight: normal; }
+  .worktree-create { flex: none; align-self: center; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: #a8a8a8; font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+  .worktree-create:hover, .worktree-create:focus-visible { border-color: #555; background: #2e2e2e; color: #eee; }
   .sidebar-rows { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
   .sidebar-foot { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid #3c3c3c; color: #a8a8a8; font-size: 12px; }
   .sidebar-count { flex: none; }

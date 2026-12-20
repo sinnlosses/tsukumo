@@ -1,5 +1,6 @@
 // ハブのサーバを実際に待ち受けさせ、口ごとの答えと受け手の呼ばれ方を見る。
 
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs"
 import type { Server } from "node:http"
 import { join } from "node:path"
 
@@ -14,9 +15,13 @@ import {
   roomGridReopenPath,
   roomGridStopAllPath,
 } from "../../../scripts/hub/room-grid.ts"
-import type { HubChildState } from "../../../scripts/hub/room-slot.ts"
+import { readRoomRepository } from "../../../scripts/hub/room-repository.ts"
+import type { HubChildState, PreparationReport } from "../../../scripts/hub/room-slot.ts"
 import type { RestartChildResult } from "../../../scripts/hub/spawn-children.ts"
+import type { WorktreeCreation } from "../../../scripts/hub/worktree-create.ts"
+import { userHomeDir } from "../../../src/server/adapter/tsukumo-home.ts"
 import type { Host } from "../../../src/server/host/core/host.ts"
+import { git, initGitRepository } from "../../fixture/git-repository.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
@@ -50,32 +55,60 @@ afterEach(async () => {
   )
 })
 
-/** 持ち主と受け手が呼ばれた引数。 */
+/** 持ち主と受け手が呼ばれた引数。`prepared` は準備つきで起こした場所、`created` は作業ツリーの口に渡った中身。 */
 type HubCalls = {
   readonly reopened: ReopenRequest[]
   readonly started: string[]
+  readonly prepared: { readonly cwd: string; readonly repositoryCwd: string }[]
+  readonly created: WorktreeCreation[]
   readonly stopped: number[]
   readonly restarted: number[]
   readonly stopAll: number[]
 }
+
+const PREPARATION_REPORT = {
+  step: () => {},
+  log: () => {},
+  signal: new AbortController().signal,
+} satisfies PreparationReport
 
 async function startHub(
   options: {
     readonly stopping?: boolean
     readonly states?: readonly HubChildState[]
     readonly restart?: RestartChildResult
+    readonly cwd?: string
   } = {},
 ): Promise<{ readonly origin: string; readonly calls: HubCalls }> {
-  const calls: HubCalls = { reopened: [], started: [], stopped: [], restarted: [], stopAll: [] }
+  const calls: HubCalls = {
+    reopened: [],
+    started: [],
+    prepared: [],
+    created: [],
+    stopped: [],
+    restarted: [],
+    stopAll: [],
+  }
   const states = options.states ?? []
   const server = createHubServer({
     key: FAKE_GRID_KEY,
-    cwd: "/架空/ハブ",
+    cwd: options.cwd ?? "/架空/ハブ",
     host: HOST,
+    worktrees: {
+      create: (creation) => {
+        calls.created.push(creation)
+        return Promise.resolve({ kind: "ready" })
+      },
+    },
     children: {
       start: (cwd) => {
         calls.started.push(cwd)
         return { kind: "started", index: 9 }
+      },
+      startPrepared: (place, prepare) => {
+        calls.prepared.push(place)
+        void prepare(PREPARATION_REPORT)
+        return { kind: "started", index: 10 }
       },
       stopChild: (index) => {
         calls.stopped.push(index)
@@ -329,5 +362,126 @@ describe("部屋の操作の口", () => {
     expect(response.status).toBe(200)
     expect(response.headers.get("cache-control")).toBe("no-store")
     expect(await response.json()).toEqual({ revision: 7 })
+  })
+})
+
+describe("作業ツリーの作成の口", () => {
+  /** ハブを打つ一時のリポジトリ（コミット1つ・枝 `existing` あり）と、並べたリポジトリの `path`。 */
+  async function hubRepository(): Promise<{ readonly cwd: string; readonly repository: string }> {
+    const cwd = join(realpathSync(dir()), "repo")
+    await initGitRepository(cwd)
+    writeFileSync(join(cwd, "README.md"), "架空のリポジトリ")
+    await git(cwd, "add", "README.md")
+    await git(cwd, "commit", "--quiet", "-m", "最初のコミット")
+    await git(cwd, "branch", "existing")
+    return { cwd, repository: readRoomRepository(cwd, userHomeDir())?.path ?? "" }
+  }
+
+  function postCreate(
+    origin: string,
+    body: unknown,
+    options: { readonly origin?: string } = {},
+  ): Promise<Response> {
+    return postFromPage(origin, hubRoutePath("create-worktree", FAKE_GRID_KEY), {
+      ...options,
+      body,
+    })
+  }
+
+  test("受けたら 202 で、リポジトリの隣の置き場の中身を作業ツリーの口へ渡す", async () => {
+    const { cwd, repository } = await hubRepository()
+    const hub = await startHub({ cwd })
+
+    const response = await postCreate(hub.origin, {
+      repository,
+      name: "repo-2",
+      branch: "topic",
+      base: "main",
+      install: false,
+    })
+
+    expect(response.status).toBe(202)
+    const place = join(realpathSync(dir()), "repo-2")
+    expect(hub.calls.prepared).toEqual([{ cwd: place, repositoryCwd: cwd }])
+    await vi.waitFor(() => {
+      expect(hub.calls.created).toEqual([
+        {
+          repositoryCwd: cwd,
+          name: "repo-2",
+          branch: "topic",
+          base: "main",
+          place,
+          install: false,
+        },
+      ])
+    })
+  })
+
+  test.each([
+    [
+      "部屋のオリジンから",
+      (hubOrigin: string, body: unknown) => postCreate(hubOrigin, body, { origin: ROOM_ORIGIN }),
+    ],
+    [
+      "鍵なしで",
+      (hubOrigin: string, body: unknown) =>
+        postFromPage(hubOrigin, "/room-grid/worktree-create", { body }),
+    ],
+  ])("%sの作成は 403 で、持ち主を呼ばない", async (_name, post) => {
+    const { cwd, repository } = await hubRepository()
+    const hub = await startHub({ cwd })
+
+    const response = await post(hub.origin, {
+      repository,
+      name: "repo-2",
+      branch: "repo-2",
+      base: "main",
+      install: true,
+    })
+
+    expect(response.status).toBe(403)
+    expect(hub.calls.prepared).toEqual([])
+  })
+
+  test.each([
+    ["並べていないリポジトリ", { repository: "/架空/よそ" }],
+    ["空白を含む名前", { name: "a b" }],
+    ["- で始まる名前", { name: "-x" }],
+    ["/ を含む名前", { name: "a/b" }],
+    ["既にあるブランチ", { branch: "existing" }],
+    ["無い元のブランチ", { base: "無い" }],
+    ["既にある置き場", { name: "taken" }],
+  ])("%sの作成は 400 で、持ち主を呼ばない", async (_name, overrides) => {
+    const { cwd, repository } = await hubRepository()
+    mkdirSync(join(dir(), "taken"))
+    const hub = await startHub({ cwd })
+
+    const response = await postCreate(hub.origin, {
+      repository,
+      name: "repo-2",
+      branch: "repo-2",
+      base: "main",
+      install: true,
+      ...overrides,
+    })
+
+    expect(response.status).toBe(400)
+    expect(hub.calls.prepared).toEqual([])
+  })
+
+  test("止めている最中は 503 で、持ち主を呼ばない", async () => {
+    const { cwd, repository } = await hubRepository()
+    const hub = await startHub({ cwd, stopping: true })
+
+    const response = await postCreate(hub.origin, {
+      repository,
+      name: "repo-2",
+      branch: "repo-2",
+      base: "main",
+      install: true,
+    })
+
+    expect(response.status).toBe(503)
+    expect(hub.calls.prepared).toEqual([])
   })
 })

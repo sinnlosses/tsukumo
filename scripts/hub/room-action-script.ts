@@ -2,6 +2,7 @@
 // 主の script の `ports`・`roomStatuses` を使い、`roomStatusScript` より後ろに差す。
 
 import type { RoomStatus } from "../../src/browser/lib/grid-key.ts"
+import { ADD_ROOM_SUBMIT_LABELS } from "./room-dialog.ts"
 import { CHILD_QUERY_NAME, hubRoutePath } from "./room-grid.ts"
 
 /** 部屋の操作の口へ送るのに要るもの。`key` は格子の鍵、`revision` はページを組んだときの子の今の版。 */
@@ -18,6 +19,8 @@ const ROOM_CONFIRM_ALERTS = {
 
 /**
  * 「＋ 部屋を追加」は追加のダイアログを開き、送って受けられたら読み直し、断られたら理由を出して開いたままにする。
+ * 群の見出しの「＋」（`.worktree-create`）は、`data-repository` のリポジトリを選んだ「新しい作業ツリー」の形でダイアログを開く。
+ * 「新しい作業ツリー」は、リポジトリを選び直すと選択肢の data 属性の既定で欄を入れ直し、名前を変えると作る場所と、手で変えていなければブランチ名を合わせ、作成の口へ送る。
  * 部屋の無い作業ツリーの行の「起こす」（`.worktree-start`）は、行の `data-worktree-path` を追加の口へ `worktree` として送り、受けられたら読み直す。
  * 行の操作（`.room-restart`・`.room-stop`・`.room-dismiss`・`.room-log`）は、行の `<li>` の `data-child` を子の番号にして送る。
  * 起こし直す・止めるは、部屋から届いた語が `needsRoomConfirm` なら確認のダイアログを挟む。
@@ -28,6 +31,7 @@ export function roomActionScript(actions: HubRoomActions): string {
   const hrefs = {
     grid: hubRoutePath("grid", actions.key),
     add: hubRoutePath("add-room", actions.key),
+    createWorktree: hubRoutePath("create-worktree", actions.key),
     stop: hubRoutePath("stop-room", actions.key),
     restart: hubRoutePath("restart-room", actions.key),
     log: hubRoutePath("open-room-log", actions.key),
@@ -36,6 +40,7 @@ export function roomActionScript(actions: HubRoomActions): string {
   return `  const roomActionHrefs = ${JSON.stringify(hrefs).replaceAll("<", "\\u003c")};
   const pageRevision = ${String(actions.revision)};
   const roomConfirmAlerts = ${JSON.stringify(ROOM_CONFIRM_ALERTS)};
+  const addRoomSubmitLabels = ${JSON.stringify(ADD_ROOM_SUBMIT_LABELS)};
   const roomActionLabels = {
     restart: { verb: "起こし直す", sending: "起こし直している…" },
     stop: { verb: "止める", sending: "止めている…" },
@@ -133,26 +138,94 @@ export function roomActionScript(actions: HubRoomActions): string {
     addRoomReason.textContent = reason;
     addRoomReason.hidden = reason === "";
   }
+  function showAddRoomPlace(place) {
+    addRoomForm.elements.place.value = place;
+    addRoomDialog.querySelectorAll(".add-room-panel").forEach((panel) => { panel.hidden = panel.dataset.place !== place; });
+    addRoomSubmit.textContent = addRoomSubmitLabels[place];
+    showAddRoomReason("");
+  }
+  const creationField = (name) => addRoomForm.querySelector("[name='" + name + "']");
+  const creationFields = creationField("repository") === null ? undefined : {
+    repository: creationField("repository"),
+    name: creationField("name"),
+    base: creationField("base"),
+    branch: creationField("branch"),
+    install: creationField("install"),
+    repositoryHint: addRoomDialog.querySelector("[data-hint='repository']"),
+    nameHint: addRoomDialog.querySelector("[data-hint='name']"),
+    where: addRoomDialog.querySelector(".add-room-where-path"),
+    installLabel: addRoomDialog.querySelector(".add-room-install"),
+  };
+  let branchFollowsName = true;
+  function showCreationWhere() {
+    creationFields.where.textContent = creationFields.repository.selectedOptions[0].dataset.parent + "/" + creationFields.name.value.trim();
+  }
+  function applyCreationDefaults() {
+    const option = creationFields.repository.selectedOptions[0];
+    creationFields.repositoryHint.textContent = option.value;
+    creationFields.name.value = option.dataset.name;
+    creationFields.nameHint.textContent = option.dataset.hint;
+    creationFields.nameHint.hidden = option.dataset.hint === "";
+    creationFields.base.replaceChildren(...JSON.parse(option.dataset.branches).map((branch) => new Option(branch, branch)));
+    creationFields.branch.value = option.dataset.name;
+    branchFollowsName = true;
+    creationFields.installLabel.hidden = option.dataset.lockfile !== "true";
+    creationFields.install.checked = true;
+    showCreationWhere();
+  }
   document.querySelector(".add-room").addEventListener("click", () => {
     showAddRoomReason("");
     addRoomDialog.showModal();
   });
+  document.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest(".worktree-create") : null;
+    if (button === null) return;
+    const option = creationFields === undefined ? undefined : [...creationFields.repository.options].find((choice) => choice.value === button.dataset.repository);
+    showAddRoomPlace("new");
+    if (option === undefined) {
+      showAddRoomReason("このリポジトリのブランチを読めず、作業ツリーを作れない");
+      addRoomDialog.showModal();
+      return;
+    }
+    creationFields.repository.value = option.value;
+    applyCreationDefaults();
+    addRoomDialog.showModal();
+    creationFields.name.focus();
+  });
   addRoomDialog.querySelector(".add-room-cancel").addEventListener("click", () => addRoomDialog.close());
   addRoomForm.addEventListener("change", (event) => {
-    if (event.target.name !== "place") return;
-    addRoomDialog.querySelectorAll(".add-room-panel").forEach((panel) => { panel.hidden = panel.dataset.place !== event.target.value; });
-    showAddRoomReason("");
+    if (event.target.name === "place") showAddRoomPlace(event.target.value);
+    if (event.target.name === "repository") applyCreationDefaults();
   });
+  addRoomForm.addEventListener("input", (event) => {
+    if (event.target.name === "branch") branchFollowsName = false;
+    if (event.target.name !== "name") return;
+    if (branchFollowsName) creationFields.branch.value = creationFields.name.value.trim();
+    showCreationWhere();
+  });
+  function addRoomRequest(place) {
+    if (place === "new") {
+      if (creationFields === undefined) return { reason: "作業ツリーを作れるリポジトリが無い" };
+      const name = creationFields.name.value.trim();
+      const branch = creationFields.branch.value.trim();
+      if (name === "") return { reason: "名前を入れる" };
+      if (branch === "") return { reason: "ブランチ名を入れる" };
+      const install = !creationFields.installLabel.hidden && creationFields.install.checked;
+      return { href: roomActionHrefs.createWorktree, body: { repository: creationFields.repository.value, name, branch, base: creationFields.base.value, install } };
+    }
+    const path = place === "worktree" ? addRoomForm.elements.worktree?.value : addRoomForm.elements.directory.value.trim();
+    if (path === undefined || path === "") return { reason: place === "worktree" ? "起こす作業ツリーが無い" : "パスを入れる" };
+    return { href: roomActionHrefs.add, body: { place, path } };
+  }
   addRoomForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const place = addRoomForm.elements.place.value;
-    const path = place === "worktree" ? addRoomForm.elements.worktree?.value : addRoomForm.elements.directory.value.trim();
-    if (path === undefined || path === "") {
-      showAddRoomReason(place === "worktree" ? "起こす作業ツリーが無い" : "パスを入れる");
+    const request = addRoomRequest(addRoomForm.elements.place.value);
+    if (request.reason !== undefined) {
+      showAddRoomReason(request.reason);
       return;
     }
     addRoomSubmit.disabled = true;
-    const sent = await sendRoomAction(roomActionHrefs.add, undefined, { place, path });
+    const sent = await sendRoomAction(request.href, undefined, request.body);
     if (sent.ok) {
       reloadGrid();
       return;

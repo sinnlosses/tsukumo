@@ -8,9 +8,9 @@ import { compareRoomOrder } from "./room-grid.ts"
 import {
   type ChildPlace,
   FAILED_REASONS,
-  type FailedReason,
   type HubChild,
   isChildLocation,
+  type StartFailedReason,
 } from "./room-slot.ts"
 
 /** 子の所在が出たかを読み直す間隔。 */
@@ -49,7 +49,7 @@ export type ChildStart =
   | {
       readonly kind: "failed"
       readonly child: ChildPlace
-      readonly reason: Exclude<FailedReason, "ended">
+      readonly reason: StartFailedReason
     }
 
 export type LocatedStart = Extract<ChildStart, { readonly kind: "located" }>

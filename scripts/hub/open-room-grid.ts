@@ -36,6 +36,7 @@ import { createHubServer, gridRoomPorts, hubGridUrl, listen } from "./hub-server
 import { askHubToReopen, type ReopenRequest } from "./reopen-hub.ts"
 import { showHubView } from "./show-hub.ts"
 import { createHubChildren } from "./spawn-children.ts"
+import { createGitWorktrees } from "./worktree-git.ts"
 
 await main()
 
@@ -61,6 +62,7 @@ async function main(): Promise<void> {
     key,
     cwd: process.cwd(),
     host,
+    worktrees: createGitWorktrees(),
     children,
     isStopping: () => stopping,
     onStopAll: () => stop({ closeView: true }),

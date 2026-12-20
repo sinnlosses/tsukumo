@@ -12,6 +12,7 @@ import {
 } from "../../../scripts/hub/room-grid.ts"
 import type { RoomOwner, RoomSlot } from "../../../scripts/hub/room-slot.ts"
 import { roomViewScript } from "../../../scripts/hub/room-view-script.ts"
+import type { WorktreeCreationChoice } from "../../../scripts/hub/worktree-create.ts"
 import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
@@ -28,9 +29,19 @@ const PAGE = {
   reloadHref: roomGridPath(FAKE_GRID_KEY),
   stopAll: { href: roomGridStopAllPath(FAKE_GRID_KEY), roomPorts: [] },
   actions: { key: FAKE_GRID_KEY, revision: 4 },
-  addRoom: { worktrees: [], home: HOME },
+  addRoom: { worktrees: [], creations: [], home: HOME },
   repositories: [],
 }
+
+const CREATION = {
+  repository: { name: "架空のリポジトリ", path: "~/架空/本体/repo" },
+  name: "repo-6",
+  series: { base: "repo", min: 2, max: 5 },
+  parent: `${HOME}/架空/作業場`,
+  branches: ["main", "release"],
+  defaultBranch: "main",
+  hasLockfile: true,
+} satisfies WorktreeCreationChoice
 
 describe("buildRoomGridHtml", () => {
   function room(overrides: Partial<Room> = {}, owner: RoomOwner = { kind: "external" }): RoomSlot {
@@ -139,6 +150,7 @@ describe("buildRoomGridHtml", () => {
         ...PAGE,
         addRoom: {
           worktrees: [{ path: `${HOME}/作業-7`, branch: "作業-7" }, { path: "/架空/切り離し" }],
+          creations: [CREATION],
           home: HOME,
         },
       })
@@ -161,16 +173,94 @@ describe("buildRoomGridHtml", () => {
       )
     })
 
-    test("部屋の無い作業ツリーが0件なら、「ほかのディレクトリ」を選んだ形で開き、作業ツリーの枠を隠す", () => {
-      const dialog = dialogOf(buildRoomGridHtml([room()], PAGE), "add-room-dialog")
+    test.each([
+      [
+        "部屋の無い作業ツリーがある",
+        [{ path: "/架空/作業-7" }],
+        [CREATION],
+        "worktree",
+        "部屋を起こす",
+      ],
+      [
+        "部屋の無い作業ツリーが無く、作業ツリーを作れるリポジトリがある",
+        [],
+        [CREATION],
+        "new",
+        "作業ツリーを作って部屋を起こす",
+      ],
+      ["どちらも無い", [], [], "directory", "部屋を起こす"],
+    ])(
+      "%sなら、既定の場所を選んだ形で開き、ほかの枠を隠して、押すボタンの語を場所に合わせる",
+      (_name, worktrees, creations, place, submit) => {
+        const dialog = dialogOf(
+          buildRoomGridHtml([room()], { ...PAGE, addRoom: { worktrees, creations, home: HOME } }),
+          "add-room-dialog",
+        )
+        const places = [
+          ...dialog.matchAll(/<input type="radio" name="place" value="(\w+)"( checked)?>/g),
+        ].map((choice) => [choice[1], choice[2] !== undefined])
+        const panels = [
+          ...dialog.matchAll(/class="add-room-panel[^"]*" data-place="(\w+)"( hidden)?>/g),
+        ].map((panel) => [panel[1], panel[2] === undefined])
 
-      expect(dialog).toContain(
-        `<input type="radio" name="place" value="directory" checked><span>ほかのディレクトリ</span>`,
+        expect(places).toEqual(
+          ["new", "worktree", "directory"].map((value) => [value, value === place]),
+        )
+        expect(panels).toEqual(
+          ["new", "worktree", "directory"].map((value) => [value, value === place]),
+        )
+        expect(dialog).toContain(`<button type="submit" class="add-room-submit">${submit}</button>`)
+      },
+    )
+
+    test("「新しい作業ツリー」の枠は、リポジトリ・名前と添え字・元にするブランチ・ブランチ名の欄と作る場所と依存の印を持ち、Orca か git かを書かない", () => {
+      const dialog = dialogOf(
+        buildRoomGridHtml([room()], {
+          ...PAGE,
+          addRoom: { worktrees: [], creations: [CREATION], home: HOME },
+        }),
+        "add-room-dialog",
       )
-      expect(dialog).toContain(`<div class="add-room-panel" data-place="worktree" hidden>`)
-      expect(dialog).toContain(
-        `<label class="add-room-panel add-room-field" data-place="directory">`,
+      const panel =
+        /<div class="add-room-panel add-room-new" data-place="new">([\s\S]*?)<\/div>\n<div class="add-room-panel" data-place="worktree"/.exec(
+          dialog,
+        )?.[1] ?? ""
+
+      expect(
+        [...panel.matchAll(/<span class="add-room-label">([^<]+)<\/span>/g)].map(
+          (label) => label[1],
+        ),
+      ).toEqual(["リポジトリ", "名前", "元にするブランチ", "ブランチ名"])
+      expect(panel).toMatch(
+        /<option value="~\/架空\/本体\/repo" selected[^>]*>架空のリポジトリ<\/option>/,
       )
+      expect(panel).toContain(`<input type="text" name="name" value="repo-6"`)
+      expect(panel).toContain(
+        `<span class="add-room-hint" data-hint="name">今ある repo-2〜5 の次</span>`,
+      )
+      expect(panel).toContain(
+        `<option value="main" selected>main</option><option value="release">release</option>`,
+      )
+      expect(panel).toContain(`<input type="text" name="branch" value="repo-6"`)
+      expect(panel).toContain(
+        `作る場所 <code class="add-room-where-path">~/架空/作業場/repo-6</code>`,
+      )
+      expect(panel).toContain(
+        `<label class="add-room-install"><input type="checkbox" name="install" checked>`,
+      )
+      expect(dialog).not.toMatch(/orca/iu)
+    })
+
+    test("pnpm-lock.yaml の無いリポジトリでは依存の印を隠す", () => {
+      const dialog = dialogOf(
+        buildRoomGridHtml([room()], {
+          ...PAGE,
+          addRoom: { worktrees: [], creations: [{ ...CREATION, hasLockfile: false }], home: HOME },
+        }),
+        "add-room-dialog",
+      )
+
+      expect(dialog).toContain(`<label class="add-room-install" hidden>`)
     })
 
     test("script はページを組んだときの版と、鍵入りの操作の口のパスを持つ", () => {
@@ -179,6 +269,7 @@ describe("buildRoomGridHtml", () => {
 
       expect(script).toContain("const pageRevision = 4;")
       expect(script).toContain(`"add":"/room-grid/add?t=${FAKE_GRID_KEY}"`)
+      expect(script).toContain(`"createWorktree":"/room-grid/worktree-create?t=${FAKE_GRID_KEY}"`)
       expect(script).toContain(`"revision":"/room-grid/revision?t=${FAKE_GRID_KEY}"`)
     })
   })

@@ -167,14 +167,83 @@ describe("nextChildState", () => {
   ])("表にない組は今を変えない: %s", (_name, state, event) => {
     expect(nextChildState(state, event)).toBe(state)
   })
+
+  describe("準備中（作業ツリーを作る・依存を入れる）", () => {
+    const repositoryCwd = "/架空/本体"
+    const preparing = {
+      kind: "preparing",
+      ...place,
+      step: "worktree",
+      repositoryCwd,
+    } satisfies HubChildState
+
+    test("段 worktree → setup → 子を起こして起動中 → 所在が出て動いている子", () => {
+      const events: readonly HubChildEvent[] = [
+        { kind: "stepped", step: "setup" },
+        { kind: "spawned", pid: 101 },
+        { kind: "located" },
+      ]
+
+      const seen = events.reduce<readonly (HubChildState | undefined)[]>(
+        (states, event) => {
+          const last = states.at(-1)
+          return [...states, last === undefined ? undefined : nextChildState(last, event)]
+        },
+        [preparing],
+      )
+
+      expect(seen).toEqual([preparing, { ...preparing, step: "setup" }, starting, running])
+    })
+
+    test.each<[string, HubChildEvent, HubChildState | undefined]>([
+      ["子を起こせず pid が無くても起動中", { kind: "spawned" }, startingWithoutPid],
+      [
+        "準備の失敗は段の理由と message と repositoryCwd を持つ失敗",
+        { kind: "prepare-failed", reason: "worktree", message: "fatal: 架空の理由" },
+        {
+          kind: "failed",
+          ...place,
+          reason: "worktree",
+          message: "fatal: 架空の理由",
+          repositoryCwd,
+        },
+      ],
+      ["準備中を止めると消える", { kind: "stop" }, undefined],
+    ])("%s", (_name, event, expected) => {
+      expect(nextChildState(preparing, event)).toEqual(expected)
+    })
+
+    test.each<[string, HubChildState, HubChildEvent]>([
+      ["準備中に所在が出ても変えない", preparing, { kind: "located" }],
+      ["準備中に子の終わりが来ても変えない", preparing, { kind: "exited" }],
+      ["同じ段へ進めても変えない", preparing, { kind: "stepped", step: "worktree" }],
+      ["起動中に段の出来事が来ても変えない", starting, { kind: "stepped", step: "setup" }],
+      ["起動中に子を起こした出来事が来ても変えない", starting, { kind: "spawned", pid: 303 }],
+      [
+        "起動中に準備の失敗が来ても変えない",
+        starting,
+        { kind: "prepare-failed", reason: "setup", message: "架空の理由" },
+      ],
+    ])("表にない組は今を変えない: %s", (_name, state, event) => {
+      expect(nextChildState(state, event)).toBe(state)
+    })
+  })
 })
 
 describe("hubChildrenOf", () => {
-  test("起動中の pid と、動いている・止めている子を取り出し、失敗と pid の無い起動中は数えない", () => {
+  test("起動中の pid と、動いている・止めている子を取り出し、失敗と準備中と pid の無い起動中は数えない", () => {
     const other = child(2, 102)
     const states: readonly HubChildState[] = [
       { kind: "starting", index: 3, cwd: "/架空/a", logPath: "/架空/3.log", pid: STARTING_PID },
       { kind: "starting", index: 4, cwd: "/架空/a", logPath: "/架空/4.log" },
+      {
+        kind: "preparing",
+        index: 6,
+        cwd: "/架空/a-2",
+        logPath: "/架空/6.log",
+        step: "setup",
+        repositoryCwd: "/架空/a",
+      },
       { kind: "running", child: RUNNING_CHILD },
       { kind: "stopping", child: other },
       { kind: "failed", index: 5, cwd: "/架空/a", logPath: "/架空/5.log", reason: "ended" },

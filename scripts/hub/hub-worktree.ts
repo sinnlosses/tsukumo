@@ -14,7 +14,8 @@ import { owningWorktree, parseWorktreeList, type RepositoryWorktree } from "./wo
 
 /**
  * 並べているリポジトリ（行の cwd のリポジトリと、ハブを打った cwd `hubCwd` のリポジトリ）ごとに、
- * その cwd の1つで作業ツリーの一覧を読み、作業ツリーごとに当たる行の cwd を付ける。
+ * その行の1つで作業ツリーの一覧を読み、作業ツリーごとに当たる行の cwd を付ける。
+ * 一覧はまだ無い置き場を cwd にした行（作っている作業ツリー）では読めないので、行の `repositoryCwd` があればそこで読む。
  * 起動中・失敗の行も数えるので、同じ作業ツリーへ二重に起こさない。
  * `withLanes` のときだけ `tw status --lanes` を読み、レーンの作業ツリーを起点の直後へ入れ子にする（入れ子を描く口だけが要る）。
  */
@@ -27,19 +28,19 @@ export function readRepositoryWorktrees(
   const places = [
     ...slots.map((slot) =>
       slot.kind === "running"
-        ? { cwd: slot.room.cwd, repository: slot.room.repository }
-        : { cwd: slot.cwd, repository: slot.repository },
+        ? { cwd: slot.room.cwd, listCwd: slot.room.cwd, repository: slot.room.repository }
+        : { cwd: slot.cwd, listCwd: slot.repositoryCwd ?? slot.cwd, repository: slot.repository },
     ),
-    { cwd: hubCwd, repository: readRoomRepository(hubCwd, home) },
+    { cwd: hubCwd, listCwd: hubCwd, repository: readRoomRepository(hubCwd, home) },
   ]
   const slotCwds = places.slice(0, slots.length)
   return uniqueBy(
-    places.flatMap(({ cwd, repository }) =>
-      repository === undefined ? [] : [{ cwd, repository }],
+    places.flatMap(({ listCwd, repository }) =>
+      repository === undefined ? [] : [{ listCwd, repository }],
     ),
     ({ repository }) => repository.path,
-  ).map(({ cwd, repository }) => {
-    const worktrees = readWorktrees(cwd)
+  ).map(({ listCwd, repository }) => {
+    const worktrees = readWorktrees(listCwd)
     const own = slotCwds.filter((place) => place.repository?.path === repository.path)
     const placed = worktrees.map((worktree) => ({
       ...worktree,
@@ -53,7 +54,7 @@ export function readRepositoryWorktrees(
       repository,
       worktrees:
         withLanes && worktrees[0] !== undefined
-          ? attachLanes(placed, readLanes(cwd).map(realpathLane))
+          ? attachLanes(placed, readLanes(listCwd).map(realpathLane))
           : placed,
     }
   })

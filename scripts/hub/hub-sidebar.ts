@@ -7,7 +7,7 @@ import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
 import type { Room } from "./room-grid.ts"
 import { type GroupRow, groupRows, type NumberedRoom, type RoomGroup } from "./room-group.ts"
 import { roomDetail, roomPlace } from "./room-label.ts"
-import { FAILED_REASONS, type RoomOwner, type RowOnlySlot } from "./room-slot.ts"
+import { FAILED_REASONS, type RoomOwner, type RowOnlySlot, STARTING_STEPS } from "./room-slot.ts"
 import type { HubStopAll } from "./stop-hub-script.ts"
 import type { RepositoryWorktree, WorktreeLane } from "./worktree-list.ts"
 
@@ -57,11 +57,11 @@ ${groups.map((group) => roomGroupHtml(group, canBringToFront)).join("\n")}
 </aside>`
 }
 
-/** リポジトリの群1つ。見出しはリポジトリの名前とパスで、`other` は「ほかのディレクトリ」だけ。 */
+/** リポジトリの群1つ。見出しはリポジトリの名前とパスとそのリポジトリに作業ツリーを作る「＋」で、`other` は「ほかのディレクトリ」だけ。 */
 function roomGroupHtml(group: RoomGroup, canBringToFront: boolean): string {
   const headHtml =
     group.kind === "repository"
-      ? `<span class="room-group-name">${escapeHtml(group.repository.name)}</span><span class="room-group-path">${escapeHtml(group.repository.path)}</span>`
+      ? `<span class="room-group-name">${escapeHtml(group.repository.name)}</span><span class="room-group-path">${escapeHtml(group.repository.path)}</span><button type="button" class="worktree-create" data-repository="${escapeHtml(group.repository.path)}" title="このリポジトリに作業ツリーを作る" aria-label="${escapeHtml(group.repository.name)}に作業ツリーを作る">＋</button>`
       : `<span class="room-group-name">${OTHER_GROUP_LABEL}</span>`
   const label = group.kind === "repository" ? group.repository.name : OTHER_GROUP_LABEL
   const rows = groupRows(group).map((row) => groupRowHtml(row, canBringToFront))
@@ -148,22 +148,29 @@ ${worktreePath === undefined ? "" : WORKTREE_STATE_HTML}
 
 /**
  * 起動中・失敗の行1つ。番号を持たず、本体は押して開くボタンにしない。`data-child` が操作の宛先の子の番号。
- * 失敗の行は理由の下に「ログを開く」を出す。
+ * 起動中の行は段の字を、失敗の行は理由（準備の失敗は個別の理由を添える）の下に「ログを開く」を出す。
+ * 起こし直せない失敗（準備の失敗）のメニューは「起こし直す」を出さない。
  */
 function rowOnlyRowHtml(slot: RowOnlySlot): string {
   const status =
     slot.kind === "starting"
-      ? { label: "起動中", note: "部屋を起こしている…", mark: "", logHtml: "" }
+      ? { label: "起動中", note: STARTING_STEPS[slot.step], mark: "", logHtml: "" }
       : {
           label: FAILED_REASONS[slot.reason].status,
-          note: FAILED_REASONS[slot.reason].detail,
+          note:
+            slot.message === undefined
+              ? FAILED_REASONS[slot.reason].detail
+              : `${FAILED_REASONS[slot.reason].detail}（${slot.message}）`,
           mark: ROOM_STATUS_MARKS.failed.mark,
           logHtml: `<button type="button" class="row-log room-log">ログを開く</button>`,
         }
+  const dismissItems = [LOG_ITEM, { className: "room-dismiss", label: "行を消す" }]
   const menuItems: readonly RoomMenuItem[] =
     slot.kind === "starting"
       ? [LOG_ITEM, { className: "room-stop", label: "止める" }]
-      : [RESTART_ITEM, LOG_ITEM, { className: "room-dismiss", label: "行を消す" }]
+      : FAILED_REASONS[slot.reason].restartable
+        ? [RESTART_ITEM, ...dismissItems]
+        : dismissItems
   return `<li class="sidebar-row" data-kind="${slot.kind}" data-child="${String(slot.index)}"><div class="slot-row" title="${escapeHtml(slot.cwd)}">
 <span class="row-main">
 <span class="row-head"><span class="row-name">${escapeHtml(slot.worktree)}</span><span class="row-status" data-status="${slot.kind}" data-mark="${status.mark}">${status.label}</span></span>

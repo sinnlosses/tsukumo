@@ -17,33 +17,81 @@ export type RoomOwner =
   | { readonly kind: "spawned"; readonly child: HubChild }
   | { readonly kind: "external" }
 
-/** 起動の失敗（`spawn-error`・`exited`・`timeout`）と、所在を出したあとで子が自分で終わった `ended`。 */
-export type FailedReason = "spawn-error" | "exited" | "timeout" | "ended"
+/** 起動中の行の段。`worktree`・`setup` は部屋を起こす前の準備（作業ツリーを作る・依存を入れる）。 */
+export type StartingStep = "worktree" | "setup" | "room"
 
-/** 失敗の理由ごとの、行の状態の語と説明。端末の一覧とサイドバーの行がこの表を読む。 */
+export type PreparingStep = Exclude<StartingStep, "room">
+
+/** 段ごとの起動中の行の字。 */
+export const STARTING_STEPS = {
+  worktree: "作業ツリーを作っている（git worktree add）…",
+  setup: "依存を入れている（pnpm install）…",
+  room: "部屋を起こしている…",
+} as const satisfies Record<StartingStep, string>
+
+/** 子を起こすときの失敗。 */
+export type StartFailedReason = "spawn-error" | "exited" | "timeout"
+
+/** 子を起こすときの失敗と、所在を出したあとで子が自分で終わった `ended` と、準備の段の失敗。 */
+export type FailedReason = StartFailedReason | "ended" | PreparingStep
+
+/**
+ * 失敗の理由ごとの、行の状態の語と説明と、同じ cwd で起こし直せるか。端末の一覧とサイドバーの行がこの表を読む。
+ * 準備の失敗は作りかけの置き場が残るだけなので起こし直さない。
+ */
 export const FAILED_REASONS = {
-  "spawn-error": { status: "起こせなかった", detail: "プロセスを起こせなかった" },
-  exited: { status: "起こせなかった", detail: "所在を書く前に終わった" },
-  timeout: { status: "起こせなかった", detail: "待っても所在が出なかったので止めた" },
-  ended: { status: "終わった", detail: "部屋が終わった（落ちたか、中で終えた）" },
+  "spawn-error": {
+    status: "起こせなかった",
+    detail: "プロセスを起こせなかった",
+    restartable: true,
+  },
+  exited: { status: "起こせなかった", detail: "所在を書く前に終わった", restartable: true },
+  timeout: {
+    status: "起こせなかった",
+    detail: "待っても所在が出なかったので止めた",
+    restartable: true,
+  },
+  ended: {
+    status: "終わった",
+    detail: "部屋が終わった（落ちたか、中で終えた）",
+    restartable: true,
+  },
+  worktree: { status: "作れなかった", detail: "作業ツリーを作れなかった", restartable: false },
+  setup: {
+    status: "起こせなかった",
+    detail: "依存を入れられなかった（作業ツリーは残した）",
+    restartable: false,
+  },
 } as const satisfies Record<
   FailedReason,
-  { readonly status: "起こせなかった" | "終わった"; readonly detail: string }
+  {
+    readonly status: "起こせなかった" | "終わった" | "作れなかった"
+    readonly detail: string
+    readonly restartable: boolean
+  }
 >
 
-/** 起動中と失敗の行の、表示のための場所。`worktree` は cwd の末尾のディレクトリ名。 */
+/**
+ * 起動中と失敗の行の、表示のための場所。`worktree` は cwd の末尾のディレクトリ名。
+ * `repositoryCwd` は、まだ無い置き場（作っている作業ツリー）の代わりにリポジトリを読む実在の cwd。
+ */
 type SlotPlace = {
   readonly index: number
   readonly cwd: string
   readonly logPath: string
   readonly worktree: string
   readonly repository?: RoomRepository
+  readonly repositoryCwd?: string
 }
 
-/** サイドバーの行1つ。マスと番号を持つのは `running` だけ。 */
+/** サイドバーの行1つ。マスと番号を持つのは `running` だけ。`message` は準備の失敗の個別の理由。 */
 export type RoomSlot =
-  | (SlotPlace & { readonly kind: "starting"; readonly step: "room" })
-  | (SlotPlace & { readonly kind: "failed"; readonly reason: FailedReason })
+  | (SlotPlace & { readonly kind: "starting"; readonly step: StartingStep })
+  | (SlotPlace & {
+      readonly kind: "failed"
+      readonly reason: FailedReason
+      readonly message?: string
+    })
   | { readonly kind: "running"; readonly room: Room; readonly owner: RoomOwner }
 
 export type RunningSlot = Extract<RoomSlot, { readonly kind: "running" }>
@@ -59,19 +107,50 @@ export type ListedLocation = {
 /** 起こす前から決まる子の枠。起こせなかった子は pid を持たない。 */
 export type ChildPlace = Omit<HubChild, "pid">
 
-/** ハブが起こした子の今。起こせなかった子は pid を持たない。 */
+/**
+ * ハブが起こした子の今。起こせなかった子は pid を持たない。
+ * `preparing` は子を起こす前の準備のあいだで、pid を持たず、まだ無い置き場の代わりにリポジトリを `repositoryCwd` で読む。
+ */
 export type HubChildState =
+  | (ChildPlace & {
+      readonly kind: "preparing"
+      readonly step: PreparingStep
+      readonly repositoryCwd: string
+    })
   | (ChildPlace & { readonly kind: "starting"; readonly pid?: number })
   | { readonly kind: "running"; readonly child: HubChild }
   | { readonly kind: "stopping"; readonly child: HubChild }
-  | (ChildPlace & { readonly kind: "failed"; readonly reason: FailedReason })
+  | (ChildPlace & {
+      readonly kind: "failed"
+      readonly reason: FailedReason
+      readonly repositoryCwd?: string
+      readonly message?: string
+    })
 
-/** 子の今を動かす出来事。`exited` は子のプロセスが終わったこと。 */
+/**
+ * 子の今を動かす出来事。`exited` は子のプロセスが終わったこと。
+ * `stepped`・`spawned`・`prepare-failed` は準備のあいだの段の進み・準備が済んで子を起こしたこと・準備の失敗。
+ */
 export type HubChildEvent =
   | { readonly kind: "located" }
-  | { readonly kind: "start-failed"; readonly reason: Exclude<FailedReason, "ended"> }
+  | { readonly kind: "start-failed"; readonly reason: StartFailedReason }
   | { readonly kind: "stop" }
   | { readonly kind: "exited" }
+  | { readonly kind: "stepped"; readonly step: PreparingStep }
+  | { readonly kind: "spawned"; readonly pid?: number }
+  | { readonly kind: "prepare-failed"; readonly reason: PreparingStep; readonly message: string }
+
+/** 準備に渡す手綱。段を進め、準備の出力をその子のログへ書き、止める合図を受ける。 */
+export type PreparationReport = {
+  readonly step: (step: PreparingStep) => void
+  readonly log: (text: string) => void
+  readonly signal: AbortSignal
+}
+
+/** 準備の決着。`failed` の `message` は行に出す個別の理由。 */
+export type PreparationOutcome =
+  | { readonly kind: "ready" }
+  | { readonly kind: "failed"; readonly reason: PreparingStep; readonly message: string }
 
 /** 所在が子 `pid` のものか。別の作業ツリーではチェックアウトへの委譲で孫が所在を書き、孫の親が子になる。 */
 export function isChildLocation(location: InstanceLocation, pid: number): boolean {
@@ -134,6 +213,8 @@ export function nextChildState(
   event: HubChildEvent,
 ): HubChildState | undefined {
   switch (state.kind) {
+    case "preparing":
+      return nextPreparingState(state, event)
     case "starting":
       return nextStartingState(state, event)
     case "running":
@@ -146,6 +227,41 @@ export function nextChildState(
       return event.kind === "exited" ? undefined : state
     case "failed":
       return event.kind === "stop" ? undefined : state
+  }
+}
+
+function nextPreparingState(
+  state: Extract<HubChildState, { readonly kind: "preparing" }>,
+  event: HubChildEvent,
+): HubChildState | undefined {
+  const { index, cwd, logPath, repositoryCwd } = state
+  switch (event.kind) {
+    case "stepped":
+      return event.step === state.step ? state : { ...state, step: event.step }
+    case "spawned":
+      return {
+        kind: "starting",
+        index,
+        cwd,
+        logPath,
+        ...(event.pid === undefined ? {} : { pid: event.pid }),
+      }
+    case "prepare-failed":
+      return {
+        kind: "failed",
+        index,
+        cwd,
+        logPath,
+        reason: event.reason,
+        message: event.message,
+        repositoryCwd,
+      }
+    case "stop":
+      return undefined
+    case "located":
+    case "start-failed":
+    case "exited":
+      return state
   }
 }
 
@@ -164,6 +280,9 @@ function nextStartingState(
         ? undefined
         : { kind: "stopping", child: { index, pid, cwd, logPath } }
     case "exited":
+    case "stepped":
+    case "spawned":
+    case "prepare-failed":
       return state
   }
 }

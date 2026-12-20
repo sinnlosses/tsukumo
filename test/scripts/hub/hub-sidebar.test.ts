@@ -69,7 +69,7 @@ describe("hubSidebarHtml", () => {
         /<section class="room-group"[^>]*>\n<h2 class="room-group-head">(.*?)<\/h2>([\s\S]*?)<\/section>/g,
       ),
     ].map((group) => ({
-      head: group[1],
+      head: group[1]?.replace(/<button [\s\S]*<\/button>$/, ""),
       rows: [
         ...(group[2] ?? "").matchAll(/data-port="(\d+)"[\s\S]*?<span class="room-number">(\d+)</g),
       ].map((row) => [row[1], row[2]]),
@@ -92,6 +92,18 @@ describe("hubSidebarHtml", () => {
         rows: [["7328", "4"]],
       },
     ])
+  })
+
+  test("リポジトリの群の見出しの右に、そのリポジトリに作業ツリーを作る「＋」を出し、「ほかのディレクトリ」の群には出さない", () => {
+    const html = hubSidebarHtml(groupRooms(ROOMS), PAGE)
+    const heads = [...html.matchAll(/<h2 class="room-group-head">(.*?)<\/h2>/g)].map(
+      (head) => head[1] ?? "",
+    )
+
+    expect(heads.map((head) => head.endsWith("</button>"))).toEqual([true, true, false])
+    expect(heads[1]).toContain(
+      `<span class="room-group-path">~/架空/alpha</span><button type="button" class="worktree-create" data-repository="~/架空/alpha" title="このリポジトリに作業ツリーを作る" aria-label="架空のリポジトリAに作業ツリーを作る">＋</button>`,
+    )
   })
 
   test("行は port を持つ data-kind=room の器で、押して開く本体の中に隠れた状態の語と、空の顔・進行・セリフの置き場を持つ", () => {
@@ -193,6 +205,47 @@ describe("hubSidebarHtml", () => {
       expect(html).toContain(
         `<span class="row-note">${detail}</span><button type="button" class="row-log room-log">ログを開く</button>`,
       )
+    },
+  )
+
+  test.each([
+    ["worktree", "作業ツリーを作っている（git worktree add）…"],
+    ["setup", "依存を入れている（pnpm install）…"],
+    ["room", "部屋を起こしている…"],
+  ] as const)("起動中の行（段 %s）は「%s」を出す", (step, note) => {
+    const html = hubSidebarHtml(groupRooms([{ ...PLACE, kind: "starting", step }]), PAGE)
+
+    expect(html).toContain(`<span class="row-note">${note}</span>`)
+  })
+
+  test.each([
+    [
+      "worktree",
+      "作れなかった",
+      "作業ツリーを作れなかった（fatal: 架空の理由）",
+      { message: "fatal: 架空の理由" },
+    ],
+    [
+      "setup",
+      "起こせなかった",
+      "依存を入れられなかった（作業ツリーは残した）（ERR_架空）",
+      { message: "ERR_架空" },
+    ],
+    ["worktree", "作れなかった", "作業ツリーを作れなかった", {}],
+  ] as const)(
+    "準備の失敗の行（%s）は状態の語「%s」と理由「%s」を出し、メニューに「起こし直す」を出さない",
+    (reason, status, note, extra) => {
+      const html = hubSidebarHtml(
+        groupRooms([{ ...PLACE, kind: "failed", reason, ...extra }]),
+        PAGE,
+      )
+      const items = [
+        ...html.matchAll(/<button type="button" class="([^"]+)" role="menuitem" tabindex="-1">/g),
+      ].map((item) => item[1])
+
+      expect(html).toContain(`data-status="failed" data-mark="✕">${status}</span>`)
+      expect(html).toContain(`<span class="row-note">${note}</span>`)
+      expect(items).toEqual(["room-log", "room-dismiss"])
     },
   )
 

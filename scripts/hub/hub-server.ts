@@ -2,7 +2,7 @@
 // 要求ごとに持ち主から子の今を読み、所在を拾い直すので、起動のあとで部屋が変わっても答えに映る。
 // 打ち直しと「全部止めて終わる」の口は先に答えを返してから受け手を呼ぶ（受け手は子を起こすのに長く待つことがある）。
 
-import { statSync } from "node:fs"
+import { lstatSync, statSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http"
 import { basename } from "node:path"
 import process from "node:process"
@@ -31,9 +31,11 @@ import {
 } from "./room-grid.ts"
 import { groupRooms, roomsInNumberOrder } from "./room-group.ts"
 import {
+  createWorktreeReply,
   HUB_STOPPING,
   openRoomLogReply,
   parseAddRoomBody,
+  parseCreateWorktreeBody,
   ROOM_MISSING,
   type RoomOperationReply,
   startRoomReply,
@@ -51,6 +53,8 @@ import {
   type RunningSlot,
 } from "./room-slot.ts"
 import type { HubChildren } from "./spawn-children.ts"
+import { creationChoiceOf, type HubWorktrees } from "./worktree-create.ts"
+import { isBranchName, readCreationChoices } from "./worktree-git.ts"
 import { readWorktreeStates } from "./worktree-state-read.ts"
 
 /** ハブのサーバを待ち受けさせるホスト。tsukumo のビューサーバと同じく外からは届かせない。 */
@@ -60,17 +64,18 @@ const BIND_HOST = "127.0.0.1"
 const REQUEST_BODY_LIMIT_BYTES = 16 * 1024
 
 /**
- * `children` はハブが起こした子の持ち主で、部屋の操作の宛先は子の番号だけ。
- * `isStopping` が真のあいだは打ち直し・追加・起こし直しを 503 で断り、受け手も持ち主も呼ばない。
+ * `children` はハブが起こした子の持ち主で、部屋の操作の宛先は子の番号だけ。`worktrees` は作業ツリーの操作の口。
+ * `isStopping` が真のあいだは打ち直し・追加・作業ツリーの作成・起こし直しを 503 で断り、受け手も持ち主も呼ばない。
  */
 type HubServerOptions = {
   readonly key: string
   /** ハブを打った cwd。そのリポジトリの作業ツリーも並べる。 */
   readonly cwd: string
   readonly host: Host
+  readonly worktrees: HubWorktrees
   readonly children: Pick<
     HubChildren,
-    "start" | "stopChild" | "restartChild" | "states" | "revision"
+    "start" | "startPrepared" | "stopChild" | "restartChild" | "states" | "revision"
   >
   readonly isStopping: () => boolean
   readonly onReopen: (request: ReopenRequest) => Promise<void>
@@ -212,6 +217,35 @@ async function respond(
       )
       return
     }
+    case "create-worktree": {
+      const body = await readBody(request)
+      if (hub.isStopping()) {
+        writeReply(response, { status: 503, body: HUB_STOPPING })
+        return
+      }
+      const created = parseCreateWorktreeBody(body, {
+        repositories: readRepositoryWorktrees(scanRooms(states), hub.cwd, userHomeDir(), false),
+        readChoices: readCreationChoices,
+        isBranchName,
+        exists: pathExists,
+        creating: states.flatMap((state) => (state.kind === "preparing" ? [state.cwd] : [])),
+      })
+      if (created.kind === "invalid") {
+        writeReply(response, { status: 400, body: created.reason })
+        return
+      }
+      const { creation } = created
+      writeReply(
+        response,
+        createWorktreeReply(
+          hub.children.startPrepared(
+            { cwd: creation.place, repositoryCwd: creation.repositoryCwd },
+            (report) => hub.worktrees.create(creation, report),
+          ),
+        ),
+      )
+      return
+    }
     case "stop-room":
       writeReply(response, stopRoomReply(await hub.children.stopChild(route.child)))
       return
@@ -272,7 +306,17 @@ async function respond(
             : { bringToFrontHref: roomGridBringToFrontPath(hub.key) }),
           stopAll: { href: roomGridStopAllPath(hub.key), roomPorts },
           actions: { key: hub.key, revision: hub.children.revision() },
-          addRoom: { worktrees: roomlessWorktreesOf(repositories), home: userHomeDir() },
+          addRoom: {
+            worktrees: roomlessWorktreesOf(repositories),
+            creations: repositories.flatMap((entry) => {
+              const [main] = entry.worktrees
+              const choices = main === undefined ? undefined : readCreationChoices(main.path)
+              const creation =
+                choices === undefined ? undefined : creationChoiceOf(entry, choices, pathExists)
+              return creation === undefined ? [] : [creation]
+            }),
+            home: userHomeDir(),
+          },
           repositories,
         }),
       )
@@ -319,6 +363,17 @@ function isDirectory(path: string): boolean {
   }
 }
 
+/** 何かが置かれているか。指す先の無いシンボリックリンクも置かれているものとして数える。 */
+function pathExists(path: string): boolean {
+  try {
+    lstatSync(path)
+    return true
+  } catch {
+    // 無い・読めないパスは置かれていないものとして扱う
+    return false
+  }
+}
+
 /** 答えを返したあとに進める頼みの失敗は、ここ1箇所で受けて端末に出す。 */
 function runAfterReply(work: () => Promise<void>): void {
   work().catch((error: unknown) => {
@@ -348,24 +403,39 @@ function scanRooms(children: readonly HubChildState[]): readonly RoomSlot[] {
   return [...rooms, ...children.flatMap((state) => rowOnlySlot(state))]
 }
 
-/** 起動中・失敗の子の行。作業ツリーとリポジトリは部屋と同じ読み方で cwd から読む。 */
+/**
+ * 準備中・起動中・失敗の子の行。準備中は準備の段の、起動中は部屋の段の起動中の行にする。
+ * 作業ツリーとリポジトリは部屋と同じ読み方で cwd から読み、まだ無い置き場の行は `repositoryCwd` からリポジトリを読む。
+ */
 function rowOnlySlot(state: HubChildState): readonly RowOnlySlot[] {
   if (state.kind === "running" || state.kind === "stopping") {
     return []
   }
-  const repository = readRoomRepository(state.cwd, userHomeDir())
+  const repositoryCwd = state.kind === "starting" ? undefined : state.repositoryCwd
+  const repository = readRoomRepository(repositoryCwd ?? state.cwd, userHomeDir())
   const place = {
     index: state.index,
     cwd: state.cwd,
     logPath: state.logPath,
     worktree: basename(state.cwd),
     ...(repository === undefined ? {} : { repository }),
+    ...(repositoryCwd === undefined ? {} : { repositoryCwd }),
   }
-  return [
-    state.kind === "starting"
-      ? { ...place, kind: "starting", step: "room" }
-      : { ...place, kind: "failed", reason: state.reason },
-  ]
+  switch (state.kind) {
+    case "preparing":
+      return [{ ...place, kind: "starting", step: state.step }]
+    case "starting":
+      return [{ ...place, kind: "starting", step: "room" }]
+    case "failed":
+      return [
+        {
+          ...place,
+          kind: "failed",
+          reason: state.reason,
+          ...(state.message === undefined ? {} : { message: state.message }),
+        },
+      ]
+  }
 }
 
 /** 部屋1件ぶんの表示用の情報を組み立てる。ブランチ・リポジトリが取れないときは欄を空けるだけでマスは出す。 */
