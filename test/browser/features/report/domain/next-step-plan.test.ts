@@ -308,6 +308,29 @@ describe("buildNextSteps の書き手の勧め（根の nextSteps）", () => {
     expect(steps.map((step) => step.kind)).toEqual(["continue", "suggestion"])
   })
 
+  it("タスクの ID を指す勧めがあれば、同じタスクの札は出さず、ほかのタスクの札はそのまま出る", () => {
+    const stepsOf = (draft: string) =>
+      buildNextSteps({
+        components: [root([{ name: "架空の着手", draft }])],
+        sessionRemaining: none,
+        outcome: "finished",
+        nextTasks: [
+          { id: "F-1", summary: "架空の後続1", followUp: true },
+          { id: "T-1", summary: "架空のタスク1", followUp: false },
+        ],
+      }).map((step) => [step.kind, step.kindLabel])
+
+    expect(stepsOf("F-1 を進めて")).toEqual([
+      ["suggestion", "架空の着手"],
+      ["next-task", "次のタスク"],
+    ])
+    expect(stepsOf("F-10 を進めて")).toEqual([
+      ["suggestion", "架空の着手"],
+      ["next-task", "後続のタスク"],
+      ["next-task", "次のタスク"],
+    ])
+  })
+
   it("未確認の項目と同じ対象を指す勧めがあっても、勧めと「確かめる」の両方が出る", () => {
     const steps = buildNextSteps({
       components: [

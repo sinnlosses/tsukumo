@@ -6,6 +6,7 @@ import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-
 import { claimsInCertaintyOrder } from "../../../../shared/report/report-block-prose.ts"
 import type { ReportTaskOutcome } from "../../../../shared/report/report-task.ts"
 import type { SessionRemaining } from "../../../../shared/session/session-digest.ts"
+import { escapeRegExp } from "../../../../shared/utils/escape-regexp.ts"
 import { favorOptionsOf } from "./favor-option-list.ts"
 
 /** 次の一手の元になる、ステップの本文の外の欄。 */
@@ -87,6 +88,7 @@ type Suggestion = NonNullable<
  * `suggestion` と `next-task` 以外は種類ごとに最大1つ。並びは 再開する → 続ける → 書き手の勧め（書いた順） → 確かめる → 別の案で進める → 後続のタスク・次のタスク（タスクを終えたときだけ。件数は {@link nextTasksOf}）。元の欄が無い種類は出さない。
  * お願いの選択肢（`favorOptions`）があるレポートは、書き手が次の依頼を札で並べているので「続ける」を足さない。
  * 書き手の勧めのうち下書きが「続ける」と同じものは、「続ける」の代わりにその位置へ置く。
+ * 書き手の勧めが ID を指すタスクは、勧めがそのタスクの札の代わりになるので、後続のタスク・次のタスクに出さない。
  * 確かめていない検証の行は札にしない（確かめた結果を知らせるだけの依頼は、作業を進めない）。
  */
 export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
@@ -148,10 +150,19 @@ export function buildNextSteps(source: NextStepSource): readonly NextStep[] {
   }
 
   if (source.outcome === "finished") {
-    steps.push(...nextTasksOf(source.nextTasks ?? []).map(nextTaskStep))
+    steps.push(
+      ...nextTasksOf(source.nextTasks ?? [])
+        .filter((task) => !suggestions.some((step) => mentionsTaskId(step.draft, task.id)))
+        .map(nextTaskStep),
+    )
   }
 
   return steps
+}
+
+/** 依頼の文が、その ID を語の途中でない字面で含むか（`F-1` は `F-10` に当てない）。 */
+function mentionsTaskId(draft: string, taskId: string): boolean {
+  return new RegExp(`(?<!\\w)${escapeRegExp(taskId)}(?!\\w)`).test(draft)
 }
 
 /** 後続のタスクを {@link MAX_FOLLOW_UP_TASKS} 件まで。{@link MAX_NEXT_TASKS} 件に満たなければ、ほかのタスクで埋める。 */
