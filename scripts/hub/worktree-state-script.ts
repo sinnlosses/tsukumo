@@ -23,6 +23,7 @@ export function worktreeStateScript(key: string): string {
       const text = reading === undefined ? "" : reading.kind === "ok" ? reading.text : "読めない";
       label.textContent = text;
       label.hidden = text === "";
+      if (row.dataset.kind === "roomless") row.title = text === "" ? row.dataset.worktreePath : row.dataset.worktreePath + "・" + text;
     });
   }
   async function refreshWorktreeStates() {

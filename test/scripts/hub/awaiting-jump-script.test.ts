@@ -10,7 +10,14 @@ type Status = { readonly status: string }
 
 function load(statuses: readonly string[], baseTitle = "tsukumo-hub") {
   const count = { textContent: "" }
-  const button = { hidden: true, querySelector: () => count }
+  const labels = { value: "答え待ち" }
+  const button = {
+    hidden: true,
+    querySelector: () => count,
+    setAttribute: (name: string, value: string) => {
+      if (name === "aria-label") labels.value = value
+    },
+  }
   const document = {
     title: baseTitle,
     querySelector: (selector: string) => (selector === ".jump-awaiting" ? button : undefined),
@@ -20,6 +27,7 @@ function load(statuses: readonly string[], baseTitle = "tsukumo-hub") {
   runInContext(awaitingJumpScript(), context)
   return {
     button,
+    labels,
     count,
     document,
     countAwaiting: (): number => Number(runInContext("countAwaiting()", context)),
@@ -70,6 +78,7 @@ describe("awaitingJumpScript", () => {
     hub.set(1, "awaiting-answer")
     expect(hub.button.hidden).toBe(false)
     expect(hub.count.textContent).toBe("2")
+    expect(hub.labels.value).toBe("答え待ち 2")
     expect(hub.document.title).toBe("? 2 · tsukumo-hub")
 
     hub.set(0, "working")

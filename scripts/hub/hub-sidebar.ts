@@ -1,4 +1,4 @@
-// ハブのページの左のサイドバーの HTML を組む。頭（名前・再読み込み・格子｜一覧）・リポジトリの群ごとの行・下端（部屋の数・全部止めて終わる）・幅のつまみ。
+// ハブのページの左のサイドバーの HTML を組む。頭（印・答え待ち・格子｜一覧・追加・読み直し）・リポジトリの群ごとの行・下端（部屋の数・全部止めて終わる）・幅のつまみ。
 
 import { basename } from "node:path"
 
@@ -13,16 +13,18 @@ import type { RepositoryWorktree, WorktreeLane } from "./worktree-list.ts"
 
 const HUB_NAME = "tsukumo-hub"
 
+const AWAITING = ROOM_STATUS_MARKS["awaiting-answer"]
+
 const OTHER_GROUP_LABEL = "ほかのディレクトリ"
 
-/** 作業ツリーの様子（差・未コミット・着手中のタスク）の置き場で、行の頭の下に1行で出す（名前の行は省略記号で切れるので同じ行に入れない）。字は `worktreeStateScript` が入れる。 */
+/** 作業ツリーの様子（差・未コミット・着手中のタスク）の置き場。字は `worktreeStateScript` が入れる。 */
 const WORKTREE_STATE_HTML = `<span class="worktree-state" hidden></span>`
 
 const EXTERNAL_ROOM_TITLE = "ハブが起こしていない部屋。止める操作は出さない"
 
 /**
  * サイドバー。行の字（顔・進行・セリフ・状態の語）は部屋から届いたものをスクリプトが入れるので、HTML には空の置き場だけを置く。
- * 部屋が0件のときは切り替えを出さず、「＋ 部屋を追加」と下端とつまみは出す。
+ * 部屋が0件のときは切り替えを出さず、「＋」と「↻」と下端とつまみは出す。
  * 下端の「起こした」「外」は部屋の持ち主で数える。
  */
 export function hubSidebarHtml(
@@ -42,8 +44,7 @@ export function hubSidebarHtml(
       : ""
   return `<aside class="hub-sidebar" id="hub-sidebar" aria-label="部屋">
 <div class="sidebar-head">
-<div class="sidebar-brand"><span class="sidebar-mark" aria-hidden="true">◫</span><span class="sidebar-name">${escapeHtml(HUB_NAME)}</span><button type="button" class="jump-awaiting" title="答え待ちの部屋へ移る（⌃⌥A）" hidden>答え待ち <span class="jump-count">0</span></button><a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a></div>
-<div class="sidebar-tools">${switchHtml}<button type="button" class="add-room">＋ 部屋を追加</button></div>
+<span class="sidebar-mark" role="img" aria-label="${HUB_NAME}" title="${HUB_NAME}">◫</span><button type="button" class="jump-awaiting" title="${AWAITING.label}の部屋へ移る（⌃⌥A）" aria-label="${AWAITING.label}" hidden><span class="jump-mark" aria-hidden="true">${AWAITING.mark}</span><span class="jump-label">${AWAITING.label}</span> <span class="jump-count">0</span></button>${switchHtml}<button type="button" class="add-room" title="部屋を追加" aria-label="部屋を追加">＋</button><a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}" title="再読み込み" aria-label="再読み込み">↻</a>
 </div>
 <div class="sidebar-body">
 ${groups.map((group) => roomGroupHtml(group, canBringToFront)).join("\n")}
@@ -57,16 +58,19 @@ ${groups.map((group) => roomGroupHtml(group, canBringToFront)).join("\n")}
 </aside>`
 }
 
-/** リポジトリの群1つ。見出しはリポジトリの名前とパスとそのリポジトリに作業ツリーを作る「＋」で、`other` は「ほかのディレクトリ」だけ。 */
+/** リポジトリの群1つ。見出しはリポジトリの名前と部屋の数とそのリポジトリに作業ツリーを作る「＋」で、パスは title に入れる。`other` は「ほかのディレクトリ」と部屋の数だけ。 */
 function roomGroupHtml(group: RoomGroup, canBringToFront: boolean): string {
+  const countHtml = `<span class="room-group-count">${String(group.rooms.length)}部屋</span>`
   const headHtml =
     group.kind === "repository"
-      ? `<span class="room-group-name">${escapeHtml(group.repository.name)}</span><span class="room-group-path">${escapeHtml(group.repository.path)}</span><button type="button" class="worktree-create" data-repository="${escapeHtml(group.repository.path)}" title="このリポジトリに作業ツリーを作る" aria-label="${escapeHtml(group.repository.name)}に作業ツリーを作る">＋</button>`
-      : `<span class="room-group-name">${OTHER_GROUP_LABEL}</span>`
+      ? `<span class="room-group-name">${escapeHtml(group.repository.name)}</span>${countHtml}<button type="button" class="worktree-create" data-repository="${escapeHtml(group.repository.path)}" title="このリポジトリに作業ツリーを作る" aria-label="${escapeHtml(group.repository.name)}に作業ツリーを作る">＋</button>`
+      : `<span class="room-group-name">${OTHER_GROUP_LABEL}</span>${countHtml}`
+  const headTitle =
+    group.kind === "repository" ? ` title="${escapeHtml(group.repository.path)}"` : ""
   const label = group.kind === "repository" ? group.repository.name : OTHER_GROUP_LABEL
   const rows = groupRows(group).map((row) => groupRowHtml(row, canBringToFront))
   return `<section class="room-group" aria-label="${escapeHtml(label)}">
-<h2 class="room-group-head">${headHtml}</h2>
+<h2 class="room-group-head"${headTitle}>${headHtml}</h2>
 <ol class="sidebar-rows">
 ${rows.join("\n")}
 </ol>
@@ -96,18 +100,16 @@ function laneRowHtml(worktree: RepositoryWorktree, lane: WorktreeLane): string {
 }
 
 /**
- * 部屋の無い作業ツリーの行。番号と顔を持たず、押して開くボタンでもない。作業ツリーの名前の後ろに「部屋なし」、様子の置き場と「起こす」を出す。
+ * 部屋の無い作業ツリーの行。番号と顔を持たず、押して開くボタンでもない。
+ * 破線の丸の印・名前・「部屋なし」・様子の置き場・「起こす」を1行に並べ、全文は行の title（パス。様子は `worktreeStateScript` が足す）で読む。
  * 「起こす」は追加の口へこの作業ツリーのパス（`data-worktree-path`）を送る。
  */
 function roomlessRowHtml(worktree: RepositoryWorktree): string {
   const name = basename(worktree.path)
   const branch =
     worktree.branch === undefined || worktree.branch === name ? "" : ` ・ ${worktree.branch}`
-  return `<li class="sidebar-row" data-kind="roomless" data-worktree-path="${escapeHtml(worktree.path)}"><div class="slot-row roomless-row" title="${escapeHtml(worktree.path)}">
-<span class="row-main">
-<span class="row-head"><span class="row-name">${escapeHtml(name)}<span class="room-place">部屋なし${escapeHtml(branch)}</span></span><button type="button" class="worktree-start">起こす</button></span>
-${WORKTREE_STATE_HTML}
-</span>
+  return `<li class="sidebar-row" data-kind="roomless" data-worktree-path="${escapeHtml(worktree.path)}" title="${escapeHtml(worktree.path)}"><div class="slot-row roomless-row">
+<span class="free-mark" aria-hidden="true"></span><span class="row-name">${escapeHtml(name)}</span><span class="room-place">部屋なし${escapeHtml(branch)}</span>${WORKTREE_STATE_HTML}<button type="button" class="worktree-start">起こす</button>
 </div><span class="row-result" role="status" hidden></span></li>`
 }
 

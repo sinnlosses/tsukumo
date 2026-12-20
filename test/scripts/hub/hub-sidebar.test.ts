@@ -15,6 +15,7 @@ import type {
   RoomSlot,
   RowOnlySlot,
 } from "../../../scripts/hub/room-slot.ts"
+import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
 
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const PAGE = {
@@ -62,11 +63,11 @@ function failed(reason: FailedReason): RowOnlySlot {
 const ROOMS = [room(7327, BETA), room(7328), room(7329, ALPHA), room(7330, BETA)]
 
 describe("hubSidebarHtml", () => {
-  test("リポジトリの群ごとに見出し（名前とパス）と行を並べ、git の外の部屋は最後の「ほかのディレクトリ」の群に並べる", () => {
+  test("リポジトリの群ごとに見出し（名前と部屋の数）と行を並べ、git の外の部屋は最後の「ほかのディレクトリ」の群に並べる", () => {
     const html = hubSidebarHtml(groupRooms(ROOMS), PAGE)
     const groups = [
       ...html.matchAll(
-        /<section class="room-group"[^>]*>\n<h2 class="room-group-head">(.*?)<\/h2>([\s\S]*?)<\/section>/g,
+        /<section class="room-group"[^>]*>\n<h2 class="room-group-head"[^>]*>(.*?)<\/h2>([\s\S]*?)<\/section>/g,
       ),
     ].map((group) => ({
       head: group[1]?.replace(/<button [\s\S]*<\/button>$/, ""),
@@ -77,33 +78,21 @@ describe("hubSidebarHtml", () => {
 
     expect(groups).toEqual([
       {
-        head: `<span class="room-group-name">架空のリポジトリB</span><span class="room-group-path">/架空/beta</span>`,
+        head: `<span class="room-group-name">架空のリポジトリB</span><span class="room-group-count">2部屋</span>`,
         rows: [
           ["7327", "1"],
           ["7330", "2"],
         ],
       },
       {
-        head: `<span class="room-group-name">架空のリポジトリA</span><span class="room-group-path">~/架空/alpha</span>`,
+        head: `<span class="room-group-name">架空のリポジトリA</span><span class="room-group-count">1部屋</span>`,
         rows: [["7329", "3"]],
       },
       {
-        head: `<span class="room-group-name">ほかのディレクトリ</span>`,
+        head: `<span class="room-group-name">ほかのディレクトリ</span><span class="room-group-count">1部屋</span>`,
         rows: [["7328", "4"]],
       },
     ])
-  })
-
-  test("リポジトリの群の見出しの右に、そのリポジトリに作業ツリーを作る「＋」を出し、「ほかのディレクトリ」の群には出さない", () => {
-    const html = hubSidebarHtml(groupRooms(ROOMS), PAGE)
-    const heads = [...html.matchAll(/<h2 class="room-group-head">(.*?)<\/h2>/g)].map(
-      (head) => head[1] ?? "",
-    )
-
-    expect(heads.map((head) => head.endsWith("</button>"))).toEqual([true, true, false])
-    expect(heads[1]).toContain(
-      `<span class="room-group-path">~/架空/alpha</span><button type="button" class="worktree-create" data-repository="~/架空/alpha" title="このリポジトリに作業ツリーを作る" aria-label="架空のリポジトリAに作業ツリーを作る">＋</button>`,
-    )
   })
 
   test("行は port を持つ data-kind=room の器で、押して開く本体の中に隠れた状態の語と、空の顔・進行・セリフの置き場を持つ", () => {
@@ -120,22 +109,6 @@ describe("hubSidebarHtml", () => {
     expect(row?.[2]).toContain(
       `<span class="row-speaker"></span><span class="row-speech-text"></span>`,
     )
-  })
-
-  test("頭に名前と再読み込み（同じ格子の URL へのリンク）と格子｜一覧の切り替えを置く", () => {
-    const html = hubSidebarHtml(groupRooms(ROOMS), PAGE)
-    const head =
-      /<div class="sidebar-head">([\s\S]*?)<div class="sidebar-body">/.exec(html)?.[1] ?? ""
-    const switches = [
-      ...head.matchAll(/<button type="button" data-view="(\w+)"[^>]*>([^<]+)<\/button>/g),
-    ]
-
-    expect(head).toContain("tsukumo-hub")
-    expect(head).toContain(`<a class="room-grid-reload" href="${PAGE.reloadHref}">再読み込み</a>`)
-    expect(switches.map((entry) => [entry[1], entry[2]])).toEqual([
-      ["grid", "格子"],
-      ["list", "一覧"],
-    ])
   })
 
   test("下端に、持ち主で数えた起こした部屋と外の部屋の数と「全部止めて終わる」を置く", () => {
@@ -249,20 +222,10 @@ describe("hubSidebarHtml", () => {
     },
   )
 
-  test("頭の道具の列の右に「＋ 部屋を追加」を置く", () => {
-    const tools = /<div class="sidebar-tools">(.*?)<\/div>/.exec(
-      hubSidebarHtml(groupRooms(ROOMS), PAGE),
-    )?.[1]
-
-    expect(tools).toMatch(/<\/span><button type="button" class="add-room">＋ 部屋を追加<\/button>$/)
-  })
-
-  test("部屋が0件なら切り替えも行も出さず、「＋ 部屋を追加」と下端と幅のつまみは出す", () => {
+  test("部屋が0件なら行を出さず、下端と幅のつまみは出す", () => {
     const html = hubSidebarHtml(groupRooms([]), PAGE)
 
-    expect(html).not.toContain(`class="grid-switch"`)
     expect(html).not.toContain(`class="sidebar-row"`)
-    expect(html).toContain(`<button type="button" class="add-room">＋ 部屋を追加</button>`)
     expect(html).toContain(`<span class="sidebar-count">起こした 0・外 0</span>`)
     expect(html).toContain(`<button type="button" class="stop-hub">全部止めて終わる</button>`)
     expect(html).toContain(`<div class="list-resizer"`)
@@ -432,6 +395,92 @@ describe("hubSidebarHtml", () => {
   })
 })
 
+describe("頭", () => {
+  const html = hubSidebarHtml(groupRooms([room(7327, ALPHA)]), PAGE)
+  const head =
+    /<div class="sidebar-head">\n([\s\S]*?)\n<\/div>\n<div class="sidebar-body">/.exec(html)?.[1] ??
+    ""
+
+  test("1行に、印・答え待ちのボタン・格子｜一覧・「＋」・「↻」を並べ、印は title に名前を持つ", () => {
+    const order = ["sidebar-mark", "jump-awaiting", "grid-switch", "add-room", "room-grid-reload"]
+    const positions = order.map((name) => head.indexOf(`class="${name}`))
+
+    expect(head).not.toContain("\n")
+    expect(positions).toEqual(positions.toSorted((a, b) => a - b))
+    expect(positions).not.toContain(-1)
+    expect(head).toMatch(/<span class="sidebar-mark"[^>]*title="tsukumo-hub"[^>]*>◫<\/span>/)
+    expect(head).not.toContain("sidebar-name")
+  })
+
+  test("切り替えは格子と一覧の2つのボタンを data-view つきで持つ", () => {
+    const switches = [
+      ...head.matchAll(/<button type="button" data-view="(\w+)"[^>]*>([^<]+)<\/button>/g),
+    ]
+
+    expect(switches.map((entry) => [entry[1], entry[2]])).toEqual([
+      ["grid", "格子"],
+      ["list", "一覧"],
+    ])
+  })
+
+  test("「＋」と「↻」は図柄だけで、aria-label と title を持つ", () => {
+    expect(head).toContain(
+      `<button type="button" class="add-room" title="部屋を追加" aria-label="部屋を追加">＋</button>`,
+    )
+    expect(head).toContain(
+      `<a class="room-grid-reload" href="${PAGE.reloadHref}" title="再読み込み" aria-label="再読み込み">↻</a>`,
+    )
+  })
+
+  test("答え待ちのボタンは答え待ちの図柄と語と件数を別の要素に分け、語は title と aria-label に残す", () => {
+    const { mark, label } = ROOM_STATUS_MARKS["awaiting-answer"]
+
+    expect(head).toContain(
+      `<button type="button" class="jump-awaiting" title="${label}の部屋へ移る（⌃⌥A）" aria-label="${label}" hidden><span class="jump-mark" aria-hidden="true">${mark}</span><span class="jump-label">${label}</span> <span class="jump-count">0</span></button>`,
+    )
+  })
+
+  test("部屋が0件なら切り替えを出さず「＋」と「↻」は出す", () => {
+    const empty = hubSidebarHtml(groupRooms([]), PAGE)
+
+    expect(empty).not.toContain("grid-switch")
+    expect(empty).toContain(`class="add-room"`)
+    expect(empty).toContain(`class="room-grid-reload"`)
+  })
+})
+
+describe("群の見出し", () => {
+  const html = hubSidebarHtml(groupRooms([room(7327, ALPHA), room(7328, ALPHA), room(7329)]), PAGE)
+  const heads = [...html.matchAll(/<h2 class="room-group-head"([^>]*)>(.*?)<\/h2>/g)]
+
+  test("名前と部屋の数と作業ツリーを作る「＋」を出し、パスは見出しの title に入れる", () => {
+    expect(heads[0]?.[1]).toBe(` title="~/架空/alpha"`)
+    expect(heads[0]?.[2]).toBe(
+      `<span class="room-group-name">架空のリポジトリA</span><span class="room-group-count">2部屋</span><button type="button" class="worktree-create" data-repository="~/架空/alpha" title="このリポジトリに作業ツリーを作る" aria-label="架空のリポジトリAに作業ツリーを作る">＋</button>`,
+    )
+    expect(html).not.toContain("room-group-path")
+  })
+
+  test("「ほかのディレクトリ」の群は部屋の数だけで、「＋」も title も持たない", () => {
+    expect(heads[1]?.[1]).toBe("")
+    expect(heads[1]?.[2]).toBe(
+      `<span class="room-group-name">ほかのディレクトリ</span><span class="room-group-count">1部屋</span>`,
+    )
+  })
+
+  test("部屋の数に、部屋の無い作業ツリーを数えない", () => {
+    const withFree = hubSidebarHtml(
+      groupRooms(
+        [room(7327, ALPHA)],
+        [{ repository: ALPHA, worktrees: [{ path: "/架空/空き", cwds: [] }] }],
+      ),
+      PAGE,
+    )
+
+    expect(withFree).toContain(`<span class="room-group-count">1部屋</span>`)
+  })
+})
+
 describe("部屋の無い作業ツリーの行", () => {
   const html = hubSidebarHtml(
     groupRooms(
@@ -440,18 +489,23 @@ describe("部屋の無い作業ツリーの行", () => {
     ),
     PAGE,
   )
+  const row = /<li class="sidebar-row" data-kind="roomless"([^>]*)>([\s\S]*?)<\/li>/.exec(html)
 
-  test("作業ツリーの名前の後ろに「部屋なし」と様子の置き場、「起こす」のボタンを出し、番号も押して開く本体も持たない", () => {
-    const row = /<li class="sidebar-row" data-kind="roomless"([^>]*)>([\s\S]*?)<\/li>/.exec(html)
+  test("枠の無い1行に、破線の丸の印・名前・「部屋なし」・様子・「起こす」をこの順に並べる", () => {
+    const body = row?.[2] ?? ""
+    const order = ["free-mark", "row-name", "room-place", "worktree-state", "worktree-start"]
+    const positions = order.map((name) => body.indexOf(`class="${name}`))
 
-    expect(row?.[1]).toBe(` data-worktree-path="/架空/作業-2"`)
-    expect(row?.[2]).toContain(
-      `<span class="row-name">作業-2<span class="room-place">部屋なし ・ 別の枝</span></span>`,
-    )
-    expect(row?.[2]).toContain(`<button type="button" class="worktree-start">起こす</button>`)
-    expect(row?.[2]).toContain(`<span class="worktree-state" hidden></span>`)
-    expect(row?.[2]).not.toContain("room-number")
-    expect(row?.[2]).not.toContain("room-row")
+    expect(row?.[1]).toBe(` data-worktree-path="/架空/作業-2" title="/架空/作業-2"`)
+    expect(positions).toEqual(positions.toSorted((a, b) => a - b))
+    expect(positions).not.toContain(-1)
+    expect(body).toContain(`<span class="row-name">作業-2</span>`)
+    expect(body).toContain(`<span class="room-place">部屋なし ・ 別の枝</span>`)
+    expect(body).toContain(`<span class="worktree-state" hidden></span>`)
+    expect(body).toContain(`<button type="button" class="worktree-start">起こす</button>`)
+    expect(body).not.toContain("room-number")
+    expect(body).not.toContain("room-row")
+    expect(body).not.toContain("row-head")
   })
 })
 

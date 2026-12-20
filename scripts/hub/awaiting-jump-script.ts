@@ -5,7 +5,7 @@
  * `countAwaiting` は `roomStatuses` の答え待ちの数。
  * `nextAwaitingPort(ports, room)` は並び（`ports`）の順で `room` の次の答え待ちの部屋の port で、最後の次は最初へ戻る。
  * 答え待ちが `room` だけならその port、無ければ `"none"`。並びは状態で動かさない。
- * `drawAwaitingJump` は頭の `.jump-awaiting` を件数つきで出し入れし、タブの題を「? n · 元の題」にする。0件なら元の題。
+ * `drawAwaitingJump` は頭の `.jump-awaiting` を件数つきで出し入れし（語が隠れる幅のために `aria-label` にも件数を入れる）、タブの題を「? n · 元の題」にする。0件なら元の題。
  * 元の題は差した時点の `document.title` で、状態の語の受け取りのたびに `drawAwaitingJump` を呼ぶ。
  */
 export function awaitingJumpScript(): string {
@@ -27,6 +27,7 @@ export function awaitingJumpScript(): string {
     if (button) {
       button.hidden = count === 0;
       button.querySelector(".jump-count").textContent = String(count);
+      button.setAttribute("aria-label", "答え待ち " + count);
     }
     document.title = count === 0 ? baseTitle : "? " + count + " · " + baseTitle;
   }

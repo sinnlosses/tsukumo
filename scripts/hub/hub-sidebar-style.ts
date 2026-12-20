@@ -8,36 +8,33 @@
  * 行ごとの `anchor-scope` で自分の行の「⋯」に `position-area` で付ける（アンカー配置の無いブラウザでは窓の中央に出る）。
  */
 export function hubSidebarCss(): string {
-  return `  .hub-sidebar { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid #3c3c3c; background: #222; }
-  .sidebar-head { display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 10px; border-bottom: 1px solid #3c3c3c; }
-  .sidebar-brand { display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 15px; font-weight: 700; }
-  .sidebar-mark { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #f2b0a0; color: #1c1c1c; font-size: 13px; }
-  .sidebar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .room-grid-reload { flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid #555; border-radius: 999px; color: inherit; font-size: 12px; font-weight: normal; text-decoration: none; }
-  .jump-awaiting { flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid #e0a63a; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: normal; white-space: nowrap; cursor: pointer; }
+  return `  .hub-sidebar { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; container: sidebar / inline-size; border-right: 1px solid #3c3c3c; background: #222; }
+  .sidebar-head { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; padding: 8px 8px 8px 10px; border-bottom: 1px solid #3c3c3c; font-size: 10px; }
+  .sidebar-mark { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: auto; border-radius: 5px; background: #f2b0a0; color: #1c1c1c; font-size: 11px; }
+  .jump-awaiting { flex: none; display: inline-flex; gap: 3px; align-items: center; height: 20px; padding: 0 7px; border: 1px solid #e0a63a; border-radius: 999px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
   .jump-awaiting[hidden] { display: none; }
-  .jump-awaiting::before { content: "?"; margin-right: 4px; color: #e0a63a; font-weight: 700; }
+  .jump-mark { color: #e0a63a; font-weight: 700; }
   .jump-awaiting:hover { background: #333; }
-  .jump-awaiting:not([hidden]) + .room-grid-reload { margin-left: 0; }
-  .room-grid-reload:hover { background: #333; }
-  .sidebar-tools { display: flex; gap: 8px; align-items: center; }
-  .grid-switch { display: inline-flex; padding: 2px; border: 1px solid #555; border-radius: 999px; }
-  .grid-switch button { padding: 2px 12px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+  @container sidebar (max-width: 270px) { .jump-label { display: none; } }
+  .grid-switch { flex: none; display: inline-flex; padding: 1px; border: 1px solid #555; border-radius: 999px; }
+  .grid-switch button { padding: 1px 7px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
   .grid-switch button[aria-pressed="true"] { background: #e8e8e8; color: #1c1c1c; }
-  .add-room { flex: none; margin-left: auto; padding: 3px 12px; border: 1px solid #b0574a; border-radius: 999px; background: #4a2c28; color: #f2b0a0; font: inherit; font-size: 12px; cursor: pointer; }
+  .add-room, .room-grid-reload { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid #555; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 12px; line-height: 1; text-decoration: none; cursor: pointer; }
+  .add-room { border-color: #b0574a; background: #4a2c28; color: #f2b0a0; }
   .add-room:hover { background: #5c3530; }
+  .room-grid-reload:hover { background: #333; }
   .sidebar-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 12px; container-type: inline-size; }
   .room-group + .room-group { margin-top: 14px; }
-  .room-group-head { display: flex; gap: 6px; align-items: baseline; margin: 4px 2px 6px; color: #a8a8a8; font-size: 12px; font-weight: 600; }
-  .room-group-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .room-group-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #7a7a7a; font-weight: normal; }
-  .worktree-create { flex: none; align-self: center; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: none; color: #a8a8a8; font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+  .room-group-head { display: flex; gap: 6px; align-items: baseline; margin: 2px 4px 4px; color: #a8a8a8; font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
+  .room-group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room-group-count { flex: none; color: #7a7a7a; font-size: 9px; font-weight: normal; }
+  .worktree-create { flex: none; align-self: center; margin-left: auto; display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: none; color: #a8a8a8; font: inherit; font-size: 12px; line-height: 1; cursor: pointer; }
   .worktree-create:hover, .worktree-create:focus-visible { border-color: #555; background: #2e2e2e; color: #eee; }
   .sidebar-rows { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .sidebar-foot { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid #3c3c3c; color: #a8a8a8; font-size: 12px; }
+  .sidebar-foot { display: flex; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid #3c3c3c; color: #a8a8a8; font-size: 10px; }
   .sidebar-count { flex: none; }
   .stop-hub-result { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #f2b0a0; }
-  .stop-hub { flex: none; margin-left: auto; padding: 4px 12px; border: 1px solid transparent; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .stop-hub { flex: none; margin-left: auto; padding: 2px 8px; border: 1px solid transparent; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
   .stop-hub:hover:not(:disabled) { border-color: #b0574a; color: #f2b0a0; }
   .stop-hub:disabled { opacity: 0.5; cursor: default; }
   .list-resizer { position: absolute; top: 0; bottom: 0; right: -6px; width: 12px; cursor: col-resize; touch-action: none; outline: none; }
@@ -82,13 +79,16 @@ export function hubSidebarCss(): string {
   @media (prefers-reduced-motion: reduce) { .row-status[data-status="starting"]::before { animation: none; } }
   .row-external { flex: none; padding: 0 6px; border: 1px dashed #555; border-radius: 4px; color: #a8a8a8; font-size: 11px; }
   .slot-row { display: flex; gap: 8px; padding: 8px; border: 1px dashed #3c3c3c; border-radius: 8px; font-size: 14px; line-height: 1.45; }
-  .roomless-row { align-items: center; border-color: #3c3c3c; }
-  .roomless-row .room-place { margin-left: 8px; font-size: 12px; }
-  .lane-row { display: flex; gap: 6px; align-items: center; margin: -2px 0 2px 26px; padding: 3px 8px; border-left: 1px solid #3c3c3c; color: #a8a8a8; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .roomless-row { align-items: center; gap: 6px; height: 24px; padding: 0 6px 0 8px; border: 0; border-radius: 6px; color: #a8a8a8; font-size: 10px; line-height: 1; }
+  .free-mark { flex: none; width: 7px; height: 7px; border: 1px dashed #7a7a7a; border-radius: 50%; }
+  .roomless-row .row-name { flex: 0 0 auto; max-width: 45%; color: #eee; }
+  .roomless-row .room-place { flex: 0 10 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-left: 0; color: #7a7a7a; font-size: 9px; }
+  .roomless-row .worktree-state { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
+  .lane-row { display: flex; gap: 4px; align-items: baseline; padding: 1px 6px 3px 40px; color: #7a7a7a; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lane-note { color: #7a7a7a; overflow: hidden; text-overflow: ellipsis; }
   .worktree-state { color: #a8a8a8; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .worktree-state[hidden] { display: none; }
-  .worktree-start { flex: none; padding: 2px 12px; border: 1px solid #555; border-radius: 999px; background: #2a2a2a; color: inherit; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+  .worktree-start { flex: none; margin-left: auto; height: 18px; padding: 0 8px; border: 1px solid #555; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 10px; white-space: nowrap; cursor: pointer; }
   .worktree-start:hover:not(:disabled) { background: #3a3a3a; }
   .worktree-start:disabled { cursor: progress; opacity: 0.6; }
   .row-note { color: #a8a8a8; font-size: 12px; overflow-wrap: anywhere; }
