@@ -2,9 +2,8 @@
 // 並べるのは所在のファイルを書いた動いている tsukumo だけ。
 //
 // 使い方: tsukumo-hub [N]
-// N を省くと、動いている部屋を並べるだけで、自分からは何も起こさない。
-// N を渡すと、打った cwd で tsukumo を N 個子として起こし、その子の部屋だけを並べる。
-// N を省いた格子では、ホストが orca か cmux ならマスから部屋の実際のタブへ移れる（子は自分のタブを持たない）。
+// N の有無にかかわらず動いている部屋を全部並べ、N を渡すと打った cwd で tsukumo を N 個子として起こす。
+// ハブが起こしていない部屋は、ホストが orca か cmux ならマスから部屋の実際のタブへ移れる（子は自分のタブを持たない）。
 // ハブが動いているあいだに打ち直すと、新しく起きずに、動いているハブ（`$TSUKUMO_HOME/hub-location.json` の所在）へ
 // 画面を出すよう頼んで終わる。N を渡すと、そのハブが打ち直した cwd で N 個起こす。
 //
@@ -35,7 +34,6 @@ import {
 } from "./hub-location.ts"
 import { createHubServer, gridRoomPorts, hubGridUrl, listen } from "./hub-server.ts"
 import { askHubToReopen, type ReopenRequest } from "./reopen-hub.ts"
-import type { RoomSource } from "./room-grid.ts"
 import { showHubView } from "./show-hub.ts"
 import { createHubChildren } from "./spawn-children.ts"
 
@@ -56,17 +54,21 @@ async function main(): Promise<void> {
   const host = createHost(config.host, config.cmuxWorkspaceId)
   const key = createStartupToken()
   const children = createHubChildren()
-  // 起動の組も打ち直しの組も、子の持ち主から要求ごとに読む。
-  const source = (): RoomSource =>
-    args.kind === "spawn" ? { kind: "spawned", children: children.located() } : { kind: "running" }
   let shown: ShowViewResult | undefined
   let stopping = false
 
   const server = createHubServer({
-    page: () => ({ key, source: source(), host, children: children.located() }),
+    key,
+    host,
+    children,
     isStopping: () => stopping,
     onStopAll: () => stop({ closeView: true }),
     onReopen: async (request) => {
+      // 先に起こすので、出した画面に起動中の行が並ぶ。
+      const starts =
+        request.count === undefined
+          ? undefined
+          : children.launch({ count: request.count, cwd: request.cwd })
       // 起動の途中は画面を出さない。起動の終わりに出す。
       if (shown !== undefined) {
         const result = await showHubView(shown, host, url)
@@ -74,10 +76,10 @@ async function main(): Promise<void> {
         const stream = result.shown.kind === "ok" ? process.stdout : process.stderr
         stream.write(result.line)
       }
-      if (request.count !== undefined) {
-        const starts = await children.launch({ count: request.count, cwd: request.cwd })
+      if (starts !== undefined) {
+        const outcome = settleStarts(await starts)
         process.stdout.write(
-          `打ち直しで ${request.cwd} に起こした（ページの再読み込みで並ぶ）:\n${formatRoomList(settleStarts(starts), gridRoomPorts(source()))}`,
+          `打ち直しで ${request.cwd} に起こした:\n${formatRoomList(outcome, gridRoomPorts(children.states()))}`,
         )
       }
     },
@@ -122,7 +124,7 @@ async function main(): Promise<void> {
     if (stopping) {
       return
     }
-    roomList = formatRoomList(outcome, gridRoomPorts(source()))
+    roomList = formatRoomList(outcome, gridRoomPorts(children.states()))
     if (outcome.kind === "abort") {
       process.stdout.write(roomList)
       process.stderr.write("どの tsukumo も起きなかったので、格子を開かずに終わる\n")

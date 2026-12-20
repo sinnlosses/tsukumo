@@ -1,52 +1,77 @@
-// 部屋をリポジトリの群に束ね、番号を振る。外の世界に触らない。
+// サイドバーの行をリポジトリの群に束ね、部屋に番号を振る。外の世界に触らない。
 // 番号の決め方はここだけが持ち、サイドバーの行・格子のマス・端末の一覧はどれもこの並びから番号を取る。
 
 import { uniqueBy } from "remeda"
 
 import type { Room, RoomRepository } from "./room-grid.ts"
+import type { RoomOwner, RoomSlot, RowOnlySlot, RunningSlot } from "./room-slot.ts"
 
+/** 番号を持つのは動いている部屋だけ。 */
 export type NumberedRoom = {
   readonly number: number
   readonly room: Room
+  readonly owner: RoomOwner
 }
 
-/** `other` は git の外の部屋の群（「ほかのディレクトリ」）。 */
-export type RoomGroup =
-  | {
-      readonly kind: "repository"
-      readonly repository: RoomRepository
-      readonly rooms: readonly NumberedRoom[]
-    }
-  | { readonly kind: "other"; readonly rooms: readonly NumberedRoom[] }
+/** 行は `rooms` → `rowOnly`（起動中・失敗。マスと番号を持たない）の順に描く。`other` は git の外の群（「ほかのディレクトリ」）。 */
+export type RoomGroup = (
+  | { readonly kind: "repository"; readonly repository: RoomRepository }
+  | { readonly kind: "other" }
+) & {
+  readonly rooms: readonly NumberedRoom[]
+  readonly rowOnly: readonly RowOnlySlot[]
+}
 
-type RoomBucket = {
+type SlotBucket = {
   readonly repository?: RoomRepository
-  readonly rooms: readonly Room[]
+  readonly rooms: readonly RunningSlot[]
+  readonly rowOnly: readonly RowOnlySlot[]
 }
 
 /**
- * 部屋を `repository.path` ごとの群に束ねる。渡す並びに依らず、群は群の中の最も小さいポートの順で `other` は最後、
- * 群の中はポートの順。番号はこの木を前から辿った順に 1 から振る。部屋の無い群は作らない。
+ * 行を `repository.path` ごとの群に束ねる。渡す並びに依らず、部屋のある群は群の中の最も小さいポートの順、
+ * 部屋の無い群はそのあとに最も小さい子の番号の順で、`other` は最後。群の中の部屋はポートの順、起動中・失敗の行は子の番号の順。
+ * 番号は部屋だけに、この木を前から辿った順に 1 から振る。行の無い群は作らない。
  */
-export function groupRooms(rooms: readonly Room[]): readonly RoomGroup[] {
-  const byPort = rooms.toSorted((a, b) => a.port - b.port)
+export function groupRooms(slots: readonly RoomSlot[]): readonly RoomGroup[] {
+  const rooms = slots
+    .filter((slot): slot is RunningSlot => slot.kind === "running")
+    .toSorted((a, b) => a.room.port - b.room.port)
+  const rowOnly = slots
+    .filter((slot): slot is RowOnlySlot => slot.kind !== "running")
+    .toSorted((a, b) => a.index - b.index)
   const repositories = uniqueBy(
-    byPort.flatMap((room) => (room.repository === undefined ? [] : [room.repository])),
+    [...rooms.map(({ room }) => room.repository), ...rowOnly.map((slot) => slot.repository)].filter(
+      (repository): repository is RoomRepository => repository !== undefined,
+    ),
     (repository) => repository.path,
   )
-  const buckets: readonly RoomBucket[] = [
+  const buckets: readonly SlotBucket[] = [
     ...repositories.map((repository) => ({
       repository,
-      rooms: byPort.filter((room) => room.repository?.path === repository.path),
+      rooms: rooms.filter(({ room }) => room.repository?.path === repository.path),
+      rowOnly: rowOnly.filter((slot) => slot.repository?.path === repository.path),
     })),
-    { rooms: byPort.filter((room) => room.repository === undefined) },
-  ].filter((bucket) => bucket.rooms.length > 0)
+    {
+      rooms: rooms.filter(({ room }) => room.repository === undefined),
+      rowOnly: rowOnly.filter((slot) => slot.repository === undefined),
+    },
+  ].filter((bucket) => bucket.rooms.length + bucket.rowOnly.length > 0)
   const ordered = buckets.flatMap((bucket) => bucket.rooms)
   return buckets.map((bucket) => {
-    const numbered = bucket.rooms.map((room) => ({ number: ordered.indexOf(room) + 1, room }))
+    const numbered = bucket.rooms.map((slot) => ({
+      number: ordered.indexOf(slot) + 1,
+      room: slot.room,
+      owner: slot.owner,
+    }))
     return bucket.repository === undefined
-      ? { kind: "other", rooms: numbered }
-      : { kind: "repository", repository: bucket.repository, rooms: numbered }
+      ? { kind: "other", rooms: numbered, rowOnly: bucket.rowOnly }
+      : {
+          kind: "repository",
+          repository: bucket.repository,
+          rooms: numbered,
+          rowOnly: bucket.rowOnly,
+        }
   })
 }
 

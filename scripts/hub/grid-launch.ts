@@ -4,7 +4,14 @@
 import { roomName } from "../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../../src/server/view-server/core/port-resolution.ts"
-import { compareRoomOrder, type GridChild, roomLocations } from "./room-grid.ts"
+import { compareRoomOrder } from "./room-grid.ts"
+import {
+  type ChildPlace,
+  FAILED_REASONS,
+  type FailedReason,
+  type HubChild,
+  isChildLocation,
+} from "./room-slot.ts"
 
 /** 子の所在が出たかを読み直す間隔。 */
 export const CHILD_POLL_INTERVAL_MS = 250
@@ -23,15 +30,9 @@ const MASKED_STARTUP_TOKEN = "t=<伏せ>"
 /** `<YYYY-MM-DD-HHmmss>-<格子の pid>`。 */
 const GRID_LOG_DIR_NAME_PATTERN = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(\d{2})-\d+$/u
 
-const FAILED_REASON_LABELS = {
-  "spawn-error": "起こせなかった",
-  exited: "所在を書く前に終わった",
-  timeout: "待っても所在が出なかったので止めた",
-} satisfies Record<FailedStart["reason"], string>
-
 const USAGE = `使い方: tsukumo-hub [N]
-  N を省くと、動いている tsukumo の部屋を並べるだけ（疑似セッションは並べない。自分からは何も起こさない）
-  N（1〜${String(VIEW_PORT_FALLBACK_ATTEMPTS)} の整数）を渡すと、ここで tsukumo を N 個起こして並べる
+  N の有無にかかわらず、動いている tsukumo の部屋を全部並べる（ハブが起こしていない疑似セッションは並べない）
+  N（1〜${String(VIEW_PORT_FALLBACK_ATTEMPTS)} の整数）を渡すと、ここで tsukumo を N 個起こす
   画面を閉じても止まらない。止めるのはページの「全部止めて終わる」か Ctrl-C（ハブが起こした部屋も止まる）
   ハブが動いているあいだに打ち直すと、そのハブの画面を出す。N を渡すと、そのハブがここで N 個起こす
 `
@@ -42,16 +43,13 @@ export type GridArguments =
   | { readonly kind: "spawn"; readonly count: number }
   | { readonly kind: "usage"; readonly message: string }
 
-/** 起こす前から決まる子の枠。起こせなかった子は pid を持たない。 */
-export type ChildSlot = Omit<GridChild, "pid">
-
 /** 子1つの起動の決着。 */
 export type ChildStart =
-  | { readonly kind: "located"; readonly child: GridChild; readonly location: InstanceLocation }
+  | { readonly kind: "located"; readonly child: HubChild; readonly location: InstanceLocation }
   | {
       readonly kind: "failed"
-      readonly child: ChildSlot
-      readonly reason: "spawn-error" | "exited" | "timeout"
+      readonly child: ChildPlace
+      readonly reason: Exclude<FailedReason, "ended">
     }
 
 export type LocatedStart = Extract<ChildStart, { readonly kind: "located" }>
@@ -89,16 +87,16 @@ export function parseGridArguments(argv: readonly string[]): GridArguments {
 
 /**
  * 所在の読み1回ぶんで子1つの決着を決める。まだ決まらなければ `waiting`。
- * 所在が出ていれば、そのあと子が終わっていても `located`（起きたあとに落ちた子は再読み込みでマスが消える）。
+ * 所在が出ていれば、そのあと子が終わっていても `located`（起きたあとに終わった子は持ち主が `ended` の失敗にする）。
  */
 export function decideChildStart(progress: {
-  readonly child: GridChild
+  readonly child: HubChild
   readonly live: readonly InstanceLocation[]
   readonly exited: boolean
   readonly elapsedMs: number
 }): ChildStart | { readonly kind: "waiting" } {
   const { child } = progress
-  const [location] = roomLocations({ kind: "spawned", children: [child] }, progress.live)
+  const location = progress.live.find((candidate) => isChildLocation(candidate, child.pid))
   if (location !== undefined) {
     return { kind: "located", child, location }
   }
@@ -136,7 +134,7 @@ export function formatRoomList(outcome: GridLaunchOutcome, gridPorts: readonly n
     })
   const failures = outcome.failed
     .toSorted((a, b) => a.child.index - b.child.index)
-    .map((start) => `- ${FAILED_REASON_LABELS[start.reason]}  ログ: ${start.child.logPath}\n`)
+    .map((start) => `- ${FAILED_REASONS[start.reason].detail}  ログ: ${start.child.logPath}\n`)
   return [...rooms, ...failures].join("")
 }
 

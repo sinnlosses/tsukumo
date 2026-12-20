@@ -1,5 +1,6 @@
-// ハブが頼まれた cwd で tsukumo を子として起こし、所在が出るまで待ち、子の出力を起動トークンを伏せてログへ書き、まとめて止める。
-// 子の process・ログのディレクトリとファイル・続きの番号・待ちの時計はこのファイルの閉包だけが持ち、外へは `HubChildren` の手綱だけを返す。
+// ハブが頼まれた cwd で tsukumo を子として1つずつ起こし、所在が出るまで待ち、子の出力を起動トークンを伏せてログへ書き、1つずつか全部を止める。
+// 子の今（`HubChildState`）と版の数・子の process・ログのディレクトリ・続きの番号・所在の読み直しの時計はこのファイルの閉包だけが持ち、
+// 外へは `HubChildren` の手綱だけを返す。子の今を変えるのは `nextChildState` だけ。
 // 子は detached にしない。Ctrl-C と端末を閉じたときの合図は、同じプロセスグループの子にもカーネルから直に届く。
 // 子の環境変数はハブのものを継ぐ（打ち直した側の環境は渡らない）。
 
@@ -12,22 +13,24 @@ import { omit } from "remeda"
 
 import { tsukumoHomePath } from "../../src/server/adapter/tsukumo-home.ts"
 import { ENV_NAMES } from "../../src/server/core/config.ts"
-import {
-  defaultInstanceLocationDir,
-  type InstanceLocation,
-} from "../../src/server/view-server/adapter/instance-location-file.ts"
+import { defaultInstanceLocationDir } from "../../src/server/view-server/adapter/instance-location-file.ts"
 import { readLiveInstanceLocations } from "../shared/live-instance-location.ts"
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
 import {
   CHILD_POLL_INTERVAL_MS,
-  type ChildSlot,
   type ChildStart,
   createLineMasker,
   decideChildStart,
   expiredGridLogDirs,
   gridLogDirName,
 } from "./grid-launch.ts"
-import type { GridChild } from "./room-grid.ts"
+import {
+  type ChildPlace,
+  childPlaceOf,
+  type HubChildEvent,
+  type HubChildState,
+  nextChildState,
+} from "./room-slot.ts"
 
 /** SIGTERM から SIGKILL へ切り替えるまでの猶予。 */
 const CHILD_STOP_GRACE_MS = 10_000
@@ -36,30 +39,63 @@ const CHILD_STOP_GRACE_MS = 10_000
 const GRID_LOG_DIR_MODE = 0o700
 const GRID_LOG_FILE_MODE = 0o600
 
-/** ハブ1つに1つ。 */
+/** `hub-stopping` はハブを止めている最中（止めたあと）で、起こさない。 */
+export type StartChildResult =
+  | { readonly kind: "started"; readonly index: number }
+  | { readonly kind: "hub-stopping" }
+
+/** `dismissed` はプロセスの無い行（失敗・起こせなかった起動中）を消しただけ。 */
+export type StopChildResult = "stopped" | "dismissed" | "missing"
+
+/** `busy` は止めている最中の子で、何もしない。 */
+export type RestartChildResult =
+  | StartChildResult
+  | { readonly kind: "busy" }
+  | { readonly kind: "missing" }
+
+/** ハブ1つに1つ。子の宛先は子の番号（`HubChildState` の `index`・`child.index`）だけ。 */
 export type HubChildren = {
-  /** `cwd` で `count` 個起こし、起こした順の決着で解ける。止めたあとは起こさずに空で解ける。 */
+  /** `cwd` で1つ起こして起動中にし、子の番号を返す。 */
+  readonly start: (cwd: string) => StartChildResult
+  /** `start` を `count` 回呼び（呼んだ時点で起動中の行が出る）、起こした順の決着で解ける。止めたあとは起こさずに空で解ける。 */
   readonly launch: (request: {
     readonly count: number
     readonly cwd: string
   }) => Promise<readonly ChildStart[]>
-  /** 所在が出た子。起こした順。 */
-  readonly located: () => readonly GridChild[]
-  /** 起こした全部の子へ SIGTERM、猶予のうちに終わらない子へ SIGKILL。2回目以降は同じ Promise を返す。 */
+  /** 子を止めて終わるまで待つ。止めている最中の子は同じ終わりを待ち、何度打っても同じ終わりにする。 */
+  readonly stopChild: (index: number) => Promise<StopChildResult>
+  /** 動いている・起動中の子は止めて終わるのを待ち、失敗の行は消してから、同じ cwd で起こす。 */
+  readonly restartChild: (index: number) => Promise<RestartChildResult>
+  /** 子の今を番号の順に。 */
+  readonly states: () => readonly HubChildState[]
+  /** 子の今が変わるたびに1つ上がる。 */
+  readonly revision: () => number
+  /** 全部の子を止める。どの子も先に「止める」に通すので、自分で終わった扱いの失敗にしない。2回目以降は同じ Promise を返す。 */
   readonly stop: () => Promise<void>
 }
 
-type LaunchedChild = {
-  readonly settled: Promise<ChildStart>
-  /** 子のプロセスが終わったら解ける（起こせなかった子は close で解ける）。 */
-  readonly ended: Promise<void>
-  readonly check: (live: readonly InstanceLocation[], elapsedMs: number) => void
+/** 起こした子のプロセス1つ。 */
+type ChildProcessHandle = {
+  readonly pid?: number
+  readonly startedAt: number
+  readonly hasExited: () => boolean
+  /** SIGTERM、猶予のうちに終わらなければ SIGKILL。何度呼んでも同じ終わりを待つ。 */
+  readonly terminate: () => Promise<void>
   readonly kill: (signal: NodeJS.Signals) => void
+}
+
+type ChildEntry = {
+  readonly index: number
+  readonly state: HubChildState
+  readonly process: ChildProcessHandle
+  readonly settle: (start: ChildStart) => void
+  readonly settled: Promise<ChildStart>
 }
 
 /**
  * ハブと同じチェックアウトの bin/tsukumo を起こす持ち主を作る。番号は起こした全部の子で 1 から続け、
- * 出力は `<ログのディレクトリ>/<番号>.log` へ書く。ログのディレクトリは最初の `launch` で作る（起こさないハブは作らない）。
+ * 出力は `<ログのディレクトリ>/<番号>.log` へ書く。ログのディレクトリは最初の `start` で作る（起こさないハブは作らない）。
+ * 所在の読み直しは、起動中の子があるあいだだけ1本の時計で回す。
  */
 export function createHubChildren(): HubChildren {
   const entry = join(REPOSITORY_ROOT, "bin", "tsukumo")
@@ -68,38 +104,154 @@ export function createHubChildren(): HubChildren {
     [ENV_NAMES.openView.name]: "0",
   }
   let logDir: string | undefined
-  let children: readonly LaunchedChild[] = []
-  let located: readonly GridChild[] = []
+  let nextIndex = 1
+  let entries: readonly ChildEntry[] = []
+  let revision = 0
+  let poll: NodeJS.Timeout | undefined
   let stopped: Promise<void> | undefined
-  return {
-    launch: async ({ count, cwd }) => {
-      if (stopped !== undefined) {
-        return []
+
+  function find(index: number): ChildEntry | undefined {
+    return entries.find((candidate) => candidate.index === index)
+  }
+
+  function apply(index: number, event: HubChildEvent): void {
+    const current = find(index)
+    const next = current === undefined ? undefined : nextChildState(current.state, event)
+    if (current === undefined || next === current.state) {
+      return
+    }
+    entries =
+      next === undefined
+        ? entries.filter((candidate) => candidate !== current)
+        : entries.map((candidate) =>
+            candidate === current ? { ...current, state: next } : candidate,
+          )
+    revision += 1
+    if (current.state.kind === "starting" && event.kind === "stop") {
+      current.settle({ kind: "failed", child: childPlaceOf(current.state), reason: "exited" })
+    }
+  }
+
+  function checkStarting(): void {
+    const starting = entries.filter((candidate) => candidate.state.kind === "starting")
+    if (starting.length === 0) {
+      clearInterval(poll)
+      poll = undefined
+      return
+    }
+    const live = readLiveInstanceLocations(defaultInstanceLocationDir())
+    for (const child of starting) {
+      const { pid } = child.process
+      if (pid === undefined) {
+        continue
       }
-      logDir ??= prepareGridLogDir()
-      const dir = logDir
-      const firstIndex = children.length + 1
-      const batch = Array.from({ length: count }, (_, offset) =>
-        startChild(entry, env, cwd, {
-          index: firstIndex + offset,
-          logPath: join(dir, `${String(firstIndex + offset)}.log`),
-        }),
+      const decided = decideChildStart({
+        child: { ...childPlaceOf(child.state), pid },
+        live,
+        exited: child.process.hasExited(),
+        elapsedMs: performance.now() - child.process.startedAt,
+      })
+      if (decided.kind === "waiting") {
+        continue
+      }
+      child.settle(decided)
+      apply(
+        child.index,
+        decided.kind === "located"
+          ? { kind: "located" }
+          : { kind: "start-failed", reason: decided.reason },
       )
-      children = [...children, ...batch]
-      for (const child of batch) {
-        void child.settled.then((start) => {
-          if (start.kind === "located") {
-            located = [...located, start.child].toSorted((a, b) => a.index - b.index)
-          }
-        })
+      if (decided.kind === "located" && child.process.hasExited()) {
+        // 起動中に届いた終わりは表が捨てるので、所在と同じ読みで見えた終わりをここで渡す。
+        apply(child.index, { kind: "exited" })
       }
-      return settleBatch(batch)
+      if (decided.kind === "failed" && decided.reason === "timeout") {
+        child.process.kill("SIGTERM")
+      }
+    }
+  }
+
+  function start(cwd: string): ChildEntry | undefined {
+    if (stopped !== undefined) {
+      return undefined
+    }
+    logDir ??= prepareGridLogDir()
+    const index = nextIndex
+    nextIndex += 1
+    const slot = { index, cwd, logPath: join(logDir, `${String(index)}.log`) }
+    const { promise: settled, resolve: settle } = Promise.withResolvers<ChildStart>()
+    const handle = startChild(entry, env, slot, (event) => {
+      if (event.kind === "start-failed") {
+        settle({ kind: "failed", child: slot, reason: event.reason })
+      }
+      apply(index, event)
+    })
+    const state: HubChildState = {
+      kind: "starting",
+      ...slot,
+      ...(handle.pid === undefined ? {} : { pid: handle.pid }),
+    }
+    const created: ChildEntry = { index, state, process: handle, settle, settled }
+    entries = [...entries, created]
+    revision += 1
+    poll ??= setInterval(checkStarting, CHILD_POLL_INTERVAL_MS)
+    return created
+  }
+
+  function startResult(cwd: string): StartChildResult {
+    const created = start(cwd)
+    return created === undefined
+      ? { kind: "hub-stopping" }
+      : { kind: "started", index: created.index }
+  }
+
+  /** プロセスの無い行（失敗・起こせなかった起動中）は消すだけ。時間切れで止めた子が残っていても、同じ止め方で終わらせる。 */
+  async function stopChild(index: number): Promise<StopChildResult> {
+    const target = find(index)
+    if (target === undefined) {
+      return "missing"
+    }
+    apply(index, { kind: "stop" })
+    await target.process.terminate()
+    return target.state.kind === "failed" || target.process.pid === undefined
+      ? "dismissed"
+      : "stopped"
+  }
+
+  return {
+    start: startResult,
+    launch: ({ count, cwd }) =>
+      Promise.all(
+        Array.from({ length: count }, () => start(cwd)).flatMap((created) =>
+          created === undefined ? [] : [created.settled],
+        ),
+      ),
+    stopChild,
+    restartChild: async (index) => {
+      const target = find(index)
+      if (target === undefined) {
+        return { kind: "missing" }
+      }
+      if (target.state.kind === "stopping") {
+        return { kind: "busy" }
+      }
+      await stopChild(index)
+      return startResult(childPlaceOf(target.state).cwd)
     },
-    located: () => located,
+    states: () => entries.map((candidate) => candidate.state),
+    revision: () => revision,
     stop: () => {
-      stopped ??= stopChildren(children)
+      stopped ??= stopAll()
       return stopped
     },
+  }
+
+  async function stopAll(): Promise<void> {
+    const all = entries
+    for (const candidate of all) {
+      apply(candidate.index, { kind: "stop" })
+    }
+    await Promise.all(all.map((candidate) => candidate.process.terminate()))
   }
 }
 
@@ -116,31 +268,15 @@ function prepareGridLogDir(): string {
   return dir
 }
 
-/** 起こした組の所在を間を置いて読み直し、全員が決着したら起こした順の決着で解ける。 */
-function settleBatch(batch: readonly LaunchedChild[]): Promise<readonly ChildStart[]> {
-  const startedAt = performance.now()
-  const poll = setInterval(() => {
-    const live = readLiveInstanceLocations(defaultInstanceLocationDir())
-    const elapsedMs = performance.now() - startedAt
-    for (const child of batch) {
-      child.check(live, elapsedMs)
-    }
-  }, CHILD_POLL_INTERVAL_MS)
-  const settled = Promise.all(batch.map((child) => child.settled))
-  void settled.then(() => {
-    clearInterval(poll)
-  })
-  return settled
-}
-
+/** 子を起こし、プロセスの終わり（`exited`）と起こせなかったこと（`start-failed`）を `onEvent` へ渡す。 */
 function startChild(
   entry: string,
   env: NodeJS.ProcessEnv,
-  cwd: string,
-  slot: ChildSlot,
-): LaunchedChild {
+  slot: ChildPlace,
+  onEvent: (event: Extract<HubChildEvent, { readonly kind: "exited" | "start-failed" }>) => void,
+): ChildProcessHandle {
   const log = openSync(slot.logPath, "w", GRID_LOG_FILE_MODE)
-  const child = spawn(entry, [], { stdio: ["ignore", "pipe", "pipe"], env, cwd })
+  const child = spawn(entry, [], { stdio: ["ignore", "pipe", "pipe"], env, cwd: slot.cwd })
   const maskers = [child.stdout, child.stderr].map((stream) => {
     const masker = createLineMasker()
     stream.setEncoding("utf8")
@@ -149,24 +285,20 @@ function startChild(
     })
     return masker
   })
-  const { promise: settled, resolve: settle } = Promise.withResolvers<ChildStart>()
   const { promise: ended, resolve: end } = Promise.withResolvers<void>()
   let exited = false
-  let decided = false
-  const decide = (start: ChildStart) => {
-    decided = true
-    settle(start)
-  }
+  let terminated: Promise<void> | undefined
 
   child.once("exit", () => {
     exited = true
     end()
+    onEvent({ kind: "exited" })
   })
   // 起こせなかった子には exit が来ず、error のあとに close だけが来る。
   child.on("error", (error) => {
-    if (child.pid === undefined && !decided) {
+    if (child.pid === undefined) {
       writeSync(log, `起こせなかった: ${error.message}\n`)
-      decide({ kind: "failed", child: slot, reason: "spawn-error" })
+      onEvent({ kind: "start-failed", reason: "spawn-error" })
     }
   })
   child.once("close", () => {
@@ -178,37 +310,24 @@ function startChild(
   })
 
   return {
-    settled,
-    ended,
-    check: (live, elapsedMs) => {
-      const { pid } = child
-      if (decided || pid === undefined) {
-        return
-      }
-      const start = decideChildStart({ child: { ...slot, pid }, live, exited, elapsedMs })
-      if (start.kind === "waiting") {
-        return
-      }
-      decide(start)
-      if (start.kind === "failed" && start.reason === "timeout") {
-        child.kill("SIGTERM")
-      }
-    },
+    ...(child.pid === undefined ? {} : { pid: child.pid }),
+    startedAt: performance.now(),
+    hasExited: () => exited,
     kill: (signal) => {
       child.kill(signal)
     },
+    terminate: () => {
+      terminated ??= terminate()
+      return terminated
+    },
   }
-}
 
-async function stopChildren(children: readonly LaunchedChild[]): Promise<void> {
-  for (const child of children) {
+  async function terminate(): Promise<void> {
     child.kill("SIGTERM")
-  }
-  const escalation = setTimeout(() => {
-    for (const child of children) {
+    const escalation = setTimeout(() => {
       child.kill("SIGKILL")
-    }
-  }, CHILD_STOP_GRACE_MS)
-  await Promise.all(children.map((child) => child.ended))
-  clearTimeout(escalation)
+    }, CHILD_STOP_GRACE_MS)
+    await ended
+    clearTimeout(escalation)
+  }
 }

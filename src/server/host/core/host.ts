@@ -57,7 +57,7 @@ export type Host = {
    */
   readonly showView: (url: string) => Promise<ShowViewResult>
   /**
-   * ファイルを1つ、ホストのエディタで開く。`path` は cwd 相対。
+   * ファイルを1つ、ホストのエディタで開く。`path` は cwd 相対か絶対パス。
    * 任意の文字列を通してよいかどうかは判断しないので、呼び出し側が git 管理下にあるかを確かめてから渡す（`openTrackedFile`）。
    * 行番号は渡さない（いまのホストに口が無い）。
    */

@@ -10,25 +10,25 @@ import {
   parseGridArguments,
   settleStarts,
 } from "../../../scripts/hub/grid-launch.ts"
-import type { GridChild } from "../../../scripts/hub/room-grid.ts"
+import type { HubChild } from "../../../scripts/hub/room-slot.ts"
 import { roomName } from "../../../src/browser/components/frame/screen-nav/domain/room.ts"
 import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN = "0123456789abcdef".repeat(3)
 const TOKEN_AFTER_T = /t=[0-9a-f]{48}(?![0-9a-f])/gu
 
-function child(index: number, pid: number): GridChild {
-  return { index, pid, logPath: `/架空/hub-log/${String(index)}.log` }
+function child(index: number, pid: number): HubChild {
+  return { index, pid, cwd: "/架空/作業場", logPath: `/架空/hub-log/${String(index)}.log` }
 }
 
-function location(port: number, pid: number): InstanceLocation {
+function location(port: number, pid: number, ppid?: number): InstanceLocation {
   return {
     pid,
     port,
     url: `http://127.0.0.1:${String(port)}/?t=架空のトークン`,
     cwd: "/架空/作業場",
     head: undefined,
-    ppid: undefined,
+    ppid,
     driver: undefined,
   }
 }
@@ -40,7 +40,7 @@ function located(index: number, pid: number, port: number): ChildStart {
 function failed(index: number, reason: "spawn-error" | "exited" | "timeout"): ChildStart {
   return {
     kind: "failed",
-    child: { index, logPath: `/架空/hub-log/${String(index)}.log` },
+    child: { index, cwd: "/架空/作業場", logPath: `/架空/hub-log/${String(index)}.log` },
     reason,
   }
 }
@@ -83,6 +83,14 @@ describe("decideChildStart", () => {
       child: spawned,
       location: location(7327, 101),
     })
+  })
+
+  test("子の pid を親に持つ所在（孫が書いた所在）も located", () => {
+    const grandchild = location(7328, 900, 101)
+
+    expect(
+      decideChildStart({ child: spawned, live: [grandchild], exited: false, elapsedMs: 300 }),
+    ).toEqual({ kind: "located", child: spawned, location: grandchild })
   })
 
   test("所在が出たあとに終わった子も located のまま", () => {
@@ -175,7 +183,7 @@ describe("formatRoomList", () => {
 
     expect(formatRoomList(outcome, [])).toBe(
       [
-        "- 起こせなかった  ログ: /架空/hub-log/1.log\n",
+        "- プロセスを起こせなかった  ログ: /架空/hub-log/1.log\n",
         "- 所在を書く前に終わった  ログ: /架空/hub-log/2.log\n",
       ].join(""),
     )

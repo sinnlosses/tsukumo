@@ -10,6 +10,7 @@ import {
 } from "../../src/browser/lib/grid-key.ts"
 import { bringToFrontScript } from "./bring-to-front-script.ts"
 import { listResizerScript, listWidthScript } from "./list-width-script.ts"
+import { type HubRoomActions, roomActionScript } from "./room-action-script.ts"
 import { roomDigestScript } from "./room-digest-script.ts"
 import type { Room } from "./room-grid.ts"
 import { roomMenuScript } from "./room-menu-script.ts"
@@ -34,13 +35,15 @@ import { type HubStopAll, stopHubScript } from "./stop-hub-script.ts"
  * 部屋が `GRID_ROOM_STATUS_MESSAGE_KIND` で渡す状態の語は `roomStatusScript` が受ける。
  * 行の様子は `roomDigestScript` が部屋に求めて受け、メモリにだけ持って `drawRoomDigest` が `textContent` と `src` に入れる。
  * サイドバーの幅は `listResizerScript` がサイドバーの右の縁のつまみで変え、localStorage に覚える。
- * 「元のタブへ」は `bringToFrontScript`、「全部止めて終わる」の確認と頼みは `stopHubScript`。
+ * 「元のタブへ」は `bringToFrontScript`、「全部止めて終わる」の確認と頼みは `stopHubScript`、
+ * 部屋の追加・停止・起こし直し・ログを開くは `roomActionScript`。
  */
 export function roomGridScript(
   rooms: readonly Room[],
   page: {
     readonly bringToFrontHref?: string
     readonly stopAll: HubStopAll
+    readonly actions: HubRoomActions
   },
 ): string {
   return `  const gridKeyMessageKind = ${JSON.stringify(GRID_KEY_MESSAGE_KIND)};
@@ -182,6 +185,7 @@ ${roomStatusScript()}
   }
 ${bringToFrontScript(page.bringToFrontHref)}
 ${stopHubScript(page.stopAll)}
+${roomActionScript(page.actions)}
 ${roomMenuScript()}
 ${roomDigestScript()}
 ${listWidthScript()}

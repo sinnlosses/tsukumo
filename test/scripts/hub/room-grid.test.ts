@@ -1,22 +1,19 @@
-// 純粋関数（部屋の絞り込み・要求の振り分けと口の守り・部屋のタブへの移動の可否と答え）を検証する。所在のファイル / ホスト / git は
+// 純粋関数（要求の振り分けと口の守り・部屋のタブへの移動の答え）を検証する。所在のファイル / ホスト / git は
 // 一切読まない（それは別の入口の道具の役目）。
 
 import { describe, expect, test } from "vitest"
 
 import {
-  type GridChild,
+  CHILD_QUERY_NAME,
+  hubRoutePath,
   PORT_QUERY_NAME,
-  roomBringToFrontOf,
   roomBringToFrontReply,
   roomGridBringToFrontPath,
   roomGridPath,
   roomGridReopenPath,
   roomGridStopAllPath,
-  roomLocations,
   routeRoomGridRequest,
 } from "../../../scripts/hub/room-grid.ts"
-import type { BringViewToFrontResult } from "../../../src/server/host/core/host.ts"
-import type { InstanceLocation } from "../../../src/server/view-server/adapter/instance-location-file.ts"
 
 const FAKE_TOKEN_A = "fake0000aaaa1111bbbb2222cccc3333"
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
@@ -25,69 +22,6 @@ const ROOM_ORIGIN = "http://127.0.0.1:7327"
 const ROOM_GRID_PATH = "/room-grid"
 const ROOM_GRID_BRING_TO_FRONT_PATH = "/room-grid/bring-to-front"
 const ROOM_GRID_REOPEN_PATH = "/room-grid/reopen"
-
-function location(
-  port: number,
-  pid: number,
-  ppid?: number,
-  driver?: InstanceLocation["driver"],
-): InstanceLocation {
-  return {
-    pid,
-    port,
-    url: `http://127.0.0.1:${String(port)}/?t=架空のトークン`,
-    cwd: "/架空/作業場",
-    head: undefined,
-    ppid,
-    driver,
-  }
-}
-
-function child(index: number, pid: number): GridChild {
-  return { index, pid, logPath: `/架空/hub-log/${String(index)}.log` }
-}
-
-describe("roomLocations", () => {
-  test("running は生きている所在を全部、ポートの昇順で返す", () => {
-    const live = [location(7329, 300), location(7327, 100, 1), location(7328, 200)]
-
-    expect(roomLocations({ kind: "running" }, live).map((found) => found.port)).toEqual([
-      7327, 7328, 7329,
-    ])
-  })
-
-  test("running は疑似セッションの所在を落とし、ドライバを書かない古い所在は残す", () => {
-    const live = [
-      location(7327, 100, undefined, "sdk"),
-      location(7328, 200, undefined, "fake"),
-      location(7329, 300),
-    ]
-
-    expect(roomLocations({ kind: "running" }, live).map((found) => found.port)).toEqual([
-      7327, 7329,
-    ])
-  })
-
-  test("spawned は pid が子のものと、ppid が子のもの（孫が書いた所在）を拾い、ほかは落とす", () => {
-    const live = [
-      location(7330, 400, 41),
-      location(7327, 101, 1),
-      location(7328, 900, 102),
-      location(7329, 500),
-    ]
-
-    const picked = roomLocations(
-      { kind: "spawned", children: [child(1, 101), child(2, 102)] },
-      live,
-    )
-
-    expect(picked.map((found) => found.port)).toEqual([7327, 7328])
-  })
-
-  test("spawned の子が空なら何も拾わない", () => {
-    expect(roomLocations({ kind: "spawned", children: [] }, [location(7327, 100)])).toEqual([])
-  })
-})
 
 describe("routeRoomGridRequest", () => {
   function route(
@@ -238,29 +172,78 @@ describe("routeRoomGridRequest", () => {
     ],
     ["全部止めての鍵が無い", "POST", "/room-grid/stop-all", HUB_ORIGIN, "forbidden"],
     ["全部止めてへの GET", "GET", roomGridStopAllPath(FAKE_GRID_KEY), undefined, "not-found"],
+    [
+      "追加の Origin がハブのオリジン",
+      "POST",
+      hubRoutePath("add-room", FAKE_GRID_KEY),
+      HUB_ORIGIN,
+      "add-room",
+    ],
+    ["追加の鍵が違う", "POST", hubRoutePath("add-room", FAKE_TOKEN_A), HUB_ORIGIN, "forbidden"],
+    [
+      "追加の Origin が部屋のオリジン",
+      "POST",
+      hubRoutePath("add-room", FAKE_GRID_KEY),
+      ROOM_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "追加の Origin が無い",
+      "POST",
+      hubRoutePath("add-room", FAKE_GRID_KEY),
+      undefined,
+      "forbidden",
+    ],
+    [
+      "停止の Origin が部屋のオリジン",
+      "POST",
+      `${hubRoutePath("stop-room", FAKE_GRID_KEY)}&${CHILD_QUERY_NAME}=1`,
+      ROOM_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "起こし直しの Origin が無い",
+      "POST",
+      `${hubRoutePath("restart-room", FAKE_GRID_KEY)}&${CHILD_QUERY_NAME}=1`,
+      undefined,
+      "forbidden",
+    ],
+    [
+      "ログの鍵が違い、子の番号も読めない",
+      "POST",
+      `${hubRoutePath("open-room-log", FAKE_TOKEN_A)}&${CHILD_QUERY_NAME}=x`,
+      HUB_ORIGIN,
+      "forbidden",
+    ],
+    [
+      "停止の子の番号が無い",
+      "POST",
+      hubRoutePath("stop-room", FAKE_GRID_KEY),
+      HUB_ORIGIN,
+      "not-found",
+    ],
+    [
+      "起こし直しの子の番号が 0",
+      "POST",
+      `${hubRoutePath("restart-room", FAKE_GRID_KEY)}&${CHILD_QUERY_NAME}=0`,
+      HUB_ORIGIN,
+      "not-found",
+    ],
+    ["版の鍵が合う GET", "GET", hubRoutePath("revision", FAKE_GRID_KEY), undefined, "revision"],
+    ["版の鍵が違う", "GET", hubRoutePath("revision", FAKE_TOKEN_A), undefined, "forbidden"],
+    ["版への POST", "POST", hubRoutePath("revision", FAKE_GRID_KEY), HUB_ORIGIN, "not-found"],
   ])("%s（%s %s・Origin %s）は %s の判定を返す", (_name, method, path, origin, expected) => {
     expect(route(method, path, origin)).toEqual({ kind: expected })
   })
-})
 
-describe("roomBringToFrontOf", () => {
-  function bringViewToFront(): Promise<BringViewToFrontResult> {
-    return Promise.resolve({ kind: "ok" })
-  }
+  test.each(["stop-room", "restart-room", "open-room-log"] as const)(
+    "%s は、鍵が合いハブのページから来れば子の番号を読む",
+    (kind) => {
+      const path = `${hubRoutePath(kind, FAKE_GRID_KEY)}&${CHILD_QUERY_NAME}=3`
 
-  test("spawned の格子では、ホストが操作を持っていても無い", () => {
-    expect(
-      roomBringToFrontOf({ kind: "spawned", children: [child(1, 101)] }, { bringViewToFront }),
-    ).toBeUndefined()
-  })
-
-  test("running の格子でも、操作を持たないホストでは無い", () => {
-    expect(roomBringToFrontOf({ kind: "running" }, {})).toBeUndefined()
-  })
-
-  test("running の格子で、ホストが操作を持っていればその操作", () => {
-    expect(roomBringToFrontOf({ kind: "running" }, { bringViewToFront })).toBe(bringViewToFront)
-  })
+      expect(route("POST", path, HUB_ORIGIN)).toEqual({ kind, child: 3 })
+    },
+  )
 })
 
 describe("roomBringToFrontReply", () => {

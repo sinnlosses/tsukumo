@@ -1,6 +1,6 @@
 // ハブの HTTP サーバ。格子のページを配り、ページと打ち直したハブからの要求に答える。
-// 要求ごとに `page` を呼んで今の部屋の出どころを読むので、起動のあとで出どころが変わっても答えに映る。
-// 頼みを受ける口は先に答えを返してから受け手を呼ぶ（受け手は子を起こすのに長く待つことがある）。
+// 要求ごとに持ち主から子の今を読み、所在を拾い直すので、起動のあとで部屋が変わっても答えに映る。
+// 打ち直しと「全部止めて終わる」の口は先に答えを返してから受け手を呼ぶ（受け手は子を起こすのに長く待つことがある）。
 
 import { statSync } from "node:fs"
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http"
@@ -18,22 +18,39 @@ import {
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
 import { queryGit } from "../shared/git-query.ts"
 import { readServingInstanceLocations } from "../shared/live-instance-location.ts"
+import { readRoomlessWorktrees } from "./hub-worktree.ts"
 import { type ReopenRequest, reopenRequestSchema } from "./reopen-hub.ts"
 import { buildRoomGridHtml } from "./room-grid-page.ts"
 import {
-  type GridChild,
-  roomBringToFrontOf,
   roomBringToFrontReply,
   roomGridBringToFrontPath,
   roomGridPath,
   roomGridStopAllPath,
-  roomLocations,
-  type RoomSource,
   routeRoomGridRequest,
   type Room,
 } from "./room-grid.ts"
 import { groupRooms, roomsInNumberOrder } from "./room-group.ts"
+import {
+  HUB_STOPPING,
+  openRoomLogReply,
+  parseAddRoomBody,
+  ROOM_MISSING,
+  type RoomOperationReply,
+  startRoomReply,
+  stopRoomReply,
+} from "./room-operation.ts"
 import { readRoomRepository, ROOM_GIT_TIMEOUT_MS } from "./room-repository.ts"
+import {
+  childPlaceOf,
+  type HubChildState,
+  hubChildrenOf,
+  type ListedLocation,
+  listedLocations,
+  type RoomSlot,
+  type RowOnlySlot,
+  type RunningSlot,
+} from "./room-slot.ts"
+import type { HubChildren } from "./spawn-children.ts"
 
 /** ハブのサーバを待ち受けさせるホスト。tsukumo のビューサーバと同じく外からは届かせない。 */
 const BIND_HOST = "127.0.0.1"
@@ -41,17 +58,17 @@ const BIND_HOST = "127.0.0.1"
 /** 頼みの本文の上限。超えた本文は読み捨てて断る。 */
 const REQUEST_BODY_LIMIT_BYTES = 16 * 1024
 
-/** ハブのサーバが要求に答えるのに要るもの。`children` はハブが起こした子で、「全部止めて終わる」で止まる。 */
-export type HubPage = {
-  readonly key: string
-  readonly source: RoomSource
-  readonly host: Host
-  readonly children: readonly GridChild[]
-}
-
-/** `isStopping` が真のあいだは打ち直しの頼みを 503 で断り、受け手を呼ばない。 */
+/**
+ * `children` はハブが起こした子の持ち主で、部屋の操作の宛先は子の番号だけ。
+ * `isStopping` が真のあいだは打ち直し・追加・起こし直しを 503 で断り、受け手も持ち主も呼ばない。
+ */
 type HubServerOptions = {
-  readonly page: () => HubPage
+  readonly key: string
+  readonly host: Host
+  readonly children: Pick<
+    HubChildren,
+    "start" | "stopChild" | "restartChild" | "states" | "revision"
+  >
   readonly isStopping: () => boolean
   readonly onReopen: (request: ReopenRequest) => Promise<void>
   readonly onStopAll: () => Promise<void>
@@ -78,9 +95,9 @@ export function hubGridUrl(port: number, key: string): string {
   return `http://${BIND_HOST}:${String(port)}${roomGridPath(key)}`
 }
 
-/** 格子が `source` で今並べる部屋のポートを、番号の順に。 */
-export function gridRoomPorts(source: RoomSource): readonly number[] {
-  return roomsInNumberOrder(groupRooms(scanRooms(source))).map(({ room }) => room.port)
+/** ハブが今並べる部屋のポートを、番号の順に。 */
+export function gridRoomPorts(children: readonly HubChildState[]): readonly number[] {
+  return roomsInNumberOrder(groupRooms(scanRooms(children))).map(({ room }) => room.port)
 }
 
 /** OS に空きポートを選ばせて待ち受け、そのポート番号を返す。待ち受けられなければ即時終了。 */
@@ -101,9 +118,12 @@ export function listen(server: Server): Promise<number> {
   })
 }
 
-/** 生きている所在のうち、格子が `source` で今並べる部屋の所在。 */
-function servingRooms(source: RoomSource): readonly InstanceLocation[] {
-  return roomLocations(source, readServingInstanceLocations(defaultInstanceLocationDir()))
+/** 生きている所在のうち、ハブが今並べる部屋の所在と持ち主。 */
+function servingRooms(children: readonly HubChildState[]): readonly ListedLocation[] {
+  return listedLocations(
+    readServingInstanceLocations(defaultInstanceLocationDir()),
+    hubChildrenOf(children),
+  )
 }
 
 /**
@@ -115,16 +135,16 @@ async function respond(
   response: ServerResponse,
   hub: HubServerOptions,
 ): Promise<void> {
-  const page = hub.page()
   const route = routeRoomGridRequest(
     {
       method: request.method ?? "",
       url: request.url ?? "/",
       ...(request.headers.origin === undefined ? {} : { origin: request.headers.origin }),
     },
-    { key: page.key, origin: `http://${BIND_HOST}:${String(request.socket.localPort)}` },
+    { key: hub.key, origin: `http://${BIND_HOST}:${String(request.socket.localPort)}` },
   )
-  const bringViewToFront = roomBringToFrontOf(page.source, page.host)
+  const { bringViewToFront } = hub.host
+  const states = hub.children.states()
   switch (route.kind) {
     case "not-found":
       writeText(response, 404, "not found\n")
@@ -135,7 +155,7 @@ async function respond(
     case "reopen": {
       const body = await readBody(request)
       if (hub.isStopping()) {
-        writeText(response, 503, "ハブは止めている最中\n")
+        writeText(response, 503, `${HUB_STOPPING}\n`)
         return
       }
       const reopen = parseReopenBody(body)
@@ -156,7 +176,10 @@ async function respond(
         writeText(response, 404, "not found\n")
         return
       }
-      const room = servingRooms(page.source).find((location) => location.port === route.port)
+      // ハブの子は自分のタブを持たない（`TSUKUMO_OPEN_VIEW=0`）ので、前に出すのは外の部屋だけ。
+      const room = servingRooms(states).find(
+        ({ location, owner }) => location.port === route.port && owner.kind === "external",
+      )?.location
       const reply = roomBringToFrontReply(
         room === undefined
           ? { kind: "room-missing" }
@@ -165,24 +188,73 @@ async function respond(
       writeText(response, reply.status, reply.body)
       return
     }
+    case "add-room": {
+      const body = await readBody(request)
+      if (hub.isStopping()) {
+        writeText(response, 503, HUB_STOPPING)
+        return
+      }
+      const added = parseAddRoomBody(body, {
+        worktrees: readRoomlessWorktrees(scanRooms(states)),
+        home: userHomeDir(),
+        isDirectory,
+      })
+      writeReply(
+        response,
+        added.kind === "invalid"
+          ? { status: 400, body: added.reason }
+          : startRoomReply(hub.children.start(added.cwd)),
+      )
+      return
+    }
+    case "stop-room":
+      writeReply(response, stopRoomReply(await hub.children.stopChild(route.child)))
+      return
+    case "restart-room":
+      writeReply(
+        response,
+        hub.isStopping()
+          ? { status: 503, body: HUB_STOPPING }
+          : startRoomReply(await hub.children.restartChild(route.child)),
+      )
+      return
+    case "open-room-log": {
+      // 開くパスは要求から受けず、持ち主が覚えた子のログのパスだけにする。
+      const child = states.map(childPlaceOf).find(({ index }) => index === route.child)
+      writeReply(
+        response,
+        child === undefined
+          ? { status: 404, body: ROOM_MISSING }
+          : openRoomLogReply(child.logPath, await hub.host.openFile(child.logPath)),
+      )
+      return
+    }
+    case "revision":
+      response.writeHead(200, {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+      })
+      response.end(JSON.stringify({ revision: hub.children.revision() }))
+      return
     case "grid": {
+      const slots = scanRooms(states)
+      const roomPorts = slots.flatMap((slot) =>
+        slot.kind === "running" && slot.owner.kind === "spawned" ? [slot.room.port] : [],
+      )
       response.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "referrer-policy": "no-referrer",
       })
       response.end(
-        buildRoomGridHtml(scanRooms(page.source), {
-          reloadHref: roomGridPath(page.key),
+        buildRoomGridHtml(slots, {
+          reloadHref: roomGridPath(hub.key),
           ...(bringViewToFront === undefined
             ? {}
-            : { bringToFrontHref: roomGridBringToFrontPath(page.key) }),
-          stopAll: {
-            href: roomGridStopAllPath(page.key),
-            roomPorts: servingRooms({ kind: "spawned", children: page.children }).map(
-              (location) => location.port,
-            ),
-          },
+            : { bringToFrontHref: roomGridBringToFrontPath(hub.key) }),
+          stopAll: { href: roomGridStopAllPath(hub.key), roomPorts },
+          actions: { key: hub.key, revision: hub.children.revision() },
+          addRoom: { worktrees: readRoomlessWorktrees(slots), home: userHomeDir() },
         }),
       )
       return
@@ -235,6 +307,10 @@ function runAfterReply(work: () => Promise<void>): void {
   })
 }
 
+function writeReply(response: ServerResponse, reply: RoomOperationReply): void {
+  writeText(response, reply.status, reply.body)
+}
+
 function writeText(response: ServerResponse, status: number, body: string): void {
   response.writeHead(status, {
     "content-type": "text/plain; charset=utf-8",
@@ -243,9 +319,34 @@ function writeText(response: ServerResponse, status: number, body: string): void
   response.end(body)
 }
 
-/** 生きている所在を読み、`source` に当たるものを部屋にする。 */
-function scanRooms(source: RoomSource): readonly Room[] {
-  return servingRooms(source).map((location) => buildRoom(location))
+/** 生きている所在を読んで並べるものを持ち主つきの部屋にし、ハブの子の起動中・失敗を行にして足す。 */
+function scanRooms(children: readonly HubChildState[]): readonly RoomSlot[] {
+  const rooms = servingRooms(children).map(({ location, owner }): RunningSlot => ({
+    kind: "running",
+    room: buildRoom(location),
+    owner,
+  }))
+  return [...rooms, ...children.flatMap((state) => rowOnlySlot(state))]
+}
+
+/** 起動中・失敗の子の行。作業ツリーとリポジトリは部屋と同じ読み方で cwd から読む。 */
+function rowOnlySlot(state: HubChildState): readonly RowOnlySlot[] {
+  if (state.kind === "running" || state.kind === "stopping") {
+    return []
+  }
+  const repository = readRoomRepository(state.cwd, userHomeDir())
+  const place = {
+    index: state.index,
+    cwd: state.cwd,
+    logPath: state.logPath,
+    worktree: basename(state.cwd),
+    ...(repository === undefined ? {} : { repository }),
+  }
+  return [
+    state.kind === "starting"
+      ? { ...place, kind: "starting", step: "room" }
+      : { ...place, kind: "failed", reason: state.reason },
+  ]
 }
 
 /** 部屋1件ぶんの表示用の情報を組み立てる。ブランチ・リポジトリが取れないときは欄を空けるだけでマスは出す。 */
@@ -255,6 +356,7 @@ function buildRoom(location: InstanceLocation): Room {
     port: location.port,
     name: roomName(location.port),
     url: location.url,
+    cwd: location.cwd,
     worktree: basename(location.cwd),
     branch: gitBranch(location.cwd),
     ...(repository === undefined ? {} : { repository }),

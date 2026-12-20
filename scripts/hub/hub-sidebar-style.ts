@@ -19,6 +19,8 @@ export function hubSidebarCss(): string {
   .grid-switch { display: inline-flex; padding: 2px; border: 1px solid #555; border-radius: 999px; }
   .grid-switch button { padding: 2px 12px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
   .grid-switch button[aria-pressed="true"] { background: #e8e8e8; color: #1c1c1c; }
+  .add-room { flex: none; margin-left: auto; padding: 3px 12px; border: 1px solid #b0574a; border-radius: 999px; background: #4a2c28; color: #f2b0a0; font: inherit; font-size: 12px; cursor: pointer; }
+  .add-room:hover { background: #5c3530; }
   .sidebar-body { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 10px 12px; container-type: inline-size; }
   .room-group + .room-group { margin-top: 14px; }
   .room-group-head { display: flex; gap: 6px; align-items: baseline; margin: 4px 2px 6px; color: #a8a8a8; font-size: 12px; font-weight: 600; }
@@ -68,6 +70,16 @@ export function hubSidebarCss(): string {
   .row-status[data-status="done"]::before { color: #7fbf8a; }
   .row-status[data-status="failed"]::before { color: #e5787a; }
   .row-status[data-status="stopped"]::before { color: #7a7a7a; }
+  .row-status[data-status="starting"]::before { content: ""; width: 8px; height: 8px; margin: 1px 3px; border: 2px solid #f2b0a0; border-right-color: transparent; border-radius: 50%; animation: row-spin 1s linear infinite; }
+  @keyframes row-spin { to { rotate: 1turn; } }
+  @media (prefers-reduced-motion: reduce) { .row-status[data-status="starting"]::before { animation: none; } }
+  .row-external { flex: none; padding: 0 6px; border: 1px dashed #555; border-radius: 4px; color: #a8a8a8; font-size: 11px; }
+  .slot-row { display: flex; gap: 8px; padding: 8px; border: 1px dashed #3c3c3c; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+  .row-note { color: #a8a8a8; font-size: 12px; overflow-wrap: anywhere; }
+  .row-log { align-self: flex-start; padding: 1px 10px; border: 1px solid #555; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+  .row-log:hover { background: #333; }
+  .row-log:disabled { cursor: progress; opacity: 0.6; }
+  .room-menu .room-stop { color: #f2a0a0; }
   .row-progress { display: flex; flex-direction: column; gap: 4px; }
   .row-speech { display: flex; flex-direction: column; gap: 2px; padding-left: 8px; border-left: 2px solid #f2b0a0; font-size: 12px; }
   .row-progress[hidden], .row-speech[hidden] { display: none; }

@@ -4,12 +4,17 @@ import { describe, expect, test } from "vitest"
 
 import { hubSidebarHtml } from "../../../scripts/hub/hub-sidebar.ts"
 import {
-  type Room,
   type RoomRepository,
   roomGridPath,
   roomGridStopAllPath,
 } from "../../../scripts/hub/room-grid.ts"
 import { groupRooms } from "../../../scripts/hub/room-group.ts"
+import type {
+  FailedReason,
+  RoomOwner,
+  RoomSlot,
+  RowOnlySlot,
+} from "../../../scripts/hub/room-slot.ts"
 
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const PAGE = {
@@ -18,15 +23,40 @@ const PAGE = {
 }
 const ALPHA = { name: "架空のリポジトリA", path: "~/架空/alpha" } satisfies RoomRepository
 const BETA = { name: "架空のリポジトリB", path: "/架空/beta" } satisfies RoomRepository
+const EXTERNAL = { kind: "external" } satisfies RoomOwner
 
-function room(port: number, repository?: RoomRepository): Room {
+function spawnedBy(index: number): RoomOwner {
   return {
-    port,
-    name: `架空の間 ${String(port)}`,
-    url: `http://127.0.0.1:${String(port)}/`,
-    worktree: `架空の作業ツリー-${String(port)}`,
-    ...(repository === undefined ? {} : { repository }),
+    kind: "spawned",
+    child: { index, pid: 100 + index, cwd: "/架空/作業場", logPath: `/架空/${String(index)}.log` },
   }
+}
+
+function room(port: number, repository?: RoomRepository, owner: RoomOwner = EXTERNAL): RoomSlot {
+  return {
+    kind: "running",
+    room: {
+      port,
+      name: `架空の間 ${String(port)}`,
+      url: `http://127.0.0.1:${String(port)}/`,
+      cwd: `/架空/架空の作業ツリー-${String(port)}`,
+      worktree: `架空の作業ツリー-${String(port)}`,
+      ...(repository === undefined ? {} : { repository }),
+    },
+    owner,
+  }
+}
+
+const PLACE = {
+  index: 3,
+  cwd: "/架空/作業ツリー-3",
+  logPath: "/架空/hub-log/3.log",
+  worktree: "作業ツリー-3",
+  repository: ALPHA,
+}
+
+function failed(reason: FailedReason): RowOnlySlot {
+  return { ...PLACE, kind: "failed", reason }
 }
 
 const ROOMS = [room(7327, BETA), room(7328), room(7329, ALPHA), room(7330, BETA)]
@@ -96,22 +126,90 @@ describe("hubSidebarHtml", () => {
     ])
   })
 
-  test("下端に、起こした部屋と外の部屋の数と「全部止めて終わる」を置く", () => {
-    const html = hubSidebarHtml(groupRooms(ROOMS), {
-      ...PAGE,
-      stopAll: { ...PAGE.stopAll, roomPorts: [7327, 7329, 7399] },
-    })
+  test("下端に、持ち主で数えた起こした部屋と外の部屋の数と「全部止めて終わる」を置く", () => {
+    const html = hubSidebarHtml(
+      groupRooms([
+        room(7327, BETA, spawnedBy(1)),
+        room(7328),
+        room(7329, ALPHA, spawnedBy(2)),
+        room(7330, BETA),
+        room(7331, BETA),
+      ]),
+      PAGE,
+    )
     const foot = /<div class="sidebar-foot">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? ""
 
-    expect(foot).toContain(`<span class="sidebar-count">起こした 2・外 2</span>`)
+    expect(foot).toContain(`<span class="sidebar-count">起こした 2・外 3</span>`)
     expect(foot).toContain(`<button type="button" class="stop-hub">全部止めて終わる</button>`)
   })
 
-  test("部屋が0件なら切り替えも行も出さず、下端と幅のつまみは出す", () => {
+  test("外の部屋の行だけ、状態の語の前に「外」の印を出す", () => {
+    const html = hubSidebarHtml(
+      groupRooms([room(7327, ALPHA, spawnedBy(1)), room(7328, ALPHA)]),
+      PAGE,
+    )
+    const heads = [
+      ...html.matchAll(/data-port="(\d+)"[\s\S]*?<span class="row-head">([\s\S]*?)<\/span>\n/g),
+    ].map((row) => [row[1], row[2]?.includes(`<span class="row-external"`)])
+
+    expect(heads).toEqual([
+      ["7327", false],
+      ["7328", true],
+    ])
+    expect(html).toContain(
+      `<span class="row-external" title="ハブが起こしていない部屋。止める操作は出さない">外</span><span class="row-status" hidden></span>`,
+    )
+  })
+
+  test("起動中と失敗の行は、番号を持たず押して開くボタンでない本体に作業ツリーの名前と状態の語を出し、部屋の行のあとに並ぶ", () => {
+    const html = hubSidebarHtml(
+      groupRooms([room(7327, ALPHA), { ...PLACE, kind: "starting", step: "room" }]),
+      PAGE,
+    )
+    const rows = [...html.matchAll(/<li class="sidebar-row"([^>]*)>([\s\S]*?)<\/li>/g)]
+    const starting = rows[1]?.[2] ?? ""
+
+    expect(rows.map((row) => row[1])).toEqual([
+      ` data-kind="room" data-port="7327"`,
+      ` data-kind="starting" data-child="3"`,
+    ])
+    expect(starting).not.toContain("room-number")
+    expect(starting).not.toMatch(/^<button/)
+    expect(starting).toContain(
+      `<span class="row-name">作業ツリー-3</span><span class="row-status" data-status="starting" data-mark="">起動中</span>`,
+    )
+  })
+
+  test.each([
+    ["exited", "起こせなかった", "所在を書く前に終わった"],
+    ["ended", "終わった", "部屋が終わった（落ちたか、中で終えた）"],
+  ] as const)(
+    "失敗の行（%s）は状態の語「%s」と理由「%s」と「ログを開く」を出す",
+    (reason, status, detail) => {
+      const html = hubSidebarHtml(groupRooms([failed(reason)]), PAGE)
+
+      expect(html).toContain(`<li class="sidebar-row" data-kind="failed" data-child="3">`)
+      expect(html).toContain(`data-status="failed" data-mark="✕">${status}</span>`)
+      expect(html).toContain(
+        `<span class="row-note">${detail}</span><button type="button" class="row-log room-log">ログを開く</button>`,
+      )
+    },
+  )
+
+  test("頭の道具の列の右に「＋ 部屋を追加」を置く", () => {
+    const tools = /<div class="sidebar-tools">(.*?)<\/div>/.exec(
+      hubSidebarHtml(groupRooms(ROOMS), PAGE),
+    )?.[1]
+
+    expect(tools).toMatch(/<\/span><button type="button" class="add-room">＋ 部屋を追加<\/button>$/)
+  })
+
+  test("部屋が0件なら切り替えも行も出さず、「＋ 部屋を追加」と下端と幅のつまみは出す", () => {
     const html = hubSidebarHtml(groupRooms([]), PAGE)
 
     expect(html).not.toContain(`class="grid-switch"`)
     expect(html).not.toContain(`class="sidebar-row"`)
+    expect(html).toContain(`<button type="button" class="add-room">＋ 部屋を追加</button>`)
     expect(html).toContain(`<span class="sidebar-count">起こした 0・外 0</span>`)
     expect(html).toContain(`<button type="button" class="stop-hub">全部止めて終わる</button>`)
     expect(html).toContain(`<div class="list-resizer"`)
@@ -184,6 +282,80 @@ describe("hubSidebarHtml", () => {
 
       expect(menuOf(html, 7336)).toContain(`role="menuitem" tabindex="-1">開く</button>`)
     })
+
+    function menuItemsOf(html: string, menuId: string): readonly (readonly string[])[] {
+      const menu =
+        new RegExp(`<div class="room-menu" id="${menuId}"[^>]*>([\\s\\S]*?)</div></li>`).exec(
+          html,
+        )?.[1] ?? ""
+      return [
+        ...menu.matchAll(
+          /<button type="button" class="([^"]+)" role="menuitem" tabindex="-1">([^<]*)/g,
+        ),
+      ].map((item) => [item[1] ?? "", item[2] ?? ""])
+    }
+
+    test("ハブが起こした部屋は 開く・起こし直す・ログを開く・部屋を止める… で、移動の経路があっても「元のタブへ」を出さない", () => {
+      const html = hubSidebarHtml(groupRooms([room(7327, ALPHA, spawnedBy(1))]), BRING_TO_FRONT)
+
+      expect(menuItemsOf(html, "room-menu-7327")).toEqual([
+        ["room-menu-open", "開く"],
+        ["room-restart", "起こし直す"],
+        ["room-log", "ログを開く"],
+        ["room-stop", "部屋を止める…"],
+      ])
+    })
+
+    test("ハブが起こした部屋の行の器は、操作の宛先の子の番号と、確認の文に使う部屋と作業ツリーの名前を持つ", () => {
+      const html = hubSidebarHtml(groupRooms([room(7327, ALPHA, spawnedBy(1))]), PAGE)
+
+      expect(html).toContain(
+        `<li class="sidebar-row" data-kind="room" data-port="7327" data-child="1" data-room="架空の間 7327" data-worktree="架空の作業ツリー-7327">`,
+      )
+    })
+
+    test("外の部屋は 開く・元のタブへ だけで、行の器は子の番号を持たない", () => {
+      const html = hubSidebarHtml(groupRooms([room(7327, ALPHA)]), BRING_TO_FRONT)
+
+      expect(menuItemsOf(html, "room-menu-7327")).toEqual([
+        ["room-menu-open", "開く"],
+        ["room-bring-to-front", "元のタブへ"],
+      ])
+      expect(html).not.toContain("data-child")
+    })
+
+    test.each([
+      [
+        "起動中",
+        { ...PLACE, kind: "starting", step: "room" } as const,
+        [
+          ["room-log", "ログを開く"],
+          ["room-stop", "止める"],
+        ],
+      ],
+      [
+        "失敗",
+        failed("exited"),
+        [
+          ["room-restart", "起こし直す"],
+          ["room-log", "ログを開く"],
+          ["room-dismiss", "行を消す"],
+        ],
+      ],
+    ])(
+      "%sの行は「⋯」と結果の置き場を持ち、メニューは作業ツリーの見出しの下に並ぶ",
+      (_name, slot, items) => {
+        const html = hubSidebarHtml(groupRooms([slot]), PAGE)
+
+        expect(html).toContain(
+          `<button type="button" class="row-more" popovertarget="room-menu-child-3" aria-haspopup="menu" aria-label="作業ツリー-3の操作">⋯</button><span class="row-result" role="status" hidden></span>`,
+        )
+        expect(html).toContain(
+          `<div class="room-menu-heading" aria-hidden="true">作業ツリー 作業ツリー-3</div>`,
+        )
+        expect(menuItemsOf(html, "room-menu-child-3")).toEqual(items)
+      },
+    )
 
     test("移動の経路が無ければ「元のタブへ」を出さない", () => {
       const html = hubSidebarHtml(groupRooms([room(7327, ALPHA)]), PAGE)

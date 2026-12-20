@@ -1,19 +1,23 @@
 // ハブのページの左のサイドバーの HTML を組む。頭（名前・再読み込み・格子｜一覧）・リポジトリの群ごとの行・下端（部屋の数・全部止めて終わる）・幅のつまみ。
 
+import { ROOM_STATUS_MARKS } from "../../src/browser/components/page/conversation/domain/room-status.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
 import type { Room } from "./room-grid.ts"
 import type { NumberedRoom, RoomGroup } from "./room-group.ts"
 import { roomDetail, roomPlace } from "./room-label.ts"
+import { FAILED_REASONS, type RoomOwner, type RowOnlySlot } from "./room-slot.ts"
 import type { HubStopAll } from "./stop-hub-script.ts"
 
 const HUB_NAME = "tsukumo-hub"
 
 const OTHER_GROUP_LABEL = "ほかのディレクトリ"
 
+const EXTERNAL_ROOM_TITLE = "ハブが起こしていない部屋。止める操作は出さない"
+
 /**
  * サイドバー。行の字（顔・進行・セリフ・状態の語）は部屋から届いたものをスクリプトが入れるので、HTML には空の置き場だけを置く。
- * 部屋が0件のときは切り替えを出さず、下端とつまみは出す。
- * 下端の「起こした」は `stopAll.roomPorts` にある部屋（「全部止めて終わる」が止める部屋）、「外」はそれ以外。
+ * 部屋が0件のときは切り替えを出さず、「＋ 部屋を追加」と下端とつまみは出す。
+ * 下端の「起こした」「外」は部屋の持ち主で数える。
  */
 export function hubSidebarHtml(
   groups: readonly RoomGroup[],
@@ -25,15 +29,15 @@ export function hubSidebarHtml(
 ): string {
   const canBringToFront = page.bringToFrontHref !== undefined
   const rooms = groups.flatMap((group) => group.rooms)
-  const spawnedCount = rooms.filter(({ room }) => page.stopAll.roomPorts.includes(room.port)).length
+  const spawnedCount = rooms.filter(({ owner }) => owner.kind === "spawned").length
   const switchHtml =
     rooms.length > 0
-      ? `<div class="sidebar-tools"><span class="grid-switch"><button type="button" data-view="grid" aria-pressed="true" title="格子（⌥ を2度押し・⌃⌥0）">格子</button><button type="button" data-view="list" aria-pressed="false" title="一覧（⌥ を2度押し）">一覧</button></span></div>`
+      ? `<span class="grid-switch"><button type="button" data-view="grid" aria-pressed="true" title="格子（⌥ を2度押し・⌃⌥0）">格子</button><button type="button" data-view="list" aria-pressed="false" title="一覧（⌥ を2度押し）">一覧</button></span>`
       : ""
   return `<aside class="hub-sidebar" id="hub-sidebar" aria-label="部屋">
 <div class="sidebar-head">
 <div class="sidebar-brand"><span class="sidebar-mark" aria-hidden="true">◫</span><span class="sidebar-name">${escapeHtml(HUB_NAME)}</span><a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a></div>
-${switchHtml}
+<div class="sidebar-tools">${switchHtml}<button type="button" class="add-room">＋ 部屋を追加</button></div>
 </div>
 <div class="sidebar-body">
 ${groups.map((group) => roomGroupHtml(group, canBringToFront)).join("\n")}
@@ -54,10 +58,14 @@ function roomGroupHtml(group: RoomGroup, canBringToFront: boolean): string {
       ? `<span class="room-group-name">${escapeHtml(group.repository.name)}</span><span class="room-group-path">${escapeHtml(group.repository.path)}</span>`
       : `<span class="room-group-name">${OTHER_GROUP_LABEL}</span>`
   const label = group.kind === "repository" ? group.repository.name : OTHER_GROUP_LABEL
+  const rows = [
+    ...group.rooms.map((numbered) => roomRowHtml(numbered, canBringToFront)),
+    ...group.rowOnly.map((slot) => rowOnlyRowHtml(slot)),
+  ]
   return `<section class="room-group" aria-label="${escapeHtml(label)}">
 <h2 class="room-group-head">${headHtml}</h2>
 <ol class="sidebar-rows">
-${group.rooms.map((numbered) => roomRowHtml(numbered, canBringToFront)).join("\n")}
+${rows.join("\n")}
 </ol>
 </section>`
 }
@@ -65,20 +73,63 @@ ${group.rooms.map((numbered) => roomRowHtml(numbered, canBringToFront)).join("\n
 /**
  * 部屋の行1つ。`<li>` が操作の器で `data-port` を持ち、押して開く本体 `.room-row` と、兄弟の「⋯」・結果の置き場・
  * メニュー（`popover`）を並べる（ボタンを入れ子にしない）。
- * 顔・セリフ・進行・状態の語は部屋から届くまで空で隠す。
+ * ハブが起こした部屋の器だけが、操作の宛先の子の番号 `data-child` と、確認の文に使う `data-room`・`data-worktree` を持つ。
+ * 顔・セリフ・進行・状態の語は部屋から届くまで空で隠す。外の部屋は状態の語の前に「外」の印を出す。
  */
-function roomRowHtml({ number, room }: NumberedRoom, canBringToFront: boolean): string {
+function roomRowHtml(numbered: NumberedRoom, canBringToFront: boolean): string {
+  const { number, room, owner } = numbered
   const menuId = `room-menu-${String(room.port)}`
   const menuLabel = escapeHtml(`${room.name}の操作`)
-  return `<li class="sidebar-row" data-kind="room" data-port="${String(room.port)}"><button type="button" class="room-row" aria-pressed="false" title="${escapeHtml(roomRowTitle(number, room))}">
+  const ownerHtml =
+    owner.kind === "spawned"
+      ? {
+          attributes: ` data-child="${String(owner.child.index)}" data-room="${escapeHtml(room.name)}" data-worktree="${escapeHtml(room.worktree ?? room.cwd)}"`,
+          mark: "",
+        }
+      : {
+          attributes: "",
+          mark: `<span class="row-external" title="${EXTERNAL_ROOM_TITLE}">外</span>`,
+        }
+  return `<li class="sidebar-row" data-kind="room" data-port="${String(room.port)}"${ownerHtml.attributes}><button type="button" class="room-row" aria-pressed="false" title="${escapeHtml(roomRowTitle(number, room))}">
 <img class="row-face" alt="" hidden>
 <span class="row-main">
-<span class="row-head"><span class="room-number">${String(number)}</span><span class="row-name">${escapeHtml(room.name)}${roomPlaceHtml(room)}</span><span class="row-status" hidden></span></span>
+<span class="row-head"><span class="room-number">${String(number)}</span><span class="row-name">${escapeHtml(room.name)}${roomPlaceHtml(room)}</span>${ownerHtml.mark}<span class="row-status" hidden></span></span>
 <span class="row-progress" hidden><span class="row-track"></span><span class="row-line"><span class="row-position"></span><span class="row-phase"></span><span class="row-time"></span></span></span>
 <span class="row-speech" hidden><span class="row-speaker"></span><span class="row-speech-text"></span></span>
 </span>
-</button><button type="button" class="row-more" popovertarget="${menuId}" aria-haspopup="menu" aria-label="${menuLabel}">⋯</button><span class="row-result" role="status" hidden></span>
-<div class="room-menu" id="${menuId}" popover role="menu" aria-label="${menuLabel}">${roomMenuGroupsHtml(roomMenuGroups(number, room, canBringToFront))}</div></li>`
+</button>${rowMenuHtml(menuId, menuLabel, roomMenuGroups(numbered, canBringToFront))}</li>`
+}
+
+/**
+ * 起動中・失敗の行1つ。番号を持たず、本体は押して開くボタンにしない。`data-child` が操作の宛先の子の番号。
+ * 失敗の行は理由の下に「ログを開く」を出す。
+ */
+function rowOnlyRowHtml(slot: RowOnlySlot): string {
+  const status =
+    slot.kind === "starting"
+      ? { label: "起動中", note: "部屋を起こしている…", mark: "", logHtml: "" }
+      : {
+          label: FAILED_REASONS[slot.reason].status,
+          note: FAILED_REASONS[slot.reason].detail,
+          mark: ROOM_STATUS_MARKS.failed.mark,
+          logHtml: `<button type="button" class="row-log room-log">ログを開く</button>`,
+        }
+  const menuItems: readonly RoomMenuItem[] =
+    slot.kind === "starting"
+      ? [LOG_ITEM, { className: "room-stop", label: "止める" }]
+      : [RESTART_ITEM, LOG_ITEM, { className: "room-dismiss", label: "行を消す" }]
+  return `<li class="sidebar-row" data-kind="${slot.kind}" data-child="${String(slot.index)}"><div class="slot-row" title="${escapeHtml(slot.cwd)}">
+<span class="row-main">
+<span class="row-head"><span class="row-name">${escapeHtml(slot.worktree)}</span><span class="row-status" data-status="${slot.kind}" data-mark="${status.mark}">${status.label}</span></span>
+<span class="row-note">${escapeHtml(status.note)}</span>${status.logHtml}
+</span>
+</div>${rowMenuHtml(`room-menu-child-${String(slot.index)}`, escapeHtml(`${slot.worktree}の操作`), [{ heading: `作業ツリー ${slot.worktree}`, items: menuItems }])}</li>`
+}
+
+/** 行の「⋯」と結果の置き場とメニュー。`menuLabel` はエスケープ済みの字。 */
+function rowMenuHtml(menuId: string, menuLabel: string, groups: readonly RoomMenuGroup[]): string {
+  return `<button type="button" class="row-more" popovertarget="${menuId}" aria-haspopup="menu" aria-label="${menuLabel}">⋯</button><span class="row-result" role="status" hidden></span>
+<div class="room-menu" id="${menuId}" popover role="menu" aria-label="${menuLabel}">${roomMenuGroupsHtml(groups)}</div>`
 }
 
 type RoomMenuItem = {
@@ -93,25 +144,46 @@ type RoomMenuGroup = {
   readonly items: readonly RoomMenuItem[]
 }
 
+const RESTART_ITEM = { className: "room-restart", label: "起こし直す" } satisfies RoomMenuItem
+
+const LOG_ITEM = { className: "room-log", label: "ログを開く" } satisfies RoomMenuItem
+
+/**
+ * 持ち主で項目を分ける。止める・起こし直す・ログを開くの宛先は子の番号なので、ハブが起こした部屋だけに出す。
+ * ハブの子は自分のタブを持たない（`TSUKUMO_OPEN_VIEW=0`）ので、「元のタブへ」は外の部屋だけ。
+ */
 function roomMenuGroups(
-  number: number,
-  room: Room,
+  { number, room, owner }: NumberedRoom,
   canBringToFront: boolean,
 ): readonly RoomMenuGroup[] {
+  const open: RoomMenuItem = {
+    className: "room-menu-open",
+    label: "開く",
+    ...(number <= 9 ? { shortcut: `⌃⌥${String(number)}` } : {}),
+  }
   return [
     {
       heading: `部屋 ${room.name}`,
-      items: [
-        {
-          className: "room-menu-open",
-          label: "開く",
-          ...(number <= 9 ? { shortcut: `⌃⌥${String(number)}` } : {}),
-        },
-        ...(canBringToFront ? [{ className: "room-bring-to-front", label: "元のタブへ" }] : []),
-      ],
+      items: ownerMenuItems(owner, open, canBringToFront),
     },
     { heading: `作業ツリー ${room.worktree ?? ""}`.trimEnd(), items: [] },
   ]
+}
+
+function ownerMenuItems(
+  owner: RoomOwner,
+  open: RoomMenuItem,
+  canBringToFront: boolean,
+): readonly RoomMenuItem[] {
+  switch (owner.kind) {
+    case "external":
+      return [
+        open,
+        ...(canBringToFront ? [{ className: "room-bring-to-front", label: "元のタブへ" }] : []),
+      ]
+    case "spawned":
+      return [open, RESTART_ITEM, LOG_ITEM, { className: "room-stop", label: "部屋を止める…" }]
+  }
 }
 
 /** 項目は Tab の順に入れず（`tabindex="-1"`）、矢印キーで移る（`roomMenuScript`）。 */
