@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>最終レポートをスライドでめくる形 — 見本（2026-12-20）</title>
+<style>
+:root {
+  color-scheme: dark;
+  /* 値は src/browser/styles/theme.css の既定値を写した */
+  --ground: #191720;
+  --surface: #221f2b;
+  --ink: #e8e3ea;
+  --ink-bright: #f7f6f8;
+  --ink-soft: color-mix(in srgb, var(--ink) 72%, transparent);
+  --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
+  --accent: #f2b0a0;
+  --rule: color-mix(in srgb, var(--surface), var(--ink) 32%);
+  --rule-control: color-mix(in srgb, var(--surface), var(--ink) 44%);
+  --rule-soft: color-mix(in srgb, var(--surface), var(--ink) 12%);
+  --rule-quiet: color-mix(in srgb, var(--surface), var(--ink) 6%);
+  --surface-raised: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --state-ok: #5fd38a;
+  --state-warn: #f2b544;
+  --state-ng: #ef6b6b;
+  --state-ask: #c7aef0;
+  --series-1: #87bafd;
+  --series-2: #f49f81;
+  --series-3: #c2a7f4;
+  --font-sans: system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.7 var(--font-sans); }
+code { font-family: var(--font-code); font-size: 0.9em; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 0 4px; border-radius: 4px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.page { max-width: 1120px; margin: 0 auto; padding: 28px 24px 80px; }
+.page > h1 { font-size: 24px; line-height: 1.35; margin: 0 0 10px; color: var(--ink-bright); }
+.page > p, .notes p { margin: 0 0 12px; color: var(--ink-soft); max-width: 980px; }
+.notes { margin-top: 48px; }
+.notes h2 { font-size: 18px; margin: 32px 0 8px; color: var(--ink-bright); }
+.notes ul { margin: 0 0 12px; padding-left: 20px; color: var(--ink-soft); max-width: 980px; }
+.notes li b { color: var(--ink-bright); font-weight: 600; }
+.notes table { border-collapse: collapse; font-size: 13px; color: var(--ink-soft); margin-bottom: 12px; }
+.notes th, .notes td { padding: 6px 18px 6px 0; border-bottom: 1px solid var(--rule-soft); text-align: left; vertical-align: top; }
+.notes th { color: var(--ink-bright); font-weight: 600; }
+
+/* メインビューの列。実物のレポートの紙の幅に寄せた */
+.column { width: min(860px, 100%); margin: 24px 0 0; }
+.column-label { font-size: 12px; color: var(--ink-quiet); margin: 0 0 6px; }
+.paper { background: var(--surface); border-radius: 16px; padding: 22px 24px 20px; }
+
+.deck-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.deck-title { flex: 1 1 320px; margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-bright); line-height: 1.5; }
+.deck-title small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-quiet); }
+.outcome { font-size: 12px; font-weight: 600; color: var(--state-ok); border: 1px solid color-mix(in srgb, var(--state-ok) 55%, transparent); border-radius: 999px; padding: 0 10px; line-height: 22px; }
+
+.arrangement { display: inline-flex; border: 1px solid var(--rule-control); border-radius: 999px; padding: 2px; }
+.arrangement button { appearance: none; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: 12.5px; padding: 3px 12px; border-radius: 999px; cursor: pointer; min-height: 26px; }
+.arrangement button[aria-pressed="true"] { background: color-mix(in srgb, var(--surface), var(--accent) 16%); color: var(--ink-bright); font-weight: 600; }
+.arrangement button:focus-visible, .nav button:focus-visible, .track:focus-visible, .favor button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 番号の札の列。縦並べでは紙の上端に貼り付く */
+.deck { container: deck / inline-size; }
+.nav { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; flex-wrap: wrap; }
+.nav[hidden] { display: none; }
+.deck[data-arrangement="vertical"] .nav { position: sticky; top: 0; z-index: 2; margin: 0 -24px 14px; padding: 10px 24px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule-soft); }
+.deck[data-arrangement="horizontal"] .nav { margin-top: 12px; }
+.nav button { appearance: none; font: inherit; cursor: pointer; touch-action: manipulation; }
+.step { min-height: 28px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--rule-soft); background: transparent; color: var(--ink-soft); font-size: 12.5px; }
+.step b { font-weight: 600; margin-right: 4px; color: var(--ink-quiet); }
+.step[aria-current="true"] { border-color: var(--rule-control); background: var(--surface-raised); color: var(--ink-bright); box-shadow: inset 0 -2px 0 var(--accent); }
+.step[aria-current="true"] b { color: var(--ink-bright); }
+.turn { min-height: 28px; min-width: 28px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--rule-control); background: transparent; color: var(--ink); font-size: 12.5px; }
+.turn:disabled { opacity: 0.4; cursor: default; }
+
+/* 並べ方 */
+.track { position: relative; }
+.deck[data-arrangement="horizontal"] .track {
+  display: flex; gap: 16px; overflow-x: auto;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none; touch-action: pan-x pan-y; border-radius: 14px;
+}
+.deck[data-arrangement="horizontal"] .track::-webkit-scrollbar { display: none; }
+.deck[data-arrangement="horizontal"] .slide { flex: 0 0 100%; scroll-snap-align: center; }
+.deck[data-arrangement="vertical"] .track { display: flex; flex-direction: column; gap: 18px; }
+.deck[data-arrangement="vertical"] .slide { scroll-margin-top: 64px; }
+@media (prefers-reduced-motion: no-preference) {
+  .deck[data-arrangement="horizontal"] .track { scroll-behavior: smooth; }
+}
+
+/* 1枚の形: 見出し1行 → 図か表1つ（高さ固定）→ 本文3行まで */
+.slide {
+  display: grid; grid-template-rows: auto 288px auto;
+  gap: 12px; padding: 18px 22px 18px;
+  background: var(--surface-raised); border: 1px solid var(--rule-soft); border-radius: 14px;
+}
+.slide-head { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.slide-no { font-size: 12px; color: var(--ink-quiet); font-variant-numeric: tabular-nums; flex: none; }
+.slide-head h3 { margin: 0; font-size: 17px; line-height: 1.45; color: var(--ink-bright); font-weight: 600; }
+.visual { min-width: 0; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--ground) 45%, transparent); padding: 10px 12px; overflow: hidden; }
+.visual svg { width: 100%; height: 100%; display: block; }
+.visual.bare { background: transparent; padding: 0; place-items: stretch; }
+.lede { margin: 0; font-size: 14.5px; line-height: 1.75; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.lede b { color: var(--ink-bright); font-weight: 600; }
+.source { font-size: 12px; color: var(--ink-quiet); margin: -6px 0 0; }
+
+/* 1枚目の数 */
+.figures { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; }
+.figure { border: 1px solid var(--rule-soft); border-radius: 10px; padding: 10px 14px; background: var(--surface); display: flex; flex-direction: column; justify-content: center; }
+.figure-label { font-size: 12.5px; color: var(--ink-soft); }
+.figure-value { font-size: 26px; font-weight: 600; color: var(--ink-bright); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.figure-before { font-size: 13px; color: var(--ink-quiet); font-variant-numeric: tabular-nums; }
+.figure-trend { font-size: 12px; font-weight: 600; margin-left: 6px; }
+.trend-better { color: var(--state-ok); }
+.trend-worse { color: var(--state-warn); }
+.trend-flat { color: var(--ink-quiet); }
+
+/* 表のスライド */
+.slide-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.slide-table th, .slide-table td { padding: 9px 12px; border-bottom: 1px solid var(--rule-soft); text-align: left; font-variant-numeric: tabular-nums; }
+.slide-table thead th { color: var(--ink-soft); font-weight: 600; font-size: 12.5px; }
+.slide-table tbody th { color: var(--ink-soft); font-weight: 400; }
+.slide-table td { color: var(--ink-bright); }
+.slide-table tr.emphasis td, .slide-table tr.emphasis th { background: color-mix(in srgb, var(--state-warn) 8%, transparent); }
+
+/* 論点のスライド */
+.claims { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; align-self: center; }
+.claim-col { border: 1px solid var(--rule-soft); border-radius: 10px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.claim-col h4 { margin: 0; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.claim-col h4 .mark { font-size: 14px; }
+.claim-col.confirmed h4 { color: var(--state-ok); }
+.claim-col.inferred h4 { color: var(--state-warn); }
+.claim-col.unverified h4 { color: var(--state-ask); }
+.claim { font-size: 12.5px; line-height: 1.6; color: var(--ink); border-top: 1px solid var(--rule-quiet); padding-top: 6px; }
+.claim small { display: block; color: var(--ink-quiet); font-size: 12px; }
+
+/* 検証のスライド */
+.checks { width: 100%; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; align-self: center; }
+.check-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.check-list li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: baseline; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--rule-soft); font-size: 13px; }
+.check-list .ok { color: var(--state-ok); font-weight: 700; }
+.check-list .num { color: var(--ink-soft); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.verdict { border: 1px solid var(--rule-soft); border-radius: 10px; padding: 12px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.verdict-head { font-size: 12.5px; color: var(--ink-soft); }
+.verdict-value { font-size: 22px; font-weight: 600; color: var(--ink-bright); }
+.verdict p { margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
+
+/* デッキの外に置く、利用者が動く用件 */
+.favor { margin-top: 16px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--rule-soft)); border-radius: 12px; padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.favor p { margin: 0; flex: 1 1 320px; font-size: 13.5px; }
+.favor p b { color: var(--ink-bright); }
+.favor button { appearance: none; font: inherit; font-size: 13px; border-radius: 8px; border: 1px solid var(--rule-control); background: transparent; color: var(--ink); padding: 4px 12px; min-height: 30px; cursor: pointer; }
+.favor button.recommended { border-color: var(--accent); color: var(--ink-bright); background: color-mix(in srgb, var(--surface), var(--accent) 14%); }
+
+/* 狭い列: 図の枠の高さを中身に合わせ、本文は5行まで */
+@container deck (max-width: 560px) {
+  .slide { grid-template-rows: auto auto auto; align-content: start; padding: 14px 14px; }
+  .visual { min-height: 200px; }
+  .figure-value { font-size: 20px; }
+  .slide-table { font-size: 12.5px; }
+  .slide-table th, .slide-table td { padding: 6px 6px; }
+  .claims, .checks { grid-template-columns: minmax(0, 1fr); }
+  .lede { -webkit-line-clamp: 5; }
+}
+
+/* SVG の字 */
+svg text { font-family: var(--font-sans); fill: var(--ink-soft); font-size: 12px; }
+svg .label-strong { fill: var(--ink-bright); font-weight: 600; }
+svg .tick { fill: var(--ink-quiet); font-size: 11px; }
+svg .note { fill: var(--ink-soft); font-size: 12.5px; }
+svg .group { fill: var(--ink-bright); font-size: 12.5px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>最終レポートをスライドでめくる形 — 見本</h1>
+  <p>比べる問い: 今の最終レポートは、結論・数・主役の図のあとに節が縦に続き、上から順に読む作りになっている。これを「上に図か表を1つ、下に3行までの文」のスライドに割り、横にめくるか縦に並べて眺める形にすると、パラパラめくるだけで中身がつかめるか。</p>
+  <p>前提: 題材は GH-3342 の最終レポートの中身をそのまま7枚に割った。色と字は <code>src/browser/styles/theme.css</code> の既定値を写した静的な HTML で、tsukumo の描画の部品は使っていない。右上の「横にめくる｜縦に並べる」で並べ方を切り替えられる。横では ← → キー・スワイプ・番号の札でめくれる。</p>
+
+  <div class="column">
+    <p class="column-label">メインビューの列（最終レポートの紙）</p>
+    <article class="paper">
+      <section class="deck" id="deck" data-arrangement="horizontal" aria-roledescription="carousel" aria-label="最終レポートのスライド">
+        <div class="deck-head">
+          <p class="deck-title">検証の型の組を重い段の前に回し、worker 数を空きメモリで決める<small>GH-3342</small></p>
+          <span class="outcome">完了</span>
+          <div class="arrangement" role="group" aria-label="並べ方">
+            <button type="button" data-arrangement="horizontal" aria-pressed="true">横にめくる</button>
+            <button type="button" data-arrangement="vertical" aria-pressed="false">縦に並べる</button>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="スライドを選ぶ" data-slot="top"></nav>
+
+        <div class="track" tabindex="0" role="group" aria-label="スライド">
+
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="7枚中1枚目" data-label="結論">
+            <div class="slide-head"><span class="slide-no">1 / 7</span><h3>型の組が単体・E2E と重ならず、worker の数が空きメモリで決まるようになった</h3></div>
+            <div class="visual bare">
+              <div class="figures">
+                <div class="figure"><div class="figure-label">スワップの増分</div><div class="figure-value">+1.47GB<span class="figure-trend trend-better">↓ 減った</span></div><div class="figure-before">変更前 +4.77GB</div></div>
+                <div class="figure"><div class="figure-label">単体の合計のピーク</div><div class="figure-value">10.52GB<span class="figure-trend trend-worse">↑ 増えた</span></div><div class="figure-before">変更前 9.04GB</div></div>
+                <div class="figure"><div class="figure-label">単体の1プロセスのピーク</div><div class="figure-value">3.48GB<span class="figure-trend trend-worse">↑ 増えた</span></div><div class="figure-before">変更前 2.70GB</div></div>
+                <div class="figure"><div class="figure-label">check --full の所要</div><div class="figure-value">254 秒<span class="figure-trend trend-flat">→ ほぼ同じ</span></div><div class="figure-before">変更前 252 秒</div></div>
+              </div>
+            </div>
+            <p class="lede">スワップの増分は下がったが、<b>主因は開始時の空きの差と推定される。</b>単体の量は増えたので、ADR 0156 の見直しを GH-3345 に起こした。</p>
+          </div>
+
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="7枚中2枚目" data-label="重なり">
+            <div class="slide-head"><span class="slide-no">2 / 7</span><h3>型の組と重い段の重なりが消えた</h3></div>
+            <div class="visual">
+              <svg viewBox="0 0 780 268" role="img" aria-label="段ごとの区間。変更前は typecheck と lint が 3〜42 秒に単体・E2E と重なり、変更後は型の組が 15 秒で終わってから重い段が 18 秒に起きた">
+                <rect x="127.4" y="26" width="96" height="102" fill="#f2b544" fill-opacity="0.12" stroke="#f2b544" stroke-opacity="0.5" stroke-dasharray="4 3" rx="4" />
+                <text x="232" y="40" style="fill:#f2b544">重なり 3〜42 秒</text>
+                <text x="0" y="18" class="group">変更前</text>
+                <text x="0" y="45">typecheck</text><rect x="127.4" y="33" width="29.5" height="16" rx="3" fill="#c2a7f4" />
+                <text x="0" y="69">lint</text><rect x="171.7" y="57" width="51.7" height="16" rx="3" fill="#c2a7f4" />
+                <text x="0" y="93">単体</text><rect x="127.4" y="81" width="605.5" height="16" rx="3" fill="#87bafd" />
+                <text x="0" y="117">E2E</text><rect x="127.4" y="105" width="443.1" height="16" rx="3" fill="#f49f81" />
+                <text x="0" y="152" class="group">変更後</text>
+                <line x1="164.3" y1="156" x2="164.3" y2="248" stroke="#e8e3ea" stroke-opacity="0.45" stroke-dasharray="3 3" />
+                <text x="170" y="152">重い段は 18 秒から</text>
+                <text x="0" y="175">typecheck</text><rect x="127.4" y="163" width="14.8" height="16" rx="3" fill="#c2a7f4" />
+                <text x="0" y="199">lint</text><rect x="149.5" y="187" width="7.4" height="16" rx="3" fill="#c2a7f4" />
+                <text x="0" y="223">単体</text><rect x="164.3" y="211" width="576" height="16" rx="3" fill="#87bafd" />
+                <text x="0" y="247">E2E</text><rect x="164.3" y="235" width="480" height="16" rx="3" fill="#f49f81" />
+                <g class="axis">
+                  <line x1="120" y1="258" x2="760" y2="258" stroke="#e8e3ea" stroke-opacity="0.2" />
+                  <text x="120" y="268" class="tick" text-anchor="middle">0</text>
+                  <text x="267.7" y="268" class="tick" text-anchor="middle">60</text>
+                  <text x="415.4" y="268" class="tick" text-anchor="middle">120</text>
+                  <text x="563.1" y="268" class="tick" text-anchor="middle">180</text>
+                  <text x="710.8" y="268" class="tick" text-anchor="middle">240 秒</text>
+                </g>
+              </svg>
+            </div>
+            <p class="lede">変更前は typecheck・lint が 3〜42 秒に単体・E2E と重なり、36 秒にスワップが 0.50GB 増えた。<b>変更後は型の組が 15 秒で終わってから、重い段が 18 秒に起きた。</b></p>
+          </div>
+
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="7枚中3枚目" data-label="開始時の空き">
+            <div class="slide-head"><span class="slide-no">3 / 7</span><h3>開始時の空きが前段と約 6GB 違った</h3></div>
+            <div class="visual">
+              <table class="slide-table">
+                <thead><tr><th scope="col">項目</th><th scope="col">変更前</th><th scope="col">変更後</th></tr></thead>
+                <tbody>
+                  <tr class="emphasis"><th scope="row">開始前の空き（<code>vm_stat</code> free）</th><td>0.27GB</td><td>6.60GB</td></tr>
+                  <tr><th scope="row">開始前の level</th><td>63.7</td><td>79.3</td></tr>
+                  <tr><th scope="row">決まった worker</th><td>4＋4（CPU から）</td><td>3＋3（空き 80%）</td></tr>
+                  <tr><th scope="row">スワップ（開始前 → 最大）</th><td>2.70 → 7.47GB</td><td>3.98 → 5.45GB</td></tr>
+                  <tr><th scope="row">スワップの増分</th><td>+4.77GB</td><td>+1.47GB</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="lede">変更後の回は開始前の空きが約 6GB 多く、worker は 3＋3 に決まった。<b>スワップの増分が縮んだのは、変更の効果より開始時の空きの差による部分が大きい</b>（推定）。</p>
+          </div>
+
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="7枚中4枚目" data-label="worker の量">
+            <div class="slide-head"><span class="slide-no">4 / 7</span><h3>worker を減らしても単体は軽くならなかった</h3></div>
+            <div class="visual">
+              <svg viewBox="0 0 780 250" role="img" aria-label="単体の合計のピークは worker 4つで 9.04GB、3つで 10.52GB。worker 1つのピークは 4つで 1.9〜2.8GB、3つで 3.02〜3.48GB で、ADR 0156 の想定 1.9GB を超えた">
+                <text x="0" y="22" class="group">単体の合計のピーク</text>
+                <text x="0" y="82">worker 4つ</text><rect x="90" y="64" width="180.8" height="30" rx="4" fill="#87bafd" fill-opacity="0.75" /><text x="278" y="84" class="label-strong">9.04GB</text>
+                <text x="0" y="146">worker 3つ</text><rect x="90" y="128" width="210.4" height="30" rx="4" fill="#87bafd" /><text x="308" y="148" class="label-strong">10.52GB</text>
+                <line x1="90" y1="186" x2="330" y2="186" stroke="#e8e3ea" stroke-opacity="0.2" />
+                <text x="90" y="202" class="tick" text-anchor="middle">0</text><text x="210" y="202" class="tick" text-anchor="middle">6</text><text x="330" y="202" class="tick" text-anchor="middle">12GB</text>
+
+                <text x="420" y="22" class="group">単体の worker 1つのピーク</text>
+                <line x1="584.5" y1="40" x2="584.5" y2="176" stroke="#f0a35e" stroke-dasharray="4 3" />
+                <text x="590" y="50" style="fill:#f0a35e">ADR 0156 の想定 1.9GB</text>
+                <text x="420" y="82">worker 4つ</text><rect x="584.5" y="64" width="49.5" height="30" rx="4" fill="#87bafd" fill-opacity="0.75" /><text x="642" y="84" class="label-strong">1.9〜2.8GB</text>
+                <text x="420" y="146">worker 3つ</text><rect x="646.1" y="128" width="25.3" height="30" rx="4" fill="#87bafd" /><text x="679" y="148" class="label-strong">3.02〜3.48GB</text>
+                <line x1="480" y1="186" x2="700" y2="186" stroke="#e8e3ea" stroke-opacity="0.2" />
+                <text x="480" y="202" class="tick" text-anchor="middle">0</text><text x="590" y="202" class="tick" text-anchor="middle">2</text><text x="700" y="202" class="tick" text-anchor="middle">4GB</text>
+                <text x="0" y="238" class="note">変更前は ADR 0156 の計測（4つ）、変更後は GH-3342 の測り直し（3つ）。どちらも1回ずつで、開始時の空きが違う</text>
+              </svg>
+            </div>
+            <p class="lede">worker を 4 から 3 に減らしても、単体の合計のピークは 9.04GB から 10.52GB に増えた。<b><code>isolate: false</code> の <code>node</code> project では1つあたりの量が育つと推定され</b>、ADR 0156 の見直す条件に当たる。</p>
+          </div>
+
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="7枚中5枚目" data-label="論点">
+            <div class="slide-head"><span class="slide-no">5 / 7</span><h3>論点の判断は確定2・推測2・未確認1</h3></div>
+            <div class="visual bare">
+              <div class="claims">
+                <div class="claim-col confirmed"><h4><span class="mark" aria-hidden="true">✓</span>確定 2件</h4>
+                  <div class="claim">低く読んで worker を減らした回は無い<small>論点1 ・ 読んだ level 80、3秒後も 80</small></div>
+                  <div class="claim">3＋3 の所要は見込みの内<small>論点3 ・ 254 秒（見込み 7〜9 分）</small></div>
+                </div>
+                <div class="claim-col inferred"><h4><span class="mark" aria-hidden="true">≈</span>推測 2件</h4>
+                  <div class="claim">worker 1つ 1.9GB は成り立たない<small>論点2 ・ 3つで 3.02〜3.48GB</small></div>
+                  <div class="claim">スワップ減の主因は開始時の空き<small>開始前の free 0.27GB と 6.60GB</small></div>
+                </div>
+                <div class="claim-col unverified"><h4><span class="mark" aria-hidden="true">?</span>未確認 1件</h4>
+                  <div class="claim">1＋1 のときの単体の所要<small>論点3 ・ 境目 61/62 は試していない</small></div>
+                </div>
+              </div>
+            </div>
+            <p class="lede">推測と未確認の3件は、worker を 1・2・4 に固定して測り直す <b>GH-3345</b> で確かめる。</p>
+          </div>
+
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="7枚中6枚目" data-label="設計">
+            <div class="slide-head"><span class="slide-no">6 / 7</span><h3>worker の数は止めの確認のあとに1回だけ決める</h3></div>
+            <div class="visual">
+              <svg viewBox="0 0 780 240" role="img" aria-label="錠を占有し、型の組を走らせ、全部決まったら止めの確認をし、通った最初の重い段が空きを1回読んで単体と E2E を起こす。型の組が落ちていたら子を起こさずに止めた段になる">
+                <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e8e3ea" fill-opacity="0.6" /></marker></defs>
+                <g>
+                  <rect x="0" y="40" width="112" height="56" rx="8" fill="#26232f" stroke="#4a4555" /><text x="56" y="73" text-anchor="middle" class="label-strong">錠を占有</text>
+                  <rect x="134" y="40" width="112" height="56" rx="8" fill="#2b2636" stroke="#c2a7f4" stroke-opacity="0.7" /><text x="190" y="64" text-anchor="middle" class="label-strong">型の組</text><text x="190" y="82" text-anchor="middle">typecheck→lint</text>
+                  <rect x="268" y="40" width="112" height="56" rx="8" fill="#26232f" stroke="#4a4555" /><text x="324" y="64" text-anchor="middle" class="label-strong">全部が</text><text x="324" y="82" text-anchor="middle" class="label-strong">決まる</text>
+                  <rect x="402" y="40" width="112" height="56" rx="8" fill="#26232f" stroke="#4a4555" /><text x="458" y="73" text-anchor="middle" class="label-strong">止めの確認</text>
+                  <rect x="536" y="40" width="112" height="56" rx="8" fill="#2a2f3d" stroke="#87bafd" stroke-opacity="0.8" /><text x="592" y="64" text-anchor="middle" class="label-strong">空きを1回読む</text><text x="592" y="82" text-anchor="middle">once</text>
+                  <rect x="670" y="40" width="110" height="56" rx="8" fill="#2a2f3d" stroke="#87bafd" stroke-opacity="0.8" /><text x="725" y="64" text-anchor="middle" class="label-strong">単体・E2E</text><text x="725" y="82" text-anchor="middle">を起こす</text>
+                  <line x1="112" y1="68" x2="132" y2="68" stroke="#e8e3ea" stroke-opacity="0.6" marker-end="url(#arrow)" />
+                  <line x1="246" y1="68" x2="266" y2="68" stroke="#e8e3ea" stroke-opacity="0.6" marker-end="url(#arrow)" />
+                  <line x1="380" y1="68" x2="400" y2="68" stroke="#e8e3ea" stroke-opacity="0.6" marker-end="url(#arrow)" />
+                  <line x1="514" y1="68" x2="534" y2="68" stroke="#e8e3ea" stroke-opacity="0.6" marker-end="url(#arrow)" />
+                  <line x1="648" y1="68" x2="668" y2="68" stroke="#e8e3ea" stroke-opacity="0.6" marker-end="url(#arrow)" />
+                  <line x1="458" y1="96" x2="458" y2="146" stroke="#e8e3ea" stroke-opacity="0.6" stroke-dasharray="4 3" marker-end="url(#arrow)" />
+                  <text x="466" y="126">型の組が落ちていたら</text>
+                  <rect x="356" y="150" width="204" height="52" rx="8" fill="#26232f" stroke="#4a4555" stroke-dasharray="4 3" /><text x="458" y="172" text-anchor="middle" class="label-strong">子を起こさず止めた段</text><text x="458" y="190" text-anchor="middle">sysctl も worker の行も出ない</text>
+                  <text x="0" y="234" class="note">採らない: 波に前処理を持たせる（止めの確認より前に走り、止めた段でも読んでしまう）</text>
+                </g>
+              </svg>
+            </div>
+            <p class="lede">止めの確認を通った最初の重い段が、<code>once</code> で包んだ関数から空きを1回だけ読む。<b>止めた重い段は <code>sysctl</code> を読まず、worker の行も出さない。</b></p>
+          </div>
+
+          <div class="slide" role="group" aria-roledescription="slide" aria-label="7枚中7枚目" data-label="検証">
+            <div class="slide-head"><span class="slide-no">7 / 7</span><h3>検証は4件とも通過、検証役は注つきの合格</h3></div>
+            <div class="visual bare">
+              <div class="checks">
+                <ul class="check-list">
+                  <li><span class="ok" aria-label="通過">✓</span><span>tw verify（関連の単体を含む）</span><span class="num">6 段</span></li>
+                  <li><span class="ok" aria-label="通過">✓</span><span>計測用の check --full</span><span class="num">13670 件</span></li>
+                  <li><span class="ok" aria-label="通過">✓</span><span>型の組が落ちたら単体が子を起こさず止まる（実物）</span><span class="num">1 回</span></li>
+                  <li><span class="ok" aria-label="通過">✓</span><span>e2e-run.md の境目と実装の一致</span><span class="num">6 点</span></li>
+                </ul>
+                <div class="verdict">
+                  <div class="verdict-head">検証役の判定</div>
+                  <div class="verdict-value">PASS＋注 5件</div>
+                  <p>注のうち2件（worker 1つの量・スワップ減の主因）は GH-3345 で扱う。波の順の例は判別力が弱いが、実装の順は壊れていない。</p>
+                </div>
+              </div>
+            </div>
+            <p class="lede">tw verify と計測用の check --full が通り、<b>型の組が落ちたときの止まり方も実物で確かめた。</b></p>
+          </div>
+
+        </div>
+
+        <nav class="nav" aria-label="スライドを選ぶ" data-slot="bottom"></nav>
+        <p class="visually-hidden" role="status" aria-live="polite"></p>
+      </section>
+
+      <div class="favor">
+        <p><b>お願い:</b> ドラフト GH-3345（worker の数を固定して測り直し、ADR 0156 の式を見直す）の採否を決めてください。</p>
+        <button type="button" class="recommended">承認してタスク化（推奨）</button>
+        <button type="button">却下</button>
+      </div>
+    </article>
+  </div>
+
+  <div class="notes">
+    <h2>1枚の決まり</h2>
+    <ul>
+      <li><b>見出し1行・図か表1つ・本文3行まで。</b>図の枠は高さを固定し（この見本は 288px）、どの1枚でも図・文の位置がそろうので、めくっても目線が動かない。3行を超える文は切れる（見本では <code>line-clamp</code> で止めた）</li>
+      <li><b>見出しはその1枚の結論。</b>「重なり」「worker の量」のような題ではなく、「型の組と重い段の重なりが消えた」のように、それだけ読めば分かる文にする。番号の札には短い題を出す</li>
+      <li><b>1枚目は結論と数。</b>今の <code>conclusion</code> の1文目を見出しに、<code>keyFigures</code> を図の枠に、2文目を本文に置く</li>
+      <li><b>お願いはデッキの外。</b>めくった位置によらず、利用者が動く用件は紙の最下部に残す（今の <code>favor</code> と同じ置き場）</li>
+    </ul>
+
+    <h2>並べ方</h2>
+    <ul>
+      <li><b>横にめくる:</b> 1枚ずつ見せ、← →・スワイプ・番号の札で移る。最後の1枚で止まり、先頭へは戻らない（読み物の順番があるため）。紙の高さが1枚分で済む</li>
+      <li><b>縦に並べる:</b> 全部の1枚を縦に積み、番号の札の列を紙の上端に貼り付ける。スクロールしながら見出しだけを拾い読みできる。会話の流れのスクロールと同じ向きなので、吸着は付けていない</li>
+    </ul>
+
+    <h2>今の部品からの写し方（見本の割り方）</h2>
+    <table>
+      <thead><tr><th>今のレポートの欄</th><th>スライド</th></tr></thead>
+      <tbody>
+        <tr><td><code>conclusion</code>・<code>keyFigures</code></td><td>1枚目（数4つ＋結論の文）</td></tr>
+        <tr><td><code>figure</code>（主役の図）</td><td>2枚目</td></tr>
+        <tr><td><code>sections</code> の各節</td><td>1節＝1枚（節の中の図か表を上に、節の見出しをその1枚の見出しに）</td></tr>
+        <tr><td><code>checks</code>・検証役の判定</td><td>最後の1枚</td></tr>
+        <tr><td><code>favor</code>・<code>nextSteps</code></td><td>デッキの外（紙の最下部）</td></tr>
+      </tbody>
+    </table>
+
+    <h2>決めていないこと</h2>
+    <ul>
+      <li><b>3行に収まらない根拠の置き場。</b>今の節の表や注（この題材では計測の表の9行、検証役の注5件）は、1枚に載る分だけ選んで縮めた。全文を「この1枚を開く」で読ませるか、捨てるか</li>
+      <li><b>図の無い節。</b>文だけの節（手順・理由）は、図の枠に何を置くか（要点の箇条書き・引用・空けて文を大きく）</li>
+      <li><b>書き手の負担。</b>1枚ごとに「見出しの文＋図＋3行」を書かせるか、今の欄から描く側が割るか</li>
+      <li><b>狭い列。</b>幅 430px では横長の図が縮んで字が読めない（<code>narrow-2.png</code>）。狭いときは図を組み替えるか、縦に並べるに切り替えるか</li>
+      <li><b>書き出し・印刷（ADR 0073）と、草稿が段階的に届く表示との兼ね合い</b></li>
+    </ul>
+  </div>
+</div>
+
+<script type="module">
+const deck = document.getElementById("deck");
+const track = deck.querySelector(".track");
+const slides = [...track.querySelectorAll(".slide")];
+const status = deck.querySelector('[role="status"]');
+const navs = [...deck.querySelectorAll(".nav")];
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let current = 0;
+let settled = 0;
+let pending = null;
+
+function buildNav(nav) {
+  nav.replaceChildren();
+  const prev = Object.assign(document.createElement("button"), { type: "button", className: "turn", textContent: "‹ 前へ" });
+  prev.dataset.direction = "previous";
+  prev.setAttribute("aria-label", "前のスライド");
+  nav.append(prev);
+  slides.forEach((slide, index) => {
+    const step = document.createElement("button");
+    step.type = "button";
+    step.className = "step";
+    step.dataset.index = String(index);
+    step.innerHTML = `<b>${index + 1}</b>${slide.dataset.label}`;
+    step.setAttribute("aria-label", `${index + 1}枚目: ${slide.dataset.label}`);
+    nav.append(step);
+  });
+  const next = Object.assign(document.createElement("button"), { type: "button", className: "turn", textContent: "次へ ›" });
+  next.dataset.direction = "next";
+  next.setAttribute("aria-label", "次のスライド");
+  nav.append(next);
+}
+
+function arrangement() {
+  return deck.dataset.arrangement;
+}
+
+/* 縦並べは上の列だけ、横並べは下の列だけを見せる */
+function placeNavs() {
+  for (const nav of navs) {
+    nav.hidden = arrangement() === "vertical" ? nav.dataset.slot !== "top" : nav.dataset.slot !== "bottom";
+  }
+}
+
+function nearestHorizontal() {
+  const center = track.scrollLeft + track.clientWidth / 2;
+  let best = 0;
+  let distance = Infinity;
+  slides.forEach((slide, index) => {
+    const d = Math.abs(slide.offsetLeft + slide.offsetWidth / 2 - center);
+    if (d < distance) {
+      distance = d;
+      best = index;
+    }
+  });
+  return best;
+}
+
+function markCurrent(index) {
+  if (index === current && navs[0].querySelector('[aria-current="true"]')) return;
+  current = index;
+  for (const nav of navs) {
+    for (const step of nav.querySelectorAll(".step")) {
+      if (Number(step.dataset.index) === index) step.setAttribute("aria-current", "true");
+      else step.removeAttribute("aria-current");
+    }
+  }
+}
+
+function syncButtons() {
+  for (const nav of navs) {
+    const prev = nav.querySelector('[data-direction="previous"]');
+    const next = nav.querySelector('[data-direction="next"]');
+    const focused = document.activeElement;
+    prev.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    if (focused === prev && prev.disabled) next.focus();
+    if (focused === next && next.disabled) prev.focus();
+  }
+}
+
+function settle(index) {
+  markCurrent(index);
+  syncButtons();
+  if (index !== settled) {
+    status.textContent = `${slides.length}枚中${index + 1}枚目: ${slides[index].dataset.label}`;
+    settled = index;
+  }
+  pending = null;
+}
+
+function goTo(index, instant = false) {
+  const target = Math.max(0, Math.min(slides.length - 1, index));
+  pending = target;
+  markCurrent(target);
+  const behavior = instant || reduceMotion.matches ? "instant" : "smooth";
+  if (arrangement() === "horizontal") {
+    track.scrollTo({ left: slides[target].offsetLeft, behavior });
+    if (instant) settle(target);
+  } else {
+    slides[target].scrollIntoView({ block: "start", behavior });
+    settle(target);
+  }
+}
+
+for (const nav of navs) {
+  buildNav(nav);
+  nav.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const base = pending ?? current;
+    if (button.dataset.direction === "previous") goTo(base - 1);
+    else if (button.dataset.direction === "next") goTo(base + 1);
+    else goTo(Number(button.dataset.index));
+  });
+}
+
+let frame = 0;
+track.addEventListener("scroll", () => {
+  if (arrangement() !== "horizontal" || pending !== null || frame) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    markCurrent(nearestHorizontal());
+  });
+});
+if ("onscrollend" in window) {
+  track.addEventListener("scrollend", () => {
+    if (arrangement() === "horizontal") settle(nearestHorizontal());
+  });
+} else {
+  let timer = 0;
+  track.addEventListener("scroll", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (arrangement() === "horizontal") settle(nearestHorizontal());
+    }, 120);
+  });
+}
+
+/* 縦並べ: 上端の列の下を横切る1枚を今の1枚とする */
+const observer = new IntersectionObserver(
+  (entries) => {
+    if (arrangement() !== "vertical") return;
+    const visible = entries.filter((entry) => entry.isIntersecting);
+    if (visible.length === 0) return;
+    const top = visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    markCurrent(slides.indexOf(top.target));
+    syncButtons();
+  },
+  { rootMargin: "-30% 0px -60% 0px" },
+);
+slides.forEach((slide) => observer.observe(slide));
+
+function setArrangement(next) {
+  const keep = current;
+  deck.dataset.arrangement = next;
+  for (const button of deck.querySelectorAll(".arrangement button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.arrangement === next));
+  }
+  placeNavs();
+  requestAnimationFrame(() => goTo(keep, true));
+}
+
+deck.querySelector(".arrangement").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-arrangement]");
+  if (button) setArrangement(button.dataset.arrangement);
+});
+
+const params = new URLSearchParams(location.search);
+placeNavs();
+markCurrent(0);
+syncButtons();
+if (params.get("arrangement") === "vertical") setArrangement("vertical");
+if (params.has("slide")) requestAnimationFrame(() => requestAnimationFrame(() => goTo(Number(params.get("slide")) - 1, true)));
+</script>
+</body>
+</html>
