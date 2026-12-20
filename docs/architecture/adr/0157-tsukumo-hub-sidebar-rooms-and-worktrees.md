@@ -34,7 +34,7 @@
 | 4    | 起こす外部コマンドは許可の表にある                           | `test/architecture/outside-world.test.ts` の `ALLOWED_COMMANDS`                                                        | `orca`・`git`・`pnpm`・`tw` はある。新しいコマンドは要らない                                                                                                                                                 |
 | 4    | tsukumo のリポジトリの作業ツリーは依存が無いと部屋が起きない | `src/server/checkout/adapter/checkout-launch.ts` の `delegateToCheckout`                                               | tsukumo のリポジトリの別の作業ツリーで起こすと、そのチェックアウトの `bin/tsukumo` に委譲する。`node_modules` が無いと起きない                                                                               |
 | 5    | 作業ツリーの着手中のタスクは tw の読む口から読める           | `src/server/usage/adapter/tw-claim-list.ts`、`tw status --claims`（2026-12-20）                                        | `tw status --claims` が1行の JSON を返す。1回およそ0.3秒。tw の内部の保存先は読まない                                                                                                                        |
-| 5    | レーンの作業ツリーと起点の対応は tw が持つ                   | `docs/architecture/adr/0129-parallel-lanes-in-one-conversation.md`、tsukumo-plugins の `lanes.py`                      | 対応は tw の登録簿にある。登録簿を外から読む口は今は無い                                                                                                                                                     |
+| 5    | レーンの作業ツリーと起点の対応は tw が持つ                   | `docs/architecture/adr/0129-parallel-lanes-in-one-conversation.md`、`tw status --lanes`（2026-12-20）                  | 対応は tw の登録簿にあり、`tw status --lanes` が `LANE`・タスク ID・状態・作業ツリー・起点の行で出す。登録簿は共有の git dir にあり、同じリポジトリのどの作業ツリーで打っても全部のレーンが出る              |
 | 2    | 止めた部屋の会話は、同じ作業ツリーで起こし直すと続きを開ける | `docs/requirements/session-restore.md`「目印」                                                                         | 起動は新規から始まり、前のセッションは切り替え先の一覧に並ぶ（一覧はポートで絞らない）                                                                                                                       |
 | 3    | 所在のファイルには起動トークン入りの URL がすでに載る        | `src/server/view-server/adapter/instance-location-file.ts` の `instanceLocationSchema`                                 | `url` は `?t=<起動トークン>` 付き。ハブの所在も同じ扱いで置ける                                                                                                                                              |
 | 7    | 部屋の iframe からハブの URL の鍵は読めない                  | ブラウザの既定の Referrer-Policy（`strict-origin-when-cross-origin`）                                                  | ポートの違う iframe へはオリジンだけが送られ、クエリの鍵は渡らない。明示の `no-referrer` で既定に頼らない形にする                                                                                            |
@@ -125,7 +125,7 @@ type RoomSlot =
 **採る: ハブが並べるリポジトリは、ハブを打った cwd のリポジトリと、動いている部屋の cwd のリポジトリ（`git rev-parse --git-common-dir` で同じリポジトリの作業ツリーを束ねる）。リポジトリごとに `git worktree list --porcelain` で作業ツリーを並べ、部屋の cwd を作業ツリーに当てる。行に出す作業ツリーの様子は、既定のブランチとの差（↑↓）・未コミットの件数・着手中のタスク（`tw status --claims` をその作業ツリーで打つ）。読み直すのは、画面を開いたとき・操作のあと・30 秒おき（画面が見えているあいだだけ）。**
 
 - git のリポジトリに入らない cwd の部屋は「ほかのディレクトリ」の群に並べる
-- レーンの作業ツリーは、起点の作業ツリー（の部屋）の下に入れ子で出す。起点との対応は tw の読む口から読む。今の tw には読む口が無いので、tsukumo-plugins の tw に読む口を足す（後段の順 6）。読めないあいだは、レーンの作業ツリーを親の無い作業ツリーとして並べる
+- レーンの作業ツリーは、起点の作業ツリー（の部屋）の下に入れ子で出す。起点との対応は `tw status --lanes` から読む。読めないときは、レーンの作業ツリーを親の無い作業ツリーとして並べる
 - 打つコマンドは1回ずつ時間の上限を持ち、失敗した様子は「読めない」と出して行を落とさない
 - 会話内容の境界は変えない。ハブのサーバが読むのは git と tw の出力（作業ツリー・ブランチ・件数・タスク ID）だけで、部屋のセッションにはつながない。今のフェーズの名前と最新のセリフは今どおり部屋が iframe から画面へ渡す（ADR 0152 論点 1）
 
@@ -200,7 +200,7 @@ type RoomSlot =
 | 3   | サイドバーの器: 2列の配置、リポジトリの群と行、格子のマスの頭、幅のつまみの引き継ぎ、行の「⋯」のメニューの器（論点 6）                                  | opus   |
 | 4   | 部屋の出どころと操作: 持ち主、起動中・失敗の行、部屋の追加（既存の作業ツリー・ほかのディレクトリ）・停止・起こし直し・ログ、操作の口と守り（論点 2・7） | opus   |
 | 5   | 作業ツリーの一覧と様子: リポジトリの束ね方、部屋の無い作業ツリーの行、差・未コミット・着手中のタスク、読み直しの間隔（論点 5）                          | sonnet |
-| 6   | レーンの入れ子: tw にレーンと起点の対応を読む口を足し（tsukumo-plugins）、起点の部屋の下に出す（論点 5）                                                | sonnet |
+| 6   | レーンの入れ子: `tw status --lanes` でレーンと起点の対応を読み、起点の部屋の下に出す（論点 5）                                                          | sonnet |
 | 7   | 作業ツリーの作成: 作業ツリーの口と Orca・git の2つの実装、名前の既定、依存の導入、追加のダイアログの「新しい作業ツリー」（論点 4）                      | opus   |
 | 8   | 作業ツリーの削除: 検査、削除のダイアログ、サーバでの検査し直し、Orca・git での削除とブランチの扱い（論点 4）                                            | opus   |
 | 9   | 答え待ちへ移るボタンとキー、タブの題の件数（論点 8）                                                                                                    | sonnet |
