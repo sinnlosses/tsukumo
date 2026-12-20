@@ -232,6 +232,20 @@ describe("routeRoomGridRequest", () => {
     ["版の鍵が合う GET", "GET", hubRoutePath("revision", FAKE_GRID_KEY), undefined, "revision"],
     ["版の鍵が違う", "GET", hubRoutePath("revision", FAKE_TOKEN_A), undefined, "forbidden"],
     ["版への POST", "POST", hubRoutePath("revision", FAKE_GRID_KEY), HUB_ORIGIN, "not-found"],
+    [
+      "作業ツリーの様子の鍵が合う GET",
+      "GET",
+      hubRoutePath("worktree-states", FAKE_GRID_KEY),
+      undefined,
+      "worktree-states",
+    ],
+    [
+      "作業ツリーの様子の鍵が違う",
+      "GET",
+      hubRoutePath("worktree-states", FAKE_TOKEN_A),
+      undefined,
+      "forbidden",
+    ],
   ])("%s（%s %s・Origin %s）は %s の判定を返す", (_name, method, path, origin, expected) => {
     expect(route(method, path, origin)).toEqual({ kind: expected })
   })

@@ -1,7 +1,12 @@
 import { describe, expect, test } from "vitest"
 
 import type { RoomRepository } from "../../../scripts/hub/room-grid.ts"
-import { groupRooms, roomsInNumberOrder } from "../../../scripts/hub/room-group.ts"
+import {
+  groupRooms,
+  groupRows,
+  type RepositoryWorktrees,
+  roomsInNumberOrder,
+} from "../../../scripts/hub/room-group.ts"
 import type { RoomSlot, RowOnlySlot } from "../../../scripts/hub/room-slot.ts"
 
 const ALPHA = { name: "架空のリポジトリA", path: "~/架空/alpha" } satisfies RoomRepository
@@ -137,5 +142,81 @@ describe("roomsInNumberOrder", () => {
       [4, 7330],
       [5, 7328],
     ])
+  })
+})
+
+describe("作業ツリーの並び", () => {
+  const worktrees: RepositoryWorktrees = {
+    repository: ALPHA,
+    worktrees: [
+      { path: "/架空/本体", branch: "main", cwds: [] },
+      { path: "/架空/作業-1", branch: "作業-1", cwds: ["/架空/作業場-7330"] },
+      { path: "/架空/作業-2", cwds: [] },
+      { path: "/架空/作業-3", cwds: ["/架空/作業ツリー-4"] },
+    ],
+  }
+  const slots = [room(7330, ALPHA), room(7331, ALPHA), rowOnly("failed", 4, ALPHA)]
+
+  function rowShape(): unknown {
+    const [group] = groupRooms(slots, [worktrees])
+    return group === undefined
+      ? []
+      : groupRows(group).map((row) => {
+          switch (row.kind) {
+            case "room":
+              return ["room", row.numbered.number, row.worktreePath]
+            case "row-only":
+              return ["row-only", row.slot.index, row.worktreePath]
+            case "roomless":
+              return ["roomless", row.worktree.path]
+          }
+        })
+  }
+
+  test("行は git worktree list の順に作業ツリーごとに並べ、行の無い作業ツリーは部屋の無い行にし、どこにも当たらない行は最後に置く", () => {
+    expect(rowShape()).toEqual([
+      ["roomless", "/架空/本体"],
+      ["room", 1, "/架空/作業-1"],
+      ["roomless", "/架空/作業-2"],
+      ["row-only", 4, "/架空/作業-3"],
+      ["room", 2, undefined],
+    ])
+  })
+
+  test("部屋の番号は行の並びで振り、ポートが後の部屋が先の作業ツリーにあれば先に番号を取る", () => {
+    const later: RepositoryWorktrees = {
+      repository: ALPHA,
+      worktrees: [
+        { path: "/架空/本体", cwds: [] },
+        { path: "/架空/作業-2", cwds: ["/架空/作業場-7331"] },
+        { path: "/架空/作業-5", cwds: ["/架空/作業場-7330"] },
+      ],
+    }
+    const [group] = groupRooms([room(7330, ALPHA), room(7331, ALPHA)], [later])
+    const rows = group === undefined ? [] : groupRows(group)
+
+    expect(
+      rows.flatMap((row) =>
+        row.kind === "room" ? [[row.numbered.number, row.numbered.room.port]] : [],
+      ),
+    ).toEqual([
+      [1, 7331],
+      [2, 7330],
+    ])
+    expect(
+      roomsInNumberOrder(group === undefined ? [] : [group]).map(({ number }) => number),
+    ).toEqual([1, 2])
+  })
+
+  test("部屋の番号は部屋の無い作業ツリーに取られない", () => {
+    expect(roomsInNumberOrder(groupRooms(slots, [worktrees])).map(({ number }) => number)).toEqual([
+      1, 2,
+    ])
+  })
+
+  test("部屋が1つも無いリポジトリも、作業ツリーを渡せば群に出る", () => {
+    const groups = groupRooms([], [worktrees])
+    expect(groups.map((group) => group.kind)).toEqual(["repository"])
+    expect(groups[0]?.rooms).toEqual([])
   })
 })

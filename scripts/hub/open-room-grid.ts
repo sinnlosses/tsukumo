@@ -59,6 +59,7 @@ async function main(): Promise<void> {
 
   const server = createHubServer({
     key,
+    cwd: process.cwd(),
     host,
     children,
     isStopping: () => stopping,

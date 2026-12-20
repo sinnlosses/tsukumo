@@ -18,7 +18,7 @@ import {
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
 import { queryGit } from "../shared/git-query.ts"
 import { readServingInstanceLocations } from "../shared/live-instance-location.ts"
-import { readRoomlessWorktrees } from "./hub-worktree.ts"
+import { readRepositoryWorktrees, roomlessWorktreesOf } from "./hub-worktree.ts"
 import { type ReopenRequest, reopenRequestSchema } from "./reopen-hub.ts"
 import { buildRoomGridHtml } from "./room-grid-page.ts"
 import {
@@ -51,6 +51,7 @@ import {
   type RunningSlot,
 } from "./room-slot.ts"
 import type { HubChildren } from "./spawn-children.ts"
+import { readWorktreeStates } from "./worktree-state-read.ts"
 
 /** ハブのサーバを待ち受けさせるホスト。tsukumo のビューサーバと同じく外からは届かせない。 */
 const BIND_HOST = "127.0.0.1"
@@ -64,6 +65,8 @@ const REQUEST_BODY_LIMIT_BYTES = 16 * 1024
  */
 type HubServerOptions = {
   readonly key: string
+  /** ハブを打った cwd。そのリポジトリの作業ツリーも並べる。 */
+  readonly cwd: string
   readonly host: Host
   readonly children: Pick<
     HubChildren,
@@ -195,7 +198,9 @@ async function respond(
         return
       }
       const added = parseAddRoomBody(body, {
-        worktrees: readRoomlessWorktrees(scanRooms(states)),
+        worktrees: roomlessWorktreesOf(
+          readRepositoryWorktrees(scanRooms(states), hub.cwd, userHomeDir()),
+        ),
         home: userHomeDir(),
         isDirectory,
       })
@@ -229,6 +234,18 @@ async function respond(
       )
       return
     }
+    case "worktree-states": {
+      const repositories = readRepositoryWorktrees(scanRooms(states), hub.cwd, userHomeDir())
+      const readings = await readWorktreeStates(
+        repositories.flatMap(({ worktrees }) => worktrees.map(({ path }) => path)),
+      )
+      response.writeHead(200, {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+      })
+      response.end(JSON.stringify({ states: readings }))
+      return
+    }
     case "revision":
       response.writeHead(200, {
         "content-type": "application/json; charset=utf-8",
@@ -238,6 +255,7 @@ async function respond(
       return
     case "grid": {
       const slots = scanRooms(states)
+      const repositories = readRepositoryWorktrees(slots, hub.cwd, userHomeDir())
       const roomPorts = slots.flatMap((slot) =>
         slot.kind === "running" && slot.owner.kind === "spawned" ? [slot.room.port] : [],
       )
@@ -254,7 +272,8 @@ async function respond(
             : { bringToFrontHref: roomGridBringToFrontPath(hub.key) }),
           stopAll: { href: roomGridStopAllPath(hub.key), roomPorts },
           actions: { key: hub.key, revision: hub.children.revision() },
-          addRoom: { worktrees: readRoomlessWorktrees(slots), home: userHomeDir() },
+          addRoom: { worktrees: roomlessWorktreesOf(repositories), home: userHomeDir() },
+          repositories,
         }),
       )
       return

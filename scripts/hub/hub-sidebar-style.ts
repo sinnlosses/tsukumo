@@ -80,6 +80,13 @@ export function hubSidebarCss(): string {
   @media (prefers-reduced-motion: reduce) { .row-status[data-status="starting"]::before { animation: none; } }
   .row-external { flex: none; padding: 0 6px; border: 1px dashed #555; border-radius: 4px; color: #a8a8a8; font-size: 11px; }
   .slot-row { display: flex; gap: 8px; padding: 8px; border: 1px dashed #3c3c3c; border-radius: 8px; font-size: 14px; line-height: 1.45; }
+  .roomless-row { align-items: center; border-color: #3c3c3c; }
+  .roomless-row .room-place { margin-left: 8px; font-size: 12px; }
+  .worktree-state { color: #a8a8a8; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .worktree-state[hidden] { display: none; }
+  .worktree-start { flex: none; padding: 2px 12px; border: 1px solid #555; border-radius: 999px; background: #2a2a2a; color: inherit; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
+  .worktree-start:hover:not(:disabled) { background: #3a3a3a; }
+  .worktree-start:disabled { cursor: progress; opacity: 0.6; }
   .row-note { color: #a8a8a8; font-size: 12px; overflow-wrap: anywhere; }
   .row-log { align-self: flex-start; padding: 1px 10px; border: 1px solid #555; border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
   .row-log:hover { background: #333; }

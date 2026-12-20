@@ -29,6 +29,7 @@ const PAGE = {
   stopAll: { href: roomGridStopAllPath(FAKE_GRID_KEY), roomPorts: [] },
   actions: { key: FAKE_GRID_KEY, revision: 4 },
   addRoom: { worktrees: [], home: HOME },
+  repositories: [],
 }
 
 describe("buildRoomGridHtml", () => {

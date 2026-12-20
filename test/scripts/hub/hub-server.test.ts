@@ -70,6 +70,7 @@ async function startHub(
   const states = options.states ?? []
   const server = createHubServer({
     key: FAKE_GRID_KEY,
+    cwd: "/架空/ハブ",
     host: HOST,
     children: {
       start: (cwd) => {

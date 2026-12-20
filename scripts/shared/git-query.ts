@@ -1,6 +1,6 @@
 // git への問い合わせを1回打つ、という概念1つを持つ。答えが取れなければ undefined に畳むか、共通ディレクトリだけ例外に畳む。`git` だけを呼ぶ。
 
-import { execFileSync } from "node:child_process"
+import { execFile, execFileSync } from "node:child_process"
 
 const COMMON_DIRECTORY_ARGS = ["rev-parse", "--path-format=absolute", "--git-common-dir"] as const
 
@@ -25,6 +25,33 @@ export function queryGit(
   } catch {
     return undefined
   }
+}
+
+/** `queryGit` の非同期版。待つあいだ常駐プロセスのイベントループを止めない。 */
+export function queryGitAsync(
+  cwd: string,
+  args: readonly string[],
+  options: GitQueryOptions = {},
+): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    try {
+      execFile(
+        "git",
+        [...args],
+        {
+          cwd,
+          encoding: "utf8",
+          ...(options.timeoutMs === undefined ? {} : { timeout: options.timeoutMs }),
+        },
+        (error, stdout) => {
+          resolve(error === null ? stdout : undefined)
+        },
+      )
+    } catch {
+      // git を起こせないときは、答えなしとして返す
+      resolve(undefined)
+    }
+  })
 }
 
 /** `cwd` から見た git の共通ディレクトリの絶対パス。git で引けなければ undefined。 */

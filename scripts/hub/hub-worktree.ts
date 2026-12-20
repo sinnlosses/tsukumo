@@ -1,38 +1,67 @@
-// 並べているリポジトリの作業ツリーの一覧を git で読み、部屋の無い作業ツリーを返す。`git` だけを呼ぶ。
+// 並べているリポジトリの作業ツリーの一覧を git で読み、行（部屋・起動中・失敗）を作業ツリーに当てる。`git` だけを呼ぶ。
 
 import { realpathSync } from "node:fs"
 
 import { uniqueBy } from "remeda"
 
 import { queryGit } from "../shared/git-query.ts"
-import { ROOM_GIT_TIMEOUT_MS } from "./room-repository.ts"
+import type { RepositoryWorktrees } from "./room-group.ts"
+import { readRoomRepository, ROOM_GIT_TIMEOUT_MS } from "./room-repository.ts"
 import type { RoomSlot } from "./room-slot.ts"
-import { parseWorktreeList, type RepositoryWorktree, roomlessWorktrees } from "./worktree-list.ts"
+import { owningWorktree, parseWorktreeList, type RepositoryWorktree } from "./worktree-list.ts"
 
 /**
- * 並べているリポジトリごとに、その行の cwd の1つで作業ツリーの一覧を読み、行（動いている部屋・起動中・失敗）の無いものを返す。
+ * 並べているリポジトリ（行の cwd のリポジトリと、ハブを打った cwd `hubCwd` のリポジトリ）ごとに、
+ * その cwd の1つで作業ツリーの一覧を読み、作業ツリーごとに当たる行の cwd を付ける。
  * 起動中・失敗の行も数えるので、同じ作業ツリーへ二重に起こさない。
  */
-export function readRoomlessWorktrees(slots: readonly RoomSlot[]): readonly RepositoryWorktree[] {
-  const places = slots.map((slot) =>
-    slot.kind === "running"
-      ? { cwd: slot.room.cwd, repository: slot.room.repository }
-      : { cwd: slot.cwd, repository: slot.repository },
-  )
-  const representatives = uniqueBy(
-    places.flatMap(({ cwd, repository }) =>
-      repository === undefined ? [] : [{ cwd, repositoryPath: repository.path }],
+export function readRepositoryWorktrees(
+  slots: readonly RoomSlot[],
+  hubCwd: string,
+  home: string,
+): readonly RepositoryWorktrees[] {
+  const places = [
+    ...slots.map((slot) =>
+      slot.kind === "running"
+        ? { cwd: slot.room.cwd, repository: slot.room.repository }
+        : { cwd: slot.cwd, repository: slot.repository },
     ),
-    ({ repositoryPath }) => repositoryPath,
-  )
-  return roomlessWorktrees(
-    representatives.flatMap(({ cwd }) => readRepositoryWorktrees(cwd)),
-    places.map(({ cwd }) => realpathOrSelf(cwd)),
+    { cwd: hubCwd, repository: readRoomRepository(hubCwd, home) },
+  ]
+  const slotCwds = places.slice(0, slots.length)
+  return uniqueBy(
+    places.flatMap(({ cwd, repository }) =>
+      repository === undefined ? [] : [{ cwd, repository }],
+    ),
+    ({ repository }) => repository.path,
+  ).map(({ cwd, repository }) => {
+    const worktrees = readWorktrees(cwd)
+    const own = slotCwds.filter((place) => place.repository?.path === repository.path)
+    return {
+      repository,
+      worktrees: worktrees.map((worktree) => ({
+        ...worktree,
+        cwds: own
+          .filter(
+            (place) => owningWorktree(worktrees, realpathOrSelf(place.cwd))?.path === worktree.path,
+          )
+          .map((place) => place.cwd),
+      })),
+    }
+  })
+}
+
+/** 行の無い作業ツリー。 */
+export function roomlessWorktreesOf(
+  repositories: readonly RepositoryWorktrees[],
+): readonly RepositoryWorktree[] {
+  return repositories.flatMap(({ worktrees }) =>
+    worktrees.flatMap(({ cwds, ...worktree }) => (cwds.length === 0 ? [worktree] : [])),
   )
 }
 
 /** `cwd` のリポジトリの作業ツリーの一覧。パスは realpath にそろえる。git の外・失敗・時間切れは空。 */
-function readRepositoryWorktrees(cwd: string): readonly RepositoryWorktree[] {
+function readWorktrees(cwd: string): readonly RepositoryWorktree[] {
   const output = queryGit(cwd, ["worktree", "list", "--porcelain", "-z"], {
     timeoutMs: ROOM_GIT_TIMEOUT_MS,
   })

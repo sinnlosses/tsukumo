@@ -29,6 +29,7 @@ type ChildRouteKind = "stop-room" | "restart-room" | "open-room-log"
  * ハブのサーバへの要求の行き先。
  * `bring-to-front` の `port` は 1 以上の整数で、タブを前に出す部屋を指す。
  * `reopen` は打ち直したハブからの頼み。`stop-all` はページからの「全部止めて終わる」。
+ * `worktree-states` は並べている作業ツリーの様子を読んで返す（宛先はサーバが決め、要求からパスを受けない）。
  * `add-room` は部屋の追加、`ChildRouteKind` の `child` は 1 以上の子の番号、`revision` は子の今の版。
  * `forbidden` は鍵か送り手が口の守りに合わない要求。
  */
@@ -40,6 +41,7 @@ export type RoomGridRoute =
   | { readonly kind: "add-room" }
   | { readonly kind: ChildRouteKind; readonly child: number }
   | { readonly kind: "revision" }
+  | { readonly kind: "worktree-states" }
   | { readonly kind: "forbidden" }
   | { readonly kind: "not-found" }
 
@@ -62,6 +64,7 @@ const HUB_ROUTES = {
   "restart-room": { method: "POST", path: "/room-grid/restart", sender: "page" },
   "open-room-log": { method: "POST", path: "/room-grid/log", sender: "page" },
   revision: { method: "GET", path: "/room-grid/revision", sender: "key" },
+  "worktree-states": { method: "GET", path: "/room-grid/worktree-states", sender: "key" },
 } as const satisfies Record<Exclude<RoomGridRoute["kind"], "forbidden" | "not-found">, HubRouteRule>
 
 type HubRouteKind = keyof typeof HUB_ROUTES
@@ -168,6 +171,7 @@ export function routeRoomGridRequest(
     case "stop-all":
     case "add-room":
     case "revision":
+    case "worktree-states":
       return { kind }
     case "bring-to-front": {
       const port = readInteger(parsed.searchParams, PORT_QUERY_NAME, 1)

@@ -12,7 +12,12 @@ import {
 } from "./room-dialog.ts"
 import { roomGridScript } from "./room-grid-script.ts"
 import { roomGridCss } from "./room-grid-style.ts"
-import { groupRooms, type NumberedRoom, roomsInNumberOrder } from "./room-group.ts"
+import {
+  groupRooms,
+  type NumberedRoom,
+  type RepositoryWorktrees,
+  roomsInNumberOrder,
+} from "./room-group.ts"
 import { roomDetail, roomPlace } from "./room-label.ts"
 import type { RoomSlot } from "./room-slot.ts"
 import type { HubStopAll } from "./stop-hub-script.ts"
@@ -39,10 +44,11 @@ export function buildRoomGridHtml(
     readonly stopAll: HubStopAll
     readonly actions: HubRoomActions
     readonly addRoom: HubAddRoom
+    readonly repositories: readonly RepositoryWorktrees[]
   },
 ): string {
   const canBringToFront = page.bringToFrontHref !== undefined
-  const groups = groupRooms(slots)
+  const groups = groupRooms(slots, page.repositories)
   const numbered = roomsInNumberOrder(groups)
   const stageHtml =
     numbered.length > 0

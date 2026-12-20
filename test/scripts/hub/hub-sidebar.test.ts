@@ -378,3 +378,26 @@ describe("hubSidebarHtml", () => {
     })
   })
 })
+
+describe("部屋の無い作業ツリーの行", () => {
+  const html = hubSidebarHtml(
+    groupRooms(
+      [],
+      [{ repository: ALPHA, worktrees: [{ path: "/架空/作業-2", branch: "別の枝", cwds: [] }] }],
+    ),
+    PAGE,
+  )
+
+  test("作業ツリーの名前の後ろに「部屋なし」と様子の置き場、「起こす」のボタンを出し、番号も押して開く本体も持たない", () => {
+    const row = /<li class="sidebar-row" data-kind="roomless"([^>]*)>([\s\S]*?)<\/li>/.exec(html)
+
+    expect(row?.[1]).toBe(` data-worktree-path="/架空/作業-2"`)
+    expect(row?.[2]).toContain(
+      `<span class="row-name">作業-2<span class="room-place">部屋なし ・ 別の枝</span></span>`,
+    )
+    expect(row?.[2]).toContain(`<button type="button" class="worktree-start">起こす</button>`)
+    expect(row?.[2]).toContain(`<span class="worktree-state" hidden></span>`)
+    expect(row?.[2]).not.toContain("room-number")
+    expect(row?.[2]).not.toContain("room-row")
+  })
+})

@@ -18,6 +18,7 @@ const ROOM_CONFIRM_ALERTS = {
 
 /**
  * 「＋ 部屋を追加」は追加のダイアログを開き、送って受けられたら読み直し、断られたら理由を出して開いたままにする。
+ * 部屋の無い作業ツリーの行の「起こす」（`.worktree-start`）は、行の `data-worktree-path` を追加の口へ `worktree` として送り、受けられたら読み直す。
  * 行の操作（`.room-restart`・`.room-stop`・`.room-dismiss`・`.room-log`）は、行の `<li>` の `data-child` を子の番号にして送る。
  * 起こし直す・止めるは、部屋から届いた語が `needsRoomConfirm` なら確認のダイアログを挟む。
  * 送るあいだは行のボタンを止めて `.row-result` に送っている語を出し、受けられたら読み直す。ログは答えの本文を `.row-result` に出す。
@@ -78,6 +79,7 @@ export function roomActionScript(actions: HubRoomActions): string {
     }
     result.textContent = sent.text;
     buttons.forEach((button) => { button.disabled = false; });
+    refreshWorktreeStates();
   }
   const roomConfirmDialog = document.querySelector(".room-confirm-dialog");
   let confirmingRoomAction;
@@ -106,6 +108,22 @@ export function roomActionScript(actions: HubRoomActions): string {
     } else {
       sendRowAction(row, kind);
     }
+  });
+  document.addEventListener("click", async (event) => {
+    const button = event.target instanceof Element ? event.target.closest(".worktree-start") : null;
+    if (button === null) return;
+    const row = button.closest(".sidebar-row");
+    const result = row.querySelector(".row-result");
+    button.disabled = true;
+    result.textContent = "起こしている…";
+    result.hidden = false;
+    const sent = await sendRoomAction(roomActionHrefs.add, undefined, { place: "worktree", path: row.dataset.worktreePath });
+    if (sent.ok) {
+      reloadGrid();
+      return;
+    }
+    result.textContent = sent.text;
+    button.disabled = false;
   });
   const addRoomDialog = document.querySelector(".add-room-dialog");
   const addRoomForm = addRoomDialog.querySelector(".add-room-form");

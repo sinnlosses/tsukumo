@@ -1,4 +1,4 @@
-// `git worktree list` の出力を作業ツリーの並びにし、部屋の無い作業ツリーを選ぶ。外の世界に触らない。
+// `git worktree list` の出力を作業ツリーの並びにし、行の cwd を当てる。外の世界に触らない。
 
 /** `git worktree list` の作業ツリー1つ。`branch` は `refs/heads/` を外した名前で、detached HEAD では無い。 */
 export type RepositoryWorktree = {
@@ -35,20 +35,17 @@ export function parseWorktreeList(output: string): readonly RepositoryWorktree[]
 }
 
 /**
- * 行の cwd を、それを含む作業ツリーのうち最も長いパスのもの（入れ子の作業ツリー）に当て、行の当たらない作業ツリーを返す。
- * `cwds` と作業ツリーのパスは同じ形（realpath）にそろえてから渡す。
+ * `cwd` を含む作業ツリーのうち最も長いパスのもの（入れ子の作業ツリー）。当たる作業ツリーが無ければ undefined。
+ * `cwd` と作業ツリーのパスは同じ形（realpath）にそろえてから渡す。
  */
-export function roomlessWorktrees(
+export function owningWorktree(
   worktrees: readonly RepositoryWorktree[],
-  cwds: readonly string[],
-): readonly RepositoryWorktree[] {
-  const occupied = cwds.flatMap((cwd) => {
-    const [owner] = worktrees
-      .filter((worktree) => cwd === worktree.path || cwd.startsWith(`${worktree.path}/`))
-      .toSorted((a, b) => b.path.length - a.path.length)
-    return owner === undefined ? [] : [owner.path]
-  })
-  return worktrees.filter((worktree) => !occupied.includes(worktree.path))
+  cwd: string,
+): RepositoryWorktree | undefined {
+  const [owner] = worktrees
+    .filter((worktree) => cwd === worktree.path || cwd.startsWith(`${worktree.path}/`))
+    .toSorted((a, b) => b.path.length - a.path.length)
+  return owner
 }
 
 function fieldValue(fields: readonly string[], name: string): string | undefined {

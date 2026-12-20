@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "vitest"
 
-import { parseWorktreeList, roomlessWorktrees } from "../../../scripts/hub/worktree-list.ts"
+import { parseWorktreeList, owningWorktree } from "../../../scripts/hub/worktree-list.ts"
 
 /** `git worktree list --porcelain -z` の形。欄は NUL で終わり、作業ツリーのあとに空の欄を置く。 */
 function porcelain(records: readonly (readonly string[])[]): string {
@@ -38,22 +38,20 @@ describe("parseWorktreeList", () => {
   })
 })
 
-describe("roomlessWorktrees", () => {
+describe("owningWorktree", () => {
   const main = { path: "/架空/本体", branch: "main" }
   const nested = { path: "/架空/本体/.worktrees/lane-1", branch: "lane-1" }
   const sibling = { path: "/架空/作業-2", branch: "作業-2" }
 
-  test("行の cwd を含む作業ツリーのうち最も長いものに当て、行の無い作業ツリーだけを返す", () => {
-    expect(
-      roomlessWorktrees([main, nested, sibling], ["/架空/本体/.worktrees/lane-1/src"]),
-    ).toEqual([main, sibling])
+  test("cwd を含む作業ツリーのうち最も長いものに当てる", () => {
+    expect(owningWorktree([main, nested, sibling], "/架空/本体/.worktrees/lane-1/src")).toBe(nested)
   })
 
-  test("入れ子の外側の作業ツリーの部屋は、内側の作業ツリーを埋めない", () => {
-    expect(roomlessWorktrees([main, nested, sibling], ["/架空/本体"])).toEqual([nested, sibling])
+  test("入れ子の外側の作業ツリーの cwd は、内側の作業ツリーに当たらない", () => {
+    expect(owningWorktree([main, nested, sibling], "/架空/本体")).toBe(main)
   })
 
-  test("名前の頭だけが同じディレクトリは含まない", () => {
-    expect(roomlessWorktrees([sibling], ["/架空/作業-20"])).toEqual([sibling])
+  test("名前の頭だけが同じディレクトリには当たらない", () => {
+    expect(owningWorktree([sibling], "/架空/作業-20")).toBeUndefined()
   })
 })
