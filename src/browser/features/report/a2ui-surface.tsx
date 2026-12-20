@@ -18,6 +18,7 @@ import {
   A2UI_ROOT_ID,
   type A2uiReportPart,
   a2uiPartsById,
+  a2uiSlideRuns,
 } from "../../../shared/report/a2ui-report-outline.ts"
 import type { MainViewSurfaceLeafRegion } from "../../../shared/session/main-view-surface-shape.ts"
 import { Divider } from "../../components/ui/divider/divider.tsx"
@@ -44,7 +45,7 @@ import { loadReportCatalogApis } from "./domain/a2ui-catalog-load.ts"
 import { filterBadges, hasBoundChoicePicker, isSortableTable } from "./domain/a2ui-table-view.ts"
 import { beforeAfterPairIdsInOrder, type PairView, pairSwitchLabels } from "./domain/pair-view.ts"
 import { isPlainHeadingText } from "./domain/plain-heading.ts"
-import { reportProofView } from "./domain/report-proof.ts"
+import { reportProofView, type ReportSectionProof } from "./domain/report-proof.ts"
 import { useGridColumnCount } from "./hooks/use-grid-column-count.ts"
 import { ChoicePicker, InteractiveTable } from "./leaf/a2ui-interactive-view.tsx"
 import { RegionBox, RegionChunks, ReportFrame } from "./leaf/body-region.tsx"
@@ -64,6 +65,7 @@ import {
   TermNoteScope,
 } from "./leaf/term-note-scope.tsx"
 import { arrangedBlockClassNames } from "./markdown.tsx"
+import { ReportFold } from "./renderer/report-fold.tsx"
 import notationStyles from "./renderer/report-notation.module.css"
 import { reportExportMark } from "./report-export-copy.ts"
 import { ReportHeading } from "./report-heading.tsx"
@@ -182,12 +184,20 @@ function ReportRoot(): ReactElement {
                   ? { kind: "pending" }
                   : { kind: "section", id: slot.regionId }
               }
+              className={
+                report.parts.get(slot.componentId)?.component === "Slide"
+                  ? notationStyles["report-slide"]
+                  : undefined
+              }
             >
-              <SectionContent id={slot.componentId} />
-              {proof.kind === "band" &&
-                proof.sections
-                  .filter((entry) => entry.sectionId === slot.componentId)
-                  .map((entry) => <SectionProof key={entry.sectionId} section={entry} />)}
+              <SectionContent
+                id={slot.componentId}
+                proofs={
+                  proof.kind === "band"
+                    ? proof.sections.filter((entry) => entry.sectionId === slot.componentId)
+                    : []
+                }
+              />
             </RegionBox>
           ))}
           <CitationList table={citations} />
@@ -237,12 +247,19 @@ function LeafRegionContent(props: {
 }
 
 /**
- * 根の子1つが写った節の中身。`Section` なら見出しと子、それ以外はその部品を見出し無しで描く。
+ * 根の子1つが写った節の中身。`Section` なら見出しと子、`Slide` なら {@link SlideContent}、それ以外はその部品を見出し無しで描く。
  * 草稿でまだ届いていない根の子（次に届く見込みのもの）は、見出しの骨組みを置く（中身の骨組みは `PartRun` が置く）。
+ * `proofs` はこの節に結ばれた検証の帯。
  */
-function SectionContent(props: { readonly id: string }): ReactElement {
+function SectionContent(props: {
+  readonly id: string
+  readonly proofs: readonly ReportSectionProof[]
+}): ReactElement {
   const report = useReport()
   const part = report.parts.get(props.id)
+  if (part?.component === "Slide") {
+    return <SlideContent slide={part} proofs={props.proofs} />
+  }
   const heading = sectionHeadingOf(report, props.id)
   const drawnDirectly = heading.line !== "" && isPlainHeadingText(heading.text)
   const ids = part?.component === "Section" ? part.children : [props.id]
@@ -253,6 +270,49 @@ function SectionContent(props: { readonly id: string }): ReactElement {
       <ChartTermLinkScope charts={chartLinkInputsOf(ids, report.parts, report.leaves)}>
         <PartRun lead={drawnDirectly ? "" : heading.line} ids={ids} />
       </ChartTermLinkScope>
+      <SectionProofs proofs={props.proofs} />
+    </>
+  )
+}
+
+/** スライド1枚の中身。草稿で畳む並びを待つ骨組みは、閉じた畳みに隠れないよう畳みの直後に置く。 */
+function SlideContent(props: {
+  readonly slide: A2uiReportPart<"Slide">
+  readonly proofs: readonly ReportSectionProof[]
+}): ReactElement {
+  const report = useReport()
+  const heading = sectionHeadingOf(report, props.slide.id)
+  const drawnDirectly = heading.line !== "" && isPlainHeadingText(heading.text)
+  const runs = a2uiSlideRuns(props.slide)
+  const folded = runSlots(runs.folded, report)
+  const foldedIds = folded.flatMap((slot) => (slot.kind === "part" ? [slot.id] : []))
+  return (
+    <ChartTermLinkScope charts={chartLinkInputsOf([props.slide.id], report.parts, report.leaves)}>
+      {drawnDirectly && <ReportHeading level="section">{heading.text}</ReportHeading>}
+      <PartRun lead={drawnDirectly ? "" : heading.line} ids={runs.shown} />
+      <SectionProofs proofs={props.proofs} />
+      {foldedIds.length > 0 && (
+        <ReportFold trigger={SLIDE_FOLD_TRIGGER} defaultOpen={false}>
+          {foldedIds.map((id) => (
+            <PartBody key={`part:${id}`} id={id} />
+          ))}
+        </ReportFold>
+      )}
+      {folded.some((slot) => slot.kind === "pending") && (
+        <PendingPart blink={report.pending?.blink === true} next={report.pending?.next ?? ""} />
+      )}
+    </ChartTermLinkScope>
+  )
+}
+
+const SLIDE_FOLD_TRIGGER = "詳しく"
+
+function SectionProofs(props: { readonly proofs: readonly ReportSectionProof[] }): ReactElement {
+  return (
+    <>
+      {props.proofs.map((entry) => (
+        <SectionProof key={entry.sectionId} section={entry} />
+      ))}
     </>
   )
 }
@@ -292,8 +352,8 @@ function PartView(props: { readonly id: string }): ReactElement {
   if (part === undefined || part.id === A2UI_ROOT_ID) {
     return <></>
   }
-  if (part.component === "Section") {
-    return <SectionContent id={props.id} />
+  if (part.component === "Section" || part.component === "Slide") {
+    return <SectionContent id={props.id} proofs={[]} />
   }
   return <PartBody id={props.id} />
 }

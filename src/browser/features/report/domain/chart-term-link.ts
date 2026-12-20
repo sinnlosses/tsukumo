@@ -1,6 +1,7 @@
 // 地の文の語と同じ節の `Chart` の項目名を結ぶ規則。比べは NFKC にして空白を除いた字でする。
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
+import { a2uiChildIds } from "../../../../shared/report/a2ui-report-outline.ts"
 
 export type ChartTermTarget = {
   readonly chartId: string
@@ -51,24 +52,7 @@ export function chartPartsOfSection(
     if (part === undefined) {
       return []
     }
-    switch (part.component) {
-      case "Chart":
-        return [part]
-      case "Section":
-      case "Row":
-      case "Column":
-      case "Grid":
-        return chartPartsOfSection(part.children, parts)
-      case "Card":
-        return chartPartsOfSection([part.child], parts)
-      case "Tabs":
-        return chartPartsOfSection(
-          part.tabs.map((tab) => tab.child),
-          parts,
-        )
-      default:
-        return []
-    }
+    return part.component === "Chart" ? [part] : chartPartsOfSection(a2uiChildIds(part), parts)
   })
 }
 

@@ -17,6 +17,7 @@
   --report-subheading-gap: 36px;
   --report-measure: 42em;
   --report-measure-wide: 63em;
+  --report-gutter-gap: var(--space-3xl);
   --report-caption-min: 16rem;
   --report-figure-max: 70cqh;
   margin: 0 0 var(--space-lg);

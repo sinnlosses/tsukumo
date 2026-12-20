@@ -19,12 +19,24 @@ export const COUNT_LEDGERS = {
   "raw-scale-reference": {
     measure: (table) => browserCssTotal(table, rawScaleReferenceCount),
     increasedHint: "意味のトークン（--inset-*・--stack-*・--inline-*・--gutter-*）を使う",
-    raises: [],
+    raises: [
+      {
+        count: 3,
+        reason:
+          "スライドの枠の内側の余白（16px・20px）と枠の間（32px）。ADR 0159 論点6 の見本の値で、意味のトークンに当たる段が無い（report-notation-slide.css）",
+      },
+    ],
   },
   "margin-declaration": {
     measure: (table) => browserCssTotal(table, marginDeclarationCount),
     increasedHint: "部品が外の余白を持たない。親の gap で間を決める",
-    raises: [],
+    raises: [
+      {
+        count: 1,
+        reason:
+          "スライドの枠の間（32px）。欄は margin を相殺して積む並びで、親の gap が無い（report-notation-slide.css。ADR 0159 論点6）",
+      },
+    ],
   },
 } as const satisfies Record<string, CountLedger>
 

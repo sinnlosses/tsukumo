@@ -73,6 +73,7 @@ describe("A2UI のカタログ文書", () => {
   const expected = [
     "Report",
     "Section",
+    "Slide",
     "Grid",
     ...Object.keys(LEAF_COMPONENT_KINDS),
     "ParameterSlider",
@@ -271,10 +272,23 @@ describe("A2UI のカタログ文書", () => {
     expect(leaf).not.toContain('"kind"')
   })
 
-  it("書き手に見せる表は、文書の部品から外した基本の部品を除いた部品を持つ", () => {
+  it("書き手に見せる表は、文書の部品から外した基本の部品と Slide を除いた部品を持つ", () => {
     expectTypeOf<keyof typeof REPORT_COMPONENT_SCHEMAS>().toEqualTypeOf<
-      Exclude<keyof Document["components"], RemovedBasicComponent>
+      Exclude<keyof Document["components"], RemovedBasicComponent | "Slide">
     >()
+  })
+
+  it("静的な一覧の Slide は見出しだけで通り、見出しが無ければ拒む", () => {
+    const slide = { id: "sl1", component: "Slide", heading: "架空の結論の1文" }
+
+    expect(a2uiReportComponentSchema.safeParse(slide).success).toBe(true)
+    expect(
+      a2uiReportComponentSchema.safeParse({ ...slide, visual: "t1", text: "p1", details: ["c1"] })
+        .success,
+    ).toBe(true)
+    expect(a2uiReportComponentSchema.safeParse({ id: "sl1", component: "Slide" }).success).toBe(
+      false,
+    )
   })
 
   it("書き手の表に外した基本の部品は無く、読み戻しの部品は受ける", () => {

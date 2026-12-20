@@ -54,6 +54,34 @@ describe("draftPendingOf", () => {
     expect(pending.next).toBe(next)
   })
 
+  it.each([
+    ["何も届いていなければ visual", [], "v1"],
+    ["visual が届けば text", [{ id: "v1", ...PARAGRAPH }], "t1"],
+    [
+      "text まで届けば details の先頭",
+      [
+        { id: "v1", ...PARAGRAPH },
+        { id: "t1", ...PARAGRAPH },
+      ],
+      "d1",
+    ],
+  ] as const)("届いた Slide の中の次に届く見込み: %s", (_, arrived, next) => {
+    const pending = pendingOf(
+      { ...ROOT, children: ["sl1"] },
+      {
+        id: "sl1",
+        component: "Slide",
+        heading: "架空の結論",
+        details: ["d1", "d2"],
+        text: "t1",
+        visual: "v1",
+      },
+      ...arrived,
+    )
+
+    expect(pending).toEqual({ next, openSections: ["sl1"] })
+  })
+
   it("自分か子孫がまだ届いていない根の子だけを、開いている節に数える", () => {
     const pending = pendingOf(
       { ...ROOT, children: ["s1", "s2", "s3"] },

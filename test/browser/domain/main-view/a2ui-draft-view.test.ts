@@ -83,6 +83,19 @@ describe("mainViewDraftOf", () => {
     expect(Object.keys(surfaceOf(arrived).sections)).toEqual([])
   })
 
+  it("内容部品がまだ届いていない Slide は欄にせず部品にだけ残し、次に届く見込みはその visual", () => {
+    const arrived = a2uiParts(
+      { id: "root", component: "Report", conclusion: ["架空の結論。"], children: ["sl1"] },
+      { id: "sl1", component: "Slide", heading: "架空の結論の1文", visual: "v1", text: "t1" },
+    )
+    const draft = partsDraftOf("toolu_draft", arrived, WRITING_DRAFT)
+
+    expect(draft.components.map((part) => part.id)).toEqual(["root", "sl1"])
+    expect(draft.pending).toEqual({ next: "v1", openSections: ["sl1"] })
+    expect(draft.regions.sections).toEqual([])
+    expect(Object.keys(surfaceOf(arrived).sections)).toEqual([])
+  })
+
   it("全部が届けば、根から辿れる部品はすべて描く一覧に残り、届いていない部品は無い", () => {
     const all = [
       ...STAGED_PARTS,

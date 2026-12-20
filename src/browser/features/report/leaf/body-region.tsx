@@ -98,12 +98,15 @@ export function RegionBox(props: {
   readonly region: RegionMark
   /** 欄の要素が付く・外れるときに呼ばれる。置く側が見えているかを観測するのに使う。 */
   readonly favorRef?: RefCallback<HTMLElement>
+  /** 欄の入れ物そのものに付ける class（スライドの枠）。 */
+  readonly className?: string
   readonly children: ReactNode
 }): ReactElement {
   const { region, favorRef } = props
   return (
     <div
       ref={favorRef}
+      className={props.className}
       data-report-region={region.kind}
       data-report-section={region.kind === "section" ? String(region.id) : undefined}
       id={region.kind === "favor" ? region.id : undefined}

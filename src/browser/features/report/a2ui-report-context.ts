@@ -81,7 +81,7 @@ export function sectionSlots(report: ReportContextValue): readonly SectionSlot[]
 
 /**
  * 節の見出しの行（`## …`）と字。見出しが無ければどちらも空文字。
- * 欄になった節は欄の値から引く。草稿でまだ欄にならない `Section` は、届いた部品の `heading` から引く。
+ * 欄になった節は欄の値から引く。草稿でまだ欄にならない `Section`・`Slide` は、届いた部品の `heading` から引く。
  */
 export function sectionHeadingOf(
   report: ReportContextValue,
@@ -94,7 +94,8 @@ export function sectionHeadingOf(
   }
   const part = report.parts.get(id)
   const pending = report.pending?.openSections.includes(id) === true
-  const text = pending && part?.component === "Section" ? part.heading.trim() : ""
+  const headed = part?.component === "Section" || part?.component === "Slide"
+  const text = pending && headed ? part.heading.trim() : ""
   return { line: sectionHeadingMarkdown(text), text }
 }
 

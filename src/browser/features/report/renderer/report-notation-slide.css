@@ -1,0 +1,51 @@
+/* スライドの枠（ADR 0159 論点6。見た目は docs/history/mockup/report-slides-vertical-2026-12-20/index.html）。
+   枠は欄の入れ物そのもので、欄の直の子に掛かる規則がそのまま中の塊に効く。
+   中の塊のあきは見出しのあき1つにそろえ、枠の padding に足される最初と最後の塊の margin は落とす。 */
+.detail-block .report-slide {
+  --report-slide-pad-inline: var(--space-xl);
+  --report-slide-rule: 1px;
+  --report-block-gap: var(--report-heading-gap);
+  --report-figure-gap: var(--report-heading-gap);
+  box-sizing: border-box;
+  max-inline-size: var(--report-measure-wide);
+  margin-block: var(--space-3xl);
+  padding: var(--space-lg) var(--report-slide-pad-inline);
+  border: var(--report-slide-rule) solid var(--rule-soft);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+
+  & > :first-child {
+    margin-top: 0;
+  }
+  & > :last-child {
+    margin-bottom: 0;
+  }
+  & > h3 {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  & > .report-details {
+    padding-top: var(--stack-block);
+    border-top: var(--report-slide-rule) solid var(--rule-soft);
+  }
+}
+@media (max-width: 760px) {
+  .detail-block .report-slide {
+    padding: var(--inset-card);
+  }
+}
+/* 欄外注の列が出る幅では、枠の直の子の包みを枠の外の欄外注の列まで伸ばし、注の列の左端をセクションの紙と同じ位置にそろえる。
+   `100cqi` は器 `.detail-block` の幅。畳みの中の包みは列を持たず、注を塊の下に畳む。 */
+@container report-gutter (min-width: calc(63em + 160px)) {
+  .detail-block .report-slide > .report-with-gutter {
+    --report-slide-inset: calc(var(--report-slide-pad-inline) + var(--report-slide-rule));
+    inline-size: calc(100cqi - var(--report-slide-inset));
+    grid-template-columns:
+      minmax(0, 1fr)
+      calc(100cqi - var(--report-measure-wide) - var(--report-gutter-gap));
+    column-gap: calc(var(--report-gutter-gap) + var(--report-slide-inset));
+  }
+  .detail-block .report-slide .report-details .report-with-gutter {
+    display: block;
+  }
+}

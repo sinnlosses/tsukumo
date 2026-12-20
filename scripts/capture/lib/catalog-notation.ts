@@ -221,6 +221,17 @@ export const NOTATION_ENTRIES: readonly CatalogEntry[] = [
     settle: SCENE_END_SETTLE,
   },
   {
+    name: "a2ui-slides-sample",
+    scene: "a2ui-slides-sample",
+    label:
+      "本文をスライドの縦の並びで組んだ作業の報告（6 枚・畳んだ根拠 2 枚・欄外注 1 件・図の無い 1 枚）",
+    homeSetup: { kind: "default" },
+    workspaceSetup: { kind: "repository" },
+    prepare: [],
+    skipReveal: true,
+    settle: SCENE_END_SETTLE,
+  },
+  {
     name: "a2ui-shots-change",
     scene: "a2ui-shots-change",
     label: "前後の対を主役の欄に、確認済みの 6 場面を最初のセクションに置いた変更",

@@ -151,6 +151,38 @@ describe("a2uiReportInput", () => {
     ])
   })
 
+  it("記録の Slide は落とさずに読み、見出しつきの節に visual → text → details の順で写す", () => {
+    const { input, droppedCount } = a2uiReportInput([
+      { id: "root", component: "Report", conclusion: ["架空。"], children: ["sl1", "sl2"] },
+      {
+        id: "sl1",
+        component: "Slide",
+        heading: "架空の1枚目の結論",
+        details: ["d"],
+        text: "p",
+        visual: "tbl",
+      },
+      { id: "sl2", component: "Slide", heading: "架空の図の無い1枚", text: "q" },
+      TABLE,
+      paragraph("p", "架空の本文。"),
+      paragraph("d", "架空の根拠。"),
+      paragraph("q", "架空の2枚目の本文。"),
+    ])
+
+    expect(droppedCount).toBe(0)
+    expect(input.sections).toMatchObject([
+      {
+        heading: "架空の1枚目の結論",
+        blocks: [
+          { kind: "table", title: "架空の表" },
+          { kind: "text", text: "架空の本文。" },
+          { kind: "text", text: "架空の根拠。" },
+        ],
+      },
+      { heading: "架空の図の無い1枚", blocks: [{ kind: "text", text: "架空の2枚目の本文。" }] },
+    ])
+  })
+
   it.each([
     [
       "Quote は塊 quote に text と source を写す",

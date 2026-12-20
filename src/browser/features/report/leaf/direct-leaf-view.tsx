@@ -110,6 +110,7 @@ export function directLeafElement(props: {
     case "Markdown":
     case "Report":
     case "Section":
+    case "Slide":
     case "Grid":
     case "Row":
     case "Column":

@@ -49,6 +49,8 @@ import {
   MAX_CONCLUSION_SENTENCES,
   MAX_FIRST_SENTENCE,
   MAX_HEADING,
+  MAX_SLIDE_HEADING,
+  MAX_SLIDE_TEXT,
   MAX_SOURCES,
   MAX_TERMS,
 } from "./report-limit.ts"
@@ -169,6 +171,26 @@ const sectionComponentSchema = z.object({
     "「変更点」「まとめ」のようなどのレポートにも当てはまる語にしない。セクションが1つなら省いてよい",
   ),
   children: z.array(z.string()).min(1),
+})
+
+/** スライド。見出し・図か表・本文・畳んだ根拠を名前つきの欄に持つ、本文の1枚。 */
+const slideComponentSchema = z.object({
+  id: z.string(),
+  component: z.literal("Slide"),
+  heading: z
+    .string()
+    .describe(`そのスライドの結論の1文（${String(MAX_SLIDE_HEADING)}字以内・疑問文にしない）`),
+  visual: z.string().optional().describe("図か表の部品の ID を1つ。図も表も無ければ省く"),
+  text: z
+    .string()
+    .optional()
+    .describe(
+      `本文の Paragraph の ID を1つ（${String(MAX_SLIDE_TEXT)}字以内。インラインコードの中身も数える）`,
+    ),
+  details: z
+    .array(z.string())
+    .optional()
+    .describe("本文に収まらない根拠の部品の ID。スライドの末尾に閉じて畳む"),
 })
 
 /** コンテナの幅で段に折り返す格子。列の数は描く側がコンテナの幅から決めるので、書き手は子だけを渡す。 */
@@ -292,12 +314,13 @@ export const REPORT_COMPONENT_SCHEMAS = {
 
 /**
  * 静的な一覧（式を初期値で評価した後）の部品 1 つの受理の形。
- * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 39 部品のどれか）。
+ * 式もつまみも持たず、塊の形は今のまま（基本の 6 部品を含め 40 部品のどれか）。
  * 受け口で静的にする前の、書き手が書いた形は {@link REPORT_COMPONENT_SCHEMAS}。
  */
 export const a2uiReportComponentSchema = z.discriminatedUnion("component", [
   reportComponentSchema,
   sectionComponentSchema,
+  slideComponentSchema,
   gridComponentSchema,
   ...Object.values(LEAF_COMPONENTS),
   ...Object.values(BASIC_PART_SCHEMAS),
@@ -314,6 +337,7 @@ export type A2uiReportComponent = z.infer<typeof a2uiReportComponentSchema>
 export const a2uiWrittenComponentSchema = z.discriminatedUnion("component", [
   writtenReportComponentSchema,
   sectionComponentSchema,
+  slideComponentSchema,
   gridComponentSchema,
   ...Object.values(WRITTEN_LEAF_COMPONENTS),
   parameterSliderSchema,
@@ -327,7 +351,7 @@ const CATALOG_ID = "https://tsukumo.example/catalogs/report/v1"
 
 /** AI に渡し、`Catalog.fromJson` に読ませるカタログ文書（自作分は zod から出し、基本の 6 部品は読み戻しのため定数）。 */
 export function buildReportCatalogDocument() {
-  const schemas = mapValues(OWN_COMPONENT_SCHEMAS, (schema) =>
+  const schemas = mapValues({ ...OWN_COMPONENT_SCHEMAS, Slide: slideComponentSchema }, (schema) =>
     z.toJSONSchema(schema, { io: "input" }),
   )
   return {

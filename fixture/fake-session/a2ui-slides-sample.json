@@ -1,0 +1,307 @@
+{
+  "name": "a2ui-slides-sample",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "架空の検証の段の並べ替えを、スライドの縦の並びで報告して（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-a2ui-slides-sample",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "task": {
+              "id": "GH-9342",
+              "name": "架空の検証の型の組を重い段の前に回し、worker 数を空きメモリで決める",
+              "outcome": "finished",
+              "genre": "work"
+            },
+            "conclusion": [
+              "架空の型の組が単体・E2E と重ならず、worker の数が空きメモリで決まるようになった。",
+              "スワップの減りは主に開始時の空きの差によるもので、単体の量の見直しは GH-9345 に起こした。"
+            ],
+            "keyFigures": [
+              {
+                "value": "+1.47GB",
+                "label": "スワップの増分",
+                "before": "+4.77GB",
+                "better": "down"
+              },
+              {
+                "value": "10.52GB",
+                "label": "単体の合計のピーク",
+                "before": "9.04GB",
+                "better": "down"
+              },
+              {
+                "value": "3.48GB",
+                "label": "単体の1プロセスのピーク",
+                "before": "2.70GB",
+                "better": "down"
+              },
+              {
+                "value": "254 秒",
+                "label": "check --full の所要",
+                "before": "252 秒",
+                "better": "down"
+              }
+            ],
+            "checks": [
+              {
+                "status": "ok",
+                "label": "架空の tw verify（関連の単体を含む）",
+                "figure": "6 段",
+                "command": "",
+                "detail": "",
+                "howToVerify": "",
+                "supports": ["sl-overlap"]
+              },
+              {
+                "status": "ok",
+                "label": "架空の計測用の check --full",
+                "figure": "13670 件",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              },
+              {
+                "status": "ok",
+                "label": "架空の型の組が落ちたら単体が子を起こさず止まる（実物）",
+                "figure": "1 回",
+                "command": "",
+                "detail": "",
+                "howToVerify": ""
+              }
+            ],
+            "children": [
+              "sl-overlap",
+              "sl-free",
+              "sl-worker",
+              "sl-claims",
+              "sl-design",
+              "sl-unchanged"
+            ],
+            "favor": "ドラフト GH-9345（worker の数を固定して測り直し、式を見直す）の採否を決めてください。",
+            "favorOptions": [
+              {
+                "name": "承認してタスク化",
+                "draft": "ドラフト GH-9345 を承認してタスクにして。",
+                "recommended": true
+              },
+              {
+                "name": "却下",
+                "draft": "ドラフト GH-9345 は却下して。"
+              }
+            ],
+            "closing": { "text": "スライドで並べたよ！", "expression": "proud" }
+          },
+          {
+            "id": "sl-overlap",
+            "component": "Slide",
+            "heading": "架空の型の組と重い段の重なりが消えた",
+            "visual": "overlap-chart",
+            "text": "overlap-text"
+          },
+          {
+            "id": "overlap-chart",
+            "component": "Chart",
+            "title": "架空の段ごとの開始と終わり（秒）",
+            "chartKind": "bar",
+            "labels": ["typecheck", "lint", "単体", "E2E"],
+            "series": [
+              { "name": "変更前の終わり", "values": [11, 42, 248, 204] },
+              { "name": "変更後の終わり", "values": [9, 15, 252, 214] }
+            ],
+            "horizontal": true,
+            "emphasis": []
+          },
+          {
+            "id": "overlap-text",
+            "component": "Paragraph",
+            "text": "変更前は typecheck・lint が 3〜42 秒に単体・E2E と重なり、スワップが増えた。**変更後は型の組が 15 秒で終わってから、重い段が 18 秒に起きた。**"
+          },
+          {
+            "id": "sl-free",
+            "component": "Slide",
+            "heading": "架空の開始時の空きが前段と約 6GB 違った",
+            "visual": "free-table",
+            "text": "free-text",
+            "details": ["free-all"]
+          },
+          {
+            "id": "free-table",
+            "component": "Table",
+            "title": "架空の開始時の空きと決まった worker",
+            "columns": ["項目", "変更前", "変更後"],
+            "rows": [
+              { "cells": ["開始前の空き（`vm_stat` free）", "0.27GB", "6.60GB"], "emphasis": true },
+              ["開始前の level", "63.7", "79.3"],
+              ["決まった worker", "4＋4（CPU から）", "3＋3（空き 80%）"],
+              ["スワップの増分", "+4.77GB", "+1.47GB"]
+            ]
+          },
+          {
+            "id": "free-text",
+            "component": "Paragraph",
+            "text": "変更後の回は開始前の空きが約 6GB 多く、worker は 3＋3 に決まった。**スワップの増分が縮んだのは、開始時の空きの差による部分が大きい**（推定）。"
+          },
+          {
+            "id": "free-all",
+            "component": "Table",
+            "title": "架空の計測の全行（9 項目）",
+            "columns": ["項目", "変更前", "変更後"],
+            "rows": [
+              ["開始前の空き（free）", "0.27GB", "6.60GB"],
+              ["開始前の level", "63.7", "79.3"],
+              ["決まった worker", "4＋4", "3＋3"],
+              ["スワップ（開始前）", "2.70GB", "3.98GB"],
+              ["スワップ（最大）", "7.47GB", "5.45GB"],
+              ["スワップの増分", "+4.77GB", "+1.47GB"],
+              ["単体の合計のピーク", "9.04GB", "10.52GB"],
+              ["E2E の合計のピーク", "3.10GB", "2.86GB"],
+              ["check --full の所要", "252 秒", "254 秒"]
+            ]
+          },
+          {
+            "id": "sl-worker",
+            "component": "Slide",
+            "heading": "架空の worker を減らしても単体は軽くならなかった",
+            "visual": "worker-chart",
+            "text": "worker-text"
+          },
+          {
+            "id": "worker-chart",
+            "component": "Chart",
+            "title": "架空の単体の合計のピーク（GB）",
+            "chartKind": "bar",
+            "labels": ["worker 4つ", "worker 3つ"],
+            "series": [{ "name": "合計のピーク", "values": [9.04, 10.52] }],
+            "horizontal": true,
+            "emphasis": ["worker 3つ"],
+            "aside": "変更前は前回の計測（4つ）、変更後は測り直し（3つ）。どちらも1回ずつ"
+          },
+          {
+            "id": "worker-text",
+            "component": "Paragraph",
+            "text": "worker を 4 から 3 に減らしても、単体の合計のピークは増えた。**`isolate: false` の `node` project では1つあたりの量が育つと推定され**、見直す条件に当たる。"
+          },
+          {
+            "id": "sl-claims",
+            "component": "Slide",
+            "heading": "架空の論点の判断は確定2・推測2・未確認1",
+            "visual": "claims",
+            "text": "claims-text"
+          },
+          {
+            "id": "claims",
+            "component": "Claims",
+            "items": [
+              {
+                "claim": "低く読んで worker を減らした回は無い",
+                "certainty": "confirmed",
+                "basis": "読んだ level 80、3秒後も 80"
+              },
+              {
+                "claim": "3＋3 の所要は見込みの内",
+                "certainty": "confirmed",
+                "basis": "254 秒（見込み 7〜9 分）"
+              },
+              {
+                "claim": "worker 1つ 1.9GB は成り立たない",
+                "certainty": "inferred",
+                "basis": "3つで 3.02〜3.48GB"
+              },
+              {
+                "claim": "スワップ減の主因は開始時の空き",
+                "certainty": "inferred",
+                "basis": "開始前の free 0.27GB と 6.60GB"
+              },
+              {
+                "claim": "1＋1 のときの単体の所要",
+                "certainty": "unverified",
+                "howToVerify": "境目 61/62 を試す"
+              }
+            ]
+          },
+          {
+            "id": "claims-text",
+            "component": "Paragraph",
+            "text": "推測と未確認の3件は、worker を 1・2・4 に固定して測り直す **GH-9345** で確かめる。"
+          },
+          {
+            "id": "sl-design",
+            "component": "Slide",
+            "heading": "架空の worker の数は止めの確認のあとに1回だけ決める",
+            "visual": "design-graph",
+            "text": "design-text",
+            "details": ["design-code", "design-detail"]
+          },
+          {
+            "id": "design-graph",
+            "component": "Graph",
+            "title": "架空の重い段が worker の数を決める順",
+            "direction": "LR",
+            "legend": [],
+            "source": "錠を占有 -> 型の組: 起こす\n型の組 -> 全部が決まる: 待つ\n全部が決まる -> 止めの確認: 見る\n止めの確認 -> 空きを1回読む: 通った\n空きを1回読む -> 単体・E2E を起こす: 決める"
+          },
+          {
+            "id": "design-text",
+            "component": "Paragraph",
+            "text": "止めの確認を通った最初の重い段が、`once` で包んだ関数から空きを1回だけ読む。**止めた重い段は `sysctl` を読まず、worker の行も出さない。**"
+          },
+          {
+            "id": "design-code",
+            "component": "Code",
+            "language": "ts",
+            "path": "",
+            "source": "const freeMemoryOnce = once(() => readFreeMemoryBytes())\nconst workers = workerCountOf(freeMemoryOnce(), perWorkerBytes)\n",
+            "marks": []
+          },
+          {
+            "id": "design-detail",
+            "component": "Paragraph",
+            "text": "波に前処理を持たせる案は、止めの確認より前に走るので、止めた段でも空きを読んでしまう。読む位置を重い段の入口に寄せた。"
+          },
+          {
+            "id": "sl-unchanged",
+            "component": "Slide",
+            "heading": "架空の E2E の段の並びと錠の取り方は変えていない",
+            "text": "unchanged-text"
+          },
+          {
+            "id": "unchanged-text",
+            "component": "Paragraph",
+            "text": "E2E の段の並びと、錠を占有してから型の組を起こす順はそのまま。worker の式（空き × 80% ÷ 1つあたりの量）も前のまま使う。"
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-a2ui-slides-sample",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

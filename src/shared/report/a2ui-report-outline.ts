@@ -11,8 +11,8 @@ export type A2uiReportPart<Component extends A2uiReportComponent["component"]> =
 >
 
 /**
- * 根の子 1 つが写る節。`Section` は見出しつきの節、それ以外は見出しの無いセクションになる。
- * `leafIds` は節に並ぶ内容部品の ID で、`Section` と配置の部品の中へ降りて並び順に平らにしたもの。
+ * 根の子 1 つが写る節。`Section` と `Slide` は見出しつきの節、それ以外は見出しの無いセクションになる。
+ * `leafIds` は節に並ぶ内容部品の ID で、`Section`・`Slide` と配置の部品の中へ降りて並び順に平らにしたもの。
  */
 export type A2uiOutlineSection =
   | {
@@ -50,7 +50,7 @@ export function a2uiOutlineSections(
       return []
     }
     const leafIds = a2uiLeafIds([id], byId)
-    if (child.component === "Section") {
+    if (child.component === "Section" || child.component === "Slide") {
       return [{ kind: "section", componentId: id, heading: child.heading, leafIds }]
     }
     return leafIds.length === 0 ? [] : [{ kind: "loose", componentId: id, leafIds }]
@@ -78,7 +78,7 @@ export function a2uiReachableIds(
     : new Set()
 }
 
-/** 部品が子として参照する ID。内容部品と `ChoicePicker`・`Divider` は持たない。 */
+/** 部品が子として参照する ID。内容部品と `ChoicePicker`・`Divider` は持たない。`Slide` は見せる並びのあとに畳む並び。 */
 export function a2uiChildIds(part: A2uiReportComponent): readonly string[] {
   switch (part.component) {
     case "Section":
@@ -86,12 +86,27 @@ export function a2uiChildIds(part: A2uiReportComponent): readonly string[] {
     case "Column":
     case "Grid":
       return part.children
+    case "Slide": {
+      const runs = a2uiSlideRuns(part)
+      return [...runs.shown, ...runs.folded]
+    }
     case "Card":
       return [part.child]
     case "Tabs":
       return part.tabs.map((tab) => tab.child)
     default:
       return []
+  }
+}
+
+/** スライドの中の並び。`shown` は見せる並び（`visual` → `text`）、`folded` は末尾に畳む並び（`details`）。 */
+export function a2uiSlideRuns(slide: A2uiReportPart<"Slide">): {
+  readonly shown: readonly string[]
+  readonly folded: readonly string[]
+} {
+  return {
+    shown: [slide.visual, slide.text].filter((id) => id !== undefined),
+    folded: slide.details ?? [],
   }
 }
 

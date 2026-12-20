@@ -15,6 +15,12 @@ export const FIRST_SENTENCE_TARGET_COMMAS = 1
 /** 節の `heading` の長さの上限（字数）。 */
 export const MAX_HEADING = 30
 
+/** スライドの `heading` の長さの上限（字数）。 */
+export const MAX_SLIDE_HEADING = 40
+
+/** スライドの `text` の `Paragraph` の長さの上限（インラインコードの中身も含めた見える字数）。 */
+export const MAX_SLIDE_TEXT = 120
+
 /** 「名前: 説明」の名前の長さの上限。これより長い頭は文とみなす。 */
 export const MAX_ITEM_LABEL = 20
 

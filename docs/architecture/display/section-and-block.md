@@ -3,7 +3,18 @@
 戻り: `docs/architecture/display.md`「出力の分離（セリフと詳細）」
 
 **本文は `report` の `components`（A2UI の部品の平らな一覧）で受け取り、セクションと部品の並び（`sections`）に写して描く**（形の案は
-`docs/research/report-block.md`、用語は `docs/glossary.md`「セクション」「部品」）。
+`docs/research/report-block.md`、用語は `docs/glossary.md`「セクション」「部品」「スライド」）。
+
+**組み方は根の子の部品で2つに分かれる。** `Report.children` が `Section` ならセクションの並び（下の項）、`Slide` ならスライドの縦の並びで描く。
+描く側は起こすときの設定を読まず、記録の部品で描き分ける（ADR 0159 論点7。過去のレポートは書かれた形のまま描く）。
+
+- **スライド（`Slide`）は見出し `heading`・図か表 `visual`・本文 `text`・畳む根拠 `details` の名前つきの欄を持つ配置部品**（ADR 0159 論点2）。
+  読み戻しの合併と静的な一覧の合併が受け、書き手に見せる合併（`REPORT_COMPONENT_SCHEMAS`）には入れない。
+  outline（`a2uiOutlineSections`）は見出しつきの節に写し、葉の順は `visual` → `text` → `details`（`a2uiSlideRuns` が1か所で決める）。
+  節を辿る検査・図表の番号・演出・検証の帯・書き出しはセクションと同じ経路を通り、閉じた `details` の中も番号を順に数える。
+- 描くと1枚が欄1つの枠（地を一段上げ・縁・角丸。本文の列に収め、欄外注は枠の外）になり、中は 見出し → `visual` → `text` → 検証の帯 → 閉じた畳み「詳しく」の順。
+  枠の間は、頭の領域から1枚目・最後の1枚からお願いまでの間と同じにする（ADR 0159 論点6。値は `report-notation-slide.css` が持つ）。見本は `docs/history/mockup/report-slides-vertical-2026-12-20/index.html`、
+  疑似セッションの場面は `a2ui-slides-sample`
 
 - 部品の種類は `src/shared/report/report-block.ts` が持ち、逃げ道は `markdown`。**種類ごとの使いどころは各部品の `describe` が持ち**（欄名・enum・型で読めることは持たない。通る呼び出しの例は `REPORT_TOOL_DESCRIPTION` の末尾）、
   `REPORT_NOTATION_PROMPT` の表には逃げ道に残る記法（引用・区切り線・複数の部品をまとめて畳む `<details>`・
