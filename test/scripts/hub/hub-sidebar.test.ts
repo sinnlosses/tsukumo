@@ -401,3 +401,40 @@ describe("部屋の無い作業ツリーの行", () => {
     expect(row?.[2]).not.toContain("room-row")
   })
 })
+
+describe("レーンの作業ツリーの行", () => {
+  const html = hubSidebarHtml(
+    groupRooms(
+      [],
+      [
+        {
+          repository: ALPHA,
+          worktrees: [
+            { path: "/架空/本体", cwds: [] },
+            { path: "/架空/lane-gh-1", cwds: [], lane: { task: "架空甲", state: "ACTIVE" } },
+            { path: "/架空/lane-gh-2", cwds: [], lane: { task: "架空乙", state: "LEFTOVER" } },
+          ],
+        },
+      ],
+    ),
+    PAGE,
+  )
+
+  test("起点の行の下に入れ子で出し、メニューも「起こす」も持たない", () => {
+    const kinds = [...html.matchAll(/<li class="sidebar-row[^"]*" data-kind="([^"]+)"/g)].map(
+      (match) => match[1],
+    )
+    const lane = /data-lane-task="架空甲"[^>]*>(.*?)<\/li>/.exec(html)
+
+    expect(kinds).toEqual(["roomless", "lane", "lane"])
+    expect(lane?.[1]).toContain("↳ レーン 架空甲")
+    expect(lane?.[1]).toContain("lane-gh-1・tw が管理")
+    expect(lane?.[1]).not.toContain("解放待ち")
+    expect(lane?.[1]).not.toContain("<button")
+    expect(html.match(/worktree-start/g)).toHaveLength(1)
+  })
+
+  test("着手の記録が無いレーンには「解放待ち」を添える", () => {
+    expect(html).toContain("lane-gh-2・解放待ち・tw が管理")
+  })
+})

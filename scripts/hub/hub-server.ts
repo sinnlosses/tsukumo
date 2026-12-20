@@ -199,7 +199,7 @@ async function respond(
       }
       const added = parseAddRoomBody(body, {
         worktrees: roomlessWorktreesOf(
-          readRepositoryWorktrees(scanRooms(states), hub.cwd, userHomeDir()),
+          readRepositoryWorktrees(scanRooms(states), hub.cwd, userHomeDir(), false),
         ),
         home: userHomeDir(),
         isDirectory,
@@ -235,7 +235,7 @@ async function respond(
       return
     }
     case "worktree-states": {
-      const repositories = readRepositoryWorktrees(scanRooms(states), hub.cwd, userHomeDir())
+      const repositories = readRepositoryWorktrees(scanRooms(states), hub.cwd, userHomeDir(), false)
       const readings = await readWorktreeStates(
         repositories.flatMap(({ worktrees }) => worktrees.map(({ path }) => path)),
       )
@@ -255,7 +255,7 @@ async function respond(
       return
     case "grid": {
       const slots = scanRooms(states)
-      const repositories = readRepositoryWorktrees(slots, hub.cwd, userHomeDir())
+      const repositories = readRepositoryWorktrees(slots, hub.cwd, userHomeDir(), true)
       const roomPorts = slots.flatMap((slot) =>
         slot.kind === "running" && slot.owner.kind === "spawned" ? [slot.room.port] : [],
       )

@@ -169,6 +169,8 @@ describe("作業ツリーの並び", () => {
               return ["row-only", row.slot.index, row.worktreePath]
             case "roomless":
               return ["roomless", row.worktree.path]
+            case "lane":
+              return ["lane", row.worktree.path]
           }
         })
   }
@@ -181,6 +183,25 @@ describe("作業ツリーの並び", () => {
       ["row-only", 4, "/架空/作業-3"],
       ["room", 2, undefined],
     ])
+  })
+
+  test("レーンの作業ツリーは lane の行になり、部屋があればその行が続く", () => {
+    const withLanes: RepositoryWorktrees = {
+      repository: ALPHA,
+      worktrees: [
+        { path: "/架空/本体", cwds: [] },
+        {
+          path: "/架空/作業-1",
+          cwds: ["/架空/作業場-7330"],
+          lane: { task: "架空甲", state: "ACTIVE" },
+        },
+        { path: "/架空/作業-2", cwds: [], lane: { task: "架空乙", state: "LEFTOVER" } },
+      ],
+    }
+    const [group] = groupRooms([room(7330, ALPHA)], [withLanes])
+    const kinds = group === undefined ? [] : groupRows(group).map((row) => row.kind)
+
+    expect(kinds).toEqual(["roomless", "lane", "room", "lane"])
   })
 
   test("部屋の番号は行の並びで振り、ポートが後の部屋が先の作業ツリーにあれば先に番号を取る", () => {

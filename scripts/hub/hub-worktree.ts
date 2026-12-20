@@ -1,10 +1,12 @@
-// 並べているリポジトリの作業ツリーの一覧を git で読み、行（部屋・起動中・失敗）を作業ツリーに当てる。`git` だけを呼ぶ。
+// 並べているリポジトリの作業ツリーの一覧を git で読み、行（部屋・起動中・失敗）を作業ツリーに当てる。呼ぶ外のコマンドは `git` と、レーンを読む `tw`（`readLanes`）。
 
 import { realpathSync } from "node:fs"
 
 import { uniqueBy } from "remeda"
 
 import { queryGit } from "../shared/git-query.ts"
+import { attachLanes, type Lane } from "./lane-list.ts"
+import { readLanes } from "./lane-read.ts"
 import type { RepositoryWorktrees } from "./room-group.ts"
 import { readRoomRepository, ROOM_GIT_TIMEOUT_MS } from "./room-repository.ts"
 import type { RoomSlot } from "./room-slot.ts"
@@ -14,11 +16,13 @@ import { owningWorktree, parseWorktreeList, type RepositoryWorktree } from "./wo
  * 並べているリポジトリ（行の cwd のリポジトリと、ハブを打った cwd `hubCwd` のリポジトリ）ごとに、
  * その cwd の1つで作業ツリーの一覧を読み、作業ツリーごとに当たる行の cwd を付ける。
  * 起動中・失敗の行も数えるので、同じ作業ツリーへ二重に起こさない。
+ * `withLanes` のときだけ `tw status --lanes` を読み、レーンの作業ツリーを起点の直後へ入れ子にする（入れ子を描く口だけが要る）。
  */
 export function readRepositoryWorktrees(
   slots: readonly RoomSlot[],
   hubCwd: string,
   home: string,
+  withLanes: boolean,
 ): readonly RepositoryWorktrees[] {
   const places = [
     ...slots.map((slot) =>
@@ -37,16 +41,20 @@ export function readRepositoryWorktrees(
   ).map(({ cwd, repository }) => {
     const worktrees = readWorktrees(cwd)
     const own = slotCwds.filter((place) => place.repository?.path === repository.path)
+    const placed = worktrees.map((worktree) => ({
+      ...worktree,
+      cwds: own
+        .filter(
+          (place) => owningWorktree(worktrees, realpathOrSelf(place.cwd))?.path === worktree.path,
+        )
+        .map((place) => place.cwd),
+    }))
     return {
       repository,
-      worktrees: worktrees.map((worktree) => ({
-        ...worktree,
-        cwds: own
-          .filter(
-            (place) => owningWorktree(worktrees, realpathOrSelf(place.cwd))?.path === worktree.path,
-          )
-          .map((place) => place.cwd),
-      })),
+      worktrees:
+        withLanes && worktrees[0] !== undefined
+          ? attachLanes(placed, readLanes(cwd).map(realpathLane))
+          : placed,
     }
   })
 }
@@ -69,6 +77,10 @@ function readWorktrees(cwd: string): readonly RepositoryWorktree[] {
     ...worktree,
     path: realpathOrSelf(worktree.path),
   }))
+}
+
+function realpathLane(lane: Lane): Lane {
+  return { ...lane, worktree: realpathOrSelf(lane.worktree), origin: realpathOrSelf(lane.origin) }
 }
 
 function realpathOrSelf(path: string): string {

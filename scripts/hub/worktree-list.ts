@@ -1,9 +1,19 @@
 // `git worktree list` の出力を作業ツリーの並びにし、行の cwd を当てる。外の世界に触らない。
 
-/** `git worktree list` の作業ツリー1つ。`branch` は `refs/heads/` を外した名前で、detached HEAD では無い。 */
+/** tw が管理するレーンの作業ツリーの印。`LEFTOVER` は着手の記録が無く解放待ち。 */
+export type WorktreeLane = {
+  readonly task: string
+  readonly state: "ACTIVE" | "LEFTOVER"
+}
+
+/**
+ * `git worktree list` の作業ツリー1つ。`branch` は `refs/heads/` を外した名前で、detached HEAD では無い。
+ * `lane` は起点の作業ツリーの下に入れ子で出すレーンのときだけある。
+ */
 export type RepositoryWorktree = {
   readonly path: string
   readonly branch?: string
+  readonly lane?: WorktreeLane
 }
 
 const BRANCH_REF_PREFIX = "refs/heads/"

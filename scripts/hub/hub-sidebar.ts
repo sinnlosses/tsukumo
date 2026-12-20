@@ -9,7 +9,7 @@ import { type GroupRow, groupRows, type NumberedRoom, type RoomGroup } from "./r
 import { roomDetail, roomPlace } from "./room-label.ts"
 import { FAILED_REASONS, type RoomOwner, type RowOnlySlot } from "./room-slot.ts"
 import type { HubStopAll } from "./stop-hub-script.ts"
-import type { RepositoryWorktree } from "./worktree-list.ts"
+import type { RepositoryWorktree, WorktreeLane } from "./worktree-list.ts"
 
 const HUB_NAME = "tsukumo-hub"
 
@@ -81,7 +81,18 @@ function groupRowHtml(row: GroupRow, canBringToFront: boolean): string {
       return rowOnlyRowHtml(row.slot)
     case "roomless":
       return roomlessRowHtml(row.worktree)
+    case "lane":
+      return laneRowHtml(row.worktree, row.lane)
   }
+}
+
+/**
+ * レーンの作業ツリーの行。持ち主が tw なので操作とメニューを持たない。
+ * 着手の記録が無いレーン（`LEFTOVER`）には「解放待ち」を添える。
+ */
+function laneRowHtml(worktree: RepositoryWorktree, lane: WorktreeLane): string {
+  const notes = [...(lane.state === "LEFTOVER" ? ["解放待ち"] : []), "tw が管理"].join("・")
+  return `<li class="sidebar-row lane-row" data-kind="lane" data-lane-task="${escapeHtml(lane.task)}" title="${escapeHtml(worktree.path)}">↳ レーン ${escapeHtml(lane.task)} <span class="lane-note">${escapeHtml(basename(worktree.path))}・${notes}</span></li>`
 }
 
 /**

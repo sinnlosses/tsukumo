@@ -82,6 +82,8 @@ export function hubSidebarCss(): string {
   .slot-row { display: flex; gap: 8px; padding: 8px; border: 1px dashed #3c3c3c; border-radius: 8px; font-size: 14px; line-height: 1.45; }
   .roomless-row { align-items: center; border-color: #3c3c3c; }
   .roomless-row .room-place { margin-left: 8px; font-size: 12px; }
+  .lane-row { display: flex; gap: 6px; align-items: center; margin: -2px 0 2px 26px; padding: 3px 8px; border-left: 1px solid #3c3c3c; color: #a8a8a8; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lane-note { color: #7a7a7a; overflow: hidden; text-overflow: ellipsis; }
   .worktree-state { color: #a8a8a8; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .worktree-state[hidden] { display: none; }
   .worktree-start { flex: none; padding: 2px 12px; border: 1px solid #555; border-radius: 999px; background: #2a2a2a; color: inherit; font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }

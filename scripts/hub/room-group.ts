@@ -5,7 +5,7 @@ import { uniqueBy } from "remeda"
 
 import type { Room, RoomRepository } from "./room-grid.ts"
 import type { RoomOwner, RoomSlot, RowOnlySlot, RunningSlot } from "./room-slot.ts"
-import type { RepositoryWorktree } from "./worktree-list.ts"
+import type { RepositoryWorktree, WorktreeLane } from "./worktree-list.ts"
 
 /** 番号を持つのは動いている部屋だけ。 */
 export type NumberedRoom = {
@@ -19,7 +19,7 @@ export type PlacedWorktree = RepositoryWorktree & {
   readonly cwds: readonly string[]
 }
 
-/** リポジトリ1つの作業ツリーを `git worktree list` の順に並べたもの。 */
+/** リポジトリ1つの作業ツリーを並べたもの。順は `git worktree list` で、レーンを当てるとレーンの作業ツリーが起点の直後へ移る。 */
 export type RepositoryWorktrees = {
   readonly repository: RoomRepository
   readonly worktrees: readonly PlacedWorktree[]
@@ -33,7 +33,7 @@ export type GroupWorktree = RepositoryWorktree & {
 
 /**
  * 行は `rooms` → `rowOnly`（起動中・失敗。マスと番号を持たない）の順が基本で、`worktrees` があるときは
- * `git worktree list` の順に作業ツリーごとに並べ直す（`groupRows`）。`other` は git の外の群（「ほかのディレクトリ」）。
+ * 渡された作業ツリーの順に作業ツリーごとに並べ直す（`groupRows`）。`other` は git の外の群（「ほかのディレクトリ」）。
  */
 export type RoomGroup = (
   | { readonly kind: "repository"; readonly repository: RoomRepository }
@@ -49,6 +49,7 @@ export type GroupRow =
   | { readonly kind: "room"; readonly numbered: NumberedRoom; readonly worktreePath?: string }
   | { readonly kind: "row-only"; readonly slot: RowOnlySlot; readonly worktreePath?: string }
   | { readonly kind: "roomless"; readonly worktree: RepositoryWorktree }
+  | { readonly kind: "lane"; readonly worktree: RepositoryWorktree; readonly lane: WorktreeLane }
 
 type SlotBucket = {
   readonly repository?: RoomRepository
@@ -150,8 +151,9 @@ export function roomsInNumberOrder(groups: readonly RoomGroup[]): readonly Numbe
 
 /**
  * 群の行を描く順に並べる。作業ツリーが無い群は 部屋 → 起動中・失敗 の順。
- * あるときは `git worktree list` の順で、作業ツリーごとにその行（部屋・起動中・失敗）か、無ければ部屋の無い行を置き、
- * どの作業ツリーにも当たらなかった行（入れ子の外・git が読めなかった）を最後に足す。
+ * あるときは渡された作業ツリーの順で、作業ツリーごとにその行（部屋・起動中・失敗）か、無ければ部屋の無い行を置き、
+ * `lane` のある作業ツリーは `lane` の行を先頭に置き（部屋があればその行が続く）、
+ * どの作業ツリーにも当たらなかった行（git が読めなかった）を最後に足す。
  */
 export function groupRows(group: RoomGroup): readonly GroupRow[] {
   const placed = group.worktrees.flatMap((worktree) => [...worktree.rooms, ...worktree.rowOnly])
@@ -167,11 +169,14 @@ export function groupRows(group: RoomGroup): readonly GroupRow[] {
     ]
   }
   return [
-    ...group.worktrees.flatMap(({ rooms, rowOnly, ...worktree }): GroupRow[] =>
-      rooms.length + rowOnly.length === 0
-        ? [{ kind: "roomless", worktree }]
-        : rowsOf(rooms, rowOnly, worktree.path),
-    ),
+    ...group.worktrees.flatMap(({ rooms, rowOnly, ...worktree }): GroupRow[] => {
+      const laneRows: GroupRow[] =
+        worktree.lane === undefined ? [] : [{ kind: "lane", worktree, lane: worktree.lane }]
+      if (rooms.length + rowOnly.length > 0) {
+        return [...laneRows, ...rowsOf(rooms, rowOnly, worktree.path)]
+      }
+      return laneRows.length > 0 ? laneRows : [{ kind: "roomless", worktree }]
+    }),
     ...rowsOf(
       group.rooms.filter((numbered) => !placed.includes(numbered)),
       group.rowOnly.filter((slot) => !placed.includes(slot)),
