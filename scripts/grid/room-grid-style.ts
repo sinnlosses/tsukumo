@@ -1,5 +1,7 @@
 // 格子のページの CSS。
 
+import { LIST_DEFAULT_WIDTH_CSS } from "./list-width-script.ts"
+
 /**
  * 各マスの iframe を描く仮の大きさ（16:9）。ビューは幅 760px 以下で狭い画面の並びに切り替わる
  * （docs/requirements.md「画面レイアウト」）ので、マスの実寸で描かせずにこの大きさで広い画面として描かせ、
@@ -46,7 +48,7 @@ export function roomGridCss(): string {
   .room-expand, .room-collapse { display: none; }
   .room-frame { container-type: inline-size; aspect-ratio: ${String(ROOM_FRAME_WIDTH_PX)} / ${String(ROOM_FRAME_HEIGHT_PX)}; overflow: hidden; }
   .room iframe { display: block; width: ${String(ROOM_FRAME_WIDTH_PX)}px; height: ${String(ROOM_FRAME_HEIGHT_PX)}px; border: 0; transform-origin: 0 0; scale: calc(100cqi / ${String(ROOM_FRAME_WIDTH_PX)}px); }
-  body { --list-width: clamp(280px, 24vw, 400px); }
+  body { --list-width: ${LIST_DEFAULT_WIDTH_CSS}; }
   body:not([data-view="grid"]) { overflow: hidden; }
   body:not([data-view="grid"]) .room:not([data-selected]) { visibility: hidden; }
   body:not([data-view="grid"]) .room-open { display: none; }
@@ -59,28 +61,46 @@ export function roomGridCss(): string {
   body[data-view="full"] .room[data-selected] { inset: 0; padding-top: 48px; }
   body[data-view="full"].is-controller-moved .room[data-selected] { padding-top: 0; }
   body[data-view="full"] .room[data-selected] .room-collapse { display: inline; }
-  .room-list { display: none; position: fixed; z-index: 1; top: 56px; left: 12px; bottom: 12px; width: var(--list-width); margin: 0; padding: 0; list-style: none; overflow-y: auto; flex-direction: column; gap: 8px; }
+  .room-list { display: none; position: fixed; z-index: 1; top: 56px; left: 12px; bottom: 12px; width: var(--list-width); margin: 0; padding: 0; list-style: none; overflow-y: auto; flex-direction: column; gap: 6px; container-type: inline-size; }
   body[data-view="list"] .room-list { display: flex; }
   body[data-view="list"].is-controller-moved .room-list { top: 12px; }
-  .room-row { display: flex; gap: 10px; width: 100%; padding: 10px; border: 1px solid #555; border-radius: 8px; background: #262626; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .list-resizer { display: none; position: fixed; z-index: 1; top: 56px; bottom: 12px; left: calc(12px + var(--list-width)); width: 12px; cursor: col-resize; touch-action: none; outline: none; }
+  body[data-view="list"] .list-resizer { display: block; }
+  body[data-view="list"].is-controller-moved .list-resizer { top: 12px; }
+  .list-resizer::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 1px; background: transparent; transition: background 0.1s 0.3s; }
+  .list-resizer:hover::before { background: #f2b0a0; }
+  .list-resizer:focus-visible::before, body.is-resizing-list .list-resizer::before { background: #f2b0a0; transition: none; }
+  .list-resizer::after { content: attr(data-width); position: absolute; top: 50%; left: 14px; translate: 0 -50%; padding: 2px 8px; border-radius: 999px; background: #f2b0a0; color: #1c1c1c; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; pointer-events: none; }
+  body.is-resizing-list .list-resizer::after { opacity: 1; }
+  body.is-resizing-list, body.is-resizing-list * { cursor: col-resize; user-select: none; }
+  body.is-resizing-list iframe { pointer-events: none; }
+  .room-row { display: flex; gap: 8px; width: 100%; padding: 8px; border: 1px solid #555; border-radius: 8px; background: #262626; color: inherit; font: inherit; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; }
   .room-row[aria-pressed="true"] { border-color: #f2b0a0; background: #333; }
-  .row-face { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
-  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .room-row .room-number { min-width: 18px; padding: 0 5px; font-size: 12px; }
+  .room-row .room-place { margin-left: 8px; font-size: 12px; }
+  .row-face { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .row-head { display: flex; gap: 8px; align-items: center; }
   .row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row-progress, .row-speech { display: flex; flex-direction: column; gap: 4px; }
+  .row-progress { display: flex; flex-direction: column; gap: 4px; }
+  .row-speech { display: flex; flex-direction: column; gap: 2px; }
   .row-progress[hidden], .row-speech[hidden] { display: none; }
   .row-track { display: flex; gap: 3px; height: 4px; }
   .row-track i { flex: 1; border-radius: 2px; background: #555; }
   .row-track i[data-segment="done"] { background: #f2b0a0; }
   .row-track i[data-segment="current"] { background: linear-gradient(90deg, #f2b0a0 45%, #555 45%); }
   .row-track i[data-segment="asking"] { background: #e0a63a; }
-  .row-line { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+  .row-line { display: flex; gap: 8px; align-items: baseline; font-size: 12px; }
   .row-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row-time { flex: none; color: #aaa; font-size: 12px; }
-  .row-speech { padding-left: 8px; border-left: 2px solid #f2b0a0; font-size: 13px; }
-  .row-speaker { color: #f2b0a0; font-size: 12px; }
+  .row-time { flex: none; color: #aaa; }
+  .row-speech { padding-left: 8px; border-left: 2px solid #f2b0a0; font-size: 12px; }
+  .row-speaker { color: #f2b0a0; }
   .room-row[aria-pressed="true"] .row-speech { display: none; }
+  @container (max-width: 300px) {
+    .row-line { flex-wrap: wrap; row-gap: 0; }
+    .row-phase { flex-basis: calc(100% - 3em); }
+    .row-time { flex-basis: 100%; }
+  }
   body.is-controller-moved { padding-top: 12px; }
   body.is-page-hidden .room iframe { visibility: hidden; }
   @media (max-width: 600px) {

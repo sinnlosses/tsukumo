@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>格子の一覧 — 幅の伸び縮みと字の大きさの見本（2026-12-20）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 24px; background: #141318; color: #ece9ef; font: 14px/1.7 system-ui, "Hiragino Sans", sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p { margin: 0 0 14px; color: #b9b4bf; max-width: 1080px; }
+  section { margin-bottom: 36px; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  h2 small { font-weight: 400; color: #9a95a0; margin-left: 8px; }
+  ul { margin: 0 0 14px; padding-left: 20px; color: #b9b4bf; max-width: 1080px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 14px; max-width: 1780px; }
+  .row.three { grid-template-columns: repeat(3, minmax(280px, 432px)); }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: #9a95a0; margin-top: 4px; }
+  img { display: block; width: 100%; border-radius: 10px; }
+  a { color: #f0c58a; }
+  code { font-size: 12.5px; }
+  b.rec { color: #f0c58a; font-weight: 600; }
+  table { border-collapse: collapse; margin: 0 0 14px; font-size: 13px; color: #b9b4bf; max-width: 1400px; }
+  th, td { padding: 5px 16px 5px 0; text-align: left; border-bottom: 1px solid #2c2a33; vertical-align: top; }
+  th { color: #ece9ef; font-weight: 600; white-space: nowrap; }
+  td.num { text-align: right; white-space: nowrap; color: #ece9ef; }
+</style>
+</head>
+<body>
+<h1>格子の一覧 — 幅の伸び縮みと字の大きさの見本</h1>
+<p><b class="rec">採否: 利用者は字の段「段に合わせる」（名前 14px・ほか 12px）と、(A) 下限 240px で止める形を選んだ（2026-12-20。正典は <code>docs/architecture/adr/0155-grid-list-resizable-and-type-scale.md</code>）。</b>格子のページ（<code>tsukumo-grid</code>）の一覧の表示は、左の一覧の幅が <code>clamp(280px, 24vw, 400px)</code> で決まっていて変えられない。行の字は、名前が 16px（<code>body</code> の既定のまま）・進行とセリフが 13px・時間と話し手が 12px で、顔は 44px（<code>scripts/grid/room-grid-style.ts</code> の <code>roomGridCss</code>）。tsukumo 本体の字の段は「補助・サイドバーの本文」12px・「区画の見出し」14px で、下限は 12px（<code>docs/architecture/screen-design/principle-and-type.md</code>「13.3 Type」）。一覧の名前は部屋の中のどの見出しよりも大きい。</p>
+<p>この見本は、字の段を3つと、つまみをドラッグして幅を変える形を2つ比べる。部屋・作業・セリフはすべて架空で、顔は同梱のキャラクターパック。右の部屋は iframe の代わりに撮影済みの画像を置いたので、幅を変えると画像が切れて見える（実際は部屋が新しい幅で並びを組み直す）。動く見本は <a href="mock.html?font=scale&amp;narrow=stop">mock.html?font=scale&amp;narrow=stop</a>（<code>font=now|scale|floor</code>・<code>narrow=stop|rail</code>）で、つまみのドラッグ・ダブルクリック・キー操作を試せる。撮影は Chromium（headless）、ビューポート 1680×960 と 1280×800、DPR 2。</p>
+
+<section><h2>1. 字の段<small>どれも一覧の幅 400px</small></h2>
+  <div class="row three">
+    <figure><img src="now-list.jpg" alt="今。名前が大きく、顔も大きい。4行で縦に長い" /><figcaption>今: 名前 16px・進行とセリフ 13px・補助 12px・顔 44px。4行の高さ 466px</figcaption></figure>
+    <figure><img src="scale-list.jpg" alt="案「段に合わせる」。名前が一回り小さく、進行とセリフは12px" /><figcaption>段に合わせる: 名前 14px・ほか 12px・顔 36px。4行の高さ 374px（−20%）</figcaption></figure>
+    <figure><img src="floor-list.jpg" alt="案「下限にそろえる」。すべて12pxで名前だけ太字、顔は小さい" /><figcaption>下限にそろえる: すべて 12px（名前だけ太字）・顔 28px。4行の高さ 325px（−30%）</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>段に合わせる</b>は tsukumo 本体の「区画の見出し」14px と「補助・サイドバーの本文」12px をそのまま使う。Primer・Carbon・Atlassian も主の字 14px・補助 12px・下限 12px でそろっている（下の表）</li>
+    <li><b>下限にそろえる</b>はいちばん詰まるが、名前と進行の字が同じ大きさになり、名前は太さだけで見分ける。顔は 28px で、キャラクターの見分けが付きにくくなる</li>
+  </ul></section>
+
+<section><h2>2. 幅の伸び縮み（2案に共通）<small>字は「段に合わせる」</small></h2>
+  <div class="row">
+    <figure><img src="stop-narrow.jpg" alt="一覧を240pxまで細くしたところ。つまみの線と「240px」の札が出ている" /><figcaption>ドラッグ中・下限の 240px。時間は2行目へ回り、作業の名前は潰れない</figcaption></figure>
+    <figure><img src="stop-wide.jpg" alt="一覧を560pxまで広げたところ。つまみに線が出ている" /><figcaption>560px に広げて、つまみに乗せたところ（線は 300ms たってから出る）</figcaption></figure>
+  </div>
+  <ul>
+    <li>つまみ: 一覧と部屋のあいだの 12px を掴む範囲にする。乗せて 300ms たつと 2px の線が出て、ドラッグ中は線とその場の幅（「240px」）を出す。ドラッグのあいだは部屋の iframe にポインタを渡さない</li>
+    <li>下限 240px。上限は部屋の区画が 760px を割らない幅（ビューポート 1680 で 884px）。部屋は 760px 以下で狭い画面の並びに切り替わるので、上限まで広げても部屋は広い並びのまま</li>
+    <li>ダブルクリックで既定の幅（今と同じ <code>clamp(280px, 24vw, 400px)</code>）へ戻す。キーボードでは、つまみにフォーカスして ←→ で 16px ずつ、Home で下限、End で上限</li>
+    <li>幅は localStorage に覚え、次に開いたときも同じ幅にする（コントローラーの位置と同じ扱い）。つまみは <code>role="separator"</code> で、今の幅・下限・上限を <code>aria-valuenow</code>・<code>aria-valuemin</code>・<code>aria-valuemax</code> に載せる</li>
+    <li>一覧が 300px 以下になると、時間を2行目へ送る（コンテナクエリ）</li>
+  </ul>
+  <div class="row"><figure><img src="scale-1280.jpg" alt="ビューポート1280の既定。一覧は307px" /><figcaption>ビューポート 1280×800 の既定（一覧 307px）</figcaption></figure></div></section>
+
+<section><h2>3. 細くしたときの形 — 2案</h2>
+  <div class="row">
+    <figure><img src="stop-narrow.jpg" alt="下限の240pxで止まった一覧" /><figcaption>(A) 下限 240px で止める</figcaption></figure>
+    <figure><img src="rail.jpg" alt="顔だけの細い列に畳んだ一覧。顔に番号の札が重なる" /><figcaption>(B) 160px より細く引くと、顔と番号だけの列（56px）に畳む</figcaption></figure>
+  </div>
+  <ul>
+    <li><b>(A)</b> は Primer の PageLayout と同じ形で、畳まない。部屋を最大に見たいときは今の「全面に広げる」を使う</li>
+    <li><b>(B)</b> は Atlassian のサイドナビ（畳んで 56px）と同じ形。つまみで Enter を押すと畳む・戻す（WAI-ARIA の Window Splitter）。ただし畳んだ列に残る番号と状態の印は、上のコントローラーの番号の札とまったく同じ情報になる</li>
+  </ul></section>
+
+<section><h2>4. 作法（一次情報）</h2>
+  <table>
+    <tr><th>出典</th><th>幅</th><th>操作</th><th>畳み</th></tr>
+    <tr><td><a href="https://primer.style/product/components/page-layout/">GitHub Primer PageLayout</a></td><td>最小 256px、既定 256〜320px</td><td>ダブルクリックで既定の幅へ戻す。矢印キーで 3px ずつ。幅は localStorage</td><td>無い</td></tr>
+    <tr><td><a href="https://atlassian.design/components/side-navigation/examples">Atlassian side navigation</a></td><td>最小 240px、既定 320px（ビューポート 1440〜1767 で 400px）</td><td>一部のパネルは手で幅を変えられる</td><td>56px の列</td></tr>
+    <tr><td><a href="https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/">WAI-ARIA APG Window Splitter</a></td><td>—</td><td><code>role="separator"</code>・<code>aria-valuenow/min/max</code>・←→・Home/End</td><td>Enter で畳む・戻す</td></tr>
+    <tr><td><a href="https://github.com/microsoft/vscode/blob/main/src/vs/base/browser/ui/sash/sash.ts">VS Code sash</a></td><td>つまみの太さ 4px</td><td>乗せて 300ms で線を出す（ドラッグ中はすぐ）。ダブルクリックでリセット</td><td>—</td></tr>
+    <tr><td><a href="https://primer.style/product/primitives/typography/">Primer</a>・<a href="https://carbondesignsystem.com/elements/typography/type-sets/">Carbon</a>・<a href="https://atlassian.design/foundations/typography/applying-typography">Atlassian</a> の字</td><td colspan="3">主の字 14px・補助 12px。12px が尺度の最小</td></tr>
+  </table></section>
+</body>
+</html>

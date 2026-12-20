@@ -232,10 +232,22 @@ describe("buildRoomGridHtml", () => {
     expect(html).not.toContain("room-focus")
   })
 
-  test("部屋が0件なら切り替えも札も出さない", () => {
+  test("部屋が0件なら切り替えも札も一覧の幅のつまみも出さない", () => {
     const html = buildRoomGridHtml([], PAGE)
     expect(html).not.toContain(`<span class="grid-switch">`)
     expect(html).not.toContain(`<button type="button" class="grid-pad"`)
     expect(html).not.toContain(`<button type="button" class="room-row"`)
+    expect(html).not.toContain(`class="list-resizer"`)
+  })
+
+  test("一覧の幅のつまみは、一覧を指すフォーカスできる縦の仕切りとして置く", () => {
+    const html = buildRoomGridHtml([room()], PAGE)
+    const resizer = /<div class="list-resizer"([^>]*)>/.exec(html)?.[1] ?? ""
+
+    expect(html).toContain(`<ol class="room-list" id="room-list">`)
+    expect(resizer).toContain(`role="separator"`)
+    expect(resizer).toContain(`aria-orientation="vertical"`)
+    expect(resizer).toContain(`aria-controls="room-list"`)
+    expect(resizer).toContain(`tabindex="0"`)
   })
 })

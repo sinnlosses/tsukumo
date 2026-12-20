@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>格子の一覧 — 幅の伸び縮みと字の大きさの見本（2026-12-20）</title>
+<!--
+  見本。部屋・作業・セリフはすべて架空。右の部屋は iframe の代わりに撮影済みの画像を置いている。
+  クエリ: font=now|scale|floor（字の段）・narrow=stop|rail（細くしたときの形）・width=<px>（一覧の幅）・state=hover|drag（つまみの見た目を固定して撮る）
+-->
+<style>
+  body { margin: 0; padding: 56px 12px 12px; background: #1c1c1c; color: #eee; font-family: sans-serif; overflow: hidden; height: 100vh; box-sizing: border-box; }
+  .grid-controller { position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 2; display: flex; gap: 6px; align-items: center; width: max-content; padding: 4px 6px 4px 8px; border: 1px solid #666; border-radius: 999px; background: rgb(40 40 40 / 92%); box-shadow: 0 4px 16px rgb(0 0 0 / 45%); font-size: 12px; }
+  .grid-pad { flex: none; min-width: 24px; padding: 3px 8px; border: 1px solid #666; border-radius: 999px; text-align: center; background: none; color: inherit; font: inherit; }
+  .grid-pad[aria-pressed="true"] { background: #e8e8e8; border-color: #e8e8e8; color: #1c1c1c; }
+  .grid-pad[data-mark]::after { content: attr(data-mark); margin-left: 4px; }
+  .grid-pad[data-status="awaiting-answer"] { border-color: #e0a63a; }
+  .grid-pad[data-status="awaiting-answer"]::after { color: #e0a63a; }
+  .grid-switch { flex: none; display: flex; padding: 2px; border: 1px solid #666; border-radius: 999px; }
+  .grid-switch button { padding: 2px 10px; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; }
+  .grid-switch button[aria-pressed="true"] { background: #e8e8e8; color: #1c1c1c; }
+  .grid-grip { flex: none; padding: 2px 2px 2px 0; color: #999; font-size: 14px; }
+  .grid-hint { flex: none; color: #aaa; white-space: nowrap; }
+  .grid-hint kbd { font-family: inherit; }
+  .room-grid-reload { flex: none; padding: 3px 12px; border: 1px solid #777; border-radius: 999px; background: rgb(40 40 40); color: inherit; text-decoration: none; }
+  .room-number { flex: none; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #555; text-align: center; font-variant-numeric: tabular-nums; }
+  .room-status { flex: none; padding: 0 8px; border: 1px solid #888; border-radius: 999px; font-size: 12px; font-weight: normal; }
+  .room-status[data-status="awaiting-answer"] { border-color: #e0a63a; background: #e0a63a; color: #1c1c1c; font-weight: bold; }
+  .room-status[data-status="done"] { border-color: #7fbf8a; color: #9fd8a8; }
+  .room-place { margin-left: 10px; color: #aaa; font-weight: normal; }
+  .room-action { flex: none; padding: 2px 10px; border: 1px solid #777; border-radius: 999px; font-size: 12px; background: none; color: inherit; font-family: inherit; }
+
+  /* 選んだ部屋の区画（iframe の代わりに画像） */
+  .room { position: fixed; z-index: 1; inset: 56px 12px 12px calc(24px + var(--list-width)); display: flex; flex-direction: column; border: 1px solid #555; background: #1c1c1c; }
+  .room h2 { display: flex; gap: 8px; align-items: center; margin: 0; padding: 6px 8px; font-size: 14px; background: #333; }
+  .room-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .room-frame { flex: 1; min-height: 0; overflow: hidden; }
+  .room-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+
+  /* 一覧（いまの寸法） */
+  body { --list-width: 400px; }
+  .room-list { position: fixed; z-index: 1; top: 56px; left: 12px; bottom: 12px; width: var(--list-width); margin: 0; padding: 0; list-style: none; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; container-type: inline-size; }
+  .room-row { display: flex; gap: 10px; width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #555; border-radius: 8px; background: #262626; color: inherit; font: inherit; text-align: left; }
+  .room-row[aria-pressed="true"] { border-color: #f2b0a0; background: #333; }
+  .row-face { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .row-head { display: flex; gap: 8px; align-items: center; }
+  .row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-progress, .row-speech { display: flex; flex-direction: column; gap: 4px; }
+  .row-track { display: flex; gap: 3px; height: 4px; }
+  .row-track i { flex: 1; border-radius: 2px; background: #555; }
+  .row-track i[data-segment="done"] { background: #f2b0a0; }
+  .row-track i[data-segment="current"] { background: linear-gradient(90deg, #f2b0a0 45%, #555 45%); }
+  .row-track i[data-segment="asking"] { background: #e0a63a; }
+  .row-line { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+  .row-phase { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-time { flex: none; color: #aaa; font-size: 12px; }
+  .row-speech { padding-left: 8px; border-left: 2px solid #f2b0a0; font-size: 13px; }
+  .row-speaker { color: #f2b0a0; font-size: 12px; }
+  .room-row[aria-pressed="true"] .row-speech { display: none; }
+
+  /* 字の段 scale: 名前 14px・ほか 12px（tsukumo の「区画の見出し」と「補助・サイドバーの本文」） */
+  body[data-font="scale"] .room-list { gap: 6px; }
+  body[data-font="scale"] .room-row { gap: 8px; padding: 8px; font-size: 14px; line-height: 1.45; }
+  body[data-font="scale"] .row-face { width: 36px; height: 36px; }
+  body[data-font="scale"] .row-main { gap: 4px; }
+  body[data-font="scale"] .room-number { font-size: 12px; min-width: 18px; padding: 0 5px; }
+  body[data-font="scale"] .room-place { margin-left: 8px; font-size: 12px; }
+  body[data-font="scale"] .row-line,
+  body[data-font="scale"] .row-time,
+  body[data-font="scale"] .row-speech,
+  body[data-font="scale"] .row-speaker { font-size: 12px; }
+  body[data-font="scale"] .row-speech { gap: 2px; }
+
+  /* 字の段 floor: すべて 12px（下限）。名前だけ太字 */
+  body[data-font="floor"] .room-list { gap: 4px; }
+  body[data-font="floor"] .room-row { gap: 8px; padding: 6px 8px; font-size: 12px; line-height: 1.4; }
+  body[data-font="floor"] .row-face { width: 28px; height: 28px; }
+  body[data-font="floor"] .row-main { gap: 3px; }
+  body[data-font="floor"] .row-head { gap: 6px; }
+  body[data-font="floor"] .row-name { font-weight: 600; }
+  body[data-font="floor"] .room-number { font-size: 12px; min-width: 16px; padding: 0 4px; }
+  body[data-font="floor"] .room-place { margin-left: 6px; font-weight: normal; }
+  body[data-font="floor"] .room-status { padding: 0 6px; }
+  body[data-font="floor"] .row-track { height: 3px; }
+  body[data-font="floor"] .row-line,
+  body[data-font="floor"] .row-speech { font-size: 12px; }
+  body[data-font="floor"] .row-speech { gap: 1px; }
+
+  /* 細い一覧では時間を2行目へ送り、作業の名前を潰さない */
+  @container (max-width: 300px) {
+    .row-line { flex-wrap: wrap; row-gap: 0; }
+    .row-phase { flex-basis: calc(100% - 3em); }
+    .row-time { flex-basis: 100%; }
+  }
+
+  /* つまみ: 一覧と部屋のあいだの 12px が掴める範囲。線は乗せて 300ms たってから、ドラッグ中はすぐ出す */
+  .list-sash { position: fixed; z-index: 3; top: 56px; bottom: 12px; left: calc(12px + var(--list-width)); width: 12px; cursor: col-resize; touch-action: none; outline: none; }
+  .list-sash::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 1px; background: transparent; transition: background 0.1s 0.3s; }
+  .list-sash:hover::before, .list-sash.is-hover::before { background: #f2b0a0; }
+  .list-sash:focus-visible::before, body.is-resizing .list-sash::before { background: #f2b0a0; transition: none; }
+  .list-sash::after { content: attr(data-width); position: absolute; top: 50%; left: 14px; translate: 0 -50%; padding: 2px 8px; border-radius: 999px; background: #f2b0a0; color: #1c1c1c; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; pointer-events: none; }
+  body.is-resizing .list-sash::after { opacity: 1; }
+  body.is-resizing, body.is-resizing * { cursor: col-resize !important; user-select: none; }
+  body.is-resizing .room-frame { pointer-events: none; }
+
+  /* narrow=rail: 下限より細く引くと顔だけの列（56px）に畳む */
+  body.is-rail { --list-width: 56px; }
+  body.is-rail .room-list { gap: 8px; align-items: center; }
+  body.is-rail .room-row { position: relative; width: 48px; height: 48px; padding: 0; justify-content: center; align-items: center; border-radius: 50%; }
+  body.is-rail .row-face { width: 40px; height: 40px; }
+  body.is-rail .row-main { position: absolute; inset: 0; pointer-events: none; }
+  body.is-rail .row-head { position: absolute; right: -4px; bottom: -4px; }
+  body.is-rail .row-name, body.is-rail .row-progress, body.is-rail .row-speech, body.is-rail .row-status { display: none; }
+  body.is-rail .room-number { min-width: 14px; padding: 0 3px; font-size: 12px; border: 2px solid #1c1c1c; }
+  body.is-rail .room-row[data-status="awaiting-answer"] { border-color: #e0a63a; }
+</style>
+</head>
+<body data-font="scale" data-narrow="stop">
+<nav class="grid-controller" aria-label="部屋の切り替え">
+  <span class="grid-grip" aria-hidden="true">⠿</span>
+  <span class="grid-switch"><button type="button" aria-pressed="false">格子</button><button type="button" aria-pressed="true">一覧</button></span>
+  <button type="button" class="grid-pad" aria-pressed="false">1</button>
+  <button type="button" class="grid-pad" aria-pressed="false" data-mark="…">2</button>
+  <button type="button" class="grid-pad" aria-pressed="false" data-mark="?" data-status="awaiting-answer">3</button>
+  <button type="button" class="grid-pad" aria-pressed="true" data-mark="…">4</button>
+  <span class="grid-hint">番号で部屋を開く・<kbd>⌥⌥</kbd>で格子と一覧を往復</span>
+  <a class="room-grid-reload" href="#">再読み込み</a>
+</nav>
+
+<ol class="room-list" id="room-list">
+  <li><button type="button" class="room-row" aria-pressed="false" title="空色の間 ・ tsukumo-2">
+    <img class="row-face" alt="" src="../../../../characters/shirasuzu/face.png">
+    <span class="row-main">
+      <span class="row-head"><span class="room-number">1</span><span class="row-name">空色の間<span class="room-place">tsukumo-2</span></span></span>
+    </span>
+  </button></li>
+  <li><button type="button" class="room-row" aria-pressed="false" title="若葉の間 ・ tsukumo-4">
+    <img class="row-face" alt="" src="../../../../characters/tsukumo/face.png">
+    <span class="row-main">
+      <span class="row-head"><span class="room-number">2</span><span class="row-name">若葉の間<span class="room-place">tsukumo-4</span></span><span class="room-status row-status">作業中</span></span>
+      <span class="row-progress"><span class="row-track"><i data-segment="done"></i><i data-segment="current"></i><i></i><i></i><i></i><i></i><i></i></span><span class="row-line"><span class="row-position">2/7</span><span class="row-phase">集計の関数とスクリプトを分ける</span><span class="row-time">経過 2分46秒・あと5〜10分</span></span></span>
+      <span class="row-speech"><span class="row-speaker">つくも</span><span class="row-speech-text">テストを先に書いたのだ。いまから実装に入るぞ。（架空のセリフ）</span></span>
+    </span>
+  </button></li>
+  <li><button type="button" class="room-row" aria-pressed="false" data-status="awaiting-answer" title="藤の間 ・ tsukumo-3">
+    <img class="row-face" alt="" src="../../../../characters/andon/face.png">
+    <span class="row-main">
+      <span class="row-head"><span class="room-number">3</span><span class="row-name">藤の間<span class="room-place">tsukumo-3</span></span><span class="room-status row-status" data-status="awaiting-answer">答え待ち</span></span>
+      <span class="row-progress"><span class="row-track"><i data-segment="done"></i><i data-segment="done"></i><i data-segment="asking"></i><i></i><i></i></span><span class="row-line"><span class="row-position">3/5</span><span class="row-phase">そろえる形を決める</span><span class="row-time">待って 0:05</span></span></span>
+      <span class="row-speech"><span class="row-speaker">行灯</span><span class="row-speech-text">質問は2つです。おすすめは新しい形。（架空のセリフ）</span></span>
+    </span>
+  </button></li>
+  <li><button type="button" class="room-row" aria-pressed="true" title="菜の花の間 ・ tsukumo-5">
+    <img class="row-face" alt="" src="../../../../characters/karakasa/face.png">
+    <span class="row-main">
+      <span class="row-head"><span class="room-number">4</span><span class="row-name">菜の花の間<span class="room-place">tsukumo-5</span></span><span class="room-status row-status">作業中</span></span>
+      <span class="row-progress"><span class="row-track"><i data-segment="done"></i><i data-segment="current"></i><i></i><i></i></span><span class="row-line"><span class="row-position">2/4</span><span class="row-phase">見本を撮って案を選んでもらう</span><span class="row-time">経過 12秒・あと1〜2分</span></span></span>
+      <span class="row-speech"><span class="row-speaker">唐傘</span><span class="row-speech-text">見本を撮っているところよ。（架空のセリフ）</span></span>
+    </span>
+  </button></li>
+</ol>
+
+<div class="list-sash" role="separator" aria-orientation="vertical" aria-controls="room-list" aria-label="一覧の幅" tabindex="0"></div>
+
+<section class="room">
+  <h2><span class="room-number">4</span><span class="room-status">作業中</span><span class="room-title">菜の花の間<span class="room-place">tsukumo-5</span></span><button type="button" class="room-action">元のタブへ</button><button type="button" class="room-action">全面に広げる</button></h2>
+  <div class="room-frame"><img alt="部屋の画面（撮影済みの画像）" src="../grid-light-cell-2026-12-19/list-room.jpg"></div>
+</section>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const font = params.get("font") ?? "scale";
+  const narrow = params.get("narrow") ?? "stop";
+  document.body.dataset.font = font;
+  document.body.dataset.narrow = narrow;
+  const sash = document.querySelector(".list-sash");
+  const MIN_WIDTH = 240;
+  const RAIL_SNAP_WIDTH = 160;
+  const ROOM_WIDE_MIN = 760;
+  const STEP = 16;
+  const storageKey = `mock-grid-list-width-${narrow}`;
+  const defaultWidth = () => Math.min(400, Math.max(280, innerWidth * 0.24));
+  const maxWidth = () => Math.max(MIN_WIDTH, innerWidth - 36 - ROOM_WIDE_MIN);
+  let width;
+  let rail = false;
+  function apply(next, { save = true } = {}) {
+    if (narrow === "rail" && next < RAIL_SNAP_WIDTH) {
+      rail = true;
+    } else {
+      rail = false;
+      width = Math.round(Math.min(Math.max(next, MIN_WIDTH), maxWidth()));
+    }
+    document.body.classList.toggle("is-rail", rail);
+    if (!rail) document.body.style.setProperty("--list-width", `${width}px`);
+    sash.setAttribute("aria-valuemin", String(narrow === "rail" ? 56 : MIN_WIDTH));
+    sash.setAttribute("aria-valuemax", String(maxWidth()));
+    sash.setAttribute("aria-valuenow", String(rail ? 56 : width));
+    sash.dataset.width = rail ? "畳んだ列" : `${width}px`;
+    if (save) {
+      try { localStorage.setItem(storageKey, JSON.stringify({ width, rail })); } catch {}
+    }
+  }
+  const fromQuery = Number(params.get("width"));
+  if (Number.isFinite(fromQuery) && fromQuery > 0) {
+    apply(fromQuery, { save: false });
+  } else {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(storageKey) ?? "null"); } catch {}
+    width = Number.isFinite(saved?.width) ? saved.width : defaultWidth();
+    apply(saved?.rail === true ? 0 : width, { save: false });
+  }
+  if (params.get("state") === "drag") document.body.classList.add("is-resizing");
+  if (params.get("state") === "hover") sash.classList.add("is-hover");
+
+  let dragging = false;
+  sash.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    sash.setPointerCapture(event.pointerId);
+    document.body.classList.add("is-resizing");
+    event.preventDefault();
+  });
+  sash.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    apply(event.clientX - 12 - 6);
+  });
+  function endDrag() {
+    if (!dragging) return;
+    dragging = false;
+    document.body.classList.remove("is-resizing");
+  }
+  sash.addEventListener("pointerup", endDrag);
+  sash.addEventListener("pointercancel", endDrag);
+  sash.addEventListener("dblclick", () => apply(defaultWidth()));
+  sash.addEventListener("keydown", (event) => {
+    const now = rail ? 56 : width;
+    if (event.key === "ArrowLeft") apply(rail ? 0 : now - STEP);
+    else if (event.key === "ArrowRight") apply(rail ? MIN_WIDTH : now + STEP);
+    else if (event.key === "Home") apply(narrow === "rail" ? 0 : MIN_WIDTH);
+    else if (event.key === "End") apply(maxWidth());
+    else if (event.key === "Enter" && narrow === "rail") apply(rail ? width : 0);
+    else return;
+    event.preventDefault();
+  });
+  addEventListener("resize", () => { if (!rail) apply(width, { save: false }); });
+</script>
+</body>
+</html>

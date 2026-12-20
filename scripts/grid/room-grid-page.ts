@@ -14,7 +14,8 @@ const ROOM_GRID_TITLE = "tsukumoの格子"
  *
  * 部屋には並びの順に 1 始まりの番号を振り、上端に浮かぶコントローラーに「格子｜一覧」の切り替えと番号の札を並べる。
  * 一覧の行の字は部屋から届いたものをスクリプトが入れるので、HTML には空の置き場だけを置く。
- * 部屋が0件のときは切り替えも札も出さない。
+ * 一覧と選んだ部屋のあいだに、一覧の幅を変えるつまみ（`.list-resizer`）を置く。
+ * 部屋が0件のときは切り替えも札もつまみも出さない。
  * 「再読み込み」は同じ格子の URL（`reloadHref`。鍵込み）へのただのリンクで、読み込むたびにサーバが
  * 部屋を拾い直すので、ブラウザの再読み込みと同じ経路になる。全面のあいだは出さない。
  * `bringToFrontHref`（鍵入り）があるときだけ、各マスの頭に「元のタブへ」を出す。
@@ -45,6 +46,9 @@ export function buildRoomGridHtml(
   const hintHtml = hasRooms
     ? `<span class="grid-hint">番号で部屋を開く・<kbd>⌥⌥</kbd>で格子と一覧を往復</span>`
     : ""
+  const listResizerHtml = hasRooms
+    ? `<div class="list-resizer" role="separator" aria-orientation="vertical" aria-controls="room-list" aria-label="一覧の幅" tabindex="0" title="ドラッグで一覧の幅を変える・ダブルクリックで元の幅"></div>`
+    : ""
   return `<!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -62,9 +66,10 @@ ${padsHtml}
 ${hintHtml}
 <a class="room-grid-reload" href="${escapeHtml(page.reloadHref)}">再読み込み</a>
 </nav>
-<ol class="room-list">
+<ol class="room-list" id="room-list">
 ${rooms.map((room, index) => roomRowHtml(room, index + 1)).join("\n")}
 </ol>
+${listResizerHtml}
 <div class="room-grid">
 ${cells}
 </div>

@@ -10,6 +10,7 @@ import {
   OPTION_DOUBLE_TAP_MS,
   type RoomStatus,
 } from "../../src/browser/lib/grid-key.ts"
+import { listResizerScript, listWidthScript } from "./list-width-script.ts"
 import { roomDigestScript } from "./room-digest-script.ts"
 import { HIDDEN_QUERY_NAME, PORT_QUERY_NAME, type Room } from "./room-grid.ts"
 import { roomViewScript } from "./room-view-script.ts"
@@ -38,6 +39,7 @@ const ENDED_ROOM_STATUSES = ["done", "stopped"] as const satisfies readonly Room
  * 語と未読の印は部屋の port ごとにタブの sessionStorage に写し、格子を読み直したあとに戻す。
  * 一覧の行の様子は `roomDigestScript` が部屋に求めて受け、メモリにだけ持って `drawRoomDigest` が `textContent` と `src` に入れる。
  * コントローラーは左端のつまみでドラッグして動かせ、置いた位置は localStorage に覚える。
+ * 一覧の幅は `listResizerScript` が一覧の右のつまみで変え、localStorage に覚える。
  *
  * 別れの合図は、bfcache に入らずにページが捨てられるとき、`leaveHref`（鍵と読み込みの
  * 番号入り）に隠れていたミリ秒（見えていれば 0）を付けて `sendBeacon` で送る。読み込んだ時点で隠れて
@@ -304,6 +306,8 @@ ${roomViewScript()}
   });
 ${bringToFrontScript(page.bringToFrontHref)}
 ${roomDigestScript()}
+${listWidthScript()}
+${listResizerScript()}
   const leaveHref =${JSON.stringify(page.leaveHref).replaceAll("<", "\\u003c")};
   let hiddenSince = document.visibilityState === "hidden" ? performance.now() : undefined;
   function markPageHidden() {
