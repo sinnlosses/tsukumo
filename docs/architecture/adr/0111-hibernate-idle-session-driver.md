@@ -1,6 +1,10 @@
 # アイドルが 30 分続いた部屋は Claude の子プロセスを休止し、次の依頼で同じセッションを `resume` で起こす（2026-12-05）
 
-ステータス: 採用
+ステータス: 一部置き換え（→ 0139）
+
+覆された決定:
+
+- 0139: 疑似セッションの駆動の `hibernate` は何もしない（データの形の契約のコメント・後段の切り方の順 2）
 
 **止めない場合（ターンの進行中・答え待ち・バックグラウンドタスク・予約された再開・起動中と切り替え中）のどれにも当たらない状態が 30 分続いた部屋は、代（`SessionGeneration`）を閉じずに Claude の子プロセスだけを終わらせる。この状態を「休止」と呼ぶ。休止は `session-driver/core` のラッパー1つに閉じ、`SessionDriver` の形のまま中の駆動を起こし直す。次の依頼が届いたら、その場で同じセッションを `resume` で起こし、休止に入った時点のモデル・effort・許可モードを渡し直す。再開の待ちには表示を足さない。占有の印は休止中も残す。休止までの時間は `TSUKUMO_HIBERNATE_AFTER_MINUTES`（既定 30、`0` で休止しない）で変えられる。SDK で動かす作り（ADR 0008）は変えない。**
 
@@ -98,6 +102,8 @@ export function holdsAwake(state: SessionState): boolean
 // 5. 起動中・切り替え中は代の側で表す（論点 1）
 ```
 
+> 契約のコメントの「疑似セッションの駆動は何もしない」は、ADR 0139 が上書きした。fake driver も同じラッパーで包み、休止すると次の依頼で続きの場面から起こし直す（2026-12-21）。
+
 - ラッパーは中の駆動ごとに `epoch` を振り、中の駆動へ渡す `onEvent` は `epoch` が今のものだけを通す。休止で閉じた駆動があとから流す `session-ended`・`pending-changed` は捨てる。だから代の状態・占有の印・`onLaunch` の観測は休止を「終わり」と見ない
 - ラッパーが覚えるのは、起こし方（`resume`）・起こすときの実行設定・最後に読めたコンテキストの内訳とプラン使用量だけ。ターンの状態は持たない（持ち主は `SessionState`）
 - 予約の数は新しい状態の欄 `SessionState.scheduledWakeups: number`。源は 2 つ。`Stop` フックの入力の `session_crons` の件数を、新しいイベント `scheduled-wakeups-changed` で流して置き換える（中身の `prompt` は会話の内容なので数だけ取る）。メインのターンの `tool-started` で名前が `CronCreate`・`ScheduleWakeup` なら仮に 1 つ足す（中断・API の失敗で終わったターンでは `Stop` が来ない、と推定。次の `Stop` が正しい数で置き換える）。`session-ended` と起こし直しで 0
@@ -184,6 +190,8 @@ export function holdsAwake(state: SessionState): boolean
 | 2   | 休止の本体: 契約の `hibernate`、ラッパー、`holdsAwake` と目覚まし、配線、設定、足跡、疑似セッションの駆動の空の `hibernate`。休止をまたぐ状態と競り合いの判断が要る                                                                 | opus   |
 
 順 2 は順 1 のあと。
+
+> 順 2 の「疑似セッションの駆動の空の `hibernate`」は、ADR 0139 が上書きした。fake driver も休止のラッパーで包み、続きの位置と実行設定を運んで起こし直す（2026-12-21）。
 
 ## 計測
 
