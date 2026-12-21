@@ -7,7 +7,7 @@ import { z } from "zod"
 
 import { VIEW_PORT_FALLBACK_ATTEMPTS } from "../../src/server/view-server/core/port-resolution.ts"
 import { SESSION_TOKEN_QUERY_NAME } from "../../src/shared/view-server/session-socket.ts"
-import { roomGridReopenPath } from "./room-grid.ts"
+import { hubRoutePath } from "./room-grid.ts"
 
 /** これを過ぎても答えないハブは、答えないものとして新しく起きる。 */
 const REOPEN_TIMEOUT_MS = 3_000
@@ -37,7 +37,7 @@ export async function askHubToReopen(
     return { kind: "no-answer" }
   }
   try {
-    const response = await fetch(new URL(roomGridReopenPath(key), parsed), {
+    const response = await fetch(new URL(hubRoutePath("reopen", key), parsed), {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(request),

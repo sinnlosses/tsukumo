@@ -50,7 +50,7 @@ const fetchStub = vi.fn<typeof fetch>((input) =>
 )
 
 beforeEach(() => {
-  window.history.replaceState(null, "", `/room-grid/next?t=${HUB_KEY}`)
+  window.history.replaceState(null, "", `/room-grid?t=${HUB_KEY}`)
   vi.stubGlobal("fetch", fetchStub)
   sessionStorage.clear()
   document.title = "tsukumo-hub"
@@ -282,7 +282,7 @@ describe("Hub の部屋からの知らせ", () => {
 })
 
 describe("Hub のブラウザの覚え", () => {
-  test("文字列のページが覚えた表示と状態の語を、同じ鍵から読んで戻す", async () => {
+  test("ブラウザに覚えた表示と状態の語を、同じ鍵から読んで戻す", async () => {
     sessionStorage.setItem(VIEW_KEY, JSON.stringify({ view: "full", port: 7402 }))
     sessionStorage.setItem(
       STATUSES_KEY,
@@ -295,7 +295,7 @@ describe("Hub のブラウザの覚え", () => {
     expect(document.title).toBe("? 1 · tsukumo-hub")
   })
 
-  test("表示と状態の語を文字列のページと同じ形で覚え、開き直すと戻る", async () => {
+  test("表示と状態の語を覚え、開き直すと戻る", async () => {
     const first = render(<Hub />, { wrapper: queryClientWrapper() })
     await screen.findAllByRole("region")
     press("Digit3", { ctrlKey: true, altKey: true })

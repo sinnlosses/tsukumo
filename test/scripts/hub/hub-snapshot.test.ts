@@ -6,6 +6,7 @@ import { buildHubSnapshot, type HubView } from "../../../scripts/hub/hub-snapsho
 import type { RoomRepository } from "../../../scripts/hub/room-grid.ts"
 import type { RepositoryWorktrees } from "../../../scripts/hub/room-group.ts"
 import type { RoomOwner, RoomSlot } from "../../../scripts/hub/room-slot.ts"
+import type { WorktreeCreationChoice } from "../../../scripts/hub/worktree-create.ts"
 import { hubSnapshotSchema } from "../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 
 const HOME = "/架空のホーム"
@@ -46,6 +47,15 @@ const REPOSITORIES: readonly RepositoryWorktrees[] = [
   },
 ]
 
+const CREATION = {
+  repository: ALPHA,
+  name: "alpha-6",
+  parent: HOME,
+  branches: ["main", "feature"],
+  defaultBranch: "main",
+  hasLockfile: true,
+} satisfies WorktreeCreationChoice
+
 const VIEW: HubView = {
   slots: [
     room(7328, SPAWNED, "alpha-2"),
@@ -64,17 +74,7 @@ const VIEW: HubView = {
   repositories: REPOSITORIES,
   addRoom: {
     worktrees: [{ path: `${HOME}/alpha-3`, branch: "feature" }],
-    creations: [
-      {
-        repository: ALPHA,
-        name: "alpha-6",
-        series: { base: "alpha", min: 2, max: 5 },
-        parent: HOME,
-        branches: ["main", "feature"],
-        defaultBranch: "main",
-        hasLockfile: true,
-      },
-    ],
+    creations: [{ ...CREATION, series: { base: "alpha", min: 2, max: 5 } }],
     home: HOME,
   },
   removableWorktrees: [`${HOME}/alpha-2`, `${HOME}/alpha-3`],
@@ -180,6 +180,96 @@ describe("buildHubSnapshot", () => {
         },
       ],
     })
+  })
+
+  test.each([
+    {
+      on: "起動中の行がある",
+      slot: {
+        kind: "starting",
+        step: "room",
+        index: 4,
+        cwd: `${HOME}/alpha-3`,
+        logPath: "/架空/4.log",
+        worktree: "alpha-3",
+        repository: ALPHA,
+      },
+      removal: "stop-and-remove",
+    },
+    {
+      on: "外の部屋だけがある",
+      slot: room(7329, { kind: "external" }, "alpha-3"),
+      removal: "remove",
+    },
+  ] satisfies readonly {
+    readonly on: string
+    readonly slot: RoomSlot
+    readonly removal: string
+  }[])("消せる作業ツリーに「$on」とき、削除の語は $removal", ({ slot, removal }) => {
+    const [group] = buildHubSnapshot({
+      ...VIEW,
+      slots: [slot],
+      repositories: [
+        {
+          repository: ALPHA,
+          worktrees: [{ path: `${HOME}/alpha-3`, cwds: [`${HOME}/alpha-3`] }],
+        },
+      ],
+    }).groups
+    const worktree = group?.rows
+      .flatMap((row) => ("worktree" in row && row.worktree !== undefined ? [row.worktree] : []))
+      .find(({ path }) => path === `${HOME}/alpha-3`)
+
+    expect(worktree?.removal).toBe(removal)
+  })
+
+  test("準備の失敗に個別の理由が無ければ、失敗の行の説明は理由の表の字だけ", () => {
+    const [group] = buildHubSnapshot({
+      ...VIEW,
+      slots: [
+        {
+          kind: "failed",
+          reason: "worktree",
+          index: 3,
+          cwd: `${HOME}/alpha-5`,
+          logPath: "/架空/3.log",
+          worktree: "alpha-5",
+          repository: ALPHA,
+        },
+      ],
+    }).groups
+
+    expect(group?.rows.find((row) => row.kind === "failed")).toMatchObject({
+      note: "作業ツリーを作れなかった",
+    })
+  })
+
+  test("部屋の無い作業ツリーにブランチが無ければ、追加の選択肢の字は置き場だけ", () => {
+    const { addRoom } = buildHubSnapshot({
+      ...VIEW,
+      addRoom: { ...VIEW.addRoom, worktrees: [{ path: `${HOME}/alpha-3` }] },
+    })
+
+    expect(addRoom.worktrees.map(({ detail }) => detail)).toEqual(["~/alpha-3"])
+  })
+
+  test.each([
+    { on: "無い", series: undefined, hint: "" },
+    {
+      on: "最小と最大が同じ",
+      series: { base: "alpha", min: 2, max: 2 },
+      hint: "今ある alpha-2 の次",
+    },
+  ])("既定の名前を決めた並びが「$on」とき、名前の添え字は「$hint」", ({ series, hint }) => {
+    const { addRoom } = buildHubSnapshot({
+      ...VIEW,
+      addRoom: {
+        ...VIEW.addRoom,
+        creations: [series === undefined ? CREATION : { ...CREATION, series }],
+      },
+    })
+
+    expect(addRoom.creations.map((choice) => choice.hint)).toEqual([hint])
   })
 
   test("版・元のタブへの有無・全部止めて終わるで止まる部屋をそのまま持つ", () => {

@@ -1,4 +1,4 @@
-// ハブの HTTP サーバ。格子のページ（文字列のページと、React のページの殻・組み立て物・表示の形）を配り、ページと打ち直したハブからの要求に答える。
+// ハブの HTTP サーバ。ハブのページ（React のページの殻・組み立て物・表示の形）を配り、ページと打ち直したハブからの要求に答える。
 // 要求ごとに持ち主から子の今を読み、所在を拾い直すので、起動のあとで部屋が変わっても答えに映る。
 // 打ち直しと「全部止めて終わる」の口は先に答えを返してから受け手を呼ぶ（受け手は子を起こすのに長く待つことがある）。
 
@@ -26,12 +26,9 @@ import { buildHubShell, HUB_CONTENT_SECURITY_POLICY } from "./hub-shell.ts"
 import { buildHubSnapshot, type HubView } from "./hub-snapshot.ts"
 import { readRepositoryWorktrees, roomlessWorktreesOf } from "./hub-worktree.ts"
 import { type ReopenRequest, reopenRequestSchema } from "./reopen-hub.ts"
-import { buildRoomGridHtml } from "./room-grid-page.ts"
 import {
+  hubRoutePath,
   roomBringToFrontReply,
-  roomGridBringToFrontPath,
-  roomGridPath,
-  roomGridStopAllPath,
   routeRoomGridRequest,
   type Room,
 } from "./room-grid.ts"
@@ -129,9 +126,9 @@ export function createHubServer(hub: HubServerOptions): Server {
   })
 }
 
-/** 格子のページの URL（鍵入り）。 */
+/** ハブのページの URL（鍵入り）。 */
 export function hubGridUrl(port: number, key: string): string {
-  return `http://${BIND_HOST}:${String(port)}${roomGridPath(key)}`
+  return `http://${BIND_HOST}:${String(port)}${hubRoutePath("grid", key)}`
 }
 
 /** ハブが今並べる部屋のポートを、番号の順に。 */
@@ -166,7 +163,7 @@ function servingRooms(children: readonly HubChildState[]): readonly ListedLocati
 }
 
 /**
- * ハブのサーバへの要求1件に答える。格子のページは読み込むたびに部屋を拾い直して組み立てる。
+ * ハブのサーバへの要求1件に答える。表示の形（snapshot）は読み込むたびに部屋を拾い直して組み立てる。
  * 部屋のタブへの移動は、ページから port だけを受けて所在を読み直し、その部屋の URL と cwd をホストに渡す。
  */
 async function respond(
@@ -332,27 +329,7 @@ async function respond(
       })
       response.end(JSON.stringify({ revision: hub.children.revision() }))
       return
-    case "grid": {
-      const view = readHubView(hub, states, removal.hubCheckout)
-      response.writeHead(200, {
-        "content-type": "text/html; charset=utf-8",
-        "cache-control": "no-store",
-        "referrer-policy": "no-referrer",
-      })
-      response.end(
-        buildRoomGridHtml(view.slots, {
-          reloadHref: roomGridPath(hub.key),
-          ...(view.canBringToFront ? { bringToFrontHref: roomGridBringToFrontPath(hub.key) } : {}),
-          stopAll: { href: roomGridStopAllPath(hub.key), roomPorts: view.stopAllRoomPorts },
-          actions: { key: hub.key, revision: view.revision },
-          addRoom: view.addRoom,
-          repositories: view.repositories,
-          removableWorktrees: view.removableWorktrees,
-        }),
-      )
-      return
-    }
-    case "grid-next":
+    case "grid":
       response.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
@@ -388,7 +365,7 @@ async function respond(
 }
 
 /**
- * 文字列のページと snapshot が映すもの。部屋を拾い直し、作業ツリー・追加の選択肢・消せるパス・版を1回の要求ぶん読む。
+ * snapshot が映すもの。部屋を拾い直し、作業ツリー・追加の選択肢・消せるパス・版を1回の要求ぶん読む。
  * 「全部止めて終わる」で止まるのはハブが起こした部屋だけ。
  */
 function readHubView(

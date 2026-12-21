@@ -27,12 +27,11 @@ type ChildRouteKind = "stop-room" | "restart-room" | "open-room-log"
  * `add-room` は部屋の追加、`create-worktree` は作業ツリーを作ってそこで部屋を起こす頼み、
  * `inspect-worktree`・`remove-worktree` は作業ツリーを消す前の検査と削除（パスは git の作業ツリーの一覧と照らす）、
  * `ChildRouteKind` の `child` は 1 以上の子の番号、`revision` は子の今の版。
- * `grid-next` は React のページの殻、`snapshot` はその表示の形、`asset` は組み立て物1本（`name` は接頭辞の後ろの1段）。
+ * `grid` は React のページの殻、`snapshot` はその表示の形、`asset` は組み立て物1本（`name` は接頭辞の後ろの1段）。
  * `forbidden` は鍵か送り手が口の守りに合わない要求。
  */
 export type RoomGridRoute =
   | { readonly kind: "grid" }
-  | { readonly kind: "grid-next" }
   | { readonly kind: "snapshot" }
   | { readonly kind: "asset"; readonly name: string }
   | { readonly kind: "bring-to-front"; readonly port: number }
@@ -61,7 +60,6 @@ type HubRouteRule =
 
 const HUB_ROUTES = {
   grid: { method: "GET", path: HUB_ROUTE_PATHS.grid, sender: "key" },
-  "grid-next": { method: "GET", path: HUB_ROUTE_PATHS["grid-next"], sender: "key" },
   snapshot: { method: "GET", path: HUB_ROUTE_PATHS.snapshot, sender: "key" },
   asset: { method: "GET", pathPrefix: HUB_ASSET_PATH_PREFIX, sender: "none" },
   "bring-to-front": { method: "POST", path: HUB_ROUTE_PATHS["bring-to-front"], sender: "page" },
@@ -112,26 +110,6 @@ export function hubRoutePath(kind: keyof typeof HUB_ROUTE_PATHS, key: string): s
   return `${HUB_ROUTE_PATHS[kind]}?${SESSION_TOKEN_QUERY_NAME}=${encodeURIComponent(key)}`
 }
 
-/** 格子のページの URL（パス + 鍵）。タブを開く URL にも、ページ内の再読み込みのリンクにも使う。 */
-export function roomGridPath(key: string): string {
-  return hubRoutePath("grid", key)
-}
-
-/** 部屋のタブへの移動の URL（パス + 鍵）。部屋の port はページが足す。 */
-export function roomGridBringToFrontPath(key: string): string {
-  return hubRoutePath("bring-to-front", key)
-}
-
-/** 打ち直したハブが頼む口の URL（パス + 鍵）。 */
-export function roomGridReopenPath(key: string): string {
-  return hubRoutePath("reopen", key)
-}
-
-/** 「全部止めて終わる」の URL（パス + 鍵）。 */
-export function roomGridStopAllPath(key: string): string {
-  return hubRoutePath("stop-all", key)
-}
-
 /**
  * 部屋のタブへの移動の結果を、格子のページへ返す状態コードと本文にする。本文はページがそのマスにそのまま出す。
  * `room-missing` は要求の port の部屋がもう所在に無い。
@@ -155,7 +133,7 @@ export function roomBringToFrontReply(
 }
 
 /**
- * ハブのサーバへの要求を `HUB_ROUTES` で振り分ける。格子のページと snapshot には全部の部屋の起動トークンが入るので、
+ * ハブのサーバへの要求を `HUB_ROUTES` で振り分ける。snapshot には全部の部屋の起動トークンが入るので、
  * `127.0.0.1` の他のページやプロセスから読まれないよう、鍵（`?t=`）が合わない要求は断る。
  * 鍵 → 送り手 → クエリの順に照らし、送り手やクエリが読めなくても鍵が違えば `forbidden` にする。
  * 送り手 `none` の口（組み立て物）だけは鍵を照らさず、配ってよい名前かは受け手が照らす。
@@ -185,7 +163,6 @@ export function routeRoomGridRequest(
     case "asset":
       return { kind, name: parsed.pathname.slice(HUB_ASSET_PATH_PREFIX.length) }
     case "grid":
-    case "grid-next":
     case "snapshot":
     case "reopen":
     case "stop-all":

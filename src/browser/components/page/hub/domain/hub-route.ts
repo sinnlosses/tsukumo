@@ -3,7 +3,6 @@
 
 export const HUB_ROUTE_PATHS = {
   grid: "/room-grid",
-  "grid-next": "/room-grid/next",
   snapshot: "/room-grid/snapshot",
   "bring-to-front": "/room-grid/bring-to-front",
   reopen: "/room-grid/reopen",

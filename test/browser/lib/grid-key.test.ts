@@ -12,7 +12,6 @@ import {
   type GridKeyEvent,
   gridKeyMessage,
   type GridRoomDigest,
-  OPTION_DOUBLE_TAP_MS,
   type OptionTapEvent,
   type OptionTapState,
   readOptionDoubleTap,
@@ -20,6 +19,8 @@ import {
   toNamedGrid,
 } from "../../../src/browser/lib/grid-key.ts"
 import { embedInGrid } from "../grid-parent.ts"
+
+const OPTION_DOUBLE_TAP_MS = 400
 
 function press(code: string, modifiers: Partial<GridKeyEvent> = {}): GridKeyEvent {
   return {

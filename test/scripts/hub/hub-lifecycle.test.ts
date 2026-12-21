@@ -8,7 +8,7 @@ import process from "node:process"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { readHubLocation } from "../../../scripts/hub/hub-location.ts"
-import { roomGridStopAllPath } from "../../../scripts/hub/room-grid.ts"
+import { hubRoutePath } from "../../../scripts/hub/room-grid.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
 const HUB_ENTRY = new URL("../../../scripts/hub/open-room-grid.ts", import.meta.url).pathname
@@ -80,7 +80,7 @@ describe("全部止めて終わる", () => {
     const gridUrl = new URL(read.kind === "present" ? read.location.url : "")
 
     const response = await fetch(
-      new URL(roomGridStopAllPath(gridUrl.searchParams.get("t") ?? ""), gridUrl),
+      new URL(hubRoutePath("stop-all", gridUrl.searchParams.get("t") ?? ""), gridUrl),
       { method: "POST", headers: { origin: gridUrl.origin } },
     )
 

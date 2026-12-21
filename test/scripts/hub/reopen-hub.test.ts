@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http"
 import { afterEach, describe, expect, test } from "vitest"
 
 import { askHubToReopen, type ReopenRequest } from "../../../scripts/hub/reopen-hub.ts"
-import { roomGridPath, roomGridReopenPath } from "../../../scripts/hub/room-grid.ts"
+import { hubRoutePath } from "../../../scripts/hub/room-grid.ts"
 
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const REQUEST = { cwd: "/架空/作業場", count: 2 } satisfies ReopenRequest
@@ -51,7 +51,10 @@ async function serve(
   })
   servers.push(server)
   const port = await listenOnFreePort(server)
-  return { hubUrl: `http://127.0.0.1:${String(port)}${roomGridPath(FAKE_GRID_KEY)}`, received }
+  return {
+    hubUrl: `http://127.0.0.1:${String(port)}${hubRoutePath("grid", FAKE_GRID_KEY)}`,
+    received,
+  }
 }
 
 function listenOnFreePort(server: Server): Promise<number> {
@@ -75,7 +78,7 @@ describe("askHubToReopen", () => {
     expect(hub.received).toEqual([
       {
         method: "POST",
-        url: roomGridReopenPath(FAKE_GRID_KEY),
+        url: hubRoutePath("reopen", FAKE_GRID_KEY),
         origin: undefined,
         body: JSON.stringify(REQUEST),
       },
@@ -106,7 +109,7 @@ describe("askHubToReopen", () => {
 
     expect(
       await askHubToReopen(
-        `http://127.0.0.1:${String(port)}${roomGridPath(FAKE_GRID_KEY)}`,
+        `http://127.0.0.1:${String(port)}${hubRoutePath("grid", FAKE_GRID_KEY)}`,
         REQUEST,
       ),
     ).toEqual({ kind: "no-answer" })

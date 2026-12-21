@@ -9,12 +9,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 import { createHubServer, listen } from "../../../scripts/hub/hub-server.ts"
 import { HUB_CONTENT_SECURITY_POLICY } from "../../../scripts/hub/hub-shell.ts"
 import type { ReopenRequest } from "../../../scripts/hub/reopen-hub.ts"
-import {
-  hubRoutePath,
-  roomGridPath,
-  roomGridReopenPath,
-  roomGridStopAllPath,
-} from "../../../scripts/hub/room-grid.ts"
+import { hubRoutePath } from "../../../scripts/hub/room-grid.ts"
 import { readRoomRepository } from "../../../scripts/hub/room-repository.ts"
 import type { HubChildState, PreparationReport } from "../../../scripts/hub/room-slot.ts"
 import type { RestartChildResult } from "../../../scripts/hub/spawn-children.ts"
@@ -164,7 +159,7 @@ async function startHub(
 }
 
 function postReopen(origin: string, body: unknown): Promise<Response> {
-  return fetch(new URL(roomGridReopenPath(FAKE_GRID_KEY), origin), {
+  return fetch(new URL(hubRoutePath("reopen", FAKE_GRID_KEY), origin), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
@@ -223,22 +218,11 @@ describe("打ち直しの口", () => {
   })
 })
 
-describe("格子のページ", () => {
-  test("リファラを送らせない方針で返す", async () => {
-    const hub = await startHub()
-
-    const response = await fetch(new URL(roomGridPath(FAKE_GRID_KEY), hub.origin))
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get("referrer-policy")).toBe("no-referrer")
-  })
-})
-
 describe("React のページの殻", () => {
   test("鍵つきの GET に、覚えさせずリファラを送らせない HTML を CSP つきで返す", async () => {
     const hub = await startHub()
 
-    const response = await fetch(new URL(hubRoutePath("grid-next", FAKE_GRID_KEY), hub.origin))
+    const response = await fetch(new URL(hubRoutePath("grid", FAKE_GRID_KEY), hub.origin))
 
     expect(response.status).toBe(200)
     expect(response.headers.get("cache-control")).toBe("no-store")
@@ -250,7 +234,7 @@ describe("React のページの殻", () => {
     const colors = ["#101820", "#203040"].map((color) => hexColorSchema.parse(color))
     const hub = await startHub({ readAppearanceColor: () => ({ ground: colors.shift() }) })
     const shell = () =>
-      fetch(new URL(hubRoutePath("grid-next", FAKE_GRID_KEY), hub.origin)).then((response) =>
+      fetch(new URL(hubRoutePath("grid", FAKE_GRID_KEY), hub.origin)).then((response) =>
         response.text(),
       )
 
@@ -265,7 +249,7 @@ describe("React のページの殻", () => {
   test("鍵の無い GET は 403", async () => {
     const hub = await startHub()
 
-    const response = await fetch(new URL(HUB_ROUTE_PATHS["grid-next"], hub.origin))
+    const response = await fetch(new URL(HUB_ROUTE_PATHS.grid, hub.origin))
 
     expect(response.status).toBe(403)
   })
@@ -334,7 +318,7 @@ describe("全部止めて終わるの口", () => {
   test("部屋のオリジンからは 403 で、受け手を呼ばない", async () => {
     const hub = await startHub()
 
-    const response = await postFromPage(hub.origin, roomGridStopAllPath(FAKE_GRID_KEY), {
+    const response = await postFromPage(hub.origin, hubRoutePath("stop-all", FAKE_GRID_KEY), {
       origin: ROOM_ORIGIN,
     })
 
@@ -345,7 +329,7 @@ describe("全部止めて終わるの口", () => {
   test("ハブのオリジンからは 202 を返してから受け手を呼ぶ", async () => {
     const hub = await startHub()
 
-    const response = await postFromPage(hub.origin, roomGridStopAllPath(FAKE_GRID_KEY))
+    const response = await postFromPage(hub.origin, hubRoutePath("stop-all", FAKE_GRID_KEY))
 
     expect(response.status).toBe(202)
     await vi.waitFor(() => {

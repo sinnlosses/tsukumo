@@ -5,12 +5,11 @@ import { basename } from "node:path"
 
 import type { HubSnapshot } from "../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 import { homeShortenedPath } from "../../src/server/adapter/tsukumo-home.ts"
-import { failedRowNote, worktreeRemovalOf } from "./hub-sidebar.ts"
-import { addRoomWorktreeDetail, type HubAddRoom, seriesHint } from "./room-dialog.ts"
 import {
   type GroupRow,
   groupRooms,
   groupRows,
+  type GroupWorktree,
   type NumberedRoom,
   type RepositoryWorktrees,
   type RoomGroup,
@@ -18,8 +17,20 @@ import {
 } from "./room-group.ts"
 import { roomDetail, roomPlace } from "./room-label.ts"
 import { FAILED_REASONS, type RoomSlot, type RowOnlySlot, STARTING_STEPS } from "./room-slot.ts"
+import type { WorktreeCreationChoice, WorktreeSeries } from "./worktree-create.ts"
+import type { RepositoryWorktree } from "./worktree-list.ts"
 
-/** ハブが要求ごとに読む、ページに映すものの全部。文字列のページと snapshot が同じものを読む。 */
+/**
+ * 追加のダイアログの選択肢。`worktrees` はページを組んだときの部屋の無い作業ツリー、`creations` は作業ツリーを作れるリポジトリの既定で、
+ * `home` は字のパスを `~` にするのに使う。
+ */
+type HubAddRoom = {
+  readonly worktrees: readonly RepositoryWorktree[]
+  readonly creations: readonly WorktreeCreationChoice[]
+  readonly home: string
+}
+
+/** ハブが要求ごとに読む、ページに映すものの全部。 */
 export type HubView = {
   readonly slots: readonly RoomSlot[]
   readonly repositories: readonly RepositoryWorktrees[]
@@ -74,6 +85,38 @@ export function buildHubSnapshot(view: HubView): HubSnapshot {
       })),
     },
   }
+}
+
+/** 消せる作業ツリーの削除が、ハブが起こした部屋か起動中の行を止めるか。同じ作業ツリーの行はどれも同じ語になる。 */
+function worktreeRemovalOf({ rooms, rowOnly }: GroupWorktree): "remove" | "stop-and-remove" {
+  return rooms.some(({ owner }) => owner.kind === "spawned") ||
+    rowOnly.some(({ kind }) => kind === "starting")
+    ? "stop-and-remove"
+    : "remove"
+}
+
+/** 失敗の行の説明。準備の失敗は個別の理由を添える。 */
+function failedRowNote(slot: Extract<RowOnlySlot, { readonly kind: "failed" }>): string {
+  const { detail } = FAILED_REASONS[slot.reason]
+  return slot.message === undefined ? detail : `${detail}（${slot.message}）`
+}
+
+/** 追加のダイアログの、部屋の無い作業ツリーの選択肢に添える字（ホームを `~` にしたパスとブランチ）。 */
+function addRoomWorktreeDetail(worktree: RepositoryWorktree, home: string): string {
+  return [
+    homeShortenedPath(worktree.path, home),
+    ...(worktree.branch === undefined ? [] : [`ブランチ ${worktree.branch}`]),
+  ].join("・")
+}
+
+/** 既定の名前を決めた並びの添え字。並びが無ければ空。 */
+function seriesHint(series?: WorktreeSeries): string {
+  if (series === undefined) {
+    return ""
+  }
+  const range =
+    series.min === series.max ? String(series.min) : `${String(series.min)}〜${String(series.max)}`
+  return `今ある ${series.base}-${range} の次`
 }
 
 function hubRoomOf({ number, room, owner }: NumberedRoom): HubSnapshot["rooms"][number] {

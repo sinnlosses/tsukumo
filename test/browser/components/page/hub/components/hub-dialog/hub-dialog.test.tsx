@@ -125,7 +125,7 @@ const fetchStub = vi.fn<typeof fetch>((input) => {
 })
 
 beforeEach(() => {
-  window.history.replaceState(null, "", `/room-grid/next?t=${HUB_KEY}`)
+  window.history.replaceState(null, "", `/room-grid?t=${HUB_KEY}`)
   vi.stubGlobal("fetch", fetchStub)
   sessionStorage.clear()
   localStorage.clear()

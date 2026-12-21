@@ -69,7 +69,7 @@ export type GridOrigin = string & { readonly __brand: "GridOrigin" }
 const GRID_ORIGIN_PATTERN = /^http:\/\/127\.0\.0\.1:\d{1,5}$/u
 
 /** 2度押しとみなす、1回目と2回目の ⌥ の keydown の間隔の上限（ミリ秒）。 */
-export const OPTION_DOUBLE_TAP_MS = 400
+const OPTION_DOUBLE_TAP_MS = 400
 
 /** 部屋の状態の語。判定は `roomStatusOf` で、`none` は印を出さない。 */
 export type RoomStatus = "awaiting-answer" | "working" | "failed" | "done" | "stopped" | "none"

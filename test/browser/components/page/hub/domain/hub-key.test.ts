@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 
 import { readHubKey } from "../../../../../../src/browser/components/page/hub/domain/hub-key.ts"
-import { OPTION_DOUBLE_TAP_MS } from "../../../../../../src/browser/lib/grid-key.ts"
+
+const OPTION_DOUBLE_TAP_MS = 400
 
 type KeyEvent = Parameters<typeof readHubKey>[1]
 

@@ -6,7 +6,7 @@ import { homeShortenedPath } from "../../src/server/adapter/tsukumo-home.ts"
 import { queryGitCommonDirectory } from "../shared/git-query.ts"
 import type { RoomRepository } from "./room-grid.ts"
 
-/** 格子のページを読み込むたびに部屋ごとに打つ git の、1回ごとの時間の上限。 */
+/** 表示の形（snapshot）を読み込むたびに部屋ごとに打つ git の、1回ごとの時間の上限。 */
 export const ROOM_GIT_TIMEOUT_MS = 2000
 
 /**

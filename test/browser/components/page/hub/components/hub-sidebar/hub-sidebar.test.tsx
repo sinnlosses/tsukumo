@@ -94,7 +94,7 @@ const fetchStub = vi.fn<typeof fetch>((input) => {
 })
 
 beforeEach(() => {
-  window.history.replaceState(null, "", "/room-grid/next?t=fakegridkey0000111122223333444455")
+  window.history.replaceState(null, "", "/room-grid?t=fakegridkey0000111122223333444455")
   vi.stubGlobal("fetch", fetchStub)
   sessionStorage.clear()
   localStorage.clear()

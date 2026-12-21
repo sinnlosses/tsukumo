@@ -6,7 +6,7 @@ import { ZodError } from "zod"
 import type { HubSnapshot } from "../../../../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 import { fetchHubSnapshot } from "../../../../../../src/browser/components/page/hub/stores/hub-request.ts"
 
-const PAGE_URL = "http://127.0.0.1:51234/room-grid/next?t=fakegridkey0000111122223333444455"
+const PAGE_URL = "http://127.0.0.1:51234/room-grid?t=fakegridkey0000111122223333444455"
 
 const SNAPSHOT: HubSnapshot = {
   revision: 1,
