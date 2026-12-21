@@ -27,6 +27,7 @@ const table = (rows: readonly (readonly string[])[]): LeafComponent => ({
   columns: ["列", "値"],
   rows,
   rest: "",
+  legend: [],
   fold: "",
   aside: "",
 })

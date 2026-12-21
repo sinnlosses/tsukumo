@@ -78,6 +78,7 @@ const VIOLATION_THRESHOLDS = {
   "nested-fold": 0,
   "unordered-options": 0,
   "ragged-table": 0,
+  "unlegended-table-tone": 0,
   "long-table": 0,
   "sentence-table": 0,
   "long-list": 0,

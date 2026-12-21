@@ -1,14 +1,12 @@
-// 節の並びを畳み込んで、内容部品ごとの図表番号・表の札の色・欄外注を決める。
+// 節の並びを畳み込んで、内容部品ごとの図表番号・欄外注を決める。
 //
 // 番号は節をまたいで並びの順に通しで数える。
 
 import { LEAF_COMPONENTS } from "./leaf-component-table.ts"
 import { plotDrawingOf } from "./plot-drawing.ts"
-import { tableRowCells } from "./report-block-comparison.ts"
 import type { LeafComponent, ReportSection } from "./report-block.ts"
 import type { CaptionKind } from "./report-caption.ts"
 import { REPORT_NOTE_KINDS } from "./report-notation.ts"
-import { type TagTones, tagTonesOf } from "./report-table-markdown.ts"
 
 /** 内容部品の題の番号。題を持たない内容部品は `none`。 */
 export type LeafCaptionNumber =
@@ -20,13 +18,11 @@ export type LeafGutterNote = { readonly label: string; readonly text: string }
 
 /**
  * 内容部品1つの値。
- * `tagTones` は表の内容部品が使う `tag` の字 → 札の色の class（表以外は空）。
  * `gutterNotes` は内容部品に寄った欄外注（内容部品の `aside` と、直後の `memo` の `note`）。
  * `mergedIntoPrevious` は直前の内容部品へ欄外注を寄せた `memo` の内容部品で、この内容部品自身は何も描かず `gutterNotes` も空。
  */
 export type LeafValue = {
   readonly captionNumber: LeafCaptionNumber
-  readonly tagTones: Readonly<Record<string, string>>
   readonly gutterNotes: readonly LeafGutterNote[]
   readonly mergedIntoPrevious: boolean
 }
@@ -44,47 +40,37 @@ type BlocksFold = {
 const MEMO_LABEL = new Map(REPORT_NOTE_KINDS).get("note-memo") ?? ""
 
 /**
- * 節の並びから導いた、札の色の割り当て（`tagTones`）と内容部品ごとの値（`values`）。
+ * 節の並びから導いた、内容部品ごとの値（`values`）。
  * `values` は入力の節・塊と同じ並び・同じ長さ。
  * 図と表の番号は題が空でも、`fold` の中でも数える。`memo` の `note` は直前の内容部品の欄外注へ寄せる。
  */
 export type ReportLeafLayout = {
-  readonly tagTones: TagTones
   readonly values: readonly (readonly LeafValue[])[]
 }
 
 export function reportLeafLayoutOf(sections: readonly ReportSection[]): ReportLeafLayout {
-  const tagTones = tagTonesOf(sections.flatMap((section) => section.blocks))
   const { perSection } = sections.reduce<{
     readonly perSection: readonly (readonly LeafValue[])[]
     readonly counts: CaptionCounts
   }>(
     (acc, section) => {
-      const folded = valuesOfBlocks(section.blocks, acc.counts, tagTones)
+      const folded = valuesOfBlocks(section.blocks, acc.counts)
       return { perSection: [...acc.perSection, folded.values], counts: folded.counts }
     },
     { perSection: [], counts: { figure: 0, table: 0 } },
   )
-  return { tagTones, values: perSection }
+  return { values: perSection }
 }
 
-function valuesOfBlocks(
-  blocks: readonly LeafComponent[],
-  counts: CaptionCounts,
-  tagTones: ReadonlyMap<string, string>,
-): BlocksFold {
-  return blocks.reduce<BlocksFold>((acc, block) => withLeafValue(acc, block, tagTones), {
+function valuesOfBlocks(blocks: readonly LeafComponent[], counts: CaptionCounts): BlocksFold {
+  return blocks.reduce<BlocksFold>((acc, block) => withLeafValue(acc, block), {
     values: [],
     counts,
     ownerIndex: -1,
   })
 }
 
-function withLeafValue(
-  acc: BlocksFold,
-  block: LeafComponent,
-  tagTones: ReadonlyMap<string, string>,
-): BlocksFold {
+function withLeafValue(acc: BlocksFold, block: LeafComponent): BlocksFold {
   const kind = captionKindOf(block)
   const counts = kind === undefined ? acc.counts : { ...acc.counts, [kind]: acc.counts[kind] + 1 }
   const gutterNotes = [
@@ -99,12 +85,7 @@ function withLeafValue(
             ? { ...value, gutterNotes: [...value.gutterNotes, ...gutterNotes] }
             : value,
         ),
-        {
-          captionNumber: { kind: "none" },
-          tagTones: {},
-          gutterNotes: [],
-          mergedIntoPrevious: true,
-        },
+        { captionNumber: { kind: "none" }, gutterNotes: [], mergedIntoPrevious: true },
       ],
       counts,
       ownerIndex: acc.ownerIndex,
@@ -115,7 +96,6 @@ function withLeafValue(
       ...acc.values,
       {
         captionNumber: kind === undefined ? { kind: "none" } : { kind, ordinal: counts[kind] },
-        tagTones: tagTonesUsedBy(block, tagTones),
         gutterNotes,
         mergedIntoPrevious: false,
       },
@@ -131,24 +111,6 @@ function asideNotes(aside: string): readonly LeafGutterNote[] {
 
 function textNotes(label: string, text: string): readonly LeafGutterNote[] {
   return text.trim() === "" ? [] : [{ label, text }]
-}
-
-function tagTonesUsedBy(
-  block: LeafComponent,
-  tagTones: ReadonlyMap<string, string>,
-): Readonly<Record<string, string>> {
-  if (block.kind !== "table") {
-    return {}
-  }
-  const used = block.rows
-    .flatMap(tableRowCells)
-    .flatMap((cell) => (typeof cell === "object" && "tag" in cell ? [cell.tag] : []))
-  return Object.fromEntries(
-    used.flatMap((tag): readonly (readonly [string, string])[] => {
-      const tone = tagTones.get(tag)
-      return tone === undefined ? [] : [[tag, tone]]
-    }),
-  )
 }
 
 const CAPTION_KINDS: ReadonlyMap<string, CaptionKind> = new Map(

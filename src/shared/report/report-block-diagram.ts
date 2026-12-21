@@ -14,21 +14,15 @@ import {
   omittable,
   positiveNumber,
   REPORT_CELL_STATUSES,
+  REPORT_TONES,
+  toneLegendSchema,
 } from "./report-block-field.ts"
 import { type TaskGraphEdge, taskGraphOrderOf } from "./task-graph-order.ts"
 
-const SVG_TONES = ["a", "b", "c", "d", "e"] as const
-
 const SVG_STATE_TONES = ["ok", "warn", "ng"] as const
 
-const svgToneSchema = z.enum(SVG_TONES)
-
-const toneLegendSchema = z
-  .array(z.object({ tone: svgToneSchema, label: inlineText }))
-  .meta({ id: "ToneLegend" })
-
 const svgToneLegendSchema = z
-  .array(z.object({ tone: z.enum([...SVG_TONES, ...SVG_STATE_TONES]), label: inlineText }))
+  .array(z.object({ tone: z.enum([...REPORT_TONES, ...SVG_STATE_TONES]), label: inlineText }))
   .meta({ id: "SvgToneLegend" })
 
 export function hasGraphNode(source: string): boolean {
@@ -60,7 +54,7 @@ const svgShapeSchema = z
         "枠の題の位置。入れ子の外側の枠は top-left",
       ),
       tone: partCardNote(
-        omittable(z.enum(["none", ...SVG_TONES, ...SVG_STATE_TONES]), "none"),
+        omittable(z.enum(["none", ...REPORT_TONES, ...SVG_STATE_TONES]), "none"),
         "a〜e は区別の色、ok・warn・ng は状態の色",
       ),
     }),
@@ -73,7 +67,7 @@ const svgShapeSchema = z
       arrow: omittable(z.boolean(), false),
       label: omittable(inlineText, ""),
       dashed: omittable(z.boolean(), false),
-      tone: omittable(z.enum(["none", ...SVG_TONES, ...SVG_STATE_TONES]), "none"),
+      tone: omittable(z.enum(["none", ...REPORT_TONES, ...SVG_STATE_TONES]), "none"),
     }),
     z.object({
       kind: z.literal("text"),

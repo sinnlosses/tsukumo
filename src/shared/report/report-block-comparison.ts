@@ -13,6 +13,8 @@ import {
   nonEmpty,
   omittable,
   REPORT_CELL_STATUSES,
+  REPORT_TONES,
+  toneLegendSchema,
 } from "./report-block-field.ts"
 
 const statusCellSchema = partCardNote(
@@ -27,7 +29,13 @@ const cellSchema = z.union([
     z.object({ from: inlineText, to: inlineText }),
     "変わったセル（A → B と書かず前と後に分ける。状態は隣の列に置く）",
   ),
-  z.object({ tag: inlineText }),
+  z.object({
+    tag: inlineText,
+    tone: partCardNote(
+      z.enum(REPORT_TONES).optional(),
+      "札の色（a〜e）。表の legend に書いた色だけが付き、省けば1色。状態は status のセルで書き、色で言わない",
+    ),
+  }),
 ])
 
 const tableCellsSchema = z.array(cellSchema).meta({ id: "TableCells" })
@@ -106,6 +114,10 @@ export const tableBlockSchema = z
     totals: partCardNote(
       z.literal(true).optional(),
       "heat の範囲の行と列の合計「計」を描く側が足す",
+    ),
+    legend: partCardNote(
+      omittable(toneLegendSchema, []),
+      "札の色（tag のセルの tone）ごとの意味。色は凡例に書いた色だけに付き、凡例が無ければ札は1色。表で使った色だけを題の下に描く",
     ),
     fold,
     aside,

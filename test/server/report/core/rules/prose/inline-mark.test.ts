@@ -23,6 +23,7 @@ const tableBlock = (cell: string): LeafComponent => ({
   columns: ["列", "値"],
   rows: [["a", cell]],
   rest: "",
+  legend: [],
   fold: "",
   aside: "",
 })

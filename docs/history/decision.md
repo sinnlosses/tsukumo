@@ -207,6 +207,7 @@
 - `nested-fold`: 導入時は数えていない（GH-255・2026-10-03）
 - `unordered-options`: 導入時は数えていない（番号の無いコミット 7be1cf1c2・2026-10-04）
 - `ragged-table`: 導入時は数えていない（T-705・2026-09-27）
+- `unlegended-table-tone`: 導入時は数えていない（GH-3344・2026-12-21。数えずに `reject` で入れた。表の札の色の字 `tone` と凡例 `legend` は同じ変更で足した欄なので当たる記録は無く、`unlegended-graph-tone`・`unlegended-svg-tone` と同じく色だけで意味を言う形を通さない。前例は `bad-slide-heading`。ADR 0164 論点3）
 - `long-table`: 導入時は数えていない（GH-1134・2026-10-18）
 - `sentence-table`: 導入時は数えていない（GH-1212・2026-10-18）
 - `long-list`: 導入時は数えていない（GH-1134・2026-10-18）

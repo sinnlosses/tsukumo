@@ -85,6 +85,7 @@
     "report-graph-wide",
     "report-graph-fold",
     "report-table-status",
+    "report-table-tag",
     "report-compare-graph",
     "report-graph-scroll",
     "report-graph-nested",

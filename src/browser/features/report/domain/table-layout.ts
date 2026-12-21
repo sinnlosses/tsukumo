@@ -1,4 +1,4 @@
-// 表（`table`）と対応表（`matrix`）の、全行から決まる値（列の揃え・数の棒・状態の列・凡例の並び・濃淡の段・合計）と、状態の印の表。
+// 表（`table`）と対応表（`matrix`）の、全行から決まる値（列の揃え・数の棒・状態の列・凡例の並び・濃淡の段・合計）と、状態の印の表・札の色。
 // Markdown に組む側と React の部品が、同じ決まりを読む。
 
 import { sum } from "remeda"
@@ -9,7 +9,10 @@ import {
   type TableCell,
   tableRowCells,
 } from "../../../../shared/report/report-block-comparison.ts"
-import { REPORT_CELL_STATUSES } from "../../../../shared/report/report-block-field.ts"
+import {
+  REPORT_CELL_STATUSES,
+  type ReportTone,
+} from "../../../../shared/report/report-block-field.ts"
 import type { LeafComponent } from "../../../../shared/report/report-block.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
@@ -69,11 +72,18 @@ type TableLayout = {
   readonly statusColumns: readonly boolean[]
   /** 字の無い状態のセルがある状態。凡例の並びで、`REPORT_CELL_STATUSES` の順。字を持つセルは自分の語で読める。 */
   readonly legendStatuses: readonly CellStatus[]
+  /** 凡例に描く色の項目。`legend` のうち表のどこかの `tag` が使う色だけを、書き手の順で。 */
+  readonly legendTones: TableBlock["legend"]
 }
 
-export function tableLayoutOf(table: Pick<TableBlock, "columns" | "rows" | "heat">): TableLayout {
+export function tableLayoutOf(
+  table: Pick<TableBlock, "columns" | "rows" | "heat" | "legend">,
+): TableLayout {
   const rows = table.rows.map(tableRowCells)
   const heat = tableHeatOf(table)
+  const usedTones = new Set(
+    rows.flat().flatMap((cell) => (isTagCell(cell) ? [tagToneOf(cell, table.legend)] : [])),
+  )
   return {
     aligns: table.columns.map((_, index) => columnAlign(rows, index)),
     bars: table.columns.map((_, index) =>
@@ -92,7 +102,16 @@ export function tableLayoutOf(table: Pick<TableBlock, "columns" | "rows" | "heat
         ),
       ),
     ),
+    legendTones: table.legend.filter(({ tone }) => usedTones.has(tone)),
   }
+}
+
+type TagCell = Extract<TableCell, { readonly tag: string }>
+
+/** `tag` のセルの色。`tone` が凡例にあればその色、無ければ1色（`none`）。 */
+export function tagToneOf(cell: TagCell, legend: TableBlock["legend"]): ReportTone | "none" {
+  const { tone } = cell
+  return tone !== undefined && legend.some((entry) => entry.tone === tone) ? tone : "none"
 }
 
 /** 対応表の格子に出た状態。凡例の並びで、`REPORT_MATRIX_STATUSES` の順。 */
@@ -206,6 +225,10 @@ function fractionDigits(text: string): number {
 
 function isStatusCell(cell: TableCell): cell is Extract<TableCell, { readonly status: string }> {
   return typeof cell !== "string" && "status" in cell
+}
+
+function isTagCell(cell: TableCell): cell is TagCell {
+  return typeof cell !== "string" && "tag" in cell
 }
 
 type CellRows = readonly (readonly TableCell[])[]

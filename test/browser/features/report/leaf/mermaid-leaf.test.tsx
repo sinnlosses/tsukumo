@@ -33,7 +33,6 @@ describe("Mermaid の部品", () => {
       { kind: "none" },
       {
         captionNumber: { kind: "figure", ordinal: 1 },
-        tagTones: {},
         gutterNotes: [],
         mergedIntoPrevious: false,
       },

@@ -1,6 +1,6 @@
 // レポートの検査のうち、塊の形（数・順・並び・種類）を判定する述語。
 
-import { sumBy } from "remeda"
+import { sumBy, unique } from "remeda"
 
 import {
   type TableCell,
@@ -17,6 +17,7 @@ import {
   type ReportOutlineLeaf,
 } from "../../../../../shared/report/report-outline.ts"
 import { textLengthOf } from "../draft.ts"
+import type { ToneFault } from "../figure/diagram.ts"
 import { hasNestedFold } from "../prose/notation.ts"
 import type { CardsFault } from "./cards-fault.ts"
 
@@ -108,6 +109,28 @@ export function hasBadRegion(leaf: ReportOutlineLeaf): boolean {
 export function isVerdictOrdered(leaf: OptionsLeaf): boolean {
   const ranks = leaf.items.map((item) => VERDICT_ORDER[item.verdict])
   return ranks.every((rank, index) => index === 0 || (ranks[index - 1] ?? rank) <= rank)
+}
+
+/** 表の `tag` のセルの色の字のうち、その表の `legend` に無いもの。`block` は表の出現順の1始まり。 */
+export function tableToneFaultsInLeaves(
+  leaves: readonly ReportOutlineLeaf[],
+): readonly ToneFault[] {
+  return leaves
+    .filter(
+      (leaf): leaf is Extract<ReportOutlineLeaf, { readonly component: "Table" }> =>
+        leaf.component === "Table",
+    )
+    .flatMap((table, tableIndex) => {
+      const legended = new Set(table.legend.map((entry) => entry.tone))
+      const used = table.rows
+        .flatMap(tableRowCells)
+        .flatMap((cell) =>
+          typeof cell !== "string" && "tag" in cell && cell.tone !== undefined ? [cell.tone] : [],
+        )
+      return unique(used)
+        .filter((tone) => !legended.has(tone))
+        .map((tone) => ({ block: tableIndex + 1, tone }))
+    })
 }
 
 /** 行のセルの数が列の数と揃わない表か。 */

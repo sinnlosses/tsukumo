@@ -48,6 +48,7 @@ describe("reportUsageEntryOf", () => {
       columns,
       rows: [columns.map(() => "架空"), columns.map(() => "架空")],
       rest: "",
+      legend: [],
       fold: "",
       aside: "",
     })
@@ -206,6 +207,7 @@ describe("reportUsageEntryOf", () => {
       columns: ["a", "b"],
       rows: [["1", "2"]],
       rest,
+      legend: [],
       fold: "",
       aside: "",
     })
@@ -627,6 +629,7 @@ describe("reportUsageEntryOf", () => {
             columns: ["a", "b"],
             rows: [["1", "2"]],
             rest: "ほか",
+            legend: [],
             fold: "",
             aside: "",
           },

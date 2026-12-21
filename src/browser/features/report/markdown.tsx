@@ -6,6 +6,7 @@
 
 import type { ReactElement, Ref } from "react"
 
+import type { ReportTone } from "../../../shared/report/report-block-field.ts"
 import type {
   REPORT_DRAWN_MARK_NAMES,
   ReportFileMarkName,
@@ -150,6 +151,7 @@ export const tableLeafClassNames = {
   tableDetailRow: notationStyles["report-table-detail-row"],
   tableStatusLegend: notationStyles["report-table-status-legend"],
   tableStatusLegendItem: notationStyles["report-table-status-legend-item"],
+  tableToneLegendSwatch: notationStyles["report-table-tone-legend-swatch"],
 } as const
 
 /** 内容部品を直接描く対応表の部品が付ける class 名（Markdown の `matrix`・`matrix-mark-*`・凡例と同じ見た目）。 */
@@ -198,17 +200,17 @@ export const statsLeafClassNames = {
   statMissed: notationStyles["report-stat-missed"],
 } as const
 
-const TAG_TONE_CLASS_NAMES = new Map([
-  ["tag-1", notationStyles["report-tag-1"]],
-  ["tag-2", notationStyles["report-tag-2"]],
-  ["tag-3", notationStyles["report-tag-3"]],
-  ["tag-4", notationStyles["report-tag-4"]],
-  ["tag-5", notationStyles["report-tag-5"]],
-])
+const TAG_TONE_CLASS_NAMES = {
+  a: notationStyles["report-tag-1"],
+  b: notationStyles["report-tag-2"],
+  c: notationStyles["report-tag-3"],
+  d: notationStyles["report-tag-4"],
+  e: notationStyles["report-tag-5"],
+  none: notationStyles["report-tag-none"],
+} as const satisfies Record<ReportTone | "none", string>
 
-/** 札の色の字（`tag-1`〜`tag-5`、それ以外は `tag-none`）→ class 名。 */
-export function tagToneClassName(tone: string): string {
-  return TAG_TONE_CLASS_NAMES.get(tone) ?? notationStyles["report-tag-none"]
+export function tagToneClassName(tone: ReportTone | "none"): string {
+  return TAG_TONE_CLASS_NAMES[tone]
 }
 
 /** 図の内容部品が使う印の名前（Markdown の描画が同じ名前に当てる class と同じ見た目）。 */

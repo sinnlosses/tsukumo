@@ -36,6 +36,7 @@ describe("pointedBoxIdsBetween", () => {
             columns: ["列"],
             rows: [["a", "{{map: deep/box}}"]],
             rest: "",
+            legend: [],
             fold: "",
             aside: "",
           },

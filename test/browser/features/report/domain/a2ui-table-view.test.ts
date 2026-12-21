@@ -20,6 +20,7 @@ function table(cells: readonly string[]): A2uiReportPart<"Table"> {
     columns: ["架空の列", "架空の別の列"],
     rows: cells.map((cell) => [cell, "x"]),
     rest: "",
+    legend: [],
     fold: "",
     aside: "",
     sortable: true,

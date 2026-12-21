@@ -23,6 +23,7 @@ const TABLE: LeafComponent = {
   columns: ["列", "値"],
   rows: [["架空{{cite: s2}}", "1"]],
   rest: "",
+  legend: [],
   fold: "",
   aside: "",
 }

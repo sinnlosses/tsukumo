@@ -16,6 +16,7 @@ describe("reportViolations", () => {
         columns: ["列", "値"],
         rows: [["a", "1"], ["b"]],
         rest: "",
+        legend: [],
         fold: "",
         aside: "",
       }
@@ -32,6 +33,7 @@ describe("reportViolations", () => {
           columns: ["列", "値"],
           rows: [["a", { tag: "x" }], second],
           rest: "",
+          legend: [],
           fold: "",
           aside: "",
         }) satisfies LeafComponent
@@ -48,10 +50,67 @@ describe("reportViolations", () => {
         columns: ["列", "値"],
         rows: Array.from({ length: 5 }, () => ({ cells: ["a", "1"], detail: "架空の中身" })),
         rest: "",
+        legend: [],
         fold: "",
         aside: "",
       }
       expect(reportViolations(draft([table]))).toEqual([])
+    })
+  })
+
+  describe("表の札の色は凡例に書く", () => {
+    const toned = (
+      rows: Extract<LeafComponent, { readonly kind: "table" }>["rows"],
+      legend: Extract<LeafComponent, { readonly kind: "table" }>["legend"],
+    ): LeafComponent => ({
+      kind: "table",
+      title: "架空の表",
+      columns: ["名前", "分類"],
+      rows,
+      rest: "",
+      legend,
+      fold: "",
+      aside: "",
+    })
+
+    it("凡例に無い色の字を、何個目の表のどの tone かだけで言って差し戻す", () => {
+      const report = draft([
+        toned([["架空のA", { tag: "架空の秘密", tone: "a" }]], [{ tone: "a", label: "層" }]),
+        toned(
+          [
+            ["架空のB", { tag: "架空の秘密", tone: "b" }],
+            ["架空のC", { tag: "架空の秘密", tone: "b" }],
+            ["架空のD", { tag: "架空の秘密", tone: "c" }],
+          ],
+          [{ tone: "c", label: "線" }],
+        ),
+      ])
+      const violations = reportViolations(report)
+
+      expect(violations).toEqual([
+        { kind: "unlegended-table-tone", count: 1, faults: [{ block: 2, tone: "b" }] },
+      ])
+      expect(reportRejectionText(violations)).toContain(
+        "`Table` の `tag` のセルの `tone` が `legend` に無い（2個目の b）。`legend` に `tone` と名前を追加するか、`tone` を削除して1色にする（色だけで意味を言わない）",
+      )
+      expect(reportRejectionText(violations)).not.toContain("架空の秘密")
+    })
+
+    it("色の字の無い札・使われない凡例の項目・凡例の無い表の字だけの札は差し戻さない", () => {
+      expect(
+        reportViolations(
+          draft([
+            toned([["架空のA", { tag: "甲" }]], []),
+            toned(
+              [["架空のB", { tag: "乙", tone: "a" }]],
+              [
+                { tone: "a", label: "層" },
+                { tone: "e", label: "使わない" },
+              ],
+            ),
+          ]),
+        ),
+      ).toEqual([])
     })
   })
 
@@ -66,6 +125,7 @@ describe("reportViolations", () => {
       columns,
       rows,
       rest: "",
+      legend: [],
       fold: "",
       aside: "",
     })
@@ -221,6 +281,7 @@ describe("reportViolations", () => {
       columns: ["列A", "列B"],
       rows: Array.from({ length: rowCount }, () => ["a", "1"]),
       rest,
+      legend: [],
       fold: "",
       aside: "",
     })

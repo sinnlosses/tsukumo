@@ -22,6 +22,19 @@ export function nonEmpty(schema: z.ZodString) {
 /** 表の状態のセル・選択肢の比較の値・確認済みの場面の結果が共有する、状態の 3 値。 */
 export const REPORT_CELL_STATUSES = ["ok", "warn", "ng"] as const
 
+/** 区別の色の字。系列色の 1〜5 に当たり、状態は言わない。 */
+export const REPORT_TONES = ["a", "b", "c", "d", "e"] as const
+
+export type ReportTone = (typeof REPORT_TONES)[number]
+
+/**
+ * 色の字と、その意味の語の凡例。同じ id の別の object を作らず、この object を共有する。
+ * 別の object に同じ id を付けると `z.toJSONSchema` が `Duplicate schema id` で例外を投げる。
+ */
+export const toneLegendSchema = z
+  .array(z.object({ tone: z.enum(REPORT_TONES), label: inlineText }))
+  .meta({ id: "ToneLegend" })
+
 /** 0 より大きい数。`.positive()` と違い、JSON Schema に `exclusiveMinimum` を出さない。 */
 export const positiveNumber = z
   .number()

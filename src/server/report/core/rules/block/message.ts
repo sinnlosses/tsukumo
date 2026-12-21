@@ -10,6 +10,7 @@ import {
   SENTENCE_CELL_LENGTH,
 } from "../../../../../shared/report/report-limit.ts"
 import type { BlockViolation } from "../block.ts"
+import { toneFaultPositions } from "../figure/diagram.ts"
 
 /** 塊の違反を、差し戻すときの1行の文面にする。 */
 export function blockViolationMessage(violation: BlockViolation): string {
@@ -22,6 +23,8 @@ export function blockViolationMessage(violation: BlockViolation): string {
       return `候補が採る → 検討 → 採らないの順に並んでいない \`Options\` が${violation.count}個ある。採る候補から順に並べ直す`
     case "ragged-table":
       return `行のセルの数が \`columns\` と揃わない表（\`Matrix\` とその \`footer\` の行を含む）が${violation.count}個ある。セルの数を一致させる`
+    case "unlegended-table-tone":
+      return `\`Table\` の \`tag\` のセルの \`tone\` が \`legend\` に無い（${toneFaultPositions(violation.faults)}）。\`legend\` に \`tone\` と名前を追加するか、\`tone\` を削除して1色にする（色だけで意味を言わない）`
     case "long-table":
       return `行が${String(MAX_TABLE_ROWS + 1)}以上で \`rest\` が空の表が${violation.count}個ある。上位${String(MAX_TABLE_ROWS)}行までを残し、残りを \`rest\` に書く`
     case "sentence-table":

@@ -125,7 +125,7 @@ export type MainViewReportRegions = {
  * `sections` は根の子の部品の ID から、その子が写った節の欄の ID と見出しの行（`## …`。見出しの無いセクションは空文字）。整形で塊の残らない子は持たない。
  * `markdownLeaves` は `Markdown` の内容部品の ID から、その内容部品の Markdown（欄外注と畳みを包んだもの。整形で落ちた内容部品は空文字）。
  * 書き手の生 HTML を通す内容部品だけが文字列で描かれ、ほかの内容部品は持たない。
- * `leafValues` は内容部品の ID から、その内容部品の図表番号・表の札の色・寄せられた欄外注（{@link LeafValue}）。
+ * `leafValues` は内容部品の ID から、その内容部品の図表番号・寄せられた欄外注（{@link LeafValue}）。
  * 節の内容部品に加えて `Report.figure` の内容部品と振り返りの内容部品も持ち、整形で落ちた内容部品は持たない。
  * `figure` と `retrospective` は、部品の木に節の入れ物が無い図と振り返りの欄（{@link MainViewSurfaceLeafRegion}）。欄が無ければ `none`。
  * `imageSource` は画像の内容部品が `src` を作る取り出し元（格納先に置いていない本文は `none`）。

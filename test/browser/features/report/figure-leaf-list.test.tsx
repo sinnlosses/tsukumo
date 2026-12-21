@@ -18,6 +18,7 @@ function tableBlock(title: string, columns: readonly string[]): FigureBlock {
     columns,
     rows: [columns.map((column) => `${column}の架空の値`)],
     rest: "",
+    legend: [],
     fold: "",
     aside: "",
   }

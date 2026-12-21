@@ -81,12 +81,22 @@ const ROWS: readonly (readonly [
   ],
   [
     "行の無い table",
-    [{ kind: "table", title: "", columns: ["架空"], rows: [], rest: "", ...PLAIN }],
+    [{ kind: "table", title: "", columns: ["架空"], rows: [], rest: "", legend: [], ...PLAIN }],
     ["drawn"],
   ],
   [
     "空のセルだけの table",
-    [{ kind: "table", title: "", columns: ["架空"], rows: [[""]], rest: "", ...PLAIN }],
+    [
+      {
+        kind: "table",
+        title: "",
+        columns: ["架空"],
+        rows: [[""]],
+        rest: "",
+        legend: [],
+        ...PLAIN,
+      },
+    ],
     ["drawn"],
   ],
   ["image", [{ kind: "image", path: "架空.png", caption: "", notes: [], ...PLAIN }], ["drawn"]],

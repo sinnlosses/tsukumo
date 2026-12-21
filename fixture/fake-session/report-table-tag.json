@@ -1,0 +1,108 @@
+{
+  "name": "report-table-tag",
+  "steps": [
+    {
+      "afterMs": 0,
+      "event": {
+        "kind": "request",
+        "text": "札の色の付いた表と付かない表を並べて見たい（架空の依頼）",
+        "images": [],
+        "documents": []
+      }
+    },
+    {
+      "afterMs": 1500,
+      "event": {
+        "kind": "report",
+        "toolUseId": "fake-table-tag-1",
+        "components": [
+          {
+            "id": "root",
+            "component": "Report",
+            "conclusion": [
+              "架空の結論: 果物屋の棚替えは7件で、札の色は種類の凡例を書いた表にだけ付く。"
+            ],
+            "figureNone": "no-shape",
+            "children": ["sec1", "sec2"],
+            "closing": {
+              "text": "表を見てね。",
+              "expression": "default"
+            }
+          },
+          {
+            "id": "sec1",
+            "component": "Section",
+            "heading": "架空の棚替えの種類",
+            "children": ["t1"]
+          },
+          {
+            "id": "t1",
+            "component": "Table",
+            "title": "種類の凡例を書いた表（架空）",
+            "columns": ["作業", "種類", "状態"],
+            "legend": [
+              { "tone": "a", "label": "棚の入れ替え" },
+              { "tone": "b", "label": "値札の作り直し" },
+              { "tone": "c", "label": "帳簿の直し" },
+              { "tone": "e", "label": "表に出ない種類" }
+            ],
+            "rows": [
+              [
+                "架空の林檎の棚",
+                { "tag": "入れ替え", "tone": "a" },
+                { "status": "ok", "text": "" }
+              ],
+              [
+                "架空の蜜柑の値札",
+                { "tag": "値札", "tone": "b" },
+                { "status": "warn", "text": "" }
+              ],
+              ["架空の葡萄の帳簿", { "tag": "帳簿", "tone": "c" }, { "status": "ok", "text": "" }],
+              ["架空の梨の棚", { "tag": "入れ替え", "tone": "a" }, { "status": "ok", "text": "" }],
+              ["架空の桃の箱", { "tag": "箱" }, { "status": "ok", "text": "" }]
+            ]
+          },
+          {
+            "id": "sec2",
+            "component": "Section",
+            "heading": "架空の棚替えの一覧",
+            "children": ["t2"]
+          },
+          {
+            "id": "t2",
+            "component": "Table",
+            "title": "凡例の無い表（架空のタスク ID を札で書いた）",
+            "columns": ["タスク", "内容"],
+            "rows": [
+              [{ "tag": "FRUIT-101" }, "架空の林檎の棚を入れ替える"],
+              [{ "tag": "FRUIT-102" }, "架空の蜜柑の値札を作り直す"],
+              [{ "tag": "FRUIT-103" }, "架空の葡萄の帳簿を直す"],
+              [{ "tag": "FRUIT-104" }, "架空の梨の棚を入れ替える"],
+              [{ "tag": "FRUIT-105" }, "架空の桃の箱を替える"],
+              [{ "tag": "FRUIT-106" }, "架空の柿の札を足す"],
+              [{ "tag": "FRUIT-107" }, "架空の栗の棚を空ける"]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "afterMs": 1550,
+      "event": {
+        "kind": "tool-finished",
+        "toolUseId": "fake-table-tag-1",
+        "content": "ok",
+        "isError": false
+      }
+    },
+    {
+      "afterMs": 2300,
+      "event": {
+        "kind": "turn-finished",
+        "outcome": {
+          "kind": "completed"
+        }
+      }
+    }
+  ]
+}

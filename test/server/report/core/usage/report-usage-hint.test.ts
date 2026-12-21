@@ -83,6 +83,7 @@ describe("reportUsageEntryOf", () => {
       columns: ["a", "b"],
       rows,
       rest: "",
+      legend: [],
       fold: "",
       aside: "",
     }

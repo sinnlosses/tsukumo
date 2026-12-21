@@ -22,6 +22,7 @@ function pair(rows: TablePart["rows"]) {
     columns: ["機種", "値段", "重さ"],
     rows,
     rest: "",
+    legend: [],
     fold: "",
     aside: "",
     emphasisColumn: 1,

@@ -113,7 +113,6 @@ function renderNew(
 /** 番号も欄外注も無い内容部品の値。 */
 export const PLAIN_LEAF_VALUE = {
   captionNumber: { kind: "none" },
-  tagTones: {},
   gutterNotes: [],
   mergedIntoPrevious: false,
 } as const satisfies LeafValue

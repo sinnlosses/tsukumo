@@ -26,6 +26,7 @@ describe("reportViolations", () => {
         columns: ["列", "値"],
         rows: [["a", { status: "ok", text: "OK" }]],
         rest: "",
+        legend: [],
         fold: "",
         aside: "",
       },
@@ -138,6 +139,7 @@ describe("reportViolations", () => {
       columns: ["列", "値"],
       rows: [["a", cell]],
       rest: "",
+      legend: [],
       fold: "",
       aside: "",
     })
@@ -156,6 +158,7 @@ describe("reportViolations", () => {
         columns: ["列", "値"],
         rows: [{ cells: ["a", "1"], detail }],
         rest: "",
+        legend: [],
         fold: "",
         aside: "",
       })

@@ -28,6 +28,7 @@ const table = (
   columns: ["架空の列"],
   rows: [["架空の値"]],
   rest: "",
+  legend: [],
   fold: "",
   aside: "",
   ...extra,
@@ -138,22 +139,6 @@ describe("reportLeafLayoutOf", () => {
     expect(second?.[0]?.gutterNotes).toEqual([
       { label: "メモ", text: "架空の別の覚え書き。" },
       { label: "", text: "架空の補足" },
-    ])
-  })
-
-  it("表の札の色は、その表が使う字だけを、レポート全体の出現順で割り当てる", () => {
-    const [blocks] = reportLeafValues([
-      section([
-        table({ rows: [[{ tag: "甲" }], [{ tag: "乙" }]] }),
-        table({ rows: [[{ tag: "丙" }], [{ tag: "甲" }]] }),
-        reportMarkdownText("架空の本文。"),
-      ]),
-    ])
-
-    expect(blocks?.map((value) => value.tagTones)).toEqual([
-      { 甲: "tag-1", 乙: "tag-2" },
-      { 甲: "tag-1", 丙: "tag-3" },
-      {},
     ])
   })
 

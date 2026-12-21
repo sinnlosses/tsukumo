@@ -294,6 +294,7 @@ describe("createExperienceMetricRecorder", () => {
             columns: ["列A", "列B"],
             rows: [["a", "b"]],
             rest: "",
+            legend: [],
             fold: "",
             aside: "",
           },

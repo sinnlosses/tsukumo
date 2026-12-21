@@ -28,6 +28,7 @@ export function PlotLeaf(props: {
         columns: part.data.map((column) => column.name),
         rows,
         rest: "",
+        legend: [],
         fold: part.fold,
         aside: part.aside,
       }}

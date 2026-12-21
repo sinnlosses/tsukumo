@@ -28,8 +28,10 @@ import {
   isSentenceTable,
   isVerdictOrdered,
   nestedFoldCount,
+  tableToneFaultsInLeaves,
 } from "./block/shape.ts"
 import type { ReportDraft } from "./draft.ts"
+import type { ToneFault } from "./figure/diagram.ts"
 
 export type BlockViolation =
   /**
@@ -43,6 +45,12 @@ export type BlockViolation =
   | { readonly kind: "unordered-options"; readonly count: number }
   /** 行（`matrix` の `footer` の行を含む）のセルの数が `columns` と揃わない表がある。`count` は表の数。 */
   | { readonly kind: "ragged-table"; readonly count: number }
+  /** `table` の `tag` のセルの `tone` が表の `legend` に無い。`faults` は位置と `tone` の名前だけで、札の字は持たない。 */
+  | {
+      readonly kind: "unlegended-table-tone"
+      readonly count: number
+      readonly faults: readonly ToneFault[]
+    }
   /** 行が上限を超えるのに `rest` が空の `table` がある。`count` は表の数。 */
   | { readonly kind: "long-table"; readonly count: number }
   /** 行が2つ以上で、ある列のセルの平均が全角 `SENTENCE_CELL_LENGTH` 字以上の `table` がある（インラインコードとリンクの URL は数えない）。`count` は表の数。 */
@@ -92,6 +100,7 @@ export function detectBlockViolations(
   const leaves = sectionLeaves(outline)
   const drawn = drawnLeaves(outline)
   const badCards = badCardsIn(leaves)
+  const tableToneFaults = tableToneFaultsInLeaves(drawn)
   const mismatchedCodeBlocks = leaves
     .filter(
       (leaf): leaf is Extract<ReportOutlineLeaf, { readonly component: "Code" }> =>
@@ -111,6 +120,7 @@ export function detectBlockViolations(
         .length,
     },
     { kind: "ragged-table", count: leaves.filter((leaf) => isRaggedTable(leaf)).length },
+    { kind: "unlegended-table-tone", count: tableToneFaults.length, faults: tableToneFaults },
     {
       kind: "long-table",
       count: leaves.filter(
@@ -160,6 +170,7 @@ const BLOCK_KINDS: ReadonlySet<string> = new Set<BlockViolation["kind"]>([
   "nested-fold",
   "unordered-options",
   "ragged-table",
+  "unlegended-table-tone",
   "long-table",
   "sentence-table",
   "long-list",

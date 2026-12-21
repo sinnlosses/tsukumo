@@ -173,6 +173,7 @@ describe("reportFigureOf", () => {
         columns: ["名前", "値"],
         rows: [["甲", "1"]],
         rest: "",
+        legend: [],
         fold: "",
         aside: "",
       }

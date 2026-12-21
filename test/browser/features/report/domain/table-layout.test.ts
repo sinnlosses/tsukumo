@@ -8,14 +8,19 @@ import {
   tableHeatOf,
   tableLayoutOf,
   tableTotalsOf,
+  tagToneOf,
 } from "../../../../../src/browser/features/report/domain/table-layout.ts"
 import type { LeafComponent } from "../../../../../src/shared/report/report-block.ts"
 
 type TableBlock = Extract<LeafComponent, { readonly kind: "table" }>
 type MatrixBlock = Extract<LeafComponent, { readonly kind: "matrix" }>
 
-function table(columns: readonly string[], rows: TableBlock["rows"]): TableBlock {
-  return { kind: "table", title: "", columns, rows, rest: "", fold: "", aside: "" }
+function table(
+  columns: readonly string[],
+  rows: TableBlock["rows"],
+  legend: TableBlock["legend"] = [],
+): TableBlock {
+  return { kind: "table", title: "", columns, rows, rest: "", legend, fold: "", aside: "" }
 }
 
 describe("tableLayoutOf", () => {
@@ -125,6 +130,52 @@ describe("tableLayoutOf", () => {
     )
 
     expect(layout.legendStatuses).toEqual(statuses)
+  })
+})
+
+describe("札の色と色の凡例", () => {
+  const LEGEND: TableBlock["legend"] = [
+    { tone: "b", label: "架空の分類B" },
+    { tone: "a", label: "架空の分類A" },
+    { tone: "c", label: "使わない分類" },
+  ]
+
+  it("色の凡例は、表の札が使う色の項目だけを書き手の順で返す", () => {
+    const layout = tableLayoutOf(
+      table(
+        ["名前", "分類"],
+        [
+          ["架空のA", { tag: "甲", tone: "a" }],
+          ["架空のB", { tag: "乙", tone: "b" }],
+          ["架空のC", { tag: "丙", tone: "d" }],
+          ["架空のD", { tag: "丁" }],
+        ],
+        LEGEND,
+      ),
+    )
+
+    expect(layout.legendTones).toEqual([
+      { tone: "b", label: "架空の分類B" },
+      { tone: "a", label: "架空の分類A" },
+    ])
+  })
+
+  it("凡例の無い表は、色の字を書いた札でも色の凡例を出さない", () => {
+    const layout = tableLayoutOf(table(["名前", "分類"], [["架空のA", { tag: "甲", tone: "a" }]]))
+
+    expect(layout.legendTones).toEqual([])
+  })
+
+  it.each<[string, { readonly tag: string; readonly tone?: "a" | "d" }, string]>([
+    ["凡例にある色の字", { tag: "甲", tone: "a" }, "a"],
+    ["凡例に無い色の字", { tag: "甲", tone: "d" }, "none"],
+    ["色の字の無い札", { tag: "甲" }, "none"],
+  ])("%s の札の色", (_, cell, expected) => {
+    expect(tagToneOf(cell, LEGEND)).toBe(expected)
+  })
+
+  it("凡例の無い表では、色の字を書いた札も1色", () => {
+    expect(tagToneOf({ tag: "甲", tone: "a" }, [])).toBe("none")
   })
 })
 

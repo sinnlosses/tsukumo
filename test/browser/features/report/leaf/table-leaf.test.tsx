@@ -29,6 +29,7 @@ type TableFields = {
   fold?: string
   aside?: string
   emphasisColumn?: number
+  legend?: TablePart["legend"]
 }
 
 function pair(rows: TablePart["rows"], fields: TableFields = {}) {
@@ -37,6 +38,7 @@ function pair(rows: TablePart["rows"], fields: TableFields = {}) {
     columns: fields.columns ?? ["名前", "件数"],
     rows,
     rest: fields.rest ?? "",
+    legend: fields.legend ?? [],
     fold: fields.fold ?? "",
     aside: fields.aside ?? "",
     emphasisColumn: fields.emphasisColumn,
@@ -139,18 +141,47 @@ describe("Table の部品", () => {
     expect(container.textContent).not.toContain("要注意")
   })
 
-  it("札は 5 種まで色を分け、6 種目からは色を付けない", () => {
-    const html = leafHtml(["a", "b", "c", "d", "e", "f", "g"].map((tag) => ["架空", { tag }]))
+  it("凡例の無い表の札は、字によらず1色で描き、色の凡例を出さない", () => {
+    const { container } = renderPart(
+      pair(
+        ["甲", "乙", "丙", "丁", "戊", "己", "庚"].map((tag) => ["架空", { tag }]),
+        { columns: ["名前", "分類"] },
+      ).part,
+    )
+    const legend = container.querySelector(".report-table-status-legend")
 
-    expect(html.match(/report-tag-(\d|none)/g)).toEqual([
-      "report-tag-1",
-      "report-tag-2",
-      "report-tag-3",
-      "report-tag-4",
-      "report-tag-5",
-      "report-tag-none",
-      "report-tag-none",
-    ])
+    expect(container.innerHTML.match(/report-tag-(\d|none)/g)).toEqual(
+      Array.from({ length: 7 }, () => "report-tag-none"),
+    )
+    expect(legend).toBeNull()
+  })
+
+  it("凡例を書いた表は、凡例にある色の札だけを塗り、使った色を見本と語の組で凡例に並べる", () => {
+    const { container } = renderPart(
+      pair(
+        [
+          ["架空のA", { tag: "甲", tone: "b" }],
+          ["架空のB", { tag: "乙", tone: "d" }],
+          ["架空のC", { tag: "丙" }],
+        ],
+        {
+          columns: ["名前", "分類"],
+          legend: [
+            { tone: "b", label: "架空の分類B" },
+            { tone: "c", label: "使わない分類" },
+          ],
+        },
+      ).part,
+    )
+    const legend = container.querySelector(".report-table-status-legend")
+
+    expect(
+      [...container.querySelectorAll("tbody tr")].map(
+        (row) => row.lastElementChild?.innerHTML.match(/report-tag-(\d|none)/)?.[0],
+      ),
+    ).toEqual(["report-tag-2", "report-tag-none", "report-tag-none"])
+    expect(legend?.innerHTML.match(/report-tag-(\d|none)/g)).toEqual(["report-tag-2"])
+    expect(legend?.textContent).toBe("架空の分類B")
   })
 
   it("強調の行は1列目にだけ印を置く", () => {
@@ -360,6 +391,7 @@ describe("Table の濃淡と合計", () => {
       ["水", "3", "41", "22"],
     ],
     rest: "",
+    legend: [],
     fold: "",
     aside: "",
     heat: { from: 1, to: 3 },

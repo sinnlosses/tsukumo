@@ -146,6 +146,6 @@ export const CARD_PLAIN_WORDS = [
     ...CARD,
     spelling: "列挙型の札",
     replacement: "列挙型のバッジ",
-    meaning: "表のセルに出す、同じ字は同じ色の小さな印",
+    meaning: "表のセルに出す小さな印。色は表の凡例に書いたときだけ付く",
   },
 ] as const

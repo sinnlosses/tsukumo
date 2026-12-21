@@ -114,6 +114,7 @@ function readTable(title: string, content: string): ReadBlock | undefined {
     columns,
     rows: body,
     rest: "",
+    legend: [],
     fold: "",
     aside: "",
   }

@@ -216,7 +216,7 @@
   & .report-cell-status-text {
     min-width: 0;
   }
-  /* 列挙型のバッジ。同じ字は同じ色（tsukumo が出現順に 1〜5 を当て、6 種目以降は灰）。字が常に見えるので色だけで意味を言わない。 */
+  /* 列挙型のバッジ。色は書き手が表の凡例に書いた色の字（a〜e → 1〜5）だけで、凡例の無い札は灰。字が常に見えるので色だけで意味を言わない。 */
   & .report-tag {
     display: inline-block;
     padding: 0.1em 0.55em;
@@ -363,6 +363,12 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
+  }
+  /* 表の色の凡例の見本。札と同じ地を、字の無い小さな札で見せる。 */
+  & .report-table-tone-legend-swatch {
+    width: 1.25rem;
+    height: 0.75rem;
+    padding: 0;
   }
   /* 旧い Markdown の表の凡例の見本（内容部品の表は `Badge` で出すので使わない）。 */
   & .report-table-status-legend-swatch {

@@ -22,6 +22,7 @@ const tableOf = (rows: readonly (readonly string[])[]): LeafComponent => ({
   columns: ["名前", "値"],
   rows: rows.map((row) => [...row]),
   rest: "",
+  legend: [],
   fold: "",
   aside: "",
 })

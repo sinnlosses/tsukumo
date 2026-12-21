@@ -17,7 +17,6 @@ afterEach(() => {
 
 const VALUE: LeafValue = {
   captionNumber: { kind: "figure", ordinal: 1 },
-  tagTones: {},
   gutterNotes: [],
   mergedIntoPrevious: false,
 }

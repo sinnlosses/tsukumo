@@ -1,5 +1,5 @@
 // `Table`（表）を Markdown に戻さず直接描く。
-// 列の揃え・数の棒・状態の凡例・濃淡の段は全行から決め、札の色は内容部品の値から受ける。数えない。
+// 列の揃え・数の棒・凡例・濃淡の段は全行から決め、札の色はセルの色の字と表の凡例から決める。
 
 import clsx from "clsx"
 import { type ComponentProps, Fragment, type ReactElement, type ReactNode } from "react"
@@ -30,6 +30,7 @@ import {
   type TableTotals,
   tableHeatOf,
   tableLayoutOf,
+  tagToneOf,
 } from "../domain/table-layout.ts"
 import { tableCellTexts } from "../domain/table-view.ts"
 import {
@@ -86,7 +87,7 @@ export function TableFigure(props: {
       swap={false}
       captionAside={captionAside}
     >
-      {layout.legendStatuses.length > 0 && (
+      {(layout.legendStatuses.length > 0 || layout.legendTones.length > 0) && (
         <div className={tableLeafClassNames.tableStatusLegend}>
           {layout.legendStatuses.map((status) => {
             const { label } = CELL_STATUS_MARKS[status]
@@ -101,20 +102,28 @@ export function TableFigure(props: {
               </span>
             )
           })}
+          {layout.legendTones.map(({ tone, label }) => (
+            <span key={tone} className={tableLeafClassNames.tableStatusLegendItem}>
+              <span
+                className={clsx(
+                  tableLeafClassNames.tag,
+                  tableLeafClassNames.tableToneLegendSwatch,
+                  tagToneClassName(tone),
+                )}
+                aria-hidden="true"
+              />
+              <InlineMarkdown text={label} />
+            </span>
+          ))}
         </div>
       )}
       <TableGrid
-        head={
-          totalled
-            ? [...headCells(part, value, sorting), TOTAL_LABEL]
-            : headCells(part, value, sorting)
-        }
+        head={totalled ? [...headCells(part, sorting), TOTAL_LABEL] : headCells(part, sorting)}
         headSorts={sorting === undefined ? undefined : headSortsOf(part, sorting, totalled)}
         aligns={totalled ? [...layout.aligns, "right"] : layout.aligns}
         foot={totals.kind === "totals" ? footRows(part.columns.length, heat, totals) : []}
         part={part}
         figure={{ layout, heat, totals }}
-        value={value}
         rowOrder={rowOrder}
       />
       {heat.kind === "heat" && <HeatLegend part={part} heat={heat} />}
@@ -132,21 +141,18 @@ function TableGrid(
   props: Omit<ComponentProps<typeof LeafTable>, "rows"> & {
     readonly part: TablePart
     readonly figure: FigureLayout
-    readonly value: LeafValue
     readonly rowOrder: readonly number[]
   },
 ): ReactElement {
-  const { part, figure, value, rowOrder, ...tableProps } = props
-  return <LeafTable {...tableProps} rows={bodyRows(part, figure, value, rowOrder)} />
+  const { part, figure, rowOrder, ...tableProps } = props
+  return <LeafTable {...tableProps} rows={bodyRows(part, figure, rowOrder)} />
 }
 
-function headCells(
-  part: TablePart,
-  value: LeafValue,
-  sorting?: TableSorting,
-): readonly ReactNode[] {
+function headCells(part: TablePart, sorting?: TableSorting): readonly ReactNode[] {
   return part.columns.map((column, index) => {
-    const label = <CellContent cell={column} bar={NO_BAR} statusColumn={false} value={value} />
+    const label = (
+      <CellContent cell={column} bar={NO_BAR} statusColumn={false} legend={part.legend} />
+    )
     const direction = sorting?.sort?.column === index ? sorting.sort.direction : undefined
     return (
       <ColumnMarked key={`${String(index)}:${column}`} marked={index === part.emphasisColumn}>
@@ -245,7 +251,6 @@ type FigureLayout = {
 function bodyRows(
   part: TablePart,
   figure: FigureLayout,
-  value: LeafValue,
   rowOrder: readonly number[],
 ): readonly LeafTableRow[] {
   const { layout, heat, totals } = figure
@@ -261,7 +266,7 @@ function bodyRows(
           cell={cell}
           bar={layout.bars[column] ?? NO_BAR}
           statusColumn={layout.statusColumns[column] === true}
-          value={value}
+          legend={part.legend}
         />
       )
       return (
@@ -326,9 +331,9 @@ function CellContent(props: {
   readonly cell: TableCell
   readonly bar: ColumnBar
   readonly statusColumn: boolean
-  readonly value: Pick<LeafValue, "tagTones">
+  readonly legend: TablePart["legend"]
 }): ReactElement {
-  const { cell, bar, statusColumn, value } = props
+  const { cell, bar, statusColumn, legend } = props
   if (typeof cell === "string") {
     if (statusColumn) {
       return (
@@ -372,12 +377,7 @@ function CellContent(props: {
   }
   if ("tag" in cell) {
     return (
-      <span
-        className={clsx(
-          tableLeafClassNames.tag,
-          tagToneClassName(value.tagTones[cell.tag] ?? "tag-none"),
-        )}
-      >
+      <span className={clsx(tableLeafClassNames.tag, tagToneClassName(tagToneOf(cell, legend)))}>
         <InlineMarkdown text={cell.tag} />
       </span>
     )

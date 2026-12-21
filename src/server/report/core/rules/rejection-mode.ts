@@ -37,6 +37,7 @@ export const REPORT_REJECTION_MODES = {
   "nested-fold": "reject",
   "unordered-options": "count",
   "ragged-table": "reject",
+  "unlegended-table-tone": "reject",
   "long-table": "count",
   "sentence-table": "count",
   "long-list": "count",
