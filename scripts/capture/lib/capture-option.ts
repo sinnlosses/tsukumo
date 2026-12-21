@@ -45,6 +45,7 @@ export const USAGE = `使い方:
   --attach <selector> <枚数>  file 入力へ架空の単色の画像を枚数だけ添えてから撮る（入力欄の添付の札。selector は input[type="file"]）
   --attach-documents <selector> <件数>  file 入力へ架空の PDF とテキストを交互に件数だけ添えてから撮る（入力欄の文書の札）
   --scroll-element <selector> <px>  要素自身を上端から px だけスクロールしてから撮る（区画の内側の一覧など。0 で先頭へ戻す。--scroll-to はメインビューの上端へ送る別の手）
+  --local-storage <鍵> <値>  localStorage に値を書いてページを読み直してから撮る（札の幅など端末に覚えた選び方が効く画。読み直しのあとに押したい --click はこの旗より後ろに書く）
   --click <selector>    押してから撮る
   --hover <selector>    触れてから撮る
   --hash <hash>         location.hash を書いてから撮る
@@ -87,7 +88,7 @@ export type CaptureOptions = {
 
 /**
  * 引数を読む。URL と `--scene` のどちらも無い・両方ある・`--size` が読めないときは undefined
- * （呼び出し側が使い方を出す）。`--type`・`--scroll-element`・`--attach`・`--attach-documents` の2つ目の値でない位置引数は1つだけ URL として読む。
+ * （呼び出し側が使い方を出す）。`--type`・`--scroll-element`・`--attach`・`--attach-documents`・`--local-storage` の2つ目の値でない位置引数は1つだけ URL として読む。
  */
 export function parseOptions(argv: readonly string[]): Options | undefined {
   try {

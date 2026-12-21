@@ -193,6 +193,7 @@ export const PREPARATION_OPTIONS = {
   attach: { type: "string" },
   "attach-documents": { type: "string" },
   "scroll-element": { type: "string" },
+  "local-storage": { type: "string" },
 } as const
 
 /** `parseArgs` の `tokens` のうち、準備の読みが見る形。 */
@@ -202,7 +203,7 @@ export type ArgumentToken =
   | { readonly kind: "option-terminator" }
 
 /**
- * 準備の旗を、現れた順に操作へ読む。`--type <selector> <text>`・`--scroll-element <selector> <px>`・`--attach <selector> <枚数>`・`--attach-documents <selector> <件数>` は、
+ * 準備の旗を、現れた順に操作へ読む。`--type <selector> <text>`・`--scroll-element <selector> <px>`・`--attach <selector> <枚数>`・`--attach-documents <selector> <件数>`・`--local-storage <鍵> <値>` は、
  * 旗の直後の位置引数を2つ目の値として使い、その token の位置を `textTokenIndexes` に返す。
  * 2つ目の値が無い・`--advance` が正の整数でない・`--scroll-element` の px が 0 以上の整数でないときは undefined。
  */
@@ -274,6 +275,15 @@ export function readPreparations(tokens: readonly ArgumentToken[]):
         }
         textTokenIndexes.add(index + 1)
         preparations.push({ kind: "attach-documents", selector: value, count: count.data })
+        break
+      }
+      case "local-storage": {
+        const next = tokens[index + 1]
+        if (next?.kind !== "positional") {
+          return undefined
+        }
+        textTokenIndexes.add(index + 1)
+        preparations.push({ kind: "local-storage", key: value, value: next.value })
         break
       }
       case "type": {

@@ -151,6 +151,20 @@ describe("readPreparations", () => {
     }
   })
 
+  test("--local-storage は直後の位置引数を値にし、その token を使ったと返す", () => {
+    const result = readArguments(["--local-storage", "k", '{"leftPx":400}', "--click", "a"])
+    expect(result?.preparations).toEqual([
+      { kind: "local-storage", key: "k", value: '{"leftPx":400}' },
+      { kind: "click", selector: "a" },
+    ])
+    expect([...(result?.textTokenIndexes ?? [])]).toEqual([1])
+  })
+
+  test("--local-storage の値が無いときは崩れた引数", () => {
+    expect(readArguments(["--local-storage", "k"])).toBeUndefined()
+    expect(readArguments(["--local-storage", "k", "--click", "b"])).toBeUndefined()
+  })
+
   test("--scroll-element は直後の位置引数を px にし、その token を使ったと返す", () => {
     const result = readArguments(["--click", "a", "--scroll-element", "ul", "40", "--hover", "b"])
     expect(result?.preparations).toEqual([

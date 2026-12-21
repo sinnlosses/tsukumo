@@ -9,7 +9,7 @@
 ## 手で確かめること
 
 **入力欄に打つ・押すなど、手を動かさないと出ない状態を撮るときは、`capture-view.ts` に
-`--type <selector> <文字>`・`--attach <selector> <枚数>`・`--attach-documents <selector> <件数>`・`--scroll-element <selector> <px>`・`--click <selector>`・`--hover <selector>`・`--hash <hash>`・`--press <キー名>`・`--wait-after <selector>` を並べる。**
+`--type <selector> <文字>`・`--attach <selector> <枚数>`・`--attach-documents <selector> <件数>`・`--scroll-element <selector> <px>`・`--local-storage <鍵> <値>`・`--click <selector>`・`--hover <selector>`・`--hash <hash>`・`--press <キー名>`・`--wait-after <selector>` を並べる。**
 書いた順に、`--wait-for` の待ちのあと・`--scroll-to` の前に当てる（`--scroll-to` は書く位置を問わず最後）。1つでも当たらなければ
 撮らずに失敗で終わる（撮影のカタログの `prepare` は当たらない手を飛ばして撮る）。
 `--attach` は file 入力（`input[type="file"]`）へ、道具の中で作った架空の単色の PNG を枚数だけ添える（ディスクには置かない）。入力欄の添付の札を撮るときに使う。

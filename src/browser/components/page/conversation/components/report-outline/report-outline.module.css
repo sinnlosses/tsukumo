@@ -201,6 +201,13 @@
 .outline-session .outline-row-text {
   flex: 1;
 }
+/* 期限の字を持つピンの行だけ、題に 8em を残し、足りなければ期限を題の下の行へ回す。 */
+.outline-session:has(.outline-session-expiry) {
+  flex-wrap: wrap;
+}
+.outline-session:has(.outline-session-expiry) .outline-row-text {
+  flex: 1 1 8em;
+}
 .outline-session-time {
   flex: none;
   font-family: var(--font-mono);
