@@ -12,7 +12,9 @@
   display: contents;
 }
 /* 行の間は3段。組の中は 4px、同じ話し手の続きは 16px、利用者の投稿の前後は 16px に 8px を足す。
-   投稿の前後の 8px は、外の余白でなく組の内側の余白で足す。 */
+   投稿の前後の 8px は、外の余白でなく組の内側の余白で足す。
+   組の中でも、紙の下端と後ろのセリフの間だけは 4px に 8px を足す（4px では紙の枠と吹き出しが付いて見える）。
+   紙の後ろの 8px は、紙の外の余白でなくセリフの行の内側の余白で足す。 */
 @media (min-width: 761px) {
   .conversation-stream {
     gap: var(--stack-group);
@@ -25,6 +27,9 @@
   }
   .stream-group[data-stream-group="user"] {
     padding-block: var(--stack-block);
+  }
+  .stream-group > :is(.main-step, .main-step-face-interim) + * {
+    padding-block-start: var(--stack-block);
   }
 }
 /* 依頼の塊は2行の地の文を測るので、吹き出しが痩せないように下限の幅を持たせる。

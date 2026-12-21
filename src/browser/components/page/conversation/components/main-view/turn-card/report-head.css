@@ -50,13 +50,15 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* 「HTML で保存」・縦線・「広げる」の組。見出しが2行になっても、縦線はボタンの高さの中央に来る。 */
+/* 「HTML で保存」・縦線・「広げる」の組。見出しが2行になっても、縦線はボタンの高さの中央に来る。
+   下の余白は結論とのあき。見出しの下の余白だけでは、見出しの無い紙とボタンより低い見出しで結論がボタンに付く。 */
 .report-head-actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: var(--inline-control);
   margin-left: auto;
+  padding-block-end: var(--stack-block);
 }
 .report-save {
   flex: 0 0 auto;
