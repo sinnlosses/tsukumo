@@ -153,7 +153,7 @@ function GroupRow(props: GroupRowProps): ReactElement {
 
 /**
  * 枠の無い1行に、破線の丸の印・作業ツリー名・「部屋なし」と様子・「起こす」を並べる。全文はパスと様子をつないだ title で読む。
- * ⋯ は削除の項目があるときだけ持ち、右端に重ねるぶん「起こす」を左へ寄せる。
+ * ⋯ は削除の項目があるときだけ持つ。
  */
 function RoomlessRow(props: {
   readonly row: Extract<HubRow, { readonly kind: "roomless" }>

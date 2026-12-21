@@ -1,5 +1,6 @@
 // サイドバーの部屋の行（顔と3段）と、部屋の画面がまだ無い行（起動中・起動に失敗）。
 // 行の器の `data-status` が状態の色 `--room-tone` を決め、顔の枠と状態の図柄が同じ色を読む。
+// 部屋が様子で渡した差し色は行の器の `--room-accent` に流し、吹き出しと「続き」の地が読む。
 
 import { type ReactElement, useId, useState } from "react"
 
@@ -9,7 +10,6 @@ import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Menu, type MenuSection } from "../../../../ui/menu/menu.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
-import { Tooltip } from "../../../../ui/tooltip/tooltip.tsx"
 import type { HubRoom } from "../../domain/hub-snapshot.ts"
 import { roomRowViewOf } from "../../domain/room-row-view.ts"
 import type { HubPageModel } from "../../hooks/use-hub-page.ts"
@@ -30,7 +30,6 @@ export function RoomRow(props: {
     view: page.view,
     entry: page.statuses.get(room.port),
     digest: page.digests.get(room.port),
-    worktreeState: props.worktreeState,
   })
   const { status, progress } = view
   const speechId = useId()
@@ -52,77 +51,67 @@ export function RoomRow(props: {
       data-status={status}
       data-progress={progress.kind === "shown"}
       data-menu-host={props.menu.length > 0}
+      {...(view.accent === undefined ? {} : { style: { "--room-accent": view.accent } })}
     >
-      <Tooltip
-        content={<span className={styles["tooltip-text"]}>{view.tooltip}</span>}
-        placement="below"
+      <button
+        type="button"
+        className={styles["row-body"]}
+        aria-pressed={view.opened}
+        onClick={() => {
+          page.onInput({ kind: "row", port: room.port })
+        }}
       >
-        <button
-          type="button"
-          className={styles["row-body"]}
-          aria-pressed={view.opened}
-          onClick={() => {
-            page.onInput({ kind: "row", port: room.port })
-          }}
-        >
-          <span className={styles.face}>
-            <CharacterFace
-              url={view.face.url}
-              alt={view.face.alt}
-              className={styles["face-image"]}
-            />
-          </span>
-          <span className={styles["row-main"]}>
-            <span className={styles["row-head"]}>
-              <span
-                className={styles["room-number"]}
-                data-owner={room.owner.kind}
-                data-key-ready={page.keyReady.has(room.port)}
-              >
-                {room.number}
-              </span>
-              <span className={styles["room-name"]}>{room.name}</span>
-              {room.place !== "" && <span className={styles["room-place"]}>{room.place}</span>}
-              {props.worktreeState !== "" && (
-                <span className={styles["worktree-state"]}>{props.worktreeState}</span>
-              )}
-              {status !== "hidden" && (
-                <RowStatus
-                  mark={ROOM_STATUS_MARKS[status].mark}
-                  label={ROOM_STATUS_MARKS[status].label}
-                />
-              )}
+        <span className={styles.face}>
+          <CharacterFace url={view.face.url} alt={view.face.alt} className={styles["face-image"]} />
+        </span>
+        <span className={styles["row-main"]}>
+          <span className={styles["row-head"]}>
+            <span
+              className={styles["room-number"]}
+              data-owner={room.owner.kind}
+              data-key-ready={page.keyReady.has(room.port)}
+            >
+              {room.number}
             </span>
-            {speech !== undefined && (
-              <span className={styles.speech} data-expanded={expanded}>
-                <span id={speechId} ref={speechRef} className={styles["speech-text"]}>
-                  {speech}
-                </span>
-              </span>
+            <span className={styles["room-name"]}>{room.name}</span>
+            {room.place !== "" && <span className={styles["room-place"]}>{room.place}</span>}
+            {props.worktreeState !== "" && (
+              <span className={styles["worktree-state"]}>{props.worktreeState}</span>
             )}
-            {progress.kind === "shown" && (
-              <span className={styles["row-progress"]}>
-                <span className={styles.segments}>
-                  {progress.segments.map((segment, index) => (
-                    <span
-                      key={`${String(index)}-${segment}`}
-                      className={styles.segment}
-                      data-segment={segment}
-                    />
-                  ))}
-                </span>
-                {progress.position !== "" && (
-                  <span className={styles.position}>{progress.position}</span>
-                )}
-                <span className={styles.phase}>{progress.phase}</span>
-                <span className={styles.time} aria-hidden="true">
-                  {progress.time}
-                </span>
-              </span>
+            {status !== "hidden" && (
+              <RowStatus
+                mark={ROOM_STATUS_MARKS[status].mark}
+                label={ROOM_STATUS_MARKS[status].label}
+              />
             )}
           </span>
-        </button>
-      </Tooltip>
+          {speech !== undefined && (
+            <span className={styles.speech} data-expanded={expanded}>
+              <span id={speechId} ref={speechRef} className={styles["speech-text"]}>
+                {speech}
+              </span>
+            </span>
+          )}
+          {progress.kind === "shown" && (
+            <span className={styles["row-progress"]}>
+              <span className={styles.segments}>
+                {progress.segments.map((segment, index) => (
+                  <span
+                    key={`${String(index)}-${segment}`}
+                    className={styles.segment}
+                    data-segment={segment}
+                  />
+                ))}
+              </span>
+              {progress.position !== "" && (
+                <span className={styles.position}>{progress.position}</span>
+              )}
+              <span className={styles.phase}>{progress.phase}</span>
+              <span className={styles.time}>{progress.time}</span>
+            </span>
+          )}
+        </span>
+      </button>
       {speech !== undefined && (overflowing || expanded) && (
         <button
           type="button"

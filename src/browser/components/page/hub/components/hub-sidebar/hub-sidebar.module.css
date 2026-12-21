@@ -123,6 +123,7 @@
   list-style: none;
 }
 
+/* 右端は ⋯ の有無によらず ⋯ の場所を空け、行どうしで「起こす」の列をそろえる。 */
 .roomless-row {
   --roomless-menu-room: 28px;
   position: relative;
@@ -132,13 +133,10 @@
   align-items: center;
   width: 100%;
   min-height: 24px;
-  padding: 0 var(--hub-sidebar-space) 0 var(--inline-control);
+  padding: 0 var(--roomless-menu-room) 0 var(--inline-control);
   border-radius: var(--hub-sidebar-row-radius);
   color: var(--ink-soft);
   line-height: 1;
-}
-.roomless-row[data-menu-host="true"] {
-  padding-inline-end: var(--roomless-menu-room);
 }
 .free-mark {
   flex: none;

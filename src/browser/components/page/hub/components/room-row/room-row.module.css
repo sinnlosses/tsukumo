@@ -16,6 +16,13 @@
   border-radius: var(--room-row-radius);
 }
 
+/* 吹き出しは部屋の画面のキャラクターの吹き出しと同じく、差し色の枠と差し色 12% の地で描く。
+   差し色を渡さない部屋は、枠を出さず字の色 12% の地で描く。 */
+.room-row {
+  --room-bubble-edge: var(--room-accent, transparent);
+  --room-bubble-fill: color-mix(in srgb, var(--surface), var(--room-accent, var(--ink)) 12%);
+}
+
 .room-row[data-status="working"],
 .slot-row[data-status="starting"] {
   --room-tone: var(--accent);
@@ -168,9 +175,10 @@
 .speech {
   box-sizing: border-box;
   padding: var(--room-row-line-gap) var(--inline-control) var(--stack-tight);
+  border: 1px solid var(--room-bubble-edge);
   border-radius: var(--room-bubble-tail-radius) var(--room-bubble-radius) var(--room-bubble-radius)
     var(--room-bubble-radius);
-  background: var(--surface-raised);
+  background: var(--room-bubble-fill);
   color: var(--ink);
   font-size: var(--font-size-xs);
   line-height: 14px;
@@ -201,8 +209,6 @@
   --speech-toggle-size: 9px;
   --speech-toggle-pad-start: 18px;
   --speech-toggle-pad-end: 2px;
-  /* 吹き出しの地は半透明なので、下の字を隠すために行の地の色を下に敷く。 */
-  --speech-toggle-ground: var(--surface);
   --speech-toggle-below: calc(var(--hub-sidebar-space) + var(--hub-sidebar-hairline));
   position: absolute;
   right: calc(var(--hub-sidebar-space) + 6px);
@@ -211,9 +217,7 @@
   height: 14px;
   padding: 0 var(--speech-toggle-pad-end) 0 var(--speech-toggle-pad-start);
   border: 0;
-  background:
-    linear-gradient(90deg, transparent, var(--surface-raised) 14px),
-    linear-gradient(90deg, transparent, var(--speech-toggle-ground) 14px);
+  background: linear-gradient(90deg, transparent, var(--room-bubble-fill) 14px);
   color: var(--accent);
   font: inherit;
   font-size: var(--speech-toggle-size);
@@ -234,9 +238,6 @@
 }
 .speech-toggle[aria-expanded="true"] .toggle-mark {
   transform: scaleY(-1);
-}
-.room-row:hover .speech-toggle {
-  --speech-toggle-ground: color-mix(in srgb, var(--ink) 10%, var(--surface));
 }
 .room-row[data-progress="true"] .speech-toggle {
   --speech-toggle-below: calc(var(--hub-sidebar-space) + var(--hub-sidebar-hairline) + 15px);
@@ -295,10 +296,6 @@
   flex: none;
   color: var(--ink-quiet);
   font-variant-numeric: tabular-nums;
-}
-
-.tooltip-text {
-  white-space: pre-line;
 }
 
 /* ⋯ は行の右上に重ね、行の右に場所を空けない。出ているあいだは1段目の状態を隠す（読み上げからは消さない）。

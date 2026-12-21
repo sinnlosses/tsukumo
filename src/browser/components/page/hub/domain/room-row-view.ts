@@ -13,6 +13,8 @@ type RoomRowView = {
   readonly opened: boolean
   /** 様子の未着・顔の無いパックは `url` を持たない。`alt` は話し手。 */
   readonly face: { readonly url?: string; readonly alt?: string }
+  /** 吹き出しを塗る部屋の差し色。様子の未着・差し色を渡さない部屋では持たない。 */
+  readonly accent?: string
   /** 格子のあいだ・選んだ行・セリフの未着では持たない。 */
   readonly speech?: string
   readonly progress:
@@ -24,21 +26,13 @@ type RoomRowView = {
         readonly phase: string
         readonly time: string
       }
-  /** 行ごとに改行で区切る。 */
-  readonly tooltip: string
 }
-
-const EXTERNAL_ROOM_NOTE = "ハブが起こしていない部屋。止める操作は出さない"
-
-const KEY_RELAY_NOTE =
-  "番号の枠が破線の部屋は中継を持たない古い tsukumo で、中で打ったキーは格子に届かない"
 
 export function roomRowViewOf(input: {
   readonly room: HubRoom
   readonly view: HubView | "no-room"
   readonly entry?: RoomStatusEntry
   readonly digest?: GridRoomDigest
-  readonly worktreeState: string
 }): RoomRowView {
   const { room, view, digest } = input
   const status = shownRoomStatus(input.entry)
@@ -47,10 +41,10 @@ export function roomRowViewOf(input: {
     status,
     opened: selected && view.view !== "grid",
     face: digest === undefined ? {} : { url: digest.faceUrl, alt: digest.speaker },
+    ...(digest?.accent === undefined ? {} : { accent: digest.accent }),
     speech:
       view !== "no-room" && view.view === "list" && !selected ? digest?.latestSpeech : undefined,
     progress: progressOf(digest, status),
-    tooltip: tooltipOf(room, digest, input.worktreeState),
   }
 }
 
@@ -69,26 +63,4 @@ function progressOf(
     phase: progress.headLabel,
     time: progress.estimate ?? progress.elapsed,
   }
-}
-
-function tooltipOf(
-  room: HubRoom,
-  digest: GridRoomDigest | undefined,
-  worktreeState: string,
-): string {
-  const progress = digest?.progress
-  const time =
-    progress === undefined || progress.kind === "none"
-      ? []
-      : [[progress.elapsed, progress.estimate].filter((part) => part !== undefined).join("・")]
-  const keys =
-    room.number <= 9 ? `格子で ${String(room.number)}・⌃⌥${String(room.number)}で開く` : "キーなし"
-  return [
-    ...(digest === undefined ? [] : [digest.speaker]),
-    room.detail,
-    ...(worktreeState === "" ? [] : [worktreeState]),
-    ...time,
-    ...(room.owner.kind === "external" ? [EXTERNAL_ROOM_NOTE] : []),
-    `${keys}。${KEY_RELAY_NOTE}`,
-  ].join("\n")
 }

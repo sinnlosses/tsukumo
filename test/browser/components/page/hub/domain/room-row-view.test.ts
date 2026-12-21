@@ -16,8 +16,6 @@ const SPAWNED: HubRoom = {
   owner: { kind: "spawned", child: 1, worktree: "fake-tree" },
 }
 
-const EXTERNAL: HubRoom = { ...SPAWNED, owner: { kind: "external" } }
-
 const LIST_OTHER: HubView = { view: "list", room: 7001 }
 
 const DIGEST: GridRoomDigest = {
@@ -49,7 +47,6 @@ function viewOf(
     view: overrides.view ?? LIST_OTHER,
     entry: overrides.entry ?? WORKING,
     digest: overrides.digest ?? DIGEST,
-    worktreeState: "+3 −1 · 未コミット 2",
   })
 }
 
@@ -57,8 +54,8 @@ function withProgress(progress: GridRoomDigest["progress"]): GridRoomDigest {
   return { ...DIGEST, progress }
 }
 
-describe("roomRowViewOf の時間と案内", () => {
-  it("時間は見込みがあれば見込み、無ければ経過の字のまま出し、案内には両方を「・」でつないだ全文を入れる", () => {
+describe("roomRowViewOf の時間", () => {
+  it("時間は見込みがあれば見込み、無ければ経過の字のまま出す", () => {
     const withEstimate = viewOf()
     const elapsedOnly = viewOf({
       digest: withProgress({
@@ -70,20 +67,7 @@ describe("roomRowViewOf の時間と案内", () => {
     })
 
     expect(withEstimate.progress).toMatchObject({ kind: "shown", time: "あと1〜2分" })
-    expect(withEstimate.tooltip).toContain("経過 12秒・あと1〜2分")
     expect(elapsedOnly.progress).toMatchObject({ kind: "shown", time: "経過 12秒" })
-    expect(elapsedOnly.tooltip).toContain("経過 12秒")
-    expect(elapsedOnly.tooltip).not.toContain("経過 12秒・")
-  })
-
-  it("案内は話し手と作業ツリーの様子を含み、外の部屋の注は外の部屋だけに入る", () => {
-    const spawned = viewOf()
-    const external = viewOf({ room: EXTERNAL })
-
-    expect(spawned.tooltip).toContain("架空の精霊")
-    expect(spawned.tooltip).toContain("+3 −1 · 未コミット 2")
-    expect(spawned.tooltip).not.toContain("ハブが起こしていない部屋")
-    expect(external.tooltip).toContain("ハブが起こしていない部屋")
   })
 })
 
@@ -120,11 +104,7 @@ describe("roomRowViewOf の進行", () => {
 
 describe("roomRowViewOf の顔・状態・開いているか", () => {
   it("顔は様子の未着では URL も alt も持たず、届けば顔の URL と話し手の alt を持つ", () => {
-    const pending = roomRowViewOf({
-      room: SPAWNED,
-      view: LIST_OTHER,
-      worktreeState: "",
-    })
+    const pending = roomRowViewOf({ room: SPAWNED, view: LIST_OTHER })
 
     expect(pending.face).toEqual({})
     expect(viewOf().face).toEqual({

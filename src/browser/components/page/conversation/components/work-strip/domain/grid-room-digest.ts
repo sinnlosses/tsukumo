@@ -1,6 +1,10 @@
 // ハブの一覧の行の様子を、帯の model・キャラクター・最新のセリフから畳む。
 
-import type { CharacterInfo } from "../../../../../../../shared/character-pack/character.ts"
+import { isAccentColor } from "../../../../../../../shared/character-pack/character-definition.ts"
+import {
+  type CharacterInfo,
+  effectiveAccent,
+} from "../../../../../../../shared/character-pack/character.ts"
 import type { GridRoomDigest, GridRoomProgress } from "../../../../../../lib/grid-key.ts"
 import type { WorkSegmentState, WorkStripPosition } from "../../../domain/work-segment.ts"
 import type { WorkStripModel } from "../hooks/use-work-strip.ts"
@@ -21,11 +25,13 @@ const NO_PROGRESS = { kind: "none" } as const satisfies GridRoomProgress
 
 export function gridRoomDigestOf(input: GridRoomDigestInput): GridRoomDigest {
   const { character, latestSpeech } = input
+  const accent = effectiveAccent(character, input.chatMode)
   return {
     speaker: character.name,
     ...(character.face === undefined
       ? {}
       : { faceUrl: new URL(character.face, input.roomOrigin).href }),
+    ...(accent !== undefined && isAccentColor(accent) ? { accent } : {}),
     progress: progressOf(input),
     ...(latestSpeech === undefined ? {} : { latestSpeech }),
   }

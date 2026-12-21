@@ -105,19 +105,23 @@ describe("RoomRow", () => {
     expect(row.textContent).not.toContain("外")
   })
 
-  test("顔の alt は話し手で、押せる本体の説明に話し手と時間の全文が入り、見える時間は読み上げない", () => {
+  test("乗せて開く案内を持たず、押せる本体の名前に話し手（顔の alt）と見える時間が入る", () => {
     const { body } = renderRow(SPAWNED, fakePage({ digest: DIGEST }))
 
-    expect(within(body).getByRole("img", { name: "架空の精霊" })).toBeDefined()
     expect(
-      screen.getByRole("button", {
-        name: /room-2/,
-        pressed: false,
-        description: (description) =>
-          description.includes("架空の精霊") && description.includes("経過 12秒・あと1〜2分"),
-      }),
+      screen.getByRole("button", { name: /架空の精霊.*room-2.*あと1〜2分/, pressed: false }),
     ).toBe(body)
-    expect(within(body).getByText("あと1〜2分").getAttribute("aria-hidden")).toBe("true")
+    expect(body.getAttribute("aria-describedby")).toBeNull()
+  })
+
+  test("部屋が差し色を渡せば行の器に流し、渡さなければ流さない", () => {
+    const tinted = renderRow(SPAWNED, fakePage({ digest: { ...DIGEST, accent: "#6fe3cd" } }))
+
+    expect(tinted.row.style.getPropertyValue("--room-accent")).toBe("#6fe3cd")
+
+    const plain = renderRow(SPAWNED, fakePage({ digest: DIGEST }))
+
+    expect(plain.row.style.getPropertyValue("--room-accent")).toBe("")
   })
 
   test("一覧でほかの部屋を選んでいるあいだ、最新のセリフを吹き出しに出す", () => {

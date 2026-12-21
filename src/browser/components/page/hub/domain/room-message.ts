@@ -3,6 +3,7 @@
 
 import { z } from "zod"
 
+import { isAccentColor } from "../../../../../shared/character-pack/character-definition.ts"
 import {
   GRID_JUMP_AWAITING_COMMAND,
   GRID_KEY_MESSAGE_KIND,
@@ -40,6 +41,7 @@ const roomProgressSchema = z.discriminatedUnion("kind", [
 const roomDigestSchema = z.object({
   speaker: z.string(),
   faceUrl: z.string().optional(),
+  accent: z.string().refine(isAccentColor).optional(),
   progress: roomProgressSchema,
   latestSpeech: z.string().optional(),
 })

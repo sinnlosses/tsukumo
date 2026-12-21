@@ -40,10 +40,12 @@ export type GridRoomSegment = (typeof GRID_ROOM_SEGMENTS)[number]
 /**
  * 一覧の行の様子。字は部屋の帯と同じもので、格子のページは字を作らない。
  * `faceUrl` は部屋のオリジンの `/character/…` の絶対 URL で、顔の無いパックは省く。`latestSpeech` はまだセリフが無ければ省く。
+ * `accent` は部屋の画面の差し色（`#rrggbb`）で、差し色の無いパックと、この欄より前の部屋は省く。
  */
 export type GridRoomDigest = {
   readonly speaker: string
   readonly faceUrl?: string
+  readonly accent?: string
   readonly progress: GridRoomProgress
   readonly latestSpeech?: string
 }

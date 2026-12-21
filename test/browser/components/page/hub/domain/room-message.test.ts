@@ -80,9 +80,20 @@ describe("readRoomMessage", () => {
     })
   })
 
+  it("様子の差し色は #rrggbb の形なら受ける", () => {
+    const digest = { ...DIGEST, accent: "#6FE3CD" }
+
+    expect(read({ kind: GRID_ROOM_DIGEST_MESSAGE_KIND, digest })).toEqual({
+      kind: "room-digest",
+      port: PORT,
+      digest,
+    })
+  })
+
   it.each([
     ["顔がほかのオリジン", { ...DIGEST, faceUrl: "http://127.0.0.1:9999/character/x/face.png" }],
     ["顔が URL でない", { ...DIGEST, faceUrl: "face.png" }],
+    ["差し色が #rrggbb でない", { ...DIGEST, accent: "red;background:url(x)" }],
     ["知らない帯の区間", { ...DIGEST, progress: { ...DIGEST.progress, segments: ["skipped"] } }],
     ["話し手が無い", { progress: { kind: "none" } }],
     ["セリフが字でない", { ...DIGEST, latestSpeech: 1 }],
