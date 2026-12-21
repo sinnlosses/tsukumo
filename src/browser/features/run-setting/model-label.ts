@@ -42,11 +42,11 @@ export function resolveShownModel(model: string, support: readonly ModelEffortSu
   return MODEL_LABELS.find(([alias]) => sameModel(support, model, alias))?.[0] ?? model
 }
 
-export function modelLabel(name: string): string {
-  return MODEL_LABELS.find(([alias]) => alias === name)?.[1] ?? name
-}
-
 /** 画面に出すモデルの表示名。表で引けた行の `displayName`、無ければエイリアスのラベル、それも無ければ届いた名前のまま。 */
 export function modelDisplayNameOf(model: string, support: readonly ModelEffortSupport[]): string {
   return findModelSupport(support, model)?.displayName ?? modelLabel(model)
+}
+
+function modelLabel(name: string): string {
+  return MODEL_LABELS.find(([alias]) => alias === name)?.[1] ?? name
 }

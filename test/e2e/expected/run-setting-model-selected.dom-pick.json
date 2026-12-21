@@ -2,7 +2,7 @@
   "dispatch": [
     { "tag": "section", "attributes": { "data-region": "dispatch", "aria-label": "入力欄" }, "children": [
       { "tag": "div", "attributes": { "role": "group", "aria-label": "実行の設定" }, "children": [
-        { "tag": "select", "attributes": { "aria-label": "モデル Sonnet", "value": "sonnet" } },
+        { "tag": "select", "attributes": { "aria-label": "モデル Sonnet 5.5", "value": "sonnet" } },
         { "tag": "select", "attributes": { "aria-label": "effort Medium", "value": "medium" } },
         { "tag": "select", "attributes": { "aria-label": "許可モード 自動判定", "value": "auto" } }
       ] }

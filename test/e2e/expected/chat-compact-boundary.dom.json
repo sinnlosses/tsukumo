@@ -687,7 +687,7 @@
                                 {
                                   "tag": "select",
                                   "attributes": {
-                                    "aria-label": "モデル Opus",
+                                    "aria-label": "モデル Opus 5.5",
                                     "value": "opus"
                                   },
                                   "children": [
@@ -715,7 +715,7 @@
                                                 "data-part": "name"
                                               },
                                               "children": [
-                                                "Opus"
+                                                "Opus 5.5"
                                               ]
                                             }
                                           ]

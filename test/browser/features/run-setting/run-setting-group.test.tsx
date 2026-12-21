@@ -119,6 +119,28 @@ describe("RunSettingGroup（入力欄の札）", () => {
   })
 })
 
+describe("RunSettingGroup（モデルの版）", () => {
+  it("名前は SDK の表示名で版つきに出し、選択肢は別名の4つのままで、狭い画面の札の短い語は版を付けない", () => {
+    putSession({
+      ...INITIAL_SESSION_STATE,
+      model: "claude-opus-5",
+      modelEffortSupport: [{ ...OPUS_SUPPORT, displayName: "Opus 5.5" }],
+    })
+    render(<RunSettingGroup />)
+
+    const model = screen.getByRole("combobox", { name: "モデル Opus 5.5" })
+    const opus = within(model).getByRole("option", { name: "Opus 5.5 難しい判断に" })
+
+    expect(optionsOf(/^モデル /).map((option) => option.value)).toEqual([
+      "fable",
+      "opus",
+      "sonnet",
+      "haiku",
+    ])
+    expect(opus.querySelector("[data-part='short']")?.textContent).toBe("Opus")
+  })
+})
+
 describe("RunSettingGroup（知らないモデル）", () => {
   it("既定のモデルに畳まず、届いた名前をボタンの名前と吊り下げのカードの行にする", () => {
     putSession({

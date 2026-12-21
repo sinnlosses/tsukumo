@@ -1,13 +1,13 @@
 // モデル・effort・許可モードの3つの操作子。入力欄の下の行に置く（広い画面も狭い画面も同じ部品）。
 // 札は絵・いまの名前・開く印を並べ、押すと `RunSettingSelect` が吊り下げのカードを開く。名前を隠して印だけにする幅は CSS が決める。
-// キーボードの操作・読み上げ・選択肢の開き方はブラウザに任せ、何の値かは `aria-label` と `title` に「モデル Opus」の形で渡す。
+// キーボードの操作・読み上げ・選択肢の開き方はブラウザに任せ、何の値かは `aria-label` と `title` に「モデル Opus 5.5」の形で渡す。
 
 import { useId, type ReactElement } from "react"
 
 import { isModelAlias } from "../../../shared/session/run-setting-value.ts"
 import { permissionModeValue } from "../../../shared/session/session-info.ts"
 import { EFFORT_PLACEHOLDER_VALUE, effortLabel } from "../../domain/effort-label.ts"
-import { modelLabel } from "./model-label.ts"
+import { modelDisplayNameOf } from "./model-label.ts"
 import { type SettingDot, useModelPermission } from "./model-permission.ts"
 import { PERMISSION_MODE_LABELS, permissionModeLabel } from "./permission-mode-label.ts"
 import styles from "./run-setting-group.module.css"
@@ -26,7 +26,7 @@ export function RunSettingGroup(): ReactElement {
   const effortSelectId = useId()
   const permissionModeSelectId = useId()
 
-  const modelText = modelLabel(control.model)
+  const modelText = modelDisplayNameOf(control.model, control.modelEffortSupport)
   const permissionModeText = permissionModeLabel(control.permissionMode)
   const { effort } = control
   const effortName = effort.kind === "known" ? effortLabel(effort.value) : effort.reason

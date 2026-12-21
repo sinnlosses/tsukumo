@@ -109,7 +109,8 @@ function RunSettingSelectBody(props: RunSettingSelectProps): ReactElement {
       </div>
       {props.options.map((option) => (
         <option
-          key={option.value}
+          // `<selectedcontent>` は選び直したときにしか option の中身を写し直さないので、名前が替わったら（モデルの版が届いたとき）option を入れ替えて選び直させる。
+          key={`${option.value}\n${option.label}`}
           value={option.value}
           {...(usesNativeList && { label: option.label })}
           disabled={option.disabled}

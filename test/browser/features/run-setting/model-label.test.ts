@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 
 import {
   modelDisplayNameOf,
-  modelLabel,
   resolveShownModel,
 } from "../../../../src/browser/features/run-setting/model-label.ts"
 
@@ -27,13 +26,6 @@ describe("resolveShownModel", () => {
     ["no-such-model", SUPPORT, "no-such-model"],
   ])("%s は %j の表で %s", (model, support, expected) => {
     expect(resolveShownModel(model, support)).toBe(expected)
-  })
-})
-
-describe("modelLabel", () => {
-  it("エイリアスは日本語ラベル、知らない名前はそのまま", () => {
-    expect(modelLabel("sonnet")).toBe("Sonnet")
-    expect(modelLabel("claude-opus-4-8")).toBe("claude-opus-4-8")
   })
 })
 

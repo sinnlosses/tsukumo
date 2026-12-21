@@ -27,7 +27,7 @@ import {
   modelEffortNote,
   type EffortSelect,
 } from "../../domain/effort-label.ts"
-import { MODEL_LABELS, modelDescription } from "./model-label.ts"
+import { MODEL_LABELS, modelDescription, modelDisplayNameOf } from "./model-label.ts"
 import {
   BYPASS_PERMISSIONS_NOTICE,
   PERMISSION_MODE_LABELS,
@@ -46,21 +46,23 @@ const PERMISSION_MODE_ICON = {
   bypassPermissions: ShieldOff,
 } satisfies Record<PermissionMode, LucideIcon>
 
+/** 選択肢は別名（`MODEL_LABELS`）だけで、名前は SDK の表示名（「Opus 5.5」）を出す。狭い画面の札の短い語は版を付けない別名のラベル。 */
 export function modelSelectOptions(
   support: readonly ModelEffortSupport[],
 ): readonly RunSettingSelectOption[] {
   return MODEL_LABELS.map(([value, label]) => {
     const description = modelDescription(value)
     const note = modelEffortNote(value, support)
+    const name = modelDisplayNameOf(value, support)
     return {
       value,
       disabled: false,
-      label,
+      label: name,
       icon: <ModelIcon letter={label.slice(0, 1)} />,
       row: (
         <>
           <RunSettingName danger={false} short={label}>
-            {label}
+            {name}
           </RunSettingName>
           <span className={styles["run-setting-select-detail"]}>
             {description.summary}
