@@ -10,7 +10,7 @@ import { readChatTopics } from "../server/chat/core/consolidation/chat-consolida
 import type { ChatSummary } from "../server/core/chat-memory.ts"
 import type { Config } from "../server/core/config.ts"
 import type { DiagnosticLog } from "../server/diagnostic/core/diagnostic.ts"
-import { startFakeSession } from "../server/session-driver/adapter/fake/fake-driver.ts"
+import { fakeLauncher } from "../server/session-driver/adapter/fake/fake-driver.ts"
 import {
   createFakeSessionCatalog,
   readFakeRestoredEvents,
@@ -29,9 +29,17 @@ import {
   defaultSessionClaimPlace,
 } from "../server/session-driver/adapter/session-claim-file.ts"
 import { createSessionPinFile } from "../server/session-driver/adapter/session-pin-file.ts"
-import { createHibernatingDriver } from "../server/session-driver/core/hibernation.ts"
+import {
+  createHibernatingDriver,
+  type LaunchSettings,
+} from "../server/session-driver/core/hibernation.ts"
 import type { PresentSceneSource } from "../server/session-driver/core/present-scene-keeper.ts"
-import type { SessionDriver, SessionMode } from "../server/session-driver/core/session-driver.ts"
+import type {
+  AwakeDriver,
+  SessionDriver,
+  SessionMode,
+  SessionStart,
+} from "../server/session-driver/core/session-driver.ts"
 import {
   createSessionCatalog,
   type SessionCatalog,
@@ -273,19 +281,19 @@ function startDriver(options: {
   /** 駆動が残した足跡のうち、そのまま書けるものを診断ログへ書く口。 */
   readonly appendDiagnostic: (entry: DiagnosticEntry) => void
 }): SessionDriver {
-  const { seed, context, onEvent } = options
-  const { cwd, inheritedEnv, driver } = context
+  const { cwd, inheritedEnv, driver } = options.context
   switch (driver.kind) {
     case "fake":
-      return startFakeSession({
-        session: driver.session,
-        scene: driver.scene,
-        sceneUntil: driver.sceneUntil,
-        sessionDefault: seed.sessionDefault,
-        firstViewer: options.firstViewer,
-        expressions: expressionNames(expressionChoices(seed.pack.definition)),
-        onEvent,
-      })
+      return hibernating(
+        options,
+        fakeLauncher({
+          session: driver.session,
+          scene: driver.scene,
+          sceneUntil: driver.sceneUntil,
+          firstViewer: options.firstViewer,
+          expressions: expressionNames(expressionChoices(options.seed.pack.definition)),
+        }),
+      )
     case "sdk":
       return startRealDriver(options, cwd, inheritedEnv)
     default:
@@ -293,11 +301,43 @@ function startDriver(options: {
   }
 }
 
+type Launcher = (
+  start: SessionStart,
+  settings: LaunchSettings,
+  onEvent: (event: SessionEvent) => void,
+) => AwakeDriver
+
+/** 起こし方を休止のラッパーで包む。2つの駆動が同じ包みを通る。 */
+function hibernating(options: Parameters<typeof startDriver>[0], launch: Launcher): SessionDriver {
+  const { seed, context, onEvent } = options
+  return createHibernatingDriver({
+    launch,
+    start: seed.start,
+    // 覚えた既定で起こす。起こしたあと帯から変えた値はそのセッション限りで、休止から起こすときだけ渡し直す。
+    settings: {
+      model: seed.sessionDefault.model,
+      effort: seed.sessionDefault.effort,
+      permissionMode: seed.sessionDefault.permissionMode,
+    },
+    onEvent,
+    now: context.now,
+    diagnose: options.appendDiagnostic,
+  })
+}
+
 function startRealDriver(
   options: Parameters<typeof startDriver>[0],
   cwd: string,
   inheritedEnv: WiringContext["inheritedEnv"],
 ): SessionDriver {
+  return hibernating(options, sdkLauncher(options, cwd, inheritedEnv))
+}
+
+function sdkLauncher(
+  options: Parameters<typeof startDriver>[0],
+  cwd: string,
+  inheritedEnv: WiringContext["inheritedEnv"],
+): Launcher {
   const { seed, context, onEvent } = options
   const memory = chatMemoryOf(seed.pack, context)
   const mode = sessionMode(
@@ -326,65 +366,50 @@ function startRealDriver(
   })
   const userPlainWords = userPlainWordReader(context.driver)
 
-  return createHibernatingDriver({
-    launch: (start, settings, onInnerEvent) =>
-      startSdkDriver({
-        cwd,
-        folderTrusted,
-        expressions: expressionChoices(seed.pack.definition),
-        ...settings,
-        systemPromptAppend,
-        start,
-        tag,
-        onSessionMarked: options.onSessionMarked,
-        mode,
-        disallowedTools: options.disallowedTools,
-        turnStepLimit: options.turnStepLimit,
-        progressNudgeSilence: seed.speakingPace.progressNudge,
-        inheritedEnv,
-        claudeConfigDir: options.claudeConfigDir,
-        mountWorkflowPlugin: options.mountWorkflowPlugin,
-        mountFigurePlugin: options.mountFigurePlugin,
-        workflowTw: options.workflowTw,
-        userPlainWords,
-        onEvent: onInnerEvent,
-        now: context.now,
-        diagnose: (diagnostic) => {
-          switch (diagnostic.flow) {
-            case "prompt-delay":
-              options.appendDiagnostic(diagnostic)
-              return
-            case "tool-hook-duration":
-              options.appendDiagnostic({ ...diagnostic, at: context.now() })
-              return
-            case "report-gate-block":
-              options.appendDiagnostic({ flow: "report-gate-block", at: context.now() })
-              return
-            case "present-scene":
-              options.appendDiagnostic({ ...diagnostic, at: context.now() })
-              return
-            case "swallowed-failure":
-              options.reportFailure(
-                { feature: "session", place: diagnostic.place },
-                diagnostic.error,
-              )
-              return
-            default:
-              return diagnostic satisfies never
-          }
-        },
-      }),
-    start: seed.start,
-    // 覚えた既定で起こす。起こしたあと帯から変えた値はそのセッション限りで、休止から起こすときだけ渡し直す。
-    settings: {
-      model: seed.sessionDefault.model,
-      effort: seed.sessionDefault.effort,
-      permissionMode: seed.sessionDefault.permissionMode,
-    },
-    onEvent,
-    now: context.now,
-    diagnose: options.appendDiagnostic,
-  })
+  return (start, settings, onInnerEvent) =>
+    startSdkDriver({
+      cwd,
+      folderTrusted,
+      expressions: expressionChoices(seed.pack.definition),
+      ...settings,
+      systemPromptAppend,
+      start,
+      tag,
+      onSessionMarked: options.onSessionMarked,
+      mode,
+      disallowedTools: options.disallowedTools,
+      turnStepLimit: options.turnStepLimit,
+      progressNudgeSilence: seed.speakingPace.progressNudge,
+      inheritedEnv,
+      claudeConfigDir: options.claudeConfigDir,
+      mountWorkflowPlugin: options.mountWorkflowPlugin,
+      mountFigurePlugin: options.mountFigurePlugin,
+      workflowTw: options.workflowTw,
+      userPlainWords,
+      onEvent: onInnerEvent,
+      now: context.now,
+      diagnose: (diagnostic) => {
+        switch (diagnostic.flow) {
+          case "prompt-delay":
+            options.appendDiagnostic(diagnostic)
+            return
+          case "tool-hook-duration":
+            options.appendDiagnostic({ ...diagnostic, at: context.now() })
+            return
+          case "report-gate-block":
+            options.appendDiagnostic({ flow: "report-gate-block", at: context.now() })
+            return
+          case "present-scene":
+            options.appendDiagnostic({ ...diagnostic, at: context.now() })
+            return
+          case "swallowed-failure":
+            options.reportFailure({ feature: "session", place: diagnostic.place }, diagnostic.error)
+            return
+          default:
+            return diagnostic satisfies never
+        }
+      },
+    })
 }
 
 /**

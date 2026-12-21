@@ -1,5 +1,5 @@
 // セッションドライバの契約。ここにあるのは型だけで、実際に何かを起こすコードは持たない。
-// 実装は Agent SDK を起こす `startSdkDriver` を休止の口ごと包む `createHibernatingDriver` と、疑似セッションを流す `startFakeSession` の2つ。
+// 実装は `createHibernatingDriver` ひとつで、中で起こす駆動は Agent SDK の `startSdkDriver` と、疑似セッションを流す `startFakeSession`（`fakeLauncher`）の2つ。
 // SDK の語彙を名乗るもの（`query()` の options など）はここに書かず、駆動の adapter の `sdk-` で始まるファイルに置く。
 //
 // 既定のモデル・effort・許可モードは、ブラウザと同じ畳み先の `BUILTIN_SESSION_DEFAULT` が持つ。ここに置かない。
@@ -209,7 +209,7 @@ export type SessionDriver = {
   readonly close: () => void
   /**
    * 子プロセスを終わらせ、次の `prompt`・`promptWithoutRecord` で同じセッションを `resume` で起こす（休止）。
-   * `carry` は起こすときに渡し直す実行設定。疑似セッションの駆動は何もしない。
+   * `carry` は起こすときに渡し直す実行設定。SDK の駆動も疑似セッションの駆動も、同じ `createHibernatingDriver` が起こし直す。
    */
   readonly hibernate: (carry: HibernationCarry) => void
 }

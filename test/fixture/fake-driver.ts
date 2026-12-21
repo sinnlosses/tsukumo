@@ -1,14 +1,13 @@
-import { startFakeSession } from "../../src/server/session-driver/adapter/fake/fake-driver.ts"
-import {
-  FAKE_DEFAULT_EFFORT,
-  FAKE_MODEL_EFFORT_SUPPORT,
-} from "../../src/server/session-driver/adapter/fake/fake-fixed-reply.ts"
+import { pick } from "remeda"
+
+import { fakeLauncher } from "../../src/server/session-driver/adapter/fake/fake-driver.ts"
+import { FAKE_MODEL_EFFORT_SUPPORT } from "../../src/server/session-driver/adapter/fake/fake-fixed-reply.ts"
 import type {
   FakeSession,
   FakeSessionScene,
   FakeSessionStep,
 } from "../../src/server/session-driver/adapter/fake/fake-session.ts"
-import type { SessionDriver } from "../../src/server/session-driver/core/session-driver.ts"
+import type { AwakeDriver } from "../../src/server/session-driver/core/session-driver.ts"
 import { BUILTIN_SESSION_DEFAULT } from "../../src/shared/session/session-default.ts"
 import type { SessionEvent } from "../../src/shared/session/session-event.ts"
 
@@ -59,7 +58,7 @@ export const FAKE_SESSION = {
 export function confirmedAtTurnStart(): readonly SessionEvent[] {
   return [
     { kind: "setting-confirmed", setting: "model", value: BUILTIN_SESSION_DEFAULT.model },
-    { kind: "setting-confirmed", setting: "effort", value: FAKE_DEFAULT_EFFORT },
+    { kind: "setting-confirmed", setting: "effort", value: BUILTIN_SESSION_DEFAULT.effort },
     {
       kind: "setting-confirmed",
       setting: "permissionMode",
@@ -72,7 +71,7 @@ export function confirmedAtTurnStart(): readonly SessionEvent[] {
 export const STARTUP_EVENTS: readonly SessionEvent[] = [
   { kind: "plan", plan: "Claude Max" },
   { kind: "model-effort-support", models: FAKE_MODEL_EFFORT_SUPPORT },
-  { kind: "effort-changed", effort: FAKE_DEFAULT_EFFORT },
+  { kind: "effort-changed", effort: BUILTIN_SESSION_DEFAULT.effort },
   { kind: "speech", text: "架空の挨拶", expression: "default" },
 ]
 
@@ -97,19 +96,30 @@ export function sessionOfOnly(
   }
 }
 
+const FIXTURE_SETTINGS = pick(BUILTIN_SESSION_DEFAULT, ["model", "effort", "permissionMode"])
+
+/** 新規の起こし方で fake driver を1つ起こす。休止から起こし直す組み合わせは `fakeLauncher` を直に呼ぶ。 */
+export function launchFake(
+  options: Parameters<typeof fakeLauncher>[0],
+  onEvent: (event: SessionEvent) => void,
+): AwakeDriver {
+  return fakeLauncher(options)({ kind: "new" }, FIXTURE_SETTINGS, onEvent)
+}
+
 export function startWithoutScene(
   session: FakeSession,
   onEvent: (event: SessionEvent) => void,
-): SessionDriver {
-  return startFakeSession({
-    session,
-    scene: undefined,
-    sceneUntil: undefined,
-    sessionDefault: BUILTIN_SESSION_DEFAULT,
-    firstViewer: Promise.resolve(),
-    expressions: [],
+): AwakeDriver {
+  return launchFake(
+    {
+      session,
+      scene: undefined,
+      sceneUntil: undefined,
+      firstViewer: Promise.resolve(),
+      expressions: [],
+    },
     onEvent,
-  })
+  )
 }
 
 export function startOnScene(
@@ -117,16 +127,11 @@ export function startOnScene(
   onEvent: (event: SessionEvent) => void,
   scene: string,
   sceneUntil?: number,
-): SessionDriver {
-  return startFakeSession({
-    session,
-    scene,
-    sceneUntil,
-    sessionDefault: BUILTIN_SESSION_DEFAULT,
-    firstViewer: Promise.resolve(),
-    expressions: [],
+): AwakeDriver {
+  return launchFake(
+    { session, scene, sceneUntil, firstViewer: Promise.resolve(), expressions: [] },
     onEvent,
-  })
+  )
 }
 
 export function tick(): Promise<void> {

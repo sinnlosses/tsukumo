@@ -158,4 +158,33 @@ describe("readConfig", () => {
       )
     }
   })
+
+  it("休止までの ms の指定は分の設定より先に効き、読めない値は分の設定に任せる", () => {
+    expect(
+      readConfig({ TSUKUMO_HIBERNATE_AFTER_MS: "500", TSUKUMO_HIBERNATE_AFTER_MINUTES: "5" })
+        .hibernateAfterMs,
+    ).toBe(500)
+    expect(
+      readConfig({ TSUKUMO_HIBERNATE_AFTER_MS: "500", TSUKUMO_HIBERNATE_AFTER_MINUTES: "0" })
+        .hibernateAfterMs,
+    ).toBe(500)
+    for (const raw of ["0", "-5", "1.5", "そのうち"]) {
+      expect(
+        readConfig({ TSUKUMO_HIBERNATE_AFTER_MS: raw, TSUKUMO_HIBERNATE_AFTER_MINUTES: "5" })
+          .hibernateAfterMs,
+      ).toBe(5 * 60_000)
+    }
+  })
+
+  it("固定の時計のあいだは休止までの時間を置かない（ms を一緒に渡しても）", () => {
+    expect(readConfig({ TSUKUMO_FIXED_CLOCK: "2026-01-02T03:04:05Z" })).not.toHaveProperty(
+      "hibernateAfterMs",
+    )
+    expect(
+      readConfig({
+        TSUKUMO_FIXED_CLOCK: "2026-01-02T03:04:05Z",
+        TSUKUMO_HIBERNATE_AFTER_MS: "500",
+      }),
+    ).not.toHaveProperty("hibernateAfterMs")
+  })
 })

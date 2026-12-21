@@ -109,3 +109,19 @@ WebKit は `capture-view.ts` では開けないので、`scripts/capture/lib/fak
 セリフも反応も無い画が出る `--scene welcome-greeting-cleared --until-step 2` で撮れる。
 立ち絵の素材が無いキャラ（吹き出しだけで成り立つ形）を描く場面は疑似セッションに無いので、
 `characters/` に素材なしのパックを置いて起こした tsukumo で撮る。
+
+**休止（ADR 0139）をまたぐ画は、場面を足さずに `TSUKUMO_HIBERNATE_AFTER_MS=<ms>` を付けて今の場面を起こして撮る。**
+休止は時間で入る状態で、場面の手では作れない。環境変数は `capture-view.ts` の子へそのまま渡り、疑似セッションの部屋も本物と同じ休止のラッパーで休む。
+固定の時計（`TSUKUMO_FIXED_CLOCK`）のあいだは休止しないので、撮影の道具では付けない。
+答え待ち・バックグラウンドタスクのあいだは休止しないことを確かめるときは、`question-multi`・`background-task` などの場面に同じ変数を添える。
+場面の最後の手より短い ms を渡すと、残った予定の手が休止で捨てられるので、場面より長い値にする。
+
+```bash
+TSUKUMO_HIBERNATE_AFTER_MS=2500 node scripts/capture/capture-view.ts --scene report --size 1400x900 \
+  --wait-for '[data-region="main"]' --type textarea 架空の依頼 --click 'button[aria-label="送信"]' \
+  --wait-after '[data-report-body]'
+```
+
+起こしてから2.5秒で休み、送信で起き直して、休止前の次の場面（許可の答え待ち）が流れる画になる（1400 と 390 の幅で確かめた。同じ場面をもう一度流し直さない）。
+休止したことは撮った画ではなく、診断ログ（`~/.tsukumo/diagnostic/<日付>.jsonl`）の `"flow":"hibernation"` の行（起こした時刻 `at` と休止していた ms `hibernatedMs`）で確かめる。
+休止中の目盛り（`hibernating`）は時間を待たず `--stub-rpc` で撮る（`docs/architecture/testing/visual-check.md`）。

@@ -7,16 +7,15 @@
 import type { Expression } from "../../../../shared/character-pack/expression.ts"
 import type { Answer, PendingAsk } from "../../../../shared/session-driver/pending-ask.ts"
 import type { EffortLevel, PermissionMode } from "../../../../shared/session/run-setting-value.ts"
-import type { SessionDefault } from "../../../../shared/session/session-default.ts"
 import { UNAVAILABLE_SESSION_DIGEST } from "../../../../shared/session/session-digest.ts"
 import type { SessionEvent, SessionInfoEvent } from "../../../../shared/session/session-event.ts"
 import { isSessionId, type SessionId } from "../../../../shared/session/session-id.ts"
 import { createCallReview } from "../../core/call-review.ts"
+import type { LaunchSettings } from "../../core/hibernation.ts"
 import { reportEvents } from "../../core/message/sdk-report-message.ts"
 import { promptOpeningEvent } from "../../core/prompt-opening-event.ts"
-import type { SessionDriver } from "../../core/session-driver.ts"
+import type { AwakeDriver, SessionStart } from "../../core/session-driver.ts"
 import {
-  FAKE_DEFAULT_EFFORT,
   FAKE_MODEL_EFFORT_SUPPORT,
   FAKE_PLAN,
   FAKE_PLAN_USAGE,
@@ -37,11 +36,13 @@ export type FakeDriverOptions = {
    */
   readonly sceneUntil?: number
   /**
-   * このセッションを起こした既定（モデル・許可モード）。
+   * 起こすときのモデル・effort・許可モード。
    * 疑似セッションが流す `session-info` にもこの値を載せる。
    * 固定値のままだと、歯車で既定を変えて起こし直しても帯が疑似セッションに書いた値を出してしまう（本物は SDK の `init` が実際に起こした値を返す）。
    */
-  readonly sessionDefault: SessionDefault
+  readonly settings: LaunchSettings
+  /** 休止で閉じた駆動が残した続きの位置。本物の transcript の代わり。 */
+  readonly resumeFrom: FakeResumePoint
   /**
    * 最初のビュー（ブラウザのタブ）が繋がったら解ける約束。`opening` と名指しの場面はこれが解けてから流し始める。
    * 起こした直後から流すと、ページが繋がる前に届いたぶんは `hello` の状態に畳まれ、どこからが `events` として届くかが開くまでの時間で変わる（E2E のメッセージの列が走らせるたびに揃わない）。
@@ -55,12 +56,52 @@ export type FakeDriverOptions = {
 }
 
 /**
+ * 休止で閉じた fake driver が残す続きの位置。
+ * 疑似セッションの場面の欄 `resume`（続きのセッションとして過去の transcript を指す）とは別のもの。
+ */
+export type FakeResumePoint =
+  | { readonly kind: "unopened" }
+  | {
+      readonly kind: "opened"
+      /** 次の依頼で流す場面の番号。 */
+      readonly playedTurns: number
+      /** 最後の `session-info` のスキルとエージェントの名前と作業ディレクトリ。 */
+      readonly carried: CarriedSessionInfo
+    }
+
+export type FakeDriver = AwakeDriver & { readonly resumePoint: () => FakeResumePoint }
+
+/**
+ * 休止のラッパー（`createHibernatingDriver`）へ渡す起こし方。
+ * 起こすたびに、直前に起こした fake driver が残した続きの位置から起こす。
+ */
+export function fakeLauncher(
+  options: Omit<FakeDriverOptions, "settings" | "resumeFrom" | "onEvent">,
+): (
+  start: SessionStart,
+  settings: LaunchSettings,
+  onEvent: (event: SessionEvent) => void,
+) => AwakeDriver {
+  let previous: FakeDriver | undefined
+  return (_start, settings, onEvent) => {
+    const driver = startFakeSession({
+      ...options,
+      settings,
+      resumeFrom: previous?.resumePoint() ?? { kind: "unopened" },
+      onEvent,
+    })
+    previous = driver
+    return driver
+  }
+}
+
+/**
  * fake driver を起こす。最初のビューが繋がったら `opening` の場面を流し始め、`prompt()` のたびに次の場面を流す。
  * 答え待ち（`pending-changed`）も疑似セッションから登録され、`answer()` で解けて次の `pending-changed` が流れる（本物の `canUseTool` と同じ見え方になる）。
  *
  * `options.scene` に名前があれば、その場面を `opening` の続きとして流し、次の `prompt()` はその次の場面から続く。
  */
-export function startFakeSession(options: FakeDriverOptions): SessionDriver {
+function startFakeSession(options: FakeDriverOptions): FakeDriver {
   const timers = new Set<ReturnType<typeof setTimeout>>()
   // 最初のビューを待つあいだに閉じられたら、あとから流し始めない。
   let closed = false
@@ -69,16 +110,21 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
   // 疑似セッションが登録した自動判定の拒否の id。答えると下げるだけで、モデルへの知らせも一度だけの許可の印も無い。
   let denials: readonly string[] = []
   // いま動いているモデルと許可モード。起こした既定から始まり、`setModel` / `setPermissionMode` で変わる（本物は SDK が持つ値で、ここはその代わり）。
-  let model: string = options.sessionDefault.model
-  let permissionMode: PermissionMode = options.sessionDefault.permissionMode
+  let model: string = options.settings.model
+  let permissionMode: PermissionMode = options.settings.permissionMode
   // いま効いている effort。起こした直後・`setEffort` のたび・ターンが終わるたびに画面へ流す。
-  let effort: EffortLevel = FAKE_DEFAULT_EFFORT
+  let effort: EffortLevel = options.settings.effort
   // 差し戻しの預かり（本物の駆動と同じ `CallReview`）。
   // handler が無いので判定はしない。疑似セッションが書いた `tool-finished` の `isError` に従って、描くか捨てるかだけが決まる。
   const callReview = createCallReview()
   // 最後に流した `session-info` のスキルとエージェントの名前と作業ディレクトリ。
   // `setModel` が流す `session-info` にも載せる（本物の `init` は毎回全部を送るので、空で上書きすると疑似だけ候補と基準が消える）。
-  let carried: CarriedSessionInfo = { skillNames: [], agentNames: [] }
+  let carried: CarriedSessionInfo =
+    options.resumeFrom.kind === "opened"
+      ? options.resumeFrom.carried
+      : { skillNames: [], agentNames: [] }
+  // opening を流し始めたか。休止から起こした代は流さない。
+  let opened = options.resumeFrom.kind === "opened"
 
   const emit = (event: SessionEvent): void => {
     if (event.kind === "pending-changed") {
@@ -206,19 +252,25 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
   emit({ kind: "model-effort-support", models: FAKE_MODEL_EFFORT_SUPPORT })
   // 本物の駆動と同じく、起こした effort を最初のターンを待たずに流す。
   options.onEvent({ kind: "effort-changed", effort })
+  // 休止から起こしたときは、本物の `resume` の `init` に当たる `session-info` を流す。
+  if (options.resumeFrom.kind === "opened") {
+    emit({ kind: "session-info", ...sessionInfo(), ...carried })
+  }
 
   // `firstViewer` は resolve だけで reject しない（`Promise.withResolvers` の resolve のみ呼ばれる）。
   options.firstViewer.then(
     () => {
-      if (closed) {
+      if (closed || opened) {
         return
       }
+      opened = true
       play(startupSteps(options.session, options.scene, options.sceneUntil), 0)
     },
     () => {},
   )
   const namedIndex = options.session.turns.findIndex((scene) => scene.name === options.scene)
-  let playedTurns = namedIndex + 1
+  let playedTurns =
+    options.resumeFrom.kind === "opened" ? options.resumeFrom.playedTurns : namedIndex + 1
 
   /** 次の場面を流す（依頼でも、記録に残さない依頼でも同じ）。 */
   const playNextTurn = (): void => {
@@ -283,7 +335,7 @@ export function startFakeSession(options: FakeDriverOptions): SessionDriver {
       }
       timers.clear()
     },
-    hibernate: () => {},
+    resumePoint: () => (opened ? { kind: "opened", playedTurns, carried } : { kind: "unopened" }),
   }
 }
 

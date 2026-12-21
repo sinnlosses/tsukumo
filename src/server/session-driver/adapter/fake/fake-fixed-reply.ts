@@ -3,7 +3,6 @@
 
 import { fileURLToPath } from "node:url"
 
-import type { EffortLevel } from "../../../../shared/session/run-setting-value.ts"
 import type { ModelEffortSupport } from "../../../../shared/session/session-event-setting.ts"
 import { AUTO_MEMORY_SOURCE, type ContextUsage } from "../../../../shared/usage/context-usage.ts"
 import type { PlanUsage } from "../../../../shared/usage/plan-usage.ts"
@@ -48,9 +47,6 @@ export const FAKE_MODEL_EFFORT_SUPPORT: readonly ModelEffortSupport[] = [
     effortLevels: [],
   },
 ]
-
-/** fake driver が起こしたときに効いている既定の effort（疑似セッションだけの値）。 */
-export const FAKE_DEFAULT_EFFORT: EffortLevel = "medium"
 
 /** 疑似セッションの自動の記憶の索引（手で書いた架空の記憶）。tsukumo 自身の場所から解く（cwd に依存させない）。 */
 const FAKE_AUTO_MEMORY_INDEX_URL = new URL(

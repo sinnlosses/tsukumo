@@ -92,7 +92,7 @@
 
 ### fake driver
 
-- **英語識別子**: `startFakeSession`（引数の型 `FakeDriverOptions`。`TSUKUMO_DRIVER=fake`）
+- **英語識別子**: `startFakeSession`（引数の型 `FakeDriverOptions`。`TSUKUMO_DRIVER=fake`）、`FakeResumePoint`（休止で閉じた fake driver が残す続きの位置）、`fakeLauncher`（休止のラッパーへ渡す起こし方）
 - **定義**: `SessionDriver`（`src/server/session-driver/core/session-driver.ts` の契約）と同じ形で、手で書いた
   疑似セッションどおりにイベントを流す実装（`src/server/session-driver/adapter/fake/fake-driver.ts`）。claude を起こさずに
   画面全体を動かすための道具

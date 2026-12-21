@@ -80,6 +80,11 @@ export const ENV_NAMES = {
    * `0` で休止しない。読めない値は既定に倒す。
    */
   hibernateAfterMinutes: { name: "TSUKUMO_HIBERNATE_AFTER_MINUTES", audience: "user" },
+  /**
+   * 休止までの ms（正の整数）。あれば `hibernateAfterMinutes` より先に効く。試験で休止を数秒で起こすための口。
+   * 固定の時計のあいだは効かない（休止しない）。
+   */
+  hibernateAfterMs: { name: "TSUKUMO_HIBERNATE_AFTER_MS", audience: "test" },
 } as const satisfies Record<string, { name: string; audience: "user" | "test" }>
 
 /**
@@ -157,7 +162,7 @@ export type Config = {
   readonly fixedClock?: Temporal.Instant
   readonly disallowedTools: readonly string[]
   readonly turnStepLimit: number
-  /** 休止までの ms。無ければ休止しない（`TSUKUMO_HIBERNATE_AFTER_MINUTES` が `0`）。 */
+  /** 休止までの ms。無ければ休止しない（固定の時計がある・`TSUKUMO_HIBERNATE_AFTER_MINUTES` が `0`）。 */
   readonly hibernateAfterMs?: number
   /**
    * 起こした環境変数の全部。claude の子プロセスへそのまま引き継ぐためのもので、tsukumo 自身はここから読まない。
@@ -180,7 +185,8 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
           sceneUntil: parsePositiveInteger(env[ENV_NAMES.fakeSceneUntil.name]),
         }
       : { kind: "sdk" }
-  const hibernateAfterMinutes = readHibernateAfterMinutes(env[ENV_NAMES.hibernateAfterMinutes.name])
+  const fixedClock = parseInstant(env[ENV_NAMES.fixedClock.name])
+  const hibernateAfterMs = readHibernateAfterMs(env, fixedClock)
   return {
     viewPort: resolveViewPort(
       env[ENV_NAMES.viewPort.name],
@@ -193,13 +199,29 @@ export function readConfig(env: Readonly<Record<string, string | undefined>>): C
     cmuxWorkspaceId: nonBlankString(env[CMUX_WORKSPACE_ID_ENV_NAME])?.trim(),
     twCommand: nonBlankString(env[ENV_NAMES.tw.name])?.trim(),
     claudeConfigDir: nonBlankString(env[CLAUDE_CONFIG_DIR_ENV_NAME])?.trim(),
-    fixedClock: parseInstant(env[ENV_NAMES.fixedClock.name]),
+    fixedClock,
     disallowedTools: parseToolNames(env[ENV_NAMES.disallowedTools.name]),
     turnStepLimit:
       parsePositiveInteger(env[ENV_NAMES.turnStepLimit.name]) ?? DEFAULT_TURN_STEP_LIMIT,
-    ...(hibernateAfterMinutes === 0 ? {} : { hibernateAfterMs: hibernateAfterMinutes * 60_000 }),
+    ...(hibernateAfterMs === undefined ? {} : { hibernateAfterMs }),
     inheritedEnv: env,
   }
+}
+
+/** 固定の時計があれば休止しない。次に ms の指定、最後に分の設定（`0` で休止しない）。 */
+function readHibernateAfterMs(
+  env: Readonly<Record<string, string | undefined>>,
+  fixedClock?: Temporal.Instant,
+): number | undefined {
+  if (fixedClock !== undefined) {
+    return undefined
+  }
+  const ms = parsePositiveInteger(env[ENV_NAMES.hibernateAfterMs.name])
+  if (ms !== undefined) {
+    return ms
+  }
+  const minutes = readHibernateAfterMinutes(env[ENV_NAMES.hibernateAfterMinutes.name])
+  return minutes === 0 ? undefined : minutes * 60_000
 }
 
 function readHibernateAfterMinutes(value?: string): number {

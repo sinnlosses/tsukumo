@@ -41,10 +41,11 @@ tsukumo が値を持つ保存先は4つです。値の持ち主が違うので�
 | `TSUKUMO_HIBERNATE_AFTER_MINUTES` |      | `30`                                                                              | ターンの進行中・答え待ち・バックグラウンドタスク・予約された再開・起動中のどれにも当たらない状態がこの分（0 以上の整数）続いた部屋は、Claude の子プロセスを終わらせて休止し、次の依頼で同じセッションを再開する。`0` で休止しない。読めない値は既定                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `TSUKUMO_HOME`                    |      | `~/.tsukumo`                                                                      | tsukumo が覚えたキャラクター・会話のアーカイブ・トークン記録・作ったパックを置くホーム。**並行して2つを動かすときだけ** `TSUKUMO_VIEW_PORT` と一緒に分けて渡す。相対パスは cwd 相対                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
-表に載せていない変数は次の3つです。
+表に載せていない変数は次の5つです。
 
 - `TSUKUMO_VIEW_PORT_FALLBACK_BASE`: 既定のポートが塞がっているときにずらして探す帯の起点を差し替える（テスト用）
-- `TSUKUMO_FIXED_CLOCK`: サーバの時計を ISO 8601 の瞬間に凍らせる（E2E・撮影用）
+- `TSUKUMO_FIXED_CLOCK`: サーバの時計を ISO 8601 の瞬間に凍らせる（E2E・撮影用）。このあいだは休止しない
+- `TSUKUMO_HIBERNATE_AFTER_MS`: 休止までの時間を ms（正の整数）で決める（試験用）。`TSUKUMO_HIBERNATE_AFTER_MINUTES` より先に効く。固定の時計のあいだは効かない
 - `TSUKUMO_HOOK_DENIAL_RECORD`: 開発用。`off` で hook の拒否の記録を止める
 - `TSUKUMO_HOOK_LOG_ONLY`: 開発用。カンマ区切りで渡した名前の hook を log-only にする（拒まず記録だけ残す）
 

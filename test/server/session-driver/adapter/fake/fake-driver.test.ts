@@ -1,9 +1,9 @@
 import { pick } from "remeda"
 import { describe, expect, it, vi } from "vitest"
 
-import { startFakeSession } from "../../../../../src/server/session-driver/adapter/fake/fake-driver.ts"
-import { FAKE_DEFAULT_EFFORT } from "../../../../../src/server/session-driver/adapter/fake/fake-fixed-reply.ts"
-import type { SessionDriver } from "../../../../../src/server/session-driver/core/session-driver.ts"
+import { fakeLauncher } from "../../../../../src/server/session-driver/adapter/fake/fake-driver.ts"
+import { createHibernatingDriver } from "../../../../../src/server/session-driver/core/hibernation.ts"
+import type { AwakeDriver } from "../../../../../src/server/session-driver/core/session-driver.ts"
 import { BUILTIN_SESSION_DEFAULT } from "../../../../../src/shared/session/session-default.ts"
 import {
   type SessionEvent,
@@ -13,6 +13,7 @@ import {
   collect,
   confirmedAtTurnStart,
   FAKE_SESSION,
+  launchFake,
   sessionOfOnly,
   STARTUP_EVENTS,
   startOnScene,
@@ -25,7 +26,7 @@ import { requestEvent } from "../../../../fixture/session-event.ts"
 import { checkedSessionId } from "../../../../fixture/session-id.ts"
 import { checkedToolUseId } from "../../../../fixture/tool-use-id.ts"
 
-describe("startFakeSession", () => {
+describe("fakeLauncher", () => {
   it.each([
     ["場面を名指ししない", undefined],
     ["疑似セッションに無い名前を名指しする", "無い場面"],
@@ -59,13 +60,13 @@ describe("startFakeSession", () => {
   it.each([
     [
       "prompt で request を流してから、次の場面を流す",
-      (driver: SessionDriver) => driver.prompt(outgoingPrompt("架空の依頼"), "request"),
+      (driver: AwakeDriver) => driver.prompt(outgoingPrompt("架空の依頼"), "request"),
       requestEvent(),
     ],
     [
       // 送った文面はどのイベントにも乗らない（docs/architecture/screen-design.md「雑談モードの画面」）。
       "promptWithoutRecord は request を流さず、turn-started だけを流して次の場面へ進む",
-      (driver: SessionDriver) => driver.promptWithoutRecord("架空の合図"),
+      (driver: AwakeDriver) => driver.promptWithoutRecord("架空の合図"),
       { kind: "turn-started" },
     ],
   ] as const)("%s", async (_, send, head) => {
@@ -82,7 +83,7 @@ describe("startFakeSession", () => {
       { kind: "utterance", text: "架空の本文" },
       { kind: "turn-finished", outcome: { kind: "completed" } },
       // ターンが終わったので、いま効いている effort を見届けたことになる（13.9「動き方の操作子」）。
-      { kind: "setting-confirmed", setting: "effort", value: FAKE_DEFAULT_EFFORT },
+      { kind: "setting-confirmed", setting: "effort", value: BUILTIN_SESSION_DEFAULT.effort },
     ])
   })
 
@@ -249,15 +250,16 @@ describe("startFakeSession", () => {
   it("opening と名指しの場面は、最初のビューが繋がるまで流さない（プランと effort の対応は先に流す）", async () => {
     const sink = collect()
     const viewer = Promise.withResolvers<void>()
-    const driver = startFakeSession({
-      session: FAKE_SESSION,
-      scene: "架空の場面2",
-      sceneUntil: undefined,
-      sessionDefault: BUILTIN_SESSION_DEFAULT,
-      firstViewer: viewer.promise,
-      expressions: [],
-      onEvent: sink.onEvent,
-    })
+    const driver = launchFake(
+      {
+        session: FAKE_SESSION,
+        scene: "架空の場面2",
+        sceneUntil: undefined,
+        firstViewer: viewer.promise,
+        expressions: [],
+      },
+      sink.onEvent,
+    )
     await tick()
     const beforeViewer = sink.events.length
     viewer.resolve()
@@ -321,7 +323,7 @@ describe("startFakeSession", () => {
   })
 
   describe("waitForAnswer の手", () => {
-    function startAskThenFollow(sink: ReturnType<typeof collect>): SessionDriver {
+    function startAskThenFollow(sink: ReturnType<typeof collect>): AwakeDriver {
       return startWithoutScene(
         sessionOfOnly(
           [
@@ -458,52 +460,55 @@ describe("startFakeSession", () => {
     // 疑似セッションの JSON は実行時に検証されないので、欄を省いた形を型の外から渡す。
     const partial = (event: object): SessionEvent => sessionEventSchema.parse(event)
     const sink = collect()
-    const driver = startFakeSession({
-      session: sessionOfOnly(
-        [],
-        [
-          {
-            name: "架空の省略",
-            resume: undefined,
-            steps: [
-              {
-                afterMs: 0,
-                waitForAnswer: false,
-                event: partial({
-                  ...pick(reportEvent({ toolUseId: "fake-r1" }), [
-                    "kind",
-                    "toolUseId",
-                    "conclusion",
-                  ]),
-                  closing: { kind: "speech", text: "書けたよ", expression: "知らない表情" },
-                }),
-              },
-              {
-                afterMs: 1,
-                waitForAnswer: false,
-                event: partial(pick(reportEvent({ toolUseId: "fake-r2" }), ["kind", "toolUseId"])),
-              },
-              {
-                afterMs: 2,
-                waitForAnswer: false,
-                event: {
-                  kind: "tool-finished",
-                  toolUseId: checkedToolUseId("fake-r1"),
-                  content: "ok",
-                  isError: false,
+    const driver = launchFake(
+      {
+        session: sessionOfOnly(
+          [],
+          [
+            {
+              name: "架空の省略",
+              resume: undefined,
+              steps: [
+                {
+                  afterMs: 0,
+                  waitForAnswer: false,
+                  event: partial({
+                    ...pick(reportEvent({ toolUseId: "fake-r1" }), [
+                      "kind",
+                      "toolUseId",
+                      "conclusion",
+                    ]),
+                    closing: { kind: "speech", text: "書けたよ", expression: "知らない表情" },
+                  }),
                 },
-              },
-            ],
-          },
-        ],
-      ),
-      scene: "架空の省略",
-      sceneUntil: undefined,
-      sessionDefault: BUILTIN_SESSION_DEFAULT,
-      firstViewer: Promise.resolve(),
-      expressions: ["default"],
-      onEvent: sink.onEvent,
-    })
+                {
+                  afterMs: 1,
+                  waitForAnswer: false,
+                  event: partial(
+                    pick(reportEvent({ toolUseId: "fake-r2" }), ["kind", "toolUseId"]),
+                  ),
+                },
+                {
+                  afterMs: 2,
+                  waitForAnswer: false,
+                  event: {
+                    kind: "tool-finished",
+                    toolUseId: checkedToolUseId("fake-r1"),
+                    content: "ok",
+                    isError: false,
+                  },
+                },
+              ],
+            },
+          ],
+        ),
+        scene: "架空の省略",
+        sceneUntil: undefined,
+        firstViewer: Promise.resolve(),
+        expressions: ["default"],
+      },
+      sink.onEvent,
+    )
     await vi.waitFor(() => {
       expect(sink.events.map((event) => event.kind)).toContain("tool-finished")
     })
@@ -516,5 +521,126 @@ describe("startFakeSession", () => {
         closing: { kind: "speech", text: "書けたよ", expression: "default" },
       }),
     ])
+  })
+})
+
+const SETTINGS = pick(BUILTIN_SESSION_DEFAULT, ["model", "effort", "permissionMode"])
+
+const OPENING_INFO: SessionEvent = {
+  kind: "session-info",
+  sessionId: checkedSessionId("fake-session"),
+  model: undefined,
+  permissionMode: undefined,
+  cwd: "/架空/作業",
+  slashCommands: [],
+  terminalSlashCommands: [],
+  skillNames: ["架空のスキル"],
+  agentNames: ["架空のプラグイン:架空の役"],
+}
+
+describe("fake driver の休止", () => {
+  it("休止で閉じた駆動の続きから起こすと opening を流さず、carried つきの session-info を渡した実行設定で流し、次の依頼は続きの場面から流す", async () => {
+    const launch = fakeLauncher({
+      session: {
+        ...FAKE_SESSION,
+        opening: [{ afterMs: 0, waitForAnswer: false, event: OPENING_INFO }],
+      },
+      scene: undefined,
+      sceneUntil: undefined,
+      firstViewer: Promise.resolve(),
+      expressions: [],
+    })
+    const first = launch({ kind: "new" }, SETTINGS, () => {})
+    await tick()
+    first.prompt(outgoingPrompt("架空の依頼1"), "request")
+    first.close()
+
+    const sink = collect()
+    const second = launch(
+      { kind: "new" },
+      { model: "sonnet", effort: "high", permissionMode: "plan" },
+      sink.onEvent,
+    )
+    await tick()
+
+    expect(sink.events.map((event) => event.kind)).toEqual([
+      "plan",
+      "model-effort-support",
+      "effort-changed",
+      "session-info",
+    ])
+    expect(sink.events[2]).toEqual({ kind: "effort-changed", effort: "high" })
+    expect(sink.events[3]).toMatchObject({
+      model: "sonnet",
+      permissionMode: "plan",
+      cwd: "/架空/作業",
+      skillNames: ["架空のスキル"],
+      agentNames: ["架空のプラグイン:架空の役"],
+    })
+
+    second.prompt(outgoingPrompt("架空の依頼2"), "request")
+    await tick()
+    second.close()
+
+    expect(sink.events).toContainEqual({ kind: "utterance", text: "架空の本文2" })
+    expect(sink.events).not.toContainEqual({ kind: "utterance", text: "架空の本文" })
+  })
+
+  it("最初のビューが繋がる前に閉じた駆動の続きから起こすと、最初のビューを待って opening を流す", async () => {
+    const viewer = Promise.withResolvers<void>()
+    const launch = fakeLauncher({
+      session: FAKE_SESSION,
+      scene: undefined,
+      sceneUntil: undefined,
+      firstViewer: viewer.promise,
+      expressions: [],
+    })
+    launch({ kind: "new" }, SETTINGS, () => {}).close()
+    const sink = collect()
+    const again = launch({ kind: "new" }, SETTINGS, sink.onEvent)
+    viewer.resolve()
+    await tick()
+    again.close()
+
+    expect(sink.events).toEqual(STARTUP_EVENTS)
+  })
+
+  it("休止のラッパーに包むと、休止のあとの依頼が次の場面から流れ、休止中の setModel が起こし直した駆動へ渡る", async () => {
+    const sink = collect()
+    const driver = createHibernatingDriver({
+      launch: fakeLauncher({
+        session: {
+          ...FAKE_SESSION,
+          opening: [{ afterMs: 0, waitForAnswer: false, event: OPENING_INFO }],
+        },
+        scene: undefined,
+        sceneUntil: undefined,
+        firstViewer: Promise.resolve(),
+        expressions: [],
+      }),
+      start: { kind: "new" },
+      settings: SETTINGS,
+      onEvent: sink.onEvent,
+      now: () => 0,
+      diagnose: () => {},
+    })
+    await tick()
+    driver.prompt(outgoingPrompt("架空の依頼1"), "request")
+    await tick()
+    driver.hibernate({})
+    await driver.setModel("sonnet")
+    const beforeWake = sink.events.length
+    driver.prompt(outgoingPrompt("架空の依頼2"), "request")
+    await tick()
+    driver.close()
+
+    const woken = sink.events.slice(beforeWake)
+    expect(woken.some((event) => event.kind === "speech")).toBe(false)
+    expect(woken).toContainEqual({ kind: "utterance", text: "架空の本文2" })
+    expect(woken).toContainEqual({ kind: "setting-confirmed", setting: "model", value: "sonnet" })
+    expect(woken.find((event) => event.kind === "session-info")).toMatchObject({
+      model: "sonnet",
+      skillNames: ["架空のスキル"],
+    })
   })
 })
