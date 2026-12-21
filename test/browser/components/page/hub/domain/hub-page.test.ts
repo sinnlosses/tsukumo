@@ -218,6 +218,56 @@ describe("reduceHubPage の状態の語", () => {
   })
 })
 
+describe("reduceHubPage の吹き出しの開閉", () => {
+  const OPEN = {
+    kind: "speech-expanded",
+    port: 7002,
+    speech: "架空のセリフ",
+    expanded: true,
+  } as const
+
+  it("speech-expanded で開いた部屋のセリフを持ち、expanded が偽なら外す", () => {
+    const opened = reduceAll(pageAt({ view: "list", room: 7001 }), [OPEN])
+    const closed = reduceHubPage(opened, { ...OPEN, expanded: false }, PORTS)
+
+    expect(opened.openedSpeeches.get(7002)).toBe("架空のセリフ")
+    expect(closed.openedSpeeches.has(7002)).toBe(false)
+  })
+
+  it("開いている部屋に別のセリフの様子が届くと畳む", () => {
+    const opened = reduceAll(pageAt({ view: "list", room: 7001 }), [OPEN])
+
+    const next = reduceHubPage(
+      opened,
+      { kind: "room-digest", port: 7002, digest: { ...DIGEST, latestSpeech: "別の架空のセリフ" } },
+      PORTS,
+    )
+
+    expect(next.openedSpeeches.has(7002)).toBe(false)
+  })
+
+  it("同じセリフの様子が届き直しても開いたまま", () => {
+    const opened = reduceAll(pageAt({ view: "list", room: 7001 }), [OPEN])
+
+    const next = reduceHubPage(opened, { kind: "room-digest", port: 7002, digest: DIGEST }, PORTS)
+
+    expect(next.openedSpeeches.get(7002)).toBe("架空のセリフ")
+  })
+
+  it("ほかの部屋の様子は開いた部屋に触れない", () => {
+    const opened = reduceAll(pageAt({ view: "list", room: 7001 }), [OPEN])
+
+    const next = reduceHubPage(
+      opened,
+      { kind: "room-digest", port: 7003, digest: { ...DIGEST, latestSpeech: "別の架空のセリフ" } },
+      PORTS,
+    )
+
+    expect(next.openedSpeeches.get(7002)).toBe("架空のセリフ")
+    expect(next.view).toEqual({ view: "list", room: 7001 })
+  })
+})
+
 describe("shownRoomStatus", () => {
   it.each([
     [undefined, "hidden"],

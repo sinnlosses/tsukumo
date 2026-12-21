@@ -24,6 +24,8 @@ export type HubPageState = {
   /** 会話の中身を含むので、メモリにだけ持つ。 */
   readonly digests: ReadonlyMap<number, GridRoomDigest>
   readonly keyReady: ReadonlySet<number>
+  /** 吹き出しの「続き」で開いた部屋の port と、開いたときのセリフ。会話の中身を含むので、メモリにだけ持つ。 */
+  readonly openedSpeeches: ReadonlyMap<number, string>
   readonly focus: HubFocusRequest
 }
 
@@ -34,6 +36,12 @@ export type HubPageInput =
   | { readonly kind: "room-ready"; readonly port: number }
   | { readonly kind: "room-status"; readonly port: number; readonly status: RoomStatus }
   | { readonly kind: "room-digest"; readonly port: number; readonly digest: GridRoomDigest }
+  | {
+      readonly kind: "speech-expanded"
+      readonly port: number
+      readonly speech: string
+      readonly expanded: boolean
+    }
 
 export const HUB_PAGE_TITLE = "tsukumo-hub"
 
@@ -56,6 +64,7 @@ export function initialHubPage(
       view !== "unset" && view.view !== "grid" ? acknowledged(statuses, view.room) : statuses,
     digests: new Map(),
     keyReady: new Set(),
+    openedSpeeches: new Map(),
     focus: { to: "none" },
   }
 }
@@ -75,7 +84,20 @@ export function reduceHubPage(
     case "room-status":
       return receiveRoomStatus(state, settled, input.port, input.status)
     case "room-digest":
-      return { ...state, digests: new Map(state.digests).set(input.port, input.digest) }
+      return {
+        ...state,
+        digests: new Map(state.digests).set(input.port, input.digest),
+        openedSpeeches: foldedOnChange(state.openedSpeeches, input.port, input.digest),
+      }
+    case "speech-expanded": {
+      const openedSpeeches = new Map(state.openedSpeeches)
+      if (input.expanded) {
+        openedSpeeches.set(input.port, input.speech)
+      } else {
+        openedSpeeches.delete(input.port)
+      }
+      return { ...state, openedSpeeches }
+    }
     case "digit": {
       if (input.digit === 0) {
         return moveView(state, settled, { kind: "close" }, ports)
@@ -178,6 +200,21 @@ function receiveRoomStatus(
       !isOpen && OPEN_ROOM_STATUSES.has(previous.status) && ENDED_ROOM_STATUSES.has(status),
   }
   return { ...state, statuses: new Map(state.statuses).set(port, entry) }
+}
+
+/** 開いた部屋のセリフが替わったら畳む。同じセリフが届き直しても開いたまま。 */
+function foldedOnChange(
+  opened: ReadonlyMap<number, string>,
+  port: number,
+  digest: GridRoomDigest,
+): ReadonlyMap<number, string> {
+  const speech = opened.get(port)
+  if (speech === undefined || speech === digest.latestSpeech) {
+    return opened
+  }
+  const next = new Map(opened)
+  next.delete(port)
+  return next
 }
 
 function acknowledged(

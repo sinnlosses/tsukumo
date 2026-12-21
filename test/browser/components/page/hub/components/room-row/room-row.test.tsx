@@ -1,10 +1,13 @@
 // 部屋の行を、ページの状態の代わりに架空の `HubPageModel` を渡して描く。
 
-import { render, screen, within } from "@testing-library/react"
-import { describe, expect, test } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { RoomRow } from "../../../../../../../src/browser/components/page/hub/components/room-row/room-row.tsx"
-import type { RoomStatusEntry } from "../../../../../../../src/browser/components/page/hub/domain/hub-page.ts"
+import type {
+  HubPageInput,
+  RoomStatusEntry,
+} from "../../../../../../../src/browser/components/page/hub/domain/hub-page.ts"
 import type { HubRoom } from "../../../../../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 import type { HubPageModel } from "../../../../../../../src/browser/components/page/hub/hooks/use-hub-page.ts"
 import type { GridRoomDigest } from "../../../../../../../src/browser/lib/grid-key.ts"
@@ -39,14 +42,18 @@ function fakePage(input: {
   readonly entry?: RoomStatusEntry
   readonly digest?: GridRoomDigest
   readonly keyReady?: boolean
+  readonly view?: HubPageModel["view"]
+  readonly opened?: string
+  readonly onInput?: (input: HubPageInput) => void
 }): HubPageModel {
   return {
-    view: { view: "list", room: 7401 },
+    view: input.view ?? { view: "list", room: 7401 },
     statuses: new Map(input.entry === undefined ? [] : [[7402, input.entry]]),
     digests: new Map(input.digest === undefined ? [] : [[7402, input.digest]]),
+    openedSpeeches: new Map(input.opened === undefined ? [] : [[7402, input.opened]]),
     keyReady: new Set(input.keyReady === true ? [7402] : []),
     awaiting: 0,
-    onInput: () => undefined,
+    onInput: input.onInput ?? (() => undefined),
     frameRef: () => () => undefined,
   }
 }
@@ -60,7 +67,11 @@ function renderRow(
   if (!(row instanceof HTMLElement)) {
     throw new Error("行の器が無い")
   }
-  return { row, body: screen.getByRole("button", { name: /room-2/, pressed: false }) }
+  const body = row.querySelector("button[aria-pressed]")
+  if (!(body instanceof HTMLElement)) {
+    throw new Error("押せる本体が無い")
+  }
+  return { row, body }
 }
 
 describe("RoomRow", () => {
@@ -110,5 +121,146 @@ describe("RoomRow", () => {
 
     expect(body.contains(screen.getByRole("button", { name: "room-2の操作" }))).toBe(false)
     expect(row.dataset.status).toBe("awaiting-answer")
+  })
+})
+
+describe("RoomRow の吹き出しの「続き」", () => {
+  const originalScrollHeight = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "scrollHeight",
+  )
+  const originalClientHeight = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    "clientHeight",
+  )
+
+  function measure(scrollHeight: number, clientHeight: number): void {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      },
+    )
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get: () => scrollHeight,
+    })
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get: () => clientHeight,
+    })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    for (const [key, original] of [
+      ["scrollHeight", originalScrollHeight],
+      ["clientHeight", originalClientHeight],
+    ] as const) {
+      if (original === undefined) {
+        Reflect.deleteProperty(HTMLElement.prototype, key)
+      } else {
+        Object.defineProperty(HTMLElement.prototype, key, original)
+      }
+    }
+  })
+
+  test("溢れるセリフにだけ「続き ▾」が出る", () => {
+    measure(40, 28)
+    renderRow(SPAWNED, fakePage({ digest: DIGEST }))
+
+    expect(screen.getByRole("button", { name: "続き" }).getAttribute("aria-expanded")).toBe("false")
+  })
+
+  test.each([
+    ["溢れない", { digest: DIGEST }, [28, 28]],
+    ["セリフが無い", { digest: { ...DIGEST, latestSpeech: undefined } }, [40, 28]],
+    ["選んだ行", { digest: DIGEST, view: { view: "list", room: 7402 } }, [40, 28]],
+    ["格子のあいだ", { digest: DIGEST, view: { view: "grid", room: 7402 } }, [40, 28]],
+  ] as const)("%sときは出ない", (_name, page, [scrollHeight, clientHeight]) => {
+    measure(scrollHeight, clientHeight)
+    renderRow(SPAWNED, fakePage(page))
+
+    expect(screen.queryByRole("button", { name: /続き|たたむ/ })).toBeNull()
+  })
+
+  test("押すと speech-expanded だけが渡り、開いた行は「たたむ ▴」と aria-expanded が真になる", () => {
+    measure(40, 28)
+    const inputs: HubPageInput[] = []
+    renderRow(
+      SPAWNED,
+      fakePage({
+        digest: DIGEST,
+        onInput: (input) => {
+          inputs.push(input)
+        },
+      }),
+    )
+
+    fireEvent.click(screen.getByRole("button", { name: "続き" }))
+
+    expect(inputs).toEqual([
+      { kind: "speech-expanded", port: 7402, speech: "架空のセリフ", expanded: true },
+    ])
+  })
+
+  test("開いた行は「たたむ ▴」で、押すと畳む入力を渡す", () => {
+    measure(40, 40)
+    const inputs: HubPageInput[] = []
+    renderRow(
+      SPAWNED,
+      fakePage({
+        digest: DIGEST,
+        opened: "架空のセリフ",
+        onInput: (input) => {
+          inputs.push(input)
+        },
+      }),
+    )
+    const toggle = screen.getByRole("button", { name: "たたむ" })
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true")
+    fireEvent.click(toggle)
+    expect(inputs).toEqual([
+      { kind: "speech-expanded", port: 7402, speech: "架空のセリフ", expanded: false },
+    ])
+  })
+
+  test("aria-controls は吹き出しの本文の id を指す", () => {
+    measure(40, 28)
+    renderRow(SPAWNED, fakePage({ digest: DIGEST }))
+    const toggle = screen.getByRole("button", { name: "続き" })
+    const target = document.getElementById(toggle.getAttribute("aria-controls") ?? "")
+
+    expect(target?.textContent).toBe("架空のセリフ")
+  })
+
+  test("ボタンは押せる本体の子孫でなく行の器の子で、行の入力を渡さない", () => {
+    measure(40, 28)
+    const inputs: HubPageInput[] = []
+    const { row, body } = renderRow(
+      SPAWNED,
+      fakePage({
+        digest: DIGEST,
+        onInput: (input) => {
+          inputs.push(input)
+        },
+      }),
+    )
+    const toggle = screen.getByRole("button", { name: "続き" })
+
+    fireEvent.click(toggle)
+
+    expect(body.contains(toggle)).toBe(false)
+    expect(toggle.parentElement).toBe(row)
+    expect(inputs.some((input) => input.kind === "row")).toBe(false)
+  })
+
+  test("開いた行は溢れの測りが偽でもボタンが残る", () => {
+    measure(28, 28)
+    renderRow(SPAWNED, fakePage({ digest: DIGEST, opened: "架空のセリフ" }))
+
+    expect(screen.getByRole("button", { name: "たたむ" })).toBeDefined()
   })
 })

@@ -36,6 +36,8 @@ export type HubPageModel = {
   readonly view: HubView | "no-room"
   readonly statuses: ReadonlyMap<number, RoomStatusEntry>
   readonly digests: ReadonlyMap<number, GridRoomDigest>
+  /** 吹き出しの「続き」で開いた部屋（port → 開いたときのセリフ）。 */
+  readonly openedSpeeches: ReadonlyMap<number, string>
   /** キーの中継が整った（準備の知らせを送ってきた）部屋。 */
   readonly keyReady: ReadonlySet<number>
   readonly awaiting: number
@@ -128,6 +130,7 @@ export function useHubPage(rooms: readonly HubRoom[]): HubPageModel {
     view,
     statuses: state.statuses,
     digests: state.digests,
+    openedSpeeches: state.openedSpeeches,
     keyReady: state.keyReady,
     awaiting,
     onInput,

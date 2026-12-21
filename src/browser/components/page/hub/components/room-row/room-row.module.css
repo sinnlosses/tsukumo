@@ -184,6 +184,68 @@
   overflow: hidden;
 }
 
+.speech[data-expanded="true"] {
+  --speech-expanded-padding: 16px;
+  padding-bottom: var(--speech-expanded-padding);
+}
+.speech[data-expanded="true"] .speech-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+
+/* 「続き」は押せる本体の外で行の器の子に置き、吹き出しの右下へ重ねる。
+   吹き出しの下に進行の段があるぶん（12px の段と段の間 3px）を、行の下余白に足して引く。 */
+.speech-toggle {
+  --speech-toggle-size: 9px;
+  --speech-toggle-pad-start: 18px;
+  --speech-toggle-pad-end: 2px;
+  /* 吹き出しの地は半透明なので、下の字を隠すために行の地の色を下に敷く。 */
+  --speech-toggle-ground: var(--surface);
+  --speech-toggle-below: calc(var(--hub-sidebar-space) + var(--hub-sidebar-hairline));
+  position: absolute;
+  right: calc(var(--hub-sidebar-space) + 6px);
+  bottom: calc(var(--speech-toggle-below) + 4px);
+  min-width: 45px;
+  height: 14px;
+  padding: 0 var(--speech-toggle-pad-end) 0 var(--speech-toggle-pad-start);
+  border: 0;
+  background:
+    linear-gradient(90deg, transparent, var(--surface-raised) 14px),
+    linear-gradient(90deg, transparent, var(--speech-toggle-ground) 14px);
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--speech-toggle-size);
+  line-height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--room-row-line-gap);
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* 開閉の印は字形の三角でなく枠で描く。畳んだときは下向き、開いたときは上向き。 */
+.toggle-mark {
+  width: 5px;
+  height: 4px;
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.speech-toggle[aria-expanded="true"] .toggle-mark {
+  transform: scaleY(-1);
+}
+.room-row:hover .speech-toggle {
+  --speech-toggle-ground: color-mix(in srgb, var(--ink) 10%, var(--surface));
+}
+.room-row[data-progress="true"] .speech-toggle {
+  --speech-toggle-below: calc(var(--hub-sidebar-space) + var(--hub-sidebar-hairline) + 15px);
+}
+.room-row:has([data-expanded="true"]) .speech-toggle {
+  bottom: calc(var(--speech-toggle-below) + 2px);
+  background: none;
+}
+
 .row-progress {
   display: flex;
   gap: var(--room-row-item-gap);

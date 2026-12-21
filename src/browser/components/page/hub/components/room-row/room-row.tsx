@@ -1,9 +1,10 @@
 // サイドバーの部屋の行（顔と3段）と、部屋の画面がまだ無い行（起動中・起動に失敗）。
 // 行の器の `data-status` が状態の色 `--room-tone` を決め、顔の枠と状態の図柄が同じ色を読む。
 
-import type { ReactElement } from "react"
+import { type ReactElement, useId, useState } from "react"
 
 import { ROOM_STATUS_MARKS } from "../../../../../domain/room-status-mark.ts"
+import { useResizeObservedRef } from "../../../../../hooks/use-observed-ref.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
 import { Menu } from "../../../../ui/menu/menu.tsx"
@@ -29,8 +30,25 @@ export function RoomRow(props: {
     worktreeState: props.worktreeState,
   })
   const { status, progress } = view
+  const speechId = useId()
+  const [overflowing, setOverflowing] = useState(false)
+  const speech = view.speech
+  const expanded = speech !== undefined && page.openedSpeeches.get(room.port) === speech
+  // セリフが替わっても測り直せるよう、測る関数を speech にも依らせる（依らないと ref が付け直されない）。
+  const speechRef = useResizeObservedRef<HTMLSpanElement>(
+    (element) => {
+      if (!expanded && speech !== undefined) {
+        setOverflowing(element.scrollHeight > element.clientHeight)
+      }
+    },
+    () => undefined,
+  )
   return (
-    <div className={styles["room-row"]} data-status={status}>
+    <div
+      className={styles["room-row"]}
+      data-status={status}
+      data-progress={progress.kind === "shown"}
+    >
       <Tooltip
         content={<span className={styles["tooltip-text"]}>{view.tooltip}</span>}
         placement="below"
@@ -71,9 +89,11 @@ export function RoomRow(props: {
                 />
               )}
             </span>
-            {view.speech !== undefined && (
-              <span className={styles.speech}>
-                <span className={styles["speech-text"]}>{view.speech}</span>
+            {speech !== undefined && (
+              <span className={styles.speech} data-expanded={expanded}>
+                <span id={speechId} ref={speechRef} className={styles["speech-text"]}>
+                  {speech}
+                </span>
               </span>
             )}
             {progress.kind === "shown" && (
@@ -99,6 +119,25 @@ export function RoomRow(props: {
           </span>
         </button>
       </Tooltip>
+      {speech !== undefined && (overflowing || expanded) && (
+        <button
+          type="button"
+          className={styles["speech-toggle"]}
+          aria-expanded={expanded}
+          aria-controls={speechId}
+          onClick={() => {
+            page.onInput({
+              kind: "speech-expanded",
+              port: room.port,
+              speech,
+              expanded: !expanded,
+            })
+          }}
+        >
+          {expanded ? "たたむ" : "続き"}
+          <span className={styles["toggle-mark"]} aria-hidden="true" />
+        </button>
+      )}
       <span className={styles["row-menu"]}>
         <Menu triggerLabel={`${room.name}の操作`} disabled={false} items={[]} className="" />
       </span>
