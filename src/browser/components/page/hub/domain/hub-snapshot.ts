@@ -100,3 +100,28 @@ export const hubSnapshotSchema = z.object({
 export type HubSnapshot = z.infer<typeof hubSnapshotSchema>
 
 export type HubRoom = HubSnapshot["rooms"][number]
+
+export type HubGroup = HubSnapshot["groups"][number]
+
+export type HubRow = HubGroup["rows"][number]
+
+export type HubWorktreeRef = z.infer<typeof hubWorktreeRefSchema>
+
+export type HubAddRoomChoices = HubSnapshot["addRoom"]
+
+/** 行の鍵。読み直しをまたいで同じ行を指し、行の結果の置き場もこの鍵で引く。 */
+export type HubRowKey = string
+
+export function hubRowKeyOf(row: HubRow): HubRowKey {
+  switch (row.kind) {
+    case "room":
+      return `room-${String(row.port)}`
+    case "starting":
+    case "failed":
+      return `child-${String(row.child)}`
+    case "roomless":
+      return `roomless-${row.worktree.path}`
+    case "lane":
+      return `lane-${row.path}`
+  }
+}

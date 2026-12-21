@@ -82,6 +82,7 @@ function ResumeConfirm(props: {
       confirm={{
         label: "頼む",
         icon: <SendIcon />,
+        tone: "default",
         onPress: () => {
           model.onConfirmResume(card)
         },

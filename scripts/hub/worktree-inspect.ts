@@ -5,6 +5,11 @@ import { createHash } from "node:crypto"
 
 import { entries, groupBy, sortBy } from "remeda"
 
+import type {
+  CheckRow,
+  HubWorktreeInspection,
+} from "../../src/browser/components/page/hub/domain/hub-operation.ts"
+
 /** 検査する作業ツリー。`repositoryCwd` は本体のチェックアウト、`branch` は `refs/heads/` を外した名前で、detached HEAD では無い。 */
 export type WorktreeTarget = {
   readonly repositoryCwd: string
@@ -73,15 +78,6 @@ export type WorktreeRooms = {
   readonly failed: readonly number[]
 }
 
-/** 検査の行の印。`none` は消えるものが無く、見本どおり `ok` の色で「–」を描く。 */
-export type CheckMark = "ok" | "warn" | "ng" | "none"
-
-export type CheckRow = {
-  readonly mark: CheckMark
-  readonly label: string
-  readonly detail: string
-}
-
 /** 検査の名前ごとの判定。効果を持てる検査だけがその欄を持つ。 */
 export type WorktreeChecks = {
   readonly uncommitted: {
@@ -96,27 +92,6 @@ export type WorktreeChecks = {
     readonly block?: string
     readonly initialized: number
   }
-}
-
-/** ダイアログに出した状態の印。削除の要求で送り返させ、サーバが検査し直した結果と比べる。 */
-export type RemovalSeen = {
-  readonly uncommittedDigest: string
-  readonly uncommittedCount: number
-  readonly roomChildren: readonly number[]
-}
-
-/**
- * 削除のダイアログに出すもの。部屋の行はページが状態の語を足して組むので並びだけを渡す。
- * `discard` は捨てる指示を送るか、`blocked` は消さない印（押すボタンを止める）。
- */
-export type WorktreeInspectionView = {
-  readonly rooms: readonly { readonly name: string; readonly port?: number }[]
-  readonly rows: readonly CheckRow[]
-  readonly submit: string
-  readonly discard: boolean
-  readonly alert?: string
-  readonly blocked: boolean
-  readonly seen: RemovalSeen
 }
 
 /** `git submodule status` の1行。初期化していないもの（行の頭が `-`）は作業ツリーに中身が無い。 */
@@ -163,7 +138,7 @@ export function checksBlock(checks: WorktreeChecks): string | undefined {
 export function inspectionView(
   git: WorktreeGitInspection,
   rooms: WorktreeRooms,
-): WorktreeInspectionView {
+): HubWorktreeInspection {
   const checks = worktreeChecks(git)
   const block = checksBlock(checks)
   const { entries: discarded } = checks.uncommitted

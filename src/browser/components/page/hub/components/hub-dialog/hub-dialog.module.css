@@ -1,0 +1,162 @@
+/* ハブの部屋の追加と作業ツリーの削除のダイアログ、確認の注意の帯。地と枠は確認の部品にそろえる。 */
+.hub-dialog {
+  box-sizing: border-box;
+  width: min(35rem, calc(100vw - 3rem));
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--font-secondary);
+}
+.surface {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-group);
+  padding: var(--stack-group);
+  min-width: 0;
+}
+.head,
+.body,
+.fields,
+.directory {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+  min-width: 0;
+}
+.places {
+  display: inline-flex;
+  align-self: flex-start;
+}
+
+/* 欄は名札と入力の2列。添え字は入力の右に弱い字で並べ、幅が足りなければ入力より先に縮んで省く。 */
+.field-row {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--inline-control);
+  align-items: center;
+}
+.field-label {
+  color: var(--ink-soft);
+  font-size: var(--font-size-xs);
+}
+.field-control {
+  display: flex;
+  gap: var(--inline-control);
+  align-items: center;
+  min-width: 0;
+}
+.field-control > :first-child,
+.field-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.field-hint {
+  flex: 0 100000 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  color: var(--ink-quiet);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.where {
+  margin: 0;
+  padding: var(--stack-tight) var(--inline-control);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink-soft);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+.where-path {
+  color: var(--ink);
+  font-family: var(--font-mono);
+}
+
+.reason {
+  margin: 0;
+  color: var(--state-ng);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+/* 注意の帯は左の罫と太字で、帯の地は面より1段明るい。 */
+.alert,
+.confirm-alert {
+  margin: 0;
+  padding: var(--stack-tight) var(--inline-control);
+  border-inline-start: 3px solid var(--state-ng);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.confirm-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-block);
+}
+.notice {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.checks {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+.check {
+  display: grid;
+  grid-template-columns: 1em 9rem minmax(0, 1fr);
+  gap: var(--inline-control);
+  padding: var(--stack-tight) var(--inline-control);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+.check + .check {
+  border-top: 1px solid var(--rule-soft);
+}
+.check-mark {
+  font-weight: 700;
+}
+.check[data-mark="ok"] .check-mark,
+.check[data-mark="none"] .check-mark {
+  color: var(--state-ok);
+}
+.check[data-mark="warn"] .check-mark {
+  color: var(--state-warn);
+}
+.check[data-mark="ng"] .check-mark {
+  color: var(--state-ng);
+}
+.check-label {
+  color: var(--ink-soft);
+}
+
+/* ボタンは右寄せで、押すほうを端に置く（キャンセルが先に来る）。注は残りの幅を取って左端に寄る。 */
+.actions {
+  display: flex;
+  gap: var(--inline-control);
+  align-items: center;
+  justify-content: flex-end;
+}
+.actions-note {
+  flex: 1 1 auto;
+  color: var(--ink-quiet);
+  font-size: var(--font-size-xs);
+}
+/* 箱だけ（高さ・余白・角丸）。顔は `<Button>` が持つ。 */
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--inline-control);
+  padding-block: var(--stack-tight);
+  padding-inline: var(--gutter-region);
+  border-radius: var(--radius-md);
+}

@@ -301,14 +301,18 @@ describe("HubSidebar", () => {
     expect(within(row).getByText("架空のセリフ")).toBeDefined()
   })
 
-  test("起動中の行は名前・「起動中」・段の字を出し、押せる口を持たない", async () => {
+  test("起動中の行は名前・「起動中」・段の字を出し、押せる口は ⋯ だけ", async () => {
     const sidebar = await renderSidebar()
     const starting = within(sidebar).getByTitle("/fake/home/fake-starting")
 
     expect(within(starting).getByText("fake-starting")).toBeDefined()
     expect(within(starting).getByText("起動中")).toBeDefined()
     expect(within(starting).getByText("部屋を起こしている")).toBeDefined()
-    expect(within(starting).queryByRole("button")).toBeNull()
+    expect(
+      within(starting)
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(["fake-startingの操作"])
   })
 
   test("失敗の行は名前・状態の語・理由と「ログを開く」を出す", async () => {

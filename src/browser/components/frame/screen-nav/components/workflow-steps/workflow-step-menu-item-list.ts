@@ -11,6 +11,7 @@ export function stepMenuItems(
 ): readonly MenuItem[] {
   return [
     {
+      kind: "item",
       key: "top",
       label: "いちばん上へ",
       tone: "default",
@@ -21,6 +22,7 @@ export function stepMenuItems(
       },
     },
     {
+      kind: "item",
       key: "up",
       label: "ひとつ上へ",
       tone: "default",
@@ -31,6 +33,7 @@ export function stepMenuItems(
       },
     },
     {
+      kind: "item",
       key: "down",
       label: "ひとつ下へ",
       tone: "default",
@@ -41,6 +44,7 @@ export function stepMenuItems(
       },
     },
     {
+      kind: "item",
       key: "bottom",
       label: "いちばん下へ",
       tone: "default",
@@ -51,6 +55,7 @@ export function stepMenuItems(
       },
     },
     {
+      kind: "item",
       key: "remove",
       label: "並びから外す",
       tone: "danger",

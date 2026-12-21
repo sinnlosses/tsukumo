@@ -12,6 +12,7 @@ import {
   type GridRoomDigest,
   type OptionTapState,
 } from "../../../../lib/grid-key.ts"
+import type { HubDialog } from "../domain/hub-dialog.ts"
 import { readHubKey } from "../domain/hub-key.ts"
 import {
   awaitingCount,
@@ -41,6 +42,7 @@ export type HubPageModel = {
   /** キーの中継が整った（準備の知らせを送ってきた）部屋。 */
   readonly keyReady: ReadonlySet<number>
   readonly awaiting: number
+  readonly dialog: HubDialog
   readonly onInput: (input: HubPageInput) => void
   /** 部屋のマスの iframe に付ける ref。付いているあいだ、その部屋の知らせを受ける。 */
   readonly frameRef: (port: number) => RefCallback<HTMLIFrameElement>
@@ -79,6 +81,9 @@ export function useHubPage(rooms: readonly HubRoom[]): HubPageModel {
   })
 
   useEventListener(window, "keydown", (event) => {
+    if (state.dialog.kind !== "none") {
+      return
+    }
     const read = readHubKey(
       optionTap.current,
       event,
@@ -133,6 +138,7 @@ export function useHubPage(rooms: readonly HubRoom[]): HubPageModel {
     openedSpeeches: state.openedSpeeches,
     keyReady: state.keyReady,
     awaiting,
+    dialog: state.dialog,
     onInput,
     frameRef: (port) => (frame) => {
       if (frame === null) {

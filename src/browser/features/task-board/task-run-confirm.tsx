@@ -73,6 +73,7 @@ export function TaskRunConfirm(props: TaskRunConfirmProps): ReactElement {
           confirm: {
             label: OK_LABEL_OF[target.request.kind],
             ...(target.request.kind !== "sort" && { icon: <SendIcon /> }),
+            tone: "default",
             onPress: () => {
               void dispatch.session.prompt({ text: standing.prompt, images: [] })
               props.onClose("sent")

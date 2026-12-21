@@ -1,8 +1,13 @@
 // 作業ツリーを消せるかの判定、検査し直したときに消すかの判定、消す中身と決着の形と、消したあとの知らせ。外の世界に触らない。
 // git の検査の結果は `worktreeChecks` の組からだけ読み、ダイアログの表示と食い違わないようにする。
 
-import { z } from "zod"
+import type { z } from "zod"
 
+import {
+  inspectWorktreeRequestSchema,
+  type RemoveWorktreeRequest,
+  removeWorktreeRequestSchema,
+} from "../../src/browser/components/page/hub/domain/hub-operation.ts"
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
 import type { PlacedWorktree, RepositoryWorktrees } from "./room-group.ts"
 import type { RoomSlot } from "./room-slot.ts"
@@ -15,21 +20,6 @@ import {
   worktreeChecks,
 } from "./worktree-inspect.ts"
 import { owningWorktree } from "./worktree-list.ts"
-
-const inspectWorktreeRequestSchema = z.object({ path: z.string() })
-
-/** 削除の要求。`seen` はダイアログに出した状態の印（`RemovalSeen`）。 */
-const removeWorktreeRequestSchema = z.object({
-  path: z.string(),
-  discard: z.boolean(),
-  seen: z.object({
-    uncommittedDigest: z.string(),
-    uncommittedCount: z.number().int().nonnegative(),
-    roomChildren: z.array(z.number().int()),
-  }),
-})
-
-type RemoveWorktreeRequest = Readonly<z.infer<typeof removeWorktreeRequestSchema>>
 
 type ParsedBody<T> =
   | { readonly kind: "ok"; readonly request: T }

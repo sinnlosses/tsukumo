@@ -19,6 +19,8 @@ type TextFieldProps = {
   readonly maxLength?: number
   readonly placeholder?: string
   readonly disabled?: boolean
+  /** 1行の入力欄を、開いたときにフォーカスを置く欄にする。Astryx が `data-autofocus` を書くので、`Dialog` の中でも効く。 */
+  readonly hasAutoFocus?: boolean
   readonly onChange: (value: string) => void
   /** 複数行の入力欄のキー（Enter で改行させない欄など）。1行の入力欄には渡らない。 */
   readonly onTextAreaKeyDown?: (event: KeyboardEvent<HTMLTextAreaElement>) => void
@@ -57,6 +59,7 @@ export function TextField(props: TextFieldProps): ReactElement {
       value={props.value}
       placeholder={props.placeholder}
       isDisabled={props.disabled}
+      hasAutoFocus={props.hasAutoFocus}
       onChange={(value) => props.onChange(value)}
       onKeyDown={props.onInputKeyDown}
     />

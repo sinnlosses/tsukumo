@@ -2,8 +2,11 @@
 
 import { basename, isAbsolute, join, resolve } from "node:path"
 
-import { z } from "zod"
-
+import {
+  type AddRoomRequest,
+  addRoomRequestSchema,
+  createWorktreeRequestSchema,
+} from "../../src/browser/components/page/hub/domain/hub-operation.ts"
 import type { HostResult } from "../../src/server/host/core/host.ts"
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
 import type { RepositoryWorktrees } from "./room-group.ts"
@@ -12,14 +15,6 @@ import { type CreationChoices, type WorktreeCreation, worktreeParent } from "./w
 import type { RepositoryWorktree } from "./worktree-list.ts"
 
 const HOME_PREFIX = "~/"
-
-/** 追加の場所。`worktree` は部屋の無い作業ツリーのパス、`directory` は利用者が入れたパス。 */
-const addRoomRequestSchema = z.discriminatedUnion("place", [
-  z.object({ place: z.literal("worktree"), path: z.string() }),
-  z.object({ place: z.literal("directory"), path: z.string() }),
-])
-
-type AddRoomRequest = Readonly<z.infer<typeof addRoomRequestSchema>>
 
 /** 追加の場所を受けるかを決めるのに要るもの。`worktrees` はその時点の部屋の無い作業ツリー。 */
 type AddRoomContext = {
@@ -31,15 +26,6 @@ type AddRoomContext = {
 type AddRoomCwd =
   | { readonly kind: "ok"; readonly cwd: string }
   | { readonly kind: "invalid"; readonly reason: string }
-
-/** 作業ツリーの作成。`repository` は並べているリポジトリの `RoomRepository.path`。 */
-const createWorktreeRequestSchema = z.object({
-  repository: z.string(),
-  name: z.string(),
-  branch: z.string(),
-  base: z.string(),
-  install: z.boolean(),
-})
 
 /**
  * 作成を受けるかを決めるのに要るもの。`repositories` はその時点の並べているリポジトリ、`creating` はハブが作っている最中の置き場。

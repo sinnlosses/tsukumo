@@ -302,7 +302,8 @@
 }
 
 /* ⋯ は行の右上に重ね、行の右に場所を空けない。出ているあいだは1段目の状態を隠す（読み上げからは消さない）。
-   Menu の className は開いた面に付くので、口の置き方と枠はこの器が持つ。口の高さは器の中に収める。 */
+   Menu の className は開いた面に付くので、口の置き方と枠はこの器が持つ。口の高さは器の中に収める。
+   出す条件は、⋯ を持つ器の `data-menu-host` で読む（部屋の無い作業ツリーの行はサイドバーの部品が描く）。 */
 .row-menu {
   --size-element-md: 16px;
   position: absolute;
@@ -318,14 +319,14 @@
   background: var(--surface);
   opacity: 0;
 }
-.room-row:hover .row-menu,
-.room-row:has(:focus-visible) .row-menu,
-.room-row:has([aria-expanded="true"]) .row-menu {
+[data-menu-host="true"]:hover .row-menu,
+[data-menu-host="true"]:has(:focus-visible) .row-menu,
+[data-menu-host="true"]:has([aria-expanded="true"]) .row-menu {
   opacity: 1;
 }
-.room-row:hover .row-status,
-.room-row:has(:focus-visible) .row-status,
-.room-row:has([aria-expanded="true"]) .row-status {
+[data-menu-host="true"]:hover .row-status,
+[data-menu-host="true"]:has(:focus-visible) .row-status,
+[data-menu-host="true"]:has([aria-expanded="true"]) .row-status {
   opacity: 0;
 }
 

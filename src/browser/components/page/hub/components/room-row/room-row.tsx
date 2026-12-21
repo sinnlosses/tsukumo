@@ -7,7 +7,7 @@ import { ROOM_STATUS_MARKS } from "../../../../../domain/room-status-mark.ts"
 import { useResizeObservedRef } from "../../../../../hooks/use-observed-ref.ts"
 import { CharacterFace } from "../../../../frame/character-face.tsx"
 import { Button } from "../../../../ui/button/button.tsx"
-import { Menu } from "../../../../ui/menu/menu.tsx"
+import { Menu, type MenuSection } from "../../../../ui/menu/menu.tsx"
 import { Spinner } from "../../../../ui/spinner/spinner.tsx"
 import { Tooltip } from "../../../../ui/tooltip/tooltip.tsx"
 import type { HubRoom } from "../../domain/hub-snapshot.ts"
@@ -20,6 +20,9 @@ export function RoomRow(props: {
   readonly room: HubRoom
   readonly page: HubPageModel
   readonly worktreeState: string
+  readonly menu: readonly MenuSection[]
+  /** 操作を送っているあいだ、⋯ を押せなくする。 */
+  readonly busy: boolean
 }): ReactElement {
   const { room, page } = props
   const view = roomRowViewOf({
@@ -48,6 +51,7 @@ export function RoomRow(props: {
       className={styles["room-row"]}
       data-status={status}
       data-progress={progress.kind === "shown"}
+      data-menu-host={props.menu.length > 0}
     >
       <Tooltip
         content={<span className={styles["tooltip-text"]}>{view.tooltip}</span>}
@@ -138,10 +142,23 @@ export function RoomRow(props: {
           <span className={styles["toggle-mark"]} aria-hidden="true" />
         </button>
       )}
-      <span className={styles["row-menu"]}>
-        <Menu triggerLabel={`${room.name}の操作`} disabled={false} items={[]} className="" />
-      </span>
+      <RowMenu label={`${room.name}の操作`} sections={props.menu} busy={props.busy} />
     </div>
+  )
+}
+
+/** 行の右上に重ねる ⋯。組が無ければ出さない。器が `data-menu-host` を持つと、乗せたとき・フォーカスしたとき・開いているあいだだけ出る。 */
+export function RowMenu(props: {
+  readonly label: string
+  readonly sections: readonly MenuSection[]
+  readonly busy: boolean
+}): ReactElement {
+  return props.sections.length === 0 ? (
+    <></>
+  ) : (
+    <span className={styles["row-menu"]}>
+      <Menu triggerLabel={props.label} disabled={props.busy} items={props.sections} className="" />
+    </span>
   )
 }
 
@@ -155,13 +172,21 @@ export function SlotRow(
     readonly label: string
     readonly note: string
     readonly cwd: string
+    readonly menu: readonly MenuSection[]
+    /** 操作を送っているあいだ、⋯ と「ログを開く」を押せなくする。 */
+    readonly busy: boolean
   } & (
     | { readonly status: "starting" }
     | { readonly status: "failed"; readonly onOpenLog: () => void }
   ),
 ): ReactElement {
   return (
-    <div className={styles["slot-row"]} data-status={props.status} title={props.cwd}>
+    <div
+      className={styles["slot-row"]}
+      data-status={props.status}
+      data-menu-host={props.menu.length > 0}
+      title={props.cwd}
+    >
       <span className={styles["slot-mark"]}>
         {props.status === "starting" ? (
           <Spinner className={styles["slot-spinner"]} />
@@ -183,7 +208,7 @@ export function SlotRow(
               variant="ghost"
               size="label"
               pressed="none"
-              disabled={false}
+              disabled={props.busy}
               disclosure={{ kind: "none" }}
               ariaLabel={`${props.name}のログを開く`}
               className={styles["open-log"]}
@@ -194,6 +219,7 @@ export function SlotRow(
           )}
         </span>
       </span>
+      <RowMenu label={`${props.name}の操作`} sections={props.menu} busy={props.busy} />
     </div>
   )
 }

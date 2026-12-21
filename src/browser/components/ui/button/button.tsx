@@ -51,6 +51,8 @@ export type ButtonProps = {
   readonly title?: string
   /** 名前に足す補足（押せる条件など）。読み上げに伝える。省略すると付けない。 */
   readonly ariaDescription?: string
+  /** `Dialog` が開いたときにフォーカスを置く。Astryx の `Dialog` が `data-autofocus` を読む。 */
+  readonly hasAutoFocus?: boolean
   /** 置き方（margin など）と箱（高さ・余白・角丸）だけを渡す。 */
   readonly className: string
   readonly onClick: () => void
@@ -94,6 +96,7 @@ export function Button(props: ButtonProps): ReactElement {
     "aria-controls": disclosure.kind === "popover" ? disclosure.controls : undefined,
     title: props.title,
     "aria-description": props.ariaDescription,
+    "data-autofocus": props.hasAutoFocus === true ? "" : undefined,
     onClick: handleClick,
     children: props.children,
   }

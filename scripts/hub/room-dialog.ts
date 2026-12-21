@@ -2,6 +2,11 @@
 
 import { basename, join } from "node:path"
 
+import {
+  ADD_ROOM_SUBMIT_LABELS,
+  type AddRoomPlace,
+} from "../../src/browser/components/page/hub/domain/add-room-form.ts"
+import { ROOM_RECORD_NOTE } from "../../src/browser/components/page/hub/domain/hub-dialog.ts"
 import { homeShortenedPath } from "../../src/server/adapter/tsukumo-home.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
 import type { WorktreeCreationChoice, WorktreeSeries } from "./worktree-create.ts"
@@ -16,18 +21,6 @@ export type HubAddRoom = {
   readonly creations: readonly WorktreeCreationChoice[]
   readonly home: string
 }
-
-type AddRoomPlace = "new" | "worktree" | "directory"
-
-/** 場所ごとの押すボタンの語。ページのスクリプトも場所を切り替えるたびにこの語へ差し替える。 */
-export const ADD_ROOM_SUBMIT_LABELS = {
-  new: "作業ツリーを作って部屋を起こす",
-  worktree: "部屋を起こす",
-  directory: "部屋を起こす",
-} as const satisfies Record<AddRoomPlace, string>
-
-const ROOM_RECORD_NOTE =
-  "会話の記録は残る。同じ作業ツリーで起こし直した部屋の「セッション」の一覧から続きを開ける。作業ツリーは消さない。"
 
 /**
  * 部屋の追加。場所は「新しい作業ツリー」「部屋の無い作業ツリー（n）」「ほかのディレクトリ」の切り替えで、

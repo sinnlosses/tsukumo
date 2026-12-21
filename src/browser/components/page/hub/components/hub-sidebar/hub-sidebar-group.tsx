@@ -1,24 +1,27 @@
 // サイドバーのリポジトリの群1つ。見出しと、部屋・起動中・失敗・部屋の無い作業ツリー・レーンの行を並べる。
+// 行の操作は行の鍵と一緒に `onRowAction` へ渡し、送っている語と答えは行の器の子の1行に出す。
 
 import type { ReactElement } from "react"
 
 import { Button } from "../../../../ui/button/button.tsx"
 import { PlusIcon } from "../../../../ui/icon/icon.tsx"
+import type { MenuSection } from "../../../../ui/menu/menu.tsx"
 import { SmallIconButton } from "../../../../ui/small-icon-button/small-icon-button.tsx"
-import type { HubRoom, HubSnapshot } from "../../domain/hub-snapshot.ts"
+import { Text } from "../../../../ui/text/text.tsx"
+import { type HubRowAction, type HubMenuSection, rowMenuOf } from "../../domain/hub-row-menu.ts"
+import { type HubGroup, type HubRoom, type HubRow, hubRowKeyOf } from "../../domain/hub-snapshot.ts"
 import { type HubWorktreeStates, worktreeStateText } from "../../domain/hub-worktree-state.ts"
+import type { HubOperationModel, HubRowResult } from "../../hooks/use-hub-operation.ts"
 import type { HubPageModel } from "../../hooks/use-hub-page.ts"
-import { RoomRow, SlotRow } from "../room-row/room-row.tsx"
+import { RoomRow, RowMenu, SlotRow } from "../room-row/room-row.tsx"
 import styles from "./hub-sidebar.module.css"
-
-type HubGroup = HubSnapshot["groups"][number]
-
-type HubRow = HubGroup["rows"][number]
 
 export type HubSidebarGroupProps = {
   readonly group: HubGroup
   readonly roomOf: (port: number) => HubRoom | undefined
+  readonly canBringToFront: boolean
   readonly page: HubPageModel
+  readonly operations: HubOperationModel
   readonly worktreeStates: HubWorktreeStates
 }
 
@@ -42,7 +45,12 @@ export function HubSidebarGroup(props: HubSidebarGroupProps): ReactElement {
             <SmallIconButton
               label={`${heading.name}に作業ツリーを作る`}
               tooltip="このリポジトリに作業ツリーを作る"
-              onClick={unwiredAction}
+              onClick={() => {
+                props.page.onInput({
+                  kind: "dialog",
+                  dialog: { kind: "add-room", start: { kind: "repository", path: heading.path } },
+                })
+              }}
             >
               <PlusIcon />
             </SmallIconButton>
@@ -50,28 +58,40 @@ export function HubSidebarGroup(props: HubSidebarGroupProps): ReactElement {
         )}
       </h2>
       <ol className={styles["sidebar-rows"]}>
-        {props.group.rows.map((row) => (
-          <li key={rowKeyOf(row)}>
-            <GroupRow
-              row={row}
-              roomOf={props.roomOf}
-              page={props.page}
-              worktreeStates={props.worktreeStates}
-            />
-          </li>
-        ))}
+        {props.group.rows.map((row) => {
+          const rowKey = hubRowKeyOf(row)
+          const result = props.operations.rowResults.get(rowKey)
+          return (
+            <li key={rowKey}>
+              <GroupRow
+                {...props}
+                row={row}
+                busy={result?.kind === "sending"}
+                onAction={(action) => {
+                  props.operations.onRowAction(rowKey, action)
+                }}
+              />
+              {result !== undefined && result.text !== "" && <RowResult result={result} />}
+            </li>
+          )
+        })}
       </ol>
     </section>
   )
 }
 
-function GroupRow(
-  props: Omit<HubSidebarGroupProps, "group"> & { readonly row: HubRow },
-): ReactElement {
+type GroupRowProps = Omit<HubSidebarGroupProps, "group"> & {
+  readonly row: HubRow
+  readonly busy: boolean
+  readonly onAction: (action: HubRowAction) => void
+}
+
+function GroupRow(props: GroupRowProps): ReactElement {
   const { row } = props
+  const room = row.kind === "room" ? props.roomOf(row.port) : undefined
+  const menu = menuOf(rowMenuOf(row, room, props.canBringToFront), props.onAction)
   switch (row.kind) {
-    case "room": {
-      const room = props.roomOf(row.port)
+    case "room":
       return room === undefined ? (
         <></>
       ) : (
@@ -83,9 +103,10 @@ function GroupRow(
               ? ""
               : worktreeStateText(props.worktreeStates, row.worktree.path)
           }
+          menu={menu}
+          busy={props.busy}
         />
       )
-    }
     case "starting":
       return (
         <SlotRow
@@ -94,6 +115,8 @@ function GroupRow(
           label={STARTING_LABEL}
           note={row.note}
           cwd={row.cwd}
+          menu={menu}
+          busy={props.busy}
         />
       )
     case "failed":
@@ -104,26 +127,47 @@ function GroupRow(
           label={row.label}
           note={row.note}
           cwd={row.cwd}
-          onOpenLog={unwiredAction}
+          menu={menu}
+          busy={props.busy}
+          onOpenLog={() => {
+            props.onAction({ kind: "child", operation: "log", child: row.child, room: "none" })
+          }}
         />
       )
     case "roomless":
-      return <RoomlessRow row={row} worktreeStates={props.worktreeStates} />
+      return (
+        <RoomlessRow
+          row={row}
+          worktreeStates={props.worktreeStates}
+          menu={menu}
+          busy={props.busy}
+          onStart={() => {
+            props.onAction({ kind: "start-worktree", path: row.worktree.path })
+          }}
+        />
+      )
     case "lane":
       return <LaneRow row={row} />
   }
 }
 
-/** 枠の無い1行に、破線の丸の印・作業ツリー名・「部屋なし」と様子・「起こす」を並べる。全文はパスと様子をつないだ title で読む。 */
+/**
+ * 枠の無い1行に、破線の丸の印・作業ツリー名・「部屋なし」と様子・「起こす」を並べる。全文はパスと様子をつないだ title で読む。
+ * ⋯ は削除の項目があるときだけ持ち、右端に重ねるぶん「起こす」を左へ寄せる。
+ */
 function RoomlessRow(props: {
   readonly row: Extract<HubRow, { readonly kind: "roomless" }>
   readonly worktreeStates: HubWorktreeStates
+  readonly menu: readonly MenuSection[]
+  readonly busy: boolean
+  readonly onStart: () => void
 }): ReactElement {
   const { worktree, branch } = props.row
   const stateText = worktreeStateText(props.worktreeStates, worktree.path)
   return (
     <div
       className={styles["roomless-row"]}
+      data-menu-host={props.menu.length > 0}
       title={stateText === "" ? worktree.path : `${worktree.path}・${stateText}`}
     >
       <span className={styles["free-mark"]} aria-hidden="true" />
@@ -138,14 +182,15 @@ function RoomlessRow(props: {
         variant="ghost"
         size="label"
         pressed="none"
-        disabled={false}
+        disabled={props.busy}
         disclosure={{ kind: "none" }}
         ariaLabel={`${worktree.name}で部屋を起こす`}
         className={styles["worktree-start"]}
-        onClick={unwiredAction}
+        onClick={props.onStart}
       >
         起こす
       </Button>
+      <RowMenu label={`${worktree.name}の操作`} sections={props.menu} busy={props.busy} />
     </div>
   )
 }
@@ -166,19 +211,41 @@ function LaneRow(props: {
   )
 }
 
-function rowKeyOf(row: HubRow): string {
-  switch (row.kind) {
-    case "room":
-      return `room-${String(row.port)}`
-    case "starting":
-    case "failed":
-      return `child-${String(row.child)}`
-    case "roomless":
-      return `roomless-${row.worktree.path}`
-    case "lane":
-      return `lane-${row.path}`
-  }
+/** 送っている語・断られた理由・ログの答えの1行。断られた理由だけ失敗の色にする。 */
+function RowResult(props: { readonly result: HubRowResult }): ReactElement {
+  const { result } = props
+  return (
+    <div className={styles["row-result"]} role="status">
+      <Text
+        element="span"
+        size="inherit"
+        tone={result.kind === "replied" && result.tone === "refused" ? "state-ng" : "ink-quiet"}
+        weight="inherit"
+        className=""
+      >
+        {result.text}
+      </Text>
+    </div>
+  )
 }
 
-/** 押しても何も送らない。送り先は ADR 0163「後段の切り方」の段⑤でつなぐ。 */
-function unwiredAction(): void {}
+function menuOf(
+  sections: readonly HubMenuSection[],
+  onAction: (action: HubRowAction) => void,
+): readonly MenuSection[] {
+  return sections.map((section) => ({
+    kind: "section",
+    key: section.title,
+    title: section.title,
+    items: section.items.map((item) => ({
+      key: item.label,
+      label: item.label,
+      tone: item.tone,
+      disabled: false,
+      ...(item.shortcut !== undefined && { shortcut: item.shortcut }),
+      onSelect: () => {
+        onAction(item.action)
+      },
+    })),
+  }))
+}

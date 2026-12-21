@@ -124,6 +124,9 @@
 }
 
 .roomless-row {
+  --roomless-menu-room: 28px;
+  position: relative;
+  box-sizing: border-box;
   display: flex;
   gap: var(--hub-sidebar-space);
   align-items: center;
@@ -133,6 +136,9 @@
   border-radius: var(--hub-sidebar-row-radius);
   color: var(--ink-soft);
   line-height: 1;
+}
+.roomless-row[data-menu-host="true"] {
+  padding-inline-end: var(--roomless-menu-room);
 }
 .free-mark {
   flex: none;
@@ -186,6 +192,13 @@
   font-weight: normal;
 }
 
+/* 行の操作の送っている語と答え。行の器（`li`）の子で、行の本文の左端にそろえる。 */
+.row-result {
+  padding: 0 var(--hub-sidebar-space) var(--stack-tight) var(--hub-sidebar-lane-indent);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
 .lane-row {
   display: flex;
   gap: var(--inline-tight);
@@ -218,6 +231,13 @@
 }
 .sidebar-count {
   flex: none;
+}
+.stop-hub-result {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .stop-hub {
   --size-element-sm: 21px;

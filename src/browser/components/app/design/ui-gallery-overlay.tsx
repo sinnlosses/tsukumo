@@ -32,6 +32,7 @@ const SAMPLE_IMAGE =
 
 const MENU_ITEMS = [
   {
+    kind: "item",
     key: "a",
     label: "操作その1",
     tone: "default",
@@ -40,6 +41,7 @@ const MENU_ITEMS = [
     onSelect: () => {},
   },
   {
+    kind: "item",
     key: "b",
     label: "押せない操作",
     tone: "default",
@@ -48,6 +50,7 @@ const MENU_ITEMS = [
     onSelect: () => {},
   },
   {
+    kind: "item",
     key: "c",
     label: "消す操作",
     tone: "danger",
@@ -117,7 +120,7 @@ export function OverlayGroups(): ReactElement {
               </>
             }
             cancelLabel="キャンセル"
-            confirm={{ label: "実行する", onPress: () => setConfirmOpen(false) }}
+            confirm={{ label: "実行する", tone: "default", onPress: () => setConfirmOpen(false) }}
             onClose={() => setConfirmOpen(false)}
           />
         )}

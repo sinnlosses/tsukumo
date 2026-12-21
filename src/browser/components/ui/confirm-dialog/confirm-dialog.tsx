@@ -9,11 +9,20 @@ import { Surface } from "../surface/surface.tsx"
 import { Text } from "../text/text.tsx"
 import styles from "./confirm-dialog.module.css"
 
+type ConfirmDialogTone = "default" | "danger"
+
 export type ConfirmDialogAction = {
   readonly label: string
   readonly icon?: ReactNode
+  /** `danger` は取り返しのつかない操作。押すボタンを危険の色にする。 */
+  readonly tone: ConfirmDialogTone
   readonly onPress: () => void
 }
+
+const TONE_VARIANT = {
+  default: "primary",
+  danger: "destructive",
+} satisfies Record<ConfirmDialogTone, "primary" | "destructive">
 
 type ConfirmDialogProps = {
   readonly ariaLabel: string
@@ -51,6 +60,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
             pressed="none"
             disabled={false}
             disclosure={{ kind: "none" }}
+            hasAutoFocus={true}
             className={styles["action"]}
             onClick={props.onClose}
           >
@@ -58,7 +68,7 @@ export function ConfirmDialog(props: ConfirmDialogProps): ReactElement {
           </Button>
           {confirm !== undefined && (
             <Button
-              variant="primary"
+              variant={TONE_VARIANT[confirm.tone]}
               size="secondary"
               pressed="none"
               disabled={false}

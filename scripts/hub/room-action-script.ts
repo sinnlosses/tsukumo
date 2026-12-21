@@ -1,9 +1,9 @@
 // 格子のページの script に差す、部屋の追加・停止・起こし直し・ログを開くの断片。
 // 主の script の `ports`・`roomStatuses` を使い、`roomStatusScript` より後ろに差す。
 
+import { ADD_ROOM_SUBMIT_LABELS } from "../../src/browser/components/page/hub/domain/add-room-form.ts"
+import { ROOM_CONFIRM_ALERTS } from "../../src/browser/components/page/hub/domain/hub-dialog.ts"
 import { CHILD_QUERY_NAME } from "../../src/browser/components/page/hub/domain/hub-route.ts"
-import type { RoomStatus } from "../../src/browser/lib/grid-key.ts"
-import { ADD_ROOM_SUBMIT_LABELS } from "./room-dialog.ts"
 import { hubRoutePath } from "./room-grid.ts"
 
 /** 部屋の操作の口へ送るのに要るもの。`key` は格子の鍵、`revision` はページを組んだときの子の今の版。 */
@@ -11,12 +11,6 @@ export type HubRoomActions = {
   readonly key: string
   readonly revision: number
 }
-
-/** 確認の注意の帯。止めると失うものがある部屋の語だけを持ち、この表に無い語の部屋はすぐ送る。 */
-const ROOM_CONFIRM_ALERTS = {
-  "awaiting-answer": "答え待ちの質問がある。止めると、答えるまで先へ進まない。",
-  working: "作業の途中。止めると、いまの作業がそこで止まる。",
-} as const satisfies Partial<Record<RoomStatus, string>>
 
 /**
  * 「＋ 部屋を追加」は追加のダイアログを開き、送って受けられたら読み直し、断られたら理由を出して開いたままにする。

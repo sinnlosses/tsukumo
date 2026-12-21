@@ -3,7 +3,6 @@
 import { describe, expect, test } from "vitest"
 
 import {
-  type CheckRow,
   inspectionView,
   parsePorcelainEntries,
   parseSubmoduleStatus,
@@ -11,6 +10,7 @@ import {
   type WorktreeGitInspection,
   type WorktreeRooms,
 } from "../../../scripts/hub/worktree-inspect.ts"
+import type { CheckRow } from "../../../src/browser/components/page/hub/domain/hub-operation.ts"
 
 const CLEAN = {
   defaultBranch: "main",

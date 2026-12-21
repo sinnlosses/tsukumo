@@ -73,7 +73,16 @@ export function HubSidebarHead(props: HubSidebarHeadProps): ReactElement {
             />
           </span>
         )}
-        <SmallIconButton label="部屋を追加" tooltip="部屋を追加" onClick={unwiredAction}>
+        <SmallIconButton
+          label="部屋を追加"
+          tooltip="部屋を追加"
+          onClick={() => {
+            page.onInput({
+              kind: "dialog",
+              dialog: { kind: "add-room", start: { kind: "default" } },
+            })
+          }}
+        >
           <PlusIcon />
         </SmallIconButton>
         <SmallIconButton label="再読み込み" tooltip="再読み込み" onClick={props.onReload}>
@@ -87,6 +96,3 @@ export function HubSidebarHead(props: HubSidebarHeadProps): ReactElement {
 function switchViewOf(view: HubPageModel["view"]): SwitchView {
   return view === "no-room" || view.view === "grid" ? "grid" : "list"
 }
-
-/** 押しても何も送らない。送り先は ADR 0163「後段の切り方」の段⑤でつなぐ。 */
-function unwiredAction(): void {}

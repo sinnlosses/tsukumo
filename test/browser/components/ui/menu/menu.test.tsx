@@ -13,6 +13,7 @@ afterEach(() => {
 
 function item(key: string, overrides: Partial<MenuItem>): MenuItem {
   return {
+    kind: "item",
     key,
     label: key,
     tone: "default",
@@ -89,5 +90,39 @@ describe("Menu", () => {
     })
     expect(screen.getByRole("separator")).toBeTruthy()
     expect(screen.getAllByRole("menuitem")).toHaveLength(2)
+  })
+
+  it("組を見出しの名前の group で出し、中の行を選べる", () => {
+    const onSelect = vi.fn<() => void>()
+    openMenu({
+      ...BASE_PROPS,
+      items: [
+        { kind: "section", key: "甲組", title: "部屋 甲", items: [item("開く", {})] },
+        {
+          kind: "section",
+          key: "乙組",
+          title: "作業ツリー 乙",
+          items: [item("消す", { onSelect })],
+        },
+      ],
+    })
+    const groups = screen.getAllByRole("group")
+    expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
+      "部屋 甲",
+      "作業ツリー 乙",
+    ])
+    expect(groups.map((group) => group.textContent)).toEqual(["部屋 甲開く", "作業ツリー 乙消す"])
+    fireEvent.click(screen.getByRole("menuitem", { name: "消す" }))
+    expect(onSelect).toHaveBeenCalledTimes(1)
+  })
+
+  it("shortcut の行は行の末尾にキーの添え字を出す", () => {
+    openMenu({
+      ...BASE_PROPS,
+      items: [item("開く", { shortcut: "ctrl+alt+1" }), item("止める", {})],
+    })
+    const [open, stop] = screen.getAllByRole("menuitem")
+    expect(open?.querySelectorAll("kbd")).toHaveLength(3)
+    expect(stop?.querySelectorAll("kbd")).toHaveLength(0)
   })
 })

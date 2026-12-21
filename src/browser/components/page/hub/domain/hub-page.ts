@@ -2,6 +2,7 @@
 // 部屋は port で指す（番号は部屋の増減でずれる）。
 
 import type { GridRoomDigest, RoomStatus } from "../../../../lib/grid-key.ts"
+import type { HubDialog } from "./hub-dialog.ts"
 import { type HubView, type HubViewInput, nextView, settleView } from "./hub-view.ts"
 
 /** ブラウザの覚え `tsukumo-hub-room-statuses` の port ごとの値と同じ形。 */
@@ -27,10 +28,13 @@ export type HubPageState = {
   /** 吹き出しの「続き」で開いた部屋の port と、開いたときのセリフ。会話の中身を含むので、メモリにだけ持つ。 */
   readonly openedSpeeches: ReadonlyMap<number, string>
   readonly focus: HubFocusRequest
+  /** 開いているあいだ、ハブのキーを読まず、版の見張りも待つ。ブラウザの覚えには書かない。 */
+  readonly dialog: HubDialog
 }
 
 export type HubPageInput =
   | HubViewInput
+  | { readonly kind: "dialog"; readonly dialog: HubDialog }
   | { readonly kind: "digit"; readonly digit: number }
   | { readonly kind: "jump-awaiting" }
   | { readonly kind: "room-ready"; readonly port: number }
@@ -66,6 +70,7 @@ export function initialHubPage(
     keyReady: new Set(),
     openedSpeeches: new Map(),
     focus: { to: "none" },
+    dialog: { kind: "none" },
   }
 }
 
@@ -77,6 +82,8 @@ export function reduceHubPage(
 ): HubPageState {
   const settled = settleView(state.view, ports)
   switch (input.kind) {
+    case "dialog":
+      return { ...state, dialog: input.dialog }
     case "room-ready":
       return state.keyReady.has(input.port)
         ? state
@@ -133,6 +140,20 @@ export function awaitingCount(
   statuses: ReadonlyMap<number, RoomStatusEntry>,
 ): number {
   return ports.filter((port) => statuses.get(port)?.status === "awaiting-answer").length
+}
+
+/** 「全部止めて終わる」の確認の文。止まる部屋の数と、そのうち部屋から届いた語が作業中・答え待ちの数。 */
+export function stopAllMessage(
+  stopPorts: readonly number[],
+  statuses: ReadonlyMap<number, RoomStatusEntry>,
+): string {
+  if (stopPorts.length === 0) {
+    return "ハブが起こした部屋は無い。ハブだけを終える（ハブの外で起こした部屋は止めない）。"
+  }
+  const busy = stopPorts.filter((port) =>
+    OPEN_ROOM_STATUSES.has(statuses.get(port)?.status ?? "none"),
+  ).length
+  return `ハブが起こした部屋 ${String(stopPorts.length)} 個を止めて、ハブを終える。そのうち作業中・答え待ちは ${String(busy)} 個。`
 }
 
 /** 答え待ちがあればタブの題の前に「? n · 」を付ける。 */

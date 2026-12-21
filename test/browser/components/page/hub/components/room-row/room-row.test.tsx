@@ -10,6 +10,7 @@ import type {
 } from "../../../../../../../src/browser/components/page/hub/domain/hub-page.ts"
 import type { HubRoom } from "../../../../../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 import type { HubPageModel } from "../../../../../../../src/browser/components/page/hub/hooks/use-hub-page.ts"
+import type { MenuSection } from "../../../../../../../src/browser/components/ui/menu/menu.tsx"
 import type { GridRoomDigest } from "../../../../../../../src/browser/lib/grid-key.ts"
 
 const SPAWNED: HubRoom = {
@@ -53,16 +54,28 @@ function fakePage(input: {
     openedSpeeches: new Map(input.opened === undefined ? [] : [[7402, input.opened]]),
     keyReady: new Set(input.keyReady === true ? [7402] : []),
     awaiting: 0,
+    dialog: { kind: "none" },
     onInput: input.onInput ?? (() => undefined),
     frameRef: () => () => undefined,
   }
 }
 
+const MENU: readonly MenuSection[] = [
+  {
+    kind: "section",
+    key: "部屋",
+    title: "部屋 room-2",
+    items: [{ key: "開く", label: "開く", tone: "default", disabled: false, onSelect: () => {} }],
+  },
+]
+
 function renderRow(
   room: HubRoom,
   page: HubPageModel,
 ): { readonly row: HTMLElement; readonly body: HTMLElement } {
-  const { container } = render(<RoomRow room={room} page={page} worktreeState="" />)
+  const { container } = render(
+    <RoomRow room={room} page={page} worktreeState="" menu={MENU} busy={false} />,
+  )
   const row = container.firstElementChild
   if (!(row instanceof HTMLElement)) {
     throw new Error("行の器が無い")

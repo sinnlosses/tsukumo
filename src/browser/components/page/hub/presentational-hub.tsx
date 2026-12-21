@@ -1,6 +1,7 @@
 import type { ReactElement, RefObject } from "react"
 
 import { Text } from "../../ui/text/text.tsx"
+import { HubDialogHost } from "./components/hub-dialog/hub-dialog.tsx"
 import { HubSidebar } from "./components/hub-sidebar/hub-sidebar.tsx"
 import { RoomCell, type RoomCellBringToFront } from "./components/room-cell/room-cell.tsx"
 import type { HubRoom } from "./domain/hub-snapshot.ts"
@@ -8,6 +9,7 @@ import type { HubView } from "./domain/hub-view.ts"
 import type { HubWorktreeStates } from "./domain/hub-worktree-state.ts"
 import type { BringToFrontModel } from "./hooks/use-bring-room-to-front.ts"
 import type { HubListWidth } from "./hooks/use-hub-list-width.ts"
+import type { HubOperationModel } from "./hooks/use-hub-operation.ts"
 import type { HubPageModel } from "./hooks/use-hub-page.ts"
 import type { HubSnapshotModel } from "./hooks/use-hub-snapshot.ts"
 import styles from "./hub.module.css"
@@ -17,6 +19,7 @@ export type PresentationalHubProps = {
   readonly hubRef: RefObject<HTMLElement | null>
   readonly snapshot: HubSnapshotModel
   readonly page: HubPageModel
+  readonly operations: HubOperationModel
   readonly worktreeStates: HubWorktreeStates
   readonly listWidth: HubListWidth
   readonly bringToFront: BringToFrontModel
@@ -24,7 +27,15 @@ export type PresentationalHubProps = {
 
 export function PresentationalHub(props: PresentationalHubProps): ReactElement {
   // `ref` に渡す値は props から取り出して渡す。React Compiler は `props.hubRef` を `ref` に渡すと props の全体を ref と見なし、ほかの欄を描画中に読むのを拒む。
-  const { hubRef, snapshot: snapshotModel, page, worktreeStates, listWidth, bringToFront } = props
+  const {
+    hubRef,
+    snapshot: snapshotModel,
+    page,
+    operations,
+    worktreeStates,
+    listWidth,
+    bringToFront,
+  } = props
   const { state: snapshot, onReload } = snapshotModel
   const viewKind = page.view === "no-room" ? "grid" : page.view.view
   return (
@@ -39,6 +50,7 @@ export function PresentationalHub(props: PresentationalHubProps): ReactElement {
         <HubSidebar
           snapshot={snapshot.snapshot}
           page={page}
+          operations={operations}
           worktreeStates={worktreeStates}
           hubRef={hubRef}
           listWidth={listWidth}
@@ -96,6 +108,9 @@ export function PresentationalHub(props: PresentationalHubProps): ReactElement {
           </div>
         )}
       </div>
+      {snapshot.kind === "ready" && (
+        <HubDialogHost snapshot={snapshot.snapshot} page={page} operations={operations} />
+      )}
     </main>
   )
 }
