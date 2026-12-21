@@ -1,5 +1,6 @@
 // `Matrix`（行×列の交点が状態の印の対応表）を Markdown に戻さず直接描く。
 
+import { Check, ExclamationMark, type LucideIcon, Minus, X } from "lucide-react"
 import type { ReactElement, ReactNode } from "react"
 
 import type { A2uiReportComponent } from "../../../../shared/report/a2ui-report-catalog.ts"
@@ -106,16 +107,33 @@ function footRows(part: MatrixPart): readonly (readonly ReactNode[])[] {
   ])
 }
 
+/** 記号は字でなく線の絵で描く。字は代替フォントの字形しだいで札の中央からずれる。 */
+const MARK_GLYPHS = {
+  ok: Check,
+  warn: ExclamationMark,
+  ng: X,
+  na: Minus,
+} as const satisfies Record<MatrixStatus, LucideIcon>
+
+const MARK_GLYPH_SIZE = 12
+const MARK_GLYPH_STROKE = 2.5
+
 /** 交点の印は `role="img"` と状態の語（補足があれば括弧で添える）の `aria-label` を持つ。凡例の印は飾りで隠す。 */
 function MatrixMark(props: {
   readonly status: MatrixStatus
   readonly note: string
   readonly legend: boolean
 }): ReactElement {
-  const { symbol, label } = MATRIX_MARKS[props.status]
+  const { label } = MATRIX_MARKS[props.status]
+  const Glyph = MARK_GLYPHS[props.status]
   const badge = (
     <Badge tone={BADGE_TONES[props.status]} className={styles["matrix-mark-badge"]}>
-      {symbol}
+      <Glyph
+        className={styles["matrix-mark-glyph"]}
+        size={MARK_GLYPH_SIZE}
+        strokeWidth={MARK_GLYPH_STROKE}
+        aria-hidden="true"
+      />
     </Badge>
   )
   return props.legend ? (

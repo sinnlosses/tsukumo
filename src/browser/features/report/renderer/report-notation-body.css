@@ -493,6 +493,7 @@
   & .report-matrix-legend {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-sm) var(--space-lg);
     font-size: var(--font-secondary);
     color: var(--ink-quiet);

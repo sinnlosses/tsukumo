@@ -6,6 +6,11 @@
   box-sizing: border-box;
 }
 
+/* 札の字の行に載せると、絵の下端が字の基準線に乗って中央から上へずれる。 */
+.matrix-mark-glyph {
+  display: block;
+}
+
 .matrix-emphasis-badge {
   margin-inline-start: var(--space-xs);
 }

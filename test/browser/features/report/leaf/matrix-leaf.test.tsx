@@ -43,9 +43,12 @@ describe("Matrix の部品", () => {
   it("交点の印は role=img と状態の語を持ち、数は行 × 列と一致する", () => {
     renderPart(partOf(ALL_STATUSES))
 
-    expect(screen.getAllByRole("img")).toHaveLength(4)
-    expect(screen.getByRole("img", { name: "要注意" }).textContent).toBe("！")
-    expect(screen.getByRole("img", { name: "該当なし" }).textContent).toBe("－")
+    expect(screen.getAllByRole("img").map((mark) => mark.getAttribute("aria-label"))).toEqual([
+      "OK",
+      "要注意",
+      "NG",
+      "該当なし",
+    ])
   })
 
   it("入力の行名・列名が全部描画に残り、凡例の印は読み上げから隠す", () => {
@@ -53,7 +56,9 @@ describe("Matrix の部品", () => {
     const text = container.textContent ?? ""
 
     expect(["甲", "乙", "架空のA", "架空のB"].filter((word) => !text.includes(word))).toEqual([])
-    expect(container.querySelectorAll("[aria-hidden='true']")).toHaveLength(4)
+    expect(
+      container.querySelectorAll("[class*='matrix-legend-item'] > [aria-hidden='true']"),
+    ).toHaveLength(4)
   })
 
   it("補足のセルは印の下に補足の字を出し、読み上げの語に補足を括弧で添える", () => {
@@ -61,7 +66,7 @@ describe("Matrix の部品", () => {
       partOf([{ name: "架空のA", cells: ["ok", { status: "warn", note: "7日まで" }] }]),
     )
 
-    expect(screen.getByRole("img", { name: "要注意（7日まで）" }).textContent).toBe("！")
+    expect(screen.getByRole("img", { name: "要注意（7日まで）" })).toBeTruthy()
     expect(container.querySelector("[class*='matrix-note']")?.textContent).toBe("7日まで")
   })
 

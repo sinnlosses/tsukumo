@@ -31,7 +31,6 @@ export function matrixCellOf(cell: MatrixCell): {
 
 type StatusMark = {
   readonly className: string
-  readonly symbol: string
   readonly label: string
 }
 
@@ -40,14 +39,14 @@ export const CELL_STATUS_MARKS = {
   ok: { className: "cell-status-ok", label: "OK" },
   warn: { className: "cell-status-warn", label: "要注意" },
   ng: { className: "cell-status-ng", label: "NG" },
-} as const satisfies Record<CellStatus, Omit<StatusMark, "symbol">>
+} as const satisfies Record<CellStatus, StatusMark>
 
-/** 対応表の状態 → 印の class・記号・読み上げと凡例の語。 */
+/** 対応表の状態 → 印の class・読み上げと凡例の語。 */
 export const MATRIX_MARKS = {
-  ok: { className: "matrix-mark-ok", symbol: "✓", label: "OK" },
-  warn: { className: "matrix-mark-warn", symbol: "！", label: "要注意" },
-  ng: { className: "matrix-mark-ng", symbol: "✕", label: "NG" },
-  na: { className: "matrix-mark-na", symbol: "－", label: "該当なし" },
+  ok: { className: "matrix-mark-ok", label: "OK" },
+  warn: { className: "matrix-mark-warn", label: "要注意" },
+  ng: { className: "matrix-mark-ng", label: "NG" },
+  na: { className: "matrix-mark-na", label: "該当なし" },
 } as const satisfies Record<MatrixStatus, StatusMark>
 
 /** 見た目だけの数字（符号・桁区切り・小数点・末尾の % を許す）。単位付きの数字は左揃えのまま。 */
