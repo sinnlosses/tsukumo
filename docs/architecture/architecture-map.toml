@@ -101,6 +101,7 @@ edges = [
   { from = "browser/token-usage-page", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
   { from = "browser/token-usage-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/token-usage-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
+  { from = "browser/hub-page", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
   { from = "browser/hub-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/hub-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/ui", to = "browser/support", reason = "基本の部品が読めるのは、語彙を持たないフックと道具だけ" },

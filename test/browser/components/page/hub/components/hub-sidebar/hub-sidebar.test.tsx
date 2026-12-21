@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import type { HubSnapshot } from "../../../../../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 import { Hub } from "../../../../../../../src/browser/components/page/hub/hub.tsx"
-import { GRID_ROOM_READY_MESSAGE_KIND } from "../../../../../../../src/browser/lib/grid-key.ts"
+import {
+  GRID_ROOM_DIGEST_MESSAGE_KIND,
+  GRID_ROOM_READY_MESSAGE_KIND,
+} from "../../../../../../../src/browser/lib/grid-key.ts"
 import { queryClientWrapper } from "../../../../../query-client.tsx"
 
 const STATUSES_KEY = "tsukumo-hub-room-statuses"
@@ -123,6 +126,34 @@ function cellOf(name: string): HTMLElement {
   return cell
 }
 
+/** 部屋の行の押せる本体。同じ名前を含む ⋯ の口は押された状態を持たないので外れる。 */
+function roomRowOf(sidebar: HTMLElement, name: string): HTMLElement {
+  return (
+    within(sidebar)
+      .getAllByRole("button", { name: new RegExp(name) })
+      .find((button) => button.hasAttribute("aria-pressed")) ?? missing(`${name} の行`)
+  )
+}
+
+function rowFrameOf(body: HTMLElement): HTMLElement {
+  return body.closest<HTMLElement>("[data-status]") ?? missing("行の器")
+}
+
+/** 部屋のマスの iframe の窓を MessagePort に置き換え、その部屋から届く知らせの送り主にする。 */
+function frameWindowOf(name: string): MessagePort {
+  const { port1 } = new MessageChannel()
+  vi.spyOn(port1, "postMessage").mockImplementation(() => undefined)
+  Object.defineProperty(cellOf(name).querySelector("iframe"), "contentWindow", {
+    configurable: true,
+    value: port1,
+  })
+  return port1
+}
+
+function missing(what: string): never {
+  throw new Error(`${what}が無い`)
+}
+
 function snapshotFetchCount(): number {
   return fetchStub.mock.calls.filter(([input]) => String(input).startsWith("/room-grid/snapshot?"))
     .length
@@ -193,7 +224,7 @@ describe("HubSidebar", () => {
 
   test("部屋の行は番号と名前を出し、押すとその部屋を一覧で開いて押された状態になる", async () => {
     const sidebar = await renderSidebar()
-    const row = within(sidebar).getByRole("button", { name: /room-2/ })
+    const row = roomRowOf(sidebar, "room-2")
 
     expect(row.getAttribute("aria-pressed")).toBe("false")
     fireEvent.click(row)
@@ -205,7 +236,7 @@ describe("HubSidebar", () => {
     )
   })
 
-  test("部屋の行は届いた状態の語を出す。完了は開いていないあいだに届いたときだけ出す", async () => {
+  test("部屋の行は覚えた状態の語を出し、行の器も同じ語を持つ。完了は開いていないあいだに届いたときだけ出す", async () => {
     sessionStorage.setItem(
       STATUSES_KEY,
       JSON.stringify({
@@ -215,31 +246,26 @@ describe("HubSidebar", () => {
       }),
     )
     const sidebar = await renderSidebar()
+    const hidden = roomRowOf(sidebar, "room-2")
+    const done = roomRowOf(sidebar, "room-3")
 
-    expect(within(sidebar).getByRole("button", { name: /room-1/ }).textContent).toContain("作業中")
-    expect(within(sidebar).getByRole("button", { name: /room-2/ }).textContent).not.toContain(
-      "完了",
-    )
-    expect(within(sidebar).getByRole("button", { name: /room-3/ }).textContent).toContain("完了")
+    expect(roomRowOf(sidebar, "room-1").textContent).toContain("作業中")
+    expect(hidden.textContent).not.toContain("完了")
+    expect(done.textContent).toContain("完了")
+    expect(rowFrameOf(hidden).dataset.status).toBe("hidden")
+    expect(rowFrameOf(done).dataset.status).toBe("done")
   })
 
-  test("番号の札は中継が整うまで破線の印を持ち、外の部屋は札の title で外と分かる", async () => {
+  test("番号の札は中継が整うまで破線の印を持つ", async () => {
     const sidebar = await renderSidebar()
-    const number = within(within(sidebar).getByRole("button", { name: /room-1/ })).getByText("1")
-    const external = within(within(sidebar).getByRole("button", { name: /room-3/ })).getByText("3")
+    const number = within(roomRowOf(sidebar, "room-1")).getByText("1")
     expect(number.dataset.keyReady).toBe("false")
-    expect(external.getAttribute("title")).toContain("ハブが起こしていない部屋")
 
-    const { port1 } = new MessageChannel()
-    vi.spyOn(port1, "postMessage").mockImplementation(() => undefined)
-    Object.defineProperty(cellOf("room-1").querySelector("iframe"), "contentWindow", {
-      configurable: true,
-      value: port1,
-    })
+    const port = frameWindowOf("room-1")
     act(() => {
       window.dispatchEvent(
         new MessageEvent("message", {
-          source: port1,
+          source: port,
           data: { kind: GRID_ROOM_READY_MESSAGE_KIND },
         }),
       )
@@ -248,14 +274,51 @@ describe("HubSidebar", () => {
     expect(number.dataset.keyReady).toBe("true")
   })
 
-  test("起動中と失敗の行は名前と状態の語を出し、押せる口を持たない", async () => {
+  test("部屋から様子が届くと、行に顔とセリフを出す", async () => {
     const sidebar = await renderSidebar()
+    fireEvent.click(roomRowOf(sidebar, "room-1"))
 
-    const starting = within(sidebar).getByTitle("部屋を起こしている（/fake/home/fake-starting）")
-    const failed = within(sidebar).getByTitle("途中で止まった（/fake/home/fake-failed）")
-    expect(starting.textContent).toBe("fake-starting起動中")
-    expect(failed.textContent).toBe("fake-failed✕起動に失敗")
-    expect(within(failed).queryByRole("button")).toBeNull()
+    const port = frameWindowOf("room-2")
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source: port,
+          data: {
+            kind: GRID_ROOM_DIGEST_MESSAGE_KIND,
+            digest: {
+              speaker: "架空の精霊",
+              faceUrl: "http://127.0.0.1:7402/character/fake/face.png",
+              progress: { kind: "none" },
+              latestSpeech: "架空のセリフ",
+            },
+          },
+        }),
+      )
+    })
+
+    const row = roomRowOf(sidebar, "room-2")
+    expect(within(row).getByRole("img", { name: "架空の精霊" })).toBeDefined()
+    expect(within(row).getByText("架空のセリフ")).toBeDefined()
+  })
+
+  test("起動中の行は名前・「起動中」・段の字を出し、押せる口を持たない", async () => {
+    const sidebar = await renderSidebar()
+    const starting = within(sidebar).getByTitle("/fake/home/fake-starting")
+
+    expect(within(starting).getByText("fake-starting")).toBeDefined()
+    expect(within(starting).getByText("起動中")).toBeDefined()
+    expect(within(starting).getByText("部屋を起こしている")).toBeDefined()
+    expect(within(starting).queryByRole("button")).toBeNull()
+  })
+
+  test("失敗の行は名前・状態の語・理由と「ログを開く」を出す", async () => {
+    const sidebar = await renderSidebar()
+    const failed = within(sidebar).getByTitle("/fake/home/fake-failed")
+
+    expect(within(failed).getByText("fake-failed")).toBeDefined()
+    expect(within(failed).getByText("起動に失敗")).toBeDefined()
+    expect(within(failed).getByText("途中で止まった")).toBeDefined()
+    expect(within(failed).getByRole("button", { name: "fake-failedのログを開く" })).toBeDefined()
   })
 
   test("部屋の無い作業ツリーの行は名前・「部屋なし」と枝・様子・「起こす」を出し、title にパスと様子を入れる", async () => {
@@ -305,7 +368,7 @@ describe("HubSidebar", () => {
   test("全面のあいだはサイドバーを隠す", async () => {
     const sidebar = await renderSidebar()
 
-    fireEvent.click(within(sidebar).getByRole("button", { name: /room-1/ }))
+    fireEvent.click(roomRowOf(sidebar, "room-1"))
     fireEvent.click(within(cellOf("room-1")).getByRole("button", { name: "全面に広げる" }))
 
     expect(sidebar.hidden).toBe(true)
