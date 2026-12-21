@@ -130,17 +130,19 @@
 - **複数セッション・常駐（client–daemon）へ広げること**。
   1つの画面で相手にするセッションは1つ。`SessionManager` はセッションを1つだけ持ち、鍵を
   持たない（切り替えは中で起こし直す。`docs/architecture.md`「セッションの復元と複数化」）。**格子
-  （`bin/tsukumo-hub`、中身は `scripts/hub/`）はこれに当たらない** — tsukumo の外の道具で、
+  （`bin/tsukumo-hub`。サーバは `scripts/hub/`、ページは `src/browser/` の tsukumo の部品で組む）はこれに当たらない** — tsukumo の外の道具で、
   打った cwd で tsukumo を N 個子として起こす（N によらず動いている部屋を全部並べる）。格子の
   ページは、1画面＝1セッションの部屋を iframe で覗くだけで、マスを並べる格子と、部屋の一覧に
   選んだ1部屋を添える一覧を切り替える。一覧の行に出す部屋の様子は、部屋が自分の iframe から
   同じタブの格子のページへ渡すもので、格子は部屋のセッションに自分からつながない。格子は端末で
   打ったハブのプロセスが動くあいだだけ動き、『全部止めて終わる』か Ctrl-C で起こした子ごと終わる。
   画面を閉じても止まらない。ハブは端末のプロセスで、ログインや OS の起動で動く常駐ではない。
+  ハブのページは tsukumo の部品を使うが、配るのはハブのサーバで、部屋のサーバは配らず、本体の画面の1つにもならない。
   tsukumo 自身は複数セッションの切り替えも
   常駐のダッシュボードも持たない（`docs/architecture/adr/0110-tsukumo-grid-spawns-rooms.md`・
   `docs/architecture/adr/0152-grid-list-view-in-same-tab.md`・
-  `docs/architecture/adr/0157-tsukumo-hub-sidebar-rooms-and-worktrees.md`）。**成果の日記書きで日記を書かせる
+  `docs/architecture/adr/0157-tsukumo-hub-sidebar-rooms-and-worktrees.md`・
+  `docs/architecture/adr/0163-hub-page-on-react-and-astryx.md`）。**成果の日記書きで日記を書かせる
   使い捨ての問い合わせで claude の子プロセスが一時的に2つになることもこれに当たらない**
   （`SessionManager` は今までどおりセッションを1つだけ持つ。日記を1つ書いたら
   終わり、transcript を書かず、利用者の入力を受けない。4.11「振り返りの依頼」）。**雑談の定着の使い捨て `query()` も同じ扱い**（1回ぶんのあらすじを返したら終わり、同時に1本だけ。4.9「記憶の圧縮と忘却」）

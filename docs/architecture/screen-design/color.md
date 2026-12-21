@@ -19,6 +19,7 @@
 | `surface`                | 領域の地                                                                                          | **使う人**                            |
 | `ink`                    | 本文の字                                                                                          | **使う人**                            |
 | `accent`                 | キャラクターの色                                                                                  | **パック**（`character.json`）        |
+| `hub-accent`             | ハブのページの差し色。ハブのページだけ `accent` をこの値に差し替える                              | **固定**（灰 `#d9d9df`）              |
 | `ink-quiet`              | 補助の字・弱い見出し                                                                              | 固定（`ink` から導出）                |
 | `ink-soft`               | 読ませる補助の字（表の見出し行・添え書き・やり取りの列の見出し。`ink-quiet` より強い）            | 固定（`ink` から導出 72%）            |
 | `rule`                   | 罫線・領域の境目                                                                                  | 固定（`surface` から導出）            |
@@ -75,6 +76,12 @@
 `--surface-raised` などの導出も、値の由来を意識せず `--accent` を読むだけなので自動で追随する）。
 `chatAccent` を持たないパックは雑談中も `accent` のまま（仕事と同じ差し色）。仕事へ戻すと
 `accent` に戻る（`src/shared/character-pack/character.ts` の `effectiveAccent`。`docs/architecture/screen-design.md` 13.7）。
+
+**ハブのページ（`tsukumo-hub`）は `accent` をパックから受けず、固定の灰 `hub-accent` に差し替える**（ハブにはキャラクターが居ない。`docs/architecture/adr/0163-hub-page-on-react-and-astryx.md`）。
+地・面・字は部屋と同じつまみ（`ground`・`surface`・`ink`）を読み、使う人の上書きも部屋と同じく `<html>` に焼く。
+`accent` そのものを差し替えるので、Astryx の差し色・フォーカスの輪（`shadow-ring`）・選択の地（`surface-accent`）が揃って灰になる。
+ハブの中の役は、作業中＝`accent`（灰）・止まった部屋＝`ink-quiet`・選択の枠＝`shadow-ring`・答え待ち＝`state-warn`・完了＝`state-ok`・失敗＝`state-ng` で、ハブだけの状態の色を持たない。
+灰と `state-warn`・`state-ok`・`state-ng`・`ink-quiet` の色差は 16.9・18.7・25.8・21.1 で、どれも 15 以上。部屋の中（iframe）の `accent` はパックの色のまま。
 
 **コントラストの下限を守る。** `ground` と `ink` の組は、使う人が何を入れても本文が読める比を
 下回らないところで止める。下回る値が来たら、受け取らずに既定へ落とす。
