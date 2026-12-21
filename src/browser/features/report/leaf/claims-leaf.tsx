@@ -9,7 +9,9 @@ import {
   hasClaimQuestion,
 } from "../../../../shared/report/report-block-prose.ts"
 import type { LeafValue } from "../../../../shared/report/report-leaf-value.ts"
+import { Text } from "../../../components/ui/text/text.tsx"
 import { InlineMarkdown, textLeafClassNames } from "../markdown.tsx"
+import notationStyles from "../renderer/report-notation.module.css"
 import { CertaintyBadge } from "./certainty-badge.tsx"
 import { LeafFold, ReportLeafFrame } from "./report-leaf-frame.tsx"
 
@@ -56,27 +58,47 @@ function ClaimRow(props: { readonly item: ClaimsPart["items"][number] }): ReactE
             <InlineMarkdown text={source} />
           </span>
         )}
-        <ClaimField className={textLeafClassNames.claimBasis} name="根拠" text={basis} />
-        {!asked && (
-          <ClaimField className={textLeafClassNames.claimBasis} name="出どころ" text={source} />
-        )}
-        <ClaimField className={textLeafClassNames.claimHow} name="確かめ方" text={howToVerify} />
+        <ClaimField place="basis" name="根拠" text={basis} />
+        {!asked && <ClaimField place="basis" name="出どころ" text={source} />}
+        <ClaimField place="how" name="確かめ方" text={howToVerify} />
       </p>
     </div>
   )
 }
 
 function ClaimField(props: {
-  readonly className?: string
+  readonly place: "basis" | "how"
   readonly name: string
   readonly text: string
 }): ReactElement {
-  return props.text.trim() === "" ? (
-    <></>
-  ) : (
-    <span className={props.className}>
+  if (props.text.trim() === "") {
+    return <></>
+  }
+  const body = (
+    <>
       <span className={textLeafClassNames.claimField}>{props.name}</span>{" "}
       <InlineMarkdown text={props.text} />
-    </span>
+    </>
+  )
+  return props.place === "how" ? (
+    <Text
+      element="span"
+      size="label"
+      tone="ink-soft"
+      weight="inherit"
+      className={notationStyles["report-claim-how"]}
+    >
+      {body}
+    </Text>
+  ) : (
+    <Text
+      element="span"
+      size="label"
+      tone="ink-soft"
+      weight="inherit"
+      className={notationStyles["report-claim-basis"]}
+    >
+      {body}
+    </Text>
   )
 }

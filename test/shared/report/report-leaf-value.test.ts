@@ -337,7 +337,7 @@ describe("reportLeafLayoutOf", () => {
     ])
   })
 
-  it("題を持つ選択肢の比較は、図の通し番号を取る", () => {
+  it("題を持つ選択肢の比較は、表の通し番号を取る", () => {
     const optionCompare: LeafComponent = {
       kind: "optionCompare",
       title: "架空の保存先の2案",
@@ -354,8 +354,8 @@ describe("reportLeafLayoutOf", () => {
 
     expect(blocks?.map((value) => value.captionNumber)).toEqual([
       { kind: "figure", ordinal: 1 },
-      { kind: "figure", ordinal: 2 },
       { kind: "table", ordinal: 1 },
+      { kind: "table", ordinal: 2 },
     ])
   })
 })

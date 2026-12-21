@@ -93,8 +93,6 @@ export const textLeafClassNames = {
   claimQuestion: notationStyles["report-claim-question"],
   claimText: notationStyles["report-claim-text"],
   claimSource: notationStyles["report-claim-source"],
-  claimBasis: notationStyles["report-claim-basis"],
-  claimHow: notationStyles["report-claim-how"],
   claimField: notationStyles["report-claim-field"],
 } as const
 

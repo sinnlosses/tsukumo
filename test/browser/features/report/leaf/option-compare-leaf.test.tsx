@@ -191,16 +191,16 @@ describe("OptionCompare の部品", () => {
     expect(groups.flatMap((group) => [...group.querySelectorAll("img")])).toEqual([])
   })
 
-  it("題と図の番号が本体の下に付く", () => {
+  it("題と表の番号が本体の上に付く", () => {
     const { container, root } = drawn(THREE_OPTIONS, {
-      value: { ...PLAIN_LEAF_VALUE, captionNumber: { kind: "figure", ordinal: 2 } },
+      value: { ...PLAIN_LEAF_VALUE, captionNumber: { kind: "table", ordinal: 2 } },
     })
 
-    const number = within(container).getByText("図2")
+    const number = within(container).getByText("表2")
     const caption = number.parentElement ?? number
-    expect(caption.textContent).toBe("図2 架空の配置先の3案")
-    expect(root.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
+    expect(caption.textContent).toBe("表2 架空の配置先の3案")
+    expect(root.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_PRECEDING).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
     )
   })
 })

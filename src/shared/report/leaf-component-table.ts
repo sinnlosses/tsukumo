@@ -105,11 +105,8 @@ export const LEAF_COMPONENTS = {
   }),
   Options: leafComponent("Options", optionsBlockSchema, PROSE),
   // 部品の schema は塊ぜんたいに掛かる検査（superRefine）を写さないので、OptionCompare・TaskGraph・Plot の検査は仕上げで掛け直す
-  OptionCompare: refinedLeafComponent(
-    "OptionCompare",
-    optionCompareBlockSchema,
-    NUMBERED_FIGURE,
-    (schema) => schema.superRefine(addOptionCompareIssues),
+  OptionCompare: refinedLeafComponent("OptionCompare", optionCompareBlockSchema, TABLE, (schema) =>
+    schema.superRefine(addOptionCompareIssues),
   ),
   Decisions: leafComponent("Decisions", decisionsBlockSchema, TABLE),
   CauseChain: leafComponent("CauseChain", causeChainBlockSchema, NUMBERED_FIGURE),

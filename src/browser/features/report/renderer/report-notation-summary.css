@@ -450,9 +450,6 @@
   & .report-claim-question + .report-claim-text {
     font-weight: 600;
   }
-  & :is(.report-claim-basis, .report-claim-how) {
-    color: var(--ink-soft);
-  }
   & .report-claim-field {
     margin-right: 0.2em;
   }
