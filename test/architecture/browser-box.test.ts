@@ -51,6 +51,8 @@ const KEPT_SHARED_FILES = {
   "browser/hooks/use-before-paint-sync.ts": "包みの配置先として規約が名指ししている",
   "browser/domain/main-view/conversation-stream.ts":
     "記録を流れの行にする関数の配置先（`src/shared/session/` は server からも読まれる決まりのテストが落ちるため）。流れをキャラビューや列の頭の知らせが読む後段のタスクで、別の機能からも読まれる",
+  "browser/domain/room-status-mark.ts":
+    "`scripts/hub/` のハブのサーバも読む（画面どうしは import できないので、ハブの画面が状態を描く段で2つ目の読み手になる）",
 } as const satisfies Record<string, string>
 
 describe("browser/ の機能をまたぐ箱", () => {

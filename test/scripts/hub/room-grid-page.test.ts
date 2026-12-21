@@ -13,7 +13,7 @@ import {
 import type { RoomOwner, RoomSlot } from "../../../scripts/hub/room-slot.ts"
 import { roomViewScript } from "../../../scripts/hub/room-view-script.ts"
 import type { WorktreeCreationChoice } from "../../../scripts/hub/worktree-create.ts"
-import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
+import { ROOM_STATUS_MARKS } from "../../../src/browser/domain/room-status-mark.ts"
 import {
   GRID_KEY_MESSAGE_KIND,
   GRID_ROOM_EXPANDED_MESSAGE_KIND,

@@ -7,9 +7,9 @@ import { join } from "node:path"
 import { afterEach, describe, expect, test, vi } from "vitest"
 
 import { createHubServer, listen } from "../../../scripts/hub/hub-server.ts"
+import { HUB_CONTENT_SECURITY_POLICY } from "../../../scripts/hub/hub-shell.ts"
 import type { ReopenRequest } from "../../../scripts/hub/reopen-hub.ts"
 import {
-  CHILD_QUERY_NAME,
   hubRoutePath,
   roomGridPath,
   roomGridReopenPath,
@@ -19,8 +19,20 @@ import { readRoomRepository } from "../../../scripts/hub/room-repository.ts"
 import type { HubChildState, PreparationReport } from "../../../scripts/hub/room-slot.ts"
 import type { RestartChildResult } from "../../../scripts/hub/spawn-children.ts"
 import type { WorktreeCreation } from "../../../scripts/hub/worktree-create.ts"
+import {
+  CHILD_QUERY_NAME,
+  HUB_ASSET_PATH_PREFIX,
+  HUB_ROUTE_PATHS,
+} from "../../../src/browser/components/page/hub/domain/hub-route.ts"
+import { hubSnapshotSchema } from "../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
 import { userHomeDir } from "../../../src/server/adapter/tsukumo-home.ts"
 import type { Host } from "../../../src/server/host/core/host.ts"
+import type { UiBundle } from "../../../src/server/view-server/adapter/build/bundle.ts"
+import {
+  type AppearanceColorOverride,
+  hexColorSchema,
+} from "../../../src/shared/session/gear-preference.ts"
+import { SESSION_TOKEN_QUERY_NAME } from "../../../src/shared/view-server/session-socket.ts"
 import { git, initGitRepository } from "../../fixture/git-repository.ts"
 import { useTempDir } from "../../fixture/temp-dir.ts"
 
@@ -39,6 +51,15 @@ const HOST = {
   showView: () => Promise.resolve({ kind: "failed", reason: "架空のホスト" }),
   openFile: () => Promise.resolve({ kind: "failed", reason: "ホストが none なので開かない" }),
 } satisfies Host
+
+const HUB_CHUNK = Buffer.from("export const lazy = 1\n")
+
+const HUB_BUNDLE = {
+  uiScript: Buffer.from("import('./lazy.js')\n"),
+  styleSheet: Buffer.from("body { margin: 0 }\n"),
+  chunks: new Map([["lazy.js", HUB_CHUNK]]),
+  etag: `"fakeetag"`,
+} satisfies UiBundle
 
 const dir = useTempDir("hub-server")
 const servers: Server[] = []
@@ -78,6 +99,7 @@ async function startHub(
     readonly states?: readonly HubChildState[]
     readonly restart?: RestartChildResult
     readonly cwd?: string
+    readonly readAppearanceColor?: () => AppearanceColorOverride
   } = {},
 ): Promise<{ readonly origin: string; readonly calls: HubCalls }> {
   const calls: HubCalls = {
@@ -94,6 +116,8 @@ async function startHub(
     key: FAKE_GRID_KEY,
     cwd: options.cwd ?? "/架空/ハブ",
     host: HOST,
+    pageBundle: HUB_BUNDLE,
+    readAppearanceColor: options.readAppearanceColor ?? (() => ({})),
     worktrees: {
       create: (creation) => {
         calls.created.push(creation)
@@ -207,6 +231,102 @@ describe("格子のページ", () => {
 
     expect(response.status).toBe(200)
     expect(response.headers.get("referrer-policy")).toBe("no-referrer")
+  })
+})
+
+describe("React のページの殻", () => {
+  test("鍵つきの GET に、覚えさせずリファラを送らせない HTML を CSP つきで返す", async () => {
+    const hub = await startHub()
+
+    const response = await fetch(new URL(hubRoutePath("grid-next", FAKE_GRID_KEY), hub.origin))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer")
+    expect(response.headers.get("content-security-policy")).toBe(HUB_CONTENT_SECURITY_POLICY)
+  })
+
+  test("殻を返すたびに歯車の色を読み直して焼き、ハブの鍵も部屋の起動トークンも本文に載せない", async () => {
+    const colors = ["#101820", "#203040"].map((color) => hexColorSchema.parse(color))
+    const hub = await startHub({ readAppearanceColor: () => ({ ground: colors.shift() }) })
+    const shell = () =>
+      fetch(new URL(hubRoutePath("grid-next", FAKE_GRID_KEY), hub.origin)).then((response) =>
+        response.text(),
+      )
+
+    const [first, second] = [await shell(), await shell()]
+
+    expect(first).toContain(`style="--ground:#101820;--accent:var(--hub-accent)"`)
+    expect(second).toContain(`style="--ground:#203040;--accent:var(--hub-accent)"`)
+    expect(first).not.toMatch(new RegExp(`[?&]${SESSION_TOKEN_QUERY_NAME}=`, "u"))
+    expect(first).not.toContain(FAKE_GRID_KEY)
+  })
+
+  test("鍵の無い GET は 403", async () => {
+    const hub = await startHub()
+
+    const response = await fetch(new URL(HUB_ROUTE_PATHS["grid-next"], hub.origin))
+
+    expect(response.status).toBe(403)
+  })
+})
+
+describe("表示の形の口", () => {
+  test("鍵つきの GET に、覚えさせずリファラを送らせない JSON で、ページの schema を通る形を返す", async () => {
+    const hub = await startHub({ states: [FAILED_CHILD] })
+
+    const response = await fetch(new URL(hubRoutePath("snapshot", FAKE_GRID_KEY), hub.origin))
+    const snapshot = hubSnapshotSchema.parse(await response.json())
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer")
+    expect(snapshot.revision).toBe(7)
+    expect(snapshot.groups.flatMap(({ rows }) => rows.map(({ kind }) => kind))).toEqual(["failed"])
+  })
+
+  test("鍵の無い GET は 403", async () => {
+    const hub = await startHub()
+
+    const response = await fetch(new URL(HUB_ROUTE_PATHS.snapshot, hub.origin))
+
+    expect(response.status).toBe(403)
+  })
+})
+
+describe("組み立て物の口", () => {
+  test.each([
+    ["入口", "hub.js", HUB_BUNDLE.uiScript, "text/javascript; charset=utf-8"],
+    ["CSS", "hub.css", HUB_BUNDLE.styleSheet, "text/css; charset=utf-8"],
+    ["チャンク", "lazy.js", HUB_CHUNK, "text/javascript; charset=utf-8"],
+  ])("%s は鍵の無い GET に ETag つきで中身を返す", async (_name, file, content, contentType) => {
+    const hub = await startHub()
+
+    const response = await fetch(new URL(`${HUB_ASSET_PATH_PREFIX}${file}`, hub.origin))
+
+    expect(response.status).toBe(200)
+    expect(response.headers.get("content-type")).toBe(contentType)
+    expect(response.headers.get("cache-control")).toBe("no-cache")
+    expect(response.headers.get("etag")).toBe(HUB_BUNDLE.etag)
+    expect(Buffer.from(await response.arrayBuffer()).equals(content)).toBe(true)
+  })
+
+  test("組み立て物の表に無い名前は 404", async () => {
+    const hub = await startHub()
+
+    const response = await fetch(new URL(`${HUB_ASSET_PATH_PREFIX}main.css`, hub.origin))
+
+    expect(response.status).toBe(404)
+  })
+
+  test("同じ ETag を持つ要求には本文を返さず 304", async () => {
+    const hub = await startHub()
+
+    const response = await fetch(new URL(`${HUB_ASSET_PATH_PREFIX}hub.js`, hub.origin), {
+      headers: { "if-none-match": HUB_BUNDLE.etag },
+    })
+
+    expect(response.status).toBe(304)
   })
 })
 

@@ -15,7 +15,7 @@ import type {
   RoomSlot,
   RowOnlySlot,
 } from "../../../scripts/hub/room-slot.ts"
-import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
+import { ROOM_STATUS_MARKS } from "../../../src/browser/domain/room-status-mark.ts"
 
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
 const PAGE = {

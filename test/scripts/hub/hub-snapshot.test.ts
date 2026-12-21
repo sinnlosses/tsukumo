@@ -1,0 +1,194 @@
+// ハブのページへ渡す表示の形（`HubSnapshot`）を、部屋・行・作業ツリー・追加の選択肢から組む純粋な関数を検証する。
+
+import { describe, expect, test } from "vitest"
+
+import { buildHubSnapshot, type HubView } from "../../../scripts/hub/hub-snapshot.ts"
+import type { RoomRepository } from "../../../scripts/hub/room-grid.ts"
+import type { RepositoryWorktrees } from "../../../scripts/hub/room-group.ts"
+import type { RoomOwner, RoomSlot } from "../../../scripts/hub/room-slot.ts"
+import { hubSnapshotSchema } from "../../../src/browser/components/page/hub/domain/hub-snapshot.ts"
+
+const HOME = "/架空のホーム"
+const ALPHA = { name: "alpha", path: "~/alpha" } satisfies RoomRepository
+const FAKE_TOKEN = "fake0000aaaa1111bbbb2222cccc3333"
+
+function room(port: number, owner: RoomOwner, worktree: string): RoomSlot {
+  return {
+    kind: "running",
+    room: {
+      port,
+      name: `架空の間 ${String(port)}`,
+      url: `http://127.0.0.1:${String(port)}/?t=${FAKE_TOKEN}`,
+      cwd: `${HOME}/${worktree}`,
+      worktree,
+      branch: `${worktree}-branch`,
+      repository: ALPHA,
+    },
+    owner,
+  }
+}
+
+const SPAWNED: RoomOwner = {
+  kind: "spawned",
+  child: { index: 2, pid: 102, cwd: `${HOME}/alpha-2`, logPath: "/架空/2.log" },
+}
+
+const REPOSITORIES: readonly RepositoryWorktrees[] = [
+  {
+    repository: ALPHA,
+    worktrees: [
+      { path: `${HOME}/alpha`, branch: "main", cwds: [`${HOME}/alpha`] },
+      { path: `${HOME}/alpha-2`, branch: "alpha-2-branch", cwds: [`${HOME}/alpha-2`] },
+      { path: `${HOME}/alpha-3`, branch: "feature", cwds: [] },
+      { path: `${HOME}/alpha-4`, cwds: [], lane: { task: "架空のタスク", state: "LEFTOVER" } },
+      { path: `${HOME}/alpha-5`, cwds: [`${HOME}/alpha-5`] },
+    ],
+  },
+]
+
+const VIEW: HubView = {
+  slots: [
+    room(7328, SPAWNED, "alpha-2"),
+    room(7327, { kind: "external" }, "alpha"),
+    {
+      kind: "failed",
+      reason: "setup",
+      message: "架空の理由",
+      index: 3,
+      cwd: `${HOME}/alpha-5`,
+      logPath: "/架空/3.log",
+      worktree: "alpha-5",
+      repository: ALPHA,
+    },
+  ],
+  repositories: REPOSITORIES,
+  addRoom: {
+    worktrees: [{ path: `${HOME}/alpha-3`, branch: "feature" }],
+    creations: [
+      {
+        repository: ALPHA,
+        name: "alpha-6",
+        series: { base: "alpha", min: 2, max: 5 },
+        parent: HOME,
+        branches: ["main", "feature"],
+        defaultBranch: "main",
+        hasLockfile: true,
+      },
+    ],
+    home: HOME,
+  },
+  removableWorktrees: [`${HOME}/alpha-2`, `${HOME}/alpha-3`],
+  stopAllRoomPorts: [7328],
+  revision: 5,
+  canBringToFront: true,
+}
+
+describe("buildHubSnapshot", () => {
+  test("組んだ形はページの境界の schema を通る", () => {
+    expect(hubSnapshotSchema.safeParse(buildHubSnapshot(VIEW)).success).toBe(true)
+  })
+
+  test("部屋は番号の順で、起動トークン入りの URL・場所の字・持ち主の子の番号を持つ", () => {
+    const { rooms } = buildHubSnapshot(VIEW)
+
+    expect(rooms).toEqual([
+      {
+        number: 1,
+        port: 7327,
+        name: "架空の間 7327",
+        url: `http://127.0.0.1:7327/?t=${FAKE_TOKEN}`,
+        place: "alpha ・ alpha-branch",
+        detail: "架空の間 7327 ・ alpha ・ alpha-branch ・ 7327",
+        owner: { kind: "external" },
+      },
+      {
+        number: 2,
+        port: 7328,
+        name: "架空の間 7328",
+        url: `http://127.0.0.1:7328/?t=${FAKE_TOKEN}`,
+        place: "alpha-2 ・ alpha-2-branch",
+        detail: "架空の間 7328 ・ alpha-2 ・ alpha-2-branch ・ 7328",
+        owner: { kind: "spawned", child: 2, worktree: "alpha-2" },
+      },
+    ])
+  })
+
+  test("群の行は作業ツリーの順で、削除の項目・失敗の語・部屋の無い作業ツリー・レーンを字で持つ", () => {
+    const [group] = buildHubSnapshot(VIEW).groups
+
+    expect(group?.heading).toEqual({ kind: "repository", name: "alpha", path: "~/alpha" })
+    expect(group?.roomCount).toBe(2)
+    expect(group?.rows).toEqual([
+      {
+        kind: "room",
+        port: 7327,
+        worktree: { path: `${HOME}/alpha`, name: "alpha", place: "~/alpha", removal: "none" },
+      },
+      {
+        kind: "room",
+        port: 7328,
+        worktree: {
+          path: `${HOME}/alpha-2`,
+          name: "alpha-2",
+          place: "~/alpha-2",
+          removal: "stop-and-remove",
+        },
+      },
+      {
+        kind: "roomless",
+        worktree: {
+          path: `${HOME}/alpha-3`,
+          name: "alpha-3",
+          place: "~/alpha-3",
+          removal: "remove",
+        },
+        branch: "feature",
+      },
+      {
+        kind: "lane",
+        task: "架空のタスク",
+        name: "alpha-4",
+        path: `${HOME}/alpha-4`,
+        leftover: true,
+      },
+      {
+        kind: "failed",
+        child: 3,
+        name: "alpha-5",
+        cwd: `${HOME}/alpha-5`,
+        label: "起こせなかった",
+        note: "依存を入れられなかった（作業ツリーは残した）（架空の理由）",
+        restartable: false,
+        worktree: { path: `${HOME}/alpha-5`, name: "alpha-5", place: "~/alpha-5", removal: "none" },
+      },
+    ])
+  })
+
+  test("追加の選択肢のパスの字はホームを ~ にし、値の path は実際のパスのまま渡す", () => {
+    expect(buildHubSnapshot(VIEW).addRoom).toEqual({
+      worktrees: [
+        { path: `${HOME}/alpha-3`, name: "alpha-3", detail: "~/alpha-3・ブランチ feature" },
+      ],
+      creations: [
+        {
+          repository: ALPHA,
+          name: "alpha-6",
+          hint: "今ある alpha-2〜5 の次",
+          parent: "~",
+          branches: ["main", "feature"],
+          hasLockfile: true,
+        },
+      ],
+    })
+  })
+
+  test("版・元のタブへの有無・全部止めて終わるで止まる部屋をそのまま持つ", () => {
+    const snapshot = buildHubSnapshot(VIEW)
+
+    expect([snapshot.revision, snapshot.canBringToFront, snapshot.stopAllRoomPorts]).toEqual([
+      5,
+      true,
+      [7328],
+    ])
+  })
+})

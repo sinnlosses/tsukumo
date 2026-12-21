@@ -24,7 +24,7 @@ let built: Awaited<ReturnType<typeof buildUiBundle>>
 
 beforeAll(async () => {
   builtDir = await temporaryDir()
-  built = await buildUiBundle(builtDir)
+  built = await buildUiBundle("room", builtDir)
 })
 
 describe("buildUiBundle", () => {
@@ -86,7 +86,7 @@ describe("buildUiBundle", () => {
 
 describe("readUiBundle", () => {
   it("置いてある成果物を、組み立て直さずにそのまま読む", async () => {
-    const read = await readUiBundle(builtDir)
+    const read = await readUiBundle("room", builtDir)
 
     expect(read.kind).toBe("ok")
     expect(read.kind === "ok" ? read.bundle.uiScript : "").toEqual(
@@ -101,7 +101,7 @@ describe("readUiBundle", () => {
   })
 
   it("本文はディスクのバイト列のまま、etag は文字列で数えた値と同じ", async () => {
-    const read = await readUiBundle(builtDir)
+    const read = await readUiBundle("room", builtDir)
     const bundle = read.kind === "ok" ? read.bundle : undefined
     const onDisk = await readFile(join(builtDir, "ui.js"))
 
@@ -119,15 +119,16 @@ describe("readUiBundle", () => {
   })
 
   it("組み立てた直後は古くないと言う", async () => {
-    const read = await readUiBundle(builtDir)
+    const read = await readUiBundle("room", builtDir)
 
     expect(read.kind === "ok" ? read.outdated : true).toBe(false)
   })
 })
 
 describe("builtUiDir", () => {
-  it("起こす場所に依らず dist/browser を指す", () => {
-    expect(builtUiDir().endsWith("/dist/browser")).toBe(true)
+  it("起こす場所に依らず、部屋は dist/browser・ハブは dist/hub を指す", () => {
+    expect(builtUiDir("room").endsWith("/dist/browser")).toBe(true)
+    expect(builtUiDir("hub").endsWith("/dist/hub")).toBe(true)
   })
 })
 

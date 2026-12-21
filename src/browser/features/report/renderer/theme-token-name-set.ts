@@ -59,6 +59,7 @@ export const THEME_TOKEN_NAMES: ReadonlySet<string> = new Set([
   "ground",
   "gutter-page",
   "gutter-region",
+  "hub-accent",
   "icon-chevron-down",
   "ink",
   "ink-bright",

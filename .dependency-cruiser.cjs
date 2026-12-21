@@ -10,7 +10,7 @@ const BROWSER_SCREENS = FEATURE_REGISTRY.browserScreens
 const BROWSER_PLACED_FEATURES = FEATURE_REGISTRY.browserPlacedFeatures
 
 const BROWSER_BOX_PATHS = {
-  main: "^src/browser/(?:main|app)\\.tsx$",
+  main: "^src/browser/(?:main|app|hub)\\.tsx$",
   features: "^src/browser/features/",
   "components/app": "^src/browser/components/app/",
   "components/page": "^src/browser/components/page/",

@@ -22,6 +22,8 @@ import { errorMessage } from "../../src/browser/utils/error-message.ts"
 import { readConfig } from "../../src/server/core/config.ts"
 import type { ShowViewResult } from "../../src/server/host/core/host.ts"
 import { isProcessAlive } from "../../src/server/session-driver/adapter/process-alive.ts"
+import { readRememberedGearPreferences } from "../../src/server/session/adapter/remembered-default.ts"
+import { readUiBundle, type UiBundle } from "../../src/server/view-server/adapter/build/bundle.ts"
 import { createStartupToken } from "../../src/server/view-server/adapter/server.ts"
 import { createHost } from "../../src/wiring/host.ts"
 import { formatRoomList, parseGridArguments, settleStarts } from "./grid-launch.ts"
@@ -32,6 +34,7 @@ import {
   resolveHubStart,
   writeHubLocation,
 } from "./hub-location.ts"
+import { hubPageBundleStart } from "./hub-page-bundle.ts"
 import { createHubServer, gridRoomPorts, hubGridUrl, listen } from "./hub-server.ts"
 import { askHubToReopen, type ReopenRequest } from "./reopen-hub.ts"
 import { showHubView } from "./show-hub.ts"
@@ -51,6 +54,7 @@ async function main(): Promise<void> {
     cwd: process.cwd(),
     ...(args.kind === "spawn" ? { count: args.count } : {}),
   })
+  const pageBundle = await readHubPageBundle()
   const config = readConfig(process.env)
   const host = createHost(config.host, config.cmuxWorkspaceId)
   const key = createStartupToken()
@@ -62,6 +66,8 @@ async function main(): Promise<void> {
     key,
     cwd: process.cwd(),
     host,
+    pageBundle,
+    readAppearanceColor: () => readRememberedGearPreferences().values.appearanceColor,
     worktrees: createGitWorktrees(),
     children,
     isStopping: () => stopping,
@@ -163,6 +169,19 @@ async function handOverToRunningHub(locationPath: string, request: ReopenRequest
     case "start-new":
       return
   }
+}
+
+/** React のページの組み立て物（`dist/hub/`）。無ければ理由を出して 1 で終わり、古ければ知らせて続ける。 */
+async function readHubPageBundle(): Promise<UiBundle> {
+  const start = hubPageBundleStart(await readUiBundle("hub"))
+  if (start.kind === "exit") {
+    process.stderr.write(start.reason)
+    process.exit(start.code)
+  }
+  if (start.notice !== undefined) {
+    process.stderr.write(start.notice)
+  }
+  return start.bundle
 }
 
 function reportShown(shown: ShowViewResult): void {

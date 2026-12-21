@@ -24,7 +24,7 @@ export async function launchFakeScene(options: {
   /** 組み立て済みのブラウザ側の保存先。undefined なら `dist/browser/`。 */
   readonly builtDir?: string
 }): Promise<LaunchedScene> {
-  await assertBuiltUiFresh(options.builtDir ?? builtUiDir())
+  await assertBuiltUiFresh(options.builtDir ?? builtUiDir("room"))
   const home = options.home ?? tsukumoHomeDir()
   const child = spawnFakeTsukumo({
     entry: path.join(REPOSITORY_ROOT, "src", "cli.ts"),

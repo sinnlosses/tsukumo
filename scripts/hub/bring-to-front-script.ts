@@ -1,6 +1,6 @@
 // 格子のページの script に差す、「元のタブへ」の POST の断片。
 
-import { PORT_QUERY_NAME } from "./room-grid.ts"
+import { PORT_QUERY_NAME } from "../../src/browser/components/page/hub/domain/hub-route.ts"
 
 /**
  * `href`（鍵入り）があるときだけ、マスの頭と行のメニューに出る「元のタブへ」（`.room-bring-to-front`）を押すと、

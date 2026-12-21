@@ -38,13 +38,10 @@ export function addRoomDialogHtml({ worktrees, creations, home }: HubAddRoom): s
   const hasWorktrees = worktrees.length > 0
   const place: AddRoomPlace = hasWorktrees ? "worktree" : creations.length > 0 ? "new" : "directory"
   const choices = worktrees
-    .map((worktree, index) => {
-      const detail = [
-        homeShortenedPath(worktree.path, home),
-        ...(worktree.branch === undefined ? [] : [`ブランチ ${worktree.branch}`]),
-      ].join("・")
-      return `<label class="add-room-choice"><input type="radio" name="worktree" value="${escapeHtml(worktree.path)}"${index === 0 ? " checked" : ""}><span class="add-room-choice-name">${escapeHtml(basename(worktree.path))}</span><span class="add-room-choice-detail">${escapeHtml(detail)}</span></label>`
-    })
+    .map(
+      (worktree, index) =>
+        `<label class="add-room-choice"><input type="radio" name="worktree" value="${escapeHtml(worktree.path)}"${index === 0 ? " checked" : ""}><span class="add-room-choice-name">${escapeHtml(basename(worktree.path))}</span><span class="add-room-choice-detail">${escapeHtml(addRoomWorktreeDetail(worktree, home))}</span></label>`,
+    )
     .join("")
   return `<dialog class="room-dialog add-room-dialog" aria-labelledby="add-room-title">
 <form class="add-room-form">
@@ -157,6 +154,24 @@ export function roomDialogCss(): string {
   .worktree-remove-notice { margin: 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }`
 }
 
+/** 追加のダイアログの、部屋の無い作業ツリーの選択肢に添える字（ホームを `~` にしたパスとブランチ）。 */
+export function addRoomWorktreeDetail(worktree: RepositoryWorktree, home: string): string {
+  return [
+    homeShortenedPath(worktree.path, home),
+    ...(worktree.branch === undefined ? [] : [`ブランチ ${worktree.branch}`]),
+  ].join("・")
+}
+
+/** 既定の名前を決めた並びの添え字。並びが無ければ空。 */
+export function seriesHint(series?: WorktreeSeries): string {
+  if (series === undefined) {
+    return ""
+  }
+  const range =
+    series.min === series.max ? String(series.min) : `${String(series.min)}〜${String(series.max)}`
+  return `今ある ${series.base}-${range} の次`
+}
+
 function placeHtml(value: AddRoomPlace, label: string, checked: AddRoomPlace): string {
   return `<label class="add-room-place"><input type="radio" name="place" value="${value}"${value === checked ? " checked" : ""}><span>${escapeHtml(label)}</span></label>`
 }
@@ -189,16 +204,6 @@ function newWorktreeHtml(creations: readonly WorktreeCreationChoice[], home: str
 <label class="add-room-row"><span class="add-room-label">ブランチ名</span><span class="add-room-control"><input type="text" name="branch" value="${escapeHtml(first.name)}" autocomplete="off" spellcheck="false"></span></label>
 <p class="add-room-where">作る場所 <code class="add-room-where-path">${escapeHtml(homeShortenedPath(join(first.parent, first.name), home))}</code></p>
 <label class="add-room-install"${hiddenUnless(first.hasLockfile)}><input type="checkbox" name="install" checked>依存を入れる（<code>pnpm install</code>）</label>`
-}
-
-/** 既定の名前を決めた並びの添え字。並びが無ければ空。 */
-function seriesHint(series?: WorktreeSeries): string {
-  if (series === undefined) {
-    return ""
-  }
-  const range =
-    series.min === series.max ? String(series.min) : `${String(series.min)}〜${String(series.max)}`
-  return `今ある ${series.base}-${range} の次`
 }
 
 function hiddenUnless(shown: boolean): string {

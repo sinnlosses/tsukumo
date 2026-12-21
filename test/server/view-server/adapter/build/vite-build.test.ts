@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from "node:fs/promises"
+import { mkdtemp, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -11,7 +11,7 @@ import { runViteBuild } from "../../../../../src/server/view-server/adapter/buil
 
 describe("runViteBuild", () => {
   it("入口の無い配置先を渡すと、入口を解決できなかったことを理由として返す", async () => {
-    const failure = await runViteBuild("/tmp/tsukumo-does-not-exist", await temporaryDir())
+    const failure = await runViteBuild("room", "/tmp/tsukumo-does-not-exist", await temporaryDir())
 
     expect(failure?.reason).toContain("main.tsx")
   })
@@ -20,7 +20,7 @@ describe("runViteBuild", () => {
     const sourceDir = await temporaryDir()
     await writeFile(join(sourceDir, "main.tsx"), "export const broken = (\n")
 
-    const reason = (await runViteBuild(sourceDir, await temporaryDir()))?.reason ?? ""
+    const reason = (await runViteBuild("room", sourceDir, await temporaryDir()))?.reason ?? ""
 
     expect(reason).toMatch(/main\.tsx:\d+:\d+/)
     expect(reason).not.toContain("\u001b[")
@@ -32,11 +32,24 @@ describe("runViteBuild", () => {
     const outDir = await temporaryDir()
     await writeFile(join(sourceDir, "main.tsx"), "export const value = 1\n")
 
-    expect(await runViteBuild(sourceDir, outDir)).toBeUndefined()
-    const read = await readUiBundle(outDir)
+    expect(await runViteBuild("room", sourceDir, outDir)).toBeUndefined()
+    const read = await readUiBundle("room", outDir)
 
     expect(read.kind).toBe("missing")
     expect(read.kind === "ok" ? "" : read.reason).toContain("対")
+  })
+
+  it("ハブの対象はハブの入口を組み、ハブの名前で出す", async () => {
+    const sourceDir = await temporaryDir()
+    const outDir = await temporaryDir()
+    await writeFile(join(sourceDir, "hub.tsx"), 'import "./hub.css"\nexport const value = 1\n')
+    await writeFile(join(sourceDir, "hub.css"), "body { margin: 0 }\n")
+
+    expect(await runViteBuild("hub", sourceDir, outDir)).toBeUndefined()
+    const read = await readUiBundle("hub", outDir)
+
+    expect(read.kind).toBe("ok")
+    expect(await readdir(outDir)).toEqual(expect.arrayContaining(["hub.js", "hub.css"]))
   })
 })
 

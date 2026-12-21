@@ -4,9 +4,7 @@
 import { describe, expect, test } from "vitest"
 
 import {
-  CHILD_QUERY_NAME,
   hubRoutePath,
-  PORT_QUERY_NAME,
   roomBringToFrontReply,
   roomGridBringToFrontPath,
   roomGridPath,
@@ -14,6 +12,10 @@ import {
   roomGridStopAllPath,
   routeRoomGridRequest,
 } from "../../../scripts/hub/room-grid.ts"
+import {
+  CHILD_QUERY_NAME,
+  PORT_QUERY_NAME,
+} from "../../../src/browser/components/page/hub/domain/hub-route.ts"
 
 const FAKE_TOKEN_A = "fake0000aaaa1111bbbb2222cccc3333"
 const FAKE_GRID_KEY = "fakegridkey0000111122223333444455"
@@ -296,6 +298,30 @@ describe("routeRoomGridRequest", () => {
     ]),
   )("%s の口の%sなら %s", (kind, _name, expected, key, origin) => {
     expect(route("POST", hubRoutePath(kind, key), origin)).toEqual({ kind: expected })
+  })
+
+  test.each([
+    ["grid-next", FAKE_GRID_KEY, "grid-next"],
+    ["grid-next", FAKE_TOKEN_A, "forbidden"],
+    ["snapshot", FAKE_GRID_KEY, "snapshot"],
+    ["snapshot", FAKE_TOKEN_A, "forbidden"],
+  ] as const)("%s の口の GET は鍵 %s なら %s", (kind, key, expected) => {
+    expect(route("GET", hubRoutePath(kind, key))).toEqual({ kind: expected })
+  })
+
+  test("組み立て物の口は鍵も Origin も無い GET で、接頭辞の後ろの名前を返す", () => {
+    expect(route("GET", "/room-grid/assets/hub.js", ROOM_ORIGIN)).toEqual({
+      kind: "asset",
+      name: "hub.js",
+    })
+  })
+
+  test.each([
+    ["名前が空", "GET", "/room-grid/assets/"],
+    ["2段の名前", "GET", "/room-grid/assets/nested/hub.js"],
+    ["POST", "POST", "/room-grid/assets/hub.js"],
+  ])("組み立て物の口の%sは not-found", (_name, method, url) => {
+    expect(route(method, url)).toEqual({ kind: "not-found" })
   })
 })
 

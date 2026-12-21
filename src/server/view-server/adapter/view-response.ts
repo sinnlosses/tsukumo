@@ -236,31 +236,52 @@ export function writeReportImage(
   response.end(image.content)
 }
 
+/** CSP の指令名 → 出所の並び。同じ指令を2つ書くとブラウザは後ろを捨てるので、指令1つに出所を足して組む。 */
+type PolicyDirectives = Readonly<Record<string, readonly string[]>>
+
 /**
  * ページの `script-src` 以外の CSP。
  * `style-src` の `'unsafe-inline'` は、mermaid が `innerHTML` で差す図の `<style>` 要素が要る。
  * `connect-src 'self'` は `/rpc` と、同じホスト・ポートの `ws:`（`/ws` と開発時の `/vite-hmr`）を覆う。
  */
-const PAGE_POLICY_DIRECTIVES: readonly string[] = [
-  "default-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-]
+export const PAGE_POLICY_DIRECTIVES = {
+  "default-src": ["'self'"],
+  "style-src": ["'self'", "'unsafe-inline'"],
+  "img-src": ["'self'", "data:"],
+  "font-src": ["'self'", "data:"],
+  "connect-src": ["'self'"],
+  "object-src": ["'none'"],
+  "base-uri": ["'none'"],
+  "form-action": ["'self'"],
+} as const satisfies PolicyDirectives
+
+/** 指令を並べた順に `; ` でつないだ CSP の値。 */
+export function buildContentSecurityPolicy(directives: PolicyDirectives): string {
+  return Object.entries(directives)
+    .map(([name, sources]) => [name, ...sources].join(" "))
+    .join("; ")
+}
 
 /** 開発サーバは Vite が HMR の前置きを `<script>` の中身で差し込むので、そのときだけ `'unsafe-inline'` を許す。 */
 const PAGE_CONTENT_SECURITY_POLICY = {
-  bundle: [...PAGE_POLICY_DIRECTIVES, "script-src 'self'"].join("; "),
-  dev: [...PAGE_POLICY_DIRECTIVES, "script-src 'self' 'unsafe-inline'"].join("; "),
+  bundle: buildContentSecurityPolicy({ ...PAGE_POLICY_DIRECTIVES, "script-src": ["'self'"] }),
+  dev: buildContentSecurityPolicy({
+    ...PAGE_POLICY_DIRECTIVES,
+    "script-src": ["'self'", "'unsafe-inline'"],
+  }),
 } satisfies Record<ViewUi["kind"], string>
 
 /** `/character/` の SVG がページの外で直接開かれたときに、スクリプトを動かさず同じオリジンにも置かない。 */
 const CHARACTER_ASSET_CONTENT_SECURITY_POLICY =
   "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+
+/** 上書きのある色だけの `<html style>` の宣言。値は `#rrggbb` に検査済みなので、属性の中でそのまま書ける。 */
+export function appearanceColorDeclarations(color: AppearanceColorOverride): readonly string[] {
+  return (["ground", "surface", "ink"] as const).flatMap((key) => {
+    const value = color[key]
+    return value === undefined ? [] : [`${APPEARANCE_COLOR_TOKEN_NAME[key]}:${value}`]
+  })
+}
 
 /**
  * ページ本体。中身は `<div id="app">` だけ。
@@ -300,13 +321,10 @@ ${styleSheetLinks}
 
 /**
  * 整えた3色を `<html>` の `style` に焼く属性。ブラウザのスクリプトが動く前の最初の描画も、この色で塗られる。
- * 値は `#rrggbb` に検査済みなので、属性の中でそのまま書ける。上書きが無ければ属性を付けない。
+ * 上書きが無ければ属性を付けない。
  */
 function appearanceColorStyleAttribute(color: AppearanceColorOverride): string {
-  const declarations = (["ground", "surface", "ink"] as const).flatMap((key) => {
-    const value = color[key]
-    return value === undefined ? [] : [`${APPEARANCE_COLOR_TOKEN_NAME[key]}:${value}`]
-  })
+  const declarations = appearanceColorDeclarations(color)
   return declarations.length === 0 ? "" : ` style="${declarations.join(";")}"`
 }
 

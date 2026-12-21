@@ -4,7 +4,8 @@
 import type { LaneStatus, LaneTaskId } from "../../../../../shared/session/lane.ts"
 import { currentPhaseOf, type LatestWorkPlan } from "../../../../../shared/session/work-plan.ts"
 import { MERGED_HEADING, stoppedHeadingOf } from "../../../../domain/lane-phase.ts"
-import { ROOM_STATUS_MARKS, roomStatusOf } from "./room-status.ts"
+import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
+import { roomStatusOf } from "./room-status.ts"
 import type { TurnResult } from "./turn-result.ts"
 import { workSegmentsOf } from "./work-segment.ts"
 

@@ -6,7 +6,8 @@
 // 入口はブラウザ側の入口ファイル1つだけで、CSS はそこから import で辿れるもの（`styles/theme.css` と各機能の `*.module.css`）が1本にまとまる。
 // スクリプトは入口の1本と、入口から `import()` で分けたチャンクに分かれる（CSS は分けない）。
 //
-// 成果物は `dist/browser/` に置く（`.gitignore` してあるので、各自が `pnpm run build` で作る）。
+// 対象（部屋・ハブ）ごとに、入口・出す名前・出し先を `UI_TARGETS` から引く。
+// 成果物は対象の出し先（部屋は `dist/browser/`）に置く（`.gitignore` してあるので、各自が `pnpm run build` で作る）。
 // 組み立てるとき、ソースの指紋を成果物の隣に置く。起動時にいまのソースの指紋と比べ、違えば知らせる（`readUiBundle` の `outdated`）。
 // 古くても画面は動くので止めはしない。
 //
@@ -20,17 +21,11 @@ import { bundledFilePath } from "../../../adapter/bundled-path.ts"
 import { isMissingFileError } from "../../../adapter/lib/missing-file-error.ts"
 import type { SourceFingerprint } from "../../core/source-drift.ts"
 import { sourceFingerprint } from "./source-fingerprint.ts"
+import { UI_TARGETS, type UiTarget } from "./ui-target.ts"
 import { runViteBuild } from "./vite-build.ts"
-
-/**
- * 出し先に置かれる対の名前。Vite の設定の `entryFileNames` と `assetFileNames` に合わせる
- * （ハッシュ付きの名前にしないので、出し直しても同じ名前で読める）。
- */
-const UI_SCRIPT_FILE_NAME = "ui.js"
 
 /** `import()` で分けたチャンクの拡張子。Vite の設定の `chunkFileNames` に合わせる。 */
 const CHUNK_FILE_EXTENSION = ".js"
-const STYLE_SHEET_FILE_NAME = "main.css"
 
 /** 組み立てたときのソースの指紋を置くファイル（`.js` でないのでチャンクに数えない）。 */
 const SOURCE_FINGERPRINT_FILE_NAME = "source-fingerprint.txt"
@@ -48,9 +43,6 @@ const BUNDLED_SOURCE_DIR_RELATIVE_PATHS: readonly (readonly string[])[] = [
   UI_SOURCE_DIR_RELATIVE_PATH,
   ["src", "shared"],
 ]
-
-/** 成果物の保存先。`.gitignore` してあるので、各自が `pnpm run build` で作る。 */
-const BUILT_DIR_RELATIVE_PATH: readonly string[] = ["dist", "browser"]
 
 /** 組み立てた1組。片方だけ配らない（class 名が食い違う）。 */
 export type UiBundle = {
@@ -84,17 +76,20 @@ export type StoredBundleResult =
   | { readonly kind: "ok"; readonly bundle: UiBundle; readonly outdated: boolean }
   | { readonly kind: "missing"; readonly reason: string }
 
-/** 成果物の保存先（絶対パス）。起こす場所（cwd）には依存しない。 */
-export function builtUiDir(): string {
-  return bundledFilePath(...BUILT_DIR_RELATIVE_PATH)
+/** `target` の成果物の保存先（絶対パス）。起こす場所（cwd）には依存しない。 */
+export function builtUiDir(target: UiTarget): string {
+  return bundledFilePath(...UI_TARGETS[target].builtDir)
 }
 
 /**
- * `builtDir` にある成果物を読む。`vite build` は起こさない（起動の経路はここだけを通る）。
+ * `builtDir` にある `target` の成果物を読む。`vite build` は起こさない（起動の経路はここだけを通る）。
  * 無ければ起動時の前提不足として扱えるよう、`pnpm run build` を促す理由を添えて失敗を返す。
  */
-export async function readUiBundle(builtDir: string): Promise<StoredBundleResult> {
-  const bundle = await readPair(builtDir)
+export async function readUiBundle(
+  target: UiTarget,
+  builtDir: string = builtUiDir(target),
+): Promise<StoredBundleResult> {
+  const bundle = await readPair(target, builtDir)
   if (bundle.kind !== "read") {
     return {
       kind: "missing",
@@ -105,14 +100,38 @@ export async function readUiBundle(builtDir: string): Promise<StoredBundleResult
   return { kind: "ok", bundle: bundle.value, outdated: await isOutdated(builtDir) }
 }
 
+/** 組み立て物の1本と、配るときの種類。 */
+type BundledFile = {
+  readonly content: Buffer
+  readonly contentType: "text/javascript" | "text/css"
+}
+
+/** `target` の出す名前で `bundle` から1本を引く。入口・CSS・チャンクのどれでもない名前は undefined（配らない）。 */
+export function bundledFileOf(
+  target: UiTarget,
+  bundle: UiBundle,
+  name: string,
+): BundledFile | undefined {
+  const { script, style } = UI_TARGETS[target]
+  if (name === style) {
+    return { content: bundle.styleSheet, contentType: "text/css" }
+  }
+  const content = name === script ? bundle.uiScript : bundle.chunks.get(name)
+  return content === undefined ? undefined : { content, contentType: "text/javascript" }
+}
+
 /**
- * ブラウザ側（`src/browser/`）を組み立てて `outDir` に置き、置いたものを読んで返す。
+ * `target` の入口を組み立てて `outDir` に置き、置いたものを読んで返す。
  * JSX は `@vitejs/plugin-react` が変換し、CSS Modules は `vite build` が class 名をハッシュ化して JS 側の対応表に入れる。
  */
-export async function buildUiBundle(outDir: string): Promise<BundleResult> {
+export async function buildUiBundle(target: UiTarget, outDir: string): Promise<BundleResult> {
   // 組み立てる前に取る。組み立て中にソースが変わっても、次の起動で古いと分かる。
   const fingerprint = await bundledSourceFingerprint()
-  const result = await bundleWithVite(bundledFilePath(...UI_SOURCE_DIR_RELATIVE_PATH), outDir)
+  const result = await bundleWithVite(
+    target,
+    bundledFilePath(...UI_SOURCE_DIR_RELATIVE_PATH),
+    outDir,
+  )
   if (result.kind === "ok" && fingerprint.kind === "known") {
     await writeFile(join(outDir, SOURCE_FINGERPRINT_FILE_NAME), fingerprint.hash)
   }
@@ -142,13 +161,17 @@ export async function bundledSourceFingerprint(): Promise<SourceFingerprint> {
  * `sourceDir` の入口を `vite build` で `outDir` へまとめ、出た対の中身を返す。
  * 失敗（プロセスの異常終了・出力が揃わない）のときは理由を添えて返す。
  */
-async function bundleWithVite(sourceDir: string, outDir: string): Promise<BundleResult> {
-  const failure = await runViteBuild(sourceDir, outDir)
+async function bundleWithVite(
+  target: UiTarget,
+  sourceDir: string,
+  outDir: string,
+): Promise<BundleResult> {
+  const failure = await runViteBuild(target, sourceDir, outDir)
   if (failure !== undefined) {
     return failure
   }
 
-  const bundle = await readPair(outDir)
+  const bundle = await readPair(target, outDir)
   return bundle.kind === "read"
     ? { kind: "ok", bundle: bundle.value }
     : { kind: "failed", reason: "vite build がスクリプトと CSS の対を出さなかった" }
@@ -175,15 +198,16 @@ async function attemptRead<T>(read: () => Promise<T>): Promise<Reading<T>> {
 }
 
 /**
- * 保存先から {@link UI_SCRIPT_FILE_NAME} と {@link STYLE_SHEET_FILE_NAME} を読む。どちらかが
+ * 保存先から `target` の入口と CSS を読む。どちらかが
  * 無ければ読めた扱いにしない（対で配れないものを「組み上がった」と呼ばない）。保存先そのものが
  * 無いときも同じ。入口以外の `.js` はチャンクとして名前ごと読む。
  */
-async function readPair(dir: string): Promise<Reading<UiBundle>> {
+async function readPair(target: UiTarget, dir: string): Promise<Reading<UiBundle>> {
+  const { script, style } = UI_TARGETS[target]
   const [uiScript, styleSheet, chunks] = await Promise.all([
-    attemptRead(() => readFile(join(dir, UI_SCRIPT_FILE_NAME))),
-    attemptRead(() => readFile(join(dir, STYLE_SHEET_FILE_NAME))),
-    readChunks(dir),
+    attemptRead(() => readFile(join(dir, script))),
+    attemptRead(() => readFile(join(dir, style))),
+    readChunks(dir, script),
   ])
   if (uiScript.kind !== "read") {
     return uiScript
@@ -218,15 +242,18 @@ function bundleEtag(
   return `"${hash.digest("hex")}"`
 }
 
-/** 保存先の直下にある、入口以外の `.js`（名前 → 中身）。1つでも読めなければ読めた扱いにしない。 */
-async function readChunks(dir: string): Promise<Reading<ReadonlyMap<string, Buffer>>> {
+/** 保存先の直下にある、入口 `script` 以外の `.js`（名前 → 中身）。1つでも読めなければ読めた扱いにしない。 */
+async function readChunks(
+  dir: string,
+  script: string,
+): Promise<Reading<ReadonlyMap<string, Buffer>>> {
   const names = await attemptRead(() => readdir(dir))
   if (names.kind !== "read") {
     return names
   }
 
   const chunkNames = names.value.filter(
-    (name) => name.endsWith(CHUNK_FILE_EXTENSION) && name !== UI_SCRIPT_FILE_NAME,
+    (name) => name.endsWith(CHUNK_FILE_EXTENSION) && name !== script,
   )
   const contents = await Promise.all(
     chunkNames.map((name) => attemptRead(() => readFile(join(dir, name)))),

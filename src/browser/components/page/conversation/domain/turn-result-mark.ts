@@ -1,5 +1,6 @@
 // やり取りの結果（`TurnResult`）を、やり取りの列が出す印と字の表。
 
+import { ROOM_STATUS_MARKS } from "../../../../domain/room-status-mark.ts"
 import type { TurnResult } from "./turn-result.ts"
 
 /**
@@ -9,10 +10,10 @@ import type { TurnResult } from "./turn-result.ts"
 export type WorkStripResult = Exclude<TurnResult, "no-report"> | "background"
 
 export const TURN_RESULT_MARKS = {
-  done: { mark: "✓", label: "完了" },
+  done: ROOM_STATUS_MARKS.done,
   "awaiting-answer": { mark: "?", label: "答え待ち" },
-  stopped: { mark: "‖", label: "止めた" },
-  failed: { mark: "✕", label: "失敗" },
-  working: { mark: "…", label: "作業中" },
+  stopped: ROOM_STATUS_MARKS.stopped,
+  failed: ROOM_STATUS_MARKS.failed,
+  working: ROOM_STATUS_MARKS.working,
   "no-report": { mark: "–", label: "レポートなし" },
 } as const satisfies Record<TurnResult, { readonly mark: string; readonly label: string }>

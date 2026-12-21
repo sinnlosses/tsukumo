@@ -5,7 +5,7 @@ import { createContext, runInContext } from "node:vm"
 import { describe, expect, it } from "vitest"
 
 import { worktreeRemoveScript } from "../../../scripts/hub/worktree-remove-script.ts"
-import { ROOM_STATUS_MARKS } from "../../../src/browser/components/page/conversation/domain/room-status.ts"
+import { ROOM_STATUS_MARKS } from "../../../src/browser/domain/room-status-mark.ts"
 
 /** 断片が読み込みのときに引く器。どの問い合わせにも同じ器を返し、受け手の登録は捨てる。 */
 const STUB_ELEMENT = {

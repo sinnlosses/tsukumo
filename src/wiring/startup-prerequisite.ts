@@ -14,11 +14,7 @@ import {
   workflowPluginDir,
 } from "../server/session-driver/adapter/workflow-plugin.ts"
 import type { SessionDriverOptions } from "../server/session-driver/core/session-driver.ts"
-import {
-  builtUiDir,
-  readUiBundle,
-  type UiBundle,
-} from "../server/view-server/adapter/build/bundle.ts"
+import { readUiBundle, type UiBundle } from "../server/view-server/adapter/build/bundle.ts"
 import type { ResolvedViewPort } from "../shared/view-server/view-port.ts"
 import { readStartupPrerequisites } from "./startup-order.ts"
 import type { WiringDriver } from "./wiring-context.ts"
@@ -55,7 +51,7 @@ export async function checkStartupPrerequisites(
   // 理由に `pnpm run build` を添える（無いと、起動できない側は何を打てばよいか分からない）。
   // fake driver はプラグインを載せないので見ない。
   const { built, workflowPlugin } = await readStartupPrerequisites({
-    readBundle: () => readUiBundle(builtUiDir()),
+    readBundle: () => readUiBundle("room"),
     checkPlugin: () => {
       const { driver } = config
       switch (driver.kind) {

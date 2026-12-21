@@ -66,6 +66,7 @@ edges = [
   { from = "browser/dispatch", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/dispatch", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/entry", to = "browser/app", reason = "入口（main.tsx と app.tsx）はどの箱も import してよい" },
+  { from = "browser/entry", to = "browser/hub-page", reason = "ハブの入口（hub.tsx）はハブのページだけを取り付ける" },
   { from = "browser/entry", to = "browser/report", reason = "入口（main.tsx と app.tsx）はどの箱も import してよい" },
   { from = "browser/entry", to = "browser/support", reason = "入口（main.tsx と app.tsx）はどの箱も import してよい" },
   { from = "browser/entry", to = "browser/task-board", reason = "入口（main.tsx と app.tsx）はどの箱も import してよい" },
@@ -100,6 +101,8 @@ edges = [
   { from = "browser/token-usage-page", to = "browser/frame", reason = "画面は枠を import してよい。枠は画面を知らず、逆向きは作らない" },
   { from = "browser/token-usage-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
   { from = "browser/token-usage-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
+  { from = "browser/hub-page", to = "browser/support", reason = "領域をまたいで要る語彙・状態・フックは共有の箱へ上げ、読み手が使う" },
+  { from = "browser/hub-page", to = "browser/ui", reason = "基本の部品は tsukumo の語彙を持たず、値と呼び先を渡して使う" },
   { from = "browser/ui", to = "browser/support", reason = "基本の部品が読めるのは、語彙を持たないフックと道具だけ" },
   { from = "server/achievement", to = "server/adapter", reason = "機能の語彙を名乗らない判断・境界は共有に置き、機能から読む" },
   { from = "server/adapter", to = "server/core", reason = "共有の境界は共有の判断を読み、core から adapter へは向かわない" },
@@ -583,8 +586,8 @@ id = "browser/entry"
 title = "入口"
 summary = "画面全体を組み、ブラウザへ取り付ける"
 purpose = "取り付けの入口を画面の部品から切り離し、すべてを知る場所を1つに保つ"
-overview = "取り付けるだけの入口と、状態の入れ物を重ねて画面の根を描く部品からなる。画面の中身は持たない。"
-paths = ["src/browser/app.tsx", "src/browser/main.tsx"]
+overview = "本体とハブのページを取り付けるだけの入口と、状態の入れ物を重ねて画面の根を描く部品からなる。画面の中身は持たない。"
+paths = ["src/browser/app.tsx", "src/browser/hub.tsx", "src/browser/main.tsx"]
 
 [[boxes.children]]
 id = "browser/app"
@@ -731,6 +734,15 @@ summary = "トークンの消費と見直しの提案を描く"
 purpose = "使用量の見直しを会話の画面から離し、数字を読む画面として閉じる"
 overview = "消費の集計・内訳・見直しの提案を描く1つの画面。集計はサーバが作り、画面は渡された形を読むだけにする。"
 paths = ["src/browser/components/page/token-usage/**"]
+
+[[boxes.children]]
+id = "browser/hub-page"
+title = "ハブのページ"
+summary = "ハブが並べる部屋を格子のマスに描く"
+purpose = "外の道具のハブのページを本体の部品で組み、本体の画面とは別の入口で閉じる"
+overview = "ハブのサーバの snapshot を読み、部屋のページを iframe で並べる1つの画面。本体の Screen には載らず、入口の hub.tsx が直に取り付ける。"
+paths = ["src/browser/components/page/hub/**"]
+links = { adr = ["docs/architecture/adr/0163-hub-page-on-react-and-astryx.md"] }
 
 [[boxes.children]]
 id = "browser/report"

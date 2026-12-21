@@ -2,7 +2,7 @@
 
 import { basename } from "node:path"
 
-import { ROOM_STATUS_MARKS } from "../../src/browser/components/page/conversation/domain/room-status.ts"
+import { ROOM_STATUS_MARKS } from "../../src/browser/domain/room-status-mark.ts"
 import { homeShortenedPath } from "../../src/server/adapter/tsukumo-home.ts"
 import { escapeHtml } from "../../src/shared/utils/escape-html.ts"
 import type { HubAddRoom } from "./room-dialog.ts"
@@ -78,6 +78,20 @@ ${groups.map((group, index) => roomGroupHtml(group, index, context)).join("\n")}
 </aside>`
 }
 
+/** 消せる作業ツリーの削除が、ハブが起こした部屋か起動中の行を止めるか。同じ作業ツリーの行はどれも同じ語になる。 */
+export function worktreeRemovalOf({ rooms, rowOnly }: GroupWorktree): "remove" | "stop-and-remove" {
+  return rooms.some(({ owner }) => owner.kind === "spawned") ||
+    rowOnly.some(({ kind }) => kind === "starting")
+    ? "stop-and-remove"
+    : "remove"
+}
+
+/** 失敗の行の説明。準備の失敗は個別の理由を添える。 */
+export function failedRowNote(slot: Extract<RowOnlySlot, { readonly kind: "failed" }>): string {
+  const { detail } = FAILED_REASONS[slot.reason]
+  return slot.message === undefined ? detail : `${detail}（${slot.message}）`
+}
+
 /**
  * 消せる作業ツリーごとの削除の項目。語は作業ツリーごとに決め、ハブが起こした部屋か起動中の行があれば部屋を止める語にするので、同じ作業ツリーの行はどれも同じ語になる。
  * 項目はダイアログの題と導入文に入れる名前と、`~` にしたパスを data 属性に持つ。
@@ -95,20 +109,16 @@ function worktreeRemoveItems(
         worktree.path,
         {
           className: "worktree-remove",
-          label: stopsRooms(worktree) ? "部屋を止めて作業ツリーを削除…" : "作業ツリーを削除…",
+          label:
+            worktreeRemovalOf(worktree) === "stop-and-remove"
+              ? "部屋を止めて作業ツリーを削除…"
+              : "作業ツリーを削除…",
           data: {
             "worktree-name": basename(worktree.path),
             "worktree-place": homeShortenedPath(worktree.path, home),
           },
         },
       ]),
-  )
-}
-
-function stopsRooms({ rooms, rowOnly }: GroupWorktree): boolean {
-  return (
-    rooms.some(({ owner }) => owner.kind === "spawned") ||
-    rowOnly.some(({ kind }) => kind === "starting")
   )
 }
 
@@ -243,10 +253,7 @@ function rowOnlyRowHtml(
       ? { label: "起動中", note: STARTING_STEPS[slot.step], mark: "", logHtml: "" }
       : {
           label: FAILED_REASONS[slot.reason].status,
-          note:
-            slot.message === undefined
-              ? FAILED_REASONS[slot.reason].detail
-              : `${FAILED_REASONS[slot.reason].detail}（${slot.message}）`,
+          note: failedRowNote(slot),
           mark: ROOM_STATUS_MARKS.failed.mark,
           logHtml: `<button type="button" class="row-log room-log">ログを開く</button>`,
         }

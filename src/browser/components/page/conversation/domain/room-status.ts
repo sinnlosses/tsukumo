@@ -1,21 +1,7 @@
-// 部屋の状態の語（`RoomStatus`）の判定と、語ごとの記号と字の表。
-// タブの題の印と ハブのサイドバーの行が同じ語と記号を使う。
+// 部屋の状態の語（`RoomStatus`）の判定。語ごとの記号と字は `ROOM_STATUS_MARKS`。
 
 import type { RoomStatus } from "../../../../lib/grid-key.ts"
-import { TURN_RESULT_MARKS } from "./turn-result-mark.ts"
 import type { TurnResult } from "./turn-result.ts"
-
-/** 印を出す語ごとの記号と字。答え待ち（お伺いがある）の「●」はやり取りの結果の印「?」とは別で、前から変わらない。 */
-export const ROOM_STATUS_MARKS = {
-  "awaiting-answer": { mark: "●", label: "答え待ち" },
-  working: TURN_RESULT_MARKS.working,
-  failed: TURN_RESULT_MARKS.failed,
-  done: TURN_RESULT_MARKS.done,
-  stopped: TURN_RESULT_MARKS.stopped,
-} as const satisfies Record<
-  Exclude<RoomStatus, "none">,
-  { readonly mark: string; readonly label: string }
->
 
 /**
  * 状態の語。上の条件が先。答え待ち → 作業中 → 失敗 → 完了・止めた → なし。

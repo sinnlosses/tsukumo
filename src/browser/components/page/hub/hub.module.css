@@ -1,0 +1,25 @@
+/* ハブのページ。窓いっぱいの舞台に格子のマスを並べ、格子のあいだは舞台だけが縦にスクロールする。
+   2列に収まる幅（1マス 520px 以上）があれば2列、無ければ1列。 */
+.hub {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  padding: var(--gutter-page);
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.hub[data-view="full"] {
+  overflow: hidden;
+}
+.hub-note {
+  margin: 0;
+}
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(520px, calc((100% - var(--gutter-page)) / 2))), 1fr)
+  );
+  gap: var(--gutter-page);
+}

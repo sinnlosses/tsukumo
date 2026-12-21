@@ -1,4 +1,4 @@
-// ハブの HTTP サーバ。格子のページを配り、ページと打ち直したハブからの要求に答える。
+// ハブの HTTP サーバ。格子のページ（文字列のページと、React のページの殻・組み立て物・表示の形）を配り、ページと打ち直したハブからの要求に答える。
 // 要求ごとに持ち主から子の今を読み、所在を拾い直すので、起動のあとで部屋が変わっても答えに映る。
 // 打ち直しと「全部止めて終わる」の口は先に答えを返してから受け手を呼ぶ（受け手は子を起こすのに長く待つことがある）。
 
@@ -11,14 +11,19 @@ import { roomName } from "../../src/browser/components/frame/screen-nav/domain/r
 import { errorMessage } from "../../src/browser/utils/error-message.ts"
 import { userHomeDir } from "../../src/server/adapter/tsukumo-home.ts"
 import type { Host } from "../../src/server/host/core/host.ts"
+import { bundledFileOf, type UiBundle } from "../../src/server/view-server/adapter/build/bundle.ts"
 import {
   defaultInstanceLocationDir,
   type InstanceLocation,
 } from "../../src/server/view-server/adapter/instance-location-file.ts"
+import { writeBundledAsset } from "../../src/server/view-server/adapter/view-response.ts"
+import type { AppearanceColorOverride } from "../../src/shared/session/gear-preference.ts"
 import { parseJsonWith } from "../../src/shared/utils/parse-json.ts"
 import { queryGit } from "../shared/git-query.ts"
 import { readServingInstanceLocations } from "../shared/live-instance-location.ts"
 import { REPOSITORY_ROOT } from "../shared/repository-root.ts"
+import { buildHubShell, HUB_CONTENT_SECURITY_POLICY } from "./hub-shell.ts"
+import { buildHubSnapshot, type HubView } from "./hub-snapshot.ts"
 import { readRepositoryWorktrees, roomlessWorktreesOf } from "./hub-worktree.ts"
 import { type ReopenRequest, reopenRequestSchema } from "./reopen-hub.ts"
 import { buildRoomGridHtml } from "./room-grid-page.ts"
@@ -75,6 +80,10 @@ type HubServerOptions = {
   /** ハブを打った cwd。そのリポジトリの作業ツリーも並べる。 */
   readonly cwd: string
   readonly host: Host
+  /** 起動時に読んだ React のページの組み立て物（`UI_TARGETS` の `hub`）。 */
+  readonly pageBundle: UiBundle
+  /** 歯車の色の上書き。殻を返すたびに読む。 */
+  readonly readAppearanceColor: () => AppearanceColorOverride
   readonly worktrees: HubWorktrees
   readonly children: Pick<
     HubChildren,
@@ -324,45 +333,91 @@ async function respond(
       response.end(JSON.stringify({ revision: hub.children.revision() }))
       return
     case "grid": {
-      const slots = scanRooms(states)
-      const repositories = readRepositoryWorktrees(slots, hub.cwd, userHomeDir(), true)
-      const roomPorts = slots.flatMap((slot) =>
-        slot.kind === "running" && slot.owner.kind === "spawned" ? [slot.room.port] : [],
-      )
+      const view = readHubView(hub, states, removal.hubCheckout)
       response.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
         "referrer-policy": "no-referrer",
       })
       response.end(
-        buildRoomGridHtml(slots, {
+        buildRoomGridHtml(view.slots, {
           reloadHref: roomGridPath(hub.key),
-          ...(bringViewToFront === undefined
-            ? {}
-            : { bringToFrontHref: roomGridBringToFrontPath(hub.key) }),
-          stopAll: { href: roomGridStopAllPath(hub.key), roomPorts },
-          actions: { key: hub.key, revision: hub.children.revision() },
-          addRoom: {
-            worktrees: roomlessWorktreesOf(repositories),
-            creations: repositories.flatMap((entry) => {
-              const [main] = entry.worktrees
-              const choices = main === undefined ? undefined : readCreationChoices(main.path)
-              const creation =
-                choices === undefined ? undefined : creationChoiceOf(entry, choices, pathExists)
-              return creation === undefined ? [] : [creation]
-            }),
-            home: userHomeDir(),
-          },
-          repositories,
-          removableWorktrees: removableWorktreePaths({
-            repositories,
-            slots,
-            hubCheckout: removal.hubCheckout,
-          }),
+          ...(view.canBringToFront ? { bringToFrontHref: roomGridBringToFrontPath(hub.key) } : {}),
+          stopAll: { href: roomGridStopAllPath(hub.key), roomPorts: view.stopAllRoomPorts },
+          actions: { key: hub.key, revision: view.revision },
+          addRoom: view.addRoom,
+          repositories: view.repositories,
+          removableWorktrees: view.removableWorktrees,
         }),
       )
       return
     }
+    case "grid-next":
+      response.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+        "content-security-policy": HUB_CONTENT_SECURITY_POLICY,
+      })
+      response.end(buildHubShell(hub.readAppearanceColor()))
+      return
+    case "snapshot":
+      response.writeHead(200, {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+      })
+      response.end(JSON.stringify(buildHubSnapshot(readHubView(hub, states, removal.hubCheckout))))
+      return
+    case "asset": {
+      const file = bundledFileOf("hub", hub.pageBundle, route.name)
+      if (file === undefined) {
+        writeText(response, 404, "not found\n")
+        return
+      }
+      writeBundledAsset(
+        request,
+        response,
+        { kind: "bundle", bundle: hub.pageBundle },
+        file.contentType,
+        () => file.content,
+      )
+      return
+    }
+  }
+}
+
+/**
+ * 文字列のページと snapshot が映すもの。部屋を拾い直し、作業ツリー・追加の選択肢・消せるパス・版を1回の要求ぶん読む。
+ * 「全部止めて終わる」で止まるのはハブが起こした部屋だけ。
+ */
+function readHubView(
+  hub: HubServerOptions,
+  states: readonly HubChildState[],
+  hubCheckout: string,
+): HubView {
+  const slots = scanRooms(states)
+  const repositories = readRepositoryWorktrees(slots, hub.cwd, userHomeDir(), true)
+  return {
+    slots,
+    repositories,
+    addRoom: {
+      worktrees: roomlessWorktreesOf(repositories),
+      creations: repositories.flatMap((entry) => {
+        const [main] = entry.worktrees
+        const choices = main === undefined ? undefined : readCreationChoices(main.path)
+        const creation =
+          choices === undefined ? undefined : creationChoiceOf(entry, choices, pathExists)
+        return creation === undefined ? [] : [creation]
+      }),
+      home: userHomeDir(),
+    },
+    removableWorktrees: removableWorktreePaths({ repositories, slots, hubCheckout }),
+    stopAllRoomPorts: slots.flatMap((slot) =>
+      slot.kind === "running" && slot.owner.kind === "spawned" ? [slot.room.port] : [],
+    ),
+    revision: hub.children.revision(),
+    canBringToFront: hub.host.bringViewToFront !== undefined,
   }
 }
 

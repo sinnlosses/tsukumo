@@ -12,6 +12,8 @@
   --surface: #221f2b;
   --ink: #e8e3ea;
   --accent: #f2b0a0;
+  /* ハブのページの差し色。ハブの殻が `<html style>` で `--accent` をこれに差し替える。 */
+  --hub-accent: #d9d9df;
 
   /* 固定の導出（使う人にもパックにも差せない）。 */
   --ink-quiet: color-mix(in srgb, var(--ink) 60%, transparent);
